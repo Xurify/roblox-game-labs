@@ -36,4 +36,7 @@
 - Players spawn as a code-built StarterCharacter that uses the same rig as NPCs; an empty `Animate` override keeps animation identical.
 
 ## Status
-- See git log. Next steps are tracked at the bottom of this file.
+- Pure Sim layer, layout clearance spec, signature blend/tick spec, pacing spec, 28-day economy spec, meta/trade spec complete (`194ee28`).
+- Full Roblox runtime complete (`7b90f93`): procedural `WorldBuilder` (Glasshouse, Observatory, Safehouse), shared `Rig`, `Store` (pcall DataStore + memory fallback + time offset), authoritative `GameService` (crowd 64/88, 8-spy bots, soft lock-on gadgets, loud pistol/turrets, loiter autopilot, Bot Fence + P2P trading, Studio Tester Panel), uniform procedural `Animator`, `Effects` (`Highlight` pings + Lighting), responsive mobile-first `Hud` (>= 56 px buttons), and extended `tests/place.spec.luau` verifying all scripts and 14 RemoteEvents.
+- `bash scripts/check.sh` passes in ~4.8 s (0 errors, 0 warnings, 35/35 Lune tests passing). `README.md` and `REPORT.md` written.
+- Next optional polish after human Studio Play (F5): tune stair slope smoothness, camera framing/lighting brightness, add built-in `rbxasset://` SFX, and add a subtle directional arrow to the nearest objective.
