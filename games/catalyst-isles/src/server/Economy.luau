@@ -772,6 +772,9 @@ function Economy.request(player: Player, kind: string, args: { [string]: any }):
 			p.shards += value
 			Net.notify(player, `Sold {def.name} for {value} shards.`, "reward")
 		end
+	elseif kind == "sync" then
+		Economy.mark(player)
+		return true
 	else
 		return false
 	end
