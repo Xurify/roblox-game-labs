@@ -732,6 +732,7 @@ function World.path(map: MapData, from: Vector3, to: Vector3): { Vector3 }
 		table.insert(route, 1, map.nodes[cur])
 		cur = prev[cur]
 	end
+	table.insert(route, 1, map.nodes[a])
 	-- Skip the first waypoint if we're already in the same room as the target.
 	if World.roomOf(map, from) == World.roomOf(map, to) then
 		route = {}

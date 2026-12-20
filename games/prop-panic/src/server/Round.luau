@@ -1,0 +1,1047 @@
+--!strict
+-- Authoritative round loop: Lobby -> Hide -> Hunt -> Results.
+-- Owns Wind-up Keys, Toy Box rescue channels, Heartbeat Radar, hourly Lights Out,
+-- role rotation, bot fill, modifiers, taunts and end-of-round payouts.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Deps = require(script.Parent.Deps)
+local Ctx = require(script.Parent.Ctx)
+local Clock = require(script.Parent.Clock)
+local Data = require(script.Parent.Data)
+local Actors = require(script.Parent.Actors)
+local Combat = require(script.Parent.Combat)
+local Bots = require(script.Parent.Bots)
+local Payout = require(script.Parent.Payout)
+local World = require(script.Parent.World.World)
+local PropCatalog = require(script.Parent.World.PropCatalog)
+
+local Config = Deps.Config
+local Net = Deps.Net
+local Rewards = Deps.Rewards
+local Events = Deps.Events
+local Profile = Deps.Profile
+
+type Actor = Actors.Actor
+type MapData = World.MapData
+
+export type KeyObj = {
+	id: number,
+	pos: Vector3,
+	active: boolean,
+	wound: boolean,
+	channelBy: Actor?,
+	model: Model?,
+	progressPart: BasePart?,
+}
+
+local Round = {}
+Round.phase = "Lobby" :: string -- "Lobby" | "Hide" | "Hunt" | "Results"
+Round.clock = Config.Round.ClockSeconds
+Round.phaseEndsAt = 0
+Round.map = nil :: MapData?
+Round.selectedMapId = "Willow"
+Round.modifiers = {
+	GiantProps = false,
+	TwoHunters = false,
+	TinyMap = false,
+} :: { [string]: boolean }
+Round.keys = {} :: { KeyObj }
+Round.keysDone = 0
+Round.lightsOut = false
+Round.lightsOutQueued = false
+Round.radarOn = false
+Round.winner = ""
+Round.roundNumber = 0
+Round.forcedRole = {} :: { [Player]: string }
+
+local lastLightsOutHour: number? = nil
+local nextRadarAt = 0
+local radarWarned = false
+local lastKeyBroadcast = 0
+local lastSyncAt = 0
+local lastFeaturedWeek = -1
+local nextKeyId = 0
+local rng = Random.new()
+
+local function rt(): number
+	return Workspace:GetServerTimeNow()
+end
+
+-- Hub visual updates --------------------------------------------------------
+
+local function updateFeaturedPedestal()
+	local anchor = World.featuredPedestal
+	if anchor == nil then
+		return
+	end
+	local week = Events.weekIndex(Config, Clock.now())
+	if week == lastFeaturedWeek then
+		return
+	end
+	lastFeaturedWeek = week
+	local existing = anchor.Parent and anchor.Parent:FindFirstChild("FeaturedProp")
+	if existing then
+		existing:Destroy()
+	end
+	local kind = Events.featuredKind(Config, week)
+	local m = PropCatalog.build(kind, CFrame.new(anchor.Position + Vector3.new(0, anchor.Size.Y / 2, 0)), nil)
+	m.Name = "FeaturedProp"
+	PropCatalog.applyMutation(m, "Golden")
+	m.Parent = anchor.Parent
+	anchor:SetAttribute("FeaturedKind", kind)
+end
+
+-- Replicates compact state for client HUDs via attributes on Net.RoundInfo.
+function Round.sync()
+	local info = Net.RoundInfo
+	local map = Round.map
+	info:SetAttribute("Phase", Round.phase)
+	info:SetAttribute("Clock", math.max(0, math.ceil(Round.clock)))
+	info:SetAttribute("PhaseEndsAt", Round.phaseEndsAt)
+	info:SetAttribute("MapId", if map then map.id else Round.selectedMapId)
+	info:SetAttribute("MapName", if map then map.name else "")
+	info:SetAttribute("LightsOut", Round.lightsOut)
+	info:SetAttribute("LightsOutQueued", Round.lightsOutQueued)
+	info:SetAttribute("RadarOn", Round.radarOn)
+	info:SetAttribute("KeysDone", Round.keysDone)
+	info:SetAttribute("KeysTotal", Config.Round.KeysPerRound)
+	info:SetAttribute("GiantProps", Round.modifiers.GiantProps == true)
+	info:SetAttribute("TwoHunters", Round.modifiers.TwoHunters == true)
+	info:SetAttribute("TinyMap", Round.modifiers.TinyMap == true)
+	info:SetAttribute("Winner", Round.winner)
+	info:SetAttribute("RoundNumber", Round.roundNumber)
+	info:SetAttribute("SecondsToLightsOut", math.floor(Events.secondsToLightsOut(Config, Clock.now())))
+	info:SetAttribute("FeaturedKind", Events.featuredKind(Config, Events.weekIndex(Config, Clock.now())))
+	local hunters = Actors.inRole("hunter")
+	info:SetAttribute("HunterCount", #hunters)
+	info:SetAttribute("HunterType", if #hunters > 0 then hunters[1].hunterType else "Collector")
+	local propsAll = Actors.inRole("prop")
+	local propsFree = Actors.inRole("prop", true)
+	info:SetAttribute("PropsAlive", #propsFree)
+	info:SetAttribute("PropsTotal", #propsAll)
+	local botCount = 0
+	for _, a in Actors.list do
+		if a.isBot then
+			botCount += 1
+		end
+	end
+	info:SetAttribute("BotCount", botCount)
+	local boxedCount = #propsAll - #propsFree
+	info:SetAttribute("PropsBoxed", boxedCount)
+end
+
+-- Keys (5s mini-objectives that cut 15s from the clock) ---------------------
+
+local function buildKeyModel(k: KeyObj): Model
+	local m = Instance.new("Model")
+	m.Name = "Key_" .. k.id
+	local base = CFrame.new(k.pos)
+
+	local shaft = Instance.new("Part")
+	shaft.Name = "Shaft"
+	shaft.Size = Vector3.new(0.6, 3.6, 0.6)
+	shaft.CFrame = base * CFrame.new(0, 2.2, 0)
+	shaft.Color = Color3.fromRGB(255, 208, 72)
+	shaft.Material = Enum.Material.Metal
+	shaft.Anchored = true
+	shaft.CanCollide = false
+	shaft.Parent = m
+
+	local bow = Instance.new("Part")
+	bow.Name = "Bow"
+	bow.Shape = Enum.PartType.Cylinder
+	bow.Size = Vector3.new(0.6, 2.2, 2.2)
+	bow.CFrame = base * CFrame.new(0, 4.4, 0)
+	bow.Color = Color3.fromRGB(255, 224, 110)
+	bow.Material = Enum.Material.Neon
+	bow.Anchored = true
+	bow.CanCollide = false
+	bow.Parent = m
+
+	local ring = Instance.new("Part")
+	ring.Name = "Ring"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.2, 5, 5)
+	ring.CFrame = base * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Color = Color3.fromRGB(255, 220, 90)
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = 0.5
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.Parent = m
+
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 215, 95)
+	light.Range = 16
+	light.Brightness = 1.6
+	light.Parent = bow
+
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Label"
+	bb.Size = UDim2.fromOffset(170, 42)
+	bb.StudsOffset = Vector3.new(0, 2.2, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 90
+	local t = Instance.new("TextLabel")
+	t.Name = "Text"
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(255, 238, 150)
+	t.TextStrokeTransparency = 0.35
+	t.Text = "WIND KEY  -15s"
+	t.Parent = bb
+	bb.Parent = bow
+
+	local hl = Instance.new("Highlight")
+	hl.FillColor = Color3.fromRGB(255, 215, 70)
+	hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+	hl.FillTransparency = 0.7
+	hl.Adornee = m
+	hl.Parent = m
+
+	m:SetAttribute("KeyId", k.id)
+	m.PrimaryPart = shaft
+	m.Parent = World.keys
+	return m
+end
+
+local function clearKeys()
+	if World.keys then
+		World.keys:ClearAllChildren()
+	end
+	table.clear(Round.keys)
+	Round.keysDone = 0
+end
+
+local function activateNextKey()
+	local activeCount = 0
+	for _, k in Round.keys do
+		if k.active then
+			activeCount += 1
+		end
+	end
+	if activeCount >= Config.Round.KeysActive then
+		return
+	end
+	if Round.keysDone + activeCount >= Config.Round.KeysPerRound then
+		return
+	end
+	for _, k in Round.keys do
+		if not k.active and not k.wound then
+			k.active = true
+			k.model = buildKeyModel(k)
+			return
+		end
+	end
+end
+
+local function spawnKeys(map: MapData)
+	clearKeys()
+	local spots = table.clone(map.keySpots)
+	for i = #spots, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		spots[i], spots[j] = spots[j], spots[i]
+	end
+	local count = math.min(Config.Round.KeysPerRound, #spots)
+	for i = 1, count do
+		nextKeyId += 1
+		table.insert(Round.keys, {
+			id = nextKeyId,
+			pos = spots[i],
+			active = false,
+			wound = false,
+			channelBy = nil,
+			model = nil,
+			progressPart = nil,
+		})
+	end
+	for _ = 1, Config.Round.KeysActive do
+		activateNextKey()
+	end
+end
+
+function Round.findNearestKey(pos: Vector3, radius: number): KeyObj?
+	local best: KeyObj? = nil
+	local bestD = radius
+	for _, k in Round.keys do
+		if k.active and not k.wound then
+			local d = (Vector3.new(k.pos.X, 0, k.pos.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
+			if d <= bestD then
+				bestD = d
+				best = k
+			end
+		end
+	end
+	return best
+end
+
+-- Channels (key winding & Toy Box rescue) -----------------------------------
+
+function Round.cancelChannel(a: Actor)
+	local ch = a.channel
+	if ch == nil then
+		return
+	end
+	a.channel = nil
+	if ch.kind == "key" then
+		for _, k in Round.keys do
+			if k.channelBy == a then
+				k.channelBy = nil
+			end
+		end
+	end
+	a.info:SetAttribute("ChannelKind", "")
+	a.info:SetAttribute("ChannelEndsAt", 0)
+	if a.player then
+		Net.Notify:FireClient(a.player, "channel", { active = false })
+	end
+end
+
+function Round.startChannel(a: Actor, kind: string, target: any?): boolean
+	if Round.phase ~= "Hunt" or a.role ~= "prop" or a.state ~= "free" then
+		return false
+	end
+	if a.channel ~= nil then
+		return false
+	end
+	local pos = Actors.position(a)
+	local map = Round.map
+	if pos == nil or map == nil then
+		return false
+	end
+	local duration = Config.Round.KeyWindSeconds
+	if kind == "key" then
+		local k = target :: KeyObj?
+		if k == nil then
+			k = Round.findNearestKey(pos, Config.Round.KeyRadius + 2)
+		end
+		if k == nil or not k.active or k.wound or (k.channelBy ~= nil and k.channelBy ~= a) then
+			return false
+		end
+		if (Vector3.new(k.pos.X, 0, k.pos.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude > Config.Round.KeyRadius + 3 then
+			return false
+		end
+		k.channelBy = a
+		target = k
+		duration = Config.Round.KeyWindSeconds
+		Actors.makeNoise(a, 0.7)
+	elseif kind == "rescue" then
+		local boxed = false
+		for _, o in Actors.list do
+			if o.role == "prop" and o.state == "boxed" then
+				boxed = true
+				break
+			end
+		end
+		if not boxed then
+			return false
+		end
+		if
+			(Vector3.new(map.toyBox.X, 0, map.toyBox.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
+			> Config.Round.RescueRadius + 4
+		then
+			return false
+		end
+		duration = Config.Round.RescueSeconds
+		Actors.makeNoise(a, 0.8)
+	else
+		return false
+	end
+	if a.locked then
+		Actors.setLocked(a, false)
+	end
+	local endsAt = rt() + duration
+	a.channel = { kind = kind, endsAt = endsAt, target = target }
+	a.info:SetAttribute("ChannelKind", kind)
+	a.info:SetAttribute("ChannelEndsAt", endsAt)
+	if a.player then
+		Net.Notify:FireClient(a.player, "channel", {
+			active = true,
+			kind = kind,
+			duration = duration,
+			endsAt = endsAt,
+		})
+	end
+	return true
+end
+
+local function finishKey(a: Actor, k: KeyObj)
+	k.active = false
+	k.wound = true
+	k.channelBy = nil
+	if k.model then
+		k.model:Destroy()
+		k.model = nil
+	end
+	Round.keysDone += 1
+	Round.clock = math.max(0, Round.clock - Config.Round.KeyClockCut)
+	a.stats.keys += 1
+	Actors.makeNoise(a, 1)
+	if a.player then
+		local coins, xp = Rewards.liveKey(Config)
+		a.stats.paidCoins += coins
+		a.stats.paidXp += xp
+		local p = Data.get(a.player)
+		if p then
+			Profile.bumpWeekly(p, "keys", 1)
+			Profile.bumpStat(p, "keys", 1)
+		end
+		Payout.give(a.player, coins, xp, "Key wound! -15s")
+	end
+	Combat.fx("KeyWound", k.pos + Vector3.new(0, 3, 0), { cut = Config.Round.KeyClockCut })
+	Net.Notify:FireAllClients("feed", {
+		text = string.format("%s wound a key! (-%ds)", a.name, Config.Round.KeyClockCut),
+	})
+	activateNextKey()
+	Round.sync()
+	if Round.clock <= 0 then
+		Round.finish("props")
+	end
+end
+
+-- Actor management & bots ---------------------------------------------------
+
+local function clearBots()
+	for i = #Actors.list, 1, -1 do
+		local a = Actors.list[i]
+		if a.isBot then
+			Actors.remove(a)
+		end
+	end
+	if World.bots then
+		World.bots:ClearAllChildren()
+	end
+end
+
+local function teleportPlayer(player: Player, pos: Vector3)
+	local char = player.Character
+	if char then
+		char:PivotTo(CFrame.new(pos))
+		local root = char:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			root.Anchored = false
+		end
+	end
+end
+
+local function pickMap(): MapData
+	local tiny: MapData? = World.maps.Tiny
+	if Round.modifiers.TinyMap and tiny ~= nil then
+		return tiny
+	end
+	local m: MapData? = World.maps[Round.selectedMapId]
+	if m ~= nil then
+		return m
+	end
+	return World.maps.Willow
+end
+
+local function assignRoles(humans: { Player })
+	local hunterSlots = if Round.modifiers.TwoHunters then 2 else Config.Round.HunterSlots
+	local hunterPlayers: { [Player]: boolean } = {}
+
+	-- Forced role from Studio Tester takes priority.
+	for _, pl in humans do
+		local forced = Round.forcedRole[pl]
+		if forced == "hunter" and hunterSlots > 0 then
+			hunterPlayers[pl] = true
+			hunterSlots -= 1
+		end
+	end
+
+	-- Next, humans requesting hunter (or who have waited longest) if not forced prop.
+	-- Keep rookies (rounds < 2) as props by default unless they asked for hunter.
+	local candidates: { Player } = {}
+	for _, pl in humans do
+		if hunterPlayers[pl] then
+			continue
+		end
+		if Round.forcedRole[pl] == "prop" then
+			continue
+		end
+		local p = Data.get(pl)
+		if p and p.rolePref == "Hunter" then
+			table.insert(candidates, 1, pl)
+		elseif p and (p.rolePref == "Either" and p.rounds >= 2) then
+			table.insert(candidates, pl)
+		end
+	end
+	while hunterSlots > 0 and #candidates > 0 do
+		local pl = table.remove(candidates, 1) :: Player
+		hunterPlayers[pl] = true
+		hunterSlots -= 1
+	end
+
+	-- Clear forced roles once consumed.
+	table.clear(Round.forcedRole)
+
+	for _, pl in humans do
+		local a = Actors.forPlayer(pl)
+		local p = Data.get(pl)
+		if hunterPlayers[pl] then
+			Actors.setRole(a, "hunter")
+			if p then
+				p.roundsSinceHunter = 0
+				Actors.equipHunter(a, p.hunterHat)
+			else
+				Actors.equipHunter(a, nil)
+			end
+		else
+			Actors.setRole(a, "prop")
+			if p then
+				p.roundsSinceHunter += 1
+			end
+		end
+	end
+end
+
+local function fillBots(map: MapData)
+	local hunterTarget = if Round.modifiers.TwoHunters then 2 else Config.Round.HunterSlots
+	local propTarget = Config.Round.PropSlots
+	local hunters = #Actors.inRole("hunter")
+	local props = #Actors.inRole("prop")
+
+	local anyRookie = false
+	for _, a in Actors.list do
+		if a.role == "prop" and not a.isBot and a.rookie then
+			anyRookie = true
+		end
+	end
+
+	while hunters < hunterTarget do
+		local bot = Actors.newBot("hunter")
+		bot.hunterType = if map.id == "Manor"
+				and not anyRookie
+				and rng:NextNumber() < 0.5
+			then "Warden"
+			else "Collector"
+		Actors.sync(bot)
+		Bots.startHunter(bot, World.hunterPen)
+		hunters += 1
+	end
+	local spawns = map.propSpawns
+	while props < propTarget do
+		local bot = Actors.newBot("prop")
+		local spawnPos = spawns[rng:NextInteger(1, #spawns)]
+		Bots.startProp(bot, spawnPos)
+		props += 1
+	end
+end
+
+-- Phase transitions ---------------------------------------------------------
+
+function Round.queueLightsOut()
+	Round.lightsOutQueued = true
+	Net.Notify:FireAllClients("announce", {
+		text = "LIGHTS OUT next round! 2x Coins & XP!",
+		color = Color3.fromRGB(255, 190, 90),
+	})
+	Round.sync()
+end
+
+function Round.start(forceLightsOut: boolean?)
+	local humans = Players:GetPlayers()
+	if #humans == 0 then
+		Round.phase = "Lobby"
+		Round.phaseEndsAt = rt() + Config.Round.IntermissionSeconds
+		Round.sync()
+		return
+	end
+	clearBots()
+	Combat.reset()
+	local map = pickMap()
+	Round.map = map
+	Round.roundNumber += 1
+	Round.winner = ""
+	Round.radarOn = false
+	radarWarned = false
+	nextRadarAt = 0
+
+	local hour = Events.hourIndex(Config, Clock.now())
+	local eventDue = Events.lightsOutDue(Config, Clock.now(), lastLightsOutHour)
+	if forceLightsOut or Round.lightsOutQueued or (Round.roundNumber > 1 and eventDue) then
+		Round.lightsOut = true
+		Round.lightsOutQueued = false
+		lastLightsOutHour = hour
+	else
+		Round.lightsOut = false
+	end
+
+	assignRoles(humans)
+	fillBots(map)
+	spawnKeys(map)
+
+	-- Lighting
+	if Round.lightsOut then
+		World.setLighting("dark")
+		World.setRoomLights(map, false)
+	elseif map.night then
+		World.setLighting("night")
+		World.setRoomLights(map, true)
+	else
+		World.setLighting("dusk")
+		World.setRoomLights(map, true)
+	end
+
+	-- Place actors
+	local spawns = map.propSpawns
+	local propIdx = 0
+	for _, a in Actors.list do
+		if a.role == "prop" and not a.isBot and a.player then
+			propIdx += 1
+			local sp = spawns[(propIdx - 1) % #spawns + 1]
+			teleportPlayer(a.player, sp + Vector3.new(0, 3, 0))
+			-- Start disguised as a common object so players can hide immediately,
+			-- and still encourage one-tap "Become Prop" to swap forms.
+			if a.kind == nil then
+				Actors.dress(a, "Crate", { roll = true })
+			end
+		elseif a.role == "hunter" then
+			if Round.lightsOut then
+				Actors.giveFlashlight(a)
+			end
+			if not a.isBot and a.player then
+				teleportPlayer(a.player, World.hunterPen)
+			end
+		end
+	end
+
+	Round.phase = "Hide"
+	Round.clock = Config.Round.ClockSeconds
+	Round.phaseEndsAt = rt() + Config.Round.HideSeconds
+	Round.sync()
+
+	Net.Notify:FireAllClients("phase", {
+		phase = "Hide",
+		mapName = map.name,
+		lightsOut = Round.lightsOut,
+		seconds = Config.Round.HideSeconds,
+	})
+	if Round.lightsOut then
+		Net.Notify:FireAllClients("announce", {
+			text = "LIGHTS OUT! 2x Coins & XP — watch for flashlights!",
+			color = Color3.fromRGB(255, 195, 80),
+		})
+	end
+end
+
+local function enterHunt()
+	local map = Round.map
+	if map == nil then
+		return
+	end
+	Round.phase = "Hunt"
+	Round.phaseEndsAt = rt() + Round.clock
+	for _, a in Actors.list do
+		if a.role == "hunter" then
+			if a.isBot then
+				Bots.placeHunter(a, map.hunterSpawn)
+			elseif a.player then
+				teleportPlayer(a.player, map.hunterSpawn)
+			end
+		end
+	end
+	Round.sync()
+	Net.Notify:FireAllClients("phase", {
+		phase = "Hunt",
+		mapName = map.name,
+		lightsOut = Round.lightsOut,
+	})
+end
+
+function Round.finish(winner: string)
+	if Round.phase == "Results" or Round.phase == "Lobby" then
+		return
+	end
+	Round.phase = "Results"
+	Round.winner = winner
+	Round.phaseEndsAt = rt() + Config.Round.ResultsSeconds
+	Round.radarOn = false
+	for _, a in Actors.list do
+		Round.cancelChannel(a)
+	end
+
+	local friends = Combat.friendsInRound()
+	local summary: { any } = {}
+	for _, a in Actors.list do
+		if a.role == "none" then
+			continue
+		end
+		local isProp = a.role == "prop"
+		local won = (isProp and winner == "props" and a.state == "free") or (not isProp and winner == "hunter")
+		local total = Rewards.payout(Config, {
+			role = if isProp then "prop" else "hunter",
+			won = won,
+			keys = a.stats.keys,
+			rescues = a.stats.rescues,
+			catches = a.stats.catches,
+			taunts = a.stats.taunts,
+			lightsOut = Round.lightsOut,
+			rareForm = a.stats.rareForm,
+			friends = friends,
+			rookie = a.rookie,
+		})
+		table.insert(summary, {
+			name = a.name,
+			role = a.role,
+			won = won,
+			coins = total.coins,
+			xp = total.xp,
+			keys = a.stats.keys,
+			catches = a.stats.catches,
+			rescues = a.stats.rescues,
+		})
+		if a.player then
+			local remCoins = math.max(0, total.coins - a.stats.paidCoins)
+			local remXp = math.max(0, total.xp - a.stats.paidXp)
+			local p = Data.get(a.player)
+			if p then
+				p.rounds += 1
+				if won and isProp then
+					Profile.bumpWeekly(p, "survive", 1)
+					Profile.bumpStat(p, "wins", 1)
+				elseif won and not isProp then
+					Profile.bumpStat(p, "hunterWins", 1)
+				end
+				Profile.bumpStat(p, "rounds", 1)
+				Data.touch(a.player)
+			end
+			Payout.give(a.player, remCoins, remXp, if won then "Victory!" else "Round complete")
+			Net.Notify:FireClient(a.player, "results", {
+				winner = winner,
+				won = won,
+				role = a.role,
+				coins = total.coins,
+				xp = total.xp,
+				multiplier = total.multiplier,
+				lightsOut = Round.lightsOut,
+				rareForm = a.stats.rareForm,
+				summary = summary,
+			})
+		end
+	end
+	Round.sync()
+end
+
+local function returnToLobby()
+	clearBots()
+	clearKeys()
+	Combat.reset()
+	Round.map = nil
+	Round.phase = "Lobby"
+	Round.lightsOut = false
+	Round.radarOn = false
+	Round.clock = Config.Round.ClockSeconds
+	Round.phaseEndsAt = rt() + Config.Round.IntermissionSeconds
+	World.setLighting("dusk")
+	for _, a in Actors.list do
+		if not a.isBot then
+			Actors.setRole(a, "none")
+			Actors.clearGear(a)
+			if a.player then
+				teleportPlayer(a.player, World.hubSpawn + Vector3.new(rng:NextNumber(-5, 5), 1, rng:NextNumber(-4, 4)))
+			end
+		end
+	end
+	Round.sync()
+	Net.Notify:FireAllClients("phase", { phase = "Lobby" })
+end
+
+function Round.checkEnd()
+	if Round.phase ~= "Hunt" then
+		return
+	end
+	local freeProps = Actors.inRole("prop", true)
+	if #freeProps == 0 then
+		Round.finish("hunter")
+	end
+end
+
+-- Player actions ------------------------------------------------------------
+
+function Round.disguise(a: Actor, target: Instance?): boolean
+	local now = rt()
+	if now - a.lastDisguise < Config.Prop.DisguiseCooldown then
+		return false
+	end
+	-- Allowed in lobby (hub disguise for instant H1 action!) or as a free prop.
+	if a.role == "hunter" or a.state ~= "free" then
+		return false
+	end
+	if target == nil or typeof(target) ~= "Instance" or not target:IsDescendantOf(Workspace) then
+		return false
+	end
+	local cur: Instance? = target
+	local model: Model? = nil
+	while cur and cur ~= Workspace do
+		if cur:IsA("Model") and cur:GetAttribute("Disguisable") then
+			model = cur
+			break
+		end
+		cur = cur.Parent
+	end
+	if model == nil then
+		return false
+	end
+	local kind = (model :: Model):GetAttribute("Kind")
+	if type(kind) ~= "string" then
+		return false
+	end
+	local pos = Actors.position(a)
+	if pos == nil then
+		return false
+	end
+	local objPos = (model :: Model):GetPivot().Position
+	if (objPos - pos).Magnitude > Config.Prop.DisguiseRange + 6 then
+		return false
+	end
+	a.lastDisguise = now
+	if a.channel then
+		Round.cancelChannel(a)
+	end
+	Actors.dress(a, kind, { roll = true })
+	Combat.fx("Morph", pos + Vector3.new(0, 2, 0), { kind = kind })
+	if a.player then
+		Net.Notify:FireClient(a.player, "toast", {
+			text = "Disguised as " .. kind .. "!",
+			color = Color3.fromRGB(160, 235, 255),
+		})
+	end
+	return true
+end
+
+function Round.toggleLock(a: Actor, want: boolean?): boolean
+	if a.role == "hunter" or a.state ~= "free" or a.kind == nil then
+		return false
+	end
+	local target = if type(want) == "boolean" then want else not a.locked
+	Actors.setLocked(a, target)
+	return true
+end
+
+function Round.taunt(a: Actor): boolean
+	local now = rt()
+	if now - a.lastRattle < 4 then
+		return false
+	end
+	if a.state ~= "free" or a.role == "hunter" then
+		return false
+	end
+	local pos = Actors.position(a)
+	if pos == nil then
+		return false
+	end
+	a.lastRattle = now
+	Actors.makeNoise(a, 0.9)
+	Combat.fx("Taunt", pos + Vector3.new(0, 3, 0), {})
+	if Round.phase == "Hunt" and a.role == "prop" then
+		a.stats.taunts += 1
+		if a.player then
+			local p = Data.get(a.player)
+			if p then
+				Profile.bumpWeekly(p, "taunt", 1)
+				Profile.bumpStat(p, "taunts", 1)
+			end
+			if a.stats.taunts <= Config.Prop.TauntMaxPerRound then
+				Ctx.Payout.give(a.player, Config.Prop.TauntCoins, 5, "Cheeky taunt!")
+				a.stats.paidCoins += Config.Prop.TauntCoins
+				a.stats.paidXp += 5
+			end
+		end
+	end
+	return true
+end
+
+-- Boxed prop rattle: shakes a random real object in the map to mislead hunters.
+function Round.rattle(a: Actor): boolean
+	if a.role ~= "prop" or a.state ~= "boxed" or Round.map == nil then
+		return false
+	end
+	local now = rt()
+	if now - a.lastRattle < Config.Round.RattleCooldown then
+		return false
+	end
+	local objects = Round.map.objects
+	if #objects == 0 then
+		return false
+	end
+	a.lastRattle = now
+	local obj = objects[rng:NextInteger(1, #objects)]
+	local p = obj:GetPivot().Position
+	Combat.fx("RattleObj", p + Vector3.new(0, 2, 0), {})
+	if a.player then
+		Payout.toast(a.player, "Rattled a distraction!", Color3.fromRGB(255, 220, 120))
+	end
+	return true
+end
+
+function Round.interact(a: Actor): boolean
+	if Round.phase ~= "Hunt" or a.role ~= "prop" then
+		return false
+	end
+	if a.state == "boxed" then
+		return Round.rattle(a)
+	end
+	if a.channel then
+		Round.cancelChannel(a)
+		return true
+	end
+	local pos = Actors.position(a)
+	local map = Round.map
+	if pos == nil or map == nil then
+		return false
+	end
+	-- Try Toy Box rescue first if near and someone is boxed.
+	local boxed = false
+	for _, o in Actors.list do
+		if o.role == "prop" and o.state == "boxed" then
+			boxed = true
+			break
+		end
+	end
+	if
+		boxed
+		and (Vector3.new(map.toyBox.X, 0, map.toyBox.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
+			<= Config.Round.RescueRadius + 3
+	then
+		return Round.startChannel(a, "rescue", nil)
+	end
+	local k = Round.findNearestKey(pos, Config.Round.KeyRadius + 2)
+	if k then
+		return Round.startChannel(a, "key", k)
+	end
+	return false
+end
+
+function Round.triggerRadarNow()
+	if Round.phase ~= "Hunt" then
+		return
+	end
+	Round.clock = math.min(Round.clock, Config.Round.RadarWindowSeconds)
+	Round.radarOn = true
+	radarWarned = true
+	nextRadarAt = rt()
+	Round.sync()
+end
+
+-- Per-frame tick ------------------------------------------------------------
+
+local function stepRadar(now: number)
+	if not Round.radarOn and Round.clock <= Config.Round.RadarWindowSeconds then
+		if not radarWarned then
+			radarWarned = true
+			Net.Notify:FireAllClients("radarWarn", { seconds = 1 })
+			nextRadarAt = now + 1
+		elseif now >= nextRadarAt then
+			Round.radarOn = true
+			Round.sync()
+			Net.Notify:FireAllClients("announce", {
+				text = "HEARTBEAT RADAR ACTIVE! Final 60 seconds!",
+				color = Color3.fromRGB(255, 95, 95),
+			})
+		end
+	end
+	if Round.radarOn and now >= nextRadarAt then
+		nextRadarAt = now + Config.Round.RadarIntervalSeconds
+		local pings: { Vector3 } = {}
+		local jitter = Config.Round.RadarJitter
+		for _, a in Actors.list do
+			if a.role == "prop" and a.state == "free" then
+				local p = Actors.position(a)
+				if p then
+					table.insert(
+						pings,
+						p + Vector3.new(rng:NextNumber(-jitter, jitter), 2, rng:NextNumber(-jitter, jitter))
+					)
+				end
+			end
+		end
+		for _, h in Actors.list do
+			if h.role == "hunter" and h.player then
+				Net.Fx:FireClient(h.player, "RadarPing", { pings = pings })
+			end
+		end
+		Net.Notify:FireAllClients("radarPulse", {})
+	end
+end
+
+function Round.step(dt: number)
+	local now = rt()
+	updateFeaturedPedestal()
+
+	-- Spin active key bows gently
+	for _, k in Round.keys do
+		if k.active and k.model then
+			local bow = k.model:FindFirstChild("Bow")
+			if bow and bow:IsA("BasePart") then
+				bow.CFrame = CFrame.new(k.pos + Vector3.new(0, 4.4 + math.sin(now * 2.5 + k.id) * 0.25, 0))
+					* CFrame.Angles(0, now * 1.4, math.rad(90))
+			end
+		end
+	end
+
+	if Round.phase == "Lobby" then
+		if #Players:GetPlayers() > 0 then
+			if Round.phaseEndsAt == 0 then
+				Round.phaseEndsAt = now + Config.Round.IntermissionSeconds
+			elseif now >= Round.phaseEndsAt then
+				Round.start(false)
+			end
+		else
+			Round.phaseEndsAt = 0
+		end
+	elseif Round.phase == "Hide" then
+		Round.clock -= dt
+		if now >= Round.phaseEndsAt then
+			enterHunt()
+		end
+	elseif Round.phase == "Hunt" then
+		Round.clock -= dt
+		if Round.clock <= 0 then
+			Round.finish("props")
+			return
+		end
+		-- Check channels
+		for _, a in Actors.list do
+			local ch = a.channel
+			if ch then
+				if a.state ~= "free" or a.role ~= "prop" then
+					Round.cancelChannel(a)
+				elseif now >= ch.endsAt then
+					local kind = ch.kind
+					local target = ch.target
+					Round.cancelChannel(a)
+					if kind == "key" and target then
+						finishKey(a, target :: any)
+					elseif kind == "rescue" then
+						Combat.rescue(a)
+					end
+				end
+			end
+		end
+		stepRadar(now)
+	elseif Round.phase == "Results" then
+		if now >= Round.phaseEndsAt then
+			returnToLobby()
+		end
+	end
+
+	if now - lastSyncAt >= 0.4 then
+		lastSyncAt = now
+		Round.sync()
+	end
+end
+
+-- Expose server-time key positions for HUD indicators
+local function _unused()
+	return lastKeyBroadcast + ReplicatedStorage.Name:len()
+end
+local _ = _unused
+
+return Round
