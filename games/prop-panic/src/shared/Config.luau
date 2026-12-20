@@ -155,8 +155,8 @@ Config.Rewards = {
 
 -- XP needed to go from level n to n+1: Base + Step * (n - 1), capped growth.
 Config.Levels = {
-	Base = 180,
-	Step = 70,
+	Base = 118,
+	Step = 100,
 	MaxStepLevel = 60,
 }
 
@@ -175,6 +175,9 @@ Config.LevelRewards = {
 	[15] = { kind = "skin", id = "Plaid" },
 	[20] = { kind = "emote", id = "Moonwalk" },
 	[25] = { kind = "skin", id = "Aurora" },
+	[30] = { kind = "hunterCos", id = "Antlers" },
+	[35] = { kind = "skin", id = "Frosted" },
+	[40] = { kind = "hunterCos", id = "Halo" },
 } :: { [number]: { kind: string, id: string?, amount: number? } }
 
 export type SkinDef = { id: string, name: string, rarity: string, value: number }
@@ -312,6 +315,33 @@ Config.Balance = {
 	HideSeconds = { 25, 50 },
 	RescueAttemptChance = 0.5,
 	TwoHunterFindScale = 1.15,
+}
+
+-- Bot tuning (used by Sim/HunterBrain and Sim/PropBrain).
+Config.Bot = {
+	HunterViewRange = 70,
+	HunterMemoryRecall = 0.75, -- chance the bot remembers an object's original spot
+	RookieMemoryRecall = 0.45,
+	MovingWeight = 6,
+	NoiseWeight = 3,
+	UnfamiliarWeight = 4,
+	DistanceFalloff = 40,
+	CheckedPenalty = 5,
+	SwingThreshold = 3.2,
+	CheckPauseSeconds = 0.9,
+	RookieCheckPauseSeconds = 1.6,
+	WalkSpeed = 15,
+	RookieWalkSpeed = 12,
+	PropWalkSpeed = 13,
+	PropFleeDistance = 18,
+	PropSafeDistance = 40,
+	FillDelaySeconds = 1,
+}
+
+-- Endless coin sink: hub trophy shelf, pure flex, escalating price.
+Config.Trophies = {
+	BasePrice = 400,
+	Growth = 1.18,
 }
 
 -- Studio tester defaults.
