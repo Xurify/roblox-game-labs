@@ -1,0 +1,426 @@
+--!strict
+-- Round loop: hub intermission -> warmup/3v3/Scramble -> overtime -> results -> hub.
+-- Solo players enter a live warmup round within seconds, holding a ball with a bot locked on.
+local Players = game:GetService("Players")
+
+local Ctx = require(script.Parent.Ctx)
+local Net = require(script.Parent.Net)
+local WorldClock = require(script.Parent.WorldClock)
+local Arena = require(script.Parent.Arena)
+local Fighters = require(script.Parent.Fighters)
+local Balls = require(script.Parent.Balls)
+local Bots = require(script.Parent.Bots)
+local Meta = require(script.Parent.Meta)
+
+type Fighter = Ctx.Fighter
+
+local Config = Ctx.Config
+local Round = Ctx.Sim.Round
+local R = Config.Round
+
+local Match = {
+	phase = "intermission" :: "intermission" | "live" | "results",
+	timer = 4, -- first round starts fast for H1
+	mode = "3v3" :: "3v3" | "scramble",
+	arenaId = "yard",
+	roundState = nil :: any,
+	nextMode = nil :: ("3v3" | "scramble")?,
+	nextArena = nil :: string?,
+	roundCount = 0,
+	forcedWarmup = false,
+	rankedMatch = false,
+}
+
+local function realPlayers(): { Player }
+	return Players:GetPlayers()
+end
+
+local function anyRookie(): boolean
+	for _, pl in realPlayers() do
+		if Meta.isRookie(pl) then
+			return true
+		end
+	end
+	return false
+end
+
+local function anySkyway(): boolean
+	for _, pl in realPlayers() do
+		if Meta.layers(pl).skyway then
+			return true
+		end
+	end
+	return false
+end
+
+local function anyRanked(): boolean
+	for _, pl in realPlayers() do
+		local p = Meta.get(pl)
+		if p.ranked and Meta.layers(pl).ranked then
+			return true
+		end
+	end
+	return false
+end
+
+local function pickModeAndArena(): ("3v3" | "scramble", string, boolean)
+	local warmup = Match.forcedWarmup or (Match.roundCount == 0 and anyRookie())
+	Match.forcedWarmup = false
+	if warmup then
+		return "3v3", "yard", true
+	end
+	local mode: "3v3" | "scramble" = Match.nextMode or (if Match.roundCount % 3 == 2 then "scramble" else "3v3")
+	Match.nextMode = nil
+	local arenaId = Match.nextArena
+	Match.nextArena = nil
+	if not arenaId then
+		arenaId = if anySkyway() and (Match.roundCount % 2 == 1) then "skyway" else "yard"
+	end
+	return mode, arenaId :: string, false
+end
+
+local function spawnPointFor(f: Fighter): Vector3
+	local arena = Ctx.arena or Arena.get("yard")
+	if not f.inMatch then
+		return Arena.hubPoint(Ctx.rand)
+	end
+	if Match.mode == "scramble" then
+		return arena.spawnsF[Ctx.random:NextInteger(1, #arena.spawnsF)]
+	end
+	local list = if f.team == "A" then arena.spawnsA else arena.spawnsB
+	return list[Ctx.random:NextInteger(1, #list)]
+end
+Ctx.hooks.spawnPoint = spawnPointFor
+
+local function teamCount(team: string): number
+	local n = 0
+	for _, f in Ctx.fighters do
+		if f.inMatch and f.team == team then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function assignTeamForJoiner(): string
+	if Match.mode == "scramble" then
+		return "F_" .. tostring(Ctx.random:NextInteger(100, 999))
+	end
+	-- Fresh joiner goes to the leading team (gentle onboarding), else smaller team.
+	if Match.roundState then
+		local leader = Round.leader(Match.roundState)
+		if leader == "A" or leader == "B" then
+			return leader
+		end
+	end
+	return if teamCount("A") <= teamCount("B") then "A" else "B"
+end
+
+function Match.isTeamPassive(team: string): boolean
+	if not Match.roundState then
+		return false
+	end
+	return Round.enemiesPassive(Match.roundState, team)
+end
+Ctx.hooks.isTeamPassive = Match.isTeamPassive
+
+local function hudSnapshot(): any
+	local scores = {}
+	local timeLeft = math.max(0, Match.timer)
+	local roundPhase = "live"
+	if Match.roundState then
+		for k, v in Match.roundState.scores do
+			scores[k] = v
+		end
+		timeLeft = Round.timeLeft(Match.roundState)
+		roundPhase = Match.roundState.phase
+	end
+	local arena = Arena.get(Match.arenaId)
+	return {
+		phase = Match.phase,
+		roundPhase = roundPhase,
+		mode = Match.mode,
+		arena = arena.name,
+		arenaId = Match.arenaId,
+		timeLeft = timeLeft,
+		scores = scores,
+		winner = Match.roundState and Match.roundState.winner or nil,
+		ranked = Match.rankedMatch,
+		warmup = Match.roundState and Match.roundState.rules.warmup or false,
+		event = WorldClock.eventKind() or "",
+		remix = WorldClock.remix().name,
+	}
+end
+
+local function pushHud()
+	Net.hudAll("match", hudSnapshot())
+	if Arena.gateLabel then
+		if Match.phase == "intermission" then
+			Arena.gateLabel.Text = `NEXT ROUND: {math.ceil(math.max(0, Match.timer))}s`
+		elseif Match.phase == "live" then
+			Arena.gateLabel.Text = `LIVE: {Arena.get(Match.arenaId).name}`
+		else
+			Arena.gateLabel.Text = "ROUND OVER"
+		end
+	end
+end
+
+function Match.onKo(victim: Fighter, by: Fighter?, kind: string)
+	if Match.phase ~= "live" or not Match.roundState then
+		return
+	end
+	local scorerTeam: string? = nil
+	if by and by ~= victim then
+		by.stats.kos += 1
+		if kind ~= "standard" and kind ~= "ringout" then
+			by.stats.specialKos += 1
+		end
+		scorerTeam = by.team
+	else
+		-- Ring-out / self-KO awards the opposing team in 3v3.
+		if Match.mode == "3v3" then
+			scorerTeam = if victim.team == "A" then "B" else "A"
+		end
+	end
+	if scorerTeam then
+		Round.addKo(Match.roundState, scorerTeam)
+	end
+	Net.hudAll("kill", {
+		by = by and by.name or "Arena",
+		victim = victim.name,
+		kind = kind,
+		team = scorerTeam,
+	})
+	if Match.roundState.phase == "over" then
+		Match.finishRound()
+	end
+end
+Ctx.hooks.onKo = Match.onKo
+
+function Match.startRound()
+	Balls.clear()
+	local mode, arenaId, warmup = pickModeAndArena()
+	Match.mode = mode
+	Match.arenaId = arenaId
+	Match.rankedMatch = (not warmup) and anyRanked()
+	Match.roundCount += 1
+	local arena = Arena.get(arenaId)
+	Ctx.arena = arena
+	local skill = if warmup or anyRookie() then "rookie" else "regular"
+	local wantTotal = if mode == "scramble" then R.ScrambleSize else R.TeamSize * 2
+	local players = realPlayers()
+	local botCount = math.max(0, wantTotal - #players)
+	Bots.ensure(botCount, skill)
+	Bots.applySkillAll(skill)
+
+	local participants: { Fighter } = {}
+	for _, pl in players do
+		local f = Fighters.byPlayer(pl)
+		if f then
+			table.insert(participants, f)
+		end
+	end
+	for _, f in Ctx.fighters do
+		if f.isBot then
+			table.insert(participants, f)
+		end
+	end
+	-- Trim excess bots out of the round.
+	while #participants > wantTotal do
+		local removed = table.remove(participants)
+		if removed then
+			removed.inMatch = false
+			Fighters.place(removed, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+			Fighters.syncAttributes(removed)
+		end
+	end
+
+	local teams: { string } = {}
+	if mode == "scramble" then
+		for i, f in participants do
+			local t = "F" .. i
+			f.inMatch = true
+			Fighters.resetCombat(f)
+			Fighters.setTeam(f, t, i)
+			table.insert(teams, t)
+			Fighters.spawnAt(f, arena.spawnsF[((i - 1) % #arena.spawnsF) + 1], arena.center, Config.Fighter.SpawnShield)
+			if f.isBot then
+				Meta.applyBotLook(f, i)
+			end
+		end
+	else
+		for i, f in participants do
+			local t = if f.player then "A" elseif i % 2 == 0 then "B" else "A"
+			if not f.player then
+				local aCount, bCount = 0, 0
+				for j = 1, i - 1 do
+					if participants[j].team == "A" then
+						aCount += 1
+					else
+						bCount += 1
+					end
+				end
+				if aCount >= R.TeamSize then
+					t = "B"
+				elseif bCount >= R.TeamSize then
+					t = "A"
+				end
+			end
+			f.inMatch = true
+			Fighters.resetCombat(f)
+			Fighters.setTeam(f, t, i)
+			local list = if t == "A" then arena.spawnsA else arena.spawnsB
+			local idx = (teamCount(t) - 1) % #list + 1
+			Fighters.spawnAt(f, list[idx], arena.center, Config.Fighter.SpawnShield)
+			if f.isBot then
+				Meta.applyBotLook(f, i)
+			end
+		end
+		teams = { "A", "B" }
+	end
+
+	local favored = if warmup then "A" else nil
+	Match.roundState = Round.new({
+		duration = if warmup then R.WarmupDuration else R.Duration,
+		koTarget = if warmup then R.WarmupKoTarget elseif mode == "scramble" then R.ScrambleKoTarget else R.KoTarget,
+		overtimeMax = R.OvertimeMax,
+		warmup = warmup,
+		favored = favored,
+	}, teams)
+	Match.phase = "live"
+	Balls.spawning = true
+
+	-- Give every real player a ball right away so first action is within seconds (H1).
+	for _, pl in players do
+		local f = Fighters.byPlayer(pl)
+		if f then
+			Balls.give(f, "standard")
+			Net.toast(
+				pl,
+				if warmup
+					then `Warmup {arena.name}: throw at the locked target!`
+					else `{arena.name} — {string.upper(mode)}!`,
+				"info"
+			)
+		end
+	end
+	for _, p in arena.pads do
+		Balls.spawn("standard", nil, p)
+	end
+	pushHud()
+end
+
+function Match.finishRound()
+	if Match.phase ~= "live" then
+		return
+	end
+	Match.phase = "results"
+	Match.timer = R.Results
+	Balls.spawning = false
+	local rs = Match.roundState
+	local winner = rs and rs.winner or nil
+	for _, pl in realPlayers() do
+		local f = Fighters.byPlayer(pl)
+		if f and f.inMatch then
+			local coplay = 0
+			for _, o in realPlayers() do
+				if o ~= pl then
+					local of = Fighters.byPlayer(o)
+					if of and of.inMatch and of.team == f.team then
+						coplay += 1
+					end
+				end
+			end
+			local won = winner ~= nil and winner == f.team
+			local summary = Meta.recordRound(pl, {
+				won = won,
+				kos = f.stats.kos,
+				catches = f.stats.catches,
+				perfects = f.stats.perfects,
+				specialKos = f.stats.specialKos,
+				coplay = coplay,
+				ranked = Match.rankedMatch,
+			})
+			Net.hud(pl, "results", summary)
+		end
+	end
+	pushHud()
+end
+
+local function returnToHub()
+	Balls.clear()
+	Ctx.arena = nil
+	Match.roundState = nil
+	Match.phase = "intermission"
+	Match.timer = R.Intermission
+	for _, f in Ctx.fighters do
+		f.inMatch = false
+		Fighters.resetCombat(f)
+		Fighters.setTeam(f, "hub", 1)
+		Fighters.place(f, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+	end
+	pushHud()
+end
+
+function Match.playerJoined(f: Fighter)
+	if Match.phase == "live" and Ctx.arena then
+		local t = assignTeamForJoiner()
+		f.inMatch = true
+		Fighters.resetCombat(f)
+		Fighters.setTeam(f, t, 1)
+		if Match.mode == "scramble" and Match.roundState then
+			Match.roundState.scores[t] = 0
+		end
+		Fighters.spawnAt(f, spawnPointFor(f), Ctx.arena.center, Config.Fighter.SpawnShield)
+		Balls.give(f, "standard")
+	else
+		f.inMatch = false
+		Fighters.setTeam(f, "hub", 1)
+		Fighters.place(f, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+	end
+end
+
+function Match.forceStart(mode: string?, arenaId: string?, warmup: boolean?)
+	if mode == "3v3" or mode == "scramble" then
+		Match.nextMode = mode
+	end
+	if arenaId == "yard" or arenaId == "skyway" then
+		Match.nextArena = arenaId
+	end
+	if warmup then
+		Match.forcedWarmup = true
+	end
+	Match.startRound()
+end
+
+local hudAccum = 0
+
+function Match.step(dt: number)
+	if Match.phase == "intermission" then
+		Match.timer -= dt
+		if Match.timer <= 0 then
+			Match.startRound()
+		end
+	elseif Match.phase == "live" and Match.roundState then
+		local prevPhase = Match.roundState.phase
+		Round.step(Match.roundState, dt)
+		if prevPhase == "live" and Match.roundState.phase == "overtime" then
+			Net.announce("OVERTIME! Next KO wins!", { 255, 190, 60 })
+		end
+		if Match.roundState.phase == "over" then
+			Match.finishRound()
+		end
+	elseif Match.phase == "results" then
+		Match.timer -= dt
+		if Match.timer <= 0 then
+			returnToHub()
+		end
+	end
+	hudAccum += dt
+	if hudAccum >= 0.25 then
+		hudAccum = 0
+		pushHud()
+	end
+end
+
+return Match
