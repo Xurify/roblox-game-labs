@@ -123,7 +123,7 @@ local Config = {
 			},
 			{
 				name = "Stormrunner",
-				rank = 12,
+				rank = 22,
 				cost = { gleam = 16000, brass = 140, silk = 60, stormglass = 30 },
 				hp = 380,
 				cargo = 22,
@@ -134,7 +134,7 @@ local Config = {
 			},
 			{
 				name = "Skyreach Galleon",
-				rank = 18,
+				rank = 40,
 				cost = { gleam = 72000, silk = 160, stormglass = 120, voidsteel = 60 },
 				hp = 540,
 				cargo = 30,
@@ -177,7 +177,7 @@ local Config = {
 			},
 			{
 				name = "Gale Rig",
-				rank = 10,
+				rank = 18,
 				cost = { gleam = 9000, silk = 70, stormglass = 18 },
 				turn = 56,
 				climb = 32,
@@ -187,7 +187,7 @@ local Config = {
 			},
 			{
 				name = "Storm Vanes",
-				rank = 16,
+				rank = 36,
 				cost = { gleam = 48000, stormglass = 110, voidsteel = 40 },
 				turn = 62,
 				climb = 40,
@@ -223,7 +223,7 @@ local Config = {
 			},
 			{
 				name = "Thunder Drive",
-				rank = 9,
+				rank = 16,
 				cost = { gleam = 7000, brass = 90, stormglass = 14 },
 				speed = 80,
 				accel = 32,
@@ -231,7 +231,7 @@ local Config = {
 			},
 			{
 				name = "Void Furnace",
-				rank = 15,
+				rank = 33,
 				cost = { gleam = 40000, stormglass = 80, voidsteel = 50 },
 				speed = 94,
 				accel = 40,
@@ -265,7 +265,7 @@ local Config = {
 			},
 			{
 				name = "Broadside Six",
-				rank = 11,
+				rank = 20,
 				cost = { gleam = 12000, brass = 120, stormglass = 26 },
 				mounts = 6,
 				damage = 28,
@@ -273,7 +273,7 @@ local Config = {
 			},
 			{
 				name = "Storm Battery",
-				rank = 17,
+				rank = 38,
 				cost = { gleam = 60000, stormglass = 120, voidsteel = 70 },
 				mounts = 8,
 				damage = 38,
@@ -307,7 +307,7 @@ local Config = {
 			},
 			{
 				name = "Magnet Winch",
-				rank = 8,
+				rank = 14,
 				cost = { gleam = 5200, brass = 80, silk = 20 },
 				range = 120,
 				reel = 0.65,
@@ -315,7 +315,7 @@ local Config = {
 			},
 			{
 				name = "Void Tether",
-				rank = 14,
+				rank = 30,
 				cost = { gleam = 32000, stormglass = 60, voidsteel = 30 },
 				range = 145,
 				reel = 0.5,
@@ -440,8 +440,10 @@ local Config = {
 
 	Economy = {
 		XpPerGleam = 1.0,
-		RankBaseXp = 90,
+		RankBaseXp = 97,
 		RankGrowth = 1.42,
+		RankSoftCap = 18, -- past this rank the curve turns linear so late ranks keep coming
+		RankLinear = 0.25,
 		MaxRank = 60,
 		BankBonus = 0.1, -- +10% for banking at a dock
 		CrewBonusPerPlayer = 0.15, -- co-play: +15% per other real player aboard (max 3)
