@@ -54,4 +54,9 @@ studio rigs) and, from account day 4, **Glowshroom Marsh** (bounce caps, toxic p
 - Time-based systems read one server clock (`os.time() + offset`) so the Tester Panel can skip time.
 
 ## Status
-See git log. Next steps are tracked at the bottom of this file as work progresses.
+Prototype complete and verified (`check.sh` passed all 6 steps; 26/26 Lune tests passed; `build/chaos-channel.rbxl` built at 109 KB).
+- Sim layer: signature spec (median 328 s, min 7 Director events, worst cold gap 18.0 s), pacing spec (73% unlock progress, 21 s first elim, 32 s worst gap), economy spec (casual L17 day 28 / heavy done day 21).
+- Server layer: `Clock`, `Net`, `Data`, `World`, `Rig`, `Meta`, `Match`, `Tester`, `Main.server`.
+- Client layer: `Ui`, `Hud`, `Controls`, `Fx`, `Panels`, `DirectorView`, `Tester`, `Main.client`.
+- Docs: `README.md` and `REPORT.md` written.
+Next steps (if iterating after Studio playtest): add built-in/procedural SFX, add Accept/Decline modal for player trade invites, add responsive `UIScale` pass for tiny phone viewports.
