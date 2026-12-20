@@ -3,6 +3,7 @@
 -- the overnight smelter, rotating merchant, blueprint board with royalties, hourly world
 -- events, the weekly chest, purchase stubs and the per-player state snapshot.
 
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -648,6 +649,10 @@ local function slotView(d: any, i: number, slot: any): { [string]: any }
 		cooldown = math.floor(st.cooldown * 100) / 100,
 		reach = math.floor(st.reach * 10) / 10,
 		tags = st.tags,
+		thrust = st.thrust,
+		whirl = st.whirl,
+		magnet = st.magnet,
+		knock = math.floor(st.knock),
 	}
 end
 
@@ -805,6 +810,11 @@ function Systems.start()
 
 	-- Station prompts open the matching panel (or act directly for the chest).
 	local W = Ctx.World
+	-- Tag stations so clients can point waypoints at them.
+	for key, part in W.Stations do
+		part:SetAttribute("Station", key)
+		CollectionService:AddTag(part, "AnvilStation")
+	end
 	local prompts = {
 		{ W.Stations.forge, "Forge", "Anvil", Enum.KeyCode.E, "forge" },
 		{ W.Stations.smelter, "Smelt", "Smelter", Enum.KeyCode.E, "smelter" },
