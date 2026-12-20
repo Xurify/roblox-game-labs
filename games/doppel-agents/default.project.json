@@ -3,12 +3,36 @@
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Shared": { "$path": "src/shared" }
+			"Shared": { "$path": "src/shared" },
+			"Remotes": {
+				"$className": "Folder",
+				"Action": { "$className": "RemoteEvent" },
+				"Sprint": { "$className": "RemoteEvent" },
+				"Autopilot": { "$className": "RemoteEvent" },
+				"Gadget": { "$className": "RemoteEvent" },
+				"FireLoud": { "$className": "RemoteEvent" },
+				"Meta": { "$className": "RemoteEvent" },
+				"Trade": { "$className": "RemoteEvent" },
+				"Tester": { "$className": "RemoteEvent" },
+				"State": { "$className": "RemoteEvent" },
+				"Event": { "$className": "RemoteEvent" },
+				"Profile": { "$className": "RemoteEvent" },
+				"TradeState": { "$className": "RemoteEvent" },
+				"Ping": { "$className": "RemoteEvent" },
+				"Results": { "$className": "RemoteEvent" }
+			}
 		},
 		"ServerScriptService": {
 			"Server": { "$path": "src/server" }
 		},
 		"StarterPlayer": {
+			"$properties": {
+				"CharacterWalkSpeed": 10,
+				"CharacterJumpPower": 0,
+				"CharacterJumpHeight": 0,
+				"CameraMaxZoomDistance": 26,
+				"CameraMinZoomDistance": 8
+			},
 			"StarterPlayerScripts": {
 				"Client": { "$path": "src/client" }
 			}
@@ -19,10 +43,10 @@
 				"$properties": {
 					"Anchored": true,
 					"Locked": true,
-					"Size": [512, 16, 512],
-					"Position": [0, -8, 0],
+					"Size": [1024, 16, 1024],
+					"Position": [160, -8.5, 0],
 					"Material": "Grass",
-					"Color": [0.36, 0.55, 0.3]
+					"Color": [0.22, 0.34, 0.24]
 				}
 			},
 			"SpawnLocation": {
@@ -30,7 +54,9 @@
 				"$properties": {
 					"Anchored": true,
 					"Size": [8, 1, 8],
-					"Position": [0, 0.5, 0],
+					"Position": [0, -0.5, -240],
+					"Transparency": 1,
+					"CanCollide": false,
 					"Neutral": true,
 					"Duration": 0
 				}
@@ -39,7 +65,8 @@
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",
-				"ClockTime": 14
+				"ClockTime": 14,
+				"Brightness": 2.2
 			}
 		}
 	}

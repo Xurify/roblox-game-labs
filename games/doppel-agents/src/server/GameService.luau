@@ -1,0 +1,2354 @@
+--!strict
+-- Authoritative server simulation for Doppel Agents:
+-- owns the heist state machine, NPC crowd, rival spy bots, turrets, gadgets,
+-- suspicion, economy/meta actions, trading (including a solo Bot Fence) and Tester Panel.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Remotes = require(Shared.Remotes)
+local Rig = require(Shared.Rig)
+
+local Crowd = require(Shared.Sim.Crowd)
+local Economy = require(Shared.Sim.Economy)
+local Events = require(Shared.Sim.Events)
+local Heist = require(Shared.Sim.Heist)
+local Looks = require(Shared.Sim.Looks)
+local Maps = require(Shared.Sim.Maps)
+local Progression = require(Shared.Sim.Progression)
+local Rng = require(Shared.Sim.Rng)
+local SpyBrain = require(Shared.Sim.SpyBrain)
+local Suspicion = require(Shared.Sim.Suspicion)
+local Trade = require(Shared.Sim.Trade)
+
+local Store = require(script.Parent.Store)
+local WorldBuilder = require(script.Parent.WorldBuilder)
+
+local economyCatalog: { Economy.CatalogItem } = {}
+for _, item in Looks.Catalog do
+	table.insert(economyCatalog, { id = item.id, name = item.name, tier = item.tier, price = item.price })
+end
+
+type MapHandles = WorldBuilder.MapHandles
+type Look = Looks.Look
+type Role = Looks.Role
+
+type NpcEntity = {
+	agent: Crowd.Agent,
+	model: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	look: Look,
+	lastSerial: number,
+}
+
+type SpyEntity = {
+	id: string,
+	name: string,
+	player: Player?,
+	bot: boolean,
+	model: Model?,
+	humanoid: Humanoid?,
+	root: BasePart?,
+	agent: Crowd.Agent?,
+	look: Look,
+	mutationId: string?,
+	disguised: boolean,
+	suspicion: Suspicion.State,
+	health: number,
+	sprinting: boolean,
+	autopilot: boolean,
+	autopilotAgent: Crowd.Agent?,
+	lastSerial: number,
+	cooldowns: { [string]: number },
+	aggro: number,
+	thinkTimer: number,
+	lastActionTime: number,
+	lastLoudTime: number,
+	agentId: string,
+	lastPosition: Vector3?,
+	lastMoveTime: number,
+	droppedNotice: number,
+}
+
+type DecoyEntity = {
+	ownerId: string,
+	model: Model,
+	root: BasePart,
+	humanoid: Humanoid,
+	expiresAt: number,
+}
+
+type TripwireEntity = {
+	ownerId: string,
+	part: Part,
+	position: Vector3,
+	expiresAt: number,
+}
+
+local GameService = {}
+
+local worldRoot: Folder
+local crowdFolder: Folder
+local fxFolder: Folder
+local mapHandlesById: { [string]: MapHandles } = {}
+local navById: { [string]: Maps.Nav } = {}
+local safehouseSpawn = Vector3.new(0, 2, -234)
+
+local activeMapId = "glasshouse"
+local activeHandles: MapHandles
+local activeNav: Maps.Nav
+local activeCrowd: Crowd.Crowd
+local activeHeist: Heist.Heist
+local intermissionLeft = 0
+local inIntermission = false
+local bonusVaultCracked = false
+local forcedGalaUntil: number? = nil
+local packageDropPosition: Vector3? = nil
+local packageDropPart: Part? = nil
+local roundIndex = 0
+local lastCarrierPing = 0
+
+local random = Rng.new(math.floor(os.clock() * 1000) + os.time())
+local function rand(): number
+	return random:float()
+end
+
+local npcs: { NpcEntity } = {}
+local spies: { [string]: SpyEntity } = {}
+local decoys: { DecoyEntity } = {}
+local tripwires: { TripwireEntity } = {}
+local activeTrades: { [number]: Trade.Session } = {}
+local rateLimits: { [number]: { [string]: number } } = {}
+local fenceWardrobe: Trade.Wardrobe = {
+	outfits = {
+		{ uid = "f1", base = "slate", mutation = "velvet" },
+		{ uid = "f2", base = "plum", mutation = "gilded" },
+		{ uid = "f3", base = "aurora", mutation = nil },
+		{ uid = "f4", base = "frost", mutation = "static" },
+	},
+	equipped = "f1",
+	nextUid = 5,
+}
+local FENCE_USER_ID = -1
+
+-- Remotes
+local remoteAction: RemoteEvent
+local remoteSprint: RemoteEvent
+local remoteAutopilot: RemoteEvent
+local remoteGadget: RemoteEvent
+local remoteFireLoud: RemoteEvent
+local remoteMeta: RemoteEvent
+local remoteTrade: RemoteEvent
+local remoteTester: RemoteEvent
+local remoteState: RemoteEvent
+local remoteEvent: RemoteEvent
+local remoteProfile: RemoteEvent
+local remoteTradeState: RemoteEvent
+local remotePing: RemoteEvent
+local remoteResults: RemoteEvent
+
+local BotNames = { "Vesper", "Kestrel", "Sable", "Rook", "Onyx", "Wren", "Cipher", "Juniper", "Bramble", "Alder" }
+
+local function spyIdForPlayer(player: Player): string
+	return "p_" .. tostring(player.UserId)
+end
+
+local function isRateLimited(userId: number, key: string, minInterval: number): boolean
+	local bucket = rateLimits[userId]
+	if not bucket then
+		bucket = {}
+		rateLimits[userId] = bucket
+	end
+	local nowClock = os.clock()
+	local last = bucket[key] or 0
+	if nowClock - last < minInterval then
+		return true
+	end
+	bucket[key] = nowClock
+	return false
+end
+
+local function agentDef(agentId: string)
+	for _, entry in Config.Agents do
+		if entry.id == agentId then
+			return entry
+		end
+	end
+	return Config.Agents[1]
+end
+
+local function mutationName(mutationId: string?): string?
+	local def = Economy.mutationDef(Config.Mutation, mutationId)
+	return if def then def.name else nil
+end
+
+local function outfitLook(profile: Economy.Profile): (Look, string?)
+	local equipped = Economy.findOutfit(profile, profile.equipped)
+	if not equipped then
+		return Looks.copy(Looks.Catalog[1].look), nil
+	end
+	local item = Looks.catalogItem(equipped.base)
+	local baseLook = if item then Looks.copy(item.look) else Looks.copy(Looks.Catalog[1].look)
+	return baseLook, equipped.mutation
+end
+
+local function broadcastEvent(kind: string, message: string, color: Color3?)
+	remoteEvent:FireAllClients({
+		kind = kind,
+		text = message,
+		color = if color then { color.R, color.G, color.B } else nil,
+	})
+end
+
+local function sendEvent(player: Player, kind: string, message: string, color: Color3?)
+	remoteEvent:FireClient(player, {
+		kind = kind,
+		text = message,
+		color = if color then { color.R, color.G, color.B } else nil,
+	})
+end
+
+local function broadcastPing(targetModel: Model?, position: Vector3?, kind: string, duration: number)
+	remotePing:FireAllClients({
+		model = targetModel,
+		pos = if position then { position.X, position.Y, position.Z } else nil,
+		kind = kind,
+		duration = duration,
+	})
+end
+
+local function isGalaNow(): boolean
+	return Events.isGala(Store.globalNow(), Config.Events, forcedGalaUntil)
+end
+
+local function serializeProfile(player: Player)
+	local profile = Store.get(player)
+	local currentTime = Store.now(player)
+	local merchantIdx = Events.merchantIndex(currentTime, Config.Economy.MerchantRotateSeconds)
+	local offers = Economy.merchantStock(merchantIdx, economyCatalog, Config.Economy, Config.Mutation, Rng.hash)
+	local week = Events.weekIndex(currentTime, Config.Events)
+	local contract = Events.contract(week, Rng.hash)
+	local contractProgress = Economy.weeklyProgress(profile, week, contract.stat)
+	local nextUnlock = Progression.nextUnlock(profile, Config.Progression)
+	local progress = Progression.progress(profile, Config.Progression)
+	local accountDay = Events.accountDay(currentTime, profile.firstJoin)
+	local layerUnlocked = Events.layerUnlocked(currentTime, profile.firstJoin, Config.Events)
+
+	return {
+		cred = profile.cred,
+		xp = profile.xp,
+		rank = profile.rank,
+		renown = profile.renown,
+		title = Progression.title(profile.rank),
+		xpNeed = Progression.xpToNext(profile.rank, Config.Progression),
+		progress = progress,
+		nextUnlock = nextUnlock,
+		heists = profile.heists,
+		wins = profile.wins,
+		outfits = profile.outfits,
+		equipped = profile.equipped,
+		rack = profile.rack,
+		rackSlots = profile.rackSlots,
+		agent = profile.agent,
+		skins = profile.skins,
+		skin = profile.skin,
+		pity = profile.pity,
+		pityMax = Config.Mutation.PityCopies,
+		accountDay = accountDay,
+		layerUnlocked = layerUnlocked,
+		now = currentTime,
+		gala = isGalaNow(),
+		galaIn = Events.galaIn(currentTime, Config.Events),
+		galaLeft = Events.galaLeft(currentTime, Config.Events, forcedGalaUntil),
+		merchant = {
+			index = merchantIdx,
+			left = Events.merchantLeft(currentTime, Config.Economy.MerchantRotateSeconds),
+			offers = offers,
+			bought = if profile.merchant.index == merchantIdx then profile.merchant.bought else {},
+		},
+		weekly = {
+			week = week,
+			left = Events.weekLeft(currentTime, Config.Events),
+			name = contract.name,
+			stat = contract.stat,
+			target = contract.target,
+			progress = contractProgress,
+			cred = contract.cred,
+			claimed = profile.weekly.claimed,
+		},
+		purchases = profile.purchases,
+		isStudio = RunService:IsStudio(),
+	}
+end
+
+local function pushProfile(player: Player)
+	remoteProfile:FireClient(player, serializeProfile(player))
+end
+
+local function grantRankUnlocks(player: Player, profile: Economy.Profile)
+	while profile.rankSeen < profile.rank do
+		profile.rankSeen += 1
+		local unlock = Progression.unlockAt(profile.rankSeen, Config.Progression)
+		if unlock.kind == "outfit" and not Economy.ownsBase(profile, unlock.id) then
+			Economy.addOutfit(profile, unlock.id, nil)
+		elseif unlock.kind == "skin" and not table.find(profile.skins, unlock.id) then
+			table.insert(profile.skins, unlock.id)
+		elseif unlock.kind == "rackslot" and profile.rackSlots < Config.Economy.MaxRackSlots then
+			profile.rackSlots += 1
+		end
+		sendEvent(
+			player,
+			"rankup",
+			string.format("RANK %d UNLOCKED: %s", profile.rankSeen, unlock.name),
+			Color3.fromRGB(255, 210, 75)
+		)
+	end
+end
+
+local function awardProfileXp(player: Player, amount: number)
+	if amount <= 0 then
+		return
+	end
+	local profile = Store.get(player)
+	local ups, stars = Progression.addXp(profile, amount, Config.Progression)
+	if #ups > 0 then
+		grantRankUnlocks(player, profile)
+	end
+	if stars > 0 then
+		Economy.grant(profile, stars * 500)
+		sendEvent(
+			player,
+			"renown",
+			string.format("RENOWN STAR +%d (+%d Cred)", stars, stars * 500),
+			Color3.fromRGB(255, 220, 95)
+		)
+	end
+end
+
+local function getSpyPosition(spy: SpyEntity): Vector3?
+	if spy.root and spy.root.Parent then
+		return spy.root.Position
+	end
+	return nil
+end
+
+local function clearTemporaryEntities()
+	for _, npc in npcs do
+		if npc.model.Parent then
+			npc.model:Destroy()
+		end
+	end
+	table.clear(npcs)
+
+	for _, decoy in decoys do
+		if decoy.model.Parent then
+			decoy.model:Destroy()
+		end
+	end
+	table.clear(decoys)
+
+	for _, wire in tripwires do
+		if wire.part.Parent then
+			wire.part:Destroy()
+		end
+	end
+	table.clear(tripwires)
+
+	if packageDropPart and packageDropPart.Parent then
+		packageDropPart:Destroy()
+	end
+	packageDropPart = nil
+	packageDropPosition = nil
+
+	for id, spy in spies do
+		if spy.bot then
+			if spy.model and spy.model.Parent then
+				spy.model:Destroy()
+			end
+			spies[id] = nil
+		else
+			if spy.autopilotAgent then
+				Crowd.remove(activeCrowd, spy.autopilotAgent)
+				spy.autopilotAgent = nil
+			end
+			spy.autopilot = false
+			spy.suspicion = Suspicion.new()
+			spy.health = Config.Combat.MaxHealth
+			spy.sprinting = false
+			spy.disguised = true
+		end
+	end
+end
+
+local function pickRoleForIndex(index: number): Role
+	local mix = Config.Crowd.RoleMix
+	local r = ((index * 0.6180339887) % 1)
+	if r < mix.guest then
+		return "guest"
+	elseif r < mix.guest + mix.staff then
+		return "staff"
+	elseif r < mix.guest + mix.staff + mix.security then
+		return "security"
+	else
+		return "vip"
+	end
+end
+
+local function pickRoomForRole(mapDef: Maps.MapDef, role: Role): string
+	local candidates: { string } = {}
+	for _, room in mapDef.rooms do
+		if Crowd.zoneAllowed(role, room.zone) then
+			table.insert(candidates, room.id)
+		end
+	end
+	return candidates[random:int(1, #candidates)]
+end
+
+local function spawnNpc(role: Role, roomId: string?): NpcEntity
+	local targetRoom = roomId or pickRoomForRole(activeHandles.def, role)
+	local agent = Crowd.add(activeCrowd, role, targetRoom, { kind = "npc" })
+	local look = Looks.random(role, rand)
+	local model = Rig.build("NPC_" .. agent.id, look)
+	model:SetAttribute("EntityKind", "npc")
+	model:SetAttribute("AgentId", agent.id)
+	local root = model.PrimaryPart :: BasePart
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	root.CFrame = CFrame.new(agent.x, agent.y + 3, agent.z)
+	model.Parent = crowdFolder
+	local entity: NpcEntity = {
+		agent = agent,
+		model = model,
+		humanoid = humanoid,
+		root = root,
+		look = look,
+		lastSerial = -1,
+	}
+	table.insert(npcs, entity)
+	return entity
+end
+
+local function spawnBotSpy(slotIndex: number)
+	local id = "bot_" .. slotIndex
+	local name = BotNames[((slotIndex + roundIndex) % #BotNames) + 1]
+	local spawnRooms = activeHandles.def.spawnRooms
+	local roomId = spawnRooms[random:int(1, #spawnRooms)]
+	local look = Looks.random("guest", rand)
+	local agent = Crowd.add(activeCrowd, "guest", roomId, { kind = "spy" })
+	local model = Rig.build("Bot_" .. name, look)
+	model:SetAttribute("EntityKind", "spy")
+	model:SetAttribute("SpyId", id)
+	local root = model.PrimaryPart :: BasePart
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	root.CFrame = CFrame.new(agent.x, agent.y + 3, agent.z)
+	model.Parent = crowdFolder
+
+	local spy: SpyEntity = {
+		id = id,
+		name = name,
+		player = nil,
+		bot = true,
+		model = model,
+		humanoid = humanoid,
+		root = root,
+		agent = agent,
+		look = look,
+		mutationId = nil,
+		disguised = true,
+		suspicion = Suspicion.new(),
+		health = Config.Combat.MaxHealth,
+		sprinting = false,
+		autopilot = false,
+		autopilotAgent = nil,
+		lastSerial = -1,
+		cooldowns = {},
+		aggro = if rand() < Config.Bots.AggroChance then 0.72 else 0.35,
+		thinkTimer = rand() * Config.Bots.ThinkSeconds,
+		lastActionTime = 0,
+		lastLoudTime = 0,
+		agentId = "quill",
+		lastPosition = root.Position,
+		lastMoveTime = os.clock(),
+		droppedNotice = 0,
+	}
+	spies[id] = spy
+	Heist.join(activeHeist, id, name, {
+		bot = true,
+		crew = slotIndex + 100,
+		rookie = false,
+		firstIntel = false,
+	})
+end
+
+local function humanCount(): number
+	local count = 0
+	for _, spy in spies do
+		if not spy.bot then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function refillBots()
+	local targetTotal = Config.Heist.SpiesPerHeist
+	local current = 0
+	for _ in spies do
+		current += 1
+	end
+	local slot = 1
+	while current < targetTotal and slot <= 20 do
+		if not spies["bot_" .. slot] then
+			spawnBotSpy(slot)
+			current += 1
+		end
+		slot += 1
+	end
+end
+
+local function placeSpyAtSpawn(spy: SpyEntity)
+	local spawnRooms = activeHandles.def.spawnRooms
+	local roomId = spawnRooms[random:int(1, #spawnRooms)]
+	local room = Maps.room(activeHandles.def, roomId)
+	if not room then
+		return
+	end
+	local wx, wy, wz = Maps.toWorld(activeHandles.def, room, random:range(-6, 6), random:range(-6, 6))
+	local pos = Vector3.new(wx, wy + 3, wz)
+	if spy.root then
+		spy.root.CFrame = CFrame.new(pos)
+	end
+	if spy.humanoid then
+		spy.humanoid.WalkSpeed = Config.Movement.WalkSpeed
+		spy.humanoid.Health = Config.Combat.MaxHealth
+	end
+	if spy.autopilotAgent then
+		Crowd.remove(activeCrowd, spy.autopilotAgent)
+		spy.autopilotAgent = nil
+		spy.autopilot = false
+	end
+	-- Keep at least one NPC close to a human spawn for an immediate <6s first copy!
+	if not spy.bot then
+		local foundNearby = false
+		for _, npc in npcs do
+			if (npc.root.Position - pos).Magnitude < 14 and math.abs(npc.root.Position.Y - pos.Y) < 4 then
+				foundNearby = true
+				break
+			end
+		end
+		if not foundNearby then
+			local guest = spawnNpc("guest", roomId)
+			guest.root.CFrame = CFrame.new(pos + Vector3.new(5, 0, -4))
+			Crowd.sync(guest.agent, pos.X + 5, wy, pos.Z - 4)
+		end
+	end
+end
+
+local function revealSpy(spy: SpyEntity, reason: string)
+	if spy.disguised then
+		spy.disguised = false
+		if spy.model then
+			if spy.player then
+				local trueLook, mutId = outfitLook(Store.get(spy.player))
+				Rig.applyLook(spy.model, trueLook, mutId)
+			else
+				Rig.applyLook(spy.model, spy.look, spy.mutationId)
+			end
+		end
+	end
+	local pos = getSpyPosition(spy)
+	broadcastPing(spy.model, pos, "exposed", Config.Suspicion.ExposeSeconds)
+	if spy.player then
+		sendEvent(spy.player, "exposed", "EXPOSED! " .. reason, Color3.fromRGB(255, 75, 75))
+	end
+end
+
+local function restoreDisguise(spy: SpyEntity)
+	spy.disguised = true
+	if spy.model then
+		Rig.applyLook(spy.model, spy.look, nil)
+	end
+end
+
+local function startHeist(mapId: string?)
+	clearTemporaryEntities()
+	roundIndex += 1
+	inIntermission = false
+	bonusVaultCracked = false
+	lastCarrierPing = 0
+
+	if mapId and (mapId == "glasshouse" or mapId == "observatory") then
+		activeMapId = mapId
+	end
+	activeHandles = mapHandlesById[activeMapId]
+	activeNav = navById[activeMapId]
+
+	local crowdTun = Crowd.tuning(Config.Movement, Config.Crowd)
+	activeCrowd = Crowd.new(activeNav, rand, crowdTun, false)
+
+	local gala = isGalaNow()
+	activeHeist = Heist.new(activeMapId, gala, Config.Pacing.IntroSeconds, rand, Config.Heist)
+
+	-- Spawn dense crowd (64 normally, 88 during Gala Night!).
+	local npcCount = if gala then Config.Crowd.GalaNpcs else Config.Crowd.BaseNpcs
+	for i = 1, npcCount do
+		spawnNpc(pickRoleForIndex(i), nil)
+	end
+
+	-- Re-join connected human players straight into the heist.
+	for _, player in Players:GetPlayers() do
+		local profile = Store.get(player)
+		local id = spyIdForPlayer(player)
+		local spy = spies[id]
+		local look = Looks.random("guest", rand)
+		if spy then
+			spy.look = look
+			spy.disguised = true
+			spy.suspicion = Suspicion.new()
+			spy.health = Config.Combat.MaxHealth
+			spy.sprinting = false
+			spy.autopilot = false
+			spy.agentId = profile.agent
+			spy.cooldowns = {}
+			if spy.model then
+				Rig.applyLook(spy.model, look, nil)
+			end
+			placeSpyAtSpawn(spy)
+		end
+		Heist.join(activeHeist, id, player.DisplayName, {
+			bot = false,
+			crew = 1,
+			rookie = profile.heists < Config.Bots.RookieHeists,
+			firstIntel = profile.heists == 0 and profile.stats.intel == 0,
+		})
+	end
+
+	refillBots()
+
+	-- Reset turret states.
+	for _, turret in activeHandles.turrets do
+		turret.state = "idle"
+		turret.timer = 0
+		turret.targetId = nil
+		turret.laser.Transparency = 1
+	end
+
+	-- Reset vault doors visually.
+	activeHandles.vault.door.Transparency = 0
+	activeHandles.vault.door.CanCollide = true
+	activeHandles.vault.packagePart.Transparency = 0
+	activeHandles.bonusVault.door.Transparency = if gala then 0 else 0.5
+	activeHandles.bonusVault.packagePart.Transparency = if gala then 0 else 1
+
+	local label = if gala
+		then string.format("GALA NIGHT · %s (%d NPCs + BONUS VAULT)", activeHandles.def.name, npcCount)
+		else string.format("NEW HEIST · %s", activeHandles.def.name)
+	broadcastEvent("phase", label, if gala then Color3.fromRGB(255, 208, 78) else Color3.fromRGB(120, 220, 190))
+end
+
+local function handleCopyLook(spy: SpyEntity): boolean
+	local pos = getSpyPosition(spy)
+	if not pos then
+		return false
+	end
+	local def = agentDef(spy.agentId)
+	local range = def.copyRange
+	local bestLook: Look? = nil
+	local bestDist = range + 0.01
+
+	for _, npc in npcs do
+		local d = (npc.root.Position - pos).Magnitude
+		if d < bestDist and math.abs(npc.root.Position.Y - pos.Y) < 5 then
+			bestDist = d
+			bestLook = npc.look
+		end
+	end
+	for _, other in spies do
+		if other.id ~= spy.id and other.root and other.root.Parent then
+			local d = (other.root.Position - pos).Magnitude
+			if d < bestDist and math.abs(other.root.Position.Y - pos.Y) < 5 then
+				bestDist = d
+				bestLook = other.look
+			end
+		end
+	end
+
+	if not bestLook then
+		return false
+	end
+
+	spy.look = Looks.copy(bestLook)
+	spy.disguised = true
+	if spy.model then
+		Rig.applyLook(spy.model, spy.look, nil)
+	end
+	local events = Heist.copy(activeHeist, spy.id, Config.Rewards)
+	for _, ev in events do
+		if ev.kind == "xp" and spy.player and ev.value then
+			awardProfileXp(spy.player, ev.value)
+		end
+	end
+
+	if spy.player then
+		local profile = Store.get(spy.player)
+		profile.stats.copies += 1
+		local mutId = Economy.rollMutation(profile, rand, activeHeist.gala, Config.Mutation)
+		if mutId then
+			local baseChoices = { "slate", "citrus", "teal", "beret", "mint", "plum", "frost", "ember" }
+			local baseId = baseChoices[random:int(1, #baseChoices)]
+			Economy.addOutfit(profile, baseId, mutId)
+			local mutLabel = mutationName(mutId) or mutId
+			local item = Looks.catalogItem(baseId)
+			broadcastEvent(
+				"mutation",
+				string.format(
+					"★ %s pulled a %s %s!",
+					spy.player.DisplayName,
+					mutLabel,
+					if item then item.name else baseId
+				),
+				Rig.mutationColor(mutId) or Color3.fromRGB(255, 200, 75)
+			)
+		else
+			sendEvent(
+				spy.player,
+				"copy",
+				string.format("Copied %s look (+%d XP)", spy.look.role:upper(), Config.Rewards.CopyXp),
+				Color3.fromRGB(115, 225, 195)
+			)
+		end
+		pushProfile(spy.player)
+	end
+	return true
+end
+
+local function createPackageDrop(pos: Vector3)
+	packageDropPosition = pos
+	if packageDropPart and packageDropPart.Parent then
+		packageDropPart:Destroy()
+	end
+	local drop = Instance.new("Part")
+	drop.Name = "DroppedPackage"
+	drop.Anchored = true
+	drop.CanCollide = false
+	drop.Size = Vector3.new(2, 1.3, 1.3)
+	drop.Color = Color3.fromRGB(255, 210, 70)
+	drop.Material = Enum.Material.Neon
+	drop.CFrame = CFrame.new(pos + Vector3.new(0, 1.1, 0))
+	drop.Parent = fxFolder
+	packageDropPart = drop
+end
+
+local function clearPackageDrop()
+	packageDropPosition = nil
+	if packageDropPart and packageDropPart.Parent then
+		packageDropPart:Destroy()
+	end
+	packageDropPart = nil
+end
+
+local function processHeistEvents(events: { Heist.Event })
+	for _, ev in events do
+		if ev.kind == "vaultOpen" then
+			activeHandles.vault.door.Transparency = 0.65
+			activeHandles.vault.door.CanCollide = false
+			broadcastEvent("vault", "VAULT OPEN! Bring 2+ Intel to crack it.", Color3.fromRGB(255, 205, 80))
+		elseif ev.kind == "blackout" then
+			for _, light in activeHandles.lights do
+				light.Brightness = 0.25
+			end
+			broadcastEvent("blackout", "POWER BLACKOUT! Security is blinded.", Color3.fromRGB(120, 150, 255))
+		elseif ev.kind == "lightsOn" then
+			for _, light in activeHandles.lights do
+				light.Brightness = 1.45
+			end
+			broadcastEvent("lights", "Power restored.", Color3.fromRGB(220, 225, 235))
+		elseif ev.kind == "toast" then
+			Crowd.setToast(activeCrowd, activeHandles.def.rooms[2].id)
+			broadcastEvent("toast", "GALA TOAST! Crowds drifting to the Atrium.", Color3.fromRGB(240, 195, 95))
+		elseif ev.kind == "toastEnd" then
+			Crowd.setToast(activeCrowd, nil)
+		elseif ev.kind == "intel" and ev.spy then
+			local spy = spies[ev.spy]
+			if spy and spy.player then
+				local profile = Store.get(spy.player)
+				profile.stats.intel += 1
+				pushProfile(spy.player)
+			end
+		elseif ev.kind == "xp" and ev.spy and ev.value then
+			local spy = spies[ev.spy]
+			if spy and spy.player then
+				awardProfileXp(spy.player, ev.value)
+				pushProfile(spy.player)
+			end
+		elseif ev.kind == "firstWin" and ev.spy then
+			local spy = spies[ev.spy]
+			if spy and spy.player then
+				sendEvent(spy.player, "firstwin", "FIRST INTEL BONUS! Rank 2 achieved!", Color3.fromRGB(255, 220, 75))
+				pushProfile(spy.player)
+			end
+		elseif ev.kind == "cracked" and ev.spy then
+			local spy = spies[ev.spy]
+			activeHandles.vault.packagePart.Transparency = 1
+			broadcastEvent(
+				"vault",
+				(if spy then spy.name else "A spy") .. " cracked the vault! Hunt the carrier!",
+				Color3.fromRGB(255, 130, 80)
+			)
+			if spy and spy.player then
+				local profile = Store.get(spy.player)
+				profile.stats.cracks += 1
+				pushProfile(spy.player)
+			end
+			if spy then
+				broadcastPing(spy.model, getSpyPosition(spy), "carrier", Config.Heist.CarrierPingEvery)
+			end
+		elseif ev.kind == "extracted" and ev.spy then
+			local spy = spies[ev.spy]
+			broadcastEvent(
+				"extract",
+				(if spy then spy.name else "A spy") .. " EXTRACTED THE CASE!",
+				Color3.fromRGB(90, 240, 155)
+			)
+			if spy and spy.player then
+				local profile = Store.get(spy.player)
+				profile.stats.extracts += 1
+				profile.wins += 1
+				pushProfile(spy.player)
+			end
+		elseif ev.kind == "packageDropped" and ev.spy then
+			local spy = spies[ev.spy]
+			local pos = if spy then getSpyPosition(spy) else nil
+			if pos then
+				createPackageDrop(pos)
+			end
+			broadcastEvent("package", "The case was dropped!", Color3.fromRGB(255, 200, 70))
+		elseif ev.kind == "pickup" and ev.spy then
+			clearPackageDrop()
+			local spy = spies[ev.spy]
+			broadcastEvent(
+				"package",
+				(if spy then spy.name else "A spy") .. " grabbed the case!",
+				Color3.fromRGB(255, 180, 65)
+			)
+		elseif ev.kind == "packageReset" then
+			clearPackageDrop()
+			activeHandles.vault.packagePart.Transparency = 0
+			broadcastEvent(
+				"package",
+				"Countdown expired — case returned to the vault!",
+				Color3.fromRGB(255, 120, 120)
+			)
+		elseif ev.kind == "down" and ev.spy then
+			local victim = spies[ev.spy]
+			local attacker = if ev.other then spies[ev.other] else nil
+			if attacker and attacker.player then
+				local profile = Store.get(attacker.player)
+				profile.stats.takedowns += 1
+				pushProfile(attacker.player)
+			end
+			if victim and victim.player then
+				sendEvent(
+					victim.player,
+					"down",
+					"DOWNED! Respawning in " .. Config.Heist.RespawnSeconds .. "s",
+					Color3.fromRGB(255, 90, 90)
+				)
+			end
+		elseif ev.kind == "respawn" and ev.spy then
+			local spy = spies[ev.spy]
+			if spy then
+				spy.health = Config.Combat.MaxHealth
+				spy.suspicion = Suspicion.new()
+				restoreDisguise(spy)
+				placeSpyAtSpawn(spy)
+			end
+		elseif ev.kind == "timeout" then
+			broadcastEvent("phase", "TIME UP — Heist concluded!", Color3.fromRGB(220, 220, 235))
+		end
+	end
+end
+
+local function finishHeistAndEnterIntermission()
+	local payouts = Heist.payout(activeHeist, Config.Rewards)
+	for _, payout in payouts do
+		local spy = spies[payout.id]
+		if spy and spy.player then
+			local player = spy.player
+			local profile = Store.get(player)
+			Economy.grant(profile, payout.cred)
+			awardProfileXp(player, payout.xp)
+			profile.heists += 1
+			if activeHeist.gala then
+				profile.stats.galaHeists += 1
+			end
+			local drive = nil
+			if rand() < Config.Economy.DriveChance then
+				drive = Economy.addDrive(profile, Store.now(player), rand, Config.Economy)
+			end
+			Store.save(player)
+			remoteResults:FireClient(player, {
+				cred = payout.cred,
+				xp = payout.xp,
+				won = payout.won,
+				lines = payout.lines,
+				winner = if activeHeist.winner and spies[activeHeist.winner]
+					then spies[activeHeist.winner].name
+					else "None",
+				drive = drive,
+				rank = profile.rank,
+				progress = Progression.progress(profile, Config.Progression),
+				nextUnlock = Progression.nextUnlock(profile, Config.Progression),
+			})
+			pushProfile(player)
+			if spy.root then
+				spy.root.CFrame = CFrame.new(safehouseSpawn + Vector3.new(random:range(-5, 5), 0, random:range(-3, 3)))
+			end
+		end
+	end
+	inIntermission = true
+	intermissionLeft = Config.Heist.IntermissionSeconds
+	clearTemporaryEntities()
+end
+
+local function damageSpy(victim: SpyEntity, amount: number, attackerId: string?)
+	local heistSpy = activeHeist.spies[victim.id]
+	if not heistSpy or heistSpy.downed or not Heist.active(activeHeist) then
+		return
+	end
+	victim.health -= amount
+	if victim.humanoid then
+		victim.humanoid.Health = math.max(1, victim.health)
+	end
+	if victim.health <= 0 then
+		victim.health = 0
+		local events = Heist.down(activeHeist, victim.id, attackerId, Config.Heist, Config.Rewards)
+		processHeistEvents(events)
+	end
+end
+
+local function softLockTarget(
+	origin: Vector3,
+	lookVector: Vector3,
+	range: number,
+	ignoreId: string,
+	allowNpc: boolean
+): (SpyEntity?, NpcEntity?)
+	local halfConeCos = math.cos(math.rad(Config.Combat.SoftLockConeDeg / 2))
+	local flatLook = Vector3.new(lookVector.X, 0, lookVector.Z)
+	if flatLook.Magnitude < 0.01 then
+		flatLook = Vector3.new(0, 0, -1)
+	else
+		flatLook = flatLook.Unit
+	end
+
+	local bestSpy: SpyEntity? = nil
+	local bestSpyScore = math.huge
+	for _, other in spies do
+		if other.id ~= ignoreId and other.root and other.root.Parent then
+			local hs = activeHeist.spies[other.id]
+			if hs and not hs.downed then
+				local delta = other.root.Position - origin
+				local dist = delta.Magnitude
+				if dist <= range and math.abs(delta.Y) < 6 then
+					local flat = Vector3.new(delta.X, 0, delta.Z)
+					local dot = if flat.Magnitude > 0.01 then flat.Unit:Dot(flatLook) else 1
+					if dot >= halfConeCos or dist < 5 then
+						local score = dist * (1.2 - dot * 0.4)
+						if score < bestSpyScore then
+							bestSpyScore = score
+							bestSpy = other
+						end
+					end
+				end
+			end
+		end
+	end
+	if bestSpy then
+		return bestSpy, nil
+	end
+	if not allowNpc then
+		return nil, nil
+	end
+	local bestNpc: NpcEntity? = nil
+	local bestNpcScore = math.huge
+	for _, npc in npcs do
+		local delta = npc.root.Position - origin
+		local dist = delta.Magnitude
+		if dist <= range and math.abs(delta.Y) < 6 then
+			local flat = Vector3.new(delta.X, 0, delta.Z)
+			local dot = if flat.Magnitude > 0.01 then flat.Unit:Dot(flatLook) else 1
+			if dot >= halfConeCos then
+				local score = dist * (1.2 - dot * 0.4)
+				if score < bestNpcScore then
+					bestNpcScore = score
+					bestNpc = npc
+				end
+			end
+		end
+	end
+	return nil, bestNpc
+end
+
+local function spawnDecoy(spy: SpyEntity)
+	local pos = getSpyPosition(spy)
+	if not pos or not spy.root then
+		return
+	end
+	local model = Rig.build("Decoy_" .. spy.id, spy.look)
+	local root = model.PrimaryPart :: BasePart
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	root.CFrame = spy.root.CFrame * CFrame.new(0, 0, -2.5)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Transparency = 0.25
+		end
+	end
+	model.Parent = fxFolder
+	humanoid:MoveTo(root.Position + spy.root.CFrame.LookVector * 18)
+	table.insert(decoys, {
+		ownerId = spy.id,
+		model = model,
+		root = root,
+		humanoid = humanoid,
+		expiresAt = os.clock() + Config.Gadgets.decoy.seconds,
+	})
+end
+
+local function useGadget(spy: SpyEntity, gadgetId: string)
+	if not Heist.active(activeHeist) then
+		return
+	end
+	local hs = activeHeist.spies[spy.id]
+	if not hs or hs.downed then
+		return
+	end
+	local def = (Config.Gadgets :: any)[gadgetId]
+	if not def then
+		return
+	end
+	if spy.player then
+		local profile = Store.get(spy.player)
+		if not Progression.gadgetUnlocked(profile.rank, def.unlockRank) then
+			sendEvent(
+				spy.player,
+				"locked",
+				string.format("%s unlocks at Rank %d", def.name, def.unlockRank),
+				Color3.fromRGB(220, 175, 90)
+			)
+			return
+		end
+	end
+	local nowClock = os.clock()
+	if (spy.cooldowns[gadgetId] or 0) > nowClock then
+		return
+	end
+	local pos = getSpyPosition(spy)
+	if not pos or not spy.root then
+		return
+	end
+	spy.cooldowns[gadgetId] = nowClock + def.cooldown
+
+	if gadgetId == "tranq" then
+		local targetSpy, targetNpc = softLockTarget(pos, spy.root.CFrame.LookVector, def.range, spy.id, true)
+		if targetSpy and targetSpy.root then
+			local dot = targetSpy.root.CFrame.LookVector:Dot(spy.root.CFrame.LookVector)
+			local damage = if dot > 0.35 then def.backstab else def.damage
+			damageSpy(targetSpy, damage, spy.id)
+			broadcastPing(targetSpy.model, targetSpy.root.Position, "tranq", 1.5)
+			if spy.player then
+				sendEvent(
+					spy.player,
+					"gadget",
+					if dot > 0.35 then "BACKSTAB TRANQ!" else "Tranq hit!",
+					Color3.fromRGB(100, 225, 255)
+				)
+			end
+		elseif targetNpc then
+			Crowd.stun(targetNpc.agent, Config.Crowd.StunSeconds)
+			if Suspicion.bump(spy.suspicion, Config.Suspicion.TranqNpc, Config.Suspicion) == "exposed" then
+				revealSpy(spy, "Tranqued an innocent guest!")
+			end
+			if spy.player then
+				sendEvent(spy.player, "warn", "Wrong target! +25 Heat", Color3.fromRGB(255, 165, 70))
+			end
+		else
+			if spy.player then
+				sendEvent(spy.player, "gadget", "Tranq missed", Color3.fromRGB(190, 195, 205))
+			end
+		end
+	elseif gadgetId == "decoy" then
+		spawnDecoy(spy)
+		Suspicion.cool(spy.suspicion, def.heatDrop)
+		if spy.player then
+			sendEvent(spy.player, "gadget", "Decoy deployed! Heat reduced.", Color3.fromRGB(120, 230, 255))
+		end
+	elseif gadgetId == "tripwire" then
+		local wire = Instance.new("Part")
+		wire.Name = "Tripwire_" .. spy.id
+		wire.Anchored = true
+		wire.CanCollide = false
+		wire.Size = Vector3.new(5.5, 0.14, 0.14)
+		wire.Color = Color3.fromRGB(255, 120, 80)
+		wire.Material = Enum.Material.Neon
+		wire.Transparency = 0.35
+		wire.CFrame = spy.root.CFrame * CFrame.new(0, -2.5, -2.5)
+		wire.Parent = fxFolder
+		table.insert(tripwires, {
+			ownerId = spy.id,
+			part = wire,
+			position = wire.Position,
+			expiresAt = nowClock + def.seconds,
+		})
+		if spy.player then
+			sendEvent(spy.player, "gadget", "Tripwire armed!", Color3.fromRGB(255, 160, 95))
+		end
+	elseif gadgetId == "emp" then
+		local jammed = 0
+		for _, turret in activeHandles.turrets do
+			if (turret.position - pos).Magnitude <= def.range + 10 then
+				turret.state = "jammed"
+				turret.timer = def.jam
+				turret.laser.Transparency = 1
+				jammed += 1
+			end
+		end
+		for i = #decoys, 1, -1 do
+			local decoy = decoys[i]
+			if decoy.ownerId ~= spy.id and (decoy.root.Position - pos).Magnitude <= def.range then
+				decoy.model:Destroy()
+				table.remove(decoys, i)
+			end
+		end
+		if spy.player then
+			sendEvent(
+				spy.player,
+				"gadget",
+				string.format("EMP burst! Jammed %d turret(s).", jammed),
+				Color3.fromRGB(115, 200, 255)
+			)
+		end
+	end
+
+	if Suspicion.bump(spy.suspicion, Config.Suspicion.GadgetUse, Config.Suspicion) == "exposed" then
+		revealSpy(spy, "Gadget flash drew eyes!")
+	end
+end
+
+local function fireLoudPistol(spy: SpyEntity)
+	if not Heist.active(activeHeist) then
+		return
+	end
+	local hs = activeHeist.spies[spy.id]
+	if not hs or hs.downed then
+		return
+	end
+	local nowClock = os.clock()
+	if nowClock - spy.lastLoudTime < Config.Combat.LoudCooldown then
+		return
+	end
+	local pos = getSpyPosition(spy)
+	if not pos or not spy.root then
+		return
+	end
+	spy.lastLoudTime = nowClock
+
+	-- Loud play consequence: instant heat, panic NPCs, wake turrets, ping silhouette!
+	Suspicion.bump(spy.suspicion, Config.Suspicion.LoudShot, Config.Suspicion)
+	Crowd.alarm(activeCrowd, pos.X, pos.Y - 3, pos.Z, 26)
+	revealSpy(spy, "Loud weapon fired!")
+
+	for _, turret in activeHandles.turrets do
+		if
+			turret.state == "idle"
+			and (turret.position - pos).Magnitude <= Config.Combat.TurretRange
+			and math.abs(turret.position.Y - pos.Y) < 18
+		then
+			turret.state = "spinup"
+			turret.timer = Config.Combat.TurretSpinUp
+			turret.targetId = spy.id
+		end
+	end
+
+	local targetSpy = softLockTarget(pos, spy.root.CFrame.LookVector, Config.Combat.LoudRange, spy.id, false)
+	if targetSpy then
+		damageSpy(targetSpy, Config.Combat.LoudDamage, spy.id)
+		if spy.player then
+			sendEvent(spy.player, "hit", "Shot hit! Turrets alerted!", Color3.fromRGB(255, 130, 80))
+		end
+	end
+end
+
+local function handleContextAction(spy: SpyEntity)
+	if inIntermission then
+		return
+	end
+	local hs = activeHeist.spies[spy.id]
+	if not hs or hs.downed then
+		return
+	end
+	local pos = getSpyPosition(spy)
+	if not pos then
+		return
+	end
+	local reach = Config.InteractRange
+
+	-- 1. Extract
+	if hs.package then
+		for index, extract in activeHandles.extracts do
+			if (extract.position - pos).Magnitude <= reach + 2 and math.abs(extract.position.Y - pos.Y) < 6 then
+				local ok = Heist.begin(activeHeist, spy.id, "extract", index, Config.Heist, 1)
+				if ok then
+					return
+				end
+			end
+		end
+	end
+
+	-- 2. Pickup dropped package
+	if activeHeist.packageState == "dropped" and packageDropPosition then
+		if (packageDropPosition - pos).Magnitude <= reach then
+			processHeistEvents(Heist.pickup(activeHeist, spy.id, Config.Heist))
+			return
+		end
+	end
+
+	-- 3. Crack main vault
+	if activeHeist.vaultOpen and activeHeist.packageState == "vault" then
+		local vp = activeHandles.vault.position
+		if (vp - pos).Magnitude <= reach + 2 and math.abs(vp.Y - pos.Y) < 6 then
+			local ok, reason = Heist.begin(
+				activeHeist,
+				spy.id,
+				"crack",
+				0,
+				Config.Heist,
+				if hs.rookie then 1 else Config.Bots.RookieCrackMultiplier
+			)
+			if ok then
+				return
+			elseif reason == "intel" and spy.player then
+				sendEvent(
+					spy.player,
+					"hint",
+					string.format("Need %d Intel to crack the vault!", Config.Heist.CrackIntelRequired),
+					Color3.fromRGB(255, 200, 90)
+				)
+				return
+			end
+		end
+	end
+
+	-- 4. Gala Bonus Vault
+	if activeHeist.gala and not bonusVaultCracked then
+		local bp = activeHandles.bonusVault.position
+		if (bp - pos).Magnitude <= reach + 2 and math.abs(bp.Y - pos.Y) < 6 then
+			bonusVaultCracked = true
+			activeHandles.bonusVault.door.Transparency = 0.7
+			activeHandles.bonusVault.packagePart.Transparency = 1
+			if spy.player then
+				local profile = Store.get(spy.player)
+				Economy.grant(profile, 300)
+				awardProfileXp(spy.player, 110)
+				local savedPity = profile.pity
+				profile.pity = Config.Mutation.PityCopies
+				local mutId = Economy.rollMutation(profile, rand, true, Config.Mutation)
+				profile.pity = savedPity
+				if mutId then
+					Economy.addOutfit(profile, "opera", mutId)
+					broadcastEvent(
+						"mutation",
+						string.format(
+							"★ %s cracked the GALA BONUS VAULT and pulled %s Opera Black!",
+							spy.player.DisplayName,
+							mutationName(mutId) or mutId
+						),
+						Rig.mutationColor(mutId) or Color3.fromRGB(255, 190, 95)
+					)
+				end
+				pushProfile(spy.player)
+			end
+			return
+		end
+	end
+
+	-- 5. Hack ready terminal
+	for _, term in activeHandles.terminals do
+		if (activeHeist.terminals[term.index] or 0) <= 0 then
+			if (term.position - pos).Magnitude <= reach and math.abs(term.position.Y - pos.Y) < 5 then
+				local ok = Heist.begin(activeHeist, spy.id, "hack", term.index, Config.Heist, 1)
+				if ok then
+					return
+				end
+			end
+		end
+	end
+
+	-- 6. Copy look from nearest NPC or spy
+	if handleCopyLook(spy) then
+		return
+	end
+end
+
+local function updateBotBrain(spy: SpyEntity, dt: number)
+	if not spy.bot or not spy.agent or not spy.root or not Heist.active(activeHeist) then
+		return
+	end
+	local hs = activeHeist.spies[spy.id]
+	if not hs or hs.downed or hs.channel then
+		return
+	end
+	spy.thinkTimer -= dt
+	if spy.thinkTimer > 0 then
+		return
+	end
+	spy.thinkTimer = Config.Bots.ThinkSeconds
+
+	local pos = spy.root.Position
+	local room = Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z)
+	local roomId = if room then room.id else activeHandles.def.spawnRooms[1]
+
+	local terminals: { SpyBrain.Terminal } = {}
+	for _, term in activeHandles.terminals do
+		table.insert(terminals, {
+			x = term.position.X,
+			y = term.position.Y,
+			z = term.position.Z,
+			room = term.room,
+			index = term.index,
+			ready = (activeHeist.terminals[term.index] or 0) <= 0,
+		})
+	end
+
+	local extracts: { SpyBrain.Point } = {}
+	for _, extract in activeHandles.extracts do
+		table.insert(
+			extracts,
+			{ x = extract.position.X, y = extract.position.Y, z = extract.position.Z, room = extract.room }
+		)
+	end
+
+	local others: { SpyBrain.Other } = {}
+	for _, other in spies do
+		if other.id ~= spy.id and other.root and other.root.Parent then
+			local ohs = activeHeist.spies[other.id]
+			if ohs and not ohs.downed then
+				local op = other.root.Position
+				local oroom = Maps.roomAt(activeHandles.def, op.X, op.Y - 3, op.Z)
+				table.insert(others, {
+					x = op.X,
+					y = op.Y,
+					z = op.Z,
+					room = if oroom then oroom.id else roomId,
+					id = other.id,
+					exposed = other.suspicion.exposed > 0,
+					rookie = ohs.rookie,
+					carrier = ohs.package,
+					dist = (op - pos).Magnitude,
+				})
+			end
+		end
+	end
+
+	local nowClock = os.clock()
+	local view: SpyBrain.View = {
+		phase = activeHeist.phase,
+		me = {
+			x = pos.X,
+			y = pos.Y,
+			z = pos.Z,
+			room = roomId,
+			intel = hs.intel,
+			heat = spy.suspicion.heat,
+			package = hs.package,
+			tranqReady = (spy.cooldowns.tranq or 0) <= nowClock,
+			decoyReady = (spy.cooldowns.decoy or 0) <= nowClock,
+			empReady = (spy.cooldowns.emp or 0) <= nowClock,
+		},
+		terminals = terminals,
+		vault = {
+			x = activeHandles.vault.position.X,
+			y = activeHandles.vault.position.Y,
+			z = activeHandles.vault.position.Z,
+			room = activeHandles.vault.room,
+		},
+		vaultOpen = activeHeist.vaultOpen,
+		packageDropped = if packageDropPosition
+			then { x = packageDropPosition.X, y = packageDropPosition.Y, z = packageDropPosition.Z, room = roomId }
+			else nil,
+		extracts = extracts,
+		others = others,
+		turretsNear = #activeHandles.turrets > 0,
+		crackIntel = Config.Heist.CrackIntelRequired,
+		interactRange = Config.InteractRange,
+		tranqRange = Config.Gadgets.tranq.range,
+		aggro = spy.aggro,
+	}
+
+	local intent = SpyBrain.decide(view, rand, activeHeist.extractLeft)
+	if intent.kind == "goto" and intent.target then
+		local speed = if intent.urgent then Config.Movement.SprintSpeed else nil
+		Crowd.goTo(activeCrowd, spy.agent, intent.target.room, intent.target.x, intent.target.y, intent.target.z, speed)
+	elseif intent.kind == "hack" and intent.index then
+		Crowd.hold(activeCrowd, spy.agent)
+		Heist.begin(activeHeist, spy.id, "hack", intent.index, Config.Heist, 1)
+	elseif intent.kind == "crack" then
+		Crowd.hold(activeCrowd, spy.agent)
+		local rookieMul = if humanCount() > 0 then Config.Bots.RookieCrackMultiplier else 1
+		Heist.begin(activeHeist, spy.id, "crack", 0, Config.Heist, rookieMul)
+	elseif intent.kind == "extract" then
+		Crowd.hold(activeCrowd, spy.agent)
+		Heist.begin(activeHeist, spy.id, "extract", 1, Config.Heist, 1)
+	elseif intent.kind == "pickup" then
+		processHeistEvents(Heist.pickup(activeHeist, spy.id, Config.Heist))
+	elseif intent.kind == "tranq" then
+		useGadget(spy, "tranq")
+	elseif intent.kind == "decoy" then
+		useGadget(spy, "decoy")
+	elseif intent.kind == "emp" then
+		useGadget(spy, "emp")
+	elseif intent.kind == "blend" and spy.agent.state == "hold" then
+		Crowd.resume(activeCrowd, spy.agent)
+	end
+end
+
+local function updateTurrets(dt: number)
+	local blackout = activeHeist.blackoutLeft > 0
+	for _, turret in activeHandles.turrets do
+		if turret.state == "jammed" then
+			turret.timer -= dt
+			turret.laser.Transparency = 1
+			if turret.timer <= 0 then
+				turret.state = "idle"
+			end
+		elseif blackout then
+			turret.state = "idle"
+			turret.laser.Transparency = 1
+		elseif turret.state == "idle" then
+			turret.laser.Transparency = 1
+			-- Automatically detect exposed spies in range on the same floor.
+			for _, spy in spies do
+				if spy.suspicion.exposed > 0 and spy.root then
+					local d = (spy.root.Position - turret.position).Magnitude
+					if d <= Config.Combat.TurretRange and math.abs(spy.root.Position.Y - turret.position.Y) < 18 then
+						turret.state = "spinup"
+						turret.timer = Config.Combat.TurretSpinUp
+						turret.targetId = spy.id
+						break
+					end
+				end
+			end
+		elseif turret.state == "spinup" or turret.state == "fire" then
+			local target = if turret.targetId then spies[turret.targetId] else nil
+			local targetPos = if target then getSpyPosition(target) else nil
+			if
+				not target
+				or not targetPos
+				or (targetPos - turret.position).Magnitude > Config.Combat.TurretRange + 6
+			then
+				turret.state = "idle"
+				turret.targetId = nil
+				turret.laser.Transparency = 1
+			else
+				turret.head.CFrame = CFrame.lookAt(turret.position, targetPos)
+				local mid = (turret.position + targetPos) / 2
+				local dist = (targetPos - turret.position).Magnitude
+				turret.laser.Size = Vector3.new(
+					if turret.state == "fire" then 0.28 else 0.14,
+					if turret.state == "fire" then 0.28 else 0.14,
+					dist
+				)
+				turret.laser.CFrame = CFrame.lookAt(mid, targetPos)
+				turret.laser.Transparency = if turret.state == "fire" then 0.1 else 0.45
+				turret.timer -= dt
+				if turret.timer <= 0 then
+					if turret.state == "spinup" then
+						turret.state = "fire"
+						turret.timer = Config.Combat.TurretInterval
+					else
+						damageSpy(target, Config.Combat.TurretDamage, nil)
+						turret.timer = Config.Combat.TurretInterval
+					end
+				end
+			end
+		end
+	end
+end
+
+local function driveCrowdAgent(agent: Crowd.Agent, humanoid: Humanoid, root: BasePart, lastSerial: number): number
+	local pos = root.Position
+	Crowd.sync(agent, pos.X, pos.Y - 3, pos.Z)
+	if agent.snap then
+		agent.snap = false
+		root.CFrame = CFrame.new(agent.wx, agent.wy + 3, agent.wz)
+		return agent.serial
+	end
+	if agent.state == "walk" or agent.state == "flee" then
+		humanoid.WalkSpeed = agent.speed
+		if agent.serial ~= lastSerial then
+			humanoid:MoveTo(Vector3.new(agent.wx, agent.wy, agent.wz))
+			return agent.serial
+		end
+	elseif agent.state == "pause" or agent.state == "stun" or agent.state == "hold" then
+		humanoid.WalkSpeed = 0
+		humanoid:MoveTo(pos)
+	end
+	return lastSerial
+end
+
+local function closestPromptLabel(spy: SpyEntity): (string, string)
+	local pos = getSpyPosition(spy)
+	if not pos or inIntermission then
+		return "ACT", ""
+	end
+	local hs = activeHeist.spies[spy.id]
+	if not hs then
+		return "ACT", ""
+	end
+	if hs.package then
+		for _, extract in activeHandles.extracts do
+			if
+				(extract.position - pos).Magnitude <= Config.InteractRange + 2
+				and math.abs(extract.position.Y - pos.Y) < 6
+			then
+				return "EXTRACT", "Hold to win the heist"
+			end
+		end
+	end
+	if activeHeist.packageState == "dropped" and packageDropPosition then
+		if (packageDropPosition - pos).Magnitude <= Config.InteractRange then
+			return "PICK UP", "Take the dropped case"
+		end
+	end
+	if activeHeist.vaultOpen and activeHeist.packageState == "vault" then
+		if (activeHandles.vault.position - pos).Magnitude <= Config.InteractRange + 2 then
+			if hs.intel >= Config.Heist.CrackIntelRequired then
+				return "CRACK", "Crack the Vault"
+			end
+			return "NEED 2 INTEL", "Hack terminals first"
+		end
+	end
+	if activeHeist.gala and not bonusVaultCracked then
+		if (activeHandles.bonusVault.position - pos).Magnitude <= Config.InteractRange + 2 then
+			return "BONUS VAULT", "Gala mutation roll + 300 Cred"
+		end
+	end
+	for _, term in activeHandles.terminals do
+		if (activeHeist.terminals[term.index] or 0) <= 0 then
+			if (term.position - pos).Magnitude <= Config.InteractRange and math.abs(term.position.Y - pos.Y) < 5 then
+				return "HACK +" .. term.yield, "Collect Intel"
+			end
+		end
+	end
+	local def = agentDef(spy.agentId)
+	for _, npc in npcs do
+		if (npc.root.Position - pos).Magnitude <= def.copyRange and math.abs(npc.root.Position.Y - pos.Y) < 5 then
+			return "COPY " .. npc.look.role:upper(), "Match disguise to blend in"
+		end
+	end
+	return "COPY LOOK", "Move near an NPC or terminal"
+end
+
+local function broadcastSnapshots()
+	-- Visual terminal & extract updates.
+	for _, term in activeHandles.terminals do
+		local ready = (activeHeist.terminals[term.index] or 0) <= 0
+		local baseColor = if term.yield >= 2 then Color3.fromRGB(255, 195, 70) else Color3.fromRGB(70, 220, 175)
+		term.screen.Color = if ready then baseColor else Color3.fromRGB(58, 64, 72)
+		term.beacon.Transparency = if ready then 0.58 else 0.94
+	end
+	local extractActive = activeHeist.phase == "extract"
+	for _, extract in activeHandles.extracts do
+		extract.beam.Transparency = if extractActive then 0.55 else 1
+	end
+
+	for _, player in Players:GetPlayers() do
+		local spy = spies[spyIdForPlayer(player)]
+		if spy then
+			local hs = activeHeist.spies[spy.id]
+			local pos = getSpyPosition(spy)
+			local room = if pos then Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z) else nil
+			local zone = if room then room.zone else "public"
+			local trespassing = not Crowd.zoneAllowed(spy.look.role, zone)
+			local promptLabel, promptHint = closestPromptLabel(spy)
+			local nowClock = os.clock()
+			local cooldowns: { [string]: number } = {}
+			for _, gId in Config.GadgetOrder do
+				cooldowns[gId] = math.max(0, (spy.cooldowns[gId] or 0) - nowClock)
+			end
+			remoteState:FireClient(player, {
+				phase = if inIntermission then "intermission" else activeHeist.phase,
+				phaseLeft = if inIntermission
+					then intermissionLeft
+					else (if activeHeist.phase == "extract"
+						then activeHeist.extractLeft
+						else math.max(0, Config.Heist.DurationSeconds - activeHeist.clock)),
+				mapId = activeMapId,
+				mapName = activeHandles.def.name,
+				gala = activeHeist.gala or isGalaNow(),
+				banked = activeHeist.banked,
+				vaultThreshold = Config.Heist.VaultIntelThreshold,
+				vaultOpen = activeHeist.vaultOpen,
+				packageState = activeHeist.packageState,
+				carrier = if activeHeist.carrier and spies[activeHeist.carrier]
+					then spies[activeHeist.carrier].name
+					else nil,
+				intel = if hs then hs.intel else 0,
+				carrying = if hs then hs.package else false,
+				downed = if hs then hs.downed else false,
+				channel = if hs then hs.channel else nil,
+				channelLeft = if hs then hs.channelLeft else 0,
+				heat = spy.suspicion.heat,
+				exposed = spy.suspicion.exposed,
+				health = spy.health,
+				role = spy.look.role,
+				zone = zone,
+				roomName = if room then room.name else "Safehouse",
+				trespassing = trespassing,
+				sprinting = spy.sprinting,
+				autopilot = spy.autopilot,
+				prompt = promptLabel,
+				promptHint = promptHint,
+				cooldowns = cooldowns,
+				spiesAlive = #activeHeist.order,
+				npcCount = #npcs,
+				blackout = activeHeist.blackoutLeft > 0,
+			})
+		end
+	end
+end
+
+local function pushTradeState(player: Player)
+	local session = activeTrades[player.UserId]
+	if not session then
+		remoteTradeState:FireClient(player, { active = false })
+		return
+	end
+	local me, other = Trade.side(session, player.UserId)
+	if not me or not other then
+		remoteTradeState:FireClient(player, { active = false })
+		return
+	end
+	local otherOutfits: { Economy.Outfit } = {}
+	local otherName = "Bot Fence"
+	if other.user == FENCE_USER_ID then
+		otherOutfits = fenceWardrobe.outfits
+	else
+		local otherPlayer = Players:GetPlayerByUserId(other.user)
+		if otherPlayer then
+			otherName = otherPlayer.DisplayName
+			otherOutfits = Store.get(otherPlayer).outfits
+		end
+	end
+	remoteTradeState:FireClient(player, {
+		active = true,
+		partnerName = otherName,
+		myOffer = me.offer,
+		otherOffer = other.offer,
+		myLocked = me.locked,
+		otherLocked = other.locked,
+		myConfirmed = me.confirmed,
+		otherConfirmed = other.confirmed,
+		otherOutfits = otherOutfits,
+		done = session.done,
+	})
+end
+
+local function handleTrade(player: Player, payload: any)
+	if type(payload) ~= "table" or isRateLimited(player.UserId, "trade", 0.12) then
+		return
+	end
+	local action = payload.action
+	local userId = player.UserId
+
+	if action == "startFence" then
+		local session = Trade.new(userId, FENCE_USER_ID)
+		-- Bot Fence offers its first outfit right away so solo players can see a fair swap!
+		if #fenceWardrobe.outfits > 0 then
+			Trade.setOffer(session, FENCE_USER_ID, { fenceWardrobe.outfits[1].uid }, fenceWardrobe)
+		end
+		activeTrades[userId] = session
+		pushTradeState(player)
+		return
+	elseif action == "startPlayer" then
+		local targetId = payload.targetUserId
+		if type(targetId) ~= "number" or targetId == userId then
+			return
+		end
+		local otherPlayer = Players:GetPlayerByUserId(targetId)
+		if not otherPlayer then
+			return
+		end
+		local session = Trade.new(userId, targetId)
+		activeTrades[userId] = session
+		activeTrades[targetId] = session
+		pushTradeState(player)
+		pushTradeState(otherPlayer)
+		return
+	end
+
+	local session = activeTrades[userId]
+	if not session then
+		return
+	end
+	local _, other = Trade.side(session, userId)
+	local otherPlayer = if other and other.user ~= FENCE_USER_ID then Players:GetPlayerByUserId(other.user) else nil
+
+	if action == "cancel" then
+		activeTrades[userId] = nil
+		if other and other.user ~= FENCE_USER_ID then
+			activeTrades[other.user] = nil
+		end
+		pushTradeState(player)
+		if otherPlayer then
+			pushTradeState(otherPlayer)
+		end
+		return
+	elseif action == "setOffer" and type(payload.uids) == "table" then
+		local profile = Store.get(player)
+		local wardrobe: Trade.Wardrobe =
+			{ outfits = profile.outfits, equipped = profile.equipped, nextUid = profile.nextUid }
+		local ok, err = Trade.setOffer(session, userId, payload.uids, wardrobe)
+		if not ok and err then
+			sendEvent(player, "warn", "Offer rejected: " .. err, Color3.fromRGB(255, 160, 80))
+		end
+	elseif action == "lock" then
+		Trade.lock(session, userId)
+		if other and other.user == FENCE_USER_ID then
+			Trade.lock(session, FENCE_USER_ID)
+		end
+	elseif action == "confirm" then
+		Trade.confirm(session, userId)
+		if other and other.user == FENCE_USER_ID then
+			Trade.confirm(session, FENCE_USER_ID)
+		end
+		if Trade.ready(session) then
+			local profileA = Store.get(player)
+			local wardA: Trade.Wardrobe =
+				{ outfits = profileA.outfits, equipped = profileA.equipped, nextUid = profileA.nextUid }
+			local wardB: Trade.Wardrobe
+			if other and other.user == FENCE_USER_ID then
+				wardB = fenceWardrobe
+			elseif otherPlayer then
+				local profileB = Store.get(otherPlayer)
+				wardB = { outfits = profileB.outfits, equipped = profileB.equipped, nextUid = profileB.nextUid }
+			else
+				return
+			end
+			local swapped = Trade.execute(session, wardA, wardB)
+			if swapped then
+				profileA.equipped = wardA.equipped
+				profileA.nextUid = wardA.nextUid
+				Store.save(player)
+				pushProfile(player)
+				sendEvent(player, "trade", "Trade complete!", Color3.fromRGB(90, 240, 155))
+				if otherPlayer then
+					local profileB = Store.get(otherPlayer)
+					profileB.equipped = wardB.equipped
+					profileB.nextUid = wardB.nextUid
+					Store.save(otherPlayer)
+					pushProfile(otherPlayer)
+					sendEvent(otherPlayer, "trade", "Trade complete!", Color3.fromRGB(90, 240, 155))
+					activeTrades[otherPlayer.UserId] = nil
+				end
+				activeTrades[userId] = nil
+			end
+		end
+	end
+
+	pushTradeState(player)
+	if otherPlayer then
+		pushTradeState(otherPlayer)
+	end
+end
+
+local function handleMeta(player: Player, payload: any)
+	if type(payload) ~= "table" or isRateLimited(player.UserId, "meta", 0.1) then
+		return
+	end
+	local profile = Store.get(player)
+	local currentTime = Store.now(player)
+	local action = payload.action
+
+	if action == "equip" and type(payload.uid) == "string" then
+		Economy.equip(profile, payload.uid)
+		local spy = spies[spyIdForPlayer(player)]
+		if spy and spy.model and (inIntermission or not spy.disguised) then
+			local look, mutId = outfitLook(profile)
+			Rig.applyLook(spy.model, look, mutId)
+		end
+	elseif action == "buyOffer" and type(payload.offerId) == "string" then
+		local merchantIdx = Events.merchantIndex(currentTime, Config.Economy.MerchantRotateSeconds)
+		local offers = Economy.merchantStock(merchantIdx, economyCatalog, Config.Economy, Config.Mutation, Rng.hash)
+		local ok, reason, outfit = Economy.buyOffer(profile, merchantIdx, offers, payload.offerId)
+		if ok and outfit then
+			sendEvent(player, "buy", "Purchased outfit!", Color3.fromRGB(255, 215, 85))
+		elseif reason then
+			sendEvent(player, "warn", "Cannot buy: " .. reason, Color3.fromRGB(255, 160, 80))
+		end
+	elseif action == "collectDrives" then
+		local rewards =
+			Economy.collectDrives(profile, currentTime, rand, economyCatalog, Config.Economy, Config.Mutation)
+		if #rewards > 0 then
+			local totalCred = 0
+			for _, reward in rewards do
+				totalCred += reward.cred
+			end
+			sendEvent(
+				player,
+				"rack",
+				string.format("Decrypted %d drive(s): +%d Cred!", #rewards, totalCred),
+				Color3.fromRGB(95, 225, 255)
+			)
+		else
+			sendEvent(player, "hint", "No decrypted drives ready yet.", Color3.fromRGB(200, 205, 215))
+		end
+	elseif action == "buyRackSlot" then
+		if Economy.buyRackSlot(profile, Config.Economy) then
+			sendEvent(player, "buy", "Expanded Decrypt Rack!", Color3.fromRGB(95, 225, 255))
+		else
+			sendEvent(player, "warn", "Need more Cred or max slots reached.", Color3.fromRGB(255, 160, 80))
+		end
+	elseif action == "reroll" and type(payload.uid) == "string" then
+		local ok, mutId = Economy.reroll(profile, payload.uid, rand, Config.Economy, Config.Mutation)
+		if ok then
+			sendEvent(
+				player,
+				"mutation",
+				if mutId then "Rerolled: " .. (mutationName(mutId) or mutId) else "No mutation this roll.",
+				Rig.mutationColor(mutId) or Color3.fromRGB(200, 205, 215)
+			)
+		end
+	elseif action == "claimWeekly" then
+		local week = Events.weekIndex(currentTime, Config.Events)
+		local contract = Events.contract(week, Rng.hash)
+		local ok, outfit = Economy.claimWeekly(
+			profile,
+			week,
+			contract.stat,
+			contract.target,
+			contract.cred,
+			rand,
+			economyCatalog,
+			Config.Mutation
+		)
+		if ok then
+			sendEvent(
+				player,
+				"weekly",
+				string.format(
+					"Case File claimed! +%d Cred %s",
+					contract.cred,
+					if outfit then "+ Mutated Outfit!" else ""
+				),
+				Color3.fromRGB(255, 215, 85)
+			)
+		end
+	elseif action == "selectAgent" and type(payload.agentId) == "string" then
+		local def = agentDef(payload.agentId)
+		local unlocked = profile.rank >= def.unlockRank
+			and Events.accountDay(currentTime, profile.firstJoin) >= def.unlockDay
+		if unlocked then
+			profile.agent = def.id
+			local spy = spies[spyIdForPlayer(player)]
+			if spy then
+				spy.agentId = def.id
+			end
+			sendEvent(player, "agent", "Switched agent to " .. def.name, Color3.fromRGB(130, 220, 255))
+		else
+			sendEvent(
+				player,
+				"locked",
+				string.format("%s requires Rank %d / Day %d", def.name, def.unlockRank, def.unlockDay),
+				Color3.fromRGB(255, 175, 85)
+			)
+		end
+	elseif action == "selectMap" and type(payload.mapId) == "string" then
+		local mapDef = Maps.get(payload.mapId)
+		if Events.accountDay(currentTime, profile.firstJoin) >= mapDef.unlockDay then
+			startHeist(mapDef.id)
+		else
+			sendEvent(
+				player,
+				"locked",
+				string.format("%s unlocks on Day %d!", mapDef.name, mapDef.unlockDay),
+				Color3.fromRGB(255, 175, 85)
+			)
+		end
+	elseif action == "stubPurchase" and type(payload.productId) == "string" then
+		for _, product in Config.Monetization.Products do
+			if product.id == payload.productId then
+				if Economy.grantProduct(profile, product, Config.Economy) then
+					sendEvent(player, "shop", "Unlocked (Studio stub): " .. product.name, Color3.fromRGB(255, 215, 85))
+				else
+					sendEvent(player, "hint", "Already owned: " .. product.name, Color3.fromRGB(200, 205, 215))
+				end
+				break
+			end
+		end
+	end
+
+	Store.save(player)
+	pushProfile(player)
+end
+
+local function handleTester(player: Player, payload: any)
+	if not RunService:IsStudio() or type(payload) ~= "table" then
+		return
+	end
+	local action = payload.action
+	local profile = Store.get(player)
+
+	if action == "skipTime" and type(payload.seconds) == "number" then
+		Store.shiftPlayer(player, payload.seconds)
+		Store.shiftGlobal(payload.seconds)
+		sendEvent(
+			player,
+			"tester",
+			string.format("Skipped +%d h", math.floor(payload.seconds / 3600)),
+			Color3.fromRGB(165, 210, 255)
+		)
+	elseif action == "grantCred" then
+		Economy.grant(profile, payload.amount or 1000)
+		sendEvent(player, "tester", "Granted +1000 Cred", Color3.fromRGB(255, 220, 85))
+	elseif action == "grantDrive" then
+		Economy.addDrive(profile, Store.now(player), rand, Config.Economy)
+		sendEvent(player, "tester", "Added encrypted drive to Rack", Color3.fromRGB(95, 225, 255))
+	elseif action == "grantOutfit" then
+		local saved = profile.pity
+		profile.pity = Config.Mutation.PityCopies
+		local mutId = Economy.rollMutation(profile, rand, true, Config.Mutation)
+		profile.pity = saved
+		local outfit = Economy.addOutfit(profile, "opera", mutId)
+		broadcastEvent(
+			"mutation",
+			string.format(
+				"★ %s received %s %s (Tester)!",
+				player.DisplayName,
+				mutationName(outfit.mutation) or "",
+				outfit.base
+			),
+			Rig.mutationColor(outfit.mutation)
+		)
+	elseif action == "grantXp" then
+		awardProfileXp(player, Progression.xpToNext(profile.rank, Config.Progression))
+	elseif action == "jumpStage" then
+		local stage = payload.stage
+		if stage == "rank1" then
+			profile.rank = 1
+			profile.xp = 0
+			profile.rankSeen = 1
+		elseif stage == "rank3" then
+			profile.rank = 3
+			grantRankUnlocks(player, profile)
+		elseif stage == "rank5" then
+			profile.rank = 5
+			grantRankUnlocks(player, profile)
+		elseif stage == "day4" then
+			profile.firstJoin = Store.now(player) - 4 * 86400
+			sendEvent(player, "tester", "Day 4 unlocked: Observatory + Agent Moth!", Color3.fromRGB(140, 220, 255))
+		elseif stage == "max" then
+			profile.rank = Config.Progression.MaxRank
+			grantRankUnlocks(player, profile)
+		end
+	elseif action == "triggerGala" then
+		forcedGalaUntil = Store.globalNow() + 600
+		startHeist(activeMapId)
+	elseif action == "triggerBlackout" then
+		activeHeist.blackoutAt = activeHeist.clock
+	elseif action == "triggerToast" then
+		Crowd.setToast(activeCrowd, activeHandles.def.rooms[2].id)
+		broadcastEvent("toast", "GALA TOAST triggered!", Color3.fromRGB(240, 195, 95))
+	elseif action == "openVault" then
+		activeHeist.banked = Config.Heist.VaultIntelThreshold
+	elseif action == "spawnBot" then
+		local slot = 1
+		while spies["bot_" .. slot] do
+			slot += 1
+		end
+		spawnBotSpy(slot)
+	elseif action == "removeBot" then
+		for id, spy in spies do
+			if spy.bot then
+				if spy.model then
+					spy.model:Destroy()
+				end
+				if spy.agent then
+					Crowd.remove(activeCrowd, spy.agent)
+				end
+				Heist.leave(activeHeist, id)
+				spies[id] = nil
+				break
+			end
+		end
+	elseif action == "switchMap" then
+		local nextMap = if activeMapId == "glasshouse" then "observatory" else "glasshouse"
+		startHeist(nextMap)
+	elseif action == "endHeist" then
+		finishHeistAndEnterIntermission()
+	elseif action == "rejoin" then
+		Store.reload(player)
+		sendEvent(
+			player,
+			"tester",
+			"Simulated leave & rejoin (saved, cleared, reloaded).",
+			Color3.fromRGB(185, 220, 255)
+		)
+	elseif action == "resetProfile" then
+		Store.reset(player)
+		sendEvent(player, "tester", "Profile reset to fresh player.", Color3.fromRGB(255, 140, 140))
+	end
+
+	pushProfile(player)
+end
+
+local function onCharacterAdded(player: Player, character: Model)
+	local id = spyIdForPlayer(player)
+	local profile = Store.get(player)
+	local look = Looks.random("guest", rand)
+	Rig.applyLook(character, look, nil)
+	local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
+	local humanoid = character:WaitForChild("Humanoid", 5) :: Humanoid?
+	if not root or not humanoid then
+		return
+	end
+	humanoid.WalkSpeed = Config.Movement.WalkSpeed
+	humanoid.MaxHealth = Config.Combat.MaxHealth
+	humanoid.Health = Config.Combat.MaxHealth
+
+	local spy = spies[id]
+	if spy then
+		spy.model = character
+		spy.root = root
+		spy.humanoid = humanoid
+		spy.look = look
+		spy.disguised = true
+		spy.health = Config.Combat.MaxHealth
+		spy.lastPosition = root.Position
+	else
+		local created: SpyEntity = {
+			id = id,
+			name = player.DisplayName,
+			player = player,
+			bot = false,
+			model = character,
+			humanoid = humanoid,
+			root = root,
+			agent = nil,
+			look = look,
+			mutationId = nil,
+			disguised = true,
+			suspicion = Suspicion.new(),
+			health = Config.Combat.MaxHealth,
+			sprinting = false,
+			autopilot = false,
+			autopilotAgent = nil,
+			lastSerial = -1,
+			cooldowns = {},
+			aggro = 0,
+			thinkTimer = 0,
+			lastActionTime = os.clock(),
+			lastLoudTime = 0,
+			agentId = profile.agent,
+			lastPosition = root.Position,
+			lastMoveTime = os.clock(),
+			droppedNotice = 0,
+		}
+		spy = created
+		spies[id] = created
+	end
+
+	if not activeHeist.spies[id] then
+		Heist.join(activeHeist, id, player.DisplayName, {
+			bot = false,
+			crew = 1,
+			rookie = profile.heists < Config.Bots.RookieHeists,
+			firstIntel = profile.heists == 0 and profile.stats.intel == 0,
+		})
+	end
+
+	if inIntermission then
+		root.CFrame = CFrame.new(safehouseSpawn)
+	else
+		placeSpyAtSpawn(spy)
+	end
+	pushProfile(player)
+end
+
+local function onPlayerAdded(player: Player)
+	Store.load(player)
+	player.CharacterAdded:Connect(function(character)
+		onCharacterAdded(player, character)
+	end)
+	if player.Character then
+		onCharacterAdded(player, player.Character)
+	end
+	pushProfile(player)
+end
+
+local function onPlayerRemoving(player: Player)
+	local id = spyIdForPlayer(player)
+	local spy = spies[id]
+	if spy then
+		if spy.autopilotAgent then
+			Crowd.remove(activeCrowd, spy.autopilotAgent)
+		end
+		spies[id] = nil
+	end
+	processHeistEvents(Heist.leave(activeHeist, id))
+	activeTrades[player.UserId] = nil
+	rateLimits[player.UserId] = nil
+	Store.unload(player)
+end
+
+function GameService.init()
+	-- Build shared StarterCharacter so players and NPCs are visually identical.
+	local starterCharacter = Rig.build("StarterCharacter", Looks.Catalog[1].look)
+	starterCharacter.Parent = StarterPlayer
+
+	worldRoot = Instance.new("Folder")
+	worldRoot.Name = "World"
+	worldRoot.Parent = workspace
+
+	crowdFolder = Instance.new("Folder")
+	crowdFolder.Name = "Crowd"
+	crowdFolder.Parent = workspace
+
+	fxFolder = Instance.new("Folder")
+	fxFolder.Name = "FX"
+	fxFolder.Parent = workspace
+
+	safehouseSpawn = WorldBuilder.buildSafehouse(worldRoot)
+
+	for _, mapDef in Maps.List do
+		mapHandlesById[mapDef.id] = WorldBuilder.buildMap(worldRoot, mapDef)
+		navById[mapDef.id] = Maps.buildNav(mapDef)
+	end
+
+	remoteAction = Remotes.get(ReplicatedStorage, "Action")
+	remoteSprint = Remotes.get(ReplicatedStorage, "Sprint")
+	remoteAutopilot = Remotes.get(ReplicatedStorage, "Autopilot")
+	remoteGadget = Remotes.get(ReplicatedStorage, "Gadget")
+	remoteFireLoud = Remotes.get(ReplicatedStorage, "FireLoud")
+	remoteMeta = Remotes.get(ReplicatedStorage, "Meta")
+	remoteTrade = Remotes.get(ReplicatedStorage, "Trade")
+	remoteTester = Remotes.get(ReplicatedStorage, "Tester")
+	remoteState = Remotes.get(ReplicatedStorage, "State")
+	remoteEvent = Remotes.get(ReplicatedStorage, "Event")
+	remoteProfile = Remotes.get(ReplicatedStorage, "Profile")
+	remoteTradeState = Remotes.get(ReplicatedStorage, "TradeState")
+	remotePing = Remotes.get(ReplicatedStorage, "Ping")
+	remoteResults = Remotes.get(ReplicatedStorage, "Results")
+
+	remoteAction.OnServerEvent:Connect(function(player)
+		if isRateLimited(player.UserId, "action", 0.2) then
+			return
+		end
+		local spy = spies[spyIdForPlayer(player)]
+		if spy then
+			handleContextAction(spy)
+		end
+	end)
+
+	remoteSprint.OnServerEvent:Connect(function(player, isSprinting)
+		local spy = spies[spyIdForPlayer(player)]
+		if not spy or type(isSprinting) ~= "boolean" then
+			return
+		end
+		spy.sprinting = isSprinting
+		if spy.humanoid then
+			spy.humanoid.WalkSpeed = if isSprinting then Config.Movement.SprintSpeed else Config.Movement.WalkSpeed
+		end
+	end)
+
+	remoteAutopilot.OnServerEvent:Connect(function(player, active)
+		local spy = spies[spyIdForPlayer(player)]
+		if not spy or type(active) ~= "boolean" or not spy.root or inIntermission then
+			return
+		end
+		if active and not spy.autopilot then
+			local pos = spy.root.Position
+			local room = Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z)
+			local roomId = if room then room.id else activeHandles.def.spawnRooms[1]
+			spy.autopilot = true
+			spy.autopilotAgent = Crowd.add(activeCrowd, spy.look.role, roomId, {
+				kind = "spy",
+				leashHome = roomId,
+				x = pos.X,
+				y = pos.Y - 3,
+				z = pos.Z,
+			})
+			spy.lastSerial = -1
+		elseif not active and spy.autopilot then
+			spy.autopilot = false
+			if spy.autopilotAgent then
+				Crowd.remove(activeCrowd, spy.autopilotAgent)
+				spy.autopilotAgent = nil
+			end
+			if spy.humanoid then
+				spy.humanoid.WalkSpeed = if spy.sprinting
+					then Config.Movement.SprintSpeed
+					else Config.Movement.WalkSpeed
+			end
+		end
+	end)
+
+	remoteGadget.OnServerEvent:Connect(function(player, gadgetId)
+		if type(gadgetId) ~= "string" or isRateLimited(player.UserId, "gadget", 0.2) then
+			return
+		end
+		local spy = spies[spyIdForPlayer(player)]
+		if spy then
+			useGadget(spy, gadgetId)
+		end
+	end)
+
+	remoteFireLoud.OnServerEvent:Connect(function(player)
+		if isRateLimited(player.UserId, "loud", Config.Combat.LoudCooldown) then
+			return
+		end
+		local spy = spies[spyIdForPlayer(player)]
+		if spy then
+			fireLoudPistol(spy)
+		end
+	end)
+
+	remoteMeta.OnServerEvent:Connect(handleMeta)
+	remoteTrade.OnServerEvent:Connect(handleTrade)
+	remoteTester.OnServerEvent:Connect(handleTester)
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+
+	startHeist("glasshouse")
+
+	local crowdAccumulator = 0
+	local snapshotAccumulator = 0
+
+	RunService.Heartbeat:Connect(function(dt)
+		local clampedDt = math.min(dt, 0.1)
+
+		if inIntermission then
+			intermissionLeft -= clampedDt
+			if intermissionLeft <= 0 then
+				startHeist(activeMapId)
+			end
+		else
+			processHeistEvents(Heist.step(activeHeist, clampedDt, Config.Heist, Config.Rewards))
+			if activeHeist.phase == "done" then
+				finishHeistAndEnterIntermission()
+				return
+			end
+
+			-- Periodic ping on the package carrier.
+			if activeHeist.phase == "extract" and activeHeist.carrier then
+				lastCarrierPing += clampedDt
+				if lastCarrierPing >= Config.Heist.CarrierPingEvery then
+					lastCarrierPing = 0
+					local carrierSpy = spies[activeHeist.carrier]
+					if carrierSpy then
+						broadcastPing(carrierSpy.model, getSpyPosition(carrierSpy), "carrier", 2.5)
+					end
+				end
+			end
+
+			crowdAccumulator += clampedDt
+			if crowdAccumulator >= Config.Crowd.TickSeconds then
+				local stepDt = crowdAccumulator
+				crowdAccumulator = 0
+				Crowd.update(activeCrowd, stepDt)
+
+				for _, npc in npcs do
+					npc.lastSerial = driveCrowdAgent(npc.agent, npc.humanoid, npc.root, npc.lastSerial)
+				end
+				for _, spy in spies do
+					if spy.bot and spy.agent and spy.model and spy.humanoid and spy.root then
+						spy.lastSerial = driveCrowdAgent(spy.agent, spy.humanoid, spy.root, spy.lastSerial)
+						updateBotBrain(spy, stepDt)
+					elseif spy.autopilot and spy.autopilotAgent and spy.model and spy.humanoid and spy.root then
+						spy.lastSerial = driveCrowdAgent(spy.autopilotAgent, spy.humanoid, spy.root, spy.lastSerial)
+					end
+				end
+			end
+
+			-- Update suspicion, decoys, tripwires and turrets.
+			local nowClock = os.clock()
+			for _, spy in spies do
+				local hs = activeHeist.spies[spy.id]
+				local pos = getSpyPosition(spy)
+				if hs and not hs.downed and pos then
+					local speed = 0
+					if spy.lastPosition then
+						local delta = pos - spy.lastPosition
+						speed = Vector3.new(delta.X, 0, delta.Z).Magnitude / math.max(clampedDt, 1e-3)
+					end
+					spy.lastPosition = pos
+					local room = Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z)
+					local zone = if room then room.zone else "public"
+					local watchers =
+						Crowd.countNear(activeCrowd, pos.X, pos.Y - 3, pos.Z, Config.Suspicion.WatchRadius, "security")
+					local def = agentDef(spy.agentId)
+					local outcome = Suspicion.step(spy.suspicion, {
+						sprinting = speed > Config.Suspicion.CalmSpeed,
+						trespassing = not Crowd.zoneAllowed(spy.look.role, zone),
+						hacking = hs.channel == "hack",
+						cracking = hs.channel == "crack",
+						watchers = watchers,
+						sprintMul = def.sprintHeat,
+					}, clampedDt, Config.Suspicion)
+					if outcome == "exposed" then
+						revealSpy(spy, "Heat reached 100!")
+					elseif outcome == "cleared" then
+						restoreDisguise(spy)
+					end
+				end
+			end
+
+			for i = #decoys, 1, -1 do
+				if nowClock >= decoys[i].expiresAt then
+					decoys[i].model:Destroy()
+					table.remove(decoys, i)
+				end
+			end
+
+			for i = #tripwires, 1, -1 do
+				local wire = tripwires[i]
+				if nowClock >= wire.expiresAt then
+					wire.part:Destroy()
+					table.remove(tripwires, i)
+				else
+					for _, spy in spies do
+						if spy.id ~= wire.ownerId and spy.root then
+							if (spy.root.Position - wire.position).Magnitude <= Config.Gadgets.tripwire.radius then
+								if spy.agent then
+									Crowd.stun(spy.agent, Config.Gadgets.tripwire.stun)
+								end
+								broadcastPing(spy.model, spy.root.Position, "tripwire", 3)
+								wire.part:Destroy()
+								table.remove(tripwires, i)
+								break
+							end
+						end
+					end
+				end
+			end
+
+			updateTurrets(clampedDt)
+		end
+
+		snapshotAccumulator += clampedDt
+		if snapshotAccumulator >= 0.25 then
+			snapshotAccumulator = 0
+			broadcastSnapshots()
+		end
+	end)
+end
+
+return GameService
