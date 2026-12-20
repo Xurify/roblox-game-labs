@@ -94,11 +94,15 @@ local function carSpot(carIndex: number, slot: number): Vector3
 	return spots[((slot - 1) % #spots) + 1]
 end
 
-local function teleportPlayer(player: Player, pos: Vector3)
+local function teleportPlayer(player: Player, pos: Vector3, lookTarget: Vector3?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
-		root.CFrame = CFrame.new(pos)
+		if lookTarget then
+			root.CFrame = CFrame.lookAt(pos, Vector3.new(lookTarget.X, pos.Y, lookTarget.Z))
+		else
+			root.CFrame = CFrame.new(pos)
+		end
 	end
 end
 
@@ -564,7 +568,11 @@ function MatchService.startVoyage(forceRoute: string?)
 		else
 			local player = playerForId(member.id)
 			if player then
-				teleportPlayer(player, Vector3.new(World.carX(1) + 6, World.FloorY + 3, -2))
+				teleportPlayer(
+					player,
+					Vector3.new(World.carX(1) + 6, World.FloorY + 3, -1),
+					Vector3.new(World.carX(1) + 2, World.FloorY + 3, -4)
+				)
 				applyPlayerCharacter(player, member)
 			end
 		end
@@ -942,7 +950,11 @@ local function onPlayerAdded(player: Player)
 			if member and member.status == "Brig" then
 				teleportPlayer(player, World.brigCenter)
 			else
-				teleportPlayer(player, Vector3.new(World.carX(1) + 6, World.FloorY + 3, -2))
+				teleportPlayer(
+					player,
+					Vector3.new(World.carX(1) + 6, World.FloorY + 3, -1),
+					Vector3.new(World.carX(1) + 2, World.FloorY + 3, -4)
+				)
 			end
 		end)
 	end)

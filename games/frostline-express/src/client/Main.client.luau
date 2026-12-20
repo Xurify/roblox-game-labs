@@ -2,7 +2,16 @@
 -- Client entry point: wires UI, scrolling scenery, remotes, and keyboard/gamepad shortcuts.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
+
+local function hidePlayerList()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	end)
+end
+hidePlayerList()
+task.defer(hidePlayerList)
 
 local _shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(ReplicatedStorage.Shared.Config)

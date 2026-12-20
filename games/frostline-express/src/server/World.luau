@@ -169,11 +169,11 @@ local RED = Color3.fromRGB(150, 34, 30)
 
 local function buildCar(i: number): Car
 	local x = carX(i)
-	local L, H, W = World.CarLength, 11, World.HalfWidth
+	local L, H, W = World.CarLength, 15, World.HalfWidth
 	local y = World.FloorY
 	local model = Instance.new("Model")
 	model.Name = "Car" .. i
-	local paint = if i == 1 then Color3.fromRGB(30, 32, 40) else RED
+	local paint = if i == 1 then Color3.fromRGB(52, 58, 72) else RED
 	-- chassis + wheels
 	part({
 		Name = "Chassis",
@@ -219,8 +219,8 @@ local function buildCar(i: number): Car
 		})
 		part({
 			Name = "Window",
-			Size = Vector3.new(L / segs - 1.2, 4, 0.3),
-			Position = Vector3.new(sx, y + 6, -W),
+			Size = Vector3.new(L / segs - 1.2, 8, 0.3),
+			Position = Vector3.new(sx, y + 8, -W),
 			Color = Color3.fromRGB(190, 220, 240),
 			Material = Enum.Material.Glass,
 			Transparency = 0.55,
@@ -230,7 +230,7 @@ local function buildCar(i: number): Car
 		part({
 			Name = "WallHigh",
 			Size = Vector3.new(L / segs, 3, 0.8),
-			Position = Vector3.new(sx, y + 9.5, -W),
+			Position = Vector3.new(sx, y + 13.5, -W),
 			Color = paint,
 			Material = Enum.Material.WoodPlanks,
 			Parent = model,
@@ -251,8 +251,8 @@ local function buildCar(i: number): Car
 		})
 		part({
 			Name = "Window",
-			Size = Vector3.new(sideLen - 1.2, 4, 0.3),
-			Position = Vector3.new(sx, y + 6, W),
+			Size = Vector3.new(sideLen - 1.2, 8, 0.3),
+			Position = Vector3.new(sx, y + 8, W),
 			Color = Color3.fromRGB(190, 220, 240),
 			Material = Enum.Material.Glass,
 			Transparency = 0.55,
@@ -262,7 +262,7 @@ local function buildCar(i: number): Car
 		part({
 			Name = "WallHigh",
 			Size = Vector3.new(sideLen, 3, 0.8),
-			Position = Vector3.new(sx, y + 9.5, W),
+			Position = Vector3.new(sx, y + 13.5, W),
 			Color = paint,
 			Material = Enum.Material.WoodPlanks,
 			Parent = model,
@@ -270,16 +270,16 @@ local function buildCar(i: number): Car
 	end
 	part({
 		Name = "Lintel",
-		Size = Vector3.new(doorW, 2, 0.8),
-		Position = Vector3.new(x, y + 10, W),
+		Size = Vector3.new(doorW, 3, 0.8),
+		Position = Vector3.new(x, y + 13.5, W),
 		Color = paint,
 		Material = Enum.Material.WoodPlanks,
 		Parent = model,
 	})
 	local door = part({
 		Name = "Door",
-		Size = Vector3.new(doorW, 9, 0.6),
-		Position = Vector3.new(x, y + 4.5, W),
+		Size = Vector3.new(doorW, 12, 0.6),
+		Position = Vector3.new(x, y + 6, W),
 		Color = DARKWOOD,
 		Material = Enum.Material.Wood,
 		Parent = model,
@@ -313,6 +313,7 @@ local function buildCar(i: number): Car
 				Position = Vector3.new(ex, y + H - 1, 0),
 				Color = paint,
 				Material = Enum.Material.WoodPlanks,
+				Transparency = 0.35,
 				Parent = model,
 			})
 		end

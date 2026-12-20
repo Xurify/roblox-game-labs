@@ -218,12 +218,17 @@ end
 local function buildTopHud()
 	local bar = Instance.new("Frame")
 	bar.Name = "TopHud"
-	bar.Size = UDim2.new(1, -20, 0, 92)
-	bar.Position = UDim2.fromOffset(10, 8)
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Size = UDim2.new(0.6, 0, 0, 92)
+	bar.Position = UDim2.new(0.5, 0, 0, 10)
 	bar.BackgroundColor3 = BG
 	bar.BackgroundTransparency = 0.16
 	corner(bar, 12)
 	stroke(bar, BRASS, 1.5)
+	local barConstraint = Instance.new("UISizeConstraint")
+	barConstraint.MinSize = Vector2.new(310, 88)
+	barConstraint.MaxSize = Vector2.new(740, 94)
+	barConstraint.Parent = bar
 	bar.Parent = gui
 
 	phaseLabel = label(bar, "Connecting...", UDim2.new(0.62, -12, 0, 24), UDim2.fromOffset(12, 6), BRASS, 16)
@@ -781,12 +786,17 @@ local function buildOverlays()
 
 	-- Banners
 	announceBanner =
-		label(gui, "", UDim2.new(0.82, 0, 0, 52), UDim2.new(0.09, 0, 0, 108), TEXT, 16, Enum.TextXAlignment.Center)
+		label(gui, "", UDim2.new(0.52, 0, 0, 52), UDim2.new(0.5, 0, 0, 110), TEXT, 16, Enum.TextXAlignment.Center)
+	announceBanner.AnchorPoint = Vector2.new(0.5, 0)
 	announceBanner.BackgroundTransparency = 0.08
 	announceBanner.BackgroundColor3 = Color3.fromRGB(120, 26, 26)
 	announceBanner.Visible = false
 	corner(announceBanner, 10)
 	stroke(announceBanner, BRASS, 1.5)
+	local bannerConstraint = Instance.new("UISizeConstraint")
+	bannerConstraint.MinSize = Vector2.new(280, 48)
+	bannerConstraint.MaxSize = Vector2.new(680, 60)
+	bannerConstraint.Parent = announceBanner
 
 	toastLabel =
 		label(gui, "", UDim2.new(0.68, 0, 0, 38), UDim2.new(0.16, 0, 1, -200), TEXT, 14, Enum.TextXAlignment.Center)
