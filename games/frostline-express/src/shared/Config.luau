@@ -6,6 +6,8 @@ local Config = {
 	Pacing = {
 		FirstActionSeconds = 4, -- spawn beside the glowing coal pile
 		FirstRewardSeconds = 30, -- "First Shovel" bonus after the first job
+		IntermissionSeconds = 20, -- results screen + hub between voyages
+		SpiritPingEvery = 12, -- a Frost Spirit or brigged player still pings and examines clues
 	},
 }
 
@@ -40,7 +42,7 @@ Config.Match = {
 	FreezeFall = 0.05, -- thaw per second while the engine runs
 	FrostPerLeg = 1,
 	FrostOnSabotage = { Engine = 6, Brakes = 4, Poison = 3, Snap = 4 }, -- instant frost per success
-	FreezeLimit = 42,
+	FreezeLimit = 40,
 	ColdVictimEvery = 22, -- seconds at 0 warmth per frozen crew member
 	BrakeSpeed = 0.35,
 	PoisonDelay = 25, -- seconds until the poisoned meal bell
@@ -195,6 +197,299 @@ Config.BotNames = {
 	"Nils",
 	"Oda",
 	"Pim",
+}
+
+-- ---------------------------------------------------------------- meta (between voyages)
+Config.Meta = {
+	-- live XP during a voyage (so the first rank-up lands by minute 2)
+	XpJob = 5,
+	XpJobCap = 40, -- jobs per voyage that still pay XP
+	XpLeg = 12,
+	XpClue = 15,
+	XpCorrectVote = 20,
+	XpBounty = 25,
+	XpSabotage = 18, -- traitor side
+	XpWin = 60,
+	XpLoss = 25,
+	-- Embers (soft currency, cosmetics only)
+	EmberBase = 20,
+	EmberJob = 1,
+	EmberClue = 5,
+	EmberWin = 30,
+	FirstShovelBonus = 25, -- the cold-open reward
+	CrewBondPerHuman = 0.2,
+	CrewBondCap = 0.6,
+	-- rank curve: xp to go from rank r to r+1 = RankBase + RankGrowth * (r-1)^RankExp
+	-- tuned so a 2-voyage first session (~680 XP) ends ~75% of the way from rank 4 to rank 5
+	RankBase = 60,
+	RankGrowth = 97.5,
+	RankExp = 0.82,
+	RookieVoyages = 2,
+	-- Junction Route: the day 4-6 layer
+	JunctionDay = 4,
+	JunctionVoyages = 6,
+	-- overnight Coat Loom
+	LoomSeconds = 8 * 3600,
+	LoomCost = 60,
+	-- merchant
+	MerchantPeriod = 2 * 3600,
+	MerchantSlots = 4,
+	-- mutations
+	MutationChance = 0.05,
+	AuroraMutationMult = 3,
+	MutationPity = 15, -- guaranteed mutation after this many dry rolls
+	ReforgeCost = 300, -- repeatable sink: reroll the mutation on an item
+	VoyageDropChance = 0.35,
+	-- trading
+	SwapPostFee = 25,
+	-- world clock
+	AuroraEveryHour = true,
+	AuroraMinutes = 15, -- the first 15 minutes of each hour are Aurora Night
+	-- season pass
+	PassTiers = 50,
+	PassTierXp = 1200,
+	PassFreeEmbers = 80, -- every 5th tier on the free track
+	PassPremiumEmbers = 40, -- every tier on the premium track
+	WeeklyReward = 250,
+}
+
+-- role unlocks by rank (Engineer and Cook are free)
+Config.RankUnlocks = {
+	[2] = { kind = "Role", id = "Hunter", text = "Hunter role" },
+	[3] = { kind = "Role", id = "Doctor", text = "Doctor role" },
+	[4] = { kind = "Item", id = "lan_tin", text = "Tin Lantern" },
+	[5] = { kind = "Role", id = "Conductor", text = "Conductor role" },
+	[6] = { kind = "Item", id = "trim_scarf", text = "Woolen Scarf" },
+	[8] = { kind = "Item", id = "cab_quilt", text = "Patch Quilt" },
+	[10] = { kind = "Item", id = "lan_ember", text = "Ember Lantern" },
+	[12] = { kind = "Item", id = "trim_brass", text = "Brass Buttons" },
+	[15] = { kind = "Item", id = "cab_samovar", text = "Copper Samovar" },
+	[20] = { kind = "Item", id = "trim_aurora", text = "Aurora Stole" },
+}
+
+export type ItemDef = {
+	id: string,
+	name: string,
+	slot: string, -- "Trim" | "Lantern" | "Cabin"
+	rarity: string, -- "Common" | "Rare" | "Epic" | "Legendary"
+	price: number,
+	rgb: { number },
+	loom: boolean?,
+	shop: boolean?, -- merchant can stock it
+}
+
+Config.Catalog = {
+	{
+		id = "trim_fur",
+		name = "Fur Collar",
+		slot = "Trim",
+		rarity = "Common",
+		price = 120,
+		rgb = { 0.55, 0.42, 0.3 },
+		shop = true,
+	},
+	{
+		id = "trim_scarf",
+		name = "Woolen Scarf",
+		slot = "Trim",
+		rarity = "Common",
+		price = 140,
+		rgb = { 0.8, 0.2, 0.2 },
+		shop = true,
+	},
+	{
+		id = "trim_patch",
+		name = "Patchwork Elbows",
+		slot = "Trim",
+		rarity = "Common",
+		price = 130,
+		rgb = { 0.5, 0.6, 0.4 },
+		shop = true,
+	},
+	{
+		id = "trim_brass",
+		name = "Brass Buttons",
+		slot = "Trim",
+		rarity = "Rare",
+		price = 260,
+		rgb = { 0.85, 0.65, 0.25 },
+		shop = true,
+	},
+	{
+		id = "trim_sash",
+		name = "Signal Sash",
+		slot = "Trim",
+		rarity = "Rare",
+		price = 280,
+		rgb = { 0.95, 0.55, 0.1 },
+		shop = true,
+		loom = true,
+	},
+	{
+		id = "trim_frost",
+		name = "Rime Mantle",
+		slot = "Trim",
+		rarity = "Epic",
+		price = 520,
+		rgb = { 0.7, 0.9, 1 },
+		loom = true,
+	},
+	{
+		id = "trim_aurora",
+		name = "Aurora Stole",
+		slot = "Trim",
+		rarity = "Legendary",
+		price = 900,
+		rgb = { 0.3, 1, 0.7 },
+		loom = true,
+	},
+	{
+		id = "lan_tin",
+		name = "Tin Lantern",
+		slot = "Lantern",
+		rarity = "Common",
+		price = 110,
+		rgb = { 1, 0.85, 0.5 },
+		shop = true,
+	},
+	{
+		id = "lan_ember",
+		name = "Ember Lantern",
+		slot = "Lantern",
+		rarity = "Rare",
+		price = 240,
+		rgb = { 1, 0.45, 0.15 },
+		shop = true,
+	},
+	{
+		id = "lan_ice",
+		name = "Ice Lantern",
+		slot = "Lantern",
+		rarity = "Rare",
+		price = 260,
+		rgb = { 0.5, 0.85, 1 },
+		shop = true,
+		loom = true,
+	},
+	{
+		id = "lan_star",
+		name = "Starlight Lantern",
+		slot = "Lantern",
+		rarity = "Epic",
+		price = 560,
+		rgb = { 0.9, 0.9, 1 },
+		loom = true,
+	},
+	{
+		id = "lan_void",
+		name = "Hollow Lantern",
+		slot = "Lantern",
+		rarity = "Legendary",
+		price = 950,
+		rgb = { 0.45, 0.2, 0.8 },
+		loom = true,
+	},
+	{
+		id = "cab_quilt",
+		name = "Patch Quilt",
+		slot = "Cabin",
+		rarity = "Common",
+		price = 150,
+		rgb = { 0.7, 0.35, 0.35 },
+		shop = true,
+	},
+	{
+		id = "cab_samovar",
+		name = "Copper Samovar",
+		slot = "Cabin",
+		rarity = "Rare",
+		price = 300,
+		rgb = { 0.8, 0.45, 0.25 },
+		shop = true,
+	},
+	{
+		id = "cab_map",
+		name = "Line Map Wall",
+		slot = "Cabin",
+		rarity = "Rare",
+		price = 280,
+		rgb = { 0.85, 0.8, 0.6 },
+		shop = true,
+		loom = true,
+	},
+	{
+		id = "cab_globe",
+		name = "Snow Globe",
+		slot = "Cabin",
+		rarity = "Epic",
+		price = 540,
+		rgb = { 0.8, 0.95, 1 },
+		loom = true,
+	},
+	{
+		id = "cab_stove",
+		name = "Tiled Stove",
+		slot = "Cabin",
+		rarity = "Epic",
+		price = 600,
+		rgb = { 0.3, 0.5, 0.7 },
+		shop = true,
+		loom = true,
+	},
+	{
+		id = "cab_aurora",
+		name = "Aurora Skylight",
+		slot = "Cabin",
+		rarity = "Legendary",
+		price = 1000,
+		rgb = { 0.2, 0.9, 0.6 },
+		loom = true,
+	},
+} :: { ItemDef }
+
+Config.Mutations = {
+	{ id = "Frostbitten", weight = 50, rgb = { 0.7, 0.9, 1 } },
+	{ id = "Aurora", weight = 25, rgb = { 0.3, 1, 0.6 } },
+	{ id = "Volcanic", weight = 17, rgb = { 1, 0.35, 0.1 } },
+	{ id = "Void-Forged", weight = 8, rgb = { 0.5, 0.15, 0.9 } },
+}
+
+Config.Weekly = {
+	{ stat = "clues", goal = 12, text = "Find 12 clues", item = "trim_sash" },
+	{ stat = "wins", goal = 5, text = "Win 5 voyages", item = "lan_ice" },
+	{ stat = "jobs", goal = 150, text = "Work 150 jobs", item = "cab_map" },
+	{ stat = "votes", goal = 6, text = "Cast 6 correct votes", item = "trim_frost" },
+}
+
+-- Studio purchase stubs. Cosmetics, convenience and passes only: never power.
+Config.Products = {
+	{ id = "pass_season", name = "Season Pass", kind = "Pass", robux = 399, text = "Premium cosmetic track" },
+	{
+		id = "bundle_coat",
+		name = "Conductor's Coat Bundle",
+		kind = "Item",
+		item = "trim_brass",
+		robux = 149,
+		text = "Trim cosmetic",
+	},
+	{
+		id = "bundle_lantern",
+		name = "Starlight Lantern",
+		kind = "Item",
+		item = "lan_star",
+		robux = 199,
+		text = "Lantern cosmetic",
+	},
+	{
+		id = "bundle_cabin",
+		name = "Cosy Cabin Set",
+		kind = "Item",
+		item = "cab_globe",
+		robux = 179,
+		text = "Cabin cosmetic",
+	},
+	{ id = "loom_rush", name = "Loom Rush", kind = "Rush", robux = 25, text = "Finish the current weave now" },
+	{ id = "slot_locker", name = "+20 Locker Slots", kind = "Slots", robux = 49, text = "More cosmetic storage" },
 }
 
 return Config

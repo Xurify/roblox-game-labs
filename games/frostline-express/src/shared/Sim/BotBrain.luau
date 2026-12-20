@@ -188,7 +188,7 @@ local function traitorThink(state: any, m: any, rng: Rng, api: any): ...string?
 	if t >= m.snapReadyAt and rng.chance(0.7) then
 		local victims = {}
 		for _, v in state.members do
-			if not v.traitor and api.isActive(state, v) and v.car <= 5 then
+			if not v.traitor and api.isActive(state, v) and v.car <= 5 and not (v.rookie and state.rookie) then
 				if api.carOccupants(state, v.car, v.id) == 0 then
 					table.insert(victims, v)
 				end

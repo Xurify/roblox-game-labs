@@ -648,6 +648,9 @@ function Match.coldSnap(state: State, traitorId: string, victimId: string, rng: 
 	if state.t < m.snapReadyAt then
 		return false, "Cold Snap on cooldown"
 	end
+	if v.rookie and state.rookie then
+		return false, "Rookies are sheltered on their first voyages"
+	end
 	m.snapReadyAt = state.t + M.SnapCooldown * (if state.rookie then M.RookieCooldownMult else 1)
 	m.lastSabotageAt = state.t
 	v.status = "Spirit"
@@ -765,7 +768,10 @@ function Match.doTask(state: State, id: string, kind: string, arg: string?, rng:
 			Match.discover(state, c.id, m.id, rng, brain)
 		end
 	elseif kind == "Patrol" then
-		return true, "Patrolling"
+		-- Sweep: walk the car, scrape rime off the gauges, look for tracks. Always available.
+		if state.phase == "Hearing" then
+			return false, "Everyone is at the hearing"
+		end
 	else
 		return false, "Unknown job"
 	end
