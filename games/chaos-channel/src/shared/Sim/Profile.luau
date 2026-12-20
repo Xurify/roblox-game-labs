@@ -35,6 +35,7 @@ export type Data = {
 	freeCrates: number,
 	encoreCrates: number,
 	boughtEpoch: { [string]: boolean }, -- "<epoch>:<slot>" bought from the Prop Cart
+	lastDaily: number, -- day index of the last Daily Call Sheet claimed
 }
 
 local VERSION = 2
@@ -74,6 +75,7 @@ function Profile.new(now: number): Data
 		freeCrates = 0,
 		encoreCrates = 0,
 		boughtEpoch = {},
+		lastDaily = -1,
 	}
 end
 
