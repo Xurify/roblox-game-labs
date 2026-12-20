@@ -28,6 +28,8 @@ export type Result = {
 	playerDamage: number,
 	playerRevives: number,
 	firstBloodByPlayer: boolean,
+	playerKills: number,
+	monsterDowns: number,
 }
 
 export type Deps = { Config: any, Combat: any, BotBrain: any, Rng: any }
@@ -262,6 +264,7 @@ function MatchSim.run(deps: Deps, opts: Options): Result
 		w.carcassUntil = now + cfg.Wildlife.CarcassSeconds
 		w.respawnAt = now + cfg.Wildlife.RespawnSeconds
 		if byHunter ~= nil then
+			byHunter.f.kills += 1
 			if rng.chance(cfg.Wildlife.Kinds[w.kind].BuffChance) then
 				local buff = cfg.BuffOrder[rng.int(1, #cfg.BuffOrder)]
 				Combat.giveBuff(cfg, byHunter.f, buff, now)
@@ -390,8 +393,10 @@ function MatchSim.run(deps: Deps, opts: Options): Result
 					local n = cfg.Tracking.TrailNoise
 					intel[m.f.id] =
 						{ pos = { x = m.pos.x + rng.range(-n, n), z = m.pos.z + rng.range(-n, n) }, seenAt = now - 3 }
+					log("track", now) -- footprint trail ping on the HUD
 				elseif rng.chance(cfg.Tracking.FlockChance) then
 					intel[m.f.id] = { pos = { x = m.pos.x, z = m.pos.z }, seenAt = now - 1 }
+					log("track", now) -- startled flock ping
 				end
 			end
 		end
@@ -827,6 +832,8 @@ function MatchSim.run(deps: Deps, opts: Options): Result
 		playerDamage = player.f.damageDealt,
 		playerRevives = player.f.revives,
 		firstBloodByPlayer = firstBloodBy == player.f.id,
+		playerKills = player.f.kills,
+		monsterDowns = monsters[1].f.downs,
 	}
 end
 

@@ -267,6 +267,7 @@ local Config = {
 			Down = 8, -- monster: per hunter downed
 			FirstBlood = 30, -- once per match, first hunter to hit
 			WildlifeKill = 2,
+			Mark = 10, -- first hit on the beast each hunt: the guaranteed early micro-win
 		},
 		BonesPerXp = 0.5,
 		FirstSessionBonusXp = 0,
@@ -282,6 +283,13 @@ local Config = {
 		ApexStarXp = 3200,
 		MasteryXpPerMatch = 1,
 		SpeciesUnlockDay = 4,
+		RookieXpMult = 1.14, -- sessions 1-5: faster early ranks so the first unlocks land
+		ApexStarBones = 300,
+		WeeklyBones = 400,
+		TradeRank = 4,
+		TradeMaxItems = 6,
+		InfuseCost = 300, -- Bones sink: re-roll a trophy's mutation at the workshop
+		InfuseChance = 0.3,
 		Workshop = {
 			{
 				Id = "Quick",
