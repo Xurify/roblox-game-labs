@@ -158,12 +158,12 @@ Config.Rewards = {
 
 Config.Islands = {
 	{ name = "Ember Atoll", renown = 0, perk = "Cinder + Rime gauntlets, the Battlegrounds" },
-	{ name = "Frostfen Reach", renown = 250, perk = "Raid: Glacier Warden, trail colors" },
-	{ name = "Stormspire", renown = 650, perk = "Tempest gauntlet, ranked 2v2" },
-	{ name = "Miasma Marsh", renown = 1700, perk = "Miasma gauntlet, the Relic Forge" },
+	{ name = "Frostfen Reach", renown = 250, perk = "Raid: Glacier Warden, the Relic Forge, trail colors" },
+	{ name = "Stormspire", renown = 650, perk = "Tempest gauntlet, ranked 2v2, Awakening trial (day 4+)" },
+	{ name = "Miasma Marsh", renown = 1700, perk = "Miasma gauntlet, raid: Cinder Hydra" },
 	{ name = "Galecrest", renown = 3000, perk = "Gale gauntlet, ranked 3v3" },
 	{ name = "Stoneheart", renown = 4600, perk = "Bedrock gauntlet, raid: Basalt Tyrant" },
-	{ name = "Awakening Sanctum", renown = 6600, perk = "Awakening trial: a third element slot" },
+	{ name = "Awakening Sanctum", renown = 6600, perk = "Mythic relic odds up; the endless Rift Isles beyond" },
 } :: { Island }
 Config.RiftIsle = { base = 6600, step = 2600, exponent = 1.2 } -- islands 8+ are endless Rift Isles
 
@@ -236,6 +236,8 @@ Config.Ranked = {
 	ScoreToWin = 5,
 	MatchSeconds = 120,
 	Sizes = { 1, 2, 3 },
+	SizeIsland = { 1, 3, 5 }, -- island needed for 1v1 / 2v2 / 3v3
+	FormingSeconds = 4,
 }
 
 Config.Raid = {
@@ -276,6 +278,14 @@ Config.Raid = {
 	SlamRadius = 12,
 	AuraCycleSeconds = 9,
 	TimeLimit = 300,
+	FormingSeconds = 4,
+	BossAuraCycles = {
+		{ "Frozen", "Wet" },
+		{ "Fire", "Toxic" },
+		{ "Stone", "Fire" },
+	},
+	FailShards = 30,
+	Trial = { name = "Catalyst Echo", health = 2600, armor = 12, color = { 255, 240, 160 } },
 }
 
 Config.WeatherBosses = {
@@ -315,6 +325,7 @@ Config.Forge = {
 	Cost = 80,
 	Slots = 1,
 	PassSlots = 2,
+	MinIsland = 2,
 }
 
 Config.Merchant = {
@@ -343,6 +354,7 @@ Config.Weekly = {
 		{ name = "Season of Stone", element = "Stone" },
 	},
 	FeaturedMultiplier = 1.5,
+	ClaimShards = 100,
 }
 
 Config.Shop = {
