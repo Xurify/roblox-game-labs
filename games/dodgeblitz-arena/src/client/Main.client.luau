@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
 local Config = require(Shared:WaitForChild("Config", 10) :: ModuleScript) :: any
@@ -19,6 +20,10 @@ local TesterPanel = require(script.Parent.TesterPanel)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui", 10) :: PlayerGui
+
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+end)
 
 Fx.onBanner = Hud.callout
 Hud.onMenu = Menus.toggle

@@ -1,6 +1,7 @@
 --!strict
 -- Always-readable match HUD: scores, timer, event pill, Sparks/level/next-unlock bar,
 -- kill feed, callouts, announcements, toasts and round results.
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 
 local Ui = require(script.Parent.Ui)
@@ -33,6 +34,7 @@ local resultsUntil = 0
 
 function Hud.init(playerGui: PlayerGui)
 	local sg = Ui.screen(playerGui, "HudGui", 15)
+	local topInset = math.max(GuiService:GetGuiInset().Y, 58)
 
 	-- Top center match bar (scales cleanly for landscape phones)
 	local top = Ui.frame({
@@ -85,10 +87,10 @@ function Hud.init(playerGui: PlayerGui)
 	})
 	Ui.corner(eventPill :: TextLabel, 8)
 
-	-- Top left compact progression + next unlock card (H2: always visible).
+	-- Top left compact progression + next unlock card (H2: always visible, clear of CoreGui topbar & chat hint).
 	local prog = Ui.frame({
 		Size = UDim2.new(0.24, 0, 0, 78),
-		Position = UDim2.fromOffset(10, 10),
+		Position = UDim2.fromOffset(10, topInset + 38),
 		BackgroundColor3 = Ui.Palette.bg,
 		BackgroundTransparency = 0.18,
 		Parent = sg,
@@ -136,10 +138,10 @@ function Hud.init(playerGui: PlayerGui)
 		Parent = prog,
 	})
 
-	-- Top right quick buttons (thumb-sized >= 56 px)
+	-- Top right quick buttons (thumb-sized >= 56 px, clear of CoreGui topbar)
 	local right = Ui.frame({
 		Size = UDim2.fromOffset(180, 62),
-		Position = UDim2.new(1, -12, 0, 12),
+		Position = UDim2.new(1, -12, 0, topInset + 6),
 		AnchorPoint = Vector2.new(1, 0),
 		BackgroundTransparency = 1,
 		Parent = sg,
@@ -181,7 +183,7 @@ function Hud.init(playerGui: PlayerGui)
 	-- Kill feed (below right buttons)
 	feedLabel = Ui.label({
 		Size = UDim2.fromOffset(240, 74),
-		Position = UDim2.new(1, -12, 0, 82),
+		Position = UDim2.new(1, -12, 0, topInset + 72),
 		AnchorPoint = Vector2.new(1, 0),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextYAlignment = Enum.TextYAlignment.Top,
