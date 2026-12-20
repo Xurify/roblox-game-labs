@@ -380,7 +380,7 @@ function Effects.mount(gui: ScreenGui)
 	af.Name = "Announce"
 	af.Size = UDim2.fromOffset(440, 46)
 	af.AnchorPoint = Vector2.new(0.5, 0)
-	af.Position = UDim2.new(0.5, 0, 0, 74)
+	af.Position = UDim2.new(0.5, 0, 0, 124)
 	af.BackgroundColor3 = Theme.Bg
 	af.BackgroundTransparency = 0.12
 	af.Visible = false
@@ -420,7 +420,7 @@ function Effects.mount(gui: ScreenGui)
 	cp.Name = "CoinPops"
 	cp.Size = UDim2.fromOffset(320, 72)
 	cp.AnchorPoint = Vector2.new(0.5, 0)
-	cp.Position = UDim2.new(0.5, 0, 0, 126)
+	cp.Position = UDim2.new(0.5, 0, 0, 176)
 	cp.BackgroundTransparency = 1
 	cp.ZIndex = 7
 	local cpl = Instance.new("UIListLayout")
@@ -435,7 +435,7 @@ function Effects.mount(gui: ScreenGui)
 	local feed = Instance.new("Frame")
 	feed.Name = "Feed"
 	feed.Size = UDim2.fromOffset(250, 150)
-	feed.Position = UDim2.fromOffset(12, 74)
+	feed.Position = UDim2.fromOffset(12, 124)
 	feed.BackgroundTransparency = 1
 	feed.ZIndex = 5
 	local fl = Instance.new("UIListLayout")

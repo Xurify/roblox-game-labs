@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -20,6 +21,19 @@ local TesterUI = require(script.Parent.TesterUI)
 
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
+
+-- Hide the default PlayerList so it never covers the wallet card or HUB/TEST buttons.
+task.spawn(function()
+	for _ = 1, 5 do
+		local ok = pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+		end)
+		if ok then
+			break
+		end
+		task.wait(0.25)
+	end
+end)
 
 -- Root ScreenGui
 local gui = Instance.new("ScreenGui")
@@ -99,7 +113,7 @@ end
 local topBar = Instance.new("Frame")
 topBar.Name = "TopBar"
 topBar.Size = UDim2.new(1, -24, 0, 56)
-topBar.Position = UDim2.fromOffset(12, 8)
+topBar.Position = UDim2.fromOffset(12, 60)
 topBar.BackgroundTransparency = 1
 topBar.ZIndex = 6
 topBar.Parent = gui
