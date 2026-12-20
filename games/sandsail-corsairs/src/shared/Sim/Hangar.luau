@@ -50,6 +50,7 @@ export type Profile = {
 	merchant: { window: number, bought: { [string]: boolean } },
 	dailyDay: number,
 	streak: number,
+	charms: number,
 }
 export type Settlement = {
 	outcome: string,
@@ -95,6 +96,7 @@ function Hangar.new(cfg: any, now: number): Profile
 		merchant = { window = -1, bought = {} },
 		dailyDay = 0,
 		streak = 0,
+		charms = 0,
 	}
 end
 

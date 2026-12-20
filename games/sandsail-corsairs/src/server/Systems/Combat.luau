@@ -1,0 +1,651 @@
+--!strict
+-- Combat: server-authoritative cannons (soft lock-on + ballistic travel), melee strikes,
+-- grapple/breach-pod boarding (with coyote snap), raider & escort AI, bot crewmates,
+-- vault guardians, and safe player respawns.
+local Ctx = require(script.Parent.Ctx)
+local Data = require(script.Parent.Data)
+local Ships = require(script.Parent.Ships)
+local Figures = require(script.Parent.Figures)
+
+local Combat = {}
+
+type Projectile = {
+	attackerShip: any,
+	attackerPlayer: Player?,
+	targetShip: any,
+	origin: Vector3,
+	aimPos: Vector3,
+	eta: number,
+	damage: number,
+	isEnemy: boolean,
+}
+
+local projectiles: { Projectile } = {}
+local lastBoardingAt: { [number]: number } = {}
+local combatClock = 0
+
+local function humanCountOn(ship: any): number
+	local n = 0
+	for _, p in ship.crew do
+		if p.Parent then
+			n += 1
+		end
+	end
+	return math.max(1, n)
+end
+
+local function isEnemyShip(a: any, b: any): boolean
+	if not b.alive or b.sinking then
+		return false
+	end
+	if a.id == b.id then
+		return false
+	end
+	return a.team ~= b.team
+end
+
+-- Soft lock-on: pick the best enemy ship inside `range`, preferring one near `aimDir`.
+function Combat.pickTarget(ship: any, range: number, aimDir: Vector3?): any?
+	local pos = ship.deck.Position
+	local best: any = nil
+	local bestScore = -1e9
+	for _, other in Ships.all() do
+		if isEnemyShip(ship, other) then
+			local delta = other.deck.Position - pos
+			local dist = delta.Magnitude
+			if dist <= range then
+				local score = -dist
+				if aimDir and dist > 0.01 then
+					local dot = delta.Unit:Dot(aimDir.Unit)
+					if dot > 0.35 then
+						score += dot * 260
+					end
+				end
+				if score > bestScore then
+					best = other
+					bestScore = score
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- Fire a single cannon volley from `ship` toward `target`.
+function Combat.fireVolley(ship: any, target: any, player: Player?, isEnemy: boolean)
+	if not ship.alive or ship.sinking or not target.alive or target.sinking then
+		return
+	end
+	local origin = Ships.cannonOrigin(ship, math.random(1, math.max(1, #ship.cannonTips)))
+	local targetPos = target.deck.Position + Vector3.new(0, 2, 0)
+	local dist = (targetPos - origin).Magnitude
+	local speed = Ctx.Config.Combat.CannonballSpeed
+	local travel = math.max(0.18, dist / speed)
+	-- Lead the moving target slightly so sailing feels kinetic
+	local vel = Vector3.new(
+		math.sin(target.state.heading) * target.state.speed,
+		0,
+		math.cos(target.state.heading) * target.state.speed
+	)
+	local aimPos = targetPos + vel * travel * 0.75
+	local dmg = ship.stats.cannonDamage or 30
+	if ship.ai and ship.ai.damageMul then
+		dmg *= ship.ai.damageMul
+	end
+	Ctx.fxAll("cannon", {
+		from = origin,
+		to = aimPos,
+		duration = travel,
+		enemy = isEnemy,
+	})
+	table.insert(projectiles, {
+		attackerShip = ship,
+		attackerPlayer = player,
+		targetShip = target,
+		origin = origin,
+		aimPos = aimPos,
+		eta = combatClock + travel,
+		damage = dmg,
+		isEnemy = isEnemy,
+	})
+end
+
+function Combat.fireIntent(player: Player, payload: any)
+	local s = Data.get(player)
+	if not s then
+		return
+	end
+	local ship = s.aboard
+	if not ship or not ship.voyage or ship.sinking then
+		Ctx.toast(player, "Set sail first to fire cannons!", "info")
+		return
+	end
+	local humans = humanCountOn(ship)
+	local cdScale = 1 / (1 + math.max(0, humans - 1) * Ctx.Config.Combat.CoplayGunPerHuman)
+	local cd = (ship.stats.reload or 2.5) * cdScale
+	local last = s.cooldowns.fire or -100
+	if combatClock - last < cd then
+		return
+	end
+	local aimDir: Vector3? = nil
+	if typeof(payload) == "table" and typeof(payload.dir) == "Vector3" then
+		aimDir = payload.dir
+	end
+	local range = ship.stats.cannonRange or 240
+	local target = Combat.pickTarget(ship, range, aimDir)
+	if not target then
+		Ctx.toast(player, "No enemy ship in cannon range", "warn")
+		return
+	end
+	s.cooldowns.fire = combatClock
+	local barrels = math.max(1, math.min(2, ship.stats.barrels or 1))
+	for _ = 1, barrels do
+		Combat.fireVolley(ship, target, player, false)
+	end
+	if Ctx.Voyages then
+		Ctx.Voyages.markBeat(ship.voyage, "action")
+	end
+	Ctx.Remotes.Fx:FireClient(player, "shake", { amount = 0.35 })
+end
+
+-- Safe player damage: never loses hangar items; respawns cleanly on own deck or hub.
+function Combat.hurtPlayer(player: Player, amount: number)
+	local hum = Ctx.humanoid(player)
+	if not hum then
+		return
+	end
+	hum:TakeDamage(amount)
+	Ctx.Remotes.Fx:FireClient(player, "hurt", { amount = amount })
+	if hum.Health <= 0 then
+		task.delay(Ctx.Config.Combat.PlayerRespawnSeconds, function()
+			if not player.Parent then
+				return
+			end
+			player:LoadCharacterAsync()
+			task.delay(0.15, function()
+				local s = Data.get(player)
+				local root = Ctx.root(player)
+				if s and s.aboard and s.aboard.alive and s.aboard.voyage and root and player.Character then
+					player.Character:PivotTo(Ships.deckPoint(s.aboard, 0, s.aboard.length / 2 - 10))
+					root.AssemblyLinearVelocity = Vector3.zero
+				end
+			end)
+		end)
+	end
+end
+
+-- Melee cutlass strike: damages nearby raider boarders & vault guardians with hit-stop.
+function Combat.strikeIntent(player: Player)
+	local s = Data.get(player)
+	local root = Ctx.root(player)
+	if not s or not root then
+		return
+	end
+	local last = s.cooldowns.strike or -100
+	if combatClock - last < Ctx.Config.Combat.StrikeCooldown then
+		return
+	end
+	s.cooldowns.strike = combatClock
+	local pos = root.Position
+	local forward = root.CFrame.LookVector
+	local range = Ctx.Config.Combat.StrikeRange + 4
+	local dmg = Ctx.Config.Combat.StrikeDamage + (s.profile.tiers.hull or 1) * 2
+	local hitAny = false
+	local hitPos: Vector3? = nil
+	for _, fig in Figures.all() do
+		if fig.alive and (fig.team == "raider" or fig.team == "guardian") then
+			local delta = fig.root.Position - pos
+			local dist = delta.Magnitude
+			if dist <= range then
+				local dot = if dist > 0.01 then delta.Unit:Dot(forward) else 1
+				if dist < 6 or dot >= Ctx.Config.Combat.StrikeArcDot then
+					hitAny = true
+					hitPos = fig.root.Position
+					local killed = Figures.damage(fig, dmg, player)
+					if killed and fig.team == "guardian" and Ctx.Voyages then
+						Ctx.Voyages.onGuardianKilled(player, fig)
+					end
+					break
+				end
+			end
+		end
+	end
+	if hitAny then
+		Ctx.Remotes.Fx:FireClient(player, "hit", { pos = hitPos, hitStop = true })
+		local ship = s.aboard
+		if ship and ship.voyage and Ctx.Voyages then
+			Ctx.Voyages.markBeat(ship.voyage, "action")
+		end
+	else
+		Ctx.Remotes.Fx:FireClient(player, "swing", {})
+	end
+end
+
+-- Grapple or Breach Pod: server validates range/cooldown/unlock, client zips with coyote snap.
+function Combat.boardIntent(player: Player, kind: string)
+	local s = Data.get(player)
+	local root = Ctx.root(player)
+	if not s or not root then
+		return
+	end
+	local ship = s.aboard
+	if not ship or not ship.voyage or ship.sinking then
+		Ctx.toast(player, "Launch a voyage first", "info")
+		return
+	end
+	local isBreach = kind == "breach"
+	if isBreach then
+		local lvl = Data.level(s)
+		if lvl < Ctx.Config.Renown.BreachLevel then
+			Ctx.toast(player, string.format("Breach Pod unlocks at Renown %d", Ctx.Config.Renown.BreachLevel), "warn")
+			return
+		end
+	end
+	local cdKey = if isBreach then "breach" else "grapple"
+	local cd = if isBreach then Ctx.Config.ShipStats.breachCooldown else Ctx.Config.ShipStats.harpoonCooldown
+	local last = s.cooldowns[cdKey] or -100
+	if combatClock - last < cd then
+		Ctx.toast(player, string.format("Reloading %s (%.0fs)", cdKey, cd - (combatClock - last)), "info")
+		return
+	end
+	local range = ship.stats.harpoonRange * (if isBreach then Ctx.Config.ShipStats.breachRangeMul else 1)
+	local target = Combat.pickTarget(ship, range + 20, nil)
+	if not target then
+		Ctx.toast(player, "Move closer to an enemy ship to board", "warn")
+		return
+	end
+	s.cooldowns[cdKey] = combatClock
+	-- Authorize client zip flight (coyote boarding snaps to live target deck)
+	Ctx.Remotes.Zip:FireClient(player, {
+		shipId = target.id,
+		kind = kind,
+		duration = if isBreach then 0.55 else 0.42,
+	})
+	local deckDmg = if isBreach
+		then (ship.stats.breachDamage or 80)
+		else math.floor((ship.stats.cannonDamage or 32) * 1.4)
+	Ctx.fxAll("zip", {
+		from = root.Position,
+		to = target.deck.Position,
+		kind = kind,
+	})
+	task.delay(if isBreach then 0.55 else 0.42, function()
+		if target.alive and not target.sinking then
+			Ships.damage(target, deckDmg, player, combatClock)
+			Ctx.fxAll("boom", {
+				pos = target.deck.Position + Vector3.new(0, 4, 0),
+				size = if isBreach then 10 else 6,
+				color = if isBreach then { 255, 190, 70 } else { 150, 220, 255 },
+			})
+			if Ctx.Voyages then
+				Ctx.Voyages.markBeat(ship.voyage, "action")
+			end
+		end
+	end)
+	Ctx.toast(player, if isBreach then "BREACH POD AWAY!" else "GRAPPLE LAUNCHED!", "good")
+end
+
+-- Telegraph & spawn raider boarders onto a player's deck.
+local function launchBoarders(raider: any, target: any)
+	local last = lastBoardingAt[target.id] or -100
+	if combatClock - last < 22 then
+		return
+	end
+	lastBoardingAt[target.id] = combatClock
+	-- Telegraph: 1.5 s red beam + BOARDERS! alert before arrival
+	Ctx.fxAll("telegraph", {
+		from = raider.deck.Position + Vector3.new(0, 8, 0),
+		to = target.deck.Position + Vector3.new(0, 6, 0),
+		duration = 1.5,
+	})
+	for _, p in target.crew do
+		Ctx.toast(p, "BOARDERS INCOMING! Press Q / STRIKE to defend!", "bad")
+	end
+	task.delay(1.5, function()
+		if not target.alive or target.sinking or not raider.alive then
+			return
+		end
+		local existing = #Figures.on(target.deck, "raider")
+		if existing >= 3 then
+			return
+		end
+		local sector = Ctx.Config.Sectors[target.sector or "shallows"] or Ctx.Config.Sectors.shallows
+		local spawnCount = math.min(2, 3 - existing)
+		for i = 1, spawnCount do
+			local x = (i == 1 and -4 or 4)
+			local fig = Figures.spawn(
+				target.deck,
+				Vector3.new(x, 0, -4),
+				"raider",
+				"Raider Boarder",
+				sector.raider.crewHp,
+				sector.raider.crewDamage
+			)
+			fig.owner = target
+			fig.onDeath = function(_f: Figures.Figure, by: Player?)
+				if by and target.voyage then
+					Data.addXp(by, 8)
+					Ctx.toast(by, "Boarder repelled! +8 XP", "good")
+				end
+			end
+		end
+	end)
+end
+
+-- Handle any ship sinking (raider, escort, caravan, or player corsair).
+function Combat.bindShip(ship: any)
+	ship.onSunk = function(sunkShip: any, by: Player?)
+		if sunkShip.team == "corsair" then
+			Ships.sink(sunkShip, true)
+			if Ctx.Voyages then
+				Ctx.Voyages.onPlayerShipSunk(sunkShip)
+			end
+			return
+		end
+		Ships.sink(sunkShip, false)
+		-- Reward the voyage that engaged it
+		local targetVoyage = sunkShip.ai and sunkShip.ai.targetShip and sunkShip.ai.targetShip.voyage
+		if not targetVoyage and by then
+			local ps = Data.get(by)
+			targetVoyage = ps and ps.aboard and ps.aboard.voyage
+		end
+		if targetVoyage and Ctx.Voyages then
+			if sunkShip.kind == "caravan" then
+				Ctx.Voyages.onCaravanSunk(targetVoyage, sunkShip, by)
+			else
+				Ctx.Voyages.onRaiderSunk(targetVoyage, sunkShip, by)
+			end
+		elseif by and sunkShip.kind == "caravan" and Ctx.Events then
+			Ctx.Events.onGlobalCaravanSunk(sunkShip, by)
+		end
+	end
+end
+
+function Combat.spawnRaider(sectorId: string, pos: Vector3, targetShip: any, scout: boolean?): any
+	local sector = Ctx.Config.Sectors[sectorId] or Ctx.Config.Sectors.shallows
+	local hp = sector.raider.hp * (if scout then Ctx.Config.Voyage.ScoutHpMul else 1)
+	local dmg = sector.raider.damage * (if scout then Ctx.Config.Voyage.ScoutDamageMul else 1)
+	local stats = {
+		maxSpeed = sector.raider.speed,
+		accel = sector.raider.speed / 3,
+		turnRate = math.rad(46),
+		evasion = 0.05,
+		maxHull = hp,
+		repairPerSec = 0,
+		cannonDamage = dmg,
+		reload = sector.raider.reload,
+		cannonRange = 250,
+		barrels = 1,
+		harpoonRange = 60,
+		breachRange = 0,
+		breachDamage = 0,
+		lootMul = 1,
+	}
+	local heading = math.atan2(targetShip.state.x - pos.X, targetShip.state.z - pos.Z)
+	local cf = CFrame.new(pos) * CFrame.Angles(0, heading + math.pi, 0)
+	local name = if scout then "Raider Scout" else "Raider Skiff"
+	local ship = Ships.spawn("raider", name, cf, stats, "raider")
+	ship.moving = true
+	ship.sector = sectorId
+	ship.ai = {
+		role = "raider",
+		targetShip = targetShip,
+		orbitDir = if math.random() < 0.5 then -1 else 1,
+		spawnedAt = combatClock,
+		fireAt = combatClock + Ctx.Config.Voyage.RaiderApproachSeconds,
+		speedMul = 1,
+		scout = scout == true,
+	}
+	Combat.bindShip(ship)
+	return ship
+end
+
+function Combat.spawnCaravan(sectorId: string, pos: Vector3, targetShip: any?, isGlobal: boolean?): any
+	local sector = Ctx.Config.Sectors[sectorId] or Ctx.Config.Sectors.shallows
+	local hpMul = if isGlobal then Ctx.Config.Events.CaravanHpMul else Ctx.Config.Voyage.CaravanHpScale * 2.5
+	local hp = math.floor(sector.raider.hp * hpMul)
+	local stats = {
+		maxSpeed = sector.raider.speed * 0.55,
+		accel = 10,
+		turnRate = math.rad(18),
+		evasion = 0,
+		maxHull = hp,
+		repairPerSec = 0,
+		cannonDamage = sector.raider.damage * 1.1,
+		reload = 3.2,
+		cannonRange = 260,
+		barrels = 2,
+		harpoonRange = 60,
+		breachRange = 0,
+		breachDamage = 0,
+		lootMul = 1,
+	}
+	local cf = CFrame.new(pos) * CFrame.Angles(0, math.pi, 0)
+	local title = if isGlobal then "CARAVAN CONVOY" else "Hauler Caravan"
+	local caravan = Ships.spawn("caravan", title, cf, stats, "raider")
+	caravan.moving = true
+	caravan.sector = sectorId
+	caravan.ai = {
+		role = "caravan",
+		targetShip = targetShip,
+		orbitDir = 1,
+		spawnedAt = combatClock,
+		fireAt = combatClock + 4,
+		expiresAt = combatClock
+			+ (if isGlobal then Ctx.Config.Events.CaravanDuration else Ctx.Config.Voyage.CaravanEscapeSeconds),
+		isGlobal = isGlobal == true,
+	}
+	Combat.bindShip(caravan)
+	-- Spawn escorts
+	local escortCount = if isGlobal then Ctx.Config.Events.CaravanEscorts else Ctx.Config.Voyage.CaravanEscorts
+	for i = 1, escortCount do
+		local side = if i % 2 == 1 then -1 else 1
+		local eStats = {
+			maxSpeed = sector.raider.speed * 0.9,
+			accel = 14,
+			turnRate = math.rad(42),
+			evasion = 0.06,
+			maxHull = math.floor(sector.raider.hp * 0.85),
+			repairPerSec = 0,
+			cannonDamage = sector.raider.damage * 0.8,
+			reload = sector.raider.reload,
+			cannonRange = 240,
+			barrels = 1,
+			harpoonRange = 60,
+			breachRange = 0,
+			breachDamage = 0,
+			lootMul = 1,
+		}
+		local ecf = CFrame.new(pos + Vector3.new(side * 55, 0, -20))
+		local escort = Ships.spawn("escort", "Caravan Escort", ecf, eStats, "raider")
+		escort.moving = true
+		escort.sector = sectorId
+		escort.ai = {
+			role = "escort",
+			guard = caravan,
+			targetShip = targetShip,
+			orbitDir = side,
+			spawnedAt = combatClock,
+			fireAt = combatClock + 4,
+		}
+		Combat.bindShip(escort)
+	end
+	return caravan
+end
+
+function Combat.tick(dt: number, clock: number)
+	combatClock = clock
+	-- Resolve flying cannonballs
+	for i = #projectiles, 1, -1 do
+		local proj = projectiles[i]
+		if clock >= proj.eta then
+			table.remove(projectiles, i)
+			local t = proj.targetShip
+			if t and t.alive and not t.sinking then
+				local actual = t.deck.Position
+				local miss = (Vector3.new(actual.X, 0, actual.Z) - Vector3.new(proj.aimPos.X, 0, proj.aimPos.Z)).Magnitude
+				if miss <= Ctx.Config.Combat.HitRadius + t.width then
+					local evasion = t.stats.evasion or 0
+					if proj.isEnemy and math.random() < evasion then
+						Ctx.fxAll("boom", { pos = proj.aimPos, size = 4, color = { 210, 190, 150 } })
+					else
+						Ships.damage(t, proj.damage, proj.attackerPlayer, clock)
+						Ctx.fxAll("boom", {
+							pos = actual + Vector3.new(0, 3, 0),
+							size = 7,
+							color = { 255, 165, 70 },
+						})
+						if proj.attackerPlayer then
+							Ctx.Remotes.Fx:FireClient(proj.attackerPlayer, "shake", { amount = 0.25 })
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- Enemy ship AI, bot crewmates, and vault guardians
+	for _, ship in Ships.all() do
+		if not ship.alive or ship.sinking then
+			continue
+		end
+		local ai = ship.ai
+		if ai then
+			if ai.expiresAt and clock >= ai.expiresAt then
+				Ships.remove(ship)
+				continue
+			end
+			if ai.role == "caravan" then
+				local center = if ship.sector then Ctx.World.sectorCenter(ship.sector) else Vector3.new(4200, 0, 0)
+				ship.input = Ctx.ShipMotion.orbit(ship.state, center.X, center.Z, 420, 1)
+			elseif ai.role == "escort" then
+				local guard = ai.guard
+				if guard and guard.alive then
+					ship.input = Ctx.ShipMotion.orbit(ship.state, guard.state.x, guard.state.z, 90, ai.orbitDir)
+					if ai.targetShip and ai.targetShip.alive and not ai.targetShip.sinking then
+						local d = (ai.targetShip.deck.Position - ship.deck.Position).Magnitude
+						if d <= 250 and clock >= ai.fireAt then
+							ai.fireAt = clock + (ship.stats.reload or 2.8)
+							Combat.fireVolley(ship, ai.targetShip, nil, true)
+						end
+					end
+				else
+					ship.ai.role = "raider"
+				end
+			elseif ai.role == "raider" then
+				local target = ai.targetShip
+				if not target or not target.alive or not target.voyage or target.sinking then
+					ship.input = { throttle = 0.25, steer = 0.3 }
+				else
+					local d = (target.deck.Position - ship.deck.Position).Magnitude
+					if d > 170 then
+						ship.input = Ctx.ShipMotion.autopilot(ship.state, target.state.x, target.state.z, 120, 1)
+					else
+						ship.input = Ctx.ShipMotion.orbit(ship.state, target.state.x, target.state.z, 115, ai.orbitDir)
+					end
+					if d <= 250 and clock >= ai.fireAt then
+						ai.fireAt = clock + (ship.stats.reload or 2.8)
+						Combat.fireVolley(ship, target, nil, true)
+					end
+					if not ai.scout and d <= Ctx.Config.Voyage.BoardRange + 40 and clock - ai.spawnedAt > 12 then
+						launchBoarders(ship, target)
+					end
+				end
+			end
+		elseif ship.team == "corsair" and ship.voyage then
+			-- Bot crewmates fight boarders, fire cannons passively, and repair out of combat
+			local boarders = Figures.on(ship.deck, "raider")
+			for _, bot in ship.bots do
+				if not bot.alive then
+					continue
+				end
+				bot.cd = (bot.cd or 0) - dt
+				if #boarders > 0 then
+					local foe = boarders[1]
+					bot.goal = foe.pos
+					if (bot.pos - foe.pos).Magnitude < 6 and bot.cd <= 0 then
+						bot.cd = 1.0
+						Figures.damage(foe, bot.damage, ship.owner)
+					end
+				else
+					bot.goal = bot.busy and bot.busy.station or nil
+					if bot.cd <= 0 then
+						local foeShip = Combat.pickTarget(ship, ship.stats.cannonRange or 240, nil)
+						if foeShip then
+							bot.cd = (ship.stats.reload or 2.6) / Ctx.Config.Combat.BotGunnerRateMul
+							Combat.fireVolley(ship, foeShip, ship.owner, false)
+						end
+					end
+				end
+			end
+			-- Gentle hull repairs out of combat
+			if clock - ship.lastHitAt >= Ctx.Config.Voyage.RepairDelay then
+				Ships.repair(ship, (ship.stats.repairPerSec or 5) * dt)
+			end
+		end
+	end
+
+	-- Raider boarders & vault guardians attack nearby players/crew
+	for _, fig in Figures.all() do
+		if not fig.alive then
+			continue
+		end
+		fig.cd = (fig.cd or 0) - dt
+		if fig.team == "raider" and fig.owner then
+			local ship = fig.owner
+			local targetPlayer: Player? = nil
+			local bestPos: Vector3? = nil
+			local bestD = 40
+			for _, p in ship.crew do
+				local root = Ctx.root(p)
+				if root and Ctx.humanoid(p) then
+					local rel = ship.deck.CFrame:PointToObjectSpace(root.Position)
+					local d = (rel - fig.pos).Magnitude
+					if d < bestD then
+						bestD = d
+						bestPos = rel
+						targetPlayer = p
+					end
+				end
+			end
+			if bestPos then
+				fig.goal = Vector3.new(bestPos.X, 0, bestPos.Z)
+				if bestD < 5.5 and fig.cd <= 0 and targetPlayer then
+					fig.cd = 1.4
+					Combat.hurtPlayer(targetPlayer, fig.damage)
+				end
+			elseif #ship.bots > 0 then
+				fig.goal = ship.bots[1].pos
+				if (ship.bots[1].pos - fig.pos).Magnitude < 6 and fig.cd <= 0 then
+					fig.cd = 1.5
+					Figures.damage(ship.bots[1], fig.damage * 0.4, nil)
+				end
+			end
+		elseif fig.team == "guardian" then
+			local bestPlayer: Player? = nil
+			local bestPos: Vector3? = nil
+			local bestD = 80
+			for _, p in Ctx.players() do
+				local root = Ctx.root(p)
+				if root and Ctx.humanoid(p) and math.abs(root.Position.Y - fig.base.Position.Y) < 25 then
+					local rel = fig.base.CFrame:PointToObjectSpace(root.Position)
+					local d = (Vector3.new(rel.X, 0, rel.Z) - fig.pos).Magnitude
+					if d < bestD then
+						bestD = d
+						bestPos = rel
+						bestPlayer = p
+					end
+				end
+			end
+			if bestPos then
+				fig.goal = Vector3.new(bestPos.X, 0, bestPos.Z)
+				if bestD < 7 and fig.cd <= 0 and bestPlayer then
+					fig.cd = 1.35
+					Combat.hurtPlayer(bestPlayer, fig.damage)
+				end
+			end
+		end
+	end
+end
+
+return Combat

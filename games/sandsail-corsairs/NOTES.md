@@ -48,4 +48,9 @@ countdown. Extracted loot banks into a permanent hangar; a wreck only costs the 
   where the target actually is at impact.
 
 ## Status / next steps
-See the end of this file; it is updated at every hand-off.
+Complete prototype build on `feat/sandsail-corsairs-prototype`.
+- Pure Sim layer (`src/shared/Sim/*`) and 27 Lune specs pass (pacing, 28-day economy, 1,000-voyage signature targets, system invariants, built `.rbxl` smoke test).
+- Server engine systems complete (`Ctx`, `Build`, `Data`, `World`, `Figures`, `Ships`, `Combat`, `Voyages`, `Events`, `Market`, `Tester`, `Main.server.luau`).
+- Client UI & FX complete (`Theme`, `Fx`, `Hud`, `TesterUi`, `Main.client.luau`), mobile-first (≥56 px buttons, horizontally scrollable hub dock, centered modals, `MouseLeave` steer release, hit-stop FOV punch).
+- `bash scripts/check.sh` passes cleanly (4.1 s, 0 format/lint/type/test issues) and outputs `build/sandsail-corsairs.rbxl`.
+- `README.md` and `REPORT.md` written. Ready for Studio playtest.

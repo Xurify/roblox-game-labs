@@ -1,0 +1,1036 @@
+--!strict
+-- Voyages: ship ownership in Driftport, launching into gear-capped sectors, derelicts,
+-- salvage crates, dead-stretch flotsam, maiden scout, extraction beacon countdowns,
+-- sandstorms, Buried City Vault dungeon, and safe settlement back to the permanent hangar.
+local Ctx = require(script.Parent.Ctx)
+local Build = require(script.Parent.Build)
+local Data = require(script.Parent.Data)
+local World = require(script.Parent.World)
+local Ships = require(script.Parent.Ships)
+local Figures = require(script.Parent.Figures)
+
+local Voyages = {}
+
+type Crate = {
+	part: Part,
+	beam: Part?,
+	prompt: ProximityPrompt,
+	pos: Vector3,
+	source: string, -- "crate" | "flotsam" | "vault"
+	taken: boolean,
+}
+
+export type Voyage = {
+	id: number,
+	ship: any,
+	sectorId: string,
+	plan: any,
+	rng: any,
+	startedAt: number,
+	elapsed: number,
+	lastBeat: number,
+	autopilot: boolean,
+	cargo: any,
+	crates: { Crate },
+	derelictIdx: number,
+	waveIdx: number,
+	caravanSpawned: boolean,
+	beaconOpen: boolean,
+	beaconIdx: number,
+	beaconPos: Vector3?,
+	beaconModel: Model?,
+	beaconRing: Part?,
+	beaconCountdown: number,
+	surgeSpawned: boolean,
+	folder: Folder,
+	stormActive: boolean,
+	charmBonus: number,
+	inVault: { [Player]: boolean },
+}
+
+local voyageSerial = 0
+local active: { [number]: Voyage } = {}
+local playerShips: { [Player]: any } = {}
+local vaultBuilt = false
+local vaultFloor: Part? = nil
+local vaultPortalPos: Vector3? = nil
+local vaultCrates: { Crate } = {}
+
+function Voyages.markBeat(voyage: Voyage?, kind: string)
+	if voyage then
+		voyage.lastBeat = voyage.elapsed
+		if kind == "reward" then
+			voyage.lastBeat = voyage.elapsed
+		end
+	end
+end
+
+-- Compute and apply a player's dressed ship stats (sector gear cap enforced during voyages).
+function Voyages.refreshShip(player: Player, sectorId: string?, heal: boolean?)
+	local ship = playerShips[player]
+	local s = Data.get(player)
+	if not ship or not s then
+		return
+	end
+	local cap = 99
+	if sectorId then
+		local sec = Ctx.Config.Sectors[sectorId]
+		if sec then
+			cap = sec.gearCap
+		end
+	end
+	local eff = Ctx.Economy.effectiveTiers(Ctx.Config, s.profile.tiers, cap)
+	local stats = Ctx.Economy.shipStats(Ctx.Config, eff, s.profile.mastery)
+	Ships.setStats(ship, stats, heal)
+	local extras = {
+		fig_bone = s.profile.cosmetics.fig_bone == true,
+		lantern_gilded = s.profile.cosmetics.lantern_gilded == true,
+	}
+	Ships.dress(ship, eff, s.profile.sail, extras)
+	Ships.setName(ship, string.format("%s's Walker", player.DisplayName))
+end
+
+-- Spawn the player's permanent ship at a free Driftport dock.
+function Voyages.spawnPlayerShip(player: Player): any
+	local existing = playerShips[player]
+	if existing and existing.model.Parent then
+		return existing
+	end
+	local dock = World.freeDock()
+	local cf = if dock
+		then dock.cf
+		else CFrame.new(World.BERTH_X, World.DECK_TOP - 0.5, 0) * CFrame.Angles(0, math.rad(-90), 0)
+	local s = Data.get(player)
+	local stats = Ctx.Economy.shipStats(
+		Ctx.Config,
+		s and s.profile.tiers or Ctx.Economy.defaultTiers(Ctx.Config),
+		s and s.profile.mastery or nil
+	)
+	local ship = Ships.spawn("corsair", string.format("%s's Walker", player.DisplayName), cf, stats, "corsair")
+	ship.owner = player
+	ship.dock = dock
+	ship.crew = { player }
+	if dock then
+		dock.ship = ship
+	end
+	if Ctx.Combat then
+		Ctx.Combat.bindShip(ship)
+	end
+	Ships.fillCrew(ship, math.max(0, Ctx.Config.Voyage.CrewSize - 1))
+	playerShips[player] = ship
+	if s then
+		s.aboard = ship
+	end
+	Voyages.refreshShip(player, nil, true)
+	return ship
+end
+
+function Voyages.getPlayerShip(player: Player): any?
+	return playerShips[player]
+end
+
+function Voyages.removePlayerShip(player: Player)
+	local s = Data.get(player)
+	if s and s.aboard and s.aboard.crew then
+		for i = #s.aboard.crew, 1, -1 do
+			if s.aboard.crew[i] == player then
+				table.remove(s.aboard.crew, i)
+			end
+		end
+	end
+	local ship = playerShips[player]
+	if not ship then
+		return
+	end
+	if ship.voyage then
+		Voyages.cleanupVoyage(ship.voyage)
+	end
+	if ship.dock then
+		ship.dock.ship = nil
+	end
+	Ships.remove(ship)
+	playerShips[player] = nil
+end
+
+-- Build the friendly hub NPCs so Driftport feels alive on second zero.
+function Voyages.spawnHubFolk()
+	local plaza = World.props and World.props:FindFirstChild("Plaza")
+	if not plaza or not plaza:IsA("BasePart") then
+		return
+	end
+	local spots = {
+		{ name = "Shipwright Hal", pos = Vector3.new(-10, 0, -76) },
+		{ name = "Drifting Merchant", pos = Vector3.new(-68, 0, -40) },
+		{ name = "Postmaster Vey", pos = Vector3.new(-74, 0, 24) },
+		{ name = "Harbor Master", pos = Vector3.new(64, 0, -10) },
+		{ name = "Corsair Mara (bot)", pos = Vector3.new(44, 0, 18) },
+		{ name = "Corsair Dax (bot)", pos = Vector3.new(98, 0, -28) },
+	}
+	for _, info in spots do
+		local fig = Figures.spawn(plaza, info.pos, "hub", info.name, 100, 0)
+		fig.goal = nil
+	end
+end
+
+-- Build the Buried City Vault dungeon deep beneath Deep Ergs (once).
+local function ensureVault()
+	if vaultBuilt then
+		return
+	end
+	vaultBuilt = true
+	local deep = Ctx.Config.Sectors.deep
+	local cx, cz = deep.center.x, deep.center.z
+	local y = Ctx.Config.Dungeon.Depth
+	local folder = Instance.new("Folder")
+	folder.Name = "BuriedCityVault"
+	folder.Parent = World.props
+	local floor = Build.part({
+		Name = "VaultFloor",
+		Size = Vector3.new(180, 4, 180),
+		CFrame = CFrame.new(cx, y - 2, cz),
+		Material = Enum.Material.Basalt,
+		Color = Color3.fromRGB(48, 44, 52),
+		Parent = folder,
+	})
+	vaultFloor = floor
+	-- Glowing ceiling & enclosing walls
+	Build.part({
+		Name = "VaultCeiling",
+		Size = Vector3.new(180, 4, 180),
+		CFrame = CFrame.new(cx, y + 48, cz),
+		Material = Enum.Material.Slate,
+		Color = Color3.fromRGB(32, 30, 38),
+		Parent = folder,
+	})
+	for _, off in
+		{
+			{ Vector3.new(0, 24, -90), Vector3.new(180, 50, 4) },
+			{ Vector3.new(0, 24, 90), Vector3.new(180, 50, 4) },
+			{ Vector3.new(-90, 24, 0), Vector3.new(4, 50, 180) },
+			{ Vector3.new(90, 24, 0), Vector3.new(4, 50, 180) },
+		}
+	do
+		Build.part({
+			Name = "VaultWall",
+			Size = off[2],
+			CFrame = CFrame.new(cx + off[1].X, y + off[1].Y, cz + off[1].Z),
+			Material = Enum.Material.Sandstone,
+			Color = Color3.fromRGB(70, 56, 48),
+			Parent = folder,
+		})
+	end
+	-- Neon pillars
+	for _, sx in { -45, 45 } do
+		for _, sz in { -45, 45 } do
+			local pillar = Build.part({
+				Name = "Pillar",
+				Size = Vector3.new(8, 48, 8),
+				CFrame = CFrame.new(cx + sx, y + 24, cz + sz),
+				Material = Enum.Material.Sandstone,
+				Color = Color3.fromRGB(110, 88, 68),
+				Parent = folder,
+			})
+			Build.light(pillar, Color3.fromRGB(110, 220, 255), 55, 2)
+		end
+	end
+	-- Surface entrance obelisk in Deep Ergs
+	vaultPortalPos = Vector3.new(cx + 120, 4, cz + 120)
+	local gate = Build.part({
+		Name = "VaultEntrance",
+		Size = Vector3.new(16, 28, 16),
+		CFrame = CFrame.new(vaultPortalPos :: Vector3 + Vector3.new(0, 12, 0)),
+		Material = Enum.Material.Basalt,
+		Color = Color3.fromRGB(40, 38, 48),
+		Parent = folder,
+	})
+	local core = Build.part({
+		Name = "VaultGlow",
+		Size = Vector3.new(8, 16, 8),
+		CFrame = gate.CFrame * CFrame.new(0, -4, 0),
+		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(110, 230, 255),
+		CanCollide = false,
+		Parent = folder,
+	})
+	Build.light(core, Color3.fromRGB(110, 230, 255), 50, 2.5)
+	Build.label(gate, "BURIED CITY VAULT", 22, 260, Color3.fromRGB(140, 235, 255), 320)
+	local enterPrompt = Build.prompt(gate, "Enter Vault", "Buried City", 0.5, 24)
+	enterPrompt.Triggered:Connect(function(player: Player)
+		Voyages.enterVault(player)
+	end)
+	-- Exit portal inside the vault
+	local exitPad = Build.part({
+		Name = "VaultExit",
+		Size = Vector3.new(14, 1, 14),
+		CFrame = CFrame.new(cx, y + 0.6, cz + 68),
+		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(255, 210, 90),
+		Parent = folder,
+	})
+	Build.label(exitPad, "RETURN TO SHIP", 8, 220, Color3.fromRGB(255, 220, 120), 200)
+	local exitPrompt = Build.prompt(exitPad, "Return to Ship", "Exit Vault", 0, 22)
+	exitPrompt.Triggered:Connect(function(player: Player)
+		Voyages.exitVault(player)
+	end)
+	-- Guardians & vault crates
+	Voyages.resetVaultContents()
+end
+
+function Voyages.resetVaultContents()
+	local floor = vaultFloor
+	if not floor then
+		return
+	end
+	for _, fig in Figures.on(floor, "guardian") do
+		Figures.remove(fig)
+	end
+	for _, c in vaultCrates do
+		if c.part.Parent then
+			c.part:Destroy()
+		end
+	end
+	vaultCrates = {}
+	local D = Ctx.Config.Dungeon
+	for i = 1, D.Guardians do
+		local a = (i / D.Guardians) * math.pi * 2
+		local fig = Figures.spawn(
+			floor,
+			Vector3.new(math.cos(a) * 32, 0, math.sin(a) * 32),
+			"guardian",
+			"Vault Guardian",
+			D.GuardianHp,
+			D.GuardianDamage,
+			1.25
+		)
+		fig.owner = nil
+	end
+	for i = 1, D.VaultCrates do
+		local x = ((i - 1) - (D.VaultCrates - 1) / 2) * 18
+		local p = Build.part({
+			Name = "VaultCrate",
+			Size = Vector3.new(5, 4, 5),
+			CFrame = floor.CFrame * CFrame.new(x, 4, -20),
+			Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(255, 200, 90),
+			Parent = floor.Parent,
+		})
+		Build.light(p, Color3.fromRGB(255, 200, 90), 24, 2)
+		local prompt = Build.prompt(p, "Loot Vault", "Vault Crate", 0.6, 18)
+		local crate: Crate =
+			{ part = p, beam = nil, prompt = prompt, pos = p.Position, source = "vault", taken = false }
+		prompt.Triggered:Connect(function(player: Player)
+			Voyages.takeVaultCrate(player, crate)
+		end)
+		table.insert(vaultCrates, crate)
+	end
+end
+
+function Voyages.enterVault(player: Player)
+	ensureVault()
+	local floor = vaultFloor
+	local root = Ctx.root(player)
+	if not floor or not root or not player.Character then
+		return
+	end
+	Voyages.resetVaultContents()
+	player.Character:PivotTo(floor.CFrame * CFrame.new(0, 6, 56))
+	root.AssemblyLinearVelocity = Vector3.zero
+	local s = Data.get(player)
+	if s and s.aboard and s.aboard.voyage then
+		s.aboard.voyage.inVault[player] = true
+	end
+	Ctx.toast(player, "Entered the Buried City Vault! Defeat Guardians & loot crates!", "gold")
+end
+
+function Voyages.exitVault(player: Player)
+	local s = Data.get(player)
+	local root = Ctx.root(player)
+	if not s or not root or not player.Character then
+		return
+	end
+	local ship = s.aboard
+	if ship and ship.voyage then
+		ship.voyage.inVault[player] = nil
+	end
+	if ship and ship.alive then
+		player.Character:PivotTo(Ships.deckPoint(ship, 0, ship.length / 2 - 10))
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+	Ctx.toast(player, "Returned to your walker deck", "info")
+end
+
+function Voyages.onGuardianKilled(player: Player, _fig: any)
+	Data.addXp(player, 18)
+	Ctx.toast(player, "Vault Guardian defeated! +18 XP", "good")
+end
+
+function Voyages.takeVaultCrate(player: Player, crate: Crate)
+	if crate.taken then
+		return
+	end
+	crate.taken = true
+	crate.prompt.Enabled = false
+	crate.part.Transparency = 0.85
+	local s = Data.get(player)
+	if not s then
+		return
+	end
+	local rng = Ctx.Rng.new(Ctx.seed())
+	local drop = Ctx.Loot.roll(
+		Ctx.Config,
+		rng,
+		"vault",
+		"deep",
+		1,
+		s.profile.pity,
+		Ctx.mutationMul * Ctx.Config.Dungeon.MutationMul,
+		tostring(player.UserId)
+	)
+	local ship = s.aboard
+	if ship and ship.voyage then
+		Ctx.Loot.merge(ship.voyage.cargo, drop)
+		Voyages.markBeat(ship.voyage, "reward")
+	else
+		s.profile.scrap += drop.scrap
+		s.profile.cores += drop.cores
+		s.profile.rawGlass += drop.rawGlass
+		for _, r in drop.relics do
+			table.insert(s.profile.relics, r)
+		end
+	end
+	for _, r in drop.relics do
+		if r.mutation then
+			Ctx.announce(
+				string.format("%s pulled a %s %s from the Buried City!", player.DisplayName, r.mutation, r.name),
+				"gold"
+			)
+		end
+	end
+	Data.addXp(player, drop.xp)
+	Ctx.toast(player, string.format("Vault loot! +%d scrap, +%d cores", drop.scrap, drop.cores), "gold")
+	s.dirty = true
+end
+
+-- Create a glowing salvage crate on the desert floor.
+local function spawnCrate(voyage: Voyage, worldPos: Vector3, source: string): Crate
+	local isFlotsam = source == "flotsam"
+	local color = if isFlotsam then Color3.fromRGB(140, 230, 255) else Color3.fromRGB(255, 200, 90)
+	local size = if isFlotsam then Vector3.new(4, 3, 4) else Vector3.new(5, 4, 5)
+	local part = Build.part({
+		Name = if isFlotsam then "Flotsam" else "Crate",
+		Size = size,
+		CFrame = CFrame.new(worldPos + Vector3.new(0, 2.5, 0)),
+		Material = Enum.Material.WoodPlanks,
+		Color = if isFlotsam then Color3.fromRGB(100, 180, 210) else Color3.fromRGB(185, 130, 62),
+		Parent = voyage.folder,
+	})
+	-- Bright vertical shimmer pillar so crates read cleanly from the deck on mobile
+	local beam = Build.part({
+		Name = "Shimmer",
+		Size = Vector3.new(0.8, 42, 0.8),
+		CFrame = CFrame.new(worldPos + Vector3.new(0, 22, 0)),
+		Material = Enum.Material.Neon,
+		Color = color,
+		Transparency = 0.55,
+		CanCollide = false,
+		CanQuery = false,
+		Parent = voyage.folder,
+	})
+	Build.light(part, color, 26, 1.8)
+	local prompt = Build.prompt(
+		part,
+		if isFlotsam then "Haul Flotsam" else "Salvage Crate",
+		if isFlotsam then "Flotsam Cache" else "Derelict Crate",
+		0,
+		55
+	)
+	local crate: Crate = { part = part, beam = beam, prompt = prompt, pos = worldPos, source = source, taken = false }
+	prompt.Triggered:Connect(function(player: Player)
+		Voyages.collectCrate(player, voyage, crate)
+	end)
+	table.insert(voyage.crates, crate)
+	return crate
+end
+
+function Voyages.collectCrate(player: Player, voyage: Voyage, crate: Crate)
+	if crate.taken then
+		return
+	end
+	crate.taken = true
+	crate.prompt.Enabled = false
+	crate.part:Destroy()
+	if crate.beam and crate.beam.Parent then
+		crate.beam:Destroy()
+	end
+	local s = Data.get(player)
+	if not s then
+		return
+	end
+	local lootMul = voyage.ship.stats.lootMul or 1
+	local mutMul = Ctx.mutationMul * voyage.charmBonus
+	local drop = Ctx.Loot.roll(
+		Ctx.Config,
+		voyage.rng,
+		crate.source,
+		voyage.sectorId,
+		lootMul,
+		s.profile.pity,
+		mutMul,
+		tostring(player.UserId)
+	)
+	Ctx.Loot.merge(voyage.cargo, drop)
+	Voyages.markBeat(voyage, "reward")
+	s.profile.stats.crates += 1
+	local week = Ctx.Clock.state(Ctx.Config, Ctx.now()).week
+	local reward = Ctx.Season.progress(Ctx.Config, s.profile, week, "salvage", 1)
+	if reward then
+		Ctx.announce(string.format("%s finished the weekly bounty!", player.DisplayName), "gold")
+	end
+	Data.addXp(player, drop.xp)
+	local msg = string.format("+%d scrap", drop.scrap)
+	if drop.cores > 0 then
+		msg ..= string.format(" +%d cores", drop.cores)
+	end
+	if drop.rawGlass > 0 then
+		msg ..= string.format(" +%d glass", drop.rawGlass)
+	end
+	for _, r in drop.relics do
+		msg ..= string.format(" [%s]", (if r.mutation then r.mutation .. " " else "") .. r.name)
+		if r.mutation then
+			Ctx.announce(string.format("%s found a RARE %s %s!", player.DisplayName, r.mutation, r.name), "gold")
+		end
+	end
+	Ctx.toast(player, msg, "good")
+	Ctx.fxAll("boom", { pos = crate.pos + Vector3.new(0, 3, 0), size = 5, color = { 255, 220, 120 } })
+	s.dirty = true
+end
+
+-- Salvage intent button (works from deck without having to walk to the crate on phone!)
+function Voyages.salvageIntent(player: Player)
+	local s = Data.get(player)
+	if not s or not s.aboard or not s.aboard.voyage then
+		return
+	end
+	local voyage: Voyage = s.aboard.voyage
+	local shipPos = voyage.ship.deck.Position
+	local best: Crate? = nil
+	local bestD = 95
+	for _, c in voyage.crates do
+		if not c.taken then
+			local d = (c.pos - shipPos).Magnitude
+			if d < bestD then
+				bestD = d
+				best = c
+			end
+		end
+	end
+	if best then
+		Voyages.collectCrate(player, voyage, best)
+	else
+		Ctx.toast(player, "No salvage crate nearby — follow the golden beam!", "info")
+	end
+end
+
+-- Spawn derelict hulks and crates from the pure Director plan.
+local function buildDerelicts(voyage: Voyage)
+	local center = World.sectorCenter(voyage.sectorId)
+	for i, d in voyage.plan.derelicts do
+		local wp = center + Vector3.new(d.x, 1.5, d.z)
+		-- Broken hull silhouette
+		local hulk = Build.part({
+			Name = "Derelict_" .. tostring(i),
+			Size = Vector3.new(16, 7, 30),
+			CFrame = CFrame.new(wp + Vector3.new(0, 2, 0)) * CFrame.Angles(0.08, i * 1.1, 0.22),
+			Material = Enum.Material.WoodPlanks,
+			Color = Color3.fromRGB(92, 68, 48),
+			Parent = voyage.folder,
+		})
+		Build.label(hulk, string.format("DERELICT %d", i), 18, 220, Color3.fromRGB(255, 215, 130), 420)
+		for k = 1, d.crates do
+			local a = (k / d.crates) * math.pi * 2
+			spawnCrate(voyage, wp + Vector3.new(math.cos(a) * 18, 0, math.sin(a) * 18), "crate")
+		end
+	end
+end
+
+-- Open the extraction beacon pillar and hold ring.
+function Voyages.openBeacon(voyage: Voyage)
+	if voyage.beaconOpen then
+		return
+	end
+	voyage.beaconOpen = true
+	voyage.beaconCountdown = Ctx.Config.Voyage.CountdownSeconds
+	local center = World.sectorCenter(voyage.sectorId)
+	local bp = voyage.plan.beacons[voyage.beaconIdx] or voyage.plan.beacons[1]
+	local wp = center + Vector3.new(bp.x, 0, bp.z)
+	voyage.beaconPos = wp
+	local model = Instance.new("Model")
+	model.Name = "ExtractionBeacon"
+	local pillar = Build.part({
+		Name = "BeaconPillar",
+		Size = Vector3.new(6, 220, 6),
+		CFrame = CFrame.new(wp + Vector3.new(0, 110, 0)),
+		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(110, 230, 130),
+		Transparency = 0.4,
+		CanCollide = false,
+		Parent = model,
+	})
+	Build.label(pillar, "EXTRACT HERE", 12, 280, Color3.fromRGB(140, 255, 160), 900)
+	local ring = Build.part({
+		Name = "HoldRing",
+		Size = Vector3.new(2, Ctx.Config.Voyage.BeaconHoldRadius * 2, Ctx.Config.Voyage.BeaconHoldRadius * 2),
+		Shape = Enum.PartType.Cylinder,
+		CFrame = CFrame.new(wp + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(110, 230, 130),
+		Transparency = 0.78,
+		CanCollide = false,
+		Parent = model,
+	})
+	model.Parent = voyage.folder
+	voyage.beaconModel = model
+	voyage.beaconRing = ring
+	for _, p in voyage.ship.crew do
+		Ctx.toast(p, "EXTRACTION BEACON OPEN! Sail into the green ring to bank loot!", "good")
+	end
+	Ctx.announce("Extraction beacon signal lit in " .. Ctx.Config.Sectors[voyage.sectorId].name, "info")
+end
+
+-- Return a player ship & crew to its Driftport dock and settle cargo safely.
+function Voyages.finishVoyage(voyage: Voyage, outcome: string)
+	if not active[voyage.id] then
+		return
+	end
+	active[voyage.id] = nil
+	local ship = voyage.ship
+	local humans = 0
+	for _, p in ship.crew do
+		if p.Parent then
+			humans += 1
+		end
+	end
+	humans = math.max(1, humans)
+	for _, p in ship.crew do
+		local s = Data.get(p)
+		if s then
+			local settlement = Ctx.Hangar.settle(Ctx.Config, s.profile, voyage.cargo, outcome, humans)
+			if outcome == "extracted" then
+				local week = Ctx.Clock.state(Ctx.Config, Ctx.now()).week
+				Ctx.Season.progress(Ctx.Config, s.profile, week, "extract", 1)
+			end
+			local info = Ctx.Hangar.levelInfo(Ctx.Config, s.profile.xp)
+			Ctx.Remotes.Fx:FireClient(p, "haul", {
+				outcome = outcome,
+				banked = settlement.banked,
+				lost = settlement.lost,
+				bonusFrac = settlement.bonusFrac,
+				value = settlement.value,
+				xp = settlement.xp,
+				renown = info,
+			})
+			s.dirty = true
+			task.spawn(Data.save, p)
+		end
+	end
+	ship.voyage = nil
+	ship.moving = false
+	ship.input = { throttle = 0, steer = 0 }
+	voyage.folder:Destroy()
+	-- Clean lingering raiders targeting this ship
+	for _, other in Ships.all() do
+		if other.ai and other.ai.targetShip == ship then
+			Ships.remove(other)
+		end
+	end
+	Ships.restore(ship)
+	local dock = ship.dock
+	local dockPos = if dock then dock.cf.Position else Vector3.new(World.BERTH_X, World.DECK_TOP - 0.5, 0)
+	Ships.teleport(ship, dockPos, math.rad(90), ship.crew)
+	if ship.owner then
+		Voyages.refreshShip(ship.owner, nil, true)
+	end
+	for _, p in ship.crew do
+		local s = Data.get(p)
+		if s then
+			s.helm = nil
+			s.steer = { throttle = 0, steer = 0, at = 0 }
+		end
+	end
+end
+
+function Voyages.cleanupVoyage(voyage: Voyage)
+	active[voyage.id] = nil
+	if voyage.folder.Parent then
+		voyage.folder:Destroy()
+	end
+end
+
+function Voyages.onRaiderSunk(voyage: Voyage, _raider: any, by: Player?)
+	local owner = by or voyage.ship.owner
+	local s = owner and Data.get(owner)
+	if not s then
+		return
+	end
+	local drop = Ctx.Loot.roll(
+		Ctx.Config,
+		voyage.rng,
+		"raider",
+		voyage.sectorId,
+		voyage.ship.stats.lootMul or 1,
+		s.profile.pity,
+		Ctx.mutationMul * voyage.charmBonus,
+		tostring(owner.UserId)
+	)
+	Ctx.Loot.merge(voyage.cargo, drop)
+	Voyages.markBeat(voyage, "reward")
+	s.profile.stats.raidersSunk += 1
+	local week = Ctx.Clock.state(Ctx.Config, Ctx.now()).week
+	Ctx.Season.progress(Ctx.Config, s.profile, week, "sink", 1)
+	Data.addXp(owner, drop.xp)
+	for _, r in drop.relics do
+		if r.mutation then
+			Ctx.announce(string.format("%s salvaged a RARE %s %s!", owner.DisplayName, r.mutation, r.name), "gold")
+		end
+	end
+	Ctx.toast(owner, string.format("Raider sunk! +%d scrap (unbanked)", drop.scrap), "good")
+	s.dirty = true
+end
+
+function Voyages.onCaravanSunk(voyage: Voyage, _caravan: any, by: Player?)
+	local owner = by or voyage.ship.owner
+	local s = owner and Data.get(owner)
+	if not s then
+		return
+	end
+	local drop = Ctx.Loot.roll(
+		Ctx.Config,
+		voyage.rng,
+		"caravan",
+		voyage.sectorId,
+		voyage.ship.stats.lootMul or 1,
+		s.profile.pity,
+		Ctx.mutationMul * voyage.charmBonus,
+		tostring(owner.UserId)
+	)
+	Ctx.Loot.merge(voyage.cargo, drop)
+	Voyages.markBeat(voyage, "reward")
+	s.profile.stats.caravans += 1
+	local week = Ctx.Clock.state(Ctx.Config, Ctx.now()).week
+	Ctx.Season.progress(Ctx.Config, s.profile, week, "caravan", 1)
+	Data.addXp(owner, drop.xp)
+	Ctx.announce(
+		string.format(
+			"%s plundered a Caravan Convoy! (+%d scrap, +%d cores)",
+			owner.DisplayName,
+			drop.scrap,
+			drop.cores
+		),
+		"gold"
+	)
+	s.dirty = true
+end
+
+function Voyages.onPlayerShipSunk(ship: any)
+	if ship.voyage then
+		for _, p in ship.crew do
+			Ctx.toast(p, "Hull breached! Unbanked cargo lost — your hangar & ship are safe!", "bad")
+		end
+		task.delay(1.8, function()
+			if ship.voyage then
+				Voyages.finishVoyage(ship.voyage, "wrecked")
+			end
+		end)
+	end
+end
+
+function Voyages.launch(player: Player, sectorId: string, ignoreGate: boolean?): (boolean, string)
+	local s = Data.get(player)
+	if not s then
+		return false, "No session"
+	end
+	local ship = playerShips[player]
+	if not ship then
+		ship = Voyages.spawnPlayerShip(player)
+	end
+	if ship.voyage then
+		return false, "Already on a voyage"
+	end
+	if not Ctx.Config.Sectors[sectorId] then
+		sectorId = "shallows"
+	end
+	if not ignoreGate then
+		local access =
+			Ctx.Economy.sectorAccess(Ctx.Config, sectorId, s.profile.tiers, Data.level(s), Data.accountDay(s))
+		if not access.ok then
+			return false, access.reason or "Sector locked"
+		end
+	end
+	s.chosenSector = sectorId
+	local charmBonus = 1
+	if s.profile.charms and s.profile.charms > 0 then
+		s.profile.charms -= 1
+		charmBonus = 2
+		Ctx.toast(player, "Mirage Charm active: 2x mutation odds this voyage!", "gold")
+	end
+	voyageSerial += 1
+	local rng = Ctx.Rng.new(Ctx.seed())
+	local plan = Ctx.Director.plan(Ctx.Config, sectorId, rng, voyageSerial)
+	local folder = Instance.new("Folder")
+	folder.Name = string.format("Voyage_%d", voyageSerial)
+	folder.Parent = World.props
+	local voyage: Voyage = {
+		id = voyageSerial,
+		ship = ship,
+		sectorId = sectorId,
+		plan = plan,
+		rng = rng,
+		startedAt = os.clock(),
+		elapsed = 0,
+		lastBeat = 0,
+		autopilot = true,
+		cargo = Ctx.Loot.emptyDrop(),
+		crates = {},
+		derelictIdx = 1,
+		waveIdx = 1,
+		caravanSpawned = false,
+		beaconOpen = false,
+		beaconIdx = 1,
+		beaconPos = nil,
+		beaconModel = nil,
+		beaconRing = nil,
+		beaconCountdown = Ctx.Config.Voyage.CountdownSeconds,
+		surgeSpawned = false,
+		folder = folder,
+		stormActive = false,
+		charmBonus = charmBonus,
+		inVault = {},
+	}
+	active[voyage.id] = voyage
+	ship.voyage = voyage
+	ship.sector = sectorId
+	Voyages.refreshShip(player, sectorId, true)
+	local humans = 0
+	for _, p in ship.crew do
+		if p.Parent then
+			humans += 1
+		end
+	end
+	local botCount = math.max(0, Ctx.Config.Voyage.CrewSize - humans)
+	Ships.fillCrew(ship, botCount)
+	buildDerelicts(voyage)
+	if Ctx.Config.Sectors[sectorId].dungeon then
+		ensureVault()
+	end
+	local center = World.sectorCenter(sectorId)
+	local startPos = center + Vector3.new(plan.start.x, World.DECK_TOP - 0.5, plan.start.z)
+	-- Teleport ship & crew onto the deck in the sector
+	for _, p in ship.crew do
+		local char = p.Character
+		local root = Ctx.root(p)
+		if char and root then
+			char:PivotTo(Ships.deckPoint(ship, 0, ship.length / 2 - 10))
+		end
+	end
+	Ships.teleport(ship, startPos, plan.heading, ship.crew)
+	ship.moving = true
+	s.dirty = true
+	local sec = Ctx.Config.Sectors[sectorId]
+	local capText = if sec.gearCap < 50 then string.format(" (Gear Cap T%d)", sec.gearCap) else ""
+	Ctx.toast(player, string.format("Sailing into %s%s — autopilot engaged!", sec.name, capText), "good")
+	return true, "ok"
+end
+
+function Voyages.activeFor(player: Player): Voyage?
+	local s = Data.get(player)
+	return s and s.aboard and s.aboard.voyage or nil
+end
+
+function Voyages.activeList(): { [number]: Voyage }
+	return active
+end
+
+function Voyages.toggleAutopilot(player: Player)
+	local v = Voyages.activeFor(player)
+	if not v then
+		return
+	end
+	v.autopilot = not v.autopilot
+	Ctx.toast(player, if v.autopilot then "Autopilot ON" else "Manual Helm ON (WASD / Arrows)", "info")
+end
+
+function Voyages.recall(player: Player)
+	local v = Voyages.activeFor(player)
+	if not v then
+		return
+	end
+	Voyages.finishVoyage(v, "wrecked")
+	Ctx.toast(player, "Recalled to Driftport. Hangar is completely safe.", "info")
+end
+
+function Voyages.forceBeacon(player: Player)
+	local v = Voyages.activeFor(player)
+	if v then
+		Voyages.openBeacon(v)
+	end
+end
+
+function Voyages.spawnWaveNow(voyage: Voyage, count: number, scout: boolean?)
+	local ship = voyage.ship
+	for i = 1, count do
+		local a = (i / math.max(1, count)) * math.pi * 2 + math.random() * 0.6
+		local offset = Vector3.new(math.cos(a) * 260, 0, math.sin(a) * 260)
+		if Ctx.Combat then
+			Ctx.Combat.spawnRaider(voyage.sectorId, ship.deck.Position + offset, ship, scout)
+		end
+	end
+end
+
+function Voyages.tick(dt: number, _clock: number)
+	for _, v in active do
+		local ship = v.ship
+		if not ship.alive or ship.sinking then
+			continue
+		end
+		v.elapsed += dt
+		-- Steering: player manual helm overrides autopilot
+		local ownerSession = ship.owner and Data.get(ship.owner)
+		local manual = ownerSession and (os.clock() - ownerSession.steer.at) < 0.35
+		if manual and ownerSession then
+			v.autopilot = false
+			ship.input = { throttle = ownerSession.steer.throttle, steer = ownerSession.steer.steer }
+		elseif v.autopilot then
+			local center = World.sectorCenter(v.sectorId)
+			if v.beaconOpen and v.beaconPos then
+				ship.input = Ctx.ShipMotion.autopilot(
+					ship.state,
+					v.beaconPos.X,
+					v.beaconPos.Z,
+					Ctx.Config.Voyage.BeaconRadius * 0.5,
+					Ctx.Config.Voyage.CruiseFrac
+				)
+			else
+				local d = v.plan.derelicts[v.derelictIdx]
+				if d then
+					local tx, tz = center.X + d.x, center.Z + d.z
+					local dist = math.sqrt((tx - ship.state.x) ^ 2 + (tz - ship.state.z) ^ 2)
+					ship.input = Ctx.ShipMotion.autopilot(
+						ship.state,
+						tx,
+						tz,
+						Ctx.Config.Voyage.HeaveToRadius,
+						Ctx.Config.Voyage.CruiseFrac
+					)
+					-- Advance to next derelict when all nearby crates are gone
+					if dist <= Ctx.Config.Voyage.HeaveToRadius + 30 then
+						local remaining = false
+						for _, c in v.crates do
+							if
+								not c.taken
+								and c.source == "crate"
+								and (c.pos - Vector3.new(tx, 0, tz)).Magnitude < 55
+							then
+								remaining = true
+								break
+							end
+						end
+						if not remaining and v.derelictIdx < #v.plan.derelicts then
+							v.derelictIdx += 1
+						end
+					end
+				end
+			end
+		end
+
+		-- Dead-stretch guard: drop flotsam right ahead if quiet too long
+		if Ctx.Director.needsFlotsam(Ctx.Config, v.elapsed, v.lastBeat) then
+			v.lastBeat = v.elapsed
+			local ahead = Vector3.new(
+				ship.state.x + math.sin(ship.state.heading) * Ctx.Config.Voyage.FlotsamAhead,
+				0,
+				ship.state.z + math.cos(ship.state.heading) * Ctx.Config.Voyage.FlotsamAhead
+			)
+			spawnCrate(v, ahead, "flotsam")
+			for _, p in ship.crew do
+				Ctx.toast(p, "Flotsam spotted dead ahead!", "info")
+			end
+		end
+
+		-- Scheduled raider waves (rubber-banded by Director.scaleWave)
+		local nextWave = v.plan.waves[v.waveIdx]
+		if nextWave and v.elapsed >= nextWave.at then
+			v.waveIdx += 1
+			local humans = math.max(1, #ship.crew)
+			local count = if nextWave.scout
+				then 1
+				else Ctx.Director.scaleWave(nextWave.count, ship.hull / ship.maxHull, humans, 3)
+			Voyages.spawnWaveNow(v, count, nextWave.scout)
+			for _, p in ship.crew do
+				Ctx.toast(
+					p,
+					if nextWave.scout then "Lone raider scout sighted! Press F / FIRE!" else "Raider wave approaching!",
+					"warn"
+				)
+			end
+		end
+
+		-- In-voyage mini-caravan
+		if not v.caravanSpawned and v.plan.caravanAt and v.elapsed >= v.plan.caravanAt then
+			v.caravanSpawned = true
+			if Ctx.Combat then
+				local pos = ship.deck.Position + Vector3.new(320, 0, 120)
+				Ctx.Combat.spawnCaravan(v.sectorId, pos, ship, false)
+				for _, p in ship.crew do
+					Ctx.toast(p, "Hauler Caravan sighted nearby! Big loot & Sun Cores!", "gold")
+				end
+			end
+		end
+
+		-- Open extraction beacon on schedule
+		if not v.beaconOpen and v.elapsed >= Ctx.Config.Voyage.BeaconOpenAt then
+			Voyages.openBeacon(v)
+		end
+
+		-- Beacon hold countdown
+		if v.beaconOpen and v.beaconPos then
+			local d = (Vector3.new(ship.state.x, 0, ship.state.z) - Vector3.new(v.beaconPos.X, 0, v.beaconPos.Z)).Magnitude
+			if d <= Ctx.Config.Voyage.BeaconHoldRadius then
+				if not v.surgeSpawned then
+					v.surgeSpawned = true
+					local surge = Ctx.Config.Sectors[v.sectorId].surge or 2
+					Voyages.spawnWaveNow(v, surge, false)
+					for _, p in ship.crew do
+						Ctx.toast(p, "HOLD THE BEACON! Raiders surging in!", "bad")
+					end
+				end
+				v.beaconCountdown -= dt
+				if v.beaconCountdown <= 0 then
+					Voyages.finishVoyage(v, "extracted")
+					continue
+				end
+			end
+		end
+
+		-- Sandstorm damage outside the beacon hold ring
+		local stormOn = v.elapsed >= Ctx.Config.Voyage.StormAt
+			or v.stormActive
+			or (Ctx.Events and Ctx.Events.sandstormActive)
+		if stormOn then
+			local safe = false
+			if v.beaconOpen and v.beaconPos then
+				local d = (Vector3.new(ship.state.x, 0, ship.state.z) - Vector3.new(v.beaconPos.X, 0, v.beaconPos.Z)).Magnitude
+				safe = d <= Ctx.Config.Voyage.BeaconHoldRadius
+			end
+			if not safe then
+				Ships.damage(ship, ship.maxHull * Ctx.Config.Voyage.StormDamageFrac * dt, nil, v.elapsed)
+			end
+		end
+
+		-- Hard voyage cap: auto-extract safely if timer runs out
+		if v.elapsed >= Ctx.Config.Voyage.HardEndAt then
+			Voyages.finishVoyage(v, "extracted")
+		end
+	end
+end
+
+return Voyages
