@@ -65,10 +65,11 @@ end
 
 local function sign(parent: BasePart, text: string, color: Color3, height: number)
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(220, 56)
+	-- Stud-based size scales naturally with distance so hub signs never pile up from spawn.
+	bb.Size = UDim2.fromScale(6.5, 1.4)
 	bb.StudsOffset = Vector3.new(0, height, 0)
 	bb.AlwaysOnTop = false
-	bb.MaxDistance = 90
+	bb.MaxDistance = 75
 	bb.LightInfluence = 0
 	bb.Parent = parent
 	local t = Instance.new("TextLabel")
@@ -78,8 +79,12 @@ local function sign(parent: BasePart, text: string, color: Color3, height: numbe
 	t.TextColor3 = color
 	t.TextScaled = true
 	t.Font = Enum.Font.FredokaOne
-	t.TextStrokeTransparency = 0.2
+	t.TextStrokeTransparency = 0.25
 	t.Parent = bb
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MinTextSize = 10
+	limit.MaxTextSize = 26
+	limit.Parent = t
 end
 World.sign = sign
 

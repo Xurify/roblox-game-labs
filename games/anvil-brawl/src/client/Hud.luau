@@ -5,6 +5,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
 local Net = require(script.Parent.Net)
@@ -227,11 +228,21 @@ local function render()
 end
 
 function Hud.start()
+	-- Hide the default PlayerList so top-right HUD buttons are never obscured.
+	local function hidePlayerList()
+		pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+		end)
+	end
+	hidePlayerList()
+	task.delay(0.5, hidePlayerList)
+
 	screen = UI.screen("Hud", 5)
 	local small = UI.small()
 
-	-- Stats (top-left).
-	local stats = UI.frame(screen, UDim2.fromOffset(250, 0), UDim2.fromOffset(10, 8), C.bg)
+	-- Stats (top-left, shifted clear of CoreGui chat hint bar).
+	local statsY = if small then 64 else 80
+	local stats = UI.frame(screen, UDim2.fromOffset(250, 0), UDim2.fromOffset(10, statsY), C.bg)
 	stats.AutomaticSize = Enum.AutomaticSize.Y
 	stats.BackgroundTransparency = 0.25
 	UI.corner(stats, 12)

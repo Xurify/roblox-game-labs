@@ -70,11 +70,11 @@ function TesterPanel.start()
 	end
 	screen = UI.screen("TesterPanel", 30)
 
-	-- On-screen toggle button (thumb-sized >= 56 px, left edge below HUD stats).
+	-- On-screen toggle button (thumb-sized >= 56 px, clear of HUD stats and mobile thumbstick).
 	local toggleBtn = UI.button(screen, "TEST\nF2", function()
 		TesterPanel.toggle()
 	end, C.panel2, UDim2.fromOffset(68, 56))
-	toggleBtn.Position = UDim2.fromOffset(10, 152)
+	toggleBtn.Position = if UI.small() then UDim2.fromOffset(268, 64) else UDim2.fromOffset(10, 224)
 	toggleBtn.TextSize = 14
 	UI.stroke(toggleBtn, C.gold, 2)
 
