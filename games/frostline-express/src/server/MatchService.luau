@@ -1,0 +1,1067 @@
+--!strict
+-- MatchService: runs the pure voyage simulation in real time on the server.
+-- Server-authoritative: validates distances, cooldowns, phase, role, ownership and witnesses.
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local _shared = ReplicatedStorage:WaitForChild("Shared", 10)
+local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Match = require(ReplicatedStorage.Shared.Sim.Match)
+local BotBrain = require(ReplicatedStorage.Shared.Sim.BotBrain)
+local Meta = require(ReplicatedStorage.Shared.Sim.Meta)
+local RngMod = require(ReplicatedStorage.Shared.Sim.Rng)
+
+local Profiles = require(script.Parent.Profiles)
+local MetaService = require(script.Parent.MetaService)
+local World = require(script.Parent.World)
+local Rigs = require(script.Parent.Rigs)
+
+local Action = Remotes:WaitForChild("Action", 10) :: RemoteEvent
+local Snapshot = Remotes:WaitForChild("Snapshot", 10) :: RemoteEvent
+local Notice = Remotes:WaitForChild("Notice", 10) :: RemoteEvent
+
+type State = Match.State
+type Member = Match.Member
+type Clue = Match.Clue
+
+local MatchService = {}
+MatchService.state = nil :: State?
+MatchService.rng = RngMod.new(math.floor(os.clock() * 1000) % 2147483647)
+MatchService.routeOverride = nil :: string?
+MatchService.intermissionEnds = 0
+MatchService.results = {} :: { [number]: any }
+MatchService.lastWinner = nil :: string?
+MatchService.lastReason = nil :: string?
+
+local botModels: { [string]: Model } = {}
+local botTargets: { [string]: Vector3 } = {}
+local botLastCar: { [string]: number } = {}
+local botLastMoveAt: { [string]: number } = {}
+local extraBots: { Model } = {}
+local clueParts: { [number]: BasePart } = {}
+local lastEventIndex = 0
+local lastPhase = ""
+local lastLeg = 1
+local lastActionAt: { [Player]: number } = {}
+local lastStrikeAt: { [Player]: number } = {}
+local lastPingAt: { [Player]: number } = {}
+local humanXpJobs: { [string]: number } = {}
+local humanSabotages: { [string]: number } = {}
+local bunkerPart: BasePart? = nil
+local bunkerBaseSize = Vector3.new(16, 3, 5)
+local bunkerBaseY = 5.5
+local coalBeacon: Highlight? = nil
+local lastPlatformKey = ""
+local hornSentFor = 0
+
+local function humanId(player: Player): string
+	return "p_" .. player.UserId
+end
+
+local function playerForId(id: string): Player?
+	if string.sub(id, 1, 2) ~= "p_" then
+		return nil
+	end
+	local uid = tonumber(string.sub(id, 3))
+	return if uid then Players:GetPlayerByUserId(uid) else nil
+end
+
+local function bodyPosition(member: Member): Vector3?
+	if member.isBot then
+		local model = botModels[member.id]
+		local primary = model and model.PrimaryPart
+		return if primary then primary.Position else nil
+	end
+	local player = playerForId(member.id)
+	local character = player and player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
+local function carSpot(carIndex: number, slot: number): Vector3
+	if carIndex == 6 then
+		local x = -40 + ((slot - 1) % 8) * 12
+		return Vector3.new(x, World.FloorY + 3, World.PlatformZ + 1)
+	end
+	local car = World.cars[math.clamp(carIndex, 1, 5)]
+	if not car then
+		return Vector3.new(0, World.FloorY + 3, 0)
+	end
+	local spots = car.spots
+	return spots[((slot - 1) % #spots) + 1]
+end
+
+local function teleportPlayer(player: Player, pos: Vector3)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.CFrame = CFrame.new(pos)
+	end
+end
+
+local function clearVisuals()
+	for _, model in botModels do
+		model:Destroy()
+	end
+	table.clear(botModels)
+	table.clear(botTargets)
+	table.clear(botLastCar)
+	table.clear(botLastMoveAt)
+	for _, model in extraBots do
+		model:Destroy()
+	end
+	table.clear(extraBots)
+	for _, part in clueParts do
+		part:Destroy()
+	end
+	table.clear(clueParts)
+end
+
+local function findBunker()
+	local car2 = World.cars[2]
+	if not car2 then
+		return
+	end
+	for _, child in car2.model:GetDescendants() do
+		if child:IsA("BasePart") and child:GetAttribute("CoalVisual") then
+			bunkerPart = child
+			bunkerBaseSize = child.Size
+			bunkerBaseY = child.Position.Y
+			break
+		end
+	end
+end
+
+local function dressCabinShelf()
+	local shelf = World.cabinShelf
+	if not shelf then
+		return
+	end
+	shelf:ClearAllChildren()
+	local x4 = World.carX(4)
+	local players = Players:GetPlayers()
+	for index, player in players do
+		local _, _, cabin = MetaService.equippedDefs(player)
+		if cabin and cabin.def then
+			local ornament = Instance.new("Part")
+			ornament.Name = "Cabin_" .. player.UserId
+			ornament.Anchored = true
+			ornament.CanCollide = false
+			ornament.Size = Vector3.new(1.2, 1.2, 1.2)
+			local offset = (index - 1) * 2.2 - 5.5
+			ornament.Position = Vector3.new(x4 + offset, World.FloorY + 8.8, World.HalfWidth - 1.4)
+			ornament.Color = Rigs.rgb(cabin.def.rgb)
+			ornament.Material = if cabin.mut then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			ornament.Parent = shelf
+		end
+	end
+end
+
+local function setupBotRig(member: Member, slot: number)
+	local botFolder = World.botFolder
+	if not botFolder then
+		return
+	end
+	local spawnPos = carSpot(member.car, slot)
+	local model = Rigs.makeBot(member.name, member.coat, CFrame.new(spawnPos))
+	Rigs.tag(model, member.name, member.coat, nil)
+	model.Parent = botFolder
+	botModels[member.id] = model
+	botTargets[member.id] = spawnPos
+	botLastCar[member.id] = member.car
+	botLastMoveAt[member.id] = 0
+end
+
+local function updateBotRigs(state: State)
+	local now = os.clock()
+	for index, member in state.members do
+		if member.isBot then
+			local model = botModels[member.id]
+			if not model then
+				setupBotRig(member, index)
+				model = botModels[member.id]
+			end
+			if model and model.PrimaryPart then
+				local hrp = model.PrimaryPart
+				local humanoid = model:FindFirstChildOfClass("Humanoid")
+				if member.status == "Brig" then
+					local brigPos = World.brigCenter + Vector3.new((index % 3 - 1) * 3, 0, (index % 2 - 0.5) * 3)
+					if (hrp.Position - brigPos).Magnitude > 6 then
+						hrp.CFrame = CFrame.new(brigPos)
+					end
+					Rigs.setStatusText(model, "BRIG")
+				elseif member.status == "Spirit" then
+					local spiritPos = Vector3.new(World.carX(4) + (index % 3 - 1) * 3, World.FloorY + 3, 0)
+					if (hrp.Position - spiritPos).Magnitude > 14 then
+						hrp.CFrame = CFrame.new(spiritPos)
+					end
+					for _, child in model:GetChildren() do
+						if child:IsA("BasePart") and child ~= hrp then
+							child.Transparency = 0.55
+						end
+					end
+					Rigs.setStatusText(model, "SPIRIT")
+				else
+					for _, child in model:GetChildren() do
+						if child:IsA("BasePart") and child ~= hrp then
+							child.Transparency = 0
+						end
+					end
+					if state.t < member.koUntil then
+						Rigs.setStatusText(model, "KNOCKED OUT")
+					elseif member.mutineer then
+						Rigs.setStatusText(model, `MUTINEER ({Config.Match.MutineerBounty})`)
+					else
+						Rigs.setStatusText(model, nil)
+					end
+
+					if state.t >= member.koUntil and humanoid then
+						local desiredCar = if state.phase == "Hearing" then 3 else member.car
+						local lastCar = botLastCar[member.id]
+						if lastCar ~= desiredCar or not botTargets[member.id] then
+							botLastCar[member.id] = desiredCar
+							botTargets[member.id] = carSpot(desiredCar, index)
+						end
+						local target = botTargets[member.id]
+						if hrp.Position.Y < World.FloorY - 2 then
+							hrp.CFrame = CFrame.new(target)
+						elseif now - (botLastMoveAt[member.id] or 0) > 1.2 then
+							botLastMoveAt[member.id] = now
+							if (hrp.Position - target).Magnitude > 2.5 then
+								humanoid:MoveTo(target)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function spawnCluePart(state: State, clue: Clue)
+	local folder = World.clueFolder
+	if not folder or clueParts[clue.id] then
+		return
+	end
+	local car = World.cars[math.clamp(clue.car, 1, 5)]
+	if not car then
+		return
+	end
+	local offsetX = ((clue.id * 7) % 14) - 7
+	local offsetZ = ((clue.id * 5) % 8) - 4
+	local part = Instance.new("Part")
+	part.Name = "Clue_" .. clue.id
+	part.Anchored = true
+	part.CanCollide = false
+	part.Position = Vector3.new(car.x + offsetX, World.FloorY + 0.35, offsetZ)
+	if clue.kind == "Tread" then
+		part.Size = Vector3.new(1.8, 0.25, 2.6)
+		part.Color = if clue.bonus or state.aurora then Color3.fromRGB(90, 255, 190) else Color3.fromRGB(165, 210, 255)
+		part.Material = Enum.Material.Neon
+	elseif clue.kind == "Fibre" then
+		part.Size = Vector3.new(1.1, 0.5, 1.1)
+		local rgb = Config.CoatRGB[clue.value] or { 1, 1, 1 }
+		part.Color = Rigs.rgb(rgb)
+		part.Material = if clue.bonus or state.aurora then Enum.Material.Neon else Enum.Material.Fabric
+	else
+		part.Shape = Enum.PartType.Ball
+		part.Size = Vector3.new(1.1, 1.1, 1.1)
+		part.Color = Color3.fromRGB(255, 120, 220)
+		part.Material = Enum.Material.Neon
+	end
+	local light = Instance.new("PointLight")
+	light.Color = part.Color
+	light.Range = if clue.bonus or state.aurora then 14 else 7
+	light.Brightness = if clue.bonus or state.aurora then 2.2 else 0.9
+	light.Parent = part
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = "Inspect clue"
+	pp.ObjectText = if clue.kind == "Tread"
+		then "Boot prints"
+		elseif clue.kind == "Fibre" then "Coat fibre"
+		else "Residue"
+	pp.HoldDuration = 1.0
+	pp.MaxActivationDistance = 10
+	pp.RequiresLineOfSight = false
+	pp:SetAttribute("Kind", "Investigate")
+	pp:SetAttribute("ClueId", clue.id)
+	pp.Parent = part
+	if clue.bonus or state.aurora then
+		local highlight = Instance.new("Highlight")
+		highlight.FillColor = Color3.fromRGB(70, 255, 180)
+		highlight.OutlineColor = Color3.fromRGB(220, 255, 240)
+		highlight.FillTransparency = 0.55
+		highlight.Parent = part
+	end
+	part.Parent = folder
+	clueParts[clue.id] = part
+end
+
+local function syncClues(state: State)
+	local alive: { [number]: boolean } = {}
+	for _, clue in state.clues do
+		if not clue.discovered and state.t < clue.expiresAt and clue.car >= 1 and clue.car <= 5 then
+			alive[clue.id] = true
+			if not clueParts[clue.id] then
+				spawnCluePart(state, clue)
+			end
+		end
+	end
+	for id, part in clueParts do
+		if not alive[id] then
+			part:Destroy()
+			clueParts[id] = nil
+		end
+	end
+end
+
+local function updateWorldVisuals(state: State)
+	local platformOpen = state.phase == "Depot" or state.phase == "Stop" or state.phase == "Hearing"
+	local depot = state.phase == "Depot" or state.phase == "Ended"
+	local junction = state.route == "Junction" and state.phase == "Stop" and state.leg == Config.Match.JunctionLeg - 1
+	local stationName = if state.phase == "Depot"
+		then "Frostline Depot"
+		elseif state.phase == "Ended" then Config.TerminusName
+		else Config.StopNames[state.leg] or "Frostline Siding"
+	local key = `{platformOpen}:{stationName}:{depot}:{junction}`
+	if key ~= lastPlatformKey then
+		lastPlatformKey = key
+		World.setPlatform(platformOpen, stationName, depot, junction)
+	end
+
+	-- coal bunker shrinks with coalStock
+	local bunker = bunkerPart
+	if bunker then
+		local ratio = math.clamp(state.coalStock / 100, 0.12, 1)
+		local height = bunkerBaseSize.Y * ratio
+		bunker.Size = Vector3.new(bunkerBaseSize.X, height, bunkerBaseSize.Z)
+		bunker.Position =
+			Vector3.new(bunker.Position.X, bunkerBaseY - (bunkerBaseSize.Y - height) * 0.5, bunker.Position.Z)
+	end
+
+	-- boiler glow tracks firebox & sabotage state
+	local fireGlow = World.fireGlow
+	if fireGlow then
+		local lit = Match.engineRunning(state)
+		fireGlow.Brightness = if lit then 1.2 + (state.firebox / 100) * 3 else 0.1
+		fireGlow.Color = if state.engineBroken then Color3.fromRGB(255, 60, 60) else Color3.fromRGB(255, 145, 60)
+	end
+
+	-- repair / brake glow pulses when sabotaged
+	local pulse = 0.5 + 0.5 * math.sin(os.clock() * 8)
+	local repairGlow = World.repairGlow
+	if repairGlow then
+		if state.engineBroken then
+			repairGlow.Color = Color3.fromRGB(255, 70 + math.floor(pulse * 80), 60)
+			repairGlow.Material = Enum.Material.Neon
+		else
+			repairGlow.Color = Color3.fromRGB(200, 160, 70)
+			repairGlow.Material = Enum.Material.Metal
+		end
+	end
+	local brakeGlow = World.brakeGlow
+	if brakeGlow then
+		if state.brakesCut then
+			brakeGlow.Color = Color3.fromRGB(255, 70 + math.floor(pulse * 80), 60)
+			brakeGlow.Material = Enum.Material.Neon
+		else
+			brakeGlow.Color = Color3.fromRGB(200, 160, 70)
+			brakeGlow.Material = Enum.Material.Metal
+		end
+	end
+
+	-- cold-open highlight on coal chute while any player hasn't shoveled yet
+	local chute = World.coalPile
+	if chute then
+		local needsBeacon = false
+		for _, player in Players:GetPlayers() do
+			local profile = Profiles.get(player)
+			if profile and not profile.firstShovel then
+				needsBeacon = true
+				break
+			end
+		end
+		if needsBeacon and not coalBeacon then
+			local hl = Instance.new("Highlight")
+			hl.Name = "FirstShovelBeacon"
+			hl.FillColor = Color3.fromRGB(255, 175, 60)
+			hl.OutlineColor = Color3.fromRGB(255, 240, 150)
+			hl.FillTransparency = 0.55
+			hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			hl.Parent = chute
+			coalBeacon = hl
+		elseif not needsBeacon and coalBeacon then
+			coalBeacon:Destroy()
+			coalBeacon = nil
+		end
+	end
+end
+
+local function processEvents(state: State)
+	for i = lastEventIndex + 1, #state.events do
+		local event = state.events[i]
+		if
+			event.kind == "Alarm"
+			or event.kind == "End"
+			or event.kind == "Ejected"
+			or event.kind == "Switch"
+			or event.kind == "Frozen"
+		then
+			Notice:FireAllClients("Alarm", event.text, { kind = event.kind })
+		elseif event.kind == "Mutineer" or event.kind == "Caught" or event.kind == "Bounty" then
+			Notice:FireAllClients("Announce", event.text, { kind = event.kind })
+			if event.kind == "Bounty" and event.a then
+				local winner = playerForId(event.a)
+				if winner then
+					local profile = Profiles.get(winner)
+					if profile then
+						profile.embers += Config.Match.MutineerBounty
+					end
+					MetaService.grantXp(winner, Config.Meta.XpBounty, "bounty")
+				end
+			end
+		elseif event.kind == "ClueFound" then
+			Notice:FireAllClients("Clue", event.text, { clueId = event.n })
+		elseif event.kind == "Ping" then
+			Notice:FireAllClients("Ping", event.text, { from = event.a, target = event.b })
+		elseif event.kind == "Repaired" or event.kind == "Purged" or event.kind == "Ability" then
+			Notice:FireAllClients("Toast", event.text)
+		elseif event.kind == "Phase" then
+			Notice:FireAllClients("Phase", event.text, { phase = state.phase, leg = state.leg })
+		end
+	end
+	lastEventIndex = #state.events
+end
+
+local function applyPlayerCharacter(player: Player, member: Member?)
+	local character = player.Character
+	if not character then
+		return
+	end
+	if member then
+		Rigs.dressPlayer(character, member.coat)
+		Rigs.tag(character, member.name, member.coat, member.role)
+	end
+	MetaService.dress(player)
+end
+
+local function finishVoyage(state: State)
+	MatchService.intermissionEnds = os.clock() + Config.Pacing.IntermissionSeconds
+	MatchService.lastWinner = state.winner
+	MatchService.lastReason = state.endReason
+	table.clear(MatchService.results)
+	local humans = Players:GetPlayers()
+	local humanCount = math.max(1, #humans)
+	for _, player in humans do
+		local member = state.byId[humanId(player)]
+		if member then
+			local won = (state.winner == "Crew" and not member.traitor)
+				or (state.winner == "Traitors" and member.traitor)
+			local perf: Meta.Perf = {
+				won = won,
+				jobs = member.jobs,
+				clues = member.cluesFound,
+				correctVotes = member.correctVotes,
+				bounties = member.bounties,
+				sabotages = humanSabotages[member.id] or 0,
+				legs = state.leg,
+			}
+			MatchService.results[player.UserId] = MetaService.settle(player, perf, humanCount, state.aurora)
+		end
+	end
+	dressCabinShelf()
+end
+
+function MatchService.startVoyage(forceRoute: string?)
+	clearVisuals()
+	table.clear(humanXpJobs)
+	table.clear(humanSabotages)
+	table.clear(MatchService.results)
+	lastEventIndex = 0
+	lastPhase = ""
+	lastLeg = 1
+	lastPlatformKey = ""
+	hornSentFor = 0
+
+	local players = Players:GetPlayers()
+	local humans: { Match.HumanSpec } = {}
+	local anyRookie = false
+	local allJunction = #players > 0
+	local now = Profiles.now()
+
+	for _, player in players do
+		local profile = Profiles.get(player) or Profiles.load(player)
+		local rookie = Meta.isRookie(Config, profile)
+		if rookie then
+			anyRookie = true
+		end
+		if not Meta.junctionUnlocked(Config, profile, now) then
+			allJunction = false
+		end
+		local canBeTraitor = (not rookie) or profile.forceTraitor == true
+		table.insert(humans, {
+			id = humanId(player),
+			name = player.DisplayName,
+			canBeTraitor = canBeTraitor,
+			rookie = rookie,
+		})
+	end
+
+	local route = forceRoute or MatchService.routeOverride
+	if not route then
+		route = if allJunction then "Junction" else "Classic"
+	end
+
+	local forceTraitors: { string }? = nil
+	for _, player in players do
+		local profile = Profiles.get(player)
+		if profile and profile.forceTraitor then
+			forceTraitors = forceTraitors or {}
+			table.insert(forceTraitors :: { string }, humanId(player))
+			profile.forceTraitor = false
+		end
+	end
+
+	local state = Match.new(Config, MatchService.rng, {
+		humans = humans,
+		rookie = anyRookie,
+		aurora = MetaService.aurora(),
+		route = route,
+		forceTraitors = forceTraitors,
+	})
+	state.watchHook = function(_s: State, car: number, culpritId: string): boolean
+		local culprit = state.byId[culpritId]
+		if not culprit then
+			return false
+		end
+		local culpritPos = bodyPosition(culprit)
+		for _, other in state.members do
+			if other.id ~= culpritId and not other.traitor and Match.isActive(state, other) then
+				local otherPos = bodyPosition(other)
+				if culpritPos and otherPos then
+					if (otherPos - culpritPos).Magnitude <= Config.Match.WitnessRadius then
+						return true
+					end
+				elseif other.car == car then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	MatchService.state = state
+	MatchService.intermissionEnds = 0
+	lastPhase = state.phase
+	lastLeg = state.leg
+
+	for index, member in state.members do
+		if member.isBot then
+			setupBotRig(member, index)
+		else
+			local player = playerForId(member.id)
+			if player then
+				teleportPlayer(player, Vector3.new(World.carX(1) + 6, World.FloorY + 3, -2))
+				applyPlayerCharacter(player, member)
+			end
+		end
+	end
+
+	updateWorldVisuals(state)
+	dressCabinShelf()
+	MetaService.syncAll()
+	MatchService.broadcastSnapshot()
+end
+
+function MatchService.spawnExtraBot()
+	local state = MatchService.state
+	local folder = World.botFolder
+	if not state or not folder then
+		return
+	end
+	local name = "TesterBot_" .. (#extraBots + 1)
+	local model = Rigs.makeBot(name, MatchService.rng.int(1, 4), CFrame.new(World.carX(1) + 4, World.FloorY + 3, 2))
+	Rigs.tag(model, name, 1, "Deckhand")
+	model.Parent = folder
+	table.insert(extraBots, model)
+	Notice:FireAllClients("Toast", `Spawned helper bot {name}.`)
+end
+
+function MatchService.removeExtraBot()
+	local model = table.remove(extraBots)
+	if model then
+		model:Destroy()
+		Notice:FireAllClients("Toast", "Removed a helper bot.")
+	end
+end
+
+function MatchService.skipToPhase(target: string)
+	local state = MatchService.state
+	if not state or state.phase == "Ended" then
+		return
+	end
+	if target == "Stop" then
+		state.phase = "Stop"
+		state.phaseEnds = state.t + Config.Match.StopSeconds
+		state.blizzard = false
+		Match.emit(state, "Phase", `Arrived at {Config.StopNames[state.leg] or "siding"}.`)
+	elseif target == "Hearing" then
+		state.phase = "Stop"
+		state.phaseEnds = state.t
+	elseif target == "Travel" then
+		state.phase = "Travel"
+		state.legProgress = 0
+		state.phaseEnds = math.huge
+		Match.emit(state, "Phase", "The Frostline is moving.")
+	elseif target == "EndCrew" then
+		Match.finish(state, "Crew", "Tester ended voyage: Crew wins!")
+	elseif target == "EndTraitors" then
+		Match.finish(state, "Traitors", "Tester ended voyage: Traitors win!")
+	elseif target == "NextVoyage" then
+		MatchService.startVoyage()
+	end
+end
+
+local function snapshotFor(player: Player, state: State): any
+	local meId = humanId(player)
+	local me = state.byId[meId]
+	local crew = {}
+	for _, member in state.members do
+		local revealedTraitor = (me and me.traitor and member.traitor) or state.phase == "Ended"
+		table.insert(crew, {
+			id = member.id,
+			name = member.name,
+			isBot = member.isBot,
+			role = member.role,
+			tread = Config.Treads[member.tread] or "?",
+			treadId = member.tread,
+			coat = Config.Coats[member.coat] or "?",
+			coatId = member.coat,
+			status = member.status,
+			mutineer = member.mutineer,
+			ko = state.t < member.koUntil,
+			car = member.car,
+			traitor = if revealedTraitor then member.traitor else false,
+			votes = 0,
+		})
+	end
+	local tally: { [string]: number } = {}
+	for voter, target in state.votes do
+		local v = state.byId[voter]
+		if v and v.status == "Active" then
+			local weight = if v.role == "Conductor" then Config.Match.ConductorVoteWeight else 1
+			tally[target] = (tally[target] or 0) + weight
+		end
+	end
+	for _, entry in crew do
+		entry.votes = tally[entry.id] or 0
+	end
+
+	local clues = {}
+	for _, clue in state.clues do
+		if clue.discovered then
+			table.insert(clues, {
+				id = clue.id,
+				kind = clue.kind,
+				text = Match.describeClue(state, clue),
+				car = Net.CarNames[clue.car] or "Train",
+				bonus = clue.bonus,
+			})
+		end
+	end
+
+	local phaseLeft = if state.phase == "Ended"
+		then math.max(0, MatchService.intermissionEnds - os.clock())
+		elseif state.phaseEnds == math.huge then 0
+		else math.max(0, state.phaseEnds - state.t)
+
+	local stationName = if state.phase == "Depot"
+		then "Frostline Depot"
+		elseif state.phase == "Ended" then Config.TerminusName
+		else Config.StopNames[state.leg] or "Frostline Siding"
+
+	local humans = math.max(1, #Players:GetPlayers())
+	local bondPct = math.floor(math.min((humans - 1) * Config.Meta.CrewBondPerHuman, Config.Meta.CrewBondCap) * 100)
+
+	return {
+		t = state.t,
+		phase = state.phase,
+		phaseLeft = phaseLeft,
+		leg = state.leg,
+		legs = Config.Match.Legs,
+		legProgress = state.legProgress,
+		station = stationName,
+		route = state.route,
+		branch = state.branch,
+		blizzard = state.blizzard,
+		aurora = state.aurora,
+		rookie = state.rookie,
+		firebox = state.firebox,
+		coalStock = state.coalStock,
+		food = state.food,
+		meat = state.meat,
+		warmth = state.warmth,
+		freeze = state.freeze,
+		freezeLimit = Config.Match.FreezeLimit,
+		engineBroken = state.engineBroken,
+		brakesCut = state.brakesCut,
+		poisoned = state.poisonAt ~= nil,
+		speed = Match.speed(state),
+		bondPct = bondPct,
+		crew = crew,
+		clues = clues,
+		skipVotes = tally.skip or 0,
+		myVote = if me then state.votes[me.id] else nil,
+		winner = state.winner,
+		endReason = state.endReason,
+		result = MatchService.results[player.UserId],
+		me = if me
+			then {
+				id = me.id,
+				role = me.role,
+				roleAbility = Config.Roles[me.role].ability,
+				roleBlurb = Config.Roles[me.role].blurb,
+				abilityLeft = math.max(0, me.abilityReadyAt - state.t),
+				traitor = me.traitor,
+				status = me.status,
+				mutineer = me.mutineer,
+				disarmedLeft = math.max(0, me.disarmedUntil - state.t),
+				sabotageLeft = math.max(0, me.sabotageReadyAt - state.t),
+				snapLeft = math.max(0, me.snapReadyAt - state.t),
+				jobs = me.jobs,
+				cluesFound = me.cluesFound,
+			}
+			else nil,
+	}
+end
+
+function MatchService.broadcastSnapshot()
+	local state = MatchService.state
+	if not state then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		Snapshot:FireClient(player, snapshotFor(player, state))
+	end
+end
+
+-- ---------------------------------------------------------------- client intents
+
+local function handlePromptTriggered(pp: ProximityPrompt, player: Player)
+	local state = MatchService.state
+	if not state then
+		return
+	end
+	local kind = pp:GetAttribute("Kind")
+	if type(kind) ~= "string" then
+		return
+	end
+	if string.sub(kind, 1, 5) == "Menu:" then
+		Notice:FireClient(player, "OpenMenu", string.sub(kind, 6))
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local parent = pp.Parent
+	if not root or not root:IsA("BasePart") or not parent or not parent:IsA("BasePart") then
+		return
+	end
+	if (root.Position - parent.Position).Magnitude > pp.MaxActivationDistance + 8 then
+		return
+	end
+	local member = state.byId[humanId(player)]
+	if not member then
+		return
+	end
+
+	if kind == "Investigate" then
+		local clueId = tonumber(pp:GetAttribute("ClueId"))
+		if clueId and Match.discover(state, clueId, member.id, MatchService.rng, BotBrain) then
+			MetaService.grantXp(player, Config.Meta.XpClue, "clue")
+			Notice:FireClient(player, "Toast", "Clue logged in your manifest!")
+		end
+		return
+	end
+
+	local ok, msg = Match.doTask(state, member.id, kind, nil, MatchService.rng, BotBrain)
+	if not ok then
+		Notice:FireClient(player, "Toast", msg)
+		return
+	end
+	if kind == "Shovel" then
+		MetaService.firstShovel(player)
+	end
+	local count = (humanXpJobs[member.id] or 0) + 1
+	humanXpJobs[member.id] = count
+	if count <= Config.Meta.XpJobCap then
+		MetaService.grantXp(player, Config.Meta.XpJob, Net.JobLabels[kind] or kind)
+	end
+	Notice:FireClient(player, "Toast", `{Net.JobLabels[kind] or kind} complete.`)
+end
+
+local function handleAction(player: Player, kind: any, argA: any, argB: any)
+	local state = MatchService.state
+	if not state or type(kind) ~= "string" then
+		return
+	end
+	local now = os.clock()
+	if now - (lastActionAt[player] or 0) < 0.15 then
+		return
+	end
+	lastActionAt[player] = now
+	local member = state.byId[humanId(player)]
+	if not member then
+		return
+	end
+
+	if kind == "Ping" and type(argA) == "string" then
+		if now - (lastPingAt[player] or 0) < 1.2 then
+			return
+		end
+		lastPingAt[player] = now
+		local targetId = if type(argB) == "string" then argB else nil
+		Match.ping(state, member.id, argA, targetId)
+	elseif kind == "Vote" and type(argA) == "string" then
+		if Match.castVote(state, member.id, argA) then
+			Notice:FireClient(player, "Toast", "Vote recorded.")
+			MatchService.broadcastSnapshot()
+		end
+	elseif kind == "Ability" then
+		local targetId = if type(argA) == "string" then argA else nil
+		local ok, msg = Match.useAbility(state, member.id, targetId, MatchService.rng, BotBrain)
+		Notice:FireClient(player, "Toast", if ok then `{msg} used!` else msg)
+	elseif kind == "Strike" then
+		if now - (lastStrikeAt[player] or 0) < Config.Match.StrikeCooldown then
+			return
+		end
+		lastStrikeAt[player] = now
+		local myPos = bodyPosition(member)
+		if not myPos then
+			return
+		end
+		local nearest: Member? = nil
+		local bestDist = Config.Match.StrikeRange + 2
+		for _, other in state.members do
+			if other.id ~= member.id and Match.isActive(state, other) then
+				local pos = bodyPosition(other)
+				if pos then
+					local dist = (pos - myPos).Magnitude
+					if dist <= bestDist then
+						bestDist = dist
+						nearest = other
+					end
+				end
+			end
+		end
+		if not nearest then
+			Notice:FireClient(player, "Toast", "Nobody within strike range.")
+			return
+		end
+		local result = Match.strike(state, member.id, nearest.id)
+		Notice:FireClient(player, "Toast", result.msg)
+	elseif kind == "Sabotage" and type(argA) == "string" then
+		if not member.traitor then
+			return
+		end
+		local car = if argA == "Engine" then 1 elseif argA == "Brakes" then 5 else 3
+		local myPos = bodyPosition(member)
+		if not myPos or World.carAt(myPos) ~= car then
+			Notice:FireClient(player, "Toast", `Go to the {Net.CarNames[car]} to sabotage that.`)
+			return
+		end
+		if state.watchHook and state.watchHook(state, car, member.id) then
+			Notice:FireClient(player, "Toast", "Someone is watching! Wait until you are alone.")
+			return
+		end
+		local ok, msg = Match.sabotage(state, member.id, argA, MatchService.rng)
+		Notice:FireClient(player, "Toast", msg)
+		if ok then
+			humanSabotages[member.id] = (humanSabotages[member.id] or 0) + 1
+			MetaService.grantXp(player, Config.Meta.XpSabotage, "sabotage")
+		end
+	elseif kind == "ColdSnap" then
+		if not member.traitor then
+			return
+		end
+		local myPos = bodyPosition(member)
+		if not myPos then
+			return
+		end
+		local car = World.carAt(myPos)
+		local victim: Member? = nil
+		local bestDist = 14
+		for _, other in state.members do
+			if not other.traitor and Match.isActive(state, other) then
+				local pos = bodyPosition(other)
+				if pos then
+					local dist = (pos - myPos).Magnitude
+					if dist <= bestDist then
+						bestDist = dist
+						victim = other
+					end
+				end
+			end
+		end
+		if not victim then
+			Notice:FireClient(player, "Toast", "Get closer to an isolated crewmate.")
+			return
+		end
+		if Match.carOccupants(state, car, victim.id) > 0 then
+			Notice:FireClient(player, "Toast", "Too many witnesses nearby!")
+			return
+		end
+		local _ok, msg = Match.coldSnap(state, member.id, victim.id, MatchService.rng)
+		Notice:FireClient(player, "Toast", msg)
+	elseif kind == "SetRoute" and type(argA) == "string" then
+		local profile = Profiles.get(player)
+		if argA == "Junction" and profile and not Meta.junctionUnlocked(Config, profile, Profiles.now()) then
+			Notice:FireClient(
+				player,
+				"Toast",
+				`Junction Route unlocks at Day {Config.Meta.JunctionDay} + {Config.Meta.JunctionVoyages} voyages.`
+			)
+			return
+		end
+		MatchService.routeOverride = if argA == "Junction" then "Junction" else "Classic"
+		Notice:FireClient(player, "Toast", `Next voyage route: {MatchService.routeOverride}.`)
+	end
+end
+
+-- ---------------------------------------------------------------- lifecycle
+
+local function onPlayerAdded(player: Player)
+	Profiles.load(player)
+	player.CharacterAdded:Connect(function()
+		task.defer(function()
+			local state = MatchService.state
+			local member = if state then state.byId[humanId(player)] else nil
+			applyPlayerCharacter(player, member)
+			if member and member.status == "Brig" then
+				teleportPlayer(player, World.brigCenter)
+			else
+				teleportPlayer(player, Vector3.new(World.carX(1) + 6, World.FloorY + 3, -2))
+			end
+		end)
+	end)
+	local state = MatchService.state
+	if state and state.phase ~= "Ended" then
+		local member = Match.addHuman(state, humanId(player), player.DisplayName)
+		if member then
+			local model = botModels[member.id]
+			if model then
+				model:Destroy()
+				botModels[member.id] = nil
+			end
+			applyPlayerCharacter(player, member)
+		end
+	end
+	dressCabinShelf()
+	MetaService.sync(player)
+end
+
+local function onPlayerRemoving(player: Player)
+	Profiles.save(player)
+	Profiles.forget(player)
+	lastActionAt[player] = nil
+	lastStrikeAt[player] = nil
+	lastPingAt[player] = nil
+	local state = MatchService.state
+	if state then
+		Match.removeHuman(state, humanId(player))
+	end
+	dressCabinShelf()
+end
+
+function MatchService.init()
+	findBunker()
+	MetaService.onCosmetics = function(player: Player)
+		MetaService.dress(player)
+		dressCabinShelf()
+	end
+	Action.OnServerEvent:Connect(handleAction)
+	ProximityPromptService.PromptTriggered:Connect(handlePromptTriggered)
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, player in Players:GetPlayers() do
+		onPlayerAdded(player)
+	end
+	MatchService.startVoyage()
+
+	task.spawn(function()
+		local accumulator = 0
+		while true do
+			local dt = task.wait(0.25)
+			local state = MatchService.state
+			if state then
+				state.aurora = MetaService.aurora()
+				if state.phase ~= "Ended" then
+					Match.tick(state, dt, MatchService.rng, BotBrain)
+					local currentPhase: string = state.phase
+					if currentPhase ~= lastPhase then
+						local oldPhase = lastPhase
+						lastPhase = currentPhase
+						if currentPhase == "Hearing" then
+							for _, player in Players:GetPlayers() do
+								local member = state.byId[humanId(player)]
+								if member and member.status == "Active" then
+									teleportPlayer(player, Vector3.new(World.carX(3), World.FloorY + 3, 0))
+								end
+							end
+						elseif currentPhase == "Ended" then
+							finishVoyage(state)
+						elseif oldPhase == "Hearing" and currentPhase == "Travel" then
+							for _, player in Players:GetPlayers() do
+								local member = state.byId[humanId(player)]
+								if member and member.status == "Brig" then
+									teleportPlayer(player, World.brigCenter)
+								end
+							end
+						end
+					end
+					if state.leg > lastLeg then
+						lastLeg = state.leg
+						for _, player in Players:GetPlayers() do
+							MetaService.grantXp(player, Config.Meta.XpLeg, `leg {state.leg}`)
+						end
+					end
+					if
+						state.phase == "Stop"
+						and state.phaseEnds - state.t <= Config.Match.HornWarning
+						and hornSentFor ~= state.leg
+					then
+						hornSentFor = state.leg
+						Notice:FireAllClients("Horn", "Boarding horn! 10 seconds to departure.")
+					end
+				elseif os.clock() >= MatchService.intermissionEnds then
+					MatchService.startVoyage()
+				end
+
+				-- rescue players who glitch out of bounds
+				local platformOpen = state.phase == "Depot" or state.phase == "Stop" or state.phase == "Hearing"
+				for _, player in Players:GetPlayers() do
+					local character = player.Character
+					local root = character and character:FindFirstChild("HumanoidRootPart")
+					if root and root:IsA("BasePart") and not World.insideBounds(root.Position, platformOpen) then
+						teleportPlayer(player, Vector3.new(World.carX(3), World.FloorY + 3, 0))
+					end
+				end
+
+				processEvents(state)
+				syncClues(state)
+				updateBotRigs(state)
+				updateWorldVisuals(state)
+
+				accumulator += dt
+				if accumulator >= 0.25 then
+					accumulator = 0
+					MatchService.broadcastSnapshot()
+				end
+			end
+		end
+	end)
+end
+
+return MatchService
