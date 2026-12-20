@@ -1,0 +1,87 @@
+--!strict
+-- Enemy scaling, wave composition, boss stats, rewards and the swing roll.
+
+local Combat = {}
+
+export type Enemy = { kind: string, hp: number, dmg: number, speed: number, scrap: number, xp: number, size: number }
+
+function Combat.enemy(kind: string, wave: number, cfg: any): Enemy
+	local def = cfg.Enemies[kind]
+	local g = 1 + cfg.Waves.HpGrowth * (wave - 1)
+	return {
+		kind = kind,
+		hp = math.floor(def.hp * g),
+		dmg = math.floor(def.dmg * (1 + 0.08 * (wave - 1))),
+		speed = def.speed,
+		scrap = def.scrap + math.floor(wave / 12),
+		xp = def.xp + math.floor(wave / 3),
+		size = def.size,
+	}
+end
+
+function Combat.isBossWave(wave: number, cfg: any): boolean
+	return wave % cfg.Waves.BossEvery == 0
+end
+
+-- Kinds to spawn for a wave. headcount = humans + bots in the squad.
+function Combat.wave(wave: number, headcount: number, cfg: any): { string }
+	local w = cfg.Waves
+	local n = w.BaseCount + math.floor(wave * w.CountGrowth + (headcount - 1) * w.HeadcountExtra)
+	local kinds: { string } = {}
+	for i = 1, n do
+		if wave >= 3 and i % 4 == 0 then
+			table.insert(kinds, "brute")
+		elseif wave >= 2 and i % 3 == 0 then
+			table.insert(kinds, "imp")
+		else
+			table.insert(kinds, "golem")
+		end
+	end
+	return kinds
+end
+
+function Combat.boss(tier: number, headcount: number, cfg: any): { hp: number, dmg: number, name: string, ore: string }
+	local b = cfg.Bosses[math.clamp(tier, 1, #cfg.Bosses)]
+	return {
+		hp = math.floor(b.hp * (1 + 0.35 * (headcount - 1))),
+		dmg = b.dmg,
+		name = b.name,
+		ore = b.ore,
+	}
+end
+
+-- Mini-boss that appears every BossEvery waves inside the Wave Pit.
+function Combat.pitBoss(wave: number, headcount: number, cfg: any): number
+	return math.floor(Combat.boss(1, headcount, cfg).hp * (1 + cfg.Waves.HpGrowth * (wave - 1)) * 0.5)
+end
+
+function Combat.pitBossReward(wave: number, cfg: any): (number, number)
+	return cfg.BossReward.PitScrap + 2 * wave, cfg.BossReward.PitXp + 4 * wave
+end
+
+function Combat.bossReward(tier: number, cfg: any): (number, number)
+	return cfg.BossReward.Scrap * tier, cfg.BossReward.Xp * tier
+end
+
+function Combat.waveClear(wave: number, cfg: any): (number, number)
+	return cfg.Waves.ClearScrap * wave, cfg.Waves.ClearXp * wave
+end
+
+function Combat.coopMult(humans: number, cfg: any): number
+	return math.min(cfg.Coop.MaxMult, 1 + cfg.Coop.PerExtraHuman * math.max(0, humans - 1))
+end
+
+-- One swing against one target. roll in [0,1).
+function Combat.hit(damage: number, crit: number, roll: number, cfg: any): (number, boolean)
+	if roll < crit then
+		return damage * cfg.Swing.CritMult, true
+	end
+	return damage, false
+end
+
+-- Run loot lost on death: only the unbanked part, never gear.
+function Combat.deathLoss(unbanked: number, cfg: any): number
+	return math.floor(unbanked * cfg.Waves.DeathLoss)
+end
+
+return Combat
