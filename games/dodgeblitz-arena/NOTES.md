@@ -35,4 +35,13 @@
 - Remotes and the GameState folder live in `default.project.json`, so they exist before any script runs.
 
 ## Status
-See the git log. Next steps are tracked at the bottom of this file.
+Playable prototype complete and passing `bash scripts/check.sh` (3081 ms, 38/38 Lune tests).
+- `src/shared/Config.luau` + `src/shared/Sim/*`: catch netcode, Bézier trajectories, bot brain, round rules, economy, progression, profile, trade, crew, pacing & session models.
+- `src/server/*`: `Main`, `Ctx` (typed hooks), `Net`, `WorldClock`, `Arena` (Hub, Neon Yard, Skyway), `Fighters`, `Balls`, `Bots`, `Match`, `Meta`, `Tester`.
+- `src/client/*`: `Main`, `Ui`, `Fx` (ghost balls, lock-on, hit-stop, bot animation), `Controls` (≥ 56 px mobile buttons + KB/M/gamepad), `Hud`, `Menus`, `TesterPanel`.
+- `build/dodgeblitz-arena.rbxl`, `README.md`, and `REPORT.md` generated.
+
+## Next steps (after first Studio playtest)
+- Tune Skyway `PrismaticConstraint` servo speed and bot gap-jumping feel if needed.
+- Add synthesized / built-in hit, catch, parry, and KO sound cues.
+- Collapse top HUD bar for narrow portrait viewports (< 520 px wide).

@@ -1,14 +1,34 @@
 # Dodgeblitz Arena
 
-Roblox prototype. This folder is the source of truth (a Rojo project); the place file is built from it.
+Original Roblox dodgeball brawler built as a Rojo project (`build/dodgeblitz-arena.rbxl` is generated from `src/` and `default.project.json`).
 
 ## Play it
-1. `bash scripts/check.sh` builds `build/dodgeblitz-arena.rbxl` and runs every check.
-2. Double-click `build/dodgeblitz-arena.rbxl` to open it in Roblox Studio, then press Play (F5).
-3. Multiplayer: Test tab > Clients and Servers. Phone: Test tab > Device emulator.
+1. Run `bash scripts/check.sh` to format-check, lint, type-check, build `build/dodgeblitz-arena.rbxl`, and run all Lune specs.
+2. Double-click `C:\Users\Stream\Projects\_Roblox\dodgeblitz-arena\build\dodgeblitz-arena.rbxl` to open it in Roblox Studio, then press **Play (F5)**.
+3. Multiplayer: **Test > Clients and Servers** (2–4 players).
+4. Phone layout: **Test > Device Emulator** (all touch buttons are ≥ 56 px).
 
-## Develop
-- Tools come from rokit (`~/.rokit/bin`): rojo, lune, selene, stylua, luau-lsp.
-- Optional live sync: `rojo serve`, plus the Rojo Studio plugin (`rojo plugin install`).
-- `src/shared` maps to ReplicatedStorage.Shared, `src/server` to ServerScriptService.Server, `src/client` to StarterPlayerScripts.Client.
-- Pure game logic lives in `src/shared/Sim`; Lune specs in `tests/` cover it.
+## Controls
+- **Throw:** Left-click / `E` / `R2` / **THROW** button
+- **Catch / Parry:** Right-click / `F` / `L2` / **CATCH** button
+- **Curve / Lob cycle:** `Q` / `L1` / **STRAIGHT** button
+- **Dash (with i-frames):** `LeftShift` / `B` / **DASH** button
+- **Ball-Up (Cannonball):** `C` / `Y` / **BALL UP** button
+- **Fake throw:** `R` / `X` / **FAKE** button
+- **Pass to teammate:** `G` / `R1` / **PASS** button
+- **Hub Menu:** **HUB MENU** button or walk up to a hub stall (`E`)
+- **Tester Panel (Studio only):** `F2` or **TEST (F2)** button
+
+## Architecture
+- `src/shared/Config.luau` — all tunables (catch windows, ball stats, bot skills, unlocks, economy, catalog, crews).
+- `src/shared/Sim/` — pure Luau simulation modules tested under Lune (no Roblox globals): `Catch`, `Trajectory`, `BotBrain`, `Round`, `MatchSim`, `Economy`, `Profile`, `Progression`, `Trade`, `Crew`, `Pacing`, `Session`, `Rng`.
+- `src/server/` — authoritative server: `Main`, `Ctx`, `Net`, `WorldClock`, `Arena`, `Fighters`, `Balls`, `Bots`, `Match`, `Meta`, `Tester`.
+- `src/client/` — local FX, prediction, UI and input: `Main`, `Ui`, `Fx`, `Controls`, `Hud`, `Menus`, `TesterPanel`.
+- `tests/` — Lune specs: `signature`, `pacing`, `economy`, `meta`, `place`.
+
+## Modes & Retention Hooks
+- **3v3 Brawl** (3 min, first to 20 KOs, sudden-death overtime) and **8-player Scramble** FFA.
+- **Arenas:** Neon Yard (default) and **Skyway** (moving `PrismaticConstraint` platforms over a void, unlocks Day 5).
+- **Special balls:** Fuse Bomb, Snare Cage, Grav Well, Rail Sniper, Boomerang, plus Cannonball (Ball-Up ally throw).
+- **Ping-tolerant netcode:** `0.10 + 0.5 × min(RTT, 0.18)` s late grace; deterministic client ghost trajectories.
+- **Meta:** Sparks, level/unlock track with prestige stars, win-streak auras, rookie bracket (first 5 rounds), overnight Lockboxes, rotating 2-hour Bazaar merchant, hourly Ball Frenzy / Mutation Surge events, weekly remix + catch chest, rare ball mutations with pity timer, player-to-player + bot-bid trading (5% tax), crews with custom banners, Studio-stubbed cosmetic purchases.
