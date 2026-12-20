@@ -1,0 +1,1198 @@
+--!strict
+-- Where fights happen: training dummies in the hub, the co-op Wave Pit, the Boss Gate and
+-- the Duel Ring. Bots fill every empty slot (squad allies, a rival duelist) and every
+-- NPC runs the pure BotBrain from Sim. Only unbanked Pit loot is ever at risk.
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Blueprint = require(Shared.Sim.Blueprint)
+local BotBrain = require(Shared.Sim.BotBrain)
+local Combat = require(Shared.Sim.Combat)
+local Events = require(Shared.Sim.Events)
+local Progression = require(Shared.Sim.Progression)
+local Rng = require(Shared.Sim.Rng)
+local Ctx = require(script.Parent.Ctx)
+
+type Fighter = any
+
+local Arenas = {}
+
+type PState = { ctx: string, unbanked: number, dummyKills: number }
+local pstate: { [Player]: PState } = {}
+local rng = Random.new()
+local botRng = Rng.new(os.time())
+local botNameIx = 0
+
+type Brain = { f: Fighter, role: "ally" | "enemy" | "duelist", nextThink: number, strafe: number }
+local brains: { Brain } = {}
+
+type Tele = { ctx: string, pos: Vector3, r: number, untilT: number }
+local teles: { Tele } = {}
+
+local ENEMY_LOOK: { [string]: { color: Color3, horns: boolean, mat: Enum.Material } } = {
+	golem = { color = Color3.fromRGB(120, 110, 100), horns = false, mat = Enum.Material.Slate },
+	imp = { color = Color3.fromRGB(255, 110, 50), horns = true, mat = Enum.Material.SmoothPlastic },
+	brute = { color = Color3.fromRGB(80, 86, 98), horns = true, mat = Enum.Material.DiamondPlate },
+	dummy = { color = Color3.fromRGB(196, 160, 110), horns = false, mat = Enum.Material.Wood },
+}
+
+-- ── player context ─────────────────────────────────────────────────────────────
+
+local function ps(player: Player): PState
+	local s = pstate[player]
+	if not s then
+		s = { ctx = "hub", unbanked = 0, dummyKills = 0 }
+		pstate[player] = s
+	end
+	return s
+end
+
+function Arenas.ctxOf(player: Player): string
+	return ps(player).ctx
+end
+
+function Arenas.unbanked(player: Player): number
+	return ps(player).unbanked
+end
+
+local function setCtx(player: Player, ctx: string, side: string?)
+	ps(player).ctx = ctx
+	local f = Ctx.Fighters.playerFighter(player)
+	if f then
+		f.ctx = ctx
+		f.side = side or "hero"
+	end
+	Ctx.Store.markDirty(player)
+end
+
+local function teleport(player: Player, pos: Vector3, lookAt: Vector3?)
+	local char = player.Character
+	if char then
+		local at = pos + Vector3.new(0, 4, 0)
+		local look = lookAt or (at + Vector3.new(0, 0, -1))
+		char:PivotTo(CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z)))
+	end
+end
+
+local function heal(player: Player)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 then
+		hum.Health = hum.MaxHealth
+	end
+end
+
+function Arenas.placeOnSpawn(player: Player, char: Model)
+	setCtx(player, "hub")
+	local p = Ctx.World.Spawn + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-2, 2))
+	char:PivotTo(CFrame.lookAt(p, Vector3.new(0, p.Y, 0)))
+end
+
+local function bank(player: Player): number
+	local s = ps(player)
+	local n = s.unbanked
+	if n > 0 then
+		Ctx.Store.addScrap(player, n)
+		s.unbanked = 0
+	end
+	return n
+end
+
+local function feverOn(): boolean
+	local on = Events.fever(Ctx.Store.now(), Config, Ctx.Systems.feverForcedUntil())
+	return on
+end
+
+-- ── NPC construction ───────────────────────────────────────────────────────────
+
+local function npc(o: {
+	kind: string,
+	name: string,
+	color: Color3,
+	pos: Vector3,
+	hp: number,
+	speed: number,
+	scale: number?,
+	horns: boolean?,
+	mat: Enum.Material?,
+	side: string,
+	ctx: string,
+	stats: any,
+	dmgMult: number?,
+	knockTaken: number?,
+	role: "ally" | "enemy" | "duelist" | nil,
+	onDeath: ((f: Fighter, killer: Fighter?) -> ())?,
+	data: { [string]: any }?,
+}): Fighter
+	local model, root, hum = Ctx.Weapons.rig({
+		name = o.name,
+		color = o.color,
+		scale = o.scale,
+		pos = o.pos,
+		hp = o.hp,
+		speed = o.speed,
+		material = o.mat,
+		horns = o.horns,
+	})
+	model.Parent = Ctx.World.actors
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+	local f = Ctx.Fighters.new({
+		kind = o.kind,
+		name = o.name,
+		model = model,
+		root = root,
+		hum = hum,
+		side = o.side,
+		ctx = o.ctx,
+		stats = o.stats,
+		dmgMult = o.dmgMult,
+		knockTaken = o.knockTaken,
+		onDeath = function(dead, killer)
+			local cb = o.onDeath
+			if cb then
+				cb(dead, killer)
+			end
+			-- Corpse sinks and fades, then goes away.
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Material = Enum.Material.Neon
+					d.Transparency = 0.4
+				end
+			end
+			task.delay(1.2, function()
+				if model.Parent then
+					Ctx.Fighters.remove(dead)
+				end
+			end)
+		end,
+		data = o.data,
+	})
+	if o.role then
+		table.insert(brains, { f = f, role = o.role, nextThink = 0, strafe = 1 })
+	end
+	return f
+end
+
+local function nextBotName(): string
+	botNameIx += 1
+	local names = Config.Bots.Names
+	return names[(botNameIx - 1) % #names + 1]
+end
+
+-- A bot with its own budget-valid build, like a player would forge.
+local function botFighter(
+	level: number,
+	day: number,
+	budgetMult: number,
+	pos: Vector3,
+	side: string,
+	ctx: string,
+	role: "ally" | "duelist",
+	onDeath: ((f: Fighter, killer: Fighter?) -> ())?
+): Fighter
+	local budget = Progression.budget(level, Config)
+	budget = { weight = budget.weight * budgetMult, power = math.floor(budget.power * budgetMult) }
+	local _, allowed = Progression.unlocked(level, day, Config)
+	local bp = Blueprint.botBuild(botRng, Config, budget, allowed)
+	local mats = { "iron", "copper", "iron" }
+	local material = mats[rng:NextInteger(1, #mats)]
+	local stats = Blueprint.stats(bp, Config, Ctx.Weapons.mods(material, "none"))
+	local hue = rng:NextNumber()
+	local name = nextBotName()
+	local f = npc({
+		kind = role,
+		name = (if role == "ally" then "[BOT] " else "[RIVAL] ") .. name,
+		color = Color3.fromHSV(hue, 0.45, 0.85),
+		pos = pos,
+		hp = 100 + 5 * (level - 1),
+		speed = 19,
+		side = side,
+		ctx = ctx,
+		stats = stats,
+		dmgMult = if role == "ally" then Config.Bots.AllyDpsMult else 1,
+		role = role,
+		onDeath = onDeath,
+	})
+	local weapon, grip = Ctx.Weapons.build(bp, { material = material, mutation = "none" })
+	if weapon and grip then
+		Ctx.Weapons.attach(f.model, f.root, weapon, grip, nil)
+	end
+	return f
+end
+
+local function mobStats(dmg: number, size: number): any
+	return {
+		damage = dmg,
+		cooldown = 1.25,
+		reach = 3 + 2.2 * size,
+		knock = 16 * size,
+		thrust = 0,
+		magnet = 0,
+		arcs = 0,
+		whirl = false,
+		crit = 0,
+		burn = 0,
+		tags = {},
+	}
+end
+
+-- ── boss slam telegraph ────────────────────────────────────────────────────────
+
+local function slam(boss: Fighter, at: Vector3, radius: number, dmg: number)
+	local t = Config.BossReward.Telegraph
+	local disc = Instance.new("Part")
+	disc.Name = "Telegraph"
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Anchored = true
+	disc.CanCollide = false
+	disc.CanQuery = false
+	disc.CanTouch = false
+	disc.Material = Enum.Material.Neon
+	disc.Color = Color3.fromRGB(255, 40, 40)
+	disc.Transparency = 0.45
+	disc.Size = Vector3.new(0.3, radius * 2, radius * 2)
+	local ground = Vector3.new(at.X, boss.root.Position.Y - boss.root.Size.Y / 2 - boss.hum.HipHeight + 0.2, at.Z)
+	disc.CFrame = CFrame.new(ground) * CFrame.Angles(0, 0, math.rad(90))
+	disc.Parent = Ctx.World.fx
+	local tele: Tele = { ctx = boss.ctx, pos = ground, r = radius, untilT = os.clock() + t }
+	table.insert(teles, tele)
+	Ctx.Net.pushAll("telegraph", { p = ground, r = radius, t = t })
+	task.delay(t, function()
+		disc.Transparency = 0.1
+		disc.Color = Color3.fromRGB(255, 180, 80)
+		Debris:AddItem(disc, 0.25)
+		local idx = table.find(teles, tele)
+		if idx then
+			table.remove(teles, idx)
+		end
+		if boss.dead then
+			return
+		end
+		Ctx.Net.pushAll("shock", { p = ground, r = radius })
+		for _, o in Ctx.Fighters.list(boss.ctx) do
+			if Ctx.Fighters.hostile(boss, o) then
+				local off = o.root.Position - ground
+				if Vector3.new(off.X, 0, off.Z).Magnitude <= radius then
+					local dir = Vector3.new(off.X, 0, off.Z)
+					dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.xAxis
+					Ctx.Fighters.damage(o, dmg, boss, dir, 55, false)
+				end
+			end
+		end
+	end)
+end
+
+local function inDanger(f: Fighter): Tele?
+	for _, t in teles do
+		if t.ctx == f.ctx then
+			local off = f.root.Position - t.pos
+			if Vector3.new(off.X, 0, off.Z).Magnitude < t.r + 1.5 then
+				return t
+			end
+		end
+	end
+	return nil
+end
+
+-- ── brains ─────────────────────────────────────────────────────────────────────
+
+local function flat(v: Vector3): Vector3
+	local h = Vector3.new(v.X, 0, v.Z)
+	return if h.Magnitude > 1e-3 then h.Unit else Vector3.zAxis
+end
+
+local function nearestHostile(f: Fighter): (Fighter?, number)
+	local best, bestD = nil, math.huge
+	for _, o in Ctx.Fighters.list(f.ctx) do
+		if Ctx.Fighters.hostile(f, o) and o.kind ~= "dummy" then
+			local d = (o.root.Position - f.root.Position).Magnitude
+			if d < bestD then
+				best, bestD = o, d
+			end
+		end
+	end
+	return best, bestD
+end
+
+local function nearestHuman(f: Fighter): Fighter?
+	local best, bestD = nil, math.huge
+	for _, o in Ctx.Fighters.list(f.ctx) do
+		if o.player and o.side == f.side then
+			local d = (o.root.Position - f.root.Position).Magnitude
+			if d < bestD then
+				best, bestD = o, d
+			end
+		end
+	end
+	return best
+end
+
+local function face(f: Fighter, at: Vector3)
+	local p = f.root.Position
+	f.root.CFrame = CFrame.lookAt(p, Vector3.new(at.X, p.Y, at.Z))
+end
+
+local function think(b: Brain, now: number)
+	local f = b.f
+	if now < f.stunUntil then
+		return
+	end
+	local target, dist = nearestHostile(f)
+	local tele = if f.side ~= "mob" then inDanger(f) else nil
+	if f.kind == "boss" and target and now >= (f.data.nextSlam or 0) then
+		f.data.nextSlam = now + Config.BossReward.SlamEvery * rng:NextNumber(0.85, 1.15)
+		slam(f, target.root.Position, Config.BossReward.SlamRadius * (f.data.slamScale or 1), f.stats.damage * 1.4)
+		if (f.data.tier or 1) >= 3 then
+			local other = nearestHuman(f)
+			if other then
+				task.delay(0.6, slam, f, other.root.Position + Vector3.new(6, 0, 6), 9, f.stats.damage)
+			end
+		end
+	end
+	local action = BotBrain.decide({
+		hp = f.hum.Health,
+		maxHp = f.hum.MaxHealth,
+		dist = if target then dist - (target.root.Size.X / 2) else nil,
+		reach = f.stats.reach,
+		ready = now - f.lastSwing >= f.stats.cooldown,
+		boostReady = now - f.lastBoost >= Config.Swing.BoostCooldown,
+		hasBoost = (f.stats.thrust or 0) > 0,
+		danger = tele ~= nil,
+		role = b.role,
+		roll = rng:NextNumber(),
+	})
+	local pos = f.root.Position
+	if action == "dodge" and tele then
+		f.hum:MoveTo(tele.pos + flat(pos - tele.pos) * (tele.r + 5))
+	elseif action == "idle" then
+		local buddy = if b.role == "ally" then nearestHuman(f) else nil
+		if buddy then
+			local side = if f.id % 2 == 0 then 1 else -1
+			f.hum:MoveTo(buddy.root.Position + buddy.root.CFrame.RightVector * 5 * side)
+		end
+	elseif target then
+		local tpos = target.root.Position
+		if action == "swing" then
+			face(f, tpos)
+			Ctx.Fighters.swing(f)
+		elseif action == "boost" then
+			face(f, tpos)
+			Ctx.Fighters.boost(f)
+		elseif action == "retreat" then
+			f.hum:MoveTo(pos + flat(pos - tpos) * 12)
+		elseif action == "strafe" then
+			if rng:NextNumber() < 0.2 then
+				b.strafe = -b.strafe
+			end
+			local perp = flat(tpos - pos):Cross(Vector3.yAxis)
+			f.hum:MoveTo(pos + perp * 6 * b.strafe)
+		else
+			-- chase: stop just inside reach so swings land.
+			f.hum:MoveTo(tpos + flat(pos - tpos) * math.max(1.5, f.stats.reach * 0.6))
+		end
+		-- Specials for bots with gear that rewards them.
+		if
+			b.role ~= "enemy"
+			and dist < f.stats.reach + 2
+			and now - f.lastSpecial > Config.Swing.SpecialCooldown + 2
+			and rng:NextNumber() < 0.15
+		then
+			Ctx.Fighters.special(f)
+		end
+	end
+end
+
+-- ── hub training dummies (tutorial step 0) ─────────────────────────────────────
+
+local function spawnDummy(i: number)
+	local pos = Ctx.World.Dummies[i]
+	local e = Config.Enemies.dummy
+	local look = ENEMY_LOOK.dummy
+	local f = npc({
+		kind = "dummy",
+		name = "Training Dummy",
+		color = look.color,
+		pos = pos,
+		hp = e.hp,
+		speed = 0,
+		mat = look.mat,
+		side = "mob",
+		ctx = "hub",
+		stats = mobStats(0, 1),
+		knockTaken = 0.3,
+		onDeath = function(_f, killer)
+			local p = killer and killer.player
+			if p then
+				Ctx.Store.addScrap(p, e.scrap)
+				Ctx.Store.addXp(p, e.xp)
+				Ctx.Net.push(p, "loot", { p = pos + Vector3.new(0, 4, 0), s = e.scrap, x = e.xp })
+				local s = ps(p)
+				s.dummyKills += 1
+				local d = Ctx.Store.get(p)
+				if d and d.tutorial == 0 and s.dummyKills >= Config.Onboarding.DummyCount then
+					d.tutorial = 1
+					Ctx.Net.push(p, "win", { text = "TRAINING COMPLETE!", sub = "Now forge a Rocket Hammer" })
+				end
+			end
+			task.delay(2.5, spawnDummy, i)
+		end,
+	})
+	f.root.Anchored = false
+	f.hum.WalkSpeed = 0
+	f.hum.JumpPower = 0
+end
+
+-- ── Wave Pit ───────────────────────────────────────────────────────────────────
+
+type Pit = {
+	active: boolean,
+	wave: number,
+	members: { [Player]: boolean },
+	bots: { Fighter },
+	mobs: { Fighter },
+	phase: string,
+	phaseUntil: number,
+	queue: { string },
+	nextSpawn: number,
+}
+local pit: Pit = {
+	active = false,
+	wave = 0,
+	members = {},
+	bots = {},
+	mobs = {},
+	phase = "idle",
+	phaseUntil = 0,
+	queue = {},
+	nextSpawn = 0,
+}
+
+local function members(set: { [Player]: boolean }): { Player }
+	local out = {}
+	for p in set do
+		if p.Parent then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+local function pitMult(): (number, number)
+	local humans = #members(pit.members)
+	local coop = Combat.coopMult(humans, Config)
+	return coop * (if feverOn() then Config.Events.FeverScrapMult else 1), coop
+end
+
+local function pitReward(scrap: number, xp: number, at: Vector3?)
+	local sm, xm = pitMult()
+	for _, p in members(pit.members) do
+		local s = ps(p)
+		local sc = math.max(1, math.floor(scrap * sm + 0.5))
+		s.unbanked += sc
+		Ctx.Store.addXp(p, xp * xm)
+		if at then
+			Ctx.Net.push(p, "loot", { p = at, s = sc, x = math.floor(xp * xm) })
+		end
+		Ctx.Store.markDirty(p)
+	end
+end
+
+local function anchorLevel(): (number, number)
+	local lv, day = 1, 1
+	for _, p in members(pit.members) do
+		lv = math.max(lv, Ctx.Store.level(p))
+		day = math.max(day, Ctx.Store.day(p))
+	end
+	return lv, day
+end
+
+local function fillSquad()
+	for i = #pit.bots, 1, -1 do
+		if pit.bots[i].dead then
+			table.remove(pit.bots, i)
+		end
+	end
+	local humans = #members(pit.members)
+	local want = math.max(0, Config.Waves.SquadSize - humans)
+	local lv, day = anchorLevel()
+	while #pit.bots < want do
+		local pos = Ctx.World.arenaPoint("pit", rng, 2) + Vector3.new(0, 0, 8)
+		table.insert(pit.bots, botFighter(lv, day, 1, pos, "hero", "pit", "ally", nil))
+	end
+	while #pit.bots > want do
+		local b = table.remove(pit.bots) :: Fighter
+		Ctx.Fighters.remove(b)
+	end
+	for _, b in pit.bots do
+		b.hum.Health = b.hum.MaxHealth
+	end
+end
+
+local function spawnMob(kind: string)
+	local humans = #members(pit.members)
+	local headcount = math.max(Config.Waves.SquadSize, humans)
+	local _ = headcount
+	local e = Combat.enemy(kind, pit.wave, Config)
+	local def = Config.Enemies[kind]
+	local look = ENEMY_LOOK[kind]
+	local pos = Ctx.World.arenaPoint("pit", rng, Ctx.World.Arenas.pit.radius - 14)
+	local f = npc({
+		kind = "mob",
+		name = def.name,
+		color = look.color,
+		pos = pos,
+		hp = e.hp,
+		speed = e.speed,
+		scale = e.size,
+		horns = look.horns,
+		mat = look.mat,
+		side = "mob",
+		ctx = "pit",
+		stats = mobStats(e.dmg, e.size),
+		knockTaken = 1 / e.size,
+		role = "enemy",
+		data = { windUp = 0.45 },
+		onDeath = function(dead)
+			pitReward(e.scrap, e.xp, dead.root.Position + Vector3.new(0, 3, 0))
+		end,
+	})
+	table.insert(pit.mobs, f)
+end
+
+local function spawnPitBoss()
+	local humans = #members(pit.members)
+	local hp = Combat.pitBoss(pit.wave, math.max(1, humans), Config)
+	local b = Config.Bosses[1]
+	local f = npc({
+		kind = "boss",
+		name = b.name .. " (Pit)",
+		color = Color3.fromRGB(b.color[1], b.color[2], b.color[3]),
+		pos = Ctx.World.arenaPoint("pit", rng, 20),
+		hp = hp,
+		speed = 10,
+		scale = 2.2,
+		horns = true,
+		mat = Enum.Material.CrackedLava,
+		side = "mob",
+		ctx = "pit",
+		stats = mobStats(b.dmg, 2.2),
+		knockTaken = 0.12,
+		role = "enemy",
+		data = { windUp = 0.6, nextSlam = os.clock() + 3, slamScale = 0.8, tier = 1 },
+		onDeath = function(dead)
+			local sc, xp = Combat.pitBossReward(pit.wave, Config)
+			pitReward(sc, xp, dead.root.Position + Vector3.new(0, 6, 0))
+			for _, p in members(pit.members) do
+				Ctx.Net.push(p, "win", { text = "PIT BOSS DOWN!", sub = "Checkpoint reached" })
+			end
+		end,
+	})
+	table.insert(pit.mobs, f)
+	Ctx.Net.pushAll("bossbar", { m = f.model, name = f.name })
+end
+
+local function startWave(w: number)
+	pit.wave = w
+	pit.phase = "fight"
+	pit.queue = {}
+	if Combat.isBossWave(w, Config) then
+		spawnPitBoss()
+	else
+		pit.queue = Combat.wave(w, Config.Waves.SquadSize, Config)
+	end
+	pit.nextSpawn = 0
+	for _, p in members(pit.members) do
+		Ctx.Net.push(p, "wave", { wave = w, boss = Combat.isBossWave(w, Config) })
+		Ctx.Store.markDirty(p)
+	end
+end
+
+local function endPit()
+	for _, f in pit.mobs do
+		Ctx.Fighters.remove(f)
+	end
+	for _, f in pit.bots do
+		Ctx.Fighters.remove(f)
+	end
+	pit.active = false
+	pit.wave = 0
+	pit.mobs = {}
+	pit.bots = {}
+	pit.queue = {}
+	pit.phase = "idle"
+	table.clear(pit.members)
+end
+
+local function waveCleared(now: number)
+	local sc, xp = Combat.waveClear(pit.wave, Config)
+	pitReward(sc, xp, nil)
+	local checkpoint = pit.wave % Config.Waves.CheckpointEvery == 0
+	for _, p in members(pit.members) do
+		local d = Ctx.Store.get(p)
+		if d then
+			d.bestWave = math.max(d.bestWave, pit.wave)
+			if d.tutorial == 2 then
+				d.tutorial = 3
+				Ctx.Net.push(p, "win", { text = "FIRST WAVE CLEARED!", sub = "You're a real smith now" })
+			end
+		end
+		if checkpoint then
+			local n = bank(p)
+			Ctx.Net.toast(p, string.format("Checkpoint! %d scrap banked safely", n), "good")
+		else
+			Ctx.Net.push(p, "wave", { wave = pit.wave, cleared = true, next = Config.Waves.Intermission })
+		end
+	end
+	pit.mobs = {}
+	pit.phase = "rest"
+	pit.phaseUntil = now + Config.Waves.Intermission
+	fillSquad()
+end
+
+local function pitStep(now: number)
+	if not pit.active then
+		return
+	end
+	for p in pit.members do
+		if not p.Parent or ps(p).ctx ~= "pit" then
+			pit.members[p] = nil
+		end
+	end
+	if next(pit.members) == nil then
+		endPit()
+		return
+	end
+	if pit.phase == "rest" then
+		if now >= pit.phaseUntil then
+			startWave(pit.wave + 1)
+		end
+	elseif pit.phase == "fight" then
+		local alive = 0
+		for i = #pit.mobs, 1, -1 do
+			if pit.mobs[i].dead then
+				table.remove(pit.mobs, i)
+			else
+				alive += 1
+			end
+		end
+		if #pit.queue > 0 and now >= pit.nextSpawn and alive < 9 then
+			spawnMob(table.remove(pit.queue, 1) :: string)
+			pit.nextSpawn = now + Config.Waves.SpawnGap
+		elseif #pit.queue == 0 and alive == 0 then
+			waveCleared(now)
+		end
+	end
+end
+
+local function enterPit(player: Player)
+	setCtx(player, "pit")
+	ps(player).unbanked = 0
+	local a = Ctx.World.Arenas.pit
+	teleport(player, a.center + Vector3.new(rng:NextNumber(-4, 4), 0, a.radius - 12), a.center)
+	heal(player)
+	pit.members[player] = true
+	if not pit.active then
+		pit.active = true
+		pit.wave = 0
+		pit.phase = "rest"
+		pit.phaseUntil = os.clock() + 1.5
+	end
+	fillSquad()
+	Ctx.Net.push(player, "arena", { id = "pit", wave = pit.wave })
+end
+
+-- ── Boss Gate ──────────────────────────────────────────────────────────────────
+
+type BossRun = { active: boolean, tier: number, members: { [Player]: boolean }, bots: { Fighter }, boss: Fighter? }
+local bossRun: BossRun = { active = false, tier = 1, members = {}, bots = {}, boss = nil }
+
+local function endBoss()
+	if bossRun.boss then
+		Ctx.Fighters.remove(bossRun.boss)
+	end
+	for _, f in bossRun.bots do
+		Ctx.Fighters.remove(f)
+	end
+	bossRun.active = false
+	bossRun.boss = nil
+	bossRun.bots = {}
+	table.clear(bossRun.members)
+end
+
+local function bossDefeated(tier: number)
+	local def = Config.Bosses[tier]
+	local sc, xp = Combat.bossReward(tier, Config)
+	local coop = Combat.coopMult(#members(bossRun.members), Config)
+	local fever = if feverOn() then Config.Events.FeverScrapMult else 1
+	local names = {}
+	for _, p in members(bossRun.members) do
+		local d = Ctx.Store.get(p)
+		if d then
+			Ctx.Store.addScrap(p, sc * coop * fever)
+			Ctx.Store.addXp(p, xp * coop)
+			local ores = 1 + (if tier >= 3 then 1 else 0)
+			d.ores[def.ore] = (d.ores[def.ore] or 0) + ores
+			d.bossKills[def.id] = (d.bossKills[def.id] or 0) + 1
+			Ctx.Net.push(p, "win", {
+				text = string.upper(def.name) .. " DEFEATED!",
+				sub = string.format("+%d scrap  +%d %s ore", math.floor(sc * coop * fever), ores, def.ore),
+			})
+			table.insert(names, p.DisplayName)
+		end
+	end
+	if #names > 0 then
+		Ctx.Net.announce(string.format("%s defeated the %s!", table.concat(names, " & "), def.name), "boss")
+	end
+	task.delay(5, function()
+		for _, p in members(bossRun.members) do
+			if ps(p).ctx == "boss" then
+				Arenas.leave(p)
+			end
+		end
+		endBoss()
+	end)
+end
+
+local function startBoss(tier: number)
+	local def = Config.Bosses[tier]
+	local stats = Combat.boss(tier, 1, Config)
+	local a = Ctx.World.Arenas.boss
+	bossRun.active = true
+	bossRun.tier = tier
+	local scale = 2.4 + tier * 0.35
+	local f = npc({
+		kind = "boss",
+		name = def.name,
+		color = Color3.fromRGB(def.color[1], def.color[2], def.color[3]),
+		pos = a.center + Vector3.new(0, 0, -18),
+		hp = stats.hp,
+		speed = 9 + tier,
+		scale = scale,
+		horns = true,
+		mat = if tier >= 4 then Enum.Material.Foil else Enum.Material.CrackedLava,
+		side = "mob",
+		ctx = "boss",
+		stats = mobStats(stats.dmg, scale * 0.8),
+		knockTaken = 0.08,
+		role = "enemy",
+		data = { windUp = 0.6, nextSlam = os.clock() + 3.5, slamScale = 1 + tier * 0.08, tier = tier },
+		onDeath = function()
+			bossDefeated(tier)
+		end,
+	})
+	bossRun.boss = f
+	Ctx.Net.pushAll("bossbar", { m = f.model, name = def.name })
+end
+
+local function enterBoss(player: Player, tier: number?)
+	local lv, day = Ctx.Store.level(player), Ctx.Store.day(player)
+	local t = tier or Progression.highestBoss(lv, day, Config)
+	if not Progression.bossOpen(t, lv, day, Config) then
+		Ctx.Net.toast(player, "That boss tier is still locked", "bad")
+		return
+	end
+	if bossRun.active and bossRun.boss and bossRun.boss.dead then
+		Ctx.Net.toast(player, "Boss arena is resetting, try again in a moment", "info")
+		return
+	end
+	setCtx(player, "boss")
+	local a = Ctx.World.Arenas.boss
+	teleport(player, a.center + Vector3.new(rng:NextNumber(-5, 5), 0, a.radius - 12), a.center)
+	heal(player)
+	bossRun.members[player] = true
+	if not bossRun.active then
+		startBoss(t)
+	elseif bossRun.boss then
+		-- Late joiner: boss gains HP so co-op stays a fight.
+		local h = bossRun.boss.hum
+		local add = Config.Bosses[bossRun.tier].hp * 0.35
+		h.MaxHealth += add
+		h.Health += add
+		Ctx.Net.push(player, "bossbar", { m = bossRun.boss.model, name = bossRun.boss.name })
+	end
+	-- Two bot allies, trimmed as humans join.
+	local want = math.max(0, 2 - (#members(bossRun.members) - 1))
+	while #bossRun.bots < want do
+		local pos = a.center + Vector3.new(rng:NextNumber(-10, 10), 0, a.radius - 14)
+		table.insert(bossRun.bots, botFighter(math.max(lv, 3), day, 1, pos, "hero", "boss", "ally", nil))
+	end
+	Ctx.Net.push(player, "arena", { id = "boss", tier = bossRun.tier })
+end
+
+local function bossStep()
+	if not bossRun.active then
+		return
+	end
+	for p in bossRun.members do
+		if not p.Parent or ps(p).ctx ~= "boss" then
+			bossRun.members[p] = nil
+		end
+	end
+	if next(bossRun.members) == nil and not (bossRun.boss and bossRun.boss.dead) then
+		endBoss()
+	end
+end
+
+-- ── Duel Ring ──────────────────────────────────────────────────────────────────
+
+type Duel = {
+	phase: string, -- idle | waiting | fight | over
+	a: Player?,
+	b: Player?,
+	bot: Fighter?,
+	waitUntil: number,
+	rookie: boolean,
+}
+local duel: Duel = { phase = "idle", a = nil, b = nil, bot = nil, waitUntil = 0, rookie = false }
+
+local function duelReset()
+	if duel.bot then
+		Ctx.Fighters.remove(duel.bot)
+	end
+	duel.phase = "idle"
+	duel.a = nil
+	duel.b = nil
+	duel.bot = nil
+end
+
+local function duelResult(winner: Player?, loser: Player?, vsBot: boolean)
+	local c = Config.Duel
+	local function pay(p: Player, won: boolean)
+		local d = Ctx.Store.get(p)
+		if not d then
+			return
+		end
+		d.duels += 1
+		if won then
+			d.duelWins += 1
+		end
+		Ctx.Store.addScrap(p, if won then c.WinScrap else c.LoseScrap)
+		Ctx.Store.addXp(p, if won then c.WinXp else c.LoseXp)
+		Ctx.Net.push(p, if won then "win" else "lose", {
+			text = if won then "DUEL WON!" else "DEFEATED",
+			sub = string.format(
+				"+%d scrap%s",
+				if won then c.WinScrap else c.LoseScrap,
+				if vsBot and d.duels <= Config.Bots.RookieDuels then "  (rookie bracket)" else ""
+			),
+		})
+	end
+	if winner then
+		pay(winner, true)
+	end
+	if loser then
+		pay(loser, false)
+	end
+	duel.phase = "over"
+	task.delay(3, function()
+		for _, p in { duel.a, duel.b } do
+			if p and p.Parent and ps(p).ctx == "duel" then
+				Arenas.leave(p)
+			end
+		end
+		duelReset()
+	end)
+end
+
+local function startDuel()
+	local a = Ctx.World.Arenas.duel
+	local ca = a.center + Vector3.new(-12, 0, 0)
+	local cb = a.center + Vector3.new(12, 0, 0)
+	duel.phase = "fight"
+	local pa = duel.a :: Player
+	setCtx(pa, "duel", "A")
+	teleport(pa, ca, cb)
+	heal(pa)
+	local now = os.clock()
+	local fa = Ctx.Fighters.playerFighter(pa)
+	if fa then
+		fa.stunUntil = now + Config.Duel.Countdown
+	end
+	local oppName: string
+	if duel.b then
+		local pb = duel.b :: Player
+		setCtx(pb, "duel", "B")
+		teleport(pb, cb, ca)
+		heal(pb)
+		local fb = Ctx.Fighters.playerFighter(pb)
+		if fb then
+			fb.stunUntil = now + Config.Duel.Countdown
+		end
+		oppName = pb.DisplayName
+		Ctx.Net.push(pb, "duel", { opp = pa.DisplayName, count = Config.Duel.Countdown })
+	else
+		local d = Ctx.Store.get(pa)
+		local rookie = d ~= nil and d.duels < Config.Bots.RookieDuels
+		duel.rookie = rookie
+		local lv, day = Ctx.Store.level(pa), Ctx.Store.day(pa)
+		local bot = botFighter(
+			lv,
+			day,
+			if rookie then Config.Bots.RookieBudgetMult else 1,
+			cb,
+			"B",
+			"duel",
+			"duelist",
+			function()
+				if duel.phase == "fight" then
+					duelResult(duel.a, nil, true)
+				end
+			end
+		)
+		bot.stunUntil = now + Config.Duel.Countdown
+		if rookie then
+			bot.dmgMult = 0.8
+		end
+		duel.bot = bot
+		oppName = bot.name
+	end
+	Ctx.Net.push(pa, "duel", { opp = oppName, count = Config.Duel.Countdown })
+end
+
+local function enterDuel(player: Player)
+	if duel.phase == "waiting" and duel.a and duel.a ~= player then
+		duel.b = player
+		startDuel()
+		return
+	end
+	if duel.phase ~= "idle" then
+		Ctx.Net.toast(player, "Ring is busy. The Wave Pit always has room!", "info")
+		return
+	end
+	duel.phase = "waiting"
+	duel.a = player
+	duel.waitUntil = os.clock() + Config.Bots.DuelWaitSeconds
+	setCtx(player, "duel", "A")
+	local a = Ctx.World.Arenas.duel
+	teleport(player, a.center + Vector3.new(-12, 0, 0), a.center)
+	heal(player)
+	Ctx.Net.push(player, "arena", { id = "duel", waiting = Config.Bots.DuelWaitSeconds })
+	Ctx.Net.pushAll(
+		"toast",
+		{ text = player.DisplayName .. " is looking for a duel! Hit FIGHT → Duel", tone = "info" }
+	)
+end
+
+local function duelStep(now: number)
+	if duel.phase == "waiting" then
+		local a = duel.a
+		if not a or not a.Parent or ps(a).ctx ~= "duel" then
+			duelReset()
+		elseif now >= duel.waitUntil then
+			startDuel()
+		end
+	elseif duel.phase == "fight" then
+		for _, p in { duel.a, duel.b } do
+			if p and (not p.Parent or ps(p).ctx ~= "duel") then
+				-- Someone left mid-fight: the other side wins.
+				local other = if p == duel.a then duel.b else duel.a
+				duelResult(other, if p.Parent then p else nil, duel.bot ~= nil)
+				if duel.bot then
+					Ctx.Fighters.remove(duel.bot)
+					duel.bot = nil
+				end
+				return
+			end
+		end
+	end
+end
+
+-- ── public API ─────────────────────────────────────────────────────────────────
+
+function Arenas.enter(player: Player, mode: string, tier: number?)
+	local s = ps(player)
+	if s.ctx ~= "hub" then
+		Ctx.Net.toast(player, "Leave this arena first", "info")
+		return
+	end
+	local f = Ctx.Fighters.playerFighter(player)
+	if not f or f.dead then
+		return
+	end
+	if mode == "pit" then
+		enterPit(player)
+	elseif mode == "boss" then
+		enterBoss(player, tier)
+	elseif mode == "duel" then
+		enterDuel(player)
+	end
+end
+
+-- Cash out / leave: banks unbanked Pit loot and returns to the hub.
+function Arenas.leave(player: Player)
+	local s = ps(player)
+	if s.ctx == "hub" then
+		return
+	end
+	if s.ctx == "pit" then
+		local n = bank(player)
+		if n > 0 then
+			Ctx.Net.push(player, "win", { text = "CASHED OUT", sub = string.format("+%d scrap banked", n) })
+		end
+	end
+	if s.ctx == "duel" and duel.phase == "waiting" and duel.a == player then
+		duelReset()
+	end
+	setCtx(player, "hub")
+	teleport(player, Ctx.World.Spawn + Vector3.new(rng:NextNumber(-3, 3), 0, 0), Vector3.zero)
+	heal(player)
+	Ctx.Net.push(player, "arena", { id = "hub" })
+end
+
+function Arenas.onPlayerDied(player: Player, _f: Fighter)
+	local s = ps(player)
+	if s.ctx == "pit" then
+		local lost = Combat.deathLoss(s.unbanked, Config)
+		s.unbanked -= lost
+		local kept = bank(player)
+		Ctx.Net.push(player, "lose", {
+			text = "KNOCKED OUT",
+			sub = string.format("Dropped %d unbanked scrap, kept %d. Your weapon is safe.", lost, kept),
+		})
+	elseif s.ctx == "duel" and duel.phase == "fight" then
+		local other = if player == duel.a then duel.b else duel.a
+		duelResult(other, player, duel.bot ~= nil)
+	elseif s.ctx == "boss" then
+		Ctx.Net.push(player, "lose", { text = "KNOCKED OUT", sub = "Bosses keep no loot from you. Try again!" })
+	end
+	s.ctx = "dead"
+	Ctx.Store.markDirty(player)
+end
+
+function Arenas.state(player: Player): { [string]: any }
+	local s = ps(player)
+	local out: { [string]: any } = { ctx = s.ctx, unbanked = s.unbanked }
+	if s.ctx == "pit" then
+		out.wave = pit.wave
+		out.squad = #pit.bots + #members(pit.members)
+	elseif s.ctx == "boss" then
+		out.tier = bossRun.tier
+	end
+	return out
+end
+
+-- Tester helpers.
+function Arenas.spawnBots(n: number, player: Player)
+	local s = ps(player)
+	local lv, day = Ctx.Store.level(player), Ctx.Store.day(player)
+	for _ = 1, n do
+		if s.ctx == "pit" and pit.active then
+			local pos = Ctx.World.arenaPoint("pit", rng, 4)
+			table.insert(pit.bots, botFighter(lv, day, 1, pos, "hero", "pit", "ally", nil))
+		else
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			local at = if root and root:IsA("BasePart") then root.Position else Ctx.World.Spawn
+			-- Hub sparring rival: a duelist on side B that only fights in the hub.
+			botFighter(lv, day, 0.8, at + Vector3.new(rng:NextNumber(-12, 12), 0, -10), "B", "hub", "duelist", nil)
+		end
+	end
+end
+
+function Arenas.removeBots(): number
+	local n = 0
+	for i = #brains, 1, -1 do
+		local f = brains[i].f
+		if f.kind == "ally" or f.kind == "duelist" then
+			Ctx.Fighters.remove(f)
+			n += 1
+		end
+	end
+	pit.bots = {}
+	bossRun.bots = {}
+	return n
+end
+
+function Arenas.skipWave(player: Player)
+	if ps(player).ctx == "pit" and pit.active then
+		for _, f in pit.mobs do
+			Ctx.Fighters.remove(f)
+		end
+		pit.mobs = {}
+		pit.queue = {}
+	end
+end
+
+function Arenas.start()
+	for i = 1, #Ctx.World.Dummies do
+		spawnDummy(i)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		bank(p)
+		pstate[p] = nil
+	end)
+	-- Portal pads + return pads work by walking onto them.
+	local debounce: { [Player]: number } = {}
+	local function onPad(hit: BasePart, fn: (Player) -> ())
+		local char = hit:FindFirstAncestorOfClass("Model")
+		local p = char and Players:GetPlayerFromCharacter(char)
+		if not p then
+			return
+		end
+		local now = os.clock()
+		if (debounce[p] or 0) > now then
+			return
+		end
+		debounce[p] = now + 1.5
+		fn(p)
+	end
+	for _, id in { "pit", "boss", "duel" } do
+		local pad = Ctx.World.Stations["portal_" .. id]
+		if pad then
+			pad.Touched:Connect(function(hit)
+				onPad(hit, function(p)
+					if ps(p).ctx == "hub" then
+						if id == "boss" then
+							Ctx.Net.push(p, "open", { panel = "fight" })
+						else
+							Arenas.enter(p, id)
+						end
+					end
+				end)
+			end)
+		end
+		local back = Ctx.World.Stations["return_" .. id]
+		if back then
+			back.Touched:Connect(function(hit)
+				onPad(hit, function(p)
+					if ps(p).ctx == id then
+						Arenas.leave(p)
+					end
+				end)
+			end)
+		end
+	end
+	-- One loop drives every brain and arena.
+	task.spawn(function()
+		local tick = 0
+		while true do
+			task.wait(0.1)
+			tick += 1
+			local now = os.clock()
+			for i = #brains, 1, -1 do
+				local b = brains[i]
+				if b.f.dead then
+					table.remove(brains, i)
+				elseif now >= b.nextThink then
+					b.nextThink = now + Config.Bots.ThinkInterval * rng:NextNumber(0.8, 1.2)
+					local ok, err = pcall(think, b, now)
+					if not ok then
+						warn("[Anvil Brawl] brain error: " .. tostring(err))
+						table.remove(brains, i)
+					end
+				end
+			end
+			pitStep(now)
+			bossStep()
+			duelStep(now)
+		end
+	end)
+end
+
+return Arenas

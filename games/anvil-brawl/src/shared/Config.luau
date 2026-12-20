@@ -306,6 +306,8 @@ local Config = {
 		ThinkInterval = 0.25,
 	},
 
+	Duel = { WinScrap = 40, WinXp = 60, LoseScrap = 10, LoseXp = 20, Countdown = 3 },
+
 	Coop = { PerExtraHuman = 0.25, MaxMult = 1.75 },
 
 	Events = {
@@ -344,7 +346,7 @@ local Config = {
 		voidshimmer = { name = "Void Shimmer", color = { 120, 70, 255 }, material = "Glass", trail = { 160, 100, 255 } },
 	} :: { [string]: any },
 
-	Royalty = { PerRent = 6, DailyCap = 600, BotRentEverySeconds = 300, PublishCost = 50 },
+	Royalty = { RentCost = 10, PerRent = 6, DailyCap = 600, BotRentEverySeconds = 300, PublishCost = 50 },
 
 	Slots = { Free = 3, Max = 8 },
 

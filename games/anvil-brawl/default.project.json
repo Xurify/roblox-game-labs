@@ -3,43 +3,55 @@
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Shared": { "$path": "src/shared" }
+			"Shared": { "$path": "src/shared" },
+			"Remotes": {
+				"$className": "Folder",
+				"Intent": { "$className": "RemoteEvent" },
+				"Push": { "$className": "RemoteEvent" }
+			}
 		},
 		"ServerScriptService": {
 			"Server": { "$path": "src/server" }
 		},
 		"StarterPlayer": {
+			"$properties": {
+				"CameraMaxZoomDistance": 60,
+				"CharacterWalkSpeed": 20
+			},
 			"StarterPlayerScripts": {
 				"Client": { "$path": "src/client" }
 			}
 		},
+		"Players": {
+			"$properties": {
+				"RespawnTime": 3
+			}
+		},
 		"Workspace": {
-			"Baseplate": {
-				"$className": "Part",
-				"$properties": {
-					"Anchored": true,
-					"Locked": true,
-					"Size": [512, 16, 512],
-					"Position": [0, -8, 0],
-					"Material": "Grass",
-					"Color": [0.36, 0.55, 0.3]
-				}
+			"$properties": {
+				"Gravity": 160
 			},
 			"SpawnLocation": {
 				"$className": "SpawnLocation",
 				"$properties": {
 					"Anchored": true,
-					"Size": [8, 1, 8],
-					"Position": [0, 0.5, 0],
+					"Size": [10, 1, 10],
+					"Position": [0, 0.5, 34],
 					"Neutral": true,
-					"Duration": 0
+					"Duration": 0,
+					"Material": "Slate",
+					"Color": [0.35, 0.33, 0.3]
 				}
 			}
 		},
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",
-				"ClockTime": 14
+				"ClockTime": 16.5,
+				"Brightness": 2.4,
+				"EnvironmentDiffuseScale": 0.6,
+				"EnvironmentSpecularScale": 0.6,
+				"OutdoorAmbient": [0.45, 0.4, 0.38]
 			}
 		}
 	}
