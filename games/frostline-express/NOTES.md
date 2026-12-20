@@ -26,4 +26,7 @@
 - Monetization stubs: coats, lanterns, cabin cosmetics, season pass (premium track cosmetic only).
 
 ## Status
-- (updated as work lands)
+- Sim layer, meta layer, server services (`World`, `Rigs`, `Profiles`, `MetaService`, `MatchService`, `TesterService`), client (`Scenery`, `UI`, `Main`), and smoke specs all built and passing `bash scripts/check.sh`.
+- 15/15 Lune specs pass: traitors 44.7%, median 10.7 min, 89% clue discovery, pacing median 76% next-unlock progress, 28-day economy balanced.
+- `build/frostline-express.rbxl` generated and verified; `README.md` and `REPORT.md` written.
+- Next optional polish (if revisiting): procedural/built-in audio cues (horn/alarm/wind), visual check in Roblox Studio Device Emulator, and richer bot task animations.
