@@ -1,0 +1,1679 @@
+--!strict
+-- Authoritative episode state machine: Intermission -> Live -> Results.
+-- Manages contestants (humans + bots), rookie bracket (Co-Star + Stagehand), loot chests,
+-- combat (melee, bow with soft lock-on, traps, medkits, Show Heat ramp), shrinking zone,
+-- Show Director (human or bot AI) with all 5 telegraphed events, and audience voting.
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local BotBrain = require(ReplicatedStorage.Shared.Sim.BotBrain)
+local Director = require(ReplicatedStorage.Shared.Sim.Director)
+local DirectorAI = require(ReplicatedStorage.Shared.Sim.DirectorAI)
+local Profile = require(ReplicatedStorage.Shared.Sim.Profile)
+local Rng = require(ReplicatedStorage.Shared.Sim.Rng)
+local Votes = require(ReplicatedStorage.Shared.Sim.Votes)
+local Zone = require(ReplicatedStorage.Shared.Sim.Zone)
+
+local Data = require(script.Parent.Data)
+local Meta = require(script.Parent.Meta)
+local Net = require(script.Parent.Net)
+local Rig = require(script.Parent.Rig)
+local World = require(script.Parent.World)
+
+local Match = {}
+
+export type Phase = "intermission" | "live" | "results"
+
+type Contestant = {
+	id: number,
+	player: Player?,
+	model: Model,
+	name: string,
+	faction: number,
+	alive: boolean,
+	hp: number,
+	maxHp: number,
+	wood: number,
+	scrap: number,
+	medkits: number,
+	traps: number,
+	hasBow: boolean,
+	sharpAxe: boolean,
+	role: string, -- "human" | "bot" | "costar" | "stagehand"
+	allyId: number?,
+	rookie: boolean,
+	aggression: number,
+	kills: number,
+	chests: number,
+	survivedAt: number,
+	placement: number,
+	lastAttack: number,
+	lastBow: number,
+	lastDamaged: number,
+	lastEncounter: number,
+	rootedUntil: number,
+	giantUntil: number,
+	outfit: string,
+	mutation: string?,
+	lastAttackerId: number?,
+	wanderSeed: number,
+	firstElimAwarded: boolean,
+}
+
+type Chest = {
+	id: number,
+	part: Part,
+	pos: Vector3,
+	active: boolean,
+	respawnAt: number,
+}
+
+type Trap = {
+	id: number,
+	ownerId: number,
+	faction: number,
+	pos: Vector3,
+	part: Part,
+	armedAt: number,
+}
+
+type Projectile = {
+	ownerId: number,
+	faction: number,
+	pos: Vector3,
+	vel: Vector3,
+	damage: number,
+	life: number,
+	part: Part,
+}
+
+type SupplyDrop = {
+	pos: Vector3,
+	crate: Part,
+	pillar: Part,
+	active: boolean,
+}
+
+local DIRECTOR_CFG: any = Config.Director
+local BRAIN_CFG = BotBrain.makeCfg(Config)
+local DEFAULT_GRAVITY = 196.2
+
+local phase: Phase = "intermission"
+local phaseStartedAt = 0
+local phaseEndsAt = Config.Match.FirstIntermissionSeconds
+local episodeCount = 0
+local forcedArenaId: string? = nil
+local forcedDirector: Player? = nil
+local currentArena: World.Arena = nil :: any
+local matchFolder: Folder? = nil
+local rng = Random.new()
+local simRng = Rng.new(rng:NextInteger(1, 2 ^ 30))
+
+local contestants: { [number]: Contestant } = {}
+local byPlayer: { [Player]: Contestant } = {}
+local chests: { Chest } = {}
+local traps: { Trap } = {}
+local projectiles: { Projectile } = {}
+local activeSupply: SupplyDrop? = nil
+local nextId = 1
+local elimOrder: { number } = {}
+
+local directorPlayer: Player? = nil
+local directorState: Director.State = Director.new(DIRECTOR_CFG)
+local directorName = Config.Director.BotName
+local directorTheme = "Default"
+
+local zoneMultiplier = 1
+local zoneTargetMultiplier = 1
+local zoneRadius = Config.Match.ArenaRadius
+local lowGravityUntil = 0
+local suddenDeathTelegraphUntil = 0
+
+local ballot: Votes.Ballot? = nil
+local nextBallotAt = 0
+local encounterWindow: { number } = {}
+local lastBotThink = 0
+local lastBroadcast = 0
+local lastResults: { [string]: any }? = nil
+local primeMatch = false
+local matchHumans = 0
+local extraBots = 0
+
+-- ------------------------------------------------------------------ helpers
+local function nowSec(): number
+	return os.clock()
+end
+
+local function matchTime(): number
+	return math.max(0, nowSec() - phaseStartedAt)
+end
+
+local function modelRoot(model: Model?): BasePart?
+	if not model then
+		return nil
+	end
+	return (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart) :: BasePart?
+end
+
+local function modelHumanoid(model: Model?): Humanoid?
+	if not model then
+		return nil
+	end
+	return model:FindFirstChildOfClass("Humanoid")
+end
+
+local function cPos(c: Contestant): Vector3?
+	local root = modelRoot(c.model)
+	return if root then root.Position else nil
+end
+
+local function flatDist(a: Vector3, b: Vector3): number
+	local dx, dz = a.X - b.X, a.Z - b.Z
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+local function aliveList(): { Contestant }
+	local out = {}
+	for _, c in contestants do
+		if c.alive then
+			table.insert(out, c)
+		end
+	end
+	return out
+end
+
+local function aliveFactions(): number
+	local seen: { [number]: boolean } = {}
+	local count = 0
+	for _, c in contestants do
+		if c.alive and not seen[c.faction] then
+			seen[c.faction] = true
+			count += 1
+		end
+	end
+	return count
+end
+
+local function clearFolder()
+	if matchFolder then
+		matchFolder:Destroy()
+		matchFolder = nil
+	end
+	local f = Instance.new("Folder")
+	f.Name = "MatchRuntime"
+	f.Parent = Workspace
+	matchFolder = f
+end
+
+local function ensureArena(): World.Arena
+	if forcedArenaId and World.arenas[forcedArenaId] then
+		return World.arenas[forcedArenaId]
+	end
+	-- Day 4 unlock: if any connected player has reached MarshUnlockDay, alternate or favour Marsh.
+	local marshUnlocked = false
+	for _, pl in Players:GetPlayers() do
+		local p = Data.get(pl)
+		if p and Meta.accountDay(p) >= Config.Days.MarshUnlockDay then
+			marshUnlocked = true
+			break
+		end
+	end
+	if marshUnlocked and episodeCount % 2 == 0 then
+		return World.arenas.Marsh
+	end
+	return World.arenas.Backlot
+end
+
+local function teleportToHub(player: Player)
+	local char = player.Character
+	local spawn = World.spawn
+	if not char or not spawn then
+		return
+	end
+	local jitter = Vector3.new(rng:NextNumber(-4, 4), 4, rng:NextNumber(-4, 4))
+	char:PivotTo(spawn.CFrame + jitter)
+	local hum = modelHumanoid(char)
+	if hum then
+		hum.MaxHealth = Config.Combat.MaxHealth
+		hum.Health = Config.Combat.MaxHealth
+		hum.WalkSpeed = Config.Combat.WalkSpeed
+	end
+end
+
+local function sendInventory(c: Contestant)
+	if not c.player then
+		return
+	end
+	Net.send(c.player, "hud", {
+		hp = math.ceil(c.hp),
+		maxHp = c.maxHp,
+		wood = c.wood,
+		scrap = c.scrap,
+		medkits = c.medkits,
+		traps = c.traps,
+		hasBow = c.hasBow,
+		sharpAxe = c.sharpAxe,
+		kills = c.kills,
+		alive = c.alive,
+		giant = nowSec() < c.giantUntil,
+		rooted = nowSec() < c.rootedUntil,
+	})
+end
+
+local function announceMatch(text: string, color: string?)
+	Net.broadcast("announce", { text = text, color = color or "info" })
+end
+
+local function updateScreen()
+	local label = World.screenLabel
+	if not label then
+		return
+	end
+	if phase == "intermission" then
+		local left = math.max(0, math.ceil(phaseEndsAt - nowSec()))
+		label.Text = if Meta.isPrimeTime() then `PRIME TIME 2X!\nNEXT SHOW: {left}s` else `NEXT SHOW IN {left}s`
+	elseif phase == "live" then
+		local alive = #aliveList()
+		label.Text = `ON AIR • {alive} LEFT\nDIR: {directorName}`
+	else
+		label.Text = "THAT'S A WRAP!"
+	end
+end
+
+local function applyThemeLights(themeId: string)
+	local def = (Config.Themes :: any)[themeId] or Config.Themes.Default
+	local col = Color3.new(def.color[1], def.color[2], def.color[3])
+	for _, lamp in World.stageLights do
+		lamp.Color = col
+		local spot = lamp:FindFirstChildOfClass("SpotLight")
+		if spot then
+			spot.Color = col
+		end
+	end
+end
+
+local function resetWorldEffects()
+	Workspace.Gravity = DEFAULT_GRAVITY
+	lowGravityUntil = 0
+	suddenDeathTelegraphUntil = 0
+	if currentArena then
+		World.setZone(currentArena, currentArena.radius, false)
+		currentArena.zone.Color = Color3.fromRGB(255, 70, 120)
+	end
+	World.applyLighting(17.4, Color3.fromRGB(160, 130, 120), Color3.fromRGB(255, 190, 150))
+	applyThemeLights("Default")
+end
+
+-- ------------------------------------------------------------------ chests
+local function spawnChest(id: number): Chest
+	local pos = World.randomPoint(currentArena, math.max(30, zoneRadius - 12), rng, 14)
+	local part = Instance.new("Part")
+	part.Name = "LootChest"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.Size = Vector3.new(3.2, 2.2, 2.2)
+	part.Color = Color3.fromRGB(255, 196, 56)
+	part.Material = Enum.Material.Neon
+	part.CFrame = CFrame.new(pos + Vector3.new(0, 1.3, 0))
+	local pl = Instance.new("PointLight")
+	pl.Range = 12
+	pl.Brightness = 1.6
+	pl.Color = Color3.fromRGB(255, 210, 90)
+	pl.Parent = part
+	part.Parent = matchFolder
+	return { id = id, part = part, pos = pos, active = true, respawnAt = 0 }
+end
+
+local function openChest(c: Contestant, ch: Chest)
+	ch.active = false
+	ch.respawnAt = nowSec() + Config.Match.ChestRespawnSeconds
+	ch.part.Transparency = 1
+	local light = ch.part:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Enabled = false
+	end
+	local got = {}
+	if rng:NextNumber() < Config.Loot.Wood.chance then
+		local n = rng:NextInteger(Config.Loot.Wood.min, Config.Loot.Wood.max)
+		c.wood += n
+		table.insert(got, `+{n} Wood`)
+	end
+	if rng:NextNumber() < Config.Loot.Scrap.chance then
+		local n = rng:NextInteger(Config.Loot.Scrap.min, Config.Loot.Scrap.max)
+		c.scrap += n
+		table.insert(got, `+{n} Scrap`)
+	end
+	if rng:NextNumber() < Config.Loot.Medkit.chance then
+		c.medkits += 1
+		table.insert(got, "+1 Medkit")
+	end
+	c.chests += 1
+	if c.player then
+		Meta.weeklyAdd(c.player, "Chests", 1)
+		local msg = if #got > 0 then table.concat(got, "  ") else "+1 Wood"
+		if #got == 0 then
+			c.wood += 1
+		end
+		Net.send(c.player, "lootPop", { text = msg, pos = ch.pos + Vector3.new(0, 3, 0) })
+		sendInventory(c)
+	end
+end
+
+-- ------------------------------------------------------------------ combat & elimination
+local function setGiant(c: Contestant, active: boolean)
+	local hum = modelHumanoid(c.model)
+	if active then
+		c.giantUntil = nowSec() + Config.Director.Events.GiantSize.duration
+		c.maxHp = Config.Combat.MaxHealth + Config.Combat.GiantBonusHealth
+		c.hp = math.min(c.maxHp, c.hp + Config.Combat.GiantBonusHealth)
+		if hum then
+			hum.MaxHealth = c.maxHp
+			hum.Health = c.hp
+			hum.WalkSpeed = Config.Combat.WalkSpeed * Config.Combat.GiantSpeedMult
+		end
+		pcall(function()
+			c.model:ScaleTo(1.55)
+		end)
+	else
+		c.giantUntil = 0
+		c.maxHp = if c.role == "stagehand" then Config.Combat.StagehandHealth else Config.Combat.MaxHealth
+		c.hp = math.min(c.maxHp, c.hp)
+		if hum then
+			hum.MaxHealth = c.maxHp
+			hum.Health = c.hp
+			hum.WalkSpeed = Config.Combat.WalkSpeed
+		end
+		pcall(function()
+			c.model:ScaleTo(1)
+		end)
+	end
+	sendInventory(c)
+end
+
+local function eliminate(victim: Contestant, killer: Contestant?, cause: string)
+	if not victim.alive then
+		return
+	end
+	victim.alive = false
+	victim.hp = 0
+	victim.survivedAt = matchTime()
+	table.insert(elimOrder, victim.id)
+	if victim.giantUntil > 0 then
+		pcall(function()
+			victim.model:ScaleTo(1)
+		end)
+	end
+	if killer and killer.id ~= victim.id then
+		killer.kills += 1
+		if killer.player and not killer.firstElimAwarded and killer.rookie then
+			killer.firstElimAwarded = true
+			Meta.toast(killer.player, `FIRST ELIMINATION! +{Config.Rewards.FirstEliminationBonus} bonus coins`, "gold")
+		end
+		sendInventory(killer)
+	end
+	local who = if killer then killer.name else cause
+	announceMatch(`{victim.name} was eliminated by {who}!`, "elim")
+	if victim.player then
+		victim.player:SetAttribute("Eliminated", true)
+		victim.player:SetAttribute("InMatch", false)
+		Meta.toast(victim.player, "You're in the Audience! Vote on the next event.", "info")
+		sendInventory(victim)
+		task.defer(function()
+			if victim.player and victim.player.Parent == Players then
+				teleportToHub(victim.player)
+			end
+		end)
+	else
+		local hum = modelHumanoid(victim.model)
+		if hum then
+			hum.Health = 0
+		end
+		Debris:AddItem(victim.model, 1.5)
+	end
+	-- Keep the match snappy: check end condition right away.
+	if phase == "live" and aliveFactions() <= 1 then
+		Match.finish("last_standing")
+	end
+end
+
+local function damageContestant(victim: Contestant, rawAmount: number, attacker: Contestant?, cause: string)
+	if not victim.alive or phase ~= "live" then
+		return
+	end
+	local amount = rawAmount
+	if attacker then
+		if attacker.faction == victim.faction then
+			return
+		end
+		local heat = Zone.heat(Config.Combat.Heat, matchTime())
+		amount *= heat
+		if nowSec() < attacker.giantUntil then
+			amount *= Config.Combat.GiantDamageMult
+		end
+		victim.lastEncounter = nowSec()
+		attacker.lastEncounter = nowSec()
+		victim.lastAttackerId = attacker.id
+		table.insert(encounterWindow, nowSec())
+	end
+	if victim.rookie then
+		amount *= Config.Combat.RookieDamageTakenMult
+	end
+	amount = math.max(1, math.floor(amount + 0.5))
+	victim.hp = math.max(0, victim.hp - amount)
+	victim.lastDamaged = nowSec()
+	local hum = modelHumanoid(victim.model)
+	if hum then
+		hum.Health = math.max(1, victim.hp)
+	end
+	local vp = cPos(victim)
+	if attacker and attacker.player then
+		Net.send(attacker.player, "hit", { amount = amount, pos = vp, target = victim.name, confirm = true })
+	end
+	if victim.player then
+		Net.send(victim.player, "hit", { amount = amount, pos = vp, taken = true })
+	end
+	sendInventory(victim)
+	if victim.hp <= 0 then
+		eliminate(victim, attacker, cause)
+	end
+end
+
+local function performMelee(c: Contestant, dirOverride: Vector3?)
+	local t = nowSec()
+	local weapon = if c.sharpAxe then Config.Combat.SharpAxe else Config.Combat.Axe
+	if t - c.lastAttack < weapon.cooldown then
+		return
+	end
+	c.lastAttack = t
+	local root = modelRoot(c.model)
+	if not root then
+		return
+	end
+	local origin = root.Position
+	local forward = if dirOverride then Vector3.new(dirOverride.X, 0, dirOverride.Z) else root.CFrame.LookVector
+	forward = if forward.Magnitude > 0.05 then Vector3.new(forward.X, 0, forward.Z).Unit else Vector3.new(0, 0, -1)
+	local best: Contestant? = nil
+	local bestDist = weapon.range + 1.5
+	for _, other in contestants do
+		if other.id == c.id or not other.alive or other.faction == c.faction then
+			continue
+		end
+		local op = cPos(other)
+		if not op then
+			continue
+		end
+		local delta = op - origin
+		local flat = Vector3.new(delta.X, 0, delta.Z)
+		local d = flat.Magnitude
+		if d <= bestDist and (d < 3.2 or flat.Unit:Dot(forward) >= Config.Combat.MeleeConeDot) then
+			best, bestDist = other, d
+		end
+	end
+	if c.player then
+		Net.broadcast("swing", { model = c.model, sharp = c.sharpAxe })
+	end
+	if best then
+		damageContestant(best, weapon.damage, c, c.name)
+	end
+end
+
+local function fireBow(c: Contestant, dirOverride: Vector3?)
+	if not c.hasBow then
+		return
+	end
+	local t = nowSec()
+	if t - c.lastBow < Config.Combat.Bow.cooldown then
+		return
+	end
+	c.lastBow = t
+	local root = modelRoot(c.model)
+	if not root then
+		return
+	end
+	local origin = root.Position + Vector3.new(0, 1.5, 0)
+	local dir = if dirOverride and dirOverride.Magnitude > 0.05 then dirOverride.Unit else root.CFrame.LookVector
+	-- Soft lock-on: bend arrow up to SoftLockDegrees toward nearest enemy in front.
+	local maxAngle = math.rad(Config.Combat.SoftLockDegrees)
+	local bestDir = dir
+	local bestAngle = maxAngle
+	for _, other in contestants do
+		if other.id == c.id or not other.alive or other.faction == c.faction then
+			continue
+		end
+		local op = cPos(other)
+		if not op then
+			continue
+		end
+		local toTarget = (op + Vector3.new(0, 1.2, 0)) - origin
+		if toTarget.Magnitude <= Config.Combat.Bow.range then
+			local unit = toTarget.Unit
+			local ang = math.acos(math.clamp(unit:Dot(dir), -1, 1))
+			if ang < bestAngle then
+				bestAngle, bestDir = ang, unit
+			end
+		end
+	end
+	local arrow = Instance.new("Part")
+	arrow.Name = "Arrow"
+	arrow.Anchored = true
+	arrow.CanCollide = false
+	arrow.CanQuery = false
+	arrow.Size = Vector3.new(0.25, 0.25, 2.4)
+	arrow.Color = Color3.fromRGB(255, 235, 130)
+	arrow.Material = Enum.Material.Neon
+	arrow.CFrame = CFrame.lookAt(origin, origin + bestDir)
+	arrow.Parent = matchFolder
+	table.insert(projectiles, {
+		ownerId = c.id,
+		faction = c.faction,
+		pos = origin,
+		vel = bestDir * Config.Combat.Bow.speed,
+		damage = Config.Combat.Bow.damage,
+		life = 1.6,
+		part = arrow,
+	})
+end
+
+local function craftRecipe(c: Contestant, recipeId: string): boolean
+	local r = (Config.Recipes :: any)[recipeId]
+	if not r then
+		return false
+	end
+	if recipeId == "Bow" and c.hasBow then
+		return false
+	end
+	if recipeId == "SharpAxe" and c.sharpAxe then
+		return false
+	end
+	if c.wood < r.wood or c.scrap < r.scrap then
+		if c.player then
+			Meta.toast(c.player, `Need {r.wood} Wood, {r.scrap} Scrap`, "bad")
+		end
+		return false
+	end
+	c.wood -= r.wood
+	c.scrap -= r.scrap
+	if recipeId == "Bow" then
+		c.hasBow = true
+		Rig.gear(c.model, c.hasBow, c.sharpAxe)
+	elseif recipeId == "SharpAxe" then
+		c.sharpAxe = true
+		Rig.gear(c.model, c.hasBow, c.sharpAxe)
+	elseif recipeId == "Medkit" then
+		c.medkits += 1
+	elseif recipeId == "Trap" then
+		c.traps += 1
+	end
+	if c.player then
+		Meta.toast(c.player, `Crafted {recipeId}!`, "good")
+		sendInventory(c)
+	end
+	return true
+end
+
+local function useMedkit(c: Contestant): boolean
+	if c.medkits <= 0 or c.hp >= c.maxHp then
+		return false
+	end
+	c.medkits -= 1
+	c.hp = math.min(c.maxHp, c.hp + Config.Combat.Medkit.heal)
+	local hum = modelHumanoid(c.model)
+	if hum then
+		hum.Health = c.hp
+	end
+	if c.player then
+		Meta.toast(c.player, `Healed +{Config.Combat.Medkit.heal} HP`, "good")
+		sendInventory(c)
+	end
+	return true
+end
+
+local function placeTrap(c: Contestant): boolean
+	if c.traps <= 0 then
+		return false
+	end
+	local owned = 0
+	for _, tr in traps do
+		if tr.ownerId == c.id then
+			owned += 1
+		end
+	end
+	if owned >= Config.Combat.Trap.maxPlaced then
+		return false
+	end
+	local p = cPos(c)
+	if not p then
+		return false
+	end
+	c.traps -= 1
+	local ground = World.ground(p)
+	local disc = Instance.new("Part")
+	disc.Name = "BearTrap"
+	disc.Anchored = true
+	disc.CanCollide = false
+	disc.CanQuery = false
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Size = Vector3.new(0.4, 4, 4)
+	disc.Color = Color3.fromRGB(255, 80, 60)
+	disc.Material = Enum.Material.Neon
+	disc.CFrame = CFrame.new(ground + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	disc.Parent = matchFolder
+	table.insert(traps, {
+		id = nextId,
+		ownerId = c.id,
+		faction = c.faction,
+		pos = ground,
+		part = disc,
+		armedAt = nowSec() + Config.Combat.Trap.armSeconds,
+	})
+	nextId += 1
+	sendInventory(c)
+	return true
+end
+
+-- ------------------------------------------------------------------ Director events
+local function clearSupply()
+	if activeSupply then
+		activeSupply.crate:Destroy()
+		activeSupply.pillar:Destroy()
+		activeSupply = nil
+	end
+end
+
+function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?): boolean
+	if phase ~= "live" then
+		return false
+	end
+	local def = (Config.Director.Events :: any)[eventId]
+	if not def then
+		return false
+	end
+	local t = nowSec()
+	if not free then
+		local ok, why = Director.canFire(DIRECTOR_CFG, directorState, eventId, t)
+		if not ok then
+			if directorPlayer then
+				Meta.toast(directorPlayer, `Cannot fire: {why}`, "bad")
+			end
+			return false
+		end
+	end
+	Director.fire(DIRECTOR_CFG, directorState, eventId, t, free)
+	local label = sourceLabel or directorName
+	announceMatch(`{label}: {def.name}!`, "director")
+	Net.broadcast("directorEvent", {
+		id = eventId,
+		name = def.name,
+		by = label,
+		duration = def.duration,
+		free = free == true,
+	})
+
+	if eventId == "SupplyDrop" then
+		clearSupply()
+		local pos = World.randomPoint(currentArena, math.max(20, zoneRadius * 0.65), rng, 8)
+		local pillar = Instance.new("Part")
+		pillar.Name = "SupplyPillar"
+		pillar.Anchored = true
+		pillar.CanCollide = false
+		pillar.CanQuery = false
+		pillar.Shape = Enum.PartType.Cylinder
+		pillar.Size = Vector3.new(120, 6, 6)
+		pillar.Color = Color3.fromRGB(90, 240, 255)
+		pillar.Material = Enum.Material.Neon
+		pillar.Transparency = 0.55
+		pillar.CFrame = CFrame.new(pos + Vector3.new(0, 60, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		pillar.Parent = matchFolder
+
+		local crate = Instance.new("Part")
+		crate.Name = "SupplyCrate"
+		crate.Anchored = true
+		crate.CanCollide = false
+		crate.Size = Vector3.new(5, 4, 5)
+		crate.Color = Color3.fromRGB(90, 240, 255)
+		crate.Material = Enum.Material.Neon
+		crate.CFrame = CFrame.new(pos + Vector3.new(0, 2.2, 0))
+		crate.Parent = matchFolder
+		activeSupply = { pos = pos, crate = crate, pillar = pillar, active = true }
+	elseif eventId == "LowGravity" then
+		Workspace.Gravity = Config.Director.LowGravity
+		lowGravityUntil = t + def.duration
+	elseif eventId == "GiantSize" then
+		local alive = aliveList()
+		local count = math.min(3, math.max(1, math.ceil(#alive * 0.3)))
+		for _ = 1, count do
+			if #alive == 0 then
+				break
+			end
+			local idx = rng:NextInteger(1, #alive)
+			local pick = table.remove(alive, idx) :: Contestant
+			setGiant(pick, true)
+		end
+	elseif eventId == "MeteorShower" then
+		local alive = aliveList()
+		local mc = Config.Director.Meteor
+		for i = 1, mc.count do
+			task.delay((i - 1) * 0.65, function()
+				if phase ~= "live" or not matchFolder then
+					return
+				end
+				local anchor = currentArena.center
+				if #alive > 0 then
+					local pick = alive[rng:NextInteger(1, #alive)]
+					local pp = cPos(pick)
+					if pp then
+						anchor = pp
+					end
+				end
+				local target = World.ground(
+					anchor
+						+ Vector3.new(rng:NextNumber(-mc.spread, mc.spread), 0, rng:NextNumber(-mc.spread, mc.spread))
+				)
+				-- Telegraph ring (1.5 s before impact)
+				local ring = Instance.new("Part")
+				ring.Name = "MeteorTelegraph"
+				ring.Anchored = true
+				ring.CanCollide = false
+				ring.CanQuery = false
+				ring.Shape = Enum.PartType.Cylinder
+				ring.Size = Vector3.new(0.3, mc.radius * 2, mc.radius * 2)
+				ring.Color = Color3.fromRGB(255, 65, 35)
+				ring.Material = Enum.Material.Neon
+				ring.Transparency = 0.35
+				ring.CFrame = CFrame.new(target + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.rad(90))
+				ring.Parent = matchFolder
+				Debris:AddItem(ring, mc.telegraph + 0.3)
+
+				task.delay(mc.telegraph, function()
+					if phase ~= "live" or not matchFolder then
+						return
+					end
+					local blast = Instance.new("Part")
+					blast.Name = "MeteorBlast"
+					blast.Anchored = true
+					blast.CanCollide = false
+					blast.CanQuery = false
+					blast.Shape = Enum.PartType.Ball
+					blast.Size = Vector3.new(mc.radius * 2, mc.radius * 2, mc.radius * 2)
+					blast.Color = Color3.fromRGB(255, 130, 30)
+					blast.Material = Enum.Material.Neon
+					blast.Transparency = 0.25
+					blast.CFrame = CFrame.new(target + Vector3.new(0, 1.5, 0))
+					blast.Parent = matchFolder
+					Debris:AddItem(blast, 0.45)
+					for _, c in contestants do
+						if c.alive then
+							local p = cPos(c)
+							if p and flatDist(p, target) <= mc.radius then
+								damageContestant(c, mc.damage, nil, "Meteor Shower")
+							end
+						end
+					end
+				end)
+			end)
+		end
+	elseif eventId == "SuddenDeath" then
+		-- Telegraph: pulse zone wall red for 3 s, then squeeze target radius.
+		suddenDeathTelegraphUntil = t + 3
+		currentArena.zone.Color = Color3.fromRGB(255, 30, 30)
+		zoneTargetMultiplier = math.max(0.25, zoneTargetMultiplier * Config.Zone.SuddenDeathFactor)
+	end
+	return true
+end
+
+-- ------------------------------------------------------------------ spawning
+local function makeContestant(
+	name: string,
+	player: Player?,
+	model: Model,
+	faction: number,
+	role: string,
+	outfit: string,
+	mutation: string?,
+	rookie: boolean,
+	allyId: number?
+): Contestant
+	local id = nextId
+	nextId += 1
+	local maxHp = if role == "stagehand" then Config.Combat.StagehandHealth else Config.Combat.MaxHealth
+	local hum = modelHumanoid(model)
+	if hum then
+		hum.MaxHealth = maxHp
+		hum.Health = maxHp
+		hum.WalkSpeed = Config.Combat.WalkSpeed
+	end
+	Rig.dress(model, outfit, mutation)
+	Rig.gear(model, false, false)
+	model:SetAttribute("ContestantId", id)
+	local t = nowSec()
+	local c: Contestant = {
+		id = id,
+		player = player,
+		model = model,
+		name = name,
+		faction = faction,
+		alive = true,
+		hp = maxHp,
+		maxHp = maxHp,
+		wood = 0,
+		scrap = 0,
+		medkits = 0,
+		traps = 0,
+		hasBow = false,
+		sharpAxe = false,
+		role = role,
+		allyId = allyId,
+		rookie = rookie,
+		aggression = 0.25 + rng:NextNumber() * 0.65,
+		kills = 0,
+		chests = 0,
+		survivedAt = 0,
+		placement = 0,
+		lastAttack = 0,
+		lastBow = 0,
+		lastDamaged = -100,
+		lastEncounter = t,
+		rootedUntil = 0,
+		giantUntil = 0,
+		outfit = outfit,
+		mutation = mutation,
+		lastAttackerId = nil,
+		wanderSeed = rng:NextNumber() * math.pi * 2,
+		firstElimAwarded = false,
+	}
+	contestants[id] = c
+	if player then
+		byPlayer[player] = c
+	end
+	return c
+end
+
+local function spawnRingCF(slotIndex: number, total: number): CFrame
+	local ang = (slotIndex / math.max(total, 1)) * math.pi * 2
+	local raw = currentArena.center
+		+ Vector3.new(math.cos(ang) * Config.Match.SpawnRingRadius, 0, math.sin(ang) * Config.Match.SpawnRingRadius)
+	local ground = World.ground(raw)
+	return CFrame.lookAt(ground + Vector3.new(0, 4, 0), currentArena.center + Vector3.new(0, 4, 0))
+end
+
+local function randomBotOutfit(): string
+	return Config.CratePool[rng:NextInteger(1, #Config.CratePool)]
+end
+
+-- ------------------------------------------------------------------ lifecycle
+function Match.start()
+	clearFolder()
+	contestants = {}
+	byPlayer = {}
+	chests = {}
+	traps = {}
+	projectiles = {}
+	activeSupply = nil
+	elimOrder = {}
+	ballot = nil
+	encounterWindow = {}
+	zoneMultiplier = 1
+	zoneTargetMultiplier = 1
+	zoneRadius = Config.Match.ArenaRadius
+	lowGravityUntil = 0
+	suddenDeathTelegraphUntil = 0
+	episodeCount += 1
+
+	currentArena = ensureArena()
+	World.applyLighting(currentArena.clock, currentArena.ambient, currentArena.fog)
+	World.setZone(currentArena, zoneRadius, true)
+
+	-- Pick Show Director (human from queue or forced by Tester, else bot Director).
+	directorPlayer = nil
+	if forcedDirector and forcedDirector.Parent == Players then
+		directorPlayer = forcedDirector
+		forcedDirector = nil
+	else
+		directorPlayer = Meta.popDirector()
+	end
+	local perks: { [string]: boolean } = {}
+	if directorPlayer then
+		local p = Data.get(directorPlayer)
+		directorName = directorPlayer.DisplayName
+		directorTheme = if p then p.equippedTheme else "Default"
+		if p then
+			for _, id in p.equippedPerks do
+				perks[id] = true
+			end
+		end
+		directorPlayer:SetAttribute("IsDirector", true)
+		directorPlayer:SetAttribute("InMatch", true)
+		directorPlayer:SetAttribute("Eliminated", false)
+	else
+		directorName = Config.Director.BotName
+		directorTheme = "Default"
+	end
+	applyThemeLights(directorTheme)
+	directorState = Director.new(DIRECTOR_CFG, perks)
+	directorState.lastEventAt = nowSec() - DIRECTOR_CFG.GlobalCooldown + 10
+
+	-- Gather human contestants.
+	local roster: { Player } = {}
+	for _, pl in Players:GetPlayers() do
+		pl:SetAttribute("Eliminated", false)
+		if pl ~= directorPlayer and not pl:GetAttribute("SitOut") and pl.Character then
+			table.insert(roster, pl)
+		end
+	end
+	matchHumans = #roster
+	primeMatch = Meta.isPrimeTime()
+
+	local targetTotal = math.max(Config.Match.Contestants + extraBots, #roster)
+	local factionCounter = 1
+	local rookies: { Contestant } = {}
+	for i, pl in roster do
+		local p = Data.get(pl)
+		local isRookie = p ~= nil and p.matches < Config.Match.RookieMatches
+		local outfit, mutation = "Contestant", nil
+		if p and p.equipped then
+			local it = Profile.findItem(p, p.equipped)
+			if it then
+				outfit, mutation = it.outfit, it.mutation
+			end
+		end
+		local char = pl.Character :: Model
+		char:PivotTo(spawnRingCF(i, targetTotal))
+		local c = makeContestant(pl.DisplayName, pl, char, factionCounter, "human", outfit, mutation, isRookie, nil)
+		pl:SetAttribute("InMatch", true)
+		pl:SetAttribute("IsDirector", false)
+		factionCounter += 1
+		if isRookie then
+			table.insert(rookies, c)
+		end
+		sendInventory(c)
+	end
+
+	-- Fill empty slots with bots (and attach Co-Star + Stagehand for each rookie).
+	local slot = #roster
+	local names = Config.Bots.Names
+	for _, rookie in rookies do
+		if slot < targetTotal then
+			slot += 1
+			local rp = cPos(rookie) or currentArena.center
+			local near = World.ground(rp + Vector3.new(rng:NextNumber(-10, 10), 0, rng:NextNumber(-10, 10)))
+			local model =
+				Rig.bot("Co-Star " .. names[(slot % #names) + 1], CFrame.new(near + Vector3.new(0, 4, 0)), slot)
+			Rig.parentToWorld(model, matchFolder)
+			makeContestant(model.Name, nil, model, rookie.faction, "costar", "Showrunner", nil, false, rookie.id)
+		end
+		if slot < targetTotal then
+			slot += 1
+			local rp = cPos(rookie) or currentArena.center
+			local dirToCenter = (currentArena.center - rp)
+			dirToCenter = if dirToCenter.Magnitude > 1 then dirToCenter.Unit else Vector3.new(0, 0, -1)
+			local near = World.ground(rp + dirToCenter * 22)
+			local model = Rig.bot("Stagehand", CFrame.new(near + Vector3.new(0, 4, 0)), slot)
+			Rig.parentToWorld(model, matchFolder)
+			makeContestant(model.Name, nil, model, factionCounter, "stagehand", "Stagehand", nil, false, rookie.id)
+			factionCounter += 1
+		end
+	end
+	while slot < targetTotal do
+		slot += 1
+		local bName = names[((slot + episodeCount) % #names) + 1]
+		local model = Rig.bot(bName, spawnRingCF(slot, targetTotal), slot * 17 + episodeCount)
+		Rig.parentToWorld(model, matchFolder)
+		makeContestant(bName, nil, model, factionCounter, "bot", randomBotOutfit(), nil, false, nil)
+		factionCounter += 1
+	end
+
+	-- Spawn loot chests.
+	for i = 1, Config.Match.ChestCount do
+		table.insert(chests, spawnChest(i))
+	end
+
+	phase = "live"
+	phaseStartedAt = nowSec()
+	phaseEndsAt = phaseStartedAt + Config.Match.MaxSeconds
+	nextBallotAt = phaseStartedAt + Config.Votes.Interval
+	lastResults = nil
+	announceMatch(
+		`Episode {episodeCount} LIVE at {currentArena.name}! Director: {directorName}{if primeMatch
+			then " (PRIME TIME 2X)"
+			else ""}`,
+		if primeMatch then "prime" else "gold"
+	)
+	updateScreen()
+end
+
+function Match.finish(reason: string)
+	if phase ~= "live" then
+		return
+	end
+	phase = "results"
+	phaseStartedAt = nowSec()
+	phaseEndsAt = phaseStartedAt + Config.Match.ResultsSeconds
+	ballot = nil
+
+	-- Rank survivors by remaining HP (Final Bell).
+	local alive: { Contestant } = aliveList()
+	table.sort(alive, function(a: Contestant, b: Contestant)
+		return a.hp > b.hp
+	end)
+	local ranked: { Contestant } = {}
+	for _, c in alive do
+		table.insert(ranked, c)
+	end
+	for i = #elimOrder, 1, -1 do
+		local c = contestants[elimOrder[i]]
+		if c then
+			table.insert(ranked, c)
+		end
+	end
+	for i, c in ranked do
+		c.placement = i
+	end
+
+	local podium: { { name: string, kills: number, outfit: string } } = {}
+	for i = 1, math.min(3, #ranked) do
+		table.insert(podium, { name = ranked[i].name, kills = ranked[i].kills, outfit = ranked[i].outfit })
+	end
+
+	local otherHumans = math.max(0, matchHumans - 1)
+	local coPlayBonus = math.min(Config.Rewards.CoPlayCap, otherHumans * Config.Rewards.CoPlayPerHuman)
+	local episodeSeconds = 0
+	for _, c in ranked do
+		local t = if c.alive then Config.Match.MaxSeconds else c.survivedAt
+		if t > episodeSeconds then
+			episodeSeconds = t
+		end
+	end
+	episodeSeconds = math.max(60, episodeSeconds)
+
+	for _, c in contestants do
+		if c.player and c.player.Parent == Players then
+			local pay = Meta.payEpisode(c.player, {
+				role = "contestant",
+				placement = c.placement,
+				kills = c.kills,
+				survivedSeconds = if c.alive then episodeSeconds else c.survivedAt,
+				episodeSeconds = episodeSeconds,
+				primeTime = primeMatch,
+				otherHumans = otherHumans,
+				firstEverElimination = c.firstElimAwarded,
+			})
+			Net.send(c.player, "results", {
+				reason = reason,
+				arena = currentArena.name,
+				role = "contestant",
+				placement = c.placement,
+				kills = c.kills,
+				podium = podium,
+				primeTime = primeMatch,
+				coPlayBonus = coPlayBonus,
+				payout = pay,
+			})
+			c.player:SetAttribute("InMatch", false)
+			c.player:SetAttribute("Eliminated", false)
+			teleportToHub(c.player)
+			Data.save(c.player)
+		end
+	end
+
+	if directorPlayer and directorPlayer.Parent == Players then
+		local pay = Meta.payEpisode(directorPlayer, {
+			role = "director",
+			directorEvents = directorState.eventsFired,
+			episodeSeconds = episodeSeconds,
+			primeTime = primeMatch,
+			otherHumans = math.max(0, matchHumans),
+		})
+		Net.send(directorPlayer, "results", {
+			reason = reason,
+			arena = currentArena.name,
+			role = "director",
+			eventsFired = directorState.eventsFired,
+			podium = podium,
+			primeTime = primeMatch,
+			coPlayBonus = coPlayBonus,
+			payout = pay,
+		})
+		directorPlayer:SetAttribute("IsDirector", false)
+		directorPlayer:SetAttribute("InMatch", false)
+		teleportToHub(directorPlayer)
+		Data.save(directorPlayer)
+	end
+	directorPlayer = nil
+
+	lastResults = { podium = podium, reason = reason }
+	resetWorldEffects()
+	clearFolder()
+	contestants = {}
+	byPlayer = {}
+	chests = {}
+	traps = {}
+	projectiles = {}
+	activeSupply = nil
+	if #podium > 0 then
+		announceMatch(`Winner: {podium[1].name}! Next show starts in {Config.Match.ResultsSeconds}s.`, "gold")
+	end
+	updateScreen()
+end
+
+-- ------------------------------------------------------------------ step
+local function stepBots(dt: number)
+	local t = nowSec()
+	local mt = matchTime()
+	local chestPts: { BotBrain.Point } = {}
+	for _, ch in chests do
+		if ch.active then
+			table.insert(chestPts, { x = ch.pos.X - currentArena.center.X, z = ch.pos.Z - currentArena.center.Z })
+		end
+	end
+	local supplyPt: BotBrain.Point? = nil
+	if activeSupply and activeSupply.active then
+		supplyPt = {
+			x = activeSupply.pos.X - currentArena.center.X,
+			z = activeSupply.pos.Z - currentArena.center.Z,
+		}
+	end
+	local shouldThink = (t - lastBotThink) >= (1 / Config.Bots.ThinkHz)
+	if shouldThink then
+		lastBotThink = t
+	end
+	if not shouldThink then
+		return
+	end
+	for _, c in contestants do
+		if not c.alive or c.player then
+			continue
+		end
+		if t < c.rootedUntil then
+			local hum = modelHumanoid(c.model)
+			if hum then
+				hum:Move(Vector3.zero)
+			end
+			continue
+		end
+		local pos = cPos(c)
+		if not pos then
+			continue
+		end
+		local others: { BotBrain.Other } = {}
+		for _, o in contestants do
+			if o.id ~= c.id and o.alive then
+				local op = cPos(o)
+				if op then
+					table.insert(others, {
+						id = o.id,
+						x = op.X - currentArena.center.X,
+						z = op.Z - currentArena.center.Z,
+						hp = o.hp,
+						faction = o.faction,
+						soft = o.role == "stagehand",
+					})
+				end
+			end
+		end
+		local me: BotBrain.Me = {
+			id = c.id,
+			x = pos.X - currentArena.center.X,
+			z = pos.Z - currentArena.center.Z,
+			hp = c.hp,
+			maxHp = c.maxHp,
+			faction = c.faction,
+			aggression = c.aggression,
+			sinceEncounter = t - c.lastEncounter,
+			sinceDamaged = t - c.lastDamaged,
+			wood = c.wood,
+			scrap = c.scrap,
+			medkits = c.medkits,
+			traps = c.traps,
+			hasBow = c.hasBow,
+			sharpAxe = c.sharpAxe,
+			role = c.role,
+			allyId = c.allyId,
+			rookie = c.rookie,
+		}
+		local world: BotBrain.World = {
+			t = mt,
+			cx = 0,
+			cz = 0,
+			zoneRadius = zoneRadius,
+			others = others,
+			chests = chestPts,
+			supply = supplyPt,
+			wanderSeed = c.wanderSeed,
+		}
+		local intent = BotBrain.decide(BRAIN_CFG, me, world)
+		if intent.craft then
+			craftRecipe(c, intent.craft)
+		end
+		if intent.medkit then
+			useMedkit(c)
+		end
+		if intent.trap then
+			placeTrap(c)
+		end
+		local hum = modelHumanoid(c.model)
+		if hum and intent.moveX and intent.moveZ then
+			hum:MoveTo(currentArena.center + Vector3.new(intent.moveX, 0, intent.moveZ))
+		end
+		if intent.attack and intent.targetId then
+			local target = contestants[intent.targetId]
+			local tp = if target then cPos(target) else nil
+			if tp then
+				Rig.face(c.model, tp)
+				local dir = (tp - pos)
+				if intent.attack == "melee" then
+					performMelee(c, dir)
+				elseif intent.attack == "bow" then
+					fireBow(c, dir)
+				end
+			end
+		end
+	end
+	local _ = dt
+end
+
+local function stepProjectiles(dt: number)
+	local grav = Vector3.new(0, -Config.Combat.Bow.gravity, 0)
+	for i = #projectiles, 1, -1 do
+		local pr = projectiles[i]
+		pr.life -= dt
+		pr.vel += grav * dt
+		local nextPos = pr.pos + pr.vel * dt
+		local hit: Contestant? = nil
+		for _, c in contestants do
+			if c.alive and c.id ~= pr.ownerId and c.faction ~= pr.faction then
+				local cp = cPos(c)
+				if cp and (cp + Vector3.new(0, 1.2, 0) - nextPos).Magnitude <= 3.1 then
+					hit = c
+					break
+				end
+			end
+		end
+		if hit then
+			damageContestant(hit, pr.damage, contestants[pr.ownerId], "Arrow")
+			pr.part:Destroy()
+			table.remove(projectiles, i)
+		elseif pr.life <= 0 then
+			pr.part:Destroy()
+			table.remove(projectiles, i)
+		else
+			pr.pos = nextPos
+			pr.part.CFrame = CFrame.lookAt(nextPos, nextPos + pr.vel)
+		end
+	end
+end
+
+local function stepBroadcast()
+	local t = nowSec()
+	if t - lastBroadcast < 0.25 then
+		return
+	end
+	lastBroadcast = t
+	updateScreen()
+	local alive = aliveList()
+	local state = {
+		phase = phase,
+		timeLeft = math.max(0, math.ceil(phaseEndsAt - t)),
+		matchSeconds = if phase == "live" then math.floor(matchTime()) else 0,
+		alive = #alive,
+		total = Config.Match.Contestants,
+		arena = if currentArena then currentArena.name else "Sunset Backlot",
+		arenaCenter = if currentArena then currentArena.center else Vector3.zero,
+		zoneRadius = math.floor(zoneRadius),
+		directorName = directorName,
+		directorIsHuman = directorPlayer ~= nil,
+		primeTime = Meta.isPrimeTime(),
+		episode = episodeCount,
+		lowGravity = t < lowGravityUntil,
+	}
+	if ballot then
+		local counts = Votes.counts(ballot)
+		state.ballot = {
+			options = ballot.options,
+			counts = counts,
+			timeLeft = math.max(0, math.ceil(ballot.closesAt - t)),
+		}
+	end
+	Net.broadcast("match", state)
+	if directorPlayer and directorPlayer.Parent == Players then
+		local events = {}
+		for _, id in Config.Director.EventOrder do
+			local def = (Config.Director.Events :: any)[id]
+			table.insert(events, {
+				id = id,
+				name = def.name,
+				cost = Director.cost(DIRECTOR_CFG, directorState, id),
+				readyIn = math.max(0, math.ceil(Director.secondsUntilReady(DIRECTOR_CFG, directorState, id, t))),
+			})
+		end
+		Net.send(directorPlayer, "director", {
+			energy = math.floor(directorState.energy),
+			maxEnergy = DIRECTOR_CFG.MaxEnergy,
+			eventsFired = directorState.eventsFired,
+			globalCd = math.max(0, math.ceil(DIRECTOR_CFG.GlobalCooldown - (t - directorState.lastEventAt))),
+			events = events,
+		})
+	end
+end
+
+function Match.step(dt: number)
+	local t = nowSec()
+	if phase == "intermission" then
+		if t >= phaseEndsAt then
+			Match.start()
+		end
+	elseif phase == "results" then
+		if t >= phaseEndsAt then
+			phase = "intermission"
+			phaseStartedAt = t
+			phaseEndsAt = t + Config.Match.IntermissionSeconds
+		end
+	elseif phase == "live" then
+		local mt = matchTime()
+		if mt >= Config.Match.MaxSeconds then
+			Match.finish("final_bell")
+			stepBroadcast()
+			return
+		end
+		-- Director energy & bot Director AI
+		Director.tick(DIRECTOR_CFG, directorState, dt)
+		if lowGravityUntil > 0 and t >= lowGravityUntil then
+			Workspace.Gravity = DEFAULT_GRAVITY
+			lowGravityUntil = 0
+		end
+		if suddenDeathTelegraphUntil > 0 and t >= suddenDeathTelegraphUntil then
+			suddenDeathTelegraphUntil = 0
+			currentArena.zone.Color = Color3.fromRGB(255, 70, 120)
+		end
+		-- Zone shrink
+		zoneMultiplier = Zone.approach(zoneMultiplier, zoneTargetMultiplier, dt, 4)
+		zoneRadius = Zone.radius(Config.Zone, mt, zoneMultiplier)
+		World.setZone(currentArena, zoneRadius, true)
+
+		-- Chests respawn & instant contact loot
+		local alive = aliveList()
+		for _, ch in chests do
+			if not ch.active and t >= ch.respawnAt then
+				ch.active = true
+				ch.part.Transparency = 0
+				local l = ch.part:FindFirstChildOfClass("PointLight")
+				if l then
+					l.Enabled = true
+				end
+			end
+			if ch.active then
+				for _, c in alive do
+					local cp = cPos(c)
+					if cp and flatDist(cp, ch.pos) <= Config.Match.ChestPickupRange then
+						openChest(c, ch)
+						break
+					end
+				end
+			end
+		end
+
+		-- Supply drop pickup
+		if activeSupply and activeSupply.active then
+			for _, c in alive do
+				local cp = cPos(c)
+				if cp and flatDist(cp, activeSupply.pos) <= 7 then
+					c.hasBow = true
+					c.sharpAxe = true
+					c.medkits += 1
+					c.wood += 2
+					c.scrap += 2
+					c.hp = math.min(c.maxHp, c.hp + 25)
+					Rig.gear(c.model, true, true)
+					if c.player then
+						Meta.toast(c.player, "SUPPLY DROP! Bow + Sharp Axe + Medkit!", "gold")
+						sendInventory(c)
+					end
+					announceMatch(`{c.name} claimed the Supply Drop!`, "gold")
+					clearSupply()
+					break
+				end
+			end
+		end
+
+		-- Traps
+		for i = #traps, 1, -1 do
+			local tr = traps[i]
+			if t >= tr.armedAt then
+				local sprung = false
+				for _, c in alive do
+					if c.faction ~= tr.faction then
+						local cp = cPos(c)
+						if cp and flatDist(cp, tr.pos) <= Config.Combat.Trap.triggerRange then
+							c.rootedUntil = t + Config.Combat.Trap.rootSeconds
+							damageContestant(c, Config.Combat.Trap.damage, contestants[tr.ownerId], "Trap")
+							sprung = true
+							break
+						end
+					end
+				end
+				if sprung then
+					tr.part:Destroy()
+					table.remove(traps, i)
+				end
+			end
+		end
+
+		-- Zone damage, out-of-combat regen, giant expiry, encounter tracking
+		local zoneDps = Zone.damagePerSecond(Config.Zone, mt)
+		local coldest = 0
+		for _, c in alive do
+			if c.giantUntil > 0 and t >= c.giantUntil then
+				setGiant(c, false)
+			end
+			local cp = cPos(c)
+			if cp then
+				if flatDist(cp, currentArena.center) > zoneRadius then
+					damageContestant(c, zoneDps * dt, nil, "the Zone")
+				elseif t - c.lastDamaged >= Config.Combat.RegenDelay and c.hp < c.maxHp then
+					c.hp = math.min(c.maxHp, c.hp + Config.Combat.RegenPerSecond * dt)
+					local hum = modelHumanoid(c.model)
+					if hum then
+						hum.Health = c.hp
+					end
+				end
+				for _, o in alive do
+					if o.id > c.id and o.faction ~= c.faction then
+						local op = cPos(o)
+						if op and flatDist(cp, op) <= Config.Match.EncounterRange then
+							c.lastEncounter = t
+							o.lastEncounter = t
+						end
+					end
+				end
+			end
+			coldest = math.max(coldest, t - c.lastEncounter)
+		end
+
+		-- Keep encounter window to last 10 s
+		for i = #encounterWindow, 1, -1 do
+			if t - encounterWindow[i] > 10 then
+				table.remove(encounterWindow, i)
+			end
+		end
+
+		-- Bot Director
+		if not directorPlayer then
+			local pick = DirectorAI.choose(Director, DIRECTOR_CFG, directorState, {
+				now = t,
+				alive = #alive,
+				coldestSeconds = coldest,
+				recentEncounters = #encounterWindow,
+				zoneRadius = zoneRadius,
+				matchSeconds = mt,
+			}, simRng)
+			if pick then
+				Match.fireEvent(pick, false, directorName)
+			end
+		end
+
+		-- Audience vote ballots
+		if not ballot and t >= nextBallotAt and #alive >= 2 then
+			ballot = Votes.open(Config.Director.EventOrder, Config.Votes.Options, t, Config.Votes.Duration, simRng)
+			announceMatch("AUDIENCE VOTE! Eliminated players pick the next free event!", "prime")
+		elseif ballot and t >= ballot.closesAt then
+			local winner = Votes.winner(ballot, simRng)
+			ballot = nil
+			nextBallotAt = t + Config.Votes.Interval
+			Match.fireEvent(winner, true, "AUDIENCE PICK")
+		end
+
+		stepBots(dt)
+		stepProjectiles(dt)
+	end
+	stepBroadcast()
+end
+
+-- ------------------------------------------------------------------ intents
+Net.on("attack", "Combat", function(player, payload)
+	local c = byPlayer[player]
+	if not c or not c.alive or phase ~= "live" then
+		return
+	end
+	performMelee(c, Net.unit(payload.dir))
+end)
+
+Net.on("bow", "Combat", function(player, payload)
+	local c = byPlayer[player]
+	if not c or not c.alive or phase ~= "live" then
+		return
+	end
+	fireBow(c, Net.unit(payload.dir))
+end)
+
+Net.on("craft", "Combat", function(player, payload)
+	local c = byPlayer[player]
+	local id = Net.str(payload.id, 16)
+	if not c or not c.alive or not id or phase ~= "live" then
+		return
+	end
+	craftRecipe(c, id)
+end)
+
+Net.on("medkit", "Combat", function(player, _payload)
+	local c = byPlayer[player]
+	if not c or not c.alive or phase ~= "live" then
+		return
+	end
+	useMedkit(c)
+end)
+
+Net.on("trap", "Combat", function(player, _payload)
+	local c = byPlayer[player]
+	if not c or not c.alive or phase ~= "live" then
+		return
+	end
+	placeTrap(c)
+end)
+
+Net.on("directorFire", "Director", function(player, payload)
+	if player ~= directorPlayer or phase ~= "live" then
+		return
+	end
+	local id = Net.str(payload.id, 20)
+	if id then
+		Match.fireEvent(id, false, player.DisplayName)
+	end
+end)
+
+Net.on("vote", "Meta", function(player, payload)
+	if not ballot then
+		return
+	end
+	local c = byPlayer[player]
+	if c and c.alive then
+		return Meta.toast(player, "Only the audience (eliminated) can vote", "info")
+	end
+	local opt = Net.str(payload.id, 20)
+	if opt and Votes.cast(ballot, tostring(player.UserId), opt, nowSec()) then
+		Meta.toast(player, `Voted for {(Config.Director.Events :: any)[opt].name}`, "good")
+	end
+end)
+
+function Match.onLeave(player: Player)
+	local c = byPlayer[player]
+	if c and c.alive and phase == "live" then
+		eliminate(c, nil, "Disconnected")
+	end
+	byPlayer[player] = nil
+	if player == directorPlayer then
+		directorPlayer = nil
+		directorName = Config.Director.BotName
+	end
+	if player == forcedDirector then
+		forcedDirector = nil
+	end
+end
+
+-- ------------------------------------------------------------------ Tester hooks
+function Match.forceStart()
+	if phase == "live" then
+		Match.finish("tester")
+	end
+	phase = "intermission"
+	phaseEndsAt = nowSec()
+	Match.start()
+end
+
+function Match.forceEnd()
+	if phase == "live" then
+		Match.finish("tester")
+	end
+end
+
+function Match.setForcedArena(id: string?)
+	forcedArenaId = id
+end
+
+function Match.setForcedDirector(player: Player?)
+	forcedDirector = player
+end
+
+function Match.adjustExtraBots(delta: number)
+	extraBots = math.clamp(extraBots + delta, -6, 6)
+	if phase == "live" and delta > 0 then
+		for _ = 1, delta do
+			local slot = nextId
+			local bName = Config.Bots.Names[(slot % #Config.Bots.Names) + 1]
+			local model = Rig.bot(bName, spawnRingCF(slot, 10), slot)
+			Rig.parentToWorld(model, matchFolder)
+			makeContestant(bName, nil, model, slot + 100, "bot", randomBotOutfit(), nil, false, nil)
+		end
+	elseif phase == "live" and delta < 0 then
+		local removed = 0
+		for _, c in contestants do
+			if removed >= -delta then
+				break
+			end
+			if c.alive and not c.player then
+				eliminate(c, nil, "Studio Cleanup")
+				removed += 1
+			end
+		end
+	end
+end
+
+function Match.getPhase(): Phase
+	return phase
+end
+
+function Match.getLastResults(): { [string]: any }?
+	return lastResults
+end
+
+function Match.init()
+	phase = "intermission"
+	phaseStartedAt = nowSec()
+	phaseEndsAt = phaseStartedAt + Config.Match.FirstIntermissionSeconds
+	currentArena = World.arenas.Backlot
+	updateScreen()
+end
+
+return Match
