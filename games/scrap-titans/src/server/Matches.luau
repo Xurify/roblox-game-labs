@@ -1,0 +1,445 @@
+--!strict
+-- CPU/Power-tier 4v4 PvP matches with instant bot fill and rookie mercy bracket.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Defs = require(ReplicatedStorage.Shared.Defs)
+local Blueprint = require(ReplicatedStorage.Shared.Sim.Blueprint)
+local BotBuilds = require(ReplicatedStorage.Shared.Sim.BotBuilds)
+local Matchmaking = require(ReplicatedStorage.Shared.Sim.Matchmaking)
+
+local Bots = require(script.Parent.Bots)
+local Clock = require(script.Parent.Clock)
+local Data = require(script.Parent.Data)
+local Mechs = require(script.Parent.Mechs)
+local Net = require(script.Parent.Net)
+local Progression = require(script.Parent.Progression)
+local Session = require(script.Parent.Session)
+local World = require(script.Parent.World)
+
+type BotSlot = {
+	team: number,
+	pilot: string,
+	bp: BotBuilds.Blueprint,
+	diff: Matchmaking.Difficulty,
+	mech: Mechs.Mech?,
+	respawnAt: number,
+}
+
+type HumanSlot = {
+	player: Player,
+	team: number,
+	kills: number,
+	deaths: number,
+	usedRental: boolean,
+	respawnAt: number,
+}
+
+export type Match = {
+	id: number,
+	zone: string,
+	arena: World.Arena,
+	tier: number,
+	rookie: boolean,
+	firstMatch: boolean,
+	startedAt: number,
+	endsAt: number,
+	duration: number,
+	killTarget: number,
+	scores: { [number]: number },
+	humans: { [Player]: HumanSlot },
+	bots: { BotSlot },
+	nextHud: number,
+	finished: boolean,
+}
+
+local Matches = {}
+
+local active: { [number]: Match } = {}
+local nextMatchId = 1
+
+local rngObj = Random.new()
+local function rng(): number
+	return rngObj:NextNumber()
+end
+
+local function spawnSpot(arena: World.Arena, team: number): CFrame
+	local list = arena.spawns[team] or arena.spawns[1]
+	return list[math.clamp(math.floor(rng() * #list) + 1, 1, #list)]
+end
+
+local function spawnBotInMatch(match: Match, slot: BotSlot, now: number)
+	local m = Mechs.spawn({
+		blocks = slot.bp.blocks,
+		name = slot.bp.name,
+		pilot = slot.pilot,
+		team = slot.team,
+		zone = match.zone,
+		owner = nil,
+		isBot = true,
+		cf = spawnSpot(match.arena, slot.team),
+		damageMult = slot.diff.damageMult,
+		now = now,
+	})
+	slot.mech = m
+	slot.respawnAt = 0
+	if m then
+		m.tag = { kind = "match", matchId = match.id, botSlot = slot }
+		Bots.attach(m, "match", slot.diff, match.arena.center, match.arena.radius - 16, now)
+	end
+end
+
+local function countHumans(match: Match, team: number?): number
+	local n = 0
+	for p, h in match.humans do
+		if p.Parent == Players and (team == nil or h.team == team) then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function pickFreeArena(): World.Arena?
+	local used: { [number]: boolean } = {}
+	for _, m in active do
+		used[m.arena.index] = true
+	end
+	for _, arena in World.Arenas do
+		if not used[arena.index] then
+			return arena
+		end
+	end
+	return nil
+end
+
+local function getBlueprintCpu(player: Player): number
+	local st = Session.get(player)
+	if st == nil then
+		return 80
+	end
+	local bp = Session.deployBlueprint(st)
+	local cpu = 0
+	for _, b in bp.blocks do
+		cpu += Defs.cpuOf(b.id)
+	end
+	return cpu
+end
+
+function Matches.join(player: Player, now: number?): boolean
+	local t = now or Clock.now()
+	local st = Session.get(player)
+	local prof = Data.get(player)
+	if st == nil or prof == nil then
+		return false
+	end
+	if st.matchId ~= nil and active[st.matchId] then
+		return true
+	end
+
+	local bp, usedRental = Session.deployBlueprint(st)
+	if #bp.blocks == 0 then
+		Net.notify(player, "warn", "Your blueprint is empty!")
+		return false
+	end
+	local ctx = Progression.blueprintCtx(prof, t, bp)
+	local report = Blueprint.validate(bp, ctx)
+	if not usedRental and not report.ok then
+		Net.notify(player, "warn", `Fix mech in Garage first: {report.reason}`)
+		return false
+	end
+
+	local cpu = getBlueprintCpu(player)
+	local tier = Matchmaking.tier(Config.Tiers, cpu)
+	local rookie = Matchmaking.isRookie(prof.matches, Config.Match.RookieMatches)
+	local firstMatch = prof.matches == 0
+
+	-- Try to join an open match of matching tier with room on team 1 (or team 2).
+	local joined: Match? = nil
+	if not firstMatch then
+		for _, m in active do
+			if not m.finished and m.tier == tier and (t - m.startedAt) <= Config.Match.JoinWindowSeconds then
+				if countHumans(m) < Config.Match.TeamSize * 2 then
+					joined = m
+					break
+				end
+			end
+		end
+	end
+
+	if joined then
+		local m = joined
+		local t1 = countHumans(m, 1)
+		local t2 = countHumans(m, 2)
+		local team = if t1 <= t2 and t1 < Config.Match.TeamSize then 1 else 2
+		-- Replace one bot on that team so team size stays 4v4.
+		for i, b in m.bots do
+			if b.team == team then
+				if b.mech and b.mech.alive then
+					Mechs.remove(b.mech)
+				end
+				table.remove(m.bots, i)
+				break
+			end
+		end
+		m.humans[player] = {
+			player = player,
+			team = team,
+			kills = 0,
+			deaths = 0,
+			usedRental = usedRental,
+			respawnAt = 0,
+		}
+		st.matchId = m.id
+		st.raidId = nil
+		st.mode = "match"
+		local mech = Session.spawnFor(st, m.zone, team, spawnSpot(m.arena, team))
+		if mech then
+			mech.tag = { kind = "match", matchId = m.id }
+		end
+		Session.sendMode(st, { tier = m.tier, team = team })
+		Net.notify(player, "good", `Joined Tier {m.tier} match! Co-op bonus active!`)
+		return true
+	end
+
+	local arena = pickFreeArena()
+	if arena == nil then
+		Net.notify(player, "warn", "All arenas busy — try again in a moment")
+		return false
+	end
+
+	local id = nextMatchId
+	nextMatchId += 1
+	local zone = "match_" .. tostring(id)
+	local duration = if rookie then Config.Match.RookieSeconds else Config.Match.Seconds
+	local killTarget = if rookie then Config.Match.RookieKillTarget else Config.Match.KillTarget
+
+	local match: Match = {
+		id = id,
+		zone = zone,
+		arena = arena,
+		tier = tier,
+		rookie = rookie,
+		firstMatch = firstMatch,
+		startedAt = t,
+		endsAt = t + duration,
+		duration = duration,
+		killTarget = killTarget,
+		scores = { [1] = 0, [2] = 0 },
+		humans = {},
+		bots = {},
+		nextHud = 0,
+		finished = false,
+	}
+
+	match.humans[player] = {
+		player = player,
+		team = 1,
+		kills = 0,
+		deaths = 0,
+		usedRental = usedRental,
+		respawnAt = 0,
+	}
+
+	local botCpu = Matchmaking.botBudget(Config.Tiers, tier, rookie)
+	local teamA, teamB = Matchmaking.fill(
+		{ { id = player.UserId, cpu = cpu, matches = prof.matches, isBot = false } },
+		Config.Match.TeamSize,
+		botCpu
+	)
+	local botRank = math.clamp(tier + 1, 1, 8)
+	local function addBotsForTeam(entrants: { Matchmaking.Entrant }, team: number)
+		for _, e in entrants do
+			if e.isBot then
+				local ally = team == 1
+				local diff = Matchmaking.difficulty(tier, rookie, firstMatch, ally)
+				local slot: BotSlot = {
+					team = team,
+					pilot = BotBuilds.pilotName(rng),
+					bp = BotBuilds.forTier(botCpu, botRank, rng, Defs.cpuOf),
+					diff = diff,
+					mech = nil,
+					respawnAt = 0,
+				}
+				table.insert(match.bots, slot)
+			end
+		end
+	end
+	addBotsForTeam(teamA, 1)
+	addBotsForTeam(teamB, 2)
+
+	active[id] = match
+	st.matchId = id
+	st.raidId = nil
+	st.mode = "match"
+	local mech = Session.spawnFor(st, zone, 1, spawnSpot(arena, 1))
+	if mech then
+		mech.tag = { kind = "match", matchId = id }
+	end
+	for _, slot in match.bots do
+		spawnBotInMatch(match, slot, t)
+	end
+	Session.sendMode(st, { tier = tier, team = 1 })
+	if firstMatch then
+		Net.notify(player, "big", "FIRST BATTLE! Aim for joints to shear enemy limbs!")
+	else
+		Net.notify(player, "info", `Tier {tier} 4v4 Battle — First to {killTarget} kills!`)
+	end
+	return true
+end
+
+function Matches.leave(player: Player)
+	local st = Session.get(player)
+	if st == nil or st.matchId == nil then
+		return
+	end
+	local match = active[st.matchId]
+	st.matchId = nil
+	if match then
+		match.humans[player] = nil
+		if countHumans(match) == 0 then
+			match.finished = true
+			Bots.removeInZone(match.zone)
+			active[match.id] = nil
+		end
+	end
+end
+
+function Matches.onDeath(victim: Mechs.Mech, killer: Mechs.Mech?, now: number)
+	local tag = victim.tag
+	if type(tag) ~= "table" or tag.kind ~= "match" then
+		return
+	end
+	local match = active[tag.matchId]
+	if match == nil or match.finished then
+		return
+	end
+
+	local scoringTeam = if victim.team == 1 then 2 else 1
+	match.scores[scoringTeam] = (match.scores[scoringTeam] or 0) + 1
+
+	if killer and killer.owner then
+		local kh = match.humans[killer.owner]
+		if kh and killer.team ~= victim.team then
+			kh.kills += 1
+			Net.notify(killer.owner, "good", `DESTROYED {victim.pilot}! (+1 Kill)`)
+		end
+	end
+
+	if victim.owner then
+		local vh = match.humans[victim.owner]
+		if vh then
+			vh.deaths += 1
+			vh.respawnAt = now + Config.Match.RespawnSeconds
+			Net.notify(victim.owner, "warn", `Mech destroyed! Respawning in {Config.Match.RespawnSeconds}s...`)
+		end
+	elseif tag.botSlot then
+		local slot = tag.botSlot :: BotSlot
+		slot.mech = nil
+		slot.respawnAt = now + Config.Match.RespawnSeconds
+	end
+end
+
+local function finishMatch(match: Match, now: number)
+	if match.finished then
+		return
+	end
+	match.finished = true
+	local winTeam = if match.scores[1] >= match.scores[2] then 1 else 2
+	local elapsed = math.max(15, now - match.startedAt)
+	local durationScale = math.clamp(elapsed / math.max(1, match.duration), 0.35, 1)
+
+	for player, h in match.humans do
+		if player.Parent == Players then
+			local st = Session.get(player)
+			if st then
+				Session.despawn(st)
+				st.matchId = nil
+				st.mode = "results"
+				local won = h.team == winTeam
+				local coopHumans = math.max(0, countHumans(match, h.team) - 1)
+				local res = Progression.awardMatch(player, won, h.kills, coopHumans, durationScale, h.usedRental, now)
+				Session.sendMode(st)
+				if res then
+					res.scoreBlue = match.scores[1]
+					res.scoreRed = match.scores[2]
+					res.myTeam = h.team
+					res.tier = match.tier
+					Net.sync(player, "results", res)
+				end
+			end
+		end
+	end
+
+	Bots.removeInZone(match.zone)
+	active[match.id] = nil
+end
+
+function Matches.step(now: number)
+	local done: { Match } = {}
+	for _, match in active do
+		if match.finished then
+			table.insert(done, match)
+		elseif countHumans(match) == 0 then
+			match.finished = true
+			Bots.removeInZone(match.zone)
+			table.insert(done, match)
+		elseif now >= match.endsAt or match.scores[1] >= match.killTarget or match.scores[2] >= match.killTarget then
+			finishMatch(match, now)
+		else
+			-- Respawn humans.
+			for player, h in match.humans do
+				if player.Parent == Players and h.respawnAt > 0 and now >= h.respawnAt then
+					h.respawnAt = 0
+					local st = Session.get(player)
+					if st and st.mode == "match" and st.matchId == match.id then
+						local mech = Session.spawnFor(st, match.zone, h.team, spawnSpot(match.arena, h.team))
+						if mech then
+							mech.tag = { kind = "match", matchId = match.id }
+						end
+						Session.sendMode(st, { tier = match.tier, team = h.team })
+					end
+				end
+			end
+			-- Respawn bots.
+			for _, slot in match.bots do
+				if slot.respawnAt > 0 and now >= slot.respawnAt then
+					spawnBotInMatch(match, slot, now)
+				end
+			end
+			-- Sync match HUD at 4 Hz.
+			if now >= match.nextHud then
+				match.nextHud = now + 0.25
+				local left = math.max(0, math.ceil(match.endsAt - now))
+				for player, h in match.humans do
+					if player.Parent == Players then
+						local st = Session.get(player)
+						local m = if st then st.mech else nil
+						Net.sync(player, "match", {
+							blue = match.scores[1],
+							red = match.scores[2],
+							target = match.killTarget,
+							left = left,
+							tier = match.tier,
+							team = h.team,
+							kills = h.kills,
+							respawn = if h.respawnAt > now then math.ceil(h.respawnAt - now) else 0,
+							hp = if m and m.alive then math.floor(Mechs.health(m) * 100 + 0.5) else 0,
+							blocks = if m and m.alive then m.graph.stats.count else 0,
+							maxBlocks = if m then m.graph.initialCount else 0,
+							weapons = if m and m.alive then #m.graph.stats.weapons else 0,
+							drive = if m and m.alive then m.graph.stats.driveKind else "none",
+							boosts = if m and m.alive then m.boostCharges else 0,
+							overdrive = if m and m.alive then Mechs.overdriven(m) else false,
+						})
+					end
+				end
+			end
+		end
+	end
+	for _, m in done do
+		active[m.id] = nil
+	end
+end
+
+return Matches

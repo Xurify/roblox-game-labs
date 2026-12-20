@@ -1,6 +1,326 @@
--- Server entry point: build the world, create remotes, start systems.
+--!strict
+-- Server entry point: builds the world, wires authoritative combat/builder/progression
+-- remotes, runs the simulation heartbeat and handles player lifecycle.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-print(string.format("[%s] server ready (%s)", Config.Title, Config.Build))
+local Bots = require(script.Parent.Bots)
+local Builder = require(script.Parent.Builder)
+local Clock = require(script.Parent.Clock)
+local Data = require(script.Parent.Data)
+local Events = require(script.Parent.Events)
+local FxBus = require(script.Parent.FxBus)
+local Matches = require(script.Parent.Matches)
+local Mechs = require(script.Parent.Mechs)
+local Net = require(script.Parent.Net)
+local Progression = require(script.Parent.Progression)
+local Raids = require(script.Parent.Raids)
+local Session = require(script.Parent.Session)
+local Tester = require(script.Parent.Tester)
+local World = require(script.Parent.World)
+
+-- Build world and seed hub bots, test-range dummies and marketplace catalog.
+World.build()
+local bootNow = Clock.now()
+Progression.initCatalog(bootNow)
+Bots.initDummies(bootNow)
+Bots.spawnHubBots(4, bootNow)
+
+-- Wire combat rules.
+Mechs.canDamage = function(attacker: Mechs.Mech?, victim: Mechs.Mech): boolean
+	if attacker == nil then
+		return true
+	end
+	if attacker == victim or attacker.zone ~= victim.zone then
+		return false
+	end
+	if victim.zone == "hub" then
+		return (not attacker.isBot) and victim.isDummy
+	end
+	return attacker.team ~= victim.team
+end
+
+Mechs.onHit = function(attacker: Mechs.Mech?, victim: Mechs.Mech, amount: number, _broke: boolean)
+	Raids.onHit(attacker, victim, amount)
+end
+
+Mechs.onDeath = function(victim: Mechs.Mech, killer: Mechs.Mech?)
+	local now = Clock.now()
+	Matches.onDeath(victim, killer, now)
+	Raids.onDeath(victim, now)
+end
+
+local function leaveCurrentActivity(player: Player)
+	Matches.leave(player)
+	Raids.leave(player)
+	Builder.leave(player)
+end
+
+-- Unreliable drive intent stream (<= 25 Hz per player).
+Net.Drive.OnServerEvent:Connect(function(player: Player, moveX: any, moveZ: any, aim: any, fire: any, boost: any)
+	local now = Clock.now()
+	if not Net.allow(player, "drive", 28, 10, now) then
+		return
+	end
+	local st = Session.get(player)
+	if st == nil then
+		return
+	end
+	local m = st.mech
+	if m == nil or not m.alive then
+		return
+	end
+	local mx = if type(moveX) == "number" and moveX == moveX then math.clamp(moveX, -1, 1) else 0
+	local mz = if type(moveZ) == "number" and moveZ == moveZ then math.clamp(moveZ, -1, 1) else 0
+	local aimVec: Vector3? = nil
+	if typeof(aim) == "Vector3" then
+		local v = aim :: Vector3
+		if v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 1e5 then
+			aimVec = v
+		end
+	end
+	Mechs.setInput(m, mx, mz, aimVec, fire == true, boost == true)
+end)
+
+-- Reliable player action intents.
+Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: any)
+	local now = Clock.now()
+	if not Net.allow(player, "action", 14, 14, now) then
+		return
+	end
+	if type(action) ~= "string" then
+		return
+	end
+	local st = Session.get(player)
+	if st == nil then
+		return
+	end
+	local arg: { [string]: any } = if type(payload) == "table" then payload else {}
+
+	if action == "pickStarter" then
+		local id = if type(arg.id) == "string" then arg.id else "Scrapper"
+		if Progression.pickStarter(player, id, now) then
+			leaveCurrentActivity(player)
+			-- One tap from starter card straight into your first battle within seconds!
+			if not Matches.join(player, now) then
+				Session.toHub(st)
+			end
+		end
+	elseif action == "battle" then
+		leaveCurrentActivity(player)
+		if not Matches.join(player, now) then
+			Session.toHub(st)
+		end
+	elseif action == "raid" then
+		leaveCurrentActivity(player)
+		if not Raids.join(player, now) then
+			Session.toHub(st)
+		end
+	elseif action == "hub" then
+		leaveCurrentActivity(player)
+		Session.toHub(st)
+		Progression.sync(player, now)
+	elseif action == "garage" then
+		leaveCurrentActivity(player)
+		Builder.enter(player, now)
+		Progression.sync(player, now)
+	elseif action == "range" then
+		leaveCurrentActivity(player)
+		Session.toRange(st)
+		Net.notify(player, "info", "TEST RANGE: Shoot the yellow shoulder joint on a dummy to shear its arm!")
+	elseif action == "upgradeCpu" then
+		if Progression.upgradeCpu(player, now) then
+			Builder.refresh(player, now)
+		end
+	elseif action == "switchSlot" then
+		if type(arg.slot) == "number" and Progression.switchSlot(player, arg.slot, now) then
+			Builder.refresh(player, now)
+		end
+	elseif action == "renameSlot" then
+		if type(arg.name) == "string" and Progression.renameSlot(player, arg.name, now) then
+			Builder.refresh(player, now)
+		end
+	elseif action == "loadStarter" then
+		local id = if type(arg.id) == "string" then arg.id else "Scrapper"
+		if Progression.loadStarterIntoActive(player, id, now) then
+			Builder.refresh(player, now)
+		end
+	elseif action == "place" then
+		if
+			type(arg.x) == "number"
+			and type(arg.y) == "number"
+			and type(arg.z) == "number"
+			and type(arg.id) == "string"
+		then
+			local mut = if type(arg.mut) == "string" and arg.mut ~= "" then arg.mut else nil
+			local paint = if type(arg.paint) == "string" and arg.paint ~= "" then arg.paint else nil
+			Builder.place(player, arg.x, arg.y, arg.z, arg.id, mut, paint, arg.mirror == true, now)
+		end
+	elseif action == "remove" then
+		if type(arg.x) == "number" and type(arg.y) == "number" and type(arg.z) == "number" then
+			Builder.remove(player, arg.x, arg.y, arg.z, arg.mirror == true, now)
+		end
+	elseif action == "paint" then
+		if
+			type(arg.x) == "number"
+			and type(arg.y) == "number"
+			and type(arg.z) == "number"
+			and type(arg.paint) == "string"
+		then
+			Builder.paint(player, arg.x, arg.y, arg.z, arg.paint, arg.mirror == true, now)
+		end
+	elseif action == "undo" then
+		Builder.undo(player, now)
+	elseif action == "startRefine" then
+		if type(arg.job) == "string" then
+			Progression.startRefine(player, arg.job, now)
+		end
+	elseif action == "claimRefine" then
+		Progression.claimRefine(player, now)
+	elseif action == "buyMerchant" then
+		if type(arg.offerId) == "string" then
+			Progression.buyMerchant(player, arg.offerId, now)
+			Builder.refresh(player, now)
+		end
+	elseif action == "publish" then
+		local name = if type(arg.name) == "string" then arg.name else nil
+		Progression.publishBlueprint(player, name, now)
+	elseif action == "rent" then
+		if type(arg.listingId) == "string" then
+			Progression.rentListing(player, arg.listingId, now)
+		end
+	elseif action == "toggleRental" then
+		Progression.toggleRental(player, now)
+	elseif action == "claimRoyalties" then
+		Progression.claimRoyalties(player, now)
+	elseif action == "claimWeekly" then
+		Progression.claimWeekly(player, now)
+	elseif action == "buyShop" then
+		if type(arg.itemId) == "string" then
+			Progression.buyShop(player, arg.itemId, now)
+			Builder.refresh(player, now)
+		end
+	elseif action == "requestSync" then
+		Progression.sync(player, now)
+	end
+end)
+
+-- Studio-only Tester Panel remote.
+Net.Tester.OnServerEvent:Connect(function(player: Player, cmd: any, arg: any)
+	if not RunService:IsStudio() then
+		return
+	end
+	if type(cmd) ~= "string" then
+		return
+	end
+	Tester.handle(player, cmd, arg)
+end)
+
+local function onPlayerAdded(player: Player)
+	local now = Clock.now()
+	local st = Session.create(player)
+	local prof = Progression.onJoin(player, now)
+	if prof.starter == nil then
+		st.mode = "pick"
+		Session.sendMode(st)
+	else
+		Session.toHub(st)
+	end
+	Progression.sync(player, now)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
+
+Players.PlayerRemoving:Connect(function(player: Player)
+	local now = Clock.now()
+	leaveCurrentActivity(player)
+	Data.save(player, now)
+	Data.release(player)
+	Session.remove(player)
+	Net.forget(player)
+end)
+
+game:BindToClose(function()
+	Data.saveAll(Clock.now())
+end)
+
+-- Main simulation heartbeat.
+local gateCooldown: { [Player]: number } = {}
+local nextHubTelemetry = 0
+local nextPeriodicSync = 0
+local nextAutoSave = 0
+
+local BATTLE_GATE_POS = World.HubCenter + Vector3.new(0, 0, -175)
+local RAID_PORTAL_POS = World.HubCenter + Vector3.new(-175, 0, 0)
+
+RunService.Heartbeat:Connect(function()
+	local now = Clock.now()
+	Mechs.step(now)
+	Bots.step(now)
+	Matches.step(now)
+	Raids.step(now)
+	Events.step(now, Progression.topListingLine(), #Players:GetPlayers() + Bots.countActive())
+	FxBus.flush()
+
+	-- Hub proximity gates + hub/range telemetry at 4 Hz.
+	if now >= nextHubTelemetry then
+		nextHubTelemetry = now + 0.25
+		for _, st in Session.humans() do
+			local m = st.mech
+			if m and m.alive and (st.mode == "hub" or st.mode == "range") then
+				Net.sync(st.player, "telemetry", {
+					hp = math.floor(Mechs.health(m) * 100 + 0.5),
+					blocks = m.graph.stats.count,
+					maxBlocks = m.graph.initialCount,
+					weapons = #m.graph.stats.weapons,
+					drive = m.graph.stats.driveKind,
+					boosts = m.boostCharges,
+					overdrive = Mechs.overdriven(m),
+				})
+				if st.mode == "hub" and now >= (gateCooldown[st.player] or 0) then
+					local pos = m.root.Position
+					if (Vector3.new(pos.X, 0, pos.Z) - BATTLE_GATE_POS).Magnitude < 28 then
+						gateCooldown[st.player] = now + 3
+						leaveCurrentActivity(st.player)
+						Matches.join(st.player, now)
+					elseif (Vector3.new(pos.X, 0, pos.Z) - RAID_PORTAL_POS).Magnitude < 28 then
+						gateCooldown[st.player] = now + 3
+						leaveCurrentActivity(st.player)
+						if not Raids.join(st.player, now) then
+							-- Keep them in hub if rank is too low.
+							Session.toHub(st)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- Periodic profile/world timer refresh (every 8s) and offline royalty trickle.
+	if now >= nextPeriodicSync then
+		nextPeriodicSync = now + 8
+		for _, p in Players:GetPlayers() do
+			Progression.accruePlayer(p, now)
+		end
+		Progression.syncAll(now)
+	end
+
+	-- Periodic autosave (every 30s).
+	if now >= nextAutoSave then
+		nextAutoSave = now + 30
+		for _, p in Players:GetPlayers() do
+			if Data.dirty[p] then
+				Data.dirty[p] = false
+				Data.save(p, now)
+			end
+		end
+	end
+end)
+
+print(string.format("[%s] server ready %s", Config.Title, Config.Build))

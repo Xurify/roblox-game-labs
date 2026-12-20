@@ -1,0 +1,277 @@
+--!strict
+-- Bot controller for PvP opponents, raid allies, roaming hub mechs and test-range dummies.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Defs = require(ReplicatedStorage.Shared.Defs)
+local BotBuilds = require(ReplicatedStorage.Shared.Sim.BotBuilds)
+local Brain = require(ReplicatedStorage.Shared.Sim.Brain)
+local Matchmaking = require(ReplicatedStorage.Shared.Sim.Matchmaking)
+
+local Mechs = require(script.Parent.Mechs)
+local World = require(script.Parent.World)
+
+export type BotRole = string -- "hub" | "match" | "raid" | "dummy"
+
+export type BotAgent = {
+	mech: Mechs.Mech,
+	role: BotRole,
+	mem: Brain.Memory,
+	diff: Matchmaking.Difficulty,
+	home: Vector3,
+	arenaRadius: number,
+	nextThink: number,
+	maxRange: number,
+}
+
+type DummySlot = {
+	spot: CFrame,
+	kind: string,
+	mech: Mechs.Mech?,
+	respawnAt: number,
+}
+
+local Bots = {}
+
+local agents: { [number]: BotAgent } = {}
+local dummies: { DummySlot } = {}
+
+local rngObj = Random.new()
+local function rng(): number
+	return rngObj:NextNumber()
+end
+
+local function bestWeaponRange(m: Mechs.Mech): number
+	local best = 140
+	for _, k in m.graph.stats.weapons do
+		local n = m.graph.nodes[k]
+		if n then
+			local d = Defs.get(n.id)
+			if d and d.range and d.range > best then
+				best = d.range
+			end
+		end
+	end
+	return best
+end
+
+function Bots.attach(
+	m: Mechs.Mech,
+	role: BotRole,
+	diff: Matchmaking.Difficulty,
+	home: Vector3,
+	arenaRadius: number,
+	now: number
+): BotAgent
+	local agent: BotAgent = {
+		mech = m,
+		role = role,
+		mem = Brain.newMemory(rng),
+		diff = diff,
+		home = home,
+		arenaRadius = arenaRadius,
+		nextThink = now + rng() * 0.25,
+		maxRange = bestWeaponRange(m),
+	}
+	agents[m.id] = agent
+	return agent
+end
+
+function Bots.removeInZone(zone: string)
+	for id, a in agents do
+		if a.mech.zone == zone then
+			agents[id] = nil
+			if a.mech.alive then
+				Mechs.remove(a.mech)
+			end
+		end
+	end
+end
+
+function Bots.spawnHubBots(count: number, now: number)
+	for _ = 1, count do
+		local bp = BotBuilds.forTier(85 + math.floor(rng() * 140), 5, rng, Defs.cpuOf)
+		local ang = rng() * math.pi * 2
+		local rad = 35 + rng() * 55
+		local pos = World.HubCenter + Vector3.new(math.cos(ang) * rad, 0, math.sin(ang) * rad)
+		local cf = CFrame.lookAt(pos, World.HubCenter)
+		local m = Mechs.spawn({
+			blocks = bp.blocks,
+			name = bp.name,
+			pilot = BotBuilds.pilotName(rng),
+			team = 0,
+			zone = "hub",
+			owner = nil,
+			isBot = true,
+			cf = cf,
+			now = now,
+		})
+		if m then
+			local diff: Matchmaking.Difficulty = {
+				accuracy = 0.5,
+				reaction = 1,
+				damageMult = 0,
+				preferRange = 60,
+				aggression = 0.4,
+			}
+			Bots.attach(m, "hub", diff, World.HubCenter, 95, now)
+		end
+	end
+end
+
+function Bots.clearHubBots()
+	for id, a in agents do
+		if a.role == "hub" then
+			agents[id] = nil
+			if a.mech.alive then
+				Mechs.remove(a.mech)
+			end
+		end
+	end
+end
+
+-- A test dummy with two wide arms connected via single frame joints so players can
+-- shoot one joint on the Test Range and watch the whole arm shear off!
+local function shearDummyBlocks(): { Mechs.Block }
+	local blocks: { Mechs.Block } = {}
+	for x = -1, 1 do
+		for y = 0, 2 do
+			for z = -1, 1 do
+				local id = if x == 0 and y == 1 and z == 0 then "cockpit" else "plate"
+				table.insert(blocks, { x = x, y = y, z = z, id = id })
+			end
+		end
+	end
+	for _, side in { -1, 1 } do
+		-- Single neck/shoulder joint (easy to cut!)
+		table.insert(blocks, { x = side * 2, y = 1, z = 0, id = "frame", paint = "hazard" })
+		for dx = 3, 4 do
+			for y = 0, 2 do
+				table.insert(blocks, {
+					x = side * dx,
+					y = y,
+					z = 0,
+					id = if y == 2 and dx == 4 then "blaster" else "plate",
+					paint = "rust",
+				})
+			end
+		end
+	end
+	return blocks
+end
+
+local function spawnDummySlot(slot: DummySlot, now: number)
+	local blocks = if slot.kind == "shear"
+		then shearDummyBlocks()
+		else BotBuilds.forTier(110, 3, rng, Defs.cpuOf).blocks
+	local m = Mechs.spawn({
+		blocks = blocks,
+		name = if slot.kind == "shear" then "Joint Dummy" else "Target Dummy",
+		pilot = if slot.kind == "shear" then "SHOOT YELLOW JOINT" else "TARGET DUMMY",
+		team = 3,
+		zone = "hub",
+		owner = nil,
+		isBot = true,
+		isDummy = true,
+		cf = slot.spot,
+		now = now,
+	})
+	slot.mech = m
+	slot.respawnAt = 0
+end
+
+function Bots.initDummies(now: number)
+	for _, slot in dummies do
+		if slot.mech and slot.mech.alive then
+			Mechs.remove(slot.mech)
+		end
+	end
+	table.clear(dummies)
+	for i, spot in World.DummySpots do
+		local slot: DummySlot = {
+			spot = spot,
+			kind = if i <= 2 then "shear" else "standard",
+			mech = nil,
+			respawnAt = 0,
+		}
+		spawnDummySlot(slot, now)
+		table.insert(dummies, slot)
+	end
+end
+
+function Bots.countActive(): number
+	local n = 0
+	for _, a in agents do
+		if a.mech.alive then
+			n += 1
+		end
+	end
+	return n
+end
+
+function Bots.step(now: number)
+	for _, slot in dummies do
+		local dm = slot.mech
+		if dm == nil or not dm.alive then
+			if slot.respawnAt == 0 then
+				slot.respawnAt = now + 3
+			elseif now >= slot.respawnAt then
+				spawnDummySlot(slot, now)
+			end
+		end
+	end
+
+	for id, a in agents do
+		local m = a.mech
+		if not m.alive then
+			agents[id] = nil
+		elseif now >= a.nextThink then
+			a.nextThink = now + 0.16
+			local targets: { Brain.Target } = {}
+			if a.role ~= "hub" then
+				for _, other in Mechs.byId do
+					if other ~= m and other.alive and other.zone == m.zone and Mechs.canDamage(m, other) then
+						local p = other.root.Position
+						table.insert(targets, {
+							id = other.id,
+							pos = { x = p.X, y = p.Y, z = p.Z },
+							health = Mechs.health(other),
+						})
+					end
+				end
+			end
+			local pos = m.root.Position
+			local intent = Brain.decide(
+				{
+					now = now,
+					pos = { x = pos.X, y = pos.Y, z = pos.Z },
+					health = Mechs.health(m),
+					weapons = #m.graph.stats.weapons,
+					weaponsAtStart = math.max(1, m.initialWeapons),
+					propulsion = m.graph.stats.propulsion,
+					range = a.maxRange,
+					targets = targets,
+					home = { x = a.home.X, y = a.home.Y, z = a.home.Z },
+					arenaRadius = a.arenaRadius,
+				},
+				a.mem,
+				{
+					reaction = a.diff.reaction,
+					preferRange = a.diff.preferRange,
+					aggression = a.diff.aggression,
+				},
+				rng
+			)
+
+			local aimVec: Vector3? = nil
+			if intent.aim then
+				local targetPos = Vector3.new(intent.aim.x, intent.aim.y, intent.aim.z)
+				local d = (targetPos - pos).Magnitude
+				local err = Brain.aimError(a.diff.accuracy, d, rng)
+				aimVec = targetPos + Vector3.new(err.x, err.y, err.z)
+			end
+			Mechs.setInput(m, intent.moveX, intent.moveZ, aimVec, intent.fire, intent.boost)
+		end
+	end
+end
+
+return Bots
