@@ -28,4 +28,16 @@ without its names, maps, characters or text.
 - Hub: Emberwood Lodge. Currency: Bones. Objective at Stage 3: the Beacon.
 
 ## Status
-See bottom of file (updated at handoff points).
+- Complete playable prototype wired end-to-end on branch `feat/primal-hunt-prototype`.
+- Pure simulation layer in `src/shared/Sim` (`Engine`, `MatchSim`, `Combat`, `BotBrain`, `Economy`, `Catalog`, `Mutation`, `Trade`, `WorldClock`, `Session`, `Pacing`, `Rng`).
+- Server modules in `src/server`: `World` (Emberwood Lodge + compact vertical arena + actor rigs + FX), `Store` (pcall DataStore with in-memory fallback + Tester clock/events), `MatchHost` (0.1 s `Engine` host + practice target + drop-in), `LodgeService` (economy, workshop, merchant, trophy wall, trading with solo Lodge Trader fallback, Studio Tester Panel), `Main.server`.
+- Client modules in `src/client`: `Theme`, `Fx`, `Hud` (mobile-first ≥56 px buttons + 6 lodge drawers + results overlay + soft lock-on reticle), `TesterPanel` (F2 / TEST button), `Main.client`.
+- Key runtime safety fixes made during verification:
+  - Set `Anchored = false`, `Massless = true`, `CanCollide = false` on welded player monster rigs so monster players can move freely.
+  - Replaced lowercase Vector3 `.x/.y/.z` accesses with `.X/.Y/.Z` and narrowed strict `luau-lsp` types.
+  - Simplified `UDim2.new` calls to `UDim2.fromOffset`/`UDim2.fromScale` so `selene` passes with 0 errors and 0 warnings.
+
+## Next steps (post-prototype polish)
+- Tune client-side visual animation (wing flap, tail sway, footstep audio via procedural/built-in `rbxasset://`).
+- Add direct player-to-player live trade request picker alongside the solo Lodge Trader fallback.
+- Add directional off-screen compass arrow HUD for active Feeding Hotspot / Monster Intel ping.
