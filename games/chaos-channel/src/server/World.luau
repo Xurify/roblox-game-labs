@@ -65,12 +65,19 @@ local function block(
 	return p
 end
 
-local function label(parent: Instance, text: string, color: Color3, size: UDim2?, offset: Vector3?): BillboardGui
+local function label(
+	parent: Instance,
+	text: string,
+	color: Color3,
+	size: UDim2?,
+	offset: Vector3?,
+	maxDistance: number?
+): BillboardGui
 	local gui = make("BillboardGui", {
-		Size = size or UDim2.fromOffset(220, 60),
-		StudsOffset = offset or Vector3.new(0, 4, 0),
+		Size = size or UDim2.fromScale(10, 2.5),
+		StudsOffset = offset or Vector3.new(0, 3.2, 0),
 		AlwaysOnTop = false,
-		MaxDistance = 90,
+		MaxDistance = maxDistance or 65,
 		LightInfluence = 0,
 	}, parent)
 	make("TextLabel", {
@@ -125,8 +132,8 @@ local STATIONS: { { id: string, title: string, angle: number, color: Color3 } } 
 	{ id = "cart", title = "Prop Cart", angle = 75, color = Color3.fromRGB(255, 196, 60) },
 	{ id = "workshop", title = "Costume Workshop", angle = 120, color = Color3.fromRGB(90, 200, 255) },
 	{ id = "trade", title = "Swap Meet", angle = 165, color = Color3.fromRGB(120, 230, 140) },
-	{ id = "weekly", title = "Weekly Call Sheet", angle = 215, color = Color3.fromRGB(255, 140, 80) },
-	{ id = "shop", title = "Gift Shop", angle = 265, color = Color3.fromRGB(200, 140, 255) },
+	{ id = "weekly", title = "Weekly Call Sheet", angle = 205, color = Color3.fromRGB(255, 140, 80) },
+	{ id = "shop", title = "Gift Shop", angle = 240, color = Color3.fromRGB(200, 140, 255) },
 	{ id = "director", title = "Director's Chair", angle = 320, color = Color3.fromRGB(255, 70, 70) },
 }
 
@@ -238,7 +245,7 @@ local function buildHub(root: Folder)
 	)
 	make("PointLight", { Range = 18, Brightness = 3, Color = Color3.fromRGB(255, 210, 120) }, crate)
 	make("Sparkles", { SparkleColor = Color3.fromRGB(255, 230, 120) }, crate)
-	label(crate, "🎁", Color3.new(1, 1, 1), UDim2.fromOffset(80, 80), Vector3.new(0, 4.5, 0))
+	label(crate, "🎁", Color3.new(1, 1, 1), UDim2.fromScale(2.8, 2.8), Vector3.new(0, 3.3, 0), 42)
 	World.starterCrate = crate
 
 	-- On Air screen
@@ -287,7 +294,7 @@ local function buildHub(root: Folder)
 			Enum.Material.SmoothPlastic
 		)
 		local sign = block(booth, Vector3.new(14, 3, 0.6), cf * CFrame.new(0, 12.5, 3.3), s.color, Enum.Material.Neon)
-		label(sign, s.title, Color3.new(1, 1, 1), UDim2.fromOffset(260, 56), Vector3.new(0, 3, 0))
+		label(sign, s.title, Color3.new(1, 1, 1), UDim2.fromScale(12, 2.4), Vector3.new(0, 2.4, 0), 70)
 		make("PointLight", { Range = 16, Brightness = 1.5, Color = s.color }, sign)
 		local prompt = make("ProximityPrompt", {
 			ActionText = "Open",
@@ -634,8 +641,6 @@ function World.build()
 	for _, a in World.arenas do
 		World.setZone(a, a.radius, false)
 	end
-	-- kill plane safety
-	Workspace.FallenPartsDestroyHeight = -120
 end
 
 return World

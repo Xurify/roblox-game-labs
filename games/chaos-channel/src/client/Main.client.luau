@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
 local _ = Shared:WaitForChild("Config", 10)
@@ -19,6 +20,10 @@ local Panels = require(script.Parent.Panels)
 local Tester = require(script.Parent.Tester)
 
 local player = Players.LocalPlayer
+
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+end)
 
 local function send(action: string, payload: any?)
 	Intent:FireServer(action, payload or {})

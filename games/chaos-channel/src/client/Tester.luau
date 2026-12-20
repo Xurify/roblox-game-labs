@@ -33,7 +33,7 @@ function Tester.init(send: (action: string, payload: any?) -> ())
 	end
 	sendFn = send
 	local root = Ui.gui()
-	local frame = Ui.frame(root, UDim2.fromOffset(376, 460), UDim2.new(1, -388, 0, 198), Ui.Palette.panel, 0.04)
+	local frame = Ui.frame(root, UDim2.fromOffset(376, 460), UDim2.new(1, -388, 0, 180), Ui.Palette.panel, 0.04)
 	Ui.corner(frame, 14)
 	Ui.stroke(frame, Color3.fromRGB(160, 110, 255), 2, 0.2)
 	frame.Visible = false

@@ -67,8 +67,13 @@ function Hud.init(send: (action: string, payload: any?) -> (), openPanel: (id: s
 	toggleTesterFn = toggleTester
 	root = Ui.gui()
 
-	-- Top bar: phase/arena/timer + Prime Time badge + Coins + Next Unlock progress
-	local top = Ui.frame(root, UDim2.new(1, -24, 0, 68), UDim2.fromOffset(12, 10), Ui.Palette.bg, 0.16)
+	-- Top bar: centered and cleared below Roblox CoreGui topbar and away from top-left chat hint
+	local top = Ui.frame(root, UDim2.new(0.62, 0, 0, 64), UDim2.new(0.5, 0, 0, 62), Ui.Palette.bg, 0.14)
+	top.AnchorPoint = Vector2.new(0.5, 0)
+	local topLimit = Instance.new("UISizeConstraint")
+	topLimit.MinSize = Vector2.new(320, 64)
+	topLimit.MaxSize = Vector2.new(680, 64)
+	topLimit.Parent = top
 	Ui.corner(top, 14)
 	Ui.stroke(top, Ui.Palette.border, 1.5, 0.35)
 
@@ -195,12 +200,12 @@ function Hud.init(send: (action: string, payload: any?) -> (), openPanel: (id: s
 			else Color3.new(1, 1, 1)
 	end
 
-	-- Sit-out toggle + Studio Tester button (top-right under header)
+	-- Sit-out toggle + Studio Tester button (right edge, cleared below Roblox topbar)
 	sitOutBtn = Ui.button(
 		root,
 		"IN LINEUP",
-		UDim2.fromOffset(102, 42),
-		UDim2.new(1, -114, 0, 86),
+		UDim2.fromOffset(108, 44),
+		UDim2.new(1, -120, 0, 64),
 		Ui.Palette.mint,
 		function()
 			sittingOut = not sittingOut
@@ -216,8 +221,8 @@ function Hud.init(send: (action: string, payload: any?) -> (), openPanel: (id: s
 	testerBtn = Ui.button(
 		root,
 		"TEST [F2]",
-		UDim2.fromOffset(104, 56),
-		UDim2.new(1, -116, 0, 136),
+		UDim2.fromOffset(108, 56),
+		UDim2.new(1, -120, 0, 116),
 		Color3.fromRGB(120, 80, 220),
 		function()
 			toggleTesterFn()
@@ -227,7 +232,7 @@ function Hud.init(send: (action: string, payload: any?) -> (), openPanel: (id: s
 	testerBtn.Visible = false
 
 	-- Audience vote bar (shown during live match to eliminated players / Green Room viewers)
-	voteFrame = Ui.frame(root, UDim2.fromOffset(420, 110), UDim2.new(0.5, -210, 0, 88), Ui.Palette.bg, 0.1)
+	voteFrame = Ui.frame(root, UDim2.fromOffset(420, 110), UDim2.new(0.5, -210, 0, 138), Ui.Palette.bg, 0.1)
 	Ui.corner(voteFrame, 16)
 	Ui.stroke(voteFrame, Ui.Palette.pink, 2, 0.1)
 	voteFrame.Visible = false

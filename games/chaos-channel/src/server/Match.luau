@@ -1470,6 +1470,10 @@ function Match.step(dt: number)
 			end
 			local cp = cPos(c)
 			if cp then
+				if cp.Y < -120 then
+					eliminate(c, nil, "Out of Bounds")
+					continue
+				end
 				if flatDist(cp, currentArena.center) > zoneRadius then
 					damageContestant(c, zoneDps * dt, nil, "the Zone")
 				elseif t - c.lastDamaged >= Config.Combat.RegenDelay and c.hp < c.maxHp then

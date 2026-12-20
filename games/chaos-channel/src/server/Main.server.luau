@@ -70,6 +70,18 @@ RunService.Heartbeat:Connect(function(dt)
 	if metaTimer >= 0.5 then
 		metaTimer = 0
 		Meta.tick()
+		local spawn = World.spawn
+		if spawn then
+			for _, pl in Players:GetPlayers() do
+				if not pl:GetAttribute("InMatch") then
+					local char = pl.Character
+					local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if root and root.Position.Y < -120 and char then
+						char:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
+					end
+				end
+			end
+		end
 	end
 end)
 

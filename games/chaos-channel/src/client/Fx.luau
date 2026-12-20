@@ -138,7 +138,7 @@ function Fx.announce(text: string, colorKind: string?)
 	bannerLabel.Text = text
 	bannerLabel.TextColor3 = col
 	bannerFrame.Visible = true
-	bannerFrame.Position = UDim2.new(0.5, -240, 0, 86)
+	bannerFrame.Position = UDim2.new(0.5, -240, 0, 138)
 	local stamp = os.clock()
 	bannerFrame:SetAttribute("Stamp", stamp)
 	task.delay(4.2, function()
@@ -208,7 +208,7 @@ function Fx.init()
 	hitFlash = Ui.frame(root, UDim2.fromScale(1, 1), UDim2.new(), Color3.new(1, 1, 1), 1)
 	hitFlash.ZIndex = 10
 
-	bannerFrame = Ui.frame(root, UDim2.fromOffset(480, 44), UDim2.new(0.5, -240, 0, 86), Ui.Palette.bg, 0.08)
+	bannerFrame = Ui.frame(root, UDim2.fromOffset(480, 44), UDim2.new(0.5, -240, 0, 138), Ui.Palette.bg, 0.08)
 	Ui.corner(bannerFrame, 12)
 	Ui.stroke(bannerFrame, Ui.Palette.gold, 2, 0.2)
 	bannerFrame.Visible = false
@@ -223,7 +223,7 @@ function Fx.init()
 		Enum.TextXAlignment.Center
 	)
 
-	toastHost = Ui.frame(root, UDim2.fromOffset(300, 220), UDim2.fromOffset(12, 88), Ui.Palette.bg, 1)
+	toastHost = Ui.frame(root, UDim2.fromOffset(300, 220), UDim2.fromOffset(12, 138), Ui.Palette.bg, 1)
 	Ui.list(toastHost, Enum.FillDirection.Vertical, 6)
 
 	RunService.RenderStepped:Connect(function(dt)
