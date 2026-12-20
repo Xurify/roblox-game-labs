@@ -3,7 +3,13 @@
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Shared": { "$path": "src/shared" }
+			"Shared": { "$path": "src/shared" },
+			"Remotes": {
+				"$className": "Folder",
+				"Action": { "$className": "RemoteEvent" },
+				"Push": { "$className": "RemoteEvent" },
+				"Snapshot": { "$className": "UnreliableRemoteEvent" }
+			}
 		},
 		"ServerScriptService": {
 			"Server": { "$path": "src/server" }
@@ -14,32 +20,34 @@
 			}
 		},
 		"Workspace": {
-			"Baseplate": {
+			"LodgeFloor": {
 				"$className": "Part",
 				"$properties": {
 					"Anchored": true,
 					"Locked": true,
-					"Size": [512, 16, 512],
-					"Position": [0, -8, 0],
-					"Material": "Grass",
-					"Color": [0.36, 0.55, 0.3]
+					"Size": [200, 4, 200],
+					"Position": [0, -2, 0],
+					"Material": "WoodPlanks",
+					"Color": [0.42, 0.29, 0.19]
 				}
 			},
 			"SpawnLocation": {
 				"$className": "SpawnLocation",
 				"$properties": {
 					"Anchored": true,
-					"Size": [8, 1, 8],
-					"Position": [0, 0.5, 0],
+					"Size": [10, 1, 10],
+					"Position": [0, 0.5, 30],
 					"Neutral": true,
-					"Duration": 0
+					"Duration": 0,
+					"Material": "Slate",
+					"Color": [0.3, 0.22, 0.16]
 				}
 			}
 		},
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",
-				"ClockTime": 14
+				"ClockTime": 17.6
 			}
 		}
 	}
