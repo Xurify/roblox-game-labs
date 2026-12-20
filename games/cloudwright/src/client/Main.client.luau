@@ -1,7 +1,60 @@
--- Client entry point: input, camera, UI and effects. The server stays authoritative.
+--!strict
+-- Cloudwright client entry point.
+-- Wires ship-local dead reckoning & kinematic carry, FX, mobile-first HUD,
+-- unified touch/keyboard/gamepad input, and the Studio-only Tester Panel.
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
-local Config = require(Shared:WaitForChild("Config", 10))
+ReplicatedStorage:WaitForChild("Shared", 10)
+local Config = require(ReplicatedStorage.Shared.Config)
 
-print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
+local StateRemote = Remotes:WaitForChild("State", 10) :: RemoteEvent
+local MarketRemote = Remotes:WaitForChild("Market", 10) :: RemoteEvent
+local AnnounceRemote = Remotes:WaitForChild("Announce", 10) :: RemoteEvent
+
+local ShipCarry = require(script.Parent.ShipCarry)
+local Fx = require(script.Parent.Fx)
+local Input = require(script.Parent.Input)
+local Hud = require(script.Parent.Hud)
+local TesterPanel = require(script.Parent.TesterPanel)
+
+Input.onToggleHangar = function()
+	Hud.toggleTab("hangar")
+end
+Input.onToggleBazaar = function()
+	Hud.toggleTab("bazaar")
+end
+
+ShipCarry.start()
+Fx.start()
+Hud.start()
+Input.start()
+TesterPanel.start()
+
+StateRemote.OnClientEvent:Connect(function(state: any)
+	if type(state) ~= "table" then
+		return
+	end
+	if type(state.shipId) == "string" then
+		ShipCarry.setOwnShipId(state.shipId)
+	end
+	Fx.setSurge(state.surgeActive == true)
+	Hud.updateState(state)
+	Input.updateState(state)
+end)
+
+MarketRemote.OnClientEvent:Connect(function(market: any)
+	if type(market) == "table" then
+		Hud.updateMarket(market)
+	end
+end)
+
+AnnounceRemote.OnClientEvent:Connect(function(payload: any)
+	if type(payload) == "table" and type(payload.text) == "string" then
+		local color = if typeof(payload.color) == "Color3" then payload.color else nil
+		Hud.announce(payload.text, color)
+	end
+end)
+
+print(string.format("[%s] client ready %s", Config.Title, Config.Build))
