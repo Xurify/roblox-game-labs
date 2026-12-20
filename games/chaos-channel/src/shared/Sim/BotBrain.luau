@@ -29,10 +29,12 @@ export type Me = {
 	hasBow: boolean,
 	sharpAxe: boolean,
 	role: string, -- "bot" | "costar" | "stagehand"
-	allyId: number?,
+	allyId: number?, -- costar: the rookie it escorts; stagehand: the rookie it seeks out
+	rookie: boolean?, -- only a rookie may target its Stagehand
 }
 
-export type Other = { id: number, x: number, z: number, hp: number, faction: number }
+-- soft = a rookie's Stagehand: other bots leave it alone
+export type Other = { id: number, x: number, z: number, hp: number, faction: number, soft: boolean? }
 export type Point = { x: number, z: number }
 
 export type World = {
@@ -118,7 +120,14 @@ function BotBrain.decide(cfg: BrainCfg, me: Me, world: World): Intent
 	local enemy: Other? = nil
 	local enemyDist = math.huge
 	local ally: Other? = nil
+	local mark: Other? = nil
 	for _, o in world.others do
+		if me.role == "stagehand" and o.id == me.allyId then
+			mark = o
+		end
+		if o.soft and not me.rookie then
+			continue
+		end
 		if o.faction ~= me.faction then
 			local d = dist(me.x, me.z, o.x, o.z)
 			if d < enemyDist then
@@ -142,6 +151,11 @@ function BotBrain.decide(cfg: BrainCfg, me: Me, world: World): Intent
 		if enemy and enemyDist <= cfg.meleeRange then
 			intent.attack = "melee"
 			intent.targetId = enemy.id
+		end
+		-- walk up to the rookie so their first fight happens in the opening minute
+		if mark and dist(me.x, me.z, mark.x, mark.z) > 6 then
+			goTo("seek", mark.x, mark.z)
+			return intent
 		end
 		local ang = (world.wanderSeed + world.t * 0.07) % (math.pi * 2)
 		goTo(
@@ -184,7 +198,7 @@ function BotBrain.decide(cfg: BrainCfg, me: Me, world: World): Intent
 		-- Stand-off: circle at bow range until committed (aggressive bots commit sooner,
 		-- everyone commits once hit, when clearly ahead, or late in the episode)
 		local commitAt = 30 + (1 - me.aggression) * 380
-		local committed = world.t >= commitAt or me.sinceDamaged < 3 or me.hp > enemy.hp + 35
+		local committed = world.t >= commitAt or me.sinceDamaged < 3 or me.hp > enemy.hp + 35 or enemy.soft == true
 		if not committed then
 			local dx, dz = me.x - enemy.x, me.z - enemy.z
 			local d = math.max(enemyDist, 0.1)

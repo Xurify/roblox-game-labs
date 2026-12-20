@@ -111,6 +111,7 @@ function MatchSim.run(deps: any, config: any, opts: Options): Result
 		stage.role = "stagehand"
 		stage.hp, stage.maxHp = Cb.StagehandHealth, Cb.StagehandHealth
 		stage.aggression = 0.1
+		stage.allyId = focus.id
 		stage.x, stage.z = focus.x * 0.82, focus.z * 0.82
 	end
 
@@ -267,7 +268,10 @@ function MatchSim.run(deps: any, config: any, opts: Options): Result
 		-- AI and movement
 		local others = {}
 		for _, c in alive do
-			table.insert(others, { id = c.id, x = c.x, z = c.z, hp = c.hp, faction = c.faction })
+			table.insert(
+				others,
+				{ id = c.id, x = c.x, z = c.z, hp = c.hp, faction = c.faction, soft = c.role == "stagehand" }
+			)
 		end
 		local openChests = {}
 		for _, ch in chests do
@@ -300,6 +304,7 @@ function MatchSim.run(deps: any, config: any, opts: Options): Result
 				sharpAxe = c.sharpAxe,
 				role = c.role,
 				allyId = c.allyId,
+				rookie = opts.focusRookie == true and c == focus,
 			}, {
 				t = t,
 				cx = 0,
@@ -357,7 +362,10 @@ function MatchSim.run(deps: any, config: any, opts: Options): Result
 				local target = contestants[intent.targetId]
 				if target and target.alive then
 					local d = math.sqrt((target.x - c.x) ^ 2 + (target.z - c.z) ^ 2)
-					local mult = (if c.giantUntil > t then Cb.GiantDamageMult else 1) * Zone.heat(Cb.Heat, t)
+					local mult = (if c.giantUntil > t then Cb.GiantDamageMult else 1)
+					if target.role ~= "stagehand" then
+						mult *= Zone.heat(Cb.Heat, t) -- studio padding never protects the Stagehand
+					end
 					if c.role == "stagehand" then
 						mult *= 0.3
 					end
@@ -484,8 +492,8 @@ function MatchSim.run(deps: any, config: any, opts: Options): Result
 		for _, c in alive do
 			if c.engaged then
 				engagedCount += 1
-				if c == focus and t - c.lastEncounter > 1.5 * dt then
-					beat(t, "action")
+				if c == focus then
+					beat(t, "action") -- in a fight (stand-off, chase or trade)
 				end
 				c.lastEncounter = t
 			end
@@ -512,6 +520,7 @@ function MatchSim.run(deps: any, config: any, opts: Options): Result
 		if pick then
 			Director.fire(config.Director, director, pick, t, false)
 			fireEvent(pick, t, zoneR)
+			beat(t, "action") -- every contestant and spectator reacts to a broadcast event
 		end
 
 		-- audience vote (eliminated contestants pick a free event)

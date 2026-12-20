@@ -104,6 +104,7 @@ local Config = {
 		PerkOrder = { "Overclock", "SecondAct", "Pyro" },
 		MaxEquippedPerks = 2,
 		BotName = "Mx. Volt",
+		TokenCost = 2, -- Director Tokens spent to take the Director seat for one episode
 	},
 
 	Votes = { Interval = 35, Duration = 12, Options = 3 },
@@ -131,15 +132,16 @@ local Config = {
 	},
 
 	Rewards = {
-		Participation = { coins = 20, xp = 60 },
-		PerKill = { coins = 18, xp = 35 },
-		PerSurvivedMinute = { coins = 6, xp = 18 },
+		Participation = { coins = 20, xp = 40 },
+		PerKill = { coins = 18, xp = 20 },
+		PerSurvivedMinute = { coins = 6, xp = 8 },
+		PerAirMinute = { coins = 0, xp = 35 }, -- every minute of the episode, spectators included (they vote)
 		Placement = {
-			{ coins = 110, xp = 160 },
-			{ coins = 60, xp = 100 },
-			{ coins = 40, xp = 70 },
-			{ coins = 20, xp = 40 },
-			{ coins = 20, xp = 40 },
+			{ coins = 110, xp = 90 },
+			{ coins = 60, xp = 60 },
+			{ coins = 40, xp = 45 },
+			{ coins = 20, xp = 30 },
+			{ coins = 20, xp = 30 },
 		},
 		DirectorBase = { coins = 45, xp = 120 },
 		DirectorPerEvent = { coins = 6, xp = 12 },
@@ -153,23 +155,24 @@ local Config = {
 
 	Progression = {
 		-- XP needed to go from level L to L+1: Base + Growth * (L-1)^Exponent
-		Base = 220,
+		Base = 80,
 		Growth = 95,
 		Exponent = 1.25,
 		MaxUnlockLevel = 40, -- after this every level pays an Encore crate (no ceiling)
 	},
 
-	-- Level unlocks (the "next unlock" bar always points at one of these)
+	-- Level unlocks (the "next unlock" bar always points at one of these).
+	-- Level 5 is deliberately empty: session 1 ends on the long 4 -> 6 stretch (cliffhanger unlock).
 	Unlocks = {
 		[2] = { kind = "outfit", id = "Showrunner", label = "Showrunner outfit" },
 		[3] = { kind = "emote", id = "MicDrop", label = "Mic Drop emote" },
 		[4] = { kind = "crate", id = "Wardrobe", label = "Free Wardrobe Crate" },
-		[5] = { kind = "theme", id = "SunsetGala", label = "Sunset Gala stage theme" },
 		[6] = { kind = "outfit", id = "Stuntdouble", label = "Stunt Double outfit" },
 		[7] = { kind = "slot", id = "Workshop2", label = "2nd Workshop bench" },
 		[8] = { kind = "emote", id = "Confetti", label = "Confetti Pop emote" },
 		[9] = { kind = "crate", id = "Wardrobe", label = "Free Wardrobe Crate" },
 		[10] = { kind = "outfit", id = "Anchorwoman", label = "News Anchor outfit" },
+		[11] = { kind = "theme", id = "SunsetGala", label = "Sunset Gala stage theme" },
 		[12] = { kind = "theme", id = "NeonNoir", label = "Neon Noir stage theme" },
 		[14] = { kind = "outfit", id = "Lavalamp", label = "Lava Lamp outfit" },
 		[16] = { kind = "emote", id = "VictoryLap", label = "Victory Lap emote" },
