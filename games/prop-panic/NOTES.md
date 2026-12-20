@@ -35,4 +35,10 @@ The Collector must box every prop before dawn. Rounds are capped at 4 minutes.
 - Time skips use a global server clock offset (`Clock`), so merchant, crates, day layers and events all move together.
 
 ## Status
-- See git log. Next steps tracked below.
+- Server runtime complete (`Actors`, `Combat`, `Abilities`, `Bots`, `Round`, `Shop`, `Tester`, `Main`).
+- Replaced Studio-only `GetDebugId` in `Bots.luau` with a weak-key Lua Instance ID table.
+- Fixed `setCharacterHidden` in `Actors.luau` to avoid allocating a dummy Folder per descendant.
+- Mobile-first client complete (`Theme`, `Effects`, `Panels`, `TesterUI`, `Main`).
+- Extended `tests/place.spec.luau` to assert all server, client, shared scripts and remotes.
+- `bash scripts/check.sh`: CHECK PASSED (34/34 tests, 0 lint warnings, 0 type errors, `build/prop-panic.rbxl` built).
+- `README.md` and `REPORT.md` written.
