@@ -34,4 +34,9 @@ forgers in physics arenas. Always-on co-op waves with bot allies mean the queue 
 - `src/client/*`: HUD, Builder, Menus, FX, Tester panel.
 
 ## Status
-See git log. Next steps are tracked at the bottom of this file.
+Complete prototype ready for Studio playtest (`build/anvil-brawl.rbxl`).
+- Sim core + 18 Lune specs passing (signature 1,000-blueprint fuzz, pacing, 28-day economy, systems, place smoke).
+- Server runtime complete (`World`, `Store`, `Weapons`, `Fighters`, `Arenas`, `Systems`, `Tester`).
+- Client runtime complete (`UI`, `Net`, `Fx`, `Hud`, `Forge` with snap-socket glow & ghost guide, tabbed `Menus`, Studio `TesterPanel`, `Input`).
+- Verification: `bash scripts/check.sh` passes (format, lint, sourcemap, strict types, build, 18/18 tests) in ~4.0 s.
+- See `REPORT.md` for test script, H1–H4 checklist, self-scores, and known gaps.
