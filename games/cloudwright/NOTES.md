@@ -18,11 +18,10 @@ Sky-salvage co-op. You captain a walkable airship over a sea of clouds: grapple 
 12. **Session cliffhanger**: the progress bar is tuned so a typical session ends ~75% toward the next rank unlock.
 
 ## Architecture
-- `src/shared/Sim/*` pure logic, tested in Lune: Xform (rigid transforms matching `CFrame.fromEulerAnglesYXZ`), ShipMotion (integrator), ShipFrame (carry, attach), ShipPredictor (client dead reckoning), ShipStats (modules -> handling), Economy, Progression, WorldClock, Merchant, Trade, BotBrain, SessionSim (pacing/economy simulations).
-- Ships are **anchored assemblies**: an anchored `Root` part with every hull part welded to it. The server integrates ShipMotion and pivots `Root` each Heartbeat (server raycasts, cannonballs and bots stay exact). It broadcasts a 10 Hz snapshot (state + controls + server time).
-- Clients re-pose every ship each PreRender and PreSimulation from ShipPredictor, so replication never shows a 20 Hz stutter. Because the deck is anchored and CFrame-driven, the Humanoid sees zero floor velocity, and the client carry is the only thing moving the character with the ship.
-- Passengers report `(shipId, localCFrame)` at 15 Hz over an UnreliableRemoteEvent. The server validates (distance/speed) and republishes as character attributes. Other clients draw remote passengers at `theirPredictedPose * local`, so latency never makes crewmates float off the deck.
-- Crew bots are welded to the ship root; walking = changing the weld's C0, so they cannot drift by construction.
+- `src/shared/Sim/*`: pure logic tested in Lune (`ShipFrame`, `ShipMotion`, `ShipPredictor`, `ShipStats`, `Economy`, `Progression`, `WorldClock`, `WorldGen`, `Bazaar`, `BotBrain`, `Wallet`, `Rng`, `Pacing`, `SessionSim`).
+- `src/server/*`: authoritative runtime (`World`, `Ships`, `Creatures`, `Bots`, `Net`, `Data`, `Build`, `Clock`, `Main.server.luau`).
+- `src/client/*`: ship-local dead reckoning and character carry (`ShipCarry`), visual FX (`Fx`), unified mobile/desktop controls (`Input`), mobile-first HUD & Hangar/Bazaar/Charts/Shop drawer (`Hud`), and Studio-only Tester Panel (`TesterPanel`).
 
-## Status / next steps
-See git log. Update this section at handoff.
+## Status
+- Complete playable prototype built, verified with `bash scripts/check.sh` (31/31 Lune specs passing, 0 lint/type errors), and packaged to `build/cloudwright.rbxl`.
+- `README.md` and `REPORT.md` completed.
