@@ -148,12 +148,6 @@ function Rig.build(name: string, look: Look?): Model
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	humanoid.Parent = model
 
-	-- Empty Animate script prevents Roblox from injecting its default walk cycle onto players.
-	local animate = Instance.new("LocalScript")
-	animate.Name = "Animate"
-	animate.Disabled = true
-	animate.Parent = model
-
 	model.PrimaryPart = root
 
 	if look then

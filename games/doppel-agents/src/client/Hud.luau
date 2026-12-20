@@ -121,7 +121,7 @@ function Hud.create(playerGui: PlayerGui, callbacks: Callbacks)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DoppelHud"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.IgnoreGuiInset = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
@@ -132,7 +132,7 @@ function Hud.create(playerGui: PlayerGui, callbacks: Callbacks)
 	local toastUntil = 0
 
 	-- TOP BAR ------------------------------------------------------------------
-	local topBar = makeFrame(gui, "TopBar", UDim2.new(1, -24, 0, 56), UDim2.fromOffset(12, 12), COLORS.bg, 0.2)
+	local topBar = makeFrame(gui, "TopBar", UDim2.new(1, -24, 0, 56), UDim2.fromOffset(12, 16), COLORS.bg, 0.2)
 	makeCorner(topBar, 12)
 	makeStroke(topBar, COLORS.gold, 1)
 
@@ -184,7 +184,7 @@ function Hud.create(playerGui: PlayerGui, callbacks: Callbacks)
 	testerButton.Visible = RunService:IsStudio()
 
 	-- TOAST BANNER -------------------------------------------------------------
-	local toastFrame = makeFrame(gui, "Toast", UDim2.new(0.9, 0, 0, 40), UDim2.new(0.5, 0, 0, 76), COLORS.bg, 0.12)
+	local toastFrame = makeFrame(gui, "Toast", UDim2.new(0.9, 0, 0, 40), UDim2.new(0.5, 0, 0, 80), COLORS.bg, 0.12)
 	toastFrame.AnchorPoint = Vector2.new(0.5, 0)
 	local toastLimit = Instance.new("UISizeConstraint")
 	toastLimit.MaxSize = Vector2.new(440, 44)
@@ -646,7 +646,7 @@ function Hud.create(playerGui: PlayerGui, callbacks: Callbacks)
 
 	-- TESTER PANEL (Studio only) -----------------------------------------------
 	local testerFrame =
-		makeFrame(gui, "TesterPanel", UDim2.new(0, 236, 1, -100), UDim2.new(1, -248, 0, 76), COLORS.bg, 0.08)
+		makeFrame(gui, "TesterPanel", UDim2.new(0, 236, 1, -104), UDim2.new(1, -248, 0, 80), COLORS.bg, 0.08)
 	makeCorner(testerFrame, 12)
 	makeStroke(testerFrame, Color3.fromRGB(165, 120, 255), 1.5)
 	testerFrame.Visible = false

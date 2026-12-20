@@ -33,6 +33,9 @@
 				"CameraMaxZoomDistance": 26,
 				"CameraMinZoomDistance": 8
 			},
+			"StarterCharacterScripts": {
+				"Animate": { "$path": "src/character/Animate.client.luau" }
+			},
 			"StarterPlayerScripts": {
 				"Client": { "$path": "src/client" }
 			}

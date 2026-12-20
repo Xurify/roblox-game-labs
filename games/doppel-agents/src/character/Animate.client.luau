@@ -1,0 +1,4 @@
+--!strict
+-- Intentionally empty override for Roblox's default Animate LocalScript.
+-- Prevents the default R6 script from waiting indefinitely on "Right Shoulder"
+-- while Client.Animator drives our uniform procedural limb cycle for all rigs.
