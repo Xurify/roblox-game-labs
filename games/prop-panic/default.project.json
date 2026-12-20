@@ -3,43 +3,80 @@
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Shared": { "$path": "src/shared" }
+			"Shared": {
+				"$path": "src/shared"
+			},
+			"Remotes": {
+				"$className": "Folder",
+				"Intent": {
+					"$className": "RemoteEvent"
+				},
+				"Request": {
+					"$className": "RemoteFunction"
+				},
+				"Tester": {
+					"$className": "RemoteFunction"
+				},
+				"Profile": {
+					"$className": "RemoteEvent"
+				},
+				"Notify": {
+					"$className": "RemoteEvent"
+				},
+				"Fx": {
+					"$className": "RemoteEvent"
+				}
+			},
+			"RoundInfo": {
+				"$className": "Folder"
+			},
+			"ActorInfo": {
+				"$className": "Folder"
+			}
 		},
 		"ServerScriptService": {
-			"Server": { "$path": "src/server" }
+			"Server": {
+				"$path": "src/server"
+			}
 		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
-				"Client": { "$path": "src/client" }
+				"Client": {
+					"$path": "src/client"
+				}
+			},
+			"$properties": {
+				"CameraMaxZoomDistance": 60,
+				"CharacterWalkSpeed": 16
 			}
 		},
 		"Workspace": {
-			"Baseplate": {
-				"$className": "Part",
-				"$properties": {
-					"Anchored": true,
-					"Locked": true,
-					"Size": [512, 16, 512],
-					"Position": [0, -8, 0],
-					"Material": "Grass",
-					"Color": [0.36, 0.55, 0.3]
-				}
-			},
 			"SpawnLocation": {
 				"$className": "SpawnLocation",
 				"$properties": {
 					"Anchored": true,
-					"Size": [8, 1, 8],
-					"Position": [0, 0.5, 0],
+					"Size": [
+						8,
+						1,
+						8
+					],
+					"Position": [
+						0,
+						0.5,
+						-20
+					],
 					"Neutral": true,
-					"Duration": 0
+					"Duration": 0,
+					"Transparency": 1,
+					"CanCollide": false
 				}
 			}
 		},
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",
-				"ClockTime": 14
+				"ClockTime": 14,
+				"Brightness": 2.2
 			}
 		}
 	}
