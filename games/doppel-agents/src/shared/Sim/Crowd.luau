@@ -330,6 +330,21 @@ local function startPause(c: Crowd, a: Agent, seconds: number?)
 	a.timer = seconds or Crowd.samplePause(c)
 end
 
+-- Directed trip for a bot spy: walk the nav graph to a chosen point at a crowd-typical
+-- speed (so the walk itself is no tell), then pause like anyone else on arrival.
+function Crowd.goTo(c: Crowd, a: Agent, roomId: string, x: number, y: number, z: number, speed: number?)
+	local room = c.nav.roomById[roomId]
+	if not room then
+		return
+	end
+	releaseSlot(c, a)
+	a.fx, a.fy, a.fz = x, y, z
+	a.lookX, a.lookZ = x + (x - a.x), z + (z - a.z)
+	a.speed = speed or Crowd.sampleSpeed(c)
+	a.state = "walk"
+	routeTo(c, a, room.index)
+end
+
 local function arrive(c: Crowd, a: Agent)
 	if a.onFinal then
 		startPause(c, a, if a.state == "flee" then 1 + c.rand() * 2 else nil)
