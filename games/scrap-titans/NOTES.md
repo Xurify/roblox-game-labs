@@ -19,3 +19,9 @@
 - Server owns all mech physics; clients send intents (move, aim point, fire, boost) at ≤20 Hz.
 - Block grid: 2-stud cells for mechs, 4-stud cells for the Colossus. Packed integer cell keys.
 - Economy kept to three clear things: **XP → Rank → new blocks (free)**, **Scrap → CPU upgrades**, **Coins → rentals, merchant, paint**. Mutated blocks are rare inventory items.
+
+## Status (complete)
+- Pure Sim layer + 26 passing Lune specs (`mechgraph` 0.086 ms median on 300 blocks, `pacing` 75% next unlock, `economy` 28-day casual/heavy sim, `systems`, `place`).
+- Full server runtime (`World`, `Mechs`, `Bots`, `Matches`, `Raids`, `Builder`, `Progression`, `Events`, `Clock`, `Data`, `Net`, `FxBus`, `Session`, `Tester`, `Main`).
+- Full mobile-first client runtime (`UiKit`, `Fx`, `CameraDrive`, `GarageUI`, `HudUI`, `TesterUI`, `Main`).
+- `build/scrap-titans.rbxl`, `README.md`, and `REPORT.md` generated and verified with `bash scripts/check.sh`.
