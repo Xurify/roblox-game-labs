@@ -297,7 +297,7 @@ local function draw()
 		end
 		Look.text(
 			page,
-			if file.last and s.leg > #file.rows then "Last stretch: " .. file.last else (s.endReason or ""),
+			if file.last and s.leg > #file.rows then "Last stretch, " .. file.last else (s.endReason or ""),
 			18,
 			GREY,
 			at(LEFT + 4, 616, 652, 24, { FontFace = Look.Italic, TextTruncate = Enum.TextTruncate.AtEnd })

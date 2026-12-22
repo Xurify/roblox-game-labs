@@ -163,12 +163,12 @@ function UI.phase(s: any, first: boolean)
 				end
 				Reveal.play(s.me, Bus.me(), Reveal.line(s.me), function()
 					if not Scenes.busy then
-						Hud.banner("All aboard!", "Next stop: " .. tostring(s.station))
+						Hud.banner("All aboard!", "Next stop, " .. tostring(s.station))
 					end
 				end)
 			end)
 		else
-			Hud.banner("Departing", "Next stop: " .. tostring(s.station))
+			Hud.banner("Departing", "Next stop, " .. tostring(s.station))
 		end
 	elseif s.phase == "Ended" then
 		task.delay(0.8, Bus.show, "Gazette")
