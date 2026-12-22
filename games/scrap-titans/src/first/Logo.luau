@@ -70,10 +70,14 @@ function Logo.build(parent: Instance): Mark
 			t.BackgroundTransparency = 1
 			t.AnchorPoint = Vector2.new(0.5, 0.5)
 			t.Position = UDim2.fromOffset(x + w / 2, y + px * 0.5)
-			t.Size = UDim2.fromOffset(px * 1.4, px * 1.3)
+			t.Size = UDim2.fromOffset(px * 0.7, px * 0.65)
 			t.Text = ch
 			t.FontFace = FACE
-			t.TextSize = px * 1.12
+			-- The engine caps TextSize at 100, so letters are set at half size and doubled by a UIScale.
+			t.TextSize = px * 0.56
+			local twice = Instance.new("UIScale")
+			twice.Scale = 2
+			twice.Parent = t
 			t.TextColor3 = Color3.new(1, 1, 1)
 			t.ZIndex = 4
 			local g = Instance.new("UIGradient")
@@ -86,7 +90,7 @@ function Logo.build(parent: Instance): Mark
 			})
 			g.Parent = t
 			local s = Instance.new("UIStroke")
-			s.Thickness = px * 0.065
+			s.Thickness = px * 0.0325
 			s.Color = INK
 			s.LineJoinMode = Enum.LineJoinMode.Round
 			s.Parent = t
