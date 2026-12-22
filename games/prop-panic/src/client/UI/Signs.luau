@@ -195,6 +195,10 @@ function Signs.pins(list: { Pin })
 		else
 			pin.arrow.Rotation = 90
 		end
+		if math.abs(s.X - view.X / 2) < 270 * k then
+			-- the toy strip and the cards live at the bottom middle
+			s = V2(s.X, math.min(s.Y, view.Y - 205 * k))
+		end
 		pin.pos = if pin.pos.X < 0 then s else pin.pos:Lerp(s, 0.35)
 		pin.root.Position = off(pin.pos.X, pin.pos.Y)
 		local dist = (camera.CFrame.Position - p.at).Magnitude
