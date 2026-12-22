@@ -73,6 +73,8 @@ function Hunter.new(role: string, parent: Instance, ground: (number, number) -> 
 		part.CastShadow = name == "torso" or name == "head"
 		if paint and (name == "capeUpper" or name == "capeLower") then
 			part.Color = paint
+		elseif paint and (name == "torso" or name == "pack" or string.find(name, "Upper")) then
+			part.Color = Color3.new(1, 1, 1):Lerp(paint, 0.7)
 		end
 		part.Parent = model
 		self.pieces[name] =

@@ -358,7 +358,7 @@ function Economy.startBench(
 		return false, "Trophy already on a bench"
 	end
 	if p.Bones < r.Cost then
-		return false, "Not enough Bones"
+		return false, "Not enough bones"
 	end
 	p.Bones -= r.Cost
 	b.Recipe = recipeId
@@ -406,7 +406,7 @@ function Economy.infuse(cfg: any, p: Profile, uid: string, roll: number, pick: n
 	end
 	local cost = cfg.Economy.InfuseCost
 	if p.Bones < cost then
-		return false, "Not enough Bones"
+		return false, "Not enough bones"
 	end
 	p.Bones -= cost
 	if roll < cfg.Economy.InfuseChance then
@@ -474,7 +474,7 @@ function Economy.buy(cfg: any, Catalog: any, Rng: any, p: Profile, itemId: strin
 		return false, "The merchant moved on"
 	end
 	if p.Bones < item.Price then
-		return false, "Not enough Bones"
+		return false, "Not enough bones"
 	end
 	p.Bones -= item.Price
 	p.Owned[itemId] = true

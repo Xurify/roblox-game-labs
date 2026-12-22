@@ -270,7 +270,7 @@ function MatchHost.startMatch(h: HostState, initiator: Player?, opts: any?)
 			m.f.mutation = roll.mutation
 			announce(
 				h,
-				string.format("A %s %s stalks the arena!", roll.mutation, m.f.role),
+				string.format("A %s %s walks tonight", roll.mutation, m.f.role),
 				Mutation.color(Config, roll.mutation)
 			)
 		end
@@ -286,9 +286,9 @@ function MatchHost.startMatch(h: HostState, initiator: Player?, opts: any?)
 		assignPlayerToMatch(h, player, override)
 	end
 
-	local modeLabel = if isChaos then "2v8 CHAOS HUNT" else "4v1 HUNT"
-	local moonLabel = if bloodMoon then " • BLOOD MOON" else ""
-	announce(h, modeLabel .. moonLabel .. " BEGINS!", if bloodMoon then { 1, 0.35, 0.3 } else { 1, 0.8, 0.3 })
+	local modeLabel = if isChaos then "Two beasts, eight hunters" else "The hunt is on"
+	local moonLabel = if bloodMoon then " under a Blood Moon" else ""
+	announce(h, modeLabel .. moonLabel, if bloodMoon then { 1, 0.35, 0.3 } else { 1, 0.8, 0.3 })
 end
 
 local function handleMatchEnd(h: HostState)
@@ -345,7 +345,7 @@ local function handleMatchEnd(h: HostState)
 		if roll.mutation then
 			announce(
 				h,
-				string.format("%s earned a %s %s trophy!", player.DisplayName, roll.mutation, sp),
+				string.format("%s took a %s %s trophy", player.DisplayName, roll.mutation, sp),
 				Mutation.color(Config, roll.mutation)
 			)
 		end
@@ -735,7 +735,7 @@ end
 function MatchHost.triggerStampede()
 	if host and host.state and host.phase == "active" then
 		Engine.addWildlife(host.state, Config.Events.StampedeExtraWildlife)
-		announce(host, "STAMPEDE! Extra wildlife entered the arena!", { 0.45, 0.95, 0.5 })
+		announce(host, "The herd is running. Easy food", { 0.45, 0.95, 0.5 })
 	end
 end
 

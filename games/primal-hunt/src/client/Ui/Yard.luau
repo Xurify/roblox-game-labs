@@ -29,7 +29,7 @@ Yard.open = (nil :: any) :: (string?) -> ()
 local STATIONS = {
 	{ at = Vector3.new(0, 0, -40), page = "Hunt", words = "Choose your hunter" },
 	{ at = Vector3.new(21, 0, -34), page = "Workshop", words = "Workbench" },
-	{ at = Vector3.new(16, 0, -56), page = "Trader", words = "Trader" },
+	{ at = Vector3.new(16, 0, -56), page = "Merchant", words = "Merchant" },
 	{ at = Vector3.new(-15, 0, -60), page = "Records", words = "Contracts" },
 	{ at = Vector3.new(-20, 0, -30), page = "Trophies", words = "Trophy wall" },
 }
@@ -46,9 +46,9 @@ local function profile()
 	if p.preferredRole ~= role then
 		role = p.preferredRole
 		draw.mask:ClearAllChildren()
-		Portrait.show(draw.mask, Portrait.mask(role), { yaw = 14, pitch = 4, zoom = 1.12 })
+		Portrait.show(draw.mask, Portrait.mask(role), { yaw = 166, pitch = 4, zoom = 1.12 })
 		Motion.pop(draw.mask, 0.8)
-		draw.as.Text = "as " .. role
+		draw.as.Text = role
 	end
 	if draw.rank.Text ~= tostring(p.rank) then
 		draw.rank.Text = tostring(p.rank)
@@ -85,22 +85,22 @@ function Yard.start()
 	Brush.text(
 		me,
 		"Rank",
-		{ size = UDim2.fromOffset(80, 30), pos = UDim2.fromOffset(140, 26), z = 3 },
-		{ size = 24, face = Brush.Display, outline = 2 }
+		{ size = UDim2.fromOffset(80, 40), pos = UDim2.fromOffset(288, 20), z = 3 },
+		{ size = 30, face = Brush.Display, outline = 2, align = "right" }
 	)
 	draw.rank = Brush.text(
 		me,
 		"1",
-		{ size = UDim2.fromOffset(90, 56), pos = UDim2.fromOffset(190, 8), z = 3 },
+		{ size = UDim2.fromOffset(90, 56), pos = UDim2.fromOffset(378, 6), z = 3 },
 		{ size = 54, face = Brush.Heavy, color = Brush.Amber, outline = 2 }
 	)
 	draw.grow =
-		Brush.bar(me, { size = UDim2.fromOffset(300, 22), pos = UDim2.fromOffset(136, 66), z = 2 }, Brush.Amber, "long")
+		Brush.bar(me, { size = UDim2.fromOffset(290, 24), pos = UDim2.fromOffset(136, 64), z = 2 }, Brush.Amber, "long")
 	draw.next = Brush.text(
 		me,
 		"",
-		{ size = UDim2.fromOffset(330, 28), pos = UDim2.fromOffset(140, 90), z = 3 },
-		{ size = 20, face = Brush.Strong, outline = 2 }
+		{ size = UDim2.fromOffset(400, 32), pos = UDim2.fromOffset(140, 90), z = 3 },
+		{ size = 24, face = Brush.Strong, outline = 2 }
 	)
 
 	purse = Brush.box(canvas, { size = UDim2.fromOffset(300, 150), pos = U(1, -26, 0, 18), anchor = V(1, 0) }, "Purse")
@@ -115,8 +115,8 @@ function Yard.start()
 	draw.event = Brush.text(
 		purse,
 		"",
-		{ size = UDim2.fromOffset(300, 28), pos = U(1, -4, 0, 128), anchor = V(1, 0) },
-		{ size = 20, face = Brush.Strong, align = "right", outline = 2 }
+		{ size = UDim2.fromOffset(300, 34), pos = U(1, -6, 0, 130), anchor = V(1, 0) },
+		{ size = 24, face = Brush.Strong, align = "right", outline = 2 }
 	)
 	Brush.button(
 		purse,
@@ -137,10 +137,10 @@ function Yard.start()
 		end
 	)
 	draw.as = Brush.text(
-		act,
+		me,
 		"",
-		{ size = UDim2.fromOffset(380, 30), pos = UDim2.fromScale(0.5, 0), anchor = V(0.5, 0) },
-		{ size = 24, face = Brush.Display, align = "center", outline = 2 }
+		{ size = UDim2.fromOffset(170, 48), pos = UDim2.fromOffset(140, 14), z = 3 },
+		{ size = 42, face = Brush.Display, outline = 2 }
 	)
 
 	ask = Brush.box(canvas, { size = UDim2.fromOffset(340, 64), pos = U(0.5, 0, 0.64, 0), anchor = V(0.5, 0.5) }, "Ask")

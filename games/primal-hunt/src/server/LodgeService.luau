@@ -111,7 +111,7 @@ function LodgeService.onPlayerAdded(player: Player)
 	Store.save(player, p)
 	LodgeService.pushProfile(player)
 	if streakBones > 0 then
-		notify(player, string.format("Daily streak day %d: +%d Bones!", p.Streak, streakBones), { 1, 0.85, 0.35 })
+		notify(player, string.format("Day %d in a row. %d bones", p.Streak, streakBones), { 1, 0.85, 0.35 })
 	end
 	player.CharacterAdded:Connect(function(_char)
 		task.wait(0.1)
@@ -158,17 +158,17 @@ local function handleTester(player: Player, msg: any)
 	if cmd == "skipTime" then
 		local sec = math.max(0, math.min(86400 * 30, tonumber(msg.seconds) or 3600))
 		Store.skipTime(sec)
-		notify(player, string.format("Clock skipped +%s", WorldClock.format(sec)), { 0.45, 0.9, 1 })
+		notify(player, string.format("The clock ran on %s", WorldClock.format(sec)), { 0.45, 0.9, 1 })
 	elseif cmd == "grantBones" then
 		local amt = math.clamp(math.floor(tonumber(msg.amount) or 1000), 1, 50000)
 		p.Bones += amt
-		notify(player, string.format("+%d Bones granted", amt), { 1, 0.85, 0.3 })
+		notify(player, string.format("%d bones", amt), { 1, 0.85, 0.3 })
 	elseif cmd == "grantItems" then
 		local pool = Catalog.merchantPool()
 		for _, id in pool do
 			if not p.Owned[id] then
 				p.Owned[id] = true
-				notify(player, "Granted " .. Catalog.ById[id].Display, { 0.7, 0.9, 1 })
+				notify(player, "Yours: " .. Catalog.ById[id].Display, { 0.7, 0.9, 1 })
 				break
 			end
 		end
@@ -179,24 +179,24 @@ local function handleTester(player: Player, msg: any)
 		if pushRemote then
 			pushRemote:FireAllClients({
 				kind = "announce",
-				text = string.format("%s discovered a Volcanic Thornmaw trophy!", player.DisplayName),
+				text = string.format("%s found a Volcanic Thornmaw trophy", player.DisplayName),
 				color = Mutation.color(Config, "Volcanic"),
 			})
 		end
 	elseif cmd == "triggerEvent" then
 		if msg.event == "BloodMoon" then
 			Store.forceEvent("BloodMoon", Config.Events.BloodMoonSeconds)
-			notify(player, "Blood Moon triggered!", { 1, 0.35, 0.3 })
+			notify(player, "The Blood Moon rises", { 1, 0.35, 0.3 })
 		elseif msg.event == "Stampede" then
 			Store.forceEvent("Stampede", Config.Events.StampedeSeconds)
 			MatchHost.triggerStampede()
-			notify(player, "Stampede triggered!", { 0.45, 0.95, 0.5 })
+			notify(player, "The herd is running", { 0.45, 0.95, 0.5 })
 		elseif msg.event == "Chaos" then
 			MatchHost.forceChaosNext()
-			notify(player, "Next match forced to 2v8 Chaos Mode!", { 1, 0.6, 0.2 })
+			notify(player, "Next hunt is a Chaos hunt", { 1, 0.6, 0.2 })
 		elseif msg.event == "Clear" then
 			Store.clearForcedEvents()
-			notify(player, "Forced events cleared", { 0.8, 0.8, 0.85 })
+			notify(player, "The sky is quiet again", { 0.8, 0.8, 0.85 })
 		end
 	elseif cmd == "spawnBot" then
 		notify(player, MatchHost.spawnBotHunter(), { 0.45, 0.95, 0.65 })
@@ -209,29 +209,29 @@ local function handleTester(player: Player, msg: any)
 			if need > 0 then
 				Economy.grantXp(Config, Catalog, p, need)
 			end
-			notify(player, "Jumped to Rank 4 (Trading unlocked)", { 0.45, 0.9, 1 })
+			notify(player, "Rank 4. Trading is open", { 0.45, 0.9, 1 })
 		elseif target == "rank10" then
 			local need = Economy.totalXpFor(Config, 10) - p.Xp
 			if need > 0 then
 				Economy.grantXp(Config, Catalog, p, need)
 			end
-			notify(player, "Jumped to Rank 10 (10 trophy slots)", { 0.45, 0.9, 1 })
+			notify(player, "Rank 10. Ten places on the wall", { 0.45, 0.9, 1 })
 		elseif target == "day4" then
 			p.FirstJoin = Store.now() - 3 * 86400
-			notify(player, "Account jumped to Day 4 (Gloomwing unlocked!)", { 0.75, 0.5, 1 })
+			notify(player, "Day 4. Gloomwing is yours", { 0.75, 0.5, 1 })
 		elseif target == "maxRank" then
 			local need = Economy.totalXpFor(Config, Config.Economy.MaxRank) - p.Xp
 			if need > 0 then
 				Economy.grantXp(Config, Catalog, p, need)
 			end
-			notify(player, "Jumped to Rank 40 (Apex Stars open!)", { 1, 0.8, 0.25 })
+			notify(player, "Rank 40. Apex stars are open", { 1, 0.8, 0.25 })
 		elseif target == "finishBenches" then
 			for _, b in p.Benches do
 				if b.Recipe then
 					b.EndsAt = Store.now() - 1
 				end
 			end
-			notify(player, "All workshop benches finished!", { 0.45, 1, 0.65 })
+			notify(player, "Every bench is done", { 0.45, 1, 0.65 })
 		elseif target == "stage2" then
 			notify(player, MatchHost.setMonsterStage(2), { 1, 0.65, 0.3 })
 		elseif target == "stage3" then
@@ -243,7 +243,7 @@ local function handleTester(player: Player, msg: any)
 		local reloaded = Store.simulateRejoin(Economy, player, p)
 		profiles[player] = reloaded
 		Economy.login(Config, reloaded, Store.now())
-		notify(player, "Simulated leave + rejoin! Profile reloaded from store.", { 0.45, 1, 0.7 })
+		notify(player, "Left and came back. Save reloaded", { 0.45, 1, 0.7 })
 	end
 	Store.save(player, LodgeService.getProfile(player))
 	LodgeService.pushProfile(player)
@@ -298,24 +298,24 @@ function LodgeService.handleAction(player: Player, msg: any)
 			if Economy.speciesUnlocked(Config, p, msg.species, now) then
 				p.PreferredSpecies = msg.species
 			else
-				notify(player, "Gloomwing unlocks on Account Day 4!", { 0.85, 0.55, 1 })
+				notify(player, "Gloomwing joins you on day 4", { 0.85, 0.55, 1 })
 			end
 		end
 	elseif action == "startBench" then
 		local ok, err =
 			Economy.startBench(Config, p, tonumber(msg.bench) or 1, tostring(msg.recipe), tostring(msg.uid), now)
 		if ok then
-			notify(player, "Curing started!", { 0.5, 0.9, 1 })
+			notify(player, "On the bench. Come back when it is cured", { 0.5, 0.9, 1 })
 		else
-			notify(player, err or "Cannot start bench", { 1, 0.45, 0.4 })
+			notify(player, err or "That did not work", { 1, 0.45, 0.4 })
 		end
 	elseif action == "claimBench" then
 		local ok, res = Economy.claimBench(Config, p, tonumber(msg.bench) or 1, now, math.random())
 		if ok then
 			Economy.grantXp(Config, Catalog, p, res.xp)
 			Economy.weeklyProgress(Config, Rng, p, now, "Mounted", 1)
-			local mutText = if res.mutation then " • MUTATED: " .. res.mutation .. "!" else ""
-			notify(player, string.format("Claimed +%d Bones, +%d XP%s", res.bones, res.xp, mutText), { 0.45, 1, 0.65 })
+			local mutText = if res.mutation then ". It turned " .. res.mutation else ""
+			notify(player, string.format("%d bones and %d xp%s", res.bones, res.xp, mutText), { 0.45, 1, 0.65 })
 			if res.mutation and pushRemote then
 				pushRemote:FireAllClients({
 					kind = "announce",
@@ -330,9 +330,9 @@ function LodgeService.handleAction(player: Player, msg: any)
 		local ok, res = Economy.infuse(Config, p, tostring(msg.uid), math.random(), math.random())
 		if ok then
 			if res.mutation then
-				notify(player, "Infused! New mutation: " .. res.mutation, Mutation.color(Config, res.mutation))
+				notify(player, "It took. " .. res.mutation, Mutation.color(Config, res.mutation))
 			else
-				notify(player, "Infusion fizzled (try again!)", { 0.8, 0.78, 0.85 })
+				notify(player, "It did not take. Try again", { 0.8, 0.78, 0.85 })
 			end
 		else
 			notify(player, tostring(res), { 1, 0.45, 0.4 })
@@ -340,7 +340,7 @@ function LodgeService.handleAction(player: Player, msg: any)
 	elseif action == "buyItem" then
 		local ok, err = Economy.buy(Config, Catalog, Rng, p, tostring(msg.itemId), now)
 		if ok then
-			notify(player, "Purchased " .. Catalog.ById[tostring(msg.itemId)].Display, { 0.45, 1, 0.65 })
+			notify(player, "Yours: " .. Catalog.ById[tostring(msg.itemId)].Display, { 0.45, 1, 0.65 })
 		else
 			notify(player, err or "Cannot buy", { 1, 0.45, 0.4 })
 		end
@@ -348,7 +348,7 @@ function LodgeService.handleAction(player: Player, msg: any)
 		local item = Catalog.ById[tostring(msg.itemId)]
 		if item and p.Owned[item.Id] then
 			p.Equipped[item.Kind] = item.Id
-			notify(player, "Equipped " .. item.Display, { 0.7, 0.9, 1 })
+			notify(player, "Wearing " .. item.Display, { 0.7, 0.9, 1 })
 		end
 	elseif action == "displayTrophy" then
 		local uid = tostring(msg.uid)
@@ -357,12 +357,12 @@ function LodgeService.handleAction(player: Player, msg: any)
 			local existingIdx = table.find(p.Displayed, uid)
 			if existingIdx then
 				table.remove(p.Displayed, existingIdx)
-				notify(player, "Removed from Trophy Wall", { 0.8, 0.8, 0.85 })
+				notify(player, "Taken down", { 0.8, 0.8, 0.85 })
 			elseif #p.Displayed < Economy.displaySlots(p) then
 				table.insert(p.Displayed, uid)
-				notify(player, "Mounted on Trophy Wall!", { 1, 0.85, 0.35 })
+				notify(player, "Up on the wall", { 1, 0.85, 0.35 })
 			else
-				notify(player, "Trophy Wall full! Rank up or unlock Grand Hall.", { 1, 0.5, 0.4 })
+				notify(player, "The wall is full. Rank up for more places", { 1, 0.5, 0.4 })
 			end
 		end
 	elseif action == "buyShopStub" then
@@ -370,12 +370,12 @@ function LodgeService.handleAction(player: Player, msg: any)
 		local item = Catalog.ById[id]
 		if item and item.Source == "Shop" then
 			p.Owned[id] = true
-			notify(player, "[Studio Stub] Unlocked " .. item.Display, { 1, 0.82, 0.28 })
+			notify(player, "Test purchase: " .. item.Display, { 1, 0.82, 0.28 })
 		else
 			for _, pass in Catalog.Passes do
 				if pass.Id == id then
 					p.Passes[id] = true
-					notify(player, "[Studio Stub] Activated " .. pass.Display, { 1, 0.82, 0.28 })
+					notify(player, "Test purchase: " .. pass.Display, { 1, 0.82, 0.28 })
 					break
 				end
 			end
@@ -396,7 +396,7 @@ function LodgeService.handleAction(player: Player, msg: any)
 				else { items = { receiveItem }, trophies = {} }
 			local ok, err = Trade.execute(deps(), p, trader, { items = {}, trophies = { offerUid } }, traderOffer, now)
 			if ok then
-				notify(player, "Trade complete! Swapped trophy with Lodge Trader.", { 0.45, 1, 0.65 })
+				notify(player, "Traded with the lodge merchant", { 0.45, 1, 0.65 })
 			else
 				notify(player, err or "Trade failed", { 1, 0.45, 0.4 })
 			end

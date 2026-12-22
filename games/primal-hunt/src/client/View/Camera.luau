@@ -65,6 +65,16 @@ function View.snap()
 	pivot = Cast.feet + v3(0, height, 0)
 end
 
+-- Look at something in the lodge and stay there until told otherwise.
+local rest: CFrame? = nil
+function View.hold(at: CFrame?)
+	if at == nil and rest ~= nil then
+		blend = 0
+		blendTime = 0.65
+	end
+	rest = at
+end
+
 local function frame(): (number, number, number, number)
 	-- distance, pivot height, shoulder, field of view
 	if State.place == "yard" then
@@ -165,6 +175,14 @@ function View.step(dt: number)
 			if film.done then
 				task.spawn(film.done)
 			end
+		end
+	elseif rest then
+		local k = 1 - exp(-dt * 5)
+		held = cam.CFrame:Lerp(rest, k)
+		cam.CFrame = held
+		if lastFov ~= 58 then
+			lastFov = 58
+			Motion.setFov(58, 0.6)
 		end
 	else
 		if blend < 1 then

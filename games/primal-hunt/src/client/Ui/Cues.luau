@@ -8,6 +8,7 @@ local Motion = require(Client.Kit.Motion)
 local Sfx = require(Client.Kit.Sfx)
 local Brush = require(script.Parent.Brush)
 local State = require(Client.State)
+local View = require(Client.View.Camera)
 
 local Cues = {}
 local V = Vector2.new
@@ -113,9 +114,17 @@ end
 ---------------------------------------------------------------- gains, pinned at the right edge
 
 local toasts: { Frame } = {}
+-- Under the purse in play; in the open space beside the title when the lodge menu is up.
+local function perch(i: number): UDim2
+	if View.menu then
+		return U(1, -462 - (i - 1) % 2 * 340, 0, 22 + (i - 1) // 2 * 78)
+	end
+	return U(1, -22, 0, 210 + (i - 1) * 78)
+end
+
 local function settle()
 	for i, t in toasts do
-		Motion.spring(t, { Position = U(1, -22, 0, 210 + (i - 1) * 78) }, 5, 0.7)
+		Motion.spring(t, { Position = perch(i) }, 5, 0.7)
 	end
 end
 
@@ -140,7 +149,7 @@ function Cues.toast(text: string, icon: string?, color: Color3?)
 		Brush.Bone
 	)
 	Brush.text(tag, text, { size = U(1, -92, 1, -20), pos = UDim2.fromOffset(74, 8), z = 3 }, {
-		size = 20,
+		size = 22,
 		face = Brush.Strong,
 		color = Brush.Ink,
 		wrap = true,

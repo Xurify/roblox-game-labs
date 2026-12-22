@@ -98,6 +98,7 @@ function State.start()
 			return
 		end
 		if msg.kind == "profile" then
+			msg.heard = os.clock()
 			State.profile = msg
 			if State.place ~= "hunt" and msg.preferredRole then
 				State.role = if State.place == "yard" then msg.preferredRole else State.role

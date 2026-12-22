@@ -46,9 +46,9 @@ function Pointer.new(canvas: Frame, icon: string, color: Color3, size: number?):
 	local label = Brush.text(
 		root,
 		"",
-		{ size = UDim2.fromOffset(220, 26), pos = U(0.5, 0, 1, 4), anchor = V(0.5, 0), z = 4 },
+		{ size = UDim2.fromOffset(260, 32), pos = U(0.5, 0, 1, 4), anchor = V(0.5, 0), z = 4 },
 		{
-			size = 20,
+			size = 25,
 			face = Brush.Strong,
 			align = "center",
 			outline = 2,
