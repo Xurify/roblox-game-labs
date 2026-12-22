@@ -608,8 +608,15 @@ end
 -- One ceremony at a time: isles, attunements, mutations, awakening.
 local ceremonies: { { any } } = {}
 local ceremonyBusy = false
+local chainGui: Frame? = nil
+local chainUntil = 0
 local function pumpCeremony()
 	if ceremonyBusy or slateOpen() then
+		return
+	end
+	-- Let a running chain finish its count before the news.
+	if #ceremonies > 0 and os.clock() < chainUntil then
+		task.delay(0.3, pumpCeremony)
 		return
 	end
 	local c = table.remove(ceremonies, 1)
@@ -692,8 +699,6 @@ function HUD.fly(from: Vector2, count: number)
 	end
 end
 
-local chainGui: Frame? = nil
-local chainUntil = 0
 -- The big callout for reactions the player causes; repeated hits inside the window count up.
 local chainCount = 0
 local urnUntil, urnName, urnColor = 0, "", Color3.new(1, 1, 1)
@@ -722,6 +727,10 @@ function HUD.reaction(name: string, color: Color3, chain: number?, urn: boolean?
 	local old = chainGui
 	if old then
 		old:Destroy()
+		chainGui = nil
+	end
+	if ceremonyBusy then
+		return
 	end
 	local k = if Screen.compact() then 0.6 else Screen.scale()
 	local f = Theme.frame(toastGui, UDim2.fromOffset(700, 120), UDim2.new(0.5, 0, 0.13, 40), mid)
