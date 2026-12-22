@@ -56,6 +56,7 @@ Played by a script in Studio with real key presses, on a hidden desktop:
 - 60 frames per second when the machine was free, 44 to 57 as the Collector. It fell to 6 to 14 in the worst moments, with nine copies of Studio and the processor at 100%, so the frame rate of a long busy round is not settled.
 - Memory did not grow over 170 s of play: about 3,600 parts, 640 interface pieces and 2.8 GB for all of Studio, start to end.
 - On a simulated iPhone XR: a round, the results, the next round 1.2 s after the press, and the book, with 0 errors and 0 warnings. The machine was overloaded (7 frames per second), so this says nothing about speed on a real phone.
+- Two players on one local server: both joined, both started and each saw the other, with 0 errors in all four logs. The run was 40 s and its windows drew no picture, so it does not show a round played together.
 - As the Collector: walking, swinging, the book and Lights Out all worked, with 0 script errors.
 
 ## 5. Scores
@@ -69,6 +70,6 @@ Played by a script in Studio with real key presses, on a hidden desktop:
 | Originality | 9 | Seeing his view of you afterwards is ours |
 
 ## 6. Known gaps
-1. Nobody has played it with friends. Rounds were tested with bots and scripted input; a run with two players never got a turn on the shared machine.
+1. Nobody has played it with friends. Rounds were tested with bots and scripted input; with two players only joining was checked, not a round together.
 2. The sounds are built from the clips that ship with Studio and were checked by their levels and by whether they played, not by ear.
 3. Three maps. Willow House got most of the care; Moonlit Manor and Attic Nook share its furniture.

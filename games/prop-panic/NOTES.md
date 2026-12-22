@@ -59,7 +59,7 @@ The Collector must box every prop before dawn. Rounds are capped at 4 minutes.
 - The second round on a new server is always Lights Out, because the hourly event is due by then. A dark house there is not a bug.
 
 ## Next
-- Run `mp.py` with two players. It never got a free Studio on 22 December.
+- Play a whole round with two people. On 22 December `mp.py` showed two players joining with 0 errors, but no round.
 - Moonlit Manor and Attic Nook reuse Willow House furniture. They need pieces of their own.
 - Trading between two real players has only been checked by reading and by `Sim/Trade` tests, not played.
 - Balance numbers come from simulations. Nobody but a driver and bots has played whole evenings.
