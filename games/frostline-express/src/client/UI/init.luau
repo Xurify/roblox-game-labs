@@ -16,6 +16,12 @@ local Sounds = require(script.Sounds)
 local Hud = require(script.Hud)
 local Prompts = require(script.Prompts)
 local Title = require(script.Title)
+local Casebook = require(script.Casebook)
+local Vote = require(script.Vote)
+local Signal = require(script.Signal)
+local Hub = require(script.Hub)
+local Gazette = require(script.Gazette)
+local Tester = require(script.Tester)
 local P = Look.P
 
 local UI = {}
@@ -57,6 +63,9 @@ function UI.start(scenery: any)
 		Hud.init()
 		Hud.shown(false, true)
 		Prompts.init()
+		for _, screen in { Casebook, Vote, Signal, Hub, Gazette, Tester } do
+			(screen :: any).init()
+		end
 		baked = 1
 	end)
 	Sounds.start()
@@ -65,9 +74,17 @@ function UI.start(scenery: any)
 			setPlaying(name == nil)
 		end
 	end)
+	local clock = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local s = Bus.snap
 		Sounds.step(dt, scenery.speed, s ~= nil and s.blizzard == true)
+		clock += dt
+		if clock > 0.25 then
+			clock = 0
+			Vote.step()
+			Hub.step()
+			Gazette.step()
+		end
 	end)
 end
 
@@ -84,14 +101,15 @@ function UI.applySnapshot(s: any)
 	end
 	local trouble = s.engineBroken or s.brakesCut or (s.freeze or 0) > 4 or s.phase == "Hearing"
 	Sounds.mood(if trouble then 2 else 1)
-	Hud.badge("Casebook", #s.clues > (UI.seenClues or 0))
+	Hud.badge("Casebook", #s.clues > Casebook.seen)
+	Casebook.snapshot(s)
+	Vote.snapshot(s)
 	if s.phase ~= lastPhase then
 		local first = lastPhase == ""
 		lastPhase = s.phase
 		UI.phase(s, first)
 	end
 end
-UI.seenClues = 0 :: number
 
 function UI.phase(s: any, first: boolean)
 	if s.phase == "Travel" and s.leg and not first then
@@ -101,6 +119,11 @@ function UI.phase(s: any, first: boolean)
 		else
 			Hud.banner("Departing", "Next stop: " .. tostring(s.station))
 		end
+	elseif s.phase == "Ended" then
+		task.delay(0.8, Bus.show, "Gazette")
+	elseif s.phase == "Depot" then
+		Bus.close("Gazette")
+		Casebook.seen = 0
 	elseif s.phase == "Stop" then
 		Sounds.whistle(false)
 		Hud.banner(tostring(s.station), "Gather supplies before the horn")
@@ -109,6 +132,7 @@ end
 
 function UI.applyProfile(prof: any)
 	Bus.prof = prof
+	Hub.profile()
 	Hud.badge("Station", prof.loomIn ~= nil and prof.loomIn <= 0)
 end
 
@@ -163,7 +187,9 @@ function UI.notice(kind: string, text: string, data: any)
 		Sfx.play("bell")
 		Hud.slip(text, "bell", P.Brass)
 	elseif kind == "OpenMenu" then
-		Bus.show("Hub")
+		Hub.go(text)
+	elseif kind == "TradeOffer" then
+		Hub.offer(data.offer, text)
 	elseif text ~= "" and kind ~= "Phase" then
 		Hud.slip(text, "envelope", P.Cobalt)
 	end

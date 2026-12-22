@@ -29,6 +29,7 @@ export type Member = {
 	sabotageReadyAt: number,
 	snapReadyAt: number,
 	hits: number,
+	voteAt: number,
 	lastHitAt: number,
 	koUntil: number,
 	mutineer: boolean,
@@ -159,6 +160,7 @@ local function newMember(id: string, name: string, isBot: boolean): Member
 		hits = 0,
 		lastHitAt = -100,
 		koUntil = 0,
+		voteAt = 0,
 		mutineer = false,
 		disarmedUntil = 0,
 		lastSabotageAt = -1000,
@@ -1045,6 +1047,18 @@ local function enterTravel(state: State)
 	)
 end
 
+-- Cast the votes of bots whose thinking time is up (all of them when `all`).
+function Match.botVotes(state: State, brain: Brain?, rng: Rng, all: boolean?)
+	if not brain then
+		return
+	end
+	for _, m in state.members do
+		if m.isBot and m.status == "Active" and not state.votes[m.id] and (all or state.t >= m.voteAt) then
+			state.votes[m.id] = brain.vote(state, m, rng, Match)
+		end
+	end
+end
+
 local function advancePhase(state: State, brain: Brain?, rng: Rng)
 	local M = state.cfg.Match
 	if state.phase == "Depot" then
@@ -1057,11 +1071,13 @@ local function advancePhase(state: State, brain: Brain?, rng: Rng)
 		if brain then
 			for _, m in state.members do
 				if m.isBot and m.status == "Active" then
-					state.votes[m.id] = brain.vote(state, m, rng, Match)
+					-- bots make up their minds one at a time, so the board fills with suspense
+					m.voteAt = state.t + M.HearingSeconds * (0.12 + rng.float() * 0.6)
 				end
 			end
 		end
 	elseif state.phase == "Hearing" then
+		Match.botVotes(state, brain, rng, true)
 		resolveHearing(state)
 		state.leg += 1
 		enterTravel(state)
@@ -1202,6 +1218,8 @@ function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)
 			nil,
 			state.leg
 		)
+	elseif state.phase == "Hearing" and t < state.phaseEnds then
+		Match.botVotes(state, brain, rng)
 	elseif t >= state.phaseEnds then
 		advancePhase(state, brain, rng)
 	end

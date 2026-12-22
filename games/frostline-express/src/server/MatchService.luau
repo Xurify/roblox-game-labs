@@ -661,9 +661,13 @@ function MatchService.skipToPhase(target: string)
 		state.phaseEnds = math.huge
 		Match.emit(state, "Phase", "The Frostline is moving.")
 	elseif target == "EndCrew" then
-		Match.finish(state, "Crew", "Tester ended voyage: Crew wins!")
+		Match.finish(state, "Crew", "The brass key turned in the last lock.")
+		lastPhase = "Ended"
+		finishVoyage(state)
 	elseif target == "EndTraitors" then
-		Match.finish(state, "Traitors", "Tester ended voyage: Traitors win!")
+		Match.finish(state, "Traitors", "The fire went out on the last climb.")
+		lastPhase = "Ended"
+		finishVoyage(state)
 	elseif target == "NextVoyage" then
 		MatchService.startVoyage()
 	end

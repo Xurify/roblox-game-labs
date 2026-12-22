@@ -101,6 +101,10 @@ function Session.play(seed, profile, minutes, opts)
 		gainXp(clock, reward.xp)
 		clock += P.IntermissionSeconds
 	end
+	-- votes are logged ahead of time, so put the beats back in order before measuring gaps
+	table.sort(beats, function(a, b)
+		return a.at < b.at
+	end)
 	return beats, p, clock - startClock
 end
 

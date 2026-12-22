@@ -108,7 +108,7 @@ local function buildBoard()
 	route = Look.plate(canvas, "strip", {
 		Name = "Route",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 54, 0, 103),
+		Position = UDim2.new(0.5, 54, 0, 113),
 		Size = UDim2.fromOffset(ROUTE_W + 60, 34),
 		ZIndex = 2,
 	})
@@ -867,6 +867,7 @@ local function step(dt: number)
 	local want = 1 - math.max(cold, chill)
 	frost.ImageTransparency += (want - frost.ImageTransparency) * math.min(1, dt * 2)
 	local cam = Workspace.CurrentCamera
+	marker.Enabled = markerPart.Position.Y > -400 and Bus.open == nil and not Bus.title
 	if marker.Enabled and cam then
 		local char = game:GetService("Players").LocalPlayer.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -884,7 +885,7 @@ function Hud.shown(on: boolean, now: boolean?)
 	-- the HUD slides off for full-screen moments, then back
 	local out = {
 		{ board, UDim2.new(0.5, 30, 0, 12), UDim2.new(0.5, 30, 0, -150) },
-		{ route, UDim2.new(0.5, 54, 0, 103), UDim2.new(0.5, 54, 0, -60) },
+		{ route, UDim2.new(0.5, 54, 0, 113), UDim2.new(0.5, 54, 0, -60) },
 	}
 	for _, m in out do
 		local goal = if on then m[2] else m[3]

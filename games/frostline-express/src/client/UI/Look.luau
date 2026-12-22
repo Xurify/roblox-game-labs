@@ -650,7 +650,16 @@ end
 -- Swaps the plate behind a holder made by Look.plate or Look.button.
 function Look.dress(holder: GuiObject, name: string)
 	local img = holder:FindFirstChild("Plate") :: ImageLabel?
-	if not img or img:GetAttribute("Name") == name then
+	if not img then
+		local made = Instance.new("ImageLabel")
+		made.Name = "Plate"
+		made.BackgroundTransparency = 1
+		made.ZIndex = 0
+		made.Parent = holder
+		img = made
+	end
+	assert(img, "plate")
+	if img:GetAttribute("Name") == name then
 		return
 	end
 	img:SetAttribute("Name", name)
