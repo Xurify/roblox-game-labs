@@ -366,7 +366,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 		gui:Destroy()
 		task.wait(0.72)
 		iris:Destroy()
-		Sounds.mood("calm")
+		Sounds.begin()
 	end)
 end
 

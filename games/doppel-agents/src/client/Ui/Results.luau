@@ -165,9 +165,9 @@ function Results.show(r: any, onNext: () -> ())
 			local view = Stage.show(plate, model, { yaw = 194, pitch = 2, zoom = 1 })
 			view.LightDirection = Vector3.new(0.7, -0.8, 0.9)
 			-- Head and shoulders: the camera moves in, because a tilted page cannot clip.
-			local head = model:FindFirstChild("Head", true)
-			if head and head:IsA("BasePart") and view.CurrentCamera then
-				view.CurrentCamera.CFrame = CFrame.new(head.Position - Vector3.new(0, 0.45, 0))
+			local middle, size = model:GetBoundingBox()
+			if view.CurrentCamera then
+				view.CurrentCamera.CFrame = CFrame.new(middle.Position + Vector3.new(0, size.Y / 2 - 1.15, 0))
 					* CFrame.Angles(0, math.rad(196), 0)
 					* CFrame.Angles(-0.04, 0, 0)
 					* CFrame.new(0, 0, 10)
@@ -286,7 +286,7 @@ function Results.show(r: any, onNext: () -> ())
 		else "TAKE IT BACK FROM " .. name
 	local nextButton = Cut.button(paper, {
 		text = text,
-		w = 684,
+		w = if r.drive then 684 else 1032,
 		h = 112,
 		size = 56,
 		color = P.burgundy,
@@ -298,7 +298,7 @@ function Results.show(r: any, onNext: () -> ())
 		end,
 	})
 	nextButton.gui.Name = "Next"
-	nextButton.gui.Position = UDim2.fromOffset(392, 560)
+	nextButton.gui.Position = UDim2.fromOffset(if r.drive then 392 else 44, 560)
 	local bs = Motion.scaleOf(nextButton.gui)
 	bs.Scale = 0
 	task.delay(0.9, function()

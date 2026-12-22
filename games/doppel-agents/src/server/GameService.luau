@@ -586,7 +586,9 @@ local function placeSpyAtSpawn(spy: SpyEntity)
 	if not spy.bot then
 		local near: NpcEntity? = nil
 		for _, npc in npcs do
-			if (npc.root.Position - pos).Magnitude < 14 and math.abs(npc.root.Position.Y - pos.Y) < 4 then
+			-- In front and to one side, never hidden behind the player's own back.
+			local d = npc.root.Position - pos
+			if d.Z < -3 and d.Z > -10 and math.abs(d.X) > 2.5 and math.abs(d.X) < 7 and math.abs(d.Y) < 4 then
 				near = npc
 				break
 			end
@@ -1021,7 +1023,14 @@ local function readFiles()
 						return if room then room.name else id
 					end)
 					local line = lines[book.nights % file.known + 1]
-					sendEvent(player, "file", book.open .. " is here tonight|" .. line, nil)
+					sendEvent(
+						player,
+						"file",
+						(if telegrams[player.UserId] then "Remember " .. book.open else book.open .. " is here tonight")
+							.. "|"
+							.. line,
+						nil
+					)
 				end
 			end
 		end
@@ -2458,9 +2467,40 @@ local function onCharacterAdded(player: Player, character: Model)
 	pushProfile(player)
 end
 
+-- Somebody walked into a party that already started. If their rival is not here, one of the others leaves
+-- and the rival arrives, so the telegram and the open file tell the truth.
+local function inviteRival(player: Player)
+	local name = Store.get(player).dossier.open
+	if name == "" or #guestList == 0 then
+		return
+	end
+	local out: SpyEntity? = nil
+	for _, spy in spies do
+		if spy.name == name then
+			return
+		end
+		if spy.bot and activeHeist.carrier ~= spy.id then
+			out = spy
+		end
+	end
+	table.insert(guestList, 1, name)
+	if out then
+		spies[out.id] = nil
+		if out.agent then
+			Crowd.remove(activeCrowd, out.agent)
+		end
+		if out.model then
+			out.model:Destroy()
+		end
+		processHeistEvents(Heist.leave(activeHeist, out.id))
+		refillBots()
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	Store.load(player)
 	telegram(player)
+	inviteRival(player)
 	player.CharacterAdded:Connect(function(character)
 		onCharacterAdded(player, character)
 	end)

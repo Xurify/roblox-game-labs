@@ -796,10 +796,10 @@ function Play.create(cb: Callbacks): any
 			Motion.shake(0.5)
 			band("EXPOSED", text, P.red, { P.ivory, P.ink }, 1.8)
 		elseif kind == "down" then
-			Sfx.play("bad")
+			Sfx.play("caught")
 			band("CAUGHT", "Your pockets are empty. Try again", P.ink, { P.ivory, P.red }, 2.2)
 		elseif kind == "vault" and string.find(text, "open") then
-			Sfx.play("reward")
+			Sfx.play("vault")
 			band("VAULT OPEN", "Bring two pages of intel", P.burgundy, { P.ivory, P.ochre }, 2.2)
 		elseif kind == "extract" then
 			Sfx.play("reward")
@@ -832,17 +832,22 @@ function Play.create(cb: Callbacks): any
 				Sfx.play("deny")
 			elseif kind == "package" or kind == "vault" then
 				icon, color = "backpack", P.burgundy
+				Sfx.play("paper")
 			elseif kind == "blackout" or kind == "lights" then
 				icon, color = "lightning-bolt", P.night
+				Sfx.play("lights")
 			elseif kind == "toast" then
 				icon, color = "music-note", P.ochre
+				Sfx.play("glass")
 			elseif kind == "weekly" or kind == "buy" or kind == "rack" or kind == "shop" then
 				icon, color = "circle-dollar-sign", P.ochre
 				Sfx.play("coin")
 			elseif kind == "lost" then
 				icon = "eye-slash"
+				Sfx.play("lost")
 			elseif kind == "gadget" then
 				icon = "lightning-bolt"
+				Sfx.play("gadget")
 			elseif kind == "tester" then
 				icon, color = "gear", P.ink
 			end
@@ -968,8 +973,10 @@ function Play.create(cb: Callbacks): any
 					or want == "HUNTED"
 					or want == "BLENDED IN"
 				then "chase"
-				elseif heat >= 40 or s.carrying then "tense"
-				else "calm"
+				elseif s.carrying then "tense"
+				else "calm",
+			-- Hiding inside a chase, the band holds its breath and leaves the long note.
+			if want == "BLENDED IN" then 2 elseif want == "EXPOSED" or want == "HUNTED" then 1 else heat / 78
 		)
 
 		-- Gadgets.

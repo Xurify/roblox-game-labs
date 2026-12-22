@@ -13,6 +13,7 @@ local Stage = require(Kit.Stage)
 local Cast = require(Client.Cast)
 local P = require(Client.Palette)
 local Cut = require(script.Parent.Cut)
+local Sounds = require(script.Parent.Sounds)
 
 local Unmask = {}
 local CENTER = Enum.TextXAlignment.Center
@@ -46,10 +47,13 @@ end
 local function room(parent: Instance?): ImageLabel
 	local layers: { Cut.Layer } = { { poly = { 0, 0, 800, 0, 800, 450, 0, 450 }, color = FAR } }
 	for i = 0, 2 do
-		table.insert(layers, { poly = arch(118 + i * 204, 156, 62, 356), color = P.night, shadow = 5 })
 		table.insert(
 			layers,
-			{ poly = arch(134 + i * 204, 124, 82, 356), color = Color3.fromRGB(30, 38, 82), grain = 1 }
+			{ poly = arch(118 + i * 204, 156, 62, 356), color = Color3.fromRGB(30, 9, 24), shadow = 5 }
+		)
+		table.insert(
+			layers,
+			{ poly = arch(134 + i * 204, 124, 82, 356), color = Color3.fromRGB(66, 20, 48), grain = 1 }
 		)
 	end
 	table.insert(layers, { poly = { 0, 344, 400, 338, 800, 346, 800, 450, 0, 450 }, color = FLOOR, shadow = 4 })
@@ -194,7 +198,7 @@ function Unmask.play(list: { any }, done: () -> ())
 	local ts = Motion.scaleOf(title)
 	ts.Scale = 0.7
 	Motion.spring(ts, { Scale = 1 }, 4, 0.6)
-	Sfx.play("paper")
+	Sfx.play("paperAway")
 
 	local people: { () -> () } = {}
 	local gap = if #list == 3 then 430 else 500
@@ -255,6 +259,7 @@ function Unmask.play(list: { any }, done: () -> ())
 			end
 			-- The mask goes up and away.
 			Sfx.play("unmask")
+			Sounds.reveal(rival, i)
 			Motion.tween(cover, 0.42, {
 				Position = UDim2.fromOffset(if i % 2 == 0 then 330 else 70, -60),
 				Rotation = if i % 2 == 0 then 38 else -38,
@@ -312,7 +317,9 @@ function Unmask.play(list: { any }, done: () -> ())
 				task.wait()
 			end
 		end
-		task.wait(0.7)
+		task.wait(0.35)
+		Sfx.play("slowSnap")
+		task.wait(0.55)
 		for _, person in people do
 			if gui == g then
 				person()

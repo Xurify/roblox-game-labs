@@ -21,7 +21,7 @@ function Telegram.show(note: any, wait: number)
 	local slip = Cut.scrap(art, { w = 500, h = 158, color = P.manila, seed = 61, jag = 5, cuts = 1, shadow = 7 })
 	slip.Name = "Telegram"
 	slip.AnchorPoint = Vector2.new(0.5, 0.5)
-	slip.Position = UDim2.fromOffset(1900, 96)
+	slip.Position = UDim2.fromOffset(1900, 206)
 	slip.Rotation = 14
 	local band = Cut.box(slip, 494, 34, 0, 10)
 	band.BackgroundTransparency = 0
@@ -40,7 +40,7 @@ function Telegram.show(note: any, wait: number)
 	)
 	task.delay(wait, function()
 		Sfx.play("telegram")
-		Motion.spring(slip, { Position = UDim2.fromOffset(1310, 96), Rotation = 2 }, 2.4, 0.7)
+		Motion.spring(slip, { Position = UDim2.fromOffset(1310, 206), Rotation = 2 }, 2.4, 0.7)
 		task.wait(7)
 		Sfx.play("paperAway")
 		Motion.tween(slip, 0.3, { Position = UDim2.fromOffset(1310, -160), Rotation = -6 })

@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Cast = require(script.Parent.Cast)
+local Sounds = require(script.Parent.Ui.Sounds)
 local Effects = require(script.Parent.Effects)
 local Hud = require(script.Parent.Hud)
 local Kit = script.Parent.Kit
@@ -129,6 +130,10 @@ remoteState.OnClientEvent:Connect(function(state)
 	hud.updateState(state)
 end)
 
+Sounds.warm()
+Cast.onStep = Sounds.step
+Cast.onFlip = Sounds.flip
+
 remoteEvent.OnClientEvent:Connect(function(event)
 	if type(event) == "table" and type(event.text) == "string" then
 		if event.kind == "ghosted" then
@@ -226,6 +231,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 	Cast.step(math.min(dt, 0.1))
 	Effects.stepPings()
+	Sounds.party(Cast.actors)
 	hud.step(dt)
 end)
 
