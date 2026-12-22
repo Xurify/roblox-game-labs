@@ -715,7 +715,7 @@ function Hud.slip(text: string, icon: string?, color: Color3?)
 		x = Enum.TextXAlignment.Left,
 		wrap = true,
 		position = off(x, 4),
-		size = UDim2.new(1, -x - 12, 1, -8),
+		size = UDim2.new(1, -x - 24, 1, -8),
 		fit = true,
 	})
 	f.Rotation = 3
@@ -772,11 +772,10 @@ local function changed(key: string, value: any): boolean
 end
 
 local beat = 0
--- the sneeze card sits above the shelf, or takes its place when the shelf is away
+-- the sneeze card takes the shelf's place, so neither ever covers the other
 local cinema = false
 local function sneezeSpot(): UDim2
-	local low = if cinema or not shelfOn then -26 elseif Screen.compact() then -108 else -158
-	return UDim2.new(0.5, 0, 1, if channelOn then low - 108 else low)
+	return UDim2.new(0.5, 0, 1, if channelOn then -134 else -26)
 end
 local function stripSpot(): UDim2
 	local compact = Screen.compact()
@@ -946,9 +945,9 @@ function Hud.step(v: View, dt: number)
 		xpSeam.set(v.xp)
 	end
 
-	-- a frozen toy about to sneeze needs one thing only, so the sneeze card takes the shelf's place
+	-- a toy about to sneeze needs one thing only: the shelf goes away until the nose is calm
 	local wantSneeze = v.sneeze > 0.02
-	setShelf(if wantSneeze and v.locked then {} else v.shelf, v.aimed)
+	setShelf(if wantSneeze then {} else v.shelf, v.aimed)
 	if wantSneeze ~= sneezeOn then
 		sneezeOn = wantSneeze
 		sneezeCard.Visible = true
