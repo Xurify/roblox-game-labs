@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Economy = require(ReplicatedStorage.Shared.Sim.Economy)
 local Intent = (ReplicatedStorage:WaitForChild("Remotes", 10) :: Instance):WaitForChild("Intent", 10) :: RemoteEvent
 local Art = require(script.Parent.Parent.Art)
 local Icons = require(script.Parent.Parent.Kit.Icons)
@@ -397,7 +398,8 @@ function Shipyard.make(frame: Frame): any
 			if level > owned + 1 then
 				buy.set("Build " .. list[owned + 1].name .. " first", "off", false)
 			elseif spec.rank > (tonumber(state.rank) or 1) then
-				buy.set("Opens at rank " .. spec.rank, "off", false)
+				local short = Economy.totalXpForRank(Config.Economy, spec.rank) - (tonumber(state.xp) or 0)
+				buy.set(string.format("Bank %d more gleam to open", math.max(1, math.ceil(short))), "off", false)
 			elseif missing then
 				buy.set("Bring home more " .. missing, "off", false)
 			else
@@ -537,16 +539,33 @@ function Shipyard.make(frame: Frame): any
 		return true
 	end
 
+	local function nearness(kind: string): number
+		if canBuy(kind) then
+			return 10
+		end
+		local up = (Config.Ship :: any)[kind][levelOf(kind, "owned") + 1]
+		if not up then
+			return -1
+		end
+		if up.rank > (tonumber(state.rank) or 1) then
+			return 1 / up.rank
+		end
+		return 1 + math.min(1, (tonumber(state.wallet.gleam) or 0) / math.max(1, up.cost.gleam or 1))
+	end
+
 	return {
 		frame = frame,
 		shown = function(on: boolean)
 			view.live = on
 			if on and state then
 				-- Open on whatever the captain can build right now.
+				-- or, failing that, on the part closest to being theirs.
+				local best = -1
 				for _, p in PARTS do
-					if canBuy(p.kind) then
+					local near = nearness(p.kind)
+					if near > best then
+						best = near
 						chosen = p
-						break
 					end
 				end
 				for _, p in PARTS do
@@ -576,8 +595,10 @@ function Shipyard.make(frame: Frame): any
 				local fitted, owned = levelOf(kind, "loadout"), levelOf(kind, "owned")
 				t.name.Text = (Config.Ship :: any)[kind][fitted].name
 				for i, pip in t.pips do
-					pip.BackgroundColor3 = if i <= owned then Art.Brass else C(190, 158, 126)
-					pip.BackgroundTransparency = if i <= owned then 0 else 0.5
+					-- An empty cannon mount fills nothing.
+					local on = i <= owned and not (kind == "Cannons" and owned == 1)
+					pip.BackgroundColor3 = if on then Art.Brass else C(190, 158, 126)
+					pip.BackgroundTransparency = if on then 0 else 0.5
 				end
 				t.dot.Visible = canBuy(kind)
 			end

@@ -102,9 +102,9 @@ local function buildCompass()
 	needle.Position = UDim2.fromOffset(ribbonW / 2, 0)
 	needle.ZIndex = 5
 	Look.rim(needle, Art.Cream, 2)
-	zonePlate = Look.panel(compassFrame, "teal", 210, 32, UDim2.fromOffset(ribbonW / 2, 58), Vector2.new(0.5, 0))
+	zonePlate = Look.panel(compassFrame, "teal", 236, 42, UDim2.fromOffset(ribbonW / 2, 58), Vector2.new(0.5, 0))
 	zonePlate.ZIndex = 0
-	zoneTag = Look.title(zonePlate, "Calm Shallows", 21, Art.Cream)
+	zoneTag = Look.text(zonePlate, "Calm Shallows", 24, Art.Cream, true)
 	zoneTag.Size = UDim2.fromScale(1, 0.96)
 	Look.centre(zoneTag)
 end
@@ -339,7 +339,7 @@ local function dial(
 		face.ImageContent = art
 	end
 	face.Parent = f
-	local title = Look.title(f, name, 21, Art.InkSoft)
+	local title = Look.text(f, name, 20, Art.Ink, true)
 	title.Size = UDim2.fromOffset(80, 24)
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
 	title.Position = UDim2.fromScale(0.5, 0.3)

@@ -449,6 +449,31 @@ function Chart.make(frame: Frame): any
 		end)
 	end
 
+	-- Names step aside for their neighbours, and a "?" never hides under a harbour.
+	local function untangle()
+		for _, m in marks do
+			local at = m.face.Position
+			local under, over = 0, 0
+			for _, o in marks do
+				if o ~= m then
+					local dx = math.abs(o.face.Position.X.Offset - at.X.Offset)
+					local dy = o.face.Position.Y.Offset - at.Y.Offset
+					if o.place.dock and not m.place.dock and not isSeen(m.place) then
+						m.face.Visible = dx * dx + dy * dy > 34 * 34 and m.face.Visible
+					end
+					if dx < 88 and dy > 0 and dy < 72 then
+						under += 1
+					elseif dx < 88 and dy < 0 and dy > -72 then
+						over += 1
+					end
+				end
+			end
+			local up = under > over
+			m.word.AnchorPoint = Vector2.new(0.5, if up then 1 else 0)
+			m.word.Position = UDim2.new(0.5, 0, if up then 0 else 1, if up then 8 else -8)
+		end
+	end
+
 	local function redraw()
 		local n = 0
 		for i, m in marks do
@@ -462,7 +487,9 @@ function Chart.make(frame: Frame): any
 			if i == #marks then
 				count.Text = string.format("%d of %d places inked", n, #marks)
 			end
+			m.face.Visible = true
 		end
+		untangle()
 	end
 
 	task.spawn(function()

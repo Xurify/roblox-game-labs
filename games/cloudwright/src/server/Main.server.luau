@@ -127,6 +127,7 @@ local function sendPlayerState(player: Player)
 		shipId = ship.id,
 		wallet = profile.wallet,
 		rank = rank,
+		xp = profile.xp,
 		renown = profile.renown,
 		renownOpen = Progression.renownOpen(Config, profile, now),
 		renownCost = Economy.renownCost(Config.Economy, profile.renown),

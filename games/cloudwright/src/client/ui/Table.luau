@@ -79,9 +79,14 @@ local function dressTab(t: Tab, on: boolean)
 	for _, d in b:GetChildren() do
 		if d:IsA("TextLabel") then
 			d.TextColor3 = ink
+			local lift = if on then 0 else -9
+			if d.AnchorPoint.Y == 0 then
+				lift -= 25
+			end
+			d.Position = UDim2.fromOffset(d.Position.X.Offset, b.Size.Y.Offset / 2 + lift)
 		end
 	end
-	Motion.spring(b, { Position = UDim2.fromOffset(b.Position.X.Offset, if on then 40 else 50) }, 5, 0.55)
+	Motion.spring(b, { Position = UDim2.fromOffset(b.Position.X.Offset, if on then 36 else 34) }, 5, 0.55)
 	b.ZIndex = if on then 4 else 2
 end
 
@@ -243,7 +248,7 @@ local function buildDesk()
 		Paint.apply(b, plateSail)
 		b.AnchorPoint = Vector2.new(0.5, 0)
 		b.Size = UDim2.fromOffset(w + plateSail.pad * 2, 72 + plateSail.pad * 2)
-		b.Position = UDim2.fromOffset(x + w / 2, 50)
+		b.Position = UDim2.fromOffset(x + w / 2, 34)
 		b.ZIndex = 2
 		local icon = Icons.make(b, t.icon, 28, Art.Ink)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
