@@ -362,7 +362,10 @@ function BallArt.count(ball: Ball, n: number)
 		Visible = false,
 		Parent = layer,
 	})
-	Screen.autoScale(tag, 0.7)
+	-- set once: autoScale would leave a layout listener behind for every rally hit
+	local fit = Instance.new("UIScale")
+	fit.Scale = Screen.scale() * (if Screen.compact() then 0.7 else 1)
+	fit.Parent = tag
 	local hot = if n >= 5 then Theme.coral elseif n >= 3 then rgb(255, 128, 46) else Theme.gold
 	local num = Theme.text(tag, "big", tostring(n), math.min(62 + n * 6, 100), hot, { Size = UDim2.new(1, 0, 1, -28) })
 	Theme.stroke(num, Theme.ink, 6, true)
