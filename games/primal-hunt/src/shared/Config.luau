@@ -117,7 +117,7 @@ local Config = {
 		},
 		Striker = {
 			Display = "Striker",
-			Blurb = "Heavy cannon and a personal shield",
+			Blurb = "Fast rifle and a personal shield",
 			Color = { 0.95, 0.3, 0.3 },
 			Hp = 250,
 			Dps = 17,

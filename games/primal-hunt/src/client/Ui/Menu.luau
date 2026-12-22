@@ -282,8 +282,8 @@ function Menu.start()
 	line = Brush.text(
 		head,
 		"",
-		{ size = O(460, 30), pos = O(4, 68), z = 2 },
-		{ size = 22, face = Brush.Body, outline = 2 }
+		{ size = O(620, 40), pos = O(4, 66), z = 2 },
+		{ size = 32, face = Brush.Body, outline = 2 }
 	)
 	local tag = Brush.art(head, "scrap", { size = O(220, 64), pos = U(1, -178, 0, 4), anchor = V(1, 0) })
 	Brush.art(tag, "bone", { size = O(42, 42), pos = O(20, 10), z = 2 }, Brush.Blood)
