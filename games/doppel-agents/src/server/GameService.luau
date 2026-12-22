@@ -1516,13 +1516,13 @@ local function stepGuards(spy: SpyEntity, pos: Vector3, dt: number)
 	-- First heist: a slow guard walks in right after the first intel, so everyone learns the vanish.
 	if spy.lessonAt and spy.lessonAt > 0 and os.clock() >= spy.lessonAt and not spy.chase then
 		spy.lessonAt = -1
-		local guard = Director.pickGuard(ctx, pos, 34, true)
+		local guard = Director.pickGuard(ctx, pos, 44, true, 18)
 		if not guard then
 			local room = Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z)
 			guard = spawnNpc("security", if room then room.id else activeHandles.def.hall.room)
 		end
 		if guard then
-			Director.startChase(ctx, spy, guard, true)
+			Director.startChase(ctx, spy, guard, true, true)
 			sendEvent(player, "spotted", "A guard has noticed you", nil)
 		end
 		return
@@ -1664,6 +1664,9 @@ local function broadcastSnapshots()
 			local trespassing = not Crowd.zoneAllowed(spy.look.role, zone)
 			local promptLabel, promptHint, promptPos = closestPromptLabel(spy)
 			local goal = Director.goal(directorContext(), spy, pos)
+			if pos and goal.pos then
+				goal.via = Director.via(directorContext(), pos, Vector3.new(goal.pos[1], goal.pos[2], goal.pos[3]))
+			end
 			local chase = spy.chase
 			local nowClock = os.clock()
 			local cooldowns: { [string]: number } = {}
@@ -1710,7 +1713,12 @@ local function broadcastSnapshots()
 				goal = goal,
 				promptPos = if promptPos then { promptPos.X, promptPos.Y, promptPos.Z } else nil,
 				chase = if chase
-					then { stage = chase.state.stage, seen = chase.seen, guard = chase.guard.model }
+					then {
+						stage = chase.state.stage,
+						seen = chase.seen,
+						hidden = chase.hidden,
+						guard = chase.guard.model,
+					}
 					else nil,
 				copies = if hs then hs.score.copies else 0,
 			})

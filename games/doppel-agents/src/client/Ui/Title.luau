@@ -185,25 +185,27 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 	Screen.onLayout(refit)
 	refit()
 
-	local top = Cut.words(art, "DOPPEL", 212, { P.ivory }, 11, 1.4)
-	top.Position = UDim2.fromOffset(88, 22)
+	-- One P is not like the other, one spy is not like the others.
+	local top = Cut.words(art, "DOPPEL", 262, { P.ivory, P.ivory, P.ivory, P.ochre, P.ivory, P.ivory }, 11, 0.9)
+	top.Position = UDim2.fromOffset(84, 26)
 	top.ZIndex = 4
-	local bottom = Cut.words(art, "AGENTS", 212, { P.ochre }, 5, 1.4)
-	bottom.Position = UDim2.fromOffset(196, 226)
+	local bottom = Cut.words(art, "AGENTS", 236, { P.ivory }, 5, 0.9)
+	bottom.Position = UDim2.fromOffset(150, 292)
 	bottom.ZIndex = 5
-	local curtain = gui.Parent and (gui.Parent :: Instance):FindFirstChild("Curtain")
-	if curtain then
-		curtain:Destroy()
-	end
+	-- Nothing moves until every sheet is painted; the plain curtain covers the wait.
+	local starts: { () -> () } = {}
 	local n = 0
 	for _, word in { top, bottom } do
 		for _, c in word:GetChildren() do
-			if c:IsA("TextLabel") then
+			if c:IsA("ImageLabel") then
 				n += 1
+				local at = n * 0.05
 				local s = Motion.scaleOf(c)
-				s.Scale = 0.2
-				task.delay(n * 0.05, function()
-					Motion.spring(s, { Scale = 1 }, 5, 0.5)
+				s.Scale = 0
+				table.insert(starts, function()
+					task.delay(at, function()
+						Motion.spring(s, { Scale = 1 }, 5, 0.5)
+					end)
 				end)
 			end
 		end
@@ -213,7 +215,9 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 	local function arrive(i: GuiObject, from: UDim2, freq: number)
 		local goal = i.Position
 		i.Position = goal + from
-		Motion.spring(i, { Position = goal }, freq, 0.8)
+		table.insert(starts, function()
+			Motion.spring(i, { Position = goal }, freq, 0.8)
+		end)
 	end
 	local slab = Cut.picture(art, "titleSlab", 800, 200, {
 		{ poly = { 0, 70, 180, 40, 420, 62, 800, 8, 800, 200, 0, 200 }, color = INK_DEEP, shadow = 6 },
@@ -244,7 +248,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 			1
 		)
 		s.AnchorPoint = Vector2.new(0.5, 1)
-		local k = if odd then 0.86 else 0.74
+		local k = if odd then 0.8 else 0.68
 		s.Size = UDim2.fromOffset(230 * k, 566 * k)
 		s.Position = UDim2.fromOffset(-130 + i * 186, if odd then 934 else 912)
 		s.ZIndex = if odd then 6 else 3
@@ -252,17 +256,19 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 		spies[i] = s
 	end
 
-	local tag = Cut.scrap(art, { w = 560, h = 56, color = P.ivory, seed = 41, jag = 7, cuts = 2, res = 1 })
-	tag.Position = UDim2.fromOffset(300, 452)
-	tag.Rotation = -2
+	local tag = Cut.scrap(art, { w = 520, h = 60, color = P.ink, seed = 41, jag = 7, cuts = 2, res = 1 })
+	tag.Position = UDim2.fromOffset(1072, 214)
+	tag.Rotation = -3
 	tag.ZIndex = 7
+	arrive(tag, UDim2.fromOffset(900, -60), 2)
 	local line =
-		Cut.typed(tag, "Every guest here looks like you.", 26, P.ink, { align = Enum.TextXAlignment.Center, h = 50 })
+		Cut.typed(tag, "Every guest here looks like you.", 27, P.ivory, { align = Enum.TextXAlignment.Center, h = 50 })
 	line.ZIndex = 8
 
 	-- A paper fuse, burning while the museum is built.
-	local fuse = Cut.box(art, 520, 26, 1010, 484)
+	local fuse = Cut.box(art, 440, 26, 1130, 340)
 	fuse.ZIndex = 7
+	fuse.Visible = false
 	local track = Instance.new("Frame")
 	track.BorderSizePixel = 0
 	track.BackgroundColor3 = P.ink
@@ -291,7 +297,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 			pressed = true
 		end,
 	})
-	go.gui.Position = UDim2.fromOffset(1030, 396)
+	go.gui.Position = UDim2.fromOffset(1120, 300)
 	go.gui.Rotation = -3
 	go.gui.ZIndex = 9
 	go.gui.Visible = false
@@ -309,6 +315,18 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 	end)
 
 	task.spawn(function()
+		while Cut.pending > 0 and os.clock() - began < 4 do
+			task.wait()
+		end
+		local curtain = gui.Parent and (gui.Parent :: Instance):FindFirstChild("Curtain")
+		if curtain then
+			curtain:Destroy()
+		end
+		began = os.clock()
+		fuse.Visible = true
+		for _, start in starts do
+			start()
+		end
 		local shown = 0
 		local readyAt = 0
 		while not opening do

@@ -11,7 +11,7 @@ local Maps = require(Shared.Sim.Maps)
 
 local Director = {}
 
-export type Goal = { kind: string, title: string, detail: string, pos: { number }? }
+export type Goal = { kind: string, title: string, detail: string, pos: { number }?, via: { number }? }
 -- The live round, handed over by GameService each call.
 export type Context = {
 	def: Maps.MapDef,
@@ -61,11 +61,13 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 		return { kind = "down", title = "KNOCKED OUT", detail = "Back on your feet in a moment" }
 	end
 	local chase = spy.chase
-	if chase and chase.state.stage ~= "spot" then
+	if chase then
+		local cover = if chase.seen then Director.cover(ctx, chase, pos) else nil
 		return {
 			kind = "hide",
-			title = "LOSE THE GUARD",
-			detail = if chase.seen then "Get behind something solid" else "Now! Steal a look",
+			title = if chase.seen then "LOSE THE GUARD" else "HE LOST YOU",
+			detail = if chase.seen then "Slip into a crowd" else "Now! Steal a look",
+			pos = if cover then xyz(cover) else nil,
 		}
 	end
 	if spy.suspicion.exposed > 0 then
@@ -160,6 +162,28 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 	}
 end
 
+-- The next doorway or stair on the way, so the arrow never points through a wall.
+function Director.via(ctx: Context, from: Vector3, to: Vector3): { number }?
+	local a = Maps.roomAt(ctx.def, from.X, from.Y - 3, from.Z)
+	local b = Maps.roomAt(ctx.def, to.X, to.Y - 3, to.Z)
+	if not a or not b or a.id == b.id then
+		return nil
+	end
+	local nav = ctx.crowd.nav
+	local ra, rb = nav.roomById[a.id], nav.roomById[b.id]
+	if not ra or not rb then
+		return nil
+	end
+	for _, index in Maps.navPath(nav :: any, ra.center, rb.center) do
+		local node = nav.nodes[index]
+		local at = Vector3.new(node.x, node.y + 3, node.z)
+		if node.kind ~= "center" and (at - from).Magnitude > 5 then
+			return xyz(at)
+		end
+	end
+	return nil
+end
+
 -- Guards --------------------------------------------------------------------
 local sight = RaycastParams.new()
 sight.FilterType = Enum.RaycastFilterType.Include
@@ -170,6 +194,41 @@ local function canSee(ctx: Context, from: Vector3, to: Vector3): boolean
 	local delta = to + Vector3.new(0, 0.6, 0) - eye
 	local hit = workspace:Raycast(eye, delta, sight)
 	return hit == nil or not hit.Instance.CanCollide
+end
+
+-- How many guests stand close enough to hide a spy among them.
+local function company(ctx: Context, at: Vector3): number
+	local n = 0
+	for _, npc in ctx.npcs do
+		if npc.look.role ~= "security" and npc.agent.state ~= "stun" then
+			local d = npc.root.Position - at
+			if math.abs(d.Y) < 5 and d.X * d.X + d.Z * d.Z < Config.Chase.CrowdRadius ^ 2 then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
+-- The nearest knot of guests to melt into, away from the guard. Looked up twice a second.
+function Director.cover(ctx: Context, chase: any, pos: Vector3): Vector3?
+	if chase.cover and os.clock() < chase.coverUntil then
+		return chase.cover
+	end
+	local guardAt = chase.guard.root.Position
+	local best, bestD = nil, 90
+	for _, npc in ctx.npcs do
+		local at = npc.root.Position
+		if npc.look.role ~= "security" and math.abs(at.Y - pos.Y) < 6 then
+			local d = (at - pos).Magnitude + math.max(0, 16 - (at - guardAt).Magnitude) * 3
+			if d < bestD and company(ctx, at) >= Config.Chase.CrowdSize then
+				best, bestD = at, d
+			end
+		end
+	end
+	chase.cover = best
+	chase.coverUntil = os.clock() + 0.5
+	return best
 end
 
 local function follow(ctx: Context, guard: any, target: Vector3, speed: number)
@@ -209,14 +268,14 @@ function Director.endChase(ctx: Context, spy: any, mood: string?)
 end
 
 -- Picks the best guard to notice this player, or nil.
-function Director.pickGuard(ctx: Context, pos: Vector3, range: number, needSight: boolean): any?
+function Director.pickGuard(ctx: Context, pos: Vector3, range: number, needSight: boolean, near: number?): any?
 	local best, bestD = nil, range
 	for _, npc in ctx.npcs do
 		if npc.look.role == "security" and not npc.chasing and npc.agent.state ~= "stun" then
 			local d = (npc.root.Position - pos).Magnitude
 			if
 				d < bestD
-				and d > 7
+				and d > (near or 7)
 				and math.abs(npc.root.Position.Y - pos.Y) < 6
 				and (not needSight or canSee(ctx, npc.root.Position, pos))
 			then
@@ -227,7 +286,7 @@ function Director.pickGuard(ctx: Context, pos: Vector3, range: number, needSight
 	return best
 end
 
-function Director.startChase(ctx: Context, spy: any, guard: any, rookie: boolean)
+function Director.startChase(ctx: Context, spy: any, guard: any, rookie: boolean, lesson: boolean?)
 	guard.chasing = true
 	guard.model:SetAttribute("Alert", "spot")
 	Crowd.hold(ctx.crowd, guard.agent)
@@ -235,6 +294,7 @@ function Director.startChase(ctx: Context, spy: any, guard: any, rookie: boolean
 	spy.chase = {
 		guard = guard,
 		state = Chase.new(),
+		lesson = lesson == true,
 		seen = true,
 		last = spy.root.Position,
 		speed = if rookie then Config.Chase.RookieSpeed else Config.Chase.Speed,
@@ -264,15 +324,26 @@ function Director.stepChase(ctx: Context, spy: any, pos: Vector3, dt: number, ro
 		return "lost"
 	end
 	local at = guard.root.Position
-	local seen = math.abs(at.Y - pos.Y) < 9 and (pos - at).Magnitude < 60 and canSee(ctx, at, pos)
+	local gap = (pos - at).Magnitude
+	local seen = math.abs(at.Y - pos.Y) < 9 and gap < 60 and canSee(ctx, at, pos)
+	-- A crowd hides you as well as a wall does, unless he is right behind you.
+	local hidden = gap > Config.Chase.CrowdBreak and company(ctx, pos) >= Config.Chase.CrowdSize
+	if hidden then
+		seen = false
+	end
+	chase.hidden = hidden
 	chase.seen = seen
 	if seen then
 		chase.last = pos
 	end
 	local changed = spy.changed == true
 	spy.changed = false
-	local out =
-		Chase.step(chase.state, { seen = seen, distance = (pos - at).Magnitude, changed = changed }, dt, Config.Chase)
+	local out = Chase.step(chase.state, {
+		seen = seen,
+		-- The first guard ever is a lesson: he cannot grab anybody for a while.
+		distance = if chase.lesson and chase.state.clock < Config.Chase.LessonGrace then 99 else gap,
+		changed = changed,
+	}, dt, if rookie then Config.ChaseRookie else Config.Chase)
 	local mood = chase.state.stage
 	if guard.model:GetAttribute("Alert") ~= mood then
 		guard.model:SetAttribute("Alert", mood)
@@ -281,7 +352,11 @@ function Director.stepChase(ctx: Context, spy: any, pos: Vector3, dt: number, ro
 		guard.root.CFrame = guard.root.CFrame:Lerp(CFrame.lookAt(at, Vector3.new(pos.X, at.Y, pos.Z)), 0.2)
 	elseif os.clock() >= chase.nextMove then
 		chase.nextMove = os.clock() + 0.35
-		follow(ctx, guard, chase.last, chase.speed)
+		local speed = chase.speed
+		if chase.lesson and chase.state.clock < Config.Chase.LessonGrace then
+			speed = math.clamp((gap - 7) * 0.9, 1, speed)
+		end
+		follow(ctx, guard, chase.last, speed)
 	end
 	if out == "vanished" then
 		Director.endChase(ctx, spy, "fooled")

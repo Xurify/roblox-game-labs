@@ -588,14 +588,14 @@ function Play.create(cb: Callbacks): any
 		word.ZIndex = 3
 		local n = 0
 		for _, c in word:GetChildren() do
-			if c:IsA("TextLabel") then
+			if c:IsA("ImageLabel") then
 				n += 1
-				c.TextTransparency = 1
+				c.ImageTransparency = 1
 				local sc = Instance.new("UIScale")
 				sc.Scale = 2.4
 				sc.Parent = c
 				task.delay(0.12 + n * 0.035, function()
-					c.TextTransparency = 0
+					c.ImageTransparency = 0
 					Motion.spring(sc, { Scale = 1 }, 7, 0.55)
 				end)
 			end
@@ -667,6 +667,7 @@ function Play.create(cb: Callbacks): any
 	local mood = ""
 	local shownLid = 1
 	local goalPos: Vector3? = nil
+	local viaPos: Vector3? = nil -- the doorway on the way there
 	local visible = true
 	local alerts: { [Model]: BillboardGui } = {}
 	local spin = 0
@@ -793,6 +794,7 @@ function Play.create(cb: Callbacks): any
 		state = s
 		local goal = s.goal or { kind = "wait", title = "STAND BY", detail = "" }
 		goalPos = if goal.pos then Vector3.new(goal.pos[1], goal.pos[2], goal.pos[3]) else nil
+		viaPos = if goal.via then Vector3.new(goal.via[1], goal.via[2], goal.via[3]) else nil
 		local key = goal.kind .. goal.title
 		if key ~= lastGoal then
 			local first = lastGoal == ""
@@ -888,6 +890,7 @@ function Play.create(cb: Callbacks): any
 		local heat = s.heat or 0
 		local want = if s.exposed > 0
 			then "EXPOSED"
+			elseif s.chase and s.chase.hidden then "BLENDED IN"
 			elseif s.chase and s.chase.stage ~= "spot" then "HUNTED"
 			elseif heat >= 62 then "SUSPICIOUS"
 			elseif heat >= 25 then "GLANCES"
@@ -895,7 +898,7 @@ function Play.create(cb: Callbacks): any
 		if want ~= mood then
 			mood = want
 			moodText.Text = want
-			moodText.TextColor3 = if want == "UNNOTICED"
+			moodText.TextColor3 = if want == "UNNOTICED" or want == "BLENDED IN"
 				then P.ivory
 				elseif want == "GLANCES" then P.ochre
 				else Color3.fromRGB(255, 112, 92)
@@ -906,7 +909,9 @@ function Play.create(cb: Callbacks): any
 		end
 		lastHeat = heat
 		Sounds.mood(
-			if want == "EXPOSED" or want == "HUNTED"
+			if want == "EXPOSED"
+					or want == "HUNTED"
+					or want == "BLENDED IN"
 				then "chase"
 				elseif heat >= 40 or s.carrying then "tense"
 				else "calm"
@@ -936,7 +941,7 @@ function Play.create(cb: Callbacks): any
 			local bigText = if label ~= "" then label else string.upper(s.promptHint)
 			local hint = if label ~= "" then s.promptHint or "" else "Lift it from the desks"
 			if label == "STEAL THIS LOOK" then
-				hint = "Become a " .. string.lower(hint)
+				hint = if s.chase and s.chase.seen then "Not yet, he is watching" else "Become a " .. string.lower(hint)
 			elseif label == "LIFT THE INTEL" then
 				local n = tonumber(string.match(hint, "%d+")) or 1
 				hint = if n > 1 then n .. " pages here" else "One page here"
@@ -1130,6 +1135,9 @@ function Play.create(cb: Callbacks): any
 		local showMark = false
 		if goal and cam and me and me:IsA("BasePart") and not s.downed then
 			local d = (goal - me.Position).Magnitude
+			if viaPos then
+				goal = viaPos
+			end
 			local close2 = noteShown and (anchor.WorldPosition - goal).Magnitude < 9
 			if not close2 and d > 7 then
 				showMark = true

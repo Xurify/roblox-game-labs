@@ -167,7 +167,7 @@ function Menu.create(cb: Callbacks): any
 		h = 66,
 		size = 28,
 		color = P.ink,
-		icon = "x",
+		icon = "circle-x",
 		key = if Cut.touch() then nil else "TAB",
 		seed = 13,
 		onClick = function() end,

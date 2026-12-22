@@ -93,6 +93,18 @@ local Config = {
 		CatchDamage = 35,
 		VanishXp = 40,
 		VanishCred = 25,
+		CrowdRadius = 7, -- this many studs around you...
+		CrowdSize = 3, -- ...holding this many guests hides you
+		CrowdBreak = 7, -- unless the guard is this close
+		LessonGrace = 16, -- the first guard ever cannot grab you before this
+	},
+	-- The first heists: a longer telegraph, and he gives up sooner.
+	ChaseRookie = {
+		SpotSeconds = 1.7,
+		LoseSeconds = 9,
+		CatchRange = 3.6,
+		BlindSeconds = 0.15,
+		MaxSeconds = 30,
 	},
 
 	Combat = {

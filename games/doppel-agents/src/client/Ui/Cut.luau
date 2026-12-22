@@ -10,8 +10,10 @@ local Motion = require(Kit.Motion)
 local Paint = require(Kit.Paint)
 local Sfx = require(Kit.Sfx)
 local P = require(script.Parent.Parent.Palette)
+local Glyphs = require(script.Parent.Glyphs)
 
 local Cut = {}
+local WHITE = Color3.new(1, 1, 1)
 local abs, min, max, floor, sqrt = math.abs, math.min, math.max, math.floor, math.sqrt
 local noise, clamp = math.noise, math.clamp
 
@@ -32,9 +34,11 @@ export type Layer = {
 	grain: number?,
 	soft: number?,
 	hole: { number }?, -- flat list like poly; cut out of the shape
+	hole2: { number }?,
 }
 type Baked = {
 	hole: { number }?,
+	hole2: { number }?,
 	kind: number,
 	d: { number },
 	n: number,
@@ -81,7 +85,8 @@ end
 local cache: { [string]: Content } = {}
 local waiting: { [string]: { any } } = {}
 
-local function bake(w: number, h: number, layers: { Layer }, res: number): Content?
+local function bake(w: number, h: number, layers: { Layer }, want: number): Content?
+	local res = min(want, 1020 / max(w, h)) -- an EditableImage stops at 1024 a side
 	local list: { Baked } = {}
 	for i = #layers, 1, -1 do
 		local l = layers[i]
@@ -113,6 +118,7 @@ local function bake(w: number, h: number, layers: { Layer }, res: number): Conte
 			grain = l.grain or 1,
 			soft = soft,
 			hole = l.hole,
+			hole2 = l.hole2,
 			x0 = (x0 :: number) - m,
 			y0 = (y0 :: number) - m,
 			x1 = (x1 :: number) + m + sh,
@@ -128,6 +134,10 @@ local function bake(w: number, h: number, layers: { Layer }, res: number): Conte
 				local hole = l.hole
 				if hole then
 					dist = max(dist, -polyDist(hole, #hole, x, y))
+				end
+				local hole2 = l.hole2
+				if hole2 then
+					dist = max(dist, -polyDist(hole2, #hole2, x, y))
 				end
 				if l.ring > 0 then
 					dist = abs(dist + l.ring / 2) - l.ring / 2
@@ -340,7 +350,31 @@ function Cut.typed(parent: Instance?, text: string, size: number, color: Color3,
 	return label(parent, text, size, color, opt)
 end
 
--- Crooked cut-out capitals. Returns the row; it sizes itself to the word.
+-- Paints one capital on a white sheet; tint it with ImageColor3.
+local function glyph(ch: string): ImageLabel?
+	local g = Glyphs[ch]
+	if not g then
+		return nil
+	end
+	local holes = g.holes or {}
+	local w = g.w + 6
+	local layers: { Layer } =
+		{ { poly = g.cut, color = WHITE, shadow = 2.6, hole = holes[1], hole2 = holes[2], grain = 0.8 } }
+	if ch == "!" then
+		table.insert(layers, { poly = { 4, 73, 25, 72, 24, 98, 5, 100 }, color = WHITE, shadow = 2.6 })
+	end
+	return Cut.picture(nil, "glyph" .. ch, w, 108, layers, 2.5)
+end
+
+-- Paints the capitals of a phrase ahead of time so they never pop in late.
+function Cut.ready(text: string)
+	for ch in string.gmatch(text, "%w") do
+		glyph(ch)
+	end
+end
+
+-- Crooked cut-out capitals, `size` high. Returns the row; it sizes itself to the word.
+-- Every child letter is an ImageLabel named "Letter".
 function Cut.words(
 	parent: Instance?,
 	text: string,
@@ -349,43 +383,33 @@ function Cut.words(
 	seed: number?,
 	wild: number?
 ): Frame
-	local rng = Random.new(seed or #text * 31 + size)
+	local rng = Random.new(seed or #text * 31 + floor(size))
 	local k = wild or 1
 	local row = Instance.new("Frame")
 	row.Name = "Words"
 	row.BackgroundTransparency = 1
-	row.AutomaticSize = Enum.AutomaticSize.X
-	row.Size = UDim2.fromOffset(0, size * 1.3)
-	local list = Instance.new("UIListLayout")
-	list.FillDirection = Enum.FillDirection.Horizontal
-	list.VerticalAlignment = Enum.VerticalAlignment.Center
-	list.Padding = UDim.new(0, size * 0.015)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = row
+	local x = 0
 	local n = 0
-	for ch in string.gmatch(text, utf8.charpattern) do
-		n += 1
-		local l = Instance.new("TextLabel")
-		l.BackgroundTransparency = 1
-		l.LayoutOrder = n
-		l.FontFace = Cut.Oswald
-		l.TextColor3 = colors[(n - 1) % #colors + 1]
-		if ch == " " then
-			l.Text = ""
-			l.Size = UDim2.fromOffset(size * 0.26, size)
-		else
-			l.Text = ch
-			l.AutomaticSize = Enum.AutomaticSize.X
-			l.Size = UDim2.fromOffset(0, size * 1.3)
-			l.TextSize = size * rng:NextNumber(1 - 0.07 * k, 1 + 0.05 * k)
-			l.Rotation = rng:NextNumber(-3.2, 3.2) * k
-			local pad = Instance.new("UIPadding")
-			pad.PaddingTop = UDim.new(0, rng:NextNumber(0, size * 0.1) * k)
-			pad.PaddingBottom = UDim.new(0, rng:NextNumber(0, size * 0.1) * k)
-			pad.Parent = l
+	for ch in string.gmatch(string.upper(text), ".") do
+		local g = Glyphs[ch]
+		local art = glyph(ch)
+		if not g or not art then
+			x += size * 0.3
+			continue
 		end
-		l.Parent = row
+		n += 1
+		local u = size / 100 * rng:NextNumber(1 - 0.05 * k, 1 + 0.05 * k)
+		art.Name = "Letter"
+		art.AnchorPoint = Vector2.new(0.5, 0.5)
+		art.Size = UDim2.fromOffset((g.w + 6) * u, 108 * u)
+		art.Position = UDim2.fromOffset(x + g.w * u / 2, size * (0.5 + rng:NextNumber(-0.05, 0.05) * k))
+		art.Rotation = rng:NextNumber(-3, 3) * k
+		art.ImageColor3 = colors[(n - 1) % #colors + 1]
+		art.LayoutOrder = n
+		art.Parent = row
+		x += (g.w + 5) * u
 	end
+	row.Size = UDim2.fromOffset(x, size)
 	row.Parent = parent
 	return row
 end
