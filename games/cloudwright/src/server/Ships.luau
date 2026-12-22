@@ -45,6 +45,7 @@ export type Ship = {
 	style: { hull: number, sail: number },
 	state: ShipMotion.State,
 	controls: ShipMotion.Controls,
+	hold: number,
 	env: { windX: number, windZ: number },
 	hp: number,
 	maxHp: number,
@@ -299,6 +300,7 @@ function Ships.create(
 		style = { hull = style.hull, sail = style.sail },
 		state = ShipMotion.new(spawnPos.X, spawnPos.Y, spawnPos.Z, yaw),
 		controls = ShipMotion.idle(),
+		hold = 1,
 		env = { windX = 0, windZ = 0 },
 		hp = stats.hp,
 		maxHp = stats.hp,
@@ -651,6 +653,11 @@ function Ships.step(
 				ship.controls = { throttle = 0.75, steer = 1, lift = 0 }
 			end
 
+			-- A stopped ship holds station, so the first wreck stays in reach however long the title was up.
+			local c = ship.controls
+			local idle = c.throttle == 0 and c.steer == 0 and c.lift == 0 and math.abs(ship.state.speed) < 2
+			ship.hold = math.clamp(ship.hold + (if idle then dt * 0.8 else -dt * 0.5), 0, 1)
+
 			-- Environmental wind & gusts
 			local env = World.windAt(
 				ship.state.x,
@@ -658,7 +665,8 @@ function Ships.step(
 				ship.state.z,
 				elapsedSeconds,
 				surgeActive,
-				ship.stats.gustResist
+				ship.stats.gustResist,
+				ship.hold
 			)
 			ship.env = env
 			ShipMotion.step(ship.state, ship.controls, ship.stats, env, dt)

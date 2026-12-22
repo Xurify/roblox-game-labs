@@ -223,13 +223,14 @@ function World.windAt(
 	z: number,
 	elapsedSeconds: number,
 	surgeActive: boolean,
-	gustResist: number
+	gustResist: number,
+	hold: number?
 ): { windX: number, windZ: number }
 	local zone = World.zoneAt(x, z)
 	local baseWind = zone.wind + (if surgeActive then 5 else 0)
 	local gustStrength = (zone.gust + (if surgeActive then 4 else 0)) * (1 - math.clamp(gustResist, 0, 0.95))
 	local gustWave = math.sin(elapsedSeconds * 0.45 + x * 0.004)
-	local speed = baseWind + gustStrength * gustWave
+	local speed = (baseWind + gustStrength * gustWave) * (1 - (hold or 0))
 	local dirAngle = elapsedSeconds * 0.03
 	local pushX, pushZ = WorldGen.repel(Config, islandsList, x, y, z)
 	return {
