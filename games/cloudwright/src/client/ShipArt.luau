@@ -249,9 +249,10 @@ local function buildBrass(length: number, beam: number, mounts: { Vector3 }): Me
 		end
 	end
 	-- Figurehead: a gilded gull with raised wings.
+	local GILT = C(236, 168, 62)
 	local top = V(0, l.sheer(1) + 1.2, l.zAt(1) - 1)
-	b:blob(V(1.3, 1.3, 3), 2, CFrame.new(top + V(0, 0.6, -0.8)) * CFrame.Angles(0.5, 0, 0), BRASS_HI)
-	b:blob(V(1, 1, 1.2), 2, CFrame.new(top + V(0, 1.9, -2.2)), BRASS_HI)
+	b:blob(V(1.3, 1.3, 3), 2, CFrame.new(top + V(0, 0.6, -0.8)) * CFrame.Angles(0.5, 0, 0), GILT)
+	b:blob(V(1, 1, 1.2), 2, CFrame.new(top + V(0, 1.9, -2.2)), GILT)
 	b:lathe(
 		{ Vector2.new(0.24, 0), Vector2.new(0, 0.9) },
 		6,
@@ -266,7 +267,7 @@ local function buildBrass(length: number, beam: number, mounts: { Vector3 }): Me
 				* CFrame.Angles(0, x * -pi / 2, 0)
 			wing[i + 1] = Mesh.ring(cf, (1.9 - t * 1.3), 0.34 * (1 - t * 0.7), 8)
 		end
-		b:loft(wing, BRASS_HI)
+		b:loft(wing, GILT)
 	end
 	-- Hull bands.
 	for _, t in { 0.17, 0.71 } do
@@ -406,7 +407,7 @@ local function buildEnvelope(half: number, long: number, tinted: boolean, grand:
 	b:shade({ low = 0.62, high = 1.0, under = 0.22, grain = 0.02, tint = C(120, 70, 130) })
 	return b:build({
 		smooth = 70,
-		material = Enum.Material.Fabric,
+		material = Enum.Material.SmoothPlastic,
 		uv = 6,
 		name = if tinted then "EnvelopeTint" else "EnvelopeCream",
 	})
@@ -450,7 +451,7 @@ local function buildRigging(
 		}, 0.24, 6, OAK_DARK)
 	end
 	b:shade({ low = 0.75 })
-	return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Rigging" })
+	return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "Rigging" })
 end
 
 local function buildEngine(level: number): MeshPart?
@@ -544,7 +545,7 @@ local function buildSail(width: number, height: number): MeshPart?
 		local seam = if math.abs((x / width * 5 + 20) % 1 - 0.5) > 0.42 then 0.84 else 1
 		return (1 - u * u) * (1 - v * v * 0.6) * width * 0.2, Color3.new(seam, seam, seam)
 	end, CFrame.Angles(pi / 2, 0, 0), true)
-	return b:build({ smooth = 80, material = Enum.Material.Fabric, uv = 5, name = "Sail" })
+	return b:build({ smooth = 80, material = Enum.Material.SmoothPlastic, uv = 5, name = "Sail" })
 end
 
 local function styleColor(list: { { number } }, index: number, premium: { number }): Color3
@@ -785,17 +786,17 @@ function ShipArt.sculpt(
 	local flagBeam: Beam? = nil
 	if not plain and not dead then
 		local a0 = Instance.new("Attachment")
-		a0.CFrame = CFrame.new(0, envY + half * 0.2, envZ + long * 0.5)
+		a0.CFrame = CFrame.new(0, envY + half * 1.05, envZ + long * 0.4)
 		a0.Parent = root
 		local a1 = Instance.new("Attachment")
-		a1.CFrame = CFrame.new(0, envY - 1, envZ + long * 0.5 + 11)
+		a1.CFrame = CFrame.new(0, envY + half, envZ + long * 0.5 + 7)
 		a1.Parent = root
 		local beamFx = Instance.new("Beam")
 		beamFx.Attachment0, beamFx.Attachment1 = a0, a1
 		beamFx.Color = ColorSequence.new(tint, tint:Lerp(C(255, 226, 180), 0.6))
 		beamFx.LightInfluence = 1
 		beamFx.Transparency = NumberSequence.new(0)
-		beamFx.Width0, beamFx.Width1 = 1.9, 0.15
+		beamFx.Width0, beamFx.Width1 = 1.3, 0.12
 		beamFx.Segments = 14
 		beamFx.FaceCamera = true
 		beamFx.Parent = root
@@ -855,9 +856,9 @@ function ShipArt.animate(rig: Rig, t: number, dt: number, drive: number, steer: 
 		local base = (beam.Attachment0 :: Attachment).Position
 		local wave = sin(t * 4.2)
 		flag.Position = base
-			+ V(cos(t * 2.7) * (2.6 - drive) - steer * 4, wave * 1.4 - 2.4 * (1 - drive), 8 + drive * 4)
-		beam.CurveSize0 = 3 + sin(t * 6) * 2.4
-		beam.CurveSize1 = 3 + cos(t * 5.3) * 2.4
+			+ V(cos(t * 2.7) * (1.8 - drive) - steer * 3, 0.6 + wave * 0.8 - 1.2 * (1 - drive), 6 + drive * 2.5)
+		beam.CurveSize0 = 2 + sin(t * 6) * 1.4
+		beam.CurveSize1 = 2 + cos(t * 5.3) * 1.4
 	end
 	if rig.smoke then
 		rig.smoke.Rate = 4 + drive * 14

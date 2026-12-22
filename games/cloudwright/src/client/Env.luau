@@ -75,9 +75,9 @@ local function light()
 	atmosphere = Instance.new("Atmosphere")
 	atmosphere.Density = 0.27
 	atmosphere.Offset = 0.12
-	atmosphere.Haze = 1.1
+	atmosphere.Haze = 1.7
 	atmosphere.Glare = 0.2
-	atmosphere.Color = C(246, 196, 176)
+	atmosphere.Color = C(250, 210, 188)
 	atmosphere.Decay = C(150, 120, 176)
 	atmosphere.Parent = Lighting
 
@@ -104,7 +104,7 @@ local function sky()
 		zenith = C(64, 104, 164),
 		mid = C(168, 158, 196),
 		horizon = C(255, 200, 158),
-		ground = C(196, 152, 176),
+		ground = C(250, 204, 180),
 		sun = V(0.62, 0.17, -0.77),
 		sunColor = C(255, 226, 168),
 		glow = 0.72,
@@ -136,7 +136,7 @@ local function weather(dt: number)
 	mood.flash = math.max(0, mood.flash - dt * 4)
 	local s = math.clamp(shown.storm + shown.surge * 0.8, 0, 1)
 	atmosphere.Density = 0.27 + s * 0.1
-	atmosphere.Color = C(246, 196, 176):Lerp(C(126, 140, 178), s)
+	atmosphere.Color = C(250, 210, 188):Lerp(C(126, 140, 178), s)
 	atmosphere.Decay = C(150, 120, 176):Lerp(C(64, 72, 118), s)
 	Lighting.Brightness = 2.1 - s * 0.9 + mood.flash * 1.6
 	Lighting.OutdoorAmbient = C(146, 124, 168):Lerp(C(106, 112, 160), s)

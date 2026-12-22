@@ -4,6 +4,7 @@
 -- unified touch/keyboard/gamepad input, and the Studio-only Tester Panel.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 
 ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -14,6 +15,7 @@ local MarketRemote = Remotes:WaitForChild("Market", 10) :: RemoteEvent
 local AnnounceRemote = Remotes:WaitForChild("Announce", 10) :: RemoteEvent
 
 local ChaseCam = require(script.Parent.ChaseCam)
+local Beasts = require(script.Parent.Beasts)
 local Env = require(script.Parent.Env)
 local Fleet = require(script.Parent.Fleet)
 local Things = require(script.Parent.Things)
@@ -34,11 +36,22 @@ end
 
 Screen.hideCore()
 Screen.closeChat()
+-- Roblox prints a chat-command hint over the sky at join; keep the window away until it has expired.
+task.spawn(function()
+	local window = TextChatService:WaitForChild("ChatWindowConfiguration", 10)
+	if window and window:IsA("ChatWindowConfiguration") then
+		window.Enabled = false
+		task.wait(25)
+		window.Enabled = true
+		Screen.closeChat()
+	end
+end)
 ShipCarry.start()
 Sounds.start()
 Fx.start()
 Fleet.start()
 Things.start()
+Beasts.start()
 ChaseCam.start()
 task.spawn(Env.build, function() end)
 Hud.start()

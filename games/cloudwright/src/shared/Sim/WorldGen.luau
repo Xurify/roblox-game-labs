@@ -8,8 +8,8 @@ export type Island = { x: number, y: number, z: number, r: number, zone: string 
 local WorldGen = {}
 
 -- You wake south of Haven, bow pointing at its lighthouse, with a wreck glittering off the starboard bow.
-WorldGen.Spawn = { x = 14, y = 142, z = 400, yaw = 0 }
-WorldGen.TutorialWreck = { x = 66, y = 132, z = 344 }
+WorldGen.Spawn = { x = 14, y = 142, z = 400, yaw = -0.2 }
+WorldGen.TutorialWreck = { x = 80, y = 132, z = 350 }
 
 export type DockLayout = { scale: number, isleX: number, isleZ: number, isleR: number, deckR: number }
 

@@ -206,7 +206,7 @@ function ThingArt.crateFloat(): MeshPart?
 			b:tube({ V(0, 3.6, 0), V(cos(a) * 1.3, 6.8, sin(a) * 1.3) }, 0.06, 4, ROPE)
 		end
 		b:shade({ low = 0.8, high = 1.02, tint = C(130, 80, 130) })
-		return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "CrateFloat" })
+		return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "CrateFloat" })
 	end)
 end
 
@@ -282,7 +282,7 @@ function ThingArt.folkBody(k: number): MeshPart?
 			if k == 2 then C(250, 226, 180) else C(214, 74, 54)
 		)
 		b:shade({ low = 0.75, high = 1.08 })
-		return b:build({ smooth = 50, material = Enum.Material.Fabric, name = "FolkBody" })
+		return b:build({ smooth = 50, material = Enum.Material.SmoothPlastic, name = "FolkBody" })
 	end)
 end
 
@@ -337,7 +337,7 @@ function ThingArt.folkArm(k: number): MeshPart?
 		)
 		b:blob(V(0.6, 0.62, 0.6), 1, CFrame.new(0, -1.66, -0.24), SKINS[k])
 		b:shade({ low = 0.82 })
-		return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "FolkArm" })
+		return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "FolkArm" })
 	end)
 end
 

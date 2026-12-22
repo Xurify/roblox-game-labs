@@ -73,7 +73,7 @@ function ChaseCam.goal(dt: number): CFrame?
 	heave += (((if state then state.vy else 0) * 0.16) - heave) * (1 - math.exp(-dt * 3))
 	zoom += (zoomGoal - zoom) * (1 - math.exp(-dt * 8))
 	local dist = (stats.length * 0.95 + 15 + k * 5) * zoom
-	local tilt = math.clamp(0.33 + pitch, -0.35, 1.25)
+	local tilt = math.clamp(0.27 + pitch, -0.35, 1.25)
 	local heading = last + yaw
 	local aim = pose.Position + V(0, stats.length * 0.17 + 3 + heave * 0.4, 0) + pose.LookVector * (stats.length * 0.32)
 	local back = CFrame.Angles(0, heading, 0) * CFrame.Angles(-tilt, 0, 0)

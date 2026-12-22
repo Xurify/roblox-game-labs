@@ -26,8 +26,6 @@ export type Creature = {
 	speed: number,
 	model: Model,
 	root: BasePart,
-	highlight: Highlight,
-	label: TextLabel,
 	nextLungeAt: number,
 	telegraphUntil: number,
 	targetShipId: string?,
@@ -43,76 +41,26 @@ Creatures.isRookieShip = function(_ship: Ships.Ship): boolean
 	return false
 end
 
-local function buildCreatureModel(kind: "whale" | "leviathan", pos: Vector3): (Model, BasePart, Highlight, TextLabel)
+-- The server only moves an invisible body; Beasts.luau on the client draws the animal around it.
+local function buildCreatureModel(kind: "whale" | "leviathan", pos: Vector3, hp: number): (Model, BasePart)
 	local model = Instance.new("Model")
 	model.Name = if kind == "whale" then "SkyWhale" else "SkyLeviathan"
-	model.Parent = World.CreaturesFolder
-
-	local bodyColor = if kind == "whale" then Color3.fromRGB(92, 168, 224) else Color3.fromRGB(128, 48, 152)
-	local bellyColor = if kind == "whale" then Color3.fromRGB(205, 232, 250) else Color3.fromRGB(255, 118, 64)
+	model:SetAttribute("Kind", kind)
+	model:SetAttribute("Hp", hp)
+	model:SetAttribute("MaxHp", hp)
+	model:SetAttribute("Angry", false)
 	local scale = if kind == "whale" then 1 else 1.55
-
 	local root = Build.part(model, "Body", Vector3.new(12 * scale, 9 * scale, 28 * scale), CFrame.new(pos), {
-		color = bodyColor,
+		color = Color3.fromRGB(62, 98, 140),
 		material = Enum.Material.SmoothPlastic,
 		anchored = true,
 		collide = false,
 	})
+	root.Transparency = 1
+	root.CastShadow = false
 	model.PrimaryPart = root
-
-	local function addFin(name: string, size: Vector3, localCf: CFrame, color: Color3, material: Enum.Material?)
-		local p = Build.part(model, name, size, CFrame.new(pos) * localCf, {
-			color = color,
-			material = material or Enum.Material.SmoothPlastic,
-			anchored = false,
-			collide = false,
-		})
-		Build.weld(root, p)
-	end
-
-	addFin("Belly", Vector3.new(10 * scale, 3 * scale, 22 * scale), CFrame.new(0, -4.5 * scale, 0), bellyColor, nil)
-	addFin(
-		"LeftFin",
-		Vector3.new(16 * scale, 1.4 * scale, 9 * scale),
-		CFrame.new(-11 * scale, -1, -2) * CFrame.Angles(0, 0, -0.2),
-		bodyColor,
-		nil
-	)
-	addFin(
-		"RightFin",
-		Vector3.new(16 * scale, 1.4 * scale, 9 * scale),
-		CFrame.new(11 * scale, -1, -2) * CFrame.Angles(0, 0, 0.2),
-		bodyColor,
-		nil
-	)
-	addFin("Tail", Vector3.new(14 * scale, 1.6 * scale, 9 * scale), CFrame.new(0, 0.5, 17 * scale), bodyColor, nil)
-	addFin(
-		"GlowSpine",
-		Vector3.new(3 * scale, 2 * scale, 20 * scale),
-		CFrame.new(0, 5.2 * scale, 0),
-		if kind == "whale" then Color3.fromRGB(130, 245, 255) else Color3.fromRGB(255, 110, 60),
-		Enum.Material.Neon
-	)
-
-	local highlight = Instance.new("Highlight")
-	highlight.FillColor = bodyColor
-	highlight.FillTransparency = 0.85
-	highlight.OutlineColor = if kind == "whale" then Color3.fromRGB(150, 235, 255) else Color3.fromRGB(255, 130, 80)
-	highlight.OutlineTransparency = 0.2
-	highlight.Adornee = model
-	highlight.Parent = model
-
-	local title = if kind == "whale" then "Sky-Whale" else "SKY LEVIATHAN"
-	local _, label = Build.billboard(
-		root,
-		title,
-		11 * scale,
-		if kind == "whale" then Color3.fromRGB(155, 235, 255) else Color3.fromRGB(255, 140, 100),
-		700,
-		260
-	)
-
-	return model, root, highlight, label
+	model.Parent = World.CreaturesFolder
+	return model, root
 end
 
 function Creatures.spawnWhalePod(now: number, anchorPos: Vector3?)
@@ -124,7 +72,7 @@ function Creatures.spawnWhalePod(now: number, anchorPos: Vector3?)
 		local angle = idx * math.pi
 		local radius = 95 + idx * 25
 		local pos = center + Vector3.new(math.cos(angle) * radius, (idx - 1) * 14, math.sin(angle) * radius)
-		local model, root, highlight, label = buildCreatureModel("whale", pos)
+		local model, root = buildCreatureModel("whale", pos, cfg.hp)
 		table.insert(activeList, {
 			id = id,
 			kind = "whale" :: "whale" | "leviathan",
@@ -139,18 +87,13 @@ function Creatures.spawnWhalePod(now: number, anchorPos: Vector3?)
 			speed = cfg.speed,
 			model = model,
 			root = root,
-			highlight = highlight,
-			label = label,
 			nextLungeAt = 0,
 			telegraphUntil = 0,
 			targetShipId = nil,
 			expiresAt = now + 420,
 		})
 	end
-	Net.announce(
-		"A Sky-Whale Pod has surfaced in Calm Shallows! Fire cannons for Skyglow salvage.",
-		Color3.fromRGB(130, 230, 255)
-	)
+	Net.announce("A sky-whale pod surfaces in the Calm Shallows", Color3.fromRGB(130, 230, 255))
 end
 
 function Creatures.spawnLeviathan(now: number, anchorPos: Vector3?)
@@ -160,7 +103,7 @@ function Creatures.spawnLeviathan(now: number, anchorPos: Vector3?)
 	nextId += 1
 	local radius = 140
 	local pos = center + Vector3.new(radius, 0, 0)
-	local model, root, highlight, label = buildCreatureModel("leviathan", pos)
+	local model, root = buildCreatureModel("leviathan", pos, cfg.hp)
 	table.insert(activeList, {
 		id = id,
 		kind = "leviathan" :: "whale" | "leviathan",
@@ -175,14 +118,12 @@ function Creatures.spawnLeviathan(now: number, anchorPos: Vector3?)
 		speed = cfg.speed,
 		model = model,
 		root = root,
-		highlight = highlight,
-		label = label,
 		nextLungeAt = now + cfg.lungeCooldown,
 		telegraphUntil = 0,
 		targetShipId = nil,
 		expiresAt = now + 600,
 	})
-	Net.announce("A SKY LEVIATHAN stalks Gale Reach! Co-op hunt for Stormglass salvage!", Color3.fromRGB(255, 130, 90))
+	Net.announce("A leviathan is hunting in Gale Reach", Color3.fromRGB(255, 130, 90))
 end
 
 function Creatures.all(): { Creature }
@@ -207,12 +148,7 @@ function Creatures.damage(creature: Creature, amount: number, now: number): bool
 		return false
 	end
 	creature.hp = math.max(0, creature.hp - amount)
-	creature.label.Text = string.format(
-		"%s [%d/%d]",
-		if creature.kind == "whale" then "Sky-Whale" else "SKY LEVIATHAN",
-		math.ceil(creature.hp),
-		creature.maxHp
-	)
+	creature.model:SetAttribute("Hp", creature.hp)
 	Net.fx({ kind = "creatureHit", pos = creature.position, kindName = creature.kind })
 
 	if creature.hp <= 0 then
@@ -232,8 +168,8 @@ function Creatures.damage(creature: Creature, amount: number, now: number): bool
 		end
 		Net.announce(
 			string.format(
-				"%s defeated! %d %s salvage crates drifting in the sky!",
-				if creature.kind == "whale" then "Sky-Whale" else "SKY LEVIATHAN",
+				"%s beaten: %d crates of %s adrift",
+				if creature.kind == "whale" then "Sky-whale" else "Leviathan",
 				cfg.loot,
 				Config.MaterialNames[cfg.material] or cfg.material
 			),
@@ -277,13 +213,10 @@ function Creatures.step(dt: number, now: number)
 		-- Leviathan telegraph & lunge attack against nearby ships
 		if creature.kind == "leviathan" then
 			if creature.telegraphUntil > 0 then
-				-- Glowing orange-red telegraph for 1.5s before lunge lands
-				creature.highlight.FillColor = Color3.fromRGB(255, 60, 25)
-				creature.highlight.FillTransparency = 0.25
+				-- The client rears the head and burns the eyes red for 1.5 s before the lunge lands.
 				if now >= creature.telegraphUntil then
 					creature.telegraphUntil = 0
-					creature.highlight.FillColor = Color3.fromRGB(128, 48, 152)
-					creature.highlight.FillTransparency = 0.85
+					creature.model:SetAttribute("Angry", false)
 					creature.nextLungeAt = now + leviCfg.lungeCooldown
 					if creature.targetShipId then
 						local ship = Ships.getById(creature.targetShipId)
@@ -293,7 +226,7 @@ function Creatures.step(dt: number, now: number)
 								Ships.damage(ship, leviCfg.damage, now, Creatures.isRookieShip(ship))
 								if ship.ownerPlayer then
 									Net.announce(
-										"Leviathan lunge struck your hull!",
+										"The leviathan struck your hull",
 										Color3.fromRGB(255, 100, 80),
 										ship.ownerPlayer
 									)
@@ -319,9 +252,10 @@ function Creatures.step(dt: number, now: number)
 				if nearestShip then
 					creature.targetShipId = nearestShip.id
 					creature.telegraphUntil = now + leviCfg.telegraph
+					creature.model:SetAttribute("Angry", true)
 					if nearestShip.ownerPlayer then
 						Net.announce(
-							"TELEGRAPH: Leviathan winding up a lunge (1.5s)!",
+							"It is about to lunge. Turn away!",
 							Color3.fromRGB(255, 165, 65),
 							nearestShip.ownerPlayer
 						)
@@ -340,12 +274,6 @@ function Creatures.step(dt: number, now: number)
 		creature.velocity = if dt > 1e-4 then (creature.position - prevPos) / dt else Vector3.zero
 		local lookDir = if delta.Magnitude > 0.1 then delta.Unit else Vector3.new(0, 0, -1)
 		creature.root.CFrame = CFrame.lookAt(creature.position, creature.position + lookDir)
-		creature.label.Text = string.format(
-			"%s [%d/%d]",
-			if creature.kind == "whale" then "Sky-Whale" else "SKY LEVIATHAN",
-			math.ceil(creature.hp),
-			creature.maxHp
-		)
 	end
 end
 

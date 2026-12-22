@@ -102,7 +102,7 @@ function Scenery.puff(kind: number): MeshPart?
 				3,
 				CFrame.new(p[1], p[2], p[3]),
 				CREAM,
-				Mesh.rough(0.16, 1.7, i * 7 + kind)
+				Mesh.rough(0.09, 1.15, i * 7 + kind)
 			)
 		end
 		-- Flatten the underside and paint warm tops over lilac bellies.
@@ -489,7 +489,7 @@ function Scenery.millSails(): MeshPart?
 			b:tube({ at(0, 46, 1), n:PointToWorldSpace(V(0, 46, 1)) }, 0.18, 4, ROPE)
 		end
 		b:shade({ low = 0.9, high = 1.02, under = 0 })
-		return b:build({ smooth = 60, material = Enum.Material.Fabric, uv = 8, name = "MillSails" })
+		return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, uv = 8, name = "MillSails" })
 	end)
 end
 
@@ -749,7 +749,7 @@ function Scenery.bunting(): MeshPart?
 			b:tri(a, d, c)
 			b:tri(a, c, d)
 		end
-		return b:build({ smooth = 30, material = Enum.Material.Fabric, name = "Bunting" })
+		return b:build({ smooth = 30, material = Enum.Material.SmoothPlastic, name = "Bunting" })
 	end)
 end
 
@@ -854,7 +854,7 @@ function Scenery.kite(kind: number): MeshPart?
 				b:tri(p, w, q)
 			end
 		end
-		return b:build({ smooth = 10, material = Enum.Material.Fabric, name = "Kite" })
+		return b:build({ smooth = 10, material = Enum.Material.SmoothPlastic, name = "Kite" })
 	end)
 end
 
@@ -1006,6 +1006,102 @@ function Scenery.levTail(): MeshPart?
 		end
 		b:shade({ low = 0.84, high = 1.05, under = 0.1, grain = 0.04 })
 		return b:build({ smooth = 55, material = Enum.Material.SmoothPlastic, name = "LevTail" })
+	end)
+end
+
+------------------------------------------------------------------ sky-whale: gentle, round, star-freckled (faces -Z)
+
+local WB, WS, WU = C(38, 92, 120), C(74, 148, 164), C(255, 236, 214)
+
+local function whaleSkin(p: Vector3): Color3
+	local h = p.Y / 5
+	local c = WB:Lerp(WS, smooth(0.6, -0.1, h) :: number):Lerp(WU, smooth(-0.1, -0.34, h) :: number)
+	local star = smooth(0.4, 0.5, noise(p.X * 0.6, p.Y * 0.6, p.Z * 0.6) + 0.06)
+	return if h > 0 then c:Lerp(C(196, 250, 236), star * 0.85) else c
+end
+
+function Scenery.whaleBody(): MeshPart?
+	return template("whaleBody", function()
+		local b = Mesh.new()
+		local rings = {}
+		local prof = {
+			{ 11, 5.4, 5, 0.6 },
+			{ 7, 8, 7.4, 0.3 },
+			{ 1, 10.6, 9.4, 0 },
+			{ -5, 11.6, 9.8, -0.2 },
+			{ -10, 10.8, 8.6, -0.5 },
+			{ -14, 8.2, 6.2, -1 },
+			{ -16.4, 4.6, 3.4, -1.5 },
+			{ -17.2, 1.2, 1, -1.6 },
+		}
+		for i, p in prof do
+			rings[i] = Mesh.ring(CFrame.new(0, p[4], p[1]), p[2], p[3], 22, 2.2)
+		end
+		b:loft(rings, WS)
+		b:paint(function(p)
+			local c = whaleSkin(p)
+			local pleat = abs(((p.X + 40) / 1.5) % 1 - 0.5) * 2
+			if p.Y < -2 then
+				c = c:Lerp(C(226, 186, 186), pleat * 0.55)
+			end
+			local lip = abs(p.Y + 1.3 - math.max(0, (p.Z + 9) * 0.2))
+			return if p.Z < -5 and lip < 0.35 then C(26, 40, 66) else c
+		end)
+		for _, s in { -1, 1 } do
+			b:blob(V(1.7, 1.7, 1.7), 2, CFrame.new(s * 5, 0.2, -8.6), C(250, 244, 230))
+			b:blob(V(1.15, 1.3, 1.2), 2, CFrame.new(s * 5.45, 0.2, -8.8), C(30, 26, 52))
+			b:blob(V(0.4, 0.4, 0.4), 1, CFrame.new(s * 5.95, 0.6, -9.1), C(255, 255, 255))
+		end
+		b:extrude(
+			{ V2(-2, 0), V2(2.4, 0), V2(3.4, 2.6), V2(0.8, 1.9) },
+			0.7,
+			0.2,
+			CFrame.new(0, 3.6, 7) * CFrame.Angles(0, -pi / 2, 0),
+			WB
+		)
+		b:shade({ low = 0.86, high = 1.05, under = 0.08, grain = 0.03 })
+		return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "WhaleBody" })
+	end)
+end
+
+function Scenery.whaleTail(): MeshPart?
+	return template("whaleTail", function()
+		local b = Mesh.new()
+		local rings = {}
+		for i = 0, 5 do
+			local t = i / 5
+			rings[i + 1] = Mesh.ring(CFrame.new(0, 0.6, 12 - 13 * t), 1 + 4.6 * t, 0.9 + 4.2 * t, 16, 2.2)
+		end
+		b:loft(rings, WS)
+		b:paint(whaleSkin)
+		for _, s in { -1, 1 } do
+			local fl: { { Vector3 } } = {}
+			for i = 0, 7 do
+				local t = i / 7
+				local cf = CFrame.new(V(s * t * 9, 0.6 + sin(t * 2) * 0.8, 11 + t * t * 6))
+					* CFrame.Angles(0, -s * pi / 2, 0)
+				fl[i + 1] = Mesh.ring(cf, 5.6 * (1 - t) ^ 0.6 + 0.3, 0.9 * (1 - t) + 0.12, 10)
+			end
+			b:loft(fl, { WB, WB, WS, WS, WS, C(130, 200, 200), C(196, 250, 236), C(196, 250, 236) })
+		end
+		b:shade({ low = 0.86, high = 1.05, under = 0.08, grain = 0.03 })
+		return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "WhaleTail" })
+	end)
+end
+
+-- A flipper reaching out along +X (side 1) or -X (side -1) from the shoulder.
+function Scenery.whaleFin(side: number): MeshPart?
+	return template("whaleFin" .. side, function()
+		local b = Mesh.new()
+		local wing: { { Vector3 } } = {}
+		for i = 0, 7 do
+			local t = i / 7
+			local cf = CFrame.new(V(side * t * 13, -sin(t * 2) * 1.6, t * t * 6)) * CFrame.Angles(0, -side * pi / 2, 0)
+			wing[i + 1] = Mesh.ring(cf, 5 * (1 - t) ^ 0.6 + 0.4, 0.9 * (1 - t) + 0.14, 10)
+		end
+		b:loft(wing, { WB, WB, WS, WS, WS, C(130, 200, 200), C(196, 250, 236), C(196, 250, 236) })
+		b:shade({ low = 0.86, high = 1.05, under = 0.08, grain = 0.03 })
+		return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "WhaleFin" })
 	end)
 end
 
