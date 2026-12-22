@@ -1144,9 +1144,13 @@ local function finishHeistAndEnterIntermission()
 				nextUnlock = Progression.nextUnlock(profile, Config.Progression),
 			})
 			pushProfile(player)
-			if spy.root then
-				spy.root.CFrame = CFrame.new(safehouseSpawn + Vector3.new(random:range(-5, 5), 0, random:range(-3, 3)))
-			end
+			-- The curtain falls over the hall first (1.1 s on the client); only then the walk to the safehouse.
+			local seat = CFrame.new(safehouseSpawn + Vector3.new(random:range(-5, 5), 0, random:range(-3, 3)))
+			task.delay(1.8, function()
+				if inIntermission and spy.root and spy.root.Parent then
+					spy.root.CFrame = seat
+				end
+			end)
 		end
 	end
 	inIntermission = true

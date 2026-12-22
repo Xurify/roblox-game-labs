@@ -190,7 +190,16 @@ function Results.show(r: any, onNext: () -> ())
 		Cut.typed(file, "Your open file", 20, P.ink, { x = 224, y = 16, w = 280, h = 28 })
 		Cut.head(file, string.upper(rival.name), 62, P.burgundy, { x = 222, y = 40, w = 290, h = 74 })
 		-- The running score, counted up to tonight.
-		for i, side in { { "You", rival.you, P.teal }, { rival.name, rival.them, P.red } } do
+		local score: { { any } } = { { "You", rival.you, P.teal }, { rival.name, rival.them, P.red } }
+		if rival.you + rival.them == 0 then
+			score = {}
+			local box = Cut.scrap(file, { w = 278, h = 100, color = P.teal, seed = 31, jag = 6, cuts = 1, shadow = 4 })
+			box.Position = UDim2.fromOffset(222, 130)
+			box.Rotation = -1
+			Cut.head(box, "NO SCORE YET", 40, P.ivory, { x = 0, y = 8, w = 272, h = 50, align = CENTER })
+			Cut.typed(box, "The first vault counts", 20, P.ivory, { x = 0, y = 58, w = 272, h = 28, align = CENTER })
+		end
+		for i, side in score do
 			local box = Cut.scrap(
 				file,
 				{ w = 134, h = 112, color = side[3] :: Color3, seed = 30 + i, jag = 6, cuts = 1, shadow = 4 }
@@ -235,7 +244,7 @@ function Results.show(r: any, onNext: () -> ())
 	-- Right: the number. How long you stood next to an enemy and nobody knew.
 	local x = 604
 	Cut.head(paper, "LONGEST COVER", 40, P.ink, { x = x, y = 178, w = 460, h = 52 })
-	Cut.typed(paper, "beside your rivals, never suspected", 21, P.ink, { x = x, y = 226, w = 470, h = 30 })
+	Cut.typed(paper, "in one go beside a rival, unseen", 21, P.ink, { x = x, y = 226, w = 470, h = 30 })
 	local cover = tonumber(r.cover) or 0
 	local best = tonumber(r.best) or cover
 	local mark = math.max(1, tonumber(r.mark) or 10)
@@ -295,7 +304,7 @@ function Results.show(r: any, onNext: () -> ())
 	local text = if not name
 		then "NEXT JOB"
 		elseif rival.how == "won" then "BEAT " .. name .. " AGAIN"
-		elseif rival.how == "nobody" then "BEAT " .. name .. " TO IT"
+		elseif rival.how == "nobody" then "BEAT " .. name .. " TO THE VAULT"
 		else "TAKE IT BACK FROM " .. name
 	local nextButton = Cut.button(paper, {
 		text = text,
