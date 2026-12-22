@@ -1240,11 +1240,34 @@ function Match.start()
 			factionCounter += 1
 		end
 	end
+	-- Nobody opens the show inside a player's reach: a mark near a human moves along the ring.
+	local marks: { Vector3 } = {}
+	for _, c in contestants do
+		local at = if c.player then cPos(c) else nil
+		if at then
+			table.insert(marks, at)
+		end
+	end
+	local function openMark(i: number): CFrame
+		local cf = spawnRingCF(i, targetTotal)
+		for k = 1, 12 do
+			local near = false
+			for _, at in marks do
+				near = near or (at - cf.Position).Magnitude < 34
+			end
+			if not near then
+				break
+			end
+			cf = spawnRingCF(i + k * 0.35, targetTotal)
+		end
+		table.insert(marks, cf.Position)
+		return cf
+	end
 	while slot < targetTotal do
 		slot += 1
 		local rival = table.remove(booked, 1)
 		local bName = if rival then rival.name else nextName()
-		local model = Rig.bot(bName, spawnRingCF(slot, targetTotal), slot * 17 + episodeCount)
+		local model = Rig.bot(bName, openMark(slot), slot * 17 + episodeCount)
 		score(model, bName)
 		Rig.parentToWorld(model, matchFolder)
 		local outfit = if rival then rival.outfit else randomBotOutfit()
