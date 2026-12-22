@@ -44,11 +44,11 @@ CHECK PASSED
     session: 6 matches, 2150 xp, next goal 'Scatter Mortar' at 75%
 tests: 41 passed, 0 failed
 ```
-The full loop has been played by a driver with real key and mouse input in a hidden Studio: fight, wreck page, brace, rematch, second fight. Last wins 6-1, 6-1 and 5-3; one 0-6 loss, then a brace from 70 to 140 and a 6-0 rematch.
+The full loop has been played by a driver with real key and mouse input in a hidden Studio: fight, wreck page, brace, rematch, second fight. Last wins 6-1, 5-3 and 3-1; one 0-6 loss, then a brace from 70 to 140 and a 6-0 rematch.
 
 ## 5. Scores
 - **First-minute clarity, 8.** One choice, then a fight. GRAB still has to be noticed.
-- **Game feel, 7.** Limbs fall, land with weight, can be picked up and swung. On a test machine running about ten Studios at 100% CPU, the yard ran at 21 to 52 frames per second, the raid at 6 to 15, and the worst 2 seconds of a fight fell to 4.
+- **Game feel, 7.** Limbs fall, land with weight, can be picked up and swung. On a test machine running about ten Studios at 100% CPU, the yard ran at 21 to 52 frames per second, the raid at 6 to 15, and the worst 2 seconds of a fight fell to 4, and in the last run below 1 (a freeze).
 - **Mobile comfort, 7.** Thumb buttons and its own layout. All 14 screens of a tour on an iPhone XR profile (896 x 414) ran with 0 errors, no overlaps and no cut words. No human thumb has tried it.
 - **Day 1 hook, 8.** Every fight ends on "why did I lose that arm" with one fix and one rematch.
 - **Day 7 hook, 7.** Smelter, trader, day 4 parts and the away fight all work on the tester clock. No real week has passed.
