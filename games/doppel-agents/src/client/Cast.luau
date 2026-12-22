@@ -702,13 +702,15 @@ function Cast.step(dt: number)
 		local mine = model == (Players.LocalPlayer.Character :: any)
 		local near = (eye.Position - (actor.root.Position + V3(0, 1, 0))).Magnitude
 		local ghost = if mine or near > 7 then 0 else math.clamp((7 - near) / 2.6, 0, 1)
-		-- Whoever stands between the lens and you turns to tracing paper.
+		-- Whoever stands between the lens and you steps out of the picture.
 		if not mine and me and rel.Z < 0 then
 			local to = actor.root.Position - eye.Position
 			local along = to:Dot(sight.Unit)
 			if along < sight.Magnitude - 1.2 then
 				local off = (to - sight.Unit * along).Magnitude
-				ghost = math.max(ghost, math.clamp((3.4 - off) / 1.4, 0, 0.72))
+				-- Only a guard stays faintly there: he is the one to know about.
+				local most = if actor.role == "security" then 0.72 else 1
+				ghost = math.max(ghost, math.clamp((3.4 - off) / 1.1, 0, most))
 			end
 		end
 		ghost = (actor.ghost or 0) + (ghost - (actor.ghost or 0)) * math.min(1, dt * 9)

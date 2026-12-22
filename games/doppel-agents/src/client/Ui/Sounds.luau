@@ -515,6 +515,33 @@ function Sounds.reveal(rival: boolean, step: number)
 end
 
 local Players = game:GetService("Players")
+-- Only the two nearest pairs of shoes are heard, so a step means somebody is close.
+local EAR = 25
+local ears: { [Model]: { far: number, at: number } } = {}
+local function listens(model: Model, far: number): boolean
+	local now = os.clock()
+	local count, worst, worstFar = 0, nil :: Model?, 0
+	for other, e in ears do
+		if now - e.at > 1.2 or not other.Parent then
+			ears[other] = nil
+		elseif other ~= model then
+			count += 1
+			if e.far > worstFar then
+				worst, worstFar = other, e.far
+			end
+		end
+	end
+	if count >= 2 and worst then
+		if far >= worstFar then
+			ears[model] = nil
+			return false
+		end
+		ears[worst] = nil
+	end
+	ears[model] = { far = far, at = now }
+	return true
+end
+
 -- Wired to every pair of feet in the crowd.
 function Sounds.step(model: Model, at: Vector3, speed: number)
 	local mine = Players.LocalPlayer.Character
@@ -531,8 +558,10 @@ function Sounds.step(model: Model, at: Vector3, speed: number)
 		if far < 60 then
 			Sfx.play("boots", { at = at, range = 60 })
 		end
-	elseif far < 18 then
-		Sfx.play("shoeOther", { at = at, range = 22 })
+	elseif far < EAR and listens(model, far) then
+		local cam = workspace.CurrentCamera
+		local behind = cam ~= nil and cam.CFrame.LookVector:Dot(at - root.Position) < -2
+		Sfx.play("shoeOther", { at = at, range = 30, vol = if behind then 1.7 else 0.9 })
 	end
 end
 
