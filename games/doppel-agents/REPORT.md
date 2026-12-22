@@ -63,6 +63,7 @@ Played in Studio by a driver that walks and presses keys like a player:
 - Heist one: longest cover 0:10, open file on Juniper 1 - 0. Heist two: longest cover 0:33, open file on Vesper 1 - 0. The numbers on the gazette match the server's.
 - `E` on the gazette: the next heist is on screen 3.7 s later, and the driver walks in it. On a quieter machine 2.7 to 2.9 s.
 - The next heist opens with "Vesper is here tonight. Always a blue gown and a feather".
+- Two local clients in one server: both in the same heist, 0 errors, 38 to 43 frames a second on the client that had finished loading.
 - 54 to 57 frames a second at 8,400 parts, on a machine that ran up to eight other Studios.
 
 ## 5. Scores
@@ -79,5 +80,5 @@ Played in Studio by a driver that walks and presses keys like a player:
 ## Known gaps
 
 1. No person has listened to the sound mix. Which sounds play is logged; how they sound together is not judged.
-2. It has only been played alone against bots. In the two-client test the second client never got in on a busy machine, and there has been no published server and no real phone.
-3. A rare mutation changes the ribbon and the backdrop of an outfit, not the cloth itself.
+2. Full heists have only been played alone against bots. Two local clients joined the same heist and saw each other with 0 errors, but no two people have played a round together. No published server, no real phone.
+3. A rare mutation dyes the costume in the dossier pictures, but not yet on the figure in the hall.
