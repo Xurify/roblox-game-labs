@@ -607,6 +607,7 @@ function Tailor.cut(name: string, color: Color3?): (MeshPart?, Vector3)
 		return nil, Vector3.zero
 	end
 	local part = t:Clone()
+	part.Name = name
 	if color then
 		part.Color = color
 	end

@@ -297,8 +297,21 @@ local function dress(actor: Actor, code: string)
 	end)
 end
 
+-- Which pieces are cut from the costume's own cloth, and how far each takes a mutation's dye.
+local CLOTH: { [string]: number } = {
+	coat = 0.62,
+	upperArm = 0.62,
+	foreArm = 0.62,
+	bodice = 0.62,
+	skirtBell = 0.7,
+	skirtColumn = 0.7,
+	lapels = 0.9,
+	thigh = 0.4,
+	shin = 0.4,
+}
+
 -- A posed copy of somebody, for pictures in the interface. Never simulated.
-function Cast.portrait(look: Looks.Look): Model
+function Cast.portrait(look: Looks.Look, dye: Color3?): Model
 	local model = Rig.build("Portrait", nil)
 	model:SetAttribute("Look", nil)
 	local root = part(model, "HumanoidRootPart") or model:FindFirstChildWhichIsA("BasePart") :: BasePart
@@ -323,6 +336,14 @@ function Cast.portrait(look: Looks.Look): Model
 		step = 0,
 	}
 	wear(actor, look)
+	if dye then
+		for _, p in actor.parts do
+			local depth = CLOTH[p.Name]
+			if depth and p:IsA("BasePart") and not (actor.gown and p.Name == "shin") then
+				p.Color = p.Color:Lerp(dye, depth)
+			end
+		end
+	end
 	local pose: { [string]: CFrame } = {
 		LeftShoulder = Ang(0.1, 0, -0.2),
 		RightShoulder = Ang(0.45, 0, 0.14),

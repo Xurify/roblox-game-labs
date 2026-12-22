@@ -242,11 +242,11 @@ function Menu.create(cb: Callbacks): any
 
 	-------------------------------------------------------------- pieces
 	local portraits: { [string]: Model } = {}
-	local function picture(parent: Instance, look: Looks.Look, o: any): ViewportFrame
-		local key = Looks.encode(look)
+	local function picture(parent: Instance, look: Looks.Look, o: any, mutation: string?): ViewportFrame
+		local key = Looks.encode(look) .. (mutation or "")
 		local m = portraits[key]
 		if not m then
-			m = Cast.portrait(look)
+			m = Cast.portrait(look, Rig.mutationColor(mutation))
 			portraits[key] = m
 		end
 		local v = Stage.show(parent, m, o)
@@ -299,7 +299,7 @@ function Menu.create(cb: Callbacks): any
 			10
 		)
 		if item then
-			local v = picture(c, item.look, { yaw = 200, pitch = 4, zoom = 1.25 })
+			local v = picture(c, item.look, { yaw = 200, pitch = 4, zoom = 1.25 }, mutation)
 			v.Size = UDim2.fromOffset(212, 200)
 			v.Position = UDim2.fromOffset(10, 12)
 		end
@@ -419,12 +419,13 @@ function Menu.create(cb: Callbacks): any
 		seed: number,
 		look: Looks.Look?,
 		cloth: Color3,
-		yaw: number?
+		yaw: number?,
+		mutation: string?
 	): ImageLabel
 		local c = card(x, y, 486, 274, seed)
 		swatch(c, 190, 250, cloth, 10, 9)
 		if look then
-			local v = picture(c, look, { yaw = yaw or 200, pitch = 4, zoom = 1.12 })
+			local v = picture(c, look, { yaw = yaw or 200, pitch = 4, zoom = 1.12 }, mutation)
 			v.Size = UDim2.fromOffset(196, 250)
 			v.Position = UDim2.fromOffset(8, 8)
 		end
@@ -445,7 +446,9 @@ function Menu.create(cb: Callbacks): any
 				4 + row * 284,
 				i + 5,
 				if item then item.look else nil,
-				if tint then tint:Lerp(P.ink, 0.35) else ({ P.teal, P.burgundy, P.night })[i % 3 + 1]
+				if tint then tint:Lerp(P.ink, 0.35) else ({ P.teal, P.burgundy, P.night })[i % 3 + 1],
+				nil,
+				o.mutation
 			)
 			local name = fullName(o.base, o.mutation)
 			Cut.head(c, name, math.min(36, 520 // #name), P.ink, { x = 216, y = 18, w = 252, h = 48 })
@@ -794,7 +797,7 @@ function Menu.create(cb: Callbacks): any
 							if o.uid == id then
 								local item = Looks.catalogItem(o.base)
 								if item then
-									picture(slot, item.look, { yaw = 200, pitch = 4, zoom = 1.1 })
+									picture(slot, item.look, { yaw = 200, pitch = 4, zoom = 1.1 }, o.mutation)
 								end
 								break
 							end
@@ -1018,7 +1021,7 @@ function Menu.create(cb: Callbacks): any
 				if item and key ~= shownLook then
 					shownLook = key
 					figure:ClearAllChildren()
-					local v = picture(figure, item.look, { yaw = 205, pitch = 3, zoom = 1.12, spin = 0 })
+					local v = picture(figure, item.look, { yaw = 205, pitch = 3, zoom = 1.12, spin = 0 }, o.mutation)
 					v.ZIndex = 3
 					Motion.pop(figure, 0.12)
 					Sfx.play("paper")
