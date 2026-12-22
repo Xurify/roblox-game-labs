@@ -24,6 +24,8 @@ export type NavRoom = {
 	cy: number,
 	cz: number,
 	slots: { NavSlot },
+	spreadX: number?,
+	spreadZ: number?,
 	neighbors: { number },
 }
 export type Nav = {
@@ -273,8 +275,8 @@ local function chooseSpot(c: Crowd, a: Agent, roomIdx: number)
 		end
 	end
 	local ox, oz
-	if room.kind == "bridge" then
-		ox, oz = (c.rand() * 2 - 1) * 10, (c.rand() * 2 - 1) * 2
+	if room.spreadX and room.spreadZ then
+		ox, oz = (c.rand() * 2 - 1) * room.spreadX, (c.rand() * 2 - 1) * room.spreadZ
 	else
 		local ang = c.rand() * 2 * math.pi
 		local rad = 3 + c.rand() * 4

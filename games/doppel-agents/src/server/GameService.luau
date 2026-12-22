@@ -638,10 +638,11 @@ local function startHeist(mapId: string?)
 	end
 
 	-- Reset vault doors visually.
-	activeHandles.vault.door.Transparency = 0
+	activeHandles.vault.door:SetAttribute("Open", false)
 	activeHandles.vault.door.CanCollide = true
 	activeHandles.vault.packagePart.Transparency = 0
-	activeHandles.bonusVault.door.Transparency = if gala then 0 else 0.5
+	activeHandles.bonusVault.door:SetAttribute("Open", false)
+	activeHandles.bonusVault.door:SetAttribute("Locked", not gala)
 	activeHandles.bonusVault.packagePart.Transparency = if gala then 0 else 1
 
 	local label = if gala
@@ -754,17 +755,17 @@ end
 local function processHeistEvents(events: { Heist.Event })
 	for _, ev in events do
 		if ev.kind == "vaultOpen" then
-			activeHandles.vault.door.Transparency = 0.65
+			activeHandles.vault.door:SetAttribute("Open", true)
 			activeHandles.vault.door.CanCollide = false
 			broadcastEvent("vault", "VAULT OPEN! Bring 2+ Intel to crack it.", Color3.fromRGB(255, 205, 80))
 		elseif ev.kind == "blackout" then
 			for _, light in activeHandles.lights do
-				light.Brightness = 0.25
+				light.Brightness = ((light:GetAttribute("Base") :: number?) or 1) * 0.12
 			end
 			broadcastEvent("blackout", "POWER BLACKOUT! Security is blinded.", Color3.fromRGB(120, 150, 255))
 		elseif ev.kind == "lightsOn" then
 			for _, light in activeHandles.lights do
-				light.Brightness = 1.45
+				light.Brightness = (light:GetAttribute("Base") :: number?) or 1
 			end
 			broadcastEvent("lights", "Power restored.", Color3.fromRGB(220, 225, 235))
 		elseif ev.kind == "toast" then
@@ -1248,7 +1249,7 @@ local function handleContextAction(spy: SpyEntity)
 		local bp = activeHandles.bonusVault.position
 		if (bp - pos).Magnitude <= reach + 2 and math.abs(bp.Y - pos.Y) < 6 then
 			bonusVaultCracked = true
-			activeHandles.bonusVault.door.Transparency = 0.7
+			activeHandles.bonusVault.door:SetAttribute("Open", true)
 			activeHandles.bonusVault.packagePart.Transparency = 1
 			if spy.player then
 				local profile = Store.get(spy.player)
@@ -1557,13 +1558,16 @@ local function broadcastSnapshots()
 	-- Visual terminal & extract updates.
 	for _, term in activeHandles.terminals do
 		local ready = (activeHeist.terminals[term.index] or 0) <= 0
-		local baseColor = if term.yield >= 2 then Color3.fromRGB(255, 195, 70) else Color3.fromRGB(70, 220, 175)
-		term.screen.Color = if ready then baseColor else Color3.fromRGB(58, 64, 72)
-		term.beacon.Transparency = if ready then 0.58 else 0.94
+		if term.screen:GetAttribute("Ready") ~= ready then
+			term.screen:SetAttribute("Ready", ready)
+			term.screen.Color = if ready then Color3.fromRGB(255, 186, 84) else Color3.fromRGB(74, 60, 58)
+		end
 	end
 	local extractActive = activeHeist.phase == "extract"
 	for _, extract in activeHandles.extracts do
-		extract.beam.Transparency = if extractActive then 0.55 else 1
+		if extract.pad:GetAttribute("Active") ~= extractActive then
+			extract.pad:SetAttribute("Active", extractActive)
+		end
 	end
 
 	for _, player in Players:GetPlayers() do

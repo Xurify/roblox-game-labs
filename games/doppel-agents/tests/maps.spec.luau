@@ -78,23 +78,23 @@ return function(t, _ctx)
 					end
 					return false
 				end
-				local isBridge = room.kind == "bridge"
+				local isBalcony = room.kind == "balcony" -- overlooks hug the rail
 				for _, p in room.pois do
 					local x, y, z = Maps.toWorld(map, room, p.x, p.z)
-					if math.abs(p.x) > 16 or math.abs(p.z) > 16 then
+					if not isBalcony and (math.abs(p.x) > 16 or math.abs(p.z) > 16) then
 						table.insert(problems, `{room.id} poi {p.kind} outside room`)
 					end
 					if inStair(p.x, p.z, 3) then
 						table.insert(problems, `{room.id} poi {p.kind} on stairs`)
 					end
-					if not isBridge and clearance(x, y, z) < 4 then
+					if not isBalcony and clearance(x, y, z) < 4 then
 						table.insert(problems, `{room.id} poi {p.kind} blocks a walkway ({clearance(x, y, z)})`)
 					end
 					for _, s in Maps.poiSlots(p) do
 						if inStair(s[1], s[2], 1) then
 							table.insert(problems, `{room.id} slot near {p.kind} on stairs`)
 						end
-						if math.abs(s[1]) > 18 or math.abs(s[2]) > 18 then
+						if math.abs(s[1]) > 18 or (math.abs(s[2]) > 18 and not isBalcony) then
 							table.insert(problems, `{room.id} slot near {p.kind} in a wall`)
 						end
 					end

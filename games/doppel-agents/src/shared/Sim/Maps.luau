@@ -6,7 +6,13 @@
 export type Zone = "public" | "staff" | "security" | "vip"
 export type Side = "north" | "south" | "east" | "west"
 
-export type Poi = { x: number, z: number, kind: string, slots: number }
+export type Poi = {
+	x: number,
+	z: number,
+	kind: string,
+	slots: number,
+	at: { { number } }?, -- explicit standing spots (cell-local); default is an arc facing the room centre
+}
 export type Room = {
 	id: string,
 	name: string,
@@ -14,12 +20,21 @@ export type Room = {
 	row: number,
 	floor: number,
 	zone: Zone,
-	kind: string, -- "room" | "atrium" | "bridge"
+	kind: string, -- "room" | "hall" | "balcony"
+	cx: number?, -- nav centre (cell-local) when it is not the cell centre
+	cz: number?,
+	minX: number?, -- cell-local bounds when two rooms share a cell (the hall balconies)
+	maxX: number?,
+	rise: number?, -- height above the storey floor (the stair landing)
+	spreadX: number?, -- half extents for free-standing guests in narrow rooms
+	spreadZ: number?,
 	pois: { Poi },
 }
-export type Door = { a: string, b: string }
+export type Door = { a: string, b: string, at: number? } -- at: offset along the shared wall
 export type Stair = { lower: string, upper: string, side: Side }
 export type Spot = { room: string, x: number, z: number }
+-- A double-height grand hall: one ground room, two balconies, an imperial stair between them.
+export type Hall = { room: string, landing: string, west: string, east: string }
 export type Terminal = { room: string, x: number, z: number, yield: number }
 
 export type MapDef = {
@@ -35,6 +50,7 @@ export type MapDef = {
 	rooms: { Room },
 	doors: { Door },
 	stairs: { Stair },
+	hall: Hall,
 	terminals: { Terminal },
 	vault: Spot,
 	bonusVault: Spot,
@@ -46,14 +62,63 @@ export type MapDef = {
 
 local Maps = {}
 
+-- The broad stair landing at the foot of the colossus.
+local function landing(name: string): Room
+	return {
+		id = "landing",
+		name = name,
+		col = 2,
+		row = 1,
+		floor = 0,
+		zone = "public",
+		kind = "balcony",
+		cz = -25,
+		rise = 8,
+		spreadX = 8,
+		spreadZ = 1.4,
+		pois = {
+			{ x = -11, z = -31, kind = "overlook", slots = 2, at = { { -10, -28 }, { -13, -28.4 } } },
+			{ x = 11, z = -31, kind = "overlook", slots = 2, at = { { 10, -28 }, { 13, -28.4 } } },
+		},
+	}
+end
+
 local function poi(x: number, z: number, kind: string, slots: number?): Poi
 	return { x = x, z = z, kind = kind, slots = slots or 3 }
+end
+
+-- The two balconies over the grand hall share one cell; each is a 7-stud gallery along a side wall.
+local function balcony(id: string, name: string, side: number): Room
+	return {
+		id = id,
+		name = name,
+		col = 2,
+		row = 1,
+		floor = 1,
+		zone = "public",
+		kind = "balcony",
+		cx = 16.5 * side,
+		cz = 4,
+		spreadX = 1.6,
+		spreadZ = 9,
+		minX = if side < 0 then -20 else 0,
+		maxX = if side < 0 then 0 else 20,
+		pois = {
+			{
+				x = 13.6 * side,
+				z = 11,
+				kind = "overlook",
+				slots = 2,
+				at = { { 15 * side, 9 }, { 15 * side, 13 } },
+			},
+		},
+	}
 end
 
 Maps.Glasshouse = {
 	id = "glasshouse",
 	name = "The Glasshouse",
-	blurb = "A conservatory hotel gala. Vault under the atrium glass.",
+	blurb = "A deco museum on gala night. The safe sits under the bronze giant.",
 	cols = 3,
 	rows = 2,
 	cell = 40,
@@ -75,17 +140,17 @@ Maps.Glasshouse = {
 		},
 		{
 			id = "atrium",
-			name = "Orchid Atrium",
+			name = "Grand Hall",
 			col = 2,
 			row = 1,
 			floor = 0,
 			zone = "public",
-			kind = "atrium",
+			kind = "hall",
+			cz = 6,
 			pois = {
-				poi(-11, -10, "fountain", 4),
-				poi(11, 10, "table"),
-				poi(-11, 10, "table"),
-				poi(12, -8, "plant", 2),
+				poi(14, -11, "quartet", 4),
+				poi(14, 14, "champagne"),
+				poi(-14, 14, "table"),
 			},
 		},
 		{
@@ -138,16 +203,9 @@ Maps.Glasshouse = {
 			kind = "room",
 			pois = { poi(10, -10, "table"), poi(10, 10, "table"), poi(-6, 10, "plant", 2) },
 		},
-		{
-			id = "bridge",
-			name = "Glass Bridge",
-			col = 2,
-			row = 1,
-			floor = 1,
-			zone = "public",
-			kind = "bridge",
-			pois = { poi(-12, 0, "overlook", 2), poi(12, 0, "overlook", 2) },
-		},
+		landing("The Colossus"),
+		balcony("westbal", "West Balcony", -1),
+		balcony("eastbal", "East Balcony", 1),
 		{
 			id = "vip",
 			name = "VIP Terrace",
@@ -176,7 +234,13 @@ Maps.Glasshouse = {
 			floor = 1,
 			zone = "public",
 			kind = "room",
-			pois = { poi(-10, -10, "table"), poi(10, -10, "table"), poi(8, 6, "dance", 4), poi(-6, 7, "dance", 4) },
+			pois = {
+				poi(0, -13, "piano", 4),
+				poi(-15, -5, "champagne", 2),
+				poi(15, -5, "table", 2),
+				poi(8, 6, "dance", 4),
+				poi(-6, 7, "dance", 4),
+			},
 		},
 		{
 			id = "server",
@@ -197,10 +261,11 @@ Maps.Glasshouse = {
 		{ a = "gallery", b = "secoffice" },
 		{ a = "kitchen", b = "bar" },
 		{ a = "bar", b = "secoffice" },
-		{ a = "cafe", b = "bridge" },
-		{ a = "bridge", b = "vip" },
+		{ a = "cafe", b = "westbal" },
+		{ a = "eastbal", b = "vip" },
 		{ a = "cafe", b = "staffq" },
-		{ a = "bridge", b = "ballroom" },
+		{ a = "westbal", b = "ballroom", at = -16.5 },
+		{ a = "eastbal", b = "ballroom", at = 16.5 },
 		{ a = "staffq", b = "ballroom" },
 		{ a = "ballroom", b = "server" },
 		{ a = "vip", b = "server" },
@@ -210,22 +275,23 @@ Maps.Glasshouse = {
 		{ lower = "bar", upper = "ballroom", side = "south" },
 		{ lower = "secoffice", upper = "server", side = "east" },
 	},
+	hall = { room = "atrium", landing = "landing", west = "westbal", east = "eastbal" },
 	terminals = {
-		{ room = "lobby", x = 13, z = -13, yield = 1 },
+		{ room = "atrium", x = -12, z = -10, yield = 1 },
 		{ room = "gallery", x = 0, z = -16, yield = 1 },
 		{ room = "bar", x = 12, z = -16, yield = 1 },
 		{ room = "cafe", x = 5, z = -16, yield = 1 },
-		{ room = "ballroom", x = -14, z = -14, yield = 1 },
+		{ room = "ballroom", x = 15, z = 5, yield = 1 },
 		{ room = "kitchen", x = -15, z = 0, yield = 2 },
 		{ room = "staffq", x = 14, z = -12, yield = 2 },
 		{ room = "secoffice", x = 2, z = 16, yield = 2 },
 		{ room = "server", x = -4, z = 16, yield = 2 },
 		{ room = "vip", x = 13, z = -10, yield = 2 },
 	},
-	vault = { room = "atrium", x = 0, z = -15 },
+	vault = { room = "landing", x = 0, z = -31.5 },
 	bonusVault = { room = "vip", x = 15, z = 2 },
 	extracts = { { room = "lobby", x = 0, z = -15 }, { room = "vip", x = 0, z = -15 } },
-	spawnRooms = { "lobby", "atrium", "gallery", "bar", "cafe", "ballroom" },
+	spawnRooms = { "atrium", "lobby", "gallery", "bar", "cafe", "ballroom" },
 } :: MapDef
 
 Maps.Observatory = {
@@ -268,8 +334,9 @@ Maps.Observatory = {
 			row = 1,
 			floor = 0,
 			zone = "public",
-			kind = "atrium",
-			pois = { poi(-11, -10, "orrery", 4), poi(11, -10, "table"), poi(11, 10, "table"), poi(-11, 10, "plant", 2) },
+			kind = "hall",
+			cz = 6,
+			pois = { poi(14, -11, "quartet", 4), poi(14, 14, "table"), poi(-14, 14, "champagne") },
 		},
 		{
 			id = "gift",
@@ -311,16 +378,9 @@ Maps.Observatory = {
 			kind = "room",
 			pois = { poi(10, 10, "desk"), poi(10, -10, "monitors"), poi(-6, 12, "rack", 2) },
 		},
-		{
-			id = "skywalk",
-			name = "Skywalk",
-			col = 2,
-			row = 1,
-			floor = 1,
-			zone = "public",
-			kind = "bridge",
-			pois = { poi(-12, 0, "overlook", 2), poi(12, 0, "overlook", 2) },
-		},
+		landing("The Great Orrery"),
+		balcony("westbal", "West Skywalk", -1),
+		balcony("eastbal", "East Skywalk", 1),
 		{
 			id = "telescope",
 			name = "Telescope Hall",
@@ -349,7 +409,7 @@ Maps.Observatory = {
 			floor = 1,
 			zone = "vip",
 			kind = "room",
-			pois = { poi(-10, -10, "table"), poi(10, -10, "table"), poi(7, 5, "dance", 4) },
+			pois = { poi(0, -13, "piano", 4), poi(-15, -5, "table", 2), poi(7, 5, "dance", 4) },
 		},
 		{
 			id = "control",
@@ -370,10 +430,11 @@ Maps.Observatory = {
 		{ a = "rotunda", b = "planetarium" },
 		{ a = "gift", b = "cafeteria" },
 		{ a = "planetarium", b = "cafeteria" },
-		{ a = "lab", b = "skywalk" },
+		{ a = "lab", b = "westbal" },
 		{ a = "lab", b = "lounge" },
-		{ a = "skywalk", b = "telescope" },
-		{ a = "skywalk", b = "dome" },
+		{ a = "eastbal", b = "telescope" },
+		{ a = "westbal", b = "dome", at = -16.5 },
+		{ a = "eastbal", b = "dome", at = 16.5 },
 		{ a = "lounge", b = "dome" },
 		{ a = "telescope", b = "control" },
 		{ a = "dome", b = "control" },
@@ -383,9 +444,10 @@ Maps.Observatory = {
 		{ lower = "planetarium", upper = "dome", side = "south" },
 		{ lower = "cafeteria", upper = "control", side = "east" },
 	},
+	hall = { room = "rotunda", landing = "landing", west = "westbal", east = "eastbal" },
 	terminals = {
 		{ room = "foyer", x = 13, z = -13, yield = 1 },
-		{ room = "rotunda", x = 0, z = -16, yield = 1 },
+		{ room = "rotunda", x = -12, z = -10, yield = 1 },
 		{ room = "gift", x = 14, z = -14, yield = 1 },
 		{ room = "planetarium", x = -14, z = -16, yield = 1 },
 		{ room = "lounge", x = 13, z = -13, yield = 1 },
@@ -393,12 +455,12 @@ Maps.Observatory = {
 		{ room = "cafeteria", x = -4, z = 16, yield = 2 },
 		{ room = "lab", x = 13, z = -4, yield = 2 },
 		{ room = "control", x = -4, z = 16, yield = 2 },
-		{ room = "dome", x = 14, z = -16, yield = 2 },
+		{ room = "dome", x = 15, z = -4, yield = 2 },
 	},
 	vault = { room = "telescope", x = 0, z = -15 },
 	bonusVault = { room = "gift", x = 15, z = 2 },
 	extracts = { { room = "foyer", x = 0, z = 15 }, { room = "lab", x = 0, z = -15 } },
-	spawnRooms = { "foyer", "rotunda", "gift", "planetarium", "lounge" },
+	spawnRooms = { "rotunda", "foyer", "gift", "planetarium", "lounge" },
 } :: MapDef
 
 Maps.List = { Maps.Glasshouse, Maps.Observatory }
@@ -444,7 +506,7 @@ end
 -- Cell-local (lx, lz) in a room -> world (x, y, z).
 function Maps.toWorld(map: MapDef, room: Room, lx: number, lz: number): (number, number, number)
 	local cx, cz = Maps.cellCenter(map, room.col, room.row)
-	return cx + lx, Maps.floorY(map, room.floor), cz + lz
+	return cx + lx, Maps.floorY(map, room.floor) + (room.rise or 0), cz + lz
 end
 
 function Maps.spotWorld(map: MapDef, spot: Spot | Terminal): (number, number, number)
@@ -457,10 +519,31 @@ end
 function Maps.roomAt(map: MapDef, x: number, y: number, z: number): Room?
 	local col = math.floor((x - map.originX + map.cols * map.cell / 2) / map.cell) + 1
 	local row = math.floor((z - map.originZ + map.rows * map.cell / 2) / map.cell) + 1
+	if row == 0 and col == 2 and z - map.originZ > -map.rows * map.cell / 2 - Maps.HallFrame.apse then
+		row = 1 -- the stair and landing run on past the grid
+	end
 	if col < 1 or col > map.cols or row < 1 or row > map.rows then
 		return nil
 	end
 	local floor = if y >= map.floorHeight - 3 then 1 else 0
+	local cx = Maps.cellCenter(map, col, row)
+	if floor == 1 then
+		for _, room in map.rooms do
+			if room.minX and room.maxX and room.col == col and room.row == row and room.floor == 1 then
+				local lx = x - cx
+				-- Only the galleries themselves are upstairs; the open middle belongs to the hall below.
+				if math.abs(lx) >= Maps.HallFrame.void and lx >= room.minX and lx <= room.maxX then
+					return room
+				end
+			end
+		end
+		if row == 1 and col == 2 then
+			return Maps.room(map, map.hall.room)
+		end
+	end
+	if row == 1 and col == 2 and y > Maps.HallFrame.landingY - 2 then
+		return Maps.room(map, map.hall.landing)
+	end
 	local r = Maps.roomAtCell(map, col, row, floor)
 	if r == nil and floor == 1 then
 		r = Maps.roomAtCell(map, col, row, 0)
@@ -492,6 +575,23 @@ Maps.StairFrame = {
 	bottom = { -17, -15 },
 	top = { 17, -15 },
 	landing = { 17, -5 },
+}
+
+-- Grand hall geometry, local to the hall cell centre (cell 40, open middle, north is -z).
+-- One broad flight climbs to a landing at half height, then two flights double back to the balconies.
+Maps.HallFrame = {
+	flight = 7, -- half width of the central flight
+	bottomZ = -6,
+	landingZ = -22, -- south edge of the landing
+	landingBack = -33, -- the plinth face
+	landingY = 8,
+	void = 12.5, -- balconies and side flights sit between |x| = void and 20
+	topZ = -6, -- side flights reach the balcony here
+	apse = 28, -- how far the hall runs past the grid
+	height = 36,
+	bottom = { 0, -3.5 },
+	turn = { 16.5, -25 },
+	top = { 16.5, -3.5 },
 }
 
 -- Axis-aligned footprint of a stair (ramp + upper hole) in cell-local coordinates.
@@ -577,6 +677,9 @@ end
 
 -- Standing slots around a POI, facing the room centre so walkers never cross the furniture.
 function Maps.poiSlots(p: Poi): { { number } }
+	if p.at then
+		return p.at
+	end
 	local slots = {}
 	local toCenter = math.atan2(-p.z, -p.x)
 	local spread = math.rad(110)
@@ -605,6 +708,8 @@ export type NavRoom = {
 	cy: number,
 	cz: number,
 	slots: { NavSlot },
+	spreadX: number?,
+	spreadZ: number?,
 	neighbors: { number },
 }
 export type Nav = {
@@ -641,7 +746,7 @@ end
 function Maps.buildNav(map: MapDef): Nav
 	local nav: Nav = { map = map, nodes = {}, adj = {}, nextHop = {}, dist = {}, rooms = {}, roomById = {} }
 	for i, room in map.rooms do
-		local x, y, z = Maps.toWorld(map, room, 0, 0)
+		local x, y, z = Maps.toWorld(map, room, room.cx or 0, room.cz or 0)
 		local slots: { NavSlot } = {}
 		for _, p in room.pois do
 			local px, _, pz = Maps.toWorld(map, room, p.x, p.z)
@@ -661,6 +766,8 @@ function Maps.buildNav(map: MapDef): Nav
 			cy = y,
 			cz = z,
 			slots = slots,
+			spreadX = room.spreadX,
+			spreadZ = room.spreadZ,
 			neighbors = {},
 		}
 		nav.rooms[i] = nr
@@ -672,6 +779,12 @@ function Maps.buildNav(map: MapDef): Nav
 		local side = Maps.sideOf(a, b)
 		assert(side, "door rooms are not neighbours: " .. a.id .. "/" .. b.id)
 		local ox, oz = Maps.sideOffset(side, map.cell / 2)
+		local along = door.at or 0
+		if ox == 0 then
+			ox = along
+		else
+			oz = along
+		end
 		local x, y, z = Maps.toWorld(map, a, ox, oz)
 		local n = addNode(nav, x, y, z, a.id, "door")
 		local na, nb = nav.roomById[a.id], nav.roomById[b.id]
@@ -691,14 +804,35 @@ function Maps.buildNav(map: MapDef): Nav
 		local approach = at(lower, f.bottomApproach, "stair")
 		local bottom = at(lower, f.bottom, "stair")
 		local top = at(upper, f.top, "stair")
-		local landing = at(upper, f.landing, "stair")
+		local arrive = at(upper, f.landing, "stair")
 		local nl, nu = nav.roomById[lower.id], nav.roomById[upper.id]
 		link(nav, nl.center, approach)
 		link(nav, approach, bottom)
 		link(nav, bottom, top)
-		link(nav, top, landing)
-		link(nav, landing, nu.center)
+		link(nav, top, arrive)
+		link(nav, arrive, nu.center)
 		neighbor(nl, nu)
+	end
+	local hallRoom = Maps.room(map, map.hall.room)
+	assert(hallRoom, "hall references unknown room")
+	local h = Maps.HallFrame
+	local function hallNode(lx: number, y: number, lz: number, room: string): number
+		local x, base, z = Maps.toWorld(map, hallRoom, lx, lz)
+		return addNode(nav, x, base + y, z, room, "stair")
+	end
+	local foot = hallNode(h.bottom[1], 0, h.bottom[2], hallRoom.id)
+	local stage = nav.roomById[map.hall.landing]
+	local mid = stage.center
+	link(nav, nav.roomById[hallRoom.id].center, foot)
+	link(nav, foot, mid)
+	neighbor(nav.roomById[hallRoom.id], stage)
+	for side, id in { [-1] = map.hall.west, [1] = map.hall.east } do
+		local turn = hallNode(h.turn[1] * side, h.landingY, h.turn[2], hallRoom.id)
+		local top = hallNode(h.top[1] * side, map.floorHeight, h.top[2], id)
+		link(nav, mid, turn)
+		link(nav, turn, top)
+		link(nav, top, nav.roomById[id].center)
+		neighbor(stage, nav.roomById[id])
 	end
 	local n = #nav.nodes
 	for i = 1, n do
