@@ -11,6 +11,8 @@ local Float = require(script.Parent.Float)
 local Page = require(script.Parent.Page)
 
 local Caption = {}
+-- true while the signal tower asks its question: nothing may cover the two answers
+Caption.quiet = false
 local C = Theme.C
 
 local canvas: Frame
@@ -163,6 +165,10 @@ end
 
 -- The one line that tells a new player what to do next, with its key drawn. Pass nil to clear it.
 function Caption.guide(text: string?, keys: { string }?)
+	if Caption.quiet then
+		text = nil
+		keys = nil
+	end
 	local want = (text or "") .. (if keys then table.concat(keys) else "")
 	if want == guideText then
 		return

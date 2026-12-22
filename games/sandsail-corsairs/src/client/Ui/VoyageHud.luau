@@ -9,6 +9,7 @@ local Motion = require(Client.Kit.Motion)
 local Screen = require(Client.Kit.Screen)
 local Sfx = require(Client.Kit.Sfx)
 local Theme = require(Client.Theme)
+local Caption = require(script.Parent.Caption)
 
 local VoyageHud = {}
 VoyageHud.stormy = false
@@ -393,6 +394,7 @@ function VoyageHud.choose(home: boolean)
 		return
 	end
 	offerOn = false
+	Caption.quiet = false
 	actionRow.Visible = true
 	send(if home then "recall" else "pushon")
 	Sfx.play(if home then "turn_home" else "push_on")
@@ -470,12 +472,15 @@ local NEXT = { caravan = "The fat caravan is", home = "The way home opens" }
 local function showOffer(o: any?)
 	if o and not offerOn and os.clock() - offerAt > 2 then
 		offerOn = true
+		Caption.quiet = true
+		Caption.guide(nil)
 		actionRow.Visible = false
 		offerBox.Visible = true
 		Motion.spring(offerBox, { Position = UDim2.new(0.5, 0, 1, -26) }, 3, 0.62)
 		Sfx.play("offer")
 	elseif not o and offerOn then
 		offerOn = false
+		Caption.quiet = false
 		actionRow.Visible = true
 		Motion.tween(offerBox, 0.2, { Position = UDim2.new(0.5, 0, 1, 260) })
 	end
@@ -594,6 +599,10 @@ function VoyageHud.create(canvas: Frame, hooks: Hooks)
 			-- a thumb-sized tag beside the steering pad, not under it
 			autoTag.Size = UDim2.fromOffset(250, 92)
 			autoTag.Position = UDim2.new(0, 306, 1, -214)
+			local label = autoTag:FindFirstChild("Label", true)
+			if label and label:IsA("TextLabel") then
+				label.TextSize = 28
+			end
 		end
 	end)
 end
@@ -855,6 +864,7 @@ function VoyageHud.show(on: boolean)
 		lootNum.Text = "0"
 		stack(0)
 		offerOn = false
+		Caption.quiet = false
 		offerBox.Position = UDim2.new(0.5, 0, 1, 260)
 		dial.Visible = false
 		for i, o in { strip, hullBox, lootBox, timer } :: { GuiObject } do
