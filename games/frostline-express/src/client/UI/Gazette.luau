@@ -227,6 +227,9 @@ local function pay(r: any)
 	if (r.bond or 1) > 1 then
 		table.insert(bits, { "three-people", `{math.floor((r.bond - 1) * 100 + 0.5)}% crew bonus` })
 	end
+	if r.lamp then
+		table.insert(bits, 1, { "eye", if r.lamp.right then `Your lamp found {r.lamp.name}!` else "Your lamp erred" })
+	end
 	if r.drop then
 		table.insert(bits, { "gift-box", r.drop.name .. (if r.drop.mut then ` ({r.drop.mut})` else "") })
 	end
@@ -236,6 +239,7 @@ local function pay(r: any)
 		Look.icon(row, b[1], 22, P.Red, { LayoutOrder = i * 2 })
 		Look.text(row, b[2] .. "   ", 20, INK, {
 			FontFace = Look.Bold,
+			TextSize = 20,
 			Size = UDim2.fromOffset(0, 28),
 			AutomaticSize = Enum.AutomaticSize.X,
 			LayoutOrder = i * 2 + 1,

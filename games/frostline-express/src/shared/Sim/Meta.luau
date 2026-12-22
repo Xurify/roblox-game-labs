@@ -46,6 +46,7 @@ export type Perf = {
 	sabotages: number,
 	legs: number,
 	won: boolean,
+	lamp: boolean?, -- the red lamp hung from the brig pointed at a traitor
 }
 
 export type Unlock = { rank: number, text: string, kind: string, id: string? }
@@ -311,6 +312,7 @@ function Meta.voyageReward(cfg: any, perf: Perf, humans: number): { xp: number, 
 	local xp = perf.clues * M.XpClue
 		+ perf.correctVotes * M.XpCorrectVote
 		+ perf.bounties * M.XpBounty
+		+ (if perf.lamp then M.XpLamp else 0)
 		+ perf.sabotages * M.XpSabotage
 		+ (if perf.won then M.XpWin else M.XpLoss)
 	local embers = M.EmberBase

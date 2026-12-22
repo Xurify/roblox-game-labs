@@ -248,6 +248,13 @@ local function botGoal(state: State, member: Member, index: number): (Vector3, s
 	local kind = member.task
 	if kind and state.t >= member.arriveAt - 3 then
 		if kind == "Patrol" and member.car >= 1 and member.car <= 5 then
+			-- one bot winds the clock; any other on watch here takes a seat of its own
+			for i = 1, index - 1 do
+				local other = state.members[i]
+				if other and other.isBot and other.task == kind and other.car == member.car then
+					return carSpot(member.car, index), nil
+				end
+			end
 			local clock = Layout.watchClock(member.car)
 			return Vector3.new(clock.X, World.FloorY + 3, clock.Z - 2.6), kind
 		end
@@ -612,6 +619,7 @@ local function finishVoyage(state: State)
 				bounties = member.bounties,
 				sabotages = humanSabotages[member.id] or 0,
 				legs = state.leg,
+				lamp = Match.lampTrue(state, member.id),
 			}
 			local file = CaseFile.build(Config, state, member.id)
 			local mark = nil
@@ -624,6 +632,11 @@ local function finishVoyage(state: State)
 				result.file = file
 				result.mark = mark
 				result.won = won
+				local lamp = state.lamps[member.id]
+				local lit = if lamp and not member.traitor then state.byId[lamp.target] else nil
+				if lit then
+					result.lamp = { name = lit.name, right = lit.traitor }
+				end
 			end
 			MatchService.results[player.UserId] = result
 		end
@@ -791,6 +804,25 @@ function MatchService.skipToPhase(target: string)
 		state.phaseEnds = state.t
 	elseif target == "Travel" then
 		Match.enterTravel(state)
+	elseif target == "LeftBehind" then
+		for _, player in Players:GetPlayers() do
+			local m = state.byId[humanId(player)]
+			if m and m.status == "Active" then
+				m.status = "Brig"
+				m.task = nil
+				Match.emit(
+					state,
+					"Ejected",
+					`The crew left {m.name} at the station. {m.name} was innocent.`,
+					m.id,
+					nil,
+					4
+				)
+				teleportPlayer(player, World.brigCenter)
+				break
+			end
+		end
+		Match.enterTravel(state)
 	elseif target == "EndCrew" then
 		Match.finish(state, "Crew", "The brass key turned in the last lock.")
 		lastPhase = "Ended"
@@ -854,6 +886,20 @@ function MatchService.comeBack(player: Player)
 	greet(state, player)
 end
 
+-- Nobody human is left aboard: the last page of the story may be read at once.
+local function allLeftBehind(state: State): boolean
+	if state.phase == "Depot" or state.phase == "Ended" then
+		return false
+	end
+	for _, player in Players:GetPlayers() do
+		local m = state.byId[humanId(player)]
+		if m and m.status == "Active" then
+			return false
+		end
+	end
+	return true
+end
+
 local function snapshotFor(player: Player, state: State): any
 	local meId = humanId(player)
 	local me = state.byId[meId]
@@ -894,6 +940,11 @@ local function snapshotFor(player: Player, state: State): any
 	end
 	for _, entry in crew do
 		entry.votes = tally[entry.id] or 0
+	end
+
+	local lamps = {}
+	for from, lamp in state.lamps do
+		lamps[from] = { leg = lamp.leg, target = lamp.target }
 	end
 
 	local clues = {}
@@ -955,6 +1006,8 @@ local function snapshotFor(player: Player, state: State): any
 		endReason = state.endReason,
 		result = MatchService.results[player.UserId],
 		again = { mine = again[meId] == true, waiting = waiting },
+		lamps = lamps,
+		canSkip = allLeftBehind(state),
 		me = if me
 			then {
 				id = me.id,
@@ -1084,7 +1137,25 @@ local function handleAction(player: Player, kind: any, argA: any, argB: any)
 		MatchService.startVoyage(nil, true)
 		return
 	end
-	if kind == "Ping" and type(argA) == "string" then
+	if kind == "NextTrain" then
+		if member.status ~= "Active" and allLeftBehind(state) then
+			MatchService.rideToEnd(player)
+			MatchService.broadcastSnapshot()
+		end
+		return
+	end
+	-- from the brig, "I suspect" is the red lamp
+	if type(argB) == "string" and kind == "Ping" and argA == "Suspect" and member.status ~= "Active" then
+		kind, argA = "Lamp", argB
+	end
+	if kind == "Lamp" and type(argA) == "string" then
+		local ok, msg = Match.hangLamp(state, member.id, argA)
+		if ok then
+			MatchService.broadcastSnapshot()
+		else
+			Notice:FireClient(player, "Toast", msg)
+		end
+	elseif kind == "Ping" and type(argA) == "string" then
 		if now - (lastPingAt[player] or 0) < 1.2 then
 			return
 		end

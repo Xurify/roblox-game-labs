@@ -37,6 +37,7 @@ Trigger: the whistle, one lit thing (your job's marker) and a voyage that starts
 - **Shapes**: every mesh is written in `src/client/Art/` with `Kit/Mesh`. Rounded, thick, slightly too big. Crew are round-headed toys whose hat is the role and whose coat is the identity.
 - **Interface is railway stationery**: enamel station plate, split-flap clock, tickets, luggage tags, passport, casebook paper, ballots, a newspaper. Serif for voices and names, condensed grotesque for facts, flaps only for the station and the clock. No plain rounded panels. Key names live in key-caps, never in sentences.
 - **Motion**: paper falls, turns and lands with a stamp; doors slide; nothing fades in without a reason. Stamps, tickets and headline land on the beat of the waltz.
+- **Left behind is a part, not a bench**: whoever loses the vote still sees every passenger and the car they are in, and hangs one red lamp a leg on a suspect. The whole train sees it and the bots lean that way (`LampNudge`). A true lamp pays 30 rank points in the paper. When no human is left aboard, `Next train now` plays the rest out at once with a true case file.
 - **Signature moment**: the lantern verdict (`Scenes.leftBehind`): whistle, a held breath, then the lamp turns green or red.
 
 ## Sound

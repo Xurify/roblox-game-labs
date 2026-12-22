@@ -8,7 +8,7 @@ local Config = {
 		FirstRewardSeconds = 30, -- "First Shovel" bonus after the first job
 		DepartureShovels = 3, -- shovels at the depot that send the train off early
 		IntermissionSeconds = 20, -- results screen + hub between voyages
-		SpiritPingEvery = 12, -- a Frost Spirit or brigged player still pings and examines clues
+		SpiritPingEvery = 12, -- pacing spec: how often a left-behind player finds something to do
 	},
 }
 
@@ -51,6 +51,7 @@ Config.Match = {
 	PoisonFoodHit = 20,
 
 	-- sabotage + clues
+	LampNudge = 0.9, -- how far one red lamp from a left-behind player leans the bots
 	SabotageCooldown = 45,
 	SabotageFirstDelay = 100,
 	BotApprehendScore = 9, -- evidence a crew bot needs before tackling a suspect
@@ -333,6 +334,7 @@ Config.Meta = {
 	XpClue = 15,
 	XpCorrectVote = 20,
 	XpBounty = 25,
+	XpLamp = 30, -- your red lamp pointed at a real traitor at the end
 	XpSabotage = 18, -- traitor side
 	XpWin = 60,
 	XpLoss = 25,

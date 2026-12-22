@@ -89,6 +89,8 @@ local function times(n: number): string
 end
 
 -- What one player was up to at the moment of the crime.
+local GONE = "You had been left behind."
+
 local function alibi(cfg: any, state: any, e: any, meId: string): (string, boolean)
 	local at = e.seen[meId]
 	if e.culprit == meId then
@@ -98,7 +100,7 @@ local function alibi(cfg: any, state: any, e: any, meId: string): (string, boole
 		return "You were not aboard yet.", false
 	end
 	if at.status == "Brig" then
-		return "You had been left behind.", false
+		return GONE, false
 	elseif at.status ~= "Active" then
 		return "You were a ghost by then.", false
 	end
@@ -160,6 +162,7 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 
 	local headline: string? = nil
 	local suspected = false
+	local gone = false -- the crew left this reader behind at an earlier stop
 	for leg = 1, stops do
 		local ballot = ballots[leg]
 		local reached = leg <= state.leg
@@ -181,6 +184,7 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 				row.truth = said(e)
 				row.kind = e.kind
 				row.you, row.close = alibi(cfg, state, e, meId)
+				gone = gone or row.you == GONE
 				if row.close and not traitor and not headline then
 					local at = e.seen[meId]
 					local doing = if at.job then DOING[at.job] else nil
@@ -191,7 +195,7 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 				end
 			else
 				row.truth = "The saboteurs lay low."
-				row.you = busy(state, meId, leg)
+				row.you = if gone then GONE else busy(state, meId, leg)
 			end
 		end
 		if ballot then
@@ -209,6 +213,8 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 			elseif choice then
 				row.vote = "You sealed no name."
 				row.verdict = "Skip"
+			elseif gone then
+				row.vote = "You had no vote left."
 			end
 			local out = if ballot.out then state.byId[ballot.out] else nil
 			if out then
@@ -225,6 +231,7 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 				file.hidden += 1
 			end
 		end
+		gone = gone or (ballot ~= nil and ballot.out == meId)
 		table.insert(file.rows, row)
 	end
 	local after = worst[stops + 1]

@@ -123,6 +123,7 @@ export type State = {
 	events: { Event },
 	votes: { [string]: string },
 	accusations: { [string]: { [string]: boolean } },
+	lamps: { [string]: { leg: number, target: string } }, -- who the left-behind are pointing at
 	winner: string?,
 	endReason: string?,
 	aurora: boolean,
@@ -231,6 +232,7 @@ function Match.new(cfg: any, rng: Rng, opts: Options?): State
 		events = {},
 		votes = {},
 		accusations = {},
+		lamps = {},
 		winner = nil,
 		endReason = nil,
 		aurora = o.aurora == true,
@@ -591,7 +593,7 @@ end
 
 function Match.ping(state: State, fromId: string, kind: string, targetId: string?)
 	local from = state.byId[fromId]
-	if not from or from.status == "Brig" then
+	if not from then
 		return
 	end
 	local target = if targetId then state.byId[targetId] else nil
@@ -624,6 +626,40 @@ function Match.ping(state: State, fromId: string, kind: string, targetId: string
 		end
 	end
 	emit(state, "Ping", text, fromId, targetId)
+end
+
+-- Left behind, but not done: a voted-off or frozen human hangs one red lamp per leg on a passenger. The whole
+-- train sees it, and the crew leans that way.
+function Match.hangLamp(state: State, fromId: string, targetId: string): (boolean, string)
+	local from, target = state.byId[fromId], state.byId[targetId]
+	if not from or from.status == "Active" or state.phase == "Ended" or state.phase == "Depot" then
+		return false, "Only the left-behind may hang the red lamp."
+	end
+	if not target or target.id == from.id or target.status ~= "Active" then
+		return false, "Pick someone who is still aboard."
+	end
+	local old = state.lamps[fromId]
+	if old and old.leg == state.leg then
+		return false, "Your lamp is lit. You may move it after the next hearing."
+	end
+	state.lamps[fromId] = { leg = state.leg, target = targetId }
+	for _, m in state.members do
+		if m.isBot and not m.traitor and m.id ~= targetId then
+			m.soft[targetId] = math.min(2, (m.soft[targetId] or 0) + state.cfg.Match.LampNudge)
+		end
+	end
+	emit(state, "Ping", `{from.name} hangs a red lamp on {target.name}!`, fromId, targetId)
+	return true, `Your red lamp burns for {target.name}.`
+end
+
+-- Did the last lamp point at a traitor? nil when no lamp was hung, or when a traitor hung it.
+function Match.lampTrue(state: State, fromId: string): boolean?
+	local lamp, from = state.lamps[fromId], state.byId[fromId]
+	if not lamp or not from or from.traitor then
+		return nil
+	end
+	local target = state.byId[lamp.target]
+	return target ~= nil and target.traitor
 end
 
 -- ---------------------------------------------------------------- traitor actions

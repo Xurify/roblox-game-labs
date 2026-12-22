@@ -13,6 +13,7 @@ local GROUPS: { { any } } = {
 		{ "Next stop", "SkipPhase", "Stop" },
 		{ "Hearing", "SkipPhase", "Hearing" },
 		{ "Travel", "SkipPhase", "Travel" },
+		{ "Vote me off", "SkipPhase", "LeftBehind" },
 		{ "Crew win", "SkipPhase", "EndCrew" },
 		{ "Mutiny win", "SkipPhase", "EndTraitors" },
 		{ "Next voyage", "SkipPhase", "NextVoyage" },

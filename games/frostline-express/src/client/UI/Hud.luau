@@ -413,6 +413,7 @@ local steam = { have = 0, need = Config.Pacing.DepartureShovels }
 
 -- what to do now: the biggest words on the glass after the station board
 local TAG_Y, TAG_W = 138, 420
+local playing, leftOut = false, false
 local function buildTag()
 	tag = Look.plate(
 		canvas,
@@ -529,9 +530,9 @@ local function goalOf(s: any): Goal
 	end
 	local me = s.me
 	if me and me.status == "Brig" then
-		return { icon = "lock-closed", text = "You are in the brig. Signal your suspect to the crew." }
+		return { icon = "lock-closed", text = "Left behind. Hang your red lamp on a suspect." }
 	elseif me and me.status == "Spirit" then
-		return { icon = "moon-with-stars", text = "You are a ghost aboard. Watch, and signal a suspect." }
+		return { icon = "moon-with-stars", text = "You are a ghost. Hang your red lamp on a suspect." }
 	end
 	if s.phase == "Depot" then
 		return {
@@ -769,6 +770,13 @@ local function captions(s: any): (string, string, string)
 end
 
 function Hud.snapshot(s: any)
+	-- left behind: the signal lamp takes the ticket's and the tag's place
+	local out = s.me ~= nil and s.me.status ~= "Active" and s.phase ~= "Ended" and s.phase ~= "Depot"
+	if out ~= leftOut then
+		leftOut = out
+		ticket.Visible = not out
+		tag.Visible = playing and not out
+	end
 	local a, b, c = captions(s)
 	caption.Text = a .. (if s.blizzard then "  -  BLIZZARD" elseif s.aurora then "  -  AURORA NIGHT" else "")
 	nameRow.set(string.sub(b, 1, 16))
@@ -971,6 +979,20 @@ local function step(dt: number)
 			then (hrp.Position - markerPart.Position).Magnitude
 			else (cam.CFrame.Position - markerPart.Position).Magnitude
 		local spot, angle = Track.place(markerPart.Position + Vector3.new(0, 2.2, 0), Vector2.new(60, 40), false)
+		local marks = marker.Parent :: ScreenGui -- its corner is not 0, 0 on a notched phone
+		-- never on top of the job tag (or the ticket, which sits under it on a phone)
+		for _, block in { tag, ticket } do
+			local a, z = block.AbsolutePosition - marks.AbsolutePosition, block.AbsoluteSize
+			if
+				block.Visible
+				and spot.X - 60 < a.X + z.X
+				and spot.X + 60 > a.X
+				and spot.Y - 40 < a.Y + z.Y
+				and spot.Y + 48 > a.Y
+			then
+				spot = Vector2.new(a.X + z.X + 66, spot.Y)
+			end
+		end
 		marker.Position = UDim2.fromOffset(spot.X, spot.Y)
 		markerArrow.Visible = angle ~= nil
 		markerArrow.Rotation = angle or 0
@@ -1008,7 +1030,9 @@ function Hud.shown(on: boolean, now: boolean?)
 		Motion.spring(ticket, { Position = a }, 2.8, 0.78)
 		Motion.spring(bells, { Position = b }, 2.8, 0.78)
 	end
-	tag.Visible = on
+	playing = on
+	tag.Visible = on and not leftOut
+	ticket.Visible = not leftOut
 	slips.Visible = on
 	if not on then
 		marker.Visible = false

@@ -21,6 +21,7 @@ local Title = require(script.Title)
 local Casebook = require(script.Casebook)
 local Vote = require(script.Vote)
 local Signal = require(script.Signal)
+local Lamp = require(script.Lamp)
 local Hub = require(script.Hub)
 local Gazette = require(script.Gazette)
 local Tester = require(script.Tester)
@@ -44,6 +45,7 @@ local function chat(on: boolean)
 end
 
 local function setPlaying(on: boolean)
+	Lamp.shown(on)
 	Hud.shown(on)
 	Prompts.enable(on)
 end
@@ -89,6 +91,7 @@ function UI.start(scenery: any)
 		end)
 		Hud.init()
 		Hud.shown(false, true)
+		Lamp.init()
 		Prompts.init()
 		Scenes.scenery = scenery
 		Scenes.hush = setPlaying
@@ -140,6 +143,7 @@ function UI.applySnapshot(s: any)
 	Hud.badge("Casebook", #s.clues > Casebook.seen)
 	Casebook.snapshot(s)
 	Vote.snapshot(s)
+	Lamp.snapshot(s)
 	if s.phase ~= lastPhase then
 		local first = lastPhase == ""
 		lastPhase = s.phase
