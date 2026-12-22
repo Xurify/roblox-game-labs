@@ -810,8 +810,8 @@ function Hud.snapshot(s: any)
 					d:Destroy()
 				end
 			end
-			if crew then
-				Hud.portrait(portrait, crew, 1.55)
+			if not (crew and Hud.portrait(portrait, crew, 1.55)) then
+				ticketKey = "" -- the figures are still being carved, so ask again with the next snapshot
 			end
 			if not Bus.title then
 				Motion.pop(ticket, 0.25)

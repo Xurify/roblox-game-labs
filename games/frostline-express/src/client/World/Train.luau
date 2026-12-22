@@ -683,7 +683,7 @@ function Train.step(dt: number, speed: number)
 	end
 	local heat = attr("Firebox", 50) / 100
 	if Train.fire then
-		Train.fire.Brightness = (0.2 + 0.5 * heat) * (1 + 0.14 * math.noise(clock * 5, 1))
+		Train.fire.Brightness = (0.16 + 0.3 * heat) * (1 + 0.14 * math.noise(clock * 5, 1))
 	end
 	if Train.flames then
 		Train.flames.Rate = 8 + 34 * heat

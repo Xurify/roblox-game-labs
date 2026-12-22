@@ -205,10 +205,10 @@ function Title.run(progress: () -> number, ready: () -> boolean, dressed: () -> 
 	if loco then
 		Motion.tween(
 			loco,
-			0.5,
-			{ Position = UDim2.new(1.12, 0, 1, -3), ImageTransparency = 1 },
-			Enum.EasingStyle.Quad,
-			Enum.EasingDirection.In
+			0.22,
+			{ Position = UDim2.new(1.05, 0, 1, -3), ImageTransparency = 1 },
+			Enum.EasingStyle.Linear,
+			Enum.EasingDirection.Out
 		)
 	end
 	Sounds.whistle(false)

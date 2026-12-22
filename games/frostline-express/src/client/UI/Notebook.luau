@@ -55,7 +55,11 @@ function Notebook.tonight(c: any): (string?, number)
 	if n == 0 then
 		return nil, 0
 	end
-	return `{if p and p.habit then p.habit else "Odd habit"}, {n}x`, n
+	return `{if p and p.habit then p.habit else "Odd habit"}, {if n == 1
+		then "once"
+		elseif n == 2 then "twice"
+		else n .. " times"}`,
+		n
 end
 
 local function aboard(id: string): any
@@ -108,17 +112,17 @@ local function open(id: string)
 	end
 	local p = Notebook.of(id)
 	photo(page, c, p ~= nil, UDim2.fromOffset(0, 8), UDim2.fromOffset(186, 226), 2)
-	Look.text(page, c.id, 47, INK, {
+	Look.text(page, if p then c.id else "A stranger", 47, INK, {
 		FontFace = Look.Display,
 		Position = UDim2.fromOffset(210, 8),
 		Size = UDim2.fromOffset(250, 58),
 	})
-	Look.text(page, c.known, 25, FADED, {
+	Look.text(page, if p then c.known else "with one odd habit", 25, FADED, {
 		FontFace = Look.Italic,
 		Position = UDim2.fromOffset(212, 66),
 		Size = UDim2.fromOffset(250, 32),
 	})
-	local now = aboard(id)
+	local now = p ~= nil and aboard(id)
 	local where = if now
 		then (if Bus.snap.phase == "Depot" then "Waiting on the platform" else "On this train now")
 		elseif p then "Not on this train"
@@ -132,12 +136,18 @@ local function open(id: string)
 		Size = UDim2.fromOffset(220, 30),
 	})
 	if not p then
-		Look.text(page, "Share a train and this page starts to fill.", 21, INK, {
-			FontFace = Look.Italic,
-			Position = UDim2.fromOffset(0, 262),
-			Size = UDim2.fromOffset(440, 60),
-			TextWrapped = true,
-		})
+		Look.text(
+			page,
+			"Twelve regulars ride this line. Finish a voyage with one and their page starts to fill.",
+			21,
+			INK,
+			{
+				FontFace = Look.Italic,
+				Position = UDim2.fromOffset(0, 262),
+				Size = UDim2.fromOffset(440, 60),
+				TextWrapped = true,
+			}
+		)
 		return
 	end
 	big(page, 0, p.trains, if p.trains == 1 then "train together" else "trains together", INK)

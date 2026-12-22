@@ -67,9 +67,9 @@ local function lighting()
 	grade.TintColor = Color3.fromRGB(255, 249, 240)
 	grade.Parent = Lighting
 	bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.55
+	bloom.Intensity = 0.45
 	bloom.Size = 26
-	bloom.Threshold = 1.15
+	bloom.Threshold = 1.5
 	bloom.Parent = Lighting
 end
 

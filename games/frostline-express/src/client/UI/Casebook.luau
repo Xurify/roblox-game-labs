@@ -205,7 +205,7 @@ local function makeRows(parent: Instance, crew: { any })
 		local mine = Bus.snap.me and c.id == Bus.snap.me.id
 		Look.text(
 			b,
-			c.name .. (if mine then "  (you)" else ""),
+			c.name .. (if mine then ", you" elseif c.role then `, {string.lower(c.role)}` else ""),
 			22,
 			P.Ink,
 			{ FontFace = Look.Bold, Position = UDim2.fromOffset(94, 7), Size = UDim2.fromOffset(250, 26) }
@@ -261,8 +261,7 @@ function refresh()
 		local c = Bus.crew(r.id)
 		if c then
 			r.mark.Visible = picked == r.id
-			r.note.Text = (Notebook.tonight(c))
-				or `{c.coat} coat, {string.lower(c.tread or "")} boots, {c.role or "passenger"}`
+			r.note.Text = (Notebook.tonight(c)) or `{c.coat} coat, {string.lower(c.tread or "")} boots`
 			local n = Casebook.count(c)
 			r.stamp.Visible = c.status ~= "Active" or c.mutineer == true
 			r.stamp.Text = if c.mutineer then "MUTINEER" elseif c.status == "Brig" then "IN BRIG" else "FROZEN"

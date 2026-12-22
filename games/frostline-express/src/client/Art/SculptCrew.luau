@@ -279,8 +279,8 @@ function jobs.hatEngineer()
 end
 function jobs.hatCook()
 	local b = Mesh.new()
-	b:lathe({ V2(0.74, 0), V2(0.78, 0.02), V2(0.76, 0.42), V2(0.7, 0.46) }, 20, CF(0, 0.38, 0.03), grey(0.95))
-	b:blob(V(2.0, 0.95, 1.9), 3, CF(0, 1.1, 0.06), WHITE, function(d: Vector3): number
+	b:lathe({ V2(0.74, 0), V2(0.78, 0.02), V2(0.76, 0.42), V2(0.7, 0.46) }, 20, CF(0, 0.38, 0.03), grey(0.78))
+	b:blob(V(2.0, 0.95, 1.9), 3, CF(0, 1.1, 0.06), grey(0.82), function(d: Vector3): number
 		return 1 + 0.07 * math.sin(math.atan2(d.Z, d.X) * 7) * (1 - math.abs(d.Y))
 	end)
 	b:shade({ low = 0.86, high = 1.02, tint = Color3.fromRGB(150, 170, 220) })

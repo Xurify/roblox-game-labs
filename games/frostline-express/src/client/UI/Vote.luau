@@ -75,7 +75,7 @@ local function build(s: Sheet.Sheet)
 	skip = Look.button(
 		s.body,
 		"slip",
-		{ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -40, 1, -28), Size = UDim2.fromOffset(330, 66) },
+		{ AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -40, 1, -26), Size = UDim2.fromOffset(330, 60) },
 		function()
 			Bus.act("Vote", "skip")
 			Sfx.play("stamp")
