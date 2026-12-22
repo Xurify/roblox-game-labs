@@ -46,6 +46,7 @@ export type Look = {
 	pitch: number?,
 	zoom: number?,
 	spin: number?,
+	sway: number?,
 	dark: boolean?,
 	tint: Color3?,
 }
@@ -89,6 +90,8 @@ function Toy.show(parent: Instance, kind: string, look: Look?): ViewportFrame?
 		pitch = o.pitch or 12,
 		zoom = o.zoom or 1.12,
 		spin = o.spin,
+		sway = o.sway,
+		lightDirection = Vector3.new(0.55, -0.9, 1), -- from over the viewer's shoulder, faces look at -Z
 		light = if o.dark then Color3.fromRGB(40, 30, 60) else Color3.fromRGB(255, 240, 214),
 		ambient = if o.dark then Color3.fromRGB(30, 20, 46) else Color3.fromRGB(150, 138, 176),
 		tint = o.tint,

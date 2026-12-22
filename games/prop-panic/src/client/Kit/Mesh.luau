@@ -12,6 +12,19 @@
 local AssetService = game:GetService("AssetService")
 
 local Mesh = {}
+
+-- Builders share the frame: each asks for a turn, and waits when this frame has done enough.
+Mesh.slice = 0.02
+local frameAt = os.clock()
+game:GetService("RunService").PreSimulation:Connect(function()
+	frameAt = os.clock()
+end)
+function Mesh.turn()
+	while os.clock() - frameAt > Mesh.slice do
+		task.wait()
+	end
+end
+
 Mesh.__index = Mesh
 
 local WHITE = Color3.new(1, 1, 1)
@@ -460,6 +473,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	local limit = cos(math.rad(o.smooth or 35))
 	local tile = o.uv or 4
 	-- The engine allows only 8 live editable meshes, so builds queue here and each one is baked and freed.
+	Mesh.turn()
 	while live >= 6 do
 		task.wait()
 	end

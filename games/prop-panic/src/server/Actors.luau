@@ -541,6 +541,7 @@ function Actors.equipHunter(a: Actor, hat: string?)
 	if a.isBot then
 		return
 	end
+	a.info:SetAttribute("Hat", hat or "")
 	local char, _, root = Actors.character(a)
 	if not (char and root) then
 		return

@@ -13,6 +13,7 @@ local Net = require(Shared:WaitForChild("Net", 10))
 
 local Here = script.Parent
 local Kit = Here.Kit
+local Paint = require(script.Parent.Kit.Paint)
 local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
 local Sound = require(Here.Sound)
@@ -278,10 +279,10 @@ local actions: Hud.Actions = {
 }
 
 -- opening the house ----------------------------------------------------------------
+Paint.budget = 0.02 -- the curtain hides the long frames
 Screen.hideCore()
 Screen.closeChat()
 Sound.start()
-House.start()
 Hud.mount(actions)
 Signs.start()
 Effects.start()
@@ -306,10 +307,15 @@ task.spawn(function()
 		)
 	end, function()
 		begun = true
+		Paint.budget = 0.005
+		task.delay(3, Panels.warm)
 		Hud.show(true)
 		Signs.show(true)
 	end)
 end)
+
+-- the curtain and its letters get their first frames before the house starts building
+task.delay(0.1, House.start)
 
 -- input ------------------------------------------------------------------------------
 local PICKS = {
@@ -569,7 +575,7 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		coolLeft = wait,
 		coins = p and tonumber(p.coins) or 0,
 		level = p and tonumber(p.level) or 1,
-		xp = lv and math.clamp((lv.into or 0) / math.max(1, lv.needed or 1), 0, 1) or 0,
+		xp = lv and math.clamp((lv.into or 0) / math.max(1, lv.need or 1), 0, 1) or 0,
 		nextUp = nextUp,
 		shelf = pegs,
 		aimed = at,

@@ -836,6 +836,7 @@ function HallShapes.get(name: string): MeshPart?
 		return nil
 	end
 	busy[name] = true
+	Mesh.turn()
 	local ok, part = pcall(fn)
 	busy[name] = nil
 	if not ok then

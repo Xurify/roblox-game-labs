@@ -43,6 +43,7 @@ local function cached(key: string, make: () -> MeshPart?): MeshPart?
 		return shapes[key]
 	end
 	pending[key] = true
+	Mesh.turn()
 	local ok, part = pcall(make)
 	pending[key] = nil
 	if ok and part then
@@ -250,12 +251,12 @@ local function furnitureTags()
 			local base = p.CFrame * CF(0, -p.Size.Y / 2, 0)
 			place(template, base, keep, 1, nil, true)
 			-- things that glow
-			local spot: Vector3?, color, range, power = nil, RGB(255, 150, 70), 18, 1.8
+			local spot: Vector3?, color, range, power = nil, RGB(255, 150, 70), 16, 0.7
 			if name == "Stove" then
 				spot = (base * CF(0, 3, p.Size.Z / 2 + 1.6)).Position
 			elseif name == "Fireplace" then
 				spot = (base * CF(0, 3.4, p.Size.Z / 2 + 1.8)).Position
-				range, power = 26, 2.4
+				range, power = 24, 0.95
 			elseif name == "Boiler" then
 				spot = (base * CF(0, 3.6, p.Size.Z / 2 + 1.6)).Position
 			end
@@ -364,7 +365,7 @@ function Rooms.start()
 					)
 				) :: Part
 				local l = Instance.new("SpotLight")
-				l.Angle, l.Range, l.Brightness, l.Color = 74, 30, 2.2, RGB(168, 156, 255)
+				l.Angle, l.Range, l.Brightness, l.Color = 74, 30, 1.5, RGB(168, 156, 255)
 				l.Parent = lamp
 				keep(Lamps.add(l, at, false))
 			end
@@ -414,7 +415,7 @@ function Rooms.start()
 		local l = Instance.new("PointLight")
 		l.Range = 38
 		local isNight = night ~= nil and night.night
-		l.Brightness = if isNight then 0.95 else 1.2
+		l.Brightness = if isNight then 0.7 else 0.8
 		l.Color = if isNight then RGB(206, 180, 255) else RGB(255, 206, 136)
 		l.Parent = holder
 		if source then

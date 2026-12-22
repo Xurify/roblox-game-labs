@@ -24,7 +24,8 @@ local Events = Deps.Events
 local Shop = {}
 
 local tradeRng = Deps.Rng.new(os.time() % 100000 + 91)
-local pendingOffers: { [number]: { id: number, fromUserId: number, fromName: string, give: string, ask: string } } = {}
+local pendingOffers: { [number]: { id: number, fromUserId: number, toUserId: number, fromName: string, give: string, ask: string } } =
+	{}
 local nextOfferId = 0
 
 -- Rotating bot trader inventory so solo players can trade skins immediately.
@@ -95,7 +96,9 @@ function Shop.buildState(player: Player): { [string]: any }?
 	local botInv = botTraderInventory()
 	local myOffers = {}
 	for _, o in pendingOffers do
-		table.insert(myOffers, o)
+		if o.toUserId == player.UserId then
+			table.insert(myOffers, o)
+		end
 	end
 	local otherPlayers = {}
 	for _, pl in Players:GetPlayers() do
@@ -343,6 +346,7 @@ function Shop.handle(player: Player, action: string, payload: any): (boolean, st
 		pendingOffers[nextOfferId] = {
 			id = nextOfferId,
 			fromUserId = player.UserId,
+			toUserId = targetPlayer.UserId,
 			fromName = player.DisplayName,
 			give = give,
 			ask = ask,
@@ -353,7 +357,7 @@ function Shop.handle(player: Player, action: string, payload: any): (boolean, st
 	elseif action == "tradeAccept" then
 		local offerId = tonumber(data.offerId)
 		local offer = offerId and pendingOffers[offerId]
-		if offer == nil then
+		if offer == nil or offer.toUserId ~= player.UserId then
 			return false, "Offer expired", nil
 		end
 		local fromPlayer = Players:GetPlayerByUserId(offer.fromUserId)
@@ -376,8 +380,9 @@ function Shop.handle(player: Player, action: string, payload: any): (boolean, st
 		return ok, why, Shop.buildState(player)
 	elseif action == "tradeDecline" then
 		local offerId = tonumber(data.offerId)
-		if offerId then
-			pendingOffers[offerId] = nil
+		local offer = offerId and pendingOffers[offerId]
+		if offer and offer.toUserId == player.UserId then
+			pendingOffers[offerId :: number] = nil
 		end
 		return true, "Declined", Shop.buildState(player)
 	elseif action == "selectMap" then

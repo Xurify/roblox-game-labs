@@ -877,6 +877,7 @@ function Props.get(kind: string): MeshPart?
 		return templates[kind]
 	end
 	waiting[kind] = {}
+	Mesh.turn()
 	local ok, part = pcall(function(): MeshPart?
 		local b = Mesh.new()
 		make(b)

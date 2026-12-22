@@ -264,6 +264,92 @@ local function sculpt(name: string): { [string]: MeshPart }
 	return out
 end
 
+-- Party pieces he wears over the stovepipe hat, sculpted in head space.
+local hats: { [string]: MeshPart } = {}
+local function hatOf(id: string): MeshPart?
+	if hats[id] then
+		return hats[id]
+	end
+	local b = Mesh.new()
+	local options: any = { smooth = 60, material = FACE, name = "Hat" }
+	if id == "Antlers" then
+		for _, side in { -1, 1 } do
+			local bone = RGB(214, 170, 124)
+			local root = V3(side * 1, 2.9, 0.1)
+			local a, c = V3(side * 2.1, 3.7, 0), V3(side * 2.5, 5.1, 0.1)
+			b:tube(Mesh.curve({ root, a, c, V3(side * 2, 6.2, 0.1) }, 6), 0.2, 7, bone)
+			b:tube({ a, V3(side * 3.1, 4.4, -0.1) }, 0.15, 6, bone)
+			b:tube({ c, V3(side * 3.2, 5.9, 0) }, 0.13, 6, bone)
+			b:blob(V3(0.5, 0.5, 0.5), 2, CF(side * 3.1, 4.45, -0.1), CORAL)
+		end
+	elseif id == "Halo" then
+		b:tube(Mesh.ring(CF(0.4, 5.6, 0) * ANG(math.pi / 2 + 0.16, 0, 0), 3, 3, 28, 1), 0.17, 8, RGB(255, 226, 130))
+		options.material = Enum.Material.Neon
+	elseif id == "Crown" then
+		b:lathe({ V2(1.24, 0), V2(1.36, 0.1), V2(1.42, 0.8), V2(1.3, 0.82) }, 20, CF(0.1, 2.5, 0), BUTTER)
+		for i = 0, 6 do
+			local a = i / 7 * math.pi * 2
+			b:blob(
+				V3(0.5, 1.1, 0.3),
+				2,
+				CF(0.1 + cos(a) * 1.4, 3.5, sin(a) * 1.4) * ANG(0, -a + math.pi / 2, 0),
+				BUTTER
+			)
+			b:blob(V3(0.34, 0.34, 0.34), 2, CF(0.1 + cos(a) * 1.44, 4.12, sin(a) * 1.44), CORAL)
+		end
+	elseif id == "Lantern" then
+		b:tube(Mesh.curve({ V3(0.2, 4.4, 0), V3(0.8, 6, -0.6), V3(1.4, 5.9, -2), V3(1.4, 5, -2.5) }, 6), 0.1, 6, BRASS)
+		b:lathe(
+			{ V2(0.2, 0.7), V2(0.62, 0.4), V2(0.62, -0.5), V2(0.3, -0.72) },
+			12,
+			CF(1.4, 4.3, -2.5),
+			RGB(150, 255, 206)
+		)
+		options.material = Enum.Material.Neon
+	else
+		return nil
+	end
+	local p = b:build(options)
+	if p then
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Anchored, p.CastShadow = false, false, false, true, false
+		hats[id] = p
+	end
+	return p
+end
+
+-- A still figure of him for the menu.
+function Collector.figure(suit: string, hat: string?): Model
+	local parts = sculpt(suit)
+	local model = Instance.new("Model")
+	local function put(t: MeshPart?, cf: CFrame)
+		if t then
+			local p = t:Clone()
+			p.CFrame = cf * CF(t:GetAttribute("Offset") :: Vector3)
+			p.Parent = model
+		end
+	end
+	local hip = CF(0, 4.05, 0)
+	put(parts.Skirt, hip)
+	local torso = hip * CF(0, 0.2, 0) * ANG(-0.1, 0, 0)
+	put(parts.Torso, torso)
+	local head = torso * CF(0, 3.42, -0.1) * ANG(-0.04, -0.12, 0.1)
+	put(parts.Head, head)
+	if hat and hat ~= "" then
+		put(hatOf(hat), head)
+	end
+	local armL = torso * CF(-1.45, 2.75, 0) * ANG(1.05, 0, -0.2)
+	put(parts.Arm, armL)
+	local hang = CF((armL * CF(0, -3.45, -0.25)).Position)
+	put(parts.Lantern, hang)
+	put(parts.Glass, hang)
+	local armR = torso * CF(1.45, 2.75, 0) * ANG(0.32, 0, 0.16)
+	put(parts.Arm, armR)
+	put(parts.Mallet, armR * CF(0, -3.3, -0.2) * ANG(1.15, 0, 0))
+	put(parts.Boot, CF(-0.62, 0, 0) * ANG(0, 0.12, 0))
+	put(parts.Boot, CF(0.62, 0, 0) * ANG(0, -0.12, 0))
+	return model
+end
+
 export type Rig = {
 	id: string,
 	act: string,
@@ -317,11 +403,22 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			p.CFrame = cf * CF((p:GetAttribute("Offset") :: Vector3) * scale)
 		end
 	end
+	local first = info(id)
+	local worn = first and first:GetAttribute("Hat")
+	if type(worn) == "string" and worn ~= "" then
+		local t = hatOf(worn)
+		if t then
+			local p = t:Clone()
+			p.Size = t.Size * scale
+			p.Parent = folder
+			bits.Hat = p
+		end
+	end
 	local glass = bits.Glass
 	local lamp = Instance.new("PointLight")
 	lamp.Color = s.light
-	lamp.Range = 26
-	lamp.Brightness = 1.5
+	lamp.Range = 18
+	lamp.Brightness = 0.55
 	lamp.Shadows = false
 	lamp.Parent = glass
 	-- the sweeping beam: a real spotlight and a soft visible cone of dust
@@ -334,7 +431,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 	spot.Color = s.light
 	spot.Range = 52
 	spot.Angle = 52
-	spot.Brightness = 3.4
+	spot.Brightness = 1.5
 	spot.Shadows = true
 	spot.Face = Enum.NormalId.Front
 	spot.Parent = eyePart
@@ -483,6 +580,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 				tilt * (0.4 + lean * 0.6) + sin(t * 8) * 0.25 * dizzy
 			)
 		put("Head", head)
+		put("Hat", head)
 		-- left arm holds the lantern out; it lags behind him and swings
 		local armL = torso
 			* CF(-1.45 * scale, 2.75 * scale, 0)
@@ -520,7 +618,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			else CFrame.lookAt(hang.Position, hang.Position + (feet * ANG(-0.12, headYaw * 0.8, 0)).LookVector)
 		eyePart.CFrame = aim * CF(0, -1.6 * scale, 0)
 		beam.Enabled = not stunned
-		lamp.Brightness = 1.5 + sin(t * 11) * 0.1 + sin(t * 5.3) * 0.12
+		lamp.Brightness = 0.55 + sin(t * 11) * 0.05 + sin(t * 5.3) * 0.06
 		Critters.hunters[id] = CFrame.lookAt(rig.at.Position, rig.at.Position + rig.at.LookVector)
 	end)
 

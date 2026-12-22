@@ -6,6 +6,7 @@
 -- Or paint anything per pixel: Paint.image(128, 128, function(x, y) return r, g, b, a end)  (all 0..1)
 -- Painting yields (roughly 0.1 s for 360x200). Identical plates are cached. Client only.
 local AssetService = game:GetService("AssetService")
+local RunService = game:GetService("RunService")
 
 local Paint = {}
 
@@ -61,9 +62,19 @@ function Paint.roundBox(x: number, y: number, hw: number, hh: number, r: number)
 end
 local roundBox = Paint.roundBox
 
+-- Every painter shares one slice of each frame, so forty plates at once cost no more than one.
+Paint.budget = 0.007
+local spent = 0
+RunService.Heartbeat:Connect(function()
+	spent = 0
+end)
+
 -- Runs fn for each pixel and bakes the result to Content. nil if the engine refuses.
 function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number, number, number, number)): Content?
 	local buf = buffer.create(w * h * 4)
+	while spent > Paint.budget do
+		task.wait()
+	end
 	local clock = os.clock()
 	for y = 0, h - 1 do
 		for x = 0, w - 1 do
@@ -74,8 +85,13 @@ function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number
 			buffer.writeu8(buf, i + 2, clamp(b, 0, 1) * 255)
 			buffer.writeu8(buf, i + 3, clamp(a, 0, 1) * 255)
 		end
-		if os.clock() - clock > 0.008 then
-			task.wait()
+		local now = os.clock()
+		spent += now - clock
+		clock = now
+		if spent > Paint.budget then
+			repeat
+				task.wait()
+			until spent <= Paint.budget
 			clock = os.clock()
 		end
 	end
@@ -95,6 +111,7 @@ function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number
 end
 
 local cache: { [string]: Plate } = {}
+local busy: { [string]: boolean } = {}
 
 local function keyOf(o: Options): string
 	local parts = {}
@@ -111,6 +128,13 @@ function Paint.plate(o: Options): Plate
 	if hit then
 		return hit
 	end
+	if busy[key] then
+		while busy[key] do
+			task.wait()
+		end
+		return cache[key]
+	end
+	busy[key] = true
 	local look, shape = o.look or "plain", o.shape or "round"
 	local shadow = o.shadow or 8
 	local pad = shadow + (if shape == "torn" or shape == "brush" then 6 else 1)
@@ -285,6 +309,7 @@ function Paint.plate(o: Options): Plate
 		color = o.color,
 	}
 	cache[key] = plate
+	busy[key] = nil
 	return plate
 end
 

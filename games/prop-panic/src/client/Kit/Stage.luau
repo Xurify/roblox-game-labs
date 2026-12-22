@@ -12,6 +12,8 @@ export type Options = {
 	roll: number?, -- tilts the picture; 45 suits swords and tools
 	zoom: number?, -- 1 = whole subject just fits; 1.3 = closer
 	spin: number?, -- degrees per second
+	sway: number?, -- turns gently this many degrees each way instead
+	lift: number?, -- aims this share of the height above the middle, for portraits
 	light: Color3?,
 	ambient: Color3?,
 	lightDirection: Vector3?,
@@ -50,7 +52,7 @@ function Stage.show(parent: Instance, subject: Instance, options: Options?): Vie
 	local far = size.Magnitude / 2 / math.sin(math.rad(12)) / (o.zoom or 1)
 	local pitch, roll = math.rad(o.pitch or 15), math.rad(o.roll or 0)
 	local function aim(yaw: number)
-		camera.CFrame = CFrame.new(box.Position)
+		camera.CFrame = CFrame.new(box.Position + Vector3.new(0, size.Y * (o.lift or 0), 0))
 			* CFrame.Angles(0, yaw, 0)
 			* CFrame.Angles(-pitch, 0, 0)
 			* CFrame.new(0, 0, far)
@@ -60,14 +62,20 @@ function Stage.show(parent: Instance, subject: Instance, options: Options?): Vie
 	aim(yaw)
 	view.Parent = parent
 	local rate = o.spin
-	if rate then
+	local sway = o.sway
+	if rate or sway then
+		local clock = 0
 		local link: RBXScriptConnection
 		link = RunService.RenderStepped:Connect(function(dt)
 			if not view:IsDescendantOf(game) then
 				link:Disconnect()
 			elseif view.AbsoluteSize.X > 0 and view.Visible then
-				yaw += math.rad(rate) * dt
-				aim(yaw)
+				clock += dt
+				if sway then
+					aim(yaw + math.rad(sway) * math.sin(clock * 0.9))
+				else
+					aim(yaw + math.rad(rate or 0) * clock)
+				end
 			end
 		end)
 	end

@@ -3,6 +3,7 @@
 local UserInputService = game:GetService("UserInputService")
 
 local Kit = script.Parent.Parent.Kit
+local Mesh = require(Kit.Mesh)
 local Motion = require(Kit.Motion)
 local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
@@ -86,7 +87,7 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 		folds[if side < 0 then 1 else 2] = c
 	end
 
-	local board = Felt.box(gui, "Logo", off(1200, 520), scl(0.5, 0.42), V2(0.5, 0.5))
+	local board = Felt.box(gui, "Logo", off(1200, 520), scl(0.37, 0.4), V2(0.5, 0.5))
 	board.ZIndex = 5
 	local fit = Instance.new("UIScale")
 	fit.Scale = math.min(view.X / 1300, view.Y / 700)
@@ -94,12 +95,12 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 	local letters: { Letter } = {}
 	local n = 0
 	for row, word in WORDS do
-		local size = if row == 1 then 214 else 236
-		local gap = if row == 1 then 176 else 184
+		local size = if row == 1 then 250 else 290
+		local gap = if row == 1 then 150 else 166
 		for i = 1, #word do
 			n += 1
 			local x = (i - (#word + 1) / 2) * gap
-			local y = (row - 1.5) * 220 + math.sin(n * 1.9) * 12
+			local y = (row - 1.5) * 212 + math.sin(n * 1.9) * 12
 			local tilt = math.sin(n * 2.4) * 8
 			local l = letter(board, string.sub(word, i, i), DYE[(n - 1) % #DYE + 1], size, 5 + n)
 			l.Rotation = tilt
@@ -135,26 +136,24 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 			end
 		end
 	end
-	local line = Felt.text(board, "Hide in plain sight. Hold very still.", 38, Felt.Cream, {
+	local line = Felt.box(board, "Tagline", off(660, 74), UDim2.new(0.5, 0, 1, -16), V2(0.5, 0))
+	line.ZIndex = 20
+	Felt.ribbon(line, 660, 74, Felt.Violet)
+	Felt.text(line, "Hide in plain sight. Hold very still.", 34, Felt.Cream, {
 		font = Felt.Hand,
-		outline = Felt.Night,
-		thick = 4,
-		size = off(900, 48),
-		position = UDim2.new(0.5, 0, 1, -8),
-		anchor = V2(0.5, 0),
+		size = UDim2.new(1, -90, 1, -14),
+		position = off(45, 3),
+		z = 22,
 	})
-	line.TextTransparency = 1
-	local lineStroke = line:FindFirstChildOfClass("UIStroke")
-	if lineStroke then
-		lineStroke.Transparency = 1
-	end
+	local lineSize = Motion.scaleOf(line)
+	lineSize.Scale = 0
 
 	-- slow walk through the hall
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
 	local t0 = os.clock()
 	local handing = false
-	local from, to = CFrame.lookAt(V3(-24, 25, -34), V3(4, 21, 70)), CFrame.lookAt(V3(-3, 13, -30), V3(1, 19, 70))
+	local from, to = CFrame.lookAt(V3(-26, 26, -36), V3(30, 20, 70)), CFrame.lookAt(V3(-14, 13, -30), V3(30, 20, 70))
 	local rig: RBXScriptConnection
 	rig = game:GetService("RunService").RenderStepped:Connect(function()
 		if handing then
@@ -197,10 +196,9 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 	Sfx.play("page")
 	Motion.tween(folds[1], 0.9, { Position = scl(-0.56, -0.02) }, Enum.EasingStyle.Cubic, Enum.EasingDirection.InOut)
 	Motion.tween(folds[2], 0.9, { Position = scl(1.56, -0.02) }, Enum.EasingStyle.Cubic, Enum.EasingDirection.InOut)
-	Motion.tween(line, 0.5, { TextTransparency = 0 })
-	if lineStroke then
-		Motion.tween(lineStroke, 0.5, { Transparency = 0 })
-	end
+	task.delay(0.35, function()
+		Motion.spring(lineSize, { Scale = 1 }, 4, 0.6)
+	end)
 	local open = os.clock()
 	skipped = false
 	while not skipped and os.clock() - open < 3.4 do
@@ -213,10 +211,8 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 			Motion.spring(l.root, { Position = l.goal - off(0, 900) }, 2.4, 1)
 		end)
 	end
-	Motion.tween(line, 0.2, { TextTransparency = 1 })
-	if lineStroke then
-		Motion.tween(lineStroke, 0.2, { Transparency = 1 })
-	end
+	Motion.tween(lineSize, 0.2, { Scale = 0 })
+	Mesh.slice = 0.007
 	-- hand the camera to the player
 	handing = true
 	rig:Disconnect()

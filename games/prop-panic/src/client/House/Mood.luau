@@ -42,8 +42,8 @@ local LOOKS: { [string]: Look } = {
 	},
 	hide = {
 		ambient = RGB(100, 82, 146),
-		brightness = 1.2,
-		exposure = 0.02,
+		brightness = 0.9,
+		exposure = -0.05,
 		density = 0.2,
 		haze = 0.8,
 		air = RGB(150, 128, 214),
@@ -55,8 +55,8 @@ local LOOKS: { [string]: Look } = {
 	},
 	hunt = {
 		ambient = RGB(98, 80, 148),
-		brightness = 1.2,
-		exposure = 0.08,
+		brightness = 0.8,
+		exposure = -0.12,
 		density = 0.26,
 		haze = 1.2,
 		air = RGB(130, 108, 200),
@@ -159,7 +159,7 @@ function Mood.start()
 	grade = make("ColorCorrectionEffect", "HouseGrade")
 	bloom = make("BloomEffect", "HouseBloom")
 	bloom.Size = 24
-	bloom.Threshold = 1.6
+	bloom.Threshold = 1.9
 	apply(LOOKS.hall, 0)
 	task.spawn(function()
 		Sky.paint({

@@ -6,17 +6,25 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild
 local Names = {}
 
 local TOYS: { [string]: string } = {
-	RubberDuck = "Rubber Duck",
-	AlarmClock = "Alarm Clock",
-	RetroTV = "Television",
-	Bust = "Marble Cat",
-	PottedPlant = "Potted Plant",
-	WoodenHorse = "Rocking Horse",
-	TeddyBear = "Teddy Bear",
+	Barrel = "Pickle Barrel",
+	Crate = "Toy Crate",
+	Lamp = "Reading Lamp",
+	Plant = "Potted Plant",
+	Bucket = "Sand Bucket",
 	Cone = "Party Hat",
+	Ball = "Beach Ball",
+	Books = "Story Books",
+	Pot = "Cooking Pot",
+	Clock = "Mantel Clock",
+	Tv = "Television",
+	Bin = "Waste Bin",
+	Teddy = "Teddy Bear",
+	Blocks = "Letter Blocks",
+	Drum = "Tin Drum",
 	Toolbox = "Sewing Box",
 	Tire = "Pool Ring",
 	PaintCan = "Thread Spool",
+	Bust = "Marble Cat",
 }
 function Names.toy(kind: string): string
 	return TOYS[kind] or (string.gsub(kind, "(%l)(%u)", "%1 %2"))
@@ -29,6 +37,12 @@ function Names.skin(id: string): string
 		end
 	end
 	return id
+end
+
+local DANCES: { [string]: string } =
+	{ Wobble = "Wobble", Spin = "Spinning Top", Moonwalk = "Moonwalk", Dance = "Teapot Dance" }
+function Names.dance(id: string): string
+	return DANCES[id] or id
 end
 
 function Names.reward(level: number): string?
