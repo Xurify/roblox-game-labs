@@ -260,6 +260,7 @@ local function step()
 			shot = shot:Lerp(fresh, ease)
 			push = push:Lerp(along, ease)
 		end
+		local frameTime = math.min(now - tick0, 0.1)
 		tick0 = now
 		if rig then
 			local him = rig.at.Position
@@ -284,11 +285,14 @@ local function step()
 		else
 			if relief == 0 then
 				relief = now
+				-- he straightens up: widen and tilt with him, so his head stays in the picture
+				Motion.setFov(62, 0.55)
 				Critters.bump(c.model, 5)
 				if now - sneezed > 1.5 then
 					Signs.float(prop + V3(0, 3.4, 0), "Phew", Color3.fromRGB(255, 244, 224), nil, 34)
 				end
 			end
+			shot = shot:Lerp(shot * CFrame.Angles(math.rad(3), 0, 0), 1 - math.exp(-3 * frameTime))
 			Critters.drama = { open = 1.3, size = 1.15, shake = 0 }
 			if now - relief > 0.75 then
 				leave()
