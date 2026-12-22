@@ -39,7 +39,8 @@
 - Economy, 28 days: the casual player is at gear score 64 and renown 13 on day 28 with goals left; the heavy player owns every module on day 19.
 - Studio runs with a driver: signal tower to last page 1.0 s; last page to sailing again 0.44 s; from a wreck, sailing back 0.10 s after the press; cargo reclaimed after 15.3 s. The number on the page matched the server's in all three endings (120, 420, 420).
 - Two players in one server: 0 script errors, both players see each other.
-PHONELINE
+- Phone (iPhone XR in the simulator): the whole loop ran, 0 script errors, 61 fps at the end. Page and server matched at 120, 420 and 860; cargo reclaimed and the rival beaten (1:1). The driver used keys, so the touch controls were not played by touch.
+- Latest desktop fight run: 0 script errors, 56 fps at the end; the kill camera stays until the enemy hull is down.
 
 ## 5. Self-scores
 | Area | Score | Evidence |
