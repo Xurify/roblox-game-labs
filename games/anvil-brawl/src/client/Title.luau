@@ -167,7 +167,7 @@ function Title.run(play: () -> ())
 
 	local logo = UI.group(gui, UDim2.fromOffset(1000, 420), UDim2.fromScale(0.5, 0.45), V2(0.5, 0.5))
 	logo.ZIndex = 6
-	Screen.autoScale(logo, 0.95)
+	Screen.autoScale(logo, 0.62)
 	local word1 = UI.group(logo, UDim2.fromOffset(700, 180), UDim2.fromScale(0.5, 0), V2(0.5, 0))
 	local word2 = UI.group(logo, UDim2.fromOffset(860, 220), UDim2.new(0.5, 0, 0, 176), V2(0.5, 0))
 	local w1 = { 118, 122, 116, 66, 96 }

@@ -867,11 +867,13 @@ local function build()
 	for i, id in Config.PartOrder do
 		drawer(holder, id, i)
 	end
-	forgeBtn = UI.hot(bench, "Forge it", UDim2.fromOffset(280, 104), function()
+	-- The seat carries the screen scale: a button's own scale belongs to its press animation.
+	local seat = UI.group(bench, UDim2.fromOffset(280, 104), UDim2.new(1, -28, 1, -36), V2(1, 1))
+	Screen.autoScale(seat, 0.62)
+	forgeBtn = UI.hot(seat, "Forge it", UDim2.fromScale(1, 1), function()
 		Forge.strike()
-	end, { px = 44, key = "Enter", pos = UDim2.new(1, -28, 1, -36), anchor = V2(1, 1), note = -5, quiet = true })
+	end, { px = 44, key = "Enter", note = -5, quiet = true })
 	forgeBtn.root.Name = "ForgeIt"
-	Screen.autoScale(forgeBtn.root, 0.62)
 	Screen.onLayout(function()
 		local k = Screen.scale() * (if Screen.compact() then 0.62 else 1)
 		local room = Screen.viewport().X / k - 28 - 280 - 20
@@ -891,21 +893,25 @@ local function build()
 		Forge.close()
 	end, { icon = "circle-x", px = 30, pos = UDim2.new(1, 0, 0, 4), anchor = V2(1, 0) })
 	out.root.Name = "CloseForge"
-	local back = UI.cold(layer, "Undo", UDim2.fromOffset(132, 56), function()
+	local wide = UI.desktop()
+	local undoSeat = UI.group(layer, UDim2.fromOffset(if wide then 132 else 74, 56), UDim2.new())
+	Screen.autoScale(undoSeat)
+	local back = UI.cold(undoSeat, "Undo", UDim2.fromScale(1, 1), function()
 		local last = table.remove(undo)
 		if last and not busy then
 			parts = last
 			refresh()
 		end
-	end, { icon = "arrow-rotate-left", px = 22, pos = UDim2.new(0, 28, 0.44, 0), anchor = V2(0, 0) })
+	end, { icon = if wide then "arrow-rotate-left" else nil, px = 22 })
 	back.root.Name = "Undo"
-	Screen.autoScale(back.root, 0.62)
 	Screen.onLayout(function()
-		local k = Screen.scale() * (if Screen.compact() then 0.56 else 1)
-		local home = UDim2.new(0, 28, 0.44, (196 + 18) * k)
-		groups.undo = { root = back.root, home = home, off = home - UDim2.fromOffset(260, 0) }
+		-- under the scales, or on a phone in the gap between the scales and the slate, clear of the drawers
+		local home = if Screen.compact()
+			then UDim2.new(0, 178, 0.44, -28)
+			else UDim2.new(0, 28, 0.44, (196 + 18) * Screen.scale())
+		groups.undo = { root = undoSeat, home = home, off = home - UDim2.fromOffset(280, 0) }
 		if isOpen then
-			back.root.Position = home
+			undoSeat.Position = home
 		end
 	end)
 end

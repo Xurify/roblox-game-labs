@@ -696,12 +696,10 @@ function Hud.start()
 	Screen.hideCore()
 	Screen.closeChat()
 	layer = UI.screen("Hud", 5)
-	local compact = Screen.compact()
-	local bar = Screen.topbar()
 
 	-- what to do next -------------------------------------------------------------------------
-	goalBox = UI.group(layer, UDim2.fromOffset(480, 54), UDim2.fromOffset(18, if compact then bar.h + 4 else 72))
-	Screen.autoScale(goalBox, 0.8)
+	goalBox = UI.group(layer, UDim2.fromOffset(480, 54), UDim2.fromOffset(18, 72))
+	Screen.autoScale(goalBox, 0.72)
 	goalTag = UI.plate(goalBox, "bone", UDim2.fromOffset(300, 54))
 	goalIcon = UI.group(goalTag, UDim2.fromOffset(56, 52))
 	goalLabel = UI.label(goalTag, "", 24, Color3.fromRGB(84, 34, 26), {
@@ -738,7 +736,7 @@ function Hud.start()
 	cashBtn.root.Visible = false
 	local menuBtn = UI.cold(
 		right,
-		if compact then "" else "Menu",
+		if UI.desktop() then "Menu" else "",
 		UDim2.fromOffset(if UI.desktop() then 132 else 60, 46),
 		function()
 			Hud.openPanel("fight")
@@ -802,6 +800,9 @@ function Hud.start()
 	local top = UI.group(layer, UDim2.fromOffset(640, 110), UDim2.fromScale(0.5, 0), V2(0.5, 0))
 	Screen.autoScale(top, 0.72)
 	eventTag = UI.plate(top, "tag", UDim2.fromOffset(290, 46), UDim2.new(0.5, 0, 0, 12), V2(0.5, 0))
+	Screen.onLayout(function() -- a phone has less room between Roblox's buttons and the purse
+		eventTag.Position = UDim2.new(0.5, if Screen.compact() then -48 else 0, 0, 12)
+	end)
 	eventIcon = UI.group(eventTag, UDim2.fromOffset(44, 40))
 	eventLabel = UI.label(
 		eventTag,
