@@ -185,6 +185,8 @@ end
 
 function Meta.applyBotLook(f: Fighter, index: number)
 	local list = Config.BotCrews
+	-- the same character always wears the same colours
+	index = table.find(Config.BotNames, f.name) or index
 	local crew = list[((index - 1) % #list) + 1]
 	Fighters.applyLook(f, {
 		crewTag = crew.tag,
@@ -313,6 +315,10 @@ function Meta.snapshot(player: Player): any
 		layers = layers,
 		streakDays = p.streakDays,
 		winStreak = p.winStreak,
+		bestStreak = p.bestStreak,
+		bestRally = p.bestRally,
+		feud = p.feud,
+		stickers = p.stickers,
 		aura = aura and aura.name or nil,
 		owned = p.owned,
 		equipped = p.equipped,
@@ -371,6 +377,11 @@ function Meta.load(player: Player)
 	if roll.newWeek then
 		Net.toast(player, `New week: {WorldClock.remix().name}`, "info")
 	end
+	local fd = p.feud
+	if fd and p.roundsPlayed > 0 and string.sub(fd.key, 1, 1) == "b" then
+		-- one line about what is still open; nothing to say if nothing is
+		Net.toast(player, `{fd.name} is on the roof. You {fd.me}, {fd.name} {fd.them}`, "info")
+	end
 	Meta.applyCosmetics(player)
 	Meta.sync(player)
 end
@@ -421,6 +432,7 @@ function Meta.recordRound(
 		specialKos: number,
 		coplay: number,
 		ranked: boolean,
+		rally: number,
 	}
 ): any
 	local p = Meta.get(player)
@@ -430,11 +442,10 @@ function Meta.recordRound(
 	if firstWin then
 		p.daily.firstWin = true
 	end
-	if info.won then
-		p.winStreak += 1
-	else
-		p.winStreak = 0
-	end
+	local run = Ctx.Sim.Feud.run(p.winStreak, p.bestStreak, info.won)
+	p.winStreak, p.bestStreak = run.now, run.best
+	local bestRally = p.bestRally
+	p.bestRally = math.max(bestRally, info.rally)
 	local reward = Economy.roundReward(Config, {
 		won = info.won,
 		kos = info.kos,
@@ -492,6 +503,9 @@ function Meta.recordRound(
 		box = boxMsg,
 		level = newLv,
 		winStreak = p.winStreak,
+		run = run,
+		rally = { n = info.rally, best = p.bestRally, isBest = info.rally > bestRally and info.rally > 1 },
+		first = p.roundsPlayed == 1,
 	}
 end
 

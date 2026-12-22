@@ -11,6 +11,7 @@ local Fighters = require(script.Parent.Fighters)
 local Balls = require(script.Parent.Balls)
 local Bots = require(script.Parent.Bots)
 local Meta = require(script.Parent.Meta)
+local Rivals = require(script.Parent.Rivals)
 
 type Fighter = Ctx.Fighter
 
@@ -33,6 +34,9 @@ local Match = {
 	roundCount = 0,
 	forcedWarmup = false,
 	rankedMatch = false,
+	pressed = {} :: { [Player]: boolean }, -- who has asked for the next round
+	skipHub = false,
+	intro = 0, -- seconds of walk-out left
 }
 
 local function realPlayers(): { Player }
@@ -154,6 +158,7 @@ local function hudSnapshot(): any
 		winner = Match.roundState and Match.roundState.winner or nil,
 		target = Match.roundState and Match.roundState.rules.koTarget or nil,
 		ranked = Match.rankedMatch,
+		intro = if Match.intro > 0 then Match.intro else nil,
 		warmup = Match.roundState and Match.roundState.rules.warmup or false,
 		event = WorldClock.eventKind() or "",
 		remix = WorldClock.remix().name,
@@ -168,6 +173,7 @@ function Match.onKo(victim: Fighter, by: Fighter?, kind: string)
 	if Match.phase ~= "live" or not Match.roundState then
 		return
 	end
+	Rivals.onKo(victim, by, victim.stats.empty)
 	local scorerTeam: string? = nil
 	if by and by ~= victim then
 		by.stats.kos += 1
@@ -198,6 +204,11 @@ Ctx.hooks.onKo = Match.onKo
 
 function Match.startRound()
 	Balls.clear()
+	Rivals.reset()
+	table.clear(Match.pressed)
+	Match.skipHub = false
+	Match.intro = 0
+	Ctx.frozen = false
 	local mode, arenaId, warmup = pickModeAndArena()
 	Match.mode = mode
 	Match.arenaId = arenaId
@@ -209,6 +220,18 @@ function Match.startRound()
 	local wantTotal = if mode == "scramble" then R.ScrambleSize else R.TeamSize * 2
 	local players = realPlayers()
 	local botCount = math.max(0, wantTotal - #players)
+	-- Everyone who has been called out turns up, always on the other side.
+	local called: { [Fighter]: boolean } = {}
+	local feuds: { [Player]: any } = {}
+	for _, pl in players do
+		local fd = Rivals.active(pl)
+		if fd then
+			feuds[pl] = fd
+			if string.sub(fd.key, 1, 1) == "b" and botCount > 0 then
+				called[Bots.named(fd.name)] = true
+			end
+		end
+	end
 	Bots.ensure(botCount, skill)
 	Bots.applySkillAll(skill)
 
@@ -218,11 +241,25 @@ function Match.startRound()
 		local f = Fighters.byPlayer(pl)
 		if f then
 			table.insert(participants, f)
+			f.team = ""
 		end
 	end
+	for f in called do
+		table.insert(participants, f)
+	end
 	for _, f in Ctx.fighters do
-		if f.isBot then
+		if f.isBot and not called[f] then
 			table.insert(participants, f)
+		end
+	end
+	-- A person who calls out a person gets them across the line, first come first served.
+	local side: { [Fighter]: string } = {}
+	for _, pl in players do
+		local fd, f = feuds[pl], Fighters.byPlayer(pl)
+		local rival = if fd then Rivals.fighterOf(fd.key) else nil
+		if f and rival and rival.player and not side[rival] and side[f] ~= "B" then
+			side[f] = "A"
+			side[rival] = "B"
 		end
 	end
 	-- Trim excess bots out of the round.
@@ -250,8 +287,8 @@ function Match.startRound()
 		end
 	else
 		for i, f in participants do
-			local t = if f.player then "A" elseif i % 2 == 0 then "B" else "A"
-			if not f.player then
+			local t = if f.player then side[f] or "A" elseif called[f] or i % 2 == 0 then "B" else "A"
+			if not f.player and not called[f] then
 				local aCount, bCount = 0, 0
 				for j = 1, i - 1 do
 					if participants[j].team == "A" then
@@ -303,6 +340,29 @@ function Match.startRound()
 	for _, p in arena.pads do
 		Balls.spawn("standard", nil, p)
 	end
+	-- The walk-out: each player with a feud watches their own rival arrive.
+	for pl, fd in feuds do
+		local f, rival = Fighters.byPlayer(pl), Rivals.fighterOf(fd.key)
+		if f and rival and rival.inMatch and rival.team ~= f.team then
+			Match.intro = R.Versus
+			if rival.isBot then
+				local goal = rival.root.Position
+				local back = goal - arena.center
+				back = Vector3.new(back.X, 0, back.Z)
+				back = if back.Magnitude > 1 then back.Unit else Vector3.xAxis
+				Fighters.spawnAt(rival, goal + back * 13, arena.center, R.Versus + Config.Fighter.SpawnShield)
+				rival.humanoid:MoveTo(goal)
+			end
+			Net.hud(pl, "versus", {
+				id = rival.id,
+				name = fd.name,
+				me = fd.me,
+				them = fd.them,
+				seconds = R.Versus,
+			})
+		end
+	end
+	Ctx.frozen = Match.intro > 0
 	pushHud()
 end
 
@@ -313,6 +373,8 @@ function Match.finishRound()
 	Match.phase = "results"
 	Lesson.clear()
 	Match.timer = R.Results
+	Match.intro = 0
+	Ctx.frozen = false
 	Balls.spawning = false
 	local rs = Match.roundState
 	local winner = rs and rs.winner or nil
@@ -329,6 +391,7 @@ function Match.finishRound()
 				end
 			end
 			local won = winner ~= nil and winner == f.team
+			local loop = Rivals.settle(pl, f, won)
 			local summary = Meta.recordRound(pl, {
 				won = won,
 				kos = f.stats.kos,
@@ -337,7 +400,11 @@ function Match.finishRound()
 				specialKos = f.stats.specialKos,
 				coplay = coplay,
 				ranked = Match.rankedMatch,
+				rally = f.stats.rally,
 			})
+			summary.loop = loop
+			summary.drawn = winner == nil
+			summary.warmup = rs and rs.rules.warmup or false
 			summary.kos, summary.catches, summary.perfects = f.stats.kos, f.stats.catches, f.stats.perfects
 			summary.team = f.team
 			summary.scores = if rs then table.clone(rs.scores) else {}
@@ -346,6 +413,40 @@ function Match.finishRound()
 		end
 	end
 	pushHud()
+end
+
+-- The poster's button. Once every person here has pressed, the next round starts straight away.
+function Match.pressNext(player: Player)
+	if Match.phase ~= "results" and Match.phase ~= "intermission" then
+		return
+	end
+	if Match.pressed[player] then
+		return
+	end
+	Match.pressed[player] = true
+	Rivals.callOut(player)
+	Match.hurry()
+end
+
+function Match.hurry()
+	local players = realPlayers()
+	for _, pl in players do
+		if not Match.pressed[pl] then
+			return
+		end
+	end
+	if #players > 0 then
+		Match.skipHub = true
+		Match.timer = math.min(Match.timer, R.NextRound)
+	end
+end
+
+function Match.left(player: Player)
+	Match.pressed[player] = nil
+	Rivals.forget(player)
+	if next(Match.pressed) then
+		Match.hurry()
+	end
 end
 
 local function returnToHub()
@@ -459,6 +560,13 @@ function Match.step(dt: number)
 		if Match.timer <= 0 then
 			Match.startRound()
 		end
+	elseif Match.phase == "live" and Match.intro > 0 then
+		Match.intro -= dt
+		if Match.intro <= 0 then
+			Match.intro = 0
+			Ctx.frozen = false
+			pushHud()
+		end
 	elseif Match.phase == "live" and Match.roundState then
 		local prevPhase = Match.roundState.phase
 		Round.step(Match.roundState, dt)
@@ -471,7 +579,9 @@ function Match.step(dt: number)
 		end
 	elseif Match.phase == "results" then
 		Match.timer -= dt
-		if Match.timer <= 0 then
+		if Match.timer <= 0 and Match.skipHub then
+			Match.startRound()
+		elseif Match.timer <= 0 then
 			returnToHub()
 		end
 	end

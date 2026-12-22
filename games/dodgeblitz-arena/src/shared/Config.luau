@@ -59,8 +59,10 @@ local Config = {
 		KoTarget = 20,
 		ScrambleKoTarget = 18,
 		OvertimeMax = 30,
-		Intermission = 8,
-		Results = 5,
+		Intermission = 5,
+		Results = 8, -- the poster stays up; pressing its button ends it at once
+		NextRound = 0.7, -- wait once everybody has pressed
+		Versus = 2.6, -- the rival walks out
 		WarmupDuration = 95,
 		WarmupKoTarget = 6,
 		TeamSize = 3,
@@ -102,6 +104,9 @@ local Config = {
 	},
 
 	Throw = {
+		RallySpeed = 0.035, -- each quick return flies this much faster, up to six
+		RallyHeavy = 4, -- from here a rally ball takes one heart more
+		RallyHurry = 0.8, -- seconds sooner a bot returns a ball it has caught
 		Lead = 0.6,
 		CurveOffset = 0.32,
 		LobHeight = 0.45,

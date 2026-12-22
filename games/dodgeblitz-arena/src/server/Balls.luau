@@ -102,6 +102,7 @@ function Balls.spawn(kind: string, mutation: string?, pos: Vector3): Ball
 		lastThrower = nil,
 		weld = nil,
 		claimed = false,
+		rally = 1,
 	}
 	p:SetAttribute("BallId", ball.id)
 	p:SetAttribute("Kind", kind)
@@ -308,6 +309,9 @@ local function launch(ball: Ball, thrower: Fighter, from: Vector3, opts: { [stri
 	end
 	local lead = if opts.lead ~= nil then opts.lead else 1
 	local plan = Trajectory.plan(Config.Throw, Ctx.v3(from), Ctx.v3(targetPos), Ctx.v3(targetVel), speed, style, lead)
+	ball.rally = if kind == "throw" then Ctx.Sim.Feud.rally(ball.rally, ball.caughtAt, now) else 1
+	ball.caughtAt = nil
+	thrower.stats.rally = math.max(thrower.stats.rally, ball.rally)
 	local fl: Flight = {
 		plan = plan,
 		startAt = now + (opts.windup or F.WindupSeconds),
@@ -363,6 +367,7 @@ local function launch(ball: Ball, thrower: Fighter, from: Vector3, opts: { [stri
 		charge = fl.charge,
 		heated = fl.heated,
 		lesson = fl.lesson,
+		rally = ball.rally,
 	})
 	if target and Ctx.hooks.incoming and (kind == "throw" or kind == "cannon") then
 		Ctx.hooks.incoming(target, ball, fl.startAt + plan.duration - now, false, thrower)
@@ -449,7 +454,9 @@ function Balls.throw(f: Fighter, opts: { [string]: any }): boolean
 			target = target,
 			style = opts.style,
 			kind = "throw",
-			speed = throwSpeed(f, b.kind, chargeNum) * (opts.speedMul or 1),
+			speed = throwSpeed(f, b.kind, chargeNum) * (opts.speedMul or 1) * (if b.caughtAt
+				then 1 + math.min(b.rally, 6) * Config.Throw.RallySpeed
+				else 1),
 			windup = opts.windup,
 			soft = opts.soft,
 			dir = opts.dir,
@@ -570,6 +577,7 @@ local function caught(ball: Ball, victim: Fighter, outcome: string, pos: Vector3
 		victim.press.consumed = true
 	end
 	victim.stats.catches += 1
+	ball.caughtAt = if fl.lesson or fl.kind ~= "throw" then nil else Ctx.now()
 	if perfect then
 		victim.stats.perfects += 1
 	end
@@ -640,6 +648,9 @@ local function hit(ball: Ball, victim: Fighter, pos: Vector3)
 		return
 	end
 	local damage = s.damage
+	if ball.rally >= Config.Throw.RallyHeavy then
+		damage += 1
+	end
 	if fl.heated then
 		damage = if thrower.isBot then damage + 1 else F.MaxHp
 	end

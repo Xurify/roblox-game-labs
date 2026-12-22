@@ -36,9 +36,14 @@ Net.Action.OnServerEvent:Connect(function(player: Player, kind: any, data: any)
 	if kind == "ready" then
 		Match.ready(player) -- may arrive before the character does
 		return
+	elseif kind == "next" then
+		if Net.allow(player, "next", 2, 3) then
+			Match.pressNext(player)
+		end
+		return
 	end
 	local f = Fighters.byPlayer(player)
-	if not f then
+	if not f or Ctx.frozen then
 		return
 	end
 	local d = if type(data) == "table" then data else {}
@@ -144,6 +149,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	end
 	Meta.unload(player)
 	Match.isReady[player] = nil
+	Match.left(player)
 end)
 
 game:BindToClose(function()

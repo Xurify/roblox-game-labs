@@ -18,7 +18,15 @@ export type Brain = {
 	wander: Vector3?,
 }
 
-export type Stats = { kos: number, catches: number, perfects: number, specialKos: number, hits: number }
+export type Stats = {
+	kos: number,
+	catches: number,
+	perfects: number,
+	specialKos: number,
+	hits: number,
+	rally: number,
+	empty: boolean,
+}
 
 export type Fighter = {
 	id: string,
@@ -92,6 +100,8 @@ export type Ball = {
 	lastThrower: Fighter?,
 	weld: WeldConstraint?,
 	claimed: boolean,
+	rally: number, -- quick returns in a row
+	caughtAt: number?, -- set while a caught ball is in the hands
 }
 
 export type ArenaInfo = {
@@ -115,6 +125,7 @@ local Ctx = {
 		Catch = require(Sim:WaitForChild("Catch", 10) :: ModuleScript) :: any,
 		Trajectory = require(Sim:WaitForChild("Trajectory", 10) :: ModuleScript) :: any,
 		BotBrain = require(Sim:WaitForChild("BotBrain", 10) :: ModuleScript) :: any,
+		Feud = require(Sim:WaitForChild("Feud", 10) :: ModuleScript) :: any,
 		Round = require(Sim:WaitForChild("Round", 10) :: ModuleScript) :: any,
 		Economy = require(Sim:WaitForChild("Economy", 10) :: ModuleScript) :: any,
 		Profile = require(Sim:WaitForChild("Profile", 10) :: ModuleScript) :: any,
@@ -127,6 +138,7 @@ local Ctx = {
 	balls = {} :: { [string]: Ball },
 	-- set by Match: the arena in play, or nil between rounds
 	arena = nil :: ArenaInfo?,
+	frozen = false, -- the walk-out before a round: nobody moves the ball yet
 	-- hooks filled in by higher-level modules
 	hooks = {} :: {
 		prompt: ((Player, string) -> ())?,

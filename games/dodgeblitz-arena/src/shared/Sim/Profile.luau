@@ -6,6 +6,7 @@ local Profile = {}
 
 export type Box = { tier: string, readyAt: number }
 export type VaultBall = { uid: string, ball: string, mutation: string }
+export type Feud = { key: string, name: string, me: number, them: number }
 export type Data = {
 	v: number,
 	xp: number,
@@ -23,6 +24,11 @@ export type Data = {
 	loginDay: number,
 	streakDays: number,
 	winStreak: number,
+	bestStreak: number,
+	bestRally: number, -- longest run of quick returns you were part of
+	feud: Feud?, -- the rival you called out, first to three
+	settled: string?, -- the last rival you beat
+	stickers: { [string]: number }, -- beaten rivals and how often
 	boxes: { Box },
 	weekly: { week: number, catches: number, claimed: boolean },
 	crew: string?,
@@ -53,6 +59,11 @@ function Profile.new(now: number): Data
 		loginDay = -1,
 		streakDays = 0,
 		winStreak = 0,
+		bestStreak = 0,
+		bestRally = 0,
+		feud = nil,
+		settled = nil,
+		stickers = {},
 		boxes = {},
 		weekly = { week = -1, catches = 0, claimed = false },
 		crew = nil,
@@ -90,6 +101,29 @@ function Profile.sanitize(raw: any, now: number): Data
 	p.loginDay = math.floor(num(raw.loginDay, -1))
 	p.streakDays = math.max(0, math.floor(num(raw.streakDays, 0)))
 	p.winStreak = math.max(0, math.floor(num(raw.winStreak, 0)))
+	p.bestStreak = math.max(p.winStreak, math.floor(num(raw.bestStreak, 0)))
+	p.bestRally = math.max(0, math.floor(num(raw.bestRally, 0)))
+	p.settled = str(raw.settled)
+	local fd = raw.feud
+	if type(fd) == "table" then
+		local key, name = str(fd.key), str(fd.name)
+		if key and name then
+			p.feud = {
+				key = key,
+				name = name,
+				me = math.clamp(math.floor(num(fd.me, 0)), 0, 2),
+				them = math.clamp(math.floor(num(fd.them, 0)), 0, 2),
+			}
+		end
+	end
+	if type(raw.stickers) == "table" then
+		for k, v in raw.stickers do
+			local name, n = str(k), math.floor(num(v, 0))
+			if name and n > 0 then
+				p.stickers[name] = n
+			end
+		end
+	end
 	p.nextUid = math.max(1, math.floor(num(raw.nextUid, 1)))
 	p.crew = str(raw.crew)
 	if type(raw.owned) == "table" then
@@ -163,11 +197,8 @@ function Profile.rollover(p: Data, cfg: any, econ: any, now: number): LoginResul
 	local today = econ.dayNumber(now)
 	local res: LoginResult = { newDay = false, sparks = 0, streakDays = p.streakDays, newWeek = false }
 	if p.loginDay ~= today then
-		if p.loginDay == today - 1 then
-			p.streakDays += 1
-		else
-			p.streakDays = 1
-		end
+		-- Days on the roof only ever count up: a day away costs nothing.
+		p.streakDays += 1
 		p.loginDay = today
 		res.newDay = true
 		res.sparks = econ.loginReward(cfg, p.streakDays)

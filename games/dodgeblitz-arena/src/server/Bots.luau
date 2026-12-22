@@ -109,7 +109,9 @@ local function buildObs(f: Fighter, passive: boolean): (any, { [string]: Fighter
 		pos = Ctx.v3(f.root.Position),
 		holding = f.holding ~= nil or f.carrying ~= nil,
 		holdingAlly = f.carrying ~= nil,
-		holdTime = math.max(0, Ctx.now() - f.holdSince),
+		-- a caught ball burns the hands: every bot sends it back sooner, so rallies can live
+		holdTime = math.max(0, Ctx.now() - f.holdSince)
+			+ (if f.holding and f.holding.caughtAt then Config.Throw.RallyHurry else 0),
 		enemies = enemies,
 		allies = allies,
 		looseBalls = loose,
@@ -149,6 +151,18 @@ function Bots.ensure(count: number, skill: string?): { Fighter }
 	return list
 end
 
+-- Makes sure a named character is on the roof.
+function Bots.named(name: string): Fighter
+	for _, f in Ctx.fighters do
+		if f.isBot and f.name == name then
+			return f
+		end
+	end
+	local bot = Fighters.addBot(name, "regular")
+	Fighters.place(bot, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+	return bot
+end
+
 function Bots.removeExtra(keep: number)
 	local list: { Fighter } = {}
 	for _, f in Ctx.fighters do
@@ -186,6 +200,9 @@ end
 
 -- Per-frame bot tick: pending catches/dashes run every frame; decisions run on a short timer.
 function Bots.step(now: number)
+	if Ctx.frozen then
+		return
+	end
 	local roundPassive = Ctx.hooks.isTeamPassive
 	local arena = Ctx.arena
 	for _, f in Ctx.fighters do

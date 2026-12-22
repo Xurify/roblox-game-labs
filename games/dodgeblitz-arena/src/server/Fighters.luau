@@ -94,7 +94,7 @@ local function buildRig(name: string, body: Color3): (Model, BasePart, Humanoid,
 end
 
 local function blankStats(): Ctx.Stats
-	return { kos = 0, catches = 0, perfects = 0, specialKos = 0, hits = 0 }
+	return { kos = 0, catches = 0, perfects = 0, specialKos = 0, hits = 0, rally = 0, empty = false }
 end
 
 local function record(id: string, name: string, model: Model, root: BasePart, hum: Humanoid, hand: BasePart): Fighter
@@ -165,6 +165,20 @@ function Fighters.addBot(name: string?, skill: string?): Fighter
 	nextBot += 1
 	local names = Config.BotNames
 	local botName = name or names[(nextBot - 1) % #names + 1]
+	if not name then
+		-- one of each: a name is a character people can hold a grudge against
+		for i = 0, #names - 1 do
+			local try = names[(nextBot - 1 + i) % #names + 1]
+			local taken = false
+			for _, f in Ctx.fighters do
+				taken = taken or f.name == try
+			end
+			if not taken then
+				botName = try
+				break
+			end
+		end
+	end
 	local model, root, hum, hand = buildRig(botName, Fighters.TEAM_COLORS.hub)
 	local f = record("b" .. nextBot, botName, model, root, hum, hand)
 	f.skill = skill or "regular"
@@ -361,6 +375,7 @@ function Fighters.ko(f: Fighter, by: Fighter?, dir: Vector3, kind: string)
 	if f.ko then
 		return
 	end
+	f.stats.empty = f.holding == nil and f.carrying == nil
 	if Ctx.hooks.dropHeld then
 		Ctx.hooks.dropHeld(f)
 	end
