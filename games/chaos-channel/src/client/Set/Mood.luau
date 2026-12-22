@@ -119,19 +119,19 @@ end
 
 function Mood.paintSky()
 	Sky.paint({
-		zenith = rgb(52, 42, 92),
-		mid = rgb(196, 92, 98),
-		horizon = rgb(255, 190, 118),
-		ground = rgb(120, 60, 66),
+		zenith = rgb(24, 84, 104),
+		mid = rgb(110, 164, 160),
+		horizon = rgb(255, 212, 146),
+		ground = rgb(70, 96, 98),
 		sun = Vector3.new(0.3, 0.13, -0.94).Unit,
 		sunColor = rgb(255, 224, 160),
 		glow = 0.75,
 		disc = 0.35,
 		clouds = 0.52,
-		cloudLight = rgb(255, 178, 130),
-		cloudDark = rgb(128, 66, 98),
+		cloudLight = rgb(255, 224, 180),
+		cloudDark = rgb(196, 130, 110),
 		cloudScale = 1.5,
-		stars = 0.25,
+		stars = 0,
 		seed = 7,
 	})
 end

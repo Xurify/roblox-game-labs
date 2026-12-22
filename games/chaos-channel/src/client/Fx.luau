@@ -6,13 +6,10 @@
 --   • Hit-stop flash + micro camera kick + floating damage/loot numbers
 --   • Toast stack and server-wide announcement banner
 local Debris = game:GetService("Debris")
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = require(script.Parent.Ui)
 
 local Fx = {}
@@ -22,47 +19,7 @@ local bannerFrame: Frame
 local bannerLabel: TextLabel
 local hitFlash: Frame
 local fxFolder: Folder
-local lastStep: { [Model]: Vector3 } = {}
-local stepSide: { [Model]: number } = {}
 local kickPower = 0
-
-local function outfitColor(model: Model): Color3
-	local id = model:GetAttribute("Outfit")
-	local def = if type(id) == "string" then (Config.Outfits :: any)[id] else nil
-	if def then
-		return Color3.new(def.color[1], def.color[2], def.color[3])
-	end
-	return Color3.fromRGB(255, 200, 90)
-end
-
-local function stampPrint(model: Model, pos: Vector3, forward: Vector3)
-	local side = stepSide[model] or 1
-	stepSide[model] = -side
-	local right = forward:Cross(Vector3.new(0, 1, 0))
-	if right.Magnitude < 0.05 then
-		right = Vector3.new(1, 0, 0)
-	else
-		right = right.Unit
-	end
-	local p = Instance.new("Part")
-	p.Name = "Footprint"
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Neon
-	p.Color = outfitColor(model)
-	p.Transparency = 0.25
-	p.Size = Vector3.new(0.75, 0.12, 1.3)
-	p.CFrame = CFrame.lookAt(
-		pos + right * (side * 0.65) - Vector3.new(0, 2.75, 0),
-		pos + right * (side * 0.65) + forward - Vector3.new(0, 2.75, 0)
-	)
-	p.Parent = fxFolder
-	TweenService:Create(p, TweenInfo.new(7, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
-	Debris:AddItem(p, 7.1)
-end
 
 function Fx.toast(text: string, colorKind: string?)
 	if not toastHost then
@@ -204,45 +161,6 @@ function Fx.init()
 			cam.CFrame = cam.CFrame
 				* CFrame.new((math.random() - 0.5) * kickPower, (math.random() - 0.5) * kickPower, 0)
 			kickPower *= math.max(0, 1 - dt * 14)
-		end
-
-		local matchFolder = Workspace:FindFirstChild("MatchRuntime")
-		local targets: { Model } = {}
-		if matchFolder then
-			for _, child in matchFolder:GetChildren() do
-				if child:IsA("Model") and child:FindFirstChild("HumanoidRootPart") then
-					table.insert(targets, child)
-				end
-			end
-		end
-		for _, pl in Players:GetPlayers() do
-			if pl.Character and pl:GetAttribute("InMatch") and not pl:GetAttribute("IsDirector") then
-				table.insert(targets, pl.Character)
-			end
-		end
-
-		for _, m in targets do
-			local rootPart = m:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if rootPart then
-				local prev = lastStep[m]
-				local pos = rootPart.Position
-				if not prev then
-					lastStep[m] = pos
-				else
-					local dist = (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(prev.X, 0, prev.Z)).Magnitude
-					if dist >= 4.2 then
-						lastStep[m] = pos
-						stampPrint(m, pos, rootPart.CFrame.LookVector)
-					end
-				end
-			end
-		end
-		-- Prune stale models from footprint tracker
-		for m in lastStep do
-			if not m.Parent then
-				lastStep[m] = nil
-				stepSide[m] = nil
-			end
 		end
 	end)
 end

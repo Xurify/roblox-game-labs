@@ -534,24 +534,59 @@ local function redress(person: Person)
 		return
 	end
 	local shirt = if outfit == nil or outfit == "Contestant" then P.Mustard else look.shirt
-	local suit = { fit(shell, upper, 1.12, shirt, person.list) }
+	-- the show dresses you: body and clothes make way for the costume, face and hair stay yours
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "Head" and d.Parent ~= nil then
+			local worn = d.Parent
+			if worn:IsA("Accessory") then
+				local onHead = d:FindFirstChildWhichIsA("WrapLayer") == nil
+					and (
+						d:FindFirstChild("HatAttachment")
+						or d:FindFirstChild("HairAttachment")
+						or d:FindFirstChild("FaceFrontAttachment")
+						or d:FindFirstChild("FaceCenterAttachment")
+					)
+				if not onHead then
+					Dress.hide(d)
+				end
+			elseif worn == model and d.Name ~= "HumanoidRootPart" then
+				d.LocalTransparencyModifier = 1
+				d.Transparency = 1
+			end
+		end
+	end
+	local suit = { fit(shell, upper, 1.14, shirt, person.list) }
 	local lower = model:FindFirstChild("LowerTorso") :: BasePart?
 	if lower then
-		table.insert(suit, fit(shell, lower, 1.1, look.pants, person.list))
+		table.insert(suit, fit(shell, lower, 1.12, look.pants, person.list, CF(0, 0.05, 0)))
 	end
 	for _, side in { "Left", "Right" } do
 		for _, spec in
 			{
-				{ "UpperArm", "ShellUpper", 1.1, shirt },
-				{ "LowerArm", "ShellFlare", 1.2, shirt },
-				{ "UpperLeg", "ShellUpper", 1.08, look.pants },
-				{ "LowerLeg", "ShellFlare", 1.3, look.pants },
+				{ "UpperArm", "ShellUpper", 1.16, shirt },
+				{ "LowerArm", "ShellFlare", 1.24, shirt },
+				{ "UpperLeg", "ShellUpper", 1.16, look.pants },
+				{ "LowerLeg", "ShellFlare", 1.34, look.pants },
 			}
 		do
 			local p = model:FindFirstChild(side .. (spec[1] :: string)) :: BasePart?
 			if p then
 				table.insert(suit, fit(T[spec[2] :: string], p, spec[3] :: number, spec[4] :: Color3, person.list))
 			end
+		end
+		local hand = model:FindFirstChild(side .. "Hand") :: BasePart?
+		local mitt: MeshPart? = T.Hand
+		if hand and mitt then
+			local m = fit(mitt, hand, 1, P.Cream, person.list)
+			m.Size = mitt.Size * (hand.Size.X / mitt.Size.X) * 1.15
+		end
+		local foot = model:FindFirstChild(side .. "Foot") :: BasePart?
+		local boot: MeshPart? = T.Shoe
+		if foot and boot then
+			local m = fit(boot, foot, 1, Color3.new(1, 1, 1), person.list)
+			local k = foot.Size.X / boot.Size.X * 1.15
+			m.Size = boot.Size * k
+			m.CFrame = foot.CFrame * CF(0, (m.Size.Y - foot.Size.Y) / 2, -0.12)
 		end
 	end
 	if T.TorsoTrim then

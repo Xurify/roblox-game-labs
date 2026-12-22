@@ -91,7 +91,7 @@ local function buildTv()
 	tv.rings = rings
 	tv.back = back
 	tv.top = label(back, JOSEFIN, "NEXT SHOW", UDim2.fromScale(0.1, 0.07), UDim2.fromScale(0.8, 0.13), P.Cream)
-	tv.big = label(back, WIDE, "12", UDim2.fromScale(0.1, 0.38), UDim2.fromScale(0.8, 0.42), P.TomatoDark)
+	tv.big = label(back, WIDE, "12", UDim2.fromScale(0.05, 0.22), UDim2.fromScale(0.9, 0.58), P.TomatoDark)
 	tv.bottom =
 		label(back, JOSEFIN, "SUNSET BACKLOT", UDim2.fromScale(0.08, 0.82), UDim2.fromScale(0.84, 0.11), P.TomatoDark)
 	tv.icon = Icons.make(back, "circle-star", 260, P.TomatoDark)

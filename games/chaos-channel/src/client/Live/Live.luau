@@ -142,8 +142,7 @@ local function meteor(part: BasePart): Item
 	local ground = V3(part.Position.X, part.Position.Y, part.Position.Z)
 	local eye = Mesh.place(T.Bullseye, CF(ground + V3(0, 0.06, 0)), folder)
 	eye.CastShadow = false
-	eye.Material = Enum.Material.Neon
-	eye.Transparency = 0.15
+	eye.Material = Enum.Material.SmoothPlastic
 	local rk = Mesh.place(T.Rock, CF(ground + V3(0, 100, 0)), folder, 4.2)
 	local a = Instance.new("Attachment")
 	a.Parent = rk
@@ -324,10 +323,11 @@ function Live.start(templates: { [string]: MeshPart })
 		local f = Mesh.place(fenceMesh, CF(0, -300, 0), folder)
 		f.CastShadow = false
 		f.Material = Enum.Material.SmoothPlastic
-		f.Transparency = 0.62
+		f.Transparency = 0.45
 		local k = Mesh.place(kerbMesh, CF(0, -300, 0), folder)
 		k.CastShadow = false
-		k.Material = Enum.Material.Neon
+		k.Material = Enum.Material.SmoothPlastic
+		k.Color = Color3.fromRGB(255, 226, 170)
 		fence, kerb = f, k
 	end
 	RunService.RenderStepped:Connect(function(dt)
@@ -350,8 +350,8 @@ function Live.start(templates: { [string]: MeshPart })
 			if ring.on then
 				ring.shown += (ring.r - ring.shown) * math.min(1, dt * 4)
 				local d = ring.shown * 2
-				f.Size = V3(d, 9, d)
-				f.CFrame = CF(ring.c + V3(0, 4.5, 0)) * ANG(0, now * 0.05, 0)
+				f.Size = V3(d, 3.4, d)
+				f.CFrame = CF(ring.c + V3(0, 1.9, 0)) * ANG(0, now * 0.05, 0)
 				k.Size = V3(d * 1.003, 0.5, d * 1.003)
 				k.CFrame = CF(ring.c + V3(0, 0.25, 0))
 			else

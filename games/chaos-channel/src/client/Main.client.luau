@@ -4,7 +4,6 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
 local _ = Shared:WaitForChild("Config", 10)
@@ -24,12 +23,12 @@ local Show = require(script.Parent.Set.Show)
 local Live = require(script.Parent.Live.Live)
 local Mood = require(script.Parent.Set.Mood)
 local Sets = require(script.Parent.Set.Sets)
+local Screen = require(script.Parent.Kit.Screen)
 
 local player = Players.LocalPlayer
 
-pcall(function()
-	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
-end)
+Screen.hideCore()
+Screen.closeChat()
 
 local function send(action: string, payload: any?)
 	Intent:FireServer(action, payload or {})

@@ -395,7 +395,7 @@ local function step(dt: number)
 	Workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	for i, l in applauseSigns do
 		local lit = Sets.applause and math.floor(now * 5 + i) % 2 == 0
-		l.TextColor3 = if lit then P.Light else P.dark(P.Tomato, 0.62)
+		l.TextColor3 = if lit then P.Light else Color3.fromRGB(255, 176, 120)
 	end
 	-- cranes swing to the action
 	local focus = Sets.focus or V3(0, 5, 0)

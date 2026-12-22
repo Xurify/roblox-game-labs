@@ -157,11 +157,11 @@ end
 
 local function sunset(t: number, a: number): Color3
 	local base = mix({
-		{ 0, rgb(236, 150, 84) },
-		{ 0.12, rgb(232, 128, 78) },
-		{ 0.3, rgb(196, 84, 78) },
-		{ 0.55, rgb(112, 54, 82) },
-		{ 1, rgb(48, 34, 66) },
+		{ 0, rgb(250, 206, 142) },
+		{ 0.12, rgb(246, 186, 124) },
+		{ 0.28, rgb(214, 176, 140) },
+		{ 0.5, rgb(108, 158, 158) },
+		{ 1, rgb(32, 88, 104) },
 	}, t)
 	local d = math.cos(a - pi * 0.5)
 	local glow = math.max(0, d) ^ 6 * math.max(0, 1 - t * 2.4)
@@ -239,7 +239,7 @@ local function moonDisc(): B
 end
 
 local function rowBacklot(): B
-	local b = groundRow({ rgb(150, 62, 70), rgb(196, 84, 56), rgb(120, 56, 48) }, 3, true)()
+	local b = groundRow({ rgb(214, 132, 92), rgb(70, 136, 132), rgb(34, 92, 96) }, 3, true)()
 	b:add(sunDisc())
 	return b
 end
@@ -309,7 +309,7 @@ local function skyline(): B
 	local b = Mesh.new()
 	for layer = 1, 3 do
 		local R = 300 - layer * 34
-		local col = ({ rgb(150, 78, 96), rgb(112, 54, 78), rgb(74, 38, 58) })[layer]
+		local col = ({ rgb(134, 160, 150), rgb(74, 124, 124), rgb(36, 80, 88) })[layer]
 		local prev: { number }? = nil
 		for i = 0, 140 do
 			local a = i / 140 * pi * 2
