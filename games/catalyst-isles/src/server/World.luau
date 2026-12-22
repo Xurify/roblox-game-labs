@@ -174,7 +174,8 @@ local function baseSurface(kind: string, i: number, j: number, n: number, seed: 
 		return "Water"
 	elseif a < -0.3 then
 		return "Grass"
-	elseif b > 0.42 then
+	elseif b > (if kind == "battle" then 0.42 else 0.33) then
+		-- The plaza is crowded enough; the small duel court would lose all its oil at 0.42.
 		return "Oil"
 	end
 	return "None"
