@@ -17,6 +17,7 @@ local Motion = require(script.Parent.Kit.Motion)
 local NextTime = require(script.Parent.NextTime)
 local P = require(script.Parent.Palette)
 local Replay = require(script.Parent.Replay)
+local Reveal = require(script.Parent.Reveal)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
 local Show = require(script.Parent.Set.Show)
@@ -30,6 +31,9 @@ local Config = require(Shared.Config)
 local Record = require(Shared.Sim.Record)
 
 local Results = {}
+Results.prizes = {} :: { any } -- costumes won this show, waiting to be shown
+Results.send = function(_: string, _: any?) end
+Results.onClose = nil :: (() -> ())?
 local new, label = Ui.new, Ui.label
 local off, V2, V3, CF = UDim2.fromOffset, Vector2.new, Vector3.new, CFrame.new
 local player = Players.LocalPlayer
@@ -149,7 +153,7 @@ local function snapshot(parent: Frame, d: any)
 			Stage.show(slot, t, { yaw = 0, pitch = 40, zoom = 1 })
 		end
 	end
-	label(card, if e.by then `{e.by} got you` else "You were out on your own", 31, P.ChocolateDark, {
+	label(card, if e.by then `{e.by} got you` else "Out on your own", 31, P.ChocolateDark, {
 		font = Ui.Display,
 		pos = off(14, 236),
 		size = off(288, 38),
@@ -199,6 +203,90 @@ end
 
 local cancelled = false
 local quiet = false -- the trailer takes over, so no wipe back to the lot
+-- A prize takes its bow beside the trailers: the costume, the real odds, and one press to wear it.
+local function prizeCard(parent: Frame, d: any, done: () -> ())
+	local mutation = Ui.mutation(d.mutation)
+	local color = if mutation then mutation.color else Ui.rarity(d.rarity)
+	local grand = d.rarity == "Legendary" or d.rarity == "Epic" or mutation ~= nil
+	local card: Frame = new("Frame", parent, {
+		Name = "Prize",
+		AnchorPoint = V2(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = off(476, 204),
+		BackgroundColor3 = P.Cream,
+		Corner = 16,
+		Stroke = { P.ChocolateDark, 4 },
+		ZIndex = 5,
+	})
+	local photo: Frame = new("Frame", card, {
+		Position = off(12, 12),
+		Size = off(160, 180),
+		BackgroundColor3 = color:Lerp(P.ChocolateDark, 0.35),
+		Corner = 10,
+		ClipsDescendants = true,
+	})
+	new("Frame", photo, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = off(140, 140),
+		BackgroundColor3 = color,
+		Corner = 70,
+	})
+	local slot: Frame = new("Frame", photo, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 })
+	Booth.show(slot, Cast.look(d.outfit, d.mutation, 4), { dance = 2, zoom = 1, yaw = 14 })
+	label(card, string.upper(d.label), if #d.label > 14 then 24 else 34, P.ChocolateDark, {
+		font = Ui.Display,
+		pos = off(190, 14),
+		size = off(274, 40),
+		align = "left",
+		z = 6,
+	})
+	local odds = if mutation then string.upper(mutation.name) else string.upper(d.rarity)
+	label(card, `{odds}, 1 IN {Reveal.oneIn(d)}`, 23, P.TomatoDark, {
+		font = Ui.Strong,
+		pos = off(190, 54),
+		size = off(274, 30),
+		align = "left",
+		z = 6,
+	})
+	local worn = false
+	local wear: Ui.Button? = nil
+	wear = Ui.button(card, {
+		name = "WearPrize",
+		text = "WEAR IT",
+		icon = "tshirt",
+		color = P.Teal,
+		size = off(270, 96),
+		pos = off(192, 94),
+		px = 34,
+		radius = 18,
+		z = 6,
+		on = function()
+			if worn then
+				return
+			end
+			worn = true
+			Results.send("equip", { uid = d.uid })
+			Sfx.play("reward")
+			if wear then
+				wear.set("WEARING IT")
+				wear.enable(false)
+			end
+			task.delay(1, function()
+				if card.Parent then
+					Motion.spring(card, { Position = UDim2.new(1, 640, 0, -20) }, 2.4, 0.9)
+					task.wait(0.4)
+					done()
+				end
+			end)
+		end,
+	})
+	Motion.enter(card, 0.5, 3.6, 0.5)
+	Sfx.play("trunk")
+	Sfx.play(if grand then "grand" else "ready")
+	Sound.applause(if grand then 2.4 else 1.2, 0.9)
+end
+
 local function run(d: any, profile: any, nextLeft: () -> number)
 	running = true
 	cancelled, quiet = false, false
@@ -363,10 +451,19 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		})
 		table.insert(counters, { l = l, to = c[2] :: any })
 	end
-	label(bar, table.concat(pay.breakdown or {}, ",  "), 20, P.Chocolate, {
+	if #cells > 2 then
+		local tokens = pay.tokens or 0
+		label(bar, if tokens == 1 then "token" else "tokens", 22, P.Chocolate, {
+			font = Ui.Strong,
+			pos = off(x + 2 * 136 + 44 + #tostring(tokens) * 22, 16),
+			size = off(90, 40),
+			align = "left",
+		})
+	end
+	label(bar, table.concat(pay.breakdown or {}, ",  "), 22, P.Chocolate, {
 		font = Ui.Body,
-		pos = off(x, 60),
-		size = off(408, 52),
+		pos = off(x, 58),
+		size = off(430, 58),
 		align = "left",
 		valign = "top",
 		wrap = true,
@@ -383,7 +480,7 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 	label(
 		bar,
 		`Unlocks at level {(profile and profile.nextUnlockLevel) or "?"}`,
-		19,
+		23,
 		P.Chocolate,
 		{ font = Ui.Strong, pos = off(1112, 84), size = off(340, 28), align = "left" }
 	)
@@ -418,6 +515,10 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		Fx.hush(false)
 		Hud.hide("results", false)
 		running = false
+		local f = Results.onClose
+		if f then
+			f()
+		end
 	end
 	endNow = finish
 	if cancelled then
@@ -453,7 +554,8 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 			-- name card on the step's front edge
 			local b = Instance.new("BillboardGui")
 			b.Name = "PodiumName"
-			b.Size = off((#e.name * 15 + 34) * scale, 42 * scale)
+			local short = string.gsub(e.name, "^Co%-Star ", "")
+			b.Size = off((#short * 15 + 34) * scale, 42 * scale)
 			b.StudsOffsetWorldSpace = V3(0, 2.6, 0)
 			b.AlwaysOnTop = false
 			b.LightInfluence = 0
@@ -465,7 +567,7 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 				Corner = 8,
 				Stroke = { P.ChocolateDark, 3 },
 			})
-			label(card, e.name, 22 * scale, P.ChocolateDark, { font = Ui.Strong })
+			label(card, short, 22 * scale, P.ChocolateDark, { font = Ui.Strong })
 			Motion.enter(card, 0.4, 4, 0.5)
 			task.wait(0.1)
 		end
@@ -619,6 +721,13 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		label(tag, `{r.name} is booked. You {r.you}, {r.name} {r.them}`, 25, P.ChocolateDark, { font = Ui.Strong })
 		Motion.enter(tag, 0.5, 4, 0.55)
 	end
+	local function nextPrize()
+		local p = table.remove(Results.prizes, 1)
+		if p and not over then
+			prizeCard(corner, p, nextPrize)
+		end
+	end
+	task.delay(0.7, nextPrize)
 	con = UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
 			roll()
@@ -637,8 +746,9 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 			left += Config.Match.IntermissionSeconds
 		end
 		if n then
-			need.Text = if n.need > 1
-				then `{n.rolled} of {n.need} ready, or {left} s`
+			need.Text = if rolled and n.need <= 1
+				then "On air in a moment"
+				elseif n.need > 1 then `{n.rolled} of {n.need} ready, or {left} s`
 				else `Starts by itself in {left} s`
 		end
 		if Hud.match().phase == "live" or cancelled then

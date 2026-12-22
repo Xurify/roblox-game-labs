@@ -27,6 +27,7 @@ local Previously = require(script.Parent.Previously)
 local Prompts = require(script.Parent.Prompts)
 local Replay = require(script.Parent.Replay)
 local Results = require(script.Parent.Results)
+local Camera2 = require(script.Parent.Camera2)
 local Reveal = require(script.Parent.Reveal)
 local Screen = require(script.Parent.Kit.Screen)
 local Sets = require(script.Parent.Set.Sets)
@@ -59,9 +60,14 @@ DirectorView.init(send)
 Results.init()
 Replay.init()
 Reveal.init(send)
+Results.send = send
 Coach.init()
 Lens.init()
-Fx.covered = Panels.isOpen
+-- Nothing is announced over the title, and no banner lands on an open menu.
+Fx.hush(true)
+Fx.covered = function()
+	return Panels.isOpen() or player:GetAttribute("Playing") ~= true
+end
 Tester.init(send)
 
 local function flag(name: string): boolean
@@ -94,6 +100,7 @@ local function startBand()
 	Sound.band()
 	Sound.heat(0)
 	player:SetAttribute("Playing", true)
+	Fx.hush(false)
 end
 
 local built = false
@@ -126,8 +133,15 @@ end)
 
 -- Trunks won mid-show wait until the player is back in the studio.
 local trunks: { any } = {}
+Results.prizes = trunks
+local outAt = 0
 local function openTrunks()
-	if flag("InMatch") then
+	-- during the wrap a prize is a card beside the trailers, never a full screen over them
+	if flag("InMatch") or Results.isOpen() or NextTime.rolling() or Hud.match().phase == "results" then
+		return
+	end
+	-- just knocked out: the replay and camera 2 go first
+	if flag("Eliminated") and Hud.match().phase == "live" and (Camera2.rolling() or os.clock() - outAt < 9) then
 		return
 	end
 	for _, d in trunks do
@@ -135,9 +149,16 @@ local function openTrunks()
 	end
 	table.clear(trunks)
 end
+Results.onClose = function()
+	task.delay(0.5, openTrunks)
+end
 
-local wasOn = false
+local wasOn, wasOut = false, false
 local function syncRole()
+	if flag("Eliminated") and not wasOut then
+		outAt = os.clock()
+	end
+	wasOut = flag("Eliminated")
 	local inMatch, isDir = flag("InMatch"), flag("IsDirector")
 	Hud.setRole(inMatch, isDir)
 	Controls.setActive(inMatch and not isDir and not flag("Eliminated"))
@@ -284,10 +305,24 @@ local on: { [string]: (any) -> () } = {
 					Replay.play()
 					Title.settle()
 				end
+				if Hud.match().phase == "live" and not flag("SitOut") then
+					Camera2.start(d.by, function(): boolean
+						return Panels.isOpen()
+							or Reveal.isOpen()
+							or Results.isOpen()
+							or flag("InMatch")
+							or flag("IsDirector")
+					end, function()
+						Title.settle()
+					end)
+				end
+				outAt = 0
+				task.delay(0.5, openTrunks)
 			end)
 		end
 	end,
 	results = function(d)
+		Reveal.close()
 		Results.show(d, function(): number
 			return Hud.match().timeLeft or 0
 		end)
@@ -321,7 +356,8 @@ local on: { [string]: (any) -> () } = {
 	end,
 	crate = function(d)
 		table.insert(trunks, d)
-		openTrunks()
+		-- the wrap that goes with it may be one message behind
+		task.delay(0.3, openTrunks)
 	end,
 	levelUp = function(d)
 		Fx.announce(`You reached fame level {d.level}`, "gold")

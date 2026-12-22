@@ -10,6 +10,8 @@ local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
 local RunService = game:GetService("RunService")
 
 local Reveal = {}
@@ -21,6 +23,21 @@ local gui: ScreenGui
 local waiting: { any } = {}
 local open = false
 Reveal.onClose = nil :: (() -> ())?
+local closeNow: (() -> ())? = nil
+local cut = false
+
+-- The real odds of the rare part of this prize, from the same table the server rolls on.
+function Reveal.oneIn(d: any): number
+	local m = Ui.mutation(d.mutation)
+	if m then
+		return m.oneIn
+	end
+	local sum = 0
+	for _, w in Config.RarityWeights :: any do
+		sum += w
+	end
+	return math.max(1, math.round(sum / ((Config.RarityWeights :: any)[d.rarity] or sum)))
+end
 
 local function rays(parent: Instance, color: Color3, loud: boolean): Frame
 	local f: Frame = new("Frame", parent, {
@@ -55,7 +72,7 @@ local function rays(parent: Instance, color: Color3, loud: boolean): Frame
 end
 
 local function play(d: any)
-	open = true
+	open, cut = true, false
 	Hud.hide("reveal", true)
 	local mutation = Ui.mutation(d.mutation)
 	local color = if mutation then mutation.color else Ui.rarity(d.rarity)
@@ -189,7 +206,7 @@ local function play(d: any)
 		tag(`{string.upper(d.rarity)} COSTUME`, 478, 330, Ui.rarity(d.rarity), rarityInk)
 		tag(`{string.upper(mutation.name)}  1 IN {mutation.oneIn}`, 880, 450, color, mutation.ink)
 	else
-		tag(string.upper(d.rarity), 700, 250, color, rarityInk)
+		tag(`{string.upper(d.rarity)}  1 IN {Reveal.oneIn(d)}`, 700, 330, color, rarityInk)
 	end
 	-- scraps of ticket paper
 	for i = 1, if mutation then 70 else 34 do
@@ -243,6 +260,7 @@ local function play(d: any)
 			return
 		end
 		shut = true
+		closeNow = nil
 		spin:Disconnect()
 		Motion.tween(k, 0.16, { Scale = k.Scale * 0.86 })
 		Motion.tween(dim, 0.16, { BackgroundTransparency = 1 })
@@ -258,6 +276,11 @@ local function play(d: any)
 				f()
 			end
 		end
+	end
+	closeNow = close
+	if cut then
+		close()
+		return
 	end
 	task.wait(0.35)
 	if shut then
@@ -305,6 +328,15 @@ function Reveal.show(d: any)
 		table.insert(waiting, d)
 	else
 		task.spawn(play, d)
+	end
+end
+-- The prize is already theirs, so anything that needs the screen may cut in.
+function Reveal.close()
+	table.clear(waiting)
+	cut = true
+	local f = closeNow
+	if f then
+		task.spawn(f)
 	end
 end
 function Reveal.isOpen(): boolean
