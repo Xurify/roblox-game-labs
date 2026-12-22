@@ -72,8 +72,13 @@ HudRemote.OnClientEvent:Connect(function(kind: string, data: any)
 	elseif kind == "announce" then
 		Hud.announce(data)
 	elseif kind == "toast" then
-		Hud.toast(data)
+		if Menus.open then
+			Menus.toast(data)
+		else
+			Hud.toast(data)
+		end
 	elseif kind == "results" then
+		Menus.close()
 		Results.show(data)
 	elseif kind == "openMenu" then
 		Menus.toggle(data and data.tab)
@@ -85,6 +90,8 @@ MetaRemote.OnClientEvent:Connect(function(kind: string, data: any)
 		Hud.onMeta(data)
 		Menus.onMeta(data)
 		Results.meta = data
+	elseif kind == "loot" then
+		Menus.loot(data)
 	end
 end)
 

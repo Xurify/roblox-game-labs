@@ -298,7 +298,10 @@ function Paint.apply(image: ImageLabel | ImageButton, plate: Plate, scale: numbe
 		label.ImageContent = plate.content
 		label.ScaleType = Enum.ScaleType.Slice
 		label.SliceCenter = plate.slice
-		label.SliceScale = scale or 1
+		-- plates smaller than the art shrink their borders, or the corners would be cut
+		local h = label.Size.Y
+		local fit = if h.Scale == 0 and h.Offset > 0 then math.min(1, h.Offset / plate.h) else 1
+		label.SliceScale = scale or fit
 	else
 		label.BackgroundColor3 = plate.color
 		label.BackgroundTransparency = 0

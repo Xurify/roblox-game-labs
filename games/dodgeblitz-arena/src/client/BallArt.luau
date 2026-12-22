@@ -190,6 +190,24 @@ function BallArt.load()
 	end
 end
 
+-- Bought ball skins: the same seamed ball in the skin's colour, built the first time someone needs it.
+local asked: { [string]: boolean } = {}
+function BallArt.skin(color: Color3): MeshPart?
+	local key = "s_" .. color:ToHex()
+	if not asked[key] then
+		asked[key] = true
+		task.spawn(function()
+			local b = Mesh.new()
+			local _, _, v = color:ToHSV()
+			local pale = select(2, color:ToHSV()) < 0.2 and v > 0.8
+			seamed(b, color, if pale then Theme.coral else Theme.paper, Theme.ink, 4)
+			b:shade({ low = 0.82, tint = Theme.violet, grain = 0.01 })
+			templates[key] = b:build({ smooth = 70, name = "Ball" })
+		end)
+	end
+	return templates[key]
+end
+
 function BallArt.template(kind: string, mutation: string?): MeshPart?
 	return templates[if mutation and mutation ~= "" then "m_" .. mutation else kind] or templates.standard
 end
@@ -212,8 +230,9 @@ end
 -- A new ball picture. Move it with art.part.CFrame = cf * art.offset.
 export type Ball = { part: BasePart, scale: number, kind: string }
 
-function BallArt.make(kind: string, mutation: string?, size: number, parent: Instance?): Ball
-	local t = BallArt.template(kind, mutation)
+function BallArt.make(kind: string, mutation: string?, size: number, parent: Instance?, skin: Color3?): Ball
+	local t = if skin and kind == "standard" and not mutation then BallArt.skin(skin) else nil
+	t = t or BallArt.template(kind, mutation)
 	local part: BasePart
 	if t then
 		part = t:Clone()
@@ -354,7 +373,11 @@ function BallArt.step(dt: number, clock: number)
 		if mutation == "" then
 			mutation = nil
 		end
+		local skin = p:GetAttribute("Skin") :: Color3?
 		local key = kind .. (mutation or "")
+		if skin then
+			key ..= skin:ToHex() .. tostring(BallArt.skin(skin) ~= nil)
+		end
 		if templates.standard == nil then
 			continue
 		end
@@ -363,7 +386,7 @@ function BallArt.step(dt: number, clock: number)
 				s.art.part:Destroy()
 			end
 			s.key = key
-			s.art = BallArt.make(kind, mutation, p.Size.X)
+			s.art = BallArt.make(kind, mutation, p.Size.X, nil, skin)
 		end
 		local art = s.art :: Ball
 		local state = p:GetAttribute("State")

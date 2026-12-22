@@ -404,7 +404,7 @@ local ON: { [string]: (any) -> () } = {}
 function ON.throw(d)
 	removeGhost(d.id)
 	local mutation = if d.mutation ~= "" then d.mutation else nil
-	local art = BallArt.make(d.kind, mutation, (tonumber(d.size) or 2.2) * 1.12, folder)
+	local art = BallArt.make(d.kind, mutation, (tonumber(d.size) or 2.2) * 1.12, folder, d.skin)
 	local team = teamOf(d.thrower)
 	local color = if d.kind == "standard" and not mutation then Theme.team(team) else BallArt.color(d.kind, mutation)
 	local power = tonumber(d.charge) or 0

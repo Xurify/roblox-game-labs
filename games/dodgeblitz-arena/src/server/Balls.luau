@@ -72,6 +72,7 @@ local function styleBall(ball: Ball)
 		p.Color = skin.color
 		p.Material = skin.material or Enum.Material.SmoothPlastic
 	end
+	p:SetAttribute("Skin", if p.Color ~= ballColor(ball) then p.Color else nil)
 	p:SetAttribute("Color", p.Color)
 	p:SetAttribute("Material", p.Material.Name)
 end
@@ -349,6 +350,7 @@ local function launch(ball: Ball, thrower: Fighter, from: Vector3, opts: { [stri
 		duration = plan.duration,
 		endVel = fl.endVel,
 		color = p.Color,
+		skin = p:GetAttribute("Skin"),
 		material = p.Material.Name,
 		size = p.Size.X,
 		kind = ball.kind,

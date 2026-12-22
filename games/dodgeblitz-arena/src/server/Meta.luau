@@ -108,7 +108,7 @@ local function bannerFromId(id: string?): any?
 		return nil
 	end
 	return {
-		pattern = "stripes",
+		pattern = it.pattern or (if it.id == "banner_star" then "star" else "stripes"),
 		c1 = Ctx.color(it.color),
 		c2 = Ctx.color(it.color2 or { 255, 255, 255 }),
 		tag = "",
@@ -205,6 +205,35 @@ end
 
 function Meta.isRookie(player: Player): boolean
 	return Progression.isRookie(Config, Meta.get(player).roundsPlayed)
+end
+
+-- Both sides of the trade table, with the partner's balls spelled out so the client can draw them.
+local function tradeView(player: Player): any
+	local t = activeTrades[player.UserId]
+	if not t then
+		return nil
+	end
+	local other = activeTrades[t.partner.UserId]
+	local theirs = {}
+	if other and t.partner.Parent then
+		for _, uid in other.myVault do
+			for _, v in Meta.get(t.partner).vault do
+				if v.uid == uid then
+					table.insert(theirs, { uid = v.uid, ball = v.ball, mutation = v.mutation })
+				end
+			end
+		end
+	end
+	return {
+		partnerId = t.partner.UserId,
+		partnerName = t.partner.DisplayName,
+		myVault = t.myVault,
+		mySparks = t.mySparks,
+		ready = t.ready,
+		theirVault = theirs,
+		theirSparks = if other then other.mySparks else 0,
+		theirReady = if other then other.ready else false,
+	}
 end
 
 function Meta.snapshot(player: Player): any
@@ -304,13 +333,7 @@ function Meta.snapshot(player: Player): any
 		crew = p.crew,
 		crews = crewList,
 		players = players,
-		trade = activeTrades[player.UserId] and {
-			partnerId = activeTrades[player.UserId].partner.UserId,
-			partnerName = activeTrades[player.UserId].partner.DisplayName,
-			myVault = activeTrades[player.UserId].myVault,
-			mySparks = activeTrades[player.UserId].mySparks,
-			ready = activeTrades[player.UserId].ready,
-		} or nil,
+		trade = tradeView(player),
 	}
 end
 
@@ -629,19 +652,21 @@ local function openBox(player: Player, index: any, rush: boolean)
 	table.remove(p.boxes, index)
 	local loot = Economy.openBox(Config, box.tier, Ctx.rand, p.owned)
 	p.sparks += loot.sparks
-	local parts = { `+{loot.sparks} Sparks` }
 	if loot.item then
 		p.owned[loot.item] = true
-		local it = Economy.findItem(Config, loot.item)
-		table.insert(parts, it and it.name or loot.item)
 	end
 	if loot.mutation and loot.ball then
 		Profile.addVault(p, loot.ball, loot.mutation)
 		local m = Economy.mutation(Config, loot.mutation)
-		table.insert(parts, `{m and m.name or loot.mutation} {loot.ball}`)
 		Net.announce(`{player.DisplayName} unboxed a {m and m.name or loot.mutation} {loot.ball}!`, m and m.color)
 	end
-	Net.toast(player, "Box opened: " .. table.concat(parts, ", "), "good")
+	Net.meta(player, "loot", {
+		tier = box.tier,
+		sparks = loot.sparks,
+		item = loot.item,
+		mutation = loot.mutation,
+		ball = loot.ball,
+	})
 	Meta.save(player)
 	Meta.sync(player)
 end
@@ -767,10 +792,27 @@ local function handleTrade(player: Player, cmd: string, data: any)
 		if not t then
 			return
 		end
-		t.myVault = if type(data.vault) == "table" then data.vault else {}
-		t.mySparks = math.max(0, math.floor(tonumber(data.sparks) or 0))
+		local vault = {}
+		if type(data.vault) == "table" then
+			for _, uid in data.vault do
+				if type(uid) == "string" or type(uid) == "number" then
+					table.insert(vault, uid)
+				end
+			end
+		end
+		local sparks = math.max(0, math.floor(tonumber(data.sparks) or 0))
+		local changed = sparks ~= t.mySparks or #vault ~= #t.myVault
+		for i, uid in vault do
+			changed = changed or t.myVault[i] ~= uid
+		end
+		t.myVault = vault
+		t.mySparks = sparks
 		t.ready = data.ready == true
 		local otherT = activeTrades[t.partner.UserId]
+		if changed and otherT then
+			-- a changed offer always needs a fresh yes from the other side
+			otherT.ready = false
+		end
 		if otherT and t.ready and otherT.ready then
 			local offer = {
 				a = { vault = t.myVault, sparks = t.mySparks },

@@ -59,6 +59,12 @@ function Feed.init(layer: ScreenGui)
 	Screen.autoScale(tape, 0.66)
 end
 
+function Feed.show(on: boolean)
+	kills.Visible = on
+	notes.Visible = on
+	tape.Visible = on
+end
+
 local function shortName(s: any): string
 	local t = tostring(s or ""):upper()
 	return if #t > 12 then t:sub(1, 11) .. "." else t

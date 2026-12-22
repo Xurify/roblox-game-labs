@@ -1,637 +1,754 @@
 --!strict
--- Hub & overlay menu: Bazaar, Vault (lockboxes + mutations), Locker (cosmetics/perks/ranked),
--- Crews, Trade and Quests. Mobile-friendly scrolling layout with large buttons.
+-- The locker room: your athlete on a gold podium, and a torn poster you flip through beside them.
+-- Shell, tabs, name plate, prize reveal. The pages themselves live in Menu/Pages.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
-local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
-local Config = require(Shared:WaitForChild("Config", 10) :: ModuleScript) :: any
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
 local MetaRemote = Remotes:WaitForChild("Meta", 10) :: RemoteEvent
 
-local Ui = require(script.Parent.Ui)
+local Client = script.Parent
+local function part(parent: Instance, name: string): any
+	return require(parent:WaitForChild(name, 10) :: ModuleScript) :: any
+end
+local ClientKit = Client:WaitForChild("Kit", 10)
+local Motion = part(ClientKit, "Motion")
+local Screen = part(ClientKit, "Screen")
+local Paint = part(ClientKit, "Paint")
+local Stage = part(ClientKit, "Stage")
+local Theme = part(Client, "Theme")
+local Sound = part(Client, "Sound")
+local Cam = part(Client, "Cam")
+local Fx = part(Client, "Fx")
+local MenuArt = part(Client, "MenuArt")
+local Locker = part(Client:WaitForChild("World", 10), "Locker")
+local MenuFolder = Client:WaitForChild("Menu", 10)
+local Pages = part(MenuFolder, "Pages")
+local K = part(MenuFolder, "Kit")
 
-local Menus = {}
+local V2 = Vector2.new
+local UO = UDim2.fromOffset
+local WHITE = Color3.new(1, 1, 1)
 
-local panel: Frame? = nil
-local content: ScrollingFrame? = nil
-local tabButtons: { [string]: TextButton } = {}
-local activeTab = "shop"
-local lastSnap: any = nil
+local Menus = { open = false }
 
 local TABS = {
-	{ id = "shop", label = "BAZAAR" },
-	{ id = "boxes", label = "VAULT" },
-	{ id = "locker", label = "LOCKER" },
-	{ id = "crew", label = "CREWS" },
-	{ id = "trade", label = "TRADE" },
-	{ id = "quests", label = "QUESTS" },
+	{ id = "locker", label = "LOCKER", icon = "shirt", color = Theme.coral },
+	{ id = "shop", label = "SHOP", icon = "building-store", color = Theme.gold },
+	{ id = "boxes", label = "VAULT", icon = "gift-box", color = Theme.violet },
+	{ id = "quests", label = "GOALS", icon = "calendar-star", color = Theme.teal },
+	{ id = "crew", label = "CREW", icon = "flag", color = Theme.coral },
+	{ id = "trade", label = "TRADE", icon = "two-people", color = Theme.teal },
 }
+
+local layer: ScreenGui
+local root: Frame
+local poster: ImageLabel
+local body: ScrollingFrame
+local headBrush: ImageLabel
+local headText: TextLabel
+local sparksText: TextLabel
+local levelText: TextLabel
+local nextText: TextLabel
+local setXp: (number) -> ()
+local plate: Frame
+local tabs: { [string]: { button: ImageButton, x: number, dot: ImageLabel } } = {}
+
+local tab = "locker"
+local snap: any = nil
+local snapAt = 0
+local built = ""
+local ticks: { () -> () } = {}
+local cards: { [string]: any } = {}
+local picked: any = nil
+local pickedKey = ""
+local shownSparks = 0
+local wearNext = ""
+local built3d = false
 
 local function send(cmd: string, data: any?)
 	MetaRemote:FireServer(cmd, data or {})
 end
 
-local function clearContent()
-	if not content then
+local function now(): number
+	return snap.serverNow + (os.clock() - snapAt)
+end
+
+local toggle: (string?) -> ()
+
+-- What the athlete on the podium shows: what you wear, with the picked card laid over it.
+local function dress()
+	if not snap then
 		return
 	end
-	for _, c in content:GetChildren() do
-		if not c:IsA("UIListLayout") then
-			c:Destroy()
-		end
+	local want = table.clone(snap.equipped)
+	if picked and picked.kind ~= "perk" then
+		want[picked.kind] = picked.id
 	end
-end
-
-local function row(height: number?): Frame
-	local f = Ui.frame({
-		Size = UDim2.new(1, -8, 0, height or 58),
-		BackgroundColor3 = Ui.Palette.card,
-		Parent = content,
-	})
-	Ui.corner(f, 10)
-	return f
-end
-
-local function findCatalog(id: string): any?
-	for _, it in Config.Catalog do
-		if it.id == id then
-			return it
-		end
-	end
-	return nil
-end
-
-local function renderShop(snap: any)
-	local ends = math.max(0, (snap.merchantEndsAt or 0) - (snap.serverNow or 0))
-	local header = row(38)
-	header.BackgroundColor3 = Ui.Palette.bg
-	Ui.label({
-		Size = UDim2.new(1, -16, 1, 0),
-		Position = UDim2.fromOffset(8, 0),
-		TextColor3 = Ui.Palette.gold,
-		Text = `Bazaar Merchant rotates in {Ui.formatTime(ends)} · You have {snap.sparks or 0} Sparks`,
-		Parent = header,
-	})
-	local owned = snap.owned or {}
-	for _, offer in (snap.offers or {}) do
-		local it = findCatalog(offer.id)
-		if not it then
-			continue
-		end
-		local r = row(58)
-		Ui.frame({
-			Size = UDim2.fromOffset(28, 28),
-			Position = UDim2.fromOffset(12, 15),
-			BackgroundColor3 = Ui.color(it.color),
-			Parent = r,
-		})
-		Ui.label({
-			Size = UDim2.new(1, -210, 1, 0),
-			Position = UDim2.fromOffset(50, 0),
-			Text = `{it.name} ({string.upper(it.kind)})`,
-			Parent = r,
-		})
-		local b = Ui.button({
-			Size = UDim2.fromOffset(140, 44),
-			Position = UDim2.new(1, -150, 0, 7),
-			BackgroundColor3 = if owned[it.id] then Ui.Palette.line else Ui.Palette.gold,
-			TextColor3 = if owned[it.id] then Ui.Palette.text else Color3.fromRGB(20, 20, 26),
-			Text = if owned[it.id] then "OWNED" else `{offer.price} Sparks`,
-			Parent = r,
-		})
-		if not owned[it.id] then
-			b.Activated:Connect(function()
-				send("buy", { id = it.id, merchant = true })
-			end)
-		end
-	end
-	local sub = row(34)
-	sub.BackgroundColor3 = Ui.Palette.bg
-	Ui.label({
-		Size = UDim2.new(1, -16, 1, 0),
-		Position = UDim2.fromOffset(8, 0),
-		TextColor3 = Ui.Palette.muted,
-		Text = "Catalog (Robux purchases are Studio stubs)",
-		Parent = sub,
-	})
-	for _, it in Config.Catalog do
-		if it.level or it.price <= 0 then
-			continue
-		end
-		local r = row(54)
-		Ui.label({
-			Size = UDim2.new(1, -260, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
-			Text = `{it.name} · {string.upper(it.kind)}`,
-			Parent = r,
-		})
-		if owned[it.id] then
-			Ui.label({
-				Size = UDim2.fromOffset(90, 40),
-				Position = UDim2.new(1, -100, 0, 7),
-				TextXAlignment = Enum.TextXAlignment.Center,
-				TextColor3 = Ui.Palette.green,
-				Text = "OWNED",
-				Parent = r,
-			})
-		else
-			local buyBtn = Ui.button({
-				Size = UDim2.fromOffset(120, 40),
-				Position = UDim2.new(1, -130, 0, 7),
-				Text = `{it.price} S`,
-				Parent = r,
-			})
-			buyBtn.Activated:Connect(function()
-				send("buy", { id = it.id })
-			end)
-			if it.robux then
-				local rBtn = Ui.button({
-					Size = UDim2.fromOffset(96, 40),
-					Position = UDim2.new(1, -234, 0, 7),
-					BackgroundColor3 = Ui.Palette.green,
-					TextColor3 = Color3.fromRGB(16, 24, 18),
-					Text = `{it.robux} R$`,
-					Parent = r,
-				})
-				rBtn.Activated:Connect(function()
-					send("buyRobux", { id = it.id })
-				end)
+	local outfit = MenuArt.find(want.outfit)
+	local skin = MenuArt.find(want.skin)
+	local trail = if picked and picked.kind == "trail" then MenuArt.find(picked.id) else nil
+	Locker.outfit = if outfit then MenuArt.rgb(outfit.color) else nil
+	Locker.skin = if skin then MenuArt.rgb(skin.color) else nil
+	Locker.trail = if trail then MenuArt.rgb(trail.color) else nil
+	Locker.banner(function(gui)
+		local crew: any = nil
+		for _, c in snap.crews do
+			if c.id == snap.crew then
+				crew = c
 			end
 		end
-	end
-end
-
-local function renderBoxes(snap: any)
-	local h1 = row(36)
-	h1.BackgroundColor3 = Ui.Palette.bg
-	Ui.label({
-		Size = UDim2.new(1, -16, 1, 0),
-		Position = UDim2.fromOffset(8, 0),
-		TextColor3 = Ui.Palette.blue,
-		Text = `Lockbox Slots ({#(snap.boxes or {})}/{Config.Lockbox.Slots}) — tick offline`,
-		Parent = h1,
-	})
-	if #(snap.boxes or {}) == 0 then
-		local r = row(46)
-		Ui.label({
-			Size = UDim2.new(1, -16, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
-			TextColor3 = Ui.Palette.muted,
-			Text = "Win rounds to earn timed Lockboxes!",
-			Parent = r,
-		})
-	end
-	for _, b in (snap.boxes or {}) do
-		local r = row(58)
-		local ready = (b.remaining or 0) <= 0
-		Ui.label({
-			Size = UDim2.new(1, -170, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
-			Text = `{b.name} · {if ready then "READY!" else Ui.formatTime(b.remaining)}`,
-			Parent = r,
-		})
-		local btn = Ui.button({
-			Size = UDim2.fromOffset(144, 44),
-			Position = UDim2.new(1, -154, 0, 7),
-			BackgroundColor3 = if ready then Ui.Palette.green else Ui.Palette.gold,
-			TextColor3 = Color3.fromRGB(18, 20, 26),
-			Text = if ready then "OPEN" else `RUSH ({b.rushCost} S)`,
-			Parent = r,
-		})
-		btn.Activated:Connect(function()
-			send("openBox", { index = b.index, rush = not ready })
-		end)
-	end
-	local h2 = row(36)
-	h2.BackgroundColor3 = Ui.Palette.bg
-	Ui.label({
-		Size = UDim2.new(1, -16, 1, 0),
-		Position = UDim2.fromOffset(8, 0),
-		TextColor3 = Ui.Palette.purple,
-		Text = `Mutated Ball Vault ({#(snap.vault or {})})`,
-		Parent = h2,
-	})
-	for _, v in (snap.vault or {}) do
-		local r = row(54)
-		Ui.label({
-			Size = UDim2.new(1, -160, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
-			Text = `{string.upper(v.mutation)} {string.upper(v.ball)} ({v.uid})`,
-			Parent = r,
-		})
-		local sellBtn = Ui.button({
-			Size = UDim2.fromOffset(132, 40),
-			Position = UDim2.new(1, -142, 0, 7),
-			BackgroundColor3 = Ui.Palette.accent,
-			Text = "SELL BID",
-			Parent = r,
-		})
-		sellBtn.Activated:Connect(function()
-			send("sellVault", { uid = v.uid })
-		end)
-	end
-end
-
-local function renderLocker(snap: any)
-	local layers = snap.layers or {}
-	local top = row(56)
-	Ui.label({
-		Size = UDim2.new(1, -170, 1, 0),
-		Position = UDim2.fromOffset(12, 0),
-		Text = `Ranked: {if layers.ranked then (if snap.ranked then "ON" else "OFF") else "Unlocks Day 4 + Lv 5"} · Skyway: {if layers.skyway
-			then "UNLOCKED"
-			else "Day 5"}`,
-		TextWrapped = true,
-		TextSize = 13,
-		Parent = top,
-	})
-	local rBtn = Ui.button({
-		Size = UDim2.fromOffset(140, 42),
-		Position = UDim2.new(1, -150, 0, 7),
-		BackgroundColor3 = if snap.ranked then Ui.Palette.green else Ui.Palette.card,
-		Text = if snap.ranked then "RANKED ON" else "RANKED OFF",
-		Parent = top,
-	})
-	rBtn.Activated:Connect(function()
-		send("toggleRanked")
-	end)
-	local eq = snap.equipped or {}
-	for _, perk in Config.Perks do
-		local unlocked = (snap.level or 1) >= perk.level
-		local r = row(52)
-		Ui.label({
-			Size = UDim2.new(1, -150, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
-			Text = `{perk.name} (Lv {perk.level}) — {perk.desc}`,
-			TextWrapped = true,
-			TextSize = 12,
-			Parent = r,
-		})
-		local b = Ui.button({
-			Size = UDim2.fromOffset(120, 40),
-			Position = UDim2.new(1, -130, 0, 6),
-			BackgroundColor3 = if eq.perk == perk.id
-				then Ui.Palette.green
-				elseif unlocked then Ui.Palette.blue
-				else Ui.Palette.line,
-			Text = if eq.perk == perk.id then "EQUIPPED" elseif unlocked then "EQUIP" else "LOCKED",
-			Parent = r,
-		})
-		if unlocked then
-			b.Activated:Connect(function()
-				send("equip", { slot = "perk", id = perk.id })
-			end)
-		end
-	end
-	local owned = snap.owned or {}
-	for _, it in Config.Catalog do
-		if not owned[it.id] then
-			continue
-		end
-		local r = row(50)
-		local isEq = eq[it.kind] == it.id
-		Ui.label({
-			Size = UDim2.new(1, -140, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
-			Text = `{it.name} ({string.upper(it.kind)})`,
-			Parent = r,
-		})
-		local b = Ui.button({
-			Size = UDim2.fromOffset(120, 38),
-			Position = UDim2.new(1, -130, 0, 6),
-			BackgroundColor3 = if isEq then Ui.Palette.green else Ui.Palette.card,
-			Text = if isEq then "EQUIPPED" else "EQUIP",
-			Parent = r,
-		})
-		b.Activated:Connect(function()
-			send("equip", { slot = it.kind, id = if isEq then "" else it.id })
-		end)
-	end
-end
-
-local function renderCrew(snap: any)
-	local createRow = row(62)
-	local nameBox = Instance.new("TextBox")
-	nameBox.Size = UDim2.new(1, -170, 0, 42)
-	nameBox.Position = UDim2.fromOffset(10, 10)
-	nameBox.BackgroundColor3 = Ui.Palette.bg
-	nameBox.TextColor3 = Ui.Palette.text
-	nameBox.PlaceholderText = "New crew name (3-20 chars)"
-	nameBox.Font = Enum.Font.GothamBold
-	nameBox.TextSize = 14
-	nameBox.Text = ""
-	nameBox.Parent = createRow
-	Ui.corner(nameBox, 8)
-	local cBtn = Ui.button({
-		Size = UDim2.fromOffset(142, 42),
-		Position = UDim2.new(1, -152, 0, 10),
-		BackgroundColor3 = Ui.Palette.accent,
-		Text = `CREATE ({Config.Sparks.CrewCreateCost} S)`,
-		TextSize = 12,
-		Parent = createRow,
-	})
-	cBtn.Activated:Connect(function()
-		send("createCrew", { name = nameBox.Text, pattern = "stripes", c1 = 1, c2 = 9 })
-	end)
-	if snap.crew then
-		local lRow = row(48)
-		local lBtn = Ui.button({
-			Size = UDim2.fromOffset(140, 36),
-			Position = UDim2.fromOffset(10, 6),
-			BackgroundColor3 = Ui.Palette.red,
-			Text = "LEAVE CREW",
-			Parent = lRow,
-		})
-		lBtn.Activated:Connect(function()
-			send("leaveCrew")
-		end)
-	end
-	for _, c in (snap.crews or {}) do
-		local r = row(56)
-		Ui.frame({
-			Size = UDim2.fromOffset(26, 36),
-			Position = UDim2.fromOffset(12, 10),
-			BackgroundColor3 = Ui.color(c.c1),
-			Parent = r,
-		})
-		Ui.label({
-			Size = UDim2.new(1, -190, 1, 0),
-			Position = UDim2.fromOffset(48, 0),
-			Text = `[{c.tag}] {c.name} · Lv {c.level}`,
-			Parent = r,
-		})
-		local joined = snap.crew == c.id
-		local jBtn = Ui.button({
-			Size = UDim2.fromOffset(118, 40),
-			Position = UDim2.new(1, -128, 0, 8),
-			BackgroundColor3 = if joined then Ui.Palette.green else Ui.Palette.blue,
-			Text = if joined then "JOINED" else "JOIN",
-			Parent = r,
-		})
-		if not joined then
-			jBtn.Activated:Connect(function()
-				send("joinCrew", { id = c.id })
-			end)
-		end
-	end
-end
-
-local function renderTrade(snap: any)
-	local h = row(40)
-	h.BackgroundColor3 = Ui.Palette.bg
-	Ui.label({
-		Size = UDim2.new(1, -16, 1, 0),
-		Position = UDim2.fromOffset(8, 0),
-		TextColor3 = Ui.Palette.green,
-		Text = "Trade mutated balls (5% Sparks tax) or accept Bot Bids in Vault.",
-		TextSize = 13,
-		Parent = h,
-	})
-	if snap.trade then
-		local t = snap.trade
-		local r = row(70)
-		Ui.label({
-			Size = UDim2.new(1, -20, 0, 26),
-			Position = UDim2.fromOffset(12, 6),
-			Text = `Trading with {t.partnerName} · Ready: {if t.ready then "YES" else "NO"}`,
-			Parent = r,
-		})
-		local okBtn = Ui.button({
-			Size = UDim2.fromOffset(140, 32),
-			Position = UDim2.fromOffset(12, 34),
-			BackgroundColor3 = Ui.Palette.green,
-			TextColor3 = Color3.fromRGB(16, 22, 18),
-			Text = "READY / CONFIRM",
-			TextSize = 12,
-			Parent = r,
-		})
-		okBtn.Activated:Connect(function()
-			local first = (snap.vault or {})[1]
-			send("tradeOffer", { vault = if first then { first.uid } else {}, sparks = 0, ready = true })
-		end)
-		local cxBtn = Ui.button({
-			Size = UDim2.fromOffset(110, 32),
-			Position = UDim2.fromOffset(162, 34),
-			BackgroundColor3 = Ui.Palette.red,
-			Text = "CANCEL",
-			TextSize = 12,
-			Parent = r,
-		})
-		cxBtn.Activated:Connect(function()
-			send("tradeCancel")
-		end)
-		return
-	end
-	if #(snap.players or {}) == 0 then
-		local r = row(48)
-		Ui.label({
-			Size = UDim2.new(1, -16, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
-			TextColor3 = Ui.Palette.muted,
-			Text = "No other players in this server. Use Vault -> SELL BID for solo trades.",
-			TextWrapped = true,
-			TextSize = 13,
-			Parent = r,
-		})
-	end
-	for _, pl in (snap.players or {}) do
-		local r = row(52)
-		Ui.label({
-			Size = UDim2.new(1, -150, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
-			Text = pl.name,
-			Parent = r,
-		})
-		local btn = Ui.button({
-			Size = UDim2.fromOffset(120, 38),
-			Position = UDim2.new(1, -130, 0, 7),
-			BackgroundColor3 = Ui.Palette.green,
-			TextColor3 = Color3.fromRGB(16, 22, 18),
-			Text = "TRADE",
-			Parent = r,
-		})
-		btn.Activated:Connect(function()
-			send("tradeStart", { targetId = pl.id })
-		end)
-	end
-end
-
-local function renderQuests(snap: any)
-	local w = snap.weekly or {}
-	local wRow = row(74)
-	Ui.label({
-		Size = UDim2.new(1, -160, 0, 26),
-		Position = UDim2.fromOffset(12, 8),
-		TextColor3 = Ui.Palette.gold,
-		Text = `Weekly Remix: {w.remix and w.remix.name or ""}`,
-		Parent = wRow,
-	})
-	Ui.label({
-		Size = UDim2.new(1, -160, 0, 28),
-		Position = UDim2.fromOffset(12, 34),
-		TextColor3 = Ui.Palette.muted,
-		TextWrapped = true,
-		TextSize = 12,
-		Text = `Catches: {w.catches or 0}/{w.goal or 60} · {w.remix and w.remix.desc or ""}`,
-		Parent = wRow,
-	})
-	local canClaim = not w.claimed and (w.catches or 0) >= (w.goal or 60)
-	local wBtn = Ui.button({
-		Size = UDim2.fromOffset(132, 46),
-		Position = UDim2.new(1, -142, 0, 14),
-		BackgroundColor3 = if w.claimed then Ui.Palette.line elseif canClaim then Ui.Palette.green else Ui.Palette.card,
-		Text = if w.claimed then "CLAIMED" elseif canClaim then "CLAIM" else "IN PROGRESS",
-		TextSize = 12,
-		Parent = wRow,
-	})
-	if canClaim then
-		wBtn.Activated:Connect(function()
-			send("claimWeekly")
-		end)
-	end
-	for _, q in (snap.quests or {}) do
-		local r = row(58)
-		Ui.label({
-			Size = UDim2.new(1, -140, 0, 26),
-			Position = UDim2.fromOffset(12, 6),
-			Text = `{q.name} ({q.progress}/{q.goal})`,
-			Parent = r,
-		})
-		Ui.label({
-			Size = UDim2.new(1, -140, 0, 20),
-			Position = UDim2.fromOffset(12, 30),
-			TextColor3 = Ui.Palette.gold,
-			TextSize = 12,
-			Text = `+{q.sparks} Sparks  +{q.xp} XP`,
-			Parent = r,
-		})
-		Ui.label({
-			Size = UDim2.fromOffset(110, 40),
-			Position = UDim2.new(1, -120, 0, 9),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = if q.claimed then Ui.Palette.green else Ui.Palette.muted,
-			Text = if q.claimed then "DONE" else "ACTIVE",
-			Parent = r,
-		})
-	end
-end
-
-local function render()
-	if not lastSnap then
-		return
-	end
-	clearContent()
-	for id, b in tabButtons do
-		b.BackgroundColor3 = if id == activeTab then Ui.Palette.accent else Ui.Palette.card
-	end
-	if activeTab == "shop" then
-		renderShop(lastSnap)
-	elseif activeTab == "boxes" then
-		renderBoxes(lastSnap)
-	elseif activeTab == "locker" then
-		renderLocker(lastSnap)
-	elseif activeTab == "crew" then
-		renderCrew(lastSnap)
-	elseif activeTab == "trade" then
-		renderTrade(lastSnap)
-	elseif activeTab == "quests" then
-		renderQuests(lastSnap)
-	end
-end
-
-function Menus.init(playerGui: PlayerGui)
-	local sg = Ui.screen(playerGui, "MenuGui", 20)
-	local f = Ui.frame({
-		Size = UDim2.fromScale(0.84, 0.78),
-		Position = UDim2.fromScale(0.5, 0.5),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = Ui.Palette.bg,
-		Visible = false,
-		Parent = sg,
-	})
-	Ui.corner(f, 16)
-	Ui.stroke(f, Ui.Palette.line, 2)
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(680, 500)
-	limit.Parent = f
-	panel = f
-
-	local bar = Ui.frame({
-		Size = UDim2.new(1, -72, 0, 48),
-		Position = UDim2.fromOffset(10, 10),
-		BackgroundTransparency = 1,
-		Parent = f,
-	})
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.Padding = UDim.new(0, 6)
-	layout.Parent = bar
-	for _, t in TABS do
-		local b = Ui.button({
-			Size = UDim2.new(1 / #TABS, -6, 1, 0),
-			Text = t.label,
-			TextSize = 12,
-			BackgroundColor3 = Ui.Palette.card,
-			Parent = bar,
-		})
-		local id = t.id
-		b.Activated:Connect(function()
-			activeTab = id
-			render()
-		end)
-		tabButtons[id] = b
-	end
-	local close = Ui.button({
-		Size = UDim2.fromOffset(48, 48),
-		Position = UDim2.new(1, -58, 0, 10),
-		BackgroundColor3 = Ui.Palette.red,
-		Text = "X",
-		Parent = f,
-	})
-	close.Activated:Connect(function()
-		if panel then
-			panel.Visible = false
+		local flag = MenuArt.find(want.banner)
+		if crew and not (picked and picked.kind == "banner") then
+			MenuArt.crest(
+				gui,
+				crew.pattern,
+				MenuArt.rgb(crew.c1),
+				MenuArt.rgb(crew.c2),
+				UDim2.fromScale(1, 1),
+				UDim2.fromScale(0.5, 0.5),
+				crew.tag
+			)
+		elseif flag then
+			local p, a, b = MenuArt.bannerOf(flag)
+			MenuArt.crest(gui, p, a, b, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5))
+		else
+			MenuArt.crest(gui, "star", Theme.coral, Theme.paper, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5))
 		end
 	end)
-
-	local sc = Instance.new("ScrollingFrame")
-	sc.Size = UDim2.new(1, -20, 1, -76)
-	sc.Position = UDim2.fromOffset(10, 66)
-	sc.BackgroundTransparency = 1
-	sc.BorderSizePixel = 0
-	sc.ScrollBarThickness = 6
-	sc.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	sc.CanvasSize = UDim2.new()
-	sc.Parent = f
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 8)
-	list.Parent = sc
-	content = sc
 end
 
-function Menus.toggle(tab: string?)
-	if not panel then
+local NOTE = {
+	skin = "Every ball you throw wears this.",
+	outfit = "Your kit on every rooftop.",
+	banner = "Flies from your back all match.",
+	trail = "Burns behind every throw.",
+}
+
+local act: () -> () = function() end
+
+-- The big name and the one button, bottom left on the locker-room floor.
+local function nameplate()
+	plate:ClearAllChildren()
+	act = function() end
+	local it = picked
+	if not it or not snap or (tab ~= "locker" and tab ~= "shop") then
 		return
 	end
-	if tab then
-		activeTab = tab
-		panel.Visible = true
-		send("sync")
-		render()
+	local owned = it.free or snap.owned[it.id] == true
+	local locked = not owned and it.level ~= nil
+	if it.kind == "perk" then
+		locked = it.level > snap.level
+		owned = not locked
+	end
+	local worn = (snap.equipped[it.kind] or (if it.kind == "perk" then "none" else "")) == it.id
+	local name = K.text(plate, "big", string.upper(Pages.short(it.name)), 56, Theme.paper, 0, 0, 600, 66)
+	Theme.stroke(name, Theme.ink, 6, true)
+	local note = K.text(plate, "bold", it.note or NOTE[it.kind] or "", 20, Theme.paper, 2, 66, 470, 52)
+	note.TextWrapped = true
+	note.TextTruncate = Enum.TextTruncate.None
+	note.TextYAlignment = Enum.TextYAlignment.Top
+	Theme.stroke(note, Theme.ink, 3, true)
+	local text, color, icon, dead = "", Theme.coral, nil :: string?, false
+	if locked then
+		text, color, icon, dead = `REACH LEVEL {it.level}`, Theme.paperDark, "lock-closed", true
+	elseif owned and worn then
+		text, color, icon, dead = if it.kind == "perk" then "IN USE" else "WEARING IT", Theme.teal, "check-large", false
+	elseif owned then
+		text, color, icon = if it.kind == "perk" then "USE THIS" else "PUT IT ON", Theme.coral, nil
+		act = function()
+			send("equip", { slot = it.kind, id = it.id })
+			Sound.play("stamp")
+			Locker.spin()
+		end
+	elseif snap.sparks >= it.price then
+		text, color, icon = `GET IT  {K.comma(it.price)}`, Theme.gold, "star"
+		act = function()
+			wearNext = it.id
+			send("buy", { id = it.id, merchant = it.deal == true })
+		end
 	else
-		panel.Visible = not panel.Visible
-		if panel.Visible then
-			send("sync")
-			render()
-		end
+		text, color, icon, dead = `{K.comma(it.price - snap.sparks)} MORE TO GO`, Theme.paperDark, "star", true
+	end
+	local big = K.button(plate, text, color, 0, 126, 340, 76, function()
+		act()
+	end, icon, 28, dead)
+	big.Name = "Primary"
+	if not owned and not locked and it.robux then
+		K.button(plate, `R$ {it.robux}`, Theme.ink, 354, 134, 120, 60, function()
+			wearNext = it.id
+			send("buyRobux", { id = it.id })
+		end, nil, 22)
 	end
 end
 
-function Menus.onMeta(snap: any)
-	lastSnap = snap
-	if panel and panel.Visible then
-		render()
+local function pick(it: any)
+	local key = it.key or (it.kind .. it.id)
+	if key == pickedKey and picked then
+		act()
+		return
 	end
+	local old = cards[pickedKey]
+	if old then
+		old.select(false)
+	end
+	local first = pickedKey == ""
+	picked = it
+	pickedKey = key
+	if cards[key] then
+		cards[key].select(true)
+	end
+	if not first then
+		Locker.spin()
+		Sound.play("whiff", { vol = 0.5, pitch = 1.2 })
+	end
+	dress()
+	nameplate()
+	Motion.enter(plate, 0.9, 6, 0.6)
+end
+
+local function rebuild(entrance: boolean)
+	if not snap then
+		return
+	end
+	built = Pages.signature(tab, snap)
+	table.clear(ticks)
+	cards = {}
+	local keep = body.CanvasPosition
+	body:ClearAllChildren()
+	-- room for tilted cards and stickers, which would be cut by the scrolling edge
+	Theme.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingTop = UDim.new(0, 6), Parent = body })
+	local again = picked
+	local h = Pages[tab]({
+		body = body,
+		snap = snap,
+		cards = cards,
+		picked = pickedKey,
+		now = now,
+		tick = function(fn: () -> ())
+			table.insert(ticks, fn)
+			fn()
+		end,
+		send = send,
+		pick = pick,
+		go = function(id: string)
+			toggle(id)
+		end,
+		refresh = function()
+			picked = nil
+			pickedKey = ""
+			rebuild(true)
+		end,
+	})
+	body.CanvasSize = UO(0, h)
+	body.CanvasPosition = if entrance then Vector2.zero else keep
+	if again and cards[pickedKey] then
+		cards[pickedKey].select(true)
+	end
+	nameplate()
+	dress()
+	if entrance then
+		local items: { any } = {}
+		for _, o in body:GetChildren() do
+			if o:IsA("GuiObject") then
+				table.insert(items, o)
+			end
+		end
+		table.sort(items, function(a: any, b: any)
+			return a.Position.Y.Offset * 4 + a.Position.X.Offset < b.Position.Y.Offset * 4 + b.Position.X.Offset
+		end)
+		Motion.stagger(items, 0.018, function(o: GuiObject)
+			Motion.enter(o, 0.8, 6, 0.62)
+		end)
+	end
+	if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+		GuiService.SelectedObject = body:FindFirstChildWhichIsA("GuiButton", true)
+	end
+end
+
+local function header()
+	local t: any = TABS[1]
+	for _, x in TABS do
+		local b = tabs[x.id]
+		local on = x.id == tab
+		if on then
+			t = x
+		end
+		Paint.apply(b.button, Theme.slant(if on then x.color else Theme.paper))
+		local dark = not on or x.color == Theme.gold
+		local label = b.button:FindFirstChild("Label") :: TextLabel?
+		if label then
+			label.TextColor3 = if dark then Theme.ink else Theme.paper
+		end
+		b.button.ZIndex = if on then 6 else 4
+		Motion.spring(b.button, { Position = UO(b.x, if on then 62 else 68), Rotation = if on then -3 else 0 }, 5, 0.55)
+	end
+	Paint.apply(headBrush, Theme.brush(t.color, 9))
+	headText.Text = t.label
+	headBrush.Size = UO(120, 92)
+	Motion.spring(headBrush, { Size = UO(110 + #t.label * 42, 92) }, 4, 0.6)
+	Motion.enter(headText, 1.5, 5, 0.5)
+end
+
+local function badges()
+	if not snap then
+		return
+	end
+	local ready = 0
+	for _, b in snap.boxes do
+		if b.readyAt <= now() then
+			ready += 1
+		end
+	end
+	tabs.boxes.dot.Visible = ready > 0
+	tabs.quests.dot.Visible = not snap.weekly.claimed and snap.weekly.catches >= snap.weekly.goal
+	tabs.trade.dot.Visible = snap.trade ~= nil
+end
+
+local function fill(first: boolean)
+	levelText.Text = tostring(snap.level)
+	setXp(snap.levelInto / math.max(1, snap.levelNeed))
+	nextText.Text = if snap.nextUnlock then `next: {snap.nextUnlock.name}` else "every unlock earned"
+	if first then
+		sparksText.Text = K.comma(snap.sparks)
+	elseif snap.sparks ~= shownSparks then
+		Motion.count(sparksText, shownSparks, snap.sparks, 0.6, K.comma)
+		Motion.pop(sparksText, 0.25)
+		Sound.play(if snap.sparks > shownSparks then "coin" else "tick")
+	end
+	shownSparks = snap.sparks
+	badges()
+end
+
+local note: ImageLabel? = nil
+function Menus.toast(d: any)
+	if note then
+		note:Destroy()
+	end
+	local text = tostring(d.text)
+	local tone = if d.tone == "good" then Theme.teal elseif d.tone == "bad" then Theme.coral else Theme.ink
+	local p = Theme.panel(root, Theme.slant(tone), UO(math.min(640, 70 + #text * 13), 60), UDim2.new(1, -495, 1, 80))
+	p.AnchorPoint = V2(0.5, 1)
+	p.ZIndex = 30
+	local t = Theme.text(
+		p,
+		"big",
+		text,
+		22,
+		Theme.paper,
+		{ Size = UDim2.new(1, -30, 1, -4), Position = UO(15, 0), TextTruncate = Enum.TextTruncate.AtEnd }
+	)
+	Theme.stroke(t, Theme.ink, 2, true)
+	note = p
+	Motion.spring(p, { Position = UDim2.new(1, -495, 1, -34) }, 5, 0.6)
+	if d.tone == "bad" then
+		Sound.play("uiNo")
+	end
+	task.delay(2.4, function()
+		if note == p then
+			note = nil
+			Motion.tween(p, 0.2, { Position = UDim2.new(1, -495, 1, 80) })
+			task.wait(0.25)
+			p:Destroy()
+		end
+	end)
+end
+
+-- Prize reveal: the box rattles, bursts, and the loot lands as stickers.
+local function sticker(
+	parent: Instance,
+	x: number,
+	color: Color3,
+	title: string,
+	sub: string,
+	draw: (Frame) -> ()
+): ImageLabel
+	local s = Theme.panel(parent, Theme.card(Theme.paper), UO(280, 320), UDim2.new(0.5, x, 0.5, 20))
+	s.AnchorPoint = V2(0.5, 0.5)
+	local art = Theme.make("Frame", {
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Position = UO(14, 14),
+		Size = UO(252, 208),
+		Parent = s,
+	})
+	Theme.make("UICorner", { CornerRadius = UDim.new(0, 6), Parent = art })
+	draw(art)
+	K.text(s, "big", title, 30, Theme.ink, 10, 230, 260, 40, "Center")
+	K.text(s, "body", sub, 20, Theme.inkSoft, 10, 270, 260, 28, "Center")
+	return s
+end
+
+function Menus.loot(d: any)
+	local gui = Screen.layer("Prize", 40)
+	local veil = Theme.make("TextButton", {
+		Text = "",
+		AutoButtonColor = false,
+		Modal = true,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = gui,
+	})
+	Motion.tween(veil, 0.2, { BackgroundTransparency = 0.16 })
+	local center = Theme.make("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = V2(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UO(1200, 760),
+		Parent = gui,
+	})
+	Screen.autoScale(center, 0.55)
+	local tone = ({ common = Theme.teal, rare = Theme.violet, epic = Theme.coral })[d.tier] or Theme.teal
+	local rays = MenuArt.burst(center, tone, UO(1250, 1250))
+	local crateHold = Theme.make("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = V2(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UO(480, 400),
+		Parent = center,
+	})
+	local crate = MenuArt.crate(d.tier)
+	if crate then
+		Stage.show(crateHold, crate, { yaw = 26, pitch = 16, zoom = 1.2 })
+	end
+	Motion.enter(crateHold, 0.4, 4, 0.5)
+	local done = false
+	local spin = RunService.RenderStepped:Connect(function(dt)
+		rays.Rotation += dt * 14
+	end)
+	gui.Destroying:Connect(function()
+		spin:Disconnect()
+	end)
+	Sound.play("special", { pitch = 0.8 })
+	for i = 1, 7 do
+		task.wait(0.11 - i * 0.006)
+		crateHold.Rotation = (if i % 2 == 0 then 1 else -1) * (3 + i * 1.4)
+		Sound.play("tick", { pitch = 0.8 + i * 0.09 })
+	end
+	crateHold:Destroy()
+	Sound.play("confetti")
+	Sound.play("roar", { vol = 0.6 })
+	local flash = Theme.make(
+		"Frame",
+		{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, Parent = gui }
+	)
+	Motion.tween(flash, 0.35, { BackgroundTransparency = 1 })
+	local head = Theme.text(
+		center,
+		"big",
+		if d.mutation then "RARE BALL!" elseif d.item then "NEW LOOK!" else "SPARKS!",
+		92,
+		Theme.paper,
+		{
+			AnchorPoint = V2(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.14),
+			Size = UO(1000, 120),
+			Rotation = -4,
+		}
+	)
+	Theme.stroke(head, Theme.ink, 8, true)
+	Motion.enter(head, 2, 5, 0.5)
+	local loot: { (number) -> ImageLabel } = {}
+	table.insert(loot, function(x)
+		return sticker(center, x, Theme.gold, "+" .. K.comma(d.sparks or 0), "Sparks", function(art)
+			MenuArt.sprite(art, "dots", Theme.coral, UO(260, 240), UDim2.fromScale(0.6, 0.6), 0.5)
+			local st = MenuArt.sprite(art, "star", Theme.paper, UO(170, 170), UDim2.fromScale(0.5, 0.5))
+			st.Rotation = 12
+		end)
+	end)
+	local it = MenuArt.find(d.item)
+	if it then
+		table.insert(loot, function(x)
+			return sticker(center, x, Theme.teal, Pages.short(it.name), "Yours for good", function(art)
+				MenuArt.item(art, it, 50)
+			end)
+		end)
+	end
+	local m = MenuArt.mutation(d.mutation)
+	if m then
+		local c = MenuArt.rgb(m.color)
+		table.insert(loot, function(x)
+			return sticker(center, x, c:Lerp(Theme.ink, 0.5), m.name, "On your shelf now", function(art)
+				MenuArt.sprite(art, "dots", c, UO(260, 240), UDim2.fromScale(0.6, 0.6), 0.3)
+				MenuArt.ball(art, d.ball or "standard", d.mutation, 60)
+			end)
+		end)
+	end
+	for i, make in loot do
+		local s = make((i - (#loot + 1) / 2) * 310)
+		s.Rotation = ({ -4, 3, -2 })[i] or 0
+		Motion.enter(s, 1.8, 5, 0.52)
+		Sound.play("stamp")
+		task.wait(0.22)
+	end
+	local ok = K.button(center, "NICE!", Theme.coral, 470, 640, 260, 80, nil, nil, 34)
+	Motion.enter(ok, 0.5, 5, 0.55)
+	local function close()
+		if not done then
+			done = true
+			gui:Destroy()
+		end
+	end
+	ok.Activated:Connect(close)
+	veil.Activated:Connect(close)
+	if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+		GuiService.SelectedObject = ok
+	end
+end
+
+function Menus.close()
+	if not Menus.open then
+		return
+	end
+	Menus.open = false
+	Sound.play("page", { pitch = 0.9 })
+	GuiService.SelectedObject = nil
+	layer.Enabled = false
+	Locker.show(false)
+	picked = nil
+	pickedKey = ""
+	if Cam.owner == "menu" then
+		Cam.owner = "play"
+	end
+end
+
+function toggle(id: string?)
+	local want = id or (if Menus.open then nil else tab)
+	if want == nil or (Menus.open and want == tab) then
+		Menus.close()
+		return
+	end
+	if not tabs[want] then
+		want = "locker"
+	end
+	if not Menus.open and Cam.owner ~= "play" then
+		return
+	end
+	local fresh = not Menus.open
+	tab = want :: string
+	picked = nil
+	pickedKey = ""
+	Sound.play("page")
+	if fresh then
+		Menus.open = true
+		if not built3d then
+			built3d = true
+			Locker.build(Fx.me)
+		end
+		layer.Enabled = true
+		Cam.owner = "menu"
+		Locker.show(true)
+		send("sync")
+		poster.Position = UDim2.new(1, 900, 0, 112)
+		poster.Rotation = 8
+		Motion.spring(poster, { Position = UDim2.new(1, -30, 0, 112), Rotation = 0 }, 4.2, 0.72)
+	else
+		Motion.impulse(poster, "Rotation", 26)
+	end
+	header()
+	if snap then
+		fill(fresh)
+		rebuild(true)
+	end
+end
+Menus.toggle = toggle
+
+function Menus.onMeta(s: any)
+	snap = s
+	snapAt = os.clock()
+	if wearNext ~= "" and s.owned[wearNext] then
+		local it = MenuArt.find(wearNext)
+		wearNext = ""
+		if it then
+			send("equip", { slot = it.kind, id = it.id })
+			Sound.play("confetti")
+			Locker.spin()
+		end
+	end
+	if not Menus.open then
+		return
+	end
+	fill(false)
+	if Pages.signature(tab, s) ~= built then
+		rebuild(false)
+	else
+		nameplate()
+	end
+end
+
+function Menus.init(_: any)
+	layer = Screen.layer("Locker", 20)
+	layer.Enabled = false
+	root = Theme.make("Frame", { Name = "Root", BackgroundTransparency = 1, Parent = layer })
+	local scale = Theme.make("UIScale", { Parent = root })
+
+	-- your level and Sparks
+	local id = Theme.make(
+		"Frame",
+		{ Name = "Id", BackgroundTransparency = 1, Position = UO(28, 78), Size = UO(420, 170), Parent = root }
+	)
+	local star = MenuArt.sprite(id, "star", Theme.gold, UO(124, 124), UO(58, 54))
+	star.Rotation = -8
+	levelText = Theme.text(
+		id,
+		"big",
+		"1",
+		44,
+		Theme.ink,
+		{ AnchorPoint = V2(0.5, 0.5), Position = UO(58, 54), Size = UO(100, 60) }
+	)
+	local lv = K.text(id, "big", "LEVEL", 26, Theme.paper, 128, 6, 200, 34)
+	Theme.stroke(lv, Theme.ink, 4, true)
+	setXp = K.bar(id, 128, 42, 220, 26, Theme.gold, 0)
+	nextText = K.text(id, "marker", "", 20, Theme.paper, 128, 72, 330, 28)
+	Theme.stroke(nextText, Theme.ink, 3, true)
+	local purse = Theme.panel(id, Theme.slant(Theme.ink), UO(190, 56), UO(0, 116))
+	local coin = Theme.icon(purse, "star", 28, Theme.gold)
+	coin.AnchorPoint = V2(0.5, 0.5)
+	coin.Position = UDim2.new(0, 32, 0.5, -2)
+	sparksText = K.text(purse, "big", "0", 28, Theme.paper, 56, 0, 130, 52)
+
+	plate = Theme.make("Frame", {
+		Name = "Plate",
+		BackgroundTransparency = 1,
+		AnchorPoint = V2(0, 1),
+		Position = UDim2.new(0, 36, 1, -26),
+		Size = UO(600, 204),
+		Parent = root,
+	})
+
+	poster = Theme.panel(root, Theme.poster(Theme.paper, 12), UO(930, 700), UDim2.new(1, -30, 0, 112))
+	poster.Name = "Poster"
+	poster.AnchorPoint = V2(1, 0)
+	poster.ZIndex = 5
+	headBrush = Theme.panel(poster, Theme.brush(Theme.coral, 9), UO(330, 92), UO(14, 4))
+	headBrush.Rotation = -4
+	headText = Theme.text(headBrush, "big", "LOCKER", 58, Theme.paper, { Size = UDim2.fromScale(1, 1) })
+	Theme.stroke(headText, Theme.ink, 5, true)
+	body = Theme.make("ScrollingFrame", {
+		Name = "Body",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UO(20, 100),
+		Size = UDim2.new(1, -36, 1, -132),
+		ScrollBarThickness = 8,
+		ScrollBarImageColor3 = Theme.coral,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
+		Selectable = false,
+		Parent = poster,
+	})
+
+	local strip = Theme.make("Frame", {
+		Name = "Tabs",
+		BackgroundTransparency = 1,
+		AnchorPoint = V2(1, 0),
+		Position = UDim2.new(1, -30, 0, 0),
+		Size = UO(940, 130),
+		ZIndex = 4,
+		Parent = root,
+	})
+	for i, t in TABS do
+		local x = (i - 1) * 144 + 2
+		local b = Theme.button(strip, {
+			name = "Tab_" .. t.id,
+			text = t.label,
+			icon = t.icon,
+			color = Theme.paper,
+			textColor = Theme.ink,
+			size = UO(142, 58),
+			position = UO(x, 68),
+			textSize = 19,
+		}, function()
+			if t.id ~= tab then
+				toggle(t.id)
+			end
+		end)
+		local label = b:FindFirstChild("Label") :: TextLabel
+		label.TextTruncate = Enum.TextTruncate.None
+		label.Size = UDim2.new(1, -58, 1, -4)
+		label.Position = UO(44, 0)
+		local dot = MenuArt.sprite(b, "star", Theme.coral, UO(40, 40), UDim2.new(1, -8, 0, 4))
+		dot.ZIndex = 8
+		dot.Visible = false
+		Theme.text(dot, "big", "!", 20, Theme.paper, { Size = UDim2.fromScale(1, 1), ZIndex = 9 })
+		tabs[t.id] = { button = b, x = x, dot = dot }
+	end
+	Theme.button(strip, {
+		name = "Close",
+		icon = "x-small",
+		color = Theme.ink,
+		size = UO(62, 58),
+		position = UO(872, 66),
+		textSize = 26,
+	}, function()
+		Menus.close()
+	end)
+
+	Screen.onLayout(function()
+		local v = Screen.viewport()
+		local k = if Screen.compact() then v.Y / 640 else v.Y / 860
+		local w, h = v.X / k, v.Y / k
+		scale.Scale = k
+		root.Size = UO(w, h)
+		poster.Size = UO(930, h - 134)
+	end)
+
+	UserInputService.InputBegan:Connect(function(io, eaten)
+		if UserInputService:GetFocusedTextBox() then
+			return
+		end
+		local key = io.KeyCode
+		if key == Enum.KeyCode.M or key == Enum.KeyCode.DPadUp then
+			if not (eaten and key == Enum.KeyCode.DPadUp) then
+				toggle(nil)
+			end
+		elseif Menus.open then
+			if key == Enum.KeyCode.ButtonB or key == Enum.KeyCode.Backspace then
+				Menus.close()
+			elseif
+				key == Enum.KeyCode.ButtonL1
+				or key == Enum.KeyCode.Q
+				or key == Enum.KeyCode.ButtonR1
+				or key == Enum.KeyCode.E
+			then
+				local step = if key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.Q then -1 else 1
+				for i, t in TABS do
+					if t.id == tab then
+						toggle(TABS[(i - 1 + step) % #TABS + 1].id)
+						break
+					end
+				end
+			end
+		end
+	end)
+	-- Build the room while the title is still covering the city, so the first visit opens at once.
+	task.spawn(function()
+		local world = require(script.Parent:WaitForChild("World", 10) :: ModuleScript) :: any
+		while not world.ready do
+			task.wait(0.1)
+		end
+		if not built3d then
+			built3d = true
+			Locker.build(Fx.me)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			if Menus.open and snap then
+				for _, fn in table.clone(ticks) do
+					fn()
+				end
+				badges()
+			end
+		end
+	end)
 end
 
 return Menus

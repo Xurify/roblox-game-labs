@@ -103,6 +103,7 @@ function Hud.step()
 	local play = Cam.owner == "play"
 	local live = play and inMatch and Hud.phase == "live"
 	Score.show(live)
+	Feed.show(play)
 	Hand.show(live)
 	Hints.show(live)
 	Club.show(play and not inMatch)
