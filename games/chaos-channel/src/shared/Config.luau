@@ -121,6 +121,7 @@ local Config = {
 	Trailer = {
 		Cards = 3,
 		LockSeconds = 3.8, -- the winning card plays as a teaser for this long, then the show starts
+		RollSeconds = 2.6, -- a shorter cut when everyone in the room pressed ROLL IT!
 		RuleAt = 3.2, -- the host reads the house rule
 		OpenerAt = 6, -- the promised disaster
 		AwaySeconds = 1800, -- "Previously on..." needs a real break

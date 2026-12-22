@@ -533,7 +533,7 @@ function NextTime.tease(
 			Burst.hoop(spot, math.max(7, 22 - t * 4.4), 0.9, P.Tomato)
 			Sfx.play("count", { pitch = 1 + t * 0.1 })
 		elseif c.opener == "SupplyDrop" then
-			local y = math.max(0, 22 - t * 8.4)
+			local y = math.max(0, 22 - t * 11)
 			for i, m in trunk do
 				(m :: BasePart).CFrame = CF(spot + V3(math.sin(t * 2) * y * 0.06, y + (if i == 1 then 1.6 else 8.5), 0))
 					* CFrame.Angles(0, t * 0.6, math.sin(t * 2) * 0.08)
@@ -573,7 +573,7 @@ function NextTime.tease(
 			task.wait()
 		end
 	end
-	wait(0.3)
+	wait(0.15)
 	local name = Ui.lettering(gui, openerName(c.opener), 112 * k, {
 		size = off(1300 * k, 140 * k),
 		pos = UDim2.new(0, 60 * k, 1 - tall, -150 * k),
@@ -584,7 +584,7 @@ function NextTime.tease(
 	name.root.Rotation = -3
 	Motion.enter(name.root, 0.3, 3.6, 0.42)
 	Sfx.play("slam")
-	wait(1.1)
+	wait(0.65)
 	local rule: Frame = new("Frame", gui, {
 		Name = "HouseRule",
 		AnchorPoint = V2(0, 1),
@@ -625,7 +625,7 @@ function NextTime.tease(
 	Motion.spring(rule, { Position = UDim2.new(0, 60 * k, 1 - tall, -44 * k) }, 2.8, 0.7)
 	Sfx.play("whoosh")
 	if opts.rival then
-		wait(2)
+		wait(1.2)
 		local r = opts.rival
 		local plate: Frame = new("Frame", gui, {
 			Name = "RivalBack",

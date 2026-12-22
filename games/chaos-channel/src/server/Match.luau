@@ -1056,22 +1056,29 @@ local function humanSpawnCF(slotIndex: number, total: number): CFrame
 	-- open on the big painted sun, then fan out from there
 	slotIndex = -math.pi / 2 / step + (slotIndex - 1) * 0.6 / step
 	local base = spawnRingCF(slotIndex, total)
+	local best, bestScore = base, -1
 	for k = 0, 24 do
 		local cf = if k == 0 then base else spawnRingCF(slotIndex + (if k % 2 == 0 then k else -k) * 0.09, total)
-		local eye = cf.Position + Vector3.new(0, 2, 0)
-		local clear = true
-		for _, a in { -0.35, 0, 0.35 } do
+		-- seen from where the lens will sit, since a flat beside the camera fills the frame as surely as one ahead
+		local lens = cf.Position - cf.LookVector * 17 + Vector3.new(0, 5, 0)
+		local score = -0.03 * k -- the sun side wins a tie
+		for _, a in { 0, 0.2, -0.2, 0.4, -0.4, 0.62, -0.62 } do
 			local dir = (cf.Rotation * CFrame.Angles(0, a, 0)).LookVector
-			if Workspace:Raycast(eye, dir * 46) then
-				clear = false
-				break
-			end
+			local reach = if math.abs(a) > 0.5 then 34 else 62
+			local hit = Workspace:Raycast(lens, dir * reach - Vector3.new(0, 4, 0))
+			score += if hit then hit.Distance / reach else 1
 		end
-		if clear and not Workspace:Raycast(eye, -cf.LookVector * 18 + Vector3.new(0, 5, 0)) then
-			return cf
+		if Workspace:Raycast(cf.Position, lens - cf.Position) then
+			score -= 3
+		end
+		if score > bestScore then
+			best, bestScore = cf, score
+		end
+		if score >= 6.9 then
+			break
 		end
 	end
-	return base
+	return best
 end
 
 local function randomBotOutfit(): string
@@ -1672,7 +1679,7 @@ function Match.step(dt: number)
 			lockNext()
 			phase = "intermission"
 			phaseStartedAt = t
-			phaseEndsAt = t + Config.Trailer.LockSeconds
+			phaseEndsAt = t + Config.Trailer.RollSeconds
 		elseif phase == "intermission" and phaseEndsAt - t <= Config.Trailer.LockSeconds then
 			lockNext()
 		end
