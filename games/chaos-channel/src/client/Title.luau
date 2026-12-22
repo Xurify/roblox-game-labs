@@ -50,6 +50,31 @@ function Title.run(ready: () -> boolean, done: () -> ())
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = HOME
 	cam.FieldOfView = 58
+	-- The first press always counts, wherever it lands and however early it comes: the test card answers at once and the
+	-- title lifts as soon as it can.
+	local pressed = curtain ~= nil and curtain:GetAttribute("Pressed") == true
+	local onPress: (() -> ())? = nil
+	local cons: { RBXScriptConnection } = {}
+	table.insert(
+		cons,
+		UserInputService.InputBegan:Connect(function(input)
+			local kind = input.UserInputType
+			if
+				kind == Enum.UserInputType.MouseButton1
+				or kind == Enum.UserInputType.Touch
+				or kind == Enum.UserInputType.Keyboard
+				or kind == Enum.UserInputType.Gamepad1
+			then
+				if not pressed then
+					pressed = true
+					Sfx.play("press")
+				end
+				if onPress then
+					onPress()
+				end
+			end
+		end)
+	)
 	local t0 = os.clock()
 	local rig = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
@@ -98,12 +123,11 @@ function Title.run(ready: () -> boolean, done: () -> ())
 		text = "GO ON AIR",
 		icon = "microphone",
 		color = P.Tomato,
-		size = UDim2.fromOffset(330, 92),
+		size = UDim2.fromOffset(350, 92),
 		pos = UDim2.fromOffset(700, 742),
 		anchor = Vector2.new(0.5, 0.5),
 		px = 38,
 		radius = 26,
-		sound = "go",
 		z = 6,
 	})
 	go.root.Visible = false
@@ -136,6 +160,22 @@ function Title.run(ready: () -> boolean, done: () -> ())
 		end)
 		task.wait(0.4)
 	end
+	go.root.Visible = true
+	Motion.enter(go.root, 0.5, 4, 0.5)
+	local landed = false
+	local leave: () -> ()
+	local acked = false
+	onPress = function()
+		if not acked then
+			acked = true
+			go.text.Text = "HERE WE GO!"
+			Motion.pop(go.root, 0.5)
+			Sfx.play("go")
+		end
+		if landed then
+			leave()
+		end
+	end
 	a.root.Visible = true
 	Motion.enter(a.root, 0.25, 3.4, 0.42)
 	Sfx.play("bonk")
@@ -149,13 +189,9 @@ function Title.run(ready: () -> boolean, done: () -> ())
 	Burst.confetti(V3(16, 12, -50), 26, 1)
 	Sfx.play("fanfare")
 	Sound.applause(2.2, 0.8)
-	task.wait(0.3)
-	go.root.Visible = true
-	Motion.enter(go.root, 0.5, 4, 0.5)
 
 	local gone = false
-	local cons: { RBXScriptConnection } = {}
-	local function leave()
+	leave = function()
 		if gone then
 			return
 		end
@@ -193,19 +229,25 @@ function Title.run(ready: () -> boolean, done: () -> ())
 			end
 		end)
 	end
-	go.root.Activated:Connect(leave)
+	go.root.Activated:Connect(onPress)
 	table.insert(
 		cons,
-		UserInputService.InputBegan:Connect(function(input)
-			if
-				input.UserInputType == Enum.UserInputType.Keyboard
-				or input.UserInputType == Enum.UserInputType.Gamepad1
-			then
+		player:GetAttributeChangedSignal("InMatch"):Connect(function()
+			if player:GetAttribute("InMatch") then
 				leave()
 			end
 		end)
 	)
-	task.delay(3.4, leave)
+	task.wait(0.3)
+	landed = true
+	if pressed then
+		-- pressed while the set was still loading: the title gets one good look, then lifts
+		onPress()
+	elseif player:GetAttribute("InMatch") then
+		leave()
+	else
+		task.delay(7, leave)
+	end
 end
 
 return Title

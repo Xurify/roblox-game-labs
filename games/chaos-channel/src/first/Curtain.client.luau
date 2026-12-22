@@ -3,6 +3,8 @@
 -- Self-contained on purpose; nothing else has replicated yet.
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Curtain"
@@ -52,3 +54,28 @@ t.ZIndex = 4
 t.Parent = band
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 10)
 ReplicatedFirst:RemoveDefaultLoadingScreen()
+
+-- An impatient click counts: the card answers now and the title lifts by itself once the set is ready.
+local listen: RBXScriptConnection
+listen = UserInputService.InputBegan:Connect(function(input)
+	local kind = input.UserInputType
+	if
+		kind == Enum.UserInputType.MouseButton1
+		or kind == Enum.UserInputType.Touch
+		or kind == Enum.UserInputType.Keyboard
+		or kind == Enum.UserInputType.Gamepad1
+	then
+		listen:Disconnect()
+		gui:SetAttribute("Pressed", true)
+		t.Text = "YOU ARE ON NEXT!"
+		t.Size = UDim2.fromScale(0.8, 0.56)
+		TweenService:Create(
+			t,
+			TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Size = UDim2.fromScale(0.8, 0.42) }
+		):Play()
+	end
+end)
+gui.Destroying:Once(function()
+	listen:Disconnect()
+end)
