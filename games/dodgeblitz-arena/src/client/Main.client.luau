@@ -17,6 +17,7 @@ local Controls = require(script.Parent.Controls)
 local Hud = require(script.Parent.Hud)
 local Menus = require(script.Parent.Menus)
 local TesterPanel = require(script.Parent.TesterPanel)
+local World = require(script.Parent.World) :: any
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui", 10) :: PlayerGui
@@ -25,6 +26,8 @@ pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 end)
 
+task.spawn(World.build)
+RunService.RenderStepped:Connect(World.step)
 Fx.onBanner = Hud.callout
 Hud.onMenu = Menus.toggle
 Hud.onTester = TesterPanel.toggle

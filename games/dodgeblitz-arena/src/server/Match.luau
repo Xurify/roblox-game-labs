@@ -154,15 +154,6 @@ end
 
 local function pushHud()
 	Net.hudAll("match", hudSnapshot())
-	if Arena.gateLabel then
-		if Match.phase == "intermission" then
-			Arena.gateLabel.Text = `NEXT ROUND: {math.ceil(math.max(0, Match.timer))}s`
-		elseif Match.phase == "live" then
-			Arena.gateLabel.Text = `LIVE: {Arena.get(Match.arenaId).name}`
-		else
-			Arena.gateLabel.Text = "ROUND OVER"
-		end
-	end
 end
 
 function Match.onKo(victim: Fighter, by: Fighter?, kind: string)
