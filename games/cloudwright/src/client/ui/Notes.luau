@@ -1,0 +1,307 @@
+--!strict
+-- Things the sky tells you: pennants under the compass, the harbour receipt when you bank, the seal when
+-- you rank up. They come in quickly, say one thing and go.
+local Client = script.Parent.Parent
+local Art = require(Client.Art)
+local Icons = require(Client.Kit.Icons)
+local Motion = require(Client.Kit.Motion)
+local Screen = require(Client.Kit.Screen)
+local Sfx = require(Client.Kit.Sfx)
+local Look = require(script.Parent.Look)
+
+local Notes = { quiet = false }
+
+local gui: ScreenGui
+local top: Frame
+local middle: Frame
+
+type Pennant = { frame: Frame, text: string, born: number, gone: boolean }
+local pennants: { Pennant } = {}
+local queue: { { text: string, color: Color3? } } = {}
+local GAP = 46
+
+local function layout()
+	for i, p in pennants do
+		Motion.spring(p.frame, { Position = UDim2.fromOffset(0, (i - 1) * GAP) }, 4, 0.7)
+	end
+end
+
+local function drop(p: Pennant)
+	if p.gone then
+		return
+	end
+	p.gone = true
+	local i = table.find(pennants, p)
+	if i then
+		table.remove(pennants, i)
+	end
+	Motion.tween(p.frame, 0.16, { Position = p.frame.Position - UDim2.fromOffset(0, 26) })
+	Motion.tween(Motion.scaleOf(p.frame), 0.16, { Scale = 0.2 })
+	task.delay(0.17, function()
+		p.frame:Destroy()
+	end)
+	layout()
+	local nextUp = table.remove(queue, 1)
+	if nextUp then
+		Notes.say(nextUp.text, nextUp.color)
+	end
+end
+
+function Notes.say(text: string, color: Color3?)
+	if text == "" then
+		return
+	end
+	for _, p in pennants do
+		if p.text == text then
+			p.born = os.clock()
+			Motion.pop(p.frame, 0.8)
+			return
+		end
+	end
+	if #pennants >= 2 or Notes.quiet then
+		if #queue < 3 then
+			table.insert(queue, { text = text, color = color })
+		end
+		return
+	end
+	local c = color or Art.Cream
+	local bad = c.R > 0.95 and c.G < 0.62 and c.B < 0.5
+	local kind = if bad then "red" else "sail"
+	local w = math.max(220, #text * 10.2 + 76)
+	local f = Look.box(top, w, 38, UDim2.fromOffset(0, #pennants * GAP - 30), Vector2.new(0.5, 0))
+	f.Name = "Pennant"
+	Look.panel(f, kind :: any, w, 38)
+	local label = Look.text(f, text, 19, if bad then Art.Cream else Art.Ink, true)
+	Look.at(label, 0, 0, w, 37)
+	Look.centre(label)
+	label.ZIndex = 3
+	local p: Pennant = { frame = f, text = text, born = os.clock(), gone = false }
+	table.insert(pennants, p)
+	Motion.scaleOf(f).Scale = 0.3
+	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4.6, 0.6)
+	layout()
+	if bad then
+		Sfx.play("deny")
+	else
+		Sfx.play("page", { vol = 0.5 })
+	end
+	task.spawn(function()
+		local stay = 2.4 + #text * 0.025
+		while os.clock() - p.born < stay do
+			task.wait(0.1)
+		end
+		drop(p)
+	end)
+end
+
+-- Sends a little picture along a curve; used for crates into the hold and coins into the purse.
+function Notes.fly(make: (Instance) -> GuiObject, from: Vector2, to: Vector2, time: number, done: (() -> ())?)
+	local obj = make(gui)
+	obj.AnchorPoint = Vector2.new(0.5, 0.5)
+	obj.ZIndex = 20
+	local side = Vector2.new(-(to - from).Y, (to - from).X)
+		* (math.random() * 0.24 + 0.1)
+		* (if math.random() < 0.5 then 1 else -1)
+	local mid = (from + to) / 2 + side - Vector2.new(0, 60)
+	local began = os.clock()
+	local spin = math.random(-50, 50)
+	obj.Position = UDim2.fromOffset(from.X, from.Y)
+	task.spawn(function()
+		while obj.Parent do
+			local t = math.min(1, (os.clock() - began) / time)
+			local e = t * t * (3 - 2 * t)
+			local p = from:Lerp(mid, e):Lerp(mid:Lerp(to, e), e)
+			obj.Position = UDim2.fromOffset(p.X, p.Y)
+			obj.Rotation = spin * (1 - e)
+			if t >= 1 then
+				break
+			end
+			task.wait()
+		end
+		obj:Destroy()
+		if done then
+			done()
+		end
+	end)
+end
+
+local card: Frame? = nil
+
+local function clearCard(quick: boolean?)
+	local old = card
+	card = nil
+	if old then
+		Motion.tween(old, 0.16, { Position = old.Position - UDim2.fromOffset(0, 40) })
+		Motion.tween(Motion.scaleOf(old), if quick then 0.08 else 0.16, { Scale = 0.05 })
+		task.delay(0.17, function()
+			old:Destroy()
+		end)
+	end
+end
+
+-- The harbour receipt.
+function Notes.banked(place: string, gleam: number, crates: number)
+	clearCard(true)
+	local f = Look.box(middle, 400, 150, UDim2.fromOffset(0, 0), Vector2.new(0.5, 0.5))
+	f.Name = "Receipt"
+	card = f
+	Look.panel(f, "parch", 400, 150)
+	local title = Look.title(f, place, 34, Art.Ink)
+	Look.at(title, 0, 16, 400, 42)
+	Look.centre(title)
+	title.ZIndex = 3
+	Look.coin(f, 48, UDim2.fromOffset(134, 86), Vector2.new(0.5, 0.5)).ZIndex = 3
+	local n = Look.text(f, "0", 46, Art.Ink, true)
+	Look.at(n, 170, 60, 200, 52)
+	n.ZIndex = 3
+	local line = Look.text(f, if crates == 1 then "1 crate sold" else crates .. " crates sold", 17, Art.InkSoft, true)
+	Look.at(line, 0, 112, 400, 22)
+	Look.centre(line)
+	line.ZIndex = 3
+	f.Rotation = -4
+	Motion.scaleOf(f).Scale = 0.2
+	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4, 0.5)
+	Motion.spring(f, { Rotation = -1.2 }, 3, 0.4)
+	task.delay(0.35, function()
+		Motion.count(n, 0, gleam, 0.8, Art.commas)
+	end)
+	task.delay(2.6, function()
+		if card == f then
+			clearCard()
+		end
+	end)
+end
+
+-- Wax seal, new rank, and what the shipyard will sell you now.
+function Notes.ranked(rank: number, unlocks: { string })
+	clearCard(true)
+	local f = Look.box(middle, 460, 190, UDim2.fromOffset(0, 10), Vector2.new(0.5, 0.5))
+	f.Name = "RankCard"
+	card = f
+	Look.panel(f, "teal", 460, 130, UDim2.fromOffset(0, 60))
+	local seal = Look.panel(f, "red", 104, 104, UDim2.fromOffset(230, 50), Vector2.new(0.5, 0.5))
+	seal.ZIndex = 4
+	local num = Look.title(seal, tostring(rank), 62, Art.Cream)
+	num.Size = UDim2.fromScale(1, 0.96)
+	Look.centre(num)
+	local title = Look.title(f, "Rank " .. rank, 38, Art.Cream)
+	Look.at(title, 0, 100, 460, 44)
+	Look.centre(title)
+	title.ZIndex = 3
+	local text = if #unlocks > 0
+		then "At the shipyard: " .. table.concat(unlocks, ", ")
+		else "The harbour knows your name"
+	local line = Look.text(f, text, 17, Color3.fromRGB(255, 226, 180), true)
+	Look.at(line, 20, 146, 420, 24)
+	Look.centre(line)
+	line.TextScaled = #text > 46
+	line.ZIndex = 3
+	Motion.scaleOf(f).Scale = 0.2
+	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4, 0.55)
+	seal.Rotation = -160
+	Motion.spring(seal, { Rotation = -8 }, 3, 0.45)
+	Sfx.play("fanfare")
+	task.delay(3.4, function()
+		if card == f then
+			clearCard()
+		end
+	end)
+end
+
+-- A rare crate: its name in its own colour, big, for a breath.
+function Notes.rare(name: string, what: string, mult: number, color: Color3)
+	clearCard(true)
+	local f = Look.box(middle, 420, 96, UDim2.fromOffset(0, -30), Vector2.new(0.5, 0.5))
+	f.Name = "RareCard"
+	card = f
+	Look.panel(f, "sail", 420, 88)
+	local crate = Look.crate(f, 64, color)
+	crate.AnchorPoint = Vector2.new(0.5, 0.5)
+	crate.Position = UDim2.fromOffset(60, 44)
+	crate.ZIndex = 3
+	local h, s, v = color:ToHSV()
+	local title = Look.title(f, name, 38, Color3.fromHSV(h, math.max(s, 0.6), math.min(v, 0.66)))
+	Look.at(title, 108, 8, 220, 44)
+	title.ZIndex = 3
+	local line = Look.text(f, what, 18, Art.InkSoft, true)
+	Look.at(line, 110, 50, 220, 24)
+	line.ZIndex = 3
+	local m = Look.text(f, "x" .. mult, 36, Art.Red, true)
+	Look.at(m, 320, 0, 80, 88)
+	Look.right(m)
+	m.ZIndex = 3
+	Motion.scaleOf(f).Scale = 0.2
+	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 5, 0.42)
+	Motion.spring(crate, { Rotation = 360 }, 1.6, 0.8)
+	task.delay(2.2, function()
+		if card == f then
+			clearCard()
+		end
+	end)
+end
+
+-- One short line of guidance with an optional key, low on the screen.
+local guide: Frame? = nil
+local guideText = ""
+function Notes.guide(text: string?, key: string?, icon: string?)
+	local want = text or ""
+	if want == guideText then
+		return
+	end
+	guideText = want
+	local old = guide
+	guide = nil
+	if old then
+		Motion.tween(Motion.scaleOf(old), 0.14, { Scale = 0.05 })
+		task.delay(0.15, function()
+			old:Destroy()
+		end)
+	end
+	if not text then
+		return
+	end
+	local holder = gui:FindFirstChild("GuideRoot") :: Frame
+	local lead = if key or icon then 52 else 18
+	local w = #want * 11.2 + lead + 26
+	local f = Look.box(holder, w, 50, UDim2.fromOffset(0, 0), Vector2.new(0.5, 1))
+	f.Name = "Guide"
+	Look.panel(f, "parch", w, 46)
+	if key then
+		Look.key(f, key, 38, UDim2.fromOffset(12, 23), Vector2.new(0, 0.5)).ZIndex = 3
+	elseif icon then
+		local i = Icons.make(f, icon, 28, Art.Red)
+		i.AnchorPoint = Vector2.new(0, 0.5)
+		i.Position = UDim2.fromOffset(16, 23)
+		i.ZIndex = 3
+	end
+	local l = Look.title(f, want, 25, Art.Ink)
+	Look.at(l, lead + (if key and #key > 1 then 26 else 4), 2, w, 42)
+	l.ZIndex = 3
+	guide = f
+	Motion.scaleOf(f).Scale = 0.3
+	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4.5, 0.55)
+end
+
+function Notes.show(on: boolean)
+	if gui then
+		gui.Enabled = on
+	end
+end
+
+function Notes.start()
+	gui = Screen.layer("CloudwrightNotes", 14)
+	top = Look.box(gui, 2, 2, UDim2.fromScale(0.5, 0), Vector2.new(0, 0))
+	top.Name = "PennantRoot"
+	Screen.autoScale(top, 0.62)
+	Screen.onLayout(function()
+		top.Position = UDim2.new(0.5, 0, 0, 122 * Screen.scale())
+	end)
+	middle = Look.box(gui, 2, 2, UDim2.fromScale(0.5, 0.33), Vector2.new(0, 0))
+	middle.Name = "CardRoot"
+	Screen.autoScale(middle, 0.62)
+	local g = Look.box(gui, 2, 2, UDim2.new(0.5, 0, 1, -34), Vector2.new(0, 0))
+	g.Name = "GuideRoot"
+	Screen.autoScale(g, 0.62)
+end
+
+return Notes

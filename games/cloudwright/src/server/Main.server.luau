@@ -197,11 +197,7 @@ Ships.onShipSunk = function(ship: Ships.Ship)
 		local fee = Economy.repairFee(Config.Ship, profile.loadout.Hull, profile.wallet.gleam or 0)
 		Wallet.pay(profile.wallet, { gleam = fee })
 		Net.announce(
-			string.format(
-				"Ship sunk! Dropped %d unbanked crates. Dock towing & repair fee: %d Gleam. Your ship & upgrades are safe!",
-				droppedCount,
-				fee
-			),
+			string.format("Down you go! %d crates lost, %d gleam for the tow. Your ship is safe", droppedCount, fee),
 			Color3.fromRGB(255, 130, 95),
 			owner
 		)
@@ -216,7 +212,7 @@ end
 Ships.onShipRespawned = function(ship: Ships.Ship)
 	local owner = ship.ownerPlayer
 	if owner then
-		Net.announce("Ship repaired and docked at Haven Spire!", Color3.fromRGB(140, 245, 175), owner)
+		Net.announce("Patched up at Haven Spire", Color3.fromRGB(140, 245, 175), owner)
 		sendPlayerState(owner)
 	end
 end
@@ -281,7 +277,7 @@ local function setupPlayer(player: Player, existingRaw: any?)
 	if pending > 0 then
 		Wallet.add(profile.wallet, { gleam = pending })
 		Net.announce(
-			string.format("Welcome back! +%d Gleam from offline Bazaar & Blueprint royalties!", pending),
+			string.format("While you slept, your stall earned %d gleam", pending),
 			Color3.fromRGB(255, 224, 96),
 			player
 		)
@@ -290,7 +286,7 @@ local function setupPlayer(player: Player, existingRaw: any?)
 	local streakBonus = Progression.login(profile, now)
 	if streakBonus > 0 then
 		Net.announce(
-			string.format("Day %d login streak! +%d Gleam", profile.streak, streakBonus),
+			string.format("Day %d at sea: %d gleam from the harbourmaster", profile.streak, streakBonus),
 			Color3.fromRGB(130, 245, 190),
 			player
 		)
@@ -393,13 +389,13 @@ Net.on("grapple", function(player: Player, payload: any)
 		if distFromShip > ship.stats.length * 0.8 + 18 and distFromShip < 220 then
 			Ships.placePlayerOnDeck(player, ship)
 			Net.fx({ kind = "grapple", from = hrp.Position, to = ship.winchTip.Position, crate = false }, player)
-			Net.announce("Grappled back aboard your deck!", Color3.fromRGB(160, 230, 255), player)
+			Net.announce("Back aboard", Color3.fromRGB(160, 230, 255), player)
 			return
 		end
 	end
 
 	if #profile.hold >= ship.stats.cargo then
-		Net.announce("Cargo hold full! Fly to a Sky Dock and press Bank (B).", Color3.fromRGB(255, 210, 95), player)
+		Net.announce("Your hold is full. Follow the bell to a dock", Color3.fromRGB(255, 210, 95), player)
 		return
 	end
 
@@ -415,11 +411,7 @@ Net.on("grapple", function(player: Player, payload: any)
 		targetCrate = World.nearestCrate(shipPos, range)
 	end
 	if not targetCrate then
-		Net.announce(
-			string.format("No salvage crate within %d studs. Fly closer to a glowing wreck!", ship.stats.winchRange),
-			Color3.fromRGB(220, 230, 245),
-			player
-		)
+		Net.announce("Nothing in reach. Fly closer to a wreck", Color3.fromRGB(220, 230, 245), player)
 		return
 	end
 
@@ -485,7 +477,7 @@ Net.on("grapple", function(player: Player, payload: any)
 		profile.stats.mutations += 1
 		Net.announce(
 			string.format(
-				"RARE MUTATION! %s reeled in a %s %s crate (%dx value, %d Gleam)!",
+				"%s hauled up %s %s: %dx value, %d gleam",
 				player.Name,
 				mutInfo.name,
 				Config.MaterialNames[crateData.material] or crateData.material,
@@ -493,18 +485,6 @@ Net.on("grapple", function(player: Player, payload: any)
 				crateData.value
 			),
 			Build.rgb(mutInfo.color)
-		)
-	else
-		Net.announce(
-			string.format(
-				"Grappled %s crate (+%d Gleam est.) [%d/%d hold]",
-				Config.MaterialNames[crateData.material] or crateData.material,
-				crateData.value,
-				#profile.hold,
-				ship.stats.cargo
-			),
-			Color3.fromRGB(220, 245, 210),
-			player
 		)
 	end
 
@@ -518,11 +498,7 @@ Net.on("fire", function(player: Player, _payload: any)
 		return
 	end
 	if ship.stats.mounts <= 0 then
-		Net.announce(
-			"No cannons fitted! Buy Swivel Pair in the Hangar (H) at a dock.",
-			Color3.fromRGB(255, 200, 110),
-			player
-		)
+		Net.announce("No cannons yet. The shipyard sells a Swivel Pair", Color3.fromRGB(255, 200, 110), player)
 		return
 	end
 	local nowClock = os.clock()
@@ -548,11 +524,7 @@ Net.on("fire", function(player: Player, _payload: any)
 	if zone.pvp then
 		local rank = Economy.rankFromXp(Config.Economy, profile.xp)
 		if rank < 5 then
-			Net.announce(
-				"Rookie bracket (below Rank 5): PvP cannon fire unlocks at Rank 5!",
-				Color3.fromRGB(160, 225, 255),
-				player
-			)
+			Net.announce("Cannons only bite other captains from rank 5", Color3.fromRGB(160, 225, 255), player)
 			return
 		end
 		local bestShip: Ships.Ship? = nil
@@ -588,7 +560,7 @@ Net.on("bank", function(player: Player)
 	local dock, dist = nearestDockForShip(ship, profile, now)
 	if dist > Config.Ship.DockRadius + 20 then
 		Net.announce(
-			string.format("Fly closer to %s to bank (%d studs away).", dock.name, math.floor(dist)),
+			string.format("%s is still %d away", dock.name, math.floor(dist)),
 			Color3.fromRGB(255, 210, 120),
 			player
 		)
@@ -602,11 +574,7 @@ Net.on("bank", function(player: Player)
 	profile.lastDock = dock.id
 
 	if #profile.hold == 0 then
-		Net.announce(
-			"Docked at " .. dock.name .. "! Hull repaired. Open Hangar (H) or Bazaar (M).",
-			Color3.fromRGB(165, 235, 255),
-			player
-		)
+		Net.announce("Hull mended at " .. dock.name, Color3.fromRGB(165, 235, 255), player)
 		sendPlayerState(player)
 		return
 	end
@@ -631,7 +599,7 @@ Net.on("bank", function(player: Player)
 				Wallet.add(profiles[mate].wallet, { gleam = share })
 				profiles[mate].xp += math.floor(share * Config.Economy.XpPerGleam)
 				Net.announce(
-					string.format("Co-play crew bonus! +%d Gleam from %s's bank!", share, player.Name),
+					string.format("Crew share: %d gleam from %s", share, player.Name),
 					Color3.fromRGB(140, 255, 200),
 					mate
 				)
@@ -650,12 +618,7 @@ Net.on("bank", function(player: Player)
 	end
 	if gotChart then
 		Net.announce(
-			string.format(
-				"Daily Storm Chart earned (%d/%d)! Collect %d to forge the Storm Keel.",
-				profile.charts,
-				Config.Economy.DailyChartsNeeded,
-				Config.Economy.DailyChartsNeeded
-			),
+			string.format("Storm chart %d of %d for your keel", profile.charts, Config.Economy.DailyChartsNeeded),
 			Color3.fromRGB(130, 220, 255),
 			player
 		)
@@ -665,11 +628,7 @@ Net.on("bank", function(player: Player)
 	local charter = currentCharter(now)
 	if Progression.weeklyTick(profile, charter, profile.hold) then
 		Net.announce(
-			string.format(
-				"Weekly Charter '%s' COMPLETE! +%d Gleam + exclusive dye!",
-				charter.title,
-				charter.rewardGleam
-			),
+			string.format("%s done: %d gleam and a rare dye", charter.title, charter.rewardGleam),
 			Color3.fromRGB(255, 220, 95),
 			player
 		)
@@ -680,17 +639,6 @@ Net.on("bank", function(player: Player)
 	ship.model:SetAttribute("HoldCount", 0)
 
 	local newRank = Economy.rankFromXp(Config.Economy, profile.xp)
-	if newRank > oldRank then
-		local unlocks = Economy.unlocksAtRank(Config, newRank)
-		local extra = if #unlocks > 0 then " Unlocked: " .. table.concat(unlocks, ", ") else ""
-		Net.announce(string.format("RANK UP! Rank %d!%s", newRank, extra), Color3.fromRGB(255, 232, 100), player)
-	end
-
-	Net.announce(
-		string.format("Banked at %s! +%d Gleam, +%d XP", dock.name, payout.gleam, payout.xp),
-		Color3.fromRGB(130, 255, 175),
-		player
-	)
 	Net.fx({
 		kind = "bank",
 		pos = Ships.worldPosition(ship),
@@ -723,7 +671,7 @@ Net.on("buyModule", function(player: Player, payload: any)
 	end
 	Ships.rebuild(ship, profile.loadout :: any, profile.style)
 	Ships.placePlayerOnDeck(player, ship)
-	Net.announce("Fitted " .. result .. "! Your ship has been refitted.", Color3.fromRGB(135, 245, 195), player)
+	Net.announce("Fitted: " .. result, Color3.fromRGB(135, 245, 195), player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)
@@ -796,7 +744,7 @@ Net.on("saveBlueprint", function(player: Player, payload: any)
 	else
 		table.insert(profile.blueprints, entry)
 	end
-	Net.announce("Saved Hangar Blueprint: " .. clean, Color3.fromRGB(145, 235, 255), player)
+	Net.announce("Saved " .. clean, Color3.fromRGB(145, 235, 255), player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)
@@ -820,7 +768,7 @@ Net.on("loadBlueprint", function(player: Player, payload: any)
 	profile.style.sail = entry.sail
 	Ships.rebuild(ship, profile.loadout :: any, profile.style)
 	Ships.placePlayerOnDeck(player, ship)
-	Net.announce("Loaded Blueprint: " .. entry.name, Color3.fromRGB(145, 235, 255), player)
+	Net.announce("Refitted as " .. entry.name, Color3.fromRGB(145, 235, 255), player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)
@@ -836,10 +784,7 @@ Net.on("startKeel", function(player: Player)
 		return
 	end
 	Net.announce(
-		string.format(
-			"Storm Keel forging started (%dh)! Cross the Storm Wall once ready.",
-			Config.Economy.KeelForgeHours
-		),
+		string.format("The keel is in the forge for %d hours", Config.Economy.KeelForgeHours),
 		Color3.fromRGB(130, 220, 255),
 		player
 	)
@@ -854,14 +799,10 @@ Net.on("startExpedition", function(player: Player, payload: any)
 	end
 	local hours = if type(payload) == "table" and tonumber(payload.hours) == 8 then 8 else 4
 	if not Progression.startExpedition(profile, Clock.now(), hours) then
-		Net.announce("Crew expedition already underway!", Color3.fromRGB(255, 200, 110), player)
+		Net.announce("Your crew is still out", Color3.fromRGB(255, 200, 110), player)
 		return
 	end
-	Net.announce(
-		string.format("Crew expedition dispatched (%dh overnight timer)!", hours),
-		Color3.fromRGB(145, 235, 255),
-		player
-	)
+	Net.announce(string.format("Your crew sails off for %d hours", hours), Color3.fromRGB(145, 235, 255), player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)
@@ -875,11 +816,11 @@ Net.on("collectExpedition", function(player: Player)
 		return math.random()
 	end)
 	if not reward then
-		Net.announce("Expedition hasn't returned yet!", Color3.fromRGB(255, 200, 110), player)
+		Net.announce("Your crew is not back yet", Color3.fromRGB(255, 200, 110), player)
 		return
 	end
 	Net.announce(
-		string.format("Crew Expedition returned! +%d Gleam + rare materials!", reward.gleam or 0),
+		string.format("The crew is back with %d gleam and rare cargo", reward.gleam or 0),
 		Color3.fromRGB(130, 255, 185),
 		player
 	)
@@ -897,7 +838,7 @@ Net.on("buyRenown", function(player: Player)
 		Net.announce(msg, Color3.fromRGB(255, 145, 110), player)
 		return
 	end
-	Net.announce("Prestige unlocked: " .. msg .. "!", Color3.fromRGB(255, 224, 96), player)
+	Net.announce("Renown earned: " .. msg, Color3.fromRGB(255, 224, 96), player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)
@@ -916,11 +857,11 @@ Net.on("merchantBuy", function(player: Player, payload: any)
 		end
 	end
 	if not found then
-		Net.announce("Merchant stock has rotated!", Color3.fromRGB(255, 180, 110), player)
+		Net.announce("The merchant has new stock", Color3.fromRGB(255, 180, 110), player)
 		return
 	end
 	if not Wallet.pay(profile.wallet, { gleam = found.price }) then
-		Net.announce("Not enough Gleam for " .. found.label, Color3.fromRGB(255, 145, 110), player)
+		Net.announce("Not enough gleam for " .. found.label, Color3.fromRGB(255, 145, 110), player)
 		return
 	end
 	if found.kind == "material" then
@@ -928,7 +869,7 @@ Net.on("merchantBuy", function(player: Player, payload: any)
 	else
 		profile.dyes[found.item] = true
 	end
-	Net.announce("Bought " .. found.label .. " from Sky Merchant!", Color3.fromRGB(140, 245, 185), player)
+	Net.announce("Bought " .. found.label, Color3.fromRGB(140, 245, 185), player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)
@@ -947,7 +888,7 @@ Net.on("bazaarList", function(player: Player, payload: any)
 		return
 	end
 	Net.announce(
-		string.format("Listed %d %s for %d Gleam on Sky Bazaar!", qty, Config.MaterialNames[item] or item, price),
+		string.format("%d %s on your stall for %d gleam", qty, Config.MaterialNames[item] or item, price),
 		Color3.fromRGB(150, 235, 255),
 		player
 	)
@@ -973,7 +914,7 @@ Net.on("bazaarBuy", function(player: Player, payload: any)
 	end
 	Net.announce(
 		string.format(
-			"Bought %d %s for %d Gleam!",
+			"Bought %d %s for %d gleam",
 			accepted.qty,
 			Config.MaterialNames[accepted.item] or accepted.item,
 			accepted.price
@@ -993,7 +934,7 @@ Net.on("bazaarCancel", function(player: Player, payload: any)
 	end
 	local offerId = math.floor(tonumber(payload.offerId) or 0)
 	if Bazaar.cancel(bazaar, offerId, player.UserId, profile.wallet) then
-		Net.announce("Bazaar offer cancelled; escrowed items returned.", Color3.fromRGB(210, 230, 250), player)
+		Net.announce("Taken off your stall", Color3.fromRGB(210, 230, 250), player)
 		Data.save(player.UserId, profile)
 		sendPlayerState(player)
 		broadcastMarket()
@@ -1014,11 +955,7 @@ Net.on("publishBlueprint", function(player: Player, payload: any)
 		return
 	end
 	Net.announce(
-		string.format(
-			"Published Style Blueprint '%s'! Earn %d Gleam royalty per buyer.",
-			bp.name,
-			Config.Economy.BlueprintRoyalty
-		),
+		string.format("%s is for sale. You earn %d gleam a copy", bp.name, Config.Economy.BlueprintRoyalty),
 		Color3.fromRGB(255, 224, 110),
 		player
 	)
@@ -1044,7 +981,7 @@ Net.on("buyBlueprint", function(player: Player, payload: any)
 	if royalty > 0 and bp.author > 0 then
 		creditPlayerOrOffline(bp.author, royalty, "Blueprint royalty: " .. bp.name)
 	end
-	Net.announce("Applied Style Blueprint: " .. bp.name, Color3.fromRGB(140, 245, 195), player)
+	Net.announce("Painted as " .. bp.name, Color3.fromRGB(140, 245, 195), player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 	broadcastMarket()
@@ -1068,7 +1005,7 @@ Net.on("buyShop", function(player: Player, payload: any)
 	end
 	if itemDef.id == "slot" then
 		if profile.slots >= Config.Economy.HangarSlotsMax then
-			Net.announce("Already at max Hangar Slots!", Color3.fromRGB(255, 200, 110), player)
+			Net.announce("Every berth is already yours", Color3.fromRGB(255, 200, 110), player)
 			return
 		end
 		profile.slots += 1
@@ -1084,11 +1021,7 @@ Net.on("buyShop", function(player: Player, payload: any)
 			Ships.placePlayerOnDeck(player, ship)
 		end
 	end
-	Net.announce(
-		string.format("[Studio Stub] Unlocked %s (%d R$ cosmetic/convenience)!", itemDef.name, itemDef.robux),
-		Color3.fromRGB(255, 224, 105),
-		player
-	)
+	Net.announce(itemDef.name .. " unlocked (test purchase)", Color3.fromRGB(255, 224, 105), player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)
@@ -1099,7 +1032,7 @@ Net.on("patchBreach", function(player: Player)
 		return
 	end
 	if Ships.patchOneBreach(ship) then
-		Net.announce("Patched hull breach! (+15 HP)", Color3.fromRGB(130, 245, 185), player)
+		Net.announce("Hole patched", Color3.fromRGB(130, 245, 185), player)
 		sendPlayerState(player)
 	end
 end)
@@ -1121,9 +1054,7 @@ Net.on("toggleCircle", function(player: Player)
 		ship.controls = { throttle = 0, steer = 0, lift = 0 }
 	end
 	Net.announce(
-		if ship.circleTest
-			then "Auto-Bank 30° Circle ON — step off the helm (E) and jump on deck!"
-			else "Auto-Bank Circle OFF.",
+		if ship.circleTest then "The ship will circle on its own" else "Circling stopped",
 		Color3.fromRGB(145, 230, 255),
 		player
 	)
@@ -1149,7 +1080,7 @@ if RunService:IsStudio() then
 			local bonus = Progression.login(profile, now)
 			Net.announce(
 				string.format(
-					"[Tester] Skipped +%dh%s",
+					"Test: Skipped +%dh%s",
 					math.floor(seconds / 3600),
 					if bonus > 0 then string.format(" (Day %d streak +%d Gleam)", profile.streak, bonus) else ""
 				),
@@ -1161,7 +1092,7 @@ if RunService:IsStudio() then
 		elseif action == "grantGleam" then
 			local amount = math.floor(tonumber(if type(payload) == "table" then payload.amount else payload) or 1000)
 			Wallet.add(profile.wallet, { gleam = amount })
-			Net.announce(string.format("[Tester] +%d Gleam", amount), Color3.fromRGB(255, 224, 96), player)
+			Net.announce(string.format("Test: +%d Gleam", amount), Color3.fromRGB(255, 224, 96), player)
 			sendPlayerState(player)
 		elseif action == "grantMats" then
 			local amount = math.floor(tonumber(if type(payload) == "table" then payload.amount else payload) or 50)
@@ -1170,19 +1101,19 @@ if RunService:IsStudio() then
 				bundle[m] = amount
 			end
 			Wallet.add(profile.wallet, bundle)
-			Net.announce(string.format("[Tester] +%d of every material", amount), Color3.fromRGB(150, 245, 195), player)
+			Net.announce(string.format("Test: +%d of every material", amount), Color3.fromRGB(150, 245, 195), player)
 			sendPlayerState(player)
 		elseif action == "grantChart" then
 			profile.charts = math.min(Config.Economy.DailyChartsNeeded, profile.charts + 1)
 			Net.announce(
-				string.format("[Tester] Storm Charts: %d/%d", profile.charts, Config.Economy.DailyChartsNeeded),
+				string.format("Test: Storm Charts: %d/%d", profile.charts, Config.Economy.DailyChartsNeeded),
 				Color3.fromRGB(130, 215, 255),
 				player
 			)
 			sendPlayerState(player)
 		elseif action == "forceMutation" then
 			forceMutationNext[player] = true
-			Net.announce("[Tester] Next grappled crate is guaranteed to mutate!", Color3.fromRGB(255, 145, 230), player)
+			Net.announce("Test: Next grappled crate is guaranteed to mutate!", Color3.fromRGB(255, 145, 230), player)
 		elseif action == "triggerSurge" then
 			Clock.surgeUntil = Clock.now() + Config.Events.SurgeDurationMinutes * 60
 			Net.announce(
@@ -1197,7 +1128,7 @@ if RunService:IsStudio() then
 		elseif action == "spawnBreach" then
 			Ships.addBreach(ship)
 			Net.announce(
-				"[Tester] Hull breach opened — watch your crewmates patch it!",
+				"Test: Hull breach opened — watch your crewmates patch it!",
 				Color3.fromRGB(255, 130, 90),
 				player
 			)
@@ -1206,11 +1137,11 @@ if RunService:IsStudio() then
 			Ships.damage(ship, ship.hp + 999, Clock.now(), false)
 		elseif action == "spawnBot" then
 			local bot = Bots.spawnRival("calm")
-			Net.announce("[Tester] Spawned rival bot: " .. bot.name, Color3.fromRGB(255, 215, 125), player)
+			Net.announce("Test: Spawned rival bot: " .. bot.name, Color3.fromRGB(255, 215, 125), player)
 			sendPlayerState(player)
 		elseif action == "removeBot" then
 			if Bots.removeRival() then
-				Net.announce("[Tester] Removed 1 rival bot.", Color3.fromRGB(220, 220, 235), player)
+				Net.announce("Test: Removed 1 rival bot.", Color3.fromRGB(220, 220, 235), player)
 			end
 			sendPlayerState(player)
 		elseif action == "stage" then
@@ -1220,7 +1151,7 @@ if RunService:IsStudio() then
 			Ships.rebuild(ship, newProfile.loadout :: any, newProfile.style)
 			Ships.placePlayerOnDeck(player, ship)
 			Data.save(player.UserId, newProfile)
-			Net.announce("[Tester] Jumped to stage: " .. stageName, Color3.fromRGB(165, 245, 200), player)
+			Net.announce("Test: Jumped to stage: " .. stageName, Color3.fromRGB(165, 245, 200), player)
 			sendPlayerState(player)
 		elseif action == "rejoin" then
 			-- Simulate leave + rejoin: save, wipe runtime state, load back from Data
@@ -1230,7 +1161,7 @@ if RunService:IsStudio() then
 			Ships.destroy(ship)
 			setupPlayer(player, nil)
 			Net.announce(
-				"[Tester] Simulated Leave & Rejoin complete (saved -> reset -> loaded)!",
+				"Test: Simulated Leave & Rejoin complete (saved -> reset -> loaded)!",
 				Color3.fromRGB(130, 255, 195),
 				player
 			)
@@ -1241,8 +1172,8 @@ if RunService:IsStudio() then
 			end
 			Net.announce(
 				if ship.circleTest
-					then "[Tester] 30° Bank Circle ON — walk & jump on deck!"
-					else "[Tester] Bank Circle OFF",
+					then "Test: 30° Bank Circle ON — walk & jump on deck!"
+					else "Test: Bank Circle OFF",
 				Color3.fromRGB(140, 235, 255),
 				player
 			)
@@ -1283,12 +1214,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 
 	-- Periodic world clock events
 	if surgeActive and not lastSurgeActive then
-		Net.announce(
-			"HOURLY STORM SURGE BEGINS! 3x Mutation Chance & 1.5x Salvage Value!",
-			Color3.fromRGB(115, 215, 255)
-		)
+		Net.announce("Storm surge! Rare crates and richer wrecks", Color3.fromRGB(115, 215, 255))
 	elseif not surgeActive and lastSurgeActive then
-		Net.announce("Storm Surge has calmed.", Color3.fromRGB(205, 225, 245))
+		Net.announce("The surge has passed", Color3.fromRGB(205, 225, 245))
 	end
 	lastSurgeActive = surgeActive
 
@@ -1301,7 +1229,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local merchantSlot = WorldClock.merchantSlot(Config.Economy, now)
 	if merchantSlot ~= lastMerchantSlot then
 		lastMerchantSlot = merchantSlot
-		Net.announce("Sky Merchant stock rotated! Check Bazaar (M).", Color3.fromRGB(255, 225, 120))
+		Net.announce("The merchant has new stock", Color3.fromRGB(255, 225, 120))
 		broadcastMarket()
 	end
 	lastClockNow = now

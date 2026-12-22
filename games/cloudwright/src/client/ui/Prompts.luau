@@ -1,0 +1,222 @@
+--!strict
+-- Little cloth tags that hang in the world beside the thing you can use, with the key drawn on them.
+-- At most two show at once, and only for what works right now.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Client = script.Parent.Parent
+local Art = require(Client.Art)
+local Motion = require(Client.Kit.Motion)
+local Screen = require(Client.Kit.Screen)
+local ShipCarry = require(Client.ShipCarry)
+local Things = require(Client.Things)
+local Look = require(script.Parent.Look)
+
+local Prompts = {
+	-- Swing.luau fills this in: the strongbox you could swing to right now.
+	swingTarget = (nil :: any) :: (() -> Vector3?)?,
+	busy = false,
+}
+
+type Tag = {
+	name: string,
+	frame: Frame,
+	cloth: ImageLabel,
+	key: ImageLabel,
+	label: TextLabel,
+	on: boolean,
+	at: Vector3?,
+	pos: Vector2?,
+}
+
+local gui: ScreenGui
+local tags: { [string]: Tag } = {}
+local state: { [string]: any } = {}
+local shown = false
+local reticle: Frame
+local reticleArms: { Frame } = {}
+
+local function tag(name: string, key: string, text: string, kind: Look.Kind): Tag
+	local w = 74 + #text * 11
+	local f = Look.box(gui, w, 48, nil, Vector2.new(0.5, 1))
+	f.Name = "Prompt" .. name
+	f.Visible = false
+	local cloth = Look.panel(f, kind, w - 24, 40, UDim2.fromOffset(24, 4))
+	local cap = Look.key(f, key, 44, UDim2.fromOffset(0, 24), Vector2.new(0, 0.5))
+	cap.ZIndex = 3
+	local label = Look.title(f, text, 25, if kind == "sail" then Art.Ink else Art.Cream)
+	Look.at(label, 52, 5, w - 60, 37)
+	label.ZIndex = 3
+	local t: Tag = { name = name, frame = f, cloth = cloth, key = cap, label = label, on = false, at = nil, pos = nil }
+	tags[name] = t
+	return t
+end
+
+function Prompts.word(name: string, text: string)
+	local t = tags[name]
+	if t and t.label.Text ~= text then
+		t.label.Text = text
+		local w = 74 + #text * 11
+		t.frame.Size = UDim2.fromOffset(w, 48)
+		t.cloth.Size += UDim2.fromOffset(w - 24 - (t.cloth.AbsoluteSize.X > 0 and t.cloth.Size.X.Offset or w), 0)
+		t.label.Size = UDim2.fromOffset(w - 60, 37)
+	end
+end
+
+local function set(name: string, at: Vector3?, lift: number)
+	local t = tags[name]
+	local cam = Workspace.CurrentCamera
+	if not t or not cam then
+		return
+	end
+	local on = at ~= nil and shown and not Prompts.busy
+	if on ~= t.on then
+		t.on = on
+		if on then
+			t.pos = nil
+			t.frame.Visible = true
+			local s = Motion.scaleOf(t.frame)
+			s.Scale = 0.5
+			Motion.spring(s, { Scale = Screen.scale() }, 5, 0.55)
+		else
+			Motion.tween(Motion.scaleOf(t.frame), 0.12, { Scale = 0.01 })
+			task.delay(0.13, function()
+				if not t.on then
+					t.frame.Visible = false
+				end
+			end)
+		end
+	end
+	if on and at then
+		local p, front = cam:WorldToViewportPoint(at + Vector3.new(0, lift, 0))
+		local view = cam.ViewportSize
+		local x, y = p.X, p.Y
+		if not front then
+			x, y = view.X - x, view.Y
+		end
+		-- Keep clear of the HUD pieces on the edges.
+		local goal = Vector2.new(math.clamp(x, view.X * 0.2, view.X * 0.8), math.clamp(y, view.Y * 0.2, view.Y * 0.76))
+		local pos = if t.pos then t.pos:Lerp(goal, 0.35) else goal
+		t.pos = pos
+		t.frame.Position = UDim2.fromOffset(pos.X, pos.Y + math.sin(os.clock() * 3) * 3)
+	end
+end
+
+-- Four rope corners that close around the crate the winch will take.
+local function buildReticle()
+	reticle = Look.box(gui, 60, 60, nil, Vector2.new(0.5, 0.5))
+	reticle.Name = "Reticle"
+	reticle.Visible = false
+	for i = 0, 3 do
+		local arm =
+			Look.box(reticle, 18, 18, UDim2.fromScale(i % 2, math.floor(i / 2)), Vector2.new(i % 2, math.floor(i / 2)))
+		for side = 1, 2 do
+			local bar = Instance.new("Frame")
+			bar.BorderSizePixel = 0
+			bar.BackgroundColor3 = Art.Cream
+			bar.AnchorPoint = arm.AnchorPoint
+			bar.Position = UDim2.fromScale(i % 2, math.floor(i / 2))
+			bar.Size = if side == 1 then UDim2.new(1, 0, 0, 4) else UDim2.new(0, 4, 1, 0)
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(1, 0)
+			corner.Parent = bar
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Art.Ink
+			stroke.Thickness = 1.5
+			stroke.Transparency = 0.35
+			stroke.Parent = bar
+			bar.Parent = arm
+			table.insert(reticleArms, bar)
+		end
+	end
+end
+
+local reticleSize = 120
+
+local function stepReticle(at: Vector3?, color: Color3, inRange: boolean, dt: number)
+	local cam = Workspace.CurrentCamera
+	if not at or not cam or not shown or Prompts.busy then
+		reticle.Visible = false
+		reticleSize = 130
+		return
+	end
+	local p, front = cam:WorldToViewportPoint(at)
+	if not front then
+		reticle.Visible = false
+		return
+	end
+	reticle.Visible = true
+	local goal = math.clamp(4200 / p.Z, 34, 130) * (if inRange then 1 else 1.5)
+	reticleSize += (goal - reticleSize) * math.min(1, dt * 12)
+	local s = reticleSize + math.sin(os.clock() * 6) * 2
+	reticle.Size = UDim2.fromOffset(s, s)
+	reticle.Position = UDim2.fromOffset(p.X, p.Y)
+	for _, bar in reticleArms do
+		bar.BackgroundColor3 = if inRange then color:Lerp(Art.Cream, 0.25) else Art.Cream
+		bar.BackgroundTransparency = if inRange then 0 else 0.45
+	end
+end
+
+function Prompts.update(s: { [string]: any })
+	state = s
+end
+
+function Prompts.show(on: boolean)
+	shown = on
+end
+
+function Prompts.start()
+	gui = Screen.layer("CloudwrightPrompts", 5)
+	buildReticle()
+	tag("Grapple", "F", "Grapple", "teal")
+	tag("Swing", "G", "Swing to the strongbox", "red")
+	tag("Bell", "B", "Ring the bell", "red")
+	tag("Helm", "E", "Take the helm", "teal")
+	tag("Patch", "P", "Patch the hull", "red")
+	RunService.PreRender:Connect(function(dt)
+		local touch = UserInputService.TouchEnabled
+		for _, t in tags do
+			t.key.Visible = not touch
+		end
+		local ship = ShipCarry.read()
+		local root = ShipCarry.getOwnShipRoot()
+		if not ship or not root then
+			for name in tags do
+				set(name, nil, 0)
+			end
+			stepReticle(nil, Art.Cream, false, dt)
+			return
+		end
+		local here = ship.Position
+		local piloting = ShipCarry.isPiloting()
+		local range = (tonumber(state.winchRange) or 70) + 14
+		local full = (tonumber(state.holdCount) or 0) >= (tonumber(state.cargoMax) or 8)
+		local crate = Things.nearest(here, range + 70)
+		local inRange = crate ~= nil and (crate.part.Position - here).Magnitude <= range
+		local dockAt: Vector3? = nil
+		if state.canDock and (tonumber(state.holdCount) or 0) > 0 then
+			for _, dock in Config.World.Docks :: { any } do
+				local at = Vector3.new(dock.x, dock.y, dock.z)
+				if (at - here).Magnitude < 150 then
+					dockAt = at + Vector3.new(0, 14, 0)
+				end
+			end
+		end
+		local swing = if Prompts.swingTarget and not dockAt then (Prompts.swingTarget :: any)() else nil
+		local breach = (tonumber(state.breaches) or 0) > 0
+		set("Bell", dockAt, 6)
+		set("Swing", if full then nil else swing, 8)
+		set("Patch", if breach then (root.CFrame * CFrame.new(0, 6, 0)).Position else nil, 0)
+		set("Helm", if piloting then nil else (root.CFrame * CFrame.new(0, 7, 10)).Position, 0)
+		local target = if crate and not full and not dockAt then crate.part.Position else nil
+		-- The key only needs teaching early on; after that the rope corners say it all.
+		local teach = inRange and (tonumber(state.tutorial) or 0) < 1 or (inRange and (tonumber(state.rank) or 1) <= 2)
+		set("Grapple", if teach and piloting then target else nil, 5)
+		stepReticle(target, if crate then crate.color else Art.Cream, inRange, dt)
+	end)
+end
+
+return Prompts

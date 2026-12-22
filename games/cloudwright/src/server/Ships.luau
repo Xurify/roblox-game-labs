@@ -670,7 +670,7 @@ function Ships.step(
 					ship.stormShoveAt = now + 1.5
 					if ship.ownerPlayer then
 						Net.announce(
-							"STORM WALL AHEAD! Forge a Storm Keel to pass.",
+							"Storm Wall ahead. You need a storm keel",
 							Color3.fromRGB(130, 210, 255),
 							ship.ownerPlayer
 						)

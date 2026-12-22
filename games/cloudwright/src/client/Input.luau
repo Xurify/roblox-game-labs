@@ -1,11 +1,7 @@
 --!strict
--- Unified Keyboard, Mouse, Gamepad & Mobile Touch controls.
--- Every mobile button is >= 56px thumb-sized. Starts in Helm mode so players
--- fly within seconds of spawning; tapping Walk/Helm (E) lets you walk & jump
--- freely across your moving, banking deck while the ship holds cruise!
-
+-- Keyboard, mouse, gamepad and touch controls. Desktop shows no buttons at all: keys are taught by the tags
+-- in the world. Touch screens get a brass helm wheel of buttons and only the actions that work right now.
 local ContextActionService = game:GetService("ContextActionService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -13,455 +9,303 @@ local UserInputService = game:GetService("UserInputService")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
 local IntentRemote = Remotes:WaitForChild("Intent", 10) :: RemoteEvent
 
+local Art = require(script.Parent.Art)
+local Icons = require(script.Parent.Kit.Icons)
+local Motion = require(script.Parent.Kit.Motion)
+local Paint = require(script.Parent.Kit.Paint)
+local Screen = require(script.Parent.Kit.Screen)
+local Sfx = require(script.Parent.Kit.Sfx)
 local ShipCarry = require(script.Parent.ShipCarry)
+local Look = require(script.Parent.ui.Look)
 
-local Input = {}
+local Input = {
+	-- True while the title, a menu or a swing owns the keys.
+	blocked = false,
+	onToggleHangar = function() end,
+	onToggleBazaar = function() end,
+	onClose = function() end,
+	onSwing = function() end,
+}
 
-local localPlayer = Players.LocalPlayer
-
--- Keyboard + touch helm inputs
-local keyThrottle = 0
-local keySteer = 0
-local keyLift = 0
-local touchThrottle = 0
-local touchSteer = 0
-local touchLift = 0
+local keyThrottle, keySteer, keyLift = 0, 0, 0
+local stickThrottle, stickSteer, padLift = 0, 0, 0
+local touch = { fwd = false, rev = false, left = false, right = false, up = false, down = false }
 local cruiseThrottle = 0
-
 local lastSent = { throttle = 0, steer = 0, lift = 0 }
 local sendAccumulator = 0
 
--- Callbacks wired by Main.client.luau
-Input.onToggleHangar = function() end
-Input.onToggleBazaar = function() end
+local touchRoot: Frame? = nil
+local helmPad: Frame? = nil
+type Round = { button: ImageButton, icon: TextLabel, label: TextLabel }
+local actions: { [string]: Round } = {}
 
--- Dynamic mobile button references updated by latest server state
-local helmPadFrame: Frame? = nil
-local modeButton: TextButton? = nil
-local bankButton: TextButton? = nil
-local patchButton: TextButton? = nil
-local recallButton: TextButton? = nil
-local grappleButton: TextButton? = nil
-local fireButton: TextButton? = nil
-
-local function makeThumbButton(
+local function round(
 	parent: Instance,
 	name: string,
-	text: string,
-	size: UDim2,
-	pos: UDim2,
-	anchor: Vector2,
-	bgColor: Color3
-): TextButton
-	local btn = Instance.new("TextButton")
-	btn.Name = name
-	btn.Size = size
-	btn.Position = pos
-	btn.AnchorPoint = anchor
-	btn.BackgroundColor3 = bgColor
-	btn.BackgroundTransparency = 0.14
-	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 15
-	btn.TextWrapped = true
-	btn.Text = text
-	btn.AutoButtonColor = true
-	btn.Parent = parent
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
-	corner.Parent = btn
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(255, 255, 255)
-	stroke.Transparency = 0.65
-	stroke.Thickness = 1.5
-	stroke.Parent = btn
-
-	return btn
+	icon: string,
+	size: number,
+	x: number,
+	y: number,
+	word: string?
+): Round
+	local b = Instance.new("ImageButton")
+	b.Name = name
+	b.AutoButtonColor = false
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = UDim2.fromOffset(x, y)
+	b.Size = UDim2.fromOffset(size + 10, size + 10)
+	Paint.apply(b, Look.plate("leather"), size / 130)
+	b.Parent = parent
+	local i = Icons.make(b, icon, math.floor(size * 0.46), Art.Cream)
+	i.AnchorPoint = Vector2.new(0.5, 0.5)
+	i.Position = UDim2.fromScale(0.5, if word then 0.4 else 0.49)
+	local l = Look.text(b, word or "", 14, Art.Cream, true)
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromScale(0.5, 0.72)
+	l.Size = UDim2.fromScale(1, 0.2)
+	Look.centre(l)
+	return { button = b, icon = i, label = l }
 end
 
-local function bindHoldButton(btn: TextButton, onChange: (boolean) -> ())
-	btn.InputBegan:Connect(function(input: InputObject)
+local function hold(r: Round, id: string)
+	r.button.InputBegan:Connect(function(input)
 		if
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
 		then
-			onChange(true)
+			(touch :: any)[id] = true
+			Motion.spring(Motion.scaleOf(r.button), { Scale = 0.88 }, 9, 0.7)
 		end
 	end)
-	btn.InputEnded:Connect(function(input: InputObject)
+	r.button.InputEnded:Connect(function(input)
 		if
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
 		then
-			onChange(false)
+			(touch :: any)[id] = false
+			Motion.spring(Motion.scaleOf(r.button), { Scale = 1 }, 6, 0.45)
 		end
 	end)
 end
 
-local function refreshModeVisuals()
+local function press(r: Round, fn: () -> ())
+	Motion.button(r.button, { hover = 1.04, down = 0.88 })
+	r.button.Activated:Connect(function()
+		Sfx.play("tap")
+		fn()
+	end)
+end
+
+local function refresh()
 	local piloting = ShipCarry.isPiloting()
-	if modeButton then
-		modeButton.Text = if piloting then "Walk Deck\n(E)" else "Take Helm\n(E)"
-		modeButton.BackgroundColor3 = if piloting then Color3.fromRGB(54, 124, 186) else Color3.fromRGB(196, 128, 44)
+	if helmPad then
+		helmPad.Visible = piloting
 	end
-	if helmPadFrame then
-		-- Show touch helm pad when piloting on touch screens (or compactly on desktop too so anyone can click)
-		helmPadFrame.Visible = piloting
+	local helm = actions.Mode
+	if helm then
+		Icons.set(helm.icon, if piloting then "person-standing" else "compass")
+		helm.label.Text = if piloting then "Walk" else "Helm"
 	end
 end
 
 function Input.togglePiloting()
-	local nowPiloting = not ShipCarry.isPiloting()
-	if not nowPiloting then
-		-- Preserve forward cruise speed when stepping off the helm so player can walk a moving deck!
-		local currentT = math.clamp(keyThrottle + touchThrottle, -1, 1)
-		cruiseThrottle = if currentT > 0.1 then currentT else cruiseThrottle
+	local now = not ShipCarry.isPiloting()
+	if not now then
+		-- The ship keeps its way on when you step off the wheel.
+		local t = math.clamp(keyThrottle + stickThrottle + (if touch.fwd then 1 else 0), -1, 1)
+		cruiseThrottle = if t > 0.1 then t else 0.35
 	else
 		cruiseThrottle = 0
 	end
-	ShipCarry.setPiloting(nowPiloting)
-	refreshModeVisuals()
+	ShipCarry.setPiloting(now)
+	refresh()
 end
 
 function Input.updateState(state: { [string]: any })
-	if bankButton then
-		local canDock = state.canDock == true
-		bankButton.Visible = canDock or (tonumber(state.holdCount) or 0) > 0
-		bankButton.BackgroundColor3 = if canDock then Color3.fromRGB(46, 178, 108) else Color3.fromRGB(68, 86, 102)
-		bankButton.Text = if canDock
-			then string.format("BANK (%d)\n[B]", tonumber(state.holdCount) or 0)
-			else string.format("Dock %dm", tonumber(state.dockDist) or 0)
+	if not touchRoot then
+		return
 	end
-	if patchButton then
-		local breaches = tonumber(state.breaches) or 0
-		patchButton.Visible = breaches > 0
-		patchButton.Text = string.format("Patch (%d)\n[P]", breaches)
-	end
-	if fireButton then
-		local mounts = tonumber(state.mounts) or 0
-		fireButton.Text = if mounts > 0 then "Fire\n[X]" else "No Guns\n[H]"
-		fireButton.BackgroundColor3 = if mounts > 0 then Color3.fromRGB(204, 78, 56) else Color3.fromRGB(92, 92, 102)
-	end
-	if grappleButton then
-		grappleButton.Text =
-			string.format("Grapple\n[F] %d/%d", tonumber(state.holdCount) or 0, tonumber(state.cargoMax) or 8)
-	end
-	if recallButton then
-		recallButton.Visible = ShipCarry.getAttachedShipId() == nil
+	local held = tonumber(state.holdCount) or 0
+	actions.Bank.button.Visible = state.canDock == true and held > 0
+	actions.Patch.button.Visible = (tonumber(state.breaches) or 0) > 0
+	actions.Fire.button.Visible = (tonumber(state.mounts) or 0) > 0
+	actions.Recall.button.Visible = ShipCarry.getAttachedShipId() == nil
+end
+
+-- Swing.luau tells us when the strongbox is in reach.
+function Input.canSwing(on: boolean)
+	if actions.Swing then
+		actions.Swing.button.Visible = on
 	end
 end
 
-local function readKeyboardHelm()
-	if UserInputService:GetFocusedTextBox() then
+function Input.showTouch(on: boolean)
+	if touchRoot then
+		touchRoot.Visible = on
+	end
+end
+
+local function down(...: Enum.KeyCode): number
+	for _, code in { ... } do
+		if UserInputService:IsKeyDown(code) then
+			return 1
+		end
+	end
+	return 0
+end
+
+local function readKeys()
+	if Input.blocked or UserInputService:GetFocusedTextBox() then
 		keyThrottle, keySteer, keyLift = 0, 0, 0
 		return
 	end
-	local fwd = if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up)
-		then 1
-		else 0
-	local rev = if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down)
-		then 1
-		else 0
-	local left = if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left)
-		then 1
-		else 0
-	local right = if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right)
-		then 1
-		else 0
-	local up = if UserInputService:IsKeyDown(Enum.KeyCode.Q) or UserInputService:IsKeyDown(Enum.KeyCode.Space)
-		then 1
-		else 0
-	local down = if UserInputService:IsKeyDown(Enum.KeyCode.Z)
-			or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
-		then 1
-		else 0
+	local K = Enum.KeyCode
+	keyThrottle = down(K.W, K.Up) - down(K.S, K.Down)
+	keySteer = down(K.A, K.Left) - down(K.D, K.Right)
+	keyLift = down(K.Q, K.Space) - down(K.Z, K.LeftShift)
+end
 
-	keyThrottle = fwd - rev
-	keySteer = left - right
-	keyLift = up - down
+local function intent(name: string)
+	return function()
+		if not Input.blocked then
+			IntentRemote:FireServer(name, {})
+		end
+	end
+end
+
+local function buildTouch()
+	local gui = Screen.layer("CloudwrightControls", 12)
+	local rootFrame = Look.box(gui, 0, 0)
+	rootFrame.Size = UDim2.fromScale(1, 1)
+	rootFrame.Name = "Touch"
+	touchRoot = rootFrame
+	local pad = Look.box(rootFrame, 300, 200, UDim2.new(0, 16, 1, -14), Vector2.new(0, 1))
+	pad.Name = "HelmPad"
+	helmPad = pad
+	hold(round(pad, "Left", "arrow-large-left", 72, 40, 130), "left")
+	hold(round(pad, "Right", "arrow-large-right", 72, 196, 130), "right")
+	hold(round(pad, "Fwd", "arrow-large-up", 72, 118, 84), "fwd")
+	hold(round(pad, "Rev", "arrow-large-down", 60, 118, 164), "rev")
+	hold(round(pad, "Up", "cloud", 58, 266, 66, "Climb"), "up")
+	hold(round(pad, "Down", "cloud", 58, 266, 164, "Dive"), "down")
+	local right = Look.box(rootFrame, 300, 200, UDim2.new(1, -16, 1, -14), Vector2.new(1, 1))
+	right.Name = "ActionCluster"
+	actions.Grapple = round(right, "Grapple", "flag", 88, 250, 150, "Grapple")
+	actions.Mode = round(right, "Mode", "person-standing", 64, 158, 168, "Walk")
+	actions.Fire = round(right, "Fire", "flame", 64, 168, 88, "Fire")
+	actions.Swing = round(right, "Swing", "lightning-bolt", 72, 254, 54, "Swing")
+	actions.Bank = round(right, "Bank", "bell", 80, 84, 148, "Bell")
+	actions.Patch = round(right, "Patch", "hammer-code", 60, 92, 64, "Patch")
+	actions.Recall = round(right, "Recall", "arrow-large-up", 72, 40, 72, "Board")
+	press(actions.Grapple, intent("grapple"))
+	press(actions.Mode, Input.togglePiloting)
+	press(actions.Fire, intent("fire"))
+	press(actions.Bank, intent("bank"))
+	press(actions.Patch, intent("patchBreach"))
+	press(actions.Recall, intent("recallToDeck"))
+	press(actions.Swing, function()
+		Input.onSwing()
+	end)
+	for _, id in { "Fire", "Swing", "Bank", "Patch", "Recall" } do
+		actions[id].button.Visible = false
+	end
+	rootFrame.Visible = false
+	refresh()
 end
 
 function Input.start()
-	local playerGui = localPlayer:WaitForChild("PlayerGui", 10)
-	if not playerGui then
-		return
+	if UserInputService.TouchEnabled then
+		buildTouch()
 	end
 
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "CloudwrightControls"
-	gui.ResetOnSpawn = false
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = playerGui
-
-	-- === BOTTOM-LEFT: THUMB-FRIENDLY HELM PAD (>= 56px buttons) ===
-	local pad = Instance.new("Frame")
-	pad.Name = "HelmPad"
-	pad.Size = UDim2.fromOffset(204, 190)
-	pad.Position = UDim2.new(0, 14, 1, -16)
-	pad.AnchorPoint = Vector2.new(0, 1)
-	pad.BackgroundTransparency = 1
-	pad.Parent = gui
-	helmPadFrame = pad
-
-	local btnFwd = makeThumbButton(
-		pad,
-		"Fwd",
-		"FWD\nW",
-		UDim2.fromOffset(60, 58),
-		UDim2.fromOffset(64, 0),
-		Vector2.new(0, 0),
-		Color3.fromRGB(48, 134, 198)
-	)
-	local btnRev = makeThumbButton(
-		pad,
-		"Rev",
-		"REV\nS",
-		UDim2.fromOffset(60, 58),
-		UDim2.fromOffset(64, 126),
-		Vector2.new(0, 0),
-		Color3.fromRGB(72, 92, 114)
-	)
-	local btnLeft = makeThumbButton(
-		pad,
-		"Left",
-		"LEFT\nA",
-		UDim2.fromOffset(60, 58),
-		UDim2.fromOffset(0, 63),
-		Vector2.new(0, 0),
-		Color3.fromRGB(58, 118, 172)
-	)
-	local btnRight = makeThumbButton(
-		pad,
-		"Right",
-		"RIGHT\nD",
-		UDim2.fromOffset(60, 58),
-		UDim2.fromOffset(128, 63),
-		Vector2.new(0, 0),
-		Color3.fromRGB(58, 118, 172)
-	)
-	local btnUp = makeThumbButton(
-		pad,
-		"Up",
-		"CLIMB\nQ",
-		UDim2.fromOffset(58, 56),
-		UDim2.fromOffset(146, 0),
-		Vector2.new(0, 0),
-		Color3.fromRGB(64, 148, 128)
-	)
-	local btnDown = makeThumbButton(
-		pad,
-		"Down",
-		"DIVE\nZ",
-		UDim2.fromOffset(58, 56),
-		UDim2.fromOffset(146, 128),
-		Vector2.new(0, 0),
-		Color3.fromRGB(88, 108, 128)
-	)
-
-	local holdState = { fwd = false, rev = false, left = false, right = false, up = false, down = false }
-	local function syncTouch()
-		touchThrottle = (if holdState.fwd then 1 else 0) - (if holdState.rev then 1 else 0)
-		touchSteer = (if holdState.left then 1 else 0) - (if holdState.right then 1 else 0)
-		touchLift = (if holdState.up then 1 else 0) - (if holdState.down then 1 else 0)
-	end
-	bindHoldButton(btnFwd, function(down)
-		holdState.fwd = down
-		syncTouch()
-	end)
-	bindHoldButton(btnRev, function(down)
-		holdState.rev = down
-		syncTouch()
-	end)
-	bindHoldButton(btnLeft, function(down)
-		holdState.left = down
-		syncTouch()
-	end)
-	bindHoldButton(btnRight, function(down)
-		holdState.right = down
-		syncTouch()
-	end)
-	bindHoldButton(btnUp, function(down)
-		holdState.up = down
-		syncTouch()
-	end)
-	bindHoldButton(btnDown, function(down)
-		holdState.down = down
-		syncTouch()
-	end)
-
-	-- === BOTTOM-RIGHT: ACTION THUMB CLUSTER (>= 56px buttons) ===
-	local actions = Instance.new("Frame")
-	actions.Name = "ActionCluster"
-	actions.Size = UDim2.fromOffset(230, 198)
-	actions.Position = UDim2.new(1, -14, 1, -16)
-	actions.AnchorPoint = Vector2.new(1, 1)
-	actions.BackgroundTransparency = 1
-	actions.Parent = gui
-
-	local btnGrapple = makeThumbButton(
-		actions,
-		"Grapple",
-		"Grapple\n[F]",
-		UDim2.fromOffset(82, 74),
-		UDim2.fromScale(1, 1),
-		Vector2.new(1, 1),
-		Color3.fromRGB(224, 162, 42)
-	)
-	btnGrapple.Activated:Connect(function()
-		IntentRemote:FireServer("grapple", {})
-	end)
-	grappleButton = btnGrapple
-
-	local btnFire = makeThumbButton(
-		actions,
-		"Fire",
-		"Fire\n[X]",
-		UDim2.fromOffset(68, 66),
-		UDim2.new(1, -90, 1, 0),
-		Vector2.new(1, 1),
-		Color3.fromRGB(204, 78, 56)
-	)
-	btnFire.Activated:Connect(function()
-		IntentRemote:FireServer("fire", {})
-	end)
-	fireButton = btnFire
-
-	local btnMode = makeThumbButton(
-		actions,
-		"Mode",
-		"Walk Deck\n(E)",
-		UDim2.fromOffset(82, 58),
-		UDim2.new(1, 0, 1, -82),
-		Vector2.new(1, 1),
-		Color3.fromRGB(54, 124, 186)
-	)
-	btnMode.Activated:Connect(Input.togglePiloting)
-	modeButton = btnMode
-
-	local btnBank = makeThumbButton(
-		actions,
-		"Bank",
-		"BANK\n[B]",
-		UDim2.fromOffset(118, 58),
-		UDim2.new(1, -90, 1, -82),
-		Vector2.new(1, 1),
-		Color3.fromRGB(46, 178, 108)
-	)
-	btnBank.Activated:Connect(function()
-		IntentRemote:FireServer("bank", {})
-	end)
-	bankButton = btnBank
-
-	local btnHangar = makeThumbButton(
-		actions,
-		"Hangar",
-		"Hangar\n[H]",
-		UDim2.fromOffset(74, 56),
-		UDim2.new(1, 0, 1, -146),
-		Vector2.new(1, 1),
-		Color3.fromRGB(84, 96, 168)
-	)
-	btnHangar.Activated:Connect(function()
-		Input.onToggleHangar()
-	end)
-
-	local btnBazaar = makeThumbButton(
-		actions,
-		"Bazaar",
-		"Bazaar\n[M]",
-		UDim2.fromOffset(74, 56),
-		UDim2.new(1, -82, 1, -146),
-		Vector2.new(1, 1),
-		Color3.fromRGB(154, 92, 174)
-	)
-	btnBazaar.Activated:Connect(function()
-		Input.onToggleBazaar()
-	end)
-
-	local btnPatch = makeThumbButton(
-		actions,
-		"Patch",
-		"Patch\n[P]",
-		UDim2.fromOffset(68, 56),
-		UDim2.new(1, -162, 1, -146),
-		Vector2.new(1, 1),
-		Color3.fromRGB(224, 72, 58)
-	)
-	btnPatch.Visible = false
-	btnPatch.Activated:Connect(function()
-		IntentRemote:FireServer("patchBreach", {})
-	end)
-	patchButton = btnPatch
-
-	local btnRecall = makeThumbButton(
-		gui,
-		"Recall",
-		"Board Ship\n[R]",
-		UDim2.fromOffset(114, 56),
-		UDim2.new(0.5, 0, 1, -18),
-		Vector2.new(0.5, 1),
-		Color3.fromRGB(54, 146, 198)
-	)
-	btnRecall.Visible = false
-	btnRecall.Activated:Connect(function()
-		IntentRemote:FireServer("recallToDeck", {})
-	end)
-	recallButton = btnRecall
-
-	-- Keyboard & Gamepad shortcuts
-	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
-		if gameProcessed or UserInputService:GetFocusedTextBox() then
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		local K = Enum.KeyCode
+		local code = input.KeyCode
+		if UserInputService:GetFocusedTextBox() then
 			return
 		end
-		local code = input.KeyCode
-		if code == Enum.KeyCode.F or code == Enum.KeyCode.ButtonX then
-			IntentRemote:FireServer("grapple", {})
-		elseif code == Enum.KeyCode.X or code == Enum.KeyCode.ButtonR2 then
-			IntentRemote:FireServer("fire", {})
-		elseif code == Enum.KeyCode.E or code == Enum.KeyCode.ButtonY then
-			Input.togglePiloting()
-		elseif code == Enum.KeyCode.B then
-			IntentRemote:FireServer("bank", {})
-		elseif code == Enum.KeyCode.H then
+		if code == K.H or code == K.DPadDown or code == K.Tab then
 			Input.onToggleHangar()
-		elseif code == Enum.KeyCode.M then
+			return
+		elseif code == K.M then
 			Input.onToggleBazaar()
-		elseif code == Enum.KeyCode.P then
+			return
+		elseif code == K.Backspace or (code == K.ButtonB and Input.blocked) then
+			Input.onClose()
+			return
+		end
+		if code == K.G or code == K.ButtonR1 then
+			Input.onSwing()
+			return
+		end
+		if processed or Input.blocked then
+			return
+		end
+		if code == K.F or code == K.ButtonX or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			IntentRemote:FireServer("grapple", {})
+		elseif code == K.X or code == K.ButtonR2 then
+			IntentRemote:FireServer("fire", {})
+		elseif code == K.E or code == K.ButtonY then
+			Input.togglePiloting()
+		elseif code == K.B or code == K.DPadUp then
+			IntentRemote:FireServer("bank", {})
+		elseif code == K.P or code == K.DPadLeft then
 			IntentRemote:FireServer("patchBreach", {})
-		elseif code == Enum.KeyCode.R then
+		elseif code == K.R or code == K.DPadRight then
 			IntentRemote:FireServer("recallToDeck", {})
+		elseif code == K.ButtonA then
+			padLift = 1
+		elseif code == K.ButtonB then
+			padLift = -1
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.ButtonA or input.KeyCode == Enum.KeyCode.ButtonB then
+			padLift = 0
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+			local p = input.Position
+			stickThrottle = if math.abs(p.Y) > 0.18 then p.Y else 0
+			stickSteer = if math.abs(p.X) > 0.18 then -p.X else 0
 		end
 	end)
 
-	-- Sink Space jump while actively piloting the helm so Space climbs without jumping off the wheel
-	ContextActionService:BindActionAtPriority(
-		"CloudwrightHelmSink",
-		function(_name: string, _state: Enum.UserInputState)
-			if ShipCarry.isPiloting() then
-				return Enum.ContextActionResult.Sink
-			end
-			return Enum.ContextActionResult.Pass
-		end,
-		false,
-		Enum.ContextActionPriority.High.Value,
-		Enum.KeyCode.Space
-	)
+	-- At the wheel, Space climbs instead of jumping overboard.
+	ContextActionService:BindActionAtPriority("CloudwrightHelmSink", function()
+		if ShipCarry.isPiloting() then
+			return Enum.ContextActionResult.Sink
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Space)
 
-	refreshModeVisuals()
-
-	-- Transmit helm controls at up to 20 Hz (or immediately on change)
+	-- Helm orders go out on change and at least every 0.15 s.
 	RunService.Heartbeat:Connect(function(dt: number)
-		readKeyboardHelm()
-		local throttle = if ShipCarry.isPiloting()
-			then math.clamp(keyThrottle + touchThrottle, -1, 1)
-			else cruiseThrottle
-		local steer = if ShipCarry.isPiloting() then math.clamp(keySteer + touchSteer, -1, 1) else 0
-		local lift = if ShipCarry.isPiloting() then math.clamp(keyLift + touchLift, -1, 1) else 0
-
+		readKeys()
+		local piloting = ShipCarry.isPiloting()
+		local throttle, steer, lift = cruiseThrottle, 0, 0
+		if piloting then
+			local t, b = touch, Input.blocked
+			throttle = if b
+				then 0
+				else math.clamp(
+					keyThrottle + stickThrottle + (if t.fwd then 1 else 0) - (if t.rev then 1 else 0),
+					-1,
+					1
+				)
+			steer = if b
+				then 0
+				else math.clamp(
+					keySteer + stickSteer + (if t.left then 1 else 0) - (if t.right then 1 else 0),
+					-1,
+					1
+				)
+			lift = if b
+				then 0
+				else math.clamp(keyLift + padLift + (if t.up then 1 else 0) - (if t.down then 1 else 0), -1, 1)
+		end
 		ShipCarry.setLocalControls({ throttle = throttle, steer = steer, lift = lift })
-
 		sendAccumulator += dt
 		local changed = math.abs(throttle - lastSent.throttle) > 0.05
 			or math.abs(steer - lastSent.steer) > 0.05
@@ -470,10 +314,6 @@ function Input.start()
 			sendAccumulator = 0
 			lastSent = { throttle = throttle, steer = steer, lift = lift }
 			IntentRemote:FireServer("helm", lastSent)
-		end
-
-		if recallButton then
-			recallButton.Visible = ShipCarry.getAttachedShipId() == nil
 		end
 	end)
 end
