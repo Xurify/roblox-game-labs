@@ -41,7 +41,13 @@
 ## 4. Checks
 
 ```text
-@@CHECK@@
+ok   format
+ok   lint
+ok   sourcemap
+ok   types
+ok   build
+ok   tests
+CHECK PASSED
 ```
 
 Lune: 53 passed, 0 failed.
@@ -52,14 +58,26 @@ Lune: 53 passed, 0 failed.
 
 Played in Studio by a driver that walks and presses keys like a player:
 
-@@PLAY@@
+- Two full heists, both won, 0 script errors, one expected DataStore warning.
+- First new look about 6 s after the start, first secret and rank 2 at about 14 s, spotted at 15 s, lost the guard at 18 s.
+- Heist one: longest cover 0:10, open file on Juniper 1 - 0. Heist two: longest cover 0:33, open file on Vesper 1 - 0. The numbers on the gazette match the server's.
+- `E` on the gazette: the next heist is on screen 3.7 s later, and the driver walks in it. On a quieter machine 2.7 to 2.9 s.
+- The next heist opens with "Vesper is here tonight. Always a blue gown and a feather".
+- 54 to 57 frames a second at 8,400 parts, on a machine that ran up to eight other Studios.
 
 ## 5. Scores
 
 | Axis | Score | Evidence |
 | --- | --- | --- |
-@@SCORES@@
+| First-minute clarity | 8 | One order at a time; the driver had a look at 6 s and a win at 14 s without reading more than that |
+| Game feel | 8 | Paper flip on every copy, an eye that opens, music that empties out, a real pause before the unmasking |
+| Mobile comfort | 6 | Touch buttons and layouts are built and checked in the device simulator, never on a real phone |
+| D1 hook | 8 | Open file, longest cover and the next mark all sit on one page with one button |
+| D7 hook | 7 | Telegram, overnight reels, tailor every 2 h and a new map and agent on day 4; proven by specs and the test bench only |
+| Originality | 8 | Hiding among guests who move like you, and a curtain call that shows who stood beside you |
 
 ## Known gaps
 
-@@GAPS@@
+1. No person has listened to the sound mix. Which sounds play is logged; how they sound together is not judged.
+2. Only bots and local test clients have played it: no real opponents, no published server, no real phone.
+3. A rare mutation changes the ribbon and the backdrop of an outfit, not the cloth itself.
