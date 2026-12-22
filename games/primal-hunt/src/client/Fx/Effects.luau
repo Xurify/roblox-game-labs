@@ -372,12 +372,28 @@ local function shatter(ev: any)
 		local far = ({ 0, 24, 38 })[stage] or 24
 		local tall = ({ 0, 8, 14 })[stage] or 8
 		local side = dir:Cross(v3(0, 1, 0))
+		-- Swing round until nothing stands between the lens and the beast, a little off the player's own line.
+		for _, turn in { 26, -26, 50, -50, 80, -80, 115, -115, 150, 180 } do
+			local d = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(dir)
+			local clear = true
+			for i = 3, 10 do
+				if Cast.solid(pos + d * (far * 1.15 * i / 10) + v3(0, 3 + tall * 0.05 * (10 - i), 0), 1.5) then
+					clear = false
+					break
+				end
+			end
+			if clear then
+				dir = d
+				side = dir:Cross(v3(0, 1, 0))
+				break
+			end
+		end
 		State.emit("cinema", { on = true, stage = stage, id = ev.id, text = ev.text })
 		View.film(
 			2.5,
 			function(k: number): CFrame
 				local e = 1 - (1 - k) ^ 2.4
-				local p2 = pos + dir * (far * (0.75 + e * 0.4)) + side * (6 - e * 12)
+				local p2 = pos + dir * (far * (0.75 + e * 0.4)) + side * (3 - e * 6)
 				local eye = v3(p2.X, math.max(Scene.ground(p2.X, p2.Z) + 1.6, pos.Y + 1.8 + e * 1.5), p2.Z)
 				return CFrame.lookAt(eye, pos + v3(0, tall * (0.45 + e * 0.6), 0))
 			end,

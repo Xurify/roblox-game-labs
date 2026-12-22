@@ -176,7 +176,7 @@ function Spark.ring(at: Vector3, from: number, to: number, time: number, color: 
 			Vector2.new(1, 0),
 			Vector2.new(0.93, -0.03),
 			Vector2.new(0.86, 0),
-		}, 40, CFrame.identity, Color3.new(1, 1, 1))
+		}, 40, CFrame.identity, Color3.new(1, 1, 1), true)
 		ringMesh = b:build({ material = Enum.Material.Neon, name = "Ring" })
 	end
 	local base = ringMesh

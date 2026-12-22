@@ -167,7 +167,7 @@ local function logMesh(): MeshPart?
 	end, 6, BARK2)
 	b:paint(function(p: Vector3): Color3
 		local n = math.noise(p.X * 0.5, p.Y * 0.8, p.Z * 0.8)
-		return mix(mix(BARK, BARK2, 0.5 + n), MOSS, (p.Y - 2.2) * 0.7 + n * 1.2)
+		return mix(mix(BARK, BARK2, 0.5 + n), MOSS, (p.Y - 0.9) * 0.6 + n * 1.4)
 	end)
 	b:shade({ low = 0.6, high = 1.15, tint = Look.Teal })
 	return b:build({ smooth = 50, material = Enum.Material.Concrete, uv = 16, name = "Log" })

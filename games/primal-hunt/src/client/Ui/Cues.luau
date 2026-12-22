@@ -181,12 +181,15 @@ local top: Frame, low: Frame
 local caption: TextLabel, small: TextLabel
 Cues.film = false
 
+local filmRun = 0
 function Cues.frame(on: boolean, big: string?, line: string?)
 	Cues.film = on
 	local h = if on then 92 else 0
 	Motion.tween(top, if on then 0.28 else 0.4, { Size = U(1, 0, 0, h) })
 	Motion.tween(low, if on then 0.28 else 0.4, { Size = U(1, 0, 0, h) })
 	if on and big then
+		filmRun += 1
+		caption.Visible, small.Visible = true, true
 		caption.Text = big
 		small.Text = line or ""
 		caption.TextTransparency, small.TextTransparency = 1, 1
@@ -198,6 +201,13 @@ function Cues.frame(on: boolean, big: string?, line: string?)
 	else
 		Motion.tween(caption, 0.2, { TextTransparency = 1 })
 		Motion.tween(small, 0.2, { TextTransparency = 1 })
+		filmRun += 1
+		local at = filmRun
+		task.delay(0.2, function()
+			if at == filmRun then
+				caption.Visible, small.Visible = false, false
+			end
+		end)
 	end
 end
 

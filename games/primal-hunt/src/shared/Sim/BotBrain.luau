@@ -157,11 +157,18 @@ function BotBrain.monster(cfg: any, v: MonsterView): Intent
 		return it
 	end
 
+	-- In a protected hunt the young beast has a rhythm the eye can learn: it charges the pack,
+	-- breaks off, circles just out of reach, then charges again.
+	local young = v.rookie and v.stage == 1
+	local bold = young and v.now % 24 < 13 and v.hpRatio > 0.3
+
 	local engage = false
 	if nearest ~= nil then
 		if v.trapped then
 			-- an early-stage beast caught in the dome kites and burrows once its armor breaks
 			engage = v.stage >= 2 or v.armorRatio > 0.25 or nd < 12
+		elseif bold then
+			engage = nd < 110
 		elseif v.stage == 1 then
 			engage = nd < 40 and close <= 1 and v.armorRatio > 0.5 and not v.rookie
 		elseif v.stage == 2 then
@@ -214,6 +221,12 @@ function BotBrain.monster(cfg: any, v: MonsterView): Intent
 			if dist(v.pos, h.pos) < 80 then
 				table.insert(threats, h)
 			end
+		end
+		if young and v.pack ~= nil then
+			local dx, dz = v.pos.x - v.pack.x, v.pos.z - v.pack.z
+			local a = math.atan2(dz, dx) + 0.8
+			it.move = clampToBounds({ x = v.pack.x + math.cos(a) * 58, z = v.pack.z + math.sin(a) * 58 }, v.bounds - 15)
+			return it
 		end
 		if v.ready.Stealth then
 			it.stealth = true

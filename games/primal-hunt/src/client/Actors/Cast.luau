@@ -34,6 +34,7 @@ type Track = {
 	yaw: number,
 	user: number?,
 	clawAt: number,
+	podAt: number?,
 	loading: boolean,
 	mine: boolean,
 }
@@ -63,7 +64,7 @@ end
 local function plant()
 	for _, p in Scene.layout do
 		local r = Layout.girth(p.kind, p.s, 2.5)
-		if r > 0 then
+		if r > 0 or p.kind == "log" then
 			for dx = -1, 1 do
 				for dz = -1, 1 do
 					local k = cell(p.x + dx * 28, p.z + dz * 28)
@@ -81,6 +82,16 @@ function Cast.solid(p: Vector3, pad: number): boolean
 		local far = dx * dx + dz * dz
 		if far < 400 then
 			local prop = t[4]
+			if prop.kind == "log" then
+				local c, s = math.cos(prop.r), math.sin(prop.r)
+				local up = p.Y - t[5] - 1.5 * prop.s
+				local across = dz * c - dx * s
+				local fat = 2.5 * prop.s + pad
+				if math.abs(dx * c + dz * s) < 10 * prop.s + pad and across * across + up * up < fat * fat then
+					return true
+				end
+				continue
+			end
 			local r = Layout.girth(prop.kind, prop.s, p.Y - t[5])
 			if r > 0 and far < (r + pad) ^ 2 then
 				return true
@@ -379,6 +390,11 @@ local function drive(t: Track, dt: number, now: number)
 				State.emit("claw", { pos = t.pos, stage = info.stage, id = t.id })
 			end
 		end
+		if not info.evolving then
+			t.podAt = nil
+		elseif t.podAt == nil then
+			t.podAt = now
+		end
 		local hiding = info.burrowed and info.species == "Thornmaw"
 		t.rig:step(dt, {
 			pos = t.pos,
@@ -387,7 +403,7 @@ local function drive(t: Track, dt: number, now: number)
 			eating = info.eating,
 			held = info.staggered or info.trapped or info.evolving or info.slowed and speed < 3,
 			stealth = info.stealth or (info.burrowed and info.species ~= "Thornmaw"),
-			buried = hiding,
+			buried = hiding or info.evolving and now > (t.podAt or 0) + 0.7,
 			look = look,
 			air = air,
 		}, parts, cfs)

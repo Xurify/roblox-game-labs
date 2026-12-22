@@ -108,6 +108,9 @@ RunService.RenderStepped:Connect(function()
 			x, y = w / 2 + dx * t, h / 2 + dy * t - 20
 			p.arrow.Rotation = math.deg(math.atan2(dy, dx))
 		end
+		if math.abs(x - w / 2) < 520 then
+			y = math.max(y, 262) -- the beast's hide and the spoken line own the top
+		end
 		p.arrow.Visible = not inside
 		p.root.Position = UDim2.fromOffset(x, y)
 		p.root.Visible = true

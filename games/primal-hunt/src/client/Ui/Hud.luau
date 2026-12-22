@@ -127,8 +127,8 @@ local function buildHide(species: string)
 	hide.name = Brush.text(
 		root,
 		"",
-		{ size = O(400, 28), pos = U(0.5, 0, 0, 106), anchor = V(0.5, 0), z = 3 },
-		{ size = 24, face = Brush.Display, align = "center", outline = 2 }
+		{ size = O(400, 38), pos = U(0.5, 0, 0, 104), anchor = V(0.5, 0), z = 3 },
+		{ size = 34, face = Brush.Display, align = "center", outline = 2 }
 	)
 	hide.claws = {}
 	for i = 1, 3 do
@@ -140,8 +140,8 @@ local function buildHide(species: string)
 	hide.clock = Brush.text(
 		root,
 		"",
-		{ size = O(90, 36), pos = O(2, 28), z = 3 },
-		{ size = 30, face = Brush.Display, align = "right", outline = 2 }
+		{ size = O(120, 48), pos = O(-34, 22), z = 3 },
+		{ size = 42, face = Brush.Display, align = "right", outline = 2 }
 	)
 	hide.stage = 0
 end
@@ -584,6 +584,9 @@ local function frame(dt: number)
 	if not shown then
 		return
 	end
+	if canvas.Visible == Cues.film then
+		canvas.Visible = not Cues.film
+	end
 	local hunter = State.side == "hunter"
 	-- tools
 	for _, s in slots do
@@ -666,7 +669,7 @@ function Hud.start()
 	tools = Brush.box(canvas, {}, "Tools")
 	buildAim()
 	buildAsk()
-	marks.beast = Pointer.new(canvas, "claw", Brush.Blood, 62)
+	marks.beast = Pointer.new(canvas, "claw", Brush.Blood, 74)
 	marks.beast.near = 46
 	marks.down = Pointer.new(canvas, "heal", Brush.Glow:Lerp(Brush.Faded, 0.3), 58)
 	marks.down.words = "Down"

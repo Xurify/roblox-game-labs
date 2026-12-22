@@ -114,11 +114,13 @@ function Layout.build(arena: any, land: any, seed: number?): { Prop }
 			and clear(x, z, 22, "rock")
 		then
 			local kind = if roll() < 0.24 then "log" else "rock"
+			local size = 0.6 + roll() ^ 2 * 1.5
 			put("rock", {
 				kind = kind,
 				x = x,
 				z = z,
-				s = 0.6 + roll() ^ 2 * 1.5,
+				-- a fallen log is something you hop, never a wall
+				s = if kind == "log" then 0.6 + (size - 0.6) * 0.27 else size,
 				r = roll() * 6.28,
 				v = 1 + math.floor(roll() * 2),
 			})

@@ -69,6 +69,7 @@ export type Monster = {
 	controlled: boolean,
 	input: Input,
 	clawing: string?,
+	roarUntil: number,
 }
 
 export type Wild = {
@@ -264,6 +265,7 @@ function Engine.new(deps: Deps, opts: Options): State
 			controlled = false,
 			input = emptyInput(),
 			clawing = nil,
+			roarUntil = -1,
 		})
 	end
 	local bestDrop, bestD = A.HunterDrops[1], -1
@@ -695,12 +697,14 @@ local function monstersAct(S: State, dt: number)
 				local tree = cfg.Species[f.role].Perks[f.stage + 1]
 				local perk = if tree then tree[rng.int(1, #tree)].Id else nil
 				Combat.finishEvolve(cfg, f, perk)
+				f.stealthUntil = -1
+				m.roarUntil = if m.controlled then -1 else now + 2.6 -- it stands and roars, so everyone sees what it became
 				S.stageReached = math.max(S.stageReached, f.stage)
 				emit(S, { kind = "evolved", id = f.id, pos = m.pos, value = f.stage, text = perk })
 			end
 			continue
 		end
-		if now < f.staggerUntil then
+		if now < f.staggerUntil or now < m.roarUntil then
 			continue
 		end
 		if m.eatingUntil > 0 then
