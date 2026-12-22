@@ -207,6 +207,7 @@ local moveTo: { CFrame } = {}
 local function stepBits(dt: number)
 	table.clear(moveParts)
 	table.clear(moveTo)
+	local lens = eye()
 	local i = 1
 	while i <= #live do
 		local b = live[i]
@@ -243,6 +244,12 @@ local function stepBits(dt: number)
 		-- Shapes shrink away instead of turning see-through; it keeps them solid and cheap.
 		if t > b.fade then
 			size *= math.max(0.02, 1 - (t - b.fade) / (1 - b.fade))
+		end
+		-- Solid bursts right in front of the lens would wall off the view, so they stay small up close.
+		local wide = math.max(size.X, size.Y, size.Z)
+		local room = (b.pos - lens).Magnitude * 0.42
+		if wide > room then
+			size *= math.max(room, 0.05) / wide
 		end
 		b.part.Size = size
 		b.part.Color = b.c0:Lerp(b.c1, math.min(1, t * 1.6))
@@ -492,7 +499,7 @@ local function blast(pos: Vector3, radius: number)
 			delay = 0.08,
 		})
 	end
-	Sfx.play("explosion", { at = pos, range = 420, pitch = math.clamp(1.25 - k * 0.14, 0.7, 1.2) })
+	Sfx.play("explosion", { at = pos, range = 420, power = math.clamp(k / 4, 0.3, 1) })
 	local d = (eye() - pos).Magnitude
 	if d < 170 then
 		CameraDrive.shake((1 - d / 170) * math.min(1, 0.28 * k + 0.2))
@@ -738,6 +745,40 @@ function handlers.spark(i)
 		glow(i[2] :: Vector3, FIRE, 3, 10, 6)
 	end
 end
+-- A torn limb is heard twice: the shear up on the mech, then the part hitting the dirt where it really lands.
+local function landing(from: Vector3)
+	task.wait(0.15)
+	local debris = workspace:FindFirstChild("Debris")
+	local best: BasePart? = nil
+	local gap = 26
+	for _, c in if debris then debris:GetChildren() else {} do
+		local p = if c:IsA("Model") and c:GetAttribute("Limb") then c.PrimaryPart else nil
+		if p and (p.Position - from).Magnitude < gap and not c:GetAttribute("Heard") then
+			best, gap = p, (p.Position - from).Magnitude
+		end
+	end
+	if best == nil then
+		return
+	end
+	local part = best :: BasePart
+	if part.Parent then
+		part.Parent:SetAttribute("Heard", true)
+	end
+	local fall = 0
+	for _ = 1, 40 do
+		task.wait(0.05)
+		if part.Parent == nil or part.Parent:GetAttribute("HeldBy") then
+			return
+		end
+		local v = part.AssemblyLinearVelocity.Y
+		if fall < -8 and v > fall * 0.4 then
+			dust(part.Position - V(0, 1.5, 0), 6, 10, 2.4)
+			Sfx.play("land", { at = part.Position, range = 260 })
+			return
+		end
+		fall = math.min(fall, v)
+	end
+end
 function handlers.shed(i)
 	if isV(i[2]) and type(i[3]) == "number" and i[3] >= 2 then
 		local pos = i[2] :: Vector3
@@ -753,6 +794,7 @@ function handlers.shed(i)
 		shards(pos, 9, tint, 26, 1.1)
 		dust(pos, 5, 8, 2)
 		Sfx.play("shear", { at = pos, range = 380 })
+		task.spawn(landing, pos)
 		if rig then
 			Rig.hurt(rig.id, 1)
 		end
@@ -861,7 +903,7 @@ function handlers.hm(i)
 	if isV(i[2]) and type(i[3]) == "number" then
 		local broke = i[4] == true
 		say(i[2] :: Vector3, tostring(math.floor(i[3] + 0.5)), if broke then Art.Yellow else Art.White, false)
-		Sfx.play("hitmark")
+		Sfx.play("hitmark", { power = if broke then 1 else 0.5 })
 		if type(i[5]) == "number" then
 			Rig.hurt(i[5], if broke then 0.6 else 0.25)
 		end
@@ -880,8 +922,8 @@ function handlers.shear(i)
 	end
 end
 function handlers.hurt(i)
-	Sfx.play("hurt")
 	local amount = if type(i[3]) == "number" then i[3] else 10
+	Sfx.play("hurt", { power = math.clamp(amount / 40, 0.3, 1) })
 	CameraDrive.shake(math.clamp(amount / 90, 0.12, 0.5))
 	if Fx.OnHurt then
 		Fx.OnHurt(if isV(i[2]) then i[2] :: Vector3 else nil, amount)
@@ -975,9 +1017,20 @@ function Fx.init()
 			return
 		end
 		dust(pos, if rig.side == "own" then 4 else 2, 6 + force * 4, 1.5)
-		Sfx.play("stomp", { at = pos, range = 170, vol = if rig.side == "own" then 0.55 else 0.4 })
+		Sfx.play("stomp", {
+			at = pos,
+			range = 190,
+			power = if rig.boss then 1 else 0.45 + math.min(1, force) * 0.35,
+			vol = if rig.side == "own" then 0.6 else 0.42,
+		})
 		if rig.side == "own" then
 			CameraDrive.shake(0.035 * force)
+		end
+	end
+	Rig.OnLift = function(rig)
+		local at: Vector3 = rig.pos
+		if (eye() - at).Magnitude < 90 then
+			Sfx.play("servo", { at = rig.pos, range = 110, vol = if rig.side == "own" then 0.5 else 0.3 })
 		end
 	end
 	Rig.OnBare = function(pos: Vector3, tint: Color3, size: Vector3)

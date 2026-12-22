@@ -90,7 +90,7 @@ function Title.play(onDone: () -> ())
 	end
 	task.delay(0.55, function()
 		Logo.snap(mark, function()
-			Sfx.play("snap", { vol = 0.5 })
+			Sfx.play("logo")
 		end)
 	end)
 	Motion.enter(go.root, 0.4, 4, 0.5)
@@ -173,7 +173,7 @@ function Title.wipe(swap: (() -> ())?)
 			end
 		end)
 	end
-	Sfx.play("open")
+	Sfx.play("wipe")
 	task.wait(0.31)
 	if swap then
 		swap()

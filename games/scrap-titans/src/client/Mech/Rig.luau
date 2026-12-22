@@ -72,6 +72,7 @@ local Rig = {}
 Rig.All = {} :: { [number]: Rig }
 Rig.OnStomp = nil :: ((rig: Rig, pos: Vector3, force: number) -> ())?
 Rig.OnSwing = nil :: ((rig: Rig) -> ())?
+Rig.OnLift = nil :: ((rig: Rig) -> ())?
 Rig.OnBare = nil :: ((pos: Vector3, tint: Color3, size: Vector3) -> ())?
 
 local me = Players.LocalPlayer
@@ -383,6 +384,51 @@ function Rig.swing(id: number)
 	end
 end
 
+-- A claimed limb becomes a proper weapon: a third bigger, back in full colour, gripped by one end, outlined.
+local HELD = 1.3
+type Club = { model: Model, fit: CFrame }
+local clubs: { [Instance]: Club } = {}
+local function claim(chunk: Model, s: Shell)
+	local club = clubs[chunk]
+	if club == nil then
+		local pivot = chunk:GetPivot()
+		local lo: any, hi: any = Vector3.one * 1e4, Vector3.one * -1e4
+		for _, p in chunk:GetChildren() do
+			if p:IsA("BasePart") then
+				local at = pivot:PointToObjectSpace(p.Position)
+				lo, hi = lo:Min(at - p.Size / 2), hi:Max(at + p.Size / 2)
+			end
+		end
+		local size: Vector3, mid: Vector3 = (hi - lo) * HELD, (hi + lo) / 2 * HELD
+		local turn = CFrame.identity
+		local long = size.Y
+		if size.X > size.Y and size.X >= size.Z then
+			turn, long = CFrame.Angles(0, 0, math.pi / 2), size.X
+		elseif size.Z > size.Y then
+			turn, long = CFrame.Angles(math.pi / 2, 0, 0), size.Z
+		end
+		local model = Instance.new("Model")
+		model.Name = "HeldLimb"
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency = 1
+		hl.OutlineColor = Art.Yellow
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Parent = model
+		model.Parent = workspace
+		club = { model = model, fit = CFrame.new(0, -long * 0.4, 0) * turn * CFrame.new(-mid) }
+		clubs[chunk] = club :: Club
+		chunk.Destroying:Once(function()
+			clubs[chunk] = nil
+			model:Destroy()
+		end)
+	end
+	s.mesh.Size *= HELD
+	if not s.piece.glow then
+		s.mesh.Color = s.piece.tint
+	end
+	s.mesh.Parent = (club :: Club).model
+end
+
 -- Broken pieces ride the server's debris, unless a magnet hand has claimed the limb they belong to.
 local function freeCf(s: Shell, dt: number): CFrame
 	local flat = s.part.CFrame * s.rest
@@ -399,11 +445,15 @@ local function freeCf(s: Shell, dt: number): CFrame
 	if t == nil then
 		t = 0
 		s.heldFrom = s.mesh.CFrame
+		claim(chunk, s)
 	end
 	t = math.min(1, (t :: number) + dt / 0.34)
 	s.held = t
-	local grip = holder.hand * CFrame.Angles(1.75, 0, 0) * CFrame.new(0, -1.6, 0)
-	local goal = grip * chunk:GetPivot():ToObjectSpace(flat)
+	local club = clubs[chunk]
+	local rel = chunk:GetPivot():ToObjectSpace(flat)
+	-- Raised up and outward, so the chase camera sees it past the shoulder.
+	local grip = holder.hand * CFrame.Angles(2.45, 0, 0.42) * (if club then club.fit else CFrame.identity)
+	local goal = grip * CFrame.new(rel.Position * HELD) * rel.Rotation
 	if (t :: number) >= 1 then
 		return goal
 	end
@@ -451,6 +501,10 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, lite: boolean)
 					if (gap > need and not busy) or gap > 9 or math.abs(leg.foot.Y - floorY) > 1.6 then
 						leg.t = 0
 						leg.from = leg.foot
+						local lift = Rig.OnLift
+						if lift and not lite then
+							lift(rig)
+						end
 						leg.dur = math.clamp(0.36 - speed * 0.005, 0.19, 0.36)
 					end
 				else

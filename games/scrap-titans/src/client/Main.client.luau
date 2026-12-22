@@ -43,7 +43,7 @@ end
 
 Screen.hideCore()
 Screen.closeChat()
-Audio.music()
+Audio.start()
 Audio.intensity(0.2)
 Title.init()
 CameraDrive.cine(Title.view)
@@ -103,7 +103,7 @@ local function enter(payload: { [string]: any })
 			Scene.setCenter(center)
 		end
 		Garage.show(new == "garage")
-		Hud.setMode(new)
+		Hud.setMode(new, payload.rival ~= nil)
 		Hub.setMech(mechId)
 		Hub.show(new == "hub")
 		Hub.purse(new == "hub" or new == "results" or new == "garage")
@@ -122,6 +122,7 @@ local function enter(payload: { [string]: any })
 				results = nil
 			end
 		end
+		Audio.mode(new == "match" or new == "raid")
 		Audio.intensity(if new == "match" or new == "raid" then 0.55 elseif new == "results" then 0.3 else 0.2)
 		if new == "hub" and welcome then
 			News.welcome(welcome, sendAction)
@@ -250,9 +251,18 @@ UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
 end)
 
 -- The music leans in with the fight; the machine you fought in is remembered for the results card.
-local acc = 0
+local acc, engineAt = 0, 0
 RunService.Heartbeat:Connect(function(dt: number)
 	acc += dt
+	engineAt += dt
+	if engineAt > 0.12 and (mode == "match" or mode == "raid") then
+		engineAt = 0
+		local m = CameraDrive.myMech()
+		local id = if m then m:GetAttribute("Id") :: number? else nil
+		local rig = if id then Rig.get(id) else nil
+		local hp = if m then m:GetAttribute("Health") :: number? else nil
+		Audio.engine(if rig then rig.vel.Magnitude else 0, if m then hp or 1 else 0)
+	end
 	if acc < 0.5 then
 		return
 	end

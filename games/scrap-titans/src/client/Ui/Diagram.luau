@@ -392,8 +392,7 @@ function Diagram.fixed(
 		s.Parent = ring
 		Motion.tween(ring, 0.45, { Size = UDim2.fromOffset(240, 240) })
 		Motion.tween(s, 0.45, { Thickness = 0, Transparency = 1 })
-		Sfx.play("snap")
-		Sfx.play("stamp")
+		Sfx.play("refit")
 		done()
 	end)
 end

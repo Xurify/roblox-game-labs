@@ -332,7 +332,7 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 			spawnBotInMatch(match, slot, t)
 		end
 	end
-	Session.sendMode(st, { tier = tier, team = 1 })
+	Session.sendMode(st, { tier = tier, team = 1, rival = if rival then rival.pilot else nil })
 	-- The cockpit coaches a first fight by itself.
 	if rival then
 		Net.notify(player, "big", `REMATCH: {rival.pilot} is waiting across the road`)

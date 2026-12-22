@@ -15,6 +15,7 @@ local Motion = require(script.Parent.Parent.Kit.Motion)
 local Rig = require(script.Parent.Parent.Mech.Rig)
 local Screen = require(script.Parent.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Parent.Kit.Sfx)
+local Audio = require(script.Parent.Parent.Audio)
 
 local Hud = {}
 local rgb = Color3.fromRGB
@@ -1021,9 +1022,13 @@ function Hud.updateMatch(p: { [string]: any })
 	end
 	if (tonumber(p.kills) or 0) > (state.kills or 0) then
 		Hud.stamp("SCRAPPED!", Art.Red, true)
-		Sfx.play("reward")
+		Sfx.play("kill", { step = math.min(7, (tonumber(p.kills) or 1) - 1) })
+	end
+	if them > (state.them or 0) then
+		Sfx.play("lost")
 	end
 	if p.overdrive and not state.overdrive then
+		Sfx.play("go")
 		Hud.stamp("OVERDRIVE", Art.Cyan)
 	end
 	state.us, state.them, state.left, state.kills, state.overdrive = us, them, left, p.kills, p.overdrive
@@ -1045,7 +1050,8 @@ function Hud.updateTelemetry(p: { [string]: any })
 	end
 end
 
-function Hud.setMode(m: string)
+local booted = false
+function Hud.setMode(m: string, answer: boolean?)
 	local was = mode
 	mode = m
 	local fight = FIGHT[m] == true
@@ -1068,9 +1074,23 @@ function Hud.setMode(m: string)
 	touchHost.Visible = fight and UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	if fight and m ~= was then
 		if m == "match" then
-			Hud.stamp("TEAR THEM APART", Art.Yellow, true)
-			Sfx.play("horn")
+			-- Cold start: relays, turbine, a held breath, then your horn and (in a rematch) theirs.
+			local climb = if booted then 0.8 else 1.5
+			booted = true
+			Audio.boot(climb)
+			task.delay(climb + 0.2, function()
+				if mode == "match" then
+					Hud.stamp("TEAR THEM APART", Art.Yellow, true)
+					Sfx.play("horn")
+				end
+			end)
+			if answer then
+				task.delay(climb + 1.25, function()
+					Sfx.play("rivalhorn")
+				end)
+			end
 		elseif m == "raid" then
+			Audio.boot(1.5)
 			Hud.stamp("BRING IT DOWN", Art.Orange, true)
 			Sfx.play("horn")
 		end

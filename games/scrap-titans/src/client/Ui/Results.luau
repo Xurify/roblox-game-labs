@@ -103,7 +103,7 @@ local function pay(card: Frame, g: ScreenGui, p: { [string]: any }, x0: number, 
 					return "+" .. Box.comma(math.floor(v + 0.5))
 				end)
 				Motion.pop(cell, 0.2)
-				Sfx.play("coin")
+				Sfx.play("coin", { step = i - 1 })
 			end
 		end)
 	end
@@ -468,7 +468,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 			Sfx.play("stamp")
 			task.delay(0.13, function()
 				Motion.pop(card, -0.05)
-				Sfx.play(if won then "reward" else "shear")
+				Sfx.play(if won then "win" else "lose")
 			end)
 		end
 	end)
