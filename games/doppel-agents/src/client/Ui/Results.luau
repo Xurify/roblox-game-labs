@@ -156,10 +156,12 @@ function Results.show(r: any, onNext: () -> ())
 		photo.Rotation = -3
 		local plate = Cut.box(photo, 150, 184, 11, 12)
 		plate.BackgroundTransparency = 0
-		plate.BackgroundColor3 = P.teal
 		plate.BorderSizePixel = 0
 		plate.ClipsDescendants = true
 		local look = Looks.decode(rival.look)
+		-- The backdrop never matches the coat.
+		local cool = look ~= nil and look.top[2] > look.top[1] and look.top[3] > look.top[1]
+		plate.BackgroundColor3 = if cool then P.ochre else P.teal
 		if look then
 			local model = Cast.portrait(look)
 			local view = Stage.show(plate, model, { yaw = 194, pitch = 2, zoom = 1 })

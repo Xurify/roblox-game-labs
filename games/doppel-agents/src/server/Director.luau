@@ -162,12 +162,10 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 		kind = "intel",
 		title = if hs.intel == 0 then "LIFT THE INTEL" else "LIFT MORE INTEL",
 		detail = if hs.intel < need
-			then "Search the writing desk"
-			else string.format(
-				"Vault opens at %d of %d",
-				math.min(heist.banked, 9),
-				Config.Heist.VaultIntelThreshold
-			),
+			then if heist.vaultOpen
+				then string.format("%d secrets crack the vault", need)
+				else "Search the writing desk"
+			else string.format("%d secrets open the vault", Config.Heist.VaultIntelThreshold),
 		pos = xyz(best),
 	}
 end

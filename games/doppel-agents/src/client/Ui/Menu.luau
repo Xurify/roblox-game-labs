@@ -268,6 +268,24 @@ function Menu.create(cb: Callbacks): any
 		c.ZIndex = 5
 		return c
 	end
+	-- "Prism Opera Black", unless the cloth already says so ("Plum Velvet").
+	local function fullName(base: string, mutation: string?): string
+		local item = Looks.catalogItem(base)
+		local name = if item then item.name else nice(base)
+		if mutation and not string.find(string.lower(name), string.lower(mutation), 1, true) then
+			name = mutation .. " " .. name
+		end
+		return string.upper(name)
+	end
+	local function ribbon(parent: Instance, text: string, x: number, y: number): ImageLabel
+		local r = Cut.scrap(parent, { w = 118, h = 40, color = P.red, seed = 57, jag = 5, cuts = 1, shadow = 3 })
+		r.Position = UDim2.fromOffset(x, y)
+		r.Rotation = -5
+		r.ZIndex = 8
+		local l = Cut.head(r, string.upper(text), 23, P.ivory, { w = 114, h = 36, align = Enum.TextXAlignment.Center })
+		l.ZIndex = 9
+		return r
+	end
 	local function outfitCard(x: number, y: number, seed: number, base: string, mutation: string?): (ImageLabel, string)
 		local item = Looks.catalogItem(base)
 		local c = card(x, y, 236, 330, seed)
@@ -285,14 +303,11 @@ function Menu.create(cb: Callbacks): any
 			v.Size = UDim2.fromOffset(212, 200)
 			v.Position = UDim2.fromOffset(10, 12)
 		end
-		local name = (if mutation then mutation .. " " else "") .. (if item then item.name else nice(base))
-		local l = Cut.head(c, name, 24, P.ink, { x = 14, y = 216, w = 206, h = 34 })
-		l.TextScaled = #name > 17
+		local name = fullName(base, mutation)
+		local l = Cut.head(c, name, math.min(27, 440 // #name), P.ink, { x = 14, y = 216, w = 210, h = 34 })
 		l.TextTruncate = Enum.TextTruncate.AtEnd
 		if mutation then
-			local s = Cut.stamp(c, string.upper(mutation), 22, P.red, 168, -9)
-			s.Position = UDim2.fromOffset(48, 158)
-			s.ZIndex = 8
+			ribbon(c, mutation, -8, 4)
 		end
 		return c, name
 	end
@@ -432,9 +447,8 @@ function Menu.create(cb: Callbacks): any
 				if item then item.look else nil,
 				if tint then tint:Lerp(P.ink, 0.35) else ({ P.teal, P.burgundy, P.night })[i % 3 + 1]
 			)
-			local name = (if o.mutation then o.mutation .. " " else "") .. (if item then item.name else nice(o.base))
-			local l = Cut.head(c, string.upper(name), 36, P.ink, { x = 216, y = 18, w = 252, h = 48 })
-			l.TextScaled = #name > 13
+			local name = fullName(o.base, o.mutation)
+			Cut.head(c, name, math.min(36, 520 // #name), P.ink, { x = 216, y = 18, w = 252, h = 48 })
 			local tier = if item then item.tier else "common"
 			Cut.typed(
 				c,
@@ -444,8 +458,7 @@ function Menu.create(cb: Callbacks): any
 				{ x = 218, y = 66, w = 240, h = 30 }
 			)
 			if o.mutation then
-				local s = Cut.stamp(c, string.upper(o.mutation), 28, P.red, 190, -5)
-				s.Position = UDim2.fromOffset(222, 108)
+				ribbon(c, o.mutation, -8, 6)
 			end
 			if table.find(m.bought, o.id) then
 				local s = Cut.stamp(c, "SOLD", 44, P.red, 160, -8)
