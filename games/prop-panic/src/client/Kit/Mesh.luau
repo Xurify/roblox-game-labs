@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 --!native
 -- Mesh: sculpted geometry generated in code (EditableMesh). Use it on the client only: a live server does
 -- not send generated meshes to players. Build a template once, then :Clone() it as often as you like.

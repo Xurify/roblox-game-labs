@@ -11,6 +11,7 @@
 local CollectionService = game:GetService("CollectionService")
 
 local Dress = {}
+Dress.busy = 0 -- how many things are being dressed right now
 
 local function clean(thing: any)
 	local kind = typeof(thing)
@@ -33,6 +34,7 @@ function Dress.on(tag: string, fn: (inst: Instance, keep: Keep) -> ())
 		end
 		local bag: { any } = {}
 		bags[inst] = bag
+		Dress.busy += 1
 		task.spawn(function()
 			local ok, err = pcall(fn, inst, function(thing: any): any
 				if bags[inst] == bag then
@@ -42,6 +44,7 @@ function Dress.on(tag: string, fn: (inst: Instance, keep: Keep) -> ())
 				end
 				return thing
 			end)
+			Dress.busy -= 1
 			if not ok then
 				warn("[Kit] dress " .. tag .. " failed: " .. tostring(err))
 			end

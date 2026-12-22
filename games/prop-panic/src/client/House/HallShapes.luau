@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- HallShapes: the sculpted pieces that only live in the hall of Willow House.
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Furniture = require(script.Parent.Furniture)

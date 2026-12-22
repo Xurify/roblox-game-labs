@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 --!native
 -- Paint: painted UI surfaces made in code. Real paper, planks, riveted steel, enamel, leather, stone, glass.
 --   local plate = Paint.plate({ w = 360, h = 200, look = "paper", shape = "torn", color = c })

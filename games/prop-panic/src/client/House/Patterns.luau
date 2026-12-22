@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- Patterns: painted wallpapers, floors and rugs. Everything is drawn in code once and tiled.
 local Paint = require(script.Parent.Parent.Kit.Paint)
 

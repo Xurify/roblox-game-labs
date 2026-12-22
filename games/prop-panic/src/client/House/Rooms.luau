@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- Rooms: dresses every playable room. Papered walls, panelling, arched doors, moonlit windows,
 -- lanterns, rugs and furniture, all laid over the server's plain collision parts.
 local CollectionService = game:GetService("CollectionService")

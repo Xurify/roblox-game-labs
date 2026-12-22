@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- Furniture: the big pieces of Willow House. Each builder fits the server's collider of the same name:
 -- origin at the bottom centre, front facing +Z (into the room).
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
@@ -726,6 +727,7 @@ function make.Sacks(b, _)
 end
 
 local cache: { [string]: MeshPart } = {}
+local busy: { [string]: boolean } = {}
 
 function Furniture.has(name: string): boolean
 	return make[name] ~= nil
@@ -733,6 +735,9 @@ end
 
 function Furniture.get(name: string, size: Vector3): MeshPart?
 	local key = name .. math.floor(size.X) .. "_" .. math.floor(size.Z)
+	while busy[key] do
+		task.wait()
+	end
 	if cache[key] then
 		return cache[key]
 	end
@@ -740,12 +745,15 @@ function Furniture.get(name: string, size: Vector3): MeshPart?
 	if not fn then
 		return nil
 	end
+	busy[key] = true
+	Mesh.turn()
 	local ok, part = pcall(function(): MeshPart?
 		local b = Mesh.new()
 		fn(b, size)
 		b:shade({ low = 0.66, high = 1.05, under = 0.34, grain = 0.03, tint = C(70, 42, 106) })
 		return b:build({ smooth = 42, material = Enum.Material.SmoothPlastic, name = name })
 	end)
+	busy[key] = nil
 	if not ok then
 		warn("[Prop Panic] furniture " .. name .. ": " .. tostring(part))
 		return nil

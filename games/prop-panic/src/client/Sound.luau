@@ -16,7 +16,11 @@ Sfx.define(
 	"page",
 	{ layers = { { s = "swish", pitch = 1.15, vol = 0.45 }, { s = "step", pitch = 1.7, vol = 0.25, at = 0.16 } } }
 )
-Sfx.define("letter", { layers = { { s = "step2", pitch = 1.5, vol = 0.35 } }, jitter = 0.12 })
+Sfx.define("letter", {
+	layers = { { s = "thud", pitch = 1.35, vol = 0.5 }, { s = "step2", pitch = 1.1, vol = 0.3 } },
+	jitter = 0.05,
+})
+Sfx.define("pop", { layers = { { s = "step2", pitch = 1.7, vol = 0.5 }, { s = "jump", pitch = 1.8, vol = 0.18 } } })
 Sfx.define("coin", {
 	layers = {
 		{ s = "note", semi = 24, vol = 0.18, len = 0.3 },

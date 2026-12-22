@@ -9,6 +9,7 @@ local Sfx = require(Kit.Sfx)
 local House = script.Parent.House
 local Collector = require(House.Collector)
 local Critters = require(House.Critters)
+local Logo = require(House.Logo)
 local UI = script.Parent.UI
 local Felt = require(UI.Felt)
 local Hud = require(UI.Hud)
@@ -353,6 +354,9 @@ function Effects.onFx(kind: string, payload: any)
 end
 
 function Effects.start()
+	Logo.onPop = function(at: Vector3)
+		burst("stuffing", at, 12, nil, 1.5)
+	end
 	flashGui = Screen.layer("Flash", 30, true)
 	flash = Instance.new("Frame")
 	flash.Size = UDim2.fromScale(1, 1)

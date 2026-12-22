@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- Skins: how each prop skin looks on a sculpted body, in the house and in the interface.
 local Skins = {}
 

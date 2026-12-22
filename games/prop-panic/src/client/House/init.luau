@@ -4,6 +4,7 @@ local Collector = require(script.Collector)
 local Critters = require(script.Critters)
 local Hall = require(script.Hall)
 local Keys = require(script.Keys)
+local Logo = require(script.Logo)
 local Mood = require(script.Mood)
 local Rooms = require(script.Rooms)
 
@@ -14,7 +15,15 @@ function House.start()
 	Mood.start()
 	task.spawn(function()
 		task.spawn(Critters.start)
+		local sewn = false
+		task.spawn(function()
+			Logo.build()
+			sewn = true
+		end)
 		Hall.start()
+		while not sewn do
+			task.wait()
+		end
 		House.ready = true
 		Collector.start()
 		Keys.start()

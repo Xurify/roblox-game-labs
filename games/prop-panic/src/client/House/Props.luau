@@ -1,4 +1,5 @@
 --!strict
+--!optimize 2
 -- Props: every hiding shape in Willow House, sculpted once and cloned everywhere.
 -- Origin is the bottom centre, the front faces -Z. `face` is where a hiding toy's eyes sit, `feet` is how
 -- far apart its shoes are.
