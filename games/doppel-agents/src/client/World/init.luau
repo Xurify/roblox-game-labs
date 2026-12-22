@@ -4,6 +4,7 @@ local Shell = require(script.Shell)
 local Hall = require(script.Hall)
 local Atmos = require(script.Atmos)
 local Props = require(script.Props)
+local Gear = require(script.Gear)
 
 local Tailor = require(script.Parent.Tailor)
 
@@ -12,7 +13,7 @@ World.ready = false
 
 function World.start()
 	Atmos.install()
-	local jobs = { Shell.prepare, Hall.prepare, Tailor.prepare, Props.prepare }
+	local jobs = { Shell.prepare, Hall.prepare, Tailor.prepare, Props.prepare, Gear.prepare }
 	local left = #jobs
 	for _, job in jobs do
 		task.spawn(function()
@@ -32,6 +33,7 @@ function World.start()
 	Shell.install()
 	Hall.install()
 	Props.install()
+	Gear.install()
 	World.ready = true
 end
 
