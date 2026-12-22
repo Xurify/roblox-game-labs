@@ -202,17 +202,22 @@ local function aimPoint(cam: Camera, mine: Model): Vector3
 		end
 	end
 	aimParams.FilterDescendantsInstances = skip
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, aimParams)
+	-- Start level with the machine: an ally or a crate between it and the camera is not what you point at,
+	-- and aiming at one turned the mech to face the camera.
+	local dir = ray.Direction.Unit
+	local core = coreOf(mine)
+	local skipped = if core then math.max(0, (core.Position - ray.Origin):Dot(dir)) else 0
+	local hit = workspace:Raycast(ray.Origin + dir * skipped, dir * 500, aimParams)
+	local reach = if hit then hit.Distance + skipped else math.huge
 	if hit and hit.Instance:GetAttribute("Key") then
 		local m = hit.Instance:FindFirstAncestorOfClass("Model")
 		if m and isFoe(m, mine) then
-			CameraDrive.Target =
-				{ model = m, part = hit.Instance :: BasePart, point = hit.Position, dist = hit.Distance }
+			CameraDrive.Target = { model = m, part = hit.Instance :: BasePart, point = hit.Position, dist = reach }
 			return hit.Position
 		end
 	end
 	local near = limbNear(ray, mine)
-	if near and (not hit or hit.Distance > near.dist - 12) then
+	if near and reach > near.dist - 12 then
 		CameraDrive.Target = near
 		return near.point
 	end
