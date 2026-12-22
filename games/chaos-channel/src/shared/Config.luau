@@ -78,6 +78,26 @@ local Config = {
 		Heat = { startMult = 0.35, endMult = 1.0, rampFrom = 30, rampTo = 360 },
 	},
 
+	-- Set walls are painted flats: a mallet knocks one over onto whoever is behind it.
+	Timber = {
+		Kinds = {
+			Diner = true,
+			Motel = true,
+			Hills = true,
+			Record = true,
+			Moon = true,
+			Reeds = true,
+		} :: { [string]: boolean },
+		Damage = 44,
+		StunSeconds = 1.1, -- bots stay where they are
+		Reach = 7,
+		WarnSeconds = 0.45,
+		DropSeconds = 0.55,
+		DownSeconds = 11,
+		RaiseSeconds = 1.4,
+		BotCooldown = 9,
+	},
+
 	Recipes = {
 		Bow = { wood = 3, scrap = 0 },
 		SharpAxe = { wood = 2, scrap = 2 },
