@@ -1106,7 +1106,10 @@ local function startDuel()
 		duel.card = bot.data.card
 		bot.stunUntil = now + Config.Duel.Countdown
 		if rookie then
-			bot.dmgMult = 0.8
+			-- first duels are a fair fight: a rookie rival never swings much harder than your own weapon does
+			local mine = if fa then fa.stats.damage * fa.dmgMult else 6
+			local theirs = math.max(1, bot.stats.damage)
+			bot.dmgMult = math.min(0.8, math.max(5, mine * 1.15) / theirs)
 		end
 		duel.bot = bot
 		oppName = bot.name
