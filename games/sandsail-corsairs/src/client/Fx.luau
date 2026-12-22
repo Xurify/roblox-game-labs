@@ -248,6 +248,7 @@ end
 Fx.rope = rope
 
 local lastWord = 0
+local wordSide = -1
 local function word(pos: Vector3, text: string, color: Color3, size: number, gap: number?)
 	local now = os.clock()
 	if now - lastWord < (gap or 0.5) then
@@ -345,7 +346,11 @@ local function impact(d: any)
 	end
 	Sfx.play("impact", { at = pos, pitch = 0.9 + math.random() * 0.2 })
 	if d.mine == me.UserId then
-		word(pos + V(0, 8, 0), BOOMS[math.random(#BOOMS)], C.saffron, 92, 0.7)
+		-- the word lands beside the hull so the foe stays readable
+		local cam = workspace.CurrentCamera
+		local right = if cam then cam.CFrame.RightVector else V(1, 0, 0)
+		wordSide = -wordSide
+		word(pos + right * 26 * wordSide + V(0, -4, 0), BOOMS[math.random(#BOOMS)], C.saffron, 80, 0.7)
 		if typeof(d.damage) == "number" and d.damage >= 1 then
 			Plate.hurt(d.damage)
 		end

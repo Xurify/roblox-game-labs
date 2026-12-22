@@ -19,6 +19,8 @@ function Prompt.hide(on: boolean)
 		return
 	end
 	Prompt.hidden = on
+	-- a hidden tag must not answer its key
+	ProximityPromptService.Enabled = not on
 	for _, b in shown do
 		local tag = b:FindFirstChildWhichIsA("GuiObject")
 		if tag then

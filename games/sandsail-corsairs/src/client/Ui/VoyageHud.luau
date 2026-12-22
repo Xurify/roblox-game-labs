@@ -436,7 +436,15 @@ local function marker(id: string, icon: string)
 	return m
 end
 
-local function place(id: string, icon: string, from: Vector3, yaw: number, at: Vector3, seen: { [string]: boolean })
+local function place(
+	id: string,
+	icon: string,
+	from: Vector3,
+	yaw: number,
+	at: Vector3,
+	seen: { [string]: boolean },
+	minor: boolean?
+)
 	local d = at - from
 	local rel = math.atan2(-d.X, -d.Z) - yaw
 	rel = (rel + math.pi) % (math.pi * 2) - math.pi
@@ -446,6 +454,10 @@ local function place(id: string, icon: string, from: Vector3, yaw: number, at: V
 	m.frame.Position = UDim2.new(0.5 + m.x * 0.445, -3, 0, 2)
 	m.dist.Text = tostring(math.floor(math.sqrt(d.X * d.X + d.Z * d.Z) / 5) * 5)
 	m.frame.Visible = true
+	m.dist.Visible = not minor
+	m.icon.Size = if minor then UDim2.fromOffset(30, 30) else UDim2.fromOffset(50, 50)
+	m.icon.Position = UDim2.new(0.5, 0, 0.04, if minor then 10 else 0)
+	m.frame.ZIndex = if minor then 3 else 4
 	seen[id] = true
 end
 
@@ -482,19 +494,22 @@ function VoyageHud.step(s: Sense)
 	end
 	local seen: { [string]: boolean } = {}
 	-- nearest things worth steering at
-	local bestCrate: BasePart?, bestD = nil, 1e9
+	local crates: { { p: BasePart, d: number } } = {}
 	for _, tag in { "Crate", "Flotsam" } do
 		for _, c in CollectionService:GetTagged(tag) do
 			if c:IsA("BasePart") and c:IsDescendantOf(workspace) then
 				local d = (c.Position - s.pos) * Vector3.new(1, 0, 1)
-				if d.Magnitude < bestD and d.Magnitude < 1600 then
-					bestCrate, bestD = c, d.Magnitude
+				if d.Magnitude < 1600 then
+					table.insert(crates, { p = c, d = d.Magnitude })
 				end
 			end
 		end
 	end
-	if bestCrate then
-		place("crate", "crate", s.pos, s.yaw, bestCrate.Position, seen)
+	table.sort(crates, function(a: { p: BasePart, d: number }, b: { p: BasePart, d: number }): boolean
+		return a.d < b.d
+	end)
+	for i = 1, math.min(3, #crates) do
+		place("crate" .. i, "crate", s.pos, s.yaw, crates[i].p.Position, seen, i > 1)
 	end
 	for _, b in CollectionService:GetTagged("Beacon") do
 		if b:IsA("BasePart") and (b.Position - s.pos).Magnitude < 4000 then

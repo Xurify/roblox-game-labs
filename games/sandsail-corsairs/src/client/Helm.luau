@@ -361,7 +361,7 @@ function Helm.start(fire: (string, any?) -> ())
 				manual = 2.5
 			end
 			manual = math.max(0, manual - dt)
-			local wantOffset, wantPitch, wantDist, wantPan = 0.2 * side, -0.2, dist, 0
+			local wantOffset, wantPitch, wantDist, wantPan = 0.42 * side, -0.2, dist, 0.06 * side
 			local near = closest and closest:FindFirstChild("Deck")
 			if near and near:IsA("BasePart") and closeD < 270 then
 				-- stand on the far side so both hulls share the frame
