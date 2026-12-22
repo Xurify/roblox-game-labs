@@ -53,4 +53,6 @@ Trigger: the whistle, one lit thing (your job's marker) and a voyage that starts
 
 ## Status
 - Playable end to end by a driver through real clicks and keys: one full voyage of 5 legs, 4 hearings and 4 votes ended after 717 s with the Evening Edition and a rematch 1.3 s later.
+- Lamps and station signs share the platform edge. Seen from the spawn camera a lamp must sit nearer than its sign or well past it, or the post crosses the name.
+- An empty Locker or Swap post shows a rack of waiting pigeonholes and one button to the Loom, never a blank page.
 - Next: author work animations for more jobs, tune the leg length with real players, record how often people read the habit line, more station silhouettes.
