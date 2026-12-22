@@ -112,4 +112,54 @@ return function(t, _ctx)
 		print(string.format("  rookie: traitors %.1f%%", k.traitorRate * 100))
 		t.ok(k.traitorRate < r.traitorRate and k.traitorRate >= 0.1, `rookie traitor rate {k.traitorRate}`)
 	end)
+	t.test("two bots at most answer one alarm, the others keep their own jobs", function()
+		local ALARMS = { Repair = true, FixBrakes = true, Investigate = true, Apprehend = true }
+		local worst, answered = 0, 0
+		for seed = 1, 60 do
+			local rng = Rng.new(seed * 4231)
+			local state = Match.new(Config, rng, {})
+			while state.phase ~= "Ended" do
+				Match.tick(state, 1, rng, BotBrain)
+				local at = {}
+				for _, m in state.members do
+					if m.status == "Active" and not m.traitor and ALARMS[m.task or ""] and m.taskEnds > state.t then
+						local place = m.task .. (if m.task == "Apprehend" then m.taskArg else m.car)
+						at[place] = (at[place] or 0) + 1
+						answered += 1
+						worst = math.max(worst, at[place])
+					end
+				end
+			end
+		end
+		print(`  alarms: at most {worst} bots at one of them`)
+		t.ok(answered > 0, "somebody goes")
+		t.ok(worst <= 2, `{worst} bots at one alarm`)
+	end)
+	t.test("a left-behind player hangs one red lamp a leg, and the crew leans that way", function()
+		local rng = Rng.new(5)
+		local state = Match.new(Config, rng, {})
+		local out, suspect = state.members[1], state.members[2]
+		Match.enterTravel(state)
+		t.ok(not (Match.hangLamp(state, out.id, suspect.id)), "nobody still aboard has a lamp")
+		out.status = "Brig"
+		local before = {}
+		for _, m in state.members do
+			before[m.id] = m.soft[suspect.id] or 0
+		end
+		t.ok((Match.hangLamp(state, out.id, suspect.id)), "the first lamp of the leg is lit")
+		t.ok(not (Match.hangLamp(state, out.id, state.members[3].id)), "only one lamp a leg")
+		local leaned = 0
+		for _, m in state.members do
+			if m.isBot and not m.traitor and (m.soft[suspect.id] or 0) > before[m.id] then
+				leaned += 1
+			end
+		end
+		t.ok(leaned >= 3, `bots lean towards the lamp: {leaned}`)
+		out.traitor, suspect.traitor = false, true
+		t.eq(Match.lampTrue(state, out.id), true, "a lamp on a traitor is a right guess")
+		suspect.traitor = false
+		t.eq(Match.lampTrue(state, out.id), false, "a lamp on an innocent is not")
+		state.leg += 1
+		t.ok((Match.hangLamp(state, out.id, state.members[3].id)), "a new leg, a new lamp")
+	end)
 end

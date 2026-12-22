@@ -31,6 +31,20 @@ local function topSuspect(state: any, api: any, viewer: any): (any, number, numb
 	return best, bestS, second
 end
 
+local ALARMS = { Repair = true, FixBrakes = true, Investigate = true, Apprehend = true }
+
+-- How many crew are already busy with trouble in this car. Two is enough:
+-- the others keep their own jobs instead of crowding one doorway.
+local function atAlarm(state: any, car: number): number
+	local n = 0
+	for _, other in state.members do
+		if ALARMS[other.task or ""] and other.car == car and other.status == "Active" and not other.traitor then
+			n += 1
+		end
+	end
+	return n
+end
+
 local function crewThink(state: any, m: any, rng: Rng, api: any): ...string?
 	local phase = state.phase
 	local t = state.t
@@ -50,12 +64,21 @@ local function crewThink(state: any, m: any, rng: Rng, api: any): ...string?
 	end
 	-- bounty hunting: stop mutineers
 	for _, other in state.members do
-		if other.mutineer and other.id ~= m.id and api.isActive(state, other) and rng.chance(0.3) then
+		if
+			other.mutineer
+			and other.id ~= m.id
+			and api.isActive(state, other)
+			and api.countTask(state, "Apprehend", other.id) < 2
+			and rng.chance(0.3)
+		then
 			return "Apprehend", other.id
 		end
 	end
 
-	if state.engineBroken and api.countTask(state, "Repair") < (if m.role == "Engineer" then 2 else 1) then
+	if
+		state.engineBroken
+		and api.countTask(state, "Repair") < (if m.role == "Engineer" and atAlarm(state, 1) < 2 then 2 else 1)
+	then
 		return "Repair"
 	end
 	if state.brakesCut and api.countTask(state, "FixBrakes") < 1 then
@@ -67,7 +90,7 @@ local function crewThink(state: any, m: any, rng: Rng, api: any): ...string?
 	end
 	for _, c in state.clues do
 		if c.known and not c.discovered and t < c.expiresAt and c.car <= 5 then
-			if api.countTask(state, "Investigate", tostring(c.id)) < 2 then
+			if atAlarm(state, c.car) < 2 then
 				return "Investigate", tostring(c.id)
 			end
 		end
