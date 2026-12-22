@@ -57,68 +57,112 @@ function BotBuilds.generate(spec: Spec, cpuOf: (string) -> number): Blueprint
 		return true
 	end
 
-	local halfW = if budget < 130 then 1 else 2
-	local halfL = if budget < 110 then 2 elseif budget < 260 then 3 else 4
+	-- Skeleton: hips, chest cavity with the pilot inside, one joint block per shoulder. The column at
+	-- x = +-2 holds nothing but that joint, so breaking it always drops the whole arm.
+	add(0, 2, 0, "cockpit")
+	add(0, 1, 0, "frame")
+	add(0, 0, 0, "frame")
+	local big = budget > 250
+	if spec.drive == "leg" then
+		if big then
+			addPair(1, 0, 0, "frame")
+			addPair(1, 0, -1, "frame")
+			addPair(1, 0, 1, "frame")
+			addPair(2, 0, -1, "leg")
+			addPair(2, 0, 1, "leg")
+		else
+			addPair(1, 0, 0, "leg")
+		end
+	elseif spec.drive == "hover" then
+		addPair(1, 0, 0, "frame")
+		addPair(1, 0, -1, spec.drive)
+		addPair(1, 0, 1, spec.drive)
+	else
+		addPair(1, 0, 0, "frame")
+		addPair(2, 0, 0, spec.drive)
+		addPair(2, 0, 1, spec.drive)
+		if budget >= 130 then
+			addPair(2, 0, -1, spec.drive)
+		end
+	end
+	addPair(1, 1, 0, "frame")
+	addPair(1, 2, 0, "frame")
+	for _, x in { 2, -2 } do
+		if add(x, 2, 0, "frame") then
+			blocks[#blocks].paint = "hazard"
+		end
+	end
+	addPair(3, 2, 0, "frame")
+	addPair(3, 1, 0, "frame")
 
-	-- Chassis layer.
-	add(0, 1, 0, "cockpit")
-	for x = -halfW, halfW do
-		for z = -halfL, halfL do
-			add(x, 0, z, "frame")
-		end
-	end
-	-- Propulsion on the flanks, front and back first.
-	local driveZ = { -halfL, halfL }
-	if halfL >= 3 then
-		table.insert(driveZ, 0)
-	end
-	if halfL >= 4 then
-		table.insert(driveZ, -2)
-		table.insert(driveZ, 2)
-	end
-	for _, z in driveZ do
-		addPair(halfW + 1, 0, z, spec.drive)
-	end
-	-- Weapons: front corners first, then inward and backward.
-	local weaponBudget = budget * spec.weaponShare
-	local weaponCost = cpuOf(spec.weapon)
-	local wanted = math.clamp(math.floor(weaponBudget / weaponCost + 0.001), 1, 8)
-	local slots = {}
-	for z = -halfL, halfL do
-		for x = halfW, 0, -1 do
-			table.insert(slots, { x = x, z = z })
-		end
-	end
+	-- Weapons: forearms first, then shoulder tops, then more on the arms.
+	local wanted = math.clamp(math.floor(budget * spec.weaponShare / cpuOf(spec.weapon) + 0.001), 1, 8)
 	local placed = 0
-	for _, s in slots do
-		if placed >= wanted then
-			break
-		end
-		if s.x == 0 then
-			if wanted - placed == 1 and add(0, 1, s.z, spec.weapon) then
-				placed += 1
-			end
-		elseif wanted - placed >= 2 and addPair(s.x, 1, s.z, spec.weapon) then
+	for _, s in { { 3, 1, -1 }, { 1, 3, 0 }, { 3, 2, -1 }, { 4, 2, 0 } } do
+		if wanted - placed >= 2 and addPair(s[1], s[2], s[3], spec.weapon) then
 			placed += 2
 		end
 	end
 	if placed == 0 then
-		add(0, 1, -halfL, spec.weapon)
+		add(3, 1, -1, spec.weapon)
 	end
 	if spec.booster then
-		addPair(1, 1, halfL, "booster")
+		addPair(1, 2, 1, "booster")
 	end
 	if spec.logic then
-		add(0, 2, 0, spec.logic)
+		add(0, 1, 1, "frame")
+		add(0, 2, 1, spec.logic)
 	end
-	-- Armor shell: layer 1 around the core, then a roof on layer 2.
-	for _, y in { 1, 2 } do
-		for z = -halfL, halfL do
-			for x = 0, halfW do
-				if y == 1 or used[k(x, 1, z)] then
-					addPair(x, y, z, spec.armor)
-				end
+	-- Armour, most useful plates first; a plate needs something to hang on.
+	local function hangs(x: number, y: number, z: number): boolean
+		return used[k(x + 1, y, z)]
+			or used[k(x - 1, y, z)]
+			or used[k(x, y + 1, z)]
+			or used[k(x, y - 1, z)]
+			or used[k(x, y, z + 1)]
+			or used[k(x, y, z - 1)]
+	end
+	local function plate(x: number, y: number, z: number)
+		if y >= 0 and hangs(x, y, z) then
+			addPair(x, y, z, spec.armor)
+		end
+	end
+	for _, c in
+		{
+			{ 0, 2, -1 },
+			{ 0, 1, -1 },
+			{ 1, 2, -1 },
+			{ 1, 1, -1 },
+			{ 3, 3, 0 },
+			{ 0, 2, 1 },
+			{ 1, 2, 1 },
+			{ 1, 1, 1 },
+			{ 0, 1, 1 },
+			{ 3, 2, 1 },
+			{ 3, 1, 1 },
+			{ 4, 2, 0 },
+			{ 0, 0, -1 },
+			{ 0, 0, 1 },
+			{ 4, 3, 0 },
+			{ 4, 1, 0 },
+			{ 1, 3, 1 },
+			{ 0, 3, 1 },
+			{ 3, 3, 1 },
+		}
+	do
+		plate(c[1], c[2], c[3])
+	end
+	-- Second skin for the big CPU tiers.
+	for _, z in { -2, 2, -3, 3 } do
+		for _, y in { 2, 1, 3, 0 } do
+			for _, x in { 1, 0, 3, 4 } do
+				plate(x, y, z)
 			end
+		end
+	end
+	for _, z in { -1, 1 } do
+		for _, y in { 2, 3, 1 } do
+			plate(4, y, z)
 		end
 	end
 	return { name = spec.name, blocks = blocks }
@@ -139,7 +183,7 @@ local ARCHETYPES: { Archetype } = {
 	{
 		id = "Scrapper",
 		weapon = "blaster",
-		drive = "wheel",
+		drive = "leg",
 		armor = "frame",
 		weaponShare = 0.45,
 		booster = false,
@@ -148,7 +192,7 @@ local ARCHETYPES: { Archetype } = {
 	{
 		id = "Longshot",
 		weapon = "rail",
-		drive = "wheel",
+		drive = "leg",
 		armor = "frame",
 		weaponShare = 0.42,
 		booster = false,
@@ -157,7 +201,7 @@ local ARCHETYPES: { Archetype } = {
 	{
 		id = "Bulwark",
 		weapon = "blaster",
-		drive = "wheel",
+		drive = "leg",
 		armor = "plate",
 		weaponShare = 0.3,
 		booster = false,
@@ -193,7 +237,7 @@ local ARCHETYPES: { Archetype } = {
 	{
 		id = "Ironclad",
 		weapon = "mortar",
-		drive = "tread",
+		drive = "leg",
 		armor = "bulwark",
 		weaponShare = 0.34,
 		booster = true,
@@ -202,7 +246,7 @@ local ARCHETYPES: { Archetype } = {
 	{
 		id = "Stormcoil",
 		weapon = "arc",
-		drive = "wheel",
+		drive = "leg",
 		armor = "bulwark",
 		weaponShare = 0.4,
 		booster = true,
@@ -244,7 +288,7 @@ function BotBuilds.starter(id: string, cpuOf: (string) -> number): Blueprint
 			name = "Longshot",
 			budget = 80,
 			weapon = "rail",
-			drive = "wheel",
+			drive = "leg",
 			armor = "frame",
 			weaponShare = 0.36,
 			booster = false,
@@ -254,7 +298,7 @@ function BotBuilds.starter(id: string, cpuOf: (string) -> number): Blueprint
 			name = "Bruiser",
 			budget = 86,
 			weapon = "blaster",
-			drive = "wheel",
+			drive = "leg",
 			armor = "frame",
 			weaponShare = 0.2,
 			booster = false,
@@ -264,7 +308,7 @@ function BotBuilds.starter(id: string, cpuOf: (string) -> number): Blueprint
 		name = "Scrapper",
 		budget = 76,
 		weapon = "blaster",
-		drive = "wheel",
+		drive = "leg",
 		armor = "frame",
 		weaponShare = 0.45,
 		booster = false,

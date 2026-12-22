@@ -139,12 +139,11 @@ local Blocks: { [string]: BlockDef } = {
 		kind = "leg",
 		cpu = 6,
 		mass = 2.4,
-		hp = 210,
-		rank = 3,
-		gate = "lab",
-		thrust = 80,
-		rideHeight = 3.2,
-		speed = 30,
+		hp = 260,
+		rank = 1,
+		thrust = 130,
+		rideHeight = 5.5,
+		speed = 31,
 		color = { 150, 140, 120 },
 		material = "Metal",
 		desc = "Steps over cover and climbs steep ramps.",
@@ -538,6 +537,19 @@ local Config = {
 		{ id = "magma", label = "Magma Chrome", color = { 255, 90, 30 }, material = "Foil", free = false },
 		{ id = "arctic", label = "Arctic Camo", color = { 220, 235, 245 }, material = "Ice", free = false },
 	},
+}
+
+-- Magnet hand: pick up a sheared limb and swing it.
+Config.Club = {
+	Reach = 40, -- studs to a loose limb
+	Swings = 4, -- landed swings before the limb falls apart
+	Range = 21,
+	Cooldown = 0.75,
+	Windup = 0.22,
+	Lunge = 26,
+	Knock = 34,
+	JointDamage = 150,
+	SplashDamage = 45,
 }
 
 return Config

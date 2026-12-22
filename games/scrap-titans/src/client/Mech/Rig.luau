@@ -1,0 +1,715 @@
+--!strict
+-- Live mechs. The server moves plain colliders; this dresses them in sculpted parts and gives them
+-- weight: planted two-bone legs, body bob and lean, arms that follow the aim, recoil and scorching.
+-- Broken parts keep their dress and ride the server's debris.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local Art = require(script.Parent.Parent.Art)
+local Look = require(script.Parent.Look)
+local Parts = require(script.Parent.Parts)
+
+export type Shell = {
+	mesh: MeshPart,
+	part: BasePart,
+	piece: Look.Piece,
+	rest: CFrame, -- from the core while attached, from the part once free
+	offset: CFrame,
+	free: boolean,
+	kick: number,
+	bare: boolean,
+	pop: number,
+}
+export type Leg = {
+	side: number,
+	hip: Vector3,
+	foot: Vector3,
+	from: Vector3,
+	t: number?,
+	dur: number,
+	part: BasePart,
+	thigh: CFrame,
+	shin: CFrame,
+	sole: CFrame,
+}
+export type Rig = {
+	id: number,
+	model: Model,
+	root: BasePart,
+	folder: Model,
+	shells: { Shell },
+	byPart: { [BasePart]: { Shell } },
+	legs: { Leg },
+	scheme: Look.Scheme,
+	side: string,
+	pos: Vector3,
+	vel: Vector3,
+	yawRate: number,
+	look: Vector3,
+	bob: number,
+	bobVel: number,
+	pitch: number,
+	pitchVel: number,
+	roll: number,
+	aim: number,
+	aimGoal: number,
+	aimHold: number,
+	phase: number,
+	spin: number,
+	flinch: number,
+	swing: number?, -- club swing clock
+	boss: boolean,
+	still: boolean,
+	name: string,
+}
+
+local Rig = {}
+Rig.All = {} :: { [number]: Rig }
+Rig.OnStomp = nil :: ((rig: Rig, pos: Vector3, force: number) -> ())?
+Rig.OnBare = nil :: ((pos: Vector3, tint: Color3, size: Vector3) -> ())?
+
+local me = Players.LocalPlayer
+local bin = Instance.new("Folder")
+bin.Name = "MechShells"
+
+local down = RaycastParams.new()
+down.FilterType = Enum.RaycastFilterType.Include
+down.FilterDescendantsInstances = {}
+
+local function pieceMesh(piece: Look.Piece, parent: Instance): (MeshPart?, CFrame)
+	local t = Parts.get(piece.name)
+	if t == nil then
+		return nil, CFrame.identity
+	end
+	local m = t:Clone()
+	m.Size = t.Size * piece.scale
+	m.Color = piece.tint
+	m.Anchored = true
+	m.CanCollide = false
+	m.CanQuery = false
+	m.CanTouch = false
+	m.CastShadow = not piece.glow
+	if piece.glow then
+		m.Material = Enum.Material.Neon
+	end
+	m.Parent = parent
+	return m, piece.cf * CFrame.new(((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * piece.scale)
+end
+
+local function readBlocks(model: Instance): ({ Look.Block }, { BasePart })
+	local blocks: { Look.Block } = {}
+	local parts: { BasePart } = {}
+	for _, p in model:GetChildren() do
+		local id = p:GetAttribute("BlockId")
+		if p:IsA("BasePart") and type(id) == "string" then
+			table.insert(blocks, {
+				x = p:GetAttribute("GridX") :: number,
+				y = p:GetAttribute("GridY") :: number,
+				z = p:GetAttribute("GridZ") :: number,
+				id = id,
+				mut = p:GetAttribute("Mut") :: string?,
+				paint = p:GetAttribute("Paint") :: string?,
+			})
+			table.insert(parts, p)
+		end
+	end
+	return blocks, parts
+end
+
+local function sideOf(model: Model): string
+	if model:GetAttribute("Owner") == me.UserId then
+		return "own"
+	end
+	local team = model:GetAttribute("Team")
+	if model:GetAttribute("Boss") then
+		return "foe"
+	end
+	local mine = 0
+	for _, r in Rig.All do
+		if r.model:GetAttribute("Owner") == me.UserId then
+			mine = r.model:GetAttribute("Team") :: number
+		end
+	end
+	if mine == 0 then
+		mine = (me:GetAttribute("Team") :: number?) or 0
+	end
+	if type(team) == "number" and team > 0 then
+		return if team == mine or mine == 0 and team == 1 then "ally" else "foe"
+	end
+	return "none"
+end
+
+local function tintAt(tint: Color3, hp: number): Color3
+	if hp >= 0.95 then
+		return tint
+	end
+	return tint:Lerp(Color3.fromRGB(46, 34, 34), (1 - hp) * 0.75)
+end
+
+local function refresh(rig: Rig, part: BasePart)
+	local hp = (part:GetAttribute("Hp") :: number?) or 1
+	for _, s in rig.byPart[part] or {} do
+		if not s.piece.glow then
+			if hp < 0.45 and s.piece.shell and not s.bare and s.piece.group ~= "thigh" and s.piece.group ~= "shin" then
+				s.bare = true
+				local bare = Parts.get("frame")
+				if bare then
+					local cb = Rig.OnBare
+					if cb then
+						cb(s.mesh.Position, s.piece.tint, s.mesh.Size)
+					end
+					local m = bare:Clone()
+					m.Size = bare.Size * (rig.boss and 2 or 1.02)
+					m.Anchored = true
+					m.CanCollide = false
+					m.CanQuery = false
+					m.CanTouch = false
+					m.CFrame = s.mesh.CFrame
+					m.Parent = rig.folder
+					s.mesh:Destroy()
+					s.mesh = m
+					s.offset = CFrame.new((bare:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+				end
+			end
+			s.mesh.Color = tintAt(if s.bare then Color3.fromRGB(120, 104, 96) else s.piece.tint, hp)
+		end
+	end
+end
+
+local function release(rig: Rig, part: BasePart)
+	for _, s in rig.byPart[part] or {} do
+		if not s.free then
+			s.free = true
+			s.rest = part.CFrame:ToObjectSpace(s.mesh.CFrame)
+			s.kick = 0
+			if s.piece.glow then
+				s.mesh.Material = Enum.Material.SmoothPlastic
+				s.mesh.Color = Color3.fromRGB(40, 36, 40)
+			end
+		end
+	end
+end
+
+local function drop(rig: Rig, part: BasePart)
+	for _, s in rig.byPart[part] or {} do
+		s.mesh:Destroy()
+		local i = table.find(rig.shells, s)
+		if i then
+			table.remove(rig.shells, i)
+		end
+	end
+	rig.byPart[part] = nil
+end
+
+local nextStill = -1
+local function build(model: Model, root: BasePart, id: number)
+	local blocks, parts = readBlocks(model)
+	local still = model:GetAttribute("Still") == true
+	local name = (model:GetAttribute("Kit") :: string?) or model.Name
+	local side = if still then "own" else sideOf(model)
+	local scheme = Look.scheme(name, side)
+	local folder = Instance.new("Model")
+	folder.Name = model.Name
+	local rig: Rig = {
+		id = id,
+		model = model,
+		root = root,
+		folder = folder,
+		shells = {},
+		byPart = {},
+		legs = {},
+		scheme = scheme,
+		side = side,
+		pos = root.Position,
+		vel = Vector3.zero,
+		yawRate = 0,
+		look = root.CFrame.LookVector,
+		bob = 0,
+		bobVel = 0,
+		pitch = 0,
+		pitchVel = 0,
+		roll = 0,
+		aim = 0,
+		aimGoal = 0,
+		aimHold = 0,
+		phase = id * 1.7,
+		spin = 0,
+		flinch = 0,
+		swing = nil,
+		boss = model:GetAttribute("Boss") == true,
+		still = still,
+		name = name,
+	}
+	local rootCf = root.CFrame
+	for _, piece in Look.pieces(blocks, scheme) do
+		local part = parts[piece.key]
+		local mesh, offset = pieceMesh(piece, folder)
+		if mesh then
+			local s: Shell = {
+				mesh = mesh,
+				part = part,
+				piece = piece,
+				rest = rootCf:ToObjectSpace(part.CFrame),
+				offset = offset,
+				free = false,
+				kick = 0,
+				bare = false,
+				pop = 1,
+			}
+			table.insert(rig.shells, s)
+			local list = rig.byPart[part]
+			if list then
+				table.insert(list, s)
+			else
+				rig.byPart[part] = { s }
+			end
+		end
+	end
+	for i, b in blocks do
+		if b.id == "leg" then
+			local hip = rootCf:PointToObjectSpace(parts[i].Position)
+			local s = if hip.X < 0 then -1 else 1
+			local foot = parts[i].Position + rootCf.RightVector * 0.5 * s - Vector3.new(0, 5.4, 0)
+			table.insert(rig.legs, {
+				side = s,
+				hip = hip,
+				foot = foot,
+				from = foot,
+				t = nil,
+				dur = 0.25,
+				part = parts[i],
+				thigh = CFrame.identity,
+				shin = CFrame.identity,
+				sole = CFrame.identity,
+			})
+		end
+	end
+	for _, part in parts do
+		if not still then
+			part:GetAttributeChangedSignal("Hp"):Connect(function()
+				refresh(rig, part)
+			end)
+			part.AncestryChanged:Connect(function(_, parent)
+				if parent == nil or not part:IsDescendantOf(workspace) then
+					drop(rig, part)
+				elseif not part:IsDescendantOf(model) or model.Parent == nil or model.Parent.Name == "Debris" then
+					release(rig, part)
+				end
+			end)
+			if ((part:GetAttribute("Hp") :: number?) or 1) < 1 then
+				refresh(rig, part)
+			end
+		end
+	end
+	if side == "foe" or side == "ally" then
+		local hl = Instance.new("Highlight")
+		hl.FillTransparency = 1
+		hl.OutlineColor = if side == "foe" then Color3.fromRGB(255, 92, 40) else Color3.fromRGB(80, 200, 255)
+		hl.OutlineTransparency = if side == "foe" then 0.25 else 0.6
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Adornee = folder
+		hl.Parent = folder
+	end
+	folder.Parent = bin
+	Rig.All[id] = rig
+end
+
+function Rig.get(id: number?): Rig?
+	return if id then Rig.All[id] else nil
+end
+
+-- A weapon fired: arm comes up on target, barrel kicks back, the torso takes the recoil.
+function Rig.fired(id: number, key: number, target: Vector3?, force: number)
+	local rig = Rig.All[id]
+	if rig == nil then
+		return
+	end
+	for _, s in rig.shells do
+		if not s.free and s.part:GetAttribute("Key") == key then
+			s.kick = math.min(1.6, s.kick + force)
+		end
+	end
+	rig.pitchVel += force * 1.1
+	if target then
+		local d = target - rig.pos
+		rig.aimGoal = math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude)
+		rig.aimHold = 1.6
+	end
+end
+
+-- World position of a weapon's muzzle as drawn, for tracers.
+function Rig.muzzle(id: number, key: number, reach: number): Vector3?
+	local rig = Rig.All[id]
+	if rig then
+		for _, s in rig.shells do
+			if not s.free and not s.piece.glow and s.part:GetAttribute("Key") == key then
+				return (s.mesh.CFrame * CFrame.new(0, 0, -s.mesh.Size.Z * reach)).Position
+			end
+		end
+	end
+	return nil
+end
+
+function Rig.hurt(id: number, force: number)
+	local rig = Rig.All[id]
+	if rig then
+		rig.flinch = math.min(1, rig.flinch + force)
+		rig.pitchVel -= force * 2
+	end
+end
+
+function Rig.swing(id: number)
+	local rig = Rig.All[id]
+	if rig then
+		rig.swing = 0
+	end
+end
+
+local function stepLegs(rig: Rig, hips: CFrame, dt: number, lite: boolean)
+	local speed = rig.vel.Magnitude
+	local look = rig.look
+	local right = Vector3.new(-look.Z, 0, look.X)
+	for i, leg in rig.legs do
+		local attached = leg.part.Parent == rig.model
+		if attached then
+			local hip = hips * leg.hip
+			local floorY = rig.pos.Y - 100
+			local hit = workspace:Raycast(hip, Vector3.new(0, -12, 0), down)
+			local lead = rig.vel * 0.16
+			if lead.Magnitude > 3.7 then
+				lead = lead.Unit * 3.7
+			end
+			if hit then
+				floorY = hit.Position.Y
+			end
+			local air = floorY < hip.Y - 8.4
+			local home = Vector3.new(hip.X, floorY, hip.Z) + right * 0.55 * leg.side
+			if air then
+				leg.t = nil
+				local hang = hip + Vector3.new(0, -5.6 + (i % 2) * 0.8, 0) - look * 0.8 + right * leg.side * 0.3
+				leg.foot = leg.foot:Lerp(hang, math.min(1, dt * 14))
+				leg.from = leg.foot
+			else
+				local want = home + lead
+				local t = leg.t
+				if t == nil then
+					local gap = Vector3.new(leg.foot.X - want.X, 0, leg.foot.Z - want.Z).Magnitude
+					local need = math.clamp(speed * 0.24, 0.7, 6)
+					local busy = false
+					for _, o in rig.legs do
+						local ot = o.t
+						if o ~= leg and ot and ot < 0.55 and (#rig.legs <= 2 or o.side == leg.side) then
+							busy = true
+						end
+					end
+					if (gap > need and not busy) or gap > 9 or math.abs(leg.foot.Y - floorY) > 1.6 then
+						leg.t = 0
+						leg.from = leg.foot
+						leg.dur = math.clamp(0.36 - speed * 0.005, 0.19, 0.36)
+					end
+				else
+					t += dt / leg.dur
+					if t >= 1 then
+						leg.t = nil
+						leg.foot = want
+						local force = math.clamp(0.35 + speed / 40, 0, 1.2)
+						rig.bobVel -= 3.4 * force
+						local cb = Rig.OnStomp
+						if cb and not lite then
+							cb(rig, want, force)
+						end
+					else
+						leg.t = t
+						local e = t * t * (3 - 2 * t)
+						local p = leg.from:Lerp(want + rig.vel * (1 - t) * leg.dur, e)
+						leg.foot = p + Vector3.new(0, math.sin(t * math.pi) * (0.9 + math.min(speed, 30) * 0.05), 0)
+					end
+				end
+			end
+			local ankle = leg.foot + Vector3.new(0, Look.Ankle, 0)
+			local to = ankle - hip
+			if to.Magnitude > Look.Reach then
+				ankle = hip + to.Unit * Look.Reach
+			end
+			leg.thigh, leg.shin = Look.leg(hip, ankle, (look + right * leg.side * 0.12).Unit)
+			local t2 = leg.t
+			local toe = if t2 then math.sin(t2 * math.pi * 2) * -0.55 elseif to.Magnitude > Look.Reach then -0.5 else 0
+			leg.sole = CFrame.lookAt(ankle, ankle + look) * CFrame.Angles(toe, -0.12 * leg.side, 0)
+		end
+	end
+end
+
+local moveParts: { BasePart } = {}
+local moveTo: { CFrame } = {}
+
+local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
+	local root = rig.root
+	local alive = root.Parent == rig.model and rig.model.Parent ~= nil and rig.model.Parent.Name ~= "Debris"
+	local rc = root.CFrame
+	if alive then
+		local v = (rc.Position - rig.pos) / math.max(dt, 1 / 240)
+		if v.Magnitude > 160 then
+			v = Vector3.zero
+			for _, leg in rig.legs do
+				leg.foot += rc.Position - rig.pos
+				leg.t = nil
+			end
+		end
+		rig.pos = rc.Position
+		local flat = Vector3.new(v.X, 0, v.Z)
+		local before = rig.vel
+		rig.vel = rig.vel:Lerp(flat, math.min(1, dt * 9))
+		local acc = (rig.vel - before) / math.max(dt, 1 / 240)
+		local l = Vector3.new(rc.LookVector.X, 0, rc.LookVector.Z)
+		if l.Magnitude > 0.05 then
+			l = l.Unit
+			local turn = rig.look:Cross(l).Y
+			rig.yawRate += (turn / math.max(dt, 1 / 240) - rig.yawRate) * math.min(1, dt * 8)
+			rig.look = l
+		end
+		local right = Vector3.new(-rig.look.Z, 0, rig.look.X)
+		local far = (rig.pos - eye).Magnitude > 260
+		local speed = rig.vel.Magnitude
+		rig.phase += dt * (1.6 + speed * 0.2)
+		-- Springs: ride height, pitch (recoil and lean) and roll.
+		rig.bobVel += (-rig.bob * 190 - rig.bobVel * 17) * dt
+		rig.bob += rig.bobVel * dt
+		local walk = #rig.legs > 0
+		local lean = math.clamp(-(rig.vel:Dot(rig.look) * 0.0075 + acc:Dot(rig.look) * 0.0018), -0.26, 0.26)
+		rig.pitchVel += ((lean - rig.pitch) * 90 - rig.pitchVel * 13) * dt
+		rig.pitch += rig.pitchVel * dt
+		local tilt = math.clamp(-rig.vel:Dot(right) * 0.006 + rig.yawRate * 0.035, -0.2, 0.2)
+		rig.roll += (tilt - rig.roll) * math.min(1, dt * 7)
+		rig.flinch = math.max(0, rig.flinch - dt * 3)
+		local shiver = math.sin(now * 61) * rig.flinch * 0.06
+		local breathe = math.sin(rig.phase) * (if speed < 2 then 0.05 else 0.02)
+		rig.aimHold -= dt
+		local goal = if rig.aimHold > 0 then rig.aimGoal else 0
+		rig.aim += (math.clamp(goal, -0.7, 0.9) - rig.aim) * math.min(1, dt * 12)
+		rig.spin -= rig.vel:Dot(rig.look) * dt / 1.66
+
+		local crouch = if walk then -0.35 - math.min(speed, 30) * 0.012 else 0
+		local base = rc * CFrame.new(0, rig.bob * 0.35 + breathe + crouch, 0)
+		local hipPivot = base * CFrame.new(0, -4, 0)
+		local hips = hipPivot * CFrame.Angles(rig.pitch * 0.35, 0, rig.roll * 0.4) * CFrame.new(0, 4, 0)
+		local torso = hipPivot * CFrame.Angles(rig.pitch + shiver, 0, rig.roll + shiver) * CFrame.new(0, 4, 0)
+		if walk then
+			stepLegs(rig, hips, dt, far)
+		end
+		local swing = if rig.aimHold > 0 then 0 else math.sin(rig.phase * 1.1) * math.min(speed / 30, 1) * 0.4
+		local clubPitch, clubYaw = 0, 0
+		local sw = rig.swing
+		if sw then
+			sw += dt
+			rig.swing = if sw > 0.62 then nil else sw
+			if sw < 0.2 then
+				clubPitch = 1.9 * math.sin(sw / 0.2 * math.pi / 2)
+				clubYaw = -0.5 * (sw / 0.2)
+			elseif sw < 0.34 then
+				local e = (sw - 0.2) / 0.14
+				clubPitch = 1.9 - 2.7 * e
+				clubYaw = -0.5 + 1.1 * e
+			else
+				local e = (sw - 0.34) / 0.28
+				clubPitch = -0.8 * (1 - e)
+				clubYaw = 0.6 * (1 - e)
+			end
+		end
+		torso *= CFrame.Angles(0, clubYaw, 0)
+		local armR = torso
+			* CFrame.new(4, 0, 0)
+			* CFrame.Angles(rig.aim + swing + clubPitch - rig.pitch * 0.6, 0, 0.04)
+			* CFrame.new(-4, 0, 0)
+		local armL = torso
+			* CFrame.new(-4, 0, 0)
+			* CFrame.Angles(rig.aim - swing - rig.pitch * 0.6, 0, -0.04)
+			* CFrame.new(4, 0, 0)
+		local head = torso
+			* CFrame.Angles(rig.aim * 0.35, math.sin(rig.phase * 0.31) * 0.22 * (if rig.aimHold > 0 then 0 else 1), 0)
+		for _, s in rig.shells do
+			if s.free then
+				table.insert(moveParts, s.mesh)
+				table.insert(moveTo, s.part.CFrame * s.rest)
+			else
+				local g = s.piece.group
+				local cf: CFrame
+				if g == "thigh" or g == "shin" or g == "foot" then
+					cf = rc
+					for _, leg in rig.legs do
+						if leg.part == s.part then
+							cf = if g == "thigh" then leg.thigh elseif g == "shin" then leg.shin else leg.sole
+						end
+					end
+					cf *= s.offset
+				else
+					local b = if g == "torso"
+						then torso
+						elseif g == "armR" then armR
+						elseif g == "armL" then armL
+						elseif g == "head" then head
+						else hips
+					if g == "spin" then
+						cf = b * s.rest * s.piece.cf * CFrame.Angles(rig.spin, 0, 0) * s.piece.cf:Inverse() * s.offset
+					elseif s.kick > 0.01 then
+						cf = b * s.rest * CFrame.new(0, 0, s.kick) * s.offset
+						s.kick *= math.exp(-dt * 13)
+					else
+						cf = b * s.rest * s.offset
+					end
+				end
+				table.insert(moveParts, s.mesh)
+				table.insert(moveTo, cf)
+			end
+		end
+	else
+		for _, s in rig.shells do
+			table.insert(moveParts, s.mesh)
+			table.insert(moveTo, if s.free then s.part.CFrame * s.rest else s.part.CFrame * s.offset)
+		end
+	end
+end
+
+local function poseBoss(rig: Rig)
+	rig.pos = rig.root.Position
+	for _, s in rig.shells do
+		table.insert(moveParts, s.mesh)
+		table.insert(moveTo, s.part.CFrame * (if s.free then s.rest else s.offset))
+	end
+end
+
+local function remove(rig: Rig)
+	rig.folder:Destroy()
+	Rig.All[rig.id] = nil
+end
+
+local function watch(model: Instance)
+	if not model:IsA("Model") then
+		return
+	end
+	local id = model:GetAttribute("Id")
+	if type(id) ~= "number" then
+		return
+	end
+	task.spawn(function()
+		local want = (model:GetAttribute("Blocks") :: number?) or 1
+		local t0 = os.clock()
+		while os.clock() - t0 < 3 do
+			local n = 0
+			for _, c in model:GetChildren() do
+				if c:GetAttribute("BlockId") then
+					n += 1
+				end
+			end
+			if n >= want and Parts.Ready then
+				break
+			end
+			task.wait()
+		end
+		while not Parts.Ready do
+			task.wait(0.1)
+		end
+		local root = model.PrimaryPart or model:FindFirstChild("Core") :: BasePart?
+		if model.Parent and root and root:IsA("BasePart") and Rig.All[id] == nil then
+			build(model, root, id)
+		end
+	end)
+end
+
+-- The garage bench: rebuilds its dress whenever the block set changes.
+local bench: { [Model]: { sig: string, id: number } } = {}
+local function stepBench()
+	local fx = workspace:FindFirstChild("WorldFx")
+	if fx == nil or not Parts.Ready then
+		return
+	end
+	for model, b in bench do
+		if model.Parent == nil then
+			local rig = Rig.All[b.id]
+			if rig then
+				remove(rig)
+			end
+			bench[model] = nil
+		end
+	end
+	for _, model in fx:GetChildren() do
+		if model:IsA("Model") and model:GetAttribute("Still") then
+			local sig = tostring(model:GetAttribute("Rev"))
+			local b = bench[model]
+			if b == nil or b.sig ~= sig then
+				local root: BasePart? = nil
+				for _, p in model:GetChildren() do
+					if p:IsA("BasePart") and p:GetAttribute("BlockId") == "cockpit" then
+						root = p
+					end
+				end
+				if root then
+					local seen: { [string]: boolean } = {}
+					if b then
+						local rig = Rig.All[b.id]
+						if rig then
+							for part in rig.byPart do
+								seen[part.Name .. tostring(part:GetAttribute("GridX")) .. "," .. tostring(
+									part:GetAttribute("GridY")
+								) .. "," .. tostring(part:GetAttribute("GridZ"))] =
+									true
+							end
+							remove(rig)
+						end
+					end
+					nextStill -= 1
+					bench[model] = { sig = sig, id = nextStill }
+					build(model, root, nextStill)
+				end
+			end
+		end
+	end
+end
+
+function Rig.start()
+	bin.Parent = workspace
+	task.spawn(Parts.build)
+	local mechs = workspace:WaitForChild("Mechs", 20)
+	local map = workspace:WaitForChild("Map", 20)
+	if mechs == nil or map == nil then
+		return
+	end
+	down.FilterDescendantsInstances = { map }
+	mechs.ChildAdded:Connect(watch)
+	for _, m in mechs:GetChildren() do
+		watch(m)
+	end
+	RunService:BindToRenderStep("MechRigs", Enum.RenderPriority.Camera.Value - 5, function(dt: number)
+		local now = os.clock()
+		local cam = workspace.CurrentCamera
+		local eye = if cam then cam.CFrame.Position else Vector3.zero
+		dt = math.min(dt, 0.05)
+		table.clear(moveParts)
+		table.clear(moveTo)
+		stepBench()
+		for _, rig in Rig.All do
+			if rig.model.Parent == nil and not rig.still or #rig.shells == 0 then
+				local gone = true
+				for _, s in rig.shells do
+					if s.part:IsDescendantOf(workspace) then
+						gone = false
+						break
+					end
+				end
+				if gone then
+					remove(rig)
+					continue
+				end
+			end
+			if rig.boss then
+				poseBoss(rig)
+			else
+				pose(rig, dt, now, eye)
+			end
+		end
+		workspace:BulkMoveTo(moveParts, moveTo, Enum.BulkMoveMode.FireCFrameChanged)
+	end)
+end
+
+Rig.Ink = Art.Black
+
+return Rig

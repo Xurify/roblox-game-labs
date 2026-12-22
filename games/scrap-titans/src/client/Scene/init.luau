@@ -60,11 +60,11 @@ local function setLight()
 			o:Destroy()
 		end
 	end
-	Lighting.Ambient = rgb(92, 66, 104)
-	Lighting.OutdoorAmbient = rgb(142, 108, 138)
+	Lighting.Ambient = rgb(98, 92, 136)
+	Lighting.OutdoorAmbient = rgb(150, 138, 180)
 	Lighting.Brightness = 3
-	Lighting.ColorShift_Top = rgb(255, 176, 110)
-	Lighting.ColorShift_Bottom = rgb(120, 70, 130)
+	Lighting.ColorShift_Top = rgb(110, 62, 22)
+	Lighting.ColorShift_Bottom = rgb(30, 20, 60)
 	Lighting.EnvironmentDiffuseScale = 0.55
 	Lighting.EnvironmentSpecularScale = 0.6
 	Lighting.ShadowSoftness = 0.25
@@ -75,11 +75,11 @@ local function setLight()
 	atmosphere.Color = rgb(244, 156, 116)
 	atmosphere.Decay = rgb(120, 70, 120)
 	atmosphere.Glare = 0.25
-	atmosphere.Haze = 1.4
+	atmosphere.Haze = 1.2
 	atmosphere.Parent = Lighting
 	correction = Instance.new("ColorCorrectionEffect")
-	correction.Saturation = 0.12
-	correction.Contrast = 0.1
+	correction.Saturation = 0.04
+	correction.Contrast = 0.12
 	correction.TintColor = rgb(255, 248, 242)
 	correction.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
@@ -131,20 +131,20 @@ Scene.hill = hill
 
 local function groundColor(x: number, z: number): Color3
 	local n = math.noise(x * 0.02, z * 0.02, 1.7) + math.noise(x * 0.07, z * 0.07, 4.4) * 0.5
-	local c = rgb(150, 108, 94):Lerp(rgb(110, 78, 84), math.clamp(n + 0.45, 0, 1))
+	local c = rgb(186, 156, 138):Lerp(rgb(142, 118, 122), math.clamp(n + 0.45, 0, 1))
 	-- tyre tracks wander north to south
 	local lane = x + math.sin(z * 0.02) * 22 + math.sin(z * 0.05 + 1) * 5
 	for _, off in { -38, -9, 24, 61 } do
 		local d = math.abs(lane - off)
 		if d < 4 then
-			c = c:Lerp(rgb(78, 56, 66), 0.55 * (1 - d / 4))
+			c = c:Lerp(rgb(104, 86, 98), 0.5 * (1 - d / 4))
 		end
 	end
 	-- pale worn concrete in the middle, oil where machines stood
 	local r = math.sqrt(x * x + z * z)
-	c = c:Lerp(rgb(188, 150, 126), 0.34 * (1 - smooth(20, 100, r + n * 40)))
+	c = c:Lerp(rgb(216, 190, 166), 0.4 * (1 - smooth(20, 100, r + n * 40)))
 	if math.noise(x * 0.045 + 7, z * 0.045, 8.8) > 0.42 then
-		c = c:Lerp(rgb(52, 38, 50), 0.6)
+		c = c:Lerp(rgb(84, 70, 84), 0.55)
 	end
 	return c
 end
@@ -236,7 +236,7 @@ local function buildTemplates()
 					return -3, rgb(96, 68, 72)
 				end
 				local h = hill(x, z)
-				local c = groundColor(x, z):Lerp(rgb(88, 58, 72), smooth(4, 40, h))
+				local c = groundColor(x, z):Lerp(rgb(126, 98, 112), smooth(4, 40, h))
 				local k = math.floor((math.noise(x * 0.09, z * 0.09, 6) + 0.5) * 5) % 5 + 1
 				c = c:Lerp(spots[k], smooth(3, 20, h) * 0.45)
 				return h + (if h > 2 then math.noise(x * 0.12, z * 0.12, 5) * 9 else 0) - 0.15, c
@@ -781,7 +781,7 @@ local function dressFloor(inst: Instance, keep: Dress.Keep)
 	for i = -1, 1, 2 do
 		floorMark(f, c * at(0, y, i * 76), 100, 7, marks.hazard, nil, 0.15)
 		for k = 0, 1 do
-			floorMark(f, c * at(i * 14, y, 52 - k * 20), 11, 11, marks.arrow, nil, 0.25)
+			floorMark(f, c * at(i * 14, y, 52 - k * 20) * CFrame.Angles(0, math.pi, 0), 11, 11, marks.arrow, nil, 0.25)
 		end
 	end
 	local r = Random.new(math.floor(math.abs(inst.Position.X)) + 5)

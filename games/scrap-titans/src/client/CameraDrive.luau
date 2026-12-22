@@ -1,510 +1,457 @@
 --!strict
--- 3rd-person mech chase camera, garage orbit camera, soft lock-on aim assist
--- and unified PC / Touch / Gamepad controls streaming intents at 20 Hz.
-local Players = game:GetService("Players")
+-- The pilot's eyes and hands: over-the-shoulder camera, garage orbit, scripted shots,
+-- aim assist that picks a limb rather than a whole mech, and every input device.
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local UiKit = require(script.Parent.UiKit)
+local Motion = require(script.Parent.Kit.Motion)
 
 local CameraDrive = {}
 
-local localPlayer = Players.LocalPlayer
-local driveRemote: UnreliableRemoteEvent? = nil
+export type Shot = (t: number) -> (CFrame, number?)
+export type Target = { model: Model, part: BasePart, point: Vector3, dist: number }
 
+local driveRemote: UnreliableRemoteEvent? = nil
 local mode = "pick"
 local mechId: number? = nil
 local garageFocus = Vector3.new(0, 6, 150)
+local menuOpen = false
 
-local camYaw = 0
-local camPitch = -0.32
-local camDist = 34
-local garageDist = 36
-local shakeAmp = 0
+local yaw, pitch = 0, -0.12
+local yawGoal: number? = nil
+local dist = 25
+local garageYaw, garagePitch, garageDist = 0.7, -0.22, 34
+local shot: Shot? = nil
+local shotStart = 0
+local lastFocus = CFrame.new(0, 10, 104)
+local blend = 1
+local blendFrom = CFrame.identity
 
-local keysDown: { [Enum.KeyCode]: boolean } = {}
-local mouseFire = false
-local touchFire = false
-local gamepadFire = false
+local keys: { [Enum.KeyCode]: boolean } = {}
+local mouseFire, touchFire, padFire = false, false, false
 local pendingBoost = false
-
-local touchMove = Vector2.zero
-local gamepadMove = Vector2.zero
-local gamepadLook = Vector2.zero
-
+local touchMove, padMove, padLook = Vector2.zero, Vector2.zero, Vector2.zero
 local orbitDrag = false
 local orbitTouch: InputObject? = nil
-local lastDragPos = Vector2.zero
+local lastTouch = Vector2.zero
+local settle = Vector3.zero
 
-local touchControlsRoot: Frame? = nil
-local crosshairFrame: Frame? = nil
-local hitmarkerFrame: Frame? = nil
-local hitmarkerUntil = 0
-local hitmarkerBroke = false
+CameraDrive.Target = nil :: Target?
+CameraDrive.Firing = false
+CameraDrive.OnGrab = nil :: (() -> ())?
+CameraDrive.OnFirstMove = nil :: (() -> ())?
+CameraDrive.Sensitivity = 1
 
-local aimRayParams = RaycastParams.new()
-aimRayParams.FilterType = Enum.RaycastFilterType.Exclude
-aimRayParams.IgnoreWater = true
+local aimParams = RaycastParams.new()
+aimParams.FilterType = Enum.RaycastFilterType.Exclude
+aimParams.IgnoreWater = true
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Exclude
 
-function CameraDrive.shake(amp: number)
-	shakeAmp = math.min(2.5, math.max(shakeAmp, amp))
+local function driving(): boolean
+	return mode == "hub" or mode == "match" or mode == "raid" or mode == "range"
+end
+CameraDrive.driving = driving
+
+local function locked(): boolean
+	return (mode == "match" or mode == "raid" or mode == "range")
+		and not menuOpen
+		and shot == nil
+		and UserInputService.MouseEnabled
+end
+CameraDrive.locked = locked
+
+function CameraDrive.shake(amount: number)
+	Motion.shake(math.clamp(amount * 0.45, 0, 0.8))
 end
 
-function CameraDrive.flashHitmarker(broke: boolean)
-	hitmarkerUntil = os.clock() + (if broke then 0.22 else 0.13)
-	hitmarkerBroke = broke
+-- A short physical dip of the view, used for footfalls and recoil.
+function CameraDrive.nudge(v: Vector3)
+	settle += v
 end
 
-function CameraDrive.setMode(newMode: string, newMechId: number?, padPos: Vector3?)
+function CameraDrive.mode(): string
+	return mode
+end
+
+function CameraDrive.setMenu(open: boolean)
+	menuOpen = open
+	if open then
+		mouseFire = false
+	end
+end
+
+-- Runs a scripted camera. Pass nil to hand the view back with a short blend.
+function CameraDrive.cine(fn: Shot?)
+	if fn == nil and shot ~= nil then
+		local cam = workspace.CurrentCamera
+		if cam then
+			blendFrom = cam.CFrame
+			blend = 0
+		end
+	end
+	shot = fn
+	shotStart = os.clock()
+end
+
+function CameraDrive.face(dir: Vector3)
+	if dir.X * dir.X + dir.Z * dir.Z > 0.01 then
+		yaw = math.atan2(-dir.X, -dir.Z)
+		pitch = -0.1
+	end
+end
+
+function CameraDrive.setMode(newMode: string, newMechId: number?)
+	local fresh = newMechId ~= mechId or newMode ~= mode
 	mode = newMode
 	mechId = newMechId
-	if padPos then
-		garageFocus = padPos + Vector3.new(0, 5, 0)
-	end
 	if newMode == "garage" then
-		camPitch = -0.35
-		camYaw = 0.6
+		garagePitch, garageYaw, garageDist = -0.2, 0.62, 36
 	end
-	local driving = newMode == "hub" or newMode == "match" or newMode == "raid" or newMode == "range"
-	if touchControlsRoot then
-		local showTouch = driving and UserInputService.TouchEnabled
-		touchControlsRoot.Visible = showTouch
+	if fresh and driving() then
+		yawGoal = 1
 	end
-	if crosshairFrame then
-		crosshairFrame.Visible = driving
-	end
+	mouseFire, touchFire, padFire = false, false, false
 end
 
 function CameraDrive.setGarageFocus(pos: Vector3)
-	garageFocus = pos + Vector3.new(0, 5, 0)
+	garageFocus = pos + Vector3.new(0, 6.5, 0)
 end
 
-local function findMyMech(): Model?
+function CameraDrive.myMech(): Model?
 	if mechId == nil then
 		return nil
 	end
 	local folder = workspace:FindFirstChild("Mechs")
-	if folder == nil then
-		return nil
-	end
-	local m = folder:FindFirstChild("Mech" .. tostring(mechId))
-	if m and m:IsA("Model") then
-		return m
-	end
-	return nil
+	local m = folder and folder:FindFirstChild("Mech" .. tostring(mechId))
+	return if m and m:IsA("Model") then m else nil
+end
+local myMech = CameraDrive.myMech
+
+local function coreOf(m: Model): BasePart?
+	local c = m.PrimaryPart or m:FindFirstChild("Core")
+	return if c and c:IsA("BasePart") then c else nil
 end
 
--- Soft lock-on: snaps aim toward the nearest enemy mech within a 7-degree cone around rayDir.
-local function softLockTarget(origin: Vector3, rayDir: Vector3, myModel: Model): Vector3?
-	local mechsFolder = workspace:FindFirstChild("Mechs")
-	if mechsFolder == nil then
+local function assisted(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+		or padMove.Magnitude > 0.05
+		or padLook.Magnitude > 0.05
+		or padFire
+end
+
+function CameraDrive.aimScreen(): Vector2
+	local cam = workspace.CurrentCamera
+	local vp = if cam then cam.ViewportSize else Vector2.new(1600, 900)
+	if locked() or assisted() or not UserInputService.MouseEnabled then
+		return Vector2.new(vp.X * 0.5, vp.Y * 0.46)
+	end
+	return UserInputService:GetMouseLocation()
+end
+
+local function isFoe(m: Model, mine: Model): boolean
+	local a, b = m:GetAttribute("Team"), mine:GetAttribute("Team")
+	if m:GetAttribute("Dummy") == true then
+		return true
+	end
+	return a ~= b or a == 0
+end
+
+-- The limb closest to the crosshair, so aim assist never steals the choice of what to shoot off.
+local function limbNear(ray: Ray, mine: Model): Target?
+	local mechs = workspace:FindFirstChild("Mechs")
+	if not mechs then
 		return nil
 	end
-	local coneCos = math.cos(math.rad(7.5))
-	local bestPos: Vector3? = nil
-	local bestScore = -1
-	for _, child in mechsFolder:GetChildren() do
-		if child:IsA("Model") and child ~= myModel then
-			local core = child.PrimaryPart or child:FindFirstChild("Core")
-			if core and core:IsA("BasePart") then
-				local toTarget = core.Position - origin
-				local dist = toTarget.Magnitude
-				if dist > 4 and dist < 420 then
-					local dot = rayDir:Dot(toTarget.Unit)
-					if dot >= coneCos then
-						local score = dot - dist * 0.0004
-						if score > bestScore then
-							bestScore = score
-							bestPos = core.Position
+	local origin, dir = ray.Origin, ray.Direction.Unit
+	local cone = math.cos(math.rad(if assisted() then 9 else 4))
+	local best: Target? = nil
+	local bestDot = cone
+	for _, m in mechs:GetChildren() do
+		if m:IsA("Model") and m ~= mine and isFoe(m, mine) then
+			local core = coreOf(m)
+			if core then
+				local to = core.Position - origin
+				if to.Magnitude < 460 and dir:Dot(to.Unit) > 0.86 then
+					for _, p in m:GetChildren() do
+						if p:IsA("BasePart") and p:GetAttribute("Key") then
+							local d = p.Position - origin
+							local dot = dir:Dot(d.Unit)
+							if dot > bestDot then
+								bestDot = dot
+								best = { model = m, part = p, point = p.Position, dist = d.Magnitude }
+							end
 						end
 					end
 				end
 			end
 		end
 	end
-	return bestPos
+	return best
 end
 
-local function computeAimPoint(cam: Camera, myModel: Model): Vector3
-	local ray: Ray
-	if UserInputService.TouchEnabled or gamepadMove.Magnitude > 0.05 or gamepadFire then
-		local vp = cam.ViewportSize
-		ray = cam:ViewportPointToRay(vp.X * 0.5, vp.Y * 0.46)
+local function aimPoint(cam: Camera, mine: Model): Vector3
+	local s = CameraDrive.aimScreen()
+	local ray = cam:ViewportPointToRay(s.X, s.Y)
+	local skip: { Instance } = { mine }
+	for _, name in { "ClientFx", "WorldFx", "Debris", "Scenery", "MechShells" } do
+		local f = workspace:FindFirstChild(name)
+		if f then
+			table.insert(skip, f)
+		end
+	end
+	aimParams.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, aimParams)
+	if hit and hit.Instance:GetAttribute("Key") then
+		local m = hit.Instance:FindFirstAncestorOfClass("Model")
+		if m and isFoe(m, mine) then
+			CameraDrive.Target =
+				{ model = m, part = hit.Instance :: BasePart, point = hit.Position, dist = hit.Distance }
+			return hit.Position
+		end
+	end
+	local near = limbNear(ray, mine)
+	if near and (not hit or hit.Distance > near.dist - 12) then
+		CameraDrive.Target = near
+		return near.point
+	end
+	CameraDrive.Target = nil
+	return if hit then hit.Position else ray.Origin + ray.Direction * 320
+end
+
+-- Touch and on-screen buttons feed these.
+function CameraDrive.touchStick(v: Vector2)
+	touchMove = v
+end
+function CameraDrive.touchFire(on: boolean)
+	touchFire = on
+end
+function CameraDrive.dash()
+	pendingBoost = true
+end
+
+local function look(dx: number, dy: number, k: number)
+	if mode == "garage" then
+		garageYaw -= dx * k * 1.2
+		garagePitch = math.clamp(garagePitch - dy * k, -1.2, 0.05)
 	else
-		local mpos = UserInputService:GetMouseLocation()
-		ray = cam:ViewportPointToRay(mpos.X, mpos.Y)
+		yaw -= dx * k * CameraDrive.Sensitivity
+		pitch = math.clamp(pitch - dy * k * 0.85 * CameraDrive.Sensitivity, -0.95, 0.42)
 	end
-	local locked = softLockTarget(ray.Origin, ray.Direction.Unit, myModel)
-	if locked then
-		return locked
-	end
-	local exclude: { Instance } = { myModel }
-	local fx = workspace:FindFirstChild("ClientFx")
-	if fx then
-		table.insert(exclude, fx)
-	end
-	local wfx = workspace:FindFirstChild("WorldFx")
-	if wfx then
-		table.insert(exclude, wfx)
-	end
-	local deb = workspace:FindFirstChild("Debris")
-	if deb then
-		table.insert(exclude, deb)
-	end
-	aimRayParams.FilterDescendantsInstances = exclude
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, aimRayParams)
-	if hit then
-		return hit.Position
-	end
-	return ray.Origin + ray.Direction * 320
 end
 
-local function buildTouchControls(gui: ScreenGui)
-	local root = Instance.new("Frame")
-	root.Name = "TouchControls"
-	root.Size = UDim2.fromScale(1, 1)
-	root.BackgroundTransparency = 1
-	root.Visible = false
-	root.ZIndex = 4
-	root.Parent = gui
-	touchControlsRoot = root
-
-	-- Left virtual thumbstick pad (bottom-left, big & comfortable).
-	local pad = UiKit.frame({
-		name = "StickPad",
-		size = UDim2.fromOffset(148, 148),
-		pos = UDim2.new(0, 26, 1, -174),
-		color = UiKit.Colors.Panel,
-		alpha = 0.45,
-		radius = 74,
-		stroke = UiKit.Colors.Border,
-		parent = root,
-	})
-	local knob = UiKit.frame({
-		name = "Knob",
-		size = UDim2.fromOffset(62, 62),
-		pos = UDim2.fromScale(0.5, 0.5),
-		anchor = Vector2.new(0.5, 0.5),
-		color = UiKit.Colors.Amber,
-		alpha = 0.2,
-		radius = 31,
-		stroke = UiKit.Colors.Text,
-		parent = pad,
-	})
-	local stickTouch: InputObject? = nil
-	local maxR = 46
-
-	local function updateStick(pos: Vector3)
-		local center = pad.AbsolutePosition + pad.AbsoluteSize * 0.5
-		local delta = Vector2.new(pos.X - center.X, pos.Y - center.Y)
-		local mag = delta.Magnitude
-		if mag > maxR then
-			delta = delta.Unit * maxR
+local function onBegan(input: InputObject, taken: boolean)
+	local t = input.UserInputType
+	if t == Enum.UserInputType.Keyboard then
+		if UserInputService:GetFocusedTextBox() then
+			return
 		end
-		knob.Position = UDim2.new(0.5, delta.X, 0.5, delta.Y)
-		touchMove = Vector2.new(delta.X / maxR, delta.Y / maxR)
+		keys[input.KeyCode] = true
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.Space then
+			pendingBoost = driving()
+		elseif input.KeyCode == Enum.KeyCode.E and driving() and CameraDrive.OnGrab then
+			CameraDrive.OnGrab()
+		end
+	elseif t == Enum.UserInputType.MouseButton1 then
+		if (not taken or locked()) and driving() and shot == nil and not menuOpen then
+			mouseFire = true
+		end
+	elseif t == Enum.UserInputType.MouseButton2 then
+		orbitDrag = true
+	elseif t == Enum.UserInputType.Touch then
+		if not taken and orbitTouch == nil then
+			orbitTouch = input
+			lastTouch = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	elseif t == Enum.UserInputType.Gamepad1 then
+		if input.KeyCode == Enum.KeyCode.ButtonR2 then
+			padFire = true
+		elseif input.KeyCode == Enum.KeyCode.ButtonL2 or input.KeyCode == Enum.KeyCode.ButtonA then
+			pendingBoost = driving() and GuiService.SelectedObject == nil
+		elseif input.KeyCode == Enum.KeyCode.ButtonX and driving() and CameraDrive.OnGrab then
+			CameraDrive.OnGrab()
+		end
 	end
-
-	pad.InputBegan:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.Touch and stickTouch == nil then
-			stickTouch = input
-			updateStick(input.Position)
-		end
-	end)
-	UserInputService.InputChanged:Connect(function(input: InputObject)
-		if input == stickTouch then
-			updateStick(input.Position)
-		end
-	end)
-	UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input == stickTouch then
-			stickTouch = nil
-			touchMove = Vector2.zero
-			knob.Position = UDim2.fromScale(0.5, 0.5)
-		end
-	end)
-
-	-- Right-side thumb buttons (>= 72px).
-	local fireBtn = UiKit.button({
-		name = "FireBtn",
-		text = "FIRE",
-		size = UDim2.fromOffset(92, 92),
-		pos = UDim2.new(1, -118, 1, -138),
-		color = UiKit.Colors.Red,
-		textColor = UiKit.Colors.Text,
-		textSize = 20,
-		radius = 46,
-		stroke = UiKit.Colors.Gold,
-		parent = root,
-	})
-	fireBtn.InputBegan:Connect(function(input: InputObject)
-		if
-			input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-		then
-			touchFire = true
-		end
-	end)
-	fireBtn.InputEnded:Connect(function(input: InputObject)
-		if
-			input.UserInputType == Enum.UserInputType.Touch
-			or input.UserInputType == Enum.UserInputType.MouseButton1
-		then
-			touchFire = false
-		end
-	end)
-
-	local boostBtn = UiKit.button({
-		name = "BoostBtn",
-		text = "BOOST",
-		size = UDim2.fromOffset(72, 72),
-		pos = UDim2.new(1, -206, 1, -110),
-		color = UiKit.Colors.Cyan,
-		textColor = UiKit.Colors.DarkText,
-		textSize = 15,
-		radius = 36,
-		stroke = UiKit.Colors.Text,
-		parent = root,
-		onClick = function()
-			pendingBoost = true
-		end,
-	})
-	boostBtn.ZIndex = 5
 end
 
-local function buildCrosshair(gui: ScreenGui)
-	local ch = Instance.new("Frame")
-	ch.Name = "Crosshair"
-	ch.Size = UDim2.fromOffset(26, 26)
-	ch.Position = UDim2.fromScale(0.5, 0.46)
-	ch.AnchorPoint = Vector2.new(0.5, 0.5)
-	ch.BackgroundTransparency = 1
-	ch.Visible = false
-	ch.ZIndex = 3
-	ch.Parent = gui
-	crosshairFrame = ch
-
-	local dot = UiKit.frame({
-		size = UDim2.fromOffset(4, 4),
-		pos = UDim2.fromScale(0.5, 0.5),
-		anchor = Vector2.new(0.5, 0.5),
-		color = UiKit.Colors.Amber,
-		alpha = 0,
-		radius = 2,
-		parent = ch,
-	})
-	dot.ZIndex = 4
-	local ring = UiKit.frame({
-		size = UDim2.fromOffset(22, 22),
-		pos = UDim2.fromScale(0.5, 0.5),
-		anchor = Vector2.new(0.5, 0.5),
-		color = UiKit.Colors.Amber,
-		alpha = 1,
-		radius = 11,
-		stroke = UiKit.Colors.Amber,
-		parent = ch,
-	})
-	ring.ZIndex = 3
-
-	local hm = UiKit.frame({
-		name = "Hitmarker",
-		size = UDim2.fromOffset(34, 34),
-		pos = UDim2.fromScale(0.5, 0.46),
-		anchor = Vector2.new(0.5, 0.5),
-		color = UiKit.Colors.Gold,
-		alpha = 1,
-		radius = 17,
-		stroke = UiKit.Colors.Gold,
-		parent = gui,
-	})
-	hm.Visible = false
-	hm.ZIndex = 4
-	hitmarkerFrame = hm
+local function onEnded(input: InputObject)
+	local t = input.UserInputType
+	if t == Enum.UserInputType.Keyboard then
+		keys[input.KeyCode] = nil
+	elseif t == Enum.UserInputType.MouseButton1 then
+		mouseFire = false
+	elseif t == Enum.UserInputType.MouseButton2 then
+		orbitDrag = false
+	elseif input == orbitTouch then
+		orbitTouch = nil
+	elseif t == Enum.UserInputType.Gamepad1 and input.KeyCode == Enum.KeyCode.ButtonR2 then
+		padFire = false
+	end
 end
 
-function CameraDrive.init(gui: ScreenGui, driveEv: UnreliableRemoteEvent)
-	driveRemote = driveEv
-	buildTouchControls(gui)
-	buildCrosshair(gui)
-
-	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
-		if input.UserInputType == Enum.UserInputType.Keyboard then
-			keysDown[input.KeyCode] = true
-			if not gameProcessed and (input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.E) then
-				pendingBoost = true
-			end
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
-			if not gameProcessed and mode ~= "garage" and mode ~= "pick" and mode ~= "results" then
-				mouseFire = true
-			end
-		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-			orbitDrag = true
-			lastDragPos = Vector2.new(input.Position.X, input.Position.Y)
-		elseif input.UserInputType == Enum.UserInputType.Touch then
-			if not gameProcessed and orbitTouch == nil then
-				orbitTouch = input
-				lastDragPos = Vector2.new(input.Position.X, input.Position.Y)
-			end
-		elseif input.UserInputType == Enum.UserInputType.Gamepad1 then
-			if input.KeyCode == Enum.KeyCode.ButtonR2 then
-				gamepadFire = true
-			elseif input.KeyCode == Enum.KeyCode.ButtonL2 or input.KeyCode == Enum.KeyCode.ButtonA then
-				pendingBoost = true
-			end
+local function onChanged(input: InputObject)
+	local t = input.UserInputType
+	if t == Enum.UserInputType.MouseMovement and (orbitDrag or locked()) then
+		look(input.Delta.X, input.Delta.Y, if locked() then 0.0042 else 0.006)
+	elseif input == orbitTouch then
+		local cur = Vector2.new(input.Position.X, input.Position.Y)
+		look(cur.X - lastTouch.X, cur.Y - lastTouch.Y, 0.0065)
+		lastTouch = cur
+	elseif t == Enum.UserInputType.MouseWheel then
+		if mode == "garage" then
+			garageDist = math.clamp(garageDist - input.Position.Z * 3, 20, 60)
+		elseif not menuOpen then
+			dist = math.clamp(dist - input.Position.Z * 2.5, 17, 44)
 		end
-	end)
-
-	UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.Keyboard then
-			keysDown[input.KeyCode] = nil
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
-			mouseFire = false
-		elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-			orbitDrag = false
-		elseif input == orbitTouch then
-			orbitTouch = nil
-		elseif input.UserInputType == Enum.UserInputType.Gamepad1 then
-			if input.KeyCode == Enum.KeyCode.ButtonR2 then
-				gamepadFire = false
-			end
+	elseif t == Enum.UserInputType.Gamepad1 then
+		local v = Vector2.new(input.Position.X, input.Position.Y)
+		if v.Magnitude < 0.15 then
+			v = Vector2.zero
 		end
-	end)
-
-	UserInputService.InputChanged:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.MouseMovement and orbitDrag then
-			local cur = Vector2.new(input.Position.X, input.Position.Y)
-			local delta = cur - lastDragPos
-			lastDragPos = cur
-			camYaw -= delta.X * 0.006
-			camPitch = math.clamp(camPitch - delta.Y * 0.005, -1.1, -0.08)
-		elseif input == orbitTouch then
-			local cur = Vector2.new(input.Position.X, input.Position.Y)
-			local delta = cur - lastDragPos
-			lastDragPos = cur
-			camYaw -= delta.X * 0.0065
-			camPitch = math.clamp(camPitch - delta.Y * 0.0055, -1.1, -0.08)
-		elseif input.UserInputType == Enum.UserInputType.MouseWheel then
-			if mode == "garage" then
-				garageDist = math.clamp(garageDist - input.Position.Z * 3, 18, 65)
-			else
-				camDist = math.clamp(camDist - input.Position.Z * 3, 20, 56)
-			end
-		elseif input.UserInputType == Enum.UserInputType.Gamepad1 then
-			if input.KeyCode == Enum.KeyCode.Thumbstick1 then
-				local v = Vector2.new(input.Position.X, -input.Position.Y)
-				gamepadMove = if v.Magnitude > 0.15 then v else Vector2.zero
-			elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
-				local v = Vector2.new(input.Position.X, input.Position.Y)
-				gamepadLook = if v.Magnitude > 0.15 then v else Vector2.zero
-			end
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 then
+			padMove = Vector2.new(v.X, -v.Y)
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			padLook = v
 		end
-	end)
+	end
+end
 
-	local nextSend = 0
-	RunService.RenderStepped:Connect(function(dt: number)
+local function axis(a: Enum.KeyCode, b: Enum.KeyCode): number
+	return (if keys[a] then 1 else 0) - (if keys[b] then 1 else 0)
+end
+
+local moved = false
+local nextSend = 0
+local function sendDrive(cam: Camera, mine: Model)
+	local now = os.clock()
+	local aim = aimPoint(cam, mine)
+	local firing = (mouseFire or touchFire or padFire or keys[Enum.KeyCode.F] == true) and not menuOpen
+	CameraDrive.Firing = firing
+	if now < nextSend or not driveRemote then
+		return
+	end
+	nextSend = now + 0.05
+	local x = math.clamp(axis(Enum.KeyCode.D, Enum.KeyCode.A) + touchMove.X + padMove.X, -1, 1)
+	local z = math.clamp(axis(Enum.KeyCode.S, Enum.KeyCode.W) + touchMove.Y + padMove.Y, -1, 1)
+	if UserInputService:GetFocusedTextBox() or menuOpen then
+		x, z = 0, 0
+	end
+	if not moved and (x ~= 0 or z ~= 0) then
+		moved = true
+		if CameraDrive.OnFirstMove then
+			CameraDrive.OnFirstMove()
+		end
+	end
+	local world = CFrame.fromOrientation(0, yaw, 0):VectorToWorldSpace(Vector3.new(x, 0, z))
+	local boost = pendingBoost
+	pendingBoost = false
+	local r = driveRemote
+	if r then
+		r:FireServer(world.X, world.Z, aim, firing, boost)
+	end
+end
+
+local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
+	if yawGoal then
+		-- First frame with a new body: look the way it faces.
+		yawGoal = nil
+		local f = core.CFrame.LookVector
+		CameraDrive.face(f)
+	end
+	yaw += axis(Enum.KeyCode.Left, Enum.KeyCode.Right) * dt * 1.7
+	pitch = math.clamp(pitch + axis(Enum.KeyCode.Up, Enum.KeyCode.Down) * dt * 0.9, -0.95, 0.42)
+	if padLook.Magnitude > 0 then
+		look(padLook.X, -padLook.Y, dt * 2.6)
+	end
+	local boss = mode == "raid"
+	local rot = CFrame.fromOrientation(pitch, yaw, 0)
+	local pivot = core.Position + Vector3.new(0, 4.6, 0)
+	lastFocus = CFrame.new(pivot)
+	local back = dist + (if boss then 5 else 0)
+	local side = rot:VectorToWorldSpace(Vector3.new(4.2, 0, 0))
+	local want = rot:VectorToWorldSpace(Vector3.new(0, 1.6, back)) + side
+	wallParams.FilterDescendantsInstances = { mine }
+	local map = workspace:FindFirstChild("Map")
+	if map then
+		wallParams.FilterType = Enum.RaycastFilterType.Include
+		wallParams.FilterDescendantsInstances = { map }
+		local block = workspace:Raycast(pivot, want, wallParams)
+		if block and block.Distance < want.Magnitude and block.Instance.Transparency < 1 then
+			want = want.Unit * math.max(7, block.Distance - 1.5)
+		end
+	end
+	local pos = pivot + want
+	pos = Vector3.new(pos.X, math.max(pos.Y, 1.6), pos.Z)
+	settle = settle:Lerp(Vector3.zero, math.clamp(dt * 9, 0, 1))
+	local goal = CFrame.new(pos + settle) * rot
+	if blend < 1 then
+		blend = math.min(1, blend + dt / 0.7)
+		local e = 1 - (1 - blend) ^ 3
+		cam.CFrame = blendFrom:Lerp(goal, e)
+	else
+		local k = 1 - math.exp(-dt * 24)
+		local p = if (cam.CFrame.Position - goal.Position).Magnitude > 60
+			then goal.Position
+			else cam.CFrame.Position:Lerp(goal.Position, k)
+		cam.CFrame = CFrame.new(p) * rot
+	end
+end
+
+function CameraDrive.init(remote: UnreliableRemoteEvent)
+	driveRemote = remote
+	UserInputService.InputBegan:Connect(onBegan)
+	UserInputService.InputEnded:Connect(onEnded)
+	UserInputService.InputChanged:Connect(onChanged)
+	UserInputService.WindowFocusReleased:Connect(function()
+		table.clear(keys)
+		mouseFire = false
+		orbitDrag = false
+	end)
+	RunService:BindToRenderStep("MechCamera", Enum.RenderPriority.Camera.Value, function(dt: number)
 		local cam = workspace.CurrentCamera
-		if cam == nil then
+		if not cam then
 			return
 		end
 		cam.CameraType = Enum.CameraType.Scriptable
-
-		-- Keyboard Q/E gentle orbit in garage or combat + gamepad right stick.
-		if keysDown[Enum.KeyCode.Q] then
-			camYaw += dt * 1.8
-		end
-		if keysDown[Enum.KeyCode.R] and mode == "garage" then
-			camYaw -= dt * 1.8
-		end
-		if gamepadLook.Magnitude > 0 then
-			camYaw -= gamepadLook.X * dt * 2.4
-			camPitch = math.clamp(camPitch + gamepadLook.Y * dt * 1.5, -1.1, -0.08)
-		end
-
-		-- Hitmarker update.
-		if hitmarkerFrame then
-			local now = os.clock()
-			if now < hitmarkerUntil then
-				hitmarkerFrame.Visible = true
-				local stroke = hitmarkerFrame:FindFirstChildOfClass("UIStroke")
-				if stroke then
-					stroke.Color = if hitmarkerBroke then UiKit.Colors.Gold else UiKit.Colors.Text
-				end
-			else
-				hitmarkerFrame.Visible = false
+		local hold = locked()
+		UserInputService.MouseBehavior = if hold
+			then Enum.MouseBehavior.LockCenter
+			elseif orbitDrag then Enum.MouseBehavior.LockCurrentPosition
+			else Enum.MouseBehavior.Default
+		UserInputService.MouseIconEnabled = not hold
+		if shot then
+			local cf, fov = shot(os.clock() - shotStart)
+			cam.CFrame = cf
+			if fov then
+				Motion.setFov(fov, 0)
 			end
+			CameraDrive.Target = nil
+			CameraDrive.Firing = false
+			return
 		end
-
-		-- Camera shake decay.
-		local shakeOffset = Vector3.zero
-		if shakeAmp > 0.01 then
-			shakeOffset = Vector3.new((math.random() * 2 - 1) * shakeAmp, (math.random() * 2 - 1) * shakeAmp, 0)
-			shakeAmp = math.max(0, shakeAmp - dt * 5.5)
-		end
-
-		-- Crosshair follows mouse on desktop.
-		if crosshairFrame and crosshairFrame.Visible then
-			if UserInputService.TouchEnabled then
-				crosshairFrame.Position = UDim2.fromScale(0.5, 0.46)
-				if hitmarkerFrame then
-					hitmarkerFrame.Position = UDim2.fromScale(0.5, 0.46)
-				end
-			else
-				local mpos = UserInputService:GetMouseLocation()
-				crosshairFrame.Position = UDim2.fromOffset(mpos.X, mpos.Y)
-				if hitmarkerFrame then
-					hitmarkerFrame.Position = UDim2.fromOffset(mpos.X, mpos.Y)
-				end
-			end
-		end
-
 		if mode == "garage" then
-			local rot = CFrame.fromOrientation(camPitch, camYaw, 0)
-			local offset = rot:VectorToWorldSpace(Vector3.new(0, 0, garageDist))
-			cam.CFrame = CFrame.lookAt(garageFocus + offset, garageFocus)
+			garageYaw += axis(Enum.KeyCode.Left, Enum.KeyCode.Right) * dt * 1.6
+			local rot = CFrame.fromOrientation(garagePitch, garageYaw, 0)
+			local eye = garageFocus + rot:VectorToWorldSpace(Vector3.new(0, 0, garageDist))
+			eye = Vector3.new(eye.X, math.max(eye.Y, garageFocus.Y - 5), eye.Z)
+			cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(eye, garageFocus), math.clamp(dt * 12, 0, 1))
 			return
 		end
-
-		local myModel = findMyMech()
-		if myModel == nil then
-			-- Orbit overview of the Hub Plaza while picking starter or viewing results.
-			local t = os.clock() * 0.14
-			local pos = Vector3.new(math.cos(t) * 120, 68, math.sin(t) * 120)
-			cam.CFrame = CFrame.lookAt(pos, Vector3.new(0, 8, -20))
+		local mine = myMech()
+		local core = mine and coreOf(mine)
+		if not mine or not core then
+			CameraDrive.Target = nil
+			CameraDrive.Firing = false
+			-- Destroyed or between bodies: drift around the last place we stood.
+			local t = os.clock() * 0.22
+			local eye = lastFocus.Position + Vector3.new(math.cos(t) * 30, 13, math.sin(t) * 30)
+			cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(eye, lastFocus.Position), math.clamp(dt * 2.5, 0, 1))
 			return
 		end
-		local core = myModel.PrimaryPart or myModel:FindFirstChild("Core")
-		if core == nil or not core:IsA("BasePart") then
-			return
-		end
-
-		local target = core.Position + Vector3.new(0, 4.5, 0)
-		local rot = CFrame.fromOrientation(camPitch, camYaw, 0)
-		local desiredPos = target + rot:VectorToWorldSpace(Vector3.new(0, 0, camDist))
-		local camCf = CFrame.lookAt(desiredPos + shakeOffset, target)
-		cam.CFrame = cam.CFrame:Lerp(camCf, math.clamp(dt * 14, 0, 1))
-
-		-- Send drive intent at 20 Hz.
-		local now = os.clock()
-		if now >= nextSend and driveRemote then
-			nextSend = now + 0.05
-			local kx = (if keysDown[Enum.KeyCode.D] or keysDown[Enum.KeyCode.Right] then 1 else 0)
-				- (if keysDown[Enum.KeyCode.A] or keysDown[Enum.KeyCode.Left] then 1 else 0)
-			local kz = (if keysDown[Enum.KeyCode.S] or keysDown[Enum.KeyCode.Down] then 1 else 0)
-				- (if keysDown[Enum.KeyCode.W] or keysDown[Enum.KeyCode.Up] then 1 else 0)
-			local lx = math.clamp(kx + touchMove.X + gamepadMove.X, -1, 1)
-			local lz = math.clamp(kz + touchMove.Y + gamepadMove.Y, -1, 1)
-
-			-- Transform local stick/WASD vector into world XZ using camera yaw.
-			local yawCf = CFrame.fromOrientation(0, camYaw, 0)
-			local worldMove = yawCf:VectorToWorldSpace(Vector3.new(lx, 0, lz))
-			local aimPos = computeAimPoint(cam, myModel)
-			local firing = mouseFire or touchFire or gamepadFire or (keysDown[Enum.KeyCode.Space] == true)
-			local boost = pendingBoost
-			pendingBoost = false
-			driveRemote:FireServer(worldMove.X, worldMove.Z, aimPos, firing, boost)
-		end
+		chase(cam, mine, core, dt)
+		sendDrive(cam, mine)
 	end)
 end
 
-local _ = localPlayer
 return CameraDrive

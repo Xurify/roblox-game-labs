@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Bots = require(script.Parent.Bots)
 local Builder = require(script.Parent.Builder)
+local Club = require(script.Parent.Club)
 local Clock = require(script.Parent.Clock)
 local Data = require(script.Parent.Data)
 local Events = require(script.Parent.Events)
@@ -203,6 +204,10 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 			Progression.buyShop(player, arg.itemId, now)
 			Builder.refresh(player, now)
 		end
+	elseif action == "grab" then
+		if st.mech then
+			Club.use(st.mech, now)
+		end
 	elseif action == "requestSync" then
 		Progression.sync(player, now)
 	end
@@ -262,6 +267,7 @@ local RAID_PORTAL_POS = World.HubCenter + Vector3.new(-132, 0, -34)
 RunService.Heartbeat:Connect(function()
 	local now = Clock.now()
 	Mechs.step(now)
+	Club.step(now)
 	Bots.step(now)
 	Matches.step(now)
 	Raids.step(now)

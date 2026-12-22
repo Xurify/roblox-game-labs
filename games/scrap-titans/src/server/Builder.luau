@@ -29,86 +29,46 @@ local Builder = {}
 
 local sessions: { [Player]: BuildSession } = {}
 
+-- The mech hangs in a build jig so every drive, legs included, clears the turntable.
+local JIG = 5
+
 local function cellToCf(padCf: CFrame, x: number, y: number, z: number): CFrame
 	local c = Config.Cell
-	return padCf * CFrame.new(x * c, y * c + c / 2 + 0.5, z * c)
+	return padCf * CFrame.new(x * c, y * c + c / 2 + 0.5 + JIG, z * c)
 end
 
+-- Plain click targets; the owner's client dresses them.
 local function makePreviewPart(b: Blueprint.Block, padCf: CFrame): BasePart
-	local def = Defs.get(b.id)
-	local color, material = Defs.look(b.id, b.mut, b.paint)
-	local kind = if def then def.kind else "frame"
-	local c = Config.Cell
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	if kind == "wheel" then
-		p.Shape = Enum.PartType.Cylinder
-		p.Size = Vector3.new(c * 0.72, c * 1.15, c * 1.15)
-	elseif kind == "hover" then
-		p.Size = Vector3.new(c * 0.96, c * 0.6, c * 0.96)
-	elseif kind == "logic" then
-		p.Size = Vector3.new(c * 0.72, c * 0.72, c * 0.72)
-	elseif kind == "booster" then
-		p.Size = Vector3.new(c * 0.82, c * 0.82, c * 0.96)
-	elseif kind == "leg" then
-		p.Size = Vector3.new(c * 0.62, c * 0.96, c * 0.62)
-	else
-		p.Size = Vector3.new(c * 0.96, c * 0.96, c * 0.96)
-	end
+	p.Transparency = 1
+	p.CastShadow = false
+	p.Size = Vector3.one * Config.Cell
 	p.CFrame = cellToCf(padCf, b.x, b.y, b.z)
-	p.Color = color
-	p.Material = material
 	p.Name = b.id
 	p:SetAttribute("GridX", b.x)
 	p:SetAttribute("GridY", b.y)
 	p:SetAttribute("GridZ", b.z)
 	p:SetAttribute("BlockId", b.id)
-	if b.mut then
-		p:SetAttribute("Mut", b.mut)
-		local hl = Instance.new("SelectionBox")
-		hl.Adornee = p
-		hl.Color3 = color
-		hl.LineThickness = 0.04
-		hl.Parent = p
-	end
+	p:SetAttribute("Mut", b.mut)
+	p:SetAttribute("Paint", b.paint)
 	return p
 end
 
+local rev = 0
 local function rebuildPreview(bs: BuildSession, bp: Blueprint.Blueprint)
 	bs.model:ClearAllChildren()
-	-- Floor grid base plate so clicking on empty floor cells works easily too.
-	local floor = Instance.new("Part")
-	floor.Name = "BuildFloor"
-	floor.Anchored = true
-	floor.CanCollide = false
-	floor.Transparency = 0.88
-	floor.Color = Color3.fromRGB(90, 170, 255)
-	floor.Material = Enum.Material.SmoothPlastic
-	floor.Size =
-		Vector3.new((Config.BuildBounds.x * 2 + 1) * Config.Cell, 0.2, (Config.BuildBounds.z * 2 + 1) * Config.Cell)
-	floor.CFrame = bs.padCf * CFrame.new(0, 0.4, 0)
-	floor.Parent = bs.model
-	-- Mirror plane guide along X = 0.
-	local mirror = Instance.new("Part")
-	mirror.Name = "MirrorPlane"
-	mirror.Anchored = true
-	mirror.CanCollide = false
-	mirror.CanQuery = false
-	mirror.Transparency = 0.82
-	mirror.Color = Color3.fromRGB(60, 220, 255)
-	mirror.Material = Enum.Material.Neon
-	mirror.Size =
-		Vector3.new(0.08, (Config.BuildBounds.yMax + 1) * Config.Cell, (Config.BuildBounds.z * 2 + 1) * Config.Cell)
-	mirror.CFrame = bs.padCf * CFrame.new(0, ((Config.BuildBounds.yMax + 1) * Config.Cell) / 2 + 0.5, 0)
-	mirror.Parent = bs.model
-
+	rev += 1
+	bs.model:SetAttribute("Still", true)
+	bs.model:SetAttribute("Kit", bp.name)
+	bs.model:SetAttribute("Owner", bs.player.UserId)
+	bs.model:SetAttribute("Blocks", #bp.blocks)
 	for _, b in bp.blocks do
 		local p = makePreviewPart(b, bs.padCf)
 		p.Parent = bs.model
 	end
+	bs.model:SetAttribute("Rev", rev)
 end
 
 local function syncBuilder(player: Player, now: number)
@@ -158,6 +118,8 @@ local function syncBuilder(player: Player, now: number)
 	Net.sync(player, "builder", {
 		bay = bs.bay,
 		padPos = bs.padCf.Position,
+		pad = bs.padCf,
+		jig = JIG,
 		name = bp.name,
 		cpu = report.cpu,
 		cpuCap = ctx.cpuCap,

@@ -110,12 +110,29 @@ function Session.despawn(st: PState)
 	end
 end
 
+-- The middle of the field a point belongs to; clients stage their scenery around it.
+local function stageAt(pos: Vector3): Vector3
+	local best, bestD = World.HubCenter, (pos - World.HubCenter).Magnitude
+	local function try(c: Vector3)
+		local d = (pos - c).Magnitude
+		if d < bestD then
+			best, bestD = c, d
+		end
+	end
+	try(World.RaidCenter)
+	for _, a in World.Arenas do
+		try(a.center)
+	end
+	return best
+end
+
 function Session.sendMode(st: PState, extra: { [string]: any }?)
 	local m = st.mech
 	local payload: { [string]: any } = {
 		mode = st.mode,
 		mech = if m then m.id else nil,
 		bay = st.bay,
+		at = if m then stageAt(m.root.Position) elseif st.mode == "pick" then World.HubCenter else nil,
 	}
 	if extra then
 		for k, v in extra do

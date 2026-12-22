@@ -55,8 +55,6 @@ export type Mech = {
 	spawnedAt: number,
 	lastAttacker: Mech?,
 	rayParams: RaycastParams,
-	plate: BillboardGui?,
-	bar: Frame?,
 	tag: any,
 	initialPropulsion: number,
 	initialWeapons: number,
@@ -114,87 +112,17 @@ local TEAM_COLORS: { [number]: Color3 } = {
 }
 Mechs.TeamColors = TEAM_COLORS
 
-local function decor(parent: BasePart, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material)
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Massless = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Material = material
-	p.Color = color
-	p.Size = size
-	p.CFrame = cf
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = parent
-	w.Part1 = p
-	w.Parent = p
-	p.Parent = parent
-	return p
-end
-
-local function weaponLook(part: BasePart, id: string, cell: number, tipColor: Color3)
-	local length = cell * 0.9
-	local width = cell * 0.32
-	local lift = 0
-	if id == "rail" then
-		length = cell * 2
-		width = cell * 0.26
-	elseif id == "mortar" then
-		length = cell * 0.6
-		width = cell * 0.6
-		lift = cell * 0.3
-	elseif id == "arc" then
-		length = cell * 0.5
-		width = cell * 0.5
-	elseif id == "boss_cannon" then
-		length = cell * 1.6
-		width = cell * 0.5
-	end
-	local barrelCf = part.CFrame * CFrame.new(0, lift, -cell / 2 - length / 2 + 0.05)
-	local barrel = decor(
-		part,
-		"Barrel",
-		Vector3.new(width, width, length),
-		barrelCf,
-		Color3.fromRGB(50, 52, 58),
-		Enum.Material.Metal
-	)
-	decor(
-		part,
-		"Tip",
-		Vector3.new(width * 1.1, width * 1.1, 0.2),
-		barrel.CFrame * CFrame.new(0, 0, -length / 2),
-		tipColor,
-		Enum.Material.Neon
-	)
-end
-
+-- The server only owns plain colliders. Clients dress them (see client/Mech/Rig), so each part carries
+-- what a client needs to know: which block it is, its paint and how badly it is hurt.
 local function blockPart(b: Block, cell: number, cf: CFrame): BasePart
 	local def = Defs.get(b.id)
-	local color, material = Defs.look(b.id, b.mut, b.paint)
 	local kind = if def then def.kind else "frame"
 	local p = Instance.new("Part")
-	local s = cell * 0.96
-	if kind == "wheel" then
-		p.Shape = Enum.PartType.Cylinder
-		p.Size = Vector3.new(cell * 0.7, cell * 1.15, cell * 1.15)
-	elseif kind == "hover" then
-		p.Size = Vector3.new(s, cell * 0.6, s)
-	elseif kind == "logic" then
-		p.Size = Vector3.new(cell * 0.7, cell * 0.7, cell * 0.7)
-	elseif kind == "booster" then
-		p.Size = Vector3.new(cell * 0.8, cell * 0.8, s)
-	elseif kind == "leg" then
-		p.Size = Vector3.new(cell * 0.6, s, cell * 0.6)
-	else
-		p.Size = Vector3.new(s, s, s)
-	end
+	p.Size = Vector3.one * cell * 0.98
 	p.CFrame = cf
-	p.Color = color
-	p.Material = material
+	p.Color = (Defs.look(b.id, b.mut, b.paint))
+	p.Transparency = 1
+	p.CastShadow = false
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Name = b.id
@@ -205,45 +133,34 @@ local function blockPart(b: Block, cell: number, cf: CFrame): BasePart
 	if kind == "wheel" or kind == "hover" or kind == "leg" or kind == "booster" then
 		p.CanCollide = false
 	end
-	if kind == "hover" then
-		decor(
-			p,
-			"Glow",
-			Vector3.new(s * 0.8, 0.2, s * 0.8),
-			cf * CFrame.new(0, -cell * 0.32, 0),
-			Color3.fromRGB(90, 220, 255),
-			Enum.Material.Neon
-		)
-	elseif kind == "booster" then
-		local att = Instance.new("Attachment")
-		att.Name = "Exhaust"
-		att.Position = Vector3.new(0, 0, cell / 2)
-		att.Parent = p
-		local fire = Instance.new("ParticleEmitter")
-		fire.Name = "Flame"
-		fire.Texture = "rbxasset://textures/particles/fire_main.dds"
-		fire.Rate = 0
-		fire.Lifetime = NumberRange.new(0.15, 0.3)
-		fire.Speed = NumberRange.new(14, 20)
-		fire.Size = NumberSequence.new(0.9, 0.1)
-		fire.LightEmission = 1
-		fire.Color = ColorSequence.new(Color3.fromRGB(120, 200, 255), Color3.fromRGB(255, 140, 40))
-		fire.EmissionDirection = Enum.NormalId.Back
-		fire.Parent = att
-	elseif kind == "cockpit" then
-		decor(
-			p,
-			"Visor",
-			Vector3.new(s * 0.7, s * 0.25, 0.2),
-			cf * CFrame.new(0, s * 0.15, -s / 2 - 0.05),
-			Color3.fromRGB(30, 230, 255),
-			Enum.Material.Neon
-		)
-	end
-	if kind == "weapon" or kind == "cannon" then
-		weaponLook(p, b.id, cell, if b.mut then color else Color3.fromRGB(255, 200, 80))
-	end
+	p:SetAttribute("GridX", b.x)
+	p:SetAttribute("GridY", b.y)
+	p:SetAttribute("GridZ", b.z)
+	p:SetAttribute("BlockId", b.id)
+	p:SetAttribute("Mut", b.mut)
+	p:SetAttribute("Paint", b.paint)
 	return p
+end
+
+-- Legs reach far below their block, so shots at the shin need something to hit.
+local function shinPart(p: BasePart, id: number, key: number, cell: number)
+	local shin = Instance.new("Part")
+	shin.Name = "Shin"
+	shin.Transparency = 1
+	shin.CastShadow = false
+	shin.CanCollide = false
+	shin.CanTouch = false
+	shin.Massless = true
+	shin.Size = Vector3.new(cell * 1.1, cell * 2.7, cell * 1.2)
+	shin.CFrame = p.CFrame * CFrame.new(0, -cell * 1.6, 0)
+	shin.CollisionGroup = "MechParts"
+	shin:SetAttribute("MechId", id)
+	shin:SetAttribute("Key", key)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = p
+	w.Part1 = shin
+	w.Parent = shin
+	shin.Parent = p
 end
 
 local function dominantDef(graph: MechGraph.Graph): (number, number)
@@ -285,40 +202,6 @@ function Mechs.recompute(m: Mech)
 	end
 end
 
-local function makePlate(m: Mech)
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "Plate"
-	bb.Size = UDim2.fromOffset(150, 40)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, m.cell * (if m.isBoss then 9 else 4.5), 0)
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = if m.isBoss then 700 else 200
-	bb.LightInfluence = 0
-	local color = TEAM_COLORS[m.team] or Color3.new(1, 1, 1)
-	local name = Instance.new("TextLabel")
-	name.BackgroundTransparency = 1
-	name.Size = UDim2.new(1, 0, 0, 22)
-	name.Font = Enum.Font.GothamBold
-	name.TextScaled = true
-	name.TextColor3 = color
-	name.TextStrokeTransparency = 0.3
-	name.Text = if m.isBoss then m.name else m.pilot
-	name.Parent = bb
-	local back = Instance.new("Frame")
-	back.Size = UDim2.new(1, 0, 0, 8)
-	back.Position = UDim2.fromOffset(0, 26)
-	back.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
-	back.BorderSizePixel = 0
-	back.Parent = bb
-	local bar = Instance.new("Frame")
-	bar.Size = UDim2.fromScale(1, 1)
-	bar.BackgroundColor3 = color
-	bar.BorderSizePixel = 0
-	bar.Parent = back
-	bb.Parent = m.root
-	m.plate = bb
-	m.bar = bar
-end
-
 -- 0..1 "health": the lower of core hp and blocks left above the death line.
 function Mechs.health(m: Mech): number
 	local g = m.graph
@@ -334,10 +217,8 @@ function Mechs.health(m: Mech): number
 end
 
 local function updateBar(m: Mech)
-	local bar = m.bar
-	if bar then
-		bar.Size = UDim2.fromScale(Mechs.health(m), 1)
-	end
+	m.model:SetAttribute("Health", math.floor(Mechs.health(m) * 100 + 0.5) / 100)
+	m.model:SetAttribute("Left", m.graph.stats.count)
 end
 
 function Mechs.spawn(spec: SpawnSpec): Mech?
@@ -375,6 +256,9 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 			parts[k] = p
 			blocks[k] = b
 			baseColor[k] = p.Color
+			if b.id == "leg" then
+				shinPart(p, id, k, cell)
+			end
 			if k == rootKey then
 				rootPart = p
 			end
@@ -401,6 +285,22 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 		p.Parent = model
 	end
 	model.PrimaryPart = root
+	local count = 0
+	for _ in parts do
+		count += 1
+	end
+	model:SetAttribute("Id", id)
+	model:SetAttribute("Blocks", count)
+	model:SetAttribute("Left", count)
+	model:SetAttribute("Kit", spec.name)
+	model:SetAttribute("Pilot", spec.pilot)
+	model:SetAttribute("Team", spec.team)
+	model:SetAttribute("Bot", spec.isBot)
+	model:SetAttribute("Dummy", spec.isDummy == true)
+	model:SetAttribute("Boss", spec.isBoss == true)
+	model:SetAttribute("Owner", if spec.owner then spec.owner.UserId else 0)
+	model:SetAttribute("Cell", cell)
+	model:SetAttribute("Health", 1)
 	local rootAtt = Instance.new("Attachment")
 	rootAtt.Name = "RootAtt"
 	rootAtt.Parent = root
@@ -455,8 +355,6 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 		spawnedAt = spec.now,
 		lastAttacker = nil,
 		rayParams = rp,
-		plate = nil,
-		bar = nil,
 		tag = nil,
 		initialPropulsion = graph.stats.propulsion,
 		initialWeapons = #graph.stats.weapons,
@@ -504,7 +402,6 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 	end
 	Mechs.recompute(m)
 	m.boostCharges = math.max(1, m.params.boostCharges)
-	makePlate(m)
 	model.Parent = World.MechFolder
 	if not root.Anchored then
 		pcall(function()
@@ -571,6 +468,10 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 				p:SetAttribute("MechId", nil)
 				p.CollisionGroup = "Debris"
 				p.CanQuery = false
+				local shin = p:FindFirstChild("Shin")
+				if shin then
+					shin:Destroy()
+				end
 				p.Parent = cm
 				sum += p.Position
 				n += 1
@@ -587,6 +488,12 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 		end
 		local f = first
 		if f and n > 0 then
+			-- Whole limbs lie around long enough to be picked up and swung.
+			local limb = n >= 3 and not m.isBoss
+			cm.PrimaryPart = f
+			if limb then
+				cm:SetAttribute("Limb", n)
+			end
 			cm.Parent = World.DebrisFolder
 			for _, d in cm:GetDescendants() do
 				if d:IsA("BasePart") then
@@ -602,8 +509,16 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 			local kick = if m.isBoss then 14 else 22
 			f.AssemblyLinearVelocity = rootVel + away.Unit * kick + Vector3.new(0, 26, 0)
 			f.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-3, 3), rng:NextNumber(-3, 3), rng:NextNumber(-3, 3))
-			Debris:AddItem(cm, 6)
-			FxBus.emit({ "shed", center, n })
+			task.delay(if limb then 16 else 6, function()
+				if cm:GetAttribute("HeldBy") == nil then
+					cm:Destroy()
+				end
+			end)
+			FxBus.emit({ "shed", center, n, m.id })
+			local a = m.lastAttacker
+			if a and a.owner and n >= 3 and m.alive then
+				FxBus.to(a.owner, { "shear", center, n, m.id })
+			end
 		else
 			cm:Destroy()
 		end
@@ -619,10 +534,6 @@ function Mechs.kill(m: Mech, killer: Mech?)
 	local pos = m.root.Position
 	FxBus.emit({ "boom", pos, m.cell * (if m.isBoss then 10 else 4) })
 	FxBus.emit({ "snd", "boom", pos })
-	if m.plate then
-		m.plate:Destroy()
-		m.plate = nil
-	end
 	-- Wreck: a few loose pieces fly, the rest stays welded as one hulk.
 	local loose: { number } = {}
 	for k in m.parts do
@@ -648,8 +559,8 @@ function Mechs.kill(m: Mech, killer: Mech?)
 			d.CanQuery = false
 			d.Anchored = false
 			d:SetAttribute("MechId", nil)
-			if d.Name ~= "Tip" and d.Name ~= "Glow" and d.Name ~= "Visor" then
-				d.Color = d.Color:Lerp(Color3.fromRGB(30, 26, 24), 0.6)
+			if d:GetAttribute("BlockId") then
+				d:SetAttribute("Hp", 0.2)
 			end
 		end
 	end
@@ -711,8 +622,7 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 		Mechs.recompute(m)
 	elseif p then
 		local frac = math.clamp(node.hp / node.maxHp, 0, 1)
-		local base = m.baseColor[key] or p.Color
-		p.Color = base:Lerp(Color3.fromRGB(40, 30, 26), (1 - frac) * 0.7)
+		p:SetAttribute("Hp", math.floor(frac * 20) / 20)
 	end
 	updateBar(m)
 	if m.graph.rootKey == nil or MechGraph.isDead(m.graph, Config.Match.DeathFraction) then
@@ -790,15 +700,15 @@ end
 local function report(m: Mech, victim: Mech, pos: Vector3, amount: number, broke: boolean, from: Vector3)
 	local o = m.owner
 	if o then
-		FxBus.to(o, { "hm", pos, math.floor(amount + 0.5), broke })
+		FxBus.to(o, { "hm", pos, math.floor(amount + 0.5), broke, victim.id })
 	end
 	local vo = victim.owner
 	if vo then
-		FxBus.to(vo, { "hurt", from })
+		FxBus.to(vo, { "hurt", from, math.floor(amount + 0.5) })
 	end
 end
 
-local function hitscan(m: Mech, origin: Vector3, target: Vector3, def: Config.BlockDef, mutDmg: number)
+local function hitscan(m: Mech, key: number, origin: Vector3, target: Vector3, def: Config.BlockDef, mutDmg: number)
 	local range = def.range or 200
 	local dir = target - origin
 	if dir.Magnitude < 0.1 then
@@ -820,12 +730,15 @@ local function hitscan(m: Mech, origin: Vector3, target: Vector3, def: Config.Bl
 		hitPos,
 		if isRail then Color3.fromRGB(120, 220, 255) else Color3.fromRGB(255, 210, 90),
 		if isRail then 0.6 else 0.25,
+		m.id,
+		key,
+		def.id,
 	})
 	if result then
-		local victim, key = Mechs.fromPart(result.Instance)
-		if victim and key and victim.alive and Mechs.canDamage(m, victim) then
+		local victim, struck = Mechs.fromPart(result.Instance)
+		if victim and struck and victim.alive and Mechs.canDamage(m, victim) then
 			local amount = (def.dmg or 10) * mutDmg * m.damageMult
-			local broke = Mechs.damage(victim, key, amount, m, hitPos)
+			local broke = Mechs.damage(victim, struck, amount, m, hitPos)
 			report(m, victim, hitPos, amount, broke, origin)
 		else
 			FxBus.emit({ "spark", hitPos })
@@ -833,7 +746,7 @@ local function hitscan(m: Mech, origin: Vector3, target: Vector3, def: Config.Bl
 	end
 end
 
-local function lob(m: Mech, origin: Vector3, aim: Vector3, def: Config.BlockDef, mutDmg: number)
+local function lob(m: Mech, key: number, origin: Vector3, aim: Vector3, def: Config.BlockDef, mutDmg: number)
 	local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
 	local range = def.range or 180
 	local target = aim
@@ -843,7 +756,7 @@ local function lob(m: Mech, origin: Vector3, aim: Vector3, def: Config.BlockDef,
 		target = if down then down.Position else Vector3.new(p.X, 0, p.Z)
 	end
 	local flight = 0.55 + math.min(flat.Magnitude, range) / 240
-	FxBus.emit({ "lob", origin, target, flight })
+	FxBus.emit({ "lob", origin, target, flight, m.id, key })
 	local radius = def.splash or 2
 	local amount = (def.dmg or 40) * mutDmg * m.damageMult
 	task.delay(flight, function()
@@ -863,7 +776,7 @@ local function lob(m: Mech, origin: Vector3, aim: Vector3, def: Config.BlockDef,
 	end)
 end
 
-local function arc(m: Mech, origin: Vector3, def: Config.BlockDef, mutDmg: number): boolean
+local function arc(m: Mech, key: number, origin: Vector3, def: Config.BlockDef, mutDmg: number): boolean
 	local range = def.range or 70
 	local first = Mechs.nearestEnemy(m, range)
 	if first == nil then
@@ -888,7 +801,7 @@ local function arc(m: Mech, origin: Vector3, def: Config.BlockDef, mutDmg: numbe
 		if bk then
 			local p = v.parts[bk]
 			local pos = p.Position
-			FxBus.emit({ "zap", from, pos })
+			FxBus.emit({ "zap", from, pos, if i == 1 then m.id else 0, key })
 			local dealt = amount * (if i == 1 then 1 else 0.6)
 			local broke = Mechs.damage(v, bk, dealt, m, pos)
 			report(m, v, pos, dealt, broke, origin)
@@ -962,17 +875,16 @@ local function fireWeapons(m: Mech, now: number)
 					local mut = if node.mut then Config.Mutations[node.mut] else nil
 					local rate = (if mut then mut.fireRate else 1) * (m.logicMult[k] or 1)
 					local mutDmg = if mut then mut.dmg else 1
-					local tip = part:FindFirstChild("Tip")
-					local origin = if tip and tip:IsA("BasePart") then tip.Position else part.Position
+					local origin = (part.CFrame * CFrame.new(0, 0, -m.cell * 0.9)).Position
 					local fired = false
 					if def.id == "arc" then
-						fired = arc(m, origin, def, mutDmg)
+						fired = arc(m, k, origin, def, mutDmg)
 					elseif aim then
 						fired = true
 						if def.id == "mortar" then
-							lob(m, origin, aim, def, mutDmg)
+							lob(m, k, origin, aim, def, mutDmg)
 						else
-							hitscan(m, origin, aim, def, mutDmg)
+							hitscan(m, k, origin, aim, def, mutDmg)
 						end
 					end
 					if fired then
@@ -1014,9 +926,6 @@ local function physics(m: Mech, now: number)
 					grounded += 1
 					local h = pos.Y - hit.Position.Y
 					local t = target
-					if p.gait > 0 then
-						t += p.gait * math.sin(now * 9 + key * 0.7)
-					end
 					local v = root:GetVelocityAtPosition(pos).Y
 					local f = mi * g + k * (t - h) - c * v
 					vf.Force = Vector3.new(0, math.clamp(f, 0, 4 * mi * g), 0)
@@ -1088,16 +997,7 @@ local function physics(m: Mech, now: number)
 			m.boostCharges -= 1
 			m.boostUntil = now + Config.Drive.BoostSeconds
 			m.boostRecharge = math.max(m.boostRecharge, now + Config.Drive.BoostCooldown)
-			FxBus.emit({ "snd", "boost", root.Position })
-			for key, node in m.graph.nodes do
-				if node.kind == "booster" then
-					local part = m.parts[key]
-					local flame = if part then part:FindFirstChild("Flame", true) else nil
-					if flame and flame:IsA("ParticleEmitter") then
-						flame:Emit(18)
-					end
-				end
-			end
+			FxBus.emit({ "dash", root.Position, m.id })
 		end
 	end
 	if m.boostCharges < math.max(1, p.boostCharges) and now >= m.boostRecharge then

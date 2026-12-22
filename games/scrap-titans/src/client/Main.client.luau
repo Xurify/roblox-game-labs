@@ -19,6 +19,7 @@ local CameraDrive = require(script.Parent.CameraDrive)
 local Fx = require(script.Parent.Fx)
 local GarageUI = require(script.Parent.GarageUI)
 local HudUI = require(script.Parent.HudUI)
+local Rig = require(script.Parent.Mech.Rig)
 local Scene = require(script.Parent.Scene)
 local TesterUI = require(script.Parent.TesterUI)
 
@@ -37,8 +38,12 @@ local function sendAction(action: string, payload: { [string]: any }?)
 end
 
 task.spawn(Scene.start)
-Fx.init(gui, CameraDrive.shake, CameraDrive.flashHitmarker)
-CameraDrive.init(gui, driveRemote)
+task.spawn(Rig.start)
+Fx.init(gui, CameraDrive.shake, function() end)
+CameraDrive.init(driveRemote)
+CameraDrive.OnGrab = function()
+	sendAction("grab")
+end
 GarageUI.init(gui, sendAction)
 HudUI.init(gui, sendAction, TesterUI.toggle)
 TesterUI.init(gui, testerRemote)
@@ -61,7 +66,11 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 	if topic == "mode" then
 		local mode = tostring(payload.mode or "hub")
 		local mechId = if type(payload.mech) == "number" then payload.mech :: number else nil
-		CameraDrive.setMode(mode, mechId, nil)
+		CameraDrive.setMode(mode, mechId)
+		player:SetAttribute("Team", payload.team)
+		if typeof(payload.at) == "Vector3" then
+			Scene.setCenter(payload.at :: Vector3)
+		end
 		GarageUI.setVisible(mode == "garage")
 		HudUI.setMode(mode)
 	elseif topic == "profile" then

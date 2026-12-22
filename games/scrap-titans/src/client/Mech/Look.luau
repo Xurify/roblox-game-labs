@@ -1,0 +1,344 @@
+--!strict
+-- Decides which sculpted parts dress each build block, and in which paint.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Defs = require(ReplicatedStorage.Shared.Defs)
+local Art = require(script.Parent.Parent.Art)
+local Parts = require(script.Parent.Parts)
+
+export type Block = { x: number, y: number, z: number, id: string, mut: string?, paint: string? }
+export type Scheme = { main: Color3, second: Color3, gun: Color3, eye: Color3, head: string }
+export type Piece = {
+	key: number, -- index of the block in the list handed in
+	name: string,
+	cf: CFrame, -- from the block centre
+	tint: Color3,
+	scale: number,
+	group: string, -- torso | hips | armL | armR | head | thigh | shin | foot | spin
+	side: number,
+	glow: boolean,
+	shell: boolean, -- swapped for bare frame when badly damaged
+}
+
+type Extra = { scale: number?, group: string?, tint: Color3?, glow: boolean?, shell: boolean? }
+
+local Look = {}
+
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+local GUN = rgb(98, 106, 120)
+local LIGHTGUN = rgb(150, 158, 170)
+
+local KITS: { [string]: { Color3 | string } } = {
+	Scrapper = { Art.Yellow, Art.White, "A" },
+	Longshot = { rgb(48, 108, 222), Art.White, "B" },
+	Bruiser = { Art.Red, rgb(214, 204, 184), "C" },
+	Bulwark = { rgb(92, 150, 84), rgb(222, 214, 190), "C" },
+	Skirmisher = { rgb(255, 140, 50), Art.White, "A" },
+	Crawler = { rgb(150, 124, 84), rgb(212, 196, 160), "B" },
+	Shellback = { rgb(70, 140, 130), rgb(214, 210, 190), "C" },
+	Ironclad = { rgb(120, 120, 134), rgb(228, 190, 90), "C" },
+	Stormcoil = { rgb(126, 84, 190), Art.White, "A" },
+	Glider = { rgb(80, 190, 214), Art.White, "B" },
+	Strider = { rgb(210, 96, 60), rgb(230, 220, 200), "B" },
+}
+local HEADS = { "A", "B", "C" }
+
+-- side: "own" | "ally" | "foe" | "none"
+function Look.scheme(name: string, side: string): Scheme
+	local kit = KITS[name]
+	local seed = 0
+	for i = 1, #name do
+		seed = (seed * 31 + string.byte(name, i)) % 9973
+	end
+	local head = if kit then kit[3] :: string else HEADS[seed % 3 + 1]
+	if side == "foe" then
+		return {
+			main = rgb(226, 48, 40),
+			second = rgb(74, 78, 92),
+			gun = rgb(70, 72, 84),
+			eye = rgb(255, 128, 20),
+			head = head,
+		}
+	elseif side == "ally" then
+		return { main = rgb(44, 104, 224), second = rgb(232, 230, 224), gun = GUN, eye = rgb(70, 230, 255), head = head }
+	end
+	local list = { "Scrapper", "Longshot", "Bulwark", "Skirmisher", "Shellback", "Stormcoil", "Glider", "Strider" }
+	local k = kit or KITS[list[seed % #list + 1]]
+	return { main = k[1] :: Color3, second = k[2] :: Color3, gun = GUN, eye = rgb(70, 230, 255), head = head }
+end
+
+local MAIN: { [string]: boolean } = {
+	intake = true,
+	pauldron = true,
+	crest = true,
+	hipball = true,
+	shin = true,
+	guard = true,
+	plate = true,
+	bulwark = true,
+	tread = true,
+	fork = true,
+	hover = true,
+	booster = true,
+}
+local DARKS: { [string]: boolean } = { frame = true, thigh = true, foot = true, belly = true, core = true }
+local SIDED: { [string]: boolean } = {
+	intake = true,
+	flank = true,
+	pauldron = true,
+	crest = true,
+	forearm = true,
+	guard = true,
+	hipball = true,
+	tread = true,
+	nose = true,
+	wheel = true,
+	fork = true,
+	booster = true,
+}
+Look.Sided = SIDED
+
+local function k3(x: number, y: number, z: number): string
+	return x .. "," .. y .. "," .. z
+end
+
+function Look.pieces(blocks: { Block }, scheme: Scheme): { Piece }
+	local at: { [string]: Block } = {}
+	local cx, cy, cz = 0, 2, 0
+	for _, b in blocks do
+		at[k3(b.x, b.y, b.z)] = b
+		if b.id == "cockpit" then
+			cx, cy, cz = b.x, b.y, b.z
+		end
+	end
+	local function has(x: number, y: number, z: number): boolean
+		return at[k3(x, y, z)] ~= nil
+	end
+	-- An arm swings only when its sole tie to the body is the shoulder joint.
+	local arm = { [1] = has(cx + 2, cy, cz), [-1] = has(cx - 2, cy, cz) }
+	for _, b in blocks do
+		local dx = b.x - cx
+		if math.abs(dx) == 2 and not (b.y == cy and b.z == cz) and b.y >= cy - 1 then
+			arm[math.sign(dx)] = false
+		end
+	end
+	local out: { Piece } = {}
+	for i, b in blocks do
+		local dx, dy, dz = b.x - cx, b.y - cy, b.z - cz
+		local ax = math.abs(dx)
+		local side = if dx < 0 then -1 else 1
+		local def = Defs.get(b.id)
+		local kind = if def then def.kind else "frame"
+		local group = "torso"
+		if ax >= 2 and dy >= -1 and arm[side] then
+			group = if side > 0 then "armR" else "armL"
+		elseif dy <= -2 then
+			group = "hips"
+		end
+		local tintOver: Color3? = nil
+		if b.mut or (b.paint and b.paint ~= "stock" and b.paint ~= "hazard") then
+			tintOver = (Defs.look(b.id, b.mut :: string?, b.paint :: string?))
+		end
+		local function put(name: string, cf: CFrame?, extra: Extra?)
+			local e: Extra = extra or {}
+			local file = if SIDED[name] and side < 0 then name .. "L" else name
+			local tint = e.tint
+				or (if tintOver and not DARKS[name] then tintOver else nil)
+				or (if MAIN[name] then scheme.main elseif DARKS[name] then scheme.gun else scheme.second)
+			table.insert(out, {
+				key = i,
+				name = file,
+				cf = cf or CFrame.identity,
+				tint = tint,
+				scale = e.scale or 1,
+				group = e.group or group,
+				side = side,
+				glow = e.glow == true,
+				shell = e.shell == true,
+			})
+		end
+		local BACK = CFrame.Angles(0, math.pi, 0)
+		if kind == "cockpit" then
+			put("core")
+			put("reactor", nil, { glow = true, tint = scheme.eye })
+			if not has(b.x, b.y + 1, b.z) then
+				local lift = CFrame.new(0, 1.85, -0.1)
+				put("head" .. scheme.head, lift, { group = "head", tint = tintOver or scheme.main })
+				put("eye" .. scheme.head, lift, { group = "head", glow = true, tint = scheme.eye })
+			end
+		elseif kind == "frame" or kind == "armor" then
+			local size = if b.id == "bulwark" then 1.13 elseif b.id == "plate" then 1.06 else 1
+			local front, back = has(b.x, b.y, b.z - 1), has(b.x, b.y, b.z + 1)
+			local name = if b.id == "frame" then "guard" else b.id
+			local cf: CFrame? = nil
+			local solid = true
+			if ax == 2 and dy == 0 and dz == 0 then
+				name, solid, size = "joint", false, 1
+			elseif ax == 3 and dy == 0 and dz == 0 then
+				name = "pauldron"
+			elseif ax == 3 and dy == -1 and dz == 0 and not has(b.x, b.y - 1, b.z) then
+				name = "forearm"
+			elseif dy == 1 and ax == 3 and dz == 0 then
+				name, cf = "crest", CFrame.new(0, -0.3, 0)
+			elseif ax <= 1 and dz < 0 and not front then
+				if dy == 0 then
+					name = if ax == 0 then "hatch" else "intake"
+				elseif dy == -1 then
+					name = if ax == 0 then "belly" else "flank"
+				elseif dy == -2 then
+					name = "skirt"
+				end
+			elseif ax <= 1 and dz > 0 and not back then
+				if dy == 0 or dy == -1 then
+					name = "pack"
+				elseif dy == -2 then
+					name, cf = "skirt", BACK
+				end
+			elseif ax <= 1 and dy == 1 then
+				name = "collar"
+			elseif dz == 0 and ax <= 1 then
+				if dy == 0 then
+					name = "trap"
+				elseif dy == -1 then
+					name, solid = "frame", false
+				elseif dy == -2 and ax == 0 then
+					name = "pelvis"
+				end
+			end
+			put(name, cf, { scale = size, shell = solid, tint = if name == "joint" then Color3.new(1, 1, 1) else nil })
+		elseif kind == "leg" then
+			put("hipball", nil, { shell = true })
+			put("thigh", nil, { group = "thigh", shell = true })
+			put("shin", nil, { group = "shin", shell = true })
+			put("foot", nil, { group = "foot" })
+		elseif kind == "wheel" then
+			if b.id == "tread" then
+				put("tread")
+				if not has(b.x, b.y, b.z - 1) then
+					put("nose", CFrame.new(0, 0, -1), { tint = scheme.gun })
+				end
+				if not has(b.x, b.y, b.z + 1) then
+					put(
+						"nose",
+						CFrame.new(0, 0, 1) * CFrame.new(0, 0, 0) * CFrame.Angles(0, math.pi, 0),
+						{ tint = scheme.gun }
+					)
+				end
+			else
+				put("fork")
+				put("wheel", CFrame.new(0.35 * side, -0.4, 0), { group = "spin" })
+			end
+		elseif kind == "hover" then
+			put("hover")
+			put("hoverglow", nil, { glow = true, tint = scheme.eye })
+		elseif kind == "booster" then
+			put("booster")
+		elseif kind == "weapon" then
+			local lift = CFrame.new(0, if dy == 1 then 0.25 elseif ax >= 3 then -0.1 else 0, 0)
+			put(b.id, lift, { tint = tintOver or LIGHTGUN })
+			if b.id == "rail" then
+				put("railglow", lift, { glow = true, tint = tintOver or rgb(90, 220, 255) })
+			elseif b.id == "arc" then
+				put("arcglow", lift, { glow = true, tint = tintOver or rgb(170, 130, 255) })
+			end
+		elseif kind == "logic" then
+			put(b.id)
+		elseif kind == "joint" then
+			put("bossjoint", nil, { scale = 2, tint = Color3.new(1, 1, 1) })
+		elseif kind == "core" then
+			put("core", nil, { scale = 2.2, tint = rgb(120, 116, 124) })
+			put("reactor", nil, { scale = 2.4, glow = true, tint = rgb(255, 150, 40) })
+		elseif kind == "cannon" then
+			put("bosscannon", nil, { scale = 2.05, tint = rgb(120, 108, 112) })
+		end
+		if b.id == "boss_armor" then
+			table.remove(out)
+			local top, ahead = has(b.x, b.y + 1, b.z), has(b.x, b.y, b.z - 1)
+			local rust = (b.x * 7 + b.y * 13 + b.z * 5) % 5
+			local tint = if rust == 0 then rgb(196, 92, 52) elseif rust < 3 then rgb(170, 62, 48) else rgb(142, 122, 118)
+			if not top then
+				put("bosscap", nil, { scale = 2.05, tint = tint })
+			elseif not ahead and rust ~= 3 then
+				put("bosschest", nil, { scale = 2.02, tint = tint })
+			else
+				put("bosshull", nil, { scale = 2.03, tint = tint })
+			end
+		end
+	end
+	return out
+end
+
+-- Two-bone leg: hip and ankle in, frames for thigh, shin and foot out. `look` is the knee direction.
+local THIGH, SHIN, ANKLE = 3.3, 3.5, 0.92
+Look.Ankle = ANKLE
+Look.Reach = THIGH + SHIN - 0.05
+function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3): (CFrame, CFrame)
+	local d = ankle - hip
+	local len = math.clamp(d.Magnitude, 0.6, THIGH + SHIN - 0.02)
+	local dir = if d.Magnitude > 0.01 then d.Unit else -Vector3.yAxis
+	local a = (THIGH * THIGH - SHIN * SHIN + len * len) / (2 * len)
+	local h = math.sqrt(math.max(0, THIGH * THIGH - a * a))
+	local out = look - dir * look:Dot(dir)
+	out = if out.Magnitude > 0.01 then out.Unit else Vector3.zAxis
+	local knee = hip + dir * a + out * h
+	local foot = hip + dir * len
+	local function frame(from: Vector3, to: Vector3): CFrame
+		local up = (from - to).Unit
+		local right = look:Cross(up)
+		right = if right.Magnitude > 0.01 then right.Unit else Vector3.xAxis
+		return CFrame.fromMatrix(from, right, up, right:Cross(up))
+	end
+	return frame(hip, knee), frame(knee, foot)
+end
+
+-- A still model for cards and menus, standing at the origin and facing -Z.
+function Look.statue(blocks: { Block }, scheme: Scheme, pose: number?): Model
+	local model = Instance.new("Model")
+	local minY, core = math.huge, Vector3.new(0, 4, 0)
+	local legs = false
+	for _, b in blocks do
+		minY = math.min(minY, b.y)
+		if b.id == "leg" then
+			legs = true
+		end
+		if b.id == "cockpit" then
+			core = Vector3.new(b.x, b.y, b.z) * 2
+		end
+	end
+	local floor = minY * 2 - (if legs then 5.9 else 2.2)
+	local base = CFrame.new(0, -floor, 0)
+	for _, p in Look.pieces(blocks, scheme) do
+		local t = Parts.get(p.name)
+		if t then
+			local b = blocks[p.key]
+			local cell = CFrame.new(Vector3.new(b.x, b.y, b.z) * 2)
+			local cf = base * cell * p.cf
+			if p.group == "thigh" or p.group == "shin" or p.group == "foot" then
+				local hip = (base * cell).Position
+				local stance = (pose or 0.7) * p.side
+				local ankle = Vector3.new(hip.X + 0.7 * p.side, ANKLE, hip.Z - stance)
+				local thigh, shin = Look.leg(hip, ankle, Vector3.new(0.12 * p.side, 0, -1).Unit)
+				cf = if p.group == "thigh"
+					then thigh
+					elseif p.group == "shin" then shin
+					else CFrame.new(ankle) * CFrame.Angles(0, -0.12 * p.side, 0)
+			elseif p.group == "armL" or p.group == "armR" then
+				local pivot = base * CFrame.new(core + Vector3.new(4 * p.side, 0, 0))
+				cf = pivot * CFrame.Angles(if p.side > 0 then 0.35 else 0.1, 0, 0.05 * p.side) * pivot:ToObjectSpace(cf)
+			end
+			local part = t:Clone()
+			part.Size = t.Size * p.scale
+			part.Color = p.tint
+			if p.glow then
+				part.Material = Enum.Material.Neon
+			end
+			part.CFrame = cf * CFrame.new(((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * p.scale)
+			part.Anchored = true
+			part.Parent = model
+		end
+	end
+	return model
+end
+
+return Look
