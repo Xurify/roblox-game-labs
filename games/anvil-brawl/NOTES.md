@@ -16,12 +16,12 @@ forgers in physics arenas. Always-on co-op waves with bot allies mean the queue 
 1. **Snap socket**: a grid cell adjacent to the built structure; only sockets glow, so every tap is legal-or-obvious.
 2. **Budget bar**: Weight/Power meters that turn red before the player can save an illegal build.
 3. **Hit-stop**: 60 ms freeze of the weapon pose + camera kick on a confirmed hit.
-4. **Telegraph**: red ground ring 1.1 s before a boss slam; dodge window is the whole ring time.
+4. **Telegraph**: a filled hot pink disc before a boss slam; a white ring closes on its middle and the blow lands when it gets there. Nothing else in the game is that pink, and the floor seams go dark while a boss is up.
 5. **Wind-up / strike / recovery**: three swing phases; damage resolves at strike, cooldown covers recovery.
 6. **Knockback curve**: hammer weight → launch speed; springs multiply it, so builds feel different.
 7. **Unbanked loot**: run scrap at risk until a checkpoint (every 5 waves) or Bank & Leave.
 8. **Pity timer**: guaranteed rare mutation after 20 tempers without one.
-9. **Rubber-banding**: bot allies scale damage down when the human lags behind and up when the squad is losing.
+9. **The finishing is yours**: allies hurt a golem freely but stop short of the last blow once they have taken about half of the wave (`Combat.allyBlow`).
 10. **Rookie bracket**: first 5 duels pit you against bots at 80% budget.
 11. **Ghost guide**: translucent target cell + highlighted palette part for the next placement.
 12. **Royalty trickle**: scrap paid to the author whenever someone (or a bot) equips their shared blueprint.
@@ -50,6 +50,13 @@ forgers in physics arenas. Always-on co-op waves with bot allies mean the queue 
 
 ## Decisions
 - A rookie's first five duel rivals never swing much harder than the player's own weapon (`Arenas.startDuel`).
+- The pit hunts you: one foe in wave 1, two in waves 2 and 3, three from wave 4 always go for a player (`Combat.hunters`), and from wave 4 they bite 1.75 times harder. Standing still is a choice you pay for.
+- Allies keep about 6 studs from the player and come at a foe from its far side.
+- After each lost duel the first rival rests longer between blows (up to 2.2 times), until the first win.
+- The guided first visit to the pit (two waves or fewer) is not stored as a best. The first real plaque says "Your first mark. Now beat it".
+- The Big Bell's scale was cut so that a good swing with a first-session weapon can ring it: the spec asks for that now.
+- Fighters separate by value: you light with a cyan ring, allies dark with a sash, bosses pale. Bodies and lanterns near the lens turn to glass.
+- The exit pad no longer ends a duel you are standing in.
 - Overkill never shows as damage: the tally is clamped before `TakeDamage`.
 
 ## Status

@@ -9,9 +9,10 @@
 1. Press **Light the forge**. You stand in the crater with three dummies ahead.
 2. Swing (left click or `F`) until all three fall. The goal changes to the forge.
 3. Press `B`. Pick the hammer head, then the rocket: the glowing socket shows where. Press **Forge it**.
-4. You drop into the pit with two bot smiths. Hold `Shift`, aim at a pile, let go. A plate stamps "3 in one blow".
+4. You drop into the pit with two bot smiths. At least one golem always comes for you. Hold `Shift`, aim at a pile, let go. A plate stamps "3 in one blow".
 5. Press `C` to cash out, or let a golem flatten you. The plaque shows the wave, what hurt you most, what you kept and what the next wave pays.
-6. Press `E` to go again, or `R` for the Big Bell. Swing when the lamp is in the middle. The plaque says which part gave you the metres.
+6. Press `E` to go again, or `R` for the Big Bell. Swing when the lamp is in the middle; it stops where you hit it. The plaque says which part gave you the metres and which one to change. Change it, swing well, and the bell rings.
+7. The boss is wave 5. A pink disc on the floor means leave: the blow lands when the white ring reaches its middle.
 
 ## 3. Retention hooks (tester panel: `F2` or the edge tab)
 | Horizon | Hook | Button | You see |
