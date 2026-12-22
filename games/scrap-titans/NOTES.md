@@ -50,3 +50,9 @@
 - Scenery: `Crush` tramples cars, barriers and tyres within 3.7 cells of a mech's middle. Everything else is a plain box; `wayRound` in `Mechs.luau` slides a mech along it after 1 s of pushing without headway.
 - `src/first/Lid.client.luau` draws the logo and the button before anything else has loaded. `Title.luau` takes over when the yard is ready.
 - The aim ray starts level with your own mech (`aimPoint`). Before, an ally between it and the camera could turn the mech round.
+
+## Not yet seen in a run (22 Dec, 13:32)
+
+- Studio was signed out of its Roblox account at about 13:26, so no run reached play after that. The owner has to sign in again.
+- Written and passing `check.sh`, but never played: throwing a limb with E (`Club.throw`, `Config.Club.Throw*`), bots taking a loose arm (`Bots.arm`, `Brain.wantsLimb`), the lower chase camera, the larger ARMOUR, DASH and raid labels, the smaller fight banners.
+- First thing to look at: a throw at 30 to 80 studs, a rival taking your arm after the first bite, and whether the lower camera lets an ally block the view.

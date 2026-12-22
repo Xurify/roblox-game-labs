@@ -7,7 +7,7 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 ## The loop
 1. **Pick a machine** (Scrapper, Longshot or Bruiser). You are in a 5 v 5 with bots in seconds. First to 6 wrecks.
 2. **Tear parts off.** Damage is local. Cut a joint and everything past it drops as real debris, and the mech loses that weight, that gun and that leg.
-3. **Swing what fell.** A magnet hand pulls a loose limb into your fist (E, or the button). Fire near a foe to club them with it.
+3. **Swing what fell.** A magnet hand pulls a loose limb into your fist (E, or the button). Fire near a foe to club them with it, or press E again to throw it. Rivals can pick up your lost arm and swing it at you.
 4. **Read the wreck.** The server books every point of damage by zone. The page shows what went first and the share it took.
 5. **Brace it, rematch.** One yellow button fits a legal part where you broke, then turns into REMATCH with the score between you and that pilot.
 

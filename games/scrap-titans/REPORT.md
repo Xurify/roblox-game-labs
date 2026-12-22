@@ -10,7 +10,7 @@
 1. **0 s.** Press Play. The logo and OPEN THE BOX are there at once, and the box lid lifts off the yard when it has loaded (8 s on a busy test machine). Output prints `[Scrap Titans] server ready` and `client ready`.
 2. **Then.** Press the button and pick one of the three box-art machines. You drop into a 5 v 5 with bots. TEAR THEM APART means go.
 3. **First 40 s.** Drive with WASD, aim with the mouse, hold left mouse. Shoot one arm until it falls off. It lands on the ground as a real limb. About 20 s in, a rival takes one of yours. That blow is staged, once, in the first fight only.
-4. **Then.** Walk to a fallen limb and press E. The magnet pulls it into your right fist, outlined in yellow. Get close and fire: you swing it. CLUBBED! means it landed.
+4. **Then.** Walk to a fallen limb and press E. The magnet pulls it into your right fist, outlined in yellow. Get close and fire: you swing it. CLUBBED! means it landed. Press E again to throw it instead; it drops where it lands. A rival can also pick up an arm you lost: its fist flashes red before it swings.
 5. **Fight end.** A paper diagram shows which part went first and the share of damage each part took. Press the yellow button to brace yours. The number stamps from old to new, then the same button becomes REMATCH with the score between you and that pilot.
 6. Press it. You are back in a fight about 10 s after the last one ended.
 
@@ -45,6 +45,8 @@ CHECK PASSED
 tests: 41 passed, 0 failed
 ```
 The full loop has been played by a driver with real key and mouse input in a hidden Studio: fight, wreck page, brace, rematch, second fight. Last wins 6-1, 5-3 and 3-1; one 0-6 loss, then a brace from 70 to 140 and a 6-0 rematch.
+
+Every run figure below comes from builds before 22 Dec 13:26. Throwing a limb, rivals taking your arm, the lower camera and the larger labels came later and have passed `check.sh` but not a run.
 
 ## 5. Scores
 - **First-minute clarity, 8.** One choice, then a fight. GRAB still has to be noticed.
