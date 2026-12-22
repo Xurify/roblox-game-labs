@@ -11,29 +11,41 @@ local Tailor = require(script.Parent.Tailor)
 local World = {}
 World.ready = false
 
+-- Seconds the engine needs to light the finished rooms; the title is up meanwhile.
+World.SETTLE = 4.5
+
 function World.start()
 	Atmos.install()
-	local jobs = { Shell.prepare, Hall.prepare, Tailor.prepare, Props.prepare, Gear.prepare }
-	local left = #jobs
+	-- Each part of the museum goes up as soon as it is cut, in this order, so the engine can start
+	-- working out the lamplight while the rest is still being made.
+	local jobs: { { prepare: () -> (), install: (() -> ())?, done: boolean } } = {
+		{ prepare = Shell.prepare, install = Shell.install, done = false },
+		{ prepare = Hall.prepare, install = Hall.install, done = false },
+		{ prepare = Props.prepare, install = Props.install, done = false },
+		{ prepare = Gear.prepare, install = Gear.install, done = false },
+		{ prepare = Tailor.prepare, done = false },
+	}
 	for _, job in jobs do
 		task.spawn(function()
 			local ok, err = pcall(function(): any
-				job()
+				job.prepare()
 				return nil
 			end)
 			if not ok then
 				warn("[Doppel Agents] scenery: " .. tostring(err))
 			end
-			left -= 1
+			job.done = true
 		end)
 	end
-	while left > 0 do
-		task.wait()
+	for _, job in jobs do
+		while not job.done do
+			task.wait()
+		end
+		if job.install then
+			job.install()
+		end
 	end
-	Shell.install()
-	Hall.install()
-	Props.install()
-	Gear.install()
+	task.wait(World.SETTLE)
 	World.ready = true
 end
 

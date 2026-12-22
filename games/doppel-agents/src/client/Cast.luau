@@ -632,6 +632,11 @@ function Cast.step(dt: number)
 	local camera = workspace.CurrentCamera
 	local eye = camera.CFrame
 	local now = os.clock()
+	local own = Players.LocalPlayer.Character
+	local me = own and own:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local sight = if me and camera.CameraType == Enum.CameraType.Custom
+		then me.Position - eye.Position
+		else V3(0, 0, 0.01)
 	for model, actor in actors do
 		if not model.Parent or not actor.root.Parent then
 			actors[model] = nil
@@ -651,6 +656,19 @@ function Cast.step(dt: number)
 		local mine = model == (Players.LocalPlayer.Character :: any)
 		local near = (eye.Position - (actor.root.Position + V3(0, 1, 0))).Magnitude
 		local ghost = if mine or near > 7 then 0 else math.clamp((7 - near) / 2.6, 0, 1)
+		-- Whoever stands between the lens and you turns to tracing paper.
+		if not mine and me and rel.Z < 0 then
+			local to = actor.root.Position - eye.Position
+			local along = to:Dot(sight.Unit)
+			if along < sight.Magnitude - 1.2 then
+				local off = (to - sight.Unit * along).Magnitude
+				ghost = math.max(ghost, math.clamp((3.4 - off) / 1.4, 0, 0.72))
+			end
+		end
+		ghost = (actor.ghost or 0) + (ghost - (actor.ghost or 0)) * math.min(1, dt * 9)
+		if ghost < 0.03 then
+			ghost = 0
+		end
 		if math.abs(ghost - (actor.ghost or 0)) > 0.04 or (ghost == 0 and (actor.ghost or 0) > 0) then
 			actor.ghost = ghost
 			for _, d in model:GetDescendants() do

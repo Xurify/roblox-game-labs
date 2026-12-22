@@ -13,6 +13,7 @@ local Sfx = require(Kit.Sfx)
 local P = require(script.Parent.Parent.Palette)
 local Cut = require(script.Parent.Cut)
 local Sounds = require(script.Parent.Sounds)
+local You = require(script.Parent.You)
 
 local Play = {}
 
@@ -99,6 +100,7 @@ function Play.create(cb: Callbacks): any
 	local touch = Cut.touch()
 	local gui = Screen.layer("Play", 10)
 	local bleed = Screen.layer("Danger", 6, true)
+	local you = You.create(bleed)
 	local world = Screen.layer("Marks", 8, true)
 	local splash = Screen.layer("Splash", 30, true)
 	local all = { gui, bleed, world, splash }
@@ -1058,6 +1060,7 @@ function Play.create(cb: Callbacks): any
 	local slow = 0
 	function self.step(dt: number)
 		if not visible then
+			you(dt, P.teal, 0, false)
 			return
 		end
 		local now = os.clock()
@@ -1096,6 +1099,7 @@ function Play.create(cb: Callbacks): any
 		spin += dt * (6 + heat * 70)
 		-- Stop-motion turn, eight poses a second.
 		sun.Rotation = math.floor(spin / 5) * 5
+		you(dt, sun.ImageColor3, sun.Rotation, true)
 		local pulse = 1 + heat * 0.07 * math.sin(now * (3 + heat * 9))
 		sun.Size = UDim2.fromOffset(230 * pulse, 230 * pulse)
 		pupil.Size = UDim2.fromOffset(40 - heat * 16, 40 - heat * 16)
