@@ -57,7 +57,14 @@ local GROUPS: { { title: string, items: { { any } } } } = {
 	},
 	{
 		title = "Retention",
-		items = { { "Finish bounty", "completeBounty" }, { "Save and rejoin", "rejoin" } },
+		items = {
+			{ "Finish bounty", "completeBounty" },
+			{ "Save and rejoin", "rejoin" },
+			{ "2 days away", "timeAway" },
+			{ "Sunk by captain", "sunkBy" },
+			{ "Signal tower", "signalTower" },
+			{ "Last 12 seconds", "lastSeconds" },
+		},
 	},
 }
 

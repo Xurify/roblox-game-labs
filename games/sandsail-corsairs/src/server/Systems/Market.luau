@@ -13,7 +13,7 @@ local lastBotSeed = -100
 local lastBoardUpdate = -100
 local pushAccum = 0
 
-local BOT_NAMES = { "Capt. Mire", "Saffron Jack", "Kesk the Tall", "Veyla", "Red Orrin", "Dune Sparrow" }
+local BOT_NAMES = Ctx.Wreck.CAPTAINS
 local BOT_SCORES = { 14200, 11850, 9400, 7250, 5600, 4100, 2900 }
 
 function Market.init()
@@ -73,12 +73,23 @@ function Market.onJoin(player: Player)
 	if fresh then
 		local bonus = 60 + math.min(7, streak) * 20
 		s.profile.scrap += bonus
-		Ctx.toast(player, string.format("Day %d ashore: +%d scrap", streak, bonus), "gold")
+		local charm = streak % 7 == 0
+		if charm then
+			s.profile.charms += 1
+		end
+		s.today = { day = streak, scrap = bonus, charm = charm }
 	end
 	local claimed = Ctx.Trading.claimProceeds(market, tostring(player.UserId), s.profile)
 	if claimed > 0 then
 		Ctx.toast(player, string.format("Your relics sold! +%d scrap", claimed), "gold")
 	end
+	s.back = Ctx.Wreck.returning(
+		s.profile.loop,
+		s.profile.stats.voyages,
+		s.profile.stats.bestHaul,
+		math.max(0, now - s.cameFrom),
+		streak
+	)
 	s.dirty = true
 end
 
@@ -312,6 +323,51 @@ function Market.joinCrew(player: Player, targetName: string)
 	end
 end
 
+-- What the clock in the corner is counting toward: always the nearest thing, never twelve minutes.
+local function milestone(v: any): any
+	local cfg = Ctx.Config.Voyage
+	local tower = cfg.TowerAt[v.towerIdx]
+	local at, kind = cfg.BeaconOpenAt, "home"
+	if tower and tower < at then
+		at, kind = tower, "tower"
+	end
+	if not v.caravanSpawned and v.plan.caravanAt and v.plan.caravanAt < at then
+		at, kind = v.plan.caravanAt, "caravan"
+	end
+	return { kind = kind, left = math.max(0, math.ceil(at - v.elapsed)) }
+end
+
+-- The wreck and the running scores, in the words the harbour board uses.
+local function loopOut(s: any): any
+	local loop = s.profile.loop
+	local r = loop.wreck
+	local out: any = {
+		captains = loop.captains,
+		next = Ctx.Wreck.next(loop, s.profile.stats.bestHaul, s.chosenSector),
+	}
+	if r then
+		local them, you = 0, 0
+		if r.captain then
+			them, you = Ctx.Wreck.tally(loop, r.captain)
+		end
+		out.wreck = {
+			value = r.value,
+			captain = r.captain,
+			them = them,
+			you = you,
+			side = r.side,
+			sail = r.sail,
+			truth = Ctx.Wreck.truth(r),
+			sector = Ctx.Config.Sectors[r.sector].name,
+			scrap = r.cargo.scrap,
+			cores = r.cargo.cores,
+			glass = r.cargo.rawGlass,
+			relics = #r.cargo.relics,
+		}
+	end
+	return out
+end
+
 function Market.buildState(player: Player): any?
 	local s = Data.get(player)
 	if not s then
@@ -349,6 +405,18 @@ function Market.buildState(player: Player): any?
 				or (Ctx.Events and Ctx.Events.sandstormActive),
 			inVault = v.inVault[player] == true,
 			charmActive = v.charmBonus > 1,
+			offer = if v.offer and ship.owner == player
+				then {
+					home = v.offer.home,
+					full = v.offer.full,
+					next = v.offer.next,
+					nextIn = math.floor(v.offer.nextIn + 0.5),
+					left = math.max(0, v.offer.ends - v.elapsed),
+				}
+				else nil,
+			milestone = milestone(v),
+			wreckLeft = v.wreck ~= nil and not v.wreckTaken,
+			captain = v.captain,
 		}
 	end
 	-- Compact merchant stock
@@ -446,6 +514,10 @@ function Market.buildState(player: Player): any?
 		renown = info,
 		stats = s.profile.stats,
 		streak = s.profile.streak,
+		loop = loopOut(s),
+		back = s.back,
+		today = s.today,
+		visit = s.visit,
 		voyage = voyageData,
 		events = Ctx.Events and Ctx.Events.summary() or {},
 		merchant = merchantOut,

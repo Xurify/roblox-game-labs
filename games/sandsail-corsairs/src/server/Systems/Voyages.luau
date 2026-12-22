@@ -49,6 +49,13 @@ export type Voyage = {
 	stormActive: boolean,
 	charmBonus: number,
 	inVault: { [Player]: boolean },
+	start: { x: number, z: number }, -- sector-local
+	captain: string, -- whose raiders hunt this voyage
+	wreck: any?, -- the record this voyage sails back to
+	wreckPos: Vector3?,
+	wreckTaken: boolean,
+	towerIdx: number,
+	offer: { home: number, full: number, ends: number, next: string, nextIn: number }?,
 }
 
 local voyageSerial = 0
@@ -481,6 +488,18 @@ function Voyages.collectCrate(player: Player, voyage: Voyage, crate: Crate)
 	if not s then
 		return
 	end
+	if crate.source == "wreck" and voyage.wreck then
+		-- your own cargo back, to the coin: no dice, no second helping
+		local rec = voyage.wreck
+		voyage.wreckTaken = true
+		Ctx.Loot.merge(voyage.cargo, rec.cargo)
+		Voyages.markBeat(voyage, "reward")
+		for _, p in voyage.ship.crew do
+			Ctx.Remotes.Fx:FireClient(p, "reclaim", { value = rec.value, pos = crate.pos })
+		end
+		s.dirty = true
+		return
+	end
 	local lootMul = voyage.ship.stats.lootMul or 1
 	local mutMul = Ctx.mutationMul * voyage.charmBonus
 	local drop = Ctx.Loot.roll(
@@ -568,6 +587,87 @@ local function buildDerelicts(voyage: Voyage)
 	end
 end
 
+-- The wreck of the last voyage, lying where it fell with its cargo still aboard.
+local function buildWreck(voyage: Voyage)
+	local rec = voyage.wreck
+	if not rec then
+		return
+	end
+	local center = World.sectorCenter(voyage.sectorId)
+	local crate = spawnCrate(voyage, center + Vector3.new(rec.x, 0, rec.z), "wreck")
+	voyage.wreckPos = crate.pos
+	local hulk = Build.part({
+		Name = "OwnWreck",
+		Size = Vector3.new(14, 8, 30),
+		CFrame = CFrame.new(crate.pos + Vector3.new(0, 2, 0)) * CFrame.Angles(0, voyage.plan.heading + 1.1, 0),
+		Material = Enum.Material.WoodPlanks,
+		Color = Color3.fromRGB(92, 68, 48),
+		Parent = voyage.folder,
+	})
+	hulk:SetAttribute("Sail", rec.sail)
+	hulk:SetAttribute("Side", if rec.side == "left" then -1 else 1)
+	hulk:SetAttribute("Value", rec.value)
+	hulk:SetAttribute("Owner", if voyage.ship.owner then voyage.ship.owner.UserId else 0)
+	CollectionService:AddTag(hulk, "OwnWreck")
+	-- the one who sank you is waiting beside it
+	if rec.captain and Ctx.Combat then
+		local rival =
+			Ctx.Combat.spawnRaider(voyage.sectorId, crate.pos + Vector3.new(70, 0, 40), voyage.ship, false, rec.captain)
+		Ships.setName(rival, rec.captain)
+		rival.ai.hold = true
+		rival.ai.rival = rec.captain
+		voyage.waveIdx = 2 -- the duel stands in for the first scout
+	end
+end
+
+-- Raiders keep sailing under one captain's name for the whole voyage.
+function Voyages.met(voyage: Voyage, name: string)
+	for _, p in voyage.ship.crew do
+		local s = Data.get(p)
+		if s then
+			local them, you = Ctx.Wreck.tally(s.profile.loop, name)
+			Ctx.Remotes.Fx:FireClient(p, "rival", { name = name, them = them, you = you })
+		end
+	end
+end
+
+local function openTower(voyage: Voyage)
+	local cfg = Ctx.Config.Voyage
+	local kept = Ctx.Wreck.half(voyage.cargo)
+	local home, full = Ctx.Wreck.value(kept), Ctx.Wreck.value(voyage.cargo)
+	if home <= 0 then
+		return
+	end
+	local caravan = not voyage.caravanSpawned and voyage.plan.caravanAt
+	voyage.offer = {
+		home = home,
+		full = full,
+		ends = voyage.elapsed + cfg.TowerSeconds,
+		next = if caravan then "caravan" else "home",
+		nextIn = math.max(0, (if caravan then voyage.plan.caravanAt else cfg.BeaconOpenAt) - voyage.elapsed),
+	}
+	local st = voyage.ship.state
+	local fx, fz = math.sin(st.heading), math.cos(st.heading)
+	local at = onSand(Vector3.new(st.x + fx * 210 - fz * 46, 0, st.z + fz * 210 + fx * 46))
+	local tower = Build.part({
+		Name = "SignalTower",
+		Size = Vector3.new(8, 60, 8),
+		CFrame = CFrame.lookAt(at + Vector3.new(0, 28, 0), Vector3.new(st.x, at.Y + 28, st.z)),
+		Material = Enum.Material.WoodPlanks,
+		Color = Color3.fromRGB(140, 74, 107),
+		Parent = voyage.folder,
+	})
+	CollectionService:AddTag(tower, "SignalTower")
+	Voyages.markBeat(voyage, "offer")
+end
+
+function Voyages.pushOn(player: Player)
+	local v = Voyages.activeFor(player)
+	if v and v.offer and v.ship.owner == player then
+		v.offer = nil
+	end
+end
+
 -- Open the extraction beacon pillar and hold ring.
 function Voyages.openBeacon(voyage: Voyage)
 	if voyage.beaconOpen then
@@ -613,6 +713,15 @@ function Voyages.openBeacon(voyage: Voyage)
 	Ctx.announce("Homeward smoke rises over " .. Ctx.Config.Sectors[voyage.sectorId].name, "info")
 end
 
+local function fateLine(fate: any): any
+	return {
+		seconds = fate.seconds,
+		cause = fate.cause,
+		captain = fate.captain,
+		side = if (fate.side or 1) < 0 then "left" else "right",
+	}
+end
+
 -- Return a player ship & crew to its Driftport dock and settle cargo safely.
 function Voyages.finishVoyage(voyage: Voyage, outcome: string)
 	if not active[voyage.id] then
@@ -627,10 +736,44 @@ function Voyages.finishVoyage(voyage: Voyage, outcome: string)
 		end
 	end
 	humans = math.max(1, humans)
+	local center = World.sectorCenter(voyage.sectorId)
+	local cause = ship.lastCause or {}
+	local fate = {
+		sector = voyage.sectorId,
+		x = ship.state.x - center.X,
+		z = ship.state.z - center.Z,
+		from = voyage.start,
+		seconds = voyage.elapsed,
+		cause = cause.kind or "sand",
+		captain = cause.captain,
+		side = ship.lastHitSide,
+		sail = ship.model:GetAttribute("Sail"),
+	}
 	for _, p in ship.crew do
 		local s = Data.get(p)
 		if s then
-			local settlement = Ctx.Hangar.settle(Ctx.Config, s.profile, voyage.cargo, outcome, humans)
+			local stats, loop = s.profile.stats, s.profile.loop
+			local finished, prevBest = stats.voyages, stats.bestHaul
+			local cargo, left = voyage.cargo, nil
+			if outcome == "turned" then
+				cargo, left = Ctx.Wreck.half(voyage.cargo)
+			end
+			local settlement = Ctx.Hangar.settle(Ctx.Config, s.profile, cargo, outcome, humans, left)
+			local truth: string? = nil
+			local rec = nil
+			if outcome == "wrecked" then
+				rec = Ctx.Wreck.record(voyage.cargo, fate)
+				truth = Ctx.Wreck.truth(fateLine(fate))
+			end
+			if outcome == "wrecked" or (voyage.wreck and p == ship.owner) then
+				Ctx.Wreck.after(loop, rec)
+			end
+			local rival = nil
+			if rec and rec.captain then
+				local them, you = Ctx.Wreck.tally(loop, rec.captain)
+				rival = { name = rec.captain, them = them, you = you }
+			end
+			s.chosenSector = voyage.sectorId
 			if outcome == "extracted" then
 				local week = Ctx.Clock.state(Ctx.Config, Ctx.now()).week
 				Ctx.Season.progress(Ctx.Config, s.profile, week, "extract", 1)
@@ -644,6 +787,14 @@ function Voyages.finishVoyage(voyage: Voyage, outcome: string)
 				value = settlement.value,
 				xp = settlement.xp,
 				renown = info,
+				truth = truth,
+				seconds = math.floor(voyage.elapsed),
+				reclaimed = if voyage.wreckTaken and voyage.wreck then voyage.wreck.value else nil,
+				lying = rec and rec.value,
+				leftValue = left and Ctx.Wreck.value(left),
+				rival = rival,
+				result = Ctx.Wreck.result(prevBest, settlement.value, finished),
+				next = Ctx.Wreck.next(loop, stats.bestHaul, voyage.sectorId),
 			})
 			s.dirty = true
 			task.spawn(Data.save, p)
@@ -682,7 +833,17 @@ function Voyages.cleanupVoyage(voyage: Voyage)
 	end
 end
 
-function Voyages.onRaiderSunk(voyage: Voyage, _raider: any, by: Player?)
+function Voyages.onRaiderSunk(voyage: Voyage, raider: any, by: Player?)
+	local rivalName = raider.ai and raider.ai.rival
+	if rivalName then
+		for _, p in voyage.ship.crew do
+			local ps = Data.get(p)
+			if ps then
+				local them, you = Ctx.Wreck.beat(ps.profile.loop, rivalName)
+				Ctx.Remotes.Fx:FireClient(p, "rival", { name = rivalName, them = them, you = you, sunk = true })
+			end
+		end
+	end
 	local owner = by or voyage.ship.owner
 	local s = owner and Data.get(owner)
 	if not s then
@@ -750,7 +911,7 @@ end
 function Voyages.onPlayerShipSunk(ship: any)
 	if ship.voyage then
 		for _, p in ship.crew do
-			Ctx.toast(p, "She went down with the cargo. The walker is safe in port", "bad")
+			Ctx.toast(p, "She is down! The cargo stays with the wreck", "bad")
 		end
 		task.delay(1.8, function()
 			if ship.voyage then
@@ -772,8 +933,15 @@ function Voyages.launch(player: Player, sectorId: string, ignoreGate: boolean?):
 	if ship.voyage then
 		return false, "Already on a voyage"
 	end
+	local wreck = s.profile.loop.wreck
+	if wreck and sectorId == "wreck" then
+		sectorId = wreck.sector
+	end
 	if not Ctx.Config.Sectors[sectorId] then
 		sectorId = "shallows"
+	end
+	if wreck and wreck.sector ~= sectorId then
+		wreck = nil
 	end
 	if not ignoreGate then
 		local access =
@@ -792,6 +960,13 @@ function Voyages.launch(player: Player, sectorId: string, ignoreGate: boolean?):
 	voyageSerial += 1
 	local rng = Ctx.Rng.new(Ctx.seed())
 	local plan = Ctx.Director.plan(Ctx.Config, sectorId, rng, voyageSerial)
+	if wreck then
+		-- set out within sight of the smoke, compass on it; the old hulks come nearest first
+		plan.start.x, plan.start.z, plan.heading = Ctx.Wreck.start(wreck)
+		table.sort(plan.derelicts, function(a: any, b: any): boolean
+			return (a.x - wreck.x) ^ 2 + (a.z - wreck.z) ^ 2 < (b.x - wreck.x) ^ 2 + (b.z - wreck.z) ^ 2
+		end)
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = string.format("Voyage_%d", voyageSerial)
 	folder.Parent = World.props
@@ -821,10 +996,19 @@ function Voyages.launch(player: Player, sectorId: string, ignoreGate: boolean?):
 		stormActive = false,
 		charmBonus = charmBonus,
 		inVault = {},
+		start = { x = plan.start.x, z = plan.start.z },
+		captain = if wreck and wreck.captain then wreck.captain else Ctx.Wreck.captain(voyageSerial),
+		wreck = wreck,
+		wreckPos = nil,
+		wreckTaken = false,
+		towerIdx = 1,
+		offer = nil,
 	}
 	active[voyage.id] = voyage
 	ship.voyage = voyage
 	ship.sector = sectorId
+	ship.lastCause = nil
+	ship.lastHitSide = 0
 	Voyages.refreshShip(player, sectorId, true)
 	local humans = 0
 	for _, p in ship.crew do
@@ -853,7 +1037,14 @@ function Voyages.launch(player: Player, sectorId: string, ignoreGate: boolean?):
 	s.dirty = true
 	local sec = Ctx.Config.Sectors[sectorId]
 	local capText = if sec.gearCap < 50 then string.format(" (Gear Cap T%d)", sec.gearCap) else ""
-	Ctx.toast(player, string.format("Bound for %s%s", sec.name, capText), "good")
+	buildWreck(voyage)
+	Ctx.toast(
+		player,
+		if wreck
+			then string.format("Your wreck lies ahead with %d of cargo", wreck.value)
+			else string.format("Bound for %s%s", sec.name, capText),
+		"good"
+	)
 	return true, "ok"
 end
 
@@ -880,8 +1071,23 @@ function Voyages.recall(player: Player)
 	if not v then
 		return
 	end
-	Voyages.finishVoyage(v, "wrecked")
-	Ctx.toast(player, "Back in Driftport", "info")
+	-- Only the captain turns the ship, and only once a signal tower has been raised.
+	if v.ship.owner ~= player or (not v.offer and v.towerIdx <= 1) or v.ship.sinking then
+		return
+	end
+	Voyages.finishVoyage(v, "turned")
+end
+
+-- Tester: raise the next signal tower at once.
+function Voyages.forceTower(player: Player)
+	local v = Voyages.activeFor(player)
+	if v then
+		if Ctx.Wreck.value(v.cargo) <= 0 then
+			v.cargo.scrap += 240
+		end
+		v.towerIdx = math.max(2, v.towerIdx)
+		openTower(v)
+	end
 end
 
 function Voyages.forceBeacon(player: Player)
@@ -897,7 +1103,7 @@ function Voyages.spawnWaveNow(voyage: Voyage, count: number, scout: boolean?)
 		local a = (i / math.max(1, count)) * math.pi * 2 + math.random() * 0.6
 		local offset = Vector3.new(math.cos(a) * 260, 0, math.sin(a) * 260)
 		if Ctx.Combat then
-			Ctx.Combat.spawnRaider(voyage.sectorId, ship.deck.Position + offset, ship, scout)
+			Ctx.Combat.spawnRaider(voyage.sectorId, ship.deck.Position + offset, ship, scout, voyage.captain)
 		end
 	end
 end
@@ -923,6 +1129,14 @@ function Voyages.tick(dt: number, _clock: number)
 					v.beaconPos.X,
 					v.beaconPos.Z,
 					Ctx.Config.Voyage.BeaconRadius * 0.5,
+					Ctx.Config.Voyage.CruiseFrac
+				)
+			elseif v.wreckPos and not v.wreckTaken then
+				ship.input = Ctx.ShipMotion.autopilot(
+					ship.state,
+					v.wreckPos.X,
+					v.wreckPos.Z,
+					Ctx.Config.Voyage.HeaveToRadius,
 					Ctx.Config.Voyage.CruiseFrac
 				)
 			else
@@ -1002,6 +1216,18 @@ function Voyages.tick(dt: number, _clock: number)
 			end
 		end
 
+		-- Signal towers: take half home now, or push on
+		local towerAt = Ctx.Config.Voyage.TowerAt[v.towerIdx]
+		if v.offer and v.elapsed >= v.offer.ends then
+			v.offer = nil
+		end
+		if towerAt and v.elapsed >= towerAt then
+			v.towerIdx += 1
+			if not v.beaconOpen then
+				openTower(v)
+			end
+		end
+
 		-- Open extraction beacon on schedule
 		if not v.beaconOpen and v.elapsed >= Ctx.Config.Voyage.BeaconOpenAt then
 			Voyages.openBeacon(v)
@@ -1038,6 +1264,7 @@ function Voyages.tick(dt: number, _clock: number)
 				safe = d <= Ctx.Config.Voyage.BeaconHoldRadius
 			end
 			if not safe then
+				ship.lastCause = { kind = "storm" }
 				Ships.damage(ship, ship.maxHull * Ctx.Config.Voyage.StormDamageFrac * dt, nil, v.elapsed)
 			end
 		end

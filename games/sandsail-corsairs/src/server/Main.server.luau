@@ -93,7 +93,10 @@ Ctx.Remotes.Intent.OnServerEvent:Connect(function(player: Player, action: any, p
 			s.steer = { throttle = th, steer = st, at = os.clock() }
 		end
 	elseif action == "sail" then
-		local sec = if typeof(payload) == "string" then payload else s.chosenSector
+		local sec = if typeof(payload) == "string"
+			then payload
+			elseif s.profile.loop.wreck then "wreck"
+			else s.chosenSector
 		local ok, msg = Voyages.launch(player, sec, false)
 		if not ok then
 			Ctx.toast(player, msg, "warn")
@@ -110,6 +113,8 @@ Ctx.Remotes.Intent.OnServerEvent:Connect(function(player: Player, action: any, p
 		Voyages.salvageIntent(player)
 	elseif action == "autopilot" then
 		Voyages.toggleAutopilot(player)
+	elseif action == "pushon" then
+		Voyages.pushOn(player)
 	elseif action == "recall" then
 		Voyages.recall(player)
 	elseif action == "upgrade" and typeof(payload) == "string" then

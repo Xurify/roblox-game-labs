@@ -37,6 +37,8 @@ export type Ship = {
 	sinking: number?,
 	fallSide: number,
 	lastHitSide: number,
+	lastCause: { kind: string, captain: string? }?, -- what is taking this hull apart
+	captain: string?, -- whose colours a raider sails under
 	setHp: (number) -> (),
 	hull: number,
 	maxHull: number,
@@ -241,6 +243,8 @@ function Ships.spawn(kind: string, name: string, cf: CFrame, stats: any, team: s
 		sinking = nil,
 		fallSide = 1,
 		lastHitSide = 0,
+		lastCause = nil,
+		captain = nil,
 		setHp = setHp,
 		hull = stats.maxHull,
 		maxHull = stats.maxHull,

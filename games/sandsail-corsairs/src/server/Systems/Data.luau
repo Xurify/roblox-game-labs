@@ -21,6 +21,10 @@ export type Session = {
 	lastPush: number,
 	lastSave: number,
 	joinedAt: number,
+	cameFrom: number, -- when this player was last here, read before any save overwrites it
+	back: string?, -- the one line about what happened while they were gone
+	today: { day: number, scrap: number, charm: boolean }?,
+	visit: number, -- goes up with every arrival, so the client speaks once per visit
 }
 
 local STORE_NAME = "SandsailCorsairs_v1"
@@ -105,6 +109,10 @@ function Data.open(player: Player): Session
 		lastPush = 0,
 		lastSave = os.clock(),
 		joinedAt = os.clock(),
+		cameFrom = profile.lastSeen,
+		back = nil,
+		today = nil,
+		visit = 1,
 	}
 	Data.sessions[player] = session
 	return session

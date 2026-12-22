@@ -51,6 +51,7 @@ export type Profile = {
 	dailyDay: number,
 	streak: number,
 	charms: number,
+	loop: { wreck: any?, captains: { [string]: { them: number, you: number } } },
 }
 export type Settlement = {
 	outcome: string,
@@ -97,6 +98,7 @@ function Hangar.new(cfg: any, now: number): Profile
 		dailyDay = 0,
 		streak = 0,
 		charms = 0,
+		loop = { captains = {} },
 	}
 end
 
@@ -203,10 +205,13 @@ function Hangar.coplayBonus(cfg: any, humans: number): number
 end
 
 -- Bank an extracted cargo, or record a wreck. A wreck never touches banked items.
-function Hangar.settle(cfg: any, p: Profile, cargo: Drop, outcome: string, humans: number): Settlement
+function Hangar.settle(cfg: any, p: Profile, cargo: Drop, outcome: string, humans: number, left: Drop?): Settlement
 	p.stats.voyages += 1
-	if outcome == "extracted" then
-		local bonus = Hangar.coplayBonus(cfg, humans)
+	if outcome == "extracted" or outcome == "turned" then
+		-- Turning back pays no crew bonus and fewer points; the caller hands in the half that is kept.
+		local home = outcome == "extracted"
+		local bonus = if home then Hangar.coplayBonus(cfg, humans) else 0
+		local xp = if home then cfg.Xp.Extracted else cfg.Xp.Turned
 		local scrap = math.floor(cargo.scrap * (1 + bonus) + 0.5)
 		local cores = cargo.cores
 		local glass = cargo.rawGlass
@@ -218,8 +223,10 @@ function Hangar.settle(cfg: any, p: Profile, cargo: Drop, outcome: string, human
 			table.insert(p.relics, r)
 			value += r.value
 		end
-		p.xp += cfg.Xp.Extracted
-		p.stats.extractions += 1
+		p.xp += xp
+		if home then
+			p.stats.extractions += 1
+		end
 		p.stats.bestHaul = math.max(p.stats.bestHaul, value)
 		p.season.points += value
 		return {
@@ -229,10 +236,11 @@ function Hangar.settle(cfg: any, p: Profile, cargo: Drop, outcome: string, human
 				cores = cores,
 				rawGlass = glass,
 				relics = cargo.relics,
-				xp = cfg.Xp.Extracted,
+				xp = xp,
 			},
+			lost = left,
 			bonusFrac = bonus,
-			xp = cfg.Xp.Extracted,
+			xp = xp,
 			value = value,
 		}
 	end

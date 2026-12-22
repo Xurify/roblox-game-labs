@@ -398,7 +398,7 @@ function Combat.bindShip(ship: any)
 	end
 end
 
-function Combat.spawnRaider(sectorId: string, pos: Vector3, targetShip: any, scout: boolean?): any
+function Combat.spawnRaider(sectorId: string, pos: Vector3, targetShip: any, scout: boolean?, captain: string?): any
 	local sector = Ctx.Config.Sectors[sectorId] or Ctx.Config.Sectors.shallows
 	local hp = sector.raider.hp * (if scout then Ctx.Config.Voyage.ScoutHpMul else 1)
 	local dmg = sector.raider.damage * (if scout then Ctx.Config.Voyage.ScoutDamageMul else 1)
@@ -421,7 +421,13 @@ function Combat.spawnRaider(sectorId: string, pos: Vector3, targetShip: any, sco
 	local heading = math.atan2(targetShip.state.x - pos.X, targetShip.state.z - pos.Z)
 	local cf = CFrame.new(pos) * CFrame.Angles(0, heading + math.pi, 0)
 	local name = if scout then "Raider Scout" else "Raider Skiff"
+	if captain then
+		-- "Capt. Mire" flies as "Mire's Scout"
+		local short = string.match(captain, "^Capt%. (.+)$") or captain
+		name = short .. (if scout then "'s Scout" else "'s Skiff")
+	end
 	local ship = Ships.spawn("raider", name, cf, stats, "raider")
+	ship.captain = captain
 	ship.moving = true
 	ship.sector = sectorId
 	ship.ai = {
@@ -495,6 +501,7 @@ function Combat.spawnCaravan(sectorId: string, pos: Vector3, targetShip: any?, i
 		}
 		local ecf = CFrame.new(pos + Vector3.new(side * 55, 0, -20))
 		local escort = Ships.spawn("escort", "Caravan Escort", ecf, eStats, "raider")
+		escort.captain = if targetShip and targetShip.voyage then targetShip.voyage.captain else nil
 		escort.moving = true
 		escort.sector = sectorId
 		escort.ai = {
@@ -528,6 +535,9 @@ function Combat.tick(dt: number, clock: number)
 						hit = true
 						local rel = t.deck.CFrame:PointToObjectSpace(proj.origin)
 						t.lastHitSide = if rel.X < 0 then -1 else 1
+						if proj.isEnemy then
+							t.lastCause = { kind = "guns", captain = proj.attackerShip.captain }
+						end
 						Ships.damage(t, proj.damage, proj.attackerPlayer, clock)
 						Ctx.fxAll("impact", {
 							pos = proj.aimPos + Vector3.new(0, 2, 0),
@@ -579,6 +589,18 @@ function Combat.tick(dt: number, clock: number)
 				local target = ai.targetShip
 				if not target or not target.alive or not target.voyage or target.sinking then
 					ship.input = { throttle = 0.25, steer = 0.3 }
+				elseif ai.hold then
+					-- standing on your wreck until you come close or open fire
+					ship.input = { throttle = 0, steer = 0 }
+					local d = (target.deck.Position - ship.deck.Position).Magnitude
+					if d < 260 or ship.hull < ship.maxHull then
+						ai.hold = nil
+						ai.spawnedAt = clock
+						ai.fireAt = clock + Ctx.Config.Voyage.RaiderApproachSeconds
+						if ai.rival and Ctx.Voyages then
+							Ctx.Voyages.met(target.voyage, ai.rival)
+						end
+					end
 				else
 					local d = (target.deck.Position - ship.deck.Position).Magnitude
 					local ts = target.state

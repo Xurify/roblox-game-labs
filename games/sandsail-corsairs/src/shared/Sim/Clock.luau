@@ -50,15 +50,13 @@ function Clock.state(cfg: any, now: number): EventState
 	}
 end
 
--- Daily login streak: returns the new streak and whether today is a fresh day.
+-- Days ashore only ever count up; missing a day costs nothing.
 function Clock.touchDaily(lastDay: number, streak: number, now: number): (number, number, boolean)
 	local today = Clock.dayIndex(now)
 	if today == lastDay then
 		return today, streak, false
-	elseif today == lastDay + 1 then
-		return today, streak + 1, true
 	end
-	return today, 1, true
+	return today, streak + 1, true
 end
 
 function Clock.format(seconds: number): string

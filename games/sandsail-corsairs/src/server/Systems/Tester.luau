@@ -146,6 +146,42 @@ function Tester.handle(player: Player, action: string, payload: any)
 		else
 			Ctx.toast(player, "Test: Launch a voyage first", "info")
 		end
+	elseif action == "sunkBy" then
+		-- lose this voyage to a named captain, with something in the hold
+		local v = Ctx.Voyages and Ctx.Voyages.activeFor(player)
+		if v then
+			v.cargo.scrap = math.max(v.cargo.scrap, 420)
+			v.ship.lastCause = { kind = "guns", captain = v.captain }
+			v.ship.lastHitSide = -1
+			Ships.damage(v.ship, v.ship.maxHull * 2, nil, v.elapsed)
+		else
+			Ctx.toast(player, "Test: Launch a voyage first", "info")
+		end
+	elseif action == "signalTower" then
+		if Ctx.Voyages then
+			Ctx.Voyages.forceTower(player)
+		end
+	elseif action == "lastSeconds" then
+		local v = Ctx.Voyages and Ctx.Voyages.activeFor(player)
+		if v then
+			Ctx.Voyages.forceBeacon(player)
+			local st = v.ship.state
+			Ships.teleport(
+				v.ship,
+				Vector3.new(v.beaconPos.X, v.ship.deck.Position.Y, v.beaconPos.Z),
+				st.heading,
+				v.ship.crew
+			)
+			v.surgeSpawned = true
+			v.beaconCountdown = 12
+		end
+	elseif action == "timeAway" then
+		-- leave, let two days pass, come back
+		s.profile.lastSeen = Ctx.now()
+		s.cameFrom = Ctx.now()
+		Ctx.timeOffset += 2 * 86400
+		s.visit += 1
+		Ctx.Market.onJoin(player)
 	elseif action == "launchSector" then
 		local sec = if typeof(payload) == "string" then payload else "shallows"
 		if Ctx.Voyages then

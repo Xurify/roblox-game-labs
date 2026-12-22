@@ -13,6 +13,7 @@ local deps = {
 	Clock = require("../src/shared/Sim/Clock"),
 	Trading = require("../src/shared/Sim/Trading"),
 	Season = require("../src/shared/Sim/Season"),
+	Wreck = require("../src/shared/Sim/Wreck"),
 	RateLimit = require("../src/shared/Sim/RateLimit"),
 }
 return { Config = Config, deps = deps }
