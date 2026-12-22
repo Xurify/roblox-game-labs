@@ -91,6 +91,42 @@ Sfx.define("iris", {
 		{ s = "swish", pitch = 1.2, vol = 0.3, len = 0.7, low = -16 },
 	},
 })
+-- A theatre lamp thrown on.
+Sfx.define("spotlight", {
+	layers = {
+		{ s = "step2", pitch = 1.3, vol = 0.6 },
+		{ s = "thud", pitch = 1.5, vol = 0.45, at = 0.01 },
+		{ s = "note", semi = -10, vol = 0.22, at = 0.02, echo = 0.6 },
+	},
+	jitter = 0.05,
+})
+-- Elastic snaps, the mask flies.
+Sfx.define("unmask", {
+	layers = {
+		{ s = "step", pitch = 3.8, vol = 0.4, low = -20, high = 8 },
+		{ s = "swish", pitch = 2.7, vol = 0.34, at = 0.03, len = 0.35, low = -22, high = 6 },
+	},
+	jitter = 0.08,
+})
+Sfx.define("best", {
+	layers = {
+		{ s = "thud", pitch = 1.1, vol = 0.8 },
+		{ s = "note", semi = 5, vol = 0.4, at = 0.08 },
+		{ s = "note", semi = 9, vol = 0.4, at = 0.16 },
+		{ s = "note", semi = 14, vol = 0.45, at = 0.24, echo = 0.9 },
+	},
+	gap = 0.3,
+})
+-- Three keys of a telegraph, then the slip of paper.
+Sfx.define("telegram", {
+	layers = {
+		{ s = "note", semi = 12, vol = 0.22, len = 0.05 },
+		{ s = "note", semi = 12, vol = 0.22, at = 0.1, len = 0.05 },
+		{ s = "note", semi = 12, vol = 0.22, at = 0.2, len = 0.16 },
+		{ s = "swish", pitch = 2.3, vol = 0.3, at = 0.3, len = 0.35, low = -24, high = 5 },
+	},
+	gap = 0.5,
+})
 Sfx.define("tick", { layers = { { s = "note", semi = 19, vol = 0.12, len = 0.03 } }, gap = 0.04 })
 
 -- Two arrangements of the same tune. Calm walks; chase runs.

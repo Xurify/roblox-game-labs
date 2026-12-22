@@ -1,9 +1,13 @@
 --!strict
--- The morning paper: how the night went, told as a front page.
+-- The morning paper: who has the case, how long you fooled them, and the rival to take it back from.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Kit = script.Parent.Parent.Kit
+local Looks = require(ReplicatedStorage.Shared.Sim.Looks)
+local Client = script.Parent.Parent
+local Kit = Client.Kit
+local Cast = require(Client.Cast)
+local Stage = require(Kit.Stage)
 local Motion = require(Kit.Motion)
 local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
@@ -13,7 +17,11 @@ local Title = require(script.Parent.Title)
 
 local Results = {}
 local CENTER = Enum.TextXAlignment.Center
+local RIGHT = Enum.TextXAlignment.Right
 local gui: ScreenGui? = nil
+local button: Cut.Button? = nil
+local pressed = false
+local send: () -> () = function() end
 
 local function slashes(parent: Instance?): ImageLabel
 	return Cut.picture(parent, "resultSlash", 400, 225, {
@@ -115,167 +123,263 @@ function Results.show(r: any, onNext: () -> ())
 	Motion.spring(sheet, { Position = UDim2.fromScale(0.5, 0.5), Rotation = -1.5 }, 2.6, 0.72)
 	Sfx.play("paper")
 	local paper = newsprint(sheet)
-	Cut.head(paper, "THE MIDNIGHT GAZETTE", 58, P.ink, { x = 40, y = 16, w = 1040, h = 84, align = CENTER })
+	local rival = r.rival
+	Cut.head(paper, "THE MIDNIGHT GAZETTE", 32, P.ink, { x = 40, y = 14, w = 1040, h = 44, align = CENTER })
+	Cut.typed(paper, "Late edition", 20, P.ink, { x = 48, y = 20, w = 300, h = 34 })
+	local doors = Cut.typed(paper, "", 20, P.ink, { x = 772, y = 20, w = 300, h = 34, align = RIGHT })
 	local rule = Instance.new("Frame")
 	rule.BorderSizePixel = 0
 	rule.BackgroundColor3 = P.ink
 	rule.Size = UDim2.fromOffset(1030, 4)
-	rule.Position = UDim2.fromOffset(44, 100)
+	rule.Position = UDim2.fromOffset(44, 62)
 	rule.Parent = paper
-	Cut.typed(paper, "Late edition", 20, P.ink, { x = 48, y = 106, w = 300, h = 30 })
-	Cut.typed(
-		paper,
-		if won
-			then "Suspect: you"
-			elseif r.winner and r.winner ~= "None" then "Case taken by " .. tostring(r.winner)
-			else "The case never left the vault",
-		20,
-		P.ink,
-		{ x = 560, y = 106, w = 514, h = 30, align = Enum.TextXAlignment.Right }
-	)
+	-- The truth: who has the case, by name.
+	local thief = if r.winner and r.winner ~= "None" then string.upper(tostring(r.winner)) else nil
 	Cut.head(
 		paper,
 		if won
-			then "SPY WALKS OUT WITH THE CASE"
-			elseif ((r.night or {}).vanishes or 0) > 0 then "GUARDS CHASE A GUEST WHO WASN'T THERE"
-			else "EVERY GUEST SEARCHED, NOBODY FOUND",
-		if won then 74 else 62,
+			then "YOU WALKED OUT WITH THE CASE"
+			elseif thief then thief .. " WALKED OUT WITH THE CASE"
+			else "THE CASE NEVER LEFT THE VAULT",
+		68,
 		if won then P.burgundy else P.ink,
-		{ x = 40, y = 138, w = 1040, h = 100, align = CENTER }
+		{ x = 40, y = 70, w = 1040, h = 92, align = CENTER }
 	)
 
-	-- Front page picture.
-	local photo = frontPage(paper, won)
-	photo.Position = UDim2.fromOffset(52, 250)
-
-	local x = 490
-	-- Evidence: what you did tonight, pinned up as three exhibits.
-	local night = r.night or {}
-	local exhibits = {
-		{ "bow-tie", night.looks or 0, "looks stolen", P.ink },
-		{ "document", night.pages or 0, "secrets lifted", P.ink },
-		{ "eye-slash", night.vanishes or 0, "vanishes", P.ink },
-	}
-	for i, e in exhibits do
-		local card = Cut.scrap(paper, {
-			w = 184,
-			h = 142,
-			color = if i == 2 then P.manila else Color3.fromRGB(232, 214, 180),
-			seed = 60 + i,
-			jag = 7,
-			cuts = 1,
-			shadow = 4,
-		})
-		card.Position = UDim2.fromOffset(x + (i - 1) * 194, 252)
-		card.Rotation = ({ -2.5, 1.5, -1 })[i]
-		Cut.icon(card, e[1] :: string, 46, P.burgundy, 18, 26)
-		local n = Cut.head(card, tostring(e[2]), 66, P.ink, { x = 80, y = 6, w = 96, h = 84 })
-		n.TextXAlignment = CENTER
-		Cut.typed(card, e[3] :: string, 21, P.ink, { x = 0, y = 96, w = 178, h = 32, align = CENTER })
-		local cs = Motion.scaleOf(card)
-		cs.Scale = 0
-		task.delay(0.3 + i * 0.16, function()
-			if card.Parent then
-				Motion.spring(cs, { Scale = 1 }, 6, 0.55)
-				Sfx.play("snap")
-			end
-		end)
-	end
-
-	local function tally(icon: string, color: Color3, value: number, name: string, at: number, delay: number)
-		local t = Cut.scrap(paper, { w = 270, h = 116, color = color, seed = at, jag = 8, cuts = 1, shadow = 5 })
-		t.Position = UDim2.fromOffset(x + at, 416)
-		t.Rotation = if at == 0 then -2 else 2
-		Cut.icon(t, icon, 54, P.ivory, 22, 26)
-		local num = Cut.head(t, "0", 60, P.ivory, { x = 94, y = 0, w = 170, h = 76 })
-		Cut.typed(t, name, 20, P.ivory, { x = 96, y = 70, w = 160, h = 28 })
-		local s = Motion.scaleOf(t)
-		s.Scale = 0
-		task.delay(delay, function()
-			if not t.Parent then
-				return
-			end
-			Motion.spring(s, { Scale = 1 }, 5, 0.55)
-			Sfx.play("stamp")
-			task.wait(0.15)
-			Motion.count(num, 0, value, 0.8)
-			for _ = 1, 8 do
-				Sfx.play("tick")
-				task.wait(0.09)
-			end
-			Sfx.play("coin")
-			Motion.pop(t, 0.15)
-		end)
-	end
-	tally("circle-dollar-sign", P.burgundy, r.cred or 0, "cred earned", 0, 0.9)
-	tally("star", P.teal, r.xp or 0, "experience", 300, 1.3)
-
-	-- The thing you are closest to getting.
-	local nextUp = r.nextUnlock
-	Cut.head(paper, "RANK " .. tostring(r.rank or 1), 34, P.ink, { x = x, y = 542, w = 200, h = 50 })
-	if nextUp then
-		Cut.typed(
-			paper,
-			"Next: " .. tostring(nextUp.name),
-			22,
-			P.burgundy,
-			{ x = x + 130, y = 548, w = 440, h = 40, align = Enum.TextXAlignment.Right }
-		)
-	end
-	local bar = Cut.picture(paper, "resultBar", 570, 34, {
-		{ poly = { 2, 3, 562, 1, 565, 27, 4, 29 }, color = P.ink, shadow = 3 },
-	})
-	bar.Position = UDim2.fromOffset(x, 592)
-	-- A tilted page cannot clip, so the strip itself grows.
-	local hold = Cut.picture(paper, "resultFill", 570, 34, {
-		{ poly = { 2, 7, 566, 5, 568, 23, 4, 25 }, color = P.ochre },
-	})
-	hold.Size = UDim2.fromOffset(0, 34)
-	hold.Position = bar.Position + UDim2.fromOffset(5, 0)
-	task.delay(1.8, function()
-		if hold.Parent then
-			Motion.tween(hold, 0.9, { Size = UDim2.fromOffset(12 + 542 * math.clamp(r.progress or 0, 0, 1), 34) })
+	-- Left: the open file on your rival.
+	if rival then
+		local file = Cut.scrap(paper, { w = 520, h = 400, color = P.manila, seed = 22, jag = 5, shadow = 7 })
+		file.Position = UDim2.fromOffset(44, 184)
+		file.Rotation = -1.5
+		local photo = Cut.scrap(file, { w = 176, h = 216, color = P.ivory, seed = 23, jag = 4, shadow = 5 })
+		photo.Position = UDim2.fromOffset(22, 20)
+		photo.Rotation = -3
+		local plate = Cut.box(photo, 150, 184, 11, 12)
+		plate.BackgroundTransparency = 0
+		plate.BackgroundColor3 = P.teal
+		plate.BorderSizePixel = 0
+		plate.ClipsDescendants = true
+		local look = Looks.decode(rival.look)
+		if look then
+			local model = Cast.portrait(look)
+			local view = Stage.show(plate, model, { yaw = 14, pitch = 2, zoom = 1 })
+			view.LightDirection = Vector3.new(0.7, -0.8, 0.9)
+			-- Head and shoulders.
+			view.AnchorPoint = Vector2.new(0.5, 0)
+			view.Size = UDim2.fromScale(2.3, 2.3)
+			view.Position = UDim2.fromScale(0.5, -0.12)
+			model:Destroy()
 		end
-	end)
-	if r.drive then
-		local reel = Cut.scrap(paper, { w = 430, h = 60, color = P.manila, seed = 9, jag = 6, shadow = 4 })
-		reel.Position = UDim2.fromOffset(58, 668)
-		reel.Rotation = -2
-		Cut.icon(reel, "floppy-disk", 32, P.burgundy, 16, 12)
-		Cut.typed(reel, "New reel waiting in the decoder", 20, P.ink, { x = 60, w = 364, h = 54 })
+		Cut.typed(file, "Your open file", 20, P.ink, { x = 224, y = 16, w = 280, h = 28 })
+		Cut.head(file, string.upper(rival.name), 62, P.burgundy, { x = 222, y = 40, w = 290, h = 74 })
+		-- The running score, counted up to tonight.
+		for i, side in { { "You", rival.you, P.teal }, { rival.name, rival.them, P.red } } do
+			local box = Cut.scrap(
+				file,
+				{ w = 134, h = 112, color = side[3] :: Color3, seed = 30 + i, jag = 6, cuts = 1, shadow = 4 }
+			)
+			box.Position = UDim2.fromOffset(222 + (i - 1) * 144, 124)
+			box.Rotation = if i == 1 then -2 else 2
+			local n = Cut.head(box, "0", 66, P.ivory, { x = 0, y = 0, w = 128, h = 74, align = CENTER })
+			Cut.typed(box, side[1] :: string, 20, P.ivory, { x = 0, y = 72, w = 128, h = 28, align = CENTER })
+			local value = side[2] :: number
+			local scored = (i == 1 and rival.how == "won")
+				or (i == 2 and (rival.how == "thief" or rival.how == "downed"))
+			n.Text = tostring(if scored then value - 1 else value)
+			if scored then
+				task.delay(0.75, function()
+					if n.Parent then
+						n.Text = tostring(value)
+						Motion.pop(box, 0.3)
+						Sfx.play("stamp")
+					end
+				end)
+			end
+		end
+		for i, line in rival.habits do
+			local y = 254 + (i - 1) * 44
+			if i <= rival.known then
+				Cut.icon(file, "eye", 24, P.burgundy, 26, y + 5)
+				Cut.typed(file, line, 21, P.ink, { x = 62, y = y, w = 446, h = 36 })
+			else
+				-- Not learned yet: blacked out until you meet again.
+				local bar = Cut.picture(file, "redacted" .. i, 440, 30, {
+					{ poly = Cut.outline(2, 3, 300 + i * 40, 22, 90 + i, 3, 0), color = P.ink },
+				})
+				bar.Position = UDim2.fromOffset(62, y + 4)
+				Cut.icon(file, "lock-closed", 22, P.ink, 27, y + 6)
+			end
+		end
+	else
+		local photo = frontPage(paper, won)
+		photo.Position = UDim2.fromOffset(92, 184)
 	end
-	local stampMark = Cut.stamp(paper, if won then "CLEAN AWAY" else "TRY AGAIN", 52, P.red, 300, -14)
-	stampMark.Position = UDim2.fromOffset(120, 560)
-	stampMark.Visible = false
-	task.delay(2.1, function()
-		if stampMark.Parent then
-			Cut.slam(stampMark, 3)
-			Sfx.play("stamp")
+
+	-- Right: the number. How long you stood next to an enemy and nobody knew.
+	local x = 604
+	Cut.head(paper, "LONGEST COVER", 40, P.ink, { x = x, y = 178, w = 460, h = 52 })
+	Cut.typed(paper, "beside a rival, never suspected", 21, P.ink, { x = x, y = 226, w = 470, h = 30 })
+	local cover = tonumber(r.cover) or 0
+	local best = tonumber(r.best) or cover
+	local mark = math.max(1, tonumber(r.mark) or 10)
+	local number = Cut.head(
+		paper,
+		Cut.clock(0),
+		168,
+		if r.newBest then P.burgundy else P.ink,
+		{ x = x, y = 252, w = 460, h = 176 }
+	)
+	local rail = Cut.picture(paper, "coverBar", 460, 36, {
+		{ poly = { 2, 3, 452, 1, 455, 29, 4, 31 }, color = P.ink, shadow = 3 },
+	})
+	rail.Position = UDim2.fromOffset(x, 440)
+	-- A tilted page cannot clip, so the strip itself grows.
+	local strip = Cut.picture(paper, "coverFill", 460, 36, {
+		{ poly = { 2, 7, 456, 5, 458, 25, 4, 27 }, color = P.ochre },
+	})
+	strip.Size = UDim2.fromOffset(0, 36)
+	strip.Position = rail.Position + UDim2.fromOffset(4, 0)
+	Cut.typed(
+		paper,
+		if r.first then "Your first night" elseif r.newBest then "New best" else "Your best " .. Cut.clock(best),
+		22,
+		P.ink,
+		{ x = x, y = 482, w = 240, h = 32 }
+	)
+	Cut.typed(
+		paper,
+		"Next mark " .. Cut.clock(mark),
+		22,
+		P.burgundy,
+		{ x = x + 210, y = 482, w = 246, h = 32, align = RIGHT }
+	)
+	task.delay(0.55, function()
+		if not number.Parent then
+			return
+		end
+		Motion.count(number, 0, cover, 0.7, Cut.clock)
+		Motion.tween(strip, 0.8, { Size = UDim2.fromOffset(8 + 440 * math.clamp(cover / mark, 0, 1), 36) })
+		for _ = 1, 7 do
+			Sfx.play("tick")
+			task.wait(0.09)
+		end
+		task.wait(0.15)
+		if number.Parent and r.newBest and not r.first then
+			local s = Cut.stamp(paper, "NEW BEST", 44, P.red, 220, -12)
+			s.Position = UDim2.fromOffset(x + 270, 330)
+			Cut.slam(s, 3)
+			Sfx.play("best")
 			Motion.shake(0.3)
 		end
 	end)
 
+	-- The next thing, by name.
+	local name = if rival then string.upper(rival.name) else nil
+	local text = if not name
+		then "NEXT JOB"
+		elseif rival.how == "won" then "BEAT " .. name .. " AGAIN"
+		elseif rival.how == "nobody" then "BEAT " .. name .. " TO IT"
+		else "TAKE IT BACK FROM " .. name
 	local nextButton = Cut.button(paper, {
-		text = "NEXT JOB",
-		w = 300,
-		h = 88,
-		size = 42,
+		text = text,
+		w = 640,
+		h = 108,
+		size = 50,
 		color = P.burgundy,
 		ink = P.ivory,
 		seed = 33,
 		key = if Cut.touch() then nil else "E",
-		onClick = onNext,
+		onClick = function()
+			Results.press()
+		end,
 	})
-	nextButton.gui.Position = UDim2.fromOffset(x + 278, 654)
-	local wait = Cut.typed(paper, "", 21, P.ink, { x = x, y = 680, w = 260, h = 36 })
-	task.spawn(function()
-		local left = Config.Heist.IntermissionSeconds or 14
-		while g.Parent and gui == g and left > 0 do
-			wait.Text = "Doors open in " .. left
-			task.wait(1)
-			left -= 1
+	nextButton.gui.Name = "Next"
+	nextButton.gui.Position = UDim2.fromOffset(434, 550)
+	local bs = Motion.scaleOf(nextButton.gui)
+	bs.Scale = 0
+	task.delay(0.9, function()
+		if nextButton.gui.Parent then
+			Motion.spring(bs, { Scale = 1 }, 4, 0.55)
 		end
 	end)
+	button = nextButton
+	pressed = false
+	send = onNext
+
+	-- Everything else, small.
+	local night = r.night or {}
+	local small = {
+		{ "circle-dollar-sign", "+" .. tostring(r.cred or 0), "cred" },
+		{ "star", "+" .. tostring(r.xp or 0), "xp" },
+		{ "document", tostring(night.pages or 0), "secrets" },
+		{ "bow-tie", tostring(night.looks or 0), "looks" },
+		{ "eye-slash", tostring(night.vanishes or 0), "vanishes" },
+	}
+	for i, e in small do
+		local at = 52 + (i - 1) * 134
+		Cut.icon(paper, e[1], 26, P.burgundy, at, 690)
+		Cut.head(paper, e[2], 28, P.ink, { x = at + 34, y = 682, w = 96, h = 38 })
+		Cut.typed(paper, e[3], 18, P.ink, { x = at + 34, y = 716, w = 100, h = 26 })
+	end
+	local nextUp = r.nextUnlock
+	Cut.head(paper, "RANK " .. tostring(r.rank or 1), 28, P.ink, { x = 740, y = 682, w = 120, h = 38 })
+	Cut.typed(
+		paper,
+		if nextUp then "Next: " .. tostring(nextUp.name) else "",
+		18,
+		P.ink,
+		{ x = 740, y = 716, w = 330, h = 26 }
+	)
+	local bar = Cut.picture(paper, "rankBar", 210, 22, {
+		{ poly = { 2, 3, 204, 1, 206, 18, 4, 19 }, color = P.ink, shadow = 2 },
+	})
+	bar.Position = UDim2.fromOffset(858, 692)
+	local hold = Cut.picture(paper, "rankFill", 210, 22, {
+		{ poly = { 2, 5, 205, 4, 206, 15, 4, 16 }, color = P.ochre },
+	})
+	hold.Size = UDim2.fromOffset(8 + 196 * math.clamp(r.progress or 0, 0, 1), 22)
+	hold.Position = bar.Position + UDim2.fromOffset(3, 0)
+	if r.drive then
+		local reel = Cut.scrap(paper, { w = 340, h = 56, color = P.manila, seed = 9, jag = 6, shadow = 4 })
+		reel.Position = UDim2.fromOffset(56, 604)
+		reel.Rotation = -2
+		Cut.icon(reel, "floppy-disk", 28, P.burgundy, 16, 12)
+		Cut.typed(reel, "New reel in the decoder", 20, P.ink, { x = 54, w = 280, h = 50 })
+	end
+	task.spawn(function()
+		-- The clock started when the heist ended, a moment before this page came in.
+		local ends = (tonumber(r.at) or os.clock()) + Config.Heist.IntermissionSeconds
+		while g.Parent and gui == g do
+			doors.Text = "Doors open in " .. math.max(0, math.ceil(ends - os.clock()))
+			task.wait(0.25)
+		end
+	end)
+end
+
+-- The big button, from a click, a key or a gamepad.
+function Results.press()
+	local b = button
+	if not gui or pressed or not b then
+		return
+	end
+	pressed = true
+	Sfx.play("stamp")
+	b.set("DOORS OPENING", nil)
+	Motion.pop(b.gui, 0.15)
+	send()
+end
+
+-- Other players are still reading.
+function Results.waiting(left: number)
+	if button and pressed and gui then
+		button.set(
+			if left <= 0
+				then "DOORS OPENING"
+				elseif left == 1 then "WAITING FOR 1 MORE"
+				else "WAITING FOR " .. left .. " MORE",
+			nil
+		)
+	end
 end
 
 return Results

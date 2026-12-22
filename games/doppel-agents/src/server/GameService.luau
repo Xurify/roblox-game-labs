@@ -16,6 +16,7 @@ local Remotes = require(Shared.Remotes)
 local Rig = require(Shared.Rig)
 
 local Crowd = require(Shared.Sim.Crowd)
+local Dossier = require(Shared.Sim.Dossier)
 local Economy = require(Shared.Sim.Economy)
 local Events = require(Shared.Sim.Events)
 local Heist = require(Shared.Sim.Heist)
@@ -82,6 +83,9 @@ type SpyEntity = {
 	changed: boolean?, -- copied a look since the last chase tick
 	lessonAt: number?, -- first heist: when the slow guard shows up
 	desk: number?, -- the desk on this spy's orders
+	watch: Dossier.Night?, -- who stood beside them, and how long they fooled a rival (humans only)
+	downedBy: string?, -- the last rival to knock them out tonight
+	ready: boolean?, -- pressed the button on the morning paper
 }
 
 type DecoyEntity = {
@@ -163,7 +167,12 @@ local remoteTradeState: RemoteEvent
 local remotePing: RemoteEvent
 local remoteResults: RemoteEvent
 
-local BotNames = { "Vesper", "Kestrel", "Sable", "Rook", "Onyx", "Wren", "Cipher", "Juniper", "Bramble", "Alder" }
+local guestList: { string } = {} -- tonight's rivals, in the order they arrive
+local heistAt = 0
+local watchTimer = 0
+local filesRead: { [number]: boolean } = {} -- who has been told their rival is here tonight
+local telegrams: { [number]: { id: number, name: string, you: number, them: number } } = {}
+local telegramId = 0
 
 local function spyIdForPlayer(player: Player): string
 	return "p_" .. tostring(player.UserId)
@@ -293,6 +302,7 @@ local function serializeProfile(player: Player)
 			claimed = profile.weekly.claimed,
 		},
 		purchases = profile.purchases,
+		telegram = telegrams[player.UserId],
 		isStudio = RunService:IsStudio(),
 	}
 end
@@ -445,12 +455,33 @@ local function spawnNpc(role: Role, roomId: string?): NpcEntity
 	return entity
 end
 
+-- A regular always comes as themselves: same hat, same coat, any face.
+local function regularLook(name: string): Look
+	local look = Looks.random("guest", rand)
+	local regular = Dossier.agent(name)
+	if regular then
+		look.top = Looks.RoleTops.guest[regular.top]
+		look.hat = regular.hat
+	end
+	return look
+end
+
 local function spawnBotSpy(slotIndex: number)
 	local id = "bot_" .. slotIndex
-	local name = BotNames[((slotIndex + roundIndex) % #BotNames) + 1]
+	local taken: { [string]: boolean } = {}
+	for _, spy in spies do
+		taken[spy.name] = true
+	end
+	local name = guestList[(slotIndex - 1) % #guestList + 1]
+	for _, wanted in guestList do
+		if not taken[wanted] then
+			name = wanted
+			break
+		end
+	end
 	local spawnRooms = activeHandles.def.spawnRooms
 	local roomId = spawnRooms[random:int(1, #spawnRooms)]
-	local look = Looks.random("guest", rand)
+	local look = regularLook(name)
 	local agent = Crowd.add(activeCrowd, "guest", roomId, { kind = "spy" })
 	local model = Rig.build("Bot_" .. name, look)
 	model:SetAttribute("EntityKind", "spy")
@@ -633,6 +664,15 @@ local function startHeist(mapId: string?)
 		spawnNpc(pickRoleForIndex(i), nil)
 	end
 
+	-- Every open file is on tonight's guest list, before anybody else.
+	local wanted: { string } = {}
+	for _, player in Players:GetPlayers() do
+		table.insert(wanted, Store.get(player).dossier.open)
+	end
+	guestList = Dossier.guestList(wanted, rand)
+	heistAt = os.clock()
+	filesRead = {}
+
 	-- Re-join connected human players straight into the heist.
 	for _, player in Players:GetPlayers() do
 		local profile = Store.get(player)
@@ -649,6 +689,9 @@ local function startHeist(mapId: string?)
 			spy.agentId = profile.agent
 			spy.cooldowns = {}
 			spy.night = { looks = 0, pages = 0, vanishes = 0 }
+			spy.watch = Dossier.night()
+			spy.downedBy = nil
+			spy.ready = nil
 			if spy.model then
 				Rig.applyLook(spy.model, look, nil)
 			end
@@ -897,6 +940,9 @@ local function processHeistEvents(events: { Heist.Event })
 				profile.stats.takedowns += 1
 				pushProfile(attacker.player)
 			end
+			if victim and attacker and attacker.bot then
+				victim.downedBy = attacker.name
+			end
 			if victim and victim.player then
 				sendEvent(victim.player, "down", "KNOCKED OUT", Color3.fromRGB(255, 90, 90))
 			end
@@ -914,7 +960,72 @@ local function processHeistEvents(events: { Heist.Event })
 	end
 end
 
+-- Once a second: who is standing next to each player, and do they suspect anything?
+local function watchNeighbours(dt: number)
+	for _, spy in spies do
+		local pos = getSpyPosition(spy)
+		local hs = activeHeist.spies[spy.id]
+		if spy.player and pos and hs then
+			local watch = spy.watch or Dossier.night()
+			spy.watch = watch
+			local seen: { Dossier.Seen } = {}
+			for _, npc in npcs do
+				local d = (npc.root.Position - pos).Magnitude
+				if d <= Dossier.Reach then
+					table.insert(seen, { id = "g" .. npc.agent.id, look = Looks.encode(npc.look), dist = d })
+				end
+			end
+			for _, other in spies do
+				local ohs = activeHeist.spies[other.id]
+				if other.bot and other.disguised and other.root and ohs and not ohs.downed then
+					local d = (other.root.Position - pos).Magnitude
+					if d <= Dossier.Reach then
+						table.insert(
+							seen,
+							{ id = other.id, name = other.name, look = Looks.encode(other.look), dist = d }
+						)
+					end
+				end
+			end
+			local hidden = spy.disguised and spy.suspicion.exposed <= 0 and spy.chase == nil and not hs.downed
+			Dossier.tick(watch, seen, hidden, dt)
+		end
+	end
+end
+
+-- A few seconds in, remind each player what they know about the rival whose file is open.
+local function readFiles()
+	for _, player in Players:GetPlayers() do
+		local book = Store.get(player).dossier
+		local file = book.files[book.open]
+		if file and not filesRead[player.UserId] then
+			filesRead[player.UserId] = true
+			for _, spy in spies do
+				if spy.bot and spy.name == book.open then
+					local lines = Dossier.habits(book.open, activeMapId, function(id)
+						local room = Maps.room(activeHandles.def, id)
+						return if room then room.name else id
+					end)
+					local line = lines[book.nights % file.known + 1]
+					sendEvent(player, "file", book.open .. " is here tonight|" .. line, nil)
+				end
+			end
+		end
+	end
+end
+
 local function finishHeistAndEnterIntermission()
+	if inIntermission then
+		return
+	end
+	local winner = if activeHeist.winner then spies[activeHeist.winner] else nil
+	local leader, most = nil :: string?, -1
+	for _, spy in spies do
+		local hs = activeHeist.spies[spy.id]
+		if spy.bot and hs and hs.intel > most then
+			leader, most = spy.name, hs.intel
+		end
+	end
 	local payouts = Heist.payout(activeHeist, Config.Rewards)
 	for _, payout in payouts do
 		local spy = spies[payout.id]
@@ -931,16 +1042,60 @@ local function finishHeistAndEnterIntermission()
 			if rand() < Config.Economy.DriveChance then
 				drive = Economy.addDrive(profile, Store.now(player), rand, Config.Economy)
 			end
+			local watch = spy.watch or Dossier.night()
+			local people = {}
+			for _, near in Dossier.unmask(watch, 3) do
+				table.insert(people, {
+					look = near.look,
+					who = Looks.describe(Looks.decode(near.look) or spy.look),
+					name = near.name,
+					seconds = math.floor(near.seconds),
+				})
+			end
+			local report = Dossier.close(profile.dossier, watch, {
+				won = payout.won,
+				thief = if winner and winner.bot then winner.name else nil,
+				downedBy = spy.downedBy,
+				leader = leader,
+			})
+			local rival = nil
+			if report.name then
+				local fileLook = regularLook(report.name)
+				for _, other in spies do
+					if other.bot and other.name == report.name then
+						fileLook = other.look
+					end
+				end
+				local lines = Dossier.habits(report.name, activeMapId, function(id)
+					local room = Maps.room(activeHandles.def, id)
+					return if room then room.name else id
+				end)
+				rival = {
+					name = report.name,
+					look = Looks.encode(fileLook),
+					you = report.you,
+					them = report.them,
+					habits = lines,
+					known = report.known,
+					how = report.how,
+				}
+			end
+			spy.ready = nil
 			Store.save(player)
 			remoteResults:FireClient(player, {
+				unmask = people,
+				cover = report.cover,
+				best = report.best,
+				first = report.first,
+				newBest = report.newBest,
+				mark = report.mark,
+				rival = rival,
 				cred = payout.cred,
 				xp = payout.xp,
 				won = payout.won,
 				lines = payout.lines,
 				night = spy.night,
-				winner = if activeHeist.winner and spies[activeHeist.winner]
-					then spies[activeHeist.winner].name
-					else "None",
+				winner = if winner then winner.name else "None",
 				drive = drive,
 				rank = profile.rank,
 				progress = Progression.progress(profile, Config.Progression),
@@ -1405,6 +1560,7 @@ local function updateBotBrain(spy: SpyEntity, dt: number)
 		beginner = beginner or (other.rookie and not other.bot)
 	end
 	local free = SpyBrain.patience(beginner, nowClock - vaultOpenedAt, nowClock - packageDroppedAt, Config.Bots)
+	local manner = Dossier.agent(spy.name)
 	local view: SpyBrain.View = {
 		phase = activeHeist.phase,
 		me = {
@@ -1437,6 +1593,8 @@ local function updateBotBrain(spy: SpyEntity, dt: number)
 		interactRange = Config.InteractRange,
 		tranqRange = Config.Gadgets.tranq.range,
 		aggro = spy.aggro,
+		haunt = if manner then manner.haunts[activeMapId] else nil,
+		nerve = if manner then manner.nerve else nil,
 	}
 
 	local intent = SpyBrain.decide(view, rand, activeHeist.extractLeft)
@@ -1461,6 +1619,8 @@ local function updateBotBrain(spy: SpyEntity, dt: number)
 		useGadget(spy, "decoy")
 	elseif intent.kind == "emp" then
 		useGadget(spy, "emp")
+	elseif intent.kind == "still" then
+		Crowd.hold(activeCrowd, spy.agent)
 	elseif intent.kind == "blend" and spy.agent.state == "hold" then
 		Crowd.resume(activeCrowd, spy.agent)
 	end
@@ -1904,7 +2064,28 @@ local function handleMeta(player: Player, payload: any)
 	local currentTime = Store.now(player)
 	local action = payload.action
 
-	if action == "equip" and type(payload.uid) == "string" then
+	if action == "ready" then
+		-- Once every player has pressed the button the doors open at once.
+		local me = spies[spyIdForPlayer(player)]
+		if inIntermission and me then
+			me.ready = true
+			local waiting = 0
+			for _, spy in spies do
+				if spy.player and not spy.ready then
+					waiting += 1
+				end
+			end
+			if waiting == 0 then
+				intermissionLeft = math.min(intermissionLeft, Config.Heist.DoorsSeconds)
+			end
+			for _, spy in spies do
+				if spy.player then
+					sendEvent(spy.player, "ready", tostring(waiting), nil)
+				end
+			end
+		end
+		return
+	elseif action == "equip" and type(payload.uid) == "string" then
 		Economy.equip(profile, payload.uid)
 		local spy = spies[spyIdForPlayer(player)]
 		if spy and spy.model and (inIntermission or not spy.disguised) then
@@ -2026,6 +2207,15 @@ local function handleMeta(player: Player, payload: any)
 	pushProfile(player)
 end
 
+-- Somebody walked in: if they have been away and have an open file, their rival has written.
+local function telegram(player: Player)
+	local note = Dossier.telegram(Store.get(player).dossier, Store.away(player), Config.Heist.TelegramAfter)
+	telegramId += 1
+	telegrams[player.UserId] = if note
+		then { id = telegramId, name = note.name, you = note.you, them = note.them }
+		else nil :: any
+end
+
 local function handleTester(player: Player, payload: any)
 	if not RunService:IsStudio() or type(payload) ~= "table" then
 		return
@@ -2120,6 +2310,44 @@ local function handleTester(player: Player, payload: any)
 		startHeist(nextMap)
 	elseif action == "endHeist" then
 		finishHeistAndEnterIntermission()
+	elseif action == "unmasking" then
+		-- The end of the night with people who really are on the floor, without waiting for them to walk by.
+		local spy = spies[spyIdForPlayer(player)]
+		if spy and not inIntermission then
+			local watch = Dossier.night()
+			local count = 0
+			for _, other in spies do
+				if other.bot and count < 2 then
+					count += 1
+					for _ = 1, ({ 14, 9 })[count] do
+						Dossier.tick(
+							watch,
+							{ { id = other.id, name = other.name, look = Looks.encode(other.look), dist = 5 } },
+							true,
+							1
+						)
+					end
+				end
+			end
+			if npcs[1] then
+				for _ = 1, 31 do
+					Dossier.tick(watch, { { id = "g", look = Looks.encode(npcs[1].look), dist = 5 } }, true, 1)
+				end
+			end
+			spy.watch = watch
+			finishHeistAndEnterIntermission()
+		end
+	elseif action == "timeAway" then
+		if profile.dossier.open == "" then
+			profile.dossier = Dossier.book({
+				open = "Magpie",
+				cover = 24,
+				nights = 3,
+				files = { Magpie = { you = 1, them = 2, known = 2 } },
+			})
+		end
+		Store.leave(player, 8 * 3600)
+		telegram(player)
 	elseif action == "rejoin" then
 		Store.reload(player)
 		sendEvent(
@@ -2218,6 +2446,7 @@ end
 
 local function onPlayerAdded(player: Player)
 	Store.load(player)
+	telegram(player)
 	player.CharacterAdded:Connect(function(character)
 		onCharacterAdded(player, character)
 	end)
@@ -2239,6 +2468,7 @@ local function onPlayerRemoving(player: Player)
 	processHeistEvents(Heist.leave(activeHeist, id))
 	activeTrades[player.UserId] = nil
 	rateLimits[player.UserId] = nil
+	telegrams[player.UserId] = nil
 	Store.unload(player)
 end
 
@@ -2385,6 +2615,15 @@ function GameService.init()
 			if activeHeist.phase == "done" then
 				finishHeistAndEnterIntermission()
 				return
+			end
+
+			watchTimer += clampedDt
+			if watchTimer >= 1 then
+				watchNeighbours(watchTimer)
+				watchTimer = 0
+				if os.clock() - heistAt > 7 then
+					readFiles()
+				end
 			end
 
 			-- Periodic ping on the package carrier.

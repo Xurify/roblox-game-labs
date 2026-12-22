@@ -13,6 +13,12 @@ export type Stats = {
 	extracts: number,
 	galaHeists: number,
 }
+export type Dossier = {
+	open: string,
+	cover: number,
+	nights: number,
+	files: { [string]: { you: number, them: number, known: number } },
+}
 export type Profile = {
 	v: number,
 	cred: number,
@@ -37,6 +43,7 @@ export type Profile = {
 	purchases: { string },
 	stats: Stats,
 	rankSeen: number, -- highest rank whose unlock has been granted
+	dossier: Dossier, -- the file on your rival and your longest cover (Sim/Dossier)
 }
 
 export type CatalogItem = { id: string, name: string, tier: string, price: number }
@@ -96,6 +103,7 @@ function Economy.newProfile(now: number, e: EconomyTuning): Profile
 		purchases = {},
 		stats = emptyStats(),
 		rankSeen = 1,
+		dossier = { open = "", cover = 0, nights = 0, files = {} },
 	}
 end
 
@@ -127,6 +135,9 @@ function Economy.migrate(raw: any, now: number, e: EconomyTuning): Profile
 	p.agent = str("agent", "quill")
 	p.skin = str("skin", "")
 	p.pity = math.max(0, num("pity", 0))
+	if type(raw.dossier) == "table" then
+		p.dossier = raw.dossier -- checked field by field by Dossier.book when the store loads it
+	end
 	p.rankSeen = math.max(1, num("rankSeen", p.rank))
 	if type(raw.outfits) == "table" then
 		local list: { Outfit } = {}

@@ -172,7 +172,7 @@ function Sim.session(rng, profile, minutes, skill, startClock, catalog)
 			table.insert(beats, { at = t + 4, kind = "reward" })
 		end
 		profile.collected = (profile.collected or 0) + #collected
-		t += Config.Heist.IntermissionSeconds
+		t += 14 -- unmasking, paper, one press, doors; nobody waits out the full intermission
 	end
 	return beats, t, heists
 end

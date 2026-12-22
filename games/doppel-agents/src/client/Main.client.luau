@@ -175,7 +175,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	markInput()
 	local code = input.KeyCode
 	if code == Enum.KeyCode.E or code == Enum.KeyCode.ButtonX then
-		if hud.closeAll() then
+		if hud.confirm() then
 			return
 		end
 		remoteAction:FireServer()

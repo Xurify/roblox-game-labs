@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Dossier = require(Shared.Sim.Dossier)
 local Economy = require(Shared.Sim.Economy)
 
 export type Profile = Economy.Profile
@@ -57,6 +58,8 @@ function Store.getOffset(player: Player): number
 	return globalTimeOffset + (timeOffsets[player.UserId] or 0)
 end
 
+local away: { [number]: number } = {}
+
 local function cloneValue(value: any): any
 	if type(value) ~= "table" then
 		return value
@@ -89,10 +92,17 @@ function Store.load(player: Player): Profile
 	end
 
 	local profile = Economy.migrate(raw, currentTime, Config.Economy)
+	profile.dossier = Dossier.book(profile.dossier)
+	away[userId] = if raw == nil then 0 else math.max(0, currentTime - profile.lastLogin)
 	profile.lastLogin = currentTime
 	profiles[userId] = profile
 	memoryStore[userId] = cloneValue(profile)
 	return profile
+end
+
+-- How long this player had been gone when they walked in.
+function Store.away(player: Player): number
+	return away[player.UserId] or 0
 end
 
 function Store.get(player: Player): Profile
@@ -123,6 +133,7 @@ function Store.unload(player: Player)
 	Store.save(player)
 	profiles[player.UserId] = nil
 	timeOffsets[player.UserId] = nil
+	away[player.UserId] = nil
 end
 
 function Store.reset(player: Player): Profile
@@ -137,6 +148,14 @@ function Store.reset(player: Player): Profile
 		end)
 	end
 	return profile
+end
+
+-- Saved, gone for a while, back again (tester).
+function Store.leave(player: Player, seconds: number)
+	Store.save(player)
+	profiles[player.UserId] = nil
+	Store.shiftPlayer(player, seconds)
+	Store.load(player)
 end
 
 function Store.reload(player: Player): Profile

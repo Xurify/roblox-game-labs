@@ -90,6 +90,27 @@ function Looks.isGown(l: Look): boolean
 	return Gowns[l.hat] == true and (l.role == "guest" or l.role == "vip")
 end
 
+local TopNames = { "red", "teal", "gold", "blue", "white", "black" }
+
+-- How a witness would put it: "The waiter", "The countess", "The lady in teal".
+function Looks.describe(l: Look): string
+	if l.role == "staff" then
+		return "The waiter"
+	elseif l.role == "security" then
+		return "The guard"
+	elseif l.role == "vip" then
+		return if Looks.isGown(l) then "The countess" else "The baron"
+	end
+	local name, best = "black", math.huge
+	for i, c in RoleTops.guest do
+		local d = (c[1] - l.top[1]) ^ 2 + (c[2] - l.top[2]) ^ 2 + (c[3] - l.top[3]) ^ 2
+		if d < best then
+			name, best = TopNames[i], d
+		end
+	end
+	return (if Looks.isGown(l) then "The lady in " else "The gentleman in ") .. name
+end
+
 local function hex(c: RGB): string
 	return string.format("%02x%02x%02x", math.floor(c[1]), math.floor(c[2]), math.floor(c[3]))
 end

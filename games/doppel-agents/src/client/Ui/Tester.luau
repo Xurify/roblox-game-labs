@@ -11,6 +11,13 @@ local Tester = {}
 
 local Groups: { { any } } = {
 	{
+		"RIVAL",
+		{
+			{ "Unmasking", { action = "unmasking" } },
+			{ "8 h away", { action = "timeAway" } },
+		},
+	},
+	{
 		"CLOCK",
 		{
 			{ "+1 hour", { action = "skipTime", seconds = 3600 } },

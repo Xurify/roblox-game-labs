@@ -43,9 +43,11 @@ export type View = {
 	interactRange: number,
 	tranqRange: number,
 	aggro: number, -- 0..1 personality; rookie protection already folded in by the server
+	haunt: string?, -- the room whose desk this rival always robs first
+	nerve: string?, -- "decoy" | "dart" | "still": their one habit under pressure
 }
 export type Intent = {
-	kind: string, -- "goto" | "hack" | "crack" | "extract" | "pickup" | "tranq" | "decoy" | "emp" | "blend"
+	kind: string, -- "goto" | "hack" | "crack" | "extract" | "pickup" | "tranq" | "decoy" | "emp" | "blend" | "still"
 	target: Point?,
 	index: number?,
 	victim: string?,
@@ -103,11 +105,24 @@ function SpyBrain.decide(v: View, rand: () -> number, extractLeft: number): Inte
 	-- 2. Self defence: an exposed rival right on top of us.
 	for _, o in v.others do
 		if o.exposed and o.dist < 10 and not o.rookie then
-			if me.tranqReady and rand() < 0.5 + v.aggro * 0.5 then
+			if v.nerve == "decoy" and me.decoyReady then
+				return { kind = "decoy" }
+			elseif v.nerve == "dart" and me.tranqReady then
+				return { kind = "tranq", victim = o.id }
+			elseif me.tranqReady and rand() < 0.5 + v.aggro * 0.5 then
 				return { kind = "tranq", victim = o.id }
 			elseif me.decoyReady then
 				return { kind = "decoy" }
 			end
+		end
+	end
+
+	-- Suspected: everybody has a tell.
+	if me.heat >= 50 then
+		if v.nerve == "decoy" and me.decoyReady then
+			return { kind = "decoy" }
+		elseif v.nerve == "still" then
+			return { kind = "still" }
 		end
 	end
 
@@ -143,15 +158,22 @@ function SpyBrain.decide(v: View, rand: () -> number, extractLeft: number): Inte
 
 	-- 6. Gather intel from a ready terminal.
 	local term: Terminal? = nil
-	local td = math.huge
+	local td: number = math.huge
 	for _, t in v.terminals do
 		local d = dist(me, t.x, t.y, t.z)
 		if t.ready and d < td then
 			term, td = t, d
 		end
 	end
+	if v.haunt and me.intel == 0 then
+		for _, t in v.terminals do
+			if t.ready and t.room == v.haunt then
+				term = t
+			end
+		end
+	end
 	if term then
-		if td <= reach then
+		if dist(me, term.x, term.y, term.z) <= reach then
 			return { kind = "hack", index = term.index }
 		end
 		if me.heat < 50 then

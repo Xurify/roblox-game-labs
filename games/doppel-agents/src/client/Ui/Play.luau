@@ -777,6 +777,11 @@ function Play.create(cb: Callbacks): any
 			Sfx.play("reward")
 			local parts = string.split(text, "|")
 			band(parts[1], "New for you: " .. (parts[2] or ""), P.ivory, { P.burgundy, P.teal, P.ink }, 2.8)
+		elseif kind == "file" then
+			-- What you know about tonight's rival: a banner for the name, the habit under it.
+			local parts = string.split(text, "|")
+			Sfx.play("telegram")
+			wire(parts[1] .. ". " .. (parts[2] or ""), "eye", P.burgundy)
 		elseif kind == "mutation" then
 			Sfx.play("intel")
 			wire((string.gsub(text, "★ ", "")), "star", P.ochre)
