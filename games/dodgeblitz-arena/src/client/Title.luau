@@ -74,12 +74,26 @@ function Title.run()
 		end
 	end)
 	local boot = os.clock()
+	-- a press during the curtain counts too: it plays the moment the court is dressed
+	local go, lit = false, false
+	local function start()
+		go = true
+	end
+	local input = UserInputService.InputBegan:Connect(function(i)
+		local t = i.UserInputType
+		local press = t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch
+		local key = t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.Gamepad1
+		if key or (press and (not lit or os.clock() - started > 0.4)) then
+			start()
+		end
+	end)
 	while (not World.ready and os.clock() - boot < 9) or os.clock() - boot < 0.9 do
 		task.wait()
 	end
 	act = heroes()
 	task.wait(0.15)
 	started = os.clock()
+	lit = true
 
 	local layer = Screen.layer("Title", 101)
 	local play = Theme.button(layer, {
@@ -125,21 +139,9 @@ function Title.run()
 	Sound.play("roar", { vol = 0.4 })
 	Motion.spring(play, { Position = UDim2.new(0.5, 0, 1, -54) }, 3, 0.55)
 
-	local go = false
-	local function start()
-		go = true
-	end
 	play.Activated:Connect(start)
-	local input = UserInputService.InputBegan:Connect(function(i)
-		local t = i.UserInputType
-		local press = t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch
-		local key = t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.Gamepad1
-		if key or (press and os.clock() - started > 0.4) then
-			start()
-		end
-	end)
 	-- an idle player is walked onto the court, where the coach strip tells them the one thing to do
-	while not go and os.clock() - started < 11 do
+	while (not go or os.clock() - started < 0.7) and os.clock() - started < 11 do
 		play.Rotation = math.sin((os.clock() - started) * 3) * 0.8
 		task.wait()
 	end

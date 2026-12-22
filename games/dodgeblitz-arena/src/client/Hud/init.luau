@@ -13,6 +13,8 @@ local Controls = require(Client:WaitForChild("Controls", 10) :: ModuleScript) ::
 local Fx = require(Client:WaitForChild("Fx", 10) :: ModuleScript) :: any
 local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
 local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
+local World = require(Client:WaitForChild("World", 10) :: ModuleScript) :: any
+local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
 
 local function part(name: string): any
 	return require(script:WaitForChild(name, 10) :: ModuleScript) :: any
@@ -50,7 +52,16 @@ function Hud.init()
 	Club.onMenu = function(tab)
 		Hud.onMenu(tab)
 	end
-	Fx.callout = Callout.say
+	Fx.callout = function(text: string, color: Color3, sub: string?, size: number?)
+		Callout.say(text, color, sub, size)
+		local board = World.Rooftop.board
+		if board then
+			board.word.Text = text
+			board.word.TextColor3 = if color == Theme.paper then Theme.gold else color
+			board.word.Rotation = 8
+			Motion.spring(board.word, { Rotation = -3 }, 4, 0.35)
+		end
+	end
 	Fx.onHurt = function()
 		Callout.edge(Theme.coral, 0.9, 0.5)
 	end

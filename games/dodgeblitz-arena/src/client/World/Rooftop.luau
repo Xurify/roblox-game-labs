@@ -21,9 +21,7 @@ local DEEP = rgb(70, 152, 158)
 local STEEL = rgb(72, 66, 104)
 
 export type Board = {
-	digitsA: { TextLabel },
-	digitsB: { TextLabel },
-	clock: TextLabel,
+	word: TextLabel,
 	status: TextLabel,
 	ball: BasePart?,
 }
@@ -545,46 +543,7 @@ local function billboardFrame(): MeshPart?
 	return b:build({ smooth = 30 })
 end
 
--- One flip digit on the board.
-local function digit(parent: Instance, x: number, w: number, color: Color3): TextLabel
-	local card = Theme.make("Frame", {
-		Position = UDim2.fromScale(x, 0.3),
-		Size = UDim2.fromScale(w, 0.52),
-		BackgroundColor3 = Theme.paper,
-		BorderSizePixel = 0,
-		Parent = parent,
-	})
-	Theme.make("UICorner", { CornerRadius = UDim.new(0, 14), Parent = card })
-	Theme.make("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.new(0.84, 0.84, 0.84)),
-			ColorSequenceKeypoint.new(0.49, Color3.new(1, 1, 1)),
-			ColorSequenceKeypoint.new(0.5, Color3.new(0.72, 0.72, 0.72)),
-			ColorSequenceKeypoint.new(1, Color3.new(0.96, 0.96, 0.96)),
-		}),
-		Parent = card,
-	})
-	local t = Theme.make("TextLabel", {
-		Size = UDim2.fromScale(1, 1.06),
-		Position = UDim2.fromScale(0, -0.03),
-		BackgroundTransparency = 1,
-		FontFace = Theme.big,
-		TextScaled = true,
-		TextColor3 = color,
-		Text = "0",
-		Parent = card,
-	})
-	Theme.make("Frame", {
-		Size = UDim2.new(1, 0, 0, 5),
-		Position = UDim2.fromScale(0, 0.5),
-		BackgroundColor3 = Theme.ink,
-		BorderSizePixel = 0,
-		Parent = card,
-	})
-	return t
-end
-
+-- The jumbotron: never repeats the score, it shouts whatever just happened.
 local function boardFace(parent: Instance, foot: CFrame)
 	local p = Theme.make("Part", {
 		Name = "BoardFace",
@@ -624,21 +583,21 @@ local function boardFace(parent: Instance, foot: CFrame)
 		Parent = gui,
 	})
 	Theme.stroke(title, Theme.paper, 4, true)
-	local digitsA = { digit(gui, 0.03, 0.15, Theme.coral), digit(gui, 0.195, 0.15, Theme.coral) }
-	local digitsB = { digit(gui, 0.655, 0.15, Theme.tealDark), digit(gui, 0.82, 0.15, Theme.tealDark) }
-	local clock = Theme.make("TextLabel", {
-		Size = UDim2.fromScale(0.26, 0.3),
-		Position = UDim2.fromScale(0.37, 0.36),
+	local word = Theme.make("TextLabel", {
+		Size = UDim2.fromScale(0.92, 0.42),
+		Position = UDim2.fromScale(0.5, 0.51),
+		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
 		FontFace = Theme.big,
 		TextScaled = true,
 		TextColor3 = Theme.gold,
-		Text = "0:00",
+		Text = "GAME ON!",
+		Rotation = -3,
 		Parent = gui,
 	})
 	local status = Theme.make("TextLabel", {
-		Size = UDim2.fromScale(0.94, 0.13),
-		Position = UDim2.fromScale(0.03, 0.85),
+		Size = UDim2.fromScale(0.94, 0.16),
+		Position = UDim2.fromScale(0.03, 0.8),
 		BackgroundTransparency = 1,
 		FontFace = Theme.marker,
 		TextScaled = true,
@@ -646,7 +605,7 @@ local function boardFace(parent: Instance, foot: CFrame)
 		Text = "FIRST TO SIX",
 		Parent = gui,
 	})
-	return digitsA, digitsB, clock, status
+	return word, status
 end
 
 function Rooftop.build(parent: Instance)
@@ -723,15 +682,15 @@ function Rooftop.build(parent: Instance)
 		Court.HalfZ * 2 + 2,
 		16
 	)
-	local foot = CFrame.new(84, -9, 76) * CFrame.Angles(0, -0.68, 0)
+	local foot = CFrame.new(80, -9, 100) * CFrame.Angles(0, -0.86, 0)
 	if m.tower then
 		Mesh.place(m.tower, foot, folder)
-		local a, b, clock, status = boardFace(folder, foot)
+		local word, status = boardFace(folder, foot)
 		local ball: BasePart? = nil
 		if m.ball then
 			ball = Mesh.place(m.ball, foot * CFrame.new(0, 80, 0), folder, 12)
 		end
-		Rooftop.board = { digitsA = a, digitsB = b, clock = clock, status = status, ball = ball }
+		Rooftop.board = { word = word, status = status, ball = ball }
 	end
 	if m.tank then
 		Mesh.place(m.tank, CFrame.new(80, 0, -56) * CFrame.Angles(0, 2, 0), folder, 0.95)

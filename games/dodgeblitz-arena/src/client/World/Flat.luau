@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- Paint for floors and walls: crisp flat shapes laid on a plane as one mesh with vertex colours.
 -- Coordinates are (x, z) on the plane, z pointing down the page; each new layer sits a hair above the last.
 local Flat = {}

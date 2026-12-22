@@ -366,7 +366,7 @@ function Meta.load(player: Player)
 	profiles[player.UserId] = p
 	local roll = Profile.rollover(p, Config, Economy, now)
 	if roll.newDay then
-		Net.toast(player, `Daily login (Day {roll.streakDays}): +{roll.sparks} Sparks`, "good")
+		Net.toast(player, `Day {roll.streakDays} bonus: +{roll.sparks} Sparks`, "good")
 	end
 	if roll.newWeek then
 		Net.toast(player, `New week: {WorldClock.remix().name}`, "info")
@@ -389,7 +389,7 @@ function Meta.simulateRejoin(player: Player)
 	profiles[player.UserId] = nil
 	activeTrades[player.UserId] = nil
 	Meta.load(player)
-	Net.toast(player, "Simulated leave + rejoin (profile reloaded)", "info")
+	Net.toast(player, "Left and came back. Save reloaded", "info")
 end
 
 function Meta.unload(player: Player)
@@ -401,11 +401,11 @@ end
 function Meta.claimMutation(player: Player, ballKind: string, mutId: string)
 	local p = Meta.get(player)
 	local m = Economy.mutation(Config, mutId)
-	local entry = Profile.addVault(p, ballKind, mutId)
+	Profile.addVault(p, ballKind, mutId)
 	local bonus = m and m.sparkBonus or 30
 	p.sparks += bonus
 	Net.announce(`{player.DisplayName} claimed a {m and m.name or mutId} {ballKind}!`, m and m.color)
-	Net.toast(player, `Vaulted {entry.uid}: +{bonus} Sparks`, "good")
+	Net.toast(player, `{m and m.name or mutId} {ballKind} kept: +{bonus} Sparks`, "good")
 	Meta.sync(player)
 end
 Ctx.hooks.claimMutation = Meta.claimMutation
@@ -506,7 +506,7 @@ Ctx.hooks.dayChanged = function()
 		local p = Meta.get(pl)
 		local roll = Profile.rollover(p, Config, Economy, now)
 		if roll.newDay then
-			Net.toast(pl, `New day! Login streak {roll.streakDays}: +{roll.sparks} Sparks`, "good")
+			Net.toast(pl, `Day {roll.streakDays} bonus: +{roll.sparks} Sparks`, "good")
 		end
 		Meta.sync(pl)
 	end
@@ -521,7 +521,7 @@ local function buyItem(player: Player, itemId: any, fromMerchant: boolean)
 	local p = Meta.get(player)
 	local it = Economy.findItem(Config, itemId)
 	if not it then
-		Net.toast(player, "Item not found", "bad")
+		Net.toast(player, "That item is gone", "bad")
 		return
 	end
 	if p.owned[it.id] then
@@ -540,14 +540,14 @@ local function buyItem(player: Player, itemId: any, fromMerchant: boolean)
 			end
 		end
 		if not found then
-			Net.toast(player, "Not in current Bazaar stock", "bad")
+			Net.toast(player, "That one left the market. New stock soon", "bad")
 			return
 		end
 	end
 	if it.robux and price <= 0 then
 		-- Studio-only purchase stub for cosmetics.
 		p.owned[it.id] = true
-		Net.toast(player, `[Studio stub] Unlocked {it.name} (Robux {it.robux})`, "good")
+		Net.toast(player, `{it.name} is yours`, "good")
 		Meta.sync(player)
 		return
 	end
@@ -576,7 +576,7 @@ local function buyRobuxStub(player: Player, itemId: any)
 		return
 	end
 	p.owned[it.id] = true
-	Net.toast(player, `[Studio stub] Purchased {it.name} ({it.robux} R$)`, "good")
+	Net.toast(player, `{it.name} is yours`, "good")
 	Meta.save(player)
 	Meta.sync(player)
 end
@@ -613,7 +613,7 @@ local function equip(player: Player, slot: any, id: any)
 		return
 	end
 	if type(id) ~= "string" or not p.owned[id] then
-		Net.toast(player, "Not owned", "bad")
+		Net.toast(player, "You do not own that yet", "bad")
 		return
 	end
 	local it = Economy.findItem(Config, id)
@@ -703,7 +703,7 @@ local function sellVaultToBot(player: Player, uid: any)
 	table.remove(p.vault, idx)
 	p.sparks += taxed
 	p.stats.trades = (p.stats.trades or 0) + 1
-	Net.toast(player, `Bot bid accepted: +{taxed} Sparks (5% tax)`, "good")
+	Net.toast(player, `Sold for {taxed} Sparks`, "good")
 	Meta.save(player)
 	Meta.sync(player)
 end

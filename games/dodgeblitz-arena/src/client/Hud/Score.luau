@@ -224,9 +224,6 @@ function Score.update(m: any)
 	end
 	local board = World.Rooftop.board
 	if board then
-		board.digitsA.Text = tostring(math.min(a, 99))
-		board.digitsB.Text = tostring(math.min(b, 99))
-		board.clock.Text = clockLabel.Text
 		board.status.Text = if m.phase ~= "live"
 			then "next game soon"
 			elseif m.roundPhase == "overtime" then "sudden death"

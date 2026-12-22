@@ -750,10 +750,49 @@ function Pages.trade(c: Ctx): number
 				"Trades open with real players on your rooftop. Bring a friend, or stock the shelf first.",
 				Theme.teal
 			)
-			K.button(c.body, "MY RARE BALLS", Theme.coral, 0, 256, 290, 62, function()
-				c.go("boxes")
-			end, nil, 24)
-			return 340
+			local y0 = 262
+			K.section(c.body, "WORTH SWAPPING", "what each one sells for, and how many you own", y0, Theme.coral)
+			for i, m in Config.Mutations do
+				local x, y = at(i - 1, y0 + 62)
+				local owned = 0
+				for _, v in s.vault do
+					if v.mutation == m.id then
+						owned += 1
+					end
+				end
+				local tone = MenuArt.rgb(m.color)
+				local card = K.card(c.body, {
+					x = x,
+					y = y,
+					w = COL,
+					h = CARD_H,
+					name = m.name,
+					draw = function(art)
+						local f = Theme.make("Frame", {
+							Size = UDim2.fromScale(1, 1),
+							BackgroundColor3 = tone:Lerp(Theme.ink, if owned > 0 then 0.4 else 0.72),
+							BorderSizePixel = 0,
+							Parent = art,
+						})
+						Theme.make("UICorner", { CornerRadius = UDim.new(0, 5), Parent = f })
+						MenuArt.sprite(f, "dots", tone, UO(200, 180), UDim2.fromScale(0.6, 0.6), 0.5)
+						MenuArt.ball(art, "rubber", m.id, 40)
+					end,
+				}, function()
+					c.go("boxes")
+				end)
+				local tag = Theme.panel(card.button, Theme.brush(Theme.ink, 6), UO(112, 40), UO(COL - 110, CARD_H - 46))
+				tag.ZIndex = 7
+				Theme.text(
+					tag,
+					"big",
+					if owned > 0 then "x" .. owned else K.comma(math.floor(Trade.value(Config, "rubber", m.id) * 0.95)),
+					22,
+					if owned > 0 then Theme.gold else Theme.paper,
+					{ Size = UDim2.fromScale(1, 1), ZIndex = 8 }
+				)
+			end
+			return y0 + 62 + math.ceil(#Config.Mutations / 4) * (CARD_H + GAP + 6) + 20
 		end
 		for i, p in s.players do
 			local row = K.strip(c.body, 64 + (i - 1) * 100, 90)

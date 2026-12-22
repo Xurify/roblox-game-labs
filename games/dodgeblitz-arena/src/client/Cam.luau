@@ -61,6 +61,7 @@ local function angle(from: number, to: number): number
 end
 
 local wasActive = false
+local lens = 52
 
 function Cam.step(dt: number)
 	local camera = workspace.CurrentCamera
@@ -100,7 +101,7 @@ function Cam.step(dt: number)
 	if not wasActive then
 		wasActive = true
 		camera.CameraType = Enum.CameraType.Scriptable
-		Motion.setFov(52, 0.4)
+		lens = camera.FieldOfView
 		local toCentre = Vector3.new(-root.Position.X, 0, 0)
 		if workspace:GetAttribute("Skyway") then
 			toCentre = root.CFrame.LookVector
@@ -157,10 +158,17 @@ function Cam.step(dt: number)
 		focus = focus:Lerp(goal, 1 - math.exp(-dt * 16))
 	end
 
+	-- a longer lens from the back of the court, so a far rival still reads as a person
+	local far = if aim then (aim - root.Position).Magnitude else 40
+	local wantLens = math.clamp(52 - (far - 44) * 0.26, 39, 52)
+	lens += (wantLens - lens) * math.min(dt * 3, 1)
+	Motion.setFov(lens)
+
 	local ko = char ~= nil and char:GetAttribute("KO") == true
 	local rot = CFrame.Angles(0, Cam.yaw + lean.X, 0) * CFrame.Angles(Cam.pitch + lean.Y, 0, 0)
 	local pivot = CFrame.new(focus + Vector3.new(0, if ko then 4 else 2.5, 0)) * rot
-	local wantDistance = if ko then 19 else 13.6
+	local wantDistance = (if ko then 19 else 13.6) * (1 + (52 - math.min(lens, 52)) * 0.014)
+	local open = wantDistance
 	params.FilterDescendantsInstances = { char :: Instance, workspace:FindFirstChild("Athletes") :: Instance }
 	local eye = (pivot * CFrame.new(3.3, 1.5, wantDistance)).Position
 	local from = pivot.Position
@@ -169,7 +177,9 @@ function Cam.step(dt: number)
 		wantDistance = math.max((hit.Position - from).Magnitude - 0.8, 3.5)
 	end
 	distance += (wantDistance - distance) * math.min(dt * (if wantDistance < distance then 18 else 5), 1)
-	local cf = pivot * CFrame.new(3.3, 1.5, distance)
+	-- backed against the fence: rise and look down instead of filling the frame with a head
+	local squeeze = math.clamp((open - distance) / open, 0, 1)
+	local cf = pivot * CFrame.new(3.3, 1.5 + squeeze * 7, distance) * CFrame.Angles(-squeeze * 0.42, 0, 0)
 
 	if os.clock() < freezeUntil then
 		freezeCF = freezeCF or cf

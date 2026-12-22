@@ -30,6 +30,7 @@ local Fx = {
 	kos = 0,
 	stats = { catches = 0, perfects = 0, throws = 0, hits = 0, kos = 0 },
 	-- set by the HUD
+	met = {} :: { [string]: boolean }, -- special balls already introduced
 	callout = function(_text: string, _color: Color3, _sub: string?, _size: number?) end,
 	onHurt = function() end,
 	onHit = function() end,
@@ -180,6 +181,15 @@ end
 Fx.sprite = sprite
 
 -- The comic burst at the point of impact, with a hand-lettered word on it.
+-- What a special ball does, said once, the first time you hold it.
+local TRICKS: { [string]: string } = {
+	boomerang = "CURVES IN AND COMES BACK",
+	gravity = "PULLS THEM TOGETHER",
+	cage = "LOCKS THEM IN PLACE",
+	sniper = "FAST AND STRAIGHT",
+	bomb = "BLOWS UP ON LANDING",
+	cannonball = "HEAVY. KNOCKS THEM FLYING",
+}
 local WORDS = { "BONK!", "POW!", "SMACK!", "BOP!", "WHAM!" }
 local wordAt = 0
 local function comic(pos: Vector3, color: Color3, size: number, word: string?)
@@ -723,7 +733,10 @@ function ON.pickup(d)
 		Sound.play(if d.kind == "standard" then "pickup" else "special")
 		if d.kind ~= "standard" then
 			local c = BallArt.color(d.kind, nil)
-			Fx.callout(tostring(d.kind):upper() .. " BALL", c, nil, 0.8)
+			if not Fx.met[d.kind] then
+				Fx.met[d.kind] = true
+				Fx.callout(tostring(d.kind):upper() .. " BALL", c, TRICKS[d.kind], 0.8)
+			end
 			if at then
 				sprite(at.Position, "ring", c, 7, 0.35, 1.4)
 			end
