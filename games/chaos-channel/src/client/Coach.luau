@@ -102,6 +102,9 @@ local function pick(): Line?
 		end
 		return nil
 	end
+	if player:GetAttribute("Eliminated") == true then
+		return nil -- the studio is showing next week's cards there
+	end
 	if not p.starterOpened then
 		return { id = "starter", text = "Your first costume is in the gold trunk", key = "W", icon = "gift-box" }
 	end

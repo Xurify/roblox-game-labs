@@ -240,9 +240,9 @@ local function wipe(title: string, sub: string, icon: string, hold: number)
 	disc.Position = UDim2.new(0.5, -total / 2 + 75 * k, 0.5, 0)
 	word.root.Position = UDim2.new(0.5, -total / 2 + 172 * k, 0.5, if sub ~= "" then -12 * k else 6 * k)
 	if sub ~= "" then
-		label(body, sub, 24 * k, P.Cream, {
+		label(body, sub, 30 * k, P.Cream, {
 			font = Ui.Strong,
-			size = off(700 * k, 30 * k),
+			size = off(700 * k, 36 * k),
 			pos = UDim2.new(0.5, -total / 2 + 174 * k, 0.5, 26 * k),
 			align = "left",
 			z = 6,

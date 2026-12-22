@@ -555,25 +555,41 @@ local function captions()
 	if not cam then
 		return
 	end
-	local list: { { g: BillboardGui, d: number } } = {}
+	-- the control room draws its own name tags
+	local quiet = Players.LocalPlayer:GetAttribute("IsDirector") == true
+	local list: { { g: BillboardGui, d: number, at: Vector3 } } = {}
 	for _, person in people do
 		local g = person.tag
 		local head = g and g.Parent
 		if g and head and head:IsA("BasePart") then
-			local _, seen = cam:WorldToViewportPoint(head.Position)
+			local at, seen = cam:WorldToViewportPoint(head.Position)
 			local d = (head.Position - cam.Focus.Position).Magnitude
-			if seen and d < TAG_FAR then
-				table.insert(list, { g = g, d = d })
+			if seen and d < TAG_FAR and not quiet then
+				table.insert(list, { g = g, d = d, at = at })
 			else
 				g.Enabled = false
 			end
 		end
 	end
-	table.sort(list, function(x: { g: BillboardGui, d: number }, y: { g: BillboardGui, d: number })
-		return x.d < y.d
-	end)
-	for i, x in list do
-		x.g.Enabled = i <= TAGS
+	table.sort(
+		list,
+		function(x: { g: BillboardGui, d: number, at: Vector3 }, y: { g: BillboardGui, d: number, at: Vector3 })
+			return x.d < y.d
+		end
+	)
+	local shown: { Vector3 } = {}
+	for _, x in list do
+		-- one tag per patch of screen: the nearest name wins and the rest wait their turn
+		local room = #shown < TAGS
+		for _, o in shown do
+			if math.abs(o.X - x.at.X) < 130 and math.abs(o.Y - x.at.Y) < 44 then
+				room = false
+			end
+		end
+		x.g.Enabled = room
+		if room then
+			table.insert(shown, x.at)
+		end
 		local card = x.g:FindFirstChild("Card")
 		if card and card:IsA("CanvasGroup") then
 			card.GroupTransparency = math.clamp((x.d - TAG_NEAR) / (TAG_FAR - TAG_NEAR), 0, 1)

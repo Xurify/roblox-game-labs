@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Kit.Icons)
+local Lens = require(script.Parent.Lens)
 local Motion = require(script.Parent.Kit.Motion)
 local P = require(script.Parent.Palette)
 local Screen = require(script.Parent.Kit.Screen)
@@ -98,19 +99,19 @@ local function mark(model: Model, root: BasePart)
 	ring.Parent = root
 	local name = string.upper((model.Name:gsub("^Co%-Star ", "")))
 	local tag = Instance.new("BillboardGui")
-	tag.Size = UDim2.fromOffset(#name * 11 + 24, 26)
+	tag.Size = UDim2.fromOffset(#name * 12 + 26, 28)
 	tag.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
 	tag.AlwaysOnTop = false
 	tag.LightInfluence = 0
 	local pill: Frame =
 		new("Frame", tag, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = P.ChocolateDark, Corner = 7 })
 	new("Frame", pill, { Size = UDim2.new(0, 7, 1, 0), BackgroundColor3 = color, Corner = 3 })
-	label(pill, name, 16, P.Cream, { font = Ui.Display, pos = UDim2.fromOffset(7, 1), size = UDim2.new(1, -7, 1, 0) })
+	label(pill, name, 18, P.Cream, { font = Ui.Display, pos = UDim2.fromOffset(7, 1), size = UDim2.new(1, -7, 1, 0) })
 	tag.Parent = root
 	marks[model] = { root = root, rim = rim, ring = ring, tag = tag }
 end
 
-local nextScan, nextCut = 0, 0
+local nextScan, nextCut, nextClear = 0, 0, 0
 local shotOf: Model? = nil
 local HUDDLE = 62
 local function follow(dt: number)
@@ -129,6 +130,25 @@ local function follow(dt: number)
 	for model, m in marks do
 		if not model:IsDescendantOf(Workspace) or not m.root.Parent then
 			unmark(model)
+		end
+	end
+	if os.clock() > nextClear then
+		nextClear = os.clock() + 0.12
+		local cam = Workspace.CurrentCamera
+		local shown: { Vector3 } = {}
+		for model, m in marks do
+			Lens.through(m.root.Position + Vector3.new(0, 1.5, 0), { model })
+			local at, seen = cam:WorldToViewportPoint(m.root.Position + Vector3.new(0, 7.5, 0))
+			local room = seen
+			for _, o in shown do
+				if math.abs(o.X - at.X) < 120 and math.abs(o.Y - at.Y) < 30 then
+					room = false
+				end
+			end
+			m.tag.Enabled = room
+			if room then
+				table.insert(shown, at)
+			end
 		end
 	end
 	-- cut to the busiest corner of the set, and stay on it until somewhere else is clearly busier

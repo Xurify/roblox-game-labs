@@ -115,7 +115,9 @@ function Progression.episodePayout(cfg: RewardCfg, o: EpisodeOutcome): Payout
 		if times > 0 then
 			coins += p.coins * times
 			xp += p.xp * times
-			table.insert(breakdown, `{label} {p.coins * times}`)
+			if p.coins > 0 then
+				table.insert(breakdown, `{label} {p.coins * times}`)
+			end
 		end
 	end
 	if o.role == "director" then

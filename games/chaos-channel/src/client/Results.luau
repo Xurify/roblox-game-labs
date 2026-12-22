@@ -121,10 +121,10 @@ local function snapshot(parent: Frame, d: any)
 		ClipsDescendants = true,
 	})
 	for i, col in { P.Orange, P.Mustard, P.Light } do
-		local r = 330 - i * 62
+		local r = 256 - i * 48
 		new("Frame", photo, {
 			AnchorPoint = V2(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.62),
+			Position = UDim2.fromScale(0.5, 0.5),
 			Size = off(r, r),
 			BackgroundColor3 = col,
 			Corner = r / 2,
@@ -167,7 +167,7 @@ local function snapshot(parent: Frame, d: any)
 		else `{Ui.clock(e.at or 0)} into the show`
 	label(card, truth, 22, P.TomatoDark, {
 		font = Ui.Strong,
-		pos = off(14, 316),
+		pos = off(14, 308),
 		size = off(288, 32),
 		align = "left",
 	})
@@ -182,7 +182,7 @@ local function snapshot(parent: Frame, d: any)
 			local stamp: Frame = new("Frame", card, {
 				Name = "Score",
 				AnchorPoint = V2(0.5, 0.5),
-				Position = off(158, 372),
+				Position = off(158, 386),
 				Size = off(250, 50),
 				BackgroundColor3 = P.ChocolateDark,
 				Corner = 8,
