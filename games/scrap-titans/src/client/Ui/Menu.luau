@@ -164,13 +164,17 @@ local function drawShelf(f: Frame, p: Payload)
 			icon(card, "plus-large", 74, rgb(150, 128, 96), UDim2.fromOffset(108, 88), 5)
 		end
 		if on then
-			Box.text(card, {
-				text = `{s.cpu} CPU   IN USE`,
-				px = 18,
-				x = C,
-				pos = UDim2.fromOffset(8, 210),
-				size = UDim2.new(1, -16, 0, 40),
-				z = 5,
+			Box.button(card, {
+				text = "NEW KIT",
+				px = 22,
+				color = "cream",
+				pos = UDim2.fromOffset(16, 204),
+				size = UDim2.new(1, -32, 0, 50),
+				z = 6,
+				name = "NewKit",
+				click = function()
+					Menu.OnNewKit()
+				end,
 			})
 		else
 			Box.button(card, {
@@ -1091,6 +1095,10 @@ function Menu.updateProfile(p: Payload)
 	draw()
 end
 
+-- Set by Main: clear the desk while the box is open, and swap a bay for a fresh kit.
+Menu.OnOpen = function(_: boolean) end
+Menu.OnNewKit = function() end
+
 function Menu.isOpen(): boolean
 	return open
 end
@@ -1107,6 +1115,7 @@ function Menu.show(id: string?)
 		end
 	end
 	open = true
+	Menu.OnOpen(true)
 	gui.Enabled = true
 	drawn = ""
 	Sfx.play("open")
@@ -1123,6 +1132,7 @@ function Menu.close(instant: boolean?)
 		return
 	end
 	open = false
+	Menu.OnOpen(false)
 	drawn = ""
 	if instant then
 		gui.Enabled = false

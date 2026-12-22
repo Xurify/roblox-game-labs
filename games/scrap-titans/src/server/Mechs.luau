@@ -394,8 +394,8 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 		al.Name = "Upright"
 		al.Mode = Enum.OrientationAlignmentMode.OneAttachment
 		al.Attachment0 = rootAtt
-		al.Responsiveness = 18
-		al.MaxTorque = 1e7
+		al.Responsiveness = 22
+		al.MaxTorque = 1e9
 		al.CFrame = CFrame.fromOrientation(0, m.yaw, 0)
 		al.Parent = root
 		m.align = al
@@ -1005,11 +1005,11 @@ local function physics(m: Mech, now: number)
 		m.boostRecharge = now + Config.Drive.BoostCooldown
 	end
 	-- Self-righting and the kill plane.
-	if root.CFrame.UpVector.Y < 0.35 then
+	if root.CFrame.UpVector.Y < 0.72 then
 		local since = m.flippedSince
 		if since == nil then
 			m.flippedSince = now
-		elseif now - since > 2 then
+		elseif now - since > 1 then
 			m.flippedSince = nil
 			m.model:PivotTo(
 				CFrame.new(root.Position + Vector3.new(0, cell * 3, 0)) * CFrame.fromOrientation(0, m.yaw, 0)

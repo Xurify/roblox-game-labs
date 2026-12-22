@@ -28,6 +28,7 @@ local Menu = require(script.Parent.Ui.Menu)
 local News = require(script.Parent.Ui.News)
 local Pick = require(script.Parent.Ui.Pick)
 local Results = require(script.Parent.Ui.Results)
+local Hero = require(script.Parent.Mech.Hero)
 local Rig = require(script.Parent.Mech.Rig)
 local Scene = require(script.Parent.Scene)
 local Screen = require(script.Parent.Kit.Screen)
@@ -57,6 +58,7 @@ News.init()
 News.quiet(true)
 Hud.init()
 Hub.init(sendAction)
+Hero.start()
 Menu.init(sendAction)
 Garage.init(sendAction)
 Tester.init(testerRemote)
@@ -180,6 +182,25 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 		end
 	end
 end)
+
+Menu.OnOpen = Hub.tuck
+Menu.OnNewKit = function()
+	Menu.close(true)
+	Hub.show(false)
+	local function done()
+		Pick.hide()
+		CameraDrive.cine(nil)
+		if mode == "hub" then
+			Hub.show(true)
+		end
+	end
+	Pick.show(function(id: string)
+		sendAction("loadStarter", { id = id })
+		task.delay(0.45, function()
+			task.spawn(Title.wipe, done)
+		end)
+	end, done)
+end
 
 Hub.OnMenu = function()
 	if mode == "hub" then

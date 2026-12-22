@@ -121,6 +121,23 @@ skin("well", function(): Paint.Plate?
 		shadow = 0,
 	})
 end)
+skin("wellon", function(): Paint.Plate?
+	return Paint.plate({
+		w = 120,
+		h = 80,
+		look = "plain",
+		shape = "chamfer",
+		color = rgb(255, 184, 24),
+		color2 = rgb(255, 214, 70),
+		edge = INK,
+		border = 5,
+		radius = 10,
+		bevel = 0.4,
+		grain = 0.1,
+		wear = 0.1,
+		shadow = 0,
+	})
+end)
 skin("inkwell", function(): Paint.Plate?
 	return Paint.plate({
 		w = 120,

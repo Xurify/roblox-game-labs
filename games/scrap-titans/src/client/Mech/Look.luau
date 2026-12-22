@@ -214,6 +214,11 @@ function Look.pieces(blocks: { Block }, scheme: Scheme): { Piece }
 					name = "pelvis"
 				end
 			end
+			if name == "thruster" then
+				put("jet", CFrame.new(0.12 * (side - 1), 0, 0), { glow = true, tint = rgb(255, 150, 50) })
+			elseif name == "spine" then
+				put("stacktip", nil, { glow = true, tint = rgb(255, 120, 40) })
+			end
 			put(name, cf, { scale = size, shell = solid, tint = if name == "joint" then Color3.new(1, 1, 1) else nil })
 		elseif kind == "leg" then
 			put("hipball", nil, { shell = true })

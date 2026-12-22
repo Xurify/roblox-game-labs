@@ -201,8 +201,8 @@ local function refreshGuns(rig: Rig.Rig)
 				text = "x" .. count[id],
 				px = 38,
 				color = Art.White,
-				pos = UDim2.fromOffset(108, 2),
-				size = UDim2.fromOffset(56, 40),
+				pos = UDim2.fromOffset(92, 4),
+				size = UDim2.fromOffset(60, 38),
 				x = R,
 				z = 5,
 			})

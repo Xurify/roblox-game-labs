@@ -38,6 +38,16 @@ end
 -- first match is a guaranteed-win warmup (mercy) and allies stay competent.
 function Matchmaking.difficulty(tier: number, rookie: boolean, firstMatch: boolean, ally: boolean): Difficulty
 	if ally then
+		if rookie then
+			-- Squadmates keep the other side busy; the newcomer lands the wrecks.
+			return {
+				accuracy = 0.45,
+				reaction = 1,
+				damageMult = if firstMatch then 0.3 else 0.5,
+				preferRange = 75,
+				aggression = 0.6,
+			}
+		end
 		return { accuracy = 0.72, reaction = 0.6, damageMult = 1, preferRange = 70, aggression = 0.7 }
 	end
 	if firstMatch then

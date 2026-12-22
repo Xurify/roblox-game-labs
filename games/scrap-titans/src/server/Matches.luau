@@ -293,9 +293,8 @@ function Matches.join(player: Player, now: number?): boolean
 		spawnBotInMatch(match, slot, t)
 	end
 	Session.sendMode(st, { tier = tier, team = 1 })
-	if firstMatch then
-		Net.notify(player, "big", "FIRST BATTLE! Aim for joints to shear enemy limbs!")
-	else
+	-- The cockpit coaches a first fight by itself.
+	if not firstMatch then
 		Net.notify(player, "info", `Tier {tier} 4v4 Battle — First to {killTarget} kills!`)
 	end
 	return true

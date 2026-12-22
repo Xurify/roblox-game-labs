@@ -328,9 +328,11 @@ local function glow(pos: Vector3, color: Color3, power: number, range: number, s
 	nextLamp = nextLamp % #lamps + 1
 	l.part.CFrame = CFrame.new(pos)
 	l.light.Color = color
+	-- Lamps tint what they touch; anything brighter bleaches the paint off a machine.
+	local b = math.min(power * 0.22, 1.7)
 	l.light.Range = range
-	l.light.Brightness = power
-	l.power = power
+	l.light.Brightness = b
+	l.power = b
 	l.left = 0.16
 	if sparks and sparks > 0 then
 		l.sparks:Emit(sparks)
@@ -389,7 +391,7 @@ end
 -- ---------------------------------------------------------------- compound effects
 local FIRE = rgb(255, 176, 60)
 local EMBER = rgb(255, 92, 30)
-local SOOT = rgb(74, 58, 70)
+local SOOT = rgb(122, 88, 98)
 local DUST = rgb(226, 180, 142)
 
 local function dust(pos: Vector3, n: number, power: number, size: number)
@@ -484,7 +486,7 @@ local function blast(pos: Vector3, radius: number)
 			size = radius * 0.3,
 			to = radius * 0.62,
 			c0 = SOOT,
-			c1 = rgb(128, 96, 104),
+			c1 = rgb(172, 130, 128),
 			life = 1.3 + math.random() * 0.6,
 			fade = 0.4,
 			delay = 0.08,
@@ -746,7 +748,7 @@ function handlers.shed(i)
 		bit(
 			"ring",
 			pos,
-			{ size = 3, to = 22, c0 = rgb(255, 240, 200), c1 = FIRE, life = 0.3, fade = 0.4, still = true }
+			{ size = 3, to = 15, c0 = rgb(255, 240, 200), c1 = FIRE, life = 0.3, fade = 0.4, still = true }
 		)
 		shards(pos, 9, tint, 26, 1.1)
 		dust(pos, 5, 8, 2)
@@ -998,7 +1000,7 @@ function Fx.init()
 							size = 0.8,
 							to = 2.6,
 							c0 = if hp < 0.42 and math.random() < 0.4 then EMBER else SOOT,
-							c1 = rgb(120, 92, 100),
+							c1 = rgb(170, 130, 128),
 							life = 1.1,
 							fade = 0.35,
 						})

@@ -186,6 +186,18 @@ local function buildTemplates()
 		drum = function()
 			return Shapes.drum():build({ smooth = 30 })
 		end,
+		panels1 = function()
+			return Shapes.panels(4):build({ smooth = 10 })
+		end,
+		panels2 = function()
+			return Shapes.panels(9):build({ smooth = 10 })
+		end,
+		litter1 = function()
+			return Shapes.litter(3):build({ smooth = 10 })
+		end,
+		litter2 = function()
+			return Shapes.litter(8):build({ smooth = 10 })
+		end,
 		shards1 = function()
 			return Shapes.shards(2):build({ smooth = 15 })
 		end,
@@ -459,6 +471,20 @@ local function buildBackdrop()
 			)
 		end
 	end
+	-- painted sheet metal all over the slopes, so no hill is one brown lump
+	n = 0
+	while n < 120 do
+		local x, z = r:NextNumber(-330, 330), r:NextNumber(-350, 260)
+		local m = math.max(math.abs(x), math.abs(z))
+		if m > 150 and not (z < -130 and math.abs(x + 4) < 160) then
+			n += 1
+			local e = 5
+			local slope = V(hill(x - e, z) - hill(x + e, z), e * 2, hill(x, z - e) - hill(x, z + e)).Unit
+			local k = r:NextNumber(1.5, 2.6) + smooth(170, 340, m) * 1.8
+			local flat = CFrame.lookAt(V(x, hill(x, z), z), V(x, hill(x, z), z) + slope:Cross(Vector3.xAxis), slope)
+			put(if n % 2 == 0 then "panels1" else "panels2", flat * rot(0, r:NextNumber(-3, 3), 0), b, k, nil, false)
+		end
+	end
 	-- the lost forearm and low clutter between the yard and the titan
 	put("lostArm", at(-96, 0, -196) * rot(0, 0.9, 0), b, 1.15)
 	for _, row in
@@ -650,6 +676,48 @@ local function paintMarks()
 			* (1 + Paint.fbm(math.cos(a) * 3 + 5, math.sin(a) * 3 + 5, 2, 3) * 0.7 - 0.3)
 		return 0.08, 0.05, 0.07, math.clamp(1 - d, 0, 1) ^ 0.7 * 0.85
 	end)
+	marks.tread = Paint.image(96, 384, function(x: number, y: number): (number, number, number, number)
+		local lane = if x < 48 then math.abs(x - 20) else math.abs(x - 76)
+		local bar = (y + lane * 0.8) % 16 < 9
+		local wear = Paint.fbm(x * 0.05, y * 0.03, 5, 3)
+		local ends = math.clamp(math.min(y, 384 - y) / 60, 0, 1)
+		return 0.2, 0.12, 0.16, if lane < 14 and wear < 0.66 then ends * (if bar then 0.72 else 0.28) else 0
+	end)
+	-- poured slabs: seams, chipped corners and long cracks, tiled over the whole yard
+	marks.slab = Paint.image(512, 512, function(x: number, y: number): (number, number, number, number)
+		local wob = (Paint.fbm(x * 0.03, y * 0.03, 4, 3) - 0.5) * 3
+		local sx, sy = (x + wob) % 128, (y + wob) % 128
+		local edge = math.min(sx, 128 - sx, sy, 128 - sy)
+		local tone = math.noise(math.floor(x / 128) * 3.7 + 0.5, math.floor(y / 128) * 5.3 + 0.5, 2.2)
+		local crack = math.abs(Paint.fbm(x * 0.012 + 9, y * 0.012, 8, 4) - 0.5)
+		if edge < 2.4 then
+			return 0.36, 0.22, 0.27, 0.6
+		elseif edge < 4.6 then
+			return 1, 0.9, 0.78, 0.4
+		elseif crack < 0.006 then
+			return 0.28, 0.17, 0.22, 0.6
+		end
+		local chip = Paint.fbm(x * 0.06, y * 0.06, 13, 3)
+		if tone > 0 then
+			return 0.46, 0.3, 0.36, math.clamp(tone * 0.6 + (chip - 0.5) * 0.3, 0, 0.4)
+		end
+		return 1, 0.93, 0.82, math.clamp(-tone * 0.6 + (chip - 0.5) * 0.3, 0, 0.35)
+	end)
+	marks.number = Paint.image(256, 160, function(x: number, y: number): (number, number, number, number)
+		-- stencilled 04, bridges and all
+		local wear = Paint.fbm(x * 0.05, y * 0.05, 21, 3)
+		local on = false
+		local u = x - 16
+		if u > 0 and u < 96 and y > 12 and y < 148 then
+			on = (u < 28 or u > 68 or y < 40 or y > 120) and not (math.abs(u - 48) < 6)
+		end
+		u = x - 144
+		if u > 0 and u < 100 and y > 12 and y < 148 then
+			on = (u > 58 and u < 86) or (y > 84 and y < 112) or (u < 28 and y < 112)
+			on = on and not (math.abs(u - 50) < 5)
+		end
+		return 1, 0.95, 0.86, if on and wear < 0.6 then 0.85 else 0
+	end)
 	puddleTex = Paint.image(192, 192, function(x: number, y: number): (number, number, number, number)
 		local dx, dy = (x - 96) / 96, (y - 96) / 96
 		local a = math.atan2(dy, dx)
@@ -779,7 +847,22 @@ local function dressFloor(inst: Instance, keep: Dress.Keep)
 	keep(f)
 	local c = at(inst.Position + V(0, inst.Size.Y / 2, 0))
 	local y = 0.14
+	for sx = -1, 1, 2 do
+		for sz = -1, 1, 2 do
+			floorMark(
+				f,
+				c * at(sx * 64, y - 0.06, sz * 64) * rot(0, (sx + sz) * math.pi / 4, 0),
+				128,
+				128,
+				marks.slab,
+				nil,
+				0.1
+			)
+		end
+	end
 	floorMark(f, c * at(0, y, 0), 74, 74, marks.ring, nil, 0.3)
+	floorMark(f, c * at(-46, y, 60), 34, 21, marks.number, nil, 0.1)
+	floorMark(f, c * at(46, y, -60) * rot(0, math.pi, 0), 34, 21, marks.number, nil, 0.1)
 	for i = -1, 1, 2 do
 		floorMark(f, c * at(0, y, i * 76), 100, 7, marks.hazard, nil, 0.15)
 		for k = 0, 1 do
@@ -787,8 +870,16 @@ local function dressFloor(inst: Instance, keep: Dress.Keep)
 		end
 	end
 	local r = Random.new(math.floor(math.abs(inst.Position.X)) + 5)
-	for _ = 1, 9 do
-		local w = r:NextNumber(14, 34)
+	for i = 1, 14 do
+		local spot = c * at(r:NextNumber(-95, 95), y + 0.01 * i, r:NextNumber(-90, 90))
+		floorMark(f, spot * rot(0, r:NextNumber(-0.8, 0.8), 0), 12, r:NextNumber(52, 84), marks.tread, nil, 0.1)
+	end
+	for i = 1, 20 do
+		local spot = c * at(r:NextNumber(-100, 100), 0, r:NextNumber(-95, 95)) * rot(0, r:NextNumber(-3, 3), 0)
+		put(if i % 2 == 0 then "litter1" else "litter2", spot, f, r:NextNumber(0.7, 1.1), nil, false)
+	end
+	for _ = 1, 12 do
+		local w = r:NextNumber(16, 38)
 		floorMark(
 			f,
 			c * at(r:NextNumber(-105, 105), y + r:NextNumber(0.02, 0.1), r:NextNumber(-105, 95)),

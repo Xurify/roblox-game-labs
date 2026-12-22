@@ -316,6 +316,65 @@ function Shapes.shards(seed: number): B
 	return b
 end
 
+-- Leaning sheets, panels and beams in bright paint: the hard edges on a soft hill.
+function Shapes.panels(seed: number): B
+	local b = Mesh.new()
+	local r = Random.new(seed)
+	local tones = {
+		rgb(214, 78, 56),
+		rgb(178, 92, 58),
+		rgb(232, 206, 180),
+		rgb(150, 96, 88),
+		rgb(224, 150, 60),
+		rgb(112, 100, 130),
+		rgb(84, 104, 170),
+	}
+	for i = 1, 11 do
+		local a, d = r:NextNumber(0, 6.28), r:NextNumber(0.5, 6)
+		local c = tones[r:NextInteger(1, #tones)]
+		local cf = at(math.cos(a) * d, r:NextNumber(0.4, 1.8), math.sin(a) * d)
+			* rot(r:NextNumber(-0.9, 0.9), r:NextNumber(-3, 3), r:NextNumber(-0.9, 0.9))
+		if i % 4 == 0 then
+			slab(b, Vector3.new(0.5, 0.5, r:NextNumber(7, 11)), cf, c)
+			slab(b, Vector3.new(1.3, 0.16, r:NextNumber(7, 9)), cf * at(0, 0.3, 0), c)
+		else
+			local w, l = r:NextNumber(2.6, 5.4), r:NextNumber(3, 7)
+			slab(b, Vector3.new(w, 0.3, l), cf, c)
+			slab(b, Vector3.new(w * 0.7, 0.4, 0.24), cf * at(0, 0.06, l * 0.22), g(0.16))
+			slab(b, Vector3.new(w * 0.7, 0.4, 0.24), cf * at(0, 0.06, -l * 0.22), g(0.16))
+		end
+	end
+	b:shade({ low = 0.6, high = 1.12, under = 0.4, grain = 0.12, seed = seed })
+	return b
+end
+
+-- Bolts, nuts, washers and torn plate dropped across the yard floor.
+function Shapes.litter(seed: number): B
+	local b = Mesh.new()
+	local r = Random.new(seed)
+	local tones = { rgb(104, 88, 104), rgb(150, 132, 140), rgb(168, 92, 70), rgb(74, 60, 76), rgb(128, 104, 112) }
+	for i = 1, 26 do
+		local a, d = r:NextNumber(0, 6.28), math.sqrt(r:NextNumber()) * 11
+		local cf = at(math.cos(a) * d, 0.16, math.sin(a) * d) * rot(0, r:NextNumber(-3, 3), 0)
+		local c = tones[r:NextInteger(1, #tones)]
+		if i % 3 == 0 then
+			slab(b, Vector3.new(r:NextNumber(0.6, 1.5), 0.12, r:NextNumber(0.6, 1.9)), cf * rot(0.12, 0, 0.1), c)
+		elseif i % 3 == 1 then
+			slab(b, Vector3.new(0.24, 0.24, r:NextNumber(0.9, 1.7)), cf, c)
+			slab(b, Vector3.new(0.56, 0.46, 0.26), cf * at(0, 0.06, -0.6), c)
+		else
+			b:lathe(
+				{ Vector2.new(0.42, 0), Vector2.new(0.42, 0.22), Vector2.new(0.2, 0.22), Vector2.new(0.2, 0) },
+				6,
+				cf,
+				c
+			)
+		end
+	end
+	b:shade({ low = 0.7, high = 1.1, under = 0.3, grain = 0.05, seed = seed })
+	return b
+end
+
 -- Lattice tower crane: mast 120, jib toward +X. Slewing half is separate so it can turn.
 function Shapes.craneMast(h: number): B
 	local b = Mesh.new()

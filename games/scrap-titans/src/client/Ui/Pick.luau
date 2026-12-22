@@ -213,7 +213,7 @@ function Pick.view(_: number): (CFrame, number?)
 	return CFrame.lookAt(Vector3.new(18 + math.sin(t) * 5, 9, 118), Vector3.new(-6, 66, -330)), 56
 end
 
-function Pick.show(pick: (string) -> ())
+function Pick.show(pick: (string) -> (), back: (() -> ())?)
 	if gui then
 		return
 	end
@@ -231,11 +231,32 @@ function Pick.show(pick: (string) -> ())
 		{ pos = UDim2.fromScale(0.5, 0), size = UDim2.fromOffset(620, 78), anchor = Vector2.new(0.5, 0) }
 	)
 	Box.panel(head, "tag-red", { rot = -2 })
-	Box.title(head, { text = "PICK A KIT", bare = true, px = 54, color = Art.White, x = C, rot = -2, z = 3 })
+	Box.title(head, {
+		text = if back then "SWAP THIS KIT" else "PICK A KIT",
+		bare = true,
+		px = 54,
+		color = Art.White,
+		x = C,
+		rot = -2,
+		z = 3,
+	})
 	Motion.enter(head, 0.3, 4, 0.5)
 	local picks: { () -> () } = {}
 	for i, kit in KITS do
 		table.insert(picks, card(sheet, kit, 40 + (i - 1) * 480, i))
+	end
+	if back then
+		Box.button(sheet, {
+			text = "KEEP MINE",
+			px = 26,
+			color = "cream",
+			pos = UDim2.fromOffset(0, 8),
+			size = UDim2.fromOffset(220, 72),
+			z = 6,
+			name = "KeepMine",
+			sound = "back",
+			click = back,
+		})
 	end
 	local link: RBXScriptConnection
 	link = UserInputService.InputBegan:Connect(function(io: InputObject)

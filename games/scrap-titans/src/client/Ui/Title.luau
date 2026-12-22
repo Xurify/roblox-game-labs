@@ -129,7 +129,7 @@ function Title.play(onDone: () -> ())
 		onDone()
 	end
 	go.root.Activated:Connect(leave)
-	task.wait(0.6)
+	task.wait(0.15)
 	table.insert(
 		links,
 		UserInputService.InputBegan:Connect(function(io: InputObject)
@@ -144,7 +144,7 @@ function Title.play(onDone: () -> ())
 			end
 		end)
 	)
-	task.delay(Title.Hold - 0.6, leave)
+	task.delay(Title.Hold - 0.15, leave)
 end
 
 -- Box printing sweeps over the window, the jump happens behind it, and it sweeps on.

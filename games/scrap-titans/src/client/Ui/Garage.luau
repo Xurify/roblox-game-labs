@@ -137,7 +137,7 @@ local function refresh()
 	local chosen = if m then Defs.mutKey(block, m) else block
 	for id, t in tiles do
 		local on = if tab == "paint" then id == paint else id == chosen
-		Box.skin(t.face, if on then "yellowcard" else "well")
+		Box.skin(t.face, if on then "wellon" else "well")
 	end
 	for id, k in toolKeys do
 		local on = if id == "mirror" then mirror else id == tool
@@ -373,7 +373,7 @@ function Garage.update(b: { [string]: any })
 	setPips(parts.speed, math.clamp(math.round((tonumber(b.speed) or 0) / 11), 1, 6))
 	setPips(parts.armour, math.clamp(math.round((tonumber(b.mass) or 0) / 14), 1, 6))
 	setPips(parts.fire, math.clamp(tonumber(b.weapons) or 0, 0, 6))
-	setPips(parts.legs, math.clamp(tonumber(b.drive) or 0, 0, 6))
+	setPips(parts.grip, ({ leg = 3, wheel = 4, tread = 6, hover = 2 } :: { [string]: number })[tostring(b.drive)] or 0)
 	parts.ok.Visible = b.ok == true
 	parts.fix.Visible = b.ok ~= true
 	parts.fixText.Text = tostring(b.reason or "")
@@ -514,7 +514,7 @@ local function build()
 	})
 	parts.bar =
 		Box.bar(right, { pos = UDim2.fromOffset(28, 138), size = UDim2.new(1, -56, 0, 26), z = 3 }, Art.Yellow, 10)
-	for i, st in { { "SPEED", "speed" }, { "ARMOUR", "armour" }, { "FIRE", "fire" }, { "LEGS", "legs" } } do
+	for i, st in { { "SPEED", "speed" }, { "ARMOUR", "armour" }, { "FIRE", "fire" }, { "GRIP", "grip" } } do
 		local y = 178 + (i - 1) * 32
 		Box.text(
 			right,

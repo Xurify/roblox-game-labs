@@ -275,6 +275,20 @@ S.thruster = function(b: B) -- upper right: raked nacelle over a bell nozzle
 	slab(b, V(0.9, 0.1, 0.06), at(0.1, 0.45, 1.56) * rot(0.2, 0, 0), DARK)
 	slab(b, V(0.9, 0.1, 0.06), at(0.1, 0.2, 1.6) * rot(0.2, 0, 0), DARK)
 end
+S.jet = function(b: B) -- the fire inside the nozzle, and two hot slots above it
+	b:lathe(
+		{ Vector2.new(0.6, 0.86), Vector2.new(0.34, 0.62), Vector2.new(0, 0.5) },
+		12,
+		at(0.12, -1.2, 0.95) * rot(pi - 0.4, 0, 0),
+		W
+	)
+	slab(b, V(0.86, 0.09, 0.07), at(0.1, 0.33, 1.62) * rot(0.2, 0, 0), W)
+end
+S.stacktip = function(b: B) -- embers in the twin exhausts
+	for _, s in { -1, 1 } do
+		drum(b, at(s * 0.7, 1.9, 0.86) * rot(0.45, 0, 0), 0.2, 0.1, W, 10)
+	end
+end
 S.lumbar = function(b: B) -- lower centre: ribbed waist
 	hull(b, at(0, 0, -1) * rot(0, pi, 0), { { 0, 1.7, 2 }, { 1.3, 1.5, 1.9 } }, DARK, 7)
 	for i, y in { 0.66, 0.1, -0.46 } do

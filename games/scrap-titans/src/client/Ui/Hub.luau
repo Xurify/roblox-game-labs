@@ -199,12 +199,13 @@ function Hub.init(send: (string, { [string]: any }?) -> ())
 	end)
 end
 
+local tucked = false
 local clockBase, stormLeft, rampLeft = 0, 0, 0
 function Hub.clock()
 	local gone = os.clock() - clockBase
 	local s, r = stormLeft - gone, rampLeft - gone
 	local on = s > 0 or r > 0
-	parts.event.Visible = on
+	parts.event.Visible = on and open and not tucked
 	if on then
 		parts.eventText.Text = if s > 0 then `SCRAPSTORM  {Box.clock(s)}` else `COLOSSUS LOOSE  {Box.clock(r)}`
 	end
@@ -281,13 +282,29 @@ function Hub.isOpen(): boolean
 	return open
 end
 
+-- Clear the desk while the box is open.
+function Hub.tuck(on: boolean)
+	tucked = on
+	parts.event.Visible = false
+	if not open then
+		return
+	end
+	local y = if on then 340 else 0
+	Motion.spring(parts.card, { Position = UDim2.new(0, 28, 1, -26 + y) }, 4.4, 0.8)
+	Motion.spring(parts.act, { Position = UDim2.new(1, -30, 1, -26 + y) }, 4.4, 0.8)
+end
+
 function Hub.show(on: boolean)
 	if on == open then
 		return
 	end
 	open = on
 	gui.Enabled = on
+	parts.event.Visible = false
 	if on then
+		tucked = false
+		parts.card.Position = UDim2.new(0, 28, 1, -26)
+		parts.act.Position = UDim2.new(1, -30, 1, -26)
 		Motion.enter(parts.card, 0.6, 3.6, 0.62)
 		for i, b in { parts.menu, parts.garage, parts.battle } do
 			local home = b.root.Position
