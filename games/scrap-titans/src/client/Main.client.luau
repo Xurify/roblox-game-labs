@@ -279,7 +279,14 @@ sendAction("requestSync", nil)
 print(string.format("[%s] client ready %s", Config.Title, Config.Build))
 
 task.spawn(function()
-	Box.preload()
+	-- The yard gets the machine first; panels are painted while the title holds.
+	task.spawn(function()
+		local from = os.clock()
+		while not Scene.Ready and os.clock() - from < 9 do
+			task.wait()
+		end
+		Box.preload()
+	end)
 	Title.play(function()
 		local p = pending
 		pending = nil

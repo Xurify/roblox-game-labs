@@ -36,11 +36,11 @@ function Title.progress(v: number)
 	end
 end
 
--- Low over the puddles, sliding past the titan's hand towards its face.
+-- Low over the puddles, sliding towards the titan. It stands right of centre so the name never covers it.
 function Title.view(t: number): (CFrame, number?)
 	local k = 1 - math.exp(-t * 0.35)
 	local eye = Vector3.new(-46 + 40 * k, 6.5 + 3 * k, 96 - 26 * k)
-	return CFrame.lookAt(eye, Vector3.new(-8 + 4 * k, 52 + 8 * k, -330)), 58
+	return CFrame.lookAt(eye, Vector3.new(-142 + 6 * k, 52 + 8 * k, -330)), 58
 end
 
 function Title.play(onDone: () -> ())
@@ -53,14 +53,14 @@ function Title.play(onDone: () -> ())
 	Title.progress(1)
 	task.wait(0.15)
 	local gui = Screen.layer("Title", 60, true)
-	local host = Box.frame(gui, { anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.36) })
+	local host = Box.frame(gui, { anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.36, 0.38) })
 	host.Size = UDim2.fromOffset(1000, 430)
 	Screen.autoScale(host, 0.5)
 	local inner = Box.frame(host, { anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.5) })
 	local mark = Logo.build(inner)
 	mark.root.Position = UDim2.fromScale(0.5, 0.5)
 
-	local foot = Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -46), 520, 90, 0.6)
+	local foot = Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.36, 0, 1, -46), 520, 90, 0.6)
 	local go = Box.button(foot, {
 		text = "OPEN THE BOX",
 		px = 34,
@@ -71,6 +71,8 @@ function Title.play(onDone: () -> ())
 		name = "OpenBox",
 	})
 	local l = lid()
+	-- Someone who already pressed on the lid sees it lift and goes straight in.
+	local early = l ~= nil and l:GetAttribute("Pressed") == true
 	if l then
 		l:SetAttribute("Lifted", true)
 		local top = l:FindFirstChild("Top")
@@ -144,7 +146,7 @@ function Title.play(onDone: () -> ())
 			end
 		end)
 	)
-	task.delay(Title.Hold - 0.15, leave)
+	task.delay((if early then 1.5 else Title.Hold) - 0.15, leave)
 end
 
 -- Box printing sweeps over the window, the jump happens behind it, and it sweeps on.
