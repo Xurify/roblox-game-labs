@@ -53,9 +53,13 @@ function UI.start(scenery: any)
 	local crew = scenery.crew
 	crew.onStep = function(at: Vector3, mine)
 		local out = math.abs(at.Z) > Layout.HalfWidth
+		local cam = workspace.CurrentCamera
+		if not mine and (not cam or (cam.CFrame.Position - at).Magnitude > 26) then
+			return
+		end
 		Sfx.play(
 			if out then "footSnow" else "footWood",
-			if mine then { vol = 0.8 } else { at = at, vol = 0.8, range = 40 }
+			if mine then { vol = 0.8 } else { at = at, vol = 0.45, range = 24 }
 		)
 	end
 	crew.onHabit = function(id)

@@ -238,7 +238,7 @@ function Title.run(progress: () -> number, ready: () -> boolean, dressed: () -> 
 		end
 	end)
 	local at = os.clock()
-	while not go and os.clock() - at < 9 do
+	while not go and os.clock() - at < 60 do
 		task.wait()
 	end
 	input:Disconnect()
