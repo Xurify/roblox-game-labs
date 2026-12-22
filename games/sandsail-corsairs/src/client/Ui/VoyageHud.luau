@@ -645,6 +645,31 @@ local function place(
 	seen[id] = true
 end
 
+-- two marks on the same bearing: only one of them keeps its number
+local function untangle(seen: { [string]: boolean })
+	local list = {}
+	for id in seen do
+		local m = markers[id]
+		if m and m.dist.Visible then
+			table.insert(list, { id = id, m = m })
+		end
+	end
+	local function rank(id: string): string
+		return if id == "wreck" then "" else id
+	end
+	table.sort(list, function(a: any, b: any): boolean
+		return rank(a.id) < rank(b.id)
+	end)
+	for i, a in list do
+		for j = 1, i - 1 do
+			if list[j].m.dist.Visible and math.abs(list[j].m.x - a.m.x) < 0.13 then
+				a.m.dist.Visible = false
+				break
+			end
+		end
+	end
+end
+
 local lastTarget: Model? = nil
 local wreckLeft = false
 function VoyageHud.step(s: Sense)
@@ -703,7 +728,7 @@ function VoyageHud.step(s: Sense)
 	end
 	for _, b in CollectionService:GetTagged("OwnWreck") do
 		if b:IsA("BasePart") and wreckLeft and (b.Position - s.pos).Magnitude < 4000 then
-			place("wreck", "hull", s.pos, s.yaw, b.Position, seen)
+			place("wreck", "walker", s.pos, s.yaw, b.Position, seen)
 		end
 	end
 	for _, b in CollectionService:GetTagged("SignalTower") do
@@ -729,6 +754,7 @@ function VoyageHud.step(s: Sense)
 			end
 		end
 	end
+	untangle(seen)
 	for id, m in markers do
 		if not seen[id] then
 			m.frame:Destroy()

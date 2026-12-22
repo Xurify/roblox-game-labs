@@ -91,7 +91,7 @@ function Haul.level(data: any)
 	end
 	Motion.enter(box, 0.2, 3.4, 0.45)
 	Motion.shake(0.3)
-	Sfx.sting({ { 0, 0 }, { 0.1, 4 }, { 0.2, 7 }, { 0.32, 12 } }, 0.7, 0.4)
+	Sfx.play("level")
 	task.delay(2.8, function()
 		Motion.tween(
 			box,
@@ -190,14 +190,13 @@ function Haul.show(data: any)
 	if lost then
 		local side = if string.find(tostring(data.truth or ""), "left") then -1 else 1
 		Theme.panel(pic, "block", C.dune, {
-			Position = UDim2.fromOffset(-30, 392),
-			Size = UDim2.fromOffset(480, 260),
-			Rotation = -3,
+			Position = UDim2.fromOffset(6, 400),
+			Size = UDim2.fromOffset(388, 150),
 			ZIndex = 24,
 		})
-		local ship = Inkship.new(pic, 1.12, {
+		local ship = Inkship.new(pic, 0.8, {
 			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.fromOffset(196, 486),
+			Position = UDim2.fromOffset(200, 486),
 			ZIndex = 25,
 		})
 		ship.fold(side)
@@ -240,10 +239,10 @@ function Haul.show(data: any)
 			elseif data.reclaimed then string.format("Home after %d min, last voyage's cargo and all", mins)
 			else string.format("Home after %d min, every crate still aboard", mins)
 	end
-	local slip = Theme.panel(pic, "card1", C.cream, {
+	local slip = Theme.panel(page, "card1", C.cream, {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.new(1, -28, 0, 96),
+		Position = UDim2.fromOffset(239, 612),
+		Size = UDim2.fromOffset(430, 104),
 		Rotation = 1,
 		ZIndex = 40,
 	})
@@ -502,9 +501,9 @@ function Haul.show(data: any)
 	Motion.spring(page, { Rotation = -1 }, 3, 0.45)
 	Sfx.play("ui_page")
 	if lost then
-		Sfx.sting({ { 0.1, 3 }, { 0.35, 0 }, { 0.6, -5 } }, 0.6, 0.4)
+		Sfx.play("page_lost")
 	else
-		Sfx.sting({ { 0.1, 0 }, { 0.25, 4 }, { 0.4, 7 }, { 0.6, 12 } }, 0.6, 0.3)
+		Sfx.play("page_won")
 	end
 	Haul.close = close
 end

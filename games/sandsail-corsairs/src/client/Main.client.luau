@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
@@ -43,6 +44,7 @@ local Motion = require(Client.Kit.Motion)
 local Sfx = require(Client.Kit.Sfx)
 local TesterUi = require(Client.TesterUi)
 local Theme = require(Client.Theme)
+local Desert = require(Client.Look.Desert)
 local Scene = require(Client.Look.Scene)
 local Walkers = require(Client.Look.Walkers)
 local Caption = require(Client.Ui.Caption)
@@ -131,6 +133,7 @@ Menu.onOpen = function()
 end
 
 local guided = 0
+local indoors = false
 local function launch()
 	Helm.sail(true)
 	local own = Walkers.own()
@@ -138,8 +141,7 @@ local function launch()
 		Walkers.rear(own, 1.1)
 	end
 	Motion.kickFov(14)
-	Sfx.play("sail")
-	Sfx.sting({ { 0, 0 }, { 0.12, 7 }, { 0.24, 12 } }, 0.5, 0.3)
+	Sfx.play("cast_off")
 	guided = 1
 	task.delay(1.2, function()
 		if sailing then
@@ -321,12 +323,21 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if not sailing then
 		Audio.mood(0)
 		Audio.wind(0.1, 0.55)
+		Audio.storm(0, false)
 		return
 	end
 	Audio.mood(if Helm.foes > 0 then 2 else 1)
 	local own = Walkers.own()
 	local speed = if own then own.vel.Magnitude else 0
-	Audio.wind(0.12 + speed * 0.004, 0.55 + speed * 0.006)
+	Audio.wind(0.12 + speed * 0.004, 0.55 + speed * 0.006, speed)
+	local voy = latest and latest.voyage
+	local stormIn = if voy and voy.storm then 0 else tonumber(voy and voy.stormIn)
+	local hall = voy ~= nil and voy.inVault == true
+	if hall ~= indoors then
+		indoors = hall
+		Sfx.place(if hall then "hall" else "canyon")
+	end
+	Audio.storm(if stormIn then math.clamp(1 - stormIn / 60, 0, 1) else 0, stormIn == 0)
 	local moved = UserInputService:IsKeyDown(KC.W)
 		or UserInputService:IsKeyDown(KC.A)
 		or UserInputService:IsKeyDown(KC.D)
@@ -340,6 +351,19 @@ RunService.Heartbeat:Connect(function(dt: number)
 		task.delay(7, function()
 			Caption.guide(nil)
 		end)
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local own = sailing and Walkers.own()
+		if own then
+			local pos = own.last.Position
+			Desert.part(pos)
+			local hulk = CollectionService:GetTagged("OwnWreck")[1]
+			Audio.hum(if hulk and hulk:IsA("BasePart") then (hulk.Position - pos).Magnitude else nil)
+		end
 	end
 end)
 

@@ -236,11 +236,11 @@ function Caption.duel(name: string, them: number, you: number, won: boolean)
 		ZIndex = 22,
 	})
 	local short = string.gsub(name, "^Capt%. ", "")
-	local score = Theme.letter(box, string.format("%s %d : %d YOU", string.upper(short), them, you), 44, C.cream, {
+	local score = Theme.letter(box, string.format("%s  %d  -  %d  YOU", string.upper(short), them, you), 44, C.cream, {
 		Position = UDim2.fromOffset(142, 44),
 		Size = UDim2.fromOffset(400, 60),
 		ZIndex = 22,
-	}, 5, 4)
+	}, 4, 3)
 	Page.fit(score, 396, 44)
 	Sfx.play(if won then "duel_won" else "duel")
 	Motion.spring(box, { Position = UDim2.new(0.5, 0, 0, 122) }, 3, 0.6)

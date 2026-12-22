@@ -401,6 +401,7 @@ function Market.buildState(player: Player): any?
 			shipId = ship.model:GetAttribute("ShipId"),
 			reload = ship.stats.reload,
 			beaconCountdown = math.ceil(v.beaconCountdown),
+			stormIn = math.max(0, math.ceil(Ctx.Config.Voyage.StormAt - v.elapsed)),
 			storm = v.elapsed >= Ctx.Config.Voyage.StormAt
 				or v.stormActive
 				or (Ctx.Events and Ctx.Events.sandstormActive),

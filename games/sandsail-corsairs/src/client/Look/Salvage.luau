@@ -216,6 +216,8 @@ function Salvage.jobs(): { [string]: () -> MeshPart? }
 		bones = bones,
 		rag = rag,
 		puff = puff(C(116, 200, 150)),
+		soot = puff(C(92, 58, 84)),
+		flare = puff(C(255, 190, 70)),
 		tower = tower,
 		pennant = pennant,
 	}
@@ -334,25 +336,24 @@ local function wreck(inst: Instance, keep: Dress.Keep)
 end
 
 -- Thin smoke, dark and leaning: the line on the horizon that says something burned here.
-local function smoke(at: Vector3, tall: number, color: Color3, keep: Dress.Keep)
-	local n = 18
-	local tpl: MeshPart? = templates.puff
+local function smoke(at: Vector3, tall: number, kind: string, keep: Dress.Keep)
+	local n = 26
+	local tpl: MeshPart? = templates[kind]
 	local size = if tpl then tpl.Size else Vector3.one
 	local rawOff: any = if tpl then tpl:GetAttribute("Offset") else nil
 	local off: Vector3 = if typeof(rawOff) == "Vector3" then rawOff else Vector3.zero
 	local puffs: { MeshPart } = {}
 	for _ = 1, n do
-		local p = keep(put("puff", CFrame.new(at)))
+		local p = keep(put(kind, CFrame.new(at)))
 		if p then
 			p.CastShadow = false
-			p.Color = color
 			table.insert(puffs, p)
 		end
 	end
 	keep(moving(function(t)
 		for i, p in puffs do
 			local u = (i / n + t * 0.03) % 1
-			local k = (0.5 + u * 1.9) * math.min(1, u * 9) * math.clamp((1 - u) * 5, 0.02, 1)
+			local k = (0.8 + u * 2.1) * math.min(1, u * 9) * math.clamp((1 - u) * 5, 0.02, 1)
 			local spot = at + V(u * u * 90 + math.sin(u * 11 + t * 0.6) * 3, u * tall, math.cos(u * 8 + t * 0.4) * 4)
 			p.Size = size * k
 			p.CFrame = CFrame.new(spot) * CFrame.Angles(0, i * 1.7 + t * 0.12, 0) * CFrame.new(off * k)
@@ -397,7 +398,7 @@ local function ownWreck(inst: Instance, keep: Dress.Keep)
 			keep(put("tibia_corsair", aim))
 		end
 	end
-	smoke((body * CFrame.new(0, 6, 4)).Position, 300, K.plumDeep, keep)
+	smoke((body * CFrame.new(0, 6, 4)).Position, 260, "soot", keep)
 end
 
 -- A signal tower: the same frame as the way home, one saffron flag up, thin smoke.
@@ -408,7 +409,7 @@ local function signal(inst: Instance, keep: Dress.Keep)
 	local y = ground(x, z)
 	keep(put("tower", CFrame.new(x, y, z), 0.9))
 	keep(put("flag", CFrame.new(x, y + 50, z), 2.4))
-	smoke(V(x, y + 42, z), 130, K.saffron, keep)
+	smoke(V(x, y + 42, z), 130, "flare", keep)
 end
 
 -- Homeward smoke: a tower, a tall column of green puffs, and pennants round the holding ground.

@@ -402,6 +402,7 @@ function Fx.handle(kind: string, data: any)
 		impact(d)
 	elseif kind == "fired" then
 		VoyageHud.fired(tonumber(d.reload) or 2.5)
+		Sfx.play("broadside")
 		local own = Walkers.own()
 		if own then
 			Walkers.rear(own, 0.5)
@@ -530,6 +531,7 @@ function Fx.zipToShip(d: any)
 	end)
 end
 
+local foot = false
 function Fx.start(all: { [string]: MeshPart })
 	for n, p in all do
 		if n:sub(1, 3) == "fx_" then
@@ -553,7 +555,13 @@ function Fx.start(all: { [string]: MeshPart })
 				0.8 + math.random() * 0.8
 			)
 		end
-		Sfx.play("leg", { at = pos, vol = 0.35 + n * 0.5, pitch = if rig.kind == "corsair" then 1 else 1.25 })
+		if rig.mine then
+			-- left and right are different feet
+			foot = not foot
+			Sfx.play("leg_own", { at = pos, vol = 0.9, pitch = if foot then 1 else 0.88 })
+		else
+			Sfx.play("leg", { at = pos, vol = 0.35 + n * 0.5, pitch = if rig.kind == "corsair" then 1 else 1.25 })
+		end
 	end
 	Walkers.onFall = function(rig: any)
 		dustRing(rig.body.Position - V(0, 7, 0), 8, 22, 3)

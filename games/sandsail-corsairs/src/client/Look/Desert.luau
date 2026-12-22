@@ -3,6 +3,7 @@
 -- Desert: dune tiles that follow the crests exactly, streamed around the camera, plus rock formations,
 -- bones and cactus scattered in composed clusters.
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
@@ -328,6 +329,36 @@ function Desert.jobs(): { [string]: () -> MeshPart? }
 	}
 end
 
+-- Tall rock standing in a walker's way sinks into the sand before the legs reach it: nobody ever sails
+-- through stone, and the camera never ends up inside a mesa.
+local tall: { [MeshPart]: number } = {}
+local lastPart = Vector3.new(1e6, 0, 0)
+function Desert.part(pos: Vector3)
+	local jumped = (pos - lastPart).Magnitude > 200
+	lastPart = pos
+	for p, r in tall do
+		if not p.Parent then
+			tall[p] = nil
+			continue
+		end
+		local d = V(p.Position.X - pos.X, 0, p.Position.Z - pos.Z).Magnitude
+		if d < r + (if jumped then 130 else 58) then
+			tall[p] = nil
+			local down = p.CFrame - V(0, p.Size.Y + 12, 0)
+			if jumped then
+				p.CFrame = down
+			else
+				TweenService
+					:Create(p, TweenInfo.new(1.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = down })
+					:Play()
+				Desert.sank(p.Position)
+			end
+		end
+	end
+end
+
+Desert.sank = (function() end) :: (Vector3) -> ()
+
 -- Scatter: a handful of composed groups per 700-stud cell, chosen by hash so they never move.
 local CELL = 700
 local cells: { [string]: Model } = {}
@@ -352,6 +383,9 @@ function Desert.put(
 		p.Color = tint
 	end
 	p.CastShadow = scale * p.Size.Y > 6
+	if string.sub(name, 1, 4) == "mesa" or name == "spire" then
+		tall[p] = math.max(p.Size.X, p.Size.Z) / 2
+	end
 	return p
 end
 

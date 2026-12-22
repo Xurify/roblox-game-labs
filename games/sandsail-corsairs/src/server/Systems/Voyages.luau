@@ -595,11 +595,14 @@ local function buildWreck(voyage: Voyage)
 	end
 	local center = World.sectorCenter(voyage.sectorId)
 	local crate = spawnCrate(voyage, center + Vector3.new(rec.x, 0, rec.z), "wreck")
-	voyage.wreckPos = crate.pos
+	-- come in along a lane that leaves the hull standing clear on the starboard bow, not behind your own sail
+	local h = voyage.plan.heading
+	local ahead, right = Vector3.new(math.sin(h), 0, math.cos(h)), Vector3.new(-math.cos(h), 0, math.sin(h))
+	voyage.wreckPos = crate.pos - ahead * 22 - right * 24
 	local hulk = Build.part({
 		Name = "OwnWreck",
 		Size = Vector3.new(14, 8, 30),
-		CFrame = CFrame.new(crate.pos + Vector3.new(20, 2, 12)) * CFrame.Angles(0, voyage.plan.heading + 1.1, 0),
+		CFrame = CFrame.new(crate.pos + ahead * 24 + right * 16 + Vector3.new(0, 2, 0)) * CFrame.Angles(0, h + 1.9, 0),
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(92, 68, 48),
 		Parent = voyage.folder,
@@ -611,8 +614,13 @@ local function buildWreck(voyage: Voyage)
 	CollectionService:AddTag(hulk, "OwnWreck")
 	-- the one who sank you is waiting beside it
 	if rec.captain and Ctx.Combat then
-		local rival =
-			Ctx.Combat.spawnRaider(voyage.sectorId, crate.pos + Vector3.new(70, 0, 40), voyage.ship, false, rec.captain)
+		local rival = Ctx.Combat.spawnRaider(
+			voyage.sectorId,
+			crate.pos + ahead * 84 - right * 34,
+			voyage.ship,
+			false,
+			rec.captain
+		)
 		Ships.setName(rival, rec.captain)
 		rival.ai.hold = true
 		rival.ai.rival = rec.captain
@@ -1036,13 +1044,12 @@ function Voyages.launch(player: Player, sectorId: string, ignoreGate: boolean?):
 	ship.moving = true
 	s.dirty = true
 	local sec = Ctx.Config.Sectors[sectorId]
-	local capText = if sec.gearCap < 50 then string.format(" (Gear Cap T%d)", sec.gearCap) else ""
 	buildWreck(voyage)
 	Ctx.toast(
 		player,
 		if wreck
 			then string.format("Your wreck lies ahead with %d of cargo", wreck.value)
-			else string.format("Bound for %s%s", sec.name, capText),
+			else string.format("Bound for %s", sec.name),
 		"good"
 	)
 	return true, "ok"
@@ -1132,13 +1139,8 @@ function Voyages.tick(dt: number, _clock: number)
 					Ctx.Config.Voyage.CruiseFrac
 				)
 			elseif v.wreckPos and not v.wreckTaken then
-				ship.input = Ctx.ShipMotion.autopilot(
-					ship.state,
-					v.wreckPos.X,
-					v.wreckPos.Z,
-					Ctx.Config.Voyage.HeaveToRadius,
-					Ctx.Config.Voyage.CruiseFrac
-				)
+				ship.input =
+					Ctx.ShipMotion.autopilot(ship.state, v.wreckPos.X, v.wreckPos.Z, 12, Ctx.Config.Voyage.CruiseFrac)
 			else
 				local d = v.plan.derelicts[v.derelictIdx]
 				if d then

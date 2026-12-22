@@ -168,11 +168,11 @@ function Title.raise()
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.755, 0.865),
 	})
-	logo(front)
+	Motion.scaleOf(logo(front)).Scale = 1.3
 	plate = Theme.button(front, {
 		plate = "card2",
 		color = C.paper,
-		size = UDim2.fromOffset(470, 132),
+		size = UDim2.fromOffset(520, 150),
 		props = {
 			Name = "TitleSail",
 			AnchorPoint = Vector2.new(0.5, 1),
@@ -182,13 +182,13 @@ function Title.raise()
 		press("sail")
 	end)
 	plateText = Theme.letter(plate, "RIGGING...", 66, C.cream, {
-		Size = UDim2.new(1, 0, 0, 76),
-		Position = UDim2.fromOffset(0, 8),
+		Size = UDim2.new(1, 0, 0, 84),
+		Position = UDim2.fromOffset(0, 10),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	}, 6, 5)
 	sub = Theme.text(plate, "Six legs. One sail. No mercy.", 24, C.ink, {
 		Size = UDim2.new(1, -20, 0, 30),
-		Position = UDim2.fromOffset(8, 84),
+		Position = UDim2.fromOffset(8, 98),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	ashore = Theme.button(front, {
