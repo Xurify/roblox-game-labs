@@ -22,6 +22,7 @@ local slotCooldownEnd: { [number]: number } = {}
 local slotCooldownDur: { [number]: number } = {}
 local dashCooldownEnd = 0
 
+Controls.lastCast = 0
 local lockedModel: Model? = nil
 local lockedId: string? = nil
 
@@ -54,6 +55,46 @@ local function isHostileModel(model: Model): boolean
 		return false
 	end
 	return true
+end
+
+-- With a mouse, whoever is nearest the pointer wins the lock.
+local function cursorPull(p: Vector3): number
+	local cam = Workspace.CurrentCamera
+	if not cam or not UserInputService.MouseEnabled or UserInputService.TouchEnabled then
+		return 0
+	end
+	local s, on = cam:WorldToViewportPoint(p)
+	if not on then
+		return 0
+	end
+	local d = (UserInputService:GetMouseLocation() - Vector2.new(s.X, s.Y)).Magnitude
+	return math.clamp(1 - d / 260, 0, 1) * 45
+end
+
+-- An urn worth blowing up: under the pointer, or ahead of the player when there is nobody to fight.
+local function findUrn(origin: Vector3, look: Vector3, range: number, pointed: boolean): Vector3?
+	local best: Vector3? = nil
+	local bestScore = math.huge
+	for _, inst in CollectionService:GetTagged("Prop") do
+		if
+			inst:IsA("BasePart")
+			and inst:GetAttribute("PropKind") == "barrel"
+			and inst:GetAttribute("Alive") ~= false
+		then
+			local delta = flat(inst.Position - origin)
+			if delta.Magnitude <= range then
+				if pointed then
+					local pull = cursorPull(inst.Position)
+					if pull > 28 and -pull < bestScore then
+						best, bestScore = inst.Position, -pull
+					end
+				elseif delta.Magnitude > 0.5 and delta.Unit:Dot(look) > 0.8 and delta.Magnitude < bestScore then
+					best, bestScore = inst.Position, delta.Magnitude
+				end
+			end
+		end
+	end
+	return best
 end
 
 local function findSoftLock(): (Model?, string?, Vector3?)
@@ -100,7 +141,7 @@ local function findSoftLock(): (Model?, string?, Vector3?)
 		if dot < minDot and dist > 14 then
 			continue
 		end
-		local score = dist - dot * 12 - (if isBoss then 10 else 0)
+		local score = dist - dot * 12 - (if isBoss then 10 else 0) - cursorPull(eroot.Position)
 		if score < bestScore then
 			bestScore = score
 			bestModel = inst
@@ -119,11 +160,27 @@ local function computeAim(element: string, useMouse: boolean): (Vector3, string?
 	local g = Config.Gauntlets[element]
 	local range = if g then g.range else 26
 
+	local camLook = if Workspace.CurrentCamera then flat(Workspace.CurrentCamera.CFrame.LookVector) else Vector3.zero
+	local ahead = if camLook.Magnitude > 0.05 then camLook.Unit else Vector3.new(0, 0, -1)
+	if useMouse then
+		local urn = findUrn(root.Position, ahead, range + 4, true)
+		if urn then
+			return Vector3.new(urn.X, root.Position.Y, urn.Z), nil
+		end
+	end
+
 	-- Always prefer soft lock-on target (mobile-first, zero precision aim required).
 	if lockedModel and lockedId and lockedModel.Parent and isHostileModel(lockedModel) then
 		local eroot = lockedModel:FindFirstChild("HumanoidRootPart") or lockedModel.PrimaryPart
 		if eroot and eroot:IsA("BasePart") then
 			return eroot.Position, lockedId
+		end
+	end
+
+	if not useMouse then
+		local urn = findUrn(root.Position, ahead, range + 4, false)
+		if urn then
+			return Vector3.new(urn.X, root.Position.Y, urn.Z), nil
 		end
 	end
 
@@ -156,6 +213,29 @@ function Controls.setLoadout(list: { string })
 	loadout = table.clone(list)
 end
 
+-- Turns the body into the throw for a moment, then hands steering back.
+local faceToken = 0
+local function face(aim: Vector3)
+	local root = myRoot()
+	local hum = if root and root.Parent then root.Parent:FindFirstChildOfClass("Humanoid") else nil
+	if not root or not hum then
+		return
+	end
+	local d = flat(aim - root.Position)
+	if d.Magnitude < 0.5 then
+		return
+	end
+	faceToken += 1
+	local mine = faceToken
+	hum.AutoRotate = false
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + d)
+	task.delay(0.32, function()
+		if faceToken == mine then
+			hum.AutoRotate = true
+		end
+	end)
+end
+
 function Controls.castSlot(slot: number, useMouse: boolean?)
 	local remote = castRemote
 	if not remote then
@@ -175,6 +255,9 @@ function Controls.castSlot(slot: number, useMouse: boolean?)
 	slotCooldownDur[slot] = cd
 	slotCooldownEnd[slot] = now + cd
 	remote:FireServer(slot, aim, lockId)
+	face(aim)
+	FX.predict(element, aim)
+	Controls.lastCast = now
 end
 
 function Controls.dash()
@@ -243,6 +326,10 @@ function Controls.start(cast: RemoteEvent, dash: RemoteEvent)
 			Controls.onToggleTester()
 			return
 		end
+		if input.KeyCode == Enum.KeyCode.Tab or input.KeyCode == Enum.KeyCode.ButtonSelect then
+			Controls.onTogglePanel("")
+			return
+		end
 		if gameProcessed then
 			return
 		end
@@ -253,7 +340,7 @@ function Controls.start(cast: RemoteEvent, dash: RemoteEvent)
 			Controls.onTogglePanel("gauntlets")
 			return
 		elseif kc == Enum.KeyCode.M then
-			Controls.onTogglePanel("modes")
+			Controls.onTogglePanel("isles")
 			return
 		elseif kc == Enum.KeyCode.H then
 			Controls.onTogglePanel("haven")

@@ -350,15 +350,6 @@ local function makeBoss(
 	model:SetAttribute("Boss", true)
 	local brain = Bots.newBrain(3 * scale, team)
 	c.brain = brain
-	local light = Instance.new("PointLight")
-	light.Color = rgb(color)
-	light.Range = 26
-	light.Brightness = 2
-	light.Parent = root
-	local hl = Instance.new("Highlight")
-	hl.FillTransparency = 1
-	hl.OutlineColor = rgb(color)
-	hl.Parent = model
 	Combat.refresh(c)
 	return c
 end
@@ -745,11 +736,15 @@ local function finishRaid(m: Match, cleared: boolean, now: number)
 					p.awakened = true
 					Net.notify(
 						player,
-						"AWAKENED! A third gauntlet slot is open. Equip it in Gauntlets.",
+						"Three elements at once. Equip the new hand in Gauntlets.",
 						"unlock",
+						{ 255, 240, 160 },
+						"The third hand wakes"
+					)
+					Net.announce(
+						`{player.DisplayName} has awakened and casts three elements at once!`,
 						{ 255, 240, 160 }
 					)
-					Net.announce(`{player.DisplayName} has AWAKENED: three elements at once!`, { 255, 240, 160 })
 					Economy.applyLoadout(player)
 				end
 			else
@@ -916,10 +911,7 @@ function Modes.startWeather(index: number?, now: number)
 		slams = {},
 	}
 	World.setWeather(def.weather)
-	Net.announce(
-		`WEATHER BOSS: {def.name} descends on the Battlegrounds with {def.weather}! Everyone shares the reward.`,
-		def.color
-	)
+	Net.announce(`{def.name} rises over the isles. Everyone shares the reward.`, def.color)
 	Net.fx({ t = "weather", weather = def.weather, boss = def.name })
 end
 

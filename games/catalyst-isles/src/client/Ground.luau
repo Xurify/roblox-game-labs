@@ -1,0 +1,276 @@
+--!strict
+-- What the magic leaves on the floor: puddles, oil, grass, ice, embers, mud and miasma, sculpted onto each tile.
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Art = require(script.Parent.Art)
+local Mesh = require(script.Parent.Kit.Mesh)
+
+local Ground = {}
+local V3, V2, C = Vector3.new, Vector2.new, Art.rgb
+local sin, cos, pi, rnd = math.sin, math.cos, math.pi, math.random
+
+local T: { [string]: MeshPart } = {}
+local folder: Folder
+type Cover = {
+	surface: string,
+	parts: { MeshPart },
+	tongues: { { p: MeshPart, at: CFrame, seed: number, size: number } },
+	born: number,
+	spin: CFrame,
+	settled: boolean,
+}
+local covers: { [BasePart]: Cover } = {}
+
+-- An irregular pool with a raised, rounded lip.
+local function pool(seed: number, r: number, h: number, color: Color3, lip: Color3): Mesh.Builder
+	local b = Mesh.new()
+	local n = 30
+	local function outline(k: number, y: number): { Vector3 }
+		local out = {}
+		for i = 1, n do
+			local a = -i / n * 2 * pi
+			local w = 1 + 0.12 * sin(a * 3 + seed) + 0.09 * sin(a * 5 + seed * 2.3) + 0.05 * sin(a * 8 + seed)
+			-- Squares off slightly so it fills the tile.
+			local sq = 1 / math.max(math.abs(cos(a)), math.abs(sin(a))) ^ 0.45
+			local q = r * w * sq * k
+			out[i] = V3(cos(a) * q, y, sin(a) * q)
+		end
+		return out
+	end
+	b:loft(
+		{ outline(1, 0), outline(0.985, h * 0.8), outline(0.94, h), outline(0.88, h * 0.75), outline(0.5, h * 0.7) },
+		{ lip, lip, lip, color, color },
+		false,
+		true
+	)
+	return b
+end
+
+local function build()
+	local S = Enum.Material.SmoothPlastic
+	local list: { [string]: () -> MeshPart? } = {
+		Water = function()
+			return pool(1, 4, 0.16, C(70, 196, 208), C(214, 248, 246)):build({
+				smooth = 60,
+				material = Enum.Material.Glass,
+				reflectance = 0.12,
+			})
+		end,
+		Oil = function()
+			local b = pool(4, 4, 0.18, C(44, 34, 62), C(96, 70, 128))
+			b:paint(function(p, c)
+				local q = sin(p.X * 1.4 + p.Z * 0.8) * 0.5 + 0.5
+				return c:Lerp(C(150, 84, 130), q * 0.35)
+			end)
+			return b:build({ smooth = 60, material = S, reflectance = 0.28 })
+		end,
+		Mud = function()
+			local b = pool(7, 4, 0.26, C(124, 82, 56), C(164, 116, 80))
+			for i = 1, 5 do
+				local a = i * 2.4
+				b:blob(V3(1.4, 0.5, 1.2), 1, CFrame.new(cos(a) * 2, 0.2, sin(a) * 2), C(142, 98, 68))
+			end
+			return b:build({ smooth = 60, material = S, reflectance = 0.04 })
+		end,
+		Miasma = function()
+			local b = pool(9, 4, 0.2, C(120, 188, 62), C(196, 236, 118))
+			for i = 1, 6 do
+				local a = i * 2.1
+				b:blob(
+					V3(0.8, 0.8, 0.8) * (0.5 + (i % 3) * 0.25),
+					1,
+					CFrame.new(cos(a) * (0.8 + i * 0.4), 0.18, sin(a) * (0.8 + i * 0.4)),
+					C(206, 244, 130)
+				)
+			end
+			return b:build({ smooth = 60, material = S, reflectance = 0.08 })
+		end,
+		Ice = function()
+			local b = pool(12, 4.1, 0.24, C(188, 232, 248), C(240, 252, 255))
+			for i = 1, 7 do
+				local a = i / 7 * 2 * pi
+				b:lathe(
+					{ V2(0.34, 0), V2(0.4, 0.5), V2(0, 1 + (i % 3) * 0.35) },
+					5,
+					CFrame.new(cos(a) * 3.9, 0, sin(a) * 3.9) * CFrame.Angles(sin(a) * 0.4, a, -cos(a) * 0.4),
+					C(204, 240, 255)
+				)
+			end
+			return b:build({ smooth = 24, material = S, reflectance = 0.2 })
+		end,
+		Burning = function()
+			local b = pool(15, 3.9, 0.1, C(58, 30, 36), C(255, 122, 48))
+			b:paint(function(p, c)
+				local q = math.abs(sin(p.X * 1.1 + sin(p.Z * 1.3) * 1.4))
+				return if q < 0.16 and p.Magnitude < 3.6 then C(255, 150, 60) else c
+			end)
+			return b:build({ smooth = 60, material = S })
+		end,
+		Grass = function()
+			local b = Mesh.new()
+			local r = Random.new(5)
+			for _ = 1, 74 do
+				local x, z = r:NextNumber(-4.3, 4.3), r:NextNumber(-4.3, 4.3)
+				local h = r:NextNumber(0.7, 1.7)
+				local a = r:NextNumber(0, 6.28)
+				local lean = V3(cos(a), 0, sin(a)) * h * 0.4
+				local side = V3(-sin(a), 0, cos(a)) * 0.14
+				local lo, hi = C(58, 122, 66), C(150, 204, 86):Lerp(C(222, 226, 120), r:NextNumber(0, 0.5))
+				local p0, p1 = V3(x, 0, z) - side, V3(x, 0, z) + side
+				local m0, m1 =
+					V3(x, h * 0.6, z) + lean * 0.35 - side * 0.8, V3(x, h * 0.6, z) + lean * 0.35 + side * 0.8
+				local tip = V3(x, h, z) + lean
+				local v0, v1, v2, v3, v4 =
+					b:vert(p0, lo),
+					b:vert(p1, lo),
+					b:vert(m0, lo:Lerp(hi, 0.6)),
+					b:vert(m1, lo:Lerp(hi, 0.6)),
+					b:vert(tip, hi)
+				b:quad(v0, v1, v3, v2)
+				b:tri(v2, v3, v4)
+				b:quad(v1, v0, v2, v3)
+				b:tri(v3, v2, v4)
+			end
+			for i = 1, 5 do
+				local x, z = r:NextNumber(-3.6, 3.6), r:NextNumber(-3.6, 3.6)
+				b:blob(
+					V3(0.42, 0.3, 0.42),
+					1,
+					CFrame.new(x, 1.25, z),
+					if i % 2 == 0 then C(255, 248, 230) else C(240, 110, 160)
+				)
+				b:tube({ V3(x, 0, z), V3(x, 1.2, z) }, 0.04, 4, C(80, 140, 70))
+			end
+			return b:build({ smooth = 0, material = S })
+		end,
+		tongue = function()
+			local b = Mesh.new()
+			local path = Mesh.curve({ V3(0, 0, 0), V3(0.12, 0.8, 0), V3(-0.14, 1.6, 0.06), V3(0.2, 2.5, 0) }, 4)
+			b:tube(path, function(t)
+				return 0.55 * (1 - t) ^ 0.8 * (0.55 + 0.9 * sin(math.min(1, t * 2 + 0.35) * pi / 2)) + 0.01
+			end, 8, C(255, 118, 52))
+			b:paint(function(p)
+				return C(255, 214, 96):Lerp(C(244, 78, 58), math.clamp(p.Y / 2.3, 0, 1))
+			end)
+			return b:build({ smooth = 60, material = S })
+		end,
+	}
+	for k, v in Mesh.all(list) do
+		T[k] = v
+	end
+end
+
+local function put(p: MeshPart, name: string, cf: CFrame, sx: number, sy: number)
+	local t = T[name]
+	local s = V3(sx, sy, sx)
+	p.Size = t.Size * s
+	p.CFrame = cf * CFrame.new(((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * s)
+end
+local function spawn(name: string): MeshPart
+	local p = T[name]:Clone()
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Parent = folder
+	return p
+end
+
+local function clear(tile: BasePart)
+	local c = covers[tile]
+	if c then
+		covers[tile] = nil
+		for _, p in c.parts do
+			p:Destroy()
+		end
+		for _, g in c.tongues do
+			g.p:Destroy()
+		end
+	end
+end
+
+local function refresh(tile: BasePart)
+	local surface = tostring(tile:GetAttribute("Surface") or "None")
+	local old = covers[tile]
+	if old and old.surface == surface then
+		return
+	end
+	clear(tile)
+	if not T[surface] then
+		return
+	end
+	local p = spawn(surface)
+	if surface == "Water" then
+		p.Transparency = 0.18
+	end
+	local at = CFrame.new(tile.Position.X, 0.04, tile.Position.Z)
+	local c: Cover = {
+		surface = surface,
+		parts = { p },
+		tongues = {},
+		born = os.clock(),
+		spin = at * CFrame.Angles(0, rnd(0, 3) * pi / 2, 0),
+		settled = false,
+	}
+	if surface == "Burning" then
+		for i = 1, 6 do
+			local a = i / 6 * 2 * pi + rnd()
+			local q = 0.9 + rnd() * 2.5
+			table.insert(c.tongues, {
+				p = spawn("tongue"),
+				at = at * CFrame.new(cos(a) * q, 0, sin(a) * q),
+				seed = rnd() * 9,
+				size = 0.7 + rnd() * 0.6,
+			})
+		end
+	end
+	put(p, surface, c.spin, 0.2, 0.2)
+	covers[tile] = c
+end
+
+function Ground.start()
+	folder = Instance.new("Folder")
+	folder.Name = "Ground"
+	folder.Parent = Workspace
+	build()
+	local function watch(inst: Instance)
+		if inst:IsA("BasePart") then
+			inst:GetAttributeChangedSignal("Surface"):Connect(function()
+				refresh(inst)
+			end)
+			refresh(inst)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("Tile"):Connect(watch)
+	CollectionService:GetInstanceRemovedSignal("Tile"):Connect(function(inst)
+		if inst:IsA("BasePart") then
+			clear(inst)
+		end
+	end)
+	for _, t in CollectionService:GetTagged("Tile") do
+		watch(t)
+	end
+	RunService.RenderStepped:Connect(function()
+		local t = os.clock()
+		for _, c in covers do
+			if not c.settled then
+				-- Spreads with a small overshoot.
+				local k = math.clamp((t - c.born) / 0.45, 0, 1)
+				local e = 1 - (1 - k) ^ 3 + sin(k * pi) * 0.12
+				put(c.parts[1], c.surface, c.spin, math.max(0.05, e), math.max(0.05, e))
+				c.settled = k >= 1
+			end
+			for _, g in c.tongues do
+				local f = 0.8 + sin(t * 11 + g.seed) * 0.2 + sin(t * 17 + g.seed * 2) * 0.14
+				put(
+					g.p,
+					"tongue",
+					g.at * CFrame.Angles(sin(t * 5 + g.seed) * 0.14, g.seed + t * 0.6, cos(t * 6 + g.seed) * 0.14),
+					g.size * (1.1 - f * 0.12),
+					g.size * f
+				)
+			end
+		end
+	end)
+end
+
+return Ground

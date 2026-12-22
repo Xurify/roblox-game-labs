@@ -74,9 +74,10 @@ function Net.fxTo(player: Player, payload: { [string]: any })
 	Net.Fx:FireClient(player, payload)
 end
 
--- kind: "toast" | "reward" | "announce" | "warn"
-function Net.notify(player: Player, text: string, kind: string?, color: { number }?)
-	Net.Notify:FireClient(player, { text = text, kind = kind or "toast", color = color })
+-- kind: "toast" | "reward" | "announce" | "warn" | "unlock" | "discover" | "hint" | "match"
+-- title turns an "unlock" into a full ceremony; id names the codex tile for "discover".
+function Net.notify(player: Player, text: string, kind: string?, color: { number }?, title: string?, id: string?)
+	Net.Notify:FireClient(player, { text = text, kind = kind or "toast", color = color, title = title, id = id })
 end
 
 function Net.announce(text: string, color: { number }?)

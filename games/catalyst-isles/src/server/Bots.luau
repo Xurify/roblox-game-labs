@@ -75,41 +75,10 @@ local function folder(): Folder
 	return nf
 end
 
-local function rgb(t: { number }): Color3
-	return Color3.fromRGB(t[1], t[2], t[3])
-end
-
-local function piece(
-	model: Model,
-	name: string,
-	size: Vector3,
-	offset: CFrame,
-	color: Color3,
-	mat: Enum.Material,
-	shape: Enum.PartType?
-): BasePart
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanTouch = false
-	p.CanQuery = name == "HumanoidRootPart"
-	p.CastShadow = name ~= "HumanoidRootPart"
-	p.Color = color
-	p.Material = mat
-	if shape then
-		p.Shape = shape
-	end
-	p.CFrame = offset
-	p.Parent = model
-	return p
-end
-
--- A stylized mage body: robe, head, hood and two element gauntlets. scale 1 = player size.
+-- An invisible stand-in. Each client sculpts and animates its own porcelain mage around it.
 function Bots.body(
 	name: string,
-	bodyColor: Color3,
+	tint: Color3,
 	left: string,
 	right: string,
 	scale: number,
@@ -117,80 +86,30 @@ function Bots.body(
 ): (Model, BasePart)
 	local m = Instance.new("Model")
 	m.Name = name
-	local base = CFrame.new(at)
-	local s = scale
-	local root = piece(m, "HumanoidRootPart", Vector3.new(2, 2, 1) * s, base, bodyColor, Enum.Material.SmoothPlastic)
+	local root = Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(2.4, 5, 2.4) * scale
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanTouch = false
+	root.CastShadow = false
 	root.Transparency = 1
+	root.CFrame = CFrame.new(at)
+	root.Parent = m
 	m.PrimaryPart = root
-	piece(m, "Robe", Vector3.new(2.6, 3.4, 1.8) * s, base * CFrame.new(0, -0.9 * s, 0), bodyColor, Enum.Material.Fabric)
-	piece(
-		m,
-		"Chest",
-		Vector3.new(2.2, 1.4, 1.5) * s,
-		base * CFrame.new(0, 1.1 * s, 0),
-		bodyColor:Lerp(Color3.new(1, 1, 1), 0.2),
-		Enum.Material.SmoothPlastic
-	)
-	piece(
-		m,
-		"Head",
-		Vector3.new(1.5, 1.5, 1.5) * s,
-		base * CFrame.new(0, 2.4 * s, 0),
-		Color3.fromRGB(240, 205, 170),
-		Enum.Material.SmoothPlastic,
-		Enum.PartType.Ball
-	)
-	piece(
-		m,
-		"Hood",
-		Vector3.new(1.9, 0.6, 1.9) * s,
-		base * CFrame.new(0, 3.1 * s, 0),
-		bodyColor:Lerp(Color3.new(0, 0, 0), 0.3),
-		Enum.Material.Fabric
-	)
-	local lc = rgb(Combat.elementColor(left))
-	local rc = rgb(Combat.elementColor(right))
-	local gl = piece(
-		m,
-		"GauntletL",
-		Vector3.new(1.1, 1.1, 1.1) * s,
-		base * CFrame.new(-1.7 * s, 0.4 * s, -0.4 * s),
-		lc,
-		Enum.Material.Neon,
-		Enum.PartType.Ball
-	)
-	local gr = piece(
-		m,
-		"GauntletR",
-		Vector3.new(1.1, 1.1, 1.1) * s,
-		base * CFrame.new(1.7 * s, 0.4 * s, -0.4 * s),
-		rc,
-		Enum.Material.Neon,
-		Enum.PartType.Ball
-	)
-	for _, g in { gl, gr } do
-		local light = Instance.new("PointLight")
-		light.Color = g.Color
-		light.Range = 6 * s
-		light.Brightness = 1.5
-		light.Parent = g
-	end
+	m:SetAttribute("Scale", scale)
+	m:SetAttribute("Tint", tint)
+	m:SetAttribute("Left", left)
+	m:SetAttribute("Right", right)
 	m.Parent = folder()
 	return m, root
 end
 
 function Bots.recolor(c: Combatant)
 	local m = c.model
-	if not m then
-		return
-	end
-	local gl = m:FindFirstChild("GauntletL")
-	local gr = m:FindFirstChild("GauntletR")
-	if gl and gl:IsA("BasePart") and c.elements[1] then
-		gl.Color = rgb(Combat.elementColor(c.elements[1]))
-	end
-	if gr and gr:IsA("BasePart") and c.elements[2] then
-		gr.Color = rgb(Combat.elementColor(c.elements[2]))
+	if m then
+		m:SetAttribute("Left", c.elements[1])
+		m:SetAttribute("Right", c.elements[2] or c.elements[1])
 	end
 end
 
@@ -280,16 +199,8 @@ end
 
 function Bots.setVisible(c: Combatant, visible: boolean)
 	local m = c.model
-	if not m then
-		return
-	end
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
-			d.LocalTransparencyModifier = if visible then 0 else 1
-			d.Transparency = if visible then 0 else 1
-		elseif d:IsA("PointLight") then
-			d.Enabled = visible
-		end
+	if m then
+		m:SetAttribute("Hidden", not visible)
 	end
 end
 

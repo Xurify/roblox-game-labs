@@ -1,694 +1,1487 @@
 --!strict
--- Client visuals and game feel: spell primitives, reaction explosions, hit-stop camera kick,
--- telegraphs, weather particles, overhead HP/aura/armor bars and soft-lock highlights.
+-- Spells, reactions and hazards, drawn as glazed ceramic: tinted puffs, crystals, chips and painted ground marks.
 local CollectionService = game:GetService("CollectionService")
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-ReplicatedStorage:WaitForChild("Shared", 10)
-local Config = require(ReplicatedStorage.Shared.Config)
+local Art = require(script.Parent.Art)
+local Audio = require(script.Parent.Audio)
+local Mages = require(script.Parent.Mages)
+local Mesh = require(script.Parent.Kit.Mesh)
+local Motion = require(script.Parent.Kit.Motion)
+local Paint = require(script.Parent.Kit.Paint)
+local Scenery = require(script.Parent.Scenery)
+local Sfx = require(script.Parent.Kit.Sfx)
 local Theme = require(script.Parent.Theme)
 
 local LocalPlayer = Players.LocalPlayer
-
 local FX = {}
+-- Wired by Main: (name, colour, chain) for reactions this player caused, and world position of banked shards.
+FX.onReaction = function(_name: string, _color: Color3, _chain: number?) end
+FX.onBank = function(_at: Vector3) end
 
-local fxFolder: Folder
-do
-	local existing = Workspace:FindFirstChild("ClientFX")
-	if existing and existing:IsA("Folder") then
-		fxFolder = existing
-	else
-		local f = Instance.new("Folder")
-		f.Name = "ClientFX"
-		f.Parent = Workspace
-		fxFolder = f
-	end
-end
+local V3, V2 = Vector3.new, Vector2.new
+local rad, sin, cos, pi, clamp, rnd = math.rad, math.sin, math.cos, math.pi, math.clamp, math.random
+local WHITE = Color3.new(1, 1, 1)
 
-local shakeTrauma = 0
-local hitStopUntil = 0
-local lockModel: Model? = nil
-local lockHighlight: Highlight? = nil
-local lockRing: Part? = nil
-local weatherPart: Part? = nil
-
-type BarHandles = {
-	gui: BillboardGui,
-	nameLabel: TextLabel,
-	hpFill: Frame,
-	armorBg: Frame,
-	armorFill: Frame,
-	auraBadge: TextLabel,
-	conns: { RBXScriptConnection },
-}
-
-local bars: { [Model]: BarHandles } = {}
+local folder: Folder
+local T: { [string]: MeshPart } = {}
+local marks: { [string]: Content } = {}
 
 local function myId(): string
 	return `p:{LocalPlayer.UserId}`
 end
-
-local function makePart(
-	size: Vector3,
-	cframe: CFrame,
-	color: Color3,
-	material: Enum.Material,
-	shape: Enum.PartType?
-): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanTouch = false
-	p.CanQuery = false
-	p.CastShadow = false
-	p.Size = size
-	p.CFrame = cframe
-	p.Color = color
-	p.Material = material
-	if shape then
-		p.Shape = shape
-	end
-	p.Parent = fxFolder
-	return p
+local function myPos(): Vector3?
+	return Mages.position(myId())
+end
+local function nearness(p: Vector3): number
+	local me = myPos()
+	return if me then clamp(1.15 - (me - p).Magnitude / 90, 0, 1) else 0.4
+end
+local function outCubic(k: number): number
+	return 1 - (1 - k) ^ 3
 end
 
-local function burstParticles(parent: BasePart, color: Color3, count: number, speed: number, lifetime: number)
-	local pe = Instance.new("ParticleEmitter")
-	pe.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
-	pe.LightEmission = 0.85
-	pe.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.9),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	pe.Lifetime = NumberRange.new(lifetime * 0.5, lifetime)
-	pe.Speed = NumberRange.new(speed * 0.4, speed)
-	pe.SpreadAngle = Vector2.new(180, 180)
-	pe.Rate = 0
-	pe.Parent = parent
-	pe:Emit(count)
+-- Timeline ----------------------------------------------------------------------------------------------
+
+type Job = { at: number, life: number, step: (number, number) -> (), done: (() -> ())? }
+local jobs: { Job } = {}
+-- Runs step(k, dt) with k from 0 to 1, after an optional delay.
+local function run(life: number, step: (number, number) -> (), done: (() -> ())?, delay: number?)
+	table.insert(jobs, { at = os.clock() + (delay or 0), life = life, step = step, done = done })
 end
-
-local function addShake(amount: number)
-	shakeTrauma = math.min(1, shakeTrauma + amount)
+local function later(delay: number, fn: () -> ())
+	run(0, function() end, fn, delay)
 end
-
-local function floatingText(pos: Vector3, text: string, color: Color3, big: boolean, duration: number)
-	local anchor = makePart(Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos), color, Enum.Material.SmoothPlastic)
-	anchor.Transparency = 1
-	local bb = Instance.new("BillboardGui")
-	bb.Size = if big then UDim2.fromOffset(220, 48) else UDim2.fromOffset(110, 32)
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = 160
-	bb.Parent = anchor
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = text
-	label.TextColor3 = color
-	label.TextStrokeTransparency = 0.15
-	label.TextStrokeColor3 = Color3.fromRGB(10, 12, 18)
-	label.Font = Enum.Font.GothamBlack
-	label.TextScaled = true
-	label.Parent = bb
-
-	TweenService:Create(
-		anchor,
-		TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ CFrame = CFrame.new(pos + Vector3.new(0, if big then 7 else 4.2, 0)) }
-	):Play()
-	TweenService:Create(
-		label,
-		TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ TextTransparency = 1, TextStrokeTransparency = 1 }
-	):Play()
-	Debris:AddItem(anchor, duration + 0.05)
-end
-
-local function expandingRing(pos: Vector3, startR: number, endR: number, color: Color3, duration: number)
-	local ring = makePart(
-		Vector3.new(0.4, startR * 2, startR * 2),
-		CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		color,
-		Enum.Material.Neon,
-		Enum.PartType.Cylinder
-	)
-	ring.Transparency = 0.25
-	TweenService:Create(ring, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.15, endR * 2, endR * 2),
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(ring, duration + 0.05)
-end
-
-local function beamSegment(a: Vector3, b: Vector3, color: Color3, width: number, duration: number)
-	local diff = b - a
-	local len = diff.Magnitude
-	if len < 0.2 then
-		return
-	end
-	local seg = makePart(Vector3.new(width, width, len), CFrame.lookAt((a + b) * 0.5, b), color, Enum.Material.Neon)
-	seg.Transparency = 0.1
-	TweenService:Create(seg, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.05, 0.05, len),
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(seg, duration + 0.05)
-end
-
-local function trailColor(payload: { [string]: any }, fallback: Color3): Color3
-	if payload.mut == "Prismatic" then
-		return Color3.fromHSV((os.clock() * 0.8) % 1, 0.85, 1)
-	end
-	local trailName = payload.trail
-	if type(trailName) == "string" and trailName ~= "Default" then
-		local trails: { [string]: { number } } = Config.Trails :: any
-		local t = trails[trailName]
-		if t then
-			return Color3.fromRGB(t[1], t[2], t[3])
-		end
-	end
-	return fallback
-end
-
-local function playCast(payload: { [string]: any })
-	local element = tostring(payload.el or "Fire")
-	local baseColor = Theme.elementColor(element)
-	local accentColor = trailColor(payload, baseColor)
-	local shape = tostring(payload.shape or "Zone")
-	local fromPos = if typeof(payload.from) == "Vector3" then payload.from else nil
-	local toPos = if typeof(payload.to) == "Vector3" then payload.to else nil
-	if not fromPos or not toPos then
-		return
-	end
-	if shape == "Cone" then
-		local range = tonumber(payload.range) or 22
-		local angle = tonumber(payload.angle) or 60
-		local flatDir = Vector3.new(toPos.X - fromPos.X, 0, toPos.Z - fromPos.Z)
-		local unit = if flatDir.Magnitude > 0.1 then flatDir.Unit else Vector3.new(0, 0, -1)
-		for i = -2, 2 do
-			local yaw = math.rad(i * (angle / 4))
-			local dir = (CFrame.Angles(0, yaw, 0):VectorToWorldSpace(unit)).Unit
-			local mid = fromPos + dir * (range * 0.5)
-			local jet = makePart(
-				Vector3.new(2.2, 1.4, range),
-				CFrame.lookAt(mid, mid + dir),
-				if i == 0 then accentColor else baseColor,
-				Enum.Material.Neon
-			)
-			jet.Transparency = 0.35
-			if i == 0 then
-				burstParticles(jet, accentColor, 14, 24, 0.4)
-			end
-			TweenService:Create(jet, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Size = Vector3.new(4.2, 2.2, range * 1.05),
-				Transparency = 1,
-			}):Play()
-			Debris:AddItem(jet, 0.32)
-		end
-	elseif shape == "Chain" then
-		local pts = payload.points
-		if type(pts) == "table" and #pts >= 2 then
-			for i = 1, #pts - 1 do
-				local p1 = pts[i]
-				local p2 = pts[i + 1]
-				if typeof(p1) == "Vector3" and typeof(p2) == "Vector3" then
-					local mid = (p1 + p2) * 0.5 + Vector3.new(math.random(-2, 2), math.random(1, 3), math.random(-2, 2))
-					beamSegment(p1, mid, accentColor, 0.55, 0.28)
-					beamSegment(mid, p2, baseColor, 0.55, 0.28)
-					expandingRing(p2, 0.8, 4.5, accentColor, 0.25)
+local function stepJobs(dt: number)
+	local now = os.clock()
+	for i = #jobs, 1, -1 do
+		local j = jobs[i]
+		if now >= j.at then
+			local k = if j.life > 0 then (now - j.at) / j.life else 1
+			j.step(math.min(k, 1), dt)
+			if k >= 1 then
+				table.remove(jobs, i)
+				if j.done then
+					j.done()
 				end
 			end
-		else
-			beamSegment(fromPos, toPos, accentColor, 0.55, 0.25)
-		end
-	else -- Zone, Cloud, Slam
-		local radius = tonumber(payload.r) or 8
-		beamSegment(fromPos, toPos + Vector3.new(0, 1.2, 0), accentColor, 0.35, 0.18)
-		expandingRing(toPos, 1.5, radius, baseColor, 0.35)
-		local core = makePart(
-			Vector3.new(radius * 0.7, if shape == "Slam" then 4 else 2, radius * 0.7),
-			CFrame.new(toPos + Vector3.new(0, 1.2, 0)),
-			accentColor,
-			Enum.Material.Neon,
-			Enum.PartType.Ball
-		)
-		core.Transparency = 0.45
-		burstParticles(core, baseColor, if shape == "Cloud" then 18 else 12, 16, 0.55)
-		TweenService:Create(core, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = Vector3.new(radius * 1.5, 1, radius * 1.5),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(core, 0.4)
-		if shape == "Slam" and payload.by == myId() then
-			addShake(0.28)
 		end
 	end
 end
 
-local function playReact(payload: { [string]: any })
-	local pos = if typeof(payload.pos) == "Vector3" then payload.pos else nil
-	if not pos then
+-- Pools -------------------------------------------------------------------------------------------------
+
+local pools: { [string]: { BasePart } } = {}
+local HIDE = CFrame.new(0, -900, 0)
+local function setup(p: BasePart)
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Parent = folder
+end
+local function take(name: string, make: () -> BasePart?): BasePart?
+	local pool = pools[name]
+	if pool and #pool > 0 then
+		return table.remove(pool)
+	end
+	local p = make()
+	if p then
+		setup(p)
+	end
+	return p
+end
+local function give(name: string, p: BasePart)
+	p.CFrame = HIDE
+	local pool = pools[name] or {}
+	pools[name] = pool
+	table.insert(pool, p)
+end
+local function mesh(name: string): MeshPart?
+	return take(name, function(): BasePart?
+		local t = T[name]
+		return if t then t:Clone() else nil
+	end) :: MeshPart?
+end
+local function put(p: BasePart, name: string, cf: CFrame, sx: number, sy: number?)
+	local t = T[name]
+	local s = V3(sx, sy or sx, sx)
+	p.Size = t.Size * s
+	p.CFrame = cf * CFrame.new(((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * s)
+end
+
+-- A painted mark lying on the ground.
+local function mark(
+	name: string,
+	at: Vector3,
+	color: Color3,
+	life: number,
+	size: (number) -> number,
+	alpha: (number) -> number,
+	spin: number?
+)
+	local image = marks[name]
+	if not image then
 		return
 	end
-	local color = Theme.rgb(payload.color)
-	local radius = math.max(tonumber(payload.r) or 6, 4)
-	local tier = tonumber(payload.tier) or 1
-	local name = tostring(payload.name or "REACTION")
-	local cross = payload.cross == true
-
-	expandingRing(pos, 1.5, radius * 1.15, color, 0.45)
-	local orb = makePart(
-		Vector3.new(2, 2, 2),
-		CFrame.new(pos + Vector3.new(0, 1.5, 0)),
-		color,
-		Enum.Material.Neon,
-		Enum.PartType.Ball
-	)
-	orb.Transparency = 0.2
-	burstParticles(orb, color, 12 + tier * 10, 18 + tier * 8, 0.65)
-	TweenService:Create(orb, TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-		Size = Vector3.new(radius * 1.3, radius * 1.3, radius * 1.3),
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(orb, 0.45)
-
-	local label = if cross then `COMBO: {string.upper(name)}!` else `{string.upper(name)}!`
-	floatingText(pos + Vector3.new(0, 3.5, 0), label, if cross then Theme.Gold else color, tier >= 2 or cross, 1.05)
-
-	if payload.by == myId() or cross then
-		addShake(0.18 + tier * 0.16)
-		if tier >= 2 then
-			hitStopUntil = os.clock() + Config.Combat.HitStopSeconds
-		end
-	end
-end
-
-local function playTelegraph(payload: { [string]: any })
-	local pos = if typeof(payload.pos) == "Vector3" then payload.pos else nil
-	if not pos then
+	local p = take("mark", function()
+		local part = Instance.new("Part")
+		part.Transparency = 1
+		part.Size = V3(1, 0.05, 1)
+		local d = Instance.new("Decal")
+		d.Face = Enum.NormalId.Top
+		d.Parent = part
+		return part
+	end)
+	if not p then
 		return
 	end
-	local radius = tonumber(payload.r) or 12
-	local seconds = tonumber(payload.seconds) or 1.2
-
-	-- Outer danger outline ring
-	local outer = makePart(
-		Vector3.new(0.25, radius * 2, radius * 2),
-		CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Theme.Red,
-		Enum.Material.Neon,
-		Enum.PartType.Cylinder
-	)
-	outer.Transparency = 0.72
-
-	-- Inner fill expanding to outer edge over `seconds` (1.2 s read window)
-	local fill = makePart(
-		Vector3.new(0.32, 1, 1),
-		CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color3.fromRGB(255, 70, 50),
-		Enum.Material.Neon,
-		Enum.PartType.Cylinder
-	)
-	fill.Transparency = 0.45
-	TweenService:Create(fill, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
-		Size = Vector3.new(0.32, radius * 2, radius * 2),
-		Transparency = 0.2,
-	}):Play()
-	Debris:AddItem(outer, seconds + 0.08)
-	Debris:AddItem(fill, seconds + 0.08)
+	local decal = p:FindFirstChildOfClass("Decal")
+	if not decal then
+		return
+	end
+	decal.ColorMapContent = image
+	decal.Color3 = color
+	local turn = rnd() * 6
+	local lift = 0.16 + rnd() * 0.05
+	run(life, function(k)
+		local s = math.max(0.1, size(k) * 2)
+		p.Size = V3(s, 0.05, s)
+		p.CFrame = CFrame.new(at.X, at.Y + lift, at.Z) * CFrame.Angles(0, turn + (spin or 0) * k, 0)
+		decal.Transparency = 1 - alpha(k)
+	end, function()
+		give("mark", p)
+	end)
+end
+local function ring(at: Vector3, r: number, color: Color3, life: number?)
+	mark("ring", at, color, life or 0.45, function(k)
+		return r * (0.25 + 0.85 * outCubic(k))
+	end, function(k)
+		return (1 - k) ^ 1.3
+	end, 0.5)
 end
 
-local function applyVelocity(v: Vector3, isDash: boolean)
+-- Shared emitters, moved to wherever the next burst happens.
+type Emit = { at: Attachment, e: ParticleEmitter }
+local emitters: { [string]: { Emit } } = {}
+local cursor: { [string]: number } = {}
+local function seq(...: number): NumberSequence
+	local v = { ... }
+	local keys = {}
+	for i, x in v do
+		keys[i] = NumberSequenceKeypoint.new((i - 1) / (#v - 1), x)
+	end
+	return NumberSequence.new(keys)
+end
+local function buildEmitters()
+	local base = Instance.new("Part")
+	base.Size = Vector3.one
+	base.Transparency = 1
+	setup(base)
+	base.CFrame = CFrame.new()
+	local function kind(name: string, count: number, tune: (ParticleEmitter) -> ())
+		emitters[name] = {}
+		cursor[name] = 0
+		for i = 1, count do
+			local at = Instance.new("Attachment")
+			at.Parent = base
+			local e = Instance.new("ParticleEmitter")
+			e.Enabled = false
+			e.Rate = 0
+			e.SpreadAngle = V2(180, 180)
+			tune(e)
+			e.Parent = at
+			emitters[name][i] = { at = at, e = e }
+		end
+	end
+	kind("spark", 12, function(e)
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Size = seq(0.9, 0.5, 0)
+		e.Lifetime = NumberRange.new(0.3, 0.75)
+		e.Drag = 3
+		e.Acceleration = V3(0, -30, 0)
+		e.LightEmission = 0.6
+		e.Transparency = seq(0, 0.1, 1)
+	end)
+	kind("smoke", 12, function(e)
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Size = seq(2, 5, 7)
+		e.Lifetime = NumberRange.new(0.6, 1.2)
+		e.Drag = 3
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-50, 50)
+		e.Transparency = seq(0.55, 0.75, 1)
+		e.LightInfluence = 0.6
+	end)
+	kind("fire", 8, function(e)
+		e.Texture = "rbxasset://textures/particles/fire_main.dds"
+		e.Size = seq(1.4, 2.4, 0.4)
+		e.Lifetime = NumberRange.new(0.25, 0.5)
+		e.Drag = 2
+		e.Acceleration = V3(0, 14, 0)
+		e.Rotation = NumberRange.new(-30, 30)
+		e.LightEmission = 0.5
+		e.Transparency = seq(0.15, 0.3, 1)
+	end)
+end
+local function emit(name: string, at: Vector3, color: Color3, count: number, speed: number, scale: number?)
+	local list = emitters[name]
+	if not list then
+		return
+	end
+	cursor[name] = cursor[name] % #list + 1
+	local it = list[cursor[name]]
+	it.at.WorldPosition = at
+	it.e.Color = ColorSequence.new(color:Lerp(WHITE, 0.35), color)
+	it.e.Speed = NumberRange.new(speed * 0.3, speed)
+	it.e:Emit(math.max(1, math.floor(count * (scale or 1))))
+end
+
+local lamps: { PointLight } = {}
+local lampAt: { Part } = {}
+local lampN = 0
+local function lamp(at: Vector3, color: Color3, bright: number, range: number, life: number)
+	lampN = lampN % 3 + 1
+	local p, l = lampAt[lampN], lamps[lampN]
+	if not p then
+		p = Instance.new("Part")
+		p.Size = Vector3.one * 0.2
+		p.Transparency = 1
+		setup(p)
+		l = Instance.new("PointLight")
+		l.Shadows = false
+		l.Parent = p
+		lampAt[lampN], lamps[lampN] = p, l
+	end
+	p.CFrame = CFrame.new(at)
+	l.Color = color
+	l.Range = range
+	run(life, function(k)
+		l.Brightness = bright * (1 - k) ^ 2
+	end)
+end
+
+-- Building blocks ---------------------------------------------------------------------------------------
+
+-- One lump of painted cloud that swells, cools and shrinks away.
+local function puff(at: Vector3, move: Vector3, r: number, hot: Color3, cool: Color3, life: number, delay: number?)
+	local p = mesh("puff")
+	if not p then
+		return
+	end
+	local rot = CFrame.Angles(rnd() * 0.5, rnd() * 6, rnd() * 0.5)
+	p.CFrame = HIDE
+	run(life, function(k)
+		local grow = if k < 0.35 then outCubic(k / 0.35) else 1 - ((k - 0.35) / 0.65) ^ 2
+		p.Color = if k < 0.22 then WHITE:Lerp(hot, k / 0.22) else hot:Lerp(cool, (k - 0.22) / 0.78)
+		put(p, "puff", CFrame.new(at + move * outCubic(k)) * rot, math.max(0.02, r * grow))
+	end, function()
+		give("puff", p)
+	end, delay)
+end
+
+local function flash(at: Vector3, color: Color3, r: number)
+	local p = take("ball", function()
+		local b = Instance.new("Part")
+		b.Shape = Enum.PartType.Ball
+		b.Material = Enum.Material.Neon
+		return b
+	end)
+	if not p then
+		return
+	end
+	p.Color = color:Lerp(WHITE, 0.55)
+	run(0.13, function(k)
+		p.Size = Vector3.one * r * 2 * (0.4 + 0.6 * outCubic(k))
+		p.CFrame = CFrame.new(at)
+		p.Transparency = 0.1 + 0.9 * k
+	end, function()
+		give("ball", p)
+	end)
+end
+
+local function streak(from: Vector3, to: Vector3, color: Color3, width: number, life: number, fade: boolean?)
+	local d = (to - from).Magnitude
+	if d < 0.1 then
+		return
+	end
+	local p = take("streak", function()
+		local b = Instance.new("Part")
+		b.Material = Enum.Material.Neon
+		return b
+	end)
+	if not p then
+		return
+	end
+	p.Color = color
+	local cf = CFrame.lookAt((from + to) / 2, to) * CFrame.Angles(0, 0, pi / 4)
+	run(life, function(k)
+		local w = width * (1 - k * k)
+		p.Size = V3(w, w, d + width * 0.5)
+		p.CFrame = cf
+		p.Transparency = if fade then k else k * 0.4
+	end, function()
+		give("streak", p)
+	end)
+end
+
+local function bolt(from: Vector3, to: Vector3, color: Color3, width: number)
+	for pass = 0, 1 do
+		later(pass * 0.06, function()
+			local n = math.max(3, math.floor((to - from).Magnitude / 4))
+			local last = from
+			for i = 1, n do
+				local jag = if i == n then 0 else 1.5
+				local p = from:Lerp(to, i / n)
+					+ V3((rnd() - 0.5) * jag * 2, (rnd() - 0.5) * jag * 2, (rnd() - 0.5) * jag * 2)
+				streak(last, p, color, width, 0.14)
+				if pass == 0 then
+					streak(last, p, WHITE, width * 0.4, 0.1)
+				end
+				if i < n and rnd() < 0.3 then
+					streak(p, p + V3((rnd() - 0.5) * 5, rnd() * 2, (rnd() - 0.5) * 5), color, width * 0.5, 0.1)
+				end
+				last = p
+			end
+		end)
+	end
+end
+
+-- Things that thrust out of the floor, hold, then sink.
+local function sprout(
+	name: string,
+	at: Vector3,
+	dir: Vector3,
+	size: number,
+	color: Color3?,
+	hold: number,
+	delay: number
+)
+	local p = mesh(name)
+	if not p then
+		return
+	end
+	if color then
+		p.Color = color
+	end
+	p.CFrame = HIDE
+	local out = if dir.Magnitude > 0.01 then dir.Unit else Vector3.xAxis
+	local tilt = CFrame.fromAxisAngle(V3(out.Z, 0, -out.X), 0.35 + rnd() * 0.2) * CFrame.Angles(0, rnd() * 6, 0)
+	run(hold, function(k)
+		local up = if k < 0.16
+			then outCubic(k / 0.16) * 1.12
+			elseif k < 0.25 then 1.12 - (k - 0.16) / 0.09 * 0.12
+			elseif k > 0.75 then 1 - ((k - 0.75) / 0.25) ^ 2
+			else 1
+		put(p, name, CFrame.new(at) * tilt, size * (0.6 + 0.4 * up), math.max(0.01, size * up))
+	end, function()
+		give(name, p)
+	end, delay)
+end
+
+-- The house explosion: a rolling head of coloured cloud over a painted star burst.
+local function boom(at: Vector3, color: Color3, r: number, tier: number)
+	local deep = color:Lerp(Art.Ink, 0.55)
+	local hot = color:Lerp(Color3.fromRGB(255, 214, 120), 0.35)
+	local n = 5 + tier * 2
+	flash(at + V3(0, r * 0.2, 0), color, r * 0.55)
+	for i = 1, n do
+		local a = i / n * 2 * pi + rnd()
+		local out = V3(cos(a), 0.35 + rnd() * 0.5, sin(a)) * r * (0.45 + rnd() * 0.25)
+		puff(at + V3(0, r * 0.12, 0), out, r * (0.26 + rnd() * 0.14), hot, deep, 0.5 + rnd() * 0.3, rnd() * 0.05)
+	end
+	puff(at, V3(0, r * 0.8, 0), r * 0.46, hot, deep, 0.75, 0.02)
+	mark("star", at, color, 0.5, function(k)
+		return r * (0.5 + 0.75 * outCubic(k))
+	end, function(k)
+		return 1 - k * k
+	end)
+	mark("scorch", at, deep, 2.6, function()
+		return r * 0.7
+	end, function(k)
+		return 0.5 * (1 - k)
+	end)
+	ring(at, r * 1.25, color:Lerp(WHITE, 0.4))
+	emit("spark", at + V3(0, 1, 0), hot, 14 + tier * 6, 26 + tier * 8)
+	lamp(at + V3(0, 3, 0), color, 3 + tier, 14 + r * 2, 0.4)
+	Mages.chips(at + V3(0, 1, 0), 5 + tier * 4, color:Lerp(WHITE, 0.35), 24 + tier * 8, 1, at.Y)
+end
+
+-- Casts -------------------------------------------------------------------------------------------------
+
+local function groundOf(p: Vector3): Vector3
+	return V3(p.X, if p.Y > -8 and p.Y < 14 then 0.02 else p.Y - 3, p.Z)
+end
+local function flatDir(from: Vector3, to: Vector3): Vector3
+	local d = V3(to.X - from.X, 0, to.Z - from.Z)
+	return if d.Magnitude > 0.05 then d.Unit else V3(0, 0, -1)
+end
+local function turned(d: Vector3, a: number): Vector3
+	return V3(d.X * cos(a) - d.Z * sin(a), 0, d.X * sin(a) + d.Z * cos(a))
+end
+
+type Cast = {
+	el: string,
+	from: Vector3,
+	to: Vector3,
+	r: number,
+	range: number,
+	angle: number,
+	points: { any },
+	mine: boolean,
+}
+local CASTS: { [string]: (Cast, Color3) -> () } = {
+	Cone = function(c, color)
+		local d = flatDir(c.from, c.to)
+		local half = rad(c.angle / 2)
+		if c.el == "Wind" then
+			for i = 0, 2 do
+				local p = mesh("crescent")
+				if p then
+					p.Color = color
+					p.CFrame = HIDE
+					local side = (i - 1) * half * 0.55
+					local dir = turned(d, side)
+					run(0.42, function(k)
+						local e = outCubic(k)
+						p.Transparency = 0.25 + 0.75 * k * k
+						put(
+							p,
+							"crescent",
+							CFrame.lookAt(c.from + dir * (2 + c.range * 0.85 * e), c.from + dir * 200)
+								* CFrame.Angles(0, 0, sin(i * 2) * 0.35),
+							1.2 + e * 3.2
+						)
+					end, function()
+						p.Transparency = 0
+						give("crescent", p)
+					end, i * 0.05)
+				end
+			end
+			emit("smoke", c.from + d * 6, color, 6, 20)
+			emit("spark", c.from + d * 4, color, 10, 34)
+			return
+		end
+		local cool = Color3.fromRGB(150, 30, 40)
+		for i = 1, 11 do
+			local a = (rnd() - 0.5) * 2 * half
+			local reach = c.range * (0.35 + 0.6 * i / 11)
+			local dir = turned(d, a)
+			puff(
+				c.from + d * 1.6 + V3(0, 0.3, 0),
+				dir * reach + V3(0, rnd() * 1.6, 0),
+				0.8 + reach * 0.075,
+				Color3.fromRGB(255, 170, 60):Lerp(color, rnd()),
+				cool,
+				0.38 + rnd() * 0.16,
+				i * 0.012
+			)
+		end
+		for i = 1, 3 do
+			emit("fire", c.from + d * (3 + i * 4), color, 5, 9)
+		end
+		mark("scorch", groundOf(c.from + d * c.range * 0.55), Color3.fromRGB(70, 26, 24), 1.8, function()
+			return c.range * 0.36
+		end, function(k)
+			return 0.3 * (1 - k)
+		end)
+		lamp(c.from + d * 6, color, 3, 26, 0.3)
+	end,
+	Zone = function(c, color)
+		local g = groundOf(c.to)
+		streak(c.from, g + V3(0, 1, 0), color, 0.8, 0.16, true)
+		ring(g, c.r * 1.1, color)
+		mark("frost", g, WHITE, 1.3, function(k)
+			return c.r * math.min(1, 0.4 + outCubic(math.min(1, k * 4)) * 0.65)
+		end, function(k)
+			return 0.85 * (1 - k * k)
+		end)
+		for i = 1, 10 do
+			local a = i * 2.4
+			local q = c.r * 0.88 * math.sqrt(i / 10)
+			local out = V3(cos(a), 0, sin(a))
+			sprout(
+				"crystal",
+				g + out * q,
+				out,
+				1.35 - q / c.r * 0.6 + rnd() * 0.3,
+				color:Lerp(WHITE, rnd() * 0.35),
+				0.85,
+				q / c.r * 0.12
+			)
+		end
+		emit("spark", g + V3(0, 1, 0), color, 16, 18)
+		emit("smoke", g + V3(0, 1, 0), Color3.fromRGB(220, 245, 255), 4, 8)
+	end,
+	Chain = function(c, color)
+		local last = c.from
+		for _, p in c.points do
+			if typeof(p) == "Vector3" then
+				bolt(last, p, color, 0.55)
+				emit("spark", p, color, 12, 26)
+				mark("star", groundOf(p), color, 0.35, function(k)
+					return 2.5 + 2 * k
+				end, function(k)
+					return 1 - k
+				end)
+				lamp(p, color, 4, 20, 0.22)
+				last = p
+			end
+		end
+	end,
+	Cloud = function(c, color)
+		local g = groundOf(c.to)
+		local vial = mesh("vial")
+		if vial then
+			vial.Color = color
+			local spin = rnd() * 6
+			run(0.2, function(k)
+				local p = c.from:Lerp(g, k) + V3(0, sin(k * pi) * 7, 0)
+				put(vial, "vial", CFrame.new(p) * CFrame.Angles(k * 9, spin, 0), 1.1)
+			end, function()
+				give("vial", vial)
+				Mages.chips(g + V3(0, 0.6, 0), 6, WHITE, 18, 0.7, g.Y)
+				for i = 1, 6 do
+					local a = i / 6 * 2 * pi
+					puff(
+						g,
+						V3(cos(a) * c.r * 0.6, 1.4, sin(a) * c.r * 0.6),
+						c.r * 0.26,
+						color,
+						Color3.fromRGB(50, 96, 50),
+						0.6 + rnd() * 0.3
+					)
+				end
+				ring(g, c.r, color)
+			end)
+		end
+	end,
+	Slam = function(c, color)
+		local g = groundOf(c.to)
+		local start = groundOf(c.from)
+		local d = flatDir(start, g)
+		local len = (g - start).Magnitude
+		local n = math.floor(clamp(len / 3.4, 1, 8))
+		for i = 1, n do
+			sprout(
+				"spike",
+				start + d * (len * i / (n + 1)) + turned(d, pi / 2) * (rnd() - 0.5) * 1.6,
+				d,
+				0.55 + i / n * 0.35,
+				color,
+				0.6,
+				i * 0.014
+			)
+		end
+		for i = 1, 8 do
+			local a = i / 8 * 2 * pi + rnd() * 0.4
+			local out = V3(cos(a), 0, sin(a))
+			sprout(
+				"spike",
+				g + out * c.r * 0.6,
+				out,
+				1.15 + rnd() * 0.5,
+				color:Lerp(WHITE, rnd() * 0.2),
+				0.95,
+				0.11 + rnd() * 0.05
+			)
+		end
+		later(0.11, function()
+			ring(g, c.r * 1.25, color)
+			mark("scorch", g, Color3.fromRGB(92, 66, 46), 2.4, function()
+				return c.r * 0.9
+			end, function(k)
+				return 0.5 * (1 - k)
+			end)
+			emit("smoke", g + V3(0, 1, 0), color, 8, 16)
+			Mages.chips(g + V3(0, 1, 0), 8, color, 30, 1.2, g.Y)
+			Motion.shake(0.35 * nearness(g))
+		end)
+	end,
+}
+
+local predicted, predictedEl = 0, ""
+-- The caster's own hand moves and rings out at once, before the server has answered.
+function FX.predict(element: string, aim: Vector3)
+	predicted, predictedEl = os.clock(), element
+	local at = Mages.cast(myId(), element, aim)
+	Sfx.play(element, { vol = 0.8 })
+	if at then
+		emit("spark", at, Art.element(element), 8, 12)
+	end
+	Audio.heat(0.12)
+end
+
+local function playCast(p: { [string]: any })
+	local from, to = p.from, p.to
+	if typeof(from) ~= "Vector3" or typeof(to) ~= "Vector3" then
+		return
+	end
+	local el = tostring(p.el)
+	local mine = p.by == myId()
+	local color = Art.element(el)
+	local hand: Vector3? = nil
+	if mine and predictedEl == el and os.clock() - predicted < 0.6 then
+		predictedEl = ""
+	else
+		hand = Mages.cast(p.by, el, to)
+		Sfx.play(el, { at = from, vol = if mine then 0.8 else 0.4 })
+	end
+	local start = hand or (from + V3(0, 0.6, 0))
+	local fn = CASTS[tostring(p.shape)]
+	if fn then
+		fn({
+			el = el,
+			from = start,
+			to = to,
+			r = tonumber(p.r) or 8,
+			range = tonumber(p.range) or 22,
+			angle = tonumber(p.angle) or 60,
+			points = (if type(p.points) == "table" then p.points else { to }) :: { any },
+			mine = mine,
+		}, color)
+	end
+	if p.mut then
+		emit("spark", start, Art.Gold, 10, 16)
+	end
+	if mine then
+		Motion.shake(0.08)
+	end
+end
+
+-- Reactions ---------------------------------------------------------------------------------------------
+
+local KINDS: { [string]: (Vector3, Color3, number, number) -> () } = {
+	Freeze = function(at, color, r)
+		for i = 1, 9 do
+			local a = i / 9 * 2 * pi
+			local out = V3(cos(a), 0, sin(a))
+			sprout("crystal", at + out * r * 0.45, out, 1.5 + rnd() * 0.7, color:Lerp(WHITE, 0.3), 1.1, rnd() * 0.06)
+		end
+		mark("frost", at, WHITE, 1.8, function(k)
+			return r * math.min(1.1, 0.4 + k * 5)
+		end, function(k)
+			return 1 - k * k
+		end)
+		emit("spark", at + V3(0, 2, 0), color, 20, 22)
+		ring(at, r * 1.2, color)
+		Sfx.play("Frost", { at = at, pitch = -4, vol = 0.8 })
+	end,
+	Stun = function(at, color, r)
+		for i = 1, 5 do
+			local a = i / 5 * 2 * pi + rnd()
+			bolt(at + V3(0, 2, 0), at + V3(cos(a) * r, 0.3, sin(a) * r), color, 0.5)
+		end
+		flash(at + V3(0, 2, 0), color, r * 0.4)
+		mark("star", at, color, 0.6, function(k)
+			return r * (0.7 + k * 0.5)
+		end, function(k)
+			return 1 - k
+		end)
+		ring(at, r * 1.2, color)
+		lamp(at + V3(0, 3, 0), color, 5, 28, 0.3)
+		Sfx.play("crackle", { at = at })
+	end,
+	Pull = function(at, color, r)
+		for w = 0, 2 do
+			later(w * 0.09, function()
+				mark("ring", at, color, 0.35, function(k)
+					return r * 1.3 * (1 - outCubic(k)) + 0.5
+				end, function(k)
+					return 0.3 + k * 0.7
+				end, -3)
+			end)
+		end
+		later(0.3, function()
+			boom(at, color, r * 0.5, 1)
+		end)
+	end,
+	Wall = function(at, color, r)
+		for i = -3, 3 do
+			sprout(
+				"spike",
+				at + V3(i * r * 0.28, 0, 0),
+				V3(i, 0, 0.4),
+				1.4 + rnd() * 0.4,
+				color,
+				1.4,
+				math.abs(i) * 0.03
+			)
+		end
+		emit("smoke", at + V3(0, 1, 0), color, 8, 14)
+		ring(at, r, color)
+	end,
+	Steam = function(at, color, r)
+		for i = 1, 9 do
+			local a = i / 9 * 2 * pi
+			puff(
+				at,
+				V3(cos(a) * r * 0.7, 3 + rnd() * 5, sin(a) * r * 0.7),
+				r * 0.3,
+				WHITE,
+				color:Lerp(WHITE, 0.55),
+				0.9 + rnd() * 0.5,
+				rnd() * 0.12
+			)
+		end
+		ring(at, r * 1.1, WHITE)
+		Sfx.play("splash", { at = at, pitch = 7, vol = 0.5 })
+	end,
+	Slow = function(at, color, r)
+		for i = 1, 8 do
+			local a = i / 8 * 2 * pi
+			puff(at, V3(cos(a) * r * 0.55, 0.4, sin(a) * r * 0.55), r * 0.22, color, color:Lerp(Art.Ink, 0.4), 0.7, 0)
+		end
+		mark("star", at, color, 1.2, function()
+			return r
+		end, function(k)
+			return 1 - k
+		end)
+		Mages.chips(at + V3(0, 1, 0), 6, color, 18, 1, at.Y)
+	end,
+}
+KINDS.Shred = KINDS.Stun
+
+local function playReact(p: { [string]: any })
+	local pos = p.pos
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	local rgb = p.color
+	local color = if type(rgb) == "table"
+		then Color3.fromRGB(tonumber(rgb[1]) or 255, tonumber(rgb[2]) or 255, tonumber(rgb[3]) or 255)
+		else Art.Gold
+	local r = clamp(tonumber(p.r) or 6, 5, 18)
+	local tier = clamp(tonumber(p.tier) or 1, 1, 3)
+	local at = groundOf(pos)
+	local mine = p.by == myId()
+	local close = nearness(at)
+	if p.name == "Shattered" then
+		Mages.chips(at + V3(0, 3, 0), 16, Art.Porcelain, 26, 1.8, at.Y)
+		emit("smoke", at + V3(0, 2, 0), Art.Porcelain, 8, 12)
+		Sfx.play("shatter", { at = pos } :: any)
+		Motion.shake(0.3 * close)
+		return
+	end
+	local kind = tostring(p.kind)
+	local special = KINDS[kind]
+	if special and not p.urn then
+		special(at, color, r, tier)
+	else
+		boom(at, color, if p.urn then r * 1.15 else r * 0.85, if p.urn then 3 else tier)
+		if kind == "Launch" or kind == "Tornado" then
+			puff(at, V3(0, 14, 0), r * 0.35, color, color:Lerp(WHITE, 0.5), 0.7)
+			puff(at, V3(0, 9, 0), r * 0.42, color, color:Lerp(WHITE, 0.5), 0.6, 0.04)
+		elseif kind == "Burn" then
+			emit("fire", at + V3(0, 1, 0), color, 16, 14)
+		end
+	end
+	local chain = tonumber(p.chain)
+	if p.urn then
+		Sfx.play("blast", { at = pos, vol = 1.1, pitch = (chain or 1) - 2 })
+		Mages.chips(at + V3(0, 2, 0), 10, Art.Porcelain, 40, 1.6, at.Y)
+	else
+		Sfx.play(if tier >= 2 then "blast" else "mix", { at = pos, vol = if mine then 0.9 else 0.45 })
+	end
+	Motion.shake((0.18 + tier * 0.16 + (if p.urn then 0.35 else 0)) * close)
+	if mine then
+		Motion.kickFov(if p.urn then 7 else 2 + tier * 1.4)
+		Audio.heat(0.2 + tier * 0.12)
+	end
+	Scenery.pulse(color, tier * 0.5 + (if p.urn then 1 else 0))
+	if mine then
+		FX.onReaction(tostring(p.name), color, chain)
+	end
+end
+
+-- Numbers -----------------------------------------------------------------------------------------------
+
+type Num = { gui: BillboardGui, label: TextLabel, at: Attachment, scale: UIScale, busy: number }
+local nums: { Num } = {}
+local function number(pos: Vector3, text: string, color: Color3, size: number)
+	local best = nums[1]
+	for _, n in nums do
+		if n.busy < best.busy then
+			best = n
+		end
+	end
+	if not best then
+		return
+	end
+	local now = os.clock()
+	best.busy = now
+	best.label.Text = text
+	best.label.TextColor3 = color
+	best.label.TextSize = size
+	best.gui.Enabled = true
+	local side = (rnd() - 0.5) * 5
+	run(0.75, function(k)
+		if best.busy ~= now then
+			return
+		end
+		best.at.WorldPosition = pos + V3(side * k, 2.5 + 5.5 * outCubic(k), 0)
+		best.scale.Scale = if k < 0.12 then 0.4 + k / 0.12 * 1 elseif k < 0.25 then 1.4 - (k - 0.12) / 0.13 * 0.4 else 1
+		local fade = clamp((k - 0.65) / 0.35, 0, 1)
+		best.label.TextTransparency = fade
+		local s = best.label:FindFirstChildOfClass("UIStroke")
+		if s then
+			s.Transparency = fade
+		end
+	end, function()
+		if best.busy == now then
+			best.gui.Enabled = false
+		end
+	end)
+end
+local function buildNumbers()
+	local base = Instance.new("Part")
+	base.Transparency = 1
+	base.Size = Vector3.one * 0.1
+	setup(base)
+	base.CFrame = CFrame.new()
+	local pg = LocalPlayer:WaitForChild("PlayerGui", 10)
+	for i = 1, 14 do
+		local at = Instance.new("Attachment")
+		at.Parent = base
+		local g = Instance.new("BillboardGui")
+		g.Name = "Number"
+		g.Size = UDim2.fromOffset(160, 60)
+		g.AlwaysOnTop = true
+		g.LightInfluence = 0
+		g.Adornee = at
+		g.Enabled = false
+		g.ResetOnSpawn = false
+		g.Parent = pg
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.AnchorPoint = V2(0.5, 0.5)
+		l.Position = UDim2.fromScale(0.5, 0.5)
+		l.Size = UDim2.fromScale(1, 1)
+		l.FontFace = Theme.Display
+		l.Text = ""
+		l.Parent = g
+		local s = Instance.new("UIStroke")
+		s.Color = Theme.Ink
+		s.Thickness = 2.5
+		s.Parent = l
+		local sc = Instance.new("UIScale")
+		sc.Parent = l
+		nums[i] = { gui = g, label = l, at = at, scale = sc, busy = 0 }
+	end
+end
+
+-- Payloads ----------------------------------------------------------------------------------------------
+
+local telegraphs: { [string]: number } = {}
+local function telegraph(p: { [string]: any })
+	local pos, r, secs = p.pos, tonumber(p.r) or 10, tonumber(p.seconds) or 1
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	local at = groundOf(pos)
+	telegraphs[tostring(p.id)] = os.clock()
+	mark("rune", at, Art.Pink, secs, function()
+		return r
+	end, function(k)
+		return 0.65 + 0.35 * sin(k * 30)
+	end, 1.6)
+	mark("disc", at, Art.Pink, secs, function(k)
+		return r * k
+	end, function()
+		return 0.42
+	end)
+	Sfx.play("warn", { at = pos })
+	local target = Mages.position(p.id)
+	if target then
+		Mages.cast(p.id, "", at)
+	end
+end
+
+local function push(v: Vector3, isDash: boolean)
 	local char = LocalPlayer.Character
 	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
-	if not root or not root:IsA("BasePart") then
+	if not char or not root or not root:IsA("BasePart") then
 		return
 	end
 	if isDash then
-		root.AssemblyLinearVelocity = Vector3.new(v.X, math.max(root.AssemblyLinearVelocity.Y, 6), v.Z)
-		local p = makePart(Vector3.new(2, 3, 2), root.CFrame, Theme.Accent, Enum.Material.Neon)
-		p.Transparency = 0.45
-		TweenService:Create(p, TweenInfo.new(0.25), { Transparency = 1, Size = Vector3.new(0.5, 3, 0.5) }):Play()
-		Debris:AddItem(p, 0.3)
+		root.AssemblyLinearVelocity = V3(v.X, math.max(root.AssemblyLinearVelocity.Y, 6), v.Z)
+		Sfx.play("dash")
+		Motion.kickFov(6)
+		local back = if v.Magnitude > 1 then -v.Unit else Vector3.zAxis
+		for i = 1, 5 do
+			puff(
+				root.Position - V3(0, 2, 0) + V3((rnd() - 0.5) * 2, rnd(), (rnd() - 0.5) * 2),
+				back * (2 + i),
+				0.9,
+				WHITE,
+				Color3.fromRGB(190, 226, 232),
+				0.35 + rnd() * 0.15,
+				i * 0.02
+			)
+		end
 	else
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum and v.Magnitude > 45 then
+			hum:ChangeState(Enum.HumanoidStateType.Freefall)
+		end
 		root.AssemblyLinearVelocity = v
+		if v.Magnitude > 40 then
+			Motion.shake(0.4)
+		end
 	end
 end
 
-local function setWeather(weather: string)
+local weatherPart: Part? = nil
+local function setWeather(name: string)
 	if weatherPart then
 		weatherPart:Destroy()
 		weatherPart = nil
 	end
-	if weather == "Clear" or weather == "" then
+	if name == "" or name == "Clear" or name == "nil" then
 		return
 	end
-	local p = makePart(Vector3.new(70, 1, 70), CFrame.new(0, 40, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	local p = Instance.new("Part")
+	p.Size = V3(80, 1, 80)
 	p.Transparency = 1
-	local pe = Instance.new("ParticleEmitter")
-	pe.EmissionDirection = Enum.NormalId.Bottom
-	pe.Lifetime = NumberRange.new(1.2, 2.2)
-	pe.Rate = 75
-	if weather == "Rain" then
-		pe.Color = ColorSequence.new(Color3.fromRGB(130, 190, 255))
-		pe.Speed = NumberRange.new(38, 52)
-		pe.Size = NumberSequence.new(0.25)
-	elseif weather == "Snow" then
-		pe.Color = ColorSequence.new(Color3.fromRGB(235, 250, 255))
-		pe.Speed = NumberRange.new(10, 18)
-		pe.Size = NumberSequence.new(0.55)
-	elseif weather == "Heatwave" then
-		pe.Color = ColorSequence.new(Color3.fromRGB(255, 130, 40))
-		pe.Speed = NumberRange.new(8, 16)
-		pe.Size = NumberSequence.new(0.45)
-		pe.LightEmission = 0.9
-	else -- Smog
-		pe.Color = ColorSequence.new(Color3.fromRGB(130, 220, 70))
-		pe.Speed = NumberRange.new(6, 12)
-		pe.Size = NumberSequence.new(1.1)
+	setup(p)
+	local e = Instance.new("ParticleEmitter")
+	e.EmissionDirection = Enum.NormalId.Bottom
+	e.LightInfluence = 0.5
+	if name == "Rain" then
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Orientation = Enum.ParticleOrientation.VelocityParallel
+		e.Squash = NumberSequence.new(3)
+		e.Size = NumberSequence.new(0.35)
+		e.Speed = NumberRange.new(80, 95)
+		e.Lifetime = NumberRange.new(0.6)
+		e.Rate = 190
+		e.Color = ColorSequence.new(Color3.fromRGB(190, 226, 245))
+		e.Transparency = NumberSequence.new(0.35)
+	elseif name == "Snow" then
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Size = NumberSequence.new(0.5)
+		e.Speed = NumberRange.new(9, 16)
+		e.Lifetime = NumberRange.new(3)
+		e.Rate = 70
+		e.SpreadAngle = V2(25, 25)
+		e.Color = ColorSequence.new(WHITE)
+		e.Transparency = seq(0.1, 0.2, 1)
+	else
+		local hot = name == "Heatwave"
+		e.Texture = if hot
+			then "rbxasset://textures/particles/sparkles_main.dds"
+			else "rbxasset://textures/particles/smoke_main.dds"
+		e.Size = if hot then seq(0.3, 0.6, 0) else seq(4, 8, 10)
+		e.Speed = NumberRange.new(3, 9)
+		e.Lifetime = NumberRange.new(2.4)
+		e.Rate = if hot then 45 else 12
+		e.SpreadAngle = V2(80, 80)
+		e.Color = ColorSequence.new(if hot then Art.element("Fire") else Color3.fromRGB(172, 196, 96))
+		e.Transparency = if hot then seq(0, 0.2, 1) else seq(1, 0.72, 1)
 	end
-	pe.Parent = p
+	e.Parent = p
 	weatherPart = p
+	Sfx.play("thunder")
 end
 
-function FX.handle(payload: any)
-	if type(payload) ~= "table" then
+function FX.handle(p: any)
+	if type(p) ~= "table" then
 		return
 	end
-	local t = payload.t
+	local t = p.t
 	if t == "cast" then
-		playCast(payload)
+		playCast(p)
 	elseif t == "react" then
-		playReact(payload)
+		playReact(p)
 	elseif t == "hit" then
-		local pos = if typeof(payload.pos) == "Vector3" then payload.pos else nil
-		if pos then
-			local n = tonumber(payload.n) or 0
-			local react = payload.react == true
-			local jitter = Vector3.new(math.random(-15, 15) * 0.1, 2.5, math.random(-15, 15) * 0.1)
-			floatingText(
-				pos + jitter,
+		local mine = p.by == myId()
+		local onMe = p.id == myId()
+		local pos = p.pos
+		if typeof(pos) ~= "Vector3" then
+			return
+		end
+		Mages.hurt(p.id, if p.by then Mages.position(p.by) else nil)
+		local n = math.floor((tonumber(p.n) or 0) + 0.5)
+		if mine and n > 0 then
+			number(
+				pos,
 				tostring(n),
-				if react then Theme.Gold else Color3.fromRGB(255, 245, 230),
-				react,
-				0.75
+				if p.react then Color3.fromRGB(255, 214, 92) else Art.Porcelain,
+				if p.react then 40 else 30
 			)
+			Sfx.play("tick", { vol = 0.8 })
+		elseif onMe and n > 0 then
+			number(pos, `-{n}`, Color3.fromRGB(255, 120, 130), 28)
+			Sfx.play("ouch")
+			Motion.shake(0.3)
+			Audio.heat(0.15)
+		end
+		if mine or onMe or nearness(pos) > 0.6 then
+			emit("spark", pos, Art.Porcelain, 5, 18)
 		end
 	elseif t == "ko" then
-		local pos = if typeof(payload.pos) == "Vector3" then payload.pos else nil
-		if pos then
-			expandingRing(pos, 1, 10, Theme.Gold, 0.5)
-			floatingText(pos + Vector3.new(0, 4, 0), `KO! {tostring(payload.name or "")}`, Theme.Gold, true, 1.1)
-			if payload.by == myId() then
-				addShake(0.45)
+		local pos = p.pos
+		if typeof(pos) == "Vector3" then
+			Mages.shatter(p.id, pos)
+			ring(groundOf(pos), 7, Art.Porcelain)
+			emit("smoke", pos, Art.Porcelain, 6, 10)
+			Sfx.play("shatter", { at = pos } :: any)
+			if p.by == myId() then
+				Motion.shake(0.3)
+				emit("spark", pos, Art.Gold, 24, 30)
+				Sfx.sting({ { 0, 12 }, { 0.07, 19 } }, 0.22)
 			end
 		end
 	elseif t == "telegraph" then
-		playTelegraph(payload)
+		telegraph(p)
 	elseif t == "slam" then
-		local pos = if typeof(payload.pos) == "Vector3" then payload.pos else nil
-		if pos then
-			local r = tonumber(payload.r) or 12
-			expandingRing(pos, 2, r * 1.15, Theme.Red, 0.45)
-			addShake(0.4)
+		if typeof(p.pos) == "Vector3" then
+			local at = groundOf(p.pos)
+			local r = tonumber(p.r) or 12
+			boom(at, Art.Pink, r * 0.7, 2)
+			for i = 1, 9 do
+				local a = i / 9 * 2 * pi
+				local out = V3(cos(a), 0, sin(a))
+				sprout("spike", at + out * r * 0.8, out, 1.5, Art.Porcelain, 0.8, 0)
+			end
+			Sfx.play("blast", { at = p.pos, pitch = -5 } :: any)
+			Motion.shake(0.9 * nearness(at))
 		end
 	elseif t == "aura" then
-		local pos = if typeof(payload.pos) == "Vector3" then payload.pos else nil
-		local aura = tostring(payload.aura or "")
-		if pos and aura ~= "" then
-			local c = Theme.elementColor(aura)
-			expandingRing(pos, 2, 11, c, 0.5)
-			floatingText(pos + Vector3.new(0, 8, 0), `AURA: {string.upper(aura)}`, c, true, 1.2)
+		if typeof(p.pos) == "Vector3" and type(p.aura) == "string" then
+			emit("spark", p.pos, Art.element(p.aura), 6, 10)
 		end
 	elseif t == "bank" then
-		local pos = if typeof(payload.pos) == "Vector3" then payload.pos else nil
-		if pos then
-			expandingRing(pos, 1, 12, Theme.Accent, 0.55)
-			floatingText(pos + Vector3.new(0, 5, 0), "SHARDS BANKED!", Theme.Accent, true, 1.1)
+		if typeof(p.pos) == "Vector3" then
+			emit("spark", p.pos, Art.Gold, 26, 22)
+			ring(groundOf(p.pos), 6, Art.Gold, 0.7)
+			if p.by == myId() then
+				Sfx.play("bank")
+				FX.onBank(p.pos)
+			end
 		end
 	elseif t == "mutation" then
-		local color = Theme.rgb(payload.color)
-		local char = LocalPlayer.Character
-		local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
-		if root and root:IsA("BasePart") then
-			expandingRing(root.Position, 1, 14, color, 0.7)
-			floatingText(
-				root.Position + Vector3.new(0, 6, 0),
-				`MUTATION: {tostring(payload.name or "")}!`,
-				color,
-				true,
-				1.5
-			)
+		local at = Mages.position(p.by)
+		if at then
+			local c = if type(p.color) == "table" then Color3.fromRGB(p.color[1], p.color[2], p.color[3]) else Art.Gold
+			emit("spark", at, c, 40, 34)
+			ring(groundOf(at), 12, c, 0.9)
+			Scenery.pulse(c, 1.5)
 		end
 	elseif t == "weather" then
-		setWeather(tostring(payload.weather or "Clear"))
-	elseif t == "impulse" and typeof(payload.v) == "Vector3" then
-		applyVelocity(payload.v, false)
-	elseif t == "dash" and typeof(payload.v) == "Vector3" then
-		applyVelocity(payload.v, true)
-	end
-end
-
----------------------------------------------------------------------------
--- Combatant overhead HP / Armor / Elemental Aura bars + soft-lock visual
----------------------------------------------------------------------------
-
-local function updateBar(model: Model)
-	local h = bars[model]
-	if not h then
-		return
-	end
-	local ko = model:GetAttribute("KO") == true
-	h.gui.Enabled = not ko
-	local hp = tonumber(model:GetAttribute("HP")) or 100
-	local maxHp = math.max(1, tonumber(model:GetAttribute("MaxHP")) or 100)
-	local frac = math.clamp(hp / maxHp, 0, 1)
-	h.hpFill.Size = UDim2.fromScale(frac, 1)
-
-	local maxArmor = tonumber(model:GetAttribute("MaxArmor")) or 0
-	if maxArmor > 0 then
-		h.armorBg.Visible = true
-		local armor = tonumber(model:GetAttribute("Armor")) or 0
-		h.armorFill.Size = UDim2.fromScale(math.clamp(armor / maxArmor, 0, 1), 1)
-		h.armorFill.BackgroundColor3 = if armor > 0 then Theme.Accent else Theme.Gold
-	else
-		h.armorBg.Visible = false
-	end
-
-	local aura = tostring(model:GetAttribute("Aura") or "")
-	if aura ~= "" then
-		h.auraBadge.Visible = true
-		h.auraBadge.Text = string.upper(aura)
-		local c = Theme.elementColor(aura)
-		h.auraBadge.BackgroundColor3 = c
-		h.auraBadge.TextColor3 = Color3.fromRGB(16, 20, 30)
-	else
-		h.auraBadge.Visible = false
-	end
-end
-
-local function attachBar(inst: Instance)
-	if not inst:IsA("Model") or bars[inst] then
-		return
-	end
-	if inst == LocalPlayer.Character then
-		return
-	end
-	local root = inst:FindFirstChild("HumanoidRootPart") or inst.PrimaryPart
-	if not root or not root:IsA("BasePart") then
-		return
-	end
-	local isBoss = inst:GetAttribute("Boss") == true
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "CombatantHud"
-	bb.Adornee = root
-	bb.Size = if isBoss then UDim2.fromOffset(180, 62) else UDim2.fromOffset(130, 48)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, if isBoss then 11.5 else 4.8, 0)
-	bb.AlwaysOnTop = isBoss
-	bb.MaxDistance = if isBoss then 180 else 110
-	bb.Parent = root
-
-	local auraBadge = Instance.new("TextLabel")
-	auraBadge.Size = UDim2.fromOffset(78, 18)
-	auraBadge.Position = UDim2.fromScale(0.5, 0)
-	auraBadge.AnchorPoint = Vector2.new(0.5, 0)
-	auraBadge.Font = Enum.Font.GothamBlack
-	auraBadge.TextSize = 12
-	auraBadge.Visible = false
-	Theme.corner(auraBadge, 6)
-	auraBadge.Parent = bb
-
-	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(1, 0, 0, 16)
-	nameLabel.Position = UDim2.fromOffset(0, 19)
-	nameLabel.BackgroundTransparency = 1
-	nameLabel.Text = tostring(inst:GetAttribute("DisplayName") or inst.Name)
-	nameLabel.TextColor3 = if isBoss then Theme.Gold else Theme.Text
-	nameLabel.TextStrokeTransparency = 0.2
-	nameLabel.Font = Enum.Font.GothamBold
-	nameLabel.TextSize = if isBoss then 14 else 12
-	nameLabel.Parent = bb
-
-	local hpBg = Instance.new("Frame")
-	hpBg.Size = UDim2.new(1, 0, 0, 8)
-	hpBg.Position = UDim2.fromOffset(0, 36)
-	hpBg.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-	hpBg.BorderSizePixel = 0
-	Theme.corner(hpBg, 4)
-	hpBg.Parent = bb
-
-	local hpFill = Instance.new("Frame")
-	hpFill.Size = UDim2.fromScale(1, 1)
-	hpFill.BackgroundColor3 = if isBoss then Theme.Orange else Theme.Red
-	hpFill.BorderSizePixel = 0
-	Theme.corner(hpFill, 4)
-	hpFill.Parent = hpBg
-
-	local armorBg = Instance.new("Frame")
-	armorBg.Size = UDim2.new(1, 0, 0, 6)
-	armorBg.Position = UDim2.fromOffset(0, 46)
-	armorBg.BackgroundColor3 = Color3.fromRGB(16, 20, 30)
-	armorBg.BorderSizePixel = 0
-	armorBg.Visible = false
-	Theme.corner(armorBg, 3)
-	armorBg.Parent = bb
-
-	local armorFill = Instance.new("Frame")
-	armorFill.Size = UDim2.fromScale(1, 1)
-	armorFill.BackgroundColor3 = Theme.Accent
-	armorFill.BorderSizePixel = 0
-	Theme.corner(armorFill, 3)
-	armorFill.Parent = armorBg
-
-	local conns: { RBXScriptConnection } = {}
-	for _, attr in { "HP", "MaxHP", "Armor", "MaxArmor", "Aura", "KO" } do
-		table.insert(
-			conns,
-			inst:GetAttributeChangedSignal(attr):Connect(function()
-				updateBar(inst)
+		setWeather(tostring(p.weather))
+	elseif t == "impulse" and typeof(p.v) == "Vector3" then
+		push(p.v, false)
+	elseif t == "dash" and typeof(p.v) == "Vector3" then
+		push(p.v, true)
+	elseif t == "splash" and typeof(p.pos) == "Vector3" then
+		local at = V3(p.pos.X, -29.6, p.pos.Z)
+		for i = 1, 8 do
+			local a = i / 8 * 2 * pi
+			puff(at, V3(cos(a) * 5, 5 + rnd() * 7, sin(a) * 5), 1.6 + rnd(), WHITE, Art.Sea, 0.7 + rnd() * 0.4)
+		end
+		puff(at, V3(0, 20, 0), 3, WHITE, Art.Sea, 0.9)
+		puff(at, V3(0, 11, 0), 3.6, WHITE, Art.Sea, 0.8)
+		for w = 0, 2 do
+			later(w * 0.16, function()
+				ring(at, 14, WHITE, 1.1)
 			end)
-		)
-	end
-	bars[inst] = {
-		gui = bb,
-		nameLabel = nameLabel,
-		hpFill = hpFill,
-		armorBg = armorBg,
-		armorFill = armorFill,
-		auraBadge = auraBadge,
-		conns = conns,
-	}
-	updateBar(inst)
-end
-
-local function detachBar(inst: Instance)
-	if not inst:IsA("Model") then
-		return
-	end
-	local h = bars[inst]
-	if not h then
-		return
-	end
-	bars[inst] = nil
-	for _, conn in h.conns do
-		conn:Disconnect()
-	end
-	if h.gui.Parent then
-		h.gui:Destroy()
+		end
+		Sfx.play("splash", { at = p.pos, vol = 1.2, range = 200 })
 	end
 end
 
+-- Lingering things --------------------------------------------------------------------------------------
+
+type Linger = { step: (number, number) -> (), stop: () -> () }
+local lingers: { [Instance]: Linger } = {}
+
+local function keepPart(name: string, color: Color3): MeshPart?
+	local p = mesh(name)
+	if p then
+		p.Color = color
+	end
+	return p
+end
+
+local HAZARDS: { [string]: (BasePart, number, Color3) -> Linger } = {
+	tornado = function(src, r, color)
+		local spirals: { MeshPart } = {}
+		for i = 1, 3 do
+			local m = keepPart("tornado", if i == 2 then color:Lerp(WHITE, 0.6) else color)
+			if m then
+				m.Transparency = 0.12
+				spirals[i] = m
+			end
+		end
+		local snd = Sfx.loop({ s = "fall", pitch = 0.9, vol = 0.35, low = -4 }, src, "world")
+		local born, tick = os.clock(), 0
+		return {
+			step = function(t, dt)
+				local k = clamp((t - born) / 0.35, 0.02, 1)
+				local base = CFrame.new(src.Position.X, 0.1, src.Position.Z)
+				for i, m in spirals do
+					put(
+						m,
+						"tornado",
+						base * CFrame.Angles(sin(t * 3 + i) * 0.07, t * (9 + i * 1.7) + i * 2.1, cos(t * 2.6) * 0.07),
+						r / 5 * k * (0.75 + i * 0.13),
+						(0.9 + i * 0.14) * k
+					)
+				end
+				tick -= dt
+				if tick < 0 then
+					tick = 0.14
+					local a = rnd() * 6
+					puff(
+						base * V3(cos(a) * r * 0.5, 0.4, sin(a) * r * 0.5),
+						V3(-sin(a) * 4, 3, cos(a) * 4),
+						1.1,
+						WHITE,
+						color,
+						0.5
+					)
+				end
+			end,
+			stop = function()
+				snd.stop(0.3)
+				for _, m in spirals do
+					m.Transparency = 0
+					give("tornado", m)
+				end
+			end,
+		}
+	end,
+	cloud = function(src, r, color)
+		local tick = 0
+		return {
+			step = function(_, dt)
+				tick -= dt
+				if tick < 0 then
+					tick = 0.17
+					local a, q = rnd() * 6.28, math.sqrt(rnd()) * r * 0.85
+					puff(
+						V3(src.Position.X + cos(a) * q, 0.4, src.Position.Z + sin(a) * q),
+						V3(0, 1.8 + rnd() * 2, 0),
+						1.4 + rnd() * 1.3,
+						color,
+						color:Lerp(Art.Ink, 0.35),
+						1.1 + rnd() * 0.5
+					)
+					mark("disc", V3(src.Position.X, 0, src.Position.Z), color, 0.5, function()
+						return r
+					end, function(k)
+						return 0.16 * sin(k * pi)
+					end)
+				end
+			end,
+			stop = function() end,
+		}
+	end,
+	wall = function(src, r, color)
+		local parts: { MeshPart } = {}
+		local cfs: { CFrame } = {}
+		for i = -4, 4 do
+			local m = keepPart("spike", color:Lerp(WHITE, rnd() * 0.2))
+			if m then
+				table.insert(parts, m)
+				table.insert(
+					cfs,
+					CFrame.new(i * r * 0.23, -4, (rnd() - 0.5) * 1.2)
+						* CFrame.Angles((rnd() - 0.5) * 0.3, rnd() * 6, -i * 0.05)
+				)
+			end
+		end
+		local born = os.clock()
+		return {
+			step = function(t)
+				local k = outCubic(clamp((t - born) / 0.3, 0.02, 1))
+				for i, m in parts do
+					put(m, "spike", src.CFrame * cfs[i], 1.6 + (i % 3) * 0.2, (1.8 + (i % 2) * 0.4) * k)
+				end
+			end,
+			stop = function()
+				Mages.chips(src.Position - V3(0, 2, 0), 10, color, 20, 1.4)
+				for _, m in parts do
+					give("spike", m)
+				end
+			end,
+		}
+	end,
+}
+
+local function addLinger(tag: string, make: (BasePart) -> Linger?)
+	local function add(inst: Instance)
+		if inst:IsA("BasePart") and not lingers[inst] and inst:IsDescendantOf(Workspace) then
+			local l = make(inst)
+			if l then
+				lingers[inst] = l
+			end
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(add)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(inst)
+		local l = lingers[inst]
+		if l then
+			lingers[inst] = nil
+			l.stop()
+		end
+	end)
+	for _, inst in CollectionService:GetTagged(tag) do
+		add(inst)
+	end
+end
+
+local lock: Model? = nil
+local lockMark: Part? = nil
 function FX.setLockTarget(model: Model?)
-	if model == lockModel then
-		return
+	if model ~= lock then
+		lock = model
+		Mages.setLocked(model)
 	end
-	lockModel = model
-	if lockHighlight then
-		lockHighlight:Destroy()
-		lockHighlight = nil
+end
+local function stepLock(t: number)
+	local m = lockMark
+	if not m then
+		if not marks.lock then
+			return
+		end
+		m = Instance.new("Part")
+		m.Transparency = 1
+		setup(m)
+		local d = Instance.new("Decal")
+		d.Face = Enum.NormalId.Top
+		d.ColorMapContent = marks.lock
+		d.Color3 = Art.Pink
+		d.Parent = m
+		lockMark = m
 	end
-	if lockRing then
-		lockRing:Destroy()
-		lockRing = nil
+	local target = if lock and lock.Parent then Mages.freeAt(lock) else nil
+	if target and m then
+		local s = (if lock and lock:GetAttribute("Boss") then 13 else 6.4) + sin(t * 6) * 0.25
+		m.Size = V3(s, 0.05, s)
+		m.CFrame = CFrame.new(target.X, 0.2, target.Z) * CFrame.Angles(0, t * 1.2, 0)
+	elseif m then
+		m.CFrame = HIDE
 	end
-	if not model then
-		return
-	end
-	local hl = Instance.new("Highlight")
-	hl.Name = "SoftLockHighlight"
-	hl.FillTransparency = 0.85
-	hl.FillColor = Theme.Gold
-	hl.OutlineColor = Theme.Gold
-	hl.OutlineTransparency = 0
-	hl.Adornee = model
-	hl.Parent = fxFolder
-	lockHighlight = hl
+end
 
-	local ring = makePart(
-		Vector3.new(0.2, 6, 6),
-		CFrame.new(0, -100, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Theme.Gold,
-		Enum.Material.Neon,
-		Enum.PartType.Cylinder
-	)
-	ring.Transparency = 0.35
-	lockRing = ring
+-- Templates ---------------------------------------------------------------------------------------------
+
+local function buildMeshes()
+	local white = WHITE
+	local list: { [string]: () -> MeshPart? } = {
+		puff = function()
+			local b = Mesh.new()
+			b:blob(V3(2, 1.9, 2), 2, nil, white, Mesh.rough(0.22, 2.6, 7))
+			b:shade({ low = 0.62, high = 1.1, under = 0.1, grain = 0, tint = Color3.fromRGB(60, 50, 110) })
+			return b:build({ smooth = 70, material = Enum.Material.SmoothPlastic })
+		end,
+		crystal = function()
+			local b = Mesh.new()
+			b:lathe({ V2(0.5, -0.3), V2(0.62, 1.6), V2(0.2, 2.8), V2(0, 3) }, 6, nil, white)
+			b:lathe(
+				{ V2(0.3, -0.2), V2(0.36, 0.9), V2(0, 1.7) },
+				5,
+				CFrame.new(0.5, 0, 0.2) * CFrame.Angles(0.2, 0, -0.4),
+				white
+			)
+			b:lathe(
+				{ V2(0.26, -0.2), V2(0.3, 0.7), V2(0, 1.3) },
+				5,
+				CFrame.new(-0.4, 0, 0.35) * CFrame.Angles(0.35, 0, 0.35),
+				white
+			)
+			b:shade({ low = 0.66, high = 1.15, under = 0.1, grain = 0.03, tint = Color3.fromRGB(40, 90, 170) })
+			return b:build({ smooth = 0, material = Enum.Material.SmoothPlastic, reflectance = 0.12 })
+		end,
+		spike = function()
+			local b = Mesh.new()
+			b:blob(V3(1.8, 4.4, 1.7), 1, CFrame.new(0, 1.3, 0), white, function(d)
+				return (if d.Y > 0 then 1 - d.Y * 0.12 else 1) * (0.86 + 0.28 * ((d.X * 7.3 + d.Z * 5.1) % 1))
+			end)
+			b:shade({ low = 0.6, high = 1.12, under = 0.2, grain = 0.08, tint = Color3.fromRGB(60, 50, 90) })
+			return b:build({ smooth = 0, material = Enum.Material.SmoothPlastic })
+		end,
+		crescent = function()
+			local b = Mesh.new()
+			local path = {}
+			for i = 0, 14 do
+				local a = rad(-62 + 124 * i / 14)
+				path[i + 1] = V3(sin(a) * 2, 0, 1 - cos(a) * 2)
+			end
+			b:tube(path, function(t)
+				return 0.02 + 0.24 * sin(t * pi)
+			end, 6, white)
+			return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic })
+		end,
+		vial = function()
+			local b = Mesh.new()
+			b:lathe(
+				{ V2(0, -0.8), V2(0.6, -0.6), V2(0.72, -0.1), V2(0.5, 0.35), V2(0.22, 0.5), V2(0.24, 0.85) },
+				12,
+				nil,
+				white
+			)
+			b:lathe({ V2(0.3, 0.8), V2(0.3, 1.05), V2(0, 1.1) }, 10, nil, Art.Gold)
+			return b:build({ smooth = 40, material = Enum.Material.SmoothPlastic, reflectance = 0.1 })
+		end,
+		tornado = function()
+			local b = Mesh.new()
+			for arm = 0, 1 do
+				local path = {}
+				for i = 0, 34 do
+					local t = i / 34
+					local a = t * 5.2 * pi / 1.4 + arm * pi
+					local r = 0.9 + t ^ 1.3 * 4.1
+					path[i + 1] = V3(cos(a) * r, 0.2 + t * 11, sin(a) * r)
+				end
+				b:tube(path, function(t)
+					return 0.06 + 0.62 * sin(clamp(t * 1.05, 0, 1) * pi) ^ 0.7 * (0.5 + t * 0.6)
+				end, 6, white)
+			end
+			b:shade({ low = 0.8, high = 1.08, under = 0.2, grain = 0 })
+			return b:build({ smooth = 70, material = Enum.Material.SmoothPlastic })
+		end,
+		shard = function()
+			local b = Mesh.new()
+			b:extrude(
+				{ V2(0, 1), V2(-0.62, 0.3), V2(-0.4, -0.72), V2(0.3, -0.9), V2(0.7, 0.1) },
+				0.34,
+				0.1,
+				nil,
+				Color3.fromRGB(66, 178, 214)
+			)
+			b:extrude(
+				{ V2(0, 0.66), V2(-0.36, 0.2), V2(-0.22, -0.42), V2(0.18, -0.52), V2(0.42, 0.08) },
+				0.46,
+				0.06,
+				nil,
+				Color3.fromRGB(196, 244, 250)
+			)
+			b:shade({ low = 0.75, high = 1.1, under = 0.1, grain = 0 })
+			return b:build({ smooth = 20, material = Enum.Material.SmoothPlastic, reflectance = 0.12 })
+		end,
+	}
+	for k, v in Mesh.all(list) do
+		T[k] = v
+	end
+end
+
+local function buildMarks()
+	local S = 128
+	local function polar(fn: (number, number) -> number): Content?
+		return Paint.image(S, S, function(x, y)
+			local dx, dy = (x - S / 2) / (S / 2), (y - S / 2) / (S / 2)
+			local r = math.sqrt(dx * dx + dy * dy)
+			return 1, 1, 1, clamp(fn(r, math.atan2(dy, dx)), 0, 1)
+		end)
+	end
+	local function band(r: number, at: number, w: number): number
+		return clamp((w - math.abs(r - at)) * 30 + 0.5, 0, 1)
+	end
+	local list: { [string]: (number, number) -> number } = {
+		ring = function(r, a)
+			local rough = Paint.fbm(cos(a) * 3, sin(a) * 3, 4, 2) * 0.05
+			return band(r, 0.86 + rough, 0.06)
+				+ band(r, 0.72, 0.012) * 0.7
+				+ clamp(1 - math.abs(r - 0.8) * 5, 0, 1) * 0.25
+		end,
+		star = function(r, a)
+			local spoke = 0.46 + 0.4 * math.abs(cos(a * 5)) ^ 3 + 0.12 * math.abs(cos(a * 5 + pi / 2)) ^ 6
+			return clamp((spoke - r) * 22, 0, 1) * (0.45 + 0.55 * clamp(r * 1.6, 0, 1))
+		end,
+		scorch = function(r, a)
+			local edge = 0.72 + Paint.fbm(cos(a) * 2.4, sin(a) * 2.4, 11, 3) * 0.3
+			return clamp((edge - r) * 4, 0, 1)
+		end,
+		frost = function(r, a)
+			local arm = math.abs(((a / (pi / 3)) % 1) - 0.5) * 2 -- 1 on each of six arms
+			local v = clamp((arm - (0.86 + r * 0.06)) * 14, 0, 1) * clamp((0.98 - r) * 9, 0, 1)
+			local twig = band((r * 5) % 1, 0.5 + (1 - arm) * 0.9, 0.09)
+				* clamp((arm - 0.45) * 8, 0, 1)
+				* clamp((0.92 - r) * 9, 0, 1)
+			return math.max(v, twig * 0.85, clamp(1 - r, 0, 1) * 0.45, band(r, 0.93, 0.02) * 0.6)
+		end,
+		disc = function(r)
+			return clamp((0.97 - r) * 30, 0, 1)
+		end,
+		rune = function(r, a)
+			local tick = if math.abs(((a / (pi / 12)) % 1) - 0.5) < 0.16 then 1 else 0
+			return band(r, 0.95, 0.03)
+				+ band(r, 0.8, 0.014)
+				+ tick * band(r, 0.875, 0.045)
+				+ clamp((0.95 - r) * 30, 0, 1) * 0.14
+		end,
+		lock = function(r, a)
+			local gap = if ((a / (pi / 2)) % 1) < 0.68 then 1 else 0
+			local tip = clamp((0.16 - math.abs(((a / (pi / 2)) % 1) - 0.84) * 0.9) * 12, 0, 1) * band(r, 0.8, 0.1)
+			return band(r, 0.88, 0.05) * gap + tip * 0.9
+		end,
+	}
+	for name, fn in list do
+		local c = polar(fn)
+		if c then
+			marks[name] = c
+		end
+	end
 end
 
 function FX.start()
-	for _, inst in CollectionService:GetTagged("Combatant") do
-		attachBar(inst)
-	end
-	CollectionService:GetInstanceAddedSignal("Combatant"):Connect(attachBar)
-	CollectionService:GetInstanceRemovedSignal("Combatant"):Connect(detachBar)
-
-	RunService.RenderStepped:Connect(function(dt: number)
-		-- Keep soft-lock ring glued under the locked target
-		if lockRing and lockModel then
-			local root = lockModel:FindFirstChild("HumanoidRootPart") or lockModel.PrimaryPart
-			if root and root:IsA("BasePart") and lockModel:GetAttribute("KO") ~= true then
-				local isBoss = lockModel:GetAttribute("Boss") == true
-				local dia = if isBoss then 13 else 5.5
-				local pulse = 1 + math.sin(os.clock() * 8) * 0.06
-				lockRing.Size = Vector3.new(0.2, dia * pulse, dia * pulse)
-				lockRing.CFrame = CFrame.new(
-					root.Position.X,
-					root.Position.Y - (if isBoss then 6.5 else 2.6),
-					root.Position.Z
-				) * CFrame.Angles(0, 0, math.rad(90))
-			else
-				FX.setLockTarget(nil)
-			end
+	folder = Instance.new("Folder")
+	folder.Name = "FX"
+	folder.Parent = Workspace
+	buildEmitters()
+	buildMeshes()
+	buildMarks()
+	buildNumbers()
+	addLinger("Hazard", function(src)
+		local make = HAZARDS[tostring(src:GetAttribute("Kind"))]
+		local tint = src:GetAttribute("Tint")
+		return if make
+			then make(src, tonumber(src:GetAttribute("Radius")) or 6, if typeof(tint) == "Color3" then tint else WHITE)
+			else nil
+	end)
+	addLinger("Orb", function(src)
+		local m = keepPart("shard", WHITE)
+		if not m then
+			return nil
 		end
-
-		-- Weather emitter tracks above the player
-		if weatherPart then
-			local char = LocalPlayer.Character
-			local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
-			if root and root:IsA("BasePart") then
-				weatherPart.CFrame = CFrame.new(root.Position + Vector3.new(0, 34, 0))
-			end
+		local seed, born = rnd() * 6, os.clock()
+		return {
+			step = function(t)
+				local k = clamp((t - born) / 0.4, 0.05, 1)
+				local hop = sin(k * pi) * 3
+				put(
+					m,
+					"shard",
+					CFrame.new(src.Position + V3(0, sin(t * 2.6 + seed) * 0.35 + hop, 0))
+						* CFrame.Angles(0, t * 2.4 + seed, 0.2),
+					0.95 * k
+				)
+			end,
+			stop = function()
+				emit("spark", m.Position, Art.Sea, 8, 14)
+				give("shard", m)
+			end,
+		}
+	end)
+	RunService.RenderStepped:Connect(function(dt)
+		local t = os.clock()
+		stepJobs(dt)
+		for _, l in lingers do
+			l.step(t, dt)
 		end
-
-		-- Camera micro-shake + hit-stop punch via Humanoid.CameraOffset (mobile-safe)
-		local char = LocalPlayer.Character
-		local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
-		if hum then
-			if shakeTrauma > 0.01 then
-				local power = shakeTrauma * shakeTrauma * (if os.clock() < hitStopUntil then 1.3 else 0.7)
-				hum.CameraOffset = Vector3.new((math.random() - 0.5) * 2 * power, (math.random() - 0.5) * 2 * power, 0)
-				shakeTrauma = math.max(0, shakeTrauma - dt * 2.8)
-			elseif hum.CameraOffset.Magnitude > 0.001 then
-				hum.CameraOffset = Vector3.zero
-			end
+		stepLock(t)
+		local w, cam = weatherPart, Workspace.CurrentCamera
+		if w and cam then
+			w.CFrame = CFrame.new(cam.CFrame.Position + V3(0, 26, 0) + cam.CFrame.LookVector * 26)
 		end
 	end)
+	setWeather(tostring(Workspace:GetAttribute("Weather") or ""))
 end
 
 return FX

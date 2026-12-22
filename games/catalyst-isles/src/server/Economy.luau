@@ -151,7 +151,7 @@ function Economy.grant(player: Player, g: Grant, reason: string?)
 			local name = Progression.islandName(SimCfg, after)
 			local isl = Config.Islands[after]
 			local perk = if isl then isl.perk else "A new Rift Isle and richer relic odds"
-			Net.notify(player, `NEW ISLAND: {name}! Unlocked: {perk}`, "unlock", { 140, 255, 160 })
+			Net.notify(player, perk, "unlock", { 44, 181, 184 }, `{name} is open`)
 			Net.announce(`{player.DisplayName} reached {name}!`, { 140, 255, 160 })
 			Economy.onIsland(player, after)
 		end
@@ -281,6 +281,11 @@ function Economy.onReaction(
 			local p = PlayerData.get(player)
 			if p then
 				p.reactions += 1
+				if player and c.player == player and not p.codex[r.id] then
+					p.codex[r.id] = true
+					p.shards += R.CodexShards
+					Net.notify(player, r.name, "discover", r.color, nil, r.id)
+				end
 				if cross then
 					p.crossReactions += 1
 				end
@@ -375,6 +380,7 @@ function Economy.state(player: Player): { [string]: any }
 		kills = p.kills,
 		reactions = p.reactions,
 		crossReactions = p.crossReactions,
+		codex = p.codex,
 		raidsCleared = p.raidsCleared,
 		weatherBosses = p.weatherBosses,
 		sessions = p.sessions,
@@ -473,8 +479,8 @@ local function rollMutation(player: Player, p: Profile, element: string, guarant
 		local g = p.gauntlets[element]
 		g.mutation = m.name
 		local gname = Config.Gauntlets[element].name
-		Net.notify(player, `MUTATION! {m.name} {gname}: {m.bonus}`, "unlock", rgb3(m.color))
-		Net.announce(`{player.DisplayName} rolled a {string.upper(m.name)} {gname} gauntlet!`, m.color)
+		Net.notify(player, m.bonus, "unlock", rgb3(m.color), `{m.name} {gname}`)
+		Net.announce(`{player.DisplayName} fired a {m.name} {gname} gauntlet!`, m.color)
 		Net.fx({ t = "mutation", name = m.name, color = m.color, by = `p:{player.UserId}` })
 	end
 end
@@ -522,9 +528,10 @@ function Economy.request(player: Player, kind: string, args: { [string]: any }):
 		if ok and Progression.buy(SimCfg, p, element) then
 			Net.notify(
 				player,
-				`Unlocked the {Config.Gauntlets[element].name} gauntlet!`,
+				Config.Gauntlets[element].blurb,
 				"unlock",
-				Combat.elementColor(element)
+				Combat.elementColor(element),
+				`{Config.Gauntlets[element].name} gauntlet is yours`
 			)
 			if #p.loadout < Profile.slotCount(p) and not table.find(p.loadout, element) then
 				table.insert(p.loadout, element)
@@ -539,9 +546,10 @@ function Economy.request(player: Player, kind: string, args: { [string]: any }):
 			local level = p.gauntlets[element].level
 			Net.notify(
 				player,
-				`{Config.Gauntlets[element].name} attuned to level {level}!`,
+				"Stronger casts and reactions",
 				"unlock",
-				Combat.elementColor(element)
+				Combat.elementColor(element),
+				`{Config.Gauntlets[element].name} reaches level {level}`
 			)
 			rollMutation(player, p, element, false)
 			Economy.applyLoadout(player)

@@ -2,7 +2,8 @@
 	"name": "catalyst-isles",
 	"tree": {
 		"$className": "DataModel",
-		"ReplicatedStorage": {
+		"TextChatService": {"$properties": {"ChatVersion": "TextChatService"}},
+    "ReplicatedStorage": {
 			"Shared": { "$path": "src/shared" },
 			"Remotes": {
 				"$className": "Folder",

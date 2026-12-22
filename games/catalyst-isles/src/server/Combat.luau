@@ -440,40 +440,23 @@ local function setSurfaceAround(
 	end
 end
 
-local function hazardPart(kind: string, pos: Vector3, radius: number, rgb: { number }): BasePart
+-- Clients draw the storm, cloud or wall around this invisible marker.
+local function hazardPart(kind: string, pos: Vector3, radius: number, element: string, rgb: { number }): BasePart
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = kind == "wall"
 	p.CanQuery = kind == "wall"
 	p.CanTouch = false
-	p.Color = color3(rgb)
-	if kind == "tornado" then
-		p.Shape = Enum.PartType.Cylinder
-		p.Size = Vector3.new(16, radius * 1.4, radius * 1.4)
-		p.CFrame = CFrame.new(pos + Vector3.new(0, 8, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		p.Material = Enum.Material.ForceField
-		p.Transparency = 0.2
-	elseif kind == "cloud" then
-		p.Shape = Enum.PartType.Ball
-		p.Size = Vector3.new(radius * 2, radius * 2, radius * 2)
-		p.CFrame = CFrame.new(pos + Vector3.new(0, 2, 0))
-		p.Material = Enum.Material.ForceField
-		p.Transparency = 0.35
-	else
-		p.Size = Vector3.new(radius * 2, 8, 3)
-		p.CFrame = CFrame.new(pos + Vector3.new(0, 4, 0))
-		p.Material = Enum.Material.Slate
-	end
-	local e = Instance.new("ParticleEmitter")
-	e.Color = ColorSequence.new(color3(rgb))
-	e.Rate = if kind == "wall" then 4 else 24
-	e.Lifetime = NumberRange.new(0.6, 1.2)
-	e.Speed = NumberRange.new(4, 12)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.LightEmission = 0.6
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 0) })
-	e.Parent = p
-	p.Name = "Hazard_" .. kind
+	p.CastShadow = false
+	p.Transparency = 1
+	p.Size = if kind == "wall" then Vector3.new(radius * 2, 8, 3) else Vector3.new(2, 8, 2)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 4, 0))
+	p.Name = "Hazard"
+	p:SetAttribute("Kind", kind)
+	p:SetAttribute("Radius", radius)
+	p:SetAttribute("Element", element)
+	p:SetAttribute("Tint", color3(rgb))
+	CollectionService:AddTag(p, "Hazard")
 	p.Parent = Workspace
 	return p
 end
@@ -507,7 +490,7 @@ function Combat.spawnHazard(
 		source = source,
 		untilT = now + seconds,
 		nextTick = now,
-		part = hazardPart(kind, Vector3.new(pos.X, arena.origin.Y, pos.Z), radius, rgb),
+		part = hazardPart(kind, Vector3.new(pos.X, arena.origin.Y, pos.Z), radius, element, rgb),
 	}
 	table.insert(Combat.hazards, h)
 	return h
@@ -1150,13 +1133,11 @@ function Combat.dropOrb(arena: Arena, pos: Vector3, value: number, now: number)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
-	part.Material = Enum.Material.Neon
-	part.Color = Color3.fromRGB(90, 240, 255)
+	part.Transparency = 1
+	part.CastShadow = false
+	part:SetAttribute("Value", value)
+	CollectionService:AddTag(part, "Orb")
 	part.Position = Vector3.new(pos.X, arena.origin.Y + 2, pos.Z)
-	local light = Instance.new("PointLight")
-	light.Color = part.Color
-	light.Range = 10
-	light.Parent = part
 	part.Parent = Workspace
 	table.insert(Combat.orbs, { part = part, arena = arena, value = value, untilT = now + 40 })
 end

@@ -1326,7 +1326,6 @@ function Scenery.start(progress: (number) -> ())
 		painted += 1
 	end)
 	shadowImage = Art.shadow()
-	local began = os.clock()
 	templates(function(k)
 		progress(k * 0.8)
 	end)
@@ -1334,7 +1333,6 @@ function Scenery.start(progress: (number) -> ())
 	while painted < 3 and os.clock() < limit do
 		task.wait()
 	end
-	print("[Scenery] built", os.clock() - began, painted, flags ~= nil, tiles ~= nil, medal ~= nil)
 	if T.medal and medal then
 		Art.texture(T.medal, medal)
 	end

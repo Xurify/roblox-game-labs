@@ -28,6 +28,7 @@ export type Profile = {
 	kills: number,
 	reactions: number,
 	crossReactions: number,
+	codex: { [string]: boolean }, -- reaction ids this player has caused
 	raidsCleared: number,
 	weatherBosses: number,
 	merchantBought: { [string]: boolean },
@@ -69,6 +70,7 @@ function Profile.new(now: number, elements: { string }, starters: { string }, st
 		kills = 0,
 		reactions = 0,
 		crossReactions = 0,
+		codex = {},
 		raidsCleared = 0,
 		weatherBosses = 0,
 		merchantBought = {},

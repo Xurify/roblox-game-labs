@@ -1,8 +1,9 @@
 --!strict
--- Client entry point: mount UI, bind remotes, controls, FX, Haven prompts and Tester Panel.
+-- Client entry point: hides the build behind the title, then wires remotes, HUD, menu and world.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -17,90 +18,148 @@ local FxRemote = Remotes:WaitForChild("Fx", 10) :: RemoteEvent
 local NotifyRemote = Remotes:WaitForChild("Notify", 10) :: RemoteEvent
 local MatchRemote = Remotes:WaitForChild("Match", 10) :: RemoteEvent
 
-local FX = require(script.Parent.FX)
+local Audio = require(script.Parent.Audio)
 local Controls = require(script.Parent.Controls)
+local FX = require(script.Parent.FX)
+local Ground = require(script.Parent.Ground)
 local HUD = require(script.Parent.HUD)
+local Mages = require(script.Parent.Mages)
 local Panels = require(script.Parent.Panels)
-local TesterPanel = require(script.Parent.TesterPanel)
+local Prompts = require(script.Parent.Prompts)
 local Scenery = require(script.Parent.Scenery)
+local TesterPanel = require(script.Parent.TesterPanel)
+local Theme = require(script.Parent.Theme)
+local Title = require(script.Parent.Title)
 
 local LocalPlayer = Players.LocalPlayer
-local playerGui = LocalPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
+local began = os.clock()
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "CatalystIslesHud"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = playerGui
+-- Everything that arrives while the world is still being built is kept and replayed.
+local ready = false
+local state: any, match: any = nil, nil
+local notes: { any } = {}
 
-task.spawn(Scenery.start, function(_k: number) end)
-FX.start()
-HUD.init(gui)
-Panels.init(gui, RequestRemote)
-TesterPanel.init(gui, TesterRemote)
-Controls.start(CastRemote, DashRemote)
-
-HUD.onOpenTab = function(tab: string)
-	Panels.open(tab)
-end
-HUD.onToggleTester = function()
-	TesterPanel.toggle()
-end
-HUD.onLeaveMatch = function()
-	RequestRemote:FireServer("leave_match", {})
+local function useState(s: any)
+	HUD.setState(s)
+	Panels.setState(s)
+	TesterPanel.setState(s)
+	if type(s.loadout) == "table" then
+		Controls.setLoadout(s.loadout)
+		Mages.setLoadout(LocalPlayer, s.loadout)
+	end
 end
 
+StateRemote.OnClientEvent:Connect(function(s: any)
+	if type(s) == "table" then
+		state = s
+		if ready then
+			useState(s)
+		end
+	end
+end)
+FxRemote.OnClientEvent:Connect(function(payload: any)
+	if ready then
+		FX.handle(payload)
+	end
+end)
+NotifyRemote.OnClientEvent:Connect(function(payload: any)
+	if type(payload) ~= "table" then
+		return
+	end
+	if ready and not Title.playing then
+		HUD.notify(payload)
+	elseif #notes < 6 then
+		table.insert(notes, payload)
+	end
+end)
+MatchRemote.OnClientEvent:Connect(function(payload: any)
+	if type(payload) == "table" then
+		match = payload
+		if ready then
+			HUD.setMatch(payload)
+		end
+	end
+end)
+
+Controls.isModalOpen = function(): boolean
+	return Title.playing or Panels.isOpen()
+end
 Controls.onTogglePanel = function(tab: string)
-	Panels.open(tab)
+	if not Title.playing then
+		Panels.toggle(tab)
+	end
 end
 Controls.onToggleTester = function()
 	TesterPanel.toggle()
 end
-Controls.isModalOpen = function(): boolean
-	return Panels.isOpen()
+HUD.onOpen = function(tab: string?, sub: string?)
+	Panels.open(tab, sub)
 end
-
--- Haven station ProximityPrompts open the corresponding panel tab.
-ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
-	if player ~= LocalPlayer then
-		return
-	end
+HUD.onLeaveMatch = function()
+	RequestRemote:FireServer("leave_match", {})
+end
+FX.onReaction = HUD.reaction
+FX.onBank = function(at: Vector3)
+	local cam = Workspace.CurrentCamera
+	local p = cam:WorldToViewportPoint(at)
+	HUD.fly(Vector2.new(p.X, p.Y), 7)
+end
+ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 	local name = prompt.Name
 	if name == "Merchant" then
 		Panels.open("haven", "merchant")
 	elseif name == "Relic Forge" then
 		Panels.open("haven", "forge")
 	elseif name == "Relic Exchange" then
-		Panels.open("haven", "trade")
+		Panels.open("exchange")
 	elseif name == "Archipelago" then
-		Panels.open("modes")
+		Panels.open("isles")
 	end
 end)
 
-StateRemote.OnClientEvent:Connect(function(state: any)
-	if type(state) == "table" then
-		HUD.setState(state)
-		Panels.setState(state)
-		TesterPanel.setState(state)
-	end
+Title.show()
+Theme.load()
+Title.letters()
+-- The three sculpting jobs share the frame budget; the name fills in as they finish.
+local parts = { 0, 0, 0 }
+local function report()
+	Title.progress(math.min(1, parts[1] * 0.6 + parts[2] * 0.25 + parts[3] * 0.15))
+end
+task.spawn(function()
+	Mages.start()
+	parts[2] = 1
+	report()
+	FX.start()
+	Ground.start()
+	parts[3] = 1
+	report()
 end)
-
-FxRemote.OnClientEvent:Connect(function(payload: any)
-	FX.handle(payload)
+task.spawn(Scenery.start, function(k: number)
+	parts[1] = k
+	report()
 end)
-
-NotifyRemote.OnClientEvent:Connect(function(payload: any)
-	if type(payload) == "table" then
-		HUD.notify(payload)
-	end
-end)
-
-MatchRemote.OnClientEvent:Connect(function(payload: any)
-	if type(payload) == "table" then
-		HUD.setMatch(payload)
-	end
-end)
-
+HUD.init()
+Panels.init(RequestRemote)
+TesterPanel.init(TesterRemote)
+Prompts.start()
+while (parts[1] < 1 or parts[3] < 1) and os.clock() - began < 14 do
+	task.wait()
+end
+ready = true
+if state then
+	useState(state)
+end
+if match then
+	HUD.setMatch(match)
+end
+Controls.start(CastRemote, DashRemote)
+Audio.start()
 RequestRemote:FireServer("sync", {})
 print(`[{Config.Title}] client ready {Config.Build}`)
+Title.open()
+HUD.arrive()
+task.wait(0.8)
+for _, n in notes do
+	HUD.notify(n)
+	task.wait(0.4)
+end

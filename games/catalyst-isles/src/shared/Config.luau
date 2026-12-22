@@ -137,6 +137,7 @@ Config.Rewards = {
 	AssistShards = 6,
 	ReactionShards = 1,
 	CrossPlayerReactionShards = 3,
+	CodexShards = 5, -- once per reaction, when it is first painted into the codex
 	KillRenown = 30,
 	AssistRenown = 15,
 	ReactionRenown = 4,
