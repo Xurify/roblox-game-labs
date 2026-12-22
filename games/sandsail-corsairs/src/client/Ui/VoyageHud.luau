@@ -393,6 +393,7 @@ function VoyageHud.choose(home: boolean)
 		return
 	end
 	offerOn = false
+	actionRow.Visible = true
 	send(if home then "recall" else "pushon")
 	Sfx.play(if home then "turn_home" else "push_on")
 	Motion.tween(
@@ -469,11 +470,13 @@ local NEXT = { caravan = "The fat caravan is", home = "The way home opens" }
 local function showOffer(o: any?)
 	if o and not offerOn and os.clock() - offerAt > 2 then
 		offerOn = true
+		actionRow.Visible = false
 		offerBox.Visible = true
 		Motion.spring(offerBox, { Position = UDim2.new(0.5, 0, 1, -26) }, 3, 0.62)
 		Sfx.play("offer")
 	elseif not o and offerOn then
 		offerOn = false
+		actionRow.Visible = true
 		Motion.tween(offerBox, 0.2, { Position = UDim2.new(0.5, 0, 1, 260) })
 	end
 	if not o then

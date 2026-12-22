@@ -45,6 +45,7 @@ local Sfx = require(Client.Kit.Sfx)
 local TesterUi = require(Client.TesterUi)
 local Theme = require(Client.Theme)
 local Desert = require(Client.Look.Desert)
+local Chalk = require(Client.Look.Chalk)
 local Scene = require(Client.Look.Scene)
 local Walkers = require(Client.Look.Walkers)
 local Caption = require(Client.Ui.Caption)
@@ -155,6 +156,7 @@ State.OnClientEvent:Connect(function(s: any)
 		return
 	end
 	latest = s
+	Chalk.write(s.loop)
 	local v = s.voyage
 	Walkers.ownId = tonumber(v and v.shipId or s.shipId) or 0
 	Helm.level = tonumber(s.renown and s.renown.level) or 1

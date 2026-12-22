@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Corsairs = require(script.Parent.Corsairs)
+local Chalk = require(script.Parent.Chalk)
 local Desert = require(script.Parent.Desert)
 local Life = require(script.Parent.Life)
 local Port = require(script.Parent.Port)
@@ -40,6 +41,7 @@ function Scene.start(extra: { [string]: () -> MeshPart? }): { [string]: MeshPart
 	for name, job in extra do
 		jobs[name] = job
 	end
+	jobs.chalk = Chalk.job
 	local clock = os.clock()
 	task.spawn(function()
 		SkyDecor.set("port")
@@ -49,6 +51,7 @@ function Scene.start(extra: { [string]: () -> MeshPart? }): { [string]: MeshPart
 	Desert.start(rocks)
 	local t = Mesh.all(jobs)
 	Port.start(t)
+	Chalk.start(t)
 	Walkers.start(t)
 	Life.start(t)
 	Corsairs.start(t)

@@ -194,7 +194,7 @@ function Haul.show(data: any)
 			Size = UDim2.fromOffset(388, 150),
 			ZIndex = 24,
 		})
-		local ship = Inkship.new(pic, 0.8, {
+		local ship = Inkship.new(pic, 0.7, {
 			AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.fromOffset(200, 486),
 			ZIndex = 25,
@@ -266,7 +266,7 @@ function Haul.show(data: any)
 		page,
 		if lost then "SHIPWRECKED!" elseif turned then "TURNED BACK" else "HOME WITH THE HAUL!",
 		if won then 54 else 70,
-		if lost then C.plum elseif won then C.coral else C.sky,
+		if lost or won then C.coral else C.sky,
 		{ Position = UDim2.fromOffset(470, 30), Size = UDim2.fromOffset(580, 78), Rotation = -2, ZIndex = 24 },
 		6,
 		5
@@ -281,10 +281,10 @@ function Haul.show(data: any)
 		C.plum,
 		{ Position = UDim2.fromOffset(476, 118), Size = UDim2.fromOffset(400, 28), ZIndex = 23 }
 	)
-	local number = Theme.letter(page, "0", 128, if lost then C.coral else C.saffron, {
+	local number = Theme.letter(page, "0", 158, if lost then C.coral else C.saffron, {
 		Name = "HaulNumber",
-		Position = UDim2.fromOffset(474, 140),
-		Size = UDim2.fromOffset(560, 134),
+		Position = UDim2.fromOffset(474, 136),
+		Size = UDim2.fromOffset(560, 146),
 		ZIndex = 23,
 	}, 9, 8)
 	task.delay(0.6, function()

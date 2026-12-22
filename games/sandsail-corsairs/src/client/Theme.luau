@@ -654,10 +654,19 @@ local icons: { [string]: () -> { Layer } } = {
 		}
 	end,
 	sail = function()
+		-- a full square sail on its mast, belly out to the right, with a stripe and a sun
 		return {
-			{ pts = { 16, 14, 84, 14, 74, 80, 26, 80 }, fill = K.saffron, ink = 6 },
-			{ pts = { 42, 17, 58, 17, 56, 77, 44, 77 }, fill = K.cream, ink = 0 },
-			{ line = { 8, 12, 92, 12, 5 }, fill = C(190, 116, 78), ink = 3 },
+			{ line = { 24, 4, 24, 97, 4 }, fill = C(190, 116, 78), ink = 3 },
+			{ line = { 22, 84, 64, 78, 1.5 }, fill = K.ink },
+			{
+				pts = { 20, 16, 62, 11, 80, 22, 91, 42, 90, 60, 80, 76, 62, 82, 22, 74, 34, 60, 38, 44, 33, 28 },
+				fill = K.cream,
+				ink = 6,
+			},
+			{ pts = { 36, 32, 86, 34, 90, 46, 38, 44 }, fill = K.indigo, ink = 0 },
+			{ pts = { 36, 56, 89, 58, 83, 71, 30, 66 }, fill = K.saffron, ink = 0 },
+			{ circle = { 63, 46, 11 }, fill = K.coral, ink = 4 },
+			{ line = { 14, 15, 70, 8, 4 }, fill = C(190, 116, 78), ink = 3 },
 		}
 	end,
 	leg = function()
