@@ -134,6 +134,9 @@ function Results.show(msg: any)
 	local me = run
 	local q = msg.quarry
 	Results.pack = msg.pack or 1
+	if msg.ahead and not msg.test then
+		Cast.expect(if msg.ahead == "two beasts" then "Gloomwing" else msg.ahead)
+	end
 	if not q then
 		return
 	end
@@ -214,7 +217,7 @@ function Results.show(msg: any)
 	local back = Brush.art(
 		col,
 		"stroke",
-		{ size = O(room + 120, if compact then 330 else 400), pos = O(-50, y - 34), z = 1 },
+		{ size = O(room + 120, if compact then 380 else 480), pos = O(-50, y - 40), z = 1 },
 		Brush.Soot,
 		0.16
 	)
@@ -231,7 +234,7 @@ function Results.show(msg: any)
 		col,
 		q.detail,
 		{ size = O(room, 60), pos = O(0, y), z = 3 },
-		{ size = 27, face = Brush.Body, color = Brush.Bone, wrap = true, valign = "top", outline = 2 }
+		{ size = 32, face = Brush.Body, color = Brush.Bone, wrap = true, valign = "top", outline = 2 }
 	)
 	y += if compact then 56 else 66
 
@@ -271,17 +274,20 @@ function Results.show(msg: any)
 		end
 	end)
 	y += if compact then 98 else 112
-	local mark = Brush.text(
-		col,
-		q.next,
-		{ size = O(room, 34), pos = O(0, y), z = 3 },
-		{ size = 26, face = Brush.Strong, color = Brush.Amber:Lerp(Brush.Bone, 0.5), outline = 2 }
-	)
+	local mark = Brush.text(col, q.next, { size = O(room, 56), pos = O(0, y), z = 3 }, {
+		size = if #q.next > 32 then 36 elseif compact then 40 else 46,
+		face = Brush.Heavy,
+		color = Brush.Amber:Lerp(Brush.Bone, 0.5),
+		outline = 2,
+	})
 	mark.TextTransparency = 1
 	later(if q.best then 1.7 else 1.1, function()
 		Motion.tween(mark, 0.3, { TextTransparency = 0 })
+		if not q.best then
+			Sfx.play("stamp")
+		end
 	end)
-	y += if compact then 52 else 78
+	y += if compact then 62 else 92
 
 	-- one big way on
 	local monster = q.side == "monster"
@@ -290,6 +296,7 @@ function Results.show(msg: any)
 	local words = if monster
 		then (if msg.won then "Get away again" else "Prowl again")
 		elseif prey then ("Hunt " .. prey .. (if prey == q.name and not won then " again" else ""))
+		elseif msg.ahead then "Hunt " .. msg.ahead
 		else "Hunt again"
 	local size = if #words > 22 then 38 elseif #words > 16 then 44 else 54
 	local go = Brush.button(
@@ -323,7 +330,7 @@ function Results.show(msg: any)
 	if prey then
 		Brush.button(
 			small,
-			{ size = O(216, 60), pos = O(0, 0) },
+			{ size = O(226, if compact then 60 else 72), pos = O(0, 0) },
 			{ text = "Another beast", kind = "bone", size = 26 },
 			function()
 				choice = { side = "hunter", fresh = true }
@@ -331,11 +338,16 @@ function Results.show(msg: any)
 				Results.press()
 			end
 		)
-		px = 228
+		px = 240
 	end
-	Brush.button(small, { size = O(130, 60), pos = O(px, 0) }, { text = "Lodge", kind = "bone", size = 26 }, function()
-		Results.leave()
-	end)
+	Brush.button(
+		small,
+		{ size = O(170, if compact then 60 else 72), pos = O(px, 0) },
+		{ text = "Lodge", kind = "bone", size = 30 },
+		function()
+			Results.leave()
+		end
+	)
 	if not msg.test then
 		local foot = Brush.box(
 			canvas,
@@ -348,11 +360,13 @@ function Results.show(msg: any)
 		local bones = Brush.text(
 			foot,
 			"0",
-			{ size = O(90, 44), pos = O(58, 0), z = 2 },
-			{ size = 34, face = Brush.Heavy }
+			{ size = O(160, 44), pos = O(54, 0), z = 2 },
+			{ size = 32, face = Brush.Heavy }
 		)
-		Motion.count(bones, 0, msg.bones or 0, 1)
-		local bar = Brush.bar(foot, { size = O(170, 24), pos = O(150, 11), z = 2 }, Brush.Amber)
+		Motion.count(bones, 0, msg.bones or 0, 1, function(n: number): string
+			return math.floor(n + 0.5) .. " bones"
+		end)
+		local bar = Brush.bar(foot, { size = O(130, 24), pos = O(208, 11), z = 2 }, Brush.Amber)
 		bar.set(0, true)
 		later(1, function()
 			bar.set(msg.nextProgress or 0)
@@ -364,7 +378,7 @@ function Results.show(msg: any)
 		Brush.text(
 			foot,
 			if unlocked then "New: " .. tostring(unlocked) else "Next: " .. tostring(msg.nextLabel or ""),
-			{ size = U(1, -340, 0, 44), pos = O(336, 0), z = 2 },
+			{ size = U(1, -362, 0, 44), pos = O(356, 0), z = 2 },
 			{ size = 26, face = Brush.Strong, color = if unlocked then Brush.Amber else Brush.Bone }
 		)
 	end

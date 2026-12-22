@@ -487,6 +487,11 @@ local function handleMatchEnd(h: HostState)
 				local open = Quarry.newest(profile.Quarry)
 				return if open then open.Name else nil
 			end)(),
+			-- What a fresh hunt would bring (the same rule beginMatch uses), so the button can name it.
+			ahead = if h.chaosForced or (h.matchSeq + 1) % Config.Match.ChaosEvery == 0
+				then "two beasts"
+				elseif (h.matchSeq + 1) % 2 == 0 then "Gloomwing"
+				else "Thornmaw",
 			pack = #Players:GetPlayers(),
 			beastId = mine.f.id,
 			unlocks = unlocks,
