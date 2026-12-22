@@ -4,6 +4,8 @@ Original Roblox hide-and-seek revamp built from code (no asset IDs, toolbox item
 
 4 props face 1 hunter in a 4-minute round. Props disguise as household objects with one tap, wind 5-second brass Wind-up Keys (each cuts 15 s from the clock and pays coins), and rescue boxed teammates at the Toy Box. The hunter tags props (2 hearts each), pays a whiff penalty for fake swings, and unlocks Heartbeat Radar in the final 60 s.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Build & Check
 ```bash
 export PATH="$HOME/.rokit/bin:$PATH"
