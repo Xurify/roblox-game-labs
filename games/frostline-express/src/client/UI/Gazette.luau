@@ -149,7 +149,9 @@ local function photograph(file: any, crew: { any })
 		local regular = if liar.cast then Config.CastById[liar.cast] else nil
 		local note = if liar.you
 			then "Nobody suspected a thing?"
-			elseif regular and liar.shown > 0 then `{regular.habit}, {liar.shown} times. You saw {liar.caught}.`
+			elseif regular and liar.shown > 0 then `{regular.habit}, {if liar.shown == 1
+				then "once"
+				else liar.shown .. " times"}. You saw {liar.caught}.`
 			elseif regular then "Gave nothing away tonight."
 			else "Signed on for one night."
 		Look.text(
