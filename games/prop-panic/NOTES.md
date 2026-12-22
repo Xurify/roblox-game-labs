@@ -55,8 +55,11 @@ The Collector must box every prop before dawn. Rounds are capped at 4 minutes.
 ## Status
 - The loop runs from server to screen and has been played by a driver; numbers are in `REPORT.md`.
 - `bash scripts/check.sh` passes, 43 tests.
+- The curtain waits for the hall (25 s at most) and the title waits for the rooms (11 s at most). `RoomDressing` carries `BuiltIn`, the seconds it took: 3.8 s in the last desktop run.
+- The second round on a new server is always Lights Out, because the hourly event is due by then. A dark house there is not a bug.
 
 ## Next
+- Run `mp.py` with two players. It never got a free Studio on 22 December.
 - Moonlit Manor and Attic Nook reuse Willow House furniture. They need pieces of their own.
 - Trading between two real players has only been checked by reading and by `Sim/Trade` tests, not played.
 - Balance numbers come from simulations. Nobody but a driver and bots has played whole evenings.
