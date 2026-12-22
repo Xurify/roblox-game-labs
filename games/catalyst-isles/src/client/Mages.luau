@@ -605,6 +605,14 @@ type Plate = {
 	disc: ImageLabel,
 	auraName: string,
 	shownUntil: number,
+	card: GuiObject,
+	small: TextLabel,
+	halo: UIStroke,
+	scale: UIScale,
+	name: string,
+	seen: number,
+	want: number,
+	full: boolean,
 }
 local function nameplate(model: Model, root: BasePart, scale: number): Plate
 	local g = Instance.new("BillboardGui")
@@ -627,14 +635,45 @@ local function nameplate(model: Model, root: BasePart, scale: number): Plate
 			font = Theme.Bold,
 			color = Theme.Ink,
 			box = UDim2.new(1, -66, 0, 24),
-			pos = UDim2.fromOffset(50, 4),
+			pos = UDim2.fromOffset(50, 6),
 		} :: any
 	)
+	-- Everyone but the target gets only this: a name in the air, no card.
+	local small = Theme.text(
+		g,
+		{
+			name = "Small",
+			text = name,
+			size = 20,
+			font = Theme.Bold,
+			color = Theme.Ink,
+			box = UDim2.fromScale(1, 1),
+			align = Enum.TextXAlignment.Center,
+			halo = true,
+		} :: any
+	)
+	local zoom = Instance.new("UIScale")
+	zoom.Parent = small
 	local set = Theme.bar(card, UDim2.new(1, -66, 0, 14), UDim2.fromOffset(50, 32), Theme.Pink)
 	local disc = Theme.image(g, "disc", UDim2.fromOffset(54, 54), UDim2.new(0, 26, 0.5, 0), nil, Vector2.new(0.5, 0.5))
 	local aura = Theme.glyph(disc, "Fire", 34, UDim2.new(0.5, 0, 0.5, -1), nil, Vector2.new(0.5, 0.5))
 	disc.Visible = false
-	return { gui = g, set = set, aura = aura, disc = disc, auraName = "", shownUntil = 0 }
+	return {
+		gui = g,
+		set = set,
+		aura = aura,
+		disc = disc,
+		auraName = "",
+		shownUntil = 0,
+		card = card,
+		small = small,
+		halo = small:FindFirstChildOfClass("UIStroke") :: UIStroke,
+		scale = zoom,
+		name = name,
+		seen = 0,
+		want = 0,
+		full = false,
+	}
 end
 
 -- Rigs --------------------------------------------------------------------------------------------------
@@ -1024,7 +1063,6 @@ local function stepRig(rig: Rig, t: number, dt: number, eye: Vector3)
 		local aura = tostring(m:GetAttribute("Aura") or "")
 		if aura ~= p.auraName then
 			p.auraName = aura
-			p.disc.Visible = aura ~= ""
 			if aura ~= "" then
 				Theme.setGlyph(p.aura, aura)
 				p.aura.ImageColor3 = Theme.elementInk(aura)
@@ -1032,12 +1070,60 @@ local function stepRig(rig: Rig, t: number, dt: number, eye: Vector3)
 				p.shownUntil = t + 6
 			end
 		end
-		local near = (rig.pos - eye).Magnitude < 90
-		local show = near and (locked == m or t < p.shownUntil)
-		p.gui.Enabled = show
-		if show then
+		-- The target wears the full card. Others show a bare name that shrinks and fades with distance.
+		local away = (rig.pos - eye).Magnitude
+		p.full = locked == m and away < 90
+		p.want = if p.full then 1 elseif t < p.shownUntil then math.clamp((62 - away) / 24, 0, 1) else 0
+		p.scale.Scale = math.clamp(1.12 - away / 160, 0.75, 1)
+		if p.full then
 			p.set(hp)
 		end
+	end
+end
+
+-- Names never sit on each other: the target first, then whoever is nearest; the rest wait until there is room.
+type Seat = { p: Plate, away: number, at: Vector3, on: boolean }
+local function sortPlates(eye: Vector3, dt: number)
+	local cam = Workspace.CurrentCamera
+	local list: { Seat } = {}
+	for _, rig in rigs do
+		local p = rig.plate
+		if p and rig.shown and (p.want > 0 or p.seen > 0.01) then
+			local at, on = cam:WorldToViewportPoint(rig.pos + V3(0, 4.8 * rig.scale, 0))
+			table.insert(list, { p = p, away = if p.full then 0 else (rig.pos - eye).Magnitude, at = at, on = on })
+		elseif p then
+			p.gui.Enabled = false
+		end
+	end
+	table.sort(list, function(a: Seat, b: Seat): boolean
+		return a.away < b.away
+	end)
+	local taken: { { x: number, y: number, w: number, h: number } } = {}
+	for _, e in list do
+		local p = e.p
+		local w = if p.full then 104 else (#p.name * 6.5 + 10) * p.scale.Scale
+		local h = if p.full then 34 else 16
+		-- The flasks own the bottom of the screen.
+		local free = e.on and p.want > 0 and e.at.Y < cam.ViewportSize.Y * 0.66
+		if free then
+			for _, o in taken do
+				if math.abs(o.x - e.at.X) < o.w + w and math.abs(o.y - e.at.Y) < o.h + h then
+					free = false
+					break
+				end
+			end
+		end
+		if free then
+			table.insert(taken, { x = e.at.X, y = e.at.Y, w = w, h = h })
+		end
+		local goal = if free then p.want else 0
+		p.seen += (goal - p.seen) * (1 - math.exp(-dt * 14))
+		p.gui.Enabled = if p.full then free else p.seen > 0.03
+		p.card.Visible = p.full
+		p.disc.Visible = p.full and p.auraName ~= ""
+		p.small.Visible = not p.full
+		p.small.TextTransparency = 1 - p.seen
+		p.halo.Transparency = 1 - p.seen * 0.9
 	end
 end
 
@@ -1298,6 +1384,7 @@ function Mages.start()
 		for _, rig in rigs do
 			stepRig(rig, t, dt, eye)
 		end
+		sortPlates(eye, dt)
 		stepBits(dt)
 	end)
 	RunService.PreSimulation:Connect(function()
