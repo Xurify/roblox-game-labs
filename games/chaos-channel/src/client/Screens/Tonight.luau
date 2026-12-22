@@ -99,7 +99,7 @@ local Tonight: Kit.Channel = {
 			"",
 			21,
 			P.CreamDark,
-			{ font = Ui.Strong, pos = off(22, 124), size = off(330, 28), align = "left" }
+			{ font = Ui.Strong, pos = off(22, 128), size = off(310, 28), align = "left" }
 		)
 		ctx.tick(function()
 			local m = Hud.match()
@@ -108,7 +108,7 @@ local Tonight: Kit.Channel = {
 			time.Text = Ui.clock(if live then m.matchSeconds or 0 else math.ceil(m.timeLeft or 0))
 			where.Text = if live
 				then `{m.alive or 0} still standing at {m.arena or "the backlot"}`
-				else `At {m.arena or "the backlot"}, ten contestants`
+				else `At {m.arena or "the backlot"}`
 		end)
 		local out = me:GetAttribute("SitOut") == true
 		Ui.button(nextUp, {
@@ -160,7 +160,7 @@ local Tonight: Kit.Channel = {
 			Kit.card(host, UDim2.new(1, -318, 0, 142), off(318, 356), if free > 0 then P.Mustard else Kit.Paper)
 		local art: Frame =
 			new("Frame", gift, { Position = off(10, 6), Size = off(150, 130), BackgroundTransparency = 1 })
-		Hud.prop(art, "Loot", { yaw = 30, pitch = 18, zoom = 1.1 })
+		Hud.prop(art, "PrizeTrunk", { yaw = 30, pitch = 16, zoom = 1.05 })
 		label(
 			gift,
 			if free > 0

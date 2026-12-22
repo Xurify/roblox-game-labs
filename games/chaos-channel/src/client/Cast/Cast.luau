@@ -407,6 +407,7 @@ type Person = {
 	dead: boolean,
 	look: Look?,
 	tag: BillboardGui?,
+	ghost: boolean?,
 	bar: Frame?,
 	last: Vector3?,
 	speed: number,
@@ -503,6 +504,45 @@ local function nameTag(person: Person)
 end
 
 -- Only the few people nearest the lens are captioned, and captions fade with distance.
+-- Nobody may stand between the lens and the player: anyone in the way turns to glass.
+local function ghosts()
+	local cam = Workspace.CurrentCamera
+	local me = Players.LocalPlayer.Character
+	local mine = me and me:FindFirstChild("HumanoidRootPart")
+	if not cam or not (mine and mine:IsA("BasePart")) then
+		return
+	end
+	local eye = cam.CFrame.Position
+	local ray = mine.Position + V3(0, 1.5, 0) - eye
+	local long = ray.Magnitude
+	local scripted = cam.CameraType == Enum.CameraType.Scriptable or long > 40 or long < 1
+	for model, person in people do
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if model == me or not (root and root:IsA("BasePart")) then
+			continue
+		end
+		local rel = root.Position - eye
+		local along = rel:Dot(ray / long)
+		local off = (rel - ray / long * along).Magnitude
+		local inWay = not scripted and along > -2 and along < long - 1.5 and off < 4.2
+		if inWay ~= (person.ghost == true) then
+			person.ghost = inWay
+			for _, x in person.list do
+				if x:IsA("BasePart") then
+					x.LocalTransparencyModifier = if inWay then 0.8 else 0
+				end
+				for _, d in x:GetDescendants() do
+					if d:IsA("SurfaceGui") then
+						d.Enabled = not inWay
+					elseif d:IsA("BasePart") then
+						d.LocalTransparencyModifier = if inWay then 0.8 else 0
+					end
+				end
+			end
+		end
+	end
+end
+
 local TAGS, TAG_NEAR, TAG_FAR = 4, 24, 46
 local function captions()
 	local cam = Workspace.CurrentCamera
@@ -540,6 +580,7 @@ local function redress(person: Person)
 		x:Destroy()
 	end
 	person.list = {}
+	person.ghost = nil
 	local model = person.model
 	local outfit = model:GetAttribute("Outfit") :: string?
 	local mutation = model:GetAttribute("Mutation") :: string?
@@ -908,7 +949,10 @@ function Cast.start(templates: { [string]: MeshPart })
 				end
 			end
 			captions()
-			task.wait(0.2)
+			for _ = 1, 3 do
+				ghosts()
+				task.wait(0.07)
+			end
 		end
 	end)
 end

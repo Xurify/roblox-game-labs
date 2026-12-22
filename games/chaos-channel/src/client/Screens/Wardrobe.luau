@@ -115,7 +115,7 @@ local Wardrobe: Kit.Channel = {
 		end
 
 		-- rail of outfits, unseen ones as silhouettes
-		local rail = Kit.scroll(host, UDim2.new(1, -270, 0, 346), off(270, -5), Vector2.new(120, 160), 11)
+		local rail = Kit.scroll(host, UDim2.new(1, -266, 0, 346), off(266, -5), Vector2.new(118, 160), 10)
 		local n = 0
 		for _, it in list do
 			n += 1
@@ -157,7 +157,7 @@ local Wardrobe: Kit.Channel = {
 		local desk = Kit.card(host, UDim2.new(1, -270, 0, 146), off(270, 352))
 		local art: Frame =
 			new("Frame", desk, { Position = off(4, 4), Size = off(140, 136), BackgroundTransparency = 1 })
-		Hud.prop(art, "Loot", { yaw = 30, pitch = 18, zoom = 1.12 })
+		Hud.prop(art, "PrizeTrunk", { yaw = 30, pitch = 16, zoom = 1.05 })
 		label(
 			desk,
 			`{got} of {#ids} costumes`,

@@ -21,6 +21,8 @@ export type Look = {
 	cloudDark: Color3?,
 	cloudScale: number?, -- bigger = smaller clouds (default 1.6)
 	stars: number?, -- 0..1
+	arcs: { Color3 }?, -- poster sun: flat rings of colour around the sun, inside out
+	arcWidth: number?, -- radians per ring
 	aurora: { Color3 }?, -- two colours
 	seed: number?,
 	size: number?, -- pixels per face: 256 default, 512 for a slow, crisp sky
@@ -58,6 +60,8 @@ local function facePixels(look: Look, face: { any }, n: number): buffer
 	local seed = look.seed or 7
 	local noise = math.noise
 	local aur = look.aurora
+	local arcs = look.arcs
+	local ring = look.arcWidth or 0.1
 	for py = 0, n - 1 do
 		local v = 1 - (py + 0.5) / n * 2
 		for px = 0, n - 1 do
@@ -106,6 +110,21 @@ local function facePixels(look: Look, face: { any }, n: number): buffer
 					local edge = 1 - disc * 0.006
 					local k = smooth(edge - 0.0006, edge + 0.0004, sd)
 					r, g, b = r + (sunC.R - r) * k, g + (sunC.G - g) * k, b + (sunC.B - b) * k
+				end
+			end
+			if arcs then
+				local at = math.acos(math.clamp(sd, -1, 1)) / ring
+				if at < #arcs + 0.05 then
+					local i = math.clamp(math.floor(at) + 1, 1, #arcs)
+					local c = arcs[i]
+					-- soften the last hair of each ring so the edge stays clean at any size
+					local nextC = arcs[i + 1]
+					local e = smooth(0.94, 1, at - (i - 1))
+					local r2, g2, b2 = r, g, b
+					if nextC then
+						r2, g2, b2 = nextC.R, nextC.G, nextC.B
+					end
+					r, g, b = c.R + (r2 - c.R) * e, c.G + (g2 - c.G) * e, c.B + (b2 - c.B) * e
 				end
 			end
 			if cover > 0 and dy > -0.02 then

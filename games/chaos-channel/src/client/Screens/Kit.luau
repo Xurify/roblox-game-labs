@@ -123,6 +123,21 @@ function Kit.backdrop(parent: Instance, color: Color3, size: UDim2, pos: UDim2?)
 	return f
 end
 
+-- Star badge that marks a mutated costume.
+function Kit.mutation(parent: Instance, m: Ui.Mutation, pos: UDim2): Frame
+	local t: Frame = new("Frame", parent, {
+		Name = "Mutation",
+		Position = pos,
+		Size = UDim2.fromOffset(38, 38),
+		BackgroundColor3 = m.color,
+		Corner = 19,
+		Stroke = { P.ChocolateDark, 3 },
+		ZIndex = 6,
+	})
+	Icons.make(t, "star", 23, m.ink).Size = UDim2.fromScale(1, 1)
+	return t
+end
+
 -- Outfit card used by the wardrobe, the cart, the swap desk and the shop.
 function Kit.outfit(
 	parent: Instance,
@@ -141,9 +156,10 @@ function Kit.outfit(
 	local c: TextButton = Kit.card(parent, UDim2.fromScale(1, 1), nil, if d.dim then P.CreamDark else nil, "TextButton")
 	c.LayoutOrder = d.order or 0
 	local r = Ui.rarity(d.rarity)
+	local mut = Ui.mutation(d.mutation)
 	local b = Kit.backdrop(
 		c,
-		if d.dim then P.dark(P.CreamDark, 0.8) else P.dark(r, 0.92),
+		if d.dim then P.dark(P.CreamDark, 0.8) elseif mut then mut.color else P.dark(r, 0.92),
 		UDim2.new(1, -12, 1, -48),
 		UDim2.fromOffset(6, 6)
 	)
@@ -157,6 +173,9 @@ function Kit.outfit(
 		line = 0.86,
 		z = 3,
 	})
+	if mut then
+		Kit.mutation(c, mut, UDim2.fromOffset(-6, -6))
+	end
 	if d.picked or d.worn then
 		local s = c:FindFirstChildOfClass("UIStroke")
 		if s then

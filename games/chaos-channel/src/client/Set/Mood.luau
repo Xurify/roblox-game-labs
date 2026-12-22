@@ -99,9 +99,9 @@ function Mood.init()
 	grade = ensure("ColorCorrectionEffect", "ShowGrade")
 	Mood.Grade = grade
 	local bloom = ensure("BloomEffect", "ShowBloom") :: BloomEffect
-	bloom.Intensity = 0.35
+	bloom.Intensity = 0.25
 	bloom.Size = 24
-	bloom.Threshold = 1.7
+	bloom.Threshold = 2.2
 	local rays = ensure("SunRaysEffect", "ShowRays") :: SunRaysEffect
 	rays.Intensity = 0.04
 	rays.Spread = 0.6
@@ -121,13 +121,20 @@ function Mood.paintSky()
 	Sky.paint({
 		zenith = rgb(24, 84, 104),
 		mid = rgb(110, 164, 160),
-		horizon = rgb(255, 212, 146),
+		horizon = rgb(238, 184, 122),
 		ground = rgb(70, 96, 98),
 		sun = Vector3.new(0.3, 0.13, -0.94).Unit,
 		sunColor = rgb(255, 224, 160),
-		glow = 0.75,
-		disc = 0.35,
-		clouds = 0.52,
+		glow = 0,
+		arcs = {
+			rgb(255, 226, 158),
+			rgb(246, 188, 84),
+			rgb(236, 144, 62),
+			rgb(222, 100, 58),
+			rgb(168, 92, 74),
+		},
+		arcWidth = 0.105,
+		clouds = 0.4,
 		cloudLight = rgb(255, 224, 180),
 		cloudDark = rgb(196, 130, 110),
 		cloudScale = 1.5,
@@ -161,7 +168,7 @@ function Mood.set(id: string, time: number?)
 		Brightness = l.brightness,
 		ExposureCompensation = l.exposure,
 	})
-	to(atmosphere, { Density = l.density, Haze = l.haze, Color = l.air, Decay = l.decay, Offset = 0.1, Glare = 0.3 })
+	to(atmosphere, { Density = l.density, Haze = l.haze, Color = l.air, Decay = l.decay, Offset = 0.1, Glare = 0 })
 	to(grade, { TintColor = l.tint, Contrast = l.contrast, Saturation = l.saturation, Brightness = 0 })
 end
 Mood.current = "" :: string

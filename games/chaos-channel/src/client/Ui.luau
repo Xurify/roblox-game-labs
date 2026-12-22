@@ -570,6 +570,19 @@ function Ui.rarity(name: string?): Color3
 	return P.Rarity[name or "Common"] or P.Rarity.Common
 end
 
+-- Mutations get a louder look than any rarity: they are the pull everyone hears about.
+export type Mutation = { color: Color3, ink: Color3, oneIn: number, name: string }
+local MUTATION = {
+	Golden = { color = Color3.fromRGB(255, 206, 64), ink = P.ChocolateDark, oneIn = 400, name = "Golden" },
+	VoidForged = { color = Color3.fromRGB(150, 96, 236), ink = P.Cream, oneIn = 160, name = "Void-Forged" },
+	Prismatic = { color = Color3.fromRGB(112, 214, 232), ink = P.ChocolateDark, oneIn = 80, name = "Prismatic" },
+	Volcanic = { color = Color3.fromRGB(255, 112, 40), ink = P.ChocolateDark, oneIn = 40, name = "Volcanic" },
+	Static = { color = Color3.fromRGB(244, 230, 96), ink = P.ChocolateDark, oneIn = 18, name = "Static" },
+} :: { [string]: Mutation }
+function Ui.mutation(id: string?): Mutation?
+	return if id then MUTATION[id] else nil
+end
+
 -- Names the interface uses for props. Ids stay as the server knows them.
 Ui.Prop = {
 	Axe = { name = "Foam Mallet", mesh = "Mallet" },

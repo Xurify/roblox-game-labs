@@ -384,7 +384,7 @@ local hurt: { Frame } = {}
 function Fx.hit(d: any)
 	if d.taken then
 		for _, f in hurt do
-			f.BackgroundTransparency = 0.25
+			f.BackgroundTransparency = 0.5
 			Motion.tween(f, 0.6, { BackgroundTransparency = 1 })
 		end
 		Motion.shake(0.3)
@@ -467,8 +467,8 @@ function Fx.init()
 	end)
 	for i, a in
 		{
-			{ V2(0, 0), scale(0.16, 1), 0 },
-			{ V2(1, 0), scale(0.16, 1), 180 },
+			{ V2(0, 0), scale(0.12, 1), 0 },
+			{ V2(1, 0), scale(0.12, 1), 180 },
 			{ V2(0, 0), scale(1, 0.16), 90 },
 			{ V2(0, 1), scale(1, 0.2), 270 },
 		}

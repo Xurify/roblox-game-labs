@@ -399,8 +399,8 @@ local function buildShelf()
 		local make: Frame = new("Frame", root, {
 			Name = "Make",
 			AnchorPoint = V2(0.5, 1),
-			Position = off(43, -8),
-			Size = off(86, 34),
+			Position = off(43, 98),
+			Size = off(94, 34),
 			BackgroundColor3 = P.Teal,
 			Corner = 17,
 			Stroke = { P.Cream, 3 },
@@ -479,7 +479,7 @@ local function paintSlots()
 			end
 			local has = n > 0
 			s.view = prop(s.art, mesh, {
-				yaw = if s.id == "Trap" then 20 elseif s.id == "Medkit" then 25 elseif s.id == "Axe" then 0 else 60,
+				yaw = if s.id == "Trap" then 20 elseif s.id == "Medkit" then 25 elseif s.id == "Axe" then 90 else 60,
 				pitch = if s.id == "Medkit" or s.id == "Trap" then 42 else 10,
 				roll = if s.id == "Axe" then -38 elseif s.id == "Bow" then -20 else 0,
 				zoom = if s.id == "Bow" then 1.35 else 1.2,
@@ -495,7 +495,9 @@ local function paintSlots()
 			s.state = state
 		end
 		s.count.Text = if (s.id == "Trap" or s.id == "Medkit") and n > 0 then "x" .. tostring(n) else ""
-		s.cost.Visible = not done and n == 0
+		s.cost.Visible = not done and n == 0 and not canMake
+		s.art.Position = if s.cost.Visible or canMake then scale(0.5, 0.41) else scale(0.5, 0.5)
+		s.art.Size = if s.cost.Visible or canMake then scale(0.8, 0.8) else scale(0.98, 0.98)
 		s.useKey.Visible = n > 0 and Ui.input() ~= "touch"
 		for _, g in s.cost:GetChildren() do
 			local pic = g:FindFirstChild("Pic")

@@ -57,14 +57,15 @@ end
 local function play(d: any)
 	open = true
 	Hud.hide("reveal", true)
-	local color = Ui.rarity(d.rarity)
+	local mutation = Ui.mutation(d.mutation)
+	local color = if mutation then mutation.color else Ui.rarity(d.rarity)
 	local grand = d.rarity == "Legendary" or d.rarity == "Epic" or d.mutation ~= nil
 	local dim: TextButton = new(
 		"TextButton",
 		gui,
 		{ Name = "RevealDim", Size = scale(1, 1), BackgroundColor3 = P.ChocolateDark, BackgroundTransparency = 1 }
 	)
-	Motion.tween(dim, 0.2, { BackgroundTransparency = 0.12 })
+	Motion.tween(dim, 0.2, { BackgroundTransparency = 0.04 })
 	local fit: Frame = new(
 		"Frame",
 		dim,
@@ -83,7 +84,7 @@ local function play(d: any)
 		BackgroundTransparency = 1,
 		ZIndex = 4,
 	})
-	Hud.prop(box, "Loot", { yaw = 32, pitch = 16, zoom = 1.15 })
+	Hud.prop(box, "PrizeTrunk", { yaw = 32, pitch = 16, zoom = 1.15 })
 	Motion.spring(box, { Position = off(700, 440) }, 2.6, 0.55)
 	Sfx.play("whoosh")
 	task.wait(0.32)
@@ -121,17 +122,17 @@ local function play(d: any)
 	local disc: Frame = new("Frame", fit, {
 		AnchorPoint = V2(0.5, 0.5),
 		Position = off(700, 600),
-		Size = off(430, 110),
+		Size = off(400, 84),
 		BackgroundColor3 = P.Mustard,
-		Corner = 55,
+		Corner = 42,
 		Stroke = { P.ChocolateDark, 5 },
 		ZIndex = 2,
 	})
 	new("Frame", disc, {
 		Position = off(0, -14),
 		Size = scale(1, 1),
-		BackgroundColor3 = P.Cream,
-		Corner = 55,
+		BackgroundColor3 = P.Tomato,
+		Corner = 42,
 		Stroke = { P.ChocolateDark, 5 },
 	})
 	local who: Frame = new("Frame", fit, {
@@ -155,7 +156,7 @@ local function play(d: any)
 	local tag: Frame = new("Frame", fit, {
 		AnchorPoint = V2(0.5, 0.5),
 		Position = off(700, 92),
-		Size = off(250, 50),
+		Size = off(if mutation then 440 else 250, 54),
 		BackgroundColor3 = color,
 		Corner = 25,
 		Stroke = { P.ChocolateDark, 4 },
@@ -163,9 +164,9 @@ local function play(d: any)
 	})
 	label(
 		tag,
-		string.upper(d.rarity),
-		27,
-		if d.rarity == "Legendary" or d.rarity == "Common" then P.ChocolateDark else P.Cream,
+		if mutation then `ONE IN {mutation.oneIn} {string.upper(d.rarity)}` else string.upper(d.rarity),
+		28,
+		if mutation then mutation.ink elseif d.rarity == "Rare" or d.rarity == "Common" then P.ChocolateDark else P.Cream,
 		{ font = Ui.Display }
 	)
 	Motion.enter(tag, 0.4, 4, 0.45)

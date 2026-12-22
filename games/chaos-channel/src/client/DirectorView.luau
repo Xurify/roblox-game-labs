@@ -20,6 +20,13 @@ local new, label = Ui.new, Ui.label
 
 local ORDER = { "SupplyDrop", "LowGravity", "GiantSize", "MeteorShower", "SuddenDeath" }
 local COLOR = { P.Mustard, P.Teal, P.Orange, P.Tomato, Color3.fromRGB(150, 36, 40) }
+local SHORT = {
+	SupplyDrop = "SUPPLY DROP",
+	LowGravity = "LOW GRAVITY",
+	GiantSize = "GIANT SIZE",
+	MeteorShower = "METEORS",
+	SuddenDeath = "SUDDEN DEATH",
+} :: { [string]: string }
 local KEYS = { "1", "2", "3", "4", "5" }
 
 type Key = {
@@ -145,13 +152,19 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 			AnchorPoint = Vector2.new(0, 0),
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = P.Ink,
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = 0.45,
 			ZIndex = 4,
 		})
-		local wait = label(cap, "", 34, P.Cream, { font = Ui.Wide, z = 5 })
+		local wait = label(
+			cap,
+			"",
+			26,
+			P.Cream,
+			{ font = Ui.Wide, z = 5, pos = UDim2.new(0, 0, 1, -34), size = UDim2.new(1, -10, 0, 32), align = "right" }
+		)
 		label(
 			b,
-			string.upper(ev.name):gsub(" ZONE", ""),
+			SHORT[id],
 			18,
 			P.ChocolateDark,
 			{ font = Ui.Display, pos = UDim2.fromOffset(-6, 108), size = UDim2.new(1, 12, 0, 22) }
@@ -255,7 +268,7 @@ function DirectorView.update(d: { [string]: any })
 			local wait = math.ceil(ev.readyIn or 0)
 			local lit = wait <= 0 and (d.energy or 0) >= (ev.cost or 0)
 			k.wait.Text = if wait > 0 then tostring(wait) else ""
-			k.icon.TextTransparency = if wait > 0 then 0.7 else 0
+			k.icon.TextTransparency = if wait > 0 then 0.45 else 0
 			k.shade.Visible = not lit
 			k.cost.Text = tostring(ev.cost)
 			if lit and k.lit == false then

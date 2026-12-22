@@ -463,7 +463,7 @@ function Panels.init(send: (action: string, payload: any?) -> ())
 	Screen.onLayout(function()
 		local v = Screen.viewport()
 		fit.Scale =
-			math.min(Screen.scale() * 0.98, (v.X - 30) / 1216, (v.Y - (if Screen.compact() then 14 else 120)) / 722)
+			math.min(Screen.scale() * 1.08, (v.X - 30) / 1216, (v.Y - (if Screen.compact() then 14 else 84)) / 722)
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or openId == nil then

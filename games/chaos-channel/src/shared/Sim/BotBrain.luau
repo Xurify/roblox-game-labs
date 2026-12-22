@@ -148,7 +148,8 @@ function BotBrain.decide(cfg: BrainCfg, me: Me, world: World): Intent
 
 	-- 1. Stagehands (rookie fodder) amble around and swing back weakly.
 	if me.role == "stagehand" then
-		if enemy and enemyDist <= cfg.meleeRange then
+		-- a newcomer gets the first swing: no bonks back until the show has settled or they start it
+		if enemy and enemyDist <= cfg.meleeRange and (world.t > 16 or me.sinceDamaged < 2) then
 			intent.attack = "melee"
 			intent.targetId = enemy.id
 		end

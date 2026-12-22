@@ -65,6 +65,12 @@ local function trunkLid(): B
 	b:box(V3(0.7, 0.6, 0.22), 0.08, CF(0, 0.02, -2.6), P.Cream)
 	return b
 end
+-- both halves together, for the interface
+local function prizeTrunk(): B
+	local b = trunk()
+	b:add(trunkLid(), CF(0, 1.8, 1.27))
+	return b
+end
 -- glittering heap seen when the lid is up
 local function loot(): B
 	local b = Mesh.new()
@@ -261,6 +267,7 @@ end
 LiveMeshes.jobs = {
 	Trunk = build(trunk, 0.75),
 	TrunkLid = build(trunkLid, 0.8),
+	PrizeTrunk = build(prizeTrunk, 0.75),
 	Loot = build(loot, 0.9),
 	Peel = build(peel, 0.8),
 	Rock = build(rock, 0.7, 50),
