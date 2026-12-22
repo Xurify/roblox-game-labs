@@ -58,6 +58,8 @@ Measured by drivers on a hidden Studio at 1600 x 900, with other work on the mac
 | One Spark: number on the slate = number from the server | 5 = 5, 2 = 2, 1 = 1 |
 | Ranked: won 5 to 4, rating 1000 to 1016 | the card matches the server |
 | Ranked: Again to a new fight | 4.57 s and 4.51 s |
+| Loading on a starved machine (eight Studios at once) | 34 s to control; the curtain never waits longer than 28 s for scenery |
+| Storm Leviathan, mutation, ranked start in one run | no script errors, 3,568 parts, 25 per second under that load |
 | Frames | 57 to 61 per second when the machine is free, 5 to 32 when several Studios run at once |
 
 ## 5. Sound
@@ -73,5 +75,5 @@ Every action has a voice of glazed ceramic, built from Roblox's own sounds. Each
 
 ### Top 3 known gaps
 1. **Not run on this build:** a phone profile and two real clients.
-2. **The mix has not been heard**, and some sounds (voyage, kiln, raid result) have not been triggered by a driver.
+2. **The mix has not been heard**, and some sounds (dash, hop, hover, forge, vortex, voyage, duel won and lost) have not been triggered by a driver.
 3. **Mages are simple built figures**, and the arena's columns are plainer than the town behind them.

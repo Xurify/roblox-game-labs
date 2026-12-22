@@ -62,6 +62,7 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
 ## Status / next
 Playable and checked by drivers on the hidden rig; see REPORT.md for measured numbers. Not checked yet, or weak:
 1. Hearing the mix. The rig counts sounds, it cannot judge them.
-2. The sounds for a voyage, raid result, mutation, forge and thunder have not been triggered by a driver.
+2. The sounds for dash, hop, hover, forge, vortex, voyage and a won or lost duel have not been triggered by a driver. Mutation, thunder, match start and warnings have.
+   Pictures land late on a slow device: always go through `Theme.image` and `Theme.setGlyph`, which drop an answer the label no longer wants.
 3. This build on a phone and with two players.
 4. Arena columns and some paving are plainer than the town.
