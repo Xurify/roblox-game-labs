@@ -24,7 +24,17 @@ local send: (string, any?) -> ()
 -- chart
 local STRIP = 720
 local strip: Frame
-local markers: { [string]: { frame: Frame, dist: TextLabel, icon: ImageLabel, x: number } } = {}
+type Mark = {
+	frame: Frame,
+	dist: TextLabel,
+	icon: ImageLabel,
+	x: number, -- true bearing across the strip, -1 to 1
+	at: number, -- where it may stand
+	shown: number, -- where it is drawn, easing to `at`
+	half: number,
+	minor: boolean,
+}
+local markers: { [string]: Mark } = {}
 local timer: Frame
 local timerIcon: ImageLabel
 local timerText: TextLabel
@@ -172,9 +182,9 @@ local function buildHull()
 	autoTag = Theme.button(root, {
 		plate = "tag",
 		color = C.sky,
-		size = UDim2.fromOffset(208, 50),
+		size = UDim2.fromOffset(248, 60),
 		text = "Autopilot",
-		textSize = 20,
+		textSize = 26,
 		key = "H",
 		props = {
 			Name = "Autopilot",
@@ -607,8 +617,8 @@ function VoyageHud.create(canvas: Frame, hooks: Hooks)
 	end)
 end
 
-local function marker(id: string, icon: string)
-	local m = markers[id]
+local function marker(id: string, icon: string): Mark
+	local m: Mark? = markers[id]
 	if not m then
 		local f = Theme.frame(strip, {
 			Name = id,
@@ -616,7 +626,7 @@ local function marker(id: string, icon: string)
 			Size = UDim2.fromOffset(70, 84),
 			ZIndex = 4,
 		})
-		m = {
+		local new: Mark = {
 			frame = f,
 			icon = Theme.icon(
 				f,
@@ -630,9 +640,14 @@ local function marker(id: string, icon: string)
 				TextXAlignment = Enum.TextXAlignment.Center,
 			}),
 			x = 0,
+			at = 0,
+			shown = 0,
+			half = 25,
+			minor = false,
 		}
-		markers[id] = m
+		markers[id] = new
 		Motion.enter(f, 0.2, 5, 0.5)
+		return new
 	end
 	return m
 end
@@ -652,37 +667,79 @@ local function place(
 	local m = marker(id, icon)
 	local goal = math.clamp(-rel / math.rad(105), -1, 1)
 	m.x += (goal - m.x) * 0.25
-	m.frame.Position = UDim2.new(0.5 + m.x * 0.445, -3, 0, 2)
 	m.dist.Text = tostring(math.floor(math.sqrt(d.X * d.X + d.Z * d.Z) / 5) * 5)
-	m.frame.Visible = true
-	m.dist.Visible = not minor
-	m.icon.Size = if minor then UDim2.fromOffset(30, 30) else UDim2.fromOffset(50, 50)
-	m.icon.Position = UDim2.new(0.5, 0, 0.04, if minor then 10 else 0)
-	m.frame.ZIndex = if minor then 3 else 4
+	m.minor = minor == true
 	seen[id] = true
 end
 
--- two marks on the same bearing: only one of them keeps its number
+-- Marks never sit on each other: the important one stays on its true bearing, the rest slide aside.
+local function rank(id: string): number
+	return if id == "wreck"
+		then 1
+		elseif id == "beacon" then 2
+		elseif id == "tower" then 3
+		elseif id:sub(1, 3) == "foe" then 4
+		else 5
+end
+
 local function untangle(seen: { [string]: boolean })
-	local list = {}
+	local list: { { id: string, m: Mark } } = {}
 	for id in seen do
-		local m = markers[id]
-		if m and m.dist.Visible then
-			table.insert(list, { id = id, m = m })
-		end
+		table.insert(list, { id = id, m = markers[id] })
 	end
-	local function rank(id: string): string
-		return if id == "wreck" then "" else id
-	end
-	table.sort(list, function(a: any, b: any): boolean
-		return rank(a.id) < rank(b.id)
+	table.sort(list, function(a: { id: string, m: Mark }, b: { id: string, m: Mark }): boolean
+		local ra, rb = rank(a.id), rank(b.id)
+		return if ra == rb then a.id < b.id else ra < rb
 	end)
-	for i, a in list do
-		for j = 1, i - 1 do
-			if list[j].m.dist.Visible and math.abs(list[j].m.x - a.m.x) < 0.13 then
-				a.m.dist.Visible = false
-				break
+	local unit = STRIP * 0.445
+	local set: { Mark } = {}
+	for _, it in list do
+		local m = it.m
+		local pinned = math.abs(m.x) > 0.97
+		local px = if m.minor or pinned then 28 else 50
+		m.icon.Size = UDim2.fromOffset(px, px)
+		m.icon.Position = UDim2.new(0.5, 0, 0.04, (50 - px) / 2)
+		m.half = px / 2
+		m.frame.ZIndex = if px < 50 then 3 else 4
+		local function free(x: number): boolean
+			if math.abs(x) > 1.001 then
+				return false
 			end
+			for _, o in set do
+				if math.abs(o.at - x) * unit < math.max(42, o.half + m.half + 5) - 0.5 then
+					return false
+				end
+			end
+			return true
+		end
+		local best: number? = if free(m.x) then m.x else nil
+		if not best then
+			local cost = math.huge
+			for _, o in set do
+				local gap = math.max(42, o.half + m.half + 5) / unit
+				for _, x in { o.at - gap, o.at + gap } do
+					-- the side it is already on is a little cheaper, so it does not flicker across
+					local c = math.abs(x - m.x) + math.abs(x - m.at) * 0.4
+					if c < cost and free(x) then
+						best, cost = x, c
+					end
+				end
+			end
+		end
+		m.frame.Visible = best ~= nil
+		if best then
+			m.at = best
+			m.shown += (best - m.shown) * 0.3
+			m.frame.Position = UDim2.new(0.5 + m.shown * 0.445, -3, 0, 2)
+			-- a number needs more room than its icon
+			local clear = not m.minor and (not pinned or rank(it.id) <= 2)
+			for _, o in set do
+				if o.dist.Visible and math.abs(o.at - m.at) * unit < 60 then
+					clear = false
+				end
+			end
+			m.dist.Visible = clear
+			table.insert(set, m)
 		end
 	end
 end
@@ -813,7 +870,8 @@ function VoyageHud.update(v: any, guns: number)
 		Motion.count(lootNum, lootLast, loot, 0.6, Theme.number)
 		if loot > lootLast then
 			Motion.pop(lootNum, 1.6)
-			Sfx.play("ui_coin")
+			Sfx.play("crate", { vol = 0.8 })
+			Sfx.play("coin")
 		end
 		lootLast = loot
 	end
