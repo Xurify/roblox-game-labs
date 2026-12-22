@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
 local Felt = require(script.Parent.Felt)
+local ClearView = require(Client.House.ClearView)
 local Toy = require(script.Parent.Toy)
 
 local Photo = {}
@@ -109,8 +110,11 @@ function Photo.develop(view: ViewportFrame, shot: any): boolean
 	local model, pair = Toy.model(tostring(shot.k), { skin = shot.s, eyes = true })
 	local tall = 3
 	if model then
+		-- a chair pressed against the wallpaper would lose its back in it
+		local size = model:GetExtentsSize()
+		toy = ClearView.offWalls(toy, math.max(size.X, size.Z) / 2 + 0.2)
 		local spot = CFrame.new(toy) * CFrame.Angles(0, tonumber(shot.y) or 0, 0)
-		tall = model:GetExtentsSize().Y
+		tall = size.Y
 		model.WorldPivot = CFrame.new()
 		model:PivotTo(spot)
 		for _, d in model:GetDescendants() do
