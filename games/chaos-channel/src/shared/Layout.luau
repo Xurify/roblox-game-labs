@@ -60,6 +60,7 @@ Layout.Props = {
 	Donut = Vector3.new(7, 22, 7),
 	Shroom = Vector3.new(4, 15, 4),
 	ShroomSmall = Vector3.new(2.4, 6, 2.4),
+	ShroomGiant = Vector3.new(6, 24, 6),
 	Log = Vector3.new(15, 3.4, 3.6),
 	Moon = Vector3.new(28, 20, 1.6),
 	Reeds = Vector3.new(24, 11, 1.6),
@@ -118,11 +119,13 @@ function Layout.arenaProps(id: string): { Placed }
 	else
 		local rng = Random.new(404)
 		table.insert(out, { kind = "Disco", pos = Vector3.zero, yaw = 0, seed = 1 })
-		ringOf(out, rng, { "Shroom" }, 6, 34, 6, "any", 0)
-		ringOf(out, rng, { "Shroom" }, 10, 76, 12, "any", 0.4)
-		ringOf(out, rng, { "Shroom" }, 16, 132, 18, "any", 0.2)
-		ringOf(out, rng, { "ShroomSmall" }, 12, 50, 12, "any", 0.3)
-		ringOf(out, rng, { "ShroomSmall" }, 22, 110, 26, "any", 0.3)
+		-- a few landmarks, a few middling ones, and small ones huddled at their feet; the rest is open lane
+		ringOf(out, rng, { "Shroom" }, 3, 36, 4, "any", 0.2)
+		ringOf(out, rng, { "ShroomGiant", "Shroom" }, 4, 78, 8, "any", 0.4)
+		ringOf(out, rng, { "Shroom", "ShroomGiant" }, 6, 136, 12, "any", 0.2)
+		ringOf(out, rng, { "ShroomSmall" }, 4, 46, 4, "any", 0.35)
+		ringOf(out, rng, { "ShroomSmall" }, 8, 92, 6, "any", 0.55)
+		ringOf(out, rng, { "ShroomSmall" }, 8, 146, 6, "any", 0.4)
 		ringOf(out, rng, { "Moon", "Reeds" }, 6, 60, 6, "in", 0.4)
 		ringOf(out, rng, { "Reeds", "Moon", "Reeds" }, 9, 104, 8, "in", 0)
 		ringOf(out, rng, { "Reeds", "Moon" }, 10, 152, 6, "in", 0.5)

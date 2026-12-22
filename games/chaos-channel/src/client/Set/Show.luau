@@ -114,8 +114,8 @@ end
 
 Show.EVENT_ICON = {
 	SupplyDrop = "gift-box",
-	LowGravity = "arrow-large-up",
-	GiantSize = "arrow-large-up",
+	LowGravity = "cloud",
+	GiantSize = "dual-arrows-to-corners",
 	MeteorShower = "flame",
 	SuddenDeath = "crosshairs",
 } :: { [string]: string }

@@ -437,6 +437,8 @@ local function damageContestant(victim: Contestant, rawAmount: number, attacker:
 			amount *= Config.Combat.StagehandDamageMult
 		elseif nowSec() - lastHumanAt > 3 then
 			amount *= math.max(heat, 1) * Config.Combat.NoHumansDamageMult
+		elseif attacker.player and not victim.player then
+			amount *= math.max(heat, Config.Combat.StarHeat)
 		else
 			amount *= heat
 		end

@@ -33,6 +33,7 @@ local function put(name: string, cf: CFrame, scale: number?, shadow: boolean?): 
 		return nil
 	end
 	local m = Mesh.place(t, cf, root, scale)
+	m.Name = name
 	m.CastShadow = shadow == true
 	return m
 end
@@ -125,6 +126,8 @@ local function dressProp(inst: Instance)
 		if seed % 2 == 0 then
 			light(root, (foot * CF(0, 7, 0)).Position, Color3.fromRGB(150, 236, 206), 24, 1.1)
 		end
+	elseif kind == "ShroomGiant" then
+		made = put(({ "ShroomA", "ShroomB", "ShroomC" })[seed % 3 + 1], foot, 1.62, true)
 	elseif kind == "ShroomSmall" then
 		made = put(({ "ShroomA", "ShroomB", "ShroomC" })[seed % 3 + 1], foot, 0.34 + (seed % 9) / 40, true)
 	else

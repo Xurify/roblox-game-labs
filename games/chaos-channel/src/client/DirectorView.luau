@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Kit.Icons)
 local Motion = require(script.Parent.Kit.Motion)
 local P = require(script.Parent.Palette)
@@ -21,12 +22,20 @@ local new, label = Ui.new, Ui.label
 local ORDER = { "SupplyDrop", "LowGravity", "GiantSize", "MeteorShower", "SuddenDeath" }
 local COLOR = { P.Mustard, P.Teal, P.Orange, P.Tomato, Color3.fromRGB(150, 36, 40) }
 local SHORT = {
-	SupplyDrop = "SUPPLY DROP",
-	LowGravity = "LOW GRAVITY",
-	GiantSize = "GIANT SIZE",
-	MeteorShower = "METEORS",
-	SuddenDeath = "SUDDEN DEATH",
+	SupplyDrop = "SUPPLY\nDROP",
+	LowGravity = "LOW\nGRAVITY",
+	GiantSize = "GIANT\nSIZE",
+	MeteorShower = "METEOR\nSHOWER",
+	SuddenDeath = "SUDDEN\nDEATH",
 } :: { [string]: string }
+-- what each button does, as a prop off the shelf
+local ART = {
+	SupplyDrop = { "PrizeTrunk", 30, 16, 0 },
+	LowGravity = { "Balloon", 20, 0, 8 },
+	GiantSize = { "Shoe", 60, 14, 0 },
+	MeteorShower = { "Rock", 30, 20, 0 },
+	SuddenDeath = { "Bullseye", 0, 90, 0 },
+} :: { [string]: { any } }
 local KEYS = { "1", "2", "3", "4", "5" }
 
 type Key = {
@@ -34,10 +43,9 @@ type Key = {
 	cap: Frame,
 	glow: UIStroke,
 	shade: Frame,
-	wait: TextLabel,
 	cost: TextLabel,
-	icon: TextLabel,
-	color: Color3,
+	chip: Frame,
+	span: number,
 	lit: boolean?,
 }
 local sendFn: (string, any?) -> () = function(_: string, _: any?) end
@@ -50,6 +58,101 @@ local center = Vector3.zero
 local active = false
 local startedAt = 0
 local energy, shownEnergy = 0, 0
+
+-- Everyone on the floor gets a chalk ring, a rim light and a caption, so the director can find them.
+type Mark = { root: BasePart, rim: Highlight, ring: CylinderHandleAdornment, tag: BillboardGui }
+local marks: { [Model]: Mark } = {}
+local focus, spread = Vector3.zero, 130
+
+local function unmark(model: Model)
+	local m = marks[model]
+	marks[model] = nil
+	if m then
+		m.rim:Destroy()
+		m.ring:Destroy()
+		m.tag:Destroy()
+	end
+end
+
+local function mark(model: Model, root: BasePart)
+	local n = 0
+	for _ in marks do
+		n += 1
+	end
+	local color = P.Stripes[n % #P.Stripes + 1]
+	local rim = Instance.new("Highlight")
+	rim.FillColor = color
+	rim.FillTransparency = 0.72
+	rim.OutlineColor = P.Cream
+	rim.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	rim.Adornee = model
+	rim.Parent = gui
+	local ring = Instance.new("CylinderHandleAdornment")
+	ring.Adornee = root
+	ring.Radius, ring.InnerRadius, ring.Height = 5.4, 4.3, 0.15
+	ring.CFrame = CFrame.new(0, -2.7, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+	ring.Color3 = color
+	ring.AlwaysOnTop = true
+	ring.ZIndex = 1
+	ring.Parent = gui
+	local name = string.upper((model.Name:gsub("^Co%-Star ", "")))
+	local tag = Instance.new("BillboardGui")
+	tag.Adornee = root
+	tag.Size = UDim2.fromOffset(#name * 11 + 24, 26)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
+	tag.AlwaysOnTop = true
+	tag.LightInfluence = 0
+	local pill: Frame =
+		new("Frame", tag, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = P.ChocolateDark, Corner = 7 })
+	new("Frame", pill, { Size = UDim2.new(0, 7, 1, 0), BackgroundColor3 = color, Corner = 3 })
+	label(pill, name, 16, P.Cream, { font = Ui.Display, pos = UDim2.fromOffset(7, 1), size = UDim2.new(1, -7, 1, 0) })
+	tag.Parent = gui
+	marks[model] = { root = root, rim = rim, ring = ring, tag = tag }
+end
+
+local nextScan = 0
+local function follow(dt: number)
+	if os.clock() > nextScan then
+		nextScan = os.clock() + 0.25
+		local folder = Workspace:FindFirstChild("MatchRuntime")
+		for _, model in if folder then folder:GetDescendants() else {} do
+			if model:IsA("Model") and model:GetAttribute("ContestantId") and not marks[model] then
+				local root = model:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") then
+					mark(model, root)
+				end
+			end
+		end
+	end
+	local lo: Vector3, hi: Vector3 = Vector3.new(1e6, 0, 1e6), Vector3.new(-1e6, 0, -1e6)
+	local n = 0
+	for model, m in marks do
+		if model:IsDescendantOf(Workspace) and m.root.Parent then
+			lo = lo:Min(m.root.Position) :: Vector3
+			hi = hi:Max(m.root.Position) :: Vector3
+			n += 1
+		else
+			unmark(model)
+		end
+	end
+	local at, wide = center, 130
+	if n > 0 then
+		at = Vector3.new((lo.X + hi.X) / 2, center.Y, (lo.Z + hi.Z) / 2)
+		wide = math.clamp(math.max((hi.X - lo.X) * 0.62, (hi.Z - lo.Z) * 0.85) + 26, 60, 165)
+	end
+	local k = math.min(1, dt * 0.9)
+	focus = focus:Lerp(at, k)
+	spread += (wide - spread) * k
+end
+
+-- The lighting hoop would cross the whole picture from up here.
+local function clearRig(hide: boolean)
+	for _, d in Workspace:GetDescendants() do
+		if d:IsA("BasePart") and (d.Name == "RigBacklot" or d.Name == "RigMarsh" or d.Name == "Cloud") then
+			d.LocalTransparencyModifier = if hide then 1 else 0
+		end
+	end
+end
 
 local function fire(i: number)
 	local id = ORDER[i]
@@ -129,52 +232,72 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 		local color = COLOR[i]
 		local b: TextButton = new("TextButton", plate, {
 			Name = "Fire" .. id,
-			Position = UDim2.fromOffset(208 + (i - 1) * 150, 12),
-			Size = UDim2.fromOffset(140, 150),
+			Position = UDim2.fromOffset(208 + (i - 1) * 150, 10),
+			Size = UDim2.fromOffset(140, 156),
 		})
-		new("Frame", b, { Size = UDim2.new(1, 0, 0, 106), BackgroundColor3 = P.Ink, Corner = 18, Name = "Well" })
+		new("Frame", b, { Size = UDim2.new(1, 0, 0, 112), BackgroundColor3 = P.Ink, Corner = 18, Name = "Well" })
 		local cap: Frame = new("Frame", b, {
 			Position = UDim2.fromOffset(7, 4),
-			Size = UDim2.new(1, -14, 0, 90),
+			Size = UDim2.new(1, -14, 0, 97),
 			BackgroundColor3 = color,
 			Corner = 14,
 			ZIndex = 2,
 			ClipsDescendants = true,
 		})
 		Ui.wash(cap, 1, 0.76)
-		local glow = Ui.stroke(cap, P.Cream, 3)
-		local dark = i == 1
-		local icon =
-			Icons.make(cap, Show.EVENT_ICON[id] or "circle-star", 50, if dark then P.ChocolateDark else P.Cream)
-		icon.Size = UDim2.fromScale(1, 1)
-		icon.ZIndex = 3
-		local shade: Frame = new("Frame", cap, {
-			AnchorPoint = Vector2.new(0, 0),
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = P.Ink,
+		local glow = Ui.stroke(cap, P.Cream, 4)
+		local halo: Frame = new("Frame", cap, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(84, 84),
+			BackgroundColor3 = P.Light,
 			BackgroundTransparency = 0.45,
+			Corner = 42,
+			ZIndex = 2,
+		})
+		local _ = halo
+		local a = ART[id]
+		local art = Hud.prop(cap, a[1], { yaw = a[2], pitch = a[3], roll = a[4], zoom = 1.12 })
+		if art then
+			art.ZIndex = 3
+		else
+			local icon = Icons.make(cap, Show.EVENT_ICON[id] or "circle-star", 56, P.Cream)
+			icon.Size = UDim2.fromScale(1, 1)
+			icon.ZIndex = 3
+		end
+		-- the shutter comes down when a button is used and rolls up as it cools
+		local shade: Frame = new("Frame", cap, {
+			Size = UDim2.fromScale(1, 0),
+			BackgroundColor3 = P.Ink,
+			BackgroundTransparency = 0.18,
 			ZIndex = 4,
 		})
-		local wait = label(
-			cap,
-			"",
-			26,
-			P.Cream,
-			{ font = Ui.Wide, z = 5, pos = UDim2.new(0, 0, 1, -34), size = UDim2.new(1, -10, 0, 32), align = "right" }
-		)
-		label(
-			b,
-			SHORT[id],
-			18,
-			P.ChocolateDark,
-			{ font = Ui.Display, pos = UDim2.fromOffset(-6, 108), size = UDim2.new(1, 12, 0, 22) }
-		)
+		label(b, SHORT[id], 19, P.ChocolateDark, {
+			font = Ui.Display,
+			pos = UDim2.fromOffset(-4, 115),
+			size = UDim2.new(1, 8, 0, 42),
+			line = 0.86,
+			wrap = true,
+		})
+		local chip: Frame = new("Frame", b, {
+			Name = "Cost",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -12, 0, 9),
+			Size = UDim2.fromOffset(58, 28),
+			BackgroundColor3 = P.ChocolateDark,
+			Corner = 14,
+			ZIndex = 6,
+		})
+		local bolt = Icons.make(chip, "lightning-bolt", 16, P.Mustard)
+		bolt.Position = UDim2.fromOffset(3, 0)
+		bolt.Size = UDim2.new(0, 22, 1, 0)
+		bolt.ZIndex = 7
 		local cost = label(
-			b,
+			chip,
 			tostring(ev.cost),
-			20,
-			P.TomatoDark,
-			{ font = Ui.Wide, pos = UDim2.fromOffset(0, 128), size = UDim2.new(1, 0, 0, 24) }
+			19,
+			P.Cream,
+			{ font = Ui.Wide, z = 7, pos = UDim2.fromOffset(22, 0), size = UDim2.new(1, -28, 1, 0) }
 		)
 		Ui.key(b, KEYS[i], nil, 24, { Position = UDim2.fromOffset(12, 8), ZIndex = 6 })
 		Motion.button(b, {
@@ -189,8 +312,7 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 		b.Activated:Connect(function()
 			fire(i)
 		end)
-		keys[id] =
-			{ root = b, cap = cap, glow = glow, shade = shade, wait = wait, cost = cost, icon = icon, color = color }
+		keys[id] = { root = b, cap = cap, glow = glow, shade = shade, cost = cost, chip = chip, span = 1 }
 	end
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not active then
@@ -207,12 +329,13 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 		end
 		local cam = Workspace.CurrentCamera
 		if cam and cam.CameraType == Enum.CameraType.Scriptable then
-			-- a slow crane move so the show never looks frozen
+			-- a crane shot that keeps everyone still standing in frame, never quite at rest
 			local t = os.clock() - startedAt
-			local a = 0.35 * math.sin(t * 0.09)
+			follow(dt)
 			local rise = 1 - math.exp(-t * 1.4)
-			local eye = center + CFrame.Angles(0, a, 0) * Vector3.new(0, 70 + 92 * rise, 96 + 66 * rise)
-			cam.CFrame = CFrame.lookAt(eye, center + Vector3.new(0, 0, 14))
+			local d = spread * (0.6 + 0.4 * rise)
+			local eye = focus + CFrame.Angles(0, 0.35 * math.sin(t * 0.09), 0) * Vector3.new(0, d * 0.92, d * 1.02)
+			cam.CFrame = CFrame.lookAt(eye, focus + Vector3.new(0, 0, d * 0.13))
 			cam.FieldOfView = 58
 		end
 		shownEnergy += (energy - shownEnergy) * math.min(1, dt * 6)
@@ -242,9 +365,16 @@ function DirectorView.setActive(on: boolean, at: Vector3?)
 	end
 	active = on
 	gui.Enabled = on
+	clearRig(on)
+	if not on then
+		for model in marks do
+			unmark(model)
+		end
+	end
 	local cam = Workspace.CurrentCamera
 	if on then
 		startedAt = os.clock()
+		focus, spread = center, 130
 		if cam then
 			cam.CameraType = Enum.CameraType.Scriptable
 		end
@@ -265,11 +395,13 @@ function DirectorView.update(d: { [string]: any })
 	for _, ev in d.events or {} do
 		local k = keys[ev.id]
 		if k then
-			local wait = math.ceil(ev.readyIn or 0)
-			local lit = wait <= 0 and (d.energy or 0) >= (ev.cost or 0)
-			k.wait.Text = if wait > 0 then tostring(wait) else ""
-			k.icon.TextTransparency = if wait > 0 then 0.45 else 0
-			k.shade.Visible = not lit
+			local wait = ev.readyIn or 0
+			local rich = (d.energy or 0) >= (ev.cost or 0)
+			local lit = wait <= 0 and rich
+			k.span = if wait <= 0 then 1 else math.max(k.span, wait)
+			Motion.tween(k.shade, 0.3, { Size = UDim2.fromScale(1, math.clamp(wait / k.span, 0, 1)) })
+			k.cap.BackgroundTransparency = if rich then 0 else 0.45
+			k.chip.BackgroundColor3 = if rich then P.ChocolateDark else P.TomatoDark
 			k.cost.Text = tostring(ev.cost)
 			if lit and k.lit == false then
 				Motion.pop(k.root, 0.4)

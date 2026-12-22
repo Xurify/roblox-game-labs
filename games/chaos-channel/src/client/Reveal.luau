@@ -22,7 +22,7 @@ local waiting: { any } = {}
 local open = false
 Reveal.onClose = nil :: (() -> ())?
 
-local function rays(parent: Instance, color: Color3): Frame
+local function rays(parent: Instance, color: Color3, loud: boolean): Frame
 	local f: Frame = new("Frame", parent, {
 		Name = "Rays",
 		AnchorPoint = V2(0.5, 0.5),
@@ -38,15 +38,15 @@ local function rays(parent: Instance, color: Color3): Frame
 			Size = off(92, 2100),
 			Rotation = i * 20,
 			BackgroundColor3 = color,
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = if loud then 0 else 0.35,
 		})
 		new("UIGradient", r, {
 			Rotation = 90,
 			Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.32, 0.5),
+				NumberSequenceKeypoint.new(0.32, if loud then 0.25 else 0.5),
 				NumberSequenceKeypoint.new(0.5, 0),
-				NumberSequenceKeypoint.new(0.68, 0.5),
+				NumberSequenceKeypoint.new(0.68, if loud then 0.25 else 0.5),
 				NumberSequenceKeypoint.new(1, 1),
 			}),
 		})
@@ -114,7 +114,24 @@ local function play(d: any)
 	Sound.applause(if grand then 2.4 else 1.2, 0.9)
 	Motion.shake(if grand then 0.7 else 0.4)
 	box:Destroy()
-	local fan = rays(fit, color)
+	-- the studio takes the colour of the prize
+	local night = color:Lerp(Color3.new(0, 0, 0), if mutation then 0.74 else 0.8)
+	dim.BackgroundColor3 = night
+	local fan = rays(fit, color, mutation ~= nil)
+	if mutation then
+		for i, r in { 640, 520, 400 } do
+			local ring: Frame = new("Frame", fit, {
+				Name = "Halo",
+				AnchorPoint = V2(0.5, 0.5),
+				Position = off(700, 400),
+				Size = off(r, r),
+				BackgroundColor3 = color:Lerp(P.Light, i * 0.26),
+				Corner = r / 2,
+				ZIndex = 2,
+			})
+			Motion.enter(ring, 0.08 * i, 2.6, 0.5)
+		end
+	end
 	Motion.enter(fan, 0.1, 2.4, 0.7)
 	local spin = RunService.RenderStepped:Connect(function(dt)
 		fan.Rotation += dt * 14
@@ -156,7 +173,7 @@ local function play(d: any)
 	local tag: Frame = new("Frame", fit, {
 		AnchorPoint = V2(0.5, 0.5),
 		Position = off(700, 92),
-		Size = off(if mutation then 440 else 250, 54),
+		Size = off(if mutation then 470 else 250, 58),
 		BackgroundColor3 = color,
 		Corner = 25,
 		Stroke = { P.ChocolateDark, 4 },
@@ -164,20 +181,22 @@ local function play(d: any)
 	})
 	label(
 		tag,
-		if mutation then `ONE IN {mutation.oneIn} {string.upper(d.rarity)}` else string.upper(d.rarity),
+		if mutation then `MUTATION!  ONE IN {mutation.oneIn}` else string.upper(d.rarity),
 		28,
 		if mutation then mutation.ink elseif d.rarity == "Rare" or d.rarity == "Common" then P.ChocolateDark else P.Cream,
 		{ font = Ui.Display }
 	)
 	Motion.enter(tag, 0.4, 4, 0.45)
 	-- scraps of ticket paper
-	for i = 1, 34 do
+	for i = 1, if mutation then 70 else 34 do
 		local bit: Frame = new("Frame", fit, {
 			AnchorPoint = V2(0.5, 0.5),
 			Position = off(700, 430),
 			Size = off(math.random(12, 22), math.random(8, 14)),
 			Rotation = math.random(0, 360),
-			BackgroundColor3 = P.Stripes[i % #P.Stripes + 1],
+			BackgroundColor3 = if mutation
+				then ({ color, P.Light, color:Lerp(P.Light, 0.5) })[i % 3 + 1]
+				else P.Stripes[i % #P.Stripes + 1],
 			ZIndex = 6,
 		})
 		local a = math.random() * math.pi * 2

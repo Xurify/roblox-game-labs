@@ -266,7 +266,7 @@ function Coach.init()
 		local compact = Screen.compact()
 		fit.Scale = if compact then 0.68 else Screen.scale()
 		root.Size = off(Screen.viewport().X / fit.Scale - 40, 200)
-		root.Position = UDim2.new(0.5, 0, 1, -(if compact then 88 else 124) * (if compact then 1 else fit.Scale))
+		root.Position = UDim2.new(0.5, 0, 1, -(if compact then 104 else 152) * (if compact then 1 else fit.Scale))
 	end)
 	task.spawn(function()
 		while true do

@@ -445,8 +445,8 @@ function Fx.knockout(n: number)
 end
 
 function Fx.init()
-	gui = Screen.layer("Graphics", 20)
-	local bleed = Screen.layer("GraphicsWide", 21, true)
+	gui = Screen.layer("Graphics", 34)
+	local bleed = Screen.layer("GraphicsWide", 35, true)
 	wide = new("Frame", bleed, { Size = scale(1, 1), BackgroundTransparency = 1, Name = "Wide" })
 	root = new("Frame", gui, {
 		Size = scale(1, 1),

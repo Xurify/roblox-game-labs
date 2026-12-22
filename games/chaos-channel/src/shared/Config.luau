@@ -71,6 +71,7 @@ local Config = {
 		GiantSpeedMult = 0.85,
 		SoftLockDegrees = 12,
 		MeleeConeDot = 0.35,
+		StarHeat = 1, -- people hit show-business opponents at full strength from the first bell
 		-- Show Heat: contestant-vs-contestant damage ramps as the episode heats up (studio padding fades)
 		Heat = { startMult = 0.35, endMult = 1.0, rampFrom = 30, rampTo = 360 },
 	},

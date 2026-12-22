@@ -115,7 +115,7 @@ local Wardrobe: Kit.Channel = {
 		end
 
 		-- rail of outfits, unseen ones as silhouettes
-		local rail = Kit.scroll(host, UDim2.new(1, -266, 0, 346), off(266, -5), Vector2.new(118, 160), 10)
+		local rail = Kit.scroll(host, UDim2.new(1, -266, 0, 346), off(266, -5), Vector2.new(129, 164), 10)
 		local n = 0
 		for _, it in list do
 			n += 1
@@ -167,13 +167,23 @@ local Wardrobe: Kit.Channel = {
 		)
 		label(
 			desk,
-			`Mutation within {math.max(1, Config.PityRolls - (p.pity or 0))}`,
+			`Mutation sure by trunk {Config.PityRolls}`,
 			19,
 			P.TomatoDark,
 			{ font = Ui.Strong, pos = off(150, 42), size = off(230, 24), align = "left" }
 		)
 		local pity =
-			Ui.meter(desk, { Position = UDim2.new(1, -186, 0, 26), Size = off(164, 24) }, P.Mustard, P.MustardDark)
+			Ui.meter(desk, { Position = UDim2.new(1, -150, 0, 38), Size = off(130, 28) }, P.Mustard, P.MustardDark)
+		pity.root.BackgroundColor3 = P.CreamDark
+		Ui.stroke(pity.root, P.ChocolateDark, 3)
+		label(
+			desk,
+			"LUCK",
+			17,
+			P.ChocolateDark,
+			{ font = Ui.Display, pos = UDim2.new(1, -150, 0, 12), size = off(130, 22) }
+		)
+		label(pity.root, `{p.pity or 0} / {Config.PityRolls}`, 17, P.ChocolateDark, { font = Ui.Wide, z = 4 })
 		pity.set((p.pity or 0) / Config.PityRolls, true)
 		local free, encore = p.freeCrates or 0, p.encoreCrates or 0
 		local kind = if free > 0 then "Free" elseif encore > 0 then "Encore" else "Wardrobe"
