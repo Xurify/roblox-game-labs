@@ -1946,7 +1946,9 @@ local function broadcastSnapshots()
 			local promptLabel, promptHint, promptPos = closestPromptLabel(spy)
 			local goal = Director.goal(directorContext(), spy, pos)
 			if pos and goal.pos then
-				goal.via = Director.via(directorContext(), pos, Vector3.new(goal.pos[1], goal.pos[2], goal.pos[3]))
+				local to = Vector3.new(goal.pos[1], goal.pos[2], goal.pos[3])
+				goal.via = Director.via(directorContext(), pos, to)
+				goal.path = Director.stairway(directorContext(), pos, to)
 			end
 			local chase = spy.chase
 			local nowClock = os.clock()

@@ -17,6 +17,7 @@ local Tailor = require(script.Parent.Parent.Tailor)
 local P = require(script.Parent.Parent.Palette)
 local Cut = require(script.Parent.Cut)
 local Sounds = require(script.Parent.Sounds)
+local Trail = require(script.Parent.Trail)
 local You = require(script.Parent.You)
 
 local Play = {}
@@ -104,6 +105,7 @@ function Play.create(cb: Callbacks): any
 	local bleed = Screen.layer("Danger", 6, true)
 	local you = You.create(bleed)
 	local pool = You.pool(bleed)
+	local trail = Trail.create(bleed)
 	local world = Screen.layer("Marks", 8, true)
 	local splash = Screen.layer("Splash", 30, true)
 	local all = { gui, bleed, world, splash }
@@ -1153,6 +1155,7 @@ function Play.create(cb: Callbacks): any
 		if not visible then
 			you(dt, P.teal, 0, false)
 			pool(nil, dt)
+			trail(nil, nil, dt)
 			return
 		end
 		local now = os.clock()
@@ -1202,6 +1205,11 @@ function Play.create(cb: Callbacks): any
 		local cam = workspace.CurrentCamera
 		local player = Players.LocalPlayer
 		local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		trail(
+			if s.goal and not s.downed then s.goal.path else nil,
+			if me and me:IsA("BasePart") then me.Position else nil,
+			dt
+		)
 		local gx, gy = math.sin(now * 0.7) * 10, math.sin(now * 0.43) * 3
 		if s.chase and typeof(s.chase.guard) == "Instance" and cam then
 			local r = s.chase.guard:FindFirstChild("HumanoidRootPart")
@@ -1285,7 +1293,7 @@ function Play.create(cb: Callbacks): any
 				local to = UDim2.fromOffset(px, py)
 				mark.Position = if mark.Visible then mark.Position:Lerp(to, math.min(1, dt * 16)) else to
 				local rise = if goalPos then goalPos.Y - me.Position.Y else 0
-				far.Text = (if rise > 6 then "UP  " elseif rise < -6 then "DOWN  " else "")
+				far.Text = (if rise > 6 then "UPSTAIRS  " elseif rise < -6 then "DOWNSTAIRS  " else "")
 					.. math.floor(d * 0.28 + 0.5)
 					.. " m"
 			end

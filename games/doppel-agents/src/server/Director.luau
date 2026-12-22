@@ -11,7 +11,14 @@ local Maps = require(Shared.Sim.Maps)
 
 local Director = {}
 
-export type Goal = { kind: string, title: string, detail: string, pos: { number }?, via: { number }? }
+export type Goal = {
+	kind: string,
+	title: string,
+	detail: string,
+	pos: { number }?,
+	via: { number }?,
+	path: { { number } }?,
+}
 -- The live round, handed over by GameService each call.
 export type Context = {
 	def: Maps.MapDef,
@@ -191,6 +198,29 @@ function Director.via(ctx: Context, from: Vector3, to: Vector3): { number }?
 		end
 	end
 	return nil
+end
+
+-- The whole way there when it crosses to another floor: the client prints footsteps along it.
+function Director.stairway(ctx: Context, from: Vector3, to: Vector3): { { number } }?
+	if math.abs(to.Y - from.Y) < 6 then
+		return nil
+	end
+	local a = Maps.roomAt(ctx.def, from.X, from.Y - 3, from.Z)
+	local b = Maps.roomAt(ctx.def, to.X, to.Y - 3, to.Z)
+	local nav = ctx.crowd.nav
+	local ra, rb = if a then nav.roomById[a.id] else nil, if b then nav.roomById[b.id] else nil
+	if not ra or not rb then
+		return nil
+	end
+	local path: { { number } } = {}
+	local first = nav.nodes[ra.center]
+	table.insert(path, { first.x, first.y, first.z })
+	for _, index in Maps.navPath(nav :: any, ra.center, rb.center) do
+		local node = nav.nodes[index]
+		table.insert(path, { node.x, node.y, node.z })
+	end
+	table.insert(path, { to.X, to.Y - 3, to.Z })
+	return path
 end
 
 -- Guards --------------------------------------------------------------------
