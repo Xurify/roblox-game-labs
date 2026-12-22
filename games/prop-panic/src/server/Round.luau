@@ -878,6 +878,17 @@ function Round.toggleLock(a: Actor, want: boolean?): boolean
 	end
 	local target = if type(want) == "boolean" then want else not a.locked
 	Actors.setLocked(a, target)
+	local map, model = Round.map, a.model
+	if target and map and model and a.player then
+		local _, _, root = Actors.character(a)
+		if root then
+			local size = model:GetExtentsSize()
+			local to = World.settle(map, root.Position, math.max(size.X, size.Z) / 2)
+			if (to - root.Position).Magnitude > 0.05 then
+				root.CFrame += to - root.Position
+			end
+		end
+	end
 	return true
 end
 

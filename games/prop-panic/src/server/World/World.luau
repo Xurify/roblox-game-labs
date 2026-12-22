@@ -576,6 +576,26 @@ function World.roomOf(map: MapData, pos: Vector3): number?
 	return nil
 end
 
+-- A frozen toy settles just in front of the wallpaper instead of halfway through it.
+-- Doorways stay as they are.
+function World.settle(map: MapData, pos: Vector3, half: number): Vector3
+	local i = World.roomOf(map, pos)
+	if i == nil then
+		return pos
+	end
+	local room = map.rooms[i]
+	local air = half + 0.6
+	local x = math.clamp(pos.X, room.min.X + air, room.max.X - air)
+	local z = math.clamp(pos.Z, room.min.Z + air, room.max.Z - air)
+	if math.abs(pos.Z - room.center.Z) < DOOR / 2 then
+		x = pos.X
+	end
+	if math.abs(pos.X - room.center.X) < DOOR / 2 then
+		z = pos.Z
+	end
+	return Vector3.new(x, pos.Y, z)
+end
+
 local function nearestNode(map: MapData, pos: Vector3): number
 	local best, bestD = 1, math.huge
 	for i, n in map.nodes do
