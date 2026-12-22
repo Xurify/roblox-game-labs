@@ -1,57 +1,74 @@
 --!strict
--- World: builds the snowbound line, the five-car train, the stop platform and the depot
--- from engine primitives. The train never moves: the client scrolls scenery past it.
+-- World: colliders, prompts and the few server-driven lights. Everything the player sees is sculpted on
+-- the client from shared/Layout; parts tagged "Hull" here are plain solids the client hides.
+-- The train itself never moves. The client scrolls the night past the windows.
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
-local ServerStorage = game:GetService("ServerStorage")
-local Workspace = game:GetService("Workspace")
+local PhysicsService = game:GetService("PhysicsService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local _shared = ReplicatedStorage:WaitForChild("Shared", 10)
+local Layout = require(ReplicatedStorage.Shared.Layout)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+export type Car = { index: number, x: number, model: Model, door: Part, spots: { Vector3 } }
 
 local World = {}
-
-export type Car = { index: number, x: number, model: Model, door: BasePart, spots: { Vector3 } }
-
-World.CarLength = 24
-World.CarPitch = 28
-World.FloorY = 4
-World.HalfWidth = 7
-World.PlatformZ = 17
-
+World.FloorY = Layout.FloorY
+World.HalfWidth = Layout.HalfWidth
+World.PlatformZ = Layout.PlatformZ
 World.cars = {} :: { Car }
-World.prompts = {} :: { [string]: { ProximityPrompt } }
+World.prompts = {} :: { [string]: ProximityPrompt }
+World.coalPile = nil :: Part?
+World.repairGlow = nil :: Part?
+World.brakeGlow = nil :: Part?
+World.fireGlow = nil :: PointLight?
+World.cabinShelf = nil :: Folder?
+World.brigCenter = Layout.Brig
 World.platform = nil :: Folder?
 World.depotProps = nil :: Folder?
+World.stopProps = nil :: Folder?
+World.switchLever = nil :: Part?
 World.clueFolder = nil :: Folder?
 World.botFolder = nil :: Folder?
-World.cabinShelf = nil :: Folder?
-World.stationSign = nil :: TextLabel?
-World.switchLever = nil :: BasePart?
-World.repairGlow = nil :: BasePart?
-World.brakeGlow = nil :: BasePart?
-World.fireGlow = nil :: PointLight?
-World.coalPile = nil :: BasePart?
-World.brigCenter = Vector3.new(76, 6, 0)
-World.spawn = nil :: SpawnLocation?
 
-local root: Folder
+local F = Layout.FloorY
+local W = Layout.HalfWidth
+local L = Layout.CarLength
+local rootFolder: Folder? = nil
 
-local function carX(i: number): number
-	return (i - 3) * World.CarPitch
-end
-World.carX = carX
-
-local function part(props: { [string]: any }): Part
+-- An invisible-to-players solid. The camera still collides with it, which keeps the view inside the car.
+local function solid(name: string, parent: Instance, size: Vector3, at: Vector3, tint: Color3?): Part
 	local p = Instance.new("Part")
+	p.Name = name
 	p.Anchored = true
+	p.Size = size
+	p.Position = at
+	p.Color = tint or Color3.fromRGB(58, 34, 28)
+	p.Material = Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
-	for k, v in props do
-		if k ~= "Parent" then
-			(p :: any)[k] = v
-		end
-	end
-	p.Parent = props.Parent
+	p.CastShadow = false
+	p.Parent = parent
+	CollectionService:AddTag(p, "Hull")
 	return p
 end
-World.part = part
+
+-- A wall players and bots cannot cross, and the camera ignores.
+local function fence(parent: Instance, size: Vector3, at: Vector3): Part
+	local p = solid("Fence", parent, size, at)
+	p.Transparency = 1
+	p.CanQuery = false
+	return p
+end
+
+local function marker(name: string, parent: Instance, size: Vector3, at: Vector3): Part
+	local p = solid(name, parent, size, at)
+	p.Transparency = 1
+	p.CanCollide = false
+	p.CanQuery = false
+	return p
+end
 
 local function prompt(
 	parent: BasePart,
@@ -59,838 +76,357 @@ local function prompt(
 	action: string,
 	object: string,
 	hold: number,
-	dist: number?
+	reach: number
 ): ProximityPrompt
 	local pp = Instance.new("ProximityPrompt")
+	pp.Name = "Prompt"
+	pp.Style = Enum.ProximityPromptStyle.Custom
 	pp.ActionText = action
 	pp.ObjectText = object
 	pp.HoldDuration = hold
-	pp.MaxActivationDistance = dist or 10
+	pp.MaxActivationDistance = reach
 	pp.RequiresLineOfSight = false
-	pp.Style = Enum.ProximityPromptStyle.Default
 	pp.KeyboardKeyCode = Enum.KeyCode.E
 	pp.GamepadKeyCode = Enum.KeyCode.ButtonX
 	pp:SetAttribute("Kind", kind)
 	pp.Parent = parent
-	World.prompts[kind] = World.prompts[kind] or {}
-	table.insert(World.prompts[kind], pp)
+	World.prompts[kind] = pp
 	return pp
 end
-World.prompt = prompt
 
-local function label(parent: BasePart, text: string, color: Color3, offsetY: number): BillboardGui
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(220, 44)
-	bb.StudsOffset = Vector3.new(0, offsetY, 0)
-	bb.AlwaysOnTop = false
-	bb.MaxDistance = 60
-	bb.LightInfluence = 0
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Text = text
-	t.TextColor3 = color
-	t.TextStrokeTransparency = 0.3
-	t.Font = Enum.Font.FredokaOne
-	t.TextScaled = true
-	t.Parent = bb
-	bb.Parent = parent
-	return bb
-end
-World.label = label
+-- seconds of work, tuned so a job is one satisfying burst rather than a wait
+local HOLD: { [string]: number } = {
+	Shovel = 0.9,
+	Repair = 4,
+	Cook = 2,
+	Stoke = 1.6,
+	FixBrakes = 2.6,
+	GatherCoal = 1.8,
+	GatherMeat = 1.8,
+	Search = 1.8,
+	ThrowSwitch = 1.6,
+}
 
--- ---------------------------------------------------------------- environment
-
-local function buildEnvironment()
-	local terrain = Workspace.Terrain
-	terrain:Clear()
-	-- snowfield the train sits on
-	terrain:FillBlock(CFrame.new(0, -6, 0), Vector3.new(1024, 12, 1024), Enum.Material.Snow)
-	-- railbed: packed snow strip under the train
-	terrain:FillBlock(CFrame.new(0, -0.5, 0), Vector3.new(1024, 1, 16), Enum.Material.Glacier)
-	-- drifts and hills either side; the scrolling scenery is client-side
-	local rng = Random.new(7)
-	for _ = 1, 40 do
-		local side = if rng:NextNumber() < 0.5 then -1 else 1
-		local z = side * rng:NextNumber(70, 380)
-		local x = rng:NextNumber(-480, 480)
-		terrain:FillBall(Vector3.new(x, -8, z), rng:NextNumber(20, 55), Enum.Material.Snow)
-	end
-	for _ = 1, 8 do
-		local z = -rng:NextNumber(180, 400)
-		terrain:FillBall(Vector3.new(rng:NextNumber(-400, 400), 0, z), rng:NextNumber(40, 80), Enum.Material.Glacier)
-	end
-
-	Lighting.ClockTime = 17.6
-	Lighting.Brightness = 2.2
-	Lighting.Ambient = Color3.fromRGB(70, 82, 110)
-	Lighting.OutdoorAmbient = Color3.fromRGB(120, 135, 165)
-	Lighting.EnvironmentDiffuseScale = 0.6
-	Lighting.EnvironmentSpecularScale = 0.5
-	Lighting.GeographicLatitude = 65
-	for _, c in Lighting:GetChildren() do
-		if c:IsA("Atmosphere") or c:IsA("Sky") or c:IsA("PostEffect") then
-			c:Destroy()
-		end
-	end
-	local atmo = Instance.new("Atmosphere")
-	atmo.Density = 0.34
-	atmo.Offset = 0.1
-	atmo.Color = Color3.fromRGB(198, 214, 235)
-	atmo.Decay = Color3.fromRGB(110, 120, 160)
-	atmo.Glare = 0.4
-	atmo.Haze = 1.6
-	atmo.Parent = Lighting
-	local sky = Instance.new("Sky")
-	sky.StarCount = 4000
-	sky.CelestialBodiesShown = true
-	sky.SunAngularSize = 14
-	sky.Parent = Lighting
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "Grade"
-	cc.TintColor = Color3.fromRGB(235, 242, 255)
-	cc.Saturation = -0.05
-	cc.Contrast = 0.08
-	cc.Parent = Lighting
-	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.6
-	bloom.Size = 30
-	bloom.Threshold = 1.6
-	bloom.Parent = Lighting
+local function job(kind: string, parent: Instance, action: string, object: string): Part
+	local spec = Layout.Jobs[kind]
+	local at = marker(kind, parent, spec.size, spec.at)
+	prompt(at, kind, action, object, HOLD[kind] or 2, spec.reach)
+	return at
 end
 
--- ---------------------------------------------------------------- the train
-
-local WOOD = Color3.fromRGB(96, 58, 40)
-local DARKWOOD = Color3.fromRGB(58, 36, 28)
-local IRON = Color3.fromRGB(46, 48, 56)
-local BRASS = Color3.fromRGB(200, 160, 70)
-local RED = Color3.fromRGB(150, 34, 30)
-
-local function buildCar(i: number): Car
-	local x = carX(i)
-	local L, H, W = World.CarLength, 15, World.HalfWidth
-	local y = World.FloorY
-	local model = Instance.new("Model")
-	model.Name = "Car" .. i
-	local paint = if i == 1 then Color3.fromRGB(52, 58, 72) else RED
-	-- chassis + wheels
-	part({
-		Name = "Chassis",
-		Size = Vector3.new(L + 2, 1.6, W * 2),
-		Position = Vector3.new(x, y - 1.3, 0),
-		Color = IRON,
-		Material = Enum.Material.Metal,
-		Parent = model,
-	})
-	for _, dx in { -L / 2 + 4, L / 2 - 4 } do
-		for _, z in { -W + 1.5, W - 1.5 } do
-			part({
-				Name = "Wheel",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(1, 3.2, 3.2),
-				CFrame = CFrame.new(x + dx, y - 2.4, z) * CFrame.Angles(0, math.rad(90), 0),
-				Color = IRON,
-				Material = Enum.Material.DiamondPlate,
-				Parent = model,
-			})
-		end
-	end
-	-- floor
-	part({
-		Name = "Floor",
-		Size = Vector3.new(L, 1, W * 2),
-		Position = Vector3.new(x, y - 0.5, 0),
-		Color = DARKWOOD,
-		Material = Enum.Material.WoodPlanks,
-		Parent = model,
-	})
-	-- back wall (z = -W) with windows
-	local segs = 4
-	for s = 0, segs - 1 do
-		local sx = x - L / 2 + (s + 0.5) * (L / segs)
-		part({
-			Name = "WallLow",
-			Size = Vector3.new(L / segs, 4, 0.8),
-			Position = Vector3.new(sx, y + 2, -W),
-			Color = paint,
-			Material = Enum.Material.WoodPlanks,
-			Parent = model,
-		})
-		part({
-			Name = "Window",
-			Size = Vector3.new(L / segs - 1.2, 8, 0.3),
-			Position = Vector3.new(sx, y + 8, -W),
-			Color = Color3.fromRGB(190, 220, 240),
-			Material = Enum.Material.Glass,
-			Transparency = 0.55,
-			CastShadow = false,
-			Parent = model,
-		})
-		part({
-			Name = "WallHigh",
-			Size = Vector3.new(L / segs, 3, 0.8),
-			Position = Vector3.new(sx, y + 13.5, -W),
-			Color = paint,
-			Material = Enum.Material.WoodPlanks,
-			Parent = model,
-		})
-	end
-	-- front wall (z = +W) with a side door in the middle
-	local doorW = 6
-	local sideLen = (L - doorW) / 2
-	for _, sgn in { -1, 1 } do
-		local sx = x + sgn * (doorW / 2 + sideLen / 2)
-		part({
-			Name = "WallLow",
-			Size = Vector3.new(sideLen, 4, 0.8),
-			Position = Vector3.new(sx, y + 2, W),
-			Color = paint,
-			Material = Enum.Material.WoodPlanks,
-			Parent = model,
-		})
-		part({
-			Name = "Window",
-			Size = Vector3.new(sideLen - 1.2, 8, 0.3),
-			Position = Vector3.new(sx, y + 8, W),
-			Color = Color3.fromRGB(190, 220, 240),
-			Material = Enum.Material.Glass,
-			Transparency = 0.55,
-			CastShadow = false,
-			Parent = model,
-		})
-		part({
-			Name = "WallHigh",
-			Size = Vector3.new(sideLen, 3, 0.8),
-			Position = Vector3.new(sx, y + 13.5, W),
-			Color = paint,
-			Material = Enum.Material.WoodPlanks,
-			Parent = model,
-		})
-	end
-	part({
-		Name = "Lintel",
-		Size = Vector3.new(doorW, 3, 0.8),
-		Position = Vector3.new(x, y + 13.5, W),
-		Color = paint,
-		Material = Enum.Material.WoodPlanks,
-		Parent = model,
-	})
-	local door = part({
-		Name = "Door",
-		Size = Vector3.new(doorW, 12, 0.6),
-		Position = Vector3.new(x, y + 6, W),
-		Color = DARKWOOD,
-		Material = Enum.Material.Wood,
-		Parent = model,
-	})
-	-- end walls with a gangway opening (except the loco nose, which is closed)
-	for _, sgn in { -1, 1 } do
-		local ex = x + sgn * L / 2
-		if i == 1 and sgn == -1 then
-			part({
-				Name = "Nose",
-				Size = Vector3.new(0.8, H, W * 2),
-				Position = Vector3.new(ex, y + H / 2, 0),
-				Color = paint,
-				Material = Enum.Material.Metal,
-				Parent = model,
-			})
-		else
-			for _, zs in { -1, 1 } do
-				part({
-					Name = "EndWall",
-					Size = Vector3.new(0.8, H, W - 3),
-					Position = Vector3.new(ex, y + H / 2, zs * (3 + (W - 3) / 2)),
-					Color = paint,
-					Material = Enum.Material.WoodPlanks,
-					Parent = model,
-				})
-			end
-			part({
-				Name = "EndLintel",
-				Size = Vector3.new(0.8, 2, 6),
-				Position = Vector3.new(ex, y + H - 1, 0),
-				Color = paint,
-				Material = Enum.Material.WoodPlanks,
-				Transparency = 0.35,
-				Parent = model,
-			})
-		end
-	end
-	-- gangway plate to the next car
-	if i < 5 then
-		part({
-			Name = "Gangway",
-			Size = Vector3.new(World.CarPitch - L + 0.4, 0.6, 6),
-			Position = Vector3.new(x + World.CarPitch / 2, y - 0.3, 0),
-			Color = IRON,
-			Material = Enum.Material.DiamondPlate,
-			Parent = model,
-		})
-		for _, zs in { -1, 1 } do
-			part({
-				Name = "Bellows",
-				Size = Vector3.new(World.CarPitch - L, H - 1, 0.4),
-				Position = Vector3.new(x + World.CarPitch / 2, y + (H - 1) / 2, zs * 3.2),
-				Color = Color3.fromRGB(30, 30, 30),
-				Material = Enum.Material.Fabric,
-				Parent = model,
-			})
-		end
-		part({
-			Name = "BellowsTop",
-			Size = Vector3.new(World.CarPitch - L, 0.4, 6.6),
-			Position = Vector3.new(x + World.CarPitch / 2, y + H - 1, 0),
-			Color = Color3.fromRGB(30, 30, 30),
-			Material = Enum.Material.Fabric,
-			Parent = model,
-		})
-	end
-	-- translucent snow-dusted roof so the camera stays outside-in friendly
-	local roof = part({
-		Name = "Roof",
-		Size = Vector3.new(L + 1, 0.6, W * 2 + 1.4),
-		Position = Vector3.new(x, y + H + 0.3, 0),
-		Color = Color3.fromRGB(235, 242, 250),
-		Material = Enum.Material.Snow,
-		Transparency = 0.82,
-		CanCollide = false,
-		CanQuery = false,
-		CastShadow = false,
-		Parent = model,
-	})
-	roof:SetAttribute("Roof", true)
-	-- interior lamp
-	local lamp = part({
-		Name = "Lamp",
-		Size = Vector3.new(1.2, 0.8, 1.2),
-		Position = Vector3.new(x, y + H - 1.2, 0),
-		Color = BRASS,
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-		Parent = model,
-	})
-	local pl = Instance.new("PointLight")
-	pl.Color = Color3.fromRGB(255, 196, 130)
-	pl.Range = 22
-	pl.Brightness = 1.4
-	pl.Shadows = true
-	pl.Parent = lamp
-	-- sweep station (a gauge every car has)
-	local gauge = part({
-		Name = "Gauge",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.4, 2.2, 2.2),
-		CFrame = CFrame.new(x + 6, y + 5, -W + 0.7) * CFrame.Angles(0, math.rad(90), 0),
-		Color = BRASS,
-		Material = Enum.Material.Metal,
-		Parent = model,
-	})
-	prompt(gauge, "Patrol", "Sweep & check gauges", World.carName(i), 3)
-
-	model.Parent = root
-	local spots = {
-		Vector3.new(x - 7, y + 3, -3),
-		Vector3.new(x + 7, y + 3, 3),
-		Vector3.new(x, y + 3, 0),
-		Vector3.new(x - 4, y + 3, 3.5),
-		Vector3.new(x + 4, y + 3, -3.5),
-	}
-	return { index = i, x = x, model = model, door = door, spots = spots }
+function World.carX(i: number): number
+	return Layout.carX(i)
 end
 
 function World.carName(i: number): string
-	return ({ "Locomotive", "Tender", "Galley", "Bunk Car", "Caboose", "Platform" })[i] or "Train"
+	return Net.CarNames[i] or "Platform"
 end
 
-local function buildProps()
-	local y = World.FloorY
-	local W = World.HalfWidth
-	-- 1 Locomotive: boiler + firebox, coal chute, engine panel
-	local c1 = World.cars[1].model
-	local x1 = carX(1)
-	part({
-		Name = "Boiler",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(8, 8, 8),
-		CFrame = CFrame.new(x1 - 8, y + 4.5, 0),
-		Color = IRON,
-		Material = Enum.Material.Metal,
-		Parent = c1,
-	})
-	local firebox = part({
-		Name = "Firebox",
-		Size = Vector3.new(1, 3, 4),
-		Position = Vector3.new(x1 - 3.6, y + 2, 0),
-		Color = Color3.fromRGB(255, 120, 40),
-		Material = Enum.Material.Neon,
-		Parent = c1,
-	})
-	local fl = Instance.new("PointLight")
-	fl.Color = Color3.fromRGB(255, 140, 60)
-	fl.Range = 18
-	fl.Brightness = 3
-	fl.Parent = firebox
-	World.fireGlow = fl
-	local fire = Instance.new("Fire")
-	fire.Size = 4
-	fire.Heat = 6
-	fire.Color = Color3.fromRGB(255, 120, 40)
-	fire.SecondaryColor = Color3.fromRGB(255, 220, 90)
-	fire.Parent = firebox
-	local chute = part({
-		Name = "CoalChute",
-		Size = Vector3.new(4, 2.2, 4),
-		Position = Vector3.new(x1 + 2, y + 1.1, -4),
-		Color = Color3.fromRGB(25, 25, 28),
-		Material = Enum.Material.Slate,
-		Parent = c1,
-	})
-	World.coalPile = chute
-	prompt(chute, "Shovel", "Shovel coal", "Firebox", 1.2, 12)
-	label(chute, "SHOVEL COAL", Color3.fromRGB(255, 210, 120), 3.5)
-	local panel = part({
-		Name = "EnginePanel",
-		Size = Vector3.new(4, 4, 0.6),
-		Position = Vector3.new(x1 - 1, y + 3, W - 0.8),
-		Color = BRASS,
-		Material = Enum.Material.Metal,
-		Parent = c1,
-	})
-	prompt(panel, "Repair", "Repair engine", "Engine valves", 6, 10)
-	World.repairGlow = panel
-
-	-- 2 Tender: coal bunker that shows the coal stock
-	local c2 = World.cars[2].model
-	local x2 = carX(2)
-	local bunker = part({
-		Name = "Bunker",
-		Size = Vector3.new(16, 3, 5),
-		Position = Vector3.new(x2, y + 1.5, -4.3),
-		Color = Color3.fromRGB(22, 22, 24),
-		Material = Enum.Material.Slate,
-		Parent = c2,
-	})
-	bunker:SetAttribute("CoalVisual", true)
-	part({
-		Name = "BunkerRim",
-		Size = Vector3.new(16.4, 0.6, 5.4),
-		Position = Vector3.new(x2, y + 0.3, -4.3),
-		Color = IRON,
-		Material = Enum.Material.Metal,
-		Parent = c2,
-	})
-
-	-- 3 Galley: stove + table
-	local c3 = World.cars[3].model
-	local x3 = carX(3)
-	local stove = part({
-		Name = "GalleyStove",
-		Size = Vector3.new(5, 3.5, 3),
-		Position = Vector3.new(x3 - 6, y + 1.75, -W + 2),
-		Color = IRON,
-		Material = Enum.Material.Metal,
-		Parent = c3,
-	})
-	part({
-		Name = "StewPot",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(1.6, 2.2, 2.2),
-		CFrame = CFrame.new(x3 - 6, y + 4.3, -W + 2) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(80, 80, 90),
-		Material = Enum.Material.Metal,
-		Parent = c3,
-	})
-	prompt(stove, "Cook", "Cook a meal", "Galley stove", 2.5)
-	part({
-		Name = "Table",
-		Size = Vector3.new(8, 0.5, 3.5),
-		Position = Vector3.new(x3 + 5, y + 2.6, -W + 2.5),
-		Color = WOOD,
-		Material = Enum.Material.Wood,
-		Parent = c3,
-	})
-
-	-- 4 Bunk car: bunks, warm stove, cabin shelf
-	local c4 = World.cars[4].model
-	local x4 = carX(4)
-	for k = 0, 2 do
-		part({
-			Name = "Bunk",
-			Size = Vector3.new(6, 0.6, 3),
-			Position = Vector3.new(x4 - 7 + k * 7, y + 1.5, -W + 2),
-			Color = WOOD,
-			Material = Enum.Material.Wood,
-			Parent = c4,
-		})
-		part({
-			Name = "BunkUpper",
-			Size = Vector3.new(6, 0.6, 3),
-			Position = Vector3.new(x4 - 7 + k * 7, y + 5.5, -W + 2),
-			Color = WOOD,
-			Material = Enum.Material.Wood,
-			Parent = c4,
-		})
-		part({
-			Name = "Blanket",
-			Size = Vector3.new(5.6, 0.3, 2.6),
-			Position = Vector3.new(x4 - 7 + k * 7, y + 2, -W + 2),
-			Color = Color3.fromRGB(70, 90, 140),
-			Material = Enum.Material.Fabric,
-			Parent = c4,
-		})
+local function buildCar(i: number, folder: Folder)
+	local x = Layout.carX(i)
+	local model = Instance.new("Model")
+	model.Name = World.carName(i)
+	model.Parent = folder
+	local half = L / 2
+	local wallY = F + Layout.WallTop / 2
+	solid("Floor", model, Vector3.new(L, 1, W * 2 + 1), Vector3.new(x, F - 0.5, 0))
+	solid("Roof", model, Vector3.new(L, 0.6, W * 2 + 1), Vector3.new(x, F + Layout.RoofTop - 1, 0))
+	solid("WallN", model, Vector3.new(L, Layout.WallTop + 3, 0.5), Vector3.new(x, wallY + 1.5, -W - 0.25))
+	-- platform side, split around the door
+	local d0 = Layout.DoorX - Layout.DoorWidth / 2
+	local d1 = Layout.DoorX + Layout.DoorWidth / 2
+	local a = d0 + half
+	local b = half - d1
+	solid("WallS", model, Vector3.new(a, Layout.WallTop + 3, 0.5), Vector3.new(x - half + a / 2, wallY + 1.5, W + 0.25))
+	solid("WallS", model, Vector3.new(b, Layout.WallTop + 3, 0.5), Vector3.new(x + half - b / 2, wallY + 1.5, W + 0.25))
+	local over = Layout.WallTop + 3 - Layout.DoorHeight
+	solid(
+		"Lintel",
+		model,
+		Vector3.new(Layout.DoorWidth, over, 0.5),
+		Vector3.new(x + Layout.DoorX, F + Layout.DoorHeight + over / 2, W + 0.25)
+	)
+	local door = solid(
+		"Door",
+		model,
+		Vector3.new(Layout.DoorWidth, Layout.DoorHeight, 0.4),
+		Vector3.new(x + Layout.DoorX, F + Layout.DoorHeight / 2, W + 0.25)
+	)
+	door:SetAttribute("Car", i)
+	-- end walls with the gangway opening
+	local side = (W * 2 - Layout.EndDoorWidth) / 2
+	for _, e in { -1, 1 } do
+		if not (i == 1 and e == -1) then
+			local ex = x + e * (half - 0.3)
+			for _, s in { -1, 1 } do
+				solid(
+					"End",
+					model,
+					Vector3.new(0.6, Layout.WallTop + 3, side),
+					Vector3.new(ex, wallY + 1.5, s * (W - side / 2))
+				)
+			end
+			solid(
+				"EndTop",
+				model,
+				Vector3.new(0.6, over, Layout.EndDoorWidth),
+				Vector3.new(ex, F + Layout.DoorHeight + over / 2, 0)
+			)
+		end
 	end
-	local warm = part({
-		Name = "PotBellyStove",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(4, 3, 3),
-		CFrame = CFrame.new(x4 + 8, y + 2, W - 2.2) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = IRON,
-		Material = Enum.Material.Metal,
-		Parent = c4,
-	})
-	prompt(warm, "Stoke", "Stoke the stove", "Bunk car heat", 2)
-	local wl = Instance.new("PointLight")
-	wl.Color = Color3.fromRGB(255, 150, 80)
-	wl.Range = 12
-	wl.Parent = warm
+	if i < 5 then
+		local gx = x + Layout.CarPitch / 2
+		local gl = Layout.CarPitch - L
+		solid("Gangway", model, Vector3.new(gl, 1, 6), Vector3.new(gx, F - 0.5, 0))
+		solid("Gangway", model, Vector3.new(gl, 0.4, 6), Vector3.new(gx, F + Layout.DoorHeight + 0.3, 0))
+		for _, s in { -1, 1 } do
+			solid(
+				"Gangway",
+				model,
+				Vector3.new(gl, 9, 0.4),
+				Vector3.new(gx, F + 4.5, s * (Layout.EndDoorWidth / 2 + 0.2))
+			)
+		end
+	end
+	World.cars[i] = { index = i, x = x, model = model, door = door, spots = Layout.Spots[i] }
+	local clock = marker("WatchClock", model, Vector3.new(1.6, 1.8, 0.8), Layout.watchClock(i))
+	prompt(clock, "Patrol", "Wind the watch clock", World.carName(i), 2, 6)
+end
+
+local function buildCab(model: Model)
+	local x = Layout.carX(1)
+	solid("Backhead", model, Vector3.new(1, 12.6, W * 2), Vector3.new(Layout.CabFrontX - 0.4, F + 6.3, 0))
+	solid("Boiler", model, Vector3.new(38, 13, 11), Vector3.new(-86, F + 5.5, 0))
+	solid("CoalChute", model, Vector3.new(5, 3, 4), Vector3.new(x + 9.4, F + 1.5, -W + 2))
+	local fire = job("Shovel", model, "Shovel coal", "Firebox")
+	World.coalPile = fire
+	local glow = Instance.new("PointLight")
+	glow.Name = "FireGlow"
+	glow.Color = Color3.fromRGB(255, 140, 60)
+	glow.Range = 26
+	glow.Brightness = 3
+	glow.Shadows = true
+	local holder = marker("FireLight", model, Vector3.one, Vector3.new(-63.6, F + 4, 0))
+	glow.Parent = holder
+	World.fireGlow = glow
+	World.repairGlow = job("Repair", model, "Relight and repair", "Engine valves")
+end
+
+local function buildMail(model: Model)
+	local x = Layout.carX(2)
+	local bunker = solid("Bunker", model, Vector3.new(9.6, 5, 5.4), Vector3.new(x - 6.6, F + 2.5, -W + 2.8))
+	bunker:SetAttribute("CoalVisual", true)
+	solid("Racks", model, Vector3.new(9, 9, 2.4), Vector3.new(x + 6.4, F + 4.5, -W + 1.3))
+	solid("Trunks", model, Vector3.new(5, 3.2, 2.8), Vector3.new(x - 6, F + 1.6, W - 1.6))
+end
+
+local function buildDining(model: Model)
+	local x = Layout.carX(3)
+	solid("Range", model, Vector3.new(4.8, 4, 3.2), Vector3.new(x - 7, F + 2, -W + 1.7))
+	solid("Bar", model, Vector3.new(6, 4, 1.8), Vector3.new(x + 7.6, F + 2, -W + 2.6))
+	solid("BarBack", model, Vector3.new(6, 9, 1), Vector3.new(x + 7.6, F + 4.5, -W + 0.6))
+	for _, dx in { -7.6, -0.6 } do
+		solid("Table", model, Vector3.new(3, 3, 4), Vector3.new(x + dx, F + 1.5, W - 2.2))
+	end
+	job("Cook", model, "Cook a hot meal", "Galley range")
+end
+
+local function buildSleeper(model: Model)
+	local x = Layout.carX(4)
+	for _, dx in { -8, -1.4 } do
+		solid("Berth", model, Vector3.new(6.2, 8.4, 3.6), Vector3.new(x + dx, F + 4.2, -W + 1.9))
+	end
+	solid("Stove", model, Vector3.new(2.4, 5, 2.4), Vector3.new(x + 9, F + 2.5, -W + 2.2))
+	job("Stoke", model, "Stoke the stove", "Sleeper stove")
 	local shelf = Instance.new("Folder")
 	shelf.Name = "CabinShelf"
-	shelf.Parent = c4
+	shelf.Parent = model
 	World.cabinShelf = shelf
-	part({
-		Name = "Shelf",
-		Size = Vector3.new(14, 0.4, 1.6),
-		Position = Vector3.new(x4 - 2, y + 8, W - 1.4),
-		Color = WOOD,
-		Material = Enum.Material.Wood,
-		Parent = c4,
-	})
-
-	-- 5 Caboose: brake wheel, rear balcony, brig cage
-	local c5 = World.cars[5].model
-	local x5 = carX(5)
-	local wheel = part({
-		Name = "BrakeWheel",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.5, 3, 3),
-		CFrame = CFrame.new(x5 + 9, y + 4, -3) * CFrame.Angles(0, 0, 0),
-		Color = BRASS,
-		Material = Enum.Material.Metal,
-		Parent = c5,
-	})
-	prompt(wheel, "FixBrakes", "Fix the brakes", "Brake wheel", 3)
-	World.brakeGlow = wheel
-	-- balcony + brig
-	local bx = x5 + World.CarLength / 2 + 6
-	part({
-		Name = "Balcony",
-		Size = Vector3.new(12, 1, W * 2),
-		Position = Vector3.new(bx, y - 0.5, 0),
-		Color = IRON,
-		Material = Enum.Material.DiamondPlate,
-		Parent = c5,
-	})
-	for k = -6, 6, 2 do
-		part({
-			Name = "Bar",
-			Size = Vector3.new(0.4, 10, 0.4),
-			Position = Vector3.new(bx + 6, y + 5, k),
-			Color = IRON,
-			Material = Enum.Material.Metal,
-			Parent = c5,
-		})
-		part({
-			Name = "Bar",
-			Size = Vector3.new(0.4, 10, 0.4),
-			Position = Vector3.new(bx + k * 0.9, y + 5, W),
-			Color = IRON,
-			Material = Enum.Material.Metal,
-			Parent = c5,
-		})
-		part({
-			Name = "Bar",
-			Size = Vector3.new(0.4, 10, 0.4),
-			Position = Vector3.new(bx + k * 0.9, y + 5, -W),
-			Color = IRON,
-			Material = Enum.Material.Metal,
-			Parent = c5,
-		})
-	end
-	part({
-		Name = "BrigGate",
-		Size = Vector3.new(0.4, 10, W * 2),
-		Position = Vector3.new(bx - 6, y + 5, 0),
-		Color = IRON,
-		Material = Enum.Material.ForceField,
-		Transparency = 0.6,
-		Parent = c5,
-	})
-	part({
-		Name = "BrigRoof",
-		Size = Vector3.new(12, 0.4, W * 2),
-		Position = Vector3.new(bx, y + 10, 0),
-		Color = IRON,
-		Material = Enum.Material.Metal,
-		Transparency = 0.5,
-		Parent = c5,
-	})
-	local bsign = part({
-		Name = "BrigSign",
-		Size = Vector3.new(0.2, 0.2, 0.2),
-		Position = Vector3.new(bx, y + 11, 0),
-		Transparency = 1,
-		CanCollide = false,
-		Parent = c5,
-	})
-	label(bsign, "THE BRIG", Color3.fromRGB(255, 120, 110), 1)
-	World.brigCenter = Vector3.new(bx, y + 3, 0)
 end
 
--- ---------------------------------------------------------------- platform (stops only)
-
-local function buildPlatform()
-	local y = World.FloorY
-	local pz = World.PlatformZ
-	local plat = Instance.new("Folder")
-	plat.Name = "Platform"
-	part({
-		Name = "Deck",
-		Size = Vector3.new(150, 1, 16),
-		Position = Vector3.new(0, y - 0.5, pz),
-		Color = Color3.fromRGB(120, 110, 100),
-		Material = Enum.Material.Cobblestone,
-		Parent = plat,
-	})
-	part({
-		Name = "Step",
-		Size = Vector3.new(150, 1, 2.2),
-		Position = Vector3.new(0, y - 0.5, World.HalfWidth + 1.1),
-		Color = Color3.fromRGB(100, 90, 80),
-		Material = Enum.Material.Concrete,
-		Parent = plat,
-	})
-	-- snowy shelter roof + posts
-	for k = -60, 60, 20 do
-		part({
-			Name = "Post",
-			Size = Vector3.new(0.8, 12, 0.8),
-			Position = Vector3.new(k, y + 6, pz + 6),
-			Color = DARKWOOD,
-			Material = Enum.Material.Wood,
-			Parent = plat,
-		})
-		local lampPart = part({
-			Name = "PlatformLamp",
-			Size = Vector3.new(1, 1, 1),
-			Position = Vector3.new(k, y + 10.5, pz + 5),
-			Color = BRASS,
-			Material = Enum.Material.Neon,
-			Parent = plat,
-		})
-		local pl = Instance.new("PointLight")
-		pl.Color = Color3.fromRGB(255, 200, 140)
-		pl.Range = 20
-		pl.Parent = lampPart
+local function buildObservation(model: Model)
+	local x = Layout.carX(5)
+	for _, dx in { -8, -2.4 } do
+		solid("Armchair", model, Vector3.new(3, 3, 3), Vector3.new(x + dx, F + 1.5, -W + 2.4))
 	end
-	part({
-		Name = "Canopy",
-		Size = Vector3.new(150, 0.8, 9),
-		Position = Vector3.new(0, y + 12, pz + 4),
-		Color = Color3.fromRGB(240, 245, 252),
-		Material = Enum.Material.Snow,
-		Parent = plat,
-	})
-	-- station sign
-	local signPost = part({
-		Name = "Sign",
-		Size = Vector3.new(26, 4, 0.6),
-		Position = Vector3.new(0, y + 8, pz + 7.6),
-		Color = Color3.fromRGB(30, 40, 60),
-		Material = Enum.Material.Wood,
-		Parent = plat,
-	})
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Front
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 30
-	sg.LightInfluence = 0
-	local st = Instance.new("TextLabel")
-	st.Size = UDim2.fromScale(1, 1)
-	st.BackgroundTransparency = 1
-	st.TextColor3 = Color3.fromRGB(255, 236, 190)
-	st.Font = Enum.Font.FredokaOne
-	st.TextScaled = true
-	st.Text = "Frostline Depot"
-	st.Parent = sg
-	sg.Parent = signPost
-	-- SurfaceGui faces -Z by default ("Front"); rotate the sign to face the train
-	signPost.CFrame = CFrame.new(signPost.Position) * CFrame.Angles(0, math.rad(180), 0)
-	World.stationSign = st
+	solid("Sofa", model, Vector3.new(7, 2.6, 2.6), Vector3.new(x - 5, F + 1.3, W - 1.8))
+	solid("BrakeStand", model, Vector3.new(1.4, 4, 1.4), Vector3.new(x + 10.6, F + 2, -5.2))
+	World.brakeGlow = job("FixBrakes", model, "Wind the brake wheel", "Hand brake")
+	-- rear balcony, which doubles as the lock-up
+	local bx = Layout.Brig.X
+	solid("BrigFloor", model, Vector3.new(12, 1, W * 2), Vector3.new(bx, F - 0.5, 0))
+	solid("BrigRoof", model, Vector3.new(12, 0.6, W * 2), Vector3.new(bx, F + 12, 0))
+	fence(model, Vector3.new(0.6, 12, W * 2), Vector3.new(bx + 6, F + 6, 0))
+	for _, s in { -1, 1 } do
+		fence(model, Vector3.new(12, 12, 0.6), Vector3.new(bx, F + 6, s * W))
+	end
+	fence(model, Vector3.new(0.6, Layout.DoorHeight, Layout.EndDoorWidth), Vector3.new(x + L / 2 - 0.3, F + 4, 0))
+end
 
-	-- scavenging spots
-	local coal = part({
-		Name = "CoalHeap",
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(9, 5, 9),
-		Position = Vector3.new(-40, y + 0.5, pz + 1),
-		Color = Color3.fromRGB(28, 28, 30),
-		Material = Enum.Material.Slate,
-		Parent = plat,
-	})
-	prompt(coal, "GatherCoal", "Gather coal", "Coal heap", 2.5, 12)
-	label(coal, "COAL", Color3.fromRGB(200, 200, 210), 4)
-	local snare = part({
-		Name = "Snares",
-		Size = Vector3.new(6, 2, 4),
-		Position = Vector3.new(-5, y + 1, pz + 3),
-		Color = WOOD,
-		Material = Enum.Material.WoodPlanks,
-		Parent = plat,
-	})
-	prompt(snare, "GatherMeat", "Check snares", "Hunting snares", 2.5, 12)
-	label(snare, "SNARES", Color3.fromRGB(240, 200, 160), 3)
-	local crates = part({
-		Name = "Crates",
-		Size = Vector3.new(5, 4, 5),
-		Position = Vector3.new(25, y + 2, pz + 2),
-		Color = Color3.fromRGB(140, 100, 60),
-		Material = Enum.Material.WoodPlanks,
-		Parent = plat,
-	})
-	prompt(crates, "Search", "Search crates", "Abandoned freight", 2, 12)
-	label(crates, "CRATES", Color3.fromRGB(240, 220, 170), 3.5)
-	local lever = part({
-		Name = "JunctionLever",
-		Size = Vector3.new(1, 5, 1),
-		Position = Vector3.new(55, y + 2.5, pz),
-		Color = Color3.fromRGB(230, 60, 50),
-		Material = Enum.Material.Metal,
-		Parent = plat,
-	})
-	prompt(lever, "ThrowSwitch", "Throw switch", "Junction lever", 2, 12)
-	label(lever, "JUNCTION", Color3.fromRGB(255, 150, 140), 3.5)
-	World.switchLever = lever
+local function buildPlatform(folder: Folder)
+	local p = Instance.new("Folder")
+	p.Name = "Platform"
+	local x0, x1, z0, z1 = Layout.PlatformX0, Layout.PlatformX1, Layout.PlatformZ0, Layout.PlatformZ1
+	local midX, midZ = (x0 + x1) / 2, (z0 + z1) / 2
+	solid(
+		"Deck",
+		p,
+		Vector3.new(x1 - x0, 1.2, z1 - z0),
+		Vector3.new(midX, F - 0.6, midZ),
+		Color3.fromRGB(150, 160, 190)
+	)
+	fence(p, Vector3.new(x1 - x0, 16, 1), Vector3.new(midX, F + 8, z1 + 0.5))
+	fence(p, Vector3.new(1, 16, z1 - z0 + 20), Vector3.new(x0 - 0.5, F + 8, midZ))
+	fence(p, Vector3.new(1, 16, z1 - z0 + 20), Vector3.new(x1 + 0.5, F + 8, midZ))
+	-- the platform edge stops walkers beyond the train
+	fence(p, Vector3.new(Layout.NoseX - x0, 16, 1), Vector3.new((x0 + Layout.NoseX) / 2, F + 8, z0 - 0.5))
+	fence(p, Vector3.new(38, 16, 1), Vector3.new(-86, F + 8, z0 - 2.6))
+	-- station building, seen from the platform only
+	solid("StationHouse", p, Vector3.new(58, 20, 3), Vector3.new(-52, F + 10, z1 + 1))
+	World.platform = p
+	p.Parent = folder
 
-	-- depot hub props (Depot phase + intermission only)
 	local depot = Instance.new("Folder")
-	depot.Name = "DepotProps"
-	local booths: { { any } } = {
-		{ "Merchant", "Wandering merchant", -60, Color3.fromRGB(120, 80, 160) },
-		{ "Loom", "Coat loom (overnight)", -22, Color3.fromRGB(70, 130, 170) },
-		{ "Bulletin", "Weekly bulletin", 12, Color3.fromRGB(170, 130, 60) },
-		{ "Locker", "Your locker", 40, Color3.fromRGB(60, 140, 90) },
-		{ "SwapPost", "Swap post & trades", 64, Color3.fromRGB(160, 70, 70) },
-	}
-	for _, b in booths do
-		local booth = part({
-			Name = tostring(b[1]),
-			Size = Vector3.new(5, 6, 3),
-			Position = Vector3.new(b[3] :: number, y + 3, pz + 6),
-			Color = b[4] :: Color3,
-			Material = Enum.Material.WoodPlanks,
-			Parent = depot,
-		})
-		label(booth, string.upper(tostring(b[2])), Color3.fromRGB(255, 255, 255), 4.5)
-		prompt(booth, "Menu:" .. tostring(b[1]), "Open", tostring(b[2]), 0, 12)
+	depot.Name = "Depot"
+	depot.Parent = p
+	for _, b in Layout.Booths do
+		local at = marker(b.tab, depot, Vector3.new(4, 5, 3), Vector3.new(b.x, F + 3, Layout.BoothZ))
+		prompt(at, "Menu:" .. b.tab, "Open", b.name, 0, 8)
 	end
-	depot.Parent = plat
 	World.depotProps = depot
-	World.platform = plat
-	plat.Parent = root
+
+	local stop = Instance.new("Folder")
+	stop.Name = "Stop"
+	stop.Parent = p
+	job("GatherCoal", stop, "Load coal", "Coal heap")
+	job("GatherMeat", stop, "Check the snares", "Hunter's snares")
+	job("Search", stop, "Search the freight", "Abandoned freight")
+	World.stopProps = stop
+	World.switchLever = job("ThrowSwitch", stop, "Throw the switch", "Points lever")
 end
 
+-- Shows or hides the platform and picks which props stand on it.
 function World.setPlatform(visible: boolean, stationName: string, depot: boolean, junction: boolean)
-	local plat = World.platform
-	if not plat then
+	local folder = rootFolder
+	local p = World.platform
+	if not folder or not p then
 		return
 	end
-	plat.Parent = if visible then root else ServerStorage
-	if World.stationSign then
-		World.stationSign.Text = stationName
+	p.Parent = if visible then folder else nil
+	if World.depotProps then
+		World.depotProps.Parent = if depot then p else nil
 	end
-	local dp = World.depotProps
-	if dp then
-		dp.Parent = if depot then plat else ServerStorage
+	if World.stopProps then
+		World.stopProps.Parent = if depot then nil else p
 	end
-	local lever = World.switchLever
+	local lever = World.prompts.ThrowSwitch
 	if lever then
-		lever.Transparency = if junction then 0 else 1
-		lever.CanCollide = junction
-		for _, d in lever:GetDescendants() do
-			if d:IsA("ProximityPrompt") or d:IsA("BillboardGui") then
-				d.Enabled = junction
+		lever.Enabled = junction
+	end
+	for _, car in World.cars do
+		car.door.CanCollide = not visible
+		car.door.Transparency = if visible then 1 else 0
+	end
+	workspace:SetAttribute("Station", stationName)
+	workspace:SetAttribute("Depot", depot)
+	workspace:SetAttribute("Junction", junction)
+	workspace:SetAttribute("Platform", visible)
+end
+
+-- 1-5 for a carriage, 6 for the platform, 0 for nowhere.
+function World.carAt(pos: Vector3): number
+	if pos.Y < F - 6 or pos.Y > F + 16 then
+		return 0
+	end
+	if pos.Z > W + 0.4 and pos.Z < Layout.PlatformZ1 + 4 then
+		return 6
+	end
+	if math.abs(pos.Z) <= W + 0.4 then
+		for i = 1, 5 do
+			if math.abs(pos.X - Layout.carX(i)) <= Layout.CarPitch / 2 then
+				return i
 			end
 		end
 	end
-	for _, car in World.cars do
-		car.door.Transparency = if visible then 0.85 else 0
-		car.door.CanCollide = not visible
-	end
-end
-
--- Car index for a world position: 1..5 inside the train, 6 on the platform, 0 elsewhere.
-function World.carAt(pos: Vector3): number
-	if pos.Z > World.HalfWidth + 0.5 then
-		return if pos.Z < World.PlatformZ + 9 then 6 else 0
-	end
-	if math.abs(pos.Z) > World.HalfWidth + 0.5 then
-		return 0
-	end
-	local i = math.floor((pos.X + 3 * World.CarPitch - World.CarPitch / 2) / World.CarPitch + 1)
-	return math.clamp(i, 1, 5)
+	return 0
 end
 
 function World.insideBounds(pos: Vector3, platformOpen: boolean): boolean
-	if pos.Y < World.FloorY - 4 then
+	if pos.Y < F - 3 or pos.Y > F + 22 then
 		return false
 	end
-	local maxZ = if platformOpen then World.PlatformZ + 9 else World.HalfWidth + 0.5
-	return pos.Z > -World.HalfWidth - 0.5 and pos.Z < maxZ and pos.X > carX(1) - 14 and pos.X < carX(5) + 26
+	if platformOpen and pos.Z > W - 0.5 then
+		return pos.X > Layout.PlatformX0 - 4 and pos.X < Layout.PlatformX1 + 4 and pos.Z < Layout.PlatformZ1 + 4
+	end
+	return math.abs(pos.Z) <= W + 0.6 and pos.X > Layout.CabFrontX - 2 and pos.X < Layout.Brig.X + 8
 end
 
-function World.build()
-	local existing = Workspace:FindFirstChild("Frostline")
-	if existing then
-		existing:Destroy()
-	end
-	root = Instance.new("Folder")
-	root.Name = "Frostline"
-	root.Parent = Workspace
-	buildEnvironment()
-	World.cars = {}
-	World.prompts = {}
+-- The nearest carriage aisle, for anyone still on the platform when the train pulls out.
+function World.aboard(pos: Vector3): Vector3
+	local best = Layout.carX(1)
 	for i = 1, 5 do
-		World.cars[i] = buildCar(i)
+		local x = Layout.carX(i)
+		if math.abs(pos.X - x) < math.abs(pos.X - best) then
+			best = x
+		end
 	end
-	buildProps()
-	buildPlatform()
-	local clues = Instance.new("Folder")
-	clues.Name = "Clues"
-	clues.Parent = root
-	World.clueFolder = clues
-	local bots = Instance.new("Folder")
-	bots.Name = "Crew"
-	bots.Parent = root
-	World.botFolder = bots
-	-- spawn beside the glowing coal chute: first action within seconds, no reading needed
-	local sp = Instance.new("SpawnLocation")
-	sp.Name = "CrewSpawn"
-	sp.Anchored = true
-	sp.Size = Vector3.new(6, 0.4, 5)
-	sp.Position = Vector3.new(carX(1) + 6, World.FloorY + 0.2, -2)
-	sp.Transparency = 1
-	sp.CanCollide = false
-	sp.Neutral = true
-	sp.Duration = 0
-	sp.Parent = root
-	World.spawn = sp
-	return root
+	return Vector3.new(best + 5, F + 3, 0)
+end
+
+function World.build(): Folder
+	pcall(function()
+		PhysicsService:RegisterCollisionGroup("Crew")
+		PhysicsService:CollisionGroupSetCollidable("Crew", "Crew", false)
+	end)
+	local folder = Instance.new("Folder")
+	folder.Name = "Frostline"
+	rootFolder = folder
+	for i = 1, 5 do
+		buildCar(i, folder)
+	end
+	buildCab(World.cars[1].model)
+	buildMail(World.cars[2].model)
+	buildDining(World.cars[3].model)
+	buildSleeper(World.cars[4].model)
+	buildObservation(World.cars[5].model)
+	buildPlatform(folder)
+	-- valley floor, far below reach, so nothing ever falls forever
+	local ground =
+		solid("Valley", folder, Vector3.new(900, 2, 500), Vector3.new(0, -3, 0), Color3.fromRGB(120, 140, 190))
+	ground.CastShadow = false
+
+	for _, name in { "Clues", "Bots" } do
+		local f = Instance.new("Folder")
+		f.Name = name
+		f.Parent = folder
+		if name == "Clues" then
+			World.clueFolder = f
+		else
+			World.botFolder = f
+		end
+	end
+
+	local spawnAt = Instance.new("SpawnLocation")
+	spawnAt.Name = "Spawn"
+	spawnAt.Anchored = true
+	spawnAt.CanCollide = false
+	spawnAt.CanQuery = false
+	spawnAt.Transparency = 1
+	spawnAt.Size = Vector3.new(4, 0.4, 4)
+	spawnAt.CFrame = CFrame.new(Layout.Spawn.Position - Vector3.yAxis * 2.8) * Layout.Spawn.Rotation
+	spawnAt.Duration = 0
+	spawnAt.Parent = folder
+
+	Lighting.ClockTime = 0
+	Lighting.Brightness = 1.6
+	Lighting.Ambient = Color3.fromRGB(40, 48, 84)
+	Lighting.OutdoorAmbient = Color3.fromRGB(58, 80, 140)
+	folder.Parent = workspace
+	return folder
 end
 
 function World.root(): Folder
-	return root
+	return rootFolder :: Folder
 end
 
 return World

@@ -3,11 +3,13 @@
 -- Server-authoritative: validates distances, cooldowns, phase, role, ownership and witnesses.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local _shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
 local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.Layout)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Match = require(ReplicatedStorage.Shared.Sim.Match)
 local BotBrain = require(ReplicatedStorage.Shared.Sim.BotBrain)
@@ -53,7 +55,7 @@ local humanSabotages: { [string]: number } = {}
 local bunkerPart: BasePart? = nil
 local bunkerBaseSize = Vector3.new(16, 3, 5)
 local bunkerBaseY = 5.5
-local coalBeacon: Highlight? = nil
+local depotShovels = 0
 local lastPlatformKey = ""
 local hornSentFor = 0
 
@@ -83,8 +85,8 @@ end
 
 local function carSpot(carIndex: number, slot: number): Vector3
 	if carIndex == 6 then
-		local x = -40 + ((slot - 1) % 8) * 12
-		return Vector3.new(x, World.FloorY + 3, World.PlatformZ + 1)
+		local x = -46 + ((slot - 1) % 8) * 11
+		return Vector3.new(x, World.FloorY + 3, World.PlatformZ - 4 + (slot % 3) * 2)
 	end
 	local car = World.cars[math.clamp(carIndex, 1, 5)]
 	if not car then
@@ -103,6 +105,15 @@ local function teleportPlayer(player: Player, pos: Vector3, lookTarget: Vector3?
 		else
 			root.CFrame = CFrame.new(pos)
 		end
+	end
+end
+
+-- Voyages begin on the platform beside the engine; late joiners start in the cab.
+local function placePlayer(player: Player, state: State?)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.CFrame = if not state or state.phase == "Depot" then Layout.Spawn else Layout.Aboard
 	end
 end
 
@@ -154,11 +165,13 @@ local function dressCabinShelf()
 			ornament.Name = "Cabin_" .. player.UserId
 			ornament.Anchored = true
 			ornament.CanCollide = false
-			ornament.Size = Vector3.new(1.2, 1.2, 1.2)
-			local offset = (index - 1) * 2.2 - 5.5
-			ornament.Position = Vector3.new(x4 + offset, World.FloorY + 8.8, World.HalfWidth - 1.4)
+			ornament.CanQuery = false
+			ornament.Shape = Enum.PartType.Ball
+			ornament.Size = Vector3.new(0.9, 0.9, 0.9)
+			local offset = (index - 1) * 1.6 - 9.5
+			ornament.Position = Vector3.new(x4 + offset, World.FloorY + 5.6, World.HalfWidth - 0.7)
 			ornament.Color = Rigs.rgb(cabin.def.rgb)
-			ornament.Material = if cabin.mut then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			ornament.Material = if cabin.mut then Enum.Material.Neon else Enum.Material.Glass
 			ornament.Parent = shelf
 		end
 	end
@@ -171,12 +184,128 @@ local function setupBotRig(member: Member, slot: number)
 	end
 	local spawnPos = carSpot(member.car, slot)
 	local model = Rigs.makeBot(member.name, member.coat, CFrame.new(spawnPos))
-	Rigs.tag(model, member.name, member.coat, nil)
+	Rigs.tag(model, member.id, member.name, member.coat, member.role)
 	model.Parent = botFolder
 	botModels[member.id] = model
 	botTargets[member.id] = spawnPos
 	botLastCar[member.id] = member.car
 	botLastMoveAt[member.id] = 0
+end
+
+-- Which way to go next: along the aisle, through the gangways, and in or out of the nearest open door.
+local function nextStep(from: Vector3, to: Vector3): Vector3
+	local onPlatform = from.Z > World.HalfWidth + 0.5
+	local wantPlatform = to.Z > World.HalfWidth + 0.5
+	local y = from.Y
+	if onPlatform and wantPlatform then
+		return to
+	end
+	if onPlatform or wantPlatform then
+		-- the platform door closest to whichever end of the walk is outside
+		local outside = if onPlatform then from else to
+		local doorX = 0
+		local best = math.huge
+		for i = 1, 5 do
+			local x = World.carX(i) + Layout.DoorX
+			local d = math.abs(outside.X - x)
+			if d < best then
+				best, doorX = d, x
+			end
+		end
+		if onPlatform then
+			if math.abs(from.X - doorX) > 1.4 then
+				return Vector3.new(doorX, y, World.HalfWidth + 3)
+			end
+			return Vector3.new(doorX, y, 0)
+		end
+		if math.abs(from.X - doorX) < 1.4 then
+			return Vector3.new(doorX, y, World.HalfWidth + 4)
+		end
+		if math.abs(from.Z) > 1.2 then
+			return Vector3.new(from.X, y, 0)
+		end
+		return Vector3.new(doorX, y, 0)
+	end
+	if World.carAt(from) == World.carAt(to) then
+		return to
+	end
+	if math.abs(from.Z) > 1.2 then
+		return Vector3.new(from.X, y, 0)
+	end
+	return Vector3.new(to.X, y, 0)
+end
+
+-- Where a bot wants to stand: at the job it is working, otherwise loitering in its carriage.
+local function botGoal(state: State, member: Member, index: number): (Vector3, string?)
+	if state.phase == "Hearing" then
+		local a = index / 8 * 2 * math.pi
+		return Vector3.new(World.carX(3) + math.cos(a) * 7, World.FloorY + 3, math.sin(a) * 2.6), nil
+	end
+	local kind = member.task
+	if kind and state.t >= member.arriveAt - 3 then
+		if kind == "Patrol" and member.car >= 1 and member.car <= 5 then
+			local clock = Layout.watchClock(member.car)
+			return Vector3.new(clock.X, World.FloorY + 3, clock.Z - 2.6), kind
+		end
+		local alias: { [string]: string } = { SabEngine = "Repair", SabBrakes = "FixBrakes", Poison = "Cook" }
+		local spot = Layout.Jobs[alias[kind] or kind]
+		if spot then
+			local rank = 0
+			for i = 1, index - 1 do
+				local other = state.members[i]
+				if other and other.isBot and other.task == kind and other.car == member.car then
+					rank += 1
+				end
+			end
+			local along = if spot.car == 6 then 2.8 else 0
+			return spot.stand + Vector3.new(rank * along, 0, if along == 0 then rank * 2.6 else 0), alias[kind] or kind
+		end
+	end
+	return carSpot(member.car, index), nil
+end
+
+local function walkBot(state: State, member: Member, index: number, hrp: BasePart, humanoid: Humanoid, now: number)
+	local goal, work = botGoal(state, member, index)
+	local model = botModels[member.id]
+	local flat = Vector3.new(goal.X - hrp.Position.X, 0, goal.Z - hrp.Position.Z)
+	local platformOpen = state.phase == "Depot" or state.phase == "Stop" or state.phase == "Hearing"
+	if hrp.Position.Y < World.FloorY - 1 or not World.insideBounds(hrp.Position, platformOpen) then
+		hrp.CFrame = CFrame.new(World.aboard(hrp.Position))
+		return
+	end
+	if flat.Magnitude < 1.8 then
+		if model then
+			Rigs.setWork(model, work)
+		end
+		local face = work and (Layout.Jobs[work] :: any)
+		local look: Vector3? = if face
+			then face.at
+			elseif work == "Patrol" then hrp.Position + Vector3.zAxis
+			elseif state.phase == "Hearing" then Vector3.new(World.carX(3), 0, 0)
+			else nil
+		if look then
+			local dir = Vector3.new(look.X - hrp.Position.X, 0, look.Z - hrp.Position.Z)
+			if dir.Magnitude > 0.2 and hrp.CFrame.LookVector:Dot(dir.Unit) < 0.96 then
+				hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + dir)
+			end
+		end
+		botLastMoveAt[member.id] = now
+		botTargets[member.id] = hrp.Position
+		return
+	end
+	if model then
+		Rigs.setWork(model, nil)
+	end
+	humanoid:MoveTo(nextStep(hrp.Position, goal))
+	-- a bot wedged behind the furniture for a few seconds is set down at its goal
+	local last = botTargets[member.id]
+	if not last or (last - hrp.Position).Magnitude > 1.5 then
+		botTargets[member.id] = hrp.Position
+		botLastMoveAt[member.id] = now
+	elseif now - (botLastMoveAt[member.id] or now) > 3 then
+		hrp.CFrame = CFrame.new(goal)
+		botLastMoveAt[member.id] = now
+	end
 end
 
 local function updateBotRigs(state: State)
@@ -192,7 +321,7 @@ local function updateBotRigs(state: State)
 				local hrp = model.PrimaryPart
 				local humanoid = model:FindFirstChildOfClass("Humanoid")
 				if member.status == "Brig" then
-					local brigPos = World.brigCenter + Vector3.new((index % 3 - 1) * 3, 0, (index % 2 - 0.5) * 3)
+					local brigPos = World.brigCenter + Vector3.new((index % 3 - 1) * 2.4, 0, (index % 2 - 0.5) * 5)
 					if (hrp.Position - brigPos).Magnitude > 6 then
 						hrp.CFrame = CFrame.new(brigPos)
 					end
@@ -202,18 +331,8 @@ local function updateBotRigs(state: State)
 					if (hrp.Position - spiritPos).Magnitude > 14 then
 						hrp.CFrame = CFrame.new(spiritPos)
 					end
-					for _, child in model:GetChildren() do
-						if child:IsA("BasePart") and child ~= hrp then
-							child.Transparency = 0.55
-						end
-					end
 					Rigs.setStatusText(model, "SPIRIT")
 				else
-					for _, child in model:GetChildren() do
-						if child:IsA("BasePart") and child ~= hrp then
-							child.Transparency = 0
-						end
-					end
 					if state.t < member.koUntil then
 						Rigs.setStatusText(model, "KNOCKED OUT")
 					elseif member.mutineer then
@@ -223,21 +342,7 @@ local function updateBotRigs(state: State)
 					end
 
 					if state.t >= member.koUntil and humanoid then
-						local desiredCar = if state.phase == "Hearing" then 3 else member.car
-						local lastCar = botLastCar[member.id]
-						if lastCar ~= desiredCar or not botTargets[member.id] then
-							botLastCar[member.id] = desiredCar
-							botTargets[member.id] = carSpot(desiredCar, index)
-						end
-						local target = botTargets[member.id]
-						if hrp.Position.Y < World.FloorY - 2 then
-							hrp.CFrame = CFrame.new(target)
-						elseif now - (botLastMoveAt[member.id] or 0) > 1.2 then
-							botLastMoveAt[member.id] = now
-							if (hrp.Position - target).Magnitude > 2.5 then
-								humanoid:MoveTo(target)
-							end
-						end
+						walkBot(state, member, index, hrp, humanoid, now)
 					end
 				end
 			end
@@ -255,51 +360,32 @@ local function spawnCluePart(state: State, clue: Clue)
 		return
 	end
 	local offsetX = ((clue.id * 7) % 14) - 7
-	local offsetZ = ((clue.id * 5) % 8) - 4
+	local offsetZ = ((clue.id * 5) % 5) - 2
 	local part = Instance.new("Part")
 	part.Name = "Clue_" .. clue.id
 	part.Anchored = true
 	part.CanCollide = false
-	part.Position = Vector3.new(car.x + offsetX, World.FloorY + 0.35, offsetZ)
-	if clue.kind == "Tread" then
-		part.Size = Vector3.new(1.8, 0.25, 2.6)
-		part.Color = if clue.bonus or state.aurora then Color3.fromRGB(90, 255, 190) else Color3.fromRGB(165, 210, 255)
-		part.Material = Enum.Material.Neon
-	elseif clue.kind == "Fibre" then
-		part.Size = Vector3.new(1.1, 0.5, 1.1)
-		local rgb = Config.CoatRGB[clue.value] or { 1, 1, 1 }
-		part.Color = Rigs.rgb(rgb)
-		part.Material = if clue.bonus or state.aurora then Enum.Material.Neon else Enum.Material.Fabric
-	else
-		part.Shape = Enum.PartType.Ball
-		part.Size = Vector3.new(1.1, 1.1, 1.1)
-		part.Color = Color3.fromRGB(255, 120, 220)
-		part.Material = Enum.Material.Neon
-	end
-	local light = Instance.new("PointLight")
-	light.Color = part.Color
-	light.Range = if clue.bonus or state.aurora then 14 else 7
-	light.Brightness = if clue.bonus or state.aurora then 2.2 else 0.9
-	light.Parent = part
+	part.CanQuery = false
+	part.Transparency = 1
+	part.Size = Vector3.new(2, 1, 2)
+	part.Position = Vector3.new(car.x + offsetX, World.FloorY + 0.5, offsetZ)
+	part:SetAttribute("ClueKind", clue.kind)
+	part:SetAttribute("ClueValue", clue.value)
+	part:SetAttribute("Bonus", clue.bonus or state.aurora)
+	CollectionService:AddTag(part, "Clue")
 	local pp = Instance.new("ProximityPrompt")
-	pp.ActionText = "Inspect clue"
+	pp.Style = Enum.ProximityPromptStyle.Custom
+	pp.ActionText = "Examine"
 	pp.ObjectText = if clue.kind == "Tread"
 		then "Boot prints"
 		elseif clue.kind == "Fibre" then "Coat fibre"
 		else "Residue"
-	pp.HoldDuration = 1.0
+	pp.HoldDuration = 0.8
 	pp.MaxActivationDistance = 10
 	pp.RequiresLineOfSight = false
 	pp:SetAttribute("Kind", "Investigate")
 	pp:SetAttribute("ClueId", clue.id)
 	pp.Parent = part
-	if clue.bonus or state.aurora then
-		local highlight = Instance.new("Highlight")
-		highlight.FillColor = Color3.fromRGB(70, 255, 180)
-		highlight.OutlineColor = Color3.fromRGB(220, 255, 240)
-		highlight.FillTransparency = 0.55
-		highlight.Parent = part
-	end
 	part.Parent = folder
 	clueParts[clue.id] = part
 end
@@ -346,62 +432,16 @@ local function updateWorldVisuals(state: State)
 			Vector3.new(bunker.Position.X, bunkerBaseY - (bunkerBaseSize.Y - height) * 0.5, bunker.Position.Z)
 	end
 
-	-- boiler glow tracks firebox & sabotage state
+	-- boiler glow tracks the firebox; the client reads these to dress the cab
+	local running = Match.engineRunning(state)
 	local fireGlow = World.fireGlow
 	if fireGlow then
-		local lit = Match.engineRunning(state)
-		fireGlow.Brightness = if lit then 1.2 + (state.firebox / 100) * 3 else 0.1
-		fireGlow.Color = if state.engineBroken then Color3.fromRGB(255, 60, 60) else Color3.fromRGB(255, 145, 60)
+		fireGlow.Brightness = if running then 1.6 + (state.firebox / 100) * 2.6 else 0.15
 	end
-
-	-- repair / brake glow pulses when sabotaged
-	local pulse = 0.5 + 0.5 * math.sin(os.clock() * 8)
-	local repairGlow = World.repairGlow
-	if repairGlow then
-		if state.engineBroken then
-			repairGlow.Color = Color3.fromRGB(255, 70 + math.floor(pulse * 80), 60)
-			repairGlow.Material = Enum.Material.Neon
-		else
-			repairGlow.Color = Color3.fromRGB(200, 160, 70)
-			repairGlow.Material = Enum.Material.Metal
-		end
-	end
-	local brakeGlow = World.brakeGlow
-	if brakeGlow then
-		if state.brakesCut then
-			brakeGlow.Color = Color3.fromRGB(255, 70 + math.floor(pulse * 80), 60)
-			brakeGlow.Material = Enum.Material.Neon
-		else
-			brakeGlow.Color = Color3.fromRGB(200, 160, 70)
-			brakeGlow.Material = Enum.Material.Metal
-		end
-	end
-
-	-- cold-open highlight on coal chute while any player hasn't shoveled yet
-	local chute = World.coalPile
-	if chute then
-		local needsBeacon = false
-		for _, player in Players:GetPlayers() do
-			local profile = Profiles.get(player)
-			if profile and not profile.firstShovel then
-				needsBeacon = true
-				break
-			end
-		end
-		if needsBeacon and not coalBeacon then
-			local hl = Instance.new("Highlight")
-			hl.Name = "FirstShovelBeacon"
-			hl.FillColor = Color3.fromRGB(255, 175, 60)
-			hl.OutlineColor = Color3.fromRGB(255, 240, 150)
-			hl.FillTransparency = 0.55
-			hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-			hl.Parent = chute
-			coalBeacon = hl
-		elseif not needsBeacon and coalBeacon then
-			coalBeacon:Destroy()
-			coalBeacon = nil
-		end
-	end
+	workspace:SetAttribute("Firebox", if running then state.firebox else 0)
+	workspace:SetAttribute("Warmth", state.warmth)
+	workspace:SetAttribute("EngineBroken", state.engineBroken)
+	workspace:SetAttribute("BrakesCut", state.brakesCut)
 end
 
 local function processEvents(state: State)
@@ -446,8 +486,7 @@ local function applyPlayerCharacter(player: Player, member: Member?)
 		return
 	end
 	if member then
-		Rigs.dressPlayer(character, member.coat)
-		Rigs.tag(character, member.name, member.coat, member.role)
+		Rigs.tag(character, member.id, member.name, member.coat, member.role)
 	end
 	MetaService.dress(player)
 end
@@ -489,6 +528,7 @@ function MatchService.startVoyage(forceRoute: string?)
 	lastLeg = 1
 	lastPlatformKey = ""
 	hornSentFor = 0
+	depotShovels = 0
 
 	local players = Players:GetPlayers()
 	local humans: { Match.HumanSpec } = {}
@@ -568,11 +608,7 @@ function MatchService.startVoyage(forceRoute: string?)
 		else
 			local player = playerForId(member.id)
 			if player then
-				teleportPlayer(
-					player,
-					Vector3.new(World.carX(1) + 6, World.FloorY + 3, -1),
-					Vector3.new(World.carX(1) + 2, World.FloorY + 3, -4)
-				)
+				placePlayer(player, state)
 				applyPlayerCharacter(player, member)
 			end
 		end
@@ -592,7 +628,7 @@ function MatchService.spawnExtraBot()
 	end
 	local name = "TesterBot_" .. (#extraBots + 1)
 	local model = Rigs.makeBot(name, MatchService.rng.int(1, 4), CFrame.new(World.carX(1) + 4, World.FloorY + 3, 2))
-	Rigs.tag(model, name, 1, "Deckhand")
+	Rigs.tag(model, "extra_" .. name, name, MatchService.rng.int(1, 4), "Passenger")
 	model.Parent = folder
 	table.insert(extraBots, model)
 	Notice:FireAllClients("Toast", `Spawned helper bot {name}.`)
@@ -789,7 +825,7 @@ local function handlePromptTriggered(pp: ProximityPrompt, player: Player)
 		local clueId = tonumber(pp:GetAttribute("ClueId"))
 		if clueId and Match.discover(state, clueId, member.id, MatchService.rng, BotBrain) then
 			MetaService.grantXp(player, Config.Meta.XpClue, "clue")
-			Notice:FireClient(player, "Toast", "Clue logged in your manifest!")
+			Notice:FireClient(player, "Job", "Clue pinned in your casebook", { kind = "Investigate" })
 		end
 		return
 	end
@@ -801,13 +837,23 @@ local function handlePromptTriggered(pp: ProximityPrompt, player: Player)
 	end
 	if kind == "Shovel" then
 		MetaService.firstShovel(player)
+		if state.phase == "Depot" then
+			-- the crew gets the train moving by hand: a full fire means departure
+			depotShovels += 1
+			local need = Config.Pacing.DepartureShovels
+			Notice:FireAllClients("Steam", member.name, { have = math.min(depotShovels, need), need = need })
+			if depotShovels == need then
+				state.phaseEnds = math.min(state.phaseEnds, state.t + 2.4)
+				Notice:FireAllClients("Horn", "Full steam. All aboard!", { depart = true })
+			end
+		end
 	end
 	local count = (humanXpJobs[member.id] or 0) + 1
 	humanXpJobs[member.id] = count
 	if count <= Config.Meta.XpJobCap then
 		MetaService.grantXp(player, Config.Meta.XpJob, Net.JobLabels[kind] or kind)
 	end
-	Notice:FireClient(player, "Toast", `{Net.JobLabels[kind] or kind} complete.`)
+	Notice:FireClient(player, "Job", Net.JobLabels[kind] or kind, { kind = kind })
 end
 
 local function handleAction(player: Player, kind: any, argA: any, argB: any)
@@ -950,11 +996,7 @@ local function onPlayerAdded(player: Player)
 			if member and member.status == "Brig" then
 				teleportPlayer(player, World.brigCenter)
 			else
-				teleportPlayer(
-					player,
-					Vector3.new(World.carX(1) + 6, World.FloorY + 3, -1),
-					Vector3.new(World.carX(1) + 2, World.FloorY + 3, -4)
-				)
+				placePlayer(player, state)
 			end
 		end)
 	end)
@@ -1057,7 +1099,7 @@ function MatchService.init()
 					local character = player.Character
 					local root = character and character:FindFirstChild("HumanoidRootPart")
 					if root and root:IsA("BasePart") and not World.insideBounds(root.Position, platformOpen) then
-						teleportPlayer(player, Vector3.new(World.carX(3), World.FloorY + 3, 0))
+						teleportPlayer(player, World.aboard(root.Position))
 					end
 				end
 

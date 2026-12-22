@@ -32,8 +32,8 @@ local Net = {
 		GatherMeat = "Check snares",
 		Search = "Search crates",
 		ThrowSwitch = "Throw junction switch",
-		Patrol = "Sweep & check gauges",
+		Patrol = "Wind the watch clock",
 	} :: { [string]: string },
-	CarNames = { "Locomotive", "Tender", "Galley", "Bunk Car", "Caboose", "Platform" },
+	CarNames = { "Engine Cab", "Mail Car", "Dining Car", "Sleeper", "Observation Car", "Platform" },
 }
 return Net

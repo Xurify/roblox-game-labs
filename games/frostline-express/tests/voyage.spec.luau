@@ -16,6 +16,7 @@ local function runGames(opts)
 	for seed = 1, GAMES do
 		local rng = Rng.new(seed * 7919 + (opts.salt or 0))
 		local state = Match.new(Config, rng, { aurora = opts.aurora, route = opts.route, rookie = opts.rookie })
+		state.phaseEnds = 12 -- a real crew gets the fire up and leaves the depot at about this time
 		while state.phase ~= "Ended" do
 			Match.tick(state, 1, rng, BotBrain)
 		end

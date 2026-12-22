@@ -6,6 +6,7 @@ local Config = {
 	Pacing = {
 		FirstActionSeconds = 4, -- spawn beside the glowing coal pile
 		FirstRewardSeconds = 30, -- "First Shovel" bonus after the first job
+		DepartureShovels = 3, -- shovels at the depot that send the train off early
 		IntermissionSeconds = 20, -- results screen + hub between voyages
 		SpiritPingEvery = 12, -- a Frost Spirit or brigged player still pings and examines clues
 	},
@@ -15,7 +16,7 @@ local Config = {
 Config.Match = {
 	CrewSize = 8,
 	Traitors = 2,
-	DepotSeconds = 12,
+	DepotSeconds = 45, -- departs early once the fire is stoked (Pacing.DepartureShovels)
 	LegSeconds = 60,
 	Legs = 5, -- 4 stops between 5 legs, then the terminus
 	StopSeconds = 90,
@@ -92,7 +93,7 @@ Config.Match = {
 
 export type TaskDef = { car: number, dur: number, stop: boolean?, travel: boolean?, traitorOnly: boolean? }
 
--- car 1 Locomotive, 2 Tender, 3 Galley, 4 Bunk car, 5 Caboose, 6 stop platform (stops only)
+-- car 1 Engine Cab, 2 Mail Car, 3 Dining Car, 4 Sleeper, 5 Observation Car, 6 stop platform (stops only)
 Config.Tasks = {
 	Shovel = { car = 1, dur = 3 },
 	Stoke = { car = 4, dur = 3 },

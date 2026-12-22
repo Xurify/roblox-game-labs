@@ -623,7 +623,7 @@ function Match.sabotage(state: State, culpritId: string, kind: string, rng: Rng)
 		if state.aurora and rng.chance(M.AuroraBonusChance) then
 			addClue(state, sab, "Fibre", m.coat, 5, true)
 		end
-		Match.alarm(state, 5, "ALARM: Brake line cut at the Caboose!")
+		Match.alarm(state, 5, "ALARM: Brake line cut in the Observation Car!")
 	else
 		state.poisonAt = state.t + M.PoisonDelay
 		local c = addClue(state, sab, "Fibre", m.coat, 3, false)
@@ -664,7 +664,7 @@ function Match.coldSnap(state: State, traitorId: string, victimId: string, rng: 
 	if state.aurora and rng.chance(M.AuroraBonusChance) then
 		addClue(state, sab, "Tread", m.tread, 4, true)
 	end
-	Match.alarm(state, 4, `{v.name} was found frozen solid. Their body lies in the Bunk Car.`)
+	Match.alarm(state, 4, `{v.name} was found frozen solid. Their body lies in the Sleeper.`)
 	emit(state, "Frozen", `{v.name} became a Frost Spirit.`, v.id)
 	return true, "Cold Snap"
 end
@@ -689,7 +689,7 @@ function Match.doTask(state: State, id: string, kind: string, arg: string?, rng:
 	local mult = jobMult(m, state)
 	if kind == "Shovel" then
 		if state.coalStock < 1 then
-			return false, "Tender is empty: gather coal at the next stop"
+			return false, "The bunker is empty. Load coal at the next stop"
 		end
 		local move = math.min(E.ShovelMove, state.coalStock)
 		state.coalStock -= move
@@ -809,7 +809,7 @@ function Match.useAbility(state: State, id: string, targetId: string?, rng: Rng,
 			state.poisonAt = nil
 			local cid = state.poisonClue
 			emit(state, "Purged", `{m.name} found poison in the stew pot and purged it!`, m.id)
-			Match.alarm(state, 3, "Poison found in the Galley!")
+			Match.alarm(state, 3, "Poison found in the Dining Car!")
 			if cid and not m.traitor then
 				Match.discover(state, cid, m.id, rng, brain)
 			end
@@ -1118,7 +1118,7 @@ function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)
 		state.poisonAt = nil
 		state.warmth = clamp(state.warmth - M.PoisonWarmthHit, 0, 100)
 		state.food = clamp(state.food - M.PoisonFoodHit, 0, 100)
-		Match.alarm(state, 3, "The crew is sick! The meal was POISONED in the Galley.")
+		Match.alarm(state, 3, "The crew is sick! Supper was POISONED in the Dining Car.")
 	end
 
 	-- cold victims
