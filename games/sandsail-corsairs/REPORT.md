@@ -34,10 +34,24 @@
 | Saving | Save and rejoin | The same profile, with the same wreck |
 
 ## 4. Checks
-CHECKTAIL
+`bash scripts/check.sh`: format, lint, types, build and tests ok, `CHECK PASSED`. 34 Lune specs, 0 failed.
+- Pacing: median voyage 13.6 min; longest stretch without an event 28 s; progress to the next unlock at session end 66 % (median).
+- Economy, 28 days: the casual player is at gear score 64 and renown 13 on day 28 with goals left; the heavy player owns every module on day 19.
+- Studio runs with a driver: signal tower to last page 1.0 s; last page to sailing again 0.44 s; from a wreck, sailing back 0.10 s after the press; cargo reclaimed after 15.3 s. The number on the page matched the server's in all three endings (120, 420, 420).
+- Two players in one server: 0 script errors, both players see each other.
+PHONELINE
 
 ## 5. Self-scores
-SCORES
+| Area | Score | Evidence |
+| --- | --- | --- |
+| First-minute clarity | 8 | One button on the title; one prompt on the first screen |
+| Game feel | 8 | Per-leg sound and sand, staggered guns, a camera that turns to watch the enemy fall |
+| Mobile comfort | 7 | Cross left, round buttons right; tested in the simulator, not in a hand |
+| D1 hook | 8 | Your own wreck, your cargo and the captain who took it wait on the next voyage |
+| D7 hook | 6 | Refinery timers, merchant and day 6 unlocks exist and pass specs; no real player has met them |
+| Originality | 8 | A walking galleon in a flat-colour comic desert, and a wreck that is your own save |
 
 ## Known gaps
-GAPS
+1. No human has played it. All playtests were a scripted driver plus specs, so fun, difficulty and the ear test of the sound are open.
+2. Frame rate is not proven. The shared machine showed 8 to 60 fps with up to nine Studios open; a phone has not been measured.
+3. Fight balance is set by specs and a driver (22 to 41 s per raider in three rig fights), not by people. Raiders share one hull; only escorts, the caravan and your own ship look different.

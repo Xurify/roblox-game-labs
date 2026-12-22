@@ -69,4 +69,8 @@ Bronze, canvas and sand. `Audio.luau` defines every recipe; `Kit/Sfx.luau` and `
 - In a fight the camera stands on the far side so both hulls share the frame. When a walker goes down it turns side-on to the pair.
 
 ## Status
-STATUSLINE
+Build 0.3.0. The full loop was played in Studio by a driver: tower, page, sail again, sunk, sail back, reclaim, home. Two players in one server ran with no script errors.
+Next steps, in order:
+1. Measure frame rate on a real phone; numbers from the shared build machine say nothing about one.
+2. Tune raider health with people: a driver needed 22 to 41 s per raider.
+3. Play ten voyages by hand and adjust `TowerAt` if five minutes feels long.

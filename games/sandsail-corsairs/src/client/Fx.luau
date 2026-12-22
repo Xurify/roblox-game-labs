@@ -383,7 +383,10 @@ local function fall(d: any)
 	Caption.hush()
 	Caption.word(pos + V(0, 34, 0), "CRASH!", C.coral, 150, 1.4)
 	task.delay(0.9, function()
-		dustRing(pos - V(0, 7, 0), 14, 26, 4)
+		-- the hull meets the sand
+		dustRing(pos - V(0, 7, 0), 20, 40, 5)
+		planks(pos - V(0, 5, 0), 9, 34)
+		Motion.shake(0.4 * near(pos, 500))
 		Sfx.play("sand", { at = pos, pitch = 0.7 })
 	end)
 end
