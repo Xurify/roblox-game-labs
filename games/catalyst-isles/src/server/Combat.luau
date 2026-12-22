@@ -708,11 +708,20 @@ end
 type Fuse = { src: Combatant, arena: Arena, prop: World.Prop, at: number, chain: number }
 local fuses: { Fuse } = {}
 
+local function lightFuse(f: Fuse)
+	for _, other in fuses do
+		if other.prop == f.prop then
+			return
+		end
+	end
+	table.insert(fuses, f)
+end
+
 type UrnBlast = { name: string, color: { number }, damage: number, r: number, out: number, up: number, tier: number }
 local URN_BLASTS: { [string]: UrnBlast } = {
-	oil = { name = "Ember Burst", color = { 255, 122, 52 }, damage = 26, r = 13, out = 46, up = 52, tier = 2 },
-	toxic = { name = "Dragonfire", color = { 150, 232, 70 }, damage = 32, r = 16, out = 58, up = 60, tier = 3 },
-	gale = { name = "Cyclone Burst", color = { 190, 246, 226 }, damage = 18, r = 17, out = 86, up = 66, tier = 3 },
+	oil = { name = "Ember Burst", color = { 255, 122, 52 }, damage = 26, r = 13, out = 46, up = 84, tier = 2 },
+	toxic = { name = "Dragonfire", color = { 150, 232, 70 }, damage = 32, r = 16, out = 60, up = 96, tier = 3 },
+	gale = { name = "Cyclone Burst", color = { 190, 246, 226 }, damage = 18, r = 17, out = 80, up = 104, tier = 3 },
 }
 
 local function explodeBarrel(src: Combatant, arena: Arena, prop: World.Prop, now: number, chain: number?)
@@ -725,13 +734,22 @@ local function explodeBarrel(src: Combatant, arena: Arena, prop: World.Prop, now
 	local from = Combat.pos(src) or pos
 	local away = flat(pos - from)
 	away = if away.Magnitude > 1 then away.Unit else Vector3.zero
+	local thrown = {}
 	for _, e in enemiesNear(src, pos, blast.r) do
+		if e.kind == "bot" then
+			table.insert(thrown, e.id)
+		end
 		local at = Combat.pos(e) or pos
 		local off = flat(at - pos)
 		local dir = (if off.Magnitude > 0.5 then off.Unit else away) + away * 0.6
 		dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.xAxis
-		local scale = if e.kind == "player" then 0.6 else 1
-		Combat.damage(e, blast.damage * (1 + 0.15 * (n - 1)), src.id, now, 1)
+		local scale = if e.kind == "player" then 0.5 else 1
+		-- Urns throw rather than shatter: rivals keep a sliver of health for the flight, and the sea finishes them.
+		local dmg = blast.damage * (1 + 0.15 * (n - 1))
+		if e.kind == "bot" then
+			dmg = math.min(dmg, e.hp - 4)
+		end
+		Combat.damage(e, dmg, src.id, now, 1)
 		Combat.impulse(e, (dir * blast.out + Vector3.new(0, blast.up, 0)) * scale)
 	end
 	if prop.flavor ~= "gale" then
@@ -747,20 +765,14 @@ local function explodeBarrel(src: Combatant, arena: Arena, prop: World.Prop, now
 		tier = blast.tier,
 		by = src.id,
 		urn = prop.flavor,
+		thrown = thrown,
 		chain = n,
 	})
+	local k = 0
 	for _, other in arena.props do
 		if other.alive and other.kind == "barrel" and (other.part.Position - pos).Magnitude <= 15 then
-			local waiting = false
-			for _, f in fuses do
-				waiting = waiting or f.prop == other
-			end
-			if not waiting then
-				table.insert(
-					fuses,
-					{ src = src, arena = arena, prop = other, at = now + 0.3 * #fuses + 0.3, chain = n + 1 }
-				)
-			end
+			k += 1
+			lightFuse({ src = src, arena = arena, prop = other, at = now + 0.5 * k, chain = n + k })
 		end
 	end
 end
@@ -822,12 +834,13 @@ local function hitProps(src: Combatant, element: string, damage: number, test: (
 	if not arena then
 		return
 	end
+	local lit: { World.Prop } = {}
 	for _, prop in arena.props do
 		-- The Kettle Trio waits for a newcomer's hand: rivals cannot spoil it.
 		local kept = src.kind ~= "player" and now < World.kettleKept and prop.kettle
 		if prop.alive and not kept and test(prop.part.Position) then
 			if prop.kind == "barrel" and (element == "Fire" or element == "Storm") then
-				explodeBarrel(src, arena, prop, now)
+				table.insert(lit, prop)
 			elseif prop.kind == "barrel" then
 				prop.hp -= damage
 				if prop.hp <= 0 then
@@ -849,6 +862,19 @@ local function hitProps(src: Combatant, element: string, damage: number, test: (
 					})
 				end
 			end
+		end
+	end
+	-- One cast lights one urn, greenest first; any others it touched follow as a chain, so each blast is seen.
+	table.sort(lit, function(x, y)
+		if (x.flavor == "toxic") ~= (y.flavor == "toxic") then
+			return x.flavor == "toxic"
+		end
+		return x.cframe.X < y.cframe.X
+	end)
+	if lit[1] then
+		explodeBarrel(src, arena, lit[1], now)
+		for i = 2, #lit do
+			lightFuse({ src = src, arena = arena, prop = lit[i], at = now + 0.5 * i, chain = i })
 		end
 	end
 end

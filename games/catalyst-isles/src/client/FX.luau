@@ -20,9 +20,9 @@ local Theme = require(script.Parent.Theme)
 local LocalPlayer = Players.LocalPlayer
 local FX = {}
 -- Wired by Main: (name, colour, chain) for reactions this player caused, and world position of banked shards.
-FX.onReaction = function(_name: string, _color: Color3, _chain: number?) end
+FX.onReaction = function(_name: string, _color: Color3, _chain: number?, _urn: boolean?) end
 FX.onBank = function(_at: Vector3) end
-FX.guide = function(_at: Vector3?) end
+FX.guide = function(_at: Vector3?, _bank: boolean?) end
 
 local V3, V2 = Vector3.new, Vector2.new
 local rad, sin, cos, pi, clamp, rnd = math.rad, math.sin, math.cos, math.pi, math.clamp, math.random
@@ -271,8 +271,8 @@ end
 
 -- Building blocks ---------------------------------------------------------------------------------------
 
--- One lump of painted cloud that swells, cools and shrinks away.
-local function puff(at: Vector3, move: Vector3, r: number, hot: Color3, cool: Color3, life: number, delay: number?)
+-- One lump of painted cloud that swells, cools and tears apart. The colour picks an element's ramp.
+local function puff(at: Vector3, move: Vector3, r: number, color: Color3, life: number, delay: number?, cold: boolean?)
 	-- Never let a cloud swallow the lens.
 	local cam = Workspace.CurrentCamera
 	if cam then
@@ -280,20 +280,13 @@ local function puff(at: Vector3, move: Vector3, r: number, hot: Color3, cool: Co
 	end
 	local s: Blaze.Sprite? = nil
 	life *= 1.35
+	local from = if cold then 0.3 else 0
 	run(life, function(k)
-		local it = s or Blaze.cloud()
+		local it = s or Blaze.cloud(color)
 		s = it
 		local grow = 0.3 + 0.7 * outCubic(math.min(1, k / 0.5))
-		local body = hot:Lerp(cool, clamp(k * 1.7 - 0.15, 0, 1))
-		Blaze.poseCloud(
-			it,
-			at + move * outCubic(k) + V3(0, k * r * 0.5, 0),
-			r * grow,
-			clamp(k * 1.15 - 0.15, 0, 0.99),
-			body,
-			hot:Lerp(HOT, 0.7 - k * 0.7),
-			clamp(1 - k * 2.2, 0, 1)
-		)
+		local where = at + move * outCubic(k) + V3(0, k * r * 0.5, 0)
+		Blaze.poseCloud(it, where, r * grow, clamp(from + k * (1 - from), 0, 0.99))
 	end, function()
 		if s then
 			Blaze.give(s)
@@ -389,18 +382,21 @@ local function sprout(
 	end, delay)
 end
 
--- The house explosion: a rolling head of coloured cloud over a painted star burst.
+-- The house explosion: a skirt of cloud races out along the floor while a head climbs over a painted star.
 local function boom(at: Vector3, color: Color3, r: number, tier: number)
 	local deep = color:Lerp(PLUM, 0.42)
 	local hot = color:Lerp(Color3.fromRGB(255, 214, 120), 0.35)
-	local n = 6 + tier * 2
-	flash(at + V3(0, r * 0.2, 0), color, r * 0.55)
+	flash(at + V3(0, r * 0.25, 0), color, r * 0.6)
+	local n = 5 + tier * 2
 	for i = 1, n do
-		local a = i / n * 2 * pi + rnd()
-		local out = V3(cos(a), 0.35 + rnd() * 0.5, sin(a)) * r * (0.45 + rnd() * 0.25)
-		puff(at + V3(0, r * 0.12, 0), out, r * (0.26 + rnd() * 0.14), hot, deep, 0.5 + rnd() * 0.3, rnd() * 0.05)
+		local a = i / n * 2 * pi + rnd() * 0.5
+		local out = V3(cos(a), 0.12 + rnd() * 0.2, sin(a)) * r * (0.62 + rnd() * 0.22)
+		puff(at + V3(0, r * 0.1, 0), out, r * (0.2 + rnd() * 0.1), color, 0.45 + rnd() * 0.25, rnd() * 0.04)
 	end
-	puff(at, V3(0, r * 0.8, 0), r * 0.46, hot, deep, 0.75, 0.02)
+	for i = 1, 1 + tier do
+		local up = V3((rnd() - 0.5) * r * 0.5, r * (0.35 + i * 0.3), (rnd() - 0.5) * r * 0.5)
+		puff(at + V3(0, r * 0.15, 0), up, r * (0.5 - i * 0.07), color, 0.7 + i * 0.09, i * 0.03)
+	end
 	mark("star", at, color, 0.5, function(k)
 		return r * (0.5 + 0.75 * outCubic(k))
 	end, function(k)
@@ -415,6 +411,21 @@ local function boom(at: Vector3, color: Color3, r: number, tier: number)
 	emit("spark", at + V3(0, 1, 0), hot, 14 + tier * 6, 26 + tier * 8)
 	lamp(at + V3(0, 3, 0), color, 3 + tier, 14 + r * 2, 0.4)
 	Mages.chips(at + V3(0, 1, 0), 5 + tier * 4, color:Lerp(WHITE, 0.35), 24 + tier * 8, 1, at.Y)
+end
+
+-- A mage thrown by an urn drags a comet of that urn's colour through the sky, then hits the sea.
+local function comet(id: string, color: Color3)
+	for i = 1, 26 do
+		later(0.08 + i * 0.05, function()
+			local p = Mages.position(id)
+			if p and p.Y > 5 then
+				puff(p - V3(0, 0.5, 0), V3(0, -0.6, 0), 1.9 - i * 0.03, color, 0.5, 0)
+				if i % 4 == 0 then
+					emit("spark", p, color, 4, 8)
+				end
+			end
+		end)
+	end
 end
 
 -- Casts -------------------------------------------------------------------------------------------------
@@ -472,7 +483,6 @@ local CASTS: { [string]: (Cast, Color3) -> () } = {
 			emit("spark", c.from + d * 4, color, 10, 34)
 			return
 		end
-		local cool = Color3.fromRGB(150, 30, 40)
 		for i = 1, 11 do
 			local a = (rnd() - 0.5) * 2 * half
 			local reach = c.range * (0.35 + 0.6 * i / 11)
@@ -482,7 +492,6 @@ local CASTS: { [string]: (Cast, Color3) -> () } = {
 				dir * reach + V3(0, rnd() * 1.6, 0),
 				0.8 + reach * 0.075,
 				Color3.fromRGB(255, 170, 60):Lerp(color, rnd()),
-				cool,
 				0.38 + rnd() * 0.16,
 				i * 0.012
 			)
@@ -553,14 +562,7 @@ local CASTS: { [string]: (Cast, Color3) -> () } = {
 				Mages.chips(g + V3(0, 0.6, 0), 6, WHITE, 18, 0.7, g.Y)
 				for i = 1, 6 do
 					local a = i / 6 * 2 * pi
-					puff(
-						g,
-						V3(cos(a) * c.r * 0.6, 1.4, sin(a) * c.r * 0.6),
-						c.r * 0.26,
-						color,
-						Color3.fromRGB(50, 96, 50),
-						0.6 + rnd() * 0.3
-					)
+					puff(g, V3(cos(a) * c.r * 0.6, 1.4, sin(a) * c.r * 0.6), c.r * 0.26, color, 0.6 + rnd() * 0.3)
 				end
 				ring(g, c.r, color)
 			end)
@@ -729,18 +731,17 @@ local KINDS: { [string]: (Vector3, Color3, number, number) -> () } = {
 				V3(cos(a) * r * 0.7, 3 + rnd() * 5, sin(a) * r * 0.7),
 				r * 0.3,
 				WHITE,
-				color:Lerp(WHITE, 0.55),
 				0.9 + rnd() * 0.5,
 				rnd() * 0.12
 			)
 		end
-		ring(at, r * 1.1, WHITE)
+		ring(at, r * 1.1, color)
 		Sfx.play("splash", { at = at, pitch = 7, vol = 0.5 })
 	end,
 	Slow = function(at, color, r)
 		for i = 1, 8 do
 			local a = i / 8 * 2 * pi
-			puff(at, V3(cos(a) * r * 0.55, 0.4, sin(a) * r * 0.55), r * 0.22, color, color:Lerp(Art.Ink, 0.4), 0.7, 0)
+			puff(at, V3(cos(a) * r * 0.55, 0.4, sin(a) * r * 0.55), r * 0.22, color, 0.7, 0)
 		end
 		mark("star", at, color, 1.2, function()
 			return r
@@ -783,8 +784,8 @@ local function playReact(p: { [string]: any })
 	else
 		boom(at, color, if p.urn then r * 1.15 else r * 0.85, if p.urn then 3 else tier)
 		if kind == "Launch" or kind == "Tornado" then
-			puff(at, V3(0, 14, 0), r * 0.35, color, color:Lerp(WHITE, 0.5), 0.7)
-			puff(at, V3(0, 9, 0), r * 0.42, color, color:Lerp(WHITE, 0.5), 0.6, 0.04)
+			puff(at, V3(0, 14, 0), r * 0.35, color, 0.7)
+			puff(at, V3(0, 9, 0), r * 0.42, color, 0.6, 0.04)
 		elseif kind == "Burn" then
 			emit("fire", at + V3(0, 1, 0), color, 16, 14)
 		end
@@ -793,6 +794,11 @@ local function playReact(p: { [string]: any })
 	if p.urn then
 		Sfx.play("blast", { at = pos, vol = 1.1, pitch = (chain or 1) - 2 })
 		Mages.chips(at + V3(0, 2, 0), 10, Art.Porcelain, 40, 1.6, at.Y)
+		if type(p.thrown) == "table" then
+			for _, id in p.thrown do
+				comet(tostring(id), color)
+			end
+		end
 	else
 		Sfx.play(if tier >= 2 then "blast" else "mix", { at = pos, vol = if mine then 0.9 else 0.45 })
 	end
@@ -803,7 +809,7 @@ local function playReact(p: { [string]: any })
 	end
 	Scenery.pulse(color, tier * 0.5 + (if p.urn then 1 else 0))
 	if mine then
-		FX.onReaction(tostring(p.name), color, chain)
+		FX.onReaction(tostring(p.name), color, chain, p.urn ~= nil)
 	end
 end
 
@@ -927,7 +933,6 @@ local function push(v: Vector3, isDash: boolean)
 				back * (2 + i),
 				0.9,
 				WHITE,
-				Color3.fromRGB(190, 226, 232),
 				0.35 + rnd() * 0.15,
 				i * 0.02
 			)
@@ -1091,10 +1096,10 @@ function FX.handle(p: any)
 		local at = V3(p.pos.X, -29.6, p.pos.Z)
 		for i = 1, 8 do
 			local a = i / 8 * 2 * pi
-			puff(at, V3(cos(a) * 5, 5 + rnd() * 7, sin(a) * 5), 1.6 + rnd(), WHITE, Art.Sea, 0.7 + rnd() * 0.4)
+			puff(at, V3(cos(a) * 5, 5 + rnd() * 7, sin(a) * 5), 1.6 + rnd(), WHITE, 0.7 + rnd() * 0.4)
 		end
-		puff(at, V3(0, 20, 0), 3, WHITE, Art.Sea, 0.9)
-		puff(at, V3(0, 11, 0), 3.6, WHITE, Art.Sea, 0.8)
+		puff(at, V3(0, 20, 0), 3, WHITE, 0.9)
+		puff(at, V3(0, 11, 0), 3.6, WHITE, 0.8)
 		for w = 0, 2 do
 			later(w * 0.16, function()
 				ring(at, 14, WHITE, 1.1)
@@ -1151,7 +1156,6 @@ local HAZARDS: { [string]: (BasePart, number, Color3) -> Linger } = {
 						V3(-sin(a) * 4, 3, cos(a) * 4),
 						1.1,
 						WHITE,
-						color,
 						0.5
 					)
 				end
@@ -1178,7 +1182,6 @@ local HAZARDS: { [string]: (BasePart, number, Color3) -> Linger } = {
 						V3(0, 1.8 + rnd() * 2, 0),
 						1.4 + rnd() * 1.3,
 						color,
-						color:Lerp(Art.Ink, 0.35),
 						1.1 + rnd() * 0.5
 					)
 					mark("disc", V3(src.Position.X, 0, src.Position.Z), color, 0.5, function()
@@ -1281,9 +1284,12 @@ end
 
 -- A beacon over the one thing worth walking to: a flask bobbing above a turning rune.
 local guideAt: Vector3? = nil
-local guide: { root: Part, gui: BillboardGui, disc: ImageLabel, beam: Beam }? = nil
-function FX.guide(at: Vector3?)
+local guideBank = false
+local guide: { root: Part, gui: BillboardGui, flame: ImageLabel, shard: ImageLabel, decal: Decal, shafts: { Beam } }? =
+	nil
+function FX.guide(at: Vector3?, bank: boolean?)
 	guideAt = at
+	guideBank = bank == true
 	if not at or guide or not marks.rune then
 		return
 	end
@@ -1298,15 +1304,20 @@ function FX.guide(at: Vector3?)
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a1.Position = V3(0, 34, 0)
 	a0.Parent, a1.Parent = p, p
-	local beam = Instance.new("Beam")
-	beam.Attachment0, beam.Attachment1 = a0, a1
-	beam.Width0, beam.Width1 = 7, 9
-	beam.FaceCamera = true
-	beam.LightInfluence = 0
-	beam.LightEmission = 0.4
-	beam.Color = ColorSequence.new(Color3.fromRGB(255, 176, 84), Color3.fromRGB(255, 226, 150))
-	beam.Transparency = NumberSequence.new(0.55, 1)
-	beam.Parent = p
+	-- Three nested shafts read as one soft column of light.
+	local shafts: { Beam } = {}
+	for i, w in { 1.1, 2.8, 5.4 } do
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = a0, a1
+		beam.Width0, beam.Width1 = w, w * 0.6
+		beam.FaceCamera = true
+		beam.LightInfluence = 0
+		beam.LightEmission = 0.75
+		beam.Color = ColorSequence.new(Color3.fromRGB(255, 190, 70), Color3.fromRGB(255, 232, 150))
+		beam.Transparency = NumberSequence.new(({ 0.25, 0.7, 0.84 })[i], 1)
+		beam.Parent = p
+		table.insert(shafts, beam)
+	end
 	local g = Instance.new("BillboardGui")
 	g.Size = UDim2.fromOffset(104, 132)
 	g.LightInfluence = 0
@@ -1314,11 +1325,14 @@ function FX.guide(at: Vector3?)
 	g.Adornee = p
 	g.Parent = p
 	local disc = Theme.image(g, "disc", UDim2.fromOffset(84, 84), UDim2.new(0.5, 0, 0, 46), nil, Vector2.new(0.5, 0.5))
-	Theme.glyph(disc, "Fire", 54, UDim2.new(0.5, 0, 0.5, -2), Theme.elementInk("Fire"), Vector2.new(0.5, 0.5))
+	local flame =
+		Theme.glyph(disc, "Fire", 54, UDim2.new(0.5, 0, 0.5, -2), Theme.elementInk("Fire"), Vector2.new(0.5, 0.5))
+	local shard =
+		Theme.image(disc, "shardIcon", UDim2.fromOffset(56, 56), UDim2.fromScale(0.5, 0.48), nil, Vector2.new(0.5, 0.5))
 	local arrow = Icons.make(g, "chevron-large-down", 40, Theme.Porcelain)
 	arrow.AnchorPoint = V2(0.5, 0)
 	arrow.Position = UDim2.new(0.5, 0, 0, 88)
-	guide = { root = p, gui = g, disc = disc, beam = beam }
+	guide = { root = p, gui = g, flame = flame, shard = shard, decal = d, shafts = shafts }
 end
 local function stepGuide(t: number)
 	local g = guide
@@ -1327,8 +1341,12 @@ local function stepGuide(t: number)
 	end
 	local at = guideAt
 	g.gui.Enabled = at ~= nil
-	g.beam.Enabled = at ~= nil
+	for _, b in g.shafts do
+		b.Enabled = at ~= nil
+	end
 	if at then
+		g.flame.Visible, g.shard.Visible = not guideBank, guideBank
+		g.decal.Color3 = if guideBank then Theme.Sea else Art.Element.Fire
 		local s = 11 + sin(t * 4) * 0.7
 		g.root.Size = V3(s, 0.05, s)
 		g.root.CFrame = CFrame.new(at.X, 0.2, at.Z) * CFrame.Angles(0, t * 0.7, 0)

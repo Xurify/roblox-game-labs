@@ -95,7 +95,7 @@ local function onPlayerAdded(player: Player)
 	c.player = player
 	Combat.byPlayer[player] = c
 	-- Sessions 1-5: bots hit softer (skill-cliff protection).
-	c.takenScale = if p.sessions <= 5 then 0.6 else 1
+	c.takenScale = if p.sessions <= 1 then 0.35 elseif p.sessions <= 5 then 0.6 else 1
 	Economy.sessionStart[player] = { at = os.clock(), renown = p.renown, shards = p.shards }
 	player.CharacterAdded:Connect(function(character)
 		onCharacter(player, character)
@@ -103,7 +103,7 @@ local function onPlayerAdded(player: Player)
 	player:LoadCharacterAsync()
 	Economy.mark(player)
 	if p.sessions == 1 then
-		Net.announce(`{player.DisplayName} washed ashore on the Catalyst Isles!`, { 255, 220, 140 })
+		Net.announce(`{player.DisplayName} washed ashore on the Catalyst Isles!`, { 255, 220, 140 }, player)
 	end
 end
 

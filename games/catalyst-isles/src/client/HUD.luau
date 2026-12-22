@@ -675,8 +675,19 @@ local chainGui: Frame? = nil
 local chainUntil = 0
 -- The big callout for reactions the player causes; repeated hits inside the window count up.
 local chainCount = 0
-function HUD.reaction(name: string, color: Color3, chain: number?)
+local urnUntil, urnName, urnColor = 0, "", Color3.new(1, 1, 1)
+function HUD.reaction(name: string, color: Color3, chain: number?, urn: boolean?)
 	local now = os.clock()
+	-- An urn chain owns the callout: sparks thrown off by the blast add to the count, not to the name.
+	if urn and (now > urnUntil or chain == 1) then
+		urnName, urnColor = name, color
+	end
+	if urn then
+		urnUntil = now + 1.5
+	end
+	if now < urnUntil then
+		name, color = urnName, if urn then color else urnColor
+	end
 	chainCount = if now < chainUntil then chainCount + 1 else 1
 	chainUntil = now + 1.6
 	local n = math.max(chainCount, chain or 1)
@@ -692,7 +703,7 @@ function HUD.reaction(name: string, color: Color3, chain: number?)
 		old:Destroy()
 	end
 	local k = if Screen.compact() then 0.6 else Screen.scale()
-	local f = Theme.frame(toastGui, UDim2.fromOffset(700, 120), UDim2.fromScale(0.5, 0.24), mid)
+	local f = Theme.frame(toastGui, UDim2.fromOffset(700, 120), UDim2.new(0.5, 0, 0.13, 40), mid)
 	chainGui = f
 	local s = Motion.scaleOf(f)
 	s.Scale = k * (1.35 + math.min(n, 8) * 0.05)
@@ -745,6 +756,13 @@ end
 
 local announceTile: ImageLabel? = nil
 local function announce(text: string, color: Color3)
+	-- The player's own big moments come first.
+	if chainGui then
+		task.delay(1.4, function()
+			announce(text, color)
+		end)
+		return
+	end
 	local old = announceTile
 	if old then
 		old:Destroy()
@@ -818,7 +836,7 @@ local function setGoal(text: string, icon: string, steps: { string }?)
 	Motion.pop(goalPlate, 0.1)
 end
 -- Coach line: takes the goal plate over for a while. Steps are elements to throw, in order.
-HUD.onGuide = function(_at: Vector3?) end
+HUD.onGuide = function(_at: Vector3?, _bank: boolean?) end
 function HUD.hint(text: string, seconds: number?, steps: { string }?)
 	if text == "" then
 		hintUntil = 0
@@ -872,7 +890,7 @@ function HUD.notify(p: { [string]: any })
 		Sfx.play("dull")
 	elseif kind == "hint" then
 		HUD.hint(text, tonumber(p.seconds) or 14, p.steps)
-		HUD.onGuide(if typeof(p.at) == "Vector3" then p.at else nil)
+		HUD.onGuide(if typeof(p.at) == "Vector3" then p.at else nil, p.steps == nil)
 	elseif kind == "reward" then
 		if string.find(text, "Knockout", 1, true) then
 			Sfx.play("reward")
@@ -1167,7 +1185,7 @@ local function frame(dt: number)
 	dashDisc.Rotation = dcd * -40
 	local hurt = math.clamp(1 - (os.clock() - hurtAt) / 0.7, 0, 1)
 	local low = if lastHp < 0.3 and lastHp > 0 then 0.35 + math.sin(os.clock() * 5) * 0.12 else 0
-	vignette.ImageTransparency = 1 - math.max(hurt * 0.75, low)
+	vignette.ImageTransparency = 1 - math.max(hurt * 0.5, low)
 	-- The next weather boss only earns screen space in its last few minutes.
 	local left = lastWeather - os.clock()
 	weatherChip.Visible = lastWeather > 0 and left < 300 and match.kind == "none" and not Screen.compact()

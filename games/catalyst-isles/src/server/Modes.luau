@@ -84,6 +84,8 @@ local nextZoneCheck = 0
 local nextMatchSync = 0
 local ffaBots: { Combatant } = {}
 local rookieFor: { [Player]: Combatant } = {}
+type Lesson = { step: number, untilT: number }
+local lessons: { [Player]: Lesson } = {}
 local lastShrineBank: { [Player]: number } = {}
 
 local function battle(): Arena
@@ -212,6 +214,11 @@ local function zoneCheck(now: number)
 				if (shrine.Position - p).Magnitude < 9 and now - (lastShrineBank[player] or 0) > 1 then
 					lastShrineBank[player] = now
 					Economy.bank(c, "Bank Shrine")
+					local l = lessons[player]
+					if l and l.step == 4 then
+						l.step = 5
+						Net.coach(player, "", 0)
+					end
 					Net.fx({ t = "bank", pos = shrine.Position, by = c.id })
 				end
 			end
@@ -236,8 +243,6 @@ end
 
 -- The first lesson: burn the green urn (three rivals fly off the cliff), then freeze and burn someone.
 local LESSON_SECONDS = 150
-type Lesson = { step: number, untilT: number }
-local lessons: { [Player]: Lesson } = {}
 local function teach(player: Player, now: number)
 	if lessons[player] then
 		return
@@ -251,7 +256,11 @@ local function endLesson(player: Player)
 	local l = lessons[player]
 	if l and l.step < 3 then
 		l.step = 3
-		Bots.sheltered[player] = nil
+		l.untilT = os.clock() + 4
+		-- A breather after the lesson, then the isle plays for real.
+		task.delay(25, function()
+			Bots.sheltered[player] = nil
+		end)
 		Net.coach(player, "", 0)
 	end
 end
@@ -263,6 +272,7 @@ function Modes.onUrn(c: Combatant, _chain: number)
 		World.kettleKept = 0
 		task.delay(3.2, function()
 			if l.step == 2 and player.Parent then
+				l.untilT = os.clock() + 90
 				Net.coach(player, "Freeze a rival, then burn them", 90, { "Frost", "Fire" })
 			end
 		end)
@@ -285,6 +295,22 @@ local function fillBattle(now: number)
 			Bots.sheltered[player] = nil
 		elseif l.step < 3 and now > l.untilT then
 			endLesson(player)
+		elseif l.step == 3 then
+			-- Loot in the bag is only safe once a shrine has it.
+			local c = Combat.byPlayer[player]
+			if c and c.root and c.alive and c.arena and c.mode == "battle" and c.unbanked >= 30 and now > l.untilT then
+				local best: BasePart? = nil
+				local p = c.root.Position
+				for _, shrine in c.arena.shrines do
+					if not best or (shrine.Position - p).Magnitude < (best.Position - p).Magnitude then
+						best = shrine
+					end
+				end
+				if best then
+					l.step = 4
+					Net.coach(player, "Bank your shards at the shrine", 60, nil, best.Position)
+				end
+			end
 		end
 	end
 	for i = #ffaBots, 1, -1 do

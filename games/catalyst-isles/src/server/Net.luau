@@ -2,6 +2,7 @@
 -- Remote access and per-player rate limiting. Remotes are declared in default.project.json;
 -- anything missing is created so a hand-edited place still boots.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 
 local Net = {}
 
@@ -85,8 +86,13 @@ function Net.coach(player: Player, text: string, seconds: number, steps: { strin
 	Net.Notify:FireClient(player, { text = text, kind = "hint", seconds = seconds, steps = steps, at = at })
 end
 
-function Net.announce(text: string, color: { number }?)
-	Net.Notify:FireAllClients({ text = text, kind = "announce", color = color })
+-- News for the whole server; `about` already saw it happen first hand.
+function Net.announce(text: string, color: { number }?, about: Player?)
+	for _, player in Players:GetPlayers() do
+		if player ~= about then
+			Net.Notify:FireClient(player, { text = text, kind = "announce", color = color })
+		end
+	end
 end
 
 return Net

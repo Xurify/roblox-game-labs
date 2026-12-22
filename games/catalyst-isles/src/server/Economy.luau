@@ -244,7 +244,7 @@ function Economy.onKO(victim: Combatant, killerId: string?, assists: { string },
 			if not p.firstSparkClaimed then
 				p.firstSparkClaimed = true
 				Economy.grant(player, { shards = R.FirstSparkChest }, "First Spark chest!")
-				Net.announce(`{player.DisplayName} earned their First Spark!`, { 255, 220, 120 })
+				Net.announce(`{player.DisplayName} earned their First Spark!`, { 255, 220, 120 }, player)
 			end
 			if isRun(killer) then
 				Economy.grant(player, { unbanked = R.KillShards, renown = R.KillRenown }, `Knocked out {victim.name}`)
