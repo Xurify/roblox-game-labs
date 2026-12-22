@@ -123,13 +123,22 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 	end
 	local role = spy.look.role
 	local best, bestD, bestZone = nil, math.huge, "public"
+	-- The desk on your orders stays the same until it is searched or clearly out of the way, and a new
+	-- agent is not sent for a uniform while an open room still has one.
+	local before = spy.desk
+	spy.desk = nil
+	local detour = if hs.rookie then 400 else 45
 	for _, term in ctx.handles.terminals do
 		if (heist.terminals[term.index] or 0) <= 0 then
 			local room = Maps.room(ctx.def, term.room)
 			local zone = if room then room.zone else "public"
-			local d = trip(pos, term.position) + (if Crowd.zoneAllowed(role, zone) then 0 else 45)
+			local d = trip(pos, term.position) + (if Crowd.zoneAllowed(role, zone) then 0 else detour)
+			if term.index == before then
+				d -= 30
+			end
 			if d < bestD then
 				best, bestD, bestZone = term.position, d, zone
+				spy.desk = term.index
 			end
 		end
 	end

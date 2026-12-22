@@ -81,6 +81,7 @@ type SpyEntity = {
 	chaseReadyAt: number?,
 	changed: boolean?, -- copied a look since the last chase tick
 	lessonAt: number?, -- first heist: when the slow guard shows up
+	desk: number?, -- the desk on this spy's orders
 }
 
 type DecoyEntity = {
@@ -1347,6 +1348,14 @@ local function updateBotBrain(spy: SpyEntity, dt: number)
 	local room = Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z)
 	local roomId = if room then room.id else activeHandles.def.spawnRooms[1]
 
+	-- Rivals leave alone the desk a new agent has been sent to.
+	local kept: { [number]: boolean } = {}
+	for _, other in spies do
+		local ohs = activeHeist.spies[other.id]
+		if other.player and ohs and ohs.rookie and other.desk then
+			kept[other.desk] = true
+		end
+	end
 	local terminals: { SpyBrain.Terminal } = {}
 	for _, term in activeHandles.terminals do
 		table.insert(terminals, {
@@ -1355,7 +1364,7 @@ local function updateBotBrain(spy: SpyEntity, dt: number)
 			z = term.position.Z,
 			room = term.room,
 			index = term.index,
-			ready = (activeHeist.terminals[term.index] or 0) <= 0,
+			ready = (activeHeist.terminals[term.index] or 0) <= 0 and not kept[term.index],
 		})
 	end
 
