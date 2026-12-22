@@ -742,9 +742,6 @@ local function templates(progress: (number) -> ())
 	simple("boat2", nil, { low = 0.75 }, function(b)
 		Shapes.boat(b, C(236, 128, 96))
 	end)
-	simple("arch", { smooth = 50 }, { low = 0.66, grain = 0.12 }, function(b)
-		Shapes.seaArch(b, 3)
-	end)
 	for i, col in { Art.Pink, C(240, 120, 70), Art.Cobalt, Art.Gold } do
 		simple(`stall{i}`, nil, { low = 0.74 }, function(b)
 			Shapes.stall(b, col, i)
@@ -1230,8 +1227,6 @@ local function farIsles()
 			fall.Parent = anchor
 		end
 	end
-	place("arch", CFrame.new(92, SEA, -40) * CFrame.Angles(0, 0.7, 0), 1.25)
-	place("arch", CFrame.new(210, SEA, 190) * CFrame.Angles(0, -0.5, 0), 1.9)
 end
 
 local function boats()

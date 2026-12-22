@@ -142,6 +142,7 @@ OneSpark.onActive = function(on: boolean)
 end
 FX.onReaction = HUD.reaction
 HUD.onGuide = FX.guide
+HUD.menuHeader = Panels.header
 FX.onBank = function(at: Vector3)
 	local cam = Workspace.CurrentCamera
 	local p = cam:WorldToViewportPoint(at)
@@ -203,7 +204,7 @@ Slates.init()
 Panels.init(RequestRemote)
 TesterPanel.init(TesterRemote)
 Prompts.start()
-while (parts[1] < 1 or parts[3] < 1 or parts[4] < 1) and os.clock() - began < 14 do
+while (parts[1] < 1 or parts[3] < 1 or parts[4] < 1) and os.clock() - began < 28 do
 	task.wait()
 end
 OneSpark.start(RequestRemote)

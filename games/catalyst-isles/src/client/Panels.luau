@@ -1694,6 +1694,15 @@ function Panels.init(r: RemoteEvent)
 	end)
 end
 
+-- The empty strip between the page title and the purse.
+function Panels.header(): Vector2?
+	if not Panels.isOpen() then
+		return nil
+	end
+	local at, size = slab.AbsolutePosition, slab.AbsoluteSize
+	return Vector2.new(at.X + size.X * 0.52, math.max(8, at.Y + size.Y * 0.035))
+end
+
 function Panels.isOpen(): boolean
 	return open
 end

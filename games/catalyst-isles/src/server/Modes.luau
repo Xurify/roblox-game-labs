@@ -176,8 +176,23 @@ function Modes.toWorld(c: Combatant, now: number)
 	c.hp = c.maxHp
 	c.shieldUntil = now + Config.Combat.SpawnShieldSeconds
 	Combat.clearStatus(c)
-	Combat.teleport(c, Modes.entryPoint(c))
+	local at = Modes.entryPoint(c)
+	Combat.teleport(c, at)
 	Combat.refresh(c)
+	-- The engine may still drop a fresh character on its default spawn after CharacterAdded: put it back.
+	local model = c.model
+	task.spawn(function()
+		for i = 1, 10 do
+			task.wait(0.1)
+			local p = Combat.pos(c)
+			if c.model ~= model or c.arena ~= battle() or c.matchId then
+				return
+			end
+			if p and ((p - at) * Vector3.new(1, 0, 1)).Magnitude > 9 + i * 2.6 then
+				Combat.teleport(c, at)
+			end
+		end
+	end)
 end
 
 ---------------------------------------------------------------------------

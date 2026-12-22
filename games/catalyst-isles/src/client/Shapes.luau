@@ -574,37 +574,6 @@ function Shapes.boat(b: Builder, sail: Color3)
 	end
 end
 
--- Natural chalk sea arch.
-function Shapes.seaArch(b: Builder, seed: number)
-	local pts = {}
-	for i = 0, 10 do
-		local a = pi * (i / 10)
-		table.insert(pts, V3(math.cos(a) * 17, math.sin(a) * 24 - 5, math.sin(a * 2 + seed) * 3))
-	end
-	b:tube(Mesh.curve(pts, 2), function(t)
-		return 6.2 + math.sin(t * 9 + seed) * 1.5 + math.abs(t - 0.5) * 7
-	end, 13, C(232, 222, 204))
-	-- Honey beds, dark clefts and a tide line, like the cliffs of the isles.
-	b:paint(function(p: Vector3)
-		local bed = 0.5 + 0.5 * math.sin(p.Y * 0.95 + math.noise(p.X * 0.1, p.Z * 0.1, seed) * 3)
-		local col = C(255, 236, 204):Lerp(C(224, 172, 124), bed * 0.8)
-		local cleft = math.clamp((math.noise(p.X * 0.33, p.Y * 0.05, p.Z * 0.33 + seed) - 0.12) * 5, 0, 1)
-		col = col:Lerp(C(112, 78, 74), cleft * 0.7)
-		return if p.Y < -1.5 then col:Lerp(C(54, 122, 128), 0.55) else col
-	end)
-	b:blob(V3(24, 5, 13), 2, CFrame.new(0, 21.5, 0), C(104, 146, 80), Mesh.rough(0.3, 2.2, seed))
-	for i = 1, 7 do
-		local a = i * 2.4
-		b:blob(
-			V3(3.4, 2.6, 3.2),
-			1,
-			CFrame.new(math.cos(a) * 8, 23.4, math.sin(a) * 3.6),
-			if i % 3 == 0 then Art.Pink else C(74, 122, 74),
-			Mesh.rough(0.3, 1.4, i)
-		)
-	end
-end
-
 -- Porcelain keeper behind a counter: robe, round face, two dot eyes and a hat in the stall's colour.
 local function keeper(b: Builder, at: CFrame, accent: Color3, tall: number)
 	b:lathe({ V2(1.35, 0), V2(1.2, 2), V2(0.75, 3.6 * tall), V2(0, 3.8 * tall) }, 14, at, Art.DeepCobalt)

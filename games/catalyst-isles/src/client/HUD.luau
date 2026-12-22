@@ -22,6 +22,10 @@ local Paint = require(script.Parent.Kit.Paint)
 local LocalPlayer = Players.LocalPlayer
 local HUD = {}
 
+-- Where the open menu leaves room for a note, or nil while it is closed.
+HUD.menuHeader = (function()
+	return nil
+end) :: () -> Vector2?
 HUD.onOpen = function(_tab: string?, _sub: string?) end
 HUD.onLeaveMatch = function() end
 
@@ -562,7 +566,16 @@ local function pumpToast()
 		UDim2.fromOffset(math.max(200, size.X + 94), math.max(62, size.Y + 34)),
 		UDim2.fromOffset(-420 * k, y)
 	)
-	Motion.spring(p, { Position = UDim2.fromOffset(tally.Position.X.Offset, y) }, 4, 0.72)
+	local home: UDim2, away: UDim2 = UDim2.fromOffset(tally.Position.X.Offset, y), UDim2.fromOffset(-460 * k, y)
+	local head = HUD.menuHeader()
+	if head then
+		-- Over the open menu it drops into the empty part of the header, never over a tab.
+		p.AnchorPoint = Vector2.new(0.5, 0)
+		home = UDim2.fromOffset(head.X, head.Y)
+		away = UDim2.fromOffset(head.X, -120)
+		p.Position = away
+	end
+	Motion.spring(p, { Position = home }, 4, 0.72)
 	local s = Motion.scaleOf(p)
 	s.Scale = k
 	local i = Icons.make(p, n.icon, 28, n.color)
@@ -577,7 +590,7 @@ local function pumpToast()
 		wrap = true,
 	})
 	task.delay(if #toastQueue > 0 then 1.1 else 2.2, function()
-		Motion.tween(p, 0.16, { Position = UDim2.fromOffset(-460 * k, y) })
+		Motion.tween(p, 0.16, { Position = away })
 		task.wait(0.17)
 		p:Destroy()
 		toastBusy = false

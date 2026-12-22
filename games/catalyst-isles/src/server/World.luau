@@ -251,7 +251,7 @@ local PILLARS = {
 local URNS = {
 	{ at = Vector3.new(14, 0, -14), flavor = "toxic" },
 	{ at = Vector3.new(20.5, 0, -8), flavor = "gale" },
-	{ at = Vector3.new(8.5, 0, -7), flavor = "oil" },
+	{ at = Vector3.new(15.5, 0, -22), flavor = "oil" },
 	{ at = Vector3.new(-40, 0, 6), flavor = "oil" },
 	{ at = Vector3.new(-34, 0, 10), flavor = "toxic" },
 	{ at = Vector3.new(24, 0, 44), flavor = "toxic" },
