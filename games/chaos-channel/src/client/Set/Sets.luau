@@ -13,6 +13,7 @@ local P = require(Client:WaitForChild("Palette", 10))
 local PropMeshes = require(script.Parent:WaitForChild("PropMeshes", 10))
 local HubMeshes = require(script.Parent:WaitForChild("HubMeshes", 10))
 local CastMeshes = require(Client:WaitForChild("Cast", 10):WaitForChild("CastMeshes", 10))
+local Lens = require(Client:WaitForChild("Lens", 10))
 local LiveMeshes = require(Client:WaitForChild("Live", 10):WaitForChild("LiveMeshes", 10))
 local StageMeshes = require(script.Parent:WaitForChild("StageMeshes", 10))
 local Layout = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Layout", 10))
@@ -109,16 +110,18 @@ local function dressProp(inst: Instance)
 	local foot = part.CFrame * CF(0, -part.Size.Y / 2, 0)
 	local scale = 0.92 + (seed % 17) / 100
 	local made: MeshPart? = nil
+	local extra: { Instance } = {}
 	if kind == "Car" then
 		made = put("CarBody", foot, 1, true)
 		if made then
 			made.Color = CAR_COLORS[seed % #CAR_COLORS + 1]
 		end
-		put("CarTrim", foot)
+		table.insert(extra, put("CarTrim", foot) :: any)
 	elseif kind == "Donut" then
 		made = put("Donut", foot, 1, true)
 		local top = put("DonutTop", foot * CF(0, 16.4, 0) * ANG(math.pi / 2, 0, 0), 1, true)
 		if top then
+			table.insert(extra, top)
 			table.insert(spinners, { part = top, base = foot * CF(0, 16.4, 0), speed = 0.5 })
 		end
 	elseif kind == "Shroom" then
@@ -136,20 +139,26 @@ local function dressProp(inst: Instance)
 			light(root, (foot * CF(0, 9, 0)).Position, Color3.fromRGB(255, 200, 140), 44, 1.6)
 		end
 	end
-	if made then
-		Dress.hide(part)
-		part.CastShadow = false
-	end
 	if kind == "Diner" then
-		Sets.sign(
+		local sign = Sets.sign(
 			({ "DINER", "NOODLES", "PIE & TEA", "BOWLING" })[seed % 4 + 1],
 			foot * CF(0, 12.1 * scale, -1.35 * scale),
 			13 * scale,
 			2.9 * scale,
 			P.Light
 		)
+		table.insert(extra, sign)
 	elseif kind == "Motel" then
-		Sets.sign("MOTEL", foot * CF(0, 5.3 * scale, -3.95 * scale), 6 * scale, 2.4 * scale, P.Cream)
+		table.insert(
+			extra,
+			Sets.sign("MOTEL", foot * CF(0, 5.3 * scale, -3.95 * scale), 6 * scale, 2.4 * scale, P.Cream)
+		)
+	end
+	if made then
+		Dress.hide(part)
+		part.CastShadow = false
+		table.insert(extra, made)
+		Lens.cover(part, extra)
 	end
 end
 
