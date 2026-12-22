@@ -76,7 +76,7 @@ function Hud.launchDown()
 		return
 	end
 	chargeAt = os.clock()
-	Sfx.play("charge")
+	Sound.charge(true, Hud.ChargeTime)
 	Hud.onCharge(true, 0)
 end
 
@@ -86,8 +86,10 @@ function Hud.launchUp()
 	end
 	local power = Hud.charge()
 	chargeAt = nil
+	Sound.charge(false)
 	Hud.onCharge(false, power)
 	if spend("boost") then
+		Sfx.play("launch", { power = 0.35 + 0.65 * power })
 		Net.send("boost", { c = power })
 	end
 end
@@ -1029,7 +1031,7 @@ function Hud.start()
 					end
 					waveLabel.Text = tostring(i)
 					Motion.pop(waveTag, 0.08)
-					Sfx.play("tapUi", { vol = 0.5 })
+					Sfx.play("tapUi", { vol = 0.5, step = math.max(0, 4 - i) })
 					task.wait(1)
 				end
 			end)
@@ -1042,6 +1044,7 @@ function Hud.start()
 			Motion.spring(waveTag, { Position = UDim2.new(0.5, 0, 0, -6) }, 2.2, 0.42)
 			waveTag.Rotation = 7
 			Motion.spring(waveTag, { Rotation = 0 }, 1.8, 0.2)
+			Sfx.play(if d.boss then "roar" else "horn")
 			Sound.music(if d.boss then 2 else 1)
 		end
 	end)
@@ -1056,17 +1059,20 @@ function Hud.start()
 		end
 		if d.id ~= "hub" then
 			Sound.music(if d.id == "boss" then 2 else 1)
+			Sfx.play("chain")
 		end
 	end)
 	Net.on("duel", function(d)
 		for n = d.count, 1, -1 do
 			task.delay(d.count - n, function()
 				Hud.splash(tostring(n), "You against " .. tostring(d.opp), P.Ember)
+				Sfx.play("clangUi", { step = d.count - n })
 			end)
 		end
 		task.delay(d.count, function()
 			if ctx == "duel" then
 				Hud.splash("Brawl!", nil, P.Teal, true)
+				Sfx.play("horn", { pitch = 1.12 })
 			end
 		end)
 	end)

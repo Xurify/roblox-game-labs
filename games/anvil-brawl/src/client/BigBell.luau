@@ -135,8 +135,8 @@ end
 
 local function ring()
 	bellSwing = 1
-	Sfx.play("strikeBig", { pitch = 0.6 })
-	Sfx.play("greatSlam")
+	-- on the pad it fills the head; anywhere else in the bowl it arrives late and dull
+	Sfx.play("bigBell", if onPad or not bell then nil else { at = bell, range = 900 })
 	Motion.shake(0.7)
 	Crater.cheer(1)
 end
@@ -145,7 +145,7 @@ local function climb(h: number)
 	puckToken += 1
 	local my = puckToken
 	task.wait(Config.Swing.WindUp)
-	Sfx.play("strikeBig")
+	Sfx.play("strikeBig", { power = 0.35 + 0.65 * math.min(1, h / Config.Bell.Top) })
 	Motion.shake(0.3)
 	local len = 0.45 + math.min(h, 32) * 0.04
 	local t0, step = os.clock(), 0
@@ -156,7 +156,7 @@ local function climb(h: number)
 		local five = math.floor(puckY / 2.5)
 		if five > step then
 			step = five
-			Sfx.play("tapUi", { pitch = 0.8 + five * 0.09, vol = 0.7 })
+			Sfx.play("clangUi", { step = five - 1, vol = 0.55 })
 		end
 		if k >= 1 then
 			break
@@ -169,7 +169,7 @@ local function climb(h: number)
 	if h >= Config.Bell.Top then
 		ring()
 	else
-		Sfx.play("impPop", { pitch = 1.4, vol = 0.5 })
+		Sfx.play("stamp", { power = 0.3 }) -- the puck stops short: a dull knock, no ring
 	end
 	task.wait(1.1)
 	t0 = os.clock()

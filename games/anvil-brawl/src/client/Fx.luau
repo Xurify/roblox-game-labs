@@ -761,6 +761,9 @@ local function launchDir(root: BasePart, hum: Humanoid): (Vector3, number?)
 	return dir, nil
 end
 
+local chain, chainAt = 0, 0 -- blows landed in a row
+local heatOfBlow = 1 -- how hot the rocket was at launch: the slam is as loud as the charge
+
 local function rootOf(m: any): BasePart?
 	if typeof(m) ~= "Instance" then
 		return nil
@@ -947,7 +950,11 @@ function Fx.start()
 		Fx.hitStop(if d.c then 0.11 else 0.06)
 		Motion.shake(if d.c then 0.5 else 0.26)
 		Motion.kickFov(if d.c then -5 else -2)
-		Sfx.play(if d.c then "strikeBig" else "strike")
+		-- every blow that lands inside a second and a bit climbs the scale; a graze stays small
+		chain = if os.clock() - chainAt < 1.4 then chain + 1 else 0
+		chainAt = os.clock()
+		local n = d.n or 1
+		Sfx.play(if d.c then "strikeBig" else "strike", { step = chain, power = math.min(1, 0.5 + 0.17 * n) })
 	end)
 	Net.on("knock", function(d)
 		impulse(d.v, 0.15)
@@ -969,6 +976,9 @@ function Fx.start()
 			if foeAt then
 				reach = math.clamp(foeAt, 9, reach)
 			end
+			task.delay(math.max(0, secs - 0.16), function()
+				Sfx.duck(0.85, 0.2) -- the held breath before the slam
+			end)
 			throwTo(dir, math.min(reach, room(root.Position, dir)), secs, 24 + 22 * c)
 			Motion.kickFov(10 + 12 * c)
 			Motion.shake(0.3 + 0.25 * c)
@@ -995,7 +1005,11 @@ function Fx.start()
 		puff("spark", at, 26)
 		ring(groundAt(root.Position), 7 + 4 * c, P.Molten, 0.35)
 		flashLight(root.Position, 24)
-		Sfx.play("launch", if d.m == lp.Character then nil else { at = root.Position })
+		if d.m == lp.Character then
+			heatOfBlow = c
+		else
+			Sfx.play("launch", { at = root.Position, vol = 0.6 })
+		end
 		task.delay(1.4, function()
 			burn(d.m, false, 0)
 		end)
@@ -1028,8 +1042,7 @@ function Fx.start()
 		Debris:AddItem(p, 2.4)
 		local root = rootOf(lp.Character)
 		if mine then
-			Sfx.play("explosion")
-			Sfx.play("strikeBig")
+			Sfx.play("greatSlam", { power = if d.k == "rocket" then 0.45 + 0.55 * heatOfBlow else 1 })
 			Motion.shake(0.7)
 			if (d.n or 0) > 0 then
 				Fx.beat(if d.n >= 3 then 0.42 else 0.2, if d.n >= 3 then 0.14 else 0.3)
