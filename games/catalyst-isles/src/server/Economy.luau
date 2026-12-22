@@ -132,11 +132,13 @@ function Economy.giveRelic(player: Player, p: Profile, id: string, source: strin
 end
 
 -- Apply rewards with co-play and season multipliers. Renown and XP are never at risk.
-function Economy.grant(player: Player, g: Grant, reason: string?)
+-- Returns the shards and renown really added, so a result card can show them.
+function Economy.grant(player: Player, g: Grant, reason: string?): (number, number)
 	local p = PlayerData.get(player)
 	if not p then
-		return
+		return 0, 0
 	end
+	local gotShards, gotRenown = 0, 0
 	local mult = 1 + (if Economy.coplay(player) then R.CoPlayBonus else 0)
 	local shardMult = mult * (if prismatic(p) then 1.1 else 1)
 	local s = season()
@@ -145,6 +147,7 @@ function Economy.grant(player: Player, g: Grant, reason: string?)
 		local before = Progression.islandIndex(SimCfg, p.renown)
 		local add = math.floor(g.renown * mult + 0.5)
 		p.renown += add
+		gotRenown = add
 		table.insert(parts, `+{add} renown`)
 		local after = Progression.islandIndex(SimCfg, p.renown)
 		if after > before then
@@ -159,6 +162,7 @@ function Economy.grant(player: Player, g: Grant, reason: string?)
 	if g.shards and g.shards > 0 then
 		local add = math.floor(g.shards * shardMult + 0.5)
 		p.shards += add
+		gotShards = add
 		table.insert(parts, `+{add} shards`)
 	end
 	if g.unbanked and g.unbanked > 0 then
@@ -184,6 +188,7 @@ function Economy.grant(player: Player, g: Grant, reason: string?)
 		Net.notify(player, `{reason}  {table.concat(parts, "  ")}`, "reward")
 	end
 	Economy.mark(player)
+	return gotShards, gotRenown
 end
 
 -- Unbanked run shards move into the bank at a shrine, in the Haven, or when a match ends.
@@ -196,11 +201,26 @@ function Economy.bank(c: Combatant, where: string)
 	if not p then
 		return
 	end
-	local n = c.unbanked
+	local n, chain, kos = c.unbanked, c.runChain, c.runKos
+	local wasBank, wasChain = p.bestBank, p.bestChain
 	p.shards += n
-	c.unbanked = 0
+	p.bestBank = math.max(wasBank, n)
+	p.bestChain = math.max(wasChain, chain)
+	c.unbanked, c.runChain, c.runKos = 0, 0, 0
 	Combat.refresh(c)
-	Net.notify(player, `Banked {n} shards ({where})`, "bank", { 80, 230, 255 })
+	-- The run's closing beat: what it made, against the best so far, and the next mark worth chasing.
+	Net.Notify:FireClient(player, {
+		kind = "bank",
+		text = where,
+		shards = n,
+		chain = chain,
+		kos = kos,
+		bestBank = p.bestBank,
+		bestChain = p.bestChain,
+		newBank = n > wasBank,
+		newChain = chain > wasChain,
+		nextChain = Progression.nextMark(p.bestChain),
+	})
 	Economy.mark(player)
 end
 

@@ -25,6 +25,7 @@ local Ground = require(script.Parent.Ground)
 local HUD = require(script.Parent.HUD)
 local Mages = require(script.Parent.Mages)
 local OneSpark = require(script.Parent.OneSpark)
+local Slates = require(script.Parent.Slates)
 local Paint = require(script.Parent.Kit.Paint)
 local Panels = require(script.Parent.Panels)
 local Prompts = require(script.Parent.Prompts)
@@ -71,7 +72,20 @@ NotifyRemote.OnClientEvent:Connect(function(payload: any)
 	end
 	if payload.kind == "spark" then
 		OneSpark.notify(payload)
+	elseif payload.kind == "felled" then
+		Slates.felled(payload)
+	elseif payload.kind == "result" then
+		if ready then
+			Slates.result(payload)
+		end
+	elseif payload.kind == "bank" and payload.text ~= "entering a match" then
+		if ready then
+			Slates.bank(payload)
+		end
 	elseif ready and not Title.playing then
+		if payload.kind == "bank" then
+			payload = { text = `Banked {payload.shards} shards` }
+		end
 		HUD.notify(payload)
 	elseif #notes < 6 then
 		table.insert(notes, payload)
@@ -80,6 +94,9 @@ end)
 MatchRemote.OnClientEvent:Connect(function(payload: any)
 	if type(payload) == "table" then
 		match = payload
+		if payload.kind == "none" then
+			Slates.closeResult()
+		end
 		if ready then
 			HUD.setMatch(payload)
 		end
@@ -102,6 +119,9 @@ HUD.onOpen = function(tab: string?, sub: string?)
 end
 HUD.onLeaveMatch = function()
 	RequestRemote:FireServer("leave_match", {})
+end
+Slates.request = function(kind: string, args: { [string]: any })
+	RequestRemote:FireServer(kind, args)
 end
 Panels.onVisible = function(on: boolean)
 	HUD.setVisible(not on and not OneSpark.active)
@@ -171,6 +191,7 @@ task.spawn(Scenery.start, function(k: number)
 	report()
 end)
 HUD.init()
+Slates.init()
 Panels.init(RequestRemote)
 TesterPanel.init(TesterRemote)
 Prompts.start()

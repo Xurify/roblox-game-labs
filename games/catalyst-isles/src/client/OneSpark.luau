@@ -28,7 +28,7 @@ local ORIGIN = V3(Spark.Origin.x, 0, Spark.Origin.z)
 local THREAD = Color3.fromRGB(205, 140, 30)
 local FLOOR = 0.42 -- top of the board
 local BEAT = 0.42 -- seconds between links of the chain
-local URN_SCALE = 0.62
+local URN_SCALE = 0.76
 local RULES = ReactionData.Reactions :: any
 
 local OneSpark = {}
@@ -765,11 +765,37 @@ function OneSpark.leave()
 	end
 end
 
+-- The painted models finish loading behind the title. On a slow machine they can arrive after the court is
+-- built, so anything still missing is made the moment it can be.
+local function ensureRings()
+	for slot, e in Spark.Openers do
+		if not rings[slot] then
+			local ring = Scenery.place("dashRing", CFrame.new(ORIGIN))
+			if ring then
+				ring.Color = Art.element(e)
+				ring.CastShadow = false
+				ring.Parent = nil
+				rings[slot] = ring
+			end
+		end
+	end
+end
+
+local function bare(): boolean
+	for _, p in pots do
+		if not p.part and Scenery.template(`spark_{p.element}`) then
+			return true
+		end
+	end
+	return false
+end
+
 local function ensure()
 	if not info then
 		return
 	end
-	if info.day ~= builtDay then
+	ensureRings()
+	if info.day ~= builtDay or (phase ~= "thrown" and bare()) then
 		builtDay = info.day
 		court = Spark.court(RULES, info.day)
 		buildPots(court :: Spark.Court)
@@ -980,15 +1006,18 @@ function OneSpark.start(remote: RemoteEvent)
 	slate = Theme.frame(gui, px(468, 516), UDim2.new(1, 520, 0.5, 30), Vector2.new(1, 0.5))
 	slate.Name = "Slate"
 	slate.Visible = false
-	for slot, e in Spark.Openers do
-		local ring = Scenery.place("dashRing", CFrame.new(ORIGIN))
-		if ring then
-			ring.Color = Art.element(e)
-			ring.CastShadow = false
-			ring.Parent = nil
-			rings[slot] = ring
+	ensureRings()
+	task.spawn(function()
+		for _ = 1, 40 do
+			task.wait(1)
+			if bare() or not rings[1] then
+				ensure()
+				if OneSpark.active and pots[1] then
+					choose(math.max(1, selected), true)
+				end
+			end
 		end
-	end
+	end)
 	UserInputService.InputBegan:Connect(onInput)
 	RunService:BindToRenderStep("OneSpark", Enum.RenderPriority.Camera.Value + 1, frame)
 	if info then

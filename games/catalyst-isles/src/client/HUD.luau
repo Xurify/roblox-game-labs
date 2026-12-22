@@ -1084,7 +1084,6 @@ end
 
 local hurtAt = 0
 local lastHp = 100
-local koShown = false
 local function health()
 	local hp = tonumber(LocalPlayer:GetAttribute("HP")) or 100
 	local maxHp = math.max(1, tonumber(LocalPlayer:GetAttribute("MaxHP")) or 100)
@@ -1099,43 +1098,6 @@ local function health()
 		Motion.spring(healthPlate, { Rotation = 0 }, 6, 0.35)
 	end
 	lastHp = k
-end
-
-local function showKo()
-	if koShown then
-		return
-	end
-	koShown = true
-	local k = if Screen.compact() then 0.6 else Screen.scale()
-	local f = Theme.frame(toastGui, UDim2.fromOffset(560, 150), UDim2.fromScale(0.5, 0.4), mid)
-	local s = Motion.scaleOf(f)
-	s.Scale = k * 1.5
-	local p = Theme.plate(f, "panel", UDim2.fromScale(1, 1), nil, nil, 0.7)
-	Theme.text(p, {
-		text = "Shattered",
-		size = Theme.XL,
-		font = Theme.Display,
-		color = Theme.Cobalt,
-		box = UDim2.new(1, 0, 0, 54),
-		pos = UDim2.fromOffset(0, 26),
-		align = CENTER,
-	})
-	local l = Theme.text(p, {
-		size = Theme.S,
-		box = UDim2.new(1, 0, 0, 26),
-		pos = UDim2.fromOffset(0, 82),
-		align = CENTER,
-	})
-	Motion.spring(s, { Scale = k }, 7, 0.55)
-	local ends = os.clock() + Config.Combat.RespawnSeconds
-	while LocalPlayer:GetAttribute("KO") == true and os.clock() < ends + 4 do
-		l.Text = `Mending with gold, {math.max(1, math.ceil(ends - os.clock()))}`
-		task.wait(0.1)
-	end
-	Motion.tween(s, 0.15, { Scale = k * 0.6 })
-	task.wait(0.15)
-	f:Destroy()
-	koShown = false
 end
 
 local lastYaw = 0
@@ -1251,11 +1213,6 @@ function HUD.init()
 	for _, a in { "HP", "MaxHP" } do
 		LocalPlayer:GetAttributeChangedSignal(a):Connect(health)
 	end
-	LocalPlayer:GetAttributeChangedSignal("KO"):Connect(function()
-		if LocalPlayer:GetAttribute("KO") == true then
-			task.spawn(showKo)
-		end
-	end)
 	health()
 	RunService.RenderStepped:Connect(frame)
 	gui.Enabled = false

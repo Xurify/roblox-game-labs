@@ -589,6 +589,7 @@ local function joinMatch(m: Match, player: Player, team: number, now: number)
 	end
 	Economy.bank(c, "entering a match")
 	c.matchId = m.id
+	c.runChain, c.runKos = 0, 0
 	c.team = team
 	c.mode = m.kind
 	c.arena = m.arena
@@ -749,9 +750,16 @@ local function startRaid(q: Queue, now: number, trial: boolean)
 	end
 end
 
+-- Long enough to read the card and choose; choosing leaves at once.
 local function endMatch(m: Match, now: number)
 	m.state = "done"
-	m.doneAt = now + 4
+	m.doneAt = now + 20
+	for _, player in m.humans do
+		local c = Combat.byPlayer[player]
+		if c and c.matchId == m.id then
+			c.shieldUntil = m.doneAt
+		end
+	end
 end
 
 local function finishRanked(m: Match, winner: number, now: number)
@@ -779,19 +787,36 @@ local function finishRanked(m: Match, winner: number, now: number)
 			end
 			local opp = if oppN > 0 then oppSum / oppN else myRating
 			local score = if winner == 0 then 0.5 elseif winner == c.team then 1 else 0
+			local shards, renown = 0, 0
 			p.rating = Matchmaking.elo(myRating, opp, score, Config.Ranked.K)
 			p.rankedPlayed += 1
 			if score == 1 then
 				p.rankedWins += 1
 				p.lossStreak = 0
-				Economy.grant(player, { shards = R.RankedWinShards, renown = R.RankedWinRenown }, "Ranked victory!")
+				shards, renown = Economy.grant(player, { shards = R.RankedWinShards, renown = R.RankedWinRenown })
 			else
 				if score == 0 then
 					p.lossStreak += 1
 				end
-				Economy.grant(player, { shards = R.RankedLossShards, renown = R.RankedLossRenown }, "Ranked match")
+				shards, renown = Economy.grant(player, { shards = R.RankedLossShards, renown = R.RankedLossRenown })
 			end
-			Net.notify(player, `{m.result}. Rating {math.floor(p.rating)}`, "match")
+			local mine = if c.team == 2 then 2 else 1
+			Net.Notify:FireClient(player, {
+				kind = "result",
+				mode = "ranked",
+				won = score == 1,
+				drawn = score == 0.5,
+				mine = m.score[mine],
+				theirs = m.score[3 - mine],
+				size = m.size,
+				ratingWas = math.floor(myRating),
+				rating = math.floor(p.rating),
+				chain = c.runChain,
+				kos = c.runKos,
+				shards = shards,
+				renown = renown,
+				again = { kind = "queue_ranked", size = table.find(Config.Ranked.Sizes, m.size) or 1 },
+			})
 		end
 	end
 end
@@ -812,9 +837,10 @@ local function finishRaid(m: Match, cleared: boolean, now: number)
 		local c = Combat.byPlayer[player]
 		local p = profileOf(player)
 		if c and p and c.matchId == m.id then
+			local shards, renown = 0, 0
 			if cleared then
 				p.raidsCleared += 1
-				Economy.grant(player, { shards = R.RaidClearShards, renown = R.RaidClearRenown }, "Raid clear!")
+				shards, renown = Economy.grant(player, { shards = R.RaidClearShards, renown = R.RaidClearRenown })
 				local rolls = if p.passes.RaidPass then 2 else 1
 				for _ = 1, rolls do
 					Economy.giveRelic(player, p, Economy.rollRelic(p), "Raid chest")
@@ -835,8 +861,25 @@ local function finishRaid(m: Match, cleared: boolean, now: number)
 					Economy.applyLoadout(player)
 				end
 			else
-				Economy.grant(player, { shards = Config.Raid.FailShards }, "Raid attempt")
+				shards, renown = Economy.grant(player, { shards = Config.Raid.FailShards })
 			end
+			local boss = m.boss
+			local b = if boss then boss.boss else nil
+			local index = if def then table.find(Config.Raid.Bosses, def :: any) else nil
+			Net.Notify:FireClient(player, {
+				kind = "result",
+				mode = if m.trial then "trial" else "raid",
+				won = cleared,
+				name = name,
+				left = if b and b.maxHealth > 0 then math.max(0, b.health / b.maxHealth) else 0,
+				chain = c.runChain,
+				shards = shards,
+				renown = renown,
+				again = if m.trial
+					then (if cleared then nil else { kind = "trial" })
+					elseif index then { kind = "queue_raid", boss = index }
+					else nil,
+			})
 		end
 	end
 end

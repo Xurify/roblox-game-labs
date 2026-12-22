@@ -46,6 +46,16 @@ function Progression.progress(cfg: Cfg, renown: number): (number, number)
 	return (renown - lo) / (hi - lo), i + 1
 end
 
+-- The next chain worth chasing after a best of `best`: 3, 5, 8, 12, then every four.
+function Progression.nextMark(best: number): number
+	for _, m in { 3, 5, 8, 12 } do
+		if best < m then
+			return m
+		end
+	end
+	return (best // 4 + 1) * 4
+end
+
 function Progression.xpForLevel(cfg: Cfg, level: number): number
 	return math.floor(cfg.Mastery.XpBase * level ^ cfg.Mastery.XpExponent)
 end

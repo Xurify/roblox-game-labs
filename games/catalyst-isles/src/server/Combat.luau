@@ -65,7 +65,15 @@ export type Combatant = {
 	trail: string,
 	skin: string,
 	speed: number,
+	-- The run so far: reactions this mage strung together, for the slate at the shrine.
+	chain: number,
+	chainUntil: number,
+	runChain: number,
+	runKos: number,
 }
+
+-- What dealt a blow, told to whoever it shatters: a reaction with its recipe, or a bare flask.
+export type Cause = { name: string, on: string?, incoming: string?, color: { number }? }
 
 type Entry = { c: Combatant?, tile: Tile?, pos: Vector3 }
 
@@ -161,6 +169,10 @@ function Combat.create(id: string, name: string, kind: string, hp: number): Comb
 		damagers = {},
 		boss = nil,
 		velY = 0,
+		chain = 0,
+		chainUntil = 0,
+		runChain = 0,
+		runKos = 0,
 		push = Vector3.zero,
 		damageScale = 1,
 		takenScale = 1,
@@ -325,7 +337,17 @@ function Combat.clearStatus(c: Combatant)
 	c.burnSource = nil
 end
 
-function Combat.knockOut(c: Combatant, killerId: string?, now: number)
+-- Counted the way the player sees it called out: reactions inside 1.6 s of each other, or an urn row.
+local function countChain(c: Combatant?, n: number, now: number)
+	if not c or not c.player then
+		return
+	end
+	c.chain = if now < c.chainUntil then c.chain + 1 else 1
+	c.chainUntil = now + 1.6
+	c.runChain = math.max(c.runChain, c.chain, n)
+end
+
+function Combat.knockOut(c: Combatant, killerId: string?, now: number, cause: Cause?)
 	c.alive = false
 	c.hp = 0
 	c.respawnAt = if c.kind == "boss" then math.huge else now + CC.RespawnSeconds
@@ -343,6 +365,20 @@ function Combat.knockOut(c: Combatant, killerId: string?, now: number)
 		Net.fx({ t = "ko", pos = p, name = c.name, by = killerId, id = c.id })
 	end
 	Combat.refresh(c)
+	local killer = if killerId then Combat.all[killerId] else nil
+	if killer and killer ~= c then
+		killer.runKos += 1
+	end
+	if c.player then
+		Net.Notify:FireClient(c.player, {
+			kind = "felled",
+			by = if killer then killer.name else nil,
+			how = if cause then cause.name else nil,
+			on = if cause then cause.on else nil,
+			incoming = if cause then cause.incoming else nil,
+			color = if cause then cause.color else nil,
+		})
+	end
 	Combat.hooks.onKO(c, killerId, assists, now)
 end
 
@@ -357,7 +393,14 @@ function Combat.respawn(c: Combatant, now: number)
 end
 
 -- armorBreak ~= nil marks reaction damage (the only thing that strips raid armor).
-function Combat.damage(target: Combatant, amount: number, sourceId: string, now: number, armorBreak: number?): number
+function Combat.damage(
+	target: Combatant,
+	amount: number,
+	sourceId: string,
+	now: number,
+	armorBreak: number?,
+	cause: Cause?
+): number
 	if not target.alive or now < target.shieldUntil or amount <= 0 then
 		return 0
 	end
@@ -396,7 +439,7 @@ function Combat.damage(target: Combatant, amount: number, sourceId: string, now:
 	end
 	Combat.refresh(target)
 	if target.hp <= 0 then
-		Combat.knockOut(target, sourceId, now)
+		Combat.knockOut(target, sourceId, now, cause)
 	end
 	return dealt
 end
@@ -533,6 +576,7 @@ function Combat.react(
 	local dmg = CC.ReactionBaseDamage * r.power * Combat.power(owner, r.incoming)
 	local pos = entry.pos
 	local target = entry.c
+	local cause: Cause = { name = r.name, on = r.on, incoming = r.incoming, color = r.color }
 	if target then
 		local key = r.id .. "|" .. target.id
 		if not hurt[key] then
@@ -543,7 +587,7 @@ function Combat.react(
 			if r.kind == "Burn" then
 				target.burnSource = ev.source
 			end
-			Combat.damage(target, dmg, ev.source, now, r.armorBreak)
+			Combat.damage(target, dmg, ev.source, now, r.armorBreak, cause)
 			statusFrom(target, r, mut, now)
 			Combat.hooks.onReaction(ev.source, ev.contributors, ev.crossPlayer, r, now)
 		end
@@ -553,7 +597,7 @@ function Combat.react(
 			local key = r.id .. "|" .. e.id
 			if not hurt[key] and e ~= target then
 				hurt[key] = true
-				Combat.damage(e, dmg * 0.6, ev.source, now, if r.kind == "Blast" then r.armorBreak else 0)
+				Combat.damage(e, dmg * 0.6, ev.source, now, if r.kind == "Blast" then r.armorBreak else 0, cause)
 			end
 		end
 	end
@@ -578,6 +622,7 @@ function Combat.react(
 	end
 	if target or not shown[r.id] then
 		shown[r.id] = true
+		countChain(owner, 1, now)
 		Net.fx({
 			t = "react",
 			name = r.name,
@@ -609,7 +654,7 @@ function Combat.apply(
 	end
 	local survivors = {}
 	for _, h in hits do
-		Combat.damage(h, damage, src.id, now, nil)
+		Combat.damage(h, damage, src.id, now, nil, { name = `{element} flask`, incoming = element })
 		if h.alive then
 			table.insert(survivors, h)
 		end
@@ -729,6 +774,7 @@ local function explodeBarrel(src: Combatant, arena: Arena, prop: World.Prop, now
 	local blast = URN_BLASTS[prop.flavor] or URN_BLASTS.oil
 	World.breakProp(prop, now)
 	Combat.hooks.onUrn(src, n)
+	countChain(src, n, now)
 	local pos = prop.part.Position
 	-- A small lean away from the caster keeps the launch readable from where they stand.
 	local from = Combat.pos(src) or pos
@@ -749,7 +795,7 @@ local function explodeBarrel(src: Combatant, arena: Arena, prop: World.Prop, now
 		if e.kind == "bot" then
 			dmg = math.min(dmg, e.hp - 4)
 		end
-		Combat.damage(e, dmg, src.id, now, 1)
+		Combat.damage(e, dmg, src.id, now, 1, { name = blast.name, incoming = "Fire", color = blast.color })
 		Combat.impulse(e, (dir * blast.out + Vector3.new(0, blast.up, 0)) * scale)
 	end
 	if prop.flavor ~= "gale" then
@@ -850,6 +896,7 @@ local function hitProps(src: Combatant, element: string, damage: number, test: (
 				prop.hp -= damage
 				if prop.hp <= 0 then
 					World.breakProp(prop, now)
+					countChain(src, 1, now)
 					Net.fx({
 						t = "react",
 						name = "Shattered",
@@ -902,7 +949,14 @@ local function touchHazards(src: Combatant, element: string, center: Vector3, ra
 				local cross = #contributors > 1
 				local dmg = CC.ReactionBaseDamage * r.power * 1.2 * Combat.power(src, element)
 				for _, e in enemiesNear(src, h.pos, h.radius + 4) do
-					Combat.damage(e, dmg, src.id, now, r.armorBreak)
+					Combat.damage(
+						e,
+						dmg,
+						src.id,
+						now,
+						r.armorBreak,
+						{ name = r.name, on = h.element, incoming = element, color = r.color }
+					)
 					statusFrom(e, r, src.mutations[element], now)
 				end
 				if r.kind == "Tornado" then
@@ -1218,7 +1272,7 @@ end
 local function hazardDamage(c: Combatant, tile: Tile, amount: number, now: number)
 	local src = if tile.source then Combat.all[tile.source] else nil
 	if src and src ~= c and Combat.hostile(src, c) then
-		Combat.damage(c, amount, src.id, now, nil)
+		Combat.damage(c, amount, src.id, now, nil, { name = `{tile.surface} ground`, on = tile.surface })
 	elseif src == nil and c.kind ~= "boss" then
 		-- Environmental (map-made) hazard: nobody gets credit.
 		c.hp = math.max(1, c.hp - amount)
@@ -1245,7 +1299,7 @@ function Combat.tick(now: number, dt: number)
 			c.nextBurnTick = now + CC.BurningTick
 			local src = c.burnSource
 			if src and Combat.all[src] then
-				Combat.damage(c, CC.BurningDamage, src, now, nil)
+				Combat.damage(c, CC.BurningDamage, src, now, nil, { name = "Slow burn", incoming = "Fire" })
 			end
 		end
 		local arena = c.arena
