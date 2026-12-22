@@ -207,6 +207,8 @@ local function buildCab(model: Model)
 	local x = Layout.carX(1)
 	solid("Backhead", model, Vector3.new(1, 12.6, W * 2), Vector3.new(Layout.CabFrontX - 0.4, F + 6.3, 0))
 	solid("Firebox", model, Vector3.new(2.6, 8, 6.4), Vector3.new(Layout.CabFrontX + 1.2, F + 4, 0))
+	-- nobody stands inside the fire: with room behind them the view can always see the cab
+	fence(model, Vector3.new(4.4, 11, W * 2), Vector3.new(Layout.CabFrontX + 2.2, F + 5.5, 0))
 	solid("Boiler", model, Vector3.new(38, 13, 11), Vector3.new(-86, F + 5.5, 0))
 	solid("CoalChute", model, Vector3.new(5, 3, 4), Vector3.new(x + 9.4, F + 1.5, -W + 2))
 	local fire = job("Shovel", model, "Shovel coal", "Firebox")
