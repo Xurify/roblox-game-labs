@@ -543,6 +543,7 @@ end
 
 local moveParts: { BasePart } = {}
 local moveTo: { CFrame } = {}
+local mine: Vector3? = nil -- where my own machine stood last frame
 
 local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 	local root = rig.root
@@ -558,8 +559,17 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			end
 		end
 		rig.pos = rc.Position
+		if rig.side == "own" and not rig.still then
+			mine = rig.pos
+		end
 		if rig.side ~= "own" and not rig.still then
 			local ghost = (rig.pos - eye).Magnitude < (if rig.ghost then 20 else 18)
+			-- so does a squadmate standing in the line from the camera to you
+			if not ghost and rig.side ~= "foe" and mine then
+				local line = mine - eye
+				local t = (rig.pos - eye):Dot(line) / math.max(1, line:Dot(line))
+				ghost = t > 0 and t < 0.95 and (rig.pos - eye - line * t).Magnitude < (if rig.ghost then 9 else 7.5)
+			end
 			if ghost ~= rig.ghost then
 				rig.ghost = ghost
 				for _, s in rig.shells do
