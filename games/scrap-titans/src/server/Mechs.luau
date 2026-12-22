@@ -52,6 +52,12 @@ export type Mech = {
 	nextLogic: number,
 	damageMult: number,
 	flippedSince: number?,
+	stillAt: Vector3, -- where it last made headway while trying to move
+	stillSince: number,
+	slip: Vector3?, -- way round the scenery it is pressed against
+	slipPart: BasePart?,
+	slipFor: Vector3, -- the push that needed it
+	slipUntil: number,
 	spawnedAt: number,
 	lastAttacker: Mech?,
 	humanHit: Mech?,
@@ -360,6 +366,12 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 		nextLogic = 0,
 		damageMult = spec.damageMult or 1,
 		flippedSince = nil,
+		stillAt = spec.cf.Position,
+		stillSince = spec.now,
+		slip = nil,
+		slipPart = nil,
+		slipFor = Vector3.zero,
+		slipUntil = 0,
 		spawnedAt = spec.now,
 		lastAttacker = nil,
 		humanHit = nil,
@@ -749,18 +761,6 @@ local function report(m: Mech, victim: Mech, pos: Vector3, amount: number, broke
 	end
 end
 
-local function hitscan(m: Mech, key: number, origin: Vector3, target: Vector3, def: Config.BlockDef, mutDmg: number)
-	local range = def.range or 200
-	local dir = target - origin
-	if dir.Magnitude < 0.1 then
-		return
-	end
-	dir = dir.Unit
-	local spread = math.rad(def.spread or 0)
-	if spread > 0 then
-		local cf = CFrame.lookAt(Vector3.zero, dir)
-			* CFrame.Angles(rng:NextNumber(-spread, spread), rng:NextNumber(-spread, spread), 0)
-		dir = cf.LookVector
 -- One aimed shot from `m` at one block, for a moment the match has to be sure of.
 function Mechs.snipe(m: Mech, victim: Mech, key: number, amount: number)
 	local part = victim.parts[key]
@@ -773,6 +773,18 @@ function Mechs.snipe(m: Mech, victim: Mech, key: number, amount: number)
 	report(m, victim, pos, amount, broke, origin)
 end
 
+local function hitscan(m: Mech, key: number, origin: Vector3, target: Vector3, def: Config.BlockDef, mutDmg: number)
+	local range = def.range or 200
+	local dir = target - origin
+	if dir.Magnitude < 0.1 then
+		return
+	end
+	dir = dir.Unit
+	local spread = math.rad(def.spread or 0)
+	if spread > 0 then
+		local cf = CFrame.lookAt(Vector3.zero, dir)
+			* CFrame.Angles(rng:NextNumber(-spread, spread), rng:NextNumber(-spread, spread), 0)
+		dir = cf.LookVector
 	end
 	local result = workspace:Raycast(origin, dir * range, m.rayParams)
 	local hitPos = if result then result.Position else origin + dir * range
@@ -952,6 +964,59 @@ local function fireWeapons(m: Mech, now: number)
 	end
 end
 
+-- Pressed against scenery for a second: the way round it, along the face it leans on and a little outwards.
+local slipParams = OverlapParams.new()
+slipParams.FilterType = Enum.RaycastFilterType.Include
+slipParams.FilterDescendantsInstances = { World.MapFolder }
+local function wayRound(m: Mech, push: Vector3): (Vector3?, BasePart?)
+	local pos = m.root.Position
+	local best: BasePart? = nil
+	local gap, out = math.huge, Vector3.zero
+	for _, p in workspace:GetPartBoundsInRadius(pos + push * m.cell * 2, m.cell * 5, slipParams) do
+		if
+			p.CanCollide
+			and p.Size.Y > 1.5
+			and p.Position.Y + p.Size.Y / 2 > pos.Y - m.cell * 5
+			and p.Size.X * p.Size.Z < 6000
+		then
+			local l = p.CFrame:PointToObjectSpace(pos)
+			local h = p.Size / 2
+			local near = Vector3.new(math.clamp(l.X, -h.X, h.X), math.clamp(l.Y, -h.Y, h.Y), math.clamp(l.Z, -h.Z, h.Z))
+			local d = pos - p.CFrame:PointToWorldSpace(near)
+			d = Vector3.new(d.X, 0, d.Z)
+			if d.Magnitude > 0.01 and d.Magnitude < gap and d:Dot(push) < 0 then
+				best, gap, out = p, d.Magnitude, d.Unit
+			end
+		end
+	end
+	if best == nil then
+		return nil, nil
+	end
+	local along = Vector3.new(-out.Z, 0, out.X)
+	local lean = along:Dot(push)
+	if math.abs(lean) < 0.25 then
+		lean = along:Dot(pos - best.Position) -- head-on: the nearer corner
+	end
+	return (along * (if lean < 0 then -1 else 1) + out * 0.3).Unit, best
+end
+
+-- Is `part` still between the machine and where it is heading? Flat test, half a mech wide on every side.
+local function inTheWay(m: Mech, part: BasePart, push: Vector3): boolean
+	local pos = m.root.Position
+	if part.Parent == nil or (part.Position - pos):Dot(push) < 0 then
+		return false
+	end
+	local l, d = part.CFrame:PointToObjectSpace(pos), part.CFrame:VectorToObjectSpace(push)
+	local hx, hz = part.Size.X / 2 + m.cell * 3, part.Size.Z / 2 + m.cell * 3
+	for i = 0, 8 do
+		local q = l + d * m.cell * i
+		if math.abs(q.X) < hx and math.abs(q.Z) < hz then
+			return true
+		end
+	end
+	return false
+end
+
 local function physics(m: Mech, now: number)
 	local root = m.root
 	local p = m.params
@@ -1021,6 +1086,35 @@ local function physics(m: Mech, now: number)
 		local heading = if reverse then -fwd else fwd
 		local alignment = math.max(0, dir:Dot(heading))
 		vdes = heading * speed * mv.Magnitude * (0.25 + 0.75 * alignment)
+	end
+	-- Scenery never holds a machine: a second of pushing without headway and it slides round the obstacle.
+	local still = root.Position - m.stillAt
+	if
+		mv.Magnitude < 0.3
+		or p.maxSpeed <= 0
+		or m.isBoss
+		or m.input.fire
+		or Vector3.new(still.X, 0, still.Z).Magnitude > 2.5
+	then
+		m.stillAt, m.stillSince = root.Position, now
+	elseif now - m.stillSince > 1 then
+		m.stillAt, m.stillSince = root.Position, now
+		m.slip, m.slipPart = wayRound(m, mv.Unit)
+		m.slipFor, m.slipUntil = mv.Unit, now + 3
+	end
+	local slip = m.slip
+	if slip then
+		local push = if mv.Magnitude > 0.3 then mv.Unit else Vector3.zero
+		if now > m.slipUntil or push:Dot(m.slipFor) < 0.6 or m.input.fire then
+			m.slip = nil
+		else
+			local part = m.slipPart
+			if part and inTheWay(m, part, push) then
+				vdes = slip * speed * 0.7
+			else
+				m.slip = nil
+			end
+		end
 	end
 	m.yaw = desiredYaw
 	local al = m.align

@@ -9,7 +9,7 @@ local Mechs = require(script.Parent.Mechs)
 local Crush = {}
 
 local SOFT: { [string]: boolean } = { Car = true, Barrier = true, Tyres = true }
-local REACH = 4.6
+local REACH = 3.7 -- in cells from the middle of the mech: just past its feet
 local QUIET = 40
 
 type Soft = { part: BasePart, flatAt: number? }
@@ -41,7 +41,7 @@ function Crush.step(now: number)
 		local p = s.part
 		local near: Mechs.Mech? = nil
 		for _, m in Mechs.byId do
-			if m.alive and not m.isDummy and not m.isBoss and gap(p, m.root.Position) < REACH then
+			if m.alive and not m.isDummy and not m.isBoss and gap(p, m.root.Position) < REACH * m.cell then
 				near = m
 				break
 			end
