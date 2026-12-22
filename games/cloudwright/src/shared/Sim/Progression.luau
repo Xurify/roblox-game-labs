@@ -5,6 +5,7 @@
 
 export type Loadout = { [string]: number } -- Hull, Rig, Engine, Cannons, Winch levels
 export type Profile = {
+	seen: { [string]: boolean },
 	v: number,
 	wallet: { [string]: number },
 	xp: number,
@@ -78,6 +79,7 @@ function Progression.new(cfg: any, now: number): Profile
 		pendingGleam = 0,
 		tutorial = 0,
 		lastDock = "haven",
+		seen = {},
 	}
 end
 
@@ -119,6 +121,16 @@ function Progression.tryAwardChart(cfg: any, p: Profile, zoneId: string, now: nu
 	end
 	p.charts += 1
 	p.lastChartDay = d
+	return true
+end
+
+-- The chart: every isle and dock a captain has flown past, inked once and kept for good.
+function Progression.chartPlace(cfg: any, p: Profile, id: string): boolean
+	if p.seen[id] then
+		return false
+	end
+	p.seen[id] = true
+	p.wallet.gleam += cfg.Economy.IsleGleam
 	return true
 end
 

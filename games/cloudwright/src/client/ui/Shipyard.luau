@@ -44,14 +44,14 @@ local PARTS: { Part } = {
 		kind = "Engine",
 		word = "Engine",
 		icon = "flame",
-		at = Vector2.new(798, 196),
+		at = Vector2.new(132, 470),
 		stats = { { "speed", "Top speed", 1, "" }, { "accel", "Push", 1, "" } },
 	},
 	{
 		kind = "Winch",
 		word = "Winch",
 		icon = "chain-link",
-		at = Vector2.new(132, 470),
+		at = Vector2.new(798, 196),
 		stats = { { "range", "Reach", 1, "" }, { "reel", "Reel speed", 1, "" } },
 	},
 	{

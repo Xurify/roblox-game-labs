@@ -81,6 +81,23 @@ local function broadcastMarket()
 	Net.Market:FireAllClients(buildMarketPayload(Clock.now()))
 end
 
+local places = WorldGen.places(Config, Rng, World.Seed)
+
+-- Ink any isle or dock the ship is passing.
+local function chartNearby(player: Player, profile: any, pos: Vector3)
+	for _, place in places do
+		if not profile.seen[place.id] then
+			local dx, dz = place.x - pos.X, place.z - pos.Z
+			if
+				dx * dx + dz * dz < Config.Economy.ChartRange ^ 2 and Progression.chartPlace(Config, profile, place.id)
+			then
+				Net.fx({ kind = "charted", id = place.id, name = place.name, gleam = Config.Economy.IsleGleam }, player)
+				return -- one flourish at a time
+			end
+		end
+	end
+end
+
 local function sendPlayerState(player: Player)
 	local profile = profiles[player]
 	local ship = Ships.getByPlayer(player)
@@ -97,6 +114,7 @@ local function sendPlayerState(player: Player)
 	local canDock = dockDist <= Config.Ship.DockRadius + 15
 	local charter = currentCharter(now)
 	local otherPlayers = Ships.otherPlayersAboard(ship)
+	chartNearby(player, profile, pos)
 
 	Net.State:FireClient(player, {
 		now = now,
@@ -144,6 +162,7 @@ local function sendPlayerState(player: Player)
 		coplayCount = #otherPlayers,
 		botCount = Bots.count(),
 		tutorial = profile.tutorial,
+		seen = profile.seen,
 		winchRange = ship.stats.winchRange,
 		mounts = ship.stats.mounts,
 	})

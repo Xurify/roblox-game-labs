@@ -134,14 +134,15 @@ local function weather(dt: number)
 	shown.storm += (mood.storm - shown.storm) * k
 	shown.surge += (mood.surge - shown.surge) * k
 	mood.flash = math.max(0, mood.flash - dt * 4)
-	local s = math.clamp(shown.storm + shown.surge * 0.8, 0, 1)
-	atmosphere.Density = 0.27 + s * 0.1
-	atmosphere.Color = C(255, 222, 200):Lerp(C(126, 140, 178), s)
-	atmosphere.Decay = C(244, 196, 190):Lerp(C(64, 72, 118), s)
-	Lighting.Brightness = 2.1 - s * 0.9 + mood.flash * 1.6
-	Lighting.OutdoorAmbient = C(178, 150, 178):Lerp(C(106, 112, 160), s)
-	grade.TintColor = C(255, 248, 240):Lerp(C(222, 234, 255), s)
-	grade.Saturation = 0.14 - s * 0.1
+	-- A surge turns the morning to rose and violet; only the Storm Wall itself goes slate blue.
+	local s, r = math.clamp(shown.storm, 0, 1), math.clamp(shown.surge, 0, 1)
+	atmosphere.Density = 0.27 + s * 0.1 + r * 0.02
+	atmosphere.Color = C(255, 222, 200):Lerp(C(224, 158, 196), r):Lerp(C(126, 140, 178), s)
+	atmosphere.Decay = C(244, 196, 190):Lerp(C(150, 88, 150), r):Lerp(C(64, 72, 118), s)
+	Lighting.Brightness = 2.1 - s * 0.9 - r * 0.2 + mood.flash * 1.6
+	Lighting.OutdoorAmbient = C(178, 150, 178):Lerp(C(162, 124, 184), r):Lerp(C(106, 112, 160), s)
+	grade.TintColor = C(255, 248, 240):Lerp(C(255, 234, 246), r):Lerp(C(222, 234, 255), s)
+	grade.Saturation = 0.14 + r * 0.06 - s * 0.1
 end
 
 ------------------------------------------------------------------ helpers

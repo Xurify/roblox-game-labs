@@ -151,7 +151,7 @@ local function stepCompass(eye: CFrame, at: Vector3)
 	local seen: { [string]: boolean } = {}
 	local home, homeD = nil, math.huge
 	for _, dock in Config.World.Docks :: { any } do
-		local d = (Vector3.new(dock.x, dock.y, dock.z) - at).Magnitude
+		local d = (Vector3.new(dock.pos[1], dock.pos[2], dock.pos[3]) - at).Magnitude
 		if d < homeD and (dock.zone ~= "abyss" or latest.keelState == "ready") then
 			home, homeD = dock, d
 		end
@@ -160,7 +160,7 @@ local function stepCompass(eye: CFrame, at: Vector3)
 		local p = pin("dock", "bell", Art.Teal)
 		seen.dock = true
 		p.label.Text = string.format("%d", math.floor(homeD / 5) * 5)
-		placeMark(p.frame, bearingTo(at, Vector3.new(home.x, 0, home.z)), heading, true)
+		placeMark(p.frame, bearingTo(at, Vector3.new(home.pos[1], 0, home.pos[3])), heading, true)
 	end
 	local c = Things.nearest(at, 1400)
 	if c then

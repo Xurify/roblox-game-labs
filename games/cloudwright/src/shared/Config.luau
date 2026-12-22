@@ -460,6 +460,8 @@ local Config = {
 		BlueprintPrice = 40,
 		BlueprintRoyalty = 12,
 		DailyChartsNeeded = 4,
+		IsleGleam = 12, -- paid once per place inked on the chart
+		ChartRange = 260, -- fly this close to an isle or dock to ink it
 		KeelForgeHours = 8,
 		KeelCost = { gleam = 1500, brass = 40, silk = 20, stormglass = 6 },
 	},

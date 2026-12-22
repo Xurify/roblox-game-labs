@@ -500,7 +500,7 @@ function Fx.start()
 end
 
 function Fx.setSurge(active: boolean)
-	Env.setMood(if active then 1 else 0, active)
+	Env.setMood(0, active)
 end
 
 return Fx

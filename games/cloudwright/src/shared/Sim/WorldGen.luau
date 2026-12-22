@@ -197,6 +197,63 @@ function WorldGen.islands(cfg: any, Rng: any, seed: number): { Island }
 	return out
 end
 
+-- Isles are named in the order they were made, so a name never moves.
+local ISLE_NAMES = {
+	"Plum Rock",
+	"Thistle Cay",
+	"Kettle Isle",
+	"Wren's Rest",
+	"Marmalade Key",
+	"Halfpenny Bluff",
+	"Candlewick",
+	"Old Tom's Tooth",
+	"Lantern Holm",
+	"The Crooked Nine",
+	"Violet Hook",
+	"Drowsy Anvil",
+	"Barley Top",
+	"Saltglass Spur",
+	"Moth Harbour",
+	"Foxglove Shelf",
+	"Tinker's Knee",
+	"Quillback",
+	"Nightjar Isle",
+	"Bramble Crown",
+}
+
+export type Place =
+	{ id: string, name: string, x: number, y: number, z: number, r: number, zone: string, dock: boolean }
+
+-- Everything worth drawing on the chart: docks first, then isles.
+function WorldGen.places(cfg: any, Rng: any, seed: number): { Place }
+	local out: { Place } = {}
+	for _, d in cfg.World.Docks :: { any } do
+		table.insert(out, {
+			id = d.id,
+			name = d.name,
+			x = d.pos[1],
+			y = d.pos[2],
+			z = d.pos[3],
+			r = 60,
+			zone = d.zone,
+			dock = true,
+		})
+	end
+	for i, isle in WorldGen.islands(cfg, Rng, seed) do
+		table.insert(out, {
+			id = "isle" .. i,
+			name = ISLE_NAMES[(i - 1) % #ISLE_NAMES + 1],
+			x = isle.x,
+			y = isle.y,
+			z = isle.z,
+			r = isle.r,
+			zone = isle.zone,
+			dock = false,
+		})
+	end
+	return out
+end
+
 function WorldGen.nearestDock(cfg: any, x: number, y: number, z: number, allowed: ((any) -> boolean)?): (any, number)
 	local best, bestD = cfg.World.Docks[1], math.huge
 	for _, d in cfg.World.Docks :: { any } do

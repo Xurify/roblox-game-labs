@@ -278,7 +278,7 @@ local function buildDesk()
 		w = 58,
 		h = 58,
 		kind = "red",
-		icon = "x",
+		icon = "x-small",
 		size = 24,
 		sound = "back",
 		pos = UDim2.fromOffset(1440, 32),
