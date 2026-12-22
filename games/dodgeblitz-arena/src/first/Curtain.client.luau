@@ -64,79 +64,73 @@ fit.Parent = logo
 local function layout()
 	local v = gui.AbsoluteSize
 	if v.X > 10 then
-		fit.Scale = math.min(v.X / 1280, v.Y / 760)
+		fit.Scale = math.min(v.X / 1150, v.Y / 720)
 	end
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 
--- one letter: a thick ink block behind a flat face, like cut vinyl
+-- One letter: a thick ink block behind a flat face, like cut vinyl. Text cannot be set larger than 100,
+-- so every letter is drawn at 100 and blown up by its own scale.
 local function letter(char: string, x: number, y: number, size: number, turn: number, color: Color3): Frame
 	local f = Instance.new("Frame")
 	f.Name = "Letter"
 	f.BackgroundTransparency = 1
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Position = UDim2.fromOffset(x, y)
-	f.Size = UDim2.fromOffset(size * 1.1, size)
+	f.Size = UDim2.fromOffset(100, 100)
 	f.Rotation = turn
+	local blow = Instance.new("UIScale")
+	blow.Scale = size / 100
+	blow.Parent = f
 	if char == "O" then
 		-- the O is the ball
-		local d = size * 0.8
-		for step = 3, 0, -1 do
-			local disc = Instance.new("CanvasGroup")
-			disc.AnchorPoint = Vector2.new(0.5, 0.5)
-			disc.Position = UDim2.new(0.5, step * 5, 0.5, step * 6)
-			disc.Size = UDim2.fromOffset(d + 16, d + 16)
-			disc.BackgroundColor3 = INK
-			disc.BorderSizePixel = 0
-			disc.Parent = f
-			local c = Instance.new("UICorner")
-			c.CornerRadius = UDim.new(0.5, 0)
-			c.Parent = disc
-			if step == 0 then
-				disc.Name = "Ball"
-				local face = Instance.new("CanvasGroup")
-				face.AnchorPoint = Vector2.new(0.5, 0.5)
-				face.Position = UDim2.fromScale(0.5, 0.5)
-				face.Size = UDim2.fromOffset(d, d)
-				face.BackgroundColor3 = TEAL
-				face.BorderSizePixel = 0
-				local cc = c:Clone()
-				cc.Parent = face
-				for i, w in { 0.36, 0.2 } do
-					local stripe = Instance.new("Frame")
-					stripe.AnchorPoint = Vector2.new(0.5, 0.5)
-					stripe.Position = UDim2.fromScale(0.5, 0.5)
-					stripe.Size = UDim2.fromScale(1.2, w)
-					stripe.BorderSizePixel = 0
-					stripe.BackgroundColor3 = if i == 1 then INK else GOLD
-					stripe.Rotation = -24
-					stripe.Parent = face
-				end
-				local shine = Instance.new("Frame")
-				shine.Position = UDim2.fromScale(0.2, 0.13)
-				shine.Size = UDim2.fromScale(0.26, 0.13)
-				shine.Rotation = -32
-				shine.BackgroundColor3 = PAPER
-				shine.BorderSizePixel = 0
-				cc:Clone().Parent = shine
-				shine.Parent = face
-				face.Parent = disc
-			end
+		local function disc(parent: Instance, d: number, at: UDim2, c: Color3): Frame
+			local o = Instance.new("Frame")
+			o.AnchorPoint = Vector2.new(0.5, 0.5)
+			o.Position = at
+			o.Size = UDim2.fromOffset(d, d)
+			o.BackgroundColor3 = c
+			o.BorderSizePixel = 0
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = o
+			o.Parent = parent
+			return o
 		end
+		for step = 4, 1, -1 do
+			disc(f, 88, UDim2.new(0.5, step * 2, 0.5, step * 2.4), INK)
+		end
+		disc(f, 88, UDim2.fromScale(0.5, 0.5), INK)
+		local face = disc(f, 78, UDim2.fromScale(0.5, 0.5), TEAL)
+		face.Name = "Ball"
+		-- a band whose corners stay inside the circle, so nothing needs clipping
+		for i, w in { 0.34, 0.2 } do
+			local stripe = Instance.new("Frame")
+			stripe.AnchorPoint = Vector2.new(0.5, 0.5)
+			stripe.Position = UDim2.fromScale(0.5, 0.5)
+			stripe.Size = UDim2.fromScale(if i == 1 then 0.98 else 1.0, w)
+			stripe.BorderSizePixel = 0
+			stripe.BackgroundColor3 = if i == 1 then INK else GOLD
+			stripe.Rotation = -24
+			stripe.Parent = face
+		end
+		local shine = disc(face, 10, UDim2.fromScale(0.3, 0.2), PAPER)
+		shine.Size = UDim2.fromOffset(20, 9)
+		shine.Rotation = -32
 	else
 		for step = 4, 0, -1 do
 			local t = Instance.new("TextLabel")
 			t.BackgroundTransparency = 1
 			t.AnchorPoint = Vector2.new(0.5, 0.5)
-			t.Position = UDim2.new(0.5, step * 4, 0.5, step * 5)
+			t.Position = UDim2.new(0.5, step * 2, 0.5, step * 2.4)
 			t.Size = UDim2.fromScale(1.6, 1.4)
 			t.FontFace = FACE
-			t.TextSize = size
+			t.TextSize = 100
 			t.Text = char
 			t.TextColor3 = if step == 0 then color else INK
 			local s = Instance.new("UIStroke")
 			s.Color = INK
-			s.Thickness = 8
+			s.Thickness = 5
 			s.LineJoinMode = Enum.LineJoinMode.Round
 			s.Parent = t
 			t.Parent = f
@@ -146,26 +140,40 @@ local function letter(char: string, x: number, y: number, size: number, turn: nu
 	return f
 end
 
+-- advance widths of the face, in units of the letter size
+local ADVANCE: { [string]: number } = {
+	D = 0.78,
+	O = 0.8,
+	G = 0.78,
+	E = 0.67,
+	B = 0.76,
+	L = 0.62,
+	I = 0.36,
+	T = 0.66,
+	Z = 0.68,
+}
 local letters: { { f: Frame, home: UDim2, at: number } } = {}
-local function word(
-	text: string,
-	xs: { number },
-	y: number,
-	size: number,
-	color: Color3,
-	turns: { number },
-	lift: { number }
-)
+-- sets a word as one tight block of the given width, letters touching
+local function word(text: string, width: number, y: number, color: Color3, turns: { number }, lift: { number })
+	local total = 0
 	for i = 1, #text do
-		local home = UDim2.fromOffset(xs[i], y + lift[i])
-		local f = letter(text:sub(i, i), xs[i], y + lift[i], size, turns[i], color)
+		total += ADVANCE[text:sub(i, i)]
+	end
+	local size = width / total
+	local x = 500 - width / 2
+	for i = 1, #text do
+		local char = text:sub(i, i)
+		local w = ADVANCE[char] * size
+		local home = UDim2.fromOffset(x + w / 2, y + lift[i])
+		x += w
+		local f = letter(char, 0, 0, size * 1.03, turns[i], color)
 		f.ZIndex = 10 + #letters
 		f.Position = home - UDim2.fromOffset(0, 900)
 		table.insert(letters, { f = f, home = home, at = 0.05 + #letters * 0.055 })
 	end
 end
-word("DODGE", { 150, 318, 490, 666, 822 }, 125, 208, PAPER, { -5, 0, 3, -2, 5 }, { 6, 4, -4, 6, -2 })
-word("BLITZ", { 246, 386, 492, 616, 768 }, 318, 226, GOLD, { -3, 4, -2, 3, 6 }, { 2, -4, 5, -3, 2 })
+word("DODGE", 800, 130, PAPER, { -4, 0, 2, -2, 4 }, { 5, 2, -3, 4, -2 })
+word("BLITZ", 780, 318, GOLD, { -3, 3, -2, 2, 5 }, { 2, -3, 4, -2, 2 })
 
 local player = Players.LocalPlayer or Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
 gui.Parent = (player :: Player):WaitForChild("PlayerGui", 10)

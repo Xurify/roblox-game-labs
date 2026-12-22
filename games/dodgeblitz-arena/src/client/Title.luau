@@ -9,28 +9,51 @@ local Client = script.Parent :: Instance
 local Kit = Client:WaitForChild("Kit", 10) :: Folder
 local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
 local Screen = require(Kit:WaitForChild("Screen", 10) :: ModuleScript) :: any
+local Athlete = require(Client:WaitForChild("Athlete", 10) :: ModuleScript) :: any
+local BallArt = require(Client:WaitForChild("BallArt", 10) :: ModuleScript) :: any
 local Cam = require(Client:WaitForChild("Cam", 10) :: ModuleScript) :: any
+local Fx = require(Client:WaitForChild("Fx", 10) :: ModuleScript) :: any
 local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
 local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
 local World = require(Client:WaitForChild("World", 10) :: ModuleScript) :: any
 local Action = (ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder):WaitForChild("Action", 10) :: RemoteEvent
 
-local Title = { done = false, playedAt = 0 }
+local Title = { done = false, playedAt = 0, clear = function() end }
 
-local PATH = {
-	{ Vector3.new(-92, 17, 47), Vector3.new(38, 17, -6) },
-	{ Vector3.new(-88, 12, 14), Vector3.new(60, 19, 0) },
-	{ Vector3.new(-78, 9, -20), Vector3.new(60, 18, 4) },
-}
+-- Key art: a low camera on the centre circle, your athlete about to throw and a rival daring you to.
+local EYE, LOOK = Vector3.new(27, 2.7, 3), Vector3.new(-60, 19, 1)
 
 local function flight(t: number): CFrame
-	-- eases out and then keeps drifting, so the view never freezes on an idle player
-	local u = 1 - math.exp(-t * 0.16)
-	local a, b, c = PATH[1], PATH[2], PATH[3]
-	local function q(i: number): Vector3
-		return a[i]:Lerp(b[i], u):Lerp(b[i]:Lerp(c[i], u), u)
+	-- pushes in and then keeps drifting, so the view never freezes on an idle player
+	local push = 5 * math.exp(-t * 0.9)
+	local eye = EYE + Vector3.new(push, push * 0.5, math.sin(t * 0.21) * 1.1)
+	return CFrame.lookAt(eye, LOOK) * CFrame.Angles(0, 0, math.sin(t * 0.4) * 0.008)
+end
+
+local function heroes(): (number) -> ()
+	local folder = Instance.new("Folder")
+	folder.Name = "TitleHeroes"
+	folder.Parent = workspace
+	local you = Athlete.statue(Fx.me, "A", nil, folder)
+	local rival = Athlete.statue("bot7", "B", nil, folder)
+	local ball = BallArt.make("standard", nil, 2.4, folder)
+	local view = CFrame.lookAt(EYE, LOOK)
+	local f = Vector3.new(view.LookVector.X, 0, view.LookVector.Z).Unit
+	local r = f:Cross(Vector3.yAxis)
+	local floor = Vector3.new(EYE.X, 0, EYE.Z)
+	local at, bt = floor + f * 9.5 - r * 7.6, floor + f * 11 + r * 8.8
+	local a = CFrame.lookAt(at, at + r - f * 0.75)
+	local b = CFrame.lookAt(bt, bt - r - f * 0.7)
+	local clock = 0
+	Title.clear = function()
+		folder:Destroy()
 	end
-	return CFrame.lookAt(q(1), q(2)) * CFrame.Angles(0, 0, math.sin(t * 0.4) * 0.008)
+	return function(dt: number)
+		clock += dt
+		Athlete.stand(you, a, dt, clock, { match = true, holding = true, windup = 0.8 + 0.2 * math.sin(clock * 1.7) })
+		Athlete.stand(rival, b, dt, clock, { match = true })
+		ball.part.CFrame = you.hand
+	end
 end
 
 function Title.run()
@@ -38,18 +61,24 @@ function Title.run()
 	local curtain = gui:WaitForChild("Curtain", 3) :: ScreenGui?
 	Cam.owner = "title"
 	local started = os.clock()
-	local fly = RunService.RenderStepped:Connect(function()
+	local act: ((number) -> ())? = nil
+	local fly = RunService.RenderStepped:Connect(function(dt: number)
+		if act then
+			act(dt)
+		end
 		if Cam.owner == "title" then
 			local cam = workspace.CurrentCamera
 			cam.CameraType = Enum.CameraType.Scriptable
 			cam.CFrame = flight(math.max(0, os.clock() - started))
-			cam.FieldOfView = 56
+			cam.FieldOfView = 58
 		end
 	end)
 	local boot = os.clock()
 	while (not World.ready and os.clock() - boot < 9) or os.clock() - boot < 0.9 do
 		task.wait()
 	end
+	act = heroes()
+	task.wait(0.15)
 	started = os.clock()
 
 	local layer = Screen.layer("Title", 101)
@@ -86,7 +115,7 @@ function Title.run()
 			Motion.tween(
 				logo,
 				0.7,
-				{ Position = UDim2.fromScale(0.5, 0.36) },
+				{ Position = UDim2.fromScale(0.5, 0.31) },
 				Enum.EasingStyle.Back,
 				Enum.EasingDirection.Out
 			)
@@ -173,6 +202,8 @@ function Title.run()
 	Title.done = true
 	Title.playedAt = os.clock()
 	fly:Disconnect()
+	act = nil
+	Title.clear()
 	task.wait(0.05)
 	Motion.tween(wipe, 0.34, { Position = UDim2.fromScale(2.4, 0.5) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	Motion.kickFov(10)

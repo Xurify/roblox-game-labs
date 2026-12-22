@@ -1,5 +1,5 @@
 --!strict
--- Bottom right on desktop: drawn keys for what you can do right now. Each one leaves once you have used it a few times.
+-- Bottom right on desktop: drawn keys for the extra moves (the coach strip teaches throwing and catching). Each one leaves once you have used it a few times.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
@@ -15,8 +15,6 @@ local Hints = {}
 
 type Hint = { id: string, key: string, pad: string, text: string, need: string, uses: number, row: Frame?, on: boolean }
 local LIST: { Hint } = {
-	{ id = "throw", key = "LMB", pad = "RT", text = "Hold, let go", need = "ball", uses = 4, on = false },
-	{ id = "catch", key = "RMB", pad = "LT", text = "Catch", need = "empty", uses = 5, on = false },
 	{ id = "dash", key = "Shift", pad = "B", text = "Dash", need = "any", uses = 3, on = false },
 	{ id = "pass", key = "G", pad = "RB", text = "Pass", need = "ball", uses = 2, on = false },
 	{ id = "fake", key = "R", pad = "X", text = "Fake", need = "ball", uses = 2, on = false },
@@ -71,21 +69,21 @@ function Hints.used(id: string)
 	end
 end
 
-function Hints.step()
+function Hints.step(quiet: boolean)
 	local c = Players.LocalPlayer.Character
 	local holding = c ~= nil and (c:GetAttribute("Holding") or "") ~= ""
 	local pad = UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1
-	local allowed = shown and Controls.live() and not UserInputService.TouchEnabled
+	local allowed = shown and not quiet and Controls.live() and not UserInputService.TouchEnabled
 	local y, n = 0, 0
 	for i = #LIST, 1, -1 do
 		local h = LIST[i]
-		-- the basics come first; the clever moves wait until you have thrown a few
-		local clever = i > 3
+		-- dashing comes first; the clever moves wait until you have thrown a few
+		local clever = i > 1
 		local on: boolean = allowed == true
 			and h.uses > 0
 			and (h.need == "any" or (h.need == "ball") == holding)
 			and (not clever or Fx.stats.throws >= 3)
-			and n < 3
+			and n < 2
 		if on then
 			n += 1
 		end
