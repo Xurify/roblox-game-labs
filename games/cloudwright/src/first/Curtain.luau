@@ -266,7 +266,9 @@ function Curtain.open()
 	end
 	local g = Instance.new("ScreenGui")
 	g.Name = "Curtain"
-	g.IgnoreGuiInset = true
+	-- Paint under the notch too, or the cloud banks end in a hard edge on phones.
+	g.ScreenInsets = Enum.ScreenInsets.None
+	g.ClipToDeviceSafeArea = false
 	g.ResetOnSpawn = false
 	g.DisplayOrder = 200
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling

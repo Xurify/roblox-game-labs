@@ -67,6 +67,8 @@ A scripted player then played the real place in Studio at 1600x900, twice around
 
 A second driver left the lantern, skipped 3 hours and came back to 3 crates and 2 flames, worth 30% more. It also sank the ship and was offered its 4 lost crates.
 
+A server with two clients also ran with no errors in any of the three logs. That run checked the logs only: nobody has watched two captains play together.
+
 ## 5. Scores
 | | Score | Evidence |
 | --- | --- | --- |

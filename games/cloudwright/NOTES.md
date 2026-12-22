@@ -22,6 +22,7 @@
 - A rival must never cover your deck. They keep 74 studs clear of a captain's ship, never wear your first sail colour, and fade if they still come between you and the camera.
 - Prompts belong to one place only: the object, or the bottom bar when the object is off screen.
 - Prebuild the desk and shipyard behind the title (`Table.warm`), or the first opening shows an empty page.
+- A stopped ship ignores the wind (`ship.hold`). It used to drift 1 to 5 studs a second, which pulled the first strongbox out of swing reach for anyone who paused to look around.
 - `task.delay(t, Sfx.play, name)` fails the strict check. Pass `nil` as the last argument.
 - Do not edit `Kit/Sfx.luau` or `Kit/SoundSheet.luau` here. They are shared.
 

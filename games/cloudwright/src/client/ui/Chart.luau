@@ -499,28 +499,88 @@ function Chart.make(frame: Frame): any
 		end)
 	end
 
-	-- Names step aside for their neighbours, and a "?" never hides under a harbour.
+	-- A "?" never hides under a harbour. Each name takes the clearest side of its mark, and an isle's name steps out if every side is taken.
 	local function untangle()
+		type Rect = { x: number, y: number, w: number, h: number }
+		local taken: { Rect } = {}
+		local function block(x: number, y: number, size: number)
+			table.insert(taken, { x = x - size / 2, y = y - size / 2, w = size, h = size })
+		end
 		for _, m in marks do
 			local at = m.face.Position
-			local under, over = 0, 0
-			for _, o in marks do
-				if o ~= m then
-					local dx = math.abs(o.face.Position.X.Offset - at.X.Offset)
+			if not m.place.dock and not isSeen(m.place) then
+				for _, o in marks do
+					local dx = o.face.Position.X.Offset - at.X.Offset
 					local dy = o.face.Position.Y.Offset - at.Y.Offset
-					if o.place.dock and not m.place.dock and not isSeen(m.place) then
-						m.face.Visible = dx * dx + dy * dy > 34 * 34 and m.face.Visible
-					end
-					if dx < 88 and dy > 0 and dy < 72 then
-						under += 1
-					elseif dx < 88 and dy < 0 and dy > -72 then
-						over += 1
+					if o.place.dock and dx * dx + dy * dy <= 34 * 34 then
+						m.face.Visible = false
 					end
 				end
 			end
-			local up = under > over
-			m.word.AnchorPoint = Vector2.new(0.5, if up then 1 else 0)
-			m.word.Position = UDim2.new(0.5, 0, if up then 0 else 1, if up then 8 else -8)
+			if m.face.Visible then
+				block(at.X.Offset, at.Y.Offset, 36)
+			end
+		end
+		local cf = ShipCarry.read()
+		if cf then
+			local at = spot(cf.Position.X, cf.Position.Z)
+			block(at.X, at.Y, 48)
+		end
+		for pass = 1, 2 do
+			for _, m in marks do
+				if (m.place.dock == true) ~= (pass == 1) or not isSeen(m.place) then
+					continue
+				end
+				local x, y = m.face.Position.X.Offset, m.face.Position.Y.Offset
+				local w = math.max(m.word.TextBounds.X, #m.place.name * 7) + 6
+				local sides: { { rect: Rect, anchor: Vector2, pos: UDim2, align: Enum.TextXAlignment } } = {
+					{
+						rect = { x = x - w / 2, y = y + 20, w = w, h = 24 },
+						anchor = Vector2.new(0.5, 0),
+						pos = UDim2.new(0.5, 0, 1, -8),
+						align = Enum.TextXAlignment.Center,
+					},
+					{
+						rect = { x = x - w / 2, y = y - 44, w = w, h = 24 },
+						anchor = Vector2.new(0.5, 1),
+						pos = UDim2.new(0.5, 0, 0, 8),
+						align = Enum.TextXAlignment.Center,
+					},
+					{
+						rect = { x = x + 24, y = y - 12, w = w, h = 24 },
+						anchor = Vector2.new(0, 0.5),
+						pos = UDim2.new(1, -3, 0.5, 0),
+						align = Enum.TextXAlignment.Left,
+					},
+					{
+						rect = { x = x - 24 - w, y = y - 12, w = w, h = 24 },
+						anchor = Vector2.new(1, 0.5),
+						pos = UDim2.new(0, 3, 0.5, 0),
+						align = Enum.TextXAlignment.Right,
+					},
+				}
+				local best, least = sides[1], math.huge
+				for _, side in sides do
+					local r, hit = side.rect, 0
+					for _, t in taken do
+						local ox = math.min(r.x + r.w, t.x + t.w) - math.max(r.x, t.x)
+						local oy = math.min(r.y + r.h, t.y + t.h) - math.max(r.y, t.y)
+						if ox > 0 and oy > 0 then
+							hit += ox * oy
+						end
+					end
+					if hit < least - 1 then
+						best, least = side, hit
+					end
+				end
+				m.word.AnchorPoint = best.anchor
+				m.word.Position = best.pos
+				m.word.TextXAlignment = best.align
+				m.word.Visible = m.place.dock == true or least < 160
+				if m.word.Visible then
+					table.insert(taken, best.rect)
+				end
+			end
 		end
 	end
 
@@ -604,6 +664,9 @@ function Chart.make(frame: Frame): any
 		end,
 		shown = function(on: boolean)
 			isShown = on
+			if on then
+				redraw()
+			end
 			if on and not chosen then
 				-- Start on the nearest place still waiting for ink.
 				local cf = ShipCarry.read()
