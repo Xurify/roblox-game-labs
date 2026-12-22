@@ -186,6 +186,19 @@ local function stepCompass(eye: CFrame, at: Vector3)
 			p.frame.Visible = false
 		end
 	end
+	-- A letter steps aside when a pin sits on it.
+	for _, m in ticks do
+		local l = m.label
+		if l and m.frame.Visible then
+			local gap = math.huge
+			for _, p in pins do
+				if p.frame.Visible then
+					gap = math.min(gap, math.abs(p.frame.Position.X.Offset - m.frame.Position.X.Offset))
+				end
+			end
+			l.TextTransparency = 1 - smooth(20, 40, gap)
+		end
+	end
 end
 
 ------------------------------------------------------------------ brass dials
@@ -292,9 +305,10 @@ local function dial(
 		face.ImageContent = art
 	end
 	face.Parent = f
-	local title = Look.title(f, name, 17, Art.InkSoft)
+	local title = Look.title(f, name, 18, Art.InkSoft)
+	title.Size = UDim2.fromOffset(70, 20)
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
-	title.Position = UDim2.fromScale(0.5, 0.33)
+	title.Position = UDim2.fromScale(0.5, 0.86)
 	title.ZIndex = 2
 	Look.centre(title)
 	local needle = Instance.new("ImageLabel")
@@ -309,9 +323,10 @@ local function dial(
 	end
 	needle.Rotation = -SWEEP
 	needle.Parent = f
-	local value = Look.text(f, "0", math.floor(size * 0.19), Art.Ink, true)
+	local value = Look.text(f, "0", math.floor(size * 0.22), Art.Ink, true)
+	value.Size = UDim2.fromOffset(80, 34)
 	value.AnchorPoint = Vector2.new(0.5, 0.5)
-	value.Position = UDim2.fromScale(0.5, 0.75)
+	value.Position = UDim2.fromScale(0.5, 0.7)
 	value.ZIndex = 4
 	Look.centre(value)
 	dials[id] = { frame = f, needle = needle, value = value, angle = 0, vel = 0, goal = 0, max = max }
@@ -417,16 +432,20 @@ local function cellAt(i: number): (UDim2, number)
 	-- Fewer, bigger crates on the first skiff; smaller ones as holds grow. Bottom rows are narrower.
 	local rows = if cargoMax <= 8 then 2 elseif cargoMax <= 16 then 3 else 4
 	local size = math.floor((HOLD_H - 42) / rows)
-	local left = i
+	local left, placed = i, 0
 	for r = 1, rows do
 		local y = HOLD_H - 27 - (r - 1) * size
 		local room = math.max(1, math.floor((hullHalf(y) - 13) * 2 / size))
-		local share = math.min(room, if r == rows then 99 else math.ceil(cargoMax / rows))
+		local rest = cargoMax - placed
+		local share = if r == rows then math.max(1, rest) else math.min(room, math.ceil(cargoMax / rows), rest)
 		if left <= share then
-			local x = HOLD_W / 2 + (left - (share + 1) / 2) * size
+			-- Loaded from the middle outwards, so the ship always looks balanced.
+			local step = math.floor(left / 2) * (if left % 2 == 0 then 1 else -1)
+			local x = HOLD_W / 2 + (step + (if share % 2 == 0 then -0.5 else 0)) * size
 			return UDim2.fromOffset(x, y - size / 2), size
 		end
 		left -= share
+		placed += share
 	end
 	return UDim2.fromOffset(HOLD_W / 2, 26), size
 end
@@ -438,7 +457,7 @@ local function buildHold()
 	holdTag.ZIndex = 3
 	local coin = Look.coin(holdTag, 30, UDim2.new(0, 20, 0.5, 0), Vector2.new(0, 0.5))
 	coin.ZIndex = 2
-	holdValue = Look.text(holdTag, "0", 28, Art.Ink, true)
+	holdValue = Look.text(holdTag, "0", 34, Art.Ink, true)
 	Look.at(holdValue, 58, 8, 90, 46)
 	holdCount = Look.text(holdTag, "0/8", 19, Art.InkSoft, true)
 	holdCount.AnchorPoint = Vector2.new(1, 0)
@@ -567,15 +586,15 @@ local function buildPurse()
 	cloth.ZIndex = 1
 	purseCoin = Look.coin(f, 40, UDim2.fromOffset(36, 32), Vector2.new(0.5, 0.5))
 	purseCoin.ZIndex = 3
-	purseLabel = Look.text(f, "0", 32, Art.Ink, true)
+	purseLabel = Look.text(f, "0", 36, Art.Ink, true)
 	Look.at(purseLabel, 64, 12, 130, 40)
 	purseLabel.ZIndex = 3
 	rankSeal = Look.panel(f, "red", 46, 46, UDim2.fromOffset(236, 32), Vector2.new(0.5, 0.5))
 	rankSeal.ZIndex = 3
-	rankLabel = Look.title(rankSeal, "1", 28, Art.Cream)
+	rankLabel = Look.text(rankSeal, "1", 27, Art.Cream, true)
 	rankLabel.Size = UDim2.fromScale(1, 0.97)
 	Look.centre(rankLabel)
-	goalLabel = Look.text(f, "", 16, Art.InkSoft, true)
+	goalLabel = Look.text(f, "", 18, Art.InkSoft, true)
 	Look.at(goalLabel, 16, 53, 240, 20)
 	goalLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	goalLabel.ZIndex = 3
@@ -709,7 +728,8 @@ function Flight.update(state: { [string]: any })
 	end
 	local goal = state.goal
 	if type(goal) == "table" then
-		goalLabel.Text = (tostring(goal.label):gsub("^Rank %d+: ", "Next: "))
+		local first = tostring(goal.label):gsub("^Rank %d+: ", ""):match("^[^,]+") or ""
+		goalLabel.Text = "Next: " .. first
 		goalFill(tonumber(goal.progress) or 0)
 		local r = tostring(state.rank or 1)
 		if rankLabel.Text ~= r then

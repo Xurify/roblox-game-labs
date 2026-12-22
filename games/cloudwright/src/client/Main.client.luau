@@ -32,6 +32,9 @@ end
 Input.onToggleBazaar = function()
 	Hud.toggleTab("bazaar")
 end
+Input.onClose = function()
+	Hud.close()
+end
 
 Screen.hideCore()
 Screen.closeChat()

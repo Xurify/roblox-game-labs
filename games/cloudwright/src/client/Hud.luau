@@ -16,6 +16,8 @@ local Flight = require(script.Parent.ui.Flight)
 local Look = require(script.Parent.ui.Look)
 local Notes = require(script.Parent.ui.Notes)
 local Prompts = require(script.Parent.ui.Prompts)
+local Shipyard = require(script.Parent.ui.Shipyard)
+local Table = require(script.Parent.ui.Table)
 
 local Hud = {}
 
@@ -101,10 +103,18 @@ local function banked(payload: any)
 	end
 end
 
-function Hud.toggleTab(_tab: string?) end
+function Hud.toggleTab(tab: string?)
+	if onStage then
+		Table.open(if tab == "bazaar" then "market" elseif tab == "hangar" or not tab then "yard" else tab)
+	end
+end
+
+function Hud.close()
+	Table.close()
+end
 
 function Hud.isOpen(): boolean
-	return false
+	return Table.isOpen()
 end
 
 function Hud.announce(text: string, color: Color3?)
@@ -115,9 +125,12 @@ function Hud.updateState(state: { [string]: any })
 	latest = state
 	Flight.update(state)
 	Prompts.update(state)
+	Table.update(state)
 end
 
-function Hud.updateMarket(_market: { [string]: any }) end
+function Hud.updateMarket(market: { [string]: any })
+	Table.market(market)
+end
 
 -- Called once the title has lifted.
 function Hud.present()
@@ -137,6 +150,8 @@ function Hud.start()
 	Flight.start()
 	Prompts.start()
 	Notes.start()
+	Table.add("yard", "Shipyard", "hammer-code", Shipyard.make)
+	Table.start()
 	Flight.onSatchel = function()
 		Hud.toggleTab("hangar")
 	end
