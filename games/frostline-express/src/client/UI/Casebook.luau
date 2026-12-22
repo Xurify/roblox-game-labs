@@ -217,9 +217,9 @@ local function makeRows(parent: Instance, crew: { any })
 			Look.text(b, "", 19, FADED, { Position = UDim2.fromOffset(114, 33), Size = UDim2.fromOffset(250, 22) })
 		local stamp = Look.text(b, "", 20, RED, {
 			FontFace = Look.Bold,
-			Position = UDim2.fromOffset(330, 14),
-			Size = UDim2.fromOffset(118, 32),
-			Rotation = -7,
+			Position = UDim2.fromOffset(352, 3),
+			Size = UDim2.fromOffset(116, 28),
+			Rotation = -4,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Visible = false,
 		})

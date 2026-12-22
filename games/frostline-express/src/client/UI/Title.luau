@@ -26,7 +26,7 @@ local function drift(t: number): (CFrame, number)
 	return CFrame.lookAt(eye, target), 52
 end
 
-function Title.run(progress: () -> number, ready: () -> boolean, done: () -> ())
+function Title.run(progress: () -> number, ready: () -> boolean, dressed: () -> boolean, done: () -> ())
 	local root = Look.canvas("Title", 50)
 	local cover = Look.frame(
 		root,
@@ -185,7 +185,8 @@ function Title.run(progress: () -> number, ready: () -> boolean, done: () -> ())
 			loco.Position = UDim2.new(along, 0, 1, -3 - math.abs(math.sin(os.clock() * 12)) * 1.5)
 		end
 	end)
-	while not (ready() and os.clock() - shownAt > 0.6) and os.clock() - shownAt < 20 do
+	-- never lift the curtain on a missing interface; the scenery alone may be late on a slow machine
+	while not (ready() and os.clock() - shownAt > 0.6 and (dressed() or os.clock() - shownAt > 40)) do
 		task.wait()
 	end
 	along = 1

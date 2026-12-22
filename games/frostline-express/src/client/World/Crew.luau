@@ -134,7 +134,7 @@ function Crew.figure(look: Look, parent: Instance?): Figure?
 	add("armR", "crewArm", coat)
 	add("legL", "crewLeg")
 	add("legR", "crewLeg")
-	add("scarf", "crewScarf", look.trim or Color3.fromRGB(226, 208, 176))
+	add("scarf", "crewScarf", look.trim or Color3.fromRGB(176, 158, 130))
 	local tool = look.tool or TOOL[look.role] or "toolLantern"
 	if tool ~= "" then
 		add("tool", tool, if tool == "toolLantern" then nil else nil)

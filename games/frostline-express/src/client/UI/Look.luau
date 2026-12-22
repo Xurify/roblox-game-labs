@@ -581,13 +581,31 @@ function Look.bake(step: ((number) -> ())?)
 		end
 		task.wait()
 	end
+	-- the curtain is down, so a few brushes may share each frame
+	local jobs: { () -> () } = {}
 	for name in painters do
-		Look.image(name)
-		done()
+		table.insert(jobs, function()
+			Look.image(name)
+		end)
 	end
 	for name in recipes do
-		Look.plateOf(name)
-		done()
+		table.insert(jobs, function()
+			Look.plateOf(name)
+		end)
+	end
+	local nextJob, busy = 0, 4
+	for _ = 1, busy do
+		task.spawn(function()
+			while nextJob < #jobs do
+				nextJob += 1
+				jobs[nextJob]()
+				done()
+			end
+			busy -= 1
+		end)
+	end
+	while busy > 0 do
+		task.wait()
 	end
 end
 function Look.plateOf(name: string): Paint.Plate

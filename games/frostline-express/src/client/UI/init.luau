@@ -56,7 +56,9 @@ function UI.start(scenery: any)
 		Title.run(function()
 			return scenery.progress * 0.6 + baked * 0.4
 		end, function()
-			return scenery.ready == true and baked >= 1 and Bus.snap ~= nil
+			return baked >= 1 and Bus.snap ~= nil
+		end, function()
+			return scenery.ready == true
 		end, function()
 			setPlaying(true)
 			if Bus.snap then

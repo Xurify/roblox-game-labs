@@ -858,6 +858,10 @@ function Hud.portrait(parent: GuiObject, crew: any, zoom: number?, yaw: number?)
 	if not fig then
 		return nil
 	end
+	-- a habit's prop is parked out of sight and would throw the framing off
+	if fig.parts.coin then
+		fig.parts.coin:Destroy()
+	end
 	local z = zoom or 1
 	if z > 1 then
 		for _, k in { "legL", "legR" } do
