@@ -445,10 +445,22 @@ local function inlay(
 			end
 		end
 	end
+	-- Every line is laid from small cut tiles, never one long sheet of colour: up close a sheet reads as a stray shape.
+	local laid = 0
+	local function glaze(col: Color3): Color3
+		laid += 1
+		local k = (laid * 0.618) % 1
+		return if k < 0.5 then col:Lerp(Art.Porcelain, k * 0.3) else col:Lerp(Color3.new(), (k - 0.5) * 0.16)
+	end
 	-- a, c are the ends of a strip.
 	local function strip(a: Vector3, c: Vector3, w: number, col: Color3)
-		local side = (c - a).Unit:Cross(Vector3.yAxis) * w / 2
-		face({ a - side, a + side, c + side, c - side }, col)
+		local side = (c - a).Unit:Cross(Vector3.yAxis) * w * 0.47
+		local count = math.max(1, math.floor((c - a).Magnitude / 1.1 + 0.5))
+		local step = (c - a) / count
+		for k = 0, count - 1 do
+			local p, q = a + step * (k + 0.05), a + step * (k + 0.95)
+			face({ p - side, p + side, q + side, q - side }, glaze(col))
+		end
 	end
 	local blue, gold, sea, clay = C(38, 88, 170), C(214, 162, 74), C(66, 178, 182), C(206, 104, 74)
 	for i = 1, n do
@@ -479,9 +491,10 @@ local function inlay(
 			return V3(cos(a) * r, y or 0.02, sin(a) * r)
 		end
 		local function ring(r: number, w: number, col: Color3)
-			for k = 0, 95 do
-				local a, c = -k / 96 * 2 * pi, -(k + 1) / 96 * 2 * pi
-				face({ polar(a, r), polar(a, r + w), polar(c, r + w), polar(c, r) }, col)
+			local count = math.floor(2 * pi * r / 1.1)
+			for k = 0, count - 1 do
+				local a, c = -(k + 0.05) / count * 2 * pi, -(k + 0.95) / count * 2 * pi
+				face({ polar(a, r), polar(a, r + w), polar(c, r + w), polar(c, r) }, glaze(col))
 			end
 		end
 		ring(22.4, 1.2, blue)
@@ -495,10 +508,25 @@ local function inlay(
 			local tip = if big then 45 elseif k % 2 == 0 then 38 else 31
 			local waist = if big then 29 else 27
 			local col = if big then blue elseif k % 2 == 0 then clay else sea
-			-- A hint of two tones: enough to read as cut tile, too little to look raised.
-			local pale = col:Lerp(Art.Porcelain, 0.12)
-			face({ polar(a, 24.8), polar(a, tip), polar(a - w, waist) }, col)
-			face({ polar(a, 24.8), polar(a + w, waist), polar(a, tip) }, pale)
+			-- A petal of cut tiles: glazed at the edge, pale inside.
+			local function girth(r: number): number
+				return w * (if r < waist then (r - 24.4) / (waist - 24.4) else (tip + 0.4 - r) / (tip + 0.4 - waist))
+			end
+			local rows = math.floor((tip - 24.8) / 0.95)
+			for row = 0, rows - 1 do
+				local r0 = 24.8 + (row + 0.05) * 0.95
+				local r1 = r0 + 0.95 * 0.9
+				local h0, h1 = girth(r0), girth(r1)
+				local cols = math.max(1, math.floor((h0 + h1) * r0 / 0.85 + 0.5))
+				for m = 0, cols - 1 do
+					local u, v = (m + 0.06) / cols * 2 - 1, (m + 0.94) / cols * 2 - 1
+					local inner = cols > 2 and m > 0 and m < cols - 1
+					face(
+						{ polar(a + h0 * u, r0), polar(a + h1 * u, r1), polar(a + h1 * v, r1), polar(a + h0 * v, r0) },
+						glaze(if inner then col:Lerp(Art.Porcelain, 0.62) else col)
+					)
+				end
+			end
 		end
 		for k = 0, 47 do
 			local a = -k / 48 * 2 * pi
