@@ -624,22 +624,27 @@ function Sounds.start()
 		local step = acc
 		acc = 0
 		local pose, stats, state = ShipCarry.read()
-		local speed, height, turn = 0, 0, 0
+		local speed, height, turn, rush = 0, 0, 0, 0
 		if pose and stats and state then
 			speed = math.clamp(math.abs(state.speed) / math.max(1, stats.maxSpeed), 0, 1)
+			rush = math.clamp((state.speed / math.max(1, stats.maxSpeed) - 1) / 0.45, 0, 1)
 			height = math.clamp((pose.Position.Y - 120) / 260, 0, 1)
 			turn = math.clamp(math.abs(state.yawRate) / math.max(0.01, stats.turnRate), 0, 1)
 		end
 		local throttle = math.abs(ShipCarry.controls().throttle)
 		local storm = Env.storm()
 		if wind then
-			wind.set(0.3 + speed * 0.6 + height * 0.1, 0.5 + speed * 0.7 + height * 0.15, 0.4)
+			wind.set(
+				0.3 + speed * 0.6 + height * 0.1 + rush * 0.35,
+				0.5 + speed * 0.7 + height * 0.15 + rush * 0.4,
+				0.4
+			)
 		end
 		if breath and breath.Parent then
 			breath.HighGain += (-16 + speed * 14 + height * 4 - breath.HighGain) * 0.25
 		end
 		if gust then
-			gust.set(speed * speed * 0.3 + storm * 0.4, 1.1 + speed * 0.5 + turn * 0.3, 0.4)
+			gust.set(speed * speed * 0.3 + storm * 0.4 + rush * 0.5, 1.1 + speed * 0.5 + turn * 0.3 + rush * 0.35, 0.4)
 		end
 		if gale then
 			gale.set(storm * 0.9, 0.36 + storm * 0.12, 0.6)
