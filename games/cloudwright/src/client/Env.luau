@@ -22,6 +22,8 @@ local Env = {}
 Env.ready = false
 Env.SEED = 4242
 Env.SeaLevel = 32
+-- Ships at anchor; Fleet fades them like any other when they come between the camera and your deck.
+Env.anchored = {} :: { { rig: any, ghost: number } }
 
 local folder = Instance.new("Folder")
 folder.Name = "Scenery"
@@ -475,6 +477,7 @@ local function moored(loadout: any, hull: number, sail: number, at: CFrame, phas
 	local root = anchor(at.Position)
 	root.CFrame = at
 	local rig = ShipArt.sculpt(loadout, hull, sail, root, false)
+	table.insert(Env.anchored, { rig = rig, ghost = 0 })
 	table.insert(movers, function(t: number, dt: number)
 		root.CFrame = at
 			* CFrame.new(0, sin(t * 0.7 + phase) * 1.1, 0)
@@ -616,8 +619,8 @@ local function haven()
 	moored(
 		{ Hull = 5, Rig = 5, Engine = 4, Cannons = 4, Winch = 3 },
 		1,
-		1,
-		CFrame.new(-112, 134, 22) * CFrame.Angles(0, 0.35, 0),
+		5,
+		CFrame.new(-138, 150, 40) * CFrame.Angles(0, 0.35, 0),
 		0
 	)
 	moored(

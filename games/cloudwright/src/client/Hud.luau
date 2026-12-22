@@ -144,7 +144,6 @@ local function banked(payload: any)
 end
 
 local function voyaged(page: any)
-	Sfx.play("sunk")
 	task.delay(0.9, function()
 		turnPage({ title = "Lost", crates = tonumber(page.crates) or 0, gleam = 0, page = page, fee = page.fee })
 	end)
@@ -196,10 +195,12 @@ local function lanterned(payload: any)
 			end
 			task.wait(1.6)
 			ChaseCam.look(at)
-			Sounds.lantern("flame")
-			task.wait(1.1)
-			Notes.say(tostring(payload.text), Art.Cream)
-			task.wait(2.6)
+			task.wait(0.9)
+			local crates, flames = tonumber(payload.crates) or 0, tonumber(payload.flames) or 0
+			Notes.lantern(crates, flames, tostring(payload.who or ""), tonumber(payload.bonus) or 0, function()
+				Sounds.lantern("flame")
+			end)
+			task.wait(4)
 			ChaseCam.look(nil)
 		end)
 	end
@@ -222,6 +223,15 @@ function Hud.close()
 	Table.close()
 end
 
+-- H puts the desk away from any tab, and brings the shipyard up when there is none.
+function Hud.toggleDesk()
+	if Table.isOpen() then
+		Table.close()
+	else
+		Hud.toggleTab("hangar")
+	end
+end
+
 function Hud.isOpen(): boolean
 	return Table.isOpen() or Page.isOpen()
 end
@@ -231,6 +241,12 @@ function Hud.announce(text: string, color: Color3?)
 end
 
 function Hud.updateState(state: { [string]: any })
+	if state.sinking and not latest.sinking then
+		-- Going down: put the desk away and let the captain see it.
+		Table.close()
+		Sfx.play("sunk")
+		Motion.shake(0.4)
+	end
 	latest = state
 	Flight.update(state)
 	Prompts.update(state)

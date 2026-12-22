@@ -196,6 +196,77 @@ function Notes.banked(place: string, gleam: number, crates: number)
 	end)
 end
 
+-- What the lantern did while you were gone: its crates land, then each passing flame lights in turn.
+function Notes.lantern(crates: number, flames: number, who: string, bonus: number, lit: () -> ())
+	clearCard(true)
+	local W = 480
+	local f = Look.box(middle, W, 196, UDim2.fromOffset(0, 190), Vector2.new(0.5, 0.5))
+	f.Name = "LanternCard"
+	raise(f)
+	Look.panel(f, "parch", W, 196)
+	local title = Look.title(f, "While you were away", 34, Art.Ink)
+	Look.at(title, 0, 14, W, 42)
+	Look.centre(title)
+	title.ZIndex = 3
+	local n = math.min(flames, 6)
+	local wide = 3 * 58 + (if n > 0 then 26 + n * 36 else 0)
+	local x = (W - wide) / 2
+	for i = 1, 3 do
+		local got = i <= crates
+		local c = Look.crate(f, 50, if got then Color3.fromRGB(214, 156, 98) else Color3.fromRGB(150, 128, 108))
+		c.AnchorPoint = Vector2.new(0.5, 0.5)
+		c.Position = UDim2.fromOffset(x + i * 58 - 29, 96)
+		c.ZIndex = 3
+		c.ImageTransparency = if got then 0 else 0.72
+		if got then
+			Motion.scaleOf(c).Scale = 0
+			task.delay(0.3 + i * 0.16, function()
+				Motion.spring(Motion.scaleOf(c), { Scale = 1 }, 5, 0.45)
+				Sfx.play("tally", { step = i - 1 })
+			end)
+		end
+	end
+	local first = 0.3 + crates * 0.16 + 0.45
+	for i = 1, n do
+		local flame = Icons.make(f, "flame", 34, Art.Red)
+		flame.AnchorPoint = Vector2.new(0.5, 0.5)
+		flame.Position = UDim2.fromOffset(x + 3 * 58 + 26 + i * 36 - 18, 96)
+		flame.ZIndex = 3
+		Motion.scaleOf(flame).Scale = 0
+		task.delay(first + (i - 1) * 0.42, function()
+			if card == f then
+				Motion.spring(Motion.scaleOf(flame), { Scale = 1 }, 5, 0.35)
+				lit()
+			end
+		end)
+	end
+	local gathered = if crates == 1
+		then "1 crate drifted to your lantern"
+		else crates .. " crates drifted to your lantern"
+	local said = if n == 0 or who == "" then gathered else who .. " left a flame"
+	local line = Look.text(f, said, 18, Art.Ink, true)
+	line.TextScaled = #said > 50
+	Look.at(line, 16, 130, W - 32, 24)
+	Look.centre(line)
+	line.ZIndex = 3
+	local worth = if n > 0 and crates > 0
+		then "Your crates are worth " .. bonus .. "% more"
+		else "It keeps burning until you take it in"
+	local under_ = Look.text(f, worth, 16, Art.InkSoft, true)
+	Look.at(under_, 16, 155, W - 32, 22)
+	Look.centre(under_)
+	under_.ZIndex = 3
+	f.Rotation = 3
+	Motion.scaleOf(f).Scale = 0.2
+	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4, 0.5)
+	Motion.spring(f, { Rotation = -0.8 }, 3, 0.4)
+	task.delay(first + n * 0.42 + 3.2, function()
+		if card == f then
+			clearCard()
+		end
+	end)
+end
+
 -- Wax seal, new rank, and what the shipyard will sell you now.
 function Notes.ranked(rank: number, unlocks: { string })
 	clearCard(true)

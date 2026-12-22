@@ -31,7 +31,7 @@ local TesterPanel = require(script.Parent.TesterPanel)
 local Title = require(script.Parent.Title)
 
 Input.onToggleHangar = function()
-	Hud.toggleTab("hangar")
+	Hud.toggleDesk()
 end
 Input.onToggleBazaar = function()
 	Hud.toggleTab("bazaar")

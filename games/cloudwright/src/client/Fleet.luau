@@ -126,9 +126,15 @@ local function inTheWay(eye: Vector3, mine: Vector3, at: Vector3, length: number
 	return (at - near).Magnitude < length * 0.6 + 8
 end
 
-local function fade(v: Vessel, rig: ShipArt.Rig, amount: number)
-	if math.abs(amount - v.ghost) < 0.02 and amount ~= 0 or amount == v.ghost then
+local function fade(v: { ghost: number }, rig: ShipArt.Rig, eye: Vector3, mine: Vector3, dt: number)
+	-- The balloon rides above the deck, so measure from between the two.
+	local goal = if inTheWay(eye, mine, rig.root.Position + V(0, 14, 0), rig.length) then 0.86 else 0
+	if goal == v.ghost then
 		return
+	end
+	local amount = v.ghost + (goal - v.ghost) * (1 - math.exp(-dt * 9))
+	if math.abs(goal - amount) < 0.02 then
+		amount = goal
 	end
 	v.ghost = amount
 	for _, p in rig.parts do
@@ -233,6 +239,11 @@ function Fleet.start()
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
 		local own = Fleet.own()
 		local mine = if own then own.root.Position else nil
+		if mine then
+			for _, a in Env.anchored do
+				fade(a, a.rig, eye, mine, dt)
+			end
+		end
 		for model, v in vessels do
 			if not model.Parent or not v.root.Parent then
 				-- A rebuild may swap the root inside the same model.
@@ -267,11 +278,7 @@ function Fleet.start()
 				ShipArt.animate(rig, clock, dt, v.drive, v.steer)
 			end
 			if v ~= own and mine then
-				-- The balloon rides above the deck, so measure from between the two.
-				local hides = d < 260 and inTheWay(eye, mine, cf.Position + V(0, 14, 0), rig.length)
-				local goal = if hides then 0.86 else 0
-				local next = v.ghost + (goal - v.ghost) * (1 - math.exp(-dt * 9))
-				fade(v, rig, if goal == 0 and next < 0.03 then 0 else next)
+				fade(v, rig, eye, mine, dt)
 			end
 			local fast = v.drive > 0.28 and d < 700
 			for _, t in v.wakes do

@@ -18,10 +18,10 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 | --- | --- | --- | --- |
 | Fly | `W` `S` throttle, `A` `D` steer | Left stick | Left pad |
 | Climb, dive | `Space` or `Q`, `Z` or `Shift` | `A`, `B` | Arrows |
-| Swing to a strongbox, wrench, swing home | `G`, then `F`, `Space` or click | `R1`, then `X` or `A` | Swing button, then tap |
-| Haul a crate | `F` or click | `X` | Haul |
-| Sell at a dock | `B` | D-pad up | Sell |
-| Leave or take in your lantern | `L` | `L1` | Lantern |
+| Swing to a strongbox, wrench, swing home | `G`, then `F`, `Space` or click | `R1`, then `X` or `A` | Swing, then tap |
+| Haul a crate | `F` or click | `X` | Grapple |
+| Sell at a dock | `B` | D-pad up | Bell |
+| Leave or take in your lantern | `L` | `L1` | Light |
 | Fire | `X` | `R2` | Fire |
 | Patch the hull | `P` | D-pad left | Patch |
 | Walk the deck, take the helm | `E` | `Y` | Walk |

@@ -385,7 +385,19 @@ local function setupPlayer(player: Player, existingRaw: any?)
 	Rounds.start(ship)
 	local news = Lantern.news(Config.Lantern, lantern, now)
 	if news then
-		Net.fx({ kind = "lantern", stage = "news", text = news, x = lantern.x, y = lantern.y, z = lantern.z }, player)
+		local flames = #lantern.flames
+		Net.fx({
+			kind = "lantern",
+			stage = "news",
+			text = news,
+			x = lantern.x,
+			y = lantern.y,
+			z = lantern.z,
+			crates = Lantern.crates(Config.Lantern, lantern, now),
+			flames = flames,
+			who = Lantern.who(lantern),
+			bonus = math.floor(Config.Lantern.FlameWorth * flames * 100 + 0.5),
+		}, player)
 	end
 
 	if player.Character then

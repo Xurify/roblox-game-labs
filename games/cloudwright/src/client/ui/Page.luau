@@ -160,8 +160,24 @@ local function drawChart(f: Frame, page: any, time: number)
 				table.insert(used, Vector2.new(x, y))
 				local l = Look.title(f, p.name, 20, Art.Ink)
 				l.TextTransparency = if p.dock then 0 else 0.25
-				Look.at(l, math.clamp(x - 90, 0, MW - 180), y + (if p.dock then 17 else 12), 180, 24)
-				Look.centre(l)
+				if p.dock then
+					-- Beside the bell, so the route never runs through the name.
+					local right = x + 24 + 150 < MW
+					Look.at(l, if right then x + 24 else x - 204, y - 13, 180, 24)
+					if not right then
+						Look.right(l)
+					end
+				else
+					local shift = 0
+					if missed then
+						local mx, my = at(missed.x, missed.z)
+						if math.abs(mx - x) < 100 and math.abs(my - y - 24) < 34 then
+							shift = if mx < x then 24 else -24
+						end
+					end
+					Look.at(l, math.clamp(x - 90 + shift, 0, MW - 180), y + 12, 180, 24)
+					Look.centre(l)
+				end
 				Look.rim(l, C(240, 224, 192), 2)
 				l.ZIndex = 4
 			end
