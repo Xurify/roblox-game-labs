@@ -7,6 +7,8 @@ on free Audience Pick events. Between episodes, everyone hangs out in the **Gree
 
 Built strictly from code and engine primitives (zero asset IDs, free models, or toolbox items).
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Open and Play
 
 1. Double-click `C:\Users\Stream\Projects\_Roblox\chaos-channel\build\chaos-channel.rbxl` to open in Roblox Studio.
