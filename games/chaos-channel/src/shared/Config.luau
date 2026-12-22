@@ -16,9 +16,9 @@ local Config = {
 	Match = {
 		Contestants = 10,
 		FirstIntermissionSeconds = 12,
-		IntermissionSeconds = 15,
-		ResultsSeconds = 14,
-		WrapUpSeconds = 40, -- the episode ends this long after the last human is out
+		IntermissionSeconds = 10,
+		ResultsSeconds = 22, -- everyone pressing Roll it! cuts this short
+		WrapUpSeconds = 11, -- the episode ends this long after the last human is out
 		MaxSeconds = 420, -- Final Bell at 7:00
 		ArenaRadius = 170,
 		SpawnRingRadius = 135,
@@ -116,6 +116,24 @@ local Config = {
 	},
 
 	Votes = { Interval = 35, Duration = 12, Options = 3 },
+
+	-- Next time on...: the audience books the next show from three cards.
+	Trailer = {
+		Cards = 3,
+		LockSeconds = 4.6, -- the winning card plays as a teaser for this long, then the show starts
+		RuleAt = 3.2, -- the host reads the house rule
+		OpenerAt = 6, -- the promised disaster
+		AwaySeconds = 1800, -- "Previously on..." needs a real break
+		TwistOrder = { "Moon", "Peels", "Launchers", "Rush", "Refill", "Giants" },
+		Twists = {
+			Moon = { name = "Moon Shoes", line = "Low gravity from minute one", clash = "LowGravity", from = 60 },
+			Peels = { name = "Banana Season", line = "Everyone starts with two peels", count = 2 },
+			Launchers = { name = "Open Fire", line = "Everyone starts with a launcher" },
+			Rush = { name = "Short Episode", line = "The ring closes faster", clash = "SuddenDeath", clock = 1.4 },
+			Refill = { name = "Full Trunks", line = "Trunks refill in five seconds", seconds = 5 },
+			Giants = { name = "Big Night", line = "A new giant every 40 seconds", clash = "GiantSize", every = 40 },
+		},
+	},
 
 	Bots = {
 		Names = {

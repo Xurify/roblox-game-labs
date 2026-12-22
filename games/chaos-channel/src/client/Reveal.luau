@@ -136,31 +136,31 @@ local function play(d: any)
 	local spin = RunService.RenderStepped:Connect(function(dt)
 		fan.Rotation += dt * 14
 	end)
-	local disc: Frame = new("Frame", fit, {
-		AnchorPoint = V2(0.5, 0.5),
-		Position = off(700, 634),
-		Size = off(660, 58),
-		BackgroundColor3 = P.dark(color, 0.6),
-		Corner = 29,
-		Stroke = { P.ChocolateDark, 5 },
-		ZIndex = 2,
+	local look = Cast.look(d.outfit, d.mutation, 4)
+	local step = math.random(1, 4)
+	local seed = math.random() * 9
+	local function figure(x: number, y: number, z: number, o: Booth.Options)
+		local f: Frame = new("Frame", fit, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = off(700 + x, 388 + y),
+			Size = off(700, 600),
+			BackgroundTransparency = 1,
+			ZIndex = z,
+		})
+		o.dance, o.zoom, o.yaw, o.seed = step, 1, 14, seed
+		Booth.show(f, look, o)
+		Motion.enter(f, 0.15, 3, 0.42)
+	end
+	if mutation then
+		-- rim light on both shoulders, in the colour of the finish
+		local rim = color:Lerp(P.Light, 0.35)
+		figure(-7, -4, 4, { flat = rim })
+		figure(7, -4, 4, { flat = rim })
+	end
+	figure(0, 0, 5, {
+		plinth = if mutation then color else P.Tomato,
+		light = if mutation then color:Lerp(Color3.new(1, 1, 1), 0.45) else nil,
 	})
-	new("Frame", disc, {
-		Position = off(0, -12),
-		Size = scale(1, 1),
-		BackgroundColor3 = P.Cream,
-		Corner = 29,
-		Stroke = { P.ChocolateDark, 5 },
-	})
-	local who: Frame = new("Frame", fit, {
-		AnchorPoint = V2(0.5, 0.5),
-		Position = off(700, 372),
-		Size = off(470, 520),
-		BackgroundTransparency = 1,
-		ZIndex = 5,
-	})
-	Booth.show(who, Cast.look(d.outfit, d.mutation, 4), { dance = math.random(1, 4), zoom = 1.12, yaw = 14 })
-	Motion.enter(who, 0.15, 3, 0.42)
 	local name = Ui.lettering(
 		fit,
 		string.upper(d.label),
@@ -170,23 +170,27 @@ local function play(d: any)
 		6
 	)
 	Motion.enter(name.root, 0.4, 4, 0.45)
-	local tag: Frame = new("Frame", fit, {
-		AnchorPoint = V2(0.5, 0.5),
-		Position = off(700, 92),
-		Size = off(if mutation then 470 else 250, 58),
-		BackgroundColor3 = color,
-		Corner = 25,
-		Stroke = { P.ChocolateDark, 4 },
-		ZIndex = 8,
-	})
-	label(
-		tag,
-		if mutation then `MUTATION!  ONE IN {mutation.oneIn}` else string.upper(d.rarity),
-		28,
-		if mutation then mutation.ink elseif d.rarity == "Rare" or d.rarity == "Common" then P.ChocolateDark else P.Cream,
-		{ font = Ui.Display }
-	)
-	Motion.enter(tag, 0.4, 4, 0.45)
+	local function tag(text: string, x: number, w: number, bg: Color3, ink: Color3)
+		local t: Frame = new("Frame", fit, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = off(x, 44),
+			Size = off(w, 56),
+			BackgroundColor3 = bg,
+			Corner = 14,
+			Stroke = { P.ChocolateDark, 4 },
+			ZIndex = 8,
+		})
+		label(t, text, 28, ink, { font = Ui.Display })
+		Motion.enter(t, 0.4, 4, 0.45)
+	end
+	local rarityInk = if d.rarity == "Rare" or d.rarity == "Common" then P.ChocolateDark else P.Cream
+	if mutation then
+		-- the finish is the rare part, so it gets the big plate and the real odds
+		tag(`{string.upper(d.rarity)} COSTUME`, 478, 330, Ui.rarity(d.rarity), rarityInk)
+		tag(`{string.upper(mutation.name)}  1 IN {mutation.oneIn}`, 880, 450, color, mutation.ink)
+	else
+		tag(string.upper(d.rarity), 700, 250, color, rarityInk)
+	end
 	-- scraps of ticket paper
 	for i = 1, if mutation then 70 else 34 do
 		local bit: Frame = new("Frame", fit, {
@@ -208,6 +212,32 @@ local function play(d: any)
 		}, Enum.EasingStyle.Quad)
 	end
 	local shut = false
+	if mutation then
+		-- the finish sheds sparks for as long as you look at it
+		task.spawn(function()
+			while not shut and fit.Parent do
+				local x = 700 + math.random(-230, 230)
+				local size = math.random(8, 20)
+				local spark: Frame = new("Frame", fit, {
+					AnchorPoint = V2(0.5, 0.5),
+					Position = off(x, math.random(420, 610)),
+					Size = off(size, size),
+					Rotation = 45,
+					BackgroundColor3 = color:Lerp(P.Light, math.random() * 0.7),
+					ZIndex = 6,
+				})
+				Motion.tween(spark, 1.3, {
+					Position = off(x + math.random(-50, 50), math.random(90, 300)),
+					Size = off(2, 2),
+					Rotation = 225,
+				})
+				task.delay(1.3, function()
+					spark:Destroy()
+				end)
+				task.wait(0.06)
+			end
+		end)
+	end
 	local function close()
 		if shut then
 			return

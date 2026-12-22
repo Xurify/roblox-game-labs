@@ -12,6 +12,10 @@ export type Options = {
 	zoom: number?, -- 1 = whole person, 2 = head and shoulders
 	gear: boolean?,
 	dim: boolean?, -- mystery silhouette
+	plinth: Color3?, -- a round stage under the feet
+	flat: Color3?, -- one plain colour: the rim light behind a rare finish
+	light: Color3?, -- coloured key light
+	seed: number?, -- same seed, same step
 }
 type Live = { view: ViewportFrame, puppet: Cast.Puppet, options: Options, seed: number }
 local live: { Live } = {}
@@ -36,6 +40,48 @@ function Booth.show(parent: Instance, look: Cast.Look, o: Options?): ViewportFra
 			d:Destroy()
 		end
 	end
+	if q.light then
+		view.LightColor = q.light
+		view.Ambient = q.light:Lerp(Color3.new(0, 0, 0), 0.42)
+	end
+	local flat = q.flat
+	if flat then
+		view.Ambient = Color3.new(1, 1, 1)
+		view.LightColor = Color3.new(0, 0, 0)
+		for _, d in world:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Color = flat
+				d.Material = Enum.Material.SmoothPlastic
+				d.Reflectance = 0
+				if d:IsA("MeshPart") then
+					d.TextureID = ""
+				end
+			elseif d:IsA("SurfaceGui") or d:IsA("Decal") then
+				d:Destroy()
+			end
+		end
+	end
+	local plinth = q.plinth
+	if plinth then
+		for i, ring in
+			{
+				{ 6.6, 0.5, -3.36, plinth },
+				{ 6.0, 0.16, -3.06, Color3.fromRGB(255, 231, 176) },
+				{ 5.5, 0.18, -3.04, Color3.fromRGB(251, 239, 213) },
+				{ 8.2, 0.6, -3.86, plinth:Lerp(Color3.new(0, 0, 0), 0.4) },
+			} :: { any }
+		do
+			local p = Instance.new("Part")
+			p.Name = "Plinth" .. i
+			p.Shape = Enum.PartType.Cylinder
+			p.Anchored = true
+			p.Material = Enum.Material.SmoothPlastic
+			p.Size = Vector3.new(ring[2], ring[1], ring[1])
+			p.CFrame = CFrame.new(0, ring[3], 0) * CFrame.Angles(0, 0, math.pi / 2)
+			p.Color = ring[4]
+			p.Parent = world
+		end
+	end
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 24
 	local zoom = q.zoom or 1
@@ -49,7 +95,7 @@ function Booth.show(parent: Instance, look: Cast.Look, o: Options?): ViewportFra
 	view.CurrentCamera = cam
 	view.Parent = parent
 	if q.dance or q.idle then
-		table.insert(live, { view = view, puppet = puppet, options = q, seed = math.random() * 9 })
+		table.insert(live, { view = view, puppet = puppet, options = q, seed = q.seed or math.random() * 9 })
 	end
 	return view
 end

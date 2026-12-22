@@ -36,6 +36,19 @@ export type Data = {
 	encoreCrates: number,
 	boughtEpoch: { [string]: boolean }, -- "<epoch>:<slot>" bought from the Prop Cart
 	lastDaily: number, -- day index of the last Daily Call Sheet claimed
+	bestPlace: number, -- 0 = no show finished yet
+	bestKills: number,
+	grudges: { [string]: { you: number, them: number, outfit: string } },
+	rival: string, -- cast member booked on the next show, "" = nobody
+	lastShow: {
+		at: number?,
+		place: number?,
+		kills: number?,
+		by: string?,
+		how: string?,
+		moment: string?,
+		arena: string?,
+	},
 }
 
 local VERSION = 2
@@ -76,6 +89,11 @@ function Profile.new(now: number): Data
 		encoreCrates = 0,
 		boughtEpoch = {},
 		lastDaily = -1,
+		bestPlace = 0,
+		bestKills = 0,
+		grudges = {},
+		rival = "",
+		lastShow = {},
 	}
 end
 

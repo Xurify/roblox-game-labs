@@ -165,10 +165,10 @@ function Kit.outfit(
 	)
 	local v = Kit.wearer(b, d.outfit, d.mutation, { dim = d.dim, yaw = 20, zoom = 1.05 })
 	v.ZIndex = 2
-	label(c, if d.dim then "?" else d.label, 17, P.ChocolateDark, {
+	label(c, if d.dim then "?" else d.label, 16, P.ChocolateDark, {
 		font = Ui.Strong,
-		pos = UDim2.new(0, 4, 1, -41),
-		size = UDim2.new(1, -8, 0, 38),
+		pos = UDim2.new(0, 2, 1, -41),
+		size = UDim2.new(1, -4, 0, 38),
 		wrap = true,
 		line = 0.86,
 		z = 3,

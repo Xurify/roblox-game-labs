@@ -47,7 +47,7 @@ local Director: Kit.Channel = {
 			"Meteors, giants, sudden death. Nine contestants, one of you.",
 			20,
 			P.Cream,
-			{ font = Ui.Strong, pos = off(152, 68), size = off(370, 56), align = "left", valign = "top", wrap = true }
+			{ font = Ui.Strong, pos = off(152, 68), size = off(330, 56), align = "left", valign = "top", wrap = true }
 		)
 		local queued = p.directorQueue ~= nil
 		local cost = Config.Director.TokenCost
