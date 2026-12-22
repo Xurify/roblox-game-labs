@@ -40,6 +40,9 @@ type Body = {
 	breath: ParticleEmitter?,
 	step: number,
 	hurt: number,
+	tell: string?,
+	show: number,
+	watched: number,
 }
 
 local Crew = {
@@ -96,8 +99,11 @@ function Crew.figure(look: Look, parent: Instance?): Figure?
 	local fig: Figure = { parts = {}, off = {}, model = model }
 	local h = hash(look.name)
 	local coat = Crew.coatColor(look.coat)
-	local skin = SKIN[h % #SKIN + 1]
-	local hair = HAIR[math.floor(h / 7) % #HAIR + 1]
+	-- the regulars look the same on every train; one-night passengers are dealt a face from their name
+	local regular = Config.CastById[look.name]
+	local skin = SKIN[if regular then regular.skin else h % #SKIN + 1]
+	local hair = HAIR[if regular then regular.hair else math.floor(h / 7) % #HAIR + 1]
+	local style = if regular then regular.style else STYLE[math.floor(h / 3) % #STYLE + 1]
 	local function add(key: string, name: string, color: Color3?)
 		local t = T[name]
 		if not t then
@@ -116,7 +122,13 @@ function Crew.figure(look: Look, parent: Instance?): Figure?
 	add("trim", "crewTrim")
 	add("head", "crewHead", skin)
 	add("glint", "crewGlint")
-	add("hair", STYLE[math.floor(h / 3) % #STYLE + 1], hair)
+	add("hair", style, hair)
+	if regular and regular.glasses then
+		add("glasses", "crewGlasses")
+	end
+	if regular and regular.tell == "coin" then
+		add("coin", "crewCoin")
+	end
 	add("hat", "hat" .. (if T["hat" .. look.role] then look.role else "Conductor"))
 	add("armL", "crewArm", coat)
 	add("armR", "crewArm", coat)
@@ -166,7 +178,9 @@ function Crew.pose(
 	pace: number,
 	kind: string?,
 	work: number,
-	down: number
+	down: number,
+	tell: string?,
+	show: number?
 )
 	local swing = math.sin(phase)
 	local bob = math.abs(math.cos(phase)) * 0.13 * pace
@@ -209,6 +223,60 @@ function Crew.pose(
 		crouch = c * work
 		toolPitch = 0.35 * work
 	end
+	-- habits: a regular gives one away with the whole upper body, so it reads across a carriage
+	local slide = 0 -- glasses pushed about on the nose
+	local toss = -1
+	local tap = 0
+	local k = show or 0
+	if tell and k > 0.01 then
+		local w = t * 5
+		local a, b, aOut, bOut, turn, nod, l = rA, lA, rOut, lOut, headTurn, headNod, lean
+		if tell == "glasses" then
+			a, aOut, nod = 2.36 + math.sin(w * 1.6) * 0.1, -0.62 + math.sin(w * 1.6) * 0.1, -0.26
+			turn, slide = 0, math.sin(w * 1.6) * 0.05
+		elseif tell == "watch" then
+			b, bOut, nod, turn = 1.35, -0.62, -0.5, 0.18
+			a, aOut = 1.15 + math.max(0, math.sin(w)) * 0.12, -0.5
+		elseif tell == "shoulder" then
+			turn = math.clamp(math.sin(t * 1.9) * 3, -1, 1) * 1.35
+			twist += turn * 0.32 * k
+		elseif tell == "hands" then
+			a, b = 1.25 + math.sin(w * 1.7) * 0.2, 1.25 - math.sin(w * 1.7) * 0.2
+			aOut, bOut, l = -0.55, -0.55, -0.12
+		elseif tell == "hair" then
+			a, aOut, nod = 2.75 + math.sin(w) * 0.12, -0.2 + math.sin(w) * 0.12, 0.12
+			b, bOut, turn = 2.7, -0.16, 0.25
+		elseif tell == "foot" then
+			tap = math.max(0, math.sin(w * 2.2)) * 0.55
+			b, bOut, a, aOut, nod = 0.5, 0.7, 0.4, 0.75, -0.15
+		elseif tell == "coin" then
+			local u = (t * 0.9) % 1
+			toss = u
+			a, aOut, nod = 1.35 + (if u < 0.12 then u * 3 else 0), 0.05, math.sin(u * math.pi) * 0.4 - 0.15
+			turn = -0.15
+		elseif tell == "beard" then
+			a, aOut, nod = 2.12 + math.sin(w * 1.9) * 0.09, -0.5, 0.14
+			turn = 0.2
+		elseif tell == "sleeve" then
+			b, bOut = 1.0, -0.2
+			a, aOut = 1.05, -0.75 + math.max(0, math.sin(w * 1.2)) * 0.35
+			nod = -0.3
+		elseif tell == "hum" then
+			nod, turn = math.sin(w * 0.8) * 0.22 + 0.1, math.sin(w * 0.4) * 0.5
+			l = math.sin(w * 0.4) * 0.05
+			twist += math.sin(w * 0.4) * 0.25 * k
+		elseif tell == "count" then
+			a, aOut, nod = 1.5 + math.max(0, math.sin(w * 1.3)) * 0.3, -0.25, -0.2 + math.sin(w * 1.3) * 0.08
+			b, bOut = 1.3, -0.3
+		elseif tell == "knuckles" then
+			local snap = math.max(0, math.sin(w * 0.9)) ^ 6
+			a, b, aOut, bOut = 1.55 + snap * 0.25, 1.55 + snap * 0.25, -0.6 + snap * 0.12, -0.6 + snap * 0.12
+			nod = -0.2 - snap * 0.12
+		end
+		rA, lA = rA + (a - rA) * k, lA + (b - lA) * k
+		rOut, lOut = rOut + (aOut - rOut) * k, lOut + (bOut - lOut) * k
+		headTurn, headNod, lean = headTurn + (turn - headTurn) * k, headNod + (nod - headNod) * k, lean + (l - lean) * k
+	end
 	local root = feet * CF(0, bob - crouch, 0)
 	if down > 0 then
 		root = feet * CF(0, 0.55 * down, 0) * ANG(rad(-84) * down, 0, 0) * CF(0, -0.8 * down, 0)
@@ -219,7 +287,7 @@ function Crew.pose(
 	local legA = swing * 0.62 * pace
 	local bend = crouch * 1.1
 	put(fig, "legL", hip * CF(-0.36, 0, 0) * ANG(legA + bend, 0, 0.03))
-	put(fig, "legR", hip * CF(0.36, 0, 0) * ANG(-legA + bend, 0, -0.03))
+	put(fig, "legR", hip * CF(0.36, 0, 0) * ANG(-legA + bend + tap * k, 0, -0.03))
 	local body = hip * ANG(lean, twist, swing * 0.035 * pace)
 	put(fig, "coat", body)
 	put(fig, "trim", body)
@@ -229,12 +297,17 @@ function Crew.pose(
 	put(fig, "head", head)
 	put(fig, "glint", head)
 	put(fig, "hair", head)
+	put(fig, "glasses", head * CF(0, slide * k, 0))
 	put(fig, "hat", head)
 	armR = body * CF(0.9, 1.34 + breathe, 0) * ANG(rA, 0, rOut)
 	armL = body * CF(-0.9, 1.34 + breathe, 0) * ANG(lA, 0, -lOut) * ANG(0, math.pi, 0) * ANG(0, math.pi, 0)
 	put(fig, "armR", armR)
 	put(fig, "armL", armL)
 	local grip = armR * CF(0.02, -1.42, -0.12)
+	if fig.parts.coin then
+		local up = grip.Position + V(0, math.sin(math.max(0, toss) * math.pi) * 1.9, 0)
+		put(fig, "coin", if toss >= 0 and k > 0.3 then CF(up) * ANG(toss * 30, 0, 0) else CF(0, -300, 0))
+	end
 	local hang = grip * ANG(-rA * (1 - toolPitch) - lean, 0, -rOut)
 	put(fig, "tool", if toolPitch > 0 then grip * ANG(rad(70) * work, 0, 0) else hang)
 	put(fig, "glass", if toolPitch > 0 then grip * ANG(rad(70) * work, 0, 0) else hang)
@@ -288,6 +361,8 @@ local function dressUp(model: Model): Body?
 		seed = hash(look.name) % 97,
 		step = 0,
 		hurt = 0,
+		show = 0,
+		watched = 0,
 	}
 	local glass = fig.parts.glass
 	if glass then
@@ -345,6 +420,28 @@ function Crew.start()
 			end
 		end)
 	end)
+end
+
+Crew.onHabit = nil :: ((any) -> ())? -- a habit has been in plain view long enough to notice
+
+-- Can the player see this person, near and unobstructed?
+local sight = RaycastParams.new()
+sight.RespectCanCollide = true
+local function inView(root: BasePart, eye: Vector3): boolean
+	local cam = Workspace.CurrentCamera
+	local me = Players.LocalPlayer.Character
+	local mine = if me then me:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	if not cam or not mine or (mine.Position - root.Position).Magnitude > Config.CaseFile.TellRange then
+		return false
+	end
+	local head = root.Position + V(0, 1.4, 0)
+	local at, on = cam:WorldToViewportPoint(head)
+	if not on or at.X < 0 or at.Y < 0 or at.X > cam.ViewportSize.X or at.Y > cam.ViewportSize.Y then
+		return false
+	end
+	sight.FilterDescendantsInstances = { me :: Instance, root.Parent :: Instance, folder }
+	sight.FilterType = Enum.RaycastFilterType.Exclude
+	return Workspace:Raycast(eye, head - eye, sight) == nil
 end
 
 -- The local player's shovel swing is triggered by their own prompt, so allow an override.
@@ -418,7 +515,23 @@ function Crew.step(dt: number)
 			if b.light then
 				b.light.Brightness = (if mine then 0.28 else 0.12) + (if mine then 0.24 else 0.26) * Crew.dark
 			end
-			Crew.pose(b.fig, feet, clock + b.seed, b.phase, b.pace, kind or "x", b.work, b.down)
+			local tell = model:GetAttribute("Tell") :: string?
+			b.show += ((if tell then 1 else 0) - b.show) * math.min(1, dt * 8)
+			if tell then
+				b.tell = tell
+				if b.watched >= 0 and not mine and inView(root, eye) then
+					b.watched += dt
+					if b.watched > 0.6 then
+						b.watched = -1
+						if Crew.onHabit then
+							Crew.onHabit(model:GetAttribute("CrewId"))
+						end
+					end
+				end
+			else
+				b.watched = 0
+			end
+			Crew.pose(b.fig, feet, clock + b.seed, b.phase, b.pace, kind or "x", b.work, b.down, b.tell, b.show)
 			local n = math.floor(b.phase / math.pi + 0.5)
 			if n ~= b.step then
 				b.step = n

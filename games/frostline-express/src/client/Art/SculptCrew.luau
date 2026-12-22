@@ -114,6 +114,30 @@ function jobs.crewGlint()
 	return finish(b, "Glint")
 end
 
+-- The clockmaker's round spectacles, and the card sharp's coin.
+function jobs.crewGlasses()
+	local b = Mesh.new()
+	for _, s in { -1, 1 } do
+		local ring = {}
+		for i = 0, 14 do
+			local a = i / 14 * 2 * math.pi
+			table.insert(
+				ring,
+				V(s * 0.28 + math.cos(a) * 0.21, 0.05 + math.sin(a) * 0.21, -0.78 + math.abs(math.cos(a) * s) * 0.03)
+			)
+		end
+		b:tube(ring, 0.035, 5, P.Brass)
+		b:tube({ V(s * 0.48, 0.07, -0.76), V(s * 0.74, 0.06, -0.3), V(s * 0.76, 0, 0.06) }, 0.03, 5, P.Brass)
+	end
+	b:tube({ V(-0.08, 0.08, -0.8), V(0, 0.12, -0.83), V(0.08, 0.08, -0.8) }, 0.03, 5, P.Brass)
+	return finish(b, "Glasses")
+end
+function jobs.crewCoin()
+	local b = Mesh.new()
+	b:lathe({ V2(0, -0.03), V2(0.16, -0.03), V2(0.16, 0.03), V2(0, 0.03) }, 14, CF(), P.BrassLight)
+	return finish(b, "Coin")
+end
+
 -- Hair and whiskers, white so each person gets their own colour.
 local function cap(b: any, low: number)
 	b:blob(V(1.54, 1.56, 1.48), 3, CF(0, 0.05, 0.06), grey(1), function(d: Vector3): number

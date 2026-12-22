@@ -45,6 +45,14 @@ define("stamp", {
 		{ s = "boom", pitch = 2.2, vol = 0.12, len = 0.6 },
 	},
 })
+define("punch", {
+	layers = {
+		{ s = "step2", pitch = 2.1, vol = 0.45 },
+		{ s = "step", pitch = 1.4, vol = 0.4, at = 0.05 },
+		{ s = "swish", pitch = 3.6, vol = 0.12, len = 0.25, low = -20 },
+	},
+	jitter = 0.05,
+})
 define("knock", {
 	layers = {
 		{ s = "thud", pitch = 1.5, vol = 0.7 },

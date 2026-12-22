@@ -9,6 +9,7 @@ local Kit = script.Parent.Parent.Kit
 local Motion = require(Kit.Motion)
 local Sfx = require(Kit.Sfx)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Words = require(ReplicatedStorage.Shared.Sim.Words)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Train = require(script.Parent.Parent.World.Train)
 local Station = require(script.Parent.Parent.World.Station)
@@ -118,10 +119,7 @@ function Scenes.init()
 	end)
 end
 Scenes.skippable = false
-function Scenes.a(role: string, big: boolean?): string
-	local n = string.match(role, "^[AEIOU]") ~= nil
-	return `{if big then "A" else "a"}{if n then "n" else ""} {role}`
-end
+Scenes.a = Words.a
 
 local function begin(): number
 	token += 1

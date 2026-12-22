@@ -6,6 +6,7 @@ local BotBrain = require("../src/shared/Sim/BotBrain")
 local CaseFile = require("../src/shared/Sim/CaseFile")
 local Meta = require("../src/shared/Sim/Meta")
 local Rng = require("../src/shared/Sim/Rng")
+local Words = require("../src/shared/Sim/Words")
 
 local ME = "u1"
 local function voyage(seed, opts)
@@ -304,5 +305,19 @@ return function(t, _ctx)
 		t.eq(CaseFile.back(Config, p, 7200, aboard), "Ines is aboard. You have shared 4 trains.")
 		p.notebook.Corwin = { trains = 1, guilty = 0, tells = 0 }
 		t.eq(CaseFile.back(Config, p, 7200, aboard), "Ines and Corwin are aboard. You have shared 4 trains with Ines.")
+	end)
+
+	t.test("every role name takes the right article", function()
+		local want = {
+			Engineer = "an engineer",
+			Cook = "a cook",
+			Hunter = "a hunter",
+			Doctor = "a doctor",
+			Conductor = "a conductor",
+		}
+		for id, role in Config.Roles do
+			t.eq(Words.a(role.name), want[id], `{id} in a sentence`)
+			t.eq(Words.a(role.name, true), (string.gsub(want[id], "^a", "A")), `{id} at the head of a sentence`)
+		end
 	end)
 end

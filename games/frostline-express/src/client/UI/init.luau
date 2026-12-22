@@ -46,6 +46,11 @@ function UI.start(scenery: any)
 			if mine then { vol = 0.8 } else { at = at, vol = 0.8, range = 40 }
 		)
 	end
+	crew.onHabit = function(id)
+		if not Bus.title then
+			Bus.act("Saw", id)
+		end
+	end
 	task.spawn(function()
 		Title.run(function()
 			return scenery.progress * 0.6 + baked * 0.4
@@ -234,6 +239,15 @@ function UI.notice(kind: string, text: string, data: any)
 		end
 		local head, rest = string.match(text, "^(.-!)%s+(.+)$")
 		Hud.banner(head or text, rest or "", "signRed", 3.6)
+	elseif kind == "Habit" then
+		-- a small caption the first time, a page in the notebook once the habit is known
+		if data.learned then
+			Sfx.play("found")
+			Hud.slip("Notebook: " .. text, "book-open", P.Lacquer, 6)
+		else
+			Sfx.play("page")
+			Hud.slip(text, "eye", P.Brass, 4)
+		end
 	elseif kind == "Announce" then
 		Hud.slip(text, "megaphone", P.Velvet, 7)
 	elseif kind == "Clue" then
