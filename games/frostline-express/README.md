@@ -15,20 +15,24 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 ## Controls
 | Action | PC | Gamepad | Touch |
 | --- | --- | --- | --- |
-| Interact / Jobs / Clues | `E` (ProximityPrompt) | `X` | Tap prompt |
-| Role Ability | `Q` | `Y` | `ABILITY` button |
-| Strike (3 hits KO) | `F` | `B` | `STRIKE` button |
-| Ping Wheel | `P` | `DPad Up` | `PING` button |
-| Crew Manifest & Clues | `M` / `Tab` | `DPad Right` | `CREW & CLUES` |
-| Depot Hub (Menus) | `H` | `DPad Left` | `HUB` button |
-| Studio Tester Panel | `F2` | — | `TEST F2` button |
+| Work, search, open doors | Hold `E` | `X` | Hold the prompt |
+| Your role's skill | `Q` | `Y` | Button on your ticket |
+| Strike | `F` | `B` | Strike |
+| Signal the crew | `P` | D-pad up | Signal |
+| Casebook | `M` or `Tab` | D-pad right | Casebook |
+| Depot (passport, merchant, loom, locker, swap post, settings) | `H` | D-pad left | Depot |
+| Tester Panel, Studio only | `F2` | | Tab on the right edge |
+
+The title waits for you and boards by itself after 60 s.
 
 ## What's inside
 - `src/shared/Config.luau` — all tunables (match balance, roles, catalog, mutations, economy, weekly bulletin, Studio shop stubs).
 - `src/shared/Sim/` — pure Luau simulation (`Match`, `BotBrain`, `Meta`, `Pacing`, `Rng`), zero Roblox globals.
 - `src/shared/Net.luau` — remote names, ping kinds, job labels, car names.
 - `src/server/` — `World` (code-built train, platform, depot), `Rigs` (bot crew + coat/cosmetic dressing), `Profiles` (DataStore with memory fallback), `MetaService` (economy, loom, merchant, mutations, trading, pass, weekly), `MatchService` (authoritative match loop + clues + witness radius), `TesterService` (Studio-only tester commands).
-- `src/client/` — `Scenery` (scrolling taiga, blizzard, Aurora ribbons, train rumble), `UI` (mobile-first HUD, manifest, hearing vote, ping wheel, depot hub, results, tester panel).
+- `src/client/World/`: the train, the land that slides past, the stations and the crew. `src/client/Art/` holds the code that sculpts every mesh.
+- `src/client/UI/`: one file per screen (title, ticket reveal, HUD, casebook, vote, scenes, gazette, depot, tester) and `Sounds`, the whole score.
+- `src/client/Kit/`: shared mesh, motion and sound tools.
 - `tests/` — Lune specs for voyage balance (1,000+ sims), pacing, 28-day economy, and built-place smoke checks.
 
 See [REPORT.md](REPORT.md) for the 60-second test script, retention hook checklist, check output, and self-score.

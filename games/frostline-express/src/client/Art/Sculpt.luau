@@ -819,6 +819,36 @@ function jobs.coal()
 	return b:build({ smooth = 0, name = "Coal", reflectance = 0.08 })
 end
 
+-- What you see through the fire door: a dark throat with a bed of coals, white-hot in the cracks.
+function jobs.embers()
+	local b = Mesh.new()
+	local rng = Random.new(9)
+	b:lathe(
+		{ Vector2.new(1.95, 0.1), Vector2.new(0, 0.1) },
+		24,
+		CF(0, 3.4, 0) * ANG(0, 0, rad(-90)),
+		Color3.fromRGB(74, 16, 8)
+	)
+	for row = 0, 3 do
+		for k = -4, 4 do
+			local z = (k + 0.5 * (row % 2)) * 0.44
+			local y = 2.0 + row * 0.36
+			if (z / 1.75) ^ 2 + ((y - 3.4) / 1.6) ^ 2 < 1 then
+				local r = rng:NextNumber(0.24, 0.34)
+				b:blob(V(r, r * 0.8, r), 1, CF(0.42 - row * 0.07, y, z), P.Flame, Mesh.rough(0.25, 2, k + row * 9))
+			end
+		end
+	end
+	b:paint(function(pos: Vector3, _: Color3): Color3
+		if pos.X < 0.14 then
+			return Color3.fromRGB(150, 38, 12):Lerp(Color3.fromRGB(48, 10, 8), math.clamp((pos.Y - 2.2) / 2.4, 0, 1))
+		end
+		local n = math.noise(pos.X * 3, pos.Y * 4, pos.Z * 4) * 1.6 + 0.45 - (pos.Y - 2) * 0.22
+		return Color3.fromRGB(104, 20, 10):Lerp(Color3.fromRGB(255, 150, 52), math.clamp(n, 0, 1))
+	end)
+	return b:build({ material = Enum.Material.Neon, smooth = 0, name = "Embers" })
+end
+
 -- Firebox end of the boiler. Local +x faces the crew; origin at floor level on the centre line.
 function jobs.backhead()
 	local b = Mesh.new()

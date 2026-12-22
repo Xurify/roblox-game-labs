@@ -25,8 +25,32 @@
 - Retention meta: Embers + rank XP, role unlocks by rank, Coat Loom (8 h overnight weave), 2 h merchant, coat mutations with server announce + pity, cosmetic trading (player-player + Swap Post bot), hourly Aurora Night (bonus clue + x3 mutation), weekly Line Bulletin (weekly challenge + modifier), Junction Route with blizzard (unlocks on account day 4 and 6 voyages), co-play Crew Bond bonus (+20% per extra human, cap +60%).
 - Monetization stubs: coats, lanterns, cabin cosmetics, season pass (premium track cosmetic only).
 
+## The loop, in one paragraph
+Trigger: the whistle, one lit thing (your job's marker) and a voyage that starts without you. Question, asked on every leg: who did that, and will the others believe me? Truth: the conductor's lantern swings green or red over the person who was put off, and the Evening Edition prints who it was, which habit gave them away and how often you caught it. Number: "You caught it 4 of 14". Next thing: one unlock with a bar, one button, Same crew, next train (5 s depot). Exit: the paper is a real end, and nothing nags after it.
+
+- **Habits** (`Sim/CaseFile.luau`): every traitor has one habit they let slip while working. The casebook logs what you saw, never what it means. This is the skill that grows over voyages.
+- **The glimpse**: at each sabotage the lamps die and you see one true thing about the culprit (a hat, a coat) in the match light. Honest information, always partial.
+
+## Art direction
+- **One sentence**: a toy night train of mahogany, brass and velvet, warm inside, blue and enormous outside.
+- **Light**: amber 0.3 to 0.5 brightness inside, cold blue moon outside. Only three things may glow: lamps, fire, the thing you must do now. Red belongs to sabotage and the traitor.
+- **Shapes**: every mesh is written in `src/client/Art/` with `Kit/Mesh`. Rounded, thick, slightly too big. Crew are round-headed toys whose hat is the role and whose coat is the identity.
+- **Interface is railway stationery**: enamel station plate, split-flap clock, tickets, luggage tags, passport, casebook paper, ballots, a newspaper. Serif for voices and names, condensed grotesque for facts, flaps only for the station and the clock. No plain rounded panels. Key names live in key-caps, never in sentences.
+- **Motion**: paper falls, turns and lands with a stamp; doors slide; nothing fades in without a reason. Stamps, tickets and headline land on the beat of the waltz.
+- **Signature moment**: the lantern verdict (`Scenes.leftBehind`): whistle, a held breath, then the lamp turns green or red.
+
+## Sound
+`src/client/UI/Sounds.luau` on `Kit/Sfx`. Families: brass, steam, oak, paper, felt. Do not edit `Kit/Sfx` or `Kit/SoundSheet`.
+- The wheels keep time (92 bpm) and the waltz rides on them. Mood 0 calm, 1 watchful, 2 the tune drops out, 3 one low note.
+- Before a scare there are 0.33 s of silence. The whistle has three meanings: short (attention), long (moving or leaving), wrong (diminished chord, sabotage).
+- Verdict: `guilty` and `innocent` are different chords, so the answer is heard before it is read.
+- `Sfx.report()` in a rig driver lists what played and what never played.
+
+## Traps we hit
+- The Roblox chat window swallowed clicks in the top left corner; it is hidden while a sheet is open.
+- `Mesh:blob` takes radii, not diameters. The old tunnel mouth put rock through the dining car.
+- The title must exist before a driver presses Space, so wait for its button first.
+
 ## Status
-- Sim layer, meta layer, server services (`World`, `Rigs`, `Profiles`, `MetaService`, `MatchService`, `TesterService`), client (`Scenery`, `UI`, `Main`), and smoke specs all built and passing `bash scripts/check.sh`.
-- 15/15 Lune specs pass: traitors 44.7%, median 10.7 min, 89% clue discovery, pacing median 76% next-unlock progress, 28-day economy balanced.
-- `build/frostline-express.rbxl` generated and verified; `README.md` and `REPORT.md` written.
-- Next optional polish (if revisiting): procedural/built-in audio cues (horn/alarm/wind), visual check in Roblox Studio Device Emulator, and richer bot task animations.
+- Playable end to end by a driver through real clicks and keys: one full voyage of 5 legs, 4 hearings and 4 votes ended after 717 s with the Evening Edition and a rematch 1.3 s later.
+- Next: author work animations for more jobs, tune the leg length with real players, record how often people read the habit line, more station silhouettes.

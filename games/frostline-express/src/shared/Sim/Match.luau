@@ -948,7 +948,15 @@ function Match.useAbility(state: State, id: string, targetId: string?, rng: Rng,
 				end
 			end
 		end
-		emit(state, "Ability", `{m.name} tracked the snow: {found} trail(s) revealed.`, m.id)
+		emit(
+			state,
+			"Ability",
+			if found == 0
+				then `{m.name} read the snow and found nothing new.`
+				elseif found == 1 then `{m.name} read the snow and found a trail.`
+				else `{m.name} read the snow and found {found} trails.`,
+			m.id
+		)
 	elseif m.role == "Doctor" then
 		local target = if targetId then state.byId[targetId] else nil
 		if not target or target.id == m.id then

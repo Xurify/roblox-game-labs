@@ -1188,7 +1188,7 @@ local function handleAction(player: Player, kind: any, argA: any, argB: any)
 			Notice:FireClient(
 				player,
 				"Toast",
-				`Junction Route unlocks at Day {Config.Meta.JunctionDay} + {Config.Meta.JunctionVoyages} voyages.`
+				`The Junction Route opens on day {Config.Meta.JunctionDay}, after {Config.Meta.JunctionVoyages} voyages.`
 			)
 			return
 		end

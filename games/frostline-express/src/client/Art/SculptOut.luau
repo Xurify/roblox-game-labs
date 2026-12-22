@@ -496,9 +496,9 @@ function jobs.portal()
 	for i = 0, 8 do
 		local a = math.pi * i / 8
 		b:blob(
-			V(16, 17 + 4 * (i % 3), 19),
+			V(13, 11 + 2 * (i % 3), 12),
 			2,
-			CF(9 + 2 * (i % 2), math.sin(a) * 38 - 2, math.cos(a) * 29) * ANG(-a, i, 0),
+			CF(9 + 2 * (i % 2), math.sin(a) * 40 - 2, math.cos(a) * 32) * ANG(-a, i, 0),
 			Color3.fromRGB(58, 70, 104),
 			Mesh.rough(0.22, 1.7, i)
 		)

@@ -1,68 +1,57 @@
-# Frostline Express — Prototype Report
+# Frostline Express: prototype report
 
-## 1. Place file & how to open it
-- Path: `C:\Users\Stream\Projects\_Roblox\frostline-express\build\frostline-express.rbxl`
-- Solo test: double-click the `.rbxl` file → Roblox Studio opens → press **Play (F5)**.
-- Multiplayer: **Test > Clients and Servers** (2–4 players). Humans replace loyal bots; bots fill all remaining slots up to 8.
-- Mobile: **Test > Device Emulator** (all touch buttons are ≥ 56 px tall).
+## 1. Open it
+- Place: `C:\Users\Stream\Projects\_Roblox\frostline-express\build\frostline-express.rbxl`
+- Solo: double-click it, wait for Studio, press **Play (F5)**.
+- With friends: **Test > Clients and Servers**, 2 to 4 players. People replace bots; bots fill the rest of the 8 seats.
+- Phone: **Test > Device Emulator**.
 
-## 2. 60-second test script
-1. Press **Play (F5)**. Output prints `[Frostline Express] server ready (proto-1)` and `[Frostline Express] client ready (proto-1)` with zero errors.
-2. You spawn inside the Locomotive next to the highlighted **SHOVEL COAL** chute (`FirstShovelBeacon`). 7 dressed bots walk between cars.
-3. Hold `E` (or tap the prompt) on **CoalChute** (~1.2 s). You receive **First Shovel! +25 Embers** and live **+5 XP**; the beacon clears.
-4. Check the top bar: phase (`BOARDING AT DEPOT` → `LEG 1/5 · MOVING`), live progress bar, and meters (`FIRE`, `COAL`, `HEAT`, `FOOD`, `FROST`). Scenery scrolls past the windows.
-5. Open **CREW & CLUES (`M`)** to inspect every crewmate's public **Coat + Boot Tread** pair, and **PING (`P`)** to fire `"Need coal!"` or `"Suspect <name>"` without typing.
-6. Press **`F2`** (or **TEST F2**) → **SAB ENGINE**. Alarm banner fires, boiler light turns red, engine panel pulses, and glowing boot print / coat fibre clue parts spawn in Car 1. Walk up and hold `E` to inspect (+15 XP, clue logged).
-7. Press **`F2`** → **TO HEARING**. Everyone gathers in the Galley and the **STATION HEARING — VOTE** panel opens with touch cards and Skip.
-8. Press **`F2`** → **WIN CREW**. The **Results** card shows XP, Embers, Crew Bond, cosmetic drop, next-unlock progress bar, and intermission countdown.
+## 2. A 60-second test
+1. Press Play. Output prints `server ready` and `client ready`. You see the train at night, the title and one button.
+2. Press **Space** or the button. The curtain opens and you stand in the train with your ticket at the bottom left. A luggage tag on the left names your first job; an amber marker shows where.
+3. Hold **E** at the marker. The job lands with a stamp and embers.
+4. Wait for the first sabotage, or press **F2** and pick **Engine**. The waltz stops, the lamps die, and a match shows you one true thing about the culprit.
+5. Press **M**. The casebook shows the crew, the clue and every habit you saw.
+6. **F2**, then the hearing. Pick a portrait, watch the ballots, then the lantern swings green or red.
+7. **F2**, then a crew win. The Evening Edition prints who did it, what gave them away and how often you caught it. Press **Same crew, next train**.
 
-## 3. Retention hook checklist
-| Tier | Hook | Tester Panel Action | Expected Result |
+## 3. Retention hooks and how to trigger them
+| Tier | Hook | Tester Panel (F2) | Expected |
 | --- | --- | --- | --- |
-| H1 | Cold open (≤ 10 s action) | Press Play, shovel glowing coal chute beside spawn | First action in ~4 s, no tutorial wall |
-| H1 | Guaranteed win ≤ 2 min | Shovel once | `First Shovel! +25 Embers` toast + XP |
-| H1 | Live hub / zero empty queue | Press Play solo | 7 bots active immediately; `SPAWN BOT` / `REMOVE BOT` work |
-| H2 | ≥ 18 min session & ~75% unlock cliffhanger | `WIN CREW` / see pacing spec | Results bar lands near ~76% median after 2 voyages |
-| H2 | Variable rare mutations + server announce | `VOID-FORGED` or Hub → Locker → `REFORGE` | Server-wide announcement banner + glowing particles |
-| H2 | Native PC & mobile controls | Open Device Emulator | Every button ≥ 56 px; keyboard/gamepad/touch all work |
-| H3 | Overnight Coat Loom (8 h) | Hub → Loom → `START WEAVE` → Tester `+1 DAY` | Switches to `COLLECT`; awards item + mutation pity |
-| H3 | Rotating merchant (2 h) | Hub → Merchant → Tester `+1 HOUR` x2 | Rotates 4-item shop stock + announcement |
-| H3 | Co-play Crew Bond (+20%/human, cap 60%) | Test > Clients and Servers (2+ players) | `CREW BOND +20%` badge & multiplier on results |
-| H3 | Day 4–6 layer: Junction Route + blizzard | `STAGE: DAY 4` → `JUNCTION RT` / `BLIZZARD` | Junction unlocked, heavy snow/fog, switch lever at stop 2 |
-| H4 | Trading + Swap Post | Hub → SwapPost → `BOT OFFER` / `SWAP POST` | Accept/decline trade banner from Quartermaster Ilse |
-| H4 | Hourly Aurora Night | `AURORA TOGGLE` | Green sky ribbons, brighter clues, 3x mutation rate |
-| H4 | Weekly Line Bulletin | Hub → Bulletin → Tester `+7 DAYS` | Rotates weekly challenge & reset timer |
-| H4 | Persistence across rejoin | `SIM REJOIN` | Saves, clears memory, reloads profile intact |
+| H1 | Act within 10 s | Play | First job marker beside you, no tutorial |
+| H1 | Win within 2 min | Do the first job | Stamp, embers, XP |
+| H1 | Never an empty queue | Play solo | 7 bots at once |
+| H2 | Session ends near the next unlock | Win the voyage | Gazette names the next unlock with a bar |
+| H2 | Rare rolls, told to everyone | Void-Forged | Server-wide notice |
+| H3 | Overnight loom, 8 h | Depot, Loom, then +1 day | Coat ready to collect |
+| H3 | Merchant, every 2 h | +1 hour twice | New stock |
+| H3 | Co-play bonus | Two players | +20% per extra person, cap 60% |
+| H3 | Junction Route from day 4 | Stage day 4, Junction | Blizzard and a switch lever |
+| H4 | Trading | Bot offer, Swap post | Offer you can accept or decline |
+| H4 | Hourly Aurora Night | Aurora | Green sky, 3x rare rolls |
+| H4 | Weekly bulletin | +7 days | New weekly challenge |
+| H4 | Leave and come back | Rejoin | Profile saved and loaded |
 
-## 4. Verification output (`check.sh` + Lune specs)
+## 4. Proof
 ```text
-ok   format
-ok   lint
-ok   sourcemap
-ok   types
-ok   build
-ok   tests
-elapsed 6112ms (target < 5000ms)
-CHECK PASSED
+CHECK PASSED        tests: 26 passed, 0 failed
 ```
-Lune suite metrics (`tests: 15 passed, 0 failed`):
-- **Signature (1,000 voyages):** traitors win **44.7%** (target 40–60%), median **10.7 min** (target 10–12 min), 3,915 sabotages, **89%** discovered by crew (every sabotage creates ≥ 1 discoverable clue), 1.43 ejections/game (1.00 wrong), 0.63 snaps/game.
-  - Crew wins: 553 | Boiler froze: 446 | Parity: 1
-- **Junction route:** traitors **47.7%**, median **10.6 min**.
-- **Aurora Night:** traitors **31.3%**, **91%** clue discovery.
-- **Rookie shield:** traitors **24.3%**.
-- **Pacing:** session 23.0 min, next-unlock progress median **76%** (range 6–96%), rank 4.
-- **Economy (28 days):** casual day 28 rank 25 / tier 15 / 53 items / 1,662 Embers | heavy day 14 rank 43 / tier 41 / 40 items, day 28 rank 62 / tier 50 / 1,601 Embers (max 1,887).
+- **Played by a driver with real clicks and keys:** boarded at 7.4 s, first job at 45.5 s (the driver takes its time; the job is lit when you spawn), 5 legs, 4 hearings, 4 votes, ended at 717 s with a crew win. The paper on screen matched the server: "Jory let a habit slip 14 times. You caught it 4 times.", 1 of 4 verdicts right. Rematch: new depot after 1.3 s, moving after 5.5 s. Zero script errors.
+- **Balance, 1,000 voyages:** traitors win 41.8% (target 40 to 60), median 10.9 min, 90% of sabotages leave a clue the crew finds. Rookie voyages 22.0%.
+- **Habits:** guilty people slip 1.87 times a minute, innocent 0.38. That gap of 4.9x is the skill of the game.
+- **Pacing:** session 23.9 min, median progress to the next unlock 67%.
+- **Economy, 28 days:** casual rank 24 on day 28 and still has a next goal; heavy rank 40 on day 14 with tiers left. No negative balance.
+- **Speed in the rig:** 50 to 61 fps at about 1,950 parts on a shared desktop. Not measured on a real phone.
 
-## 5. Self-score (1–10)
-- **First-minute clarity (8/10):** Spawns facing the glowing `SHOVEL COAL` chute with a beacon and immediate +25 Ember reward; no modal tutorial wall.
-- **Game feel (7/10):** Scrolling taiga, blizzard fog, Aurora sky ribbons, pulsing sabotage lights, horn telegraph, and gentle camera sway sell the train speed, though animations/sound effects are not authored yet.
-- **Mobile comfort (8/10):** Every interactive button is ≥ 56 px with clean grid/scrolling modals, though the 5-meter top bar is dense on narrow portrait phones.
-- **D1 hook (8/10):** Pacing spec lands session end at 76% of next unlock; live XP, role unlocks, and server-announced Void-Forged mutations keep momentum high.
-- **D7 hook (8/10):** 8 h Coat Loom, 2 h rotating merchant, Day 4 Junction Route with blizzard/switch, and co-play Crew Bond are all wired end-to-end and testable in seconds.
-- **Originality (8/10):** Arctic steam train, Frost shot clock, public Coat+Tread deduction matrix, Anti-RDM Mutineer bounties, Frost Spirits, and Swap Post trading give it a strong identity of its own.
+## 5. Self-score
+- First-minute clarity 8: one lit marker and one line, no wall of text.
+- Game feel 8: every action has a sound, a stamp and a movement, but several jobs share an animation.
+- Mobile comfort 7: runs clean in the phone emulator size; no real thumb has tried it.
+- D1 hook 8: the paper tells you what you missed, and the rematch is one press.
+- D7 hook 7: loom, merchant and the day 4 route work, but only the specs have lived through 7 days.
+- Originality 8: habits you learn to read, one honest glimpse, a lantern verdict.
 
-### Top 3 known gaps
-1. **No procedural/SFX audio yet:** alarms, boarding horn, coal shoveling, and blizzard wind are visual/text telegraphs only (no `Sound` instances).
-2. **Portrait phone layout untested visually:** `UI.luau` targets landscape phones (all buttons ≥ 56 px), and I cannot open Roblox Studio to visually verify overlap on narrow portrait devices or Studio Output at runtime.
-3. **Bot navigation uses direct `Humanoid:MoveTo` between cars:** bots walk cleanly between car centers and rescue if fallen, but don't yet play custom animations for shoveling/repairing or path around props inside narrow gangways.
+### Top 3 gaps
+1. No human has played it. Balance comes from bots and simulation.
+2. Crew work poses are shared between jobs, and bots crowd when they answer the same alarm.
+3. Sound is built from the few samples Roblox ships and was checked by event reports, never by a person's ear.

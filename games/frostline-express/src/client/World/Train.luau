@@ -351,8 +351,7 @@ local function interiors()
 			table.insert(Train.needles, { part = n, base = n.CFrame, kind = kind, shown = 0 })
 		end
 	end
-	local glow = plain(V(0.3, 3.1, 3.5), CF(Layout.CabFrontX + 0.55, F + 3.4, 0), P.Flame, Enum.Material.Neon)
-	glow.Name = "FireGlow"
+	place("embers", CF(Layout.CabFrontX + 0.62, F, 0))
 	local fire = Instance.new("PointLight")
 	fire.Color = Color3.fromRGB(255, 178, 126)
 	fire.Range = 18
@@ -361,15 +360,16 @@ local function interiors()
 	fire.Parent =
 		plain(V(0.2, 0.2, 0.2), CF(Layout.CabFrontX + 2.6, F + 3.6, 0), P.Flame, Enum.Material.SmoothPlastic, 1)
 	Train.fire = fire
-	Train.flames = Train.emitter(V(Layout.CabFrontX + 0.9, F + 2.4, 0), V(0.2, 0.4, 2.8), {
+	Train.flames = Train.emitter(V(Layout.CabFrontX + 1, F + 2.5, 0), V(0.2, 0.3, 2.2), {
 		Texture = FIRE,
-		Rate = 26,
+		Rate = 14,
 		Lifetime = NumberRange.new(0.35, 0.7),
 		Speed = NumberRange.new(2, 4),
 		SpreadAngle = Vector2.new(16, 16),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 0.2) }),
-		Color = ColorSequence.new(P.BrassLight, P.Flame),
-		LightEmission = 0.9,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.15) }),
+		Color = ColorSequence.new(P.Amber, P.Flame),
+		Transparency = NumberSequence.new(0.25, 0.9),
+		LightEmission = 0.6,
 		Rotation = NumberRange.new(0, 360),
 		RotSpeed = NumberRange.new(-90, 90),
 	})
@@ -686,7 +686,7 @@ function Train.step(dt: number, speed: number)
 		Train.fire.Brightness = (0.16 + 0.3 * heat) * (1 + 0.14 * math.noise(clock * 5, 1))
 	end
 	if Train.flames then
-		Train.flames.Rate = 8 + 34 * heat
+		Train.flames.Rate = 4 + 14 * heat
 	end
 	for _, n in Train.needles do
 		local v = if n.kind == "firebox"
