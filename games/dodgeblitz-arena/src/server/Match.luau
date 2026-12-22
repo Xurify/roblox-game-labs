@@ -415,6 +415,29 @@ function Match.finishRound()
 	pushHud()
 end
 
+-- Ends the round now, for whoever is ahead (or for `team`, with the score to match).
+function Match.callIt(team: string?)
+	local rs = Match.roundState
+	if Match.phase ~= "live" or not rs then
+		return
+	end
+	local best, winner, tied = -1, nil :: string?, false
+	for t, n in rs.scores do
+		if n > best then
+			best, winner, tied = n, t, false
+		elseif n == best then
+			tied = true
+		end
+	end
+	if team and (winner ~= team or tied) then
+		rs.scores[team] = best + 1
+		winner, tied = team, false
+	end
+	rs.phase = "over"
+	rs.winner = if tied then nil else winner
+	Match.finishRound()
+end
+
 -- The poster's button. Once every person here has pressed, the next round starts straight away.
 function Match.pressNext(player: Player)
 	if Match.phase ~= "results" and Match.phase ~= "intermission" then

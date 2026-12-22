@@ -29,6 +29,7 @@ local Controls = part("Controls")
 local Hud = part("Hud")
 local Results = part("Results")
 local Menus = part("Menus")
+local Versus = part("Versus")
 local TesterPanel = part("TesterPanel")
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
@@ -67,6 +68,9 @@ end)
 HudRemote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "match" then
 		Hud.onMatch(data)
+		if data.phase == "live" and Results.open then
+			Results.close()
+		end
 	elseif kind == "kill" then
 		Hud.kill(data)
 	elseif kind == "announce" then
@@ -79,7 +83,12 @@ HudRemote.OnClientEvent:Connect(function(kind: string, data: any)
 		end
 	elseif kind == "results" then
 		Menus.close()
+		Versus.close()
 		Results.show(data)
+	elseif kind == "versus" then
+		Menus.close()
+		Results.close()
+		Versus.show(data)
 	elseif kind == "openMenu" then
 		Menus.toggle(data and data.tab)
 	end

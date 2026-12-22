@@ -10,6 +10,7 @@ local Balls = require(script.Parent.Balls)
 local Bots = require(script.Parent.Bots)
 local Meta = require(script.Parent.Meta)
 local Match = require(script.Parent.Match)
+local Rivals = require(script.Parent.Rivals)
 
 local Config = Ctx.Config
 local Economy = Ctx.Sim.Economy
@@ -122,7 +123,35 @@ function Tester.onAction(player: Player, cmd: any, data: any)
 	elseif cmd == "round" then
 		Match.forceStart(d.mode, d.arena, d.warmup == true)
 	elseif cmd == "endRound" then
-		Match.finishRound()
+		Match.callIt()
+	elseif cmd == "loop" then
+		-- a whole results poster at once: who got you, how the feud stands, and who won
+		local f = Fighters.byPlayer(player)
+		if not f or Match.phase ~= "live" or not f.inMatch then
+			Match.forceStart("3v3", "yard", false)
+			f = Fighters.byPlayer(player)
+		end
+		local rival: Ctx.Fighter? = nil
+		for _, o in Ctx.fighters do
+			if f and o.isBot and o.inMatch and o.team ~= f.team then
+				rival = o
+				break
+			end
+		end
+		if f and rival then
+			for _ = 1, math.clamp(tonumber(d.got) or 0, 0, 9) do
+				Rivals.onKo(f, rival, false)
+			end
+			for _ = 1, math.clamp(tonumber(d.gave) or 0, 0, 9) do
+				Rivals.onKo(rival, f, false)
+			end
+			if d.me then
+				local fd = Ctx.Sim.Feud.new(Rivals.keyOf(rival), rival.name)
+				fd.me, fd.them = math.clamp(tonumber(d.me) or 0, 0, 2), math.clamp(tonumber(d.them) or 0, 0, 2)
+				p.feud = fd
+			end
+			Match.callIt(if d.won == true then f.team else rival.team)
+		end
 	elseif cmd == "winStreak" then
 		p.winStreak = (p.winStreak or 0) + 1
 		Meta.applyCosmetics(player)

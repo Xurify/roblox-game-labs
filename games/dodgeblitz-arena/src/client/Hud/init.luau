@@ -112,7 +112,8 @@ function Hud.step()
 	local c = Players.LocalPlayer.Character
 	local inMatch = c ~= nil and c:GetAttribute("InMatch") == true
 	local play = Cam.owner == "play"
-	local live = play and inMatch and Hud.phase == "live"
+	local walkOut = Hud.match ~= nil and Hud.match.intro ~= nil
+	local live = play and inMatch and Hud.phase == "live" and not walkOut
 	Score.show(live)
 	Feed.show(play)
 	Hand.show(live)
