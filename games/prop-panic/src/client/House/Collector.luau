@@ -751,7 +751,9 @@ function Collector.start()
 						local shades: { [BasePart]: number } = {}
 						local function hide(d: Instance)
 							if d:IsA("BasePart") and shades[d] == nil then
-								shades[d] = d.Transparency
+								-- the server notes a part's real look in OrigT while a disguise covers it
+								local real = d:GetAttribute("OrigT")
+								shades[d] = if type(real) == "number" then real else d.Transparency
 								d.Transparency = 1
 							elseif d:IsA("Decal") then
 								d.Transparency = 1
@@ -770,12 +772,13 @@ function Collector.start()
 								off()
 								link:Disconnect()
 								for p, tr in shades do
-									if p.Parent then
+									-- already a toy again: the disguise keeps the avatar hidden
+									if p.Parent and p:GetAttribute("OrigT") == nil then
 										p.Transparency = tr
 									end
 								end
 								local face = char:FindFirstChild("face", true)
-								if face and face:IsA("Decal") then
+								if face and face:IsA("Decal") and face:GetAttribute("OrigT") == nil then
 									face.Transparency = 0
 								end
 							end,
