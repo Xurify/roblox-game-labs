@@ -17,7 +17,7 @@ local Config = {
 	Heist = {
 		DurationSeconds = 360,
 		ResultsSeconds = 8,
-		IntermissionSeconds = 20,
+		IntermissionSeconds = 14,
 		SpiesPerHeist = 8,
 		VaultIntelThreshold = 9, -- banked across the server
 		VaultDeadlineSeconds = 150, -- vault opens by then regardless
@@ -76,6 +76,23 @@ local Config = {
 		ExposeSeconds = 6,
 		AfterExposeValue = 35,
 		CalmSpeed = 13, -- moving faster than this counts as sprinting
+	},
+
+	-- A guard who notices you. He is slow for a player's first heists.
+	Chase = {
+		SpotSeconds = 0.9,
+		LoseSeconds = 8,
+		CatchRange = 4.5,
+		BlindSeconds = 0.2,
+		MaxSeconds = 45,
+		HeatToNotice = 50,
+		NoticeRange = 26,
+		RookieSpeed = 8.6,
+		Speed = 12.5,
+		CooldownSeconds = 14,
+		CatchDamage = 35,
+		VanishXp = 40,
+		VanishCred = 25,
 	},
 
 	Combat = {

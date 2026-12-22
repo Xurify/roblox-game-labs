@@ -44,6 +44,7 @@ type NpcEntity = {
 	root: BasePart,
 	look: Look,
 	lastSerial: number,
+	chasing: boolean?,
 }
 
 type SpyEntity = {
@@ -73,6 +74,10 @@ type SpyEntity = {
 	lastPosition: Vector3?,
 	lastMoveTime: number,
 	droppedNotice: number,
+	chase: any?, -- a guard on this spy's tail (Director)
+	chaseReadyAt: number?,
+	changed: boolean?, -- copied a look since the last chase tick
+	lessonAt: number?, -- first heist: when the slow guard shows up
 }
 
 type DecoyEntity = {
@@ -89,6 +94,8 @@ type TripwireEntity = {
 	position: Vector3,
 	expiresAt: number,
 }
+
+local Director = require(script.Parent.Director)
 
 local GameService = {}
 
@@ -304,7 +311,7 @@ local function grantRankUnlocks(player: Player, profile: Economy.Profile)
 		sendEvent(
 			player,
 			"rankup",
-			string.format("RANK %d UNLOCKED: %s", profile.rankSeen, unlock.name),
+			string.format("RANK %d|%s", profile.rankSeen, unlock.name),
 			Color3.fromRGB(255, 210, 75)
 		)
 	end
@@ -372,6 +379,8 @@ local function clearTemporaryEntities()
 			end
 			spies[id] = nil
 		else
+			spy.chase = nil
+			spy.changed = nil
 			if spy.autopilotAgent then
 				Crowd.remove(activeCrowd, spy.autopilotAgent)
 				spy.autopilotAgent = nil
@@ -569,8 +578,22 @@ local function revealSpy(spy: SpyEntity, reason: string)
 	local pos = getSpyPosition(spy)
 	broadcastPing(spy.model, pos, "exposed", Config.Suspicion.ExposeSeconds)
 	if spy.player then
-		sendEvent(spy.player, "exposed", "EXPOSED! " .. reason, Color3.fromRGB(255, 75, 75))
+		sendEvent(spy.player, "exposed", reason, Color3.fromRGB(255, 75, 75))
 	end
+end
+
+local function directorContext(): Director.Context
+	return {
+		def = activeHandles.def,
+		handles = activeHandles,
+		heist = activeHeist,
+		crowd = activeCrowd,
+		npcs = npcs,
+		spies = spies,
+		dropPosition = packageDropPosition,
+		intermission = inIntermission,
+		world = worldRoot,
+	}
 end
 
 local function restoreDisguise(spy: SpyEntity)
@@ -652,8 +675,8 @@ local function startHeist(mapId: string?)
 	activeHandles.bonusVault.packagePart.Transparency = if gala then 0 else 1
 
 	local label = if gala
-		then string.format("GALA NIGHT · %s (%d NPCs + BONUS VAULT)", activeHandles.def.name, npcCount)
-		else string.format("NEW HEIST · %s", activeHandles.def.name)
+		then "Gala night at the " .. activeHandles.def.name
+		else "Tonight: the " .. activeHandles.def.name
 	broadcastEvent("phase", label, if gala then Color3.fromRGB(255, 208, 78) else Color3.fromRGB(120, 220, 190))
 end
 
@@ -690,6 +713,11 @@ local function handleCopyLook(spy: SpyEntity): boolean
 
 	spy.look = Looks.copy(bestLook)
 	spy.disguised = true
+	spy.changed = true
+	if spy.suspicion.exposed > 0 and not spy.chase then
+		spy.suspicion.exposed = 0
+		spy.suspicion.heat = Config.Suspicion.AfterExposeValue
+	end
 	if spy.model then
 		Rig.applyLook(spy.model, spy.look, nil)
 	end
@@ -724,7 +752,7 @@ local function handleCopyLook(spy: SpyEntity): boolean
 			sendEvent(
 				spy.player,
 				"copy",
-				string.format("Copied %s look (+%d XP)", spy.look.role:upper(), Config.Rewards.CopyXp),
+				(Director.RoleNames :: any)[spy.look.role] or "GUEST",
 				Color3.fromRGB(115, 225, 195)
 			)
 		end
@@ -763,20 +791,20 @@ local function processHeistEvents(events: { Heist.Event })
 		if ev.kind == "vaultOpen" then
 			activeHandles.vault.door:SetAttribute("Open", true)
 			activeHandles.vault.door.CanCollide = false
-			broadcastEvent("vault", "VAULT OPEN! Bring 2+ Intel to crack it.", Color3.fromRGB(255, 205, 80))
+			broadcastEvent("vault", "The vault is open", Color3.fromRGB(255, 205, 80))
 		elseif ev.kind == "blackout" then
 			for _, light in activeHandles.lights do
 				light.Brightness = ((light:GetAttribute("Base") :: number?) or 1) * 0.12
 			end
-			broadcastEvent("blackout", "POWER BLACKOUT! Security is blinded.", Color3.fromRGB(120, 150, 255))
+			broadcastEvent("blackout", "Lights out. Nobody can see you", Color3.fromRGB(120, 150, 255))
 		elseif ev.kind == "lightsOn" then
 			for _, light in activeHandles.lights do
 				light.Brightness = (light:GetAttribute("Base") :: number?) or 1
 			end
-			broadcastEvent("lights", "Power restored.", Color3.fromRGB(220, 225, 235))
+			broadcastEvent("lights", "The lights are back", Color3.fromRGB(220, 225, 235))
 		elseif ev.kind == "toast" then
 			Crowd.setToast(activeCrowd, activeHandles.def.rooms[2].id)
-			broadcastEvent("toast", "GALA TOAST! Crowds drifting to the Atrium.", Color3.fromRGB(240, 195, 95))
+			broadcastEvent("toast", "A toast! Everyone to the grand hall", Color3.fromRGB(240, 195, 95))
 		elseif ev.kind == "toastEnd" then
 			Crowd.setToast(activeCrowd, nil)
 		elseif ev.kind == "intel" and ev.spy then
@@ -785,6 +813,10 @@ local function processHeistEvents(events: { Heist.Event })
 				local profile = Store.get(spy.player)
 				profile.stats.intel += 1
 				pushProfile(spy.player)
+				sendEvent(spy.player, "intel", "INTEL SECURED", nil)
+				if profile.heists == 0 and spy.lessonAt == nil then
+					spy.lessonAt = os.clock() + 1.6
+				end
 			end
 		elseif ev.kind == "xp" and ev.spy and ev.value then
 			local spy = spies[ev.spy]
@@ -795,7 +827,7 @@ local function processHeistEvents(events: { Heist.Event })
 		elseif ev.kind == "firstWin" and ev.spy then
 			local spy = spies[ev.spy]
 			if spy and spy.player then
-				sendEvent(spy.player, "firstwin", "FIRST INTEL BONUS! Rank 2 achieved!", Color3.fromRGB(255, 220, 75))
+				sendEvent(spy.player, "firstwin", "INTEL SECURED", Color3.fromRGB(255, 220, 75))
 				pushProfile(spy.player)
 			end
 		elseif ev.kind == "cracked" and ev.spy then
@@ -803,7 +835,7 @@ local function processHeistEvents(events: { Heist.Event })
 			activeHandles.vault.packagePart.Transparency = 1
 			broadcastEvent(
 				"vault",
-				(if spy then spy.name else "A spy") .. " cracked the vault! Hunt the carrier!",
+				(if spy then spy.name else "A spy") .. " has the case. Stop them!",
 				Color3.fromRGB(255, 130, 80)
 			)
 			if spy and spy.player then
@@ -818,7 +850,7 @@ local function processHeistEvents(events: { Heist.Event })
 			local spy = spies[ev.spy]
 			broadcastEvent(
 				"extract",
-				(if spy then spy.name else "A spy") .. " EXTRACTED THE CASE!",
+				(if spy then spy.name else "A spy") .. " slipped out with the case",
 				Color3.fromRGB(90, 240, 155)
 			)
 			if spy and spy.player then
@@ -833,7 +865,7 @@ local function processHeistEvents(events: { Heist.Event })
 			if pos then
 				createPackageDrop(pos)
 			end
-			broadcastEvent("package", "The case was dropped!", Color3.fromRGB(255, 200, 70))
+			broadcastEvent("package", "The case is on the floor", Color3.fromRGB(255, 200, 70))
 		elseif ev.kind == "pickup" and ev.spy then
 			clearPackageDrop()
 			local spy = spies[ev.spy]
@@ -845,11 +877,7 @@ local function processHeistEvents(events: { Heist.Event })
 		elseif ev.kind == "packageReset" then
 			clearPackageDrop()
 			activeHandles.vault.packagePart.Transparency = 0
-			broadcastEvent(
-				"package",
-				"Countdown expired — case returned to the vault!",
-				Color3.fromRGB(255, 120, 120)
-			)
+			broadcastEvent("package", "Too slow. The case is back in the vault", Color3.fromRGB(255, 120, 120))
 		elseif ev.kind == "down" and ev.spy then
 			local victim = spies[ev.spy]
 			local attacker = if ev.other then spies[ev.other] else nil
@@ -859,12 +887,7 @@ local function processHeistEvents(events: { Heist.Event })
 				pushProfile(attacker.player)
 			end
 			if victim and victim.player then
-				sendEvent(
-					victim.player,
-					"down",
-					"DOWNED! Respawning in " .. Config.Heist.RespawnSeconds .. "s",
-					Color3.fromRGB(255, 90, 90)
-				)
+				sendEvent(victim.player, "down", "KNOCKED OUT", Color3.fromRGB(255, 90, 90))
 			end
 		elseif ev.kind == "respawn" and ev.spy then
 			local spy = spies[ev.spy]
@@ -875,7 +898,7 @@ local function processHeistEvents(events: { Heist.Event })
 				placeSpyAtSpawn(spy)
 			end
 		elseif ev.kind == "timeout" then
-			broadcastEvent("phase", "TIME UP — Heist concluded!", Color3.fromRGB(220, 220, 235))
+			broadcastEvent("phase", "The party is over", Color3.fromRGB(220, 220, 235))
 		end
 	end
 end
@@ -1071,28 +1094,28 @@ local function useGadget(spy: SpyEntity, gadgetId: string)
 				sendEvent(
 					spy.player,
 					"gadget",
-					if dot > 0.35 then "BACKSTAB TRANQ!" else "Tranq hit!",
+					if dot > 0.35 then "Out cold" else "Dart hit",
 					Color3.fromRGB(100, 225, 255)
 				)
 			end
 		elseif targetNpc then
 			Crowd.stun(targetNpc.agent, Config.Crowd.StunSeconds)
 			if Suspicion.bump(spy.suspicion, Config.Suspicion.TranqNpc, Config.Suspicion) == "exposed" then
-				revealSpy(spy, "Tranqued an innocent guest!")
+				revealSpy(spy, "You put a guest to sleep")
 			end
 			if spy.player then
-				sendEvent(spy.player, "warn", "Wrong target! +25 Heat", Color3.fromRGB(255, 165, 70))
+				sendEvent(spy.player, "warn", "Wrong target. People are looking", Color3.fromRGB(255, 165, 70))
 			end
 		else
 			if spy.player then
-				sendEvent(spy.player, "gadget", "Tranq missed", Color3.fromRGB(190, 195, 205))
+				sendEvent(spy.player, "gadget", "The dart missed", Color3.fromRGB(190, 195, 205))
 			end
 		end
 	elseif gadgetId == "decoy" then
 		spawnDecoy(spy)
 		Suspicion.cool(spy.suspicion, def.heatDrop)
 		if spy.player then
-			sendEvent(spy.player, "gadget", "Decoy deployed! Heat reduced.", Color3.fromRGB(120, 230, 255))
+			sendEvent(spy.player, "gadget", "Your double draws their eyes", Color3.fromRGB(120, 230, 255))
 		end
 	elseif gadgetId == "tripwire" then
 		local wire = Instance.new("Part")
@@ -1112,7 +1135,7 @@ local function useGadget(spy: SpyEntity, gadgetId: string)
 			expiresAt = nowClock + def.seconds,
 		})
 		if spy.player then
-			sendEvent(spy.player, "gadget", "Tripwire armed!", Color3.fromRGB(255, 160, 95))
+			sendEvent(spy.player, "gadget", "Tripwire set", Color3.fromRGB(255, 160, 95))
 		end
 	elseif gadgetId == "emp" then
 		local jammed = 0
@@ -1132,17 +1155,12 @@ local function useGadget(spy: SpyEntity, gadgetId: string)
 			end
 		end
 		if spy.player then
-			sendEvent(
-				spy.player,
-				"gadget",
-				string.format("EMP burst! Jammed %d turret(s).", jammed),
-				Color3.fromRGB(115, 200, 255)
-			)
+			sendEvent(spy.player, "gadget", string.format("%d cameras blinded", jammed), Color3.fromRGB(115, 200, 255))
 		end
 	end
 
 	if Suspicion.bump(spy.suspicion, Config.Suspicion.GadgetUse, Config.Suspicion) == "exposed" then
-		revealSpy(spy, "Gadget flash drew eyes!")
+		revealSpy(spy, "Somebody saw the gadget")
 	end
 end
 
@@ -1167,7 +1185,7 @@ local function fireLoudPistol(spy: SpyEntity)
 	-- Loud play consequence: instant heat, panic NPCs, wake turrets, ping silhouette!
 	Suspicion.bump(spy.suspicion, Config.Suspicion.LoudShot, Config.Suspicion)
 	Crowd.alarm(activeCrowd, pos.X, pos.Y - 3, pos.Z, 26)
-	revealSpy(spy, "Loud weapon fired!")
+	revealSpy(spy, "Everyone heard that shot")
 
 	for _, turret in activeHandles.turrets do
 		if
@@ -1185,7 +1203,7 @@ local function fireLoudPistol(spy: SpyEntity)
 	if targetSpy then
 		damageSpy(targetSpy, Config.Combat.LoudDamage, spy.id)
 		if spy.player then
-			sendEvent(spy.player, "hit", "Shot hit! Turrets alerted!", Color3.fromRGB(255, 130, 80))
+			sendEvent(spy.player, "hit", "Hit. The cameras are awake", Color3.fromRGB(255, 130, 80))
 		end
 	end
 end
@@ -1486,6 +1504,56 @@ local function updateTurrets(dt: number)
 	end
 end
 
+-- Guards who notice a player, once per frame per player.
+local function stepGuards(spy: SpyEntity, pos: Vector3, dt: number)
+	local player = spy.player
+	if not player then
+		return
+	end
+	local ctx = directorContext()
+	local profile = Store.get(player)
+	local rookie = profile.heists < Config.Bots.RookieHeists
+	-- First heist: a slow guard walks in right after the first intel, so everyone learns the vanish.
+	if spy.lessonAt and spy.lessonAt > 0 and os.clock() >= spy.lessonAt and not spy.chase then
+		spy.lessonAt = -1
+		local guard = Director.pickGuard(ctx, pos, 34, true)
+		if not guard then
+			local room = Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z)
+			guard = spawnNpc("security", if room then room.id else activeHandles.def.hall.room)
+		end
+		if guard then
+			Director.startChase(ctx, spy, guard, true)
+			sendEvent(player, "spotted", "A guard has noticed you", nil)
+		end
+		return
+	end
+	local out = Director.stepChase(ctx, spy, pos, dt, rookie)
+	if spy.chase then
+		spy.suspicion.heat = math.max(spy.suspicion.heat, 62)
+	end
+	if out == "spotted" then
+		sendEvent(player, "spotted", "A guard has noticed you", nil)
+	elseif out == "sawchange" then
+		sendEvent(player, "warn", "He saw you change. Hide first", nil)
+	elseif out == "vanished" then
+		spy.suspicion.heat = 0
+		Economy.grant(profile, Config.Chase.VanishCred)
+		awardProfileXp(player, Config.Chase.VanishXp)
+		sendEvent(player, "ghosted", "GHOSTED", nil)
+		pushProfile(player)
+	elseif out == "lost" then
+		spy.suspicion.heat = math.min(spy.suspicion.heat, 20)
+		sendEvent(player, "lost", "He gave up", nil)
+	elseif out == "caught" then
+		if Suspicion.bump(spy.suspicion, Config.Suspicion.Max, Config.Suspicion) == "exposed" then
+			revealSpy(spy, "The guard caught you")
+		end
+		if not rookie then
+			damageSpy(spy, Config.Chase.CatchDamage, nil)
+		end
+	end
+end
+
 local function driveCrowdAgent(agent: Crowd.Agent, humanoid: Humanoid, root: BasePart, lastSerial: number): number
 	local pos = root.Position
 	Crowd.sync(agent, pos.X, pos.Y - 3, pos.Z)
@@ -1512,14 +1580,14 @@ local function driveCrowdAgent(agent: Crowd.Agent, humanoid: Humanoid, root: Bas
 	return lastSerial
 end
 
-local function closestPromptLabel(spy: SpyEntity): (string, string)
+local function closestPromptLabel(spy: SpyEntity): (string, string, Vector3?)
 	local pos = getSpyPosition(spy)
 	if not pos or inIntermission then
-		return "ACT", ""
+		return "", "", nil
 	end
 	local hs = activeHeist.spies[spy.id]
 	if not hs then
-		return "ACT", ""
+		return "", "", nil
 	end
 	if hs.package then
 		for _, extract in activeHandles.extracts do
@@ -1527,42 +1595,47 @@ local function closestPromptLabel(spy: SpyEntity): (string, string)
 				(extract.position - pos).Magnitude <= Config.InteractRange + 2
 				and math.abs(extract.position.Y - pos.Y) < 6
 			then
-				return "EXTRACT", "Hold to win the heist"
+				return "SLIP OUT", "Carry the case to the car", extract.position
 			end
 		end
 	end
 	if activeHeist.packageState == "dropped" and packageDropPosition then
 		if (packageDropPosition - pos).Magnitude <= Config.InteractRange then
-			return "PICK UP", "Take the dropped case"
+			return "GRAB THE CASE", "", packageDropPosition
 		end
 	end
 	if activeHeist.vaultOpen and activeHeist.packageState == "vault" then
 		if (activeHandles.vault.position - pos).Magnitude <= Config.InteractRange + 2 then
 			if hs.intel >= Config.Heist.CrackIntelRequired then
-				return "CRACK", "Crack the Vault"
+				return "CRACK THE VAULT", "", activeHandles.vault.position
 			end
-			return "NEED 2 INTEL", "Hack terminals first"
+			return "", "Bring 2 intel", activeHandles.vault.position
 		end
 	end
 	if activeHeist.gala and not bonusVaultCracked then
 		if (activeHandles.bonusVault.position - pos).Magnitude <= Config.InteractRange + 2 then
-			return "BONUS VAULT", "Gala mutation roll + 300 Cred"
+			return "OPEN THE GALA SAFE", "", activeHandles.bonusVault.position
 		end
 	end
 	for _, term in activeHandles.terminals do
 		if (activeHeist.terminals[term.index] or 0) <= 0 then
 			if (term.position - pos).Magnitude <= Config.InteractRange and math.abs(term.position.Y - pos.Y) < 5 then
-				return "HACK +" .. term.yield, "Collect Intel"
+				return "LIFT THE INTEL", tostring(term.yield), term.position
 			end
 		end
 	end
 	local def = agentDef(spy.agentId)
+	local bestAt, bestRole, bestD = nil, "guest", def.copyRange + 0.01
 	for _, npc in npcs do
-		if (npc.root.Position - pos).Magnitude <= def.copyRange and math.abs(npc.root.Position.Y - pos.Y) < 5 then
-			return "COPY " .. npc.look.role:upper(), "Match disguise to blend in"
+		local d = (npc.root.Position - pos).Magnitude
+		if d < bestD and math.abs(npc.root.Position.Y - pos.Y) < 5 then
+			bestAt, bestRole, bestD = npc.root.Position, npc.look.role, d
 		end
 	end
-	return "COPY LOOK", "Move near an NPC or terminal"
+	if bestAt then
+		return "STEAL THIS LOOK", (Director.RoleNames :: any)[bestRole] or "GUEST", bestAt
+	end
+	return "", "", nil
 end
 
 local function broadcastSnapshots()
@@ -1589,7 +1662,9 @@ local function broadcastSnapshots()
 			local room = if pos then Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z) else nil
 			local zone = if room then room.zone else "public"
 			local trespassing = not Crowd.zoneAllowed(spy.look.role, zone)
-			local promptLabel, promptHint = closestPromptLabel(spy)
+			local promptLabel, promptHint, promptPos = closestPromptLabel(spy)
+			local goal = Director.goal(directorContext(), spy, pos)
+			local chase = spy.chase
 			local nowClock = os.clock()
 			local cooldowns: { [string]: number } = {}
 			for _, gId in Config.GadgetOrder do
@@ -1632,6 +1707,12 @@ local function broadcastSnapshots()
 				spiesAlive = #activeHeist.order,
 				npcCount = #npcs,
 				blackout = activeHeist.blackoutLeft > 0,
+				goal = goal,
+				promptPos = if promptPos then { promptPos.X, promptPos.Y, promptPos.Z } else nil,
+				chase = if chase
+					then { stage = chase.state.stage, seen = chase.seen, guard = chase.guard.model }
+					else nil,
+				copies = if hs then hs.score.copies else 0,
 			})
 		end
 	end
@@ -2091,6 +2172,12 @@ local function onCharacterAdded(player: Player, character: Model)
 	else
 		placeSpyAtSpawn(spy)
 	end
+	-- The engine moves a new character to its own spot just after this event, so place it once more.
+	task.delay(0.2, function()
+		if spy.root == root and root.Parent and not inIntermission and not spy.autopilot then
+			placeSpyAtSpawn(spy)
+		end
+	end)
 	pushProfile(player)
 end
 
@@ -2318,8 +2405,11 @@ function GameService.init()
 						watchers = watchers,
 						sprintMul = def.sprintHeat,
 					}, clampedDt, Config.Suspicion)
+					if spy.player then
+						stepGuards(spy, pos, clampedDt)
+					end
 					if outcome == "exposed" then
-						revealSpy(spy, "Heat reached 100!")
+						revealSpy(spy, "They saw through the disguise")
 					elseif outcome == "cleared" then
 						restoreDisguise(spy)
 					end
