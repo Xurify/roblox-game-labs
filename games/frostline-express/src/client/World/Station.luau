@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local P = require(script.Parent.Parent.Art.Palette)
 local Layout = require(ReplicatedStorage.Shared.Layout)
+local Train = require(script.Parent.Train)
 
 local V = Vector3.new
 local CF = CFrame.new
@@ -89,6 +90,79 @@ local function lettering(
 	return l
 end
 
+-- The light a lamp drops on the boards, and the few flakes that drift through it.
+local function pool(at: Vector3)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = V(5, 0.2, 5)
+	p.CFrame = CF(at + V(0, 0.6, 0))
+	local l = Instance.new("SpotLight")
+	l.Face = Enum.NormalId.Bottom
+	l.Color = Color3.fromRGB(255, 176, 92)
+	l.Angle = 104
+	l.Range = 19
+	l.Brightness = 2.2
+	l.Shadows = false
+	l.Parent = p
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.EmissionDirection = Enum.NormalId.Bottom
+	e.Rate = 7
+	e.Lifetime = NumberRange.new(2.4, 3.4)
+	e.Speed = NumberRange.new(1.8, 2.8)
+	e.SpreadAngle = Vector2.new(34, 34)
+	e.Size = NumberSequence.new(0.26)
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 226, 176))
+	e.LightEmission = 0.9
+	e.LightInfluence = 0
+	e.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.15, 0.1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	e.Parent = p
+	add(all, p)
+end
+
+-- The yard behind the platform: a fence, and forest rising into the dark.
+local function yard()
+	local rng = Random.new(5)
+	for i = 0, 15 do
+		local x = -168 + i * 8
+		if x < -76 or x > 0 then
+			place(all, "fence", CF(x, F - 1.4, 36 + math.sin(i * 1.3) * 0.5))
+		end
+	end
+	for _, c in
+		{
+			{ -150, 41, 1.3 },
+			{ -141, 47, 1.1 },
+			{ -133, 40, 0.8 },
+			{ -127, 52, 1.35 },
+			{ -119, 43, 1 },
+			{ -111, 50, 1.25 },
+			{ -104, 42, 0.85 },
+			{ -97, 48, 1.15 },
+			{ -89, 43, 0.95 },
+			{ -82, 52, 1.3 },
+			{ 0, 46, 1.2 },
+			{ 9, 41, 0.9 },
+			{ 19, 48, 1.2 },
+			{ 31, 43, 1 },
+			{ 44, 47, 1.25 },
+			{ 58, 42, 0.95 },
+			{ 71, 48, 1.2 },
+		}
+	do
+		local name = ({ "pineA", "pineB", "pineC" })[rng:NextInteger(1, 3)]
+		place(all, name, CF(c[1], F - 2, c[2]) * ANG(0, rng:NextNumber(0, 6), 0), c[3])
+	end
+end
+
 function Station.build(templates: { [string]: MeshPart })
 	T = templates
 	local z = Layout.PlatformZ
@@ -102,7 +176,7 @@ function Station.build(templates: { [string]: MeshPart })
 		place(all, "canopy", CF(-76 + k * 12, F, Layout.PlatformZ1))
 	end
 	task.wait()
-	for _, x in { -118, -96, -70, -34, -8, 20, 50, 78 } do
+	for _, x in { -106, -84.5, -70, -34, -8, 20, 50, 78 } do
 		local under = x > -84 and x < -20
 		local lz = if under then Layout.PlatformZ1 - 4 else 26
 		if not under then
@@ -114,17 +188,22 @@ function Station.build(templates: { [string]: MeshPart })
 			bulb.Material = Enum.Material.Neon
 			bulb.Color = Color3.fromRGB(200, 165, 150)
 		end
-		glow(all, at - V(0, 0.8, 0), 25, 0.85, nil, x == -118 or x == -96)
+		glow(all, at - V(0, 0.8, 0), 15, 0.5)
+		pool(at)
+		if bulb then
+			Train.halo(bulb, 7, Color3.fromRGB(255, 190, 104), 0.6)
+		end
 	end
-	for _, x in { -108, 4, 34, 66 } do
+	for _, x in { -113, 4, 34, 66 } do
 		place(all, "bench", CF(x, F, 26.6))
 	end
+	yard()
 	for i = 0, 11 do
 		place(all, "drift", CF(-128 + i * 19, F - 0.2, 28.2 - (i % 3) * 0.6), 0.7 + (i % 4) * 0.16)
 	end
-	place(all, "signPost", CF(-101, F, 29), 1.15)
+	place(all, "signPost", CF(-96, F, 29), 1.15)
 	place(all, "signPost", CF(28, F, 28.4), 1.15)
-	for _, x in { -101, 28 } do
+	for _, x in { -96, 28 } do
 		table.insert(
 			Station.signs,
 			lettering(
@@ -140,9 +219,9 @@ function Station.build(templates: { [string]: MeshPart })
 	for _, c in { { -88, 26, 0.2, 1 }, { -85.4, 26.4, 0.7, 0.9 }, { -87, 26, 0.1, 0.7 }, { 74, 25, 0.5, 1.1 } } do
 		place(all, "crate", CF(c[1], if c[4] == 0.7 then F + 2.8 else F, c[2]) * ANG(0, c[3], 0), c[4])
 	end
-	place(all, "trunk", CF(-101, F, 25.8) * ANG(0, 0.25, 0))
-	place(all, "caseA", CF(-101.4, F + 2.5, 25.4) * ANG(0, 0.5, 0))
-	place(all, "caseB", CF(-98, F, 25) * ANG(0, -0.4, 0))
+	place(all, "trunk", CF(-98, F, 25.8) * ANG(0, 0.25, 0))
+	place(all, "caseA", CF(-98.4, F + 2.5, 25.4) * ANG(0, 0.5, 0))
+	place(all, "caseB", CF(-95, F, 25) * ANG(0, -0.4, 0))
 	for _, b in Layout.Booths do
 		place(depot, "stall", CF(b.x, F, Layout.BoothZ + 1.4))
 		lettering(

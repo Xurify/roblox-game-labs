@@ -43,6 +43,8 @@ local Train = {
 	brakeBase = CFrame.identity,
 	head = nil :: SpotLight?,
 	roll = 0,
+	tunnel = 0, -- 1 while rock hides the sky
+	moon = {} :: { SurfaceLight },
 	lightsOut = 0, -- 0 lit, 1 dark: tunnels and frights set this
 	folder = nil :: Folder?,
 }
@@ -106,6 +108,37 @@ local function paintFrost()
 	end)
 end
 
+-- A soft bloom of light that hangs around a flame: a painted falloff that always faces the camera.
+local haloImage: Content? = nil
+function Train.halo(host: BasePart, size: number, color: Color3, alpha: number): ImageLabel?
+	if not haloImage then
+		haloImage = Paint.image(96, 96, function(x: number, y: number): (number, number, number, number)
+			local u, v = x / 95 * 2 - 1, y / 95 * 2 - 1
+			local d = math.clamp(1 - math.sqrt(u * u + v * v), 0, 1)
+			return 1, 1, 1, d * d * 0.55 + d ^ 6 * 0.45
+		end)
+	end
+	if not haloImage then
+		return nil
+	end
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromScale(size, size)
+	g.LightInfluence = 0
+	g.Brightness = 1.4
+	g.MaxDistance = 260
+	g.StudsOffset = V(0, 0, 0.8)
+	g.Adornee = host
+	local i = Instance.new("ImageLabel")
+	i.BackgroundTransparency = 1
+	i.Size = UDim2.fromScale(1, 1)
+	i.ImageContent = haloImage
+	i.ImageColor3 = color
+	i.ImageTransparency = 1 - alpha
+	i.Parent = g
+	g.Parent = host
+	return i
+end
+
 local function window(cf: CFrame)
 	local pane = plain(V(4.3, 4.5, 0.08), cf * CF(0, 5.55, 0.2), P.Cobalt, Enum.Material.Glass, 0.82)
 	pane.Reflectance = 0.04
@@ -134,8 +167,8 @@ local function lamp(car: number, x: number, z: number, height: number, bright: n
 	local holder = plain(V(0.2, 0.2, 0.2), base * CF(0, -2.9, 0), P.Amber, Enum.Material.SmoothPlastic, 1)
 	holder.Parent = arm
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 220, 184)
-	light.Range = 22
+	light.Color = Color3.fromRGB(255, 214, 170)
+	light.Range = 19
 	light.Brightness = bright
 	light.Shadows = false
 	light.Parent = holder
@@ -157,9 +190,10 @@ local function shine(name: string, cf: CFrame)
 		p.Color = Color3.fromRGB(180, 150, 140)
 		local light = Instance.new("PointLight")
 		light.Color = P.Amber
-		light.Range = 11
-		light.Brightness = 0.95
+		light.Range = 9
+		light.Brightness = 0.34
 		light.Parent = p
+		Train.halo(p, 5, P.Amber, 0.4)
 	end
 end
 
@@ -242,8 +276,21 @@ local function carriage(i: number)
 		end
 	end
 	local top = F + 12.45
-	lamp(i, cx - 6, 0, top, 0.62)
-	lamp(i, cx + 6, 0, top, 0.62)
+	lamp(i, cx - 6, 0, top, if i == 1 then 0.12 else 0.36)
+	lamp(i, cx + 6, 0, top, if i == 1 then 0.2 else 0.36)
+	-- the night leaning in through the glass
+	for _, s in { -1, 1 } do
+		local p = plain(V(15, 3.6, 0.1), CF(cx - 3, F + 5.8, s * (W - 0.4)), P.Cobalt, Enum.Material.SmoothPlastic, 1)
+		local l = Instance.new("SurfaceLight")
+		l.Face = if s < 0 then Enum.NormalId.Back else Enum.NormalId.Front
+		l.Color = Color3.fromRGB(112, 156, 255)
+		l.Angle = 80
+		l.Range = 11
+		l.Brightness = 0.7
+		l.Shadows = false
+		l.Parent = p
+		table.insert(Train.moon, l)
+	end
 end
 
 local function interiors()
@@ -262,9 +309,9 @@ local function interiors()
 	local glow = plain(V(0.3, 3.1, 3.5), CF(Layout.CabFrontX + 0.55, F + 3.4, 0), P.Flame, Enum.Material.Neon)
 	glow.Name = "FireGlow"
 	local fire = Instance.new("PointLight")
-	fire.Color = P.Flame
-	fire.Range = 26
-	fire.Brightness = 1.4
+	fire.Color = Color3.fromRGB(255, 148, 78)
+	fire.Range = 18
+	fire.Brightness = 1.2
 	fire.Shadows = true
 	fire.Parent =
 		plain(V(0.2, 0.2, 0.2), CF(Layout.CabFrontX + 2.6, F + 3.6, 0), P.Flame, Enum.Material.SmoothPlastic, 1)
@@ -411,6 +458,7 @@ local function locomotive()
 	head.Color = Color3.fromRGB(255, 220, 160)
 	head.Shadows = false
 	head.Parent = lens
+	Train.halo(lens, 11, Color3.fromRGB(255, 226, 170), 0.6)
 	Train.head = head
 	-- a soft shaft: a stretched blob of haze, so it fades at both ends and along the rim
 	for k, w in { 9, 22 } do
@@ -434,7 +482,7 @@ local function locomotive()
 		beam.Color = ColorSequence.new(Color3.fromRGB(255, 216, 150))
 		beam.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.3, 0.76),
+			NumberSequenceKeypoint.new(0.3, 0.5),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		beam.Segments = 10
@@ -563,6 +611,9 @@ function Train.step(dt: number, speed: number)
 	for _, r in Train.rods do
 		r.part.CFrame = r.base + V(math.cos(a) * 1.35, math.sin(a) * 1.35, 0)
 	end
+	for _, l in Train.moon do
+		l.Brightness = 0.7 * (1 - Train.tunnel)
+	end
 	local open = if workspace:GetAttribute("Platform") then 1 else 0
 	if math.abs(open - doorOpen) > 0.001 then
 		doorOpen += math.clamp(open - doorOpen, -dt * 1.6, dt * 1.6)
@@ -575,7 +626,7 @@ function Train.step(dt: number, speed: number)
 	end
 	local heat = attr("Firebox", 50) / 100
 	if Train.fire then
-		Train.fire.Brightness = (0.35 + 1.1 * heat) * (1 + 0.14 * math.noise(clock * 5, 1))
+		Train.fire.Brightness = (0.2 + 0.5 * heat) * (1 + 0.14 * math.noise(clock * 5, 1))
 	end
 	if Train.flames then
 		Train.flames.Rate = 8 + 34 * heat

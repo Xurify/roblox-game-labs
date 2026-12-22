@@ -21,8 +21,8 @@ end
 -- Drifts along the platform toward the lamp-lit nose of the engine.
 local function drift(t: number): (CFrame, number)
 	local k = ease(t / 14)
-	local eye = Vector3.new(-133, 6.6, 27):Lerp(Vector3.new(-126, 7.2, 24), k)
-	local target = Vector3.new(-104, 9.6, 4):Lerp(Vector3.new(-100, 9.2, 4), k)
+	local eye = Vector3.new(-134, 6.4, 24):Lerp(Vector3.new(-128, 7, 21.5), k)
+	local target = Vector3.new(-111, 9.4, 3):Lerp(Vector3.new(-106, 9, 3), k)
 	return CFrame.lookAt(eye, target), 52
 end
 
@@ -57,48 +57,74 @@ function Title.run(progress: () -> number, ready: () -> boolean, done: () -> ())
 	local u = Instance.new("UIScale")
 	u.Scale = k
 	u.Parent = block
-	local function letters(text: string, size: number, y: number, h: number): TextLabel
-		-- a dark twin behind gives the letters weight
-		local back = Look.text(block, text, size, Color3.fromRGB(30, 12, 16), {
-			FontFace = Look.Display,
-			Position = UDim2.fromOffset(4, y + 7),
-			Size = UDim2.fromOffset(900, h),
-			TextTruncate = Enum.TextTruncate.None,
+	-- One lockup: the big frosted name, and under it EXPRESS riding on the rail behind a tiny engine.
+	local function letters(text: string, size: number, at: Vector2, grow: number, grad: ColorSequence): TextLabel
+		local holder = Look.frame(block, {
+			Position = UDim2.fromOffset(at.X, at.Y),
+			Size = UDim2.fromOffset(700, size * 1.2),
 			ZIndex = 3,
 		})
-		Look.ink(back, Color3.fromRGB(30, 12, 16), 6)
-		local l = Look.text(block, text, size, Color3.new(1, 1, 1), {
-			FontFace = Look.Display,
-			Position = UDim2.fromOffset(0, y),
-			Size = UDim2.fromOffset(900, h),
-			TextTruncate = Enum.TextTruncate.None,
-			ZIndex = 4,
-		})
+		local up = Instance.new("UIScale") -- engine text stops at 100 px, so the name is drawn bigger here
+		up.Scale = grow
+		up.Parent = holder
+		local dark = Color3.fromRGB(26, 12, 20)
+		local function line(dx: number, dy: number, color: Color3, z: number): TextLabel
+			return Look.text(holder, text, size, color, {
+				FontFace = Look.Display,
+				Position = UDim2.fromOffset(dx, dy),
+				Size = UDim2.fromScale(1, 1),
+				TextTruncate = Enum.TextTruncate.None,
+				ZIndex = z,
+			})
+		end
+		Look.ink(line(1.5, 4, dark, 3), dark, 4)
+		Look.ink(line(0.6, 1.6, P.BrassDark, 4), P.BrassDark, 1.4)
+		local l = line(0, 0, Color3.new(1, 1, 1), 5)
 		local f = Instance.new("UIGradient")
 		f.Rotation = 90
-		f.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(236, 246, 255)),
-			ColorSequenceKeypoint.new(0.4, Color3.fromRGB(226, 240, 255)),
-			ColorSequenceKeypoint.new(0.46, P.Cream),
-			ColorSequenceKeypoint.new(0.62, P.BrassLight),
-			ColorSequenceKeypoint.new(1, P.Brass),
-		})
+		f.Color = grad
 		f.Parent = l
 		return l
 	end
-	letters("Frostline", 134, 0, 150)
-	letters("Express", 134, 122, 150)
-	local rule = Look.frame(block, {
-		Position = UDim2.fromOffset(6, 286),
-		Size = UDim2.fromOffset(0, 4),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = P.Brass,
-		ZIndex = 4,
-	})
-	Motion.tween(rule, 0.9, { Size = UDim2.fromOffset(560, 4) }, Enum.EasingStyle.Quart)
-	Look.text(block, "Keep the fire burning. Find out who wants it cold.", 25, P.Cream, {
-		Position = UDim2.fromOffset(6, 300),
-		Size = UDim2.fromOffset(700, 36),
+	letters(
+		"Frostline",
+		96,
+		Vector2.new(0, 0),
+		2,
+		ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(214, 236, 255)),
+			ColorSequenceKeypoint.new(0.42, Color3.fromRGB(240, 248, 255)),
+			ColorSequenceKeypoint.new(0.5, P.Cream),
+			ColorSequenceKeypoint.new(0.7, P.BrassLight),
+			ColorSequenceKeypoint.new(0.84, P.Brass),
+			ColorSequenceKeypoint.new(1, P.BrassDark),
+		})
+	)
+	letters("E X P R E S S", 62, Vector2.new(8, 196), 1, ColorSequence.new(P.BrassLight, P.Brass))
+	-- the rail
+	for i, y in { 280, 290 } do
+		local rail = Look.frame(block, {
+			Position = UDim2.fromOffset(8, y),
+			Size = UDim2.fromOffset(0, if i == 1 then 4 else 2),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = if i == 1 then P.Brass else P.BrassDark,
+			ZIndex = 4,
+		})
+		Motion.tween(rail, 0.9, { Size = UDim2.fromOffset(690, if i == 1 then 4 else 2) }, Enum.EasingStyle.Quart)
+	end
+	task.spawn(function()
+		local e = Look.picture(block, "engine", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(470, 282),
+			Size = UDim2.fromOffset(118, 69),
+			ImageColor3 = P.BrassLight,
+			ZIndex = 5,
+		})
+		Motion.tween(e, 1.6, { Position = UDim2.fromOffset(634, 282) }, Enum.EasingStyle.Quart)
+	end)
+	Look.text(block, "Keep the fire burning. Find out who wants it cold.", 29, P.Cream, {
+		Position = UDim2.fromOffset(8, 302),
+		Size = UDim2.fromOffset(760, 42),
 		FontFace = Look.Italic,
 		TextTruncate = Enum.TextTruncate.None,
 		ZIndex = 4,

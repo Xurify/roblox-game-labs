@@ -35,7 +35,7 @@ local departAt = -1
 local departOffset = 0
 local wasPlatform = true
 local OUTSIDE = Color3.fromRGB(62, 62, 86)
-local INSIDE = Color3.fromRGB(40, 34, 52)
+local INSIDE = Color3.fromRGB(46, 46, 78)
 local indoors = 0
 local blizzard = 0
 local FOG = Color3.fromRGB(74, 104, 168)
@@ -179,6 +179,7 @@ function Scenery.step(dt: number)
 	Land.step(dt, Scenery.speed, blizzard)
 	local tunnel = if Land.inTunnel then 1 else 0
 	Train.lightsOut = math.clamp(Train.lightsOut + (Scenery.dark - Train.lightsOut) * math.min(1, dt * 14), 0, 1)
+	Train.tunnel += (tunnel - Train.tunnel) * math.min(1, dt * 6)
 	Train.step(dt, Scenery.speed)
 	Crew.step(dt)
 	Lighting.FogEnd = 1150 - 860 * blizzard

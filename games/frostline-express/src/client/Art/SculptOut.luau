@@ -632,11 +632,35 @@ function jobs.canopy()
 end
 function jobs.lampPost()
 	local b = Mesh.new()
-	b:lathe({ V2(0.9, 0), V2(0.8, 0.7), V2(0.36, 1.3), V2(0.26, 8.4), V2(0.5, 8.8), V2(0, 8.9) }, 12, nil, P.Lacquer)
-	b:tube(Mesh.curve({ V(0, 8.6, 0), V(0, 10.4, -0.3), V(0, 11, -1.6), V(0, 10.2, -2.6) }, 6), 0.17, 6, P.Lacquer)
+	b:lathe({
+		V2(0.66, 0),
+		V2(0.62, 0.5),
+		V2(0.42, 0.7),
+		V2(0.4, 1.5),
+		V2(0.26, 1.8),
+		V2(0.17, 8.3),
+		V2(0.32, 8.5),
+		V2(0.3, 8.8),
+		V2(0, 8.9),
+	}, 20, nil, P.Lacquer)
+	b:tube(Mesh.curve({ V(0, 8.6, 0), V(0, 10.4, -0.3), V(0, 11, -1.6), V(0, 10.2, -2.6) }, 6), 0.11, 8, P.Lacquer)
 	b:lathe({ V2(0.25, 10.4), V2(1.5, 9.5), V2(1.4, 9.4), V2(0, 9.7) }, 18, CF(0, 0, -2.6), P.LacquerDark)
 	b:lathe({ V2(0.5, 10.5), V2(1.3, 9.9), V2(0, 10.7) }, 12, CF(0, 0.06, -2.6), P.Snow)
 	return b:build({ material = PLASTIC, smooth = 40, name = "LampPost" })
+end
+function jobs.fence()
+	local b = Mesh.new()
+	local wood = P.Cobalt:Lerp(P.Mahogany, 0.45)
+	for k = -3, 3 do
+		local x = k * 1.12
+		b:box(V(0.6, 3 + (k % 2) * 0.25, 0.2), 0.05, CF(x, 1.5, 0) * ANG(0, 0, rad((k * 37 % 5) - 2)), wood)
+		b:box(V(0.66, 0.3, 0.34), 0.12, CF(x, 3.08 + (k % 2) * 0.12, 0), P.Snow)
+	end
+	for _, y in { 1, 2.3 } do
+		b:box(V(8, 0.3, 0.18), 0.05, CF(0, y, 0.18), wood)
+	end
+	b:blob(V(4.4, 0.8, 1.3), 2, CF(0.6, 0.1, -0.2), P.Snow)
+	return b:build({ material = WOOD, smooth = 40, name = "Fence" })
 end
 function jobs.bulb()
 	local b = Mesh.new()
