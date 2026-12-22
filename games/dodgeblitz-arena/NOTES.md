@@ -30,18 +30,40 @@
   - `Match`: the round loop;
   - `Profiles`: data and meta;
   - `Tester`.
-- Client modules in `src/client`: `Ui`, `Hud`, `Controls`, `Fx`, `TesterPanel`.
+- Client modules in `src/client`: `Main`, `Kit/*` (Screen, Motion, Icons, Paint, Stage, Mesh, Sfx), `Theme`, `Images`, `World/*`, `Athlete`, `BallArt`, `Cam`, `Controls`, `Fx`, `Sound`, `Hud/*`, `Results`, `Versus`, `Menus` + `Menu/*`, `Title`, `TesterPanel`.
+- `Rivals` (server) owns the loop's per-player tallies and feud; `Sim/Feud` holds its rules.
 - Ball flights are deterministic quadratic Béziers (`Sim/Trajectory`) stamped in server time. Clients render local ghosts from the Fx event, so motion is smooth with no part replication. The server resolves hits from the same curve.
 - Remotes and the GameState folder live in `default.project.json`, so they exist before any script runs.
 
-## Status
-Playable prototype complete and passing `bash scripts/check.sh` (3081 ms, 38/38 Lune tests).
-- `src/shared/Config.luau` + `src/shared/Sim/*`: catch netcode, Bézier trajectories, bot brain, round rules, economy, progression, profile, trade, crew, pacing & session models.
-- `src/server/*`: `Main`, `Ctx` (typed hooks), `Net`, `WorldClock`, `Arena` (Hub, Neon Yard, Skyway), `Fighters`, `Balls`, `Bots`, `Match`, `Meta`, `Tester`.
-- `src/client/*`: `Main`, `Ui`, `Fx` (ghost balls, lock-on, hit-stop, bot animation), `Controls` (≥ 56 px mobile buttons + KB/M/gamepad), `Hud`, `Menus`, `TesterPanel`.
-- `build/dodgeblitz-arena.rbxl`, `README.md`, and `REPORT.md` generated.
+## Art direction
+Sports poster and streetwear: coral #FF5A4D against teal #12C8C0, off-white #FFF6EA, navy #141B34, gold #FFB52E, violet #6B4C9A. Montserrat Black Italic plus Permanent Marker. Slanted plates, brush strokes, halftone, stickers and tape. Never a generic rounded panel. One instruction at a time.
 
-## Next steps (after first Studio playtest)
-- Tune Skyway `PrismaticConstraint` servo speed and bot gap-jumping feel if needed.
-- Add synthesized / built-in hit, catch, parry, and KO sound cues.
-- Collapse top HUD bar for narrow portrait viewports (< 520 px wide).
+## The loop: call them out
+- **Trigger:** a round ends. **Question:** who got me, and can I get them back?
+- **Truth:** a poster of the player who got you most, how often and from which side. "SO CLOSE!" only for a margin of 2 or less.
+- **Number:** wins in a row or longest rally, whichever is worth saying, always with the next mark. A new best gets a stamp; an ended run shows the best, never a loss stamp.
+- **Next thing:** one button, CALL OUT JUNO. The rival is put on the other team, walks out under a spotlight, and the versus poster shows the feud. First to three keeps a sticker for the ball. The rival's skill never changes.
+- **Exit:** press nothing and the plaza opens after 8 s. If every human presses, the next round starts within 4 s.
+- **Moment loop:** a catch thrown back within 2 s is a rally. The count rides over the ball, which gets faster, brighter and louder.
+- **Away:** the feud is saved and painted on the court wall. Nothing is said about rivals, bests or returns until one round has been finished.
+
+## Sound
+- `Sound.luau` routes game events to the lead's `Kit/Sfx.luau` v2 (do not edit that or `Kit/SoundSheet.luau`). Materials: rubber, wood floor, packed hall, buzzer, boom-bap at about 92 bpm.
+- The crowd bed follows ball speed and how close the score is. A perfect catch ducks everything for 120 ms, then glove, rising third, crowd.
+- **Spec exception:** `tests/place.spec.luau` bans asset ids everywhere, except that the script named `Sfx` may hold the bare `rbxassetid://` prefix, because it builds ids from `SoundSheet`. It still fails if digits follow the prefix, and it requires the sheet to say `id = 0, musicId = 0`. Filling in the sheet will fail this spec on purpose.
+
+## Lessons
+- The rally count failed twice as a BillboardGui (it had a size but never drew). It is now a screen-space label in `BallArt.count`; do not go back.
+- Portraits must pose through `Athlete.still`, or they get caught mid-fall.
+- New balls sit at the world origin for a frame or two before they reach a hand.
+
+## Status
+- check.sh passes, 47 specs pass.
+- The feud loop (results name a rival, call them out, versus card, next round) was played for two rounds with real input. Numbers are in REPORT.md section 4.
+- Sound: 27 cues seen in the play log. Nobody has listened to them.
+- Not confirmed on the last code: phone layout, two players.
+
+## Next steps
+- Somebody has to listen to the mix; so far only the play log has been checked.
+- The heated trail looks blocky when the ball is close to the camera.
+- Play a feud through to three wins with real input, not with the Tester.

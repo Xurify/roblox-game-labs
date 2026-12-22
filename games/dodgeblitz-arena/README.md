@@ -18,17 +18,19 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 - **Ball-Up (Cannonball):** `C` / `Y` / **BALL UP** button
 - **Fake throw:** `R` / `X` / **FAKE** button
 - **Pass to teammate:** `G` / `R1` / **PASS** button
-- **Hub Menu:** **HUB MENU** button or walk up to a hub stall (`E`)
+- **Hub Menu:** `M` or the **CLUBHOUSE** button, or walk up to a stall (`E`)
 - **Tester Panel (Studio only):** `F2` or **TEST (F2)** button
 
 ## Architecture
 - `src/shared/Config.luau` — all tunables (catch windows, ball stats, bot skills, unlocks, economy, catalog, crews).
 - `src/shared/Sim/` — pure Luau simulation modules tested under Lune (no Roblox globals): `Catch`, `Trajectory`, `BotBrain`, `Round`, `MatchSim`, `Economy`, `Profile`, `Progression`, `Trade`, `Crew`, `Pacing`, `Session`, `Rng`.
-- `src/server/` — authoritative server: `Main`, `Ctx`, `Net`, `WorldClock`, `Arena`, `Fighters`, `Balls`, `Bots`, `Match`, `Meta`, `Tester`.
-- `src/client/` — local FX, prediction, UI and input: `Main`, `Ui`, `Fx`, `Controls`, `Hud`, `Menus`, `TesterPanel`.
-- `tests/` — Lune specs: `signature`, `pacing`, `economy`, `meta`, `place`.
+- `src/server/` — authoritative server: `Main`, `Ctx`, `Net`, `WorldClock`, `Arena`, `Fighters`, `Balls`, `Bots`, `Match`, `Rivals`, `Lesson`, `Meta`, `Tester`.
+- `src/client/` — local FX, prediction, UI and input: `Main`, `Kit`, `Theme`, `World`, `Athlete`, `BallArt`, `Fx`, `Sound`, `Controls`, `Hud`, `Results`, `Versus`, `Menus`, `Title`, `TesterPanel`.
+- `tests/` — Lune specs: `signature`, `pacing`, `economy`, `meta`, `feud`, `place`.
 
 ## Modes & Retention Hooks
+- **Call them out:** the result names who got you most; one press puts them across the court for the next round. First to three wins settles it and earns their sticker for your ball.
+- **Rally:** throw a catch straight back within 2 s and the ball gets faster and hotter, with the count above it.
 - **3v3 Brawl** (3 min, first to 20 KOs, sudden-death overtime) and **8-player Scramble** FFA.
 - **Arenas:** Neon Yard (default) and **Skyway** (moving `PrismaticConstraint` platforms over a void, unlocks Day 5).
 - **Special balls:** Fuse Bomb, Snare Cage, Grav Well, Rail Sniper, Boomerang, plus Cannonball (Ball-Up ally throw).
