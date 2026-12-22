@@ -31,26 +31,42 @@ countdown. Extracted loot banks into a permanent hangar; a wreck only costs the 
 12. **Almost-unlocked cliffhanger**: the HUD always shows the next Renown unlock with a progress bar.
     The first session is tuned to end near 75% of it.
 
+## The loop: the wreck of your last voyage
+- **Trigger**: every voyage end. Three outcomes: `extracted`, `turned` (signal tower, half the hold) and `wrecked`.
+- **Question**: is my cargo still out there, and can I take it back from the captain who sank me?
+- **Truth**: one drawn panel with the real cause ("Minute 11. The guns of Capt. Mire took the left legs."). `Sim/Wreck.truth` writes it from the server's record of the last damage.
+- **Number**: this haul against your best haul, or the cargo still lying in the wreck. A new best is stamped, then the next mark (100, 250, 500, 1000, ...) shows how far is left.
+- **Next thing**: one button that names the voyage: "SAIL BACK FOR 420" or the next mark. `F` starts it.
+- **Exit**: "TO PORT" on the page, `Esc`, or the signal tower at 5:00 and 9:00. Turning back is a result, never a wreck.
+- **Coming back**: one line after the title, once per visit; the title plate and the harbour chalkboard (`Look/Chalk.luau`) name the wreck's place and contents.
+- One wreck per captain, kept in the profile. A second sinking replaces it. The server owns the record, places the hull, and pays it out once.
+
 ## Structure
-- `src/shared/Config.luau` holds every tunable. `src/shared/Sim/*` is pure logic that takes `cfg` and its
-  dependencies as arguments, so Lune specs drive the same code the server runs.
-- The server is authoritative. Clients send `Intent` (action + payload). The server validates the rate
-  (token bucket), cooldowns, distance, ownership and voyage phase.
-- Ships are unanchored, welded assemblies owned by the server's physics. AlignPosition and
-  AlignOrientation follow a pure `ShipMotion` integrator. Walkable decks carry players through physics.
+- `Config.luau` holds every tunable. `Sim/*` is pure logic that takes `cfg` and its dependencies as arguments.
+- The server is authoritative. Clients send `Intent` (action + payload); the server validates rate, cooldown, distance, ownership and phase.
+- The server builds plain colliders and tags them. The client dresses tagged parts through `Dress.on(tag, fn)` with meshes built once at boot (`Look/Scene.luau`), so art never affects physics.
+- UI pieces: `Theme` (colour, type, icons, letters), `Page` (comic pages), `Plate`, `Kit/Motion`, `Kit/Stage` (3D in a panel), `Inkship` (the flat drawn walker for title and wreck page).
+
+## Look
+Flat-colour comic desert with ink lines. Coral dunes #F08A5D, plum shade #8C4A6B, cream #FFF0D6, turquoise sky #4FC4C4, apricot #FFC772, ink #2B1B2E. Saffron and indigo stripes are ours, red is theirs. Sarpanch for display, Comic Neue Angular Bold for text.
+- `TextSize` stops at 100. Bigger numbers sit in a frame with a `UIScale` (see `Haul.show`).
+- Letters get one dark stroke. A second one closes the counters and turns the word into a blot.
+- Pages are rotated a little, and `ClipsDescendants` does not clip rotated frames. Keep art inside its picture.
+- At most two slips on the right, and never one that repeats the bottom prompt.
+
+## Sound
+Bronze, canvas and sand. `Audio.luau` defines every recipe; `Kit/Sfx.luau` and `Kit/SoundSheet.luau` belong to the shared kit, so do not edit them.
+- Each leg is a low thud, a rumble and a sand hiss, left and right in turn, tempo from speed.
+- Broadside guns fire 90 ms apart, with an echo off the dunes.
+- The storm grows for a minute, a choir arrives with the wall, and inside it the world is ducked.
+- Your wreck hums your ship's theme on one tone, louder as you get near. Raising it plays the full theme.
+- `Sfx.report()` returns the recipes that played and those that did not.
 
 ## Decisions
-- Bots are part-built figures welded to decks, not Humanoids. They move between deck spots by
-  updating weld C0 and zip between ships while anchored. This avoids humanoid physics on moving decks.
-- Boarding: the server authorizes a zip, the client moves its own character (the client owns the
-  character), and the server applies breach damage on its own timer.
-- Cannonballs are visual-only on clients. The server resolves hits by predicting the lead and checking
-  where the target actually is at impact.
+- Bots are part-built figures welded to decks, not Humanoids. This avoids humanoid physics on moving decks.
+- Boarding: the server authorizes a zip, the client moves its own character, and the server applies breach damage on its own timer.
+- Cannonballs are visual on clients. The server resolves hits from predicted lead and where the target is at impact.
+- In a fight the camera stands on the far side so both hulls share the frame. When a walker goes down it turns side-on to the pair.
 
-## Status / next steps
-Complete prototype build on `feat/sandsail-corsairs-prototype`.
-- Pure Sim layer (`src/shared/Sim/*`) and 27 Lune specs pass (pacing, 28-day economy, 1,000-voyage signature targets, system invariants, built `.rbxl` smoke test).
-- Server engine systems complete (`Ctx`, `Build`, `Data`, `World`, `Figures`, `Ships`, `Combat`, `Voyages`, `Events`, `Market`, `Tester`, `Main.server.luau`).
-- Client UI & FX complete (`Theme`, `Fx`, `Hud`, `TesterUi`, `Main.client.luau`), mobile-first (≥56 px buttons, horizontally scrollable hub dock, centered modals, `MouseLeave` steer release, hit-stop FOV punch).
-- `bash scripts/check.sh` passes cleanly (4.1 s, 0 format/lint/type/test issues) and outputs `build/sandsail-corsairs.rbxl`.
-- `README.md` and `REPORT.md` written. Ready for Studio playtest.
+## Status
+STATUSLINE

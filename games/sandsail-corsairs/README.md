@@ -1,43 +1,48 @@
 # Sandsail Corsairs
 
-An original Roblox extraction prototype built from code (`rojo` + `luau-lsp` + `lune`). Crew a sand-walker across desert seas on 12–18 minute voyages, salvage derelicts, sink and board raider skiffs, hunt the hourly Caravan Convoy, then hold an extraction beacon to bank loot into your permanent hangar.
+You captain a six-legged sailing ship that walks across a comic-book desert. Raid derelicts, trade broadsides with rival captains, and get home before the hold gets heavier than your luck. If they sink you, your own ship lies out there on the next voyage with your cargo still in it.
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
-## Core Design
-- **Never lose your ship or hangar**: Only unbanked deck cargo is ever at risk. No offline raids, no wipes.
-- **Gear-bracketed sectors**: Shallow Dunes (Cap T4, rookie bracket, PvE only), Glassreach (Cap T9, Sun Cores), and Deep Ergs (uncapped, day 4+, sandstorms + Buried City Vault dungeon).
-- **Walkable moving decks**: Unanchored welded assemblies driven by `AlignPosition`/`AlignOrientation` from the pure `ShipMotion` integrator, with `Motor6D` walker legs animated on the client.
-- **Solo-first + co-play bonus**: Bot crewmates fill empty stations automatically (passive cannon fire, defending against raider boarders). Human crewmates grant +20% haul bonus and faster reloads.
-- **Mobile-first controls**: Large thumb-sized touch buttons (≥ 56 px) for steering, autopilot toggle, `FIRE` (soft lock-on), `STRIKE` (melee + hit-stop), `GRAPPLE`, `BREACH` (R3+), `LOOT`, and `RECALL`. Keyboard & gamepad shortcuts also work.
+## The loop
+1. **Set sail.** One button on the title, one press on `F`.
+2. **Raid.** The compass strip shows wrecks, crates and raiders with real distances.
+3. **Signal tower at 5:00 and 9:00.** Go home now with half the hold, or push on for all of it. You have 14 seconds.
+4. **Home, or shipwrecked.** The last page shows what happened, one number, and one button that starts a specific next voyage.
+5. **Your wreck stays.** Sunk cargo lies in your own folded hull. The chalkboard in the harbour maps it. The captain who sank you is camped on it, and the score between you is kept.
+
+You never lose the ship, its upgrades or anything in the hangar. Only cargo on deck is at risk. Nothing for sale gives power.
 
 ## Structure
-- `src/shared/Config.luau`: single source of truth for all economy, pacing, combat, sector, and event tunables.
-- `src/shared/Sim/*`: pure Luau simulation modules (zero Roblox globals) tested directly in Lune (`Rng`, `Economy`, `Loot`, `Hangar`, `Director`, `ShipMotion`, `Voyage`, `Campaign`, `Pacing`, `Merchant`, `Clock`, `Trading`, `Season`, `RateLimit`).
-- `src/server/Main.server.luau` + `src/server/Systems/*`: server-authoritative game loop (`Ctx`, `Build`, `Data`, `World`, `Figures`, `Ships`, `Combat`, `Voyages`, `Events`, `Market`, `Tester`).
-- `src/client/Main.client.luau` + `src/client/*`: UI, VFX, animations, and Studio-only Tester Panel (`Theme`, `Fx`, `Hud`, `TesterUi`).
-- `tests/`: Lune specs covering pacing, 28-day economy, 1,000-voyage signature targets, system invariants, and built `.rbxl` place smoke test.
+- `src/shared/Config.luau`: every tunable.
+- `src/shared/Sim/*`: pure rules with no Roblox globals. Lune runs the same code the server runs. `Wreck.luau` owns the wreck, the captain scores, the best haul and the next mark.
+- `src/server/Systems/*`: server authority. Clients send intents; the server checks rate, cooldown, distance and ownership.
+- `src/client/Look/*`: the world. Meshes are built in code at boot (`Kit/Mesh`), inked and coloured by `Look/Ink`.
+- `src/client/Ui/*`: title, harbour, voyage HUD, last page, and the Captain's Log with its screens.
+- `src/client/Audio.luau`: every sound recipe, on top of `Kit/Sfx.luau`.
+- `tests/`: 34 Lune specs.
 
 ## Controls
-| Action | Touch | Keyboard / Mouse | Gamepad |
+| Action | Touch | Keyboard and mouse | Gamepad |
 | --- | --- | --- | --- |
-| Steer helm | Bottom-left arrows | Arrow keys | — |
-| Toggle autopilot | `AUTO ON/OFF` | `H` | — |
-| Fire cannons | `FIRE` | `F` | `R2` |
-| Melee strike | `STRIKE` | `Q` / Left Click | `X` |
-| Grapple board | `GRAPPLE` | `G` | — |
-| Breach Pod (R3+) | `BREACH` | `B` | — |
-| Salvage nearby crate | `LOOT` | `E` prompt | `X` prompt |
-| Cheer emote | — | `C` | — |
-| Tester Panel (Studio only) | `F2 TEST` | `F2` | — |
-| Close modal | `✕` | `Esc` | — |
+| Set sail / next voyage | The button | `F` | `Y` in port, `A` on the last page |
+| Steer | Cross, bottom left | `WASD` or arrows | Left stick |
+| Look | Drag | Drag | Right stick |
+| Broadside | Fire button | Click, `F` or `Space` | `R2` |
+| Slash (on deck) | Slash button | Click or `Q` | `X` |
+| Haul crates in | Haul button | `E` | `A` |
+| Swing across to a raider | Swing button | `G` | `L2` |
+| Breach pod (renown 3) | Breach button | `B` | Action button |
+| Take or leave the helm | Helm button | `R` | `Y` |
+| Autopilot | Autopilot plate | `H` | Autopilot plate |
+| Tower: go home / push on | The two buttons | `1` / `2` | D-pad left / right |
+| Captain's Log | Log button | `Tab` | `Select` |
+| Tester Panel (Studio only) | `TEST` tab, right edge | `F2` | |
 
-## Build & Verify
+## Build and check
 ```bash
 export PATH="$HOME/.rokit/bin:$PATH"
 stylua src tests
 bash scripts/check.sh
 ```
-Outputs `build/sandsail-corsairs.rbxl`. Open it in Roblox Studio and press Play (F5).
-
-See [REPORT.md](REPORT.md) for the test script, retention checklist, check output, and self-score.
+This writes `build/sandsail-corsairs.rbxl`. Open it in Roblox Studio and press Play (F5). [REPORT.md](REPORT.md) has the test script and known gaps.
