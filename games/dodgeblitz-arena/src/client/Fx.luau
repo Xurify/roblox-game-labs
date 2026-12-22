@@ -132,6 +132,14 @@ end
 -- Sprites and particles -----------------------------------------------------------------------------
 
 -- A flat comic shape that pops in the world and always faces the camera.
+-- An impact may never cover the player it happened to: nothing solid grows past this share of the screen.
+local FLASH = 0.16
+local function capped(pos: Vector3, size: number, share: number): number
+	local cam = workspace.CurrentCamera
+	local away = math.max(2, (cam.CFrame.Position - pos).Magnitude - 1.4)
+	return math.min(size, away * 2 * math.tan(math.rad(cam.FieldOfView / 2)) * share)
+end
+
 local function sprite(
 	pos: Vector3,
 	image: string,
@@ -141,6 +149,7 @@ local function sprite(
 	grow: number?,
 	spin: number?
 )
+	size = capped(pos, size, if image == "ring" then 0.3 else FLASH)
 	local holder = Instance.new("Attachment")
 	holder.WorldPosition = pos
 	holder.Parent = workspace.Terrain
@@ -201,8 +210,7 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?)
 	local cam = workspace.CurrentCamera
 	local away = math.max(6, (cam.CFrame.Position - pos).Magnitude)
 	local px = size / away * cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView / 2)))
-	local least = cam.ViewportSize.Y * (if size > 8 then 0.36 else 0.2)
-	px = math.clamp(px, least, cam.ViewportSize.Y * 0.5)
+	px = math.clamp(px, cam.ViewportSize.Y * 0.14, cam.ViewportSize.Y * FLASH)
 	local gui = Theme.make("BillboardGui", {
 		Size = UDim2.fromOffset(px, px),
 		AlwaysOnTop = true,
@@ -228,7 +236,7 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?)
 		ImageColor3 = Theme.ink,
 		Parent = group,
 	})
-	Images.apply(back, "pow")
+	Images.apply(back, "star")
 	local front = Theme.make("ImageLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -237,7 +245,7 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?)
 		ImageColor3 = color,
 		Parent = group,
 	})
-	Images.apply(front, "pow")
+	Images.apply(front, "star")
 	local text = word or WORDS[wordAt % #WORDS + 1]
 	local label = Theme.make("TextLabel", {
 		BackgroundTransparency = 1,
@@ -251,14 +259,14 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?)
 		ZIndex = 3,
 		Parent = group,
 	})
-	Theme.stroke(label, Theme.ink, math.clamp(px * 0.018, 3, 7), true)
+	Theme.stroke(label, Theme.ink, 3, true)
 	local lean = if wordAt % 2 == 0 then -8 else 7
 	Motion.spring(group, { Rotation = lean }, 7, 0.45)
 	Motion.spring(zoom, { Scale = 1 }, 7, 0.45)
-	task.delay(0.5, function()
-		Motion.tween(zoom, 0.14, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	task.delay(0.26, function()
+		Motion.tween(zoom, 0.1, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 	end)
-	task.delay(0.7, function()
+	task.delay(0.4, function()
 		gui:Destroy()
 		holder:Destroy()
 	end)
@@ -273,6 +281,10 @@ local function burst(
 	life: number?,
 	drop: number?
 )
+	-- up close the same sparks would fill the screen, so they shrink with the distance to the camera
+	local camera = workspace.CurrentCamera
+	local far = if camera then math.clamp((camera.CFrame.Position - pos).Magnitude / 40, 0.3, 1) else 1
+	count = math.max(math.floor(count * far + 0.5), 4)
 	local at = Instance.new("Attachment")
 	at.WorldPosition = pos
 	at.Parent = workspace.Terrain
@@ -285,7 +297,7 @@ local function burst(
 		SpreadAngle = Vector2.new(180, 180),
 		Drag = 4,
 		Acceleration = Vector3.new(0, -(drop or 10), 0),
-		Size = NumberSequence.new(size or 1, 0),
+		Size = NumberSequence.new((size or 1) * far, 0),
 		Rate = 0,
 	})
 	e:Emit(count)
@@ -530,6 +542,18 @@ function ON.pending(d)
 	end
 end
 
+-- The crowd saves its voice: it roars for you, murmurs for the others, and rests in between, so a big
+-- moment is louder than the one before it.
+local quietUntil = 0
+local function crowd(vol: number)
+	local now = os.clock()
+	if vol < 0.9 and now < quietUntil then
+		return
+	end
+	quietUntil = now + (if vol >= 0.9 then 3 else 2.2)
+	Sound.play("roar", { vol = vol })
+end
+
 function ON.hit(d)
 	local pos = v3(d.pos)
 	local rally = lastRally
@@ -539,7 +563,6 @@ function ON.hit(d)
 		sprite(pos, "ring", Theme.gold, 8 + rally, 0.4, 1.7)
 		Motion.shake(math.min(0.12 + rally * 0.05, 0.4))
 		Sound.play("ko", { at = pos, pitch = 0.8, vol = 0.7 })
-		Sound.play("roar", { vol = 0.9 })
 	end
 	lastRally = 1
 	Athlete.act(d.id, "hurt")
@@ -547,17 +570,16 @@ function ON.hit(d)
 	local mine = d.id == me
 	local byMe = d.by == me and not mine
 	if byMe then
-		comic(pos + Vector3.new(0, 1.6, 0), Theme.coral, 13)
-		burst(pos, Theme.gold, 34, 56, 1.8, 0.6)
-		burst(pos, Theme.paper, 16, 30, 1.2, 0.4)
+		sprite(pos, "star", Theme.gold, 6, 0.15)
+		burst(pos, Theme.gold, 18, 56, 1.3, 0.4)
 	elseif mine then
 		comic(pos + Vector3.new(0, 2.4, 0), Theme.coral, 5, "OOF!")
 		burst(pos, Theme.gold, 14, 34, 1)
 	else
-		sprite(pos + Vector3.new(0, 1.4, 0), "pow", Theme.gold, 7, 0.42)
+		sprite(pos, "star", Theme.gold, 5, 0.15)
 		burst(pos, Theme.gold, 14, 34, 1)
 	end
-	Sound.play("hit", { at = pos, vol = if mine or byMe then 1 else 0.7, power = if mine or byMe then 1 else 0.5 })
+	Sound.play("hit", { at = pos, vol = if mine or byMe then 1 else 0.4, power = if mine or byMe then 1 else 0.5 })
 	Fx.rally = 0
 	if mine then
 		Fx.hitstop(0.07)
@@ -570,7 +592,6 @@ function ON.hit(d)
 		Motion.shake(0.34)
 		Motion.kickFov(-9)
 		World.Stands.roar(side(teamOf(me)), 0.8)
-		Sound.play("roar", { vol = 0.35 })
 		Fx.onHit()
 		say("hit")
 	end
@@ -582,12 +603,11 @@ function ON.ko(d)
 	local team = teamOf(d.id)
 	local cheering = if team == "A" then 1 else -1
 	Athlete.act(d.id, "hurt")
-	sprite(pos + Vector3.new(0, 2, 0), "star", if mine then Theme.gold else Theme.team(team), 13, 0.55, 1.25)
-	burst(pos, Theme.gold, 26, 52, 1.5, 0.7)
+	burst(pos, Theme.gold, 14, 52, 1.2, 0.5)
 	dust(pos - Vector3.new(0, 2.4, 0), 10, 3.4)
 	Sound.play("ko", { at = pos })
 	World.Stands.roar(cheering, if mine then 1.2 else 0.8)
-	Sound.play("roar", { vol = if mine then 0.9 else 0.45 })
+	crowd(if mine then 1 else 0.3)
 	heatUp(0.16)
 	Fx.confetti(
 		Vector3.new(pos.X, 20, cheering * 30),
@@ -604,7 +624,7 @@ function ON.ko(d)
 		Fx.hitstop(0.09)
 		Fx.slowmo(0.4)
 		World.Stands.startWave()
-		comic(pos + Vector3.new(0, 1.8, 0), Theme.coral, 17)
+		comic(pos + Vector3.new(0, 5, 0), Theme.coral, 9)
 		Motion.shake(0.5)
 		Motion.kickFov(-14)
 		Fx.confetti(pos + Vector3.new(0, 3, 0), { Theme.coral, Theme.gold, Theme.teal, Theme.paper }, 50, 3)
@@ -634,7 +654,12 @@ function ON.catch(d)
 	Athlete.act(d.id, "caught")
 	sprite(pos, "ring", if d.perfect then Theme.gold else Theme.paper, if d.perfect then 8 else 6, 0.35, 1.5)
 	burst(pos, if d.perfect then Theme.gold else Theme.team(teamOf(d.id)), if d.perfect then 34 else 14, 30, 1.1)
-	Sound.play(if d.perfect then "perfect" else "catch", { at = pos, vol = if mine then 1 else 0.6 })
+	Sound.play("catch", { at = pos, vol = if mine then 1 else 0.6 })
+	if d.perfect then
+		Sound.play("perfect", { at = pos, vol = if mine then 1 else 0.6 })
+	elseif mine then
+		crowd(0.45)
+	end
 	World.Stands.roar(side(teamOf(d.id)), if d.perfect then 1.4 else 0.5)
 	if mine then
 		Fx.stats.catches += 1
@@ -647,7 +672,7 @@ function ON.catch(d)
 			Motion.shake(0.3)
 			World.Stands.roar(0, 1.5)
 			World.Stands.startWave()
-			task.delay(0.24, Sound.play, "roar", { vol = 1 })
+			task.delay(0.24, crowd, 1)
 			for _, z in { -30, 30 } do
 				Fx.confetti(
 					Vector3.new(pos.X * 0.5, 20, z),
@@ -674,7 +699,7 @@ function ON.parry(d)
 	Athlete.act(d.id, "parry")
 	Fx.rally += 1
 	heatUp(0.18)
-	sprite(pos, "pow", Theme.paper, 9, 0.4)
+	sprite(pos, "star", Theme.paper, 7, 0.18)
 	burst(pos, Theme.gold, 24, 40, 1.2)
 	Sound.play("parry", { at = pos })
 	if d.id == me then
@@ -688,7 +713,7 @@ end
 function ON.bonk(d)
 	Athlete.act(d.id, "hurt")
 	Sound.play("bonk", { at = v3(d.pos) })
-	sprite(v3(d.pos), "pow", Theme.paper, 5, 0.35)
+	sprite(v3(d.pos), "star", Theme.paper, 4, 0.15)
 	if d.id == me then
 		Motion.shake(0.2)
 	end
