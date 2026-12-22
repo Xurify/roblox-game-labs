@@ -77,12 +77,17 @@ local function build()
 	local list: { [string]: () -> MeshPart? } = {
 		Water = function()
 			-- Foam at the rim, then the glaze deepens towards the middle, so it never reads as a hole.
-			local b = pool(1, 4, 0.16, C(70, 176, 194), C(226, 250, 248))
-			b:paint(function(p, c)
+			-- Bright shallow sea water with ripples of light, so it can never be taken for a stain.
+			local b = film(1, 4, 0.13, 17)
+			b:paint(function(p)
 				local d = V3(p.X, 0, p.Z).Magnitude
-				return if d < 2.6 then C(28, 104, 150) else c
+				local a = math.atan2(p.Z, p.X)
+				local ripple = math.max(0, sin(d * 4.4 + sin(a * 3 + 1) * 0.9 + sin(a * 5) * 0.4)) ^ 5
+				local c = C(62, 190, 216):Lerp(C(128, 226, 230), math.clamp((d - 1.4) / 2.2, 0, 1))
+				c = c:Lerp(C(244, 255, 252), ripple * 0.75)
+				return c:Lerp(C(248, 255, 253), math.clamp((d - 3.35) / 0.5, 0, 1))
 			end)
-			return b:build({ smooth = 60, material = Enum.Material.Glass, reflectance = 0.16 })
+			return b:build({ smooth = 60, material = S, reflectance = 0.1 })
 		end,
 		Oil = function()
 			-- Dark glass with a petrol sheen: colour runs in thin bands that follow the edge.
@@ -209,7 +214,16 @@ local function put(p: MeshPart, name: string, cf: CFrame, sx: number, sy: number
 	p.Size = t.Size * s
 	p.CFrame = cf * CFrame.new(((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * s)
 end
+-- Covers are parked and used again: a long chain repaints dozens of tiles within a second.
+local parked: { [string]: { MeshPart } } = {}
+local AWAY = CFrame.new(0, -900, 0)
+local TONGUES = 44
+local live = 0
 local function spawn(name: string): MeshPart
+	local spare = parked[name] and table.remove(parked[name])
+	if spare then
+		return spare
+	end
 	local p = T[name]:Clone()
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Parent = folder
@@ -221,11 +235,18 @@ local function clear(tile: BasePart)
 	if c then
 		covers[tile] = nil
 		for _, p in c.parts do
-			p:Destroy()
+			p.CFrame = AWAY
+			local embers = p:FindFirstChildOfClass("ParticleEmitter")
+			if embers then
+				embers.Enabled = false
+			end
+			parked[c.surface] = parked[c.surface] or {}
+			table.insert(parked[c.surface], p)
 		end
 		for _, g in c.tongues do
 			Blaze.give(g.s)
 		end
+		live -= #c.tongues
 	end
 end
 
@@ -241,7 +262,7 @@ local function refresh(tile: BasePart)
 	end
 	local p = spawn(surface)
 	if surface == "Water" then
-		p.Transparency = 0.3
+		p.Transparency = 0.18
 	end
 	local at = CFrame.new(tile.Position.X, 0.04, tile.Position.Z)
 	local c: Cover = {
@@ -253,7 +274,9 @@ local function refresh(tile: BasePart)
 		settled = false,
 	}
 	if surface == "Burning" then
-		for i = 0, 3 do
+		-- One tall flame always; the small ones thin out when half the arena burns.
+		local room = TONGUES - live
+		for i = 0, if room >= 4 then 3 elseif room >= 2 then 1 else 0 do
 			local a = i / 3 * 2 * pi + rnd()
 			local q = if i == 0 then 0.3 else 2 + rnd() * 0.9
 			table.insert(c.tongues, {
@@ -263,7 +286,10 @@ local function refresh(tile: BasePart)
 				size = if i == 0 then 4.4 + rnd() * 1.4 else 2.2 + rnd() * 1.4,
 			})
 		end
-		local embers = Instance.new("ParticleEmitter")
+		live += #c.tongues
+		local kept = p:FindFirstChildOfClass("ParticleEmitter")
+		local embers = kept or Instance.new("ParticleEmitter")
+		embers.Enabled = true
 		embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		embers.Color = ColorSequence.new(C(255, 226, 120), C(255, 92, 40))
 		embers.Size = NumberSequence.new(0.32, 0)

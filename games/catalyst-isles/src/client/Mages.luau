@@ -542,13 +542,18 @@ end
 type Bit = { part: MeshPart, vel: Vector3, spin: Vector3, born: number, life: number, floor: number, size: Vector3 }
 local bits: { Bit } = {}
 -- Tile chips that burst out, bounce once or twice and shrink away.
+-- Spent chips are parked out of sight and thrown again.
+local chipShelf: { [string]: { MeshPart } } = {}
 function Mages.chips(at: Vector3, count: number, color: Color3, power: number, size: number?, floorY: number?)
-	for _ = 1, math.min(count, 70 - #bits) do
-		local t = T[`chip{math.random(1, 4)}`]
+	for _ = 1, math.min(count, 48 - #bits) do
+		local name = `chip{math.random(1, 4)}`
+		local t = T[name]
 		if not t then
 			return
 		end
-		local p = t:Clone()
+		local shelf = chipShelf[name]
+		local p = shelf and table.remove(shelf) or t:Clone()
+		p.Name = name
 		local k = (size or 1) * (0.5 + math.random() * 0.8)
 		p.Size = t.Size * k
 		p.Color = if math.random() < 0.25 then Art.Gold else color
@@ -575,7 +580,10 @@ local function stepBits(dt: number)
 		local b = bits[i]
 		local age = (os.clock() - b.born) / b.life
 		if age >= 1 then
-			b.part:Destroy()
+			b.part.CFrame = CFrame.new(0, -900, 0)
+			local shelf = chipShelf[b.part.Name] or {}
+			chipShelf[b.part.Name] = shelf
+			table.insert(shelf, b.part)
 			bits[i] = bits[#bits]
 			bits[#bits] = nil
 		else
