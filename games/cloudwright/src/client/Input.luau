@@ -2,6 +2,7 @@
 -- Keyboard, mouse, gamepad and touch controls. Desktop shows no buttons at all: keys are taught by the tags
 -- in the world. Touch screens get a brass helm wheel of buttons and only the actions that work right now.
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -109,6 +110,8 @@ local function refresh()
 	local piloting = ShipCarry.isPiloting()
 	if helmPad then
 		helmPad.Visible = piloting
+		-- The built-in walking thumbstick would sit under the helm pad.
+		GuiService.TouchControlsEnabled = not piloting
 	end
 	local helm = actions.Mode
 	if helm then
