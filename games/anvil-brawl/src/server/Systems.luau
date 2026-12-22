@@ -147,11 +147,7 @@ local function forgeSave(player: Player, payload: any)
 	d.codex["forged"] = true
 	if d.tutorial == 1 and hasPart(bp.parts, "rocket") then
 		d.tutorial = 2
-		Ctx.Net.push(
-			player,
-			"win",
-			{ text = "ROCKET HAMMER FORGED!", sub = "Press BOOST to rocket-dash. Now hit FIGHT!" }
-		)
+		Ctx.Net.push(player, "win", { text = "Rocket hammer!", sub = "Hold Launch, then let go" })
 	end
 	local stats = Ctx.Weapons.equipPlayer(player)
 	Ctx.Net.push(player, "forged", { ok = true, slot = slot, stats = stats })
@@ -259,7 +255,7 @@ local function smelt(player: Player, payload: any)
 		return
 	end
 	if (d.ores[ore] or 0) < 1 then
-		Ctx.Net.toast(player, "You need " .. Config.Ores[ore].name .. " (bosses & meteors drop it)", "bad")
+		Ctx.Net.toast(player, "You need " .. Config.Ores[ore].name .. " from bosses and meteors", "bad")
 		return
 	end
 	d.ores[ore] -= 1
@@ -407,7 +403,7 @@ local function rent(player: Player, payload: any)
 	end
 	local r = validateFor(player, { parts = entry.parts })
 	if not r.ok then
-		Ctx.Net.toast(player, string.format("Needs Lv %d or more budget", entry.minLevel), "bad")
+		Ctx.Net.toast(player, string.format("Needs level %d", entry.minLevel), "bad")
 		return
 	end
 	if not Ctx.Store.spend(player, Config.Royalty.RentCost) then
@@ -427,7 +423,7 @@ local function rent(player: Player, payload: any)
 	d.equipped = slotIx
 	entry.rents += 1
 	Ctx.Weapons.equipPlayer(player)
-	Ctx.Net.toast(player, string.format("Rented %s by %s into slot %d", entry.name, entry.authorName, slotIx), "good")
+	Ctx.Net.toast(player, string.format("Rented %s by %s", entry.name, entry.authorName), "good")
 	local author = Players:GetPlayerByUserId(entry.author)
 	if author then
 		payAuthor(author, player.DisplayName, entry)
@@ -484,14 +480,14 @@ local function claimChest(player: Player)
 	end
 	local wk = Events.weekIndex(weekNow(), Config)
 	if d.weeklyClaimed == wk then
-		Ctx.Net.toast(player, "Weekly chest already claimed. New one every Monday!", "info")
+		Ctx.Net.toast(player, "Strongbox is empty until Monday", "info")
 		return
 	end
 	d.weeklyClaimed = wk
 	Ctx.Store.addScrap(player, Config.Events.WeeklyChestScrap)
 	d.catalysts += 1
 	Ctx.Net.push(player, "win", {
-		text = "WEEKLY CHEST!",
+		text = "Weekly strongbox",
 		sub = string.format("+%d scrap  +1 Temper Catalyst", Config.Events.WeeklyChestScrap),
 	})
 	Ctx.Store.markDirty(player)
@@ -504,19 +500,19 @@ local function storeBuy(player: Player, payload: any)
 		return
 	end
 	if not RunService:IsStudio() then
-		Ctx.Net.toast(player, "Purchases are disabled in this prototype", "info")
+		Ctx.Net.toast(player, "Purchases are off in this build", "info")
 		return
 	end
 	if what == "slot" then
 		if d.slotCount >= Config.Slots.Max then
-			Ctx.Net.toast(player, "All blueprint slots unlocked", "info")
+			Ctx.Net.toast(player, "You own every weapon slot", "info")
 			return
 		end
 		d.slotCount += 1
-		Ctx.Net.toast(player, "[Studio stub] +1 Blueprint Slot granted", "good")
+		Ctx.Net.toast(player, "Studio test: +1 Blueprint Slot granted", "good")
 	elseif Config.Skins[what] then
 		d.skins[what] = true
-		Ctx.Net.toast(player, "[Studio stub] " .. Config.Skins[what].name .. " skin granted", "good")
+		Ctx.Net.toast(player, "Studio test: " .. Config.Skins[what].name .. " skin granted", "good")
 	end
 	Ctx.Store.markDirty(player)
 end
@@ -843,7 +839,7 @@ function Systems.start()
 				local c = clock()
 				Net.pushAll("clock", c)
 				if c.fever and not lastFever then
-					Net.announce("FORGE FEVER! 2x scrap and 2x rare temper odds for a while!", "fever")
+					Net.announce("Forge Fever! Double scrap, double rare finishes", "fever")
 				end
 				if c.meteor and not lastMeteor then
 					Net.announce("METEOR SHOWER over the hub! Grab the glowing ore shards!", "meteor")

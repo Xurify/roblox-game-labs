@@ -50,7 +50,7 @@ jobs.imp_crust = function()
 end
 jobs.imp_glow = function()
 	local b = Mesh.new()
-	b:blob(V3(3.24, 2.84, 2.94), 2, CF(0, -0.55, 0), P.Ember, Mesh.rough(0.17, 2.6, 41))
+	b:blob(V3(3.08, 2.7, 2.8), 2, CF(0, -0.55, 0), P.Ember, Mesh.rough(0.17, 2.6, 41))
 	for _, s in { -1, 1 } do
 		b:blob(V3(0.86, 0.84, 0.5), 2, CF(s * 0.6, -0.12, -1.36), P.White)
 	end

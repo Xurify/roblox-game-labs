@@ -4,11 +4,14 @@
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+ReplicatedStorage:WaitForChild("Shared", 10)
+local Layout = require(ReplicatedStorage.Shared.Layout)
 local Creatures = require(script.Parent.Art.Creatures)
 local Crater = require(script.Parent.Art.Crater)
 local Palette = require(script.Parent.Art.Palette)
@@ -133,13 +136,32 @@ local function trailOf(m: Instance): Trail?
 		ColorSequenceKeypoint.new(1, c),
 	})
 	t.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.15),
-		NumberSequenceKeypoint.new(0.5, 0.55),
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(0.35, 0.72),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	t.WidthScale = NumberSequence.new(1, 0.5)
+	t.WidthScale = NumberSequence.new(1, 0.15)
 	t.Enabled = false
 	t.Parent = grip
+	-- a hot cutting edge riding the outside of the soft sweep
+	local mid = Instance.new("Attachment")
+	mid.Position = a.Position:Lerp(b.Position, 0.2)
+	mid.Parent = grip
+	local edge = t:Clone()
+	edge.Name = "Edge"
+	edge.Attachment0, edge.Attachment1 = a, mid
+	edge.Lifetime = 0.26
+	edge.LightEmission = 1
+	edge.Color = ColorSequence.new(P.White, c:Lerp(P.Molten, 0.5))
+	edge.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.6, 0.2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	edge.Parent = grip
+	t:GetPropertyChangedSignal("Enabled"):Connect(function()
+		edge.Enabled = t.Enabled
+	end)
 	trails[weapon] = t
 	return t
 end
@@ -696,17 +718,47 @@ local function flat(v: Vector3): Vector3
 	return if f.Magnitude > 0.01 then f.Unit else V3(0, 0, -1)
 end
 
--- Aim where the camera looks, bending gently onto the nearest foe in that direction.
-local function launchDir(root: BasePart, hum: Humanoid): Vector3
+-- How far a flight may go before it would leave the ring it started in.
+local function room(from: Vector3, dir: Vector3): number
+	for _, a in Layout.Arenas :: any do
+		local off = (from - a.center) * V3(1, 0, 1)
+		local r = a.radius - 7
+		if off.Magnitude < a.radius and math.abs(from.Y - a.center.Y) < 30 then
+			local along = off:Dot(dir)
+			local gap = along * along - off:Dot(off) + r * r
+			return if gap > 0 then math.max(-along + math.sqrt(gap), 6) else 6
+		end
+	end
+	return 60
+end
+
+-- A launch is thrown, not steered: up and over for the first half, then down hard onto the spot.
+local function throwTo(dir: Vector3, dist: number, secs: number, lift: number)
+	local across = dir * (dist / secs)
+	impulse(across + V3(0, lift, 0), secs * 0.56)
+	task.delay(secs * 0.56, function()
+		impulse(across - V3(0, lift * 1.45, 0), secs * 0.44)
+		task.wait(secs * 0.44)
+		local char = lp.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			root.AssemblyLinearVelocity = dir * 8 - V3(0, 30, 0)
+		end
+	end)
+end
+
+-- Aim where the camera looks, bending onto the nearest foe in that direction. Also returns the flat distance to it.
+local function launchDir(root: BasePart, hum: Humanoid): (Vector3, number?)
 	local cam = Workspace.CurrentCamera
 	local dir = if UserInputService.TouchEnabled and hum.MoveDirection.Magnitude > 0.1
 		then flat(hum.MoveDirection)
 		else flat(if cam then cam.CFrame.LookVector else root.CFrame.LookVector)
 	local foe = Creatures.nearest(root.Position + dir * 24, 17)
 	if foe then
-		dir = flat(dir:Lerp(flat(foe.Position - root.Position), 0.7))
+		dir = flat(dir:Lerp(flat(foe.Position - root.Position), 0.85))
+		return dir, ((foe.Position - root.Position) * V3(1, 0, 1)).Magnitude
 	end
-	return dir
+	return dir, nil
 end
 
 local function rootOf(m: any): BasePart?
@@ -836,6 +888,10 @@ function Fx.start()
 
 	Net.on("swing", function(d)
 		Fx.swing(d.m, d.w or 0.12)
+		local root = if d.d and d.m == lp.Character then rootOf(d.m) else nil
+		if root then -- turn into the blow
+			root.CFrame = root.CFrame.Rotation:Lerp(CFrame.lookAt(Vector3.zero, d.d), 0.9) + root.Position
+		end
 		if d.m == lp.Character then
 			task.delay(d.w or 0.1, function()
 				Sfx.play("swingAir")
@@ -905,10 +961,15 @@ function Fx.start()
 		local root = rootOf(char)
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if root and hum then
-			local dir = launchDir(root, hum)
+			local dir, foeAt = launchDir(root, hum)
 			local c = d.c or 0.3
 			root.CFrame = CFrame.lookAt(root.Position, root.Position + dir)
-			impulse(dir * d.s + V3(0, 15 + 17 * c, 0), 0.24 + 0.16 * c)
+			local secs = 0.4 + 0.12 * c
+			local reach = d.s * (secs - 0.1)
+			if foeAt then
+				reach = math.clamp(foeAt, 9, reach)
+			end
+			throwTo(dir, math.min(reach, room(root.Position, dir)), secs, 24 + 22 * c)
 			Motion.kickFov(10 + 12 * c)
 			Motion.shake(0.3 + 0.25 * c)
 			hum.AutoRotate = false

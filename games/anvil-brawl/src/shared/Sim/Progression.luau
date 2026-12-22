@@ -80,20 +80,20 @@ function Progression.nextGoal(level: number, day: number, cfg: any): string
 	for _, id in cfg.PartOrder do
 		local def = cfg.Parts[id]
 		if level < def.unlockLevel then
-			return string.format("Lv %d: %s", def.unlockLevel, def.name)
+			return string.format("%s at level %d", def.name, def.unlockLevel)
 		end
 		if day < (def.unlockDay or 1) then
-			return string.format("Day %d: %s", def.unlockDay, def.name)
+			return string.format("%s on day %d", def.name, def.unlockDay)
 		end
 	end
 	for _, b in cfg.Bosses do
 		if level < b.level then
-			return string.format("Lv %d: %s fight", b.level, b.name)
+			return string.format("%s at level %d", b.name, b.level)
 		end
 	end
 	if level < cfg.Xp.LevelCap then
 		local nb = Progression.budget(level + 1, cfg)
-		return string.format("Lv %d: budget %d/%d", level + 1, nb.weight, nb.power)
+		return string.format("Level %d: budget %d/%d", level + 1, nb.weight, nb.power)
 	end
 	return "Next Mastery star"
 end

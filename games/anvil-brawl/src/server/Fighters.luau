@@ -156,19 +156,25 @@ local function flat(v: Vector3): Vector3
 end
 
 -- Soft lock-on: aim at the nearest hostile ahead within reach + 3.
-local function aimDir(f: Fighter): Vector3
+-- Swings bend onto whoever is in reach: someone in front first, but a foe at your back is still a hit.
+local function aimDir(f: Fighter): (Vector3, boolean)
 	local look = flat(f.root.CFrame.LookVector)
 	local best, bestD = nil, math.huge
 	for _, o in all do
 		if Fighters.hostile(f, o) then
 			local off = o.root.Position - f.root.Position
-			local d = off.Magnitude
-			if d < f.stats.reach + 3 and d < bestD and flat(off):Dot(look) > -0.2 then
-				best, bestD = o, d
+			local d = off.Magnitude - o.root.Size.X / 2
+			local front = flat(off):Dot(look) > -0.2
+			local score = d + (if front then 0 else 5)
+			if d < f.stats.reach + 2 and (front or f.player) and score < bestD then
+				best, bestD = o, score
 			end
 		end
 	end
-	return if best then flat(best.root.Position - f.root.Position) else look
+	if best then
+		return flat(best.root.Position - f.root.Position), true
+	end
+	return look, false
 end
 
 local function zap(a: Vector3, b: Vector3, color: Color3)
@@ -188,6 +194,10 @@ local function zap(a: Vector3, b: Vector3, color: Color3)
 end
 Fighters.zap = zap
 
+local function smith(f: Fighter): boolean
+	return f.kind == "player" or f.kind == "duelist"
+end
+
 function Fighters.damage(
 	target: Fighter,
 	amount: number,
@@ -198,6 +208,9 @@ function Fighters.damage(
 )
 	if target.dead or amount <= 0 then
 		return
+	end
+	if attacker and smith(target) and smith(attacker) then
+		amount *= Config.Duel.DamageMult -- a duel is a dance, not two blows
 	end
 	local now = os.clock()
 	if now < target.iframeUntil then
@@ -298,8 +311,13 @@ function Fighters.swing(f: Fighter): boolean
 		return false
 	end
 	f.lastSwing = now
-	local dir = aimDir(f)
-	Ctx.Net.pushAll("swing", { m = f.model, cd = f.stats.cooldown, w = f.data.windUp or Config.Swing.WindUp })
+	local dir, found = aimDir(f)
+	Ctx.Net.pushAll("swing", {
+		m = f.model,
+		cd = f.stats.cooldown,
+		w = f.data.windUp or Config.Swing.WindUp,
+		d = if found and f.player then dir else nil,
+	})
 	task.delay(f.data.windUp or Config.Swing.WindUp, strike, f, dir, 1, false)
 	return true
 end

@@ -214,7 +214,9 @@ local function botFighter(
 		kind = role,
 		name = name,
 		look = "smith",
-		color = Color3.fromHSV(hue, 0.45, 0.85),
+		color = if side == "hero"
+			then Color3.fromHSV(0.44 + hue * 0.12, 0.6, 0.78) -- friends read cool against the lava
+			else Color3.fromHSV((0.97 + hue * 0.1) % 1, 0.55, 0.85),
 		pos = pos,
 		hp = 100 + 5 * (level - 1),
 		speed = 19,
@@ -438,7 +440,7 @@ local function spawnDummy(i: number)
 				local d = Ctx.Store.get(p)
 				if d and d.tutorial == 0 and s.dummyKills >= Config.Onboarding.DummyCount then
 					d.tutorial = 1
-					Ctx.Net.push(p, "win", { text = "TRAINING COMPLETE!", sub = "Now forge a Rocket Hammer" })
+					Ctx.Net.push(p, "win", { text = "Warmed up!", sub = "Now bolt a rocket onto your hammer" })
 				end
 			end
 			task.delay(2.5, spawnDummy, i)
@@ -633,7 +635,7 @@ local function spawnPitBoss()
 		end,
 	})
 	table.insert(pit.mobs, f)
-	Ctx.Net.pushAll("bossbar", { m = f.model, name = f.name })
+	Ctx.Net.pushAll("bossbar", { m = f.model, name = f.name, c = "pit" })
 end
 
 local function startWave(w: number)
@@ -791,7 +793,7 @@ local function bossDefeated(tier: number)
 			d.ores[def.ore] = (d.ores[def.ore] or 0) + ores
 			d.bossKills[def.id] = (d.bossKills[def.id] or 0) + 1
 			Ctx.Net.push(p, "win", {
-				text = string.upper(def.name) .. " DEFEATED!",
+				text = def.name .. " down!",
 				sub = string.format("+%d scrap  +%d %s ore", math.floor(sc * coop * fever), ores, def.ore),
 			})
 			table.insert(names, p.DisplayName)
@@ -838,7 +840,7 @@ local function startBoss(tier: number)
 		end,
 	})
 	bossRun.boss = f
-	Ctx.Net.pushAll("bossbar", { m = f.model, name = def.name })
+	Ctx.Net.pushAll("bossbar", { m = f.model, name = def.name, c = "boss" })
 end
 
 local function enterBoss(player: Player, tier: number?)
@@ -930,7 +932,7 @@ local function duelResult(winner: Player?, loser: Player?, vsBot: boolean)
 			sub = string.format(
 				"+%d scrap%s",
 				if won then c.WinScrap else c.LoseScrap,
-				if vsBot and d.duels <= Config.Bots.RookieDuels then "  (rookie bracket)" else ""
+				if vsBot and d.duels <= Config.Bots.RookieDuels then "" else ""
 			),
 		})
 	end
@@ -1002,6 +1004,7 @@ local function startDuel()
 		end
 		duel.bot = bot
 		oppName = bot.name
+		Ctx.Net.push(pa, "bossbar", { m = bot.model, name = bot.name, c = "duel" })
 	end
 	Ctx.Net.push(pa, "duel", { opp = oppName, count = Config.Duel.Countdown })
 end
@@ -1013,7 +1016,7 @@ local function enterDuel(player: Player)
 		return
 	end
 	if duel.phase ~= "idle" then
-		Ctx.Net.toast(player, "Ring is busy. The Wave Pit always has room!", "info")
+		Ctx.Net.toast(player, "Ring is busy. The Pit has room", "info")
 		return
 	end
 	duel.phase = "waiting"
@@ -1024,10 +1027,7 @@ local function enterDuel(player: Player)
 	teleport(player, a.center + Vector3.new(-12, 0, 0), a.center)
 	heal(player)
 	Ctx.Net.push(player, "arena", { id = "duel", waiting = Config.Bots.DuelWaitSeconds })
-	Ctx.Net.pushAll(
-		"toast",
-		{ text = player.DisplayName .. " is looking for a duel! Hit FIGHT → Duel", tone = "info" }
-	)
+	Ctx.Net.pushAll("toast", { text = player.DisplayName .. " is looking for a duel", tone = "info" })
 end
 
 local function duelStep(now: number)

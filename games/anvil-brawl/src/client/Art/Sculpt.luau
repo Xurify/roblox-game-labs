@@ -796,11 +796,24 @@ jobs.merchant = function() -- wagon stall; counter faces -X
 	for _, z in { -5.2, 5.2 } do
 		Shapes.beam(b, V3(-2, 0.4, z), V3(-2, 8.6, z), 0.5, 0.5, P.WoodDark)
 		Shapes.beam(b, V3(3, 0.4, z), V3(3, 10.4, z), 0.5, 0.5, P.WoodDark)
+		-- a cart wheel: wooden rim, six spokes, brass hub
+		local out = if z > 0 then 1 else -1
+		local hub = V3(0.6, 1.85, z + out * 0.55)
+		for i = 0, 11 do
+			local a0, a1 = i * pi / 6, (i + 1) * pi / 6
+			local p0 = hub + V3(math.cos(a0) * 1.62, math.sin(a0) * 1.62, 0)
+			local p1 = hub + V3(math.cos(a1) * 1.62, math.sin(a1) * 1.62, 0)
+			local over = (p1 - p0).Unit * 0.08
+			Shapes.beam(b, p0 - over, p1 + over, 0.34, 0.4, if i % 3 == 0 then P.Brass else P.Wood)
+			if i % 2 == 0 then
+				Shapes.beam(b, hub, p0, 0.22, 0.24, P.Wood)
+			end
+		end
 		b:lathe(
-			{ V2(1.7, -0.3), V2(1.8, 0), V2(1.7, 0.3), V2(0.5, 0.35), V2(0, 0.5) },
-			16,
-			CF(0.6, 1.7, z + (if z > 0 then 0.5 else -0.5)) * ANG(if z > 0 then pi / 2 else -pi / 2, 0, 0),
-			P.IronDark
+			{ V2(0.42, -0.2), V2(0.46, 0.1), V2(0.3, 0.3), V2(0, 0.36) },
+			10,
+			CFrame.new(hub) * ANG(out * pi / 2, 0, 0),
+			P.Brass
 		)
 	end
 	-- wares

@@ -50,7 +50,7 @@ local function setStage(player: Player, id: string)
 	end
 	Ctx.Weapons.equipPlayer(player)
 	Ctx.Store.markDirty(player)
-	Ctx.Net.toast(player, "[Tester] Stage: " .. stage.label, "info")
+	Ctx.Net.toast(player, "Tester: Stage: " .. stage.label, "info")
 end
 
 local function grantItems(player: Player)
@@ -69,7 +69,7 @@ local function grantItems(player: Player)
 		d.skins[id] = true
 	end
 	Ctx.Weapons.equipPlayer(player)
-	Ctx.Net.toast(player, "[Tester] +3 of each ore, +3 catalysts, all materials and skins", "good")
+	Ctx.Net.toast(player, "Tester: +3 of each ore, +3 catalysts, all materials and skins", "good")
 	Ctx.Store.markDirty(player)
 end
 
@@ -95,14 +95,14 @@ local function rejoin(player: Player)
 	task.wait(0.2)
 	Ctx.Store.load(player)
 	Ctx.Weapons.equipPlayer(player)
-	Ctx.Net.toast(player, "[Tester] Rejoined: profile saved, cleared and loaded", "good")
+	Ctx.Net.toast(player, "Tester: Rejoined: profile saved, cleared and loaded", "good")
 end
 
 local handlers: { [string]: (Player, any) -> () } = {
 	skip = function(player, p)
 		local secs = tonumber(p and p.secs) or 3600
 		Ctx.Store.skip(math.clamp(secs, 60, 30 * 86400))
-		Ctx.Net.toast(player, string.format("[Tester] +%.1f h", secs / 3600), "info")
+		Ctx.Net.toast(player, string.format("Tester: +%.1f h", secs / 3600), "info")
 	end,
 	scrap = function(player, p)
 		Ctx.Store.addScrap(player, math.clamp(tonumber(p and p.n) or 500, 1, 100000))
@@ -119,7 +119,7 @@ local handlers: { [string]: (Player, any) -> () } = {
 	end,
 	merchant = function(player)
 		Ctx.Systems.merchantShift += 1
-		Ctx.Net.toast(player, "[Tester] Merchant rotated", "info")
+		Ctx.Net.toast(player, "Tester: Merchant rotated", "info")
 		for _, p in Players:GetPlayers() do
 			Ctx.Store.markDirty(p)
 		end
@@ -127,7 +127,7 @@ local handlers: { [string]: (Player, any) -> () } = {
 	week = function(player)
 		Ctx.weekShift = (Ctx.weekShift or 0) + 1
 		Ctx.Weapons.equipPlayer(player)
-		Ctx.Net.toast(player, "[Tester] Next weekly modifier", "info")
+		Ctx.Net.toast(player, "Tester: Next weekly modifier", "info")
 		for _, p in Players:GetPlayers() do
 			Ctx.Store.markDirty(p)
 		end
@@ -138,14 +138,14 @@ local handlers: { [string]: (Player, any) -> () } = {
 		if d and d.smelt then
 			d.smelt.doneAt = Ctx.Store.now()
 		else
-			Ctx.Net.toast(player, "[Tester] Nothing smelting. Grant items, then smelt at the Smelter.", "info")
+			Ctx.Net.toast(player, "Tester: Nothing smelting. Grant items, then smelt at the Smelter.", "info")
 		end
 	end,
 	pity = function(player)
 		local d = Ctx.Store.get(player)
 		if d then
 			d.pity = Config.Temper.PityRolls - 1
-			Ctx.Net.toast(player, "[Tester] Next temper is a guaranteed rare", "info")
+			Ctx.Net.toast(player, "Tester: Next temper is a guaranteed rare", "info")
 			Ctx.Store.markDirty(player)
 		end
 	end,
@@ -154,7 +154,7 @@ local handlers: { [string]: (Player, any) -> () } = {
 	end,
 	unbots = function(player)
 		local n = Ctx.Arenas.removeBots()
-		Ctx.Net.toast(player, string.format("[Tester] Removed %d bots", n), "info")
+		Ctx.Net.toast(player, string.format("Tester: Removed %d bots", n), "info")
 	end,
 	wave = function(player)
 		Ctx.Arenas.skipWave(player)
@@ -166,12 +166,12 @@ local handlers: { [string]: (Player, any) -> () } = {
 	end,
 	save = function(player)
 		Ctx.Store.save(player)
-		Ctx.Net.toast(player, "[Tester] Saved", "good")
+		Ctx.Net.toast(player, "Tester: Saved", "good")
 	end,
 	reset = function(player)
 		Ctx.Store.reset(player)
 		Ctx.Weapons.equipPlayer(player)
-		Ctx.Net.toast(player, "[Tester] Profile reset (not saved)", "info")
+		Ctx.Net.toast(player, "Tester: Profile reset (not saved)", "info")
 	end,
 	load = function(player)
 		task.spawn(rejoin, player)

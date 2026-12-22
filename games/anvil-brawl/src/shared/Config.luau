@@ -49,7 +49,7 @@ local Config = {
 			color = { 214, 72, 52 },
 			material = "Metal",
 			size = { 0.7, 1.0, 0.7 },
-			blurb = "BOOST dash + faster swings.",
+			blurb = "Launch dash, faster swings.",
 		},
 		blade = {
 			name = "Blade",
@@ -254,7 +254,7 @@ local Config = {
 		{
 			id = "colossus",
 			name = "Furnace Colossus",
-			hp = 260,
+			hp = 520,
 			dmg = 14,
 			level = 1,
 			day = 1,
@@ -324,7 +324,7 @@ local Config = {
 		ThinkInterval = 0.25,
 	},
 
-	Duel = { WinScrap = 40, WinXp = 60, LoseScrap = 10, LoseXp = 20, Countdown = 3 },
+	Duel = { WinScrap = 40, WinXp = 60, LoseScrap = 10, LoseXp = 20, Countdown = 3, DamageMult = 0.3 },
 
 	Coop = { PerExtraHuman = 0.25, MaxMult = 1.75 },
 

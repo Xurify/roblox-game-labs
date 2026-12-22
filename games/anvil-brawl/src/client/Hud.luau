@@ -123,11 +123,11 @@ function Hud.toast(text: string, tone: string?)
 	text = (string.gsub(text, "%[BOT%] ", ""))
 	local color = (C :: any)[tone or "info"] or C.info
 	toastOrder += 1
-	local holder = UI.group(toastList, UDim2.new(1, 0, 0, 50))
+	local holder = UI.group(toastList, UDim2.new(1, 0, 0, if #text > 34 then 68 else 50))
 	holder.LayoutOrder = toastOrder
 	local f = UI.plate(holder, "tag", UDim2.fromScale(1, 1), UDim2.fromScale(1.3, 0))
-	UI.icon(f, TONE_ICON[tone or "info"] or "hammer-code", 24, color, UDim2.new(0, 27, 0.5, 0))
-	local t = UI.label(f, text, 20, P.Bone, {
+	UI.icon(f, TONE_ICON[tone or "info"] or "hammer-code", 28, color, UDim2.new(0, 27, 0.5, 0))
+	local t = UI.label(f, text, 23, P.Bone, {
 		face = "text",
 		x = "left",
 		size = UDim2.new(1, -60, 1, -6),
@@ -300,7 +300,27 @@ local function objective(s: any): (string, string, string?)
 	if s.smelt and s.smelt.left <= 0 then
 		return "Your ore has melted. Collect it", "fire", "smelter"
 	end
-	return tostring(s.goal), "trophy", nil
+	-- after the lesson: always one concrete next thing, nearest win first
+	local best = s.bestWave or 0
+	if best < 5 then
+		return string.format("Survive wave %d in the Pit", if best < 3 then 3 else 5), "sword", "portal_pit"
+	end
+	for _, b in s.bossTiers or {} do
+		if b.open and b.kills == 0 then
+			return "Bring down the " .. b.name, "crown", "portal_boss"
+		end
+	end
+	if (s.duelWins or 0) == 0 then
+		return "Win your first duel", "sword", "portal_duel"
+	end
+	if s.smelt == nil then
+		for _, n in s.ores or {} do
+			if n > 0 then
+				return "Melt your ore before you go", "fire", "smelter"
+			end
+		end
+	end
+	return string.format("Beat your best: wave %d", best + 1), "trophy", "portal_pit"
 end
 
 ---------------------------------------------------------------------------------------------------- build
@@ -316,6 +336,7 @@ local healthLabel: TextLabel
 local xpBar: UI.Bar
 local xpLabel: TextLabel
 local eventTag: Frame
+local eventOn = false
 local eventLabel: TextLabel
 local eventIcon: Frame
 local waveTag: Frame
@@ -448,7 +469,7 @@ local function render()
 	local inside = ctx ~= "hub"
 	cashBtn.root.Visible = inside
 	forgeBtn.root.Visible = not inside
-	eventTag.Visible = not inside
+	eventTag.Visible = eventOn and not inside
 	if ctx == "pit" then
 		cashBtn.setText(if (a.unbanked or 0) > 0 then "Cash out " .. UI.fmt(a.unbanked) else "Leave pit")
 	else
@@ -637,11 +658,11 @@ function Hud.start()
 		z = 5,
 	})
 	xpBar = UI.heatBar(body, UDim2.fromOffset(246, 15), UDim2.fromOffset(84, 51), nil, "teal")
-	xpLabel = UI.label(body, "", 20, P.Bone, {
+	xpLabel = UI.label(body, "", 23, P.Bone, {
 		face = "text",
 		x = "left",
-		size = UDim2.fromOffset(270, 24),
-		pos = UDim2.fromOffset(94, 68),
+		size = UDim2.fromOffset(290, 28),
+		pos = UDim2.fromOffset(94, 67),
 		outline = 2,
 	})
 	cluster(body, UDim2.fromOffset(-460, 0))
@@ -708,7 +729,7 @@ function Hud.start()
 	cluster(top, UDim2.fromOffset(0, -170))
 
 	-- toasts ----------------------------------------------------------------------------------
-	toastList = UI.group(UI.screen("Toasts", 60), UDim2.fromOffset(330, 300), UDim2.new(1, -18, 0, 150), V2(1, 0))
+	toastList = UI.group(UI.screen("Toasts", 60), UDim2.fromOffset(380, 320), UDim2.new(1, -18, 0, 150), V2(1, 0))
 	Screen.autoScale(toastList, 0.78)
 	UI.list(toastList, false, 10)
 
@@ -827,6 +848,9 @@ function Hud.start()
 			kind, text = "wait", "Forge Fever in " .. UI.fmtTime(c.feverSecs)
 		end
 		eventLabel.Text = text
+		-- a countdown only matters when it is about to run out
+		eventOn = kind ~= "wait" or c.feverSecs <= 90
+		eventTag.Visible = eventOn and ctx == "hub"
 		if kind ~= eventKind then
 			eventKind = kind
 			UI.clear(eventIcon)
@@ -918,10 +942,19 @@ function Hud.start()
 		end
 	end)
 	Net.on("duel", function(d)
-		Hud.splash(tostring(d.count), "You against " .. tostring(d.opp), P.Ember)
+		for n = d.count, 1, -1 do
+			task.delay(d.count - n, function()
+				Hud.splash(tostring(n), "You against " .. tostring(d.opp), P.Ember)
+			end)
+		end
+		task.delay(d.count, function()
+			if ctx == "duel" then
+				Hud.splash("Brawl!", nil, P.Teal, true)
+			end
+		end)
 	end)
 	Net.on("bossbar", function(d)
-		if d.m then
+		if d.m and (ctx == d.c or d.c == nil or d.c == "duel") then
 			bossModel = d.m
 			bossName.Text = d.name or d.m.Name
 			bossBox.Visible = true

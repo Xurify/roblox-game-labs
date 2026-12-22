@@ -59,7 +59,7 @@ end
 
 -- Mini-boss that appears every BossEvery waves inside the Wave Pit.
 function Combat.pitBoss(wave: number, headcount: number, cfg: any): number
-	return math.floor(Combat.boss(1, headcount, cfg).hp * (1 + cfg.Waves.HpGrowth * (wave - 1)) * 0.5)
+	return math.floor(Combat.boss(1, headcount, cfg).hp * (1 + cfg.Waves.HpGrowth * (wave - 1)) * 0.25)
 end
 
 function Combat.pitBossReward(wave: number, cfg: any): (number, number)
