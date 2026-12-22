@@ -127,6 +127,8 @@ remoteState.OnClientEvent:Connect(function(state)
 			elseif activeMapId == "observatory" then "night"
 			else "evening"
 	)
+	local chase = state.chase
+	Lens.hunt(if chase and typeof(chase.guard) == "Instance" and chase.stage ~= "spot" then chase.guard else nil)
 	hud.updateState(state)
 end)
 
