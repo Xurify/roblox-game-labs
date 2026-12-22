@@ -176,13 +176,18 @@ function Hulls.hull(kind: string): () -> MeshPart?
 			local prev: { number }? = nil
 			for i = 0, STEPS - 1 do
 				local t = i / STEPS
-				local hw, rail, _, z = station(s, t)
+				local hw, rail, keel, z = station(s, t)
 				local ix = math.max(0.02, hw - 0.9)
+				local foot = keel + (rail - keel) * 0.42
+				local low = if foot > 0.6 then foot - 0.1 else 0.5
 				local cur = {
 					b:vert(skinPoint(s, t, 0, side, 0), s.cap),
 					b:vert(V(side * ix, rail, z), s.cap),
 					b:vert(V(side * ix, rail - 0.1, z), s.wood:Lerp(K.plum, 0.25)),
-					b:vert(V(side * ix, math.min(rail - 0.2, 0.5), z), s.wood:Lerp(K.plum, 0.45)),
+					b:vert(
+						V(side * math.min(ix, if foot > 0.6 then hw * 0.84 else ix), math.min(rail - 0.2, low), z),
+						s.wood:Lerp(K.plum, 0.45)
+					),
 				}
 				if prev then
 					for _, k in { 1, 3 } do

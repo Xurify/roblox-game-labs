@@ -32,6 +32,11 @@
 				"Client": { "$path": "src/client" }
 			}
 		},
+		"TextChatService": {
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			}
+		},
 		"Players": {
 			"$properties": {
 				"RespawnTime": 3
