@@ -50,7 +50,7 @@ local function nearestNpc(ctx: Context, pos: Vector3, ok: (any) -> boolean): Vec
 end
 
 function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
-	if ctx.intermission then
+	if ctx.intermission or ctx.heist.packageState == "extracted" then
 		return { kind = "wait", title = "NEXT JOB", detail = "The car leaves soon" }
 	end
 	local hs = ctx.heist.spies[spy.id]
