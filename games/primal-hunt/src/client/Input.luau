@@ -19,7 +19,7 @@ Input.firing = false
 Input.target = nil :: string? -- who the shot will find
 Input.targetAt = nil :: Vector3?
 Input.sharp = false -- dead centre: the shot goes for the glowing crystals
-Input.device = "keys" -- keys | pad | touch
+Input.device = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keys" -- or "pad"
 Input.locked = false -- a cinematic or a menu holds the controls
 
 -- slot = place on the HUD and on the keyboard

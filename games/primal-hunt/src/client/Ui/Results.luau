@@ -1,6 +1,8 @@
 --!strict
 -- After the hunt: the beast drawn on a hide, wearing the wounds you gave it. What really happened, one number
 -- to beat, and one button straight back in. Everything else is small and sits underneath.
+local GuiService = game:GetService("GuiService")
+
 local Client = script.Parent.Parent
 local Brush = require(script.Parent.Brush)
 local Cast = require(Client.Actors.Cast)
@@ -45,6 +47,7 @@ function Results.hide()
 	run += 1
 	ready = false
 	canvas.Visible, dim.Visible = false, false
+	GuiService.TouchControlsEnabled = true
 	canvas:ClearAllChildren()
 	local s = Instance.new("UIScale")
 	s.Scale = Brush.scale()
@@ -141,6 +144,7 @@ function Results.show(msg: any)
 		return
 	end
 	canvas.Visible, dim.Visible = true, true
+	GuiService.TouchControlsEnabled = false -- the stick and the jump button would sit on top of the card
 	local won = msg.won == true
 	local compact = Screen.compact()
 	local view = Screen.viewport() / Brush.scale()
@@ -330,7 +334,7 @@ function Results.show(msg: any)
 	if prey then
 		Brush.button(
 			small,
-			{ size = O(226, if compact then 60 else 72), pos = O(0, 0) },
+			{ size = O(226, if compact then 86 else 72), pos = O(0, 0) },
 			{ text = "Another beast", kind = "bone", size = 26 },
 			function()
 				choice = { side = "hunter", fresh = true }
@@ -342,7 +346,7 @@ function Results.show(msg: any)
 	end
 	Brush.button(
 		small,
-		{ size = O(170, if compact then 60 else 72), pos = O(px, 0) },
+		{ size = O(170, if compact then 86 else 72), pos = O(px, 0) },
 		{ text = "Lodge", kind = "bone", size = 30 },
 		function()
 			Results.leave()

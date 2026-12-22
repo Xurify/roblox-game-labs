@@ -118,7 +118,7 @@ function Yard.start()
 		{ size = UDim2.fromOffset(300, 34), pos = U(1, -6, 0, 130), anchor = V(1, 0) },
 		{ size = 24, face = Brush.Strong, align = "right", outline = 2 }
 	)
-	Brush.button(
+	draw.lodge = Brush.button(
 		purse,
 		{ size = UDim2.fromOffset(176, 56), pos = U(1, 0, 0, 68), anchor = V(1, 0) },
 		{ text = "Lodge", kind = "bone", size = 28, key = "Tab" },
@@ -218,6 +218,9 @@ function Yard.show(on: boolean)
 	if on then
 		profile()
 		local compact = Screen.compact()
+		-- Set here, not at build time: the phone's viewport size arrives after start().
+		draw.lodge.root.Size = UDim2.fromOffset(176, if compact then 88 else 56)
+		draw.event.Position = U(1, -6, 0, if compact then 160 else 130)
 		local rest = {
 			{ me, U(0, 26, 1, -22), UDim2.fromOffset(-420, 0) },
 			{ purse, U(1, -26, 0, 18), UDim2.fromOffset(340, 0) },
