@@ -904,8 +904,13 @@ function BeastMesh.wound(species: string, stage: number, zone: string, open: boo
 	return part
 end
 
-function BeastMesh.get(species: string, stage: number): Set
+-- With `calm` the pieces are sculpted one per few frames, unless somebody turns up who needs the beast now.
+local hurry: { [string]: boolean } = {}
+function BeastMesh.get(species: string, stage: number, calm: boolean?): Set
 	local key = species .. stage
+	if building[key] and not calm then
+		hurry[key] = true
+	end
 	while building[key] do
 		task.wait()
 	end
@@ -970,8 +975,25 @@ function BeastMesh.get(species: string, stage: number): Set
 			end
 		end
 	end
-	cache[key] = Mesh.all(jobs)
+	if calm then
+		local set: Set = {} :: any
+		for name, job in table.clone(jobs) do
+			if hurry[key] then
+				break
+			end
+			(set :: any)[name] = Mesh.all({ [name] = job })[name]
+			jobs[name] = nil
+			task.wait(0.05)
+		end
+		for name, part in Mesh.all(jobs) do
+			(set :: any)[name] = part
+		end
+		cache[key] = set
+	else
+		cache[key] = Mesh.all(jobs)
+	end
 	building[key] = nil
+	hurry[key] = nil
 	return cache[key]
 end
 
