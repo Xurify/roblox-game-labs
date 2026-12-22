@@ -190,6 +190,11 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 	-- One P is not like the other, one spy is not like the others.
 	local top = Cut.words(art, "DOPPEL", 262, { P.ivory, P.ivory, P.ivory, P.ochre, P.ivory, P.ivory }, 11, 0.9)
 	top.Position = UDim2.fromOffset(84 + shift, 44)
+	if Screen.compact() then
+		-- Smaller and further right, so both of those buttons stay clear of the letters.
+		top.Position = UDim2.fromOffset(264, 66)
+		Motion.scaleOf(top).Scale = 0.88
+	end
 	top.ZIndex = 4
 	local bottom = Cut.words(art, "AGENTS", 236, { P.ivory }, 5, 0.9)
 	bottom.Position = UDim2.fromOffset(150 + shift, 304)

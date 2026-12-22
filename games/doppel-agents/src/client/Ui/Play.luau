@@ -111,6 +111,7 @@ function Play.create(cb: Callbacks): any
 	local all = { gui, bleed, world, splash }
 
 	-- `big` enlarges a corner piece on a desktop, where people sit further from the glass.
+	-- The second value lets the piece shrink into its corner while it has nothing new to say.
 	local function corner(
 		anchor: Vector2,
 		x: number,
@@ -119,7 +120,7 @@ function Play.create(cb: Callbacks): any
 		h: number,
 		small: number,
 		big: number?
-	): Frame
+	): (Frame, (rest: number) -> ())
 		local f = Instance.new("Frame")
 		f.BackgroundTransparency = 1
 		f.AnchorPoint = anchor
@@ -128,15 +129,22 @@ function Play.create(cb: Callbacks): any
 		f.Parent = gui
 		local s = Instance.new("UIScale")
 		s.Name = "AutoScale"
-		Screen.onLayout(function()
-			s.Scale = Screen.scale() * (if Screen.compact() then small else big or 1)
-		end)
+		local rest = 1
+		local function fit()
+			s.Scale = Screen.scale() * (if Screen.compact() then small else big or 1) * rest
+		end
+		Screen.onLayout(fit)
 		s.Parent = f
-		return f
+		return f, function(to: number)
+			if math.abs(to - rest) > 0.002 then
+				rest = to
+				fit()
+			end
+		end
 	end
 
 	----------------------------------------------------------------- the eye
-	local eye = corner(Vector2.new(0, 1), 14, -10, 400, 230, 0.62, 1.12)
+	local eye, restEye = corner(Vector2.new(0, 1), 14, -10, 400, 230, 0.62, 1.05)
 	local sun = Cut.picture(eye, "eyeSun", 230, 230, {
 		{ poly = burst(112, 112, 74, 106, 15, 4), color = WHITE, shadow = 5 },
 	})
@@ -238,7 +246,7 @@ function Play.create(cb: Callbacks): any
 
 	----------------------------------------------------------------- the orders
 	local top = Screen.topbar()
-	local orders = corner(Vector2.new(0, 0), 16, top.h + 6, 400, 200, 0.66, 1.2)
+	local orders, restOrders = corner(Vector2.new(0, 0), 16, top.h + 6, 400, 200, 0.66, 1.15)
 	local folderHold = Cut.box(orders, 400, 200)
 	folderHold.Rotation = -1.6
 	local folder = Cut.picture(folderHold, "folder", 400, 200, {
@@ -409,6 +417,7 @@ function Play.create(cb: Callbacks): any
 
 	----------------------------------------------------------------- touch: run and act
 	local actButton: ImageButton? = nil
+	local actWord: TextLabel? = nil
 	if touch then
 		local function round(name: string, icon: string, color: Color3, x: number, y: number, size: number): ImageButton
 			local b = Instance.new("ImageButton")
@@ -436,6 +445,12 @@ function Play.create(cb: Callbacks): any
 			cb.onAction()
 		end)
 		actButton = act
+		-- What the hand will do, for when the note over the guest or desk is out of view.
+		local word = Cut.scrap(act, { w = 104, h = 32, color = P.ink, seed = 52, jag = 5, cuts = 1, shadow = 3 })
+		word.AnchorPoint = Vector2.new(0.5, 0)
+		word.Position = UDim2.new(0.5, 0, 1, -14)
+		word.ZIndex = 4
+		actWord = Cut.head(word, "", 20, P.ivory, { w = 104, h = 30, align = CENTER })
 		local run = round("Run", "person-running", P.burgundy, -112, -112, 66)
 		local running = false
 		run.Activated:Connect(function()
@@ -637,7 +652,7 @@ function Play.create(cb: Callbacks): any
 		local s = Instance.new("UIScale")
 		s.Scale = k
 		s.Parent = f
-		f.Size = UDim2.new(0.76 / k, 0, 0, 230)
+		f.Size = UDim2.new(0.7 / k, 0, 0, 230)
 		local function sheet(key: string, color: Color3, seed: number, h: number, y: number): ImageLabel
 			local i = Cut.picture(f, key, 800, h, {
 				{ poly = Cut.outline(10, 6, 830, h - 20, seed, 14, 5), color = WHITE, shadow = 5 },
@@ -743,6 +758,8 @@ function Play.create(cb: Callbacks): any
 	local visible = true
 	local alerts: { [Model]: BillboardGui } = {}
 	local spin = 0
+	local eyeAwake, ordersAwake = os.clock() + 8, os.clock() + 8 -- until when each corner stays full size
+	local eyeSize, ordersSize = 1, 1
 	local wasSafe = false
 	local shield = Instance.new("Highlight")
 	shield.Name = "BackIn"
@@ -910,6 +927,7 @@ function Play.create(cb: Callbacks): any
 				and goal.kind ~= "down"
 				and goal.kind ~= "wait"
 			lastGoal = key
+			ordersAwake = os.clock() + 6
 			if finished then
 				Cut.slam(done, 2.4)
 				Sfx.play("stamp")
@@ -941,6 +959,7 @@ function Play.create(cb: Callbacks): any
 		clockIcon.TextColor3 = clockText.TextColor3
 		if late then
 			Motion.pop(clockText, 0.12)
+			ordersAwake = os.clock() + 2
 			Sfx.play("tick")
 		end
 		local intel = s.intel or 0
@@ -957,6 +976,7 @@ function Play.create(cb: Callbacks): any
 				s.vaultThreshold or 9
 			)
 		if intel > lastIntel then
+			ordersAwake = os.clock() + 4
 			for i = lastIntel + 1, math.min(3, intel) do
 				Motion.pop(pips[i], 0.5)
 			end
@@ -967,6 +987,7 @@ function Play.create(cb: Callbacks): any
 		if s.role ~= lastRole then
 			coatText.Text = RoleNames[s.role] or "GUEST"
 			lastRole = s.role
+			eyeAwake = os.clock() + 5
 		end
 		doll()
 		if s.trespassing and not wrong.Visible then
@@ -1014,6 +1035,9 @@ function Play.create(cb: Callbacks): any
 				elseif want == "GLANCES" then P.ochre
 				else Color3.fromRGB(255, 112, 92)
 			Motion.pop(moodTag, 0.22)
+		end
+		if want ~= "UNNOTICED" or s.trespassing or hurt.Visible then
+			eyeAwake = os.clock() + 3
 		end
 		if heat > lastHeat + 6 then
 			spin += 40
@@ -1081,6 +1105,9 @@ function Play.create(cb: Callbacks): any
 		noteScale.Scale = Screen.scale() * (if Screen.compact() then 0.72 else 1)
 		if actButton then
 			actButton.Visible = show and label ~= ""
+			if actWord then
+				actWord.Text = if #label <= 8 then label else string.match(label, "^%S+") or ""
+			end
 		end
 		local total = if s.channel == "crack"
 			then Config.Heist.CrackSeconds
@@ -1172,6 +1199,12 @@ function Play.create(cb: Callbacks): any
 		if s.exposed > 0 then
 			heat = 1
 		end
+		-- With nothing new to say, both corners shrink and leave you the room.
+		local small = if Screen.compact() then 0.88 else 0.7
+		eyeSize += ((if now < eyeAwake then 1 else small) - eyeSize) * (1 - math.exp(-dt * 7))
+		ordersSize += ((if now < ordersAwake then 1 else small) - ordersSize) * (1 - math.exp(-dt * 7))
+		restEye(eyeSize)
+		restOrders(ordersSize)
 		shield.FillTransparency = 0.55 + 0.3 * math.sin(now * 14)
 		-- Lids: the calmer the room, the sleepier the eye.
 		local lid = 1 + math.floor(1 + heat * (LIDS - 2) + 0.5)
