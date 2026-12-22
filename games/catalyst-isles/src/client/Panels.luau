@@ -735,7 +735,7 @@ local function drawIsles(root: Frame)
 	Theme.text(strip, {
 		text = if island >= n
 			then `Every isle is open. {Theme.commas(renown)} renown earned.`
-			else `{Theme.commas(math.max(0, num(S.nextThreshold) - renown))} renown to {nextDef.name}: {nextDef.perk}.`,
+			else `{Theme.commas(math.max(0, num(S.nextThreshold) - renown))} renown to {nextDef.name}`,
 		size = 20,
 		box = px(W - 610, 32),
 		pos = px(328, 14),
