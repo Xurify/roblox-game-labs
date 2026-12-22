@@ -65,6 +65,9 @@ the file, with a default for old saves. Pictures: `Ui/Results`, `Ui/Den`, `Actor
   the lens, up rather than in. In a fight the lens steps back with the beast's stage and looks down 36 degrees at most.
 - Building a beast mesh in one go stalls the game. `BeastMesh.get(species, stage, true)` builds it quietly over many
   frames; `Cast` asks for all stages when a hunt starts, and for the next species while the results are up.
+- A leap has two events: `coil` (ring on the ground, `Config.Leap.Coil` seconds) and `pounce` (it lands). A person's
+  harpoon in between gives `felled`. The snapshot's `coiled` tells the client a coil was broken off. Not played yet.
+  `MatchSim` still leaps at once, so its win rate does not include the coil.
 - `MatchHost` tells the results what comes next (`ahead`), by the same rule that starts the next hunt.
 - Pacing and win rate come from `tests/signature.spec.luau`. Rerun it after any change to damage or evolution.
 

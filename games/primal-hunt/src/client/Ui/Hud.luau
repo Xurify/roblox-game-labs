@@ -44,7 +44,6 @@ local ROLE = {
 local canvas: Frame
 local shown = false
 local kitFor = ""
-local held: { harpooned: boolean, ate: boolean } = { harpooned = false, ate = false }
 
 ---------------------------------------------------------------- me
 
@@ -570,12 +569,19 @@ local function prompts()
 			return
 		end
 	end
-	local t = Input.target and Cast.tracks[Input.target]
-	if t and t.kind == "monster" and not held.harpooned and State.cooldown("Harpoon") <= 0 then
-		ask.set("RMB", "Throw your harpoon", "harpoon", function()
-			Input.use("Harpoon")
-		end)
-		return
+	local coil = State.coil
+	local beast = coil and Cast.tracks[coil.id]
+	if coil and beast then
+		local hidden = beast.info.stealth or beast.info.burrowed -- a spear finds nothing there
+		if not hidden and State.cooldown("Harpoon") <= 0.15 and (beast.pos - Cast.feet).Magnitude < 76 then
+			ask.set("RMB", "Spear it now", "harpoon", function()
+				Input.use("Harpoon")
+			end)
+			return
+		elseif (coil.at - Cast.feet).Magnitude < coil.radius + 1 then
+			ask.set(nil, "Run clear", "paw")
+			return
+		end
 	end
 	ask.set(nil, nil)
 end
@@ -682,7 +688,6 @@ function Hud.start()
 	State.on("snapshot", read)
 	State.on("joinedMatch", function()
 		me.role, kitFor = "", ""
-		held.harpooned = false
 		for id, p in pack do
 			p.root:Destroy()
 			pack[id] = nil
@@ -690,11 +695,6 @@ function Hud.start()
 		if hide.root then
 			hide.root:Destroy()
 			hide.root, hide.species = nil, nil
-		end
-	end)
-	State.on("fx:harpoon", function(ev: any)
-		if ev.by == State.actorId then
-			held.harpooned = true
 		end
 	end)
 	State.on("used", function(name: any)

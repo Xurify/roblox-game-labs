@@ -438,6 +438,9 @@ local function drive(t: Track, dt: number, now: number)
 	elseif t.kind == "monster" then
 		if mine and Cast.view.combat then
 			t.yaw = turn(t.yaw, Cast.view.yaw, 1 - exp(-dt * 8))
+		elseif State.coil and State.coil.id == t.id then
+			local to = State.coil.at - t.pos
+			t.yaw = turn(t.yaw, math.atan2(-to.X, -to.Z), 1 - exp(-dt * 12))
 		elseif speed > 2 then
 			t.yaw = turn(t.yaw, math.atan2(-t.vel.X, -t.vel.Z), 1 - exp(-dt * 7))
 		end

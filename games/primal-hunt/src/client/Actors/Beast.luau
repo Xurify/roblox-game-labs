@@ -67,6 +67,21 @@ local ACTIONS: { [string]: { any } } = {
 		{ 0.78, { y = -0.28, pitch = -0.1, jaw = 0, head = -0.35 } },
 		{ 1.05, {} },
 	},
+	coil = {
+		{ 0, {} },
+		{ 0.3, { y = -0.34, pitch = -0.1, z = 0.3, head = 0.12, jaw = 0.25 } },
+		{ 1.1, { y = -0.44, pitch = -0.13, z = 0.46, head = 0.28, jaw = 0.6, shake = 0.7 } },
+		{ 1.5, { y = -0.44, pitch = -0.13, z = 0.46, head = 0.28, jaw = 0.6, shake = 0.7 } },
+		{ 1.7, {} },
+	},
+	fell = {
+		{ 0, { y = -0.2, pitch = 0.1, head = 0.3, jaw = 0.8 } },
+		{ 0.14, { y = 0.16, pitch = 0.42, roll = 0.2, head = 0.7, jaw = 1.1, reach = 0.7 } },
+		{ 0.42, { y = -0.6, roll = 0.95, head = -0.35, jaw = 0.8, turn = 0.3 } },
+		{ 0.56, { y = -0.52, roll = 0.8, head = -0.1, jaw = 0.6 } },
+		{ 2, { y = -0.58, roll = 0.84, head = -0.2, jaw = 0.5, shake = 0.2 } },
+		{ 2.6, {} },
+	},
 	breath = {
 		{ 0, {} },
 		{ 0.3, { head = 0.6, jaw = 0.2, z = 0.14, swell = 1 } },
@@ -154,6 +169,9 @@ function Beast.new(species: string, stage: number, parent: Instance, ground: (nu
 	self.alive = true
 	self.fade = 0
 	self.hit = 0
+	self.hot = 0 -- how far its edge has turned to warning orange
+	self.still = 0
+	self.edge = Color3.new(1, 1, 1)
 	self.placed = false
 	self.sink = 0
 	self.lookYaw = 0
@@ -238,6 +256,7 @@ function Beast.new(species: string, stage: number, parent: Instance, ground: (nu
 	local rim = Instance.new("Highlight")
 	rim.FillTransparency = 1
 	rim.OutlineColor = (tint or look.glow):Lerp(Color3.new(1, 0.95, 0.85), 0.35)
+	self.edge = rim.OutlineColor
 	rim.OutlineTransparency = 0.3 -- moonlight on its edge, so it reads against black trunks
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = model
@@ -310,11 +329,19 @@ function Beast.scar(self: Beast, scars: { [string]: number }, worst: string?)
 	end
 end
 
+-- Hit-stop: the whole body hangs for a moment.
+function Beast.hang(self: Beast, time: number)
+	self.still = time
+end
+
 function Beast.act(self: Beast, name: string)
 	if not self.alive and name ~= "die" then
 		return
 	end
 	if name == "hurt" and self.action and self.action ~= "hurt" then
+		return
+	end
+	if (self.action == "coil" or self.action == "fell") and (name == "swipe" or name == "bite") then
 		return
 	end
 	if name == "die" then
@@ -363,7 +390,8 @@ end
 
 function Beast.step(self: Beast, dt: number, o: Input, parts: { BasePart }, cfs: { CFrame })
 	dt = math.min(dt, 0.1)
-	self.time += dt
+	self.still = math.max(0, self.still - dt)
+	self.time += if self.still > 0 then dt * 0.04 else dt
 	local spec, k, pose = self.spec, self.k, self.pose
 	if not self.placed or (o.pos - self.pos).Magnitude > 60 * k then
 		self:settle(o.pos, o.yaw)
@@ -625,6 +653,9 @@ function Beast.step(self: Beast, dt: number, o: Input, parts: { BasePart }, cfs:
 	rim.FillTransparency = 1 - self.hit * 0.5
 	rim.FillColor = Color3.fromHex("FFE6C4")
 	rim.OutlineTransparency = 0.3 - self.hit * 0.3
+	local hot = if self.action == "coil" then math.clamp((self.time - self.actionAt) / 0.35, 0, 1) else 0
+	self.hot += (hot - self.hot) * (1 - exp(-dt * 14))
+	rim.OutlineColor = self.edge:Lerp(Color3.fromHex("FF6A2B"), self.hot)
 	local light = self.light :: PointLight?
 	if light then
 		light.Brightness = (0.7 + pose.jaw * 1.3 + pose.swell * 3 + sin(self.time * 5) * 0.15)

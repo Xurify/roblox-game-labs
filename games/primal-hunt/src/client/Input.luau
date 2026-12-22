@@ -122,6 +122,15 @@ function Input.use(name: string)
 		body.at = here(Cast.feet + flat * (if name == "Pounce" then 34 else 18))
 	else
 		body.target = Input.target
+		local coil = State.coil
+		if name == "Harpoon" and coil and coil.mark and Input.target ~= coil.id then
+			-- The beast is in the air in a blink: a spear thrown roughly its way still counts.
+			local t = Cast.tracks[coil.id]
+			local cam = (workspace.CurrentCamera :: Camera).CFrame
+			if t and (t.pos - cam.Position).Unit:Dot(cam.LookVector) > 0.7 then
+				body.target = coil.id
+			end
+		end
 		if name == "Dome" then
 			body.at = here(Cast.feet)
 		elseif name == "Orbital" then

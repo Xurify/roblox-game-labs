@@ -716,6 +716,20 @@ on("fx:pounce", function(ev: any)
 	local land = at(ev.pos)
 	Spark.puff("dust", t.pos + v3(0, 0.5, 0), 10, 5)
 	local mine = t.mine
+	local coil = State.coil
+	if coil and coil.id == ev.id then
+		State.coil = nil
+	else
+		coil = nil
+	end
+	if coil and coil.inside and State.side == "hunter" then
+		local gap = (v3(land.X, 0, land.Z) - v3(Cast.feet.X, 0, Cast.feet.Z)).Magnitude
+		if gap > coil.radius then
+			Sfx.play("whoosh")
+			Effects.number(Cast.feet + v3(0, 5, 0), "Clear!", Look.Bone, 40)
+			Motion.kickFov(5)
+		end
+	end
 	if mine then
 		local char = (Players.LocalPlayer :: Player).Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -733,6 +747,123 @@ on("fx:pounce", function(ev: any)
 		Spark.ring(p + v3(0, 0.6, 0), 2, 12 + t.info.stage * 3, 0.5, Look.Bone, 0.5)
 		Sfx.play("heavyHit", { at = p, range = 220 } :: any)
 		rumble(p, 0.35 + t.info.stage * 0.18, 120)
+	end)
+end)
+
+-- The coil: it sinks, its edge burns, and the ground where it will land counts down around the ring.
+local STONES = 22
+on("fx:coil", function(ev: any)
+	local rig, t = Cast.beast(ev.id)
+	if not (rig and t) then
+		return
+	end
+	local wait = tonumber(ev.value) or 1.15
+	local spot = at(ev.pos)
+	local radius = State.Config.Species[t.info.species].Abilities.Pounce.Radius
+	local coil = { id = ev.id, at = spot, radius = radius, mark = not t.mine, inside = false }
+	State.coil = coil
+	rig:act("coil")
+	Sfx.play("roar", { at = t.pos, range = 260, pitch = 0.62 } :: any)
+	Sfx.play("creak", { at = t.pos, range = 200, pitch = 0.7 } :: any)
+	Spark.puff("dust", t.pos + v3(0, 0.5, 0), 8, 4)
+	coil.inside = (v3(spot.X, 0, spot.Z) - v3(Cast.feet.X, 0, Cast.feet.Z)).Magnitude < radius
+	if coil.inside and State.side == "hunter" then
+		Sfx.play("heart")
+	end
+	local stones: { BasePart } = {}
+	for i = 1, STONES do
+		local a = i / STONES * math.pi * 2
+		local x, z = spot.X + math.cos(a) * radius, spot.Z + math.sin(a) * radius
+		local x2, z2 = spot.X + math.cos(a + 0.1) * radius, spot.Z + math.sin(a + 0.1) * radius
+		local here = v3(x, Scene.ground(x, z) + 0.25, z)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.Material = Enum.Material.Neon
+		p.Color = Look.Blood
+		p.Transparency = 0.35
+		p.Size = v3(0.55, 0.3, radius * math.pi * 2 / STONES * 0.62)
+		p.CFrame = CFrame.lookAt(here, v3(x2, Scene.ground(x2, z2) + 0.25, z2))
+		p.Parent = Spark.folder
+		stones[i] = p
+	end
+	local lit = 0
+	local held, off = false, false
+	keep(wait + 0.12, function(time: number)
+		-- A shattered crystal, a spear or a death breaks the coil early: the snapshot says so.
+		if t.info.coiled then
+			held = true
+		elseif held and not off then
+			off = true
+			if State.coil == coil then
+				State.coil = nil
+			end
+		end
+		if off or State.coil == nil then
+			for _, p in stones do
+				p.Transparency = math.min(1, p.Transparency + 0.12)
+			end
+			return
+		end
+		local want = math.min(STONES, math.floor(time / wait * STONES + 0.5))
+		while lit < want do
+			lit += 1
+			local p = stones[lit]
+			p.Color = Color3.fromHex("FF7A33")
+			p.Transparency = 0
+			p.Size += v3(0.35, 0.5, 0)
+		end
+	end, function()
+		for _, p in stones do
+			p:Destroy()
+		end
+		if State.coil == coil then
+			State.coil = nil
+		end
+	end)
+end)
+
+-- A spear in a coiled beast: the leap dies under it and it goes over on its side.
+on("fx:felled", function(ev: any)
+	if State.coil and State.coil.id == ev.id then
+		State.coil = nil
+	end
+	local rig, t = Cast.beast(ev.id)
+	if not (rig and t) then
+		return
+	end
+	local mine = ev.by == State.actorId
+	task.delay(0.13, function() -- the spear is in the air that long
+		if not t.rig then
+			return
+		end
+		rig:act("fell")
+		rig:hang(if mine then 0.16 else 0.1)
+		rig:flash(1.6)
+		local p = t.pos
+		local chest = p + v3(0, 3 + t.info.stage * 2, 0)
+		Sfx.play("crack", { at = p, range = 340 } :: any)
+		Sfx.play("thunk", { at = p, range = 260, pitch = 0.7 } :: any)
+		Spark.flash(chest, Look.Amber, 14, 60, 0.45)
+		Spark.puff("ember", chest, 50, 3)
+		Spark.puff("blood", chest, 26, 2)
+		Effects.number(chest + v3(0, 5, 0), "Brought down!", Look.Amber, if mine then 58 else 40)
+		if mine then
+			Motion.kickFov(-14)
+			Motion.shake(0.7)
+			State.emit("hitmark", "kill")
+			State.emit("broughtDown")
+		end
+		task.delay(0.5, function() -- and now the weight of it
+			local q = t.pos
+			Sfx.play("heavyHit", { at = q, range = 320, pitch = 0.8 } :: any)
+			Sfx.play("roar", { at = q, range = 260, pitch = 1.35 } :: any)
+			Spark.puff("dust", q + v3(0, 0.6, 0), 46, 11)
+			Spark.puff("leaf", q + v3(0, 2, 0), 34, 12)
+			Spark.ring(q + v3(0, 0.6, 0), 3, 20 + t.info.stage * 4, 0.6, Look.Bone, 0.45)
+			rumble(q, 0.75, 160)
+			Air.flock(q + v3(0, 22, 0))
+		end)
 	end)
 end)
 

@@ -24,6 +24,7 @@ State.actorId = ""
 State.fuel = 100
 State.cds = {} :: { [string]: { left: number, at: number, full: number } }
 State.gliding = false
+State.coil = nil :: any -- the beast is gathering itself: { id, at, radius, mark, inside }
 
 local listeners: { [string]: { (any) -> () } } = {}
 
