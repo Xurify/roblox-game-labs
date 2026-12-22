@@ -43,4 +43,4 @@
 - Never move replicated parts through a model whose parent is nil: clients get a delete and a new part, and the moulded shell is lost. `Mechs.shed` parents the Chunk to the debris folder first.
 - Rig note: `lab.py` sends arrow keys as number pad keys, so `CameraDrive` accepts both. Drivers before 08:32 on 22 Dec never aimed.
 - The Colossus is dressed in `Look.luau` (`PLATES`): the players' own armour parts at 4 to 6 times size, each hung on one block, over plain girders. A plate falls when its block is shot out.
-- Mechs that are not yours fade while they stand within 15 studs of the camera (`Rig.pose`).
+- Mechs that are not yours fade while they stand within 18 studs of the camera (`Rig.pose`).

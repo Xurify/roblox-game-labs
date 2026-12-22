@@ -559,7 +559,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		end
 		rig.pos = rc.Position
 		if rig.side ~= "own" and not rig.still then
-			local ghost = (rig.pos - eye).Magnitude < (if rig.ghost then 17 else 15)
+			local ghost = (rig.pos - eye).Magnitude < (if rig.ghost then 20 else 18)
 			if ghost ~= rig.ghost then
 				rig.ghost = ghost
 				for _, s in rig.shells do
