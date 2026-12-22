@@ -50,8 +50,9 @@ end
 
 -- Washes, contour lines and the storm wall, painted once.
 local function seaPicture(): Content?
-	local s = 0.8
-	local w, h = math.floor(W * s), math.floor(H * s)
+	-- Drawn in 0.8 units, painted at 0.6: a soft wash hides it and it is ready twice as fast.
+	local s, fine = 0.8, 0.6 / 0.8
+	local w, h = math.floor(W * 0.6), math.floor(H * 0.6)
 	local sector = { 50, 130 }
 	for _, z in Config.World.Zones :: { any } do
 		if z.sector then
@@ -60,7 +61,8 @@ local function seaPicture(): Content?
 	end
 	local calmR, galeR, wallR = squash(850), squash(1650), squash(1735)
 	local contestedR = squash(900)
-	return Paint.image(w, h, function(px, py)
+	return Paint.image(w, h, function(ix, iy)
+		local px, py = ix / fine, iy / fine
 		local x, y = px / s - CX, py / s - CY
 		local wob = (Paint.fbm(px * 0.02, py * 0.02, 5, 3) - 0.5) * 22
 		local r = math.sqrt(x * x + y * y)
@@ -102,8 +104,8 @@ local function seaPicture(): Content?
 		-- Ink where one air meets the next, and the wind-rose lines.
 		for _, edge in { calmR, R + 4 } do
 			local d = math.abs(rr - edge)
-			if d < 1.7 then
-				over(0.27, 0.15, 0.12, 0.72 * (1.7 - d) / 1.7 + 0.15)
+			if d < 2 then
+				over(0.27, 0.15, 0.12, 0.72 * (2 - d) / 2 + 0.15)
 			end
 		end
 		local ray = math.abs(((deg + 11.25) % 22.5) - 11.25) * math.rad(1) * r

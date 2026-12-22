@@ -532,8 +532,12 @@ local function dock(def: any, index: number)
 		ray.LightEmission = 0.8
 		ray.LightInfluence = 0
 		ray.Color = ColorSequence.new(C(255, 222, 156))
-		ray.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(1, 1) })
-		ray.Segments = 2
+		ray.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.74),
+			NumberSequenceKeypoint.new(0.55, 0.92),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		ray.Segments = 12
 		ray.Parent = heart
 		table.insert(movers, function(t: number)
 			local a = t * 0.35 + i * pi + index
@@ -620,7 +624,7 @@ local function haven()
 		{ Hull = 5, Rig = 5, Engine = 4, Cannons = 4, Winch = 3 },
 		1,
 		5,
-		CFrame.new(-138, 150, 40) * CFrame.Angles(0, 0.35, 0),
+		CFrame.new(-236, 138, -10) * CFrame.Angles(0, 0.8, 0),
 		0
 	)
 	moored(

@@ -243,7 +243,10 @@ function Notes.lantern(crates: number, flames: number, who: string, bonus: numbe
 	local gathered = if crates == 1
 		then "1 crate drifted to your lantern"
 		else crates .. " crates drifted to your lantern"
-	local said = if n == 0 or who == "" then gathered else who .. " left a flame"
+	local said = if n == 0 or who == ""
+		then gathered
+		elseif string.find(who, " and ") then who .. " each left a flame"
+		else who .. " left a flame"
 	local line = Look.text(f, said, 18, Art.Ink, true)
 	line.TextScaled = #said > 50
 	Look.at(line, 16, 130, W - 32, 24)

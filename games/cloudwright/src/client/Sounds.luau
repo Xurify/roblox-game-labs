@@ -603,7 +603,14 @@ function Sounds.start()
 			{ steps = "..x..x..x..x..x..x..x.xx", s = "step", octave = 1, vol = 0.3, min = 0.6 },
 		} :: { any },
 	})
+	-- From the calm air the wall only mutters now and then. Close to it, every strike is heard.
+	local lastRoll = -60
 	Env.onThunder = function(_: Vector3, away: number)
+		local t = os.clock()
+		if t - lastRoll < math.clamp((away - 350) / 45, 0, 18) then
+			return
+		end
+		lastRoll = t
 		task.delay(math.min(away / 900, 1.4), function()
 			Sfx.play("thunder", { vol = 0.8, power = math.clamp(1.1 - away / 1200, 0.2, 1) })
 		end)

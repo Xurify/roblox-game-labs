@@ -74,6 +74,8 @@ function Title.play()
 		curtain.progress(1)
 	end
 	task.wait(0.35)
+	-- The chart paints itself while the title plays.
+	task.delay(0.5, Table.warm, "chart")
 
 	local camera = workspace.CurrentCamera
 	t0 = os.clock()

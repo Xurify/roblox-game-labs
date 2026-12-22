@@ -921,7 +921,9 @@ local function useLantern(player: Player)
 			return
 		end
 		local moved = l.lit
-		local side = Ships.poseCFrame(ship):PointToWorldSpace(Vector3.new(ship.stats.length * 0.5 + 8, 9, 0))
+		-- Off the starboard bow, where the captain can watch it catch.
+		local len = math.min(ship.stats.length, 56)
+		local side = Ships.poseCFrame(ship):PointToWorldSpace(Vector3.new(len * 0.42 + 8, 10, -len * 0.55))
 		local at = World.zoneAt(side.X, side.Z)
 		local fresh = Lantern.leave(side.X, side.Y, side.Z, at.id, now)
 		profile.lantern = fresh

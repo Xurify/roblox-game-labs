@@ -44,5 +44,5 @@ See REPORT.md for what has been measured and what has not.
 
 ## Next
 1. Listen to the whole mix with ears and rebalance it. So far only the play log has been checked.
-2. Give the lantern's return news its own moment instead of a note at the top.
+2. Trigger the last unheard cues in a run: rare, reward, sum and brush.
 3. Free cannon aim. It still locks to the nearest target.
