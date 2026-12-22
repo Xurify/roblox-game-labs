@@ -374,7 +374,7 @@ function Menu.create(cb: Callbacks): any
 			v.Size = UDim2.fromOffset(w - 24, h - 86)
 			v.Position = UDim2.fromOffset(10, 12)
 			Cut.head(v, "?", math.floor(h * 0.22), P.ivory, { y = h * 0.28, w = w - 24, h = h * 0.26, align = CENTER })
-			Cut.head(c, e.item.name, 21, P.ink, { x = 12, y = h - 76, w = w - 24, h = 30 }).TextTruncate =
+			Cut.head(c, string.upper(e.item.name), 21, P.ink, { x = 12, y = h - 76, w = w - 24, h = 30 }).TextTruncate =
 				Enum.TextTruncate.AtEnd
 			Cut.typed(c, e.hint, 18, P.burgundy, { x = 12, y = h - 48, w = w - 24, h = 28 })
 		end
@@ -678,7 +678,7 @@ function Menu.create(cb: Callbacks): any
 			w.left,
 			"Leaves in "
 		)
-		Cut.head(c, w.name, 31, P.ink, { x = 24, y = 46, w = 570, h = 46 })
+		Cut.head(c, string.upper(w.name), 31, P.ink, { x = 24, y = 46, w = 570, h = 46 })
 		local bar = Cut.box(c, 380, 26, 24, 110)
 		bar.BackgroundTransparency = 0
 		bar.BackgroundColor3 = P.ink
@@ -888,7 +888,13 @@ function Menu.create(cb: Callbacks): any
 			local c = card(8 + col * 498, 6 + row * 264, 484, 248, i + 110)
 			swatch(c, 150, 214, ({ P.burgundy, P.ochre, P.teal, P.night })[(i - 1) % 4 + 1], 14, 12)
 			Cut.icon(c, ProductIcons[product.id] or "star", 88, P.ivory, 44, 70)
-			Cut.head(c, product.name, 31, P.ink, { x = 184, y = 18, w = 284, h = 88, wrap = true, top = true })
+			Cut.head(
+				c,
+				string.upper(product.name),
+				31,
+				P.ink,
+				{ x = 184, y = 18, w = 284, h = 88, wrap = true, top = true }
+			)
 			Cut.typed(c, "Studio test: no charge", 18, FADED, { x = 185, y = 108, w = 280, h = 30 })
 			if table.find(profile.purchases, product.id) then
 				Cut.stamp(c, "YOURS", 34, P.teal, 150, -6).Position = UDim2.fromOffset(200, 162)

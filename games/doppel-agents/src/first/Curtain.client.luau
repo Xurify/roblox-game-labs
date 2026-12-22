@@ -27,3 +27,9 @@ if playerGui then
 	gui.Parent = playerGui
 end
 ReplicatedFirst:RemoveDefaultLoadingScreen()
+-- The line waits for its typewriter: a fallback font would spoil the first second.
+word.TextTransparency = 1
+pcall(function()
+	game:GetService("ContentProvider"):PreloadAsync({ word })
+end)
+word.TextTransparency = 0
