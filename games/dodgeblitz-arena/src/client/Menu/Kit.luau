@@ -27,9 +27,11 @@ function K.text(
 	h: number?,
 	align: string?
 ): TextLabel
+	-- nothing in the room is set smaller than a phone or a sofa can read
+	size = math.max(size, if style == "marker" then 26 else 22)
 	return Theme.text(parent, style, text, size, color, {
 		Position = UO(x, y),
-		Size = UO(w, h or math.ceil(size * 1.3)),
+		Size = UO(w, math.max(h or 0, math.ceil(size * 1.3))),
 		TextXAlignment = (Enum.TextXAlignment :: any)[align or "Left"],
 		TextTruncate = Enum.TextTruncate.AtEnd,
 	})

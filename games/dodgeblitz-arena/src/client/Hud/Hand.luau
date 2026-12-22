@@ -163,7 +163,7 @@ function Hand.step()
 			Motion.spring(splat, { Size = UDim2.fromOffset(150, 150) }, 5, 0.4)
 			Motion.pop(slot, 2)
 		else
-			name.Text = "EMPTY HANDS"
+			name.Text = "GET A BALL"
 			name.TextColor3 = Theme.inkSoft
 			splat.ImageColor3 = Theme.paperDark
 			splat.ImageTransparency = 0.25

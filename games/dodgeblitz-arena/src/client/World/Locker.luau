@@ -189,13 +189,13 @@ function Locker.build(me: string)
 	lamp(folder, V3(2.5, 7, -2), STAND + V3(0, 3.4, 0), Theme.teal, 5, 60, false)
 	lamp(folder, V3(3, 15, 12), V3(3, 4, WALL), rgb(255, 170, 200), 2.4, 90, false)
 
-	-- your colours, hung over the lockers
-	local cloth = slab(
-		folder,
-		V3(4.6, 6.4, 0.12),
-		CFrame.new(STAND.X + 3.9, 6.3, WALL + 2.2) * CFrame.Angles(0, 0, 0.05),
-		Theme.coral
-	)
+	-- your colours, printed on a sheet and taped to the locker door beside you
+	local tilt = CFrame.new(-2.62, 5.15, WALL + 2.14) * CFrame.Angles(0, 0, 0.035)
+	slab(folder, V3(2.62, 3.62, 0.04), tilt, Theme.paper)
+	for _, c in { V3(-1.2, 1.72, 0.06), V3(1.2, 1.72, 0.06), V3(-1.2, -1.72, 0.06), V3(1.2, -1.72, 0.06) } do
+		slab(folder, V3(0.72, 0.26, 0.03), tilt * CFrame.new(c) * CFrame.Angles(0, 0, c.X * c.Y * 0.38), Theme.gold)
+	end
+	local cloth = slab(folder, V3(2.3, 3.2, 0.03), tilt * CFrame.new(0, 0, 0.03), Theme.coral)
 	flag = Theme.make("SurfaceGui", {
 		Face = Enum.NormalId.Back,
 		CanvasSize = Vector2.new(368, 512),

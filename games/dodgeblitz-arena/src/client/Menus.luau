@@ -47,6 +47,7 @@ local layer: ScreenGui
 local root: Frame
 local poster: ImageLabel
 local body: ScrollingFrame
+local fade: Frame
 local headBrush: ImageLabel
 local headText: TextLabel
 local sparksText: TextLabel
@@ -310,7 +311,7 @@ end
 local function fill(first: boolean)
 	levelText.Text = tostring(snap.level)
 	setXp(snap.levelInto / math.max(1, snap.levelNeed))
-	nextText.Text = if snap.nextUnlock then `next: {snap.nextUnlock.name}` else "every unlock earned"
+	nextText.Text = if snap.nextUnlock then `Next: {snap.nextUnlock.name}` else "Every unlock earned"
 	if first then
 		sparksText.Text = K.comma(snap.sparks)
 	elseif snap.sparks ~= shownSparks then
@@ -605,7 +606,7 @@ function Menus.init(_: any)
 	local lv = K.text(id, "big", "LEVEL", 26, Theme.paper, 128, 6, 200, 34)
 	Theme.stroke(lv, Theme.ink, 4, true)
 	setXp = K.bar(id, 128, 42, 220, 26, Theme.gold, 0)
-	nextText = K.text(id, "marker", "", 20, Theme.paper, 128, 72, 330, 28)
+	nextText = K.text(id, "bold", "", 24, Theme.paper, 130, 72, 420, 34)
 	Theme.stroke(nextText, Theme.ink, 3, true)
 	local purse = Theme.panel(id, Theme.slant(Theme.ink), UO(190, 56), UO(0, 116))
 	local coin = Theme.icon(purse, "star", 28, Theme.gold)
@@ -636,13 +637,47 @@ function Menus.init(_: any)
 		BorderSizePixel = 0,
 		Position = UO(20, 100),
 		Size = UDim2.new(1, -36, 1, -132),
-		ScrollBarThickness = 8,
+		ScrollBarThickness = 14,
 		ScrollBarImageColor3 = Theme.coral,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ElasticBehavior = Enum.ElasticBehavior.WhenScrollable,
 		Selectable = false,
 		Parent = poster,
 	})
+
+	-- more below: the paper fades out and an arrow says so
+	fade = Theme.make("Frame", {
+		Name = "Fade",
+		AnchorPoint = V2(0, 1),
+		Position = UDim2.new(0, 14, 1, -14),
+		Size = UDim2.new(1, -50, 0, 120),
+		BackgroundColor3 = Theme.paperDark,
+		BorderSizePixel = 0,
+		ZIndex = 20,
+		Active = false,
+		Parent = poster,
+	})
+	Theme.make("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.6, 0.12),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
+		Parent = fade,
+	})
+	local more = Theme.panel(fade, Theme.slant(Theme.ink), UO(150, 46), UDim2.new(0.5, 0, 1, -8))
+	more.AnchorPoint = V2(0.5, 1)
+	more.ZIndex = 21
+	Theme.text(more, "big", "MORE", 24, Theme.gold, { Size = UDim2.new(1, 0, 1, -4), ZIndex = 22 })
+	local function below()
+		local left = body.AbsoluteCanvasSize.Y - body.AbsoluteWindowSize.Y - body.CanvasPosition.Y
+		fade.Visible = left > 24
+	end
+	for _, prop in { "CanvasPosition", "AbsoluteCanvasSize", "AbsoluteWindowSize" } do
+		body:GetPropertyChangedSignal(prop):Connect(below)
+	end
+	below()
 
 	local strip = Theme.make("Frame", {
 		Name = "Tabs",

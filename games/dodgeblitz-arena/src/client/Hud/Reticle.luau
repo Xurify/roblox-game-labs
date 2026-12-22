@@ -2,6 +2,7 @@
 -- Centre: a small crosshair that grows a ring of slanted ticks while you charge,
 -- and the closing ring that says when to catch.
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local UserInputService = game:GetService("UserInputService")
 
 local Client = script.Parent.Parent :: Instance
@@ -143,6 +144,94 @@ local function stepLock(live: boolean, holding: boolean, hot: boolean)
 	end
 end
 
+local grab: Frame -- gold brackets round the ball worth running for
+local grabTag: ImageLabel
+local grabBall: BasePart? = nil
+local grabSize = 120
+
+local function buildGrab(layer: ScreenGui)
+	grab = Theme.make("Frame", {
+		Name = "Grab",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Visible = false,
+		Parent = layer,
+	})
+	for _, c in CORNERS do
+		local x, y = c[1], c[2]
+		for pass = 1, 2 do
+			local w = if pass == 1 then 12 else 6
+			local pad = if pass == 1 then 0 else 3
+			for turn = 0, 1 do
+				Theme.make("Frame", {
+					AnchorPoint = Vector2.new(x, y),
+					Position = UDim2.new(x, if x == 0 then pad else -pad, y, if y == 0 then pad else -pad),
+					Size = if turn == 0 then UDim2.fromOffset(24 - pad * 2, w) else UDim2.fromOffset(w, 24 - pad * 2),
+					BackgroundColor3 = if pass == 1 then Theme.ink else Theme.gold,
+					BorderSizePixel = 0,
+					ZIndex = pass,
+					Parent = grab,
+				})
+			end
+		end
+	end
+	grabTag = Theme.panel(grab, Theme.slant(Theme.gold, Theme.ink), UDim2.fromOffset(104, 44), UDim2.new(0.5, 0, 0, -8))
+	grabTag.AnchorPoint = Vector2.new(0.5, 1)
+	Theme.text(grabTag, "big", "GRAB", 24, Theme.ink, { Size = UDim2.new(1, 0, 1, -4) })
+end
+
+-- The nearest ball lying loose on your own half; the far half only counts when it is right at the line.
+local function nearestBall(from: Vector3): BasePart?
+	local best: BasePart? = nil
+	local bestCost = math.huge
+	for _, b in CollectionService:GetTagged("Ball") do
+		if b:IsA("BasePart") and b:GetAttribute("State") == "loose" then
+			local d = b.Position - from
+			local cost = d.Magnitude
+			local over = b.Position.X * (if from.X < 0 then 1 else -1)
+			if math.abs(b.Position.X) < 60 and over > 0 then
+				cost += over * 3
+			end
+			if b == grabBall then
+				cost -= 5
+			end
+			if cost < bestCost and math.abs(d.Y) < 12 then
+				best, bestCost = b, cost
+			end
+		end
+	end
+	return if bestCost < 90 then best else nil
+end
+
+local function stepGrab(live: boolean, holding: boolean, ko: boolean)
+	local cam = workspace.CurrentCamera
+	local chest = Athlete.chestOf(Fx.me)
+	local ball = if live and not holding and not ko and chest then nearestBall(chest.Position) else nil
+	if ball ~= grabBall then
+		grabBall = ball
+		grabSize = 220
+	end
+
+	-- a ball on its way to you matters more than one on the floor
+	grab.Visible = ball ~= nil and cam ~= nil and Fx.incomingId == nil
+	if not ball or not cam or not grab.Visible then
+		return
+	end
+	local view = cam.ViewportSize
+	local p = cam:WorldToViewportPoint(ball.Position)
+	local behind = p.Z < 0
+	local m = view.Y * 0.13
+	local x: number = math.clamp(if behind then view.X - p.X else p.X, m, view.X - m)
+	local y: number = math.clamp(if behind then view.Y else p.Y, m * 1.4, view.Y - m)
+	local want =
+		math.clamp(3.6 / math.max(p.Z, 1) / math.tan(math.rad(cam.FieldOfView / 2)) * view.Y / 2, 54, view.Y * 0.2)
+	grabSize += (want - grabSize) * 0.2
+	local beat = 1 + math.abs(math.sin(os.clock() * 4.4)) * 0.1
+	grab.Position = UDim2.fromOffset(x, y)
+	grab.Size = UDim2.fromOffset(grabSize * beat, grabSize * beat)
+	grabTag.Position = UDim2.new(0.5, 0, 0, -6 - (beat - 1) * 90)
+end
+
 -- The brackets snap when your ball lands.
 function Reticle.hit()
 	local s = lock:FindFirstChildOfClass("UIScale")
@@ -204,6 +293,7 @@ function Reticle.init(layer: ScreenGui)
 	Theme.stroke(lobLabel, Theme.ink, 3, true)
 
 	buildLock(layer)
+	buildGrab(layer)
 	ringRoot = Theme.make("Frame", {
 		Name = "Incoming",
 		BackgroundTransparency = 1,
@@ -252,6 +342,7 @@ function Reticle.step()
 	local holding = c ~= nil and (c:GetAttribute("Holding") or "") ~= ""
 	root.Visible = live == true
 	stepLock(live, holding, c ~= nil and c:GetAttribute("Heated") == true)
+	stepGrab(live, holding, c ~= nil and c:GetAttribute("KO") == true)
 	if live then
 		local k = Controls.charge
 		local hot = c ~= nil and c:GetAttribute("Heated") == true
