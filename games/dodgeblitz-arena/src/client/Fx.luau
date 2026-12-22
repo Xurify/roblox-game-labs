@@ -583,7 +583,6 @@ function ON.catch(d)
 		Fx.incomingId = nil
 		if d.perfect then
 			Fx.stats.perfects += 1
-			sprite(pos, "star", Theme.gold, 8, 0.6, 1.25, 60)
 			Fx.hitstop(0.09)
 			Fx.slowmo(0.55)
 			Motion.kickFov(-16)

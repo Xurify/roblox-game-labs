@@ -15,6 +15,7 @@ Athlete.charging = false
 Athlete.aim = nil :: Vector3?
 
 local V3 = Vector3.new
+local RIVAL = 1.28
 local PIECES = {
 	"hips",
 	"torso",
@@ -43,6 +44,7 @@ export type Puppet = {
 	parts: { [string]: BasePart },
 	offsets: { [string]: Vector3 },
 	look: string,
+	big: number,
 	building: boolean,
 	head: number,
 	skin: Color3,
@@ -227,12 +229,15 @@ local function dress(p: Puppet, team: string, outfit: Color3?)
 			if t then
 				local old = p.parts[slot]
 				local c = t:Clone()
+				if p.big ~= 1 then
+					c.Size = t.Size * p.big
+				end
 				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
 				c.CFrame = if old then old.CFrame else CFrame.new(0, -400, 0)
 				c.Name = slot
 				c.Parent = p.folder
 				p.parts[slot] = c
-				p.offsets[slot] = t:GetAttribute("Offset") :: Vector3
+				p.offsets[slot] = (t:GetAttribute("Offset") :: Vector3) * p.big
 				if old then
 					old:Destroy()
 				end
@@ -279,6 +284,7 @@ local function newPuppet(id: string, parent: Instance): Puppet
 		flame = nil,
 		plates = {},
 		flash = 0,
+		big = 1,
 		team = "",
 		cheerUntil = 0,
 	}
@@ -565,6 +571,10 @@ local function pose(
 		local part = p.parts[slot]
 		if part then
 			table.insert(moves, part)
+			if p.big ~= 1 then
+				local at = base.Position
+				cf = cf.Rotation + at + (cf.Position - at) * p.big
+			end
 			table.insert(cfs, cf * CFrame.new(p.offsets[slot] or ZERO))
 		end
 	end
@@ -597,6 +607,11 @@ local function pose(
 		put("shoe" .. k, CFrame.new(foot) * base.Rotation * CFrame.Angles(-pitch, -side * 0.16, 0))
 	end
 	p.chest = torso * CFrame.new(0, 1.2, 0)
+	if p.big ~= 1 then
+		local at = base.Position
+		p.chest = p.chest.Rotation + at + (p.chest.Position - at) * p.big
+		p.hand = p.hand.Rotation + at + (p.hand.Position - at) * p.big
+	end
 end
 
 -- Tracking the server's fighters ---------------------------------------------------------------------
@@ -668,8 +683,8 @@ function Athlete.init()
 	rivals.Parent = stage
 	Theme.make("Highlight", {
 		FillTransparency = 1,
-		OutlineColor = Color3.fromRGB(120, 255, 240),
-		OutlineTransparency = 0.1,
+		OutlineColor = Theme.ink,
+		OutlineTransparency = 0.25,
 		DepthMode = Enum.HighlightDepthMode.Occluded,
 		Adornee = rivals,
 		Parent = stage,
@@ -743,13 +758,15 @@ function Athlete.step(dt: number, clock: number)
 		local team = tostring(get("Team") or "")
 		local drawTeam = if inMatch then team else "hub"
 		local outfit = get("Outfit") :: Color3?
-		local look = drawTeam .. (if outfit then outfit:ToHex() else "")
+		local rival = inMatch and model ~= me and myTeam ~= nil and team ~= myTeam
+		local look = drawTeam .. (if outfit then outfit:ToHex() else "") .. (if rival then "+" else "")
 		if look ~= p.look and not p.building then
 			p.look = look
 			p.team = drawTeam
+			-- rivals are drawn a quarter larger so a throw across the court still has a face to aim at
+			p.big = if rival then RIVAL else 1
 			dress(p, drawTeam, outfit)
 		end
-		local rival = inMatch and model ~= me and myTeam ~= nil and team ~= myTeam
 		local want = if rival then rivals else friends
 		if p.folder.Parent ~= want then
 			p.folder.Parent = want

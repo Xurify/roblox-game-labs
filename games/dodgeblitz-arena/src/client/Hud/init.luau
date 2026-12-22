@@ -57,6 +57,7 @@ function Hud.init()
 	Fx.onHit = Reticle.hit
 	Fx.onPerfect = function()
 		Callout.edge(Theme.gold, 1, 0.9)
+		Callout.rays(Theme.paper, 0.8)
 		Reticle.caught()
 	end
 	Fx.onLesson = function(stage)

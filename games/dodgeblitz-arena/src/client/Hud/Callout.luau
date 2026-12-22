@@ -18,13 +18,15 @@ local token = 0
 local flash: ImageLabel
 local vignette: ImageLabel
 local backLabel: TextLabel
+local strip: ImageLabel
+local lines: ImageLabel
 
 function Callout.init(layer: ScreenGui, full: ScreenGui)
 	root = Theme.make("Frame", {
 		Name = "Callout",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.27),
+		Position = UDim2.fromScale(0.5, 0.25),
 		Size = UDim2.fromOffset(1100, 200),
 		Rotation = -4,
 		Visible = false,
@@ -45,11 +47,12 @@ function Callout.init(layer: ScreenGui, full: ScreenGui)
 		Size = UDim2.fromScale(1, 0.7),
 	})
 	Theme.stroke(word, Theme.ink, 5, true)
+	strip = Theme.panel(root, Theme.brush(Theme.ink, 5), UDim2.fromOffset(400, 54), UDim2.fromScale(0.54, 0.86))
+	strip.AnchorPoint = Vector2.new(0.5, 0.5)
 	sub = Theme.text(root, "marker", "", 34, Theme.paper, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.54, 0.86),
 	})
-	Theme.stroke(sub, Theme.ink, 4, true)
 	vignette = Theme.make("ImageLabel", {
 		Name = "Edge",
 		BackgroundTransparency = 1,
@@ -59,6 +62,9 @@ function Callout.init(layer: ScreenGui, full: ScreenGui)
 		Parent = full,
 	})
 	Images.apply(vignette, "vignette")
+	lines = vignette:Clone()
+	lines.Parent = full
+	Images.apply(lines, "speed")
 	flash = vignette:Clone()
 	flash.Parent = full
 	Images.apply(flash, "vignette")
@@ -83,7 +89,7 @@ function Callout.say(text: string, color: Color3, subText: string?, size: number
 	local pale = color == Theme.paper
 	brush.ImageColor3 = if pale then Theme.ink else color
 	sub.Text = subText or ""
-	local w = math.clamp(#text * 78 * k + 130, 300, 1080)
+	local w = math.clamp(#text * 60 * k + 120, 260, 1080)
 	brush.Size = UDim2.fromOffset(w * 0.3, 132 * k)
 	Motion.spring(brush, { Size = UDim2.fromOffset(w, 132 * k) }, 6.5, 0.6)
 	local s = Motion.scaleOf(word)
@@ -99,12 +105,17 @@ function Callout.say(text: string, color: Color3, subText: string?, size: number
 		end
 	end
 	brush.ImageTransparency = 0
+	strip.Visible = subText ~= nil
+	strip.ImageTransparency = 0
+	strip.Size = UDim2.fromOffset(60, 54)
+	Motion.spring(strip, { Size = UDim2.fromOffset(#(subText or "") * 21 + 70, 54) }, 5, 0.6)
 	sub.Position = UDim2.fromScale(0.7, 0.86)
-	Motion.spring(sub, { Position = UDim2.fromScale(0.53, 0.86) }, 4, 0.6)
+	Motion.spring(sub, { Position = UDim2.fromScale(0.54, 0.86) }, 4, 0.6)
 	task.delay(0.75 + 0.45 * k + (if subText then 0.35 else 0), function()
 		if token ~= mine then
 			return
 		end
+		Motion.tween(strip, 0.15, { ImageTransparency = 1 })
 		Motion.tween(brush, 0.18, { ImageTransparency = 1, Size = UDim2.fromOffset(w * 1.1, 60) })
 		for _, o in { word, echo, sub } do
 			Motion.tween(o, 0.15, { TextTransparency = 1 })
@@ -119,6 +130,16 @@ function Callout.say(text: string, color: Color3, subText: string?, size: number
 			end
 		end)
 	end)
+end
+
+-- Comic speed lines round the edge of the picture.
+function Callout.rays(color: Color3, seconds: number)
+	lines.ImageColor3 = color
+	lines.ImageTransparency = 0.15
+	lines.AnchorPoint = Vector2.new(0.5, 0.5)
+	lines.Position = UDim2.fromScale(0.5, 0.5)
+	lines.Size = UDim2.fromScale(1.05, 1.05)
+	Motion.tween(lines, seconds, { ImageTransparency = 1, Size = UDim2.fromScale(1.5, 1.5) })
 end
 
 function Callout.edge(color: Color3, strength: number, seconds: number)
