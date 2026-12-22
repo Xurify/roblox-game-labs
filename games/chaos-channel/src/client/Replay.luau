@@ -24,6 +24,7 @@ local off, scale = UDim2.fromOffset, UDim2.fromScale
 local KEEP = 2.4 -- seconds of tape
 local LEAD = 0.95 -- how long before the hit the clip starts
 local TAIL = 0.7 -- how long after it
+local JUMP = 60 -- studs; further than this in one clip is a teleport, not a fall
 
 type Mark = { cf: CFrame, speed: number }
 type Frames = { { t: number, who: { [Model]: Mark } } }
@@ -75,12 +76,22 @@ function Replay.knockout(d: any)
 	if not victim or not looks[victim] then
 		return
 	end
+	-- The loser is sent back to the lot at once, and that can reach us before this call does:
+	-- the hit happened where they stood before the jump.
 	local stand: CFrame? = nil
+	local now = os.clock()
 	for i = #tape, 1, -1 do
+		if stand and now - tape[i].t > 1 then
+			break
+		end
 		local m = tape[i].who[victim]
 		if m then
-			stand = m.cf
-			break
+			if not stand then
+				stand = m.cf
+			elseif (m.cf.Position - stand.Position).Magnitude > JUMP then
+				stand = m.cf
+				break
+			end
 		end
 	end
 	if not stand then
@@ -122,7 +133,7 @@ local function sample(c: Clip, who: Model, t: number): Mark?
 	local a: Mark?, b: Mark?, ta, tb = nil, nil, 0, 0
 	for _, f in c.frames do
 		local m = f.who[who]
-		if m then
+		if m and (m.cf.Position - c.stand.Position).Magnitude < JUMP * 2 then
 			if f.t - c.at <= t then
 				a, ta = m, f.t - c.at
 			else
