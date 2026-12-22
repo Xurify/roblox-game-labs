@@ -17,7 +17,6 @@ export type Ship = {
 	name: string,
 	model: Model,
 	deck: Part,
-	look: Folder,
 	align: AlignPosition,
 	orient: AlignOrientation,
 	state: { x: number, z: number, heading: number, speed: number },
@@ -36,6 +35,8 @@ export type Ship = {
 	dock: any?,
 	alive: boolean,
 	sinking: number?,
+	fallSide: number,
+	lastHitSide: number,
 	setHp: (number) -> (),
 	hull: number,
 	maxHull: number,
@@ -44,13 +45,10 @@ export type Ship = {
 	roll: number,
 	width: number,
 	length: number,
-	lookKey: string,
 	cannonTips: { Attachment },
 	helmPrompt: ProximityPrompt?,
 	sector: string?,
 	onSunk: ((Ship, Player?) -> ())?,
-	tag: BillboardGui,
-	label: TextLabel?,
 }
 
 local ships: { [number]: Ship } = {}
@@ -59,7 +57,7 @@ local serial = 0
 Ships.onHelm = nil :: ((Player, Ship) -> ())?
 
 local DIMS: { [string]: { w: number, l: number, legs: number, sails: number } } = {
-	corsair = { w = 18, l = 40, legs = 4, sails = 1 },
+	corsair = { w = 18, l = 40, legs = 6, sails = 1 },
 	raider = { w = 12, l = 28, legs = 4, sails = 1 },
 	escort = { w = 14, l = 32, legs = 6, sails = 2 },
 	caravan = { w = 24, l = 56, legs = 8, sails = 2 },
@@ -67,35 +65,6 @@ local DIMS: { [string]: { w: number, l: number, legs: number, sails: number } } 
 
 local function c3(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-end
-
-local function decor(
-	folder: Instance,
-	deck: Part,
-	size: Vector3,
-	offset: CFrame,
-	color: Color3,
-	mat: Enum.Material,
-	shape: Enum.PartType?
-): Part
-	local p = Build.part({
-		Name = "Decor",
-		Size = size,
-		CFrame = deck.CFrame * offset,
-		Color = color,
-		Material = mat,
-		Anchored = false,
-		CanCollide = false,
-		CanTouch = false,
-		Massless = true,
-		CollisionGroup = "Ships",
-	})
-	if shape then
-		p.Shape = shape
-	end
-	p.Parent = folder
-	Build.weld(deck, p)
-	return p
 end
 
 local function solid(
@@ -117,6 +86,7 @@ local function solid(
 		CanTouch = false,
 		Massless = true,
 		CollisionGroup = "Ships",
+		Transparency = 1,
 	})
 	p.Parent = model
 	Build.weld(deck, p)
@@ -132,218 +102,48 @@ function Ships.sailColor(sailId: string?): Color3
 	return Color3.fromRGB(236, 226, 200)
 end
 
--- (Re)build the cosmetic layer: masts, sails, legs, cannons, hold crates, trinkets.
+-- Publish what this walker wears. The clients sculpt hull, sails, legs and guns from these attributes;
+-- the server only keeps the deck, its rails and the muzzle points.
 function Ships.dress(ship: Ship, tiers: { [string]: number }, sailId: string?, extras: { [string]: boolean }?)
-	local key = string.format(
-		"%d-%d-%d-%d-%s-%s",
-		tiers.sails or 1,
-		tiers.legs or 1,
-		tiers.cannons or 1,
-		tiers.hold or 1,
-		sailId or "",
-		if extras then (if extras.fig_bone then "f" else "") .. (if extras.lantern_gilded then "l" else "") else ""
-	)
-	if key == ship.lookKey then
+	local m = ship.model
+	m:SetAttribute("Sails", tiers.sails or 1)
+	m:SetAttribute("Legs", tiers.legs or 1)
+	m:SetAttribute("HullTier", tiers.hull or 1)
+	m:SetAttribute("Cannons", tiers.cannons or 1)
+	m:SetAttribute("Harpoon", tiers.harpoon or 1)
+	m:SetAttribute("Hold", tiers.hold or 1)
+	m:SetAttribute("SailId", sailId or "sail_canvas")
+	m:SetAttribute("BoneProw", extras ~= nil and extras.fig_bone == true)
+	m:SetAttribute("Gilded", extras ~= nil and extras.lantern_gilded == true)
+	local guns = 2 + (if ship.stats then ship.stats.barrels or 1 else 1)
+	if guns == #ship.cannonTips / 2 then
 		return
 	end
-	ship.lookKey = key
-	ship.look:ClearAllChildren()
+	for _, tip in ship.cannonTips do
+		tip:Destroy()
+	end
 	ship.cannonTips = {}
-	local deck = ship.deck
-	local w, l = ship.width, ship.length
-	local look = ship.look
-	local wood = c3(Ctx.Config.Colors.wood)
-	local dark = c3(Ctx.Config.Colors.darkWood)
-	local brass = c3(Ctx.Config.Colors.brass)
-	local raider = ship.team == "raider"
-	local hullColor = if raider
-		then Color3.fromRGB(60, 40, 36)
-		elseif ship.kind == "caravan" then c3(Ctx.Config.Colors.caravan)
-		else wood
-	-- hull body under the deck and a pointed bow
-	decor(look, deck, Vector3.new(w - 2, 4, l - 4), CFrame.new(0, -2.5, 1), hullColor, Enum.Material.WoodPlanks)
-	local bow = Build.wedge({
-		Name = "Bow",
-		Size = Vector3.new(w - 2, 5, 8),
-		CFrame = deck.CFrame
-			* CFrame.new(0, -2, -l / 2 - 3)
-			* CFrame.Angles(0, math.pi, 0)
-			* CFrame.Angles(math.pi, 0, 0),
-		Color = hullColor,
-		Material = Enum.Material.WoodPlanks,
-		Anchored = false,
-		CanCollide = false,
-		Massless = true,
-		CollisionGroup = "Ships",
-	})
-	bow.Parent = look
-	Build.weld(deck, bow)
-	decor(look, deck, Vector3.new(2, 1.4, l + 6), CFrame.new(0, -4.8, -2), dark, Enum.Material.Wood)
-	-- masts and sails: more masts as the Sails module grows
-	local sailTier = tiers.sails or 1
-	local masts = if sailTier >= 10 then 3 elseif sailTier >= 5 then 2 else 1
-	if ship.kind == "caravan" then
-		masts = 2
-	end
-	local sailColor = Ships.sailColor(sailId)
-	if raider then
-		sailColor = Color3.fromRGB(110, 28, 24)
-	end
-	local mastH = 20 + sailTier * 0.8
-	for m = 1, masts do
-		local z = (m - (masts + 1) / 2) * (l / (masts + 0.6))
-		decor(look, deck, Vector3.new(1.3, mastH, 1.3), CFrame.new(0, mastH / 2, z), dark, Enum.Material.Wood)
-		decor(look, deck, Vector3.new(w * 0.9, 0.8, 0.8), CFrame.new(0, mastH * 0.9, z), dark, Enum.Material.Wood)
-		local sail = decor(
-			look,
-			deck,
-			Vector3.new(w * 0.82, mastH * 0.62, 0.3),
-			CFrame.new(0, mastH * 0.56, z - 0.6) * CFrame.Angles(math.rad(-6), 0, 0),
-			sailColor,
-			Enum.Material.Fabric
-		)
-		sail.Name = "Sail"
-		if raider then
-			-- tattered jib
-			decor(
-				look,
-				deck,
-				Vector3.new(0.3, mastH * 0.4, l * 0.3),
-				CFrame.new(0, mastH * 0.35, z - l * 0.18),
-				sailColor,
-				Enum.Material.Fabric
-			)
-		end
-		local flag = decor(
-			look,
-			deck,
-			Vector3.new(0.2, 2, 4),
-			CFrame.new(0, mastH + 1, z + 2),
-			if raider then Color3.fromRGB(20, 20, 20) else brass,
-			Enum.Material.Fabric
-		)
-		flag.Name = "Flag"
-	end
-	-- legs: Motor6D-jointed struts the clients swing into a stride
-	local legCount = DIMS[ship.kind].legs
-	if ship.kind == "corsair" then
-		legCount = if (tiers.legs or 1) >= 11 then 8 elseif (tiers.legs or 1) >= 6 then 6 else 4
-	end
-	local pairs_ = legCount / 2
-	for i = 1, pairs_ do
-		local z = (i - (pairs_ + 1) / 2) * (l * 0.7 / math.max(1, pairs_ - 1 + 0.001))
-		if pairs_ == 1 then
-			z = 0
-		end
-		for _, side in { -1, 1 } do
-			local leg = Build.part({
-				Name = "Leg",
-				Size = Vector3.new(1.3, 8.5, 1.3),
-				CFrame = deck.CFrame,
-				Color = if raider then Color3.fromRGB(50, 40, 40) else brass,
-				Material = Enum.Material.Metal,
-				Anchored = false,
-				CanCollide = false,
-				CanTouch = false,
-				Massless = true,
-				CollisionGroup = "Ships",
-			})
-			leg.Parent = look
-			local m6 = Instance.new("Motor6D")
-			m6.Name = "Stride"
-			m6.Part0 = deck
-			m6.Part1 = leg
-			m6.C0 = CFrame.new(side * (w / 2 - 2), -0.5, z) * CFrame.Angles(0, 0, side * 0.32)
-			m6.C1 = CFrame.new(0, 4.2, 0)
-			m6:SetAttribute("Phase", (i + (if side > 0 then 0.5 else 0)) * math.pi)
-			m6.Parent = leg
-			local foot = Build.part({
-				Name = "Foot",
-				Size = Vector3.new(2.4, 0.8, 3),
-				CFrame = leg.CFrame * CFrame.new(0, -4.4, 0),
-				Color = dark,
-				Material = Enum.Material.Metal,
-				Anchored = false,
-				CanCollide = false,
-				CanTouch = false,
-				Massless = true,
-				CollisionGroup = "Ships",
-			})
-			foot.Parent = look
-			-- foot follows its leg through the motor (weld to leg, not deck)
-			local fw = Instance.new("WeldConstraint")
-			fw.Part0 = leg
-			fw.Part1 = foot
-			fw.Parent = foot
-		end
-	end
-	-- cannons on the bow quarters
-	local barrels = if ship.stats then ship.stats.barrels else 1
-	for b = 1, barrels do
-		local side = if b % 2 == 1 then -1 else 1
-		local row = math.floor((b - 1) / 2)
-		local cf = CFrame.new(side * (w / 2 - 2.5), 1.6, -l / 2 + 6 + row * 5)
-		decor(look, deck, Vector3.new(2.4, 1.2, 2.4), cf * CFrame.new(0, -0.6, 0), dark, Enum.Material.Wood)
-		local barrel = decor(
-			look,
-			deck,
-			Vector3.new(5, 1.3, 1.3),
-			cf * CFrame.new(0, 0.4, -1.5) * CFrame.Angles(0, math.rad(90), 0),
-			if raider then Color3.fromRGB(40, 40, 44) else brass,
-			Enum.Material.Metal,
-			Enum.PartType.Cylinder
-		)
-		local tip = Instance.new("Attachment")
-		tip.Name = "Muzzle"
-		tip.Position = Vector3.new(2.6, 0, 0)
-		tip.Parent = barrel
-		table.insert(ship.cannonTips, tip)
-	end
-	-- cargo crates in the hold show the Hold tier
-	local crates = math.min(8, 1 + math.floor((tiers.hold or 1) / 2))
-	for c = 1, crates do
-		local cx = ((c - 1) % 4 - 1.5) * 2.4
-		local cz = 4 + math.floor((c - 1) / 4) * 2.4
-		decor(
-			look,
-			deck,
-			Vector3.new(2, 2, 2),
-			CFrame.new(cx, 1.5, cz),
-			Color3.fromRGB(150, 110, 60),
-			Enum.Material.WoodPlanks
-		)
-	end
-	if extras and extras.fig_bone then
-		decor(
-			look,
-			deck,
-			Vector3.new(2, 2, 6),
-			CFrame.new(0, 1, -l / 2 - 6) * CFrame.Angles(math.rad(-20), 0, 0),
-			Color3.fromRGB(235, 228, 210),
-			Enum.Material.Marble
-		)
-	end
-	local lanternColor = if extras and extras.lantern_gilded
-		then Color3.fromRGB(255, 200, 90)
-		else Color3.fromRGB(255, 150, 70)
+	m:SetAttribute("Guns", guns)
 	for _, side in { -1, 1 } do
-		local lamp = decor(
-			look,
-			deck,
-			Vector3.new(1, 1.4, 1),
-			CFrame.new(side * (w / 2 - 0.5), 4, l / 2 - 2),
-			lanternColor,
-			Enum.Material.Neon
-		)
-		Build.light(lamp, lanternColor, 16, 1.2)
+		for i = 1, guns do
+			local tip = Instance.new("Attachment")
+			tip.Name = "Muzzle"
+			tip.Position = Vector3.new(side * (ship.width / 2 + 3), 2.6, Ships.gunZ(ship.length, guns, i))
+			tip.Parent = ship.deck
+			table.insert(ship.cannonTips, tip)
+		end
 	end
+end
+
+function Ships.gunZ(length: number, guns: number, i: number): number
+	return (i - (guns + 1) / 2) * math.min(5.4, length * 0.6 / guns) - 2
 end
 
 local function buildHull(ship: Ship)
 	local deck = ship.deck
 	local w, l = ship.width, ship.length
-	local rail = c3(Ctx.Config.Colors.darkWood)
-	local mat = Enum.Material.Wood
+	local rail = Color3.fromRGB(128, 70, 60)
+	local mat = Enum.Material.SmoothPlastic
 	-- side rails, bow rail, and a stern rail with a boarding gate in the middle
 	solid(ship.model, deck, Vector3.new(1, 3, l), CFrame.new(-w / 2 + 0.5, 2, 0), rail, mat)
 	solid(ship.model, deck, Vector3.new(1, 3, l), CFrame.new(w / 2 - 0.5, 2, 0), rail, mat)
@@ -355,17 +155,6 @@ local function buildHull(ship: Ship)
 	-- quarterdeck helm
 	if ship.kind == "corsair" then
 		local post = solid(ship.model, deck, Vector3.new(1.2, 3.4, 1.2), CFrame.new(0, 2.2, l / 2 - 7), rail, mat)
-		local wheel = decor(
-			ship.model,
-			deck,
-			Vector3.new(0.5, 4.4, 4.4),
-			CFrame.new(0, 4.2, l / 2 - 7.8),
-			c3(Ctx.Config.Colors.brass),
-			Enum.Material.Metal,
-			Enum.PartType.Cylinder
-		)
-		wheel.Name = "Wheel"
-		wheel.CFrame = deck.CFrame * CFrame.new(0, 4.2, l / 2 - 7.8) * CFrame.Angles(0, math.rad(90), 0)
 		local prompt = Build.prompt(post, "Take Helm", "Helm", 0, 10)
 		prompt.Triggered:Connect(function(player: Player)
 			local cb = Ships.onHelm
@@ -387,7 +176,7 @@ function Ships.spawn(kind: string, name: string, cf: CFrame, stats: any, team: s
 		Size = Vector3.new(dims.w, 1, dims.l),
 		CFrame = cf,
 		Color = Color3.fromRGB(176, 128, 82),
-		Material = Enum.Material.WoodPlanks,
+		Transparency = 1,
 		Anchored = false,
 		CanCollide = true,
 		CollisionGroup = "Ships",
@@ -395,9 +184,6 @@ function Ships.spawn(kind: string, name: string, cf: CFrame, stats: any, team: s
 	})
 	deck.Parent = model
 	model.PrimaryPart = deck
-	local look = Instance.new("Folder")
-	look.Name = "Look"
-	look.Parent = model
 	local att = Instance.new("Attachment")
 	att.Name = "Drive"
 	att.Parent = deck
@@ -417,11 +203,17 @@ function Ships.spawn(kind: string, name: string, cf: CFrame, stats: any, team: s
 	orient.Responsiveness = 45
 	orient.CFrame = cf.Rotation
 	orient.Parent = deck
-	local color = if team == "raider"
-		then c3(Ctx.Config.Colors.bad)
-		elseif kind == "caravan" then Color3.fromRGB(255, 210, 90)
-		else Color3.fromRGB(110, 220, 120)
-	local tag, setHp = Build.healthTag(deck, name, 26, color, 220)
+	local lastHp = -1
+	local function setHp(frac: number)
+		local f = math.floor(math.clamp(frac, 0, 1) * 250 + 0.5) / 250
+		if f ~= lastHp then
+			lastHp = f
+			model:SetAttribute("Hp", f)
+		end
+	end
+	setHp(1)
+	model:SetAttribute("Kind", kind)
+	model:SetAttribute("Title", name)
 	local look_ = cf.LookVector
 	local ship: Ship = {
 		id = serial,
@@ -429,7 +221,6 @@ function Ships.spawn(kind: string, name: string, cf: CFrame, stats: any, team: s
 		name = name,
 		model = model,
 		deck = deck,
-		look = look,
 		align = align,
 		orient = orient,
 		state = { x = cf.Position.X, z = cf.Position.Z, heading = math.atan2(look_.X, look_.Z), speed = 0 },
@@ -448,6 +239,8 @@ function Ships.spawn(kind: string, name: string, cf: CFrame, stats: any, team: s
 		dock = nil,
 		alive = true,
 		sinking = nil,
+		fallSide = 1,
+		lastHitSide = 0,
 		setHp = setHp,
 		hull = stats.maxHull,
 		maxHull = stats.maxHull,
@@ -456,24 +249,13 @@ function Ships.spawn(kind: string, name: string, cf: CFrame, stats: any, team: s
 		roll = 0,
 		width = dims.w,
 		length = dims.l,
-		lookKey = "",
 		cannonTips = {},
 		helmPrompt = nil,
 		sector = nil,
 		onSunk = nil,
-		tag = tag,
-		label = nil,
 	}
 	buildHull(ship)
 	Ships.dress(ship, { sails = dims.sails * 3, legs = 1, cannons = 1, hold = 1 }, nil, nil)
-	if team == "raider" or kind == "caravan" then
-		local hl = Instance.new("Highlight")
-		hl.FillTransparency = 1
-		hl.OutlineColor = color
-		hl.OutlineTransparency = 0.2
-		hl.DepthMode = Enum.HighlightDepthMode.Occluded
-		hl.Parent = model
-	end
 	model:SetAttribute("ShipId", serial)
 	model:SetAttribute("Team", team)
 	model:SetAttribute("Speed", 0)
@@ -521,10 +303,7 @@ end
 
 function Ships.setName(ship: Ship, name: string)
 	ship.name = name
-	local t = ship.tag:FindFirstChildOfClass("TextLabel")
-	if t then
-		t.Text = name
-	end
+	ship.model:SetAttribute("Title", name)
 end
 
 -- World CFrame a deck-local point maps to (characters stand on top of the deck).
@@ -607,17 +386,13 @@ function Ships.sink(ship: Ship, keepModel: boolean?)
 	for _, fig in Figures.on(ship.deck) do
 		Figures.remove(fig)
 	end
-	Ctx.fxAll("boom", { pos = ship.deck.Position, size = 14, color = { 255, 150, 60 } })
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Color = ColorSequence.new(Color3.fromRGB(80, 70, 60))
-	smoke.Size = NumberSequence.new(6, 14)
-	smoke.Transparency = NumberSequence.new(0.3, 1)
-	smoke.Lifetime = NumberRange.new(1.5, 2.5)
-	smoke.Rate = 30
-	smoke.Speed = NumberRange.new(6, 12)
-	smoke.Parent = ship.deck
+	ship.model:SetAttribute("Sinking", true)
+	-- which side gives way: the one that took the last shot
+	ship.fallSide = if ship.lastHitSide ~= 0 then ship.lastHitSide else (if ship.id % 2 == 0 then 1 else -1)
+	ship.model:SetAttribute("FallSide", ship.fallSide)
+	Ctx.fxAll("fall", { shipId = ship.id, pos = ship.deck.Position, side = ship.fallSide })
 	if not keepModel then
-		task.delay(3, function()
+		task.delay(7, function()
 			Ships.remove(ship)
 		end)
 	end
@@ -639,10 +414,7 @@ function Ships.restore(ship: Ship)
 	ship.sinking = nil
 	ship.alive = true
 	ships[ship.id] = ship
-	local smoke = ship.deck:FindFirstChildOfClass("ParticleEmitter")
-	if smoke then
-		smoke:Destroy()
-	end
+	ship.model:SetAttribute("Sinking", nil)
 	ship.hull = ship.maxHull
 	ship.setHp(1)
 end
@@ -686,9 +458,19 @@ function Ships.step(dt: number, clock: number)
 		local pitch = math.sin(clock * 3.1 + ship.id) * 0.012 * speedFrac
 		local sinkRoll = 0
 		if ship.sinking then
-			ship.sinking = (ship.sinking :: number) + dt
-			y -= (ship.sinking :: number) * 3
-			sinkRoll = math.min(0.5, (ship.sinking :: number) * 0.2)
+			-- legs buckle, the hull drops, bounces once and slides down the lee of the dune
+			local t = (ship.sinking :: number) + dt
+			ship.sinking = t
+			local drop = ship.groundY - (ship.groundTarget - 6.5)
+			local f = math.clamp((t - 0.35) / 0.9, 0, 1)
+			local bounce = if t > 1.25 and t < 1.75 then math.sin((t - 1.25) * math.pi * 2) * 1.6 else 0
+			y += -(drop + 6.5) * f * f + bounce - math.max(0, t - 5) * 5
+			sinkRoll = -ship.fallSide * math.min(0.3, t * t * 0.22)
+			if t > 1.1 and t < 3.4 then
+				local slide = (3.4 - t) * 7 * dt
+				s.x += math.sin(s.heading) * slide
+				s.z += math.cos(s.heading) * slide
+			end
 		end
 		ship.align.Position = Vector3.new(s.x, y, s.z)
 		ship.orient.CFrame = CFrame.Angles(0, s.heading + math.pi, 0) * CFrame.Angles(pitch, 0, ship.roll + sinkRoll)
@@ -736,15 +518,18 @@ function Ships.fillCrew(ship: Ship, count: number)
 	end
 end
 
-function Ships.cannonOrigin(ship: Ship, i: number?): Vector3
-	local tips = ship.cannonTips
-	if #tips > 0 then
-		local tip = tips[((i or 1) - 1) % #tips + 1]
-		if tip.Parent then
-			return tip.WorldPosition
+-- Muzzle i of the side facing a world point (guns ripple bow to stern).
+function Ships.cannonOrigin(ship: Ship, i: number, toward: Vector3): (Vector3, number)
+	local rel = ship.deck.CFrame:PointToObjectSpace(toward)
+	local side = if rel.X < 0 then 0 else 1
+	local per = #ship.cannonTips / 2
+	if per >= 1 then
+		local tip = ship.cannonTips[side * per + (i - 1) % per + 1]
+		if tip and tip.Parent then
+			return tip.WorldPosition, side * 2 - 1
 		end
 	end
-	return (ship.deck.CFrame * CFrame.new(0, 3, -ship.length / 2)).Position
+	return (ship.deck.CFrame * CFrame.new(0, 3, -ship.length / 2)).Position, side * 2 - 1
 end
 
 return Ships

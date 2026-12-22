@@ -6,13 +6,15 @@ local Ctx = require(script.Parent.Ctx)
 local Data = require(script.Parent.Data)
 local Ships = require(script.Parent.Ships)
 local Figures = require(script.Parent.Figures)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Dunes = require(ReplicatedStorage.Shared.Sim.Dunes)
 
 local Combat = {}
 
 type Projectile = {
 	attackerShip: any,
 	attackerPlayer: Player?,
-	targetShip: any,
+	targetShip: any?,
 	origin: Vector3,
 	aimPos: Vector3,
 	eta: number,
@@ -71,43 +73,66 @@ function Combat.pickTarget(ship: any, range: number, aimDir: Vector3?): any?
 	return best
 end
 
--- Fire a single cannon volley from `ship` toward `target`.
-function Combat.fireVolley(ship: any, target: any, player: Player?, isEnemy: boolean)
-	if not ship.alive or ship.sinking or not target.alive or target.sinking then
+-- Fire a broadside: `count` guns ripple bow to stern on the side that faces the aim point.
+-- `total` damage is shared by the balls. Without a target the shots just raise sand where you pointed.
+function Combat.fireBroadside(
+	ship: any,
+	target: any?,
+	point: Vector3?,
+	player: Player?,
+	isEnemy: boolean,
+	count: number,
+	total: number
+)
+	if not ship.alive or ship.sinking or (target and (not target.alive or target.sinking)) then
 		return
 	end
-	local origin = Ships.cannonOrigin(ship, math.random(1, math.max(1, #ship.cannonTips)))
-	local targetPos = target.deck.Position + Vector3.new(0, 2, 0)
-	local dist = (targetPos - origin).Magnitude
-	local speed = Ctx.Config.Combat.CannonballSpeed
-	local travel = math.max(0.18, dist / speed)
-	-- Lead the moving target slightly so sailing feels kinetic
-	local vel = Vector3.new(
-		math.sin(target.state.heading) * target.state.speed,
-		0,
-		math.cos(target.state.heading) * target.state.speed
-	)
-	local aimPos = targetPos + vel * travel * 0.75
-	local dmg = ship.stats.cannonDamage or 30
 	if ship.ai and ship.ai.damageMul then
-		dmg *= ship.ai.damageMul
+		total *= ship.ai.damageMul
 	end
-	Ctx.fxAll("cannon", {
-		from = origin,
-		to = aimPos,
-		duration = travel,
-		enemy = isEnemy,
-	})
-	table.insert(projectiles, {
-		attackerShip = ship,
-		attackerPlayer = player,
-		targetShip = target,
-		origin = origin,
-		aimPos = aimPos,
-		eta = combatClock + travel,
-		damage = dmg,
-		isEnemy = isEnemy,
-	})
+	local speed = Ctx.Config.Combat.CannonballSpeed
+	for i = 1, count do
+		task.delay((i - 1) * Ctx.Config.Combat.RippleSeconds, function()
+			if not ship.alive or ship.sinking or not ship.deck.Parent then
+				return
+			end
+			local center = if target and target.deck.Parent then target.deck.Position else point
+			if not center then
+				return
+			end
+			local origin, side = Ships.cannonOrigin(ship, i, center)
+			local travel = math.max(0.18, (center - origin).Magnitude / speed)
+			local aimPos = center
+			if target then
+				-- lead the moving target, and walk the impacts along its hull
+				local h, v = target.state.heading, target.state.speed
+				local along = Vector3.new(math.sin(h), 0, math.cos(h))
+				aimPos += along * (v * travel * 0.9 + (i - (count + 1) / 2) * math.min(7, target.length * 0.5 / count))
+				aimPos += Vector3.new(0, math.random() * 3 - 2, 0)
+			else
+				aimPos += Vector3.new(math.random() * 14 - 7, 0, math.random() * 14 - 7)
+			end
+			Ctx.fxAll("cannon", {
+				from = origin,
+				to = aimPos,
+				duration = travel,
+				enemy = isEnemy,
+				shipId = ship.id,
+				side = side,
+				gun = i,
+			})
+			table.insert(projectiles, {
+				attackerShip = ship,
+				attackerPlayer = player,
+				targetShip = target,
+				origin = origin,
+				aimPos = aimPos,
+				eta = combatClock + travel,
+				damage = total / count,
+				isEnemy = isEnemy,
+			})
+		end)
+	end
 end
 
 function Combat.fireIntent(player: Player, payload: any)
@@ -117,35 +142,43 @@ function Combat.fireIntent(player: Player, payload: any)
 	end
 	local ship = s.aboard
 	if not ship or not ship.voyage or ship.sinking then
-		Ctx.toast(player, "Set sail first to fire cannons!", "info")
 		return
 	end
 	local humans = humanCountOn(ship)
 	local cdScale = 1 / (1 + math.max(0, humans - 1) * Ctx.Config.Combat.CoplayGunPerHuman)
 	local cd = (ship.stats.reload or 2.5) * cdScale
 	local last = s.cooldowns.fire or -100
-	if combatClock - last < cd then
+	if combatClock - last < cd - 0.06 then
 		return
-	end
-	local aimDir: Vector3? = nil
-	if typeof(payload) == "table" and typeof(payload.dir) == "Vector3" then
-		aimDir = payload.dir
 	end
 	local range = ship.stats.cannonRange or 240
+	local aimDir: Vector3? = nil
+	local reach = range * 0.7
+	if typeof(payload) == "table" and typeof(payload.dir) == "Vector3" then
+		local flat = Vector3.new(payload.dir.X, 0, payload.dir.Z)
+		if flat.Magnitude > 0.01 and flat.Magnitude < 1e6 then
+			aimDir = flat.Unit
+			if typeof(payload.reach) == "number" and payload.reach == payload.reach then
+				reach = math.clamp(payload.reach, 40, range)
+			end
+		end
+	end
 	local target = Combat.pickTarget(ship, range, aimDir)
-	if not target then
-		Ctx.toast(player, "No enemy ship in cannon range", "warn")
-		return
+	if target and aimDir then
+		local to = target.deck.Position - ship.deck.Position
+		if Vector3.new(to.X, 0, to.Z).Unit:Dot(aimDir) < Ctx.Config.Combat.AimCone then
+			target = nil
+		end
 	end
 	s.cooldowns.fire = combatClock
-	local barrels = math.max(1, math.min(2, ship.stats.barrels or 1))
-	for _ = 1, barrels do
-		Combat.fireVolley(ship, target, player, false)
-	end
-	if Ctx.Voyages then
+	local barrels = math.max(1, ship.stats.barrels or 1)
+	local point = ship.deck.Position + (aimDir or ship.deck.CFrame.RightVector) * reach
+	point = Vector3.new(point.X, Dunes.height(point.X, point.Z), point.Z)
+	Combat.fireBroadside(ship, target, point, player, false, 2 + barrels, (ship.stats.cannonDamage or 30) * barrels)
+	Ctx.Remotes.Fx:FireClient(player, "fired", { reload = cd })
+	if Ctx.Voyages and target then
 		Ctx.Voyages.markBeat(ship.voyage, "action")
 	end
-	Ctx.Remotes.Fx:FireClient(player, "shake", { amount = 0.35 })
 end
 
 -- Safe player damage: never loses hangar items; respawns cleanly on own deck or hub.
@@ -481,25 +514,31 @@ function Combat.tick(dt: number, clock: number)
 		if clock >= proj.eta then
 			table.remove(projectiles, i)
 			local t = proj.targetShip
-			if t and t.alive and not t.sinking then
+			local hit = false
+			if t and t.alive and not t.sinking and t.deck.Parent then
 				local actual = t.deck.Position
 				local miss = (Vector3.new(actual.X, 0, actual.Z) - Vector3.new(proj.aimPos.X, 0, proj.aimPos.Z)).Magnitude
 				if miss <= Ctx.Config.Combat.HitRadius + t.width then
 					local evasion = t.stats.evasion or 0
-					if proj.isEnemy and math.random() < evasion then
-						Ctx.fxAll("boom", { pos = proj.aimPos, size = 4, color = { 210, 190, 150 } })
-					else
+					if not (proj.isEnemy and math.random() < evasion) then
+						hit = true
+						local rel = t.deck.CFrame:PointToObjectSpace(proj.origin)
+						t.lastHitSide = if rel.X < 0 then -1 else 1
 						Ships.damage(t, proj.damage, proj.attackerPlayer, clock)
-						Ctx.fxAll("boom", {
-							pos = actual + Vector3.new(0, 3, 0),
-							size = 7,
-							color = { 255, 165, 70 },
+						Ctx.fxAll("impact", {
+							pos = proj.aimPos + Vector3.new(0, 2, 0),
+							from = proj.origin,
+							shipId = t.id,
+							damage = math.floor(proj.damage + 0.5),
+							mine = proj.attackerPlayer and proj.attackerPlayer.UserId or 0,
+							dead = t.sinking ~= nil,
 						})
-						if proj.attackerPlayer then
-							Ctx.Remotes.Fx:FireClient(proj.attackerPlayer, "shake", { amount = 0.25 })
-						end
 					end
 				end
+			end
+			if not hit then
+				local at = proj.aimPos
+				Ctx.fxAll("sand", { pos = Vector3.new(at.X, Dunes.height(at.X, at.Z), at.Z), size = 6 })
 			end
 		end
 	end
@@ -526,7 +565,7 @@ function Combat.tick(dt: number, clock: number)
 						local d = (ai.targetShip.deck.Position - ship.deck.Position).Magnitude
 						if d <= 250 and clock >= ai.fireAt then
 							ai.fireAt = clock + (ship.stats.reload or 2.8)
-							Combat.fireVolley(ship, ai.targetShip, nil, true)
+							Combat.fireBroadside(ship, ai.targetShip, nil, nil, true, 2, ship.stats.cannonDamage or 30)
 						end
 					end
 				else
@@ -545,7 +584,7 @@ function Combat.tick(dt: number, clock: number)
 					end
 					if d <= 250 and clock >= ai.fireAt then
 						ai.fireAt = clock + (ship.stats.reload or 2.8)
-						Combat.fireVolley(ship, target, nil, true)
+						Combat.fireBroadside(ship, target, nil, nil, true, 2, ship.stats.cannonDamage or 30)
 					end
 					if not ai.scout and d <= Ctx.Config.Voyage.BoardRange + 40 and clock - ai.spawnedAt > 12 then
 						launchBoarders(ship, target)
@@ -573,7 +612,15 @@ function Combat.tick(dt: number, clock: number)
 						local foeShip = Combat.pickTarget(ship, ship.stats.cannonRange or 240, nil)
 						if foeShip then
 							bot.cd = (ship.stats.reload or 2.6) / Ctx.Config.Combat.BotGunnerRateMul
-							Combat.fireVolley(ship, foeShip, ship.owner, false)
+							Combat.fireBroadside(
+								ship,
+								foeShip,
+								nil,
+								ship.owner,
+								false,
+								1,
+								ship.stats.cannonDamage or 30
+							)
 						end
 					end
 				end

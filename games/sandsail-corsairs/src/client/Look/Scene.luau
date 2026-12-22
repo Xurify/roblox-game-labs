@@ -7,6 +7,7 @@ local Desert = require(script.Parent.Desert)
 local Port = require(script.Parent.Port)
 local SkyDecor = require(script.Parent.SkyDecor)
 local Statue = require(script.Parent.Statue)
+local Walkers = require(script.Parent.Walkers)
 
 local Scene = {}
 Scene.ready = false
@@ -17,6 +18,9 @@ function Scene.start()
 	jobs.head = Statue.head
 	jobs.crown = Statue.crown
 	jobs.hand = Statue.hand
+	for name, job in Walkers.jobs() do
+		jobs[name] = job
+	end
 	local clock = os.clock()
 	task.spawn(function()
 		SkyDecor.set("port")
@@ -26,6 +30,7 @@ function Scene.start()
 	Desert.start(rocks)
 	local t = Mesh.all(jobs)
 	Port.start(t)
+	Walkers.start(t)
 	Scene.ready = true
 	print(string.format("[Scene] ready in %.1fs", os.clock() - clock))
 	local acc = 0

@@ -178,6 +178,8 @@ Config.Voyage = {
 }
 
 Config.Combat = {
+	RippleSeconds = 0.085, -- gap between guns in a broadside
+	AimCone = 0.86, -- cosine: how close the pointer must be to lock a hull
 	PlayerAccuracyBase = 0.5,
 	PlayerAccuracySkill = 0.45,
 	BotGunnerRateMul = 0.6,
