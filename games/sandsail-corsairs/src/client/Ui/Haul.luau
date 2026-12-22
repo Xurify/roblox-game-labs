@@ -117,20 +117,42 @@ function Haul.home()
 		ClipsDescendants = true,
 		ZIndex = 70,
 	})
-	Page.sunburst(f, C.sun, 1900, {
+	-- a drawn sun: shapes stay sharp at any size, a picture blown up this far does not
+	local sun = Theme.frame(f, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(780, 780),
+		BackgroundColor3 = C.sun,
+		BackgroundTransparency = 0,
 		ZIndex = 71,
 	})
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = sun
+	local rim = Instance.new("UIStroke")
+	rim.Color = C.ink
+	rim.Thickness = 9
+	rim.Parent = sun
+	Motion.enter(sun, 0.3, 3, 0.6)
 	Theme.tone(f, C.coral, 0.75, { Size = UDim2.fromScale(1, 1), ZIndex = 72 })
-	local word = Theme.letter(f, "HOME!", 300, C.cream, {
+	-- text size stops at 100, so the page-filling word is scaled up
+	local big = Theme.frame(f, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 0.6),
+		Size = UDim2.fromOffset(600, 200),
+		ZIndex = 73,
+	})
+	local blow = Instance.new("UIScale")
+	blow.Scale = 2.8
+	blow.Parent = big
+	local word = Theme.letter(big, "HOME!", 100, C.cream, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
 		Rotation = -6,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 73,
-	}, 18, 16)
+	}, 7, 6)
 	Motion.enter(word, 2.4, 5, 0.5)
 	Motion.shake(0.7)
 	Sfx.play("home")
@@ -304,6 +326,9 @@ function Haul.show(data: any)
 		end
 		Motion.pop(number, 2)
 		Sfx.play("ui_stamp")
+		if not lost and big > 0 then
+			Sfx.play("reward")
+		end
 		if won and res.isBest then
 			Page.stamp(page, "BEST HAUL!", C.leaf, {
 				Position = UDim2.fromOffset(806, 160),
@@ -412,11 +437,11 @@ function Haul.show(data: any)
 		string.format("Renown %d  +%d XP", tonumber(rn.level) or 1, tonumber(data.xp) or 0)
 			.. (if label ~= "" then "   Next: " .. label else "")
 			.. (if won and bonus > 0 then string.format("   Crew +%d%%", math.floor(bonus * 100 + 0.5)) else ""),
-		20,
-		C.plum,
-		{ Position = UDim2.fromOffset(474, 432), Size = UDim2.fromOffset(560, 28), ZIndex = 23 }
+		26,
+		C.ink,
+		{ Position = UDim2.fromOffset(474, 428), Size = UDim2.fromOffset(560, 36), ZIndex = 23 }
 	)
-	Page.fit(rt, 556, 20)
+	Page.fit(rt, 556, 26)
 
 	local function close()
 		if not live then
@@ -477,7 +502,11 @@ function Haul.show(data: any)
 	Theme.text(
 		go,
 		if back
-			then string.format("Your wreck, %s m %s", Theme.number(n.away or 0), tostring(n.bearing or ""))
+			then string.format(
+				"Wreck about %d m %s",
+				math.round((tonumber(n.away) or 0) / 50) * 50,
+				tostring(n.bearing or "")
+			)
 			else "The next mark for one haul",
 		23,
 		C.ink,
