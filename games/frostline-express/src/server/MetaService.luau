@@ -10,6 +10,7 @@ local _shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
 local Config = require(ReplicatedStorage.Shared.Config)
 local Meta = require(ReplicatedStorage.Shared.Sim.Meta)
+local CaseFile = require(ReplicatedStorage.Shared.Sim.CaseFile)
 local RngMod = require(ReplicatedStorage.Shared.Sim.Rng)
 
 local Profiles = require(script.Parent.Profiles)
@@ -20,6 +21,8 @@ type Profile = Meta.Profile
 local MetaService = {}
 MetaService.rng = RngMod.new(math.floor(os.clock() * 1000) % 2147483647)
 MetaService.forceAurora = false
+-- the conductor's greeting for someone who has been away: one line, numbered so a client shows it once
+MetaService.greetings = {} :: { [number]: { n: number, line: string } }
 MetaService.onCosmetics = nil :: ((player: Player) -> ())?
 
 local Notice = Remotes:WaitForChild("Notice", 10) :: RemoteEvent
@@ -97,7 +100,23 @@ function MetaService.view(player: Player): any?
 			{ id = r, unlocked = roles[r] == true, blurb = Config.Roles[r].blurb, rank = Config.Roles[r].unlockRank }
 		)
 	end
+	local notebook = {}
+	for _, c in Config.Cast do
+		local page = p.notebook[c.id]
+		if page and (page.trains > 0 or page.tells > 0) then
+			local known = CaseFile.known(Config, page)
+			notebook[c.id] = {
+				trains = page.trains,
+				guilty = page.guilty,
+				tells = page.tells,
+				habit = if known then c.habit else nil,
+			}
+		end
+	end
 	return {
+		notebook = notebook,
+		nose = p.nose,
+		greeting = MetaService.greetings[player.UserId],
 		rank = p.rank,
 		xp = p.xp,
 		progress = frac,

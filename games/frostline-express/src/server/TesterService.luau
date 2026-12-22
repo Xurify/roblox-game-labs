@@ -78,6 +78,10 @@ local function handle(player: Player, cmd: any, arg: any)
 		end
 	elseif cmd == "SkipPhase" and type(arg) == "string" then
 		MatchService.skipToPhase(arg)
+	elseif cmd == "CaseFile" then
+		MatchService.rideToEnd(player)
+	elseif cmd == "TimeAway" then
+		MatchService.comeBack(player)
 	elseif cmd == "SpawnBot" then
 		MatchService.spawnExtraBot()
 	elseif cmd == "RemoveBot" then

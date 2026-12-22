@@ -43,7 +43,14 @@ local GROUPS: { { any } } = {
 		{ "Day 4", "JumpStage", "Day4" },
 		{ "Max rank", "JumpStage", "MaxRank" },
 	},
-	{ "Crew", { "Add bot", "SpawnBot" }, { "Remove bot", "RemoveBot" }, { "Be mutineer", "ForceTraitor" } },
+	{
+		"Crew",
+		{ "Add bot", "SpawnBot" },
+		{ "Remove bot", "RemoveBot" },
+		{ "Be mutineer", "ForceTraitor" },
+		{ "Case file", "CaseFile" },
+		{ "Time away", "TimeAway" },
+	},
 }
 function Tester.init()
 	if not RunService:IsStudio() then

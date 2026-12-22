@@ -18,6 +18,8 @@ local memory: { [string]: string } = {} -- serialized fallback (survives leave/r
 local live: { [number]: Profile } = {}
 Profiles.offset = 0
 Profiles.storeOk = false
+-- seconds each player had been gone when their save was read; taken once by the conductor's greeting
+Profiles.away = {} :: { [number]: number }
 
 local HttpService = game:GetService("HttpService")
 
@@ -79,6 +81,7 @@ function Profiles.load(player: Player): Profile
 		raw = decode(memory[key])
 	end
 	local p = fix(Meta.migrate(raw, Profiles.now()))
+	Profiles.away[player.UserId] = if raw then math.max(0, Profiles.now() - p.lastPlay) else 0
 	p.lastPlay = Profiles.now()
 	live[player.UserId] = p
 	return p

@@ -14,6 +14,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Match = require(ReplicatedStorage.Shared.Sim.Match)
 local BotBrain = require(ReplicatedStorage.Shared.Sim.BotBrain)
 local Meta = require(ReplicatedStorage.Shared.Sim.Meta)
+local CaseFile = require(ReplicatedStorage.Shared.Sim.CaseFile)
 local RngMod = require(ReplicatedStorage.Shared.Sim.Rng)
 
 local Profiles = require(script.Parent.Profiles)
@@ -58,6 +59,9 @@ local bunkerBaseY = 5.5
 local depotShovels = 0
 local lastPlatformKey = ""
 local hornSentFor = 0
+local again: { [string]: boolean } = {} -- who has asked for the same crew
+local telling: { [string]: { ends: number, seen: { [string]: boolean } } } = {} -- habits on show right now
+local TELL_SECONDS = 4
 
 local function humanId(player: Player): string
 	return "p_" .. player.UserId
@@ -465,6 +469,20 @@ local function processEvents(state: State)
 				role = gone and gone.role,
 				traitor = gone and gone.traitor,
 			})
+		elseif event.kind == "Tell" and event.a then
+			-- the habit plays on the figure for everyone; whoever is watching says so and has it checked (sawHabit)
+			local who = event.a
+			local model = botModels[who]
+			local regular = Config.CastById[event.text]
+			if model and regular then
+				telling[who] = { ends = os.clock() + TELL_SECONDS + 1, seen = {} }
+				model:SetAttribute("Tell", regular.tell)
+				task.delay(TELL_SECONDS, function()
+					if model.Parent then
+						model:SetAttribute("Tell", nil)
+					end
+				end)
+			end
 		elseif event.kind == "Tunnel" then
 			Notice:FireAllClients("Tunnel", event.text)
 		elseif event.kind == "Dark" then
@@ -523,11 +541,62 @@ local function applyPlayerCharacter(player: Player, member: Member?)
 	MetaService.dress(player)
 end
 
+-- Someone saw a habit. The client only names who; the server checks it was on show, near, and in the same car.
+local function sawHabit(state: State, player: Player, who: string)
+	local member, target = state.byId[humanId(player)], state.byId[who]
+	local show = telling[who]
+	local profile = Profiles.get(player)
+	if not member or not target or not target.cast or not show or not profile then
+		return
+	end
+	if os.clock() > show.ends or show.seen[member.id] then
+		return
+	end
+	local from, to = bodyPosition(member), bodyPosition(target)
+	if not from or not to or (from - to).Magnitude > Config.CaseFile.TellRange then
+		return
+	end
+	show.seen[member.id] = true
+	local regular = Config.CastById[target.cast]
+	local before = CaseFile.known(Config, CaseFile.page(profile, regular.id))
+	Match.witness(state, member.id, who)
+	CaseFile.sighting(profile, regular.id)
+	local page = CaseFile.page(profile, regular.id)
+	Notice:FireClient(player, "Habit", `{target.name} {regular.does}`, {
+		id = who,
+		cast = regular.id,
+		times = (state.caught[member.id] or {})[who] or 1,
+		learned = CaseFile.known(Config, page) and not before,
+	})
+	MetaService.sync(player)
+end
+
+-- Someone who has been away gets one line, about regulars who really are aboard.
+local function greet(state: State, player: Player)
+	local away, profile = Profiles.away[player.UserId], Profiles.get(player)
+	if not away or not profile then
+		return
+	end
+	Profiles.away[player.UserId] = nil
+	local aboard = {}
+	for _, m in state.members do
+		if m.cast then
+			table.insert(aboard, m.cast)
+		end
+	end
+	local line = CaseFile.back(Config, profile, away, aboard)
+	if line then
+		local last = MetaService.greetings[player.UserId]
+		MetaService.greetings[player.UserId] = { n = if last then last.n + 1 else 1, line = line }
+	end
+end
+
 local function finishVoyage(state: State)
 	MatchService.intermissionEnds = os.clock() + Config.Pacing.IntermissionSeconds
 	MatchService.lastWinner = state.winner
 	MatchService.lastReason = state.endReason
 	table.clear(MatchService.results)
+	table.clear(again)
 	local humans = Players:GetPlayers()
 	local humanCount = math.max(1, #humans)
 	for _, player in humans do
@@ -544,13 +613,39 @@ local function finishVoyage(state: State)
 				sabotages = humanSabotages[member.id] or 0,
 				legs = state.leg,
 			}
-			MatchService.results[player.UserId] = MetaService.settle(player, perf, humanCount, state.aurora)
+			local file = CaseFile.build(Config, state, member.id)
+			local mark = nil
+			local profile = Profiles.get(player)
+			if profile then
+				mark = CaseFile.record(Config, profile, state, file, profile.voyages == 0)
+			end
+			local result = MetaService.settle(player, perf, humanCount, state.aurora)
+			if result then
+				result.file = file
+				result.mark = mark
+				result.won = won
+			end
+			MatchService.results[player.UserId] = result
 		end
 	end
 	dressCabinShelf()
 end
 
-function MatchService.startVoyage(forceRoute: string?)
+-- `sameCrew`: the regulars from the last train ride again and the platform wait is cut short.
+function MatchService.startVoyage(forceRoute: string?, sameCrew: boolean?)
+	local cast: { string }? = nil
+	local old = MatchService.state
+	if old and (sameCrew or next(again) ~= nil) then
+		local list = {}
+		for _, m in old.members do
+			if m.cast then
+				table.insert(list, m.cast)
+			end
+		end
+		cast = list
+	end
+	table.clear(again)
+	table.clear(telling)
 	clearVisuals()
 	table.clear(humanXpJobs)
 	table.clear(humanSabotages)
@@ -607,7 +702,11 @@ function MatchService.startVoyage(forceRoute: string?)
 		aurora = MetaService.aurora(),
 		route = route,
 		forceTraitors = forceTraitors,
+		cast = cast,
 	})
+	if sameCrew then
+		state.phaseEnds = state.t + Config.CaseFile.SameCrewDepot
+	end
 	state.watchHook = function(_s: State, car: number, culpritId: string): boolean
 		local culprit = state.byId[culpritId]
 		if not culprit then
@@ -648,6 +747,9 @@ function MatchService.startVoyage(forceRoute: string?)
 
 	updateWorldVisuals(state)
 	dressCabinShelf()
+	for _, player in players do
+		greet(state, player)
+	end
 	MetaService.syncAll()
 	MatchService.broadcastSnapshot()
 end
@@ -702,15 +804,72 @@ function MatchService.skipToPhase(target: string)
 	end
 end
 
+-- Tester: ride the rest of the voyage at once, with a stand-in at the player's shovel, so the case file is a true one.
+function MatchService.rideToEnd(player: Player)
+	local running = MatchService.state
+	if not running or running.phase == "Ended" then
+		MatchService.startVoyage()
+	end
+	local state = MatchService.state :: State
+	local hook = state.watchHook
+	state.watchHook = nil
+	local member = state.byId[humanId(player)]
+	local rng = MatchService.rng
+	local steps = 0
+	while (state.phase :: string) ~= "Ended" and steps < 4000 do
+		steps += 1
+		if member and Match.isActive(state, member) then
+			if state.phase == "Travel" and steps % 24 == 0 then
+				member.car = steps // 72 % 5 + 1
+				Match.doTask(state, member.id, if member.car == 1 then "Shovel" else "Patrol", nil, rng, BotBrain)
+			elseif state.phase == "Hearing" and state.votes[member.id] == nil then
+				Match.castVote(state, member.id, BotBrain.vote(state, member, rng, Match))
+			end
+		end
+		Match.tick(state, 0.5, rng, BotBrain)
+	end
+	state.watchHook = hook
+	lastEventIndex = #state.events
+	lastPhase = "Ended"
+	finishVoyage(state)
+	Notice:FireAllClients("Phase", "The voyage is over.", { phase = "Ended", leg = state.leg })
+end
+
+-- Tester: come back after three days to a train with two people you know.
+function MatchService.comeBack(player: Player)
+	local state, profile = MatchService.state, Profiles.get(player)
+	if not state or not profile then
+		return
+	end
+	profile.voyages = math.max(1, profile.voyages)
+	local n = 0
+	for _, m in state.members do
+		if m.cast and n < 2 then
+			n += 1
+			local page = CaseFile.page(profile, m.cast)
+			page.trains = math.max(page.trains, 5 - n)
+		end
+	end
+	Profiles.away[player.UserId] = 3 * 86400
+	greet(state, player)
+end
+
 local function snapshotFor(player: Player, state: State): any
 	local meId = humanId(player)
 	local me = state.byId[meId]
 	local crew = {}
+	local caught = state.caught[meId] or {}
+	local waiting = 0
+	for _, other in Players:GetPlayers() do
+		waiting += if again[humanId(other)] then 0 else 1
+	end
 	for _, member in state.members do
 		local revealedTraitor = (me and me.traitor and member.traitor) or state.phase == "Ended"
 		table.insert(crew, {
 			id = member.id,
 			name = member.name,
+			cast = member.cast,
+			habits = caught[member.id] or 0,
 			isBot = member.isBot,
 			role = member.role,
 			tread = Config.Treads[member.tread] or "?",
@@ -795,6 +954,7 @@ local function snapshotFor(player: Player, state: State): any
 		winner = state.winner,
 		endReason = state.endReason,
 		result = MatchService.results[player.UserId],
+		again = { mine = again[meId] == true, waiting = waiting },
 		me = if me
 			then {
 				id = me.id,
@@ -894,6 +1054,12 @@ local function handleAction(player: Player, kind: any, argA: any, argB: any)
 	if not state or type(kind) ~= "string" then
 		return
 	end
+	if kind == "Saw" then
+		if type(argA) == "string" then
+			sawHabit(state, player, argA)
+		end
+		return
+	end
 	local now = os.clock()
 	if now - (lastActionAt[player] or 0) < 0.15 then
 		return
@@ -904,6 +1070,20 @@ local function handleAction(player: Player, kind: any, argA: any, argB: any)
 		return
 	end
 
+	if kind == "SameCrew" then
+		if state.phase ~= "Ended" then
+			return
+		end
+		again[member.id] = true
+		for _, other in Players:GetPlayers() do
+			if not again[humanId(other)] then
+				MatchService.broadcastSnapshot()
+				return
+			end
+		end
+		MatchService.startVoyage(nil, true)
+		return
+	end
 	if kind == "Ping" and type(argA) == "string" then
 		if now - (lastPingAt[player] or 0) < 1.2 then
 			return
@@ -1049,6 +1229,7 @@ local function onPlayerAdded(player: Player)
 			end
 			applyPlayerCharacter(player, member)
 		end
+		greet(state, player)
 	end
 	dressCabinShelf()
 	MetaService.sync(player)
@@ -1090,6 +1271,16 @@ function MatchService.init()
 			if state then
 				state.aurora = MetaService.aurora()
 				if state.phase ~= "Ended" then
+					-- where people really stand decides who had an alibi
+					for _, member in state.members do
+						if not member.isBot then
+							local pos = bodyPosition(member)
+							local car = if pos then World.carAt(pos) else 0
+							if car > 0 then
+								member.car = car
+							end
+						end
+					end
 					Match.tick(state, dt, MatchService.rng, BotBrain)
 					local currentPhase: string = state.phase
 					if currentPhase ~= lastPhase then
