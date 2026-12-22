@@ -28,6 +28,7 @@ local FIGHT: { [string]: boolean } = { match = true, raid = true, range = true }
 local mine: Doll.Live
 local target: Doll.Live
 local parts: { [string]: any } = {}
+local clubSince: number? = nil
 local learned = { move = false, shoot = false, shear = false, grab = false, swing = false }
 local rookie = true
 local state: { [string]: any } = {}
@@ -917,12 +918,18 @@ local function step(dt: number)
 	if rig.vel.Magnitude > 6 then
 		learned.move = true
 	end
+	if not club then
+		clubSince = nil
+	end
 	if club then
 		learned.grab = true
+		clubSince = clubSince or os.clock()
 		if learned.swing then
 			setCoach({}, "")
-		else
+		elseif t or os.clock() - (clubSince or 0) < 4 then
 			setCoach({ "CLICK" }, "SWING IT")
+		else
+			setCoach({}, if finder.root.Visible then "FOLLOW THE ARROW" else "GET CLOSE")
 		end
 	elseif rig.model:GetAttribute("Melt") then
 		if limb then

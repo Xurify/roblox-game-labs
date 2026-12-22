@@ -147,11 +147,36 @@ function Club.use(m: Mechs.Mech, now: number)
 	end
 end
 
-function Club.step(_: number)
-	for id in held do
+-- Someone to hit, close enough and roughly ahead.
+local function foeAhead(m: Mechs.Mech): boolean
+	local from = m.root.Position
+	local look = m.root.CFrame.LookVector
+	for _, v in Mechs.byId do
+		if v ~= m and v.alive and Mechs.canDamage(m, v) then
+			local d = v.root.Position - from
+			local flat = Vector3.new(d.X, 0, d.Z)
+			if
+				flat.Magnitude < C.Range + 6 + (if v.isBoss then 16 else 0)
+				and (flat.Magnitude < 8 or flat.Unit:Dot(look) > 0.35)
+			then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function Club.step(now: number)
+	for id, h in held do
 		local m = Mechs.byId[id]
 		if m == nil or not m.alive then
 			drop(id)
+		elseif h.model.Parent == nil then
+			held[id] = nil
+			m.model:SetAttribute("Club", nil)
+		elseif m.input.fire and now >= h.ready and foeAhead(m) then
+			-- One button does it all: up close, the trigger swings the club.
+			Club.use(m, now)
 		end
 	end
 end

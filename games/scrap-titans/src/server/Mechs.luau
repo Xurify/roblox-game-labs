@@ -449,9 +449,16 @@ end
 
 local function trimDebris()
 	local kids = World.DebrisFolder:GetChildren()
-	if #kids > 60 then
-		for i = 1, #kids - 60 do
-			kids[i]:Destroy()
+	local over = #kids - 60
+	-- Loose scraps go first. A limb is a weapon: it stays until its own timer ends, and one in a
+	-- magnet hand is never taken away.
+	for _, c in kids do
+		if over <= 0 then
+			break
+		end
+		if c:GetAttribute("Limb") == nil then
+			c:Destroy()
+			over -= 1
 		end
 	end
 end

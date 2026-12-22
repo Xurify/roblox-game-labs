@@ -20,8 +20,22 @@
 - Block grid: 2-stud cells for mechs, 4-stud cells for the Colossus. Packed integer cell keys.
 - Economy kept to three clear things: **XP → Rank → new blocks (free)**, **Scrap → CPU upgrades**, **Coins → rentals, merchant, paint**. Mutated blocks are rare inventory items.
 
-## Status (complete)
-- Pure Sim layer + 26 passing Lune specs (`mechgraph` 0.086 ms median on 300 blocks, `pacing` 75% next unlock, `economy` 28-day casual/heavy sim, `systems`, `place`).
-- Full server runtime (`World`, `Mechs`, `Bots`, `Matches`, `Raids`, `Builder`, `Progression`, `Events`, `Clock`, `Data`, `Net`, `FxBus`, `Session`, `Tester`, `Main`).
-- Full mobile-first client runtime (`UiKit`, `Fx`, `CameraDrive`, `GarageUI`, `HudUI`, `TesterUI`, `Main`).
-- `build/scrap-titans.rbxl`, `README.md`, and `REPORT.md` generated and verified with `bash scripts/check.sh`.
+## Art direction
+- **One idea:** a scale model kit at sunset. Mechs are moulded plastic, menus are the box, the sprue, the paper instructions and the decal sheet. The yard is a giant's diorama with a dead titan behind it.
+- **Palette:** kit red #E23B2E, blue #2557C7, yellow #FFC61A, armour #F1EDE2, gunmetal #3B4048, sky #F58A4B to #5B3A7A, ink #1B1B20. Yellow means "you" or "press this". Red is the foe and the fight button.
+- **Type:** BuilderExtended for headlines, RobotoMono for part numbers and captions.
+- **HUD:** at most five clusters: score, armour card, gun tray, target card, one hint of four words or fewer.
+- **Never:** grey rounded panels, dark glass, neon outlines, a second main button.
+
+## The loop: autopsy, refit, rematch
+- **Trigger:** every fight ends on a paper diagram of a wreck, yours if you fell, theirs if you broke one.
+- **Question:** why did I lose that arm?
+- **Truth:** `Sim/Autopsy.luau` books every point of damage by zone on the server. The page shows what came off first and the share each zone took.
+- **Number:** wrecks (or arms, or damage) this fight, stamped NEW BEST when it is, with the next mark under it.
+- **Next thing:** one yellow button braces the part that went first (typically 70 damage to tear becomes 140) with one legal, unlocked part inside the power budget. It then turns into REMATCH and the rival's name, with the score between you.
+- **Exit:** the house icon. After 30 minutes away, `Sim/Duel.luau` works out a seeded fight between your blueprint and the rival's, and one card shows it. Nothing is won or lost there.
+- **Bots are bots:** pilots are characters with two-word names. The shelf counts real rentals only.
+
+## Status and next
+- Working: yard, build bench, 5 v 5 fights with parts that shear off and become clubs, the loop above, raids, orders, shelf, trades, smelter, Tester Panel.
+- Rig note: `lab.py` sends arrow keys as number pad keys, so `CameraDrive` accepts both. Drivers before 08:32 on 22 Dec never aimed.

@@ -357,7 +357,8 @@ local MECH = { "Grinder", "Wrecker", "Howler", "Needle", "Anvil", "Crowbar", "La
 function BotBuilds.pilotName(rng: () -> number): string
 	local a = FIRST[math.floor(rng() * #FIRST) + 1] or FIRST[1]
 	local b = LAST[math.floor(rng() * #LAST) + 1] or LAST[1]
-	return `{a}{b}{math.floor(rng() * 90) + 10}`
+	-- A character, never something that reads like a real account.
+	return `{a} {b}`
 end
 
 function BotBuilds.mechName(rng: () -> number): string

@@ -241,13 +241,21 @@ local function look(dx: number, dy: number, k: number)
 	end
 end
 
+-- The number pad steers the camera too, for arrows typed with num lock off.
+local PAD: { [Enum.KeyCode]: Enum.KeyCode } = {
+	[Enum.KeyCode.KeypadFour] = Enum.KeyCode.Left,
+	[Enum.KeyCode.KeypadSix] = Enum.KeyCode.Right,
+	[Enum.KeyCode.KeypadEight] = Enum.KeyCode.Up,
+	[Enum.KeyCode.KeypadTwo] = Enum.KeyCode.Down,
+}
+
 local function onBegan(input: InputObject, taken: boolean)
 	local t = input.UserInputType
 	if t == Enum.UserInputType.Keyboard then
 		if UserInputService:GetFocusedTextBox() then
 			return
 		end
-		keys[input.KeyCode] = true
+		keys[PAD[input.KeyCode] or input.KeyCode] = true
 		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.Space then
 			pendingBoost = driving()
 		elseif input.KeyCode == Enum.KeyCode.E and driving() and CameraDrive.OnGrab then
@@ -278,7 +286,7 @@ end
 local function onEnded(input: InputObject)
 	local t = input.UserInputType
 	if t == Enum.UserInputType.Keyboard then
-		keys[input.KeyCode] = nil
+		keys[PAD[input.KeyCode] or input.KeyCode] = nil
 	elseif t == Enum.UserInputType.MouseButton1 then
 		mouseFire = false
 	elseif t == Enum.UserInputType.MouseButton2 then

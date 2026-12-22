@@ -143,7 +143,7 @@ function News.welcome(p: { [string]: any }, send: (string, { [string]: any }?) -
 	if (tonumber(p.rentals) or 0) > 0 then
 		table.insert(
 			rows,
-			{ "circle-star", `{p.rentals} pilots rented {p.listingName or "your kit"}`, `+{p.royaltyCoins or 0} coins` }
+			{ "circle-star", `{p.rentals} bots rented {p.listingName or "your kit"}`, `+{p.royaltyCoins or 0} coins` }
 		)
 	end
 	if fight == nil and #rows == 0 then

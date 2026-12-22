@@ -290,7 +290,7 @@ RunService.Heartbeat:Connect(function()
 	Bots.step(now)
 	Matches.step(now)
 	Raids.step(now)
-	Events.step(now, Progression.topListingLine(), #Players:GetPlayers() + Bots.countActive())
+	Events.step(now, Progression.topListingLine(), #Players:GetPlayers())
 	FxBus.flush()
 
 	-- Hub proximity gates + hub/range telemetry at 4 Hz.

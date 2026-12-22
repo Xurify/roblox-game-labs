@@ -123,14 +123,14 @@ end
 function Progression.initCatalog(now: number)
 	table.clear(catalog)
 	local seeds = {
-		{ name = "Scrapper Mk-II", budget = 84, rank = 1, author = "RivetQueen42", rentals = 118 },
-		{ name = "Rail Vulture", budget = 88, rank = 1, author = "BoltFox19", rentals = 94 },
-		{ name = "Plated Bruiser", budget = 135, rank = 2, author = "WeldBrute07", rentals = 162 },
-		{ name = "Ion Skirmisher", budget = 148, rank = 3, author = "FluxNova88", rentals = 211 },
-		{ name = "Crawler Sniper", budget = 210, rank = 4, author = "PistonMako31", rentals = 145 },
-		{ name = "Shellback Siege", budget = 260, rank = 5, author = "AnvilPike64", rentals = 179 },
-		{ name = "Hover Wasp", budget = 290, rank = 8, author = "StaticWren55", rentals = 248 },
-		{ name = "Strider Prime", budget = 320, rank = 8, author = "TorqueVex90", rentals = 192 },
+		{ name = "Scrapper Mk-II", budget = 84, rank = 1, author = "Rivet Queen" },
+		{ name = "Rail Vulture", budget = 88, rank = 1, author = "Bolt Fox" },
+		{ name = "Plated Bruiser", budget = 135, rank = 2, author = "Weld Brute" },
+		{ name = "Ion Skirmisher", budget = 148, rank = 3, author = "Flux Nova" },
+		{ name = "Crawler Sniper", budget = 210, rank = 4, author = "Piston Mako" },
+		{ name = "Shellback Siege", budget = 260, rank = 5, author = "Torque Pike" },
+		{ name = "Hover Wasp", budget = 290, rank = 8, author = "Static Wren" },
+		{ name = "Strider Prime", budget = 320, rank = 8, author = "Ferro Vex" },
 	}
 	local seedRng = Calendar.seeded(2026)
 	for i, s in seeds do
@@ -147,7 +147,7 @@ function Progression.initCatalog(now: number)
 			code = Blueprint.encode(bp),
 			cpu = graph.stats.cpu,
 			score = sc,
-			rentals = s.rentals,
+			rentals = 0,
 			pending = 0,
 			lastAccrue = now,
 			publishedAt = now - i * 3600,
@@ -163,7 +163,9 @@ function Progression.topListingLine(): string
 		end
 	end
 	if best then
-		return `{best.name} by {best.author} ({best.rentals} rentals)`
+		return if best.rentals > 0
+			then `{best.name} by {best.author} (rented {best.rentals} times)`
+			else `{best.name} by {best.author}`
 	end
 	return "No blueprints yet"
 end
