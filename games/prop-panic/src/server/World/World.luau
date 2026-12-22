@@ -459,9 +459,8 @@ local function buildMap(
 	glow.Range = 14
 	glow.Parent = lid
 
-	-- Hunters enter at the first room's corner.
-	data.hunterSpawn = data.rooms[1].center + Vector3.new(0, 3, -17)
-	data.kindsByRoom = data.kindsByRoom
+	-- The Collector steps out on the rug, with room for his own camera behind him.
+	data.hunterSpawn = data.rooms[1].center + Vector3.new(0, 3, -7)
 	return data
 end
 
