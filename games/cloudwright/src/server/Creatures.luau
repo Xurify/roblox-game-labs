@@ -223,7 +223,7 @@ function Creatures.step(dt: number, now: number)
 						if ship and not ship.sinking then
 							local dist = (Ships.worldPosition(ship) - creature.position).Magnitude
 							if dist <= 190 then
-								Ships.damage(ship, leviCfg.damage, now, Creatures.isRookieShip(ship))
+								Ships.damage(ship, leviCfg.damage, now, Creatures.isRookieShip(ship), "a leviathan")
 								if ship.ownerPlayer then
 									Net.announce(
 										"The leviathan struck your hull",

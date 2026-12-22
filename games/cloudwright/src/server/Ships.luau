@@ -63,6 +63,7 @@ export type Ship = {
 	breaches: { Breach },
 	nextBreachId: number,
 	crew: { CrewMember },
+	hurtBy: string?, -- whoever last did the hull harm, for the sinking page
 	hpLabel: TextLabel?,
 }
 
@@ -437,12 +438,13 @@ function Ships.patchOneBreach(ship: Ship): boolean
 	return true
 end
 
-function Ships.damage(ship: Ship, amount: number, now: number, rookieProtected: boolean?)
+function Ships.damage(ship: Ship, amount: number, now: number, rookieProtected: boolean?, by: string?)
 	if ship.sinking or amount <= 0 then
 		return
 	end
 	local finalDamage = if rookieProtected then amount * 0.5 else amount
 	ship.hp = math.max(0, ship.hp - finalDamage)
+	ship.hurtBy = by or ship.hurtBy
 	ship.model:SetAttribute("Hp", math.floor(ship.hp))
 
 	if finalDamage >= Config.Ship.BreachDamage then

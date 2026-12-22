@@ -239,7 +239,13 @@ function World.windAt(
 end
 
 -- Spawns a temporary floating loot crate (from whales, leviathans, or sunk ships).
-function World.spawnLootCrate(position: Vector3, zoneId: string, customCrate: any?, now: number): CrateRecord
+function World.spawnLootCrate(
+	position: Vector3,
+	zoneId: string,
+	customCrate: any?,
+	now: number,
+	lasts: number?
+): CrateRecord
 	local crateId = "loot_" .. tostring(nextLootId)
 	nextLootId += 1
 	local part = createCratePart(crateId, position, zoneId, false, customCrate)
@@ -252,7 +258,7 @@ function World.spawnLootCrate(position: Vector3, zoneId: string, customCrate: an
 		basePosition = position,
 		available = true,
 		respawnAt = 0,
-		expiresAt = now + 120,
+		expiresAt = now + (lasts or 120),
 		customCrate = customCrate,
 		part = part,
 		tutorial = false,

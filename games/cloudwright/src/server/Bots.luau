@@ -12,10 +12,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local BotBrain = require(ReplicatedStorage.Shared.Sim.BotBrain)
 local Bazaar = require(ReplicatedStorage.Shared.Sim.Bazaar)
+local Economy = require(ReplicatedStorage.Shared.Sim.Economy)
 local ShipMotion = require(ReplicatedStorage.Shared.Sim.ShipMotion)
 local ShipStats = require(ReplicatedStorage.Shared.Sim.ShipStats)
 local WorldGen = require(ReplicatedStorage.Shared.Sim.WorldGen)
 
+local Lights = require(script.Parent.Lights)
 local Net = require(script.Parent.Net)
 local Ships = require(script.Parent.Ships)
 local World = require(script.Parent.World)
@@ -29,15 +31,22 @@ export type RivalBot = {
 	salvageCooldown: number,
 	fireCooldown: number,
 	replanAt: number,
+	hold: { Economy.Crate }, -- what is really aboard, so a banked haul is a real number
 }
 
 local Bots = {}
 
 local rivals: { RivalBot } = {}
 local nextBotIndex = 1
+
+local function roll(): number
+	return math.random()
+end
 local marketTickAt = 0
 
 Bots.onBazaarBoughtByBot = function(_sellerUserId: number, _owedGleam: number, _item: string, _qty: number) end
+
+Bots.onRivalBanked = function(_name: string, _gleam: number) end
 
 function Bots.spawnRival(zoneHint: string?): RivalBot
 	local idx = nextBotIndex
@@ -69,6 +78,7 @@ function Bots.spawnRival(zoneHint: string?): RivalBot
 		ship = ship,
 		targetPos = spawnPos,
 		targetSiteId = nil,
+		hold = {},
 		salvageCooldown = 0,
 		fireCooldown = 0,
 		replanAt = 0,
@@ -115,6 +125,12 @@ local function pickSiteForRival(rival: RivalBot): Vector3
 	end
 	if #candidates == 0 then
 		return Vector3.new(0, 140, -240)
+	end
+	-- Lanterns draw skippers as well as salvage.
+	local lantern = Lights.any()
+	if lantern and lantern.zone == "calm" and math.random() < Config.Lantern.Lured then
+		rival.targetSiteId = nil
+		return Vector3.new(lantern.x + 40, lantern.y + 10, lantern.z + 40)
 	end
 	local pick = candidates[math.random(1, #candidates)]
 	rival.targetSiteId = pick.id
@@ -177,6 +193,10 @@ function Bots.stepRivals(dt: number, now: number, surgeActive: boolean)
 			local dockPos = Vector3.new(dock.pos[1], dock.pos[2] + 10, dock.pos[3])
 			rival.targetPos = dockPos
 			if (dockPos - pos).Magnitude < Config.Ship.DockRadius then
+				if #rival.hold > 0 then
+					Bots.onRivalBanked(rival.name, Economy.bankPayout(Config.Economy, rival.hold, 0).gleam)
+					rival.hold = {}
+				end
 				ship.holdCount = 0
 				ship.hp = ship.maxHp
 				Ships.clearBreaches(ship)
@@ -189,7 +209,7 @@ function Bots.stepRivals(dt: number, now: number, surgeActive: boolean)
 			rival.targetPos = enemyPos + Vector3.new(45, 8, 0)
 			if rival.fireCooldown <= 0 and (enemyPos - pos).Magnitude < 160 then
 				rival.fireCooldown = 3.2
-				Ships.damage(enemyShip, ship.stats.damage * 0.7, now, false)
+				Ships.damage(enemyShip, ship.stats.damage * 0.7, now, false, rival.name)
 				Net.fx({ kind = "cannon", from = pos, to = enemyPos })
 			end
 		else
@@ -199,6 +219,13 @@ function Bots.stepRivals(dt: number, now: number, surgeActive: boolean)
 					local crate = World.nearestCrate(pos, ship.stats.winchRange)
 					if crate and not crate.tutorial then
 						World.takeCrate(crate.id, now)
+						if ship.holdCount < ship.stats.cargo then
+							local from = World.zoneAt(crate.position.X, crate.position.Z)
+							table.insert(
+								rival.hold,
+								crate.customCrate or Economy.makeCrate(Config, from, roll, nil, surgeActive)
+							)
+						end
 						ship.holdCount = math.min(ship.stats.cargo, ship.holdCount + 1)
 						ship.model:SetAttribute("HoldCount", ship.holdCount)
 						rival.salvageCooldown = 4.5

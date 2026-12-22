@@ -365,6 +365,18 @@ local Config = {
 		Scales = 3,
 		ScaleValue = 1.25, -- times a plain crate of that zone
 	},
+	-- The paper lantern left burning somewhere in the sky.
+	Lantern = {
+		Gather = { 120, 1200, 7200 }, -- seconds until the first, second and third crate; never more
+		Take = 60, -- studs from ship to lantern to take it in
+		Pass = 130, -- studs at which a passing skipper adds a flame
+		MaxFlames = 6,
+		FlameWorth = 0.15, -- each flame adds this share to what the crates are worth
+		Clear = 130, -- studs from a dock before it can be left
+		Lured = 0.3, -- how often a rival sets course by a lantern
+		MostInSky = 16,
+	},
+	Voyage = { Sight = 300, LostFor = 300 },
 	World = {
 		CloudSea = 0,
 		HavenPosition = { 0, 120, 0 },

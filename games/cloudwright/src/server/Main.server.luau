@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Bazaar = require(ReplicatedStorage.Shared.Sim.Bazaar)
 local Economy = require(ReplicatedStorage.Shared.Sim.Economy)
+local Lantern = require(ReplicatedStorage.Shared.Sim.Lantern)
 local Progression = require(ReplicatedStorage.Shared.Sim.Progression)
 local Rng = require(ReplicatedStorage.Shared.Sim.Rng)
 local Swing = require(ReplicatedStorage.Shared.Sim.Swing)
@@ -22,6 +23,8 @@ local Clock = require(script.Parent.Clock)
 local Data = require(script.Parent.Data)
 local Net = require(script.Parent.Net)
 local World = require(script.Parent.World)
+local Lights = require(script.Parent.Lights)
+local Rounds = require(script.Parent.Rounds)
 local Ships = require(script.Parent.Ships)
 local Creatures = require(script.Parent.Creatures)
 local Bots = require(script.Parent.Bots)
@@ -36,6 +39,8 @@ local bazaar = Bazaar.new(Config, Wallet)
 type Flight = { box: World.Strongbox, start: number }
 local flights: { [Player]: Flight } = {}
 local nextLeap: { [Player]: number } = {}
+-- The page a sunk captain reads once the ship is patched up.
+local sunkPages: { [Player]: { by: string, lost: Rounds.Lost, fee: number } } = {}
 
 local lastClockNow = Clock.now()
 local lastMerchantSlot = WorldClock.merchantSlot(Config.Economy, lastClockNow)
@@ -121,6 +126,7 @@ local function sendPlayerState(player: Player)
 	local charter = currentCharter(now)
 	local otherPlayers = Ships.otherPlayersAboard(ship)
 	chartNearby(player, profile, pos)
+	local lantern: Lantern.Lantern = profile.lantern
 
 	Net.State:FireClient(player, {
 		now = now,
@@ -172,6 +178,19 @@ local function sendPlayerState(player: Player)
 		seen = profile.seen,
 		winchRange = ship.stats.winchRange,
 		mounts = ship.stats.mounts,
+		best = profile.best,
+		lantern = {
+			lit = lantern.lit,
+			x = lantern.x,
+			y = lantern.y,
+			z = lantern.z,
+			crates = Lantern.crates(Config.Lantern, lantern, now),
+			flames = #lantern.flames,
+			who = Lantern.who(lantern),
+			nextIn = Lantern.nextIn(Config.Lantern, lantern, now),
+			clear = dockDist > Config.Lantern.Clear,
+			near = Lantern.near(lantern, pos.X, pos.Y, pos.Z, Config.Lantern.Take),
+		},
 	})
 end
 
@@ -215,18 +234,19 @@ Ships.onShipSunk = function(ship: Ships.Ship)
 		for index, crate in profile.hold do
 			local angle = (index / math.max(droppedCount, 1)) * math.pi * 2
 			local dropPos = pos + Vector3.new(math.cos(angle) * 14, 4, math.sin(angle) * 14)
-			World.spawnLootCrate(dropPos, zone.id, crate, now)
+			World.spawnLootCrate(dropPos, zone.id, crate, now, Config.Voyage.LostFor)
 		end
+		sunkPages[owner] = {
+			by = ship.hurtBy or "the leaks in your hull",
+			lost = { n = droppedCount, x = pos.X, y = pos.Y, z = pos.Z },
+			fee = 0,
+		}
 		profile.hold = {}
 		ship.holdCount = 0
 		ship.model:SetAttribute("HoldCount", 0)
 		local fee = Economy.repairFee(Config.Ship, profile.loadout.Hull, profile.wallet.gleam or 0)
 		Wallet.pay(profile.wallet, { gleam = fee })
-		Net.announce(
-			string.format("Down you go! %d crates lost, %d gleam for the tow. Your ship is safe", droppedCount, fee),
-			Color3.fromRGB(255, 130, 95),
-			owner
-		)
+		sunkPages[owner].fee = fee
 		Data.save(owner.UserId, profile)
 		sendPlayerState(owner)
 	else
@@ -238,9 +258,22 @@ end
 Ships.onShipRespawned = function(ship: Ships.Ship)
 	local owner = ship.ownerPlayer
 	if owner then
-		Net.announce("Patched up at Haven Spire", Color3.fromRGB(140, 245, 175), owner)
+		local profile, sunk = profiles[owner], sunkPages[owner]
+		sunkPages[owner] = nil
+		if profile and sunk then
+			local page = Rounds.page(owner, profile, ship, 0, sunk.lost.n, Clock.now(), sunk.by, sunk.lost)
+			page.kind = "voyage"
+			page.fee = sunk.fee
+			Net.fx(page, owner)
+			Rounds.start(ship)
+		end
 		sendPlayerState(owner)
 	end
+end
+
+local function shooterName(ship: Ships.Ship): string
+	local owner = ship.ownerPlayer
+	return if owner then owner.DisplayName else (ship.ownerName:gsub(" %(Rival%)$", ""))
 end
 
 Ships.onCrewFire = function(ship: Ships.Ship, mountWorld: Vector3, targetPos: Vector3)
@@ -260,7 +293,7 @@ Ships.onCrewFire = function(ship: Ships.Ship, mountWorld: Vector3, targetPos: Ve
 				if (Ships.worldPosition(other) - targetPos).Magnitude < 45 then
 					local rookie = Creatures.isRookieShip(other)
 					if not rookie then
-						Ships.damage(other, ship.stats.damage * 0.6, now, false)
+						Ships.damage(other, ship.stats.damage * 0.6, now, false, shooterName(ship))
 						Net.fx({ kind = "cannon", from = mountWorld, to = Ships.worldPosition(other) })
 					end
 					break
@@ -341,6 +374,20 @@ local function setupPlayer(player: Player, existingRaw: any?)
 	ship.holdCount = #profile.hold
 	ship.model:SetAttribute("HoldCount", ship.holdCount)
 
+	-- The lantern is still burning where it was left. If this server kept it, that one knows every flame.
+	local lantern = Lantern.sane(profile.lantern)
+	local burning = Lights.of(player.UserId)
+	if burning and burning.lantern.at == lantern.at and #burning.lantern.flames > #lantern.flames then
+		lantern.flames = burning.lantern.flames
+	end
+	profile.lantern = lantern
+	Lights.light(player.UserId, player.DisplayName, lantern, profile.style.sail, now)
+	Rounds.start(ship)
+	local news = Lantern.news(Config.Lantern, lantern, now)
+	if news then
+		Net.fx({ kind = "lantern", stage = "news", text = news, x = lantern.x, y = lantern.y, z = lantern.z }, player)
+	end
+
 	if player.Character then
 		task.defer(function()
 			Ships.placePlayerOnDeck(player, ship)
@@ -367,8 +414,11 @@ end
 local function onPlayerRemoving(player: Player)
 	flights[player] = nil
 	nextLeap[player] = nil
+	sunkPages[player] = nil
+	Rounds.stop(player.UserId)
 	local profile = profiles[player]
 	if profile then
+		Lantern.news(Config.Lantern, profile.lantern, Clock.now()) -- seen up to here
 		local returned = Bazaar.withdrawAll(bazaar, player.UserId)
 		Wallet.add(profile.wallet, returned)
 		profile.lastSeen = Clock.now()
@@ -610,6 +660,7 @@ Net.on("swing", function(player: Player, payload: any)
 	if not World.takeStrongbox(payload.site, Clock.now()) then
 		return
 	end
+	Rounds.took(player.UserId, payload.site)
 	local flight: Flight = { box = box, start = os.clock() }
 	flights[player] = flight
 	Net.fx({
@@ -688,7 +739,7 @@ Net.on("fire", function(player: Player, _payload: any)
 			end
 		end
 		if bestShip then
-			Ships.damage(bestShip, volleyDamage, now, false)
+			Ships.damage(bestShip, volleyDamage, now, false, player.DisplayName)
 			Net.fx({ kind = "cannon", from = origin, to = Ships.worldPosition(bestShip), shooterId = player.UserId })
 			return
 		end
@@ -784,9 +835,12 @@ Net.on("bank", function(player: Player)
 		)
 	end
 
+	local crates = #profile.hold
 	profile.hold = {}
 	ship.holdCount = 0
 	ship.model:SetAttribute("HoldCount", 0)
+	local page = Rounds.page(player, profile, ship, payout.gleam, crates, now)
+	Rounds.start(ship)
 
 	local newRank = Economy.rankFromXp(Config.Economy, profile.xp)
 	Net.fx({
@@ -799,10 +853,92 @@ Net.on("bank", function(player: Player)
 		rank = newRank,
 		oldRank = oldRank,
 		unlocks = if newRank > oldRank then Economy.unlocksAtRank(Config, newRank) else {},
+		page = page,
 	}, player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)
+
+-- One button for the lantern: leave it burning here, or take it in when alongside.
+Net.on("lantern", function(player: Player)
+	local profile = profiles[player]
+	local ship = Ships.getByPlayer(player)
+	if not profile or not ship or ship.sinking then
+		return
+	end
+	local now = Clock.now()
+	local pos = Ships.worldPosition(ship)
+	local l: Lantern.Lantern = profile.lantern
+	if Lantern.near(l, pos.X, pos.Y, pos.Z, Config.Lantern.Take) then
+		local crates, flames = Lantern.crates(Config.Lantern, l, now), #l.flames
+		local zone = World.zoneAt(l.x, l.z)
+		local stowed = 0
+		for i = 1, crates do
+			local crate = Economy.makeCrate(Config, zone, function(): number
+				return math.random()
+			end, nil, false)
+			crate.value = Lantern.worth(Config.Lantern, crate.value, flames)
+			if #profile.hold < ship.stats.cargo then
+				table.insert(profile.hold, crate)
+				profile.stats.crates += 1
+				stowed += 1
+			else -- no room: it drifts here until it is winched up
+				World.spawnLootCrate(Vector3.new(l.x + i * 7 - 14, l.y - 4, l.z), zone.id, crate, now, 300)
+			end
+		end
+		ship.holdCount = #profile.hold
+		ship.model:SetAttribute("HoldCount", ship.holdCount)
+		Net.fx({
+			kind = "lantern",
+			stage = "home",
+			x = l.x,
+			y = l.y,
+			z = l.z,
+			shipId = ship.id,
+			crates = crates,
+			stowed = stowed,
+			who = Lantern.who(l),
+			bonus = math.floor(Config.Lantern.FlameWorth * flames * 100 + 0.5),
+		}, player)
+		profile.lantern = Lantern.none()
+		Lights.out(player.UserId)
+	else
+		local dock, dist = nearestDockForShip(ship, profile, now)
+		if dist <= Config.Lantern.Clear then
+			Net.announce("Too close to " .. dock.name .. ". Leave it out in the open sky", nil, player)
+			return
+		end
+		local moved = l.lit
+		local side = Ships.poseCFrame(ship):PointToWorldSpace(Vector3.new(ship.stats.length * 0.5 + 8, 9, 0))
+		local at = World.zoneAt(side.X, side.Z)
+		local fresh = Lantern.leave(side.X, side.Y, side.Z, at.id, now)
+		profile.lantern = fresh
+		Lights.light(player.UserId, player.DisplayName, fresh, profile.style.sail, now)
+		Net.fx({
+			kind = "lantern",
+			stage = "left",
+			x = side.X,
+			y = side.Y,
+			z = side.Z,
+			shipId = ship.id,
+			moved = moved,
+			first = Config.Lantern.Gather[1],
+		}, player)
+	end
+	Data.save(player.UserId, profile)
+	sendPlayerState(player)
+end)
+
+Lights.onFlame = function(light: Lights.Light, name: string, by: Player?)
+	local owner = Players:GetPlayerByUserId(light.userId)
+	if owner and profiles[owner] then
+		Net.fx({ kind = "lantern", stage = "flame", name = name, n = #light.lantern.flames }, owner)
+	end
+	if by then
+		Net.announce("You lit a flame on " .. light.name .. "'s lantern", nil, by)
+	end
+end
+Bots.onRivalBanked = Rounds.rang
 
 Net.on("buyModule", function(player: Player, payload: any)
 	local profile = profiles[player]
@@ -1277,6 +1413,35 @@ if RunService:IsStudio() then
 			Creatures.spawnLeviathan(Clock.now(), Ships.worldPosition(ship) + Vector3.new(0, 24, -145))
 		elseif action == "leap" then
 			leap(player, nil)
+		elseif action == "page" then
+			local page = Rounds.page(player, profile, ship, 180, 4, Clock.now())
+			page.first = false
+			Net.fx({
+				kind = "bank",
+				pos = Ships.worldPosition(ship),
+				dockId = "haven",
+				dockName = "Haven Spire",
+				gleam = 180,
+				xp = 0,
+				rank = 1,
+				oldRank = 1,
+				unlocks = {},
+				page = page,
+			}, player)
+		elseif action == "flame" then
+			local light = Lights.of(player.UserId)
+			local name = Config.Bots.RivalNames[light and #light.lantern.flames % #Config.Bots.RivalNames + 1 or 1]
+			if light and Lantern.flame(Config.Lantern, light.lantern, name, false) then
+				Lights.onFlame(light, name, nil)
+			end
+		elseif action == "away" then
+			-- Leave now, come back after `payload` seconds: the lantern keeps its own time.
+			Lantern.news(Config.Lantern, profile.lantern, Clock.now())
+			Data.save(player.UserId, profile)
+			profiles[player] = nil
+			Ships.destroy(ship)
+			Clock.offset += tonumber(payload) or 10800
+			setupPlayer(player, nil)
 		elseif action == "spawnBreach" then
 			Ships.addBreach(ship)
 			Net.announce(
@@ -1286,7 +1451,7 @@ if RunService:IsStudio() then
 			)
 			sendPlayerState(player)
 		elseif action == "sinkShip" then
-			Ships.damage(ship, ship.hp + 999, Clock.now(), false)
+			Ships.damage(ship, ship.hp + 999, Clock.now(), false, "Rook Vane")
 		elseif action == "spawnBot" then
 			local bot = Bots.spawnRival("calm")
 			Net.announce("Test: Spawned rival bot: " .. bot.name, Color3.fromRGB(255, 215, 125), player)
@@ -1396,6 +1561,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	World.step(now, elapsedSeconds)
 	Creatures.step(clampedDt, now)
 	Bots.stepRivals(clampedDt, now, surgeActive)
+	Lights.step(now)
+	Rounds.step(now)
 	if Bots.stepBazaar(bazaar, now) then
 		broadcastMarket()
 	end

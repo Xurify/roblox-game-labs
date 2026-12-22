@@ -32,6 +32,8 @@ export type Profile = {
 	pendingGleam: number,
 	tutorial: number, -- 0 fresh, 1 first haul banked, 2 first upgrade bought
 	lastDock: string,
+	lantern: any, -- see Lantern.luau; empty while it hangs at the stern
+	best: number, -- richest haul ever rung in
 }
 export type Goal = { label: string, progress: number, rank: number, kind: string }
 
@@ -80,6 +82,8 @@ function Progression.new(cfg: any, now: number): Profile
 		tutorial = 0,
 		lastDock = "haven",
 		seen = {},
+		lantern = {},
+		best = 0,
 	}
 end
 
@@ -99,6 +103,7 @@ function Progression.migrate(cfg: any, raw: any, now: number): Profile
 		raw.owned[kind] = math.clamp(math.floor(tonumber(raw.owned[kind]) or 1), 1, maxLevel)
 		raw.loadout[kind] = math.clamp(math.floor(tonumber(raw.loadout[kind]) or 1), 1, raw.owned[kind])
 	end
+	raw.best = math.max(0, raw.best)
 	for item, qty in raw.wallet do
 		if type(qty) ~= "number" or qty < 0 then
 			raw.wallet[item] = 0
@@ -235,17 +240,13 @@ function Progression.collectExpedition(cfg: any, p: Profile, now: number, roll: 
 	return out
 end
 
--- Daily login streak. Returns the streak bonus (gleam) on the first login of a day.
+-- Days at sea only ever count up: a day ashore costs nothing. Returns the gleam for the first login of a day.
 function Progression.login(p: Profile, now: number): number
 	local d = Progression.day(now)
 	if p.lastLoginDay == d then
 		return 0
 	end
-	if p.lastLoginDay == d - 1 then
-		p.streak += 1
-	else
-		p.streak = 1
-	end
+	p.streak += 1
 	p.lastLoginDay = d
 	local bonus = 25 * math.min(p.streak, 7)
 	p.wallet.gleam = (p.wallet.gleam or 0) + bonus
