@@ -44,11 +44,11 @@ CHECK PASSED
     session: 6 matches, 2150 xp, next goal 'Scatter Mortar' at 75%
 tests: 41 passed, 0 failed
 ```
-The full loop has been played by a driver with real key and mouse input in a hidden Studio: fight, wreck page, brace, rematch, second fight. Last wins 6-1 and 5-3; one 0-6 loss, then a brace from 70 to 140 and a 6-0 rematch.
+The full loop has been played by a driver with real key and mouse input in a hidden Studio: fight, wreck page, brace, rematch, second fight. Last wins 6-1, 6-1 and 5-3; one 0-6 loss, then a brace from 70 to 140 and a 6-0 rematch.
 
 ## 5. Scores
 - **First-minute clarity, 8.** One choice, then a fight. GRAB still has to be noticed.
-- **Game feel, 7.** Limbs fall, land with weight, can be picked up and swung. Frame rate dropped to about 24 to 35 on a shared test machine.
+- **Game feel, 7.** Limbs fall, land with weight, can be picked up and swung. On a test machine running about ten Studios at 100% CPU, the worst 2 seconds of a fight fell to 4 frames per second and a quiet screen reached 60.
 - **Mobile comfort, 7.** Thumb buttons, own layout, runs clean on an iPhone XR profile. No human thumb has tried it.
 - **Day 1 hook, 8.** Every fight ends on "why did I lose that arm" with one fix and one rematch.
 - **Day 7 hook, 7.** Smelter, trader, day 4 parts and the away fight all work on the tester clock. No real week has passed.
@@ -56,5 +56,5 @@ The full loop has been played by a driver with real key and mouse input in a hid
 
 Top 3 known gaps:
 1. The sound is written, wired and counted by a script, but nobody has listened to it. Levels may need a pass.
-2. Frame rate in the busiest seconds is unproven on a machine that is not shared.
+2. Frame rate in the busiest seconds, above all in a raid, is unproven on a machine that is not shared.
 3. Feel is tuned by driver runs and pictures, not by people. Aim assist and swing timing need real hands.
