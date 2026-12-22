@@ -27,22 +27,38 @@ local LINES: { [string]: Line } = {
 }
 
 local root: Frame
+local fit: UIScale
 local plate: ImageLabel?
 local stage = ""
 local shownStage = ""
 local since = 0
 local wide = 0
 
+-- On touch the strip sits between the ammo plate and the thumb buttons, so it never covers THROW.
+local function place()
+	local touch = UserInputService.TouchEnabled
+	if touch and Screen.compact() then
+		root.Position = UDim2.new(0.5, -28, 1, -10)
+		fit.Scale = 0.56
+	elseif touch then
+		root.Position = UDim2.new(0.5, -110, 1, -170)
+		fit.Scale = 0.7
+	else
+		root.Position = UDim2.new(0.5, 330, 1, -34)
+		fit.Scale = Screen.scale() * (if Screen.compact() then 0.6 else 1)
+	end
+end
+
 function Coach.init(layer: ScreenGui)
 	root = Theme.make("Frame", {
 		Name = "Coach",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 330, 1, -34),
 		Size = UDim2.fromOffset(720, 84),
 		Parent = layer,
 	})
-	Screen.autoScale(root, 0.6)
+	fit = Theme.make("UIScale", { Parent = root })
+	Screen.onLayout(place)
 end
 
 local function draw(id: string)
@@ -60,7 +76,8 @@ local function draw(id: string)
 	end
 	local touch = UserInputService.TouchEnabled
 	local text = if touch then l.touch else l.text
-	wide = #text * 21 + (if touch then 70 else 150)
+	wide = if touch then #text * 19 + 56 else #text * 21 + 150
+	place()
 	local p = Theme.panel(root, Theme.slant(l.color, Theme.ink), UDim2.fromOffset(wide, 72), UDim2.new(0.5, 0, 0, 170))
 	p.AnchorPoint = Vector2.new(0.5, 0)
 	local label = Theme.text(p, "big", text, 32, Theme.paper, {

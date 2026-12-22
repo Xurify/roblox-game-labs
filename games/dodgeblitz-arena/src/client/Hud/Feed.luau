@@ -48,6 +48,10 @@ function Feed.init(layer: ScreenGui)
 		Parent = layer,
 	})
 	Screen.autoScale(notes, 0.7)
+	-- on a phone the coach strip owns the bottom edge, so notes stack above it
+	Screen.onLayout(function()
+		notes.Position = if Screen.compact() then UDim2.new(0.5, -28, 1, -66) else UDim2.new(0.5, 0, 1, -34)
+	end)
 	tape = Theme.make("Frame", {
 		Name = "Tape",
 		BackgroundTransparency = 1,
