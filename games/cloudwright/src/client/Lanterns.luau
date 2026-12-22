@@ -69,7 +69,9 @@ local function nameplate(light: Light, owner: string)
 	local g = Instance.new("BillboardGui")
 	g.Name = "LanternTag"
 	g.Size = UDim2.fromOffset(260, 34)
-	g.StudsOffsetWorldSpace = V(0, 13, 0)
+	-- Hung by its top edge, so it clears the lantern from far away too.
+	g.StudsOffsetWorldSpace = V(0, -7.5, 0)
+	g.SizeOffset = Vector2.new(0, -0.6)
 	g.MaxDistance = 170
 	g.LightInfluence = 0
 	local w = math.max(170, #owner * 11 + 120)
@@ -256,6 +258,12 @@ end
 
 function Lanterns.start()
 	folder.Parent = Workspace
+	-- Shape and paint everything a lantern needs while the title plays, so placing one never stalls.
+	task.spawn(function()
+		ThingArt.lantern()
+		ThingArt.halo()
+		ThingArt.crate(false)
+	end)
 	local function take(inst: Instance)
 		if inst:IsA("BasePart") then
 			task.spawn(add, inst)
