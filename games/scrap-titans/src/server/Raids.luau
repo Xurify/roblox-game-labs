@@ -60,7 +60,7 @@ local function rng(): number
 end
 
 local function raidSpawnCf(index: number): CFrame
-	local angle = ((index - 1) / Config.Raid.Size) * math.pi * 2
+	local angle = ((index - 1) / Config.Raid.Size) * math.pi * 2 + math.pi / 2
 	local rad = 118
 	local pos = World.RaidCenter + Vector3.new(math.cos(angle) * rad, 0, math.sin(angle) * rad)
 	return CFrame.lookAt(pos, World.RaidCenter + Vector3.new(0, 12, 0))

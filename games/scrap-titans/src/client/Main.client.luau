@@ -19,6 +19,7 @@ local CameraDrive = require(script.Parent.CameraDrive)
 local Fx = require(script.Parent.Fx)
 local GarageUI = require(script.Parent.GarageUI)
 local HudUI = require(script.Parent.HudUI)
+local Scene = require(script.Parent.Scene)
 local TesterUI = require(script.Parent.TesterUI)
 
 local player = Players.LocalPlayer
@@ -35,6 +36,7 @@ local function sendAction(action: string, payload: { [string]: any }?)
 	actionRemote:FireServer(action, payload)
 end
 
+task.spawn(Scene.start)
 Fx.init(gui, CameraDrive.shake, CameraDrive.flashHitmarker)
 CameraDrive.init(gui, driveRemote)
 GarageUI.init(gui, sendAction)

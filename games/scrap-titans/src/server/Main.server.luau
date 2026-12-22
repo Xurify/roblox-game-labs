@@ -256,8 +256,8 @@ local nextHubTelemetry = 0
 local nextPeriodicSync = 0
 local nextAutoSave = 0
 
-local BATTLE_GATE_POS = World.HubCenter + Vector3.new(0, 0, -175)
-local RAID_PORTAL_POS = World.HubCenter + Vector3.new(-175, 0, 0)
+local BATTLE_GATE_POS = World.HubCenter + Vector3.new(0, 0, -152)
+local RAID_PORTAL_POS = World.HubCenter + Vector3.new(-132, 0, -34)
 
 RunService.Heartbeat:Connect(function()
 	local now = Clock.now()

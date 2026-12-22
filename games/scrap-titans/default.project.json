@@ -59,7 +59,7 @@
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",
-				"ClockTime": 15.2,
+				"ClockTime": 16.6,
 				"Brightness": 2.4,
 				"OutdoorAmbient": [
 					0.45,
@@ -68,7 +68,7 @@
 				],
 				"EnvironmentDiffuseScale": 0.6,
 				"EnvironmentSpecularScale": 0.7,
-				"GeographicLatitude": 23
+				"GeographicLatitude": -30
 			}
 		}
 	}
