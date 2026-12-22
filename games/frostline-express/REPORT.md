@@ -13,7 +13,8 @@
 4. Wait for the first sabotage, or press **F2** and pick **Engine**. The waltz stops, the lamps die, and a match shows you one true thing about the culprit.
 5. Press **M**. The casebook shows the crew, the clue and every habit you saw.
 6. **F2**, then the hearing. Pick a portrait, watch the ballots, then the lantern swings green or red.
-7. **F2**, then a crew win. The Evening Edition prints who did it, what gave them away and how often you caught it. Press **Same crew, next train**.
+7. **F2**, then a crew win. The Evening Edition prints who did it, what gave them away and how often you caught it. Press **E** or tap **Same crew, next train**.
+8. **F2**, then **Vote me off**. A panel with the crew's portraits opens: press **1** to **7** or tap to hang a red lamp over your suspect, or take the next train now.
 
 ## 3. Retention hooks and how to trigger them
 | Tier | Hook | Tester Panel (F2) | Expected |

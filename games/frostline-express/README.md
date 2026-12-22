@@ -19,6 +19,8 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 | Your role's skill | `Q` | `Y` | Button on your ticket |
 | Strike | `F` | `B` | Strike |
 | Signal the crew | `P` | D-pad up | Signal |
+| Hang a red lamp (after you are voted off) | `1` to `7` | | Tap a portrait |
+| Same crew, next train | `E` or `Enter` | `A` | Tap the red sign |
 | Casebook | `M` or `Tab` | D-pad right | Casebook |
 | Depot (passport, merchant, loom, locker, swap post, settings) | `H` | D-pad left | Depot |
 | Tester Panel, Studio only | `F2` | | Tab on the right edge |
