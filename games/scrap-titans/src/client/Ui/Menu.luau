@@ -1175,7 +1175,15 @@ function Menu.init(cb: (string, Payload?) -> ())
 	end)
 	sheet = Box.sheet(gui)
 	local spine = Box.frame(sheet, { pos = UDim2.fromOffset(6, 62), size = UDim2.fromOffset(254, 748), z = 2 })
-	Box.title(spine, {
+	-- On a phone the name shrinks and drops, clear of Roblox's own two buttons.
+	local plate = Box.frame(spine, { size = UDim2.fromOffset(254, 142), z = 4 })
+	local plateSize = Instance.new("UIScale")
+	plateSize.Parent = plate
+	Screen.onLayout(function()
+		plateSize.Scale = if Screen.compact() then 0.62 else 1
+		plate.Position = if Screen.compact() then UDim2.fromOffset(40, 46) else UDim2.new()
+	end)
+	Box.title(plate, {
 		text = "THE\nBOX",
 		px = 74,
 		color = Art.Yellow,

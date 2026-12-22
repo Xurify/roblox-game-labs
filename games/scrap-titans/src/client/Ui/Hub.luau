@@ -64,7 +64,7 @@ function Hub.init(send: (string, { [string]: any }?) -> ())
 	purse = Screen.layer("Purse", 34)
 	purse.Enabled = false
 
-	local money = Box.cluster(purse, Vector2.new(1, 0), UDim2.new(1, -30, 0, 22), 470, 60)
+	local money = Box.cluster(purse, Vector2.new(1, 0), UDim2.new(1, -30, 0, 22), 470, 60, 0.5, UDim2.new(1, -22, 0, 8))
 	parts.scrap = counter(money, -210, 206, "gear", Art.Orange, "Scrap")
 	parts.coins = counter(money, 0, 186, "circle-star", Art.Yellow, "Coins")
 

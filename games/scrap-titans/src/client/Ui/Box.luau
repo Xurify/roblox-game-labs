@@ -334,7 +334,7 @@ function Box.text(parent: Instance, o: Text): TextLabel
 		t.TextScaled = true
 		local c = Instance.new("UITextSizeConstraint")
 		c.MaxTextSize = o.px or 18
-		c.MinTextSize = 14
+		c.MinTextSize = 6 -- a floor of 14 cut words off on phones
 		c.Parent = t
 	end
 	if o.stroke then
@@ -643,10 +643,23 @@ function Box.bar(parent: Instance, o: At, color: Color3, ticks: number?): Bar
 	}
 end
 
--- A corner cluster that scales with the window.
-function Box.cluster(gui: ScreenGui, anchor: Vector2, pos: UDim2, w: number, h: number, compactK: number?): Frame
+-- A corner cluster that scales with the window. compactPos is where it sits on a phone.
+function Box.cluster(
+	gui: ScreenGui,
+	anchor: Vector2,
+	pos: UDim2,
+	w: number,
+	h: number,
+	compactK: number?,
+	compactPos: UDim2?
+): Frame
 	local f = Box.frame(gui, { anchor = anchor, pos = pos, size = UDim2.fromOffset(w, h) })
 	Screen.autoScale(f, compactK or 0.62)
+	if compactPos then
+		Screen.onLayout(function()
+			f.Position = if Screen.compact() then compactPos else pos
+		end)
+	end
 	return Box.frame(f, {})
 end
 

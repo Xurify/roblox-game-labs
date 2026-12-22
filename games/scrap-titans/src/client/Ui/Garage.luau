@@ -416,7 +416,8 @@ end
 
 local function build()
 	-- left: a runner frame with parts hanging in it
-	local left = Box.cluster(gui, Vector2.new(0, 0.5), UDim2.new(0, 26, 0.5, 30), 312, 680, 0.6)
+	local left =
+		Box.cluster(gui, Vector2.new(0, 0.5), UDim2.new(0, 26, 0.5, 30), 312, 680, 0.51, UDim2.new(0, 14, 0.5, 26))
 	parts.left = left
 	Box.panel(left, "card", { size = UDim2.new(1, 8, 1, 10) })
 	parts.tabs = {}
@@ -455,7 +456,8 @@ local function build()
 	parts.scroll = s
 
 	-- right: page of the manual
-	local right = Box.cluster(gui, Vector2.new(1, 0), UDim2.new(1, -30, 0, 100), 340, 420, 0.6)
+	local right =
+		Box.cluster(gui, Vector2.new(1, 0), UDim2.new(1, -30, 0, 100), 340, 420, 0.52, UDim2.new(1, -22, 0, 46))
 	parts.right = right
 	Box.panel(right, "card", { size = UDim2.new(1, 8, 1, 10) })
 	Box.bands(
@@ -569,7 +571,8 @@ local function build()
 	})
 
 	-- front: tools
-	local dock = Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -24), 600, 150, 0.62)
+	local dock =
+		Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -24), 600, 150, 0.6, UDim2.new(0.5, -28, 1, -14))
 	parts.dock = dock
 	local tag = Box.panel(
 		dock,
@@ -613,7 +616,8 @@ local function build()
 		end
 	end
 
-	local act = Box.cluster(gui, Vector2.new(1, 1), UDim2.new(1, -30, 1, -26), 340, 196, 0.7)
+	local act =
+		Box.cluster(gui, Vector2.new(1, 1), UDim2.new(1, -30, 1, -26), 340, 196, 0.62, UDim2.new(1, -22, 1, -14))
 	parts.go = Box.button(act, {
 		text = "BATTLE",
 		px = 48,
