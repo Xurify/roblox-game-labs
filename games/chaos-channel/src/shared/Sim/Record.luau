@@ -46,7 +46,7 @@ function Record.nextMark(bestPlace: number, bestKills: number): string
 	elseif bestPlace > 1 then
 		return "The win is next"
 	end
-	return `{bestKills + 1} knockouts next`
+	return if bestKills == 0 then "A knockout next" else `{bestKills + 1} knockouts next`
 end
 
 function Record.finish(b: Book, place: number, kills: number): Marks

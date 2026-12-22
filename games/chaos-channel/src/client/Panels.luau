@@ -146,13 +146,15 @@ local function buildCabinet()
 	})
 	title =
 		Ui.lettering(glass, "TONIGHT", 50, { size = off(560, 60), pos = off(28, 16), align = "left", z = 4 }, nil, 3)
-	sub = label(
-		glass,
-		"",
-		20,
-		P.Cream,
-		{ font = Ui.Strong, pos = off(30, 76), size = off(560, 24), align = "left", z = 4 }
-	)
+	sub = label(glass, "", 22, P.Cream, {
+		font = Ui.Strong,
+		pos = off(30, 75),
+		size = off(560, 28),
+		align = "left",
+		z = 4,
+		ink = P.ChocolateDark,
+		inkWidth = 2.5,
+	})
 	local purse: Frame = new("Frame", glass, {
 		AnchorPoint = V2(1, 0),
 		Position = UDim2.new(1, -26, 0, 26),

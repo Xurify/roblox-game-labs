@@ -382,6 +382,9 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 			return
 		end
 		local cam = Workspace.CurrentCamera
+		if cam and cam.CameraType == Enum.CameraType.Custom then
+			cam.CameraType = Enum.CameraType.Scriptable -- a closing results show hands the lens back late
+		end
 		if cam and cam.CameraType == Enum.CameraType.Scriptable then
 			-- a crane shot that keeps everyone still standing in frame, never quite at rest
 			local t = os.clock() - startedAt
@@ -455,7 +458,7 @@ function DirectorView.update(d: { [string]: any })
 			local lit = wait <= 0 and rich
 			k.span = if wait <= 0 then 1 else math.max(k.span, wait)
 			Motion.tween(k.shade, 0.3, { Size = UDim2.fromScale(1, math.clamp(wait / k.span, 0, 1)) })
-			k.cap.BackgroundTransparency = if rich then 0 else 0.45
+			k.cap.BackgroundTransparency = if rich then 0 else 0.2
 			k.chip.BackgroundColor3 = if rich then P.ChocolateDark else P.TomatoDark
 			k.cost.Text = tostring(ev.cost)
 			if lit and k.lit == false then
