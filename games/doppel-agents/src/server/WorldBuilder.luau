@@ -42,6 +42,7 @@ export type TurretHandle = {
 	state: string, -- "idle" | "spinup" | "fire" | "jammed"
 	timer: number,
 	targetId: string?,
+	aimed: number?, -- seconds it has followed this target
 }
 export type MapHandles = {
 	def: MapDef,

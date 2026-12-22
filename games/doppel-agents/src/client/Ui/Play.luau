@@ -222,8 +222,10 @@ function Play.create(cb: Callbacks): any
 			Motion.pop(coat, 0.25)
 		end
 	end
-	local wrong = Cut.stamp(eye, "WRONG OUTFIT", 25, P.red, 204, -6)
-	wrong.Position = UDim2.fromOffset(186, 14)
+	local wrong = Cut.scrap(eye, { w = 218, h = 58, color = P.ivory, seed = 9, jag = 5, shadow = 4 })
+	Cut.stamp(wrong, "WRONG OUTFIT", 25, P.red, 204, 0).Position = UDim2.fromOffset(5, 5)
+	wrong.Rotation = -6
+	wrong.Position = UDim2.fromOffset(186, 2)
 	wrong.Visible = false
 	local hurt = Cut.scrap(eye, { w = 104, h = 48, color = P.red, seed = 5, jag = 6 })
 	hurt.Position = UDim2.fromOffset(130, 2)
@@ -267,7 +269,7 @@ function Play.create(cb: Callbacks): any
 	end
 	local pipText = Cut.typed(page, "", 18, P.burgundy, { x = 100, y = 104, h = 26 })
 	local done = Cut.stamp(folderHold, "DONE", 34, P.red, 130, -9)
-	done.Position = UDim2.fromOffset(252, 124)
+	done.Position = UDim2.fromOffset(290, 42)
 	done.ZIndex = 6
 	done.Visible = false
 
@@ -511,12 +513,12 @@ function Play.create(cb: Callbacks): any
 	}, 1.6)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 	arrow.Position = UDim2.fromOffset(45, 40)
-	local farTag = Cut.scrap(mark, { w = 72, h = 32, color = P.ink, seed = 31, jag = 4, shadow = 3 })
-	farTag.Position = UDim2.fromOffset(9, 78)
-	local far = Cut.head(farTag, "", 20, P.ivory, { align = CENTER, h = 28 })
+	local farTag = Cut.scrap(mark, { w = 156, h = 50, color = P.ivory, seed = 31, jag = 5, shadow = 4 })
+	farTag.Position = UDim2.fromOffset(-33, 76)
+	local far = Cut.head(farTag, "", 32, P.ink, { align = CENTER, h = 45 })
 
 	----------------------------------------------------------------- jaws: the frame closes in when hunted
-	local function teeth(flip: boolean): ImageLabel
+	local function teeth(flip: boolean, color: Color3, key: string): ImageLabel
 		local rng = Random.new(if flip then 5 else 11)
 		local pts = { 0, 0 }
 		local y = 0
@@ -530,8 +532,8 @@ function Play.create(cb: Callbacks): any
 		end
 		table.insert(pts, 0)
 		table.insert(pts, 300)
-		local i = Cut.picture(bleed, if flip then "teethR" else "teethL", 130, 300, {
-			{ poly = pts, color = P.ink, shadow = 5, grain = 0.6 },
+		local i = Cut.picture(bleed, key, 130, 300, {
+			{ poly = pts, color = color, shadow = 5, grain = 0.6 },
 		}, 1.6)
 		i.Size = UDim2.fromScale(0.13, 1.02)
 		i.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -539,7 +541,19 @@ function Play.create(cb: Callbacks): any
 		i.Position = UDim2.fromScale(if flip then 1.1 else -0.1, 0.5)
 		return i
 	end
-	local jawL, jawR = teeth(false), teeth(true)
+	local jawL, jawR = teeth(false, P.ink, "teethL"), teeth(true, P.ink, "teethR")
+	-- A shot bites in red from the side it came from.
+	local biteL, biteR = teeth(false, P.red, "biteL"), teeth(true, P.red, "biteR")
+	local function bite(from: Vector3)
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local right = cam.CFrame:PointToObjectSpace(from).X > 0
+		local b, out = if right then biteR else biteL, if right then 1.1 else -0.1
+		b.Position = UDim2.fromScale(if right then 0.95 else 0.05, 0.5)
+		Motion.tween(b, 0.45, { Position = UDim2.fromScale(out, 0.5) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
 
 	----------------------------------------------------------------- telegrams
 	local wires = Cut.box(gui, 620, 60)
@@ -803,6 +817,14 @@ function Play.create(cb: Callbacks): any
 			Sfx.play("bad")
 			Motion.shake(0.5)
 			band("EXPOSED", text, P.red, { P.ivory, P.ink }, 1.8)
+		elseif kind == "aimed" then
+			Sfx.riser(0.6, 0.5) -- A turret winds up for as long as it takes to aim.
+			wire("A turret sees you. Get behind something", "triangle-exclamation", P.red)
+		elseif kind == "shot" then
+			local at = string.split(text, " ")
+			Sfx.play("heavyHit")
+			Motion.shake(0.35)
+			bite(Vector3.new(tonumber(at[1]) or 0, 0, tonumber(at[2]) or 0))
 		elseif kind == "down" then
 			Sfx.play("caught")
 			band("CAUGHT", "Your pockets are empty. Try again", P.ink, { P.ivory, P.red }, 2.2)
@@ -1242,7 +1264,10 @@ function Play.create(cb: Callbacks): any
 				arrow.Rotation = rot
 				local to = UDim2.fromOffset(px, py)
 				mark.Position = if mark.Visible then mark.Position:Lerp(to, math.min(1, dt * 16)) else to
-				far.Text = math.floor(d * 0.28 + 0.5) .. " m"
+				local rise = if goalPos then goalPos.Y - me.Position.Y else 0
+				far.Text = (if rise > 6 then "UP  " elseif rise < -6 then "DOWN  " else "")
+					.. math.floor(d * 0.28 + 0.5)
+					.. " m"
 			end
 		end
 		if showMark and not mark.Visible then

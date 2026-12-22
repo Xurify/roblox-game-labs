@@ -118,7 +118,10 @@ local Config = {
 		TurretInterval = 0.5,
 		TurretSpinUp = 0.6,
 		TurretActiveSeconds = 6,
+		TurretRestSeconds = 5,
 		TurretRange = 34,
+		TurretFloor = 18, -- a turret only covers its own floor
+		RespawnSafeSeconds = 3,
 		SoftLockConeDeg = 70,
 	},
 

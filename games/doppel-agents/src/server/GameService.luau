@@ -26,6 +26,7 @@ local Progression = require(Shared.Sim.Progression)
 local Rng = require(Shared.Sim.Rng)
 local SpyBrain = require(Shared.Sim.SpyBrain)
 local Suspicion = require(Shared.Sim.Suspicion)
+local Turret = require(Shared.Sim.Turret)
 local Trade = require(Shared.Sim.Trade)
 
 local Store = require(script.Parent.Store)
@@ -84,6 +85,8 @@ type SpyEntity = {
 	changed: boolean?, -- copied a look since the last chase tick
 	lessonAt: number?, -- first heist: when the slow guard shows up
 	desk: number?, -- the desk on this spy's orders
+	safeUntil: number?, -- nobody can hurt a spy who has just come back
+	lastShot: number?, -- the last loud shot, which turns the turrets
 	watch: Dossier.Night?, -- who stood beside them, and how long they fooled a rival (humans only)
 	downedBy: string?, -- the last rival to knock them out tonight
 	ready: boolean?, -- pressed the button on the morning paper
@@ -982,6 +985,7 @@ local function processHeistEvents(events: { Heist.Event })
 			if spy then
 				spy.health = Config.Combat.MaxHealth
 				spy.suspicion = Suspicion.new()
+				spy.safeUntil = os.clock() + Config.Combat.RespawnSafeSeconds
 				restoreDisguise(spy)
 				placeSpyAtSpawn(spy)
 			end
@@ -1154,6 +1158,9 @@ local function damageSpy(victim: SpyEntity, amount: number, attackerId: string?)
 	local heistSpy = activeHeist.spies[victim.id]
 	if not heistSpy or heistSpy.downed or not Heist.active(activeHeist) then
 		return
+	end
+	if os.clock() < (victim.safeUntil or 0) then
+		return -- just back on their feet
 	end
 	victim.health -= amount
 	if victim.humanoid then
@@ -1391,17 +1398,8 @@ local function fireLoudPistol(spy: SpyEntity)
 	Crowd.alarm(activeCrowd, pos.X, pos.Y - 3, pos.Z, 26)
 	revealSpy(spy, "Everyone heard that shot")
 
-	for _, turret in activeHandles.turrets do
-		if
-			turret.state == "idle"
-			and (turret.position - pos).Magnitude <= Config.Combat.TurretRange
-			and math.abs(turret.position.Y - pos.Y) < 18
-		then
-			turret.state = "spinup"
-			turret.timer = Config.Combat.TurretSpinUp
-			turret.targetId = spy.id
-		end
-	end
+	spy.safeUntil = 0 -- no shooting from under the protection
+	spy.lastShot = os.clock() -- the turrets turn towards it on their next tick
 
 	local targetSpy = softLockTarget(pos, spy.root.CFrame.LookVector, Config.Combat.LoudRange, spy.id, false)
 	if targetSpy then
@@ -1664,8 +1662,51 @@ local function updateBotBrain(spy: SpyEntity, dt: number)
 	end
 end
 
+local turretRay = RaycastParams.new()
+turretRay.FilterType = Enum.RaycastFilterType.Exclude
+turretRay.RespectCanCollide = true
+
+local function turretSight(turret: WorldBuilder.TurretHandle, spy: SpyEntity): Turret.Sight?
+	local pos = getSpyPosition(spy)
+	local hs = activeHeist.spies[spy.id]
+	if not pos or not hs then
+		return nil
+	end
+	local way = pos - turret.position
+	local dist = way.Magnitude
+	local clear = false
+	if dist <= Config.Combat.TurretRange then
+		local hit = workspace:Raycast(turret.position, way, turretRay)
+		clear = hit == nil or (hit.Position - turret.position).Magnitude > dist - 2.5
+	end
+	return {
+		revealed = spy.suspicion.exposed > 0
+			or (not spy.disguised and os.clock() - (spy.lastShot or -99) < Config.Combat.TurretActiveSeconds),
+		downed = hs.downed,
+		safe = os.clock() < (spy.safeUntil or 0),
+		clear = clear,
+		dist = dist,
+		drop = way.Y,
+		aimed = turret.aimed or 0,
+	}
+end
+
 local function updateTurrets(dt: number)
 	local blackout = activeHeist.blackoutLeft > 0
+	local people: { Instance } = {}
+	for _, spy in spies do
+		if spy.model then
+			table.insert(people, spy.model)
+		end
+	end
+	for _, npc in npcs do
+		table.insert(people, npc.model)
+	end
+	for _, turret in activeHandles.turrets do
+		table.insert(people, turret.head)
+		table.insert(people, turret.laser)
+	end
+	turretRay.FilterDescendantsInstances = people
 	for _, turret in activeHandles.turrets do
 		if turret.state == "jammed" then
 			turret.timer -= dt
@@ -1678,14 +1719,17 @@ local function updateTurrets(dt: number)
 			turret.laser.Transparency = 1
 		elseif turret.state == "idle" then
 			turret.laser.Transparency = 1
-			-- Automatically detect exposed spies in range on the same floor.
 			for _, spy in spies do
-				if spy.suspicion.exposed > 0 and spy.root then
-					local d = (spy.root.Position - turret.position).Magnitude
-					if d <= Config.Combat.TurretRange and math.abs(spy.root.Position.Y - turret.position.Y) < 18 then
+				if not spy.disguised or spy.suspicion.exposed > 0 then
+					local sight = turretSight(turret, spy)
+					if sight and Turret.sees(sight, Config.Combat) then
 						turret.state = "spinup"
 						turret.timer = Config.Combat.TurretSpinUp
 						turret.targetId = spy.id
+						turret.aimed = 0
+						if spy.player then
+							sendEvent(spy.player, "aimed", "")
+						end
 						break
 					end
 				end
@@ -1693,15 +1737,15 @@ local function updateTurrets(dt: number)
 		elseif turret.state == "spinup" or turret.state == "fire" then
 			local target = if turret.targetId then spies[turret.targetId] else nil
 			local targetPos = if target then getSpyPosition(target) else nil
-			if
-				not target
-				or not targetPos
-				or (targetPos - turret.position).Magnitude > Config.Combat.TurretRange + 6
-			then
-				turret.state = "idle"
+			local sight = if target then turretSight(turret, target) else nil
+			local order = if sight then Turret.step(sight, Config.Combat) else "lose"
+			if not target or not targetPos or order ~= "aim" then
+				turret.state = if order == "rest" then "jammed" else "idle"
+				turret.timer = Config.Combat.TurretRestSeconds
 				turret.targetId = nil
 				turret.laser.Transparency = 1
 			else
+				turret.aimed = (turret.aimed or 0) + dt
 				turret.head.CFrame = CFrame.lookAt(turret.position, targetPos)
 				local mid = (turret.position + targetPos) / 2
 				local dist = (targetPos - turret.position).Magnitude
@@ -1716,11 +1760,17 @@ local function updateTurrets(dt: number)
 				if turret.timer <= 0 then
 					if turret.state == "spinup" then
 						turret.state = "fire"
-						turret.timer = Config.Combat.TurretInterval
 					else
+						if target.player then
+							sendEvent(
+								target.player,
+								"shot",
+								string.format("%.1f %.1f", turret.position.X, turret.position.Z)
+							)
+						end
 						damageSpy(target, Config.Combat.TurretDamage, nil)
-						turret.timer = Config.Combat.TurretInterval
 					end
+					turret.timer = Config.Combat.TurretInterval
 				end
 			end
 		end
