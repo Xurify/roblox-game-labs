@@ -2,6 +2,8 @@
 
 An original Roblox block-mech combat and engineering game that revamps the classic voxel-vehicle brawler loop with localized sub-assembly shearing, zero pay-to-win power tiers, instant bot-filled matchmaking, 8-player Colossus Raids, and a royalty-paying Community Blueprint Marketplace.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Core Loop
 1. **Pick a starter mech in one tap** (`Scrapper`, `Longshot`, or `Bruiser`) and drop straight into a 4v4 rookie battle within seconds.
 2. **Shoot joints to shear off enemy limbs**: localized damage flows through `MechGraph`; destroying a joint detaches every disconnected block as tumbling physics debris and instantaneously recomputes mass, center of mass, suspension, thrust, and active weapons.
