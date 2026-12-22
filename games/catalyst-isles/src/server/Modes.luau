@@ -612,7 +612,9 @@ local function joinMatch(m: Match, player: Player, team: number, now: number)
 	c.hp = c.maxHp
 	c.shieldUntil = now + Config.Combat.SpawnShieldSeconds
 	Combat.clearStatus(c)
-	Combat.teleport(c, Modes.spawnPoint(c))
+	local at = Modes.spawnPoint(c)
+	local ahead = (m.arena.origin - at) * Vector3.zAxis
+	Combat.teleport(c, at, if ahead.Magnitude > 1 then ahead.Unit else nil)
 	Combat.refresh(c)
 	Economy.mark(player)
 end

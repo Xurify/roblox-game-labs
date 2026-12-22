@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 ReplicatedStorage:WaitForChild("Shared", 10)
@@ -110,6 +111,38 @@ MatchRemote.OnClientEvent:Connect(function(payload: any)
 		end
 	end
 end)
+
+-- Carried into a match: the camera turns with the mage, so the first thing in view is the opponent.
+do
+	local was: Vector3? = nil
+	local jumped = 0
+	RunService.RenderStepped:Connect(function()
+		local character = Players.LocalPlayer.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if not (root and root:IsA("BasePart")) then
+			was = nil
+			return
+		end
+		local p = root.Position
+		local kind = if match then match.kind else "none"
+		local cam = Workspace.CurrentCamera
+		if was and (p - was).Magnitude > 60 then
+			jumped = os.clock()
+		end
+		-- The news of the match can arrive just after the jump.
+		if
+			os.clock() - jumped < 1.5
+			and (kind == "ranked" or kind == "raid")
+			and cam
+			and cam.CameraType == Enum.CameraType.Custom
+		then
+			jumped = 0
+			local head = p + Vector3.new(0, 2, 0)
+			cam.CFrame = CFrame.lookAt(head - root.CFrame.LookVector * 11.6 + Vector3.new(0, 5, 0), head)
+		end
+		was = p
+	end)
+end
 
 Controls.isModalOpen = function(): boolean
 	return Title.playing or Panels.isOpen() or OneSpark.active
