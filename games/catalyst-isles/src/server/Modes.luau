@@ -1174,6 +1174,25 @@ function Modes.request(player: Player, kind: string, args: { [string]: any }, no
 		local sizeIndex = math.clamp(math.floor(tonumber(args.size) or 1), 1, #Config.Ranked.Sizes)
 		local size = Config.Ranked.Sizes[sizeIndex]
 		local need = Config.Ranked.SizeIsland[sizeIndex]
+		local last = if c.matchId then Modes.matches[c.matchId] else nil
+		if last and last.kind == "ranked" and last.state == "done" and islandOf(player) >= need then
+			if #last.humans == 1 then
+				-- "Again" on the result card: straight from this arena into the next one.
+				table.clear(last.humans)
+				last.doneAt = now
+				c.matchId = nil
+				startRanked({
+					kind = "ranked",
+					key = "again",
+					players = { player },
+					formAt = 0,
+					size = size,
+					bossIndex = 0,
+				}, now)
+				return true
+			end
+			Modes.leave(player, now)
+		end
 		if c.matchId then
 			Net.notify(player, "Finish your current match first.", "warn")
 		elseif islandOf(player) < need then

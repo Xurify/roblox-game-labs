@@ -619,7 +619,9 @@ local function pumpCeremony()
 	end
 	-- Let a running chain finish its count before the news, and never lay a card over a fight.
 	local down = LocalPlayer:GetAttribute("KO") == true
-	if down or os.clock() < chainUntil or os.clock() - hurtAt < 3 then
+	local mode = LocalPlayer:GetAttribute("Mode")
+	local away = mode == "ranked" or mode == "raid" or mode == "trial"
+	if away or down or os.clock() < chainUntil or os.clock() - hurtAt < 3 then
 		task.delay(0.3, pumpCeremony)
 		return
 	end

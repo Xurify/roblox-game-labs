@@ -344,7 +344,11 @@ function Slates.result(p: { [string]: any })
 	end
 	if canAgain then
 		resultAgain = function()
-			leave()
+			if again.kind == "queue_ranked" then
+				Slates.closeResult() -- the server moves you straight into the next arena
+			else
+				leave()
+			end
 			Slates.request(tostring(again.kind), again)
 		end
 		local b = Theme.button(plate, {

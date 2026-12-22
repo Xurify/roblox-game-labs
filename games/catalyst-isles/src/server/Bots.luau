@@ -235,7 +235,9 @@ local function pickTarget(c: Combatant, p: Vector3, b: Brain): Combatant?
 		local ep = Combat.pos(e)
 		-- Rivals sparring over the urns are left alone, and so is anyone still learning the first trick.
 		local eb = e.brain :: Brain?
-		local spared = (eb and eb.poseAt ~= nil) or (e.player and Bots.sheltered[e.player])
+		-- The lesson is a town matter: in a duel or a raid the other side fights from the first second.
+		local taught = c.mode == "battle" and e.player ~= nil and Bots.sheltered[e.player] == true
+		local spared = (eb ~= nil and eb.poseAt ~= nil) or taught
 		if ep and not spared then
 			local d = flat(ep - p).Magnitude
 			if d <= Config.Bots.AggroRange or e.kind == "boss" then
