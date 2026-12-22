@@ -41,7 +41,8 @@ local hammer: MeshPart? = nil
 local hammerChain: { { part: BasePart, y: number } } = {}
 local hammerY = REST
 local hammerBusy = false
-local moats: { BasePart } = {}
+local moats: { [string]: BasePart } = {}
+local calm = false
 local furnaceLights: { PointLight } = {}
 local sparks: { ParticleEmitter } = {}
 
@@ -55,7 +56,13 @@ local function put(name: string, cf: CFrame, scale: number?): MeshPart?
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
-	if name == "banner" or name == "post" or string.sub(name, 1, 4) == "flag" then
+	if
+		name == "banner"
+		or name == "post"
+		or string.sub(name, 1, 7) == "lantern"
+		or string.sub(name, 1, 4) == "flag"
+		or string.sub(name, 1, 6) == "canopy"
+	then
 		table.insert(tall, p)
 	end
 	return p
@@ -470,6 +477,17 @@ local function hub()
 	end)
 end
 
+-- Against a boss the floor goes dark, so the mark of its slam is the only bright thing on it.
+function Crater.calm(on: boolean)
+	calm = on
+	for _, id in { "pit", "boss" } do
+		local m = moats[id]
+		if m then
+			Motion.tween(m, 0.8, { Color = if on then Color3.fromRGB(38, 22, 34) else m:GetAttribute("Hot") })
+		end
+	end
+end
+
 local function arenas()
 	for id, a in Layout.Arenas do
 		put(id .. "Skirt", CF(a.center))
@@ -478,7 +496,9 @@ local function arenas()
 			then Color3.fromRGB(16, 122, 112)
 			elseif id == "boss" then Color3.fromRGB(255, 62, 24)
 			else Color3.fromRGB(204, 86, 20)
-		table.insert(moats, neonDisc(a.center + V3(0, -0.36, 0), a.radius + 0.4, hot))
+		local seam = neonDisc(a.center + V3(0, -0.36, 0), a.radius + 0.4, hot)
+		seam:SetAttribute("Hot", hot)
+		moats[id] = seam
 		local n = if id == "duel" then 4 else 6
 		for i = 0, n - 1 do
 			local ang = (i + 0.5) / n * 2 * pi
@@ -507,8 +527,8 @@ local function arenas()
 	local d = Layout.Arenas.duel.center
 	for i = 0, 5 do
 		local ang = i / 6 * 2 * pi + 0.5
-		put("post", CF(d + V3(cos(ang) * 28, -0.6, sin(ang) * 28)) * ANG(0, -ang + pi, 0))
-		lantern(d + V3(cos(ang) * 26.4, 8.6, sin(ang) * 26.4), false)
+		put("post", CF(d + V3(cos(ang) * 28, -0.6, sin(ang) * 28)) * ANG(0, -ang, 0))
+		lantern(d + V3(cos(ang) * 29.6, 8.6, sin(ang) * 29.6), false)
 	end
 end
 
@@ -663,9 +683,10 @@ function Crater.slam(power: number?)
 			ring:Destroy()
 		end)
 		for _, m in moats do
-			local c = m.Color
-			m.Color = P.Molten
-			Motion.tween(m, 2.2, { Color = c }, Enum.EasingStyle.Quad)
+			if not calm then
+				m.Color = P.Molten
+				Motion.tween(m, 2.2, { Color = m:GetAttribute("Hot") }, Enum.EasingStyle.Quad)
+			end
 		end
 		task.wait(0.35)
 		t0 = os.clock()
@@ -732,7 +753,13 @@ function Crater.build(progress: ((number) -> ())?)
 		if cam then
 			local eye = cam.CFrame.Position
 			for _, p in tall do
-				local near = ((p.Position - eye) * V3(1, 0.4, 1)).Magnitude < 13
+				local near
+				if p.Size.X > 9 and p.Size.Z > 6 then -- a stand roof: measure to its cloth, not to its middle
+					local at, half = p.CFrame:PointToObjectSpace(eye), p.Size / 2
+					near = (at - at:Max(-half):Min(half)).Magnitude < 12
+				else
+					near = ((p.Position - eye) * V3(1, 0.4, 1)).Magnitude < 13
+				end
 				local want = if near then 0.88 else 0
 				local now = p.LocalTransparencyModifier
 				if now ~= want then

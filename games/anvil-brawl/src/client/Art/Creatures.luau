@@ -920,6 +920,26 @@ function Creatures.nearest(at: Vector3, range: number): BasePart?
 	return best
 end
 
+-- Bodies that stand between the lens and the fight turn to glass.
+local glass: { [Instance]: boolean } = {}
+function Creatures.clear(eye: Vector3, range: number)
+	for key, b in bodies do
+		local off = b.root.Position + V3(0, 1, 0) - eye
+		local near = off.Magnitude < range + (if glass[key] then 1 else 0)
+		if near ~= (glass[key] == true) then
+			glass[key] = if near then true else nil
+			for _, p in b.model:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = if near then 0.85 else 0
+				end
+			end
+			for _, bit in b.bits do
+				(bit :: any).part.LocalTransparencyModifier = if near then 0.85 else 0
+			end
+		end
+	end
+end
+
 -- Where the fight is: the average direction to every living foe, near ones counting most. Flat, in studs.
 function Creatures.crowdFrom(at: Vector3, range: number): Vector3?
 	local sum, weight = Vector3.zero, 0

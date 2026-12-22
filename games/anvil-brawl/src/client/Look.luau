@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Crater = require(script.Parent.Art.Crater)
 local Creatures = require(script.Parent.Art.Creatures)
 local Net = require(script.Parent.Net)
 
@@ -15,6 +16,7 @@ local steeredAt = -10
 local lastCtx = "hub"
 local speed, tilt = 0, 0
 local bossUp = false
+local calmed = false
 
 local BACK: { [string]: number } = { hub = 13, pit = 17, boss = 28, duel = 16 }
 local BOSS_BACK, BOSS_PITCH = 28, math.rad(-31) -- a boss is seen whole, from above the squad
@@ -51,6 +53,13 @@ local function step(dt: number)
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not (cam and root and root:IsA("BasePart")) or cam.CameraType ~= Enum.CameraType.Custom then
 		return
+	end
+	if ctx ~= "hub" then
+		Creatures.clear(cam.CFrame.Position, 10)
+	end
+	if bossUp ~= calmed then
+		calmed = bossUp
+		Crater.calm(bossUp)
 	end
 	local want, wantTilt = 0, 0
 	if ctx ~= "hub" and BACK[ctx] and not steering() then

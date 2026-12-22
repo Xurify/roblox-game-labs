@@ -366,7 +366,7 @@ local function objective(s: any): (string, string, string?)
 			end
 			return "Smash them for scrap", "hammer-code", nil
 		elseif s.arena.ctx == "boss" then
-			return "Leave the red circles, then hit back", "crown", nil
+			return "Leave the pink circle, then hit back", "crown", nil
 		elseif s.arena.ctx == "duel" then
 			return "Knock out your rival", "sword", nil
 		end
@@ -634,6 +634,12 @@ local function moveTile(name: string, icon: string, key: string, title: string, 
 	UI.icon(top, icon, px * 0.5, P.White, UDim2.fromScale(0.5, if UI.desktop() then 0.46 else 0.42))
 	if UI.desktop() then
 		UI.keycap(top, key, 28, UDim2.new(0.5, 0, 1, 2))
+		UI.label(top, title, 17, P.White, {
+			face = "display",
+			size = UDim2.new(1, 0, 0, 20),
+			pos = UDim2.fromOffset(0, -22),
+			outline = 3,
+		})
 	else
 		UI.label(
 			top,

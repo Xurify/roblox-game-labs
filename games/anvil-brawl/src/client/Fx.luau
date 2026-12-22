@@ -484,20 +484,24 @@ local function ring(pos: Vector3, radius: number, color: Color3, life: number, f
 	Debris:AddItem(p, life + 0.05)
 end
 
+local DANGER = Color3.fromRGB(255, 34, 132)
 local function telegraph(d: any)
 	local pos = groundAt(d.p)
-	local p, rim = mark(pos, d.r, "rim", Color3.fromRGB(255, 86, 58))
-	rim.Size = UDim2.fromScale(0.6, 0.6)
-	Motion.tween(rim, 0.16, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
+	-- One colour means "get out", and nothing else in the game wears it.
+	local p, rim = mark(pos, d.r, "rim", DANGER)
 	local fill = rim:Clone()
-	fill.ImageTransparency = 0.25
+	fill.ImageTransparency = 0.5
+	Motion.tween(fill, d.t, { ImageTransparency = 0.1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	if art.disc then
 		fill.ImageContent = art.disc
 	end
-	fill.Size = UDim2.fromScale(0, 0)
-	fill.ImageColor3 = P.Ember
+	fill.Size = UDim2.fromScale(0.97, 0.97)
 	fill.Parent = rim.Parent
-	Motion.tween(fill, d.t, { Size = UDim2.fromScale(0.95, 0.95) }, Enum.EasingStyle.Linear)
+	local closing = rim:Clone() -- a pale ring closes on the middle: the blow lands when it gets there
+	closing.ImageColor3 = P.White
+	closing.ZIndex = 3
+	closing.Parent = rim.Parent
+	Motion.tween(closing, d.t, { Size = UDim2.fromScale(0.05, 0.05) }, Enum.EasingStyle.Linear)
 	Sfx.play("warn", { at = pos })
 	Debris:AddItem(p, d.t + 0.05)
 end
