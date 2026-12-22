@@ -236,7 +236,18 @@ function Hud.isOpen(): boolean
 	return Table.isOpen() or Page.isOpen()
 end
 
+local toldEmpty = -math.huge
+
 function Hud.announce(text: string, color: Color3?)
+	if text:sub(1, 16) == "Nothing in reach" then
+		-- Said once; after that a soft knock and a shake of the rope corners is enough.
+		Prompts.miss()
+		if os.clock() - toldEmpty < 10 then
+			Sfx.play("deny", { vol = 0.6 })
+			return
+		end
+		toldEmpty = os.clock()
+	end
 	Notes.say(text, color)
 end
 

@@ -1,6 +1,6 @@
 --!strict
 -- Little cloth tags that hang in the world beside the thing you can use, with the key drawn on them.
--- At most two show at once, and only for what works right now.
+-- One shows at a time, and only for what works right now.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -141,6 +141,12 @@ local function buildReticle()
 end
 
 local reticleSize = 120
+local missed = -math.huge
+
+-- The rope corners shake their head: nothing the winch can take from here.
+function Prompts.miss()
+	missed = os.clock()
+end
 
 local function stepReticle(at: Vector3?, color: Color3, inRange: boolean, dt: number)
 	local cam = Workspace.CurrentCamera
@@ -159,7 +165,8 @@ local function stepReticle(at: Vector3?, color: Color3, inRange: boolean, dt: nu
 	reticleSize += (goal - reticleSize) * math.min(1, dt * 12)
 	local s = reticleSize + math.sin(os.clock() * 6) * 2
 	reticle.Size = UDim2.fromOffset(s, s)
-	reticle.Position = UDim2.fromOffset(p.X, p.Y)
+	local shake = math.max(0, 1 - (os.clock() - missed) / 0.35)
+	reticle.Position = UDim2.fromOffset(p.X + math.sin(shake * 22) * 12 * shake, p.Y)
 	for _, bar in reticleArms do
 		bar.BackgroundColor3 = if inRange then color:Lerp(Art.Cream, 0.25) else Art.Cream
 		bar.BackgroundTransparency = if inRange then 0 else 0.45
@@ -232,8 +239,11 @@ function Prompts.start()
 		end
 		local swing = if Prompts.swingTarget and not dockAt then (Prompts.swingTarget :: any)() else nil
 		local breach = (tonumber(state.breaches) or 0) > 0
+		if full then
+			swing = nil
+		end
 		set("Bell", dockAt, 6)
-		set("Swing", if full then nil else swing, 8)
+		set("Swing", swing, 8)
 		-- The lantern: offered beside a wreck or an isle worth coming back to, and beside the light itself.
 		local l = state.lantern
 		local lightAt: Vector3? = nil
@@ -247,14 +257,18 @@ function Prompts.start()
 				Prompts.word("Lantern", "Leave your lantern")
 			end
 		end
-		set("Lantern", lightAt, 4)
-		set("Patch", if breach then (root.CFrame * CFrame.new(0, 6, 0)).Position else nil, 0)
+		local taken = dockAt ~= nil or swing ~= nil
+		local mend = breach and not taken
+		taken = taken or mend
+		set("Lantern", if taken then nil else lightAt, 4)
+		taken = taken or lightAt ~= nil
+		set("Patch", if mend then (root.CFrame * CFrame.new(0, 6, 0)).Position else nil, 0)
 		set("Helm", if piloting then nil else (root.CFrame * CFrame.new(0, 7, 10)).Position, 0)
 		local target = if crate and not full and not dockAt then crate.part.Position else nil
 		-- The key only needs teaching early on; after that the rope corners say it all.
 		local teach = inRange and (tonumber(state.tutorial) or 0) < 1 or (inRange and (tonumber(state.rank) or 1) <= 2)
-		-- Two tags never share one spot: the swing is the better offer.
-		if swing and target and (swing - target).Magnitude < 60 then
+		-- Only one tag hangs in the sky at a time; reeling a crate in is the smallest offer.
+		if taken then
 			teach = false
 		end
 		-- A tag with nothing under it reads as a mistake: it goes when the crate leaves the picture.
@@ -265,7 +279,7 @@ function Prompts.start()
 			teach = front and p.X > v.X * 0.04 and p.X < v.X * 0.96 and p.Y > 0 and p.Y < v.Y * 0.97
 			-- Nor does it hang across the sign over your own lantern.
 			if teach and type(l) == "table" and l.lit then
-				local sign, ahead = cam:WorldToViewportPoint(Vector3.new(l.x, l.y + 13, l.z))
+				local sign, ahead = cam:WorldToViewportPoint(Vector3.new(l.x, l.y - 9, l.z))
 				local at = cam:WorldToViewportPoint(target + Vector3.new(0, 5, 0))
 				teach = not (ahead and math.abs(sign.X - at.X) < 270 and math.abs(sign.Y - at.Y) < 80)
 			end
