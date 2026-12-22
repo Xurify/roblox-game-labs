@@ -741,6 +741,15 @@ function Play.create(cb: Callbacks): any
 	local visible = true
 	local alerts: { [Model]: BillboardGui } = {}
 	local spin = 0
+	local wasSafe = false
+	local shield = Instance.new("Highlight")
+	shield.Name = "BackIn"
+	shield.FillColor = P.teal
+	shield.OutlineColor = P.ivory
+	shield.OutlineTransparency = 0
+	shield.DepthMode = Enum.HighlightDepthMode.Occluded
+	shield.Enabled = false
+	shield.Parent = workspace
 
 	local function setOrders(g: any)
 		orderTitle.Text = g.title
@@ -978,8 +987,16 @@ function Play.create(cb: Callbacks): any
 
 		-- How they see you.
 		local heat = s.heat or 0
-		local want = if s.exposed > 0
-			then "EXPOSED"
+		local safe = (s.safe or 0) > 0 and not s.downed
+		if safe and not wasSafe then
+			wire("Back in. Nobody can touch you for a moment", "heart", P.teal)
+		end
+		wasSafe = safe
+		shield.Adornee = if safe then Players.LocalPlayer.Character else nil
+		shield.Enabled = safe
+		local want = if safe
+			then "SAFE"
+			elseif s.exposed > 0 then "EXPOSED"
 			elseif s.chase and s.chase.hidden then "BLENDED IN"
 			elseif s.chase and s.chase.stage ~= "spot" then "HUNTED"
 			elseif heat >= 62 then "SUSPICIOUS"
@@ -988,7 +1005,9 @@ function Play.create(cb: Callbacks): any
 		if want ~= mood then
 			mood = want
 			moodText.Text = want
-			moodText.TextColor3 = if want == "UNNOTICED" or want == "BLENDED IN"
+			moodText.TextColor3 = if want == "UNNOTICED"
+					or want == "BLENDED IN"
+					or want == "SAFE"
 				then P.ivory
 				elseif want == "GLANCES" then P.ochre
 				else Color3.fromRGB(255, 112, 92)
@@ -1150,6 +1169,7 @@ function Play.create(cb: Callbacks): any
 		if s.exposed > 0 then
 			heat = 1
 		end
+		shield.FillTransparency = 0.55 + 0.3 * math.sin(now * 14)
 		-- Lids: the calmer the room, the sleepier the eye.
 		local lid = 1 + math.floor(1 + heat * (LIDS - 2) + 0.5)
 		if now > blinkAt then

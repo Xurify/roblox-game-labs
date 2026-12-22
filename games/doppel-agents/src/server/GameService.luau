@@ -1696,7 +1696,8 @@ local function turretSight(turret: WorldBuilder.TurretHandle, spy: SpyEntity): T
 end
 
 local function updateTurrets(dt: number)
-	local blackout = activeHeist.blackoutLeft > 0
+	-- Nobody shoots in the dark or once the night is decided.
+	local blackout = activeHeist.blackoutLeft > 0 or not Heist.active(activeHeist)
 	local people: { Instance } = {}
 	for _, spy in spies do
 		if spy.model then
@@ -1720,6 +1721,8 @@ local function updateTurrets(dt: number)
 			end
 		elseif blackout then
 			turret.state = "idle"
+			turret.targetId = nil
+			turret.aimed = 0
 			turret.laser.Transparency = 1
 		elseif turret.state == "idle" then
 			turret.laser.Transparency = 1
@@ -1976,6 +1979,7 @@ local function broadcastSnapshots()
 				heat = spy.suspicion.heat,
 				exposed = spy.suspicion.exposed,
 				health = spy.health,
+				safe = math.max(0, (spy.safeUntil or 0) - nowClock),
 				role = spy.look.role,
 				zone = zone,
 				roomName = if room then room.name else "Safehouse",
@@ -2811,7 +2815,8 @@ function GameService.init()
 						watchers = watchers,
 						sprintMul = def.sprintHeat,
 					}, clampedDt, Config.Suspicion)
-					if spy.player then
+					local safe = nowClock < (spy.safeUntil or 0)
+					if spy.player and not safe and Heist.active(activeHeist) then
 						stepGuards(spy, pos, clampedDt)
 					end
 					if outcome == "exposed" then
