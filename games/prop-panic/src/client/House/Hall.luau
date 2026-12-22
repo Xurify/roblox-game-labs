@@ -148,8 +148,21 @@ local function window()
 		{ Material = Enum.Material.Neon, Shape = Enum.PartType.Ball }
 	)
 	moon.Color = RGB(255, 233, 190)
-	put("hills", CF(-60, 32, 260), 1.6, RGB(150, 130, 215), false)
-	put("hills", CF(-30, 20, 190) * ANG(0, math.pi, 0), 1.2, RGB(100, 86, 160), false)
+	local ridges = {
+		put("hills", CF(-60, 32, 260), 1.6, RGB(150, 130, 215), false),
+		put("hills", CF(-30, 20, 190) * ANG(0, math.pi, 0), 1.2, RGB(100, 86, 160), false),
+	}
+	-- the painted hills run right through the houses behind the hall, so they only stand while you are in it
+	task.spawn(function()
+		while folder.Parent do
+			local eye = workspace.CurrentCamera.CFrame.Position
+			local away = eye.Z > 96 or math.abs(eye.X) > 150
+			for _, ridge in ridges do
+				ridge.LocalTransparencyModifier = if away then 1 else 0
+			end
+			task.wait(0.4)
+		end
+	end)
 	put("tree", CF(-68, 14, 118), 0.9, nil, false)
 
 	-- moonlight falling into the room

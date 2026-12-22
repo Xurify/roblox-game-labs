@@ -94,6 +94,60 @@ local LOOKS: { [string]: Look } = {
 		tint = RGB(222, 222, 255),
 		bloom = 0.7,
 	},
+	-- the manor is cold moonlight with warm candles in it
+	ManorHide = {
+		ambient = RGB(78, 92, 160),
+		brightness = 0.7,
+		exposure = -0.02,
+		density = 0.27,
+		haze = 1.4,
+		air = RGB(110, 130, 220),
+		decay = RGB(44, 48, 118),
+		contrast = 0.15,
+		saturation = 0.06,
+		tint = RGB(232, 240, 255),
+		bloom = 0.65,
+	},
+	ManorHunt = {
+		ambient = RGB(72, 82, 154),
+		brightness = 0.65,
+		exposure = -0.08,
+		density = 0.32,
+		haze = 1.8,
+		air = RGB(96, 112, 204),
+		decay = RGB(38, 38, 108),
+		contrast = 0.19,
+		saturation = 0.08,
+		tint = RGB(226, 234, 255),
+		bloom = 0.7,
+	},
+	-- the attic is late gold light and dust
+	TinyHide = {
+		ambient = RGB(122, 108, 134),
+		brightness = 0.9,
+		exposure = -0.02,
+		density = 0.24,
+		haze = 1.4,
+		air = RGB(246, 214, 190),
+		decay = RGB(124, 92, 120),
+		contrast = 0.1,
+		saturation = 0,
+		tint = RGB(255, 249, 240),
+		bloom = 0.55,
+	},
+	TinyHunt = {
+		ambient = RGB(108, 90, 130),
+		brightness = 0.8,
+		exposure = -0.08,
+		density = 0.28,
+		haze = 1.8,
+		air = RGB(226, 176, 168),
+		decay = RGB(104, 70, 110),
+		contrast = 0.15,
+		saturation = 0.03,
+		tint = RGB(255, 243, 236),
+		bloom = 0.6,
+	},
 }
 
 local air: Atmosphere
@@ -134,13 +188,25 @@ local function apply(look: Look, time: number)
 end
 
 Mood.close = false
+local shown = "hall"
 function Mood.set(name: string, time: number?)
-	local look = LOOKS[name]
-	if not look or Mood.name == name then
+	-- each house has its own light while you hide and hunt
+	local rounds = ReplicatedStorage:FindFirstChild("RoundInfo")
+	local house = rounds and rounds:GetAttribute("MapId")
+	local own = if name == "hide"
+		then tostring(house) .. "Hide"
+		elseif name == "hunt" then tostring(house) .. "Hunt"
+		else name
+	local key = if LOOKS[own] then own else name
+	local look = LOOKS[key]
+	if not look or shown == key then
 		return
 	end
-	Mood.name = name
-	Sound.place(name)
+	shown = key
+	if Mood.name ~= name then
+		Mood.name = name
+		Sound.place(name)
+	end
 	apply(look, time or 1.4)
 end
 

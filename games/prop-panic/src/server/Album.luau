@@ -37,6 +37,15 @@ local HOME = {
 	Garage = "workshop",
 	Study = "study",
 	Cellar = "cellar",
+	Armoury = "armoury",
+	Music = "music room",
+	Throne = "throne room",
+	Gallery = "gallery",
+	Vault = "vault",
+	AtticToys = "toy corner",
+	AtticSewing = "sewing corner",
+	AtticStars = "stargazing corner",
+	AtticMusic = "costume corner",
 }
 local MANY: { [string]: string } = {
 	Books = "story books",

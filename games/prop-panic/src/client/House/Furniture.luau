@@ -3,6 +3,7 @@
 -- Furniture: the big pieces of Willow House. Each builder fits the server's collider of the same name:
 -- origin at the bottom centre, front facing +Z (into the room).
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Heirlooms = require(script.Parent.Heirlooms)
 local Props = require(script.Parent.Props)
 
 local Furniture = {}
@@ -730,7 +731,7 @@ local cache: { [string]: MeshPart } = {}
 local busy: { [string]: boolean } = {}
 
 function Furniture.has(name: string): boolean
-	return make[name] ~= nil
+	return make[name] ~= nil or Heirlooms[name] ~= nil
 end
 
 function Furniture.get(name: string, size: Vector3): MeshPart?
@@ -741,7 +742,7 @@ function Furniture.get(name: string, size: Vector3): MeshPart?
 	if cache[key] then
 		return cache[key]
 	end
-	local fn = make[name]
+	local fn = make[name] or Heirlooms[name]
 	if not fn then
 		return nil
 	end

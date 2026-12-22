@@ -40,7 +40,7 @@ Runs `stylua`, `selene`, strict `luau-lsp`, `rojo build` (`build/prop-panic.rbxl
 ## What is in it
 - **Tricks for toys:** Decoy Dropper, Size Shifter, Smoke Dasher, Spring Bouncer.
 - **Two Collectors:** the Collector with a mallet, and the Warden with a net and a lantern (from day 4).
-- **Three maps:** Willow House, Moonlit Manor (day 4) and Attic Nook (tiny).
+- **Three maps:** Willow House, Moonlit Manor (day 4: armour, thrones, harpsichords and casks by candlelight) and Attic Nook (tiny: rafters, round windows, a rocking horse and a telescope).
 - **Reasons to come back:** the album of closest shaves, rare forms, crates that take 8 hours, a cart whose stock changes every 2 hours, lights out every hour (double pay), three weekly challenges, a trophy shelf.
 - **Gentle start:** the bot Collector forgets sooner and swings slower in your first five rounds.
 - **Skins** are for looks. They never show while you hide.

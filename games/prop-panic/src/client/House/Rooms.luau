@@ -27,13 +27,103 @@ local FACE = Enum.Material.SmoothPlastic
 local folder = Instance.new("Folder")
 folder.Name = "RoomDressing"
 
-local PAPER: { [string]: { wall: Color3, trim: Color3, tile: number, floor: string, floorTile: number } } = {
+type Paper = {
+	wall: Color3,
+	trim: Color3,
+	tile: number,
+	floor: string,
+	floorTile: number,
+	paper: string?, -- the wallpaper, when it is not named after the room
+	house: string?, -- "Manor" and "Attic" rooms bring their own windows, lamps and beams
+}
+local PAPER: { [string]: Paper } = {
 	Living = { wall = RGB(120, 176, 158), trim = RGB(246, 236, 226), tile = 9, floor = "LivingFloor", floorTile = 16 },
 	Kitchen = { wall = RGB(236, 200, 140), trim = RGB(236, 246, 240), tile = 9, floor = "KitchenFloor", floorTile = 12 },
 	Nursery = { wall = RGB(140, 160, 220), trim = RGB(255, 236, 240), tile = 9, floor = "NurseryFloor", floorTile = 16 },
 	Study = { wall = RGB(150, 84, 104), trim = RGB(190, 136, 110), tile = 9, floor = "StudyFloor", floorTile = 14 },
 	Garage = { wall = RGB(130, 126, 160), trim = RGB(196, 170, 150), tile = 10, floor = "GarageFloor", floorTile = 16 },
 	Cellar = { wall = RGB(98, 90, 136), trim = RGB(140, 116, 130), tile = 10, floor = "CellarFloor", floorTile = 14 },
+	Armoury = {
+		wall = RGB(56, 70, 134),
+		trim = RGB(150, 158, 206),
+		tile = 11,
+		floor = "Marble",
+		floorTile = 14,
+		paper = "Midnight",
+		house = "Manor",
+	},
+	Throne = {
+		wall = RGB(56, 70, 134),
+		trim = RGB(150, 158, 206),
+		tile = 11,
+		floor = "Marble",
+		floorTile = 14,
+		paper = "Midnight",
+		house = "Manor",
+	},
+	Music = {
+		wall = RGB(42, 108, 104),
+		trim = RGB(116, 78, 96),
+		tile = 11,
+		floor = "Parquet",
+		floorTile = 14,
+		paper = "Crowns",
+		house = "Manor",
+	},
+	Gallery = {
+		wall = RGB(42, 108, 104),
+		trim = RGB(116, 78, 96),
+		tile = 11,
+		floor = "Parquet",
+		floorTile = 14,
+		paper = "Crowns",
+		house = "Manor",
+	},
+	Vault = {
+		wall = RGB(100, 112, 164),
+		trim = RGB(110, 116, 168),
+		tile = 14,
+		floor = "CellarFloor",
+		floorTile = 14,
+		paper = "Vault",
+		house = "Manor",
+	},
+	AtticToys = {
+		wall = RGB(196, 172, 160),
+		trim = RGB(104, 142, 146),
+		tile = 12,
+		floor = "DustBoards",
+		floorTile = 20,
+		paper = "Boards",
+		house = "Attic",
+	},
+	AtticStars = {
+		wall = RGB(196, 172, 160),
+		trim = RGB(104, 142, 146),
+		tile = 12,
+		floor = "DustBoards",
+		floorTile = 20,
+		paper = "Boards",
+		house = "Attic",
+	},
+	AtticSewing = {
+		wall = RGB(228, 212, 196),
+		trim = RGB(112, 148, 146),
+		tile = 10,
+		floor = "DustBoards",
+		floorTile = 20,
+		paper = "Faded",
+		house = "Attic",
+	},
+	AtticMusic = {
+		wall = RGB(228, 212, 196),
+		trim = RGB(112, 148, 146),
+		tile = 10,
+		floor = "DustBoards",
+		floorTile = 20,
+		paper = "Faded",
+		house = "Attic",
+	},
 }
 
 -- the title keeps the camera until the house has its walls, so nobody sees bare blocks
@@ -260,6 +350,22 @@ local function furnitureTags()
 			"Boiler",
 			"Pillar",
 			"Sacks",
+			"Armour",
+			"ShieldRack",
+			"Coffer",
+			"CandleTree",
+			"Harpsichord",
+			"Statue",
+			"Throne",
+			"Cask",
+			"RockingHorse",
+			"TravelTrunk",
+			"HatBoxes",
+			"SewingTable",
+			"DressForm",
+			"OldRadio",
+			"Telescope",
+			"Birdcage",
 		}
 	do
 		dress("PP_" .. name, function(inst, keep)
@@ -283,6 +389,14 @@ local function furnitureTags()
 				range, power = 24, 0.95
 			elseif name == "Boiler" then
 				spot = (base * CF(0, 3.6, p.Size.Z / 2 + 1.6)).Position
+			elseif name == "CandleTree" then
+				spot, color, range, power = (base * CF(0, 12.4, 0)).Position, RGB(255, 178, 104), 26, 1.1
+				local flames = place(Furniture.get("TreeFlames", V3(1, 1, 1)), base, keep, 1, RGB(255, 208, 128))
+				if flames then
+					flames.Material = Enum.Material.Neon
+				end
+			elseif name == "OldRadio" then
+				spot, color, range, power = (base * CF(0, 3, p.Size.Z / 2 + 1.4)).Position, RGB(255, 206, 120), 11, 0.8
 			end
 			if name == "TallClock" then
 				keep(Sound.clock(p.Position))
@@ -293,9 +407,12 @@ local function furnitureTags()
 				local l = Instance.new("PointLight")
 				l.Color, l.Range, l.Brightness = color, range, power
 				l.Parent = holder
-				keep(Lamps.add(l, at, false, 0.35))
-				keep(Sound.fire(at))
-				if name ~= "Stove" then
+				keep(Lamps.add(l, at, false, if name == "OldRadio" then 0.05 else 0.35))
+				local fire = name == "Fireplace" or name == "Boiler"
+				if fire or name == "Stove" then
+					keep(Sound.fire(at))
+				end
+				if fire then
 					local e = Instance.new("ParticleEmitter")
 					e.Texture = "rbxasset://textures/particles/fire_main.dds"
 					e.Rate = 9
@@ -318,7 +435,10 @@ local function furnitureTags()
 		local p = inst :: Part
 		p.Color = RGB(200, 110, 116)
 		p.Material = FACE
-		Patterns.cover(p, Enum.NormalId.Top, "Rug", p.Size.X)
+		local floor = themeAt(p.Position)
+		local house = floor and PAPER[floor.theme] and PAPER[floor.theme].house
+		local tint = if house == "Manor" then RGB(150, 170, 255) else nil
+		Patterns.cover(p, Enum.NormalId.Top, if house == "Attic" then "RugTeal" else "Rug", p.Size.X, tint)
 	end)
 	dress("PP_Bars", Dress.hide)
 	dress("PP_Lid", function(inst, keep)
@@ -355,7 +475,7 @@ function Rooms.start()
 		for _, side in sides(p) do
 			local look = PAPER[side.floor.theme] or PAPER.Living
 			p.Color = look.wall
-			Patterns.cover(p, side.face, side.floor.theme, look.tile)
+			Patterns.cover(p, side.face, look.paper or side.floor.theme, look.tile)
 			local key = string.format("%.1f", len)
 			place(
 				cached("strip" .. key, function()
@@ -378,11 +498,23 @@ function Rooms.start()
 			-- outer walls get a window onto the night
 			if len > 40 and themeAt((side.cf * CF(0, 0, -5)).Position) == nil then
 				local mid = side.cf * CF(0, 13.6, 0.1)
-				place(windowShape(), mid, keep)
+				local attic = look.house == "Attic"
+				local own = if look.house == "Manor" then "GothicWindow" elseif attic then "RoundWindow" else nil
+				place(if own then Furniture.get(own, V3(1, 1, 1)) else windowShape(), mid, keep)
 				local pane = keep(
-					Hall.plain(V3(10, 10.6, 0.2), mid, RGB(120, 110, 200), { Material = Enum.Material.SmoothPlastic })
+					Hall.plain(
+						if attic then V3(9.2, 9.2, 0.2) else V3(10, 10.6, 0.2),
+						mid,
+						RGB(120, 110, 200),
+						{ Material = Enum.Material.SmoothPlastic }
+					)
 				) :: Part
-				Patterns.cover(pane, Enum.NormalId.Back, "NightPane", 11)
+				Patterns.cover(
+					pane,
+					Enum.NormalId.Back,
+					if attic then "DuskPane" else "NightPane",
+					if attic then 9.2 else 11
+				)
 				local at = (mid * CF(0, 0, 3)).Position
 				local lamp = keep(
 					Hall.plain(
@@ -394,6 +526,11 @@ function Rooms.start()
 				) :: Part
 				local l = Instance.new("SpotLight")
 				l.Angle, l.Range, l.Brightness, l.Color = 74, 30, 1.5, RGB(168, 156, 255)
+				if attic then
+					l.Color = RGB(255, 206, 158)
+				elseif own then
+					l.Brightness, l.Color = 2, RGB(140, 170, 255)
+				end
 				l.Parent = lamp
 				keep(Lamps.add(l, at, false))
 			end
@@ -407,7 +544,7 @@ function Rooms.start()
 			local look = PAPER[side.floor.theme] or PAPER.Living
 			p.Color = look.wall
 			trim = look.trim
-			Patterns.cover(p, side.face, side.floor.theme, look.tile)
+			Patterns.cover(p, side.face, look.paper or side.floor.theme, look.tile)
 			place(
 				cached("crown10", function()
 					return Shapes.crown(10, 1)
@@ -432,7 +569,12 @@ function Rooms.start()
 		p.Material = FACE
 		p.Color = RGB(150, 136, 196)
 		p.CastShadow = false
-		Patterns.cover(p, Enum.NormalId.Bottom, "Ceiling", 14)
+		local map = p:GetAttribute("Map")
+		if map == "Tiny" then
+			Patterns.cover(p, Enum.NormalId.Bottom, "Boards", 16, RGB(176, 160, 176))
+		else
+			Patterns.cover(p, Enum.NormalId.Bottom, "Ceiling", 14, if map == "Manor" then RGB(150, 176, 255) else nil)
+		end
 	end)
 	dress("PP_CeilingLamp", function(inst, keep)
 		local p = inst :: Part
@@ -440,8 +582,32 @@ function Rooms.start()
 		local source = p:WaitForChild("PointLight", 5) :: PointLight?
 		local top = p.Position + V3(0, 0.3, 0)
 		local night = themeAt(p.Position)
-		local shade = place(Shapes.get("lamp"), CF(top), keep, 1.25)
-		local bulb = place(Shapes.get("bulb"), CF(top - V3(0, 4.2, 0)), keep, 1.2)
+		local look = night and PAPER[night.theme]
+		local house = look and look.house
+		local shade, bulb: MeshPart?, drop, big = nil, nil, 4.2, 1.2
+		if house == "Manor" then
+			shade = place(Furniture.get("Chandelier", V3(1, 1, 1)), CF(top), keep, 1.25)
+			bulb, drop, big = place(Furniture.get("Flames", V3(1, 1, 1)), CF(top), keep, 1.25), 0, 1.25
+		elseif house == "Attic" then
+			shade = place(Furniture.get("TinLamp", V3(1, 1, 1)), CF(top), keep, 1.25)
+			bulb, drop, big = place(Shapes.get("bulb"), CF(top - V3(0, 7.6, 0)), keep, 1.2), 7.6, 1.2
+			for _, z in { -11, 11 } do
+				local beam = place(
+					Furniture.get("Rafter", V3(1, 1, 1)),
+					CF(p.Position.X, 0.2, p.Position.Z + z),
+					keep,
+					1,
+					nil,
+					true
+				)
+				if beam then
+					keep(ClearView.add(beam))
+				end
+			end
+		else
+			shade = place(Shapes.get("lamp"), CF(top), keep, 1.25)
+			bulb = place(Shapes.get("bulb"), CF(top - V3(0, 4.2, 0)), keep, 1.2)
+		end
 		if bulb then
 			bulb.Material = Enum.Material.Neon
 		end
@@ -451,7 +617,27 @@ function Rooms.start()
 		l.Range = 38
 		local isNight = night ~= nil and night.night
 		l.Brightness = if isNight then 0.7 else 0.8
-		l.Color = if isNight then RGB(206, 180, 255) else RGB(255, 206, 136)
+		l.Color = if isNight then RGB(255, 196, 140) else RGB(255, 206, 136)
+		if house == "Attic" then -- dust in the lamplight
+			local e = Instance.new("ParticleEmitter")
+			e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			e.Rate = 7
+			e.Lifetime = NumberRange.new(6, 9)
+			e.Speed = NumberRange.new(0.2, 0.7)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Size = NumberSequence.new(0.16)
+			e.Color = ColorSequence.new(RGB(255, 226, 170))
+			e.LightEmission = 0.7
+			e.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.3, 0.35),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			local air = keep(
+				Hall.plain(V3(34, 14, 34), CF(p.Position - V3(0, 13, 0)), RGB(255, 255, 255), { Transparency = 1 })
+			) :: Part
+			e.Parent = air
+		end
 		l.Parent = holder
 		if source then
 			source.Brightness = 0
@@ -461,13 +647,14 @@ function Rooms.start()
 			return source == nil or source.Enabled
 		end
 		keep(Lamps.add(l, at, true, 0.05, on))
-		if shade and bulb then
+		local hood, lit = shade, bulb
+		if hood and lit then
 			keep(Alive.add(at, 80, function(t)
 				local hook = CF(top) * ANG(math.sin(t * 0.7 + top.X) * 0.035, 0, math.sin(t * 0.9 + top.Z) * 0.035)
-				Hall.pose(shade, hook, 1.25)
-				Hall.pose(bulb, hook * CF(0, -4.2, 0), 1.2)
-				bulb.Color = if on() then RGB(255, 208, 128) else RGB(64, 50, 90)
-				bulb.Material = if on() then Enum.Material.Neon else FACE
+				Hall.pose(hood, hook, 1.25)
+				Hall.pose(lit, hook * CF(0, -drop, 0), big)
+				lit.Color = if on() then RGB(255, 208, 128) else RGB(64, 50, 90)
+				lit.Material = if on() then Enum.Material.Neon else FACE
 			end))
 		end
 	end)

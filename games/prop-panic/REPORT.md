@@ -72,4 +72,4 @@ Played by a script in Studio with real key presses, on a hidden desktop:
 ## 6. Known gaps
 1. Nobody has played it with friends. Rounds were tested with bots and scripted input; with two players only joining was checked, not a round together.
 2. The sounds are built from the clips that ship with Studio and were checked by their levels and by whether they played, not by ear.
-3. Three maps. Willow House got most of the care; Moonlit Manor and Attic Nook share its furniture.
+3. Three maps. Each has its own furniture, wallpaper, windows, lamps and light. Willow House has had the most play.

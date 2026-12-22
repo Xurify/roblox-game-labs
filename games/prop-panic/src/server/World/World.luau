@@ -80,6 +80,62 @@ local THEMES: { [string]: { kinds: { string }, floor: Color3, wall: Color3, wall
 		wall = Color3.fromRGB(90, 85, 95),
 		wallMat = Enum.Material.Cobblestone,
 	},
+	-- Moonlit Manor
+	Armoury = {
+		kinds = { "Barrel", "Bust", "Candelabra", "Bucket", "Stool", "Crate", "Vase", "Drum" },
+		floor = Color3.fromRGB(70, 62, 96),
+		wall = Color3.fromRGB(60, 70, 120),
+		wallMat = Enum.Material.Plaster,
+	},
+	Music = {
+		kinds = { "Books", "Vase", "Candelabra", "Clock", "Drum", "Chair", "Lamp", "Bust" },
+		floor = Color3.fromRGB(80, 56, 72),
+		wall = Color3.fromRGB(40, 92, 88),
+		wallMat = Enum.Material.Plaster,
+	},
+	Throne = {
+		kinds = { "Candelabra", "Bust", "Vase", "Cushion", "Globe", "Clock", "Chair", "Pumpkin" },
+		floor = Color3.fromRGB(70, 62, 96),
+		wall = Color3.fromRGB(60, 70, 120),
+		wallMat = Enum.Material.Plaster,
+	},
+	Gallery = {
+		kinds = { "Bust", "Vase", "Globe", "Clock", "Candelabra", "Plant", "Books", "Stool" },
+		floor = Color3.fromRGB(80, 56, 72),
+		wall = Color3.fromRGB(40, 92, 88),
+		wallMat = Enum.Material.Plaster,
+	},
+	Vault = {
+		kinds = { "Barrel", "Crate", "Pumpkin", "Candelabra", "Pot", "Bucket", "Kettle", "Bust" },
+		floor = Color3.fromRGB(80, 80, 90),
+		wall = Color3.fromRGB(90, 95, 125),
+		wallMat = Enum.Material.Cobblestone,
+	},
+	-- Attic Nook
+	AtticToys = {
+		kinds = { "Ball", "Teddy", "Blocks", "Drum", "Crate", "Cushion", "Books", "Globe" },
+		floor = Color3.fromRGB(190, 140, 96),
+		wall = Color3.fromRGB(214, 150, 96),
+		wallMat = Enum.Material.WoodPlanks,
+	},
+	AtticSewing = {
+		kinds = { "Cushion", "Teddy", "Bin", "Stool", "PaintCan", "Lamp", "Crate", "Vase" },
+		floor = Color3.fromRGB(190, 140, 96),
+		wall = Color3.fromRGB(222, 190, 150),
+		wallMat = Enum.Material.WoodPlanks,
+	},
+	AtticStars = {
+		kinds = { "Globe", "Books", "Clock", "Lamp", "Crate", "Tv", "Stool", "Candelabra" },
+		floor = Color3.fromRGB(190, 140, 96),
+		wall = Color3.fromRGB(214, 150, 96),
+		wallMat = Enum.Material.WoodPlanks,
+	},
+	AtticMusic = {
+		kinds = { "Tv", "Drum", "Crate", "Clock", "Chair", "Plant", "Cushion", "Bin" },
+		floor = Color3.fromRGB(190, 140, 96),
+		wall = Color3.fromRGB(222, 190, 150),
+		wallMat = Enum.Material.WoodPlanks,
+	},
 }
 
 local function part(props: { [string]: any }, parent: Instance): Part
@@ -198,6 +254,75 @@ local FURNITURE: { [string]: { Piece } } = {
 		{ name = "Pillar", size = V3(4, WALL_H, 4), at = V3(11, 0, 11) },
 		{ name = "Sacks", size = V3(9, 5, 7), at = V3(-15.6, 0, 16) },
 	},
+	Armoury = {
+		{ name = "Armour", size = V3(6, 16, 5), at = V3(-18, 0, -18.8) },
+		{ name = "Armour", size = V3(6, 16, 5), at = V3(-9.6, 0, -18.8) },
+		{ name = "ShieldRack", size = V3(13, 12, 3), at = V3(14.4, 0, -19.8) },
+		{ name = "Coffer", size = V3(9, 6, 6), at = V3(15.6, 0, 17.4), turn = 180 },
+		{ name = "CandleTree", size = V3(4, 13, 4), at = V3(-18, 0, 18) },
+		{ name = "Rug", size = V3(16, 0.24, 16), at = V3(0, 0, 0) },
+	},
+	Music = {
+		{ name = "Harpsichord", size = V3(14, 9, 9), at = V3(14.2, 0, -15.6) },
+		{ name = "Statue", size = V3(6, 13, 6), at = V3(-17.4, 0, -17.6) },
+		{ name = "CandleTree", size = V3(4, 13, 4), at = V3(-9, 0, -19) },
+		{ name = "Sofa", size = V3(14, 6, 6), at = V3(14, 0, 17), turn = 180 },
+		{ name = "TallClock", size = V3(5, 18, 4), at = V3(-17.6, 0, 19.4), turn = 180 },
+		{ name = "Rug", size = V3(20, 0.24, 15), at = V3(1, 0, 0) },
+	},
+	Throne = {
+		{ name = "Throne", size = V3(10, 17, 8), at = V3(14, 0, -17) },
+		{ name = "Armour", size = V3(6, 16, 5), at = V3(-18, 0, -18.8) },
+		{ name = "Armour", size = V3(6, 16, 5), at = V3(-9.6, 0, -18.8) },
+		{ name = "Coffer", size = V3(9, 6, 6), at = V3(15.6, 0, 17.4), turn = 180 },
+		{ name = "CandleTree", size = V3(4, 13, 4), at = V3(19, 0, 8.4) },
+		{ name = "Rug", size = V3(18, 0.24, 18), at = V3(0, 0, 0) },
+	},
+	Gallery = {
+		{ name = "Statue", size = V3(6, 13, 6), at = V3(-17.4, 0, -17.6) },
+		{ name = "Statue", size = V3(6, 13, 6), at = V3(17.4, 0, -17.6) },
+		{ name = "Bookcase", size = V3(13, 18, 4), at = V3(14.4, 0, 19.4), turn = 180 },
+		{ name = "CandleTree", size = V3(4, 13, 4), at = V3(-9, 0, 19) },
+		{ name = "Armchair", size = V3(7, 7, 7), at = V3(-17, 0, 14.6), turn = 135 },
+		{ name = "Rug", size = V3(18, 0.24, 13), at = V3(0, 0, 1) },
+	},
+	Vault = {
+		{ name = "Cask", size = V3(12, 11, 9), at = V3(-14.6, 0, -17) },
+		{ name = "Cask", size = V3(12, 11, 9), at = V3(14.6, 0, -17) },
+		{ name = "Pillar", size = V3(4, WALL_H, 4), at = V3(11, 0, 11) },
+		{ name = "CandleTree", size = V3(4, 13, 4), at = V3(18.6, 0, 18.6) },
+		{ name = "Coffer", size = V3(9, 6, 6), at = V3(-15.6, 0, 17.4), turn = 180 },
+	},
+	AtticToys = {
+		{ name = "RockingHorse", size = V3(5, 11, 12), at = V3(15, 0, -13.6), turn = -20 },
+		{ name = "TravelTrunk", size = V3(9, 8, 6), at = V3(-15, 0, -18) },
+		{ name = "HatBoxes", size = V3(7, 9, 7), at = V3(-17.4, 0, 9.6) },
+		{ name = "Tent", size = V3(8, 9, 8), at = V3(15, 0, 15) },
+		{ name = "BigBlocks", size = V3(8, 7, 7), at = V3(-14.4, 0, 17.4) },
+		{ name = "Rug", size = V3(18, 0.24, 18), at = V3(0, 0, 0) },
+	},
+	AtticSewing = {
+		{ name = "SewingTable", size = V3(12, 7, 6), at = V3(14, 0, -18) },
+		{ name = "DressForm", size = V3(6, 13, 6), at = V3(-17.4, 0, -17.6) },
+		{ name = "HatBoxes", size = V3(7, 9, 7), at = V3(-9.8, 0, -18) },
+		{ name = "OldRadio", size = V3(8, 9, 5), at = V3(15.6, 0, 18.4), turn = 180 },
+		{ name = "TravelTrunk", size = V3(9, 8, 6), at = V3(-15.6, 0, 17.4), turn = 180 },
+		{ name = "Rug", size = V3(18, 0.24, 13), at = V3(0, 0, 1) },
+	},
+	AtticStars = {
+		{ name = "Telescope", size = V3(8, 13, 8), at = V3(15.6, 0, -15), turn = 35 },
+		{ name = "BookPile", size = V3(6, 8, 6), at = V3(-17, 0, -17.6) },
+		{ name = "OldRadio", size = V3(8, 9, 5), at = V3(-9.8, 0, -18.8) },
+		{ name = "Birdcage", size = V3(6, 13, 6), at = V3(-17.4, 0, 17.4) },
+		{ name = "Armchair", size = V3(7, 7, 7), at = V3(16, 0, 15.6), turn = 225 },
+		{ name = "Rug", size = V3(20, 0.24, 15), at = V3(1, 0, 0) },
+	},
+	AtticMusic = {
+		{ name = "DressForm", size = V3(6, 13, 6), at = V3(17.6, 0, -17.6) },
+		{ name = "Birdcage", size = V3(6, 13, 6), at = V3(9.6, 0, -18) },
+		{ name = "TravelTrunk", size = V3(9, 8, 6), at = V3(-15.5, 0, -18) },
+		{ name = "RockingHorse", size = V3(5, 11, 12), at = V3(15.4, 0, 14), turn = 200 },
+	},
 }
 
 local function furniture(folder: Instance, theme: string, center: Vector3, keepCorner: boolean): { Region3 }
@@ -289,6 +414,7 @@ local function buildMap(
 		Material = Enum.Material.Plaster,
 	}, geo)
 	ceiling.CastShadow = false
+	ceiling:SetAttribute("Map", id)
 
 	local data: MapData = {
 		id = id,
@@ -690,7 +816,7 @@ function World.build()
 		Vector3.new(160, 0, 120),
 		3,
 		3,
-		{ "Study", "Cellar", "Living", "Cellar", "Study", "Kitchen", "Living", "Cellar", "Study" },
+		{ "Armoury", "Gallery", "Music", "Vault", "Throne", "Vault", "Music", "Gallery", "Armoury" },
 		true,
 		23
 	)
@@ -700,7 +826,7 @@ function World.build()
 		Vector3.new(-250, 0, 120),
 		2,
 		2,
-		{ "Nursery", "Garage", "Study", "Kitchen" },
+		{ "AtticToys", "AtticSewing", "AtticStars", "AtticMusic" },
 		false,
 		31
 	)

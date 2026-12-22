@@ -300,6 +300,172 @@ defs.NightPane = {
 	end,
 }
 
+-- Moonlit Manor: midnight damask, emerald crowns, cold stone, marble and dark parquet
+defs.Midnight = {
+	size = 256,
+	fn = function(x: number, y: number)
+		local c = if wrap(x * 2) < 0.5 then RGB(48, 60, 118) else RGB(56, 70, 134)
+		for i, p in { { 0.25, 0.25 }, { 0.75, 0.75 } } do
+			local dx, dy = near(x, y, p[1], p[2])
+			if i == 1 then -- a crescent
+				local far = (dx - 0.045) ^ 2 + (dy + 0.02) ^ 2
+				if dx * dx + dy * dy < 0.0085 and far > 0.0058 then
+					c = RGB(206, 216, 246)
+				end
+			elseif starDist(dx, dy, 0.062) < 0 then
+				c = RGB(228, 200, 142)
+			end
+			-- a dotted diamond joins them up
+			local d = math.abs(dx) + math.abs(dy)
+			if math.abs(d - 0.235) < 0.007 and wrap(dx * 26) < 0.55 then
+				c = RGB(122, 140, 206)
+			end
+		end
+		return grain(c, x, y, 0.14)
+	end,
+}
+defs.Crowns = {
+	size = 256,
+	fn = function(x: number, y: number)
+		local s = wrap(x * 2)
+		local c = if s < 0.5 then RGB(34, 92, 92) else RGB(42, 108, 104)
+		if math.abs(s - 0.5) < 0.02 or s < 0.02 or s > 0.98 then
+			c = RGB(206, 168, 96)
+		end
+		for _, p in { { 0.125, 0.25 }, { 0.625, 0.25 }, { 0.375, 0.75 }, { 0.875, 0.75 } } do
+			local dx, dy = near(x, y, p[1], p[2])
+			local ax = math.abs(dx)
+			local spike = 0.05 - math.abs(wrap(dx / 0.064 + 0.5) - 0.5) * 0.09
+			if ax < 0.088 and dy < 0.05 and dy > -spike then
+				c = if dy > 0.018 and dy < 0.032 then RGB(168, 60, 88) else RGB(236, 194, 112)
+			end
+		end
+		return grain(c, x, y, 0.14)
+	end,
+}
+defs.Vault = {
+	size = 256,
+	fn = function(x: number, y: number)
+		local row = math.floor(y * 4)
+		local wide = x * 2 + (row % 2) * 0.5
+		local bx, by = wrap(wide), wrap(y * 4)
+		local n = Paint.fbm(x * 9, y * 9, 8, 3)
+		local tone = (math.floor(wide) * 0.37 + row * 0.61) % 1
+		local c = mix(RGB(84, 96, 146), RGB(128, 140, 188), n * 0.6 + tone * 0.4)
+		local e = math.min(math.min(bx, 1 - bx) * 2, math.min(by, 1 - by))
+		if e < 0.05 then
+			c = RGB(50, 54, 98)
+		elseif e < 0.1 then
+			c = mix(c, if by < 0.5 then RGB(170, 184, 226) else RGB(60, 66, 112), 0.5)
+		end
+		return c
+	end,
+}
+defs.Marble = {
+	size = 256,
+	fn = function(x: number, y: number)
+		local dark = (math.floor(x * 2) + math.floor(y * 2)) % 2 == 0
+		local vein = math.abs(Paint.fbm(x * 5, y * 5, 9, 4) - 0.5)
+		local c = if dark then RGB(58, 62, 112) else RGB(196, 200, 230)
+		if vein < 0.022 then
+			c = mix(c, if dark then RGB(130, 140, 196) else RGB(140, 146, 194), 0.65)
+		end
+		local bx, by = wrap(x * 2), wrap(y * 2)
+		if bx < 0.016 or by < 0.016 then
+			c = RGB(214, 176, 104)
+		end
+		return grain(c, x, y, 0.1)
+	end,
+}
+defs.Parquet = {
+	size = 256,
+	fn = function(x: number, y: number)
+		local tx, ty = math.floor(x * 4), math.floor(y * 4)
+		local across = (tx + ty) % 2 == 0
+		local u, w = wrap(x * 4), wrap(y * 4)
+		local along, side = if across then u else w, if across then w else u
+		local slat = math.floor(side * 4)
+		local n = Paint.fbm(x * (if across then 6 else 30), y * (if across then 30 else 6), 6, 3)
+		local c = mix(RGB(74, 46, 72), RGB(122, 78, 90), n * 0.6 + ((slat * 0.4 + tx * 0.3 + ty * 0.2) % 1) * 0.4)
+		if wrap(side * 4) < 0.07 or along < 0.02 then
+			c = RGB(40, 24, 50)
+		end
+		return c
+	end,
+}
+-- Attic Nook: honey boards, a papered corner gone pale, wide dusty floorboards
+defs.Boards = {
+	size = 256,
+	fn = function(x: number, y: number)
+		local row = math.floor(y * 4)
+		local by = wrap(y * 4)
+		local joint = wrap(x + ({ 0.12, 0.6, 0.34, 0.86 })[row % 4 + 1])
+		local n = Paint.fbm(x * 4, y * 30 + row * 5, 3, 3)
+		local c = mix(RGB(156, 132, 124), RGB(206, 182, 162), n * 0.7 + (row * 0.37 % 1) * 0.3)
+		if by < 0.05 or joint < 0.008 then
+			c = RGB(94, 70, 84)
+		elseif by < 0.1 then
+			c = mix(c, RGB(236, 220, 200), 0.4)
+		end
+		for _, jx in { 0.03, 0.97 } do -- nails either side of a joint
+			if (joint - jx) ^ 2 + ((by - 0.5) / 4) ^ 2 < 0.00006 then
+				c = RGB(96, 62, 66)
+			end
+		end
+		return c
+	end,
+}
+defs.Faded = {
+	size = 256,
+	fn = function(x: number, y: number)
+		local s = wrap(x * 4)
+		local c = if s < 0.5 then RGB(244, 220, 178) else RGB(232, 190, 154)
+		if s < 0.04 or math.abs(s - 0.5) < 0.04 then
+			c = RGB(206, 134, 112)
+		end
+		for _, p in { { 0.0625, 0.25 }, { 0.5625, 0.25 }, { 0.3125, 0.75 }, { 0.8125, 0.75 } } do
+			local dx, dy = near(x, y, p[1], p[2])
+			local r = math.sqrt(dx * dx + dy * dy)
+			local petal = 0.026 + math.cos(math.atan2(dy, dx) * 5) * 0.009
+			if r < 0.011 then
+				c = RGB(250, 206, 110)
+			elseif r < petal then
+				c = RGB(206, 98, 100)
+			elseif math.abs(dx + math.sin(dy * 40) * 0.006) < 0.004 and dy > 0 and dy < 0.11 then
+				c = RGB(124, 148, 104)
+			end
+		end
+		local old = Paint.fbm(x * 4, y * 4, 12, 3)
+		return grain(mix(c, RGB(200, 150, 104), math.clamp(old - 0.52, 0, 0.3) * 1.6), x, y, 0.12)
+	end,
+}
+defs.RugTeal = {
+	size = 256,
+	fn = function(x: number, y: number)
+		local c = defs.Rug.fn(x, y)
+		return Color3.new(c.B * 0.7, c.R * 0.5 + c.G * 0.32, c.R * 0.42 + c.G * 0.36)
+	end,
+}
+defs.DustBoards = { size = 256, fn = planks(RGB(132, 98, 92), RGB(180, 142, 122)) }
+defs.DuskPane = {
+	size = 256,
+	fn = function(x: number, y: number)
+		-- late light over the roofs: rose above, gold at the chimneys
+		local c = mix(RGB(226, 128, 134), RGB(255, 206, 128), y ^ 1.2)
+		local sx, sy = x - 0.42, y - 0.6
+		local r = math.sqrt(sx * sx + sy * sy)
+		c = mix(c, RGB(255, 244, 206), math.clamp(0.34 - r, 0, 0.34) * 2)
+		if r < 0.1 then
+			c = RGB(255, 246, 216)
+		end
+		local roof = 0.72 + math.abs(wrap(x * 3) - 0.5) * 0.22
+		if y > roof or (wrap(x * 3 + 0.2) < 0.14 and y > 0.68) then
+			c = RGB(140, 76, 104)
+		end
+		return c
+	end,
+}
+
 function Patterns.get(name: string): Content?
 	if cache[name] then
 		return cache[name]

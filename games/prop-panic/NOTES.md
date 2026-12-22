@@ -60,6 +60,6 @@ The Collector must box every prop before dawn. Rounds are capped at 4 minutes.
 
 ## Next
 - Play a whole round with two people. On 22 December `mp.py` showed two players joining with 0 errors, but no round.
-- Moonlit Manor and Attic Nook reuse Willow House furniture. They need pieces of their own.
+- Moonlit Manor and Attic Nook have their own pieces in `src/client/House/Heirlooms.luau`, their own papers in `Patterns.luau` and their own light in `Mood.luau` (`ManorHide`, `TinyHunt` and so on). The small toys on the floor are shared by all three.
 - Trading between two real players has only been checked by reading and by `Sim/Trade` tests, not played.
 - Balance numbers come from simulations. Nobody but a driver and bots has played whole evenings.
