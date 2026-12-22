@@ -73,6 +73,12 @@ studio rigs) and, from account day 4, **Glowshroom Marsh** (bounce caps, toxic p
 
 ## Things that bit us
 - The stock camera zooms in on anything solid behind the player. `Lens` ghosts it instead with LocalTransparencyModifier.
+  A dressed prop is an invisible collider plus separate meshes, so `Sets` ties them with `Lens.cover`: the mesh fades, the
+  collider never shows. `Lens` also lifts the camera 2 studs when a rival is within 13 studs.
+- A click before the client scripts load is lost, so `src/first/Curtain` listens for it and `Title` honours it.
+- Prizes never open full screen over the wrap, the replay or camera 2. `Main.openTrunks` holds them and `Results` shows
+  them as a card beside the trailers.
+- `Camera2` owns the lens after a knockout until the show ends, a menu opens or the player walks off.
 - Roblox resets CameraType to Custom on respawn. The crane takes it back every frame while it is active; `Replay` hands it back at the end.
 - ViewportFrame portraits take about a second to appear when the machine is busy.
 - `Kit/Sfx.luau` and `Kit/SoundSheet.luau` are shared files: use them, do not edit them here.
@@ -82,4 +88,3 @@ The redesign, the loop and the sound pass are in. Specs: 32 passed. Numbers are 
 Next steps:
 - Listen on real speakers and balance the mix. Playback has only been confirmed by log.
 - Measure frame rate on a real phone.
-- Shorten the 7 s between ROLL IT! and playing when the player has seen the trailer before.

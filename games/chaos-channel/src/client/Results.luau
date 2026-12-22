@@ -234,7 +234,7 @@ local function prizeCard(parent: Frame, d: any, done: () -> ())
 	})
 	local slot: Frame = new("Frame", photo, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 3 })
 	Booth.show(slot, Cast.look(d.outfit, d.mutation, 4), { dance = 2, zoom = 1, yaw = 14 })
-	label(card, string.upper(d.label), if #d.label > 14 then 24 else 34, P.ChocolateDark, {
+	label(card, string.upper(d.label), math.clamp(math.floor(430 / #d.label), 18, 34), P.ChocolateDark, {
 		font = Ui.Display,
 		pos = off(190, 14),
 		size = off(274, 40),
@@ -269,7 +269,7 @@ local function prizeCard(parent: Frame, d: any, done: () -> ())
 			Results.send("equip", { uid = d.uid })
 			Sfx.play("reward")
 			if wear then
-				wear.set("WEARING IT")
+				wear.set("WEARING")
 				wear.enable(false)
 			end
 			task.delay(1, function()
