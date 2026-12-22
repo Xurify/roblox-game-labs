@@ -1400,7 +1400,8 @@ function Arenas.start()
 		if back then
 			back.Touched:Connect(function(hit)
 				onPad(hit, function(p)
-					if ps(p).ctx == id then
+					-- a hit that throws you over the exit must not forfeit the bout; the Leave button still does
+					if ps(p).ctx == id and not (id == "duel" and duel.phase == "fight") then
 						Arenas.leave(p)
 					end
 				end)
