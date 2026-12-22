@@ -716,6 +716,64 @@ local function rootOf(m: any): BasePart?
 	return if r and r:IsA("BasePart") then r else nil
 end
 
+-- The way into the Pit: thrown over the rail in a high arc, landing with a crater's worth of noise.
+local function fling(to: Vector3, secs: number)
+	local char = lp.Character
+	local root = rootOf(char)
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not (root and hum) then
+		return
+	end
+	local from = root.Position
+	local goal = to + V3(0, hum.HipHeight + root.Size.Y / 2, 0)
+	local g = Workspace.Gravity
+	local v0 = (goal - from) / secs + V3(0, g * secs / 2, 0)
+	local dir = flat(goal - from)
+	local rails = {}
+	local world = Workspace:FindFirstChild("World")
+	for _, p in if world then world:GetChildren() else {} do
+		if p.Name == "Rail" and p:IsA("BasePart") then
+			p.CanCollide = false
+			table.insert(rails, p)
+		end
+	end
+	local cam = Workspace.CurrentCamera
+	if cam and cam.CameraType == Enum.CameraType.Custom then
+		cam.CFrame = CFrame.lookAt(from - dir * 14 + V3(0, 7, 0), from + V3(0, 1.5, 0))
+	end
+	local face = CFrame.lookAt(Vector3.zero, dir)
+	hum.AutoRotate = false
+	hum:ChangeState(Enum.HumanoidStateType.Freefall)
+	puff("dust", from - V3(0, 2, 0), 16)
+	puff("spark", from - V3(0, 2, 0), 24)
+	Sfx.play("whoosh")
+	Motion.kickFov(18)
+	Motion.shake(0.4)
+	local t0 = os.clock()
+	while root.Parent do
+		local t = os.clock() - t0
+		if t >= secs then
+			break
+		end
+		root.AssemblyLinearVelocity = v0 - V3(0, g * t, 0)
+		root.AssemblyAngularVelocity = Vector3.zero
+		root.CFrame = face + (from + v0 * t - V3(0, g * t * t / 2, 0))
+		RunService.PreSimulation:Wait()
+	end
+	root.AssemblyLinearVelocity = dir * 8
+	hum.AutoRotate = true
+	for _, p in rails do
+		p.CanCollide = true
+	end
+	local at = groundAt(root.Position)
+	ring(at, 16, P.Ember, 0.6)
+	puff("dust", at + V3(0, 0.5, 0), 26)
+	puff("spark", at + V3(0, 0.5, 0), 40)
+	Sfx.play("strikeBig")
+	Motion.shake(0.7)
+	Motion.kickFov(-8)
+end
+
 ---------------------------------------------------------------------------------------------------- start
 
 function Fx.start()
@@ -837,6 +895,9 @@ function Fx.start()
 	Net.on("knock", function(d)
 		impulse(d.v, 0.15)
 		Motion.shake(0.4)
+	end)
+	Net.on("fling", function(d)
+		fling(d.p, d.t)
 	end)
 	Net.on("boost", function(d)
 		local char = lp.Character

@@ -5,7 +5,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local ContextActionService = game:GetService("ContextActionService")
 
 local Kit = script.Parent.Kit
 local Motion = require(Kit.Motion)
@@ -18,6 +17,7 @@ local WeaponArt = require(script.Parent.Art.WeaponArt)
 local Net = require(script.Parent.Net)
 local Sound = require(script.Parent.Sound)
 local UI = require(script.Parent.UI)
+local Walk = require(script.Parent.Walk)
 ReplicatedStorage:WaitForChild("Shared", 10)
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
@@ -1001,24 +1001,7 @@ function Forge.open(slot: number?)
 	Sfx.play("bellows")
 	slide(true)
 	loadSlot(math.clamp(slot or (if s then s.equipped or 1 else 1), 1, 12))
-	ContextActionService:BindActionAtPriority(
-		"ForgeHold",
-		function()
-			return Enum.ContextActionResult.Sink
-		end,
-		false,
-		3000,
-		Enum.KeyCode.W,
-		Enum.KeyCode.S,
-		Enum.KeyCode.A,
-		Enum.KeyCode.D,
-		Enum.KeyCode.Space,
-		Enum.KeyCode.Up,
-		Enum.KeyCode.Down,
-		Enum.KeyCode.Left,
-		Enum.KeyCode.Right,
-		Enum.KeyCode.Thumbstick1
-	)
+	Walk.hold("forge", true)
 end
 
 function Forge.close()
@@ -1029,7 +1012,7 @@ function Forge.close()
 	drag = nil
 	slide(false)
 	Sfx.play("back")
-	ContextActionService:UnbindAction("ForgeHold")
+	Walk.hold("forge", false)
 	Bench.sockets({}, nil)
 	Bench.leave()
 	Forge.onClose()

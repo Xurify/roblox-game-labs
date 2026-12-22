@@ -623,7 +623,7 @@ local function waveCleared(now: number)
 			d.bestWave = math.max(d.bestWave, pit.wave)
 			if d.tutorial == 2 then
 				d.tutorial = 3
-				Ctx.Net.push(p, "win", { text = "FIRST WAVE CLEARED!", sub = "You're a real smith now" })
+				Ctx.Net.push(p, "win", { text = "FIRST WAVE DOWN!", sub = "The crowd knows your name" })
 			end
 		end
 		if checkpoint then
@@ -678,14 +678,25 @@ local function enterPit(player: Player)
 	setCtx(player, "pit")
 	ps(player).unbanked = 0
 	local a = Ctx.World.Arenas.pit
-	teleport(player, a.center + Vector3.new(rng:NextNumber(-4, 4), 0, a.radius - 12), a.center)
+	-- Nobody walks into the Pit: the fairground throws you in. The client flies its own body along the arc.
+	local to = a.center + Vector3.new(rng:NextNumber(-4, 4), 0, a.radius - 20)
+	Ctx.Net.push(player, "fling", { p = to, t = 1.05 })
+	task.delay(2.4, function()
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if ps(player).ctx == "pit" and root and root:IsA("BasePart") then
+			local off = root.Position - a.center
+			if Vector3.new(off.X, 0, off.Z).Magnitude > a.radius + 1 or off.Y < -4 then
+				teleport(player, to, a.center)
+			end
+		end
+	end)
 	heal(player)
 	pit.members[player] = true
 	if not pit.active then
 		pit.active = true
 		pit.wave = 0
 		pit.phase = "rest"
-		pit.phaseUntil = os.clock() + 1.5
+		pit.phaseUntil = os.clock() + 2.2
 	end
 	fillSquad()
 	Ctx.Net.push(player, "arena", { id = "pit", wave = pit.wave })
