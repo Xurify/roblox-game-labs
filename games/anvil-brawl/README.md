@@ -2,6 +2,8 @@
 
 Original Roblox weapon-forging physics brawler built from code (Rojo + strict Luau + Lune specs). Snap parts onto a 5x6 grid inside a Weight/Power budget, assemble physical weapons with welds, springs, chains, rockets, magnets, and storm coils, then smash waves, tiered bosses, and rivals in always-on arenas.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Play in Roblox Studio
 1. Run `bash scripts/check.sh` to format-check, lint, type-check, build `build/anvil-brawl.rbxl`, and run all Lune specs.
 2. Double-click `build/anvil-brawl.rbxl` to open it in Roblox Studio, then press **Play (F5)**.
