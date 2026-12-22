@@ -452,7 +452,11 @@ function Ships.step(dt: number, clock: number)
 			-- 0 is the port's ride line; out on the dunes the walker rises and falls with the sand
 			ship.groundTarget = if ship.dock
 				then 0
-				else (Dunes.ride(s.x, s.z, s.heading, ship.length) - Dunes.FLOOR) * 0.8 - 2
+				else math.max(
+					(Dunes.ride(s.x, s.z, s.heading, ship.length) - Dunes.FLOOR) * 0.8 - 2,
+					-- the hull hangs up to 8 below the deck: lift it clear of a crest it would cut through
+					Dunes.peak(s.x, s.z, s.heading, ship.length) + 4
+				)
 		end
 		ship.groundY += (ship.groundTarget - ship.groundY) * math.min(1, dt * 3)
 		local speedFrac = math.clamp(math.abs(s.speed) / math.max(1, ship.stats.maxSpeed), 0, 1)

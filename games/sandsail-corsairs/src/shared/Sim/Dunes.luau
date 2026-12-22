@@ -84,4 +84,14 @@ function Dunes.ride(x: number, z: number, heading: number, length: number): numb
 	return sum / 3
 end
 
+-- The highest sand under a hull: a sharp crest can stand well above the average.
+function Dunes.peak(x: number, z: number, heading: number, length: number): number
+	local best = -math.huge
+	for i = -3, 3 do
+		local d = i / 6 * length
+		best = math.max(best, (Dunes.height(x + math.sin(heading) * d, z + math.cos(heading) * d)))
+	end
+	return best
+end
+
 return Dunes
