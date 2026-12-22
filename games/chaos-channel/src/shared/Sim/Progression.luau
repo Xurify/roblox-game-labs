@@ -115,7 +115,7 @@ function Progression.episodePayout(cfg: RewardCfg, o: EpisodeOutcome): Payout
 		if times > 0 then
 			coins += p.coins * times
 			xp += p.xp * times
-			table.insert(breakdown, label)
+			table.insert(breakdown, `{label} {p.coins * times}`)
 		end
 	end
 	if o.role == "director" then
@@ -124,25 +124,28 @@ function Progression.episodePayout(cfg: RewardCfg, o: EpisodeOutcome): Payout
 		tokens = 0 -- spending a Director token never pays one back
 	else
 		add(cfg.Participation, 1, "Took part")
-		add(cfg.PerKill, o.kills or 0, `{o.kills or 0} knockouts`)
-		add(cfg.PerSurvivedMinute, math.floor((o.survivedSeconds or 0) / 60), "Minutes survived")
-		add(cfg.PerAirMinute, math.floor((o.episodeSeconds or 0) / 60), "Minutes on air")
+		add(cfg.PerKill, o.kills or 0, if o.kills == 1 then "1 knockout" else `{o.kills or 0} knockouts`)
+		add(cfg.PerSurvivedMinute, math.floor((o.survivedSeconds or 0) / 60), "Time in the show")
+		add(cfg.PerAirMinute, math.floor((o.episodeSeconds or 0) / 60), "Time on air")
 		local place = o.placement or 99
 		local p = cfg.Placement[place]
 		if p then
-			add(p, 1, `Placed #{place}`)
+			add(p, 1, `Place {place}`)
 		end
 		if place <= 3 then
 			tokens += cfg.TokensTopThree
 		end
 		if o.firstEverElimination then
 			coins += cfg.FirstEliminationBonus
-			table.insert(breakdown, "First knockout bonus")
+			table.insert(breakdown, `First knockout {cfg.FirstEliminationBonus}`)
 		end
 	end
 	local mult = Progression.coPlayMult(cfg, o.otherHumans)
 	if o.primeTime then
 		mult *= cfg.PrimeTimeMult
+	end
+	if mult ~= 1 then
+		table.insert(breakdown, `all times {math.floor(mult * 100 + 0.5) / 100}`)
 	end
 	return {
 		coins = math.floor(coins * mult),

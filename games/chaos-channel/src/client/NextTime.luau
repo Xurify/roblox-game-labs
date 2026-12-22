@@ -176,7 +176,9 @@ function NextTime.deck(parent: Instance, size: "big" | "mini"): Deck
 				ZIndex = 5,
 			})
 			Ui.wash(band, 1, 0.86)
-			label(band, openerName(c.opener), if big then 33 else 23, ink, {
+			local title = openerName(c.opener)
+			local room = if big then 246 / 0.66 else 160 / 0.66
+			label(band, title, math.min(if big then 33 else 23, room / #title), ink, {
 				font = Ui.Display,
 				pos = off(12, if big then 5 else 4),
 				size = UDim2.new(1, -24, 0, if big then 38 else 28),
@@ -382,7 +384,7 @@ function NextTime.tease(
 			elseif i == 2 and opts.rival then Cast.look(opts.rival.outfit, nil, Cast.seedOf(opts.rival.name))
 			else Cast.look(OUTFITS[(i - 1) % #OUTFITS + 1], nil, i * 31)
 		local p = Cast.puppet(look, CF(spot), Cast.idle(0, 0), folder, true)
-		table.insert(actors, { p = p, a = i * math.pi / 3, r = 7 + (i % 3) * 2.6, s = 1 + (i % 2) * 0.16 })
+		table.insert(actors, { p = p, a = i * math.pi / 3, r = 5.5 + (i % 3) * 1.9, s = 1 + (i % 2) * 0.16 })
 	end
 
 	local gui = Screen.layer("Trailer", 35, true)
@@ -439,11 +441,27 @@ function NextTime.tease(
 	local nextRock, nextHoop, stomped = 0.15, 0.1, false
 
 	local t0 = os.clock()
+	-- start the crane where nothing on the set stands between the lens and the cast
+	local from, clearest = 0.5, -1
+	for i = 0, 11 do
+		local a, free = i * math.pi / 6, 0
+		for j = 0, 4 do
+			local b = a + j * 0.24
+			local eye = spot + V3(math.sin(b) * 23, 5, math.cos(b) * 23)
+			local hit = Workspace:Raycast(spot + V3(0, 5, 0), (eye - spot - V3(0, 5, 0)) * 1.1)
+			free += if hit then hit.Distance else 26
+			local roof = Workspace:Raycast(eye, (spot + V3(0, 3, 0) - eye) * 0.8)
+			free += if roof then roof.Distance else 26
+		end
+		if free > clearest then
+			from, clearest = a, free
+		end
+	end
 	local step = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
 		local now = os.clock()
 		-- a low crane move round the action
-		local a = 0.5 + t * 0.2
+		local a = from + t * 0.2
 		local far = 25 - math.min(t, 4) * 1.6
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.FieldOfView = 52
@@ -544,7 +562,7 @@ function NextTime.tease(
 			task.wait()
 		end
 	end
-	wait(0.4)
+	wait(0.3)
 	local name = Ui.lettering(gui, openerName(c.opener), 112 * k, {
 		size = off(1300 * k, 140 * k),
 		pos = UDim2.new(0, 60 * k, 1 - tall, -150 * k),
@@ -555,7 +573,7 @@ function NextTime.tease(
 	name.root.Rotation = -3
 	Motion.enter(name.root, 0.3, 3.6, 0.42)
 	Sfx.play("bonk", { pitch = 0.8 })
-	wait(1.5)
+	wait(1.1)
 	local rule: Frame = new("Frame", gui, {
 		Name = "HouseRule",
 		AnchorPoint = V2(0, 1),
@@ -593,7 +611,7 @@ function NextTime.tease(
 	Motion.spring(rule, { Position = UDim2.new(0, 60 * k, 1 - tall, -44 * k) }, 2.8, 0.7)
 	Sfx.play("whoosh")
 	if opts.rival then
-		wait(2.6)
+		wait(2)
 		local r = opts.rival
 		local plate: Frame = new("Frame", gui, {
 			Name = "RivalBack",

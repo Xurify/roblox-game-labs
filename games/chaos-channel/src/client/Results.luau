@@ -182,7 +182,7 @@ local function snapshot(parent: Frame, d: any)
 			local stamp: Frame = new("Frame", card, {
 				Name = "Score",
 				AnchorPoint = V2(0.5, 0.5),
-				Position = off(170, 222),
+				Position = off(158, 372),
 				Size = off(250, 50),
 				BackgroundColor3 = P.ChocolateDark,
 				Corner = 8,
@@ -363,7 +363,7 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		})
 		table.insert(counters, { l = l, to = c[2] :: any })
 	end
-	label(bar, table.concat(pay.breakdown or {}, ", "), 19, P.Chocolate, {
+	label(bar, table.concat(pay.breakdown or {}, ",  "), 20, P.Chocolate, {
 		font = Ui.Body,
 		pos = off(x, 60),
 		size = off(408, 52),
@@ -585,13 +585,14 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		sound = "clunk",
 		on = roll,
 	})
-	local need = label(side, "", 25, P.Cream, {
-		font = Ui.Strong,
-		pos = off(0, 140),
-		size = off(358, 34),
-		ink = P.ChocolateDark,
-		inkWidth = 3,
+	local clock: Frame = new("Frame", side, {
+		Name = "Clock",
+		Position = off(24, 140),
+		Size = off(310, 36),
+		BackgroundColor3 = P.ChocolateDark,
+		Corner = 18,
 	})
+	local need = label(clock, "", 23, P.Cream, { font = Ui.Strong })
 	Ui.button(side, {
 		name = "SkipResults",
 		text = "Back to the lot",

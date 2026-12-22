@@ -120,7 +120,7 @@ local Config = {
 	-- Next time on...: the audience books the next show from three cards.
 	Trailer = {
 		Cards = 3,
-		LockSeconds = 4.6, -- the winning card plays as a teaser for this long, then the show starts
+		LockSeconds = 3.8, -- the winning card plays as a teaser for this long, then the show starts
 		RuleAt = 3.2, -- the host reads the house rule
 		OpenerAt = 6, -- the promised disaster
 		AwaySeconds = 1800, -- "Previously on..." needs a real break

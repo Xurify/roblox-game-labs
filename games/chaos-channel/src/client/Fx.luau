@@ -65,7 +65,7 @@ local function speak()
 			Name = "Slab",
 			AnchorPoint = V2(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 40),
-			Size = off(0, 44),
+			Size = off(0, 52),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = P.Cream,
 			Corner = 10,
@@ -80,10 +80,10 @@ local function speak()
 		})
 		new("UIPadding", slab, { PaddingRight = UDim.new(0, 20) })
 		local lead: Frame =
-			new("Frame", slab, { Size = UDim2.new(0, 50, 1, 0), BackgroundColor3 = k[1], Corner = 10, LayoutOrder = 1 })
-		local i = Icons.make(lead, k[2], 25, if k[1] == P.Mustard then P.ChocolateDark else P.Cream)
+			new("Frame", slab, { Size = UDim2.new(0, 58, 1, 0), BackgroundColor3 = k[1], Corner = 10, LayoutOrder = 1 })
+		local i = Icons.make(lead, k[2], 30, if k[1] == P.Mustard then P.ChocolateDark else P.Cream)
 		i.Size = scale(1, 1)
-		local t = label(slab, item.text, 22, P.ChocolateDark, { font = Ui.Strong, auto = true })
+		local t = label(slab, item.text, 27, P.ChocolateDark, { font = Ui.Strong, auto = true })
 		t.LayoutOrder = 2
 		Motion.spring(slab, { Position = UDim2.new(0.5, 0, 0, 88) }, 3.4, 0.62)
 		Sfx.play("slab")
@@ -115,7 +115,7 @@ end
 local stubs: { Frame } = {}
 local function stack()
 	for i, s in stubs do
-		Motion.spring(s, { Position = UDim2.new(0, 20, 1, -(164 + (#stubs - i) * 56)) }, 4, 0.7)
+		Motion.spring(s, { Position = UDim2.new(0, 20, 1, -(164 + (#stubs - i) * 62)) }, 4, 0.7)
 	end
 end
 local ticket
@@ -133,7 +133,7 @@ function ticket(text: string, kind: string?)
 		Name = "Ticket",
 		AnchorPoint = V2(0, 1),
 		Position = UDim2.new(0, -500, 1, -164),
-		Size = off(0, 46),
+		Size = off(0, 52),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = P.Cream,
 		Corner = 8,
@@ -152,14 +152,14 @@ function ticket(text: string, kind: string?)
 	for i = 0, 3 do
 		new("Frame", stub, {
 			AnchorPoint = V2(0.5, 0.5),
-			Position = UDim2.new(1, 0, 0, 7 + i * 11),
+			Position = UDim2.new(1, 0, 0, 8 + i * 12),
 			Size = off(5, 5),
 			BackgroundColor3 = P.ChocolateDark,
 			Corner = 3,
 			ZIndex = 3,
 		})
 	end
-	label(t, text, 19, P.ChocolateDark, { font = Ui.Strong, auto = true }).LayoutOrder = 2
+	label(t, text, 24, P.ChocolateDark, { font = Ui.Strong, auto = true }).LayoutOrder = 2
 	table.insert(stubs, t)
 	if #stubs > 3 then
 		local old = table.remove(stubs, 1) :: Frame
@@ -297,24 +297,24 @@ function Fx.disaster(d: any)
 			Name = "Chip",
 			AnchorPoint = V2(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 86),
-			Size = off(250, 34),
+			Size = off(math.max(230, #d.name * 15 + 74), 42),
 			BackgroundColor3 = P.ChocolateDark,
-			Corner = 17,
+			Corner = 21,
 			Stroke = { P.Cream, 3 },
 			ClipsDescendants = false,
 			ZIndex = 0,
 		})
 		chip = c
-		local fill: Frame = new("Frame", c, { Size = scale(1, 1), BackgroundColor3 = P.TomatoDark, Corner = 17 })
-		local ic = Icons.make(c, icon, 22, P.Mustard)
-		ic.Position = off(10, 6)
+		local fill: Frame = new("Frame", c, { Size = scale(1, 1), BackgroundColor3 = P.TomatoDark, Corner = 21 })
+		local ic = Icons.make(c, icon, 26, P.Mustard)
+		ic.Position = off(14, 8)
 		ic.ZIndex = 3
 		label(
 			c,
 			string.upper(d.name),
-			18,
+			23,
 			P.Cream,
-			{ font = Ui.Display, pos = off(38, 2), size = UDim2.new(1, -50, 1, 0), z = 3 }
+			{ font = Ui.Display, pos = off(46, 2), size = UDim2.new(1, -60, 1, 0), z = 3 }
 		)
 		Motion.tween(fill, life, { Size = scale(0, 1) }, Enum.EasingStyle.Linear)
 		task.delay(life, function()
