@@ -62,6 +62,15 @@ local ROWS: { Row } = {
 		items = { { "Add a bot", "spawnBot", {} }, { "Remove a bot", "removeBot", {} } },
 	},
 	{
+		title = "Lantern and voyage page",
+		items = {
+			{ "Show page", "page", {} },
+			{ "Leave or take", "lantern", {} },
+			{ "Rival flame", "flame", {} },
+			{ "Away 3 hours", "away", 10800 },
+		},
+	},
+	{
 		title = "Jump to stage",
 		items = {
 			{ "Fresh", "stage", { stage = "fresh" } },

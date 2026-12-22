@@ -12,6 +12,7 @@ local Look = require(script.Parent.Look)
 local Notes = { quiet = true } -- held until the title lifts
 
 local gui: ScreenGui
+local under: ScreenGui -- beneath the instruments, for things that land inside them
 local top: Frame
 local middle: Frame
 
@@ -99,8 +100,15 @@ function Notes.say(text: string, color: Color3?)
 end
 
 -- Sends a little picture along a curve; used for crates into the hold and coins into the purse.
-function Notes.fly(make: (Instance) -> GuiObject, from: Vector2, to: Vector2, time: number, done: (() -> ())?)
-	local obj = make(gui)
+function Notes.fly(
+	make: (Instance) -> GuiObject,
+	from: Vector2,
+	to: Vector2,
+	time: number,
+	done: (() -> ())?,
+	beneath: boolean?
+)
+	local obj = make(if beneath then under else gui)
 	obj.AnchorPoint = Vector2.new(0.5, 0.5)
 	obj.ZIndex = 20
 	local side = Vector2.new(-(to - from).Y, (to - from).X)
@@ -356,6 +364,7 @@ end
 
 function Notes.start()
 	gui = Screen.layer("CloudwrightNotes", 14)
+	under = Screen.layer("CloudwrightNotesUnder", 9)
 	top = Look.box(gui, 2, 2, UDim2.fromScale(0.5, 0), Vector2.new(0, 0))
 	top.Name = "PennantRoot"
 	Screen.autoScale(top, 0.62)

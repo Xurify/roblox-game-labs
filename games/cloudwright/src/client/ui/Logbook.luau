@@ -158,13 +158,7 @@ function Logbook.make(frame: Frame): any
 		Look.at(pay, x - 40, 524, 80, 28)
 		Look.centre(pay)
 	end
-	Look.at(
-		Look.text(a, "Miss a day and the row starts again. You keep what you own.", 18, Art.InkSoft),
-		47,
-		566,
-		620,
-		26
-	)
+	Look.at(Look.text(a, "Every day at sea counts, whenever you come back.", 18, Art.InkSoft), 47, 566, 620, 26)
 
 	-- Right page ------------------------------------------------------------------------------
 	Look.at(Look.title(b, "Crew errand", 34, Art.Ink), 50, 26, 300, 44)
@@ -340,8 +334,8 @@ function Logbook.make(frame: Frame): any
 			st.set(i <= lit, i == lit + 1)
 		end
 		days.Text = if streak >= 7
-			then string.format("%d days running, +175 each day", streak)
-			else string.format("Tomorrow pays +%d", 25 * (lit + 1))
+			then string.format("%d days at sea, +175 each day", streak)
+			else string.format("Your next day pays +%d", 25 * (lit + 1))
 
 		local e = s.expeditionState or "idle"
 		four.face.Visible, eight.face.Visible = e == "idle", e == "idle"

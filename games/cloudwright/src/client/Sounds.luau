@@ -135,6 +135,38 @@ local function define()
 			{ s = "rise", pitch = 0.8, vol = 0.4 },
 		},
 	})
+	-- The lantern family: paper, a struck flame, warm fifths.
+	Sfx.define("lanternLeft", {
+		layers = {
+			{ s = "rise", pitch = 1.1, vol = 0.4 },
+			{ s = "note", semi = 7, vol = 0.34, at = 0.12, echo = 0.5 },
+			{ s = "note", semi = 14, vol = 0.3, at = 0.3, echo = 0.6 },
+			{ s = "note", semi = 19, vol = 0.24, at = 0.5, echo = 0.7 },
+		},
+	})
+	Sfx.define("lanternHome", {
+		layers = {
+			{ s = "swish", pitch = 1.1, vol = 0.4 },
+			{ s = "note", semi = 19, vol = 0.28, echo = 0.5 },
+			{ s = "note", semi = 14, vol = 0.32, at = 0.12, echo = 0.5 },
+			{ s = "note", semi = 7, vol = 0.36, at = 0.24, echo = 0.6 },
+			{ s = "note", semi = 26, vol = 0.24, at = 0.42, echo = 0.7 },
+		},
+	})
+	Sfx.define("lanternFlame", {
+		layers = {
+			{ s = "note", semi = 21, vol = 0.26, echo = 0.6 },
+			{ s = "note", semi = 26, vol = 0.22, at = 0.14, echo = 0.7 },
+		},
+		jitter = 0.03,
+	})
+	Sfx.define("castOff", {
+		layers = {
+			{ s = "rise", pitch = 0.7, vol = 0.5 },
+			{ s = "swish", pitch = 0.6, vol = 0.5, at = 0.1 },
+			{ s = "step2", pitch = 0.8, vol = 0.4, at = 0.2 },
+		},
+	})
 	Sfx.define("page", {
 		layers = {
 			{ s = "rise", pitch = 1.5, vol = 0.4, high = 4 },

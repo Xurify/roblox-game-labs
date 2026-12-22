@@ -45,9 +45,9 @@ local function choose(): Line?
 	if not learning then
 		return nil
 	end
-	local target = if Prompts.swingTarget then (Prompts.swingTarget :: any)() else nil
-	if target and not swung then
-		return { text = "Swing across and grab the strongbox", key = "G", pad = "R1", icon = "gift-box", wait = 1.2 }
+	-- A strongbox in reach carries its own tag, so the bottom of the screen stays quiet.
+	if Prompts.swingTarget and (Prompts.swingTarget :: any)() and not swung then
+		return nil
 	end
 	local goal = state.goal
 	local ready = type(goal) == "table" and (tonumber(goal.progress) or 0) >= 1
@@ -94,6 +94,27 @@ function Guide.start()
 			Notes.guide(line.text, key, line.icon)
 		end
 	end)
+	-- Worth offering beside a wreck: somewhere with a reason to come back.
+	local near, nextLook = false, 0
+	Prompts.offerLantern = function(): boolean
+		local now = os.clock()
+		if now > nextLook then
+			nextLook = now + 0.5
+			near = false
+			local ship = ShipCarry.read()
+			local world = workspace:FindFirstChild("World")
+			local wrecks = world and world:FindFirstChild("Wrecks")
+			if ship and wrecks then
+				for _, w in wrecks:GetChildren() do
+					if w:IsA("BasePart") and (w.Position - ship.Position).Magnitude < 190 then
+						near = true
+						break
+					end
+				end
+			end
+		end
+		return near
+	end
 	Swing.onRide = function()
 		swung = true
 	end

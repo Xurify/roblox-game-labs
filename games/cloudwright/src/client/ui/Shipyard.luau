@@ -166,6 +166,26 @@ type Tag = {
 	home: Vector2,
 }
 
+-- The first part, in the order the yard shows them, that this captain could buy and fit right now.
+function Shipyard.fits(s: any): string?
+	if type(s) ~= "table" or type(s.wallet) ~= "table" or type(s.owned) ~= "table" then
+		return nil
+	end
+	for _, kind in Config.ModuleKinds :: { string } do
+		local up = (Config.Ship :: any)[kind][(tonumber(s.owned[kind]) or 1) + 1]
+		if up and up.rank <= (tonumber(s.rank) or 1) then
+			local can = true
+			for item, cost in up.cost do
+				can = can and (tonumber(s.wallet[item]) or 0) >= cost
+			end
+			if can then
+				return up.name
+			end
+		end
+	end
+	return nil
+end
+
 function Shipyard.make(frame: Frame): any
 	local state: any = nil
 	local chosen = PARTS[2]

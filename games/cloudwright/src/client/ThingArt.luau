@@ -2,6 +2,7 @@
 --!native
 -- Wrecks, cargo, strongboxes and sky folk.
 local Mesh = require(script.Parent.Kit.Mesh)
+local Paint = require(script.Parent.Kit.Paint)
 local ShipArt = require(script.Parent.ShipArt)
 
 local C = Color3.fromRGB
@@ -208,6 +209,79 @@ function ThingArt.crateFloat(): MeshPart?
 		b:shade({ low = 0.8, high = 1.02, tint = C(130, 80, 130) })
 		return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "CrateFloat" })
 	end)
+end
+
+-- A paper sky lantern: ribbed oiled paper, brass collar and crown, a tray for the flame. About 11 tall.
+-- White paper, so the part colour can be the skipper's sail.
+function ThingArt.lantern(): MeshPart?
+	return template("paperLantern", function()
+		local b = Mesh.new()
+		b:lathe(
+			{
+				V2(1.9, -4.6),
+				V2(2.6, -4.2),
+				V2(3.5, -2.6),
+				V2(3.95, -0.6),
+				V2(4, 1.2),
+				V2(3.5, 3.2),
+				V2(2.3, 4.6),
+				V2(1.3, 5.1),
+			},
+			20,
+			nil,
+			{
+				C(255, 170, 104),
+				C(255, 200, 138),
+				C(255, 236, 190),
+				C(255, 250, 226),
+				C(255, 246, 224),
+				C(255, 226, 190),
+				C(246, 200, 164),
+				C(236, 186, 150),
+			}
+		)
+		b:lathe({ V2(2, -5), V2(2.3, -4.9), V2(2.2, -4.3), V2(1.9, -4.3) }, 16, nil, BRASS)
+		b:lathe({ V2(1.5, 4.9), V2(1.7, 5.2), V2(1, 6), V2(0.3, 6.4), V2(0.2, 7), V2(0, 7) }, 14, nil, BRASS)
+		for i = 0, 9 do
+			local a = i / 10 * 2 * pi
+			local rib = {}
+			for _, p in
+				{
+					V2(2.62, -4.2),
+					V2(3.55, -2.6),
+					V2(4, -0.6),
+					V2(4.05, 1.2),
+					V2(3.55, 3.2),
+					V2(2.35, 4.6),
+					V2(1.4, 5.1),
+				}
+			do
+				table.insert(rib, V(cos(a) * p.X, p.Y, sin(a) * p.X))
+			end
+			b:tube(rib, 0.1, 4, C(196, 120, 82))
+		end
+		-- Three cords and a tassel.
+		for i = 0, 2 do
+			local a = i / 3 * 2 * pi
+			b:tube({ V(cos(a) * 2, -4.9, sin(a) * 2), V(0, -6.6, 0) }, 0.09, 4, ROPE)
+		end
+		b:lathe({ V2(0, -6.3), V2(0.45, -6.6), V2(0.3, -7), V2(0.6, -8.6), V2(0, -8.6) }, 8, nil, C(216, 65, 47))
+		b:shade({ low = 0.98, high = 1.04, under = 0.05, grain = 0.03 })
+		return b:build({ smooth = 50, material = Enum.Material.SmoothPlastic, name = "PaperLantern" })
+	end)
+end
+
+local haloPic: Content? = nil
+-- A soft round light for things that must be found from far away.
+function ThingArt.halo(): Content?
+	if not haloPic then
+		haloPic = Paint.image(64, 64, function(x, y)
+			local d = math.min(1, math.sqrt((x - 32) ^ 2 + (y - 32) ^ 2) / 31)
+			local a = (1 - d) ^ 2.2 * 0.8 + math.max(0, 1 - d * 4) * 0.6
+			return 1, 1, 1, math.clamp(a, 0, 1)
+		end)
+	end
+	return haloPic
 end
 
 -- The captain's strongbox: teal enamel, heavy brass, too heavy for a winch.

@@ -198,6 +198,25 @@ function Chart.make(frame: Frame): any
 		Look.rim(l, C(250, 230, 196), 2)
 	end
 
+	-- Your lantern, burning where you left it.
+	local flame = Look.box(sheet, 44, 44, nil, Vector2.new(0.5, 0.5))
+	flame.ZIndex = 8
+	flame.Visible = false
+	local halo = Look.box(flame, 38, 38, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	halo.BackgroundTransparency = 0
+	halo.BackgroundColor3 = Art.Gold
+	local hc = Instance.new("UICorner")
+	hc.CornerRadius = UDim.new(1, 0)
+	hc.Parent = halo
+	local hs = Instance.new("UIStroke")
+	hs.Thickness = 3
+	hs.Color = Art.Cream
+	hs.Parent = halo
+	local wick = Icons.make(flame, "flame", 26, Art.Red)
+	wick.AnchorPoint = Vector2.new(0.5, 0.5)
+	wick.Position = UDim2.fromScale(0.5, 0.5)
+	wick.ZIndex = 2
+
 	-- The dashed course from your ship to where you want to be.
 	local dashes: { Frame } = {}
 	for i = 1, 26 do
@@ -290,22 +309,27 @@ function Chart.make(frame: Frame): any
 		if not p then
 			return
 		end
-		local seen = isSeen(p)
+		local seen = p.lantern or isSeen(p)
 		local zone = zoneOf(p.x, p.z)
 		local id = if zone then zone.id else "abyss"
 		Look.dress(zoneTag, if id == "contested" then "red" elseif id == "calm" then "calm" else "teal")
 		zoneWord.Text = if zone then zone.name else "Storm wall"
 		title.Text = if seen then p.name else "Uncharted isle"
-		line.Text = if p.dock
-			then "Ring the dock bell here to bank your hold and refit."
+		line.Text = if p.lantern
+			then "Salvage drifts to its light. Take it in for everything it has gathered."
+			elseif p.dock then "Ring the dock bell here to bank your hold and refit."
 			elseif seen then ZONE_LINE[id] or ""
 			else string.format("Fly close to ink it in and earn %d gleam.", Config.Economy.IsleGleam)
 		local cf = ShipCarry.read()
 		local d = if cf then (Vector3.new(p.x, cf.Position.Y, p.z) - cf.Position).Magnitude else 0
 		facts[1].Text = Art.commas(math.floor(d))
 		facts[2].Text = Art.commas(math.floor(p.y))
-		facts[3].Text = if p.dock
-			then "Bell, market"
+		facts[3].Text = if p.lantern
+			then string.format(
+				"%d of 3 crates",
+				math.min(3, tonumber(state and state.lantern and state.lantern.crates) or 0)
+			)
+			elseif p.dock then "Bell, market"
 			else string.format("%d a crate", if zone then zone.crateValue else 0)
 		local here = Flight.course and Flight.course.id == p.id
 		go.set(if here then "Clear course" else "Set course", if here then "sail" else "red", true)
@@ -343,11 +367,35 @@ function Chart.make(frame: Frame): any
 			if Flight.course and Flight.course.id == p.id then
 				Flight.course = nil
 			else
-				Flight.course = { id = p.id, name = if isSeen(p) then p.name else "Uncharted isle", x = p.x, z = p.z }
+				Flight.course =
+					{ id = p.id, name = if p.lantern or isSeen(p) then p.name else "Uncharted isle", x = p.x, z = p.z }
 			end
 			drawCard()
 		end,
 	})
+	local flamePlace: any = { id = "lantern", name = "Your lantern", lantern = true, x = 0, y = 0, z = 0 }
+	local flameHit = Instance.new("TextButton")
+	flameHit.Name = "LanternMark"
+	flameHit.Text = ""
+	flameHit.BackgroundTransparency = 1
+	flameHit.Size = UDim2.fromScale(1.3, 1.3)
+	flameHit.Position = UDim2.fromScale(0.5, 0.5)
+	flameHit.AnchorPoint = Vector2.new(0.5, 0.5)
+	flameHit.ZIndex = 5
+	flameHit.Parent = flame
+	flameHit.Activated:Connect(function()
+		choose(flamePlace)
+	end)
+	local function drawFlame()
+		local l = state and state.lantern
+		flame.Visible = type(l) == "table" and l.lit == true
+		if flame.Visible then
+			flamePlace.x, flamePlace.y, flamePlace.z = l.x, l.y, l.z
+			local at = spot(l.x, l.z)
+			flame.Position = UDim2.fromOffset(at.X, at.Y)
+		end
+	end
+
 	local pipWord = Look.text(body, "Isles inked", 20, Art.InkSoft, true)
 	Look.at(pipWord, 36, 532, 300, 28)
 
@@ -545,6 +593,10 @@ function Chart.make(frame: Frame): any
 		frame = frame,
 		update = function(s: any)
 			state = s
+			drawFlame()
+			if chosen and chosen.lantern and not flame.Visible then
+				chosen = places[1]
+			end
 			redraw()
 			drawCard()
 		end,

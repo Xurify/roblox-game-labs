@@ -9,6 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
 local IntentRemote = Remotes:WaitForChild("Intent", 10) :: RemoteEvent
 
+local ShipMotion = require(ReplicatedStorage:WaitForChild("Shared", 10).Sim.ShipMotion)
+
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Kit.Icons)
 local Motion = require(script.Parent.Kit.Motion)
@@ -25,6 +27,10 @@ local Input = {
 	onToggleBazaar = function() end,
 	onClose = function() end,
 	onSwing = function() end,
+	-- Enter or A on an open page. Returns true when the page took it.
+	onConfirm = nil :: (() -> boolean)?,
+	-- The wheel is holding a course by itself (a page cast the ship off).
+	onCourseHeld = function(_arrived: boolean) end,
 	-- In the air every action key means "let go now".
 	swinging = false,
 }
@@ -33,6 +39,7 @@ local keyThrottle, keySteer, keyLift = 0, 0, 0
 local stickThrottle, stickSteer, padLift = 0, 0, 0
 local touch = { fwd = false, rev = false, left = false, right = false, up = false, down = false }
 local cruiseThrottle = 0
+local course: { to: Vector3, until_: number }? = nil
 local lastSent = { throttle = 0, steer = 0, lift = 0 }
 local sendAccumulator = 0
 
@@ -132,6 +139,12 @@ function Input.updateState(state: { [string]: any })
 	actions.Patch.button.Visible = (tonumber(state.breaches) or 0) > 0
 	actions.Fire.button.Visible = (tonumber(state.mounts) or 0) > 0
 	actions.Recall.button.Visible = ShipCarry.getAttachedShipId() == nil
+	local l = state.lantern
+	if type(l) == "table" then
+		-- Offered where it does something: out in the open while you carry it, or alongside while it burns.
+		actions.Lantern.button.Visible = l.near == true or (l.lit ~= true and l.clear == true)
+		actions.Lantern.label.Text = if l.near then "Take in" else "Leave"
+	end
 end
 
 -- Swing.luau tells us when the strongbox is in reach.
@@ -145,6 +158,18 @@ function Input.showTouch(on: boolean)
 	if touchRoot then
 		touchRoot.Visible = on
 	end
+end
+
+-- Holds a course for a few seconds, so a chosen voyage starts by itself. Any touch of the wheel ends it.
+function Input.sailTo(to: Vector3, seconds: number)
+	if not ShipCarry.isPiloting() then
+		Input.togglePiloting()
+	end
+	course = { to = to, until_ = os.clock() + seconds }
+end
+
+function Input.holdingCourse(): boolean
+	return course ~= nil
 end
 
 local function down(...: Enum.KeyCode): number
@@ -199,16 +224,18 @@ local function buildTouch()
 	actions.Bank = round(right, "Bank", "bell", 80, 84, 148, "Bell")
 	actions.Patch = round(right, "Patch", "hammer-code", 60, 92, 64, "Patch")
 	actions.Recall = round(right, "Recall", "arrow-large-up", 72, 40, 72, "Board")
+	actions.Lantern = round(right, "Lantern", "flame", 62, 26, 128, "Light")
 	press(actions.Grapple, intent("grapple"))
 	press(actions.Mode, Input.togglePiloting)
 	press(actions.Fire, intent("fire"))
 	press(actions.Bank, intent("bank"))
 	press(actions.Patch, intent("patchBreach"))
 	press(actions.Recall, intent("recallToDeck"))
+	press(actions.Lantern, intent("lantern"))
 	press(actions.Swing, function()
 		Input.onSwing()
 	end)
-	for _, id in { "Fire", "Swing", "Bank", "Patch", "Recall" } do
+	for _, id in { "Fire", "Swing", "Bank", "Patch", "Recall", "Lantern" } do
 		actions[id].button.Visible = false
 	end
 	rootFrame.Visible = false
@@ -235,6 +262,12 @@ function Input.start()
 		elseif code == K.Backspace or (code == K.ButtonB and Input.blocked) then
 			Input.onClose()
 			return
+		end
+		if (code == K.Return or code == K.KeypadEnter or code == K.ButtonA) and not Input.swinging then
+			local confirm = Input.onConfirm
+			if confirm and confirm() then
+				return
+			end
 		end
 		if code == K.G or code == K.ButtonR1 then
 			Input.onSwing()
@@ -269,6 +302,8 @@ function Input.start()
 			IntentRemote:FireServer("patchBreach", {})
 		elseif code == K.R or code == K.DPadRight then
 			IntentRemote:FireServer("recallToDeck", {})
+		elseif code == K.L or code == K.ButtonL1 then
+			IntentRemote:FireServer("lantern", {})
 		elseif code == K.ButtonA then
 			padLift = 1
 		elseif code == K.ButtonB then
@@ -320,6 +355,23 @@ function Input.start()
 			lift = if b
 				then 0
 				else math.clamp(keyLift + padLift + (if t.up then 1 else 0) - (if t.down then 1 else 0), -1, 1)
+		end
+		if course then
+			local _, stats, s = ShipCarry.read()
+			local took = math.abs(throttle) + math.abs(steer) + math.abs(lift) > 0.1
+			if took or not piloting or Input.blocked or not s or not stats then
+				course = nil
+			else
+				local to = course.to
+				local left = (to - Vector3.new(s.x, s.y, s.z)).Magnitude
+				if left < 95 or os.clock() > course.until_ then
+					course = nil
+					Input.onCourseHeld(left < 95)
+				else
+					local c = ShipMotion.steerToward(s, to.X, to.Y, to.Z, stats, 80)
+					throttle, steer, lift = c.throttle, c.steer, c.lift
+				end
+			end
 		end
 		ShipCarry.setLocalControls({ throttle = throttle, steer = steer, lift = lift })
 		sendAccumulator += dt

@@ -19,6 +19,10 @@ local Prompts = {
 	-- Swing.luau fills this in: the strongbox you could swing to right now.
 	swingTarget = (nil :: any) :: (() -> Vector3?)?,
 	busy = false,
+	-- Guide.luau decides when leaving the lantern is worth a word.
+	offerLantern = function(): boolean
+		return false
+	end,
 }
 
 type Tag = {
@@ -177,6 +181,7 @@ function Prompts.start()
 	tag("Swing", "G", "R1", "Swing to the strongbox", "red")
 	tag("Bell", "B", "▲", "Ring the bell", "red")
 	tag("Helm", "E", "Y", "Take the helm", "teal")
+	tag("Lantern", "L", "L1", "Leave your lantern", "sail")
 	tag("Patch", "P", "◀", "Patch the hull", "red")
 	local onPad = false
 	local function recap()
@@ -229,6 +234,19 @@ function Prompts.start()
 		local breach = (tonumber(state.breaches) or 0) > 0
 		set("Bell", dockAt, 6)
 		set("Swing", if full then nil else swing, 8)
+		-- The lantern: offered beside a wreck or an isle worth coming back to, and beside the light itself.
+		local l = state.lantern
+		local lightAt: Vector3? = nil
+		if type(l) == "table" and piloting and not swing and not dockAt then
+			if l.near then
+				lightAt = Vector3.new(l.x, l.y + 6, l.z)
+				Prompts.word("Lantern", "Take it in")
+			elseif l.lit ~= true and l.clear and (tonumber(state.tutorial) or 0) > 0 and Prompts.offerLantern() then
+				lightAt = (root.CFrame * CFrame.new(10, 9, 0)).Position
+				Prompts.word("Lantern", "Leave your lantern")
+			end
+		end
+		set("Lantern", lightAt, 4)
 		set("Patch", if breach then (root.CFrame * CFrame.new(0, 6, 0)).Position else nil, 0)
 		set("Helm", if piloting then nil else (root.CFrame * CFrame.new(0, 7, 10)).Position, 0)
 		local target = if crate and not full and not dockAt then crate.part.Position else nil

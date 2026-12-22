@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local Art = require(script.Parent.Art)
+local ChaseCam = require(script.Parent.ChaseCam)
 local Fx = require(script.Parent.Fx)
 local Input = require(script.Parent.Input)
 local Motion = require(script.Parent.Kit.Motion)
@@ -19,6 +20,7 @@ local Logbook = require(script.Parent.ui.Logbook)
 local Look = require(script.Parent.ui.Look)
 local Market = require(script.Parent.ui.Market)
 local Notes = require(script.Parent.ui.Notes)
+local Page = require(script.Parent.ui.Page)
 local Prompts = require(script.Parent.ui.Prompts)
 local Shipyard = require(script.Parent.ui.Shipyard)
 local Table = require(script.Parent.ui.Table)
@@ -89,12 +91,21 @@ local function stowed(payload: any)
 	end
 end
 
+-- The page is the one thing on screen while it is up: tags and pennants wait behind it.
+local function turnPage(info: any)
+	Table.close()
+	Notes.quiet = true
+	Notes.guide(nil)
+	Prompts.show(false)
+	Page.open(info)
+end
+
 local function banked(payload: any)
-	local n = 0
-	Notes.banked(tostring(payload.dockName or "Haven"), tonumber(payload.gleam) or 0, tonumber(latest.holdCount) or 0)
+	local page = payload.page or {}
+	local gleam = tonumber(payload.gleam) or 0
+	local up = (tonumber(payload.rank) or 1) > (tonumber(payload.oldRank) or 1)
 	Flight.unload(function(from, _)
 		for _ = 1, 3 do
-			n += 1
 			task.delay(math.random() * 0.12, function()
 				Notes.fly(
 					function(parent)
@@ -105,31 +116,109 @@ local function banked(payload: any)
 					0.55 + math.random() * 0.2,
 					function()
 						Sfx.play("coin", { vol = 0.5 })
+					end,
+					true
+				)
+			end)
+		end
+	end, gleam)
+	-- The harbour has its moment first: bell, cheer, coins. Then the page.
+	task.delay(0.95, function()
+		if up then
+			Motion.kickFov(4)
+		end
+		turnPage({
+			title = tostring(payload.dockName or "Haven"),
+			crates = tonumber(page.crates) or 0,
+			gleam = gleam,
+			page = page,
+			rank = if up then payload.rank else nil,
+			unlocks = payload.unlocks,
+			fit = if page.first or not page.next then Shipyard.fits(latest) else nil,
+		})
+	end)
+end
+
+local function voyaged(page: any)
+	task.delay(0.9, function()
+		turnPage({ title = "Lost", crates = tonumber(page.crates) or 0, gleam = 0, page = page, fee = page.fee })
+	end)
+end
+
+local function lanterned(payload: any)
+	local at = Vector3.new(tonumber(payload.x) or 0, tonumber(payload.y) or 0, tonumber(payload.z) or 0)
+	if payload.stage == "left" then
+		Sfx.play("lanternLeft")
+		Fx.burst(at, { color = Color3.fromRGB(255, 214, 130), n = 26, size = 1.8, speed = 20, life = 1.6, light = 1 })
+		Notes.say("Your lantern burns here. Salvage drifts to its light", Art.Cream)
+	elseif payload.stage == "home" then
+		local n = tonumber(payload.crates) or 0
+		Sfx.play("lanternHome")
+		Motion.kickFov(3)
+		Fx.burst(at, { color = Color3.fromRGB(255, 214, 130), n = 40, size = 2.4, speed = 34, life = 1.4, light = 1 })
+		for i = 1, tonumber(payload.stowed) or 0 do
+			task.delay(0.12 + i * 0.16, function()
+				Notes.fly(
+					function(parent)
+						return Look.crate(parent, 50, Art.Copper)
+					end,
+					screenOf(at),
+					Flight.holdPoint(),
+					0.5,
+					function()
+						Flight.stow(Color3.fromRGB(214, 156, 98))
+						Sfx.play("stow")
 					end
 				)
 			end)
 		end
-	end, tonumber(payload.gleam) or 0)
-	if (tonumber(payload.rank) or 1) > (tonumber(payload.oldRank) or 1) then
-		task.delay(2.7, function()
-			Notes.ranked(payload.rank, payload.unlocks or {})
-			Motion.kickFov(4)
+		local words = if n == 0
+			then "Your lantern is home. It had gathered nothing yet"
+			elseif n == 1 then "Your lantern brought 1 crate"
+			else string.format("Your lantern brought %d crates", n)
+		if n > 0 and type(payload.who) == "string" and payload.who ~= "" then
+			words ..= string.format(", worth %d%% more for %s", tonumber(payload.bonus) or 0, payload.who)
+		end
+		Notes.say(words, Art.Cream)
+	elseif payload.stage == "flame" then
+		Sfx.play("lanternFlame")
+		Notes.say(tostring(payload.name) .. " passed your lantern and left a flame", Art.Cream)
+	elseif payload.stage == "news" then
+		-- First the light itself, then the line.
+		task.spawn(function()
+			while not onStage do
+				task.wait(0.2)
+			end
+			task.wait(1.6)
+			ChaseCam.look(at)
+			Sfx.play("lanternFlame")
+			task.wait(1.1)
+			Notes.say(tostring(payload.text), Art.Cream)
+			task.wait(2.6)
+			ChaseCam.look(nil)
 		end)
 	end
 end
 
 function Hud.toggleTab(tab: string?)
 	if onStage then
+		if Page.isOpen() then
+			Page.close(true)
+		end
 		Table.open(if tab == "bazaar" then "market" elseif tab == "hangar" or not tab then "yard" else tab)
 	end
 end
 
 function Hud.close()
+	if Page.isOpen() then
+		Page.close()
+		return
+	end
 	Table.close()
 end
 
 function Hud.isOpen(): boolean
-	return Table.isOpen()
+	return Table.isOpen() or Page.isOpen()
 end
 
 function Hud.announce(text: string, color: Color3?)
@@ -182,6 +271,30 @@ function Hud.start()
 		Notes.place(tostring(payload.name or ""), tonumber(payload.gleam) or 0)
 	end
 	Fx.onBank = banked
+	Fx.onVoyage = voyaged
+	Fx.onLantern = lanterned
+	Page.start()
+	Page.onClose = function()
+		if not Table.isOpen() then
+			Notes.resume()
+			Prompts.show(onStage)
+		end
+	end
+	Page.onYard = function()
+		Hud.toggleTab("hangar")
+	end
+	Page.onSail = function(to: any)
+		-- A real place: the compass takes it, the bell rings and the ship is under way.
+		Flight.course = {
+			id = if to.kind == "lantern" then "lantern" else "voyage",
+			name = to.name,
+			x = to.x,
+			z = to.z,
+		}
+		Input.sailTo(Vector3.new(to.x, to.y, to.z), 90)
+		Sfx.play("castOff")
+		Notes.say("Course set: " .. tostring(to.name), Art.Cream)
+	end
 end
 
 return Hud

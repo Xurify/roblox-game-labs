@@ -172,11 +172,19 @@ local function stepCompass(eye: CFrame, at: Vector3)
 			Flight.course = nil
 			Sfx.play("reward", { vol = 0.6 })
 		else
-			local p = pin("course", "flag", Art.Red)
+			local p = pin("course", if course.id == "lantern" then "flame" else "flag", Art.Red)
 			seen.course = true
 			p.label.Text = string.format("%d", math.floor(away / 5) * 5)
 			placeMark(p.frame, bearingTo(at, to), heading, true)
 		end
+	end
+	local l = latest.lantern
+	if l and l.lit and not (course and course.id == "lantern") then
+		local to = Vector3.new(l.x, l.y, l.z)
+		local p = pin("lantern", "flame", Art.Copper)
+		seen.lantern = true
+		p.label.Text = string.format("%d", math.floor((to - at).Magnitude / 5) * 5)
+		placeMark(p.frame, bearingTo(at, to), heading, false)
 	end
 	local c = Things.nearest(at, 1400)
 	if c then
@@ -222,15 +230,15 @@ local function stepCompass(eye: CFrame, at: Vector3)
 	end
 	-- A letter steps aside when a pin sits on it.
 	for _, m in ticks do
-		local l = m.label
-		if l and m.frame.Visible then
+		local word = m.label
+		if word and m.frame.Visible then
 			local gap = math.huge
 			for _, p in pins do
 				if p.frame.Visible then
 					gap = math.min(gap, math.abs(p.frame.Position.X.Offset - m.frame.Position.X.Offset))
 				end
 			end
-			l.TextTransparency = 1 - smooth(20, 40, gap)
+			word.TextTransparency = 1 - smooth(20, 40, gap)
 		end
 	end
 end
