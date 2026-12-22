@@ -407,51 +407,87 @@ function BallArt.count(ball: Ball, n: number)
 	end)
 end
 
--- Trail for a thrown ball: a wide colour ribbon with a white-hot core, plus fire when it is heated.
+-- Trail for a thrown ball: a wide colour ribbon with a white-hot core. A heated ball gets a flame instead:
+-- thin ribbons stacked from edge to core, so it has no hard side, no wider than the ball at the front.
+local TAPER = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.9),
+	NumberSequenceKeypoint.new(0.14, 1),
+	NumberSequenceKeypoint.new(0.6, 0.45),
+	NumberSequenceKeypoint.new(1, 0),
+})
+local FLAME = 7
 function BallArt.trail(ball: Ball, color: Color3, power: number, heated: boolean, rally: number?)
 	local heat = math.clamp(((rally or 1) - 1) / 5, 0, 1)
 	color = color:Lerp(rgb(255, 120, 40), heat * 0.8)
 	power += heat
-	local r = (1 + heat * 0.5) * ball.scale * (if heated then 1.25 else 0.8 + power * 0.25)
-	local function ribbon(width: number, c0: Color3, c1: Color3, life: number, alpha: number)
-		for _, axis in { Vector3.yAxis, Vector3.xAxis } do
-			local a0 = Instance.new("Attachment")
-			a0.Position = axis * width
-			a0.Parent = ball.part
-			local a1 = Instance.new("Attachment")
-			a1.Position = -axis * width
-			a1.Parent = ball.part
-			local t = Instance.new("Trail")
-			t.Attachment0, t.Attachment1 = a0, a1
-			t.Lifetime = life
-			t.MinLength = 0.05
-			t.LightInfluence = 0
-			t.LightEmission = 0.25
-			t.FaceCamera = true
-			t.Color = ColorSequence.new(c0, c1)
-			t.WidthScale = NumberSequence.new(1, 0)
-			t.Transparency = NumberSequence.new(alpha, 1)
-			t.Parent = ball.part
-			if axis == Vector3.yAxis then
-				break
-			end
+	local function ribbon(width: number, c0: Color3, c1: Color3, life: number, alpha: number, texture: string?)
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.yAxis * width
+		a0.Parent = ball.part
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.yAxis * -width
+		a1.Parent = ball.part
+		local t = Instance.new("Trail")
+		t.Attachment0, t.Attachment1 = a0, a1
+		t.Lifetime = life
+		t.MinLength = 0.05
+		t.LightInfluence = 0
+		t.LightEmission = 0.25
+		t.FaceCamera = true
+		t.Color = ColorSequence.new(c0, c1)
+		t.WidthScale = NumberSequence.new(1, 0)
+		t.Transparency = NumberSequence.new(alpha, 1)
+		if texture then
+			t.Texture = texture
+			t.TextureMode = Enum.TextureMode.Stretch
 		end
+		t.Parent = ball.part
+		return t
 	end
-	ribbon(r, color, color:Lerp(Theme.violet, 0.4), 0.22 + power * 0.12, 0.25)
-	ribbon(r * 0.4, Theme.paper, color, 0.16 + power * 0.08, 0.1)
-	if heated or heat > 0.3 then
-		BallArt.emitter(ball.part, {
-			Texture = "rbxasset://textures/particles/fire_main.dds",
-			Rate = 90,
-			Lifetime = NumberRange.new(0.2, 0.45),
-			Speed = NumberRange.new(1, 4),
-			SpreadAngle = Vector2.new(180, 180),
-			Size = NumberSequence.new(2.6, 0.2),
-			LightEmission = 0.9,
-			Color = ColorSequence.new(rgb(255, 226, 120), rgb(255, 70, 50)),
-			Transparency = NumberSequence.new(0.15, 1),
-		})
+	if not heated and heat <= 0.3 then
+		local r = (1 + heat * 0.5) * ball.scale * (0.8 + power * 0.25)
+		ribbon(r, color, color:Lerp(Theme.violet, 0.4), 0.22 + power * 0.12, 0.25)
+		ribbon(r * 0.4, Theme.paper, color, 0.16 + power * 0.08, 0.1)
+		return
 	end
+	local r = ball.scale * (1.05 + heat * 0.15)
+	local life = 0.3 + math.min(power, 2) * 0.1
+	local core, edge = rgb(255, 244, 196), color:Lerp(rgb(255, 84, 40), 0.6)
+	for i = 1, FLAME do
+		local k = i / FLAME
+		local c = if k < 0.5 then core:Lerp(Theme.gold, k * 2) else Theme.gold:Lerp(edge, k * 2 - 1)
+		local t = ribbon(r * k, c, edge, life * (0.55 + 0.45 * k), 0.66)
+		t.WidthScale = TAPER
+		t.LightEmission = 0.5
+	end
+	-- licks of fire along the ribbon, then sparks that are thrown off and fall
+	BallArt.emitter(ball.part, {
+		Texture = "rbxasset://textures/particles/fire_main.dds",
+		Rate = 60,
+		Lifetime = NumberRange.new(0.16, 0.34),
+		Speed = NumberRange.new(0, 2),
+		SpreadAngle = Vector2.new(180, 180),
+		Rotation = NumberRange.new(0, 360),
+		Size = NumberSequence.new(ball.scale * 1.5, 0.1),
+		LightEmission = 0.8,
+		Color = ColorSequence.new(rgb(255, 210, 110), rgb(255, 84, 50)),
+		Transparency = NumberSequence.new(0.45, 1),
+	})
+	BallArt.emitter(ball.part, {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Rate = 60 + heat * 40,
+		Lifetime = NumberRange.new(0.25, 0.6),
+		Speed = NumberRange.new(5, 15),
+		SpreadAngle = Vector2.new(180, 180),
+		Drag = 2,
+		Acceleration = V3(0, -26, 0),
+		Size = NumberSequence.new(1.1, 0.3),
+		Squash = NumberSequence.new(1.1),
+		LightEmission = 1,
+		Color = ColorSequence.new(rgb(255, 236, 150), rgb(255, 150, 50)),
+		Transparency = NumberSequence.new(0, 0.6),
+	})
 end
 
 type Shown = { server: BasePart, art: Ball?, spin: number, seed: number, lastHeld: Vector3?, key: string }
