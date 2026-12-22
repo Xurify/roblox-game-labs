@@ -143,8 +143,11 @@ function Input.updateState(state: { [string]: any })
 	local l = state.lantern
 	if type(l) == "table" then
 		-- Offered where it does something: out in the open while you carry it, or alongside while it burns.
-		actions.Lantern.button.Visible = aboard and (l.near == true or (l.lit ~= true and l.clear == true))
-		actions.Lantern.label.Text = if l.near then "Take in" else "Leave"
+		actions.Lantern.button.Visible = aboard
+			and not actions.Bank.button.Visible
+			and not actions.Patch.button.Visible
+			and (l.near == true or (l.lit ~= true and l.clear == true))
+		actions.Lantern.label.Text = if l.near then "Take in" else "Lantern"
 	end
 end
 
@@ -222,10 +225,10 @@ local function buildTouch()
 	actions.Mode = round(right, "Mode", "person-standing", 64, 158, 168, "Walk")
 	actions.Fire = round(right, "Fire", "flame", 64, 168, 88, "Fire")
 	actions.Swing = round(right, "Swing", "lightning-bolt", 72, 254, 54, "Swing")
-	actions.Bank = round(right, "Bank", "bell", 80, 84, 148, "Bell")
+	actions.Bank = round(right, "Bank", "bell", 80, 84, 110, "Bell")
 	actions.Patch = round(right, "Patch", "hammer-code", 60, 92, 64, "Patch")
 	actions.Recall = round(right, "Recall", "arrow-large-up", 72, 40, 72, "Board")
-	actions.Lantern = round(right, "Lantern", "flame", 62, 14, 72, "Light")
+	actions.Lantern = round(right, "Lantern", "flame", 62, 100, 96, "Lantern")
 	press(actions.Grapple, intent("grapple"))
 	press(actions.Mode, Input.togglePiloting)
 	press(actions.Fire, intent("fire"))

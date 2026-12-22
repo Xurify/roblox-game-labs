@@ -454,7 +454,9 @@ function Notes.start()
 	middle = Look.box(gui, 2, 2, UDim2.fromScale(0.5, 0.33), Vector2.new(0, 0))
 	middle.Name = "CardRoot"
 	Screen.autoScale(middle, 0.62)
-	local g = Look.box(gui, 2, 2, UDim2.new(0.5, 0, 1, -34), Vector2.new(0, 0))
+	-- On a phone the bar shifts right, clear of the climb and dive buttons.
+	local shift = if game:GetService("UserInputService").TouchEnabled then 40 else 0
+	local g = Look.box(gui, 2, 2, UDim2.new(0.5, shift, 1, -34), Vector2.new(0, 0))
 	g.Name = "GuideRoot"
 	Screen.autoScale(g, 0.62)
 end

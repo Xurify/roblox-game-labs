@@ -375,8 +375,14 @@ local function dial(
 end
 
 local function buildDials()
-	dialFrame =
-		cluster("Dials", 384, 152, UDim2.new(0, 22, 1, -18), Vector2.new(0, 1), UDim2.fromOffset(-60, 230), 0.56)
+	-- Thumbs own the bottom corners on a phone, so the dials hang at the top right and the hold sits under the purse.
+	if UserInputService.TouchEnabled then
+		dialFrame =
+			cluster("Dials", 384, 152, UDim2.new(1, -20, 0, 8), Vector2.new(1, 0), UDim2.fromOffset(60, -230), 0.56)
+	else
+		dialFrame =
+			cluster("Dials", 384, 152, UDim2.new(0, 22, 1, -18), Vector2.new(0, 1), UDim2.fromOffset(-60, 230), 0.56)
+	end
 	local board = Look.panel(dialFrame, "wood", 372, 74, UDim2.fromOffset(6, 146), Vector2.new(0, 1))
 	board.ZIndex = 1
 	dial("height", "height", 122, 0, 26, 1, function(t)
@@ -493,8 +499,13 @@ local function cellAt(i: number): (UDim2, number)
 end
 
 local function buildHold()
-	holdFrame =
-		cluster("Hold", HOLD_W, 186, UDim2.new(1, -22, 1, -14), Vector2.new(1, 1), UDim2.fromOffset(60, 240), 0.56)
+	if UserInputService.TouchEnabled then
+		holdFrame =
+			cluster("Hold", HOLD_W, 186, UDim2.fromOffset(30, 136), Vector2.zero, UDim2.fromOffset(-320, 0), 0.54)
+	else
+		holdFrame =
+			cluster("Hold", HOLD_W, 186, UDim2.new(1, -22, 1, -14), Vector2.new(1, 1), UDim2.fromOffset(60, 240), 0.56)
+	end
 	holdTag = Look.panel(holdFrame, "sail", 236, 52, UDim2.fromOffset(HOLD_W / 2, 0), Vector2.new(0.5, 0))
 	holdTag.ZIndex = 3
 	local coin = Look.coin(holdTag, 30, UDim2.new(0, 20, 0.5, 0), Vector2.new(0, 0.5))
