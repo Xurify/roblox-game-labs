@@ -198,6 +198,17 @@ function Felt.cloth(parent: Instance, w: number, h: number, color: Color3, opts:
 	l.Position = UDim2.fromOffset(-pad, -pad)
 	l.ZIndex = o.z or 0
 	l.Parent = parent
+	-- plain cloth until the painted one is ready, so words never lie on the wrong colour
+	local plain = Instance.new("Frame")
+	plain.Name = "Plain"
+	plain.BackgroundColor3 = color
+	plain.BorderSizePixel = 0
+	plain.Position = UDim2.fromOffset(pad, pad)
+	plain.Size = UDim2.new(1, -pad * 2, 1, -pad * 2)
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0, o.radius or 12)
+	round.Parent = plain
+	plain.Parent = l
 	Felt.dye(l, w, h, color, o)
 	return l
 end
@@ -211,6 +222,10 @@ function Felt.dye(label: any, w: number, h: number, color: Color3, opts: Patch?)
 		busy -= 1
 		if label:GetAttribute("Dye") == color then
 			Paint.apply(label, plate)
+			local plain = label:FindFirstChild("Plain")
+			if plain then
+				plain:Destroy()
+			end
 			label.BackgroundTransparency = 1
 		end
 	end)

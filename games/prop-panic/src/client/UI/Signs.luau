@@ -280,9 +280,10 @@ function Signs.step(dt: number)
 			if not on then
 				s = V2(view.X / 2, view.Y * 0.6)
 			end
+			local top = math.min(210 * k, view.Y * 0.35)
 			prompt.root.Position = off(
-				math.clamp(s.X, half, view.X - half),
-				math.clamp(s.Y + math.sin(os.clock() * 3) * 3, 210 * k, view.Y - 230 * k)
+				math.clamp(s.X, half, math.max(half, view.X - half)),
+				math.clamp(s.Y + math.sin(os.clock() * 3) * 3, top, math.max(top, view.Y - 230 * k))
 			)
 		end
 	end

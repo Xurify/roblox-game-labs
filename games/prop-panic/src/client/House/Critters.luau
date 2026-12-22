@@ -1,6 +1,7 @@
 --!strict
 -- Critters: every prop in the house. Still ones are just objects. Anything an actor is hiding in comes
 -- alive: it hops, squashes, grows eyes and little boots, and freezes with a clink when somebody looks.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +11,7 @@ local Mesh = require(Kit.Mesh)
 local Alive = require(script.Parent.Alive)
 local ClearView = require(script.Parent.ClearView)
 local Furniture = require(script.Parent.Furniture)
+local Hall = require(script.Parent.Hall)
 local Props = require(script.Parent.Props)
 local Skins = require(script.Parent.Skins)
 
@@ -337,6 +339,16 @@ function Critters.start()
 	rounds = ReplicatedStorage:WaitForChild("RoundInfo", 10)
 	actors = ReplicatedStorage:WaitForChild("ActorInfo", 10)
 	sculpt()
+	-- the toys in the hall come first: they are in the title picture
+	local first: { [string]: boolean } = {}
+	for _, inst in CollectionService:GetTagged("PP_Prop") do
+		local kind = tostring(inst:GetAttribute("Kind"))
+		if inst:IsA("Model") and not first[kind] and Hall.contains(inst:GetPivot().Position) then
+			first[kind] = true
+			Props.get(kind)
+		end
+	end
+	Critters.hall = true
 	Dress.on("PP_Prop", function(inst, keep)
 		local model = inst :: Model
 		local kind = tostring(model:GetAttribute("Kind"))

@@ -22,7 +22,7 @@ function House.start()
 			sewn = true
 		end)
 		Hall.start()
-		while not sewn do
+		while not sewn or not Critters.hall do
 			task.wait()
 		end
 		House.ready = true
