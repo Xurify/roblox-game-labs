@@ -367,8 +367,9 @@ function Haul.show(data: any)
 		end)
 	end
 
-	-- everything else, small
-	local b = data.banked or {}
+	-- what the number is made of: the hold you banked, or the one still out there
+	local out = lost and lying > 0
+	local b = (if out then data.wreckCargo else data.banked) or {}
 	local rows = {
 		{ "scrap", b.scrap or 0 },
 		{ "core", b.cores or 0 },
@@ -394,7 +395,7 @@ function Haul.show(data: any)
 			Size = UDim2.new(1, -62, 1, -6),
 			ZIndex = 23,
 		})
-		if v > 0 and i < 4 then
+		if v > 0 and i < 4 and not out then
 			task.delay(1.5 + i * 0.15, function()
 				if live then
 					fly(ic.AbsolutePosition + ic.AbsoluteSize / 2, r[1] :: string, math.clamp(math.ceil(v / 20), 2, 8))

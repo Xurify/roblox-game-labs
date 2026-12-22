@@ -799,6 +799,7 @@ function Voyages.finishVoyage(voyage: Voyage, outcome: string)
 				seconds = math.floor(voyage.elapsed),
 				reclaimed = if voyage.wreckTaken and voyage.wreck then voyage.wreck.value else nil,
 				lying = rec and rec.value,
+				wreckCargo = rec and rec.cargo,
 				leftValue = left and Ctx.Wreck.value(left),
 				rival = rival,
 				result = Ctx.Wreck.result(prevBest, settlement.value, finished),
