@@ -133,6 +133,7 @@ function Hud.create(_playerGui: PlayerGui, callbacks: Callbacks)
 	function hud.showResults(results: any)
 		results.at = os.clock()
 		Sounds.hush(true)
+		play.quiet()
 		Paint.hurry()
 		task.delay(1.1, function()
 			if menu.isOpen() then

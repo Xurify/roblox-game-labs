@@ -747,6 +747,13 @@ function Play.create(cb: Callbacks): any
 		return visible
 	end
 
+	-- The room goes dark for the unmasking: nothing may shout over it. The gazette prints the rank.
+	function self.quiet()
+		bandBusy += 1
+		for _, c in splash:GetChildren() do
+			c:Destroy()
+		end
+	end
 	function self.badge(on: boolean)
 		if on and not badge.Visible then
 			Cut.slam(badge, 2)

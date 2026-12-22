@@ -476,8 +476,11 @@ function Hall.install()
 		-- Columns along both balcony edges, and lamps on their capitals.
 		for s = -1, 1, 2 do
 			for _, z in { -5.4, 8, 18.6 } do
-				place("columnLow", CF(s * 12.6, 0, z))
-				place("columnHigh", CF(s * 12.6, 16, z))
+				for _, c in { place("columnLow", CF(s * 12.6, 0, z)), place("columnHigh", CF(s * 12.6, 16, z)) } do
+					if c then
+						c:AddTag("Column")
+					end
+				end
 			end
 		end
 		-- Inlaid compass at the foot of the stairs.

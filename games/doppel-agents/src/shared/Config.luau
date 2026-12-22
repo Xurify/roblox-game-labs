@@ -16,7 +16,7 @@ local Config = {
 
 	Heist = {
 		DurationSeconds = 360,
-		ResultsSeconds = 8,
+		ResultsSeconds = 4.5, -- the banner has its breath, then the lights go
 		IntermissionSeconds = 26, -- the button ends it at once
 		DoorsSeconds = 1.5, -- once everybody has pressed it
 		TelegramAfter = 600, -- away this long and your rival writes
