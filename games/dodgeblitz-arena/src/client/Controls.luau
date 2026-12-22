@@ -18,7 +18,7 @@ local Fx = require(Client:WaitForChild("Fx", 10) :: ModuleScript) :: any
 local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
 
 local CHARGE_SECONDS = 0.55
-local FOV = 74
+local FOV = 60
 
 local Controls = {
 	charge = 0, -- 0..1
@@ -116,7 +116,6 @@ function Controls.release()
 		elseif charge > 0.6 and side > 9 then "curveR"
 		elseif charge > 0.6 and side < -9 then "curveL"
 		else "straight"
-	Fx.throwing(Fx.targetId)
 	Fx.predictThrow(charge, c:GetAttribute("Heated") == true)
 	Action:FireServer("throw", { dir = look, targetId = Fx.targetId, style = style, charge = charge })
 	did("throw")
@@ -270,7 +269,7 @@ function Controls.step()
 		local k = math.clamp((os.clock() - chargeFrom) / CHARGE_SECONDS, 0, 1)
 		Controls.charge = k
 		Athlete.charge = k
-		Motion.setFov(FOV - 9 * k * k)
+		Motion.setFov(FOV - 11 * k * k)
 		if k >= 1 and not fullPlayed then
 			fullPlayed = true
 			Sound.play("charged")

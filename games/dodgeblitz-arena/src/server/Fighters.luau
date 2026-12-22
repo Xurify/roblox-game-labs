@@ -342,7 +342,7 @@ function Fighters.damage(f: Fighter, amount: number, by: Fighter?, kind: string,
 	if by then
 		by.stats.hits += 1
 	end
-	Net.fxAll("hit", { id = f.id, pos = f.root.Position, dir = dir, dmg = amount, kind = kind })
+	Net.fxAll("hit", { id = f.id, pos = f.root.Position, dir = dir, dmg = amount, kind = kind, by = by and by.id })
 	if f.hp <= 0 then
 		Fighters.ko(f, by, dir, kind)
 		return true

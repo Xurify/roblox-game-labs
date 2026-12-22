@@ -32,6 +32,7 @@ local Fx = {
 	-- set by the HUD
 	callout = function(_text: string, _color: Color3, _sub: string?, _size: number?) end,
 	onHurt = function() end,
+	onHit = function() end,
 	onLesson = function(_stage: string, _from: string?) end,
 	onPerfect = function() end,
 	log = nil :: ((string) -> ())?,
@@ -177,6 +178,78 @@ local function sprite(
 	end)
 end
 Fx.sprite = sprite
+
+-- The comic burst at the point of impact, with a hand-lettered word on it.
+local WORDS = { "BONK!", "POW!", "SMACK!", "BOP!", "WHAM!" }
+local wordAt = 0
+local function comic(pos: Vector3, color: Color3, size: number, word: string?)
+	wordAt += 1
+	local holder = Instance.new("Attachment")
+	holder.WorldPosition = pos
+	holder.Parent = workspace.Terrain
+	local gui = Theme.make("BillboardGui", {
+		Size = UDim2.fromScale(size, size),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		Adornee = holder,
+		ResetOnSpawn = false,
+		Parent = player:FindFirstChild("PlayerGui"),
+	})
+	local group = Theme.make("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.3, 0.3),
+		Rotation = -24,
+		Parent = gui,
+	})
+	local back = Theme.make("ImageLabel", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.53, 0.55),
+		Size = UDim2.fromScale(1.1, 1.1),
+		ImageColor3 = Theme.ink,
+		Parent = group,
+	})
+	Images.apply(back, "pow")
+	local front = Theme.make("ImageLabel", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		ImageColor3 = color,
+		Parent = group,
+	})
+	Images.apply(front, "pow")
+	local label = Theme.make("TextLabel", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.66, 0.3),
+		FontFace = Theme.big,
+		TextScaled = true,
+		TextColor3 = Theme.paper,
+		Text = word or WORDS[wordAt % #WORDS + 1],
+		ZIndex = 3,
+		Parent = group,
+	})
+	Theme.stroke(label, Theme.ink, 5, true)
+	local lean = if wordAt % 2 == 0 then -8 else 7
+	Motion.spring(group, { Size = UDim2.fromScale(1, 1), Rotation = lean }, 7, 0.45)
+	task.delay(0.5, function()
+		Motion.tween(
+			group,
+			0.14,
+			{ Size = UDim2.fromScale(0, 0), Rotation = lean + 30 },
+			Enum.EasingStyle.Back,
+			Enum.EasingDirection.In
+		)
+	end)
+	task.delay(0.7, function()
+		gui:Destroy()
+		holder:Destroy()
+	end)
+end
 
 local function burst(
 	pos: Vector3,
@@ -409,18 +482,23 @@ function ON.pending(d)
 	end
 end
 
-local lastTarget: { [string]: number } = {}
-local function lastThrowBy(victim: string): boolean
-	return (lastTarget[victim] or 0) > os.clock() - 0.4
-end
-
 function ON.hit(d)
 	local pos = v3(d.pos)
 	Athlete.act(d.id, "hurt")
 	Athlete.flash(d.id)
 	local mine = d.id == me
-	sprite(pos + Vector3.new(0, 1.4, 0), "pow", if mine then Theme.coral else Theme.gold, 7, 0.42)
-	burst(pos, Theme.gold, 14, 34, 1)
+	local byMe = d.by == me and not mine
+	if byMe then
+		comic(pos + Vector3.new(0, 1.6, 0), Theme.coral, 13)
+		burst(pos, Theme.gold, 34, 56, 1.8, 0.6)
+		burst(pos, Theme.paper, 16, 30, 1.2, 0.4)
+	elseif mine then
+		comic(pos + Vector3.new(0, 2.4, 0), Theme.coral, 5, "OOF!")
+		burst(pos, Theme.gold, 14, 34, 1)
+	else
+		sprite(pos + Vector3.new(0, 1.4, 0), "pow", Theme.gold, 7, 0.42)
+		burst(pos, Theme.gold, 14, 34, 1)
+	end
 	Sound.play("hit", { at = pos, vol = if mine then 1 else 0.8 })
 	Fx.rally = 0
 	if mine then
@@ -428,10 +506,15 @@ function ON.hit(d)
 		Motion.shake(0.45)
 		Fx.onHurt()
 	end
-	if lastThrowBy(d.id) then
+	if byMe then
 		Fx.stats.hits += 1
-		Fx.hitstop(0.06)
-		Motion.shake(0.22)
+		Fx.hitstop(0.085)
+		Motion.shake(0.34)
+		Motion.kickFov(-9)
+		World.Stands.roar(side(teamOf(me)), 0.8)
+		Sound.play("roar", { vol = 0.35 })
+		Fx.onHit()
+		say("hit")
 	end
 end
 
@@ -461,8 +544,11 @@ function ON.ko(d)
 		Fx.kos += 1
 		Fx.stats.kos += 1
 		Fx.hitstop(0.09)
+		Fx.slowmo(0.4)
+		World.Stands.startWave()
+		comic(pos + Vector3.new(0, 1.8, 0), Theme.coral, 17)
 		Motion.shake(0.5)
-		Motion.kickFov(-6)
+		Motion.kickFov(-14)
 		Fx.confetti(pos + Vector3.new(0, 3, 0), { Theme.coral, Theme.gold, Theme.teal, Theme.paper }, 50, 3)
 		local name = nameOf(d.id):upper()
 		local word = if d.kind == "heated"
@@ -488,7 +574,7 @@ function ON.catch(d)
 	Fx.rally += 1
 	heatUp(if d.perfect then 0.3 else 0.12)
 	Athlete.act(d.id, "caught")
-	sprite(pos, "ring", if d.perfect then Theme.gold else Theme.paper, if d.perfect then 14 else 8, 0.4, 1.5)
+	sprite(pos, "ring", if d.perfect then Theme.gold else Theme.paper, if d.perfect then 8 else 6, 0.35, 1.5)
 	burst(pos, if d.perfect then Theme.gold else Theme.team(teamOf(d.id)), if d.perfect then 34 else 14, 30, 1.1)
 	Sound.play(if d.perfect then "perfect" else "catch", { at = pos, vol = if mine then 1 else 0.6 })
 	World.Stands.roar(side(teamOf(d.id)), if d.perfect then 1.4 else 0.5)
@@ -497,7 +583,7 @@ function ON.catch(d)
 		Fx.incomingId = nil
 		if d.perfect then
 			Fx.stats.perfects += 1
-			sprite(pos, "star", Theme.gold, 22, 0.7, 1.5, 60)
+			sprite(pos, "star", Theme.gold, 8, 0.6, 1.25, 60)
 			Fx.hitstop(0.09)
 			Fx.slowmo(0.55)
 			Motion.kickFov(-16)
@@ -728,12 +814,6 @@ local function updateLock(dt: number)
 	end
 	if cam and Fx.targetId then
 		Athlete.aim = Cam.aimPoint
-	end
-end
-
-function Fx.throwing(id: string?)
-	if id then
-		lastTarget[id] = os.clock() + 1.5
 	end
 end
 

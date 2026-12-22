@@ -79,14 +79,14 @@ local function nearest(pos: V3, list: { Other }, filter: ((Other) -> boolean)?):
 	return best
 end
 
--- A point on the bot's own half, keeping a fighting distance from enemies.
+-- A point on the bot's own half, close enough to the line that both teams can read each other.
 local function strafePoint(obs: Obs, rand: () -> number): V3
 	local c = obs.center
 	local x: number
 	if obs.side == 0 then
 		x = c.x + (rand() * 2 - 1) * obs.halfWidth * 0.75
 	else
-		x = c.x + obs.side * (obs.halfWidth * (0.25 + rand() * 0.55))
+		x = c.x + obs.side * (obs.halfWidth * (0.1 + rand() * 0.28))
 	end
 	local z = c.z + (rand() * 2 - 1) * obs.halfDepth * 0.8
 	return { x = x, y = obs.pos.y, z = z }

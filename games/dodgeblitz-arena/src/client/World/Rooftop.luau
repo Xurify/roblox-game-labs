@@ -16,8 +16,8 @@ local V2 = Vector2.new
 local V3 = Vector3.new
 local PI = math.pi
 
-local PLUM = rgb(126, 58, 96)
-local DEEP = rgb(26, 98, 122)
+local PLUM = rgb(206, 128, 108)
+local DEEP = rgb(70, 152, 158)
 local STEEL = rgb(72, 66, 104)
 
 export type Board = {
@@ -105,7 +105,7 @@ local function floor(): MeshPart?
 				local l = math.min((X + 1) / math.max(dx, 1e-3), (Z + 1) / math.max(math.abs(dz), 1e-3))
 				table.insert(pts, V2(side * dx * l, dz * l))
 			end
-			f:poly(pts, if side < 0 then rgb(150, 66, 98) else rgb(28, 118, 136))
+			f:poly(pts, if side < 0 then rgb(228, 156, 124) else rgb(98, 180, 178))
 		end
 	end
 	f:layer()
@@ -723,7 +723,7 @@ function Rooftop.build(parent: Instance)
 		Court.HalfZ * 2 + 2,
 		16
 	)
-	local foot = CFrame.new(96, 0, 0)
+	local foot = CFrame.new(88, -9, 50) * CFrame.Angles(0, -0.5, 0)
 	if m.tower then
 		Mesh.place(m.tower, foot, folder)
 		local a, b, clock, status = boardFace(folder, foot)
@@ -734,7 +734,6 @@ function Rooftop.build(parent: Instance)
 		Rooftop.board = { digitsA = a, digitsB = b, clock = clock, status = status, ball = ball }
 	end
 	if m.tank then
-		Mesh.place(m.tank, CFrame.new(78, 0, 54), folder, 1.15)
 		Mesh.place(m.tank, CFrame.new(80, 0, -56) * CFrame.Angles(0, 2, 0), folder, 0.95)
 		Mesh.place(m.tank, CFrame.new(-82, 0, -58) * CFrame.Angles(0, 1, 0), folder, 1)
 	end

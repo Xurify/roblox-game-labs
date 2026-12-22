@@ -114,7 +114,7 @@ local Config = {
 	Balls = {
 		standard = {
 			name = "Dodgeball",
-			speed = 88,
+			speed = 62,
 			hitRadius = 4.6,
 			damage = 1,
 			color = { 255, 181, 46 },
@@ -141,7 +141,7 @@ local Config = {
 		},
 		gravity = {
 			name = "Grav Well",
-			speed = 74,
+			speed = 62,
 			hitRadius = 4.6,
 			damage = 1,
 			color = { 160, 90, 255 },

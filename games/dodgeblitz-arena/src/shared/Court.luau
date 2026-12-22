@@ -10,10 +10,10 @@ Court.HubHalf = Vector3.new(46, 0, 40)
 Court.HalfX = 58
 Court.HalfZ = 38
 Court.Covers = {
-	{ x = -27, z = -17, yaw = 8 },
-	{ x = -27, z = 17, yaw = -12 },
-	{ x = 27, z = -17, yaw = 12 },
-	{ x = 27, z = 17, yaw = -8 },
+	{ x = -34, z = -21, yaw = 8 },
+	{ x = -34, z = 21, yaw = -12 },
+	{ x = 32, z = -19, yaw = 12 },
+	{ x = 32, z = 19, yaw = -8 },
 }
 Court.CoverSize = Vector3.new(4, 5, 8)
 Court.Pads = {

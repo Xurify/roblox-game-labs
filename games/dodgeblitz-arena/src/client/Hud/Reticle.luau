@@ -27,6 +27,130 @@ local prompt: Frame
 local promptText: TextLabel
 local lobLabel: TextLabel
 local catches = 0
+local lock: Frame -- brackets round the rival you are locked on
+local corners: { Frame } = {}
+local lockName: TextLabel
+local pips: { Frame } = {}
+local lockPos, lockSize = Vector2.zero, 90
+local lockId = ""
+
+local CORNERS = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }
+
+local function buildLock(layer: ScreenGui)
+	lock = Theme.make("Frame", {
+		Name = "Lock",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(90, 90),
+		Visible = false,
+		Parent = layer,
+	})
+	Theme.make("UIScale", { Parent = lock })
+	for i, c in CORNERS do
+		local x, y = c[1], c[2]
+		local arm = Theme.make("Frame", {
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(x, y),
+			Position = UDim2.fromScale(x, y),
+			Size = UDim2.fromOffset(26, 26),
+			Parent = lock,
+		})
+		for pass = 1, 2 do
+			local w = if pass == 1 then 11 else 6
+			local pad = if pass == 1 then 0 else 2.5
+			for turn = 0, 1 do
+				Theme.make("Frame", {
+					Name = if pass == 1 then "Ink" else "Fill",
+					AnchorPoint = Vector2.new(x, y),
+					Position = UDim2.new(x, if x == 0 then pad else -pad, y, if y == 0 then pad else -pad),
+					Size = if turn == 0 then UDim2.fromOffset(26 - pad * 2, w) else UDim2.fromOffset(w, 26 - pad * 2),
+					BackgroundColor3 = if pass == 1 then Theme.ink else Theme.gold,
+					BorderSizePixel = 0,
+					ZIndex = pass,
+					Parent = arm,
+				})
+			end
+		end
+		corners[i] = arm
+	end
+	local plate = Theme.make("Frame", {
+		Name = "Who",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, -6),
+		Size = UDim2.fromOffset(200, 42),
+		Parent = lock,
+	})
+	lockName = Theme.text(plate, "big", "", 22, Theme.paper, { Size = UDim2.new(1, 0, 0, 26) })
+	Theme.stroke(lockName, Theme.ink, 3, true)
+	for i = 1, 3 do
+		local pip = Theme.make("Frame", {
+			Size = UDim2.fromOffset(22, 9),
+			Position = UDim2.new(0.5, (i - 2) * 27, 0, 34),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BorderSizePixel = 0,
+			Rotation = -12,
+			Parent = plate,
+		})
+		Theme.stroke(pip, Theme.ink, 2.5, false)
+		pips[i] = pip
+	end
+end
+
+local function stepLock(live: boolean, holding: boolean, hot: boolean)
+	local cam = workspace.CurrentCamera
+	local model = Fx.targetModel :: Model?
+	local at = if model and Fx.targetId then Athlete.chestOf(Fx.targetId) else nil
+	if not live or not cam or not model or not at then
+		lock.Visible = false
+		lockId = ""
+		return
+	end
+	local p, on = cam:WorldToViewportPoint(at.Position - Vector3.new(0, 0.3, 0))
+	lock.Visible = on
+	if not on then
+		return
+	end
+	local want =
+		math.clamp(6.6 / math.max(p.Z, 1) / math.tan(math.rad(cam.FieldOfView / 2)) * cam.ViewportSize.Y / 2, 58, 260)
+	want *= if Controls.charging then 1.18 - Controls.charge * 0.18 elseif holding then 1.18 else 1.06
+	local pos = Vector2.new(p.X, p.Y)
+	if lockId ~= Fx.targetId then
+		lockId = Fx.targetId
+		lockSize = want * 1.7
+		lockPos = pos
+	end
+	lockPos = lockPos:Lerp(pos, 0.6)
+	lockSize += (want - lockSize) * 0.28
+	lock.Position = UDim2.fromOffset(lockPos.X, lockPos.Y)
+	lock.Size = UDim2.fromOffset(lockSize * 0.8, lockSize)
+	local full = Controls.charging and Controls.charge >= 1
+	local color = if hot or full then Theme.coral elseif holding then Theme.gold else Theme.paper
+	for _, arm in corners do
+		for _, f in arm:GetChildren() do
+			if f:IsA("Frame") then
+				if f.Name == "Fill" then
+					f.BackgroundColor3 = color
+				end
+				f.BackgroundTransparency = if holding then 0 else 0.45
+			end
+		end
+	end
+	lockName.Text = tostring(model:GetAttribute("DisplayName") or ""):upper()
+	local hp = (model:GetAttribute("Hp") or 0) :: number
+	for i, pip in pips do
+		pip.BackgroundColor3 = if i <= hp then Theme.team(tostring(model:GetAttribute("Team") or "")) else Theme.inkSoft
+	end
+end
+
+-- The brackets snap when your ball lands.
+function Reticle.hit()
+	local s = lock:FindFirstChildOfClass("UIScale")
+	if s then
+		s.Scale = 1.5
+		Motion.spring(s, { Scale = 1 }, 5, 0.4)
+	end
+end
 
 function Reticle.init(layer: ScreenGui)
 	root = Theme.make("Frame", {
@@ -79,6 +203,7 @@ function Reticle.init(layer: ScreenGui)
 	})
 	Theme.stroke(lobLabel, Theme.ink, 3, true)
 
+	buildLock(layer)
 	ringRoot = Theme.make("Frame", {
 		Name = "Incoming",
 		BackgroundTransparency = 1,
@@ -126,6 +251,7 @@ function Reticle.step()
 	local live: boolean = Controls.live() == true
 	local holding = c ~= nil and (c:GetAttribute("Holding") or "") ~= ""
 	root.Visible = live == true
+	stepLock(live, holding, c ~= nil and c:GetAttribute("Heated") == true)
 	if live then
 		local k = Controls.charge
 		local hot = c ~= nil and c:GetAttribute("Heated") == true

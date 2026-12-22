@@ -54,6 +54,7 @@ function Hud.init()
 	Fx.onHurt = function()
 		Callout.edge(Theme.coral, 0.9, 0.5)
 	end
+	Fx.onHit = Reticle.hit
 	Fx.onPerfect = function()
 		Callout.edge(Theme.gold, 1, 0.9)
 		Reticle.caught()

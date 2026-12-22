@@ -824,12 +824,13 @@ function Athlete.step(dt: number, clock: number)
 			tag.Enabled = model ~= me and not ko and not curled and d > 6 and (inMatch or d < 60)
 			tag.Adornee = root
 			if p.tagName then
+				p.tagName.Visible = not rival or not inMatch
 				p.tagName.Text = tostring(get("DisplayName") or "")
 				p.tagName.TextColor3 = if rival then Color3.fromRGB(170, 255, 248) else Theme.paper
 			end
 			local hp = (get("Hp") or 0) :: number
 			for i, pip in p.pips do
-				pip.Visible = inMatch
+				pip.Visible = inMatch and not rival
 				pip.BackgroundColor3 = if i <= hp then Theme.team(team) else Theme.inkSoft
 			end
 		end

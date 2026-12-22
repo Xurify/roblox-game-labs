@@ -100,7 +100,7 @@ function Cam.step(dt: number)
 	if not wasActive then
 		wasActive = true
 		camera.CameraType = Enum.CameraType.Scriptable
-		Motion.setFov(74, 0.4)
+		Motion.setFov(60, 0.4)
 		local toCentre = Vector3.new(-root.Position.X, 0, 0)
 		if workspace:GetAttribute("Skyway") then
 			toCentre = root.CFrame.LookVector
@@ -162,14 +162,14 @@ function Cam.step(dt: number)
 	local pivot = CFrame.new(focus + Vector3.new(0, if ko then 4 else 2.7, 0)) * rot
 	local wantDistance = if ko then 17 else 10.6
 	params.FilterDescendantsInstances = { char :: Instance, workspace:FindFirstChild("Athletes") :: Instance }
-	local eye = (pivot * CFrame.new(2.6, 1.1, wantDistance)).Position
+	local eye = (pivot * CFrame.new(3.1, 1.2, wantDistance)).Position
 	local from = pivot.Position
 	local hit = workspace:Raycast(from, eye - from, params)
 	if hit and not hit.Instance:FindFirstAncestorOfClass("Model") then
 		wantDistance = math.max((hit.Position - from).Magnitude - 0.8, 3.5)
 	end
 	distance += (wantDistance - distance) * math.min(dt * (if wantDistance < distance then 18 else 5), 1)
-	local cf = pivot * CFrame.new(2.6, 1.1, distance)
+	local cf = pivot * CFrame.new(3.1, 1.2, distance)
 
 	if os.clock() < freezeUntil then
 		freezeCF = freezeCF or cf
