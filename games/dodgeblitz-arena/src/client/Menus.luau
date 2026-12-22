@@ -193,6 +193,11 @@ local function nameplate()
 		act()
 	end, icon, if room < 340 then 21 else 28, dead)
 	big.Name = "Primary"
+	local words = big:FindFirstChild("Label")
+	if room < 340 and words and words:IsA("TextLabel") then
+		words.TextWrapped = true
+		shrink(words, 21)
+	end
 	if not owned and not locked and it.robux then
 		local tight = room < 474
 		note.Visible = not tight
