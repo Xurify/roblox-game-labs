@@ -676,6 +676,9 @@ local function nextRibbon()
 		nextRibbon()
 	end)
 end
+function Hud.ribboned(): boolean
+	return ribbonBusy
+end
 function Hud.announce(text: string, color: Color3?, sub: string?)
 	if #pending > 2 then
 		table.remove(pending, 1)
@@ -779,7 +782,7 @@ local function sneezeSpot(): UDim2
 end
 local function stripSpot(): UDim2
 	local compact = Screen.compact()
-	return UDim2.new(0.5, if compact then 12 else 0, 0, if cinema then -190 elseif compact then 6 else 12)
+	return UDim2.new(0.5, if compact then -46 else 0, 0, if cinema then -190 elseif compact then 6 else 12)
 end
 local function purseSpot(): UDim2
 	local compact = Screen.compact()
@@ -847,7 +850,7 @@ function Hud.step(v: View, dt: number)
 		end
 	end
 	vignette.ImageTransparency = 1 - math.clamp(v.danger * 0.75 + beat * v.danger * 0.25, 0, 1) * 0.8
-	local title = if v.hunter then "The Collector" else v.kindName
+	local title = if v.hunter then "The Collector" elseif v.kindName == "" then "Backstage" else v.kindName
 	if changed("name", title) then
 		nameText.Text = title
 		Motion.pop(nameText, 0.25)
@@ -925,8 +928,8 @@ function Hud.step(v: View, dt: number)
 	local ctx = acts.Context
 	local showCtx = if v.hunter then v.playing else (useTouch and v.context ~= nil)
 	ctx.hold.Visible = showCtx
-	if showCtx and changed("ctx", v.context or "") then
-		ctx.label.Text = v.context or ""
+	if showCtx and changed("ctx", v.context or if v.hunter then "Bonk" else "") then
+		ctx.label.Text = v.context or if v.hunter then "Bonk" else ""
 		if ctx.sewn.icon and v.contextIcon then
 			Icons.set(ctx.sewn.icon, v.contextIcon)
 		end
@@ -994,12 +997,17 @@ function Hud.step(v: View, dt: number)
 	end
 end
 
+-- on a phone the thumb owns the bottom corner, so the badge hangs under the Roblox buttons
+local function meSpot(): UDim2
+	return if Screen.compact() and touch() then off(10, 70) else UDim2.new(0, 22, 1, -22)
+end
+
 function Hud.layout()
 	local k = scale.Scale
 	local compact = Screen.compact()
 	root.Size = scl(1 / k, 1 / k)
 	local t = touch()
-	Motion.scaleOf(strip).Scale = if compact then 0.62 else 1
+	Motion.scaleOf(strip).Scale = if compact then 0.56 else 1
 	strip.Position = stripSpot()
 	Motion.scaleOf(purse).Scale = if compact then 0.68 else 1
 	purse.Position = purseSpot()
@@ -1007,7 +1015,7 @@ function Hud.layout()
 	bookHold.Position = UDim2.new(1, if compact then -2 else -20, 0, if compact then 2 else 8)
 	acts.Book.sewn.button.Size = if compact then off(58, 58) else off(87, 87)
 	Motion.scaleOf(me).Scale = if compact then 0.62 else 1
-	me.Position = if compact and t then off(10, 70) else UDim2.new(0, 22, 1, -22)
+	me.Position = meSpot()
 	me.AnchorPoint = if compact and t then V2(0, 0) else V2(0, 1)
 	Motion.scaleOf(shelf).Scale = if compact then 0.72 else 1
 	Motion.scaleOf(slips).Scale = if compact then 0.7 else 1
@@ -1022,9 +1030,9 @@ function Hud.layout()
 	if t then
 		local base = if compact then 0.92 else 1.15
 		local spots: { [string]: Vector2 } = {
-			Context = V2(-178, -62),
+			Context = V2(-204, -90),
 			Freeze = V2(-60, -190),
-			Trick = V2(-154, -158),
+			Trick = V2(-160, -186),
 			Taunt = V2(-66, -272),
 		}
 		for name, p in spots do
@@ -1059,7 +1067,8 @@ function Hud.show(on: boolean)
 			local from = if i <= 3 then -140 else 160
 			o.Position = home + off(0, from)
 			task.delay(i * 0.06, function()
-				Motion.spring(o, { Position = home }, 2.8, 0.7)
+				-- the screen may have changed shape since: spring to where it belongs now
+				Motion.spring(o, { Position = if o == me then meSpot() else home }, 2.8, 0.7)
 			end)
 		end
 	end
