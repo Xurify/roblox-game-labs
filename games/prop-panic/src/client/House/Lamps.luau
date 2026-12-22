@@ -12,7 +12,7 @@ type Lamp = {
 	flicker: number,
 }
 local lamps: { [Lamp]: boolean } = {}
-Lamps.maxLit = 10
+Lamps.maxLit = 12
 Lamps.maxShadows = 2
 
 function Lamps.add(light: Light, at: Vector3, shadows: boolean, flicker: number?, on: (() -> boolean)?): () -> ()
@@ -49,13 +49,20 @@ task.spawn(function()
 			clock = 0.25
 			local eye = (camera.CFrame * CFrame.new(0, 0, -8)).Position
 			local list: { Lamp } = {}
+			local rank: { [Lamp]: number } = {}
 			for lamp: Lamp in lamps do
-				if (lamp.at - eye).Magnitude < 150 then
+				local far = (lamp.at - eye).Magnitude
+				-- a lamp whose light cannot reach the view must not take the place of one seen through a door
+				local rel = camera.CFrame:PointToObjectSpace(lamp.at)
+				local reach = (lamp.light :: any).Range :: number
+				local side = math.sqrt(rel.X * rel.X + rel.Y * rel.Y)
+				if far < 150 and rel.Z < reach * 0.7 and side < math.max(0, -rel.Z) * 1.5 + reach then
+					rank[lamp] = far - reach
 					table.insert(list, lamp)
 				end
 			end
 			table.sort(list, function(a: Lamp, b: Lamp)
-				return (a.at - eye).Magnitude < (b.at - eye).Magnitude
+				return rank[a] < rank[b]
 			end)
 			local next: { [Lamp]: boolean } = {}
 			local shadows = 0

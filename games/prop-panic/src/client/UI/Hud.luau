@@ -763,10 +763,10 @@ local function changed(key: string, value: any): boolean
 end
 
 local beat = 0
--- the sneeze card sits above the shelf, or takes its place while he leans in
+-- the sneeze card sits above the shelf, or takes its place when the shelf is away
 local cinema = false
 local function sneezeSpot(): UDim2
-	local low = if cinema then -26 elseif Screen.compact() then -108 else -158
+	local low = if cinema or not shelfOn then -26 elseif Screen.compact() then -108 else -158
 	return UDim2.new(0.5, 0, 1, if channelOn then low - 108 else low)
 end
 local function stripSpot(): UDim2
@@ -936,9 +936,9 @@ function Hud.step(v: View, dt: number)
 		xpSeam.set(v.xp)
 	end
 
-	setShelf(v.shelf, v.aimed)
-
+	-- a frozen toy about to sneeze needs one thing only, so the sneeze card takes the shelf's place
 	local wantSneeze = v.sneeze > 0.02
+	setShelf(if wantSneeze and v.locked then {} else v.shelf, v.aimed)
 	if wantSneeze ~= sneezeOn then
 		sneezeOn = wantSneeze
 		sneezeCard.Visible = true
@@ -962,11 +962,13 @@ function Hud.step(v: View, dt: number)
 			channelText.Text = v.channelText
 			Motion.enter(channelCard, 0.7)
 		end
-		Motion.spring(sneezeCard, { Position = sneezeSpot() }, 3.4, 0.7)
 	end
 	if channelOn then
 		channelSeam.set(v.channel, true)
 		channelKey.Rotation = v.channel * 720
+	end
+	if changed("sneezeSpot", tostring(sneezeSpot())) then
+		Motion.spring(sneezeCard, { Position = sneezeSpot() }, 3.4, 0.7)
 	end
 	if changed("cinema", cinema) then
 		Motion.spring(actRow, { Position = off(0, if cinema then 220 else 0) }, 3, 0.8)
@@ -976,7 +978,6 @@ function Hud.step(v: View, dt: number)
 		if not Screen.compact() then
 			Motion.spring(me, { Position = UDim2.new(0, 22, 1, if cinema then 160 else -22) }, 3, 0.8)
 		end
-		Motion.spring(sneezeCard, { Position = sneezeSpot() }, 3.4, 0.7)
 	end
 	local low = channelOn or sneezeOn
 	if changed("low", low) then
