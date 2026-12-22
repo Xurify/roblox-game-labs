@@ -384,17 +384,17 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 		return
 	end
 	if Results.isOpen() then
-		if kc == Enum.KeyCode.E or kc == Enum.KeyCode.Return then
+		if kc == Enum.KeyCode.E or kc == Enum.KeyCode.Return or kc == Enum.KeyCode.ButtonX then
 			Results.go()
 		end
 		return
 	end
 	local click = input.UserInputType == Enum.UserInputType.MouseButton1
 	if mine.role == "hunter" then
-		if kc == Enum.KeyCode.F or kc == Enum.KeyCode.E or kc == Enum.KeyCode.ButtonX or click then
+		if kc == Enum.KeyCode.E or kc == Enum.KeyCode.ButtonX or click then
 			send("tag")
 			Felt.tapKey("E")
-		elseif kc == Enum.KeyCode.Q or kc == Enum.KeyCode.R or kc == Enum.KeyCode.ButtonY then
+		elseif kc == Enum.KeyCode.F or kc == Enum.KeyCode.Q or kc == Enum.KeyCode.R or kc == Enum.KeyCode.ButtonY then
 			send("ability")
 			Felt.tapKey("F")
 		end
@@ -412,9 +412,9 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 	elseif kc == Enum.KeyCode.F or kc == Enum.KeyCode.ButtonY then
 		Felt.tapKey("F")
 		actions.ability()
-	elseif kc == Enum.KeyCode.R or kc == Enum.KeyCode.ButtonR1 then
+	elseif kc == Enum.KeyCode.R then
 		send(if mine.state == "boxed" then "rattle" else "interact")
-	elseif kc == Enum.KeyCode.T or kc == Enum.KeyCode.DPadUp then
+	elseif kc == Enum.KeyCode.T or kc == Enum.KeyCode.DPadUp or kc == Enum.KeyCode.ButtonR1 then
 		Felt.tapKey("T")
 		actions.taunt()
 	elseif PICKS[kc] then
