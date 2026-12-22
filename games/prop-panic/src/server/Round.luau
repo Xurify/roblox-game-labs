@@ -343,11 +343,11 @@ local function finishKey(a: Actor, k: KeyObj)
 			Profile.bumpWeekly(p, "keys", 1)
 			Profile.bumpStat(p, "keys", 1)
 		end
-		Payout.give(a.player, coins, xp, "Key wound! -15s")
+		Payout.give(a.player, coins, xp, "Key wound")
 	end
 	Combat.fx("KeyWound", k.pos + Vector3.new(0, 3, 0), { cut = Config.Round.KeyClockCut })
 	Net.Notify:FireAllClients("feed", {
-		text = string.format("%s wound a key! (-%ds)", a.name, Config.Round.KeyClockCut),
+		text = string.format("%s wound a key, %d seconds off", a.name, Config.Round.KeyClockCut),
 	})
 	activateNextKey()
 	Round.sync()
@@ -663,7 +663,7 @@ function Round.finish(winner: string)
 				Profile.bumpStat(p, "rounds", 1)
 				Data.touch(a.player)
 			end
-			Payout.give(a.player, remCoins, remXp, if won then "Victory!" else "Round complete")
+			Payout.give(a.player, remCoins, remXp, if won then "You all made it" else "Round complete")
 			Net.Notify:FireClient(a.player, "results", {
 				winner = winner,
 				won = won,
@@ -762,12 +762,6 @@ function Round.disguise(a: Actor, target: Instance?): boolean
 	end
 	Actors.dress(a, kind, { roll = true })
 	Combat.fx("Morph", pos + Vector3.new(0, 2, 0), { kind = kind })
-	if a.player then
-		Net.Notify:FireClient(a.player, "toast", {
-			text = "Disguised as " .. kind .. "!",
-			color = Color3.fromRGB(160, 235, 255),
-		})
-	end
 	return true
 end
 
@@ -831,7 +825,7 @@ function Round.rattle(a: Actor): boolean
 	local p = obj:GetPivot().Position
 	Combat.fx("RattleObj", p + Vector3.new(0, 2, 0), {})
 	if a.player then
-		Payout.toast(a.player, "Rattled a distraction!", Color3.fromRGB(255, 220, 120))
+		Payout.toast(a.player, "He heard that rattle", Color3.fromRGB(255, 220, 120))
 	end
 	return true
 end

@@ -357,6 +357,7 @@ export type Rig = {
 	sniff: number,
 	at: CFrame,
 	speed: number,
+	target: Vector3,
 	head: MeshPart?,
 }
 Collector.rigs = {} :: { [string]: Rig }
@@ -418,7 +419,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 	local lamp = Instance.new("PointLight")
 	lamp.Color = s.light
 	lamp.Range = 18
-	lamp.Brightness = 0.55
+	lamp.Brightness = 1.05
 	lamp.Shadows = false
 	lamp.Parent = glass
 	-- the sweeping beam: a real spotlight and a soft visible cone of dust
@@ -469,8 +470,16 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 	dust.LightEmission = 0.8
 	dust.Parent = eyePart
 
-	local rig: Rig =
-		{ id = id, act = "", actAt = 0, sniff = 0, at = where() or CF(0, 0, 0), speed = 0, head = bits.Head }
+	local rig: Rig = {
+		id = id,
+		act = "",
+		actAt = 0,
+		sniff = 0,
+		at = where() or CF(0, 0, 0),
+		speed = 0,
+		target = Vector3.zero,
+		head = bits.Head,
+	}
 	Collector.rigs[id] = rig
 	local phase, lean, reach, swayV, sway, tilt, sniffClock = 0, 0, 0, 0, 0, 0, 0
 	local appear = 0
@@ -515,6 +524,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			end
 		end
 		rig.sniff = if sniffing then 1 else 0
+		rig.target = target
 		lean += ((if sniffing then 1 else 0) - lean) * (1 - math.exp(-dt * (if sniffing then 2.6 else 4.5)))
 		local gap = (V3(target.X, 0, target.Z) - V3(rig.at.X, 0, rig.at.Z)).Magnitude
 		reach += ((if sniffing then math.clamp(gap - 2.4, 0, 4) else 0) - reach) * math.min(1, dt * 3)
@@ -618,7 +628,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			else CFrame.lookAt(hang.Position, hang.Position + (feet * ANG(-0.12, headYaw * 0.8, 0)).LookVector)
 		eyePart.CFrame = aim * CF(0, -1.6 * scale, 0)
 		beam.Enabled = not stunned
-		lamp.Brightness = 0.55 + sin(t * 11) * 0.05 + sin(t * 5.3) * 0.06
+		lamp.Brightness = 1.05 + sin(t * 11) * 0.05 + sin(t * 5.3) * 0.06
 		Critters.hunters[id] = CFrame.lookAt(rig.at.Position, rig.at.Position + rig.at.LookVector)
 	end)
 

@@ -459,7 +459,7 @@ function Actors.dress(a: Actor, kind: string, opts: DressOpts?)
 			Deps.Profile.bumpStat(p, "disguises", 1)
 			if first then
 				Deps.Profile.bumpWeekly(p, "forms", 1)
-				Ctx.Payout.give(a.player, Config.Rewards.FirstDisguiseCoins, 5, "New Propdex form: " .. kind)
+				Ctx.Payout.give(a.player, Config.Rewards.FirstDisguiseCoins, 5, "New shape")
 			end
 			Data.touch(a.player :: Player)
 		end

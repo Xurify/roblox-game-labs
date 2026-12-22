@@ -141,7 +141,7 @@ function Combat.hitProp(hunter: Actor, prop: Actor)
 		Combat.botIgnore[prop.id] = now + 8
 		Actors.expose(prop, Config.Round.ExposedSeconds + 2)
 		Combat.fx("Hit", pos, { shield = true })
-		Ctx.Payout.toast(prop.player, "Rookie shield! Run and hide again.", Color3.fromRGB(140, 220, 255))
+		Ctx.Payout.toast(prop.player, "Lucky stitch! Run and hide again", Color3.fromRGB(140, 220, 255))
 		return
 	end
 	prop.hearts -= 1
@@ -155,14 +155,14 @@ function Combat.hitProp(hunter: Actor, prop: Actor)
 		local box = if round and round.map then round.map.toyBox else World.hubSpawn
 		Actors.box(prop, box)
 		payHunterCatch(hunter, prop)
-		Net.Notify:FireAllClients("feed", { text = string.format("%s boxed %s", hunter.name, prop.name) })
-		Ctx.Payout.toast(prop.player, "Boxed! A teammate can free you at the Toy Box.", Color3.fromRGB(255, 160, 120))
+		Net.Notify:FireAllClients("feed", { text = string.format("%s put %s in the toy box", hunter.name, prop.name) })
+		Ctx.Payout.toast(prop.player, "In the toy box! Rattle for a friend", Color3.fromRGB(255, 160, 120))
 		if round then
 			round.checkEnd()
 		end
 	else
 		Actors.expose(prop, Config.Round.ExposedSeconds)
-		Ctx.Payout.toast(prop.player, "Hit! Last heart. RUN!", Color3.fromRGB(255, 90, 90))
+		Ctx.Payout.toast(prop.player, "One heart left. Run!", Color3.fromRGB(255, 90, 90))
 	end
 	Actors.sync(prop)
 end
@@ -277,7 +277,7 @@ local function resolve(hunter: Actor, t: Target?)
 		Combat.fx("Hit", t.pos, { decoy = true })
 		m:Destroy()
 		Combat.stun(hunter, H.DecoyStunSeconds)
-		Ctx.Payout.toast(hunter.player, "A decoy! Stunned.", Color3.fromRGB(255, 200, 90))
+		Ctx.Payout.toast(hunter.player, "That one was a decoy!", Color3.fromRGB(255, 200, 90))
 	elseif t.kind == "object" then
 		hunter.slowUntil = rt() + H.WhiffSlowSeconds
 		Combat.fx("Whiff", t.pos, {})
@@ -434,9 +434,9 @@ function Combat.rescue(rescuer: Actor): boolean
 			Deps.Profile.bumpWeekly(p, "rescue", 1)
 			Deps.Profile.bumpStat(p, "rescues", 1)
 		end
-		Ctx.Payout.toast(rescuer.player, "Rescued " .. (pick :: Actor).name .. "!", Color3.fromRGB(140, 255, 160))
+		Ctx.Payout.toast(rescuer.player, "You freed " .. (pick :: Actor).name .. "!", Color3.fromRGB(140, 255, 160))
 	end
-	Ctx.Payout.toast((pick :: Actor).player, rescuer.name .. " freed you! Hide again.", Color3.fromRGB(140, 255, 160))
+	Ctx.Payout.toast((pick :: Actor).player, rescuer.name .. " let you out. Hide!", Color3.fromRGB(140, 255, 160))
 	Net.Notify:FireAllClients("feed", { text = string.format("%s freed %s", rescuer.name, (pick :: Actor).name) })
 	Combat.fx("Rescue", round.map.toyBox, {})
 	return true

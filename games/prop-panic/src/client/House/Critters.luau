@@ -159,6 +159,9 @@ end
 -- Where every Collector stands and which way they look. Filled by the Collector module each frame.
 Critters.hunters = {} :: { [string]: CFrame }
 
+-- What your own eyes do while he sniffs at you; nil the rest of the time.
+Critters.drama = nil :: { open: number, size: number, shake: number }?
+
 -- 0 = nobody looks, 1 = a Collector has this spot in view.
 function Critters.danger(p: Vector3, reach: number): number
 	local worst = 0
@@ -252,6 +255,10 @@ local function animate(c: Critter, t: number, dt: number)
 			awake = 0
 		end
 	end
+	local drama = if c.mine then Critters.drama else nil
+	if drama then
+		awake = 1
+	end
 	c.awake += (awake - c.awake) * math.min(1, dt * (if awake == 0 then 22 else 7))
 	c.fear += (math.min(1, Critters.danger(c.at.Position, 30) * 1.6) - c.fear) * math.min(1, dt * 6)
 	c.blink -= dt
@@ -259,9 +266,18 @@ local function animate(c: Critter, t: number, dt: number)
 		c.blink = 1.4 + math.random() * 3.2
 	end
 	local open = if c.blink < 0 then 0.08 else 1 + c.fear * 0.28
+	if drama then
+		c.open += (drama.open - c.open) * math.min(1, dt * 20)
+		open = c.open
+	else
+		c.open = open
+	end
 
-	local lift = c.awake * 0.55 * c.scale * (if c.face.feet > 0 then 1 else 0)
-	local shiver = if c.fear > 0.55 and c.awake > 0.5 then math.sin(t * 60) * 0.03 * c.fear else 0
+	local lift = if drama then 0 else c.awake * 0.55 * c.scale * (if c.face.feet > 0 then 1 else 0)
+	local shiver = if drama
+		then math.sin(t * 70) * drama.shake
+		elseif c.fear > 0.55 and c.awake > 0.5 then math.sin(t * 60) * 0.03 * c.fear
+		else 0
 	local at = c.at * CF(shiver, hop + lift, 0) * ANG(pitch, 0, roll)
 	local body = c.body
 	local base = (body:GetAttribute("Offset") :: Vector3) * c.scale
@@ -281,7 +297,7 @@ local function animate(c: Critter, t: number, dt: number)
 	local diff = (wish - c.look + math.pi) % (math.pi * 2) - math.pi
 	c.look += diff * math.min(1, dt * 9)
 	local f = c.face
-	local size0 = f.size * 1.5 * c.scale * c.awake
+	local size0 = f.size * 1.5 * c.scale * c.awake * (if drama then drama.size else 1)
 	for i, eye in c.eyes do
 		local s = if i == 1 then -1 else 1
 		if size0 < 0.06 then
@@ -300,7 +316,7 @@ local function animate(c: Critter, t: number, dt: number)
 	end
 	for i, foot in c.feet do
 		local s = if i == 1 then -1 else 1
-		if c.awake < 0.06 or f.feet <= 0 then
+		if c.awake < 0.06 or f.feet <= 0 or drama then
 			foot.Transparency = 1
 			continue
 		end

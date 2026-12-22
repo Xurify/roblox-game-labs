@@ -27,6 +27,7 @@ local Results = require(Here.UI.Results)
 local Signs = require(Here.UI.Signs)
 local Title = require(Here.UI.Title)
 local Effects = require(Here.Effects)
+local Closeup = require(Here.Closeup)
 local Panels = require(Here.Panels)
 local TesterUI = require(Here.TesterUI)
 
@@ -286,6 +287,7 @@ Sound.start()
 Hud.mount(actions)
 Signs.start()
 Effects.start()
+Closeup.start()
 Results.mount()
 Panels.mount()
 TesterUI.mount()
@@ -412,9 +414,9 @@ Net.Fx.OnClientEvent:Connect(Effects.onFx)
 Net.Notify.OnClientEvent:Connect(function(kind: string, payload: any)
 	local d: { [string]: any } = if type(payload) == "table" then payload else {}
 	if kind == "announce" then
-		Hud.announce(tostring(d.text or ""), d.color)
+		Hud.announce((string.gsub(tostring(d.text or ""), " %(bot%)", "")), d.color)
 	elseif kind == "toast" or kind == "feed" then
-		Hud.slip(tostring(d.text or ""))
+		Hud.slip((string.gsub(tostring(d.text or ""), " %(bot%)", "")))
 	elseif kind == "unlock" then
 		Sound.unlock()
 		Hud.announce(tostring(d.text or ""), Felt.Mint, string.format("Level %d", tonumber(d.level) or 0))
@@ -485,6 +487,12 @@ local function friends(): { Hud.Friend }
 	return list
 end
 
+local function moving(): number
+	local char = me.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	return if hum then hum.MoveDirection.Magnitude else 0
+end
+
 local seen = 0
 local crew: { Hud.Friend } = {}
 local wasRole = ""
@@ -536,7 +544,15 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	Sound.intensity(if hunt then math.clamp(0.25 + danger, 0, 1) else 0)
 	local long = cooldown()
 	local wait = math.max(0, mine.last + long - now)
-	local shelfOn = not hunter and mine.state == "free" and not Panels.isOpen()
+	Closeup.allowed = playing
+		and not hunter
+		and mine.state == "free"
+		and not channel.on
+		and moving() < 0.1
+		and not Panels.isOpen()
+		and not Results.isOpen()
+	Hud.cinema(Closeup.active)
+	local shelfOn = not hunter and mine.state == "free" and not Panels.isOpen() and not Closeup.active
 	local pegs: { Hud.Shelf } = {}
 	local at = 0
 	if shelfOn then
@@ -588,8 +604,10 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	}, dt)
 
 	-- the world's own tags
-	local clear = not Panels.isOpen() and not Results.isOpen()
-	if clear and todo and todo.at then
+	local clear = not Panels.isOpen() and not Results.isOpen() and not Closeup.active
+	-- a frozen toy is busy being furniture: no offers to turn into something else
+	local quiet = mine.locked and todo ~= nil and todo.act == "become"
+	if clear and todo and todo.at and not quiet then
 		Signs.prompt(todo.at, "E", todo.text, todo.icon)
 	else
 		Signs.prompt(nil, "E", nil)

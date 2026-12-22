@@ -319,10 +319,10 @@ local function buildMe()
 		size = off(134, 30),
 		fit = true,
 	})
-	hintText = Felt.text(cloth, "", 19, Felt.Lavender, {
+	hintText = Felt.text(cloth, "", 22, RGB(222, 210, 250), {
 		x = Enum.TextXAlignment.Left,
-		position = off(58, 39),
-		size = off(204, 24),
+		position = off(58, 38),
+		size = off(206, 26),
 		fit = true,
 	})
 	for i = 1, 2 do
@@ -377,9 +377,10 @@ local function addAct(
 	local cap = Felt.cap(hold, key, 30)
 	cap.AnchorPoint = V2(0.5, 0.5)
 	cap.Position = scl(0.5, 0)
-	local label = Felt.text(hold, "", 20, Felt.Cream, {
+	local label = Felt.text(hold, "", 23, Felt.Cream, {
 		outline = Felt.Night,
-		size = off(130, 22),
+		thick = 2.5,
+		size = off(130, 26),
 		position = UDim2.new(0.5, 0, 1, 12),
 		anchor = V2(0.5, 0.5),
 		z = 6,
@@ -411,13 +412,13 @@ local function buildPurse(actions: Actions)
 		size = off(130, 32),
 		fit = true,
 	})
-	levelText = Felt.text(purse, "", 19, Felt.Lavender, {
+	levelText = Felt.text(purse, "", 21, RGB(222, 210, 250), {
 		x = Enum.TextXAlignment.Left,
-		position = off(65, 36),
-		size = off(40, 20),
+		position = off(65, 35),
+		size = off(48, 22),
 	})
-	xpSeam = Felt.seam(purse, 86, 11, Felt.Mint)
-	xpSeam.frame.Position = off(106, 41)
+	xpSeam = Felt.seam(purse, 76, 13, Felt.Mint, RGB(42, 28, 70))
+	xpSeam.frame.Position = off(116, 40)
 	bookHold = Felt.box(root, "Book", off(74, 74), UDim2.new(1, -20, 0, 8), V2(1, 0))
 	local s = Felt.sewn(bookHold, "BookButton", 74, Felt.Berry, "book-open", actions.menu)
 	s.button.AnchorPoint = V2(0.5, 0.5)
@@ -689,7 +690,7 @@ function Hud.slip(text: string, icon: string?, color: Color3?)
 		kids[1]:Destroy()
 	end
 	local w = 292
-	local wide = #text > 30
+	local wide = #text > (if icon then 24 else 28)
 	local h = if wide then 64 else 46
 	local hold = Felt.box(slips, "Slip", off(w, h))
 	hold.LayoutOrder = slipCount
@@ -703,7 +704,7 @@ function Hud.slip(text: string, icon: string?, color: Color3?)
 		m.ZIndex = 3
 		x = 48
 	end
-	Felt.text(f, text, 22, Felt.Ink, {
+	Felt.text(f, text, 24, Felt.Ink, {
 		x = Enum.TextXAlignment.Left,
 		wrap = true,
 		position = off(x, 4),
@@ -764,6 +765,15 @@ local function changed(key: string, value: any): boolean
 end
 
 local beat = 0
+-- the sneeze card sits above the shelf, or takes its place while he leans in
+local cinema = false
+local function sneezeSpot(): UDim2
+	return UDim2.new(0.5, 0, 1, if cinema then -26 elseif Screen.compact() then -108 else -158)
+end
+function Hud.cinema(on: boolean)
+	cinema = on
+end
+
 function Hud.step(v: View, dt: number)
 	if not shown then
 		return
@@ -953,6 +963,13 @@ function Hud.step(v: View, dt: number)
 		channelSeam.set(v.channel, true)
 		channelKey.Rotation = v.channel * 720
 	end
+	if changed("cinema", cinema) then
+		Motion.spring(actRow, { Position = off(0, if cinema then 220 else 0) }, 3, 0.8)
+		if not Screen.compact() then
+			Motion.spring(me, { Position = UDim2.new(0, 22, 1, if cinema then 160 else -22) }, 3, 0.8)
+		end
+		Motion.spring(sneezeCard, { Position = sneezeSpot() }, 3.4, 0.7)
+	end
 	local low = channelOn or sneezeOn
 	if changed("low", low) then
 		ribbonHold.Position = UDim2.new(0.5, 0, 0, if Screen.compact() then 118 else 156)
@@ -981,8 +998,8 @@ function Hud.layout()
 	Motion.scaleOf(ribbonHold).Scale = if compact then 0.62 else 1
 	Motion.scaleOf(sneezeCard).Scale = if compact then 0.74 else 1
 	Motion.scaleOf(channelCard).Scale = if compact then 0.74 else 1
-	sneezeCard.Position = UDim2.new(0.5, 0, 1, if compact then -108 else -170)
-	channelCard.Position = sneezeCard.Position
+	sneezeCard.Position = sneezeSpot()
+	channelCard.Position = UDim2.new(0.5, 0, 1, if compact then -108 else -158)
 	-- buttons: a row on a desk, an arc round the thumb on a phone
 	if t then
 		local base = if compact then 0.92 else 1.15

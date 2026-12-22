@@ -149,7 +149,7 @@ local function landCheck(a: Actor, at: Vector3)
 			local hp = Actors.position(h)
 			if hp and (Vector3.new(hp.X, 0, hp.Z) - Vector3.new(at.X, 0, at.Z)).Magnitude <= 5 then
 				Combat.stun(h, Config.SpringStunSeconds)
-				Ctx.Payout.toast(a.player, "Bonk! Hunter stunned.", Color3.fromRGB(255, 220, 120))
+				Ctx.Payout.toast(a.player, "Bonk! He is seeing stars", Color3.fromRGB(255, 220, 120))
 			end
 		end
 	end
