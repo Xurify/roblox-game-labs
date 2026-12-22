@@ -891,6 +891,8 @@ function HUD.notify(p: { [string]: any })
 	elseif kind == "hint" then
 		HUD.hint(text, tonumber(p.seconds) or 14, p.steps)
 		HUD.onGuide(if typeof(p.at) == "Vector3" then p.at else nil, p.steps == nil)
+	elseif kind == "reward" and string.find(text, "^Combo ") then
+		return -- the callout and the flying shards already said it
 	elseif kind == "reward" then
 		if string.find(text, "Knockout", 1, true) then
 			Sfx.play("reward")

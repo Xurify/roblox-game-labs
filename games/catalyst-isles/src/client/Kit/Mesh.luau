@@ -467,6 +467,8 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 			vid[i] = em:AddVertex(v - mid)
 			cid[i] = em:AddColor(c[i], 1)
 		end
+		-- Corners that share a normal share its id: the engine caps how many a mesh may hold.
+		local nid: { [Vector3]: number } = {}
 		for i = 1, nf do
 			local n = fn[i]
 			if n.Magnitude > 1e-7 then
@@ -483,7 +485,14 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 							sum += m
 						end
 					end
-					ns[k] = em:AddNormal(if sum.Magnitude > 1e-7 then sum.Unit else u)
+					local normal = if sum.Magnitude > 1e-7 then sum.Unit else u
+					local key = (normal * 200 + Vector3.one * 0.5):Floor()
+					local id = nid[key]
+					if not id then
+						id = em:AddNormal(normal)
+						nid[key] = id
+					end
+					ns[k] = id
 					local q = p[v] / tile
 					uvs[k] = em:AddUV(
 						if ay >= ax and ay >= az

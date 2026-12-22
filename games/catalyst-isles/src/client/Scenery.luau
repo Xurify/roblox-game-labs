@@ -19,7 +19,7 @@ local Scenery = {}
 local V2, V3 = Vector2.new, Vector3.new
 local C = Art.rgb
 local SEA = -30
-local pi = math.pi
+local pi, cos, sin = math.pi, math.cos, math.sin
 
 Scenery.ready = false
 Scenery.OrreryAt = V3(125, 84, 110)
@@ -82,7 +82,7 @@ local MOODS: { [string]: Mood } = {
 		outdoor = C(126, 138, 180),
 		bright = 2.5,
 		top = C(255, 236, 206),
-		haze = 0.6,
+		haze = 0,
 		density = 0.2,
 		air = C(196, 224, 246),
 		decay = C(120, 176, 226),
@@ -400,7 +400,104 @@ local function floorMesh(cells: { [string]: boolean }, n: number, want: (i: numb
 	return b
 end
 
-local flags: Content?, tiles: Content?, medal: Content?
+-- Coloured stone let into the floor: a framed border and avenues, and a compass star around the medallion.
+local function inlay(
+	n: number,
+	has: (number, number) -> boolean,
+	fancy: (number, number) -> boolean,
+	star: boolean
+): Mesh.Builder
+	local b = Mesh.new()
+	local half = n * 5
+	local function on(p: Vector3): boolean
+		return has(math.floor((p.X + half) / 10) + 1, math.floor((p.Z + half) / 10) + 1)
+	end
+	local function face(pts: { Vector3 }, col: Color3)
+		for _, p in pts do
+			if not on(p) then
+				return
+			end
+		end
+		local ids = {}
+		for i, p in pts do
+			ids[i] = b:vert(p, col)
+		end
+		local up = (pts[2] - pts[1]):Cross(pts[3] - pts[1]).Y > 0
+		for i = 2, #ids - 1 do
+			if up then
+				b:tri(ids[1], ids[i], ids[i + 1])
+			else
+				b:tri(ids[1], ids[i + 1], ids[i])
+			end
+		end
+	end
+	-- a, c are the ends of a strip.
+	local function strip(a: Vector3, c: Vector3, w: number, col: Color3)
+		local side = (c - a).Unit:Cross(Vector3.yAxis) * w / 2
+		face({ a - side, a + side, c + side, c - side }, col)
+	end
+	local blue, gold, sea, clay = C(38, 88, 170), C(214, 162, 74), C(66, 178, 182), C(206, 104, 74)
+	for i = 1, n do
+		for j = 1, n do
+			if not has(i, j) or fancy(i, j) then
+				continue
+			end
+			local x, z = (i - 0.5) * 10 - half, (j - 0.5) * 10 - half
+			for _, d in { V3(1, 0, 0), V3(-1, 0, 0), V3(0, 0, 1), V3(0, 0, -1) } do
+				if has(i + d.X, j + d.Z) and fancy(i + d.X, j + d.Z) then
+					local mid, along = V3(x, 0, z) + d * 5, V3(d.Z, 0, d.X) * 5
+					strip(mid - along * 1.1, mid + along * 1.1, 1, blue)
+					local g = mid - d * 1.1 + V3(0, -0.012, 0)
+					strip(g - along * 0.8, g + along * 0.8, 0.32, gold)
+					for k = -1, 1, 2 do
+						local q = mid + along * 0.5 * k + V3(0, 0.012, 0)
+						face(
+							{ q + V3(0, 0, 0.38), q + V3(0.38, 0, 0), q - V3(0, 0, 0.38), q - V3(0.38, 0, 0) },
+							Art.Porcelain
+						)
+					end
+				end
+			end
+		end
+	end
+	if star then
+		local function polar(a: number, r: number, y: number?): Vector3
+			return V3(cos(a) * r, y or 0.02, sin(a) * r)
+		end
+		local function ring(r: number, w: number, col: Color3)
+			for k = 0, 95 do
+				local a, c = -k / 96 * 2 * pi, -(k + 1) / 96 * 2 * pi
+				face({ polar(a, r), polar(a, r + w), polar(c, r + w), polar(c, r) }, col)
+			end
+		end
+		ring(22.4, 1.2, blue)
+		ring(24, 0.35, gold)
+		ring(45.4, 0.5, gold)
+		ring(46.4, 1.4, blue)
+		for k = 0, 31 do
+			local a = -k / 32 * 2 * pi
+			local big = k % 4 == 0
+			local w = if big then 0.085 elseif k % 2 == 0 then 0.055 else 0.03
+			local tip = if big then 45 elseif k % 2 == 0 then 38 else 31
+			local waist = if big then 29 else 27
+			local col = if big then blue elseif k % 2 == 0 then clay else sea
+			local pale = col:Lerp(Art.Porcelain, 0.35)
+			-- Each point is split light and dark like a compass rose.
+			face({ polar(a, 24.8), polar(a, tip), polar(a - w, waist) }, col)
+			face({ polar(a, 24.8), polar(a + w, waist), polar(a, tip) }, pale)
+		end
+		for k = 0, 47 do
+			local a = -k / 48 * 2 * pi
+			face(
+				{ polar(a, 48.2), polar(a + 0.045, 49.2), polar(a, 50.4), polar(a - 0.045, 49.2) },
+				if k % 2 == 0 then sea else clay
+			)
+		end
+	end
+	return b
+end
+
+local flags: Content?, tiles: Content?
 
 local function lay(tpl: MeshPart?, image: Content?, cf: CFrame, name: string)
 	if not tpl then
@@ -448,6 +545,9 @@ local function dressArena(folder: Instance)
 			return floorMesh(cells, n, fancy):build({ uv = 20, smooth = 180 })
 		end,
 	}
+	jobs.inlay = function()
+		return inlay(n, has, fancy, kind == "battle"):build({ smooth = 180 })
+	end
 	for i, o in outlines do
 		jobs[`cliff{i}`] = function()
 			local b = Mesh.new()
@@ -459,6 +559,7 @@ local function dressArena(folder: Instance)
 	local at = CFrame.new(origin + V3(0, 0.03, 0))
 	lay(made.plain, flags, at, "Floor")
 	lay(made.fancy, tiles, at, "FloorTiles")
+	lay(made.inlay, nil, at + V3(0, 0.035, 0), "Inlay")
 	for i in outlines do
 		lay(made[`cliff{i}`], nil, CFrame.identity, "Cliff")
 	end
@@ -519,16 +620,9 @@ local function templates(progress: (number) -> ())
 			return b:build(opts or { smooth = 40 })
 		end)
 	end
-	simple("medal", { uv = 44, smooth = 180 }, nil, function(b)
-		local c = b:vert(V3(0, 0, 0))
-		local ids = {}
-		for i = 1, 48 do
-			local a = i / 48 * pi * 2
-			ids[i] = b:vert(V3(math.cos(a) * 21.9, 0, math.sin(a) * 21.9))
-		end
-		for i = 1, 48 do
-			b:tri(c, ids[i % 48 + 1], ids[i])
-		end
+	simple("medal", { smooth = 180, reflectance = 0.03 }, nil, function(b)
+		local el = Art.Element
+		Shapes.mosaic(b, { el.Fire, el.Storm, el.Toxic, el.Wind, el.Frost, el.Stone }, 21.9)
 	end)
 	simple("rail", nil, { low = 0.78 }, Shapes.rail)
 	for name, col in
@@ -708,18 +802,19 @@ local function templates(progress: (number) -> ())
 		simple(`far{v}`, { smooth = 45 }, nil, function(b)
 			local o = Shapes.circle(0, 0, 60, 48, v * 5 + 1, 0.8)
 			Shapes.cliff(b, o, { top = 6 + v * 5, bottom = SEA - 4, seed = v * 9, amp = 8, flare = 16 })
-			Shapes.cap(b, o, 5.6 + v * 5, C(128, 158, 104), C(94, 134, 96), 16)
+			Shapes.cap(b, o, 5.6 + v * 5, C(158, 190, 96), C(112, 164, 88), 16)
 			for k, q in { { -6, 8, 34, 62 }, { 20, 14, 26, 44 }, { -30, 16, 24, 38 } } do
 				local ring = Shapes.circle(q[1], q[2], q[3] * 0.72, 26, k * 3 + v, 0.6)
 				Shapes.cliff(b, ring, { top = q[4] + v * 6, bottom = 4, seed = k + v * 4, amp = 6, flare = 9 })
-				Shapes.cap(b, ring, q[4] + v * 6 - 0.3, C(120, 158, 100), C(88, 134, 92), 7)
-			end
-			for k = 1, 4 do
-				Shapes.house(b, CFrame.new(-26 + k * 12, 5 + v * 5, -30 + k % 2 * 6), k % 3 + 1, 9, 9 + k, 8)
+				Shapes.cap(b, ring, q[4] + v * 6 - 0.3, C(150, 188, 94), C(106, 160, 86), 7)
 			end
 			for k = 1, 5 do
 				Shapes.cypress(b, CFrame.new(-34 + k * 13, 5 + v * 5, -18 - k % 2 * 8), 18)
 			end
+			-- Sunlit chalk: distance and haze eat colour, so lift and warm it first.
+			b:paint(function(p, c)
+				return c:Lerp(C(255, 222, 180), 0.36 + math.clamp(p.Y / 90, 0, 1) * 0.12)
+			end)
 		end)
 	end
 	-- Haven floor and bridge
@@ -936,6 +1031,11 @@ local function farIsles()
 		local p = place(`far{d[5]}`, cf, d[3])
 		if p then
 			p.CastShadow = false
+		end
+		-- A blue-domed village on each summit, so the horizon looks lived in.
+		local village = place("town3", cf * CFrame.new(-6 * d[3], (60 + d[5] * 6 - 30) * d[3], 8 * d[3]), d[3] * 0.95)
+		if village then
+			village.CastShadow = false
 		end
 		if i <= 4 then
 			-- waterfall facing the plaza
@@ -1321,20 +1421,13 @@ function Scenery.start(progress: (number) -> ())
 		tiles = Art.azulejo()
 		painted += 1
 	end)
-	task.spawn(function()
-		medal = Art.medallion()
-		painted += 1
-	end)
 	shadowImage = Art.shadow()
 	templates(function(k)
 		progress(k * 0.8)
 	end)
 	local limit = os.clock() + 10
-	while painted < 3 and os.clock() < limit do
+	while painted < 2 and os.clock() < limit do
 		task.wait()
-	end
-	if T.medal and medal then
-		Art.texture(T.medal, medal)
 	end
 	orrery()
 	dressing()

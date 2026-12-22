@@ -289,26 +289,31 @@ function Shapes.blossom(b: Builder, cf: CFrame, s: number, seed: number)
 	for i, l in lumps do
 		b:blob(Vector3.one * l.r * 1.86, 1, cf * CFrame.new(l.at), C(48, 92, 58), Mesh.rough(0.2, 2.2, seed + i))
 	end
-	local tones = { C(206, 40, 112), C(232, 70, 142), C(246, 112, 170), C(255, 164, 200), C(222, 52, 128) }
+	local tones = { C(236, 44, 130), C(250, 82, 156), C(255, 122, 180), C(255, 168, 206), C(244, 60, 146) }
 	for i, l in lumps do
-		for k = 1, 30 do
+		for k = 1, 58 do
 			-- Even spread over the lump, leaving gaps of green near the ground.
-			local y = 1 - (k - 0.5) / 30 * 1.5
+			local y = 1 - (k - 0.5) / 58 * 1.62
 			local a = k * 2.39996 + i
 			local ring = math.sqrt(math.max(0, 1 - y * y))
 			local dir = V3(math.cos(a) * ring, y, math.sin(a) * ring)
-			if rng:NextNumber() < 0.86 then
-				local col = tones[rng:NextInteger(1, 5)]
-				if i % 2 == 0 then
+			if rng:NextNumber() < 0.92 then
+				local leafy = rng:NextNumber() < 0.16
+				local col = if leafy
+					then C(74, 132, 66):Lerp(C(140, 178, 84), rng:NextNumber())
+					else tones[rng:NextInteger(1, 5)]
+				if i % 2 == 0 and not leafy then
 					col = col:Lerp(C(255, 150, 120), 0.18)
 				end
 				local at = cf
 					* CFrame.lookAt(l.at + dir * l.r * (0.94 + rng:NextNumber() * 0.16), l.at + dir * l.r * 2)
 					* CFrame.Angles(0, 0, rng:NextNumber() * 6)
-				local w = s * (0.13 + rng:NextNumber() * 0.06)
+				local w = s * (0.085 + rng:NextNumber() * 0.05)
 				for q = 0, 2 do
 					local leaf = at * CFrame.Angles(0, 0, q * 2.094) * CFrame.Angles(0.5 + rng:NextNumber() * 0.4, 0, 0)
-					local deep, tip = col:Lerp(C(120, 10, 80), 0.35), col:Lerp(C(255, 235, 240), 0.14)
+					local deep, tip =
+						col:Lerp(if leafy then C(30, 70, 40) else C(170, 16, 104), 0.35),
+						col:Lerp(C(255, 235, 240), 0.14)
 					local p1 = b:vert(leaf.Position, deep)
 					local p2 = b:vert(leaf * V3(w * 0.62, w * 0.72, -w * 0.2), col)
 					local p3 = b:vert(leaf * V3(0, w * 1.55, 0), tip)
@@ -319,6 +324,81 @@ function Shapes.blossom(b: Builder, cf: CFrame, s: number, seed: number)
 					b:tri(p1, p4, p3)
 				end
 			end
+		end
+	end
+end
+
+-- The plaza's centrepiece: thousands of cut stones set in rings, a sun and the six elements in enamel.
+function Shapes.mosaic(b: Builder, elements: { Color3 }, radius: number)
+	local rng = Random.new(11)
+	local cobalt, sky, gold, ochre = C(34, 80, 166), C(126, 184, 222), C(232, 184, 82), C(214, 142, 60)
+	local pale, cream = C(246, 240, 226), C(232, 220, 196)
+	local function pick(r: number, a: number): Color3
+		if r < 1.3 then
+			return cobalt
+		elseif r < 2.9 then
+			return gold
+		end
+		if r < 11.4 then
+			local step = math.pi / 5
+			local k = math.floor(a / step + 0.5)
+			local off = math.abs(a - k * step)
+			local w = math.sin(math.clamp((r - 1.6) / 9.6, 0, 1) * math.pi) * (if k % 2 == 0 then 0.25 else 0.17)
+			if off < w then
+				return if k % 2 == 0 then gold:Lerp(ochre, (r - 3) / 9) else sky
+			elseif off < w + 0.9 / r then
+				return cobalt
+			end
+			return pale
+		elseif r < 12.4 then
+			return cobalt
+		elseif r < 12.9 then
+			return gold
+		elseif r > radius - 1.5 then
+			return if math.floor(a * 24 / math.pi) % 4 == 0 then gold else cobalt
+		elseif r > radius - 2.1 then
+			return cream
+		end
+		local step = math.pi * 2 / #elements
+		local k = math.floor(a / step + 0.5)
+		local mid = (12.9 + radius - 2.1) / 2
+		local d = (V2(math.cos(a), math.sin(a)) * r - V2(math.cos(k * step), math.sin(k * step)) * mid).Magnitude
+		if d < 1.9 then
+			return elements[k % #elements + 1]:Lerp(pale, if d < 0.8 then 0.55 else 0)
+		elseif d < 2.7 then
+			return cobalt
+		end
+		-- Waves run between the medallions.
+		return if math.sin(a * 36 + r * 2.2) > 0.25 then sky else pale
+	end
+	-- Mortar bed, just under the stones.
+	local hub = b:vert(V3(0, -0.02, 0), C(176, 166, 150))
+	local rim = {}
+	for i = 1, 60 do
+		local a = i / 60 * 2 * math.pi
+		rim[i] = b:vert(V3(math.cos(a) * radius, -0.02, math.sin(a) * radius), C(176, 166, 150))
+	end
+	for i = 1, 60 do
+		b:tri(hub, rim[i % 60 + 1], rim[i])
+	end
+	local size = 0.62
+	for row = 0, math.floor(radius / size) - 1 do
+		local r0, r1 = row * size + 0.04, (row + 1) * size - 0.03
+		local r = (r0 + r1) / 2
+		local count = math.max(6, math.floor(2 * math.pi * r / (size * 1.12)))
+		local shift = rng:NextNumber()
+		local gap = 0.035 / r
+		for k = 1, count do
+			local a0, a1 = (k + shift) / count * 2 * math.pi + gap, (k + 1 + shift) / count * 2 * math.pi - gap
+			local col = pick(r, ((a0 + a1) / 2) % (2 * math.pi))
+			local j = rng:NextNumber(-0.07, 0.05)
+			col = if j < 0 then col:Lerp(C(40, 40, 70), -j) else col:Lerp(C(255, 255, 255), j * 2)
+			b:quad(
+				b:vert(V3(math.cos(a1) * r0, 0, math.sin(a1) * r0), col),
+				b:vert(V3(math.cos(a1) * r1, 0, math.sin(a1) * r1), col),
+				b:vert(V3(math.cos(a0) * r1, 0, math.sin(a0) * r1), col),
+				b:vert(V3(math.cos(a0) * r0, 0, math.sin(a0) * r0), col)
+			)
 		end
 	end
 end

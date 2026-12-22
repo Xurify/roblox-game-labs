@@ -160,7 +160,7 @@ local function behindPlayer(): CFrame?
 		local look = root.CFrame.LookVector
 		look = Vector3.new(look.X, 0, look.Z)
 		look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0.64, 0, 0.77)
-		local head = root.Position + Vector3.new(0, 1.8, 0)
+		local head = root.Position + Vector3.new(0, 3.3, 0)
 		return CFrame.lookAt(head - look * 11.6 + Vector3.new(0, 6, 0), head)
 	end
 	return nil

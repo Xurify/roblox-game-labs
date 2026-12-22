@@ -121,6 +121,18 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 	end
 end)
 
+-- The view rides above the hat, so what the player aims at is never behind it.
+local function raise(char: Model)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if hum and hum:IsA("Humanoid") then
+		hum.CameraOffset = Vector3.new(0, 1.7, 0)
+	end
+end
+LocalPlayer.CharacterAdded:Connect(raise)
+if LocalPlayer.Character then
+	task.spawn(raise, LocalPlayer.Character)
+end
+
 Title.show()
 -- The three sculpting jobs share the frame budget; the name fills in as they finish.
 local parts = { 0, 0, 0, 0 }

@@ -35,7 +35,7 @@ function Art.element(name: string?): Color3
 	return Art.Element[name or ""] or Art.Porcelain
 end
 
-local floor, abs, sqrt, sin, cos, min, max = math.floor, math.abs, math.sqrt, math.sin, math.cos, math.min, math.max
+local floor, abs, sqrt, cos, min, max = math.floor, math.abs, math.sqrt, math.cos, math.min, math.max
 
 local function mix(a: number, b: number, t: number): number
 	return a + (b - a) * t
@@ -164,57 +164,6 @@ function Art.azulejo(): Content?
 		r = mix(r, 0.62, grout * 0.75)
 		g = mix(g, 0.6, grout * 0.75)
 		b = mix(b, 0.56, grout * 0.75)
-		return r, g, b, 1
-	end)
-end
-
--- The orrery inlaid at the heart of the plaza: rings, rays and six element suns.
-function Art.medallion(): Content?
-	local els = { "Fire", "Storm", "Wind", "Frost", "Toxic", "Stone" }
-	return paint(512, 512, function(px, py)
-		-- wrapped by half a tile because the disc is centred on the UV origin
-		local x, y = (px + 256) % 512, (py + 256) % 512
-		local u, v = (x - 256) / 256, (y - 256) / 256
-		local rad = sqrt(u * u + v * v)
-		local ang = math.atan2(v, u)
-		local n = Paint.fbm(x / 40, y / 40, 5, 3) - 0.5
-		local r: number, g: number, b: number = 0.9 + n * 0.08, 0.87 + n * 0.08, 0.8 + n * 0.06
-		local ink, gold = 0, 0
-		local function ring(at: number, w: number): number
-			return step(at - w - 0.006, at - w, rad) - step(at + w, at + w + 0.006, rad)
-		end
-		ink = max(ink, ring(0.93, 0.035), ring(0.5, 0.012), ring(0.3, 0.01))
-		gold = max(gold, ring(0.86, 0.012), ring(0.985, 0.012))
-		-- sixteen-point star
-		local a16 = abs(((ang / (math.pi / 8)) % 1) - 0.5) * 2
-		local reach = 0.3 + 0.42 * a16 ^ 1.6
-		if rad > 0.3 and rad < reach + 0.05 then
-			ink = max(ink, 1 - step(reach - 0.01, reach, rad))
-		end
-		if rad < 0.27 then
-			local s = 0.13 + 0.12 * abs(cos(ang * 4)) ^ 2
-			gold = max(gold, 1 - step(s - 0.01, s, rad))
-		end
-		local w = 0.8 + n * 0.6
-		r = mix(r, 0.13, ink * w)
-		g = mix(g, 0.31, ink * w)
-		b = mix(b, 0.64, ink * w)
-		r = mix(r, 0.87, gold * 0.9)
-		g = mix(g, 0.66, gold * 0.9)
-		b = mix(b, 0.28, gold * 0.9)
-		for i, e in els do
-			local a = i / 6 * math.pi * 2
-			local d = sqrt((u - cos(a) * 0.68) ^ 2 + (v - sin(a) * 0.68) ^ 2)
-			local c = Art.Element[e]
-			local k = 1 - step(0.085, 0.095, d)
-			local o = (1 - step(0.115, 0.125, d)) * (1 - k)
-			r = mix(r, c.R * 0.9, k)
-			g = mix(g, c.G * 0.9, k)
-			b = mix(b, c.B * 0.9, k)
-			r = mix(r, 0.12, o)
-			g = mix(g, 0.28, o)
-			b = mix(b, 0.6, o)
-		end
 		return r, g, b, 1
 	end)
 end
