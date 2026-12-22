@@ -228,6 +228,97 @@ function Life.start(t: { [string]: MeshPart })
 		end
 	end
 
+	-- out at sea a pack train crosses the dunes near whoever is looking, always a few hundred studs off
+	if beetleA and beetleB and legsT then
+		local k = 2.6
+		local train: { { shell: MeshPart, legs: MeshPart } } = {}
+		for i = 1, 6 do
+			table.insert(train, {
+				shell = Mesh.place(if i % 2 == 0 then beetleA else beetleB, CFrame.identity, folder, k),
+				legs = Mesh.place(legsT, CFrame.identity, folder, k),
+			})
+		end
+		local so, lo = offsetOf(beetleA, k), offsetOf(legsT, k)
+		local lead, dir = V(0, -500, 0), V(0, 0, 1)
+		table.insert(movers, function(now: number, dt: number)
+			local cam = workspace.CurrentCamera
+			local eye = if cam then cam.CFrame.Position else Vector3.zero
+			if eye.X < 1500 then
+				return
+			end
+			if ((lead - eye) * V(1, 0, 1)).Magnitude > 560 then
+				local a = now * 1.7
+				local out = V(math.cos(a), 0, math.sin(a))
+				dir = V(-out.Z, 0, out.X)
+				lead = V(eye.X, 0, eye.Z) + out * 230 - dir * 330
+			end
+			lead += dir * dt * 11
+			for i, b in train do
+				local p = lead - dir * ((i - 1) * 24)
+				local side = V(-dir.Z, 0, dir.X) * math.sin((p.X + p.Z) * 0.02) * 10
+				local q = p + dir * 3
+				local y, y2 = (Dunes.height(p.X + side.X, p.Z + side.Z)), (Dunes.height(q.X + side.X, q.Z + side.Z))
+				local cf = CFrame.lookAt(V(p.X, y, p.Z) + side, V(q.X, y2, q.Z) + side)
+				local gait = now * 7 + i
+				b.shell.CFrame = cf
+					* CFrame.new(0, math.abs(math.sin(gait)) * 0.6, 0)
+					* CFrame.Angles(math.sin(gait) * 0.05, 0, math.cos(gait) * 0.06)
+					* CFrame.new(so)
+				b.legs.CFrame = cf * CFrame.Angles(0, math.sin(gait) * 0.16, 0) * CFrame.new(lo)
+			end
+		end)
+	end
+
+	-- dust devils: two thin columns that wander the open sand
+	for i = 1, 2 do
+		local foot = Instance.new("Part")
+		foot.Anchored = true
+		foot.CanCollide = false
+		foot.CanQuery = false
+		foot.CanTouch = false
+		foot.Transparency = 1
+		foot.Size = V(5, 1, 5)
+		foot.Position = V(0, -500, 0)
+		foot.Parent = folder
+		local d = Instance.new("ParticleEmitter")
+		d.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		d.Color = ColorSequence.new(C(255, 206, 156), C(236, 150, 116))
+		d.LightInfluence = 0
+		d.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 3),
+			NumberSequenceKeypoint.new(0.6, 8),
+			NumberSequenceKeypoint.new(1, 17),
+		})
+		d.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.55),
+			NumberSequenceKeypoint.new(0.6, 0.6),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		d.Lifetime = NumberRange.new(3, 3.6)
+		d.Rate = 16
+		d.Speed = NumberRange.new(17, 21)
+		d.SpreadAngle = Vector2.new(4, 4)
+		d.RotSpeed = NumberRange.new(160, 240)
+		d.Rotation = NumberRange.new(0, 360)
+		d.Parent = foot
+		local at = V(0, -500, 0)
+		table.insert(movers, function(now: number, dt: number)
+			local cam = workspace.CurrentCamera
+			local eye = if cam then cam.CFrame.Position else Vector3.zero
+			d.Enabled = eye.X > 1500
+			if not d.Enabled then
+				return
+			end
+			if ((at - eye) * V(1, 0, 1)).Magnitude > 460 then
+				local a = now * 2.3 + i * 2.6
+				at = V(eye.X + math.cos(a) * 300, 0, eye.Z + math.sin(a) * 300)
+			end
+			local w = now * 0.21 + i * 2
+			at += V(math.cos(w), 0, math.sin(w * 1.3)) * dt * 13
+			foot.CFrame = CFrame.new(at.X, (Dunes.height(at.X, at.Z)) + 1, at.Z)
+		end)
+	end
+
 	-- wind: low ribbons of sand sliding over the crests around the camera
 	local wind = Instance.new("Part")
 	wind.Anchored = true

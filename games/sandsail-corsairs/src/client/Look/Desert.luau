@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Hulls = require(script.Parent.Hulls)
 local Ink = require(script.Parent.Ink)
 local Dunes = require(ReplicatedStorage.Shared.Sim.Dunes)
 
@@ -76,8 +77,8 @@ local function buildTile(ci: number, ki: number, mood: Mood): MeshPart?
 	for k = ki * ROWS, ki * ROWS + ROWS - 1 do
 		local rows: { { number } } = {}
 		for r, t in TS do
-			local row = {}
 			Mesh.breathe()
+			local row = {}
 			for s = 0, STEPS do
 				local c = ci * LEN + s / STEPS * LEN
 				local a, e = Dunes.crest(k, c), Dunes.crest(k + 1, c)
@@ -112,10 +113,10 @@ local function buildTile(ci: number, ki: number, mood: Mood): MeshPart?
 			local t, r, kind = line[1], line[2], line[3]
 			local prev: { number }? = nil
 			for s = 0, STEPS * 2 do
-				local c = ci * LEN + s / (STEPS * 2) * LEN
 				if s % 16 == 0 then
 					Mesh.breathe()
 				end
+				local c = ci * LEN + s / (STEPS * 2) * LEN
 				local n = math.noise(c / 90, k * 1.7 + kind * 9, 2)
 				local wd = r * (0.55 + n * 1.5)
 				if kind > 1 and n < 0.08 then
@@ -317,8 +318,83 @@ local function spire(): MeshPart?
 	return Ink.done(b, { line = 0.45, smooth = 26, name = "Spire" })
 end
 
+-- A signal mast somebody planted long ago: it leans, and its pennants still fly.
+local function signal(): MeshPart?
+	local b = Mesh.new()
+	Ink.pole(b, V(0, -6, 0), V(0, 44, 0), 1.25, 0.55, K.woodPale, 8)
+	Ink.pole(b, V(-9, 33, 0), V(9, 33, 0), 0.5, 0.5, K.woodDark, 7)
+	b:lathe({ Vector2.new(0, 47), Vector2.new(1.5, 45.4), Vector2.new(0, 43.6) }, 8, nil, K.brass)
+	for i, f in { { 40, 15, K.coral }, { 33.5, 12, K.saffron }, { 27, 9, K.teal } } do
+		local y, l, col = f[1] :: number, f[2] :: number, f[3] :: Color3
+		b:extrude({
+			Vector2.new(0, y - 2.7),
+			Vector2.new(l, y - 1.6 + i * 0.3),
+			Vector2.new(l * 0.8, y),
+			Vector2.new(l, y + 1.8),
+			Vector2.new(0, y + 2.7),
+		}, 0.5, 0.1, nil, col)
+	end
+	for _, side in { -1, 1 } do
+		Ink.bunting(b, V(0, 41, 0), V(side * 24, 1, 13), 1.5, 7, 3, { K.cream, K.coral, K.sky })
+		b:blob(V(5, 4, 5), 1, CFrame.new(side * 24, 0, 13), K.stoneShade, Mesh.rough(0.2, 1.3, side))
+	end
+	b:blob(V(12, 6, 11), 2, CFrame.new(0, -1, 0), K.stone, Mesh.rough(0.22, 1.2, 4))
+	return Ink.done(b, { line = 0.3, smooth = 34, name = "SignalMast" })
+end
+
+-- What still stands on a buried ship: a snapped mast with a rag of sail.
+local function stump(): MeshPart?
+	local b = Mesh.new()
+	Ink.pole(b, V(0, -2, 0), V(0, 24, 0), 1, 0.7, K.wood, 8)
+	Ink.pole(b, V(-10, 17, -0.8), V(10, 19, -0.8), 0.4, 0.4, K.woodDark, 7)
+	b:lathe({ Vector2.new(0.75, 23.4), Vector2.new(0.2, 26.5) }, 6, nil, K.woodPale)
+	Ink.awning(b, V(-9, 17, -1), V(4, 18.3, -1), V(1, 6, 1.6), V(-8, 9, 1.6), -1.2, 5, K.cream, K.coral, 1.4)
+	return Ink.done(b, { line = 0.2, smooth = 34, name = "Stump" })
+end
+
+-- Five palms leaning over a pool.
+local function palms(): MeshPart?
+	local b = Mesh.new()
+	b:lathe(
+		{ Vector2.new(25, -9), Vector2.new(27, 0.7), Vector2.new(20, 1.5), Vector2.new(18.5, 0.5) },
+		20,
+		CFrame.identity,
+		{ K.leafDark, K.leaf, K.leaf, K.stoneShade }
+	)
+	b:lathe({ Vector2.new(19, 0.3), Vector2.new(19, 0.8), Vector2.new(0, 0.8) }, 20, nil, C(70, 206, 208))
+	for i, p in { { 0.3, 20, 1 }, { 1.5, 26, 0.8 }, { 2.7, 17, 1.1 }, { 4.1, 23, 0.9 }, { 5.3, 15, 1 } } do
+		local a, h, lean = p[1], p[2], p[3]
+		local out = V(math.cos(a), 0, math.sin(a))
+		local foot = out * 21
+		local top = foot + out * (5 * lean) + V(0, h, 0)
+		b:tube(Mesh.curve({ foot, foot + out * lean + V(0, h * 0.5, 0), top }, 4), function(t: number)
+			return 1.15 - 0.5 * t
+		end, 7, K.woodPale)
+		for q = 1, 7 do
+			local fa = q / 7 * math.pi * 2 + i
+			local o = V(math.cos(fa), 0, math.sin(fa))
+			local side = V(-o.Z, 0, o.X)
+			local w = 1.5
+			local rows: { { Vector3 } } = {}
+			for s = 0, 4 do
+				local t = s / 4
+				local c = top + o * (11 * t) + V(0, 3.4 * t - 8.5 * t * t, 0)
+				local hw = w * math.sin(math.pi * math.clamp(t * 0.85 + 0.14, 0, 1)) + 0.06
+				table.insert(rows, { c + V(0, 0.25, 0), c + side * hw, c - V(0, 0.2, 0), c - side * hw })
+			end
+			b:loft(rows, if q % 2 == 0 then K.leaf else K.leafDark)
+		end
+		b:blob(V(2.6, 2, 2.6), 1, CFrame.new(top - V(0, 0.8, 0)), K.saffron)
+	end
+	return Ink.done(b, { line = 0.2, smooth = 40, name = "Oasis", low = 0.88 })
+end
+
 function Desert.jobs(): { [string]: () -> MeshPart? }
 	return {
+		signal = signal,
+		stump = stump,
+		palms = palms,
+		hulk = Hulls.hull("corsair"),
 		mesa1 = mesa(1.3, 62, 120),
 		mesa2 = mesa(6.1, 40, 150),
 		mesa3 = mesa(11.7, 96, 84),
@@ -481,6 +557,101 @@ local function buildCell(cx: number, cz: number)
 	cells[cx .. "," .. cz] = model
 end
 
+-- Landmarks: one on every 300-stud square, so there is always something near to steer for. The kind steps
+-- through the list along both axes: neighbours never match.
+local MARK = 300
+local MARKS = { "signal", "hulk", "palms", "ribs", "signal", "arch", "hulk", "stones" }
+local marks: { [string]: Model } = {}
+
+local function buildMark(gx: number, gz: number)
+	local rng = Random.new(gx * 92821 + gz * 68917 + 5)
+	local model = Instance.new("Model")
+	model.Name = "Landmark"
+	marks[gx .. "," .. gz] = model
+	local x = (gx + 0.5) * MARK + rng:NextNumber(-65, 65)
+	local z = (gz + 0.5) * MARK + rng:NextNumber(-65, 65)
+	local kind = MARKS[(gx * 3 + gz * 5) % #MARKS + 1]
+	if not clear(x, z) then
+		return
+	end
+	local mood = Desert.moods[Desert.regionAt(x)]
+	local yaw = rng:NextNumber(0, 6.28)
+	local function tilted(name: string, at: CFrame, scale: number, stands: boolean)
+		local t = Desert.t[name]
+		if t then
+			local p = Mesh.place(t, at, model, scale)
+			if stands then
+				tall[p] = 14
+			end
+		end
+	end
+	local ground = CFrame.new(x, (Dunes.height(x, z)), z) * CFrame.Angles(0, yaw, 0)
+	if kind == "signal" then
+		local lean = CFrame.Angles(rng:NextNumber(0.1, 0.22), 0, rng:NextNumber(-0.16, 0.16))
+		tilted("signal", ground * lean, rng:NextNumber(0.9, 1.6), true)
+	elseif kind == "hulk" then
+		local k = rng:NextNumber(1, 1.7)
+		local at = ground * CFrame.new(0, -2.2 * k, 0) * CFrame.Angles(rng:NextNumber(0.2, 0.32), 0, 0.42)
+		tilted("hulk", at, k, false)
+		tilted("stump", at * CFrame.new(0, 0.5, -3 * k), k, true)
+		Desert.put("rock2", x + 24 * k, z + 10, yaw, 0.8, model, mood.rock, 1)
+	elseif kind == "palms" then
+		-- water lies in a hollow: take the lowest sand nearby
+		local bx, bz, low = x, z, math.huge
+		for i = 0, 15 do
+			local a, r = i * 2.4, 6 + i * 4.4
+			local px, pz = x + math.cos(a) * r, z + math.sin(a) * r
+			local h = (Dunes.height(px, pz))
+			if h < low then
+				bx, bz, low = px, pz, h
+			end
+		end
+		Desert.put("palms", bx, bz, yaw, rng:NextNumber(0.9, 1.3), model, nil, -1)
+	elseif kind == "ribs" then
+		Desert.put("ribs", x, z, yaw, rng:NextNumber(0.5, 1), model, nil, 3)
+	elseif kind == "arch" then
+		Desert.put("arch", x, z, yaw, rng:NextNumber(0.45, 0.75), model, mood.rock2, 6)
+	else
+		for i = 1, 3 do
+			local a = yaw + i * 2.1
+			local r = 16 + i * 5
+			local p =
+				Desert.put("spire", x + math.cos(a) * r, z + math.sin(a) * r, a, 0.62 - i * 0.12, model, mood.rock, 2)
+			if p then
+				p.CastShadow = true
+			end
+		end
+	end
+	model.Parent = folder
+end
+
+local function sweepMarks(pos: Vector3, limit: number)
+	local x0, z0 = math.floor(pos.X / MARK), math.floor(pos.Z / MARK)
+	local made = 0
+	for ring = 0, 3 do
+		for i = -ring, ring do
+			for j = -ring, ring do
+				if
+					made < limit
+					and math.max(math.abs(i), math.abs(j)) == ring
+					and not marks[(x0 + i) .. "," .. (z0 + j)]
+				then
+					made += 1
+					buildMark(x0 + i, z0 + j)
+				end
+			end
+		end
+	end
+	for key, model in marks do
+		local at = string.split(key, ",")
+		if math.max(math.abs(tonumber(at[1]) :: number - x0), math.abs(tonumber(at[2]) :: number - z0)) > 5 then
+			model:Destroy()
+			marks[key] = nil
+			break
+		end
+	end
+end
+
 -- Streaming ----------------------------------------------------------------------------------------
 local TILE_R, CELL_R = 1500, 2300
 local pending = 0
@@ -490,6 +661,7 @@ local function sweep(pos: Vector3, limit: number)
 	local span = ROWS * Dunes.SPACING
 	local ci0, ki0 = math.floor(c / LEN), math.floor(w / span)
 	local want: { { number } } = {}
+	local bare = false
 	local r = math.ceil(TILE_R / LEN)
 	for i = -r, r do
 		for j = -r, r do
@@ -507,6 +679,8 @@ local function sweep(pos: Vector3, limit: number)
 	table.sort(want, function(a: { number }, b: { number }): boolean
 		return a[1] < b[1]
 	end)
+	-- ground missing right under the camera (a jump to another sea) outranks a smooth frame
+	Mesh.budget = if bare then 0.022 else 0.004
 	for i = 1, math.min(limit - pending, #want) do
 		local ci, ki = want[i][2], want[i][3]
 		local key = ci .. "," .. ki
@@ -528,6 +702,7 @@ local function sweep(pos: Vector3, limit: number)
 			end
 		end)
 	end
+	local dropped = 0
 	for key, part in tiles do
 		if typeof(part) == "Instance" then
 			local d =
@@ -541,6 +716,7 @@ local function sweep(pos: Vector3, limit: number)
 	end
 	local x0, z0 = math.floor(pos.X / CELL), math.floor(pos.Z / CELL)
 	local cr = math.ceil(CELL_R / CELL)
+	-- nearest first, one per pass once the game runs: a cell is about fifteen clones
 	local made = 0
 	for ring = 0, cr do
 		for i = -ring, ring do
@@ -556,6 +732,7 @@ local function sweep(pos: Vector3, limit: number)
 			end
 		end
 	end
+	local swept = 0
 	for key, model in cells do
 		local parts = string.split(key, ",")
 		local dx, dz = tonumber(parts[1]) :: number - x0, tonumber(parts[2]) :: number - z0
@@ -574,6 +751,7 @@ function Desert.start(templates: { [string]: MeshPart })
 	folder.Parent = workspace
 	local focus = V(150, 0, 0)
 	sweep(focus, 14)
+	sweepMarks(focus, 49)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
@@ -584,6 +762,7 @@ function Desert.start(templates: { [string]: MeshPart })
 		local cam = workspace.CurrentCamera
 		if cam then
 			sweep(cam.CFrame.Position, 5)
+			sweepMarks(cam.CFrame.Position, 2)
 		end
 	end)
 end
@@ -600,9 +779,3 @@ function Desert.ready(pos: Vector3): boolean
 end
 
 return Desert
-	local bare = false
-	-- ground missing right under the camera (a jump to another sea) outranks a smooth frame
-	Mesh.budget = if bare then 0.022 else 0.004
-	local dropped = 0
-	-- nearest first, one per pass once the game runs: a cell is about fifteen clones
-	local swept = 0
