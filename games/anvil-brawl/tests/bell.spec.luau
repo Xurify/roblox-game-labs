@@ -77,17 +77,33 @@ return function(t, _ctx)
 		t.eq(m.name, "Friend", "the nearest one wins")
 	end)
 
-	t.test("no weapon a week-one player can build rings the bell", function()
-		local rng = Rng.new(5)
-		local _, allowed = Progression.unlocked(8, 7, Config)
-		local budget = Progression.budget(8, Config)
-		for _ = 1, 1500 do
-			local bp = Blueprint.random(rng, Config, "structural", 12, allowed)
-			if Blueprint.validate(bp, budget, Config).ok then
-				t.ok(Bell.height(Blueprint.stats(bp, Config), 1, Config) < Config.Bell.Top, "bell stays a goal")
+	t.test(
+		"the bell is earned: your first two weapons fall short, the plaque's own advice rings it in one session",
+		function()
+			local top = Config.Bell.Top
+			t.ok(Bell.height(statsOf(stick), 1, Config) < top * 0.5, "scrap stick stays low")
+			t.ok(Bell.height(statsOf(rocket), 1, Config) < top * 0.9, "the taught hammer falls short")
+			-- level 3 on day 1: take whatever single swap the plaque names, three times at most
+			local set, allowed = Progression.unlocked(3, 1, Config)
+			local budget = Progression.budget(3, Config)
+			local function fits(parts): boolean
+				return Blueprint.validate({ parts = parts }, budget, Config, set).ok
 			end
+			local parts = table.clone(rocket)
+			for _ = 1, 3 do
+				local weak = Bell.truth(parts, 1, statsOf, fits, allowed, Config).weak
+				if weak then
+					for i, p in parts do
+						if p.x == weak.x and p.y == weak.y then
+							parts[i] = { p = weak.better, x = p.x, y = p.y }
+						end
+					end
+				end
+			end
+			t.ok(Bell.height(statsOf(parts), 1, Config) >= top, "a well timed swing rings it")
+			t.ok(Bell.height(statsOf(parts), 0.5, Config) < top, "a sloppy one does not")
 		end
-	end)
+	)
 
 	t.test("coming back: renters are named, add up, and nothing happened stays silent", function()
 		local st = statsOf(rocket)

@@ -400,6 +400,9 @@ local function objective(s: any): (string, string, string?)
 	if (s.duelWins or 0) == 0 then
 		return "Win your first duel", "sword", "portal_duel"
 	end
+	if s.day <= 3 and s.bell and s.bell.best < Config.Bell.Top then
+		return string.format("Ring the Big Bell: %d m", Config.Bell.Top), "hammer-code", "bell"
+	end
 	if s.smelt == nil then
 		for _, n in s.ores or {} do
 			if n > 0 then

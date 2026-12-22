@@ -239,7 +239,9 @@ local function plaque(r: any)
 		})
 	end
 	local verdict
-	if r.first then
+	if t.h >= Config.Bell.Top and r.before < Config.Bell.Top then
+		verdict = "You rang the Big Bell!"
+	elseif r.first then
 		verdict = "Your first mark is on the slate"
 	elseif r.isBest then
 		verdict = string.format("New best, %.1f m higher", r.diff)
