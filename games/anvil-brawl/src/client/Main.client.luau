@@ -16,6 +16,7 @@ local Forge = require(script.Parent.Forge)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Input = require(script.Parent.Input)
+local Look = require(script.Parent.Look)
 local Menus = require(script.Parent.Menus)
 local Net = require(script.Parent.Net)
 local Prompts = require(script.Parent.Prompts)
@@ -82,6 +83,7 @@ for _, entry in
 		{ "Menus", Menus.start },
 		{ "Prompts", Prompts.start },
 		{ "TesterPanel", TesterPanel.start },
+		{ "Look", Look.start },
 		{ "Input", Input.start },
 		{ "Net", Net.start },
 	}

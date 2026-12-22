@@ -30,7 +30,7 @@ Creatures.slow = 1 -- time scale for everyone's animation (slow motion on a big 
 local jobs: { [string]: () -> MeshPart? } = {}
 
 ---------------------------------------------------------------------------------------------------- slag imp
-local CRUST = rgb(96, 58, 66)
+local CRUST = rgb(112, 122, 160) -- cooled slag: slate blue, so imps stand out against the hot floor
 jobs.imp_crust = function()
 	local b = Mesh.new()
 	b:blob(V3(3.3, 2.9, 3), 2, CF(0, -0.55, 0), CRUST, Mesh.rough(0.15, 1.7, 3))
@@ -38,9 +38,9 @@ jobs.imp_crust = function()
 		local path = Mesh.curve({ V3(s * 0.8, 0.55, -0.1), V3(s * 1.45, 1.2, -0.1), V3(s * 1.5, 2, 0.1) }, 4)
 		b:tube(path, function(t)
 			return 0.34 * (1 - t) + 0.05
-		end, 6, rgb(60, 36, 48))
+		end, 6, P.Bone)
 		b:blob(V3(0.34, 0.4, 0.3), 1, CF(s * 0.52, -0.2, -1.62), rgb(40, 14, 20)) -- pupils
-		b:box(V3(0.98, 0.26, 0.4), 0.08, CF(s * 0.62, 0.36, -1.36) * ANG(0, 0, s * 0.42), rgb(60, 36, 48)) -- brows
+		b:box(V3(0.98, 0.26, 0.4), 0.08, CF(s * 0.62, 0.36, -1.36) * ANG(0, 0, s * 0.42), rgb(58, 62, 96)) -- brows
 	end
 	for i = -2, 2 do -- teeth
 		b:lathe({ V2(0.15, 0), V2(0, 0.34) }, 4, CF(i * 0.31, -1.36 + math.abs(i) * 0.06, -1.42), P.Bone)
@@ -68,7 +68,7 @@ jobs.imp_hand = function()
 end
 jobs.imp_foot = function()
 	local b = Mesh.new()
-	b:blob(V3(0.95, 0.72, 1.3), 1, CF(0, 0.3, -0.16), rgb(66, 40, 52), Mesh.rough(0.1, 2, 5))
+	b:blob(V3(0.95, 0.72, 1.3), 1, CF(0, 0.3, -0.16), rgb(70, 76, 112), Mesh.rough(0.1, 2, 5))
 	b:shade({ low = 0.8 })
 	return b:build({ smooth = 30, material = Smooth })
 end
@@ -802,8 +802,9 @@ local function adopt(inst: Instance, keep: (any) -> any)
 		task.wait(0.05)
 	end
 	local model = inst :: Model
-	local root = model:FindFirstChild("HumanoidRootPart")
-	local hum = model:FindFirstChildOfClass("Humanoid")
+	-- A tag can reach the client before the children do.
+	local root = model:WaitForChild("HumanoidRootPart", 5)
+	local hum = model:WaitForChild("Humanoid", 5) :: Humanoid?
 	if not (root and root:IsA("BasePart") and hum) or not Creatures.ready then
 		return
 	end
@@ -897,6 +898,22 @@ function Creatures.nearest(at: Vector3, range: number): BasePart?
 	return best
 end
 
+-- Where the fight is: the average direction to every living foe, near ones counting most. Flat, in studs.
+function Creatures.crowdFrom(at: Vector3, range: number): Vector3?
+	local sum, weight = Vector3.zero, 0
+	for _, b in bodies do
+		if b.model:GetAttribute("Side") ~= "hero" and not b.model:GetAttribute("Dead") then
+			local off = (b.root.Position - at) * V3(1, 0, 1)
+			if off.Magnitude < range then
+				local w = 1 / (8 + off.Magnitude)
+				sum += off * w
+				weight += w
+			end
+		end
+	end
+	return if weight > 0 then sum / weight else nil
+end
+
 function Creatures.start()
 	local folder = Instance.new("Folder")
 	folder.Name = "Creatures"
@@ -972,7 +989,7 @@ function Creatures.start()
 		for _, b in bodies do
 			b.clock += step
 			local t = b.clock
-			if b.model:GetAttribute("Dead") or b.hum.Health <= 0 then
+			if b.model:GetAttribute("Dead") or (b.hum.Health <= 0 and os.clock() - b.born > 0.5) then
 				if next(b.bits) then
 					shatter(b)
 					if b.bar then

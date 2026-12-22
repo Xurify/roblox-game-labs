@@ -226,6 +226,8 @@ local Config = {
 	Enemies = {
 		golem = { name = "Scrap Golem", hp = 18, dmg = 5, speed = 11, scrap = 1, xp = 6, size = 1.0 },
 		imp = { name = "Ember Imp", hp = 10, dmg = 3, speed = 17, scrap = 1, xp = 4, size = 0.7 },
+		-- Swarm filler: one good swing sends a whole knot of them flying. Pays xp, not scrap.
+		scrapling = { name = "Cinderling", hp = 5, dmg = 2, speed = 15, scrap = 0, xp = 1, size = 0.5 },
 		brute = { name = "Bulwark", hp = 55, dmg = 9, speed = 8, scrap = 3, xp = 14, size = 1.4 },
 		dummy = { name = "Training Dummy", hp = 10, dmg = 0, speed = 0, scrap = 4, xp = 5, size = 1.0 },
 	} :: { [string]: any },
@@ -242,6 +244,10 @@ local Config = {
 		DeathLoss = 0.5,
 		SquadSize = 3,
 		SpawnGap = 0.6,
+		SwarmBase = 4,
+		SwarmMax = 8,
+		SwarmGap = 0.12,
+		MaxAlive = 13,
 		WalkSeconds = 2.0,
 	},
 	Bosses = {
@@ -300,7 +306,18 @@ local Config = {
 
 	Bots = {
 		Names = { "Rivet", "Ingot", "Sprocket", "Clank", "Bellows", "Tongs", "Slag", "Cinder", "Quench", "Flux" },
-		AllyDpsMult = 0.55,
+		AllyDpsMult = 0.4,
+		-- What bot allies carry in the Pit: small, readable shapes that leave the smith visible.
+		AllyBuilds = {
+			{ { p = "handle", x = 0, y = 0 }, { p = "handle", x = 0, y = 1 }, { p = "hammer", x = 0, y = 2 } },
+			{ { p = "handle", x = 0, y = 0 }, { p = "blade", x = 0, y = 1 }, { p = "blade", x = 0, y = 2 } },
+			{
+				{ p = "handle", x = 0, y = 0 },
+				{ p = "handle", x = 0, y = 1 },
+				{ p = "hammer", x = 0, y = 2 },
+				{ p = "rocket", x = -1, y = 2 },
+			},
+		},
 		RookieBudgetMult = 0.8,
 		RookieDuels = 5,
 		DuelWaitSeconds = 3,

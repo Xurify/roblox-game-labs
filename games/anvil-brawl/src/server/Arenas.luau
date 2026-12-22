@@ -35,6 +35,7 @@ local teles: { Tele } = {}
 local ENEMY_LOOK: { [string]: { color: Color3, horns: boolean, mat: Enum.Material } } = {
 	golem = { color = Color3.fromRGB(120, 110, 100), horns = false, mat = Enum.Material.Slate },
 	imp = { color = Color3.fromRGB(255, 110, 50), horns = true, mat = Enum.Material.SmoothPlastic },
+	scrapling = { color = Color3.fromRGB(255, 140, 60), horns = false, mat = Enum.Material.SmoothPlastic },
 	brute = { color = Color3.fromRGB(80, 86, 98), horns = true, mat = Enum.Material.DiamondPlate },
 	dummy = { color = Color3.fromRGB(196, 160, 110), horns = false, mat = Enum.Material.Wood },
 }
@@ -184,6 +185,7 @@ local function nextBotName(): string
 end
 
 -- A bot with its own budget-valid build, like a player would forge.
+local allyIx = 0
 local function botFighter(
 	level: number,
 	day: number,
@@ -198,6 +200,11 @@ local function botFighter(
 	budget = { weight = budget.weight * budgetMult, power = math.floor(budget.power * budgetMult) }
 	local _, allowed = Progression.unlocked(level, day, Config)
 	local bp = Blueprint.botBuild(botRng, Config, budget, allowed)
+	if role == "ally" then
+		allyIx += 1
+		local builds = Config.Bots.AllyBuilds
+		bp = { name = "Ally", parts = builds[(allyIx - 1) % #builds + 1] } :: any
+	end
 	local mats = { "iron", "copper", "iron" }
 	local material = mats[rng:NextInteger(1, #mats)]
 	local stats = Blueprint.stats(bp, Config, Ctx.Weapons.mods(material, "none"))
@@ -220,6 +227,9 @@ local function botFighter(
 	})
 	local weapon, grip = Ctx.Weapons.build(bp, { material = material, mutation = "none" })
 	if weapon and grip then
+		if role == "ally" then
+			weapon:ScaleTo(0.7) -- squadmates carry smaller builds, so your own weapon stays the biggest thing in the ring
+		end
 		Ctx.Weapons.attach(f.model, f.root, weapon, grip, nil)
 	end
 	return f
@@ -327,6 +337,13 @@ local function think(b: Brain, now: number)
 		return
 	end
 	local target, dist = nearestHostile(f)
+	if b.role == "ally" and target then
+		-- Squadmates fight at your side instead of racing off to empty the chutes before you arrive.
+		local buddy = nearestHuman(f)
+		if buddy and (target.root.Position - buddy.root.Position).Magnitude > 22 then
+			target, dist = nil, math.huge
+		end
+	end
 	local tele = if f.side ~= "mob" then inDanger(f) else nil
 	if f.kind == "boss" and target and now >= (f.data.nextSlam or 0) then
 		f.data.nextSlam = now + Config.BossReward.SlamEvery * rng:NextNumber(0.85, 1.15)
@@ -477,7 +494,7 @@ local function pitReward(scrap: number, xp: number, at: Vector3?)
 	local sm, xm = pitMult()
 	for _, p in members(pit.members) do
 		local s = ps(p)
-		local sc = math.max(1, math.floor(scrap * sm + 0.5))
+		local sc = if scrap > 0 then math.max(1, math.floor(scrap * sm + 0.5)) else 0
 		s.unbanked += sc
 		Ctx.Store.addXp(p, xp * xm)
 		if at then
@@ -506,7 +523,7 @@ local function fillSquad()
 	local want = math.max(0, Config.Waves.SquadSize - humans)
 	local lv, day = anchorLevel()
 	while #pit.bots < want do
-		local pos = Ctx.World.arenaPoint("pit", rng, 2) + Vector3.new(0, 0, 8)
+		local pos = Ctx.World.Arenas.pit.center + Vector3.new((if #pit.bots == 0 then -1 else 1) * 9, 0, 6)
 		table.insert(pit.bots, botFighter(lv, day, 1, pos, "hero", "pit", "ally", nil))
 	end
 	while #pit.bots > want do
@@ -518,6 +535,7 @@ local function fillSquad()
 	end
 end
 
+local chute = 1
 local function spawnMob(kind: string)
 	local humans = #members(pit.members)
 	local headcount = math.max(Config.Waves.SquadSize, humans)
@@ -525,7 +543,16 @@ local function spawnMob(kind: string)
 	local e = Combat.enemy(kind, pit.wave, Config)
 	local def = Config.Enemies[kind]
 	local look = ENEMY_LOOK[kind]
-	local pos = Ctx.World.arenaPoint("pit", rng, Ctx.World.Arenas.pit.radius - 14)
+	-- They tumble out of the two slag chutes under the great anvil, so a wave always arrives as a crowd you can
+	-- see coming. Later waves also climb in from the sides.
+	local a = Ctx.World.Arenas.pit
+	chute = -chute
+	local pos = a.center + Vector3.new(chute * 12 + rng:NextNumber(-3, 3), 8, -(a.radius - 8) + rng:NextNumber(-2, 3))
+	local fling = true
+	if pit.wave >= 4 and rng:NextNumber() < 0.3 then
+		pos = Ctx.World.arenaPoint("pit", rng, a.radius - 14)
+		fling = false
+	end
 	local f = npc({
 		kind = "mob",
 		name = def.name,
@@ -534,7 +561,7 @@ local function spawnMob(kind: string)
 		hp = e.hp,
 		speed = e.speed,
 		scale = e.size,
-		look = kind,
+		look = if kind == "scrapling" then "imp" else kind,
 		mat = look.mat,
 		side = "mob",
 		ctx = "pit",
@@ -547,6 +574,34 @@ local function spawnMob(kind: string)
 		end,
 	})
 	table.insert(pit.mobs, f)
+	if fling then
+		-- Spat out of the chute in a high arc that lands in front of a player: towards the middle of the ring
+		-- when they stand near its edge, otherwise on the anvil side.
+		local at = a.center
+		local people = members(pit.members)
+		local who = people[rng:NextInteger(1, math.max(1, #people))]
+		local hero = who and Ctx.Fighters.playerFighter(who)
+		if hero and not hero.dead then
+			at = hero.root.Position
+		end
+		local out = (at - a.center) * Vector3.new(1, 0, 1)
+		local dir = if out.Magnitude > 13 then -out.Unit else Vector3.new(0, 0, -1)
+		local to = at + CFrame.Angles(0, rng:NextNumber(-0.8, 0.8), 0) * dir * rng:NextNumber(10, 17)
+		to = Vector3.new(to.X, a.center.Y, to.Z)
+		local secs = 1.05
+		local d = to - pos
+		local v = Vector3.new(d.X / secs, d.Y / secs + workspace.Gravity * secs / 2, d.Z / secs)
+		f.stunUntil = os.clock() + secs
+		f.hum.PlatformStand = true
+		f.root.AssemblyLinearVelocity = v
+		task.delay(secs, function()
+			if f.root.Parent and not f.dead then
+				f.hum.PlatformStand = false
+				f.root.AssemblyAngularVelocity = Vector3.zero
+				f.root.CFrame = CFrame.new(f.root.Position) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+			end
+		end)
+	end
 end
 
 local function spawnPitBoss()
@@ -665,9 +720,10 @@ local function pitStep(now: number)
 				alive += 1
 			end
 		end
-		if #pit.queue > 0 and now >= pit.nextSpawn and alive < 9 then
-			spawnMob(table.remove(pit.queue, 1) :: string)
-			pit.nextSpawn = now + Config.Waves.SpawnGap
+		if #pit.queue > 0 and now >= pit.nextSpawn and alive < Config.Waves.MaxAlive then
+			local kind = table.remove(pit.queue, 1) :: string
+			spawnMob(kind)
+			pit.nextSpawn = now + (if kind == "scrapling" then Config.Waves.SwarmGap else Config.Waves.SpawnGap)
 		elseif #pit.queue == 0 and alive == 0 then
 			waveCleared(now)
 		end
@@ -679,7 +735,7 @@ local function enterPit(player: Player)
 	ps(player).unbanked = 0
 	local a = Ctx.World.Arenas.pit
 	-- Nobody walks into the Pit: the fairground throws you in. The client flies its own body along the arc.
-	local to = a.center + Vector3.new(rng:NextNumber(-4, 4), 0, a.radius - 20)
+	local to = a.center + Vector3.new(rng:NextNumber(-4, 4), 0, a.radius - 32)
 	Ctx.Net.push(player, "fling", { p = to, t = 1.05 })
 	task.delay(2.4, function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1180,6 +1236,17 @@ function Arenas.start()
 					if not ok then
 						warn("[Anvil Brawl] brain error: " .. tostring(err))
 						table.remove(brains, i)
+					end
+				end
+			end
+			-- The gap in the rail above the Pit is one big trigger: run at it, or get launched at it, and you drop in.
+			for _, p in Players:GetPlayers() do
+				local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") and ps(p).ctx == "hub" and (debounce[p] or 0) < now then
+					local at = root.Position
+					if at.Z < -14 and at.Z > -40 and math.abs(at.X) < 8 then
+						debounce[p] = now + 1.5
+						Arenas.enter(p, "pit")
 					end
 				end
 			end

@@ -466,7 +466,7 @@ local function arenas()
 		local hot = if id == "duel"
 			then Color3.fromRGB(40, 190, 170)
 			elseif id == "boss" then Color3.fromRGB(255, 62, 24)
-			else Color3.fromRGB(230, 104, 22)
+			else Color3.fromRGB(204, 86, 20)
 		table.insert(moats, neonDisc(a.center + V3(0, -0.36, 0), a.radius + 0.4, hot))
 		local n = if id == "duel" then 4 else 6
 		for i = 0, n - 1 do

@@ -407,6 +407,8 @@ local spinners: { [BasePart]: { weld: Weld, base: CFrame } } = {}
 local function dressPart(base: BasePart, look: Look, keep: (any) -> any, fresh: boolean)
 	local id = base.Name
 	base.Transparency = 1
+	local owner = base:FindFirstAncestorOfClass("Model")
+	local k = if owner then owner:GetScale() else 1
 	for _, d in base:GetChildren() do
 		if d:IsA("ParticleEmitter") then
 			d.Enabled = false
@@ -415,7 +417,7 @@ local function dressPart(base: BasePart, look: Look, keep: (any) -> any, fresh: 
 	for _, layer in LAYERS do
 		local t = T[id .. "_" .. layer]
 		if t then
-			local p: MeshPart = Mesh.attach(t, base, CFrame.identity, 1.12)
+			local p: MeshPart = Mesh.attach(t, base, CFrame.identity, 1.12 * k)
 			do
 				tint(p, layer, id, look)
 				p.CastShadow = layer ~= "hot"
@@ -438,8 +440,10 @@ local function dressPart(base: BasePart, look: Look, keep: (any) -> any, fresh: 
 		local dir = -w.C0.Position
 		if dir.Magnitude > 0.1 then
 			local axis = dir.Unit
-			local cf = if math.abs(axis.Y) > 0.9 then CF(axis * CELL / 2) else CF(axis * CELL / 2) * ANG(0, 0, pi / 2)
-			local c = Mesh.attach(col, base, cf, 1.12) :: any
+			local cf = if math.abs(axis.Y) > 0.9
+				then CF(axis * CELL * k / 2)
+				else CF(axis * CELL * k / 2) * ANG(0, 0, pi / 2)
+			local c = Mesh.attach(col, base, cf, 1.12 * k) :: any
 			if c then
 				keep(c)
 				c.Color = Color3.fromRGB(255, 190, 90)

@@ -39,7 +39,8 @@ local function pose(x: number, y: number, z: number, tilt: number, roll: number?
 		* ANG(rad(-tilt), 0, 0)
 		* ANG(0, rad(face or 90), 0)
 end
-local REST = pose(1.05, -0.05, -0.8, 14, -16)
+-- Carried over the right shoulder, so the head of the weapon always shows above the smith from behind.
+local REST = pose(1.0, 0.15, -0.75, -34, -20)
 local FLY = pose(0.5, 1.1, 0.2, -62, -8)
 local SLAM = pose(0.2, -0.7, -1.7, 116)
 

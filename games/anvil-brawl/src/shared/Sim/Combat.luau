@@ -13,7 +13,7 @@ function Combat.enemy(kind: string, wave: number, cfg: any): Enemy
 		hp = math.floor(def.hp * g),
 		dmg = math.floor(def.dmg * (1 + 0.08 * (wave - 1))),
 		speed = def.speed,
-		scrap = def.scrap + math.floor(wave / 12),
+		scrap = if def.scrap > 0 then def.scrap + math.floor(wave / 12) else 0,
 		xp = def.xp + math.floor(wave / 3),
 		size = def.size,
 	}
@@ -35,6 +35,13 @@ function Combat.wave(wave: number, headcount: number, cfg: any): { string }
 			table.insert(kinds, "imp")
 		else
 			table.insert(kinds, "golem")
+		end
+		-- The swarm runs in between the heavies, in knots of up to four.
+		if i <= 3 then
+			local swarm = math.min(w.SwarmMax, w.SwarmBase + wave)
+			for _ = 1, math.floor(swarm / math.min(3, n)) do
+				table.insert(kinds, "scrapling")
+			end
 		end
 	end
 	return kinds

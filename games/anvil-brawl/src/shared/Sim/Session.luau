@@ -139,7 +139,7 @@ function Session.playWaves(s: State, untilT: number, cfg: any, deps: Deps, fever
 		else
 			for _, kind in C.wave(s.wave, w.SquadSize, cfg) do
 				local e = C.enemy(kind, s.wave, cfg)
-				s.t += w.SpawnGap + e.hp / squadDps
+				s.t += (if kind == "scrapling" then w.SwarmGap else w.SpawnGap) + e.hp / squadDps
 				s.kills += 1
 				gain(s, e.scrap, e.xp, cfg, deps, mult)
 				beat(s, "reward", kind)
