@@ -61,6 +61,7 @@ Replay.init()
 Reveal.init(send)
 Coach.init()
 Lens.init()
+Fx.covered = Panels.isOpen
 Tester.init(send)
 
 local function flag(name: string): boolean
@@ -162,7 +163,10 @@ Hud.onPhase = function(phase: string)
 	if phase == "live" then
 		Sfx.play("onair")
 		local m = Hud.match()
-		Fx.wipe("ON AIR", `Episode {m.episode or 1}, {m.arena or "Sunset Backlot"}`, "microphone", 1.1)
+		-- a menu open on the way in closes first; one the player keeps reading (sitting out) stays clear of the banner
+		task.delay(if Panels.isOpen() then 0.35 else 0, function()
+			Fx.wipe("ON AIR", `Episode {m.episode or 1}, {m.arena or "Sunset Backlot"}`, "microphone", 1.1)
+		end)
 	else
 		Sound.heat(0)
 	end
@@ -311,6 +315,7 @@ local on: { [string]: (any) -> () } = {
 		if typeof(d.pos) == "Vector3" then
 			Fx.loot(d)
 			Sfx.play("trunk", { at = d.pos })
+			task.delay(0.16, Sfx.play, "reward", nil)
 			Sound.answer({ 0, 2, 4 })
 		end
 	end,

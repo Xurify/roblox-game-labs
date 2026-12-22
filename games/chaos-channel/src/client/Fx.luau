@@ -272,7 +272,11 @@ local function wipe(title: string, sub: string, icon: string, hold: number)
 	host:Destroy()
 	wiping = false
 end
+Fx.covered = nil :: (() -> boolean)? -- true while a menu is open: a banner never lands on top of it
 Fx.wipe = function(title: string, sub: string?, icon: string?, hold: number?)
+	if Fx.covered and Fx.covered() then
+		return
+	end
 	task.spawn(wipe, title, sub or "", icon or "star", hold or 1.3)
 end
 

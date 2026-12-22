@@ -64,7 +64,34 @@ recipe("press", {
 	{ s = "thud", pitch = 2.2, vol = 0.24, at = 0.01 },
 	{ s = "tone", semi = 5, hold = 0.06, a = 0.005, r = 0.04, vol = 0.12, drive = 0.4 },
 }, { jitter = 0.04 })
-recipe("hover", { { s = "step", pitch = 2.6, vol = 0.08 } }, { gap = 0.05, jitter = 0.08 })
+recipe("hover", {
+	{ s = "step", pitch = 2.6, vol = 0.24 },
+	{ s = "note", semi = 24, vol = 0.05, len = 0.04 },
+}, { gap = 0.05, jitter = 0.08 })
+-- a preset button on the set, and the shelf of props
+recipe("tap", {
+	{ s = "step2", pitch = 1.9, vol = 0.42 },
+	{ s = "tone", semi = 12, hold = 0.03, a = 0.004, r = 0.03, vol = 0.14, drive = 0.3 },
+}, { gap = 0.05, jitter = 0.05 })
+-- the tube warms up, and the dot shrinks away
+recipe("open", {
+	{ s = "step2", pitch = 0.9, vol = 0.5 },
+	{ s = "tone", semi = -12, to = 1.5, hold = 0.2, a = 0.04, r = 0.12, at = 0.05, vol = 0.18, chorus = 0.5 },
+	{ s = "note", semi = 5, vol = 0.2, at = 0.16 },
+	{ s = "note", semi = 12, vol = 0.24, at = 0.24, wet = true },
+}, { gap = 0.2 })
+recipe("back", {
+	{ s = "step2", pitch = 0.8, vol = 0.45 },
+	{ s = "note", semi = 12, vol = 0.16, at = 0.03 },
+	{ s = "note", semi = 5, vol = 0.18, at = 0.11 },
+}, { gap = 0.2 })
+-- prize money: a toy till, not a slot machine
+recipe("coin", {
+	{ s = "step2", pitch = 2.2, vol = 0.3 },
+	{ s = "note", semi = 21, vol = 0.26 },
+	{ s = "note", semi = 26, vol = 0.32, at = 0.07, wet = true },
+	{ s = "note", semi = 33, vol = 0.1, at = 0.09 },
+}, { gap = 0.12, jitter = 0.03 })
 recipe("deny", {
 	{ s = "thud", pitch = 1.8, vol = 0.3 },
 	{ s = "tone", semi = -9, hold = 0.12, a = 0.01, r = 0.05, vol = 0.24, drive = 0.55, high = -10 },

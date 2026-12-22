@@ -311,6 +311,9 @@ local function buildCabinet()
 		Motion.button(b, {
 			down = 0.97,
 			hover = 1.02,
+			onDown = function()
+				Sfx.play("tap")
+			end,
 			onHover = function()
 				Sfx.play("hover")
 			end,
@@ -407,6 +410,7 @@ function Panels.open(id: string?)
 		tv.Rotation = -4
 		Motion.spring(tv, { Position = scale(0.5, 0.52), Rotation = 0 }, 3.4, 0.72)
 		Sfx.play("whoosh")
+		Sfx.play("open")
 	end
 end
 
@@ -430,6 +434,7 @@ function Panels.close()
 		end
 	end)
 	Sfx.play("whoosh", { pitch = 0.85 })
+	Sfx.play("back")
 end
 
 function Panels.isOpen(): boolean
