@@ -342,7 +342,8 @@ local function fireSlice(name: string, parent: Instance, g: Group, pitch: number
 	snd.Volume = vol * (c[3] or 0.7)
 	snd.PlaybackSpeed = pitch
 	snd.PlaybackRegionsEnabled = true
-	snd.PlaybackRegion = NumberRange.new(c[1], c[1] + c[2])
+	local from = c[1] + math.random(0, (c[4] or 1) - 1) * (c[2] + 0.1) -- takes lie one after another
+	snd.PlaybackRegion = NumberRange.new(from, from + c[2])
 	snd.RollOffMode = Enum.RollOffMode.InverseTapered
 	snd.RollOffMinDistance = 14
 	snd.RollOffMaxDistance = range or (if g == "big" then 900 else 260)
@@ -389,7 +390,7 @@ function Sfx.play(name: string, opts: PlayOpts?)
 			local a = Instance.new("Attachment")
 			a.WorldPosition = at
 			a.Parent = workspace.Terrain
-			Debris:AddItem(a, 5)
+			Debris:AddItem(a, 10)
 			parent = a
 		else
 			parent = at :: Instance
@@ -602,8 +603,18 @@ export type Voice = {
 	mid: number?,
 }
 -- swing: 0-0.5 delays every second 16th.
--- track: name of the recorded piece that replaces the sequencer once the music file is uploaded.
-export type Song = { bpm: number, scale: { number }, root: number?, voices: { Voice }, swing: number?, track: string? }
+-- track: name of the recorded piece that replaces the sequencer once the music file is uploaded. A piece "main"
+-- can have a second layer "main+" (drums, brass) that fades in with intensity.
+-- blend: turns intensity into the volumes of those two layers, for songs where the default is wrong.
+export type Song = {
+	bpm: number,
+	scale: { number },
+	root: number?,
+	voices: { Voice },
+	swing: number?,
+	track: string?,
+	blend: ((level: number) -> (number, number))?,
+}
 export type Player = {
 	intensity: (n: number) -> (),
 	stop: () -> (),
@@ -629,16 +640,39 @@ function Sfx.music(song: Song): Player
 	local count = #song.scale
 	local beatAt = os.clock()
 	local rec: Sound? = nil
+	local hot: Sound? = nil
 	local eq: EqualizerSoundEffect? = nil
-	-- calm: further away and duller. intense: full and bright.
+	-- The level where the last voice enters is where the hot layer is fully in. Songs without entries but with
+	-- exits work the other way round: the band drops out as the level rises.
+	local enter, leave = 0, 0
+	for _, v in song.voices do
+		enter = math.max(enter, v.min or 0)
+		leave = math.max(leave, if v.max and v.max <= 1 then v.max else 0)
+	end
+	local function heat(): (number, number)
+		if song.blend then
+			return song.blend(level)
+		elseif enter > 0 then
+			return 1, math.clamp(level / enter, 0, 1)
+		elseif leave > 0 then
+			return 1, 1 - math.clamp(level / leave, 0, 1)
+		end
+		return 1, 1
+	end
 	local function mix(time: number)
-		if rec and eq then
-			local k = math.clamp(level, 0, 1)
-			TweenService:Create(rec, TweenInfo.new(time), { Volume = 1.1 + 0.9 * k }):Play()
-			TweenService:Create(eq, TweenInfo.new(time), { HighGain = -14 + 14 * k, MidGain = -4 + 4 * k }):Play()
+		local info = TweenInfo.new(time)
+		local base, top = heat()
+		if rec then
+			TweenService:Create(rec, info, { Volume = 1.7 * base }):Play()
+		end
+		if hot then
+			TweenService:Create(hot, info, { Volume = 1.7 * top }):Play()
+		elseif eq then
+			-- one layer only: calm is further away and duller, intense is full and bright
+			TweenService:Create(eq, info, { HighGain = -10 + 10 * top, MidGain = -3 + 3 * top }):Play()
 		end
 	end
-	local function startRecording(c: { number })
+	local function layerOf(c: { number }): Sound
 		local snd = Instance.new("Sound")
 		snd.SoundId = "rbxassetid://" .. tostring(Sheet.musicId)
 		snd.SoundGroup = group("music")
@@ -647,12 +681,24 @@ function Sfx.music(song: Song): Player
 		snd.PlaybackRegion = NumberRange.new(c[1], c[1] + c[2])
 		snd.LoopRegion = NumberRange.new(c[1], c[1] + c[2])
 		snd.Volume = 0
-		local e = Instance.new("EqualizerSoundEffect")
-		e.LowGain, e.MidGain, e.HighGain = 0, -4, -14
-		e.Parent = snd
 		snd.Parent = holder
-		snd:Play()
-		rec, eq = snd, e
+		return snd
+	end
+	local function startRecording(c: { number }, c2: { number }?)
+		local snd = layerOf(c)
+		rec = snd
+		if c2 then
+			local top = layerOf(c2)
+			hot = top
+			snd:Play()
+			top:Play()
+		else
+			local e = Instance.new("EqualizerSoundEffect")
+			e.LowGain, e.MidGain, e.HighGain = 0, -3, -10
+			e.Parent = snd
+			eq = e
+			snd:Play()
+		end
 		mix(1.5)
 	end
 	local function semiOf(deg: number, octave: number?): number
@@ -665,7 +711,7 @@ function Sfx.music(song: Song): Player
 			i += 1
 			local piece = Sheet.tracks[song.track or ""]
 			if musicReady and piece and not rec then
-				startRecording(piece)
+				startRecording(piece, Sheet.tracks[(song.track or "") .. "+"])
 			end
 			for _, v in if rec then {} else song.voices do
 				local n = #v.steps
@@ -727,9 +773,9 @@ function Sfx.music(song: Song): Player
 		end,
 		stop = function()
 			alive = false
-			if rec then
-				TweenService:Create(rec, TweenInfo.new(1.2), { Volume = 0 }):Play()
-				Debris:AddItem(rec, 1.3)
+			for _, snd in { rec, hot } :: { Sound } do
+				TweenService:Create(snd, TweenInfo.new(1.2), { Volume = 0 }):Play()
+				Debris:AddItem(snd, 1.3)
 			end
 		end,
 		sting = function(degrees: { number }, look: { [string]: any }?)

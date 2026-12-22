@@ -1,6 +1,81 @@
 --!strict
--- Recorded sounds for this game. Upload assets/audio/sounds.ogg and assets/audio/music.ogg to Roblox, then put
--- their numbers in `id` and `musicId`. While they are 0, every sound uses its built-in recipe instead.
-local slices: { [string]: { number } } = {} -- name = { start, length, volume }
-local tracks: { [string]: { number } } = {} -- name = { start, length }
+-- Written by _kit/foundry/build.py. The recordings are in assets/audio.
+-- To hear them in game: upload assets/audio/sounds.ogg and assets/audio/music.ogg at
+-- create.roblox.com > Creations > Audio, then put the two asset numbers in id and musicId.
+-- While they are 0 the game plays its built-in sounds instead.
+export type Slice = { number }
+
+-- start, length, volume, takes (takes lie one after another, 0.1 s apart)
+local slices: { [string]: Slice } = {
+	back = { 0.1000, 0.2242, 0.28, 2 },
+	boing = { 0.7485, 0.3389, 0.42, 3 },
+	bonk = { 2.0651, 0.8728, 0.95, 3 },
+	boot = { 4.9835, 0.6718, 0.75, 4 },
+	boxed = { 8.0707, 1.9646, 0.85, 1 },
+	breath = { 10.1352, 2.8363, 0.6, 2 },
+	breatheIn = { 16.0079, 1.0827, 0.45, 2 },
+	breatheOut = { 18.3733, 1.3883, 0.45, 2 },
+	chime = { 21.3500, 4.2105, 0.9, 1 },
+	chuff = { 25.6605, 0.1600, 0.24, 4 },
+	chuffHard = { 26.7005, 0.2200, 0.34, 4 },
+	clink = { 27.9805, 0.1755, 0.34, 5 },
+	clockTick = { 29.3580, 0.4246, 0.26, 2 },
+	clockTock = { 30.4073, 0.4366, 0.26, 2 },
+	coin = { 31.4805, 0.9233, 0.34, 2 },
+	cooldown = { 33.5272, 0.8800, 0.28, 1 },
+	crackle = { 34.5072, 0.1787, 0.24, 4 },
+	dash = { 35.6221, 0.2751, 0.42, 3 },
+	develop = { 36.7473, 3.8059, 0.85, 1 },
+	door = { 40.6531, 3.0072, 1, 1 },
+	dull = { 43.7603, 0.0600, 0.26, 2 },
+	freed = { 44.0803, 1.6136, 0.55, 1 },
+	freeze = { 45.7939, 0.6700, 0.32, 1 },
+	heart = { 46.5639, 0.4500, 0.6, 1 },
+	hop = { 47.1139, 0.0800, 0.22, 5 },
+	hover = { 48.0139, 0.0600, 0.14, 3 },
+	hum = { 48.4939, 1.7485, 0.5, 2 },
+	land = { 52.1909, 0.1928, 0.36, 4 },
+	lastMinute = { 53.3622, 2.9370, 0.85, 1 },
+	letgo = { 56.3991, 0.6300, 0.32, 2 },
+	letter = { 57.8591, 0.1800, 0.42, 4 },
+	lightsOut = { 58.9791, 2.4127, 0.8, 1 },
+	morph = { 61.4918, 1.2644, 0.62, 3 },
+	page = { 65.5850, 0.3574, 0.36, 3 },
+	pinch = { 66.9573, 0.0900, 0.34, 3 },
+	pop = { 67.5273, 0.0800, 0.38, 3 },
+	press = { 68.0673, 0.5100, 0.34, 3 },
+	ratchet = { 69.8973, 0.0723, 0.28, 4 },
+	rattle = { 70.5865, 0.2400, 0.42, 3 },
+	ready = { 71.6065, 1.7354, 0.55, 1 },
+	relief = { 73.4419, 1.9655, 0.7, 1 },
+	sayBall = { 75.5073, 0.4588, 0.42, 3 },
+	sayClock = { 77.1836, 1.0428, 0.4, 1 },
+	sayCup = { 78.3264, 0.2795, 0.4, 2 },
+	sayDrum = { 79.0854, 0.2880, 0.5, 2 },
+	sayPlush = { 79.8614, 0.3194, 0.4, 2 },
+	saySoft = { 80.7002, 0.3520, 0.34, 3 },
+	sayTin = { 82.0562, 0.2793, 0.4, 3 },
+	sayWood = { 83.1940, 0.2391, 0.42, 3 },
+	shelfRattle = { 84.2114, 0.3407, 0.3, 3 },
+	shutter = { 85.5336, 0.1900, 0.6, 2 },
+	sneeze = { 86.1136, 0.3288, 0.55, 3 },
+	sniff = { 87.4001, 0.5858, 0.42, 2 },
+	stamp = { 88.7716, 0.9100, 0.62, 2 },
+	swing = { 90.7916, 0.3981, 0.6, 3 },
+	tap = { 92.2859, 0.1000, 0.3, 3 },
+	taunt = { 92.8859, 0.3493, 0.45, 3 },
+	tick = { 94.2339, 0.0300, 0.18, 3 },
+	tock = { 94.6239, 0.0350, 0.18, 3 },
+	unlockRun = { 95.0290, 3.2078, 0.7, 1 },
+	whiff = { 98.3368, 0.4554, 0.55, 3 },
+	wind = { 100.0029, 0.1793, 0.32, 3 },
+	wound = { 100.8408, 1.6087, 0.55, 1 },
+	amb = { 102.6495, 15.6522, 1, 1 },
+}
+
+local tracks: { [string]: Slice } = {
+	["main+"] = { 0.2500, 62.6087 },
+	main = { 63.4587, 62.6087 },
+}
+
 return { id = 0, musicId = 0, slices = slices, tracks = tracks }
