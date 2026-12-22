@@ -642,7 +642,7 @@ function ON.ko(d)
 		streak = 0
 		Fx.hitstop(0.1)
 		Motion.shake(0.7)
-		Fx.callout("KNOCKED OUT", Theme.coral, "BACK IN " .. math.ceil(Config.Fighter.KoSeconds), 0.9)
+		Fx.callout("KNOCKED OUT", Theme.coral, if d.by and d.by ~= me then "BY " .. nameOf(d.by):upper() else nil, 0.9)
 	end
 end
 
