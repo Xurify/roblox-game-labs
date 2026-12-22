@@ -28,6 +28,7 @@ local HUD = require(script.Parent.HUD)
 local Mages = require(script.Parent.Mages)
 local OneSpark = require(script.Parent.OneSpark)
 local Sfx = require(script.Parent.Kit.Sfx)
+local Screen = require(script.Parent.Kit.Screen)
 local Slates = require(script.Parent.Slates)
 local Paint = require(script.Parent.Kit.Paint)
 local Panels = require(script.Parent.Panels)
@@ -171,12 +172,14 @@ Slates.request = function(kind: string, args: { [string]: any })
 end
 Panels.onVisible = function(on: boolean)
 	HUD.setVisible(not on and not OneSpark.active)
+	Screen.chat(not on and not OneSpark.active)
 end
 OneSpark.blocked = function(): boolean
 	return Title.playing
 end
 OneSpark.onActive = function(on: boolean)
 	HUD.setVisible(not on and not Panels.isOpen())
+	Screen.chat(not on and not Panels.isOpen())
 end
 FX.onReaction = HUD.reaction
 HUD.onGuide = FX.guide

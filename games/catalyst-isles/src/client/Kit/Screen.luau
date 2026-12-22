@@ -101,6 +101,22 @@ function Screen.closeChat()
 	end)
 end
 
+-- Roblox's chat window lies over the top left corner and takes clicks there even when it has faded out.
+-- Turn it off while a menu or an aiming screen needs that corner; it comes back closed.
+local chatOn = true
+function Screen.chat(on: boolean)
+	if on == chatOn then
+		return
+	end
+	chatOn = on
+	local ok = pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, on)
+	end)
+	if ok and on then
+		Screen.closeChat()
+	end
+end
+
 -- Runs fn now and again whenever the layout should change. Returns a disconnect function.
 function Screen.onLayout(fn: () -> ()): () -> ()
 	fn()
