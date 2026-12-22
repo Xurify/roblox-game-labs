@@ -37,8 +37,8 @@ local function trunk(
 		for s = 1, sides do
 			local a = -(s - 0.5) / sides * 2 * pi
 			local ridge = math.max(0, cos(a * k + seed)) ^ 1.6
-			local flare = math.exp(-math.max(y, 0) / 4.6)
-			local r = radius * (1 - 0.62 * t ^ 0.8) * (1 + flare * (0.35 + ridge * 1.75))
+			local flare = math.exp(-math.max(y, 0) / 3.4)
+			local r = radius * (1 - 0.62 * t ^ 0.8) * (1 + flare * (0.3 + ridge * 1.05))
 			r *= 1 + math.noise(cos(a) * 2.2 + seed, y / 9, sin(a) * 2.2) * 0.34
 			ring[s] = Vector3.new(cos(a) * r, y, sin(a) * r) + lean
 		end

@@ -209,7 +209,7 @@ local function press(input: InputObject, taken: boolean)
 	elseif code == Key.F2 then
 		State.emit("testerKey")
 		return
-	elseif code == Key.Escape or (code == Key.ButtonB and View.menu) then
+	elseif code == Key.ButtonB and View.menu then
 		State.emit("backKey")
 		return
 	end

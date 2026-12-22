@@ -8,6 +8,22 @@ local Layout = {}
 
 Layout.TrunkRadius = 4.4 -- studs at chest height for a tree of scale 1
 
+Layout.RockRadius = 5.6 -- a boulder of scale 1
+Layout.StumpRadius = 8.6
+
+-- How wide something solid is, `up` studs above its foot. The camera and the colliders both trust this.
+function Layout.girth(kind: string, s: number, up: number): number
+	if kind == "tree" then
+		return Layout.TrunkRadius * s * (1 + 0.85 * math.exp(-math.max(up, 0) / (3.4 * s)))
+	elseif kind == "stump" then
+		return if up < 13 * s then Layout.StumpRadius * s else 0
+	elseif kind == "rock" then
+		local top = 6.6 * s
+		return if up < top then Layout.RockRadius * 1.2 * s * math.sqrt(1 - (math.max(up, 0) / top) ^ 2) else 0
+	end
+	return 0
+end
+
 local function rng(seed: number): () -> number
 	local s = seed
 	return function(): number

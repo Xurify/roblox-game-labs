@@ -34,6 +34,24 @@ return function(t, _ctx)
 		t.eq(#S.wild, w0 + Config.Events.StampedeExtraWildlife, "stampede wildlife added")
 	end)
 
+	t.test("A protected hunt shows its first evolution before minute 3", function()
+		local seen, latest = 0, 0
+		for seed = 1, 40 do
+			local S = Engine.new(deps, { seed = seed, live = true, rookie = true })
+			for _ = 1, 1800 do
+				if Engine.step(S, 0.1) or S.stageReached >= 2 then
+					break
+				end
+			end
+			if S.stageReached >= 2 then
+				seen += 1
+				latest = math.max(latest, S.now)
+			end
+		end
+		print(string.format("     rookie evolution seen in %d/40 hunts, latest at %.0f s", seen, latest))
+		t.ok(seen >= 38, "evolution seen in " .. seen .. " of 40")
+	end)
+
 	t.test("Engine validates controlled player hunter input", function()
 		local S = Engine.new(deps, { seed = 303, live = true })
 		local h = S.hunters[1]

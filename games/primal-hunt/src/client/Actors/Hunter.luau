@@ -91,7 +91,7 @@ function Hunter.new(role: string, parent: Instance, ground: (number, number) -> 
 	rim.FillTransparency = 1
 	rim.FillColor = Color3.fromHex("FF5A3C")
 	rim.OutlineColor = look.trim
-	rim.OutlineTransparency = 0.7
+	rim.OutlineTransparency = 0.5
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Parent = model
 	self.rim = rim
@@ -101,8 +101,8 @@ function Hunter.new(role: string, parent: Instance, ground: (number, number) -> 
 	if torso then
 		local lamp = Instance.new("PointLight")
 		lamp.Color = look.glow:Lerp(Color3.fromHex("FFD9A0"), 0.6)
-		lamp.Brightness = 0.7
-		lamp.Range = 13
+		lamp.Brightness = 1.5
+		lamp.Range = 19
 		lamp.Parent = torso.part
 		for side = -1, 1, 2 do
 			local at = Instance.new("Attachment")

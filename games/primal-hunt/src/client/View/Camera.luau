@@ -88,6 +88,7 @@ local function frame(): (number, number, number, number)
 	return 10.5, 5.6, 2.7, 72
 end
 
+local reach = 12 -- snaps in when something is behind us, eases back out
 function View.goal(): CFrame
 	local rot = CFrame.Angles(0, View.yaw, 0) * CFrame.Angles(View.pitch, 0, 0)
 	local want = rot:VectorToWorldSpace(v3(side, 0, 0))
@@ -97,7 +98,18 @@ function View.goal(): CFrame
 	local back = rot:VectorToWorldSpace(v3(0, 0, dist))
 	hit = workspace:Spherecast(at, 0.7, back, params)
 	local d = if hit then math.max(2.2, hit.Distance) else dist
-	return CFrame.new(at + back.Unit * d) * rot
+	-- The sculpted trunks and boulders are wider than their colliders; never sit inside one.
+	local step = back.Unit
+	local far = 1.2
+	while far < d do
+		if Cast.solid(at + step * far, 0.9) then
+			d = math.max(1.6, far - 0.7)
+			break
+		end
+		far += 0.7
+	end
+	reach = if d < reach then d else reach + (d - reach) * 0.12
+	return CFrame.new(at + step * reach) * rot
 end
 
 local lastFov = 0

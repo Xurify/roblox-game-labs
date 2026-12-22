@@ -85,7 +85,7 @@ local function mate(id: string, role: string): any
 		0.1
 	)
 	local face = Brush.box(root, { size = O(74, 74), pos = O(43, 38), anchor = MID, z = 2 }, "Face")
-	local view = Portrait.show(face, Portrait.mask(role), { yaw = -14, pitch = 4, zoom = 1.12 })
+	local view = Portrait.show(face, Portrait.mask(role), { yaw = 166, pitch = 4, zoom = 1.12 })
 	local skull = Brush.art(root, "skull", { size = O(46, 46), pos = O(43, 38), anchor = MID, z = 4 }, Brush.Bone)
 	skull.Visible = false
 	local bar = Brush.bar(root, { size = O(80, 16), pos = O(3, 82), z = 3 }, Brush.Bone, "long")
@@ -390,7 +390,7 @@ local function read(snap: any)
 				Portrait.show(me.face, Portrait.beast(role, mine.stage), { yaw = 40, pitch = 8, zoom = 1.25 })
 				me.paint.ImageColor3 = Brush.Faded
 			else
-				Portrait.show(me.face, Portrait.mask(role), { yaw = 14, pitch = 4, zoom = 1.12 })
+				Portrait.show(me.face, Portrait.mask(role), { yaw = 194, pitch = 4, zoom = 1.12 })
 				me.paint.ImageColor3 = (ROLE :: any)[role] or Brush.Blood
 			end
 			lastHp = mine.hp
@@ -402,8 +402,8 @@ local function read(snap: any)
 			local low = mine.hp / mine.maxHp < 0.35
 			me.blood.color(if low then Color3.fromHex("FF7A4F") else Brush.Blood)
 			local words = ""
-			if (mine.shield or 0) > 0 then
-				words = "Shield " .. math.ceil(mine.shield)
+			if mine.shield then
+				words = "Shielded"
 			end
 			me.fuelWord.Text = words
 			if low and mine.state == "up" then

@@ -55,8 +55,9 @@ local function settle(time: number)
 		Brightness = 0.02,
 	})
 	tween(Lighting, time, {
-		Ambient = if red then hex("4F3438") else hex("4C6E78"),
-		OutdoorAmbient = if red then hex("6B3F42") else hex("5B868F"),
+		Ambient = if red then hex("5E4046") else hex("5C808C"),
+		OutdoorAmbient = if red then hex("7A4A4E") else hex("6A98A2"),
+		ExposureCompensation = if hunt then 0.28 else 0.08,
 		ColorShift_Top = if red then hex("FF6A4A") else hex("CDE6EA"),
 	})
 end

@@ -261,7 +261,7 @@ function Wildlife.new(kind: string, parent: Instance)
 	rim.FillTransparency = 1
 	rim.FillColor = hex("FF7A4A")
 	rim.OutlineColor = Kinds[kind].tip
-	rim.OutlineTransparency = 0.72
+	rim.OutlineTransparency = 0.4
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Parent = model
 	self.rim = rim

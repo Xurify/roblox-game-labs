@@ -198,6 +198,8 @@ local Config = {
 	Evo = {
 		Needed = { 100, 150 }, -- evo points to reach stage 2 and stage 3
 		BloodMoonMult = 1.6,
+		RookieBy = 110, -- in protected hunts the first evolution is ready by this second, so nobody misses it
+		RookieCornered = 0.45, -- or sooner, when the beast is hurt this badly
 	},
 
 	Weakpoints = {

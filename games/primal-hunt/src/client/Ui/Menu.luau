@@ -294,7 +294,7 @@ function Menu.start()
 	Brush.button(
 		head,
 		{ size = O(160, 62), pos = U(1, 0, 0, 5), anchor = V(1, 0) },
-		{ text = "Back", kind = "bone", size = 30, key = "Esc" },
+		{ text = "Back", kind = "bone", size = 30, key = "Tab" },
 		function()
 			Menu.close()
 		end

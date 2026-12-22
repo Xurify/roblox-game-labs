@@ -87,7 +87,7 @@ function Tester.start()
 		sheet,
 		"Tester",
 		{ size = O(300, 44), pos = O(40, 22), z = 2 },
-		{ size = 38, face = Brush.Display, color = Brush.Ink }
+		{ size = 32, face = Brush.Strong, color = Brush.Ink }
 	)
 	Brush.key(sheet, "F2", { pos = U(1, -92, 0, 28), z = 2 }, 34)
 	for i, row in ROWS do

@@ -129,7 +129,7 @@ function World.build(cfg: any): Handles
 		local y = land.height(p.x, p.z)
 		local at = CFrame.new(p.x, y, p.z)
 		if p.kind == "tree" then
-			local d = Layout.TrunkRadius * 2 * p.s
+			local d = Layout.girth("tree", p.s, 3) * 2
 			collider(props, "Tree", Vector3.new(70, d, d), at * CFrame.new(0, 30, 0) * upright, Enum.PartType.Cylinder)
 		elseif p.kind == "stump" then
 			collider(
@@ -140,8 +140,8 @@ function World.build(cfg: any): Handles
 				Enum.PartType.Cylinder
 			)
 		elseif p.kind == "rock" then
-			local s = 5.4 * p.s
-			collider(props, "Rock", Vector3.new(s, s, s), at * CFrame.new(0, s * 0.18, 0), Enum.PartType.Ball)
+			local s = Layout.RockRadius * 2 * p.s
+			collider(props, "Rock", Vector3.new(s, s, s), at, Enum.PartType.Ball)
 		elseif p.kind == "log" then
 			collider(
 				props,

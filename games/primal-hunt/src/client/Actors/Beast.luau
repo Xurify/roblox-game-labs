@@ -235,7 +235,7 @@ function Beast.new(species: string, stage: number, parent: Instance, ground: (nu
 	local rim = Instance.new("Highlight")
 	rim.FillTransparency = 1
 	rim.OutlineColor = (tint or look.glow):Lerp(Color3.new(1, 0.95, 0.85), 0.35)
-	rim.OutlineTransparency = 0.72
+	rim.OutlineTransparency = 0.5
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = model
 	rim.Parent = model
@@ -576,7 +576,7 @@ function Beast.step(self: Beast, dt: number, o: Input, parts: { BasePart }, cfs:
 	rim.Enabled = self.fade < 0.5
 	rim.FillTransparency = 1 - self.hit * 0.55
 	rim.FillColor = Color3.fromHex("FFE6C4")
-	rim.OutlineTransparency = 0.72 - self.hit * 0.5
+	rim.OutlineTransparency = 0.5 - self.hit * 0.5
 	local light = self.light :: PointLight?
 	if light then
 		light.Brightness = (1.2 + pose.jaw * 1.6 + pose.swell * 4 + sin(self.time * 5) * 0.15)

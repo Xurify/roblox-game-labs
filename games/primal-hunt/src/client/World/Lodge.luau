@@ -102,6 +102,41 @@ local function shellMesh(): MeshPart?
 			)
 		end
 	end
+	-- Rope lashings, a blood-paint band and a string of fangs dress the two posts that frame the first view.
+	for _, side in { -1, 1 } do
+		for _, low in { 6.4, 13.2 } do
+			for i = 0, 5 do
+				local ring = {}
+				for k = 0, 12 do
+					local a = k / 12 * pi * 2
+					local r = 1.72 + (i % 2) * 0.05
+					table.insert(
+						ring,
+						Vector3.new(
+							side * 17 + math.cos(a) * r,
+							low + i * 0.34 + math.sin(a + i) * 0.07,
+							-3 + math.sin(a) * r
+						)
+					)
+				end
+				b:tube(ring, 0.19, 6, if i % 2 == 0 then hex("B89B6C") else hex("9A7D52"))
+			end
+		end
+		log(b, Vector3.new(side * 17, 10, -3), Vector3.new(side * 17, 11.7, -3), 1.62, hex("A83E24"), 12)
+		for i = 0, 6 do
+			local a = i / 7 * pi * 2 + 0.3
+			local out = Vector3.new(math.cos(a), 0, math.sin(a))
+			local top = Vector3.new(side * 17, 13, -3) + out * 1.8
+			b:tube(
+				{ top, top + out * 0.25 - Vector3.new(0, 0.8, 0), top - Vector3.new(0, 1.7, 0) },
+				function(t: number): number
+					return 0.24 * (1 - t) + 0.02
+				end,
+				6,
+				hex("EADFC8")
+			)
+		end
+	end
 	for i = 0, 2 do
 		b:box(
 			Vector3.new(17, 0.7, 2.6),

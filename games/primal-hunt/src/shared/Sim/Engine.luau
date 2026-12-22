@@ -267,9 +267,10 @@ function Engine.new(deps: Deps, opts: Options): State
 		})
 	end
 	local bestDrop, bestD = A.HunterDrops[1], -1
+	local farthest = if S.rookie then 190 else 360
 	for _, d in A.HunterDrops do
 		local dd = dist(d, S.monsters[1].pos)
-		if dd > bestD and dd < 360 then
+		if dd > bestD and dd < farthest then
 			bestDrop, bestD = d, dd
 		end
 	end
@@ -604,6 +605,16 @@ local function nearestHunterInReach(S: State, m: Monster, reach: number): Hunter
 	return best
 end
 
+local function packCenter(S: State): V2?
+	local x, z, n = 0, 0, 0
+	for _, h in S.hunters do
+		if h.f.state == "up" then
+			x, z, n = x + h.pos.x, z + h.pos.z, n + 1
+		end
+	end
+	return if n > 0 then { x = x / n, z = z / n } else nil
+end
+
 -- Builds the intent of a player-controlled monster from its Input.
 local function playerMonsterIntent(S: State, m: Monster, ready: { [string]: boolean }): any
 	local cfg = S.cfg
@@ -731,6 +742,13 @@ local function monstersAct(S: State, dt: number)
 			Stealth = stats.Stealth and (m.cds.Stealth or 0) <= now,
 		}
 		local intent
+		if S.rookie and f.stage == 1 and not m.controlled then
+			local need = Combat.evoNeeded(cfg, f)
+			f.evo = math.max(f.evo, math.min(need, need * now / cfg.Evo.RookieBy))
+			if f.hp / f.maxHp < cfg.Evo.RookieCornered then
+				f.evo = need
+			end
+		end
 		if m.controlled then
 			intent = playerMonsterIntent(S, m, ready)
 		else
@@ -768,6 +786,7 @@ local function monstersAct(S: State, dt: number)
 				beacon = A.Beacon,
 				beaconAlive = S.beaconHp > 0,
 				rookie = S.rookie,
+				pack = if S.rookie then packCenter(S) else nil,
 				bounds = S.bounds,
 				wander = m.wander,
 			})

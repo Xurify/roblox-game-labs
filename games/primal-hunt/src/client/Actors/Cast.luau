@@ -62,18 +62,34 @@ local function cell(x: number, z: number): number
 end
 local function plant()
 	for _, p in Scene.layout do
-		if p.kind == "tree" then
-			local r = Layout.TrunkRadius * p.s
+		local r = Layout.girth(p.kind, p.s, 2.5)
+		if r > 0 then
 			for dx = -1, 1 do
 				for dz = -1, 1 do
 					local k = cell(p.x + dx * 28, p.z + dz * 28)
 					grid[k] = grid[k] or {}
-					table.insert(grid[k], { p.x, p.z, r })
+					table.insert(grid[k], { p.x, p.z, r, p, Scene.ground(p.x, p.z) })
 				end
 			end
 		end
 	end
 end
+-- True when a point is inside a trunk, boulder or stump. The camera asks before it backs up.
+function Cast.solid(p: Vector3, pad: number): boolean
+	for _, t in grid[cell(p.X, p.Z)] or {} do
+		local dx, dz = p.X - t[1], p.Z - t[2]
+		local far = dx * dx + dz * dz
+		if far < 400 then
+			local prop = t[4]
+			local r = Layout.girth(prop.kind, prop.s, p.Y - t[5])
+			if r > 0 and far < (r + pad) ^ 2 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function around(p: Vector3, body: number): Vector3
 	for _, t in grid[cell(p.X, p.Z)] or {} do
 		local dx, dz = p.X - t[1], p.Z - t[2]

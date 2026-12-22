@@ -24,6 +24,7 @@ export type MonsterView = {
 	beacon: V2,
 	beaconAlive: boolean,
 	rookie: boolean,
+	pack: V2?, -- where the hunters are, known only in protected hunts
 	bounds: number,
 	wander: V2,
 }
@@ -150,7 +151,8 @@ function BotBrain.monster(cfg: any, v: MonsterView): Intent
 		end
 	end
 
-	if v.canEvolve and not v.trapped and (nearest == nil or nd > 60) then
+	-- New hunters should see it happen, so a protected hunt lets the beast cocoon right in front of them.
+	if v.canEvolve and (nearest == nil or nd > (if v.rookie then 14 else 60)) and (v.rookie or not v.trapped) then
 		it.evolve = true
 		return it
 	end
@@ -246,7 +248,17 @@ function BotBrain.monster(cfg: any, v: MonsterView): Intent
 		end
 		return it
 	end
+	-- In a protected hunt the beast grazes close to the pack instead of vanishing across the valley.
 	local w = nearestOf(v.pos, live, foodPos)
+	if v.rookie and v.pack ~= nil then
+		local best = math.huge
+		for _, f in live do
+			local score = dist(v.pos, f.pos) + 2 * math.max(0, dist(f.pos, v.pack) - 85)
+			if score < best then
+				w, best = f, score
+			end
+		end
+	end
 	if w ~= nil then
 		it.move = w.pos
 		it.target = w.id
