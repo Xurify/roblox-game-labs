@@ -288,7 +288,7 @@ function jobs.lampGlass()
 	local b = Mesh.new()
 	b:lathe(
 		{ Vector2.new(0.46, -2.66), Vector2.new(0.72, -2.3), Vector2.new(0.7, -1.95), Vector2.new(0.42, -1.58) },
-		14,
+		24,
 		nil,
 		Color3.fromRGB(255, 214, 140)
 	)
@@ -362,13 +362,13 @@ local function case(w: number, h: number, dp: number, c: Color3): Builder
 	return b
 end
 function jobs.caseA()
-	return paint(case(2.3, 1.4, 1.3, Color3.fromRGB(150, 92, 48)), "CaseA")
+	return paint(case(2.3, 1.4, 1.3, Color3.fromRGB(112, 80, 58)), "CaseA")
 end
 function jobs.caseB()
 	return paint(case(1.8, 1.1, 1.2, Color3.fromRGB(58, 92, 88)), "CaseB")
 end
 function jobs.trunk()
-	local b = case(4.6, 2.5, 2.4, P.Velvet:Lerp(P.Mahogany, 0.4))
+	local b = case(4.6, 2.5, 2.4, Color3.fromRGB(88, 48, 48))
 	return paint(b, "Trunk")
 end
 function jobs.sack()
@@ -425,15 +425,15 @@ function jobs.setting()
 	for _, s in { -1, 1 } do
 		b:lathe(
 			{ Vector2.new(0, 3.18), Vector2.new(0.42, 3.18), Vector2.new(0.62, 3.26), Vector2.new(0, 3.24) },
-			16,
+			24,
 			CF(0.1, 0, s * 1.3),
 			Color3.fromRGB(240, 240, 246)
 		)
 		b:lathe(
 			{ Vector2.new(0.24, 3.27), Vector2.new(0.4, 3.45), Vector2.new(0, 3.42) },
-			12,
+			20,
 			CF(0.1, 0, s * 1.3),
-			P.Flame:Lerp(P.Mahogany, 0.4)
+			Color3.fromRGB(178, 120, 62)
 		)
 		b:tube({ V(0.85, 3.22, s * 1.3 - 0.35), V(0.85, 3.22, s * 1.3 + 0.4) }, 0.05, 5, P.BrassLight)
 		b:lathe({
@@ -444,7 +444,7 @@ function jobs.setting()
 			Vector2.new(0.24, 3.85),
 			Vector2.new(0.2, 4.15),
 			Vector2.new(0, 3.9),
-		}, 10, CF(-0.75, 0, s * 0.8), P.Velvet)
+		}, 18, CF(-0.75, 0, s * 0.8), Color3.fromRGB(214, 226, 236))
 	end
 	b:shade({ low = 0.9, high = 1.05 })
 	return paint(b, "Setting", 0.1)
@@ -458,13 +458,14 @@ function jobs.tableLamp()
 		Vector2.new(0.08, 0.2),
 		Vector2.new(0.07, 1),
 		Vector2.new(0, 1),
-	}, 12, nil, P.Brass)
-	b:lathe(
-		{ Vector2.new(0.68, 0.72), Vector2.new(0.34, 1.42), Vector2.new(0, 1.42) },
-		16,
-		nil,
-		Color3.fromRGB(255, 150, 96)
-	)
+	}, 18, nil, P.Brass)
+	b:lathe({
+		Vector2.new(0.72, 0.68),
+		Vector2.new(0.66, 0.74),
+		Vector2.new(0.5, 1.12),
+		Vector2.new(0.34, 1.42),
+		Vector2.new(0, 1.42),
+	}, 26, nil, Color3.fromRGB(255, 226, 176))
 	return b:build({ smooth = 50, name = "TableLamp" })
 end
 
@@ -567,7 +568,7 @@ function jobs.pot()
 		Vector2.new(0.9, 1.2),
 		Vector2.new(0.86, 0.95),
 		Vector2.new(0, 0.95),
-	}, 18, nil, Color3.fromRGB(200, 112, 64))
+	}, 26, nil, Color3.fromRGB(150, 88, 62))
 	for _, s in { -1, 1 } do
 		b:tube(
 			Mesh.curve({ V(s * 0.88, 0.9, -0.24), V(s * 1.25, 0.95, 0), V(s * 0.88, 0.9, 0.24) }, 4),

@@ -26,7 +26,7 @@ local MetaAction = Remotes:WaitForChild("MetaAction", 10) :: RemoteEvent
 local Scenery = require(script.Parent.Scenery)
 local UI = require(script.Parent.UI)
 
-UI.init()
+UI.start(Scenery)
 Scenery.init()
 
 Snapshot.OnClientEvent:Connect(function(snap: any)

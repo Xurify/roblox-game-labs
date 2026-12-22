@@ -646,12 +646,12 @@ end
 function jobs.bench()
 	local b = Mesh.new()
 	for k = 0, 2 do
-		b:box(V(6.4, 0.24, 0.6), 0.08, CF(0, 1.8, -0.7 + k * 0.7), P.MahoganyLight)
-		b:box(V(6.4, 0.6, 0.2), 0.08, CF(0, 2.6 + k * 0.75, 1.05 + k * 0.1), P.MahoganyLight)
+		b:box(V(6.4, 0.24, 0.6), 0.08, CF(0, 1.8, -0.7 + k * 0.7), P.LacquerLight:Lerp(P.LacquerDark, 0.55))
+		b:box(V(6.4, 0.6, 0.2), 0.08, CF(0, 2.6 + k * 0.75, 1.05 + k * 0.1), P.LacquerLight:Lerp(P.LacquerDark, 0.55))
 	end
 	for _, x in { -2.8, 2.8 } do
-		b:tube(Mesh.curve({ V(x, 0, -1), V(x, 1.7, -0.9), V(x, 1.7, 0.8), V(x, 4.5, 1.4) }, 4), 0.18, 6, P.Lacquer)
-		b:tube({ V(x, 0, 1.1), V(x, 1.7, 0.8) }, 0.18, 6, P.Lacquer)
+		b:tube(Mesh.curve({ V(x, 0, -1), V(x, 1.7, -0.9), V(x, 1.7, 0.8), V(x, 4.5, 1.4) }, 4), 0.18, 8, P.Iron)
+		b:tube({ V(x, 0, 1.1), V(x, 1.7, 0.8) }, 0.18, 8, P.Iron)
 	end
 	b:box(V(6.5, 0.3, 0.5), 0.14, CF(0, 4.4, 1.3), P.Snow)
 	return b:build({ material = PLASTIC, smooth = 40, name = "Bench" })

@@ -157,8 +157,8 @@ local function shine(name: string, cf: CFrame)
 		p.Color = Color3.fromRGB(180, 150, 140)
 		local light = Instance.new("PointLight")
 		light.Color = P.Amber
-		light.Range = 9
-		light.Brightness = 0.45
+		light.Range = 11
+		light.Brightness = 0.95
 		light.Parent = p
 	end
 end
@@ -412,27 +412,50 @@ local function locomotive()
 	head.Shadows = false
 	head.Parent = lens
 	Train.head = head
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position = V(-0.4, 0, 0)
-	a1.Position = V(-62, -13, 0)
-	a0.Parent = lens
-	a1.Parent = lens
-	local beam = Instance.new("Beam")
-	beam.Attachment0 = a0
-	beam.Attachment1 = a1
-	beam.Width0 = 2
-	beam.Width1 = 15
-	beam.FaceCamera = true
-	beam.LightEmission = 1
-	beam.LightInfluence = 0
-	beam.Color = ColorSequence.new(Color3.fromRGB(255, 214, 140))
-	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.8),
-		NumberSequenceKeypoint.new(0.35, 0.94),
-		NumberSequenceKeypoint.new(1, 1),
+	-- a soft shaft: a stretched blob of haze, so it fades at both ends and along the rim
+	for k, w in { 9, 22 } do
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position = V(if k == 1 then 5 else -2, 0, 0)
+		a1.Position = V(if k == 1 then -24 else -58, if k == 1 then -3 else -9, 0)
+		a0.Parent = lens
+		a1.Parent = lens
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		beam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.TextureLength = 1
+		beam.TextureSpeed = 0
+		beam.Width0 = w * 0.6
+		beam.Width1 = w
+		beam.FaceCamera = true
+		beam.LightEmission = 0.8
+		beam.LightInfluence = 0
+		beam.Color = ColorSequence.new(Color3.fromRGB(255, 216, 150))
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.76),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		beam.Segments = 10
+		beam.Parent = lens
+	end
+	Train.emitter((at * CF(-36, 14, 0)).Position, V(34, 8, 14), {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Rate = 26,
+		Lifetime = NumberRange.new(1.6, 2.6),
+		Speed = NumberRange.new(3, 5),
+		EmissionDirection = Enum.NormalId.Bottom,
+		SpreadAngle = Vector2.new(20, 20),
+		Size = NumberSequence.new(0.32),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.25),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Color = ColorSequence.new(Color3.fromRGB(255, 232, 190)),
+		LightEmission = 0.7,
 	})
-	beam.Segments = 12
-	beam.Parent = lens
 	-- name and number plates
 	local function plate(size: Vector3, cf: CFrame, faceId: Enum.NormalId, text: string, back: Color3, color: Color3)
 		local p = plain(size, cf, back, Enum.Material.SmoothPlastic)

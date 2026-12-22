@@ -1,0 +1,215 @@
+--!strict
+-- Title: the train builds behind the lettering, then the platform appears and any key boards you.
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Kit = script.Parent.Parent.Kit
+local Motion = require(Kit.Motion)
+local Screen = require(Kit.Screen)
+local Look = require(script.Parent.Look)
+local Bus = require(script.Parent.Bus)
+local Cine = require(script.Parent.Cine)
+local Sounds = require(script.Parent.Sounds)
+local P = Look.P
+
+local Title = {}
+
+local function ease(k: number): number
+	k = math.clamp(k, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+-- Drifts along the platform toward the lamp-lit nose of the engine.
+local function drift(t: number): (CFrame, number)
+	local k = ease(t / 14)
+	local eye = Vector3.new(-133, 6.6, 27):Lerp(Vector3.new(-126, 7.2, 24), k)
+	local target = Vector3.new(-104, 9.6, 4):Lerp(Vector3.new(-100, 9.2, 4), k)
+	return CFrame.lookAt(eye, target), 52
+end
+
+function Title.run(progress: () -> number, ready: () -> boolean, done: () -> ())
+	local root = Look.canvas("Title", 50)
+	local cover = Look.frame(
+		root,
+		{ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Color3.fromRGB(14, 20, 36) }
+	)
+	Look.fade(cover, Color3.fromRGB(150, 170, 230), Color3.fromRGB(255, 255, 255))
+	local shade = Look.frame(root, {
+		Size = UDim2.fromScale(0.62, 1),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromRGB(8, 12, 26),
+		ZIndex = 1,
+	})
+	local g = Look.fade(shade, Color3.new(1, 1, 1), Color3.new(1, 1, 1), 0)
+	g.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.2),
+		NumberSequenceKeypoint.new(0.55, 0.55),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+
+	local small = Screen.compact()
+	local k = if small then 0.55 else 1
+	local block = Look.frame(root, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, if small then 48 else 96, 0.44, 0),
+		Size = UDim2.fromOffset(760, 380),
+		ZIndex = 3,
+	})
+	local u = Instance.new("UIScale")
+	u.Scale = k
+	u.Parent = block
+	local function letters(text: string, size: number, y: number, h: number): TextLabel
+		-- a dark twin behind gives the letters weight
+		local back = Look.text(block, text, size, Color3.fromRGB(30, 12, 16), {
+			FontFace = Look.Display,
+			Position = UDim2.fromOffset(4, y + 7),
+			Size = UDim2.fromOffset(900, h),
+			TextTruncate = Enum.TextTruncate.None,
+			ZIndex = 3,
+		})
+		Look.ink(back, Color3.fromRGB(30, 12, 16), 6)
+		local l = Look.text(block, text, size, Color3.new(1, 1, 1), {
+			FontFace = Look.Display,
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.fromOffset(900, h),
+			TextTruncate = Enum.TextTruncate.None,
+			ZIndex = 4,
+		})
+		local f = Instance.new("UIGradient")
+		f.Rotation = 90
+		f.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(236, 246, 255)),
+			ColorSequenceKeypoint.new(0.4, Color3.fromRGB(226, 240, 255)),
+			ColorSequenceKeypoint.new(0.46, P.Cream),
+			ColorSequenceKeypoint.new(0.62, P.BrassLight),
+			ColorSequenceKeypoint.new(1, P.Brass),
+		})
+		f.Parent = l
+		return l
+	end
+	letters("Frostline", 134, 0, 150)
+	letters("Express", 134, 122, 150)
+	local rule = Look.frame(block, {
+		Position = UDim2.fromOffset(6, 286),
+		Size = UDim2.fromOffset(0, 4),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = P.Brass,
+		ZIndex = 4,
+	})
+	Motion.tween(rule, 0.9, { Size = UDim2.fromOffset(560, 4) }, Enum.EasingStyle.Quart)
+	Look.text(block, "Keep the fire burning. Find out who wants it cold.", 25, P.Cream, {
+		Position = UDim2.fromOffset(6, 300),
+		Size = UDim2.fromOffset(700, 36),
+		FontFace = Look.Italic,
+		TextTruncate = Enum.TextTruncate.None,
+		ZIndex = 4,
+	})
+
+	-- a tiny engine drags the loading line along
+	local track = Look.frame(root, {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, if small then 48 else 102, 1, if small then -36 else -92),
+		Size = UDim2.fromOffset(if small then 320 else 560, 40),
+		ZIndex = 3,
+	})
+	local rail = Look.frame(track, {
+		Position = UDim2.new(0, 0, 1, -4),
+		Size = UDim2.new(1, 0, 0, 3),
+		BackgroundTransparency = 0.7,
+		BackgroundColor3 = P.Cream,
+		ZIndex = 3,
+	})
+	local run = Look.frame(track, {
+		Position = UDim2.new(0, 0, 1, -4),
+		Size = UDim2.fromOffset(0, 3),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = P.Amber,
+		ZIndex = 4,
+	})
+	local loco: ImageLabel? = nil
+	task.spawn(function()
+		local l = Look.picture(track, "engine", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0, 0, 1, -3),
+			Size = UDim2.fromOffset(58, 34),
+			ImageColor3 = P.BrassLight,
+			ZIndex = 5,
+		})
+		loco = l
+	end)
+
+	local shownAt = os.clock()
+	local along = 0
+	local live = RunService.RenderStepped:Connect(function(dt)
+		along += (progress() - along) * math.min(1, dt * 5)
+		run.Size = UDim2.new(along, 0, 0, 3)
+		if loco then
+			loco.Position = UDim2.new(along, 0, 1, -3 - math.abs(math.sin(os.clock() * 12)) * 1.5)
+		end
+	end)
+	while not (ready() and os.clock() - shownAt > 0.6) and os.clock() - shownAt < 20 do
+		task.wait()
+	end
+	along = 1
+	task.wait(0.1)
+	live:Disconnect()
+
+	-- curtain up
+	Cine.play(drift, 1e5)
+	task.wait(0.12)
+	Motion.tween(cover, 0.9, { BackgroundTransparency = 1 })
+	Motion.tween(rail, 0.3, { BackgroundTransparency = 1 })
+	Motion.tween(run, 0.3, { BackgroundTransparency = 1 })
+	if loco then
+		Motion.tween(
+			loco,
+			0.5,
+			{ Position = UDim2.new(1.6, 0, 1, -3), ImageTransparency = 1 },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+	end
+	Sounds.whistle(false)
+
+	local go = false
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local board = Look.sign(
+		root,
+		"signRed",
+		if touch then "Tap to board" else "Press any key to board",
+		"bell",
+		P.Cream,
+		{
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, if small then 48 else 100, 1, if small then -18 else -64),
+			Size = UDim2.fromOffset(340, 64),
+			ZIndex = 5,
+		},
+		function()
+			go = true
+		end
+	)
+	Motion.enter(board, 0.7)
+	local input = UserInputService.InputBegan:Connect(function(i)
+		if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Focus then
+			go = true
+		end
+	end)
+	local at = os.clock()
+	while not go and os.clock() - at < 9 do
+		task.wait()
+	end
+	input:Disconnect()
+	Motion.tween(shade, 0.5, { BackgroundTransparency = 1 })
+	Motion.spring(block, { Position = UDim2.new(0, -1000, 0.44, 0) }, 1.6, 1)
+	Motion.spring(board, { Position = UDim2.new(0, 100, 1, 200) }, 2, 1)
+	Cine.stop()
+	Bus.title = false
+	done()
+	task.wait(1)
+	local gui = root.Parent
+	if gui then
+		gui:Destroy()
+	end
+end
+
+return Title

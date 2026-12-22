@@ -26,6 +26,11 @@
 				"Client": { "$path": "src/client" }
 			}
 		},
+		"TextChatService": {
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			}
+		},
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",

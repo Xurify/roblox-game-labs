@@ -34,6 +34,9 @@ local snap: any = nil
 local departAt = -1
 local departOffset = 0
 local wasPlatform = true
+local OUTSIDE = Color3.fromRGB(62, 62, 86)
+local INSIDE = Color3.fromRGB(40, 34, 52)
+local indoors = 0
 local blizzard = 0
 local FOG = Color3.fromRGB(74, 104, 168)
 local grade: ColorCorrectionEffect
@@ -182,7 +185,13 @@ function Scenery.step(dt: number)
 	Lighting.FogStart = 40 - 30 * blizzard
 	local k = 1 - 0.75 * math.max(tunnel, 0) * (0.3 + 0.7 * Scenery.dark)
 	local dim = k * (1 - 0.8 * Scenery.dark)
-	Lighting.Ambient = Color3.fromRGB(math.floor(70 * dim), math.floor(66 * dim), math.floor(84 * dim))
+	-- indoors the lamps do the work: ambient falls away so corners go dark and pools read
+	local cam = Workspace.CurrentCamera
+	local eye = if cam then cam.CFrame.Position else Vector3.zero
+	local inside = eye.X > -70 and eye.X < 72 and math.abs(eye.Z) < 8.6 and eye.Y < 14
+	indoors += ((if inside then 1 else 0) - indoors) * math.min(1, dt * 5)
+	Lighting.Ambient = OUTSIDE:Lerp(INSIDE, indoors):Lerp(Color3.new(), 1 - dim)
+	Lighting.Brightness = 0.72 - 0.2 * indoors
 	Lighting.OutdoorAmbient = Color3.fromRGB(math.floor(74 * k), math.floor(98 * k), math.floor(160 * k))
 end
 

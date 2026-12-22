@@ -1,0 +1,958 @@
+--!strict
+-- Hud: the five things on screen while you play. Departure board, role ticket, brass bells, telegram slips
+-- and the luggage-tag objective, plus the frost that creeps over the glass when the train goes cold.
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Kit = script.Parent.Parent.Kit
+local Motion = require(Kit.Motion)
+local Screen = require(Kit.Screen)
+local Stage = require(Kit.Stage)
+local Icons = require(Kit.Icons)
+local Sfx = require(Kit.Sfx)
+local Look = require(script.Parent.Look)
+local Flaps = require(script.Parent.Flaps)
+local Bus = require(script.Parent.Bus)
+local Crew = require(script.Parent.Parent.World.Crew)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.Layout)
+local P = Look.P
+
+local Hud = {}
+
+local canvas: Frame
+local hudGui: ScreenGui
+local SOLID = { BackgroundTransparency = 0 }
+local function solid(parent: Instance, color: Color3, props: { [string]: any }): Frame
+	local f = Look.frame(parent, props)
+	f.BackgroundTransparency = SOLID.BackgroundTransparency
+	f.BackgroundColor3 = color
+	return f
+end
+
+------------------------------------------------------------------ departure board
+local board: Frame
+local nameRow: Flaps.Row
+local timeRow: Flaps.Row
+local coalRow: Flaps.Row
+local foodRow: Flaps.Row
+local caption: TextLabel
+local clockCaption: TextLabel
+local needle: Frame
+local needleNow = -120
+local needleSpeed = 0
+local flame: TextLabel
+local route: Frame
+local engine: ImageLabel
+local nodes: { Frame } = {}
+local ROUTE_W = 520
+
+local function buildBoard()
+	board = Look.plate(canvas, "board", {
+		Name = "Board",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 30, 0, 12),
+		Size = UDim2.fromOffset(676, 96),
+		ZIndex = 3,
+	})
+	caption = Look.text(board, "NOW BOARDING", Look.Size.Small, P.BrassLight, {
+		FontFace = Look.Bold,
+		Position = UDim2.fromOffset(98, 11),
+		Size = UDim2.fromOffset(330, 20),
+	})
+	nameRow = Flaps.row(board, 16, 19, 40, P.Cream, { Position = UDim2.fromOffset(98, 38) })
+	clockCaption = Look.text(board, "DEPARTS", Look.Size.Small, P.BrassLight, {
+		FontFace = Look.Bold,
+		Position = UDim2.fromOffset(452, 11),
+		Size = UDim2.fromOffset(110, 20),
+	})
+	timeRow = Flaps.row(board, 4, 24, 40, P.Amber, { Position = UDim2.fromOffset(452, 38) })
+	local function stock(y: number, icon: string, color: Color3): Flaps.Row
+		Look.icon(board, icon, 24, color, { Position = UDim2.fromOffset(576, y + 3) })
+		return Flaps.row(board, 2, 18, 30, P.Cream, { Position = UDim2.fromOffset(610, y) })
+	end
+	coalRow = stock(14, "flame", P.Flame)
+	foodRow = stock(51, "beans", P.CreamDark)
+
+	local dial = Look.picture(board, "gauge", {
+		Size = UDim2.fromOffset(134, 134),
+		Position = UDim2.fromOffset(-52, -14),
+		ZIndex = 4,
+	})
+	flame = Look.icon(dial, "flame", 26, P.Flame, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.76),
+	})
+	needle = Look.frame(dial, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(6, 92),
+		Rotation = -120,
+	})
+	local hand = solid(needle, P.Ink, { Size = UDim2.fromOffset(4, 56), Position = UDim2.fromOffset(1, 2) })
+	Look.round(hand, 2)
+	local tip = solid(needle, P.Red, { Size = UDim2.fromOffset(4, 18), Position = UDim2.fromOffset(1, 2) })
+	Look.round(tip, 2)
+	local hub = solid(dial, P.BrassLight, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(18, 18),
+	})
+	Look.round(hub)
+	Look.fade(hub, Color3.new(1, 1, 1), Color3.fromRGB(150, 120, 80))
+
+	-- the paper route map hangs under the board
+	route = Look.plate(canvas, "strip", {
+		Name = "Route",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 54, 0, 103),
+		Size = UDim2.fromOffset(ROUTE_W + 60, 34),
+		ZIndex = 2,
+	})
+	for i = 0, 25 do
+		solid(route, Color3.fromRGB(120, 88, 60), {
+			Position = UDim2.fromOffset(30 + i * ROUTE_W / 26 + 3, 19),
+			Size = UDim2.fromOffset(12, 2),
+		})
+	end
+	for i = 0, Config.Match.Legs do
+		local dot = solid(route, P.Paper, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(30 + i / Config.Match.Legs * ROUTE_W, 20),
+			Size = UDim2.fromOffset(16, 16),
+			ZIndex = 2,
+		})
+		Look.round(dot)
+		Look.line(dot, P.Ink, 2)
+		nodes[i] = dot
+	end
+	engine = Look.picture(route, "engine", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(30, 25),
+		Size = UDim2.fromOffset(44, 26),
+		ImageColor3 = P.Lacquer,
+		ZIndex = 4,
+	})
+end
+
+------------------------------------------------------------------ ticket
+local ticket: Frame
+local portrait: Frame
+local roleName: TextLabel
+local roleNote: TextLabel
+local ability: TextButton
+local abilityName: TextLabel
+local abilityBar: Frame
+local ticketKey = ""
+local kit: Frame
+local kitButtons: { [string]: { b: TextButton, shade: Frame, time: TextLabel } } = {}
+
+local function buildTicket()
+	ticket = Look.plate(canvas, "ticket", {
+		Name = "Ticket",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 22, 1, -22),
+		Size = UDim2.fromOffset(336, 142),
+	})
+	portrait = solid(
+		ticket,
+		P.LacquerDark,
+		{ Position = UDim2.fromOffset(18, 14), Size = UDim2.fromOffset(96, 114), ClipsDescendants = true }
+	)
+	Look.round(portrait, 5)
+	Look.line(portrait, P.BrassDark, 2)
+	Look.fade(portrait, Color3.fromRGB(255, 255, 255), Color3.fromRGB(130, 140, 150))
+	-- perforation
+	for i = 0, 8 do
+		solid(
+			ticket,
+			Color3.fromRGB(150, 116, 80),
+			{ Position = UDim2.fromOffset(124, 14 + i * 13), Size = UDim2.fromOffset(2, 7) }
+		)
+	end
+	Look.text(ticket, "ADMIT ONE", Look.Size.Small, Color3.fromRGB(150, 60, 50), {
+		Name = "Kind",
+		FontFace = Look.Bold,
+		Position = UDim2.fromOffset(136, 13),
+		Size = UDim2.fromOffset(180, 18),
+	})
+	roleName = Look.text(ticket, "", Look.Size.Head, P.Ink, {
+		FontFace = Look.Display,
+		Position = UDim2.fromOffset(136, 31),
+		Size = UDim2.fromOffset(184, 30),
+	})
+	roleNote = Look.text(ticket, "", Look.Size.Small, Color3.fromRGB(96, 68, 52), {
+		Position = UDim2.fromOffset(136, 61),
+		Size = UDim2.fromOffset(184, 20),
+	})
+	ability = Look.button(ticket, "slot", {
+		Name = "Ability",
+		Position = UDim2.fromOffset(134, 87),
+		Size = UDim2.fromOffset(186, 40),
+	}, function()
+		Bus.act("Ability")
+	end)
+	abilityBar = solid(ability, P.Brass, { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8) })
+	Look.round(abilityBar, 6)
+	Look.fade(abilityBar, Color3.new(1, 1, 1), Color3.fromRGB(190, 160, 120))
+	Look.key(ability, "Q", { Position = UDim2.fromOffset(8, 6) })
+	abilityName = Look.text(ability, "", Look.Size.Body, P.Ink, {
+		FontFace = Look.Bold,
+		Position = UDim2.fromOffset(44, 0),
+		Size = UDim2.new(1, -50, 1, 0),
+	})
+
+	-- the mutineer's tools hang above their ticket
+	kit = Look.frame(canvas, {
+		Name = "Kit",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 26, 1, -190),
+		Size = UDim2.fromOffset(330, 74),
+		Visible = false,
+	})
+	local tools = {
+		{ "Engine", "gear", "Sabotage", "Engine" },
+		{ "Brakes", "triangle-exclamation", "Sabotage", "Brakes" },
+		{ "Poison", "lab-beaker", "Sabotage", "Poison" },
+		{ "Cold snap", "moon-with-stars", "ColdSnap", nil :: any },
+	}
+	for i, t in tools do
+		local b = Look.button(
+			kit,
+			nil,
+			{ Position = UDim2.fromOffset((i - 1) * 80, 0), Size = UDim2.fromOffset(66, 66) },
+			function()
+				Bus.act(t[3], t[4])
+			end
+		)
+		Look.picture(b, "knobRed", { Size = UDim2.fromScale(1, 1) })
+		Look.icon(b, t[2], 28, P.Cream, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48) })
+		local shade = solid(b, P.Coal, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.35, Visible = false })
+		shade.BackgroundTransparency = 0.35
+		Look.round(shade)
+		local time = Look.text(
+			shade,
+			"",
+			Look.Size.Head,
+			P.Cream,
+			{ FontFace = Look.Bold, Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center }
+		)
+		Look.key(b, tostring(i), { Position = UDim2.fromOffset(42, 42) })
+		local l = Look.text(b, t[1], Look.Size.Small, P.Cream, {
+			FontFace = Look.Bold,
+			Position = UDim2.new(0, -10, 1, 0),
+			Size = UDim2.new(1, 20, 0, 20),
+			TextXAlignment = Enum.TextXAlignment.Center,
+		})
+		Look.ink(l, P.Ink, 2)
+		kitButtons[t[1]] = { b = b, shade = shade, time = time }
+	end
+end
+
+------------------------------------------------------------------ brass bells
+local bells: Frame
+local strike: TextButton
+local bellAbility: TextButton
+local dots: { [string]: Frame } = {}
+local function bell(
+	name: string,
+	icon: string,
+	label: string,
+	key: string,
+	order: number,
+	red: boolean,
+	fn: () -> ()
+): TextButton
+	local b = Look.button(bells, nil, { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(78, 78) }, fn)
+	Look.picture(b, if red then "knobRed" else "knob", { Size = UDim2.fromScale(1, 1) })
+	Look.icon(b, icon, 34, P.BrassLight, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47) })
+	Look.key(b, key, { Position = UDim2.fromOffset(52, 48) })
+	local l = Look.text(b, label, Look.Size.Small, P.Cream, {
+		FontFace = Look.Bold,
+		Position = UDim2.new(0, -10, 1, -1),
+		Size = UDim2.new(1, 20, 0, 20),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	Look.ink(l, P.Ink, 2)
+	local dot =
+		solid(b, P.Red, { Position = UDim2.fromOffset(58, 4), Size = UDim2.fromOffset(16, 16), Visible = false })
+	Look.round(dot)
+	Look.line(dot, P.Cream, 2)
+	dots[name] = dot
+	return b
+end
+function Hud.badge(name: string, on: boolean)
+	local d = dots[name]
+	if d and d.Visible ~= on then
+		d.Visible = on
+		if on then
+			Motion.pop(d, 0.5)
+		end
+	end
+end
+local function buildBells()
+	bells = Look.frame(canvas, {
+		Name = "Bells",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -26, 1, -40),
+		Size = UDim2.fromOffset(470, 78),
+	})
+	local l = Look.list(bells, 16, true)
+	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	strike = bell("Strike", "lightning-bolt", "Strike", "F", 1, true, function()
+		Bus.act("Strike")
+	end)
+	strike.Visible = false
+	bellAbility = bell("Skill", "star", "Skill", "Q", 2, false, function()
+		Bus.act("Ability")
+	end)
+	bell("Ping", "bell", "Signal", "P", 3, false, function()
+		Bus.toggle("Ping")
+	end)
+	bell("Casebook", "book-open", "Casebook", "M", 4, false, function()
+		Bus.toggle("Manifest")
+	end)
+	bell("Station", "shopping-basket", "Depot", "H", 5, false, function()
+		Bus.toggle("Hub")
+	end)
+end
+
+------------------------------------------------------------------ telegram slips
+local slips: Frame
+local live: { Frame } = {}
+local SLIP = 62
+local function settle()
+	for i, f in live do
+		Motion.spring(f, { Position = UDim2.new(1, 0, 0, (i - 1) * (SLIP + 8)) }, 5, 0.8)
+	end
+end
+local function dropSlip(f: Frame)
+	local i = table.find(live, f)
+	if i then
+		table.remove(live, i)
+		settle()
+		Motion.tween(
+			f,
+			0.25,
+			{ Position = f.Position + UDim2.fromOffset(380, 0) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		task.delay(0.3, function()
+			f:Destroy()
+		end)
+	end
+end
+function Hud.slip(text: string, icon: string, color: Color3, life: number?)
+	if Bus.title then
+		return
+	end
+	for _, f in live do -- the same news twice is not news
+		if f:GetAttribute("Text") == text then
+			Motion.pop(f, 0.3)
+			return
+		end
+	end
+	while #live >= 3 do
+		dropSlip(live[1])
+	end
+	local f = Look.plate(slips, "slip", {
+		AnchorPoint = Vector2.new(1, 0),
+		Size = UDim2.fromOffset(318, SLIP),
+		Position = UDim2.new(1, 380, 0, #live * (SLIP + 8)),
+	})
+	f:SetAttribute("Text", text)
+	local badge = Look.picture(
+		f,
+		"seal",
+		{ Position = UDim2.fromOffset(10, 9), Size = UDim2.fromOffset(44, 44), ImageColor3 = Color3.new(1, 1, 1) }
+	)
+	if color ~= P.Red then
+		badge:Destroy()
+		local d = solid(f, color, { Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(40, 40) })
+		Look.round(d)
+		Look.line(d, P.Ink, 2, 0.4)
+	end
+	Look.icon(
+		f,
+		icon,
+		24,
+		P.Cream,
+		{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(32, 31), ZIndex = 3 }
+	)
+	Look.text(f, text, 17, P.Ink, {
+		Position = UDim2.fromOffset(62, 5),
+		Size = UDim2.new(1, -74, 1, -10),
+		TextWrapped = true,
+		LineHeight = 0.95,
+		FontFace = Look.Bold,
+	})
+	table.insert(live, f)
+	settle()
+	Sfx.play("slip")
+	task.delay(life or 5, dropSlip, f)
+end
+
+------------------------------------------------------------------ objective tag
+local tag: Frame
+local tagIcon: TextLabel
+local tagText: TextLabel
+local pips: Frame
+local tagNow = ""
+local marker: BillboardGui
+local markerPart: Part
+local markerText: TextLabel
+local steam = { have = 0, need = Config.Pacing.DepartureShovels }
+
+local function buildTag()
+	tag = Look.plate(
+		canvas,
+		"tag",
+		{ Name = "Objective", Position = UDim2.fromOffset(20, 76), Size = UDim2.fromOffset(326, 62) }
+	)
+	local hole = solid(tag, P.Ink, { Position = UDim2.fromOffset(12, 24), Size = UDim2.fromOffset(13, 13) })
+	Look.round(hole)
+	Look.line(hole, P.Velvet, 3)
+	tagIcon = Look.icon(tag, "flame", 30, P.Velvet, { Position = UDim2.fromOffset(38, 16) })
+	tagText = Look.text(tag, "", 19, P.Ink, {
+		FontFace = Look.Bold,
+		Position = UDim2.fromOffset(78, 4),
+		Size = UDim2.new(1, -96, 1, -8),
+		TextWrapped = true,
+		LineHeight = 0.95,
+	})
+	pips = Look.frame(
+		tag,
+		{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(84, 24) }
+	)
+	local l = Look.list(pips, 6, true)
+	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	l.VerticalAlignment = Enum.VerticalAlignment.Center
+
+	markerPart = Instance.new("Part")
+	markerPart.Name = "Goal"
+	markerPart.Anchored = true
+	markerPart.CanCollide = false
+	markerPart.CanQuery = false
+	markerPart.CanTouch = false
+	markerPart.Transparency = 1
+	markerPart.Size = Vector3.one
+	markerPart.Parent = Workspace
+	marker = Instance.new("BillboardGui")
+	marker.Name = "GoalMarker"
+	marker.AlwaysOnTop = true
+	marker.Size = UDim2.fromOffset(120, 74)
+	marker.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
+	marker.LightInfluence = 0
+	marker.ResetOnSpawn = false
+	marker.Adornee = markerPart
+	marker.Parent = hudGui.Parent
+	local gem = solid(marker, P.Amber, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 24),
+		Size = UDim2.fromOffset(24, 24),
+		Rotation = 45,
+	})
+	gem.Name = "Gem"
+	Look.round(gem, 5)
+	Look.line(gem, P.Ink, 3)
+	Look.fade(gem, Color3.new(1, 1, 1), Color3.fromRGB(230, 150, 80), 45)
+	markerText = Look.text(marker, "", 18, P.Cream, {
+		FontFace = Look.Bold,
+		Position = UDim2.fromOffset(0, 46),
+		Size = UDim2.new(1, 0, 0, 22),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	Look.ink(markerText, P.Ink, 2.5)
+end
+
+type Goal = { icon: string, text: string, at: Vector3?, pips: number?, have: number? }
+local function jobAt(kind: string): Vector3?
+	local j = (Layout.Jobs :: any)[kind]
+	return if j then j.at else nil
+end
+local function goalOf(s: any): Goal
+	local me = s.me
+	if me and me.status == "Brig" then
+		return { icon = "lock-closed", text = "You are in the brig. Signal your suspect to the crew." }
+	elseif me and me.status == "Spirit" then
+		return { icon = "moon-with-stars", text = "You are a ghost aboard. Watch, and signal a suspect." }
+	end
+	if s.phase == "Depot" then
+		return {
+			icon = "flame",
+			text = "Shovel coal to raise steam",
+			at = jobAt("Shovel"),
+			pips = steam.need,
+			have = steam.have,
+		}
+	elseif s.phase == "Hearing" then
+		return { icon = "megaphone", text = "Hearing in the dining car. Cast your vote." }
+	elseif s.phase == "Ended" then
+		return { icon = "star", text = "Next train is being made up" }
+	end
+	if s.engineBroken then
+		return { icon = "gear", text = "The engine is broken. Repair it!", at = jobAt("Repair") }
+	elseif s.brakesCut then
+		return { icon = "triangle-exclamation", text = "The brakes are cut. Fix them!", at = jobAt("FixBrakes") }
+	end
+	if me and me.traitor and (me.sabotageLeft or 1) <= 0 then
+		return { icon = "disguise-nose-glasses", text = "Slip away and sabotage something" }
+	end
+	if s.phase == "Stop" then
+		if s.coalStock <= s.meat * 2 + 6 then
+			return {
+				icon = "shopping-basket",
+				text = "Haul coal from the bunker before the horn",
+				at = jobAt("GatherCoal"),
+			}
+		end
+		return { icon = "shopping-basket", text = "Check the snares for provisions", at = jobAt("GatherMeat") }
+	end
+	if (s.firebox or 100) < 55 and (s.coalStock or 0) > 0 then
+		return { icon = "flame", text = "The fire is low. Shovel coal.", at = jobAt("Shovel") }
+	elseif (s.meat or 0) > 0 and (s.food or 9) < 3 then
+		return { icon = "beans", text = "Cook a hot meal for the crew", at = jobAt("Cook") }
+	end
+	local clue = CollectionService:GetTagged("Clue")[1]
+	if clue and clue:IsA("BasePart") then
+		return { icon = "fingerprint", text = "Someone left a clue. Examine it.", at = clue.Position }
+	end
+	return { icon = "clock", text = "Wind the watch clocks and keep an eye out", at = Layout.watchClock(3) }
+end
+
+local function showGoal(s: any)
+	local g = goalOf(s)
+	local key = g.text .. "|" .. tostring(g.have) .. "|" .. tostring(g.pips)
+	markerPart.Position = g.at or Vector3.new(0, -500, 0)
+	marker.Enabled = g.at ~= nil and Bus.open == nil and not Bus.title
+	if key == tagNow then
+		return
+	end
+	local fresh = tagText.Text ~= g.text
+	tagNow = key
+	Icons.set(tagIcon, g.icon)
+	tagText.Text = g.text
+	tagText.Size = UDim2.new(1, if g.pips then -190 else -96, 1, -8)
+	for _, c in pips:GetChildren() do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	for i = 1, g.pips or 0 do
+		local on = i <= (g.have or 0)
+		local d = solid(
+			pips,
+			if on then P.Flame else Color3.fromRGB(150, 110, 70),
+			{ LayoutOrder = i, Size = UDim2.fromOffset(22, 22) }
+		)
+		Look.round(d)
+		Look.line(d, P.Ink, 2)
+		if on and i == g.have then
+			Motion.pop(d, 0.6)
+		end
+	end
+	if fresh and not Bus.title then
+		tag.Position = UDim2.fromOffset(-360, 76)
+		Motion.spring(tag, { Position = UDim2.fromOffset(20, 76) }, 3.4, 0.7)
+	end
+end
+
+------------------------------------------------------------------ banner: a hanging station sign
+local banner: Frame
+local bannerText: TextLabel
+local bannerSub: TextLabel
+local bannerId = 0
+local function buildBanner()
+	banner = Look.plate(canvas, "sign", {
+		Name = "Banner",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, -180),
+		Size = UDim2.fromOffset(560, 104),
+		Visible = false,
+	})
+	for _, x in { 0.12, 0.88 } do
+		solid(banner, P.BrassDark, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(x, 0, 0, 2),
+			Size = UDim2.fromOffset(5, 200),
+			ZIndex = 0,
+		})
+	end
+	bannerText = Look.text(banner, "", Look.Size.Title, P.Cream, {
+		FontFace = Look.Display,
+		Position = UDim2.fromOffset(16, 14),
+		Size = UDim2.new(1, -32, 0, 44),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	bannerSub = Look.text(banner, "", 19, P.BrassLight, {
+		FontFace = Look.Bold,
+		Position = UDim2.fromOffset(16, 60),
+		Size = UDim2.new(1, -32, 0, 26),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+end
+function Hud.banner(text: string, sub: string, plate: string?, hold: number?)
+	if Bus.title then
+		return
+	end
+	bannerId += 1
+	local id = bannerId
+	Look.dress(banner, plate or "sign")
+	bannerText.Text = text
+	bannerText.TextSize = if #text > 24 then 28 else Look.Size.Title
+	bannerSub.Text = sub
+	banner.Visible = true
+	banner.Rotation = 3
+	banner.Position = UDim2.new(0.5, 0, 0, -180)
+	Motion.spring(banner, { Position = UDim2.new(0.5, 0, 0, 176) }, 2.6, 0.62)
+	Motion.spring(banner, { Rotation = 0 }, 1.6, 0.25)
+	Sfx.play("signDrop")
+	task.delay(hold or 2.8, function()
+		if id == bannerId then
+			Motion.tween(
+				banner,
+				0.35,
+				{ Position = UDim2.new(0.5, 0, 0, -200) },
+				Enum.EasingStyle.Back,
+				Enum.EasingDirection.In
+			)
+			task.delay(0.4, function()
+				if id == bannerId then
+					banner.Visible = false
+				end
+			end)
+		end
+	end)
+end
+
+------------------------------------------------------------------ floating results over a job
+function Hud.float(at: Vector3, text: string, icon: string?)
+	local part = Instance.new("Attachment")
+	part.WorldPosition = at
+	part.Parent = Workspace.Terrain
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromOffset(260, 50)
+	g.AlwaysOnTop = true
+	g.LightInfluence = 0
+	g.StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0)
+	g.ResetOnSpawn = false
+	g.Adornee = part
+	g.Parent = hudGui.Parent
+	local row = Look.frame(g, { Size = UDim2.fromScale(1, 1) })
+	Look.list(row, 6, true, true)
+	if icon then
+		Look.ink(Look.icon(row, icon, 30, P.Amber), P.Ink, 2.5)
+	end
+	local l = Look.text(row, text, 26, P.Cream, {
+		FontFace = Look.Display,
+		Size = UDim2.fromOffset(0, 36),
+		AutomaticSize = Enum.AutomaticSize.X,
+		TextTruncate = Enum.TextTruncate.None,
+		LayoutOrder = 2,
+	})
+	Look.ink(l, P.Ink, 3)
+	Motion.pop(row, 0.4)
+	Motion.tween(
+		g,
+		1.3,
+		{ StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0) },
+		Enum.EasingStyle.Quad,
+		Enum.EasingDirection.Out
+	)
+	task.delay(1.3, function()
+		g:Destroy()
+		part:Destroy()
+	end)
+end
+
+------------------------------------------------------------------ snapshot
+local frost: ImageLabel
+
+local function captions(s: any): (string, string, string)
+	if s.phase == "Depot" then
+		return "NOW BOARDING", "FROSTLINE DEPOT", "DEPARTS"
+	elseif s.phase == "Stop" then
+		return "STANDING AT", string.upper(s.station or ""), "DEPARTS"
+	elseif s.phase == "Hearing" then
+		return "HEARING", "WHO DID IT?", "VOTES IN"
+	elseif s.phase == "Ended" then
+		return "SERVICE", "END OF THE LINE", "NEXT TRAIN"
+	end
+	return "NEXT STOP", string.upper(s.station or ""), "ARRIVES"
+end
+
+function Hud.snapshot(s: any)
+	local a, b, c = captions(s)
+	caption.Text = a .. (if s.blizzard then "  -  BLIZZARD" elseif s.aurora then "  -  AURORA NIGHT" else "")
+	nameRow.set(string.sub(b, 1, 16))
+	clockCaption.Text = c
+	coalRow.set(string.format("%2d", math.min(99, math.floor(s.coalStock or 0))), true)
+	foodRow.set(string.format("%2d", math.min(99, math.floor((s.food or 0) + (s.meat or 0)))), true)
+	for i, dot in nodes do
+		local leg = s.leg or 0
+		local done = i < leg or (i == leg and s.phase == "Stop")
+		dot.BackgroundColor3 = if done then P.Lacquer elseif i == leg then P.Red else P.Paper
+	end
+	-- ticket
+	local me = s.me
+	if me then
+		local crew = Bus.me()
+		local key = tostring(me.role)
+			.. tostring(me.traitor)
+			.. tostring(crew and crew.coat)
+			.. tostring(crew and crew.name)
+		if key ~= ticketKey then
+			ticketKey = key
+			Look.dress(ticket, if me.traitor then "ticketRed" else "ticket")
+			local ink = if me.traitor then P.Cream else P.Ink
+			roleName.TextColor3 = ink
+			roleNote.TextColor3 = if me.traitor then P.BrassLight else Color3.fromRGB(96, 68, 52)
+			local kind = ticket:FindFirstChild("Kind") :: TextLabel?
+			if kind then
+				kind.Text = if me.traitor then "SECRET ORDERS" else "ADMIT ONE"
+				kind.TextColor3 = if me.traitor then P.Amber else Color3.fromRGB(150, 60, 50)
+			end
+			roleName.Text = if me.traitor then "Mutineer" else tostring(me.role)
+			roleNote.Text = if me.traitor
+				then "Posing as " .. tostring(me.role)
+				else "Coat " .. tostring(crew and crew.coat or "-") .. ", tread " .. tostring(
+					crew and crew.tread or "-"
+				)
+			for _, d in portrait:GetChildren() do
+				if d:IsA("ViewportFrame") then
+					d:Destroy()
+				end
+			end
+			if crew then
+				Hud.portrait(portrait, crew, 1.55)
+			end
+			if not Bus.title then
+				Motion.pop(ticket, 0.25)
+			end
+		end
+		kit.Visible = me.traitor == true
+			and me.status == "Active"
+			and s.phase ~= "Hearing"
+			and s.phase ~= "Ended"
+			and s.phase ~= "Depot"
+		local hunted = false
+		for _, m in s.crew do
+			if m.mutineer and m.id ~= me.id then
+				hunted = true
+			end
+		end
+		strike.Visible = me.status == "Active" and (hunted or me.traitor == true)
+	end
+	showGoal(s)
+	if s.phase ~= "Depot" then
+		steam.have = 0
+	end
+end
+function Hud.steam(have: number, need: number)
+	steam.have, steam.need = have, need
+	if Bus.snap then
+		showGoal(Bus.snap)
+	end
+end
+
+-- A framed likeness of a crew member. zoom above 1 crops to head and shoulders.
+function Hud.portrait(parent: GuiObject, crew: any, zoom: number?, yaw: number?): ViewportFrame?
+	local fig =
+		Crew.figure({ name = crew.name, coat = crew.coatId or 1, role = crew.role or "Conductor", tool = "" }, nil)
+	if not fig then
+		return nil
+	end
+	local z = zoom or 1
+	if z > 1 then
+		for _, k in { "legL", "legR" } do
+			local p = fig.parts[k]
+			if p then
+				p:Destroy()
+			end
+		end
+	end
+	local v = Stage.show(parent, fig.model, {
+		yaw = 180 + (yaw or 24),
+		pitch = 4,
+		zoom = if z > 1 then 1.18 else 1,
+		ambient = Color3.fromRGB(150, 146, 168),
+		light = Color3.fromRGB(255, 236, 206),
+	})
+	fig.model:Destroy()
+	return v
+end
+
+------------------------------------------------------------------ every frame
+local function cooldown(b: { b: TextButton, shade: Frame, time: TextLabel }, left: number)
+	local on = left > 0
+	b.shade.Visible = on
+	if on then
+		b.time.Text = tostring(math.ceil(left))
+	end
+end
+local longest = 1
+local clockText = ""
+local function step(dt: number)
+	local s = Bus.snap
+	if not s then
+		return
+	end
+	local age = Bus.age()
+	-- needle with a little overshoot, trembling when the train runs
+	local goal = -120 + 240 * math.clamp((s.warmth or 0) / 100, 0, 1)
+	needleSpeed += ((goal - needleNow) * 40 - needleSpeed * 7) * math.min(dt, 0.05)
+	needleNow += needleSpeed * math.min(dt, 0.05)
+	needle.Rotation = needleNow + math.sin(os.clock() * 23) * 0.6 * math.clamp((s.speed or 0) / 40, 0, 1)
+	local heat = math.clamp((s.firebox or 0) / 100, 0, 1)
+	flame.TextColor3 = Color3.fromRGB(110, 96, 90):Lerp(P.Flame, math.min(1, heat * 1.6))
+	flame.TextSize = 20 + 8 * heat + math.sin(os.clock() * 7) * heat
+	-- clock
+	local left: number? = nil
+	if s.phase == "Travel" then
+		local v = math.max(s.speed or 0, 1)
+		left = if s.engineBroken
+			then nil
+			else (1 - (s.legProgress or 0)) * Config.Match.LegSeconds * (if v > 1
+				then math.clamp(40 / v, 0.8, 3)
+				else 1) - age
+	elseif s.phaseLeft then
+		left = s.phaseLeft - age
+	end
+	local text = if left and (left :: number) < 600 then Look.clock(left :: number) else "-:--"
+	if text ~= clockText then
+		clockText = text
+		timeRow.set(text, true)
+		local hot = s.phase ~= "Travel" and left ~= nil and left <= 10
+		timeRow.color(if hot then P.Flame else P.Amber)
+		if hot and not Bus.title then
+			Sfx.play("tick")
+		end
+	end
+	local leg = math.max(0, (s.leg or 1) - 1)
+	local along = if s.phase == "Depot"
+		then 0
+		elseif s.phase == "Stop" then leg + 1
+		else leg + math.clamp(s.legProgress or 0, 0, 1)
+	engine.Position = engine.Position:Lerp(
+		UDim2.fromOffset(
+			30 + math.clamp(along / Config.Match.Legs, 0, 1) * ROUTE_W,
+			25 - math.abs(math.sin(os.clock() * 6)) * math.clamp((s.speed or 0) / 60, 0, 1) * 1.5
+		),
+		math.min(1, dt * 4)
+	)
+	-- ability
+	local me = s.me
+	if me then
+		local wait = math.max(0, (me.abilityLeft or 0) - (if me.abilityLeft > 0 then age else 0))
+		longest = if wait <= 0 then 1 else math.max(longest, wait)
+		abilityBar.Size = UDim2.new(1 - wait / longest, if wait > 0 then 0 else -8, 1, -8)
+		abilityBar.BackgroundColor3 = if wait > 0 then P.BrassDark else P.Brass
+		abilityName.Text = if wait > 0 then "Ready in " .. math.ceil(wait) else tostring(me.roleAbility)
+		abilityName.TextColor3 = if wait > 0 then P.CreamDark else P.Ink
+		if kit.Visible then
+			local sab = math.max(0, (me.sabotageLeft or 0) - age)
+			for _, k in { "Engine", "Brakes", "Poison" } do
+				cooldown(kitButtons[k], sab)
+			end
+			cooldown(kitButtons["Cold snap"], math.max(0, (me.snapLeft or 0) - age))
+		end
+	end
+	-- frost and marker
+	local cold = math.clamp((s.freeze or 0) / (s.freezeLimit or 40), 0, 1)
+	local chill = math.clamp((30 - (s.warmth or 100)) / 30, 0, 1) * 0.45
+	local want = 1 - math.max(cold, chill)
+	frost.ImageTransparency += (want - frost.ImageTransparency) * math.min(1, dt * 2)
+	local cam = Workspace.CurrentCamera
+	if marker.Enabled and cam then
+		local char = game:GetService("Players").LocalPlayer.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local d = if hrp
+			then (hrp.Position - markerPart.Position).Magnitude
+			else (cam.CFrame.Position - markerPart.Position).Magnitude
+		markerText.Text = if d > 9 then math.floor(d) .. " paces" else ""
+		local gem = marker:FindFirstChild("Gem") :: Frame
+		gem.Position = UDim2.new(0.5, 0, 0, 24 + math.sin(os.clock() * 3.4) * 5)
+		gem.Visible = d > 7
+	end
+end
+
+function Hud.shown(on: boolean, now: boolean?)
+	-- the HUD slides off for full-screen moments, then back
+	local out = {
+		{ board, UDim2.new(0.5, 30, 0, 12), UDim2.new(0.5, 30, 0, -150) },
+		{ route, UDim2.new(0.5, 54, 0, 103), UDim2.new(0.5, 54, 0, -60) },
+	}
+	for _, m in out do
+		local goal = if on then m[2] else m[3]
+		if now then
+			(m[1] :: Frame).Position = goal :: UDim2
+		else
+			Motion.spring(m[1] :: Frame, { Position = goal }, 2.8, 0.78)
+		end
+	end
+	local low = if on then 0 else 260
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local a = if touch then UDim2.fromOffset(10, 170) else UDim2.new(0, 22, 1, -22 + low)
+	local b = if touch then UDim2.new(1, -20 + low * 2, 1, -128) else UDim2.new(1, -26, 1, -40 + low)
+	if now then
+		ticket.Position = a
+		bells.Position = b
+	else
+		Motion.spring(ticket, { Position = a }, 2.8, 0.78)
+		Motion.spring(bells, { Position = b }, 2.8, 0.78)
+	end
+	tag.Visible = on
+	slips.Visible = on
+	if not on then
+		marker.Enabled = false
+	end
+end
+
+function Hud.init()
+	local back = Look.canvas("Glass", 2)
+	Look.picture(back, "vignette", { Size = UDim2.fromScale(1, 1), ImageTransparency = 0.45 })
+	frost = Look.picture(back, "frost", { Size = UDim2.fromScale(1, 1), ImageTransparency = 1 })
+	canvas, hudGui = Look.canvas("Hud", 5)
+	buildBoard()
+	buildTicket()
+	buildBells()
+	slips = Look.frame(canvas, {
+		Name = "Slips",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -18, 0, 74),
+		Size = UDim2.fromOffset(330, 230),
+	})
+	buildTag()
+	buildBanner()
+	bellAbility.Visible = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	Screen.onLayout(function()
+		if Screen.compact() then
+			local k = math.min(0.62, (Screen.viewport().X - 380) / 760)
+			for _, pair in
+				{
+					{ board, k },
+					{ route, k },
+					{ ticket, 0.62 },
+					{ bells, 0.8 },
+					{ tag, 0.72 },
+					{ slips, 0.72 },
+					{ banner, 0.62 },
+				}
+			do
+				local f = pair[1] :: Frame
+				local u = f:FindFirstChild("Small") :: UIScale? or Instance.new("UIScale")
+				u.Name = "Small"
+				u.Scale = pair[2] :: number
+				u.Parent = f
+			end
+			route.Visible = false
+		end
+	end)
+	RunService.Heartbeat:Connect(step)
+end
+
+return Hud

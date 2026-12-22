@@ -1,0 +1,179 @@
+--!strict
+-- UI: puts the screens together and turns server news into signs, slips, sounds and camera moves.
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Kit = script.Parent.Kit
+local Motion = require(Kit.Motion)
+local Sfx = require(Kit.Sfx)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.Layout)
+local Look = require(script.Look)
+local Bus = require(script.Bus)
+local Sounds = require(script.Sounds)
+local Hud = require(script.Hud)
+local Prompts = require(script.Prompts)
+local Title = require(script.Title)
+local P = Look.P
+
+local UI = {}
+UI.scenery = nil :: any
+local baked = 0
+
+local function setPlaying(on: boolean)
+	Hud.shown(on)
+	Prompts.enable(on)
+end
+
+function UI.start(scenery: any)
+	UI.scenery = scenery
+	local crew = scenery.crew
+	crew.onStep = function(at: Vector3, mine)
+		local out = math.abs(at.Z) > Layout.HalfWidth
+		Sfx.play(
+			if out then "footSnow" else "footWood",
+			if mine then { vol = 0.8 } else { at = at, vol = 0.8, range = 40 }
+		)
+	end
+	task.spawn(function()
+		Title.run(function()
+			return scenery.progress * 0.6 + baked * 0.4
+		end, function()
+			return scenery.ready == true and baked >= 1 and Bus.snap ~= nil
+		end, function()
+			setPlaying(true)
+			if Bus.snap then
+				Hud.snapshot(Bus.snap)
+			end
+			Sounds.mood(1)
+		end)
+	end)
+	task.spawn(function()
+		Look.bake(function(k: number)
+			baked = k * 0.95
+		end)
+		Hud.init()
+		Hud.shown(false, true)
+		Prompts.init()
+		baked = 1
+	end)
+	Sounds.start()
+	table.insert(Bus.onOpen, function(name)
+		if not Bus.title then
+			setPlaying(name == nil)
+		end
+	end)
+	RunService.Heartbeat:Connect(function(dt)
+		local s = Bus.snap
+		Sounds.step(dt, scenery.speed, s ~= nil and s.blizzard == true)
+	end)
+end
+
+local lastPhase = ""
+function UI.applySnapshot(s: any)
+	Bus.snap = s
+	Bus.at = os.clock()
+	if baked < 1 then
+		return
+	end
+	Hud.snapshot(s)
+	if Bus.title then
+		return
+	end
+	local trouble = s.engineBroken or s.brakesCut or (s.freeze or 0) > 4 or s.phase == "Hearing"
+	Sounds.mood(if trouble then 2 else 1)
+	Hud.badge("Casebook", #s.clues > (UI.seenClues or 0))
+	if s.phase ~= lastPhase then
+		local first = lastPhase == ""
+		lastPhase = s.phase
+		UI.phase(s, first)
+	end
+end
+UI.seenClues = 0 :: number
+
+function UI.phase(s: any, first: boolean)
+	if s.phase == "Travel" and s.leg and not first then
+		Sounds.whistle(true)
+		if s.leg == 1 then
+			Hud.banner("All aboard!", "Next stop: " .. tostring(s.station))
+		else
+			Hud.banner("Departing", "Next stop: " .. tostring(s.station))
+		end
+	elseif s.phase == "Stop" then
+		Sounds.whistle(false)
+		Hud.banner(tostring(s.station), "Gather supplies before the horn")
+	end
+end
+
+function UI.applyProfile(prof: any)
+	Bus.prof = prof
+	Hud.badge("Station", prof.loomIn ~= nil and prof.loomIn <= 0)
+end
+
+local function jobAt(kind: string): Vector3?
+	local j = (Layout.Jobs :: any)[kind]
+	return if j then j.at else nil
+end
+
+function UI.notice(kind: string, text: string, data: any)
+	if Bus.title then
+		return
+	end
+	data = if type(data) == "table" then data else {}
+	if kind == "Steam" then
+		Hud.steam(data.have or 0, data.need or 3)
+		local at = jobAt("Shovel")
+		if at then
+			Hud.float(at + Vector3.new(0, 1, 0), "Steam " .. tostring(data.have) .. "/" .. tostring(data.need), "flame")
+			Sfx.play("roar", { at = at })
+		end
+	elseif kind == "Job" then
+		local at = jobAt(tostring(data.kind))
+		if data.kind == "Investigate" then
+			Sfx.play("found")
+			Hud.slip(text, "fingerprint", P.Lacquer)
+		elseif at then
+			Hud.float(at + Vector3.new(0, 1, 0), text, nil)
+			if data.kind == "Shovel" then
+				Sfx.play("roar", { at = at })
+				Motion.shake(0.1)
+			end
+		else
+			Sfx.play("coin")
+		end
+	elseif kind == "Horn" then
+		Sounds.whistle(data.depart == true)
+		if not data.depart then
+			Hud.slip(text, "bell", P.Red)
+		end
+	elseif kind == "Alarm" then
+		Sfx.play("alarm")
+		Motion.shake(0.35)
+		if data.kind == "End" or data.kind == "Ejected" then
+			return
+		end
+		Hud.banner(text, "", "signRed", 3.2)
+	elseif kind == "Announce" then
+		Hud.slip(text, "megaphone", P.Velvet, 7)
+	elseif kind == "Clue" then
+		Hud.slip(text, "fingerprint", P.Lacquer)
+	elseif kind == "Ping" then
+		Sfx.play("bell")
+		Hud.slip(text, "bell", P.Brass)
+	elseif kind == "OpenMenu" then
+		Bus.show("Hub")
+	elseif text ~= "" and kind ~= "Phase" then
+		Hud.slip(text, "envelope", P.Cobalt)
+	end
+end
+
+function UI.toggleOverlay(name: string)
+	if not Bus.title then
+		Bus.toggle(name)
+	end
+end
+
+local _ = { CollectionService, UserInputService, Config }
+return UI
