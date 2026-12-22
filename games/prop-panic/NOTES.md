@@ -19,12 +19,30 @@ The Collector must box every prop before dawn. Rounds are capped at 4 minutes.
 11. **Noise ping**: keys, taunts, abilities and rattles emit noise that the bot hunter investigates.
 12. **Juice**: particles, shakes, pops and toasts that make each action readable without words.
 
+## Art direction: a toy box sewn by hand
+- The whole house is a doll's house for toys: felt, stitched cloth, painted wood, rounded corners. The Collector is huge.
+- Palette: plum night, honey lamplight, coral for danger and the one main button, leaf for safe, cream paper to read on.
+- Type: a round display face for titles and numbers, a handwritten face for anything somebody would have written by hand.
+- UI is cloth: ribbons, tabs, paper pages, a sewing box for the results, a felt album for the menu. Smallest text is 18 px at 1080p.
+- Every toy has eyes. They blink, look at the Collector and shut when he is close.
+- Sound: clockwork, music box and tin, all from `Kit/Sfx` recipes in `src/client/Sound.luau`. Props speak in their own voice.
+
+## The loop: the closest shave
+- **Trigger:** the lamps go down and you have a few seconds to become something.
+- **Question:** how close did he come? You cannot see it while you hide.
+- **Truth:** a photo drops onto the sewing box and develops. It is his view at the nearest moment, with you in it. If he caught you, it is the moment before, with the reason.
+- **Number:** the closest distance in metres, measured on the server (`Sim/Shave`, `server/Album`). A best gets a stamp and the next mark.
+- **Next thing:** one big button, "Hide as the ...", for a shape with no photo yet, or the one easiest to beat. It sets your shape; the round starts as soon as every human has pressed.
+- **Exit:** the album lies open in the hall at your last photo. After time away there is one line about it, once.
+- **Fair turns:** you carry the lantern at most once in four rounds, longest wait first, and only after saying yes (`Sim/Turns`).
+
 ## Architecture
 - `src/shared/Config.luau`: every tunable (round, balance, economy, catalog, events).
-- `src/shared/Sim/*`: pure logic, Lune-tested. RoundSim (signature), Economy, Progression, Mutations,
-  Merchant, Trade, HunterBrain, PropBrain, Events, Session, Rng, Profile.
-- `src/server/*`: authoritative services (World build, Round, Actors/Disguise, Bots, Data, Shop, Trade, Tester).
-- `src/client/*`: HUD, touch controls, camera lock, tester panel, shop/trade UI, effects.
+- `src/shared/Sim/*`: pure logic, Lune-tested. Loop: Shave, Turns, Tickle (the sneeze). Round: RoundSim, HunterBrain, PropBrain, Pacing. The rest is economy, trade, events and profile.
+- `src/server/*`: authoritative. Round, Combat, Actors, Bots, Album (measures the photo), Payout, Data, Shop, Tester, World.
+- `src/client/House/*`: meshes and paint laid over the server's plain parts, by tag. The server never knows about them.
+- `src/client/UI/*`: Felt (cloth kit), Hud, Results, Photo, Title, Signs, Book (the menu).
+- `src/client/Kit/*`: shared kit (Mesh, Paint, Motion, Sfx, Screen). `Sfx.luau` and `SoundSheet.luau` come from outside; do not edit them here.
 - Remotes are declared in `default.project.json` so they exist in the built place.
 
 ## Decisions
@@ -35,10 +53,10 @@ The Collector must box every prop before dawn. Rounds are capped at 4 minutes.
 - Time skips use a global server clock offset (`Clock`), so merchant, crates, day layers and events all move together.
 
 ## Status
-- Server runtime complete (`Actors`, `Combat`, `Abilities`, `Bots`, `Round`, `Shop`, `Tester`, `Main`).
-- Replaced Studio-only `GetDebugId` in `Bots.luau` with a weak-key Lua Instance ID table.
-- Fixed `setCharacterHidden` in `Actors.luau` to avoid allocating a dummy Folder per descendant.
-- Mobile-first client complete (`Theme`, `Effects`, `Panels`, `TesterUI`, `Main`).
-- Extended `tests/place.spec.luau` to assert all server, client, shared scripts and remotes.
-- `bash scripts/check.sh`: CHECK PASSED (34/34 tests, 0 lint warnings, 0 type errors, `build/prop-panic.rbxl` built).
-- `README.md` and `REPORT.md` written.
+- The loop runs from server to screen and has been played by a driver; numbers are in `REPORT.md`.
+- `bash scripts/check.sh` passes, 43 tests.
+
+## Next
+- Moonlit Manor and Attic Nook reuse Willow House furniture. They need pieces of their own.
+- Trading with another player works on the server; the page has no list of players to pick from yet.
+- Balance numbers come from simulations. Nobody but a driver and bots has played whole evenings.

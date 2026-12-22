@@ -297,7 +297,7 @@ local actions: Hud.Actions = {
 		send("ability")
 	end,
 	taunt = function()
-		send("taunt")
+		send(if mine.state == "boxed" then "rattle" else "taunt")
 	end,
 	menu = function()
 		Panels.toggle(nil)
