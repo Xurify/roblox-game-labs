@@ -18,5 +18,6 @@ return {
 	Trade = require(Sim:WaitForChild("Trade", 10)),
 	Events = require(Sim:WaitForChild("Events", 10)),
 	HunterBrain = require(Sim:WaitForChild("HunterBrain", 10)),
+	Tickle = require(Sim:WaitForChild("Tickle", 10)),
 	PropBrain = require(Sim:WaitForChild("PropBrain", 10)),
 }

@@ -52,8 +52,8 @@ Critters.onStep = nil :: ((c: Critter) -> ())?
 Critters.onStill = nil :: ((c: Critter) -> ())?
 
 local parts: { [string]: MeshPart } = {}
-local function piece(name: string): MeshPart?
-	return parts[name]
+function Critters.part(name: string): MeshPart?
+	return parts[string.lower(name)]
 end
 
 local function sculpt()
@@ -344,7 +344,7 @@ function Critters.start()
 		finishLook(body, model, keep)
 		local eyes, feet = {}, {}
 		for _ = 1, 2 do
-			local e, f = piece("eye"), piece("foot")
+			local e, f = Critters.part("eye"), Critters.part("foot")
 			if e and f then
 				local e1, f1 = e:Clone(), f:Clone()
 				f1:SetAttribute("Full", f.Size)

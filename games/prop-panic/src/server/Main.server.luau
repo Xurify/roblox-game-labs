@@ -128,6 +128,8 @@ Net.Intent.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		Round.interact(a)
 	elseif action == "taunt" then
 		Round.taunt(a)
+	elseif action == "pinch" then
+		Round.pinch(a)
 	elseif action == "rattle" then
 		Round.rattle(a)
 	elseif action == "cancelChannel" then

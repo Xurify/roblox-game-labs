@@ -30,6 +30,17 @@ Config.Round = {
 	LateJoinGraceSeconds = 3,
 }
 
+-- The sneeze meter: 1 is a sneeze. Rates are per second.
+Config.Tickle = {
+	Reach = 9,
+	SniffRate = 0.42,
+	NearRate = 0.1,
+	RookieScale = 0.62,
+	Fade = 0.45,
+	Pinch = 0.17,
+	PinchGap = 0.14,
+}
+
 Config.Hunter = {
 	TagRange = 10,
 	TagCooldown = 0.8,
@@ -148,6 +159,9 @@ Config.Rewards = {
 	CoPlayBonusCap = 0.5,
 	LightsOutMultiplier = 2,
 	RareFormMultiplier = 2,
+	CloseCallCoins = 6, -- he sniffed you and walked away
+	CloseCallXp = 8,
+	CloseCallMax = 2, -- per round
 	RookieXpBoost = 1.5, -- first RookieRounds rounds
 	RookieRounds = 5,
 	DailyStreakCoins = { 50, 75, 100, 125, 150, 200, 300 },
@@ -322,6 +336,12 @@ Config.Bot = {
 	HunterViewRange = 70,
 	HunterMemoryRecall = 0.75, -- chance the bot remembers an object's original spot
 	RookieMemoryRecall = 0.45,
+	-- Once a round the bot Collector comes to sniff a real player, wherever they hide.
+	VisitRookieSeconds = 16,
+	VisitSeconds = 40,
+	VisitAgainSeconds = 75,
+	SniffDistance = 5,
+	SniffSeconds = 4.2,
 	MovingWeight = 6,
 	NoiseWeight = 3,
 	UnfamiliarWeight = 4,

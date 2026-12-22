@@ -23,6 +23,7 @@ local Net = Deps.Net
 local Rewards = Deps.Rewards
 local Events = Deps.Events
 local Profile = Deps.Profile
+local Tickle = Deps.Tickle
 
 type Actor = Actors.Actor
 type MapData = World.MapData
@@ -131,6 +132,7 @@ function Round.sync()
 	info:SetAttribute("BotCount", botCount)
 	local boxedCount = #propsAll - #propsFree
 	info:SetAttribute("PropsBoxed", boxedCount)
+	info:SetAttribute("ToyBox", if map then map.toyBox else Vector3.zero)
 end
 
 -- Keys (5s mini-objectives that cut 15s from the clock) ---------------------
@@ -140,70 +142,19 @@ local function buildKeyModel(k: KeyObj): Model
 	m.Name = "Key_" .. k.id
 	local base = CFrame.new(k.pos)
 
+	-- one plain part; every client dresses it as a brass wind-up key
 	local shaft = Instance.new("Part")
 	shaft.Name = "Shaft"
-	shaft.Size = Vector3.new(0.6, 3.6, 0.6)
-	shaft.CFrame = base * CFrame.new(0, 2.2, 0)
+	shaft.Size = Vector3.new(2.6, 5, 2.6)
+	shaft.CFrame = base * CFrame.new(0, 2.6, 0)
 	shaft.Color = Color3.fromRGB(255, 208, 72)
-	shaft.Material = Enum.Material.Metal
+	shaft.Transparency = 1
 	shaft.Anchored = true
 	shaft.CanCollide = false
+	shaft.CanQuery = false
+	shaft.CastShadow = false
 	shaft.Parent = m
-
-	local bow = Instance.new("Part")
-	bow.Name = "Bow"
-	bow.Shape = Enum.PartType.Cylinder
-	bow.Size = Vector3.new(0.6, 2.2, 2.2)
-	bow.CFrame = base * CFrame.new(0, 4.4, 0)
-	bow.Color = Color3.fromRGB(255, 224, 110)
-	bow.Material = Enum.Material.Neon
-	bow.Anchored = true
-	bow.CanCollide = false
-	bow.Parent = m
-
-	local ring = Instance.new("Part")
-	ring.Name = "Ring"
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.2, 5, 5)
-	ring.CFrame = base * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Color = Color3.fromRGB(255, 220, 90)
-	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.5
-	ring.Anchored = true
-	ring.CanCollide = false
-	ring.CanQuery = false
-	ring.Parent = m
-
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 215, 95)
-	light.Range = 16
-	light.Brightness = 1.6
-	light.Parent = bow
-
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "Label"
-	bb.Size = UDim2.fromOffset(170, 42)
-	bb.StudsOffset = Vector3.new(0, 2.2, 0)
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = 90
-	local t = Instance.new("TextLabel")
-	t.Name = "Text"
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
-	t.TextScaled = true
-	t.TextColor3 = Color3.fromRGB(255, 238, 150)
-	t.TextStrokeTransparency = 0.35
-	t.Text = "WIND KEY  -15s"
-	t.Parent = bb
-	bb.Parent = bow
-
-	local hl = Instance.new("Highlight")
-	hl.FillColor = Color3.fromRGB(255, 215, 70)
-	hl.OutlineColor = Color3.fromRGB(255, 255, 255)
-	hl.FillTransparency = 0.7
-	hl.Adornee = m
-	hl.Parent = m
+	m:AddTag("PP_Key")
 
 	m:SetAttribute("KeyId", k.id)
 	m.PrimaryPart = shaft
@@ -600,7 +551,7 @@ function Round.start(forceLightsOut: boolean?)
 			-- Start disguised as a common object so players can hide immediately,
 			-- and still encourage one-tap "Become Prop" to swap forms.
 			if a.kind == nil then
-				Actors.dress(a, "Crate", { roll = true })
+				Actors.dress(a, "Teapot", { roll = true })
 			end
 		elseif a.role == "hunter" then
 			if Round.lightsOut then
@@ -975,20 +926,62 @@ local function stepRadar(now: number)
 	end
 end
 
+-- The Collector's dust: hold still beside him and your nose starts to itch.
+local function stepTickle(now: number, dt: number)
+	for _, a in Actors.list do
+		if a.isBot or a.role ~= "prop" then
+			continue
+		end
+		local pos = if a.state == "free" then Actors.position(a) else nil
+		local near, sniffing = math.huge, false
+		if pos then
+			for _, h in Actors.list do
+				local hp = if h.role == "hunter" and now >= h.stunUntil then Actors.position(h) else nil
+				if hp then
+					local d = (Vector3.new(hp.X, 0, hp.Z) - Vector3.new(pos.X, 0, pos.Z)).Magnitude
+					if d < near then
+						near = d
+						sniffing = h.sniffUntil > now
+					end
+				end
+			end
+		end
+		local was = a.tickle.level
+		if Tickle.step(Config, a.tickle, dt, near, sniffing, a.rookie) and pos then
+			a.lastSneeze = now
+			Actors.makeNoise(a, 1)
+			Bots.forget(a)
+			Combat.fx("Sneeze", pos + Vector3.new(0, 3, 0), { id = a.id })
+		end
+		-- He leaned in, sniffed and left without a clue: that is worth something.
+		if sniffing and near < Config.Tickle.Reach then
+			a.sniffedAt = now
+		elseif a.sniffedAt > 0 and now - a.sniffedAt > 0.6 then
+			local clean = now - a.lastSneeze > 6 and a.state == "free" and near > 5
+			a.sniffedAt = 0
+			if clean and a.player and a.closeCalls < Config.Rewards.CloseCallMax then
+				a.closeCalls += 1
+				Payout.give(a.player, Config.Rewards.CloseCallCoins, Config.Rewards.CloseCallXp, "Close call!")
+				Net.Fx:FireClient(a.player, "CloseCall", { pos = pos })
+			end
+		end
+		if was ~= a.tickle.level then
+			a.info:SetAttribute("Tickle", math.floor(a.tickle.level * 50 + 0.5) / 50)
+		end
+	end
+end
+
+function Round.pinch(a: Actor)
+	if Round.phase == "Hunt" and a.role == "prop" and a.state == "free" then
+		if Tickle.pinch(Config, a.tickle, rt()) then
+			a.info:SetAttribute("Tickle", math.floor(a.tickle.level * 50 + 0.5) / 50)
+		end
+	end
+end
+
 function Round.step(dt: number)
 	local now = rt()
 	updateFeaturedPedestal()
-
-	-- Spin active key bows gently
-	for _, k in Round.keys do
-		if k.active and k.model then
-			local bow = k.model:FindFirstChild("Bow")
-			if bow and bow:IsA("BasePart") then
-				bow.CFrame = CFrame.new(k.pos + Vector3.new(0, 4.4 + math.sin(now * 2.5 + k.id) * 0.25, 0))
-					* CFrame.Angles(0, now * 1.4, math.rad(90))
-			end
-		end
-	end
 
 	if Round.phase == "Lobby" then
 		if #Players:GetPlayers() > 0 then
@@ -1030,6 +1023,7 @@ function Round.step(dt: number)
 			end
 		end
 		stepRadar(now)
+		stepTickle(now, dt)
 	elseif Round.phase == "Results" then
 		if now >= Round.phaseEndsAt then
 			returnToLobby()

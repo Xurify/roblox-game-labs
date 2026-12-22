@@ -39,6 +39,7 @@ end
 type Brain = {
 	path: { Vector3 },
 	goal: string,
+	visitAt: number,
 	hideUntil: number,
 	nextThink: number,
 	pauseUntil: number,
@@ -57,6 +58,7 @@ local function newBrain(): Brain
 	return {
 		path = {},
 		goal = "idle",
+		visitAt = 0,
 		hideUntil = 0,
 		nextThink = 0,
 		pauseUntil = 0,
@@ -96,69 +98,14 @@ function Bots.buildHunterRig(a: Actor, at: Vector3): Model
 	local m = Instance.new("Model")
 	m.Name = "BotHunter_" .. a.id
 	local base = CFrame.new(at)
-	local warden = a.hunterType == "Warden"
-	local coat = if warden then Color3.fromRGB(60, 90, 120) else Color3.fromRGB(120, 50, 60)
-	rigPart(m, "LegL", Vector3.new(0.9, 2.4, 0.9), base * CFrame.new(-0.6, 1.2, 0), Color3.fromRGB(40, 40, 50))
-	rigPart(m, "LegR", Vector3.new(0.9, 2.4, 0.9), base * CFrame.new(0.6, 1.2, 0), Color3.fromRGB(40, 40, 50))
-	local body =
-		rigPart(m, "Body", Vector3.new(2.4, 2.8, 1.4), base * CFrame.new(0, 3.8, 0), coat, Enum.Material.Fabric)
-	local head = Instance.new("Part")
-	head.Name = "Head"
-	head.Shape = Enum.PartType.Ball
-	head.Size = Vector3.new(2, 2, 2)
-	head.CFrame = base * CFrame.new(0, 6.2, 0)
-	head.Color = Color3.fromRGB(240, 210, 170)
-	head.Anchored = true
-	head.CanCollide = false
-	head.Parent = m
-	for _, x in { -0.4, 0.4 } do
-		rigPart(
-			m,
-			"Eye",
-			Vector3.new(0.3, 0.3, 0.2),
-			base * CFrame.new(x, 6.4, -0.95),
-			Color3.fromRGB(255, 60, 60),
-			Enum.Material.Neon
-		)
-	end
-	if warden then
-		rigPart(m, "Hat", Vector3.new(2.4, 0.4, 2.4), base * CFrame.new(0, 7.2, 0), Color3.fromRGB(30, 30, 40))
-		rigPart(
-			m,
-			"Lantern",
-			Vector3.new(0.8, 1, 0.8),
-			base * CFrame.new(1.7, 3.6, -0.4),
-			Color3.fromRGB(140, 255, 200),
-			Enum.Material.Neon
-		)
-	else
-		rigPart(
-			m,
-			"Handle",
-			Vector3.new(0.4, 3, 0.4),
-			base * CFrame.new(1.6, 4, -0.6),
-			Color3.fromRGB(120, 80, 50),
-			Enum.Material.Wood
-		)
-		rigPart(m, "Mallet", Vector3.new(1.6, 1.2, 1.2), base * CFrame.new(1.6, 5.6, -0.6), Color3.fromRGB(220, 60, 60))
-	end
+	-- Plain parts for sight, tags and distance. Every client dresses them as the tall stitched Collector.
+	local body = rigPart(m, "Body", Vector3.new(3, 7, 2.4), base * CFrame.new(0, 3.8, 0), Color3.fromRGB(90, 60, 110))
+	local head = rigPart(m, "Head", Vector3.new(2, 2, 2), base * CFrame.new(0, 8.6, 0), Color3.fromRGB(220, 190, 160))
+	body.Transparency, head.Transparency = 1, 1
+	body.CastShadow, head.CastShadow = false, false
 	m.PrimaryPart = body
 	m.WorldPivot = base
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(160, 30)
-	bb.StudsOffset = Vector3.new(0, 2, 0)
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = 80
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Text = a.name
-	t.Font = Enum.Font.FredokaOne
-	t.TextScaled = true
-	t.TextColor3 = Color3.fromRGB(255, 140, 140)
-	t.TextStrokeTransparency = 0.4
-	t.Parent = bb
-	bb.Parent = head
+	m:AddTag("PP_Hunter")
 	m:SetAttribute("ActorId", a.id)
 	m.Parent = World.bots
 	return m
@@ -176,6 +123,10 @@ local function stepAlong(a: Actor, speed: number, dt: number): boolean
 	local target = brain.path[1]
 	local flatT = Vector3.new(target.X, pos.Y, target.Z)
 	local d = flatT - pos
+	if brain.goal == "investigate" and #brain.path == 1 and d.Magnitude <= B.SniffDistance then
+		brain.path = {}
+		return false
+	end
 	local stepLen = speed * dt
 	if d.Magnitude <= stepLen then
 		table.remove(brain.path, 1)
@@ -498,6 +449,29 @@ local function thinkHunter(a: Actor, now: number)
 		end
 	end
 	local decision = HunterBrain.decide(Config, cands, simRng, rookie)
+	-- Once a round he makes a point of leaning over a real player. Sit still and he only sniffs.
+	if brain.visitAt == 0 then
+		brain.visitAt = now + (if rookie then B.VisitRookieSeconds else B.VisitSeconds)
+	end
+	if now >= brain.visitAt and decision.action ~= "swing" then
+		local best = math.huge
+		for _, p in Actors.list do
+			if p.player and p.role == "prop" and p.state == "free" then
+				local pos = Actors.position(p)
+				if pos and (pos - here).Magnitude < best and not lookup[p.id] then
+					best = (pos - here).Magnitude
+					lookup[p.id] = { kind = "prop", actor = p, pos = pos }
+					decision = { action = "investigate", id = p.id, score = 1 }
+				elseif pos and lookup[p.id] and (pos - here).Magnitude < best then
+					best = (pos - here).Magnitude
+					decision = { action = "investigate", id = p.id, score = 1 }
+				end
+			end
+		end
+		if best > 200 then
+			brain.visitAt = now + 8
+		end
+	end
 	local pauseSecs = if rookie then B.RookieCheckPauseSeconds else B.CheckPauseSeconds
 	if decision.action == "patrol" or decision.id == nil then
 		if #brain.path == 0 and round.map then
@@ -535,13 +509,23 @@ local function thinkHunter(a: Actor, now: number)
 			end
 		end
 	else -- investigate
-		if dist <= 8 then
-			brain.checked[decision.id :: string] = now
-			brain.pauseUntil = now + pauseSecs * 0.6
+		if dist <= B.SniffDistance + 1.2 then
+			-- lean in, sniff, tilt his head, and only then decide
+			local seconds = if info.kind == "prop" and info.actor.player then B.SniffSeconds else pauseSecs
+			brain.checked[decision.id :: string] = now + seconds
+			brain.pauseUntil = now + seconds
 			brain.path = {}
-			if a.hunterType ~= "Warden" and rng:NextNumber() < 0.3 then
-				Abilities.use(a) -- rattle to flush props out
+			if info.kind == "prop" and info.actor.player then
+				brain.visitAt = now + B.VisitAgainSeconds
 			end
+			a.sniffUntil = now + seconds
+			local look = Vector3.new(info.pos.X, here.Y, info.pos.Z)
+			if (look - here).Magnitude > 0.1 then
+				m:PivotTo(CFrame.lookAt(here, look))
+			end
+			m:SetAttribute("SniffAt", info.pos)
+			m:SetAttribute("SniffFrom", now)
+			m:SetAttribute("SniffUntil", a.sniffUntil)
 		else
 			goTo(a, info.pos)
 			brain.goal = "investigate"
@@ -555,6 +539,23 @@ function Bots.startHunter(a: Actor, at: Vector3)
 		(a.model :: Model):Destroy()
 	end
 	a.model = Bots.buildHunterRig(a, Vector3.new(at.X, 0, at.Z))
+end
+
+-- A sneeze right in his face: he forgets he already checked you and looks again at once.
+function Bots.forget(prop: Actor)
+	for _, h in Actors.list do
+		if h.isBot and h.role == "hunter" and h.brain then
+			local brain = brainOf(h)
+			brain.checked[prop.id] = nil
+			if h.sniffUntil > rt() then
+				h.sniffUntil = rt() + 0.7
+				brain.pauseUntil = h.sniffUntil
+				if h.model then
+					h.model:SetAttribute("SniffUntil", h.sniffUntil)
+				end
+			end
+		end
+	end
 end
 
 function Bots.placeHunter(a: Actor, at: Vector3)

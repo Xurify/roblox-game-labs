@@ -61,6 +61,11 @@ export type Actor = {
 	rookie: boolean,
 	flashlight: Instance?,
 	highlight: Highlight?,
+	tickle: { level: number, lastPinch: number },
+	lastSneeze: number,
+	sniffUntil: number,
+	sniffedAt: number,
+	closeCalls: number,
 	gear: { Instance },
 }
 
@@ -178,6 +183,11 @@ local function newActor(id: string, name: string, isBot: boolean, player: Player
 		lastMoveAt = 0,
 		lastPos = nil,
 		noise = 0,
+		tickle = { level = 0, lastPinch = -10 },
+		lastSneeze = 0,
+		sniffUntil = 0,
+		sniffedAt = 0,
+		closeCalls = 0,
 		model = nil,
 		kind = nil,
 		mutation = nil,
@@ -671,6 +681,12 @@ function Actors.setRole(a: Actor, role: string)
 	a.lastTag = 0
 	a.lastAbility = -999
 	a.noise = 0
+	a.tickle.level = 0
+	a.lastSneeze = 0
+	a.sniffUntil = 0
+	a.sniffedAt = 0
+	a.closeCalls = 0
+	a.info:SetAttribute("Tickle", 0)
 	a.channel = nil
 	a.stats = freshStats()
 	a.scale = 1
