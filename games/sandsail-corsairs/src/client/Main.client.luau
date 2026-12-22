@@ -8,6 +8,13 @@ local UserInputService = game:GetService("UserInputService")
 
 local Client = script.Parent
 local Screen = require(Client:WaitForChild("Kit", 10).Screen)
+-- a flat page of sky from the very first frame, until the painted cover is ready
+local sheet = Screen.layer("FirstPage", 59, true)
+local flat = Instance.new("Frame")
+flat.Size = UDim2.fromScale(1, 1)
+flat.BorderSizePixel = 0
+flat.BackgroundColor3 = Color3.fromRGB(96, 208, 200)
+flat.Parent = sheet
 Screen.hideCore()
 Screen.closeChat()
 task.spawn(function()
@@ -59,6 +66,8 @@ local function send(action: string, payload: any?)
 end
 
 Theme.start()
+Title.raise()
+sheet:Destroy()
 task.spawn(function()
 	Fx.start(Scene.start(Fx.jobs()))
 end)

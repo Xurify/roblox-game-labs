@@ -734,7 +734,9 @@ function Walkers.start(t: { [string]: MeshPart })
 		local cam = workspace.CurrentCamera
 		local focus = if cam then cam.CFrame.Position else Vector3.zero
 		count = 0
+		local own = if Walkers.ownId ~= 0 then Walkers.byId(Walkers.ownId) else nil
 		for key, rig in rigs do
+			rig.mine = rig == own
 			if not step(rig, dt, now, focus) then
 				drop(key)
 			end

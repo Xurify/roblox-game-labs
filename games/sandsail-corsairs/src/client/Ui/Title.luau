@@ -85,14 +85,15 @@ local function cover(parent: ScreenGui): (Frame, () -> ())
 	art.ScaleType = Enum.ScaleType.Crop
 	art.ImageTransparency = 1
 	art.Parent = page
-	task.spawn(function()
-		local W, H = 800, 450
+	do
+		local W, H = 640, 360
 		local rows = {
 			{ y = 300, a = 26, f = 0.011, p = 0.4, lit = C.sun, dark = C.dune },
 			{ y = 338, a = 34, f = 0.0085, p = 2.2, lit = C.dune, dark = C.coral },
 			{ y = 390, a = 30, f = 0.0068, p = 4.4, lit = C.coral, dark = C.plum },
 		}
 		local content = Paint.image(W, H, function(x, y)
+			x, y = x * 1.25, y * 1.25
 			local col = Color3.fromRGB(96, 208, 200):Lerp(C.cream, math.clamp((y - 60) / 250, 0, 1) ^ 1.4)
 			local r, g, b = col.R, col.G, col.B
 			local dx, dy = x - 560, y - 220
@@ -125,9 +126,9 @@ local function cover(parent: ScreenGui): (Frame, () -> ())
 		end)
 		if content and art.Parent then
 			art.ImageContent = content
-			Motion.tween(art, 0.25, { ImageTransparency = 0 })
+			art.ImageTransparency = 0
 		end
-	end)
+	end
 	local note = Theme.panel(page, "box2", C.cream, {
 		Size = UDim2.fromOffset(380, 58),
 		AnchorPoint = Vector2.new(1, 1),
@@ -155,11 +156,15 @@ local function cover(parent: ScreenGui): (Frame, () -> ())
 end
 
 -- Runs the whole title. `ready` is polled until the world is built, `path` gives the camera at t seconds.
+local gui: ScreenGui, page: Frame, quiet: () -> (), canvas: Frame, mark: Frame
+function Title.raise()
+	gui = Screen.layer("Title", 60, true)
+	page, quiet = cover(gui)
+	canvas = Theme.canvas("TitleLogo", 61, true)
+	mark = logo(canvas)
+end
+
 function Title.run(ready: () -> boolean, path: (t: number) -> CFrame, done: () -> ())
-	local gui = Screen.layer("Title", 60, true)
-	local page, quiet = cover(gui)
-	local canvas = Theme.canvas("TitleLogo", 61, true)
-	local mark = logo(canvas)
 	local skip = false
 	local c = UserInputService.InputBegan:Connect(function(io)
 		if
@@ -198,7 +203,7 @@ function Title.run(ready: () -> boolean, path: (t: number) -> CFrame, done: () -
 		Enum.EasingDirection.In
 	)
 	Motion.spring(mark, { Position = UDim2.fromScale(0.5, 0.235) }, 2.2, 0.8)
-	while os.clock() - live < 3 and not (skip and os.clock() - live > 0.5) do
+	while os.clock() - live < 2.7 and not (skip and os.clock() - live > 0.5) do
 		task.wait()
 	end
 	c:Disconnect()

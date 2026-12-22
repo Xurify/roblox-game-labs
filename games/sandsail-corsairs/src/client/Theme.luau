@@ -375,27 +375,36 @@ function Theme.letter(
 	Theme.stroke(l, stroke or math.max(2, size * 0.085))
 	local d = drop or math.max(2, size * 0.07)
 	if d > 0 then
-		local under = Theme.text(l, text, size, Theme.C.ink, {
-			Name = "Under",
-			FontFace = Theme.Display,
+		-- children always draw over their parent, so the label itself is the ink drop and a child is the face
+		local face = Theme.text(l, text, size, l.TextColor3, {
+			Name = "Face",
+			FontFace = l.FontFace,
 			Size = UDim2.fromScale(1, 1),
-			Position = UDim2.fromOffset(d, d),
+			Position = UDim2.fromOffset(-d, -d),
 			TextXAlignment = l.TextXAlignment,
 			TextYAlignment = l.TextYAlignment,
 			TextWrapped = l.TextWrapped,
-			ZIndex = -1,
+			TextTransparency = l.TextTransparency,
 		})
-		Theme.stroke(under, stroke or math.max(2, size * 0.085))
-		l:GetPropertyChangedSignal("Text"):Connect(function()
-			under.Text = l.Text
-		end)
-		l:GetPropertyChangedSignal("TextTransparency"):Connect(function()
-			under.TextTransparency = l.TextTransparency
-			for _, x in { l, under } do
-				local s = x:FindFirstChildOfClass("UIStroke")
-				if s then
-					s.Transparency = l.TextTransparency
+		Theme.stroke(face, stroke or math.max(2, size * 0.085))
+		l.TextColor3 = Theme.C.ink
+		for _, prop in { "Text", "TextSize", "TextXAlignment", "TextTransparency", "TextWrapped" } do
+			l:GetPropertyChangedSignal(prop):Connect(function()
+				(face :: any)[prop] = (l :: any)[prop]
+				if prop == "TextTransparency" then
+					for _, x in { l, face } do
+						local s = x:FindFirstChildOfClass("UIStroke")
+						if s then
+							s.Transparency = l.TextTransparency
+						end
+					end
 				end
+			end)
+		end
+		l:GetPropertyChangedSignal("TextColor3"):Connect(function()
+			if l.TextColor3 ~= Theme.C.ink then
+				face.TextColor3 = l.TextColor3
+				l.TextColor3 = Theme.C.ink
 			end
 		end)
 	end
