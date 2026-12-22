@@ -47,6 +47,7 @@ local puckY = 0
 local puckToken = 0
 local bellSwing = 0
 local lastSwing = -10
+local hint: TextLabel? = nil
 local pressedAt: number? = nil
 local lastResult: any = nil
 local slate: Frame? = nil
@@ -79,13 +80,13 @@ local function chalk(parent: Instance, text: string, h: number, side: number, co
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.FontFace = CHALK
-	t.TextSize = if big then 84 else 62
+	t.TextSize = if big then 72 else 62
 	t.TextColor3 = color
 	t.Text = text
 	t.TextXAlignment = if side < 0 then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 	t.Size = UDim2.fromOffset(190, 64)
 	t.AnchorPoint = Vector2.new(if side < 0 then 1 else 0, if big then 1 else 0.5)
-	t.Position = UDim2.new(0.5, side * (if big then 92 else 86), 0, if big then y - 2 else y)
+	t.Position = UDim2.new(0.5, side * (if big then 104 else 86), 0, if big then y - 2 else y)
 	t.Rotation = if side < 0 then 1 else -1
 	t.Parent = parent
 end
@@ -320,6 +321,12 @@ local function step(dt: number)
 	local t = now()
 	local k = BellSim.lamp(t, Config)
 	local sweet = math.abs(k) <= Config.Bell.Sweet
+	-- After a swing the lamp hangs where you hit it for a moment, so a miss can be seen.
+	local held = pressedAt ~= nil and os.clock() - lastSwing < 1.5
+	if held and pressedAt then
+		k = BellSim.lamp(pressedAt, Config)
+		sweet = math.abs(k) <= Config.Bell.Sweet
+	end
 	local cf = PIVOT * ANG(0, 0, k * 0.85)
 	if lampArm and lampGlow then
 		lampArm.CFrame = cf * CF((lampArm:GetAttribute("Offset") or Vector3.zero) :: any)
@@ -351,8 +358,10 @@ local function step(dt: number)
 	wasSweet = sweet
 	if trough and dot then
 		trough.Visible = onPad and not busy
-		local shown = if pressedAt and os.clock() - lastSwing < 1.5 then BellSim.lamp(pressedAt, Config) else k
-		dot.Position = UDim2.fromScale(0.5 + shown * 0.46, 0.5)
+		dot.Position = UDim2.fromScale(0.5 + k * 0.46, 0.5)
+		if hint then
+			hint.Visible = not held
+		end
 	end
 	-- the camera steps back to frame the tower and leans up after the puck
 	local cam = Workspace.CurrentCamera
@@ -438,7 +447,7 @@ local function buildTrough()
 	local f = UI.group(layer, UDim2.fromOffset(460, 104), UDim2.new(0.5, 40, 1, -26), Vector2.new(0.5, 1))
 	Screen.autoScale(f, 0.6)
 	trough = f
-	UI.label(f, "Swing when the lamp is in the middle", 23, P.Bone, {
+	hint = UI.label(f, "Swing when the lamp is in the middle", 23, P.Bone, {
 		face = "text",
 		size = UDim2.new(1, 0, 0, 32),
 		outline = 3,
