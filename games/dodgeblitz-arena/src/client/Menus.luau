@@ -55,6 +55,15 @@ local levelText: TextLabel
 local nextText: TextLabel
 local setXp: (number) -> ()
 local plate: Frame
+-- Free width left of the poster, in design pixels. On a phone it is less than the plate wants.
+local room = 600
+
+-- Text that shrinks to its box instead of running under the poster.
+local function shrink(label: TextLabel, most: number)
+	label.TextTruncate = Enum.TextTruncate.None
+	label.TextScaled = true
+	Theme.make("UITextSizeConstraint", { MaxTextSize = most, MinTextSize = 18, Parent = label })
+end
 local tabs: { [string]: { button: ImageButton, x: number, dot: ImageLabel } } = {}
 
 local tab = "locker"
@@ -145,11 +154,12 @@ local function nameplate()
 		owned = not locked
 	end
 	local worn = (snap.equipped[it.kind] or (if it.kind == "perk" then "none" else "")) == it.id
-	local name = K.text(plate, "big", string.upper(Pages.short(it.name)), 56, Theme.paper, 0, 0, 600, 66)
+	local name = K.text(plate, "big", string.upper(Pages.short(it.name)), 56, Theme.paper, 0, 0, room, 66)
+	shrink(name, 56)
 	Theme.stroke(name, Theme.ink, 6, true)
-	local note = K.text(plate, "bold", it.note or NOTE[it.kind] or "", 20, Theme.paper, 2, 66, 470, 52)
+	local note = K.text(plate, "bold", it.note or NOTE[it.kind] or "", 20, Theme.paper, 2, 66, math.min(room, 470), 56)
 	note.TextWrapped = true
-	note.TextTruncate = Enum.TextTruncate.None
+	shrink(note, 22)
 	note.TextYAlignment = Enum.TextYAlignment.Top
 	Theme.stroke(note, Theme.ink, 3, true)
 	local text, color, icon, dead = "", Theme.coral, nil :: string?, false
@@ -171,17 +181,36 @@ local function nameplate()
 			send("buy", { id = it.id, merchant = it.deal == true })
 		end
 	else
-		text, color, icon, dead = `{K.comma(it.price - snap.sparks)} MORE TO GO`, Theme.paperDark, "star", true
+		text, color, icon, dead =
+			(if room < 340
+				then `NEED {K.comma(it.price - snap.sparks)}`
+				else `{K.comma(it.price - snap.sparks)} MORE TO GO`),
+			Theme.paperDark,
+			"star",
+			true
 	end
-	local big = K.button(plate, text, color, 0, 126, 340, 76, function()
+	local big = K.button(plate, text, color, 0, 126, math.min(room, 340), 76, function()
 		act()
-	end, icon, 28, dead)
+	end, icon, if room < 340 then 21 else 28, dead)
 	big.Name = "Primary"
 	if not owned and not locked and it.robux then
-		K.button(plate, `R$ {it.robux}`, Theme.ink, 354, 134, 120, 60, function()
-			wearNext = it.id
-			send("buyRobux", { id = it.id })
-		end, nil, 22)
+		local tight = room < 474
+		note.Visible = not tight
+		K.button(
+			plate,
+			`R$ {it.robux}`,
+			Theme.ink,
+			if tight then 0 else 354,
+			if tight then 60 else 134,
+			120,
+			60,
+			function()
+				wearNext = it.id
+				send("buyRobux", { id = it.id })
+			end,
+			nil,
+			22
+		)
 	end
 end
 
@@ -606,8 +635,24 @@ function Menus.init(_: any)
 	)
 	local lv = K.text(id, "big", "LEVEL", 26, Theme.paper, 128, 6, 200, 34)
 	Theme.stroke(lv, Theme.ink, 4, true)
-	setXp = K.bar(id, 128, 42, 220, 26, Theme.gold, 0)
+	local fillXp, xp, track = nil :: ((number) -> ())?, 0, nil :: Instance?
+	local function bar(w: number)
+		if track then
+			track:Destroy()
+		end
+		fillXp = K.bar(id, 128, 42, w, 26, Theme.gold, xp)
+		local kids = id:GetChildren()
+		track = kids[#kids]
+	end
+	setXp = function(v)
+		xp = v
+		if fillXp then
+			fillXp(v)
+		end
+	end
 	nextText = K.text(id, "bold", "", 24, Theme.paper, 130, 72, 420, 34)
+	nextText.TextWrapped = true
+	shrink(nextText, 24)
 	Theme.stroke(nextText, Theme.ink, 3, true)
 	local purse = Theme.panel(id, Theme.slant(Theme.ink), UO(190, 56), UO(0, 116))
 	local coin = Theme.icon(purse, "star", 28, Theme.gold)
@@ -733,6 +778,12 @@ function Menus.init(_: any)
 		scale.Scale = k
 		root.Size = UO(w, h)
 		poster.Size = UO(930, h - 134)
+		room = math.clamp(w - 930 - 30 - 36 - 14, 180, 600)
+		bar(math.min(room - 122, 220))
+		-- beside the star when there is room, under the purse when the poster sits close
+		nextText.Position = if room < 420 then UO(4, 178) else UO(130, 72)
+		nextText.Size = UO(math.min(room, 420), if room < 420 then 60 else 34)
+		nameplate()
 	end)
 
 	UserInputService.InputBegan:Connect(function(io, eaten)
