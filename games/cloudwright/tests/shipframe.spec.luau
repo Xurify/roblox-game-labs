@@ -299,6 +299,118 @@ return function(t, _ctx)
 		t.ok(worstDrift < 0.5, "passenger drift on the drawn deck: " .. worstDrift)
 	end)
 
+	-- Every rig with the slowest and the fastest engine.
+	local function builds(run)
+		for r = 1, #Config.Ship.Rig do
+			for _, e in { 1, #Config.Ship.Engine } do
+				run(ShipStats.compute(Config.Ship, { Hull = 1, Rig = r, Engine = e, Cannons = 1, Winch = 1 }))
+			end
+		end
+	end
+	local AHEAD = { throttle = 1, steer = 0, lift = 0 }
+	local DOWN = { throttle = 1, steer = 0, lift = -1 }
+	local UP = { throttle = 1, steer = 0, lift = 1 }
+
+	t.test("a dive gathers speed, the cloud tops keep some of it and level flight up high keeps none", function()
+		builds(function(st)
+			local s = ShipMotion.new(0, st.maxAlt - 20, 0, 0)
+			ShipMotion.advance(s, AHEAD, st, nil, 15)
+			t.near(s.speed, st.maxSpeed, 0.01, "level flight stays at the honest top speed")
+			local peak = 0
+			for _ = 1, 60 * 40 do
+				ShipMotion.step(s, DOWN, st, nil, 1 / 60)
+				peak = math.max(peak, s.speed)
+			end
+			t.ok(peak > st.maxSpeed * 1.4, "dive peak " .. peak / st.maxSpeed)
+			t.ok(peak <= st.maxSpeed * (1 + ShipMotion.Swoop.Dive) + 1e-6, "dive cap " .. peak / st.maxSpeed)
+			t.near(s.speed, st.maxSpeed * (1 + ShipMotion.Swoop.Skim), 0.01, "skimming speed")
+			s.y = st.minAlt + ShipMotion.Swoop.SkimTop + 1
+			ShipMotion.advance(s, AHEAD, st, nil, 30)
+			t.near(s.speed, st.maxSpeed, 0.01, "the extra speed fades above the tops")
+		end)
+	end)
+
+	t.test("a held dive rounds out on the cloud tops instead of falling through them", function()
+		builds(function(st)
+			local s = ShipMotion.new(0, st.maxAlt, 0, 0)
+			local lowest = math.huge
+			for _ = 1, 60 * 60 do
+				ShipMotion.step(s, DOWN, st, nil, 1 / 60)
+				lowest = math.min(lowest, s.y)
+			end
+			t.ok(lowest > st.minAlt - 2, "lowest " .. lowest)
+			t.ok(s.y < st.minAlt + 2, "still reaches the bottom: " .. s.y)
+		end)
+	end)
+
+	t.test("a skimming ship climbs harder than one that starts slow", function()
+		builds(function(st)
+			local function climbed(speed)
+				local s = ShipMotion.new(0, 60, 0, 0)
+				s.speed = speed
+				ShipMotion.advance(s, UP, st, nil, 2)
+				return s.y
+			end
+			t.ok(climbed(st.maxSpeed * 1.38) > climbed(st.maxSpeed) + 2, "a fast bow gains more height")
+		end)
+	end)
+
+	t.test("easing the throttle below top speed slows her as fast as it always did", function()
+		local st = ShipStats.compute(Config.Ship, ShipStats.default())
+		local s = ShipMotion.new(0, 200, 0, 0)
+		s.speed = st.maxSpeed
+		ShipMotion.advance(s, { throttle = 0.5, steer = 0, lift = 0 }, st, nil, 0.5)
+		t.near(s.speed, st.maxSpeed - st.accel * 0.5, 0.01, "speed after half a second")
+	end)
+
+	t.test("the autopilot still reaches a mark far below it", function()
+		builds(function(st)
+			local s = ShipMotion.new(0, st.maxAlt - 10, 0, 0)
+			local near = math.huge
+			for _ = 1, 60 * 90 do
+				local c = ShipMotion.steerToward(s, 0, 90, -700, st, 80)
+				ShipMotion.step(s, c, st, nil, 1 / 60)
+				near = math.min(near, math.sqrt(s.x ^ 2 + (s.y - 90) ^ 2 + (s.z + 700) ^ 2))
+			end
+			t.ok(near < 95, "closest " .. near)
+		end)
+	end)
+
+	t.test("dead reckoning holds through a dive, a skim and a climb out", function()
+		builds(function(st)
+			local server = ShipMotion.new(0, 240, 0, 0)
+			local predictor = ShipPredictor.new(ShipMotion, st)
+			local now, timer, worst, inflight = 0, 0, 0, {}
+			for i, dt in frameTimes(24) do
+				now += dt
+				local c = if now % 12 < 7 then DOWN else UP
+				-- The captain's own orders act at once, as they do in the client.
+				predictor.localControls = c
+				ShipMotion.step(server, c, st, nil, dt)
+				timer += dt
+				if timer >= 1 / Config.Ship.SnapshotHz then
+					timer = 0
+					table.insert(inflight, { at = now + 0.1, state = ShipMotion.copy(server), controls = c, t = now })
+				end
+				while inflight[1] and inflight[1].at <= now do
+					local pkt = table.remove(inflight, 1)
+					ShipPredictor.onSnapshot(predictor, pkt.state, pkt.controls, pkt.t, now, nil)
+				end
+				local drawn = ShipPredictor.advance(predictor, dt, nil)
+				if drawn and i > 60 then
+					worst = math.max(
+						worst,
+						ShipFrame.dist(
+							ShipFrame.vec(drawn.x, drawn.y, drawn.z),
+							ShipFrame.vec(server.x, server.y, server.z)
+						)
+					)
+				end
+			end
+			t.ok(worst < 6, "predicted ship within 6 studs of server truth: " .. worst)
+		end)
+	end)
+
 	t.test("remote observers draw a passenger from the reported ship-local frame", function()
 		local st = fastestTurnStats()
 		local s = warmShip(st)

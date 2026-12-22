@@ -415,7 +415,7 @@ local function buildDials()
 		return if t < 0.1 then C(170, 146, 210) elseif t > 0.92 then Art.Red else nil
 	end)
 	dial("speed", "speed", 148, 117, 0, 1, function(t)
-		return if t > 0.86 then Art.Red elseif t > 0.6 then Art.Brass else nil
+		return if t > 0.82 then Art.Red elseif t > 0.66 then Art.Brass else nil
 	end)
 	dial("hull", "hull", 122, 260, 26, 1, function(t)
 		return if t < 0.3 then Art.Red elseif t < 0.55 then Art.Brass else C(96, 158, 128)
@@ -427,7 +427,7 @@ local function stepDials(dt: number)
 	if cf and motion then
 		local maxSpeed = (stats and stats.maxSpeed) or 46
 		local speed = math.abs(motion.speed)
-		dials.speed.goal = speed / (maxSpeed * 1.12)
+		dials.speed.goal = speed / (maxSpeed * 1.55)
 		dials.speed.value.Text = tostring(math.floor(speed + 0.5))
 		local maxAlt = (stats and stats.maxAlt) or 300
 		dials.height.goal = (cf.Position.Y - 40) / math.max(60, maxAlt - 40)
