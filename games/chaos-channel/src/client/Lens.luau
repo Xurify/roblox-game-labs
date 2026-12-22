@@ -112,9 +112,43 @@ function Lens.through(target: Vector3, skip: { Instance })
 	end
 end
 
+-- Toe to toe the lens climbs two studs, so the fight is seen over the player's shoulder and not through it.
+local LIFT, CLOSE = 2, 13
+local lift, wanted = 0, 0
+local function crowded(): boolean
+	local me = Players.LocalPlayer
+	local mine = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+	if me:GetAttribute("InMatch") ~= true or not (mine and mine:IsA("BasePart")) then
+		return false
+	end
+	local stage = Workspace:FindFirstChild("MatchRuntime")
+	for _, m in if stage then stage:GetChildren() else {} do
+		local r = m:GetAttribute("ContestantId") and m:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") and (r.Position - mine.Position).Magnitude < CLOSE then
+			return true
+		end
+	end
+	return false
+end
+
+local function raise(dt: number)
+	local ch = Players.LocalPlayer.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if hum then
+		lift += (wanted - lift) * math.min(1, dt * 3)
+		hum.CameraOffset = Vector3.new(0, lift, 0)
+	end
+end
+
 function Lens.init()
-	local clock = 0
+	local clock, look = 0, 0
 	RunService.RenderStepped:Connect(function(dt)
+		look += dt
+		if look > 0.3 then
+			look = 0
+			wanted = if crowded() then LIFT else 0
+		end
+		raise(dt)
 		clock += dt
 		if clock > 0.06 then
 			clock = 0

@@ -10,6 +10,7 @@ local Cast = require(script.Parent.Cast.Cast)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Kit.Icons)
+local Lens = require(script.Parent.Lens)
 local Motion = require(script.Parent.Kit.Motion)
 local P = require(script.Parent.Palette)
 local Screen = require(script.Parent.Kit.Screen)
@@ -341,6 +342,7 @@ function Replay.play()
 	local other = c.killer and sample(c, c.killer, 0)
 	local reach = if other then (other.cf.Position - focus).Magnitude else 0
 	local pair = if other and reach < 16 then focus:Lerp(other.cf.Position, 0.45) else focus
+	local clearAt = 0
 	while not over do
 		local r = os.clock() - t0
 		-- tape speed: near real time into the hit, a held frame, then a crawl
@@ -393,6 +395,13 @@ function Replay.play()
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.FieldOfView = 46
 		cam.CFrame = CFrame.lookAt(aim + V3(math.sin(a) * near, 2.2 + 1.6 * u, math.cos(a) * near), aim + V3(0, 0.6, 0))
+		if r > clearAt then
+			-- no flat or crate may stand in the shot, in the middle or on either side
+			clearAt = r + 0.1
+			for _, x in { 0, 3.5, -3.5 } do
+				Lens.through(aim + cam.CFrame.RightVector * x, {})
+			end
+		end
 		RunService.RenderStepped:Wait()
 	end
 	skip:Disconnect()
