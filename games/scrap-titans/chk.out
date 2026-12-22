@@ -4,5 +4,5 @@ ok   sourcemap
 ok   types
 ok   build
 ok   tests
-elapsed 10693ms (target < 5000ms)
+elapsed 5903ms (target < 5000ms)
 CHECK PASSED

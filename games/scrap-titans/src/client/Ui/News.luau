@@ -151,13 +151,14 @@ function News.welcome(p: { [string]: any }, send: (string, { [string]: any }?) -
 	end
 	local g = Screen.layer("Welcome", 40, true)
 	local sheet = Box.sheet(g)
-	local PW, PH = 640, 478
+	local PW, PH = 600, 440
 	local x0 = if fight then PW + 38 else 26
 	local W, H = x0 + 474, if fight then PH + 32 else 250 + #rows * 58
-	local card = Box.frame(
-		sheet,
-		{ pos = UDim2.fromOffset(740, 30 + H / 2), size = UDim2.fromOffset(W, H), anchor = Vector2.new(0.5, 0.5) }
-	)
+	local card = Box.frame(sheet, {
+		pos = UDim2.fromOffset(40 + W / 2, 82 + H / 2),
+		size = UDim2.fromOffset(W, H),
+		anchor = Vector2.new(0.5, 0.5),
+	})
 	Box.panel(card, "card", { size = UDim2.new(1, 8, 1, 10) })
 	local shut = false
 	local stamp = 0
@@ -173,7 +174,7 @@ function News.welcome(p: { [string]: any }, send: (string, { [string]: any }?) -
 		Motion.tween(
 			card,
 			0.18,
-			{ Position = UDim2.fromOffset(740, -H) },
+			{ Position = UDim2.fromOffset(40 + W / 2, -H) },
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
