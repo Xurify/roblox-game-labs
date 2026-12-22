@@ -217,7 +217,26 @@ function Caption.dueling(): boolean
 	return canvas:FindFirstChild("Duel") ~= nil
 end
 
+local function putAway(box: Instance?)
+	if not box or not box.Parent or not box:IsA("GuiObject") then
+		return
+	end
+	box.Name = "DuelGone"
+	Motion.stop(box)
+	Motion.tween(box, 0.2, { Position = UDim2.new(0.5, 0, 0, -160) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.wait(0.24)
+	box:Destroy()
+end
+
+-- While a word like MINE AGAIN! owns the middle of the screen, the duel card waits its turn.
+local wordUntil = 0
+
 function Caption.duel(name: string, them: number, you: number, won: boolean)
+	local wait = wordUntil - os.clock()
+	if wait > 0 then
+		task.delay(wait, Caption.duel, name, them, you, won)
+		return
+	end
 	local old = canvas:FindFirstChild("Duel")
 	if old then
 		old:Destroy()
@@ -257,23 +276,16 @@ function Caption.duel(name: string, them: number, you: number, won: boolean)
 	task.delay(0.3, function()
 		Motion.pop(score, 2)
 	end)
-	task.delay(3.8, function()
-		Motion.stop(box)
-		Motion.tween(
-			box,
-			0.2,
-			{ Position = UDim2.new(0.5, 0, 0, -160) },
-			Enum.EasingStyle.Quad,
-			Enum.EasingDirection.In
-		)
-		task.wait(0.24)
-		box:Destroy()
-	end)
+	task.delay(3.8, putAway, box)
 end
 
 local words: { [Frame]: boolean } = {}
 -- Sweeps the last words away so the biggest one lands alone.
-function Caption.hush()
+function Caption.hush(hold: number?)
+	if hold then
+		wordUntil = os.clock() + hold
+		task.spawn(putAway, canvas:FindFirstChild("Duel"))
+	end
 	for w in words do
 		w.Visible = false
 		local tag = w:FindFirstChildWhichIsA("GuiObject")
