@@ -66,7 +66,8 @@ local function stamp(parent: Instance, icon: string, size: number, pos: UDim2, t
 			thin.Color = if on then Art.Cream else ring.Color
 			thin.Transparency = if on then 0.25 elseif live then 0.4 else 0.75
 			art.TextColor3 = if on then Art.Cream elseif live then color else Art.InkSoft
-			art.TextTransparency = if on then 0 elseif live then 0.2 else 0.6
+			-- A tick only ever means done; other pictures show faintly what is to come.
+			art.TextTransparency = if on then 0 elseif icon == "check-large" then 1 elseif live then 0.2 else 0.6
 			if on and was == false then
 				local s = Motion.scaleOf(f)
 				s.Scale = 1.8

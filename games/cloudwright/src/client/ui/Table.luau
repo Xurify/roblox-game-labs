@@ -325,6 +325,7 @@ function Table.open(id: string?)
 	Flight.show(false)
 	Prompts.show(false)
 	Sounds.indoors(true)
+	Sfx.play("open")
 	Sfx.play("page")
 	gui.Enabled = true
 	blur.Enabled = true

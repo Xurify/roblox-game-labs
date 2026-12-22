@@ -43,7 +43,7 @@ function Locker.make(frame: Frame): any
 	over.ZIndex = 4
 	Look.at(Look.title(over, "Paint locker", 46, C(240, 250, 240)), 40, 22, 560, 56)
 	local hint = Look.text(over, "Try any colour. Your ship keeps its paint until you say so.", 21, C(190, 224, 220))
-	Look.at(hint, 42, 80, 640, 60)
+	Look.at(hint, 42, 80, 330, 60)
 	hint.TextWrapped = true
 	hint.TextYAlignment = Enum.TextYAlignment.Top
 

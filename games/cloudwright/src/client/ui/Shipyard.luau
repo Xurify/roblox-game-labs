@@ -202,8 +202,8 @@ function Shipyard.make(frame: Frame): any
 	local shipName = Look.title(frame, "", 46, C(240, 250, 240))
 	Look.at(shipName, 40, 22, 560, 56)
 	shipName.ZIndex = 4
-	local shipLine = Look.text(frame, "", 19, C(190, 224, 220))
-	Look.at(shipLine, 42, 74, 560, 26)
+	local shipLine = Look.text(frame, "", 23, C(200, 232, 228))
+	Look.at(shipLine, 42, 74, 560, 30)
 	shipLine.ZIndex = 4
 
 	-- The part card.
@@ -506,7 +506,7 @@ function Shipyard.make(frame: Frame): any
 		Look.at(name, pad + 60, pad + 13, 160, 26)
 		local pips: { Frame } = {}
 		for i = 1, #(Config.Ship :: any)[p.kind] do
-			local pip = Look.box(b.face, 18, 10, UDim2.fromOffset(pad + 61 + (i - 1) * 24, pad + 49))
+			local pip = Look.box(b.face, 20, 12, UDim2.fromOffset(pad + 61 + (i - 1) * 24, pad + 47))
 			pip.BackgroundTransparency = 0
 			pip.BorderSizePixel = 0
 			local c = Instance.new("UICorner")
@@ -617,8 +617,8 @@ function Shipyard.make(frame: Frame): any
 				for i, pip in t.pips do
 					-- An empty cannon mount fills nothing.
 					local on = i <= owned and not (kind == "Cannons" and owned == 1)
-					pip.BackgroundColor3 = if on then Art.Brass else C(190, 158, 126)
-					pip.BackgroundTransparency = if on then 0 else 0.5
+					pip.BackgroundColor3 = if on then Art.Brass else C(112, 78, 58)
+					pip.BackgroundTransparency = if on then 0 else 0.45
 				end
 				t.dot.Visible = canBuy(kind)
 			end

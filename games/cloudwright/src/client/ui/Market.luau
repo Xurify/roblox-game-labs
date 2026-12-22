@@ -367,10 +367,10 @@ function Market.make(frame: Frame): any
 			local who = Look.text(
 				top,
 				if own then "Your stall" else tostring(o.sellerName),
-				18,
+				21,
 				if own then Art.Peach else Art.InkSoft
 			)
-			Look.at(who, 72, 33, 210, 24)
+			Look.at(who, 72, 32, 210, 27)
 			who.TextTruncate = Enum.TextTruncate.AtEnd
 			if own then
 				Look.button(top, {
@@ -425,7 +425,7 @@ function Market.make(frame: Frame): any
 			local nm = Look.text(plans, b.name, 21, Art.Ink, true)
 			Look.at(nm, 108, y + 4, 200, 28)
 			nm.TextTruncate = Enum.TextTruncate.AtEnd
-			local by = Look.text(plans, "by " .. tostring(b.authorName), 18, Art.InkSoft)
+			local by = Look.text(plans, "by " .. tostring(b.authorName), 21, Art.InkSoft)
 			Look.at(by, 108, y + 32, 200, 24)
 			by.TextTruncate = Enum.TextTruncate.AtEnd
 			tag(plans, "Plan" .. i, Config.Economy.BlueprintPrice, 134, UDim2.fromOffset(321, y + 5), function()
