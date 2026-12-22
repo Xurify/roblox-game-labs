@@ -204,7 +204,7 @@ function RoundEnd.start()
 	Net.on("back", function(d)
 		task.spawn(function()
 			local t0 = os.clock()
-			while Title.isOpen() and os.clock() - t0 < 120 do
+			while (Title.isOpen() or Result.isOpen()) and os.clock() - t0 < 120 do
 				task.wait(0.25)
 			end
 			task.wait(1.6)

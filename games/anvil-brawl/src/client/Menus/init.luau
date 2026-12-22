@@ -173,7 +173,7 @@ function Menus.open(name: any?)
 		Motion.tween(shade, 0.18, { BackgroundTransparency = 0.38 })
 		design.Position = UDim2.new(0.5, 0, 0.5, -46)
 		Motion.spring(design, { Position = UDim2.fromScale(0.5, 0.5) }, 3.4, 0.7)
-		Sfx.play("clangUi")
+		Sfx.play("open")
 	else
 		Sfx.play("whoosh")
 	end
