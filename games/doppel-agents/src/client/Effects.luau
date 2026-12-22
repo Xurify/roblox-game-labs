@@ -1,8 +1,5 @@
 --!strict
--- Client-side visual feedback: exposure/carrier silhouette highlights, world beacons
--- and smooth Lighting mood transitions for Glasshouse, Observatory, Gala Night & Blackout.
-
-local Lighting = game:GetService("Lighting")
+-- Client-side pings: exposure and carrier silhouettes, tripwire beacons.
 
 local Effects = {}
 
@@ -55,25 +52,6 @@ function Effects.showPing(payload: any)
 		marker.CFrame = CFrame.new(payload.pos[1], payload.pos[2] + 5, payload.pos[3])
 		marker.Parent = workspace
 		table.insert(pings, { instance = marker, expiresAt = os.clock() + duration })
-	end
-end
-
-function Effects.stepLighting(mapId: string, gala: boolean, blackout: boolean)
-	if blackout then
-		Lighting.ClockTime = 0.5
-		Lighting.Brightness = 0.35
-		Lighting.Ambient = Color3.fromRGB(16, 20, 34)
-		Lighting.OutdoorAmbient = Color3.fromRGB(10, 12, 24)
-	elseif mapId == "observatory" then
-		Lighting.ClockTime = 22
-		Lighting.Brightness = if gala then 1.8 else 1.35
-		Lighting.Ambient = if gala then Color3.fromRGB(68, 56, 92) else Color3.fromRGB(40, 46, 76)
-		Lighting.OutdoorAmbient = Color3.fromRGB(28, 34, 62)
-	else
-		Lighting.ClockTime = if gala then 18.2 else 14
-		Lighting.Brightness = if gala then 2.0 else 2.3
-		Lighting.Ambient = if gala then Color3.fromRGB(95, 76, 58) else Color3.fromRGB(78, 78, 74)
-		Lighting.OutdoorAmbient = if gala then Color3.fromRGB(115, 86, 62) else Color3.fromRGB(96, 96, 92)
 	end
 end
 

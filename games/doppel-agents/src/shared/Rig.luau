@@ -1,5 +1,5 @@
 --!strict
--- Shared procedural block rig used identically by NPCs, rival bots and players.
+-- Shared collision-light rig (clients dress it with sculpted costumes, see client/Cast) used identically by NPCs, rival bots and players.
 -- Because everyone uses the same geometry, hats and empty Animate override,
 -- copying an NPC's look produces a pixel-identical disguise.
 
@@ -76,7 +76,8 @@ function Rig.build(name: string, look: Look?): Model
 	root.BottomSurface = Enum.SurfaceType.Smooth
 	root.Parent = model
 
-	local torso = makePart("Torso", Vector3.new(1.8, 2.0, 1.0), Color3.fromRGB(150, 150, 160), Enum.Material.Fabric)
+	local torso =
+		makePart("Torso", Vector3.new(1.8, 2.0, 1.0), Color3.fromRGB(150, 150, 160), Enum.Material.SmoothPlastic)
 	torso.Parent = model
 
 	local head =
@@ -96,16 +97,17 @@ function Rig.build(name: string, look: Look?): Model
 	end
 
 	local leftArm =
-		makePart("LeftArm", Vector3.new(0.65, 1.85, 0.72), Color3.fromRGB(150, 150, 160), Enum.Material.Fabric)
+		makePart("LeftArm", Vector3.new(0.65, 1.85, 0.72), Color3.fromRGB(150, 150, 160), Enum.Material.SmoothPlastic)
 	leftArm.Parent = model
 	local rightArm =
-		makePart("RightArm", Vector3.new(0.65, 1.85, 0.72), Color3.fromRGB(150, 150, 160), Enum.Material.Fabric)
+		makePart("RightArm", Vector3.new(0.65, 1.85, 0.72), Color3.fromRGB(150, 150, 160), Enum.Material.SmoothPlastic)
 	rightArm.Parent = model
 
-	local leftLeg = makePart("LeftLeg", Vector3.new(0.72, 1.9, 0.76), Color3.fromRGB(40, 44, 54), Enum.Material.Fabric)
+	local leftLeg =
+		makePart("LeftLeg", Vector3.new(0.72, 1.9, 0.76), Color3.fromRGB(40, 44, 54), Enum.Material.SmoothPlastic)
 	leftLeg.Parent = model
 	local rightLeg =
-		makePart("RightLeg", Vector3.new(0.72, 1.9, 0.76), Color3.fromRGB(40, 44, 54), Enum.Material.Fabric)
+		makePart("RightLeg", Vector3.new(0.72, 1.9, 0.76), Color3.fromRGB(40, 44, 54), Enum.Material.SmoothPlastic)
 	rightLeg.Parent = model
 
 	local accent =
@@ -126,12 +128,12 @@ function Rig.build(name: string, look: Look?): Model
 	hairWeld.C0 = CFrame.new(0, 0.48, 0.04)
 	hairWeld.Parent = hair
 
-	makeMotor(root, "RootJoint", root, torso, CFrame.new(0, 0, 0), CFrame.new(0, 0, 0))
-	makeMotor(torso, "Neck", torso, head, CFrame.new(0, 1.0, 0), CFrame.new(0, -0.6, 0))
-	makeMotor(torso, "LeftShoulder", torso, leftArm, CFrame.new(-1.24, 0.75, 0), CFrame.new(0, 0.72, 0))
-	makeMotor(torso, "RightShoulder", torso, rightArm, CFrame.new(1.24, 0.75, 0), CFrame.new(0, 0.72, 0))
-	makeMotor(torso, "LeftHip", torso, leftLeg, CFrame.new(-0.46, -1.0, 0), CFrame.new(0, 0.95, 0))
-	makeMotor(torso, "RightHip", torso, rightLeg, CFrame.new(0.46, -1.0, 0), CFrame.new(0, 0.95, 0))
+	makeMotor(root, "RootJoint", root, torso, CFrame.new(0, 0.2, 0), CFrame.new(0, 0, 0))
+	makeMotor(torso, "Neck", torso, head, CFrame.new(0, 1.05, 0), CFrame.new(0, -0.6, 0))
+	makeMotor(torso, "LeftShoulder", torso, leftArm, CFrame.new(-0.72, 0.8, 0.02), CFrame.new(0, 0.72, 0))
+	makeMotor(torso, "RightShoulder", torso, rightArm, CFrame.new(0.72, 0.8, 0.02), CFrame.new(0, 0.72, 0))
+	makeMotor(torso, "LeftHip", torso, leftLeg, CFrame.new(-0.29, -0.86, 0), CFrame.new(0, 0.95, 0))
+	makeMotor(torso, "RightHip", torso, rightLeg, CFrame.new(0.29, -0.86, 0), CFrame.new(0, 0.95, 0))
 
 	local humanoid = Instance.new("Humanoid")
 	humanoid.HipHeight = 1.9
@@ -269,6 +271,7 @@ function Rig.applyLook(model: Model, look: Look, mutationId: string?)
 	end
 
 	model:SetAttribute("Role", look.role)
+	model:SetAttribute("Look", Looks.encode(look))
 	model:SetAttribute("Mutation", mutationId or "")
 
 	local mutDef = if mutationId then MutationColors[mutationId] else nil

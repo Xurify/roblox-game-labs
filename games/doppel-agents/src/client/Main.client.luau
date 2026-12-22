@@ -14,9 +14,12 @@ end
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
-local Animator = require(script.Parent.Animator)
+local Cast = require(script.Parent.Cast)
 local Effects = require(script.Parent.Effects)
 local Hud = require(script.Parent.Hud)
+local World = require(script.Parent.World)
+
+task.spawn(World.start)
 
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
@@ -83,7 +86,13 @@ remoteState.OnClientEvent:Connect(function(state)
 	activeMapId = state.mapId or activeMapId
 	galaActive = state.gala == true
 	blackoutActive = state.blackout == true
-	Effects.stepLighting(activeMapId, galaActive, blackoutActive)
+	World.mood(
+		if blackoutActive
+			then "blackout"
+			elseif galaActive then "gala"
+			elseif activeMapId == "observatory" then "night"
+			else "evening"
+	)
 	hud.updateState(state)
 end)
 
@@ -150,15 +159,7 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
-local crowdFolder = workspace:FindFirstChild("Crowd") :: Folder?
 RunService.RenderStepped:Connect(function(dt)
-	if not crowdFolder then
-		local found = workspace:FindFirstChild("Crowd")
-		if found and found:IsA("Folder") then
-			crowdFolder = found
-		end
-	end
-
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if humanoid and humanoid.MoveDirection.Magnitude > 0.05 then
@@ -168,7 +169,7 @@ RunService.RenderStepped:Connect(function(dt)
 		remoteAutopilot:FireServer(true)
 	end
 
-	Animator.step(math.min(dt, 0.1), crowdFolder, Players:GetPlayers())
+	Cast.step(math.min(dt, 0.1))
 	Effects.stepPings()
 	hud.step()
 end)

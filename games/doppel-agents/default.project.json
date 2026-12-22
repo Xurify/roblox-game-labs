@@ -46,10 +46,10 @@
 				"$properties": {
 					"Anchored": true,
 					"Locked": true,
-					"Size": [1024, 16, 1024],
-					"Position": [160, -8.5, 0],
-					"Material": "Grass",
-					"Color": [0.22, 0.34, 0.24]
+					"Size": [2048, 16, 2048],
+					"CFrame": { "CFrame": { "position": [0, -26, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
+					"Material": "SmoothPlastic",
+					"Color": [0.06, 0.05, 0.1]
 				}
 			},
 			"SpawnLocation": {
@@ -57,7 +57,7 @@
 				"$properties": {
 					"Anchored": true,
 					"Size": [8, 1, 8],
-					"Position": [0, -0.5, -240],
+					"CFrame": { "CFrame": { "position": [0, -0.5, -240], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
 					"Transparency": 1,
 					"CanCollide": false,
 					"Neutral": true,
@@ -65,11 +65,12 @@
 				}
 			}
 		},
+		"TextChatService": { "$properties": { "ChatVersion": "TextChatService" } },
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",
-				"ClockTime": 14,
-				"Brightness": 2.2
+				"ClockTime": 21.2,
+				"Brightness": 0.7
 			}
 		}
 	}

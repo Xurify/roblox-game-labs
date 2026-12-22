@@ -512,12 +512,18 @@ end
 
 local function placeSpyAtSpawn(spy: SpyEntity)
 	local spawnRooms = activeHandles.def.spawnRooms
-	local roomId = spawnRooms[random:int(1, #spawnRooms)]
+	-- Humans always arrive in the grand hall, facing the staircase. Bots arrive anywhere.
+	local roomId = if spy.bot then spawnRooms[random:int(1, #spawnRooms)] else activeHandles.def.hall.room
 	local room = Maps.room(activeHandles.def, roomId)
 	if not room then
 		return
 	end
-	local wx, wy, wz = Maps.toWorld(activeHandles.def, room, random:range(-6, 6), random:range(-6, 6))
+	local wx, wy, wz = Maps.toWorld(
+		activeHandles.def,
+		room,
+		if spy.bot then random:range(-6, 6) else random:range(-1.5, 1.5),
+		if spy.bot then random:range(-6, 6) else random:range(6, 8)
+	)
 	local pos = Vector3.new(wx, wy + 3, wz)
 	if spy.root then
 		spy.root.CFrame = CFrame.new(pos)
@@ -542,8 +548,8 @@ local function placeSpyAtSpawn(spy: SpyEntity)
 		end
 		if not foundNearby then
 			local guest = spawnNpc("guest", roomId)
-			guest.root.CFrame = CFrame.new(pos + Vector3.new(5, 0, -4))
-			Crowd.sync(guest.agent, pos.X + 5, wy, pos.Z - 4)
+			guest.root.CFrame = CFrame.new(pos + Vector3.new(4.5, 0, -6))
+			Crowd.sync(guest.agent, pos.X + 4.5, wy, pos.Z - 6)
 		end
 	end
 end
@@ -1483,6 +1489,11 @@ end
 local function driveCrowdAgent(agent: Crowd.Agent, humanoid: Humanoid, root: BasePart, lastSerial: number): number
 	local pos = root.Position
 	Crowd.sync(agent, pos.X, pos.Y - 3, pos.Z)
+	local rig = root.Parent
+	local pose = if agent.state == "stun" then "stun" else nil
+	if rig and rig:GetAttribute("Pose") ~= pose then
+		rig:SetAttribute("Pose", pose)
+	end
 	if agent.snap then
 		agent.snap = false
 		root.CFrame = CFrame.new(agent.wx, agent.wy + 3, agent.wz)

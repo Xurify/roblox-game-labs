@@ -11,7 +11,7 @@ export type Look = {
 	bottom: RGB,
 	accent: RGB,
 	hair: RGB,
-	hat: string, -- "none" | "cap" | "tophat" | "beret" | "bun" | "visor"
+	hat: string, -- "none" | "side" | "cap" | "tophat" | "beret" | "fedora" | "mask" | "bun" | "wave" | "bob" | "feather" | "tiara"
 }
 export type CatalogItem = { id: string, name: string, tier: string, price: number, look: Look }
 
@@ -31,35 +31,37 @@ local Hairs: { RGB } = { { 30, 26, 24 }, { 92, 60, 36 }, { 200, 160, 90 }, { 150
 -- charcoal with a red accent, vips gold-and-plum. That legibility is what makes zones fair.
 local RoleTops: { [string]: { RGB } } = {
 	guest = {
-		{ 196, 64, 80 },
-		{ 60, 110, 190 },
-		{ 236, 180, 60 },
-		{ 90, 160, 110 },
-		{ 150, 90, 180 },
-		{ 230, 120, 70 },
+		{ 138, 34, 52 },
+		{ 34, 124, 118 },
+		{ 232, 168, 52 },
+		{ 52, 60, 112 },
+		{ 240, 226, 198 },
+		{ 44, 38, 50 },
 	},
-	staff = { { 240, 240, 236 }, { 70, 120, 90 } },
-	security = { { 46, 48, 56 }, { 36, 40, 52 } },
-	vip = { { 110, 40, 90 }, { 30, 30, 36 } },
+	staff = { { 250, 244, 230 }, { 226, 216, 196 } },
+	security = { { 46, 54, 96 }, { 40, 48, 84 } },
+	vip = { { 112, 38, 92 }, { 30, 26, 36 } },
 }
 local RoleBottoms: { [string]: { RGB } } = {
-	guest = { { 40, 44, 60 }, { 120, 100, 80 }, { 30, 30, 34 }, { 70, 80, 100 } },
-	staff = { { 30, 32, 38 }, { 60, 62, 70 } },
-	security = { { 30, 30, 36 } },
-	vip = { { 24, 24, 28 }, { 80, 30, 70 } },
+	guest = { { 38, 34, 44 }, { 52, 46, 58 } },
+	staff = { { 40, 36, 44 } },
+	security = { { 32, 38, 68 } },
+	vip = { { 30, 26, 34 }, { 72, 26, 58 } },
 }
 local RoleAccents: { [string]: { RGB } } = {
-	guest = { { 250, 250, 250 }, { 30, 30, 30 }, { 230, 200, 90 } },
-	staff = { { 200, 60, 60 }, { 30, 30, 30 } },
-	security = { { 210, 50, 50 } },
-	vip = { { 230, 190, 70 } },
+	guest = { { 246, 236, 214 }, { 34, 28, 36 }, { 226, 172, 72 }, { 190, 50, 56 } },
+	staff = { { 176, 40, 52 }, { 34, 28, 36 } },
+	security = { { 214, 164, 70 } },
+	vip = { { 230, 184, 76 } },
 }
+-- Hats also decide the cut: buns, waves, bobs, feathers and tiaras wear gowns.
 local RoleHats: { [string]: { string } } = {
-	guest = { "none", "none", "none", "beret", "cap" },
-	staff = { "none", "bun" },
-	security = { "cap", "visor" },
-	vip = { "tophat", "none" },
+	guest = { "none", "none", "side", "fedora", "mask", "beret", "bun", "wave", "bob", "feather" },
+	staff = { "none", "side" },
+	security = { "cap" },
+	vip = { "tophat", "tiara", "mask" },
 }
+local Gowns = { bun = true, wave = true, bob = true, feather = true, tiara = true }
 
 Looks.Skins = Skins
 Looks.Hairs = Hairs
@@ -81,6 +83,43 @@ function Looks.random(role: Role, rand: () -> number): Look
 		accent = pick(Looks.RoleAccents[role], rand),
 		hair = pick(Looks.Hairs, rand),
 		hat = pick(Looks.RoleHats[role], rand),
+	}
+end
+
+function Looks.isGown(l: Look): boolean
+	return Gowns[l.hat] == true and (l.role == "guest" or l.role == "vip")
+end
+
+local function hex(c: RGB): string
+	return string.format("%02x%02x%02x", math.floor(c[1]), math.floor(c[2]), math.floor(c[3]))
+end
+
+local function unhex(s: string): RGB
+	return {
+		tonumber(string.sub(s, 1, 2), 16) or 0,
+		tonumber(string.sub(s, 3, 4), 16) or 0,
+		tonumber(string.sub(s, 5, 6), 16) or 0,
+	}
+end
+
+-- One short string per look, so clients can dress a rig from a single attribute.
+function Looks.encode(l: Look): string
+	return table.concat({ l.role, l.hat, hex(l.skin), hex(l.top), hex(l.bottom), hex(l.accent), hex(l.hair) }, " ")
+end
+
+function Looks.decode(s: string): Look?
+	local w = string.split(s, " ")
+	if #w ~= 7 then
+		return nil
+	end
+	return {
+		role = w[1] :: Role,
+		hat = w[2],
+		skin = unhex(w[3]),
+		top = unhex(w[4]),
+		bottom = unhex(w[5]),
+		accent = unhex(w[6]),
+		hair = unhex(w[7]),
 	}
 end
 
@@ -171,7 +210,7 @@ Looks.Catalog = {
 		name = "Ember Coat",
 		tier = "rare",
 		price = 1250,
-		look = look("guest", { 220, 80, 30 }, { 50, 20, 20 }, { 250, 200, 60 }, "visor"),
+		look = look("guest", { 220, 80, 30 }, { 50, 20, 20 }, { 250, 200, 60 }, "fedora"),
 	},
 	{
 		id = "orchid",
@@ -206,7 +245,7 @@ Looks.Catalog = {
 		name = "Ivory Marshal",
 		tier = "epic",
 		price = 2800,
-		look = look("security", { 236, 230, 214 }, { 60, 56, 50 }, { 200, 160, 60 }, "visor"),
+		look = look("security", { 236, 230, 214 }, { 60, 56, 50 }, { 200, 160, 60 }, "fedora"),
 	},
 	{
 		id = "comet",

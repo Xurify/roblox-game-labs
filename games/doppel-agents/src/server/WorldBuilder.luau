@@ -605,14 +605,14 @@ local function buildHall(model: Model, map: MapDef, lights: { Light })
 	addLight(
 		glow,
 		lights,
-		if theme == "nighthall" then Color3.fromRGB(196, 206, 255) else Color3.fromRGB(255, 204, 138),
+		if theme == "nighthall" then Color3.fromRGB(196, 206, 255) else Color3.fromRGB(255, 218, 170),
 		58,
-		1.9,
+		0.85,
 		true
 	)
 	for side = -1, 1, 2 do
 		local lamp = invisible(hall, "HallLamp", Vector3.new(1, 1, 1), CFrame.new(at(side * 15, 11, -10)), false)
-		addLight(lamp, lights, Color3.fromRGB(255, 188, 116), 24, 0.9)
+		addLight(lamp, lights, Color3.fromRGB(255, 200, 140), 24, 0.45)
 	end
 end
 
@@ -720,7 +720,7 @@ function WorldBuilder.buildMap(parent: Instance, map: MapDef): MapHandles
 			false
 		)
 		tag(fixture, "DA_Pendant", { Theme = theme })
-		addLight(fixture, lights, LightColor[theme] or Color3.fromRGB(255, 206, 146), 34, 1.25)
+		addLight(fixture, lights, LightColor[theme] or Color3.fromRGB(255, 218, 172), 34, 0.7)
 		tag(roomModel, "DA_Room", {
 			RoomId = room.id,
 			Label = room.name,
@@ -797,7 +797,7 @@ function WorldBuilder.buildSafehouse(parent: Instance): Vector3
 		false
 	)
 	tag(fixture, "DA_Pendant", { Theme = "tailor" })
-	addLight(fixture, {}, Color3.fromRGB(255, 200, 136), 42, 1.5, true)
+	addLight(fixture, {}, Color3.fromRGB(255, 214, 164), 42, 0.8, true)
 	for index, spot in { { -12, -12, "desk" }, { 12, -12, "shelf" }, { 16, 6, "sofa" }, { -16, 6, "mannequins" } } do
 		local x, z, kind = spot[1] :: number, spot[2] :: number, spot[3] :: string
 		buildPoi(model, origin, { x = x, z = z, kind = kind, slots = 0 }, index)
