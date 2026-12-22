@@ -1,6 +1,7 @@
 --!strict
 -- The interface is made of the same glazed tile as the isles: painted plates, element glyphs, vials and gold repairs.
 -- Every image is drawn in code once at boot; labels asking for one early are filled in when it is ready.
+local TextService = game:GetService("TextService")
 local Paint = require(script.Parent.Kit.Paint)
 local Motion = require(script.Parent.Kit.Motion)
 local Sfx = require(script.Parent.Kit.Sfx)
@@ -27,7 +28,7 @@ Theme.Body = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.S
 Theme.Bold = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
 
 -- Text sizes, largest first.
-Theme.XL, Theme.L, Theme.M, Theme.S, Theme.XS = 46, 30, 22, 18, 16
+Theme.XL, Theme.L, Theme.M, Theme.S, Theme.XS = 46, 32, 24, 20, 18
 
 -- Element colours dark enough to read as text on porcelain.
 Theme.ElementInk = {
@@ -382,6 +383,8 @@ local function vialD(x: number, y: number): number
 	return min(body, neck) - h * h * k * 0.25
 end
 
+Theme.flaskShape = vialD
+
 local loading = false
 function Theme.load(progress: ((number) -> ())?)
 	if loading then
@@ -576,6 +579,20 @@ function Theme.load(progress: ((number) -> ())?)
 			return mix(0.07, r, k), mix(0.12, g, k), mix(0.26, b, k), out
 		end)
 	end)
+	job("cork", function()
+		return Paint.image(72, 70, function(px, py)
+			local x, y = px - 36, py - 35
+			local taper = 27 - (y + 30) * 0.13
+			local d = Paint.roundBox(x, y, taper, 29, 7)
+			local a = cover(d)
+			local v = 0.98 - 0.3 * step(-6, 28, x) + 0.1 * step(-14, -24, y)
+			local grain = Paint.fbm(px * 0.16, py * 0.22, 5, 3)
+			v = v - 0.22 * step(0.56, 0.7, grain)
+			local r: number, g: number, b: number = 0.86 * v, 0.62 * v, 0.36 * v
+			r, g, b = toward(r, g, b, { 0.32, 0.19, 0.1 }, cover(-d - 2.2))
+			return r, g, b, a
+		end)
+	end)
 	job("shardIcon", function()
 		local outline = { -30, 6, -14, -32, 20, -28, 32, 2, 8, 34, -20, 28 }
 		return Paint.image(96, 96, function(px, py)
@@ -708,6 +725,19 @@ function Theme.text(parent: Instance, o: Text): TextLabel
 	end
 	l.Parent = parent
 	return l
+end
+
+-- Text size in points, whatever scale the label sits under. Falls back to a guess if the font is not in yet.
+function Theme.measure(text: string, size: number, font: Font?, width: number?): Vector2
+	local ok, v = pcall(function()
+		local p = Instance.new("GetTextBoundsParams")
+		p.Text = text
+		p.Size = size
+		p.Font = font or Theme.Body
+		p.Width = width or 4000
+		return TextService:GetTextBoundsAsync(p)
+	end)
+	return if ok then v else Vector2.new(#text * size * 0.56, size * 1.3)
 end
 
 function Theme.image(
@@ -932,7 +962,7 @@ function Theme.bar(
 	pos: UDim2,
 	color: Color3,
 	anchor: Vector2?
-): ((number, boolean?) -> (), ImageLabel, ImageLabel)
+): ((number, boolean?) -> (), ImageLabel, ImageLabel, Frame)
 	local well = Theme.plate(parent, "well", size, pos, anchor, 0.4)
 	local inner = Theme.frame(well, UDim2.new(1, -10, 1, -10), UDim2.fromOffset(5, 5))
 	local fill = Theme.plate(inner, "bar", UDim2.fromScale(0, 1), nil, nil, 0.4)
@@ -953,7 +983,8 @@ function Theme.bar(
 		end
 	end,
 		fill,
-		well
+		well,
+		inner
 end
 
 function Theme.commas(n: number): string

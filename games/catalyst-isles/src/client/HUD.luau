@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Data = require(ReplicatedStorage.Shared.Sim.ReactionData)
 
 local Theme = require(script.Parent.Theme)
+local Flask = require(script.Parent.Flask)
 local Motion = require(script.Parent.Kit.Motion)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
@@ -33,18 +34,8 @@ local toastGui: ScreenGui
 local state: { [string]: any } = {}
 local match: { [string]: any } = { kind = "none" }
 
-type Vial = {
-	root: GuiObject,
-	level: Frame,
-	fill: ImageLabel,
-	glyph: ImageLabel,
-	element: string,
-	was: number,
-	slot: number,
-	glow: ImageLabel,
-}
-local vials: { Vial } = {}
-local touchVials: { Vial } = {}
+local vials: { Flask.Flask } = {}
+local touchVials: { Flask.Flask } = {}
 
 local tally: ImageLabel
 local shardLabel: TextLabel
@@ -61,6 +52,7 @@ local banner: Frame
 local goalPlate: ImageLabel
 local goalLabel: TextLabel
 local goalIcon: TextLabel
+local goalSteps: Frame
 local fight: Frame
 local fightName: TextLabel
 local fightNote: TextLabel
@@ -85,6 +77,13 @@ local healthLabel: TextLabel
 local setHealth: (number, boolean?) -> ()
 local healthPlate: ImageLabel
 local cracks: Frame
+local islePercent: TextLabel
+local dish: ImageLabel
+local dishTint: Frame
+local dishGlow: ImageLabel
+local dishRay: ImageLabel
+type Tube = { root: Frame, flow: Frame, shine: UIGradient }
+local tubes: { Tube } = {}
 local pairPlate: ImageLabel
 local pairGlyph: ImageLabel
 local pairName: TextLabel
@@ -104,87 +103,93 @@ for _, r in Data.Reactions :: { any } do
 	end
 end
 
-local function makeVial(root: GuiObject, slot: number, w: number): Vial
-	local h = w * 1.4
-	local glow = Theme.image(root, "glow", UDim2.fromOffset(w * 1.9, w * 1.9), UDim2.new(0.5, 0, 0, h * 0.62), nil, mid)
-	glow.ImageTransparency = 1
-	local level = Theme.frame(root, UDim2.fromOffset(w, h), UDim2.new(0.5, 0, 0, h), Vector2.new(0.5, 1))
-	level.ClipsDescendants = true
-	local fill = Theme.image(level, "fill", UDim2.fromOffset(w, h), UDim2.fromScale(0.5, 1), nil, Vector2.new(0.5, 1))
-	local glass = Theme.image(root, "glass", UDim2.fromOffset(w, h), UDim2.fromScale(0.5, 0), nil, Vector2.new(0.5, 0))
-	glass.ZIndex = 3
-	local glyph = Theme.glyph(root, "Fire", math.floor(w * 0.44), UDim2.new(0.5, 0, 0, h * 0.62), Theme.Porcelain, mid)
-	glyph.ZIndex = 4
-	return {
-		root = root,
-		level = level,
-		fill = fill,
-		glyph = glyph,
-		element = "",
-		was = 0,
-		slot = slot,
-		glow = glow,
-	}
+-- A little stoppered flask of one element, for recipes and coach lines.
+local function miniFlask(parent: Instance, element: string, h: number, pos: UDim2): Frame
+	local f = Theme.frame(parent, UDim2.fromOffset(math.floor(h / 1.4), h), pos, Vector2.new(0, 0.5))
+	f.Name = element
+	Theme.image(f, "fill", UDim2.fromScale(1, 1), nil, Art.element(element))
+	Theme.image(f, "glass", UDim2.fromScale(1, 1)).ZIndex = 2
+	return f
+end
+
+local function round(parent: Instance, size: UDim2, pos: UDim2, color: Color3): Frame
+	local f = Theme.frame(parent, size, pos, mid)
+	f.BackgroundTransparency = 0
+	f.BackgroundColor3 = color
+	f.BorderSizePixel = 0
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = f
+	return f
 end
 
 local function buildTally()
-	tally = Theme.plate(gui, "shard", UDim2.fromOffset(326, 100), nil)
+	tally = Theme.plate(gui, "shard", UDim2.fromOffset(356, 112), nil)
 	tally.Name = "Tally"
-	Screen.autoScale(tally, 0.62)
-	local disc = Theme.image(tally, "disc", UDim2.fromOffset(104, 104), UDim2.new(0, 46, 0.5, 0), nil, mid)
+	Screen.autoScale(tally, 0.6)
+	local disc = Theme.image(tally, "disc", UDim2.fromOffset(116, 116), UDim2.new(0, 50, 0.5, 0), nil, mid)
 	isleNumber = Theme.text(disc, {
 		text = "1",
-		size = 44,
+		size = 50,
 		font = Theme.Display,
 		color = Theme.Cobalt,
 		box = UDim2.new(1, 0, 1, -6),
 		align = CENTER,
 	})
-	shardIcon = Theme.image(tally, "shardIcon", UDim2.fromOffset(36, 36), UDim2.fromOffset(104, 13))
+	shardIcon = Theme.image(tally, "shardIcon", UDim2.fromOffset(44, 44), UDim2.fromOffset(116, 11))
 	shardLabel = Theme.text(tally, {
 		text = "0",
-		size = Theme.L,
+		size = 38,
 		font = Theme.Bold,
-		box = UDim2.fromOffset(110, 36),
-		pos = UDim2.fromOffset(144, 13),
+		box = UDim2.fromOffset(170, 44),
+		pos = UDim2.fromOffset(166, 10),
 		name = "Shards",
 	})
-	riskChip = Theme.plate(tally, "pink", UDim2.fromOffset(92, 36), UDim2.new(1, -14, 0, 13), Vector2.new(1, 0), 0.5)
-	riskLabel = Theme.text(riskChip, {
-		size = Theme.XS,
-		font = Theme.Bold,
-		color = Theme.Porcelain,
-		box = UDim2.new(1, 0, 1, -3),
-		align = CENTER,
-	})
-	riskChip.Visible = false
-	local set = Theme.bar(tally, UDim2.fromOffset(204, 17), UDim2.fromOffset(104, 53), Theme.Sea)
+	local set = Theme.bar(tally, UDim2.fromOffset(220, 18), UDim2.fromOffset(114, 58), Theme.Sea)
 	setIsle = set
 	isleLabel = Theme.text(tally, {
 		size = Theme.XS,
+		font = Theme.Bold,
 		color = Theme.Soft,
-		box = UDim2.fromOffset(212, 18),
-		pos = UDim2.fromOffset(104, 70),
+		box = UDim2.fromOffset(170, 22),
+		pos = UDim2.fromOffset(118, 77),
 		name = "NextIsle",
 	})
-	isleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	islePercent = Theme.text(tally, {
+		size = Theme.XS,
+		font = Theme.Bold,
+		color = Theme.Cobalt,
+		box = UDim2.fromOffset(60, 22),
+		pos = UDim2.fromOffset(272, 77),
+		align = RIGHT,
+	})
+	-- Shards not yet banked hang under the plate like a tag.
+	riskChip = Theme.plate(tally, "pink", UDim2.fromOffset(176, 44), UDim2.fromOffset(112, 104), nil, 0.5)
+	riskLabel = Theme.text(riskChip, {
+		size = Theme.S,
+		font = Theme.Bold,
+		color = Theme.Porcelain,
+		box = UDim2.new(1, 0, 1, -4),
+		align = CENTER,
+	})
+	riskChip.Visible = false
 end
 
 local function buildBanner()
 	banner = Theme.frame(gui, UDim2.fromOffset(560, 104), UDim2.new(0.5, 0, 0, 10), Vector2.new(0.5, 0))
 	Screen.autoScale(banner, 0.66)
-	goalPlate = Theme.plate(banner, "shard", UDim2.fromOffset(420, 56), UDim2.fromScale(0.5, 0), Vector2.new(0.5, 0))
+	goalPlate = Theme.plate(banner, "shard", UDim2.fromOffset(420, 66), UDim2.fromScale(0.5, 0), Vector2.new(0.5, 0))
 	goalPlate.Name = "Goal"
-	goalIcon = Icons.make(goalPlate, "star", 22, Theme.GoldInk)
+	goalIcon = Icons.make(goalPlate, "star", 28, Theme.GoldInk)
 	goalIcon.AnchorPoint = Vector2.new(0, 0.5)
 	goalIcon.Position = UDim2.new(0, 22, 0.5, -2)
 	goalLabel = Theme.text(goalPlate, {
-		size = Theme.S,
+		size = Theme.M,
 		font = Theme.Bold,
-		box = UDim2.new(1, -70, 1, -4),
-		pos = UDim2.fromOffset(52, 0),
+		box = UDim2.new(1, -80, 1, -4),
+		pos = UDim2.fromOffset(62, 0),
 	})
-	goalLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	goalSteps = Theme.frame(goalPlate, UDim2.new(0, 110, 1, -4), UDim2.fromOffset(20, 0))
 
 	fight = Theme.frame(banner, UDim2.fromScale(1, 1))
 	fight.Visible = false
@@ -269,14 +274,14 @@ local function buildBanner()
 end
 
 local function buildMedallion()
-	local corner = Theme.frame(gui, UDim2.fromOffset(330, 110), UDim2.new(1, -12, 0, 8), Vector2.new(1, 0))
+	local corner = Theme.frame(gui, UDim2.fromOffset(360, 116), UDim2.new(1, -14, 0, 10), Vector2.new(1, 0))
 	Screen.autoScale(corner, 0.72)
 	corner.Name = "Corner"
 	medallion = Instance.new("ImageButton")
 	medallion.Name = "Atelier"
 	medallion.AutoButtonColor = false
 	medallion.BackgroundTransparency = 1
-	medallion.Size = UDim2.fromOffset(98, 98)
+	medallion.Size = UDim2.fromOffset(106, 106)
 	medallion.Position = UDim2.fromScale(1, 0)
 	medallion.AnchorPoint = Vector2.new(1, 0)
 	medallion.Parent = corner
@@ -311,77 +316,126 @@ local function buildMedallion()
 	st.Color = Theme.Porcelain
 	st.Thickness = 3
 	st.Parent = badge
-	weatherChip = Theme.plate(corner, "shard", UDim2.fromOffset(196, 60), UDim2.new(1, -106, 0, 16), Vector2.new(1, 0))
-	weatherGlyph = Theme.glyph(weatherChip, "Water", 30, UDim2.new(0, 34, 0.5, -2), nil, mid)
-	weatherLabel = Theme.text(weatherChip, {
+	weatherChip = Theme.plate(corner, "shard", UDim2.fromOffset(236, 76), UDim2.new(1, -116, 0, 14), Vector2.new(1, 0))
+	weatherGlyph = Theme.glyph(weatherChip, "Water", 42, UDim2.new(0, 38, 0.5, -2), nil, mid)
+	Theme.text(weatherChip, {
+		name = "Boss",
 		size = Theme.XS,
 		font = Theme.Bold,
-		box = UDim2.new(1, -66, 1, -6),
-		pos = UDim2.fromOffset(56, 1),
-		wrap = true,
+		color = Theme.Soft,
+		box = UDim2.new(1, -76, 0, 22),
+		pos = UDim2.fromOffset(66, 11),
 	})
+	weatherLabel = Theme.text(weatherChip, {
+		size = Theme.L,
+		font = Theme.Bold,
+		box = UDim2.new(1, -76, 0, 32),
+		pos = UDim2.fromOffset(66, 32),
+	})
+	weatherChip.Visible = false
 end
 
+-- The still: two flasks piped into one dish. The dish shows what the pair makes and rings when it goes off.
 local function buildDock()
-	dock = Theme.frame(gui, UDim2.fromOffset(620, 190), UDim2.new(0.5, 0, 1, -10), Vector2.new(0.5, 1))
+	dock = Theme.frame(gui, UDim2.fromOffset(700, 262), UDim2.new(0.5, 0, 1, -8), Vector2.new(0.5, 1))
 	dock.Name = "Dock"
-	Screen.autoScale(dock, 0.6)
+	Screen.autoScale(dock, 0.58)
 
-	pairPlate = Theme.plate(dock, "shard", UDim2.fromOffset(330, 84), UDim2.new(0.5, 0, 0, 40), Vector2.new(0.5, 0))
+	for side = -1, 1, 2 do
+		local t = round(dock, UDim2.fromOffset(170, 20), UDim2.new(0.5, side * 140, 0, 62), Theme.Cobalt)
+		t.Name = "Tube"
+		local glass = round(t, UDim2.new(1, -5, 1, -5), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(214, 228, 238))
+		local flow = round(glass, UDim2.fromScale(1, 1), UDim2.fromScale(if side < 0 then 0 else 1, 0.5), Theme.Sea)
+		flow.AnchorPoint = Vector2.new(if side < 0 then 0 else 1, 0.5)
+		local shine = Instance.new("UIGradient")
+		shine.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.42, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 160, 190)),
+			ColorSequenceKeypoint.new(0.58, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
+		})
+		shine.Parent = flow
+		local glint = round(glass, UDim2.new(1, -16, 0, 3), UDim2.new(0.5, 0, 0, 4), Color3.new(1, 1, 1))
+		glint.BackgroundTransparency = 0.35
+		glint.ZIndex = 3
+		for _, x in { 0.36, 0.64 } do
+			local collar = round(t, UDim2.new(0, 9, 1, 8), UDim2.fromScale(x, 0.5), Theme.Gold)
+			collar.ZIndex = 4
+			local st = Instance.new("UIStroke")
+			st.Color = Theme.GoldInk
+			st.Thickness = 1.5
+			st.Parent = collar
+		end
+		table.insert(tubes, { root = t, flow = flow, shine = shine })
+	end
+
+	pairPlate = Theme.plate(dock, "shard", UDim2.fromOffset(312, 88), UDim2.new(0.5, 0, 0, 110), Vector2.new(0.5, 0))
 	pairPlate.Name = "Mix"
-	pairGlyph = Theme.glyph(pairPlate, "Steam", 50, UDim2.new(0, 48, 0.5, -3), nil, mid)
 	pairName = Theme.text(pairPlate, {
-		size = Theme.L,
+		size = 34,
 		font = Theme.Display,
-		box = UDim2.new(1, -96, 0, 34),
-		pos = UDim2.fromOffset(84, 10),
+		box = UDim2.new(1, -20, 0, 34),
+		pos = UDim2.fromOffset(10, 16),
+		align = CENTER,
 		name = "MixName",
 	})
 	pairNote = Theme.text(pairPlate, {
 		size = Theme.XS,
-		color = Theme.Soft,
-		box = UDim2.new(1, -96, 0, 20),
-		pos = UDim2.fromOffset(84, 43),
-	})
-
-	healthPlate = Theme.plate(dock, "shard", UDim2.fromOffset(330, 56), UDim2.new(0.5, 0, 0, 126), Vector2.new(0.5, 0))
-	healthPlate.Name = "Health"
-	local set =
-		Theme.bar(healthPlate, UDim2.new(1, -92, 0, 24), UDim2.new(0, 70, 0.5, -2), Theme.Sea, Vector2.new(0, 0.5))
-	setHealth = set
-	healthLabel = Theme.text(healthPlate, {
-		text = "100",
-		size = Theme.M,
 		font = Theme.Bold,
-		box = UDim2.fromOffset(46, 28),
-		pos = UDim2.new(0, 20, 0.5, -2),
-		anchor = Vector2.new(0, 0.5),
+		color = Theme.Soft,
+		box = UDim2.new(1, -20, 0, 22),
+		pos = UDim2.fromOffset(10, 52),
 		align = CENTER,
 	})
-	-- Gold repairs creep in from the right as the tile takes damage.
-	cracks = Theme.frame(healthPlate, UDim2.new(0, 0, 1, -18), UDim2.new(1, -8, 0, 6), Vector2.new(1, 0))
+	dish = Theme.image(dock, "disc", UDim2.fromOffset(126, 126), UDim2.new(0.5, 0, 0, 58), nil, mid)
+	dish.ZIndex = 4
+	dishGlow = Theme.image(dish, "glow", UDim2.fromScale(2.2, 2.2), UDim2.fromScale(0.5, 0.5), nil, mid)
+	dishGlow.ZIndex = 1
+	dishGlow.ImageTransparency = 1
+	dishRay = Theme.image(dish, "ray", UDim2.fromScale(2.6, 2.6), UDim2.fromScale(0.5, 0.5), nil, mid)
+	dishRay.ZIndex = 1
+	dishRay.ImageTransparency = 1
+	dishTint = round(dish, UDim2.fromScale(0.7, 0.7), UDim2.new(0.5, 0, 0.5, -2), Theme.Sea)
+	dishTint.ZIndex = 2
+	pairGlyph = Theme.glyph(dish, "Steam", 66, UDim2.new(0.5, 0, 0.5, -2), nil, mid)
+	pairGlyph.ZIndex = 3
+
+	healthPlate = Theme.plate(dock, "shard", UDim2.fromOffset(350, 58), UDim2.new(0.5, 0, 0, 200), Vector2.new(0.5, 0))
+	healthPlate.Name = "Health"
+	local heart = Icons.make(healthPlate, "heart", 30, Theme.Bad)
+	heart.AnchorPoint = mid
+	heart.Position = UDim2.new(0, 36, 0.5, -2)
+	healthLabel = Theme.text(healthPlate, {
+		text = "100",
+		size = 34,
+		font = Theme.Bold,
+		box = UDim2.fromOffset(64, 40),
+		pos = UDim2.new(0, 56, 0.5, -3),
+		anchor = Vector2.new(0, 0.5),
+	})
+	local set, _, _, channel =
+		Theme.bar(healthPlate, UDim2.new(1, -146, 0, 26), UDim2.new(0, 124, 0.5, -2), Theme.Sea, Vector2.new(0, 0.5))
+	setHealth = set
+	-- Gold repairs fill the part of the bar that is broken off, never the part you still have.
+	cracks = Theme.frame(channel, UDim2.fromScale(0, 1), UDim2.fromScale(1, 0), Vector2.new(1, 0))
 	cracks.ClipsDescendants = true
-	local crackImage =
-		Theme.image(cracks, "cracks", UDim2.fromOffset(384, 40), UDim2.fromScale(1, 0.5), nil, Vector2.new(1, 0.5))
-	crackImage.ZIndex = 5
-	cracks.ZIndex = 5
+	Theme.image(cracks, "cracks", UDim2.fromOffset(240, 25), UDim2.fromScale(1, 0.5), nil, Vector2.new(1, 0.5))
 
 	for slot = 1, 3 do
 		local b = Instance.new("ImageButton")
 		b.Name = `Vial{slot}`
 		b.AutoButtonColor = false
 		b.BackgroundTransparency = 1
-		b.Size = UDim2.fromOffset(112, 157)
+		b.Size = UDim2.fromOffset(136, 190)
 		b.AnchorPoint = Vector2.new(0.5, 0)
-		b.Position = if slot == 1
-			then UDim2.new(0.5, -224, 0, 22)
-			elseif slot == 2 then UDim2.new(0.5, 224, 0, 22)
-			else UDim2.new(0.5, 326, 0, 22)
+		b.Position = UDim2.new(0.5, if slot == 1 then -254 elseif slot == 2 then 254 else 388, 0, 38)
+		b.ZIndex = 5
 		b.Parent = dock
-		local v = makeVial(b, slot, 112)
+		local v = Flask.new(b, slot, 136)
 		local key =
-			Theme.keycap(b, if slot == 1 then "LMB" elseif slot == 2 then "RMB" else "R", UDim2.new(0.5, 0, 0, 30), mid)
-		key.ZIndex = 6
+			Theme.keycap(b, if slot == 1 then "LMB" elseif slot == 2 then "RMB" else "R", UDim2.new(0.5, 0, 1, 2), mid)
+		key.ZIndex = 8
 		key.Name = "Cap"
 		Motion.button(b, { down = 0.95, hover = 1.03 })
 		b.Activated:Connect(function()
@@ -394,12 +448,12 @@ local function buildDock()
 	dashDisc.Name = "Dash"
 	dashDisc.AutoButtonColor = false
 	dashDisc.BackgroundTransparency = 1
-	dashDisc.Size = UDim2.fromOffset(72, 72)
+	dashDisc.Size = UDim2.fromOffset(84, 84)
 	dashDisc.AnchorPoint = mid
-	dashDisc.Position = UDim2.new(0.5, 326, 0, 122)
+	dashDisc.Position = UDim2.new(0.5, 372, 0, 180)
 	dashDisc.Parent = dock
 	Theme.image(dashDisc, "disc", UDim2.fromScale(1, 1))
-	dashIcon = Icons.make(dashDisc, "person-running", 30, Theme.Cobalt)
+	dashIcon = Icons.make(dashDisc, "person-running", 36, Theme.Cobalt)
 	dashIcon.AnchorPoint = mid
 	dashIcon.Position = UDim2.new(0.5, 0, 0.5, -1)
 	local cap = Theme.keycap(dashDisc, "Shift", UDim2.new(0.5, 0, 1, 6), mid)
@@ -425,8 +479,7 @@ local function buildDock()
 		b.Position = UDim2.new(1, -s[1], 0, s[2])
 		b.Parent = touchDock
 		Theme.image(b, "disc", UDim2.fromScale(1, 1))
-		local v = makeVial(b, slot, math.floor(s[3] * 0.72))
-		v.level.Position += UDim2.fromOffset(0, -2)
+		local v = Flask.new(b, slot, math.floor(s[3] * 0.72), -2)
 		Motion.button(b, { down = 0.9 })
 		b.InputBegan:Connect(function(io: InputObject)
 			if io.UserInputType == Enum.UserInputType.Touch or io.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -467,15 +520,16 @@ local function layout()
 	for i, v in vials do
 		v.root.Visible = not touch and (i < 3 or (tonumber(state.slots) or 2) >= 3)
 	end
-	pairPlate.Position = if touch then UDim2.new(0.5, 0, 0, 44) else UDim2.new(0.5, 0, 0, 40)
+	for _, t in tubes do
+		t.root.Visible = not touch and pairPlate.Visible
+	end
 	touchVials[3].root.Visible = (tonumber(state.slots) or 2) >= 3
-	dashDisc.Position = UDim2.new(0.5, if (tonumber(state.slots) or 2) >= 3 then 420 else 326, 0, 122)
+	dashDisc.Position = UDim2.new(0.5, if (tonumber(state.slots) or 2) >= 3 then 504 else 372, 0, 180)
 	for _, d in gui:GetDescendants() do
 		if d:IsA("ImageLabel") and (d.Name == "Key" or d.Name == "Cap" or d.Name == "MenuKey") then
 			d.Visible = not touch
 		end
 	end
-	weatherChip.Visible = not compact
 end
 
 -- Messages ---------------------------------------------------------------------------------------------
@@ -492,39 +546,34 @@ local function pumpToast()
 		return
 	end
 	toastBusy = true
-	local k = if Screen.compact() then 0.66 else Screen.scale()
+	local compact = Screen.compact()
+	local k = if compact then 0.62 else Screen.scale()
+	local size = Theme.measure(n.text, Theme.S, Theme.Bold, 420)
+	-- Notes slide out from under the isle tally, clear of the fight.
+	local y = tally.Position.Y.Offset + (if compact then 96 else 162 * k)
 	local p = Theme.plate(
 		toastGui,
 		"shard",
-		UDim2.fromOffset(420, 58),
-		UDim2.new(0.5, 0, 1, if Screen.compact() then -122 else -210 * k),
-		Vector2.new(0.5, 1)
+		UDim2.fromOffset(math.max(200, size.X + 94), math.max(62, size.Y + 34)),
+		UDim2.fromOffset(-420 * k, y)
 	)
+	Motion.spring(p, { Position = UDim2.fromOffset(tally.Position.X.Offset, y) }, 4, 0.72)
 	local s = Motion.scaleOf(p)
-	s.Scale = k * 0.7
-	local i = Icons.make(p, n.icon, 24, n.color)
+	s.Scale = k
+	local i = Icons.make(p, n.icon, 28, n.color)
 	i.AnchorPoint = Vector2.new(0, 0.5)
-	i.Position = UDim2.new(0, 24, 0.5, -2)
-	local l = Theme.text(p, {
+	i.Position = UDim2.new(0, 22, 0.5, -2)
+	Theme.text(p, {
 		text = n.text,
 		size = Theme.S,
 		font = Theme.Bold,
-		box = UDim2.new(1, -80, 1, -4),
-		pos = UDim2.fromOffset(58, 0),
+		box = UDim2.new(1, -74, 1, -4),
+		pos = UDim2.fromOffset(60, 0),
+		wrap = true,
 	})
-	local w = math.clamp(l.TextBounds.X + 92, 220, 620)
-	if l.TextBounds.X > 528 then
-		l.TextWrapped = true
-		l.TextSize = Theme.XS
-		w = 560
-		p.Size = UDim2.fromOffset(w, 70)
-	else
-		p.Size = UDim2.fromOffset(w, 58)
-	end
-	Motion.spring(s, { Scale = k }, 6, 0.6)
 	task.delay(if #toastQueue > 0 then 1.1 else 2.2, function()
-		Motion.tween(s, 0.14, { Scale = k * 0.6 })
-		task.wait(0.13)
+		Motion.tween(p, 0.16, { Position = UDim2.fromOffset(-460 * k, y) })
+		task.wait(0.17)
 		p:Destroy()
 		toastBusy = false
 		pumpToast()
@@ -631,6 +680,13 @@ function HUD.reaction(name: string, color: Color3, chain: number?)
 	chainCount = if now < chainUntil then chainCount + 1 else 1
 	chainUntil = now + 1.6
 	local n = math.max(chainCount, chain or 1)
+	dishGlow.ImageColor3 = color
+	dishGlow.ImageTransparency = 0
+	dishRay.ImageColor3 = color
+	dishRay.ImageTransparency = 0
+	dishTint.BackgroundColor3 = Theme.Porcelain
+	Motion.impulse(Motion.scaleOf(dish), "Scale", 9, 5, 0.32)
+	Motion.pop(pairPlate, 0.14)
 	local old = chainGui
 	if old then
 		old:Destroy()
@@ -640,28 +696,28 @@ function HUD.reaction(name: string, color: Color3, chain: number?)
 	chainGui = f
 	local s = Motion.scaleOf(f)
 	s.Scale = k * (1.35 + math.min(n, 8) * 0.05)
-	local size = 54 + math.min(n, 6) * 5
+	local size = 66 + math.min(n, 6) * 5
 	local title = Theme.text(f, {
 		text = name,
 		size = size,
 		font = Theme.Display,
 		color = Theme.Porcelain,
-		box = UDim2.new(1, 0, 0, 74),
+		box = UDim2.new(1, 0, 0, 84),
 		align = CENTER,
 	})
 	local st = Instance.new("UIStroke")
-	st.Thickness = 5
+	st.Thickness = 6
 	st.Color = color:Lerp(Theme.Ink, 0.35)
 	st.LineJoinMode = Enum.LineJoinMode.Round
 	st.Parent = title
 	if n > 1 then
 		local c = Theme.text(f, {
 			text = `Chain x{n}`,
-			size = Theme.L,
+			size = 40,
 			font = Theme.Bold,
 			color = Theme.Porcelain,
-			box = UDim2.new(1, 0, 0, 36),
-			pos = UDim2.fromOffset(0, 74),
+			box = UDim2.new(1, 0, 0, 44),
+			pos = UDim2.fromOffset(0, 82),
 			align = CENTER,
 		})
 		local cs = Instance.new("UIStroke")
@@ -703,14 +759,14 @@ local function announce(text: string, color: Color3)
 	local i = Icons.make(p, "bell", 22, Theme.GoldInk)
 	i.AnchorPoint = Vector2.new(0, 0.5)
 	i.Position = UDim2.new(0, 22, 0.5, -2)
-	local l = Theme.text(p, {
+	Theme.text(p, {
 		text = text,
-		size = Theme.XS,
+		size = Theme.S,
 		font = Theme.Bold,
 		box = UDim2.new(1, -74, 1, -4),
-		pos = UDim2.fromOffset(54, 0),
+		pos = UDim2.fromOffset(56, 0),
 	})
-	p.Size = UDim2.fromOffset(math.clamp(l.TextBounds.X + 84, 240, 700), 54)
+	p.Size = UDim2.fromOffset(Theme.measure(text, Theme.S, Theme.Bold).X + 92, 58)
 	Motion.spring(p, { Position = UDim2.new(0.5, 0, 0, y * (if Screen.compact() then 1 else k)) }, 4, 0.75)
 	task.delay(3.4, function()
 		if p.Parent then
@@ -725,20 +781,63 @@ local function announce(text: string, color: Color3)
 end
 
 local hintUntil = 0
-local function setGoal(text: string, icon: string)
-	if goalLabel.Text == text then
+local goalKey = ""
+local function setGoal(text: string, icon: string, steps: { string }?)
+	local key = text .. (if steps then table.concat(steps, ">") else "")
+	if goalKey == key then
+		return
+	end
+	goalKey = key
+	local width = Theme.measure(text, Theme.M, Theme.Bold).X
+	if goalKey ~= key then
 		return
 	end
 	goalLabel.Text = text
-	Icons.set(goalIcon, icon)
-	goalPlate.Size = UDim2.fromOffset(700, 56)
-	goalPlate.Size = UDim2.fromOffset(math.clamp(goalLabel.TextBounds.X + 92, 240, 700), 56)
-	Motion.pop(goalPlate, 0.08)
+	goalSteps:ClearAllChildren()
+	local left = 62
+	goalIcon.Visible = steps == nil
+	if steps then
+		left = 24
+		for i, e in steps do
+			miniFlask(goalSteps, e, 50, UDim2.new(0, left - 20, 0.5, 0))
+			left += 40
+			if i < #steps then
+				local a = Icons.make(goalSteps, "chevron-right", 20, Theme.GoldInk)
+				a.AnchorPoint = Vector2.new(0, 0.5)
+				a.Position = UDim2.new(0, left - 22, 0.5, 0)
+				left += 18
+			end
+		end
+		left += 8
+	else
+		Icons.set(goalIcon, icon)
+	end
+	goalLabel.Position = UDim2.fromOffset(left, 0)
+	goalLabel.Size = UDim2.new(1, -left - 10, 1, -4)
+	goalPlate.Size = UDim2.fromOffset(width + left + 30, 66)
+	Motion.pop(goalPlate, 0.1)
 end
--- Coach line: takes the goal plate over for a while.
-function HUD.hint(text: string, seconds: number?)
+-- Coach line: takes the goal plate over for a while. Steps are elements to throw, in order.
+function HUD.hint(text: string, seconds: number?, steps: { string }?)
 	hintUntil = os.clock() + (seconds or 8)
-	setGoal(text, "cursor-stars")
+	setGoal(text, "cursor-stars", steps)
+end
+
+-- What to do next, in words that say how far off it is.
+local function goalText(): string
+	local goal = tostring(state.nextGoal or "")
+	local e = string.match(goal, "^Buy the (%a+) gauntlet$")
+	local def = if e then Config.Gauntlets[e] else nil
+	if e and def then
+		local short = (tonumber(def.cost) or 0) - (tonumber(state.shards) or 0)
+		if (tonumber(state.island) or 1) < def.island then
+			return `Sail on to earn the {e} gauntlet`
+		elseif short > 0 then
+			return `{Theme.commas(short)} more shards for the {e} gauntlet`
+		end
+		return `The {e} gauntlet is ready in the Atelier`
+	end
+	return goal
 end
 
 function HUD.notify(p: { [string]: any })
@@ -767,7 +866,7 @@ function HUD.notify(p: { [string]: any })
 		toast(text, Theme.Bad, "circle-i")
 		Sfx.play("dull")
 	elseif kind == "hint" then
-		HUD.hint(text, 14)
+		HUD.hint(text, tonumber(p.seconds) or 14, p.steps)
 	elseif kind == "reward" then
 		if string.find(text, "Knockout", 1, true) then
 			Sfx.play("reward")
@@ -799,22 +898,6 @@ local KIND_NOTE = {
 } :: { [string]: string }
 HUD.KindNote = KIND_NOTE
 
-local function setVial(v: Vial, element: string?)
-	local e = element or ""
-	if v.element == e then
-		return
-	end
-	v.element = e
-	v.root.Visible = e ~= ""
-	if e ~= "" then
-		v.fill.ImageColor3 = Art.element(e)
-		v.glow.ImageColor3 = Art.element(e)
-		Theme.setGlyph(v.glyph, e)
-		v.glyph.ImageColor3 = if e == "Stone" then Theme.Porcelain else Theme.Ink
-		Motion.pop(v.root, 0.15)
-	end
-end
-
 local function setPair(a: string?, b: string?)
 	local key = (a or "") .. (b or "")
 	if key == pairKey then
@@ -823,12 +906,16 @@ local function setPair(a: string?, b: string?)
 	pairKey = key
 	local r = REACTION[key]
 	pairPlate.Visible = r ~= nil
+	dish.Visible = r ~= nil
 	if r then
 		pairName.Text = r.name
 		pairNote.Text = KIND_NOTE[r.kind] or ""
 		Theme.setGlyph(pairGlyph, r.kind)
-		pairGlyph.ImageColor3 = Theme.elementInk(r.incoming):Lerp(Theme.elementInk(r.on), 0.4)
-		Motion.pop(pairPlate, 0.1)
+		pairGlyph.ImageColor3 = Theme.Ink
+		for i, e in { a or "", b or "" } do
+			tubes[i].flow.BackgroundColor3 = Art.element(e)
+		end
+		Motion.pop(dish, 0.15)
 	end
 end
 
@@ -871,26 +958,30 @@ function HUD.setState(s: { [string]: any })
 	local risk = tonumber(s.unbanked) or 0
 	local was = riskChip.Visible
 	riskChip.Visible = risk > 0
-	riskLabel.Text = `+{risk}`
+	riskLabel.Text = `+{Theme.commas(risk)} to bank`
 	if risk > 0 and not was then
 		Motion.pop(riskChip, 0.3)
 	end
 	isleNumber.Text = tostring(s.island or 1)
-	isleLabel.Text = `{math.floor((tonumber(s.progress) or 0) * 100)}% to {s.nextIslandName or "the next isle"}`
+	isleLabel.Text = tostring(s.nextIslandName or "The next isle")
+	islePercent.Text = `{math.floor((tonumber(s.progress) or 0) * 100)}%`
 	setIsle(tonumber(s.progress) or 0, firstState)
 	local list = (s.loadout or Config.StarterGauntlets) :: { string }
 	for i = 1, 3 do
-		setVial(vials[i], list[i])
-		setVial(touchVials[i], list[i])
+		Flask.setElement(vials[i], list[i] or "")
+		Flask.setElement(touchVials[i], list[i] or "")
 	end
 	setPair(list[1], list[2])
 	if os.clock() > hintUntil and s.nextGoal then
-		setGoal(tostring(s.nextGoal), "star")
+		setGoal(goalText(), "star")
 	end
 	badge.Visible = canSpend(s)
 	if type(s.weatherNext) == "table" then
 		lastWeather = os.clock() + (tonumber(s.weatherNext.inSeconds) or 0)
-		weatherChip:SetAttribute("Boss", s.weatherNext.name)
+		local boss = weatherChip:FindFirstChild("Boss")
+		if boss and boss:IsA("TextLabel") then
+			boss.Text = tostring(s.weatherNext.name)
+		end
 		for _, w in Config.WeatherBosses do
 			if w.name == s.weatherNext.name then
 				Theme.setGlyph(weatherGlyph, w.aura)
@@ -974,7 +1065,7 @@ local function health()
 	local k = math.clamp(hp / maxHp, 0, 1)
 	healthLabel.Text = tostring(math.ceil(hp))
 	setHealth(k, k > lastHp)
-	Motion.spring(cracks, { Size = UDim2.new((1 - k) * 0.86, 0, 1, -18) }, 5, 0.9)
+	Motion.spring(cracks, { Size = UDim2.fromScale(1 - k, 1) }, 5, 0.9)
 	if k < lastHp - 0.005 then
 		hurtAt = os.clock()
 		Motion.pop(healthPlate, 0.1)
@@ -1021,27 +1112,49 @@ local function showKo()
 	koShown = false
 end
 
+local lastYaw = 0
+local lastVel = Vector3.zero
+local push = 0
 local function frame(dt: number)
-	for _, group in { vials, touchVials } do
-		for _, v in group do
-			if v.element ~= "" then
-				local cd = Controls.slotCooldownFraction(v.slot)
-				local w = v.level.Size.X.Offset
-				local h = w * 1.4
-				local wave = math.sin(os.clock() * 5 + v.slot) * (if cd > 0 then 2.5 else 0.8)
-				-- The belly of the flask spans 30 to 94 percent of its height.
-				local top = (0.26 + (1 - cd) * 0.68) * h
-				v.level.Size = UDim2.fromOffset(w, top + wave)
-				if v.was > 0 and cd <= 0 then
-					Motion.pop(v.root, 0.06)
-				elseif v.was <= 0 and cd > 0 then
-					v.glow.ImageTransparency = 0.1
-					Motion.impulse(Motion.scaleOf(v.root), "Scale", -1.6, 7, 0.45)
-				end
-				v.glow.ImageTransparency = math.min(1, v.glow.ImageTransparency + dt * 2.4)
-				v.was = cd
+	-- The flasks hang from your hands: turning, starting and stopping all rock the liquid.
+	local cam = workspace.CurrentCamera
+	local character = LocalPlayer.Character
+	local part = if character then character.PrimaryPart else nil
+	if cam and dt > 0 then
+		local look = cam.CFrame.LookVector
+		local yaw = math.atan2(look.X, look.Z)
+		local turn = (yaw - lastYaw + math.pi) % (2 * math.pi) - math.pi
+		lastYaw = yaw
+		local vel = if part then part.AssemblyLinearVelocity else Vector3.zero
+		local side = (vel - lastVel):Dot(cam.CFrame.RightVector) + (vel.Y - lastVel.Y) * 0.4
+		lastVel = vel
+		local raw = math.clamp(turn / dt * 7 - side / dt * 0.12, -50, 50)
+		push += (raw - push) * math.min(1, dt * 12)
+	end
+	for g, group in { vials, touchVials } do
+		for i, v in group do
+			local cd = Controls.slotCooldownFraction(v.slot)
+			local event = Flask.step(v, dt, cd, push)
+			if event == "cast" and i <= 2 then
+				-- One half is in the air: call for the other.
+				group[3 - i].callUntil = os.clock() + 2.6
+				v.callUntil = 0
+			end
+			if g == 1 and tubes[i] then
+				local t = tubes[i]
+				t.flow.Size = UDim2.fromScale(v.level, 1)
+				local x = (os.clock() * 0.7) % 2 - 1
+				t.shine.Offset = Vector2.new(if i == 1 then x else -x, 0)
 			end
 		end
+	end
+	dishGlow.ImageTransparency = math.min(1, dishGlow.ImageTransparency + dt * 1.6)
+	dishRay.ImageTransparency = math.min(1, dishRay.ImageTransparency + dt * 1.9)
+	dishRay.Rotation += dt * 50
+	if tubes[2] then
+		local mixed = tubes[1].flow.BackgroundColor3:Lerp(tubes[2].flow.BackgroundColor3, 0.5)
+		dishTint.BackgroundColor3 =
+			dishTint.BackgroundColor3:Lerp(mixed:Lerp(Theme.Porcelain, 0.35), math.min(1, dt * 4))
 	end
 	local dcd = Controls.dashCooldownFraction()
 	dashIcon.TextTransparency = dcd * 0.75
@@ -1049,14 +1162,12 @@ local function frame(dt: number)
 	local hurt = math.clamp(1 - (os.clock() - hurtAt) / 0.7, 0, 1)
 	local low = if lastHp < 0.3 and lastHp > 0 then 0.35 + math.sin(os.clock() * 5) * 0.12 else 0
 	vignette.ImageTransparency = 1 - math.max(hurt * 0.75, low)
-	if lastWeather > 0 then
-		local left = lastWeather - os.clock()
-		weatherLabel.Text = if left > 0
-			then `{weatherChip:GetAttribute("Boss")}\n{Theme.clock(left)}`
-			else tostring(weatherChip:GetAttribute("Boss"))
-	end
+	-- The next weather boss only earns screen space in its last few minutes.
+	local left = lastWeather - os.clock()
+	weatherChip.Visible = lastWeather > 0 and left < 300 and match.kind == "none" and not Screen.compact()
+	weatherLabel.Text = if left > 0 then Theme.clock(left) else "Now"
 	if os.clock() > hintUntil and match.kind ~= "queue" and state.nextGoal then
-		setGoal(tostring(state.nextGoal), "star")
+		setGoal(goalText(), "star")
 	end
 end
 
@@ -1091,7 +1202,7 @@ function HUD.init()
 	vignette.BackgroundTransparency = 1
 	vignette.Size = UDim2.fromScale(1, 1)
 	vignette.ImageTransparency = 1
-	vignette.ImageColor3 = Color3.fromRGB(224, 150, 40)
+	vignette.ImageColor3 = Color3.fromRGB(206, 40, 74)
 	vignette.Parent = Screen.layer("HurtEdge", 5, true)
 	task.spawn(function()
 		local c = Paint.image(128, 72, function(x, y)
