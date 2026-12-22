@@ -763,6 +763,22 @@ function handlers.shed(i)
 		Fx.Heat = math.min(1, Fx.Heat + 0.2)
 	end
 end
+function handlers.crush(i)
+	if isV(i[2]) then
+		local pos = i[2] :: Vector3
+		local rubber = i[3] == "Tyres"
+		shards(pos, 10, if rubber then SOOT else rgb(214, 206, 200), 20, 0.9)
+		dust(pos - V(0, 2, 0), 9, 11, 3.2)
+		if not rubber then
+			glow(pos, FIRE, 5, 14, 8)
+		end
+		Sfx.play("thud", { at = pos, range = 240 })
+		local d = (eye() - pos).Magnitude
+		if d < 60 then
+			CameraDrive.shake(0.3 * (1 - d / 60))
+		end
+	end
+end
 function handlers.dash(i)
 	if isV(i[2]) then
 		local pos = i[2] :: Vector3

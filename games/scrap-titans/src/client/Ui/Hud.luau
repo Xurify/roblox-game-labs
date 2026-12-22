@@ -19,7 +19,6 @@ local Sfx = require(script.Parent.Parent.Kit.Sfx)
 local Hud = {}
 local rgb = Color3.fromRGB
 local C = Enum.TextXAlignment.Center
-local R = Enum.TextXAlignment.Right
 
 local gui: ScreenGui
 local overlay: ScreenGui
@@ -201,9 +200,9 @@ local function refreshGuns(rig: Rig.Rig)
 				text = "x" .. count[id],
 				px = 38,
 				color = Art.White,
-				pos = UDim2.fromOffset(92, 4),
-				size = UDim2.fromOffset(60, 38),
-				x = R,
+				pos = UDim2.fromOffset(84, 4),
+				size = UDim2.fromOffset(78, 38),
+				x = Enum.TextXAlignment.Center,
 				z = 5,
 			})
 			slots[i] = { root = f, id = id, fill = fill, count = num, last = 0, view = view, alive = count[id] }
@@ -371,10 +370,81 @@ local function buildTarget()
 end
 
 -- ---------------------------------------------------------------- crosshair, hit ticks, damage arrows
+local myRig: () -> Rig.Rig?
 local cross: { root: Frame, ticks: { Frame }, hits: { Frame }, dot: Frame }
 local hitAt, hitBroke = 0, false
 local arrows: { { f: Frame, from: Vector3, left: number } } = {}
 local bloom = 0
+
+-- A yellow kit arrow that rides the edge of the screen when every foe is out of view.
+local finder: { root: Frame, spin: Frame, dist: TextLabel }
+local function buildFinder()
+	local root = Box.frame(
+		overlay,
+		{ anchor = Vector2.new(0.5, 0.5), size = UDim2.fromOffset(132, 132), name = "Finder", z = 3 }
+	)
+	local spin = Box.frame(
+		root,
+		{ anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(1, 1) }
+	)
+	for i = -1, 1, 2 do
+		local arm = Box.frame(spin, {
+			anchor = Vector2.new(0.5, 0.5),
+			pos = UDim2.new(0.5, i * 15, 0, 14),
+			size = UDim2.fromOffset(46, 15),
+			rot = i * 42,
+			z = 3,
+		}, Art.Yellow)
+		Box.outline(arm, 4)
+	end
+	local dist = Box.title(root, {
+		text = "0 m",
+		px = 28,
+		color = Art.Yellow,
+		x = Enum.TextXAlignment.Center,
+		pos = UDim2.new(0.5, -46, 0.5, -19),
+		size = UDim2.fromOffset(92, 38),
+		z = 4,
+	})
+	root.Visible = false
+	finder = { root = root, spin = spin, dist = dist }
+end
+
+local function stepFinder(on: boolean, now: number)
+	local cam = workspace.CurrentCamera
+	local me = myRig()
+	local best: Rig.Rig? = nil
+	local far = math.huge
+	if on and cam and me then
+		for _, r in Rig.All do
+			if r.side == "foe" and r.model.Parent then
+				local _, seen = cam:WorldToViewportPoint(r.pos)
+				if seen then
+					finder.root.Visible = false
+					return
+				end
+				local d = (r.pos - me.pos).Magnitude
+				if d < far then
+					best, far = r, d
+				end
+			end
+		end
+	end
+	finder.root.Visible = best ~= nil
+	if best and cam then
+		local rel = cam.CFrame:PointToObjectSpace(best.pos)
+		local dir = Vector2.new(rel.X, rel.Z)
+		dir = if dir.Magnitude > 0.1 then dir.Unit else Vector2.new(0, 1)
+		local view = cam.ViewportSize
+		local reach = Vector2.new(view.X * 0.36, view.Y * 0.3)
+		local bob = 1 + math.sin(now * 7) * 0.02
+		finder.root.Position = UDim2.fromOffset(view.X / 2 + dir.X * reach.X * bob, view.Y / 2 + dir.Y * reach.Y * bob)
+		Motion.scaleOf(finder.root).Scale = math.clamp(view.Y / 900, 0.5, 1.5)
+		finder.spin.Rotation = math.deg(math.atan2(dir.X, -dir.Y))
+		finder.dist.Text = `{math.floor(far * 0.28 + 0.5)} m`
+	end
+end
+
 local function buildCross()
 	local root = Box.frame(overlay, { anchor = Vector2.new(0.5, 0.5), size = UDim2.fromOffset(80, 80), name = "Cross" })
 	local function tick(rot: number, len: number, thick: number, color: Color3, z: number): Frame
@@ -706,7 +776,7 @@ local function buildTouch()
 end
 
 -- ---------------------------------------------------------------- live update
-local function myRig(): Rig.Rig?
+function myRig(): Rig.Rig?
 	for _, r in Rig.All do
 		if r.side == "own" and not r.still then
 			return r
@@ -771,6 +841,7 @@ local function step(dt: number)
 			Motion.scaleOf(a.f).Scale = 1 + a.left * 0.25
 		end
 	end
+	stepFinder(fight and (state.respawn or 0) == 0, now)
 	-- plates follow heads
 	for id, p in plates do
 		local r = Rig.All[id]
@@ -868,7 +939,9 @@ local function step(dt: number)
 			{},
 			if t and math.abs((t.part:GetAttribute("GridX") :: number?) or 0) >= 2
 				then "KEEP GOING, IT'S COMING OFF"
-				else "AIM AT AN ARM"
+				elseif t then "SHOOT THE ARM, NOT THE BODY"
+				elseif finder.root.Visible then "FOLLOW THE ARROW"
+				else ""
 		)
 	elseif rookie and limb and not learned.grab then
 		setCoach({ "E" }, "PICK UP THE ARM")
@@ -1017,6 +1090,7 @@ function Hud.init()
 	buildScore()
 	buildTarget()
 	buildCross()
+	buildFinder()
 	buildGrab()
 	buildRespawn()
 	buildTouch()

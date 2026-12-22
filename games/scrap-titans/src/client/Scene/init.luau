@@ -735,9 +735,41 @@ local function paintMarks()
 end
 Scene.marks = marks
 
-local function dressProp(inst: Instance, keep: Dress.Keep)
+-- Trampled props are squashed where they stand, then pop back up.
+local function trample(inst: BasePart, f: Folder)
+	local rest: { { part: BasePart, cf: CFrame, size: Vector3 } } = {}
+	local function apply()
+		local floor = inst.Position.Y - inst.Size.Y / 2
+		if inst:GetAttribute("Crushed") then
+			table.clear(rest)
+			for _, p in f:GetChildren() do
+				if p:IsA("BasePart") then
+					table.insert(rest, { part = p, cf = p.CFrame, size = p.Size })
+					local h = (p.Position.Y - floor) * 0.3
+					local out = p.Position - inst.Position
+					local spot = V(p.Position.X + out.X * 0.35, floor + h, p.Position.Z + out.Z * 0.35)
+					TweenService:Create(p, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						Size = V(p.Size.X * 1.14, p.Size.Y * 0.3, p.Size.Z * 1.06),
+						CFrame = CFrame.new(spot) * p.CFrame.Rotation * rot(0, 0.12, 0),
+					}):Play()
+				end
+			end
+		else
+			for _, r in rest do
+				TweenService:Create(r.part, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Size = r.size, CFrame = r.cf })
+					:Play()
+			end
+		end
+	end
+	inst:GetAttributeChangedSignal("Crushed"):Connect(apply)
+	if inst:GetAttribute("Crushed") then
+		apply()
+	end
+end
+
+local function dressProp(inst: Instance, keep: Dress.Keep): Folder?
 	if not inst:IsA("BasePart") then
-		return
+		return nil
 	end
 	local kind = inst:GetAttribute("Kind") :: string
 	local tint = TINT[(inst:GetAttribute("Tint") :: number?) or 1]
@@ -833,6 +865,7 @@ local function dressProp(inst: Instance, keep: Dress.Keep)
 		local w = math.max(s.X, s.Z) * 1.5
 		floorMark(f, base * at(0, 0.16, 0), w, w, marks.scorch, nil, 0.35)
 	end
+	return f
 end
 
 local function dressFloor(inst: Instance, keep: Dress.Keep)
@@ -913,15 +946,15 @@ local function weather()
 	local function apply()
 		local storm, rampage = map:GetAttribute("Storm") == true, map:GetAttribute("Rampage") == true
 		TweenService:Create(atmosphere, TweenInfo.new(3), {
-			Density = if storm then 0.42 elseif rampage then 0.32 else 0.27,
-			Color = if rampage then rgb(255, 96, 70) elseif storm then rgb(236, 150, 90) else rgb(244, 156, 116),
-			Haze = if storm then 2.4 else 1.4,
+			Density = if storm then 0.36 elseif rampage then 0.3 else 0.27,
+			Color = if rampage then rgb(255, 128, 60) elseif storm then rgb(92, 104, 168) else rgb(244, 156, 116),
+			Haze = if storm then 1.9 else 1.4,
 		}):Play()
 		TweenService
 			:Create(correction, TweenInfo.new(3), {
 				TintColor = if rampage
 					then rgb(255, 216, 206)
-					elseif storm then rgb(255, 226, 196)
+					elseif storm then rgb(226, 232, 255)
 					else rgb(255, 248, 242),
 			})
 			:Play()
@@ -959,7 +992,10 @@ function Scene.start()
 	Dress.on("ScrapProp", function(inst, keep)
 		Dress.hide(inst);
 		(inst :: BasePart).CastShadow = false
-		dressProp(inst, keep)
+		local f = dressProp(inst, keep)
+		if f then
+			trample(inst :: BasePart, f)
+		end
 	end)
 	weather()
 	local clock = 0

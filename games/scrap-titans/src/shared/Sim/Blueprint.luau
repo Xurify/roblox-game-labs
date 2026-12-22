@@ -305,6 +305,27 @@ function Blueprint.validate(bp: Blueprint, ctx: Ctx): Report
 	return report
 end
 
+export type Op = { x: number, y: number, z: number, id: string, mut: string?, swap: boolean }
+
+-- One-step refit on a copy: adds a part, or swaps the one in that cell. Nil when the result is illegal.
+function Blueprint.refit(bp: Blueprint, ctx: Ctx, op: Op): Blueprint?
+	local out = Blueprint.clone(bp)
+	local paint: string? = nil
+	if op.swap then
+		local old, i = Blueprint.at(out, op.x, op.y, op.z)
+		if old == nil or i == nil or old.id == "cockpit" then
+			return nil
+		end
+		paint = old.paint
+		table.remove(out.blocks, i)
+	end
+	local placed = Blueprint.place(out, ctx, op.x, op.y, op.z, op.id, op.mut, paint, false)
+	if placed ~= 1 or not Blueprint.validate(out, ctx).ok then
+		return nil
+	end
+	return out
+end
+
 -- Compact save format: "id:x:y:z:mut:paint;..."
 function Blueprint.encode(bp: Blueprint): string
 	local parts = table.create(#bp.blocks)
