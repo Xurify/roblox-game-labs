@@ -50,6 +50,7 @@ local ROWS: { Row } = {
 	{
 		title = "My ship",
 		items = {
+			{ "Leviathan leap", "leap", {} },
 			{ "Hull leak", "spawnBreach", {} },
 			{ "Sink", "sinkShip", {} },
 			{ "Circle test", "circleTest", {} },

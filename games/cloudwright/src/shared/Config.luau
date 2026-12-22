@@ -346,6 +346,25 @@ local Config = {
 		skyglow = 30,
 	} :: { [string]: number },
 
+	-- The rope swing to a wreck's strongbox.
+	Swing = {
+		Reach = 105, -- studs from ship to strongbox
+		Out = 1.15,
+		Grab = 0.3,
+		Back = 1.35,
+		Refill = 75, -- seconds until a wreck floats up another strongbox
+		Value = 1.6, -- times a plain crate of that zone
+		Clean = 1.5, -- times that again for a clean landing
+		CleanWindow = 0.2, -- seconds either side of touchdown
+		Slack = 0.35, -- network allowance
+	},
+	-- A leviathan heaves out of the clouds beside you and shakes loose a few gold scales.
+	Leap = {
+		FirstAfter = 125, -- seconds into a visit, if the first swing has not called it already
+		Every = 260,
+		Scales = 3,
+		ScaleValue = 1.25, -- times a plain crate of that zone
+	},
 	World = {
 		CloudSea = 0,
 		HavenPosition = { 0, 120, 0 },

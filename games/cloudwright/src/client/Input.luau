@@ -25,6 +25,8 @@ local Input = {
 	onToggleBazaar = function() end,
 	onClose = function() end,
 	onSwing = function() end,
+	-- In the air every action key means "let go now".
+	swinging = false,
 }
 
 local keyThrottle, keySteer, keyLift = 0, 0, 0
@@ -235,6 +237,20 @@ function Input.start()
 			return
 		end
 		if code == K.G or code == K.ButtonR1 then
+			Input.onSwing()
+			return
+		end
+		if
+			Input.swinging
+			and (
+				code == K.F
+				or code == K.Space
+				or code == K.ButtonA
+				or code == K.ButtonX
+				or input.UserInputType == Enum.UserInputType.MouseButton1
+				or (input.UserInputType == Enum.UserInputType.Touch and not processed)
+			)
+		then
 			Input.onSwing()
 			return
 		end

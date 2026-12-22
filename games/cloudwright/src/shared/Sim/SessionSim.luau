@@ -214,7 +214,7 @@ function SessionSim.cycle(run: Run, zone: any)
 		run.t += SessionSim.legTime(stats, dist)
 		beat(run, "action")
 		leg += 1
-		for _ = 1, math.min(pace.CratesPerVisit, toHaul - hauled) do
+		for step = 1, math.min(pace.CratesPerVisit, toHaul - hauled) do
 			run.t += pace.SalvageAimSeconds + stats.winchReel
 			local now = run.now + run.t
 			local surge = (now % (cfg.Events.SurgeEveryMinutes * 60)) < cfg.Events.SurgeDurationMinutes * 60
@@ -224,6 +224,12 @@ function SessionSim.cycle(run: Run, zone: any)
 			local m
 			m, p.pity = E.rollMutation(cfg.Mutations, roll, zone.id, surge, p.pity, nil)
 			local crate = E.makeCrate(cfg, zone, roll, m, surge)
+			-- One stop per wreck is the rope swing to its strongbox; half the landings are clean.
+			if step == 1 then
+				run.t += cfg.Swing.Out + cfg.Swing.Grab + cfg.Swing.Back
+				crate.value = math.floor(zone.crateValue * cfg.Swing.Value * (1 + cfg.Swing.Clean) / 2)
+				crate.mutation = nil
+			end
 			table.insert(p.hold, crate)
 			hauled += 1
 			beat(run, "action")

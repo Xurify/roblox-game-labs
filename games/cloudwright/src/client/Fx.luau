@@ -29,6 +29,7 @@ local Fx = {
 	onBank = function(_payload: any) end,
 	onBreach = function(_payload: any) end,
 	onSwing = function(_payload: any) end,
+	onLeap = function(_payload: any) end,
 	onHurt = function() end,
 }
 
@@ -471,6 +472,8 @@ function Fx.start()
 			Fx.onBreach(payload)
 		elseif kind == "swing" then
 			Fx.onSwing(payload)
+		elseif kind == "leap" then
+			Fx.onLeap(payload)
 		elseif kind == "telegraph" then
 			Sfx.play("warn")
 			Motion.shake(0.2)

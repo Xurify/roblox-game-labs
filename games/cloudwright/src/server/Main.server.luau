@@ -12,6 +12,7 @@ local Bazaar = require(ReplicatedStorage.Shared.Sim.Bazaar)
 local Economy = require(ReplicatedStorage.Shared.Sim.Economy)
 local Progression = require(ReplicatedStorage.Shared.Sim.Progression)
 local Rng = require(ReplicatedStorage.Shared.Sim.Rng)
+local Swing = require(ReplicatedStorage.Shared.Sim.Swing)
 local Wallet = require(ReplicatedStorage.Shared.Sim.Wallet)
 local WorldClock = require(ReplicatedStorage.Shared.Sim.WorldClock)
 local WorldGen = require(ReplicatedStorage.Shared.Sim.WorldGen)
@@ -30,6 +31,11 @@ local profiles: { [Player]: Progression.Profile } = {}
 local fireCooldowns: { [Player]: number } = {}
 local forceMutationNext: { [Player]: boolean } = {}
 local bazaar = Bazaar.new(Config, Wallet)
+
+-- Swings in the air right now, and when each captain next sees a leviathan breach.
+type Flight = { box: World.Strongbox, start: number }
+local flights: { [Player]: Flight } = {}
+local nextLeap: { [Player]: number } = {}
 
 local lastClockNow = Clock.now()
 local lastMerchantSlot = WorldClock.merchantSlot(Config.Economy, lastClockNow)
@@ -354,9 +360,12 @@ local function onPlayerAdded(player: Player)
 		end
 	end)
 	setupPlayer(player, nil)
+	nextLeap[player] = os.clock() + Config.Leap.FirstAfter
 end
 
 local function onPlayerRemoving(player: Player)
+	flights[player] = nil
+	nextLeap[player] = nil
 	local profile = profiles[player]
 	if profile then
 		local returned = Bazaar.withdrawAll(bazaar, player.UserId)
@@ -508,6 +517,126 @@ Net.on("grapple", function(player: Player, payload: any)
 	end
 
 	sendPlayerState(player)
+end)
+
+-- A leviathan heaves out of the cloud sea beside a captain's ship and shakes loose gold scales.
+local function leap(player: Player, away: Vector3?)
+	local ship = Ships.getByPlayer(player)
+	if not ship or ship.sinking then
+		return
+	end
+	nextLeap[player] = os.clock() + Config.Leap.Every
+	local pose = Ships.poseCFrame(ship)
+	local here = pose.Position
+	local dir = away or (pose.LookVector + pose.RightVector * 0.5)
+	dir = Vector3.new(dir.X, 0, dir.Z)
+	dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, 0, -1)
+	Net.fx({ kind = "leap", at = here + dir * 120, across = dir:Cross(Vector3.yAxis), height = here.Y + 34 })
+	task.delay(4.2, function()
+		if Ships.getByPlayer(player) ~= ship then
+			return
+		end
+		local now = Clock.now()
+		local zone = World.zoneAt(here.X, here.Z)
+		for i = 1, Config.Leap.Scales do
+			local side = (i - (Config.Leap.Scales + 1) / 2) * 20
+			local at = Ships.worldPosition(ship)
+				+ dir * (44 + (i % 2) * 10)
+				+ dir:Cross(Vector3.yAxis) * side
+				+ Vector3.new(0, 4 + i * 3, 0)
+			World.spawnLootCrate(at, zone.id, {
+				value = math.floor(zone.crateValue * Config.Leap.ScaleValue + 0.5),
+				material = zone.materials[#zone.materials],
+				qty = 1,
+				zone = zone.id,
+			}, now)
+		end
+		Net.announce("The leviathan shook loose three gold scales", Color3.fromRGB(255, 214, 120), player)
+	end)
+end
+
+local function endSwing(player: Player, clean: boolean)
+	local flight = flights[player]
+	if not flight then
+		return
+	end
+	flights[player] = nil
+	local profile = profiles[player]
+	local ship = Ships.getByPlayer(player)
+	if not profile or not ship then
+		return
+	end
+	local zone = World.zoneAt(flight.box.position.X, flight.box.position.Z)
+	local crate: Economy.Crate = {
+		value = Swing.worth(Config.Swing, zone.crateValue, clean),
+		material = zone.materials[#zone.materials],
+		qty = 2,
+		zone = zone.id,
+	}
+	table.insert(profile.hold, crate)
+	profile.stats.crates += 1
+	ship.holdCount = #profile.hold
+	ship.model:SetAttribute("HoldCount", ship.holdCount)
+	Net.fx({
+		kind = "swing",
+		stage = "home",
+		userId = player.UserId,
+		shipId = ship.id,
+		clean = clean,
+		value = crate.value,
+		material = crate.material,
+	})
+	sendPlayerState(player)
+end
+
+Net.on("swing", function(player: Player, payload: any)
+	local profile = profiles[player]
+	local ship = Ships.getByPlayer(player)
+	if not profile or not ship or ship.sinking or flights[player] then
+		return
+	end
+	if type(payload) ~= "table" or type(payload.site) ~= "string" then
+		return
+	end
+	local box = World.strongbox(payload.site)
+	if not box or #profile.hold >= ship.stats.cargo then
+		return
+	end
+	-- A little slack: the ship moves while the message travels.
+	if (box.position - Ships.worldPosition(ship)).Magnitude > Config.Swing.Reach + 15 then
+		return
+	end
+	if not World.takeStrongbox(payload.site, Clock.now()) then
+		return
+	end
+	local flight: Flight = { box = box, start = os.clock() }
+	flights[player] = flight
+	Net.fx({
+		kind = "swing",
+		stage = "go",
+		userId = player.UserId,
+		shipId = ship.id,
+		site = box.siteId,
+		at = box.position,
+	})
+	-- The first swing of a visit always has company.
+	if nextLeap[player] and not player:GetAttribute("SawLeap") then
+		player:SetAttribute("SawLeap", true)
+		leap(player, Ships.worldPosition(ship) - box.position)
+	end
+	task.delay(Swing.total(Config.Swing) + Config.Swing.CleanWindow + Config.Swing.Slack, function()
+		if flights[player] == flight then
+			endSwing(player, false)
+		end
+	end)
+end)
+
+Net.on("swingLand", function(player: Player, payload: any)
+	local flight = flights[player]
+	if flight then
+		local clean = type(payload) == "table" and payload.clean == true
+		endSwing(player, clean and Swing.believable(Config.Swing, os.clock() - flight.start))
+	end
 end)
 
 Net.on("fire", function(player: Player, _payload: any)
@@ -1144,6 +1273,8 @@ if RunService:IsStudio() then
 			Creatures.spawnWhalePod(Clock.now(), Ships.worldPosition(ship) + Vector3.new(0, 18, -110))
 		elseif action == "spawnLeviathan" then
 			Creatures.spawnLeviathan(Clock.now(), Ships.worldPosition(ship) + Vector3.new(0, 24, -145))
+		elseif action == "leap" then
+			leap(player, nil)
 		elseif action == "spawnBreach" then
 			Ships.addBreach(ship)
 			Net.announce(
@@ -1252,6 +1383,13 @@ RunService.Heartbeat:Connect(function(dt: number)
 		broadcastMarket()
 	end
 	lastClockNow = now
+
+	for player, at in nextLeap do
+		if os.clock() >= at then
+			player:SetAttribute("SawLeap", true)
+			leap(player, nil)
+		end
+	end
 
 	World.step(now, elapsedSeconds)
 	Creatures.step(clampedDt, now)

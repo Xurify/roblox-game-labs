@@ -40,6 +40,20 @@ function Title.play()
 	ChaseCam.paused = true
 	Input.blocked = true
 	local began = os.clock()
+	local t0 = math.huge
+	local gone, keen = false, false
+	local conn = UserInputService.InputBegan:Connect(function(input)
+		local kind = input.UserInputType
+		if
+			kind == Enum.UserInputType.Keyboard
+			or kind == Enum.UserInputType.Gamepad1
+			or kind == Enum.UserInputType.Touch
+			or kind == Enum.UserInputType.MouseButton1
+		then
+			keen = true
+			gone = gone or os.clock() - t0 > 0.6
+		end
+	end)
 	task.spawn(Env.build, function(k)
 		if curtain then
 			curtain.progress(k)
@@ -58,7 +72,7 @@ function Title.play()
 	task.wait(0.35)
 
 	local camera = workspace.CurrentCamera
-	local t0 = os.clock()
+	t0 = os.clock()
 	local film = RunService.RenderStepped:Connect(function()
 		local cf = ShipCarry.read()
 		if not cf or not camera then
@@ -79,7 +93,6 @@ function Title.play()
 	end
 	Sfx.play("whoosh", { vol = 0.5 })
 
-	local gone = false
 	local layer = Screen.layer("Title", 210)
 	local frame = Look.box(layer, 420, 110, UDim2.new(0.5, 0, 1, -46), Vector2.new(0.5, 1))
 	Screen.autoScale(frame)
@@ -100,20 +113,8 @@ function Title.play()
 	cast.label.FontFace = Art.Display
 	cast.label.TextSize = 46
 	Motion.enter(cast.face, 0.01, 3.2, 0.55)
-	local conn = UserInputService.InputBegan:Connect(function(input)
-		local kind = input.UserInputType
-		if
-			kind == Enum.UserInputType.Keyboard
-			or kind == Enum.UserInputType.Gamepad1
-			or kind == Enum.UserInputType.Touch
-			or kind == Enum.UserInputType.MouseButton1
-		then
-			if os.clock() - t0 > 0.6 then
-				go()
-			end
-		end
-	end)
-	while not gone and os.clock() - t0 < HOLD do
+	-- Someone who pressed while it was still loading only wants a glimpse.
+	while not gone and os.clock() - t0 < (if keen then 1.3 else HOLD) do
 		task.wait(0.03)
 	end
 	conn:Disconnect()

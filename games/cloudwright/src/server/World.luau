@@ -45,6 +45,7 @@ local cratesFolder: Folder = Build.folder(workspace, "Crates")
 local shipsFolder: Folder = Build.folder(workspace, "Ships")
 local creaturesFolder: Folder = Build.folder(workspace, "Creatures")
 
+World.StrongboxLift = 11
 World.WorldFolder = worldFolder
 World.CratesFolder = cratesFolder
 World.ShipsFolder = shipsFolder
@@ -53,6 +54,8 @@ World.CreaturesFolder = creaturesFolder
 local cratesById: { [string]: CrateRecord } = {}
 local sitesList: { SiteRecord } = {}
 local docksList: { DockRecord } = {}
+export type Strongbox = { siteId: string, zoneId: string, position: Vector3, readyAt: number, part: BasePart }
+local boxes: { [string]: Strongbox } = {}
 local nextLootId = 1
 
 World.Seed = 4242
@@ -140,7 +143,16 @@ local function buildWrecks(rng: any)
 	for _, site in WorldGen.sites(Config, Rng, World.Seed) do
 		local sitePos = Vector3.new(site.x, site.y, site.z)
 		table.insert(sitesList, { id = site.id, zone = site.zone, position = sitePos, tutorial = site.tutorial })
-		collider(folder, "Wreck_" .. site.id, Vector3.new(16, 6, 40), CFrame.new(sitePos + Vector3.new(0, -3, 0)))
+		local hull =
+			collider(folder, "Wreck_" .. site.id, Vector3.new(16, 6, 40), CFrame.new(sitePos + Vector3.new(0, -3, 0)))
+		-- Attributes tell clients where the strongbox hangs and whether it is there.
+		-- It floats clear of the rigging; the first one faces the player's ship.
+		local turn = if site.tutorial then math.rad(143) else site.x * 0.13 + site.z * 0.07
+		local boxAt = sitePos + Vector3.new(math.cos(turn) * 25, World.StrongboxLift, math.sin(turn) * 25)
+		hull:SetAttribute("StrongboxAt", boxAt)
+		hull:SetAttribute("Site", site.id)
+		hull:SetAttribute("Strongbox", true)
+		boxes[site.id] = { siteId = site.id, zoneId = site.zone, position = boxAt, readyAt = 0, part = hull }
 		for crateIndex = 1, site.crates do
 			local angle = (crateIndex / site.crates) * math.pi * 2 + Rng.range(rng, -0.25, 0.25)
 			local dist = Rng.range(rng, 19, 28)
@@ -269,6 +281,21 @@ function World.takeCrate(crateId: string, now: number): CrateRecord?
 	return record
 end
 
+function World.strongbox(siteId: string): Strongbox?
+	return boxes[siteId]
+end
+
+-- Empties a wreck's strongbox if it is there; another floats up later.
+function World.takeStrongbox(siteId: string, now: number): Strongbox?
+	local box = boxes[siteId]
+	if not box or now < box.readyAt then
+		return nil
+	end
+	box.readyAt = now + Config.Swing.Refill
+	box.part:SetAttribute("Strongbox", false)
+	return box
+end
+
 -- Finds the closest available crate within `maxRange` of `origin`.
 function World.nearestCrate(origin: Vector3, maxRange: number): CrateRecord?
 	local best: CrateRecord? = nil
@@ -287,6 +314,12 @@ end
 
 -- Updates crate bobbing, respawns, and loot expiration.
 function World.step(now: number, elapsedSeconds: number)
+	for _, box in boxes do
+		if box.readyAt > 0 and now >= box.readyAt then
+			box.readyAt = 0
+			box.part:SetAttribute("Strongbox", true)
+		end
+	end
 	local expiredIds: { string } = {}
 	for crateId, record in cratesById do
 		if record.available then
