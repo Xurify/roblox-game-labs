@@ -24,6 +24,8 @@ local pi = math.pi
 local smooth = Paint.smooth
 
 local Flight = {
+	-- Where the captain asked to go: { id, name, x, z }.
+	course = nil :: any,
 	onSatchel = function() end,
 }
 
@@ -161,6 +163,20 @@ local function stepCompass(eye: CFrame, at: Vector3)
 		seen.dock = true
 		p.label.Text = string.format("%d", math.floor(homeD / 5) * 5)
 		placeMark(p.frame, bearingTo(at, Vector3.new(home.pos[1], 0, home.pos[3])), heading, true)
+	end
+	local course = Flight.course
+	if course then
+		local to = Vector3.new(course.x, at.Y, course.z)
+		local away = (to - at).Magnitude
+		if away < 110 then
+			Flight.course = nil
+			Sfx.play("reward", { vol = 0.6 })
+		else
+			local p = pin("course", "flag", Art.Red)
+			seen.course = true
+			p.label.Text = string.format("%d", math.floor(away / 5) * 5)
+			placeMark(p.frame, bearingTo(at, to), heading, true)
+		end
 	end
 	local c = Things.nearest(at, 1400)
 	if c then
