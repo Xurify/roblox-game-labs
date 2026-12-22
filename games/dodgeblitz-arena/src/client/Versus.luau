@@ -64,6 +64,9 @@ function Versus.pips(parent: Instance, n: number, color: Color3, right: boolean?
 	return row
 end
 
+-- everybody but the rival waits out of sight during a walk-out
+local away: { [any]: Instance } = {}
+
 local function clear()
 	if link then
 		link:Disconnect()
@@ -72,6 +75,15 @@ local function clear()
 	for _, o in props do
 		o:Destroy()
 	end
+	for p, home in away do
+		if Athlete.byId[p.id] == p then
+			p.folder.Parent = home
+			if p.shield then
+				p.shield.LocalTransparencyModifier = 0
+			end
+		end
+	end
+	table.clear(away)
 	table.clear(props)
 end
 
@@ -127,7 +139,7 @@ local function spotlight(id: string, seconds: number)
 		Face = Enum.NormalId.Bottom,
 		Angle = 44,
 		Range = 44,
-		Brightness = 14,
+		Brightness = 5,
 		Color = Color3.fromRGB(255, 236, 200),
 		Shadows = true,
 		Parent = lamp,
@@ -139,24 +151,36 @@ local function spotlight(id: string, seconds: number)
 	table.insert(props, dim)
 	local began = os.clock()
 	Motion.setFov(38, 0)
+	local look: Vector3? = nil
 	link = RunService.RenderStepped:Connect(function()
 		local p = Athlete.byId[id]
 		local torso = p and p.parts.torso
 		if not torso or Cam.owner ~= "menu" then
 			return
 		end
+		for other, q in Athlete.byId do
+			if q.shield then
+				q.shield.LocalTransparencyModifier = 1
+			end
+			if other ~= id and not away[q] and q.folder.Parent then
+				away[q] = q.folder.Parent
+				q.folder.Parent = nil
+			end
+		end
+		away[p] = away[p] or p.folder.Parent :: Instance
 		local at = torso.Position
 		foot.CFrame = CFrame.new(at)
 		lamp.CFrame = CFrame.new(at + V3(0, 26, 0))
 		local t = os.clock() - began
-		local look = torso.CFrame.LookVector
-		look = V3(look.X, 0, look.Z)
-		look = if look.Magnitude > 0.1 then look.Unit else V3(0, 0, -1)
-		local side = look:Cross(V3(0, 1, 0))
-		local far = 12.5 - math.min(t, seconds) * 0.9
-		local eye = at + look * far + side * 3.2 + V3(0, -1.1, 0)
+		if not look then
+			look = V3(if at.X > 0 then -1 else 1, 0, 0)
+		end
+		local ahead = look :: Vector3
+		local side = ahead:Cross(V3(0, 1, 0))
+		local far = 17 - math.min(t, seconds) * 0.8
+		local eye = at + ahead * far + side * 3.6 + V3(0, -1.2, 0)
 		-- the athlete stands high in the frame, clear of the poster band
-		workspace.CurrentCamera.CFrame = CFrame.lookAt(eye, at + V3(0, -1.5, 0))
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(eye, at + V3(0, -0.9, 0))
 	end)
 end
 
@@ -181,7 +205,7 @@ function Versus.show(d: any)
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -34),
-		Size = UDim2.fromOffset(1240, 290),
+		Size = UDim2.fromOffset(1400, 290),
 		Parent = layer,
 	})
 	Screen.autoScale(band, 0.62)
@@ -191,7 +215,7 @@ function Versus.show(d: any)
 			id = myId,
 			n = tonumber(d.me) or 0,
 			color = if mineIsB then Theme.teal else Theme.coral,
-			x = 0.27,
+			x = 0.255,
 			from = -900,
 		},
 		{
@@ -199,7 +223,7 @@ function Versus.show(d: any)
 			id = Versus.rival,
 			n = tonumber(d.them) or 0,
 			color = if mineIsB then Theme.coral else Theme.teal,
-			x = 0.73,
+			x = 0.745,
 			from = 900,
 		},
 	}
@@ -213,7 +237,7 @@ function Versus.show(d: any)
 			local plate = Theme.panel(
 				band,
 				Theme.poster(s.color, 10 + i),
-				UDim2.fromOffset(660, 220),
+				UDim2.fromOffset(740, 220),
 				UDim2.new(s.x, s.from, 0.62, 0)
 			)
 			plate.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -233,11 +257,11 @@ function Versus.show(d: any)
 				face.Position = UDim2.new(if left then 0.2 else 0.8, 0, 1, -14)
 				face.Size = UDim2.fromOffset(290, 290)
 			end
-			local size = math.clamp(math.floor(560 / math.max(#s.name, 1)), 34, 82)
+			local size = math.clamp(math.floor(400 / math.max(#s.name, 1)), 34, 80)
 			local align = if left then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 			local label = Theme.text(plate, "big", s.name, size, Theme.paper, {
 				AnchorPoint = Vector2.new(if left then 1 else 0, 0.5),
-				Position = UDim2.new(if left then 1 else 0, if left then -84 else 84, 0.36, 0),
+				Position = UDim2.new(if left then 1 else 0, if left then -138 else 138, 0.36, 0),
 				Size = UDim2.fromOffset(340, 100),
 				TextXAlignment = align,
 				TextTruncate = Enum.TextTruncate.AtEnd,
@@ -245,7 +269,7 @@ function Versus.show(d: any)
 			Theme.stroke(label, Theme.ink, 5, true)
 			local pips = Versus.pips(plate, s.n, Theme.gold, left)
 			pips.AnchorPoint = Vector2.new(if left then 1 else 0, 0.5)
-			pips.Position = UDim2.new(if left then 1 else 0, if left then -88 else 84, 0.72, 0)
+			pips.Position = UDim2.new(if left then 1 else 0, if left then -140 else 134, 0.72, 0)
 			Motion.scaleOf(pips).Scale = 1.15
 			Motion.spring(plate, { Position = UDim2.fromScale(s.x, 0.62) }, 4.4, 0.6)
 		end

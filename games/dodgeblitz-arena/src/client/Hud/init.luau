@@ -93,6 +93,7 @@ end
 
 function Hud.onMeta(s: any)
 	Club.meta(s)
+	World.Rooftop.feud(s.feud, s.stickers)
 	Controls.perk = s.equipped and s.equipped.perk or ""
 end
 

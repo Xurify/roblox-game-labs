@@ -785,4 +785,69 @@ function Rooftop.build(parent: Instance)
 	b.TextTransparency = 0.12
 end
 
+-- The feud, painted across the top of the mural where the whole court can read it.
+local paint: { part: Part, row: Frame }? = nil
+function Rooftop.feud(fd: any, beaten: { [string]: number }?)
+	if not paint then
+		local p = Theme.make("Part", {
+			Name = "FeudPaint",
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Transparency = 1,
+			Size = V3(46, 7, 0.05),
+			CFrame = CFrame.lookAt(V3(62, 20, 0), V3(0, 20, 0)),
+			Parent = workspace,
+		})
+		local gui = Theme.make("SurfaceGui", {
+			Face = Enum.NormalId.Front,
+			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+			PixelsPerStud = 20,
+			LightInfluence = 0.55,
+			Parent = p,
+		})
+		local row = Theme.make("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Rotation = -1.5,
+			Parent = gui,
+		})
+		paint = { part = p, row = row }
+	end
+	local row = (paint :: any).row :: Frame
+	row:ClearAllChildren()
+	local text: string? = nil
+	if fd then
+		text = `YOU {fd.me}  -  {fd.them} {tostring(fd.name):upper()}`
+	else
+		local n, last = 0, ""
+		for name in beaten or {} do
+			n += 1
+			last = name:upper()
+		end
+		if n == 1 then
+			text = "SETTLED: " .. last
+		elseif n > 1 then
+			text = `{n} RIVALS SETTLED`
+		end
+	end
+	if not text then
+		return
+	end
+	local strip = Theme.panel(row, Theme.brush(Theme.ink, 9), UDim2.fromScale(1, 1))
+	Theme.make("TextLabel", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.86, 0.72),
+		FontFace = Theme.marker,
+		TextScaled = true,
+		TextColor3 = if fd and fd.me >= fd.them then Theme.gold else Theme.paper,
+		Text = text,
+		Parent = strip,
+	})
+end
+
 return Rooftop

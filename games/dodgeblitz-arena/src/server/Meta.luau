@@ -344,6 +344,7 @@ function Meta.snapshot(player: Player): any
 end
 
 function Meta.sync(player: Player)
+	player:SetAttribute("Sticker", Meta.get(player).sticker)
 	if player.Parent then
 		Net.meta(player, "state", Meta.snapshot(player))
 	end

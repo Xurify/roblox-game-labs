@@ -103,6 +103,7 @@ function Rivals.settle(player: Player, me: Fighter, won: boolean): any
 			if out.outcome == "me" then
 				p.stickers[fd.name] = (p.stickers[fd.name] or 0) + 1
 				p.settled = fd.key
+				p.sticker = fd.name
 				Net.announce(`{player.DisplayName} settled it with {fd.name}, {fd.me} to {fd.them}`)
 			end
 			p.feud = nil

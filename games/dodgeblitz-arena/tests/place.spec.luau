@@ -39,17 +39,26 @@ return function(t, ctx)
 		t.ok(rs:FindFirstChild("GameState"), "GameState folder")
 		local sim = rs:FindFirstChild("Shared"):FindFirstChild("Sim")
 		for _, name in
-			{ "Catch", "Trajectory", "BotBrain", "Round", "Economy", "Profile", "Progression", "Trade", "Crew" }
+			{ "Catch", "Trajectory", "BotBrain", "Round", "Economy", "Profile", "Progression", "Trade", "Crew", "Feud" }
 		do
 			t.ok(sim and sim:FindFirstChild(name), "sim " .. name)
 		end
 	end)
 
+	-- Kit.Sfx can play one uploaded recording per game, but only when SoundSheet holds its number.
+	-- Both numbers must stay 0, so the built place still uses built-in sounds only.
 	t.test("no asset ids anywhere in the scripts", function()
 		for _, inst in game:GetDescendants() do
 			if inst:IsA("LuaSourceContainer") then
 				local src = inst.Source
-				t.ok(not string.find(src, "rbxassetid://", 1, true), "asset id in " .. inst:GetFullName())
+				if inst.Name == "Sfx" then
+					t.ok(not string.find(src, "rbxassetid://%d"), "asset id in " .. inst:GetFullName())
+				else
+					t.ok(not string.find(src, "rbxassetid://", 1, true), "asset id in " .. inst:GetFullName())
+				end
+				if inst.Name == "SoundSheet" then
+					t.ok(string.find(src, "id = 0, musicId = 0", 1, true) ~= nil, "sound sheet ids are not 0")
+				end
 			end
 		end
 	end)

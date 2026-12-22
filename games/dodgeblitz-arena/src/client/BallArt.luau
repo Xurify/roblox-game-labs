@@ -2,8 +2,12 @@
 -- Sculpted balls. The house ball is gold with a paper stripe; every special has its own silhouette so
 -- you can name it from across the court. Also owns trails, and shows loose and held balls.
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local Kit = script.Parent:WaitForChild("Kit", 10) :: Folder
 local Mesh = require(Kit:WaitForChild("Mesh", 10) :: ModuleScript) :: any
+local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
+local Images = require(script.Parent:WaitForChild("Images", 10) :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme", 10) :: ModuleScript) :: any
 
 local BallArt = {}
@@ -288,9 +292,111 @@ function BallArt.make(kind: string, mutation: string?, size: number, parent: Ins
 	return { part = part, scale = size / 2, kind = kind }
 end
 
+-- The name a player earned from a beaten rival, stuck to every ball they hold or throw.
+function BallArt.sticker(ball: Ball, name: string?)
+	local old = ball.part:FindFirstChild("Sticker")
+	if old and (old :: any):GetAttribute("Name") == name then
+		return
+	end
+	if old then
+		old:Destroy()
+	end
+	if not name or name == "" then
+		return
+	end
+	local gui = Theme.make("BillboardGui", {
+		Name = "Sticker",
+		Size = UDim2.fromScale(ball.scale * 2.5, ball.scale * 2.5),
+		LightInfluence = 0.6,
+		Parent = ball.part,
+	})
+	gui:SetAttribute("Name", name)
+	gui.StudsOffset = Vector3.new(0, 0, ball.scale * 1.5)
+	local star = Theme.make("ImageLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Rotation = -10,
+		ImageColor3 = Theme.gold,
+		Parent = gui,
+	})
+	Images.apply(star, "star")
+	Theme.make("TextLabel", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.62, 0.36),
+		TextScaled = true,
+		FontFace = Theme.big,
+		TextColor3 = Theme.ink,
+		Text = name:upper(),
+		Parent = star,
+	})
+end
+
+-- The sticker a fighter plays with; only real players earn them.
+function BallArt.stickerOf(id: string?): string?
+	local key = tostring(id)
+	local n = if key:sub(1, 1) == "p" then tonumber(key:sub(2)) else nil
+	local pl = if n then Players:GetPlayerByUserId(n) else nil
+	return if pl then pl:GetAttribute("Sticker") :: any else nil
+end
+
+-- The rally count that rides over a ball coming straight back, bigger and hotter each time.
+function BallArt.count(ball: Ball, n: number)
+	-- its own carrier, so the number hangs in the air for a beat after the ball lands
+	local carrier = Theme.make("Part", {
+		Name = "RallyCount",
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = Vector3.one,
+		CFrame = ball.part.CFrame,
+		Parent = holder,
+	})
+	local gui = Theme.make("BillboardGui", {
+		Name = "Rally",
+		Size = UDim2.fromOffset(150, 110),
+		StudsOffsetWorldSpace = Vector3.new(0, 2.6 + ball.scale, 0),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		Parent = carrier,
+	})
+	local hot = if n >= 5 then Theme.coral elseif n >= 3 then rgb(255, 128, 46) else Theme.gold
+	local num = Theme.text(gui, "big", tostring(n), math.min(50 + n * 5, 84), hot, { Size = UDim2.new(1, 0, 1, -22) })
+	Theme.stroke(num, Theme.ink, 5, true)
+	local word = Theme.text(gui, "marker", "RALLY", 24, Theme.paper, {
+		Position = UDim2.new(0, 0, 1, -34),
+		Size = UDim2.new(1, 0, 0, 30),
+	})
+	Theme.stroke(word, Theme.ink, 3, true)
+	Motion.enter(num, 2, 6, 0.4)
+	task.spawn(function()
+		local began = os.clock()
+		while ball.part.Parent and ball.part.LocalTransparencyModifier < 1 and os.clock() - began < 4 do
+			local at = ball.part.Position
+			if (at - carrier.Position).Magnitude > 25 then
+				break
+			end
+			carrier.Position = at
+			RunService.RenderStepped:Wait()
+		end
+		Motion.pop(num, 2.4)
+		task.wait(0.55)
+		Motion.tween(num, 0.2, { TextTransparency = 1 })
+		Motion.tween(word, 0.2, { TextTransparency = 1 })
+		task.wait(0.22)
+		carrier:Destroy()
+	end)
+end
+
 -- Trail for a thrown ball: a wide colour ribbon with a white-hot core, plus fire when it is heated.
-function BallArt.trail(ball: Ball, color: Color3, power: number, heated: boolean)
-	local r = ball.scale * (if heated then 1.25 else 0.8 + power * 0.25)
+function BallArt.trail(ball: Ball, color: Color3, power: number, heated: boolean, rally: number?)
+	local heat = math.clamp(((rally or 1) - 1) / 5, 0, 1)
+	color = color:Lerp(rgb(255, 120, 40), heat * 0.8)
+	power += heat
+	local r = (1 + heat * 0.5) * ball.scale * (if heated then 1.25 else 0.8 + power * 0.25)
 	local function ribbon(width: number, c0: Color3, c1: Color3, life: number, alpha: number)
 		for _, axis in { Vector3.yAxis, Vector3.xAxis } do
 			local a0 = Instance.new("Attachment")
@@ -317,7 +423,7 @@ function BallArt.trail(ball: Ball, color: Color3, power: number, heated: boolean
 	end
 	ribbon(r, color, color:Lerp(Theme.violet, 0.4), 0.22 + power * 0.12, 0.25)
 	ribbon(r * 0.4, Theme.paper, color, 0.16 + power * 0.08, 0.1)
-	if heated then
+	if heated or heat > 0.3 then
 		BallArt.emitter(ball.part, {
 			Texture = "rbxasset://textures/particles/fire_main.dds",
 			Rate = 90,
@@ -393,12 +499,14 @@ function BallArt.step(dt: number, clock: number)
 		local cf: CFrame? = nil
 		if state == "loose" then
 			s.spin += dt * 1.4
+			BallArt.sticker(art, nil)
 			local bob = math.sin(clock * 2.6 + s.seed) * 0.16
 			cf = CFrame.new(p.Position + Vector3.new(0, bob, 0)) * CFrame.Angles(0.35, s.spin, 0)
 		elseif state == "held" then
-			local id = p:GetAttribute("Holder")
+			local id = p:GetAttribute("Holder") :: any
 			local hand = if BallArt.handOf and type(id) == "string" then BallArt.handOf(id) else nil
 			cf = hand or p.CFrame
+			BallArt.sticker(art, BallArt.stickerOf(id))
 		end
 		if cf then
 			art.part.CFrame = cf

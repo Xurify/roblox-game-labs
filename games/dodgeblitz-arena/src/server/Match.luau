@@ -346,12 +346,11 @@ function Match.startRound()
 		if f and rival and rival.inMatch and rival.team ~= f.team then
 			Match.intro = R.Versus
 			if rival.isBot then
-				local goal = rival.root.Position
-				local back = goal - arena.center
-				back = Vector3.new(back.X, 0, back.Z)
-				back = if back.Magnitude > 1 then back.Unit else Vector3.xAxis
-				Fighters.spawnAt(rival, goal + back * 13, arena.center, R.Versus + Config.Fighter.SpawnShield)
-				rival.humanoid:MoveTo(goal)
+				-- alone down the middle of their half, towards the line
+				local out = Vector3.new(if rival.root.Position.X > arena.center.X then 1 else -1, 0, 0)
+				local floor = Vector3.new(arena.center.X, rival.root.Position.Y, arena.center.Z)
+				Fighters.spawnAt(rival, floor + out * 36, arena.center, R.Versus + Config.Fighter.SpawnShield)
+				rival.humanoid:MoveTo(floor + out * 22)
 			end
 			Net.hud(pl, "versus", {
 				id = rival.id,

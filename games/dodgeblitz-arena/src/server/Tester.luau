@@ -124,6 +124,19 @@ function Tester.onAction(player: Player, cmd: any, data: any)
 		Match.forceStart(d.mode, d.arena, d.warmup == true)
 	elseif cmd == "endRound" then
 		Match.callIt()
+	elseif cmd == "rally" then
+		-- a ball that has already come back a few times, ready to be thrown straight away
+		local f = Fighters.byPlayer(player)
+		if f and f.inMatch then
+			if not f.holding then
+				Balls.give(f, "standard")
+			end
+			local b = f.holding
+			if b then
+				b.rally = math.clamp(tonumber(d.n) or 4, 1, 12)
+				b.caughtAt = Ctx.now() + 3
+			end
+		end
 	elseif cmd == "loop" then
 		-- a whole results poster at once: who got you, how the feud stands, and who won
 		local f = Fighters.byPlayer(player)

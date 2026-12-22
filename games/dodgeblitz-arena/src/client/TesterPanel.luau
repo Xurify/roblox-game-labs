@@ -48,7 +48,7 @@ local ROWS: { { head: string, color: Color3, acts: { Act } } } = {
 			{ text = "Feud 2-2 loss", cmd = "loop", data = { got = 3, me = 2, them = 2 } },
 			{ text = "Settle it", cmd = "loop", data = { gave = 3, won = true, me = 2, them = 1 } },
 			{ text = "Feud 1-1 win", cmd = "loop", data = { gave = 2, won = true, me = 1, them = 1 } },
-			{ text = "Come back", cmd = "rejoin" },
+			{ text = "Rally of 5", cmd = "rally", data = { n = 4 } },
 		},
 	},
 	{

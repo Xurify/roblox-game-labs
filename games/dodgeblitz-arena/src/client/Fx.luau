@@ -402,7 +402,7 @@ local function removeGhost(id: string)
 		local part = g.art.part :: BasePart
 		part.LocalTransparencyModifier = 1
 		for _, d in part:GetDescendants() do
-			if d:IsA("ParticleEmitter") or d:IsA("Light") then
+			if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("BillboardGui") then
 				(d :: any).Enabled = false
 			end
 		end
@@ -413,6 +413,7 @@ local function removeGhost(id: string)
 end
 
 local ON: { [string]: (any) -> () } = {}
+local lastRally = 1 -- how many times the ball in the air came straight back
 
 function ON.throw(d)
 	removeGhost(d.id)
@@ -421,7 +422,16 @@ function ON.throw(d)
 	local team = teamOf(d.thrower)
 	local color = if d.kind == "standard" and not mutation then Theme.team(team) else BallArt.color(d.kind, mutation)
 	local power = tonumber(d.charge) or 0
-	BallArt.trail(art, color, power, d.heated == true)
+	local rally = math.max(1, tonumber(d.rally) or 1)
+	BallArt.trail(art, color, power, d.heated == true, rally)
+	BallArt.sticker(art, BallArt.stickerOf(d.thrower))
+	lastRally = rally
+	if rally >= 2 then
+		BallArt.count(art, rally)
+		heatUp(math.min(0.08 * rally, 0.4))
+		Sound.play("rally", { at = v3(d.p0), pitch = 0.9 + math.min(rally, 8) * 0.11 })
+		World.Stands.roar(0, math.min(0.3 + rally * 0.18, 1.4))
+	end
 	local from = v3(d.p0)
 	local hand = if type(d.thrower) == "string" then Athlete.handOf(d.thrower) else nil
 	art.part.CFrame = CFrame.new(if hand then hand.Position else from)
@@ -441,6 +451,7 @@ function ON.throw(d)
 		spin = 0,
 		whizzed = false,
 		thrower = d.thrower,
+		rally = rally,
 	}
 	if threat then
 		Fx.incomingAt = d.startAt + d.duration
@@ -510,6 +521,15 @@ end
 
 function ON.hit(d)
 	local pos = v3(d.pos)
+	local rally = lastRally
+	if rally >= 3 then
+		-- a long rally ends with a bang everybody feels
+		burst(pos, Theme.coral, 14 + rally * 5, 60, 2, 0.7)
+		sprite(pos, "ring", Theme.gold, 8 + rally, 0.4, 1.7)
+		Motion.shake(math.min(0.12 + rally * 0.05, 0.4))
+		Sound.play("ko", { at = pos, pitch = 0.8, vol = 0.7 })
+	end
+	lastRally = 1
 	Athlete.act(d.id, "hurt")
 	Athlete.flash(d.id)
 	local mine = d.id == me

@@ -28,6 +28,7 @@ export type Data = {
 	bestRally: number, -- longest run of quick returns you were part of
 	feud: Feud?, -- the rival you called out, first to three
 	settled: string?, -- the last rival you beat
+	sticker: string?, -- their name, worn on your ball
 	stickers: { [string]: number }, -- beaten rivals and how often
 	boxes: { Box },
 	weekly: { week: number, catches: number, claimed: boolean },
@@ -63,6 +64,7 @@ function Profile.new(now: number): Data
 		bestRally = 0,
 		feud = nil,
 		settled = nil,
+		sticker = nil,
 		stickers = {},
 		boxes = {},
 		weekly = { week = -1, catches = 0, claimed = false },
@@ -104,6 +106,7 @@ function Profile.sanitize(raw: any, now: number): Data
 	p.bestStreak = math.max(p.winStreak, math.floor(num(raw.bestStreak, 0)))
 	p.bestRally = math.max(0, math.floor(num(raw.bestRally, 0)))
 	p.settled = str(raw.settled)
+	p.sticker = str(raw.sticker)
 	local fd = raw.feud
 	if type(fd) == "table" then
 		local key, name = str(fd.key), str(fd.name)

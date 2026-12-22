@@ -62,6 +62,14 @@ local DEF: { [string]: any } = {
 		},
 		group = "world",
 	},
+	rally = {
+		layers = {
+			{ s = "rise", pitch = 1.9, vol = 0.4, len = 0.3, high = -4 },
+			{ s = "note", semi = 24, vol = 0.3, at = 0.04, len = 0.16 },
+			{ s = "note", semi = 31, vol = 0.3, at = 0.12, len = 0.24, echo = 0.2 },
+		},
+		group = "world",
+	},
 	whiz = { layers = { { s = "swish", pitch = 1.6, vol = 0.8 } }, jitter = 0.1, group = "world" },
 	hit = {
 		layers = {

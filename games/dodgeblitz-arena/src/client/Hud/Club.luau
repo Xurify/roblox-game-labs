@@ -22,6 +22,8 @@ local nextName: TextLabel
 local sparks: TextLabel
 local bars: { Frame } = {}
 local star: ImageLabel
+local story: ImageLabel
+local storyText: TextLabel
 local count: Frame
 local countDigits: TextLabel
 local countPlate: ImageLabel
@@ -68,6 +70,10 @@ function Club.init(layer: ScreenGui)
 		Size = UDim2.fromOffset(160, 28),
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
+	-- what is still open: the feud, or the run
+	story = Theme.panel(card, Theme.brush(Theme.ink, 6), UDim2.fromOffset(330, 48), UDim2.fromOffset(52, 112))
+	story.Visible = false
+	storyText = Theme.text(story, "marker", "", 26, Theme.gold, { Size = UDim2.fromScale(1, 1) })
 	star = Theme.make("ImageLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -186,6 +192,15 @@ function Club.show(on: boolean)
 end
 
 function Club.meta(s: any)
+	local fd, run = s.feud, tonumber(s.winStreak) or 0
+	local tale = if fd
+		then `YOU {fd.me} - {fd.them} {tostring(fd.name):upper()}`
+		elseif run >= 2 then `{run} IN A ROW`
+		elseif (tonumber(s.bestStreak) or 0) >= 2 then `BEST RUN: {s.bestStreak} WINS`
+		else ""
+	story.Visible = tale ~= ""
+	storyText.Text = tale
+	story.Size = UDim2.fromOffset(math.clamp(#tale * 17 + 50, 200, 380), 48)
 	local n = s.nextUnlock
 	nextName.Text = if n then "NEXT: " .. tostring(n.name):upper() else "EVERYTHING UNLOCKED"
 	local k = if n then math.clamp(tonumber(n.progress) or 0, 0, 1) else 1

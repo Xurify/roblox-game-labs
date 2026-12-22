@@ -178,7 +178,7 @@ local function buildYard(): ArenaInfo
 	end
 	local spawnsF = {}
 	for i = 1, 8 do
-		local a = i / 8 * math.pi * 2
+		local a = (i - 0.5) / 8 * math.pi * 2 -- between the foam blocks, never behind one
 		table.insert(spawnsF, c + Vector3.new(math.cos(a) * 42, 3, math.sin(a) * 28))
 	end
 	return {
