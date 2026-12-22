@@ -6,6 +6,8 @@ local Ctx = require(script.Parent.Ctx)
 local Build = require(script.Parent.Build)
 local World = require(script.Parent.World)
 local Figures = require(script.Parent.Figures)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Dunes = require(ReplicatedStorage.Shared.Sim.Dunes)
 
 local Ships = {}
 
@@ -53,8 +55,6 @@ export type Ship = {
 
 local ships: { [number]: Ship } = {}
 local serial = 0
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Include
 
 Ships.onHelm = nil :: ((Player, Ship) -> ())?
 
@@ -653,7 +653,6 @@ function Ships.step(dt: number, clock: number)
 	local probe = accum >= 0.15
 	if probe then
 		accum = 0
-		rayParams.FilterDescendantsInstances = { workspace.Terrain }
 	end
 	for _, ship in ships do
 		if not ship.deck.Parent then
@@ -674,8 +673,10 @@ function Ships.step(dt: number, clock: number)
 			s.speed = 0
 		end
 		if probe then
-			local hit = workspace:Raycast(Vector3.new(s.x, 400, s.z), Vector3.new(0, -800, 0), rayParams)
-			ship.groundTarget = if hit then math.max(hit.Position.Y, -40) else 0
+			-- 0 is the port's ride line; out on the dunes the walker rises and falls with the sand
+			ship.groundTarget = if ship.dock
+				then 0
+				else (Dunes.ride(s.x, s.z, s.heading, ship.length) - Dunes.FLOOR) * 0.8 - 2
 		end
 		ship.groundY += (ship.groundTarget - ship.groundY) * math.min(1, dt * 3)
 		local speedFrac = math.clamp(math.abs(s.speed) / math.max(1, ship.stats.maxSpeed), 0, 1)

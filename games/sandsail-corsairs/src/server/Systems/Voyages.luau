@@ -3,6 +3,9 @@
 -- salvage crates, dead-stretch flotsam, maiden scout, extraction beacon countdowns,
 -- sandstorms, Buried City Vault dungeon, and safe settlement back to the permanent hangar.
 local Ctx = require(script.Parent.Ctx)
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Dunes = require(ReplicatedStorage.Shared.Sim.Dunes)
 local Build = require(script.Parent.Build)
 local Data = require(script.Parent.Data)
 local World = require(script.Parent.World)
@@ -411,9 +414,18 @@ function Voyages.takeVaultCrate(player: Player, crate: Crate)
 	s.dirty = true
 end
 
+-- Drop a sector position onto the dunes (the vault far below keeps its own floor).
+local function onSand(at: Vector3): Vector3
+	if at.Y < -100 then
+		return at
+	end
+	return Vector3.new(at.X, (Dunes.height(at.X, at.Z)), at.Z)
+end
+
 -- Create a glowing salvage crate on the desert floor.
-local function spawnCrate(voyage: Voyage, worldPos: Vector3, source: string): Crate
+local function spawnCrate(voyage: Voyage, at: Vector3, source: string): Crate
 	local isFlotsam = source == "flotsam"
+	local worldPos = onSand(at)
 	local color = if isFlotsam then Color3.fromRGB(140, 230, 255) else Color3.fromRGB(255, 200, 90)
 	local size = if isFlotsam then Vector3.new(4, 3, 4) else Vector3.new(5, 4, 5)
 	local part = Build.part({
@@ -436,7 +448,8 @@ local function spawnCrate(voyage: Voyage, worldPos: Vector3, source: string): Cr
 		CanQuery = false,
 		Parent = voyage.folder,
 	})
-	Build.light(part, color, 26, 1.8)
+	CollectionService:AddTag(part, if isFlotsam then "Flotsam" else "Crate")
+	CollectionService:AddTag(beam, "Shimmer")
 	local prompt = Build.prompt(
 		part,
 		if isFlotsam then "Haul Flotsam" else "Salvage Crate",
@@ -535,7 +548,7 @@ end
 local function buildDerelicts(voyage: Voyage)
 	local center = World.sectorCenter(voyage.sectorId)
 	for i, d in voyage.plan.derelicts do
-		local wp = center + Vector3.new(d.x, 1.5, d.z)
+		local wp = onSand(center + Vector3.new(d.x, 0, d.z))
 		-- Broken hull silhouette
 		local hulk = Build.part({
 			Name = "Derelict_" .. tostring(i),
@@ -545,7 +558,7 @@ local function buildDerelicts(voyage: Voyage)
 			Color = Color3.fromRGB(92, 68, 48),
 			Parent = voyage.folder,
 		})
-		Build.label(hulk, string.format("DERELICT %d", i), 18, 220, Color3.fromRGB(255, 215, 130), 420)
+		CollectionService:AddTag(hulk, "Derelict")
 		for k = 1, d.crates do
 			local a = (k / d.crates) * math.pi * 2
 			spawnCrate(voyage, wp + Vector3.new(math.cos(a) * 18, 0, math.sin(a) * 18), "crate")
@@ -562,7 +575,7 @@ function Voyages.openBeacon(voyage: Voyage)
 	voyage.beaconCountdown = Ctx.Config.Voyage.CountdownSeconds
 	local center = World.sectorCenter(voyage.sectorId)
 	local bp = voyage.plan.beacons[voyage.beaconIdx] or voyage.plan.beacons[1]
-	local wp = center + Vector3.new(bp.x, 0, bp.z)
+	local wp = center + Vector3.new(bp.x, Dunes.FLOOR, bp.z)
 	voyage.beaconPos = wp
 	local model = Instance.new("Model")
 	model.Name = "ExtractionBeacon"
@@ -576,7 +589,7 @@ function Voyages.openBeacon(voyage: Voyage)
 		CanCollide = false,
 		Parent = model,
 	})
-	Build.label(pillar, "EXTRACT HERE", 12, 280, Color3.fromRGB(140, 255, 160), 900)
+	CollectionService:AddTag(pillar, "Beacon")
 	local ring = Build.part({
 		Name = "HoldRing",
 		Size = Vector3.new(2, Ctx.Config.Voyage.BeaconHoldRadius * 2, Ctx.Config.Voyage.BeaconHoldRadius * 2),
@@ -588,6 +601,7 @@ function Voyages.openBeacon(voyage: Voyage)
 		CanCollide = false,
 		Parent = model,
 	})
+	CollectionService:AddTag(ring, "HoldRing")
 	model.Parent = voyage.folder
 	voyage.beaconModel = model
 	voyage.beaconRing = ring

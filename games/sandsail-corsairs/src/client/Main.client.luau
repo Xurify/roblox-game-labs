@@ -18,6 +18,7 @@ local TesterRemote = Remotes:WaitForChild("Tester", 10) :: RemoteEvent
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local TesterUi = require(script.Parent.TesterUi)
+local Scene = require(script.Parent.Look.Scene)
 
 local player = Players.LocalPlayer
 local gui = Instance.new("ScreenGui")
@@ -49,6 +50,7 @@ Hud.create(gui, {
 })
 
 Fx.start()
+task.spawn(Scene.start)
 
 State.OnClientEvent:Connect(function(payload: any)
 	if typeof(payload) == "table" then

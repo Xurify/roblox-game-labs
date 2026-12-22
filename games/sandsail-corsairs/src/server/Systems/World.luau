@@ -5,6 +5,9 @@ local PhysicsService = game:GetService("PhysicsService")
 
 local Ctx = require(script.Parent.Ctx)
 local Build = require(script.Parent.Build)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Layout = require(ReplicatedStorage.Shared.Layout)
+local Dunes = require(ReplicatedStorage.Shared.Sim.Dunes)
 
 local World = {}
 
@@ -18,10 +21,8 @@ World.spawn = nil :: SpawnLocation?
 World.boardRows = {} :: { TextLabel }
 World.landmarks = {} :: { [string]: Vector3 }
 -- Ship deck geometry shared with Ships: deck top sits this high over the ground.
-World.DECK_TOP = 6.5
-World.BERTH_X = 214 -- dock centre; a 40-long deck puts the stern gate at the ramp (x = 194)
-
-local GROUND = { Sand = Enum.Material.Sand, Glass = Enum.Material.Salt, Sandstone = Enum.Material.Sandstone }
+World.DECK_TOP = Layout.DeckTop
+World.BERTH_X = Layout.BerthX
 
 local function c3(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
@@ -48,466 +49,182 @@ local function setupGroups()
 	end)
 end
 
+-- Late golden light with plum shadows. The client repaints the sky on top of this.
 local function setupLighting()
-	Lighting.ClockTime = 15.2
-	Lighting.Brightness = 2.6
-	Lighting.Ambient = Color3.fromRGB(70, 55, 45)
-	Lighting.OutdoorAmbient = Color3.fromRGB(150, 120, 95)
-	Lighting.EnvironmentDiffuseScale = 0.6
-	Lighting.EnvironmentSpecularScale = 0.4
-	Lighting.GeographicLatitude = 22
+	Lighting.ClockTime = 15.6
+	Lighting.GeographicLatitude = -36
+	Lighting.Brightness = 2.7
+	Lighting.Ambient = Color3.fromRGB(150, 96, 132)
+	Lighting.OutdoorAmbient = Color3.fromRGB(168, 112, 146)
+	Lighting.ColorShift_Top = Color3.fromRGB(30, 20, 6)
+	Lighting.EnvironmentDiffuseScale = 0.15
+	Lighting.EnvironmentSpecularScale = 0
+	Lighting.ShadowSoftness = 0.05
 	local atmo = Instance.new("Atmosphere")
 	atmo.Name = "Haze"
-	atmo.Density = 0.32
-	atmo.Offset = 0.1
-	atmo.Color = Color3.fromRGB(240, 205, 160)
-	atmo.Decay = Color3.fromRGB(190, 120, 80)
-	atmo.Glare = 0.4
-	atmo.Haze = 1.8
+	atmo.Density = 0.24
+	atmo.Offset = 0
+	atmo.Color = Color3.fromRGB(255, 206, 170)
+	atmo.Decay = Color3.fromRGB(240, 150, 130)
+	atmo.Glare = 0
+	atmo.Haze = 0
 	atmo.Parent = Lighting
-	local sky = Instance.new("Sky")
-	sky.SunAngularSize = 16
-	sky.MoonAngularSize = 9
-	sky.StarCount = 2500
-	sky.Parent = Lighting
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "Grade"
-	cc.Saturation = 0.12
-	cc.Contrast = 0.06
-	cc.TintColor = Color3.fromRGB(255, 244, 228)
+	cc.Saturation = 0.02
+	cc.Contrast = 0.04
 	cc.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.5
-	bloom.Size = 30
-	bloom.Threshold = 1.6
+	bloom.Name = "Glow"
+	bloom.Intensity = 0.25
+	bloom.Size = 20
+	bloom.Threshold = 1.9
 	bloom.Parent = Lighting
-	local rays = Instance.new("SunRaysEffect")
-	rays.Intensity = 0.06
-	rays.Spread = 0.6
-	rays.Parent = Lighting
 end
 
--- Terrain: one flat-topped slab per sector with dunes, mesas and sector-flavoured landmarks.
+local SAND = Color3.fromRGB(240, 138, 93)
+
+-- The desert floor is a plain slab just under the troughs; Dunes.height is the real surface.
+local function floorSlab(x: number, z: number, size: number, props: Folder)
+	local half = size / 2
+	for _, ox in { -1, 1 } do
+		for _, oz in { -1, 1 } do
+			Build.part({
+				Name = "Floor",
+				Size = Vector3.new(half, 8, half),
+				CFrame = CFrame.new(x + ox * half / 2, Dunes.FLOOR - 5.5, z + oz * half / 2),
+				Material = Enum.Material.SmoothPlastic,
+				Color = SAND,
+				Parent = props,
+			})
+		end
+	end
+end
+
 local function buildSector(sector: any, props: Folder)
-	local terrain = workspace.Terrain
-	local cx, cz = sector.center.x, sector.center.z
-	local size = sector.size + 300
-	local mat = GROUND[sector.ground] or Enum.Material.Sand
-	terrain:FillBlock(CFrame.new(cx, -8, cz), Vector3.new(size, 16, size), mat)
-	local rng = Ctx.Rng.new(Ctx.Rng.hash(sector.order, 99))
-	local half = sector.size / 2
-	-- dunes: wide low swells (ships hover over them)
-	for _ = 1, 70 do
-		local x = cx + rng.range(-half, half)
-		local z = cz + rng.range(-half, half)
-		local r = rng.range(28, 70)
-		terrain:FillBall(Vector3.new(x, -r * 0.78, z), r, mat)
-	end
-	-- mesas and spires: landmarks to steer by
-	for _ = 1, 14 do
-		local x = cx + rng.range(-half, half)
-		local z = cz + rng.range(-half, half)
-		local h = rng.range(40, 120)
-		local w = rng.range(30, 80)
-		terrain:FillBlock(
-			CFrame.new(x, h / 2, z) * CFrame.Angles(0, rng.range(0, 3), 0),
-			Vector3.new(w, h, w * rng.range(0.6, 1.4)),
-			if sector.ground == "Glass" then Enum.Material.Limestone else Enum.Material.Sandstone
-		)
-		terrain:FillBlock(
-			CFrame.new(x, h + 4, z),
-			Vector3.new(w * 1.2, 8, w * 1.2),
-			if sector.ground == "Sandstone" then Enum.Material.Basalt else Enum.Material.Rock
-		)
-	end
-	if sector.ground == "Glass" then
-		-- glass crystal clusters glittering in the sun
-		for _ = 1, 40 do
-			local x = cx + rng.range(-half, half)
-			local z = cz + rng.range(-half, half)
-			for k = 1, 3 do
-				Build.part({
-					Name = "Crystal",
-					Size = Vector3.new(4, rng.range(10, 26), 4),
-					CFrame = CFrame.new(x + k * 3, 6, z + k * 2)
-						* CFrame.Angles(rng.range(-0.4, 0.4), k, rng.range(-0.4, 0.4)),
-					Material = Enum.Material.Glass,
-					Color = Color3.fromRGB(150, 225, 255),
-					Transparency = 0.25,
-					Reflectance = 0.2,
-					CanCollide = false,
-					Parent = props,
-				})
-			end
-		end
-	elseif sector.ground == "Sandstone" then
-		-- ribs of colossal buried beasts and broken towers
-		for _ = 1, 10 do
-			local x = cx + rng.range(-half, half)
-			local z = cz + rng.range(-half, half)
-			for k = -3, 3 do
-				Build.part({
-					Name = "Rib",
-					Size = Vector3.new(4, 50, 6),
-					CFrame = CFrame.new(x + k * 12, 14, z) * CFrame.Angles(0, 0, math.rad(25 * math.sign(k + 0.1))),
-					Material = Enum.Material.Limestone,
-					Color = Color3.fromRGB(230, 220, 196),
-					CanCollide = false,
-					Parent = props,
-				})
-			end
-		end
-	end
-	-- corner obelisks mark the sector edge
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			local p = Build.part({
-				Name = "Obelisk",
-				Size = Vector3.new(14, 140, 14),
-				CFrame = CFrame.new(cx + sx * (half - 40), 70, cz + sz * (half - 40)),
-				Material = Enum.Material.Slate,
-				Color = Color3.fromRGB(70, 55, 50),
-				Parent = props,
-			})
-			local top = Build.part({
-				Name = "Flame",
-				Size = Vector3.new(8, 8, 8),
-				CFrame = p.CFrame * CFrame.new(0, 74, 0),
-				Material = Enum.Material.Neon,
-				Color = Color3.fromRGB(255, 160, 60),
-				Parent = props,
-			})
-			Build.fire(top, Color3.fromRGB(255, 170, 60), 6)
-		end
-	end
+	floorSlab(sector.center.x, sector.center.z, 4000, props)
 end
 
-local function building(
-	props: Folder,
-	name: string,
-	panel: string,
-	pos: Vector3,
-	size: Vector3,
-	roof: Color3,
-	icon: string
-): Part
+local function stall(props: Folder, s: Layout.Stall)
 	local base = Build.part({
-		Name = name,
-		Size = size,
-		CFrame = CFrame.new(pos + Vector3.new(0, size.Y / 2, 0))
-			* CFrame.Angles(0, math.atan2(-pos.X, -pos.Z) + math.pi, 0),
-		Material = Enum.Material.Sandstone,
-		Color = Color3.fromRGB(214, 180, 130),
+		Name = s.name,
+		Size = s.size,
+		CFrame = Layout.stallCF(s) * CFrame.new(0, s.size.Y / 2, 0),
+		Color = Color3.fromRGB(238, 190, 150),
 		Parent = props,
 	})
-	local top = Build.part({
-		Name = "Roof",
-		Size = Vector3.new(size.X + 4, 2, size.Z + 4),
-		CFrame = base.CFrame * CFrame.new(0, size.Y / 2 + 1, 0),
-		Material = Enum.Material.Fabric,
-		Color = roof,
-		Parent = props,
-	})
-	-- awning toward the plaza
 	Build.part({
-		Name = "Awning",
-		Size = Vector3.new(size.X, 0.6, 8),
-		CFrame = base.CFrame * CFrame.new(0, size.Y * 0.2, -size.Z / 2 - 4) * CFrame.Angles(math.rad(-14), 0, 0),
-		Material = Enum.Material.Fabric,
-		Color = roof,
+		Name = "Roof",
+		Size = Vector3.new(s.size.X + 4, 2, s.size.Z + 4),
+		CFrame = base.CFrame * CFrame.new(0, s.size.Y / 2 + 1, 0),
+		Color = s.roof,
 		CanCollide = false,
 		Parent = props,
 	})
-	local lamp = Build.part({
-		Name = "Lamp",
-		Size = Vector3.new(1.6, 1.6, 1.6),
-		Shape = Enum.PartType.Ball,
-		CFrame = base.CFrame * CFrame.new(size.X / 2 - 1, size.Y * 0.1, -size.Z / 2 - 2),
-		Material = Enum.Material.Neon,
-		Color = Color3.fromRGB(255, 190, 90),
-		CanCollide = false,
-		Parent = props,
-	})
-	Build.light(lamp, Color3.fromRGB(255, 180, 100), 18, 1.4)
-	Build.label(top, icon .. " " .. name, 8, 260, Color3.fromRGB(255, 230, 180), 260)
-	local prompt = Build.prompt(base, "Open", name, 0, 22)
+	local prompt = Build.prompt(base, "Open", s.name, 0, 22)
 	prompt.Triggered:Connect(function(player: Player)
-		Ctx.Remotes.Fx:FireClient(player, "panel", { name = panel })
+		Ctx.Remotes.Fx:FireClient(player, "panel", { name = s.panel })
 	end)
-	return base
 end
 
 local function buildHub(props: Folder)
-	local terrain = workspace.Terrain
-	terrain:FillBlock(CFrame.new(0, -8, 0), Vector3.new(1100, 16, 1100), Enum.Material.Sandstone)
-	terrain:FillCylinder(CFrame.new(0, -1, 0), 2, 150, Enum.Material.Pavement)
-	-- plaza and the dune ring around the port
-	Build.part({
-		Name = "Plaza",
-		Size = Vector3.new(190, 1, 190),
-		CFrame = CFrame.new(0, 0.5, 0),
-		Material = Enum.Material.Cobblestone,
-		Color = Color3.fromRGB(196, 160, 116),
-		Parent = props,
-	})
-	local rng = Ctx.Rng.new(4242)
-	for i = 1, 26 do
-		local a = i / 26 * math.pi * 2
-		local r = rng.range(420, 520)
-		terrain:FillBall(Vector3.new(math.cos(a) * r, -10, math.sin(a) * r), rng.range(40, 70), Enum.Material.Sand)
+	floorSlab(100, 0, 4000, props)
+	local plank = c3(Ctx.Config.Colors.wood)
+	local function deck(name: string, size: Vector3, cf: CFrame): Part
+		return Build.part({
+			Name = name,
+			Size = size,
+			CFrame = cf,
+			Material = Enum.Material.WoodPlanks,
+			Color = plank,
+			Parent = props,
+		})
 	end
+	-- Hub folk are welded to Plaza, so it stays centred on the origin.
+	deck("Plaza", Vector3.new(190, 1, 190), CFrame.new(0, 0.5, 0))
+	local t = Layout.Terrace
+	deck("Terrace", Vector3.new(t.x1 - t.x0, 6, t.z1 - t.z0), CFrame.new((t.x0 + t.x1) / 2, -2.02, (t.z0 + t.z1) / 2))
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "DriftportSpawn"
 	spawn.Anchored = true
-	spawn.Size = Vector3.new(14, 1, 14)
-	spawn.CFrame = CFrame.new(-30, 1.1, 0)
-	spawn.Material = Enum.Material.Marble
-	spawn.Color = Color3.fromRGB(230, 200, 150)
+	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.CFrame = Layout.Spawn - Vector3.new(0, 0.6, 0)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
 	spawn.Duration = 0
 	spawn.Neutral = true
 	spawn.Parent = props
 	World.spawn = spawn
 
-	-- centre-piece: a giant brass compass rose with a beacon flame
-	local plinth = Build.part({
-		Name = "Compass",
-		Size = Vector3.new(2, 26, 26),
-		Shape = Enum.PartType.Cylinder,
-		CFrame = CFrame.new(20, 1.2, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Material = Enum.Material.Metal,
-		Color = c3(Ctx.Config.Colors.brass),
-		Parent = props,
-	})
-	local spire = Build.part({
-		Name = "Spire",
-		Size = Vector3.new(3, 30, 3),
-		CFrame = plinth.CFrame * CFrame.Angles(0, 0, math.rad(-90)) * CFrame.new(0, 16, 0),
-		Material = Enum.Material.Metal,
-		Color = c3(Ctx.Config.Colors.brass),
-		Parent = props,
-	})
-	local flame = Build.part({
-		Name = "Beacon",
-		Size = Vector3.new(5, 5, 5),
-		Shape = Enum.PartType.Ball,
-		CFrame = spire.CFrame * CFrame.new(0, 17, 0),
-		Material = Enum.Material.Neon,
-		Color = Color3.fromRGB(255, 170, 70),
-		CanCollide = false,
-		Parent = props,
-	})
-	Build.fire(flame, Color3.fromRGB(255, 180, 60), 4)
-	Build.light(flame, Color3.fromRGB(255, 170, 80), 50, 2)
-	Build.label(flame, "DRIFTPORT", 8, 300, Color3.fromRGB(255, 220, 150), 400)
+	for _, s in Layout.Stalls do
+		stall(props, s)
+	end
 
-	building(
-		props,
-		"Shipwright",
-		"upgrades",
-		Vector3.new(-10, 1, -95),
-		Vector3.new(34, 18, 22),
-		Color3.fromRGB(170, 60, 40),
-		"⚒"
-	)
-	building(
-		props,
-		"Drifting Merchant",
-		"merchant",
-		Vector3.new(-85, 1, -50),
-		Vector3.new(26, 14, 20),
-		Color3.fromRGB(120, 60, 140),
-		"✦"
-	)
-	building(
-		props,
-		"Trading Post",
-		"trading",
-		Vector3.new(-92, 1, 30),
-		Vector3.new(26, 14, 20),
-		Color3.fromRGB(40, 110, 120),
-		"⇄"
-	)
-	building(
-		props,
-		"Refinery",
-		"refinery",
-		Vector3.new(-40, 1, 90),
-		Vector3.new(24, 16, 20),
-		Color3.fromRGB(60, 60, 70),
-		"♨"
-	)
-	building(
-		props,
-		"Crew Hall",
-		"crew",
-		Vector3.new(30, 1, 92),
-		Vector3.new(26, 14, 20),
-		Color3.fromRGB(60, 120, 60),
-		"⚑"
-	)
-	building(
-		props,
-		"Outfitter",
-		"shop",
-		Vector3.new(-95, 1, -10),
-		Vector3.new(14, 10, 12),
-		Color3.fromRGB(200, 150, 40),
-		"★"
-	)
-
-	-- Bounty board + seasonal leaderboard (SurfaceGui rows filled by Market)
+	-- Bounty board and seasonal leaderboard (rows filled by Market)
 	local board = Build.part({
 		Name = "Leaderboard",
 		Size = Vector3.new(30, 22, 1.5),
-		CFrame = CFrame.lookAt(Vector3.new(55, 13, -70), Vector3.new(0, 13, 0)),
-		Material = Enum.Material.Wood,
-		Color = c3(Ctx.Config.Colors.darkWood),
+		CFrame = Layout.Board,
+		Color = Color3.fromRGB(255, 240, 214),
 		Parent = props,
 	})
+	local ink = Color3.fromRGB(43, 27, 46)
+	local text = Font.new("rbxasset://fonts/families/ComicNeueAngular.json", Enum.FontWeight.Bold)
+	local display = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.Heavy)
 	local sg = Instance.new("SurfaceGui")
+	sg.Name = "Rows"
 	sg.Face = Enum.NormalId.Front
 	sg.CanvasSize = Vector2.new(600, 440)
-	sg.LightInfluence = 0
+	sg.LightInfluence = 0.4
 	sg.Parent = board
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, 0, 0, 60)
-	title.BackgroundColor3 = Color3.fromRGB(40, 28, 20)
-	title.TextColor3 = Color3.fromRGB(255, 210, 120)
-	title.Font = Enum.Font.FredokaOne
-	title.TextScaled = true
-	title.Text = "SEASON HAUL - TOP CORSAIRS"
-	title.Parent = sg
+	local function row(y: number, h: number, size: number, font: Font, str: string): TextLabel
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.new(1, -56, 0, h)
+		l.Position = UDim2.fromOffset(28, y)
+		l.BackgroundTransparency = 1
+		l.TextColor3 = ink
+		l.FontFace = font
+		l.TextSize = size
+		l.TextXAlignment = Enum.TextXAlignment.Left
+		l.Text = str
+		l.Parent = sg
+		return l
+	end
+	row(14, 54, 46, display, "SEASON HAUL")
 	for i = 1, 8 do
-		local row = Instance.new("TextLabel")
-		row.Size = UDim2.new(1, -20, 0, 44)
-		row.Position = UDim2.fromOffset(10, 66 + (i - 1) * 46)
-		row.BackgroundTransparency = 1
-		row.TextColor3 = Color3.new(1, 1, 1)
-		row.Font = Enum.Font.GothamBold
-		row.TextScaled = true
-		row.TextXAlignment = Enum.TextXAlignment.Left
-		row.Text = ""
-		row.Parent = sg
-		World.boardRows[i] = row
+		World.boardRows[i] = row(74 + (i - 1) * 43, 42, 32, text, "")
 	end
-	for _, sx in { -1, 1 } do
-		Build.part({
-			Name = "Post",
-			Size = Vector3.new(1.5, 24, 1.5),
-			CFrame = board.CFrame * CFrame.new(sx * 15.5, -1, 0),
-			Material = Enum.Material.Wood,
-			Color = c3(Ctx.Config.Colors.darkWood),
-			Parent = props,
-		})
-	end
-	local bp = Build.prompt(board, "Open", "Bounties & Season", 0, 24)
-	bp.Triggered:Connect(function(player: Player)
+	Build.prompt(board, "Open", "Bounties & Season", 0, 24).Triggered:Connect(function(player: Player)
 		Ctx.Remotes.Fx:FireClient(player, "panel", { name = "bounty" })
 	end)
 
 	-- Sail chart: the voyage launcher by the docks
 	local chart = Build.part({
 		Name = "SailChart",
-		Size = Vector3.new(14, 4, 10),
-		CFrame = CFrame.new(80, 2.5, 0),
-		Material = Enum.Material.Wood,
-		Color = c3(Ctx.Config.Colors.wood),
-		Parent = props,
-	})
-	Build.part({
-		Name = "Map",
-		Size = Vector3.new(12, 0.3, 8),
-		CFrame = chart.CFrame * CFrame.new(0, 2.2, 0),
-		Material = Enum.Material.Fabric,
-		Color = Color3.fromRGB(230, 210, 170),
-		Parent = props,
-	})
-	Build.label(chart, "⛵ SECTOR CHART", 7, 240, Color3.fromRGB(255, 230, 160), 200)
-	local cp = Build.prompt(chart, "Choose sector", "Sector Chart", 0, 18)
-	cp.Triggered:Connect(function(player: Player)
-		Ctx.Remotes.Fx:FireClient(player, "panel", { name = "sail" })
-	end)
-
-	-- Docks: piers out to four berths on the +X side
-	local plank = c3(Ctx.Config.Colors.wood)
-	Build.part({
-		Name = "Boardwalk",
-		Size = Vector3.new(12, 1, 520),
-		CFrame = CFrame.new(110, 0.6, 0),
-		Material = Enum.Material.WoodPlanks,
+		Size = Vector3.new(8, 4, 6),
+		CFrame = Layout.Chart,
 		Color = plank,
 		Parent = props,
 	})
-	local deckTop = World.DECK_TOP
-	for i = 1, 6 do
-		local z = -250 + (i - 1) * 100
-		local berth = Vector3.new(World.BERTH_X, deckTop - 0.5, z)
-		local cf = CFrame.new(berth) * CFrame.Angles(0, math.rad(-90), 0) -- bow faces +X
-		table.insert(World.docks, { cf = cf, ship = nil, index = i })
-		-- pier to the ship's port side, ending in a ramp up to deck height
-		Build.part({
-			Name = "Pier",
-			Size = Vector3.new(60, 1, 8),
-			CFrame = CFrame.new(144, 0.6, z),
-			Material = Enum.Material.WoodPlanks,
-			Color = plank,
-			Parent = props,
-		})
-		local rampLen = 20
-		local rise = deckTop - 1.1
-		local ang = math.atan2(rise, rampLen)
-		Build.part({
-			Name = "Ramp",
-			Size = Vector3.new(math.sqrt(rampLen * rampLen + rise * rise), 1, 6),
-			CFrame = CFrame.new(174 + rampLen / 2 - 0.5, 1.1 + rise / 2, z) * CFrame.Angles(0, 0, ang),
-			Material = Enum.Material.WoodPlanks,
-			Color = plank,
-			Parent = props,
-		})
-		for _, side in { -1, 1 } do
-			local post = Build.part({
-				Name = "Mooring",
-				Size = Vector3.new(2, 12, 2),
-				CFrame = CFrame.new(170, 6, z + side * 5),
-				Material = Enum.Material.Wood,
-				Color = c3(Ctx.Config.Colors.darkWood),
-				Parent = props,
-			})
-			if side == 1 then
-				Build.label(post, string.format("Berth %d", i), 8, 140, Color3.fromRGB(255, 220, 160), 160)
-			end
-		end
-	end
+	Build.prompt(chart, "Choose sector", "Sector Chart", 0, 14).Triggered:Connect(function(player: Player)
+		Ctx.Remotes.Fx:FireClient(player, "panel", { name = "sail" })
+	end)
 
-	-- lantern strings and palms for life
-	for i = 1, 16 do
-		local a = i / 16 * math.pi * 2
-		local p = Vector3.new(math.cos(a) * 88, 0, math.sin(a) * 88)
-		if p.X < 70 then
-			local trunk = Build.part({
-				Name = "Palm",
-				Size = Vector3.new(1.6, 16, 1.6),
-				CFrame = CFrame.new(p + Vector3.new(0, 8, 0)) * CFrame.Angles(0.12, a, 0.08),
-				Material = Enum.Material.Wood,
-				Color = Color3.fromRGB(110, 80, 50),
-				Parent = props,
-			})
-			for k = 1, 5 do
-				Build.part({
-					Name = "Frond",
-					Size = Vector3.new(1, 0.3, 9),
-					CFrame = trunk.CFrame
-						* CFrame.new(0, 8, 0)
-						* CFrame.Angles(0, k * 1.26, 0)
-						* CFrame.new(0, 0, -4)
-						* CFrame.Angles(-0.35, 0, 0),
-					Material = Enum.Material.Grass,
-					Color = Color3.fromRGB(70, 140, 60),
-					CanCollide = false,
-					Parent = props,
-				})
-			end
-		end
+	local w = Layout.Walk
+	deck("Boardwalk", Vector3.new(w.width, 1, w.half * 2), CFrame.new(w.x, 0.6, 0))
+	local stern = World.BERTH_X - 20
+	local pierStart, rampLen = w.x + w.width / 2, 18
+	for i, z in Layout.Berths do
+		local cf = CFrame.new(World.BERTH_X, World.DECK_TOP - 0.5, z) * CFrame.Angles(0, math.rad(-90), 0)
+		table.insert(World.docks, { cf = cf, ship = nil, index = i }) -- bow faces +X
+		local pierEnd = stern - rampLen
+		deck("Pier", Vector3.new(pierEnd - pierStart + 1, 1, 8), CFrame.new((pierStart + pierEnd) / 2, 0.6, z))
+		local rise = World.DECK_TOP - 1.1
+		deck(
+			"Ramp",
+			Vector3.new(math.sqrt(rampLen * rampLen + rise * rise), 1, 7),
+			CFrame.new(stern - rampLen / 2, 0.6 + rise / 2, z) * CFrame.Angles(0, 0, math.atan2(rise, rampLen))
+		)
 	end
 end
 
