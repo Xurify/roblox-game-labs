@@ -275,8 +275,51 @@ local function botGoal(state: State, member: Member, index: number): (Vector3, s
 	return carSpot(member.car, index), nil
 end
 
+-- Elbow room: nobody loiters or works on top of a player, or on a spot another bot is heading for.
+local ELBOW = 5
+local botGoals: { [string]: Vector3 } = {}
+local function crowded(state: State, member: Member, spot: Vector3): boolean
+	for _, human in state.members do
+		local at = if human.isBot then nil else bodyPosition(human)
+		if at and Vector3.new(at.X - spot.X, 0, at.Z - spot.Z).Magnitude < ELBOW then
+			return true
+		end
+	end
+	for _, other in state.members do
+		local taken = botGoals[other.id]
+		if other.isBot and other ~= member and other.status == "Active" and taken and (taken - spot).Magnitude < 2 then
+			return true
+		end
+	end
+	return false
+end
+
+local function roomFor(state: State, member: Member, index: number, goal: Vector3, work: string?): (Vector3, string?)
+	if state.phase ~= "Travel" and state.phase ~= "Depot" and state.phase ~= "Stop" then
+		botGoals[member.id] = goal
+		return goal, work
+	end
+	-- a spot once taken is kept until somebody crowds it
+	local kept = botGoals[member.id]
+	if crowded(state, member, goal) then
+		if not work and kept and World.carAt(kept) == World.carAt(goal) and not crowded(state, member, kept) then
+			return kept, nil
+		end
+		for i = 1, 8 do
+			local spot = carSpot(member.car, index + i)
+			if not crowded(state, member, spot) then
+				botGoals[member.id] = spot
+				return spot, nil
+			end
+		end
+	end
+	botGoals[member.id] = goal
+	return goal, work
+end
+
 local function walkBot(state: State, member: Member, index: number, hrp: BasePart, humanoid: Humanoid, now: number)
 	local goal, work = botGoal(state, member, index)
+	goal, work = roomFor(state, member, index, goal, work)
 	local model = botModels[member.id]
 	local flat = Vector3.new(goal.X - hrp.Position.X, 0, goal.Z - hrp.Position.Z)
 	local platformOpen = state.phase == "Depot" or state.phase == "Stop" or state.phase == "Hearing"
@@ -663,7 +706,6 @@ function MatchService.startVoyage(forceRoute: string?, sameCrew: boolean?)
 	table.clear(humanXpJobs)
 	table.clear(humanSabotages)
 	table.clear(MatchService.results)
-	lastEventIndex = 0
 	lastPhase = ""
 	lastLeg = 1
 	lastPlatformKey = ""
@@ -742,6 +784,7 @@ function MatchService.startVoyage(forceRoute: string?, sameCrew: boolean?)
 	end
 
 	MatchService.state = state
+	lastEventIndex = 0 -- only now: loading a profile can yield, and the old voyage's news would run again
 	MatchService.intermissionEnds = 0
 	lastPhase = state.phase
 	lastLeg = state.leg

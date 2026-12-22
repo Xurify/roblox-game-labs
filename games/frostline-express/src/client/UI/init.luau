@@ -53,11 +53,17 @@ end
 function UI.start(scenery: any)
 	UI.scenery = scenery
 	local crew = scenery.crew
+	local lastBoot = 0
 	crew.onStep = function(at: Vector3, mine)
 		local out = math.abs(at.Z) > Layout.HalfWidth
 		local cam = workspace.CurrentCamera
-		if not mine and (not cam or (cam.CFrame.Position - at).Magnitude > 26) then
-			return
+		if not mine then
+			-- the crew's boots stay under the player's own: near ones only, and never a drum roll
+			local now = os.clock()
+			if not cam or (cam.CFrame.Position - at).Magnitude > 20 or now - lastBoot < 0.22 then
+				return
+			end
+			lastBoot = now
 		end
 		Sfx.play(
 			if out then "footSnow" else "footWood",
@@ -152,6 +158,9 @@ function UI.applySnapshot(s: any)
 end
 
 function UI.phase(s: any, first: boolean)
+	if s.phase == "Depot" then
+		Hud.hush()
+	end
 	if s.phase == "Travel" and s.leg and not first then
 		Sounds.whistle(true)
 		task.delay(0.35, Cine.behind)

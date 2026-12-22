@@ -679,6 +679,14 @@ local function buildBanner()
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 end
+-- a new voyage starts with no news
+function Hud.hush()
+	bannerId += 1
+	banner.Visible = false
+	for _, f in table.clone(live) do
+		dropSlip(f)
+	end
+end
 function Hud.banner(text: string, sub: string, plate: string?, hold: number?)
 	if Bus.title then
 		return
