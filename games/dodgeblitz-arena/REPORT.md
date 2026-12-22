@@ -62,7 +62,7 @@ Measured in the Studio rig (real input, one player and bots):
 - First throw 1.4 to 1.7 s after pressing start. From pressing Space on the results screen to playing again: 3.4 to 3.5 s.
 - 27 different sound cues fired in a 48 s round, 60 to 61 fps.
 - Later desktop and iPhone XR runs had no script errors and showed the rally count, results and versus card. With about ten Studios sharing the machine they ran at 24 to 26 fps in play, and the first throw came 3.4 to 3.8 s after play started.
-- The phone run showed the coach strip covering the throw button. It was moved after that run.
+- The phone run showed the coach strip covering the throw button. It was moved, and a second phone run showed it clear of the buttons.
 
 ## 5. Self-Score (1–10)
 - **First-minute clarity: 8.** First throw 1.4 to 1.7 s after pressing start; one instruction on screen at a time.
