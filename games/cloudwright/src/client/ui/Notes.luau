@@ -395,7 +395,8 @@ function Notes.place(name: string, gleam: number)
 	if placeCard then
 		placeCard:Destroy()
 	end
-	local f = Look.box(gui, 700, 120, UDim2.fromScale(0.5, 0.37), Vector2.new(0.5, 0.5))
+	-- In the open sky right under the compass, never across your own ship.
+	local f = Look.box(top, 700, 120, UDim2.fromOffset(0, 0), Vector2.new(0.5, 0))
 	f.Name = "Place"
 	placeCard = f
 	clearPennants()
