@@ -176,7 +176,7 @@ function Station.build(templates: { [string]: MeshPart })
 		place(all, "canopy", CF(-76 + k * 12, F, Layout.PlatformZ1))
 	end
 	task.wait()
-	for _, x in { -106, -84.5, -70, -34, -8, 20, 50, 78 } do
+	for _, x in { -108.8, -84.5, -70, -34, -8, 20, 50, 78 } do
 		local under = x > -84 and x < -20
 		local lz = if under then Layout.PlatformZ1 - 4 else 26
 		if not under then
@@ -194,7 +194,7 @@ function Station.build(templates: { [string]: MeshPart })
 			Train.halo(bulb, 7, Color3.fromRGB(255, 190, 104), 0.6)
 		end
 	end
-	for _, x in { -113, 4, 34, 66 } do
+	for _, x in { -113.4, 4, 34, 66 } do
 		place(all, "bench", CF(x, F, 26.6))
 	end
 	yard()
