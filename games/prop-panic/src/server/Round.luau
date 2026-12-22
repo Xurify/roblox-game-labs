@@ -628,7 +628,15 @@ local function enterHunt()
 			if a.isBot then
 				Bots.placeHunter(a, door)
 			elseif a.player then
-				teleportPlayer(a.player, door)
+				-- facing the middle of the room, not the wall he came through
+				local mid = nil
+				for _, room in map.rooms do
+					local d = (room.center - door) * Vector3.new(1, 0, 1)
+					if d.Magnitude > 4 and (mid == nil or d.Magnitude < mid.Magnitude) then
+						mid = d
+					end
+				end
+				teleportPlayer(a.player, door, if mid then math.atan2(-mid.X, -mid.Z) else 0)
 			end
 		end
 	end

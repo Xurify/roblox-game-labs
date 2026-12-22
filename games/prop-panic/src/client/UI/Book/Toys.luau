@@ -70,11 +70,11 @@ local Chapter: Page.Chapter = {
 				Page.words(
 					stage,
 					"no photo yet",
-					26,
+					28,
 					0,
-					270,
+					268,
 					340,
-					34,
+					36,
 					{ center = true, hand = true, color = Page.Soft }
 				)
 			end
@@ -93,11 +93,11 @@ local Chapter: Page.Chapter = {
 				if n > 0
 					then "Rare cloths you have worn as this toy"
 					else "Now and then a toy pops up in rare cloth. Keep changing!",
-				22,
+				26,
 				0,
 				372,
 				Page.W,
-				28,
+				34,
 				{ center = true, hand = true, color = Page.Soft }
 			)
 			for i, m in Config.Mutations.List do
@@ -117,10 +117,10 @@ local Chapter: Page.Chapter = {
 			Page.words(
 				page,
 				"Find one in the house, walk up to it and press E to become it.",
-				23,
-				40,
+				26,
+				30,
 				374,
-				Page.W - 80,
+				Page.W - 60,
 				60,
 				{ center = true, hand = true, wrap = true, color = Page.Soft }
 			)
@@ -175,11 +175,11 @@ local Chapter: Page.Chapter = {
 				Page.words(
 					card.button,
 					string.format("%.1f m", tonumber(shot.d) or 0),
-					19,
+					23,
 					0,
-					48,
+					47,
 					72,
-					24,
+					27,
 					{ center = true, hand = true, color = Felt.Berry }
 				).ZIndex =
 					7

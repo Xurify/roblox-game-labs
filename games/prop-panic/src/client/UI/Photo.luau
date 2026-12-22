@@ -224,7 +224,7 @@ function Photo.print(parent: Instance, w: number, shot: any, caption: string?, i
 	milk.BackgroundColor3 = RGB(70, 58, 78)
 	milk.ZIndex = 6
 	if caption then
-		Felt.text(f, caption, math.max(20, math.floor(w * 0.072)), RGB(66, 48, 88), {
+		Felt.text(f, caption, math.max(26, math.floor(w * 0.078)), RGB(66, 48, 88), {
 			font = Felt.Hand,
 			size = off(w - edge * 2, foot - 6),
 			position = off(edge, edge + ph + 1),

@@ -491,6 +491,17 @@ Net.Notify.OnClientEvent:Connect(function(kind: string, payload: any)
 				Felt.Coral,
 				if mine.role == "hunter" then nil else "Wind keys to run the clock down"
 			)
+			if mine.role == "hunter" then
+				-- the camera steps in behind him, looking into the room
+				task.delay(0.25, function()
+					local root = rootPart()
+					local camera = workspace.CurrentCamera
+					if root and camera.CameraType == Enum.CameraType.Custom then
+						local at = root.Position + Vector3.new(0, 2, 0)
+						camera.CFrame = CFrame.lookAt(at - root.CFrame.LookVector * 13 + Vector3.new(0, 4, 0), at)
+					end
+				end)
+			end
 		elseif ph == "Lobby" then
 			Results.hide()
 		end

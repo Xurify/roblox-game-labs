@@ -232,9 +232,9 @@ function Results.show(d: any, state: any)
 				then "Let him walk past once and it counts."
 				else "Hide nearer to his path. The photo is worth it."
 		end
-		words(head, 26, 78, 32, soft, true)
+		words(head, 31, 74, 38, soft, true)
 		big = words(fmt(0), if story.metres or hunter then 76 else 46, 108, 80, Felt.Ink)
-		local note = words(under, 25, 188, 30, soft, true)
+		local note = words(under, 30, 186, 38, soft, true)
 		note.TextTransparency = 1
 
 		-- beat three: the next thing to be
@@ -263,7 +263,7 @@ function Results.show(d: any, state: any)
 				font = Felt.Hand,
 				x = Enum.TextXAlignment.Left,
 				position = off(118, 54),
-				size = off(RW - 46 - 184, 30),
+				size = off(RW - 46 - 184, 36),
 				fit = true,
 				z = 6,
 			}
