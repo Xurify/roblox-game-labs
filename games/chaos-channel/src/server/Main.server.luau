@@ -44,6 +44,7 @@ local function onJoin(player: Player)
 	end
 	Meta.checkDaily(player)
 	Meta.push(player)
+	Meta.previously(player)
 end
 
 Players.PlayerAdded:Connect(onJoin)

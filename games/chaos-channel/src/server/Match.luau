@@ -13,10 +13,13 @@ local BotBrain = require(ReplicatedStorage.Shared.Sim.BotBrain)
 local Director = require(ReplicatedStorage.Shared.Sim.Director)
 local DirectorAI = require(ReplicatedStorage.Shared.Sim.DirectorAI)
 local Profile = require(ReplicatedStorage.Shared.Sim.Profile)
+local Record = require(ReplicatedStorage.Shared.Sim.Record)
 local Rng = require(ReplicatedStorage.Shared.Sim.Rng)
+local Trailer = require(ReplicatedStorage.Shared.Sim.Trailer)
 local Votes = require(ReplicatedStorage.Shared.Sim.Votes)
 local Zone = require(ReplicatedStorage.Shared.Sim.Zone)
 
+local Clock = require(script.Parent.Clock)
 local Data = require(script.Parent.Data)
 local Meta = require(script.Parent.Meta)
 local Net = require(script.Parent.Net)
@@ -62,6 +65,19 @@ type Contestant = {
 	wanderSeed: number,
 	firstElimAwarded: boolean,
 	zoneBurn: number,
+	prize: boolean,
+	exit: Exit?,
+}
+
+-- How a contestant left the show, written down at the moment it happened.
+type Exit = {
+	by: string?,
+	outfit: string?,
+	mutation: string?,
+	how: string,
+	left: number?, -- health the attacker had left
+	outside: number?, -- studs outside the ring
+	at: number,
 }
 
 type Chest = {
@@ -144,6 +160,21 @@ local primeMatch = false
 local matchHumans = 0
 local extraBots = 0
 
+-- Next time on...: tonight's card, the three on offer and who pressed Roll it!
+local loop = {
+	card = nil :: Trailer.Card?,
+	cards = {} :: { Trailer.Card },
+	votes = nil :: Votes.Ballot?,
+	pick = nil :: Trailer.Card?,
+	rolled = {} :: { [string]: boolean },
+	need = 0,
+	ruleRead = false,
+	rivalsRead = false,
+	opened = false,
+	moonUp = false,
+	nextGiant = 0,
+}
+
 -- ------------------------------------------------------------------ helpers
 local function nowSec(): number
 	return os.clock()
@@ -210,23 +241,72 @@ local function clearFolder()
 	matchFolder = f
 end
 
-local function ensureArena(): World.Arena
-	if forcedArenaId and World.arenas[forcedArenaId] then
-		return World.arenas[forcedArenaId]
-	end
-	-- Day 4 unlock: if any connected player has reached MarshUnlockDay, alternate or favour Marsh.
-	local marshUnlocked = false
+-- The Marsh joins the schedule once anybody in the room has been around for a few days.
+local function openArenas(): { string }
 	for _, pl in Players:GetPlayers() do
 		local p = Data.get(pl)
 		if p and Meta.accountDay(p) >= Config.Days.MarshUnlockDay then
-			marshUnlocked = true
-			break
+			return { "Backlot", "Marsh" }
 		end
 	end
-	if marshUnlocked and episodeCount % 2 == 0 then
-		return World.arenas.Marsh
+	return { "Backlot" }
+end
+
+local function ensureArena(): World.Arena
+	local id = forcedArenaId or (if loop.card then loop.card.arena else "Backlot")
+	return World.arenas[id] or World.arenas.Backlot
+end
+
+local function twist(): string
+	return if loop.card then loop.card.twist else ""
+end
+
+local function zoneClock(): number
+	return matchTime() * (if twist() == "Rush" then Config.Trailer.Twists.Rush.clock else 1)
+end
+
+-- Every human who wants to play has a say in when the next show rolls.
+local function room(): { string }
+	local ids = {}
+	for _, pl in Players:GetPlayers() do
+		if not pl:GetAttribute("SitOut") then
+			table.insert(ids, tostring(pl.UserId))
+		end
 	end
-	return World.arenas.Backlot
+	return ids
+end
+
+local function dealNext()
+	loop.cards = Trailer.deal(
+		openArenas(),
+		Config.Director.EventOrder,
+		Config.Trailer.TwistOrder,
+		Config.Trailer.Twists :: any,
+		loop.card,
+		simRng,
+		Config.Trailer.Cards
+	)
+	local ids = {}
+	for _, c in loop.cards do
+		table.insert(ids, c.id)
+	end
+	loop.votes = Votes.open(ids, #ids, nowSec(), math.huge, simRng)
+	loop.pick = nil
+	loop.rolled = {}
+end
+
+-- The vote closes, the winning card is next.
+local function lockNext()
+	local v = loop.votes
+	if loop.pick or not v or #loop.cards == 0 then
+		return
+	end
+	local id = Votes.winner(v, simRng)
+	for _, c in loop.cards do
+		if c.id == id then
+			loop.pick = c
+		end
+	end
 end
 
 local function teleportToHub(player: Player)
@@ -310,7 +390,8 @@ end
 
 local function openChest(c: Contestant, ch: Chest)
 	ch.active = false
-	ch.respawnAt = nowSec() + Config.Match.ChestRespawnSeconds
+	ch.respawnAt = nowSec()
+		+ (if twist() == "Refill" then Config.Trailer.Twists.Refill.seconds else Config.Match.ChestRespawnSeconds)
 	ch.part:SetAttribute("Open", true)
 	local got = {}
 	local wood0, scrap0, med0 = c.wood, c.scrap, c.medkits
@@ -398,6 +479,30 @@ local function eliminate(victim: Contestant, killer: Contestant?, cause: string)
 		end
 		sendInventory(killer)
 	end
+	local bot = killer ~= nil and killer.role == "bot"
+	if victim.player then
+		local at = cPos(victim)
+		local far = if at then flatDist(at, currentArena.center) - zoneRadius else 0
+		victim.exit = {
+			by = if killer then killer.name else nil,
+			outfit = if killer then killer.outfit else nil,
+			mutation = if killer then killer.mutation else nil,
+			how = cause,
+			left = if killer then math.max(0, math.ceil(killer.hp)) else nil,
+			outside = if far > 0 then math.ceil(far) else nil,
+			at = math.floor(victim.survivedAt),
+		}
+		local p = Data.get(victim.player)
+		if p and killer and bot then
+			Record.lostTo(p, killer.name, killer.outfit)
+		end
+	elseif killer and killer.player and victim.role == "bot" then
+		local p = Data.get(killer.player)
+		local g = if p then Record.beat(p, victim.name) else nil
+		if g then
+			Meta.toast(killer.player, `You got {victim.name} back! You {g.you}, {victim.name} {g.them}`, "gold")
+		end
+	end
 	local who = if killer then killer.name else cause
 	Net.broadcast("knockout", {
 		model = victim.model,
@@ -409,7 +514,7 @@ local function eliminate(victim: Contestant, killer: Contestant?, cause: string)
 	if victim.player then
 		victim.player:SetAttribute("Eliminated", true)
 		victim.player:SetAttribute("InMatch", false)
-		Meta.toast(victim.player, "You're in the audience now. Vote for the next disaster!", "info")
+		Meta.toast(victim.player, "You're in the audience now. Pick the next episode!", "info")
 		sendInventory(victim)
 		task.defer(function()
 			if victim.player and victim.player.Parent == Players then
@@ -531,7 +636,7 @@ local function performMelee(c: Contestant, dirOverride: Vector3?)
 	end
 	Net.broadcast("swing", { model = c.model, sharp = c.sharpAxe })
 	if best then
-		damageContestant(best, weapon.damage, c, c.name)
+		damageContestant(best, weapon.damage, c, if c.sharpAxe then "a golden mallet" else "a foam mallet")
 	end
 end
 
@@ -850,7 +955,7 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 						if c.alive then
 							local p = cPos(c)
 							if p and flatDist(p, target) <= mc.radius then
-								damageContestant(c, mc.damage, nil, "Meteor Shower")
+								damageContestant(c, mc.damage, nil, "the meteor shower")
 							end
 						end
 					end
@@ -888,7 +993,8 @@ local function makeContestant(
 		hum.WalkSpeed = Config.Combat.WalkSpeed
 	end
 	Rig.dress(model, outfit, mutation)
-	Rig.gear(model, false, false)
+	local armed = twist() == "Launchers" and role ~= "stagehand"
+	Rig.gear(model, armed, false)
 	model:SetAttribute("ContestantId", id)
 	local t = nowSec()
 	local c: Contestant = {
@@ -903,8 +1009,8 @@ local function makeContestant(
 		wood = 0,
 		scrap = 0,
 		medkits = 0,
-		traps = 0,
-		hasBow = false,
+		traps = if twist() == "Peels" and role ~= "stagehand" then Config.Trailer.Twists.Peels.count else 0,
+		hasBow = armed,
 		sharpAxe = false,
 		role = role,
 		allyId = allyId,
@@ -926,6 +1032,8 @@ local function makeContestant(
 		wanderSeed = rng:NextNumber() * math.pi * 2,
 		firstElimAwarded = false,
 		zoneBurn = 0,
+		prize = false,
+		exit = nil,
 	}
 	contestants[id] = c
 	if player then
@@ -989,7 +1097,18 @@ function Match.start()
 	suddenDeathTelegraphUntil = 0
 	episodeCount += 1
 
+	-- The show opens exactly as the trailer promised.
+	lockNext()
+	loop.card = loop.pick
 	currentArena = ensureArena()
+	forcedArenaId = nil
+	local tonight = loop.card
+	if tonight and tonight.arena ~= currentArena.id then
+		loop.card = Trailer.card(currentArena.id, tonight.opener, tonight.twist)
+	end
+	loop.ruleRead, loop.rivalsRead, loop.opened, loop.moonUp = false, false, false, false
+	loop.nextGiant = Config.Trailer.Twists.Giants.every
+	dealNext()
 	World.setZone(currentArena, zoneRadius, true)
 
 	-- Pick Show Director (human from queue or forced by Tester, else bot Director).
@@ -1060,13 +1179,45 @@ function Match.start()
 	-- Fill empty slots with bots (and attach Co-Star + Stagehand for each rookie).
 	local slot = #roster
 	local names = Config.Bots.Names
+	-- Rivals are booked first, in the costume they won in. Same strength as anybody else.
+	local booked: { { name: string, outfit: string } } = {}
+	local taken: { [string]: boolean } = {}
+	for _, pl in roster do
+		local p = Data.get(pl)
+		local g = if p then p.grudges[p.rival] else nil
+		if p and g and not taken[p.rival] and table.find(names :: any, p.rival) then
+			taken[p.rival] = true
+			table.insert(booked, { name = p.rival, outfit = g.outfit })
+		end
+	end
+	-- The score each player has with this cast member, for the name tag.
+	local function score(model: Model, name: string)
+		for _, pl in roster do
+			local p = Data.get(pl)
+			local g = if p then p.grudges[name] else nil
+			if g then
+				model:SetAttribute("Grudge" .. pl.UserId, `YOU {g.you}, THEM {g.them}`)
+			end
+		end
+	end
+	local cursor = episodeCount
+	local function nextName(): string
+		for _ = 1, #names do
+			cursor += 1
+			local n = names[(cursor % #names) + 1]
+			if not taken[n] then
+				taken[n] = true
+				return n
+			end
+		end
+		return names[(cursor % #names) + 1]
+	end
 	for _, rookie in rookies do
 		if slot < targetTotal then
 			slot += 1
 			local rp = cPos(rookie) or currentArena.center
 			local near = World.ground(rp + Vector3.new(rng:NextNumber(-10, 10), 0, rng:NextNumber(-10, 10)))
-			local model =
-				Rig.bot("Co-Star " .. names[(slot % #names) + 1], CFrame.new(near + Vector3.new(0, 4, 0)), slot)
+			local model = Rig.bot("Co-Star " .. nextName(), CFrame.new(near + Vector3.new(0, 4, 0)), slot)
 			Rig.parentToWorld(model, matchFolder)
 			makeContestant(model.Name, nil, model, rookie.faction, "costar", "Showrunner", nil, false, rookie.id)
 		end
@@ -1084,10 +1235,13 @@ function Match.start()
 	end
 	while slot < targetTotal do
 		slot += 1
-		local bName = names[((slot + episodeCount) % #names) + 1]
+		local rival = table.remove(booked, 1)
+		local bName = if rival then rival.name else nextName()
 		local model = Rig.bot(bName, spawnRingCF(slot, targetTotal), slot * 17 + episodeCount)
+		score(model, bName)
 		Rig.parentToWorld(model, matchFolder)
-		makeContestant(bName, nil, model, factionCounter, "bot", randomBotOutfit(), nil, false, nil)
+		local outfit = if rival then rival.outfit else randomBotOutfit()
+		makeContestant(bName, nil, model, factionCounter, "bot", outfit, nil, false, nil)
 		factionCounter += 1
 	end
 
@@ -1175,7 +1329,27 @@ function Match.finish(reason: string)
 				otherHumans = otherHumans,
 				firstEverElimination = c.firstElimAwarded,
 			})
+			local p = Data.get(c.player)
+			local exit = c.exit
+			local marks, rival = nil, nil
+			if p then
+				marks = Record.finish(p, c.placement, c.kills)
+				local g = p.grudges[p.rival]
+				rival = if g then { name = p.rival, you = g.you, them = g.them, outfit = g.outfit } else nil
+				p.lastShow = {
+					at = Clock.now(),
+					place = c.placement,
+					kills = c.kills,
+					by = if exit then exit.by or "" else "",
+					how = if exit then exit.how else "",
+					moment = Record.moment(c.placement, c.kills, c.prize, c.chests),
+					arena = currentArena.id,
+				}
+			end
 			Net.send(c.player, "results", {
+				exit = exit,
+				marks = marks,
+				rival = rival,
 				reason = reason,
 				arena = currentArena.name,
 				role = "contestant",
@@ -1227,9 +1401,6 @@ function Match.finish(reason: string)
 	traps = {}
 	projectiles = {}
 	activeSupply = nil
-	if #podium > 0 then
-		announceMatch(`Winner: {podium[1].name}! Next show starts in {Config.Match.ResultsSeconds}s.`, "gold")
-	end
 end
 
 -- ------------------------------------------------------------------ step
@@ -1366,7 +1537,7 @@ local function stepProjectiles(dt: number)
 			end
 		end
 		if hit then
-			damageContestant(hit, pr.damage, contestants[pr.ownerId], "Arrow")
+			damageContestant(hit, pr.damage, contestants[pr.ownerId], "a plunger")
 			pr.part:Destroy()
 			table.remove(projectiles, i)
 		elseif pr.life <= 0 then
@@ -1409,6 +1580,19 @@ local function stepBroadcast()
 			timeLeft = math.max(0, math.ceil(ballot.closesAt - t)),
 		}
 	end
+	if #loop.cards > 0 and loop.votes then
+		local _, n = Trailer.allRolled(loop.rolled, room())
+		state.next = {
+			cards = loop.cards,
+			counts = Votes.counts(loop.votes),
+			rolled = n,
+			need = #room(),
+			pick = if loop.pick and phase ~= "live" then loop.pick.id else nil,
+		}
+	end
+	if phase == "live" and loop.card then
+		state.twist = loop.card.twist
+	end
 	Net.broadcast("match", state)
 	if directorPlayer and directorPlayer.Parent == Players then
 		local events = {}
@@ -1431,8 +1615,68 @@ local function stepBroadcast()
 	end
 end
 
+-- The promised opening: the host reads the house rule, says hello to a returning rival, then
+-- the opening disaster goes off. The rule itself runs for the whole show.
+local function stepCard(mt: number)
+	local card = loop.card
+	local T = Config.Trailer
+	if card then
+		local rule = (T.Twists :: any)[card.twist]
+		if not loop.ruleRead and mt >= T.RuleAt then
+			loop.ruleRead = true
+			announceMatch(`House rule: {rule.line}`, "prime")
+		end
+		if not loop.opened and mt >= T.OpenerAt then
+			loop.opened = true
+			Match.fireEvent(card.opener, true, "TONIGHT'S OPENER")
+		end
+		if card.twist == "Moon" and mt >= rule.from then
+			if not loop.moonUp then
+				loop.moonUp = true
+				announceMatch("Moon shoes on! Low gravity until the end", "director")
+			end
+			Workspace.Gravity = Config.Director.LowGravity
+			lowGravityUntil = math.huge
+		elseif card.twist == "Giants" and mt >= loop.nextGiant then
+			loop.nextGiant += rule.every
+			local pool: { Contestant } = {}
+			for _, c in aliveList() do
+				if c.role ~= "stagehand" and c.giantUntil == 0 then
+					table.insert(pool, c)
+				end
+			end
+			if #pool > 0 then
+				local c = pool[rng:NextInteger(1, #pool)]
+				setGiant(c, true)
+				announceMatch(`{c.name} is tonight's giant!`, "director")
+			end
+		end
+	end
+	if not loop.rivalsRead and mt >= T.RuleAt + 1.2 then
+		loop.rivalsRead = true
+		for pl in byPlayer do
+			local p = Data.get(pl)
+			local g = if p then p.grudges[p.rival] else nil
+			if p and g then
+				Meta.toast(pl, `{p.rival} is back! You {g.you}, {p.rival} {g.them}`, "gold")
+			end
+		end
+	end
+end
+
 function Match.step(dt: number)
 	local t = nowSec()
+	if phase ~= "live" and not loop.pick and #loop.cards > 0 then
+		local all = Trailer.allRolled(loop.rolled, room())
+		if all then
+			lockNext()
+			phase = "intermission"
+			phaseStartedAt = t
+			phaseEndsAt = t + Config.Trailer.LockSeconds
+		elseif phase == "intermission" and phaseEndsAt - t <= Config.Trailer.LockSeconds then
+			lockNext()
+		end
+	end
 	if phase == "intermission" then
 		if t >= phaseEndsAt then
 			Match.start()
@@ -1465,6 +1709,7 @@ function Match.step(dt: number)
 			stepBroadcast()
 			return
 		end
+		stepCard(mt)
 		-- Director energy & bot Director AI
 		Director.tick(DIRECTOR_CFG, directorState, dt)
 		if lowGravityUntil > 0 and t >= lowGravityUntil then
@@ -1476,7 +1721,7 @@ function Match.step(dt: number)
 		end
 		-- Zone shrink
 		zoneMultiplier = Zone.approach(zoneMultiplier, zoneTargetMultiplier, dt, 4)
-		zoneRadius = Zone.radius(Config.Zone, mt, zoneMultiplier)
+		zoneRadius = Zone.radius(Config.Zone, zoneClock(), zoneMultiplier)
 		World.setZone(currentArena, zoneRadius, true)
 
 		-- Chests respawn & instant contact loot
@@ -1502,6 +1747,7 @@ function Match.step(dt: number)
 			for _, c in alive do
 				local cp = cPos(c)
 				if cp and flatDist(cp, activeSupply.pos) <= 7 then
+					c.prize = true
 					c.hasBow = true
 					c.sharpAxe = true
 					c.medkits += 1
@@ -1530,7 +1776,7 @@ function Match.step(dt: number)
 						local cp = cPos(c)
 						if cp and flatDist(cp, tr.pos) <= Config.Combat.Trap.triggerRange then
 							c.rootedUntil = t + Config.Combat.Trap.rootSeconds
-							damageContestant(c, Config.Combat.Trap.damage, contestants[tr.ownerId], "Trap")
+							damageContestant(c, Config.Combat.Trap.damage, contestants[tr.ownerId], "a banana peel")
 							sprung = true
 							break
 						end
@@ -1544,7 +1790,7 @@ function Match.step(dt: number)
 		end
 
 		-- Zone damage, out-of-combat regen, giant expiry, encounter tracking
-		local zoneDps = Zone.damagePerSecond(Config.Zone, mt)
+		local zoneDps = Zone.damagePerSecond(Config.Zone, zoneClock())
 		local coldest = 0
 		for _, c in alive do
 			if c.giantUntil > 0 and t >= c.giantUntil then
@@ -1553,7 +1799,7 @@ function Match.step(dt: number)
 			local cp = cPos(c)
 			if cp then
 				if cp.Y < -120 then
-					eliminate(c, nil, "Out of Bounds")
+					eliminate(c, nil, "a long fall")
 					continue
 				end
 				if flatDist(cp, currentArena.center) > zoneRadius then
@@ -1561,7 +1807,7 @@ function Match.step(dt: number)
 					c.zoneBurn += dt
 					if c.zoneBurn >= 1 then
 						c.zoneBurn -= 1
-						damageContestant(c, zoneDps, nil, "the Zone")
+						damageContestant(c, zoneDps, nil, "the ring")
 					end
 				elseif t - c.lastDamaged >= Config.Combat.RegenDelay and c.hp < c.maxHp then
 					c.hp = math.min(c.maxHp, c.hp + Config.Combat.RegenPerSecond * dt)
@@ -1685,6 +1931,24 @@ Net.on("vote", "Meta", function(player, payload)
 	local opt = Net.str(payload.id, 20)
 	if opt and Votes.cast(ballot, tostring(player.UserId), opt, nowSec()) then
 		Meta.toast(player, `Voted for {(Config.Director.Events :: any)[opt].name}`, "good")
+	end
+end)
+
+Net.on("pickNext", "Meta", function(player, payload)
+	local c = byPlayer[player]
+	local v = loop.votes
+	if not v or loop.pick or player == directorPlayer or (phase == "live" and c and c.alive) then
+		return
+	end
+	local id = Net.str(payload.id, 60)
+	if id then
+		Votes.cast(v, tostring(player.UserId), id, nowSec())
+	end
+end)
+
+Net.on("rollIt", "Meta", function(player, _payload)
+	if phase ~= "live" and not loop.pick and not player:GetAttribute("SitOut") then
+		loop.rolled[tostring(player.UserId)] = true
 	end
 end)
 

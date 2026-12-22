@@ -14,6 +14,7 @@ local Mutations = require(ReplicatedStorage.Shared.Sim.Mutations)
 local Schedule = require(ReplicatedStorage.Shared.Sim.Schedule)
 local Trade = require(ReplicatedStorage.Shared.Sim.Trade)
 local Workshop = require(ReplicatedStorage.Shared.Sim.Workshop)
+local Record = require(ReplicatedStorage.Shared.Sim.Record)
 local Rng = require(ReplicatedStorage.Shared.Sim.Rng)
 local RateLimit = require(ReplicatedStorage.Shared.Sim.RateLimit)
 
@@ -330,6 +331,22 @@ function Meta.recordItem(player: Player, item: Profile.InvItem, source: string)
 	})
 	if Mutations.isAnnounceWorthy(ROLL, item) then
 		Meta.announce(`{player.DisplayName} pulled a {Mutations.label(ROLL, item)}!`, "mutation")
+	end
+end
+
+-- "Previously on...": what happened last time, for somebody who has been away.
+function Meta.previously(player: Player)
+	local p = Data.get(player)
+	local lines = if p then Record.previously(p.lastShow, Clock.now(), Config.Trailer.AwaySeconds) else nil
+	if p and lines then
+		local g = p.grudges[p.lastShow.by or ""]
+		Net.send(player, "previously", {
+			lines = lines,
+			place = p.lastShow.place,
+			arena = p.lastShow.arena,
+			by = if g then p.lastShow.by else nil,
+			outfit = if g then g.outfit else nil,
+		})
 	end
 end
 

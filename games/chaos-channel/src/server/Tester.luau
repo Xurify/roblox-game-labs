@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Mutations = require(ReplicatedStorage.Shared.Sim.Mutations)
 local Profile = require(ReplicatedStorage.Shared.Sim.Profile)
+local Record = require(ReplicatedStorage.Shared.Sim.Record)
 local Rng = require(ReplicatedStorage.Shared.Sim.Rng)
 
 local Clock = require(script.Parent.Clock)
@@ -150,6 +151,39 @@ function Tester.register()
 			if saved then "Tester: simulated leave + rejoin (save restored)" else "Tester: save failed",
 			if saved then "good" else "bad"
 		)
+	end)
+
+	-- The loop between shows: the trailer, a rival, and coming back after a while.
+	Net.on("testLoop", "Tester", function(player, payload)
+		if not guard() then
+			return
+		end
+		local p = Data.get(player)
+		if not p then
+			return
+		end
+		local what = Net.str(payload.what, 12)
+		if what == "trailer" then
+			Match.forceEnd()
+		elseif what == "rival" then
+			local name = Config.Bots.Names[rng:int(1, #Config.Bots.Names)]
+			Record.lostTo(p, name, "Chef")
+			Meta.toast(player, `Tester: {name} is booked on your next show`, "info")
+		elseif what == "away" then
+			if not p.lastShow.at then
+				p.lastShow = {
+					at = Clock.now(),
+					place = 4,
+					kills = 2,
+					by = "Rizzo",
+					how = "a foam mallet",
+					moment = Record.moment(4, 2, false, 3),
+					arena = "Backlot",
+				}
+			end
+			Clock.skip(3600)
+			Meta.previously(player)
+		end
 	end)
 
 	Net.on("testMatch", "Tester", function(player, payload)
