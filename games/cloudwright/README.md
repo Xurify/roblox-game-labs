@@ -2,6 +2,8 @@
 
 Original Roblox sky-salvage co-op prototype built from pure engine primitives (zero asset IDs, free models, or toolbox items). Captain a walkable moving airship over a sea of clouds, grapple floating wrecks, bank cargo at sky docks, refit modular ship systems in the hangar, hunt Sky-Whales and Sky Leviathans, trade at the Sky Bazaar, and forge a Storm Keel to pierce the Storm Wall into the Abyssal Isles.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Play It
 1. Build and verify: `bash scripts/check.sh` produces `build/cloudwright.rbxl`.
 2. Double-click `build/cloudwright.rbxl` to open it in Roblox Studio, then press **Play (F5)**.
