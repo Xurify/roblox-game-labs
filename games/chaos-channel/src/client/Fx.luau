@@ -278,11 +278,13 @@ end
 
 -- ------------------------------------------------------------ live-event chip under the score bug
 local chip: any = nil
+local wordUntil = 0
 function Fx.disaster(d: any)
 	lastDisaster = os.clock()
 	local icon = Show.EVENT_ICON[d.id] or "circle-star"
 	local by = if d.free then "The audience voted for it" else `Courtesy of {d.by}`
-	Fx.wipe(string.upper(d.name) .. "!", by, icon, 1.35)
+	-- a knockout word keeps the screen to itself; the alarm and the timer chip do not wait
+	task.delay(math.max(0, wordUntil - lastDisaster), Fx.wipe, string.upper(d.name) .. "!", by, icon, 1.35)
 	Sfx.play("alarm")
 	Show.flash(icon, d.name)
 	Show.talk(2.4, "evil")
@@ -443,11 +445,13 @@ local WORDS = { "CANCELLED!", "WRITTEN OUT!", "OFF AIR!", "BONKED!", "NO ENCORE!
 local wordAt = 0
 function Fx.knockout(n: number)
 	wordAt = wordAt % #WORDS + 1
+	local y = if os.clock() - lastDisaster < 1.8 then 0.48 else 0.3
+	wordUntil = os.clock() + 1.3
 	local w = Ui.lettering(
 		root,
 		if n == 2 then "DOUBLE BILL!" elseif n == 3 then "HAT TRICK!" else WORDS[wordAt],
 		78,
-		{ size = off(900, 110), pos = UDim2.fromScale(0.5, 0.3), anchor = V2(0.5, 0.5), z = 8 }
+		{ size = off(900, 110), pos = UDim2.fromScale(0.5, y), anchor = V2(0.5, 0.5), z = 8 }
 	)
 	w.root.Rotation = -4
 	Motion.enter(w.root, 0.3, 4.2, 0.38)
@@ -456,7 +460,7 @@ function Fx.knockout(n: number)
 	Sfx.play("ko")
 	Sound.applause(1.8, 1)
 	task.delay(1.15, function()
-		Motion.spring(w.root, { Position = UDim2.new(0.5, 0, 0.3, -500) }, 2.6, 1, function()
+		Motion.spring(w.root, { Position = UDim2.new(0.5, 0, y, -600) }, 2.6, 1, function()
 			w.root:Destroy()
 		end)
 	end)

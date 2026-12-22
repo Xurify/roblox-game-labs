@@ -708,7 +708,7 @@ local function refresh()
 	plate.mats.Visible = fight
 	plate.purse.Visible = not fight
 	plate.xp.root.Visible = not fight
-	plate.root.Visible = not role.director
+	plate.root.Visible = not role.director and not (vote.root.Visible and Screen.compact())
 	shelf.Visible = fight
 	local watching = live and player:GetAttribute("Eliminated") == true and not role.inMatch and not role.director
 	if watching ~= booking.root.Visible then
@@ -778,6 +778,8 @@ function Hud.updateMatch(d: any)
 	local show = ballot ~= nil and d.phase == "live" and not fighting() and not role.director
 	if show ~= vote.root.Visible then
 		vote.root.Visible = show
+		-- a phone has room for the trailer cards or the purse, not both
+		plate.root.Visible = not role.director and not (show and Screen.compact())
 		if show then
 			vote.mine = nil
 			Sfx.play("whoosh")
@@ -880,6 +882,8 @@ function Hud.init(sendFn: Send, open: (string?) -> ())
 	buildBooking()
 	plate.name.Text = string.upper(player.DisplayName)
 	Screen.onLayout(place)
+	-- the safe area settles a frame or two after the first layout
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	refresh()
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
