@@ -36,9 +36,10 @@
 				"$properties": {
 					"Anchored": true,
 					"Size": [10, 1, 10],
-					"Position": [0, 0.5, 34],
+					"Position": [0, -0.45, 36],
 					"Neutral": true,
 					"Duration": 0,
+					"Transparency": 1,
 					"Material": "Slate",
 					"Color": [0.35, 0.33, 0.3]
 				}
@@ -47,7 +48,7 @@
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",
-				"ClockTime": 16.5,
+				"ClockTime": 15.2,
 				"Brightness": 2.4,
 				"EnvironmentDiffuseScale": 0.6,
 				"EnvironmentSpecularScale": 0.6,

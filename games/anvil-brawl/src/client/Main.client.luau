@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local Crater = require(script.Parent.Art.Crater)
 local Forge = require(script.Parent.Forge)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
@@ -36,6 +37,12 @@ end
 Menus.onEditSlot = function(slot: number)
 	Forge.open(slot)
 end
+
+task.spawn(function()
+	local t0 = os.clock()
+	Crater.build()
+	print(string.format("[%s] crater built in %.1f s", Config.Title, os.clock() - t0))
+end)
 
 for _, entry in
 	{
