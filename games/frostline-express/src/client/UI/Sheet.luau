@@ -23,6 +23,7 @@ type Opts = {
 	plate: string?,
 	w: number,
 	h: number,
+	head: number?, -- how far tabs or signs stick out above the sheet
 	key: string?,
 	sticky: boolean?,
 	sound: string?,
@@ -51,7 +52,9 @@ function Sheet.new(o: Opts)
 		Size = UDim2.fromOffset(o.w, o.h),
 	})
 	body.Active = true
-	Look.fit(body, o.w + 40, o.h + 40, 1.15)
+	local head = o.head or 0
+	Look.fit(body, o.w + 40, o.h + 40 + head, 1.15)
+	local home = UDim2.new(0.5, 0, 0.5, head / 2)
 	if o.plate then
 		Look.dress(body, o.plate)
 	end
@@ -103,7 +106,7 @@ function Sheet.new(o: Opts)
 			end
 			body.Position = UDim2.fromScale(0.5, 1.15)
 			body.Rotation = o.tilt or -3
-			Motion.spring(body, { Position = UDim2.fromScale(0.5, 0.5) }, 3.6, 0.78)
+			Motion.spring(body, { Position = home }, 3.6, 0.78)
 			Motion.spring(body, { Rotation = 0 }, 3, 0.6)
 			Sfx.play(o.sound or "page")
 		end,

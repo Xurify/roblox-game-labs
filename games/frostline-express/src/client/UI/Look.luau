@@ -45,7 +45,9 @@ function Look.text(parent: Instance?, text: string, size: number, color: Color3,
 	l.BackgroundTransparency = 1
 	l.FontFace = Look.Text
 	l.Text = text
-	l.TextSize = size
+	-- sheets shrink to fit a phone, so their small print starts bigger there
+	local big = if size <= 22 and Screen.compact() then math.floor(size * 1.2) else size
+	l.TextSize = big
 	l.TextColor3 = color
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.TextYAlignment = Enum.TextYAlignment.Center
@@ -55,6 +57,19 @@ function Look.text(parent: Instance?, text: string, size: number, color: Color3,
 		l.TextTruncate = Enum.TextTruncate.None
 	end
 	l.Parent = parent
+	if big > size then
+		-- but never so big that words are lost
+		local function fit()
+			if not l.TextFits and l.TextSize == big and l.AbsoluteSize.X > 0 then
+				l.TextSize = size
+			end
+		end
+		l:GetPropertyChangedSignal("TextFits"):Connect(fit)
+		l:GetPropertyChangedSignal("Text"):Connect(function()
+			task.delay(0.05, fit)
+		end)
+		task.delay(0.05, fit)
+	end
 	return l
 end
 

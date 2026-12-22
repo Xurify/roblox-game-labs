@@ -341,6 +341,7 @@ function Casebook.init()
 		plate = "leather",
 		w = 1120,
 		h = 660,
+		head = 44,
 		key = "M",
 		build = build,
 		refresh = function()
