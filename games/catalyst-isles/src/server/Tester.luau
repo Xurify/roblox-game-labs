@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Progression = require(ReplicatedStorage.Shared.Sim.Progression)
 local Clock = require(script.Parent.Clock)
+local OneSpark = require(script.Parent.OneSpark)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local Combat = require(script.Parent.Combat)
@@ -162,6 +163,17 @@ function Tester.handle(player: Player, action: string, arg: any, now: number)
 		Economy.forceCoplay = not Economy.forceCoplay
 		Net.notify(player, `Co-play bonus forced: {Economy.forceCoplay}`, "tester")
 		markAll()
+	elseif action == "spark_open" or action == "spark_reset" or action == "spark_next" then
+		if action == "spark_next" then
+			skip(player, 86400, "+1 day")
+		elseif action == "spark_reset" then
+			p.spark.tries = 0
+		end
+		local c = Combat.byPlayer[player]
+		if c and not c.matchId then
+			Combat.teleport(c, OneSpark.Door, -Vector3.zAxis)
+		end
+		Economy.mark(player)
 	elseif action == "rejoin" then
 		rejoin(player, now)
 	elseif action == "wipe" then

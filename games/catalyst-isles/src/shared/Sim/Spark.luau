@@ -50,12 +50,19 @@ export type Save = {
 
 local Spark = {}
 Spark.Tile = 4
+Spark.Origin = { x = -78, z = -128 } -- middle of the courtyard in the world
+Spark.Half = { x = 33, z = 21 }
 Spark.Cols = 11
 Spark.Rows = 7
 Spark.Urns = 12
 Spark.Tries = 3
 Spark.Openers = { "Fire", "Frost" } -- the two flasks everybody owns
 Spark.MinGap = 5.6 -- studs between two urns: diagonal neighbours at the closest
+
+-- Is a spot (world studs) on the courtyard floor? `edge` pulls the border in or pushes it out.
+function Spark.inside(x: number, z: number, edge: number): boolean
+	return math.abs(x - Spark.Origin.x) < Spark.Half.x + edge and math.abs(z - Spark.Origin.z) < Spark.Half.z + edge
+end
 
 function Spark.day(unix: number): number
 	return math.floor(unix / 86400)

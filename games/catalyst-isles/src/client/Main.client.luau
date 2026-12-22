@@ -24,6 +24,7 @@ local FX = require(script.Parent.FX)
 local Ground = require(script.Parent.Ground)
 local HUD = require(script.Parent.HUD)
 local Mages = require(script.Parent.Mages)
+local OneSpark = require(script.Parent.OneSpark)
 local Paint = require(script.Parent.Kit.Paint)
 local Panels = require(script.Parent.Panels)
 local Prompts = require(script.Parent.Prompts)
@@ -44,6 +45,7 @@ local function useState(s: any)
 	HUD.setState(s)
 	Panels.setState(s)
 	TesterPanel.setState(s)
+	OneSpark.setState(s)
 	if type(s.loadout) == "table" then
 		Controls.setLoadout(s.loadout)
 		Mages.setLoadout(LocalPlayer, s.loadout)
@@ -67,7 +69,9 @@ NotifyRemote.OnClientEvent:Connect(function(payload: any)
 	if type(payload) ~= "table" then
 		return
 	end
-	if ready and not Title.playing then
+	if payload.kind == "spark" then
+		OneSpark.notify(payload)
+	elseif ready and not Title.playing then
 		HUD.notify(payload)
 	elseif #notes < 6 then
 		table.insert(notes, payload)
@@ -83,7 +87,7 @@ MatchRemote.OnClientEvent:Connect(function(payload: any)
 end)
 
 Controls.isModalOpen = function(): boolean
-	return Title.playing or Panels.isOpen()
+	return Title.playing or Panels.isOpen() or OneSpark.active
 end
 Controls.onTogglePanel = function(tab: string)
 	if not Title.playing then
@@ -100,7 +104,13 @@ HUD.onLeaveMatch = function()
 	RequestRemote:FireServer("leave_match", {})
 end
 Panels.onVisible = function(on: boolean)
-	HUD.setVisible(not on)
+	HUD.setVisible(not on and not OneSpark.active)
+end
+OneSpark.blocked = function(): boolean
+	return Title.playing
+end
+OneSpark.onActive = function(on: boolean)
+	HUD.setVisible(not on and not Panels.isOpen())
 end
 FX.onReaction = HUD.reaction
 HUD.onGuide = FX.guide
@@ -167,6 +177,7 @@ Prompts.start()
 while (parts[1] < 1 or parts[3] < 1 or parts[4] < 1) and os.clock() - began < 14 do
 	task.wait()
 end
+OneSpark.start(RequestRemote)
 ready = true
 if state then
 	useState(state)

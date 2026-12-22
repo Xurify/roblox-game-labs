@@ -16,6 +16,7 @@ local World = require(script.Parent.World)
 local Combat = require(script.Parent.Combat)
 local Bots = require(script.Parent.Bots)
 local Economy = require(script.Parent.Economy)
+local OneSpark = require(script.Parent.OneSpark)
 
 type Combatant = Combat.Combatant
 type Arena = World.Arena
@@ -224,6 +225,8 @@ local function zoneCheck(now: number)
 					if l and l.step == 4 then
 						l.step = 5
 						Net.coach(player, "", 0)
+					else
+						OneSpark.invite(player)
 					end
 					Net.fx({ t = "bank", pos = shrine.Position, by = c.id })
 				end
@@ -1151,6 +1154,12 @@ function Modes.request(player: Player, kind: string, args: { [string]: any }, no
 		if not c.matchId then
 			Combat.teleport(c, Modes.havenPoint())
 		end
+	elseif kind == "to_spark" then
+		if not c.matchId then
+			Combat.teleport(c, OneSpark.Door, -Vector3.zAxis)
+		end
+	elseif kind == "spark_throw" then
+		OneSpark.throw(player, c, args, now)
 	elseif kind == "to_battle" then
 		if not c.matchId then
 			Combat.teleport(c, Modes.entryPoint(c))
@@ -1170,6 +1179,7 @@ function Modes.extra(player: Player): { [string]: any }
 		queued = key,
 		extraBots = Modes.extraBots,
 		botCount = #ffaBots,
+		spark = OneSpark.view(player),
 	}
 end
 

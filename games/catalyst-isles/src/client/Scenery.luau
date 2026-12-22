@@ -646,6 +646,83 @@ local function templates(progress: (number) -> ())
 			Shapes.urn(b, col)
 		end)
 	end
+	for _, e in { "Fire", "Frost", "Storm", "Toxic", "Wind", "Stone" } do
+		simple(`spark_{e}`, { smooth = 50, reflectance = 0.06 }, { low = 0.8 }, function(b)
+			Shapes.urn(b, Art.element(e))
+		end)
+	end
+	-- The One Spark courtyard: its rock, floor, playing board, back wall and gate.
+	local yard = {}
+	for _, e in
+		{
+			{ V2(-33, -21), V2(33, -21), 13 },
+			{ V2(33, -21), V2(33, 21), 8 },
+			{ V2(33, 21), V2(-33, 21), 13 },
+			{ V2(-33, 21), V2(-33, -21), 8 },
+		}
+	do
+		local from, to, n = e[1] :: Vector2, e[2] :: Vector2, e[3] :: number
+		for s = 0, n - 1 do
+			table.insert(yard, from:Lerp(to, s / n))
+		end
+	end
+	simple("cCliff", { smooth = 38 }, nil, function(b)
+		Shapes.cliff(b, yard, { top = 0.3, bottom = SEA - 5, seed = 34 })
+	end)
+	simple("cFloor", { uv = 20, smooth = 180 }, nil, function(b)
+		local a, c, d, e =
+			b:vert(V3(-33, 0, -21)), b:vert(V3(-33, 0, 21)), b:vert(V3(33, 0, 21)), b:vert(V3(33, 0, -21))
+		b:quad(a, c, d, e)
+	end)
+	simple("cBoard", { smooth = 20 }, nil, function(b)
+		local W, H, t = 11, 7, 4
+		b:box(V3(W * t + 3.4, 0.24, H * t + 3.4), 0.08, CFrame.new(0, 0.1, 0), C(30, 74, 152))
+		b:box(V3(W * t + 1.5, 0.24, H * t + 1.5), 0.06, CFrame.new(0, 0.16, 0), Art.Gold)
+		for i = 1, W do
+			for j = 1, H do
+				local x, z = (i - (W + 1) / 2) * t, (j - (H + 1) / 2) * t
+				local dark = (i + j) % 2 == 0
+				local base = if dark then C(196, 222, 226) else C(248, 243, 230)
+				b:box(V3(t - 0.16, 0.3, t - 0.16), 0.08, CFrame.new(x, 0.22, z), base)
+				local s = if dark then 0.62 else 0.42
+				b:box(
+					V3(s, 0.3, s),
+					0.04,
+					CFrame.new(x, 0.25, z) * CFrame.Angles(0, pi / 4, 0),
+					if dark then C(38, 88, 170) else C(66, 178, 182)
+				)
+			end
+		end
+	end)
+	simple("cWall", { smooth = 40 }, { low = 0.8 }, function(b)
+		b:box(V3(46, 1.4, 6), 0.2, CFrame.new(0, 0.7, 0), Art.Chalk)
+		b:box(V3(43, 8.2, 1.6), 0.3, CFrame.new(0, 5, -1.6) * CFrame.Angles(-0.5, 0, 0), Art.Porcelain)
+		b:box(V3(44, 0.7, 2.4), 0.2, CFrame.new(0, 8.9, -3.8) * CFrame.Angles(-0.5, 0, 0), Art.Cobalt)
+		for _, x in { -22, 22 } do
+			b:box(V3(3, 11, 4), 0.3, CFrame.new(x, 5.5, -1.6), Art.Porcelain)
+			b:box(V3(3.6, 0.8, 4.6), 0.2, CFrame.new(x, 11.2, -1.6), Art.Cobalt)
+			b:blob(V3(1.5, 1.5, 1.5), 2, CFrame.new(x, 12.9, -1.6), Art.Gold)
+		end
+	end)
+	simple("cGate", { smooth = 40 }, { low = 0.78 }, function(b)
+		for _, x in { -7.4, 7.4 } do
+			Shapes.column(b, CFrame.new(x, 0, 0), 12, 1.1)
+		end
+		b:box(V3(20, 1, 3.4), 0.2, CFrame.new(0, 12.3, 0), Art.Porcelain)
+		b:box(V3(19, 3, 1.8), 0.25, CFrame.new(0, 14.2, 0), Art.Cobalt)
+		b:box(V3(20.4, 0.7, 3), 0.2, CFrame.new(0, 16, 0), Art.Gold)
+	end)
+	simple("dashRing", { smooth = 180, material = Enum.Material.Neon }, nil, function(b)
+		for k = 0, 39 do
+			local a, c = k / 40 * 2 * pi, (k + 0.62) / 40 * 2 * pi
+			local ids = {}
+			for i, q in { { a, 9.7 }, { c, 9.7 }, { c, 10.1 }, { a, 10.1 } } do
+				ids[i] = b:vert(V3(math.cos(q[1]) * q[2], 0, math.sin(q[1]) * q[2]), C(255, 255, 255))
+			end
+			b:quad(ids[1], ids[2], ids[3], ids[4])
+			b:quad(ids[4], ids[3], ids[2], ids[1])
+		end
+	end)
 	simple("column", nil, { low = 0.74 }, function(b)
 		Shapes.column(b, CFrame.identity, 16, 1.75)
 	end)
@@ -1264,9 +1341,41 @@ local function haven()
 	for k = 0, 3 do
 		place("rail", at * CFrame.new(-39 + k * 10, 0, 22.4))
 		place("rail", at * CFrame.new(39 - k * 10, 0, 22.4) * CFrame.Angles(0, pi, 0))
-		place("rail", at * CFrame.new(-44.4, 0, -17 + k * 10) * CFrame.Angles(0, pi / 2, 0))
+		if k == 0 or k == 3 then -- the middle is open to the One Spark courtyard
+			place("rail", at * CFrame.new(-44.4, 0, -17 + k * 10) * CFrame.Angles(0, pi / 2, 0))
+		end
 		place("rail", at * CFrame.new(44.4, 0, -17 + k * 10) * CFrame.Angles(0, -pi / 2, 0))
 	end
+end
+
+-- One Spark: a small tiled courtyard beside the market, with its own bridge from the plaza.
+local function court()
+	local at = CFrame.new(-78, 0, -128)
+	if T.cFloor then
+		lay(T.cFloor, tiles, at * CFrame.new(0, 0.045, 0), "CourtFloor")
+	end
+	place("cCliff", at)
+	place("cBoard", at)
+	place("cWall", at * CFrame.new(0, 0, -18.4))
+	place("bridge", CFrame.new(-60, 0.05, -93))
+	place("cGate", CFrame.new(-60, 0, -81))
+	local rect = {}
+	for i = 1, 36 do
+		local a = i / 36 * pi * 2
+		rect[i] = V2(-78 + math.cos(a) * 40, -128 + math.sin(a) * 27)
+	end
+	shore(rect, 41, 1, "Court")
+	for k = 0, 3 do
+		place("rail", at * CFrame.new(-32.4, 0, -15 + k * 10) * CFrame.Angles(0, pi / 2, 0))
+	end
+	for k = 0, 3 do
+		place("rail", at * CFrame.new(-27 + k * 10, 0, 20.4))
+	end
+	for _, x in { -28, 28 } do
+		place("cypress", at * CFrame.new(x, 0, -18), 0.8)
+		place("blossom", at * CFrame.new(x * 1.06, 0, -13.6), 0.75)
+	end
+	place("lantern", at * CFrame.new(-30, 0, 18))
 end
 
 local shadowImage: Content?
@@ -1407,8 +1516,8 @@ local function dressing()
 		{
 			{ -76, -44, 1.05, 1 },
 			{ -76, -52, 0.8, 1 },
-			{ -57, -76, 1, 1 },
-			{ -50, -76, 0.75, 0 },
+			{ -76, -72, 1, 1 },
+			{ -47, -76, 0.75, 0 },
 			{ -76, 10, 1.1, 1 },
 			{ -74, 20, 0.9, 0 },
 			{ -44, 66, 1.1, 1 },
@@ -1552,6 +1661,7 @@ function Scenery.start(progress: (number) -> ())
 	progress(0.95)
 	town()
 	haven()
+	court()
 	farIsles()
 	boats()
 	progress(1)
@@ -1559,6 +1669,11 @@ function Scenery.start(progress: (number) -> ())
 	if (Workspace:GetAttribute("Weather") :: string? or "") ~= "" then
 		applyMood(Workspace:GetAttribute("Weather") :: string, 0.5)
 	end
+end
+
+-- A dressed copy of a template, for the scenes that build themselves later.
+function Scenery.place(name: string, cf: CFrame, scale: number?): MeshPart?
+	return place(name, cf, scale)
 end
 
 function Scenery.template(name: string): MeshPart?

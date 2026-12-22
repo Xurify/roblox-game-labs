@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Data = require(ReplicatedStorage.Shared.Sim.ReactionData)
+local Spark = require(ReplicatedStorage.Shared.Sim.Spark)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Kit.Icons)
 local Motion = require(script.Parent.Kit.Motion)
@@ -736,9 +737,24 @@ local function drawIsles(root: Frame)
 			then `Every isle is open. {Theme.commas(renown)} renown earned.`
 			else `{Theme.commas(math.max(0, num(S.nextThreshold) - renown))} renown to {nextDef.name}: {nextDef.perk}.`,
 		size = 20,
-		box = px(W - 340, 32),
+		box = px(W - 610, 32),
 		pos = px(328, 14),
 	})
+	local spark = S.spark
+	local left = if type(spark) == "table" then math.max(0, Spark.Tries - num(spark.tries)) else Spark.Tries
+	Theme.button(strip, {
+		label = if left > 0
+			then `One Spark: {left} {if left == 1 then "try" else "tries"} today`
+			else `One Spark: {num(spark.best)} of {Spark.Urns}`,
+		name = "GoSpark",
+		style = if left > 0 then "gold" else "card",
+		size = px(262, 58),
+		pos = px(W, 30),
+		anchor = Vector2.new(1, 0.5),
+		text = 20,
+	}, function()
+		go("to_spark")
+	end)
 
 	local bw = (W - 48) / 4 - 36
 	-- 1. Battlegrounds

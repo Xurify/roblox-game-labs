@@ -340,7 +340,7 @@ function World.arena(kind: string, slot: number): Arena
 				end
 				count += 1
 				local cove = kind == "battle" and i >= 9 and j <= 10
-				local bridge = kind == "battle" and side == 4 and (i == 8 or i == 9)
+				local bridge = kind == "battle" and side == 4 and (i == 8 or i == 9 or i == 2 or i == 3)
 				if cove or bridge or count % 5 == 0 then
 					continue
 				end
@@ -439,6 +439,28 @@ function World.buildHaven()
 		Name = "Bridge",
 		Size = Vector3.new(16, 2, 30),
 		Position = Vector3.new(0, -1, -95),
+		Transparency = 1,
+		Parent = folder,
+	})
+	-- The One Spark courtyard, west of the market and across its own bridge from the plaza.
+	part({
+		Name = "Court",
+		Size = Vector3.new(66, 4, 42),
+		Position = Vector3.new(-78, -2, -128),
+		Transparency = 1,
+		Parent = folder,
+	})
+	part({
+		Name = "CourtBridge",
+		Size = Vector3.new(16, 2, 30),
+		Position = Vector3.new(-60, -1, -93),
+		Transparency = 1,
+		Parent = folder,
+	})
+	part({
+		Name = "CourtWall",
+		Size = Vector3.new(44, 10, 4),
+		Position = Vector3.new(-78, 5, -147),
 		Transparency = 1,
 		Parent = folder,
 	})

@@ -34,6 +34,9 @@ export type Profile = {
 	merchantBought: { [string]: boolean },
 	weeklyClaimed: number,
 	sessions: number,
+	spark: { [string]: number }, -- One Spark: today's tries and best, and the last court played
+	bestChain: number,
+	bestBank: number,
 }
 
 local Profile = {}
@@ -76,6 +79,9 @@ function Profile.new(now: number, elements: { string }, starters: { string }, st
 		merchantBought = {},
 		weeklyClaimed = -1,
 		sessions = 0,
+		spark = { day = -1, tries = 0, best = 0, lastDay = -1, lastBest = 0, courts = 0, solved = 0 },
+		bestChain = 0,
+		bestBank = 0,
 	}
 end
 

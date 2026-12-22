@@ -293,10 +293,10 @@ function Combat.speedOf(c: Combatant, now: number): number
 	return math.max(s, 4)
 end
 
-function Combat.teleport(c: Combatant, pos: Vector3)
+function Combat.teleport(c: Combatant, pos: Vector3, look: Vector3?)
 	local m = c.model
 	if m then
-		m:PivotTo(CFrame.lookAlong(pos, World.LandingLook))
+		m:PivotTo(CFrame.lookAlong(pos, look or World.LandingLook))
 	end
 	c.velY = 0
 	c.push = Vector3.zero

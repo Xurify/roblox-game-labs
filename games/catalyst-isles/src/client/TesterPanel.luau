@@ -51,6 +51,14 @@ local GROUPS: { Group } = {
 			{ label = "Heal", action = "heal" },
 		},
 	},
+	{
+		name = "One Spark",
+		acts = {
+			{ label = "Open the court", action = "spark_open" },
+			{ label = "Tries back", action = "spark_reset" },
+			{ label = "Tomorrow's court", action = "spark_next" },
+		},
+	},
 	{ name = "Jump to", acts = stages() },
 	{
 		name = "Events",
