@@ -22,6 +22,7 @@ local Lens = require(script.Parent.Lens)
 local Live = require(script.Parent.Live.Live)
 local Mood = require(script.Parent.Set.Mood)
 local NextTime = require(script.Parent.NextTime)
+local P = require(script.Parent.Palette)
 local Panels = require(script.Parent.Panels)
 local Previously = require(script.Parent.Previously)
 local Prompts = require(script.Parent.Prompts)
@@ -35,6 +36,7 @@ local Sfx = require(script.Parent.Kit.Sfx)
 local Show = require(script.Parent.Set.Show)
 local Sound = require(script.Parent.Sound)
 local Tester = require(script.Parent.Tester)
+local Timber = require(script.Parent.Set.Timber)
 local Title = require(script.Parent.Title)
 local Ui = require(script.Parent.Ui)
 
@@ -89,6 +91,10 @@ Live.sound = function(name: string, at: Vector3?, opts: any?)
 			end
 		end)
 	end
+end
+
+Timber.shout = function(at: Vector3)
+	Fx.popup(at, "TIMBER!", P.Cream, 46)
 end
 
 local started = false
@@ -330,6 +336,10 @@ local on: { [string]: (any) -> () } = {
 		end)
 	end,
 	previously = previously,
+	timber = function(d)
+		Fx.timber(d.hits or 1)
+		Hud.cheer(300 * (d.hits or 1))
+	end,
 	swing = function(d)
 		Cast.swing(d.model)
 	end,

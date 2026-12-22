@@ -361,10 +361,11 @@ local function rise(b: BillboardGui, life: number)
 	end)
 end
 
-function Fx.popup(pos: Vector3, text: string, color: Color3?)
+function Fx.popup(pos: Vector3, text: string, color: Color3?, px: number?)
 	local k = Screen.scale()
-	local b, f = board(pos, 320 * k, 60 * k)
-	label(f, text, 28 * k, color or P.Mustard, { font = Ui.Wide, ink = P.ChocolateDark, inkWidth = 4 * k })
+	local size = px or 28
+	local b, f = board(pos, 320 * k, size * 2.1 * k)
+	label(f, text, size * k, color or P.Mustard, { font = Ui.Wide, ink = P.ChocolateDark, inkWidth = 4 * k })
 	Motion.enter(f, 0.3, 4.5, 0.4)
 	rise(b, 1)
 end
@@ -451,13 +452,27 @@ end
 
 local WORDS = { "CANCELLED!", "WRITTEN OUT!", "OFF AIR!", "BONKED!", "NO ENCORE!" }
 local wordAt = 0
+-- A wall came down on somebody and it was you who dropped it.
+local wallAt = 0
+function Fx.timber(hits: number)
+	wallAt = os.clock()
+	Sound.applause(1.4, 0.8)
+	Sfx.play("laugh")
+	if hits > 1 then
+		Fx.announce(`One wall, {hits} contestants`, "gold")
+	end
+end
 function Fx.knockout(n: number)
 	wordAt = wordAt % #WORDS + 1
 	local y = if os.clock() - lastDisaster < 1.8 then 0.48 else 0.3
 	wordUntil = os.clock() + 1.3
 	local w = Ui.lettering(
 		root,
-		if n == 2 then "DOUBLE BILL!" elseif n == 3 then "HAT TRICK!" else WORDS[wordAt],
+		if n == 2
+			then "DOUBLE BILL!"
+			elseif n == 3 then "HAT TRICK!"
+			elseif os.clock() - wallAt < 0.6 then "FLATTENED!"
+			else WORDS[wordAt],
 		78,
 		{ size = off(900, 110), pos = UDim2.fromScale(0.5, y), anchor = V2(0.5, 0.5), z = 8 }
 	)

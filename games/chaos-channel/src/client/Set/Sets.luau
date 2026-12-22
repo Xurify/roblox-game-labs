@@ -13,9 +13,11 @@ local P = require(Client:WaitForChild("Palette", 10))
 local PropMeshes = require(script.Parent:WaitForChild("PropMeshes", 10))
 local HubMeshes = require(script.Parent:WaitForChild("HubMeshes", 10))
 local CastMeshes = require(Client:WaitForChild("Cast", 10):WaitForChild("CastMeshes", 10))
+local Timber = require(script.Parent:WaitForChild("Timber", 10))
 local Lens = require(Client:WaitForChild("Lens", 10))
 local LiveMeshes = require(Client:WaitForChild("Live", 10):WaitForChild("LiveMeshes", 10))
 local StageMeshes = require(script.Parent:WaitForChild("StageMeshes", 10))
+local Config = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Config", 10))
 local Layout = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Layout", 10))
 
 local Sets = {}
@@ -107,7 +109,9 @@ local function dressProp(inst: Instance)
 	if not kind then
 		return
 	end
-	local foot = part.CFrame * CF(0, -part.Size.Y / 2, 0)
+	-- a wall that is lying down when we join still belongs upright
+	local home = (part:GetAttribute("Home") :: CFrame?) or part.CFrame
+	local foot = home * CF(0, -part.Size.Y / 2, 0)
 	local scale = 0.92 + (seed % 17) / 100
 	local made: MeshPart? = nil
 	local extra: { Instance } = {}
@@ -171,6 +175,9 @@ local function dressProp(inst: Instance)
 		part.CastShadow = false
 		table.insert(extra, made)
 		Lens.cover(part, extra)
+		if Config.Timber.Kinds[kind] then
+			Timber.register(part, foot, extra)
+		end
 	end
 end
 
@@ -473,6 +480,7 @@ function Sets.build(progress: ((number) -> ())?)
 	RunService.RenderStepped:Connect(step)
 	buildArena("Backlot")
 	buildArena("Marsh")
+	Timber.init()
 	Dress.on("SetProp", dressProp)
 end
 

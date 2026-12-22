@@ -9,6 +9,7 @@ local Motion = require(script.Parent.Kit.Motion)
 local P = require(script.Parent.Palette)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
+local Timber = require(script.Parent.Set.Timber)
 local Ui = require(script.Parent.Ui)
 
 local Coach = {}
@@ -99,6 +100,14 @@ local function pick(): Line?
 			return { id = "trunk", text = "Run into a prize trunk", icon = "gift-box" }
 		elseif not done.make and (m.wood or 0) >= 3 then
 			return { id = "make", text = "Make the plunger launcher", key = "2", pad = "xbox-y", icon = "crosshairs" }
+		elseif not Timber.dropped and Timber.near() then
+			return {
+				id = "wall",
+				text = "Knock the wall down on them",
+				key = "LMB",
+				pad = "xbox-rt",
+				icon = "hammer-code",
+			}
 		end
 		return nil
 	end

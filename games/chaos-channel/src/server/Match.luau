@@ -24,6 +24,7 @@ local Data = require(script.Parent.Data)
 local Meta = require(script.Parent.Meta)
 local Net = require(script.Parent.Net)
 local Rig = require(script.Parent.Rig)
+local Timber = require(script.Parent.Timber)
 local World = require(script.Parent.World)
 
 local Match = {}
@@ -58,6 +59,7 @@ type Contestant = {
 	lastDamaged: number,
 	lastEncounter: number,
 	rootedUntil: number,
+	nextWall: number, -- when a bot may drop scenery again
 	giantUntil: number,
 	outfit: string,
 	mutation: string?,
@@ -636,8 +638,38 @@ local function performMelee(c: Contestant, dirOverride: Vector3?)
 		end
 	end
 	Net.broadcast("swing", { model = c.model, sharp = c.sharpAxe })
+	-- a wall in the way goes over on whoever is behind it; with nobody near, a player can still drop one
+	if c.player or (best and c.role == "bot" and t > c.nextWall) then
+		local wall, side = Timber.find(origin, forward, if best then cPos(best) else nil)
+		if wall then
+			c.nextWall = t + Config.Timber.BotCooldown
+			Timber.push(wall, side, c)
+			return
+		end
+	end
 	if best then
 		damageContestant(best, weapon.damage, c, if c.sharpAxe then "a golden mallet" else "a foam mallet")
+	end
+end
+
+-- Everybody still under a wall when it lands.
+local function wallLands(d: Timber.Drop)
+	local hit: { Contestant } = {}
+	local by = d.by :: Contestant
+	for _, c in contestants do
+		local p = if c.alive and c.faction ~= by.faction then cPos(c) else nil
+		if p and p.Y < currentArena.center.Y + 9 and Timber.under(d, p) then
+			table.insert(hit, c)
+		end
+	end
+	if #hit > 0 and by.player and by.alive then
+		Net.send(by.player, "timber", { hits = #hit })
+	end
+	for _, c in hit do
+		if not c.player then
+			c.rootedUntil = nowSec() + Config.Timber.StunSeconds
+		end
+		damageContestant(c, Config.Timber.Damage, by, "a falling set wall")
 	end
 end
 
@@ -1026,6 +1058,7 @@ local function makeContestant(
 		lastDamaged = -100,
 		lastEncounter = t,
 		rootedUntil = 0,
+		nextWall = t + 12,
 		giantUntil = 0,
 		outfit = outfit,
 		mutation = mutation,
@@ -1089,6 +1122,7 @@ end
 -- ------------------------------------------------------------------ lifecycle
 function Match.start()
 	clearFolder()
+	Timber.reset()
 	contestants = {}
 	byPlayer = {}
 	chests = {}
@@ -1519,6 +1553,13 @@ local function stepBots(dt: number)
 			supply = supplyPt,
 			wanderSeed = c.wanderSeed,
 		}
+		-- the quick ones get out from under a falling wall
+		local out = if c.aggression > 0.45 then Timber.escape(pos) else nil
+		local runner = modelHumanoid(c.model)
+		if out and runner then
+			runner:MoveTo(out)
+			continue
+		end
 		local intent = BotBrain.decide(BRAIN_CFG, me, world)
 		if intent.craft then
 			craftRecipe(c, intent.craft)
@@ -1897,6 +1938,7 @@ function Match.step(dt: number)
 		end
 
 		stepBots(dt)
+		Timber.step(wallLands)
 		stepProjectiles(dt)
 	end
 	stepBroadcast()
@@ -2074,6 +2116,7 @@ function Match.getLastResults(): { [string]: any }?
 end
 
 function Match.init()
+	Timber.init()
 	phase = "intermission"
 	phaseStartedAt = nowSec()
 	phaseEndsAt = phaseStartedAt + Config.Match.FirstIntermissionSeconds

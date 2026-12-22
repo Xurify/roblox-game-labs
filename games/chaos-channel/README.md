@@ -36,9 +36,9 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 
 - `src/shared/Config.luau` — all tunables (match pacing, zone schedule, weapons, crafting, Director events & perks, mutations, merchant, workshop, weekly challenges, shop stubs).
 - `src/shared/Sim/*` — pure Luau modules (no Roblox globals), covered by Lune specs:
-  - `Rng`, `Zone`, `Director`, `DirectorAI`, `BotBrain`, `MatchSim`, `Pacing`, `Economy`, `Progression`, `Mutations`, `Schedule`, `Profile`, `Trade`, `Workshop`, `RateLimit`, `Votes`.
+  - `Rng`, `Zone`, `Director`, `DirectorAI`, `BotBrain`, `MatchSim`, `Pacing`, `Economy`, `Progression`, `Mutations`, `Schedule`, `Profile`, `Trade`, `Workshop`, `RateLimit`, `Votes`, `Fall`.
 - `src/server/*` — authoritative game server:
-  - `Main.server.luau`, `Clock`, `Net` (rate-limited intent validation), `Data` (`pcall`-wrapped DataStore with in-memory fallback), `World` (Green Room hub, Sunset Backlot & Glowshroom Marsh arenas, lighting), `Rig` (block-rig bots, outfits, mutation FX, gear), `Meta` (crates, Prop Cart, Workshop, trading + bot trader Fennel, weekly/daily, Director queue, shop stubs), `Match` (state machine, combat, zone, Director AI, Audience Votes), `Tester` (Studio-only hooks).
+  - `Main.server.luau`, `Clock`, `Net` (rate-limited intent validation), `Data` (`pcall`-wrapped DataStore with in-memory fallback), `World` (Green Room hub, Sunset Backlot & Glowshroom Marsh arenas, lighting), `Rig` (block-rig bots, outfits, mutation FX, gear), `Meta` (crates, Prop Cart, Workshop, trading + bot trader Fennel, weekly/daily, Director queue, shop stubs), `Match` (state machine, combat, zone, Director AI, Audience Votes), `Timber` (set walls a mallet knocks over), `Tester` (Studio-only hooks).
 - `src/client/*`: presentation only, no authority.
   - `Main.client`, `Hud`, `Controls`, `Panels`, `DirectorView` (camera crane), `Coach` (one hint at a time), `Tester`.
   - `Title`, `Replay`, `Reveal`: the title stage, the instant replay and the wardrobe reveal.
