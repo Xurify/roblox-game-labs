@@ -63,6 +63,7 @@ Played in Studio by a driver that walks and presses keys like a player:
 - Heist one: longest cover 0:10, open file on Juniper 1 - 0. Heist two: longest cover 0:33, open file on Vesper 1 - 0. The numbers on the gazette match the server's.
 - `E` on the gazette: the next heist is on screen 3.7 s later, and the driver walks in it. On a quieter machine 2.7 to 2.9 s.
 - The next heist opens with "Vesper is here tonight. Always a blue gown and a feather".
+- A third full run did not finish: the driver wedged itself under a side stair for 268 s. That gap is now a solid wood panel; a driver walked at two of them for 3 s each and was stopped outside.
 - Two local clients in one server: both in the same heist, 0 errors, 38 to 43 frames a second on the client that had finished loading.
 - 54 to 57 frames a second at 8,400 parts, on a machine that ran up to eight other Studios.
 
@@ -72,7 +73,7 @@ Played in Studio by a driver that walks and presses keys like a player:
 | --- | --- | --- |
 | First-minute clarity | 8 | One order at a time; the driver had a look at 6 s and a win at 14 s without reading more than that |
 | Game feel | 8 | Paper flip on every copy, an eye that opens, music that empties out, a real pause before the unmasking |
-| Mobile comfort | 6 | Seen on a simulated iPhone XR, 0 errors, 48 fps on this PC: the hall, buttons, unmasking and gazette all fit. The driver pressed keys, so thumbs on the touch buttons are untested |
+| Mobile comfort | 6 | Seen on a simulated iPhone XR, 0 errors, 48 fps on this PC: the hall, buttons, unmasking and gazette all fit. The driver pressed keys, so thumbs on the touch buttons are untested, and the action button icon and title position were fixed after that run |
 | D1 hook | 8 | Open file, longest cover and the next mark all sit on one page with one button |
 | D7 hook | 7 | Telegram, overnight reels, tailor every 2 h and a new map and agent on day 4; proven by specs and the test bench only |
 | Originality | 8 | Hiding among guests who move like you, and a curtain call that shows who stood beside you |
@@ -81,4 +82,5 @@ Played in Studio by a driver that walks and presses keys like a player:
 
 1. No person has listened to the sound mix. Which sounds play is logged; how they sound together is not judged.
 2. Full heists have only been played alone against bots. Two local clients joined the same heist and saw each other with 0 errors, but no two people have played a round together. No published server, no real phone.
-3. A rare mutation dyes the costume in the dossier pictures, but not yet on the figure in the hall.
+3. No full heist has been replayed since the stair panel went in.
+4. A rare mutation dyes the costume in the dossier pictures, but not yet on the figure in the hall.
