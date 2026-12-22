@@ -1,231 +1,878 @@
 --!strict
--- Client-side visual effects: tracers, arcing mortar shells, lightning arcs,
--- block pop/shear callouts, Colossus telegraph rings/beams, hitmarkers & screen hurt flash.
-local Debris = game:GetService("Debris")
+-- Everything that flashes, bursts or falls. Effects are chunky moulded shapes (puffs, shards, star
+-- flashes, rings) so they belong to the same toy world as the mechs; a few beams carry the light.
+-- The server says what happened; this decides how it looks, sounds and shakes.
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
-local UiKit = require(script.Parent.UiKit)
+local Art = require(script.Parent.Art)
+local CameraDrive = require(script.Parent.CameraDrive)
+local Mesh = require(script.Parent.Kit.Mesh)
+local Motion = require(script.Parent.Kit.Motion)
+local Paint = require(script.Parent.Kit.Paint)
+local Rig = require(script.Parent.Mech.Rig)
+local Scene = require(script.Parent.Scene)
+local Sfx = require(script.Parent.Kit.Sfx)
 
 local Fx = {}
+-- The HUD listens to these.
+Fx.OnHit = nil :: ((amount: number, broke: boolean, pos: Vector3, victim: number) -> ())?
+Fx.OnHurt = nil :: ((from: Vector3?, amount: number) -> ())?
+Fx.OnShear = nil :: ((pos: Vector3, blocks: number, victim: number) -> ())?
+Fx.OnClub = nil :: ((event: string, pos: Vector3) -> ())?
+Fx.OnShot = nil :: ((mech: number, weapon: string) -> ())?
+Fx.Heat = 0 -- how loud the last few seconds were; music follows it
 
-local fxFolder: Folder? = nil
-local onShake: ((number) -> ())? = nil
-local onHitmarker: ((boolean) -> ())? = nil
-local hurtFrame: Frame? = nil
+local rgb = Color3.fromRGB
+local V = Vector3.new
+local folder = Instance.new("Folder")
+folder.Name = "ClientFx"
 
-local function getFxFolder(): Folder
-	if fxFolder and fxFolder.Parent then
-		return fxFolder
+type Bit = {
+	part: BasePart,
+	kind: string,
+	pos: Vector3,
+	vel: Vector3,
+	grav: number,
+	drag: number,
+	rot: CFrame,
+	spin: Vector3,
+	size0: Vector3,
+	size1: Vector3,
+	c0: Color3,
+	c1: Color3,
+	age: number,
+	life: number,
+	fade: number, -- share of life after which it vanishes
+	bounce: boolean,
+	delay: number,
+	ease: number,
+}
+local templates: { [string]: MeshPart } = {}
+local pool: { [string]: { BasePart } } = {}
+local live: { Bit } = {}
+local FAR = CFrame.new(0, -900, 0)
+local MAX = 220
+
+local function buildTemplates()
+	local W = Color3.new(1, 1, 1)
+	local shade = Color3.new(0.72, 0.68, 0.74)
+	local made = Mesh.all({
+		puff = function()
+			local b = Mesh.new()
+			b:blob(V(1, 1, 1), 2, nil, W, function(d: Vector3): number
+				return 1 + math.noise(d.X * 2.3, d.Y * 2.3, d.Z * 2.3 + 5) * 0.5
+			end)
+			b:shade({ low = -0.5, high = 0.5, under = 0.4 })
+			return b:build({ smooth = 30 })
+		end,
+		shard = function()
+			local b = Mesh.new()
+			b:extrude({
+				Vector2.new(-0.5, -0.4),
+				Vector2.new(0.4, -0.5),
+				Vector2.new(0.5, 0.2),
+				Vector2.new(0, 0.5),
+				Vector2.new(-0.4, 0.3),
+			}, 0.16, 0.03, nil, W)
+			b:box(V(0.3, 0.14, 0.24), 0.03, CFrame.new(0.05, 0, 0.1), shade)
+			return b:build({ smooth = 10 })
+		end,
+		star = function()
+			local b = Mesh.new()
+			for i = 1, 7 do
+				local a = i * 2.4
+				local tilt = CFrame.Angles(0, 0, a) * CFrame.Angles(math.sin(i * 1.7) * 0.7, 0, 0)
+				b:lathe(
+					{ Vector2.new(0.13, 0), Vector2.new(0.09, 0.2), Vector2.new(0, 0.5 - (i % 3) * 0.09) },
+					5,
+					tilt,
+					W
+				)
+			end
+			return b:build({ smooth = 10 })
+		end,
+		ring = function()
+			local b = Mesh.new()
+			local pts = {}
+			for i = 0, 28 do
+				local a = i / 28 * math.pi * 2
+				table.insert(pts, V(math.cos(a) * 0.5, 0, math.sin(a) * 0.5))
+			end
+			b:tube(pts, 0.03, 5, W)
+			return b:build({ smooth = 60 })
+		end,
+		slug = function()
+			local b = Mesh.new()
+			b:lathe(
+				{ Vector2.new(0, -0.5), Vector2.new(0.3, -0.35), Vector2.new(0.5, 0.2), Vector2.new(0, 0.5) },
+				8,
+				CFrame.Angles(-math.pi / 2, 0, 0),
+				W
+			)
+			return b:build({ smooth = 40 })
+		end,
+	})
+	for k, m in made do
+		templates[k] = m
 	end
-	local f = Instance.new("Folder")
-	f.Name = "ClientFx"
-	f.Parent = workspace
-	fxFolder = f
-	return f
 end
 
-function Fx.init(gui: ScreenGui, shakeCb: (number) -> (), hitmarkerCb: (boolean) -> ())
-	onShake = shakeCb
-	onHitmarker = hitmarkerCb
-	local hf = Instance.new("Frame")
-	hf.Name = "HurtVignette"
-	hf.Size = UDim2.fromScale(1, 1)
-	hf.BackgroundColor3 = Color3.fromRGB(255, 45, 45)
-	hf.BackgroundTransparency = 1
-	hf.BorderSizePixel = 0
-	hf.ZIndex = 1
-	hf.Parent = gui
-	hurtFrame = hf
-end
-
-local function makeFxPart(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Material = mat or Enum.Material.Neon
-	p.Color = color
-	p.Size = size
-	p.CFrame = cf
-	if shape then
-		p.Shape = shape
+local function take(kind: string): BasePart?
+	local list = pool[kind]
+	local p = if list then table.remove(list) else nil
+	if p then
+		return p
 	end
-	p.Parent = getFxFolder()
-	return p
+	local t = templates[kind]
+	if t == nil then
+		return nil
+	end
+	local c = t:Clone()
+	c.Anchored = true
+	c.CanCollide = false
+	c.CanQuery = false
+	c.CanTouch = false
+	c.CastShadow = false
+	c.Material = if kind == "star"
+			or kind == "ring"
+			or kind == "slug"
+		then Enum.Material.Neon
+		else Enum.Material.SmoothPlastic
+	c.Parent = folder
+	return c
 end
 
-local function tracer(fromPos: Vector3, toPos: Vector3, color: Color3, width: number)
-	local diff = toPos - fromPos
-	local len = diff.Magnitude
-	if len < 0.1 then
+type Spec = {
+	vel: Vector3?,
+	grav: number?,
+	drag: number?,
+	size: number,
+	to: number?,
+	stretch: Vector3?,
+	c0: Color3,
+	c1: Color3?,
+	life: number,
+	fade: number?,
+	bounce: boolean?,
+	delay: number?,
+	rot: CFrame?,
+	still: boolean?,
+	ease: number?,
+}
+local function bit(kind: string, pos: Vector3, o: Spec)
+	if #live >= MAX then
 		return
 	end
-	local cf = CFrame.lookAt(fromPos + diff * 0.5, toPos)
-	local beam = makeFxPart(Vector3.new(width, width, len), cf, color, Enum.Material.Neon)
-	beam.Transparency = 0.05
-	TweenService:Create(
-		beam,
-		TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Transparency = 1, Size = Vector3.new(width * 0.2, width * 0.2, len) }
-	):Play()
-	Debris:AddItem(beam, 0.18)
+	local p = take(kind)
+	if p == nil then
+		return
+	end
+	local s = o.stretch or Vector3.one
+	local spin = if o.still then Vector3.zero else V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
+	p.Color = o.c0
+	p.CFrame = FAR
+	table.insert(live, {
+		part = p,
+		kind = kind,
+		pos = pos,
+		vel = o.vel or Vector3.zero,
+		grav = o.grav or 0,
+		drag = o.drag or 0,
+		rot = o.rot or CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
+		spin = spin,
+		size0 = s * o.size,
+		size1 = s * (o.to or o.size),
+		c0 = o.c0,
+		c1 = o.c1 or o.c0,
+		age = 0,
+		life = o.life,
+		fade = o.fade or 0.5,
+		bounce = o.bounce == true,
+		delay = o.delay or 0,
+		ease = o.ease or 3,
+	})
 end
 
-local function lobShell(fromPos: Vector3, toPos: Vector3, flight: number)
-	local shell = makeFxPart(
-		Vector3.new(1.4, 1.4, 1.4),
-		CFrame.new(fromPos),
-		Color3.fromRGB(255, 175, 55),
-		Enum.Material.Neon,
-		Enum.PartType.Ball
+local function around(n: number): Vector3
+	return V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * n
+end
+
+local function eye(): Vector3
+	local cam = workspace.CurrentCamera
+	return if cam then cam.CFrame.Position else Vector3.zero
+end
+
+local moveParts: { BasePart } = {}
+local moveTo: { CFrame } = {}
+local function stepBits(dt: number)
+	table.clear(moveParts)
+	table.clear(moveTo)
+	local i = 1
+	while i <= #live do
+		local b = live[i]
+		if b.delay > 0 then
+			b.delay -= dt
+			i += 1
+			continue
+		end
+		b.age += dt
+		local t = b.age / b.life
+		if t >= 1 then
+			b.part.CFrame = FAR
+			local list = pool[b.kind]
+			if list == nil then
+				list = {}
+				pool[b.kind] = list
+			end
+			table.insert(list, b.part)
+			live[i] = live[#live]
+			live[#live] = nil
+			continue
+		end
+		b.vel = b.vel * math.exp(-b.drag * dt) + V(0, -b.grav * dt, 0)
+		b.pos += b.vel * dt
+		if b.bounce and b.pos.Y < 0.3 and b.vel.Y < 0 then
+			b.pos = V(b.pos.X, 0.3, b.pos.Z)
+			b.vel = V(b.vel.X * 0.55, -b.vel.Y * 0.35, b.vel.Z * 0.55)
+			b.spin *= 0.5
+		end
+		local s = b.spin * dt
+		b.rot *= CFrame.Angles(s.X, s.Y, s.Z)
+		local e = 1 - (1 - t) ^ b.ease
+		local size = b.size0:Lerp(b.size1, e)
+		-- Shapes shrink away instead of turning see-through; it keeps them solid and cheap.
+		if t > b.fade then
+			size *= math.max(0.02, 1 - (t - b.fade) / (1 - b.fade))
+		end
+		b.part.Size = size
+		b.part.Color = b.c0:Lerp(b.c1, math.min(1, t * 1.6))
+		table.insert(moveParts, b.part)
+		table.insert(moveTo, CFrame.new(b.pos) * b.rot)
+		i += 1
+	end
+	if #moveParts > 0 then
+		workspace:BulkMoveTo(moveParts, moveTo, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- ---------------------------------------------------------------- beams
+type Shot = { beam: Beam, a: Attachment, b: Attachment, w0: number, w1: number, age: number, life: number }
+local shots: { Shot } = {}
+local spare: { Shot } = {}
+local hub: Part? = nil
+
+local function streak(from: Vector3, to: Vector3, color: Color3, width: number, life: number, widthTo: number?)
+	local base = hub
+	if base == nil then
+		return
+	end
+	local s = table.remove(spare)
+	if s == nil then
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Parent = base
+		b.Parent = base
+		local beam = Instance.new("Beam")
+		beam.FaceCamera = true
+		beam.LightEmission = 0.9
+		beam.LightInfluence = 0
+		beam.Brightness = 2.2
+		beam.Segments = 1
+		beam.Attachment0 = a
+		beam.Attachment1 = b
+		beam.Parent = base
+		s = { beam = beam, a = a, b = b, w0 = 0, w1 = 0, age = 0, life = 1 }
+	end
+	local x = s :: Shot
+	x.a.WorldPosition = from
+	x.b.WorldPosition = to
+	x.beam.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color)
+	x.beam.Width0 = width
+	x.beam.Width1 = width
+	x.beam.Transparency = NumberSequence.new(0.05)
+	x.beam.Enabled = true
+	x.w0 = width
+	x.w1 = widthTo or 0
+	x.age = 0
+	x.life = life
+	table.insert(shots, x)
+end
+
+local function stepShots(dt: number)
+	local i = 1
+	while i <= #shots do
+		local s = shots[i]
+		s.age += dt
+		local t = s.age / s.life
+		if t >= 1 then
+			s.beam.Enabled = false
+			table.insert(spare, s)
+			shots[i] = shots[#shots]
+			shots[#shots] = nil
+		else
+			local w = s.w0 + (s.w1 - s.w0) * t
+			s.beam.Width0 = w * 0.7
+			s.beam.Width1 = w
+			i += 1
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- light and sparks
+local lamps: { { part: Part, light: PointLight, sparks: ParticleEmitter, left: number, power: number } } = {}
+local nextLamp = 1
+local function glow(pos: Vector3, color: Color3, power: number, range: number, sparks: number?)
+	local l = lamps[nextLamp]
+	if l == nil then
+		return
+	end
+	nextLamp = nextLamp % #lamps + 1
+	l.part.CFrame = CFrame.new(pos)
+	l.light.Color = color
+	l.light.Range = range
+	l.light.Brightness = power
+	l.power = power
+	l.left = 0.16
+	if sparks and sparks > 0 then
+		l.sparks:Emit(sparks)
+	end
+end
+
+-- ---------------------------------------------------------------- words in the air
+local words: { { gui: BillboardGui, label: TextLabel, part: Part, age: number, life: number, pos: Vector3, big: boolean } } =
+	{}
+local nextWord = 1
+local function say(pos: Vector3, text: string, color: Color3, big: boolean)
+	local w = words[nextWord]
+	if w == nil then
+		return
+	end
+	nextWord = nextWord % #words + 1
+	w.pos = pos + around(if big then 0.4 else 1.4)
+	w.part.CFrame = CFrame.new(w.pos)
+	w.label.Text = text
+	w.label.TextColor3 = color
+	w.label.TextSize = if big then 40 else 24
+	w.label.Rotation = math.random(-7, 7)
+	w.big = big
+	w.age = 0
+	w.life = if big then 0.95 else 0.6
+	w.gui.Enabled = true
+end
+local function stepWords(dt: number)
+	for _, w in words do
+		if w.gui.Enabled then
+			w.age += dt
+			local t = w.age / w.life
+			if t >= 1 then
+				w.gui.Enabled = false
+			else
+				local up = (1 - (1 - t) ^ 3) * (if w.big then 5 else 3)
+				w.part.CFrame = CFrame.new(w.pos + V(0, up, 0))
+				w.gui.Size = UDim2.fromOffset(260, 70)
+				local scale = w.label:FindFirstChildOfClass("UIScale")
+				if scale then
+					scale.Scale = if t < 0.12
+						then 0.4 + t / 0.12 * 0.95
+						elseif t < 0.22 then 1.35 - (t - 0.12) / 0.1 * 0.35
+						else 1
+				end
+				w.label.TextTransparency = math.max(0, (t - 0.7) / 0.3)
+				local st = w.label:FindFirstChildOfClass("UIStroke")
+				if st then
+					st.Transparency = w.label.TextTransparency
+				end
+			end
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- compound effects
+local FIRE = rgb(255, 176, 60)
+local EMBER = rgb(255, 92, 30)
+local SOOT = rgb(74, 58, 70)
+local DUST = rgb(226, 180, 142)
+
+local function dust(pos: Vector3, n: number, power: number, size: number)
+	for i = 1, n do
+		local a = i / n * math.pi * 2 + math.random() * 0.8
+		bit("puff", pos + V(math.cos(a), 0.2, math.sin(a)) * size * 0.4, {
+			vel = V(math.cos(a) * power, 1.5 + math.random() * 2.5, math.sin(a) * power),
+			drag = 3.6,
+			size = size * (0.35 + math.random() * 0.3),
+			to = size * (0.8 + math.random() * 0.6),
+			c0 = DUST,
+			c1 = rgb(182, 128, 116),
+			life = 0.7 + math.random() * 0.4,
+			fade = 0.35,
+		})
+	end
+end
+
+local function shards(pos: Vector3, n: number, color: Color3, power: number, size: number)
+	for _ = 1, n do
+		bit("shard", pos + around(0.6), {
+			vel = around(power) + V(0, power * 0.8, 0),
+			grav = 92,
+			size = size * (0.5 + math.random() * 0.9),
+			c0 = color,
+			c1 = color:Lerp(SOOT, 0.35),
+			life = 0.9 + math.random() * 0.6,
+			fade = 0.75,
+			bounce = true,
+		})
+	end
+end
+
+local function impact(pos: Vector3, color: Color3, force: number)
+	glow(pos, color, 5 * force, 16 * force, math.floor(7 * force))
+	bit("star", pos, {
+		size = 2.2 * force,
+		to = 3.4 * force,
+		c0 = Color3.new(1, 1, 1):Lerp(color, 0.4),
+		c1 = color,
+		life = 0.12,
+		fade = 0.3,
+	})
+	bit("puff", pos + around(0.3), {
+		vel = V(0, 4, 0),
+		drag = 2,
+		size = 0.7 * force,
+		to = 1.7 * force,
+		c0 = FIRE,
+		c1 = SOOT,
+		life = 0.38,
+		fade = 0.3,
+	})
+end
+
+local function blast(pos: Vector3, radius: number)
+	local k = math.clamp(radius / 10, 0.6, 3)
+	glow(pos, FIRE, 14, radius * 4, 24)
+	bit(
+		"star",
+		pos,
+		{ size = radius * 0.9, to = radius * 1.8, c0 = Color3.new(1, 1, 0.9), c1 = FIRE, life = 0.16, fade = 0.4 }
 	)
+	bit("ring", V(pos.X, math.max(0.5, pos.Y - 1), pos.Z), {
+		size = radius * 0.6,
+		to = radius * 3,
+		stretch = V(1, 0.6, 1),
+		c0 = rgb(255, 226, 170),
+		c1 = EMBER,
+		life = 0.36,
+		fade = 0.5,
+		rot = CFrame.identity,
+		still = true,
+	})
+	for _ = 1, math.floor(7 * k) do
+		local d = around(1)
+		bit("puff", pos + d * radius * 0.2, {
+			vel = d * radius * 2.4 + V(0, radius * 0.7, 0),
+			drag = 4,
+			size = radius * 0.24,
+			to = radius * (0.45 + math.random() * 0.3),
+			c0 = if math.random() < 0.5 then rgb(255, 222, 120) else FIRE,
+			c1 = if math.random() < 0.4 then EMBER else SOOT,
+			life = 0.5 + math.random() * 0.4,
+			fade = 0.3,
+		})
+	end
+	for _ = 1, math.floor(3 * k) do
+		bit("puff", pos + around(radius * 0.2), {
+			vel = V(math.random() - 0.5, 1.2, math.random() - 0.5) * 9,
+			drag = 0.8,
+			size = radius * 0.3,
+			to = radius * 0.62,
+			c0 = SOOT,
+			c1 = rgb(128, 96, 104),
+			life = 1.3 + math.random() * 0.6,
+			fade = 0.4,
+			delay = 0.08,
+		})
+	end
+	Sfx.play("explosion", { at = pos, range = 420, pitch = math.clamp(1.25 - k * 0.14, 0.7, 1.2) })
+	local d = (eye() - pos).Magnitude
+	if d < 170 then
+		CameraDrive.shake((1 - d / 170) * math.min(1, 0.28 * k + 0.2))
+	end
+	Fx.Heat = math.min(1, Fx.Heat + 0.12)
+end
+
+local function zap(from: Vector3, to: Vector3)
+	local last = from
+	local n = 5
+	for i = 1, n do
+		local p = from:Lerp(to, i / n)
+		if i < n then
+			p += around(1.7)
+		end
+		streak(last, p, rgb(176, 120, 255), 0.85, 0.16)
+		last = p
+	end
+	impact(to, rgb(170, 120, 255), 0.8)
+	Sfx.play("arc", { at = from, range = 260 })
+end
+
+local LOOKS: { [string]: { color: Color3, width: number, life: number, sound: string, force: number } } = {
+	blaster = { color = rgb(255, 196, 70), width = 0.9, life = 0.1, sound = "blaster", force = 0.55 },
+	rail = { color = rgb(110, 226, 255), width = 1.7, life = 0.34, sound = "rail", force = 1.3 },
+	boss_cannon = { color = rgb(255, 110, 50), width = 3, life = 0.3, sound = "rail", force = 1.5 },
+}
+
+local function own(id: any): boolean
+	local r = Rig.get(id)
+	return r ~= nil and r.side == "own"
+end
+
+local function tracer(item: { any })
+	local origin, hit = item[2] :: Vector3, item[3] :: Vector3
+	local id, key, weapon = item[6], item[7], item[8]
+	local look = LOOKS[if type(weapon) == "string" then weapon else "blaster"] or LOOKS.blaster
+	local from = origin
+	if type(id) == "number" and type(key) == "number" then
+		from = Rig.muzzle(id, key, 0.42) or origin
+		Rig.fired(id, key, hit, look.force)
+		if Fx.OnShot then
+			Fx.OnShot(id, if type(weapon) == "string" then weapon else "blaster")
+		end
+	end
+	local mine = own(id)
+	local color = look.color
+	local r = Rig.get(id)
+	if r and r.side == "foe" and weapon ~= "rail" then
+		color = rgb(255, 96, 60)
+	end
+	streak(from, hit, color, look.width, look.life)
+	local dir = (hit - from)
+	if dir.Magnitude > 1 then
+		dir = dir.Unit
+		local flash = 0.8 + look.force
+		bit(
+			"star",
+			from + dir * 0.6,
+			{ size = flash * 1.3, to = flash * 2, c0 = rgb(255, 244, 210), c1 = color, life = 0.08, fade = 0.4 }
+		)
+		glow(from, color, 5, 14)
+		if weapon == "rail" or weapon == "boss_cannon" then
+			local len = (hit - from).Magnitude
+			for i = 1, math.min(10, math.floor(len / 9)) do
+				bit("puff", from + dir * (i * 9), {
+					vel = around(2.5),
+					size = 0.8,
+					to = 1.6,
+					c0 = color,
+					c1 = rgb(196, 206, 232),
+					life = 0.5 + i * 0.02,
+					fade = 0.25,
+				})
+			end
+			if mine then
+				CameraDrive.nudge(-dir * 1.3)
+			end
+		end
+	end
+	impact(hit, color, if weapon == "rail" then 1.4 else 0.75)
+	Sfx.play(look.sound, { at = from, range = 380, vol = if mine then 1 else 0.6 })
+	Sfx.play("ping", { at = hit, range = 180 })
+	if mine then
+		CameraDrive.shake(0.05 * look.force)
+	end
+	Fx.Heat = math.min(1, Fx.Heat + 0.03)
+end
+
+local function lob(item: { any })
+	local origin, target = item[2] :: Vector3, item[3] :: Vector3
+	local flight = math.max(0.2, if type(item[4]) == "number" then item[4] else 0.8)
+	local from = origin
+	if type(item[5]) == "number" and type(item[6]) == "number" then
+		from = Rig.muzzle(item[5], item[6], 0.42) or origin
+		Rig.fired(item[5], item[6], from + (target - from) * 0.3 + V(0, 26, 0), 1.2)
+		if Fx.OnShot then
+			Fx.OnShot(item[5], "mortar")
+		end
+	end
+	Sfx.play("mortar", { at = from, range = 340 })
+	bit("star", from, { size = 2.6, to = 4, c0 = rgb(255, 244, 210), c1 = FIRE, life = 0.1, fade = 0.4 })
+	dust(from, 4, 6, 1.6)
+	-- where it will land
+	bit("ring", V(target.X, 0.5, target.Z), {
+		size = 14,
+		to = 3,
+		stretch = V(1, 0.4, 1),
+		c0 = rgb(255, 170, 40),
+		c1 = rgb(255, 60, 30),
+		life = flight,
+		fade = 0.95,
+		rot = CFrame.identity,
+		still = true,
+		ease = 1,
+	})
+	local shell = take("slug")
+	if shell == nil then
+		return
+	end
+	shell.Color = rgb(255, 190, 80)
+	shell.Size = V(1.3, 1.3, 2.6)
+	local peak = math.clamp((target - from).Magnitude * 0.28, 12, 48)
 	local start = os.clock()
-	local dur = math.max(0.2, flight)
-	local peak = math.clamp((toPos - fromPos).Magnitude * 0.28, 12, 48)
+	local puffAt = 0
+	local last = from
 	local conn: RBXScriptConnection? = nil
 	conn = RunService.RenderStepped:Connect(function()
-		local t = math.clamp((os.clock() - start) / dur, 0, 1)
-		local p = fromPos:Lerp(toPos, t) + Vector3.new(0, 4 * peak * t * (1 - t), 0)
-		shell.CFrame = CFrame.new(p)
+		local t = math.clamp((os.clock() - start) / flight, 0, 1)
+		local p = from:Lerp(target, t) + V(0, 4 * peak * t * (1 - t), 0)
+		if (p - last).Magnitude > 0.01 then
+			shell.CFrame = CFrame.lookAt(p, p + (p - last))
+		end
+		last = p
+		if os.clock() > puffAt then
+			puffAt = os.clock() + 0.045
+			bit("puff", p, { vel = around(1), size = 1.3, to = 0.6, c0 = FIRE, c1 = SOOT, life = 0.45, fade = 0.3 })
+		end
 		if t >= 1 then
 			if conn then
 				conn:Disconnect()
 			end
-			shell:Destroy()
+			shell.CFrame = FAR
+			local list = pool.slug or {}
+			pool.slug = list
+			table.insert(list, shell)
 		end
 	end)
 end
 
-local function zapArc(fromPos: Vector3, toPos: Vector3)
-	local mid = fromPos:Lerp(toPos, 0.5) + Vector3.new(math.random(-2, 2), math.random(-1, 2), math.random(-2, 2))
-	tracer(fromPos, mid, Color3.fromRGB(200, 120, 255), 0.45)
-	tracer(mid, toPos, Color3.fromRGB(220, 160, 255), 0.45)
+-- ---------------------------------------------------------------- danger marks on the ground
+local markImage: Content? = nil
+local function telegraph(kind: string, a: Vector3, b: any, windup: number)
+	local dur = math.max(0.4, windup)
+	local p = Scene.anchor(CFrame.new(a.X, 0.35, a.Z), folder, V(1, 0.1, 1))
+	local size = V(1, 0.1, 1)
+	if kind == "ring" and type(b) == "number" then
+		size = V(b * 2, 0.1, b * 2)
+	elseif typeof(b) == "Vector3" then
+		local flat = V(b.X, 0.35, b.Z)
+		local start = V(a.X, 0.35, a.Z)
+		size = V(9, 0.1, math.max(4, (flat - start).Magnitude))
+		p.CFrame = CFrame.lookAt(start:Lerp(flat, 0.5), flat)
+	end
+	p.Size = size
+	local layers: { Decal } = {}
+	for i = 1, 2 do
+		local d = Instance.new("Decal")
+		d.Face = Enum.NormalId.Top
+		d.Color3 = if i == 1 then rgb(255, 70, 30) else rgb(255, 210, 60)
+		d.Transparency = if i == 1 then 0.25 else 1
+		if markImage then
+			(d :: any).ColorMapContent = markImage
+		end
+		d.Parent = p
+		table.insert(layers, d)
+	end
+	Sfx.play("alarm", { at = a, range = 300 })
+	local start = os.clock()
+	local conn: RBXScriptConnection? = nil
+	conn = RunService.RenderStepped:Connect(function()
+		local t = (os.clock() - start) / dur
+		if t >= 1 then
+			if conn then
+				conn:Disconnect()
+			end
+			p:Destroy()
+			return
+		end
+		local pulse = math.abs(math.sin(t * t * 26))
+		layers[1].Transparency = 0.45 - t * 0.35
+		layers[2].Transparency = 1 - pulse * t * 0.8
+	end)
 end
 
-local function boom(pos: Vector3, radius: number)
-	local sphere = makeFxPart(
-		Vector3.new(2, 2, 2),
-		CFrame.new(pos),
-		Color3.fromRGB(255, 140, 45),
-		Enum.Material.Neon,
-		Enum.PartType.Ball
-	)
-	sphere.Transparency = 0.2
-	local endSize = Vector3.new(radius * 2, radius * 2, radius * 2)
-	TweenService:Create(
-		sphere,
-		TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = endSize, Transparency = 1 }
-	):Play()
-	Debris:AddItem(sphere, 0.36)
-	local cam = workspace.CurrentCamera
-	if cam and onShake then
-		local dist = (cam.CFrame.Position - pos).Magnitude
-		if dist < 160 then
-			onShake(math.clamp((1 - dist / 160) * (radius * 0.08), 0.2, 2.2))
+-- ---------------------------------------------------------------- events
+local TINTS: { [string]: Color3 } = { foe = rgb(226, 48, 40), ally = rgb(44, 104, 224) }
+
+local function isV(v: any): boolean
+	return typeof(v) == "Vector3"
+end
+
+local handlers: { [string]: (item: { any }) -> () } = {}
+function handlers.tr(i)
+	if isV(i[2]) and isV(i[3]) then
+		tracer(i)
+	end
+end
+function handlers.lob(i)
+	if isV(i[2]) and isV(i[3]) then
+		lob(i)
+	end
+end
+function handlers.zap(i)
+	if isV(i[2]) and isV(i[3]) then
+		local from = i[2] :: Vector3
+		if type(i[4]) == "number" and type(i[5]) == "number" then
+			from = Rig.muzzle(i[4], i[5], 0.4) or from
+			Rig.fired(i[4], i[5], i[3], 0.3)
+			if Fx.OnShot then
+				Fx.OnShot(i[4], "arc")
+			end
+		end
+		zap(from, i[3] :: Vector3)
+	end
+end
+function handlers.boom(i)
+	if isV(i[2]) then
+		blast(i[2] :: Vector3, if type(i[3]) == "number" then i[3] else 10)
+	end
+end
+function handlers.pop(i)
+	if isV(i[2]) then
+		local cell = if type(i[4]) == "number" then i[4] else 2
+		local color = if typeof(i[3]) == "Color3" then i[3] :: Color3 else Art.Yellow
+		shards(i[2] :: Vector3, if cell > 3 then 7 else 4, color, 16, cell * 0.55)
+		impact(i[2] :: Vector3, FIRE, 1)
+		Sfx.play("break", { at = i[2] :: Vector3, range = 220 })
+	end
+end
+function handlers.spark(i)
+	if isV(i[2]) then
+		glow(i[2] :: Vector3, FIRE, 3, 10, 6)
+	end
+end
+function handlers.shed(i)
+	if isV(i[2]) and type(i[3]) == "number" and i[3] >= 2 then
+		local pos = i[2] :: Vector3
+		local rig = if type(i[4]) == "number" then Rig.get(i[4]) else nil
+		local tint = if rig then rig.scheme.main else TINTS.foe
+		glow(pos, rgb(255, 210, 120), 16, 44, 34)
+		bit("star", pos, { size = 4, to = 8, c0 = Color3.new(1, 1, 1), c1 = FIRE, life = 0.16, fade = 0.35 })
+		bit(
+			"ring",
+			pos,
+			{ size = 3, to = 22, c0 = rgb(255, 240, 200), c1 = FIRE, life = 0.3, fade = 0.4, still = true }
+		)
+		shards(pos, 9, tint, 26, 1.1)
+		dust(pos, 5, 8, 2)
+		Sfx.play("shear", { at = pos, range = 380 })
+		if rig then
+			Rig.hurt(rig.id, 1)
+		end
+		local d = (eye() - pos).Magnitude
+		if d < 140 then
+			CameraDrive.shake(0.35 * (1 - d / 140))
+		end
+		Fx.Heat = math.min(1, Fx.Heat + 0.2)
+	end
+end
+function handlers.dash(i)
+	if isV(i[2]) then
+		local pos = i[2] :: Vector3
+		dust(V(pos.X, math.max(0.5, pos.Y - 7), pos.Z), 9, 22, 3.4)
+		for k = 1, 5 do
+			bit("puff", pos + around(1), {
+				vel = around(6),
+				drag = 3,
+				size = 1.6,
+				to = 2.6,
+				c0 = rgb(150, 236, 255),
+				c1 = rgb(220, 224, 240),
+				life = 0.3 + k * 0.05,
+				fade = 0.3,
+			})
+		end
+		glow(pos, rgb(120, 230, 255), 8, 24)
+		Sfx.play("dash", { at = pos, range = 260 })
+		if own(i[3]) then
+			Motion.kickFov(9)
+			CameraDrive.shake(0.12)
 		end
 	end
 end
-
-local function popBlock(pos: Vector3, color: Color3, cell: number)
-	local ring =
-		makeFxPart(Vector3.new(cell, cell, cell), CFrame.new(pos), color, Enum.Material.Neon, Enum.PartType.Ball)
-	ring.Transparency = 0.25
-	TweenService:Create(
-		ring,
-		TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(cell * 3, cell * 3, cell * 3), Transparency = 1 }
-	):Play()
-	Debris:AddItem(ring, 0.25)
-end
-
-local function spark(pos: Vector3)
-	local p = makeFxPart(Vector3.new(0.6, 0.6, 0.6), CFrame.new(pos), Color3.fromRGB(255, 220, 120), Enum.Material.Neon)
-	TweenService:Create(p, TweenInfo.new(0.15), { Transparency = 1, Size = Vector3.new(1.5, 1.5, 1.5) }):Play()
-	Debris:AddItem(p, 0.18)
-end
-
-local function floatingCallout(pos: Vector3, text: string, color: Color3, big: boolean)
-	local anchor = makeFxPart(Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos), color)
-	anchor.Transparency = 1
-	local bb = Instance.new("BillboardGui")
-	bb.Size = if big then UDim2.fromOffset(180, 46) else UDim2.fromOffset(96, 30)
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = 320
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.fromScale(1, 1)
-	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.GothamBlack
-	lbl.TextScaled = true
-	lbl.TextColor3 = color
-	lbl.TextStrokeTransparency = 0.2
-	lbl.Text = text
-	lbl.Parent = bb
-	bb.Parent = anchor
-	TweenService:Create(
-		anchor,
-		TweenInfo.new(if big then 1.0 else 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ CFrame = CFrame.new(pos + Vector3.new(0, if big then 8 else 4, 0)) }
-	):Play()
-	TweenService
-		:Create(lbl, TweenInfo.new(if big then 1.0 else 0.6), { TextTransparency = 1, TextStrokeTransparency = 1 })
-		:Play()
-	Debris:AddItem(anchor, if big then 1.05 else 0.65)
-end
-
-local function telegraph(kind: string, a: Vector3, b: any, windup: number)
-	local dur = math.max(0.4, windup)
-	if kind == "ring" and type(b) == "number" then
-		local r = b :: number
-		local disk = makeFxPart(
-			Vector3.new(0.4, r * 2, r * 2),
-			CFrame.new(a + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-			Color3.fromRGB(255, 50, 40),
-			Enum.Material.Neon,
-			Enum.PartType.Cylinder
-		)
-		disk.Transparency = 0.65
-		TweenService:Create(
-			disk,
-			TweenInfo.new(dur, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
-			{ Transparency = 0.2, Color = Color3.fromRGB(255, 190, 50) }
-		):Play()
-		Debris:AddItem(disk, dur + 0.05)
-	elseif kind == "beam" and typeof(b) == "Vector3" then
-		local toPos = b :: Vector3
-		local diff = toPos - a
-		local len = math.max(1, diff.Magnitude)
-		local line = makeFxPart(
-			Vector3.new(1.1, 1.1, len),
-			CFrame.lookAt(a + diff * 0.5, toPos),
-			Color3.fromRGB(255, 40, 40),
-			Enum.Material.Neon
-		)
-		line.Transparency = 0.55
-		TweenService:Create(
-			line,
-			TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{ Transparency = 0.1, Size = Vector3.new(3.2, 3.2, len) }
-		):Play()
-		Debris:AddItem(line, dur + 0.05)
+function handlers.magnet(i)
+	if type(i[2]) == "number" and isV(i[3]) then
+		local rig = Rig.get(i[2])
+		local pos = i[3] :: Vector3
+		Sfx.play("magnet", { at = pos, range = 260 })
+		if rig then
+			for k = 0, 5 do
+				task.delay(k * 0.05, function()
+					local h = rig.hand.Position
+					streak(h, pos:Lerp(h, k / 6) + around(1), rgb(255, 70, 60), 0.9, 0.12)
+					streak(h, pos:Lerp(h, k / 6) + around(1), rgb(110, 230, 255), 0.6, 0.1)
+				end)
+			end
+			task.delay(0.34, function()
+				local h = rig.hand.Position
+				impact(h, rgb(255, 210, 120), 1.6)
+				if rig.side == "own" then
+					CameraDrive.shake(0.3)
+					Motion.kickFov(5)
+				end
+			end)
+			if rig.side == "own" and Fx.OnClub then
+				Fx.OnClub("grab", pos)
+			end
+		end
 	end
 end
-
-local function flashHurt()
-	local hf = hurtFrame
-	if hf == nil then
-		return
+function handlers.clubhit(i)
+	if isV(i[2]) then
+		local pos = i[2] :: Vector3
+		blast(pos, 7)
+		shards(pos, 10, rgb(210, 210, 220), 32, 1.2)
+		bit(
+			"ring",
+			pos,
+			{ size = 4, to = 34, c0 = Color3.new(1, 1, 1), c1 = Art.Yellow, life = 0.3, fade = 0.4, still = true }
+		)
+		Sfx.play("clubhit", { at = pos, range = 400 })
+		if own(i[3]) then
+			CameraDrive.shake(0.9)
+			Motion.kickFov(-8)
+			if Fx.OnClub then
+				Fx.OnClub("hit", pos)
+			end
+		end
 	end
-	hf.BackgroundTransparency = 0.78
-	TweenService:Create(hf, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		BackgroundTransparency = 1,
-	}):Play()
-	if onShake then
-		onShake(0.45)
+end
+function handlers.clubbreak(i)
+	if isV(i[2]) then
+		shards(i[2] :: Vector3, 14, rgb(200, 60, 50), 24, 1.2)
+		dust(i[2] :: Vector3, 5, 8, 2.4)
+		Sfx.play("break", { at = i[2] :: Vector3, range = 220 })
+	end
+end
+function handlers.hm(i)
+	if isV(i[2]) and type(i[3]) == "number" then
+		local broke = i[4] == true
+		say(i[2] :: Vector3, tostring(math.floor(i[3] + 0.5)), if broke then Art.Yellow else Art.White, false)
+		Sfx.play("hitmark")
+		if type(i[5]) == "number" then
+			Rig.hurt(i[5], if broke then 0.6 else 0.25)
+		end
+		if Fx.OnHit then
+			Fx.OnHit(i[3], broke, i[2] :: Vector3, if type(i[5]) == "number" then i[5] else 0)
+		end
+	end
+end
+function handlers.shear(i)
+	if isV(i[2]) and type(i[3]) == "number" then
+		Motion.kickFov(-5)
+		CameraDrive.shake(0.4)
+		if Fx.OnShear then
+			Fx.OnShear(i[2] :: Vector3, i[3], if type(i[4]) == "number" then i[4] else 0)
+		end
+	end
+end
+function handlers.hurt(i)
+	Sfx.play("hurt")
+	local amount = if type(i[3]) == "number" then i[3] else 10
+	CameraDrive.shake(math.clamp(amount / 90, 0.12, 0.5))
+	if Fx.OnHurt then
+		Fx.OnHurt(if isV(i[2]) then i[2] :: Vector3 else nil, amount)
+	end
+	Fx.Heat = math.min(1, Fx.Heat + 0.08)
+end
+function handlers.telegraph(i)
+	if type(i[2]) == "string" and isV(i[3]) then
+		telegraph(i[2], i[3] :: Vector3, i[4], if type(i[5]) == "number" then i[5] else 1.4)
 	end
 end
 
@@ -233,62 +880,136 @@ function Fx.handleBatch(batch: any)
 	if type(batch) ~= "table" then
 		return
 	end
-	for _, item in batch :: { { any } } do
+	for _, item in batch :: { any } do
 		if type(item) == "table" then
-			local kind = item[1]
-			if kind == "tr" and typeof(item[2]) == "Vector3" and typeof(item[3]) == "Vector3" then
-				local col = if typeof(item[4]) == "Color3" then item[4] :: Color3 else UiKit.Colors.Amber
-				local w = if type(item[5]) == "number" then item[5] :: number else 0.3
-				tracer(item[2] :: Vector3, item[3] :: Vector3, col, w)
-			elseif kind == "lob" and typeof(item[2]) == "Vector3" and typeof(item[3]) == "Vector3" then
-				lobShell(item[2] :: Vector3, item[3] :: Vector3, if type(item[4]) == "number" then item[4] else 0.8)
-			elseif kind == "zap" and typeof(item[2]) == "Vector3" and typeof(item[3]) == "Vector3" then
-				zapArc(item[2] :: Vector3, item[3] :: Vector3)
-			elseif kind == "boom" and typeof(item[2]) == "Vector3" then
-				boom(item[2] :: Vector3, if type(item[3]) == "number" then item[3] else 10)
-			elseif kind == "pop" and typeof(item[2]) == "Vector3" then
-				local col = if typeof(item[3]) == "Color3" then item[3] :: Color3 else UiKit.Colors.Amber
-				local cell = if type(item[4]) == "number" then item[4] :: number else 2
-				popBlock(item[2] :: Vector3, col, cell)
-			elseif kind == "spark" and typeof(item[2]) == "Vector3" then
-				spark(item[2] :: Vector3)
-			elseif kind == "shed" and typeof(item[2]) == "Vector3" and type(item[3]) == "number" then
-				local n = item[3] :: number
-				if n >= 2 then
-					floatingCallout(item[2] :: Vector3, `SHEARED x{n}!`, UiKit.Colors.Gold, true)
-					local shake = onShake
-					if shake then
-						shake(0.65)
-					end
-				end
-			elseif kind == "hm" and typeof(item[2]) == "Vector3" and type(item[3]) == "number" then
-				local broke = item[4] == true
-				floatingCallout(
-					item[2] :: Vector3,
-					tostring(item[3]),
-					if broke then UiKit.Colors.Gold else UiKit.Colors.Text,
-					broke
-				)
-				local hm = onHitmarker
-				if hm then
-					hm(broke)
-				end
-				local shake = onShake
-				if shake then
-					shake(if broke then 0.35 else 0.14)
-				end
-			elseif kind == "hurt" then
-				flashHurt()
-			elseif kind == "telegraph" and type(item[2]) == "string" and typeof(item[3]) == "Vector3" then
-				telegraph(
-					item[2] :: string,
-					item[3] :: Vector3,
-					item[4],
-					if type(item[5]) == "number" then item[5] else 1.4
-				)
+			local h = handlers[tostring(item[1])]
+			if h then
+				h(item :: { any })
 			end
 		end
 	end
+end
+
+Fx.dust = dust
+Fx.shards = shards
+Fx.say = say
+
+function Fx.init()
+	folder.Parent = workspace
+	hub = Scene.anchor(CFrame.identity, folder)
+	for _ = 1, 10 do
+		local p = Scene.anchor(FAR, folder)
+		local light = Instance.new("PointLight")
+		light.Brightness = 0
+		light.Shadows = false
+		light.Parent = p
+		local e = Scene.emitter(p, {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Rate = 0,
+			Lifetime = NumberRange.new(0.25, 0.6),
+			Speed = NumberRange.new(18, 46),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = V(0, -70, 0),
+			Drag = 1.5,
+			Size = NumberSequence.new(0.8, 0.05),
+			LightEmission = 1,
+			LightInfluence = 0,
+			Color = ColorSequence.new(rgb(255, 238, 190), rgb(255, 120, 30)),
+		})
+		table.insert(lamps, { part = p, light = light, sparks = e, left = 0, power = 0 })
+	end
+	for _ = 1, 14 do
+		local p = Scene.anchor(FAR, folder)
+		local g = Instance.new("BillboardGui")
+		g.AlwaysOnTop = true
+		g.MaxDistance = 400
+		g.Size = UDim2.fromOffset(260, 70)
+		g.Enabled = false
+		g.ResetOnSpawn = false
+		g.Parent = p
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.FontFace = Art.DisplayItalic
+		t.Text = ""
+		t.Parent = g
+		Instance.new("UIScale").Parent = t
+		local st = Instance.new("UIStroke")
+		st.Thickness = 3
+		st.Color = Art.Black
+		st.Parent = t
+		table.insert(words, { gui = g, label = t, part = p, age = 0, life = 1, pos = Vector3.zero, big = false })
+	end
+	task.spawn(function()
+		buildTemplates()
+		-- Hatched danger tile: bold border, diagonal bars, clear middle.
+		markImage = Paint.image(128, 128, function(x: number, y: number): (number, number, number, number)
+			local u, v = math.abs(x / 128 - 0.5) * 2, math.abs(y / 128 - 0.5) * 2
+			local e = math.max(u, v)
+			local bars = (x + y) % 26 < 11
+			local a = if e > 0.93 then 1 elseif bars then 0.5 * e else 0.08
+			return 1, 1, 1, a
+		end)
+	end)
+	Rig.OnStomp = function(rig, pos: Vector3, force: number)
+		local d = (eye() - pos).Magnitude
+		if d > 190 then
+			return
+		end
+		dust(pos, if rig.side == "own" then 4 else 2, 6 + force * 4, 1.5)
+		Sfx.play("stomp", { at = pos, range = 170, vol = if rig.side == "own" then 0.55 else 0.4 })
+		if rig.side == "own" then
+			CameraDrive.shake(0.035 * force)
+		end
+	end
+	Rig.OnBare = function(pos: Vector3, tint: Color3, size: Vector3)
+		shards(pos, 4, tint, 15, size.X * 0.45)
+		glow(pos, FIRE, 5, 14, 8)
+		Sfx.play("break", { at = pos, range = 200 })
+	end
+	Rig.OnSwing = function(rig)
+		Sfx.play("swing", { at = rig.pos, range = 220 })
+	end
+	local smokeAt = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		dt = math.min(dt, 0.05)
+		stepBits(dt)
+		stepShots(dt)
+		stepWords(dt)
+		Fx.Heat = math.max(0, Fx.Heat - dt * 0.09)
+		for _, l in lamps do
+			if l.left > 0 then
+				l.left -= dt
+				l.light.Brightness = math.max(0, l.left / 0.16) * l.power
+			end
+		end
+		-- Hurt machines smoke and spit sparks.
+		local now = os.clock()
+		if now > smokeAt then
+			smokeAt = now + 0.13
+			local cam = eye()
+			for _, rig in Rig.All do
+				local hp = (rig.model:GetAttribute("Health") :: number?) or 1
+				if not rig.still and rig.model.Parent and hp < 0.62 and (rig.pos - cam).Magnitude < 170 then
+					if math.random() < 0.95 - hp then
+						bit("puff", rig.pos + V(0, 3, 0) + around(1.4), {
+							vel = V(math.random() * 3 - 1.5, 8, math.random() * 3 - 1.5) + rig.vel * 0.3,
+							drag = 0.7,
+							size = 0.8,
+							to = 2.6,
+							c0 = if hp < 0.42 and math.random() < 0.4 then EMBER else SOOT,
+							c1 = rgb(120, 92, 100),
+							life = 1.1,
+							fade = 0.35,
+						})
+					end
+					if math.random() < 0.12 then
+						glow(rig.pos + around(3), FIRE, 4, 12, 7)
+					end
+				end
+			end
+		end
+	end)
 end
 
 return Fx

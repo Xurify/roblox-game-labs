@@ -65,8 +65,21 @@ local function rng(): number
 end
 
 local function spawnSpot(arena: World.Arena, team: number): CFrame
+	-- The pad with the most room around it, so a squad never drops in on top of itself.
 	local list = arena.spawns[team] or arena.spawns[1]
-	return list[math.clamp(math.floor(rng() * #list) + 1, 1, #list)]
+	local best, room = list[1], -1
+	for _, cf in list do
+		local near = 60 + rng() * 6
+		for _, m in Mechs.byId do
+			if m.alive then
+				near = math.min(near, (m.root.Position - cf.Position).Magnitude)
+			end
+		end
+		if near > room then
+			best, room = cf, near
+		end
+	end
+	return best
 end
 
 local function spawnBotInMatch(match: Match, slot: BotSlot, now: number)

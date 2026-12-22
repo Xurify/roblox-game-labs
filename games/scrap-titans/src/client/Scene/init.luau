@@ -131,18 +131,18 @@ Scene.hill = hill
 
 local function groundColor(x: number, z: number): Color3
 	local n = math.noise(x * 0.02, z * 0.02, 1.7) + math.noise(x * 0.07, z * 0.07, 4.4) * 0.5
-	local c = rgb(186, 156, 138):Lerp(rgb(142, 118, 122), math.clamp(n + 0.45, 0, 1))
+	local c = rgb(255, 214, 176):Lerp(rgb(206, 160, 152), math.clamp(n + 0.45, 0, 1))
 	-- tyre tracks wander north to south
 	local lane = x + math.sin(z * 0.02) * 22 + math.sin(z * 0.05 + 1) * 5
 	for _, off in { -38, -9, 24, 61 } do
 		local d = math.abs(lane - off)
 		if d < 4 then
-			c = c:Lerp(rgb(104, 86, 98), 0.5 * (1 - d / 4))
+			c = c:Lerp(rgb(128, 98, 112), 0.7 * (1 - d / 4))
 		end
 	end
 	-- pale worn concrete in the middle, oil where machines stood
 	local r = math.sqrt(x * x + z * z)
-	c = c:Lerp(rgb(216, 190, 166), 0.4 * (1 - smooth(20, 100, r + n * 40)))
+	c = c:Lerp(rgb(255, 236, 205), 0.5 * (1 - smooth(20, 100, r + n * 40)))
 	if math.noise(x * 0.045 + 7, z * 0.045, 8.8) > 0.42 then
 		c = c:Lerp(rgb(84, 70, 84), 0.55)
 	end
@@ -225,7 +225,7 @@ local function buildTemplates()
 			b:sheet(380, 380, 76, 76, function(x: number, z: number): (number, Color3)
 				return math.noise(x * 0.05, z * 0.05, 2) * 0.12, groundColor(x, z)
 			end)
-			return b:build({ smooth = 60, material = Enum.Material.Ground })
+			return b:build({ smooth = 60, material = Enum.Material.Sand })
 		end,
 		hills = function()
 			local b = Mesh.new()
@@ -236,7 +236,7 @@ local function buildTemplates()
 					return -3, rgb(96, 68, 72)
 				end
 				local h = hill(x, z)
-				local c = groundColor(x, z):Lerp(rgb(126, 98, 112), smooth(4, 40, h))
+				local c = groundColor(x, z):Lerp(rgb(170, 122, 128), smooth(4, 40, h))
 				local k = math.floor((math.noise(x * 0.09, z * 0.09, 6) + 0.5) * 5) % 5 + 1
 				c = c:Lerp(spots[k], smooth(3, 20, h) * 0.45)
 				return h + (if h > 2 then math.noise(x * 0.12, z * 0.12, 5) * 9 else 0) - 0.15, c

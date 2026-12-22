@@ -81,6 +81,8 @@ local MAIN: { [string]: boolean } = {
 	fork = true,
 	hover = true,
 	booster = true,
+	thruster = true,
+	spine = true,
 }
 local DARKS: { [string]: boolean } = { frame = true, thigh = true, foot = true, belly = true, core = true }
 local SIDED: { [string]: boolean } = {
@@ -96,6 +98,8 @@ local SIDED: { [string]: boolean } = {
 	wheel = true,
 	fork = true,
 	booster = true,
+	thruster = true,
+	kidney = true,
 }
 Look.Sided = SIDED
 
@@ -190,8 +194,12 @@ function Look.pieces(blocks: { Block }, scheme: Scheme): { Piece }
 					name = "skirt"
 				end
 			elseif ax <= 1 and dz > 0 and not back then
-				if dy == 0 or dy == -1 then
-					name = "pack"
+				if dy == 0 and dz == 1 then
+					name = if ax == 0 then "spine" else "thruster"
+				elseif dy == -1 and dz == 1 then
+					name = if ax == 0 then "lumbar" else "kidney"
+				elseif dy == 0 or dy == -1 then
+					name = "rack"
 				elseif dy == -2 then
 					name, cf = "skirt", BACK
 				end
@@ -335,6 +343,8 @@ function Look.statue(blocks: { Block }, scheme: Scheme, pose: number?): Model
 			end
 			part.CFrame = cf * CFrame.new(((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * p.scale)
 			part.Anchored = true
+			part:SetAttribute("K", p.key)
+			part:SetAttribute("Glow", p.glow == true)
 			part.Parent = model
 		end
 	end

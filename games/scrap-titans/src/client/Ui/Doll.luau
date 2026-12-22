@@ -1,0 +1,184 @@
+--!strict
+-- The paper doll: a small 3D copy of a mech in bare grey plastic whose parts turn yellow, then red,
+-- then drop off as the real one is shot to bits. Also makes the painted portraits on cards.
+local RunService = game:GetService("RunService")
+
+local Art = require(script.Parent.Parent.Art)
+local Look = require(script.Parent.Parent.Mech.Look)
+local Rig = require(script.Parent.Parent.Mech.Rig)
+
+local Doll = {}
+local rgb = Color3.fromRGB
+
+export type Options = {
+	yaw: number?,
+	pitch: number?,
+	zoom: number?,
+	spin: number?,
+	ambient: Color3?,
+	light: Color3?,
+	dir: Vector3?,
+	size: UDim2?,
+	pos: UDim2?,
+	anchor: Vector2?,
+	z: number?,
+	pose: number?,
+	lift: number?, -- shifts the picture up by this share of the mech's height
+}
+
+local function stage(parent: Instance, o: Options): (ViewportFrame, WorldModel, Camera)
+	local v = Instance.new("ViewportFrame")
+	v.Name = "Doll"
+	v.BackgroundTransparency = 1
+	v.Size = o.size or UDim2.fromScale(1, 1)
+	v.Position = o.pos or UDim2.new()
+	v.AnchorPoint = o.anchor or Vector2.zero
+	v.ZIndex = o.z or 2
+	v.LightColor = o.light or rgb(255, 240, 220)
+	v.Ambient = o.ambient or rgb(132, 128, 158)
+	v.LightDirection = o.dir or Vector3.new(0.7, -1, 0.8)
+	local w = Instance.new("WorldModel")
+	w.Parent = v
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 20
+	cam.Parent = v
+	v.CurrentCamera = cam
+	v.Parent = parent
+	return v, w, cam
+end
+
+local function aim(cam: Camera, model: Model, o: Options, yaw: number)
+	local box, size = model:GetBoundingBox()
+	local far = math.max(size.Y, size.X * 0.9, size.Z * 0.7) / 2 / math.tan(math.rad(10)) / (o.zoom or 1) * 1.12
+	cam.CFrame = CFrame.new(box.Position - Vector3.new(0, size.Y * (o.lift or 0), 0))
+		* CFrame.Angles(0, math.rad(yaw), 0)
+		* CFrame.Angles(-math.rad(o.pitch or 8), 0, 0)
+		* CFrame.new(0, 0, far + size.Z / 2)
+end
+
+-- Fronts face -Z, so yaw 180 looks a mech in the eye.
+function Doll.portrait(parent: Instance, blocks: { Look.Block }, scheme: Look.Scheme, options: Options?): ViewportFrame
+	local o: Options = options or {}
+	local v, w, cam = stage(parent, o)
+	local model = Look.statue(blocks, scheme, o.pose)
+	model.Parent = w
+	local yaw = o.yaw or 205
+	aim(cam, model, o, yaw)
+	if o.spin then
+		local rate = o.spin
+		local c: RBXScriptConnection
+		c = RunService.RenderStepped:Connect(function(dt: number)
+			if not v:IsDescendantOf(game) then
+				c:Disconnect()
+			elseif v.AbsoluteSize.X > 0 then
+				yaw += rate * dt
+				aim(cam, model, o, yaw)
+			end
+		end)
+	end
+	return v
+end
+
+-- One block on its own: a weapon on the HUD, a part on the sprue.
+function Doll.part(parent: Instance, id: string, options: Options?, scheme: Look.Scheme?, mut: string?): ViewportFrame
+	local o: Options = options or {}
+	o.yaw = o.yaw or 235
+	o.pitch = o.pitch or 18
+	local v, w, cam = stage(parent, o)
+	local model =
+		Look.statue({ { x = 0, y = 0, z = 0, id = id, mut = mut } }, scheme or Look.scheme("Scrapper", "own"), 0.2)
+	model.Parent = w
+	if #model:GetChildren() > 0 then
+		local box, size = model:GetBoundingBox()
+		local far = size.Magnitude / 2 / math.sin(math.rad(10)) / (o.zoom or 1)
+		cam.CFrame = CFrame.new(box.Position)
+			* CFrame.Angles(0, math.rad(o.yaw :: number), 0)
+			* CFrame.Angles(-math.rad(o.pitch :: number), 0, 0)
+			* CFrame.new(0, 0, far)
+	end
+	return v
+end
+
+export type Live = {
+	view: ViewportFrame,
+	watch: (id: number?) -> (),
+	step: (aimPart: BasePart?) -> (),
+	id: () -> number?,
+}
+local PLASTIC = rgb(214, 214, 220)
+function Doll.live(parent: Instance, options: Options?): Live
+	local o: Options = options or {}
+	local v, w, cam = stage(parent, o)
+	local model: Model? = nil
+	local rig: Rig.Rig? = nil
+	local meshes: { { part: BasePart, src: BasePart, last: number, glow: boolean } } = {}
+	local flash: { [BasePart]: number } = {}
+	local function watch(id: number?)
+		local r = if id then Rig.get(id) else nil
+		if r == rig then
+			return
+		end
+		rig = r
+		if model then
+			model:Destroy()
+			model = nil
+		end
+		table.clear(meshes)
+		table.clear(flash)
+		if r == nil then
+			return
+		end
+		local m = Look.statue(r.blocks, r.scheme, 0.5)
+		for _, p in m:GetChildren() do
+			if p:IsA("BasePart") then
+				local k = p:GetAttribute("K") :: number
+				local glow = p:GetAttribute("Glow") == true
+				p.Material = Enum.Material.SmoothPlastic
+				table.insert(meshes, { part = p, src = r.parts[k], last = -1, glow = glow })
+			end
+		end
+		m.Parent = w
+		model = m
+		aim(cam, m, o, o.yaw or 205)
+	end
+	local function step(aimed: BasePart?)
+		local r = rig
+		if r == nil then
+			return
+		end
+		local now = os.clock()
+		for _, e in meshes do
+			local p = e.src
+			local there = p.Parent == r.model
+			local hp = if there then (p:GetAttribute("Hp") :: number?) or 1 else 0
+			if hp ~= e.last then
+				if e.last > 0 then
+					flash[p] = now + 0.35
+				end
+				e.last = hp
+			end
+			local color = if hp > 0.7
+				then PLASTIC
+				elseif hp > 0.35 then Art.Yellow
+				elseif hp > 0 then Art.Red
+				else rgb(20, 24, 40)
+			if (flash[p] or 0) > now then
+				color = if hp > 0 then Color3.new(1, 1, 1) else Art.Orange
+			elseif aimed == p and hp > 0 then
+				color = color:Lerp(Art.Cyan, 0.55 + math.sin(now * 14) * 0.3)
+			end
+			e.part.Color = color
+			e.part.Transparency = if hp > 0 or (flash[p] or 0) > now then 0 else 0.72
+		end
+	end
+	return {
+		view = v,
+		watch = watch,
+		step = step,
+		id = function(): number?
+			return if rig then rig.id else nil
+		end,
+	}
+end
+
+return Doll

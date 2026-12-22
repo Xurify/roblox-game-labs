@@ -16,6 +16,8 @@ export type Shell = {
 	rest: CFrame, -- from the core while attached, from the part once free
 	offset: CFrame,
 	free: boolean,
+	held: number?, -- 0 to 1 while the magnet pulls it into a fist
+	heldFrom: CFrame?,
 	kick: number,
 	bare: boolean,
 	pop: number,
@@ -58,6 +60,9 @@ export type Rig = {
 	spin: number,
 	flinch: number,
 	swing: number?, -- club swing clock
+	hand: CFrame, -- right fist, where a stolen limb is carried
+	blocks: { Look.Block }, -- as built, with the collider for each, so a paper doll can show what is gone
+	parts: { BasePart },
 	boss: boolean,
 	still: boolean,
 	name: string,
@@ -66,6 +71,7 @@ export type Rig = {
 local Rig = {}
 Rig.All = {} :: { [number]: Rig }
 Rig.OnStomp = nil :: ((rig: Rig, pos: Vector3, force: number) -> ())?
+Rig.OnSwing = nil :: ((rig: Rig) -> ())?
 Rig.OnBare = nil :: ((pos: Vector3, tint: Color3, size: Vector3) -> ())?
 
 local me = Players.LocalPlayer
@@ -236,6 +242,9 @@ local function build(model: Model, root: BasePart, id: number)
 		spin = 0,
 		flinch = 0,
 		swing = nil,
+		hand = root.CFrame,
+		blocks = blocks,
+		parts = parts,
 		boss = model:GetAttribute("Boss") == true,
 		still = still,
 		name = name,
@@ -310,6 +319,15 @@ local function build(model: Model, root: BasePart, id: number)
 		hl.Adornee = folder
 		hl.Parent = folder
 	end
+	model:GetAttributeChangedSignal("Swing"):Connect(function()
+		if model:GetAttribute("Swing") then
+			rig.swing = 0
+			local cb = Rig.OnSwing
+			if cb then
+				cb(rig)
+			end
+		end
+	end)
 	folder.Parent = bin
 	Rig.All[id] = rig
 end
@@ -363,6 +381,34 @@ function Rig.swing(id: number)
 	if rig then
 		rig.swing = 0
 	end
+end
+
+-- Broken pieces ride the server's debris, unless a magnet hand has claimed the limb they belong to.
+local function freeCf(s: Shell, dt: number): CFrame
+	local flat = s.part.CFrame * s.rest
+	local chunk = s.part.Parent
+	local by = if chunk then chunk:GetAttribute("HeldBy") else nil
+	if type(by) ~= "number" or chunk == nil or not chunk:IsA("Model") then
+		return flat
+	end
+	local holder = Rig.All[by]
+	if holder == nil then
+		return flat
+	end
+	local t = s.held
+	if t == nil then
+		t = 0
+		s.heldFrom = s.mesh.CFrame
+	end
+	t = math.min(1, (t :: number) + dt / 0.34)
+	s.held = t
+	local grip = holder.hand * CFrame.Angles(1.75, 0, 0) * CFrame.new(0, -1.6, 0)
+	local goal = grip * chunk:GetPivot():ToObjectSpace(flat)
+	if (t :: number) >= 1 then
+		return goal
+	end
+	local e = (t :: number) ^ 3
+	return (s.heldFrom or flat):Lerp(goal, e)
 end
 
 local function stepLegs(rig: Rig, hips: CFrame, dt: number, lite: boolean)
@@ -526,10 +572,14 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			* CFrame.new(4, 0, 0)
 		local head = torso
 			* CFrame.Angles(rig.aim * 0.35, math.sin(rig.phase * 0.31) * 0.22 * (if rig.aimHold > 0 then 0 else 1), 0)
+		if (rig.model:GetAttribute("Club") :: number?) ~= nil and rig.model.Parent then
+			armR *= CFrame.new(4, 0, 0) * CFrame.Angles(0.35, 0, 0) * CFrame.new(-4, 0, 0)
+		end
+		rig.hand = armR * CFrame.new(6, -3, -2.6)
 		for _, s in rig.shells do
 			if s.free then
 				table.insert(moveParts, s.mesh)
-				table.insert(moveTo, s.part.CFrame * s.rest)
+				table.insert(moveTo, freeCf(s, dt))
 			else
 				local g = s.piece.group
 				local cf: CFrame
@@ -564,7 +614,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 	else
 		for _, s in rig.shells do
 			table.insert(moveParts, s.mesh)
-			table.insert(moveTo, if s.free then s.part.CFrame * s.rest else s.part.CFrame * s.offset)
+			table.insert(moveTo, if s.free then freeCf(s, dt) else s.part.CFrame * s.offset)
 		end
 	end
 end

@@ -1,8 +1,10 @@
 --!strict
--- Client entry point: binds remotes, initializes FX, camera/controls, Garage builder,
--- HUD/modals and the Studio-only Tester Panel. Server stays strictly authoritative.
+-- Client entry point: dresses the world, opens the box, and routes server news to the right screen.
+-- The server stays authoritative; everything here sends intents.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 -- Wait for Shared and Remotes with timeouts before requiring modules (no infinite yields).
 ReplicatedStorage:WaitForChild("Shared", 10)
@@ -15,38 +17,115 @@ local syncRemote = Remotes:WaitForChild("Sync", 10) :: RemoteEvent
 local fxRemote = Remotes:WaitForChild("Fx", 10) :: RemoteEvent
 local noticeRemote = Remotes:WaitForChild("Notice", 10) :: RemoteEvent
 
+local Audio = require(script.Parent.Audio)
+local Box = require(script.Parent.Ui.Box)
 local CameraDrive = require(script.Parent.CameraDrive)
 local Fx = require(script.Parent.Fx)
-local GarageUI = require(script.Parent.GarageUI)
-local HudUI = require(script.Parent.HudUI)
+local Garage = require(script.Parent.Ui.Garage)
+local Hub = require(script.Parent.Ui.Hub)
+local Hud = require(script.Parent.Ui.Hud)
+local Menu = require(script.Parent.Ui.Menu)
+local News = require(script.Parent.Ui.News)
+local Pick = require(script.Parent.Ui.Pick)
+local Results = require(script.Parent.Ui.Results)
 local Rig = require(script.Parent.Mech.Rig)
 local Scene = require(script.Parent.Scene)
-local TesterUI = require(script.Parent.TesterUI)
+local Screen = require(script.Parent.Kit.Screen)
+local Tester = require(script.Parent.Ui.Tester)
+local Title = require(script.Parent.Ui.Title)
 
 local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui", 10) :: PlayerGui
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "ScrapTitansHUD"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = playerGui
 
 local function sendAction(action: string, payload: { [string]: any }?)
 	actionRemote:FireServer(action, payload)
 end
 
+Screen.hideCore()
+Screen.closeChat()
+Audio.music()
+Audio.intensity(0.2)
+Title.init()
+CameraDrive.cine(Title.view)
 task.spawn(Scene.start)
 task.spawn(Rig.start)
-Fx.init(gui, CameraDrive.shake, function() end)
+Fx.init()
 CameraDrive.init(driveRemote)
 CameraDrive.OnGrab = function()
 	sendAction("grab")
 end
-GarageUI.init(gui, sendAction)
-HudUI.init(gui, sendAction, TesterUI.toggle)
-TesterUI.init(gui, testerRemote)
+News.init()
+News.quiet(true)
+Hud.init()
+Hub.init(sendAction)
+Menu.init(sendAction)
+Garage.init(sendAction)
+Tester.init(testerRemote)
+
+local mode = "none"
+local pending: { [string]: any }? = nil
+local results: { [string]: any }? = nil
+local welcome: { [string]: any }? = nil
+local center = Vector3.zero
+
+-- A slow pass around the emptied arena while the results card is up.
+local function lap(t: number): (CFrame, number?)
+	local a = t * 0.05 + 0.6
+	return CFrame.lookAt(center + Vector3.new(math.sin(a) * 112, 34, math.cos(a) * 112), center + Vector3.new(0, 16, 0)),
+		58
+end
+
+local function enter(payload: { [string]: any })
+	local new = tostring(payload.mode or "hub")
+	local was = mode
+	mode = new
+	local mechId = if type(payload.mech) == "number" then payload.mech :: number else nil
+	local function swap()
+		if payload.mode ~= mode then
+			return
+		end
+		Menu.close(true)
+		if new ~= "results" then
+			Results.hide()
+		end
+		if new ~= "pick" then
+			Pick.hide()
+		end
+		CameraDrive.cine(nil)
+		CameraDrive.setMode(new, mechId)
+		player:SetAttribute("Team", payload.team)
+		if typeof(payload.at) == "Vector3" then
+			center = payload.at :: Vector3
+			Scene.setCenter(center)
+		end
+		Garage.show(new == "garage")
+		Hud.setMode(new)
+		Hub.setMech(mechId)
+		Hub.show(new == "hub")
+		Hub.purse(new == "hub" or new == "results" or new == "garage")
+		News.quiet(new == "match" or new == "raid" or new == "pick")
+		if new == "pick" then
+			Pick.show(function(id: string)
+				sendAction("pickStarter", { id = id })
+			end)
+		elseif new == "results" then
+			CameraDrive.cine(lap)
+			if results then
+				Results.show(results, sendAction)
+				results = nil
+			end
+		end
+		Audio.intensity(if new == "match" or new == "raid" then 0.55 elseif new == "results" then 0.3 else 0.2)
+		if new == "hub" and welcome then
+			News.welcome(welcome, sendAction)
+			welcome = nil
+		end
+	end
+	if was == new or was == "none" or new == "results" then
+		swap()
+	else
+		task.spawn(Title.wipe, swap)
+	end
+end
 
 fxRemote.OnClientEvent:Connect(function(batch: any)
 	Fx.handleBatch(batch)
@@ -54,7 +133,7 @@ end)
 
 noticeRemote.OnClientEvent:Connect(function(kind: any, text: any)
 	if type(kind) == "string" and type(text) == "string" then
-		HudUI.pushToast(kind, text)
+		News.push(kind, text)
 	end
 end)
 
@@ -64,38 +143,103 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 	end
 	local payload = data :: { [string]: any }
 	if topic == "mode" then
-		local mode = tostring(payload.mode or "hub")
-		local mechId = if type(payload.mech) == "number" then payload.mech :: number else nil
-		CameraDrive.setMode(mode, mechId)
-		player:SetAttribute("Team", payload.team)
-		if typeof(payload.at) == "Vector3" then
-			Scene.setCenter(payload.at :: Vector3)
+		if Title.Done then
+			enter(payload)
+		else
+			pending = payload
 		end
-		GarageUI.setVisible(mode == "garage")
-		HudUI.setMode(mode)
 	elseif topic == "profile" then
-		HudUI.updateProfile(payload)
-		GarageUI.updateProfile(payload)
-		TesterUI.updateProfile(payload)
+		Hub.updateProfile(payload)
+		Menu.updateProfile(payload)
+		Garage.updateProfile(payload)
+		Hud.setRookie(payload.rookie == true or (tonumber(payload.matches) or 0) < 2)
+		Tester.updateProfile(payload)
 	elseif topic == "builder" then
-		GarageUI.updateBuilder(payload)
+		Garage.update(payload)
 		if typeof(payload.padPos) == "Vector3" then
 			CameraDrive.setGarageFocus(payload.padPos :: Vector3)
 		end
 	elseif topic == "match" then
-		HudUI.updateMatch(payload)
+		Hud.updateMatch(payload)
 	elseif topic == "raid" then
-		HudUI.updateRaid(payload)
+		Hud.updateRaid(payload)
 	elseif topic == "telemetry" then
-		HudUI.updateTelemetry(payload)
+		Hud.updateTelemetry(payload)
 	elseif topic == "results" then
-		HudUI.showResults(payload)
+		if mode == "results" and Title.Done then
+			Results.show(payload, sendAction)
+		else
+			results = payload
+		end
 	elseif topic == "welcome" then
-		HudUI.showWelcome(payload)
+		if mode == "hub" and Title.Done then
+			News.welcome(payload, sendAction)
+		else
+			welcome = payload
+		end
+	end
+end)
+
+Hub.OnMenu = function()
+	if mode == "hub" then
+		Menu.toggle()
+	end
+end
+
+UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
+	if typed and io.KeyCode ~= Enum.KeyCode.Tab then
+		return
+	end
+	local k = io.KeyCode
+	if not Title.Done or UserInputService:GetFocusedTextBox() then
+		return
+	end
+	if k == Enum.KeyCode.Tab or k == Enum.KeyCode.ButtonSelect then
+		if mode == "hub" then
+			Menu.toggle()
+		end
+	elseif k == Enum.KeyCode.B or k == Enum.KeyCode.ButtonY then
+		if mode == "hub" or mode == "results" or mode == "garage" or mode == "range" then
+			sendAction("battle")
+		end
+	elseif k == Enum.KeyCode.G then
+		if mode == "hub" or mode == "results" or mode == "range" then
+			sendAction("garage")
+		end
+	elseif k == Enum.KeyCode.H then
+		if mode == "results" or mode == "garage" or mode == "range" then
+			sendAction("hub")
+		end
+	end
+end)
+
+-- The music leans in with the fight; the machine you fought in is remembered for the results card.
+local acc = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	acc += dt
+	if acc < 0.5 then
+		return
+	end
+	acc = 0
+	if mode == "match" or mode == "raid" then
+		Audio.intensity(math.clamp(0.42 + Fx.Heat * 0.58, 0, 1))
+		local m = CameraDrive.myMech()
+		Results.remember(if m then m:GetAttribute("Id") :: number? else nil)
 	end
 end)
 
 -- Ask server for an immediate snapshot in case client initialized after PlayerAdded.
 sendAction("requestSync", nil)
-
 print(string.format("[%s] client ready %s", Config.Title, Config.Build))
+
+task.spawn(function()
+	Box.preload()
+	Title.play(function()
+		local p = pending
+		pending = nil
+		News.quiet(false)
+		if p then
+			enter(p)
+		end
+	end)
+end)

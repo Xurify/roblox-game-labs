@@ -217,7 +217,7 @@ function Progression.profilePayload(player: Player, now: number): { [string]: an
 	local activeCpu = Blueprint.cpu(bp, getDefForBlueprint)
 	local activeTier = Matchmaking.tier(Config.Tiers, activeCpu)
 
-	local slots: { { index: number, name: string, cpu: number, blocks: number } } = {}
+	local slots: { { index: number, name: string, cpu: number, blocks: number, code: string } } = {}
 	for i = 1, prof.slots do
 		local code = prof.blueprints[i]
 		local name = prof.names[i] or ("Bay " .. tostring(i))
@@ -228,7 +228,7 @@ function Progression.profilePayload(player: Player, now: number): { [string]: an
 			cpu = Blueprint.cpu(decoded, getDefForBlueprint)
 			count = #decoded.blocks
 		end
-		table.insert(slots, { index = i, name = name, cpu = cpu, blocks = count })
+		table.insert(slots, { index = i, name = name, cpu = cpu, blocks = count, code = code or "" })
 	end
 
 	local unlocked: { [string]: { ok: boolean, reason: string } } = {}
@@ -250,6 +250,7 @@ function Progression.profilePayload(player: Player, now: number): { [string]: an
 			score: number,
 			rentals: number,
 			isMine: boolean,
+			code: string,
 		}
 	} =
 		{}
@@ -263,6 +264,7 @@ function Progression.profilePayload(player: Player, now: number): { [string]: an
 			score = math.floor(item.score * 100 + 0.5),
 			rentals = item.rentals,
 			isMine = item.authorId == player.UserId,
+			code = item.code,
 		})
 	end
 

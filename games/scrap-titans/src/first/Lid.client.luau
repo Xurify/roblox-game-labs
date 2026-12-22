@@ -1,0 +1,141 @@
+--!strict
+-- The box lid. Covers the window from the first frame until the yard is dressed; the title screen lifts it.
+local Players = game:GetService("Players")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+
+local Logo = require(script.Parent:WaitForChild("Logo", 10) :: ModuleScript) :: any
+local rgb = Color3.fromRGB
+local INK = rgb(27, 27, 32)
+
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+end)
+local gui = Instance.new("ScreenGui")
+gui.Name = "Lid"
+gui.IgnoreGuiInset = true
+gui.ScreenInsets = Enum.ScreenInsets.None
+gui.DisplayOrder = 90
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local function frame(parent: Instance, color: Color3, pos: UDim2, size: UDim2, z: number): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.Position = pos
+	f.Size = size
+	f.ZIndex = z
+	f.Parent = parent
+	return f
+end
+local function text(
+	parent: Instance,
+	s: string,
+	px: number,
+	color: Color3,
+	pos: UDim2,
+	size: UDim2,
+	face: string
+): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Text = s
+	t.TextSize = px
+	t.TextColor3 = color
+	t.FontFace = Font.new("rbxasset://fonts/families/" .. face .. ".json", Enum.FontWeight.Bold)
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.Position = pos
+	t.Size = size
+	t.ZIndex = 6
+	t.Parent = parent
+	return t
+end
+
+local lid = frame(gui, rgb(226, 59, 46), UDim2.new(), UDim2.fromScale(1, 1), 1)
+lid.Name = "Top"
+lid.ClipsDescendants = true
+-- diagonal printing: red field, cream and blue stripes, deep red corner
+local function stripe(x: number, w: number, color: Color3, z: number)
+	local f = frame(lid, color, UDim2.fromScale(x, 0.5), UDim2.fromScale(w, 2.6), z)
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Rotation = 24
+end
+stripe(1.02, 0.5, rgb(142, 31, 28), 1)
+stripe(0.745, 0.045, rgb(241, 237, 226), 2)
+stripe(0.69, 0.05, rgb(37, 87, 199), 2)
+stripe(0.02, 0.1, rgb(200, 44, 36), 1)
+
+local sheet = Instance.new("Frame")
+sheet.Name = "Sheet"
+sheet.BackgroundTransparency = 1
+sheet.AnchorPoint = Vector2.new(0.5, 0.5)
+sheet.Position = UDim2.fromScale(0.5, 0.5)
+sheet.Size = UDim2.fromOffset(1600, 900)
+sheet.ZIndex = 4
+sheet.Parent = lid
+local k = Instance.new("UIScale")
+k.Parent = sheet
+
+local mark = Logo.build(sheet)
+mark.root.Position = UDim2.fromOffset(800, 420)
+mark.root.ZIndex = 5
+
+local white = rgb(241, 237, 226)
+text(sheet, "FIGHTING MODEL SERIES", 30, white, UDim2.fromOffset(230, 96), UDim2.fromOffset(600, 40), "Michroma")
+text(sheet, "No. 01", 30, white, UDim2.fromOffset(1190, 96), UDim2.fromOffset(300, 40), "Michroma")
+text(
+	sheet,
+	"1/1 SCALE   SNAP FIT   NO GLUE NEEDED",
+	24,
+	white,
+	UDim2.fromOffset(230, 742),
+	UDim2.fromOffset(800, 40),
+	"RobotoMono"
+)
+
+-- parts come off the runner as loading goes on
+local cells: { Frame } = {}
+local rail = frame(sheet, white, UDim2.fromOffset(230, 812), UDim2.fromOffset(640, 8), 5)
+local rs = Instance.new("UIStroke")
+rs.Thickness = 3
+rs.Color = INK
+rs.Parent = rail
+for i = 1, 12 do
+	local c = frame(sheet, rgb(142, 31, 28), UDim2.fromOffset(232 + (i - 1) * 53.4, 796), UDim2.fromOffset(36, 40), 6)
+	local s = Instance.new("UIStroke")
+	s.Thickness = 4
+	s.Color = INK
+	s.Parent = c
+	local r = Instance.new("UICorner")
+	r.CornerRadius = UDim.new(0, if i % 3 == 0 then 20 else 7)
+	r.Parent = c
+	table.insert(cells, c)
+end
+local function fit()
+	local cam = workspace.CurrentCamera
+	local v = if cam then cam.ViewportSize else Vector2.new(1600, 900)
+	k.Scale = math.max(0.2, math.min(v.X / 1600, v.Y / 900))
+end
+fit()
+local pg = Players.LocalPlayer:WaitForChild("PlayerGui", 10)
+if pg then
+	gui.Parent = pg
+end
+ReplicatedFirst:RemoveDefaultLoadingScreen()
+
+local start = os.clock()
+while gui.Parent and not gui:GetAttribute("Lifted") do
+	fit()
+	local done = tonumber(gui:GetAttribute("Done")) or 0
+	local shown = math.max(done, math.min(0.55, (os.clock() - start) * 0.2))
+	for i, c in cells do
+		local on = i <= math.floor(shown * 12 + 0.001)
+		if on and not c:GetAttribute("On") then
+			c:SetAttribute("On", true)
+			c.BackgroundColor3 = rgb(255, 198, 26)
+		end
+	end
+	RunService.RenderStepped:Wait()
+end

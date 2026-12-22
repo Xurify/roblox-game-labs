@@ -237,6 +237,64 @@ S.flank = function(b: B) -- right abdomen
 	slab(b, V(1.2, 0.07, 0.05), at(-0.1, 0.1, -0.52) * rot(0, -0.35, 0), DARK)
 	drum(b, at(0.78, -0.35, 0.2) * XAX, 0.34, 0.4, DARK, 8)
 end
+-- The view the player lives with: a jump-pack with real depth instead of a wall of plates.
+S.spine = function(b: B) -- upper centre: exhaust stack and reactor drum
+	hull(b, at(0, 0, -1) * rot(0, pi, 0), { { 0, 2.04, 2.04 }, { 1.1, 1.9, 1.9 }, { 1.5, 1.5, 1.6 } }, MID, 7)
+	drum(b, at(0, 0.05, 0.62), 0.62, 2.1, W, 12)
+	for _, y in { -0.55, 0, 0.55 } do
+		drum(b, at(0, y + 0.05, 0.62), 0.69, 0.16, DARK, 12)
+	end
+	for _, s in { -1, 1 } do
+		b:tube(
+			{ V(s * 0.8, -0.9, 0.3), V(s * 0.95, 0.2, 0.66), V(s * 0.7, 1.25, 0.5), V(s * 0.7, 1.75, 0.8) },
+			0.2,
+			8,
+			DARK
+		)
+		drum(b, at(s * 0.7, 1.72, 0.78) * rot(0.45, 0, 0), 0.3, 0.42, W, 10, INK)
+	end
+	slab(b, V(0.5, 0.34, 0.08), at(0, 0.98, 1.0) * rot(-0.5, 0, 0), HAZ)
+end
+S.thruster = function(b: B) -- upper right: raked nacelle over a bell nozzle
+	hull(b, at(0, 0, -1) * rot(0, pi, 0), { { 0, 2.04, 2.04 }, { 1, 1.96, 1.96 } }, MID, 7)
+	hull(b, at(0.12, 1.15, 0.5) * rot(-pi / 2 + 0.2, 0, 0), {
+		{ 0, 1.1, 0.9 },
+		{ 0.5, 1.7, 1.6 },
+		{ 1.7, 1.8, 1.9, 0, -0.1 },
+		{ 2.5, 1.35, 1.4, 0, -0.1 },
+	}, W, 7)
+	b:lathe({
+		Vector2.new(0.46, 0),
+		Vector2.new(0.5, 0.3),
+		Vector2.new(0.78, 0.95),
+		Vector2.new(0.66, 0.95),
+		Vector2.new(0.36, 0.3),
+		Vector2.new(0, 0.3),
+	}, 12, at(0.12, -1.2, 0.95) * rot(pi - 0.4, 0, 0), { DARK, MID, DARK, INK, INK, INK })
+	slab(b, V(0.16, 1.5, 1.1), at(0.98, 0.62, 1.15) * rot(0.45, 0, -0.25), W, 0.4)
+	slab(b, V(0.9, 0.1, 0.06), at(0.1, 0.45, 1.56) * rot(0.2, 0, 0), DARK)
+	slab(b, V(0.9, 0.1, 0.06), at(0.1, 0.2, 1.6) * rot(0.2, 0, 0), DARK)
+end
+S.lumbar = function(b: B) -- lower centre: ribbed waist
+	hull(b, at(0, 0, -1) * rot(0, pi, 0), { { 0, 1.7, 2 }, { 1.3, 1.5, 1.9 } }, DARK, 7)
+	for i, y in { 0.66, 0.1, -0.46 } do
+		hull(b, at(0, y, 0) * rot(0, pi, 0), { { 0, 1.7, 0.46 }, { 0.6 - i * 0.08, 1.2, 0.34 } }, MID, 7)
+	end
+end
+S.kidney = function(b: B) -- lower right: tucked side plate with a cooling grille
+	hull(b, at(0, 0, -1) * rot(0, pi, 0), {
+		{ 0, 1.8, 1.9 },
+		{ 1, 1.8, 1.9, 0, 0 },
+		{ 1.6, 1.2, 1.3, -0.12, 0.14 },
+	}, W, 7)
+	vents(b, at(0.12, 0.14, 0.62) * rot(0, pi, 0), 0.8, 0.7, 3)
+end
+S.rack = function(b: B) -- armour carried further back on heavy builds
+	hull(b, at(0, 0, -1) * rot(0, pi, 0), { { 0, 1.96, 1.8 }, { 1.4, 1.9, 1.7 }, { 1.9, 1.5, 1.3 } }, W, 7)
+	drum(b, at(0, 0.98, 0) * XAX, 0.3, 1.5, DARK, 8)
+	slab(b, V(1.3, 0.14, 0.06), at(0, -0.3, 0.92), DARK)
+	slab(b, V(1.3, 0.14, 0.06), at(0, 0.1, 0.93), HAZ)
+end
 S.pack = function(b: B) -- back plates, centre of the backpack
 	hull(b, at(0, 0, -1) * rot(0, pi, 0), { { 0, 2.04, 2.04 }, { 1.2, 2, 2 }, { 2, 1.5, 1.6 } }, W, 7)
 	vents(b, at(0, 0.2, 1.02) * rot(0, pi, 0), 1.1, 0.8, 4)

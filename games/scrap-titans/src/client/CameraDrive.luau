@@ -366,10 +366,10 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	end
 	local boss = mode == "raid"
 	local rot = CFrame.fromOrientation(pitch, yaw, 0)
-	local pivot = core.Position + Vector3.new(0, 4.6, 0)
+	local pivot = core.Position + Vector3.new(0, 5.6, 0)
 	lastFocus = CFrame.new(pivot)
 	local back = dist + (if boss then 5 else 0)
-	local side = rot:VectorToWorldSpace(Vector3.new(4.2, 0, 0))
+	local side = rot:VectorToWorldSpace(Vector3.new(6.4, 0, 0))
 	local want = rot:VectorToWorldSpace(Vector3.new(0, 1.6, back)) + side
 	wallParams.FilterDescendantsInstances = { mine }
 	local map = workspace:FindFirstChild("Map")
