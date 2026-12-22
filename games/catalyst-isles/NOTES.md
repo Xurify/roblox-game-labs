@@ -34,5 +34,35 @@ Each `(reaction id, target)` pair fires at most once per resolution; only reacti
 follow-ups; reactions × targets is finite → the queue drains. Depth cap 6 and step cap 96
 are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 sequences.
 
-## Status
-Complete and verified. All 6 check.sh stages pass (format, lint, sourcemap, strict types, rojo build, 84/84 Lune tests). Ready for Studio playtesting via `build/catalyst-isles.rbxl`.
+## Art direction
+- **World:** porcelain islands over a bright sea. Everything is glazed ceramic, tile or gold. The landmark is the
+  gold and cobalt orrery on its dome; the white town with blue domes sits behind the arena.
+- **Palette:** porcelain `F6F1E6`, cobalt `1F4FA8`, sea `2CB5B8`, bougainvillea `E5438A`, gold `D9A441`, ink `14233F`.
+  Elements: fire `FF6A3D`, frost `8FE3FF`, storm `FFE066`, toxic `9BE04A`, wind `C7F5E3`, stone `C99A6B`.
+- **Type:** Balthazar for names and big numbers, Nunito for everything read quickly. Nothing under 18 px at 1080p,
+  main numbers 36 px and up.
+- **Interface:** two flasks joined by the reaction they make. Menus are one glazed slab with tiles slipped under its
+  edge. Results are porcelain slates. Being shattered is mended with gold.
+- **Motion:** things land, ring and settle. Titles are laid tile by tile. The curtain lifts only on a dressed island.
+- **Sound** (`src/client/Audio.luau`, built on `Kit/Sfx`): each element has its own body; every link of a chain climbs
+  one step of the scale; the end of a chain is a chord. One Spark holds its breath before the throw.
+
+## The two loops
+- **One Spark** (`Sim/Spark.luau`, `OneSpark.luau`): one throw, twelve urns, one court a day for everyone. The Sim plays
+  all 24 openings, so "beat 13 of 24" is a fact. Three counted tries, then practice.
+- **The isles:** burn the green urn, chain rivals off the cliff, bank at a shrine, read the slate, go again.
+
+## Decisions worth keeping
+- The first urns (the Kettle) ignore rivals until the newcomer has thrown. They stand 25 studs ahead of the landing.
+- `Modes.toWorld` repeats its teleport for a second: under load the engine can drop a fresh character on its default
+  spawn after ours.
+- Sea arches were tried twice and read as boulders. They are gone.
+- Notes that arrive while a menu is open sit in its header, never on its tabs.
+
+## Status / next
+Playable and checked by drivers on the hidden rig; see REPORT.md for measured numbers. Not checked yet, or weak:
+1. Hearing the mix. The rig counts sounds, it cannot judge them.
+2. The sounds for a voyage, raid result, mutation, forge and thunder have not been triggered by a driver.
+3. This build on a phone and with two players.
+4. At a ranked start the camera does not turn to the opponent.
+5. Arena columns and some paving are plainer than the town.

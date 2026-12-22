@@ -163,4 +163,16 @@ return function(t, _ctx)
 		t.eq(Progression.islandName(Config, 9), "Rift Isle 2", "rift naming")
 		t.near(Progression.damageMultiplier(Config, 50), 1.18, 1e-9, "mastery damage capped")
 	end)
+
+	t.test("the bank slate always names a higher mark", function()
+		t.eq(Progression.nextMark(0), 3)
+		t.eq(Progression.nextMark(3), 5)
+		t.eq(Progression.nextMark(5), 8)
+		t.eq(Progression.nextMark(11), 12)
+		t.eq(Progression.nextMark(16), 20)
+		for best = 0, 200 do
+			local m = Progression.nextMark(best)
+			t.ok(m > best and m - best <= 4, "next mark is ahead and close")
+		end
+	end)
 end
