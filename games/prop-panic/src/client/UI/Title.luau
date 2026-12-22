@@ -36,7 +36,7 @@ local function round(f: Frame, color: Color3)
 end
 
 -- Runs the opening. `ready` says when the hall is built; `done` runs as the curtains hand over to play.
-function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
+function Title.play(ready: () -> boolean, built: () -> boolean, behind: () -> CFrame?, done: () -> ())
 	Title.playing = true
 	local gui = Screen.layer("Title", 40, true)
 	local view = Screen.viewport()
@@ -210,7 +210,11 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 	end)
 	local open = os.clock()
 	skipped = false
-	while not skipped and os.clock() - open < 3.9 do
+	-- a slow device holds the title a little longer rather than show an unfinished room
+	while (not skipped and os.clock() - open < 3.9) or (not built() and os.clock() - open < 11) do
+		if skipped or os.clock() - open > 3.9 then
+			Mesh.slice = 0.03
+		end
 		task.wait()
 	end
 	tap:Disconnect()

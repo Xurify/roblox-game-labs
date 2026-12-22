@@ -10,6 +10,7 @@ local Rooms = require(script.Rooms)
 
 local House = {}
 House.ready = false
+House.built = Rooms.built
 
 function House.start()
 	Mood.start()
@@ -25,9 +26,9 @@ function House.start()
 			task.wait()
 		end
 		House.ready = true
+		task.spawn(Rooms.start) -- the walls first: the title waits for them
 		Collector.start()
 		Keys.start()
-		Rooms.start()
 	end)
 	task.spawn(function()
 		while true do

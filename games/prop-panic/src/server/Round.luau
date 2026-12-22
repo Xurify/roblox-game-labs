@@ -4,7 +4,6 @@
 -- role rotation, bot fill, modifiers, taunts and end-of-round payouts.
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Deps = require(script.Parent.Deps)
@@ -63,7 +62,6 @@ Round.forcedRole = {} :: { [Player]: string }
 local lastLightsOutHour: number? = nil
 local nextRadarAt = 0
 local radarWarned = false
-local lastKeyBroadcast = 0
 local lastSyncAt = 0
 local lastFeaturedWeek = -1
 local nextKeyId = 0
@@ -1157,11 +1155,5 @@ function Round.step(dt: number)
 		Round.sync()
 	end
 end
-
--- Expose server-time key positions for HUD indicators
-local function _unused()
-	return lastKeyBroadcast + ReplicatedStorage.Name:len()
-end
-local _ = _unused
 
 return Round

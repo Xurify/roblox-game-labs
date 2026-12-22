@@ -36,6 +36,24 @@ local PAPER: { [string]: { wall: Color3, trim: Color3, tile: number, floor: stri
 	Cellar = { wall = RGB(98, 90, 136), trim = RGB(140, 116, 130), tile = 10, floor = "CellarFloor", floorTile = 14 },
 }
 
+-- the title keeps the camera until the house has its walls, so nobody sees bare blocks
+local working = 0
+local begun = false
+function Rooms.built(): boolean
+	return begun and working == 0
+end
+
+local function dress(tag: string, fn: (inst: Instance, keep: Dress.Keep) -> ())
+	Dress.on(tag, function(inst, keep)
+		working += 1
+		local ok, err = pcall(fn, inst, keep)
+		working -= 1
+		if not ok then
+			warn("[Prop Panic] room " .. tag .. ": " .. tostring(err))
+		end
+	end)
+end
+
 local shapes: { [string]: MeshPart } = {}
 local pending: { [string]: boolean } = {}
 local function cached(key: string, make: () -> MeshPart?): MeshPart?
@@ -244,7 +262,7 @@ local function furnitureTags()
 			"Sacks",
 		}
 	do
-		Dress.on("PP_" .. name, function(inst, keep)
+		dress("PP_" .. name, function(inst, keep)
 			local p = inst :: Part
 			local template = Furniture.get(name, p.Size)
 			if not template then
@@ -295,15 +313,15 @@ local function furnitureTags()
 			end
 		end)
 	end
-	Dress.on("PP_TableLeg", Dress.hide)
-	Dress.on("PP_Rug", function(inst)
+	dress("PP_TableLeg", Dress.hide)
+	dress("PP_Rug", function(inst)
 		local p = inst :: Part
 		p.Color = RGB(200, 110, 116)
 		p.Material = FACE
 		Patterns.cover(p, Enum.NormalId.Top, "Rug", p.Size.X)
 	end)
-	Dress.on("PP_Bars", Dress.hide)
-	Dress.on("PP_Lid", function(inst, keep)
+	dress("PP_Bars", Dress.hide)
+	dress("PP_Lid", function(inst, keep)
 		local p = inst :: Part
 		Dress.hide(p)
 		place(cage(), CF(p.Position - V3(0, 9.4, 0)), keep, 1, nil, true)
@@ -316,7 +334,7 @@ function Rooms.start()
 	while #CollectionService:GetTagged("PP_RoomFloor") < 22 and waited < 8 do
 		waited += task.wait(0.1)
 	end
-	Dress.on("PP_RoomFloor", function(inst)
+	dress("PP_RoomFloor", function(inst)
 		local p = inst :: Part
 		local theme = tostring(p:GetAttribute("Theme"))
 		table.insert(floors, { theme = theme, night = p:GetAttribute("Night") == true, at = p.Position })
@@ -325,12 +343,12 @@ function Rooms.start()
 		p.Color = look.wall
 		Patterns.cover(p, Enum.NormalId.Top, look.floor, look.floorTile)
 	end)
-	Dress.on("PP_Floor", function(inst)
+	dress("PP_Floor", function(inst)
 		(inst :: Part).Color = RGB(120, 78, 72);
 		(inst :: Part).Material = FACE
 	end)
 	task.wait()
-	Dress.on("PP_Wall", function(inst, keep)
+	dress("PP_Wall", function(inst, keep)
 		local p = inst :: Part
 		p.Material = FACE
 		local len = p.Size.X
@@ -381,7 +399,7 @@ function Rooms.start()
 			end
 		end
 	end)
-	Dress.on("PP_Lintel", function(inst, keep)
+	dress("PP_Lintel", function(inst, keep)
 		local p = inst :: Part
 		p.Material = FACE
 		local trim = PAPER.Living.trim
@@ -409,14 +427,14 @@ function Rooms.start()
 		l.Parent = holder
 		keep(Lamps.add(l, at, false, 0.06))
 	end)
-	Dress.on("PP_Ceiling", function(inst)
+	dress("PP_Ceiling", function(inst)
 		local p = inst :: Part
 		p.Material = FACE
 		p.Color = RGB(150, 136, 196)
 		p.CastShadow = false
 		Patterns.cover(p, Enum.NormalId.Bottom, "Ceiling", 14)
 	end)
-	Dress.on("PP_CeilingLamp", function(inst, keep)
+	dress("PP_CeilingLamp", function(inst, keep)
 		local p = inst :: Part
 		Dress.hide(p)
 		local source = p:WaitForChild("PointLight", 5) :: PointLight?
@@ -454,6 +472,12 @@ function Rooms.start()
 		end
 	end)
 	furnitureTags()
+	begun = true
+	local t0 = os.clock()
+	while working > 0 and os.clock() - t0 < 60 do
+		task.wait(0.1)
+	end
+	folder:SetAttribute("BuiltIn", os.clock() - t0)
 end
 
 return Rooms

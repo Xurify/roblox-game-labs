@@ -332,26 +332,31 @@ Signs.show(false)
 
 local begun = false
 task.spawn(function()
-	Title.play(function()
-		return House.ready
-	end, function(): CFrame?
-		local root = rootPart()
-		if not root then
-			return nil
+	Title.play(
+		function()
+			return House.ready
+		end,
+		House.built,
+		function(): CFrame?
+			local root = rootPart()
+			if not root then
+				return nil
+			end
+			local flat = root.CFrame
+			return CFrame.lookAt(
+				flat.Position + flat.LookVector * -13 + Vector3.new(0, 5.6, 0),
+				flat.Position + flat.LookVector * 6 + Vector3.new(0, 3, 0)
+			)
+		end,
+		function()
+			begun = true
+			send("curtain")
+			Paint.budget = 0.005
+			task.delay(3, Panels.warm)
+			Hud.show(true)
+			Signs.show(true)
 		end
-		local flat = root.CFrame
-		return CFrame.lookAt(
-			flat.Position + flat.LookVector * -13 + Vector3.new(0, 5.6, 0),
-			flat.Position + flat.LookVector * 6 + Vector3.new(0, 3, 0)
-		)
-	end, function()
-		begun = true
-		send("curtain")
-		Paint.budget = 0.005
-		task.delay(3, Panels.warm)
-		Hud.show(true)
-		Signs.show(true)
-	end)
+	)
 end)
 
 -- the curtain and its letters get their first frames before the house starts building
