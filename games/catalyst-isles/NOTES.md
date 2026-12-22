@@ -63,6 +63,8 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
 - **Title:** the letters stand clear of the orrery, and the first goal waits until the last tile is gone.
 - **Plates:** full plate only for the rival you aim at or hit last; the rest get a thin bar, and plates push apart.
 - **Ground:** inlay strips, rings and star rays are laid from small cut tiles (`Scenery.inlay`). No big flat triangles. Puddles are bright turquoise.
+- **Pale floor, bright magic** (not played): plaza inlay, mosaic and floor textures use washed-out glazes, so only spells and puddles are
+  saturated. Oil is a gold film, burning ground is embers. The plaza has 7 oil tiles, down from 16 (`World.baseSurface`).
 - **Figures:** the display serif draws 1 like a capital I, so `Theme.figures` swaps any display label with a digit to the bold sans. `Theme.measure` follows the same rule.
 - **Ceremonies:** a chip while you fight, the big card after 3 s without damage, one at a time, never inside a duel or raid.
 - **Bank card:** one gold button, "One Spark" while tries are left, else "Sail on" (E, or D-pad up). A smaller bank a moment later does not replace the card.

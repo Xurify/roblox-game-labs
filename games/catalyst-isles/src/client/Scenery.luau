@@ -462,7 +462,8 @@ local function inlay(
 			face({ p - side, p + side, q + side, q - side }, glaze(col))
 		end
 	end
-	local blue, gold, sea, clay = C(38, 88, 170), C(214, 162, 74), C(66, 178, 182), C(206, 104, 74)
+	-- Washed-out glaze: the floor is a pale stage, and only magic is allowed to be saturated on it.
+	local blue, gold = C(122, 150, 192), C(222, 192, 134)
 	for i = 1, n do
 		for j = 1, n do
 			if not has(i, j) or fancy(i, j) then
@@ -501,13 +502,9 @@ local function inlay(
 		ring(24, 0.35, gold)
 		ring(45.4, 0.5, gold)
 		ring(46.4, 1.4, blue)
-		for k = 0, 31 do
-			local a = -k / 32 * 2 * pi
-			local big = k % 4 == 0
-			local w = if big then 0.085 elseif k % 2 == 0 then 0.055 else 0.03
-			local tip = if big then 45 elseif k % 2 == 0 then 38 else 31
-			local waist = if big then 29 else 27
-			local col = if big then blue elseif k % 2 == 0 then clay else sea
+		for k = 0, 7 do
+			local a = -k / 8 * 2 * pi
+			local w, tip, waist, col = 0.085, 45, 29, blue
 			-- A petal of cut tiles: glazed at the edge, pale inside.
 			local function girth(r: number): number
 				return w * (if r < waist then (r - 24.4) / (waist - 24.4) else (tip + 0.4 - r) / (tip + 0.4 - waist))
@@ -527,13 +524,6 @@ local function inlay(
 					)
 				end
 			end
-		end
-		for k = 0, 47 do
-			local a = -k / 48 * 2 * pi
-			face(
-				{ polar(a, 48.2), polar(a + 0.045, 49.2), polar(a, 50.4), polar(a - 0.045, 49.2) },
-				if k % 2 == 0 then sea else clay
-			)
 		end
 	end
 	return b

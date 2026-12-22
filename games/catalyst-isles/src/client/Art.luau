@@ -115,12 +115,12 @@ function Art.flagstones(): Content?
 		local ring = key * step(17, 19, d)
 		local alt = (cx + (if u > 0 then 1 else 0) + cy + (if v > 0 then 1 else 0)) % 2
 		if alt == 0 then
-			r = mix(r, 0.17, key * 0.86)
-			g = mix(g, 0.35, key * 0.86)
-			b = mix(b, 0.64, key * 0.86)
-			r = mix(r, 0.9, ring * 0.8)
-			g = mix(g, 0.87, ring * 0.8)
-			b = mix(b, 0.8, ring * 0.8)
+			r = mix(r, 0.5, key * 0.5)
+			g = mix(g, 0.6, key * 0.5)
+			b = mix(b, 0.74, key * 0.5)
+			r = mix(r, 0.9, ring * 0.5)
+			g = mix(g, 0.87, ring * 0.5)
+			b = mix(b, 0.8, ring * 0.5)
 		end
 		return r, g, b, 1
 	end)
@@ -154,13 +154,13 @@ function Art.azulejo(): Content?
 			ink = max(ink, step(0.36, 0.39, dia) - step(0.52, 0.55, dia))
 			ink = max(ink, 1 - step(0.17, 0.2, dia))
 		end
-		local wash = 0.72 + n * 0.7
+		local wash = 0.36 + n * 0.4
 		r = mix(r, 0.14, ink * wash)
 		g = mix(g, 0.33, ink * wash)
 		b = mix(b, 0.66, ink * wash)
-		r = mix(r, 0.86, gold * 0.75)
-		g = mix(g, 0.65, gold * 0.75)
-		b = mix(b, 0.28, gold * 0.75)
+		r = mix(r, 0.88, gold * 0.4)
+		g = mix(g, 0.74, gold * 0.4)
+		b = mix(b, 0.48, gold * 0.4)
 		local edge = 1 - max(au, av)
 		local grout = 1 - step(0.015, 0.05, edge)
 		r = mix(r, 0.62, grout * 0.75)

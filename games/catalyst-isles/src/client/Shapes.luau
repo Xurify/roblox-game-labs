@@ -347,7 +347,7 @@ end
 -- The plaza's centrepiece: thousands of cut stones set in rings, a sun and the six elements in enamel.
 function Shapes.mosaic(b: Builder, elements: { Color3 }, radius: number)
 	local rng = Random.new(11)
-	local cobalt, sky, gold, ochre = C(34, 80, 166), C(126, 184, 222), C(232, 184, 82), C(214, 142, 60)
+	local cobalt, sky, gold, ochre = C(104, 136, 188), C(190, 214, 226), C(228, 200, 142), C(218, 178, 124)
 	local pale, cream = C(246, 240, 226), C(232, 220, 196)
 	local function pick(r: number, a: number): Color3
 		if r < 1.3 then
@@ -380,7 +380,7 @@ function Shapes.mosaic(b: Builder, elements: { Color3 }, radius: number)
 		local mid = (12.9 + radius - 2.1) / 2
 		local d = (V2(math.cos(a), math.sin(a)) * r - V2(math.cos(k * step), math.sin(k * step)) * mid).Magnitude
 		if d < 1.9 then
-			return elements[k % #elements + 1]:Lerp(pale, if d < 0.8 then 0.55 else 0)
+			return elements[k % #elements + 1]:Lerp(pale, if d < 0.8 then 0.7 else 0.35)
 		elseif d < 2.7 then
 			return cobalt
 		end
