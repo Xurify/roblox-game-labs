@@ -644,11 +644,11 @@ function Sound.near(name: string, at: Vector3, reach: number, vol: number?)
 end
 
 -- Something that keeps making small sounds in one place. Returns the way to stop it.
-local function every(at: Vector3, reach: number, low: number, high: number, name: () -> string): () -> ()
+local function every(at: Vector3, reach: () -> number, low: number, high: number, name: () -> string): () -> ()
 	local alive = true
 	task.spawn(function()
 		while alive do
-			Sound.near(name(), at, reach)
+			Sound.near(name(), at, reach())
 			task.wait(low + math.random() ^ 2 * (high - low))
 		end
 	end)
@@ -656,17 +656,35 @@ local function every(at: Vector3, reach: number, low: number, high: number, name
 		alive = false
 	end
 end
+Sound.late = false
 function Sound.fire(at: Vector3): () -> ()
-	return every(at, 40, 0.2, 1.7, function()
-		return "crackle"
-	end)
+	return every(
+		at,
+		function()
+			return 24
+		end,
+		0.7,
+		3.2,
+		function()
+			return "crackle"
+		end
+	)
 end
 function Sound.clock(at: Vector3): () -> ()
 	local n = 0
-	return every(at, 44, 1, 1, function()
-		n += 1
-		return if n % 2 == 0 then "clockTick" else "clockTock"
-	end)
+	-- a clock is a warning: you hear it when you stand beside it, and all over the house when time runs out
+	return every(
+		at,
+		function()
+			return if Sound.late then 70 else 12
+		end,
+		1,
+		1,
+		function()
+			n += 1
+			return if n % 2 == 0 then "clockTick" else "clockTock"
+		end
+	)
 end
 
 -- The air of the place: soft in the hall, thinner in the hunt, close and low when he leans in.
