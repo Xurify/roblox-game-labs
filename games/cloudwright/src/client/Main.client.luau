@@ -15,7 +15,6 @@ local AnnounceRemote = Remotes:WaitForChild("Announce", 10) :: RemoteEvent
 
 local ChaseCam = require(script.Parent.ChaseCam)
 local Beasts = require(script.Parent.Beasts)
-local Env = require(script.Parent.Env)
 local Fleet = require(script.Parent.Fleet)
 local Things = require(script.Parent.Things)
 local Screen = require(script.Parent.Kit.Screen)
@@ -25,6 +24,7 @@ local Fx = require(script.Parent.Fx)
 local Input = require(script.Parent.Input)
 local Hud = require(script.Parent.Hud)
 local TesterPanel = require(script.Parent.TesterPanel)
+local Title = require(script.Parent.Title)
 
 Input.onToggleHangar = function()
 	Hud.toggleTab("hangar")
@@ -45,10 +45,10 @@ Fleet.start()
 Things.start()
 Beasts.start()
 ChaseCam.start()
-task.spawn(Env.build, function() end)
 Hud.start()
 Input.start()
 TesterPanel.start()
+task.spawn(Title.play)
 
 StateRemote.OnClientEvent:Connect(function(state: any)
 	if type(state) ~= "table" then

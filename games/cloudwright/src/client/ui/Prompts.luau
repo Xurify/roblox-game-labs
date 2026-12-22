@@ -199,7 +199,7 @@ function Prompts.start()
 		local dockAt: Vector3? = nil
 		if state.canDock and (tonumber(state.holdCount) or 0) > 0 then
 			for _, dock in Config.World.Docks :: { any } do
-				local at = Vector3.new(dock.x, dock.y, dock.z)
+				local at = Vector3.new(dock.pos[1], dock.pos[2], dock.pos[3])
 				if (at - here).Magnitude < 150 then
 					dockAt = at + Vector3.new(0, 14, 0)
 				end

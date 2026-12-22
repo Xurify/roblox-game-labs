@@ -1,0 +1,132 @@
+--!strict
+-- The opening shot: your skiff already flying toward Haven at dawn, the name over it, one thing to press.
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local ChaseCam = require(script.Parent.ChaseCam)
+local Env = require(script.Parent.Env)
+local Fleet = require(script.Parent.Fleet)
+local Hud = require(script.Parent.Hud)
+local Input = require(script.Parent.Input)
+local Motion = require(script.Parent.Kit.Motion)
+local Screen = require(script.Parent.Kit.Screen)
+local Sfx = require(script.Parent.Kit.Sfx)
+local ShipCarry = require(script.Parent.ShipCarry)
+local Look = require(script.Parent.ui.Look)
+
+local Title = {}
+
+local HOLD = 5 -- seconds the title waits before it casts off on its own
+
+type Curtain = {
+	open: () -> (),
+	progress: (number) -> (),
+	lift: (number) -> (),
+	close: () -> (),
+}
+
+function Title.play()
+	local curtain: Curtain? = nil
+	local opening = ReplicatedFirst:WaitForChild("Opening", 5)
+	local module = opening and opening:WaitForChild("Curtain", 5)
+	if module then
+		curtain = require(module :: any) :: Curtain
+	end
+	if curtain then
+		curtain.open()
+	end
+	ChaseCam.paused = true
+	Input.blocked = true
+	local began = os.clock()
+	task.spawn(Env.build, function(k)
+		if curtain then
+			curtain.progress(k)
+		end
+	end)
+	-- Lift only on a dressed ship in a dressed world.
+	while os.clock() - began < 14 do
+		if Env.ready and ShipCarry.read() and Fleet.own() and os.clock() - began > 1.4 then
+			break
+		end
+		task.wait(0.05)
+	end
+	if curtain then
+		curtain.progress(1)
+	end
+	task.wait(0.35)
+
+	local camera = workspace.CurrentCamera
+	local t0 = os.clock()
+	local film = RunService.RenderStepped:Connect(function()
+		local cf = ShipCarry.read()
+		if not cf or not camera then
+			return
+		end
+		local t = os.clock() - t0
+		local k = 1 - math.exp(-t * 0.5)
+		local _, yaw = cf:ToOrientation()
+		local flat = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0)
+		local eye = flat * Vector3.new(-31 + k * 5, 2 + k * 7, 40 - k * 6)
+		local aim = flat * Vector3.new(-13, 9 + k * 2, -8)
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = CFrame.lookAt(eye, aim)
+		camera.FieldOfView = 62
+	end)
+	if curtain then
+		curtain.lift(1.1)
+	end
+	Sfx.play("whoosh", { vol = 0.5 })
+
+	local gone = false
+	local layer = Screen.layer("Title", 210)
+	local frame = Look.box(layer, 420, 110, UDim2.new(0.5, 0, 1, -46), Vector2.new(0.5, 1))
+	Screen.autoScale(frame)
+	local function go()
+		gone = true
+	end
+	local cast = Look.button(frame, {
+		name = "CastOff",
+		text = "Cast off",
+		w = 300,
+		h = 84,
+		kind = "red",
+		size = 34,
+		pos = UDim2.fromScale(0.5, 0.5),
+		anchor = Vector2.new(0.5, 0.5),
+		click = go,
+	})
+	Motion.enter(cast.face, 0.01, 3.2, 0.55)
+	local conn = UserInputService.InputBegan:Connect(function(input)
+		local kind = input.UserInputType
+		if
+			kind == Enum.UserInputType.Keyboard
+			or kind == Enum.UserInputType.Gamepad1
+			or kind == Enum.UserInputType.Touch
+			or kind == Enum.UserInputType.MouseButton1
+		then
+			if os.clock() - t0 > 0.6 then
+				go()
+			end
+		end
+	end)
+	while not gone and os.clock() - t0 < HOLD do
+		task.wait(0.03)
+	end
+	conn:Disconnect()
+	Sfx.play("bell", { vol = 0.55 })
+	if curtain then
+		curtain.close()
+	end
+	Motion.tween(frame, 0.4, { Position = UDim2.new(0.5, 0, 1, 160) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	film:Disconnect()
+	ChaseCam.settle()
+	ChaseCam.paused = false
+	Input.blocked = false
+	Hud.present()
+	task.delay(0.6, function()
+		layer:Destroy()
+	end)
+end
+
+return Title

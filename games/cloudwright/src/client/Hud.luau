@@ -24,9 +24,19 @@ local Hud = {}
 local latest: { [string]: any } = {}
 local onStage = false -- the title is over and the captain has the ship
 
+-- The server names a mutation by id in some places and by its proper name in others.
+local function rarity(mutation: any): any
+	for _, m in Config.Mutations.List do
+		if m.id == mutation or m.name == mutation then
+			return m
+		end
+	end
+	return nil
+end
+
 local function tint(mutation: any): Color3
-	local m = mutation and Art.Mutation[mutation]
-	return if typeof(m) == "Color3" then m else Color3.fromRGB(214, 156, 98)
+	local m = rarity(mutation)
+	return if m then Art.Mutation[m.id] else Color3.fromRGB(214, 156, 98)
 end
 
 local function screenOf(at: Vector3?): Vector2
@@ -64,11 +74,10 @@ local function stowed(payload: any)
 	if payload.mutation then
 		local name = payload.mutation
 		local mult = tonumber(payload.mult) or 1
-		for _, m in Config.Mutations :: { any } do
-			if m.id == payload.mutation then
-				name = m.name
-				mult = m.mult
-			end
+		local m = rarity(payload.mutation)
+		if m then
+			name = m.name
+			mult = m.mult
 		end
 		Notes.rare(name, (Config.MaterialNames :: any)[payload.material] or "Salvage", mult, color)
 	end
@@ -157,7 +166,6 @@ function Hud.start()
 	end
 	Fx.onStow = stowed
 	Fx.onBank = banked
-	Hud.present()
 end
 
 return Hud

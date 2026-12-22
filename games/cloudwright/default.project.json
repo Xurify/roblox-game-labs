@@ -2,6 +2,9 @@
 	"name": "cloudwright",
 	"tree": {
 		"$className": "DataModel",
+		"ReplicatedFirst": {
+			"Opening": { "$path": "src/first" }
+		},
 		"ReplicatedStorage": {
 			"Shared": { "$path": "src/shared" },
 			"Remotes": {
