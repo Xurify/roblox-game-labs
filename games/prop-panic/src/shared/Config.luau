@@ -36,6 +36,7 @@ Config.Tickle = {
 	SniffRate = 0.42,
 	NearRate = 0.1,
 	RookieScale = 0.62,
+	FirstCap = 0.94,
 	Fade = 0.45,
 	Pinch = 0.17,
 	PinchGap = 0.14,

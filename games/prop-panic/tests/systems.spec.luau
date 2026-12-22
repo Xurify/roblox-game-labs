@@ -5,11 +5,34 @@ local Mutations = require("../src/shared/Sim/Mutations")
 local Profile = require("../src/shared/Sim/Profile")
 local Progression = require("../src/shared/Sim/Progression")
 local Rng = require("../src/shared/Sim/Rng")
+local Tickle = require("../src/shared/Sim/Tickle")
 local Trade = require("../src/shared/Sim/Trade")
 
 local T0 = 1767225600
 
 return function(t, _ctx)
+	t.test("sneeze meter: a newcomer's first sniff is a near miss, later ones need pinching", function()
+		local function sniff(cap: number?, rookie: boolean, pinch: boolean): (boolean, number)
+			local s = Tickle.new()
+			local top = 0
+			for i = 1, math.floor(Config.Bot.SniffSeconds * 30) do
+				if Tickle.step(Config, s, 1 / 30, 3, true, rookie, cap) then
+					return true, 1
+				end
+				if pinch and i % 10 == 0 then
+					Tickle.pinch(Config, s, i / 30)
+				end
+				top = math.max(top, s.level)
+			end
+			return false, top
+		end
+		local sneezed, top = sniff(Config.Tickle.FirstCap, true, false)
+		t.ok(not sneezed and top > 0.85, `first sniff peaks at {top}`)
+		t.ok((sniff(nil, true, false)), "an idle rookie sneezes on the next one")
+		t.ok((sniff(nil, false, false)), "an idle veteran sneezes")
+		t.ok(not sniff(nil, false, true), "three pinches a second hold it")
+	end)
+
 	t.test("rare forms: pity timer guarantees a hit, rate near config", function()
 		local rng = Rng.new(9)
 		local pity = { dry = 0 }

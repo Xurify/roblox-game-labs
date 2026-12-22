@@ -376,7 +376,7 @@ function build.Books(b)
 	for i, s in { { 2.7, 0.62, 2, PLUM }, { 2.4, 0.5, 1.8, CORAL }, { 2.5, 0.7, 1.7, MINT } } do
 		local w, h, d, c = s[1] :: number, s[2] :: number, s[3] :: number, s[4] :: any
 		local at = CF(0, y + h / 2, 0) * ANG(0, rad((i - 2) * 11), 0)
-		b:box(V3(w - 0.16, h - 0.16, d - 0.1), 0.03, at * CF(0.06, 0, 0.02), CREAM)
+		b:box(V3(w - 0.16, h - 0.16, d - 0.1), 0.03, at * CF(0.06, 0, 0.02), C(232, 204, 164))
 		b:box(V3(w, 0.1, d), 0.04, at * CF(0, h / 2 - 0.05, 0), c)
 		b:box(V3(w, 0.1, d), 0.04, at * CF(0, -h / 2 + 0.05, 0), c)
 		b:box(V3(0.14, h, d), 0.05, at * CF(-w / 2 + 0.05, 0, 0), c)
@@ -436,6 +436,7 @@ function build.Pot(b)
 	end
 end
 
+local DELFT = C(74, 104, 186)
 function build.Vase(b)
 	b:lathe(
 		v({
@@ -454,7 +455,7 @@ function build.Vase(b)
 		}),
 		24,
 		nil,
-		{ SKY, SKY, CREAM, CREAM, SKY, CREAM, CREAM, SKY, SKY, SKY, INK, INK }
+		{ DELFT, DELFT, SKY, SKY, CREAM, SKY, SKY, DELFT, DELFT, DELFT, INK, INK }
 	)
 	for i = 0, 2 do
 		local a = i / 3 * math.pi * 2

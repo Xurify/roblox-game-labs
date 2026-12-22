@@ -18,6 +18,7 @@ local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
 local Sound = require(Here.Sound)
 local House = require(Here.House)
+local Collector = require(Here.House.Collector)
 local Critters = require(Here.House.Critters)
 local Keys = require(Here.House.Keys)
 local Felt = require(Here.UI.Felt)
@@ -606,7 +607,9 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	-- the world's own tags
 	local clear = not Panels.isOpen() and not Results.isOpen() and not Closeup.active
 	-- a frozen toy is busy being furniture: no offers to turn into something else
-	local quiet = mine.locked and todo ~= nil and todo.act == "become"
+	local quiet = (mine.locked or (mine.kind ~= "" and hunt and Collector.nearest(pos) < 24))
+		and todo ~= nil
+		and todo.act == "become"
 	if clear and todo and todo.at and not quiet then
 		Signs.prompt(todo.at, "E", todo.text, todo.icon)
 	else

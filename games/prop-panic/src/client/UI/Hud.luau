@@ -770,6 +770,14 @@ local cinema = false
 local function sneezeSpot(): UDim2
 	return UDim2.new(0.5, 0, 1, if cinema then -26 elseif Screen.compact() then -108 else -158)
 end
+local function stripSpot(): UDim2
+	local compact = Screen.compact()
+	return UDim2.new(0.5, if compact then 12 else 0, 0, if cinema then -190 elseif compact then 6 else 12)
+end
+local function purseSpot(): UDim2
+	local compact = Screen.compact()
+	return UDim2.new(1, if compact then -66 else -112, 0, if cinema then -140 elseif compact then 6 else 12)
+end
 function Hud.cinema(on: boolean)
 	cinema = on
 end
@@ -965,6 +973,8 @@ function Hud.step(v: View, dt: number)
 	end
 	if changed("cinema", cinema) then
 		Motion.spring(actRow, { Position = off(0, if cinema then 220 else 0) }, 3, 0.8)
+		Motion.spring(strip, { Position = stripSpot() }, 3, 0.8)
+		Motion.spring(purse, { Position = purseSpot() }, 3, 0.8)
 		if not Screen.compact() then
 			Motion.spring(me, { Position = UDim2.new(0, 22, 1, if cinema then 160 else -22) }, 3, 0.8)
 		end
@@ -982,9 +992,9 @@ function Hud.layout()
 	root.Size = scl(1 / k, 1 / k)
 	local t = touch()
 	Motion.scaleOf(strip).Scale = if compact then 0.62 else 1
-	strip.Position = UDim2.new(0.5, if compact then 12 else 0, 0, if compact then 6 else 12)
+	strip.Position = stripSpot()
 	Motion.scaleOf(purse).Scale = if compact then 0.68 else 1
-	purse.Position = UDim2.new(1, if compact then -66 else -112, 0, if compact then 6 else 12)
+	purse.Position = purseSpot()
 	bookHold.Size = if compact then off(58, 58) else off(74, 74)
 	bookHold.Position = UDim2.new(1, if compact then -2 else -20, 0, if compact then 2 else 8)
 	acts.Book.sewn.button.Size = if compact then off(58, 58) else off(87, 87)

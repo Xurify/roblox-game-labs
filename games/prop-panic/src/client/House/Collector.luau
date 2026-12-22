@@ -28,10 +28,10 @@ local BRASS = RGB(226, 168, 84)
 type Suit = { coat: Color3, dark: Color3, trim: Color3, light: Color3 }
 local SUITS: { [string]: Suit } = {
 	Collector = {
-		coat = RGB(98, 66, 140),
-		dark = RGB(66, 42, 100),
+		coat = RGB(126, 88, 178),
+		dark = RGB(88, 58, 134),
 		trim = CORAL,
-		light = RGB(255, 206, 122),
+		light = RGB(255, 186, 92),
 	},
 	Warden = {
 		coat = RGB(48, 112, 122),
@@ -85,7 +85,7 @@ local function sculpt(name: string): { [string]: MeshPart }
 	b:lathe({ V2(1.2, -0.12), V2(1.27, 0), V2(1.27, 0.2), V2(1.16, 0.34) }, 24, nil, INK)
 	b:box(V3(0.62, 0.5, 0.14), 0.05, CF(0, 0.1, -1.24), BRASS)
 	b:shade({ low = 0.62, high = 1.06, under = 0.2, grain = 0.06 })
-	out.Skirt = b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Skirt" })
+	out.Skirt = b:build({ smooth = 60, material = FACE, name = "Skirt" })
 
 	b = Mesh.new()
 	b:lathe({
@@ -141,7 +141,15 @@ local function sculpt(name: string): { [string]: MeshPart }
 	)
 	b:box(V3(0.8, 0.8, 0.14), 0.05, CF(0.9, 1.4, 2.86) * ANG(0.1, 0, 0.3), CORAL)
 	b:shade({ low = 0.8, high = 1.08, under = 0.16, grain = 0.06 })
-	out.Torso = b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Torso" })
+	out.Torso = b:build({ smooth = 60, material = FACE, name = "Torso" })
+
+	b = Mesh.new()
+	local folds = {}
+	for i = 0, 12 do
+		table.insert(folds, V2(if i % 2 == 0 then 0.75 else 0.64, i / 12 - 0.5))
+	end
+	b:lathe(folds, 16, nil, RGB(226, 188, 150))
+	out.Neck = b:build({ smooth = 60, material = FACE, name = "Neck" })
 
 	b = Mesh.new()
 	-- origin at the neck; a pear-shaped linen head
@@ -186,7 +194,7 @@ local function sculpt(name: string): { [string]: MeshPart }
 	}, s.dark, false, true)
 	b:box(V3(0.6, 0.66, 0.1), 0.04, CF(-0.62, 3.5, -0.86) * ANG(0.05, 0.5, 0.2), BUTTER)
 	b:shade({ low = 0.84, high = 1.06, under = 0.14, grain = 0.05 })
-	out.Head = b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Head" })
+	out.Head = b:build({ smooth = 60, material = FACE, name = "Head" })
 
 	-- arms hang from the shoulder along -Y
 	b = Mesh.new()
@@ -199,7 +207,7 @@ local function sculpt(name: string): { [string]: MeshPart }
 		b:blob(V3(0.24, 0.62, 0.28), 1, CF(i * 0.24, -3.55, -0.24), RGB(255, 240, 214))
 	end
 	b:shade({ low = 0.84, high = 1.06, under = 0.12, grain = 0.05 })
-	out.Arm = b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Arm" })
+	out.Arm = b:build({ smooth = 60, material = FACE, name = "Arm" })
 
 	b = Mesh.new()
 	b:blob(V3(1.1, 0.8, 1.9), 2, CF(0, 0.4, -0.35), INK)
@@ -219,7 +227,8 @@ local function sculpt(name: string): { [string]: MeshPart }
 	end
 	out.Lantern = b:build({ smooth = 60, material = FACE, name = "Lantern", reflectance = 0.06 })
 	b = Mesh.new()
-	b:lathe({ V2(0.3, -2.1), V2(0.52, -1.9), V2(0.52, -1.3), V2(0.3, -1.08) }, 12, nil, s.light)
+	-- a real little flame, so the cage around it stays readable
+	b:lathe({ V2(0.08, -2.12), V2(0.25, -1.98), V2(0.3, -1.8), V2(0.2, -1.5), V2(0.04, -1.2) }, 12, nil, s.light)
 	out.Glass = b:build({ smooth = 60, material = Enum.Material.Neon, name = "Glass", color = s.light })
 
 	-- croquet mallet, gripped at the origin, head at the far end
@@ -373,6 +382,7 @@ end
 local folder = Instance.new("Folder")
 folder.Name = "Collectors"
 folder.Parent = workspace
+Collector.folder = folder
 
 -- Puts a Collector on whatever `where` reports (feet position, facing), until the returned function is called.
 function Collector.add(id: string, suit: string, scale: number, model: Model?, where: () -> CFrame?): () -> ()
@@ -391,7 +401,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		bits[key] = p
 		return p
 	end
-	for _, name in { "Skirt", "Torso", "Head", "Lantern", "Glass", "Mallet" } do
+	for _, name in { "Skirt", "Torso", "Neck", "Head", "Lantern", "Glass", "Mallet" } do
 		bit(name, name)
 	end
 	bit("Arm", "ArmL")
@@ -415,6 +425,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			bits.Hat = p
 		end
 	end
+	local ghosted = 0
 	local glass = bits.Glass
 	local lamp = Instance.new("PointLight")
 	lamp.Color = s.light
@@ -565,7 +576,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		local hip = feet
 			* CF(
 				(sin(phase) * 0.16 * walk + sin(t * 9) * 0.1 * dizzy) * scale,
-				(4.05 + bob - lean * 0.7) * scale,
+				(4.05 + bob - lean * 1.0) * scale,
 				lean * -0.3 * scale
 			)
 		put(
@@ -575,7 +586,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		local torso = hip
 			* CF(0, 0.2 * scale, 0)
 			* ANG(
-				-0.12 * walk - lean * 0.82 - math.max(0, swing) * 0.3 + math.min(0, swing) * -0.2,
+				-0.12 * walk - lean * 1.12 - math.max(0, swing) * 0.3 + math.min(0, swing) * -0.2,
 				-swing * 0.28,
 				-sin(phase) * 0.05 * walk + sin(t * 7) * 0.14 * dizzy
 			)
@@ -585,16 +596,24 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		local head = torso
 			* CF(0, (3.42 + math.min(reach, 2) * 0.35) * scale, (-0.1 - reach * 0.35) * scale)
 			* ANG(
-				lean * 0.6 + nose - 0.05 * walk,
+				lean * 0.62 + nose - 0.05 * walk,
 				headYaw + sin(t * 6) * 0.6 * dizzy,
 				tilt * (0.4 + lean * 0.6) + sin(t * 8) * 0.25 * dizzy
 			)
 		put("Head", head)
+		-- the neck is a stretchy sock between collar and chin
+		local neck = bits.Neck
+		if neck then
+			local from, to = (torso * CF(0, 2.9 * scale, 0)).Position, (head * CF(0, 0.5 * scale, 0.1 * scale)).Position
+			local long = (to - from).Magnitude
+			neck.Size = V3(1.5 * scale, long, 1.5 * scale)
+			neck.CFrame = CFrame.lookAt((from + to) / 2, to, torso.LookVector) * ANG(-math.pi / 2, 0, 0)
+		end
 		put("Hat", head)
 		-- left arm holds the lantern out; it lags behind him and swings
 		local armL = torso
 			* CF(-1.45 * scale, 2.75 * scale, 0)
-			* ANG(0.95 + lean * 0.5 + sin(phase) * 0.1 * walk, 0, -0.16)
+			* ANG(0.95 - lean * 0.75 + sin(phase) * 0.1 * walk, 0, -0.16 - lean * 0.85)
 		put("ArmL", armL)
 		local grip = armL * CF(0, -3.45 * scale, -0.25 * scale)
 		local hang = CF(grip.Position)
@@ -607,12 +626,15 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			* ANG(
 				if swing ~= 0
 					then 0.7 - swing * -0.9 + (if swing < 0 then 2 * -swing else 0)
-					else 0.32 - sin(phase) * 0.3 * walk,
+					else 0.16 + lean * 0.75 - sin(phase) * 0.3 * walk,
 				0,
 				0.14
 			)
 		put("ArmR", armR)
-		put("Mallet", armR * CF(0, -3.3 * scale, -0.2 * scale) * ANG(1.15 + math.max(0, swing) * 0.25, 0, 0))
+		put(
+			"Mallet",
+			armR * CF(0, -3.3 * scale, -0.2 * scale) * ANG(0.85 - lean * 0.7 + math.max(0, swing) * 0.4, 0, 0)
+		)
 		for i, key in { "BootL", "BootR" } do
 			local side = if i == 1 then -1 else 1
 			local p = phase + (if i == 1 then 0 else math.pi)
@@ -628,7 +650,17 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			else CFrame.lookAt(hang.Position, hang.Position + (feet * ANG(-0.12, headYaw * 0.8, 0)).LookVector)
 		eyePart.CFrame = aim * CF(0, -1.6 * scale, 0)
 		beam.Enabled = not stunned
-		lamp.Brightness = 1.05 + sin(t * 11) * 0.05 + sin(t * 5.3) * 0.06
+		-- never fill the lens: he thins out when he brushes past the camera
+		local eye = workspace.CurrentCamera.CFrame.Position
+		local near = (V3(eye.X, 0, eye.Z) - V3(rig.at.X, 0, rig.at.Z)).Magnitude
+		local ghost = if eye.Y < rig.at.Y + 11 * scale then math.clamp((7 - near) / 1.2, 0, 1) * 0.9 else 0
+		if ghost ~= ghosted then
+			ghosted = ghost
+			for _, p in bits do
+				p.LocalTransparencyModifier = ghost
+			end
+		end
+		lamp.Brightness = 1.05 - lean * 0.55 + sin(t * 11) * 0.05 + sin(t * 5.3) * 0.06
 		Critters.hunters[id] = CFrame.lookAt(rig.at.Position, rig.at.Position + rig.at.LookVector)
 	end)
 

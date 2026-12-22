@@ -11,7 +11,16 @@ function Tickle.new(): State
 end
 
 -- Advances the meter. Returns true on the frame it turns into a sneeze.
-function Tickle.step(cfg: any, s: State, dt: number, distance: number, sniffing: boolean, rookie: boolean): boolean
+-- `cap` holds it just short of a sneeze: a newcomer's first sniff is always a near miss.
+function Tickle.step(
+	cfg: any,
+	s: State,
+	dt: number,
+	distance: number,
+	sniffing: boolean,
+	rookie: boolean,
+	cap: number?
+): boolean
 	local c = cfg.Tickle
 	if distance > c.Reach then
 		s.level = math.max(0, s.level - c.Fade * dt)
@@ -22,6 +31,9 @@ function Tickle.step(cfg: any, s: State, dt: number, distance: number, sniffing:
 		rate *= c.RookieScale
 	end
 	s.level += rate * dt
+	if cap and s.level > cap then
+		s.level = cap
+	end
 	if s.level >= 1 then
 		s.level = 0
 		return true

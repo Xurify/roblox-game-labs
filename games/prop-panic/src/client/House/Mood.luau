@@ -66,6 +66,20 @@ local LOOKS: { [string]: Look } = {
 		tint = RGB(248, 240, 255),
 		bloom = 0.5,
 	},
+	-- the sniff: dimmer, richer, so faces and felt keep their colour
+	close = {
+		ambient = RGB(92, 74, 146),
+		brightness = 0.7,
+		exposure = -0.7,
+		density = 0.26,
+		haze = 1.2,
+		air = RGB(130, 108, 200),
+		decay = RGB(60, 42, 110),
+		contrast = 0.18,
+		saturation = 0.16,
+		tint = RGB(255, 242, 250),
+		bloom = 0.3,
+	},
 	dark = {
 		ambient = RGB(58, 48, 112),
 		brightness = 0.7,
@@ -118,6 +132,7 @@ local function apply(look: Look, time: number)
 	go(bloom, { Intensity = look.bloom })
 end
 
+Mood.close = false
 function Mood.set(name: string, time: number?)
 	local look = LOOKS[name]
 	if not look or Mood.name == name then
@@ -136,8 +151,10 @@ function Mood.update(inHall: boolean)
 		Mood.set("hall")
 	elseif dark and phase == "Hunt" then
 		Mood.set("dark")
+	elseif Mood.close then
+		Mood.set("close", 0.5)
 	elseif phase == "Hunt" then
-		Mood.set("hunt")
+		Mood.set("hunt", if Mood.name == "close" then 0.5 else nil)
 	else
 		Mood.set("hide")
 	end

@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Collector = require(script.Parent.House.Collector)
 local Critters = require(script.Parent.House.Critters)
+local Mood = require(script.Parent.House.Mood)
 local Motion = require(script.Parent.Kit.Motion)
 local Signs = require(script.Parent.UI.Signs)
 
@@ -30,6 +31,10 @@ local rimPart: Part? = nil
 local lens: DepthOfFieldEffect? = nil
 local usedAt = 0
 local relief = 0
+local side = 1
+local sneezed = -10
+local tick0 = 0
+local cleared: { BasePart } = {}
 
 local function lampPart(color: Color3, range: number): (Part, PointLight)
 	local p = Instance.new("Part")
@@ -51,12 +56,65 @@ local function smooth(k: number): number
 	return k * k * (3 - 2 * k)
 end
 
--- the longest clear view from the side, low to the floor
-local function frame(prop: Vector3, him: Vector3, tall: number): (CFrame, Vector3)
+-- closest distance from a point to a turned box
+local function gapTo(p: BasePart, at: Vector3): number
+	local l = p.CFrame:PointToObjectSpace(at)
+	local h = p.Size / 2
+	local x = math.max(math.abs(l.X) - h.X, 0)
+	local y = math.max(math.abs(l.Y) - h.Y, 0)
+	local z = math.max(math.abs(l.Z) - h.Z, 0)
+	return math.sqrt(x * x + y * y + z * z)
+end
+
+-- Strikes the set: small things standing between the lens and the actors step aside for a moment.
+local function strike(from: Vector3, prop: Vector3, him: Vector3, c: Critters.Critter)
+	local actors = Collector.folder
+	local me: { [Instance]: boolean } = { [c.body] = true }
+	for _, set in { c.eyes, c.lids, c.feet } do
+		for _, p in set do
+			me[p] = true
+		end
+	end
+	for _, d in workspace:GetDescendants() do
+		if
+			d:IsA("BasePart")
+			and d.Transparency < 1
+			and math.max(d.Size.X, d.Size.Y, d.Size.Z) < 15
+			and (d.Position - from).Magnitude < 22
+			and not d:IsDescendantOf(actors)
+			and not me[d]
+			and not d:IsDescendantOf(c.body)
+		then
+			for _, goal in { prop, him + V3(0, 3, 0) } do
+				local hit = false
+				for i = 0, 4 do
+					local k = i / 4 * 0.7
+					if gapTo(d, from:Lerp(goal, k)) < 1.5 - k then
+						hit = true
+						break
+					end
+				end
+				if hit then
+					table.insert(cleared, d)
+					break
+				end
+			end
+		end
+	end
+end
+
+local function veil(k: number)
+	for _, p in cleared do
+		p.LocalTransparencyModifier = k
+	end
+end
+
+-- the longest clear view from the side, low to the floor; `keep` holds the side already chosen
+local function frame(prop: Vector3, him: Vector3, tall: number, keep: boolean?): (CFrame, Vector3)
 	local d = V3(him.X - prop.X, 0, him.Z - prop.Z)
 	d = if d.Magnitude > 0.2 then d.Unit else V3(0, 0, 1)
-	local side = V3(-d.Z, 0, d.X)
-	local look = prop + d * 1.7 + V3(0, 1.4 + tall * 0.45, 0)
+	local across = V3(-d.Z, 0, d.X)
+	local look = prop + d * 1.7 + V3(0, 1.9 + tall * 0.45, 0)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local skip: { Instance } = {}
@@ -68,17 +126,22 @@ local function frame(prop: Vector3, him: Vector3, tall: number): (CFrame, Vector
 		table.insert(skip, me.Character)
 	end
 	params.FilterDescendantsInstances = skip
-	local bestAt, best = look + side * 6 + V3(0, 2, 0), -1
+	local bestAt, best = look + across * 6 + V3(0, 2, 0), -1
 	-- the side the camera already looks from wins a tie, so the move stays short
-	local lean = if (home.Position - prop):Dot(side) >= 0 then 1 else -1
-	for _, s in { lean, -lean } do
+	local lean = if (home.Position - prop):Dot(across) >= 0 then 1 else -1
+	for _, s in if keep then { side } else { lean, -lean } do
 		for _, back in { -2.6, 0.6 } do
-			local want = side * s * 10.5 + d * back + V3(0, 0.9, 0)
+			local want = across * s * 11.5 + d * back + V3(0, 0.9, 0)
 			local hit = workspace:Raycast(look, want, params)
 			local room = if hit then hit.Distance - 0.8 else want.Magnitude
-			local score = room + (if s == lean then 0.8 else 0) + (if back < 0 then 0.6 else 0)
+			-- his right side is the good one: the lantern hangs on the left
+			local score = room
+				+ (if s == lean then 0.4 else 0)
+				+ (if s < 0 then 3 else 0)
+				+ (if back < 0 then 0.6 else 0)
 			if score > best then
 				best = score
+				side = s
 				bestAt = look + want.Unit * math.max(room, 2.5)
 			end
 		end
@@ -93,6 +156,7 @@ local function leave()
 		since = os.clock()
 		seat = last
 		Closeup.active = false
+		Mood.close = false
 		Motion.setFov(70, OUT)
 	end
 end
@@ -106,6 +170,8 @@ local function clean()
 		end
 	end
 	keyPart, rimPart, key, rim = nil, nil, nil, nil
+	veil(0)
+	table.clear(cleared)
 	if lens then
 		lens:Destroy()
 		lens = nil
@@ -127,16 +193,19 @@ local function step()
 			return
 		end
 		local dist, rig = Collector.nearest(c.at.Position)
-		if not rig or rig.sniff < 1 or dist > 9 or (rig.target - c.at.Position).Magnitude > 3.5 then
+		if not rig or rig.sniff < 1 or rig.speed > 2.5 or dist > 9 or (rig.target - c.at.Position).Magnitude > 3.5 then
 			return
 		end
 		mode = "on"
 		since = now
+		tick0 = now
 		relief = 0
 		home = camera.CFrame
 		seat = home
 		shot, push = frame(c.at.Position, rig.at.Position, c.face.h * c.scale)
+		strike(shot.Position, c.at.Position + V3(0, c.face.h * c.scale * 0.5, 0), rig.at.Position, c)
 		Closeup.active = true
+		Mood.close = true
 		camera.CameraType = Enum.CameraType.Scriptable
 		Motion.setFov(50, 0.8)
 		keyPart, key = lampPart(Color3.fromRGB(255, 214, 160), 20)
@@ -160,16 +229,25 @@ local function step()
 		end
 		local dist, rig = Collector.nearest(c.at.Position)
 		local prop = c.at.Position
+		veil(k)
+		if rig and rig.sniff == 1 then
+			-- he shuffles; the lens slides along so he never stands in front of you
+			local fresh, along = frame(prop, rig.at.Position, c.face.h * c.scale, true)
+			local ease = 1 - math.exp(-3 * (now - tick0))
+			shot = shot:Lerp(fresh, ease)
+			push = push:Lerp(along, ease)
+		end
+		tick0 = now
 		if rig then
 			local him = rig.at.Position
 			if keyPart and key then
-				keyPart.CFrame = CFrame.new(shot.Position:Lerp((prop + him) / 2, 0.35) + V3(0, 3, 0))
-				key.Brightness = 1.25 * k
+				keyPart.CFrame = CFrame.new(shot.Position:Lerp((prop + him) / 2, 0.15) + V3(0, 4, 0))
+				key.Brightness = 0.55 * k
 			end
 			if rimPart and rim then
 				local behind = (him - shot.Position) * V3(1, 0, 1)
 				rimPart.CFrame = CFrame.new(him + behind.Unit * 5 + V3(0, 8, 0))
-				rim.Brightness = 2.4 * k
+				rim.Brightness = 1.7 * k
 			end
 		end
 		if lens then
@@ -184,7 +262,9 @@ local function step()
 			if relief == 0 then
 				relief = now
 				Critters.bump(c.model, 5)
-				Signs.float(prop + V3(0, 3.4, 0), "Phew", Color3.fromRGB(255, 244, 224), nil, 34)
+				if now - sneezed > 1.5 then
+					Signs.float(prop + V3(0, 3.4, 0), "Phew", Color3.fromRGB(255, 244, 224), nil, 34)
+				end
 			end
 			Critters.drama = { open = 1.3, size = 1.15, shake = 0 }
 			if now - relief > 0.75 then
@@ -194,9 +274,10 @@ local function step()
 	elseif mode == "leaving" then
 		local k = smooth((now - since) / OUT)
 		camera.CFrame = seat:Lerp(home, k)
+		veil(1 - k)
 		if key and rim then
-			key.Brightness = 1.25 * (1 - k)
-			rim.Brightness = 2.4 * (1 - k)
+			key.Brightness = 0.55 * (1 - k)
+			rim.Brightness = 1.7 * (1 - k)
 		end
 		if lens then
 			lens.FarIntensity = 0.45 * (1 - k)
@@ -208,6 +289,11 @@ local function step()
 			clean()
 		end
 	end
+end
+
+-- your nose gave you away: no sigh of relief this time
+function Closeup.sneeze()
+	sneezed = os.clock()
 end
 
 function Closeup.start()

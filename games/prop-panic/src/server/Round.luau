@@ -941,7 +941,8 @@ local function stepTickle(now: number, dt: number)
 			end
 		end
 		local was = a.tickle.level
-		if Tickle.step(Config, a.tickle, dt, near, sniffing, a.rookie) and pos then
+		local cap = if a.rookie and a.closeCalls == 0 then Config.Tickle.FirstCap else nil
+		if Tickle.step(Config, a.tickle, dt, near, sniffing, a.rookie, cap) and pos then
 			a.lastSneeze = now
 			Actors.makeNoise(a, 1)
 			Bots.forget(a)
