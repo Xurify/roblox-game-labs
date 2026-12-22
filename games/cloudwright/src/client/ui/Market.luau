@@ -39,7 +39,7 @@ local function awning(parent: Frame, w: number)
 	shade.ZIndex = 3
 	for i = 0, n - 1 do
 		local color = if i % 2 == 0 then Art.Red else C(255, 240, 214)
-		local strip = Look.box(parent, step + 1, 74, UDim2.fromOffset(i * step, -14))
+		local strip = Look.box(parent, step + 1, 58, UDim2.fromOffset(i * step, 4))
 		strip.BackgroundTransparency = 0
 		strip.BackgroundColor3 = color
 		strip.ZIndex = 5
@@ -55,7 +55,7 @@ local function awning(parent: Frame, w: number)
 		})
 		g.Parent = strip
 	end
-	local pole = Look.panel(parent, "brass", w + 20, 14, UDim2.fromOffset(-10, -20))
+	local pole = Look.panel(parent, "brass", w + 16, 14, UDim2.fromOffset(-8, -4))
 	pole.ZIndex = 6
 end
 

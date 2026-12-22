@@ -178,6 +178,19 @@ return function(t, _ctx)
 		)
 	end)
 
+	t.test("rivals give way: they slide clear of a deck and leave open sky alone", function()
+		local x, y, z = D.BotBrain.giveWay(20, 5, 0, 80)
+		t.ok(x > 20 and y > 0 and z == 0, "pushed outward and up")
+		t.eq(D.BotBrain.giveWay(90, 0, 0, 80), 0, "room to spare")
+		t.eq(D.BotBrain.giveWay(10, 90, 0, 80), 0, "far overhead")
+		local at, clock = 5, 0
+		while at < 70 and clock < 10 do
+			at += D.BotBrain.giveWay(at, 0, 0, 80) * 0.1
+			clock += 0.1
+		end
+		t.ok(clock < 3, "clear within three seconds")
+	end)
+
 	t.test("world layout: tutorial wreck sits in the calm, docks sit in their zones", function()
 		local sites = D.WorldGen.sites(cfg, D.Rng, 7)
 		t.ok(sites[1].tutorial, "tutorial first")

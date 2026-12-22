@@ -97,7 +97,8 @@ local function add(mark: BasePart)
 	local body = Mesh.place(template, mark.CFrame, folder)
 	body.CastShadow = false
 	-- Lit from inside: the sail colour, warmed.
-	body.Color = ShipArt.sailColor(sail):Lerp(C(255, 226, 170), 0.35)
+	local cloth = ShipArt.sailColor(sail)
+	body.Color = cloth:Lerp(C(255, 226, 170), 0.12)
 	local heart = Instance.new("Part")
 	heart.Name = "Flame"
 	heart.Shape = Enum.PartType.Ball
@@ -110,9 +111,9 @@ local function add(mark: BasePart)
 	heart.CFrame = mark.CFrame
 	heart.Parent = folder
 	local glow = Instance.new("PointLight")
-	glow.Color = C(255, 184, 100)
-	glow.Range = 60
-	glow.Brightness = 3
+	glow.Color = cloth:Lerp(C(255, 190, 120), 0.45)
+	glow.Range = 34
+	glow.Brightness = 1.1
 	glow.Parent = heart
 	sparks(heart, 7, 1.1, 3)
 	-- A soft halo that never shrinks below a few pixels, so it reads from the far dock.
@@ -190,7 +191,7 @@ local function fill(l: Light)
 		local p = Mesh.place(flameT, l.mark.CFrame, folder, 0.2)
 		p.CastShadow = false
 		p.Material = Enum.Material.Neon
-		p.Color = C(255, 176, 92)
+		p.Color = C(255, 158, 74)
 		table.insert(l.flames, { part = p, off = offsetOf(flameT) * 0.2, seed = #l.flames, born = clock })
 	end
 	if l.words then
@@ -229,7 +230,7 @@ local function step(dt: number)
 		l.body.CFrame = at * lean * CFrame.new(l.bodyOff)
 		l.heart.CFrame = at * CFrame.new(0, -1.2, 0)
 		local flick = 0.88 + 0.12 * sin(t * 9.1) * sin(t * 5.3)
-		l.glow.Brightness = (3 + #l.flames * 0.4) * e * flick
+		l.glow.Brightness = (1.1 + #l.flames * 0.12) * e * flick
 		if l.halo then
 			l.halo.ImageTransparency = 1 - 0.62 * e * flick
 		end

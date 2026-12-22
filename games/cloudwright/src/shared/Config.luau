@@ -370,6 +370,7 @@ local Config = {
 		Gather = { 120, 1200, 7200 }, -- seconds until the first, second and third crate; never more
 		Take = 60, -- studs from ship to lantern to take it in
 		Pass = 130, -- studs at which a passing skipper adds a flame
+		Settle = 40, -- seconds a new lantern burns alone before skippers find it
 		MaxFlames = 6,
 		FlameWorth = 0.15, -- each flame adds this share to what the crates are worth
 		Clear = 130, -- studs from a dock before it can be left

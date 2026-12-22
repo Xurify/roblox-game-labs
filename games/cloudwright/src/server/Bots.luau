@@ -252,6 +252,18 @@ function Bots.stepRivals(dt: number, now: number, surgeActive: boolean)
 			controls.throttle *= 0.65
 		end
 		ship.controls = controls
+
+		-- Rivals give way: they slide aside rather than sail through a captain's deck or each other.
+		for _, other in Ships.all() do
+			if other.id ~= ship.id and not other.sinking then
+				local at = Ships.worldPosition(other)
+				local room = (ship.stats.length + other.stats.length) * 0.5 + (if other.isBot then 14 else 38)
+				local x, y, z = BotBrain.giveWay(pos.X - at.X, pos.Y - at.Y, pos.Z - at.Z, room)
+				ship.state.x += x * dt
+				ship.state.y += y * dt
+				ship.state.z += z * dt
+			end
+		end
 	end
 end
 

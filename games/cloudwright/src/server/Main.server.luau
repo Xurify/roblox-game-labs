@@ -860,7 +860,7 @@ Net.on("bank", function(player: Player)
 end)
 
 -- One button for the lantern: leave it burning here, or take it in when alongside.
-Net.on("lantern", function(player: Player)
+local function useLantern(player: Player)
 	local profile = profiles[player]
 	local ship = Ships.getByPlayer(player)
 	if not profile or not ship or ship.sinking then
@@ -927,7 +927,8 @@ Net.on("lantern", function(player: Player)
 	end
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
-end)
+end
+Net.on("lantern", useLantern)
 
 Lights.onFlame = function(light: Lights.Light, name: string, by: Player?)
 	local owner = Players:GetPlayerByUserId(light.userId)
@@ -1428,6 +1429,8 @@ if RunService:IsStudio() then
 				unlocks = {},
 				page = page,
 			}, player)
+		elseif action == "lantern" then
+			useLantern(player)
 		elseif action == "flame" then
 			local light = Lights.of(player.UserId)
 			local name = Config.Bots.RivalNames[light and #light.lantern.flames % #Config.Bots.RivalNames + 1 or 1]

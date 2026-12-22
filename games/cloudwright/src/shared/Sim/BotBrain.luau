@@ -85,4 +85,18 @@ function BotBrain.leadTarget(
 	return ax, ay, az, t
 end
 
+-- How fast to slide away from another ship, given where we are relative to it. Zero with room to spare.
+function BotBrain.giveWay(dx: number, dy: number, dz: number, room: number): (number, number, number)
+	local flat = math.sqrt(dx * dx + dz * dz)
+	if flat >= room or math.abs(dy) > 60 then
+		return 0, 0, 0
+	end
+	local push = (1 - flat / room) * 70
+	local nx, nz = 1, 0
+	if flat > 0.5 then
+		nx, nz = dx / flat, dz / flat
+	end
+	return nx * push, (if dy < 0 then -0.35 else 0.35) * push, nz * push
+end
+
 return BotBrain

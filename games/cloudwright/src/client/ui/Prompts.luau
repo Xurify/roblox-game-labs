@@ -238,7 +238,8 @@ function Prompts.start()
 		local l = state.lantern
 		local lightAt: Vector3? = nil
 		if type(l) == "table" and piloting and not swing and not dockAt then
-			if l.near then
+			local away = if l.lit then (Vector3.new(l.x, l.y, l.z) - here).Magnitude else math.huge
+			if l.near and away < Config.Lantern.Take and (tonumber(l.crates) or 0) > 0 then
 				lightAt = Vector3.new(l.x, l.y + 6, l.z)
 				Prompts.word("Lantern", "Take it in")
 			elseif l.lit ~= true and l.clear and (tonumber(state.tutorial) or 0) > 0 and Prompts.offerLantern() then
@@ -252,6 +253,10 @@ function Prompts.start()
 		local target = if crate and not full and not dockAt then crate.part.Position else nil
 		-- The key only needs teaching early on; after that the rope corners say it all.
 		local teach = inRange and (tonumber(state.tutorial) or 0) < 1 or (inRange and (tonumber(state.rank) or 1) <= 2)
+		-- Two tags never share one spot: the swing is the better offer.
+		if swing and target and (swing - target).Magnitude < 60 then
+			teach = false
+		end
 		set("Grapple", if teach and piloting then target else nil, 5)
 		stepReticle(target, if crate then crate.color else Art.Cream, inRange, dt)
 	end)

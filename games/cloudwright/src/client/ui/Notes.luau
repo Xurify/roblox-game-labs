@@ -308,11 +308,18 @@ end
 
 -- A place inked on the chart for the first time: its name in ink over the sky, then gone.
 local placeCard: Frame? = nil
+function Notes.dropPlace()
+	if placeCard then
+		placeCard:Destroy()
+		placeCard = nil
+	end
+end
+
 function Notes.place(name: string, gleam: number)
 	if placeCard then
 		placeCard:Destroy()
 	end
-	local f = Look.box(gui, 700, 120, UDim2.fromScale(0.5, 0.27), Vector2.new(0.5, 0.5))
+	local f = Look.box(gui, 700, 120, UDim2.fromScale(0.5, 0.37), Vector2.new(0.5, 0.5))
 	f.Name = "Place"
 	placeCard = f
 	local s = Screen.autoScale(f, 0.62)

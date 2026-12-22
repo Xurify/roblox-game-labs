@@ -96,7 +96,10 @@ local function turnPage(info: any)
 	Table.close()
 	Notes.quiet = true
 	Notes.guide(nil)
+	Notes.dropPlace()
 	Prompts.show(false)
+	local ship = ShipCarry.read()
+	info.here = if ship then ship.Position else nil
 	Page.open(info)
 end
 
@@ -177,7 +180,7 @@ local function lanterned(payload: any)
 			elseif n == 1 then "Your lantern brought 1 crate"
 			else string.format("Your lantern brought %d crates", n)
 		if n > 0 and type(payload.who) == "string" and payload.who ~= "" then
-			words ..= string.format(", worth %d%% more for %s", tonumber(payload.bonus) or 0, payload.who)
+			words ..= string.format(", worth %d%% more", tonumber(payload.bonus) or 0)
 		end
 		Notes.say(words, Art.Cream)
 	elseif payload.stage == "flame" then

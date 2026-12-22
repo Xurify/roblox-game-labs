@@ -45,6 +45,7 @@ type Info = {
 	fee: number?,
 	rank: number?, -- only when it just went up
 	unlocks: { string }?,
+	here: Vector3?, -- where the ship lies now
 	fit: string?, -- a part the purse now covers, by name
 }
 
@@ -385,7 +386,6 @@ function Page.open(info: Info)
 		if page.first then
 			y += 52
 		else
-			sub.Text ..= "."
 			l.TextSize = 18
 			y += 48
 		end
@@ -426,6 +426,12 @@ function Page.open(info: Info)
 		end
 	elseif nextUp then
 		label, note = nextUp.label, nextUp.note
+		if nextUp.kind == "missed" and info.here then
+			note = string.format(
+				"%s m from here",
+				Art.commas((Vector3.new(nextUp.x, nextUp.y, nextUp.z) - info.here).Magnitude)
+			)
+		end
 		icon = if nextUp.kind == "lantern" then "flame" elseif nextUp.kind == "carry" then "flame" else "gift-box"
 		act = function()
 			Page.close()

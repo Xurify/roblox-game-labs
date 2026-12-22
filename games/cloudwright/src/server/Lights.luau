@@ -88,7 +88,7 @@ function Lights.step(now: number)
 	end
 	due = os.clock() + 0.5
 	for userId, light in lights do
-		for _, ship in Ships.all() do
+		for _, ship in if now - light.lantern.at > Config.Lantern.Settle then Ships.all() else {} do
 			local pilot = ship.ownerPlayer
 			if not ship.sinking and (pilot == nil or pilot.UserId ~= userId) then
 				local at = Ships.worldPosition(ship)
