@@ -398,6 +398,14 @@ function Combat.bindShip(ship: any)
 	end
 end
 
+-- Looks only: hull, guns and hit box are the same for all three.
+local RAIDER_SHAPES = {
+	{ look = "raider", class = "Skiff" },
+	{ look = "raider_broad", class = "Barge" },
+	{ look = "raider_tall", class = "Three-Master" },
+}
+local raiderTurn = 1
+
 function Combat.spawnRaider(sectorId: string, pos: Vector3, targetShip: any, scout: boolean?, captain: string?): any
 	local sector = Ctx.Config.Sectors[sectorId] or Ctx.Config.Sectors.shallows
 	local hp = sector.raider.hp * (if scout then Ctx.Config.Voyage.ScoutHpMul else 1)
@@ -420,13 +428,21 @@ function Combat.spawnRaider(sectorId: string, pos: Vector3, targetShip: any, sco
 	}
 	local heading = math.atan2(targetShip.state.x - pos.X, targetShip.state.z - pos.Z)
 	local cf = CFrame.new(pos) * CFrame.Angles(0, heading + math.pi, 0)
-	local name = if scout then "Raider Scout" else "Raider Skiff"
+	-- scouts are always skiffs; the rest take turns, so a chase shows all three shapes
+	local shape = RAIDER_SHAPES[1]
+	if not scout then
+		raiderTurn = raiderTurn % #RAIDER_SHAPES + 1
+		shape = RAIDER_SHAPES[raiderTurn]
+	end
+	local class = if scout then "Scout" else shape.class
+	local name = "Raider " .. class
 	if captain then
 		-- "Capt. Mire" flies as "Mire's Scout"
 		local short = string.match(captain, "^Capt%. (.+)$") or captain
-		name = short .. (if scout then "'s Scout" else "'s Skiff")
+		name = short .. "'s " .. class
 	end
 	local ship = Ships.spawn("raider", name, cf, stats, "raider")
+	ship.model:SetAttribute("Look", shape.look)
 	ship.captain = captain
 	ship.moving = true
 	ship.sector = sectorId

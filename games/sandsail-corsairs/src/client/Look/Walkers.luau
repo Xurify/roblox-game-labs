@@ -31,13 +31,14 @@ type Gun = { side: number, z: number, piece: Piece, kick: number, vel: number }
 type Sail = { piece: Piece, base: Vector3, at: CFrame, k: number, shown: number, phase: number }
 export type Rig = {
 	kind: string,
+	look: string, -- which hull it wears; raiders have three
 	spec: Hulls.Spec,
 	folder: Folder,
 	model: Model?,
 	pose: (dt: number) -> CFrame?,
 	attrs: { [string]: any },
-	static: { Piece },
 	missing: { [string]: boolean }, -- templates it was dressed without
+	static: { Piece },
 	legs: { Leg },
 	guns: { Gun },
 	sails: { Sail },
@@ -187,6 +188,8 @@ local function lazyJobs()
 		want("femur_" .. kind, Hulls.femur(FEMUR, s.leg1, s.leg2, 1.5))
 		want("tibia_" .. kind, Hulls.tibia(TIBIA, s.leg1, s.leg2, 1.3))
 	end
+	want("hull_raider_broad", Hulls.hull("raider_broad"))
+	want("hull_raider_tall", Hulls.hull("raider_tall"))
 	want("sail_escort", Hulls.sail(SAIL_W, SAIL_H, cloth("escort", ""), 5))
 	want("sail_caravan", Hulls.sail(SAIL_W, SAIL_H, cloth("caravan", "sail_crimson"), 5))
 	want("flag_escort", Hulls.flag(K.indigo, K.sun))
@@ -204,10 +207,10 @@ end
 local function clonePiece(rig: Rig, name: string, at: CFrame, scale: number?): Piece?
 	local tpl = templates[name]
 	if not tpl then
+		rig.missing[name] = true
 		return nil
 	end
 	local k = scale or 1
-		rig.missing[name] = true
 	local part = tpl:Clone()
 	if k ~= 1 then
 		part.Size = tpl.Size * k
@@ -265,19 +268,27 @@ local function dress(rig: Rig)
 	if rig.key == key then
 		return
 	end
-	if not templates["hull_" .. kind] then
+	local hullName = "hull_" .. rig.look
+	local late = not templates[hullName]
+	if late then
+		hullName = "hull_" .. kind
+	end
+	if not templates[hullName] then
 		return
 	end
 	rig.key = key
+	rig.missing = {}
 	rig.folder:ClearAllChildren()
 	rig.static, rig.guns, rig.sails, rig.flags = {}, {}, {}, {}
-	static(rig, "hull_" .. kind, CFrame.identity)
+	static(rig, hullName, CFrame.identity)
+	if late then
+		rig.missing["hull_" .. rig.look] = true
+	end
 	local ink = s.w / 18
 
 	-- masts and sails
 	local masts: { { z: number, k: number } } = {}
 	if corsair then
-	rig.missing = {}
 		table.insert(masts, { z = -4, k = 1 })
 		if sails >= 5 then
 			table.insert(masts, { z = 8.5, k = 0.72 })
@@ -285,6 +296,14 @@ local function dress(rig: Rig)
 		if sails >= 10 then
 			table.insert(masts, { z = -17, k = 0.68 })
 		end
+	elseif rig.look == "raider_broad" then
+		table.insert(masts, { z = -9, k = 0.62 })
+		table.insert(masts, { z = 11.5, k = 0.56 })
+		static(rig, "stack3", CFrame.new(0, 0.6, 1) * CFrame.Angles(0, 1.57, 0), 0.8)
+	elseif rig.look == "raider_tall" then
+		table.insert(masts, { z = -4, k = 1.22 })
+		table.insert(masts, { z = -17, k = 0.92 })
+		table.insert(masts, { z = 14.5, k = 0.8 })
 	elseif kind == "raider" then
 		table.insert(masts, { z = -3, k = 0.86 })
 	elseif kind == "escort" then
@@ -296,6 +315,7 @@ local function dress(rig: Rig)
 	end
 	local cloths = if corsair then sailKey(kind, sailId) else "sail_" .. kind
 	if corsair and not templates[cloths] then
+		rig.missing[cloths] = true
 		Walkers.wantSail(sailId)
 		cloths = "sail_sail_canvas"
 	end
@@ -315,7 +335,6 @@ local function dress(rig: Rig)
 			})
 		end
 		if i == 1 or corsair then
-		rig.missing[cloths] = true
 			local f = if kind == "raider" then "flag_raider" elseif kind == "escort" then "flag_escort" else "flag"
 			local fp = clonePiece(rig, f, CFrame.new(0, 0.5 + 25.2 * m.k, m.z), m.k * 0.9)
 			if fp then
@@ -324,8 +343,9 @@ local function dress(rig: Rig)
 		end
 	end
 	-- helm
-	static(rig, "helm", CFrame.new(0, 0.5, s.l / 2 - 8.6), 0.92)
-	rig.wheel = clonePiece(rig, "wheel", CFrame.new(0, 4.1, s.l / 2 - 7.7), 0.9)
+	local stern = (if kind == "raider" then Hulls.specs.raider.l else s.l) / 2
+	static(rig, "helm", CFrame.new(0, 0.5, stern - 8.6), 0.92)
+	rig.wheel = clonePiece(rig, "wheel", CFrame.new(0, 4.1, stern - 7.7), 0.9)
 	-- lanterns at the stern and the bow
 	local lamp = if gilded then "lamp_gold" else "lamp"
 	for _, side in { -1, 1 } do
@@ -360,6 +380,7 @@ local function dress(rig: Rig)
 		elseif corsair and legsTier >= 6 then "femur_guard"
 		else "femur_" .. kind
 	if not templates[femurName] then
+		rig.missing[femurName] = true
 		femurName = "femur_" .. kind
 	end
 	local old = rig.legs
@@ -380,7 +401,6 @@ local function dress(rig: Rig)
 					dur = 0.3,
 					femur = f,
 					tibia = t,
-		rig.missing[femurName] = true
 				}
 				leg.foot = home(rig, leg, rig.last)
 				local prev = old[#rig.legs + 1]
@@ -397,14 +417,18 @@ local function newRig(kind: string, model: Model?, attrs: { [string]: any }, pos
 	local folder = Instance.new("Folder")
 	folder.Name = kind
 	folder.Parent = root
-	local spec = Hulls.specs[kind] or Hulls.specs.corsair
+	local worn = if model then model:GetAttribute("Look") else nil
+	local look = if typeof(worn) == "string" and Hulls.specs[worn] then worn else kind
+	local spec = Hulls.specs[look] or Hulls.specs.corsair
 	local rig: Rig = {
 		kind = if Hulls.specs[kind] then kind else "corsair",
+		look = if Hulls.specs[look] then look else "corsair",
 		spec = spec,
 		folder = folder,
 		model = model,
 		pose = pose,
 		attrs = attrs,
+		missing = {},
 		static = {},
 		legs = {},
 		guns = {},
@@ -428,7 +452,6 @@ local function newRig(kind: string, model: Model?, attrs: { [string]: any }, pos
 		mine = false,
 		quiet = model == nil,
 		sailScale = 0.4,
-		missing = {},
 	}
 	return rig
 end
