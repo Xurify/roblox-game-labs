@@ -326,7 +326,7 @@ end
 
 -- ---------------------------------------------------------------- target card
 local function buildTarget()
-	local c = Box.cluster(gui, Vector2.new(1, 0), UDim2.new(1, -22, 0, 18), 260, 310)
+	local c = Box.cluster(gui, Vector2.new(1, 0), UDim2.new(1, -22, 0, 18), 260, 310, 0.5)
 	local root = Box.frame(c, { name = "TargetCard" })
 	parts.target = root
 	Box.panel(root, "redprint", { size = UDim2.fromOffset(250, 270), pos = UDim2.fromOffset(8, 0), rot = 1.5 })
@@ -763,7 +763,7 @@ local function buildTouch()
 			CameraDrive.touchFire(false)
 		end
 	end)
-	Box.button(touchHost, {
+	local dash = Box.button(touchHost, {
 		text = "DASH",
 		px = 20,
 		color = "blue",
@@ -787,6 +787,16 @@ local function buildTouch()
 			end
 		end,
 	})
+	-- Thumbs sit beside the armour doll and above the gun card, whatever size those are drawn at.
+	Screen.onLayout(function()
+		local k = Screen.scale() * (if Screen.compact() then 0.62 else 1)
+		local card = Screen.scale() * (if Screen.compact() then 0.5 else 1)
+		local floor = -(32 + 190 * k)
+		base.Position = UDim2.new(0, 96 + 255 * k, 1, -100)
+		fire.root.Position = UDim2.new(1, -26, 1, floor)
+		dash.root.Position = UDim2.new(1, -142, 1, floor)
+		parts.touchGrab.root.Position = UDim2.new(1, -(30 + 260 * card), 1, floor - 74)
+	end)
 end
 
 -- ---------------------------------------------------------------- live update
