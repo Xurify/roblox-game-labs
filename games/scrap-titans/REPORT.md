@@ -7,9 +7,9 @@
 - Phone: turn on the Device Emulator (landscape) before Play.
 
 ## 2. 60-second test
-1. **0 s.** Press Play. The logo stamps in over the yard. Output prints `[Scrap Titans] server ready` and `client ready`.
-2. **5 s.** Pick one of the three box-art machines. You drop into a 5 v 5 with bots. TEAR THEM APART means go.
-3. **10 to 40 s.** Drive with WASD, aim with the mouse, hold left mouse. Shoot one arm until it falls off. It lands on the ground as a real limb.
+1. **0 s.** Press Play. The logo and OPEN THE BOX are there at once, and the box lid lifts off the yard when it has loaded (8 s on a busy test machine). Output prints `[Scrap Titans] server ready` and `client ready`.
+2. **Then.** Press the button and pick one of the three box-art machines. You drop into a 5 v 5 with bots. TEAR THEM APART means go.
+3. **First 40 s.** Drive with WASD, aim with the mouse, hold left mouse. Shoot one arm until it falls off. It lands on the ground as a real limb. About 20 s in, a rival takes one of yours. That blow is staged, once, in the first fight only.
 4. **Then.** Walk to a fallen limb and press E. The magnet pulls it into your right fist, outlined in yellow. Get close and fire: you swing it. CLUBBED! means it landed.
 5. **Fight end.** A paper diagram shows which part went first and the share of damage each part took. Press the yellow button to brace yours. The number stamps from old to new, then the same button becomes REMATCH with the score between you and that pilot.
 6. Press it. You are back in a fight about 10 s after the last one ended.

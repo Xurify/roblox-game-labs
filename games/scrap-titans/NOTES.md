@@ -46,3 +46,7 @@
 - Mechs that are not yours fade while they stand within 18 studs of the camera (`Rig.pose`).
 - Phones: `Box.cluster` takes a scale and a position for small screens (`compactK`, `compactPos`). Fitted text may shrink to 6, because a floor of 14 cut words off.
 - A part name in `Look.Sided` also needs an entry in `MIRROR` in `Parts.luau`. Without it the left side draws nothing and raises no error.
+- First match only: about 20 s in, one rival tears off one of the player's arms (`bite` in `Matches.luau`, `Mechs.snipe`). It is staged so that a new pilot meets the threat and the brace page has a story.
+- Scenery: `Crush` tramples cars, barriers and tyres within 3.7 cells of a mech's middle. Everything else is a plain box; `wayRound` in `Mechs.luau` slides a mech along it after 1 s of pushing without headway.
+- `src/first/Lid.client.luau` draws the logo and the button before anything else has loaded. `Title.luau` takes over when the yard is ready.
+- The aim ray starts level with your own mech (`aimPoint`). Before, an ally between it and the camera could turn the mech round.
