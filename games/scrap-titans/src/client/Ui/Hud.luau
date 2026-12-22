@@ -792,10 +792,11 @@ local function buildTouch()
 		local k = Screen.scale() * (if Screen.compact() then 0.62 else 1)
 		local card = Screen.scale() * (if Screen.compact() then 0.5 else 1)
 		local floor = -(32 + 190 * k)
-		base.Position = UDim2.new(0, 96 + 255 * k, 1, -100)
+		local notch = if Screen.compact() then 36 else 0 -- cards keep clear of the phone's notch, this layer does not
+		base.Position = UDim2.new(0, 96 + 255 * k + notch, 1, -100)
 		fire.root.Position = UDim2.new(1, -26, 1, floor)
 		dash.root.Position = UDim2.new(1, -142, 1, floor)
-		parts.touchGrab.root.Position = UDim2.new(1, -(30 + 260 * card), 1, floor - 74)
+		parts.touchGrab.root.Position = UDim2.new(1, -(30 + 260 * card + notch), 1, floor - 74)
 	end)
 end
 
