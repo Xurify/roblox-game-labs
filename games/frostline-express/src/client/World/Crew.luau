@@ -293,7 +293,7 @@ local function dressUp(model: Model): Body?
 	if glass then
 		local l = Instance.new("PointLight")
 		l.Color = look.lantern or Color3.fromRGB(255, 200, 140)
-		l.Range = 13
+		l.Range = 17
 		l.Brightness = 0.55
 		l.Parent = glass
 		body.light = l
@@ -361,6 +361,8 @@ function Crew.step(dt: number)
 	table.clear(parts)
 	table.clear(cfs)
 	local me = Players.LocalPlayer.Character
+	local cam = Workspace.CurrentCamera
+	local eye = if cam then cam.CFrame.Position else V(0, 900, 0)
 	if clock > rebuildAt then
 		rebuildAt = clock + 0.5
 		for _, inst in CollectionService:GetTagged("Crew") do
@@ -409,11 +411,12 @@ function Crew.step(dt: number)
 				half = hum.HipHeight + root.Size.Y / 2
 			end
 			local feet = CF(pos - V(0, half, 0)) * ANG(0, b.yaw, 0)
-			if pos.X > Crew.clearFrom then
+			local near = if mine then 2.2 else 4.2
+			if pos.X > Crew.clearFrom or (eye - pos - V(0, 1.6, 0)).Magnitude < near then
 				feet += V(0, -300, 0)
 			end
 			if b.light then
-				b.light.Brightness = (if mine then 0.34 else 0.12) + (if mine then 0.16 else 0.3) * Crew.dark
+				b.light.Brightness = (if mine then 0.28 else 0.12) + (if mine then 0.24 else 0.26) * Crew.dark
 			end
 			Crew.pose(b.fig, feet, clock + b.seed, b.phase, b.pace, kind or "x", b.work, b.down)
 			local n = math.floor(b.phase / math.pi + 0.5)

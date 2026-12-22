@@ -434,9 +434,18 @@ local function updateWorldVisuals(state: State)
 
 	-- boiler glow tracks the firebox; the client reads these to dress the cab
 	local running = Match.engineRunning(state)
+	local stop = state.phase == "Stop"
+	World.offer({
+		Shovel = not state.engineBroken,
+		Repair = state.engineBroken,
+		FixBrakes = state.brakesCut,
+		GatherCoal = stop,
+		GatherMeat = stop,
+		Search = stop,
+	})
 	local fireGlow = World.fireGlow
 	if fireGlow then
-		fireGlow.Brightness = if running then 1.6 + (state.firebox / 100) * 2.6 else 0.15
+		fireGlow.Brightness = if running then 0.8 + (state.firebox / 100) * 1.3 else 0.15
 	end
 	workspace:SetAttribute("Firebox", if running then state.firebox else 0)
 	workspace:SetAttribute("Warmth", state.warmth)
@@ -1026,7 +1035,12 @@ local function onPlayerAdded(player: Player)
 	end)
 	local state = MatchService.state
 	if state and state.phase ~= "Ended" then
-		local member = Match.addHuman(state, humanId(player), player.DisplayName)
+		local member = Match.addHuman(
+			state,
+			humanId(player),
+			player.DisplayName,
+			Meta.isRookie(Config, Profiles.get(player) or Profiles.load(player))
+		)
 		if member then
 			local model = botModels[member.id]
 			if model then

@@ -1,7 +1,7 @@
 --!strict
 -- Prompts: an enamel plaque that swings in beside the thing you can use. Hold the key and it fills with fire.
-local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -12,11 +12,13 @@ local Sfx = require(Kit.Sfx)
 local Look = require(script.Parent.Look)
 local Bus = require(script.Parent.Bus)
 local Sounds = require(script.Parent.Sounds)
+local Track = require(script.Parent.Track)
 local Crew = require(script.Parent.Parent.World.Crew)
 local P = Look.P
 
 local Prompts = {}
-type Shown = { gui: BillboardGui, hide: () -> () }
+local layer: ScreenGui
+type Shown = { hide: () -> () }
 local shown: { [ProximityPrompt]: Shown } = {}
 
 local ICON: { [string]: string } = {
@@ -42,20 +44,17 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 	local touch = input == Enum.ProximityPromptInputType.Touch
 	local k = math.max(1, Screen.scale())
 	local W, H = 268, 72
-	local g = Instance.new("BillboardGui")
-	g.Name = "Prompt"
-	g.Adornee = host
-	g.AlwaysOnTop = true
-	g.LightInfluence = 0
-	g.Active = true
-	g.ResetOnSpawn = false
-	g.Size = UDim2.fromOffset((W + 40) * k, (H + 40) * k)
-	g.StudsOffsetWorldSpace = Vector3.new(0, 1.7, 0)
-	g.Parent = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local root = Look.frame(
-		g,
-		{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(W, H) }
-	)
+	local place: Vector3 = if host:IsA("BasePart") then host.Position else (host :: Attachment).WorldPosition
+	place += Vector3.new(0, 1.4, 0)
+	local half = Vector2.new(W, H) * k / 2
+	local spot = Track.place(place, half, true)
+	local g = Look.frame(layer, { Name = "Prompt", Position = UDim2.fromOffset(spot.X, spot.Y) })
+	local root = Look.frame(g, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(W, H), Name = "Plaque" })
+	local follow = RunService.RenderStepped:Connect(function(dt)
+		local to = Track.place(place, half, true)
+		spot = spot:Lerp(to, 1 - math.exp(-dt * 14))
+		g.Position = UDim2.fromOffset(spot.X, spot.Y)
+	end)
 	local s = Instance.new("UIScale")
 	s.Scale = k * 0.4
 	s.Parent = root
@@ -175,7 +174,6 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		end
 	end)
 	shown[prompt] = {
-		gui = g,
 		hide = function()
 			release()
 			for _, l in links do
@@ -183,6 +181,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 			end
 			Motion.tween(s, 0.12, { Scale = k * 0.5 })
 			task.delay(0.12, function()
+				follow:Disconnect()
 				g:Destroy()
 			end)
 		end,
@@ -199,7 +198,11 @@ end
 function Prompts.enable(on: boolean)
 	ProximityPromptService.Enabled = on
 end
+function Prompts.any(): boolean
+	return next(shown) ~= nil
+end
 function Prompts.init()
+	layer = Screen.layer("Prompts", 4, true)
 	ProximityPromptService.Enabled = false
 	ProximityPromptService.PromptShown:Connect(function(p, input)
 		if p.Style == Enum.ProximityPromptStyle.Custom then

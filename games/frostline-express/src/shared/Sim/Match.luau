@@ -624,14 +624,14 @@ function Match.sabotage(state: State, culpritId: string, kind: string, rng: Rng)
 		if glow or rng.chance(M.FibreOnEngineChance) then
 			addClue(state, sab, "Fibre", m.coat, 1, glow)
 		end
-		Match.alarm(state, 1, "ALARM: Engine sabotaged in the Locomotive!")
+		Match.alarm(state, 1, "The engine is sabotaged! Get to the Locomotive and repair it.")
 	elseif kind == "Brakes" then
 		state.brakesCut = true
 		addClue(state, sab, "Tread", m.tread, 5, false)
 		if state.aurora and rng.chance(M.AuroraBonusChance) then
 			addClue(state, sab, "Fibre", m.coat, 5, true)
 		end
-		Match.alarm(state, 5, "ALARM: Brake line cut in the Observation Car!")
+		Match.alarm(state, 5, "The brakes are cut! Run to the Observation Car.")
 	else
 		state.poisonAt = state.t + M.PoisonDelay
 		local c = addClue(state, sab, "Fibre", m.coat, 3, false)
@@ -656,7 +656,7 @@ function Match.coldSnap(state: State, traitorId: string, victimId: string, rng: 
 	if state.t < m.snapReadyAt then
 		return false, "Cold Snap on cooldown"
 	end
-	if v.rookie and state.rookie then
+	if v.rookie then
 		return false, "Rookies are sheltered on their first voyages"
 	end
 	m.snapReadyAt = state.t + M.SnapCooldown * (if state.rookie then M.RookieCooldownMult else 1)
@@ -672,7 +672,7 @@ function Match.coldSnap(state: State, traitorId: string, victimId: string, rng: 
 	if state.aurora and rng.chance(M.AuroraBonusChance) then
 		addClue(state, sab, "Tread", m.tread, 4, true)
 	end
-	Match.alarm(state, 4, `{v.name} was found frozen solid. Their body lies in the Sleeper.`)
+	Match.alarm(state, 4, `{v.name} is frozen solid! They were found in the Sleeper.`)
 	emit(state, "Frozen", `{v.name} became a Frost Spirit.`, v.id)
 	return true, "Cold Snap"
 end
@@ -817,7 +817,7 @@ function Match.useAbility(state: State, id: string, targetId: string?, rng: Rng,
 			state.poisonAt = nil
 			local cid = state.poisonClue
 			emit(state, "Purged", `{m.name} found poison in the stew pot and purged it!`, m.id)
-			Match.alarm(state, 3, "Poison found in the Dining Car!")
+			Match.alarm(state, 3, "Poison in the pot! It was found in the Dining Car.")
 			if cid and not m.traitor then
 				Match.discover(state, cid, m.id, rng, brain)
 			end
@@ -1145,7 +1145,7 @@ function Match.dark(state: State, rng: Rng)
 			-- outside rookie voyages nobody finds prints they could not see being made: the glimpse is the only clue
 			state.brakesCut = true
 			state.freeze = clamp(state.freeze + M.FrostOnSabotage.Brakes, 0, 100)
-			Match.alarm(state, 5, "ALARM: Brake line cut in the Observation Car!")
+			Match.alarm(state, 5, "The brakes are cut! Run to the Observation Car.")
 		end
 		striker.car = 4 -- gone before the lamps come back
 		striker.nextThink = state.t + M.TunnelDark
@@ -1215,7 +1215,7 @@ function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)
 		state.poisonAt = nil
 		state.warmth = clamp(state.warmth - M.PoisonWarmthHit, 0, 100)
 		state.food = clamp(state.food - M.PoisonFoodHit, 0, 100)
-		Match.alarm(state, 3, "The crew is sick! Supper was POISONED in the Dining Car.")
+		Match.alarm(state, 3, "Supper was poisoned! The whole crew is cold and sick.")
 	end
 
 	-- cold victims
@@ -1225,7 +1225,9 @@ function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)
 			state.coldTimer = 0
 			local pool: { Member } = {}
 			for _, m in state.members do
-				if Match.isActive(state, m) and not m.traitor then
+				-- a newcomer never spends their first voyages as a ghost because the crew let the stoves go out
+				local spared = m.rookie and not m.isBot
+				if Match.isActive(state, m) and not m.traitor and not spared then
 					table.insert(pool, m)
 				end
 			end
@@ -1385,7 +1387,7 @@ function Match.completeBotTask(state: State, m: Member, kind: string, arg: strin
 end
 
 -- Human joins mid-voyage: take over an active loyal bot (never a traitor).
-function Match.addHuman(state: State, id: string, name: string): Member?
+function Match.addHuman(state: State, id: string, name: string, rookie: boolean?): Member?
 	if state.byId[id] then
 		return state.byId[id]
 	end
@@ -1405,7 +1407,10 @@ function Match.addHuman(state: State, id: string, name: string): Member?
 	m.name = name
 	m.isBot = false
 	m.task = nil
-	m.rookie = true
+	m.rookie = true -- whoever climbs aboard mid-voyage is sheltered until the next one
+	if rookie then
+		state.rookie = true
+	end
 	state.byId[id] = m
 	emit(state, "Join", `{name} climbed aboard as the {m.role}.`, id)
 	return m

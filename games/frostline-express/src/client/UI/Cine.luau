@@ -2,6 +2,7 @@
 -- Cine: camera moves for the few moments worth taking control for, with a soft hand-back to the player.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Layout = require(game:GetService("ReplicatedStorage").Shared.Layout)
@@ -36,6 +37,8 @@ end
 -- Keep it in the room the player is in: this carriage, the gangway between two, or the platform side.
 local lo, hi = Vector3.new(-300, 0, -300), Vector3.new(300, 90, 300)
 local settled = false
+local stillFor = 0
+local lastFocus = Vector3.zero
 local F = Layout.FloorY
 local function room(at: Vector3): (Vector3, Vector3)
 	if at.Z > Layout.HalfWidth + 0.8 then
@@ -49,17 +52,29 @@ local function room(at: Vector3): (Vector3, Vector3)
 	local half = Layout.CarLength / 2 - 0.7
 	local off = at.X - mid
 	local x0, x1 = mid - half, mid + half
-	if off < -half + 1.5 then
+	if car == 1 then
+		x0 += 4.5 -- the firebox and its glow
+	end
+	-- between two carriages the view may pass through the doorway, but only by keeping inside its frame
+	local side = Layout.HalfWidth - 0.8
+	local lane = Layout.EndDoorWidth / 2 - 0.5
+	local through = math.abs(at.Z) < lane and math.abs(off) > half - 1.5
+	if through then
+		side = lane
+	end
+	if through and off < 0 and car > 1 then
 		x0 = mid - Layout.CarPitch + 2
-	elseif off > half - 1.5 then
+	elseif through and off > 0 then
 		x1 = mid + Layout.CarPitch - 2
 	end
-	return Vector3.new(x0, F + 0.8, -Layout.HalfWidth + 0.8), Vector3.new(x1, F + 11, Layout.HalfWidth - 0.8)
+	return Vector3.new(x0, F + 0.8, -side), Vector3.new(x1, F + 7.3, side)
 end
 local function keep(cf: CFrame, focus: Vector3, dt: number): CFrame
 	local a, b = room(focus)
 	local k = if settled then 1 - math.exp(-dt * 9) else 1
 	settled = true
+	stillFor = if (focus - lastFocus).Magnitude > 2 * dt then 0 else stillFor + dt
+	lastFocus = focus
 	lo, hi = lo:Lerp(a, k), hi:Lerp(b, k)
 	local d = cf.Position - focus
 	local reach = 1
@@ -70,7 +85,32 @@ local function keep(cf: CFrame, focus: Vector3, dt: number): CFrame
 			reach = math.min(reach, math.max(0.12, (edge - from) / step))
 		end
 	end
-	return if reach >= 1 then cf else cf.Rotation + focus + d * reach
+	if reach >= 1 then
+		return cf
+	end
+	local out = cf.Rotation + focus + d * reach
+	-- backed against a side wall there is nothing to see: ease round to look along the carriage, unless they are looking
+	if
+		reach < 0.55
+		and focus.Z < Layout.HalfWidth + 0.8
+		and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+	then
+		local look = cf.LookVector
+		local yaw = math.atan2(-look.X, -look.Z)
+		local want = if look.X >= 0 then -math.pi / 2 else math.pi / 2
+		local turn = (want - yaw + math.pi) % (2 * math.pi) - math.pi
+		local speed = 1.6
+		-- pinned against an end wall and standing still: come right round to the side with room
+		local space = if want < 0 then focus.X - lo.X else hi.X - focus.X
+		local other = if want < 0 then hi.X - focus.X else focus.X - lo.X
+		if space < 4.5 and other > space + 3 and stillFor > 0.35 then
+			turn = if turn >= 0 then turn + math.pi else turn - math.pi
+			speed = 3.4
+		end
+		local step = math.clamp(turn, -speed * dt, speed * dt)
+		out = CFrame.new(focus) * CFrame.Angles(0, step, 0) * CFrame.new(-focus) * out
+	end
+	return out
 end
 local function focusOf(): Vector3?
 	local char = Players.LocalPlayer.Character

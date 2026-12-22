@@ -1,6 +1,7 @@
 --!strict
 -- Hud: the five things on screen while you play. Departure board, role ticket, brass bells, telegram slips
 -- and the luggage-tag objective, plus the frost that creeps over the glass when the train goes cold.
+local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,6 +14,8 @@ local Screen = require(Kit.Screen)
 local Stage = require(Kit.Stage)
 local Icons = require(Kit.Icons)
 local Sfx = require(Kit.Sfx)
+local Prompts = require(script.Parent.Prompts)
+local Track = require(script.Parent.Track)
 local Look = require(script.Parent.Look)
 local Flaps = require(script.Parent.Flaps)
 local Bus = require(script.Parent.Bus)
@@ -402,7 +405,8 @@ local tagIcon: TextLabel
 local tagText: TextLabel
 local pips: Frame
 local tagNow = ""
-local marker: BillboardGui
+local marker: Frame
+local markerArrow: Frame
 local markerPart: Part
 local markerText: TextLabel
 local steam = { have = 0, need = Config.Pacing.DepartureShovels }
@@ -441,15 +445,20 @@ local function buildTag()
 	markerPart.Transparency = 1
 	markerPart.Size = Vector3.one
 	markerPart.Parent = Workspace
-	marker = Instance.new("BillboardGui")
-	marker.Name = "GoalMarker"
-	marker.AlwaysOnTop = true
-	marker.Size = UDim2.fromOffset(120, 74)
-	marker.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
-	marker.LightInfluence = 0
-	marker.ResetOnSpawn = false
-	marker.Adornee = markerPart
-	marker.Parent = hudGui.Parent
+	marker = Look.frame(Screen.layer("Marks", 2, true), {
+		Name = "GoalMarker",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(120, 74),
+	})
+	Screen.autoScale(marker, 1)
+	markerArrow = Look.frame(marker, { Position = UDim2.new(0.5, 0, 0, 24) })
+	local barb = solid(markerArrow, P.Amber, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(0, -24),
+		Size = UDim2.fromOffset(13, 13),
+		Rotation = 45,
+	})
+	Look.line(barb, P.Ink, 2.5)
 	local gem = solid(marker, P.Amber, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0, 24),
@@ -474,7 +483,48 @@ local function jobAt(kind: string): Vector3?
 	local j = (Layout.Jobs :: any)[kind]
 	return if j then j.at else nil
 end
+-- The night round: every carriage has a watch clock, and the next one to wind is always the nearest left.
+local ROUND = 3
+local wound: { [number]: boolean } = {}
+local woundLeg = -1
+local SEARCHES = 3
+local searches = 0
+function Hud.searched()
+	searches += 1
+end
+local function nearestClock(): (number?, number)
+	local char = Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local best, dist, done = nil :: number?, math.huge, 0
+	for i = 2, 5 do
+		if wound[i] then
+			done += 1
+		elseif root then
+			local d = math.abs(root.Position.X - Layout.watchClock(i).X)
+			if d < dist then
+				best, dist = i, d
+			end
+		end
+	end
+	return best, done
+end
+function Hud.wind(): Vector3?
+	local char = Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		local car = math.clamp(math.floor(root.Position.X / Layout.CarPitch + 3.5), 1, 5)
+		wound[car] = true
+		return Layout.watchClock(car)
+	end
+	return nil
+end
+
 local function goalOf(s: any): Goal
+	if s.leg ~= woundLeg then
+		woundLeg = s.leg
+		wound = {}
+		searches = 0
+	end
 	local me = s.me
 	if me and me.status == "Brig" then
 		return { icon = "lock-closed", text = "You are in the brig. Signal your suspect to the crew." }
@@ -502,6 +552,9 @@ local function goalOf(s: any): Goal
 	if me and me.traitor and (me.sabotageLeft or 1) <= 0 then
 		return { icon = "disguise-nose-glasses", text = "Slip away and sabotage something" }
 	end
+	if (s.warmth or 100) < 22 and (s.coalStock or 0) > 0 then
+		return { icon = "flame", text = "Everyone is freezing. Stoke the sleeper stove!", at = jobAt("Stoke") }
+	end
 	if s.phase == "Stop" then
 		if s.coalStock <= s.meat * 2 + 6 then
 			return {
@@ -510,7 +563,22 @@ local function goalOf(s: any): Goal
 				at = jobAt("GatherCoal"),
 			}
 		end
-		return { icon = "shopping-basket", text = "Check the snares for provisions", at = jobAt("GatherMeat") }
+		local clue = CollectionService:GetTagged("Clue")[1]
+		if clue and clue:IsA("BasePart") then
+			return { icon = "fingerprint", text = "Someone left a clue. Examine it.", at = clue.Position }
+		elseif (s.food or 0) < 70 and (s.meat or 0) < 3 then
+			return { icon = "shopping-basket", text = "Check the snares for provisions", at = jobAt("GatherMeat") }
+		end
+		if searches < SEARCHES then
+			return {
+				icon = "magnifying-glass",
+				text = "Search the freight for supplies",
+				at = jobAt("Search"),
+				pips = SEARCHES,
+				have = searches,
+			}
+		end
+		return { icon = "flame", text = "Well stocked. Get aboard and warm up.", at = jobAt("Stoke") }
 	end
 	if (s.firebox or 100) < 55 and (s.coalStock or 0) > 0 then
 		return { icon = "flame", text = "The fire is low. Shovel coal.", at = jobAt("Shovel") }
@@ -521,14 +589,27 @@ local function goalOf(s: any): Goal
 	if clue and clue:IsA("BasePart") then
 		return { icon = "fingerprint", text = "Someone left a clue. Examine it.", at = clue.Position }
 	end
-	return { icon = "clock", text = "Wind the watch clocks and keep an eye out", at = Layout.watchClock(3) }
+	local clock, done = nearestClock()
+	if clock and done < ROUND then
+		return {
+			icon = "clock",
+			text = "Wind the watch clocks",
+			at = Layout.watchClock(clock),
+			pips = ROUND,
+			have = done,
+		}
+	end
+	if me and me.traitor then
+		return { icon = "disguise-nose-glasses", text = "Blend in. Look busy until your moment comes." }
+	end
+	return { icon = "disguise-nose-glasses", text = "Watch the crew. Someone aboard is lying." }
 end
 
 local function showGoal(s: any)
 	local g = goalOf(s)
 	local key = g.text .. "|" .. tostring(g.have) .. "|" .. tostring(g.pips)
 	markerPart.Position = g.at or Vector3.new(0, -500, 0)
-	marker.Enabled = g.at ~= nil and Bus.open == nil and not Bus.title
+	marker.Visible = g.at ~= nil and Bus.open == nil and not Bus.title
 	if key == tagNow then
 		return
 	end
@@ -752,6 +833,15 @@ function Hud.snapshot(s: any)
 		steam.have = 0
 	end
 end
+-- The ticket is off the screen while the conductor deals a new one.
+function Hud.hold()
+	ticket.Visible = false
+end
+function Hud.deal()
+	ticket.Visible = true
+	Motion.pop(ticket, 0.3)
+end
+
 function Hud.steam(have: number, need: number)
 	steam.have, steam.need = have, need
 	if Bus.snap then
@@ -867,17 +957,23 @@ local function step(dt: number)
 	local want = 1 - math.max(cold, chill)
 	frost.ImageTransparency += (want - frost.ImageTransparency) * math.min(1, dt * 2)
 	local cam = Workspace.CurrentCamera
-	marker.Enabled = markerPart.Position.Y > -400 and Bus.open == nil and not Bus.title
-	if marker.Enabled and cam then
+	marker.Visible = markerPart.Position.Y > -400 and Bus.open == nil and not Bus.title
+	if marker.Visible and cam then
 		local char = game:GetService("Players").LocalPlayer.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local d = if hrp
 			then (hrp.Position - markerPart.Position).Magnitude
 			else (cam.CFrame.Position - markerPart.Position).Magnitude
+		local spot, angle = Track.place(markerPart.Position + Vector3.new(0, 2.2, 0), Vector2.new(60, 40), false)
+		marker.Position = UDim2.fromOffset(spot.X, spot.Y)
+		markerArrow.Visible = angle ~= nil
+		markerArrow.Rotation = angle or 0
+		if Prompts.any() then
+			marker.Visible = false
+		end
 		markerText.Text = if d > 9 then math.floor(d) .. " paces" else ""
 		local gem = marker:FindFirstChild("Gem") :: Frame
-		gem.Position = UDim2.new(0.5, 0, 0, 24 + math.sin(os.clock() * 3.4) * 5)
-		gem.Visible = d > 7
+		gem.Position = UDim2.new(0.5, 0, 0, 24 + (if angle then 0 else math.sin(os.clock() * 3.4) * 5))
 	end
 end
 
@@ -909,7 +1005,7 @@ function Hud.shown(on: boolean, now: boolean?)
 	tag.Visible = on
 	slips.Visible = on
 	if not on then
-		marker.Enabled = false
+		marker.Visible = false
 	end
 end
 

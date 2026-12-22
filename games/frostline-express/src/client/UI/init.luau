@@ -23,6 +23,7 @@ local Hub = require(script.Hub)
 local Gazette = require(script.Gazette)
 local Tester = require(script.Tester)
 local Scenes = require(script.Scenes)
+local Reveal = require(script.Reveal)
 local Cine = require(script.Cine)
 local P = Look.P
 
@@ -68,6 +69,7 @@ function UI.start(scenery: any)
 		Scenes.scenery = scenery
 		Scenes.hush = setPlaying
 		Scenes.init()
+		Reveal.init()
 		for _, screen in { Casebook, Vote, Signal, Hub, Gazette, Tester } do
 			(screen :: any).init()
 		end
@@ -124,7 +126,14 @@ function UI.phase(s: any, first: boolean)
 			return
 		end
 		if s.leg == 1 then
-			Hud.banner("All aboard!", "Next stop: " .. tostring(s.station))
+			Hud.hold()
+			task.delay(0.5, function()
+				Reveal.play(s.me, Bus.me(), Reveal.line(s.me), function()
+					if not Scenes.busy then
+						Hud.banner("All aboard!", "Next stop: " .. tostring(s.station))
+					end
+				end)
+			end)
 		else
 			Hud.banner("Departing", "Next stop: " .. tostring(s.station))
 		end
@@ -167,6 +176,15 @@ function UI.notice(kind: string, text: string, data: any)
 		if data.kind == "Investigate" then
 			Sfx.play("found")
 			Hud.slip(text, "fingerprint", P.Lacquer)
+		elseif data.kind == "Search" and at then
+			Hud.searched()
+			Hud.float(at + Vector3.new(0, 1, 0), text, "shopping-basket")
+		elseif data.kind == "Patrol" then
+			local clock = Hud.wind()
+			if clock then
+				Hud.float(clock + Vector3.new(0, 0.6, 0), text, "clock")
+				Sfx.play("bell", { at = clock })
+			end
 		elseif at then
 			Hud.float(at + Vector3.new(0, 1, 0), text, nil)
 			if data.kind == "Shovel" then
@@ -214,7 +232,8 @@ function UI.notice(kind: string, text: string, data: any)
 		if data.kind == "End" then
 			return
 		end
-		Hud.banner(text, "", "signRed", 3.2)
+		local head, rest = string.match(text, "^(.-!)%s+(.+)$")
+		Hud.banner(head or text, rest or "", "signRed", 3.6)
 	elseif kind == "Announce" then
 		Hud.slip(text, "megaphone", P.Velvet, 7)
 	elseif kind == "Clue" then
