@@ -265,7 +265,8 @@ function Signs.show(on: boolean)
 	layer.Enabled = on
 end
 
-function Signs.step(dt: number)
+local aside = 0
+function Signs.step(dt: number, me: Vector3?)
 	if prompt.root.Visible then
 		fitPrompt()
 		if wantAt then
@@ -281,8 +282,18 @@ function Signs.step(dt: number)
 				s = V2(view.X / 2, view.Y * 0.6)
 			end
 			local top = math.min(210 * k, view.Y * 0.35)
+			-- never over the player's own face: step aside, away from him
+			local goal = 0
+			if me then
+				local face, seen = spot(me + Vector3.new(0, 1.5, 0))
+				local clear = half + 46 * k
+				if seen and math.abs(s.Y - face.Y) < 88 * k and math.abs(s.X - face.X) < clear then
+					goal = face.X + (if s.X >= face.X then clear else -clear) - s.X
+				end
+			end
+			aside += (goal - aside) * (1 - math.exp(-dt * 12))
 			prompt.root.Position = off(
-				math.clamp(s.X, half, math.max(half, view.X - half)),
+				math.clamp(s.X + aside, half, math.max(half, view.X - half)),
 				math.clamp(s.Y + math.sin(os.clock() * 3) * 3, top, math.max(top, view.Y - 230 * k))
 			)
 		end
