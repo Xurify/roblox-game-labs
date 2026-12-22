@@ -22,7 +22,14 @@ type Fighter = any
 
 local Arenas = {}
 
-type PState = { ctx: string, unbanked: number, dummyKills: number, hurt: { [string]: number }, busy: boolean }
+type PState = {
+	ctx: string,
+	unbanked: number,
+	dummyKills: number,
+	hurt: { [string]: number },
+	busy: boolean,
+	guided: boolean,
+}
 local pstate: { [Player]: PState } = {}
 local rng = Random.new()
 local botRng = Rng.new(os.time())
@@ -47,7 +54,7 @@ local ENEMY_LOOK: { [string]: { color: Color3, horns: boolean, mat: Enum.Materia
 local function ps(player: Player): PState
 	local s = pstate[player]
 	if not s then
-		s = { ctx = "hub", unbanked = 0, dummyKills = 0, hurt = {}, busy = false }
+		s = { ctx = "hub", unbanked = 0, dummyKills = 0, hurt = {}, busy = false, guided = false }
 		pstate[player] = s
 	end
 	return s
@@ -338,6 +345,20 @@ local function nearestHuman(f: Fighter): Fighter?
 	return best
 end
 
+-- The player a foe goes for: its assigned prey in the Pit, or whoever is nearest for a boss choosing a slam.
+local function nearestPlayer(f: Fighter): Fighter?
+	local best, bestD = nil, math.huge
+	for _, o in Ctx.Fighters.list(f.ctx) do
+		if o.player and not o.dead and Ctx.Fighters.hostile(f, o) then
+			local d = (o.root.Position - f.root.Position).Magnitude
+			if d < bestD then
+				best, bestD = o, d
+			end
+		end
+	end
+	return best
+end
+
 local function face(f: Fighter, at: Vector3)
 	local p = f.root.Position
 	f.root.CFrame = CFrame.lookAt(p, Vector3.new(at.X, p.Y, at.Z))
@@ -349,6 +370,12 @@ local function think(b: Brain, now: number)
 		return
 	end
 	local target, dist = nearestHostile(f)
+	if f.data.hunter then
+		local prey = nearestPlayer(f)
+		if prey then
+			target, dist = prey, (prey.root.Position - f.root.Position).Magnitude
+		end
+	end
 	if b.role == "ally" and target then
 		-- Squadmates fight at your side instead of racing off to empty the chutes before you arrive.
 		local buddy = nearestHuman(f)
@@ -359,7 +386,8 @@ local function think(b: Brain, now: number)
 	local tele = if f.side ~= "mob" then inDanger(f) else nil
 	if f.kind == "boss" and target and now >= (f.data.nextSlam or 0) then
 		f.data.nextSlam = now + Config.BossReward.SlamEvery * rng:NextNumber(0.85, 1.15)
-		slam(f, target.root.Position, Config.BossReward.SlamRadius * (f.data.slamScale or 1), f.stats.damage * 1.4)
+		local at = (nearestPlayer(f) or target).root.Position
+		slam(f, at, Config.BossReward.SlamRadius * (f.data.slamScale or 1), f.stats.damage * 1.4)
 		if (f.data.tier or 1) >= 3 then
 			local other = nearestHuman(f)
 			if other then
@@ -372,7 +400,7 @@ local function think(b: Brain, now: number)
 		maxHp = f.hum.MaxHealth,
 		dist = if target then dist - (target.root.Size.X / 2) else nil,
 		reach = f.stats.reach,
-		ready = now - f.lastSwing >= f.stats.cooldown,
+		ready = now - f.lastSwing >= f.stats.cooldown * (f.data.rest or 1),
 		boostReady = now - f.lastBoost >= Config.Swing.BoostCooldown,
 		hasBoost = (f.stats.thrust or 0) > 0,
 		danger = tele ~= nil,
@@ -380,13 +408,21 @@ local function think(b: Brain, now: number)
 		roll = rng:NextNumber(),
 	})
 	local pos = f.root.Position
+	local friend = if b.role == "ally" then nearestHuman(f) else nil
+	if friend and action ~= "dodge" and action ~= "swing" then
+		-- never stand in the smith's own space: it hides them from their player
+		local off = (pos - friend.root.Position) * Vector3.new(1, 0, 1)
+		if off.Magnitude < 7 then
+			f.hum:MoveTo(friend.root.Position + flat(off) * 11)
+			return
+		end
+	end
 	if action == "dodge" and tele then
 		f.hum:MoveTo(tele.pos + flat(pos - tele.pos) * (tele.r + 5))
 	elseif action == "idle" then
-		local buddy = if b.role == "ally" then nearestHuman(f) else nil
-		if buddy then
+		if friend then
 			local side = if f.id % 2 == 0 then 1 else -1
-			f.hum:MoveTo(buddy.root.Position + buddy.root.CFrame.RightVector * 5 * side)
+			f.hum:MoveTo(friend.root.Position + friend.root.CFrame.RightVector * 10 * side)
 		end
 	elseif target then
 		local tpos = target.root.Position
@@ -406,9 +442,12 @@ local function think(b: Brain, now: number)
 			f.hum:MoveTo(pos + perp * 6 * b.strafe)
 		else
 			-- chase: stop just inside reach so swings land.
-			f.hum:MoveTo(
-				tpos + flat(pos - tpos) * math.max(1.5, f.stats.reach * (if f.kind == "boss" then 0.92 else 0.6))
-			)
+			-- Squadmates come at a foe from the side away from their smith.
+			local from = flat(pos - tpos)
+			if friend then
+				from = flat(from + flat(tpos - friend.root.Position) * 1.2)
+			end
+			f.hum:MoveTo(tpos + from * math.max(1.5, f.stats.reach * (if f.kind == "boss" then 0.92 else 0.6)))
 		end
 		-- Specials for bots with gear that rewards them.
 		if
@@ -475,6 +514,8 @@ type Pit = {
 	phaseUntil: number,
 	queue: { string },
 	nextSpawn: number,
+	allyKills: number,
+	heroKills: number,
 }
 local pit: Pit = {
 	active = false,
@@ -486,6 +527,8 @@ local pit: Pit = {
 	phaseUntil = 0,
 	queue = {},
 	nextSpawn = 0,
+	allyKills = 0,
+	heroKills = 0,
 }
 
 local function members(set: { [Player]: boolean }): { Player }
@@ -583,7 +626,12 @@ local function spawnMob(kind: string)
 		knockTaken = 1 / e.size,
 		role = "enemy",
 		data = { windUp = 0.45 },
-		onDeath = function(dead)
+		onDeath = function(dead, killer)
+			if killer and killer.kind == "ally" then
+				pit.allyKills += 1
+			else
+				pit.heroKills += 1
+			end
 			pitReward(e.scrap, e.xp, dead.root.Position + Vector3.new(0, 3, 0))
 		end,
 	})
@@ -637,7 +685,8 @@ local function spawnPitBoss()
 		stats = mobStats(b.dmg, 2.2),
 		knockTaken = 0.12,
 		role = "enemy",
-		data = { windUp = 0.6, nextSlam = os.clock() + 3, slamScale = 0.8, tier = 1 },
+		data = { windUp = 0.6, nextSlam = os.clock() + 3, slamScale = 0.8, tier = 1, hunter = true },
+		dmgMult = Combat.hunterBite(pit.wave, Config),
 		onDeath = function(dead)
 			local sc, xp = Combat.pitBossReward(pit.wave, Config)
 			pitReward(sc, xp, dead.root.Position + Vector3.new(0, 6, 0))
@@ -653,6 +702,7 @@ end
 local function startWave(w: number)
 	pit.wave = w
 	pit.phase = "fight"
+	pit.allyKills, pit.heroKills = 0, 0
 	pit.queue = {}
 	if Combat.isBossWave(w, Config) then
 		spawnPitBoss()
@@ -663,6 +713,39 @@ local function startWave(w: number)
 	for _, p in members(pit.members) do
 		Ctx.Net.push(p, "wave", { wave = w, boss = Combat.isBossWave(w, Config) })
 		Ctx.Store.markDirty(p)
+	end
+end
+
+function Arenas.allyBlow(target: Fighter, amount: number): number
+	if target.ctx ~= "pit" then
+		return amount
+	end
+	local h = target.hum
+	return Combat.allyBlow(amount, h.Health, h.MaxHealth, pit.allyKills, pit.heroKills, target.kind == "boss", Config)
+end
+
+-- Some foes always walk past the squad and come for the players, the heavy ones first.
+local function assignHunters()
+	local want = Combat.hunters(pit.wave, Config) * #members(pit.members)
+	local spare: { Fighter } = {}
+	for _, f in pit.mobs do
+		if not f.dead then
+			if f.data.hunter then
+				want -= 1
+			else
+				table.insert(spare, f)
+			end
+		end
+	end
+	if want <= 0 or #spare == 0 then
+		return
+	end
+	table.sort(spare, function(x: Fighter, y: Fighter): boolean
+		return (x.stats.damage :: number) > (y.stats.damage :: number)
+	end)
+	for i = 1, math.min(want, #spare) do
+		spare[i].data.hunter = true
+		spare[i].dmgMult = Combat.hunterBite(pit.wave, Config)
 	end
 end
 
@@ -690,7 +773,7 @@ local function waveCleared(now: number)
 		local d = Ctx.Store.get(p)
 		local best = false
 		if d then
-			best = d.bestWave > 0 and pit.wave > d.bestWave
+			best = d.pitBest > 0 and pit.wave > math.max(d.pitBest, d.bestWave)
 			d.bestWave = math.max(d.bestWave, pit.wave)
 			if d.tutorial == 2 then
 				d.tutorial = 3
@@ -736,6 +819,7 @@ local function pitStep(now: number)
 				alive += 1
 			end
 		end
+		assignHunters()
 		if #pit.queue > 0 and now >= pit.nextSpawn and alive < Config.Waves.MaxAlive then
 			local kind = table.remove(pit.queue, 1) :: string
 			spawnMob(kind)
@@ -753,7 +837,9 @@ local function pitResult(player: Player, killer: Fighter?, kept: number, lost: n
 		return
 	end
 	local worst, took = Rounds.worst(ps(player).hurt)
-	local r = Rounds.pit(d, pit.wave) :: any
+	-- The short guided visit is not a run: the first real one sets the mark to beat.
+	local guided = ps(player).guided and pit.wave <= 2
+	local r = Rounds.pit(if guided then { pitBest = 0 } else d, pit.wave) :: any
 	r.killer = if killer then killer.name else nil
 	r.worst = worst
 	r.took = took
@@ -769,6 +855,8 @@ local function enterPit(player: Player)
 	setCtx(player, "pit")
 	ps(player).unbanked = 0
 	ps(player).hurt = {}
+	local rec = Ctx.Store.get(player)
+	ps(player).guided = rec ~= nil and rec.pitBest == 0 and rec.tutorial <= 2
 	local a = Ctx.World.Arenas.pit
 	-- Nobody walks into the Pit: the fairground throws you in. The client flies its own body along the arc.
 	local to = a.center + Vector3.new(rng:NextNumber(-4, 4), 0, a.radius - 32)
@@ -1110,6 +1198,9 @@ local function startDuel()
 			local mine = if fa then fa.stats.damage * fa.dmgMult else 6
 			local theirs = math.max(1, bot.stats.damage)
 			bot.dmgMult = math.min(0.8, math.max(5, mine * 1.15) / theirs)
+			if d and d.duelWins == 0 then
+				bot.data.rest = 1 + math.min(Config.Bots.RookieRestMax, d.duels * Config.Bots.RookieRest)
+			end
 		end
 		duel.bot = bot
 		oppName = bot.name

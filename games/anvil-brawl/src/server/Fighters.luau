@@ -218,6 +218,12 @@ function Fighters.damage(
 		return
 	end
 	target.lastAttacker = attacker
+	if attacker and attacker.kind == "ally" and target.side == "mob" then
+		amount = Ctx.Arenas.allyBlow(target, amount)
+		if amount <= 0 then
+			return
+		end
+	end
 	if target.player then -- only the health it really took: the plaque must not count overkill
 		Ctx.Arenas.hurt(target.player, attacker, math.min(amount, target.hum.Health))
 	end

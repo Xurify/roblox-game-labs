@@ -19,6 +19,33 @@ function Combat.enemy(kind: string, wave: number, cfg: any): Enemy
 	}
 end
 
+-- Squadmates soften foes up but leave the finishing to you: once they have half the kills, or when the foe is
+-- a boss, their blows stop at a last sliver of health. Returns the damage that is allowed through.
+function Combat.allyBlow(
+	amount: number,
+	hp: number,
+	maxHp: number,
+	allyKills: number,
+	heroKills: number,
+	boss: boolean,
+	cfg: any
+): number
+	if not boss and allyKills <= heroKills then
+		return amount
+	end
+	return math.max(0, math.min(amount, hp - maxHp * cfg.Waves.AllyLeaves))
+end
+
+-- How many foes ignore the squad and come for each player.
+function Combat.hunters(wave: number, cfg: any): number
+	local h = cfg.Waves.Hunters
+	return h[math.clamp(wave, 1, #h)]
+end
+function Combat.hunterBite(wave: number, cfg: any): number
+	local h = cfg.Waves.HunterBite
+	return h[math.clamp(wave, 1, #h)]
+end
+
 function Combat.isBossWave(wave: number, cfg: any): boolean
 	return wave % cfg.Waves.BossEvery == 0
 end

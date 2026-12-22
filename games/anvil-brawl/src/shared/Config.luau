@@ -249,6 +249,9 @@ local Config = {
 		SwarmGap = 0.12,
 		MaxAlive = 13,
 		WalkSeconds = 2.0,
+		Hunters = { 1, 2, 2, 3 }, -- foes per player that go past the squad, by wave
+		HunterBite = { 1, 1, 1, 1.75 }, -- how hard they hit, by wave: gentle at first, standing still is fatal from wave 4
+		AllyLeaves = 0.3, -- share of a foe's health squadmates leave for you once they have half the kills
 	},
 	Bosses = {
 		{
@@ -319,6 +322,8 @@ local Config = {
 			},
 		},
 		RookieBudgetMult = 0.8,
+		RookieRest = 0.4, -- after each lost rookie duel the rival waits this much longer between blows
+		RookieRestMax = 1.2,
 		RookieDuels = 5,
 		DuelWaitSeconds = 3,
 		ThinkInterval = 0.25,
