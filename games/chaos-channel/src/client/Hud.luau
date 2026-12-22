@@ -309,6 +309,8 @@ local SLOTS = {
 	{ id = "Trap", use = "T", pad = "xbox-y", make = "3", craft = "Trap" },
 	{ id = "Medkit", use = "F", pad = "xbox-x", make = "4", craft = "Medkit" },
 }
+-- each card is printed in the colour its prop stands out against
+local CARD = { P.Mustard, P.Orange, P.Teal, P.Tomato }
 Hud.use = nil :: ((string) -> ())?
 local function buildShelf()
 	shelf = new("Frame", gui, {
@@ -328,17 +330,35 @@ local function buildShelf()
 		new(
 			"Frame",
 			root,
-			{ Position = off(0, 6), Size = off(86, 86), BackgroundColor3 = P.ChocolateDark, Corner = 18, Name = "Base" }
+			{ Position = off(0, 6), Size = off(86, 86), BackgroundColor3 = P.ChocolateDark, Corner = 12, Name = "Base" }
 		)
+		-- the same card as the bib on the name plate: cream stock, chocolate outline, a printed stripe in its own colour
 		local tile: Frame = new("Frame", root, {
 			Size = off(86, 86),
 			BackgroundColor3 = P.Cream,
-			Corner = 18,
+			Corner = 12,
 			Stroke = { P.ChocolateDark, 4 },
 			Name = "Tile",
 			ZIndex = 2,
 		})
-		Ui.wash(tile, 1, 0.88)
+		new("Frame", tile, {
+			Name = "Stripe",
+			AnchorPoint = V2(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 8),
+			Size = off(46, 6),
+			BackgroundColor3 = CARD[i],
+			Corner = 3,
+		})
+		-- a spotlight disc behind the prop, bright once it is yours
+		new("Frame", tile, {
+			Name = "Disc",
+			AnchorPoint = V2(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 3),
+			Size = off(60, 60),
+			BackgroundColor3 = CARD[i],
+			BackgroundTransparency = 0.55,
+			Corner = 30,
+		})
 		local art: Frame = new("Frame", tile, {
 			AnchorPoint = V2(0.5, 0.5),
 			Position = scale(0.5, 0.5),
@@ -352,7 +372,7 @@ local function buildShelf()
 			Size = scale(1, 0),
 			BackgroundColor3 = P.ChocolateDark,
 			BackgroundTransparency = 0.45,
-			Corner = 18,
+			Corner = 12,
 			ZIndex = 4,
 			Name = "Shade",
 		})
@@ -434,7 +454,15 @@ local function buildShelf()
 			n = 0,
 		}
 		slots[i] = slot
-		Motion.button(root, { hover = 1.05 })
+		Motion.button(root, {
+			hover = 1.05,
+			onDown = function()
+				Sfx.play("tap")
+			end,
+			onHover = function()
+				Sfx.play("hover")
+			end,
+		})
 		root.Activated:Connect(function()
 			if make.Visible then
 				send("craft", { id = s.craft })
@@ -486,12 +514,15 @@ local function paintSlots()
 				zoom = if s.id == "Bow" then 1.35 else 1.2,
 			})
 			if s.view and not has then
-				(s.view :: ViewportFrame).ImageTransparency = 0.5
+				(s.view :: ViewportFrame).ImageTransparency = 0.25
 			end
-			s.tile.BackgroundColor3 = if has then P.Cream else Color3.fromRGB(214, 188, 152)
+			local disc = s.tile:FindFirstChild("Disc") :: Frame?
+			if disc then
+				disc.BackgroundTransparency = if has then 0.1 else 0.62
+			end
 			if has and s.state ~= "" then
 				Motion.pop(s.root, 0.5)
-				Sfx.play("ding")
+				Sfx.play("reward")
 			end
 			s.state = state
 		end
@@ -854,6 +885,9 @@ function Hud.updateProfile(p: any)
 	if old and old.coins ~= p.coins then
 		Motion.count(plate.coins, old.coins, p.coins, 0.6, Ui.commas)
 		Motion.pop(plate.coins.Parent, 0.4)
+		if p.coins > old.coins then
+			Sfx.play("coin")
+		end
 	else
 		plate.coins.Text = Ui.commas(p.coins)
 	end
