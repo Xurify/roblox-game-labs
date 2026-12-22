@@ -25,8 +25,19 @@ local function gap(p: BasePart, at: Vector3): number
 end
 
 local function blocks(p: BasePart, eye: Vector3, toy: Vector3): boolean
-	if gap(p, eye) < 2.6 then
+	local near = gap(p, eye)
+	if near < 3.4 then
 		return true
+	end
+	-- small things halfway to the toy look enormous and hide the floor in front of it
+	local to = toy - eye
+	local far = to.Magnitude
+	if near < far * 0.62 and math.max(p.Size.X, p.Size.Z) < 9 then
+		local rel = p.Position - eye
+		local along = rel:Dot(to.Unit)
+		if along > 0 and (rel - to.Unit * along).Magnitude < along * 0.75 + 1 then
+			return true
+		end
 	end
 	for i = 1, 6 do
 		-- stop short of the toy, so its neighbours on the floor stay solid

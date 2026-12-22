@@ -593,6 +593,28 @@ function Round.start(forceLightsOut: boolean?)
 	end
 end
 
+-- The Collector never steps out right beside a player: he comes in through the room furthest from them.
+local function doorFor(map: any): Vector3
+	local best, chosen = 0, map.hunterSpawn
+	for i = 0, #map.rooms do
+		local at = if i == 0 then map.hunterSpawn else map.rooms[i].center + Vector3.new(0, 3, 0)
+		local closest = math.huge
+		for _, a in Actors.list do
+			local pos = if a.player and a.role == "prop" then Actors.position(a) else nil
+			if pos then
+				closest = math.min(closest, (pos - at).Magnitude)
+			end
+		end
+		if closest == math.huge then
+			return map.hunterSpawn
+		end
+		if closest > best then
+			best, chosen = closest, at
+		end
+	end
+	return chosen
+end
+
 local function enterHunt()
 	local map = Round.map
 	if map == nil then
@@ -600,12 +622,13 @@ local function enterHunt()
 	end
 	Round.phase = "Hunt"
 	Round.phaseEndsAt = rt() + Round.clock
+	local door = doorFor(map)
 	for _, a in Actors.list do
 		if a.role == "hunter" then
 			if a.isBot then
-				Bots.placeHunter(a, map.hunterSpawn)
+				Bots.placeHunter(a, door)
 			elseif a.player then
-				teleportPlayer(a.player, map.hunterSpawn)
+				teleportPlayer(a.player, door)
 			end
 		end
 	end
@@ -685,6 +708,7 @@ function Round.finish(winner: string)
 			end
 			local story = Album.story(a, World.maps[Round.selectedMapId])
 			Payout.give(a.player, remCoins, remXp, if won then "You all made it" else "Round complete")
+			local after = Data.get(a.player)
 			Net.Notify:FireClient(a.player, "results", {
 				winner = winner,
 				won = won,
@@ -697,6 +721,7 @@ function Round.finish(winner: string)
 				friends = friends,
 				story = story,
 				turn = asked[a.player] == true,
+				level = after and Deps.Progression.fromXp(Config, after.xp),
 				summary = summary,
 			})
 		end

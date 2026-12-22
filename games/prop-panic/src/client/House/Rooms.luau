@@ -14,6 +14,7 @@ local Hall = require(script.Parent.Hall)
 local Lamps = require(script.Parent.Lamps)
 local Patterns = require(script.Parent.Patterns)
 local Shapes = require(script.Parent.HallShapes)
+local Sound = require(script.Parent.Parent.Sound)
 local Props = require(script.Parent.Props)
 
 local Rooms = {}
@@ -265,6 +266,9 @@ local function furnitureTags()
 			elseif name == "Boiler" then
 				spot = (base * CF(0, 3.6, p.Size.Z / 2 + 1.6)).Position
 			end
+			if name == "TallClock" then
+				keep(Sound.clock(p.Position))
+			end
 			if spot then
 				local at = spot :: Vector3
 				local holder = keep(Hall.plain(V3(0.2, 0.2, 0.2), CF(at), color, { Transparency = 1 })) :: Part
@@ -272,6 +276,7 @@ local function furnitureTags()
 				l.Color, l.Range, l.Brightness = color, range, power
 				l.Parent = holder
 				keep(Lamps.add(l, at, false, 0.35))
+				keep(Sound.fire(at))
 				if name ~= "Stove" then
 					local e = Instance.new("ParticleEmitter")
 					e.Texture = "rbxasset://textures/particles/fire_main.dds"

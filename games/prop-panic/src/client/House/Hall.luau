@@ -13,6 +13,7 @@ local Lamps = require(script.Parent.Lamps)
 local Patterns = require(script.Parent.Patterns)
 local Props = require(script.Parent.Props)
 local Shapes = require(script.Parent.HallShapes)
+local Sound = require(script.Parent.Parent.Sound)
 
 local Hall = {}
 Hall.ready = false
@@ -205,7 +206,7 @@ local function clock()
 	light(V3(0, 40, 56), RGB(255, 214, 140), 40, 1.5, false)
 	light(V3(0, 18, 62), RGB(255, 190, 120), 20, 1.2, false)
 	local rounds = ReplicatedStorage:FindFirstChild("RoundInfo")
-	local shown = 0
+	local shown, beat = 0, 0
 	Alive.add(V3(0, 38, 66), 300, function(t, dt)
 		local turn = 11 * 60 + 52 + (t / 6) % 8 -- eight minutes to midnight
 		if rounds and rounds:GetAttribute("Phase") == "Hunt" then
@@ -224,6 +225,10 @@ local function clock()
 		end
 		if pend then
 			pose(pend, base * CF(0, 27, -1) * ANG(0, 0, math.sin(t * math.pi) * 0.2))
+			if math.floor(t + 0.5) ~= beat then
+				beat = math.floor(t + 0.5)
+				Sound.near(if beat % 2 == 0 then "clockTick" else "clockTock", V3(0, 30, 70), 95)
+			end
 		end
 	end)
 end
@@ -256,7 +261,12 @@ local function train()
 		chimney.Parent = engine
 		puff.Parent = chimney
 	end
+	local chuff = 0
 	Alive.add(V3(0, 2, -4), 200, function(t)
+		if engine and math.floor(t * 2.9) ~= chuff then
+			chuff = math.floor(t * 2.9)
+			Sound.near(if chuff % 4 == 0 then "chuffHard" else "chuff", engine.Position, 62)
+		end
 		for i, car in cars do
 			local a = t * 0.32 - (i - 1) * 0.285 - (if i > 1 then 0.02 else 0)
 			local bob = math.abs(math.sin(t * 9 + i)) * 0.08

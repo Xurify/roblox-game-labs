@@ -288,6 +288,9 @@ end
 local actions: Hud.Actions = {
 	context = context,
 	lock = function()
+		if mine.role == "prop" and mine.state == "free" then
+			Sfx.play(if mine.locked then "letgo" else "freeze")
+		end
 		send("lock", { on = not mine.locked })
 	end,
 	ability = function()
@@ -301,6 +304,7 @@ local actions: Hud.Actions = {
 	end,
 	pick = pick,
 	pinch = function()
+		Sfx.play("pinch")
 		send("pinch")
 	end,
 	tag = function()
@@ -397,7 +401,7 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 		return
 	end
 	if kc == Enum.KeyCode.Z or (kc == Enum.KeyCode.Space and mine.sneeze > 0.08 and mine.role == "prop") then
-		send("pinch")
+		actions.pinch()
 		Felt.tapKey("Z")
 	elseif kc == Enum.KeyCode.E or kc == Enum.KeyCode.ButtonX then
 		Felt.tapKey("E")
@@ -469,16 +473,19 @@ Net.Notify.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 	elseif kind == "radarWarn" then
 		Hud.announce("The clock is about to chime", Felt.Berry, "Hold still or be heard")
-		Sfx.play("dull")
+		Sfx.play("lastMinute")
 	elseif kind == "phase" then
 		local ph = tostring(d.phase or "")
 		if ph == "Hide" then
 			Results.hide()
 			Panels.close()
 			local hunter = mine.role == "hunter"
+			Sfx.play("ready")
 			Hud.announce(if hunter then "You carry the lantern" else "Quick, become something!", Felt.Mint)
 		elseif ph == "Hunt" then
 			task.delay(6, Results.warm)
+			Sfx.play("chime")
+			task.delay(0.9, Sfx.play, "door", nil)
 			Hud.announce(
 				if mine.role == "hunter" then "Find the toys that breathe" else "The Collector is here",
 				Felt.Coral,
@@ -532,6 +539,7 @@ end
 
 local seen = 0
 local crew: { Hud.Friend } = {}
+local nextClick = 0
 local wasRole = ""
 RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 5, function(dt)
 	Effects.step(dt)
@@ -579,6 +587,12 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local pos = if root then root.Position else Vector3.zero
 	local danger = if playing and not hunter then Critters.danger(pos, 62) else 0
 	Sound.intensity(if hunt then math.clamp(0.25 + danger, 0, 1) else 0)
+	if channel.on and root and os.clock() > nextClick then
+		-- the spring tightens: every click a little higher
+		local k = math.clamp(1 - (channel.ends - now) / math.max(0.1, channel.long), 0, 1)
+		nextClick = os.clock() + 0.24 - k * 0.09
+		Sfx.play("wind", { at = pos, pitch = 0.85 + k * 0.5 })
+	end
 	local long = cooldown()
 	local wait = math.max(0, mine.last + long - now)
 	Closeup.allowed = playing

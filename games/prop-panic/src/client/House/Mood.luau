@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Sky = require(script.Parent.Parent.Kit.Sky)
+local Sound = require(script.Parent.Parent.Sound)
 
 local Mood = {}
 Mood.name = "hall"
@@ -139,6 +140,7 @@ function Mood.set(name: string, time: number?)
 		return
 	end
 	Mood.name = name
+	Sound.place(name)
 	apply(look, time or 1.4)
 end
 

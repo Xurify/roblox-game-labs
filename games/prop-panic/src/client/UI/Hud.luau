@@ -766,7 +766,8 @@ local beat = 0
 -- the sneeze card sits above the shelf, or takes its place while he leans in
 local cinema = false
 local function sneezeSpot(): UDim2
-	return UDim2.new(0.5, 0, 1, if cinema then -26 elseif Screen.compact() then -108 else -158)
+	local low = if cinema then -26 elseif Screen.compact() then -108 else -158
+	return UDim2.new(0.5, 0, 1, if channelOn then low - 108 else low)
 end
 local function stripSpot(): UDim2
 	local compact = Screen.compact()
@@ -961,6 +962,7 @@ function Hud.step(v: View, dt: number)
 			channelText.Text = v.channelText
 			Motion.enter(channelCard, 0.7)
 		end
+		Motion.spring(sneezeCard, { Position = sneezeSpot() }, 3.4, 0.7)
 	end
 	if channelOn then
 		channelSeam.set(v.channel, true)

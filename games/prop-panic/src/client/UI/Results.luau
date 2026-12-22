@@ -79,7 +79,7 @@ local function stamp(parent: Instance, text: string, x: number, y: number)
 	local s = Motion.scaleOf(f)
 	s.Scale = 2.4
 	Motion.spring(s, { Scale = 1 }, 6, 0.55)
-	Sfx.play("press")
+	Sfx.play("stamp")
 end
 
 -- Paints the page while the round is still on, so the last page opens the moment it ends.
@@ -358,14 +358,15 @@ function Results.show(d: any, state: any)
 			})
 		end
 		local p = state and state.profile
-		local lv = state and state.levelInfo
-		local level = p and tonumber(p.level) or 1
+		-- the server sends the level after this round's pay; the saved state may be a moment older
+		local lv = d.level or (state and state.levelInfo)
+		local level = tonumber(lv and lv.level) or (p and tonumber(p.level)) or 1
 		local nextLevel, reward = Names.nextReward(level)
 		local seam = Felt.seam(page, 150, 20, Felt.Honey, Felt.Faint)
 		seam.frame.Position = off(36, y + 48)
 		seam.frame.ZIndex = 4
 		if nextLevel and reward then
-			Felt.text(page, string.format("Level %d of %d: %s", level, nextLevel, reward), 22, soft, {
+			Felt.text(page, string.format("Level %d brings: %s", nextLevel, reward), 22, soft, {
 				font = Felt.Hand,
 				x = Enum.TextXAlignment.Left,
 				position = off(200, y + 42),
@@ -405,8 +406,9 @@ function Results.show(d: any, state: any)
 		task.wait(0.3)
 		Motion.spring(print.frame, { Position = off(252, H / 2 - 4), Rotation = -3.5 }, 2.6, 0.62)
 		task.delay(0.34, function()
-			Sfx.play("press")
+			Sfx.play("shutter")
 		end)
+		task.delay(0.6, Sfx.play, "develop", nil)
 		task.spawn(print.reveal, 2)
 		task.wait(0.35)
 		Motion.spring(Motion.scaleOf(go.button), { Scale = 1 }, 4, 0.55)
