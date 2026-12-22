@@ -62,7 +62,7 @@ local function buildTemplates()
 			b:blob(V(1, 1, 1), 2, nil, W, function(d: Vector3): number
 				return 1 + math.noise(d.X * 2.3, d.Y * 2.3, d.Z * 2.3 + 5) * 0.5
 			end)
-			b:shade({ low = -0.5, high = 0.5, under = 0.4 })
+			b:shade({ low = 0.74, high = 1.1, under = 0.85 })
 			return b:build({ smooth = 30 })
 		end,
 		shard = function()
@@ -398,7 +398,7 @@ end
 -- ---------------------------------------------------------------- compound effects
 local FIRE = rgb(255, 176, 60)
 local EMBER = rgb(255, 92, 30)
-local SOOT = rgb(122, 88, 98)
+local SOOT = rgb(158, 122, 130)
 local DUST = rgb(226, 180, 142)
 
 local function dust(pos: Vector3, n: number, power: number, size: number)
@@ -1029,7 +1029,7 @@ function Fx.init()
 	end
 	Rig.OnLift = function(rig)
 		local at: Vector3 = rig.pos
-		if (eye() - at).Magnitude < 90 then
+		if (eye() - at).Magnitude < (if rig.side == "own" then 90 else 45) then
 			Sfx.play("servo", { at = rig.pos, range = 110, vol = if rig.side == "own" then 0.5 else 0.3 })
 		end
 	end

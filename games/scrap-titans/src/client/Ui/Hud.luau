@@ -503,10 +503,15 @@ end
 -- ---------------------------------------------------------------- stamps
 local stampHost: Frame
 local lastStamp = 0
+local onShow: TextLabel? = nil
 function Hud.stamp(text: string, color: Color3, big: boolean?)
 	local wait = math.max(0, lastStamp + 0.5 - os.clock())
 	lastStamp = os.clock() + wait
 	task.delay(wait, function()
+		-- One word at a time: the next stamp knocks the last one off the glass.
+		if onShow then
+			onShow:Destroy()
+		end
 		local px = if big then 96 else 64
 		local t = Box.title(stampHost, {
 			text = text,
@@ -519,15 +524,22 @@ function Hud.stamp(text: string, color: Color3, big: boolean?)
 			hug = true,
 			rot = -4,
 		})
+		onShow = t
 		local s = Motion.scaleOf(t)
 		s.Scale = 2.1
 		t.TextTransparency = 0
 		Motion.spring(s, { Scale = 1 }, 7, 0.55)
 		Sfx.play("stamp")
 		task.delay(if big then 1.5 else 0.95, function()
+			if onShow ~= t then
+				return
+			end
 			Motion.tween(s, 0.16, { Scale = 0.2 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 			task.wait(0.17)
 			t:Destroy()
+			if onShow == t then
+				onShow = nil
+			end
 		end)
 	end)
 end
@@ -1145,9 +1157,13 @@ function Hud.init()
 			best.left = 0.7
 		end
 	end
+	local clubbed = -9
 	Fx.OnShear = function()
 		learned.shear = true
-		Hud.stamp("LIMB OFF!", Art.Yellow)
+		-- A club hit that takes a limb is one event, and the club gets the credit.
+		if os.clock() - clubbed > 1.2 then
+			Hud.stamp("LIMB OFF!", Art.Yellow)
+		end
 	end
 	Fx.OnClub = function(event: string)
 		if event == "grab" then
@@ -1155,6 +1171,7 @@ function Hud.init()
 			Hud.stamp("NOW HIT THEM WITH IT", Art.Cyan)
 		elseif event == "hit" then
 			learned.swing = true
+			clubbed = os.clock()
 			Hud.stamp("CLUBBED!", Art.Red, true)
 		end
 	end

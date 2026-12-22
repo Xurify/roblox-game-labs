@@ -1,35 +1,38 @@
 # Scrap Titans
 
-An original Roblox block-mech combat and engineering game that revamps the classic voxel-vehicle brawler loop with localized sub-assembly shearing, zero pay-to-win power tiers, instant bot-filled matchmaking, 8-player Colossus Raids, and a royalty-paying Community Blueprint Marketplace.
+Two teams of scrap-built mechs tear each other's arms off, pick them up, and swing them. Every fight ends with one paper diagram that shows which part you lost first, one button that braces it, and one button that sends you straight back at the same rival.
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
-## Core Loop
-1. **Pick a starter mech in one tap** (`Scrapper`, `Longshot`, or `Bruiser`) and drop straight into a 4v4 rookie battle within seconds.
-2. **Shoot joints to shear off enemy limbs**: localized damage flows through `MechGraph`; destroying a joint detaches every disconnected block as tumbling physics debris and instantaneously recomputes mass, center of mass, suspension, thrust, and active weapons.
-3. **Earn Scrap, XP, Coins, and rare mutated blocks** (`Overclocked`, `Volcanic`, `Void-Forged`, `Gilded`, `Prismatic`).
-4. **Build and tune on a snap grid** in your Garage Bay (with Mirror Mode, Undo, Paint, Mutated Block inventory, and instant Test Range dummies), then fight again or tackle an 8-mech **Colossus Raid**.
+## The loop
+1. **Pick a machine** (Scrapper, Longshot or Bruiser). You are in a 5 v 5 with bots in seconds. First to 6 wrecks.
+2. **Tear parts off.** Damage is local. Cut a joint and everything past it drops as real debris, and the mech loses that weight, that gun and that leg.
+3. **Swing what fell.** A magnet hand pulls a loose limb into your fist (E, or the button). Fire near a foe to club them with it.
+4. **Read the wreck.** The server books every point of damage by zone. The page shows what went first and the share it took.
+5. **Brace it, rematch.** One yellow button fits a legal part where you broke, then turns into REMATCH with the score between you and that pilot.
 
-## Architecture
-- `src/shared/Config.luau` & `src/shared/Defs.luau` — all tunables, block specs, mutations, unlocks, events, and cosmetic shop stubs.
-- `src/shared/Sim/` — pure Luau simulation layer (no Roblox globals; verified directly by Lune specs):
-  - `MechGraph.luau` — integer-keyed 3D voxel connectivity graph, BFS shear detection, mass/COM/weapon/propulsion recomputation (`0.086 ms` median on 300 blocks).
-  - `Blueprint.luau` — snap-grid placement, mirror symmetry, safe removal, CPU budget, encoding, validation.
-  - `Drive.luau` — wheel/tread/hover/walker physics tuning + Day-4 logic blocks (`Pulse Clock` overdrive, `Proximity Eye` auto-fire).
-  - `Matchmaking.luau`, `BotBuilds.luau`, `Brain.luau` — CPU-tier matchmaking, rookie mercy bracket, procedural symmetric bot builds, and kiting/strafing AI.
-  - `Colossus.luau` — ~300-block raid boss with severable limbs and telegraphed stomp/barrage/beam attacks.
-  - `Economy.luau`, `Loot.luau`, `Market.luau`, `Calendar.luau`, `Pacing.luau`, `Profile.luau` — infinite rank curve, pity-timed salvage rolls, overnight royalty flywheel, hourly Scrapstorm/Rampage, 2h Drifting Merchant, overnight Refinery, and save migration.
-- `src/server/` — authoritative server runtime (`World`, `Mechs`, `Bots`, `Matches`, `Raids`, `Builder`, `Progression`, `Events`, `Clock`, `Data`, `Net`, `FxBus`, `Session`, `Tester`, `Main.server.luau`).
-- `src/client/` — mobile-first UI and custom mech camera/controls (`CameraDrive`, `Fx`, `GarageUI`, `HudUI`, `TesterUI`, `UiKit`, `Main.client.luau`).
+Around it: a build bench on a snap grid, an 8-mech Colossus raid, blueprints other players can rent, a trader who changes stock every 2 hours, an overnight smelter, and hourly storms.
 
-## Build & Verify
+## Controls
+| | Keyboard and mouse | Gamepad | Touch |
+|---|---|---|---|
+| Move | WASD | left stick | left half of the screen |
+| Aim | mouse or arrow keys | right stick | drag on the right half |
+| Fire, swing | left mouse or F | right trigger | FIRE |
+| Dash | Shift or Space | A or left trigger | DASH |
+| Grab a limb | E | X | GRAB |
+
+## Code
+- `src/shared/Sim`: pure rules with no Roblox globals, run by the Lune specs. `MechGraph` (what falls off), `Autopsy` (what broke first, what to fit), `Duel` (the fight while you were away), `Economy`, `Matchmaking`, `Brain`, `Calendar` and others.
+- `src/server`: the authority. `Mechs` (physics, damage, debris), `Club` (held limbs), `Matches`, `Raids`, `Story` (rivals and the wreck page), `Progression`, `Session`, `Tester`.
+- `src/client/Mech`: moulded shells and leg animation drawn over the server's blocks.
+- `src/client/Ui`: one file per screen. `src/client/Audio.luau`: every sound recipe and the music. `src/client/Kit`: shared drawing, motion and sound tools.
+
+## Check
 ```bash
 bash scripts/check.sh
 ```
-Runs `stylua --check`, `selene`, `rojo sourcemap`, strict `luau-lsp`, `rojo build` → `build/scrap-titans.rbxl`, and the Lune test suite (`tests/`).
+Format, lint, strict types, build to `build/scrap-titans.rbxl`, then 41 specs.
 
-## Playing in Roblox Studio
-1. Open `build/scrap-titans.rbxl` in Roblox Studio and press **Play (F5)**.
-2. Use **Test > Clients and Servers** (2–4 players) to test co-op bonuses and live player-to-player marketplace rentals.
-3. Use Studio's **Device Emulator** (e.g. iPhone landscape) to test the touch thumbstick, soft lock-on aim assist, and tap-to-place Garage Builder.
-4. Press **F2** (or tap `F2 TEST` in the top bar) to open the Studio-only **Tester Panel** and exercise every retention hook in minutes.
+## Play it
+Open `build/scrap-titans.rbxl` in Studio and press Play (F5). F2 opens the Tester Panel. See [REPORT.md](REPORT.md) for a 60-second test.
