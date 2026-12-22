@@ -341,6 +341,11 @@ function BallArt.stickerOf(id: string?): string?
 	return if pl then pl:GetAttribute("Sticker") :: any else nil
 end
 
+-- Takes every match ball out of the picture while a poster shot is on.
+function BallArt.hide(on: boolean)
+	holder.Parent = if on then nil else workspace
+end
+
 -- The rally count that rides over a ball coming straight back, bigger and hotter each time.
 function BallArt.count(ball: Ball, n: number)
 	-- its own carrier, so the number hangs in the air for a beat after the ball lands
@@ -376,7 +381,8 @@ function BallArt.count(ball: Ball, n: number)
 		local began = os.clock()
 		while ball.part.Parent and ball.part.LocalTransparencyModifier < 1 and os.clock() - began < 4 do
 			local at = ball.part.Position
-			if (at - carrier.Position).Magnitude > 25 then
+			-- a fresh ball only reaches the thrower's hand a frame or two later
+			if os.clock() - began > 0.1 and (at - carrier.Position).Magnitude > 25 then
 				break
 			end
 			carrier.Position = at

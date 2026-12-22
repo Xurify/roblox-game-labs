@@ -10,6 +10,7 @@ local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
 local Screen = require(Kit:WaitForChild("Screen", 10) :: ModuleScript) :: any
 local Stage = require(Kit:WaitForChild("Stage", 10) :: ModuleScript) :: any
 local Athlete = require(Client:WaitForChild("Athlete", 10) :: ModuleScript) :: any
+local BallArt = require(Client:WaitForChild("BallArt", 10) :: ModuleScript) :: any
 local Cam = require(Client:WaitForChild("Cam", 10) :: ModuleScript) :: any
 local Images = require(Client:WaitForChild("Images", 10) :: ModuleScript) :: any
 local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
@@ -85,6 +86,7 @@ local function clear()
 	end
 	table.clear(away)
 	table.clear(props)
+	BallArt.hide(false)
 end
 
 function Versus.close()
@@ -149,6 +151,7 @@ local function spotlight(id: string, seconds: number)
 	table.insert(props, foot)
 	table.insert(props, lamp)
 	table.insert(props, dim)
+	BallArt.hide(true)
 	local began = os.clock()
 	Motion.setFov(38, 0)
 	local look: Vector3? = nil
@@ -193,7 +196,9 @@ function Versus.show(d: any)
 	local seconds = tonumber(d.seconds) or 2.6
 	Cam.owner = "menu"
 	spotlight(Versus.rival, seconds)
-	Sound.play("crowd")
+	Sound.play("stab")
+	task.delay(0.3, Sound.play, "ooh", { vol = 1 })
+	Sound.faceOff(seconds + 7)
 	local myId = "p" .. Players.LocalPlayer.UserId
 	local char = Players.LocalPlayer.Character
 	local mineIsB = char ~= nil and char:GetAttribute("Team") == "B"
@@ -299,7 +304,6 @@ function Versus.show(d: any)
 			Motion.enter(star, 2.6, 5, 0.42)
 			Motion.shake(0.4)
 			Sound.play("stamp", { pitch = 0.8 })
-			Sound.play("hit", { vol = 0.6 })
 			local say = "FIRST TO THREE SETTLES IT"
 			if sides[1].n == 2 and sides[2].n == 2 then
 				say = "NEXT ONE SETTLES IT"

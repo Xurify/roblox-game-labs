@@ -429,13 +429,21 @@ function ON.throw(d)
 	if rally >= 2 then
 		BallArt.count(art, rally)
 		heatUp(math.min(0.08 * rally, 0.4))
-		Sound.play("rally", { at = v3(d.p0), pitch = 0.9 + math.min(rally, 8) * 0.11 })
+		Sound.play("rally", { at = v3(d.p0), step = rally - 2 })
 		World.Stands.roar(0, math.min(0.3 + rally * 0.18, 1.4))
 	end
 	local from = v3(d.p0)
 	local hand = if type(d.thrower) == "string" then Athlete.handOf(d.thrower) else nil
 	art.part.CFrame = CFrame.new(if hand then hand.Position else from)
 	local threat = d.target == me and (d.flight == "throw" or d.flight == "cannon")
+	-- the whoosh is as high as the ball is fast
+	local pace = (v3(d.p1) - from).Magnitude + (v3(d.p2) - v3(d.p1)).Magnitude
+	pace /= math.max(tonumber(d.duration) or 1, 0.1)
+	local tone = math.clamp(0.62 + pace / 190, 0.7, 1.7)
+	Sound.release()
+	if threat and (d.heated or rally >= 3) then
+		Sound.breath((tonumber(d.duration) or 0.6) + 0.1)
+	end
 	ghosts[d.id] = {
 		id = d.id,
 		art = art,
@@ -464,11 +472,14 @@ function ON.throw(d)
 		Fx.stats.throws += 1
 		if os.clock() - predictedThrow > 0.5 then
 			Athlete.act(me, "throw")
-			Sound.play(if d.heated then "throwHot" else "throw", { at = from })
+			Sound.play(if d.heated then "throwHot" else "throw", { at = from, pitch = tone, power = 0.4 + power * 0.6 })
 		end
 	else
 		Athlete.act(d.thrower, "throw")
-		Sound.play(if d.heated then "throwHot" else "throw", { at = from, vol = if threat then 1 else 0.6 })
+		Sound.play(
+			if d.heated then "throwHot" else "throw",
+			{ at = from, pitch = tone, power = 0.4 + power * 0.6, vol = if threat then 1 else 0.6 }
+		)
 	end
 end
 
@@ -476,7 +487,7 @@ end
 function Fx.predictThrow(charge: number, heated: boolean)
 	predictedThrow = os.clock()
 	Athlete.act(me, "throw")
-	Sound.play(if heated then "throwHot" else "throw", { pitch = 0.94 + charge * 0.2 })
+	Sound.play(if heated then "throwHot" else "throw", { pitch = 0.94 + charge * 0.3, power = 0.4 + charge * 0.6 })
 	Motion.kickFov(3 + charge * 6)
 	Motion.shake(0.14 + charge * 0.16)
 end
@@ -498,7 +509,7 @@ function ON.flightEnd(d)
 			sprite(pos, "ring", Theme.paper, 7, 0.32, 1.5)
 			burst(floor, Theme.team(teamOf(me)), 12, 26, 0.9)
 			Motion.shake(0.12)
-			Sound.play("ooh", { vol = 0.5 })
+			Sound.play("ooh", { vol = 0.8 })
 			local at = Athlete.chestOf(tostring(g.target or ""))
 			if at and (at.Position - pos).Magnitude < 34 then
 				Athlete.act(tostring(g.target), "cheer")
@@ -528,6 +539,7 @@ function ON.hit(d)
 		sprite(pos, "ring", Theme.gold, 8 + rally, 0.4, 1.7)
 		Motion.shake(math.min(0.12 + rally * 0.05, 0.4))
 		Sound.play("ko", { at = pos, pitch = 0.8, vol = 0.7 })
+		Sound.play("roar", { vol = 0.9 })
 	end
 	lastRally = 1
 	Athlete.act(d.id, "hurt")
@@ -545,7 +557,7 @@ function ON.hit(d)
 		sprite(pos + Vector3.new(0, 1.4, 0), "pow", Theme.gold, 7, 0.42)
 		burst(pos, Theme.gold, 14, 34, 1)
 	end
-	Sound.play("hit", { at = pos, vol = if mine then 1 else 0.8 })
+	Sound.play("hit", { at = pos, vol = if mine or byMe then 1 else 0.7, power = if mine or byMe then 1 else 0.5 })
 	Fx.rally = 0
 	if mine then
 		Fx.hitstop(0.07)
@@ -604,7 +616,7 @@ function ON.ko(d)
 			elseif streak == 2 then "DOUBLE!"
 			else "KNOCKOUT!"
 		Fx.callout(word, Theme.gold, name .. " IS OUT", if streak > 1 or d.kind == "heated" then 1.15 else 1)
-		Sound.sting({ { 0, 0 }, { 0.08, 4 }, { 0.16, 7 }, { 0.28, 12 + streak * 2 } }, 0.5, 0.3)
+		Sound.answer({ 0, 2, 4, 4 + streak })
 		say("ko " .. word)
 	elseif d.id == me then
 		streak = 0
@@ -635,7 +647,7 @@ function ON.catch(d)
 			Motion.shake(0.3)
 			World.Stands.roar(0, 1.5)
 			World.Stands.startWave()
-			Sound.play("roar", { vol = 1 })
+			task.delay(0.24, Sound.play, "roar", { vol = 1 })
 			for _, z in { -30, 30 } do
 				Fx.confetti(
 					Vector3.new(pos.X * 0.5, 20, z),
@@ -911,6 +923,7 @@ function Fx.step(dt: number)
 	})
 
 	local _, root = character()
+	local fastest = 0
 	local danger: Ghost? = nil
 	for id, g in ghosts do
 		if clock < g.freezeUntil or clock < stopUntil then
@@ -962,6 +975,9 @@ function Fx.step(dt: number)
 		if g.threat and g.id == Fx.incomingId then
 			danger = g
 		end
+		if dt > 0 then
+			fastest = math.max(fastest, vel.Magnitude / dt)
+		end
 	end
 
 	-- the ring on the floor closes on your feet as the ball arrives
@@ -984,6 +1000,8 @@ function Fx.step(dt: number)
 	World.Stands.heat = Fx.heat
 	local char = player.Character
 	local playing = Cam.owner == "play" and char ~= nil and char:GetAttribute("InMatch") == true
+	Sound.place(if Cam.owner == "play" and not playing then "plaza" else "court")
+	Sound.crowd(dt, playing, fastest, Fx.heat)
 	Sound.intensity(if not playing then 0 elseif Fx.heat > 0.55 then 3 elseif Fx.heat > 0.2 then 2 else 1)
 	beatClock = (clock * 92 / 60) % 1
 	World.beat = (1 - beatClock) ^ 3 * (if playing then 1 else 0.4)

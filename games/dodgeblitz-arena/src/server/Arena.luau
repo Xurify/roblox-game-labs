@@ -429,6 +429,12 @@ function Arena.hubPoint(rand: () -> number): Vector3
 	return HUB_CENTER + Vector3.new(math.cos(a) * r, 3, math.sin(a) * r)
 end
 
+-- Players land on the open middle of the plaza with the stalls ahead, never with the camera in a prop.
+function Arena.hubSpot(rand: () -> number): (Vector3, Vector3)
+	local at = HUB_CENTER + Vector3.new((rand() - 0.5) * 14, 3, 6 + rand() * 6)
+	return at, at + Vector3.new(0, 0, -20)
+end
+
 -- Where a ball that ends its flight at `pos` comes to rest: inside the arena, never in the void.
 function Arena.landing(info: ArenaInfo, pos: Vector3, preferSide: number?): Vector3
 	local c = info.center

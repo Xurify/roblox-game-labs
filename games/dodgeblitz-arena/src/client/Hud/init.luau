@@ -81,6 +81,11 @@ end
 function Hud.onMatch(m: any)
 	Hud.match = m
 	Score.update(m)
+	local top = 0
+	for _, v in m.scores or {} do
+		top = math.max(top, tonumber(v) or 0)
+	end
+	Sound.stakes = if m.phase == "live" then math.clamp(top / math.max(tonumber(m.target) or 5, 1), 0, 1) else 0
 	Club.count(m.timeLeft or 0, m.phase)
 	if m.phase ~= Hud.phase then
 		local old = Hud.phase

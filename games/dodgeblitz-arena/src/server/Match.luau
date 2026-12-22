@@ -87,6 +87,14 @@ local function pickModeAndArena(): ("3v3" | "scramble", string, boolean)
 	return mode, arenaId :: string, false
 end
 
+local function toHub(f: Fighter)
+	if f.player then
+		Fighters.place(f, Arena.hubSpot(Ctx.rand))
+	else
+		Fighters.place(f, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+	end
+end
+
 local function spawnPointFor(f: Fighter): Vector3
 	local arena = Ctx.arena or Arena.get("yard")
 	if not f.inMatch then
@@ -481,7 +489,7 @@ local function returnToHub()
 		f.inMatch = false
 		Fighters.resetCombat(f)
 		Fighters.setTeam(f, "hub", 1)
-		Fighters.place(f, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+		toHub(f)
 	end
 	pushHud()
 end
@@ -514,7 +522,7 @@ function Match.playerJoined(f: Fighter)
 	else
 		f.inMatch = false
 		Fighters.setTeam(f, "hub", 1)
-		Fighters.place(f, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+		toHub(f)
 	end
 end
 
@@ -523,7 +531,7 @@ function Match.settle(f: Fighter)
 	if f.inMatch and Ctx.arena then
 		Fighters.spawnAt(f, spawnPointFor(f), Ctx.arena.center, Config.Fighter.SpawnShield)
 	elseif not f.inMatch then
-		Fighters.place(f, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+		toHub(f)
 	end
 end
 

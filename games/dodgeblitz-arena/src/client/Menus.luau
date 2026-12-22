@@ -425,7 +425,7 @@ function Menus.loot(d: any)
 	gui.Destroying:Connect(function()
 		spin:Disconnect()
 	end)
-	Sound.play("special", { pitch = 0.8 })
+	Sound.riser(0.6, 0.5)
 	for i = 1, 7 do
 		task.wait(0.11 - i * 0.006)
 		crateHold.Rotation = (if i % 2 == 0 then 1 else -1) * (3 + i * 1.4)
@@ -433,6 +433,7 @@ function Menus.loot(d: any)
 	end
 	crateHold:Destroy()
 	Sound.play("confetti")
+	Sound.reveal()
 	Sound.play("roar", { vol = 0.6 })
 	local flash = Theme.make(
 		"Frame",

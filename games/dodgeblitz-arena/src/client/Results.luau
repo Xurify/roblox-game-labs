@@ -109,10 +109,10 @@ local function truthPlate(poster: Instance, loop: any, won: boolean): ImageLabel
 	Results.said.truth = `{top} {big}. {note}`
 	local rival = id and Athlete.byId[id]
 	local tone = if rival and rival.model then Theme.team(rival.model:GetAttribute("Team")) else Theme.violet
-	local plate = Theme.panel(poster, Theme.poster(tone, 12), UDim2.fromOffset(620, 226), UDim2.new(0.5, 700, 0, 256))
+	local plate = Theme.panel(poster, Theme.poster(tone, 12), UDim2.fromOffset(620, 226), UDim2.new(0.5, 700, 0, 304))
 	plate.AnchorPoint = Vector2.new(0.5, 0.5)
 	plate.Rotation = 9
-	Motion.spring(plate, { Position = UDim2.new(0.5, 0, 0, 256), Rotation = 1 }, 4.2, 0.6)
+	Motion.spring(plate, { Position = UDim2.new(0.5, 0, 0, 304), Rotation = 1 }, 4.2, 0.6)
 	local rays = Theme.make("ImageLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -206,7 +206,15 @@ function Results.show(d: any)
 	local loop = d.loop or { truth = { kind = "none" }, next = { kind = "again" } }
 	Athlete.act(Fx.me, if won then "cheer" else "hurt", 2.4)
 	Sound.play("buzzer")
-	Sound.play(if won then "roar" else "crowd")
+	task.delay(0.55, function()
+		if won then
+			Sound.victory(loop.outcome == "me")
+		elseif drawn then
+			Sound.play("ooh")
+		else
+			Sound.defeat()
+		end
+	end)
 	local layer = Screen.layer("Results", 30)
 	current = layer
 	local root = Theme.make("Frame", {
@@ -255,7 +263,7 @@ function Results.show(d: any)
 			poster,
 			Theme.slant(s[2] :: Color3),
 			UDim2.fromOffset(112, 76),
-			UDim2.fromOffset(if i == 1 then 44 else 198, 56)
+			UDim2.fromOffset(if i == 1 then 44 else 198, 66)
 		)
 		local n = Theme.text(p, "big", "0", 52, Theme.paper, { Size = UDim2.new(1, 0, 1, -5) })
 		Theme.stroke(n, Theme.ink, 4, true)
@@ -267,7 +275,7 @@ function Results.show(d: any)
 	end
 	Theme.text(poster, "marker", "to", 26, Theme.ink, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(177, 94),
+		Position = UDim2.fromOffset(177, 104),
 		Size = UDim2.fromOffset(50, 40),
 	})
 	task.delay(0.5, function()
@@ -285,29 +293,29 @@ function Results.show(d: any)
 		Results.said.number = `{digits} {what}. {mark}`
 		local big = Theme.text(poster, "big", digits, 84, if isBest then Theme.coral else Theme.ink, {
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromOffset(470, 92),
+			Position = UDim2.fromOffset(470, 112),
 			Size = UDim2.fromOffset(130, 90),
 			TextXAlignment = RIGHT,
 		})
 		Motion.enter(big, 2.4, 5, 0.45)
 		Theme.text(poster, "big", what, 26, Theme.ink, {
-			Position = UDim2.fromOffset(484, 60),
+			Position = UDim2.fromOffset(484, 76),
 			Size = UDim2.fromOffset(200, 30),
 			TextXAlignment = LEFT,
 		})
-		local m = Theme.text(poster, "marker", mark, 23, Theme.inkSoft, {
-			Position = UDim2.fromOffset(484, 92),
+		local m = Theme.text(poster, "marker", mark, 27, Theme.inkSoft, {
+			Position = UDim2.fromOffset(484, 110),
 			Size = UDim2.fromOffset(200, 28),
 			TextXAlignment = LEFT,
 		})
 		Sound.play("stamp", { pitch = 1.1 })
 		if isBest then
 			local tag =
-				Theme.panel(poster, Theme.slant(Theme.gold), UDim2.fromOffset(150, 40), UDim2.fromOffset(560, 36))
+				Theme.panel(poster, Theme.slant(Theme.gold), UDim2.fromOffset(170, 44), UDim2.fromOffset(568, 170))
 			tag.AnchorPoint = Vector2.new(0.5, 0.5)
 			tag.Rotation = 5
 			tag.ZIndex = 4
-			Theme.text(tag, "big", "NEW BEST", 22, Theme.ink, { Size = UDim2.new(1, 0, 1, -4), ZIndex = 5 })
+			Theme.text(tag, "big", "NEW BEST", 25, Theme.ink, { Size = UDim2.new(1, 0, 1, -4), ZIndex = 5 })
 			Motion.enter(tag, 2.4, 5, 0.45)
 			Motion.pop(m, 1.4)
 			Sound.sting({ { 0, 0 }, { 0.08, 4 }, { 0.16, 7 }, { 0.26, 12 } }, 0.5, 0.3)
@@ -332,7 +340,7 @@ function Results.show(d: any)
 		Results.pressed = true
 		Action:FireServer("next")
 		Sound.play("stamp", { pitch = 1.2 })
-		Sound.play("crowd")
+		Sound.play(if nxt.kind == "again" then "crowd" else "stab")
 		Motion.shake(0.2)
 		if button then
 			local l = button:FindFirstChild("Label") :: TextLabel?
@@ -398,16 +406,16 @@ function Results.show(d: any)
 		for i, s in stats do
 			local x = 56 + (i - 1) * 88
 			local ic = Icons.make(poster, s[1], 32, s[3])
-			ic.Position = UDim2.fromOffset(x, 396)
+			ic.Position = UDim2.fromOffset(x, 440)
 			local n = Theme.text(poster, "big", tostring(tonumber(s[2]) or 0), 32, Theme.ink, {
-				Position = UDim2.fromOffset(x + 38, 392),
+				Position = UDim2.fromOffset(x + 38, 436),
 				Size = UDim2.fromOffset(46, 40),
 				TextXAlignment = LEFT,
 			})
 			Motion.enter(n, 1.8, 5, 0.5)
 		end
 		local pay = Theme.text(poster, "big", "+0 SPARKS", 26, Theme.coralDark, {
-			Position = UDim2.fromOffset(56, 438),
+			Position = UDim2.fromOffset(56, 482),
 			Size = UDim2.fromOffset(250, 32),
 			TextXAlignment = LEFT,
 		})
@@ -421,16 +429,16 @@ function Results.show(d: any)
 			then "NEW GEAR BOX!"
 			elseif unlock then "NEXT: " .. tostring(unlock.name):upper()
 			else "+" .. tostring(d.xp or 0) .. " XP"
-		Theme.text(poster, "big", caption, 20, Theme.ink, {
-			Position = UDim2.fromOffset(336, 400),
-			Size = UDim2.fromOffset(330, 26),
+		Theme.text(poster, "big", caption, 24, Theme.ink, {
+			Position = UDim2.fromOffset(336, 440),
+			Size = UDim2.fromOffset(340, 32),
 			TextXAlignment = LEFT,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 		})
 		local k = if unlock then math.clamp(tonumber(unlock.progress) or 0, 0, 1) else 1
 		for i = 1, 14 do
 			local seg = Theme.make("Frame", {
-				Position = UDim2.fromOffset(338 + (i - 1) * 23, 438),
+				Position = UDim2.fromOffset(338 + (i - 1) * 23, 484),
 				Size = UDim2.fromOffset(18, 22),
 				Rotation = 12,
 				BorderSizePixel = 0,
