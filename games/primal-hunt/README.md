@@ -2,6 +2,8 @@
 
 Original asymmetric 4v1 monster hunt for Roblox (built with Rojo from code and engine primitives only). Revamps the core loop of an abandoned asymmetric hunting game without its names, maps, characters, audio, or text.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Play it
 1. Build (already built at `build/primal-hunt.rbxl`): `bash scripts/check.sh`
 2. Double-click `build/primal-hunt.rbxl` to open it in Roblox Studio, then press **Play (F5)**.
