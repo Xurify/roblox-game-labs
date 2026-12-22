@@ -16,6 +16,7 @@ local Sound = require(Client.Sound)
 local View = require(Client.View.Camera)
 local Input = require(Client.Input)
 local Spark = require(script.Parent.Spark)
+local Quarry = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared", 10).Sim.Quarry)
 
 local v3 = Vector3.new
 local FACE = Font.new("rbxasset://fonts/families/GrenzeGotisch.json", Enum.FontWeight.Bold)
@@ -884,6 +885,15 @@ end)
 local shotAt: { [string]: number } = {}
 local kickBack = 0
 
+local function flat(d: Vector3): any
+	local f = v3(d.X, 0, d.Z)
+	f = if f.Magnitude > 0.01 then f.Unit else v3(0, 0, 1)
+	return { x = f.X, z = f.Z }
+end
+local function plan(p: Vector3): any
+	return { x = p.X, z = p.Z }
+end
+
 local function shoot(t: any, goal: Vector3, hit: boolean, prey: any)
 	local role = t.info.role
 	local color = ROLE[role] or Look.Amber
@@ -893,7 +903,7 @@ local function shoot(t: any, goal: Vector3, hit: boolean, prey: any)
 	t.rig:shoot()
 	Spark.puff("ember", from, 2, 0.2)
 	if t.mine then
-		Spark.flash(from, color, 2.6, 13, 0.09)
+		Spark.flash(from, color, 1.6, 11, 0.07)
 		kickBack = math.min(1, kickBack + 0.4)
 	end
 	Sfx.play("shot" .. role, { at = from, range = if t.mine then 140 else 110, vol = if t.mine then 1 else 0.4 } :: any)
@@ -902,7 +912,7 @@ local function shoot(t: any, goal: Vector3, hit: boolean, prey: any)
 			Spark.puff("ember", to, 4, 0.4)
 			if prey and prey.rig then
 				if prey.kind == "monster" then
-					prey.rig:flash()
+					prey.rig:flash(if t.mine then 0.55 else 0.15)
 					if t.mine then
 						Spark.puff("blood", to, 2, 0.4)
 					end
@@ -911,8 +921,20 @@ local function shoot(t: any, goal: Vector3, hit: boolean, prey: any)
 				end
 			end
 			if t.mine then
-				Sfx.play("thunk", { at = to, range = 200, vol = 0.8 } :: any)
-				State.emit("hitmark", "light")
+				if
+					prey
+					and prey.info
+					and prey.info.worst
+					and Quarry.zone(flat(prey.rig.root.LookVector), plan(prey.pos), plan(Cast.feet))
+						== prey.info.worst
+				then
+					Sfx.play("sore", { at = to, range = 200 } :: any)
+					Spark.puff("ember", to, 9, 0.7)
+					State.emit("hitmark", "sore")
+				else
+					Sfx.play("thunk", { at = to, range = 200, vol = 0.8 } :: any)
+					State.emit("hitmark", "light")
+				end
 			end
 		else
 			Spark.puff("dust", to, 2, 0.4)

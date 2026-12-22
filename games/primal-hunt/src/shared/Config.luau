@@ -13,7 +13,7 @@ local HARPOON = { Cooldown = 8, Range = 78, Duration = 3.4, Damage = 40 }
 
 local Config = {
 	Title = "Primal Hunt",
-	Build = "0.3.0",
+	Build = "0.5.0",
 
 	Arena = {
 		Origin = { x = 0, y = 0, z = 460 },

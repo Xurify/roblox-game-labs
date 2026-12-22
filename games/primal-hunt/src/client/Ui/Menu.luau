@@ -179,6 +179,7 @@ function Menu.open(name: string?)
 	draw(true)
 	Motion.enter(title, 0.8, 5, 0.6)
 	if not was then
+		State.emit("menu", true)
 		chat(false)
 		Sfx.play("whoosh", { pitch = 1.2, vol = 0.5 })
 		local rest, top = rail.Position, head.Position
@@ -195,6 +196,7 @@ function Menu.close()
 		return
 	end
 	Menu.showing = false
+	State.emit("menu", false)
 	chat(true)
 	Screen.closeChat()
 	View.menu = false

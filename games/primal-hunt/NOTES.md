@@ -27,17 +27,40 @@ without its names, maps, characters or text.
 - Wildlife: Mossbuck (herding grazer), Bristleboar (fights back), Skitterwing (startled flocks).
 - Hub: Emberwood Lodge. Currency: Bones. Objective at Stage 3: the Beacon.
 
-## Status
-- Complete playable prototype wired end-to-end on branch `feat/primal-hunt-prototype`.
-- Pure simulation layer in `src/shared/Sim` (`Engine`, `MatchSim`, `Combat`, `BotBrain`, `Economy`, `Catalog`, `Mutation`, `Trade`, `WorldClock`, `Session`, `Pacing`, `Rng`).
-- Server modules in `src/server`: `World` (Emberwood Lodge + compact vertical arena + actor rigs + FX), `Store` (pcall DataStore with in-memory fallback + Tester clock/events), `MatchHost` (0.1 s `Engine` host + practice target + drop-in), `LodgeService` (economy, workshop, merchant, trophy wall, trading with solo Lodge Trader fallback, Studio Tester Panel), `Main.server`.
-- Client modules in `src/client`: `Theme`, `Fx`, `Hud` (mobile-first ≥56 px buttons + 6 lodge drawers + results overlay + soft lock-on reticle), `TesterPanel` (F2 / TEST button), `Main.client`.
-- Key runtime safety fixes made during verification:
-  - Set `Anchored = false`, `Massless = true`, `CanCollide = false` on welded player monster rigs so monster players can move freely.
-  - Replaced lowercase Vector3 `.x/.y/.z` accesses with `.X/.Y/.Z` and narrowed strict `luau-lsp` types.
-  - Simplified `UDim2.new` calls to `UDim2.fromOffset`/`UDim2.fromScale` so `selene` passes with 0 errors and 0 warnings.
+## Direction
+- The screens are hide, bone and warpaint. Display type is Grenze Gotisch, text is Titillium Web. No rounded dark boxes.
+- Palette: teal 1F5A5E, deep pine 16332E, fog 8FB9B0, bone EADFC8, blood orange E4572E, fungus glow 6FF0C0,
+  lodge amber FFB45A.
+- The one image to remember: the beast tears out of its cocoon, birds go up and the ground heaves.
+- Light rule: four hunters stand around one beast, so hunter lamps stay at 0.7 and pack hits flash it at 0.15.
+  Anything stronger washes the beast out to cream.
 
-## Next steps (post-prototype polish)
-- Tune client-side visual animation (wing flap, tail sway, footstep audio via procedural/built-in `rbxasset://`).
-- Add direct player-to-player live trade request picker alongside the solo Lodge Trader fallback.
-- Add directional off-screen compass arrow HUD for active Feeding Hotspot / Monster Intel ping.
+## The loop: the one that got away
+Trigger: a named beast from last time is still in the woods, with its tracks at the porch and its hide by the path.
+Question: can we finish it this time? Truth: the results name the beast and draw its hide with the wounds you really
+gave it, by body zone. Number: the health it had left when it walked, or the time it took to bring it down. Next thing:
+a mark just under that number, and one button, "Hunt it again". It comes back with its scars and one open wound that
+takes 1.35x damage. Exit: Lodge, where its place on the wall stays empty until its head goes up.
+Rules are in `Sim/Quarry.luau` (spec: `tests/quarry.spec.luau`). `MatchHost` owns the hits and `LodgeService` saves
+the file, with a default for old saves. Pictures: `Ui/Results`, `Ui/Den`, `Actors/BeastMesh.wound`.
+
+## Sound
+- `Kit/Sfx.luau` and `Kit/SoundSheet.luau` are shared kit files. Do not edit them here; recipes live in `Sound.luau`.
+- The beast's voice is voice + rumble + tone (growl) + air. Its power follows distance and stage.
+- Cocoon: the heart speeds up for 5 s, the shell cracks, 300 ms of nothing, then the roar, the impact and the drums.
+- Blood Moon: a choir, and the forest bed goes silent. Drums follow the hunt's heat.
+- `Sfx.report()` lists what played and what never did.
+
+## Map of the code
+- `src/shared/Sim`: pure rules. `src/server/MatchHost`: the hunt. `LodgeService`: profile, shop, trades, tester.
+- `src/client`: `Kit` (shared tools), `World` (forest, lodge, gate, light), `Actors` (beast, hunters), `Fx`,
+  `View/Camera`, `Ui` (title, hud, results, menu, tester), `Sound`, `State` (bus and last snapshot).
+
+## Learned the hard way
+- The film camera must be seated by raycast. `Effects.seat` tries angles and keeps the one with most beast in view.
+- `State.place` is the only truth about yard, hunt or results.
+- Pacing and win rate come from `tests/signature.spec.luau`. Rerun it after any change to damage or evolution.
+
+## Next steps
+- A picker for live trades between two players in the menu. The server rule exists (`Sim/Trade.luau`).
+- A second forest. One arena is the ceiling of the look today.

@@ -281,7 +281,7 @@ local function trimMesh(): MeshPart?
 		return math.sin(x * 1.1) * 0.3 - z * 0.25,
 			if math.floor((x + 6) / 1.7) % 2 == 0 then Look.Blood:Lerp(Look.Ink, 0.25) else Look.Bone
 	end, CFrame.new(16, 12, -55.4), true)
-	-- Notice board, back left, and the trophy plinths along the left wall.
+	-- Notice board, back left.
 	b:box(Vector3.new(9, 6.4, 0.5), 0.15, CFrame.new(-15, 8.4, -60) * CFrame.Angles(-0.05, 0, 0), WOOD)
 	for _, x in { -19.6, -10.4 } do
 		log(b, Vector3.new(x, 2.4, -60), Vector3.new(x, 13, -60), 0.42, WOOD3)
@@ -293,10 +293,6 @@ local function trimMesh(): MeshPart?
 			CFrame.new(-18 + i * 2, 8.6 + (i % 2) * 0.7, -59.6) * CFrame.Angles(-0.05, 0, (i - 1.5) * 0.08),
 			hex("D9C39A")
 		)
-	end
-	for i = 0, 2 do
-		b:box(Vector3.new(4.4, 3, 4.4), 0.3, CFrame.new(-20.5, 3.9, -48 + i * 9), WOOD2)
-		b:box(Vector3.new(5, 0.5, 5), 0.15, CFrame.new(-20.5, 5.5, -48 + i * 9), WOOD3)
 	end
 	-- Rugs warm up the floor.
 	b:box(Vector3.new(13, 0.14, 20), 0.05, CFrame.new(0, 2.46, -40), hex("6E3B30"))
@@ -456,7 +452,7 @@ function Lodge.place(parts: { [string]: MeshPart }, land: any, parent: Instance)
 	local chandelier = anchor(CFrame.new(0, 17.4, -40), parent, "Chandelier")
 	lamp(chandelier, 30, 0.45, false)
 	-- Lanterns: porch corners, then a trail of posts to the gate.
-	for _, spec in { { -9, 16.4, -3 }, { 9, 16.4, -3 }, { -22, 15, -30 }, { 22, 15, -44 } } do
+	for _, spec in { { -9, 16.4, -3 }, { 9, 16.4, -3 }, { -22, 15, -30 }, { 22, 15, -44 }, { -19.6, 13, -58.4 } } do
 		local cf = CFrame.new(spec[1], spec[2], spec[3])
 		if parts.lantern then
 			Mesh.place(parts.lantern, cf, parent, 1.25).CastShadow = false

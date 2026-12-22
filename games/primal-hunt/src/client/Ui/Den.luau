@@ -156,7 +156,7 @@ local function tracks()
 end
 
 local function plaque(slot: number, q: any, open: boolean)
-	local z = -48 + slot * 9
+	local z = -51 + slot * 13.6 -- the middle of each bay, clear of the posts
 	local at = CFrame.new(-24.55, 8.3, z) * CFrame.Angles(0, -math.pi / 2, 0)
 	local f = face(at, v3(6.6, 4.5, 0.05), "Plaque")
 	Brush.art(f, "sheet", {})

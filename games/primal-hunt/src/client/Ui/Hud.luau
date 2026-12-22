@@ -719,7 +719,7 @@ function Hud.start()
 		local big = kind ~= "light"
 		for _, f in aim.fangs do
 			f.Size = O(if big then 5 else 4, if big then 24 else 18)
-			f.BackgroundColor3 = if kind == "kill" then Brush.Amber else Brush.Bone
+			f.BackgroundColor3 = if kind == "kill" or kind == "sore" then Brush.Amber else Brush.Bone
 			Motion.spring(f, { Size = O(3, 13) }, 7, 0.9)
 		end
 		aim.gap = if big then 9 else 14

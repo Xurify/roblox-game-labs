@@ -225,6 +225,22 @@ local G: { [string]: { Stroke } } = {
 	},
 }
 
+-- A chalk loop drawn by hand: it overshoots where it closes.
+G.chalk = {}
+for i = 0, 21 do
+	local a, b = math.rad(i * 18 - 70), math.rad((i + 1) * 18 - 70)
+	local r, q = 40 + i * 0.28, 40 + (i + 1) * 0.28
+	local w = 3.1 - i * 0.08
+	table.insert(G.chalk, {
+		50 + math.cos(a) * r,
+		50 + math.sin(a) * r * 0.94,
+		w,
+		50 + math.cos(b) * q,
+		50 + math.sin(b) * q * 0.94,
+		w - 0.08,
+	})
+end
+
 local function glyph(strokes: { Stroke }, seed: number): () -> Fill
 	return function(): Fill
 		local k = 100 / 96

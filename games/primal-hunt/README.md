@@ -1,30 +1,44 @@
 # Primal Hunt
 
-Original asymmetric 4v1 monster hunt for Roblox (built with Rojo from code and engine primitives only). Revamps the core loop of an abandoned asymmetric hunting game without its names, maps, characters, audio, or text.
+Four hunters, one beast that grows. Built with Rojo from code and engine primitives only. It takes the core loop of an
+abandoned hunters-against-a-monster game and gives it its own names, maps, characters, sound and text.
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
 ## Play it
 1. Build (already built at `build/primal-hunt.rbxl`): `bash scripts/check.sh`
 2. Double-click `build/primal-hunt.rbxl` to open it in Roblox Studio, then press **Play (F5)**.
-3. **Multiplayer**: Test tab > **Clients and Servers** (2–4+ players). Bots fill every empty slot instantly.
-4. **Phone**: Test tab > **Device emulator**. All action buttons are at least 56 px for thumb play.
+3. **Multiplayer**: Test tab > **Clients and Servers** (2-4 players). Bots fill every empty slot at once.
+4. **Phone**: Test tab > **Device emulator**.
 
-## Core loop & retention features
-- **4v1 Hunt (plus 2v8 Chaos Mode every 4th match)**: Snarer (Dome), Mender (Heal), Warden (Shield + Orbital Strike), and Striker (Guard) hunt **Thornmaw** or **Gloomwing** (day-4 unlock) across a compact vertical biome.
-- **Fast first contact (≤ 45 s)**: glowing footprints, startled Skitterwing flocks, rotating Feeding Hotspots, and vertical perches.
-- **Comeback curves**: Stage 1 monster stealth bursts and fast traversal; Stage 3 monster exposes 3 destructible weak-point crystals that stagger and deal bonus damage through armor.
-- **Emberwood Lodge hub**: Practice Target (instant action in < 4 s), physical 10-slot Trophy Wall with mutation lighting, 3 Workshop Curing Benches (Quick / Overnight timers + Infusion Bones sink), 2-hour rotating Merchant, Rank-4 Trading Post (atomic cosmetic & trophy swaps with Lodge Trader fallback for solo testing), and Weekly Contracts.
-- **Hourly World Events**: Blood Moon (`:00`, faster evolution + 3× mutation odds + crimson atmosphere) and Stampede (`:30`, extra wildlife herds).
-- **Studio Tester Panel (F2 or TEST button)**: time skip, currency/item/Volcanic trophy grants, event triggers, bot spawn/remove, progression/stage jumps, and save/reset/load rejoin simulation.
+## The hunt
+- You start on the lodge porch, facing the skull gate. Press H, or walk under the skull, and the hunt starts.
+- **Four roles**: Snarer (cage), Mender (heal), Warden (shield and sky strike), Striker (heavy damage). Everyone
+  carries a harpoon. In Chaos, two beasts meet eight hunters.
+- **The beast eats, wraps itself in a cocoon and comes out bigger.** You can also be the beast.
+- **The one that got away**: a beast that survives gets a name from the wounds you gave it. The results draw its hide
+  with your marks, say how much of it was left and set the next mark. One button hunts it again. It comes back with
+  its scars and one open wound that takes 35% more damage. When it falls, its head and hide go up on the lodge wall.
+
+## The lodge
+- Tracks and a painted hide by the path show who is still out there.
+- Tab opens your records, trophies, workshop, merchant and wardrobe. Overnight work, a merchant that changes every
+  2 hours, trading at rank 4, weekly contracts, and a second beast on day 4.
+- Blood Moon comes on the hour, Stampede on the half hour.
 
 ## Controls
-- **Touch**: Roblox left thumbstick to move; right-side `FIRE`/`CLAW`, `JET`/`EAT`, `AB1`, `AB2`, `BURROW`/`EVOLVE`.
-- **Keyboard & mouse**: WASD to move, `LMB`/`F` fire or claw, `Shift` jetpack or eat, `Q` primary ability, `E` secondary ability (Orbital / Breath), `R` burrow/evolve, `F2` Tester Panel.
-- **Gamepad**: `R2` fire/claw, `L2` jetpack/eat, `X` primary ability, `Y` secondary ability, `B` burrow/evolve.
+| | Keyboard and mouse | Gamepad | Touch |
+|---|---|---|---|
+| Hunt, or hunt again | H | Y | Hunt button |
+| Move, look | WASD, mouse | sticks | thumbstick, drag |
+| Shoot, claw | left mouse | R2 | big right button |
+| Jump, jetpack | Space | A | Jump button |
+| Abilities | Q, E, R, C, right mouse | X, Y, B, L2 | round buttons |
+| Lodge | Tab | Select | Lodge button |
+| Tester Panel (Studio only) | F2 | | small tab at the edge |
 
 ## Develop
 - Tools come from rokit (`~/.rokit/bin`): `rojo`, `lune`, `selene`, `stylua`, `luau-lsp`.
-- `bash scripts/check.sh` runs format, lint, sourcemap, strict types, Rojo build, and all Lune specs.
-- `src/shared/Sim` holds pure Roblox-free logic; `src/server` runs the authoritative server; `src/client` runs mobile-first HUD, input, FX, and Tester Panel.
-- Optional live sync: `rojo serve`, plus the Rojo Studio plugin.
+- `bash scripts/check.sh` runs format, lint, types, the build and all Lune specs.
+- `src/shared/Sim` holds pure rules, `src/server` owns every result, `src/client` draws, plays sound and sends intents.
+- [NOTES.md](NOTES.md) holds decisions and a map of the code.

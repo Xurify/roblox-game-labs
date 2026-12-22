@@ -142,6 +142,9 @@ function Tester.start()
 	end
 	tab.Activated:Connect(toggle)
 	State.on("testerKey", toggle)
+	State.on("menu", function(on: any)
+		tab.Visible = not on
+	end)
 end
 
 return Tester

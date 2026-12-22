@@ -134,12 +134,12 @@ Catalog.Passes = {
 
 -- Rank rewards: every rank gives something you can see; features open early, titles pace the long tail.
 local FEATURES: { [number]: { string } } = {
-	[2] = { "Chaos", "Chaos Mode votes" },
+	[2] = { "Chaos", "Two beasts at once" },
 	[3] = { "Bench2", "Second workshop bench" },
-	[4] = { "Trading", "Trading Post" },
-	[6] = { "Slots6", "Six trophy display slots" },
-	[8] = { "Perks", "Monster perk picks shown in lobby" },
-	[10] = { "Slots10", "Ten trophy display slots" },
+	[4] = { "Trading", "Trading trophies" },
+	[6] = { "Slots6", "Six places on the trophy wall" },
+	[8] = { "Perks", "Choose your beast's perk" },
+	[10] = { "Slots10", "Ten places on the trophy wall" },
 }
 
 function Catalog.rankReward(cfg: any, rank: number): RankReward

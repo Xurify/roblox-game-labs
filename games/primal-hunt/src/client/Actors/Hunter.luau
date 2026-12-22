@@ -101,8 +101,8 @@ function Hunter.new(role: string, parent: Instance, ground: (number, number) -> 
 	if torso then
 		local lamp = Instance.new("PointLight")
 		lamp.Color = look.glow:Lerp(Color3.fromHex("FFD9A0"), 0.6)
-		lamp.Brightness = 1.5
-		lamp.Range = 19
+		lamp.Brightness = 0.7 -- four of them around one beast add up
+		lamp.Range = 17
 		lamp.Parent = torso.part
 		for side = -1, 1, 2 do
 			local at = Instance.new("Attachment")

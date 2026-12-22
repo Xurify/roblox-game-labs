@@ -327,8 +327,8 @@ function Beast.act(self: Beast, name: string)
 	self.actionAt = self.time
 end
 
-function Beast.flash(self: Beast)
-	self.hit = 1
+function Beast.flash(self: Beast, k: number?)
+	self.hit = math.max(self.hit, k or 1)
 end
 
 local function sample(keys: { any }, t: number, channel: string): number
@@ -622,12 +622,12 @@ function Beast.step(self: Beast, dt: number, o: Input, parts: { BasePart }, cfs:
 	end
 	local rim = self.rim :: Highlight
 	rim.Enabled = self.fade < 0.5
-	rim.FillTransparency = 1 - self.hit * 0.55
+	rim.FillTransparency = 1 - self.hit * 0.5
 	rim.FillColor = Color3.fromHex("FFE6C4")
 	rim.OutlineTransparency = 0.5 - self.hit * 0.5
 	local light = self.light :: PointLight?
 	if light then
-		light.Brightness = (1.2 + pose.jaw * 1.6 + pose.swell * 4 + sin(self.time * 5) * 0.15)
+		light.Brightness = (0.7 + pose.jaw * 1.3 + pose.swell * 3 + sin(self.time * 5) * 0.15)
 			* (1 - self.fade)
 			* (if self.alive then 1 else 0.2)
 	end

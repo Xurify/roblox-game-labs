@@ -92,10 +92,10 @@ function Results.drawing(parent: Instance, spot: any, q: any, live: ((delay: num
 			if o[1] == q.worst then
 				local ring = Brush.art(
 					at,
-					"target",
-					{ size = S(size * 0.74, size * 1.48), pos = S(place[1], place[2]), anchor = MID, z = 2 },
+					"chalk",
+					{ size = S(size * 0.78, size * 1.56), pos = S(place[1], place[2]), anchor = MID, z = 4 },
 					Brush.Bone,
-					0.1
+					0
 				)
 				if live then
 					Motion.enter(ring, 1.8, 4, 0.6)
@@ -167,13 +167,13 @@ function Results.show(msg: any)
 	Brush.text(
 		skin,
 		over,
-		{ size = O(wide - pad * 2, 36), pos = O(pad, tall * 0.085), z = 4 },
+		{ size = O(wide - pad * 2, 36), pos = O(pad, tall * 0.105), z = 4 },
 		{ size = if compact then 26 else 30, face = Brush.Strong, color = Brush.Ink }
 	)
 	local title = Brush.text(
 		skin,
 		name,
-		{ size = O(wide - pad * 2, big), pos = O(pad - 3, tall * 0.085 + 28), z = 4 },
+		{ size = O(wide - pad * 2, big), pos = O(pad - 3, tall * 0.105 + 28), z = 4 },
 		{ size = big, face = Brush.Heavy, color = Brush.Blood:Lerp(Brush.Ink, 0.22) }
 	)
 	title.TextScaled = false
@@ -188,7 +188,7 @@ function Results.show(msg: any)
 	if tr and won then
 		local hook = Brush.box(
 			skin,
-			{ size = O(wide * 0.25, wide * 0.29), pos = S(0.99, 0.1), anchor = V(0.62, 0.4), z = 6 },
+			{ size = O(wide * 0.25, wide * 0.29), pos = S(0.95, 0.1), anchor = V(0.62, 0.4), z = 6 },
 			"Trophy"
 		)
 		local pelt = Brush.art(hook, "pelt", {})

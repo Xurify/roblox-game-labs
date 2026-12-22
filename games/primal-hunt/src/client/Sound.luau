@@ -54,15 +54,6 @@ d("refuse", {
 	gap = 0.15,
 	group = "ui",
 })
-d("drum", {
-	layers = {
-		{ s = "step", pitch = 0.5, vol = 0.4 },
-		{ s = "thud", pitch = 0.62, vol = 0.75, low = 5 },
-		{ s = "tone", semi = -24, hold = 0.3, r = 0.26, to = 0.7, vol = 0.3 },
-	},
-	jitter = 0.04,
-	group = "ui",
-})
 d("bigDrum", {
 	layers = {
 		{ s = "step", pitch = 0.4, vol = 0.4 },
@@ -754,6 +745,14 @@ State.on("fx:firstBlood", function()
 end)
 State.on("fx:revived", function()
 	Sound.answer({ 2, 4, 7 })
+end)
+local purse: number? = nil
+State.on("profile", function()
+	local now = State.profile and State.profile.bones
+	if purse and now and now ~= purse then
+		Sfx.play("coin")
+	end
+	purse = now
 end)
 State.on("returnedToLodge", function()
 	Sound.heat(0.2)

@@ -179,6 +179,8 @@ function Root.start()
 
 	State.on("joinedMatch", function()
 		Results.hide()
+		-- Painted while the hunt runs, so the drawing is dry when the results need it.
+		Art.want({ "rug", "rugWing", "sheet", "pelt", "claw", "slash", "chalk" })
 		View.menu = false
 		if not busy then
 			dress()
@@ -187,6 +189,7 @@ function Root.start()
 	end)
 	State.on("results", function(msg: any)
 		Menu.close()
+		Cues.frame(false)
 		Hud.show(false)
 		View.locked = false
 		View.menu = true
