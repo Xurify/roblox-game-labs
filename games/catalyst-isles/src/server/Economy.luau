@@ -558,7 +558,7 @@ function Economy.request(player: Player, kind: string, args: { [string]: any }):
 			end
 			Economy.applyLoadout(player)
 		else
-			Net.notify(player, `Can't buy: {why}`, "warn")
+			Net.notify(player, why, "warn")
 		end
 	elseif kind == "attune" then
 		local ok, why = Progression.canAttune(SimCfg, p, element)
@@ -574,7 +574,7 @@ function Economy.request(player: Player, kind: string, args: { [string]: any }):
 			rollMutation(player, p, element, false)
 			Economy.applyLoadout(player)
 		else
-			Net.notify(player, `Can't attune: {why}`, "warn")
+			Net.notify(player, why, "warn")
 		end
 	elseif kind == "loadout" then
 		local list = args.loadout

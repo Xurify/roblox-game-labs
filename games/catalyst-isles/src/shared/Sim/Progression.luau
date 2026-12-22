@@ -84,13 +84,14 @@ export type ProfileLike = {
 function Progression.canAttune(cfg: Cfg, p: ProfileLike, element: string): (boolean, string)
 	local g = p.gauntlets[element]
 	if not g or not g.owned then
-		return false, "not owned"
+		return false, "You do not own that gauntlet yet."
 	end
 	if g.xp < Progression.xpForLevel(cfg, g.level) then
-		return false, "needs mastery XP"
+		return false, "Cast it more to master it first."
 	end
-	if p.shards < Progression.attuneCost(cfg, g.level) then
-		return false, "needs shards"
+	local short = Progression.attuneCost(cfg, g.level) - p.shards
+	if short > 0 then
+		return false, `You need {short} more shards.`
 	end
 	return true, "ok"
 end
@@ -111,16 +112,16 @@ function Progression.canBuy(cfg: Cfg, p: ProfileLike, element: string): (boolean
 	local def = cfg.Gauntlets[element]
 	local g = p.gauntlets[element]
 	if not def or not g then
-		return false, "unknown gauntlet"
+		return false, "That gauntlet does not exist."
 	end
 	if g.owned then
-		return false, "owned"
+		return false, "You already own it."
 	end
 	if Progression.islandIndex(cfg, p.renown) < def.island then
-		return false, `reach {Progression.islandName(cfg, def.island)}`
+		return false, `It is sold once you reach {Progression.islandName(cfg, def.island)}.`
 	end
 	if p.shards < def.cost then
-		return false, "needs shards"
+		return false, `You need {def.cost - p.shards} more shards.`
 	end
 	return true, "ok"
 end
