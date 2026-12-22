@@ -1,6 +1,11 @@
 {
 	"name": "primal-hunt",
 	"tree": {
+		"TextChatService": {
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			}
+		},
 		"$className": "DataModel",
 		"ReplicatedStorage": {
 			"Shared": {

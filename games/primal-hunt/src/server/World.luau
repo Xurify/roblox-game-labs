@@ -93,7 +93,8 @@ local function writeTerrain(land: any)
 					end
 					for iy = 1, ny do
 						local bottom = minY + (iy - 1) * R
-						local fill = math.clamp((h - bottom) / R, 0, 1)
+						-- The drawn surface sits half a cell above the filled height.
+						local fill = math.clamp((h - R / 2 - bottom) / R, 0, 1)
 						if fill > 0 then
 							mats[ix][iy][iz] = mat
 							occ[ix][iy][iz] = fill
