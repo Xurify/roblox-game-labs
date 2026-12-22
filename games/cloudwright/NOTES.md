@@ -47,3 +47,4 @@ See REPORT.md for what has been measured and what has not.
 1. Listen to the whole mix with ears and rebalance it. So far only the play log has been checked.
 2. Trigger the last unheard cues in a run: rare, reward, sum and brush.
 3. Free cannon aim. It still locks to the nearest target.
+4. Play the swoop (never played). Numbers are in `ShipMotion.Swoop`: a dive reaches 1.5x top speed, skimming below height 74 holds up to 1.38x, and the extra speed turns into climb. Rivals fly by the same rules.
