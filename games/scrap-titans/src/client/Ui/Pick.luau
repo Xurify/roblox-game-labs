@@ -131,7 +131,7 @@ local function card(parent: Instance, kit: Kit, x: number, i: number)
 		local sx = 34 + (n - 1) * 126
 		Box.text(
 			root,
-			{ text = word, px = 17, x = C, pos = UDim2.fromOffset(sx, 452), size = UDim2.fromOffset(120, 24), z = 5 }
+			{ text = word, px = 20, x = C, pos = UDim2.fromOffset(sx, 452), size = UDim2.fromOffset(120, 24), z = 5 }
 		)
 		for p = 1, 5 do
 			local f = Box.frame(
