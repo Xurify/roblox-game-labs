@@ -533,8 +533,8 @@ local function dock(def: any, index: number)
 		ray.LightInfluence = 0
 		ray.Color = ColorSequence.new(C(255, 222, 156))
 		ray.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.74),
-			NumberSequenceKeypoint.new(0.55, 0.92),
+			NumberSequenceKeypoint.new(0, 0.84),
+			NumberSequenceKeypoint.new(0.4, 0.96),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		ray.Segments = 12
