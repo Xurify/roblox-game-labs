@@ -687,6 +687,18 @@ end
 
 -- Builders ---------------------------------------------------------------------------------------------
 
+-- The display serif draws its 1 like a capital I, so any label that holds a figure switches to the plain bold face.
+local FIGURE = 0.84
+function Theme.figures(l: TextLabel, size: number)
+	local function fit()
+		local has = string.find(l.Text, "%d") ~= nil
+		l.FontFace = if has then Theme.Bold else Theme.Display
+		l.TextSize = if has then math.floor(size * FIGURE) else size
+	end
+	fit()
+	l:GetPropertyChangedSignal("Text"):Connect(fit)
+end
+
 export type Text = {
 	text: string?,
 	size: number?,
@@ -718,6 +730,9 @@ function Theme.text(parent: Instance, o: Text): TextLabel
 	l.TextYAlignment = o.valign or Enum.TextYAlignment.Center
 	l.TextWrapped = o.wrap == true
 	l.ZIndex = o.z or 1
+	if o.font == Theme.Display then
+		Theme.figures(l, o.size or Theme.S)
+	end
 	if o.halo then
 		local s = Instance.new("UIStroke")
 		s.Thickness = 3
@@ -731,11 +746,14 @@ end
 
 -- Text size in points, whatever scale the label sits under. Falls back to a guess if the font is not in yet.
 function Theme.measure(text: string, size: number, font: Font?, width: number?): Vector2
+	local swap = font == Theme.Display and string.find(text, "%d") ~= nil
+	local face: Font = if swap then Theme.Bold else font or Theme.Body
+	local points: number = if swap then math.floor(size * FIGURE) else size
 	local ok, v = pcall(function()
 		local p = Instance.new("GetTextBoundsParams")
 		p.Text = text
-		p.Size = size
-		p.Font = font or Theme.Body
+		p.Size = points
+		p.Font = face
 		p.Width = width or 4000
 		return TextService:GetTextBoundsAsync(p)
 	end)

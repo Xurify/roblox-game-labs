@@ -886,7 +886,7 @@ local function buildNumbers()
 		l.AnchorPoint = V2(0.5, 0.5)
 		l.Position = UDim2.fromScale(0.5, 0.5)
 		l.Size = UDim2.fromScale(1, 1)
-		l.FontFace = Theme.Display
+		l.FontFace = Theme.Bold
 		l.Text = ""
 		l.Parent = g
 		local s = Instance.new("UIStroke")
