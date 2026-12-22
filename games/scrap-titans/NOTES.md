@@ -38,4 +38,7 @@
 
 ## Status and next
 - Working: yard, build bench, 5 v 5 fights with parts that shear off and become clubs, the loop above, raids, orders, shelf, trades, smelter, Tester Panel.
+- Sound: every recipe is in `src/client/Audio.luau` (heavy metal, hydraulics, relays), and `Audio.mode` changes place and music. `Sfx.report()` counts what played and what never did.
+- A held limb swings with FIRE when a foe is close, so the club needs no extra button.
+- Never move replicated parts through a model whose parent is nil: clients get a delete and a new part, and the moulded shell is lost. `Mechs.shed` parents the Chunk to the debris folder first.
 - Rig note: `lab.py` sends arrow keys as number pad keys, so `CameraDrive` accepts both. Drivers before 08:32 on 22 Dec never aimed.
