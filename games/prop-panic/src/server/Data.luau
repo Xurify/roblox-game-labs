@@ -138,6 +138,13 @@ function Data.wipe(player: Player): Profile.Data
 end
 
 function Data.start()
+	-- small awards reach the client a moment later, many at once as one snapshot
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			Data.flush()
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(60)

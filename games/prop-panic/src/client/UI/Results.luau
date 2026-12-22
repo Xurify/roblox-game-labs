@@ -92,9 +92,9 @@ function Results.show(d: any, state: any)
 			view.AnchorPoint = V2(0.5, 0.5)
 			view.ZIndex = 5
 		end
-		local ribbon = Felt.ribbon(page, 470, 70, if won then Felt.Coral else Felt.Violet)
-		ribbon.Position = off(330, 6)
+		local ribbon = Felt.box(page, "Title", off(470, 70), off(330, 6))
 		ribbon.ZIndex = 4
+		Felt.ribbon(ribbon, 470, 70, if won then Felt.Coral else Felt.Violet)
 		local hunter = d.role == "hunter"
 		local title = if won
 			then (if hunter then "Every toy boxed!" else "Safe until morning!")

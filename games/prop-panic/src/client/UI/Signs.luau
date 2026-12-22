@@ -58,6 +58,25 @@ local function buildPrompt()
 	prompt = { root = root, card = card, word = word, cap = cap, icon = icon, tail = tail, wide = 0 }
 end
 
+-- The engine measures text a frame late, so this also runs on every step while the tag is up.
+local function fitPrompt()
+	local n = #prompt.word.Text
+	local room = math.max(1, prompt.root.Size.X.Offset - 66)
+	local ratio = math.max(0.05, prompt.word.AbsoluteSize.X / room)
+	local measured = math.clamp(prompt.word.TextBounds.X / ratio, n * 11, n * 16)
+	local wide = math.ceil((measured + 86) / 24) * 24
+	if wide ~= prompt.wide then
+		prompt.wide = wide
+		prompt.root.Size = off(wide, 60)
+		Felt.dye(prompt.card, wide, 56, Felt.Paper, {
+			look = "paper",
+			stitch = Color3.fromRGB(214, 150, 120),
+			radius = 16,
+			shadow = 6,
+		})
+	end
+end
+
 -- Call every frame. nil hides the tag.
 function Signs.prompt(at: Vector3?, key: string, text: string?, icon: string?)
 	wantAt = if text then at else nil
@@ -76,17 +95,7 @@ function Signs.prompt(at: Vector3?, key: string, text: string?, icon: string?)
 			if child and child:IsA("TextLabel") then
 				child.Text = key
 			end
-			local wide = math.ceil((prompt.word.TextBounds.X + 86) / 24) * 24
-			if wide ~= prompt.wide then
-				prompt.wide = wide
-				prompt.root.Size = off(wide, 60)
-				Felt.dye(prompt.card, wide, 56, Felt.Paper, {
-					look = "paper",
-					stitch = Color3.fromRGB(214, 150, 120),
-					radius = 16,
-					shadow = 6,
-				})
-			end
+			fitPrompt()
 			if not prompt.root.Visible then
 				promptAt = wantAt
 			end
@@ -254,6 +263,7 @@ end
 
 function Signs.step(dt: number)
 	if prompt.root.Visible then
+		fitPrompt()
 		if wantAt then
 			local from = promptAt or wantAt
 			promptAt = from:Lerp(wantAt, 1 - math.exp(-dt * 18))
