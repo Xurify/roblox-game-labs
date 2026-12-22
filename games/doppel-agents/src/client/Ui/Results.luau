@@ -164,6 +164,17 @@ function Results.show(r: any, onNext: () -> ())
 		plate.BackgroundColor3 = if cool then P.ochre else P.teal
 		if look then
 			local model = Cast.portrait(look)
+			-- A glass held low would only leave its rim at the edge of the photograph.
+			local at, tall = model:GetBoundingBox()
+			for _, d in model:GetDescendants() do
+				if
+					d:IsA("BasePart")
+					and string.find(string.lower(d.Name), "flute")
+					and d.Position.Y < at.Position.Y + tall.Y / 2 - 2.6
+				then
+					d:Destroy()
+				end
+			end
 			local view = Stage.show(plate, model, { yaw = 194, pitch = 2, zoom = 1 })
 			view.LightDirection = Vector3.new(0.7, -0.8, 0.9)
 			-- Head and shoulders: the camera moves in, because a tilted page cannot clip.
