@@ -30,7 +30,7 @@ return function(t, ctx)
 		local playerScripts = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
 		local clientRoot = playerScripts and playerScripts:FindFirstChild("Client")
 		t.ok(clientRoot, "StarterPlayerScripts.Client")
-		for _, name in { "Main", "Theme", "Fx", "Hud", "TesterPanel" } do
+		for _, name in { "Main", "State", "Input", "Sound", "Kit", "World", "Actors", "View", "Fx", "Ui" } do
 			t.ok(clientRoot:FindFirstChild(name), "Client." .. name)
 		end
 

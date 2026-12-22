@@ -287,18 +287,13 @@ local function head(role: string, look: Look): MeshPart?
 		end
 	else
 		-- A wolf mask with ears, and a crest that streams back.
-		column(
-			b,
-			{
-				{ 0.02, 0.32, 0.34 },
-				{ 0.3, 0.46, 0.48 },
-				{ 0.72, 0.48, 0.5 },
-				{ 1.02, 0.34, 0.4 },
-				{ 1.14, 0.12, 0.18 },
-			},
-			16,
-			look.fur
-		)
+		column(b, {
+			{ 0.02, 0.32, 0.34 },
+			{ 0.3, 0.46, 0.48 },
+			{ 0.72, 0.48, 0.5 },
+			{ 1.02, 0.34, 0.4 },
+			{ 1.14, 0.12, 0.18 },
+		}, 16, look.fur)
 		b:loft({
 			Mesh.ring(CFrame.new(0, 0.66, -0.3), 0.9, 0.78, 14, 2.4),
 			Mesh.ring(CFrame.new(0, 0.6, -0.54), 0.72, 0.56, 14, 2.4),

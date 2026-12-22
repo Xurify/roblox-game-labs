@@ -442,6 +442,7 @@ local function buildSnapshot(h: HostState): any
 			state = hunter.f.state,
 			shield = S.now < hunter.f.reduceUntil,
 			firing = hunter.firing,
+			dealt = math.floor(hunter.f.damageDealt),
 		})
 	end
 	local monsters = {}

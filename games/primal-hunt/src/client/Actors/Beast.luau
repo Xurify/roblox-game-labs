@@ -177,6 +177,7 @@ function Beast.new(species: string, stage: number, parent: Instance, ground: (nu
 		elseif tint and glow then
 			part.Color = tint
 		end
+		part.Name = "Piece_" .. name
 		part.Parent = model
 		self.pieces[name] = {
 			part = part,
