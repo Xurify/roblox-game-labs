@@ -91,7 +91,8 @@ end
 
 -- ---------------------------------------------------------------- my doll
 local function buildMine()
-	local c = Box.cluster(gui, Vector2.new(0, 1), UDim2.new(0, 22, 1, -20), 300, 330)
+	local c =
+		Box.cluster(gui, Vector2.new(0, 1), UDim2.new(0, 22, 1, -20), 300, 330, 0.5, UDim2.fromOffset(22, 62 + 165))
 	local root = Box.frame(c, { name = "MyDoll" })
 	parts.mineRoot = root
 	Box.panel(root, "blueprint", { pos = UDim2.fromOffset(0, 34), size = UDim2.fromOffset(250, 296), rot = -1.5 })
@@ -379,6 +380,7 @@ local arrows: { { f: Frame, from: Vector3, left: number } } = {}
 local bloom = 0
 
 -- A yellow kit arrow that rides the edge of the screen when every foe is out of view.
+local onShow: TextLabel? = nil
 local finder: { root: Frame, spin: Frame, dist: TextLabel }
 local function buildFinder()
 	local root = Box.frame(
@@ -443,6 +445,10 @@ local function stepFinder(on: boolean, now: number)
 		finder.root.Position = UDim2.fromOffset(view.X / 2 + dir.X * reach.X * bob, view.Y / 2 + dir.Y * reach.Y * bob)
 		Motion.scaleOf(finder.root).Scale = math.clamp(view.Y / 900, 0.5, 1.5)
 		finder.spin.Rotation = math.deg(math.atan2(dir.X, -dir.Y))
+		-- The banner sits at the top of the view: the arrow waits until it is gone.
+		if onShow and dir.Y < -0.6 then
+			finder.root.Visible = false
+		end
 		finder.dist.Text = `{math.floor(far * 0.28 + 0.5)} m`
 	end
 end
@@ -503,7 +509,6 @@ end
 -- ---------------------------------------------------------------- stamps
 local stampHost: Frame
 local lastStamp = 0
-local onShow: TextLabel? = nil
 function Hud.stamp(text: string, color: Color3, big: boolean?)
 	local wait = math.max(0, lastStamp + 0.5 - os.clock())
 	lastStamp = os.clock() + wait
@@ -512,7 +517,7 @@ function Hud.stamp(text: string, color: Color3, big: boolean?)
 		if onShow then
 			onShow:Destroy()
 		end
-		local px = if big then 96 else 64
+		local px = if big then 96 else 56
 		local t = Box.title(stampHost, {
 			text = text,
 			px = px,
@@ -557,7 +562,7 @@ local function setCoach(keys: { string }, words: string)
 	if words == "" then
 		return
 	end
-	local touch = not UserInputService.KeyboardEnabled
+	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	local w = #words * 15.4 + 56
 	if not touch then
 		for _, k in keys do
@@ -787,13 +792,15 @@ local function buildTouch()
 			end
 		end,
 	})
-	-- Thumbs sit beside the armour doll and above the gun card, whatever size those are drawn at.
+	-- On a phone the doll hangs top left and the stick has the corner; elsewhere the stick sits beside the doll, above the gun card, whatever size those are drawn at.
 	Screen.onLayout(function()
 		local k = Screen.scale() * (if Screen.compact() then 0.62 else 1)
 		local card = Screen.scale() * (if Screen.compact() then 0.5 else 1)
 		local floor = -(32 + 190 * k)
 		local notch = if Screen.compact() then 36 else 0 -- cards keep clear of the phone's notch, this layer does not
-		base.Position = UDim2.new(0, 96 + 255 * k + notch, 1, -100)
+		base.Position = if Screen.compact()
+			then UDim2.new(0, 92 + notch, 1, -92)
+			else UDim2.new(0, 96 + 255 * k, 1, -100)
 		fire.root.Position = UDim2.new(1, -26, 1, floor)
 		dash.root.Position = UDim2.new(1, -142, 1, floor)
 		parts.touchGrab.root.Position = UDim2.new(1, -(30 + 260 * card + notch), 1, floor - 74)
@@ -919,7 +926,8 @@ local function step(dt: number)
 	if type(tid) == "number" and tm then
 		target.watch(tid)
 		target.step(if t then t.part else nil)
-		parts.tName.Text = string.upper((tm:GetAttribute("Kit") :: string?) or "TARGET")
+		parts.tName.Text =
+			string.upper((tm:GetAttribute("Pilot") :: string?) or (tm:GetAttribute("Kit") :: string?) or "TARGET")
 		parts.tBar.set((tm:GetAttribute("Health") :: number?) or 1)
 		parts.tTag.Visible = t ~= nil
 		show(parts.target, true, UDim2.fromOffset(320, -20), UDim2.new())
@@ -1146,7 +1154,7 @@ function Hud.init()
 	buildTouch()
 	local sh = Box.frame(
 		overlay,
-		{ anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.25), size = UDim2.fromOffset(1000, 150) }
+		{ anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.2), size = UDim2.fromOffset(1000, 150) }
 	)
 	Screen.autoScale(sh, 0.55)
 	stampHost = Box.frame(sh, {})
@@ -1183,7 +1191,8 @@ function Hud.init()
 		elseif event == "hit" then
 			learned.swing = true
 			clubbed = os.clock()
-			Hud.stamp("CLUBBED!", Art.Red, true)
+			Hud.stamp("CLUBBED!", Art.Red)
+			Sfx.play("heavyHit")
 		end
 	end
 	Fx.OnShot = function(id: number, weapon: string)
