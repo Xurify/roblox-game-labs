@@ -18,6 +18,8 @@ local Hud = require(script.Parent.Hud)
 local Menus = require(script.Parent.Menus)
 local TesterPanel = require(script.Parent.TesterPanel)
 local World = require(script.Parent.World) :: any
+local Athlete = require(script.Parent.Athlete) :: any
+local BallArt = require(script.Parent.BallArt) :: any
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui", 10) :: PlayerGui
@@ -27,6 +29,14 @@ pcall(function()
 end)
 
 task.spawn(World.build)
+BallArt.load()
+BallArt.watch()
+Athlete.init()
+RunService:BindToRenderStep("Athletes", Enum.RenderPriority.Last.Value, function(dt)
+	local clock = os.clock()
+	Athlete.step(dt, clock)
+	BallArt.step(dt, clock)
+end)
 RunService.RenderStepped:Connect(World.step)
 Fx.onBanner = Hud.callout
 Hud.onMenu = Menus.toggle

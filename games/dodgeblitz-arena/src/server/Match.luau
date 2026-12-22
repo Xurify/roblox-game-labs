@@ -373,6 +373,15 @@ function Match.playerJoined(f: Fighter)
 	end
 end
 
+-- Puts a fresh character back where it belongs.
+function Match.settle(f: Fighter)
+	if f.inMatch and Ctx.arena then
+		Fighters.spawnAt(f, spawnPointFor(f), Ctx.arena.center, Config.Fighter.SpawnShield)
+	elseif not f.inMatch then
+		Fighters.place(f, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+	end
+end
+
 -- The client's title is over: start the first round at once, or drop the player into the live one.
 function Match.ready(player: Player)
 	if Match.isReady[player] then

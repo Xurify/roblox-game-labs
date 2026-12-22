@@ -33,6 +33,10 @@ Net.Action.OnServerEvent:Connect(function(player: Player, kind: any, data: any)
 	if type(kind) ~= "string" then
 		return
 	end
+	if kind == "ready" then
+		Match.ready(player) -- may arrive before the character does
+		return
+	end
 	local f = Fighters.byPlayer(player)
 	if not f then
 		return
@@ -89,8 +93,6 @@ Net.Action.OnServerEvent:Connect(function(player: Player, kind: any, data: any)
 		f.lastDash = now
 		f.iframesUntil = now + F.DashIFrames
 		Net.fxAll("dash", { id = f.id })
-	elseif kind == "ready" then
-		Match.ready(player)
 	elseif kind == "curl" then
 		if not Net.allow(player, "curl", 2, 3) then
 			return
@@ -113,6 +115,12 @@ local function setupPlayer(player: Player)
 		if f then
 			Meta.applyCosmetics(player)
 			Match.playerJoined(f)
+			-- the engine moves a fresh character to its own spawn point just after this event
+			task.delay(0.15, function()
+				if f.model.Parent and Fighters.byPlayer(player) == f then
+					Match.settle(f)
+				end
+			end)
 		end
 	end)
 	if player.Character then

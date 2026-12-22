@@ -179,7 +179,7 @@ local HEADS: { (b: any, l: Look, hair: Color3) -> () } = {
 	-- spiky hair, headband
 	function(b, l, hair)
 		face(b, l, 1)
-		b:blob(V3(1.5, 0.9, 1.42), 2, at(0, 1.18, 0.06), hair)
+		b:blob(V3(1.62, 1.24, 1.5), 2, at(0, 1.12, 0.12), hair)
 		for i = 0, 6 do
 			local a = i / 7 * PI * 2
 			b:lathe(
@@ -215,7 +215,7 @@ local HEADS: { (b: any, l: Look, hair: Color3) -> () } = {
 	-- high ponytail
 	function(b, l, hair)
 		face(b, l, 2)
-		b:blob(V3(1.54, 1.1, 1.46), 2, at(0, 1.08, 0.1), hair)
+		b:blob(V3(1.62, 1.3, 1.52), 2, at(0, 1.06, 0.14), hair)
 		b:tube(
 			Mesh.curve({ V3(0, 1.5, 0.4), V3(0, 1.85, 0.85), V3(0, 1.4, 1.35), V3(0, 0.7, 1.45) }, 5),
 			function(t: number): number
@@ -246,7 +246,7 @@ local HEADS: { (b: any, l: Look, hair: Color3) -> () } = {
 	-- two buns
 	function(b, l, hair)
 		face(b, l, 3)
-		b:blob(V3(1.54, 1.1, 1.46), 2, at(0, 1.1, 0.1), hair)
+		b:blob(V3(1.62, 1.3, 1.52), 2, at(0, 1.08, 0.14), hair)
 		b:blob(V3(0.78, 0.78, 0.78), 2, at(-0.62, 1.72, 0.1), hair)
 		b:blob(V3(0.78, 0.78, 0.78), 2, at(0.62, 1.72, 0.1), hair)
 		b:lathe(
