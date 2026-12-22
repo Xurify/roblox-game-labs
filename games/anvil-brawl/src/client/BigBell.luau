@@ -36,6 +36,7 @@ end
 
 local onPad = false
 local camOn = false
+local camOwed = false
 local camBlend = 0
 local camFrom = CFrame.new()
 local puck: BasePart? = nil
@@ -374,8 +375,11 @@ local function step(dt: number)
 		camFrom = cam.CFrame
 		camBlend = 0
 		cam.CameraType = Enum.CameraType.Scriptable
-	elseif camOn and not want then
+		camOwed = false
+	elseif not want and (camOn or camOwed) then
 		camOn = false
+		-- A menu or the forge may cover the bell: hand the camera back once it closes.
+		camOwed = busy
 		if not busy then
 			cam.CameraType = Enum.CameraType.Custom
 		end
