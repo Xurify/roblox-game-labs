@@ -56,11 +56,13 @@ end
 Forge.onOpen = function()
 	Menus.close()
 	covered()
+	Result.close()
 end
 Forge.onClose = covered
 Menus.onOpen = function()
 	Forge.close()
 	covered()
+	Result.close()
 end
 Menus.onClose = covered
 Result.onOpen = function(side: string)

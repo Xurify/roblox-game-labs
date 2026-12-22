@@ -59,8 +59,11 @@ function Input.start()
 			end
 			return
 		elseif code == K.M or code == K.ButtonSelect then
+			local arena = Net.state and Net.state.arena
 			if Menus.isOpen() then
 				Menus.close()
+			elseif Result.isOpen() and arena and arena.ctx ~= "hub" then
+				return -- after a duel the plaque's two answers are the only way on
 			else
 				Hud.openPanel("fight")
 			end
