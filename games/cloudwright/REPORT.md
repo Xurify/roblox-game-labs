@@ -74,7 +74,7 @@ A server with two clients also ran with no errors in any of the three logs. That
 | --- | --- | --- |
 | First-minute clarity | 8 | One red tag, one key. The first crate is aboard about 6 s after control |
 | Game feel | 8 | The swing, the leviathan beside the deck, the bell and the coins each have their own camera, shake and sound |
-| Mobile comfort | 6 | Every action has a thumb button of at least 56 px. Checked in the device emulator, not on a real phone |
+| Mobile comfort | 6 | Every action has a thumb button of at least 56 px. In the iPhone XR emulator a driver using only taps swung to the strongbox and had 6 crates aboard after 17 s, at 42 fps. Not tried on a real phone |
 | Day 1 hook | 8 | Every sale ends on a page with one button: what you can now afford, or what you flew past |
 | Day 7 hook | 7 | Lantern, crew errand, merchant, storm keel. All work in the Tester Panel; no real player has come back to them yet |
 | Originality | 7 | A lantern that other captains add flames to, and a voyage page that sends you back for what you missed |
