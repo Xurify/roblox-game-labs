@@ -593,7 +593,8 @@ function Combat.tick(dt: number, clock: number)
 					-- the first ball decides for the whole volley
 					if volley.caught == nil then
 						volley.caught = Ctx.Gunnery.caught(volley, actual.X, actual.Z, Ctx.Config.Combat.MarkRadius)
-						if not volley.caught then
+						-- no voyage: it ended with the volley in the air and the ship is already at the dock
+						if not volley.caught and t.voyage then
 							dodged(t)
 						end
 					end
