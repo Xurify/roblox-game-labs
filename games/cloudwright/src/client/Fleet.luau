@@ -4,6 +4,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local ShipMotion = require(ReplicatedStorage.Shared.Sim.ShipMotion)
 local ShipStats = require(ReplicatedStorage.Shared.Sim.ShipStats)
 local ShipArt = require(script.Parent.ShipArt)
 local ShipCarry = require(script.Parent.ShipCarry)
@@ -30,6 +32,7 @@ type Vessel = {
 	mates: { Mate },
 	wakes: { Trail },
 	mist: ParticleEmitter?,
+	spray: { ParticleEmitter },
 	steer: number,
 	drive: number,
 	last: CFrame,
@@ -94,6 +97,35 @@ local function wake(v: Vessel, rig: ShipArt.Rig)
 	})
 	mist.Parent = bow
 	v.mist = mist
+	-- Skimming: the hull ploughs two white furrows out of the cloud tops.
+	for _, x in { -1, 1 } do
+		local at = Instance.new("Attachment")
+		at.CFrame = CFrame.lookAlong(
+			V(x * (rig.beam * 0.5 + 1), -4, half * 0.1),
+			V(x * 0.8, 0.75, 0.9).Unit,
+			V(0, 1, 0)
+		) * CFrame.Angles(-math.pi / 2, 0, 0)
+		at.Parent = v.root
+		local s = mist:Clone()
+		s.Name = "Spray"
+		s.Rate = 0
+		s.Lifetime = NumberRange.new(0.8, 1.5)
+		s.Speed = NumberRange.new(16, 30)
+		s.SpreadAngle = Vector2.new(16, 16)
+		s.Acceleration = V(0, -13, 0)
+		s.Drag = 0.8
+		s.Size = NumberSequence.new(2.4, 13)
+		s.Color = ColorSequence.new(C(255, 252, 246), C(250, 226, 222))
+		s.LightInfluence = 0.25
+		s.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.5),
+			NumberSequenceKeypoint.new(0.2, 0.3),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		s.Parent = at
+		table.insert(v.spray, s)
+		table.insert(v.extras, at)
+	end
 	table.insert(v.extras, bow)
 end
 
@@ -109,6 +141,7 @@ local function strip(v: Vessel)
 		e:Destroy()
 	end
 	v.mates, v.wakes, v.extras, v.mist = {}, {}, {}, nil
+	v.spray = {}
 	v.ghost = 0
 end
 
@@ -255,6 +288,7 @@ function Fleet.start()
 						mates = {},
 						wakes = {},
 						mist = nil,
+						spray = {},
 						steer = 0,
 						drive = 0,
 						last = root.CFrame,
@@ -318,6 +352,10 @@ function Fleet.start()
 			if v.mist then
 				local low = math.clamp(1 - (cf.Position.Y - Env.SeaLevel) / 90, 0, 1)
 				v.mist.Rate = if fast then 3 + low * 22 else 0
+			end
+			local skim = if fast then ShipMotion.skim(cf.Position.Y, Config.Ship.MinAltitude) else 0
+			for _, s in v.spray do
+				s.Rate = skim * 46
 			end
 			if d < 260 then
 				for i, m in v.mates do
