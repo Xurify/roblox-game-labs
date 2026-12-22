@@ -144,8 +144,9 @@ define("defeat", {
 -- You break: the world goes quiet round the pieces.
 define("fallen", {
 	layers = {
-		{ s = "tone", semi = -12, to = 0.5, vol = 0.36, hold = 0.9, r = 0.7, wide = 10 },
-		{ s = "boom", pitch = 0.6, vol = 0.5 },
+		{ s = "tone", semi = -12, to = 0.5, vol = 0.42, hold = 0.9, r = 0.7, wide = 10 },
+		{ s = "boom", pitch = 0.55, vol = 0.85 },
+		{ s = "thud", pitch = 0.6, vol = 0.9 },
 		{ s = "note", semi = 16, vol = 0.24, at = 0.1 },
 		{ s = "note", semi = 11, vol = 0.22, at = 0.22 },
 		{ s = "note", semi = 4, vol = 0.22, at = 0.38, echo = 0.7 },
@@ -259,9 +260,10 @@ define("crackle", {
 })
 define("ouch", {
 	layers = {
-		{ s = "thud", pitch = 0.9, vol = 0.8 },
-		{ s = "note", semi = -12, vol = 0.22, len = 0.1 },
-		{ s = "step2", pitch = 1.2, vol = 0.4, at = 0.03 },
+		{ s = "thud", pitch = 0.8, vol = 1.1 },
+		{ s = "boom", pitch = 1.5, vol = 0.35 },
+		{ s = "note", semi = -12, vol = 0.3, len = 0.1 },
+		{ s = "step2", pitch = 1.2, vol = 0.45, at = 0.03 },
 	},
 	jitter = 0.08,
 	gap = 0.12,
