@@ -150,7 +150,7 @@ function Hud.cheer(n: number)
 		if n >= 500 then
 			local fly = label(bug.right, `+{Ui.commas(n)}`, 24, P.Mustard, {
 				font = Ui.Wide,
-				pos = off(150, 54),
+				pos = off(326, 12),
 				size = off(130, 30),
 				align = "left",
 				ink = P.ChocolateDark,
@@ -159,7 +159,7 @@ function Hud.cheer(n: number)
 			})
 			Motion.enter(fly, 0.4, 5, 0.4)
 			task.delay(0.9, function()
-				Motion.tween(fly, 0.35, { Position = off(150, 24), TextTransparency = 1 })
+				Motion.tween(fly, 0.35, { Position = off(326, -14), TextTransparency = 1 })
 				task.wait(0.4)
 				fly:Destroy()
 			end)
@@ -679,9 +679,11 @@ local function place()
 	bug.fit.Scale = if compact then 0.62 else k
 	bug.root.Position = UDim2.new(0.5, if compact then 40 else 0, 0, if compact then 8 else 14)
 	plate.fit.Scale = if compact then 0.66 else k
-	plate.root.Position = if compact then UDim2.new(0.5, -250, 1, -10) else UDim2.new(0, 20, 1, -20)
+	-- phone, right to left: jump button, shelf, plate, thumbstick
+	local shelfX, plateX = -258, math.max(4, gui.AbsoluteSize.X - 688)
+	plate.root.Position = if compact then UDim2.new(0, plateX, 1, -10) else UDim2.new(0, 20, 1, -20)
 	shelfFit.Scale = if compact then 0.78 else k
-	shelf.Position = if compact then UDim2.new(0.5, 90, 1, -10) else UDim2.new(0.5, 0, 1, -20)
+	shelf.Position = if compact then UDim2.new(1, shelfX, 1, -10) else UDim2.new(0.5, 0, 1, -20)
 	guideFit.Scale = if compact then 0.85 else k;
 	(guideFit.Parent :: any).Position = if compact then UDim2.new(0.5, 90, 1, -10) else UDim2.new(0.5, 0, 1, -20)
 	vote.fit.Scale = if compact then 0.62 else k

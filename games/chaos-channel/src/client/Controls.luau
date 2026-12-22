@@ -25,6 +25,7 @@ local sendFn: (action: string, payload: any?) -> () = function(_action: string, 
 local active = false
 local thumbs: Frame
 local dot: Frame
+local mallet: TextButton
 local bowPad: TextButton
 local ready = { Axe = 0, Bow = 0 }
 local held = false
@@ -150,6 +151,11 @@ end
 local function visible()
 	local touch = Ui.input() == "touch"
 	thumbs.Visible = active and touch
+	-- Phones: the mallet sits above the small jump button, clear of the prop shelf.
+	-- Tablets: beside the big one.
+	local phone = Screen.compact()
+	mallet.Position = if phone then UDim2.new(1, -60, 1, -140) else UDim2.new(1, -236, 1, -146)
+	bowPad.Position = if phone then UDim2.new(1, -152, 1, -136) else UDim2.new(1, -196, 1, -248)
 	local bow = Hud.combat().hasBow == true
 	bowPad.Visible = bow
 	dot.Visible = active and bow
@@ -179,8 +185,7 @@ function Controls.init(send: (action: string, payload: any?) -> ())
 		BackgroundTransparency = 1,
 		Visible = false,
 	})
-	-- left of the built-in jump button, inside the thumb's arc
-	thumb("MalletButton", "Mallet", 92, UDim2.new(1, -148, 1, -66), P.Tomato, attack)
+	mallet = thumb("MalletButton", "Mallet", 92, UDim2.new(1, -148, 1, -66), P.Tomato, attack)
 	bowPad = thumb("PlungerButton", "Launcher", 72, UDim2.new(1, -78, 1, -158), P.Teal, shoot)
 	dot = Ui.new("Frame", gui, {
 		Name = "Aim",
