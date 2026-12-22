@@ -202,7 +202,7 @@ function Club.meta(s: any)
 	storyText.Text = tale
 	story.Size = UDim2.fromOffset(math.clamp(#tale * 17 + 50, 200, 380), 48)
 	local n = s.nextUnlock
-	nextName.Text = if n then "NEXT: " .. tostring(n.name):upper() else "EVERYTHING UNLOCKED"
+	nextName.Text = if n then "NEXT: " .. (tostring(n.name):gsub(" badge$", "")):upper() else "EVERYTHING UNLOCKED"
 	local k = if n then math.clamp(tonumber(n.progress) or 0, 0, 1) else 1
 	for i, b in bars do
 		local on = i <= math.floor(k * BARS + 0.5)

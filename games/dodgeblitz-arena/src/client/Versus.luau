@@ -142,7 +142,7 @@ local function spotlight(id: string, seconds: number)
 		Face = Enum.NormalId.Bottom,
 		Angle = 44,
 		Range = 44,
-		Brightness = 5,
+		Brightness = 2.2,
 		Color = Color3.fromRGB(255, 236, 200),
 		Shadows = true,
 		Parent = lamp,
@@ -159,7 +159,7 @@ local function spotlight(id: string, seconds: number)
 	})
 	Theme.make("PointLight", {
 		Range = 15,
-		Brightness = 2.4,
+		Brightness = 0.55,
 		Color = Color3.fromRGB(255, 226, 196),
 		Parent = fill,
 	})
@@ -285,7 +285,7 @@ function Versus.show(d: any)
 			local align = if left then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
 			local label = Theme.text(plate, "big", s.name, size, Theme.paper, {
 				AnchorPoint = Vector2.new(if left then 1 else 0, 0.5),
-				Position = UDim2.new(if left then 1 else 0, if left then -138 else 138, 0.36, 0),
+				Position = UDim2.new(if left then 1 else 0, if left then -172 else 172, 0.36, 0),
 				Size = UDim2.fromOffset(340, 100),
 				TextXAlignment = align,
 				TextTruncate = Enum.TextTruncate.AtEnd,
@@ -293,7 +293,7 @@ function Versus.show(d: any)
 			Theme.stroke(label, Theme.ink, 5, true)
 			local pips = Versus.pips(plate, s.n, Theme.gold, left)
 			pips.AnchorPoint = Vector2.new(if left then 1 else 0, 0.5)
-			pips.Position = UDim2.new(if left then 1 else 0, if left then -140 else 134, 0.72, 0)
+			pips.Position = UDim2.new(if left then 1 else 0, if left then -174 else 168, 0.72, 0)
 			Motion.scaleOf(pips).Scale = 1.15
 			Motion.spring(plate, { Position = UDim2.fromScale(s.x, 0.62) }, 4.4, 0.6)
 		end
@@ -304,7 +304,7 @@ function Versus.show(d: any)
 			local star = Theme.make("ImageLabel", {
 				BackgroundTransparency = 1,
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.6),
+				Position = UDim2.fromScale(0.5, 0.52),
 				Size = UDim2.fromOffset(210, 210),
 				ImageColor3 = Theme.gold,
 				ZIndex = 5,
@@ -330,11 +330,11 @@ function Versus.show(d: any)
 				say = "WIN THIS AND IT IS SETTLED"
 			end
 			local strip =
-				Theme.panel(band, Theme.brush(Theme.ink, 5), UDim2.fromOffset(80, 52), UDim2.fromScale(0.5, 1))
+				Theme.panel(band, Theme.brush(Theme.ink, 5), UDim2.fromOffset(80, 52), UDim2.fromScale(0.5, 1.01))
 			strip.AnchorPoint = Vector2.new(0.5, 0.5)
-			strip.ZIndex = 6
+			strip.ZIndex = 8
 			Motion.spring(strip, { Size = UDim2.fromOffset(#say * 19 + 60, 52) }, 5, 0.6)
-			Theme.text(strip, "marker", say, 30, Theme.gold, { Size = UDim2.fromScale(1, 1), ZIndex = 7 })
+			Theme.text(strip, "marker", say, 30, Theme.gold, { Size = UDim2.fromScale(1, 1), ZIndex = 9 })
 		end)
 	end)
 	task.delay(seconds - 0.2, function()

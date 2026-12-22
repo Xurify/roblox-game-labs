@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Kit = script.Parent:WaitForChild("Kit", 10) :: Folder
 local Mesh = require(Kit:WaitForChild("Mesh", 10) :: ModuleScript) :: any
 local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
+local Screen = require(Kit:WaitForChild("Screen", 10) :: ModuleScript) :: any
 local Images = require(script.Parent:WaitForChild("Images", 10) :: ModuleScript) :: any
 local Theme = require(script.Parent:WaitForChild("Theme", 10) :: ModuleScript) :: any
 
@@ -346,57 +347,60 @@ function BallArt.hide(on: boolean)
 	holder.Parent = if on then nil else workspace
 end
 
--- The rally count that rides over a ball coming straight back, bigger and hotter each time.
+-- The rally count that rides over a ball coming straight back, bigger and hotter each time. It is drawn on
+-- the screen, not in the world, so it stays the same size at both ends of the court.
+local rallyLayer: ScreenGui? = nil
 function BallArt.count(ball: Ball, n: number)
-	-- its own carrier, so the number hangs in the air for a beat after the ball lands
-	local carrier = Theme.make("Part", {
-		Name = "RallyCount",
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-		Transparency = 1,
-		Size = Vector3.one,
-		CFrame = ball.part.CFrame,
-		Parent = holder,
-	})
-	local gui = Theme.make("BillboardGui", {
+	local layer = rallyLayer or Screen.layer("Rally", 8, true)
+	rallyLayer = layer
+	layer:ClearAllChildren()
+	local tag = Theme.make("Frame", {
 		Name = "Rally",
-		Size = UDim2.fromOffset(150, 110),
-		StudsOffsetWorldSpace = Vector3.new(0, 2.6 + ball.scale, 0),
-		AlwaysOnTop = true,
-		LightInfluence = 0,
-		Adornee = carrier,
-		ResetOnSpawn = false,
-		Parent = Players.LocalPlayer:FindFirstChild("PlayerGui"),
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(170, 128),
+		Visible = false,
+		Parent = layer,
 	})
+	Screen.autoScale(tag, 0.7)
 	local hot = if n >= 5 then Theme.coral elseif n >= 3 then rgb(255, 128, 46) else Theme.gold
-	local num = Theme.text(gui, "big", tostring(n), math.min(50 + n * 5, 84), hot, { Size = UDim2.new(1, 0, 1, -22) })
-	Theme.stroke(num, Theme.ink, 5, true)
-	local word = Theme.text(gui, "marker", "RALLY", 24, Theme.paper, {
-		Position = UDim2.new(0, 0, 1, -34),
-		Size = UDim2.new(1, 0, 0, 30),
+	local num = Theme.text(tag, "big", tostring(n), math.min(62 + n * 6, 100), hot, { Size = UDim2.new(1, 0, 1, -28) })
+	Theme.stroke(num, Theme.ink, 6, true)
+	local word = Theme.text(tag, "marker", "RALLY", 28, Theme.paper, {
+		Position = UDim2.new(0, 0, 1, -38),
+		Size = UDim2.new(1, 0, 0, 34),
 	})
 	Theme.stroke(word, Theme.ink, 3, true)
 	Motion.enter(num, 2, 6, 0.4)
 	task.spawn(function()
 		local began = os.clock()
-		while ball.part.Parent and ball.part.LocalTransparencyModifier < 1 and os.clock() - began < 4 do
+		local last: Vector3? = nil
+		local ended: number? = nil
+		while tag.Parent do
+			RunService.RenderStepped:Wait()
+			local now = os.clock()
 			local at = ball.part.Position
-			-- a fresh ball only reaches the thrower's hand a frame or two later
-			if os.clock() - began > 0.1 and (at - carrier.Position).Magnitude > 25 then
+			-- a fresh ball sits at the world origin until it reaches the thrower's hand
+			local live = ball.part.Parent ~= nil and ball.part.LocalTransparencyModifier < 1 and now - began < 4
+			if live and at.Magnitude > 0.01 then
+				last = at
+			elseif not live and not ended then
+				ended = now
+				Motion.pop(num, 2.4)
+			end
+			local cam = workspace.CurrentCamera
+			if last and cam then
+				local p, on = cam:WorldToViewportPoint(last + V3(0, 0.8 + ball.scale, 0))
+				tag.Visible = on
+				local view = cam.ViewportSize
+				tag.Position =
+					UDim2.fromOffset(math.clamp(p.X, 90, view.X - 90), math.clamp(p.Y, view.Y * 0.24, view.Y - 40))
+			end
+			if ended and now - ended > 0.75 then
 				break
 			end
-			carrier.Position = at
-			RunService.RenderStepped:Wait()
 		end
-		Motion.pop(num, 2.4)
-		task.wait(0.55)
-		Motion.tween(num, 0.2, { TextTransparency = 1 })
-		Motion.tween(word, 0.2, { TextTransparency = 1 })
-		task.wait(0.22)
-		gui:Destroy()
-		carrier:Destroy()
+		tag:Destroy()
 	end)
 end
 
