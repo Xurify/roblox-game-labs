@@ -62,8 +62,8 @@ local function light()
 	-- Low sun off the starboard bow: long warm rims, lilac shade.
 	aimSun(V(0.72, 0.46, -0.3).Unit)
 	Lighting.Brightness = 2.1
-	Lighting.Ambient = C(118, 100, 140)
-	Lighting.OutdoorAmbient = C(146, 124, 168)
+	Lighting.Ambient = C(140, 118, 150)
+	Lighting.OutdoorAmbient = C(178, 150, 178)
 	Lighting.ColorShift_Top = C(70, 36, 8)
 	Lighting.ColorShift_Bottom = C(16, 8, 30)
 	Lighting.EnvironmentDiffuseScale = 0.35
@@ -77,8 +77,8 @@ local function light()
 	atmosphere.Offset = 0.12
 	atmosphere.Haze = 1.7
 	atmosphere.Glare = 0.2
-	atmosphere.Color = C(250, 210, 188)
-	atmosphere.Decay = C(150, 120, 176)
+	atmosphere.Color = C(255, 222, 200)
+	atmosphere.Decay = C(244, 196, 190)
 	atmosphere.Parent = Lighting
 
 	grade = Instance.new("ColorCorrectionEffect")
@@ -136,10 +136,10 @@ local function weather(dt: number)
 	mood.flash = math.max(0, mood.flash - dt * 4)
 	local s = math.clamp(shown.storm + shown.surge * 0.8, 0, 1)
 	atmosphere.Density = 0.27 + s * 0.1
-	atmosphere.Color = C(250, 210, 188):Lerp(C(126, 140, 178), s)
-	atmosphere.Decay = C(150, 120, 176):Lerp(C(64, 72, 118), s)
+	atmosphere.Color = C(255, 222, 200):Lerp(C(126, 140, 178), s)
+	atmosphere.Decay = C(244, 196, 190):Lerp(C(64, 72, 118), s)
 	Lighting.Brightness = 2.1 - s * 0.9 + mood.flash * 1.6
-	Lighting.OutdoorAmbient = C(146, 124, 168):Lerp(C(106, 112, 160), s)
+	Lighting.OutdoorAmbient = C(178, 150, 178):Lerp(C(106, 112, 160), s)
 	grade.TintColor = C(255, 248, 240):Lerp(C(222, 234, 255), s)
 	grade.Saturation = 0.14 - s * 0.1
 end
@@ -298,7 +298,7 @@ local function clouds()
 	type Puff = { part: MeshPart, home: Vector3, k: number, turn: CFrame, off: Vector3, full: Vector3, was: number }
 	local puffs: { Puff } = {}
 	local rng = Rng.new(77)
-	for i = 1, 96 do
+	for i = 1, 84 do
 		local t = Scenery.puff(i % Scenery.PuffKinds + 1)
 		if t then
 			local k = Rng.range(rng, 0.55, 1.5) * (if i % 9 == 0 then 1.9 else 1)
@@ -630,6 +630,21 @@ local function isles()
 	end
 end
 
+-- Two or three pale peaks that always stand on the skyline, however far you sail.
+local function skyline()
+	for i, spot in { { -0.68, 0.5, 1 }, { 0.36, 0.42, 2 }, { 1.7, 0.6, 1 }, { 3.0, 0.5, 2 }, { -2.1, 0.55, 2 } } do
+		local dir = V(sin(spot[1]), 0, -cos(spot[1]))
+		local part = put(Scenery.farIsle(spot[3]), CFrame.new(dir * 1500), spot[2])
+		if part then
+			local face = CFrame.lookAt(Vector3.zero, dir)
+			table.insert(movers, function(t: number, _: number, eye: Vector3)
+				local at = V(eye.X, Env.SeaLevel + 50 + 6 * sin(t * 0.1 + i), eye.Z) + dir * 1500
+				part.CFrame = CFrame.new(at) * face
+			end)
+		end
+	end
+end
+
 ------------------------------------------------------------------ Storm Wall
 
 local function stormWall()
@@ -639,7 +654,7 @@ local function stormWall()
 	for i = 1, count do
 		local a = i / count * 2 * pi + 0.07
 		local x, z = sin(a) * (radius + 40), -cos(a) * (radius + 40)
-		local k = 0.92 + 0.3 * sin(i * 2.7)
+		local k = 0.62 + 0.16 * sin(i * 2.7)
 		put(Scenery.anvil(i % 2 + 1), CFrame.lookAt(V(x, Env.SeaLevel - 30, z), V(0, Env.SeaLevel - 30, 0)), k)
 		if i % 2 == 0 then
 			local bolt = put(
@@ -845,6 +860,7 @@ function Env.build(progress: (number) -> ())
 			{
 				wanderer,
 				stormWall,
+				skyline,
 				isles,
 				function()
 					for i = 2, #Config.World.Docks do

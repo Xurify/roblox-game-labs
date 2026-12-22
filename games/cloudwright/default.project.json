@@ -16,6 +16,7 @@
 				"Tester": { "$className": "RemoteEvent" }
 			}
 		},
+		"TextChatService": { "$properties": { "ChatVersion": "TextChatService" } },
 		"ServerScriptService": {
 			"Server": { "$path": "src/server" }
 		},

@@ -388,6 +388,9 @@ local function buildEnvelope(half: number, long: number, tinted: boolean, grand:
 	if tinted then
 		-- Tail fins like a paper fish.
 		for i = 0, 3 do
+			if i == 2 and grand <= 1 then
+				continue -- no keel fin: from the helm it would cut the view in half
+			end
 			local a = i / 4 * 2 * pi + pi / 4 * (if grand > 1 then 1 else 0) + pi / 2
 			local cf = CFrame.new(0, 0, long * 0.36) * CFrame.Angles(0, 0, a)
 			local fin: { { Vector3 } } = {}
@@ -404,7 +407,7 @@ local function buildEnvelope(half: number, long: number, tinted: boolean, grand:
 			b:loft(fin, C(255, 255, 255))
 		end
 	end
-	b:shade({ low = 0.62, high = 1.0, under = 0.22, grain = 0.02, tint = C(120, 70, 130) })
+	b:shade({ low = 0.9, high = 1.0, under = 0.04, grain = 0.02, tint = C(200, 130, 150) })
 	return b:build({
 		smooth = 70,
 		material = Enum.Material.SmoothPlastic,
@@ -786,17 +789,17 @@ function ShipArt.sculpt(
 	local flagBeam: Beam? = nil
 	if not plain and not dead then
 		local a0 = Instance.new("Attachment")
-		a0.CFrame = CFrame.new(0, envY + half * 1.05, envZ + long * 0.4)
+		a0.CFrame = CFrame.new(0, envY + half * 1.12, envZ - long * 0.12)
 		a0.Parent = root
 		local a1 = Instance.new("Attachment")
-		a1.CFrame = CFrame.new(0, envY + half, envZ + long * 0.5 + 7)
+		a1.CFrame = CFrame.new(0, envY + half * 1.12, envZ - long * 0.12 + 6)
 		a1.Parent = root
 		local beamFx = Instance.new("Beam")
 		beamFx.Attachment0, beamFx.Attachment1 = a0, a1
 		beamFx.Color = ColorSequence.new(tint, tint:Lerp(C(255, 226, 180), 0.6))
 		beamFx.LightInfluence = 1
 		beamFx.Transparency = NumberSequence.new(0)
-		beamFx.Width0, beamFx.Width1 = 1.3, 0.12
+		beamFx.Width0, beamFx.Width1 = 1, 0.1
 		beamFx.Segments = 14
 		beamFx.FaceCamera = true
 		beamFx.Parent = root

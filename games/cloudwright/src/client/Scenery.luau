@@ -92,67 +92,154 @@ local PUFFS = {
 }
 Scenery.PuffKinds = #PUFFS
 
+-- One soft skin over a handful of spheres: marches in from outside until it meets their smooth union.
+type Ball = { number } -- x, y, z, diameter
+local function field(balls: { Ball }, melt: number, x: number, y: number, z: number): number
+	local d = math.huge
+	for _, p in balls do
+		local e = math.sqrt((x - p[1]) ^ 2 + (y - p[2]) ^ 2 + (z - p[3]) ^ 2) - p[4] / 2
+		if d == math.huge then
+			d = e
+		else
+			local h = math.clamp(0.5 + 0.5 * (e - d) / melt, 0, 1)
+			d = d * h + e * (1 - h) - melt * h * (1 - h)
+		end
+	end
+	return d
+end
+local function reachOut(balls: { Ball }, melt: number, from: Vector3, dir: Vector3, far: number): number
+	local t = far
+	for _ = 1, 22 do
+		local p = from + dir * t
+		local d = field(balls, melt, p.X, p.Y, p.Z)
+		if d < 0.4 then
+			break
+		end
+		t -= d
+		if t <= 0 then
+			return 0
+		end
+	end
+	return math.max(t, 0)
+end
+
 function Scenery.puff(kind: number): MeshPart?
 	return template("puff" .. kind, function()
 		local b = Mesh.new()
-		for i, p in PUFFS[kind] do
-			local d = p[4]
-			b:blob(
-				V(d, d * 0.84, d * 0.92),
-				3,
-				CFrame.new(p[1], p[2], p[3]),
-				CREAM,
-				Mesh.rough(0.09, 1.15, i * 7 + kind)
-			)
+		local balls = PUFFS[kind]
+		local cols, rows = 34, 13
+		local grid: { { number } } = {}
+		local from = V(0, -12, 0)
+		for r = 0, rows do
+			-- From just under the sea line up to the crown; the skirt flares so it melts into the sea.
+			local lift = -0.1 + (r / rows) ^ 1.1 * (pi / 2 + 0.1)
+			local row = {}
+			for c = 0, cols - 1 do
+				local a = -c / cols * 2 * pi
+				local dir = V(cos(a) * cos(lift), sin(lift), sin(a) * cos(lift))
+				local far = reachOut(balls, 24, from, dir, 160)
+				local p = from + dir * far
+				local bump = noise(p.X * 0.045, p.Y * 0.05, p.Z * 0.045 + kind * 9)
+				p += dir * bump * 5
+				local skirt = 1 + 0.55 * (1 - smooth(0, 0.42, r / rows))
+				row[c + 1] = b:vert(V(p.X * skirt, p.Y, p.Z * skirt), CREAM)
+			end
+			grid[r + 1] = row
 		end
-		-- Flatten the underside and paint warm tops over lilac bellies.
-		for i, q in b.p do
-			if q.Y < -14 then
-				b.p[i] = V(q.X, -14 + (q.Y + 14) * 0.22, q.Z)
+		for r = 1, rows do
+			for c = 1, cols do
+				local n = c % cols + 1
+				b:quad(grid[r][c], grid[r][n], grid[r + 1][n], grid[r + 1][c])
 			end
 		end
 		b:paint(function(q)
-			return LILAC:Lerp(PEACH, smooth(-18, 8, q.Y)):Lerp(CREAM, smooth(2, 34, q.Y))
+			return C(236, 200, 206):Lerp(C(255, 222, 204), smooth(-14, 12, q.Y)):Lerp(CREAM, smooth(8, 40, q.Y))
 		end)
-		return b:build({ smooth = 80, material = Enum.Material.SmoothPlastic, name = "Puff" })
+		return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic, name = "Puff" })
 	end)
 end
 
--- One tower of the Storm Wall: a stalk that boils up into a flat anvil. About 620 studs tall.
 function Scenery.anvil(kind: number): MeshPart?
 	return template("anvil" .. kind, function()
 		local b = Mesh.new()
 		local seed = kind * 13
-		local list = {
-			{ 0, 0, 340 },
-			{ -120, 60, 230 },
-			{ 130, 70, 240 },
-			{ 20, 170, 300 },
-			{ -90, 230, 210 },
-			{ 110, 260, 220 },
-			{ 0, 340, 260 },
-			{ -110, 400, 190 },
-			{ 120, 420, 200 },
+		local balls: { Ball } = {
+			{ 0, 0, 0, 380 },
+			{ -130, 60, 20, 260 },
+			{ 140, 80, -20, 270 },
+			{ 20, 190, 0, 300 },
+			{ -90, 240, 30, 220 },
+			{ 100, 270, -20, 230 },
+			{ 0, 360, 0, 270 },
+			{ -120, 430, 20, 200 },
+			{ 110, 440, 0, 220 },
+			{ -230, 520, 0, 150 },
+			{ 220, 530, 0, 170 },
+			{ -80, 540, 0, 220 },
+			{ 90, 550, 10, 230 },
+			{ kind * 260 - 390, 540, 0, 120 },
 		}
-		for i, p in list do
-			b:blob(
-				V(p[3], p[3] * 0.86, p[3] * 0.6),
-				2,
-				CFrame.new(p[1], p[2], 0),
-				CREAM,
-				Mesh.rough(0.2, 1.6, i + seed)
-			)
+		local cols, rows = 38, 24
+		local grid: { { number } } = {}
+		for r = 0, rows do
+			local y = -60 + r / rows * 700
+			local row = {}
+			for c = 0, cols - 1 do
+				local a = -c / cols * 2 * pi
+				local dir = V(cos(a), 0, sin(a))
+				local far = reachOut(balls, 60, V(0, y, 0), dir, 420)
+				local p = dir * far
+				local lump = 1 - math.abs(noise(p.X * 0.011 + seed, y * 0.012, p.Z * 0.011)) * 2
+				far += (lump - 0.5) * 46 * math.min(1, far / 120)
+				far = math.max(far, 1)
+				row[c + 1] = b:vert(V(dir.X * far, y, dir.Z * far * 0.7), CREAM)
+			end
+			grid[r + 1] = row
 		end
-		b:blob(V(620, 110, 260), 3, CFrame.new(kind * 24 - 40, 520, 0), CREAM, Mesh.rough(0.14, 1.5, seed))
-		b:blob(V(380, 90, 200), 3, CFrame.new(60 - kind * 30, 570, 0), CREAM, Mesh.rough(0.14, 1.7, seed + 4))
+		for r = 1, rows do
+			for c = 1, cols do
+				local n = c % cols + 1
+				b:quad(grid[r][c], grid[r][n], grid[r + 1][n], grid[r + 1][c])
+			end
+		end
 		b:paint(function(q)
 			local h = q.Y + noise(q.X * 0.01, q.Y * 0.012, seed) * 90
-			return C(58, 58, 104)
-				:Lerp(C(96, 88, 144), smooth(60, 320, h))
-				:Lerp(C(186, 142, 170), smooth(330, 520, h))
-				:Lerp(C(244, 190, 164), smooth(510, 620, h))
+			return C(236, 190, 180)
+				:Lerp(C(158, 132, 178), smooth(-30, 160, h))
+				:Lerp(C(206, 166, 184), smooth(240, 420, h))
+				:Lerp(C(255, 224, 200), smooth(420, 580, h))
 		end)
-		return b:build({ smooth = 80, material = Enum.Material.SmoothPlastic, name = "Anvil" })
+		return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic, name = "Anvil" })
+	end)
+end
+
+-- Pale peaks for the skyline: a floating spire with a trailing root.
+function Scenery.farIsle(kind: number): MeshPart?
+	return template("farIsle" .. kind, function()
+		local b = Mesh.new()
+		local peaks = if kind == 1
+			then { { 0, 0, 150, 250 }, { 120, 0, 100, 130 }, { -110, 10, 90, 90 } }
+			else { { -40, 0, 130, 150 }, { 70, 0, 110, 290 }, { 170, -10, 70, 80 } }
+		for i, p in peaks do
+			b:blob(
+				V(p[3] * 2, p[4], p[3]),
+				3,
+				CFrame.new(p[1], p[2] + p[4] * 0.22, 0),
+				CREAM,
+				Mesh.rough(0.22, 2.1, i + kind * 5)
+			)
+			b:blob(
+				V(p[3] * 1.5, p[4] * 1.1, p[3]),
+				3,
+				CFrame.new(p[1] * 0.8, p[2] - p[4] * 0.34, 0),
+				CREAM,
+				Mesh.rough(0.3, 2.6, i + kind * 9)
+			)
+		end
+		b:paint(function(q)
+			return C(246, 206, 194):Lerp(C(214, 172, 192), smooth(-60, 120, q.Y))
+		end)
+		return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "FarIsle" })
 	end)
 end
 
