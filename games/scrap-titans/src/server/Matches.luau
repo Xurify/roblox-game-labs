@@ -46,6 +46,7 @@ export type Match = {
 	tier: number,
 	rookie: boolean,
 	firstMatch: boolean,
+	bitten: boolean, -- the first fight has already cost the newcomer an arm
 	startedAt: number,
 	endsAt: number,
 	duration: number,
@@ -244,6 +245,7 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 		tier = tier,
 		rookie = rookie,
 		firstMatch = firstMatch,
+		bitten = not firstMatch,
 		startedAt = t,
 		endsAt = t + duration,
 		duration = duration,
@@ -509,6 +511,58 @@ function Matches.settle(player: Player, won: boolean, now: number)
 	finishMatch(match, now)
 end
 
+-- A first fight always teaches loss: about 20 s in, the nearest enemy that can see the newcomer shoots an arm off.
+-- The arm lands beside them as a club. It never touches the chest, and it stands down if a limb has already gone.
+local function bite(match: Match, me: Mechs.Mech)
+	local arms: { [number]: { number } } = { [-1] = {}, [1] = {} }
+	local guns = { [-1] = 0, [1] = 0 }
+	for key, node in me.graph.nodes do
+		local x = MechGraph.unkey(key)
+		if math.abs(x) >= 2 then
+			local side = math.sign(x)
+			if math.abs(x) == 2 then
+				table.insert(arms[side], key)
+			end
+			if node.kind == "weapon" then
+				guns[side] += 1
+			end
+		end
+	end
+	if next(me.lostAt) ~= nil and (#arms[-1] == 0 or #arms[1] == 0) then
+		match.bitten = true
+		return
+	end
+	local foe: Mechs.Mech? = nil
+	local reach = 130
+	for _, slot in match.bots do
+		local b = slot.mech
+		if slot.team == 2 and b and b.alive then
+			local to = me.root.Position - b.root.Position
+			local hit = workspace:Raycast(b.root.Position, to, b.rayParams)
+			local seen = if hit then Mechs.fromPart(hit.Instance) else nil
+			if to.Magnitude < reach and (hit == nil or seen == me) then
+				foe, reach = b, to.Magnitude
+			end
+		end
+	end
+	if foe == nil then
+		return
+	end
+	match.bitten = true
+	local from: Mechs.Mech = foe
+	local list = arms[if guns[1] < guns[-1] then 1 else -1]
+	table.sort(list)
+	for i, key in list do
+		task.delay((i - 1) * 0.09, function()
+			local part = me.parts[key]
+			local node = me.graph.nodes[key]
+			if me.alive and part and node then
+				Mechs.snipe(from, me, key, node.hp + 1)
+			end
+		end)
+	end
+end
+
 function Matches.step(now: number)
 	local done: { Match } = {}
 	for _, match in active do
@@ -532,6 +586,15 @@ function Matches.step(now: number)
 							mech.tag = { kind = "match", matchId = match.id }
 						end
 						Session.sendMode(st, { tier = match.tier, team = h.team })
+					end
+				end
+			end
+			if not match.bitten and now - match.startedAt > 20 then
+				for player in match.humans do
+					local st = Session.get(player)
+					local m = if st then st.mech else nil
+					if m and m.alive then
+						bite(match, m)
 					end
 				end
 			end

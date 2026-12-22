@@ -761,6 +761,18 @@ local function hitscan(m: Mech, key: number, origin: Vector3, target: Vector3, d
 		local cf = CFrame.lookAt(Vector3.zero, dir)
 			* CFrame.Angles(rng:NextNumber(-spread, spread), rng:NextNumber(-spread, spread), 0)
 		dir = cf.LookVector
+-- One aimed shot from `m` at one block, for a moment the match has to be sure of.
+function Mechs.snipe(m: Mech, victim: Mech, key: number, amount: number)
+	local part = victim.parts[key]
+	if part == nil then
+		return
+	end
+	local origin, pos = m.root.Position + Vector3.new(0, m.cell, 0), part.Position
+	FxBus.emit({ "tr", origin, pos, Color3.fromRGB(255, 210, 90), 0.25, m.id, 0, "blaster" })
+	local broke = Mechs.damage(victim, key, amount, m, origin)
+	report(m, victim, pos, amount, broke, origin)
+end
+
 	end
 	local result = workspace:Raycast(origin, dir * range, m.rayParams)
 	local hitPos = if result then result.Position else origin + dir * range
