@@ -181,6 +181,7 @@ function Scenery.step(dt: number)
 	Train.lightsOut = math.clamp(Train.lightsOut + (Scenery.dark - Train.lightsOut) * math.min(1, dt * 14), 0, 1)
 	Train.tunnel += (tunnel - Train.tunnel) * math.min(1, dt * 6)
 	Train.step(dt, Scenery.speed)
+	Crew.dark = Train.lightsOut
 	Crew.step(dt)
 	Lighting.FogEnd = 1150 - 860 * blizzard
 	Lighting.FogStart = 40 - 30 * blizzard
@@ -192,7 +193,7 @@ function Scenery.step(dt: number)
 	local inside = eye.X > -70 and eye.X < 72 and math.abs(eye.Z) < 8.6 and eye.Y < 14
 	indoors += ((if inside then 1 else 0) - indoors) * math.min(1, dt * 5)
 	Lighting.Ambient = OUTSIDE:Lerp(INSIDE, indoors):Lerp(Color3.new(), 1 - dim)
-	Lighting.Brightness = 0.72 - 0.2 * indoors
+	Lighting.Brightness = (0.72 - 0.2 * indoors) * (1 - 0.85 * tunnel)
 	Lighting.OutdoorAmbient = Color3.fromRGB(math.floor(74 * k), math.floor(98 * k), math.floor(160 * k))
 end
 

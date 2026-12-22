@@ -4,6 +4,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Layout = require(game:GetService("ReplicatedStorage").Shared.Layout)
+
 local Cine = {}
 export type Shot = (t: number) -> (CFrame, number)
 
@@ -30,6 +32,62 @@ local function rest(): CFrame?
 	return CFrame.lookAt(focus - dir * 11.5, focus)
 end
 
+-- The carriage walls are dressed by the client, so the ordinary camera would float straight through them.
+-- Keep it in the room the player is in: this carriage, the gangway between two, or the platform side.
+local lo, hi = Vector3.new(-300, 0, -300), Vector3.new(300, 90, 300)
+local settled = false
+local F = Layout.FloorY
+local function room(at: Vector3): (Vector3, Vector3)
+	if at.Z > Layout.HalfWidth + 0.8 then
+		return Vector3.new(-300, F + 0.8, Layout.HalfWidth + 1.4), Vector3.new(300, 90, 300)
+	end
+	if at.X < Layout.CabFrontX - 1 or at.X > Layout.carX(5) + 24 then
+		return Vector3.new(-300, 0, -300), Vector3.new(300, 90, 300)
+	end
+	local car = math.clamp(math.floor(at.X / Layout.CarPitch + 3.5), 1, 5)
+	local mid = Layout.carX(car)
+	local half = Layout.CarLength / 2 - 0.7
+	local off = at.X - mid
+	local x0, x1 = mid - half, mid + half
+	if off < -half + 1.5 then
+		x0 = mid - Layout.CarPitch + 2
+	elseif off > half - 1.5 then
+		x1 = mid + Layout.CarPitch - 2
+	end
+	return Vector3.new(x0, F + 0.8, -Layout.HalfWidth + 0.8), Vector3.new(x1, F + 11, Layout.HalfWidth - 0.8)
+end
+local function keep(cf: CFrame, focus: Vector3, dt: number): CFrame
+	local a, b = room(focus)
+	local k = if settled then 1 - math.exp(-dt * 9) else 1
+	settled = true
+	lo, hi = lo:Lerp(a, k), hi:Lerp(b, k)
+	local d = cf.Position - focus
+	local reach = 1
+	for _, axis in { "X", "Y", "Z" } do
+		local from, step = (focus :: any)[axis] :: number, (d :: any)[axis] :: number
+		local edge = if step > 0 then (hi :: any)[axis] :: number else (lo :: any)[axis] :: number
+		if math.abs(step) > 0.001 then
+			reach = math.min(reach, math.max(0.12, (edge - from) / step))
+		end
+	end
+	return if reach >= 1 then cf else cf.Rotation + focus + d * reach
+end
+local function focusOf(): Vector3?
+	local char = Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return if root then root.Position + Vector3.new(0, 1.9, 0) else nil
+end
+
+-- Swings the ordinary camera round behind the player, for when they have just been set down somewhere new.
+function Cine.behind()
+	local cam = Workspace.CurrentCamera
+	local goal = rest()
+	if cam and goal and not Cine.active then
+		cam.CFrame = goal
+		settled = false
+	end
+end
+
 function Cine.play(fn: Shot, seconds: number, done: (() -> ())?)
 	shot = fn
 	began = os.clock()
@@ -52,7 +110,14 @@ end
 
 RunService:BindToRenderStep("Cine", Enum.RenderPriority.Camera.Value + 2, function(dt)
 	local cam = Workspace.CurrentCamera
-	if not cam or not Cine.active then
+	if not cam then
+		return
+	end
+	local focus = focusOf()
+	if not Cine.active then
+		if focus and cam.CameraType == Enum.CameraType.Custom then
+			cam.CFrame = keep(cam.CFrame, focus, dt)
+		end
 		return
 	end
 	local fn = shot
@@ -70,6 +135,9 @@ RunService:BindToRenderStep("Cine", Enum.RenderPriority.Camera.Value + 2, functi
 	end
 	back -= dt
 	local goal = rest() or fromCF
+	if focus then
+		goal = keep(goal, focus, dt)
+	end
 	local k = math.clamp(1 - back / BACK, 0, 1)
 	k = k * k * (3 - 2 * k)
 	cam.CFrame = fromCF:Lerp(goal, k)

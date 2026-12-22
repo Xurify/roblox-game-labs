@@ -22,6 +22,8 @@ local Signal = require(script.Signal)
 local Hub = require(script.Hub)
 local Gazette = require(script.Gazette)
 local Tester = require(script.Tester)
+local Scenes = require(script.Scenes)
+local Cine = require(script.Cine)
 local P = Look.P
 
 local UI = {}
@@ -63,6 +65,9 @@ function UI.start(scenery: any)
 		Hud.init()
 		Hud.shown(false, true)
 		Prompts.init()
+		Scenes.scenery = scenery
+		Scenes.hush = setPlaying
+		Scenes.init()
 		for _, screen in { Casebook, Vote, Signal, Hub, Gazette, Tester } do
 			(screen :: any).init()
 		end
@@ -70,7 +75,7 @@ function UI.start(scenery: any)
 	end)
 	Sounds.start()
 	table.insert(Bus.onOpen, function(name)
-		if not Bus.title then
+		if not Bus.title and not Scenes.busy then
 			setPlaying(name == nil)
 		end
 	end)
@@ -114,6 +119,10 @@ end
 function UI.phase(s: any, first: boolean)
 	if s.phase == "Travel" and s.leg and not first then
 		Sounds.whistle(true)
+		task.delay(0.35, Cine.behind)
+		if Scenes.busy then
+			return
+		end
 		if s.leg == 1 then
 			Hud.banner("All aboard!", "Next stop: " .. tostring(s.station))
 		else
@@ -172,10 +181,37 @@ function UI.notice(kind: string, text: string, data: any)
 		if not data.depart then
 			Hud.slip(text, "bell", P.Red)
 		end
+	elseif kind == "Tunnel" then
+		Sounds.whistle(true)
+		UI.scenery.land.queueTunnel()
+		Hud.slip(text, "moon", P.Cobalt, 6)
+	elseif kind == "Dark" then
+		if data.car then
+			Scenes.glimpse(data.hat, function()
+				Sfx.play("alarm")
+				Hud.banner(
+					"The brakes are cut!",
+					if data.hat
+						then `You glimpsed {Scenes.a(data.hat)}'s hat. Run to the rear car.`
+						else "Run to the rear car.",
+					"signRed",
+					5
+				)
+			end)
+		else
+			Scenes.dark(Config.Match.TunnelDark)
+			Hud.slip(if data.traitor then "The lamps are out. Nobody is watching you." else text, "moon", P.Cobalt, 6)
+		end
+	elseif kind == "Alarm" and data.kind == "Ejected" and data.name then
+		Scenes.leftBehind(data, function()
+			Hud.slip(text, "megaphone", if data.traitor then P.Lacquer else P.Velvet, 6)
+		end)
+	elseif kind == "Alarm" and Scenes.busy then
+		return
 	elseif kind == "Alarm" then
 		Sfx.play("alarm")
 		Motion.shake(0.35)
-		if data.kind == "End" or data.kind == "Ejected" then
+		if data.kind == "End" then
 			return
 		end
 		Hud.banner(text, "", "signRed", 3.2)

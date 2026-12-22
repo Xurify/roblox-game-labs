@@ -268,6 +268,28 @@ function Land.queueTunnel()
 	Land.tunnelQueued = 3
 end
 
+-- Under cover of a blackout, slide the tunnel over the train so a scare never plays against open snow.
+function Land.enclose(rear: number)
+	for i = 0, 2 do
+		local want = rear - i * LENGTH
+		local tube: Chunk?, near: Chunk? = nil, nil
+		for _, c in line do
+			if c.kind == "tunnel" and (not tube or math.abs(c.x - want) < math.abs(tube.x - want)) then
+				tube = c
+			end
+			if not near or math.abs(c.x - want) < math.abs(near.x - want) then
+				near = c
+			end
+		end
+		if tube and near and near.kind ~= "tunnel" then
+			tube.x, near.x = near.x, tube.x
+		end
+	end
+	table.sort(line, function(a: Chunk, b: Chunk)
+		return a.x < b.x
+	end)
+end
+
 function Land.step(dt: number, speed: number, blizzard: number)
 	Land.speed = speed
 	Land.distance += speed * dt

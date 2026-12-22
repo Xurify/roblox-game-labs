@@ -59,8 +59,12 @@ Config.Match = {
 	SabotageGap = 30, -- seconds after any sabotage before the next one (team-wide)
 	SnapCooldown = 80,
 	SnapFirstDelay = 70,
+	TunnelLegs = { 1, 3 }, -- legs that run under the mountain
+	TunnelDelay = 9, -- seconds into the leg before it is announced
+	TunnelWarn = 10, -- seconds from the warning to the dark
+	TunnelDark = 7, -- seconds without lamps
 	RookieCooldownMult = 1.6,
-	RookieFrostMult = 0.6, -- rookie voyages: sabotage bites less
+	RookieFrostMult = 0.68, -- rookie voyages: sabotage bites less
 	WitnessRadius = 20, -- studs (server); in the sim: another crew in the same car
 	ClueLife = { Tread = 110, Fibre = 150 },
 	BlizzardClueMult = 0.7,

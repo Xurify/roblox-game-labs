@@ -350,6 +350,9 @@ end
 -- The local player's shovel swing is triggered by their own prompt, so allow an override.
 Crew.myWork = nil :: string?
 
+Crew.dark = 0 -- how far the carriage lamps are out: lanterns come up as they go down
+Crew.clearFrom = math.huge -- figures past this x stay out of a close-up
+
 local clock = 0
 local rebuildAt = 0
 function Crew.step(dt: number)
@@ -406,6 +409,12 @@ function Crew.step(dt: number)
 				half = hum.HipHeight + root.Size.Y / 2
 			end
 			local feet = CF(pos - V(0, half, 0)) * ANG(0, b.yaw, 0)
+			if pos.X > Crew.clearFrom then
+				feet += V(0, -300, 0)
+			end
+			if b.light then
+				b.light.Brightness = (if mine then 0.34 else 0.12) + (if mine then 0.16 else 0.3) * Crew.dark
+			end
 			Crew.pose(b.fig, feet, clock + b.seed, b.phase, b.pace, kind or "x", b.work, b.down)
 			local n = math.floor(b.phase / math.pi + 0.5)
 			if n ~= b.step then

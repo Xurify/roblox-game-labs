@@ -447,13 +447,36 @@ end
 local function processEvents(state: State)
 	for i = lastEventIndex + 1, #state.events do
 		local event = state.events[i]
-		if
-			event.kind == "Alarm"
-			or event.kind == "End"
-			or event.kind == "Ejected"
-			or event.kind == "Switch"
-			or event.kind == "Frozen"
-		then
+		if event.kind == "Ejected" then
+			local gone = state.byId[event.a or ""]
+			Notice:FireAllClients("Alarm", event.text, {
+				kind = "Ejected",
+				name = gone and gone.name,
+				coat = gone and gone.coat,
+				role = gone and gone.role,
+				traitor = gone and gone.traitor,
+			})
+		elseif event.kind == "Tunnel" then
+			Notice:FireAllClients("Tunnel", event.text)
+		elseif event.kind == "Dark" then
+			-- only the hat is told, never the name: the glimpse narrows the list, it does not end the hunt
+			local striker = state.byId[event.a or ""]
+			if striker and striker.isBot then
+				local model = botModels[striker.id]
+				local hrp = model and model.PrimaryPart
+				if hrp then
+					hrp.CFrame = CFrame.new(carSpot(striker.car, 3))
+				end
+			end
+			for _, player in Players:GetPlayers() do
+				local member = state.byId[humanId(player)]
+				Notice:FireClient(player, "Dark", event.text, {
+					hat = event.b,
+					car = event.n,
+					traitor = member ~= nil and member.traitor,
+				})
+			end
+		elseif event.kind == "Alarm" or event.kind == "End" or event.kind == "Switch" or event.kind == "Frozen" then
 			Notice:FireAllClients("Alarm", event.text, { kind = event.kind })
 		elseif event.kind == "Mutineer" or event.kind == "Caught" or event.kind == "Bounty" then
 			Notice:FireAllClients("Announce", event.text, { kind = event.kind })
@@ -656,10 +679,7 @@ function MatchService.skipToPhase(target: string)
 		state.phase = "Stop"
 		state.phaseEnds = state.t
 	elseif target == "Travel" then
-		state.phase = "Travel"
-		state.legProgress = 0
-		state.phaseEnds = math.huge
-		Match.emit(state, "Phase", "The Frostline is moving.")
+		Match.enterTravel(state)
 	elseif target == "EndCrew" then
 		Match.finish(state, "Crew", "The brass key turned in the last lock.")
 		lastPhase = "Ended"

@@ -116,6 +116,9 @@ export type State = {
 	switchThrown: boolean,
 	blizzard: boolean,
 	coldTimer: number,
+	tunnelAt: number?, -- the line runs under the mountain: when it is announced
+	darkAt: number?, -- and when the lamps die
+	darkUntil: number,
 	nextClueId: number,
 	watchHook: ((state: State, car: number, culpritId: string) -> boolean)?,
 	stats: {
@@ -213,6 +216,9 @@ function Match.new(cfg: any, rng: Rng, opts: Options?): State
 		switchThrown = false,
 		blizzard = false,
 		coldTimer = 0,
+		tunnelAt = nil,
+		darkAt = nil,
+		darkUntil = 0,
 		nextClueId = 1,
 		watchHook = nil,
 		stats = { sabotageAttempts = 0, sabotageBlocked = 0, snaps = 0, ejections = 0, wrongEjections = 0 },
@@ -1037,6 +1043,10 @@ local function enterTravel(state: State)
 	state.legLength = legLength(state, state.leg)
 	updateBlizzard(state)
 	state.phaseEnds = math.huge
+	state.tunnelAt = if table.find(state.cfg.Match.TunnelLegs, state.leg)
+		then state.t + state.cfg.Match.TunnelDelay
+		else nil
+	state.darkAt = nil
 	emit(
 		state,
 		"Phase",
@@ -1046,6 +1056,8 @@ local function enterTravel(state: State)
 		state.leg
 	)
 end
+
+Match.enterTravel = enterTravel
 
 -- Cast the votes of bots whose thinking time is up (all of them when `all`).
 function Match.botVotes(state: State, brain: Brain?, rng: Rng, all: boolean?)
@@ -1084,6 +1096,64 @@ local function advancePhase(state: State, brain: Brain?, rng: Rng)
 	end
 end
 
+-- The lamps die in the tunnel. On the first leg a bot traitor always strikes the brakes, and everyone gets a glimpse
+-- of the hat they wore. Later tunnels (and human traitors) only get the cover of darkness.
+function Match.dark(state: State, rng: Rng)
+	local M = state.cfg.Match
+	state.darkUntil = state.t + M.TunnelDark
+	local striker: Member? = nil
+	for _, m in state.members do
+		if m.traitor and Match.isActive(state, m) then
+			if m.isBot then
+				striker = striker or m
+			else
+				m.sabotageReadyAt = math.min(m.sabotageReadyAt, state.t)
+				state.sabotageLockUntil = math.min(state.sabotageLockUntil, state.t)
+			end
+		end
+	end
+	if state.leg == 1 and striker and not state.brakesCut then
+		-- a hat only one person aboard wears would end the hunt, so outside rookie voyages it stays a shape in the dark
+		local wearers = 0
+		for _, m in state.members do
+			if m.role == striker.role and m.status == "Active" then
+				wearers += 1
+			end
+		end
+		local told = state.rookie or wearers > 1
+		emit(
+			state,
+			"Dark",
+			if told
+				then `The brakes were cut. You glimpsed the hat of {if string.match(striker.role, "^[AEIOU]")
+					then "an"
+					else "a"} {striker.role}.`
+				else "The brakes were cut in the dark.",
+			striker.id,
+			if told then striker.role else nil,
+			5
+		)
+		striker.task = nil
+		striker.car = 5
+		if state.rookie then
+			-- the dark is a free strike: it does not spend the saboteur's own next move
+			local ready, lock = striker.sabotageReadyAt, state.sabotageLockUntil
+			striker.sabotageReadyAt, state.sabotageLockUntil = state.t, state.t
+			Match.sabotage(state, striker.id, "Brakes", rng)
+			striker.sabotageReadyAt, state.sabotageLockUntil = ready, lock
+		else
+			-- outside rookie voyages nobody finds prints they could not see being made: the glimpse is the only clue
+			state.brakesCut = true
+			state.freeze = clamp(state.freeze + M.FrostOnSabotage.Brakes, 0, 100)
+			Match.alarm(state, 5, "ALARM: Brake line cut in the Observation Car!")
+		end
+		striker.car = 4 -- gone before the lamps come back
+		striker.nextThink = state.t + M.TunnelDark
+	else
+		emit(state, "Dark", "The lamps are out. Watch your neighbours.")
+	end
+end
+
 function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)
 	if state.phase == "Ended" then
 		return
@@ -1091,6 +1161,17 @@ function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)
 	local M = state.cfg.Match
 	state.t += dt
 	local t = state.t
+
+	if state.phase == "Travel" then
+		if state.tunnelAt and t >= state.tunnelAt then
+			state.tunnelAt = nil
+			state.darkAt = t + M.TunnelWarn
+			emit(state, "Tunnel", "Tunnel ahead. Hold on to your lantern.")
+		elseif state.darkAt and t >= state.darkAt then
+			state.darkAt = nil
+			Match.dark(state, rng)
+		end
+	end
 
 	-- meters
 	local running = Match.engineRunning(state)
