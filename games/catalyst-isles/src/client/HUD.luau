@@ -152,7 +152,7 @@ local function buildTally()
 	local set = Theme.bar(tally, UDim2.fromOffset(246, 18), UDim2.fromOffset(114, 58), Theme.Sea)
 	setIsle = set
 	isleLabel = Theme.text(tally, {
-		size = 22,
+		size = 24,
 		font = Theme.Bold,
 		color = Theme.Soft,
 		box = UDim2.fromOffset(190, 26),
@@ -160,7 +160,7 @@ local function buildTally()
 		name = "NextIsle",
 	})
 	islePercent = Theme.text(tally, {
-		size = 22,
+		size = 24,
 		font = Theme.Bold,
 		color = Theme.Cobalt,
 		box = UDim2.fromOffset(60, 26),
@@ -170,7 +170,7 @@ local function buildTally()
 	-- Shards not yet banked hang under the plate like a tag.
 	riskChip = Theme.plate(tally, "pink", UDim2.fromOffset(196, 46), UDim2.fromOffset(112, 112), nil, 0.5)
 	riskLabel = Theme.text(riskChip, {
-		size = Theme.S,
+		size = 24,
 		font = Theme.Bold,
 		color = Theme.Porcelain,
 		box = UDim2.new(1, 0, 1, -4),
@@ -559,7 +559,7 @@ local function pumpToast()
 	toastBusy = true
 	local compact = Screen.compact()
 	local k = if compact then 0.62 else Screen.scale()
-	local size = Theme.measure(n.text, Theme.S, Theme.Bold, 420)
+	local size = Theme.measure(n.text, 23, Theme.Bold, 420)
 	-- Notes slide out from under the isle tally, clear of the fight.
 	local y = tally.Position.Y.Offset + (if compact then 96 else 162 * k)
 	local p = Theme.plate(
@@ -585,7 +585,7 @@ local function pumpToast()
 	i.Position = UDim2.new(0, 22, 0.5, -2)
 	Theme.text(p, {
 		text = n.text,
-		size = Theme.S,
+		size = 23,
 		font = Theme.Bold,
 		box = UDim2.new(1, -74, 1, -4),
 		pos = UDim2.fromOffset(60, 0),
@@ -612,12 +612,14 @@ local ceremonies: { { any } } = {}
 local ceremonyBusy = false
 local chainGui: Frame? = nil
 local chainUntil = 0
+local hurtAt = -10
 local function pumpCeremony()
-	if ceremonyBusy or slateOpen() then
+	if ceremonyBusy or slateOpen() or #ceremonies == 0 then
 		return
 	end
-	-- Let a running chain finish its count before the news.
-	if #ceremonies > 0 and os.clock() < chainUntil then
+	-- Let a running chain finish its count before the news, and never lay a card over a fight.
+	local down = LocalPlayer:GetAttribute("KO") == true
+	if down or os.clock() < chainUntil or os.clock() - hurtAt < 3 then
 		task.delay(0.3, pumpCeremony)
 		return
 	end
@@ -628,7 +630,7 @@ local function pumpCeremony()
 	ceremonyBusy = true
 	local title, text, color = c[1] :: string, c[2] :: string, c[3] :: Color3
 	local k = if Screen.compact() then 0.6 else Screen.scale()
-	local holder = Theme.frame(toastGui, UDim2.fromOffset(640, 190), UDim2.fromScale(0.5, 0.27), mid)
+	local holder = Theme.frame(toastGui, UDim2.fromOffset(640, 190), UDim2.fromScale(0.5, 0.31), mid)
 	local s = Motion.scaleOf(holder)
 	s.Scale = k * 0.5
 	local rays = Theme.image(holder, "ray", UDim2.fromOffset(560, 560), UDim2.fromScale(0.5, 0.45), color, mid)
@@ -647,9 +649,9 @@ local function pumpCeremony()
 		false
 	Theme.text(plate, {
 		text = text,
-		size = Theme.S,
+		size = Theme.M,
 		color = Theme.Ink,
-		box = UDim2.new(1, -120, 0, 46),
+		box = UDim2.new(1, -72, 0, 56),
 		pos = UDim2.new(0.5, 0, 0, 90),
 		anchor = Vector2.new(0.5, 0),
 		align = CENTER,
@@ -672,6 +674,9 @@ local function pumpCeremony()
 end
 function HUD.ceremony(title: string, text: string, color: Color3)
 	table.insert(ceremonies, { title, text, color })
+	if os.clock() - hurtAt < 3 then
+		toast(title, Theme.GoldInk, "star") -- a chip now, the card when the fight lets go
+	end
 	pumpCeremony()
 end
 
@@ -773,9 +778,6 @@ function HUD.reaction(name: string, color: Color3, chain: number?, urn: boolean?
 	Motion.spring(s, { Scale = k }, 7, 0.5)
 	Motion.spring(f, { Rotation = 0 }, 5, 0.4)
 	task.delay(1.25, function()
-		if chainGui == f then
-			chainGui = nil
-		end
 		if f.Parent then
 			Motion.tween(s, 0.16, { Scale = k * 0.7 })
 			Motion.tween(title, 0.16, { TextTransparency = 1 })
@@ -783,13 +785,17 @@ function HUD.reaction(name: string, color: Color3, chain: number?, urn: boolean?
 			task.wait(0.17)
 			f:Destroy()
 		end
+		-- Held until it is gone, so the next chain replaces it instead of printing over it.
+		if chainGui == f then
+			chainGui = nil
+		end
 	end)
 end
 
 local announceTile: ImageLabel? = nil
 local function announce(text: string, color: Color3)
 	-- The player's own big moments come first.
-	if chainGui then
+	if chainGui or ceremonyBusy then
 		task.delay(1.4, function()
 			announce(text, color)
 		end)
@@ -1114,7 +1120,6 @@ function HUD.setMatch(m: { [string]: any })
 	end
 end
 
-local hurtAt = 0
 local lastHp = 100
 local function health()
 	local hp = tonumber(LocalPlayer:GetAttribute("HP")) or 100
