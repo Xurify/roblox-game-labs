@@ -30,6 +30,8 @@ export type Brain = {
 	height: number,
 	homeTeam: number,
 	rookie: boolean,
+	poseUntil: number, -- until then, stands facing poseAt (rivals sparring over the urns)
+	poseAt: Vector3?,
 }
 
 export type SpawnOptions = {
@@ -195,6 +197,8 @@ end
 function Bots.newBrain(height: number, team: number): Brain
 	return {
 		focus = nil,
+		poseUntil = 0,
+		poseAt = nil,
 		target = nil,
 		move = Vector3.zero,
 		face = nil,
@@ -348,6 +352,16 @@ local function think(c: Combatant, now: number)
 		b.flipAt = now + rng:NextNumber(1.5, 3.2)
 		b.strafe = -b.strafe
 	end
+	local poseAt = b.poseAt
+	if poseAt and now < b.poseUntil then
+		if c.hp < c.maxHp then
+			b.poseUntil = now + 0.5
+			b.poseAt = nil
+		end
+		b.move = Vector3.zero
+		b.face = flat(poseAt - p)
+		return
+	end
 	-- Read telegraphs: step out of incoming slams.
 	local dodge: Vector3? = nil
 	for _, d in Bots.dangers do
@@ -451,24 +465,39 @@ function Bots.step(now: number, dt: number)
 			b.nextThink = now + Config.Bots.ThinkInterval
 			think(c, now)
 		end
-		if not c.alive then
-			continue
-		end
 		local p = root.Position
 		local floor = arena.origin.Y + b.height
+		local solid = World.grounded(arena, p)
+		local airborne = p.Y > floor + 0.4 or not solid
+		-- A knocked-out body still finishes its arc; it only rests once it lands.
+		if not c.alive and not airborne and c.push.Magnitude < 1 then
+			continue
+		end
+		if p.Y < World.SeaLevel - 4 then
+			continue
+		end
 		local speed = c.speed
-		local v = b.move * speed + c.push
-		c.push *= math.exp(-3.5 * dt)
+		local walk = if c.alive and not airborne then b.move * speed else Vector3.zero
+		local v = walk + c.push
+		c.push *= math.exp((if airborne then -0.55 else -4.5) * dt)
 		if c.push.Magnitude < 0.5 then
 			c.push = Vector3.zero
 		end
-		c.velY -= Workspace.Gravity * 0.8 * dt
+		c.velY -= Workspace.Gravity * 0.7 * dt
 		local y = p.Y + c.velY * dt
-		if y <= floor then
+		if y <= floor and (solid and p.Y >= floor - 1.5) then
 			y = floor
 			c.velY = 0
 		end
-		local np = World.inBounds(arena, Vector3.new(p.X + v.X * dt, y, p.Z + v.Z * dt), 2 + b.height * 0.3)
+		local np = Vector3.new(p.X + v.X * dt, y, p.Z + v.Z * dt)
+		if c.kind == "boss" or not airborne then
+			np = World.inBounds(arena, np, 2 + b.height * 0.3)
+		elseif y < World.SeaLevel then
+			model:PivotTo(CFrame.new(np - Vector3.new(0, 6, 0)))
+			c.push = Vector3.zero
+			Combat.splash(c, now)
+			continue
+		end
 		if c.kind == "bot" then
 			for _, prop in arena.props do
 				if prop.alive and prop.kind == "pillar" then

@@ -22,6 +22,7 @@ local Controls = require(script.Parent.Controls)
 local HUD = require(script.Parent.HUD)
 local Panels = require(script.Parent.Panels)
 local TesterPanel = require(script.Parent.TesterPanel)
+local Scenery = require(script.Parent.Scenery)
 
 local LocalPlayer = Players.LocalPlayer
 local playerGui = LocalPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
@@ -33,6 +34,7 @@ gui.IgnoreGuiInset = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = playerGui
 
+task.spawn(Scenery.start, function(_k: number) end)
 FX.start()
 HUD.init(gui)
 Panels.init(gui, RequestRemote)

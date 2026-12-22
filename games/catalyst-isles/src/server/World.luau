@@ -1,6 +1,7 @@
 --!strict
--- Builds every arena from code: tile floors with surface states, destructible pillars, oil
--- barrels, bank shrines, the Haven hub, terrain ocean and lighting. Engine primitives only.
+-- The server's half of the world: invisible colliders, tile states and tags. The client dresses
+-- everything it finds tagged here in porcelain, tile and chalk (see client/Scenery and client/Ground).
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
@@ -10,13 +11,13 @@ export type Tile = {
 	base: string,
 	revertAt: number,
 	source: string?,
-	fx: ParticleEmitter?,
 	i: number,
 	j: number,
 }
 export type Prop = {
 	part: BasePart,
 	kind: string, -- "pillar" | "barrel"
+	flavor: string, -- barrels: "oil" | "toxic" | "gale"
 	hp: number,
 	maxHp: number,
 	alive: boolean,
@@ -41,22 +42,6 @@ export type Arena = {
 
 local World = {}
 World.arenas = {} :: { [string]: Arena }
-
-local SURFACE_LOOK: { [string]: { material: Enum.Material, color: Color3, transparency: number, reflect: number } } = {
-	None = { material = Enum.Material.Slate, color = Color3.fromRGB(118, 112, 106), transparency = 0, reflect = 0 },
-	Water = { material = Enum.Material.Glass, color = Color3.fromRGB(45, 140, 225), transparency = 0.25, reflect = 0.1 },
-	Oil = {
-		material = Enum.Material.SmoothPlastic,
-		color = Color3.fromRGB(28, 22, 34),
-		transparency = 0,
-		reflect = 0.4,
-	},
-	Grass = { material = Enum.Material.Grass, color = Color3.fromRGB(86, 165, 72), transparency = 0, reflect = 0 },
-	Ice = { material = Enum.Material.Ice, color = Color3.fromRGB(175, 228, 255), transparency = 0, reflect = 0.2 },
-	Burning = { material = Enum.Material.Neon, color = Color3.fromRGB(255, 112, 32), transparency = 0, reflect = 0 },
-	Mud = { material = Enum.Material.Mud, color = Color3.fromRGB(104, 76, 50), transparency = 0, reflect = 0 },
-	Miasma = { material = Enum.Material.Neon, color = Color3.fromRGB(112, 196, 58), transparency = 0.15, reflect = 0 },
-}
 
 -- Seconds a reaction-made surface lasts before reverting to the tile's base.
 local SURFACE_SECONDS: { [string]: number } = {
@@ -83,28 +68,7 @@ end
 World.part = part
 
 function World.paintTile(tile: Tile)
-	local look = SURFACE_LOOK[tile.surface] or SURFACE_LOOK.None
-	tile.part.Material = look.material
-	tile.part.Color = look.color
-	tile.part.Transparency = look.transparency
-	tile.part.Reflectance = look.reflect
-	local wantFx = tile.surface == "Burning" or tile.surface == "Miasma"
-	if wantFx and not tile.fx then
-		local e = Instance.new("ParticleEmitter")
-		e.Rate = 6
-		e.Lifetime = NumberRange.new(0.6, 1.1)
-		e.Speed = NumberRange.new(4, 8)
-		e.SpreadAngle = Vector2.new(15, 15)
-		e.EmissionDirection = Enum.NormalId.Top
-		e.LightEmission = 0.8
-		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0) })
-		e.Parent = tile.part
-		tile.fx = e
-	end
-	if tile.fx then
-		tile.fx.Enabled = wantFx
-		tile.fx.Color = ColorSequence.new(look.color)
-	end
+	tile.part:SetAttribute("Surface", tile.surface)
 end
 
 function World.setSurface(tile: Tile, surface: string, now: number, source: string?)
@@ -144,15 +108,58 @@ function World.tilesInRadius(arena: Arena, pos: Vector3, radius: number): { Tile
 	return out
 end
 
+-- Clamps to the arena square, then to the nearest existing tile (the isle has coves bitten out of it).
 function World.inBounds(arena: Arena, pos: Vector3, margin: number): Vector3
 	local o = arena.origin
 	local h = arena.half - margin
-	return Vector3.new(math.clamp(pos.X, o.X - h, o.X + h), pos.Y, math.clamp(pos.Z, o.Z - h, o.Z + h))
+	local at = Vector3.new(math.clamp(pos.X, o.X - h, o.X + h), pos.Y, math.clamp(pos.Z, o.Z - h, o.Z + h))
+	if World.tileAt(arena, at) then
+		return at
+	end
+	local best, bestD = at, math.huge
+	local r = arena.tileSize / 2 - math.min(margin, 3)
+	for _, t in World.tilesInRadius(arena, at, 45) do
+		local c = t.part.Position
+		local q = Vector3.new(math.clamp(at.X, c.X - r, c.X + r), at.Y, math.clamp(at.Z, c.Z - r, c.Z + r))
+		local d = (q - at).Magnitude
+		if d < bestD then
+			best, bestD = q, d
+		end
+	end
+	return best
+end
+
+-- True while there is floor under the point.
+function World.grounded(arena: Arena, pos: Vector3): boolean
+	return World.tileAt(arena, pos) ~= nil
 end
 
 function World.randomPoint(arena: Arena, rng: Random, margin: number): Vector3
 	local h = arena.half - margin
-	return arena.origin + Vector3.new(rng:NextNumber(-h, h), 3, rng:NextNumber(-h, h))
+	local p = arena.origin
+	for _ = 1, 12 do
+		p = arena.origin + Vector3.new(rng:NextNumber(-h, h), 3, rng:NextNumber(-h, h))
+		if World.tileAt(arena, p) then
+			return p
+		end
+	end
+	return World.inBounds(arena, p, margin)
+end
+
+-- The battle isle's outline: a deep south-east cove by the landing, a bite in the north-west.
+local function missing(kind: string, i: number, j: number, n: number): boolean
+	if kind == "battle" then
+		return (i >= 12 and j <= 8)
+			or (i == 11 and j <= 3)
+			or (i <= 3 and j >= 14)
+			or (i <= 1 and j >= 12)
+			or (i >= 15 and j >= 15)
+			or (i <= 1 and j <= 2)
+	end
+	local e = if kind == "raid" then 3 else 2
+	local ci = math.min(i, n + 1 - i)
+	local cj = math.min(j, n + 1 - j)
+	return ci + cj <= e
 end
 
 local function baseSurface(kind: string, i: number, j: number, n: number, seed: number): string
@@ -172,37 +179,24 @@ local function baseSurface(kind: string, i: number, j: number, n: number, seed: 
 	return "None"
 end
 
-local function addProp(arena: Arena, kind: string, pos: Vector3)
-	local size = if kind == "pillar" then Vector3.new(5, 16, 5) else Vector3.new(4, 5, 4)
-	local cf = CFrame.new(pos + Vector3.new(0, size.Y / 2, 0))
-	local hp = if kind == "pillar" then 90 else 30
+local function addProp(arena: Arena, kind: string, pos: Vector3, flavor: string?)
+	local size = if kind == "pillar" then Vector3.new(5, 16, 5) else Vector3.new(4, 5.4, 4)
+	local hp = if kind == "pillar" then 90 else 24
 	local p = part({
-		Name = if kind == "pillar" then "Pillar" else "OilBarrel",
+		Name = if kind == "pillar" then "Pillar" else "Urn",
 		Size = size,
-		CFrame = cf,
-		Material = if kind == "pillar" then Enum.Material.Basalt else Enum.Material.Metal,
-		Color = if kind == "pillar" then Color3.fromRGB(96, 92, 104) else Color3.fromRGB(190, 40, 40),
-		Shape = if kind == "barrel" then Enum.PartType.Cylinder else Enum.PartType.Block,
+		CFrame = CFrame.new(pos + Vector3.new(0, size.Y / 2, 0)),
+		Transparency = 1,
 	})
-	if kind == "barrel" then
-		p.Size = Vector3.new(5, 4, 4)
-		p.CFrame = CFrame.new(pos + Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		local glow = part({
-			Name = "Band",
-			Size = Vector3.new(0.6, 4.2, 4.2),
-			CFrame = p.CFrame,
-			Material = Enum.Material.Neon,
-			Color = Color3.fromRGB(255, 200, 40),
-			Shape = Enum.PartType.Cylinder,
-			CanCollide = false,
-		})
-		glow.Parent = p
-	end
 	p:SetAttribute("PropKind", kind)
+	p:SetAttribute("Flavor", flavor or "oil")
+	p:SetAttribute("Alive", true)
 	p.Parent = arena.folder
+	CollectionService:AddTag(p, "Prop")
 	table.insert(arena.props, {
 		part = p,
 		kind = kind,
+		flavor = flavor or "oil",
 		hp = hp,
 		maxHp = hp,
 		alive = true,
@@ -212,46 +206,18 @@ local function addProp(arena: Arena, kind: string, pos: Vector3)
 	})
 end
 
-function World.restoreProp(arena: Arena, prop: Prop)
+function World.restoreProp(_arena: Arena, prop: Prop)
 	prop.alive = true
 	prop.hp = prop.maxHp
-	prop.part.Transparency = 0
 	prop.part.CanCollide = true
-	prop.part.CFrame = prop.cframe
-	for _, child in prop.part:GetChildren() do
-		if child:IsA("BasePart") then
-			child.Transparency = 0
-		end
-	end
-	prop.part.Parent = arena.folder
+	prop.part:SetAttribute("Alive", true)
 end
 
 function World.breakProp(prop: Prop, now: number)
 	prop.alive = false
-	prop.respawnAt = now + (if prop.kind == "pillar" then 25 else 18)
-	local cf = prop.part.CFrame
-	prop.part.Transparency = 1
+	prop.respawnAt = now + (if prop.kind == "pillar" then 25 else 14)
 	prop.part.CanCollide = false
-	for _, child in prop.part:GetChildren() do
-		if child:IsA("BasePart") then
-			child.Transparency = 1
-		end
-	end
-	for k = 1, 6 do
-		local chunk = part({
-			Anchored = false,
-			Size = Vector3.new(1.6, 1.6, 1.6),
-			CFrame = cf * CFrame.new(math.random(-2, 2), math.random(-3, 3), math.random(-2, 2)),
-			Material = prop.part.Material,
-			Color = prop.part.Color,
-			CanCollide = false,
-		})
-		chunk.AssemblyLinearVelocity = Vector3.new(math.random(-30, 30), 40 + k * 4, math.random(-30, 30))
-		chunk.Parent = Workspace
-		task.delay(1.6, function()
-			chunk:Destroy()
-		end)
-	end
+	prop.part:SetAttribute("Alive", false)
 end
 
 local ORIGINS: { [string]: (slot: number) -> Vector3 } = {
@@ -265,6 +231,33 @@ local ORIGINS: { [string]: (slot: number) -> Vector3 } = {
 		return Vector3.new(0, 0, 420 + slot * 210)
 	end,
 }
+
+-- Hand-placed: the Kettle Trio (toxic, oil, gale urns) waits by the cove, straight ahead of the landing.
+World.Kettle = Vector3.new(14, 0, -14)
+World.Landing = Vector3.new(-30, 4, -68)
+World.LandingLook = Vector3.new(0.64, 0, 0.77)
+local PILLARS = {
+	Vector3.new(-46, 0, -32),
+	Vector3.new(-18, 0, 18),
+	Vector3.new(-52, 0, 30),
+	Vector3.new(8, 0, 56),
+	Vector3.new(38, 0, 22),
+	Vector3.new(66, 0, 58),
+	Vector3.new(-6, 0, -52),
+}
+local URNS = {
+	{ at = Vector3.new(14, 0, -14), flavor = "toxic" },
+	{ at = Vector3.new(20.5, 0, -8), flavor = "gale" },
+	{ at = Vector3.new(8.5, 0, -7), flavor = "oil" },
+	{ at = Vector3.new(-40, 0, 6), flavor = "oil" },
+	{ at = Vector3.new(-34, 0, 10), flavor = "toxic" },
+	{ at = Vector3.new(24, 0, 44), flavor = "toxic" },
+	{ at = Vector3.new(30, 0, 50), flavor = "gale" },
+	{ at = Vector3.new(66, 0, 26), flavor = "oil" },
+	{ at = Vector3.new(-22, 0, 62), flavor = "gale" },
+	{ at = Vector3.new(-16, 0, 58), flavor = "oil" },
+}
+local SHRINES = { Vector3.new(-60, 0, -8), Vector3.new(52, 0, 44) }
 
 local SIZES: { [string]: number } = { battle = 16, ranked = 10, raid = 13 }
 
@@ -298,21 +291,26 @@ function World.arena(kind: string, slot: number): Arena
 	for i = 1, n do
 		arena.tiles[i] = {}
 		for j = 1, n do
+			if missing(kind, i, j, n) then
+				continue
+			end
 			local surface = baseSurface(kind, i, j, n, seed)
 			local p = part({
 				Name = "Tile",
 				Size = Vector3.new(tileSize, 4, tileSize),
 				Position = origin
 					+ Vector3.new((i - 0.5) * tileSize - arena.half, -2, (j - 0.5) * tileSize - arena.half),
+				Transparency = 1,
 			})
+			p:SetAttribute("Surface", surface)
 			p.Parent = folder
+			CollectionService:AddTag(p, "Tile")
 			local tile: Tile = {
 				part = p,
 				surface = surface,
 				base = surface,
 				revertAt = math.huge,
 				source = nil,
-				fx = nil,
 				i = i,
 				j = j,
 			}
@@ -320,30 +318,53 @@ function World.arena(kind: string, slot: number): Arena
 			arena.tiles[i][j] = tile
 		end
 	end
-	-- Rim walls so nobody walks off by accident (low, so knockback can still launch you).
-	for side = 1, 4 do
-		local horizontal = side <= 2
-		local sign = if side % 2 == 0 then 1 else -1
-		local wall = part({
-			Name = "Rim",
-			Size = if horizontal then Vector3.new(arena.half * 2 + 4, 3, 2) else Vector3.new(2, 3, arena.half * 2 + 4),
-			Position = origin + (if horizontal
-				then Vector3.new(0, 1.5, sign * (arena.half + 1))
-				else Vector3.new(sign * (arena.half + 1), 1.5, 0)),
-			Material = Enum.Material.Neon,
-			Color = if kind == "raid"
-				then Color3.fromRGB(120, 200, 255)
-				elseif kind == "ranked" then Color3.fromRGB(255, 196, 70)
-				else Color3.fromRGB(255, 120, 60),
-			Transparency = 0.35,
-		})
-		wall.Parent = folder
+	-- Balustrades along the edge, with gaps to be launched through. The coves stay open.
+	folder:SetAttribute("Kind", kind)
+	folder:SetAttribute("Origin", origin)
+	folder:SetAttribute("N", n)
+	local count = 0
+	for i = 1, n do
+		for j = 1, n do
+			if not arena.tiles[i][j] then
+				continue
+			end
+			for side = 1, 4 do
+				local di = if side == 1 then 1 elseif side == 2 then -1 else 0
+				local dj = if side == 3 then 1 elseif side == 4 then -1 else 0
+				local row = arena.tiles[i + di]
+				if row and row[j + dj] then
+					continue
+				end
+				count += 1
+				local cove = kind == "battle" and i >= 9 and j <= 10
+				local bridge = kind == "battle" and side == 4 and (i == 8 or i == 9)
+				if cove or bridge or count % 5 == 0 then
+					continue
+				end
+				local rail = part({
+					Name = "Rail",
+					Size = Vector3.new(tileSize, 3, 1),
+					CFrame = CFrame.new(
+						origin
+							+ Vector3.new(
+								(i - 0.5) * tileSize - arena.half + di * (tileSize / 2 - 0.6),
+								1.5,
+								(j - 0.5) * tileSize - arena.half + dj * (tileSize / 2 - 0.6)
+							)
+					) * CFrame.Angles(0, if di ~= 0 then math.pi / 2 else 0, 0),
+					Transparency = 1,
+				})
+				rail.Parent = folder
+				CollectionService:AddTag(rail, "Rail")
+			end
+		end
 	end
 	-- Spawns: a ring near the rim, and two team sides.
 	for k = 1, 10 do
 		local a = (k / 10) * math.pi * 2
 		local r = arena.half - 12
-		table.insert(arena.spawns, origin + Vector3.new(math.cos(a) * r, 4, math.sin(a) * r))
+		local at = origin + Vector3.new(math.cos(a) * r, 4, math.sin(a) * r)
+		table.insert(arena.spawns, World.inBounds(arena, at, 10))
 	end
 	for k = 1, 4 do
 		local x = (k - 2.5) * 10
@@ -352,66 +373,37 @@ function World.arena(kind: string, slot: number): Arena
 	end
 	-- Props.
 	local rng = Random.new(slot * 31 + #kind)
-	local propCount = if kind == "battle" then 8 else 4
-	for k = 1, propCount do
-		local a = (k / propCount) * math.pi * 2 + 0.3
-		local r = arena.half * (if k % 2 == 0 then 0.35 else 0.62)
-		addProp(arena, "pillar", origin + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
-	end
-	local barrelCount = if kind == "raid" then 4 else 6
-	for _ = 1, barrelCount do
-		local p = World.randomPoint(arena, rng, 14)
-		addProp(arena, "barrel", Vector3.new(p.X, origin.Y, p.Z))
-	end
 	if kind == "battle" then
-		for k = 1, 2 do
-			local x = if k == 1 then -arena.half * 0.55 else arena.half * 0.55
+		for _, at in PILLARS do
+			addProp(arena, "pillar", origin + at)
+		end
+		for _, u in URNS do
+			addProp(arena, "barrel", origin + u.at, u.flavor)
+		end
+		for _, at in SHRINES do
 			local shrine = part({
 				Name = "BankShrine",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(1, 10, 10),
-				CFrame = CFrame.new(origin + Vector3.new(x, 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-				Material = Enum.Material.Neon,
-				Color = Color3.fromRGB(80, 230, 255),
+				Size = Vector3.new(10, 1, 10),
+				Position = origin + at + Vector3.new(0, 0.5, 0),
+				Transparency = 1,
 				CanCollide = false,
 			})
-			local beamTop = part({
-				Name = "ShrineGlow",
-				Size = Vector3.new(1.2, 18, 1.2),
-				Position = origin + Vector3.new(x, 9, 0),
-				Material = Enum.Material.Neon,
-				Color = Color3.fromRGB(80, 230, 255),
-				Transparency = 0.5,
-				CanCollide = false,
-			})
-			beamTop.Parent = shrine
-			local bb = Instance.new("BillboardGui")
-			bb.Size = UDim2.fromOffset(200, 50)
-			bb.StudsOffsetWorldSpace = Vector3.new(0, 12, 0)
-			bb.AlwaysOnTop = true
-			bb.MaxDistance = 140
-			local label = Instance.new("TextLabel")
-			label.Size = UDim2.fromScale(1, 1)
-			label.BackgroundTransparency = 1
-			label.Text = "BANK SHRINE"
-			label.TextColor3 = Color3.fromRGB(180, 250, 255)
-			label.TextStrokeTransparency = 0.2
-			label.Font = Enum.Font.GothamBlack
-			label.TextScaled = true
-			label.Parent = bb
-			bb.Parent = beamTop
 			shrine.Parent = folder
+			CollectionService:AddTag(shrine, "Shrine")
 			table.insert(arena.shrines, shrine)
 		end
+	else
+		for k = 1, 4 do
+			local a = (k / 4) * math.pi * 2 + 0.3
+			local r = arena.half * (if k % 2 == 0 then 0.35 else 0.62)
+			addProp(arena, "pillar", origin + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+		end
+		local flavors = { "oil", "toxic", "gale" }
+		for k = 1, if kind == "raid" then 4 else 6 do
+			local p = World.randomPoint(arena, rng, 14)
+			addProp(arena, "barrel", Vector3.new(p.X, origin.Y, p.Z), flavors[(k - 1) % 3 + 1])
+		end
 	end
-	-- Terrain island under the arena.
-	local terrain = Workspace.Terrain
-	terrain:FillBlock(
-		CFrame.new(origin + Vector3.new(0, -9, 0)),
-		Vector3.new(arena.half * 2 + 24, 10, arena.half * 2 + 24),
-		Enum.Material.Sand
-	)
-	terrain:FillBall(origin + Vector3.new(0, -26, 0), arena.half * 1.05, Enum.Material.Rock)
 	World.arenas[key] = arena
 	return arena
 end
@@ -427,137 +419,62 @@ local function prompt(parent: BasePart, name: string, action: string)
 	pp.Parent = parent
 end
 
-local function label(parent: BasePart, text: string, color: Color3)
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(220, 46)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, parent.Size.Y / 2 + 3, 0)
-	bb.MaxDistance = 120
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Text = text
-	t.TextColor3 = color
-	t.TextStrokeTransparency = 0.2
-	t.Font = Enum.Font.GothamBlack
-	t.TextScaled = true
-	t.Parent = bb
-	bb.Parent = parent
-end
-
--- The Haven: hub plaza south of the Battlegrounds with merchant, forge, exchange and map.
+-- The Haven: harbour terrace south of the battle isle with merchant, forge, exchange and map.
 function World.buildHaven()
 	local folder = Instance.new("Folder")
 	folder.Name = "Haven"
 	folder.Parent = Workspace
 	local center = Vector3.new(0, 0, -128)
-	local plaza = part({
+	part({
 		Name = "Plaza",
 		Size = Vector3.new(90, 4, 46),
 		Position = center + Vector3.new(0, -2, 0),
-		Material = Enum.Material.Cobblestone,
-		Color = Color3.fromRGB(196, 176, 140),
+		Transparency = 1,
+		Parent = folder,
 	})
-	plaza.Parent = folder
-	local bridge = part({
+	part({
 		Name = "Bridge",
 		Size = Vector3.new(16, 2, 30),
 		Position = Vector3.new(0, -1, -95),
-		Material = Enum.Material.WoodPlanks,
-		Color = Color3.fromRGB(150, 104, 64),
+		Transparency = 1,
+		Parent = folder,
 	})
-	bridge.Parent = folder
 	local stations = {
-		{ name = "Merchant", action = "Browse", x = -32, color = Color3.fromRGB(255, 200, 80) },
-		{ name = "Relic Forge", action = "Infuse", x = -12, color = Color3.fromRGB(255, 120, 60) },
-		{ name = "Relic Exchange", action = "Trade", x = 12, color = Color3.fromRGB(120, 220, 255) },
-		{ name = "Archipelago", action = "Open map", x = 32, color = Color3.fromRGB(140, 255, 160) },
+		{ name = "Merchant", action = "Browse", x = -32 },
+		{ name = "Relic Forge", action = "Infuse", x = -12 },
+		{ name = "Relic Exchange", action = "Trade", x = 12 },
+		{ name = "Archipelago", action = "Open the chart", x = 32 },
 	}
 	for _, s in stations do
 		local stall = part({
 			Name = s.name,
-			Size = Vector3.new(10, 8, 8),
+			Size = Vector3.new(10, 8, 7),
 			Position = center + Vector3.new(s.x, 4, -12),
-			Material = Enum.Material.WoodPlanks,
-			Color = Color3.fromRGB(122, 86, 58),
+			Transparency = 1,
 		})
-		local roof = part({
-			Name = "Roof",
-			Size = Vector3.new(12, 1, 10),
-			Position = center + Vector3.new(s.x, 8.6, -12),
-			Material = Enum.Material.Neon,
-			Color = s.color,
-		})
-		roof.Parent = stall
-		label(stall, s.name, s.color)
 		prompt(stall, s.name, s.action)
 		stall.Parent = folder
+		CollectionService:AddTag(stall, "Stall")
 	end
-	Workspace.Terrain:FillBlock(CFrame.new(center + Vector3.new(0, -8, 0)), Vector3.new(100, 8, 56), Enum.Material.Sand)
 end
+
+World.SeaLevel = -30
 
 function World.buildEnvironment()
 	local terrain = Workspace.Terrain
-	terrain.WaterColor = Color3.fromRGB(30, 120, 170)
-	terrain.WaterWaveSize = 0.2
-	terrain.WaterTransparency = 0.5
-	terrain:FillBlock(CFrame.new(150, -10, 150), Vector3.new(1400, 8, 1400), Enum.Material.Water)
-	terrain:FillBlock(CFrame.new(150, -18, 150), Vector3.new(1400, 8, 1400), Enum.Material.Sand)
-	-- Decorative distant isles: the archipelago on the horizon.
-	local rng = Random.new(7)
-	for k = 1, 9 do
-		local a = k / 9 * math.pi * 2
-		local p = Vector3.new(math.cos(a) * 330, -10, math.sin(a) * 330 + 150)
-		terrain:FillBall(p, rng:NextNumber(18, 34), Enum.Material.Rock)
-		terrain:FillBall(p + Vector3.new(0, 10, 0), rng:NextNumber(10, 18), Enum.Material.Grass)
-	end
-	Lighting.ClockTime = 15.5
-	Lighting.Ambient = Color3.fromRGB(70, 70, 90)
-	Lighting.OutdoorAmbient = Color3.fromRGB(140, 140, 160)
-	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.3
-	atmosphere.Offset = 0.2
-	atmosphere.Color = Color3.fromRGB(200, 215, 235)
-	atmosphere.Decay = Color3.fromRGB(110, 130, 170)
-	atmosphere.Glare = 0.3
-	atmosphere.Haze = 1.2
-	atmosphere.Parent = Lighting
-	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.6
-	bloom.Size = 30
-	bloom.Threshold = 1.4
-	bloom.Parent = Lighting
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "Grade"
-	cc.Saturation = 0.15
-	cc.Contrast = 0.08
-	cc.Parent = Lighting
-	local sun = Instance.new("SunRaysEffect")
-	sun.Intensity = 0.06
-	sun.Parent = Lighting
-	local sky = Instance.new("Sky")
-	sky.SunAngularSize = 14
-	sky.Parent = Lighting
+	terrain.WaterColor = Color3.fromRGB(28, 168, 176)
+	terrain.WaterWaveSize = 0.16
+	terrain.WaterWaveSpeed = 9
+	terrain.WaterTransparency = 0.55
+	terrain.WaterReflectance = 0.35
+	terrain:FillBlock(CFrame.new(150, World.SeaLevel - 6, 150), Vector3.new(1800, 12, 1800), Enum.Material.Water)
+	Lighting.ClockTime = 9.6
+	Lighting.GeographicLatitude = 28
 end
 
--- Weather visuals for the hourly world boss.
+-- Weather for the hourly world boss. The client turns the attribute into sky, light and rain.
 function World.setWeather(weather: string?)
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	local cc = Lighting:FindFirstChild("Grade")
-	local looks: { [string]: { Color3 } } = {
-		Rain = { Color3.fromRGB(120, 140, 170), Color3.fromRGB(200, 215, 255) },
-		Heatwave = { Color3.fromRGB(255, 170, 110), Color3.fromRGB(255, 220, 190) },
-		Snow = { Color3.fromRGB(220, 235, 255), Color3.fromRGB(230, 245, 255) },
-		Smog = { Color3.fromRGB(150, 190, 100), Color3.fromRGB(220, 255, 200) },
-	}
-	local look = if weather then looks[weather] else nil
-	if atmosphere then
-		atmosphere.Color = if look then look[1] else Color3.fromRGB(200, 215, 235)
-		atmosphere.Density = if look then 0.45 else 0.3
-	end
-	if cc and cc:IsA("ColorCorrectionEffect") then
-		cc.TintColor = if look then look[2] else Color3.new(1, 1, 1)
-	end
-	Lighting.ClockTime = if weather == "Rain" or weather == "Smog" then 17.6 else 15.5
+	Workspace:SetAttribute("Weather", weather or "")
 end
 
 return World

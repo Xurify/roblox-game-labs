@@ -294,7 +294,7 @@ end
 function Combat.teleport(c: Combatant, pos: Vector3)
 	local m = c.model
 	if m then
-		m:PivotTo(CFrame.new(pos))
+		m:PivotTo(CFrame.lookAlong(pos, World.LandingLook))
 	end
 	c.velY = 0
 	c.push = Vector3.zero
@@ -718,24 +718,117 @@ function Combat.apply(
 	end
 end
 
-local function explodeBarrel(src: Combatant, arena: Arena, prop: World.Prop, now: number)
+-- Urns: porcelain jars of raw element. Fire (or a neighbour's blast) sets them off, and they set each
+-- other off in turn, so one cast can roll a coloured explosion along a whole row and off the cliff.
+type Fuse = { src: Combatant, arena: Arena, prop: World.Prop, at: number, chain: number }
+local fuses: { Fuse } = {}
+
+type UrnBlast = { name: string, color: { number }, damage: number, r: number, out: number, up: number, tier: number }
+local URN_BLASTS: { [string]: UrnBlast } = {
+	oil = { name = "Ember Burst", color = { 255, 122, 52 }, damage = 26, r = 13, out = 46, up = 52, tier = 2 },
+	toxic = { name = "Dragonfire", color = { 150, 232, 70 }, damage = 32, r = 16, out = 58, up = 60, tier = 3 },
+	gale = { name = "Cyclone Burst", color = { 190, 246, 226 }, damage = 18, r = 17, out = 86, up = 66, tier = 3 },
+}
+
+local function explodeBarrel(src: Combatant, arena: Arena, prop: World.Prop, now: number, chain: number?)
+	local n = chain or 1
+	local blast = URN_BLASTS[prop.flavor] or URN_BLASTS.oil
 	World.breakProp(prop, now)
 	local pos = prop.part.Position
-	for _, e in enemiesNear(src, pos, 12) do
-		Combat.damage(e, 28, src.id, now, 1)
-		Combat.impulse(e, Vector3.new(0, 55, 0))
+	-- A small lean away from the caster keeps the launch readable from where they stand.
+	local from = Combat.pos(src) or pos
+	local away = flat(pos - from)
+	away = if away.Magnitude > 1 then away.Unit else Vector3.zero
+	for _, e in enemiesNear(src, pos, blast.r) do
+		local at = Combat.pos(e) or pos
+		local off = flat(at - pos)
+		local dir = (if off.Magnitude > 0.5 then off.Unit else away) + away * 0.6
+		dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.xAxis
+		local scale = if e.kind == "player" then 0.6 else 1
+		Combat.damage(e, blast.damage * (1 + 0.15 * (n - 1)), src.id, now, 1)
+		Combat.impulse(e, (dir * blast.out + Vector3.new(0, blast.up, 0)) * scale)
 	end
-	setSurfaceAround(arena, pos, 10, "Burning", src.id, now)
+	if prop.flavor ~= "gale" then
+		setSurfaceAround(arena, pos, 9, "Burning", src.id, now)
+	end
 	Net.fx({
 		t = "react",
-		name = "Barrel Blast",
+		name = blast.name,
 		pos = pos,
-		color = { 255, 140, 40 },
-		r = 12,
+		color = blast.color,
+		r = blast.r,
 		kind = "Blast",
-		tier = 2,
+		tier = blast.tier,
 		by = src.id,
+		urn = prop.flavor,
+		chain = n,
 	})
+	for _, other in arena.props do
+		if other.alive and other.kind == "barrel" and (other.part.Position - pos).Magnitude <= 15 then
+			local waiting = false
+			for _, f in fuses do
+				waiting = waiting or f.prop == other
+			end
+			if not waiting then
+				table.insert(
+					fuses,
+					{ src = src, arena = arena, prop = other, at = now + 0.3 * #fuses + 0.3, chain = n + 1 }
+				)
+			end
+		end
+	end
+end
+
+local function burnFuses(now: number)
+	for i = #fuses, 1, -1 do
+		local f = fuses[i]
+		if now >= f.at then
+			table.remove(fuses, i)
+			if f.prop.alive then
+				explodeBarrel(f.src, f.arena, f.prop, now, f.chain)
+			end
+		end
+	end
+end
+
+-- Frost, wind, stone or poison only crack an urn open: it spills its element instead of exploding.
+local function spillUrn(src: Combatant, arena: Arena, prop: World.Prop, now: number)
+	World.breakProp(prop, now)
+	local pos = prop.part.Position
+	local floor = Vector3.new(pos.X, arena.origin.Y, pos.Z)
+	if prop.flavor == "toxic" then
+		Combat.spawnHazard("cloud", arena, floor, 10, "Toxic", src.id, CC.CloudSeconds + 4, now)
+	elseif prop.flavor == "gale" then
+		Combat.spawnHazard("tornado", arena, floor, 6, "Wind", src.id, 5, now)
+	else
+		setSurfaceAround(arena, pos, 9, "Oil", src.id, now)
+	end
+end
+
+-- The sea takes whoever is launched past the balustrade.
+function Combat.splash(c: Combatant, now: number)
+	local p = Combat.pos(c)
+	if not p then
+		return
+	end
+	Net.fx({ t = "splash", pos = Vector3.new(p.X, World.SeaLevel, p.Z), id = c.id })
+	if not c.alive then
+		return
+	end
+	local killer, last = nil :: string?, 0
+	for id, at in c.damagers do
+		if at > last then
+			killer, last = id, at
+		end
+	end
+	if c.kind == "player" then
+		c.hp = math.max(1, c.hp - 25)
+		c.shieldUntil = now + CC.SpawnShieldSeconds
+		Combat.teleport(c, Combat.hooks.spawnPoint(c))
+		Combat.refresh(c)
+	else
+		Combat.knockOut(c, killer, now)
+	end
 end
 
 local function hitProps(src: Combatant, element: string, damage: number, test: (Vector3) -> boolean, now: number)
@@ -747,24 +840,25 @@ local function hitProps(src: Combatant, element: string, damage: number, test: (
 		if prop.alive and test(prop.part.Position) then
 			if prop.kind == "barrel" and (element == "Fire" or element == "Storm") then
 				explodeBarrel(src, arena, prop, now)
+			elseif prop.kind == "barrel" then
+				prop.hp -= damage
+				if prop.hp <= 0 then
+					spillUrn(src, arena, prop, now)
+				end
 			else
 				prop.hp -= damage
 				if prop.hp <= 0 then
-					if prop.kind == "barrel" then
-						explodeBarrel(src, arena, prop, now)
-					else
-						World.breakProp(prop, now)
-						Net.fx({
-							t = "react",
-							name = "Shattered",
-							pos = prop.part.Position,
-							color = { 160, 150, 170 },
-							r = 6,
-							kind = "Blast",
-							tier = 1,
-							by = src.id,
-						})
-					end
+					World.breakProp(prop, now)
+					Net.fx({
+						t = "react",
+						name = "Shattered",
+						pos = prop.part.Position,
+						color = { 246, 241, 230 },
+						r = 6,
+						kind = "Blast",
+						tier = 1,
+						by = src.id,
+					})
 				end
 			end
 		end
@@ -1121,6 +1215,7 @@ local function hazardDamage(c: Combatant, tile: Tile, amount: number, now: numbe
 end
 
 function Combat.tick(now: number, dt: number)
+	burnFuses(now)
 	for _, c in Combat.all do
 		if not c.alive then
 			if now >= c.respawnAt and c.kind ~= "boss" then
@@ -1143,6 +1238,10 @@ function Combat.tick(now: number, dt: number)
 		end
 		local arena = c.arena
 		local p = Combat.pos(c)
+		if c.kind == "player" and p and p.Y < World.SeaLevel + 3 then
+			Combat.splash(c, now)
+			continue
+		end
 		if arena and p and now >= c.nextHazardTick then
 			c.nextHazardTick = now + 1
 			local tile = World.tileAt(arena, p)

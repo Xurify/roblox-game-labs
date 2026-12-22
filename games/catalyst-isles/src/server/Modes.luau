@@ -107,10 +107,13 @@ local function islandOf(player: Player): number
 	return if p then Progression.islandIndex(SimCfg, p.renown) else 1
 end
 
+-- Where rivals stand around the Kettle urns, with their backs to the cove.
+local KETTLE_SEATS = { Vector3.new(11.5, 2.6, -4), Vector3.new(12, 2.6, 4.5), Vector3.new(9.5, 2.6, 13) }
+
 -- New players enter at the Haven-side edge of the Battlegrounds, facing a rookie duelist.
 function Modes.entryPoint(): Vector3
 	local a = battle()
-	return a.origin + Vector3.new(rng:NextNumber(-10, 10), 5, -a.half + 10)
+	return a.origin + World.Landing + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-2, 2))
 end
 
 function Modes.havenPoint(): Vector3
@@ -175,7 +178,9 @@ end
 local function inBattle(pos: Vector3): boolean
 	local a = battle()
 	local d = pos - a.origin
-	return math.abs(d.X) <= a.half + 1 and math.abs(d.Z) <= a.half + 1 and d.Y > -20 and d.Y < 60
+	-- Falling into the sea still counts as the battle, so nobody banks by jumping.
+	local reach = a.half + (if d.Y < -2 then 16 else 1)
+	return math.abs(d.X) <= reach and math.abs(d.Z) <= reach and d.Y > -40 and d.Y < 60
 end
 
 local function zoneCheck(now: number)
@@ -255,7 +260,6 @@ local function fillBattle(now: number)
 	for _, c in humans do
 		local player = c.player
 		if player and rookieWanted(player) and not rookieFor[player] then
-			local p = Combat.pos(c) or Modes.entryPoint()
 			local rb = Bots.spawn({
 				name = "Rookie " .. Bots.nextName(),
 				arena = battle(),
@@ -267,16 +271,34 @@ local function fillBattle(now: number)
 				aggression = 0.3,
 				rookie = true,
 				focus = c.id,
-				pos = World.inBounds(battle(), p + Vector3.new(rng:NextNumber(-6, 6), 0, 22), 8),
+				pos = World.Kettle + KETTLE_SEATS[1],
 			}, now)
 			rb.damageScale = 0.5
+			rb.brain.poseUntil = now + 25
+			rb.brain.poseAt = World.Kettle
 			rookieFor[player] = rb
 			Net.notify(player, "A rookie duelist wants to spar! Cast at them.", "hint")
 		end
 	end
 	local alive = #ffaBots
 	if alive < want then
-		local bot = Bots.spawn({ arena = battle(), mode = "battle", team = 0, level = 1 }, now)
+		-- While someone is still looking for a first win, rivals gather around the Kettle Trio of urns.
+		local newcomer = false
+		for player in rookieFor do
+			newcomer = newcomer or player.Parent ~= nil
+		end
+		local seat = if newcomer then KETTLE_SEATS[alive + 2] else nil
+		local bot = Bots.spawn({
+			arena = battle(),
+			mode = "battle",
+			team = 0,
+			level = 1,
+			pos = if seat then World.Kettle + seat else nil,
+		}, now)
+		if seat then
+			bot.brain.poseUntil = now + 25
+			bot.brain.poseAt = World.Kettle
+		end
 		bot.brain.aggression = 0.55
 		table.insert(ffaBots, bot)
 	elseif alive > want then
