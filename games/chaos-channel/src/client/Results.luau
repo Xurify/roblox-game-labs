@@ -14,6 +14,7 @@ local Icons = require(script.Parent.Kit.Icons)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Motion = require(script.Parent.Kit.Motion)
 local P = require(script.Parent.Palette)
+local Replay = require(script.Parent.Replay)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
 local Show = require(script.Parent.Set.Show)
@@ -28,9 +29,9 @@ local player = Players.LocalPlayer
 
 local STAGE = V3(0, 3, -47)
 local STEPS = {
-	{ x = 0, h = 4.4, color = P.Mustard },
-	{ x = -7.4, h = 2.9, color = P.Orange },
-	{ x = 7.4, h = 1.8, color = P.Teal },
+	{ x = 0, h = 5, color = P.Mustard },
+	{ x = -7.4, h = 3.7, color = P.Orange },
+	{ x = 7.4, h = 2.8, color = P.Teal },
 }
 local gui: ScreenGui
 local running = false
@@ -87,13 +88,28 @@ local function plinths(folder: Instance)
 		sg.LightInfluence = 0
 		sg.Brightness = 1
 		sg.Parent = plate
-		label(sg, tostring(i), if i == 3 then 84 else 110, P.ChocolateDark, { font = Ui.Display })
+		label(sg, tostring(i), if i == 3 then 96 else 120, P.ChocolateDark, { font = Ui.Display })
 	end
 end
 
+local cancelled = false
 local function run(d: any, profile: any, nextLeft: () -> number)
 	running = true
+	cancelled = false
 	Hud.hide("results", true)
+	-- a contestant's own replay may still be rolling
+	while Replay.rolling() do
+		task.wait(0.1)
+	end
+	if Replay.ready() then
+		task.wait(0.35)
+		Replay.play()
+	end
+	if cancelled then
+		Hud.hide("results", false)
+		running = false
+		return
+	end
 	local won = d.placement == 1 and d.role ~= "director"
 	Fx.wipe(
 		if won then "YOU WON THE SHOW" else "THAT'S A WRAP",
@@ -110,14 +126,15 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 	table.clear(steps)
 	plinths(folder)
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = 46
+	cam.FieldOfView = 52
+	Show.hostAt(V3(-16.5, Show.stageY + 6.4, -50))
 	local t0 = os.clock()
 	type Star = { p: Cast.Puppet, at: CFrame, born: number, k: number }
 	local stars: { Star } = {}
 	local view = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
 		local eye = V3(math.sin(t * 0.22) * 4 - 1, 8.6, -17 - math.min(t, 6) * 0.55)
-		cam.CFrame = CFrame.lookAt(eye, V3(0, 7.2, -47))
+		cam.CFrame = CFrame.lookAt(eye, V3(0, 7.9, -47))
 		local now = os.clock()
 		for _, s in stars do
 			local u = math.clamp((now - s.born) / 0.42, 0, 1)
@@ -266,6 +283,7 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		end
 		cam.CameraType = Enum.CameraType.Custom
 		cam.FieldOfView = 70
+		Show.hostAt(nil)
 		Title.settle()
 		Hud.hide("results", false)
 		running = false
@@ -306,13 +324,11 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 			-- name card on the step's front edge
 			local b = Instance.new("BillboardGui")
 			b.Name = "PodiumName"
-			b.Size = off(210 * k.Scale, 44 * k.Scale)
-			b.StudsOffsetWorldSpace = V3(0, 7.6, 0)
-			b.AlwaysOnTop = true
+			b.Size = off((#e.name * 15 + 34) * k.Scale, 42 * k.Scale)
+			b.StudsOffsetWorldSpace = V3(0, 2.6, 0)
+			b.AlwaysOnTop = false
 			b.LightInfluence = 0
-			b.Adornee = steps[i] :: any
-			b.StudsOffsetWorldSpace = V3(0, s.h * 0.5 + 7.2, 0)
-			b.Parent = folder
+			b.Parent = p.limbs.Head
 			local mine = e.name == player.DisplayName or e.name == player.Name
 			local card: Frame = new("Frame", b, {
 				Size = UDim2.fromScale(1, 1),
@@ -376,6 +392,7 @@ function Results.show(d: any, nextLeft: () -> number)
 	task.spawn(run, d, latest, nextLeft)
 end
 function Results.close()
+	cancelled = true
 	local f = endNow
 	if f then
 		task.spawn(f)

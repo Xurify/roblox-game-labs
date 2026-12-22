@@ -399,6 +399,12 @@ local function eliminate(victim: Contestant, killer: Contestant?, cause: string)
 		sendInventory(killer)
 	end
 	local who = if killer then killer.name else cause
+	Net.broadcast("knockout", {
+		model = victim.model,
+		by = if killer and killer.id ~= victim.id then killer.model else nil,
+		name = victim.name,
+		who = who,
+	})
 	announceMatch(`{victim.name} was bonked off air by {who}`, "elim")
 	if victim.player then
 		victim.player:SetAttribute("Eliminated", true)
@@ -1136,9 +1142,14 @@ function Match.finish(reason: string)
 		c.placement = i
 	end
 
-	local podium: { { name: string, kills: number, outfit: string } } = {}
+	local podium: { { name: string, kills: number, outfit: string, mutation: string? } } = {}
 	for i = 1, math.min(3, #ranked) do
-		table.insert(podium, { name = ranked[i].name, kills = ranked[i].kills, outfit = ranked[i].outfit })
+		table.insert(podium, {
+			name = ranked[i].name,
+			kills = ranked[i].kills,
+			outfit = ranked[i].outfit,
+			mutation = ranked[i].mutation,
+		})
 	end
 
 	local otherHumans = math.max(0, matchHumans - 1)

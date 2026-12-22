@@ -290,7 +290,7 @@ local function buildHub()
 		s.Color = (spec[2] :: Color3):Lerp(P.Light, 0.45)
 		s.Range = 60
 		s.Angle = 46
-		s.Brightness = 5
+		s.Brightness = 3.4
 		s.Shadows = i == 2
 		s.Parent = lamp
 		lamp.Parent = root

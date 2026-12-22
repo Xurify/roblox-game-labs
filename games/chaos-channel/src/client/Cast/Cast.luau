@@ -724,6 +724,32 @@ function Cast.swing(model: Model)
 		p.swingAt = os.clock()
 	end
 end
+-- Everyone on the show right now, for the tape machine.
+function Cast.each(fn: (Model, Look, CFrame, number) -> ())
+	for model, person in people do
+		local root = model.PrimaryPart
+		local look = person.look
+		if look and root and not person.dead then
+			local on = person.block
+			if not on then
+				local plr = Players:GetPlayerFromCharacter(model)
+				on = plr ~= nil and plr:GetAttribute("InMatch") == true and plr:GetAttribute("IsDirector") ~= true
+			end
+			if on then
+				local v = root.AssemblyLinearVelocity * V3(1, 0, 1)
+				fn(model, look, root.CFrame, if person.block then person.speed else v.Magnitude)
+			end
+		end
+	end
+end
+-- A contestant at a given moment; `u` is how far through a mallet swing they are.
+function Cast.actor(t: number, speed: number, u: number): Pose
+	local pose = if speed > 1.5 then Cast.run(t, speed) else Cast.idle(t, 0)
+	if u > 0 and u < 1 then
+		whack(pose, u)
+	end
+	return pose
+end
 function Cast.lookOf(model: Model): Look?
 	local p = people[model]
 	return p and p.look

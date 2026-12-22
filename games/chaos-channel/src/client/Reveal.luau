@@ -138,18 +138,18 @@ local function play(d: any)
 	end)
 	local disc: Frame = new("Frame", fit, {
 		AnchorPoint = V2(0.5, 0.5),
-		Position = off(700, 600),
-		Size = off(400, 84),
-		BackgroundColor3 = P.Mustard,
-		Corner = 42,
+		Position = off(700, 634),
+		Size = off(660, 58),
+		BackgroundColor3 = P.dark(color, 0.6),
+		Corner = 29,
 		Stroke = { P.ChocolateDark, 5 },
 		ZIndex = 2,
 	})
 	new("Frame", disc, {
-		Position = off(0, -14),
+		Position = off(0, -12),
 		Size = scale(1, 1),
-		BackgroundColor3 = P.Tomato,
-		Corner = 42,
+		BackgroundColor3 = P.Cream,
+		Corner = 29,
 		Stroke = { P.ChocolateDark, 5 },
 	})
 	local who: Frame = new("Frame", fit, {
@@ -165,7 +165,7 @@ local function play(d: any)
 		fit,
 		string.upper(d.label),
 		if #d.label > 18 then 58 else 76,
-		{ size = off(1200, 96), pos = off(700, 680), anchor = V2(0.5, 0.5), z = 7 },
+		{ size = off(1200, 96), pos = off(700, 694), anchor = V2(0.5, 0.5), z = 7 },
 		{ P.ChocolateDark, color },
 		6
 	)

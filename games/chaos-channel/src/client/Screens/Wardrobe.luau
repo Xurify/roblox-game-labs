@@ -115,7 +115,7 @@ local Wardrobe: Kit.Channel = {
 		end
 
 		-- rail of outfits, unseen ones as silhouettes
-		local rail = Kit.scroll(host, UDim2.new(1, -266, 0, 346), off(266, -5), Vector2.new(129, 164), 10)
+		local rail = Kit.scroll(host, UDim2.new(1, -266, 0, 346), off(266, -5), Vector2.new(121, 158), 10)
 		local n = 0
 		for _, it in list do
 			n += 1

@@ -138,7 +138,7 @@ function Show.match(d: any)
 	elseif d.phase == "results" then
 		top = "THAT'S A WRAP"
 		big = tostring(math.ceil(d.timeLeft or 0))
-		bottom = "NEXT SHOW COMING UP"
+		bottom = ""
 	else
 		big = tostring(math.max(0, math.ceil(d.timeLeft or 0)))
 	end
@@ -338,6 +338,11 @@ local function step()
 		local kind = math.floor((now * 104 / 60 / 8 + (if d.k % 2 == 0 then 1 else 0)) % 4) + 1
 		Cast.pose(d.p, d.at, Cast.dance(now, kind))
 	end
+end
+
+-- Where the host floats; nil puts them back on their mark.
+function Show.hostAt(at: Vector3?)
+	host.at = at
 end
 
 function Show.build()

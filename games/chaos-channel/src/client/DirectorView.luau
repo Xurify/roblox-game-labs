@@ -41,6 +41,7 @@ local KEYS = { "1", "2", "3", "4", "5" }
 type Key = {
 	root: TextButton,
 	cap: Frame,
+	icon: GuiObject?,
 	glow: UIStroke,
 	shade: Frame,
 	cost: TextLabel,
@@ -89,28 +90,29 @@ local function mark(model: Model, root: BasePart)
 	rim.Parent = gui
 	local ring = Instance.new("CylinderHandleAdornment")
 	ring.Adornee = root
-	ring.Radius, ring.InnerRadius, ring.Height = 5.4, 4.3, 0.15
+	ring.Radius, ring.InnerRadius, ring.Height = 6, 4.4, 0.2
 	ring.CFrame = CFrame.new(0, -2.7, 0) * CFrame.Angles(math.pi / 2, 0, 0)
 	ring.Color3 = color
-	ring.AlwaysOnTop = true
+	ring.AlwaysOnTop = false
 	ring.ZIndex = 1
-	ring.Parent = gui
+	ring.Parent = root
 	local name = string.upper((model.Name:gsub("^Co%-Star ", "")))
 	local tag = Instance.new("BillboardGui")
-	tag.Adornee = root
 	tag.Size = UDim2.fromOffset(#name * 11 + 24, 26)
 	tag.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
-	tag.AlwaysOnTop = true
+	tag.AlwaysOnTop = false
 	tag.LightInfluence = 0
 	local pill: Frame =
 		new("Frame", tag, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = P.ChocolateDark, Corner = 7 })
 	new("Frame", pill, { Size = UDim2.new(0, 7, 1, 0), BackgroundColor3 = color, Corner = 3 })
 	label(pill, name, 16, P.Cream, { font = Ui.Display, pos = UDim2.fromOffset(7, 1), size = UDim2.new(1, -7, 1, 0) })
-	tag.Parent = gui
+	tag.Parent = root
 	marks[model] = { root = root, rim = rim, ring = ring, tag = tag }
 end
 
-local nextScan = 0
+local nextScan, nextCut = 0, 0
+local shotOf: Model? = nil
+local HUDDLE = 62
 local function follow(dt: number)
 	if os.clock() > nextScan then
 		nextScan = os.clock() + 0.25
@@ -124,21 +126,44 @@ local function follow(dt: number)
 			end
 		end
 	end
-	local lo: Vector3, hi: Vector3 = Vector3.new(1e6, 0, 1e6), Vector3.new(-1e6, 0, -1e6)
-	local n = 0
 	for model, m in marks do
-		if model:IsDescendantOf(Workspace) and m.root.Parent then
-			lo = lo:Min(m.root.Position) :: Vector3
-			hi = hi:Max(m.root.Position) :: Vector3
-			n += 1
-		else
+		if not model:IsDescendantOf(Workspace) or not m.root.Parent then
 			unmark(model)
 		end
 	end
+	-- cut to the busiest corner of the set, and stay on it until somewhere else is clearly busier
+	if os.clock() > nextCut then
+		nextCut = os.clock() + 2.5
+		local best, most = shotOf, -1
+		for model, m in marks do
+			local n = if model == shotOf then 1.5 else 0
+			for _, o in marks do
+				n += math.max(0, 1 - (o.root.Position - m.root.Position).Magnitude / HUDDLE)
+			end
+			if n > most then
+				best, most = model, n
+			end
+		end
+		shotOf = best
+	end
+	local star = shotOf and marks[shotOf]
 	local at, wide = center, 130
-	if n > 0 then
-		at = Vector3.new((lo.X + hi.X) / 2, center.Y, (lo.Z + hi.Z) / 2)
-		wide = math.clamp(math.max((hi.X - lo.X) * 0.62, (hi.Z - lo.Z) * 0.85) + 26, 60, 165)
+	if star then
+		local sum, n, far = Vector3.zero, 0, 0
+		for _, o in marks do
+			if (o.root.Position - star.root.Position).Magnitude < HUDDLE then
+				sum += o.root.Position
+				n += 1
+			end
+		end
+		local mid = sum / math.max(n, 1)
+		for _, o in marks do
+			if (o.root.Position - star.root.Position).Magnitude < HUDDLE then
+				far = math.max(far, (o.root.Position - mid).Magnitude)
+			end
+		end
+		at = Vector3.new(mid.X, center.Y, mid.Z)
+		wide = math.clamp(far * 1.25 + 26, 46, 80)
 	end
 	local k = math.min(1, dt * 0.9)
 	focus = focus:Lerp(at, k)
@@ -150,6 +175,21 @@ local function clearRig(hide: boolean)
 	for _, d in Workspace:GetDescendants() do
 		if d:IsA("BasePart") and (d.Name == "RigBacklot" or d.Name == "RigMarsh" or d.Name == "Cloud") then
 			d.LocalTransparencyModifier = if hide then 1 else 0
+		end
+	end
+end
+
+-- The props are built after boot, so the buttons get their pictures the first time the desk is used.
+local function dressKeys()
+	for id, k in keys do
+		local a = ART[id]
+		local art = if k.icon
+			then Hud.prop(k.cap, a[1], { yaw = a[2], pitch = a[3], roll = a[4], zoom = 1.12 })
+			else nil
+		if art and k.icon then
+			art.ZIndex = 3
+			k.icon:Destroy()
+			k.icon = nil
 		end
 	end
 end
@@ -256,15 +296,9 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 			ZIndex = 2,
 		})
 		local _ = halo
-		local a = ART[id]
-		local art = Hud.prop(cap, a[1], { yaw = a[2], pitch = a[3], roll = a[4], zoom = 1.12 })
-		if art then
-			art.ZIndex = 3
-		else
-			local icon = Icons.make(cap, Show.EVENT_ICON[id] or "circle-star", 56, P.Cream)
-			icon.Size = UDim2.fromScale(1, 1)
-			icon.ZIndex = 3
-		end
+		local icon = Icons.make(cap, Show.EVENT_ICON[id] or "circle-star", 56, P.Cream)
+		icon.Size = UDim2.fromScale(1, 1)
+		icon.ZIndex = 3
 		-- the shutter comes down when a button is used and rolls up as it cools
 		local shade: Frame = new("Frame", cap, {
 			Size = UDim2.fromScale(1, 0),
@@ -312,7 +346,7 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 		b.Activated:Connect(function()
 			fire(i)
 		end)
-		keys[id] = { root = b, cap = cap, glow = glow, shade = shade, cost = cost, chip = chip, span = 1 }
+		keys[id] = { root = b, cap = cap, icon = icon, glow = glow, shade = shade, cost = cost, chip = chip, span = 1 }
 	end
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not active then
@@ -373,6 +407,7 @@ function DirectorView.setActive(on: boolean, at: Vector3?)
 	end
 	local cam = Workspace.CurrentCamera
 	if on then
+		dressKeys()
 		startedAt = os.clock()
 		focus, spread = center, 130
 		if cam then

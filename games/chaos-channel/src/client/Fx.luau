@@ -41,6 +41,12 @@ local KIND = {
 } :: { [string]: { any } }
 
 -- ------------------------------------------------------------ announcer slab
+-- Nothing is announced over a replay: tickets and slabs wait for the programme to come back.
+local hushed = false
+function Fx.hush(on: boolean)
+	hushed = on
+	root.Visible = not on
+end
 local queue: { { text: string, kind: string } } = {}
 local talking = false
 local lastDisaster = 0
@@ -50,6 +56,9 @@ local function speak()
 	end
 	talking = true
 	while #queue > 0 do
+		while hushed do
+			task.wait(0.2)
+		end
 		local item = table.remove(queue, 1) :: any
 		local k = KIND[item.kind] or KIND.info
 		local slab: Frame = new("Frame", root, {
@@ -109,7 +118,16 @@ local function stack()
 		Motion.spring(s, { Position = UDim2.new(0, 20, 1, -(164 + (#stubs - i) * 56)) }, 4, 0.7)
 	end
 end
+local ticket
 function Fx.toast(text: string, kind: string?)
+	task.spawn(function()
+		while hushed do
+			task.wait(0.2)
+		end
+		ticket(text, kind)
+	end)
+end
+function ticket(text: string, kind: string?)
 	local k = KIND[kind or "info"] or KIND.info
 	local t: Frame = new("Frame", root, {
 		Name = "Ticket",

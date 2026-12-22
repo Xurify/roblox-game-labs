@@ -22,6 +22,7 @@ local Live = require(script.Parent.Live.Live)
 local Mood = require(script.Parent.Set.Mood)
 local Panels = require(script.Parent.Panels)
 local Prompts = require(script.Parent.Prompts)
+local Replay = require(script.Parent.Replay)
 local Results = require(script.Parent.Results)
 local Reveal = require(script.Parent.Reveal)
 local Screen = require(script.Parent.Kit.Screen)
@@ -52,6 +53,7 @@ Panels.init(send)
 Prompts.init(Panels.open)
 DirectorView.init(send)
 Results.init()
+Replay.init()
 Reveal.init(send)
 Coach.init()
 Tester.init(send)
@@ -167,6 +169,18 @@ local on: { [string]: (any) -> () } = {
 	end,
 	director = DirectorView.update,
 	directorEvent = Fx.disaster,
+	knockout = function(d)
+		Replay.knockout(d)
+		-- the player's own exit gets rolled back straight away, unless it ended the show
+		if d.model == player.Character then
+			task.delay(0.45, function()
+				if Replay.ready() and Hud.match().phase == "live" then
+					Replay.play()
+					Title.settle()
+				end
+			end)
+		end
+	end,
 	results = function(d)
 		Results.show(d, function(): number
 			return Hud.match().timeLeft or 0

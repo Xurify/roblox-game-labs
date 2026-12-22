@@ -295,6 +295,11 @@ function Motion.shake(amount: number)
 	trauma = math.clamp(trauma + amount, 0, 1)
 end
 
+-- Smooth start and stop, 0..1 in and out.
+function Motion.ease(u: number): number
+	return u * u * (3 - 2 * u)
+end
+
 -- Punches the field of view and lets it ease back. Positive widens, negative zooms in.
 function Motion.kickFov(degrees: number)
 	fovKick += degrees
