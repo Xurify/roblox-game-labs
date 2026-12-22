@@ -230,6 +230,8 @@ function Spark.step(dt: number)
 			f.l.Brightness = f.b * k * k
 		end
 	end
+	local cam = workspace.CurrentCamera
+	local eye = if cam then cam.CFrame.Position * v3(1, 0, 1) else Vector3.zero
 	for i = #rings, 1, -1 do
 		local r = rings[i]
 		r.t += dt
@@ -237,7 +239,10 @@ function Spark.step(dt: number)
 		local e = 1 - (1 - k) ^ 3
 		local w = (r.from + (r.to - r.from) * e) * 2
 		r.part.Size = v3(w, 0.35, w)
-		r.part.Transparency = r.a + (1 - r.a) * k * k
+		-- A wide band running past the lens must not flood the picture.
+		local gap = math.abs((v3(r.part.Position.X, 0, r.part.Position.Z) - eye).Magnitude - w / 2)
+		local thin = if w > 24 then 0.7 * math.clamp(1 - (gap - 8) / 12, 0, 1) else 0
+		r.part.Transparency = math.max(r.a + (1 - r.a) * k * k, thin)
 		if k >= 1 then
 			r.part:Destroy()
 			table.remove(rings, i)

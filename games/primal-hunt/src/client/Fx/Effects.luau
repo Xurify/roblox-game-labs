@@ -282,6 +282,13 @@ local function cocoon(ev: any)
 	glow.Range = 40
 	glow.Brightness = 0
 	glow.Parent = part
+	-- A cold edge so the dark lump reads against the dark trees.
+	local rim = Instance.new("Highlight")
+	rim.FillTransparency = 1
+	rim.OutlineColor = Look.Amber
+	rim.OutlineTransparency = 0.15
+	rim.DepthMode = Enum.HighlightDepthMode.Occluded
+	rim.Parent = part
 	pods[ev.id] = { part = part, stop = stop, scale = scale }
 	Sfx.play("cocoon", { at = pos, range = 300 } :: any)
 	local beat, struck, hushed = 0, 0, false
@@ -336,11 +343,11 @@ local GROWN: { [string]: string } = {
 
 -- The best seat in the house: eight ways round the beast, three distances, and the one that sees most of it.
 local function seat(pos: Vector3, dir: Vector3, far: number, tall: number): (number, Vector3)
-	local best, bestFar, bestDir = -1, far, dir
+	local best, bestFar, bestDir = -9, far, dir
 	for i, turn in { 24, -24, 60, -60, 100, -100, 145, 190 } do
 		local d = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(dir)
 		local across = d:Cross(v3(0, 1, 0))
-		for j, reach in { 1, 0.8, 0.62 } do
+		for j, reach in { 1, 0.86, 0.74 } do
 			local flat = pos + d * far * reach
 			local eye = v3(flat.X, math.max(Scene.ground(flat.X, flat.Z) + 5.5, pos.Y + 4), flat.Z)
 			if Cast.solid(eye, 3) then
@@ -364,14 +371,17 @@ local function seat(pos: Vector3, dir: Vector3, far: number, tall: number): (num
 				end
 			end
 			local score = seen - i * 0.08 - j * 0.3
+			local hats = 0
 			for _, t in Cast.tracks do -- nobody's hat in the lens
 				if t.kind == "hunter" then
 					local to = v3(t.pos.X - eye.X, 0, t.pos.Z - eye.Z)
 					if to.Magnitude < 13 and to:Dot(d) < 3 then
-						score -= 1.6
+						hats += 1.6
 					end
 				end
 			end
+			-- A hat is a smaller nuisance than a trunk across the whole picture.
+			score -= math.min(hats, 2.4)
 			if score > best then
 				best, bestFar, bestDir = score, far * reach, d
 			end
@@ -443,18 +453,38 @@ local function shatter(ev: any)
 			dir = v3(View.look.X, 0, View.look.Z).Unit
 		end
 		local tall = ({ 0, 9, 15 })[stage] or 9
-		local far, clearDir = seat(pos, dir, ({ 0, 27, 40 })[stage] or 27, tall)
+		local far, clearDir = seat(pos, dir, ({ 0, 30, 46 })[stage] or 30, tall)
 		dir = clearDir
 		local side = dir:Cross(v3(0, 1, 0))
 		View.subject = pos + v3(0, 5, 0)
+		local top, spot = tall, pos
 		State.emit("cinema", { on = true, stage = stage, id = ev.id, text = GROWN[tostring(ev.text)] })
 		View.film(
 			2.5,
 			function(k: number): CFrame
 				local e = 1 - (1 - k) ^ 2.4
-				local p2 = pos + dir * (far * (0.78 + e * 0.22)) + side * (1.5 - e * 3)
-				local eye = v3(p2.X, math.max(Scene.ground(p2.X, p2.Z) + 5.5, pos.Y + 4 + e * 1.5), p2.Z)
-				return CFrame.lookAt(eye, pos + v3(0, tall * (0.4 + e * 0.35), 0))
+				-- Whole beast in the picture, crown to claws, wherever it rears.
+				local rig, body = Cast.beast(ev.id)
+				if rig and body then
+					local head = rig.headCF.Position
+					if (head - pos).Magnitude < 45 then
+						top += (math.clamp(head.Y - pos.Y + 3, tall, tall * 2) - top) * 0.12
+						spot = spot:Lerp(v3((body.pos.X + head.X) / 2, pos.Y, (body.pos.Z + head.Z) / 2), 0.12)
+						View.subject = spot + v3(0, 5, 0)
+					end
+				end
+				local back = math.max(far * (0.8 + e * 0.2), top * 1.5 + 4)
+				local p2 = spot + dir * back + side * (1.5 - e * 3)
+				local low = math.max(Scene.ground(p2.X, p2.Z) + 4, pos.Y + 3.5)
+				local high = low
+				for step = 1, 5 do -- look over a rise in the ground that would hide its feet
+					local f = step / 6
+					local q = spot:Lerp(p2, f)
+					local base = spot.Y + 2.5
+					high = math.max(high, base + (Scene.ground(q.X, q.Z) + 1.5 - base) / f)
+				end
+				local eye = v3(p2.X, math.min(high, low + 9), p2.Z)
+				return CFrame.lookAt(eye, spot + v3(0, top * (0.42 + e * 0.1), 0))
 			end,
 			58,
 			0.7,
@@ -597,7 +627,9 @@ on("fx:dome", function(ev: any)
 			part.Size = full * math.max(0.02, k)
 			part.CFrame = CFrame.new(pos - v3(0, 1, 0)) * CFrame.Angles(0, time * 0.05, 0) * CFrame.new(offset * k)
 			local out = math.max(0, time - (span - 1.2)) / 1.2
-			part.Transparency = 0.35 + 0.15 * math.sin(time * 3) + out * 0.5
+			-- The bars sweep past the lens while it opens, so they stay thin until it stands.
+			local open = 0.4 * (1 - math.clamp((time - 0.3) / 0.4, 0, 1))
+			part.Transparency = 0.35 + 0.15 * math.sin(time * 3) + out * 0.5 + open
 		end, function()
 			part:Destroy()
 		end)
@@ -633,7 +665,7 @@ local function ward(ev: any)
 		local s = 8.4 * k + math.sin(time * 9) * 0.12
 		ball.Size = v3(s, s, s)
 		ball.CFrame = CFrame.new(t.pos + v3(0, 3, 0))
-		ball.Transparency = 0.1
+		ball.Transparency = if State.place == "results" then 1 else 0.1 -- nobody is shown inside it there
 	end, function()
 		ball:Destroy()
 	end)
@@ -857,7 +889,9 @@ on("claw", function(e: any)
 	Sfx.play("claw", { at = e.pos, range = 150, pitch = 1.15 - e.stage * 0.18 } :: any)
 end)
 on("footfall", function(e: any)
-	Sfx.play("footfall" .. e.stage, { at = e.pos, range = 60 + e.stage * 70 } :: any)
+	if e.front then -- one sound a stride is plenty
+		Sfx.play("footfall" .. e.stage, { at = e.pos, range = 60 + e.stage * 70 } :: any)
+	end
 	if e.stage > 1 then
 		rumble(e.pos, 0.08 + (e.stage - 1) * 0.1, 40 + e.stage * 30)
 	end
