@@ -214,7 +214,8 @@ local function backstage(): Folder
 end
 
 local model: any
-local function athlete(color: Color3?): Folder
+local fitting = false
+local function athlete(color: Color3?, dressed: boolean?): Folder
 	local stage = backstage()
 	if not model then
 		local f = Instance.new("Folder")
@@ -222,7 +223,9 @@ local function athlete(color: Color3?): Folder
 		f.Parent = stage
 		model = { folder = f, puppet = Athlete.statue(Athlete.dummy or "card", "A", color, f) }
 	end
-	Athlete.redress(model.puppet, "A", color)
+	if not dressed then
+		Athlete.redress(model.puppet, "A", color)
+	end
 	Athlete.stand(model.puppet, CFrame.new(0, -420, 0), 1 / 60, 0.6, {})
 	return model.folder
 end
@@ -319,12 +322,28 @@ function MenuArt.item(parent: Instance, it: any, spin: number?)
 		end)
 	elseif it.kind == "outfit" then
 		backdrop(parent, color:Lerp(Theme.paper, 0.3))
-		local view = Stage.show(parent, athlete(color), { yaw = 205, pitch = 6, zoom = 1.75 })
-		-- waist-up portrait
-		local cam = view.CurrentCamera
-		if cam then
-			cam.CFrame = cam.CFrame + V3(0, 1.1, 0)
-		end
+		-- one dummy tries on every kit, so the cards take turns
+		task.spawn(function()
+			local from = os.clock()
+			while fitting and os.clock() - from < 8 do
+				task.wait(0.03)
+			end
+			fitting = true
+			athlete(color)
+			while model.puppet.building and os.clock() - from < 10 do
+				task.wait(0.03)
+			end
+			local dummy = athlete(nil, true)
+			if parent.Parent then
+				local view = Stage.show(parent, dummy, { yaw = 205, pitch = 6, zoom = 1.75 })
+				-- waist-up portrait
+				local cam = view.CurrentCamera
+				if cam then
+					cam.CFrame = cam.CFrame + V3(0, 1.1, 0)
+				end
+			end
+			fitting = false
+		end)
 	elseif it.kind == "banner" then
 		backdrop(parent, Theme.violet)
 		local p, c1, c2 = MenuArt.bannerOf(it)

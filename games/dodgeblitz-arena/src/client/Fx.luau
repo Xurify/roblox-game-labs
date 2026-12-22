@@ -441,8 +441,8 @@ function ON.throw(d)
 	pace /= math.max(tonumber(d.duration) or 1, 0.1)
 	local tone = math.clamp(0.62 + pace / 190, 0.7, 1.7)
 	Sound.release()
-	if threat and (d.heated or rally >= 3) then
-		Sound.breath((tonumber(d.duration) or 0.6) + 0.1)
+	if (d.heated or rally >= 2) and (d.flight == "throw" or d.flight == "cannon") then
+		Sound.breath((tonumber(d.duration) or 0.6) + 0.1, if threat then 1 else 0.55)
 	end
 	ghosts[d.id] = {
 		id = d.id,

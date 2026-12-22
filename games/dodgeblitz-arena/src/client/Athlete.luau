@@ -723,6 +723,17 @@ rayParams.FilterType = Enum.RaycastFilterType.Exclude
 rayParams.RespectCanCollide = true
 
 local caged: { [string]: number } = {}
+-- Runs fn while the fighter stands upright at rest, so a portrait never catches a dive or a fall.
+function Athlete.still(p: Puppet, fn: () -> ())
+	local was, phase, hand, chest = p.springs, p.phase, p.hand, p.chest
+	p.springs = newSprings()
+	for _ = 1, 45 do
+		Athlete.stand(p, CFrame.new(p.lastPos), 1 / 30, 0.6)
+	end
+	fn()
+	p.springs, p.phase, p.hand, p.chest = was, phase, hand, chest
+end
+
 function Athlete.cage(id: string, seconds: number)
 	caged[id] = os.clock() + seconds
 end

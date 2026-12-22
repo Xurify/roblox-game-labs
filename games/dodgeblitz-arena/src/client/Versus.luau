@@ -29,15 +29,16 @@ function Versus.portrait(parent: Instance, id: string?, yaw: number?, tint: Colo
 	if not p or not p.parts.head then
 		return nil
 	end
-	local root = p.parts.torso or p.parts.head
-	local facing = select(2, root.CFrame:ToOrientation()) :: number
-	local view = Stage.show(parent, p.folder, {
-		yaw = 180 + math.deg(facing) + (yaw or 0),
-		pitch = 3,
-		zoom = 1.9,
-		ambient = Color3.fromRGB(150, 150, 170),
-		tint = tint,
-	})
+	local view: any = nil
+	Athlete.still(p, function()
+		view = Stage.show(parent, p.folder, {
+			yaw = 180 + (yaw or 0),
+			pitch = 3,
+			zoom = 1.9,
+			ambient = Color3.fromRGB(150, 150, 170),
+			tint = tint,
+		})
+	end)
 	local cam = view.CurrentCamera
 	if cam then
 		cam.CFrame += V3(0, 1.0 * (p.big or 1), 0)
@@ -146,6 +147,23 @@ local function spotlight(id: string, seconds: number)
 		Shadows = true,
 		Parent = lamp,
 	})
+	-- a soft light from the camera side, so a cap never hides the face
+	local fill = Theme.make("Part", {
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = V3(1, 1, 1),
+		Parent = workspace,
+	})
+	Theme.make("PointLight", {
+		Range = 15,
+		Brightness = 2.4,
+		Color = Color3.fromRGB(255, 226, 196),
+		Parent = fill,
+	})
+	table.insert(props, fill)
 	local dim = Theme.make("ColorCorrectionEffect", { Name = "WalkOut", Parent = Lighting })
 	Motion.tween(dim, 0.3, { Brightness = -0.1, Contrast = 0.12, Saturation = -0.12 })
 	table.insert(props, foot)
@@ -180,6 +198,7 @@ local function spotlight(id: string, seconds: number)
 		end
 		local ahead = look :: Vector3
 		local side = ahead:Cross(V3(0, 1, 0))
+		fill.CFrame = CFrame.new(at + ahead * 6.5 + side * 2.5 + V3(0, 2, 0))
 		local far = 17 - math.min(t, seconds) * 0.8
 		local eye = at + ahead * far + side * 3.6 + V3(0, -1.2, 0)
 		-- the athlete stands high in the frame, clear of the poster band

@@ -761,12 +761,17 @@ function Pages.trade(c: Ctx): number
 					end
 				end
 				local tone = MenuArt.rgb(m.color)
-				local card = K.card(c.body, {
+				K.card(c.body, {
 					x = x,
 					y = y,
 					w = COL,
 					h = CARD_H,
 					name = m.name,
+					tag = if owned > 0
+						then "x" .. owned
+						else K.comma(math.floor(Trade.value(Config, "rubber", m.id) * 0.95)),
+					tagColor = if owned > 0 then Theme.teal else Theme.gold,
+					tagIcon = if owned > 0 then nil else "star",
 					draw = function(art)
 						local f = Theme.make("Frame", {
 							Size = UDim2.fromScale(1, 1),
@@ -781,16 +786,6 @@ function Pages.trade(c: Ctx): number
 				}, function()
 					c.go("boxes")
 				end)
-				local tag = Theme.panel(card.button, Theme.brush(Theme.ink, 6), UO(112, 40), UO(COL - 110, CARD_H - 46))
-				tag.ZIndex = 7
-				Theme.text(
-					tag,
-					"big",
-					if owned > 0 then "x" .. owned else K.comma(math.floor(Trade.value(Config, "rubber", m.id) * 0.95)),
-					22,
-					if owned > 0 then Theme.gold else Theme.paper,
-					{ Size = UDim2.fromScale(1, 1), ZIndex = 8 }
-				)
 			end
 			return y0 + 62 + math.ceil(#Config.Mutations / 4) * (CARD_H + GAP + 6) + 20
 		end

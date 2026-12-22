@@ -127,7 +127,7 @@ function TesterPanel.init(_: PlayerGui)
 	})
 	tab.Activated:Connect(TesterPanel.toggle)
 
-	local s = Theme.panel(gui, Theme.poster(Theme.paper, 5), UDim2.fromOffset(430, 690), HIDE)
+	local s = Theme.panel(gui, Theme.poster(Theme.paper, 5), UDim2.fromOffset(430, 800), HIDE)
 	s.AnchorPoint = Vector2.new(0, 0.5)
 	s.Visible = false
 	Screen.autoScale(s, 0.55)

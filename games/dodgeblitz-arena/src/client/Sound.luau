@@ -512,10 +512,10 @@ function Sound.release()
 		Sfx.duck(0, 0.01, 0.3)
 	end
 end
--- A hot ball is on its way to you: the hall breathes in and stops.
-function Sound.breath(seconds: number)
+-- A hot ball is in the air: the hall breathes in and stops.
+function Sound.breath(seconds: number, vol: number?)
 	breathUntil = os.clock() + seconds
-	Sfx.play("inhale", { vol = 0.9 })
+	Sfx.play("inhale", { vol = vol or 0.9 })
 end
 
 -- Every frame. speed: fastest ball in the air (studs/s). heat: 0-1.

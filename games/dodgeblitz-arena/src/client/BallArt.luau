@@ -366,7 +366,9 @@ function BallArt.count(ball: Ball, n: number)
 		StudsOffsetWorldSpace = Vector3.new(0, 2.6 + ball.scale, 0),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
-		Parent = carrier,
+		Adornee = carrier,
+		ResetOnSpawn = false,
+		Parent = Players.LocalPlayer:FindFirstChild("PlayerGui"),
 	})
 	local hot = if n >= 5 then Theme.coral elseif n >= 3 then rgb(255, 128, 46) else Theme.gold
 	local num = Theme.text(gui, "big", tostring(n), math.min(50 + n * 5, 84), hot, { Size = UDim2.new(1, 0, 1, -22) })
@@ -393,6 +395,7 @@ function BallArt.count(ball: Ball, n: number)
 		Motion.tween(num, 0.2, { TextTransparency = 1 })
 		Motion.tween(word, 0.2, { TextTransparency = 1 })
 		task.wait(0.22)
+		gui:Destroy()
 		carrier:Destroy()
 	end)
 end
