@@ -853,6 +853,12 @@ local function step(dt: number)
 		else
 			setCoach({ "CLICK" }, "SWING IT")
 		end
+	elseif rig.model:GetAttribute("Melt") then
+		if limb then
+			setCoach({ "E" }, "GRAB AN ARM, QUICK")
+		else
+			setCoach({}, "NO GUNS LEFT. CORE IS GOING")
+		end
 	elseif rookie and not learned.move then
 		setCoach({ "W", "A", "S", "D" }, "WALK")
 	elseif rookie and not learned.shoot then
@@ -866,7 +872,7 @@ local function step(dt: number)
 		)
 	elseif rookie and limb and not learned.grab then
 		setCoach({ "E" }, "PICK UP THE ARM")
-	elseif rookie and limb == nil and not learned.grab and now - fightStart > 8 then
+	elseif rookie and limb == nil and not learned.grab and now - fightStart > 8 and (now - fightStart) % 20 < 12 then
 		setCoach({}, "SHOOT OFF ANOTHER ARM")
 	else
 		setCoach({}, "")

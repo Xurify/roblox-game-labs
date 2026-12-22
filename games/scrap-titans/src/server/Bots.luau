@@ -258,6 +258,7 @@ function Bots.step(now: number)
 					reaction = a.diff.reaction,
 					preferRange = a.diff.preferRange,
 					aggression = a.diff.aggression,
+					brave = a.diff.brave,
 				},
 				rng
 			)

@@ -9,6 +9,7 @@ export type Difficulty = {
 	damageMult: number,
 	preferRange: number,
 	aggression: number,
+	brave: boolean?, -- never backs off (rookie fights stay in your face)
 }
 
 local Matchmaking = {}
@@ -43,18 +44,19 @@ function Matchmaking.difficulty(tier: number, rookie: boolean, firstMatch: boole
 			return {
 				accuracy = 0.45,
 				reaction = 1,
-				damageMult = if firstMatch then 0.3 else 0.5,
-				preferRange = 75,
+				damageMult = if firstMatch then 0.4 else 0.55,
+				preferRange = 60,
 				aggression = 0.6,
+				brave = true,
 			}
 		end
 		return { accuracy = 0.72, reaction = 0.6, damageMult = 1, preferRange = 70, aggression = 0.7 }
 	end
 	if firstMatch then
-		return { accuracy = 0.22, reaction = 1.6, damageMult = 0.35, preferRange = 85, aggression = 0.35 }
+		return { accuracy = 0.25, reaction = 1.6, damageMult = 0.35, preferRange = 46, aggression = 0.6, brave = true }
 	end
 	if rookie then
-		return { accuracy = 0.42, reaction = 1.1, damageMult = 0.6, preferRange = 80, aggression = 0.5 }
+		return { accuracy = 0.42, reaction = 1.1, damageMult = 0.6, preferRange = 58, aggression = 0.6, brave = true }
 	end
 	local a = math.clamp(0.55 + 0.05 * tier, 0.55, 0.85)
 	return { accuracy = a, reaction = 0.7, damageMult = 1, preferRange = 75, aggression = 0.65 }

@@ -87,6 +87,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 	-- the stamp
 	local word = if p.kind == "raid"
 		then (if won then "TITAN DOWN" else "IT GOT AWAY")
+		elseif p.scoreBlue == p.scoreRed then "DEAD HEAT"
 		elseif won then "VICTORY"
 		else "SCRAPPED"
 	local stamp = Box.frame(card, {

@@ -82,7 +82,7 @@ local function spawnSpot(arena: World.Arena, team: number): CFrame
 	return best
 end
 
-local function spawnBotInMatch(match: Match, slot: BotSlot, now: number)
+local function spawnBotInMatch(match: Match, slot: BotSlot, now: number, spot: CFrame?)
 	local m = Mechs.spawn({
 		blocks = slot.bp.blocks,
 		name = slot.bp.name,
@@ -91,7 +91,7 @@ local function spawnBotInMatch(match: Match, slot: BotSlot, now: number)
 		zone = match.zone,
 		owner = nil,
 		isBot = true,
-		cf = spawnSpot(match.arena, slot.team),
+		cf = spot or spawnSpot(match.arena, slot.team),
 		damageMult = slot.diff.damageMult,
 		now = now,
 	})
@@ -289,8 +289,21 @@ function Matches.join(player: Player, now: number?): boolean
 	if mech then
 		mech.tag = { kind = "match", matchId = id }
 	end
+	-- A first fight opens on one machine standing in the road, then the rest drive in one by one.
+	local foes = 0
 	for _, slot in match.bots do
-		spawnBotInMatch(match, slot, t)
+		if firstMatch and slot.team == 2 then
+			foes += 1
+			if foes == 1 then
+				local from = if mech then mech.root.Position else arena.center
+				local pos = arena.center + Vector3.new((from.X - arena.center.X) * 0.4, 4, 26)
+				spawnBotInMatch(match, slot, t, CFrame.lookAt(pos, Vector3.new(from.X, 4, from.Z)))
+			else
+				slot.respawnAt = t + foes * 10 - 9
+			end
+		else
+			spawnBotInMatch(match, slot, t)
+		end
 	end
 	Session.sendMode(st, { tier = tier, team = 1 })
 	-- The cockpit coaches a first fight by itself.
@@ -317,7 +330,8 @@ function Matches.leave(player: Player)
 	end
 end
 
-function Matches.onDeath(victim: Mechs.Mech, killer: Mechs.Mech?, now: number)
+function Matches.onDeath(victim: Mechs.Mech, killedBy: Mechs.Mech?, now: number)
+	local killer = Mechs.credit(victim, killedBy)
 	local tag = victim.tag
 	if type(tag) ~= "table" or tag.kind ~= "match" then
 		return

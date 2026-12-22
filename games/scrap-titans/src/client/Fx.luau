@@ -992,6 +992,19 @@ function Fx.init()
 			local cam = eye()
 			for _, rig in Rig.All do
 				local hp = (rig.model:GetAttribute("Health") :: number?) or 1
+				if rig.model:GetAttribute("Melt") and rig.model.Parent and (rig.pos - cam).Magnitude < 200 then
+					glow(rig.pos + around(1.5), FIRE, 6, 18, 9)
+					bit("puff", rig.pos + V(0, 3, 0) + around(1.8), {
+						vel = V(0, 14, 0) + rig.vel * 0.4,
+						drag = 0.7,
+						size = 1.2,
+						to = 3.4,
+						c0 = EMBER,
+						c1 = SOOT,
+						life = 0.9,
+						fade = 0.3,
+					})
+				end
 				if not rig.still and rig.model.Parent and hp < 0.62 and (rig.pos - cam).Magnitude < 170 then
 					if math.random() < 0.95 - hp then
 						bit("puff", rig.pos + V(0, 3, 0) + around(1.4), {

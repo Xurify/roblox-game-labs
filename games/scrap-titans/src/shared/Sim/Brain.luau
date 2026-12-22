@@ -27,7 +27,7 @@ export type Memory = {
 	retreating: boolean,
 }
 
-export type Params = { reaction: number, preferRange: number, aggression: number }
+export type Params = { reaction: number, preferRange: number, aggression: number, brave: boolean? }
 
 export type Intent = { moveX: number, moveZ: number, aim: Vec?, fire: boolean, boost: boolean, state: string }
 
@@ -74,9 +74,9 @@ function Brain.decide(p: Perception, mem: Memory, params: Params, rng: () -> num
 
 	-- Retreat when badly hurt or disarmed; re-engage once the threat is far.
 	local disarmed = p.weapons == 0 or p.weapons < p.weaponsAtStart * 0.5
-	if p.health < 0.35 or disarmed then
+	if (p.health < 0.35 or disarmed) and not params.brave then
 		mem.retreating = true
-	elseif p.health > 0.6 then
+	elseif p.health > 0.6 or params.brave then
 		mem.retreating = false
 	end
 

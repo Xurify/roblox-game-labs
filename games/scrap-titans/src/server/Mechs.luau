@@ -54,6 +54,9 @@ export type Mech = {
 	flippedSince: number?,
 	spawnedAt: number,
 	lastAttacker: Mech?,
+	humanHit: Mech?,
+	humanHitAt: number,
+	meltAt: number?,
 	rayParams: RaycastParams,
 	tag: any,
 	initialPropulsion: number,
@@ -354,6 +357,9 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 		flippedSince = nil,
 		spawnedAt = spec.now,
 		lastAttacker = nil,
+		humanHit = nil,
+		humanHitAt = -100,
+		meltAt = nil,
 		rayParams = rp,
 		tag = nil,
 		initialPropulsion = graph.stats.propulsion,
@@ -600,6 +606,10 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 	end
 	if attacker then
 		m.lastAttacker = attacker
+		if attacker.owner then
+			m.humanHit = attacker
+			m.humanHitAt = os.clock()
+		end
 	end
 	local broke, detached = MechGraph.damage(m.graph, key, amount)
 	Mechs.onHit(attacker, m, amount, broke)
@@ -1025,12 +1035,38 @@ local function physics(m: Mech, now: number)
 	end
 end
 
+-- A machine with no guns and no club has a few seconds before its core goes. Nobody is left
+-- limping around a fight they can no longer change.
+local function meltdown(m: Mech, now: number)
+	local bare = m.initialWeapons > 0 and #m.graph.stats.weapons == 0 and m.model:GetAttribute("Club") == nil
+	if not bare or m.zone == "hub" then
+		if m.meltAt then
+			m.meltAt = nil
+			m.model:SetAttribute("Melt", nil)
+		end
+	elseif m.meltAt == nil then
+		m.meltAt = now + (if m.owner then 7 else 2.4)
+		m.model:SetAttribute("Melt", true)
+	elseif now >= m.meltAt then
+		Mechs.kill(m, m.lastAttacker)
+	end
+end
+
+-- Who gets the wreck: the last hit, or a human who hurt it in the last eight seconds.
+function Mechs.credit(m: Mech, killer: Mech?): Mech?
+	if (killer == nil or killer.owner == nil) and m.humanHit and os.clock() - m.humanHitAt < 8 then
+		return m.humanHit
+	end
+	return killer
+end
+
 function Mechs.step(now: number)
 	for _, m in Mechs.byId do
 		if m.alive and not m.isBoss and not m.isDummy then
 			physics(m, now)
 			if m.alive then
 				fireWeapons(m, now)
+				meltdown(m, now)
 			end
 		end
 	end
