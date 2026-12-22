@@ -1072,21 +1072,22 @@ function Scenery.levHead(): MeshPart?
 			local lip = abs(p.Y + 3.4 - math.max(0, (p.Z + 18) * 0.12))
 			return if p.Z < -8 and lip < 0.7 then C(30, 28, 60) else c
 		end)
+		local HORN = C(255, 240, 208)
 		for _, s in { -1, 1 } do
 			-- Brow ridge sweeping into a horn.
 			b:tube(
 				Mesh.curve({
 					V(s * 6, 4.6, -20),
 					V(s * 8.6, 7.4, -12),
-					V(s * 11, 10, -2),
-					V(s * 13.6, 14.6, 11),
-					V(s * 13, 18, 19),
+					V(s * 11, 9.4, -4),
+					V(s * 12.4, 11.6, 4),
+					V(s * 11.4, 14.6, 10),
 				}, 5),
 				function(t)
-					return 1.9 * (1 - t) ^ 0.8 + 0.15
+					return 1.6 * (1 - t) ^ 0.8 + 0.12
 				end,
 				8,
-				C(246, 218, 188)
+				HORN
 			)
 			-- Cheek frills.
 			for k = 0, 2 do
@@ -1106,6 +1107,10 @@ function Scenery.levHead(): MeshPart?
 			b:blob(V(2.2, 2.4, 2.2), 2, CFrame.new(s * 9.6, 1.6, -15.5), C(36, 22, 48))
 			b:blob(V(0.8, 0.8, 0.8), 1, CFrame.new(s * 10.5, 2.3, -15.9), C(255, 255, 255))
 		end
+		-- The horn grows out of the hide: indigo at the brow, ivory at the tip.
+		b:paint(function(p, c)
+			return if c == HORN then BACK:Lerp(HORN, smooth(-17, 3, p.Z) :: number) else c
+		end)
 		b:shade({ low = 0.86, high = 1.05, under = 0.1, grain = 0.04 })
 		return b:build({ smooth = 55, material = Enum.Material.SmoothPlastic, name = "LevHead" })
 	end)
