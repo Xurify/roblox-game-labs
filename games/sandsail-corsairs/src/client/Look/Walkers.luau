@@ -77,8 +77,12 @@ local FEMUR = 13
 local TIBIA = 25
 
 local function cosmetic(id: string): Color3
-	local item = (Config.Cosmetics :: any)[id]
-	local c = item and item.color
+	local c: any = nil
+	for _, item in Config.Cosmetics :: any do
+		if item.id == id then
+			c = item.color
+		end
+	end
 	if c then
 		return C(c[1] or 255, c[2] or 240, c[3] or 214)
 	end

@@ -182,7 +182,7 @@ function Hulls.hull(kind: string): () -> MeshPart?
 					b:vert(skinPoint(s, t, 0, side, 0), s.cap),
 					b:vert(V(side * ix, rail, z), s.cap),
 					b:vert(V(side * ix, rail - 0.1, z), s.wood:Lerp(K.plum, 0.25)),
-					b:vert(V(side * ix, 0.5, z), s.wood:Lerp(K.plum, 0.45)),
+					b:vert(V(side * ix, math.min(rail - 0.2, 0.5), z), s.wood:Lerp(K.plum, 0.45)),
 				}
 				if prev then
 					for _, k in { 1, 3 } do
@@ -220,6 +220,12 @@ function Hulls.hull(kind: string): () -> MeshPart?
 		end
 		-- deck planks
 		do
+			-- the floor climbs with the keel at the bow, so it never pokes out below
+			local function floorAt(t: number): (number, number, number)
+				local hw, rail, keel, z = station(s, t)
+				local y = math.max(0.58, keel + (rail - keel) * 0.42)
+				return hw * (if y > 0.6 then 0.86 else 1), y, z
+			end
 			local pw = 2
 			local n = math.ceil(s.w / pw)
 			local tones = { C(236, 194, 150), C(222, 176, 136), C(244, 204, 160), C(214, 166, 130) }
@@ -228,22 +234,22 @@ function Hulls.hull(kind: string): () -> MeshPart?
 				local prev: { number }? = nil
 				local tone = tones[(j * 7) % 4 + 1]
 				for i = 0, STEPS - 2 do
-					local hw, _, _, z = station(s, i / STEPS)
+					local hw, fy, z = floorAt(i / STEPS)
 					local lim = math.max(0, hw - 0.6)
 					if (i + j * 5) % 9 == 0 then
 						tone = tones[rng:NextInteger(1, 4)]
 						prev = nil
 						if i > 0 then
-							local hw0, _, _, zp = station(s, (i - 1) / STEPS)
+							local hw0, yp, zp = floorAt((i - 1) / STEPS)
 							local l0 = math.max(0, hw0 - 0.6)
 							prev = {
-								b:vert(V(math.clamp(x0, -l0, l0), 0.58, zp - 0.12), tone),
-								b:vert(V(math.clamp(x1, -l0, l0), 0.58, zp - 0.12), tone),
+								b:vert(V(math.clamp(x0, -l0, l0), yp, zp - 0.12), tone),
+								b:vert(V(math.clamp(x1, -l0, l0), yp, zp - 0.12), tone),
 							}
 						end
 					end
 					local a, e = math.clamp(x0, -lim, lim), math.clamp(x1, -lim, lim)
-					local cur = { b:vert(V(a, 0.58, z), tone), b:vert(V(e, 0.58, z), tone) }
+					local cur = { b:vert(V(a, fy, z), tone), b:vert(V(e, fy, z), tone) }
 					if prev and e - a > 0.02 then
 						b:quad(prev[1], prev[2], cur[2], cur[1])
 					end
@@ -253,8 +259,9 @@ function Hulls.hull(kind: string): () -> MeshPart?
 			-- dark underlay gives the plank gaps their ink
 			local prev: { number }? = nil
 			for i = 0, STEPS - 1 do
-				local hw, _, _, z = station(s, i / STEPS)
-				local cur = { b:vert(V(-hw + 0.5, 0.5, z), K.plumDeep), b:vert(V(hw - 0.5, 0.5, z), K.plumDeep) }
+				local hw, fy, z = floorAt(i / STEPS)
+				local hx = math.max(0, hw - 0.5)
+				local cur = { b:vert(V(-hx, fy - 0.08, z), K.plumDeep), b:vert(V(hx, fy - 0.08, z), K.plumDeep) }
 				if prev then
 					b:quad(prev[1], prev[2], cur[2], cur[1])
 				end
@@ -501,7 +508,7 @@ function Hulls.sail(w: number, h: number, cloth: Cloth, seed: number): () -> Mes
 			return V(x, y, z + off)
 		end
 		local patch: { [number]: Color3 } = {}
-		for _ = 1, 5 do
+		for _ = 1, 3 do
 			local gx, gy = rng:NextInteger(0, 6), rng:NextInteger(0, 3)
 			patch[gx * 10 + gy] = if rng:NextNumber() < 0.5 then cloth.c3 else cloth.c1:Lerp(K.plum, 0.25)
 		end

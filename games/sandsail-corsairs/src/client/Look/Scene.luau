@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Desert = require(script.Parent.Desert)
+local Life = require(script.Parent.Life)
 local Port = require(script.Parent.Port)
 local SkyDecor = require(script.Parent.SkyDecor)
 local Statue = require(script.Parent.Statue)
@@ -21,6 +22,9 @@ function Scene.start()
 	for name, job in Walkers.jobs() do
 		jobs[name] = job
 	end
+	for name, job in Life.jobs() do
+		jobs[name] = job
+	end
 	local clock = os.clock()
 	task.spawn(function()
 		SkyDecor.set("port")
@@ -31,6 +35,7 @@ function Scene.start()
 	local t = Mesh.all(jobs)
 	Port.start(t)
 	Walkers.start(t)
+	Life.start(t)
 	Scene.ready = true
 	print(string.format("[Scene] ready in %.1fs", os.clock() - clock))
 	local acc = 0
