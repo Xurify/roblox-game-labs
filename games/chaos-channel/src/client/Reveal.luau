@@ -166,8 +166,8 @@ local function play(d: any)
 		string.upper(d.label),
 		if #d.label > 18 then 58 else 76,
 		{ size = off(1200, 96), pos = off(700, 694), anchor = V2(0.5, 0.5), z = 7 },
-		{ P.ChocolateDark, color },
-		6
+		{ P.ChocolateDark, color, P.ChocolateDark },
+		5
 	)
 	Motion.enter(name.root, 0.4, 4, 0.45)
 	local function tag(text: string, x: number, w: number, bg: Color3, ink: Color3)
