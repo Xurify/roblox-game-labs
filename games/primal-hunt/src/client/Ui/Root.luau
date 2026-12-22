@@ -136,6 +136,8 @@ function Root.again(body: { [string]: any })
 	busy = false
 end
 
+local drawing = 0 -- which results screen is up, so an old timer never closes a new one
+
 function Root.start()
 	Art.want({ "stroke", "daub", "tile", "mouse", "scrap", "long" })
 	Cues.start()
@@ -202,9 +204,11 @@ function Root.start()
 		View.locked = false
 		View.menu = true
 		Results.show(msg)
+		drawing += 1
+		local mine = drawing
 		-- Wipe the glass just before the server walks everybody home.
 		task.delay(math.max(1, (msg.secondsLeft or 9) - 0.7), function()
-			if State.place == "results" then
+			if State.place == "results" and mine == drawing then
 				Root.home()
 			end
 		end)
