@@ -826,7 +826,7 @@ function Theme.elementInk(name: string): Color3
 					or name == "Ice"
 				then Theme.ElementInk.Frost
 				elseif name == "Grass" then C(66, 128, 62)
-				elseif name == "Oil" then C(70, 58, 78)
+				elseif name == "Oil" then C(138, 100, 24)
 				elseif name == "Burning" then Theme.ElementInk.Fire
 				elseif name == "Mud" then Theme.ElementInk.Stone
 				elseif name == "Miasma" then Theme.ElementInk.Toxic

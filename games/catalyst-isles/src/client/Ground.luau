@@ -90,14 +90,13 @@ local function build()
 			return b:build({ smooth = 60, material = S, reflectance = 0.1 })
 		end,
 		Oil = function()
-			-- Dark glass with a petrol sheen: colour runs in thin bands that follow the edge.
+			-- Olive oil, not tar: a thin gold film, brighter where it pools, with one pale gleam.
 			local b = film(4, 4, 0.1, 13)
 			b:paint(function(p)
 				local d = V3(p.X, 0, p.Z).Magnitude
 				local band = d * 1.5 + sin(p.X * 0.9 + p.Z * 0.5) * 1.3 + cos(p.Z * 1.2) * 0.7
-				local sheen = Color3.fromHSV((band * 0.17 + 0.8) % 1, 0.7, 0.95)
-				local k = 0.05 + 0.6 * math.max(0, sin(band * 1.9)) ^ 2
-				return C(22, 18, 32):Lerp(sheen, k)
+				local c = C(214, 170, 58):Lerp(C(236, 204, 104), math.clamp((d - 1.2) / 2.6, 0, 1))
+				return c:Lerp(C(255, 246, 200), 0.55 * math.max(0, sin(band * 0.9)) ^ 6)
 			end)
 			return b:build({ smooth = 60, material = S, reflectance = 0.1 })
 		end,
@@ -158,10 +157,13 @@ local function build()
 			return b:build({ smooth = 24, material = S, reflectance = 0.2 })
 		end,
 		Burning = function()
-			local b = pool(15, 3.9, 0.1, C(58, 30, 36), C(255, 122, 48))
-			b:paint(function(p, c)
+			-- A bed of live embers: brightest in the middle, thin dark seams, never a brown patch.
+			local b = pool(15, 3.9, 0.1, C(255, 122, 48), C(255, 176, 92))
+			b:paint(function(p)
+				local d = V3(p.X, 0, p.Z).Magnitude
 				local q = math.abs(sin(p.X * 1.1 + sin(p.Z * 1.3) * 1.4))
-				return if q < 0.16 and p.Magnitude < 3.6 then C(255, 150, 60) else c
+				local c = C(255, 196, 84):Lerp(C(246, 92, 40), math.clamp(d / 3.4, 0, 1))
+				return if q < 0.09 and d < 3.4 then c:Lerp(C(150, 40, 34), 0.7) else c
 			end)
 			return b:build({ smooth = 60, material = S })
 		end,
