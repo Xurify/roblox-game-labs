@@ -177,7 +177,8 @@ local function behindPlayer(): CFrame?
 end
 
 -- Flips the wall away in a diagonal wave, drifts past the orrery and settles behind the player. Yields.
-function Title.open()
+-- A slow device may lift it before the orrery stands: then the camera comes down from above the player instead.
+function Title.open(landmark: boolean)
 	local cam = Workspace.CurrentCamera
 	for i = 1, #letters do
 		if not letters[i].laid then
@@ -212,6 +213,10 @@ function Title.open()
 	local start = os.clock()
 	local SPAN = 3.1
 	local from = CFrame.lookAt(eye0, orrery + Vector3.new(0, -6, 0))
+	local home = if landmark then nil else behindPlayer()
+	if home then
+		from = home * CFrame.new(0, 9, 30)
+	end
 	cam.CFrame = from
 	cam.FieldOfView = 62
 	local step = RunService.RenderStepped:Connect(function()

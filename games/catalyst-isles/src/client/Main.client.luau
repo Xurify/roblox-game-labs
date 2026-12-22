@@ -253,7 +253,7 @@ Controls.start(CastRemote, DashRemote)
 Audio.start()
 RequestRemote:FireServer("sync", {})
 print(`[{Config.Title}] client ready {Config.Build}`)
-Title.open()
+Title.open(parts[1] >= 0.88)
 HUD.arrive()
 task.wait(0.8)
 for _, n in notes do
