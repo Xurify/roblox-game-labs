@@ -381,7 +381,7 @@ function Helm.start(fire: (string, any?) -> ())
 				wantPitch = -0.2
 				wantDist = dist - 4 + math.clamp(closeD - 90, 0, 60) * 0.12
 			end
-			local dying = fallen and fallen.Parent and now - fallenAt < 2.6
+			local dying = fallen and fallen.Parent and now - fallenAt < 3.6
 			if dying then
 				-- side on to the pair of them: the winner and the one folding up
 				local rel = (fallen :: BasePart).Position - shipPos
@@ -391,7 +391,7 @@ function Helm.start(fire: (string, any?) -> ())
 				wantPan, wantPitch, wantDist = 0, -0.2, 44 + math.min(rel.Magnitude, 220) * 0.52
 			end
 			if manual <= 0 then
-				offset += wrap(wantOffset - offset) * math.min(1, dt * 2.2)
+				offset += wrap(wantOffset - offset) * math.min(1, dt * (if dying then 3.4 else 2.2))
 				pitch += (wantPitch - pitch) * math.min(1, dt * 2)
 			end
 			pan += (wantPan - pan) * math.min(1, dt * 2)
@@ -406,9 +406,9 @@ function Helm.start(fire: (string, any?) -> ())
 			-- swing over to the falling walker, then ease home
 			local since = now - fallenAt
 			if dying and fallen then
-				f0 = f0:Lerp(shipPos:Lerp(fallen.Position, 0.52), 1 - math.exp(-dt * 5))
+				f0 = f0:Lerp(shipPos:Lerp(fallen.Position, 0.52), 1 - math.exp(-dt * 7))
 			else
-				f0 = f0:Lerp(shipPos, 1 - math.exp(-dt * math.clamp((since - 2.6) * 5 + 3, 3, 14)))
+				f0 = f0:Lerp(shipPos, 1 - math.exp(-dt * math.clamp((since - 3.6) * 4 + 2, 3, 14)))
 			end
 			focus = f0
 			local rot = CA(0, yaw, 0) * CA(pitch, 0, 0)
