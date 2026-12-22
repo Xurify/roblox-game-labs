@@ -160,6 +160,7 @@ end
 function UI.phase(s: any, first: boolean)
 	if s.phase == "Depot" then
 		Hud.hush()
+		UI.scenery.land.home()
 	end
 	if s.phase == "Travel" and s.leg and not first then
 		Sounds.whistle(true)

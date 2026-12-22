@@ -192,6 +192,44 @@ local function move(c: Chunk, x: number?)
 	end
 end
 
+-- the depot opens on a composed view: village lights behind the engine, forest around
+local FIRST = { "forest", "village", "forest", "hills", "forest", "cliffs", "forest", "lake", "hills" }
+local function opening()
+	for i = -AHEAD, AHEAD do
+		local c = take(FIRST[i + AHEAD + 1])
+		c.x = i * LENGTH + 16 -- keeps the telegraph pole behind the engine, off the title lettering
+		table.insert(line, c)
+	end
+end
+
+-- Back at the depot: whatever the last voyage left beside the train, a tunnel included, goes away.
+function Land.home()
+	if #line == 0 then
+		return
+	end
+	table.clear(moveParts)
+	table.clear(moveTo)
+	for _, c in line do
+		c.live = false
+		move(c, nil)
+	end
+	Workspace:BulkMoveTo(moveParts, moveTo, Enum.BulkMoveMode.FireCFrameChanged)
+	table.clear(line)
+	Land.tunnelQueued = 0
+	opening()
+	Land.step(0, 0, 0)
+end
+
+-- A platform must never stand inside a tunnel or its cliffs.
+function Land.tunnelNear(): boolean
+	for _, c in line do
+		if c.kind == "tunnel" and math.abs(c.x) < 3 * LENGTH then
+			return true
+		end
+	end
+	return false
+end
+
 function Land.build(templates: { [string]: MeshPart })
 	T = templates
 	for i, kind in
@@ -218,13 +256,7 @@ function Land.build(templates: { [string]: MeshPart })
 			task.wait()
 		end
 	end
-	-- the depot opens on a composed view: village lights behind the engine, forest around
-	local first = { "forest", "village", "forest", "hills", "forest", "cliffs", "forest", "lake", "hills" }
-	for i = -AHEAD, AHEAD do
-		local c = take(first[i + AHEAD + 1])
-		c.x = i * LENGTH + 16 -- keeps the telegraph pole behind the engine, off the title lettering
-		table.insert(line, c)
-	end
+	opening()
 	for i = -7, 7 do
 		place("track", CF(i * 60, 0, 0), track)
 	end

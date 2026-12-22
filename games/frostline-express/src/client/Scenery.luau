@@ -155,6 +155,9 @@ function Scenery.step(dt: number)
 	if platform and not wasPlatform then
 		Station.name(tostring(Workspace:GetAttribute("Station") or ""))
 		departAt = -1
+		if Land.tunnelNear() then
+			Land.home()
+		end
 	elseif wasPlatform and not platform then
 		departAt = clock
 		departOffset = 0
