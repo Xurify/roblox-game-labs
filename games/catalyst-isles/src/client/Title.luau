@@ -3,6 +3,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -207,12 +208,24 @@ function Title.open(landmark: boolean)
 		return Enum.ContextActionResult.Pass
 	end, false, 3000, Enum.UserInputType.MouseButton1)
 
+	-- The name slides aside as the wall lifts, so the orrery stands beside it instead of behind it.
+	local small = wordmark:FindFirstChildOfClass("UIScale")
+	local glide = TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	TweenService:Create(wordmark, glide, { Position = UDim2.fromScale(0.315, 0.44) }):Play()
+	if small then
+		TweenService:Create(small, glide, { Scale = small.Scale * 0.86 }):Play()
+	end
+
 	cam.CameraType = Enum.CameraType.Scriptable
 	local orrery = Scenery.OrreryAt
 	local eye0 = orrery + Vector3.new(-86, -26, -74)
 	local start = os.clock()
 	local SPAN = 3.1
 	local from = CFrame.lookAt(eye0, orrery + Vector3.new(0, -6, 0))
+	-- Turn left until the orrery stands three quarters across the screen, whatever its shape.
+	local view = cam.ViewportSize
+	local wide = math.tan(math.rad(31)) * view.X / math.max(1, view.Y)
+	from = CFrame.new(eye0) * CFrame.Angles(0, math.atan(0.54 * wide), 0) * from.Rotation
 	local home = if landmark then nil else behindPlayer()
 	if home then
 		from = home * CFrame.new(0, 9, 30)
