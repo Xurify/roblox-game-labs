@@ -1509,7 +1509,9 @@ function Panels.redraw(fresh: boolean?)
 	signature = sign()
 	table.clear(ticking)
 	for _, c in page:GetChildren() do
-		c:Destroy()
+		if c ~= bodyScale then
+			c:Destroy()
+		end
 	end
 	local ok, err = pcall(DRAW[current], page)
 	if not ok then
@@ -1557,16 +1559,18 @@ local function layout()
 	local top = if phone then 84 else 112
 	body.Position = px(50, top)
 	body.Size = UDim2.new(1, -86, 1, -top - (if phone then 18 else 40))
-	body.CanvasSize = px(0, H + 6)
 	-- On a narrow phone the page itself shrinks to the width that is left.
 	bodyScale.Scale = math.min(1, (size.X - 100) / W)
+	body.CanvasSize = px(0, (H + 6) * bodyScale.Scale)
 	body.ScrollingEnabled = phone
 	body.ScrollBarThickness = if phone then 8 else 0
 	for i, t in TABS do
 		local e = tabs[t.id]
-		local h = if phone then math.min(92, (size.Y - 20) / #TABS - 6) else 100
+		-- On a phone the first tab starts below Roblox's own round buttons.
+		local from = if phone then Screen.topbar().h / k + 4 else 30
+		local h = if phone then math.min(92, (size.Y - from - 4) / #TABS - 3) else 100
 		e.b.Size = px(112, h)
-		e.b:SetAttribute("Y", (if phone then 10 else 30) + (i - 1) * (h + (if phone then 6 else 9)))
+		e.b:SetAttribute("Y", from + (i - 1) * (h + (if phone then 3 else 9)))
 		e.label.Visible = h > 78
 		e.icon.Position = UDim2.new(0.5, 0, 0.5, if h > 78 then -14 else -2)
 	end
@@ -1757,7 +1761,9 @@ function Panels.close()
 			shade.Visible = false
 			blur.Enabled = false
 			for _, c in page:GetChildren() do
-				c:Destroy()
+				if c ~= bodyScale then
+					c:Destroy()
+				end
 			end
 			table.clear(ticking)
 			signature = ""
