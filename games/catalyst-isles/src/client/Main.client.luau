@@ -102,6 +102,7 @@ Panels.onVisible = function(on: boolean)
 	HUD.setVisible(not on)
 end
 FX.onReaction = HUD.reaction
+HUD.onGuide = FX.guide
 FX.onBank = function(at: Vector3)
 	local cam = Workspace.CurrentCamera
 	local p = cam:WorldToViewportPoint(at)

@@ -7,7 +7,9 @@ local Workspace = game:GetService("Workspace")
 
 local Art = require(script.Parent.Art)
 local Audio = require(script.Parent.Audio)
+local Blaze = require(script.Parent.Blaze)
 local Mages = require(script.Parent.Mages)
+local Icons = require(script.Parent.Kit.Icons)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Motion = require(script.Parent.Kit.Motion)
 local Paint = require(script.Parent.Kit.Paint)
@@ -20,10 +22,13 @@ local FX = {}
 -- Wired by Main: (name, colour, chain) for reactions this player caused, and world position of banked shards.
 FX.onReaction = function(_name: string, _color: Color3, _chain: number?) end
 FX.onBank = function(_at: Vector3) end
+FX.guide = function(_at: Vector3?) end
 
 local V3, V2 = Vector3.new, Vector2.new
 local rad, sin, cos, pi, clamp, rnd = math.rad, math.sin, math.cos, math.pi, math.clamp, math.random
 local WHITE = Color3.new(1, 1, 1)
+local HOT = Color3.fromRGB(255, 246, 206)
+local PLUM = Color3.fromRGB(96, 44, 108)
 
 local folder: Folder
 local T: { [string]: MeshPart } = {}
@@ -268,43 +273,40 @@ end
 
 -- One lump of painted cloud that swells, cools and shrinks away.
 local function puff(at: Vector3, move: Vector3, r: number, hot: Color3, cool: Color3, life: number, delay: number?)
-	local p = mesh("puff")
-	if not p then
-		return
-	end
-	local rot = CFrame.Angles(rnd() * 0.5, rnd() * 6, rnd() * 0.5)
 	-- Never let a cloud swallow the lens.
 	local cam = Workspace.CurrentCamera
 	if cam then
-		r = math.min(r, math.max(0.6, (cam.CFrame.Position - at).Magnitude * 0.2))
+		r = math.min(r, math.max(0.6, (cam.CFrame.Position - at).Magnitude * 0.24))
 	end
-	p.CFrame = HIDE
+	local s: Blaze.Sprite? = nil
+	life *= 1.35
 	run(life, function(k)
-		local grow = if k < 0.35 then outCubic(k / 0.35) else 1 - ((k - 0.35) / 0.65) ^ 2
-		p.Color = if k < 0.22 then WHITE:Lerp(hot, k / 0.22) else hot:Lerp(cool, (k - 0.22) / 0.78)
-		put(p, "puff", CFrame.new(at + move * outCubic(k)) * rot, math.max(0.02, r * grow))
+		local it = s or Blaze.cloud()
+		s = it
+		local grow = 0.3 + 0.7 * outCubic(math.min(1, k / 0.5))
+		local body = hot:Lerp(cool, clamp(k * 1.7 - 0.15, 0, 1))
+		Blaze.poseCloud(
+			it,
+			at + move * outCubic(k) + V3(0, k * r * 0.5, 0),
+			r * grow,
+			clamp(k * 1.15 - 0.15, 0, 0.99),
+			body,
+			hot:Lerp(HOT, 0.7 - k * 0.7),
+			clamp(1 - k * 2.2, 0, 1)
+		)
 	end, function()
-		give("puff", p)
+		if s then
+			Blaze.give(s)
+		end
 	end, delay)
 end
 
 local function flash(at: Vector3, color: Color3, r: number)
-	local p = take("ball", function()
-		local b = Instance.new("Part")
-		b.Shape = Enum.PartType.Ball
-		b.Material = Enum.Material.Neon
-		return b
-	end)
-	if not p then
-		return
-	end
-	p.Color = color:Lerp(WHITE, 0.55)
-	run(0.13, function(k)
-		p.Size = Vector3.one * r * 2 * (0.4 + 0.6 * outCubic(k))
-		p.CFrame = CFrame.new(at)
-		p.Transparency = 0.1 + 0.9 * k
+	local s = Blaze.burst()
+	run(0.2, function(k)
+		Blaze.poseBurst(s, at, r * (0.9 + 1.5 * outCubic(k)), HOT:Lerp(color, k), 1 - k * k)
 	end, function()
-		give("ball", p)
+		Blaze.give(s)
 	end)
 end
 
@@ -389,9 +391,9 @@ end
 
 -- The house explosion: a rolling head of coloured cloud over a painted star burst.
 local function boom(at: Vector3, color: Color3, r: number, tier: number)
-	local deep = color:Lerp(Art.Ink, 0.55)
+	local deep = color:Lerp(PLUM, 0.42)
 	local hot = color:Lerp(Color3.fromRGB(255, 214, 120), 0.35)
-	local n = 5 + tier * 2
+	local n = 6 + tier * 2
 	flash(at + V3(0, r * 0.2, 0), color, r * 0.55)
 	for i = 1, n do
 		local a = i / n * 2 * pi + rnd()
@@ -751,6 +753,9 @@ local KINDS: { [string]: (Vector3, Color3, number, number) -> () } = {
 KINDS.Shred = KINDS.Stun
 
 local function playReact(p: { [string]: any })
+	if p.urn then
+		FX.guide(nil)
+	end
 	local pos = p.pos
 	if typeof(pos) ~= "Vector3" then
 		return
@@ -1274,35 +1279,70 @@ local function stepLock(t: number)
 	end
 end
 
+-- A beacon over the one thing worth walking to: a flask bobbing above a turning rune.
+local guideAt: Vector3? = nil
+local guide: { root: Part, gui: BillboardGui, disc: ImageLabel, beam: Beam }? = nil
+function FX.guide(at: Vector3?)
+	guideAt = at
+	if not at or guide or not marks.rune then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Transparency = 1
+	setup(p)
+	local d = Instance.new("Decal")
+	d.Face = Enum.NormalId.Top
+	d.ColorMapContent = marks.rune
+	d.Color3 = Art.Element.Fire
+	d.Parent = p
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a1.Position = V3(0, 34, 0)
+	a0.Parent, a1.Parent = p, p
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a0, a1
+	beam.Width0, beam.Width1 = 7, 9
+	beam.FaceCamera = true
+	beam.LightInfluence = 0
+	beam.LightEmission = 0.4
+	beam.Color = ColorSequence.new(Color3.fromRGB(255, 176, 84), Color3.fromRGB(255, 226, 150))
+	beam.Transparency = NumberSequence.new(0.55, 1)
+	beam.Parent = p
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromOffset(104, 132)
+	g.LightInfluence = 0
+	g.AlwaysOnTop = true
+	g.Adornee = p
+	g.Parent = p
+	local disc = Theme.image(g, "disc", UDim2.fromOffset(84, 84), UDim2.new(0.5, 0, 0, 46), nil, Vector2.new(0.5, 0.5))
+	Theme.glyph(disc, "Fire", 54, UDim2.new(0.5, 0, 0.5, -2), Theme.elementInk("Fire"), Vector2.new(0.5, 0.5))
+	local arrow = Icons.make(g, "chevron-large-down", 40, Theme.Porcelain)
+	arrow.AnchorPoint = V2(0.5, 0)
+	arrow.Position = UDim2.new(0.5, 0, 0, 88)
+	guide = { root = p, gui = g, disc = disc, beam = beam }
+end
+local function stepGuide(t: number)
+	local g = guide
+	if not g then
+		return
+	end
+	local at = guideAt
+	g.gui.Enabled = at ~= nil
+	g.beam.Enabled = at ~= nil
+	if at then
+		local s = 11 + sin(t * 4) * 0.7
+		g.root.Size = V3(s, 0.05, s)
+		g.root.CFrame = CFrame.new(at.X, 0.2, at.Z) * CFrame.Angles(0, t * 0.7, 0)
+		g.gui.StudsOffsetWorldSpace = V3(0, 9.5 + math.abs(sin(t * 3.2)) * 1.1, 0)
+	else
+		g.root.CFrame = HIDE
+	end
+end
+
 -- Templates ---------------------------------------------------------------------------------------------
 
 local function buildMeshes()
 	local white = WHITE
 	local list: { [string]: () -> MeshPart? } = {
-		puff = function()
-			local b = Mesh.new()
-			-- A cauliflower head: the outside of a dozen overlapping balls, so the light rolls over it.
-			local lobes: { { c: Vector3, r: number } } = { { c = Vector3.zero, r = 0.7 } }
-			for i = 1, 13 do
-				local y = 1 - (i - 0.5) / 13 * 2
-				local a = i * 2.39996
-				local w = math.sqrt(1 - y * y)
-				table.insert(lobes, { c = V3(cos(a) * w, y, sin(a) * w) * 0.58, r = 0.36 + (i * 0.618 % 1) * 0.16 })
-			end
-			b:blob(V3(2, 1.9, 2), 3, nil, white, function(d)
-				local best = 0.6
-				for _, l in lobes do
-					local along = d:Dot(l.c)
-					local h = l.r * l.r - (l.c:Dot(l.c) - along * along)
-					if h > 0 then
-						best = math.max(best, along + math.sqrt(h))
-					end
-				end
-				return best
-			end)
-			b:shade({ low = 0.6, high = 1.12, under = 0.1, grain = 0, tint = Color3.fromRGB(60, 50, 110) })
-			return b:build({ smooth = 50, material = Enum.Material.SmoothPlastic })
-		end,
 		crystal = function()
 			local b = Mesh.new()
 			b:lathe({ V2(0.5, -0.3), V2(0.62, 1.6), V2(0.2, 2.8), V2(0, 3) }, 6, nil, white)
@@ -1458,6 +1498,7 @@ function FX.start()
 	folder.Name = "FX"
 	folder.Parent = Workspace
 	buildEmitters()
+	Blaze.build()
 	buildMeshes()
 	buildMarks()
 	buildNumbers()
@@ -1499,6 +1540,7 @@ function FX.start()
 			l.step(t, dt)
 		end
 		stepLock(t)
+		stepGuide(t)
 		local w, cam = weatherPart, Workspace.CurrentCamera
 		if w and cam then
 			w.CFrame = CFrame.new(cam.CFrame.Position + V3(0, 26, 0) + cam.CFrame.LookVector * 26)

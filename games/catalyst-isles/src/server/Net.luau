@@ -80,6 +80,11 @@ function Net.notify(player: Player, text: string, kind: string?, color: { number
 	Net.Notify:FireClient(player, { text = text, kind = kind or "toast", color = color, title = title, id = id })
 end
 
+-- The goal plate as a coach: flasks to throw in order, and a spot in the world to walk to.
+function Net.coach(player: Player, text: string, seconds: number, steps: { string }?, at: Vector3?)
+	Net.Notify:FireClient(player, { text = text, kind = "hint", seconds = seconds, steps = steps, at = at })
+end
+
 function Net.announce(text: string, color: { number }?)
 	Net.Notify:FireAllClients({ text = text, kind = "announce", color = color })
 end

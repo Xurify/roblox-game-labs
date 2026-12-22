@@ -802,7 +802,7 @@ local function setGoal(text: string, icon: string, steps: { string }?)
 			miniFlask(goalSteps, e, 50, UDim2.new(0, left - 20, 0.5, 0))
 			left += 40
 			if i < #steps then
-				local a = Icons.make(goalSteps, "chevron-right", 20, Theme.GoldInk)
+				local a = Icons.make(goalSteps, "chevron-large-right", 20, Theme.GoldInk)
 				a.AnchorPoint = Vector2.new(0, 0.5)
 				a.Position = UDim2.new(0, left - 22, 0.5, 0)
 				left += 18
@@ -818,7 +818,12 @@ local function setGoal(text: string, icon: string, steps: { string }?)
 	Motion.pop(goalPlate, 0.1)
 end
 -- Coach line: takes the goal plate over for a while. Steps are elements to throw, in order.
+HUD.onGuide = function(_at: Vector3?) end
 function HUD.hint(text: string, seconds: number?, steps: { string }?)
+	if text == "" then
+		hintUntil = 0
+		return
+	end
 	hintUntil = os.clock() + (seconds or 8)
 	setGoal(text, "cursor-stars", steps)
 end
@@ -867,6 +872,7 @@ function HUD.notify(p: { [string]: any })
 		Sfx.play("dull")
 	elseif kind == "hint" then
 		HUD.hint(text, tonumber(p.seconds) or 14, p.steps)
+		HUD.onGuide(if typeof(p.at) == "Vector3" then p.at else nil)
 	elseif kind == "reward" then
 		if string.find(text, "Knockout", 1, true) then
 			Sfx.play("reward")

@@ -1,0 +1,8 @@
+ok   format
+ok   lint
+ok   sourcemap
+ok   types
+ok   build
+ok   tests
+elapsed 5462ms (target < 5000ms)
+CHECK PASSED

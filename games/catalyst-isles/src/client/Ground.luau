@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Art = require(script.Parent.Art)
+local Blaze = require(script.Parent.Blaze)
 local Mesh = require(script.Parent.Kit.Mesh)
 
 local Ground = {}
@@ -16,7 +17,7 @@ local folder: Folder
 type Cover = {
 	surface: string,
 	parts: { MeshPart },
-	tongues: { { p: MeshPart, at: CFrame, seed: number, size: number } },
+	tongues: { { s: Blaze.Sprite, at: Vector3, seed: number, size: number } },
 	born: number,
 	spin: CFrame,
 	settled: boolean,
@@ -145,17 +146,6 @@ local function build()
 			end
 			return b:build({ smooth = 0, material = S })
 		end,
-		tongue = function()
-			local b = Mesh.new()
-			local path = Mesh.curve({ V3(0, 0, 0), V3(0.12, 0.8, 0), V3(-0.14, 1.6, 0.06), V3(0.2, 2.5, 0) }, 4)
-			b:tube(path, function(t)
-				return 0.55 * (1 - t) ^ 0.8 * (0.55 + 0.9 * sin(math.min(1, t * 2 + 0.35) * pi / 2)) + 0.01
-			end, 8, C(255, 118, 52))
-			b:paint(function(p)
-				return C(255, 214, 96):Lerp(C(244, 78, 58), math.clamp(p.Y / 2.3, 0, 1))
-			end)
-			return b:build({ smooth = 60, material = S })
-		end,
 	}
 	for k, v in Mesh.all(list) do
 		T[k] = v
@@ -183,7 +173,7 @@ local function clear(tile: BasePart)
 			p:Destroy()
 		end
 		for _, g in c.tongues do
-			g.p:Destroy()
+			Blaze.give(g.s)
 		end
 	end
 end
@@ -212,16 +202,29 @@ local function refresh(tile: BasePart)
 		settled = false,
 	}
 	if surface == "Burning" then
-		for i = 1, 6 do
-			local a = i / 6 * 2 * pi + rnd()
-			local q = 0.9 + rnd() * 2.5
+		for i = 0, 3 do
+			local a = i / 3 * 2 * pi + rnd()
+			local q = if i == 0 then 0.3 else 2 + rnd() * 0.9
 			table.insert(c.tongues, {
-				p = spawn("tongue"),
-				at = at * CFrame.new(cos(a) * q, 0, sin(a) * q),
+				s = Blaze.flame(),
+				at = at.Position + V3(cos(a) * q, 0, sin(a) * q),
 				seed = rnd() * 9,
-				size = 0.7 + rnd() * 0.6,
+				size = if i == 0 then 4.4 + rnd() * 1.4 else 2.2 + rnd() * 1.4,
 			})
 		end
+		local embers = Instance.new("ParticleEmitter")
+		embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		embers.Color = ColorSequence.new(C(255, 226, 120), C(255, 92, 40))
+		embers.Size = NumberSequence.new(0.32, 0)
+		embers.Lifetime = NumberRange.new(0.8, 1.7)
+		embers.Rate = 5
+		embers.Speed = NumberRange.new(3, 7)
+		embers.SpreadAngle = Vector2.new(24, 24)
+		embers.Acceleration = V3(1.5, 3, 0)
+		embers.LightEmission = 0.7
+		embers.LightInfluence = 0
+		embers.Brightness = 2
+		embers.Parent = p
 	end
 	put(p, surface, c.spin, 0.2, 0.2)
 	covers[tile] = c
@@ -259,15 +262,9 @@ function Ground.start()
 				put(c.parts[1], c.surface, c.spin, math.max(0.05, e), math.max(0.05, e))
 				c.settled = k >= 1
 			end
+			local grow = math.min(1, (t - c.born) / 0.3)
 			for _, g in c.tongues do
-				local f = 0.8 + sin(t * 11 + g.seed) * 0.2 + sin(t * 17 + g.seed * 2) * 0.14
-				put(
-					g.p,
-					"tongue",
-					g.at * CFrame.Angles(sin(t * 5 + g.seed) * 0.14, g.seed + t * 0.6, cos(t * 6 + g.seed) * 0.14),
-					g.size * (1.1 - f * 0.12),
-					g.size * f
-				)
+				Blaze.poseFlame(g.s, g.at, g.size * grow, t + g.seed)
 			end
 		end
 	end)

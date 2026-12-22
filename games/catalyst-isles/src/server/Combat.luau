@@ -89,6 +89,7 @@ export type Hooks = {
 	onHit: (c: Combatant, element: string, count: number) -> (),
 	onRespawn: (c: Combatant) -> (),
 	spawnPoint: (c: Combatant) -> Vector3,
+	onUrn: (Combatant, number) -> (),
 	onOrb: (c: Combatant, value: number) -> (),
 }
 
@@ -107,6 +108,7 @@ Combat.hooks = {
 		return Vector3.new(0, 6, 0)
 	end,
 	onOrb = function(_c: Combatant, _v: number) end,
+	onUrn = function(_s: Combatant, _chain: number) end,
 } :: Hooks
 
 local function flat(v: Vector3): Vector3
@@ -717,6 +719,7 @@ local function explodeBarrel(src: Combatant, arena: Arena, prop: World.Prop, now
 	local n = chain or 1
 	local blast = URN_BLASTS[prop.flavor] or URN_BLASTS.oil
 	World.breakProp(prop, now)
+	Combat.hooks.onUrn(src, n)
 	local pos = prop.part.Position
 	-- A small lean away from the caster keeps the launch readable from where they stand.
 	local from = Combat.pos(src) or pos
@@ -820,7 +823,9 @@ local function hitProps(src: Combatant, element: string, damage: number, test: (
 		return
 	end
 	for _, prop in arena.props do
-		if prop.alive and test(prop.part.Position) then
+		-- The Kettle Trio waits for a newcomer's hand: rivals cannot spoil it.
+		local kept = src.kind ~= "player" and now < World.kettleKept and prop.kettle
+		if prop.alive and not kept and test(prop.part.Position) then
 			if prop.kind == "barrel" and (element == "Fire" or element == "Storm") then
 				explodeBarrel(src, arena, prop, now)
 			elseif prop.kind == "barrel" then

@@ -234,7 +234,59 @@ local function rookieWanted(player: Player): boolean
 	return p ~= nil and p.kills == 0
 end
 
+-- The first lesson: burn the green urn (three rivals fly off the cliff), then freeze and burn someone.
+local LESSON_SECONDS = 150
+type Lesson = { step: number, untilT: number }
+local lessons: { [Player]: Lesson } = {}
+local function teach(player: Player, now: number)
+	if lessons[player] then
+		return
+	end
+	lessons[player] = { step = 1, untilT = now + LESSON_SECONDS }
+	Bots.sheltered[player] = true
+	World.kettleKept = now + LESSON_SECONDS
+	Net.coach(player, "Burn the green urn", LESSON_SECONDS, { "Fire" }, World.Kettle)
+end
+local function endLesson(player: Player)
+	local l = lessons[player]
+	if l and l.step < 3 then
+		l.step = 3
+		Bots.sheltered[player] = nil
+		Net.coach(player, "", 0)
+	end
+end
+function Modes.onUrn(c: Combatant, _chain: number)
+	local player = c.player
+	local l = if player then lessons[player] else nil
+	if player and l and l.step == 1 then
+		l.step = 2
+		World.kettleKept = 0
+		task.delay(3.2, function()
+			if l.step == 2 and player.Parent then
+				Net.coach(player, "Freeze a rival, then burn them", 90, { "Frost", "Fire" })
+			end
+		end)
+	end
+end
+function Modes.onReaction(contributors: { string }, r: { incoming: string })
+	for _, id in contributors do
+		local c = Combat.all[id]
+		local player = if c then c.player else nil
+		if player and lessons[player] and r.incoming ~= "" then
+			endLesson(player)
+		end
+	end
+end
+
 local function fillBattle(now: number)
+	for player, l in lessons do
+		if not player.Parent then
+			lessons[player] = nil
+			Bots.sheltered[player] = nil
+		elseif l.step < 3 and now > l.untilT then
+			endLesson(player)
+		end
+	end
 	for i = #ffaBots, 1, -1 do
 		if not Combat.all[ffaBots[i].id] then
 			table.remove(ffaBots, i)
@@ -274,10 +326,10 @@ local function fillBattle(now: number)
 				pos = World.Kettle + KETTLE_SEATS[1],
 			}, now)
 			rb.damageScale = 0.5
-			rb.brain.poseUntil = now + 25
+			rb.brain.poseUntil = now + LESSON_SECONDS
 			rb.brain.poseAt = World.Kettle
 			rookieFor[player] = rb
-			Net.notify(player, "A rookie duelist wants to spar! Cast at them.", "hint")
+			teach(player, now)
 		end
 	end
 	local alive = #ffaBots
@@ -296,7 +348,7 @@ local function fillBattle(now: number)
 			pos = if seat then World.Kettle + seat else nil,
 		}, now)
 		if seat then
-			bot.brain.poseUntil = now + 25
+			bot.brain.poseUntil = now + LESSON_SECONDS
 			bot.brain.poseAt = World.Kettle
 		end
 		bot.brain.aggression = 0.55

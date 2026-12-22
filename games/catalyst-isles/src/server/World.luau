@@ -24,6 +24,7 @@ export type Prop = {
 	respawnAt: number,
 	cframe: CFrame,
 	size: Vector3,
+	kettle: boolean, -- one of the three urns by the landing
 }
 export type Arena = {
 	kind: string,
@@ -203,6 +204,7 @@ local function addProp(arena: Arena, kind: string, pos: Vector3, flavor: string?
 		respawnAt = 0,
 		cframe = p.CFrame,
 		size = p.Size,
+		kettle = kind == "barrel" and arena.kind == "battle" and (pos - arena.origin - World.Kettle).Magnitude < 14,
 	})
 end
 
@@ -234,6 +236,7 @@ local ORIGINS: { [string]: (slot: number) -> Vector3 } = {
 
 -- Hand-placed: the Kettle Trio (toxic, oil, gale urns) waits by the cove, straight ahead of the landing.
 World.Kettle = Vector3.new(14, 0, -14)
+World.kettleKept = 0 -- until then only players can set the Kettle Trio off
 World.Landing = Vector3.new(-30, 4, -68)
 World.LandingLook = Vector3.new(0.64, 0, 0.77)
 local PILLARS = {

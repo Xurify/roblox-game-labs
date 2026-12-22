@@ -53,6 +53,7 @@ export type SpawnOptions = {
 
 local Bots = {}
 Bots.dangers = {} :: { { arena: Arena, pos: Vector3, radius: number, untilT: number } }
+Bots.sheltered = {} :: { [Player]: boolean } -- newcomers in their first lesson
 Bots.folder = nil :: Folder?
 
 local rng = Random.new(7)
@@ -232,7 +233,10 @@ local function pickTarget(c: Combatant, p: Vector3, b: Brain): Combatant?
 	local best, bestScore = nil :: Combatant?, math.huge
 	for _, e in Combat.enemiesOf(c) do
 		local ep = Combat.pos(e)
-		if ep then
+		-- Rivals sparring over the urns are left alone, and so is anyone still learning the first trick.
+		local eb = e.brain :: Brain?
+		local spared = (eb and eb.poseAt ~= nil) or (e.player and Bots.sheltered[e.player])
+		if ep and not spared then
 			local d = flat(ep - p).Magnitude
 			if d <= Config.Bots.AggroRange or e.kind == "boss" then
 				local score = d

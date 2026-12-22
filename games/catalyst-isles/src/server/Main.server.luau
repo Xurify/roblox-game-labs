@@ -27,6 +27,7 @@ Combat.hooks.onKO = function(victim, killerId, assists, now)
 end
 Combat.hooks.onReaction = function(sourceId, contributors, cross, reaction, now)
 	Economy.onReaction(sourceId, contributors, cross, reaction, now)
+	Modes.onReaction(contributors, reaction)
 end
 Combat.hooks.onHit = function(c, element, count)
 	Economy.onHit(c, element, count)
@@ -45,6 +46,9 @@ Combat.hooks.onOrb = function(c: Combat.Combatant, value: number)
 	if player then
 		Net.notify(player, `+{value} shards picked up (unbanked)`, "reward")
 	end
+end
+Combat.hooks.onUrn = function(c, chain)
+	Modes.onUrn(c, chain)
 end
 Economy.extra = Modes.extra
 

@@ -610,28 +610,29 @@ local function nameplate(model: Model, root: BasePart, scale: number): Plate
 	local g = Instance.new("BillboardGui")
 	g.Name = "Plate"
 	g.Adornee = root
-	g.Size = UDim2.fromOffset(130, 46)
-	g.StudsOffsetWorldSpace = V3(0, 4.6 * scale, 0)
+	g.StudsOffsetWorldSpace = V3(0, 4.8 * scale, 0)
 	g.LightInfluence = 0
 	g.MaxDistance = 130
 	g.ResetOnSpawn = false
 	g.Enabled = false
 	g.Parent = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local set = Theme.bar(g, UDim2.new(1, -34, 0, 15), UDim2.new(0, 34, 0.5, 4), Theme.Pink)
+	local name = tostring(model:GetAttribute("DisplayName") or "")
+	g.Size = UDim2.fromOffset(200, 60)
+	local card = Theme.plate(g, "shard", UDim2.fromOffset(196, 56), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
 	Theme.text(
-		g,
+		card,
 		{
-			text = tostring(model:GetAttribute("DisplayName") or ""),
-			size = 16,
+			text = name,
+			size = 20,
 			font = Theme.Bold,
-			color = Theme.Porcelain,
-			box = UDim2.new(1, -34, 0, 20),
-			pos = UDim2.new(0, 34, 0.5, -17),
-			halo = Theme.Ink,
+			color = Theme.Ink,
+			box = UDim2.new(1, -66, 0, 24),
+			pos = UDim2.fromOffset(50, 4),
 		} :: any
 	)
-	local disc = Theme.image(g, "disc", UDim2.fromOffset(38, 38), UDim2.new(0, 18, 0.5, 2), nil, Vector2.new(0.5, 0.5))
-	local aura = Theme.glyph(disc, "Fire", 24, UDim2.new(0.5, 0, 0.5, -1), nil, Vector2.new(0.5, 0.5))
+	local set = Theme.bar(card, UDim2.new(1, -66, 0, 14), UDim2.fromOffset(50, 32), Theme.Pink)
+	local disc = Theme.image(g, "disc", UDim2.fromOffset(54, 54), UDim2.new(0, 26, 0.5, 0), nil, Vector2.new(0.5, 0.5))
+	local aura = Theme.glyph(disc, "Fire", 34, UDim2.new(0.5, 0, 0.5, -1), nil, Vector2.new(0.5, 0.5))
 	disc.Visible = false
 	return { gui = g, set = set, aura = aura, disc = disc, auraName = "", shownUntil = 0 }
 end
