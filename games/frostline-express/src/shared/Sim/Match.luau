@@ -978,7 +978,7 @@ function Match.useAbility(state: State, id: string, targetId: string?, rng: Rng,
 			local c = addClue(state, sab, "Residue", 0, m.car, false)
 			Match.discover(state, c.id, m.id, rng, brain)
 		else
-			emit(state, "Ability", `{m.name} examined {target.name}: no residue.`, m.id, target.id)
+			emit(state, "Ability", `{m.name} examined {target.name} and found no residue.`, m.id, target.id)
 		end
 	elseif m.role == "Conductor" then
 		local latest: Clue? = nil
