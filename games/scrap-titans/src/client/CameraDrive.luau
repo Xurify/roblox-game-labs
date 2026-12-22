@@ -383,7 +383,9 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	lastFocus = CFrame.new(pivot)
 	local back = dist + (if boss then 5 else 0)
 	local side = rot:VectorToWorldSpace(Vector3.new(7.4, 0, 0))
-	local want = rot:VectorToWorldSpace(Vector3.new(0, 1.6, back)) + side
+	-- Looking down turns the head more than it lifts the camera, so the far side of the yard stays in the frame.
+	local lift = CFrame.fromOrientation(if pitch < -0.1 then -0.1 + (pitch + 0.1) * 0.45 else pitch, yaw, 0)
+	local want = lift:VectorToWorldSpace(Vector3.new(0, 1.6, back)) + side
 	wallParams.FilterDescendantsInstances = { mine }
 	local map = workspace:FindFirstChild("Map")
 	if map then
