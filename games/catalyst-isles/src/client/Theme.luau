@@ -601,28 +601,21 @@ function Theme.load(progress: ((number) -> ())?)
 		end)
 	end)
 	job("cracks", function()
-		-- Gold repairs that spread over the health tile as you are hurt; densest at the right end.
+		-- One long gold repair with a few hairline branches, as a mended bowl has.
 		local lines: { { number } } = {}
-		local rng = Random.new(11)
-		for i = 0, 15 do
-			local x0 = 384 - i * 23 - rng:NextNumber(0, 10)
-			local y0 = if i % 2 == 0 then -2 else 42
-			local x, y = x0, y0
-			local dir = if i % 2 == 0 then 1 else -1
-			for _ = 1, 4 do
-				local nx, ny = x + rng:NextNumber(-16, 9), y + dir * rng:NextNumber(5, 13)
-				table.insert(lines, { x, y, nx, ny, 1.6 })
-				if rng:NextNumber() < 0.55 then
-					table.insert(lines, {
-						nx,
-						ny,
-						nx + rng:NextNumber(-18, 18),
-						ny + dir * rng:NextNumber(2, 9),
-						0.9,
-					})
-				end
-				x, y = nx, ny
+		local rng = Random.new(19)
+		local x, y = -4, 22
+		while x < 388 do
+			local nx = x + rng:NextNumber(12, 26)
+			local ny = math.clamp(y + rng:NextNumber(-13, 13), 7, 33)
+			table.insert(lines, { x, y, nx, ny, 1.5 })
+			if rng:NextNumber() < 0.42 then
+				local up = if ny < 20 then 1 else -1
+				local bx, by = nx + rng:NextNumber(-6, 12), ny + up * rng:NextNumber(8, 14)
+				table.insert(lines, { nx, ny, bx, by, 0.7 })
+				table.insert(lines, { bx, by, bx + rng:NextNumber(4, 14), by + up * rng:NextNumber(3, 12), 0.35 })
 			end
+			x, y = nx, ny
 		end
 		return Paint.image(384, 40, function(px, py)
 			local d = 99
@@ -632,7 +625,7 @@ function Theme.load(progress: ((number) -> ())?)
 				end
 			end
 			local a = cover(d)
-			local dark = step(3, 0, d) * 0.45
+			local dark = step(2.4, 0, d) * 0.3
 			local k = if a > 0 then a / max(a, dark) else 0
 			return mix(0.4, 0.95, k), mix(0.25, 0.74, k), mix(0.05, 0.3, k), max(a, dark)
 		end)
@@ -652,11 +645,24 @@ function Theme.load(progress: ((number) -> ())?)
 			return 1, 1, 1, k * 0.8
 		end)
 	end)
-	for i, run in jobs do
-		run()
-		if progress then
-			progress(i / #jobs)
+	-- Letter tiles and their gold repair first: the title needs them. The rest shares the frame three ways.
+	jobs[1], jobs[2] = jobs[2], jobs[1]
+	local tell: (number) -> () = progress or function() end
+	local nextJob, done = 1, 0
+	local function work()
+		while nextJob <= #jobs do
+			local i = nextJob
+			nextJob += 1
+			jobs[i]()
+			done += 1
+			tell(done / #jobs)
 		end
+	end
+	for _ = 1, 3 do
+		task.spawn(work)
+	end
+	while done < #jobs do
+		task.wait()
 	end
 end
 
@@ -786,6 +792,9 @@ local function slice(i: any, key: string, scale: number?)
 			i.ImageContent = c
 		end
 	end)
+end
+function Theme.has(key: string): boolean
+	return images[key] ~= nil
 end
 Theme.skin = slice :: (any, string, number?) -> ()
 
@@ -936,7 +945,7 @@ function Theme.bar(
 		end
 		shown = k
 		fill.Visible = k > 0.005
-		local goal = UDim2.new(max(k, 0.03), 0, 1, 0)
+		local goal = UDim2.fromScale(max(k, 0.03), 1)
 		if instant then
 			fill.Size = goal
 		else

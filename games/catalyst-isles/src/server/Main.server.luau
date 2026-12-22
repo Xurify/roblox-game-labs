@@ -52,6 +52,7 @@ Economy.extra = Modes.extra
 -- Players
 ---------------------------------------------------------------------------
 
+local landed: { [Player]: boolean } = {}
 local function onCharacter(player: Player, character: Model)
 	local c = Combat.byPlayer[player]
 	if not c then
@@ -67,6 +68,11 @@ local function onCharacter(player: Player, character: Model)
 	Economy.applyLoadout(player)
 	if not c.matchId then
 		Modes.toWorld(c, os.clock())
+		if not landed[player] then
+			-- Nobody can touch a player during the opening; the first cast drops the ward.
+			landed[player] = true
+			c.shieldUntil = os.clock() + 45
+		end
 	else
 		Combat.teleport(c, Modes.spawnPoint(c))
 	end
@@ -102,6 +108,7 @@ local function onPlayerRemoving(player: Player)
 	if c then
 		Economy.bank(c, "leaving")
 	end
+	landed[player] = nil
 	Modes.forget(player)
 	Economy.forget(player)
 	if c then

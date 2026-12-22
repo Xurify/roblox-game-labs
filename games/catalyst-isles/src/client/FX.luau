@@ -273,6 +273,11 @@ local function puff(at: Vector3, move: Vector3, r: number, hot: Color3, cool: Co
 		return
 	end
 	local rot = CFrame.Angles(rnd() * 0.5, rnd() * 6, rnd() * 0.5)
+	-- Never let a cloud swallow the lens.
+	local cam = Workspace.CurrentCamera
+	if cam then
+		r = math.min(r, math.max(0.6, (cam.CFrame.Position - at).Magnitude * 0.2))
+	end
 	p.CFrame = HIDE
 	run(life, function(k)
 		local grow = if k < 0.35 then outCubic(k / 0.35) else 1 - ((k - 0.35) / 0.65) ^ 2
@@ -1276,9 +1281,27 @@ local function buildMeshes()
 	local list: { [string]: () -> MeshPart? } = {
 		puff = function()
 			local b = Mesh.new()
-			b:blob(V3(2, 1.9, 2), 2, nil, white, Mesh.rough(0.22, 2.6, 7))
-			b:shade({ low = 0.62, high = 1.1, under = 0.1, grain = 0, tint = Color3.fromRGB(60, 50, 110) })
-			return b:build({ smooth = 70, material = Enum.Material.SmoothPlastic })
+			-- A cauliflower head: the outside of a dozen overlapping balls, so the light rolls over it.
+			local lobes: { { c: Vector3, r: number } } = { { c = Vector3.zero, r = 0.7 } }
+			for i = 1, 13 do
+				local y = 1 - (i - 0.5) / 13 * 2
+				local a = i * 2.39996
+				local w = math.sqrt(1 - y * y)
+				table.insert(lobes, { c = V3(cos(a) * w, y, sin(a) * w) * 0.58, r = 0.36 + (i * 0.618 % 1) * 0.16 })
+			end
+			b:blob(V3(2, 1.9, 2), 3, nil, white, function(d)
+				local best = 0.6
+				for _, l in lobes do
+					local along = d:Dot(l.c)
+					local h = l.r * l.r - (l.c:Dot(l.c) - along * along)
+					if h > 0 then
+						best = math.max(best, along + math.sqrt(h))
+					end
+				end
+				return best
+			end)
+			b:shade({ low = 0.6, high = 1.12, under = 0.1, grain = 0, tint = Color3.fromRGB(60, 50, 110) })
+			return b:build({ smooth = 50, material = Enum.Material.SmoothPlastic })
 		end,
 		crystal = function()
 			local b = Mesh.new()

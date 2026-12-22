@@ -143,6 +143,9 @@ function Title.letters()
 end
 
 function Title.progress(k: number)
+	if not Theme.has("card") then
+		return
+	end
 	local want = math.floor(k * #letters + 0.001)
 	while laid < want do
 		laid += 1

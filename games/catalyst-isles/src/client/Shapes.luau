@@ -274,12 +274,52 @@ function Shapes.cypress(b: Builder, cf: CFrame, h: number)
 	)
 end
 
+-- Bougainvillea: a dark green mass smothered in papery, folded bracts.
 function Shapes.blossom(b: Builder, cf: CFrame, s: number, seed: number)
-	for i = 1, 4 do
-		local a = i * 1.7 + seed
-		local at = cf * CFrame.new(math.cos(a) * s * 0.55, s * (0.3 + (i % 3) * 0.2), math.sin(a) * s * 0.4)
-		local col = if i == 4 then Art.Leaf else Art.Pink:Lerp(C(255, 150, 190), (i % 3) * 0.3)
-		b:blob(V3(s * 0.8, s * 0.62, s * 0.7), 1, at, col, Mesh.rough(0.22, 2.4, seed + i))
+	local rng = Random.new(seed * 97 + 5)
+	local lumps: { { at: Vector3, r: number } } = {}
+	for i = 1, 5 do
+		local a = i * 1.26 + seed
+		local r = s * (0.42 + (i % 3) * 0.07)
+		table.insert(
+			lumps,
+			{ at = V3(math.cos(a) * s * 0.52, s * (0.32 + (i % 3) * 0.16), math.sin(a) * s * 0.36), r = r }
+		)
+	end
+	for i, l in lumps do
+		b:blob(Vector3.one * l.r * 1.86, 1, cf * CFrame.new(l.at), C(48, 92, 58), Mesh.rough(0.2, 2.2, seed + i))
+	end
+	local tones = { C(206, 40, 112), C(232, 70, 142), C(246, 112, 170), C(255, 164, 200), C(222, 52, 128) }
+	for i, l in lumps do
+		for k = 1, 30 do
+			-- Even spread over the lump, leaving gaps of green near the ground.
+			local y = 1 - (k - 0.5) / 30 * 1.5
+			local a = k * 2.39996 + i
+			local ring = math.sqrt(math.max(0, 1 - y * y))
+			local dir = V3(math.cos(a) * ring, y, math.sin(a) * ring)
+			if rng:NextNumber() < 0.86 then
+				local col = tones[rng:NextInteger(1, 5)]
+				if i % 2 == 0 then
+					col = col:Lerp(C(255, 150, 120), 0.18)
+				end
+				local at = cf
+					* CFrame.lookAt(l.at + dir * l.r * (0.94 + rng:NextNumber() * 0.16), l.at + dir * l.r * 2)
+					* CFrame.Angles(0, 0, rng:NextNumber() * 6)
+				local w = s * (0.13 + rng:NextNumber() * 0.06)
+				for q = 0, 2 do
+					local leaf = at * CFrame.Angles(0, 0, q * 2.094) * CFrame.Angles(0.5 + rng:NextNumber() * 0.4, 0, 0)
+					local deep, tip = col:Lerp(C(120, 10, 80), 0.35), col:Lerp(C(255, 235, 240), 0.14)
+					local p1 = b:vert(leaf.Position, deep)
+					local p2 = b:vert(leaf * V3(w * 0.62, w * 0.72, -w * 0.2), col)
+					local p3 = b:vert(leaf * V3(0, w * 1.55, 0), tip)
+					local p4 = b:vert(leaf * V3(-w * 0.62, w * 0.72, -w * 0.2), col)
+					b:tri(p1, p2, p3)
+					b:tri(p1, p3, p4)
+					b:tri(p1, p3, p2)
+					b:tri(p1, p4, p3)
+				end
+			end
+		end
 	end
 end
 

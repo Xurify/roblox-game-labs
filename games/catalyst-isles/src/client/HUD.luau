@@ -731,7 +731,8 @@ local function setGoal(text: string, icon: string)
 	end
 	goalLabel.Text = text
 	Icons.set(goalIcon, icon)
-	goalPlate.Size = UDim2.fromOffset(math.clamp(goalLabel.TextBounds.X + 86, 220, 560), 56)
+	goalPlate.Size = UDim2.fromOffset(700, 56)
+	goalPlate.Size = UDim2.fromOffset(math.clamp(goalLabel.TextBounds.X + 92, 240, 700), 56)
 	Motion.pop(goalPlate, 0.08)
 end
 -- Coach line: takes the goal plate over for a while.
@@ -1008,7 +1009,6 @@ local function showKo()
 		pos = UDim2.fromOffset(0, 82),
 		align = CENTER,
 	})
-	Theme.image(p, "cracks", UDim2.fromOffset(384, 40), UDim2.new(1, -10, 0, 12), nil, Vector2.new(1, 0))
 	Motion.spring(s, { Scale = k }, 7, 0.55)
 	local ends = os.clock() + Config.Combat.RespawnSeconds
 	while LocalPlayer:GetAttribute("KO") == true and os.clock() < ends + 4 do

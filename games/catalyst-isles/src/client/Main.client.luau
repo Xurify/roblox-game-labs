@@ -98,6 +98,9 @@ end
 HUD.onLeaveMatch = function()
 	RequestRemote:FireServer("leave_match", {})
 end
+Panels.onVisible = function(on: boolean)
+	HUD.setVisible(not on)
+end
 FX.onReaction = HUD.reaction
 FX.onBank = function(at: Vector3)
 	local cam = Workspace.CurrentCamera
@@ -118,13 +121,16 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 end)
 
 Title.show()
-Theme.load()
-Title.letters()
 -- The three sculpting jobs share the frame budget; the name fills in as they finish.
-local parts = { 0, 0, 0 }
+local parts = { 0, 0, 0, 0 }
 local function report()
-	Title.progress(math.min(1, parts[1] * 0.6 + parts[2] * 0.25 + parts[3] * 0.15))
+	Title.progress(math.min(1, parts[1] * 0.5 + parts[2] * 0.15 + parts[3] * 0.1 + parts[4] * 0.25))
 end
+task.spawn(Theme.load, function(k: number)
+	parts[4] = k
+	report()
+end)
+task.spawn(Title.letters)
 task.spawn(function()
 	Mages.start()
 	parts[2] = 1
@@ -142,7 +148,7 @@ HUD.init()
 Panels.init(RequestRemote)
 TesterPanel.init(TesterRemote)
 Prompts.start()
-while (parts[1] < 1 or parts[3] < 1) and os.clock() - began < 14 do
+while (parts[1] < 1 or parts[3] < 1 or parts[4] < 1) and os.clock() - began < 14 do
 	task.wait()
 end
 ready = true
