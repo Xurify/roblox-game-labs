@@ -171,6 +171,12 @@ local handlers: { [string]: (Player, any) -> () } = {
 	wave = function(player)
 		Ctx.Arenas.skipWave(player)
 	end,
+	ko = function(player)
+		Ctx.Arenas.knockout(player)
+	end,
+	bout = function(player, p)
+		Ctx.Arenas.bout(player, p ~= nil and p.win == true)
+	end,
 	stage = function(player, p)
 		if p and type(p.id) == "string" then
 			setStage(player, p.id)

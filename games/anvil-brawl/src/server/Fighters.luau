@@ -218,6 +218,9 @@ function Fighters.damage(
 		return
 	end
 	target.lastAttacker = attacker
+	if target.player then -- only the health it really took: the plaque must not count overkill
+		Ctx.Arenas.hurt(target.player, attacker, math.min(amount, target.hum.Health))
+	end
 	target.hum:TakeDamage(amount)
 	local pos = target.root.Position + Vector3.new(rng:NextNumber(-1, 1), 3.2, rng:NextNumber(-1, 1))
 	Ctx.Net.pushAll("dmg", {
@@ -238,7 +241,6 @@ function Fighters.damage(
 	end
 	if target.player then
 		Ctx.Net.push(target.player, "hurt", { n = amount })
-		Ctx.Arenas.hurt(target.player, attacker, amount)
 	end
 end
 

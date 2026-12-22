@@ -228,7 +228,7 @@ local function lantern(at: Vector3, lit: boolean)
 		end
 	end
 	if lit then
-		table.insert(furnaceLights, glow(at - V3(0, 1.6, 0), Color3.fromRGB(255, 150, 70), 22, 1.5))
+		table.insert(furnaceLights, glow(at - V3(0, 1.6, 0), Color3.fromRGB(255, 150, 70), 20, 0.95))
 	end
 end
 
@@ -406,7 +406,7 @@ local function hub()
 	local sf = CFrame.lookAt(s, V3(0, 0, 14)) * ANG(0, pi, 0)
 	put("smelter", sf)
 	put("furnaceMouth", sf)
-	table.insert(furnaceLights, glow((sf * CF(0, 3.4, 7.6)).Position, P.Ember, 20, 1.3))
+	table.insert(furnaceLights, glow((sf * CF(0, 3.4, 7.6)).Position, P.Ember, 18, 0.75))
 	smoke(s + V3(0, 21, 0), 3.4, 4, Color3.fromRGB(170, 118, 110))
 	embers(V3(1, 1, 1), CF(s + V3(0, 21, 0)), 3)
 
@@ -475,7 +475,7 @@ local function arenas()
 		put(id .. "Skirt", CF(a.center))
 		put(id .. "Floor", CF(a.center + V3(0, 0.05, 0)))
 		local hot = if id == "duel"
-			then Color3.fromRGB(40, 190, 170)
+			then Color3.fromRGB(16, 122, 112)
 			elseif id == "boss" then Color3.fromRGB(255, 62, 24)
 			else Color3.fromRGB(204, 86, 20)
 		table.insert(moats, neonDisc(a.center + V3(0, -0.36, 0), a.radius + 0.4, hot))
@@ -588,7 +588,7 @@ local function step(t: number, dt: number)
 	Crater.heat = math.max(0, Crater.heat - dt * 0.3)
 	for i, l in furnaceLights do
 		l.Brightness = (l:GetAttribute("Base") or l.Brightness) :: number
-			* (1 + sin(t * 9 + i * 3) * 0.08 + math.noise(t * 3, i) * 0.25 + Crater.heat * 1.5)
+			* (1 + sin(t * 9 + i * 3) * 0.08 + math.noise(t * 3, i) * 0.25 + Crater.heat * 0.6)
 	end
 	-- the hammer hangs, breathing slightly
 	if hammer then

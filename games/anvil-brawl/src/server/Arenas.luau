@@ -1330,6 +1330,31 @@ function Arenas.skipWave(player: Player)
 	end
 end
 
+-- A real knockout by whoever is nearest, so the plaque can be checked in seconds.
+function Arenas.knockout(player: Player)
+	local f = Ctx.Fighters.playerFighter(player)
+	if f and not f.dead then
+		local foe = nearestHostile(f)
+		Ctx.Fighters.damage(f, 1e6, foe)
+	end
+end
+
+-- Ends the bout in the ring now; starts one first if the player is not in it.
+function Arenas.bout(player: Player, win: boolean)
+	if ps(player).ctx ~= "duel" then
+		Arenas.leave(player)
+		Arenas.enter(player, "duel")
+		duel.waitUntil = os.clock()
+	elseif duel.phase == "fight" and win and duel.bot then
+		Ctx.Fighters.damage(duel.bot, 1e6, Ctx.Fighters.playerFighter(player))
+	elseif duel.phase == "fight" and not win then
+		local f = Ctx.Fighters.playerFighter(player)
+		if f then
+			Ctx.Fighters.damage(f, 1e6, duel.bot)
+		end
+	end
+end
+
 function Arenas.start()
 	for i = 1, #Ctx.World.Dummies do
 		spawnDummy(i)

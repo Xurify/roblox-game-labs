@@ -63,6 +63,14 @@ local SECTIONS: { { name: string, acts: { Act } } } = {
 		},
 	},
 	{
+		name = "Round results",
+		acts = {
+			{ t = "Fall in pit", a = "t.ko" },
+			{ t = "Win duel", a = "t.bout", p = { win = true } },
+			{ t = "Lose duel", a = "t.bout", p = { win = false } },
+		},
+	},
+	{
 		name = "Jump to stage",
 		acts = {
 			{ t = "Fresh", a = "t.stage", p = { id = "fresh" } },
