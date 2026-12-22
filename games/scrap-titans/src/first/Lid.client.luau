@@ -71,7 +71,7 @@ local sheet = Instance.new("Frame")
 sheet.Name = "Sheet"
 sheet.BackgroundTransparency = 1
 sheet.AnchorPoint = Vector2.new(0.5, 0.5)
-sheet.Position = UDim2.fromScale(0.5, 0.5)
+sheet.Position = UDim2.fromScale(0.44, 0.5)
 sheet.Size = UDim2.fromOffset(1600, 900)
 sheet.ZIndex = 4
 sheet.Parent = lid
@@ -119,7 +119,7 @@ local function fit()
 	if v.X < 200 then
 		v = Vector2.new(1600, 900)
 	end
-	k.Scale = math.max(0.2, math.min(v.X / 1600, v.Y / 900))
+	k.Scale = math.max(0.3, math.min(v.X / 1600, v.Y / 900) * 1.5)
 end
 fit()
 local pg = Players.LocalPlayer:WaitForChild("PlayerGui", 10)
