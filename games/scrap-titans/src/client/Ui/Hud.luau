@@ -444,6 +444,7 @@ function Hud.stamp(text: string, color: Color3, big: boolean?)
 			anchor = Vector2.new(0.5, 0.5),
 			pos = UDim2.fromScale(0.5, 0.5),
 			size = UDim2.fromOffset(1000, px * 1.3),
+			hug = true,
 			rot = -4,
 		})
 		local s = Motion.scaleOf(t)
@@ -603,6 +604,7 @@ local function buildRespawn()
 	Box.title(f, { text = "REBUILDING", px = 54, color = Art.Yellow, x = C, size = UDim2.new(1, 0, 0, 70), rot = -3 })
 	parts.respawnNum = Box.title(f, {
 		text = "3",
+		bare = true,
 		px = 120,
 		color = Art.White,
 		x = C,

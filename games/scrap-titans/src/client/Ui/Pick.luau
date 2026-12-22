@@ -23,7 +23,6 @@ type Kit = {
 	id: string,
 	name: string,
 	line: string,
-	no: string,
 	button: string,
 	a: Color3,
 	b: Color3,
@@ -35,7 +34,6 @@ local KITS: { Kit } = {
 		id = "Scrapper",
 		name = "SCRAPPER",
 		line = "Four blasters. Gets close.",
-		no = "No. 01",
 		button = "red",
 		a = Art.RedDeep,
 		b = Art.Red,
@@ -46,7 +44,6 @@ local KITS: { Kit } = {
 		id = "Longshot",
 		name = "LONGSHOT",
 		line = "Two rail guns. Stays far.",
-		no = "No. 02",
 		button = "blue",
 		a = Art.BlueDeep,
 		b = Art.Blue,
@@ -57,7 +54,6 @@ local KITS: { Kit } = {
 		id = "Bruiser",
 		name = "BRUISER",
 		line = "Thick armour. Never backs off.",
-		no = "No. 03",
 		button = "yellow",
 		a = rgb(148, 88, 6),
 		b = Art.Yellow,
@@ -120,35 +116,14 @@ local function card(parent: Instance, kit: Kit, x: number, i: number)
 		px = 62,
 		color = if kit.button == "yellow" then Art.Yellow else Art.White,
 		x = C,
-		pos = UDim2.fromOffset(0, 346),
+		pos = UDim2.fromOffset(0, 332),
 		size = UDim2.new(1, 0, 0, 72),
 		z = 6,
 		rot = -3,
 	})
-	Box.text(root, {
-		text = kit.no,
-		px = 18,
-		font = Art.Kit,
-		color = Art.White,
-		stroke = 3,
-		pos = UDim2.fromOffset(34, 28),
-		size = UDim2.fromOffset(120, 28),
-		z = 5,
-	})
-	Box.text(root, {
-		text = "1/1",
-		px = 18,
-		font = Art.Kit,
-		color = Art.White,
-		stroke = 3,
-		x = Enum.TextXAlignment.Right,
-		pos = UDim2.new(1, -134, 0, 28),
-		size = UDim2.fromOffset(100, 28),
-		z = 5,
-	})
 	Box.text(
 		root,
-		{ text = kit.line, px = 20, x = C, pos = UDim2.fromOffset(16, 414), size = UDim2.new(1, -32, 0, 30), z = 5 }
+		{ text = kit.line, px = 20, x = C, pos = UDim2.fromOffset(16, 420), size = UDim2.new(1, -32, 0, 30), z = 5 }
 	)
 	-- spec pips
 	local spec = SPECS[kit.id]
@@ -156,12 +131,12 @@ local function card(parent: Instance, kit: Kit, x: number, i: number)
 		local sx = 34 + (n - 1) * 126
 		Box.text(
 			root,
-			{ text = word, px = 17, x = C, pos = UDim2.fromOffset(sx, 446), size = UDim2.fromOffset(120, 24), z = 5 }
+			{ text = word, px = 17, x = C, pos = UDim2.fromOffset(sx, 452), size = UDim2.fromOffset(120, 24), z = 5 }
 		)
 		for p = 1, 5 do
 			local f = Box.frame(
 				root,
-				{ pos = UDim2.fromOffset(sx + 12 + (p - 1) * 20, 472), size = UDim2.fromOffset(15, 18), z = 5 },
+				{ pos = UDim2.fromOffset(sx + 12 + (p - 1) * 20, 476), size = UDim2.fromOffset(15, 18), z = 5 },
 				if p <= spec[n] then kit.b else rgb(200, 190, 168)
 			)
 			Box.outline(f, 2.5)
@@ -181,7 +156,7 @@ local function card(parent: Instance, kit: Kit, x: number, i: number)
 		px = 32,
 		color = kit.button,
 		key = tostring(i),
-		pos = UDim2.fromOffset(30, 508),
+		pos = UDim2.fromOffset(30, 512),
 		size = UDim2.new(1, -60, 0, 76),
 		z = 6,
 		name = kit.id,
@@ -256,7 +231,7 @@ function Pick.show(pick: (string) -> ())
 		{ pos = UDim2.fromScale(0.5, 0), size = UDim2.fromOffset(620, 78), anchor = Vector2.new(0.5, 0) }
 	)
 	Box.panel(head, "tag-red", { rot = -2 })
-	Box.title(head, { text = "PICK A KIT", px = 54, color = Art.White, x = C, rot = -2, z = 3 })
+	Box.title(head, { text = "PICK A KIT", bare = true, px = 54, color = Art.White, x = C, rot = -2, z = 3 })
 	Motion.enter(head, 0.3, 4, 0.5)
 	local picks: { () -> () } = {}
 	for i, kit in KITS do

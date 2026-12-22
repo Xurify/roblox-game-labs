@@ -27,6 +27,8 @@ end
 local TINT = { rgb(226, 74, 58), rgb(52, 98, 206), rgb(255, 196, 40), rgb(238, 230, 214), rgb(176, 98, 66) }
 Scene.Tint = TINT
 
+local Bench = require(script.Bench)
+
 local root = Instance.new("Folder")
 root.Name = "Scenery"
 root.Parent = workspace
@@ -802,6 +804,8 @@ local function dressFloor(inst: Instance, keep: Dress.Keep)
 end
 
 -- ---------------------------------------------------------------- public
+Scene.moveBench = Bench.moveTo
+
 function Scene.setCenter(center: Vector3)
 	if (center - Scene.Center).Magnitude > 1 then
 		Scene.Center = center
@@ -854,6 +858,7 @@ end
 
 function Scene.start()
 	setLight()
+	Bench.start(root)
 	task.spawn(paintSky)
 	paintMarks()
 	buildTemplates()

@@ -209,7 +209,7 @@ local function tile(
 			v.ImageColor3 = rgb(40, 40, 56)
 			v.ImageTransparency = 0.35
 		end
-		local l = Icons.make(b, "lock", 30, INK, true)
+		local l = Icons.make(b, "lock-closed", 30, INK, true)
 		l.AnchorPoint = Vector2.new(0.5, 0.5)
 		l.Position = UDim2.fromOffset(62, 44)
 		l.ZIndex = 5

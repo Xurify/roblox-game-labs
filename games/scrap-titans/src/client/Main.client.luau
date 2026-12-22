@@ -158,6 +158,7 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 		Garage.update(payload)
 		if typeof(payload.padPos) == "Vector3" then
 			CameraDrive.setGarageFocus(payload.padPos :: Vector3)
+			Scene.moveBench(payload.padPos :: Vector3)
 		end
 	elseif topic == "match" then
 		Hud.updateMatch(payload)

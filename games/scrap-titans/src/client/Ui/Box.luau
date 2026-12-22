@@ -296,6 +296,8 @@ export type Text = At & {
 	wrap: boolean?,
 	fit: boolean?,
 	line: number?,
+	bare: boolean?,
+	hug: boolean?,
 }
 function Box.text(parent: Instance, o: Text): TextLabel
 	local t = Instance.new("TextLabel")
@@ -335,13 +337,39 @@ function Box.title(parent: Instance, o: Text): TextLabel
 	o.font = o.font or Art.DisplayItalic
 	o.stroke = o.stroke or math.max(3, px * 0.09)
 	local t = Box.text(parent, o)
-	local sh = Instance.new("UIShadow")
-	sh.Color = INK
-	sh.Offset = UDim2.fromOffset(px * 0.05, px * 0.09)
-	sh.BlurRadius = UDim.new(0, 0)
-	pcall(function()
-		sh.Parent = t
-	end)
+	if o.bare then
+		return t
+	end
+	-- Lettering is printed on an ink strip. A hugging strip is as long as its words.
+	local pad = math.floor(px * 0.44)
+	t.BackgroundColor3 = INK
+	t.BackgroundTransparency = 0
+	t.BorderSizePixel = 0
+	local hug = o.hug
+	if hug == nil then
+		hug = t.TextXAlignment == Enum.TextXAlignment.Left and not o.fit and not o.line
+	end
+	if hug then
+		t.AutomaticSize = Enum.AutomaticSize.X
+		t.Size = UDim2.new(0, 0, t.Size.Y.Scale, t.Size.Y.Offset)
+		local inset = Instance.new("UIPadding")
+		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, pad), UDim.new(0, pad)
+		inset.Parent = t
+	end
+	-- Slanted ends sit in the margin, so they never cover a letter.
+	local out = if hug then pad else 0
+	for side = 0, 1 do
+		local cap = Instance.new("Frame")
+		cap.Name = "Cap"
+		cap.BorderSizePixel = 0
+		cap.BackgroundColor3 = INK
+		cap.AnchorPoint = Vector2.new(0.5, 0.5)
+		cap.Size = UDim2.new(0, math.max(6, px * 0.24), 1, 2)
+		cap.Position = UDim2.new(side, if side == 0 then -out else out, 0.5, 0)
+		cap.Rotation = 11
+		cap.ZIndex = 0
+		cap.Parent = t
+	end
 	return t
 end
 

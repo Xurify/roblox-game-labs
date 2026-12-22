@@ -161,7 +161,7 @@ local function drawShelf(f: Frame, p: Payload)
 		local on = s.index == p.active and not useRental
 		local card = lid(top, x, 6, s.name, s.code, on, `No. 0{s.index}`)
 		if num(s.blocks) == 0 then
-			icon(card, "box", 74, rgb(150, 128, 96), UDim2.fromOffset(108, 88), 5)
+			icon(card, "plus-large", 74, rgb(150, 128, 96), UDim2.fromOffset(108, 88), 5)
 		end
 		if on then
 			Box.text(card, {
@@ -788,8 +788,10 @@ local function drawOrders(f: Frame, p: Payload)
 			z = 4,
 		})
 		if i <= wins then
-			local s =
-				Box.title(cell, { text = "WIN", px = 26, color = Art.Red, x = C, z = 5, rot = -8 + (i * 37) % 15 })
+			local s = Box.title(
+				cell,
+				{ text = "WIN", bare = true, px = 26, color = Art.Red, x = C, z = 5, rot = -8 + (i * 37) % 15 }
+			)
 			s.TextColor3 = Art.Red
 		else
 			Box.text(cell, { text = tostring(i), px = 20, x = C, color = rgb(168, 154, 128), z = 5 })
@@ -912,7 +914,7 @@ local function drawExtras(f: Frame, p: Payload)
 		icon(
 			art,
 			if item.kind == "slot"
-				then "box"
+				then "gift-box"
 				elseif item.kind == "bay" then "hammer-code"
 				elseif item.kind == "paint" then "paint-bucket"
 				else "trophy",
@@ -978,7 +980,7 @@ local PAGES: { Page } = {
 	{
 		id = "shelf",
 		name = "SHELF",
-		icon = "box",
+		icon = "cube-vertexes",
 		skin = "blueprint",
 		sign = function(p: Payload): string
 			local s = `{p.active}{p.useRental}{num(p.coins) >= Config.Market.RentCost}{p.rank}`
@@ -998,7 +1000,7 @@ local PAGES: { Page } = {
 	{
 		id = "trader",
 		name = "TRADER",
-		icon = "store",
+		icon = "building-store",
 		skin = "blueprint",
 		sign = function(p: Payload): string
 			local o = p.merchant and p.merchant.offers and p.merchant.offers[1]
