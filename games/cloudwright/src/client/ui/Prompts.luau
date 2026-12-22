@@ -257,6 +257,13 @@ function Prompts.start()
 		if swing and target and (swing - target).Magnitude < 60 then
 			teach = false
 		end
+		-- A tag with nothing under it reads as a mistake: it goes when the crate leaves the picture.
+		local cam = Workspace.CurrentCamera
+		if teach and target and cam then
+			local p, front = cam:WorldToViewportPoint(target)
+			local v = cam.ViewportSize
+			teach = front and p.X > v.X * 0.04 and p.X < v.X * 0.96 and p.Y > 0 and p.Y < v.Y * 0.97
+		end
 		set("Grapple", if teach and piloting then target else nil, 5)
 		stepReticle(target, if crate then crate.color else Art.Cream, inRange, dt)
 	end)

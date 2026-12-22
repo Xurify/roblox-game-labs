@@ -138,11 +138,12 @@ function Input.updateState(state: { [string]: any })
 	actions.Bank.button.Visible = state.canDock == true and held > 0
 	actions.Patch.button.Visible = (tonumber(state.breaches) or 0) > 0
 	actions.Fire.button.Visible = (tonumber(state.mounts) or 0) > 0
-	actions.Recall.button.Visible = ShipCarry.getAttachedShipId() == nil
+	local aboard = ShipCarry.getAttachedShipId() ~= nil
+	actions.Recall.button.Visible = not aboard
 	local l = state.lantern
 	if type(l) == "table" then
 		-- Offered where it does something: out in the open while you carry it, or alongside while it burns.
-		actions.Lantern.button.Visible = l.near == true or (l.lit ~= true and l.clear == true)
+		actions.Lantern.button.Visible = aboard and (l.near == true or (l.lit ~= true and l.clear == true))
 		actions.Lantern.label.Text = if l.near then "Take in" else "Leave"
 	end
 end
@@ -224,7 +225,7 @@ local function buildTouch()
 	actions.Bank = round(right, "Bank", "bell", 80, 84, 148, "Bell")
 	actions.Patch = round(right, "Patch", "hammer-code", 60, 92, 64, "Patch")
 	actions.Recall = round(right, "Recall", "arrow-large-up", 72, 40, 72, "Board")
-	actions.Lantern = round(right, "Lantern", "flame", 62, 26, 128, "Light")
+	actions.Lantern = round(right, "Lantern", "flame", 62, 14, 72, "Light")
 	press(actions.Grapple, intent("grapple"))
 	press(actions.Mode, Input.togglePiloting)
 	press(actions.Fire, intent("fire"))
