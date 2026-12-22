@@ -48,7 +48,24 @@ signature: props win 48.5%, median 192s, keys/round 2.38
 tests: 43 passed, 0 failed
 ```
 
-RIG_NUMBERS
+Played by a script in Studio with real key presses, on a hidden desktop:
+
+- A whole round, hidden to results, in 260 s with 0 script errors.
+- The photo said 0.8 m; the server had measured 0.78 m. A second round: 0.3 m shown, 0.34 m measured, 8 passes, 65 coins.
+- From pressing the big button to hiding again: 1.29 to 1.33 s over three rounds.
+- 60 frames per second when the machine was free. It fell to 14 with nine copies of Studio and the processor at 100%, so the frame rate of a long busy round is not settled.
 
 ## 5. Scores
-SCORES
+| | Score | Why |
+| :-- | :-- | :-- |
+| First minute | 8 | One key turns you into a toy; the first coins come at 4 s |
+| Game feel | 8 | The close shot, the slowing music box and the photo work together |
+| Phone | 6 | Buttons and layout fit in the simulator; nobody has held it yet |
+| Day 1 | 7 | A new shape to photograph after every round, level 3 at 75% |
+| Day 7 | 6 | Crates, cart, Warden and manor all work; only simulated days were tested |
+| Originality | 9 | Seeing his view of you afterwards is ours |
+
+## 6. Known gaps
+1. Nobody has played it with friends. Rounds were tested with bots and scripted input.
+2. The sounds are built from the clips that ship with Studio and were checked by their levels and by whether they played, not by ear.
+3. Three maps. Willow House got most of the care; Moonlit Manor and Attic Nook share its furniture.
