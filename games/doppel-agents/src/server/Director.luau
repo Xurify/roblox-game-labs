@@ -61,8 +61,9 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 		return { kind = "down", title = "KNOCKED OUT", detail = "Back on your feet in a moment" }
 	end
 	local chase = spy.chase
-	if chase then
-		local close = chase.seen or chase.state.stage == "spot"
+	local close = chase ~= nil and (chase.seen or chase.state.stage == "spot")
+	-- Exposed and out of sight, the order is to change clothes: "HE LOST YOU" under a red EXPOSED band read as a bug.
+	if chase and (close or spy.suspicion.exposed <= 0) then
 		local cover = if close then Director.cover(ctx, chase, pos) else nil
 		return {
 			kind = "hide",
