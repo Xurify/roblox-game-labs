@@ -65,7 +65,20 @@ local function faceBeast()
 			end
 			if at and Cast.feet.Z > 200 then
 				local to = at - Cast.feet
-				View.face(math.atan2(-to.X, -to.Z), -0.04)
+				local yaw = math.atan2(-to.X, -to.Z)
+				-- Nobody wants to open on bark: turn a little until there is a way ahead.
+				local best, bestFar = yaw, -1
+				for _, off in { 0, 14, -14, 28, -28, 42, -42, 56, -56 } do
+					local way = CFrame.Angles(0, yaw + math.rad(off), 0).LookVector
+					local far = 0
+					while far < 60 and not Cast.solid(Cast.feet + way * (far + 2) + Vector3.new(0, 4, 0), 2.5) do
+						far += 2
+					end
+					if far > bestFar + 6 then
+						best, bestFar = yaw + math.rad(off), far
+					end
+				end
+				View.face(best, -0.04)
 				View.snap()
 				return
 			end
