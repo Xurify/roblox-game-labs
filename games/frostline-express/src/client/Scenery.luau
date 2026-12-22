@@ -11,6 +11,8 @@ local Dress = require(Kit.Dress)
 local P = require(script.Parent.Art.Palette)
 local Sculpt = require(script.Parent.Art.Sculpt)
 local SculptOut = require(script.Parent.Art.SculptOut)
+local SculptCrew = require(script.Parent.Art.SculptCrew)
+local Crew = require(script.Parent.World.Crew)
 local Train = require(script.Parent.World.Train)
 local Land = require(script.Parent.World.Land)
 local Station = require(script.Parent.World.Station)
@@ -22,6 +24,7 @@ local Scenery = {
 	templates = {} :: { [string]: MeshPart },
 	train = Train,
 	land = Land,
+	crew = Crew,
 	dark = 0, -- extra darkness asked for by scares, 0-1
 	inside = true,
 }
@@ -91,7 +94,7 @@ function Scenery.build()
 	end)
 	local list: { [string]: () -> MeshPart? } = {}
 	local total, done = 0, 0
-	for _, set in { Sculpt.jobs, SculptOut.jobs } do
+	for _, set in { Sculpt.jobs, SculptOut.jobs, SculptCrew.jobs } do
 		for name, fn in set do
 			total += 1
 			list[name] = function(): MeshPart?
@@ -112,6 +115,8 @@ function Scenery.build()
 		Scenery.progress = 0.9
 		Land.build(t)
 		Station.build(t)
+		Crew.setTemplates(t)
+		Crew.start()
 		Station.name(tostring(Workspace:GetAttribute("Station") or "Frostline Depot"))
 	else
 		warn("[Frostline Express] sculpted meshes unavailable, showing the plain train")
@@ -172,6 +177,7 @@ function Scenery.step(dt: number)
 	local tunnel = if Land.inTunnel then 1 else 0
 	Train.lightsOut = math.clamp(Train.lightsOut + (Scenery.dark - Train.lightsOut) * math.min(1, dt * 14), 0, 1)
 	Train.step(dt, Scenery.speed)
+	Crew.step(dt)
 	Lighting.FogEnd = 1150 - 860 * blizzard
 	Lighting.FogStart = 40 - 30 * blizzard
 	local k = 1 - 0.75 * math.max(tunnel, 0) * (0.3 + 0.7 * Scenery.dark)
