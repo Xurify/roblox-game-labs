@@ -30,7 +30,7 @@ local mine: Doll.Live
 local target: Doll.Live
 local parts: { [string]: any } = {}
 local clubSince: number? = nil
-local learned = { move = false, shoot = false, shear = false, grab = false, swing = false }
+local learned = { move = false, shoot = false, shear = false, grab = false, swing = false, throw = false }
 local rookie = true
 local state: { [string]: any } = {}
 
@@ -117,14 +117,23 @@ local function buildMine()
 	})
 	Box.text(root, {
 		text = "ARMOUR",
-		px = 18,
-		color = rgb(190, 214, 255),
-		pos = UDim2.fromOffset(20, 240),
-		size = UDim2.fromOffset(120, 20),
+		px = 25,
+		color = Art.White,
+		stroke = 2.5,
+		pos = UDim2.fromOffset(20, 232),
+		size = UDim2.fromOffset(120, 28),
 		z = 5,
 	})
 	local dash = Box.frame(root, { pos = UDim2.fromOffset(150, 262), size = UDim2.fromOffset(92, 54), z = 5 })
-	Box.text(dash, { text = "DASH", px = 18, color = rgb(190, 214, 255), size = UDim2.new(1, 0, 0, 20), x = C })
+	Box.text(dash, {
+		text = "DASH",
+		px = 25,
+		color = Art.White,
+		stroke = 2.5,
+		pos = UDim2.fromOffset(0, -6),
+		size = UDim2.new(1, 0, 0, 28),
+		x = C,
+	})
 	parts.pips = {}
 	for i = 1, 4 do
 		local p =
@@ -293,12 +302,13 @@ local function buildScore()
 	)
 	parts.bossTime = Box.text(boss, {
 		text = "",
-		px = 22,
+		px = 27,
+		font = Art.Display,
 		color = Art.White,
-		stroke = 3,
+		stroke = 3.5,
 		x = C,
 		pos = UDim2.fromOffset(0, 88),
-		size = UDim2.new(1, 0, 0, 26),
+		size = UDim2.new(1, 0, 0, 32),
 	})
 	boss.Visible = false
 end
@@ -517,7 +527,7 @@ function Hud.stamp(text: string, color: Color3, big: boolean?)
 		if onShow then
 			onShow:Destroy()
 		end
-		local px = if big then 96 else 56
+		local px = if big then 72 else 46
 		local t = Box.title(stampHost, {
 			text = text,
 			px = px,
@@ -676,7 +686,7 @@ local function buildGrab()
 	Box.key(f, "E", { pos = UDim2.new(0, 28, 0.5, 0), anchor = Vector2.new(0, 0.5) }, 38)
 	Box.text(
 		f,
-		{ text = "GRAB IT", px = 26, font = Art.Display, pos = UDim2.fromOffset(78, 0), size = UDim2.new(1, -90, 1, 0) }
+		{ text = "TAKE IT", px = 26, font = Art.Display, pos = UDim2.fromOffset(78, 0), size = UDim2.new(1, -90, 1, 0) }
 	)
 	grabTag = b
 end
@@ -949,7 +959,9 @@ local function step(dt: number)
 	local club = rig.model:GetAttribute("Club") ~= nil
 	local limb = if club then nil else nearestLimb(rig.pos)
 	grabTag.Enabled = limb ~= nil
-	parts.touchGrab.root.Visible = limb ~= nil
+	parts.touchGrab.root.Visible = limb ~= nil or club
+	parts.touchGrab.text(if club then "THROW" else "GRAB")
+	parts.touchGrab.color(if club then "red" else "yellow")
 	if limb then
 		grabPart.CFrame = CFrame.new(limb.Position + Vector3.new(0, 3.4, 0))
 	end
@@ -962,7 +974,10 @@ local function step(dt: number)
 	if club then
 		learned.grab = true
 		clubSince = clubSince or os.clock()
-		if learned.swing then
+		local range = if t then (t.part.Position - rig.pos).Magnitude else 0
+		if t and not learned.throw and (learned.swing or range > 34) then
+			setCoach({ "E" }, "THROW IT")
+		elseif learned.swing then
 			setCoach({}, "")
 		elseif t or os.clock() - (clubSince or 0) < 4 then
 			setCoach({ "CLICK" }, "SWING IT")
@@ -1160,7 +1175,7 @@ function Hud.init()
 	buildTouch()
 	local sh = Box.frame(
 		overlay,
-		{ anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.2), size = UDim2.fromOffset(1000, 150) }
+		{ anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.17), size = UDim2.fromOffset(1000, 150) }
 	)
 	Screen.autoScale(sh, 0.55)
 	stampHost = Box.frame(sh, {})
@@ -1190,10 +1205,29 @@ function Hud.init()
 			Hud.stamp("LIMB OFF!", Art.Yellow)
 		end
 	end
-	Fx.OnClub = function(event: string)
+	Fx.OnClub = function(event: string, _, who: Rig.Rig?)
+		local name = if who then string.upper((who.model:GetAttribute("Pilot") :: string?) or who.name) else ""
 		if event == "grab" then
+			local first = not learned.grab
 			learned.grab = true
-			Hud.stamp("NOW HIT THEM WITH IT", Art.Cyan)
+			if first then
+				Hud.stamp("NOW HIT THEM WITH IT", Art.Cyan)
+			end
+		elseif event == "back" then
+			learned.grab = true
+			Hud.stamp("GOT YOUR ARM BACK", Art.Cyan)
+		elseif event == "robbed" then
+			Hud.stamp(name .. " HAS YOUR ARM!", Art.Red)
+			Sfx.play("rivalhorn")
+		elseif event == "selfhit" then
+			Hud.stamp("HIT WITH YOUR OWN ARM", Art.Red)
+		elseif event == "throw" then
+			learned.throw = true
+		elseif event == "bullseye" then
+			learned.throw = true
+			clubbed = os.clock()
+			Hud.stamp("BULLSEYE!", Art.Yellow, true)
+			Sfx.play("heavyHit")
 		elseif event == "hit" then
 			learned.swing = true
 			clubbed = os.clock()

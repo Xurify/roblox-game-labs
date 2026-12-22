@@ -18,6 +18,7 @@ export type Shell = {
 	free: boolean,
 	held: number?, -- 0 to 1 while the magnet pulls it into a fist
 	heldFrom: CFrame?,
+	claimed: boolean?, -- drawn at club size from the first time a hand took it
 	kick: number,
 	bare: boolean,
 	pop: number,
@@ -388,7 +389,7 @@ end
 
 -- A claimed limb becomes a proper weapon: a third bigger, back in full colour, gripped by one end, outlined.
 local HELD = 1.3
-type Club = { model: Model, fit: CFrame }
+type Club = { model: Model, fit: CFrame, line: Highlight, trail: Trail? }
 local clubs: { [Instance]: Club } = {}
 local function claim(chunk: Model, s: Shell)
 	local club = clubs[chunk]
@@ -417,18 +418,38 @@ local function claim(chunk: Model, s: Shell)
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.Parent = model
 		model.Parent = workspace
-		club = { model = model, fit = CFrame.new(0, -long * 0.4, 0) * turn * CFrame.new(-mid) }
+		club = { model = model, fit = CFrame.new(0, -long * 0.4, 0) * turn * CFrame.new(-mid), line = hl, trail = nil }
 		clubs[chunk] = club :: Club
 		chunk.Destroying:Once(function()
 			clubs[chunk] = nil
 			model:Destroy()
 		end)
 	end
+	if s.claimed then
+		return
+	end
+	s.claimed = true
 	s.mesh.Size *= HELD
 	if not s.piece.glow then
 		s.mesh.Color = s.piece.tint
 	end
 	s.mesh.Parent = (club :: Club).model
+	if (club :: Club).trail == nil then
+		-- Only a limb in flight draws this.
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = Vector3.new(0, 2.6, 0), Vector3.new(0, -2.6, 0)
+		a0.Parent, a1.Parent = s.mesh, s.mesh
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = a0, a1
+		trail.Lifetime = 0.34
+		trail.LightEmission = 0.7
+		trail.FaceCamera = true
+		trail.Color = ColorSequence.new(Art.Yellow, Art.Red)
+		trail.Transparency = NumberSequence.new(0.15, 1)
+		trail.Enabled = false
+		trail.Parent = s.mesh;
+		(club :: Club).trail = trail
+	end
 end
 
 -- Broken pieces ride the server's debris, unless a magnet hand has claimed the limb they belong to.
@@ -437,6 +458,17 @@ local function freeCf(s: Shell, dt: number): CFrame
 	local chunk = s.part.Parent
 	local by = if chunk then chunk:GetAttribute("HeldBy") else nil
 	if type(by) ~= "number" or chunk == nil or not chunk:IsA("Model") then
+		local loose = if chunk then clubs[chunk] else nil
+		if s.claimed and loose and chunk and chunk:IsA("Model") then
+			-- Thrown or dropped: it keeps the size it had in the fist.
+			s.held = nil
+			if loose.trail then
+				loose.trail.Enabled = chunk:GetAttribute("Flying") ~= nil
+			end
+			loose.line.OutlineColor = Art.Yellow
+			local off = chunk:GetPivot():ToObjectSpace(flat)
+			return chunk:GetPivot() * CFrame.new(off.Position * HELD) * off.Rotation
+		end
 		return flat
 	end
 	local holder = Rig.All[by]
@@ -452,6 +484,9 @@ local function freeCf(s: Shell, dt: number): CFrame
 	t = math.min(1, (t :: number) + dt / 0.34)
 	s.held = t
 	local club = clubs[chunk]
+	if club then
+		club.line.OutlineColor = if holder.side == "foe" then Art.Red else Art.Yellow
+	end
 	local rel = chunk:GetPivot():ToObjectSpace(flat)
 	-- Raised up and outward, so the chase camera sees it past the shoulder.
 	local grip = holder.hand * CFrame.Angles(2.45, 0, 0.42) * (if club then club.fit else CFrame.identity)

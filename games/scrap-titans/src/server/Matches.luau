@@ -550,6 +550,7 @@ local function bite(match: Match, me: Mechs.Mech)
 	end
 	match.bitten = true
 	local from: Mechs.Mech = foe
+	Bots.rob(from, me)
 	local list = arms[if guns[1] < guns[-1] then 1 else -1]
 	table.sort(list)
 	for i, key in list do

@@ -45,6 +45,15 @@ local function lookup(id, _mut)
 end
 
 return function(t, _ctx)
+	t.test("a torn-off arm: its owner gets first chance, then bots come for it", function()
+		t.eq(Brain.wantsLimb(10, 1, 2, true, 0), false)
+		t.eq(Brain.wantsLimb(100, 2, 2, true, 1), true)
+		t.eq(Brain.wantsLimb(100, 2, 2, false, 0), false)
+		t.eq(Brain.wantsLimb(100, 2, 0, false, 1), true)
+		t.eq(Brain.wantsLimb(30, 2, 2, false, 0.1), true)
+		t.eq(Brain.wantsLimb(30, 2, 2, false, 0.9), false)
+	end)
+
 	t.test("starter mechs are valid at rank 1 within the base CPU", function()
 		for _, id in { "Scrapper", "Longshot", "Bruiser" } do
 			local bp = BotBuilds.starter(id, cpuOf)

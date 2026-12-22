@@ -142,4 +142,16 @@ function Brain.aimError(accuracy: number, d: number, rng: () -> number): Vec
 	}
 end
 
+-- Should a bot leave its firing spot for a torn-off limb? `loose` is how long it has lain there: whoever lost
+-- it always gets the first chance. `eager` is the one that shot it off.
+function Brain.wantsLimb(d: number, loose: number, weapons: number, eager: boolean, roll: number): boolean
+	if loose < 1.6 then
+		return false
+	end
+	if eager or weapons == 0 then
+		return d < 140
+	end
+	return d < 45 and roll < 0.22
+end
+
 return Brain

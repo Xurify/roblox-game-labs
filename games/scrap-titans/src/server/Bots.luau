@@ -7,6 +7,8 @@ local BotBuilds = require(ReplicatedStorage.Shared.Sim.BotBuilds)
 local Brain = require(ReplicatedStorage.Shared.Sim.Brain)
 local Matchmaking = require(ReplicatedStorage.Shared.Sim.Matchmaking)
 
+local Club = require(script.Parent.Club)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Mechs = require(script.Parent.Mechs)
 local World = require(script.Parent.World)
 
@@ -21,6 +23,10 @@ export type BotAgent = {
 	arenaRadius: number,
 	nextThink: number,
 	maxRange: number,
+	limb: Model?, -- the torn-off arm it is walking over to
+	limbUntil: number,
+	limbCheck: number,
+	robs: number?, -- the machine whose arm it is after
 }
 
 type DummySlot = {
@@ -71,6 +77,10 @@ function Bots.attach(
 		arenaRadius = arenaRadius,
 		nextThink = now + rng() * 0.25,
 		maxRange = bestWeaponRange(m),
+		limb = nil,
+		limbUntil = 0,
+		limbCheck = now + 3,
+		robs = nil,
 	}
 	agents[m.id] = agent
 	return agent
@@ -208,6 +218,64 @@ function Bots.countActive(): number
 	return n
 end
 
+-- The one that shot the arm off goes and gets it.
+function Bots.rob(m: Mechs.Mech, victim: Mechs.Mech)
+	local a = agents[m.id]
+	if a then
+		a.robs = victim.id
+	end
+end
+
+-- Limbs change how a bot moves: it walks to one, picks it up, then comes at you with it.
+local function arm(a: BotAgent, intent: Brain.Intent, now: number)
+	local m = a.mech
+	local pos = m.root.Position
+	if Club.holding(m) then
+		local foe = Mechs.nearestEnemy(m, 160)
+		if foe then
+			local d = foe.root.Position - pos
+			local flat = Vector3.new(d.X, 0, d.Z)
+			local far = flat.Magnitude > 11
+			intent.moveX = if far then flat.Unit.X else 0
+			intent.moveZ = if far then flat.Unit.Z else 0
+			intent.aim = { x = foe.root.Position.X, y = foe.root.Position.Y, z = foe.root.Position.Z }
+			intent.fire = intent.fire or flat.Magnitude < Config.Club.Range
+		end
+		return
+	end
+	local limb = a.limb
+	local taken = limb and (limb:GetAttribute("HeldBy") ~= nil or limb:GetAttribute("Flying") ~= nil)
+	if limb and (limb.Parent == nil or taken or now > a.limbUntil) then
+		limb = nil
+		a.limb = nil
+	end
+	if limb == nil and now >= a.limbCheck then
+		a.limbCheck = now + 1
+		local found = Club.loose(m, 140, a.robs)
+		if found then
+			local d = (found:GetPivot().Position - pos).Magnitude
+			local since = now - ((found:GetAttribute("Loose") :: number?) or now)
+			if Brain.wantsLimb(d, since, #m.graph.stats.weapons, a.robs ~= nil, rng()) then
+				a.limb = found
+				a.limbUntil = now + 9
+				limb = found
+			end
+		end
+	end
+	if limb then
+		local d = limb:GetPivot().Position - pos
+		local flat = Vector3.new(d.X, 0, d.Z)
+		if flat.Magnitude < 13 then
+			a.limb = nil
+			a.robs = nil
+			Club.grab(m, now, limb)
+		else
+			intent.moveX, intent.moveZ = flat.Unit.X, flat.Unit.Z
+			intent.boost = intent.boost or flat.Magnitude > 45
+		end
+	end
+end
+
 function Bots.step(now: number)
 	for _, slot in dummies do
 		local dm = slot.mech
@@ -263,6 +331,9 @@ function Bots.step(now: number)
 				rng
 			)
 
+			if a.role == "match" then
+				arm(a, intent, now)
+			end
 			local aimVec: Vector3? = nil
 			if intent.aim then
 				local targetPos = Vector3.new(intent.aim.x, intent.aim.y, intent.aim.z)

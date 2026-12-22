@@ -530,6 +530,8 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 			cm.PrimaryPart = f
 			if limb then
 				cm:SetAttribute("Limb", n)
+				cm:SetAttribute("Loose", os.clock())
+				cm:SetAttribute("Of", m.id)
 			end
 			for _, d in cm:GetDescendants() do
 				if d:IsA("BasePart") then
@@ -545,11 +547,20 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 			local kick = if m.isBoss then 14 else 22
 			f.AssemblyLinearVelocity = rootVel + away.Unit * kick + Vector3.new(0, 26, 0)
 			f.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-3, 3), rng:NextNumber(-3, 3), rng:NextNumber(-3, 3))
-			task.delay(if limb then 16 else 6, function()
-				if cm:GetAttribute("HeldBy") == nil then
+			-- A limb in a fist, in the air or freshly dropped is still in play.
+			local function expire()
+				local keep = cm:GetAttribute("Keep")
+				if
+					cm:GetAttribute("HeldBy") ~= nil
+					or cm:GetAttribute("Flying") ~= nil
+					or (typeof(keep) == "number" and keep > os.clock())
+				then
+					task.delay(3, expire)
+				else
 					cm:Destroy()
 				end
-			end)
+			end
+			task.delay(if limb then 16 else 6, expire)
 			FxBus.emit({ "shed", center, n, m.id })
 			local a = m.lastAttacker
 			if a and a.owner and n >= 3 and m.alive then

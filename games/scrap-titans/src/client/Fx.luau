@@ -18,7 +18,7 @@ local Fx = {}
 Fx.OnHit = nil :: ((amount: number, broke: boolean, pos: Vector3, victim: number) -> ())?
 Fx.OnHurt = nil :: ((from: Vector3?, amount: number) -> ())?
 Fx.OnShear = nil :: ((pos: Vector3, blocks: number, victim: number) -> ())?
-Fx.OnClub = nil :: ((event: string, pos: Vector3) -> ())?
+Fx.OnClub = nil :: ((event: string, pos: Vector3, rig: Rig.Rig?) -> ())?
 Fx.OnShot = nil :: ((mech: number, weapon: string) -> ())?
 Fx.Heat = 0 -- how loud the last few seconds were; music follows it
 
@@ -849,6 +849,8 @@ function handlers.dash(i)
 		end
 	end
 end
+-- Which machine was mine when it lost that arm: the number outlives the wreck.
+local myId: number? = nil
 function handlers.magnet(i)
 	if type(i[2]) == "number" and isV(i[3]) then
 		local rig = Rig.get(i[2])
@@ -870,8 +872,13 @@ function handlers.magnet(i)
 					Motion.kickFov(5)
 				end
 			end)
-			if rig.side == "own" and Fx.OnClub then
-				Fx.OnClub("grab", pos)
+			local mine = i[4] == myId and myId ~= nil
+			if Fx.OnClub then
+				if rig.side == "own" then
+					Fx.OnClub(if mine then "back" else "grab", pos, rig)
+				elseif mine and rig.side == "foe" then
+					Fx.OnClub("robbed", pos, rig)
+				end
 			end
 		end
 	end
@@ -898,6 +905,77 @@ function handlers.clubhit(i)
 			if Fx.OnClub then
 				Fx.OnClub("hit", pos)
 			end
+		elseif own(i[4]) then
+			CameraDrive.shake(1)
+			Motion.kickFov(-6)
+			if Fx.OnClub then
+				Fx.OnClub(if i[5] == myId then "selfhit" else "clubbed", pos)
+			end
+		end
+	end
+end
+function handlers.clubwarn(i)
+	local rig = if type(i[2]) == "number" then Rig.get(i[2]) else nil
+	if rig then
+		for k = 0, 4 do
+			task.delay(k * 0.09, function()
+				glow(rig.hand.Position, rgb(255, 80, 50), 9, 22)
+			end)
+		end
+		bit("ring", rig.hand.Position, {
+			size = 16,
+			to = 3,
+			c0 = Art.Yellow,
+			c1 = Art.Red,
+			life = 0.45,
+			fade = 0.8,
+			rot = CFrame.lookAt(rig.pos, eye()).Rotation * CFrame.Angles(math.pi / 2, 0, 0),
+			still = true,
+		})
+		Sfx.play("servo", { at = rig.pos, range = 160 })
+	end
+end
+function handlers.clubthrow(i)
+	if isV(i[3]) then
+		local pos = i[3] :: Vector3
+		dust(pos, 4, 5, 1.8)
+		Sfx.play("dash", { at = pos, range = 260 })
+		if own(i[2]) then
+			CameraDrive.shake(0.35)
+			Motion.kickFov(7)
+			if Fx.OnClub then
+				Fx.OnClub("throw", pos)
+			end
+		end
+	end
+end
+function handlers.throwhit(i)
+	if isV(i[2]) then
+		local pos = i[2] :: Vector3
+		blast(pos, 11)
+		shards(pos, 18, rgb(210, 210, 220), 44, 1.5)
+		impact(pos, rgb(255, 214, 120), 3)
+		for k = 0, 1 do
+			bit("ring", pos, {
+				size = 5,
+				to = 38 + k * 16,
+				c0 = Color3.new(1, 1, 1),
+				c1 = if k == 0 then Art.Yellow else Art.Red,
+				life = 0.36 + k * 0.12,
+				fade = 0.5,
+				rot = CFrame.lookAt(pos, eye()).Rotation * CFrame.Angles(math.pi / 2, 0, 0),
+				still = true,
+			})
+		end
+		Sfx.play("clubhit", { at = pos, range = 500 })
+		if own(i[3]) then
+			CameraDrive.shake(1)
+			Motion.kickFov(-12)
+			if Fx.OnClub then
+				Fx.OnClub("bullseye", pos)
+			end
+		elseif own(i[4]) then
+			CameraDrive.shake(1)
 		end
 	end
 end
@@ -1048,6 +1126,13 @@ function Fx.init()
 		glow(pos, FIRE, 5, 14, 8)
 		Sfx.play("break", { at = pos, range = 200 })
 	end
+	RunService.Heartbeat:Connect(function()
+		for _, r in Rig.All do
+			if r.side == "own" and not r.still then
+				myId = r.id
+			end
+		end
+	end)
 	Rig.OnSwing = function(rig)
 		Sfx.play("swing", { at = rig.pos, range = 220 })
 	end

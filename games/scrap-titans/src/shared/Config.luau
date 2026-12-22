@@ -559,6 +559,14 @@ Config.Club = {
 	Knock = 34,
 	JointDamage = 150,
 	SplashDamage = 45,
+	ThrowSpeed = 165,
+	ThrowRange = 170,
+	ThrowCone = 13, -- degrees off the aim line that still bend onto a machine
+	ThrowDamage = 260,
+	ThrowKnock = 58,
+	ThrowCost = 2, -- a throw wears the limb as much as two swings
+	BotWarning = 0.5, -- seconds a bot holds the club up before it comes down
+	BotCooldown = 2.6,
 }
 
 return Config
