@@ -268,6 +268,24 @@ function Menu.create(cb: Callbacks): any
 		c.ZIndex = 5
 		return c
 	end
+	-- Paper behind a costume: never the cloth's own colour, near black behind a dyed one.
+	local function backdrop(look: Looks.Look?, seed: number, tint: Color3?): Color3
+		if tint then
+			return tint:Lerp(P.ink, 0.8)
+		end
+		local sheets = { P.teal, P.burgundy, P.night }
+		local pick = sheets[seed % 3 + 1]
+		if look then
+			local top = Color3.fromRGB(look.top[1], look.top[2], look.top[3])
+			for i = 0, 2 do
+				local c = sheets[(seed + i) % 3 + 1]
+				if math.abs(c.R - top.R) + math.abs(c.G - top.G) + math.abs(c.B - top.B) > 0.6 then
+					return c
+				end
+			end
+		end
+		return pick
+	end
 	-- "Prism Opera Black", unless the cloth already says so ("Plum Velvet").
 	local function fullName(base: string, mutation: string?): string
 		local item = Looks.catalogItem(base)
@@ -290,14 +308,7 @@ function Menu.create(cb: Callbacks): any
 		local item = Looks.catalogItem(base)
 		local c = card(x, y, 236, 330, seed)
 		local tint = if mutation then Rig.mutationColor(mutation) or P.ochre else nil
-		swatch(
-			c,
-			212,
-			206,
-			if tint then tint:Lerp(P.ink, 0.8) else ({ P.teal, P.burgundy, P.night })[seed % 3 + 1],
-			10,
-			10
-		)
+		swatch(c, 212, 206, backdrop(if item then item.look else nil, seed, tint), 10, 10)
 		if item then
 			local v = picture(c, item.look, { yaw = 200, pitch = 4, zoom = 1.25 }, mutation)
 			v.Size = UDim2.fromOffset(212, 200)
@@ -446,7 +457,7 @@ function Menu.create(cb: Callbacks): any
 				4 + row * 284,
 				i + 5,
 				if item then item.look else nil,
-				if tint then tint:Lerp(P.ink, 0.8) else ({ P.teal, P.burgundy, P.night })[i % 3 + 1],
+				backdrop(if item then item.look else nil, i, tint),
 				nil,
 				o.mutation
 			)
