@@ -122,6 +122,7 @@ local phase: Phase = "intermission"
 local phaseStartedAt = 0
 local phaseEndsAt = Config.Match.FirstIntermissionSeconds
 local episodeCount = 0
+local seated = false -- somebody has seen the title: the first show waits for that
 local forcedArenaId: string? = nil
 local forcedDirector: Player? = nil
 local currentArena: World.Arena = nil :: any
@@ -1708,6 +1709,9 @@ function Match.step(dt: number)
 		end
 	end
 	if phase == "intermission" then
+		if episodeCount == 0 and not seated and t - phaseStartedAt < Config.Match.HoldForTitleSeconds then
+			phaseEndsAt = math.max(phaseEndsAt, t + 1)
+		end
 		if t >= phaseEndsAt then
 			Match.start()
 		end
@@ -1973,6 +1977,22 @@ Net.on("pickNext", "Meta", function(player, payload)
 	local id = Net.str(payload.id, 60)
 	if id then
 		Votes.cast(v, tostring(player.UserId), id, nowSec())
+	end
+end)
+
+-- The set is built on this client and the title is up. A slow computer must not miss it.
+Net.on("onSet", "Meta", function(_player, _payload)
+	if not seated and episodeCount == 0 and phase == "intermission" then
+		seated = true
+		phaseEndsAt = math.max(phaseEndsAt, nowSec() + Config.Match.TitleSeconds)
+	end
+end)
+
+-- GO ON AIR: alone, the first show starts at once; with company the others get a few seconds.
+Net.on("goOnAir", "Meta", function(_player, _payload)
+	if episodeCount == 0 and phase == "intermission" then
+		seated = true
+		phaseEndsAt = math.min(phaseEndsAt, nowSec() + (if #Players:GetPlayers() > 1 then 5 else 0.8))
 	end
 end)
 

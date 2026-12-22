@@ -100,6 +100,7 @@ local function startBand()
 	Sound.band()
 	Sound.heat(0)
 	player:SetAttribute("Playing", true)
+	send("goOnAir")
 	Fx.hush(false)
 end
 
@@ -120,6 +121,7 @@ task.spawn(function()
 	Fx.prepare()
 	built = true
 	player:SetAttribute("SetReady", true)
+	send("onSet")
 end)
 RunService.Heartbeat:Connect(function()
 	local cam = workspace.CurrentCamera
