@@ -32,6 +32,7 @@ local lens: DepthOfFieldEffect? = nil
 local usedAt = 0
 local relief = 0
 local side = 1
+local back = -2.6
 local sneezed = -10
 local tick0 = 0
 local cleared: { BasePart } = {}
@@ -110,7 +111,8 @@ local function veil(k: number)
 end
 
 -- the longest clear view from the side, low to the floor; `keep` holds the side already chosen
-local function frame(prop: Vector3, him: Vector3, tall: number, keep: boolean?): (CFrame, Vector3)
+local function frame(prop: Vector3, him: Vector3, tall: number, keep: boolean?): (CFrame, Vector3, number)
+	local chosen = back
 	local d = V3(him.X - prop.X, 0, him.Z - prop.Z)
 	d = if d.Magnitude > 0.2 then d.Unit else V3(0, 0, 1)
 	local across = V3(-d.Z, 0, d.X)
@@ -126,28 +128,43 @@ local function frame(prop: Vector3, him: Vector3, tall: number, keep: boolean?):
 		table.insert(skip, me.Character)
 	end
 	params.FilterDescendantsInstances = skip
-	local bestAt, best = look + across * 6 + V3(0, 2, 0), -1
+	local bestAt, best, open = look + across * 6 + V3(0, 2, 0), -math.huge, 0
 	-- the side the camera already looks from wins a tie, so the move stays short
 	local lean = if (home.Position - prop):Dot(across) >= 0 then 1 else -1
 	for _, s in if keep then { side } else { lean, -lean } do
-		for _, back in { -2.6, 0.6 } do
-			local want = across * s * 11.5 + d * back + V3(0, 0.9, 0)
+		for _, b in if keep then { back } else { -7, -4.6, -2.6, 0.6 } do
+			local want = (across * s * 11.5 + d * b).Unit * 11.8 + V3(0, 0.9, 0)
 			local hit = workspace:Raycast(look, want, params)
-			local room = if hit then hit.Distance - 0.8 else want.Magnitude
+			-- panelling and curtains stand up to two studs off the wall
+			local room = if hit then hit.Distance - 2.3 else want.Magnitude
+			local at = look + want.Unit * math.max(room, 2.5)
+			local right = want:Cross(V3(0, 1, 0)).Unit
+			local tight = 0
+			for _, r in { right, -right } do
+				local near = workspace:Raycast(at, r * 4, params)
+				if near then
+					tight += 4 - near.Distance
+				end
+			end
 			-- his right side is the good one: the lantern hangs on the left
 			local score = room
+				- tight * 1.4
 				+ (if s == lean then 0.4 else 0)
-				+ (if s < 0 then 3 else 0)
-				+ (if back < 0 then 0.6 else 0)
+				+ (if s < 0 then 2.4 else 0)
+				+ (if b < 0 then 0.8 else 0)
 			if score > best then
-				best = score
+				best, open = score, room - tight * 0.8
 				side = s
-				bestAt = look + want.Unit * math.max(room, 2.5)
+				chosen = b
+				bestAt = at
 			end
 		end
 	end
+	if not keep then
+		back = chosen
+	end
 	local cf = CFrame.lookAt(bestAt, look)
-	return cf, (look - bestAt).Unit
+	return cf, (look - bestAt).Unit, open
 end
 
 local function leave()
@@ -196,13 +213,19 @@ local function step()
 		if not rig or rig.sniff < 1 or rig.speed > 2.5 or dist > 9 or (rig.target - c.at.Position).Magnitude > 3.5 then
 			return
 		end
+		home = camera.CFrame
+		seat = home
+		local open
+		shot, push, open = frame(c.at.Position, rig.at.Position, c.face.h * c.scale)
+		if open < 6 then
+			-- wedged in a corner: the normal camera sees more than a lens pressed to the wallpaper
+			usedAt = now - 4.5
+			return
+		end
 		mode = "on"
 		since = now
 		tick0 = now
 		relief = 0
-		home = camera.CFrame
-		seat = home
-		shot, push = frame(c.at.Position, rig.at.Position, c.face.h * c.scale)
 		strike(shot.Position, c.at.Position + V3(0, c.face.h * c.scale * 0.5, 0), rig.at.Position, c)
 		Closeup.active = true
 		Mood.close = true

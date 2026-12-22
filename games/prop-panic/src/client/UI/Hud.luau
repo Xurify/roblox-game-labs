@@ -309,26 +309,26 @@ local bpmClock = 0
 local vignette: ImageLabel
 
 local function buildMe()
-	me = Felt.box(root, "Me", off(330, 84), UDim2.new(0, 22, 1, -22), V2(0, 1))
-	local cloth = Felt.box(me, "Cloth", off(272, 74), off(58, 6))
-	Felt.cloth(cloth, 272, 74, Felt.Plum, { radius = 24 })
-	nameText = Felt.text(cloth, "", 26, Felt.Cream, {
+	me = Felt.box(root, "Me", off(390, 92), UDim2.new(0, 22, 1, -22), V2(0, 1))
+	local cloth = Felt.box(me, "Cloth", off(330, 84), off(58, 4))
+	Felt.cloth(cloth, 330, 84, Felt.Plum, { radius = 24 })
+	nameText = Felt.text(cloth, "", 32, Felt.Cream, {
 		font = Felt.Display,
 		x = Enum.TextXAlignment.Left,
-		position = off(58, 9),
-		size = off(134, 30),
+		position = off(60, 8),
+		size = off(184, 36),
 		fit = true,
 	})
-	hintText = Felt.text(cloth, "", 22, RGB(222, 210, 250), {
+	hintText = Felt.text(cloth, "", 29, RGB(232, 222, 252), {
 		x = Enum.TextXAlignment.Left,
-		position = off(58, 38),
-		size = off(206, 26),
+		position = off(60, 43),
+		size = off(260, 34),
 		fit = true,
 	})
 	for i = 1, 2 do
 		local h = Felt.heart(cloth, 32, Felt.Coral)
 		h.AnchorPoint = V2(0.5, 0.5)
-		h.Position = off(272 - 24 - (2 - i) * 31, 25)
+		h.Position = off(330 - 26 - (2 - i) * 33, 27)
 		h.ZIndex = 3
 		lives[i] = h
 		lifeOn[i] = true
@@ -377,11 +377,11 @@ local function addAct(
 	local cap = Felt.cap(hold, key, 30)
 	cap.AnchorPoint = V2(0.5, 0.5)
 	cap.Position = scl(0.5, 0)
-	local label = Felt.text(hold, "", 23, Felt.Cream, {
+	local label = Felt.text(hold, "", 30, Felt.Cream, {
 		outline = Felt.Night,
-		thick = 2.5,
-		size = off(130, 26),
-		position = UDim2.new(0.5, 0, 1, 12),
+		thick = 3,
+		size = off(140, 32),
+		position = UDim2.new(0.5, 0, 1, 14),
 		anchor = V2(0.5, 0.5),
 		z = 6,
 	})
@@ -391,7 +391,6 @@ end
 -- ---------------------------------------------------------------- purse
 local purse: Frame
 local coinText: TextLabel
-local levelText: TextLabel
 local xpSeam: Felt.Seam
 local coinIcon: ImageLabel
 local coinsShown = -1
@@ -405,20 +404,15 @@ local function buildPurse(actions: Actions)
 	coinIcon.AnchorPoint = V2(0.5, 0.5)
 	coinIcon.Position = off(32, 32)
 	coinIcon.ZIndex = 4
-	coinText = Felt.text(purse, "0", 30, Felt.Butter, {
+	coinText = Felt.text(purse, "0", 36, Felt.Butter, {
 		font = Felt.Display,
 		x = Enum.TextXAlignment.Left,
-		position = off(64, 6),
-		size = off(130, 32),
+		position = off(64, 4),
+		size = off(130, 38),
 		fit = true,
 	})
-	levelText = Felt.text(purse, "", 21, RGB(222, 210, 250), {
-		x = Enum.TextXAlignment.Left,
-		position = off(65, 35),
-		size = off(48, 22),
-	})
-	xpSeam = Felt.seam(purse, 76, 13, Felt.Mint, RGB(42, 28, 70))
-	xpSeam.frame.Position = off(116, 40)
+	xpSeam = Felt.seam(purse, 124, 13, Felt.Mint, RGB(42, 28, 70))
+	xpSeam.frame.Position = off(66, 43)
 	bookHold = Felt.box(root, "Book", off(74, 74), UDim2.new(1, -20, 0, 8), V2(1, 0))
 	local s = Felt.sewn(bookHold, "BookButton", 74, Felt.Berry, "book-open", actions.menu)
 	s.button.AnchorPoint = V2(0.5, 0.5)
@@ -479,10 +473,10 @@ local function buildShelf(actions: Actions)
 		local cap = Felt.cap(b, tostring(i), 28)
 		cap.AnchorPoint = V2(0.5, 0.5)
 		cap.Position = off(SLOT / 2, 96)
-		local name = Felt.text(b, "", 19, Felt.Cream, {
+		local name = Felt.text(b, "", 27, Felt.Cream, {
 			outline = Felt.Night,
-			size = off(SLOT + 30, 22),
-			position = off(SLOT / 2, -8),
+			size = off(SLOT + 60, 30),
+			position = off(SLOT / 2, -12),
 			anchor = V2(0.5, 0.5),
 		})
 		name.Visible = false
@@ -584,7 +578,7 @@ local function buildCentre(actions: Actions)
 	sneezeNose.AnchorPoint = V2(0.5, 0.5)
 	sneezeNose.Position = off(50, 48)
 	sneezeNose.ZIndex = 3
-	Felt.text(sneezeCard, "Don't sneeze! Pinch your nose", 25, Felt.Ink, {
+	Felt.text(sneezeCard, "Don't sneeze! Pinch your nose", 29, Felt.Ink, {
 		font = Felt.Hand,
 		x = Enum.TextXAlignment.Left,
 		position = off(90, 12),
@@ -613,7 +607,7 @@ local function buildCentre(actions: Actions)
 	channelKey.AnchorPoint = V2(0.5, 0.5)
 	channelKey.Position = off(46, 42)
 	channelKey.ZIndex = 3
-	channelText = Felt.text(channelCard, "", 25, Felt.Cream, {
+	channelText = Felt.text(channelCard, "", 29, Felt.Cream, {
 		font = Felt.Display,
 		x = Enum.TextXAlignment.Left,
 		position = off(88, 12),
@@ -936,9 +930,6 @@ function Hud.step(v: View, dt: number)
 			Motion.count(coinText, coinsShown, v.coins, 0.7, Felt.commas)
 		end
 		coinsShown = v.coins
-	end
-	if changed("level", v.level) then
-		levelText.Text = "Lv " .. v.level
 	end
 	if changed("xp", math.floor(v.xp * 200)) then
 		xpSeam.set(v.xp)

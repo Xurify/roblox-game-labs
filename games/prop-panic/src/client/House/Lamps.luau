@@ -12,7 +12,7 @@ type Lamp = {
 	flicker: number,
 }
 local lamps: { [Lamp]: boolean } = {}
-Lamps.maxLit = 7
+Lamps.maxLit = 10
 Lamps.maxShadows = 2
 
 function Lamps.add(light: Light, at: Vector3, shadows: boolean, flicker: number?, on: (() -> boolean)?): () -> ()

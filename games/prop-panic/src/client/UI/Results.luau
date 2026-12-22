@@ -82,6 +82,33 @@ local function stamp(parent: Instance, text: string, x: number, y: number)
 	Sfx.play("press")
 end
 
+-- Paints the page while the round is still on, so the last page opens the moment it ends.
+local warmed = false
+function Results.warm()
+	if warmed then
+		return
+	end
+	warmed = true
+	task.spawn(function()
+		local shop = Felt.box(root, "Warm", off(W, H))
+		shop.Visible = false
+		Felt.cloth(shop, W, H, Felt.Leaf, { radius = 34, shadow = 16 })
+		Felt.cloth(shop, W, H, Felt.Plum, { radius = 34, shadow = 16 })
+		Felt.cloth(
+			shop,
+			RW + 26,
+			H - 40,
+			Felt.Paper,
+			{ radius = 18, look = "paper", stitch = false, shadow = 5, seed = 4 }
+		)
+		Felt.ribbon(shop, 470, 66, Felt.Coral)
+		Felt.ribbon(shop, 470, 66, Felt.Violet)
+		Felt.tab(shop, "", RW - 46, 104, Felt.Butter, Felt.Ink)
+		task.wait(8)
+		shop:Destroy()
+	end)
+end
+
 function Results.show(d: any, state: any)
 	Results.hide()
 	open = true
@@ -351,6 +378,15 @@ function Results.show(d: any, state: any)
 		star.Position = off(4, y + 46)
 		star.Visible = false
 
+		if run ~= mine then
+			c:Destroy()
+			return
+		end
+		-- never show words without the page they are written on
+		local t0 = os.clock()
+		while not Felt.idle() and os.clock() - t0 < 1.4 do
+			task.wait()
+		end
 		if run ~= mine then
 			c:Destroy()
 			return

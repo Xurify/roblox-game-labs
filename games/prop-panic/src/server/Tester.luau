@@ -92,7 +92,7 @@ function Tester.handle(player: Player, action: string, payload: any): (boolean, 
 			end
 			round.sync()
 			Net.Notify:FireAllClients("announce", {
-				text = "LIGHTS OUT! 2x Coins & XP!",
+				text = "Lights out! Double pay. Mind the lantern.",
 				color = Color3.fromRGB(255, 195, 80),
 			})
 			return true, "Lights Out active now!"

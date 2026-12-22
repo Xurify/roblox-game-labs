@@ -30,6 +30,7 @@ local Title = require(Here.UI.Title)
 local Effects = require(Here.Effects)
 local Closeup = require(Here.Closeup)
 local AlbumStand = require(Here.House.AlbumStand)
+local ClearView = require(Here.House.ClearView)
 local Panels = require(Here.Panels)
 local TesterUI = require(Here.TesterUI)
 
@@ -475,12 +476,9 @@ Net.Notify.OnClientEvent:Connect(function(kind: string, payload: any)
 			Results.hide()
 			Panels.close()
 			local hunter = mine.role == "hunter"
-			Hud.announce(
-				if hunter then "You carry the lantern" else "Quick, become something!",
-				Felt.Mint,
-				tostring(d.mapName or "") .. (if d.lightsOut then ", lights out: double coins" else "")
-			)
+			Hud.announce(if hunter then "You carry the lantern" else "Quick, become something!", Felt.Mint)
 		elseif ph == "Hunt" then
+			task.delay(6, Results.warm)
 			Hud.announce(
 				if mine.role == "hunter" then "Find the toys that breathe" else "The Collector is here",
 				Felt.Coral,
@@ -590,8 +588,18 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		and moving() < 0.1
 		and not Panels.isOpen()
 		and not Results.isOpen()
-	Hud.cinema(Closeup.active)
-	local shelfOn = not hunter and mine.state == "free" and not Panels.isOpen() and not Closeup.active
+	Hud.cinema(Closeup.active or Results.isOpen())
+	local camera = workspace.CurrentCamera
+	ClearView.step(
+		camera.CFrame.Position,
+		if root and playing and not Closeup.active and not Title.playing then pos + Vector3.new(0, 1, 0) else nil,
+		dt
+	)
+	local shelfOn = not hunter
+		and mine.state == "free"
+		and not Panels.isOpen()
+		and not Results.isOpen()
+		and not Closeup.active
 	local pegs: { Hud.Shelf } = {}
 	local at = 0
 	if shelfOn then

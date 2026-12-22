@@ -8,6 +8,7 @@ local Kit = script.Parent.Parent.Kit
 local Dress = require(Kit.Dress)
 local Mesh = require(Kit.Mesh)
 local Alive = require(script.Parent.Alive)
+local ClearView = require(script.Parent.ClearView)
 local Furniture = require(script.Parent.Furniture)
 local Hall = require(script.Parent.Hall)
 local Lamps = require(script.Parent.Lamps)
@@ -250,7 +251,10 @@ local function furnitureTags()
 			end
 			Dress.hide(p)
 			local base = p.CFrame * CF(0, -p.Size.Y / 2, 0)
-			place(template, base, keep, 1, nil, true)
+			local made = place(template, base, keep, 1, nil, true)
+			if made then
+				keep(ClearView.add(made))
+			end
 			-- things that glow
 			local spot: Vector3?, color, range, power = nil, RGB(255, 150, 70), 16, 0.7
 			if name == "Stove" then
@@ -392,6 +396,13 @@ function Rooms.start()
 			)
 		end
 		place(doorFrame(), p.CFrame * CF(0, -p.Size.Y / 2 - 15, 0), keep, 1, trim)
+		-- a night light over every doorway, so the way on is never a black hole
+		local at = p.Position - V3(0, p.Size.Y / 2 + 2.4, 0)
+		local holder = keep(Hall.plain(V3(0.2, 0.2, 0.2), CF(at), RGB(255, 255, 255), { Transparency = 1 })) :: Part
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = RGB(255, 190, 120), 26, 0.62
+		l.Parent = holder
+		keep(Lamps.add(l, at, false, 0.06))
 	end)
 	Dress.on("PP_Ceiling", function(inst)
 		local p = inst :: Part

@@ -496,7 +496,7 @@ end
 function Round.queueLightsOut()
 	Round.lightsOutQueued = true
 	Net.Notify:FireAllClients("announce", {
-		text = "LIGHTS OUT next round! 2x Coins & XP!",
+		text = "Lights out next round. Everything pays double!",
 		color = Color3.fromRGB(255, 190, 90),
 	})
 	Round.sync()
@@ -587,7 +587,7 @@ function Round.start(forceLightsOut: boolean?)
 	})
 	if Round.lightsOut then
 		Net.Notify:FireAllClients("announce", {
-			text = "LIGHTS OUT! 2x Coins & XP — watch for flashlights!",
+			text = "Lights out! Double pay. Mind the lantern.",
 			color = Color3.fromRGB(255, 195, 80),
 		})
 	end
@@ -960,7 +960,7 @@ local function stepRadar(now: number)
 			Round.radarOn = true
 			Round.sync()
 			Net.Notify:FireAllClients("announce", {
-				text = "HEARTBEAT RADAR ACTIVE! Final 60 seconds!",
+				text = "Last minute! He can hear your heart.",
 				color = Color3.fromRGB(255, 95, 95),
 			})
 		end
