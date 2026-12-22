@@ -5,6 +5,7 @@ local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
 local Sfx = require(Client.Kit.Sfx)
 local Theme = require(Client.Theme)
+local Float = require(script.Parent.Float)
 
 local Caption = {}
 local C = Theme.C
@@ -201,27 +202,23 @@ function Caption.guide(text: string?, keys: { string }?)
 	Motion.spring(box, { Position = UDim2.new(0.5, 0, 1, -34) }, 3, 0.62)
 end
 
+local words: { [Frame]: boolean } = {}
+-- Sweeps the last words away so the biggest one lands alone.
+function Caption.hush()
+	for w in words do
+		w.Visible = false
+		local tag = w:FindFirstChildWhichIsA("GuiObject")
+		if tag then
+			w:ClearAllChildren()
+		end
+	end
+end
+
 -- Comic lettering in the world: THOOM, CLANG, LOOT. For big hits only.
 function Caption.word(at: Vector3 | BasePart, text: string, color: Color3, size: number?, life: number?)
-	local s = size or 1
-	local bill = Instance.new("BillboardGui")
-	bill.Name = "Word"
-	bill.LightInfluence = 0
-	bill.AlwaysOnTop = true
-	bill.MaxDistance = 900
-	bill.Size = UDim2.fromOffset(460 * s, 260 * s)
-	bill.ClipsDescendants = false
-	if typeof(at) == "Vector3" then
-		local a = Instance.new("Attachment")
-		a.WorldPosition = at
-		a.Parent = workspace.Terrain
-		bill.Adornee = a
-		task.delay((life or 0.9) + 0.4, function()
-			a:Destroy()
-		end)
-	else
-		bill.Adornee = at
-	end
+	local s = (size or 92) / 92
+	local bill = Float.new(at, 460 * s, 260 * s)
+	words[bill] = true
 	local rot = math.random(-9, 9)
 	local burst = Theme.panel(bill, "burst", C.cream, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -237,7 +234,6 @@ function Caption.word(at: Vector3 | BasePart, text: string, color: Color3, size:
 		Rotation = rot - 4,
 		ZIndex = 3,
 	}, 7 * s, 6 * s)
-	bill.Parent = canvas.Parent and canvas.Parent.Parent
 	Motion.scaleOf(burst).Scale = 0.2
 	Motion.scaleOf(l).Scale = 0.3
 	Motion.spring(Motion.scaleOf(burst), { Scale = 1 }, 6, 0.42)
@@ -246,7 +242,8 @@ function Caption.word(at: Vector3 | BasePart, text: string, color: Color3, size:
 		Motion.spring(Motion.scaleOf(burst), { Scale = 0 }, 5, 1)
 		Motion.spring(Motion.scaleOf(l), { Scale = 0 }, 5, 1)
 		task.wait(0.3)
-		bill:Destroy()
+		words[bill] = nil
+		Float.drop(bill)
 	end)
 end
 

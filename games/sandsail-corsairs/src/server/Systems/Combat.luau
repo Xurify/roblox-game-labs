@@ -581,12 +581,31 @@ function Combat.tick(dt: number, clock: number)
 					ship.input = { throttle = 0.25, steer = 0.3 }
 				else
 					local d = (target.deck.Position - ship.deck.Position).Magnitude
-					if d > 170 then
-						ship.input = Ctx.ShipMotion.autopilot(ship.state, target.state.x, target.state.z, 120, 1)
+					local ts = target.state
+					local top = math.max(1, ship.stats.maxSpeed)
+					if ts.speed > 10 then
+						-- a running fight: pull alongside, run parallel, trade broadsides
+						local fx, fz = math.sin(ts.heading), math.cos(ts.heading)
+						local rx, rz = ship.state.x - ts.x, ship.state.z - ts.z
+						local across = rx * fz - rz * fx
+						if not ai.flank or (math.abs(across) > 60 and across * ai.flank < 0) then
+							ai.flank = if across >= 0 then 1 else -1
+						end
+						local ahead = 14 + math.sin(clock * 0.45 + ship.id) * 22
+						local px = ts.x + fz * ai.flank * 74 + fx * ahead
+						local pz = ts.z - fx * ai.flank * 74 + fz * ahead
+						local behind = (px - ship.state.x) * fx + (pz - ship.state.z) * fz
+						ai.speedMul = math.clamp((ts.speed + math.clamp(behind * 0.5, -14, 26)) / top, 0.4, 2.1)
+						-- steer for a point ahead of the slot so the hulls end up parallel
+						ship.input = Ctx.ShipMotion.autopilot(ship.state, px + fx * 70, pz + fz * 70, 6, 1)
+					elseif d > 130 then
+						ai.speedMul = 1.3
+						ship.input = Ctx.ShipMotion.autopilot(ship.state, ts.x, ts.z, 90, 1)
 					else
-						ship.input = Ctx.ShipMotion.orbit(ship.state, target.state.x, target.state.z, 115, ai.orbitDir)
+						ai.speedMul = 1
+						ship.input = Ctx.ShipMotion.orbit(ship.state, ts.x, ts.z, 80, ai.orbitDir)
 					end
-					if d <= 250 and clock >= ai.fireAt then
+					if d <= 185 and clock >= ai.fireAt then
 						ai.fireAt = clock + (ship.stats.reload or 2.8)
 						Combat.fireBroadside(ship, target, nil, nil, true, 2, ship.stats.cannonDamage or 30)
 					end

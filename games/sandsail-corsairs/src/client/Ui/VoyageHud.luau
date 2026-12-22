@@ -579,7 +579,7 @@ function VoyageHud.update(v: any, guns: number)
 		plate.ImageColor3 = C.leaf
 	else
 		timerText.Text = Theme.clock(v.beaconAt or 0)
-		timerSub.Text = "to way home"
+		timerSub.Text = "until pickup"
 		plate.ImageColor3 = C.sky
 	end
 	if v.beaconOpen ~= beaconWas then

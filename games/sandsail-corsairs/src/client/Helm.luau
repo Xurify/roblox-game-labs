@@ -10,10 +10,12 @@ local Motion = require(Client.Kit.Motion)
 local Corsairs = require(Client.Look.Corsairs)
 local Walkers = require(Client.Look.Walkers)
 local Caption = require(Client.Ui.Caption)
+local Plate = require(Client.Ui.Plate)
 local VoyageHud = require(Client.Ui.VoyageHud)
 
 local Helm = {}
 Helm.on = false
+Helm.changed = function() end
 Helm.blocked = false -- a page is open
 Helm.foes = 0
 Helm.level = 1 -- renown, unlocks the pod
@@ -26,7 +28,7 @@ local FLAT = V(1, 0, 1)
 
 local send: (string, any?) -> ()
 local sailing = false
-local yaw, pitch, dist = 0, -0.2, 58
+local yaw, pitch, dist, back = 0, -0.2, 58, 58
 local manual = 0 -- seconds the player's own camera angle is respected
 local offset = 0
 local steerPad = Vector2.zero
@@ -40,8 +42,13 @@ local drag = false
 local focus: Vector3? = nil
 local sent, stillSteering = 0, false
 local away = 0
-local boarders = 0
+local boarders, warned = 0, false
 local launchedAt = 0
+local side, pan = 1, 0 -- which flank the battle camera stands on, and how far it looks past our own hull
+local fallen: BasePart? = nil -- the last walker we were fighting, while it goes down
+local fallenAt = -10
+local foe: Model? = nil
+local foeAt: Vector3? = nil
 
 local function controls(on: boolean)
 	local scripts = me:FindFirstChild("PlayerScripts")
@@ -88,6 +95,7 @@ function Helm.set(on: boolean)
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
 	VoyageHud.action("helm", not on)
+	Helm.changed()
 end
 
 function Helm.toggle()
@@ -111,8 +119,16 @@ function Helm.steer(th: number, st: number)
 	steerPad = Vector2.new(st, th)
 end
 
-function Helm.fire()
-	send("fire", { dir = aim, reach = reach })
+-- The key fires at whoever is closest when nothing is under the reticle; the mouse button goes where it points.
+function Helm.fire(free: boolean?)
+	local dir, far = aim, reach
+	if not target and not free and foeAt then
+		local rel = (foeAt - shipPos) * FLAT
+		if rel.Magnitude > 1 and rel.Magnitude < Helm.range then
+			dir, far = rel.Unit, rel.Magnitude
+		end
+	end
+	send("fire", { dir = dir, reach = far })
 end
 
 function Helm.strike()
@@ -220,6 +236,25 @@ function Helm.start(fire: (string, any?) -> ())
 		end
 		Helm.foes = n
 		target = best
+		-- hold on a walker as its legs go
+		if
+			foe
+			and foe ~= closest
+			and foe.Parent
+			and foe:GetAttribute("Sinking")
+			and foe:GetAttribute("Team") == "raider"
+		then
+			local d = foe:FindFirstChild("Deck")
+			if d and d:IsA("BasePart") and (d.Position - shipPos).Magnitude < 260 then
+				fallen, fallenAt = d, now
+			end
+		end
+		foe = closest
+		foeAt = nil
+		local cd = closest and closest:FindFirstChild("Deck")
+		if cd and cd:IsA("BasePart") and closest and closest:GetAttribute("Team") == "raider" then
+			foeAt = cd.Position
+		end
 
 		-- boarders pull you off the wheel, and give it back when they are gone
 		boarders = 0
@@ -274,7 +309,11 @@ function Helm.start(fire: (string, any?) -> ())
 		VoyageHud.action("strike", melee and not Helm.on)
 		VoyageHud.action("helm", not Helm.on and boarders == 0)
 		if boarders > 0 then
+			warned = true
 			Caption.guide("Boarders! Slash them off the deck", { "LMB" })
+		elseif warned then
+			warned = false
+			Caption.guide(nil)
 		end
 
 		-- steering
@@ -322,20 +361,31 @@ function Helm.start(fire: (string, any?) -> ())
 				manual = 2.5
 			end
 			manual = math.max(0, manual - dt)
-			local wantOffset, wantPitch, wantDist = 0, -0.2, dist
+			local wantOffset, wantPitch, wantDist, wantPan = 0.2 * side, -0.2, dist, 0
 			local near = closest and closest:FindFirstChild("Deck")
 			if near and near:IsA("BasePart") and closeD < 270 then
 				-- stand on the far side so both hulls share the frame
 				local rel = near.Position - shipPos
-				wantOffset = wrap(math.atan2(-rel.X, -rel.Z) - heading)
-				wantOffset *= 0.86
-				wantPitch = -0.17
-				wantDist = dist + math.clamp(closeD - 90, 0, 60) * 0.12
+				local bearing = wrap(math.atan2(-rel.X, -rel.Z) - heading)
+				local s = if bearing >= 0 then 1 else -1
+				if s ~= side and math.abs(bearing) > 0.4 and math.abs(bearing) < 2.7 then
+					side = s
+				end
+				wantOffset = wrap(bearing - side * 0.62)
+				wantPan = side * 0.27
+				wantPitch = -0.2
+				wantDist = dist - 4 + math.clamp(closeD - 90, 0, 60) * 0.12
+			end
+			local dying = fallen and fallen.Parent and now - fallenAt < 2.6
+			if dying then
+				wantOffset, wantPan, wantPitch, wantDist = offset + dt * 0.12, 0, -0.24, 50
 			end
 			if manual <= 0 then
 				offset += wrap(wantOffset - offset) * math.min(1, dt * 2.2)
 				pitch += (wantPitch - pitch) * math.min(1, dt * 2)
 			end
+			pan += (wantPan - pan) * math.min(1, dt * 2)
+			back += (wantDist - back) * math.min(1, dt * 3)
 			local goal = heading + offset
 			if not focus then
 				yaw = goal
@@ -343,11 +393,17 @@ function Helm.start(fire: (string, any?) -> ())
 			end
 			yaw += wrap(goal - yaw) * math.min(1, dt * 7)
 			local f0 = focus :: Vector3
-			f0 = f0:Lerp(shipPos, 1 - math.exp(-dt * 12))
+			-- swing over to the falling walker, then ease home
+			local since = now - fallenAt
+			if dying and fallen then
+				f0 = f0:Lerp(fallen.Position, 1 - math.exp(-dt * 5))
+			else
+				f0 = f0:Lerp(shipPos, 1 - math.exp(-dt * math.clamp((since - 2.6) * 5 + 3, 3, 14)))
+			end
 			focus = f0
 			local rot = CA(0, yaw, 0) * CA(pitch, 0, 0)
 			local at = f0 + V(0, 11, 0)
-			local pos = at - rot.LookVector * wantDist
+			local pos = at - rot.LookVector * back
 			local hit = nil
 			local ray = RaycastParams.new()
 			ray.FilterType = Enum.RaycastFilterType.Include
@@ -357,7 +413,7 @@ function Helm.start(fire: (string, any?) -> ())
 				pos = V(pos.X, hit.Position.Y + 5, pos.Z)
 			end
 			cam.CameraType = Enum.CameraType.Scriptable
-			cam.CFrame = CN(pos) * rot
+			cam.CFrame = CN(pos) * CA(0, yaw + pan, 0) * CA(pitch, 0, 0)
 			cam.Focus = CN(at)
 
 			-- aim
@@ -387,6 +443,7 @@ function Helm.start(fire: (string, any?) -> ())
 			end
 		end
 		local c = cam.CFrame.LookVector
+		Plate.step(if foeAt and closeD < 260 then (target or closest) else nil, target ~= nil)
 		VoyageHud.step({
 			ship = rig.model,
 			pos = shipPos,

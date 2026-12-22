@@ -14,6 +14,7 @@ local Walkers = require(Client.Look.Walkers)
 local Corsairs = require(Client.Look.Corsairs)
 local Caption = require(Client.Ui.Caption)
 local VoyageHud = require(Client.Ui.VoyageHud)
+local Plate = require(Client.Ui.Plate)
 
 local Fx = {}
 local me = Players.LocalPlayer
@@ -272,15 +273,16 @@ local function cannon(d: any): ()
 	end
 	local dir = (to - from).Unit
 	local n = near(from, 420)
-	emit("burst", from + dir * 1.6, dir * 10, 0.16, 0.7, 1.7, { hold = 0.6 })
-	for i = 1, 6 do
+	emit("burst", from + dir * 3, dir * 14, 0.2, 1.4, 3.6, { hold = 0.6 })
+	emit("flash", from + dir * 2, dir * 10, 0.12, 0.9, 2.4, { hold = 0.6 })
+	for i = 1, 8 do
 		emit(
-			if i == 5 then "soot" else "smoke",
-			from + dir * (1 + i * 0.9),
-			dir * (34 - i * 3) + V(rnd(5), 3 + rnd(4), rnd(5)),
-			0.7 + math.random() * 0.7,
-			0.5,
-			1.1 + math.random() * 1.1,
+			if i % 4 == 0 then "soot" else "smoke",
+			from + dir * (1 + i * 1.6),
+			dir * (56 - i * 5) + V(rnd(9), 4 + rnd(6), rnd(9)),
+			0.8 + math.random() * 0.8,
+			1,
+			2.2 + math.random() * 1.8,
 			{ drag = 4.5 }
 		)
 	end
@@ -336,16 +338,16 @@ local function impact(d: any)
 	if rig then
 		Walkers.hit(rig, d.from or pos)
 	end
-	burst(pos, 7, if rig and rig.mine then "red" else nil)
+	burst(pos, 13, if rig and rig.mine then "red" else nil)
 	planks(pos, 5, 26)
 	for i = 1, 3 do
-		emit(if i == 1 then "soot" else "smoke", pos, V(rnd(12), 8 + rnd(6), rnd(12)), 0.9, 0.8, 1.9)
+		emit(if i == 1 then "soot" else "smoke", pos, V(rnd(18), 10 + rnd(8), rnd(18)), 1, 1.2, 3)
 	end
 	Sfx.play("impact", { at = pos, pitch = 0.9 + math.random() * 0.2 })
 	if d.mine == me.UserId then
 		word(pos + V(0, 8, 0), BOOMS[math.random(#BOOMS)], C.saffron, 92, 0.7)
 		if typeof(d.damage) == "number" and d.damage >= 1 then
-			Caption.word(pos + V(rnd(7), 2 + rnd(3), rnd(7)), tostring(math.floor(d.damage)), C.cream, 44, 0.8)
+			Plate.hurt(d.damage)
 		end
 		Motion.shake(0.16)
 		Motion.kickFov(-1.6)
@@ -363,6 +365,8 @@ local function fall(d: any)
 	dustRing(pos - V(0, 6, 0), 16, 34, 3.4)
 	Motion.shake(0.55 * near(pos, 600))
 	Motion.kickFov(-5)
+	lastWord = os.clock() + 0.6
+	Caption.hush()
 	Caption.word(pos + V(0, 16, 0), "CRASH!", C.coral, 150, 1.4)
 	task.delay(0.9, function()
 		dustRing(pos - V(0, 7, 0), 14, 26, 4)

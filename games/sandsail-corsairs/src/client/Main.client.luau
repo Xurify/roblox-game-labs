@@ -54,7 +54,6 @@ local Title = require(Client.Ui.Title)
 local VoyageHud = require(Client.Ui.VoyageHud)
 
 local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui", 10) :: PlayerGui
 
 local latest: any = nil
 local sailing = false
@@ -98,7 +97,9 @@ VoyageHud.create(seaCanvas, {
 		end
 	end,
 	setSteer = Helm.steer,
-	fire = Helm.fire,
+	fire = function()
+		Helm.fire()
+	end,
 	grapple = function()
 		send("grapple", nil)
 	end,
@@ -113,7 +114,7 @@ local toggleTester: () -> () = function() end
 if RunService:IsStudio() then
 	toggleTester = TesterUi.create(Theme.canvas("Tester", 70), TesterRemote)
 end
-Prompt.start(playerGui)
+Prompt.start()
 Helm.start(send)
 Audio.start()
 
@@ -121,9 +122,10 @@ local function dress()
 	local busy = Menu.current ~= nil or Haul.open
 	PortHud.show(not curtain and not sailing and not busy)
 	VoyageHud.show(not curtain and sailing and not busy)
-	Prompt.hidden = busy or curtain
+	Prompt.hide(busy or curtain or (sailing and Helm.on))
 	Helm.blocked = busy
 end
+Helm.changed = dress
 Menu.onOpen = function()
 	dress()
 end
@@ -155,7 +157,7 @@ State.OnClientEvent:Connect(function(s: any)
 	Walkers.ownId = tonumber(v and v.shipId or s.shipId) or 0
 	Helm.level = tonumber(s.renown and s.renown.level) or 1
 	Helm.breachLevel = Config.Renown.BreachLevel
-	Helm.range = tonumber(s.stats and s.stats.cannonRange) or 240
+	Helm.range = tonumber(s.stats and s.stats.cannonRange) or 176
 	PortHud.update(s)
 	Menu.update(s)
 	if v then
@@ -258,7 +260,7 @@ UserInputService.InputBegan:Connect(function(io: InputObject, used: boolean)
 			return
 		end
 		if Helm.on then
-			Helm.fire()
+			Helm.fire(true)
 		else
 			Helm.strike()
 		end

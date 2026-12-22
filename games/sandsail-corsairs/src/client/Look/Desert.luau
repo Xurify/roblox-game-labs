@@ -140,7 +140,7 @@ local function buildTile(ci: number, ki: number, mood: Mood): MeshPart?
 			end
 		end
 	end
-	return b:build({ smooth = 24, name = "Dune" })
+	return b:build({ smooth = 24, name = "Dune", material = Enum.Material.Sand })
 end
 
 -- Formations ---------------------------------------------------------------------------------------

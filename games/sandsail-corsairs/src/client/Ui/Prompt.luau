@@ -6,13 +6,31 @@ local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
 local Sfx = require(Client.Kit.Sfx)
 local Theme = require(Client.Theme)
+local Float = require(script.Parent.Float)
 local C = Theme.C
 
 local Prompt = {}
 Prompt.hidden = false
+local shown: { [ProximityPrompt]: Frame } = {}
 
-function Prompt.start(gui: Instance)
-	local shown: { [ProximityPrompt]: BillboardGui } = {}
+-- Prompts stay out of the way while you steer, read a page or watch the title.
+function Prompt.hide(on: boolean)
+	if on == Prompt.hidden then
+		return
+	end
+	Prompt.hidden = on
+	for _, b in shown do
+		local tag = b:FindFirstChildWhichIsA("GuiObject")
+		if tag then
+			tag.Visible = not on
+			if not on then
+				Motion.enter(tag, 0.5, 5, 0.55)
+			end
+		end
+	end
+end
+
+function Prompt.start()
 	local function style(p: Instance)
 		if p:IsA("ProximityPrompt") then
 			p.Style = Enum.ProximityPromptStyle.Custom
@@ -26,19 +44,11 @@ function Prompt.start(gui: Instance)
 	workspace.DescendantAdded:Connect(style)
 	ProximityPromptService.PromptShown:Connect(function(p, input)
 		local at = p.Parent
-		if Prompt.hidden or not at or shown[p] then
+		if not at or shown[p] then
 			return
 		end
 		local w = math.max(Theme.width(p.ActionText, 25), Theme.width(p.ObjectText, 18, Theme.Body)) + 116
-		local b = Instance.new("BillboardGui")
-		b.Name = "Prompt"
-		b.Adornee = at :: any
-		b.AlwaysOnTop = true
-		b.LightInfluence = 0
-		b.Active = true
-		b.ClipsDescendants = false
-		b.Size = UDim2.fromOffset(w + 30, 116)
-		b.StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0)
+		local b = Float.new(at :: any, w + 30, 116, 1.5, true)
 		local tag = Theme.panel(b, "box1", C.cream, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.42),
@@ -82,8 +92,8 @@ function Prompt.start(gui: Instance)
 				p:InputHoldEnd()
 			end
 		end)
-		b.Parent = gui
 		shown[p] = b
+		tag.Visible = not Prompt.hidden
 		Motion.enter(tag, 0.5, 5, 0.55)
 		Sfx.play("ui_hover")
 	end)
@@ -91,7 +101,7 @@ function Prompt.start(gui: Instance)
 		local b = shown[p]
 		if b then
 			shown[p] = nil
-			b:Destroy()
+			Float.drop(b)
 		end
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(p)

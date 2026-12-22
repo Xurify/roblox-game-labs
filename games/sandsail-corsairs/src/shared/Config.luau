@@ -51,7 +51,7 @@ Config.ShipStats = {
 	cannonDamagePerTier = 5,
 	reloadBase = 2.6,
 	reloadPerTier = 0.05,
-	cannonRangeBase = 240,
+	cannonRangeBase = 176,
 	cannonRangePerTier = 6,
 	harpoonRangeBase = 80,
 	harpoonRangePerTier = 8,
@@ -85,7 +85,7 @@ Config.Sectors = {
 		lootMul = 1,
 		coresPerCrate = 0,
 		derelicts = 6,
-		raider = { hp = 200, damage = 32, reload = 2.8, speed = 36, crew = 2, crewHp = 60, crewDamage = 8 },
+		raider = { hp = 260, damage = 26, reload = 2.8, speed = 36, crew = 2, crewHp = 60, crewDamage = 8 },
 		waveEvery = { 70, 95 },
 		waveSize = { 1, 2 },
 		surge = 2,
@@ -159,7 +159,7 @@ Config.Voyage = {
 	DeadStretchGuard = 28, -- spawn flotsam if no beat for this long
 	FlotsamAhead = 160,
 	MaidenScoutAt = 70, -- weak scout raider: the guaranteed first win
-	ScoutHpMul = 0.5,
+	ScoutHpMul = 0.9,
 	EngageRange = 260,
 	BoardRange = 60,
 	SurgeDelay = 8,
