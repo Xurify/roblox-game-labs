@@ -62,8 +62,8 @@ local function light()
 	-- Low sun off the starboard bow: long warm rims, lilac shade.
 	aimSun(V(0.72, 0.46, -0.3).Unit)
 	Lighting.Brightness = 2.1
-	Lighting.Ambient = C(140, 118, 150)
-	Lighting.OutdoorAmbient = C(178, 150, 178)
+	Lighting.Ambient = C(150, 128, 148)
+	Lighting.OutdoorAmbient = C(192, 166, 176)
 	Lighting.ColorShift_Top = C(70, 36, 8)
 	Lighting.ColorShift_Bottom = C(16, 8, 30)
 	Lighting.EnvironmentDiffuseScale = 0.35
@@ -137,10 +137,10 @@ local function weather(dt: number)
 	-- A surge turns the morning to rose and violet; only the Storm Wall itself goes slate blue.
 	local s, r = math.clamp(shown.storm, 0, 1), math.clamp(shown.surge, 0, 1)
 	atmosphere.Density = 0.27 + s * 0.1 + r * 0.02
-	atmosphere.Color = C(255, 222, 200):Lerp(C(224, 158, 196), r):Lerp(C(126, 140, 178), s)
-	atmosphere.Decay = C(244, 196, 190):Lerp(C(150, 88, 150), r):Lerp(C(64, 72, 118), s)
+	atmosphere.Color = C(255, 222, 200):Lerp(C(240, 186, 176), r):Lerp(C(126, 140, 178), s)
+	atmosphere.Decay = C(244, 196, 190):Lerp(C(206, 140, 168), r):Lerp(C(64, 72, 118), s)
 	Lighting.Brightness = 2.1 - s * 0.9 - r * 0.2 + mood.flash * 1.6
-	Lighting.OutdoorAmbient = C(178, 150, 178):Lerp(C(162, 124, 184), r):Lerp(C(106, 112, 160), s)
+	Lighting.OutdoorAmbient = C(192, 166, 176):Lerp(C(162, 124, 184), r):Lerp(C(106, 112, 160), s)
 	grade.TintColor = C(255, 248, 240):Lerp(C(255, 234, 246), r):Lerp(C(222, 234, 255), s)
 	grade.Saturation = 0.14 + r * 0.06 - s * 0.1
 end
@@ -296,16 +296,62 @@ local function clouds()
 
 	-- Cumulus heaped on the sea, wrapped around the traveller. They keep clear of quays.
 	local reach = 1500
-	type Puff = { part: MeshPart, home: Vector3, k: number, turn: CFrame, off: Vector3, full: Vector3, was: number }
+	local touch = game:GetService("UserInputService").TouchEnabled
+	type Puff = {
+		wisps: { ParticleEmitter },
+		near: boolean,
+		part: MeshPart,
+		home: Vector3,
+		k: number,
+		turn: CFrame,
+		off: Vector3,
+		full: Vector3,
+		was: number,
+	}
 	local puffs: { Puff } = {}
 	local rng = Rng.new(77)
 	for i = 1, 84 do
-		local t = Scenery.puff(i % Scenery.PuffKinds + 1)
+		local kind = i % Scenery.PuffKinds + 1
+		local t = Scenery.puff(kind)
 		if t then
 			local k = Rng.range(rng, 0.55, 1.5) * (if i % 9 == 0 then 1.9 else 1)
 			local part = put(t, CFrame.new(0, -500, 0), k)
 			if part then
+				local offAt = ((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * k
+				local wisps: { ParticleEmitter } = {}
+				for _, crown in Scenery.crowns(kind) do
+					local at = Instance.new("Attachment")
+					at.Position = crown.at * k - offAt
+					at.Parent = part
+					local e = Instance.new("ParticleEmitter")
+					e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+					e.LockedToPart = true
+					e.Enabled = false
+					e.Rate = if touch then 0.25 else 0.5
+					e.Lifetime = NumberRange.new(9, 13)
+					e.Speed = NumberRange.new(0.6, 2)
+					e.SpreadAngle = Vector2.new(180, 180)
+					e.Rotation = NumberRange.new(0, 360)
+					e.RotSpeed = NumberRange.new(-4, 4)
+					local w = math.min(crown.width * k, 100)
+					e.Size = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, w * 0.55),
+						NumberSequenceKeypoint.new(1, w * 1.05),
+					})
+					e.Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1),
+						NumberSequenceKeypoint.new(0.3, 0.62),
+						NumberSequenceKeypoint.new(0.7, 0.68),
+						NumberSequenceKeypoint.new(1, 1),
+					})
+					e.Color = ColorSequence.new(C(255, 238, 226))
+					e.LightInfluence = 0.6
+					e.Parent = at
+					table.insert(wisps, e)
+				end
 				table.insert(puffs, {
+					wisps = wisps,
+					near = false,
 					part = part,
 					home = V(Rng.range(rng, -reach, reach), Rng.range(rng, 0, 16) * k, Rng.range(rng, -reach, reach)),
 					k = k,
@@ -350,6 +396,13 @@ local function clouds()
 			local dNear = math.sqrt(x * x + z * z)
 			if dNear < 90 * p.k + 30 and eye.Y < Env.SeaLevel + 95 * p.k then
 				sink = math.max(sink, 0.5 * (1 - dNear / (90 * p.k + 30)))
+			end
+			local near = dNear < 620 and edge > 0.95
+			if near ~= p.near then
+				p.near = near
+				for _, e in p.wisps do
+					e.Enabled = near
+				end
 			end
 			if math.abs(edge - p.was) > 0.02 then
 				p.was = edge

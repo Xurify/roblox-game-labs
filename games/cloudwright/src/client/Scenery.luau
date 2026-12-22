@@ -3,6 +3,7 @@
 -- Sculpted templates for the sky: cloud sea, floating isles, Haven's lighthouse mill, cottages, trees, quay.
 -- Every function returns a cached MeshPart template (or nil if the engine refuses to build meshes).
 local Mesh = require(script.Parent.Kit.Mesh)
+local Paint = require(script.Parent.Kit.Paint)
 local ShipArt = require(script.Parent.ShipArt)
 
 local C = Color3.fromRGB
@@ -37,6 +38,49 @@ end
 
 Scenery.SeaTile = 1200
 
+-- Brushwork for every cloud: small curls with lilac in the folds. Tiles without a seam.
+local VAPOUR = 320
+local vapour: Content? = nil
+local vapourBusy = false
+local function brushed(part: MeshPart?): MeshPart?
+	while vapourBusy do
+		task.wait()
+	end
+	if not vapour then
+		vapourBusy = true
+		local function curl(x: number, y: number): number
+			local wx = noise(x * 0.016, y * 0.016, 3.3) * 26
+			local wy = noise(x * 0.016, y * 0.016, 9.1) * 26
+			local a = 1 - abs(noise((x + wx) * 0.03, (y + wy) * 0.036, 1.7)) * 2
+			local b = 1 - abs(noise((x + wy) * 0.075, (y + wx) * 0.085, 5.2)) * 2
+			local c = noise((x + y * 0.4) * 0.02 + wx * 0.02, (y - x * 0.4) * 0.22, 7.7)
+			return a * 0.58 + b * 0.3 + c * 0.16
+		end
+		local n = VAPOUR
+		vapour = Paint.image(n, n, function(x, y)
+			local u, v = smooth(0.72, 1, x / n), smooth(0.72, 1, y / n)
+			local h = curl(x, y)
+			if u > 0 then
+				h = h * (1 - u) + curl(x - n, y) * u
+			end
+			if v > 0 then
+				local h2 = curl(x, y - n)
+				if u > 0 then
+					h2 = h2 * (1 - u) + curl(x - n, y - n) * u
+				end
+				h = h * (1 - v) + h2 * v
+			end
+			local t = smooth(0.12, 0.82, h)
+			return 0.9 + 0.1 * t, 0.84 + 0.16 * t, 0.92 + 0.08 * t, 1
+		end)
+		vapourBusy = false
+	end
+	if part and vapour then
+		part.TextureContent = vapour
+	end
+	return part
+end
+
 -- Periodic billows: |sin| gives round tops with creases between, like whipped cream.
 local function sea(x: number, z: number): (number, Color3)
 	local k = 2 * pi / Scenery.SeaTile
@@ -56,7 +100,9 @@ function Scenery.cloudSea(fine: boolean): MeshPart?
 		local b = Mesh.new()
 		local n = if fine then 72 else 24
 		b:sheet(Scenery.SeaTile, Scenery.SeaTile, n, n, sea)
-		return b:build({ smooth = 80, material = Enum.Material.SmoothPlastic, name = "CloudSea" })
+		return brushed(
+			b:build({ smooth = 80, material = Enum.Material.SmoothPlastic, name = "CloudSea", uv = Scenery.SeaTile / 5 })
+		)
 	end)
 end
 
@@ -92,6 +138,20 @@ local PUFFS = {
 }
 Scenery.PuffKinds = #PUFFS
 
+-- Where vapour should fray from a puff: the tops of its three tallest lobes, and how wide each is.
+function Scenery.crowns(kind: number): { { at: Vector3, width: number } }
+	local balls = table.clone(PUFFS[kind])
+	table.sort(balls, function(a: { number }, b: { number }): boolean
+		return a[2] + a[4] * 0.5 > b[2] + b[4] * 0.5
+	end)
+	local out = {}
+	for i = 1, 3 do
+		local q = balls[i]
+		out[i] = { at = V(q[1], q[2] + q[4] * 0.3, q[3]), width = q[4] }
+	end
+	return out
+end
+
 -- One soft skin over a handful of spheres: marches in from outside until it meets their smooth union.
 type Ball = { number } -- x, y, z, diameter
 local function field(balls: { Ball }, melt: number, x: number, y: number, z: number): number
@@ -123,11 +183,42 @@ local function reachOut(balls: { Ball }, melt: number, from: Vector3, dir: Vecto
 	return math.max(t, 0)
 end
 
+-- Every lobe carries a crowd of smaller ones on its back, which is what makes a cumulus read as cloud.
+local function crowd(balls: { Ball }, seed: number, each: number, small: number): { Ball }
+	local out = table.clone(balls)
+	for i, q in balls do
+		for j = 1, each do
+			local t = (j - 0.5) / each
+			local a = j * 2.39996 + i * 1.7 + seed
+			local up = -0.25 + 1.2 * t
+			local flat = math.sqrt(math.max(0, 1 - up * up))
+			local r = q[4] / 2 * 0.86
+			local d = q[4] * small * (0.8 + 0.5 * abs(noise(i * 1.7, j * 0.61, seed + 0.5)))
+			table.insert(out, { q[1] + cos(a) * flat * r, q[2] + math.min(up, 1) * r, q[3] + sin(a) * flat * r, d })
+		end
+	end
+	return out
+end
+
+-- How deep in a fold a surface point sits: 0 where two lobes meet, 1 on the back of one.
+local function onLobe(balls: { Ball }, p: Vector3): number
+	local d1, d2 = math.huge, math.huge
+	for _, q in balls do
+		local e = math.sqrt((p.X - q[1]) ^ 2 + (p.Y - q[2]) ^ 2 + (p.Z - q[3]) ^ 2) - q[4] / 2
+		if e < d1 then
+			d1, d2 = e, d1
+		elseif e < d2 then
+			d2 = e
+		end
+	end
+	return smooth(0, 7, d2 - d1)
+end
+
 function Scenery.puff(kind: number): MeshPart?
 	return template("puff" .. kind, function()
 		local b = Mesh.new()
-		local balls = PUFFS[kind]
-		local cols, rows = 34, 13
+		local balls = crowd(PUFFS[kind], kind, 8, 0.42)
+		local cols, rows = 64, 24
 		local grid: { { number } } = {}
 		local from = V(0, -12, 0)
 		for r = 0, rows do
@@ -137,14 +228,18 @@ function Scenery.puff(kind: number): MeshPart?
 			for c = 0, cols - 1 do
 				local a = -c / cols * 2 * pi
 				local dir = V(cos(a) * cos(lift), sin(lift), sin(a) * cos(lift))
-				local far = reachOut(balls, 24, from, dir, 160)
-				local p = from + dir * far
-				local bump = noise(p.X * 0.045, p.Y * 0.05, p.Z * 0.045 + kind * 9)
-				p += dir * bump * 5
-				local skirt = 1 + 0.55 * (1 - smooth(0, 0.42, r / rows))
-				row[c + 1] = b:vert(V(p.X * skirt, p.Y, p.Z * skirt), CREAM)
+				local p = from + dir * reachOut(balls, 5, from, dir, 170)
+				local fold = onLobe(balls, p)
+				local skirt = 1 + 0.22 * (1 - smooth(0, 0.2, r / rows))
+				local up = C(240, 206, 206)
+					:Lerp(C(255, 230, 210), smooth(-14, 10, p.Y))
+					:Lerp(C(255, 246, 230), smooth(4, 34, p.Y))
+				row[c + 1] = b:vert(V(p.X * skirt, p.Y, p.Z * skirt), C(222, 186, 206):Lerp(up, 0.2 + 0.8 * fold))
 			end
 			grid[r + 1] = row
+			if r % 4 == 3 then
+				task.wait()
+			end
 		end
 		for r = 1, rows do
 			for c = 1, cols do
@@ -152,9 +247,6 @@ function Scenery.puff(kind: number): MeshPart?
 				b:quad(grid[r][c], grid[r][n], grid[r + 1][n], grid[r + 1][c])
 			end
 		end
-		b:paint(function(q)
-			return C(236, 200, 206):Lerp(C(255, 222, 204), smooth(-14, 12, q.Y)):Lerp(CREAM, smooth(8, 40, q.Y))
-		end)
 		return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic, name = "Puff" })
 	end)
 end
@@ -163,38 +255,45 @@ function Scenery.anvil(kind: number): MeshPart?
 	return template("anvil" .. kind, function()
 		local b = Mesh.new()
 		local seed = kind * 13
-		local balls: { Ball } = {
-			{ 0, 0, 0, 380 },
-			{ -130, 60, 20, 260 },
-			{ 140, 80, -20, 270 },
-			{ 20, 190, 0, 300 },
-			{ -90, 240, 30, 220 },
-			{ 100, 270, -20, 230 },
-			{ 0, 360, 0, 270 },
-			{ -120, 430, 20, 200 },
-			{ 110, 440, 0, 220 },
-			{ -230, 520, 0, 150 },
-			{ 220, 530, 0, 170 },
-			{ -80, 540, 0, 220 },
-			{ 90, 550, 10, 230 },
-			{ kind * 260 - 390, 540, 0, 120 },
-		}
-		local cols, rows = 38, 24
+		-- A thunderhead: broad boiling shoulders, a tower, and a crown the high wind has flattened.
+		local balls = crowd({
+			{ 0, 0, 0, 440 },
+			{ -190, 10, 20, 300 },
+			{ 200, 0, -20, 320 },
+			{ 30, 170, 0, 380 },
+			{ -110, 210, 30, 270 },
+			{ 130, 250, -20, 260 },
+			{ 0, 350, 0, 330 },
+			{ -100, 440, 20, 230 },
+			{ 100, 450, 0, 250 },
+			{ -190, 520, 0, 170 },
+			{ 200, 530, 0, 180 },
+			{ -60, 550, 0, 230 },
+			{ 80, 560, 10, 230 },
+			{ kind * 300 - 450, 545, 0, 150 },
+		}, seed, 7, 0.4)
+		local cols, rows = 60, 38
 		local grid: { { number } } = {}
 		for r = 0, rows do
-			local y = -60 + r / rows * 700
+			local y = -60 + r / rows * 740
 			local row = {}
 			for c = 0, cols - 1 do
 				local a = -c / cols * 2 * pi
 				local dir = V(cos(a), 0, sin(a))
-				local far = reachOut(balls, 60, V(0, y, 0), dir, 420)
-				local p = dir * far
-				local lump = 1 - math.abs(noise(p.X * 0.011 + seed, y * 0.012, p.Z * 0.011)) * 2
-				far += (lump - 0.5) * 46 * math.min(1, far / 120)
-				far = math.max(far, 1)
-				row[c + 1] = b:vert(V(dir.X * far, y, dir.Z * far * 0.7), CREAM)
+				local far = math.max(reachOut(balls, 14, V(0, y, 0), dir, 480), 1)
+				local at = dir * far + V(0, y, 0)
+				local fold = onLobe(balls, at)
+				local h = y + noise(at.X * 0.01, y * 0.012, seed) * 80
+				local up = C(240, 200, 190)
+					:Lerp(C(196, 160, 190), smooth(-30, 170, h))
+					:Lerp(C(232, 190, 192), smooth(220, 400, h))
+					:Lerp(C(255, 232, 210), smooth(400, 560, h))
+				row[c + 1] = b:vert(V(at.X, y, at.Z * 0.7), C(158, 130, 178):Lerp(up, 0.25 + 0.75 * fold))
 			end
 			grid[r + 1] = row
+			if r % 4 == 3 then
+				task.wait()
+			end
 		end
 		for r = 1, rows do
 			for c = 1, cols do
@@ -202,13 +301,6 @@ function Scenery.anvil(kind: number): MeshPart?
 				b:quad(grid[r][c], grid[r][n], grid[r + 1][n], grid[r + 1][c])
 			end
 		end
-		b:paint(function(q)
-			local h = q.Y + noise(q.X * 0.01, q.Y * 0.012, seed) * 90
-			return C(236, 190, 180)
-				:Lerp(C(158, 132, 178), smooth(-30, 160, h))
-				:Lerp(C(206, 166, 184), smooth(240, 420, h))
-				:Lerp(C(255, 224, 200), smooth(420, 580, h))
-		end)
 		return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic, name = "Anvil" })
 	end)
 end
