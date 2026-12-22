@@ -178,6 +178,10 @@ end
 -- Beat two: one number, always with the next mark.
 local function numberOf(d: any): (string, string, string, boolean)
 	local run, rally = d.run or {}, d.rally or {}
+	if d.first and (tonumber(rally.n) or 0) >= 2 then
+		-- a first game has nothing to beat yet, so it sets the mark and says no more
+		return tostring(rally.n), "HIT RALLY", `NEXT MARK {rally.n + 1}`, false
+	end
 	local now, best = tonumber(run.now) or 0, tonumber(run.best) or 0
 	if now >= 2 then
 		return tostring(now),
@@ -199,6 +203,7 @@ function Results.show(d: any)
 	close()
 	token += 1
 	local mine = token
+	Athlete.rival = ""
 	Results.open, Results.pressed = true, false
 	table.clear(Results.said)
 	camera()
@@ -258,7 +263,7 @@ function Results.show(d: any)
 	})
 	Theme.stroke(head, Theme.ink, 7, true)
 	Motion.enter(head, 2.2, 5, 0.5)
-	for i, s in { { a, Theme.team(mineTeam) }, { b, Theme.team(if mineTeam == "A" then "B" else "A") } } do
+	for i, s in { { a, Theme.team(mineTeam) }, { b, Theme.team(if mineTeam == "B" then "A" else "B") } } do
 		local p = Theme.panel(
 			poster,
 			Theme.slant(s[2] :: Color3),
@@ -399,35 +404,40 @@ function Results.show(d: any)
 			return
 		end
 		local stats = {
-			{ "circle-line-target-cursor", d.kos, Theme.coral },
-			{ "hand-grip", d.catches, Theme.tealDark },
-			{ "star", d.perfects, Theme.gold },
+			{ "circle-line-target-cursor", d.kos, Theme.coral, "OUT" },
+			{ "hand-grip", d.catches, Theme.tealDark, "CAUGHT" },
+			{ "star", d.perfects, Theme.gold, "PERFECT" },
 		}
 		for i, s in stats do
-			local x = 56 + (i - 1) * 88
+			local x = 52 + (i - 1) * 92
 			local ic = Icons.make(poster, s[1], 32, s[3])
-			ic.Position = UDim2.fromOffset(x, 440)
+			ic.Position = UDim2.fromOffset(x, 432)
 			local n = Theme.text(poster, "big", tostring(tonumber(s[2]) or 0), 32, Theme.ink, {
-				Position = UDim2.fromOffset(x + 38, 436),
+				Position = UDim2.fromOffset(x + 38, 428),
 				Size = UDim2.fromOffset(46, 40),
 				TextXAlignment = LEFT,
 			})
 			Motion.enter(n, 1.8, 5, 0.5)
+			Theme.text(poster, "big", s[4], 18, Theme.inkSoft, {
+				Position = UDim2.fromOffset(x, 466),
+				Size = UDim2.fromOffset(92, 22),
+				TextXAlignment = LEFT,
+			})
 		end
+		local gotBox = string.find(tostring(d.box or ""), "vault full") == nil and tostring(d.box or "") ~= ""
 		local pay = Theme.text(poster, "big", "+0 SPARKS", 26, Theme.coralDark, {
-			Position = UDim2.fromOffset(56, 482),
-			Size = UDim2.fromOffset(250, 32),
+			Position = UDim2.fromOffset(52, 492),
+			Size = UDim2.fromOffset(280, 32),
 			TextXAlignment = LEFT,
 		})
 		Motion.count(pay, 0, tonumber(d.sparks) or 0, 0.5, function(v: number)
-			return "+" .. math.floor(v + 0.5) .. " SPARKS"
+			return "+" .. math.floor(v + 0.5) .. (if gotBox then " SPARKS, 1 BOX" else " SPARKS")
 		end)
 		Sound.play("coin")
 		local meta = Results.meta
 		local unlock = meta and meta.nextUnlock
-		local caption = if d.box
-			then "NEW GEAR BOX!"
-			elseif unlock then "NEXT: " .. tostring(unlock.name):upper()
+		local caption = if unlock
+			then "NEXT: " .. tostring(unlock.name):upper()
 			else "+" .. tostring(d.xp or 0) .. " XP"
 		Theme.text(poster, "big", caption, 24, Theme.ink, {
 			Position = UDim2.fromOffset(336, 440),
