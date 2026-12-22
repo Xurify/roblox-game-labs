@@ -135,15 +135,19 @@ local function openTrunks()
 	table.clear(trunks)
 end
 
+local wasOn = false
 local function syncRole()
 	local inMatch, isDir = flag("InMatch"), flag("IsDirector")
 	Hud.setRole(inMatch, isDir)
 	Controls.setActive(inMatch and not isDir and not flag("Eliminated"))
 	DirectorView.setActive(isDir, nil)
-	if inMatch or isDir then
+	local on = inMatch or isDir
+	-- only on the way in: a director leaves the chair one flag at a time, with their results already rolling
+	if on and not wasOn then
 		Panels.close()
 		Results.close()
 	end
+	wasOn = on
 	if inMatch and not isDir then
 		-- under the ON AIR wipe: point the lens where the contestant is looking
 		task.delay(0.2, Title.settle, true)

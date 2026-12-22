@@ -177,7 +177,7 @@ function NextTime.deck(parent: Instance, size: "big" | "mini"): Deck
 			})
 			Ui.wash(band, 1, 0.86)
 			local title = openerName(c.opener)
-			local room = if big then 246 / 0.66 else 160 / 0.66
+			local room = if big then 296 / 0.66 else 196 / 0.66
 			label(band, title, math.min(if big then 33 else 23, room / #title), ink, {
 				font = Ui.Display,
 				pos = off(12, if big then 5 else 4),
@@ -217,8 +217,8 @@ function NextTime.deck(parent: Instance, size: "big" | "mini"): Deck
 			local sticker: Frame = new("Frame", b, {
 				Name = "Rule",
 				AnchorPoint = V2(1, 0.5),
-				Position = UDim2.new(1, -14, 0, 8 + artH + (if big then 30 else 34)),
-				Size = off(if big then 74 else 50, if big then 74 else 50),
+				Position = UDim2.new(1, -14, 0, 8 + artH + (if big then 63 else 45)),
+				Size = off(if big then 64 else 44, if big then 64 else 44),
 				BackgroundColor3 = P.Cream,
 				Corner = 40,
 				Stroke = { P.ChocolateDark, 3 },

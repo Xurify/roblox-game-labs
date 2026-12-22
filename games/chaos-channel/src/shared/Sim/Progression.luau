@@ -122,7 +122,11 @@ function Progression.episodePayout(cfg: RewardCfg, o: EpisodeOutcome): Payout
 	end
 	if o.role == "director" then
 		add(cfg.DirectorBase, 1, "Directed an episode")
-		add(cfg.DirectorPerEvent, o.directorEvents or 0, `{o.directorEvents or 0} events aired`)
+		add(
+			cfg.DirectorPerEvent,
+			o.directorEvents or 0,
+			if o.directorEvents == 1 then "1 event aired" else `{o.directorEvents or 0} events aired`
+		)
 		tokens = 0 -- spending a Director token never pays one back
 	else
 		add(cfg.Participation, 1, "Took part")

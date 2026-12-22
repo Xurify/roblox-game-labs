@@ -311,7 +311,7 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 	label(
 		place,
 		if director
-			then `{d.eventsFired or 0} disasters`
+			then (if d.eventsFired == 1 then "1 disaster" else `{d.eventsFired or 0} disasters`)
 			elseif d.placement then `{d.kills or 0} {if d.kills == 1 then "knockout" else "knockouts"}`
 			else "from the seats",
 		22,

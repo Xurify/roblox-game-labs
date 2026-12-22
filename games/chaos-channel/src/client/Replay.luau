@@ -388,6 +388,7 @@ function Replay.play()
 	strike()
 	folder:Destroy()
 	restore()
+	cam.CameraType = Enum.CameraType.Custom -- whoever is next (results, the crane) takes it from here
 	cam.FieldOfView = 70
 	Hud.hide("replay", false)
 	Fx.hush(false)

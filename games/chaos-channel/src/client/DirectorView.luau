@@ -183,7 +183,7 @@ local function follow(dt: number)
 			end
 		end
 		at = Vector3.new(mid.X, center.Y, mid.Z)
-		wide = math.clamp(far * 1.25 + 26, 46, 80)
+		wide = math.clamp(far * 1.25 + 20, 34, 76)
 	end
 	local k = math.min(1, dt * 0.9)
 	focus = focus:Lerp(at, k)
