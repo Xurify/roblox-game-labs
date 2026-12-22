@@ -470,7 +470,8 @@ local function buildDock()
 	end)
 
 	-- Thumb layout for phones: the vials themselves are the buttons.
-	touchDock = Theme.frame(gui, UDim2.fromOffset(300, 250), UDim2.new(1, -10, 1, -8), Vector2.new(1, 1))
+	-- Lifted clear of Roblox's own jump button in the corner.
+	touchDock = Theme.frame(gui, UDim2.fromOffset(300, 250), UDim2.new(1, -10, 1, -50), Vector2.new(1, 1))
 	touchDock.Name = "TouchDock"
 	touchDock.Visible = false
 	local spots = { { 58, 150, 104 }, { 178, 60, 100 }, { 60, 34, 84 } }
