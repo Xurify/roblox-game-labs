@@ -587,6 +587,12 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local pos = if root then root.Position else Vector3.zero
 	local danger = if playing and not hunter then Critters.danger(pos, 62) else 0
 	Sound.intensity(if hunt then math.clamp(0.25 + danger, 0, 1) else 0)
+	if hunt and not hunter then
+		local away, him = Collector.nearest(workspace.CurrentCamera.CFrame.Position)
+		if him then
+			Sound.breathe(him.at.Position + Vector3.new(0, 9, 0), away)
+		end
+	end
 	if channel.on and root and os.clock() > nextClick then
 		-- the spring tightens: every click a little higher
 		local k = math.clamp(1 - (channel.ends - now) / math.max(0.1, channel.long), 0, 1)

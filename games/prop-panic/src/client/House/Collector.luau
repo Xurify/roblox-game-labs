@@ -9,6 +9,7 @@ local Dress = require(Kit.Dress)
 local Mesh = require(Kit.Mesh)
 local Motion = require(Kit.Motion)
 local Sfx = require(Kit.Sfx)
+local Sound = require(script.Parent.Parent.Sound)
 local Alive = require(script.Parent.Alive)
 local Critters = require(script.Parent.Critters)
 
@@ -708,7 +709,7 @@ end
 
 function Collector.start()
 	Collector.onStep = function(at: Vector3)
-		Sfx.play("boot", { at = at + V3(0, 1, 0), range = 90 })
+		Sound.boot(at + V3(0, 1, 0))
 		local camera = workspace.CurrentCamera
 		local d = (camera.CFrame.Position - at).Magnitude
 		if d < 34 then

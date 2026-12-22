@@ -282,6 +282,9 @@ local function setFriends(list: { Friend }, hunter: boolean)
 		end
 		if slot.boxed ~= f.boxed then
 			slot.boxed = f.boxed
+			if f.boxed then
+				Sfx.play("boxed")
+			end
 			slot.cross.Visible = f.boxed
 			if slot.view then
 				slot.view.ImageColor3 = if f.boxed then RGB(110, 90, 130) else Color3.new(1, 1, 1)

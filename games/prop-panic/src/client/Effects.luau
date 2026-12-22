@@ -6,6 +6,7 @@ local Kit = script.Parent.Kit
 local Motion = require(Kit.Motion)
 local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
+local Sound = require(script.Parent.Sound)
 local House = script.Parent.House
 local Closeup = require(script.Parent.Closeup)
 local Collector = require(House.Collector)
@@ -265,6 +266,7 @@ function Effects.onFx(kind: string, payload: any)
 		burst("stars", pos, 7)
 		Effects.toss(pos, TOYS, 7, 13)
 		Sfx.play("morph", { at = pos, range = 80 })
+		task.delay(0.3, Sound.voice, tostring(d.kind or ""), pos, nil)
 		if near(pos, 34) > 0 then
 			Motion.kickFov(-4)
 		end
@@ -311,7 +313,7 @@ function Effects.onFx(kind: string, payload: any)
 		burst("stars", pos + V3(0, 3, 0), 20, Felt.Mint)
 		Effects.toss(pos + V3(0, 3, 0), TOYS, 10, 18)
 		Signs.float(pos + V3(0, 4, 0), "Free!", Felt.Mint, nil, 42)
-		Sfx.play("boing", { at = pos, range = 120 })
+		Sfx.play("freed", { at = pos, range = 160 })
 	elseif kind == "Dash" then
 		burst("smoke", pos, 26)
 		Sfx.play("dash", { at = pos, range = 90 })
@@ -321,6 +323,7 @@ function Effects.onFx(kind: string, payload: any)
 		bumpNear(pos, -12, 5)
 	elseif kind == "Land" then
 		burst("dust", pos, 18, nil, 1.2)
+		Sfx.play("land", { at = pos, range = 90 })
 		bumpNear(pos, 9, 9)
 		kick(k * 0.6)
 	elseif kind == "Rattle" then
@@ -351,7 +354,7 @@ function Effects.onFx(kind: string, payload: any)
 	elseif kind == "CloseCall" then
 		burst("stars", pos + V3(0, 3, 0), 22, Felt.Mint)
 		Signs.float(pos + V3(0, 3, 0), "He missed you!", Felt.Mint, nil, 42)
-		Sfx.play("wound", { pitch = 1.2, vol = 0.6 })
+		Sfx.play("relief")
 	end
 end
 
