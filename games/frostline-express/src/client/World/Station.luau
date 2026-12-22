@@ -201,9 +201,9 @@ function Station.build(templates: { [string]: MeshPart })
 	for i = 0, 11 do
 		place(all, "drift", CF(-128 + i * 19, F - 0.2, 28.2 - (i % 3) * 0.6), 0.7 + (i % 4) * 0.16)
 	end
-	place(all, "signPost", CF(-96, F, 29), 1.15)
+	place(all, "signPost", CF(-93.5, F, 29), 1.15)
 	place(all, "signPost", CF(28, F, 28.4), 1.15)
-	for _, x in { -96, 28 } do
+	for _, x in { -93.5, 28 } do
 		table.insert(
 			Station.signs,
 			lettering(
