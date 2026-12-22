@@ -426,6 +426,52 @@ local function mark(d: any)
 	end)
 end
 
+-- A leg shot off a walker: it cartwheels away, stands in the sand for a while, then the desert takes it.
+local function leg(rig: any, femur: BasePart, tibia: BasePart, out: Vector3)
+	local a, b = femur:Clone(), tibia:Clone()
+	a.Transparency, b.Transparency = 0, 0
+	a.Parent, b.Parent = folder, folder
+	local mid = CN(femur.Position:Lerp(tibia.Position, 0.5))
+	local ra, rb = mid:ToObjectSpace(femur.CFrame), mid:ToObjectSpace(tibia.CFrame)
+	local vel = out * (24 + math.random() * 14) + V(rnd(8), 40 + math.random() * 12, rnd(8)) + rig.vel * 0.6
+	local spin = vel.Unit:Cross(Vector3.yAxis) * -(6 + math.random() * 3)
+	local pos, rot, down, t0 = mid.Position, CFrame.identity, -1, os.clock()
+	burst(femur.Position, 9)
+	planks(femur.Position, 4, 30)
+	Sfx.play("collapse", { at = femur.Position, pitch = 1.55, vol = 0.7 })
+	if not rig.mine and rig.sinkT < 0 then
+		lastWord = os.clock() + 0.5
+		Caption.word(mid.Position + V(0, 16, 0) + out * 14, "SNAP!", C.sky, 84, 0.9)
+	end
+	local c: RBXScriptConnection
+	c = RunService.Heartbeat:Connect(function(dt)
+		local now = os.clock()
+		if now - t0 > 14 or not a.Parent then
+			c:Disconnect()
+			a:Destroy()
+			b:Destroy()
+			return
+		end
+		if down < 0 then
+			vel -= V(0, 78 * dt, 0)
+			pos += vel * dt
+			rot = CFrame.fromAxisAngle(spin.Unit, spin.Magnitude * dt) * rot
+			local floor = Dunes.height(pos.X, pos.Z)
+			if pos.Y < floor + 3 and vel.Y < 0 then
+				down = now
+				dustRing(V(pos.X, floor, pos.Z), 9, 18, 2)
+				Sfx.play("sand", { at = pos, pitch = 0.85 })
+			end
+		elseif now - down > 7 then
+			pos -= V(0, 3 * dt, 0)
+		else
+			return
+		end
+		a.CFrame = CN(pos) * rot * ra
+		b.CFrame = CN(pos) * rot * rb
+	end)
+end
+
 local function dodged()
 	local own = Walkers.own()
 	if not own then
@@ -444,7 +490,7 @@ local function impact(d: any)
 	local pos: Vector3 = d.pos
 	local rig = if d.shipId then Walkers.byId(d.shipId) else nil
 	if rig then
-		Walkers.hit(rig, d.from or pos)
+		Walkers.hit(rig, d.from or pos, pos)
 	end
 	burst(pos, 13, if rig and rig.mine then "red" else nil)
 	planks(pos, 5, 26)
@@ -695,6 +741,7 @@ function Fx.start(all: { [string]: MeshPart })
 		end
 		tread(rig, pos, n)
 	end
+	Walkers.onLeg = leg
 	Walkers.onFall = function(rig: any)
 		dustRing(rig.body.Position - V(0, 7, 0), 8, 22, 3)
 	end

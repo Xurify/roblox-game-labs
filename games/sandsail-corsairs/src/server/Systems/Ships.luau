@@ -347,6 +347,13 @@ function Ships.teleport(ship: Ship, pos: Vector3, heading: number, riders: { Pla
 	end
 end
 
+-- Enemies slow down with every leg you shoot off them. Your own ship only looks it.
+local function limp(ship: Ship): number
+	local c = Ctx.Config.Combat
+	local lost = Ctx.Gunnery.legsLost(ship.hull / math.max(1, ship.maxHull), 2, c.LegSteps)
+	return Ctx.Gunnery.limp(lost, c.LimpPerLeg)
+end
+
 -- Hull damage. Returns true when this hit sank the ship.
 function Ships.damage(ship: Ship, amount: number, by: Player?, clock: number): boolean
 	if not ship.alive or ship.sinking then
@@ -439,7 +446,7 @@ function Ships.step(dt: number, clock: number)
 		if ship.moving and not ship.sinking then
 			local stats = ship.stats
 			local motionStats = {
-				maxSpeed = stats.maxSpeed * (ship.ai and ship.ai.speedMul or 1),
+				maxSpeed = stats.maxSpeed * (if ship.ai then (ship.ai.speedMul or 1) * limp(ship) else 1),
 				accel = stats.accel,
 				turnRate = stats.turnRate,
 			}

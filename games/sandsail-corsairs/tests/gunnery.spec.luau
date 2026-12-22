@@ -46,4 +46,18 @@ return function(t, _ctx)
 			t.ok(math.abs(mul / every - 1 / sector.raider.reload) < 1e-6, "same rate")
 		end
 	end)
+
+	t.test("legs go one at a time and each side keeps one", function()
+		t.eq(Gunnery.legsLost(1, 3, C.LegSteps), 0, "whole")
+		t.eq(Gunnery.legsLost(0.5, 3, C.LegSteps), 1, "first")
+		t.eq(Gunnery.legsLost(0.1, 3, C.LegSteps), 2, "second")
+		t.eq(Gunnery.legsLost(0, 1, C.LegSteps), 0, "never the last pair")
+	end)
+
+	t.test("each lost leg slows a raider, and it can still walk", function()
+		t.eq(Gunnery.limp(0, C.LimpPerLeg), 1, "whole")
+		local one, two = Gunnery.limp(1, C.LimpPerLeg), Gunnery.limp(2, C.LimpPerLeg)
+		t.ok(one < 1 and two < one, "slower each time")
+		t.ok(Gunnery.limp(9, C.LimpPerLeg) >= 0.5, "never crawls")
+	end)
 end

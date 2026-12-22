@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dunes = require(ReplicatedStorage.Shared.Sim.Dunes)
+local Gunnery = require(ReplicatedStorage.Shared.Sim.Gunnery)
 local Hulls = require(script.Parent.Hulls)
 local Ink = require(script.Parent.Ink)
 
@@ -26,6 +27,7 @@ type Leg = {
 	dur: number,
 	femur: Piece,
 	tibia: Piece,
+	gone: boolean,
 }
 type Gun = { side: number, z: number, piece: Piece, kick: number, vel: number }
 type Sail = { piece: Piece, base: Vector3, at: CFrame, k: number, shown: number, phase: number }
@@ -61,6 +63,9 @@ export type Rig = {
 	mine: boolean,
 	quiet: boolean,
 	sailScale: number,
+	list: number, -- how far she leans on the side with fewer legs
+	lastHit: Vector3, -- side and length along the hull of the last strike
+	legWait: number,
 }
 
 local templates: { [string]: MeshPart } = {}
@@ -71,6 +76,7 @@ Walkers.ready = false
 -- hooks for sound and effects
 Walkers.onStep = nil :: ((pos: Vector3, rig: Rig) -> ())?
 Walkers.onFall = nil :: ((rig: Rig) -> ())?
+Walkers.onLeg = nil :: ((rig: Rig, femur: BasePart, tibia: BasePart, out: Vector3) -> ())?
 
 local root = Instance.new("Folder")
 root.Name = "Walkers"
@@ -401,11 +407,16 @@ local function dress(rig: Rig)
 					dur = 0.3,
 					femur = f,
 					tibia = t,
+					gone = false,
 				}
 				leg.foot = home(rig, leg, rig.last)
 				local prev = old[#rig.legs + 1]
 				if prev and #old == pairs_ * 2 then
 					leg.foot, leg.from, leg.to, leg.t, leg.dur = prev.foot, prev.from, prev.to, prev.t, prev.dur
+					leg.gone = prev.gone
+					if leg.gone then
+						f.part.Transparency, t.part.Transparency = 1, 1
+					end
 				end
 				table.insert(rig.legs, leg)
 			end
@@ -452,6 +463,9 @@ local function newRig(kind: string, model: Model?, attrs: { [string]: any }, pos
 		mine = false,
 		quiet = model == nil,
 		sailScale = 0.4,
+		list = 0,
+		lastHit = Vector3.zero,
+		legWait = 0,
 	}
 	return rig
 end
@@ -531,10 +545,85 @@ function Walkers.fire(rig: Rig, side: number, gun: number)
 	rig.pitchV -= 0.05
 end
 
-function Walkers.hit(rig: Rig, from: Vector3)
+function Walkers.hit(rig: Rig, from: Vector3, at: Vector3)
 	local rel = rig.last:PointToObjectSpace(from)
 	rig.rollV += (if rel.X > 0 then 1 else -1) * 0.32
 	rig.hurt = 1
+	-- the side that faced the guns, at the point along the hull where the ball landed
+	rig.lastHit = V(rel.X, 0, rig.last:PointToObjectSpace(at).Z)
+end
+
+local function setLeg(leg: Leg, gone: boolean)
+	leg.gone = gone
+	leg.femur.part.Transparency = if gone then 1 else 0
+	leg.tibia.part.Transparency = if gone then 1 else 0
+end
+
+-- A ball takes the leg nearest to where it struck. `any_` lets the last one on a side go too, for a fall.
+local function loseLeg(rig: Rig, side: number, any_: boolean): boolean
+	local left = { [-1] = 0, [1] = 0 }
+	for _, leg in rig.legs do
+		if not leg.gone then
+			left[leg.side] += 1
+		end
+	end
+	if not any_ and left[side] < 2 then
+		side = -side
+	end
+	if left[side] < (if any_ then 1 else 2) then
+		return false
+	end
+	local best: Leg?, bd = nil, math.huge
+	for _, leg in rig.legs do
+		local d = math.abs(leg.z - rig.lastHit.Z)
+		if leg.side == side and not leg.gone and d < bd then
+			best, bd = leg, d
+		end
+	end
+	if not best then
+		return false
+	end
+	local leg = best :: Leg
+	if Walkers.onLeg then
+		Walkers.onLeg(rig, leg.femur.part, leg.tibia.part, rig.last.RightVector * side)
+	end
+	setLeg(leg, true)
+	rig.rollV -= side * 0.9
+	return true
+end
+
+-- Legs follow the hull: shot away as it drops, back once it is mended.
+local function countLegs(rig: Rig, dt: number)
+	local model = rig.model
+	local hp = model and model:GetAttribute("Hp")
+	if typeof(hp) ~= "number" then
+		return
+	end
+	local gone, lean = 0, 0
+	for _, leg in rig.legs do
+		if leg.gone then
+			gone += 1
+			lean -= leg.side
+		end
+	end
+	rig.list = lean * (if rig.mine then 0.035 else 0.085)
+	local want_ = Gunnery.legsLost(hp, #rig.legs // 2, Config.Combat.LegSteps)
+	if want_ > gone then
+		-- let the hit that did it arrive first
+		rig.legWait += dt
+		if rig.legWait > 0.12 then
+			rig.legWait = 0
+			loseLeg(rig, if rig.lastHit.X < 0 then -1 else 1, false)
+		end
+	elseif gone > 0 and Gunnery.legsLost(hp - 0.06, #rig.legs // 2, Config.Combat.LegSteps) < gone then
+		for _, leg in rig.legs do
+			if leg.gone then
+				setLeg(leg, false)
+				leg.foot = home(rig, leg, rig.last)
+				break
+			end
+		end
+	end
 end
 
 -- The rear-up before a broadside, or a joyful launch.
@@ -672,6 +761,7 @@ local function step(rig: Rig, dt: number, now: number, focus: Vector3): boolean
 	if rig.model and rig.sinkT < 0 and rig.model:GetAttribute("Sinking") then
 		rig.sinkT = 0
 		rig.fallSide = attr(rig, "FallSide", 1)
+		loseLeg(rig, rig.fallSide, true)
 		if Walkers.onFall then
 			Walkers.onFall(rig)
 		end
@@ -682,8 +772,12 @@ local function step(rig: Rig, dt: number, now: number, focus: Vector3): boolean
 		end
 	end
 
+	if rig.sinkT < 0 then
+		countLegs(rig, dt)
+	end
+
 	-- body springs: lean out of turns, settle after recoil
-	local wantRoll = rig.turn * 0.07 * math.min(1, speed / 18)
+	local wantRoll = rig.turn * 0.07 * math.min(1, speed / 18) + rig.list
 	rig.rollV += ((wantRoll - rig.roll) * 46 - rig.rollV * 5.5) * dt
 	rig.roll += rig.rollV * dt
 	rig.pitchV += (-rig.pitch * 40 - rig.pitchV * 5) * dt
@@ -736,8 +830,10 @@ local function step(rig: Rig, dt: number, now: number, focus: Vector3): boolean
 	end
 	if dist < 1600 then
 		for _, leg in rig.legs do
-			stepLeg(rig, leg, cf, dt, speed)
-			poseLeg(rig, leg, body)
+			if not leg.gone then
+				stepLeg(rig, leg, cf, dt, speed)
+				poseLeg(rig, leg, body)
+			end
 		end
 	end
 	return true

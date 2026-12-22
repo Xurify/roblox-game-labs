@@ -1,5 +1,5 @@
 --!strict
--- The enemy's marked volley.
+-- The enemy's marked volley, and what a beating does to a walker's legs.
 -- A raider picks the patch of sand you will be standing on if you hold your course, marks it, waits, then fires at
 -- the patch and never corrects. Hold course and it lands; brake or turn and it does not.
 
@@ -25,6 +25,21 @@ end
 function Gunnery.cycle(reload: number, warn: number, rest: number): (number, number)
 	local every = math.max(reload, warn + rest)
 	return every, every / math.max(0.1, reload)
+end
+
+-- Legs shot away at this much hull. A walker always keeps one leg on each side to stand on.
+function Gunnery.legsLost(hull: number, pairsOfLegs: number, steps: { number }): number
+	local n = 0
+	for _, at in steps do
+		if hull <= at then
+			n += 1
+		end
+	end
+	return math.min(n, math.max(0, pairsOfLegs * 2 - 2))
+end
+
+function Gunnery.limp(lost: number, perLeg: number): number
+	return math.max(0.5, 1 - lost * perLeg)
 end
 
 return Gunnery
