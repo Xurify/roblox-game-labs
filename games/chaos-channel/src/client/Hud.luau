@@ -739,9 +739,10 @@ local function refresh()
 	plate.mats.Visible = fight
 	plate.purse.Visible = not fight
 	plate.xp.root.Visible = not fight
-	plate.root.Visible = not role.director and not (vote.root.Visible and Screen.compact())
-	shelf.Visible = fight
 	local watching = live and player:GetAttribute("Eliminated") == true and not role.inMatch and not role.director
+	-- a phone has room for the trailer cards or the plate, not both
+	plate.root.Visible = not role.director and not ((vote.root.Visible or watching) and Screen.compact())
+	shelf.Visible = fight
 	if watching ~= booking.root.Visible then
 		booking.root.Visible = watching
 		if watching then
@@ -810,7 +811,7 @@ function Hud.updateMatch(d: any)
 	if show ~= vote.root.Visible then
 		vote.root.Visible = show
 		-- a phone has room for the trailer cards or the purse, not both
-		plate.root.Visible = not role.director and not (show and Screen.compact())
+		plate.root.Visible = not role.director and not ((show or booking.root.Visible) and Screen.compact())
 		if show then
 			vote.mine = nil
 			Sfx.play("whoosh")

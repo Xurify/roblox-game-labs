@@ -67,7 +67,8 @@ function Camera2.start(first: Model?, busy: () -> boolean, settle: () -> ())
 	local compact = Screen.compact()
 	local plate: Frame = new("Frame", gui, {
 		Name = "Plate",
-		Position = off(16, 64),
+		-- on a phone the announcements use the row above
+		Position = off(16, if compact then 98 else 64),
 		Size = off(260, 122),
 		BackgroundTransparency = 1,
 	})
