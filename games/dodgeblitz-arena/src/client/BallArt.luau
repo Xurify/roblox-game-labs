@@ -1,0 +1,392 @@
+--!strict
+-- Sculpted balls. The house ball is gold with a paper stripe; every special has its own silhouette so
+-- you can name it from across the court. Also owns trails, and shows loose and held balls.
+local CollectionService = game:GetService("CollectionService")
+local Kit = script.Parent:WaitForChild("Kit", 10) :: Folder
+local Mesh = require(Kit:WaitForChild("Mesh", 10) :: ModuleScript) :: any
+local Theme = require(script.Parent:WaitForChild("Theme", 10) :: ModuleScript) :: any
+
+local BallArt = {}
+
+local rgb = Color3.fromRGB
+local V3 = Vector3.new
+local V2 = Vector2.new
+local PI = math.pi
+
+BallArt.tint = {
+	standard = Theme.gold,
+	bomb = rgb(255, 90, 40),
+	cage = rgb(70, 214, 255),
+	gravity = rgb(176, 104, 255),
+	sniper = rgb(255, 236, 110),
+	boomerang = rgb(120, 232, 96),
+	cannonball = rgb(255, 150, 40),
+} :: { [string]: Color3 }
+
+local MUTATION: { [string]: { base: Color3, vein: Color3, glow: Color3 } } = {
+	volcanic = { base = rgb(58, 32, 44), vein = rgb(255, 120, 30), glow = rgb(255, 100, 30) },
+	void = { base = rgb(32, 20, 62), vein = rgb(190, 110, 255), glow = rgb(150, 70, 255) },
+	glacial = { base = rgb(150, 222, 250), vein = rgb(255, 255, 255), glow = rgb(170, 236, 255) },
+	prismatic = { base = rgb(255, 120, 200), vein = rgb(110, 230, 255), glow = rgb(255, 140, 230) },
+	solar = { base = rgb(255, 168, 30), vein = rgb(255, 248, 190), glow = rgb(255, 214, 90) },
+	toxic = { base = rgb(46, 84, 42), vein = rgb(170, 255, 70), glow = rgb(140, 255, 70) },
+}
+
+local function seamed(b: any, base: Color3, stripe: Color3, seam: Color3, detail: number)
+	b:blob(V3(2, 2, 2), detail, nil, base)
+	b:paint(function(p: Vector3): Color3
+		local u = p.Unit
+		local s = math.abs(u.Y + 0.18 * math.sin(math.atan2(u.Z, u.X) * 2))
+		if s < 0.2 then
+			return stripe
+		elseif s < 0.28 then
+			return seam
+		end
+		return base
+	end)
+end
+
+local BUILD: { [string]: () -> any } = {}
+
+function BUILD.standard()
+	local b = Mesh.new()
+	seamed(b, Theme.gold, Theme.paper, Theme.ink, 4)
+	return b
+end
+
+function BUILD.bomb()
+	local b = Mesh.new()
+	b:blob(V3(1.9, 1.9, 1.9), 3, nil, rgb(40, 38, 62))
+	b:lathe({ V2(0.95, -0.16), V2(1.02, -0.12), V2(1.02, 0.12), V2(0.95, 0.16) }, 24, nil, Theme.coral)
+	b:lathe({ V2(0.4, 0.82), V2(0.42, 1.08), V2(0.3, 1.14), V2(0, 1.14) }, 14, nil, Theme.gold)
+	b:tube(
+		Mesh.curve({ V3(0, 1.1, 0), V3(0.1, 1.45, 0), V3(0.45, 1.6, 0.1), V3(0.6, 1.95, 0) }, 4),
+		0.09,
+		7,
+		Theme.paper
+	)
+	for i = 0, 5 do
+		local a = i / 6 * PI * 2
+		b:blob(V3(0.3, 0.3, 0.3), 1, CFrame.new(math.cos(a) * 1, 0, math.sin(a) * 1), Theme.paper)
+	end
+	return b
+end
+
+function BUILD.cage()
+	local b = Mesh.new()
+	b:blob(V3(1.3, 1.3, 1.3), 2, nil, rgb(120, 236, 255))
+	for i = 0, 2 do
+		local a = i / 3 * PI
+		local pts = {}
+		for k = 0, 20 do
+			local t = k / 20 * PI * 2
+			table.insert(pts, V3(math.cos(t) * math.cos(a), math.sin(t), math.cos(t) * math.sin(a)) * 1.02)
+		end
+		b:tube(pts, 0.1, 6, Theme.ink)
+	end
+	for _, y in { -0.5, 0.5 } do
+		local pts = {}
+		for k = 0, 20 do
+			local t = k / 20 * PI * 2
+			table.insert(pts, V3(math.cos(t) * 0.89, y, math.sin(t) * 0.89))
+		end
+		b:tube(pts, 0.1, 6, Theme.paper)
+	end
+	return b
+end
+
+function BUILD.gravity()
+	local b = Mesh.new()
+	b:blob(V3(1.4, 1.4, 1.4), 3, nil, rgb(84, 40, 150))
+	b:paint(function(p: Vector3): Color3
+		return rgb(66, 30, 128):Lerp(rgb(206, 140, 255), math.clamp(0.5 + 0.5 * math.sin(p.Y * 9 + p.X * 3), 0, 1) ^ 3)
+	end)
+	b:lathe(
+		{ V2(0.95, -0.05), V2(1.35, -0.05), V2(1.35, 0.05), V2(0.95, 0.05), V2(0.95, -0.05) },
+		28,
+		CFrame.Angles(0.42, 0, 0.2),
+		rgb(255, 214, 120)
+	)
+	return b
+end
+
+function BUILD.sniper()
+	local b = Mesh.new()
+	b:lathe(
+		{ V2(0, -1.5), V2(0.24, -1.1), V2(0.58, -0.3), V2(0.62, 0.25), V2(0.4, 0.9), V2(0.3, 1.1), V2(0, 1.12) },
+		16,
+		CFrame.Angles(PI / 2, 0, 0),
+		{ Theme.coral, Theme.coral, Theme.gold, Theme.paper, Theme.gold, Theme.ink, Theme.ink }
+	)
+	for i = 0, 3 do
+		b:box(
+			V3(0.1, 0.62, 0.8),
+			0.04,
+			CFrame.Angles(0, 0, i * PI / 2) * CFrame.new(0, 0.6, 0.85) * CFrame.Angles(-0.45, 0, 0),
+			Theme.ink
+		)
+	end
+	return b
+end
+
+function BUILD.boomerang()
+	local b = Mesh.new()
+	b:tube(
+		Mesh.curve(
+			{ V3(-1.25, 0, 0.75), V3(-0.55, 0, -0.35), V3(0, 0, -0.62), V3(0.55, 0, -0.35), V3(1.25, 0, 0.75) },
+			5
+		),
+		function(t: number): number
+			return 0.26 + 0.16 * math.sin(t * PI)
+		end,
+		9,
+		rgb(88, 206, 92)
+	)
+	b:paint(function(p: Vector3): Color3
+		local k = math.abs(p.X)
+		return if k > 1.02 then Theme.ink elseif k > 0.72 and k < 0.9 then Theme.paper else rgb(88, 206, 92)
+	end)
+	return b
+end
+
+function BUILD.cannonball()
+	return BUILD.standard()
+end
+
+for id, m in MUTATION do
+	BUILD["m_" .. id] = function()
+		local b = Mesh.new()
+		local rough = if id == "glacial" or id == "solar" then 0.14 else 0.05
+		b:blob(V3(2.1, 2.1, 2.1), 3, nil, m.base, Mesh.rough(rough, 2.4, #id))
+		b:paint(function(p: Vector3): Color3
+			local n = math.abs(math.noise(p.X * 1.7 + 3, p.Y * 1.7, p.Z * 1.7 + #id))
+			if id == "prismatic" then
+				return Color3.fromHSV((p.Y * 0.3 + p.X * 0.16) % 1, 0.62, 1)
+			end
+			return m.base:Lerp(m.vein, math.clamp(1 - n * 9, 0, 1))
+		end)
+		return b
+	end
+end
+
+local templates: { [string]: MeshPart } = {}
+local holder: Folder
+
+function BallArt.load()
+	holder = Instance.new("Folder")
+	holder.Name = "BallArt"
+	holder.Parent = workspace
+	for name, build in BUILD do
+		task.spawn(function()
+			local b = build()
+			if string.sub(name, 1, 2) ~= "m_" then
+				b:shade({ low = 0.82, tint = Theme.violet, grain = 0.01 })
+			end
+			local part = b:build({ smooth = if name == "m_glacial" then 10 else 70, name = "Ball" })
+			if part then
+				templates[name] = part
+			end
+		end)
+	end
+end
+
+function BallArt.template(kind: string, mutation: string?): MeshPart?
+	return templates[if mutation and mutation ~= "" then "m_" .. mutation else kind] or templates.standard
+end
+
+function BallArt.color(kind: string, mutation: string?): Color3
+	local m = if mutation then MUTATION[mutation] else nil
+	return if m then m.glow else (BallArt.tint[kind] or Theme.gold)
+end
+
+function BallArt.emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.LightInfluence = 0
+	for k, v in props do
+		(e :: any)[k] = v
+	end
+	e.Parent = parent
+	return e
+end
+
+-- A new ball picture. Move it with art.part.CFrame = cf * art.offset.
+export type Ball = { part: BasePart, scale: number, kind: string }
+
+function BallArt.make(kind: string, mutation: string?, size: number, parent: Instance?): Ball
+	local t = BallArt.template(kind, mutation)
+	local part: BasePart
+	if t then
+		part = t:Clone()
+		part.Size = t.Size * (size / 2)
+	else
+		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Ball
+		p.Size = Vector3.one * size
+		p.Color = Theme.gold
+		part = p
+	end
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = true
+	part.Parent = parent or holder
+	if kind ~= "standard" or mutation then
+		local c = BallArt.color(kind, mutation)
+		BallArt.emitter(part, {
+			Name = "Aura",
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Rate = if mutation then 16 else 7,
+			Lifetime = NumberRange.new(0.4, 0.8),
+			Speed = NumberRange.new(1, 3),
+			SpreadAngle = Vector2.new(180, 180),
+			Size = NumberSequence.new(0.7, 0),
+			LightEmission = 0.8,
+			Color = ColorSequence.new(c),
+		})
+		local light = Instance.new("PointLight")
+		light.Color = c
+		light.Range = 9
+		light.Brightness = 1.4
+		light.Shadows = false
+		light.Parent = part
+	end
+	if kind == "bomb" and not mutation then
+		local tip = Instance.new("Attachment")
+		tip.Position = Vector3.new(0.6, 1.45, 0) * (size / 2)
+		tip.Parent = part
+		BallArt.emitter(tip, {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Rate = 40,
+			Lifetime = NumberRange.new(0.15, 0.3),
+			Speed = NumberRange.new(3, 7),
+			SpreadAngle = Vector2.new(180, 180),
+			Size = NumberSequence.new(0.5, 0),
+			LightEmission = 1,
+			Color = ColorSequence.new(rgb(255, 240, 170), rgb(255, 120, 40)),
+		})
+	end
+	return { part = part, scale = size / 2, kind = kind }
+end
+
+-- Trail for a thrown ball: a wide colour ribbon with a white-hot core, plus fire when it is heated.
+function BallArt.trail(ball: Ball, color: Color3, power: number, heated: boolean)
+	local r = ball.scale * (if heated then 1.25 else 0.8 + power * 0.25)
+	local function ribbon(width: number, c0: Color3, c1: Color3, life: number, alpha: number)
+		for _, axis in { Vector3.yAxis, Vector3.xAxis } do
+			local a0 = Instance.new("Attachment")
+			a0.Position = axis * width
+			a0.Parent = ball.part
+			local a1 = Instance.new("Attachment")
+			a1.Position = -axis * width
+			a1.Parent = ball.part
+			local t = Instance.new("Trail")
+			t.Attachment0, t.Attachment1 = a0, a1
+			t.Lifetime = life
+			t.MinLength = 0.05
+			t.LightInfluence = 0
+			t.LightEmission = 0.25
+			t.FaceCamera = true
+			t.Color = ColorSequence.new(c0, c1)
+			t.WidthScale = NumberSequence.new(1, 0)
+			t.Transparency = NumberSequence.new(alpha, 1)
+			t.Parent = ball.part
+			if axis == Vector3.yAxis then
+				break
+			end
+		end
+	end
+	ribbon(r, color, color:Lerp(Theme.violet, 0.4), 0.22 + power * 0.12, 0.25)
+	ribbon(r * 0.4, Theme.paper, color, 0.16 + power * 0.08, 0.1)
+	if heated then
+		BallArt.emitter(ball.part, {
+			Texture = "rbxasset://textures/particles/fire_main.dds",
+			Rate = 90,
+			Lifetime = NumberRange.new(0.2, 0.45),
+			Speed = NumberRange.new(1, 4),
+			SpreadAngle = Vector2.new(180, 180),
+			Size = NumberSequence.new(2.6, 0.2),
+			LightEmission = 0.9,
+			Color = ColorSequence.new(rgb(255, 226, 120), rgb(255, 70, 50)),
+			Transparency = NumberSequence.new(0.15, 1),
+		})
+	end
+end
+
+type Shown = { server: BasePart, art: Ball?, spin: number, seed: number, lastHeld: Vector3?, key: string }
+local shown: { [Instance]: Shown } = {}
+
+-- Set by the Athlete module: where a fighter's ball hand is right now.
+BallArt.handOf = nil :: ((id: string) -> CFrame?)?
+
+local function track(inst: Instance)
+	if not inst:IsA("BasePart") or shown[inst] then
+		return
+	end
+	local s: Shown = { server = inst, art = nil, spin = 0, seed = math.random() * 6, lastHeld = nil, key = "" }
+	shown[inst] = s
+end
+
+local function untrack(inst: Instance)
+	local s = shown[inst]
+	if s then
+		shown[inst] = nil
+		if s.art then
+			s.art.part:Destroy()
+		end
+	end
+end
+
+function BallArt.watch()
+	for _, i in CollectionService:GetTagged("Ball") do
+		track(i)
+	end
+	CollectionService:GetInstanceAddedSignal("Ball"):Connect(track)
+	CollectionService:GetInstanceRemovedSignal("Ball"):Connect(untrack)
+end
+
+function BallArt.step(dt: number, clock: number)
+	for inst, s in shown do
+		local p = s.server
+		p.LocalTransparencyModifier = 1
+		local kind = tostring(p:GetAttribute("Kind") or "standard")
+		local mutation = p:GetAttribute("Mutation") :: string?
+		if mutation == "" then
+			mutation = nil
+		end
+		local key = kind .. (mutation or "")
+		if templates.standard == nil then
+			continue
+		end
+		if s.key ~= key then
+			if s.art then
+				s.art.part:Destroy()
+			end
+			s.key = key
+			s.art = BallArt.make(kind, mutation, p.Size.X)
+		end
+		local art = s.art :: Ball
+		local state = p:GetAttribute("State")
+		local cf: CFrame? = nil
+		if state == "loose" then
+			s.spin += dt * 1.4
+			local bob = math.sin(clock * 2.6 + s.seed) * 0.16
+			cf = CFrame.new(p.Position + Vector3.new(0, bob, 0)) * CFrame.Angles(0.35, s.spin, 0)
+		elseif state == "held" then
+			local id = p:GetAttribute("Holder")
+			local hand = if BallArt.handOf and type(id) == "string" then BallArt.handOf(id) else nil
+			cf = hand or p.CFrame
+		end
+		if cf then
+			art.part.CFrame = cf
+			art.part.LocalTransparencyModifier = 0
+		else
+			art.part.CFrame = CFrame.new(0, -500, 0)
+		end
+		if not inst.Parent then
+			untrack(inst)
+		end
+	end
+end
+
+return BallArt

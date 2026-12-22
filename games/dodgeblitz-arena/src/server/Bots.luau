@@ -232,7 +232,8 @@ function Bots.step(now: number)
 				target = target,
 				style = decision.style,
 				charge = decision.charge,
-				soft = decision.soft,
+				lesson = decision.soft,
+				speedMul = if decision.soft then 0.7 else 1,
 				lead = skill.lead,
 			})
 		elseif decision.kind == "pass" then

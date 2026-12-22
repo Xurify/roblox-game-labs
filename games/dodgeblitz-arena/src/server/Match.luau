@@ -18,7 +18,11 @@ local Config = Ctx.Config
 local Round = Ctx.Sim.Round
 local R = Config.Round
 
+local Lesson = require(script.Parent.Lesson)
+
 local Match = {
+	isReady = {} :: { [Player]: boolean },
+	titleWait = 0,
 	phase = "intermission" :: "intermission" | "live" | "results",
 	timer = 4, -- first round starts fast for H1
 	mode = "3v3" :: "3v3" | "scramble",
@@ -206,6 +210,7 @@ function Match.startRound()
 
 	local participants: { Fighter } = {}
 	for _, pl in players do
+		Match.isReady[pl] = true
 		local f = Fighters.byPlayer(pl)
 		if f then
 			table.insert(participants, f)
@@ -286,13 +291,9 @@ function Match.startRound()
 		local f = Fighters.byPlayer(pl)
 		if f then
 			Balls.give(f, "standard")
-			Net.toast(
-				pl,
-				if warmup
-					then `Warmup {arena.name}: throw at the locked target!`
-					else `{arena.name} — {string.upper(mode)}!`,
-				"info"
-			)
+			if warmup and f.rookie then
+				Lesson.begin(f)
+			end
 		end
 	end
 	for _, p in arena.pads do
@@ -306,6 +307,7 @@ function Match.finishRound()
 		return
 	end
 	Match.phase = "results"
+	Lesson.clear()
 	Match.timer = R.Results
 	Balls.spawning = false
 	local rs = Match.roundState
@@ -354,7 +356,7 @@ local function returnToHub()
 end
 
 function Match.playerJoined(f: Fighter)
-	if Match.phase == "live" and Ctx.arena then
+	if Match.phase == "live" and Ctx.arena and f.player and Match.isReady[f.player] then
 		local t = assignTeamForJoiner()
 		f.inMatch = true
 		Fighters.resetCombat(f)
@@ -369,6 +371,37 @@ function Match.playerJoined(f: Fighter)
 		Fighters.setTeam(f, "hub", 1)
 		Fighters.place(f, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
 	end
+end
+
+-- The client's title is over: start the first round at once, or drop the player into the live one.
+function Match.ready(player: Player)
+	if Match.isReady[player] then
+		return
+	end
+	Match.isReady[player] = true
+	local f = Fighters.byPlayer(player)
+	if Match.phase == "live" and f and not f.inMatch then
+		Match.playerJoined(f)
+	elseif Match.roundCount == 0 then
+		Match.timer = math.min(Match.timer, 0.05)
+	end
+end
+
+local function waitingForTitles(dt: number): boolean
+	if Match.roundCount > 0 then
+		return false
+	end
+	local players = realPlayers()
+	if #players == 0 then
+		return true
+	end
+	Match.titleWait += dt
+	for _, pl in players do
+		if not Match.isReady[pl] then
+			return Match.titleWait < 14
+		end
+	end
+	return false
 end
 
 function Match.forceStart(mode: string?, arenaId: string?, warmup: boolean?)
@@ -388,6 +421,9 @@ local hudAccum = 0
 
 function Match.step(dt: number)
 	if Match.phase == "intermission" then
+		if waitingForTitles(dt) then
+			return
+		end
 		Match.timer -= dt
 		if Match.timer <= 0 then
 			Match.startRound()
@@ -395,6 +431,7 @@ function Match.step(dt: number)
 	elseif Match.phase == "live" and Match.roundState then
 		local prevPhase = Match.roundState.phase
 		Round.step(Match.roundState, dt)
+		Lesson.step(dt)
 		if prevPhase == "live" and Match.roundState.phase == "overtime" then
 			Net.announce("OVERTIME! Next KO wins!", { 255, 190, 60 })
 		end

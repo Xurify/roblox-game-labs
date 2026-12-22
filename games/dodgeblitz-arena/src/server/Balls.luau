@@ -76,50 +76,6 @@ local function styleBall(ball: Ball)
 	p:SetAttribute("Material", p.Material.Name)
 end
 
-local function decorate(ball: Ball)
-	local p = ball.part
-	local light = Instance.new("PointLight")
-	light.Range = 9
-	light.Brightness = 1.2
-	light.Color = ballColor(ball)
-	light.Parent = p
-	if ball.kind ~= "standard" or ball.mutation then
-		local e = Instance.new("ParticleEmitter")
-		e.Name = "Glow"
-		e.Rate = if ball.mutation then 26 else 10
-		e.Lifetime = NumberRange.new(0.4, 0.8)
-		e.Speed = NumberRange.new(1, 3)
-		e.SpreadAngle = Vector2.new(180, 180)
-		e.Size = NumberSequence.new(0.5, 0)
-		e.LightEmission = 1
-		e.Color = ColorSequence.new(ballColor(ball))
-		e.Parent = p
-	end
-	if ball.kind ~= "standard" then
-		local gui = Instance.new("BillboardGui")
-		gui.Name = "Label"
-		gui.Size = UDim2.fromOffset(120, 26)
-		gui.StudsOffset = Vector3.new(0, 2.4, 0)
-		gui.MaxDistance = 90
-		gui.AlwaysOnTop = true
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.GothamBold
-		t.TextScaled = true
-		t.TextStrokeTransparency = 0.2
-		t.TextColor3 = ballColor(ball)
-		local name = spec(ball.kind).name
-		if ball.mutation then
-			local m = Economy.mutation(Config, ball.mutation)
-			name = `{m and m.name or ""} {name}`
-		end
-		t.Text = name
-		t.Parent = gui
-		gui.Parent = p
-	end
-end
-
 function Balls.spawn(kind: string, mutation: string?, pos: Vector3): Ball
 	nextId += 1
 	local p = Instance.new("Part")
@@ -151,9 +107,7 @@ function Balls.spawn(kind: string, mutation: string?, pos: Vector3): Ball
 	p:SetAttribute("Mutation", mutation or "")
 	p:SetAttribute("State", "loose")
 	styleBall(ball)
-	if kind ~= "cannonball" then
-		decorate(ball)
-	else
+	if kind == "cannonball" then
 		p.Transparency = 1
 	end
 	CollectionService:AddTag(p, "Ball")
@@ -239,6 +193,7 @@ function Balls.pickup(f: Fighter, ball: Ball)
 	w.Part1 = p
 	w.Parent = p
 	ball.weld = w
+	p:SetAttribute("Holder", f.id)
 	p:SetAttribute("State", "held")
 	styleBall(ball)
 	local s = spec(ball.kind)
@@ -366,6 +321,8 @@ local function launch(ball: Ball, thrower: Fighter, from: Vector3, opts: { [stri
 		rider = opts.rider,
 		ignore = {},
 		charge = opts.charge or 0,
+		heated = opts.heated == true,
+		lesson = opts.lesson == true,
 	}
 	ball.flight = fl
 	ball.state = "flight"
@@ -402,6 +359,8 @@ local function launch(ball: Ball, thrower: Fighter, from: Vector3, opts: { [stri
 		rider = fl.rider and fl.rider.id,
 		soft = fl.soft,
 		charge = fl.charge,
+		heated = fl.heated,
+		lesson = fl.lesson,
 	})
 	if target and Ctx.hooks.incoming and (kind == "throw" or kind == "cannon") then
 		Ctx.hooks.incoming(target, ball, fl.startAt + plan.duration - now, false, thrower)
@@ -488,14 +447,21 @@ function Balls.throw(f: Fighter, opts: { [string]: any }): boolean
 			target = target,
 			style = opts.style,
 			kind = "throw",
-			speed = throwSpeed(f, b.kind, chargeNum),
+			speed = throwSpeed(f, b.kind, chargeNum) * (opts.speedMul or 1),
+			windup = opts.windup,
 			soft = opts.soft,
 			dir = opts.dir,
 			lead = opts.lead,
 			charge = chargeNum,
+			heated = f.heated,
+			lesson = opts.lesson,
 		})
 	end
 	f.charged = false
+	if f.heated then
+		f.heated = false
+		f.model:SetAttribute("Heated", false)
+	end
 	return true
 end
 
@@ -633,6 +599,10 @@ local function caught(ball: Ball, victim: Fighter, outcome: string, pos: Vector3
 	end
 	Balls.pickup(victim, ball)
 	victim.charged = true
+	if perfect then
+		victim.heated = true
+		victim.model:SetAttribute("Heated", true)
+	end
 end
 
 local function hit(ball: Ball, victim: Fighter, pos: Vector3)
@@ -645,6 +615,12 @@ local function hit(ball: Ball, victim: Fighter, pos: Vector3)
 		dir = Vector3.new(0, 0, 1)
 	end
 	endFlight(ball, pos, "hit")
+	if fl.lesson then
+		-- the practice lob never hurts: it bounces off and stays in reach
+		Net.fxAll("bonk", { id = victim.id, pos = pos })
+		setLoose(ball, landAt(victim.root.Position + victim.root.CFrame.LookVector * 4, nil))
+		return
+	end
 	if fl.soft then
 		-- warmup hand-off: a harmless lob the rookie just receives
 		if not victim.holding and not victim.carrying and not victim.curled then
@@ -661,7 +637,11 @@ local function hit(ball: Ball, victim: Fighter, pos: Vector3)
 		explode(ball, pos, thrower)
 		return
 	end
-	Fighters.damage(victim, s.damage, thrower, ball.kind, dir)
+	local damage = s.damage
+	if fl.heated then
+		damage = if thrower.isBot then damage + 1 else F.MaxHp
+	end
+	Fighters.damage(victim, damage, thrower, if fl.heated then "heated" else ball.kind, dir)
 	if ball.kind == "cage" and not victim.ko then
 		victim.cagedUntil = Ctx.now() + (s.cageSeconds or 2.5)
 		Net.fxAll("cage", { id = victim.id, seconds = s.cageSeconds or 2.5 })
@@ -715,6 +695,14 @@ local function landed(ball: Ball, pos: Vector3)
 	setLoose(ball, landAt(pos, nil))
 end
 
+-- New players get wider catch windows for their first rounds, and wider still on the practice lob.
+local function windowsFor(f: Fighter, lesson: boolean?): any
+	if f.isBot or not (f.rookie or lesson) then
+		return CC
+	end
+	return if lesson then Config.Catch.Lesson else Config.Catch.Rookie
+end
+
 local function resolvePending(ball: Ball, now: number)
 	local fl = ball.flight :: Flight
 	local pend = fl.pending
@@ -731,7 +719,7 @@ local function resolvePending(ball: Ball, now: number)
 	if press and not press.consumed then
 		local rtt = Net.rtt(victim.player)
 		local extra = if victim.perk == "anchor" then 0.06 else 0
-		local outcome = Catch.resolve(CC, pend.impactAt, press.at, rtt, extra)
+		local outcome = Catch.resolve(windowsFor(victim, fl.lesson), pend.impactAt, press.at, rtt, extra)
 		if Catch.isCatch(outcome) then
 			caught(ball, victim, outcome, pend.pos)
 			return
@@ -798,7 +786,7 @@ local function stepFlight(ball: Ball, now: number)
 					fl.pending = {
 						victim = o,
 						impactAt = now,
-						deadline = Catch.deadline(CC, now, rtt),
+						deadline = Catch.deadline(windowsFor(o, fl.lesson), now, rtt),
 						pos = pos,
 					}
 					Net.fxAll("pending", { id = ball.id, victim = o.id, pos = pos })
@@ -827,7 +815,7 @@ function Balls.press(f: Fighter, at: number): boolean
 		return false
 	end
 	local extra = if f.perk == "slinger" then 0.2 else 0
-	if not Catch.canPress(CC, f.press, now, extra) then
+	if not Catch.canPress(windowsFor(f, false), f.press, now, extra) then
 		return false
 	end
 	f.press = { at = at, consumed = false }

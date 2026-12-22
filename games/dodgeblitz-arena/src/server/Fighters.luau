@@ -14,9 +14,9 @@ local F = Config.Fighter
 local Fighters = {}
 
 Fighters.TEAM_COLORS = {
-	A = Color3.fromRGB(70, 150, 255),
-	B = Color3.fromRGB(255, 95, 70),
-	hub = Color3.fromRGB(220, 220, 230),
+	A = Color3.fromRGB(255, 90, 77),
+	B = Color3.fromRGB(18, 200, 192),
+	hub = Color3.fromRGB(255, 181, 46),
 }
 local SCRAMBLE_HUES = { 0.0, 0.08, 0.16, 0.3, 0.48, 0.58, 0.72, 0.86 }
 
@@ -93,70 +93,6 @@ local function buildRig(name: string, body: Color3): (Model, BasePart, Humanoid,
 	return model, root, hum, ra
 end
 
-local function billboard(f: Fighter)
-	local head = f.model:FindFirstChild("Head")
-	if not (head and head:IsA("BasePart")) then
-		return
-	end
-	local old = head:FindFirstChild("Tag")
-	if old then
-		old:Destroy()
-	end
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Tag"
-	gui.Size = UDim2.fromOffset(160, 46)
-	gui.StudsOffset = Vector3.new(0, 2.6, 0)
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = 140
-	gui.LightInfluence = 0
-	local name = Instance.new("TextLabel")
-	name.Name = "Name"
-	name.Size = UDim2.fromScale(1, 0.55)
-	name.BackgroundTransparency = 1
-	name.Font = Enum.Font.GothamBold
-	name.TextScaled = true
-	name.TextStrokeTransparency = 0.2
-	name.TextColor3 = f.color
-	name.Text = f.name
-	name.Parent = gui
-	local hp = Instance.new("TextLabel")
-	hp.Name = "Hp"
-	hp.Position = UDim2.fromScale(0, 0.55)
-	hp.Size = UDim2.fromScale(1, 0.45)
-	hp.BackgroundTransparency = 1
-	hp.Font = Enum.Font.GothamBold
-	hp.TextScaled = true
-	hp.TextStrokeTransparency = 0.3
-	hp.TextColor3 = Color3.fromRGB(255, 240, 200)
-	hp.Text = ""
-	hp.Parent = gui
-	gui.Parent = head
-end
-
-local function refreshTag(f: Fighter)
-	local head = f.model:FindFirstChild("Head")
-	local gui = head and head:FindFirstChild("Tag")
-	if not gui then
-		return
-	end
-	local name = gui:FindFirstChild("Name")
-	if name and name:IsA("TextLabel") then
-		name.TextColor3 = f.color
-		local crew = f.look.crewTag
-		name.Text = if crew then `[{crew}] {f.name}` else f.name
-	end
-	local hp = gui:FindFirstChild("Hp")
-	if hp and hp:IsA("TextLabel") then
-		if f.inMatch and not f.ko then
-			hp.Text = string.rep("●", f.hp) .. string.rep("○", math.max(F.MaxHp - f.hp, 0))
-		elseif f.ko then
-			hp.Text = "KO"
-		else
-			hp.Text = ""
-		end
-	end
-end
-
 local function blankStats(): Ctx.Stats
 	return { kos = 0, catches = 0, perfects = 0, specialKos = 0, hits = 0 }
 end
@@ -190,6 +126,7 @@ local function record(id: string, name: string, model: Model, root: BasePart, hu
 		press = nil,
 		cagedUntil = 0,
 		charged = false,
+		heated = false,
 		stats = blankStats(),
 		skill = "regular",
 		rookie = false,
@@ -220,7 +157,7 @@ function Fighters.syncAttributes(f: Fighter)
 	m:SetAttribute("InMatch", f.inMatch)
 	m:SetAttribute("Holding", if f.holding then f.holding.kind elseif f.carrying then "ally" else "")
 	m:SetAttribute("TeamColor", f.color)
-	refreshTag(f)
+	m:SetAttribute("Heated", f.heated)
 end
 
 function Fighters.addBot(name: string?, skill: string?): Fighter
@@ -233,7 +170,6 @@ function Fighters.addBot(name: string?, skill: string?): Fighter
 	model:PivotTo(CFrame.new(0, 3, -170))
 	model.Parent = folder
 	tagModel(f)
-	billboard(f)
 	Ctx.fighters[f.id] = f
 	task.defer(function()
 		if root.Parent then
@@ -297,7 +233,6 @@ function Fighters.attachPlayer(player: Player, character: Model): Fighter?
 	end)
 	hum.WalkSpeed = Fighters.walkSpeed(fighter)
 	tagModel(fighter)
-	billboard(fighter)
 	Fighters.applyLook(fighter, fighter.look)
 	Fighters.syncAttributes(fighter)
 	return fighter
@@ -314,16 +249,6 @@ function Fighters.setTeam(f: Fighter, team: string, index: number?)
 	else
 		local hue = SCRAMBLE_HUES[((index or 1) - 1) % #SCRAMBLE_HUES + 1]
 		f.color = Color3.fromHSV(hue, 0.75, 1)
-	end
-	if f.isBot then
-		local torso = f.model:FindFirstChild("Torso")
-		if torso and torso:IsA("BasePart") then
-			torso.Color = f.look.outfit or f.color
-		end
-	end
-	local band = f.model:FindFirstChild("TeamBand")
-	if band and band:IsA("BasePart") then
-		band.Color = f.color
 	end
 	Fighters.syncAttributes(f)
 end
@@ -364,7 +289,7 @@ local function shield(f: Fighter, seconds: number)
 		old:Destroy()
 	end
 	local ff = Instance.new("ForceField")
-	ff.Visible = true
+	ff.Visible = false
 	ff.Parent = f.model
 	task.delay(seconds, function()
 		if ff.Parent then
@@ -384,6 +309,7 @@ function Fighters.resetCombat(f: Fighter)
 	f.press = nil
 	f.cagedUntil = 0
 	f.charged = false
+	f.heated = false
 	f.iframesUntil = 0
 	f.lastHitBy = nil
 	f.stats = blankStats()
@@ -394,6 +320,7 @@ end
 
 function Fighters.spawnAt(f: Fighter, pos: Vector3, face: Vector3?, shieldSeconds: number?)
 	Fighters.place(f, pos, face)
+	f.model:SetAttribute("ShieldUntil", Ctx.now() + (shieldSeconds or 0))
 	if shieldSeconds and shieldSeconds > 0 then
 		shield(f, shieldSeconds)
 	end
@@ -533,90 +460,14 @@ end
 -- Cosmetics: outfit vest, crew banner, trail and win-streak aura. All built from parts/effects.
 function Fighters.applyLook(f: Fighter, look: { [string]: any })
 	f.look = look
-	local torso = f.model:FindFirstChild("UpperTorso") or f.model:FindFirstChild("Torso")
-	if not (torso and torso:IsA("BasePart")) then
-		return
-	end
-	for _, n in { "Vest", "TeamBand", "Banner" } do
-		local old = f.model:FindFirstChild(n)
-		if old then
-			old:Destroy()
-		end
-	end
-	local band = Instance.new("Part")
-	band.Name = "TeamBand"
-	band.Size = Vector3.new(torso.Size.X + 0.15, 0.35, torso.Size.Z + 0.15)
-	band.Material = Enum.Material.Neon
-	band.Color = f.color
-	band.CanCollide = false
-	band.CanQuery = false
-	band.Massless = true
-	band.CFrame = torso.CFrame * CFrame.new(0, -torso.Size.Y / 2 + 0.25, 0)
-	weld(torso, band)
-	band.Parent = f.model
-	if look.outfit then
-		local vest = Instance.new("Part")
-		vest.Name = "Vest"
-		vest.Size = Vector3.new(torso.Size.X + 0.1, torso.Size.Y * 0.6, torso.Size.Z + 0.1)
-		vest.Color = look.outfit
-		vest.Material = Enum.Material.Fabric
-		vest.CanCollide = false
-		vest.CanQuery = false
-		vest.Massless = true
-		vest.CFrame = torso.CFrame * CFrame.new(0, torso.Size.Y * 0.18, 0)
-		weld(torso, vest)
-		vest.Parent = f.model
-	end
-	if look.banner then
-		local b = look.banner
-		local flag = Instance.new("Part")
-		flag.Name = "Banner"
-		flag.Size = Vector3.new(1.4, 1.8, 0.1)
-		flag.Color = b.c1
-		flag.Material = Enum.Material.Fabric
-		flag.CanCollide = false
-		flag.CanQuery = false
-		flag.Massless = true
-		flag.CFrame = torso.CFrame * CFrame.new(0, 0.6, torso.Size.Z / 2 + 0.1)
-		weld(torso, flag)
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = Enum.NormalId.Back
-		gui.LightInfluence = 0
-		gui.CanvasSize = Vector2.new(70, 90)
-		local stripe = Instance.new("Frame")
-		stripe.BorderSizePixel = 0
-		stripe.BackgroundColor3 = b.c2
-		if b.pattern == "stripes" then
-			stripe.Size = UDim2.fromScale(1, 0.25)
-			stripe.Position = UDim2.fromScale(0, 0.375)
-		elseif b.pattern == "split" then
-			stripe.Size = UDim2.fromScale(0.5, 1)
-		elseif b.pattern == "chevron" then
-			stripe.Size = UDim2.fromScale(0.6, 0.6)
-			stripe.Position = UDim2.fromScale(0.2, 0.2)
-			stripe.Rotation = 45
-		elseif b.pattern == "star" then
-			stripe.Size = UDim2.fromScale(0.4, 0.4)
-			stripe.Position = UDim2.fromScale(0.3, 0.3)
-			stripe.Rotation = 45
-		else
-			stripe.Size = UDim2.fromScale(1, 0.12)
-			stripe.Position = UDim2.fromScale(0, 0.88)
-		end
-		stripe.Parent = gui
-		local tag = Instance.new("TextLabel")
-		tag.BackgroundTransparency = 1
-		tag.Size = UDim2.fromScale(1, 0.4)
-		tag.Position = UDim2.fromScale(0, 0.6)
-		tag.Font = Enum.Font.GothamBlack
-		tag.TextScaled = true
-		tag.TextColor3 = Color3.new(1, 1, 1)
-		tag.TextStrokeTransparency = 0.2
-		tag.Text = b.tag or ""
-		tag.Parent = gui
-		gui.Parent = flag
-		flag.Parent = f.model
-	end
+	-- Jerseys and crew patches are drawn by the client; the server only says what they look like.
+	local m = f.model
+	m:SetAttribute("Outfit", look.outfit)
+	local b = look.banner
+	m:SetAttribute("CrewTag", if b then b.tag or "" else nil)
+	m:SetAttribute("CrewPattern", if b then b.pattern else nil)
+	m:SetAttribute("CrewC1", if b then b.c1 else nil)
+	m:SetAttribute("CrewC2", if b then b.c2 else nil)
 	-- trail between two root attachments
 	local root = f.root
 	for _, n in { "TrailA", "TrailB", "Trail", "Aura" } do
@@ -656,7 +507,6 @@ function Fighters.applyLook(f: Fighter, look: { [string]: any })
 		p.Color = ColorSequence.new(look.aura :: Color3)
 		p.Parent = root
 	end
-	refreshTag(f)
 end
 
 -- Per-frame upkeep: respawns, curl timers, carried riders, cages and ring-outs.

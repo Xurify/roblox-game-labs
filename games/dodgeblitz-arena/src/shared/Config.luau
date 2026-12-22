@@ -117,7 +117,7 @@ local Config = {
 			speed = 88,
 			hitRadius = 4.6,
 			damage = 1,
-			color = { 235, 70, 60 },
+			color = { 255, 181, 46 },
 			special = false,
 		},
 		bomb = {
@@ -583,5 +583,15 @@ local Config = {
 		{ 245, 245, 250 },
 	},
 }
+
+-- Coyote windows: rookies (first rounds) and the practice lob forgive much more.
+local function widen(early: number, late: number, perfect: number, lockout: number): { [string]: number }
+	local c = table.clone(Config.Catch) :: any
+	c.EarlyWindow, c.BaseLateGrace, c.PerfectWindow, c.WhiffLockout = early, late, perfect, lockout
+	return c
+end
+local catch = Config.Catch :: any
+catch.Rookie = widen(0.42, 0.16, 0.11, 0.25)
+catch.Lesson = widen(0.55, 0.24, 0.24, 0.1)
 
 return Config

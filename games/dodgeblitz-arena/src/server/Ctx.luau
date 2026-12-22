@@ -48,6 +48,7 @@ export type Fighter = {
 	press: Press?,
 	cagedUntil: number,
 	charged: boolean,
+	heated: boolean, -- perfect catch: the next throw knocks out in one hit
 	stats: Stats,
 	skill: string,
 	rookie: boolean,
@@ -74,6 +75,8 @@ export type Flight = {
 	rider: Fighter?,
 	ignore: { [string]: boolean },
 	charge: number,
+	heated: boolean?,
+	lesson: boolean?,
 }
 
 export type Ball = {

@@ -89,6 +89,8 @@ Net.Action.OnServerEvent:Connect(function(player: Player, kind: any, data: any)
 		f.lastDash = now
 		f.iframesUntil = now + F.DashIFrames
 		Net.fxAll("dash", { id = f.id })
+	elseif kind == "ready" then
+		Match.ready(player)
 	elseif kind == "curl" then
 		if not Net.allow(player, "curl", 2, 3) then
 			return
@@ -133,6 +135,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 		Fighters.remove(f)
 	end
 	Meta.unload(player)
+	Match.isReady[player] = nil
 end)
 
 game:BindToClose(function()
