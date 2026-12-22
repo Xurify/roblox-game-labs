@@ -1,0 +1,193 @@
+--!strict
+-- Centre: a small crosshair that grows a ring of slanted ticks while you charge,
+-- and the closing ring that says when to catch.
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local Client = script.Parent.Parent :: Instance
+local Kit = Client:WaitForChild("Kit", 10) :: Folder
+local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
+local Athlete = require(Client:WaitForChild("Athlete", 10) :: ModuleScript) :: any
+local Controls = require(Client:WaitForChild("Controls", 10) :: ModuleScript) :: any
+local Fx = require(Client:WaitForChild("Fx", 10) :: ModuleScript) :: any
+local Images = require(Client:WaitForChild("Images", 10) :: ModuleScript) :: any
+local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
+
+local Reticle = {}
+
+local TICKS = 16
+local root: Frame
+local ticks: { Frame } = {}
+local arms: { Frame } = {}
+local lit = 0
+local ring: ImageLabel -- closing ring
+local goal: ImageLabel -- where it must land
+local ringRoot: Frame
+local prompt: Frame
+local promptText: TextLabel
+local lobLabel: TextLabel
+local catches = 0
+
+function Reticle.init(layer: ScreenGui)
+	root = Theme.make("Frame", {
+		Name = "Reticle",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(120, 120),
+		Visible = false,
+		Parent = layer,
+	})
+	Theme.make("UIScale", { Parent = root })
+	for i = 1, TICKS do
+		-- an open ring: the gap sits at the bottom
+		local a = math.rad(-90 + (i - (TICKS + 1) / 2) * (300 / TICKS))
+		local r = 46
+		local t = Theme.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(60 + math.cos(a) * r, 60 + math.sin(a) * r),
+			Size = UDim2.fromOffset(14, 7),
+			Rotation = math.deg(a) + 20,
+			BackgroundColor3 = Theme.paper,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = root,
+		})
+		Theme.make("UICorner", { CornerRadius = UDim.new(0, 2), Parent = t })
+		local s = Theme.stroke(t, Theme.ink, 2)
+		s.Transparency = 1
+		ticks[i] = t
+	end
+	for i = 0, 3 do
+		local a = math.rad(i * 90)
+		local arm = Theme.make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(60 + math.cos(a) * 13, 60 + math.sin(a) * 13),
+			Size = UDim2.fromOffset(10, 4),
+			Rotation = i * 90,
+			BackgroundColor3 = Theme.paper,
+			BorderSizePixel = 0,
+			Parent = root,
+		})
+		Theme.stroke(arm, Theme.ink, 1.5)
+		arms[i + 1] = arm
+	end
+	lobLabel = Theme.text(root, "marker", "lob", 22, Theme.gold, {
+		Size = UDim2.fromOffset(80, 26),
+		Position = UDim2.fromOffset(20, 96),
+		Visible = false,
+	})
+	Theme.stroke(lobLabel, Theme.ink, 3, true)
+
+	ringRoot = Theme.make("Frame", {
+		Name = "Incoming",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(10, 10),
+		Visible = false,
+		Parent = layer,
+	})
+	goal = Theme.make("ImageLabel", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(120, 120),
+		ImageColor3 = Theme.paper,
+		Parent = ringRoot,
+	})
+	Images.apply(goal, "ring")
+	ring = goal:Clone()
+	ring.ImageColor3 = Theme.gold
+	ring.Parent = ringRoot
+	Images.apply(ring, "ring")
+	prompt = Theme.make("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, 74),
+		Size = UDim2.fromOffset(220, 48),
+		Parent = ringRoot,
+	})
+	local cap = Theme.keycap(prompt, "RMB", 44)
+	cap.Position = UDim2.fromOffset(20, 0)
+	promptText = Theme.text(prompt, "big", "CATCH", 36, Theme.paper, {
+		Position = UDim2.fromOffset(74, 0),
+		Size = UDim2.fromOffset(150, 46),
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	Theme.stroke(promptText, Theme.ink, 3, true)
+end
+
+function Reticle.caught()
+	catches += 1
+end
+
+function Reticle.step()
+	local c = Players.LocalPlayer.Character
+	local live: boolean = Controls.live() == true
+	local holding = c ~= nil and (c:GetAttribute("Holding") or "") ~= ""
+	root.Visible = live == true
+	if live then
+		local k = Controls.charge
+		local hot = c ~= nil and c:GetAttribute("Heated") == true
+		local n = if Controls.charging then math.max(1, math.floor(k * TICKS + 0.001)) else 0
+		for i, t in ticks do
+			local on = i <= n
+			t.BackgroundTransparency = if on then 0 elseif Controls.charging then 0.6 else 1
+			local s = t:FindFirstChildOfClass("UIStroke")
+			if s then
+				s.Transparency = if on then 0 else 1
+			end
+			t.BackgroundColor3 = if not on
+				then Theme.paper
+				elseif k >= 1 or hot then Theme.coral
+				else Theme.paper:Lerp(Theme.gold, i / TICKS)
+			t.Size = UDim2.fromOffset(if on then 18 else 12, 7)
+		end
+		if n ~= lit then
+			if n == TICKS then
+				Motion.pop(root, 1.6)
+			end
+			lit = n
+		end
+		local spread = if Controls.charging then 13 - k * 5 elseif holding then 13 else 10
+		for i, arm in arms do
+			local a = math.rad((i - 1) * 90)
+			arm.Position = UDim2.fromOffset(60 + math.cos(a) * spread, 60 + math.sin(a) * spread)
+			arm.BackgroundColor3 = if hot then Theme.gold elseif Fx.targetId then Theme.paper else Theme.paperDark
+			arm.BackgroundTransparency = if holding then 0 else 0.35
+		end
+		lobLabel.Visible = Controls.lob
+	end
+
+	-- the closing ring sits on your own athlete, where your eyes already are
+	local now = workspace:GetServerTimeNow()
+	local left = Fx.incomingAt - now
+	local threat = live and Fx.incomingId ~= nil and left > -0.12
+	local cam = workspace.CurrentCamera
+	local chest = Athlete.chestOf(Fx.me)
+	if threat and chest and cam then
+		local p, on = cam:WorldToViewportPoint(chest.Position)
+		ringRoot.Visible = on
+		ringRoot.Position = UDim2.fromOffset(p.X, p.Y)
+		local h = cam.ViewportSize.Y / 900
+		local base = 118 * h
+		goal.Size = UDim2.fromOffset(base, base)
+		local s = base + math.max(left, 0) * 560 * h
+		ring.Size = UDim2.fromOffset(s, s)
+		local sweet = math.abs(left) < 0.09
+		ring.ImageColor3 = if sweet then Theme.gold else Theme.paper:Lerp(Theme.coral, math.clamp(left * 1.6, 0, 1))
+		ring.ImageTransparency = math.clamp((left - 0.5) * 0.9, 0, 0.75)
+		goal.ImageColor3 = if left < 0.28 then Theme.gold else Theme.paper
+		prompt.Visible = catches < 4 and not UserInputService.TouchEnabled
+		promptText.Text = if left < 0.2 then "NOW!" else "CATCH"
+		promptText.TextColor3 = if left < 0.2 then Theme.gold else Theme.paper
+	else
+		ringRoot.Visible = false
+	end
+	Reticle.threat = threat
+	Reticle.left = left
+end
+Reticle.threat = false
+Reticle.left = 0
+
+return Reticle

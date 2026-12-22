@@ -1,67 +1,72 @@
 --!strict
--- Local visual effects: deterministic ghost balls matching server trajectories,
--- auto lock-on reticle, hit-stop freeze, camera kick, catch/parry callouts, bot motion.
+-- What a rally looks and sounds like: the balls in flight, impacts, catches, slow motion and the crowd.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Client = script.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
 local Config = require(Shared:WaitForChild("Config", 10) :: ModuleScript) :: any
 local Sim = Shared:WaitForChild("Sim", 10) :: Folder
 local Trajectory = require(Sim:WaitForChild("Trajectory", 10) :: ModuleScript) :: any
-
-local Ui = require(script.Parent.Ui)
+local Kit = Client:WaitForChild("Kit", 10) :: Folder
+local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
+local Athlete = require(Client:WaitForChild("Athlete", 10) :: ModuleScript) :: any
+local BallArt = require(Client:WaitForChild("BallArt", 10) :: ModuleScript) :: any
+local Cam = require(Client:WaitForChild("Cam", 10) :: ModuleScript) :: any
+local Images = require(Client:WaitForChild("Images", 10) :: ModuleScript) :: any
+local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
+local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
+local World = require(Client:WaitForChild("World", 10) :: ModuleScript) :: any
 
 local Fx = {
 	targetId = nil :: string?,
 	targetModel = nil :: Model?,
 	incomingAt = 0,
 	incomingId = nil :: string?,
-	onBanner = nil :: ((string, Color3) -> ())?,
+	incomingLesson = false,
+	rally = 0, -- catches in a row by anybody
+	heat = 0, -- 0..1 how hot the match is
+	kos = 0,
+	stats = { catches = 0, perfects = 0, throws = 0, hits = 0, kos = 0 },
+	-- set by the HUD
+	callout = function(_text: string, _color: Color3, _sub: string?, _size: number?) end,
+	onHurt = function() end,
+	onLesson = function(_stage: string, _from: string?) end,
+	onPerfect = function() end,
+	log = nil :: ((string) -> ())?,
 }
 
 local player = Players.LocalPlayer
-local fxFolder = Instance.new("Folder")
-fxFolder.Name = "ClientFx"
-fxFolder.Parent = workspace
+local folder = Instance.new("Folder")
+folder.Name = "ClientFx"
+folder.Parent = workspace
+
+local ZERO = Vector3.zero
 
 type Ghost = {
 	id: string,
-	part: Part,
+	art: any,
 	plan: any,
 	startAt: number,
 	endVel: Vector3,
 	freezeUntil: number,
-	lastPos: Vector3,
+	pos: Vector3,
 	target: string?,
+	mine: boolean,
+	threat: boolean,
+	flight: string,
+	spin: number,
+	whizzed: boolean,
+	thrower: string?,
 }
 
 local ghosts: { [string]: Ghost } = {}
-local shakePower = 0
-local hitstopUntil = 0
-
-local lockHighlight = Instance.new("Highlight")
-lockHighlight.Name = "LockRing"
-lockHighlight.FillTransparency = 0.78
-lockHighlight.FillColor = Color3.fromRGB(255, 70, 60)
-lockHighlight.OutlineColor = Color3.fromRGB(255, 220, 90)
-lockHighlight.OutlineTransparency = 0
-lockHighlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-lockHighlight.Enabled = false
-lockHighlight.Parent = fxFolder
-
-local materialMap: { [string]: Enum.Material } = {
-	SmoothPlastic = Enum.Material.SmoothPlastic,
-	Neon = Enum.Material.Neon,
-	ForceField = Enum.Material.ForceField,
-	Glass = Enum.Material.Glass,
-	Metal = Enum.Material.Metal,
-	Marble = Enum.Material.Marble,
-	Foil = Enum.Material.Foil,
-	Slate = Enum.Material.Slate,
-	CrackedLava = Enum.Material.CrackedLava,
-	DiamondPlate = Enum.Material.DiamondPlate,
-}
+local stopUntil, slowUntil = 0, 0
+local slowness = 1
+local lastKo = 0
+local streak = 0
+local predictedThrow = 0
 
 local function v3(t: any): Vector3
 	if typeof(t) == "Vector3" then
@@ -70,71 +75,22 @@ local function v3(t: any): Vector3
 	return Vector3.new(t.x, t.y, t.z)
 end
 
-local function burst(pos: Vector3, color: Color3, count: number, speed: number, radius: number?)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.Transparency = 1
-	p.Size = Vector3.new(1, 1, 1)
-	p.Position = pos
-	p.Parent = fxFolder
-	local em = Instance.new("ParticleEmitter")
-	em.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
-	em.LightEmission = 1
-	em.Lifetime = NumberRange.new(0.25, 0.55)
-	em.Speed = NumberRange.new(speed * 0.5, speed)
-	em.SpreadAngle = Vector2.new(180, 180)
-	em.Size = NumberSequence.new(if radius then math.max(0.6, radius * 0.14) else 0.7, 0)
-	em.Rate = 0
-	em.Parent = p
-	em:Emit(count)
-	task.delay(0.8, function()
-		if p.Parent then
-			p:Destroy()
-		end
-	end)
-end
+local me = "p" .. player.UserId
+Fx.me = me
 
-local function ring(pos: Vector3, radius: number, color: Color3, seconds: number)
-	local p = Instance.new("Part")
-	p.Shape = Enum.PartType.Ball
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.Material = Enum.Material.ForceField
-	p.Color = color
-	p.Transparency = 0.25
-	p.Size = Vector3.new(1, 1, 1)
-	p.Position = pos
-	p.Parent = fxFolder
-	task.spawn(function()
-		local start = os.clock()
-		while p.Parent do
-			local a = (os.clock() - start) / seconds
-			if a >= 1 then
-				p:Destroy()
-				return
-			end
-			local s = 2 + radius * 2 * a
-			p.Size = Vector3.new(s, s, s)
-			p.Transparency = 0.25 + a * 0.75
-			task.wait()
-		end
-	end)
-end
-
-local function removeGhost(id: string)
-	local g = ghosts[id]
-	if g then
-		ghosts[id] = nil
-		if g.part.Parent then
-			g.part:Destroy()
-		end
+local function say(s: string)
+	if Fx.log then
+		Fx.log(s)
 	end
 end
 
-local function findFighter(id: string?): Model?
+local function character(): (Model?, BasePart?)
+	local c = player.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart")
+	return c, if r and r:IsA("BasePart") then r else nil
+end
+
+function Fx.fighter(id: string?): Model?
 	if not id then
 		return nil
 	end
@@ -146,289 +102,763 @@ local function findFighter(id: string?): Model?
 	return nil
 end
 
-local function localTeam(): string
-	local char = player.Character
-	return if char then tostring(char:GetAttribute("Team") or "hub") else "hub"
+local function nameOf(id: string?): string
+	local m = Fx.fighter(id)
+	return if m then tostring(m:GetAttribute("DisplayName") or "") else ""
 end
 
-local function inMatch(): boolean
-	local char = player.Character
-	return char ~= nil and char:GetAttribute("InMatch") == true
+local function teamOf(id: string?): string
+	local m = Fx.fighter(id)
+	return if m then tostring(m:GetAttribute("Team") or "") else ""
 end
 
-local function myFighterId(): string
-	return "p" .. player.UserId
+local function side(team: string): number
+	return if team == "A" then -1 elseif team == "B" then 1 else 0
 end
 
-function Fx.callout(text: string, color: Color3)
-	if Fx.onBanner then
-		Fx.onBanner(text, color)
+-- Time tricks ---------------------------------------------------------------------------------------
+
+function Fx.hitstop(seconds: number)
+	stopUntil = math.max(stopUntil, os.clock() + seconds)
+	Cam.freeze(seconds)
+end
+
+function Fx.slowmo(seconds: number)
+	slowUntil = math.max(slowUntil, os.clock() + seconds)
+end
+
+-- Sprites and particles -----------------------------------------------------------------------------
+
+-- A flat comic shape that pops in the world and always faces the camera.
+local function sprite(
+	pos: Vector3,
+	image: string,
+	color: Color3,
+	size: number,
+	seconds: number,
+	grow: number?,
+	spin: number?
+)
+	local holder = Instance.new("Attachment")
+	holder.WorldPosition = pos
+	holder.Parent = workspace.Terrain
+	local gui = Theme.make("BillboardGui", {
+		Size = UDim2.fromScale(size, size),
+		AlwaysOnTop = false,
+		LightInfluence = 0,
+		Brightness = 1.4,
+		StudsOffset = Vector3.new(0, 0, 1.4),
+		Adornee = holder,
+		ResetOnSpawn = false,
+		Parent = player:FindFirstChild("PlayerGui"),
+	})
+	local img = Theme.make("ImageLabel", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.25, 0.25),
+		ImageColor3 = color,
+		Rotation = math.random(-40, 40),
+		Parent = gui,
+	})
+	Images.apply(img, image)
+	Motion.tween(img, seconds * 0.35, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
+	task.delay(seconds * 0.45, function()
+		local g = grow or 1.1
+		Motion.tween(img, seconds * 0.55, {
+			ImageTransparency = 1,
+			Size = UDim2.fromScale(g, g),
+			Rotation = img.Rotation + (spin or 20),
+		})
+	end)
+	task.delay(seconds + 0.1, function()
+		gui:Destroy()
+		holder:Destroy()
+	end)
+end
+Fx.sprite = sprite
+
+local function burst(
+	pos: Vector3,
+	color: Color3,
+	count: number,
+	speed: number,
+	size: number?,
+	life: number?,
+	drop: number?
+)
+	local at = Instance.new("Attachment")
+	at.WorldPosition = pos
+	at.Parent = workspace.Terrain
+	local e = BallArt.emitter(at, {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(Theme.paper, color),
+		LightEmission = 0.5,
+		Lifetime = NumberRange.new((life or 0.45) * 0.5, life or 0.45),
+		Speed = NumberRange.new(speed * 0.4, speed),
+		SpreadAngle = Vector2.new(180, 180),
+		Drag = 4,
+		Acceleration = Vector3.new(0, -(drop or 10), 0),
+		Size = NumberSequence.new(size or 1, 0),
+		Rate = 0,
+	})
+	e:Emit(count)
+	task.delay(1.4, function()
+		at:Destroy()
+	end)
+end
+
+local function dust(pos: Vector3, count: number, size: number?)
+	local at = Instance.new("Attachment")
+	at.WorldPosition = pos
+	at.Parent = workspace.Terrain
+	local e = BallArt.emitter(at, {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(Color3.fromRGB(255, 226, 206)),
+		LightEmission = 0.1,
+		LightInfluence = 0.6,
+		Lifetime = NumberRange.new(0.3, 0.6),
+		Speed = NumberRange.new(4, 10),
+		SpreadAngle = Vector2.new(80, 80),
+		Drag = 6,
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.6),
+			NumberSequenceKeypoint.new(1, size or 2.4),
+		}),
+		Transparency = NumberSequence.new(0.55, 1),
+		Rate = 0,
+	})
+	e:Emit(count)
+	task.delay(1.2, function()
+		at:Destroy()
+	end)
+end
+Fx.dust = dust
+
+-- Paper confetti: small flat squares that tumble down.
+function Fx.confetti(pos: Vector3, colors: { Color3 }, count: number, spread: number?)
+	local part = Theme.make("Part", {
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = Vector3.new(spread or 6, 1, spread or 6),
+		CFrame = CFrame.new(pos),
+		Parent = folder,
+	})
+	for _, c in colors do
+		local e = BallArt.emitter(part, {
+			Texture = "rbxasset://textures/particles/SquareParticle.png",
+			Color = ColorSequence.new(c),
+			LightInfluence = 0.4,
+			Lifetime = NumberRange.new(1.4, 2.6),
+			Speed = NumberRange.new(14, 34),
+			SpreadAngle = Vector2.new(50, 50),
+			Drag = 2.4,
+			Acceleration = Vector3.new(0, -16, 0),
+			Size = NumberSequence.new(0.34),
+			Squash = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1.6),
+				NumberSequenceKeypoint.new(0.25, -1.6),
+				NumberSequenceKeypoint.new(0.5, 1.6),
+				NumberSequenceKeypoint.new(0.75, -1.6),
+				NumberSequenceKeypoint.new(1, 1.6),
+			}),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-260, 260),
+			Rate = 0,
+		})
+		e:Emit(math.floor(count / #colors))
 	end
+	task.delay(3, function()
+		part:Destroy()
+	end)
+end
+
+-- Flat painted markers on the floor: one under the rival you are locked on, one under you when a ball comes.
+local function floorMarker(image: string, color: Color3): (Part, Decal)
+	local part = Theme.make("Part", {
+		Name = "Marker",
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+		Transparency = 1,
+		Size = Vector3.new(6, 0.05, 6),
+		CFrame = CFrame.new(0, -400, 0),
+		Parent = folder,
+	})
+	local decal = Theme.make("Decal", { Face = Enum.NormalId.Top, Color3 = color, Parent = part })
+	Images.with(image, function(c)
+		pcall(function()
+			(decal :: any).ColorMapContent = c
+		end)
+	end)
+	return part, decal
+end
+
+local lockPart, lockDecal = floorMarker("target", Theme.gold)
+local warnPart, warnDecal = floorMarker("ring", Theme.paper)
+
+-- Events --------------------------------------------------------------------------------------------
+
+local function heatUp(n: number)
+	Fx.heat = math.clamp(Fx.heat + n, 0, 1)
+end
+
+local function removeGhost(id: string)
+	local g = ghosts[id]
+	if g then
+		ghosts[id] = nil
+		-- let the trail fade out where it is instead of blinking off
+		local part = g.art.part :: BasePart
+		part.LocalTransparencyModifier = 1
+		for _, d in part:GetDescendants() do
+			if d:IsA("ParticleEmitter") or d:IsA("Light") then
+				(d :: any).Enabled = false
+			end
+		end
+		task.delay(0.4, function()
+			part:Destroy()
+		end)
+	end
+end
+
+local ON: { [string]: (any) -> () } = {}
+
+function ON.throw(d)
+	removeGhost(d.id)
+	local mutation = if d.mutation ~= "" then d.mutation else nil
+	local art = BallArt.make(d.kind, mutation, (tonumber(d.size) or 2.2) * 1.12, folder)
+	local team = teamOf(d.thrower)
+	local color = if d.kind == "standard" and not mutation then Theme.team(team) else BallArt.color(d.kind, mutation)
+	local power = tonumber(d.charge) or 0
+	BallArt.trail(art, color, power, d.heated == true)
+	local from = v3(d.p0)
+	local hand = if type(d.thrower) == "string" then Athlete.handOf(d.thrower) else nil
+	art.part.CFrame = CFrame.new(if hand then hand.Position else from)
+	local threat = d.target == me and (d.flight == "throw" or d.flight == "cannon")
+	ghosts[d.id] = {
+		id = d.id,
+		art = art,
+		plan = { p0 = d.p0, p1 = d.p1, p2 = d.p2, duration = d.duration },
+		startAt = d.startAt,
+		endVel = v3(d.endVel),
+		freezeUntil = 0,
+		pos = from,
+		target = d.target,
+		mine = d.thrower == me,
+		threat = threat,
+		flight = d.flight,
+		spin = 0,
+		whizzed = false,
+		thrower = d.thrower,
+	}
+	if threat then
+		Fx.incomingAt = d.startAt + d.duration
+		Fx.incomingId = d.id
+		Fx.incomingLesson = d.lesson == true
+		Fx.incomingFor = d.duration + 0.12
+	end
+	heatUp(0.03)
+	if d.thrower == me then
+		Fx.stats.throws += 1
+		if os.clock() - predictedThrow > 0.5 then
+			Athlete.act(me, "throw")
+			Sound.play(if d.heated then "throwHot" else "throw", { at = from })
+		end
+	else
+		Athlete.act(d.thrower, "throw")
+		Sound.play(if d.heated then "throwHot" else "throw", { at = from, vol = if threat then 1 else 0.6 })
+	end
+end
+
+-- Called by the controls the moment the button is released, before the server answers.
+function Fx.predictThrow(charge: number, heated: boolean)
+	predictedThrow = os.clock()
+	Athlete.act(me, "throw")
+	Sound.play(if heated then "throwHot" else "throw", { pitch = 0.94 + charge * 0.2 })
+	Motion.kickFov(3 + charge * 6)
+	Motion.shake(0.14 + charge * 0.16)
 end
 
 function Fx.predictCatch()
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		ring(root.Position, 3.6, Ui.Palette.blue, 0.22)
+	Athlete.act(me, "catch")
+	Sound.play("whiff")
+end
+
+function ON.flightEnd(d)
+	local g = ghosts[d.id]
+	if g and d.result == "land" and d.pos then
+		local pos = v3(d.pos)
+		Sound.play("bounce", { at = pos })
+		dust(Vector3.new(pos.X, math.min(pos.Y, 1) + 0.2, pos.Z), 5)
 	end
+	removeGhost(d.id)
+	if d.id == Fx.incomingId then
+		Fx.incomingId = nil
+	end
+end
+
+function ON.pending(d)
+	local g = ghosts[d.id]
+	if g then
+		g.freezeUntil = os.clock() + 0.06
+	end
+end
+
+local lastTarget: { [string]: number } = {}
+local function lastThrowBy(victim: string): boolean
+	return (lastTarget[victim] or 0) > os.clock() - 0.4
+end
+
+function ON.hit(d)
+	local pos = v3(d.pos)
+	Athlete.act(d.id, "hurt")
+	Athlete.flash(d.id)
+	local mine = d.id == me
+	sprite(pos + Vector3.new(0, 1.4, 0), "pow", if mine then Theme.coral else Theme.gold, 7, 0.42)
+	burst(pos, Theme.gold, 14, 34, 1)
+	Sound.play("hit", { at = pos, vol = if mine then 1 else 0.8 })
+	Fx.rally = 0
+	if mine then
+		Fx.hitstop(0.07)
+		Motion.shake(0.45)
+		Fx.onHurt()
+	end
+	if lastThrowBy(d.id) then
+		Fx.stats.hits += 1
+		Fx.hitstop(0.06)
+		Motion.shake(0.22)
+	end
+end
+
+function ON.ko(d)
+	local pos = v3(d.pos)
+	local mine = d.by == me and d.id ~= me
+	local team = teamOf(d.id)
+	local cheering = if team == "A" then 1 else -1
+	Athlete.act(d.id, "hurt")
+	sprite(pos + Vector3.new(0, 2, 0), "star", if mine then Theme.gold else Theme.team(team), 13, 0.55, 1.25)
+	burst(pos, Theme.gold, 26, 52, 1.5, 0.7)
+	dust(pos - Vector3.new(0, 2.4, 0), 10, 3.4)
+	Sound.play("ko", { at = pos })
+	World.Stands.roar(cheering, if mine then 1.2 else 0.8)
+	Sound.play("roar", { vol = if mine then 0.9 else 0.45 })
+	heatUp(0.16)
+	Fx.confetti(
+		Vector3.new(pos.X, 20, cheering * 30),
+		{ Theme.team(if team == "A" then "B" else "A"), Theme.gold, Theme.paper },
+		if mine then 60 else 24,
+		16
+	)
+	if mine then
+		local now = os.clock()
+		streak = if now - lastKo < 7 then streak + 1 else 1
+		lastKo = now
+		Fx.kos += 1
+		Fx.stats.kos += 1
+		Fx.hitstop(0.09)
+		Motion.shake(0.5)
+		Motion.kickFov(-6)
+		Fx.confetti(pos + Vector3.new(0, 3, 0), { Theme.coral, Theme.gold, Theme.teal, Theme.paper }, 50, 3)
+		local name = nameOf(d.id):upper()
+		local word = if d.kind == "heated"
+			then "RETURNED!"
+			elseif streak >= 4 then "ON FIRE!"
+			elseif streak == 3 then "TRIPLE!"
+			elseif streak == 2 then "DOUBLE!"
+			else "KNOCKOUT!"
+		Fx.callout(word, Theme.gold, name .. " IS OUT", if streak > 1 or d.kind == "heated" then 1.15 else 1)
+		Sound.sting({ { 0, 0 }, { 0.08, 4 }, { 0.16, 7 }, { 0.28, 12 + streak * 2 } }, 0.5, 0.3)
+		say("ko " .. word)
+	elseif d.id == me then
+		streak = 0
+		Fx.hitstop(0.1)
+		Motion.shake(0.7)
+		Fx.callout("KNOCKED OUT", Theme.coral, "BACK IN " .. math.ceil(Config.Fighter.KoSeconds), 0.9)
+	end
+end
+
+function ON.catch(d)
+	local pos = v3(d.pos)
+	local mine = d.id == me
+	Fx.rally += 1
+	heatUp(if d.perfect then 0.3 else 0.12)
+	Athlete.act(d.id, "caught")
+	sprite(pos, "ring", if d.perfect then Theme.gold else Theme.paper, if d.perfect then 14 else 8, 0.4, 1.5)
+	burst(pos, if d.perfect then Theme.gold else Theme.team(teamOf(d.id)), if d.perfect then 34 else 14, 30, 1.1)
+	Sound.play(if d.perfect then "perfect" else "catch", { at = pos, vol = if mine then 1 else 0.6 })
+	World.Stands.roar(side(teamOf(d.id)), if d.perfect then 1.4 else 0.5)
+	if mine then
+		Fx.stats.catches += 1
+		Fx.incomingId = nil
+		if d.perfect then
+			Fx.stats.perfects += 1
+			sprite(pos, "star", Theme.gold, 22, 0.7, 1.5, 60)
+			Fx.hitstop(0.09)
+			Fx.slowmo(0.55)
+			Motion.kickFov(-16)
+			Motion.shake(0.3)
+			World.Stands.roar(0, 1.5)
+			World.Stands.startWave()
+			Sound.play("roar", { vol = 1 })
+			for _, z in { -30, 30 } do
+				Fx.confetti(
+					Vector3.new(pos.X * 0.5, 20, z),
+					{ Theme.coral, Theme.gold, Theme.teal, Theme.paper },
+					70,
+					26
+				)
+			end
+			Fx.callout("PERFECT!", Theme.gold, "ONE-HIT BALL. SEND IT BACK", 1.35)
+			Fx.onPerfect()
+			say("perfect catch")
+		else
+			Fx.hitstop(0.05)
+			Motion.shake(0.18)
+			Motion.kickFov(-5)
+			Fx.callout("CAUGHT!", Theme.teal, nil, 0.95)
+			say("catch")
+		end
+	end
+end
+
+function ON.parry(d)
+	local pos = v3(d.pos)
+	Athlete.act(d.id, "parry")
+	Fx.rally += 1
+	heatUp(0.18)
+	sprite(pos, "pow", Theme.paper, 9, 0.4)
+	burst(pos, Theme.gold, 24, 40, 1.2)
+	Sound.play("parry", { at = pos })
+	if d.id == me then
+		Fx.hitstop(0.08)
+		Motion.shake(0.35)
+		Fx.callout("PARRY!", Theme.gold, nil, 1.1)
+		say("parry")
+	end
+end
+
+function ON.bonk(d)
+	Athlete.act(d.id, "hurt")
+	Sound.play("bonk", { at = v3(d.pos) })
+	sprite(v3(d.pos), "pow", Theme.paper, 5, 0.35)
+	if d.id == me then
+		Motion.shake(0.2)
+	end
+end
+
+function ON.dodge(d)
+	if d.id == me then
+		Fx.callout("DODGED", Theme.paper, nil, 0.7)
+		heatUp(0.06)
+	end
+end
+
+function ON.blocked(d)
+	sprite(v3(d.pos), "ring", Theme.paper, 7, 0.3)
+	Sound.play("block", { at = v3(d.pos) })
+end
+
+function ON.explode(d)
+	local pos = v3(d.pos)
+	local r = tonumber(d.radius) or 10
+	local color = if typeof(d.color) == "Color3" then d.color else Theme.coral
+	sprite(pos + Vector3.new(0, 2, 0), "star", color, r * 2, 0.6, 1.2)
+	sprite(pos + Vector3.new(0, 1, 0), "ring", Theme.paper, r * 2.2, 0.45, 1.3)
+	burst(pos, Color3.fromRGB(255, 140, 50), 40, r * 5, 2.4, 0.8)
+	dust(pos, 14, 6)
+	Sound.play("explode", { at = pos })
+	Motion.shake(0.6)
+end
+
+function ON.well(d)
+	local pos = v3(d.pos)
+	local r = tonumber(d.radius) or 14
+	Sound.play("well", { at = pos })
+	for i = 0, 3 do
+		task.delay(i * 0.14, function()
+			sprite(pos, "ring", Color3.fromRGB(176, 120, 255), r * (2 - i * 0.4), 0.5, 0.2)
+		end)
+	end
+	burst(pos, Color3.fromRGB(150, 90, 255), 30, 26, 1.6, 0.7, 0)
+end
+
+function ON.cage(d)
+	Athlete.cage(d.id, tonumber(d.seconds) or 2.5)
+	local at = Athlete.chestOf(d.id)
+	if at then
+		Sound.play("cage", { at = at.Position })
+	end
+end
+
+function ON.dash(d)
+	local at = Athlete.chestOf(d.id)
+	if d.id ~= me then
+		Athlete.act(d.id, "dash")
+	end
+	if at then
+		dust(at.Position - Vector3.new(0, 2.6, 0), 6)
+		if d.id ~= me then
+			Sound.play("dash", { at = at.Position, vol = 0.5 })
+		end
+	end
+end
+
+function ON.fake(d)
+	Athlete.act(d.id, "fake")
+	local at = Athlete.handOf(d.id)
+	if at then
+		Sound.play("whiff", { at = at.Position })
+	end
+end
+
+function ON.pickup(d)
+	local at = Athlete.handOf(d.id) or Athlete.chestOf(d.id)
+	if d.id == me then
+		Sound.play(if d.kind == "standard" then "pickup" else "special")
+		if d.kind ~= "standard" then
+			local c = BallArt.color(d.kind, nil)
+			Fx.callout(tostring(d.kind):upper() .. " BALL", c, nil, 0.8)
+			if at then
+				sprite(at.Position, "ring", c, 7, 0.35, 1.4)
+			end
+		end
+	end
+end
+
+function ON.receive(d)
+	Athlete.act(d.id, "caught")
+end
+
+function ON.cannon(d)
+	Athlete.act(d.id, "throw")
+end
+
+function ON.knock(d)
+	local _, root = character()
+	if root then
+		local dir = v3(d.dir)
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+		root.AssemblyLinearVelocity = flat * (tonumber(d.power) or 28) + Vector3.new(0, if d.ko then 28 else 14, 0)
+	end
+end
+
+function ON.lesson(d)
+	Fx.onLesson(d.stage, d.from)
+	if d.stage == "catch" and d.from then
+		Athlete.act(d.from, "windup", 1.4)
+	end
+	say("lesson " .. tostring(d.stage))
 end
 
 function Fx.handle(kind: string, data: any)
 	local d = if type(data) == "table" then data else {}
-	if kind == "throw" then
-		removeGhost(d.id)
-		local p = Instance.new("Part")
-		p.Name = "GhostBall"
-		p.Shape = Enum.PartType.Ball
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		local size = tonumber(d.size) or 2.2
-		p.Size = Vector3.new(size, size, size)
-		p.Color = if typeof(d.color) == "Color3" then d.color else Ui.Palette.accent
-		p.Material = materialMap[d.material or "SmoothPlastic"] or Enum.Material.Neon
-		p.CFrame = CFrame.new(v3(d.p0))
-		local a0 = Instance.new("Attachment")
-		a0.Position = Vector3.new(0, size * 0.3, 0)
-		a0.Parent = p
-		local a1 = Instance.new("Attachment")
-		a1.Position = Vector3.new(0, -size * 0.3, 0)
-		a1.Parent = p
-		local tr = Instance.new("Trail")
-		tr.Attachment0 = a0
-		tr.Attachment1 = a1
-		tr.Lifetime = 0.25
-		tr.LightEmission = 1
-		tr.Color = ColorSequence.new(p.Color)
-		tr.Transparency = NumberSequence.new(0.15, 1)
-		tr.Parent = p
-		p.Parent = fxFolder
-		local plan = { p0 = d.p0, p1 = d.p1, p2 = d.p2, duration = d.duration }
-		ghosts[d.id] = {
-			id = d.id,
-			part = p,
-			plan = plan,
-			startAt = d.startAt,
-			endVel = if typeof(d.endVel) == "Vector3" then d.endVel else v3(d.endVel),
-			freezeUntil = 0,
-			lastPos = v3(d.p0),
-			target = d.target,
-		}
-		if d.target == myFighterId() and (d.flight == "throw" or d.flight == "cannon") then
-			Fx.incomingAt = d.startAt + d.duration
-			Fx.incomingId = d.id
-			Fx.callout("INCOMING!", Ui.Palette.red)
-		end
-	elseif kind == "flightEnd" then
-		removeGhost(d.id)
-		if d.id == Fx.incomingId then
-			Fx.incomingId = nil
-		end
-	elseif kind == "pending" then
-		local g = ghosts[d.id]
-		if g then
-			g.freezeUntil = os.clock() + 0.06
-		end
-	elseif kind == "hit" then
-		hitstopUntil = os.clock() + 0.06
-		shakePower = math.max(shakePower, if d.id == myFighterId() then 1.4 else 0.45)
-		burst(v3(d.pos), Ui.Palette.red, 14, 24)
-		if d.id == myFighterId() then
-			Fx.callout("HIT!", Ui.Palette.red)
-		end
-	elseif kind == "ko" then
-		shakePower = math.max(shakePower, if d.by == myFighterId() or d.id == myFighterId() then 1.8 else 0.6)
-		burst(v3(d.pos), Ui.Palette.gold, 28, 34, 2)
-		ring(v3(d.pos), 6, Ui.Palette.accent, 0.35)
-		if d.by == myFighterId() then
-			Fx.callout("KO!", Ui.Palette.gold)
-		elseif d.id == myFighterId() then
-			Fx.callout("KNOCKED OUT!", Ui.Palette.red)
-		end
-	elseif kind == "catch" then
-		hitstopUntil = os.clock() + 0.06
-		burst(v3(d.pos), if d.perfect then Ui.Palette.gold else Ui.Palette.blue, 18, 24)
-		if d.id == myFighterId() then
-			Fx.callout(
-				if d.perfect then "PERFECT CATCH!" else "CATCH!",
-				if d.perfect then Ui.Palette.gold else Ui.Palette.blue
-			)
-			shakePower = math.max(shakePower, 0.5)
-		end
-	elseif kind == "parry" then
-		burst(v3(d.pos), Ui.Palette.gold, 22, 28)
-		ring(v3(d.pos), 5, Ui.Palette.gold, 0.3)
-		if d.id == myFighterId() then
-			Fx.callout("PARRY!", Ui.Palette.gold)
-			shakePower = math.max(shakePower, 0.9)
-		end
-	elseif kind == "dodge" then
-		if d.id == myFighterId() then
-			Fx.callout("DODGE!", Ui.Palette.green)
-		end
-	elseif kind == "explode" then
-		local r = tonumber(d.radius) or 10
-		local col = if typeof(d.color) == "Color3" then d.color else Ui.Palette.accent
-		ring(v3(d.pos), r, col, 0.45)
-		burst(v3(d.pos), col, 32, 36, r * 0.4)
-		shakePower = math.max(shakePower, 1.3)
-	elseif kind == "well" then
-		ring(v3(d.pos), tonumber(d.radius) or 14, Ui.Palette.purple, 0.55)
-		burst(v3(d.pos), Ui.Palette.purple, 22, 20)
-	elseif kind == "cage" then
-		local m = findFighter(d.id)
-		local root = m and m:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			ring(root.Position, 4.5, Ui.Palette.blue, tonumber(d.seconds) or 2.5)
-		end
-	elseif kind == "dash" then
-		local m = findFighter(d.id)
-		local root = m and m:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			burst(root.Position, Ui.Palette.blue, 10, 14)
-		end
-	elseif kind == "knock" then
-		local char = player.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			local dir = v3(d.dir)
-			local flat = Vector3.new(dir.X, 0, dir.Z)
-			flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, 1)
-			root.AssemblyLinearVelocity = flat * (tonumber(d.power) or 28) + Vector3.new(0, if d.ko then 28 else 14, 0)
-		end
-	elseif kind == "fake" then
-		local m = findFighter(d.id)
-		local root = m and m:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			ring(root.Position, 3.2, Ui.Palette.gold, 0.22)
-		end
-	elseif kind == "blocked" then
-		burst(v3(d.pos), Color3.fromRGB(160, 220, 255), 8, 12)
+	local f = ON[kind]
+	if f then
+		f(d)
 	end
 end
 
-local function updateLockOn()
-	if not inMatch() then
-		Fx.targetId = nil
-		Fx.targetModel = nil
-		lockHighlight.Enabled = false
-		return
-	end
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
+-- Lock-on -------------------------------------------------------------------------------------------
+
+local function updateLock(dt: number)
+	local char, root = character()
 	local cam = workspace.CurrentCamera
-	if not (root and root:IsA("BasePart") and cam) then
-		lockHighlight.Enabled = false
+	if not char or not root or not Cam.active then
+		Fx.targetId, Fx.targetModel = nil, nil
+		Cam.aimPoint = nil
+		lockPart.CFrame = CFrame.new(0, -400, 0)
 		return
 	end
-	local team = localTeam()
-	local origin = root.Position
-	local aim = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
-	aim = if aim.Magnitude > 0.01 then aim.Unit else root.CFrame.LookVector
-	local bestId, bestModel, bestScore = nil :: string?, nil :: Model?, math.huge
+	local team = char:GetAttribute("Team")
+	local look = Cam.look()
+	local bestId, bestModel, bestScore, bestRoot = nil :: string?, nil :: Model?, math.huge, nil :: BasePart?
 	for _, m in CollectionService:GetTagged("Fighter") do
-		if not m:IsA("Model") or m == char then
-			continue
-		end
-		if m:GetAttribute("InMatch") ~= true or m:GetAttribute("KO") == true or m:GetAttribute("Curled") == true then
-			continue
-		end
-		if m:GetAttribute("Team") == team then
+		if
+			not m:IsA("Model")
+			or m == char
+			or m:GetAttribute("InMatch") ~= true
+			or m:GetAttribute("KO") == true
+			or m:GetAttribute("Curled") == true
+			or m:GetAttribute("Team") == team
+		then
 			continue
 		end
 		local r = m:FindFirstChild("HumanoidRootPart")
-		if not (r and r:IsA("BasePart")) then
-			continue
-		end
-		local to = r.Position - origin
-		local d = to.Magnitude
-		if d <= Config.Fighter.LockRange and d > 0.1 then
-			local flat = Vector3.new(to.X, 0, to.Z)
-			local cos = if flat.Magnitude > 0 then flat.Unit:Dot(aim) else 1
-			local score = d * (2 - cos) + (if cos < 0.5 then 300 else 0)
-			if score < bestScore then
-				bestScore = score
-				bestId = tostring(m:GetAttribute("FighterId") or "")
-				bestModel = m
+		if r and r:IsA("BasePart") then
+			local to = r.Position - root.Position
+			local d = to.Magnitude
+			if d <= Config.Fighter.LockRange and d > 0.1 then
+				local flat = Vector3.new(to.X, 0, to.Z)
+				local cos = if flat.Magnitude > 0 then flat.Unit:Dot(look) else 1
+				-- the closer to the crosshair the better; distance only breaks ties
+				local score = (1 - cos) * 900 + d * 0.35 + (if cos < 0.4 then 1000 else 0)
+				if m == Fx.targetModel then
+					score *= 0.8
+				end
+				if score < bestScore then
+					bestScore, bestId, bestModel, bestRoot = score, tostring(m:GetAttribute("FighterId") or ""), m, r
+				end
 			end
 		end
 	end
-	Fx.targetId = bestId
-	Fx.targetModel = bestModel
-	if bestModel then
-		lockHighlight.Adornee = bestModel
-		lockHighlight.Enabled = true
+	if bestId ~= Fx.targetId and bestId then
+		Sound.play("tick", { vol = 0.35 })
+	end
+	Fx.targetId, Fx.targetModel = bestId, bestModel
+	if bestRoot and bestModel then
+		Cam.aimPoint = bestRoot.Position
+		local _, y = lockPart.CFrame:ToOrientation()
+		local ground = bestRoot.Position.Y - 2.85
+		lockPart.CFrame = CFrame.new(bestRoot.Position.X, ground, bestRoot.Position.Z)
+			* CFrame.Angles(0, y + dt * 1.6, 0)
+		local held = (char:GetAttribute("Holding") or "") ~= ""
+		lockDecal.Transparency = if held then 0 else 0.55
+		lockDecal.Color3 = if char:GetAttribute("Heated") then Theme.coral else Theme.gold
+		local s = if held then 6.2 - Athlete.charge * 1.6 else 5.4
+		lockPart.Size = Vector3.new(s, 0.05, s)
 	else
-		lockHighlight.Enabled = false
+		Cam.aimPoint = nil
+		lockPart.CFrame = CFrame.new(0, -400, 0)
+	end
+	if cam and Fx.targetId then
+		Athlete.aim = Cam.aimPoint
 	end
 end
 
-local function animateBots(t: number)
-	for _, m in CollectionService:GetTagged("Fighter") do
-		if not m:IsA("Model") or m:GetAttribute("IsBot") ~= true then
-			continue
-		end
-		local root = m:FindFirstChild("HumanoidRootPart")
-		local torso = m:FindFirstChild("Torso")
-		if not (root and root:IsA("BasePart") and torso and torso:IsA("BasePart")) then
-			continue
-		end
-		local vel = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude
-		local swing = if vel > 1 then math.sin(t * 10) * 0.65 else math.sin(t * 2) * 0.05
-		local ls = torso:FindFirstChild("Left Shoulder")
-		local rs = torso:FindFirstChild("Right Shoulder")
-		local lh = torso:FindFirstChild("Left Hip")
-		local rh = torso:FindFirstChild("Right Hip")
-		local holding = tostring(m:GetAttribute("Holding") or "") ~= ""
-		if ls and ls:IsA("Motor6D") then
-			ls.Transform = CFrame.Angles(swing, 0, 0)
-		end
-		if rs and rs:IsA("Motor6D") then
-			rs.Transform = CFrame.Angles(if holding then math.rad(75) else -swing, 0, 0)
-		end
-		if lh and lh:IsA("Motor6D") then
-			lh.Transform = CFrame.Angles(-swing * 0.9, 0, 0)
-		end
-		if rh and rh:IsA("Motor6D") then
-			rh.Transform = CFrame.Angles(swing * 0.9, 0, 0)
-		end
+function Fx.throwing(id: string?)
+	if id then
+		lastTarget[id] = os.clock() + 1.5
 	end
 end
 
+-- Per frame -----------------------------------------------------------------------------------------
+
+local stepAt, lastDir = 0, ZERO
+local function footsteps(dt: number)
+	local char, root = character()
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not root or not hum or char:GetAttribute("KO") then
+		return
+	end
+	local vel = root.AssemblyLinearVelocity
+	local flat = Vector3.new(vel.X, 0, vel.Z)
+	if flat.Magnitude > 5 and hum.FloorMaterial ~= Enum.Material.Air then
+		stepAt -= dt * flat.Magnitude / 18
+		if stepAt <= 0 then
+			stepAt = 0.29
+			Sound.play("step", { vol = 0.5 })
+		end
+		if hum.MoveDirection.Magnitude > 0.1 then
+			if lastDir.Magnitude > 0.1 and lastDir:Dot(hum.MoveDirection) < 0.2 then
+				Sound.play("squeak", { vol = 0.6 })
+				dust(root.Position - Vector3.new(0, 2.7, 0), 3, 1.6)
+			end
+			lastDir = hum.MoveDirection
+		end
+	else
+		stepAt = 0.05
+		lastDir = ZERO
+	end
+end
+
+local beatClock = 0
 function Fx.step(dt: number)
 	local now = workspace:GetServerTimeNow()
 	local clock = os.clock()
+
+	-- slow motion is only for the eyes: the server keeps its own time
+	local goal = if clock < stopUntil then 0.02 elseif clock < slowUntil then 0.22 else 1
+	slowness += (goal - slowness) * math.min(dt * (if goal < slowness then 60 else 7), 1)
+	Athlete.speed = slowness
+	World.speed = slowness
+	World.setGrade({
+		Saturation = 0.04 + (1 - slowness) * (if clock < slowUntil then -0.35 else 0),
+		Contrast = 0.1 + (1 - slowness) * 0.12,
+	})
+
+	local _, root = character()
+	local danger: Ghost? = nil
 	for id, g in ghosts do
-		if clock < g.freezeUntil or clock < hitstopUntil then
+		if clock < g.freezeUntil or clock < stopUntil then
 			continue
 		end
-		local elapsed = now - g.startAt
-		if elapsed < 0 then
-			g.part.CFrame = CFrame.new(v3(g.plan.p0))
-		elseif elapsed <= g.plan.duration then
-			local pt = v3(Trajectory.sample(g.plan, elapsed / g.plan.duration))
-			g.lastPos = pt
-			g.part.CFrame = CFrame.new(pt)
+		local t = now - g.startAt
+		local pos: Vector3
+		if t < 0 then
+			local hand = if g.thrower then Athlete.handOf(g.thrower) else nil
+			pos = if hand then hand.Position else v3(g.plan.p0)
+		elseif t <= g.plan.duration then
+			pos = v3(Trajectory.sample(g.plan, t / g.plan.duration))
+			-- the server throws from the chest; blend out of the hand so the ball leaves the fingers
+			local k = math.clamp(1 - t / 0.12, 0, 1)
+			local hand = if k > 0 and g.thrower then Athlete.handOf(g.thrower) else nil
+			if hand then
+				pos = pos:Lerp(hand.Position + (pos - v3(g.plan.p0)), k)
+			end
 		else
-			local pt = v3(g.plan.p2) + g.endVel * (elapsed - g.plan.duration)
-			g.part.CFrame = CFrame.new(pt)
-			if elapsed > g.plan.duration + 1.2 then
+			pos = v3(g.plan.p2) + g.endVel * (t - g.plan.duration)
+			if t > g.plan.duration + 1.2 then
 				removeGhost(id)
+				continue
 			end
 		end
+		local vel = pos - g.pos
+		g.pos = pos
+		g.spin += dt * 22
+		local art = g.art
+		local base = art.part:GetAttribute("Base") :: Vector3?
+		if not base then
+			base = art.part.Size
+			art.part:SetAttribute("Base", base)
+		end
+		if vel.Magnitude > 0.05 and base then
+			-- stretch along the flight, roll around the side axis
+			local along = CFrame.lookAt(pos, pos + vel)
+			local speed = math.clamp(vel.Magnitude / math.max(dt, 1 / 240) / 110, 0, 1)
+			art.part.Size =
+				Vector3.new(base.X * (1 - speed * 0.14), base.Y * (1 - speed * 0.14), base.Z * (1 + speed * 0.34))
+			art.part.CFrame = along * CFrame.Angles(0, 0, g.spin * 0.6)
+		else
+			art.part.CFrame = CFrame.new(pos)
+		end
+		if root and not g.mine and not g.whizzed and (pos - root.Position).Magnitude < 8 and t > 0.05 then
+			g.whizzed = true
+			Sound.play("whiz", { at = pos, vol = 0.7 })
+		end
+		if g.threat and g.id == Fx.incomingId then
+			danger = g
+		end
 	end
-	updateLockOn()
-	animateBots(clock)
-	local cam = workspace.CurrentCamera
-	if cam and shakePower > 0.01 then
-		cam.CFrame *= CFrame.new(
-			(math.random() - 0.5) * shakePower * 0.35,
-			(math.random() - 0.5) * shakePower * 0.35,
-			0
-		)
-		shakePower = math.max(0, shakePower - dt * 6)
+
+	-- the ring on the floor closes on your feet as the ball arrives
+	if danger and root and now < Fx.incomingAt + 0.15 then
+		Cam.ballPoint = danger.pos
+		local left = math.max(Fx.incomingAt - now, 0)
+		local s = 5 + left * 16
+		warnPart.Size = Vector3.new(s, 0.05, s)
+		warnPart.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.8, 0))
+		warnDecal.Color3 = if left < 0.3 then Theme.gold else Theme.paper
+	else
+		Cam.ballPoint = nil
+		warnPart.CFrame = CFrame.new(0, -400, 0)
 	end
+
+	updateLock(dt)
+	footsteps(dt)
+
+	Fx.heat = math.max(0, Fx.heat - dt * 0.028)
+	World.Stands.heat = Fx.heat
+	local char = player.Character
+	local playing = Cam.owner == "play" and char ~= nil and char:GetAttribute("InMatch") == true
+	Sound.intensity(if not playing then 0 elseif Fx.heat > 0.55 then 3 elseif Fx.heat > 0.2 then 2 else 1)
+	beatClock = (clock * 92 / 60) % 1
+	World.beat = (1 - beatClock) ^ 3 * (if playing then 1 else 0.4)
 end
 
 return Fx

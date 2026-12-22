@@ -14,6 +14,9 @@
 			},
 			"GameState": { "$className": "Folder" }
 		},
+		"ReplicatedFirst": {
+			"First": { "$path": "src/first" }
+		},
 		"ServerScriptService": {
 			"Server": { "$path": "src/server" }
 		},
@@ -22,6 +25,9 @@
 				"Client": { "$path": "src/client" }
 			}
 		},
+		"TextChatService": {
+			"$properties": { "ChatVersion": "TextChatService" }
+		},
 		"Workspace": {
 			"SpawnLocation": {
 				"$className": "SpawnLocation",
@@ -29,6 +35,7 @@
 					"Anchored": true,
 					"Size": [10, 1, 10],
 					"Position": [0, 0.5, -170],
+					"Rotation": [0, 180, 0],
 					"Neutral": true,
 					"Duration": 0,
 					"Transparency": 1,

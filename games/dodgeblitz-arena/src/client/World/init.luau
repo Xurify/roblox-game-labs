@@ -49,8 +49,8 @@ local function lights()
 		Offset = 0.1,
 		Haze = 1.2,
 		Glare = 0.25,
-		Color = rgb(255, 196, 160),
-		Decay = rgb(160, 92, 132),
+		Color = rgb(255, 206, 170),
+		Decay = rgb(136, 104, 160),
 		Parent = Lighting,
 	})
 	bloom = Theme.make("BloomEffect", { Intensity = 0.35, Size = 22, Threshold = 1.7, Parent = Lighting })
@@ -62,16 +62,16 @@ end
 
 function World.paintSky()
 	Sky.paint({
-		zenith = rgb(70, 72, 152),
-		mid = rgb(196, 116, 160),
-		horizon = rgb(255, 184, 112),
+		zenith = rgb(48, 92, 170),
+		mid = rgb(150, 140, 196),
+		horizon = rgb(255, 190, 118),
 		ground = rgb(120, 72, 110),
 		sun = Lighting:GetSunDirection(),
 		sunColor = rgb(255, 226, 160),
 		glow = 0.8,
 		clouds = 0.55,
 		cloudLight = rgb(255, 214, 170),
-		cloudDark = rgb(150, 84, 142),
+		cloudDark = rgb(150, 98, 158),
 		cloudScale = 1,
 		seed = 5,
 	})

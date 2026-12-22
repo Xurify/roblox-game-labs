@@ -33,17 +33,17 @@ local function deck(): MeshPart?
 	for i = 0, 22 do
 		local x0 = -HX + i * 4
 		local k = (i * 5) % 3
-		local c = if k == 0 then rgb(128, 88, 132) elseif k == 1 then rgb(120, 82, 128) else rgb(136, 94, 136)
+		local c = if k == 0 then rgb(238, 222, 200) elseif k == 1 then rgb(228, 212, 192) else rgb(246, 232, 212)
 		f:rect(x0 + 0.08, -HZ, x0 + 3.92, HZ, c)
 	end
 	f:layer(3)
-	f:rays(0, -6, 14, { -HX, -HZ, HX, HZ }, rgb(152, 98, 140), 0.1)
+	f:rays(0, -6, 14, { -HX, -HZ, HX, HZ }, rgb(146, 206, 198), 0.1)
 	f:layer()
 	for _, s in Court.Stalls do
 		local p: Vector3 = s.pos
 		local toCenter = -p.Unit
 		local spot = p + toCenter * 7
-		f:line(V2(0, -6), V2(spot.X, spot.Z), 5, rgb(244, 224, 198))
+		f:line(V2(0, -6), V2(spot.X, spot.Z), 5, rgb(24, 140, 144))
 	end
 	f:layer()
 	for _, s in Court.Stalls do
@@ -82,7 +82,7 @@ end
 -- Parapet, rail posts and the stair head.
 local function edges(): MeshPart?
 	local b = Mesh.new()
-	local wall = rgb(188, 104, 104)
+	local wall = rgb(28, 128, 136)
 	for side = -1, 1, 2 do
 		b:box(V3(2, 3.4, HZ * 2 + 4), 0.3, CFrame.new(side * (HX + 1), 1.5, 0), wall)
 		b:box(V3(2.8, 0.6, HZ * 2 + 5), 0.2, CFrame.new(side * (HX + 1), 3.4, 0), CREAM)
@@ -382,11 +382,16 @@ local function podium(w: number, d: number, h: number, wall: Color3, seed: numbe
 		local span = if face % 2 == 0 then w else d
 		local out = (if face % 2 == 0 then d else w) / 2
 		local n = math.floor(span / 7.5)
-		for row = 0, 11 do
+		for row = 0, 8 do
 			for i = 0, n - 1 do
 				local x = (i - (n - 1) / 2) * 7.5
 				local y = -11 - row * 9
-				b:box(V3(4.2, 5.6, 0.5), 0, cf * CFrame.new(x, y, -out), if rng:NextNumber() < 0.5 then lit else dark)
+				-- a flat pane just proud of the brick: seen only from above and far away
+				local tint = if rng:NextNumber() < 0.5 then lit else dark
+				local function at(px: number, py: number): number
+					return b:vert(cf * V3(x + px, y + py, -out - 0.15), tint)
+				end
+				b:quad(at(2.1, -2.8), at(-2.1, -2.8), at(-2.1, 2.8), at(2.1, 2.8))
 			end
 			b:box(V3(span, 0.5, 0.7), 0, cf * CFrame.new(0, -15 - row * 9, -out), rgb(206, 132, 118))
 		end

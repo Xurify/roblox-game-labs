@@ -1,10 +1,11 @@
 --!strict
--- Client entry point: wires UI, controls, effects and server events.
+-- Client entry point: opening, world, athletes, HUD, menus and server events.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
+local Client = script.Parent :: Instance
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
 local Config = require(Shared:WaitForChild("Config", 10) :: ModuleScript) :: any
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
@@ -12,23 +13,35 @@ local FxRemote = Remotes:WaitForChild("Fx", 10) :: RemoteEvent
 local HudRemote = Remotes:WaitForChild("Hud", 10) :: RemoteEvent
 local MetaRemote = Remotes:WaitForChild("Meta", 10) :: RemoteEvent
 
-local Fx = require(script.Parent.Fx)
-local Controls = require(script.Parent.Controls)
-local Hud = require(script.Parent.Hud)
-local Menus = require(script.Parent.Menus)
-local TesterPanel = require(script.Parent.TesterPanel)
-local World = require(script.Parent.World) :: any
-local Athlete = require(script.Parent.Athlete) :: any
-local BallArt = require(script.Parent.BallArt) :: any
+local function part(name: string): any
+	return require(Client:WaitForChild(name, 10) :: ModuleScript) :: any
+end
+local Screen = require((Client:WaitForChild("Kit", 10) :: Folder):WaitForChild("Screen", 10) :: ModuleScript) :: any
+local Cam = part("Cam")
+local Title = part("Title")
+local World = part("World")
+local Athlete = part("Athlete")
+local BallArt = part("BallArt")
+local Images = part("Images")
+local Sound = part("Sound")
+local Fx = part("Fx")
+local Controls = part("Controls")
+local Hud = part("Hud")
+local Results = part("Results")
+local Menus = part("Menus")
+local TesterPanel = part("TesterPanel")
 
-local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui", 10) :: PlayerGui
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
 
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 end)
+Screen.hideCore()
+Screen.closeChat()
 
+Cam.init()
 task.spawn(World.build)
+task.spawn(Images.preload)
 BallArt.load()
 BallArt.watch()
 Athlete.init()
@@ -38,14 +51,14 @@ RunService:BindToRenderStep("Athletes", Enum.RenderPriority.Last.Value, function
 	BallArt.step(dt, clock)
 end)
 RunService.RenderStepped:Connect(World.step)
-Fx.onBanner = Hud.callout
-Hud.onMenu = Menus.toggle
-Hud.onTester = TesterPanel.toggle
 
-Hud.init(playerGui)
-Controls.init(playerGui)
+Hud.init()
+Controls.init()
 Menus.init(playerGui)
 TesterPanel.init(playerGui)
+Hud.onMenu = Menus.toggle
+Sound.startMusic()
+task.spawn(Title.run)
 
 FxRemote.OnClientEvent:Connect(function(kind: string, data: any)
 	Fx.handle(kind, data)
@@ -61,7 +74,7 @@ HudRemote.OnClientEvent:Connect(function(kind: string, data: any)
 	elseif kind == "toast" then
 		Hud.toast(data)
 	elseif kind == "results" then
-		Hud.results(data)
+		Results.show(data)
 	elseif kind == "openMenu" then
 		Menus.toggle(data and data.tab)
 	end
@@ -71,6 +84,7 @@ MetaRemote.OnClientEvent:Connect(function(kind: string, data: any)
 	if kind == "state" then
 		Hud.onMeta(data)
 		Menus.onMeta(data)
+		Results.meta = data
 	end
 end)
 

@@ -156,6 +156,7 @@ function Fighters.syncAttributes(f: Fighter)
 	m:SetAttribute("Carried", f.carriedBy ~= nil)
 	m:SetAttribute("InMatch", f.inMatch)
 	m:SetAttribute("Holding", if f.holding then f.holding.kind elseif f.carrying then "ally" else "")
+	m:SetAttribute("HoldingMutation", if f.holding then f.holding.mutation or "" else "")
 	m:SetAttribute("TeamColor", f.color)
 	m:SetAttribute("Heated", f.heated)
 end

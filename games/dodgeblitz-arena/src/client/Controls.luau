@@ -1,216 +1,284 @@
 --!strict
--- Mobile-first controls: thumb-sized touch buttons (>= 56 px) plus keyboard, mouse and gamepad.
--- Sends intents over Remotes.Action; server validates everything.
+-- Turns input into intents. Hold to charge, let go to throw; everything is felt at once and checked by the server.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Client = script.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
 local Config = require(Shared:WaitForChild("Config", 10) :: ModuleScript) :: any
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder
 local Action = Remotes:WaitForChild("Action", 10) :: RemoteEvent
+local Kit = Client:WaitForChild("Kit", 10) :: Folder
+local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
+local Athlete = require(Client:WaitForChild("Athlete", 10) :: ModuleScript) :: any
+local Cam = require(Client:WaitForChild("Cam", 10) :: ModuleScript) :: any
+local Fx = require(Client:WaitForChild("Fx", 10) :: ModuleScript) :: any
+local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
 
-local Ui = require(script.Parent.Ui)
-local Fx = require(script.Parent.Fx)
+local CHARGE_SECONDS = 0.55
+local FOV = 74
 
-local Controls = {}
+local Controls = {
+	charge = 0, -- 0..1
+	charging = false,
+	lob = false,
+	perk = "",
+	dashReadyAt = 0,
+	dashLength = Config.Fighter.DashCooldown,
+	firstInput = nil :: number?,
+	onEmpty = function() end, -- pressed throw with nothing in hand
+	onAct = function(_what: string) end,
+}
 
 local player = Players.LocalPlayer
-local styles = { "straight", "curveL", "curveR", "lob" }
-local styleLabels = { straight = "STRAIGHT", curveL = "CURVE L", curveR = "CURVE R", lob = "LOB" }
-local styleIdx = 1
-local lastDash = -100
-local lastCatch = -100
-local buttonsFrame: Frame? = nil
-local styleBtn: TextButton? = nil
-local catchBtn: TextButton? = nil
-local throwBtn: TextButton? = nil
+local held = false -- the throw button is down
+local chargeFrom = 0
+local fullPlayed = false
+local lastCatch, lastThrow = 0, 0
 
-local function aimDir(): Vector3
-	local cam = workspace.CurrentCamera
-	if cam then
-		local v = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
-		if v.Magnitude > 0.01 then
-			return v.Unit
-		end
+local function me(): (Model?, BasePart?, Humanoid?)
+	local c = player.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart")
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	return c, if r and r:IsA("BasePart") then r else nil, h
+end
+
+local function holding(c: Model?): string
+	return if c then tostring(c:GetAttribute("Holding") or "") else ""
+end
+
+-- True when the player is on court, on their feet and not in a menu.
+function Controls.live(): boolean
+	local c = player.Character
+	return Cam.owner == "play" and c ~= nil and c:GetAttribute("InMatch") == true and c:GetAttribute("KO") ~= true
+end
+
+local function did(what: string)
+	if not Controls.firstInput then
+		Controls.firstInput = os.clock()
 	end
-	return Vector3.new(0, 0, -1)
+	Controls.onAct(what)
 end
 
-function Controls.throw()
-	Action:FireServer("throw", {
-		dir = aimDir(),
-		targetId = Fx.targetId,
-		style = styles[styleIdx],
-		charge = 0.85,
-	})
+local function startCharge()
+	Controls.charging = true
+	chargeFrom = os.clock()
+	fullPlayed = false
+	Athlete.charging = true
+	Sound.play("charge")
 end
 
-function Controls.pass()
-	Action:FireServer("throw", {
-		pass = true,
-		dir = aimDir(),
-	})
+local function stopCharge()
+	Controls.charging = false
+	Controls.charge = 0
+	Athlete.charging = false
+	Athlete.charge = 0
+	Motion.setFov(FOV, 0.12)
+end
+
+function Controls.press()
+	if not Controls.live() then
+		return
+	end
+	held = true
+	local c = player.Character
+	if holding(c) == "" then
+		Sound.play("uiNo", { vol = 0.5 })
+		Controls.onEmpty()
+	elseif not Controls.charging then
+		startCharge()
+	end
+end
+
+function Controls.release()
+	held = false
+	if not Controls.charging then
+		return
+	end
+	local charge = Controls.charge
+	stopCharge()
+	local c, root = me()
+	if not Controls.live() or not c or not root or holding(c) == "" then
+		return
+	end
+	if os.clock() - lastThrow < Config.Fighter.ThrowCooldown then
+		return
+	end
+	lastThrow = os.clock()
+	local look = Cam.look()
+	-- sidestepping while you let go of a strong throw bends it
+	local vel = root.AssemblyLinearVelocity
+	local side = Vector3.new(vel.X, 0, vel.Z):Dot(CFrame.lookAlong(Vector3.zero, look).RightVector)
+	local style = if Controls.lob
+		then "lob"
+		elseif charge > 0.6 and side > 9 then "curveR"
+		elseif charge > 0.6 and side < -9 then "curveL"
+		else "straight"
+	Fx.throwing(Fx.targetId)
+	Fx.predictThrow(charge, c:GetAttribute("Heated") == true)
+	Action:FireServer("throw", { dir = look, targetId = Fx.targetId, style = style, charge = charge })
+	did("throw")
 end
 
 function Controls.catch()
-	local now = workspace:GetServerTimeNow()
-	if now - lastCatch < 0.18 then
+	local now = os.clock()
+	if not Controls.live() or now - lastCatch < 0.18 then
 		return
 	end
 	lastCatch = now
-	Fx.predictCatch()
-	Action:FireServer("catch", { at = now })
-end
-
-function Controls.fake()
-	Action:FireServer("fake", { targetId = Fx.targetId })
-end
-
-function Controls.curl()
-	Action:FireServer("curl", {})
-end
-
-function Controls.cycleStyle()
-	styleIdx = (styleIdx % #styles) + 1
-	if styleBtn then
-		styleBtn.Text = styleLabels[styles[styleIdx]]
+	if Controls.charging then
+		stopCharge()
 	end
+	Fx.predictCatch()
+	Action:FireServer("catch", { at = workspace:GetServerTimeNow() })
+	did("catch")
 end
 
 function Controls.dash()
 	local now = os.clock()
-	if now - lastDash < Config.Fighter.DashCooldown * 0.65 then
+	local c, root, hum = me()
+	if not Controls.live() or not c or not root or not hum or c:GetAttribute("Carried") then
 		return
 	end
-	local char = player.Character
-	if not char then
+	if now < Controls.dashReadyAt then
 		return
 	end
-	local root = char:FindFirstChild("HumanoidRootPart")
-	local hum = char:FindFirstChild("Humanoid")
-	if not (root and root:IsA("BasePart") and hum and hum:IsA("Humanoid")) then
-		return
-	end
-	if char:GetAttribute("KO") == true or char:GetAttribute("Carried") == true then
-		return
-	end
-	lastDash = now
-	local move = hum.MoveDirection
-	local dir = if move.Magnitude > 0.1 then Vector3.new(move.X, 0, move.Z).Unit else aimDir()
+	local length = Config.Fighter.DashCooldown * (if Controls.perk == "sprinter" then 0.65 else 1)
+	Controls.dashLength = length
+	Controls.dashReadyAt = now + length
+	local dir = if hum.MoveDirection.Magnitude > 0.1 then hum.MoveDirection.Unit else Cam.look()
 	root.AssemblyLinearVelocity = dir * (Config.Fighter.DashDistance / Config.Fighter.DashSeconds)
 		+ Vector3.new(0, 8, 0)
+	Athlete.act(Fx.me, "dash")
+	Sound.play("dash")
+	Motion.kickFov(7)
 	Action:FireServer("dash", { dir = dir })
+	did("dash")
 end
 
-local function makeThumb(
-	parent: Instance,
-	text: string,
-	size: UDim2,
-	pos: UDim2,
-	color: Color3,
-	cb: () -> ()
-): TextButton
-	local b = Ui.button({
-		Text = text,
-		Size = size,
-		Position = pos,
-		AnchorPoint = Vector2.new(1, 1),
-		BackgroundColor3 = color,
-		BackgroundTransparency = 0.12,
-		TextSize = 13,
-		Parent = parent,
-	})
-	Ui.corner(b, 16)
-	Ui.stroke(b, Color3.new(1, 1, 1), 1.5)
-	b.Activated:Connect(function()
-		cb()
-	end)
-	return b
+function Controls.pass()
+	local c = player.Character
+	if not Controls.live() then
+		return
+	end
+	if holding(c) == "" then
+		Controls.onEmpty()
+		return
+	end
+	stopCharge()
+	Fx.predictThrow(0, false)
+	Action:FireServer("throw", { pass = true, dir = Cam.look() })
+	did("pass")
 end
 
-function Controls.init(playerGui: PlayerGui)
-	local sg = Ui.screen(playerGui, "ControlsGui", 10)
-	local pad = Ui.frame({
-		Name = "ActionPad",
-		Size = UDim2.fromOffset(270, 220),
-		Position = UDim2.new(1, -14, 1, -14),
-		AnchorPoint = Vector2.new(1, 1),
-		BackgroundTransparency = 1,
-		Parent = sg,
-	})
-	buttonsFrame = pad
+function Controls.fake()
+	if Controls.live() and holding(player.Character) ~= "" then
+		stopCharge()
+		Action:FireServer("fake", { targetId = Fx.targetId })
+		did("fake")
+	end
+end
 
-	-- Primary buttons: 76 px and 70 px (well above the 56 px mobile floor).
-	throwBtn =
-		makeThumb(pad, "THROW", UDim2.fromOffset(82, 82), UDim2.fromScale(1, 1), Ui.Palette.accent, Controls.throw)
-	catchBtn =
-		makeThumb(pad, "CATCH", UDim2.fromOffset(78, 78), UDim2.new(1, -94, 1, -10), Ui.Palette.blue, Controls.catch)
-	makeThumb(pad, "DASH", UDim2.fromOffset(66, 62), UDim2.new(1, -8, 1, -92), Ui.Palette.green, Controls.dash)
-	makeThumb(pad, "BALL\nUP", UDim2.fromOffset(64, 62), UDim2.new(1, -82, 1, -96), Ui.Palette.purple, Controls.curl)
-	styleBtn = makeThumb(
-		pad,
-		"STRAIGHT",
-		UDim2.fromOffset(78, 56),
-		UDim2.new(1, -180, 1, -16),
-		Ui.Palette.card,
-		Controls.cycleStyle
-	)
-	makeThumb(pad, "FAKE", UDim2.fromOffset(64, 56), UDim2.new(1, -154, 1, -96), Ui.Palette.gold, Controls.fake)
-	makeThumb(
-		pad,
-		"PASS",
-		UDim2.fromOffset(64, 56),
-		UDim2.new(1, -188, 1, -160),
-		Color3.fromRGB(70, 190, 210),
-		Controls.pass
-	)
+function Controls.curl()
+	if Controls.live() then
+		stopCharge()
+		Action:FireServer("curl", {})
+		did("curl")
+	end
+end
 
+function Controls.toggleLob()
+	if Controls.live() then
+		Controls.lob = not Controls.lob
+		Sound.play("tick")
+		did("lob")
+	end
+end
+
+local BINDS: { [any]: string } = {
+	[Enum.UserInputType.MouseButton1] = "throw",
+	[Enum.KeyCode.ButtonR2] = "throw",
+	[Enum.UserInputType.MouseButton2] = "catch",
+	[Enum.KeyCode.F] = "catch",
+	[Enum.KeyCode.ButtonL2] = "catch",
+	[Enum.KeyCode.LeftShift] = "dash",
+	[Enum.KeyCode.ButtonB] = "dash",
+	[Enum.KeyCode.C] = "curl",
+	[Enum.KeyCode.ButtonY] = "curl",
+	[Enum.KeyCode.R] = "fake",
+	[Enum.KeyCode.ButtonX] = "fake",
+	[Enum.KeyCode.G] = "pass",
+	[Enum.KeyCode.ButtonR1] = "pass",
+	[Enum.KeyCode.Q] = "lob",
+	[Enum.KeyCode.ButtonL1] = "lob",
+}
+
+function Controls.run(what: string)
+	if what == "throw" then
+		Controls.press()
+	elseif what == "catch" then
+		Controls.catch()
+	elseif what == "dash" then
+		Controls.dash()
+	elseif what == "curl" then
+		Controls.curl()
+	elseif what == "fake" then
+		Controls.fake()
+	elseif what == "pass" then
+		Controls.pass()
+	elseif what == "lob" then
+		Controls.toggleLob()
+	end
+end
+
+local function bound(input: InputObject): string?
+	return BINDS[input.UserInputType] or BINDS[input.KeyCode]
+end
+
+function Controls.init()
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
+		if processed or GuiService.MenuIsOpen then
 			return
 		end
-		if
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.KeyCode == Enum.KeyCode.E
-			or input.KeyCode == Enum.KeyCode.ButtonR2
-		then
-			Controls.throw()
-		elseif
-			input.UserInputType == Enum.UserInputType.MouseButton2
-			or input.KeyCode == Enum.KeyCode.F
-			or input.KeyCode == Enum.KeyCode.ButtonL2
-		then
-			Controls.catch()
-		elseif input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.ButtonB then
-			Controls.dash()
-		elseif input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonL1 then
-			Controls.cycleStyle()
-		elseif input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.ButtonY then
-			Controls.curl()
-		elseif input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonX then
-			Controls.fake()
-		elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonR1 then
-			Controls.pass()
+		local what = bound(input)
+		if what then
+			Controls.run(what)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if bound(input) == "throw" then
+			Controls.release()
+		end
+	end)
+	UserInputService.WindowFocusReleased:Connect(function()
+		held = false
+		if Controls.charging then
+			stopCharge()
 		end
 	end)
 end
 
 function Controls.step()
-	local char = player.Character
-	local active = char ~= nil and char:GetAttribute("InMatch") == true
-	if buttonsFrame then
-		buttonsFrame.Visible = active
-	end
-	if active and char then
-		local holding = tostring(char:GetAttribute("Holding") or "") ~= ""
-		if throwBtn then
-			throwBtn.BackgroundTransparency = if holding then 0.05 else 0.45
+	local c = player.Character
+	if Controls.charging then
+		if holding(c) == "" or not Controls.live() then
+			stopCharge()
+			return
 		end
-		if catchBtn then
-			local incoming = Fx.incomingId ~= nil
-			catchBtn.BackgroundColor3 = if incoming then Ui.Palette.gold else Ui.Palette.blue
+		local k = math.clamp((os.clock() - chargeFrom) / CHARGE_SECONDS, 0, 1)
+		Controls.charge = k
+		Athlete.charge = k
+		Motion.setFov(FOV - 9 * k * k)
+		if k >= 1 and not fullPlayed then
+			fullPlayed = true
+			Sound.play("charged")
+			Motion.shake(0.08)
 		end
+	elseif held and holding(c) ~= "" and Controls.live() then
+		-- picked a ball up with the button already down
+		startCharge()
 	end
 end
 

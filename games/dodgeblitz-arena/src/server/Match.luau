@@ -110,12 +110,15 @@ local function assignTeamForJoiner(): string
 	if Match.mode == "scramble" then
 		return "F_" .. tostring(Ctx.random:NextInteger(100, 999))
 	end
-	-- Fresh joiner goes to the leading team (gentle onboarding), else smaller team.
-	if Match.roundState then
-		local leader = Round.leader(Match.roundState)
-		if leader == "A" or leader == "B" then
-			return leader
+	-- People share the coral side until it is full, so newcomers always look at the mural.
+	local people: { [string]: number } = { A = 0, B = 0 }
+	for _, f in Ctx.fighters do
+		if f.inMatch and f.player and people[f.team] then
+			people[f.team] += 1
 		end
+	end
+	if people.A < Config.Round.TeamSize then
+		return "A"
 	end
 	return if teamCount("A") <= teamCount("B") then "A" else "B"
 end
@@ -149,6 +152,7 @@ local function hudSnapshot(): any
 		timeLeft = timeLeft,
 		scores = scores,
 		winner = Match.roundState and Match.roundState.winner or nil,
+		target = Match.roundState and Match.roundState.rules.koTarget or nil,
 		ranked = Match.rankedMatch,
 		warmup = Match.roundState and Match.roundState.rules.warmup or false,
 		event = WorldClock.eventKind() or "",
@@ -334,6 +338,10 @@ function Match.finishRound()
 				coplay = coplay,
 				ranked = Match.rankedMatch,
 			})
+			summary.kos, summary.catches, summary.perfects = f.stats.kos, f.stats.catches, f.stats.perfects
+			summary.team = f.team
+			summary.scores = if rs then table.clone(rs.scores) else {}
+			summary.next = R.Results
 			Net.hud(pl, "results", summary)
 		end
 	end
@@ -360,12 +368,26 @@ function Match.playerJoined(f: Fighter)
 		local t = assignTeamForJoiner()
 		f.inMatch = true
 		Fighters.resetCombat(f)
+		if teamCount(t) > Config.Round.TeamSize then
+			-- a bot steps out to make room
+			for _, o in Ctx.fighters do
+				if o.isBot and o.inMatch and o.team == t then
+					o.inMatch = false
+					Fighters.place(o, Arena.hubPoint(Ctx.rand), Arena.hubCenter)
+					Fighters.syncAttributes(o)
+					break
+				end
+			end
+		end
 		Fighters.setTeam(f, t, 1)
 		if Match.mode == "scramble" and Match.roundState then
 			Match.roundState.scores[t] = 0
 		end
 		Fighters.spawnAt(f, spawnPointFor(f), Ctx.arena.center, Config.Fighter.SpawnShield)
 		Balls.give(f, "standard")
+		if Match.roundState and Match.roundState.rules.warmup and f.rookie then
+			Lesson.begin(f)
+		end
 	else
 		f.inMatch = false
 		Fighters.setTeam(f, "hub", 1)

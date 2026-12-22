@@ -519,6 +519,21 @@ local function billboardFrame(): MeshPart?
 	f:layer()
 	f:arc(6.6, 0, 3.6, 4.4, -0.75, 0.75, Theme.paper, 10)
 	f:arc(17.4, 0, 3.6, 4.4, PI - 0.75, PI + 0.75, Theme.paper, 10)
+	-- the back faces the clubhouse, so it gets its own poster
+	local g = Flat.new(b, CFrame.fromMatrix(V3(0, 26, 1.14), V3(1, 0, 0), V3(0, 0, 1), V3(0, -1, 0)))
+	g:rect(-22, -10, 22, 10, rgb(232, 74, 62))
+	g:layer()
+	g:rays(-12, 2, 12, { -22, -10, 22, 10 }, rgb(250, 122, 72))
+	g:layer()
+	g:halftone(4, -10, 22, 10, 1.6, rgb(180, 40, 62), 1)
+	g:layer()
+	g:burst(-13, 0, 6.2, 9.6, 12, Theme.ink, 9)
+	g:layer()
+	g:burst(-13, 0, 5.6, 8.8, 12, Theme.paper, 9)
+	g:layer()
+	g:disc(-13, 0, 4.8, Theme.ink, 32)
+	g:layer()
+	g:disc(-13, 0, 4.2, Theme.teal, 32)
 	for i = -2, 2 do
 		b:lathe(
 			{ V2(0, 0.8), V2(0.5, 0.8), V2(1.2, 0), V2(1, -0.1) },
@@ -742,6 +757,28 @@ function Rooftop.build(parent: Instance)
 	if m.billboard then
 		local cf = CFrame.new(18, 0, -72) * CFrame.Angles(0, PI + 0.12, 0)
 		Mesh.place(m.billboard, cf, folder)
+		local back = lettering(
+			folder,
+			cf * CFrame.new(6.5, 28.5, 1.7) * CFrame.Angles(0, PI, 0.05),
+			V2(28, 9),
+			Enum.NormalId.Front,
+			"GAME ON",
+			Theme.paper,
+			"big",
+			0.6
+		)
+		Theme.stroke(back, Theme.ink, 7, true)
+		local sub = lettering(
+			folder,
+			cf * CFrame.new(6.5, 21, 1.7) * CFrame.Angles(0, PI, 0.05),
+			V2(24, 5),
+			Enum.NormalId.Front,
+			"court is open",
+			Theme.gold,
+			"marker",
+			0.6
+		)
+		Theme.stroke(sub, Theme.ink, 4, true)
 		local t = lettering(
 			folder,
 			cf * CFrame.new(9.5, 28.5, -0.7),

@@ -1,0 +1,190 @@
+--!strict
+-- The opening: the curtain lifts off a slow flight over the live court, one key drops you into the game.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Client = script.Parent :: Instance
+local Kit = Client:WaitForChild("Kit", 10) :: Folder
+local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
+local Screen = require(Kit:WaitForChild("Screen", 10) :: ModuleScript) :: any
+local Cam = require(Client:WaitForChild("Cam", 10) :: ModuleScript) :: any
+local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
+local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
+local World = require(Client:WaitForChild("World", 10) :: ModuleScript) :: any
+local Action = (ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder):WaitForChild("Action", 10) :: RemoteEvent
+
+local Title = { done = false, playedAt = 0 }
+
+local PATH = {
+	{ Vector3.new(-92, 17, 47), Vector3.new(38, 17, -6) },
+	{ Vector3.new(-88, 12, 14), Vector3.new(60, 19, 0) },
+	{ Vector3.new(-78, 9, -20), Vector3.new(60, 18, 4) },
+}
+
+local function flight(t: number): CFrame
+	-- eases out and then keeps drifting, so the view never freezes on an idle player
+	local u = 1 - math.exp(-t * 0.16)
+	local a, b, c = PATH[1], PATH[2], PATH[3]
+	local function q(i: number): Vector3
+		return a[i]:Lerp(b[i], u):Lerp(b[i]:Lerp(c[i], u), u)
+	end
+	return CFrame.lookAt(q(1), q(2)) * CFrame.Angles(0, 0, math.sin(t * 0.4) * 0.008)
+end
+
+function Title.run()
+	local gui = Players.LocalPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
+	local curtain = gui:WaitForChild("Curtain", 3) :: ScreenGui?
+	Cam.owner = "title"
+	local started = os.clock()
+	local fly = RunService.RenderStepped:Connect(function()
+		if Cam.owner == "title" then
+			local cam = workspace.CurrentCamera
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.CFrame = flight(math.max(0, os.clock() - started))
+			cam.FieldOfView = 56
+		end
+	end)
+	local boot = os.clock()
+	while (not World.ready and os.clock() - boot < 9) or os.clock() - boot < 0.9 do
+		task.wait()
+	end
+	started = os.clock()
+
+	local layer = Screen.layer("Title", 101)
+	local play = Theme.button(layer, {
+		name = "Play",
+		text = "STEP ON COURT",
+		color = Theme.coral,
+		size = UDim2.fromOffset(400, 92),
+		position = UDim2.new(0.5, 0, 1, 160),
+		anchor = Vector2.new(0.5, 1),
+		textSize = 38,
+	})
+	Screen.autoScale(play, 0.7)
+	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
+		local cap = Theme.keycap(play, "SPACE", 38)
+		cap.AnchorPoint = Vector2.new(0.5, 0.5)
+		cap.Position = UDim2.new(0.5, 0, 1, 10)
+	end
+
+	-- lift the curtain: it swings up and away like a poster torn off a wall
+	if curtain then
+		local back = curtain:FindFirstChild("Backdrop") :: Frame?
+		if back then
+			Motion.tween(
+				back,
+				0.55,
+				{ Position = UDim2.fromScale(0.5, -1.4), Rotation = -20 },
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.In
+			)
+		end
+		local logo = curtain:FindFirstChild("Logo") :: Frame?
+		if logo then
+			Motion.tween(
+				logo,
+				0.7,
+				{ Position = UDim2.fromScale(0.5, 0.36) },
+				Enum.EasingStyle.Back,
+				Enum.EasingDirection.Out
+			)
+		end
+	end
+	Sound.play("whiff", { pitch = 0.6, vol = 0.8 })
+	Sound.play("roar", { vol = 0.4 })
+	Motion.spring(play, { Position = UDim2.new(0.5, 0, 1, -54) }, 3, 0.55)
+
+	local go = false
+	local function start()
+		go = true
+	end
+	play.Activated:Connect(start)
+	local input = UserInputService.InputBegan:Connect(function(i)
+		local t = i.UserInputType
+		local press = t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch
+		local key = t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.Gamepad1
+		if key or (press and os.clock() - started > 0.4) then
+			start()
+		end
+	end)
+	-- an idle player is walked onto the court, where the coach strip tells them the one thing to do
+	while not go and os.clock() - started < 11 do
+		play.Rotation = math.sin((os.clock() - started) * 3) * 0.8
+		task.wait()
+	end
+	input:Disconnect()
+	Action:FireServer("ready")
+	Sound.play("buzzer", { vol = 0.5 })
+	Sound.play("throwHot")
+	Motion.tween(play, 0.2, { Position = UDim2.new(0.5, 0, 1, 170) })
+
+	-- the letters are thrown off the screen, and a team-coloured strip wipes to the court
+	local wipe = Theme.make("Frame", {
+		Name = "Wipe",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(-1.3, 0.5),
+		Size = UDim2.fromScale(1.5, 2.4),
+		Rotation = 14,
+		BackgroundColor3 = Theme.coral,
+		BorderSizePixel = 0,
+		Parent = Screen.layer("Wipe", 99, true),
+	})
+	for i, c in { Theme.gold, Theme.paper } do
+		Theme.make("Frame", {
+			BorderSizePixel = 0,
+			BackgroundColor3 = c,
+			Position = UDim2.fromScale(if i == 1 then 1 else 1.05, 0),
+			Size = UDim2.fromScale(if i == 1 then 0.05 else 0.02, 1),
+			Parent = wipe,
+		})
+	end
+	if curtain then
+		curtain:SetAttribute("Leaving", true)
+		local logo = curtain:FindFirstChild("Logo")
+		if logo then
+			for i, l in logo:GetChildren() do
+				if l:IsA("Frame") then
+					local side = if i % 2 == 0 then 1 else -1
+					task.delay(i * 0.012, function()
+						Motion.tween(l, 0.34, {
+							Position = l.Position + UDim2.fromOffset(side * (300 + i * 60), -900 + (i % 3) * 260),
+							Rotation = side * 160,
+						}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+					end)
+				end
+			end
+		end
+	end
+	Motion.tween(wipe, 0.3, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.wait(0.32)
+	-- wait under the wipe until the server has put us on the court
+	local t0 = os.clock()
+	local player = Players.LocalPlayer
+	while os.clock() - t0 < 1.2 do
+		local c = player.Character
+		if c and c:GetAttribute("InMatch") == true then
+			break
+		end
+		task.wait()
+	end
+	Cam.owner = "play"
+	Title.done = true
+	Title.playedAt = os.clock()
+	fly:Disconnect()
+	task.wait(0.05)
+	Motion.tween(wipe, 0.34, { Position = UDim2.fromScale(2.4, 0.5) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	Motion.kickFov(10)
+	task.delay(0.5, function()
+		if curtain then
+			curtain:Destroy()
+		end
+		layer:Destroy()
+		if wipe.Parent then
+			wipe.Parent:Destroy()
+		end
+	end)
+end
+
+return Title
