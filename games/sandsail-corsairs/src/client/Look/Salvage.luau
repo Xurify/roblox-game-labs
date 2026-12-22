@@ -419,7 +419,9 @@ end
 local function beacon(inst: Instance, keep: Dress.Keep)
 	local base = inst :: BasePart
 	Dress.hide(base)
-	local x, z = base.Position.X, base.Position.Z
+	local rawSide: any = base:GetAttribute("Side")
+	local side: Vector3 = if typeof(rawSide) == "Vector3" then rawSide else Vector3.zero
+	local x, z = base.Position.X + side.X, base.Position.Z + side.Z
 	local y = ground(x, z)
 	keep(put("tower", CFrame.new(x, y, z), 1.15))
 	local top = V(x, y + 54, z)

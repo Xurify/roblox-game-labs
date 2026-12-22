@@ -560,9 +560,15 @@ function Voyages.salvageIntent(player: Player)
 	end
 	if best then
 		Voyages.collectCrate(player, voyage, best)
-	else
-		Ctx.toast(player, "Nothing in reach. Steer for a yellow kite", "info")
+		return
 	end
+	-- in a fight the captain has other worries
+	for _, other in Ships.all() do
+		if other.ai and other.ai.targetShip == voyage.ship and (other.deck.Position - shipPos).Magnitude < 450 then
+			return
+		end
+	end
+	Ctx.toast(player, "Nothing in reach. Steer for a yellow kite", "info")
 end
 
 -- Spawn derelict hulks and crates from the pure Director plan.
@@ -699,6 +705,11 @@ function Voyages.openBeacon(voyage: Voyage)
 		CanCollide = false,
 		Parent = model,
 	})
+	-- the tower is drawn on the far rim, right of the way in, so it never hides the ship inside the ring
+	local way = (wp - voyage.ship.deck.Position) * Vector3.new(1, 0, 1)
+	local ahead = if way.Magnitude > 1 then way.Unit else Vector3.zAxis
+	local side = ahead * 0.35 + Vector3.new(-ahead.Z, 0, ahead.X) * 0.94
+	pillar:SetAttribute("Side", side * Ctx.Config.Voyage.BeaconHoldRadius)
 	CollectionService:AddTag(pillar, "Beacon")
 	local ring = Build.part({
 		Name = "HoldRing",
