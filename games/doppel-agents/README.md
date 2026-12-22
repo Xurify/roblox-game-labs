@@ -11,6 +11,8 @@ Eight spies blend into dense NPC crowds (64 normally, 88 during hourly Gala Nigh
 
 Loud pistols panic the crowd, spike heat, wake ceiling turrets (0.6 s laser telegraph) and ping your silhouette. Gadgets (**Tranq Dart**, **Decoy Hologram**, **Tripwire**, **EMP**) use soft lock-on cones so phone and desktop controls stay native.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Controls
 
 | Action | Keyboard / Mouse | Gamepad | Touch |
