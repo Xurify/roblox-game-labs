@@ -62,11 +62,12 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 	end
 	local chase = spy.chase
 	if chase then
-		local cover = if chase.seen then Director.cover(ctx, chase, pos) else nil
+		local close = chase.seen or chase.state.stage == "spot"
+		local cover = if close then Director.cover(ctx, chase, pos) else nil
 		return {
 			kind = "hide",
-			title = if chase.seen then "LOSE THE GUARD" else "HE LOST YOU",
-			detail = if chase.seen then "Slip into a crowd" else "Now! Steal a look",
+			title = if close then "LOSE THE GUARD" else "HE LOST YOU",
+			detail = if close then "Slip into a crowd" else "Now! Steal a look",
 			pos = if cover then xyz(cover) else nil,
 		}
 	end

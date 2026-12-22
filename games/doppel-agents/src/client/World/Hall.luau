@@ -351,7 +351,7 @@ function Hall.jobs(): { [string]: () -> MeshPart? }
 		plinth = function()
 			local b = Mesh.new()
 			b:box(V3(15, 1, 11.4), 0.15, CF(0, 0.5, 0), P.wine)
-			b:box(V3(14.3, 6, 10.9), 0.1, CF(0, 3.6, 0), C(78, 52, 52))
+			b:box(V3(14.3, 6, 10.9), 0.1, CF(0, 3.6, 0), C(196, 180, 154))
 			b:box(V3(15.2, 0.9, 11.6), 0.15, CF(0, 7.2, 0), P.brass)
 			b:box(V3(11, 0.5, 8.4), 0.12, CF(0, 7.9, 0), P.wine)
 			for s = -1, 1, 2 do

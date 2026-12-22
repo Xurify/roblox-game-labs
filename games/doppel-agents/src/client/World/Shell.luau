@@ -239,6 +239,7 @@ function Shell.install()
 		local w, h = slab.Size.X, slab.Size.Y
 		local cf = slab.CFrame * CF(0, -h / 2, 0)
 		slab.Color = theme.wall
+		slab.Material = Enum.Material.Plaster -- paper does not shine back at the lamps
 		local front = Enum.NormalId.Front
 		keep(Shell.skin(slab, front, theme.paper(), theme.paperSize, nil, 0, 0))
 		local face = -slab.Size.Z / 2

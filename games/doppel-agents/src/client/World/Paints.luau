@@ -156,6 +156,14 @@ function Paints.paper(name: string, pattern: string, a: Color3, b: Color3, line:
 				l = 1 - step(0.012, 0.035, e)
 				local c = sqrt((p - 0.5) ^ 2 + (q - 0.5) ^ 2)
 				t = 0.9 * (1 - step(0.15, 0.19, c)) + 0.4 * (1 - step(0.02, 0.05, abs(c - 0.28)))
+			elseif pattern == "harlequin" then
+				-- Tall diamonds, every other one a shade lighter, a small ivory one at each crossing.
+				local p, q = (u * 4 + v * 2) % 2, (u * 4 - v * 2) % 2
+				local e = min(min(p % 1, 1 - p % 1), min(q % 1, 1 - q % 1))
+				l = 1 - step(0.012, 0.03, e)
+				t = if (p < 1) == (q < 1) then 0.95 else 0.05
+				local cp, cq = min(p % 1, 1 - p % 1), min(q % 1, 1 - q % 1)
+				l = max(l, 1 - step(0.09, 0.12, max(cp, cq)))
 			elseif pattern == "star" then
 				local i, j = floor(u * 5), floor(v * 5)
 				local px, py = u * 5 - i - 0.5, v * 5 - j - 0.5

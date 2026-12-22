@@ -49,6 +49,7 @@ function Hud.create(_playerGui: PlayerGui, callbacks: Callbacks)
 	function hud.begin()
 		started = true
 		refresh()
+		task.delay(20, Results.warm)
 	end
 	function hud.toggleDrawer()
 		if started and not Results.open() then

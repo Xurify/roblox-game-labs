@@ -15,6 +15,54 @@ local Results = {}
 local CENTER = Enum.TextXAlignment.Center
 local gui: ScreenGui? = nil
 
+local function slashes(parent: Instance?): ImageLabel
+	return Cut.picture(parent, "resultSlash", 400, 225, {
+		{ poly = { 0, 150, 160, 128, 400, 40, 400, 225, 0, 225 }, color = P.ink },
+		{ poly = { 230, 0, 330, 0, 180, 225, 30, 225 }, color = P.ochre, alpha = 0.9 },
+	}, 1)
+end
+
+local function newsprint(parent: Instance?): ImageLabel
+	return Cut.scrap(parent, { w = 1120, h = 780, color = P.ivory, seed = 90, jag = 9, cuts = 3, shadow = 10, res = 1 })
+end
+
+local function frontPage(parent: Instance?, won: boolean): ImageLabel
+	return Cut.picture(
+		parent,
+		if won then "photoWon" else "photoLost",
+		400,
+		400,
+		(function(): { Cut.Layer }
+			local layers: { Cut.Layer } = {
+				{ poly = { 4, 6, 392, 2, 396, 390, 2, 394 }, color = if won then P.teal else P.night, shadow = 5 },
+				{ poly = { 200, 396, 250, 2, 392, 2, 396, 390 }, color = if won then P.ochre else P.burgundy },
+				{ poly = { 4, 330, 396, 300, 396, 390, 2, 394 }, color = P.ink },
+			}
+			for i, poly in Title.spy() do
+				local moved = {}
+				for k = 1, #poly, 2 do
+					table.insert(moved, poly[k] * 0.62 + (if won then 206 else 60))
+					table.insert(moved, poly[k + 1] * 0.62 + 12)
+				end
+				table.insert(
+					layers,
+					{ poly = moved, color = if won then P.ivory else P.ink, shadow = if i == 1 then 4 else 3 }
+				)
+			end
+			return layers
+		end)(),
+		1
+	)
+end
+
+-- Printed ahead of time, so the page never slides in blank.
+function Results.warm()
+	slashes(nil):Destroy()
+	newsprint(nil):Destroy()
+	frontPage(nil, true):Destroy()
+	frontPage(nil, false):Destroy()
+end
+
 function Results.close()
 	local g = gui
 	if not g then
@@ -55,10 +103,7 @@ function Results.show(r: any, onNext: () -> ())
 	back.Active = true
 	back.Parent = g
 	Motion.tween(back, 0.25, { BackgroundTransparency = 0 })
-	local slash = Cut.picture(back, "resultSlash", 400, 225, {
-		{ poly = { 0, 150, 160, 128, 400, 40, 400, 225, 0, 225 }, color = P.ink },
-		{ poly = { 230, 0, 330, 0, 180, 225, 30, 225 }, color = P.ochre, alpha = 0.9 },
-	}, 1)
+	local slash = slashes(back)
 	slash.Size = UDim2.fromScale(1, 1)
 
 	local sheet = Cut.box(g, 1120, 780)
@@ -69,8 +114,7 @@ function Results.show(r: any, onNext: () -> ())
 	Screen.autoScale(sheet, 0.52)
 	Motion.spring(sheet, { Position = UDim2.fromScale(0.5, 0.5), Rotation = -1.5 }, 2.6, 0.72)
 	Sfx.play("paper")
-	local paper =
-		Cut.scrap(sheet, { w = 1120, h = 780, color = P.ivory, seed = 90, jag = 9, cuts = 3, shadow = 10, res = 1 })
+	local paper = newsprint(sheet)
 	Cut.head(paper, "THE MIDNIGHT GAZETTE", 58, P.ink, { x = 40, y = 16, w = 1040, h = 84, align = CENTER })
 	local rule = Instance.new("Frame")
 	rule.BorderSizePixel = 0
@@ -101,32 +145,7 @@ function Results.show(r: any, onNext: () -> ())
 	)
 
 	-- Front page picture.
-	local photo = Cut.picture(
-		paper,
-		if won then "photoWon" else "photoLost",
-		400,
-		400,
-		(function(): { Cut.Layer }
-			local layers: { Cut.Layer } = {
-				{ poly = { 4, 6, 392, 2, 396, 390, 2, 394 }, color = if won then P.teal else P.night, shadow = 5 },
-				{ poly = { 200, 396, 250, 2, 392, 2, 396, 390 }, color = if won then P.ochre else P.burgundy },
-				{ poly = { 4, 330, 396, 300, 396, 390, 2, 394 }, color = P.ink },
-			}
-			for i, poly in Title.spy() do
-				local moved = {}
-				for k = 1, #poly, 2 do
-					table.insert(moved, poly[k] * 0.62 + (if won then 206 else 60))
-					table.insert(moved, poly[k + 1] * 0.62 + 12)
-				end
-				table.insert(
-					layers,
-					{ poly = moved, color = if won then P.ivory else P.ink, shadow = if i == 1 then 4 else 3 }
-				)
-			end
-			return layers
-		end)(),
-		1
-	)
+	local photo = frontPage(paper, won)
 	photo.Position = UDim2.fromOffset(52, 250)
 
 	local x = 490
@@ -207,18 +226,15 @@ function Results.show(r: any, onNext: () -> ())
 		{ poly = { 2, 3, 562, 1, 565, 27, 4, 29 }, color = P.ink, shadow = 3 },
 	})
 	bar.Position = UDim2.fromOffset(x, 592)
-	local hold = Instance.new("Frame")
-	hold.BackgroundTransparency = 1
-	hold.ClipsDescendants = true
-	hold.Size = UDim2.fromOffset(0, 34)
-	hold.Position = bar.Position
-	hold.Parent = paper
-	Cut.picture(hold, "resultFill", 570, 34, {
-		{ poly = { 6, 7, 558, 5, 560, 23, 8, 25 }, color = P.ochre },
+	-- A tilted page cannot clip, so the strip itself grows.
+	local hold = Cut.picture(paper, "resultFill", 570, 34, {
+		{ poly = { 2, 7, 566, 5, 568, 23, 4, 25 }, color = P.ochre },
 	})
+	hold.Size = UDim2.fromOffset(0, 34)
+	hold.Position = bar.Position + UDim2.fromOffset(5, 0)
 	task.delay(1.8, function()
 		if hold.Parent then
-			Motion.tween(hold, 0.9, { Size = UDim2.fromOffset(8 + 556 * math.clamp(r.progress or 0, 0, 1), 34) })
+			Motion.tween(hold, 0.9, { Size = UDim2.fromOffset(12 + 542 * math.clamp(r.progress or 0, 0, 1), 34) })
 		end
 	end)
 	if r.drive then

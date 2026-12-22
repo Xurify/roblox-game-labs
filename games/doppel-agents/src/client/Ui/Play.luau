@@ -236,11 +236,11 @@ function Play.create(cb: Callbacks): any
 	local menuTab = Instance.new("ImageButton")
 	menuTab.AnchorPoint = Vector2.new(1, 0)
 	menuTab.Position = UDim2.new(1, 10, 0, 18)
-	menuTab.Size = UDim2.fromOffset(232, 64)
+	menuTab.Size = UDim2.fromOffset(252, 64)
 	menuTab.AutoButtonColor = false
 	menuTab.Name = "OpenDossier"
-	Cut.fill(menuTab, "menuTab", 232, 64, {
-		{ poly = { 18, 4, 230, 2, 230, 56, 11, 58, 2, 31 }, color = P.burgundy, shadow = 4 },
+	Cut.fill(menuTab, "menuTab", 252, 64, {
+		{ poly = { 18, 4, 250, 2, 250, 56, 11, 58, 2, 31 }, color = P.burgundy, shadow = 4 },
 	})
 	menuTab.Parent = gui
 	Screen.autoScale(menuTab, 0.72)
@@ -573,30 +573,33 @@ function Play.create(cb: Callbacks): any
 		end
 		local f = Instance.new("Frame")
 		f.BackgroundTransparency = 1
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(0.5, 0.36)
-		f.Size = UDim2.new(1.2, 0, 0, 230)
-		f.Rotation = -3
+		-- It shoots in from the right and stops short of the orders, over your head and off your feet.
+		f.AnchorPoint = Vector2.new(1, 0.5)
+		f.Position = UDim2.fromScale(1.03, 0.24)
+		f.Rotation = -2.5
 		f.Parent = splash
 		local k = Screen.scale() * (if Screen.compact() then 0.55 else 1)
 		local s = Instance.new("UIScale")
 		s.Scale = k
 		s.Parent = f
-		f.Size = UDim2.new(1.2 / k, 0, 0, 230)
+		f.Size = UDim2.new(0.76 / k, 0, 0, 230)
 		local function sheet(key: string, color: Color3, seed: number, h: number, y: number): ImageLabel
 			local i = Cut.picture(f, key, 800, h, {
-				{ poly = Cut.outline(-20, 6, 840, h - 20, seed, 14, 5), color = WHITE, shadow = 5 },
+				{ poly = Cut.outline(10, 6, 830, h - 20, seed, 14, 5), color = WHITE, shadow = 5 },
 			}, 1)
 			i.ImageColor3 = color
 			i.Size = UDim2.new(1, 0, 0, h)
-			i.Position = UDim2.new(-1.1, 0, 0, y)
+			i.Position = UDim2.new(1.1, 0, 0, y)
 			return i
 		end
+		local poster = big == "GHOSTED" -- these letters stand on the world itself
 		local under = sheet("bandB", if back == P.ink then P.burgundy else P.ink, 14, 190, 18)
 		local over = sheet("bandA", back, 15, 160, 34)
 		Motion.spring(over, { Position = UDim2.fromOffset(0, 34) }, 3.6, 0.85)
 		Motion.spring(under, { Position = UDim2.fromOffset(0, 18) }, 2.8, 0.85)
-		local word = Cut.words(f, big, 118, inkColors, #big + 3, 1.6)
+		over.Visible = not poster
+		under.Visible = not poster
+		local word = Cut.words(f, big, if poster then 176 else 118, inkColors, #big + 3, 1.6)
 		word.AnchorPoint = Vector2.new(0.5, 0.5)
 		word.Position = UDim2.new(0.5, 0, 0, 102)
 		word.ZIndex = 3
@@ -638,7 +641,7 @@ function Play.create(cb: Callbacks): any
 			end
 			Motion.tween(over, 0.22, { Position = UDim2.new(1.1, 0, 0, 34) })
 			Motion.tween(under, 0.28, { Position = UDim2.new(1.1, 0, 0, 18) })
-			Motion.tween(f, 0.24, { Position = UDim2.fromScale(1.6, 0.32) })
+			Motion.tween(f, 0.24, { Position = UDim2.fromScale(1.9, 0.2) })
 			task.wait(0.32)
 			f:Destroy()
 		end)
@@ -731,7 +734,7 @@ function Play.create(cb: Callbacks): any
 	function self.event(kind: string, text: string)
 		if kind == "ghosted" then
 			Sfx.play("ghosted")
-			band("GHOSTED", "He walked right past you.  +25 cred", P.ochre, { P.ink, P.burgundy }, 2.4)
+			band("GHOSTED", "He walked right past you.  +25 cred", P.ochre, { P.ivory, P.ochre }, 2.2)
 			Motion.kickFov(-7)
 		elseif kind == "intel" or kind == "firstwin" then
 			if kind == "firstwin" then

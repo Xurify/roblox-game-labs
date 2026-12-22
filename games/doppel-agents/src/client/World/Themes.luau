@@ -27,9 +27,9 @@ end
 
 local Themes: { [string]: Theme } = {
 	hall = {
-		wall = C(176, 160, 142),
+		wall = C(34, 66, 86),
 		paper = function()
-			return Paints.paper("hall", "plain", C(184, 168, 150), C(172, 154, 138), P.brass)
+			return Paints.paper("hall", "harlequin", C(28, 58, 78), C(42, 84, 100), P.brass)
 		end,
 		paperSize = 14,
 		dado = P.burgundy,

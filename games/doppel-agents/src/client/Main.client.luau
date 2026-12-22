@@ -124,6 +124,17 @@ end)
 
 remoteEvent.OnClientEvent:Connect(function(event)
 	if type(event) == "table" and type(event.text) == "string" then
+		if event.kind == "ghosted" then
+			local crowd: { Model } = {}
+			local guard: Model? = nil
+			for m in Cast.actors do
+				table.insert(crowd, m)
+				if m:GetAttribute("Alert") == "fooled" or (not guard and m:GetAttribute("Alert") ~= nil) then
+					guard = m
+				end
+			end
+			Effects.tableau(Players.LocalPlayer.Character, crowd, guard)
+		end
 		hud.showToast(event.text, event.color, event.kind)
 	end
 end)
