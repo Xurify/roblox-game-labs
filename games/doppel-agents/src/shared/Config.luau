@@ -233,6 +233,24 @@ local Config = {
 		LayerUnlockDay = 4,
 	},
 
+	-- The photographer asks the whole room to hold still. Whoever moves is not a guest.
+	Photo = {
+		First = 52,
+		Every = 82,
+		Last = 330,
+		Pose = 2.6,
+		Shutter = 1.9,
+		Grace = 0.5,
+		Blur = 2.5,
+		Patience = 20,
+		Heat = 45, -- for a player who moved
+		RookieHeat = 20,
+		Cred = 20, -- for one who did not
+		Walkers = 2, -- rivals near a player who forget to stop
+		Reach = 70,
+		HoldRival = 5, -- seconds a blurred rival is stuck explaining himself
+	},
+
 	Bots = {
 		RookieHeists = 3, -- bots leave a player alone and crack slower in their first heists
 		RookieCrackMultiplier = 1.8,

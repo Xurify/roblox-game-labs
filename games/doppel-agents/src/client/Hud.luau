@@ -130,6 +130,11 @@ function Hud.create(_playerGui: PlayerGui, callbacks: Callbacks)
 			play.event(kind or "", text)
 		end
 	end
+	function hud.moved(model: Model, seconds: number)
+		if started then
+			play.moved(model, seconds)
+		end
+	end
 	function hud.showResults(results: any)
 		results.at = os.clock()
 		Sounds.hush(true)

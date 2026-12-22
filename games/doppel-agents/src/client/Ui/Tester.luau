@@ -50,6 +50,7 @@ local Groups: { { any } } = {
 			{ "Gala night", { action = "triggerGala" } },
 			{ "Blackout", { action = "triggerBlackout" } },
 			{ "Toast", { action = "triggerToast" } },
+			{ "Photograph", { action = "triggerPhoto" } },
 			{ "Open vault", { action = "openVault" } },
 		},
 	},

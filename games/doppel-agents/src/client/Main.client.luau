@@ -166,6 +166,14 @@ remoteTradeState.OnClientEvent:Connect(function(tradeState)
 end)
 
 remotePing.OnClientEvent:Connect(function(payload)
+	-- Whoever moved in the photograph gets a pencil ring instead of the usual glow.
+	if type(payload) == "table" and payload.kind == "moved" then
+		local model = payload.model
+		if typeof(model) == "Instance" and model:IsA("Model") then
+			hud.moved(model, if type(payload.duration) == "number" then payload.duration else 3)
+		end
+		return
+	end
 	Effects.showPing(payload)
 end)
 

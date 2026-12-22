@@ -30,7 +30,7 @@
 - H4: outfit trading (players and bot fences), hourly Gala Night (more NPCs + bonus vault + 3× mutation), weekly Dossier contracts with a Saturday reset.
 
 ## Architecture
-- `src/shared/Sim/*`: pure logic (Dossier, Chase, Rng, Maps, Crowd, Suspicion, Heist, Progression, Economy, Events, Trade, Looks, SpyBrain, Pacing).
+- `src/shared/Sim/*`: pure logic (Dossier, Chase, Rng, Maps, Crowd, Suspicion, Heist, Progression, Economy, Events, Trade, Looks, SpyBrain, Photo, Pacing).
 - `src/server/*`: Roblox runtime wrappers; server authoritative.
 - `src/client/*`: HUD, input, procedural limb animation (same for NPCs, bots, players), loiter autopilot, tester panel.
 - Players spawn as a code-built StarterCharacter that uses the same rig as NPCs; an empty `Animate` override keeps animation identical.

@@ -36,7 +36,7 @@ Stand still for 2.5 s and your agent starts to mingle like a guest.
 
 ## Where things are
 
-- `src/shared/Sim`: pure rules, tested with Lune. `Dossier` is the unmasking, `Chase` the hunt, `SpyBrain` the rivals.
+- `src/shared/Sim`: pure rules, tested with Lune. `Dossier` is the unmasking, `Chase` the hunt, `SpyBrain` the rivals, `Photo` the photograph.
 - `src/server`: `GameService` (the authority), `Director` (orders and guards), `WorldBuilder`, `Store` (DataStore with an in-memory fallback).
 - `src/client/Ui`: one file per screen. `src/client/Kit`: paint, motion, screen and sound helpers.
 - `NOTES.md`: art direction, the loop, the sound, and what is next.

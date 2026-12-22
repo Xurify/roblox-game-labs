@@ -22,6 +22,7 @@ local Events = require(Shared.Sim.Events)
 local Heist = require(Shared.Sim.Heist)
 local Looks = require(Shared.Sim.Looks)
 local Maps = require(Shared.Sim.Maps)
+local Photo = require(Shared.Sim.Photo)
 local Progression = require(Shared.Sim.Progression)
 local Rng = require(Shared.Sim.Rng)
 local SpyBrain = require(Shared.Sim.SpyBrain)
@@ -131,6 +132,7 @@ local packageDropPosition: Vector3? = nil
 local packageDropPart: Part? = nil
 local roundIndex = 0
 local lastCarrierPing = 0
+local photo = Photo.new(Config.Photo)
 
 local random = Rng.new(math.floor(os.clock() * 1000) + os.time())
 local function rand(): number
@@ -675,6 +677,7 @@ local function startHeist(mapId: string?)
 	inIntermission = false
 	bonusVaultCracked = false
 	lastCarrierPing = 0
+	photo = Photo.new(Config.Photo)
 
 	if mapId and (mapId == "glasshouse" or mapId == "observatory") then
 		activeMapId = mapId
@@ -1696,8 +1699,8 @@ local function turretSight(turret: WorldBuilder.TurretHandle, spy: SpyEntity): T
 end
 
 local function updateTurrets(dt: number)
-	-- Nobody shoots in the dark or once the night is decided.
-	local blackout = activeHeist.blackoutLeft > 0 or not Heist.active(activeHeist)
+	-- Nobody shoots in the dark, at a photograph, or once the night is decided.
+	local blackout = activeHeist.blackoutLeft > 0 or photo.phase == "open" or not Heist.active(activeHeist)
 	local people: { Instance } = {}
 	for _, spy in spies do
 		if spy.model then
@@ -1859,6 +1862,137 @@ local function driveCrowdAgent(agent: Crowd.Agent, humanoid: Humanoid, root: Bas
 		humanoid:MoveTo(pos)
 	end
 	return lastSerial
+end
+
+-- The photograph --------------------------------------------------------------
+local function stopWalking(humanoid: Humanoid?, root: BasePart?)
+	if humanoid and root then
+		humanoid:MoveTo(root.Position)
+	end
+end
+
+-- The whole room holds still, except for a rival or two near a player who did not hear the photographer.
+local function freezeRoom()
+	for _, npc in npcs do
+		stopWalking(npc.humanoid, npc.root)
+		npc.lastSerial = -1
+	end
+	local near: { { spy: SpyEntity, dist: number } } = {}
+	for _, spy in spies do
+		if spy.bot or spy.autopilot then
+			stopWalking(spy.humanoid, spy.root)
+			spy.lastSerial = -1
+		end
+		local hs = activeHeist.spies[spy.id]
+		if
+			spy.bot
+			and spy.root
+			and spy.humanoid
+			and hs
+			and not hs.downed
+			and not (spy.agent and spy.agent.state == "stun")
+		then
+			local best = math.huge
+			for _, other in spies do
+				local at = if other.player then getSpyPosition(other) else nil
+				if at and math.abs(at.Y - spy.root.Position.Y) < 8 then
+					best = math.min(best, (at - spy.root.Position).Magnitude)
+				end
+			end
+			if best <= Config.Photo.Reach then
+				table.insert(near, { spy = spy, dist = best })
+			end
+		end
+	end
+	table.sort(near, function(a: { spy: SpyEntity, dist: number }, b: { spy: SpyEntity, dist: number })
+		return a.dist < b.dist
+	end)
+	for i = 1, math.min(Config.Photo.Walkers, #near) do
+		local spy = near[i].spy
+		local root, humanoid = spy.root, spy.humanoid
+		if root and humanoid then
+			-- He goes where there is room to go.
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { spy.model :: any }
+			local look = root.CFrame.LookVector
+			local best, bestLen = look, -1
+			for turn = 0, 7 do
+				local a = turn * math.pi / 4
+				local way = CFrame.Angles(0, if turn % 2 == 0 then a / 2 else -(a + math.pi / 4) / 2, 0) * look
+				local hit = workspace:Raycast(root.Position, way * 12, params)
+				local len = if hit then hit.Distance else 12
+				if len > bestLen + 2 then
+					best, bestLen = way, len
+				end
+			end
+			humanoid.WalkSpeed = 8
+			humanoid:MoveTo(root.Position + best * math.max(4, bestLen - 2))
+		end
+	end
+end
+
+local function develop()
+	local rivals = 0
+	for _, spy in spies do
+		if spy.bot and Photo.blurred(photo, spy.id, Config.Photo) then
+			rivals += 1
+			broadcastPing(spy.model, getSpyPosition(spy), "moved", Config.Photo.HoldRival)
+			if spy.agent then
+				Crowd.stun(spy.agent, Config.Photo.HoldRival)
+			end
+		end
+		spy.lastSerial = -1
+	end
+	for _, spy in spies do
+		local player = spy.player
+		local hs = activeHeist.spies[spy.id]
+		if player then
+			-- The shutter opened for everybody, so everybody gets a flash.
+			if not hs or hs.downed or spy.autopilot then
+				sendEvent(player, "flash", "none|" .. rivals, nil)
+			elseif Photo.blurred(photo, spy.id, Config.Photo) then
+				local rookie = Store.get(player).heists < Config.Bots.RookieHeists
+				sendEvent(player, "flash", "moved|" .. rivals, nil)
+				broadcastPing(spy.model, getSpyPosition(spy), "moved", Config.Photo.HoldRival)
+				local heat = if rookie then Config.Photo.RookieHeat else Config.Photo.Heat
+				if Suspicion.bump(spy.suspicion, heat, Config.Suspicion) == "exposed" then
+					revealSpy(spy, "You moved in the picture")
+				end
+			else
+				Economy.grant(Store.get(player), Config.Photo.Cred)
+				sendEvent(player, "flash", "still|" .. rivals, nil)
+				pushProfile(player)
+			end
+		end
+	end
+end
+
+local function stepPhoto(dt: number)
+	if not Heist.active(activeHeist) then
+		photo.phase = "idle"
+		return
+	end
+	local busy = activeHeist.blackoutLeft > 0
+	for _, spy in spies do
+		local hs = activeHeist.spies[spy.id]
+		if hs and spy.player and (spy.chase or spy.suspicion.exposed > 0 or hs.downed) then
+			busy = true
+		end
+		local at = if photo.phase == "open" then getSpyPosition(spy) else nil
+		if at then
+			Photo.watch(photo, spy.id, at.X, at.Z, Config.Photo)
+		end
+	end
+	local event = Photo.step(photo, activeHeist.clock, dt, busy, Config.Photo)
+	if event == "pose" then
+		broadcastEvent("pose", tostring(Config.Photo.Pose), nil)
+	elseif event == "open" then
+		broadcastEvent("shutter", tostring(Config.Photo.Shutter), nil)
+		freezeRoom()
+	elseif event == "flash" then
+		develop()
+	end
 end
 
 local function closestPromptLabel(spy: SpyEntity): (string, string, Vector3?)
@@ -2384,6 +2518,11 @@ local function handleTester(player: Player, payload: any)
 	elseif action == "triggerToast" then
 		Crowd.setToast(activeCrowd, activeHandles.def.rooms[2].id)
 		broadcastEvent("toast", "GALA TOAST triggered!", Color3.fromRGB(240, 195, 95))
+	elseif action == "triggerPhoto" then
+		if photo.phase == "idle" and Heist.active(activeHeist) then
+			photo.nextAt = 0
+			photo.waited = Config.Photo.Patience
+		end
 	elseif action == "openVault" then
 		activeHeist.banked = Config.Heist.VaultIntelThreshold
 	elseif action == "spawnBot" then
@@ -2773,8 +2912,11 @@ function GameService.init()
 				end
 			end
 
+			stepPhoto(clampedDt)
 			crowdAccumulator += clampedDt
-			if crowdAccumulator >= Config.Crowd.TickSeconds then
+			if photo.phase == "open" then
+				crowdAccumulator = 0 -- everybody holds the pose
+			elseif crowdAccumulator >= Config.Crowd.TickSeconds then
 				local stepDt = crowdAccumulator
 				crowdAccumulator = 0
 				Crowd.update(activeCrowd, stepDt)
@@ -2818,7 +2960,7 @@ function GameService.init()
 						sprintMul = def.sprintHeat,
 					}, clampedDt, Config.Suspicion)
 					local safe = nowClock < (spy.safeUntil or 0)
-					if spy.player and not safe and Heist.active(activeHeist) then
+					if spy.player and photo.phase ~= "open" and not safe and Heist.active(activeHeist) then
 						stepGuards(spy, pos, clampedDt)
 					end
 					if outcome == "exposed" then

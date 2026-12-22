@@ -17,6 +17,23 @@ Sfx.define("snap", {
 	},
 	jitter = 0.04,
 })
+-- The photographer winds on, then the shutter and the bulb.
+Sfx.define("wind", {
+	layers = {
+		{ s = "step", pitch = 3.8, vol = 0.4, low = -20, high = 6 },
+		{ s = "step", pitch = 4.1, vol = 0.35, at = 0.05, low = -20, high = 6 },
+		{ s = "step2", pitch = 3.2, vol = 0.4, at = 0.11, low = -20, high = 6 },
+	},
+})
+Sfx.define("shutter", {
+	layers = {
+		{ s = "step2", pitch = 2.4, vol = 0.8 },
+		{ s = "swish", pitch = 2.8, vol = 0.5, at = 0.02, len = 0.3, low = -20 },
+		{ s = "step", pitch = 1.9, vol = 0.6, at = 0.09 },
+	},
+	duck = 0.5,
+	duckTime = 0.8,
+})
 Sfx.define("deny", {
 	layers = { { s = "thud", pitch = 1.9, vol = 0.35, len = 0.2 }, { s = "note", semi = -17, vol = 0.3, len = 0.08 } },
 	gap = 0.2,

@@ -16,6 +16,7 @@ local Cast = require(script.Parent.Parent.Cast)
 local Tailor = require(script.Parent.Parent.Tailor)
 local P = require(script.Parent.Parent.Palette)
 local Cut = require(script.Parent.Cut)
+local Photograph = require(script.Parent.Photograph)
 local Sounds = require(script.Parent.Sounds)
 local Trail = require(script.Parent.Trail)
 local You = require(script.Parent.You)
@@ -761,6 +762,14 @@ function Play.create(cb: Callbacks): any
 	local eyeAwake, ordersAwake = os.clock() + 8, os.clock() + 8 -- until when each corner stays full size
 	local eyeSize, ordersSize = 1, 1
 	local wasSafe = false
+	local posing = false -- the picture is on screen: everything else keeps off it
+	local photo = Photograph.create(function(on: boolean)
+		posing = not on
+		for _, g in { gui, world, splash } do
+			g.Enabled = on and visible
+		end
+		note.Enabled = on and visible and noteShown
+	end)
 	local shield = Instance.new("Highlight")
 	shield.Name = "BackIn"
 	shield.FillColor = P.teal
@@ -781,17 +790,22 @@ function Play.create(cb: Callbacks): any
 	function self.setVisible(on: boolean)
 		visible = on
 		for _, g in all do
-			g.Enabled = on
+			g.Enabled = on and not (posing and (g == gui or g == world or g == splash))
 		end
-		note.Enabled = on and noteShown
+		note.Enabled = on and noteShown and not posing
 	end
 
 	function self.visible(): boolean
 		return visible
 	end
 
+	function self.moved(model: Model, seconds: number)
+		photo.ring(model, seconds)
+	end
+
 	-- The room goes dark for the unmasking: nothing may shout over it. The gazette prints the rank.
 	function self.quiet()
+		photo.close()
 		bandBusy += 1
 		for _, c in splash:GetChildren() do
 			c:Destroy()
@@ -824,6 +838,14 @@ function Play.create(cb: Callbacks): any
 			Sfx.play("ghosted")
 			band("GHOSTED", "He walked right past you.  +25 cred", P.ochre, { P.ivory, P.ochre }, 2.2)
 			Motion.kickFov(-7)
+		elseif kind == "pose" then
+			band("HOLD STILL", "A photograph! Guests do not move", P.ink, { P.ivory, P.ochre }, 2.4)
+			photo.pose(tonumber(text) or 2.6)
+		elseif kind == "shutter" then
+			photo.open(tonumber(text) or 1.9)
+		elseif kind == "flash" then
+			local parts = string.split(text, "|")
+			photo.flash(parts[1], tonumber(parts[2]) or 0)
 		elseif kind == "intel" or kind == "firstwin" then
 			if kind == "firstwin" then
 				Sfx.play("reward") -- The promotion that follows gets the title card.
@@ -1101,7 +1123,7 @@ function Play.create(cb: Callbacks): any
 			end
 		end
 		noteShown = show
-		note.Enabled = visible and show
+		note.Enabled = visible and show and not posing
 		noteScale.Scale = Screen.scale() * (if Screen.compact() then 0.72 else 1)
 		if actButton then
 			actButton.Visible = show and label ~= ""

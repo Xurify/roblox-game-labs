@@ -19,7 +19,7 @@
 
 ## 3. Retention hooks
 
-`F2` or the gear on the left edge opens the test bench. `Tab` opens the dossier.
+`F2` or the gear on the left edge opens the test bench. `Tab` opens the dossier. "Photograph" there calls the photographer (not played yet): stand still, or be ringed.
 
 | Hook | Test bench | You should see |
 | --- | --- | --- |
