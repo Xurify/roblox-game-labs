@@ -158,7 +158,7 @@ function Raids.join(player: Player, now: number?): boolean
 		owner = nil,
 		isBot = true,
 		isBoss = true,
-		cf = CFrame.new(World.RaidCenter),
+		cf = CFrame.new(World.RaidCenter) * CFrame.Angles(0, math.pi, 0), -- the host drops in on the +Z side, so show the face
 		now = t,
 	})
 	if boss == nil then

@@ -126,6 +126,9 @@ local PLATES: { [string]: { { any } } } = {
 	["2,4,0"] = { { "thigh", 4.2, 6, 21, 0, 2 } },
 	["2,2,0"] = { { "shin", 4.4, 6, 12, 0, 1 } },
 	["2,0,0"] = { { "foot", 4, 6, 1.6, 0, 2 } },
+	["0,9,3"] = { { "spine", 4.4, 0, 37, 14, 2 } },
+	["2,9,3"] = { { "thruster", 4.4, 8.6, 38, 14, 1 } },
+	["2,8,3"] = { { "jet", 4.4, 8.6, 38, 14, 4 } },
 }
 local LIVERY = { rgb(206, 48, 40), rgb(232, 218, 188), rgb(92, 84, 98), rgb(255, 176, 60) }
 local function colossus(b: Block, put: (string, CFrame?, any) -> ())
@@ -148,7 +151,8 @@ local function colossus(b: Block, put: (string, CFrame?, any) -> ())
 		end
 	end
 	for _, p in PLATES[k3(math.abs(b.x), b.y, b.z)] or {} do
-		local at = Vector3.new(p[3] * side, p[4], p[5]) - here
+		local nudge = if p[1] == "jet" and side < 0 then -1.06 else 0 -- the jet has no left-hand twin
+		local at = Vector3.new(p[3] * side + nudge, p[4], p[5]) - here
 		put(p[1], CFrame.new(at), { scale = p[2], tint = LIVERY[p[6]], glow = p[6] == 4 })
 	end
 end
