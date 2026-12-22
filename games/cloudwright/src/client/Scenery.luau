@@ -1077,14 +1077,14 @@ function Scenery.levHead(): MeshPart?
 			-- Brow ridge sweeping into a horn.
 			b:tube(
 				Mesh.curve({
-					V(s * 6, 4.6, -20),
-					V(s * 8.6, 7.4, -12),
+					V(s * 5.6, 3.2, -20),
+					V(s * 8.4, 6.6, -12),
 					V(s * 11, 9.4, -4),
 					V(s * 12.4, 11.6, 4),
 					V(s * 11.4, 14.6, 10),
 				}, 5),
 				function(t)
-					return 1.6 * (1 - t) ^ 0.8 + 0.12
+					return 1.6 * (1 - t) ^ 0.8 * math.min(1, 0.25 + t * 5) + 0.12
 				end,
 				8,
 				HORN

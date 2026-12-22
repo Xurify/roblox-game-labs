@@ -839,13 +839,13 @@ function Env.beast(scale: number, parent: Instance?, segments: number?): Beast?
 			local at = s
 			for i, p in parts do
 				local girth = sizes[i]
-				local step = 17 * scale * girth
+				local step = 15.2 * scale * girth
 				local q = path(at)
 				local ahead = path(at + 6 * scale)
 				if (ahead - q).Magnitude > 0.01 then
 					p.CFrame = CFrame.lookAt(q, ahead) * CFrame.new(offs[i] * scale * girth * k)
 				end
-				at -= if i == 1 then 10 * scale else step
+				at -= if i == 1 then 7.4 * scale else step
 			end
 		end,
 		show = function(on)
