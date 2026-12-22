@@ -113,8 +113,14 @@ end
 local KETTLE_SEATS = { Vector3.new(11.5, 2.6, -4), Vector3.new(12, 2.6, 4.5), Vector3.new(9.5, 2.6, 13) }
 
 -- New players enter at the Haven-side edge of the Battlegrounds, facing a rookie duelist.
-function Modes.entryPoint(): Vector3
+-- A first-timer lands a short throw from the green urn, looking straight at it.
+function Modes.entryPoint(c: Combatant?): Vector3
 	local a = battle()
+	local player = if c then c.player else nil
+	local p = if player then profileOf(player) else nil
+	if p and p.kills == 0 then
+		return a.origin + World.Kettle - World.LandingLook * 25 + Vector3.new(0, World.Landing.Y, 0)
+	end
 	return a.origin + World.Landing + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-2, 2))
 end
 
@@ -154,7 +160,7 @@ function Modes.spawnPoint(c: Combatant): Vector3
 		return best or Modes.entryPoint()
 	end
 	if c.kind == "player" then
-		return Modes.entryPoint()
+		return Modes.entryPoint(c)
 	end
 	return Modes.havenPoint()
 end
@@ -169,7 +175,7 @@ function Modes.toWorld(c: Combatant, now: number)
 	c.hp = c.maxHp
 	c.shieldUntil = now + Config.Combat.SpawnShieldSeconds
 	Combat.clearStatus(c)
-	Combat.teleport(c, Modes.entryPoint())
+	Combat.teleport(c, Modes.entryPoint(c))
 	Combat.refresh(c)
 end
 
@@ -1147,7 +1153,7 @@ function Modes.request(player: Player, kind: string, args: { [string]: any }, no
 		end
 	elseif kind == "to_battle" then
 		if not c.matchId then
-			Combat.teleport(c, Modes.entryPoint())
+			Combat.teleport(c, Modes.entryPoint(c))
 		end
 	else
 		return false

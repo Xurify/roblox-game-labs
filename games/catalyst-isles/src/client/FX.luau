@@ -305,7 +305,7 @@ end
 
 local function streak(from: Vector3, to: Vector3, color: Color3, width: number, life: number, fade: boolean?)
 	local d = (to - from).Magnitude
-	if d < 0.1 then
+	if not (d >= 0.1 and d < 400) then
 		return
 	end
 	local p = take("streak", function()
@@ -329,9 +329,14 @@ local function streak(from: Vector3, to: Vector3, color: Color3, width: number, 
 end
 
 local function bolt(from: Vector3, to: Vector3, color: Color3, width: number)
+	local length = (to - from).Magnitude
+	-- Someone knocked out of the world can be any distance away; a bolt never needs to follow them.
+	if not (length < 160) then
+		return
+	end
 	for pass = 0, 1 do
 		later(pass * 0.06, function()
-			local n = math.max(3, math.floor((to - from).Magnitude / 4))
+			local n = math.clamp(math.floor(length / 4), 3, 24)
 			local last = from
 			for i = 1, n do
 				local jag = if i == n then 0 else 1.5
