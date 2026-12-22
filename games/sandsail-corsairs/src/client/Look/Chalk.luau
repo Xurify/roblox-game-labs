@@ -140,15 +140,21 @@ function Chalk.write(loop: any)
 			Size = UDim2.fromOffset(450, 74),
 			Rotation = -2,
 		}, 0, 0)
-		say(g, string.format("%d m %s", n.away or 0, tostring(n.bearing)), 440, 126, 450, 54, WHITE)
+		say(g, Theme.number(tonumber(n.value) or 0) .. " aboard", 440, 126, 450, 56, WHITE)
+		say(g, string.format("%d m %s", n.away or 0, tostring(n.bearing)), 440, 404, 450, 56, WHITE)
 		local rows = { { "scrap", w.scrap }, { "core", w.cores }, { "glass", w.glass }, { "relic", w.relics } }
-		local y = 200
+		local i = 0
 		for _, r in rows do
 			local v = tonumber(r[2]) or 0
 			if v > 0 then
-				Theme.icon(g, r[1] :: string, 62, { Position = UDim2.fromOffset(446, y) })
-				say(g, Theme.number(v), 526, y + 4, 300, 48, WHITE)
-				y += 72
+				Theme.icon(
+					g,
+					r[1] :: string,
+					62,
+					{ Position = UDim2.fromOffset(446 + (i % 2) * 214, 212 + (i // 2) * 84) }
+				)
+				say(g, Theme.number(v), 520 + (i % 2) * 214, 217 + (i // 2) * 84, 140, 46, WHITE)
+				i += 1
 			end
 		end
 		if w.captain then

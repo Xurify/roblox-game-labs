@@ -338,7 +338,7 @@ function Haul.show(data: any)
 	if lost and not res.first and bestNow > 0 then
 		line = "Your best haul is still " .. Theme.number(bestNow)
 	end
-	if data.rival and lost and not res.first then
+	if data.rival and lost then
 		local r = data.rival
 		line = string.format("%s %d, you %d", tostring(r.name), r.them or 0, r.you or 0)
 	end
