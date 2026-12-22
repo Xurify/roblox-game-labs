@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Burst = require(script.Parent.Live.Burst)
 local Cast = require(script.Parent.Cast.Cast)
 local Config = require(ReplicatedStorage:WaitForChild("Shared", 10).Config)
+local Icons = require(script.Parent.Kit.Icons)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Motion = require(script.Parent.Kit.Motion)
 local P = require(script.Parent.Palette)
@@ -53,14 +54,15 @@ local OPENER = {
 	MeteorShower = { "Rock", 30, 20, 0, 1.05 },
 	SuddenDeath = { "Bullseye", 0, 72, 0, 1.1 },
 } :: { [string]: { any } }
+-- The house rule is a flat stamp, so it reads at 50 px and never waits for a viewport.
 local TWIST = {
-	Moon = { "Moon", 20, 10, 0, 1.1 },
-	Peels = { "Peel", 30, 26, 0, 1.15 },
-	Launchers = { "Launcher", 60, 14, 40, 1.15 },
-	Rush = { "Hoop", 0, 40, 0, 1.05 },
-	Refill = { "Trunk", 32, 18, 0, 1.1 },
-	Giants = { "Shoe", 62, 12, 0, 1.1 },
-} :: { [string]: { any } }
+	Moon = "moon",
+	Peels = "person-falling",
+	Launchers = "crosshairs",
+	Rush = "clock",
+	Refill = "two-arrows-loop-clockwise",
+	Giants = "person-with-smaller-person",
+} :: { [string]: string }
 local SCENERY = {
 	Backlot = { { "Palm", 0.16, 0.5, 1.1 }, { "Diner", 0.36, 0.7, 0.62 } },
 	Marsh = { { "ShroomA", 0.15, 0.52, 1.05 }, { "ShroomB", 0.36, 0.72, 0.62 } },
@@ -126,6 +128,11 @@ local function postcard(parent: GuiObject, c: Card, tall: number)
 	for _, s in SCENERY[c.arena] or SCENERY.Backlot do
 		picture(art, { s[1], 24, 4, 0, 1.05 }, scale(s[2], s[3]), off(tall * s[4], tall * s[4]), 2)
 	end
+	-- Printed under the prop: a busy machine can take seconds to draw a viewport.
+	local mark = Icons.make(art, Show.EVENT_ICON[c.opener] or "flame", math.floor(tall * 0.36), P.ChocolateDark)
+	mark.AnchorPoint = V2(0.5, 0.5)
+	mark.Position = scale(0.68, 0.56)
+	mark.ZIndex = 3
 	picture(art, OPENER[c.opener] or OPENER.MeteorShower, scale(0.68, 0.54), off(tall * 0.96, tall * 0.96), 4)
 end
 
@@ -177,7 +184,7 @@ function NextTime.deck(parent: Instance, size: "big" | "mini"): Deck
 			})
 			Ui.wash(band, 1, 0.86)
 			local title = openerName(c.opener)
-			local room = if big then 296 / 0.66 else 196 / 0.66
+			local room = if big then 296 / 0.74 else 196 / 0.74
 			label(band, title, math.min(if big then 33 else 23, room / #title), ink, {
 				font = Ui.Display,
 				pos = off(12, if big then 5 else 4),
@@ -217,15 +224,18 @@ function NextTime.deck(parent: Instance, size: "big" | "mini"): Deck
 			local sticker: Frame = new("Frame", b, {
 				Name = "Rule",
 				AnchorPoint = V2(1, 0.5),
-				Position = UDim2.new(1, -14, 0, 8 + artH + (if big then 63 else 45)),
-				Size = off(if big then 64 else 44, if big then 64 else 44),
+				Position = UDim2.new(1, -14, 0, 8 + artH + (if big then 64 else 48)),
+				Size = off(if big then 52 else 38, if big then 52 else 38),
 				BackgroundColor3 = P.Cream,
 				Corner = 40,
 				Stroke = { P.ChocolateDark, 3 },
 				Rotation = 8,
 				ZIndex = 7,
 			})
-			picture(sticker, TWIST[c.twist] or TWIST.Moon, scale(0.5, 0.5), scale(0.86, 0.86), 8)
+			local rule = Icons.make(sticker, TWIST[c.twist] or TWIST.Moon, if big then 34 else 25, P.TomatoDark)
+			rule.AnchorPoint = V2(0.5, 0.5)
+			rule.Position = scale(0.5, 0.5)
+			rule.ZIndex = 8
 			-- votes so far
 			local votes: Frame = new("Frame", b, {
 				Name = "Votes",
@@ -594,7 +604,10 @@ function NextTime.tease(
 		Stroke = { P.ChocolateDark, 5 * k },
 		ZIndex = 7,
 	})
-	picture(dot, TWIST[c.twist] or TWIST.Moon, scale(0.5, 0.5), scale(0.84, 0.84), 8)
+	local stampIcon = Icons.make(dot, TWIST[c.twist] or TWIST.Moon, 70 * k, P.ChocolateDark)
+	stampIcon.AnchorPoint = V2(0.5, 0.5)
+	stampIcon.Position = scale(0.5, 0.5)
+	stampIcon.ZIndex = 8
 	label(rule, `House rule: {twist.name}`, 36 * k, P.ChocolateDark, {
 		font = Ui.Display,
 		pos = off(122 * k, 12 * k),

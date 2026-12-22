@@ -151,7 +151,7 @@ function Progression.episodePayout(cfg: RewardCfg, o: EpisodeOutcome): Payout
 		mult *= cfg.PrimeTimeMult
 	end
 	if mult ~= 1 then
-		table.insert(breakdown, `all times {math.floor(mult * 100 + 0.5) / 100}`)
+		table.insert(breakdown, `Bonus x{math.floor(mult * 100 + 0.5) / 100}`)
 	end
 	return {
 		coins = math.floor(coins * mult),
