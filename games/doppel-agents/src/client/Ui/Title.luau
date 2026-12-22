@@ -187,10 +187,10 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 
 	-- One P is not like the other, one spy is not like the others.
 	local top = Cut.words(art, "DOPPEL", 262, { P.ivory, P.ivory, P.ivory, P.ochre, P.ivory, P.ivory }, 11, 0.9)
-	top.Position = UDim2.fromOffset(84, 26)
+	top.Position = UDim2.fromOffset(84, 44)
 	top.ZIndex = 4
 	local bottom = Cut.words(art, "AGENTS", 236, { P.ivory }, 5, 0.9)
-	bottom.Position = UDim2.fromOffset(150, 292)
+	bottom.Position = UDim2.fromOffset(150, 304)
 	bottom.ZIndex = 5
 	-- Nothing moves until every sheet is painted; the plain curtain covers the wait.
 	local starts: { () -> () } = {}
@@ -286,9 +286,9 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 	local opening = false
 	local go = Cut.button(art, {
 		text = "CRASH THE PARTY",
-		w = 470,
-		h = 104,
-		size = 52,
+		w = 480,
+		h = 116,
+		size = 55,
 		color = P.ivory,
 		ink = P.burgundy,
 		icon = "bow-tie",
@@ -297,7 +297,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 			pressed = true
 		end,
 	})
-	go.gui.Position = UDim2.fromOffset(1120, 300)
+	go.gui.Position = UDim2.fromOffset(1098, 300)
 	go.gui.Rotation = -3
 	go.gui.ZIndex = 9
 	go.gui.Visible = false
@@ -308,14 +308,14 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 			or i.UserInputType == Enum.UserInputType.MouseButton1
 			or i.UserInputType == Enum.UserInputType.Gamepad1
 		then
-			if go.gui.Visible then
-				pressed = true
-			end
+			-- An early press counts: the curtain goes up the moment the museum is ready.
+			pressed = true
 		end
 	end)
 
+	local sheets = Cut.pending
 	task.spawn(function()
-		while Cut.pending > 0 and os.clock() - began < 4 do
+		while Cut.done < sheets and os.clock() - began < 4 do
 			task.wait()
 		end
 		local curtain = gui.Parent and (gui.Parent :: Instance):FindFirstChild("Curtain")
@@ -347,7 +347,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 				Cut.slam(go.gui, 1.8)
 				Sfx.play("stamp")
 			end
-			if readyAt > 0 and (pressed or now > readyAt + 7) then
+			if readyAt > 0 and ((pressed and now > readyAt + 0.25) or now > readyAt + 7) then
 				opening = true
 			end
 		end

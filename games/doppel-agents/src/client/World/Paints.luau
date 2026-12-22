@@ -347,10 +347,10 @@ end
 -- The night skyline seen through the great window.
 function Paints.city(warm: boolean): Content?
 	return cached("city" .. tostring(warm), function()
-		local w, h = 768, 384
+		local w, h = 576, 288
 		local top = if warm then { 0.05, 0.09, 0.24 } else { 0.03, 0.05, 0.17 }
 		local low = if warm then { 0.46, 0.24, 0.34 } else { 0.16, 0.24, 0.46 }
-		local mx, my, mr = w * 0.655, h * 0.25, 34
+		local mx, my, mr = w * 0.655, h * 0.25, 25
 		return Paint.image(w, h, function(x, y)
 			local v = y / h
 			local r, g, b = mix(top, low, step(0.05, 0.78, v))

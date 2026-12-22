@@ -47,7 +47,7 @@ local Config = {
 		PauseSigma = 0.55,
 		PauseMin = 0.8,
 		PauseMax = 14,
-		IdleBeforeAutopilot = 2.5,
+		IdleBeforeAutopilot = 8,
 	},
 
 	Crowd = {

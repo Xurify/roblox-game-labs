@@ -61,27 +61,75 @@ function Paint.roundBox(x: number, y: number, hw: number, hh: number, r: number)
 end
 local roundBox = Paint.roundBox
 
--- Runs fn for each pixel and bakes the result to Content. nil if the engine refuses.
-function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number, number, number, number)): Content?
-	local buf = buffer.create(w * h * 4)
+type Job = {
+	w: number,
+	h: number,
+	y: number,
+	buf: buffer,
+	fn: (x: number, y: number) -> (number, number, number, number),
+	thread: thread,
+	failed: string?,
+}
+-- One painter works through one queue, so a crowd of pictures can never stall a frame.
+-- Pictures asked for while Paint.later is on wait behind everything else.
+Paint.budget = 0.03
+Paint.later = false
+local soon: { Job } = {}
+local last: { Job } = {}
+local working = false
+
+local function paintRow(job: Job)
+	local y, w, buf, fn = job.y, job.w, job.buf, job.fn
+	for x = 0, w - 1 do
+		local r, g, b, a = fn(x + 0.5, y + 0.5)
+		local i = (y * w + x) * 4
+		buffer.writeu8(buf, i, clamp(r, 0, 1) * 255)
+		buffer.writeu8(buf, i + 1, clamp(g, 0, 1) * 255)
+		buffer.writeu8(buf, i + 2, clamp(b, 0, 1) * 255)
+		buffer.writeu8(buf, i + 3, clamp(a, 0, 1) * 255)
+	end
+	job.y += 1
+end
+
+local function work()
 	local clock = os.clock()
-	for y = 0, h - 1 do
-		for x = 0, w - 1 do
-			local r, g, b, a = fn(x + 0.5, y + 0.5)
-			local i = (y * w + x) * 4
-			buffer.writeu8(buf, i, clamp(r, 0, 1) * 255)
-			buffer.writeu8(buf, i + 1, clamp(g, 0, 1) * 255)
-			buffer.writeu8(buf, i + 2, clamp(b, 0, 1) * 255)
-			buffer.writeu8(buf, i + 3, clamp(a, 0, 1) * 255)
+	while true do
+		local line = if soon[1] then soon else last
+		local job = line[1]
+		if not job then
+			break
 		end
-		if os.clock() - clock > 0.008 then
+		if job.y >= job.h or job.failed then
+			table.remove(line, 1)
+			task.spawn(job.thread)
+		else
+			local ok, err = pcall(paintRow, job)
+			if not ok then
+				job.failed = tostring(err)
+			end
+		end
+		if os.clock() - clock > Paint.budget then
 			task.wait()
 			clock = os.clock()
 		end
 	end
+	working = false
+end
+
+-- Runs fn for each pixel, left to right and top to bottom, and bakes the result to Content.
+-- nil if the engine refuses. Yields.
+function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number, number, number, number)): Content?
+	local job: Job = { w = w, h = h, y = 0, buf = buffer.create(w * h * 4), fn = fn, thread = coroutine.running() }
+	table.insert(if Paint.later then last else soon, job)
+	if not working then
+		working = true
+		task.defer(work)
+	end
+	coroutine.yield()
 	local ok, result = pcall(function(): Content
+		assert(not job.failed, job.failed)
 		local img = AssetService:CreateEditableImage({ Size = Vector2.new(w, h) })
-		img:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), buf)
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), job.buf)
 		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
 		img:Destroy()
 		assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))

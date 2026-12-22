@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Looks = require(ReplicatedStorage.Shared.Sim.Looks)
 local Maps = require(ReplicatedStorage.Shared.Sim.Maps)
+local Progression = require(ReplicatedStorage.Shared.Sim.Progression)
 local Rig = require(ReplicatedStorage.Shared.Rig)
 local Client = script.Parent.Parent
 local Cast = require(Client.Cast)
@@ -20,6 +21,7 @@ local Menu = {}
 local CENTER = Enum.TextXAlignment.Center
 local RIGHT = Enum.TextXAlignment.Right
 local FADED = Color3.fromRGB(110, 78, 50)
+local SHADE = Color3.fromRGB(164, 128, 84)
 
 export type Callbacks = { onMeta: (any) -> (), onTrade: (any) -> (), onChange: () -> () }
 
@@ -51,6 +53,33 @@ end
 
 local function nice(id: string): string
 	return (string.gsub(id, "^%l", string.upper))
+end
+
+-- Where each disguise comes from: its rank when it is a rank reward, otherwise the shops.
+type Entry = { item: Looks.CatalogItem, rank: number?, hint: string }
+local function albumOrder(): { Entry }
+	local ranks: { [string]: number } = {}
+	for r = Config.Progression.MaxRank, 2, -1 do
+		local u = Progression.unlockAt(r, Config.Progression)
+		if u.kind == "outfit" then
+			ranks[u.id] = r
+		end
+	end
+	local out: { Entry } = {}
+	for _, item in Looks.Catalog do
+		local r = ranks[item.id]
+		local hint = if r
+			then "Rank " .. r
+			elseif item.tier == "premium" then "Shop"
+			elseif item.tier == "common" then "Tailor or decoder"
+			else "Steal at a gala"
+		table.insert(out, { item = item, rank = r, hint = hint })
+	end
+	table.sort(out, function(a: Entry, b: Entry): boolean
+		local x, y = a.rank or 1000, b.rank or 1000
+		return if x == y then a.item.id < b.item.id else x < y
+	end)
+	return out
 end
 
 function Menu.create(cb: Callbacks): any
@@ -311,25 +340,61 @@ function Menu.create(cb: Callbacks): any
 				end)
 			end
 		end
+		-- The sticker album: every disguise still out there, as a cut-out hole in the page.
+		local have: { [string]: boolean } = {}
+		for _, o in profile.outfits do
+			have[o.base] = true
+		end
+		local missing: { any } = {}
+		for _, e in albumOrder() do
+			if not have[e.item.id] then
+				table.insert(missing, e)
+			end
+		end
+		local function sticker(e: any, x: number, y: number, w: number, h: number, i: number)
+			local c = card(x, y, w, h, 60 + i % 5, P.manila)
+			swatch(c, w - 24, h - 84, SHADE, 10, 10)
+			local v = picture(c, e.item.look, { yaw = 200, pitch = 4, zoom = 1.25 })
+			v.ImageColor3 = P.ink
+			v.Size = UDim2.fromOffset(w - 24, h - 86)
+			v.Position = UDim2.fromOffset(10, 12)
+			Cut.head(v, "?", math.floor(h * 0.22), P.ivory, { y = h * 0.28, w = w - 24, h = h * 0.26, align = CENTER })
+			Cut.head(c, e.item.name, 21, P.ink, { x = 12, y = h - 76, w = w - 24, h = 30 }).TextTruncate =
+				Enum.TextTruncate.AtEnd
+			Cut.typed(c, e.hint, 18, P.burgundy, { x = 12, y = h - 48, w = w - 24, h = 28 })
+		end
+		local n = 0
+		for slot = #profile.outfits + 1, rows * 4 do
+			n += 1
+			if missing[n] then
+				sticker(missing[n], 8 + (slot - 1) % 4 * 248, 4 + (rows - 1) * 344, 236, 330, n)
+			end
+		end
 		local y = 4 + rows * 344
-		local c = card(8, y, 980, 96, 44, P.manila)
-		Cut.icon(c, "star", 42, P.burgundy, 24, 24)
-		Cut.head(c, "RARE THREADS", 27, P.ink, { x = 86, y = 8, w = 400, h = 40 })
+		local c = card(8, y, 980, 84, 44, P.manila)
+		Cut.icon(c, "star", 38, P.burgundy, 24, 20)
+		Cut.head(c, "RARE THREADS", 27, P.ink, { x = 86, y = 4, w = 400, h = 40 })
 		Cut.typed(
 			c,
 			"Steal looks at the gala. A rare one is certain by " .. profile.pityMax,
 			20,
 			FADED,
-			{ x = 86, y = 46, w = 640, h = 34 }
+			{ x = 86, y = 40, w = 640, h = 34 }
 		)
 		Cut.head(
 			c,
 			string.format("%d / %d", profile.pity, profile.pityMax),
 			40,
 			P.burgundy,
-			{ x = 740, y = 16, w = 214, h = 60, align = RIGHT }
+			{ x = 740, y = 10, w = 214, h = 60, align = RIGHT }
 		)
-		return y + 110
+		y += 100
+		local k = 0
+		while missing[n + k + 1] do
+			sticker(missing[n + k + 1], 8 + k % 5 * 198, y + k // 5 * 262, 186, 250, k)
+			k += 1
+		end
+		return y + math.ceil(k / 5) * 262
 	end
 
 	function pages.Tailor(): number

@@ -3,6 +3,8 @@
 -- owns the heist state machine, NPC crowd, rival spy bots, turrets, gadgets,
 -- suspicion, economy/meta actions, trading (including a solo Bot Fence) and Tester Panel.
 
+local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -776,9 +778,10 @@ local function createPackageDrop(pos: Vector3)
 	drop.Anchored = true
 	drop.CanCollide = false
 	drop.Size = Vector3.new(2, 1.3, 1.3)
-	drop.Color = Color3.fromRGB(255, 210, 70)
-	drop.Material = Enum.Material.Neon
+	drop.Color = Color3.fromRGB(224, 160, 48)
+	drop.Material = Enum.Material.SmoothPlastic
 	drop.CFrame = CFrame.new(pos + Vector3.new(0, 1.1, 0))
+	CollectionService:AddTag(drop, "DA_Dropped")
 	drop.Parent = fxFolder
 	packageDropPart = drop
 end
@@ -1131,9 +1134,8 @@ local function useGadget(spy: SpyEntity, gadgetId: string)
 		wire.Anchored = true
 		wire.CanCollide = false
 		wire.Size = Vector3.new(5.5, 0.14, 0.14)
-		wire.Color = Color3.fromRGB(255, 120, 80)
-		wire.Material = Enum.Material.Neon
-		wire.Transparency = 0.35
+		wire.Color = Color3.fromRGB(196, 48, 58)
+		wire.Material = Enum.Material.Fabric
 		wire.CFrame = spy.root.CFrame * CFrame.new(0, -2.5, -2.5)
 		wire.Parent = fxFolder
 		table.insert(tripwires, {
@@ -2233,6 +2235,9 @@ end
 
 function GameService.init()
 	-- Build shared StarterCharacter so players and NPCs are visually identical.
+	-- People brush past each other: a crowd must never shove a player off their spot.
+	PhysicsService:RegisterCollisionGroup(Rig.CROWD)
+	PhysicsService:CollisionGroupSetCollidable(Rig.CROWD, Rig.CROWD, false)
 	local starterCharacter = Rig.build("StarterCharacter", Looks.Catalog[1].look)
 	starterCharacter.Parent = StarterPlayer
 

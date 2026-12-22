@@ -21,6 +21,7 @@ Cut.Oswald = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.B
 Cut.OswaldMed = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium)
 Cut.Elite = Font.new("rbxasset://fonts/families/SpecialElite.json")
 Cut.pending = 0
+Cut.done = 0
 
 -- One shape in a picture. `poly` is a flat list x1, y1, x2, y2...; `oval` is cx, cy, rx, ry.
 export type Layer = {
@@ -55,6 +56,14 @@ type Baked = {
 	y0: number,
 	x1: number,
 	y1: number,
+	deep: number,
+	-- Along a row a distance changes by at most one per pixel, so far from an edge whole runs share one answer.
+	row: number,
+	till: number,
+	held: number,
+	rowS: number,
+	tillS: number,
+	heldS: number,
 }
 
 local function polyDist(d: { number }, n: number, x: number, y: number): number
@@ -123,24 +132,38 @@ local function bake(w: number, h: number, layers: { Layer }, want: number): Cont
 			y0 = (y0 :: number) - m,
 			x1 = (x1 :: number) + m + sh,
 			y1 = (y1 :: number) + m + sh * 1.2,
+			deep = max(2.5, soft + 0.5, 3 / res),
+			row = -1,
+			till = 0,
+			held = 0,
+			rowS = -1,
+			tillS = 0,
+			heldS = 0,
 		})
 	end
+	local clear = 2.5 / res
 	return Paint.image(floor(w * res), floor(h * res), function(px: number, py: number)
 		local x, y = px / res, py / res
 		local r, g, b, a = 0, 0, 0, 0
 		for _, l in list do
 			if x >= l.x0 and x <= l.x1 and y >= l.y0 and y <= l.y1 then
-				local dist = if l.kind == 1 then polyDist(l.d, l.n, x, y) else ovalDist(l.d, x, y)
 				local hole = l.hole
-				if hole then
-					dist = max(dist, -polyDist(hole, #hole, x, y))
-				end
-				local hole2 = l.hole2
-				if hole2 then
-					dist = max(dist, -polyDist(hole2, #hole2, x, y))
-				end
-				if l.ring > 0 then
-					dist = abs(dist + l.ring / 2) - l.ring / 2
+				local dist = l.held
+				if l.row ~= y or x >= l.till then
+					dist = if l.kind == 1 then polyDist(l.d, l.n, x, y) else ovalDist(l.d, x, y)
+					if hole then
+						dist = max(dist, -polyDist(hole, #hole, x, y))
+					end
+					local hole2 = l.hole2
+					if hole2 then
+						dist = max(dist, -polyDist(hole2, #hole2, x, y))
+					end
+					if l.ring > 0 then
+						dist = abs(dist + l.ring / 2) - l.ring / 2
+					end
+					l.row = y
+					l.held = dist
+					l.till = x + max(-dist - l.deep, dist - clear, 0)
 				end
 				local cover = if l.soft > 0 then clamp(-dist / l.soft, 0, 1) else clamp(0.5 - dist * res, 0, 1)
 				if cover > 0 then
@@ -159,11 +182,17 @@ local function bake(w: number, h: number, layers: { Layer }, want: number): Cont
 					a += rest
 				end
 				if l.sh > 0 and a < 0.99 then
-					local sd: number = if l.kind == 1
-						then polyDist(l.d, l.n, x - l.sh, y - l.sh * 1.2)
-						else ovalDist(l.d, x - l.sh, y - l.sh * 1.2)
-					if hole then
-						sd = max(sd, -polyDist(hole, #hole, x - l.sh, y - l.sh * 1.2))
+					local sd: number = l.heldS
+					if l.rowS ~= y or x >= l.tillS then
+						sd = if l.kind == 1
+							then polyDist(l.d, l.n, x - l.sh, y - l.sh * 1.2)
+							else ovalDist(l.d, x - l.sh, y - l.sh * 1.2)
+						if hole then
+							sd = max(sd, -polyDist(hole, #hole, x - l.sh, y - l.sh * 1.2))
+						end
+						l.rowS = y
+						l.heldS = sd
+						l.tillS = x + max(abs(sd) - clear, 0)
 					end
 					local sc = clamp(0.5 - sd * res * 0.6, 0, 1) * 0.42
 					local rest = (1 - a) * sc
@@ -199,7 +228,8 @@ function Cut.fill(image: ImageLabel | ImageButton, key: string, w: number, h: nu
 		return
 	end
 	waiting[key] = { target }
-	Cut.pending += 1
+	local count = if Paint.later then 0 else 1
+	Cut.pending += count
 	task.spawn(function()
 		local content = bake(w, h, layers, res or 1.2)
 		if content then
@@ -209,7 +239,8 @@ function Cut.fill(image: ImageLabel | ImageButton, key: string, w: number, h: nu
 			end
 		end
 		waiting[key] = nil
-		Cut.pending -= 1
+		Cut.pending -= count
+		Cut.done += 1
 	end)
 end
 

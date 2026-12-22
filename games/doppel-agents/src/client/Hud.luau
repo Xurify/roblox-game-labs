@@ -1,6 +1,7 @@
 --!strict
 -- The interface as one object: play screen, dossier, morning paper, tester. Main only ever talks to this.
 local Ui = script.Parent.Ui
+local Paint = require(script.Parent.Kit.Paint)
 local Menu = require(Ui.Menu)
 local Play = require(Ui.Play)
 local Results = require(Ui.Results)
@@ -36,20 +37,29 @@ function Hud.create(_playerGui: PlayerGui, callbacks: Callbacks)
 	local function refresh()
 		play.setVisible(started and not menu.isOpen() and not Results.open())
 	end
+	-- The dossier's art is painted after the museum opens.
+	Paint.later = true
 	menu = Menu.create({
 		onMeta = callbacks.onMeta,
 		onTrade = callbacks.onTrade,
 		onChange = function()
+			Paint.budget = if menu.isOpen() then 0.025 else 0.006
 			refresh()
 		end,
 	})
 	local tester = Tester.create(callbacks.onTester)
+	Paint.later = false
 
 	local hud = {}
 	function hud.begin()
 		started = true
 		refresh()
-		task.delay(20, Results.warm)
+		Paint.budget = 0.006
+		task.delay(20, function()
+			Paint.later = true
+			Results.warm()
+			Paint.later = false
+		end)
 	end
 	function hud.toggleDrawer()
 		if started and not Results.open() then

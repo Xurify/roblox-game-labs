@@ -367,7 +367,7 @@ local function buildVault(parent: Instance, map: MapDef, spot: Maps.Spot, name: 
 		false
 	)
 	ring.Shape = Enum.PartType.Ball
-	ring.Material = Enum.Material.Neon
+	ring.Transparency = 1
 	local packagePart = part(
 		parent,
 		name .. "_Package",

@@ -21,6 +21,7 @@ local Kit = script.Parent.Kit
 local Screen = require(Kit.Screen)
 local Cut = require(script.Parent.Ui.Cut)
 local Tailor = require(script.Parent.Tailor)
+local Lens = require(script.Parent.Lens)
 local Title = require(script.Parent.Ui.Title)
 local Shot = require(script.Parent.Shot)
 local World = require(script.Parent.World)
@@ -40,6 +41,10 @@ end)
 task.spawn(World.start)
 
 local localPlayer = Players.LocalPlayer
+local worldFolder = workspace:WaitForChild("World", 20)
+if worldFolder then
+	Lens.install(worldFolder)
+end
 local playerGui = localPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
 
 local remoteAction = Remotes.get(ReplicatedStorage, "Action")
@@ -82,6 +87,9 @@ local hud = Hud.create(playerGui, {
 	end,
 })
 
+-- Nobody is walked off before their own first step.
+local acted = false
+local lastInputAt = os.clock()
 task.spawn(function()
 	while not opened do
 		task.wait()
@@ -90,7 +98,6 @@ task.spawn(function()
 	hud.begin()
 end)
 
-local lastInputAt = os.clock()
 local autopilotOn = false
 local activeMapId = "glasshouse"
 local galaActive = false
@@ -205,8 +212,14 @@ RunService.RenderStepped:Connect(function(dt)
 	local character = localPlayer.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if humanoid and humanoid.MoveDirection.Magnitude > 0.05 then
+		acted = true
 		markInput()
-	elseif not autopilotOn and not sprinting and (os.clock() - lastInputAt) >= Config.Movement.IdleBeforeAutopilot then
+	elseif
+		acted
+		and not autopilotOn
+		and not sprinting
+		and (os.clock() - lastInputAt) >= Config.Movement.IdleBeforeAutopilot
+	then
 		autopilotOn = true
 		remoteAutopilot:FireServer(true)
 	end

@@ -395,6 +395,26 @@ function Gear.install()
 		show()
 	end)
 
+	-- Someone dropped it: the case floats and turns over an ochre paper disc so anyone can spot it.
+	Dress.on("DA_Dropped", function(inst, keep)
+		local plain = inst :: BasePart
+		Dress.hide(plain)
+		local at = plain.Position
+		local case = keep(put("case", CF(at))) :: MeshPart?
+		local disc =
+			keep(deco(V3(0.06, 5, 5), CF(at - V3(0, 1.05, 0)) * Ang(0, 0, math.pi / 2), C(224, 160, 48))) :: Part
+		disc.Shape = Enum.PartType.Cylinder
+		local started = os.clock()
+		keep(RunService.Heartbeat:Connect(function()
+			local t = os.clock() - started
+			if case then
+				case.CFrame = CF(at + V3(0, 0.5 + math.sin(t * 2.4) * 0.25, 0)) * Ang(0, t * 1.6, 0.12)
+			end
+			local swell = 4.6 + math.sin(t * 4.8) * 0.5
+			disc.Size = V3(0.06, swell, swell)
+		end))
+	end)
+
 	Dress.on("DA_Package", function(inst, keep)
 		local plain = inst :: BasePart
 		Dress.hide(plain)

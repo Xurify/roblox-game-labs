@@ -9,6 +9,7 @@ export type Look = Looks.Look
 export type RGB = Looks.RGB
 
 local Rig = {}
+Rig.CROWD = "Crowd"
 
 local MutationColors: { [string]: { color: Color3, light: boolean, sparkle: boolean } } = {
 	velvet = { color = Color3.fromRGB(160, 48, 128), light = false, sparkle = true },
@@ -33,6 +34,7 @@ local function makePart(name: string, size: Vector3, color: Color3, material: En
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part.CanCollide = false
+	part.CollisionGroup = Rig.CROWD -- a Humanoid turns collision back on for heads and torsos
 	part.Massless = true
 	return part
 end
@@ -72,6 +74,7 @@ function Rig.build(name: string, look: Look?): Model
 	root.Size = Vector3.new(2, 2, 1)
 	root.Transparency = 1
 	root.CanCollide = true
+	root.CollisionGroup = Rig.CROWD
 	root.TopSurface = Enum.SurfaceType.Smooth
 	root.BottomSurface = Enum.SurfaceType.Smooth
 	root.Parent = model

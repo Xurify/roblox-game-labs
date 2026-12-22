@@ -456,6 +456,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	end
 	live += 1
 	local source: EditableMesh? = nil
+	local freed = false
 	local ok, result = pcall(function(): MeshPart
 		local made: EditableMesh? = AssetService:CreateEditableMesh()
 		assert(made, "engine returned no EditableMesh (memory budget, or Mesh APIs are off)")
@@ -500,6 +501,11 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		end
 		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(em))
 		assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))
+		-- The slot is free as soon as the shape is baked; making the part needs no editable mesh.
+		em:Destroy()
+		source = nil
+		freed = true
+		live -= 1
 		return AssetService:CreateMeshPartAsync(baked, {
 			CollisionFidelity = o.collision or Enum.CollisionFidelity.Box,
 			RenderFidelity = Enum.RenderFidelity.Precise,
@@ -508,7 +514,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	if source then
 		(source :: EditableMesh):Destroy()
 	end
-	live -= 1
+	if not freed then
+		live -= 1
+	end
 	if not ok then
 		warn("[Kit] mesh build failed (" .. (o.name or "Sculpt") .. "): " .. tostring(result))
 		return nil
