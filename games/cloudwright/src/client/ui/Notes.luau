@@ -16,15 +16,18 @@ local under: ScreenGui -- beneath the instruments, for things that land inside t
 local top: Frame
 local middle: Frame
 
-type Pennant = { frame: Frame, text: string, born: number, gone: boolean }
+type Pennant = { frame: Frame, text: string, color: Color3?, born: number, gone: boolean }
 local pennants: { Pennant } = {}
 local card: Frame? = nil
+local placeCard: Frame? = nil -- the big name of a newly charted island
 local queue: { { text: string, color: Color3? } } = {}
-local GAP = 46
-
-local function layout()
-	for i, p in pennants do
-		Motion.spring(p.frame, { Position = UDim2.fromOffset(0, (i - 1) * GAP) }, 4, 0.7)
+function Notes.next()
+	if #pennants > 0 or Notes.quiet or card or placeCard then
+		return
+	end
+	local nextUp = table.remove(queue, 1)
+	if nextUp then
+		Notes.say(nextUp.text, nextUp.color)
 	end
 end
 
@@ -37,19 +40,15 @@ local function drop(p: Pennant)
 	if i then
 		table.remove(pennants, i)
 	end
-	Motion.tween(p.frame, 0.16, { Position = p.frame.Position - UDim2.fromOffset(0, 26) })
 	Motion.tween(Motion.scaleOf(p.frame), 0.16, { Scale = 0.2 })
 	task.delay(0.17, function()
 		p.frame:Destroy()
 	end)
-	layout()
-	if card then
+	if card or placeCard then
 		return
 	end
-	local nextUp = table.remove(queue, 1)
-	if nextUp then
-		Notes.say(nextUp.text, nextUp.color)
-	end
+	-- One at a time: the next waits for a clear sky, so two never share the same air.
+	task.delay(0.25, Notes.next)
 end
 
 function Notes.say(text: string, color: Color3?)
@@ -63,7 +62,7 @@ function Notes.say(text: string, color: Color3?)
 			return
 		end
 	end
-	if #pennants >= 2 or Notes.quiet or card then
+	if #pennants > 0 or Notes.quiet or card or placeCard then
 		if #queue < 3 then
 			table.insert(queue, { text = text, color = color })
 		end
@@ -73,18 +72,17 @@ function Notes.say(text: string, color: Color3?)
 	local bad = c.R > 0.95 and c.G < 0.62 and c.B < 0.5
 	local kind = if bad then "red" else "sail"
 	local w = math.max(220, #text * 10.2 + 76)
-	local f = Look.box(top, w, 38, UDim2.fromOffset(0, #pennants * GAP - 30), Vector2.new(0.5, 0))
+	local f = Look.box(top, w, 38, UDim2.fromOffset(0, 19), Vector2.new(0.5, 0.5))
 	f.Name = "Pennant"
 	Look.panel(f, kind :: any, w, 38)
 	local label = Look.text(f, text, 19, if bad then Art.Cream else Art.Ink, true)
 	Look.at(label, 0, 0, w, 37)
 	Look.centre(label)
 	label.ZIndex = 3
-	local p: Pennant = { frame = f, text = text, born = os.clock(), gone = false }
+	local p: Pennant = { frame = f, text = text, color = color, born = os.clock(), gone = false }
 	table.insert(pennants, p)
 	Motion.scaleOf(f).Scale = 0.3
 	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4.6, 0.6)
-	layout()
 	if bad then
 		Sfx.play("deny")
 	else
@@ -153,14 +151,18 @@ local function clearCard(quick: boolean?)
 end
 
 -- A card has the sky to itself: pennants step aside, and one that only just arrived comes back after.
-local function raise(f: Frame)
-	card = f
+local function clearPennants()
 	for _, p in table.clone(pennants) do
 		if os.clock() - p.born < 1.2 then
-			table.insert(queue, 1, { text = p.text })
+			table.insert(queue, 1, { text = p.text, color = p.color })
 		end
 		drop(p)
 	end
+end
+
+local function raise(f: Frame)
+	card = f
+	clearPennants()
 end
 
 -- The harbour receipt.
@@ -381,11 +383,11 @@ function Notes.guide(text: string?, key: string?, icon: string?)
 end
 
 -- A place inked on the chart for the first time: its name in ink over the sky, then gone.
-local placeCard: Frame? = nil
 function Notes.dropPlace()
 	if placeCard then
 		placeCard:Destroy()
 		placeCard = nil
+		Notes.next()
 	end
 end
 
@@ -396,6 +398,7 @@ function Notes.place(name: string, gleam: number)
 	local f = Look.box(gui, 700, 120, UDim2.fromScale(0.5, 0.37), Vector2.new(0.5, 0.5))
 	f.Name = "Place"
 	placeCard = f
+	clearPennants()
 	local s = Screen.autoScale(f, 0.62)
 	local over = Look.text(f, "Inked on your chart", 22, Art.Cream, true)
 	Look.at(over, 0, 0, 700, 26)
@@ -420,6 +423,7 @@ function Notes.place(name: string, gleam: number)
 			return
 		end
 		placeCard = nil
+		task.delay(0.35, Notes.next)
 		Motion.tween(s, 0.25, { Scale = full * 0.05 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		task.delay(0.27, function()
 			f:Destroy()
@@ -430,10 +434,7 @@ end
 -- Let held notes through again, one after the other.
 function Notes.resume()
 	Notes.quiet = false
-	local nextUp = table.remove(queue, 1)
-	if nextUp then
-		Notes.say(nextUp.text, nextUp.color)
-	end
+	Notes.next()
 end
 
 function Notes.show(on: boolean)
