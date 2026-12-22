@@ -414,7 +414,7 @@ function Rooms.start()
 		local l = Instance.new("PointLight")
 		l.Range = 38
 		local isNight = night ~= nil and night.night
-		l.Brightness = if isNight then 1.5 else 2
+		l.Brightness = if isNight then 0.95 else 1.2
 		l.Color = if isNight then RGB(206, 180, 255) else RGB(255, 206, 136)
 		l.Parent = holder
 		if source then

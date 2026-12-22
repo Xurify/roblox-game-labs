@@ -114,13 +114,26 @@ local function finishLook(body: MeshPart, model: Model, keep: Dress.Keep)
 	keep(model:GetAttributeChangedSignal("Mutation"):Connect(apply))
 end
 
-local function hideModel(model: Model)
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Transparency = 1
-			d.CastShadow = false
+local function hideModel(model: Model, keep: Dress.Keep)
+	local function one(d: Instance)
+		if not d:IsA("BasePart") then
+			if d:IsA("Decal") then
+				d.Transparency = 1
+			end
+			return
 		end
+		d.Transparency = 1
+		d.CastShadow = false
+		keep(d:GetPropertyChangedSignal("Transparency"):Connect(function()
+			if d.Transparency < 1 then
+				d.Transparency = 1
+			end
+		end))
 	end
+	for _, d in model:GetDescendants() do
+		one(d)
+	end
+	keep(model.DescendantAdded:Connect(one))
 end
 
 local rounds: Instance? = nil
@@ -214,7 +227,7 @@ local function animate(c: Critter, t: number, dt: number)
 	local seen = watched(c.at.Position)
 	local locked = actorAttr(c.id, "Locked") == true
 	local me = Players.LocalPlayer
-	local iHunt = me and actorAttr("P" .. me.UserId, "Role") == "Hunter"
+	local iHunt = me and actorAttr("P" .. me.UserId, "Role") == "hunter"
 	local awake = 1
 	if seen or (locked and not c.mine) then
 		awake = 0
@@ -255,7 +268,7 @@ local function animate(c: Critter, t: number, dt: number)
 	local diff = (wish - c.look + math.pi) % (math.pi * 2) - math.pi
 	c.look += diff * math.min(1, dt * 9)
 	local f = c.face
-	local size0 = f.size * c.scale * c.awake
+	local size0 = f.size * 1.5 * c.scale * c.awake
 	for i, eye in c.eyes do
 		local s = if i == 1 then -1 else 1
 		if size0 < 0.06 then
@@ -265,7 +278,12 @@ local function animate(c: Critter, t: number, dt: number)
 		eye.Transparency = 0
 		eye.Size = V3(size0, math.max(0.05, size0 * 1.16 * open), size0 * 0.72)
 		local turn = at * CF(0, f.y * c.scale * sy, 0) * ANG(0, c.look, 0)
-		eye.CFrame = turn * CF(s * f.gap * c.scale * 0.5, 0, (f.z * c.scale - 0.02) * -sx * (if f.z < 0 then -1 else 1))
+		eye.CFrame = turn
+			* CF(
+				s * f.gap * c.scale * 0.68,
+				0,
+				((f.z + (if f.z < 0 then -0.07 else 0.07)) * c.scale) * -sx * (if f.z < 0 then -1 else 1)
+			)
 	end
 	for i, foot in c.feet do
 		local s = if i == 1 then -1 else 1
@@ -302,7 +320,7 @@ function Critters.start()
 			waited += task.wait()
 			id = model:GetAttribute("ActorId")
 		end
-		hideModel(model)
+		hideModel(model, keep)
 		local scale = model:GetScale()
 		if type(id) ~= "string" then
 			local body = Mesh.place(template, model:GetPivot(), folder, scale)

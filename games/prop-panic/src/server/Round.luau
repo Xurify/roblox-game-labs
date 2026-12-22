@@ -419,10 +419,10 @@ local function clearBots()
 	end
 end
 
-local function teleportPlayer(player: Player, pos: Vector3)
+local function teleportPlayer(player: Player, pos: Vector3, yaw: number?)
 	local char = player.Character
 	if char then
-		char:PivotTo(CFrame.new(pos))
+		char:PivotTo(CFrame.new(pos) * CFrame.Angles(0, yaw or 0, 0))
 		local root = char:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			root.Anchored = false
@@ -745,7 +745,11 @@ local function returnToLobby()
 			Actors.setRole(a, "none")
 			Actors.clearGear(a)
 			if a.player then
-				teleportPlayer(a.player, World.hubSpawn + Vector3.new(rng:NextNumber(-5, 5), 1, rng:NextNumber(-4, 4)))
+				teleportPlayer(
+					a.player,
+					World.hubSpawn + Vector3.new(rng:NextNumber(-5, 5), 1, rng:NextNumber(-4, 4)),
+					math.pi
+				)
 			end
 		end
 	end

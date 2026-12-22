@@ -30,26 +30,26 @@ local LOOKS: { [string]: Look } = {
 	hall = {
 		ambient = RGB(104, 84, 150),
 		brightness = 3.4,
-		exposure = 0.1,
+		exposure = 0.04,
 		density = 0.22,
 		haze = 1.4,
 		air = RGB(150, 128, 214),
 		decay = RGB(72, 52, 124),
 		contrast = 0.12,
-		saturation = 0.12,
+		saturation = 0.03,
 		tint = RGB(255, 246, 250),
 		bloom = 0.5,
 	},
 	hide = {
-		ambient = RGB(120, 98, 160),
+		ambient = RGB(100, 82, 146),
 		brightness = 1.2,
-		exposure = 0.12,
+		exposure = 0.02,
 		density = 0.2,
 		haze = 0.8,
 		air = RGB(150, 128, 214),
 		decay = RGB(72, 52, 124),
 		contrast = 0.1,
-		saturation = 0.12,
+		saturation = 0.03,
 		tint = RGB(255, 248, 244),
 		bloom = 0.45,
 	},
@@ -151,15 +151,15 @@ function Mood.start()
 	Lighting.EnvironmentSpecularScale = 0.3
 	Lighting.FogEnd = 100000
 	-- The engine sun plays the moon. It stands behind the clock so its light falls through the round window.
-	Lighting.GeographicLatitude = 66
-	Lighting.ClockTime = 12
+	Lighting.GeographicLatitude = 74
+	Lighting.ClockTime = 13.2
 	air = make("Atmosphere", "HouseAir")
 	air.Glare = 0
 	air.Offset = 0
 	grade = make("ColorCorrectionEffect", "HouseGrade")
 	bloom = make("BloomEffect", "HouseBloom")
-	bloom.Size = 28
-	bloom.Threshold = 1.15
+	bloom.Size = 24
+	bloom.Threshold = 1.6
 	apply(LOOKS.hall, 0)
 	task.spawn(function()
 		Sky.paint({

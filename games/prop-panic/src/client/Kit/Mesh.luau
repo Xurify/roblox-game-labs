@@ -125,7 +125,15 @@ function Mesh.ring(cf: CFrame, w: number, h: number, sides: number, shape: numbe
 end
 
 -- Spins a profile of (radius, height) points around Y: vases, domes, wheels, bolts, lamps, towers.
-function Mesh.lathe(self: Builder, profile: { Vector2 }, sides: number, cf: CFrame?, color: (Color3 | { Color3 })?)
+-- A profile that ends where it starts makes a hoop. `open` leaves the ends uncapped.
+function Mesh.lathe(
+	self: Builder,
+	profile: { Vector2 },
+	sides: number,
+	cf: CFrame?,
+	color: (Color3 | { Color3 })?,
+	open: boolean?
+)
 	local at = cf or CFrame.identity
 	local rings: { { Vector3 } } = {}
 	for r, pt in profile do
@@ -136,7 +144,8 @@ function Mesh.lathe(self: Builder, profile: { Vector2 }, sides: number, cf: CFra
 		end
 		rings[r] = ring
 	end
-	self:loft(rings, color, profile[1].X > 0.001, profile[#profile].X > 0.001)
+	local hoop = open == true or (profile[1] - profile[#profile]).Magnitude < 0.001
+	self:loft(rings, color, not hoop and profile[1].X > 0.001, not hoop and profile[#profile].X > 0.001)
 end
 
 -- A box with real bevelled edges. They catch the light, which is what makes a prop look made, not blocked in.

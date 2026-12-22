@@ -86,7 +86,8 @@ function make.windowFrame()
 		v({ { r - 0.9, -0.6 }, { r - 0.9, 1 }, { r + 0.4, 1.6 }, { r + 1.4, 1.2 }, { r + 1.8, 0.4 }, { r + 1.8, -0.6 } }),
 		56,
 		ANG(rad(-90), 0, 0),
-		C(214, 176, 206)
+		C(214, 176, 206),
+		true
 	)
 	b:lathe(
 		v({ { 5.2, -0.4 }, { 5.2, 0.5 }, { 6, 0.5 }, { 6, -0.4 }, { 5.2, -0.4 } }),
@@ -376,15 +377,15 @@ end
 function make.rug()
 	local b = Mesh.new()
 	local rings = {
-		{ 20, CORAL },
-		{ 18, CREAM },
-		{ 16.6, PLUM },
-		{ 14, LAV },
-		{ 11, PLUM },
-		{ 9.6, BUTTER },
-		{ 8, CORAL },
-		{ 4.4, CREAM },
-		{ 3, CORAL },
+		{ 20, C(196, 84, 84) },
+		{ 18, C(236, 206, 176) },
+		{ 17, C(92, 62, 128) },
+		{ 14, C(150, 124, 196) },
+		{ 12.4, C(92, 62, 128) },
+		{ 10, C(226, 176, 104) },
+		{ 8.8, C(196, 84, 84) },
+		{ 4.6, C(236, 206, 176) },
+		{ 3.6, C(108, 166, 146) },
 	}
 	local profile, colors = { V2(0, 0), V2(20.4, 0) }, { PLUM, PLUM }
 	for i, r in rings do
@@ -409,7 +410,13 @@ end
 function make.track()
 	local b = Mesh.new()
 	for _, r in { 22.6, 24.4 } do
-		b:lathe(v({ { r - 0.14, 0.3 }, { r - 0.14, 0.62 }, { r + 0.14, 0.62 }, { r + 0.14, 0.3 } }), 64, nil, BRASS)
+		b:lathe(
+			v({ { r - 0.14, 0.3 }, { r - 0.14, 0.62 }, { r + 0.14, 0.62 }, { r + 0.14, 0.3 } }),
+			64,
+			nil,
+			BRASS,
+			true
+		)
 	end
 	for i = 0, 47 do
 		local a = i / 48 * math.pi * 2

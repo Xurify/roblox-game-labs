@@ -67,7 +67,7 @@ local function onPlayerAdded(player: Player)
 			local root = char:WaitForChild("HumanoidRootPart", 5)
 			if root and root:IsA("BasePart") then
 				if Round.phase == "Lobby" or a.role == "none" then
-					char:PivotTo(CFrame.new(World.hubSpawn + Vector3.new(0, 2, 0)))
+					char:PivotTo(CFrame.new(World.hubSpawn + Vector3.new(0, 2, 0)) * CFrame.Angles(0, math.pi, 0))
 				end
 			end
 		end)

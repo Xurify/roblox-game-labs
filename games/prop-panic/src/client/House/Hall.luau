@@ -142,15 +142,14 @@ local function window()
 	-- the moon, the hills and a crooked tree
 	local moon = plain(
 		V3(46, 46, 46),
-		CF(-62, 78, 330),
+		CF(-88, 112, 330),
 		RGB(255, 236, 196),
 		{ Material = Enum.Material.Neon, Shape = Enum.PartType.Ball }
 	)
 	moon.Color = RGB(255, 233, 190)
-	put("hills", CF(-40, 6, 260), 1.6, RGB(150, 130, 215), false)
-	put("hills", CF(10, -4, 190) * ANG(0, math.pi, 0), 1.2, RGB(100, 86, 160), false)
-	put("tree", CF(-17, 14, 118), 0.9, nil, false)
-	put("tree", CF(-78, 8, 150) * ANG(0, 2.4, 0), 1.2, RGB(200, 190, 240), false)
+	put("hills", CF(-60, 32, 260), 1.6, RGB(150, 130, 215), false)
+	put("hills", CF(-30, 20, 190) * ANG(0, math.pi, 0), 1.2, RGB(100, 86, 160), false)
+	put("tree", CF(-68, 14, 118), 0.9, nil, false)
 
 	-- moonlight falling into the room
 	local a0 = Instance.new("Attachment")
@@ -203,7 +202,7 @@ local function clock()
 	put("clockBody", base)
 	put("clockFace", base * CF(0, 38, -6.7))
 	local long, short, pend = put("handLong", base), put("handShort", base), put("pendulum", base)
-	light(V3(0, 40, 56), RGB(255, 214, 140), 34, 1.1, false)
+	light(V3(0, 40, 56), RGB(255, 214, 140), 40, 1.5, false)
 	light(V3(0, 18, 62), RGB(255, 190, 120), 20, 1.2, false)
 	local rounds = ReplicatedStorage:FindFirstChild("RoundInfo")
 	local shown = 0
@@ -280,7 +279,7 @@ local function hanging()
 			bulb.Color = RGB(255, 205, 120)
 		end
 		local cord = plain(V3(0.25, 66 - at.Y, 0.25), CF(at.X, (66 + at.Y) / 2, at.Z), RGB(70, 50, 100))
-		light(at - V3(0, 10, 0), RGB(255, 204, 132), 44, 1.5, i <= 2, 0.07)
+		light(at - V3(0, 10, 0), RGB(255, 200, 128), 46, 0.95, i <= 2, 0.07)
 		if m then
 			m.Color = Color3.new(1, 1, 1)
 			Alive.add(at, 200, function(t)
@@ -465,7 +464,7 @@ local function furniture()
 		if template then
 			local floor = p.CFrame * CF(0, -p.Size.Y / 2, 0)
 			keep(Mesh.place(template, floor, folder, 1.15))
-			light((floor * CF(0, 12, 9)).Position, RGB(255, 206, 140), 20, 1.3, false)
+			light((floor * CF(0, 12, 9)).Position, RGB(255, 206, 140), 20, 0.7, false)
 		end
 	end)
 	-- the glass cake dome where the Collector waits
