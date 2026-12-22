@@ -530,7 +530,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 		})
 	elseif mark and value > 0 then
 		Box.text(well, {
-			text = "THE FIRST OF MANY",
+			text = "BEAT IT NEXT TIME",
 			px = 20,
 			fit = true,
 			pos = UDim2.fromOffset(tx, 72),
@@ -662,7 +662,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 				else `{if refit.kind == "cover" then "SHIELD" else "BRACE"} YOUR {refit.label}`,
 			if fit
 				then `Goes on your {string.lower(refit.label)}`
-				else `{why} {Box.comma(refit.before)} damage tears it off, then {Box.comma(refit.after)}`,
+				else `{why} Tears off at {Box.comma(refit.before)}. After this: {Box.comma(refit.after)}.`,
 			"yellow",
 			"tap"
 		)
