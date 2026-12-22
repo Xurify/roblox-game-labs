@@ -775,7 +775,9 @@ function Port.sway(part: BasePart, kind: string, speed: number?)
 	table.insert(sways, { part = part, cf = part.CFrame, phase = math.random() * 6, kind = kind, speed = speed or 1 })
 end
 
+Port.templates = {} :: { [string]: MeshPart }
 function Port.start(t: { [string]: MeshPart })
+	Port.templates = t
 	local folder = Instance.new("Folder")
 	folder.Name = "Driftport"
 	folder.Parent = workspace

@@ -1,0 +1,248 @@
+--!strict
+-- Caption: the narrator. Yellow caption boxes for news, a small stack of cream notes for pickups,
+-- and big comic lettering that belongs in the world.
+local Client = script.Parent.Parent
+local Motion = require(Client.Kit.Motion)
+local Sfx = require(Client.Kit.Sfx)
+local Theme = require(Client.Theme)
+
+local Caption = {}
+local C = Theme.C
+
+local canvas: Frame
+local notes: Frame
+local guideBox: ImageLabel?
+local guideText = ""
+local queue: { { text: string, tone: string? } } = {}
+local busy = false
+
+function Caption.create(parent: Frame)
+	canvas = parent
+	notes = Theme.frame(parent, {
+		Name = "Notes",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -24, 1, -236),
+		Size = UDim2.fromOffset(420, 260),
+	})
+	local list = Instance.new("UIListLayout")
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 4)
+	list.Parent = notes
+end
+
+local tones: { [string]: Color3 } = {
+	good = C.leaf,
+	gold = C.saffron,
+	bad = C.coral,
+	warn = C.coral,
+	info = C.sky,
+}
+
+local order = 0
+-- A one-line note that slides in at the right and leaves on its own.
+function Caption.note(text: string, tone: string?, icon: string?)
+	order += 1
+	local live: { Frame } = {}
+	for _, n in notes:GetChildren() do
+		if n:IsA("Frame") then
+			table.insert(live, n)
+		end
+	end
+	if #live >= 4 then
+		table.sort(live, function(a: Frame, b: Frame): boolean
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		live[1]:Destroy()
+	end
+	local size = 21
+	local w = math.min(420, Theme.width(text, size) + (if icon then 74 else 48))
+	local lines = if w >= 420 then 2 else 1
+	local hold = Theme.frame(notes, { Size = UDim2.fromOffset(w, 22 + lines * 24), LayoutOrder = order })
+	local p = Theme.panel(hold, "thin", C.cream, {
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(460, 0),
+	})
+	Theme.frame(p, {
+		Size = UDim2.new(0, 9, 1, -8),
+		Position = UDim2.fromOffset(4, 4),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = tones[tone or "info"] or C.sky,
+	})
+	if icon then
+		Theme.icon(p, icon, 30, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 18, 0.5, 0) })
+	end
+	Theme.text(p, text, size, C.ink, {
+		Size = UDim2.new(1, if icon then -66 else -38, 1, 0),
+		Position = UDim2.fromOffset(if icon then 54 else 24, 0),
+		TextWrapped = true,
+	})
+	Sfx.play("ui_note")
+	Motion.spring(p, { Position = UDim2.fromOffset(0, 0) }, 3.4, 0.7)
+	task.delay(3.6 + #text * 0.02, function()
+		if p.Parent then
+			Motion.stop(p)
+			Motion.tween(
+				p,
+				0.2,
+				{ Position = UDim2.fromOffset(480, 0) },
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.In
+			)
+			task.delay(0.22, function()
+				hold:Destroy()
+			end)
+		end
+	end)
+end
+
+local function nextNews()
+	if busy then
+		return
+	end
+	local item = table.remove(queue, 1)
+	if not item then
+		return
+	end
+	busy = true
+	local text = item.text
+	local size = 26
+	local w = math.min(760, Theme.width(text, size) + 76)
+	local lines = if w >= 760 then 2 else 1
+	local color = if item.tone == "bad" or item.tone == "warn" then C.coral else C.saffron
+	local box = Theme.panel(canvas, "card1", color, {
+		Name = "News",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(w, 26 + 30 * lines),
+		Position = UDim2.new(0.5, 0, 0, -110),
+		Rotation = -1,
+		ZIndex = 20,
+	})
+	Theme.text(box, text, size, C.ink, {
+		Size = UDim2.new(1, -40, 1, -8),
+		Position = UDim2.fromOffset(18, 0),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = true,
+	})
+	Sfx.play("ui_page")
+	Motion.spring(box, { Position = UDim2.new(0.5, 0, 0, 132) }, 2.8, 0.62)
+	task.delay(math.max(2.4, 1.2 + #text * 0.045), function()
+		Motion.stop(box)
+		Motion.tween(
+			box,
+			0.2,
+			{ Position = UDim2.new(0.5, 0, 0, -110) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		task.wait(0.24)
+		box:Destroy()
+		busy = false
+		nextNews()
+	end)
+end
+
+function Caption.news(text: string, tone: string?)
+	if #queue > 2 then
+		table.remove(queue, 1)
+	end
+	table.insert(queue, { text = text, tone = tone })
+	nextNews()
+end
+
+-- The one line that tells a new player what to do next, with its key drawn. Pass nil to clear it.
+function Caption.guide(text: string?, keys: { string }?)
+	local want = (text or "") .. (if keys then table.concat(keys) else "")
+	if want == guideText then
+		return
+	end
+	guideText = want
+	local old = guideBox
+	guideBox = nil
+	if old then
+		Motion.stop(old)
+		Motion.tween(old, 0.16, { Position = UDim2.new(0.5, 0, 1, 90) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.delay(0.18, function()
+			old:Destroy()
+		end)
+	end
+	if not text then
+		return
+	end
+	local size = 26
+	local kw = 0
+	for _, k in keys or {} do
+		kw += (if #k > 1 and k ~= "LMB" and k ~= "RMB" then 38 * (0.5 + #k * 0.32) else 38) + 6
+	end
+	local w = Theme.width(text, size) + kw + 60
+	local box = Theme.panel(canvas, "card2", C.cream, {
+		Name = "Guide",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Size = UDim2.fromOffset(w, 70),
+		Position = UDim2.new(0.5, 0, 1, 90),
+		ZIndex = 12,
+	})
+	local x = 22
+	for _, k in keys or {} do
+		local f = Theme.key(box, k, 38, { Position = UDim2.fromOffset(x, 13) })
+		x += f.Size.X.Offset + 6
+	end
+	Theme.text(box, text, size, C.ink, {
+		Position = UDim2.fromOffset(x + 6, 0),
+		Size = UDim2.new(1, -x - 12, 1, -7),
+	})
+	guideBox = box
+	Motion.spring(box, { Position = UDim2.new(0.5, 0, 1, -34) }, 3, 0.62)
+end
+
+-- Comic lettering in the world: THOOM, CLANG, LOOT. For big hits only.
+function Caption.word(at: Vector3 | BasePart, text: string, color: Color3, size: number?, life: number?)
+	local s = size or 1
+	local bill = Instance.new("BillboardGui")
+	bill.Name = "Word"
+	bill.LightInfluence = 0
+	bill.AlwaysOnTop = true
+	bill.MaxDistance = 900
+	bill.Size = UDim2.fromOffset(460 * s, 260 * s)
+	bill.ClipsDescendants = false
+	if typeof(at) == "Vector3" then
+		local a = Instance.new("Attachment")
+		a.WorldPosition = at
+		a.Parent = workspace.Terrain
+		bill.Adornee = a
+		task.delay((life or 0.9) + 0.4, function()
+			a:Destroy()
+		end)
+	else
+		bill.Adornee = at
+	end
+	local rot = math.random(-9, 9)
+	local burst = Theme.panel(bill, "burst", C.cream, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(330 * s, 210 * s),
+		Rotation = rot * 0.6,
+	})
+	local l = Theme.letter(bill, text, 78 * s, color, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.49),
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Rotation = rot - 4,
+		ZIndex = 3,
+	}, 7 * s, 6 * s)
+	bill.Parent = canvas.Parent and canvas.Parent.Parent
+	Motion.scaleOf(burst).Scale = 0.2
+	Motion.scaleOf(l).Scale = 0.3
+	Motion.spring(Motion.scaleOf(burst), { Scale = 1 }, 6, 0.42)
+	Motion.spring(Motion.scaleOf(l), { Scale = 1 }, 5, 0.4)
+	task.delay(life or 0.9, function()
+		Motion.spring(Motion.scaleOf(burst), { Scale = 0 }, 5, 1)
+		Motion.spring(Motion.scaleOf(l), { Scale = 0 }, 5, 1)
+		task.wait(0.3)
+		bill:Destroy()
+	end)
+end
+
+return Caption

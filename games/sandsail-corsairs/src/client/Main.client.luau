@@ -1,9 +1,23 @@
 --!strict
--- Client entry point: connects remotes, builds UI & FX, maps keyboard/gamepad/touch inputs.
-local Players = game:GetService("Players")
+-- Client entry: raises the curtain, builds the interface, and wires remotes and input together.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
+
+local Client = script.Parent
+local Screen = require(Client:WaitForChild("Kit", 10).Screen)
+Screen.hideCore()
+Screen.closeChat()
+task.spawn(function()
+	for _ = 1, 20 do
+		if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false) then
+			break
+		end
+		task.wait(0.25)
+	end
+end)
 
 local _shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -15,63 +29,161 @@ local Announce = Remotes:WaitForChild("Announce", 10) :: RemoteEvent
 local Zip = Remotes:WaitForChild("Zip", 10) :: RemoteEvent
 local TesterRemote = Remotes:WaitForChild("Tester", 10) :: RemoteEvent
 
-local Fx = require(script.Parent.Fx)
-local Hud = require(script.Parent.Hud)
-local TesterUi = require(script.Parent.TesterUi)
-local Scene = require(script.Parent.Look.Scene)
+local Audio = require(Client.Audio)
+local Fx = require(Client.Fx)
+local Helm = require(Client.Helm)
+local Motion = require(Client.Kit.Motion)
+local Sfx = require(Client.Kit.Sfx)
+local TesterUi = require(Client.TesterUi)
+local Theme = require(Client.Theme)
+local Scene = require(Client.Look.Scene)
+local Walkers = require(Client.Look.Walkers)
+local Caption = require(Client.Ui.Caption)
+local Haul = require(Client.Ui.Haul)
+local Menu = require(Client.Ui.Menu)
+local PortHud = require(Client.Ui.PortHud)
+local Prompt = require(Client.Ui.Prompt)
+local Title = require(Client.Ui.Title)
+local VoyageHud = require(Client.Ui.VoyageHud)
 
 local player = Players.LocalPlayer
-local gui = Instance.new("ScreenGui")
-gui.Name = "SandsailHud"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = player:WaitForChild("PlayerGui", 10)
+local playerGui = player:WaitForChild("PlayerGui", 10) :: PlayerGui
 
-local toggleTester = TesterUi.create(gui, TesterRemote)
-
-local touchSteer = { throttle = 0, steer = 0, active = false }
-local inVoyage = false
+local latest: any = nil
+local sailing = false
+local curtain = true
+local launching = 0
 
 local function send(action: string, payload: any?)
 	Intent:FireServer(action, payload)
 end
 
-Hud.create(gui, {
-	send = send,
-	setSteer = function(th: number, st: number)
-		touchSteer.throttle = th
-		touchSteer.steer = st
-		touchSteer.active = (th ~= 0 or st ~= 0)
-		if touchSteer.active then
-			send("steer", { throttle = th, steer = st })
+Theme.start()
+task.spawn(function()
+	Fx.start(Scene.start(Fx.jobs()))
+end)
+
+local function setSail()
+	if sailing or os.clock() - launching < 2 then
+		return
+	end
+	launching = os.clock()
+	Menu.close()
+	send("sail", nil)
+end
+
+local portCanvas = Theme.canvas("Port", 10)
+local seaCanvas = Theme.canvas("Voyage", 11)
+local wordCanvas = Theme.canvas("Captions", 20)
+local menuCanvas = Theme.canvas("Menu", 30, true)
+local haulCanvas = Theme.canvas("Haul", 40, true)
+PortHud.create(portCanvas, setSail, function()
+	Menu.toggle("log")
+end)
+VoyageHud.create(seaCanvas, {
+	send = function(action: string, payload: any?)
+		if action == "strike" then
+			Helm.strike()
+		else
+			send(action, payload)
 		end
 	end,
-	toggleTester = toggleTester,
+	setSteer = Helm.steer,
+	fire = Helm.fire,
+	grapple = function()
+		send("grapple", nil)
+	end,
+	helm = Helm.toggle,
 })
+Caption.create(wordCanvas)
+Menu.create(menuCanvas, send)
+Haul.create(haulCanvas, setSail)
+PortHud.show(false)
+VoyageHud.show(false)
+local toggleTester: () -> () = function() end
+if RunService:IsStudio() then
+	toggleTester = TesterUi.create(Theme.canvas("Tester", 70), TesterRemote)
+end
+Prompt.start(playerGui)
+Helm.start(send)
+Audio.start()
 
-Fx.start()
-task.spawn(Scene.start)
+local function dress()
+	local busy = Menu.current ~= nil or Haul.open
+	PortHud.show(not curtain and not sailing and not busy)
+	VoyageHud.show(not curtain and sailing and not busy)
+	Prompt.hidden = busy or curtain
+	Helm.blocked = busy
+end
+Menu.onOpen = function()
+	dress()
+end
 
-State.OnClientEvent:Connect(function(payload: any)
-	if typeof(payload) == "table" then
-		inVoyage = payload.voyage ~= nil
-		Hud.setState(payload)
+local guided = 0
+local function launch()
+	Helm.sail(true)
+	local own = Walkers.own()
+	if own then
+		Walkers.rear(own, 1.1)
+	end
+	Motion.kickFov(14)
+	Sfx.play("sail")
+	Sfx.sting({ { 0, 0 }, { 0.12, 7 }, { 0.24, 12 } }, 0.5, 0.3)
+	guided = 1
+	task.delay(1.2, function()
+		if sailing then
+			Caption.guide("Steer the walker", { "W", "A", "S", "D" })
+		end
+	end)
+end
+
+State.OnClientEvent:Connect(function(s: any)
+	if typeof(s) ~= "table" then
+		return
+	end
+	latest = s
+	local v = s.voyage
+	Walkers.ownId = tonumber(v and v.shipId or s.shipId) or 0
+	Helm.level = tonumber(s.renown and s.renown.level) or 1
+	Helm.breachLevel = Config.Renown.BreachLevel
+	Helm.range = tonumber(s.stats and s.stats.cannonRange) or 240
+	PortHud.update(s)
+	Menu.update(s)
+	if v then
+		local barrels = tonumber(s.stats and s.stats.barrels) or 1
+		VoyageHud.update(v, math.floor(2 + barrels))
+	end
+	if (v ~= nil) ~= sailing then
+		sailing = v ~= nil
+		Menu.close()
+		if sailing then
+			launch()
+		else
+			Helm.sail(false)
+			Caption.guide(nil)
+		end
+		dress()
 	end
 end)
 
 FxRemote.OnClientEvent:Connect(function(kind: string, data: any)
-	if kind == "toast" and typeof(data) == "table" then
-		Hud.toast(tostring(data.text or ""), data.tone)
-	elseif kind == "panel" and typeof(data) == "table" and typeof(data.name) == "string" then
-		Hud.openPanel(data.name)
-	elseif kind == "haul" and typeof(data) == "table" then
-		Hud.showHaul(data)
-	elseif kind == "levelup" and typeof(data) == "table" then
-		local msg = string.format("RENOWN %d!", tonumber(data.level) or 2)
-		if data.unlock then
-			msg ..= " Unlocked: " .. tostring(data.unlock)
+	if typeof(data) ~= "table" then
+		return
+	end
+	if kind == "toast" then
+		Caption.note(tostring(data.text or ""), data.tone)
+	elseif kind == "panel" and typeof(data.name) == "string" then
+		if not Haul.open and not curtain then
+			Menu.open(data.name)
 		end
-		Hud.announce(msg, "gold")
+	elseif kind == "haul" then
+		task.delay(0.6, function()
+			Menu.close()
+			Haul.show(data)
+			dress()
+		end)
+	elseif kind == "levelup" then
+		Haul.level(data)
 	else
 		Fx.handle(kind, data)
 	end
@@ -79,78 +191,146 @@ end)
 
 Announce.OnClientEvent:Connect(function(data: any)
 	if typeof(data) == "table" and typeof(data.text) == "string" then
-		Hud.announce(data.text, data.tone)
+		Caption.news(data.text, data.tone)
 	end
 end)
 
 Zip.OnClientEvent:Connect(function(data: any)
+	if typeof(data) ~= "table" then
+		return
+	end
+	local home = data.shipId == Walkers.ownId
+	Helm.set(false)
 	Fx.zipToShip(data)
+	if home then
+		task.delay((tonumber(data.duration) or 0.45) + 0.1, Helm.set, true)
+	end
 end)
 
--- Keyboard & Gamepad shortcuts
-UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-	if input.KeyCode == Enum.KeyCode.F2 and RunService:IsStudio() then
+-- input
+local KC = Enum.KeyCode
+UserInputService.InputBegan:Connect(function(io: InputObject, used: boolean)
+	local k = io.KeyCode
+	if k == KC.F2 and RunService:IsStudio() then
 		toggleTester()
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.Escape then
-		Hud.closePanel()
+	if curtain or UserInputService:GetFocusedTextBox() then
 		return
 	end
-	if processed then
+	if k == KC.Tab or k == KC.ButtonSelect then
+		if not Haul.open then
+			Menu.toggle("log")
+		end
 		return
 	end
-	local kc = input.KeyCode
-	if kc == Enum.KeyCode.F or kc == Enum.KeyCode.ButtonR2 then
-		send("fire", {})
-	elseif
-		kc == Enum.KeyCode.Q
-		or kc == Enum.KeyCode.ButtonX
-		or (input.UserInputType == Enum.UserInputType.MouseButton1 and inVoyage)
-	then
-		send("strike", nil)
-	elseif kc == Enum.KeyCode.G then
+	if k == KC.Escape or k == KC.ButtonB then
+		if Menu.current then
+			Menu.close()
+			return
+		elseif Haul.open then
+			Haul.close()
+			return
+		end
+	end
+	if Menu.current or Haul.open then
+		return
+	end
+	if not sailing then
+		if k == KC.F or k == KC.ButtonY then
+			setSail()
+		elseif k == KC.C and not used then
+			send("emote", nil)
+		end
+		return
+	end
+	if io.UserInputType == Enum.UserInputType.MouseButton1 then
+		if used then
+			return
+		end
+		if Helm.on then
+			Helm.fire()
+		else
+			Helm.strike()
+		end
+	elseif k == KC.F or k == KC.Space or k == KC.ButtonR2 then
+		if Helm.on or k ~= KC.Space then
+			Helm.fire()
+		end
+	elseif k == KC.Q or k == KC.ButtonX then
+		Helm.strike()
+	elseif k == KC.G or k == KC.ButtonL2 then
 		send("grapple", nil)
-	elseif kc == Enum.KeyCode.B then
+	elseif k == KC.B then
 		send("breach", nil)
-	elseif kc == Enum.KeyCode.H then
+	elseif k == KC.E or k == KC.ButtonA then
+		send("salvage", nil)
+	elseif k == KC.H then
 		send("autopilot", nil)
-	elseif kc == Enum.KeyCode.C then
+	elseif k == KC.R or k == KC.ButtonY then
+		Helm.toggle()
+	elseif k == KC.C then
 		send("emote", nil)
 	end
 end)
 
--- Continuous helm steering feed when holding touch pad or arrow keys
-local steerAccum = 0
+-- tension, wind and the opening lessons
+local acc = 0
 RunService.Heartbeat:Connect(function(dt: number)
-	if not inVoyage then
+	acc += dt
+	if acc < 0.4 then
 		return
 	end
-	steerAccum += dt
-	if steerAccum < 0.1 then
+	acc = 0
+	dress()
+	if not sailing then
+		Audio.mood(0)
+		Audio.wind(0.1, 0.55)
 		return
 	end
-	steerAccum = 0
-	if touchSteer.active then
-		send("steer", { throttle = touchSteer.throttle, steer = touchSteer.steer })
-		return
+	Audio.mood(if Helm.foes > 0 then 2 else 1)
+	local own = Walkers.own()
+	local speed = if own then own.vel.Magnitude else 0
+	Audio.wind(0.12 + speed * 0.004, 0.55 + speed * 0.006)
+	local moved = UserInputService:IsKeyDown(KC.W)
+		or UserInputService:IsKeyDown(KC.A)
+		or UserInputService:IsKeyDown(KC.D)
+	if guided == 1 and (moved or Helm.foes > 0) then
+		guided = 2
+		Caption.guide(nil)
 	end
-	local th = 0
-	local st = 0
-	if UserInputService:IsKeyDown(Enum.KeyCode.Up) then
-		th = 1
-	elseif UserInputService:IsKeyDown(Enum.KeyCode.Down) then
-		th = -0.4
+	if guided == 2 and Helm.foes > 0 then
+		guided = 3
+		Caption.guide("Point at the raider and fire the broadside", { "LMB" })
+		task.delay(7, function()
+			Caption.guide(nil)
+		end)
 	end
-	-- Right-handed XZ plane: heading+ turns left (+Z -> +X), heading- turns right
-	if UserInputService:IsKeyDown(Enum.KeyCode.Left) then
-		st = 1
-	elseif UserInputService:IsKeyDown(Enum.KeyCode.Right) then
-		st = -1
+end)
+
+-- curtain
+local function home(): CFrame
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hrp and hrp:IsA("BasePart") then
+		return hrp.CFrame
 	end
-	if th ~= 0 or st ~= 0 then
-		send("steer", { throttle = th, steer = st })
-	end
+	return CFrame.lookAt(Vector3.new(86, 4, 2), Vector3.new(200, 4, 2))
+end
+Title.run(function()
+	return Scene.ready and latest ~= nil and player.Character ~= nil
+end, function(t: number): CFrame
+	local h = home()
+	local e = math.clamp(t / 3, 0, 1)
+	e = 1 - (1 - e) ^ 3
+	local from = CFrame.lookAt((h * CFrame.new(-46, 30, 44)).Position, (h * CFrame.new(6, 22, -160)).Position)
+	local to = CFrame.lookAt((h * CFrame.new(0, 5.5, 13)).Position, (h * CFrame.new(0, 5, -30)).Position)
+	return from:Lerp(to, e)
+end, function()
+	curtain = false
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	Motion.setFov(70, 0.2)
+	dress()
 end)
 
 print(string.format("[%s] client ready %s", Config.Title, Config.Build))

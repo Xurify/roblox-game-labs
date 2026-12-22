@@ -3,6 +3,7 @@
 local RunService = game:GetService("RunService")
 
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Corsairs = require(script.Parent.Corsairs)
 local Desert = require(script.Parent.Desert)
 local Life = require(script.Parent.Life)
 local Port = require(script.Parent.Port)
@@ -14,7 +15,7 @@ local Scene = {}
 Scene.ready = false
 Scene.region = "port"
 
-function Scene.start()
+function Scene.start(extra: { [string]: () -> MeshPart? }): { [string]: MeshPart }
 	local jobs = Port.jobs()
 	jobs.head = Statue.head
 	jobs.crown = Statue.crown
@@ -23,6 +24,12 @@ function Scene.start()
 		jobs[name] = job
 	end
 	for name, job in Life.jobs() do
+		jobs[name] = job
+	end
+	for name, job in Corsairs.jobs() do
+		jobs[name] = job
+	end
+	for name, job in extra do
 		jobs[name] = job
 	end
 	local clock = os.clock()
@@ -36,8 +43,9 @@ function Scene.start()
 	Port.start(t)
 	Walkers.start(t)
 	Life.start(t)
-	Scene.ready = true
+	Corsairs.start(t)
 	print(string.format("[Scene] ready in %.1fs", os.clock() - clock))
+	Scene.ready = true
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
@@ -53,6 +61,7 @@ function Scene.start()
 			end
 		end
 	end)
+	return t
 end
 
 return Scene

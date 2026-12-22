@@ -340,6 +340,9 @@ function Market.buildState(player: Player): any?
 			cargoGlass = v.cargo.rawGlass,
 			cargoRelics = #v.cargo.relics,
 			beaconOpen = v.beaconOpen,
+			beaconAt = math.max(0, math.ceil(Ctx.Config.Voyage.BeaconOpenAt - v.elapsed)),
+			shipId = ship.model:GetAttribute("ShipId"),
+			reload = ship.stats.reload,
 			beaconCountdown = math.ceil(v.beaconCountdown),
 			storm = v.elapsed >= Ctx.Config.Voyage.StormAt
 				or v.stormActive
@@ -464,6 +467,7 @@ function Market.buildState(player: Player): any?
 			claimed = s.profile.weekly.claimed,
 		},
 		seasonPoints = s.profile.season.points,
+		shipId = ship and ship.model:GetAttribute("ShipId"),
 	}
 end
 

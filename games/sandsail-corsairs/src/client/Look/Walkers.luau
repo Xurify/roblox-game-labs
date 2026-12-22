@@ -469,6 +469,21 @@ function Walkers.byId(id: number): Rig?
 	return nil
 end
 
+-- The local player's own walker: at sea the one the server named, ashore the one in the berth.
+Walkers.ownId = 0
+function Walkers.own(): Rig?
+	local rig = Walkers.byId(Walkers.ownId)
+	if rig then
+		return rig
+	end
+	for _, r in rigs do
+		if r.model and r.kind == "corsair" then
+			return r
+		end
+	end
+	return nil
+end
+
 -- One gun of a broadside: the barrel jumps back and the hull rolls away from the blast.
 function Walkers.fire(rig: Rig, side: number, gun: number)
 	local n = 0

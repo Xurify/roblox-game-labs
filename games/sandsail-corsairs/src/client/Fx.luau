@@ -1,257 +1,610 @@
 --!strict
--- Client visual effects: cannonballs, explosions, hit-stop, screen shake, boarding zip flight
--- (coyote boarding snaps to the moving deck), leg stride animation, storm atmosphere, emotes.
+-- Fx: comic punctuation. Inked puffs, spiky bursts, iron balls, rope arcs and lettered noise. No glow, no
+-- fading ghosts: everything pops in, squashes and shrinks away like it was drawn on twos.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
+local Client = script.Parent
+local Mesh = require(Client.Kit.Mesh)
+local Motion = require(Client.Kit.Motion)
+local Sfx = require(Client.Kit.Sfx)
+local Theme = require(Client.Theme)
+local Ink = require(Client.Look.Ink)
+local Walkers = require(Client.Look.Walkers)
+local Corsairs = require(Client.Look.Corsairs)
+local Caption = require(Client.Ui.Caption)
+local VoyageHud = require(Client.Ui.VoyageHud)
 
 local Fx = {}
+local me = Players.LocalPlayer
+local K, C = Ink.C, Theme.C
+local V, CN, CA = Vector3.new, CFrame.new, CFrame.Angles
 
-local localPlayer = Players.LocalPlayer
-local fxFolder = Instance.new("Folder")
-fxFolder.Name = "ClientFx"
-fxFolder.Parent = workspace
+local folder = Instance.new("Folder")
+folder.Name = "Fx"
+local t: { [string]: MeshPart } = {}
 
-local shakeAmount = 0
-local stormActive = false
-local rainActive = false
-local strideClock = 0
-
-local function boom(pos: Vector3, size: number, rgb: { number }?)
-	local color = if rgb then Color3.fromRGB(rgb[1], rgb[2], rgb[3]) else Color3.fromRGB(255, 175, 70)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.Shape = Enum.PartType.Ball
-	p.Material = Enum.Material.Neon
-	p.Color = color
-	p.Size = Vector3.new(1, 1, 1) * (size * 0.4)
-	p.Position = pos
-	p.Transparency = 0.1
-	p.Parent = fxFolder
-	local tween = TweenService:Create(
-		p,
-		TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(1, 1, 1) * (size * 1.4), Transparency = 1 }
-	)
-	tween:Play()
-	task.delay(0.36, function()
-		if p.Parent then
-			p:Destroy()
+local function lump(color: Color3, seed: number): () -> MeshPart?
+	return function()
+		local b = Mesh.new()
+		local r = Random.new(seed)
+		b:blob(V(2, 1.8, 2), 2, nil, color)
+		for i = 1, 5 do
+			local a = i / 5 * math.pi * 2 + r:NextNumber()
+			local s = r:NextNumber(0.9, 1.35)
+			b:blob(V(s, s, s), 1, CN(math.cos(a) * 0.85, r:NextNumber(-0.3, 0.5), math.sin(a) * 0.85), color)
 		end
-	end)
+		return Ink.done(b, { line = 0.13, low = 0.8, name = "Puff" })
+	end
 end
 
-local function cannonball(from: Vector3, to: Vector3, duration: number, enemy: boolean)
-	local ball = Instance.new("Part")
-	ball.Anchored = true
-	ball.CanCollide = false
-	ball.CanQuery = false
-	ball.Shape = Enum.PartType.Ball
-	ball.Size = Vector3.new(1.8, 1.8, 1.8)
-	ball.Material = Enum.Material.Neon
-	ball.Color = if enemy then Color3.fromRGB(255, 95, 75) else Color3.fromRGB(255, 218, 110)
-	ball.Position = from
-	ball.Parent = fxFolder
-	boom(from, 3.2, { 255, 200, 120 })
-	local start = os.clock()
-	local conn: RBXScriptConnection? = nil
-	conn = RunService.RenderStepped:Connect(function()
-		local t = math.min(1, (os.clock() - start) / math.max(0.08, duration))
-		local arc = math.sin(t * math.pi) * math.min(28, (to - from).Magnitude * 0.12)
-		ball.Position = from:Lerp(to, t) + Vector3.new(0, arc, 0)
-		if t >= 1 then
-			if conn then
-				conn:Disconnect()
-			end
-			ball:Destroy()
+local function spiky(color: Color3, n: number, seed: number): () -> MeshPart?
+	return function()
+		local b = Mesh.new()
+		local r = Random.new(seed)
+		b:blob(V(1.3, 1.3, 1.3), 1, nil, color)
+		for i = 1, n do
+			local y = 1 - (i - 0.5) / n * 2
+			local a = i * 2.4
+			local q = math.sqrt(1 - y * y)
+			local d = V(math.cos(a) * q, y, math.sin(a) * q)
+			local at = CFrame.lookAt(Vector3.zero, d) * CA(-math.pi / 2, 0, 0)
+			b:lathe({ Vector2.new(0.34, 0.3), Vector2.new(0, r:NextNumber(1.3, 2.4)) }, 5, at, color)
 		end
-	end)
+		return Ink.done(b, { line = 0.12, flat = true, name = "Burst" })
+	end
 end
 
-local function beamLine(from: Vector3, to: Vector3, duration: number, color: Color3)
-	local dist = (to - from).Magnitude
-	if dist < 0.5 then
-		return
-	end
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.Material = Enum.Material.Neon
-	p.Color = color
-	p.Transparency = 0.25
-	p.Size = Vector3.new(0.6, 0.6, dist)
-	p.CFrame = CFrame.lookAt((from + to) / 2, to)
-	p.Parent = fxFolder
-	task.delay(duration, function()
-		if p.Parent then
-			p:Destroy()
-		end
-	end)
+function Fx.jobs(): { [string]: () -> MeshPart? }
+	return {
+		fx_smoke = lump(K.cream, 3),
+		fx_dust = lump(K.duneLit, 7),
+		fx_plume = lump(K.dune, 9),
+		fx_soot = lump(K.plum, 11),
+		fx_burst = spiky(K.saffron, 18, 5),
+		fx_flash = spiky(K.cream, 14, 8),
+		fx_red = spiky(K.coral, 16, 2),
+		fx_shard = function()
+			local b = Mesh.new()
+			b:lathe(
+				{ Vector2.new(0, -1.4), Vector2.new(0.4, -0.3), Vector2.new(0.3, 0.5), Vector2.new(0, 1.5) },
+				5,
+				nil,
+				K.sky
+			)
+			return Ink.done(b, { line = 0.08, flat = true, name = "Shard" })
+		end,
+		fx_plank = function()
+			local b = Mesh.new()
+			b:box(V(0.5, 0.24, 2.6), 0.06, nil, K.wood)
+			b:box(V(0.44, 0.26, 0.5), 0.05, CN(0.1, 0, 1.2) * CA(0, 0.5, 0), K.woodPale)
+			return Ink.done(b, { line = 0.09, name = "Plank" })
+		end,
+		fx_ball = function()
+			local b = Mesh.new()
+			b:blob(V(2.2, 2.2, 2.2), 2, nil, K.ink)
+			b:blob(V(0.6, 0.5, 0.3), 1, CN(-0.45, 0.6, -0.72), K.cream)
+			return Ink.done(b, { line = 0.1, tint = K.cream, name = "Ball" })
+		end,
+	}
 end
 
-local function findShipById(shipId: number): Model?
-	local ships = workspace:FindFirstChild("Ships")
-	if not ships then
-		return nil
+type Bit = {
+	part: MeshPart,
+	base: Vector3,
+	pos: Vector3,
+	vel: Vector3,
+	rot: CFrame,
+	spin: Vector3,
+	born: number,
+	life: number,
+	from: number,
+	to: number,
+	drag: number,
+	grav: number,
+	hold: number,
+}
+local bits: { Bit } = {}
+
+local function emit(
+	kind: string,
+	pos: Vector3,
+	vel: Vector3,
+	life: number,
+	from: number,
+	to: number,
+	o: { [string]: number }?
+)
+	local tpl = t["fx_" .. kind]
+	if not tpl or #bits > 260 then
+		return
 	end
-	for _, m in ships:GetChildren() do
-		if m:IsA("Model") and m:GetAttribute("ShipId") == shipId then
-			return m
-		end
+	local cam = workspace.CurrentCamera
+	if not cam or (cam.CFrame.Position - pos).Magnitude > 700 then
+		return
 	end
-	return nil
+	local p = tpl:Clone()
+	p.CastShadow = false
+	p.Size = tpl.Size * from
+	p.CFrame = CN(pos)
+	p.Parent = folder
+	local q: { [string]: number } = o or {}
+	local spin = q.spin or 1.5
+	table.insert(bits, {
+		part = p,
+		base = tpl.Size,
+		pos = pos,
+		vel = vel,
+		rot = CA(math.random() * 6, math.random() * 6, math.random() * 6),
+		spin = V((math.random() - 0.5) * spin, (math.random() - 0.5) * spin, (math.random() - 0.5) * spin),
+		born = os.clock(),
+		life = life,
+		from = from,
+		to = to,
+		drag = q.drag or 3,
+		grav = q.grav or 0,
+		hold = q.hold or 0.35,
+	})
+end
+Fx.emit = emit
+
+local function rnd(s: number): number
+	return (math.random() - 0.5) * 2 * s
 end
 
--- Client-side Zip boarding flight: snaps smoothly to the live moving deck (coyote boarding).
-function Fx.zipToShip(payload: any)
-	if typeof(payload) ~= "table" or typeof(payload.shipId) ~= "number" then
-		return
+local function burst(pos: Vector3, size: number, kind: string?)
+	emit(kind or "burst", pos, Vector3.zero, 0.26, size * 0.25, size * 0.5, { hold = 0.5, spin = 0.4 })
+	emit("flash", pos, Vector3.zero, 0.15, size * 0.2, size * 0.38, { hold = 0.6, spin = 0.4 })
+end
+
+local function planks(pos: Vector3, n: number, power: number)
+	for _ = 1, n do
+		emit(
+			"plank",
+			pos + V(rnd(2), rnd(1), rnd(2)),
+			V(rnd(power), 10 + math.random() * power, rnd(power)),
+			1.1,
+			1,
+			1,
+			{
+				spin = 22,
+				grav = 60,
+				drag = 0.4,
+				hold = 0.8,
+			}
+		)
 	end
-	local char = localPlayer.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	if not hrp or not hrp:IsA("BasePart") then
-		return
+end
+
+local function dustRing(pos: Vector3, n: number, power: number, size: number)
+	for i = 1, n do
+		local a = i / n * math.pi * 2 + math.random() * 0.4
+		emit(
+			if i % 3 == 0 then "plume" else "dust",
+			pos + V(math.cos(a), 0.3, math.sin(a)) * size,
+			V(math.cos(a) * power, power * (0.25 + math.random() * 0.5), math.sin(a) * power),
+			0.7 + math.random() * 0.6,
+			size * 0.5,
+			size * (0.9 + math.random() * 0.6),
+			{ drag = 3.2 }
+		)
 	end
-	local shipModel = findShipById(payload.shipId)
-	local deck = shipModel and shipModel:FindFirstChild("Deck")
-	if not deck or not deck:IsA("BasePart") then
-		return
+end
+
+local function near(pos: Vector3, reach: number): number
+	local cam = workspace.CurrentCamera
+	return if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / reach, 0, 1) else 0
+end
+
+-- Two beams make an inked rope that whips out, holds, and lets go.
+local function rope(a: () -> Vector3?, b: () -> Vector3?, time: number, hold: number)
+	local pa, pb = Instance.new("Attachment"), Instance.new("Attachment")
+	pa.Parent = workspace.Terrain
+	pb.Parent = workspace.Terrain
+	local made: { Beam } = {}
+	for i = 1, 2 do
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = pa
+		beam.Attachment1 = pb
+		beam.FaceCamera = true
+		beam.LightInfluence = 0
+		beam.Segments = 18
+		beam.Color = ColorSequence.new(if i == 1 then K.ink else K.rope)
+		beam.Transparency = NumberSequence.new(0)
+		beam.Width0 = if i == 1 then 0.75 else 0.38
+		beam.Width1 = beam.Width0
+		beam.ZOffset = if i == 1 then 0 else 0.1
+		beam.Parent = folder
+		made[i] = beam
 	end
-	local fromPos = hrp.Position
-	local duration = payload.duration or 0.45
-	local start = os.clock()
-	hrp.Anchored = true
-	local conn: RBXScriptConnection? = nil
-	conn = RunService.RenderStepped:Connect(function()
-		local t = math.min(1, (os.clock() - start) / math.max(0.1, duration))
-		if not deck.Parent or not hrp.Parent then
-			hrp.Anchored = false
-			if conn then
-				conn:Disconnect()
+	local t0 = os.clock()
+	local c: RBXScriptConnection
+	c = RunService.RenderStepped:Connect(function()
+		local now = os.clock() - t0
+		local p, q = a(), b()
+		if now > time + hold or not p or not q then
+			c:Disconnect()
+			pa:Destroy()
+			pb:Destroy()
+			for _, m in made do
+				m:Destroy()
 			end
 			return
 		end
-		local dest = (deck.CFrame * CFrame.new(0, 4.5, 0)).Position
-		local arc = math.sin(t * math.pi) * 18
-		hrp.CFrame = CFrame.new(fromPos:Lerp(dest, t) + Vector3.new(0, arc, 0))
-		if t >= 1 then
-			hrp.Anchored = false
-			hrp.AssemblyLinearVelocity = Vector3.zero
-			if conn then
-				conn:Disconnect()
-			end
+		local f = math.min(1, now / time)
+		local at = p:Lerp(q, f)
+		local sag = (p - at).Magnitude * (if f < 1 then 0.16 else 0.05) * math.cos(now * 24)
+		pa.WorldPosition = p
+		pb.WorldPosition = at
+		pa.WorldAxis = Vector3.yAxis
+		pb.WorldAxis = Vector3.yAxis
+		for _, m in made do
+			m.CurveSize0 = -sag
+			m.CurveSize1 = sag
+		end
+	end)
+end
+Fx.rope = rope
+
+local lastWord = 0
+local function word(pos: Vector3, text: string, color: Color3, size: number, gap: number?)
+	local now = os.clock()
+	if now - lastWord < (gap or 0.5) then
+		return
+	end
+	lastWord = now
+	Caption.word(pos, text, color, size, 0.75)
+end
+
+local BOOMS = { "THOOM!", "KRAKK!", "WHAM!" }
+local volley = 0
+
+local function cannon(d: any): ()
+	local from: Vector3, to: Vector3 = d.from, d.to
+	local rig = if d.shipId then Walkers.byId(d.shipId) else nil
+	if rig then
+		local side = if typeof(d.side) == "number" and d.side ~= 0 then d.side else 1
+		Walkers.fire(rig, side, d.gun or 1)
+		local m = Walkers.muzzle(rig, side, d.gun or 1)
+		if m then
+			from = m.Position
+		end
+	end
+	local dir = (to - from).Unit
+	local n = near(from, 420)
+	emit("burst", from + dir * 1.6, dir * 10, 0.16, 0.7, 1.7, { hold = 0.6 })
+	for i = 1, 6 do
+		emit(
+			if i == 5 then "soot" else "smoke",
+			from + dir * (1 + i * 0.9),
+			dir * (34 - i * 3) + V(rnd(5), 3 + rnd(4), rnd(5)),
+			0.7 + math.random() * 0.7,
+			0.5,
+			1.1 + math.random() * 1.1,
+			{ drag = 4.5 }
+		)
+	end
+	Sfx.play("cannon", { at = from, pitch = 0.92 + math.random() * 0.16, vol = 0.5 + n * 0.5 })
+	if rig and rig.mine then
+		Motion.shake(0.2)
+		volley += 1
+	end
+	local tpl = t.fx_ball
+	if not tpl then
+		return
+	end
+	local ball = tpl:Clone()
+	ball.CastShadow = false
+	ball.CFrame = CN(from)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position = V(0, 0.8, 0)
+	a1.Position = V(0, -0.8, 0)
+	a0.Parent = ball
+	a1.Parent = ball
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.FaceCamera = true
+	trail.LightInfluence = 0
+	trail.Lifetime = 0.28
+	trail.Color = ColorSequence.new(if d.enemy then K.coral else K.cream)
+	trail.WidthScale = NumberSequence.new(1, 0)
+	trail.Transparency = NumberSequence.new(0)
+	trail.Parent = ball
+	ball.Parent = folder
+	local t0 = os.clock()
+	local time = math.max(0.12, tonumber(d.duration) or 0.5)
+	local arc = math.min(26, (to - from).Magnitude * 0.1)
+	local c: RBXScriptConnection
+	c = RunService.RenderStepped:Connect(function()
+		local f = math.min(1, (os.clock() - t0) / time)
+		ball.CFrame = CN(from:Lerp(to, f) + V(0, math.sin(f * math.pi) * arc, 0))
+		if f >= 1 then
+			c:Disconnect()
+			ball.Transparency = 1
+			task.delay(0.3, function()
+				ball:Destroy()
+			end)
 		end
 	end)
 end
 
-local function updateAtmosphere()
-	local atmo = Lighting:FindFirstChild("Haze")
-	if not atmo or not atmo:IsA("Atmosphere") then
-		return
+local freeze = 0
+local function impact(d: any)
+	local pos: Vector3 = d.pos
+	local rig = if d.shipId then Walkers.byId(d.shipId) else nil
+	if rig then
+		Walkers.hit(rig, d.from or pos)
 	end
-	local density = if stormActive then 0.62 elseif rainActive then 0.42 else 0.32
-	local color = if stormActive
-		then Color3.fromRGB(185, 118, 72)
-		elseif rainActive then Color3.fromRGB(165, 225, 255)
-		else Color3.fromRGB(240, 205, 160)
-	TweenService:Create(atmo, TweenInfo.new(1.5), { Density = density, Color = color }):Play()
+	burst(pos, 7, if rig and rig.mine then "red" else nil)
+	planks(pos, 5, 26)
+	for i = 1, 3 do
+		emit(if i == 1 then "soot" else "smoke", pos, V(rnd(12), 8 + rnd(6), rnd(12)), 0.9, 0.8, 1.9)
+	end
+	Sfx.play("impact", { at = pos, pitch = 0.9 + math.random() * 0.2 })
+	if d.mine == me.UserId then
+		word(pos + V(0, 8, 0), BOOMS[math.random(#BOOMS)], C.saffron, 92, 0.7)
+		if typeof(d.damage) == "number" and d.damage >= 1 then
+			Caption.word(pos + V(rnd(7), 2 + rnd(3), rnd(7)), tostring(math.floor(d.damage)), C.cream, 44, 0.8)
+		end
+		Motion.shake(0.16)
+		Motion.kickFov(-1.6)
+	elseif rig and rig.mine then
+		word(pos + V(0, 5, 0), "CLANG!", C.coral, 70, 0.8)
+		Motion.shake(0.34)
+	end
 end
+
+local function fall(d: any)
+	local pos: Vector3 = d.pos
+	Sfx.play("collapse", { at = pos })
+	burst(pos + V(0, 3, 0), 16)
+	planks(pos, 16, 44)
+	dustRing(pos - V(0, 6, 0), 16, 34, 3.4)
+	Motion.shake(0.55 * near(pos, 600))
+	Motion.kickFov(-5)
+	Caption.word(pos + V(0, 16, 0), "CRASH!", C.coral, 150, 1.4)
+	task.delay(0.9, function()
+		dustRing(pos - V(0, 7, 0), 14, 26, 4)
+		Sfx.play("sand", { at = pos, pitch = 0.7 })
+	end)
+end
+
+local raining, storming = false, false
 
 function Fx.handle(kind: string, data: any)
-	if kind == "boom" and typeof(data) == "table" and typeof(data.pos) == "Vector3" then
-		boom(data.pos, data.size or 6, data.color)
-	elseif kind == "cannon" and typeof(data) == "table" then
-		if typeof(data.from) == "Vector3" and typeof(data.to) == "Vector3" then
-			cannonball(data.from, data.to, data.duration or 0.5, data.enemy == true)
+	if typeof(data) ~= "table" then
+		return
+	end
+	local d = data :: any
+	if kind == "cannon" then
+		cannon(d)
+	elseif kind == "impact" then
+		impact(d)
+	elseif kind == "fired" then
+		VoyageHud.fired(tonumber(d.reload) or 2.5)
+		local own = Walkers.own()
+		if own then
+			Walkers.rear(own, 0.5)
 		end
-	elseif kind == "telegraph" and typeof(data) == "table" then
-		if typeof(data.from) == "Vector3" and typeof(data.to) == "Vector3" then
-			beamLine(data.from, data.to, data.duration or 1.5, Color3.fromRGB(255, 55, 45))
-			shakeAmount = math.max(shakeAmount, 0.25)
-		end
-	elseif kind == "zip" and typeof(data) == "table" then
-		if typeof(data.from) == "Vector3" and typeof(data.to) == "Vector3" then
-			beamLine(
-				data.from,
-				data.to,
+		Motion.kickFov(4)
+	elseif kind == "hurt" then
+		VoyageHud.hurt()
+	elseif kind == "sand" then
+		local size = tonumber(d.size) or 3
+		for i = 1, 6 do
+			emit(
+				if i % 2 == 0 then "plume" else "dust",
+				d.pos + V(rnd(2), 0, rnd(2)),
+				V(rnd(10), 18 + math.random() * 22, rnd(10)),
+				0.9,
 				0.5,
-				if data.kind == "breach" then Color3.fromRGB(255, 195, 70) else Color3.fromRGB(130, 220, 255)
+				size * 0.5 + math.random(),
+				{
+					drag = 2,
+					grav = 40,
+				}
 			)
 		end
-	elseif kind == "shake" and typeof(data) == "table" then
-		shakeAmount = math.max(shakeAmount, tonumber(data.amount) or 0.3)
-	elseif kind == "hit" and typeof(data) == "table" then
-		shakeAmount = math.max(shakeAmount, 0.45)
-		if typeof(data.pos) == "Vector3" then
-			boom(data.pos, 4.5, { 255, 255, 255 })
+		Sfx.play("sand", { at = d.pos :: Vector3 })
+	elseif kind == "fall" then
+		fall(d)
+	elseif kind == "hit" then
+		if d.pos then
+			burst(d.pos + V(0, 1.5, 0), 4)
+			word(d.pos + V(0, 4, 0), "SLASH!", C.saffron, 56, 0.5)
 		end
-		if data.hitStop then
-			local cam = workspace.CurrentCamera
-			if cam then
-				local baseFov = cam.FieldOfView
-				cam.FieldOfView = baseFov - 2.5
-				task.delay(0.06, function()
-					cam.FieldOfView = baseFov
-				end)
-			end
+		Sfx.play("clang", { pitch = 0.95 + math.random() * 0.15 })
+		Motion.shake(0.2)
+		freeze = 0.05
+	elseif kind == "swing" then
+		Sfx.play("slash")
+	elseif kind == "boom" then
+		local s = tonumber(d.size) or 4
+		burst(d.pos, s * 0.9)
+		for _ = 1, 4 do
+			emit("smoke", d.pos, V(rnd(12), rnd(6) + 8, rnd(12)), 0.6, 0.4, s * 0.2)
 		end
-	elseif kind == "hurt" then
-		shakeAmount = math.max(shakeAmount, 0.55)
-	elseif kind == "event" and typeof(data) == "table" then
-		if data.kind == "sandstorm" then
-			stormActive = data.active == true
-			updateAtmosphere()
-		elseif data.kind == "glassrain" then
-			rainActive = data.active == true
-			updateAtmosphere()
+		Sfx.play("impact", { at = d.pos :: Vector3, pitch = 1.3, vol = 0.5 })
+	elseif kind == "zip" then
+		local a, b = d.from, d.to
+		rope(function()
+			return a
+		end, function()
+			return b + V(0, 5, 0)
+		end, 0.16, 0.45)
+		Sfx.play("rope", { at = a :: Vector3 })
+	elseif kind == "telegraph" then
+		local t0 = os.clock()
+		local time = tonumber(d.duration) or 1.5
+		word(d.to + V(0, 14, 0), "BOARDERS!", C.coral, 100, 0)
+		rope(function()
+			return d.from
+		end, function()
+			return d.to
+		end, time * 0.7, time * 0.4)
+		local _ = t0
+		Sfx.play("rope", { at = d.from :: Vector3, pitch = 0.8 })
+	elseif kind == "event" then
+		if d.kind == "glassrain" then
+			raining = d.active == true
+		elseif d.kind == "sandstorm" then
+			storming = d.active == true
 		end
-	elseif kind == "emote" and typeof(data) == "table" then
-		local p = Players:GetPlayerByUserId(tonumber(data.userId) or 0)
-		local hrp = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then
-			boom(hrp.Position + Vector3.new(0, 5, 0), 5, { 255, 215, 90 })
+	elseif kind == "emote" then
+		local p = Players:GetPlayerByUserId(tonumber(d.userId) or 0)
+		local char = p and p.Character
+		local h = char and char:FindFirstChild("HumanoidRootPart")
+		if h and h:IsA("BasePart") then
+			Caption.word(h.Position + V(0, 5, 0), "YO-HO!", C.sky, 60, 1.2)
 		end
 	end
 end
 
--- Drive camera shake and sand-walker leg stride animation every frame.
-function Fx.start()
-	RunService.RenderStepped:Connect(function(dt: number)
-		strideClock += dt
-		-- Camera shake decay
-		local cam = workspace.CurrentCamera
-		if cam and shakeAmount > 0.005 then
-			local off = Vector3.new((math.random() - 0.5) * 2 * shakeAmount, (math.random() - 0.5) * 2 * shakeAmount, 0)
-			cam.CFrame = cam.CFrame * CFrame.new(off)
-			shakeAmount = math.max(0, shakeAmount - dt * 2.4)
+-- Coyote boarding: the client flies the arc and lands on the live, moving deck.
+function Fx.zipToShip(d: any)
+	if typeof(d) ~= "table" or typeof(d.shipId) ~= "number" then
+		return
+	end
+	local char = me.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local rig = Walkers.byId(d.shipId)
+	local deck = rig and rig.model and rig.model:FindFirstChild("Deck")
+	if not char or not hrp or not hrp:IsA("BasePart") or not deck or not deck:IsA("BasePart") then
+		return
+	end
+	local from = hrp.Position
+	local time = math.max(0.3, tonumber(d.duration) or 0.45)
+	local t0 = os.clock()
+	hrp.Anchored = true
+	Sfx.play("rope")
+	Motion.kickFov(10)
+	rope(function()
+		return hrp.Position + V(0, 1.5, 0)
+	end, function()
+		return if deck.Parent then deck.Position + V(0, 16, 0) else nil
+	end, 0.08, time)
+	local c: RBXScriptConnection
+	c = RunService.RenderStepped:Connect(function()
+		local f = math.min(1, (os.clock() - t0) / time)
+		if not deck.Parent or not hrp.Parent then
+			c:Disconnect()
+			hrp.Anchored = false
+			return
 		end
-		-- Swing Motor6D legs based on ship Speed attribute
-		local ships = workspace:FindFirstChild("Ships")
-		if ships then
-			for _, model in ships:GetChildren() do
-				if model:IsA("Model") then
-					local spd = tonumber(model:GetAttribute("Speed")) or 0
-					local look = model:FindFirstChild("Look")
-					if look then
-						for _, child in look:GetChildren() do
-							if child.Name == "Leg" then
-								local m6 = child:FindFirstChild("Stride")
-								if m6 and m6:IsA("Motor6D") then
-									local phase = tonumber(m6:GetAttribute("Phase")) or 0
-									local swing = math.sin(strideClock * (1.2 + spd * 0.14) + phase)
-										* math.clamp(spd / 32, 0.02, 0.45)
-									local baseAng = if m6.C0.X < 0 then -0.32 else 0.32
-									m6.C0 = CFrame.new(m6.C0.Position) * CFrame.Angles(swing, 0, baseAng)
-								end
-							end
-						end
-					end
-				end
+		local dest = (deck.CFrame * CN(0, 4.5, 0)).Position
+		local at = from:Lerp(dest, f) + V(0, math.sin(f * math.pi) * 16, 0)
+		local look = V(dest.X - from.X, 0, dest.Z - from.Z)
+		hrp.CFrame = if look.Magnitude > 1
+			then CFrame.lookAt(at, at + look) * CA(math.sin(f * math.pi) * -0.5, 0, 0)
+			else CN(at)
+		if f >= 1 then
+			c:Disconnect()
+			hrp.Anchored = false
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			burst(dest - V(0, 3, 0), 5)
+			dustRing(dest - V(0, 3.4, 0), 6, 10, 0.8)
+			Motion.shake(0.3)
+			Sfx.play("impact", { pitch = 1.2, vol = 0.6 })
+			Corsairs.slash(me)
+		end
+	end)
+end
+
+function Fx.start(all: { [string]: MeshPart })
+	for n, p in all do
+		if n:sub(1, 3) == "fx_" then
+			t[n] = p
+		end
+	end
+	folder.Parent = workspace
+	Walkers.onStep = function(pos: Vector3, rig: any)
+		local n = near(pos, 260)
+		if n <= 0 then
+			return
+		end
+		local v = rig.vel
+		for i = 1, if rig.mine then 3 else 2 do
+			emit(
+				if i == 2 then "plume" else "dust",
+				pos + V(rnd(0.8), 0.4, rnd(0.8)),
+				V(rnd(5) - v.X * 0.12, 5 + math.random() * 5, rnd(5) - v.Z * 0.12),
+				0.65 + math.random() * 0.5,
+				0.35,
+				0.8 + math.random() * 0.8
+			)
+		end
+		Sfx.play("leg", { at = pos, vol = 0.35 + n * 0.5, pitch = if rig.kind == "corsair" then 1 else 1.25 })
+	end
+	Walkers.onFall = function(rig: any)
+		dustRing(rig.body.Position - V(0, 7, 0), 8, 22, 3)
+	end
+	local acc: number, haze: number = 0, 0
+	RunService.RenderStepped:Connect(function(dt)
+		local now = os.clock()
+		if freeze > 0 then
+			freeze -= dt
+			for _, b in bits do
+				b.born += dt
 			end
+			return
+		end
+		local i = 1
+		while i <= #bits do
+			local b = bits[i]
+			local f = (now - b.born) / b.life
+			if f >= 1 then
+				b.part:Destroy()
+				bits[i] = bits[#bits]
+				bits[#bits] = nil
+			else
+				b.vel = b.vel * math.exp(-b.drag * dt) - V(0, b.grav * dt, 0)
+				b.pos += b.vel * dt
+				b.rot *= CA(b.spin.X * dt, b.spin.Y * dt, b.spin.Z * dt)
+				local s = if f < b.hold
+					then b.from + (b.to - b.from) * (1 - (1 - f / b.hold) ^ 2)
+					else b.to * (1 - ((f - b.hold) / (1 - b.hold)) ^ 2)
+				b.part.Size = b.base * math.max(0.03, s)
+				b.part.CFrame = CN(b.pos) * b.rot
+				i += 1
+			end
+		end
+		-- weather
+		local cam = workspace.CurrentCamera
+		acc += dt
+		if cam and acc > 0.05 and (raining or storming) then
+			acc = 0
+			local at = cam.CFrame.Position
+			if raining then
+				emit(
+					"shard",
+					at + V(rnd(110), 60, rnd(110)),
+					V(-14, -90, 4),
+					1.1,
+					0.9,
+					1,
+					{ drag = 0, hold = 0.9, spin = 3 }
+				)
+			end
+			if storming then
+				local side = cam.CFrame.RightVector
+				emit(
+					"plume",
+					at - side * 70 + cam.CFrame.LookVector * (30 + math.random() * 90) + V(0, rnd(14), 0),
+					side * 130,
+					1.2,
+					1,
+					3.4,
+					{
+						drag = 0,
+					}
+				)
+			end
+		end
+		haze += ((if storming then 0.24 else 0) - haze) * math.min(1, dt)
+		local a = Lighting:FindFirstChildOfClass("Atmosphere")
+		if a then
+			a.Offset = haze
 		end
 	end)
 end
