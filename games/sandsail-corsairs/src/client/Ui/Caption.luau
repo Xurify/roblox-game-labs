@@ -47,6 +47,11 @@ function Caption.note(text: string, tone: string?, icon: string?)
 	local live: { Frame } = {}
 	for _, n in notes:GetChildren() do
 		if n:IsA("Frame") then
+			if n.Name == text then
+				-- the same line again: bump the note that is already up instead of stacking a copy
+				Motion.pop(n)
+				return
+			end
 			table.insert(live, n)
 		end
 	end
@@ -59,7 +64,7 @@ function Caption.note(text: string, tone: string?, icon: string?)
 	local size = 21
 	local w = math.min(420, Theme.width(text, size) + (if icon then 74 else 48))
 	local lines = if w >= 420 then 2 else 1
-	local hold = Theme.frame(notes, { Size = UDim2.fromOffset(w, 22 + lines * 24), LayoutOrder = order })
+	local hold = Theme.frame(notes, { Size = UDim2.fromOffset(w, 22 + lines * 24), LayoutOrder = order, Name = text })
 	local p = Theme.panel(hold, "thin", C.cream, {
 		Size = UDim2.fromScale(1, 1),
 		Position = UDim2.fromOffset(460, 0),

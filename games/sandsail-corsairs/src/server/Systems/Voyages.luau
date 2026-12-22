@@ -342,7 +342,7 @@ function Voyages.enterVault(player: Player)
 	if s and s.aboard and s.aboard.voyage then
 		s.aboard.voyage.inVault[player] = true
 	end
-	Ctx.toast(player, "Entered the Buried City Vault! Defeat Guardians & loot crates!", "gold")
+	Ctx.toast(player, "The buried city. Break the guardians, take the gold", "gold")
 end
 
 function Voyages.exitVault(player: Player)
@@ -359,12 +359,12 @@ function Voyages.exitVault(player: Player)
 		player.Character:PivotTo(Ships.deckPoint(ship, 0, ship.length / 2 - 10))
 		root.AssemblyLinearVelocity = Vector3.zero
 	end
-	Ctx.toast(player, "Returned to your walker deck", "info")
+	Ctx.toast(player, "Back on deck", "info")
 end
 
 function Voyages.onGuardianKilled(player: Player, _fig: any)
 	Data.addXp(player, 18)
-	Ctx.toast(player, "Vault Guardian defeated! +18 XP", "good")
+	Ctx.toast(player, "Guardian shattered! +18 XP", "good")
 end
 
 function Voyages.takeVaultCrate(player: Player, crate: Crate)
@@ -410,7 +410,7 @@ function Voyages.takeVaultCrate(player: Player, crate: Crate)
 		end
 	end
 	Data.addXp(player, drop.xp)
-	Ctx.toast(player, string.format("Vault loot! +%d scrap, +%d cores", drop.scrap, drop.cores), "gold")
+	Ctx.toast(player, string.format("Old gold! +%d scrap, +%d cores", drop.scrap, drop.cores), "gold")
 	s.dirty = true
 end
 
@@ -540,7 +540,7 @@ function Voyages.salvageIntent(player: Player)
 	if best then
 		Voyages.collectCrate(player, voyage, best)
 	else
-		Ctx.toast(player, "No salvage crate nearby — follow the golden beam!", "info")
+		Ctx.toast(player, "Nothing in reach. Steer for a yellow kite", "info")
 	end
 end
 
@@ -606,9 +606,9 @@ function Voyages.openBeacon(voyage: Voyage)
 	voyage.beaconModel = model
 	voyage.beaconRing = ring
 	for _, p in voyage.ship.crew do
-		Ctx.toast(p, "EXTRACTION BEACON OPEN! Sail into the green ring to bank loot!", "good")
+		Ctx.toast(p, "Smoke on the horizon! That is the way home", "good")
 	end
-	Ctx.announce("Extraction beacon signal lit in " .. Ctx.Config.Sectors[voyage.sectorId].name, "info")
+	Ctx.announce("Homeward smoke rises over " .. Ctx.Config.Sectors[voyage.sectorId].name, "info")
 end
 
 -- Return a player ship & crew to its Driftport dock and settle cargo safely.
@@ -707,7 +707,7 @@ function Voyages.onRaiderSunk(voyage: Voyage, _raider: any, by: Player?)
 			Ctx.announce(string.format("%s salvaged a RARE %s %s!", owner.DisplayName, r.mutation, r.name), "gold")
 		end
 	end
-	Ctx.toast(owner, string.format("Raider sunk! +%d scrap (unbanked)", drop.scrap), "good")
+	Ctx.toast(owner, string.format("Raider down! +%d scrap", drop.scrap), "good")
 	s.dirty = true
 end
 
@@ -748,7 +748,7 @@ end
 function Voyages.onPlayerShipSunk(ship: any)
 	if ship.voyage then
 		for _, p in ship.crew do
-			Ctx.toast(p, "Hull breached! Unbanked cargo lost — your hangar & ship are safe!", "bad")
+			Ctx.toast(p, "She went down with the cargo. The walker is safe in port", "bad")
 		end
 		task.delay(1.8, function()
 			if ship.voyage then
@@ -785,7 +785,7 @@ function Voyages.launch(player: Player, sectorId: string, ignoreGate: boolean?):
 	if s.profile.charms and s.profile.charms > 0 then
 		s.profile.charms -= 1
 		charmBonus = 2
-		Ctx.toast(player, "Mirage Charm active: 2x mutation odds this voyage!", "gold")
+		Ctx.toast(player, "Mirage Charm lit: twice the odds of strange relics", "gold")
 	end
 	voyageSerial += 1
 	local rng = Ctx.Rng.new(Ctx.seed())
@@ -851,7 +851,7 @@ function Voyages.launch(player: Player, sectorId: string, ignoreGate: boolean?):
 	s.dirty = true
 	local sec = Ctx.Config.Sectors[sectorId]
 	local capText = if sec.gearCap < 50 then string.format(" (Gear Cap T%d)", sec.gearCap) else ""
-	Ctx.toast(player, string.format("Sailing into %s%s — autopilot engaged!", sec.name, capText), "good")
+	Ctx.toast(player, string.format("Bound for %s%s", sec.name, capText), "good")
 	return true, "ok"
 end
 
@@ -870,7 +870,7 @@ function Voyages.toggleAutopilot(player: Player)
 		return
 	end
 	v.autopilot = not v.autopilot
-	Ctx.toast(player, if v.autopilot then "Autopilot ON" else "Manual Helm ON (WASD / Arrows)", "info")
+	Ctx.toast(player, if v.autopilot then "The crew has the wheel" else "The wheel is yours, captain", "info")
 end
 
 function Voyages.recall(player: Player)
@@ -879,7 +879,7 @@ function Voyages.recall(player: Player)
 		return
 	end
 	Voyages.finishVoyage(v, "wrecked")
-	Ctx.toast(player, "Recalled to Driftport. Hangar is completely safe.", "info")
+	Ctx.toast(player, "Back in Driftport", "info")
 end
 
 function Voyages.forceBeacon(player: Player)
@@ -966,7 +966,7 @@ function Voyages.tick(dt: number, _clock: number)
 			)
 			spawnCrate(v, ahead, "flotsam")
 			for _, p in ship.crew do
-				Ctx.toast(p, "Flotsam spotted dead ahead!", "info")
+				Ctx.toast(p, "Flotsam dead ahead!", "info")
 			end
 		end
 
@@ -982,7 +982,7 @@ function Voyages.tick(dt: number, _clock: number)
 			for _, p in ship.crew do
 				Ctx.toast(
 					p,
-					if nextWave.scout then "Lone raider scout sighted! Press F / FIRE!" else "Raider wave approaching!",
+					if nextWave.scout then "Raider scout! Bring the guns round!" else "Raiders on the ridge!",
 					"warn"
 				)
 			end
@@ -995,7 +995,7 @@ function Voyages.tick(dt: number, _clock: number)
 				local pos = ship.deck.Position + Vector3.new(320, 0, 120)
 				Ctx.Combat.spawnCaravan(v.sectorId, pos, ship, false)
 				for _, p in ship.crew do
-					Ctx.toast(p, "Hauler Caravan sighted nearby! Big loot & Sun Cores!", "gold")
+					Ctx.toast(p, "Fat caravan on the horizon! Sun cores aboard", "gold")
 				end
 			end
 		end
@@ -1014,7 +1014,7 @@ function Voyages.tick(dt: number, _clock: number)
 					local surge = Ctx.Config.Sectors[v.sectorId].surge or 2
 					Voyages.spawnWaveNow(v, surge, false)
 					for _, p in ship.crew do
-						Ctx.toast(p, "HOLD THE BEACON! Raiders surging in!", "bad")
+						Ctx.toast(p, "They saw the smoke too! Hold them off!", "bad")
 					end
 				end
 				v.beaconCountdown -= dt

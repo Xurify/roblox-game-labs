@@ -35,7 +35,7 @@ Ships.onHelm = function(player: Player, ship: any)
 	if s then
 		s.helm = ship
 		s.aboard = ship
-		Ctx.toast(player, "At the helm! WASD / Arrows to steer, H for autopilot", "info")
+		Ctx.toast(player, "The wheel is yours, captain", "info")
 	end
 end
 

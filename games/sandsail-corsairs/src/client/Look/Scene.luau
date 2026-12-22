@@ -7,6 +7,7 @@ local Corsairs = require(script.Parent.Corsairs)
 local Desert = require(script.Parent.Desert)
 local Life = require(script.Parent.Life)
 local Port = require(script.Parent.Port)
+local Salvage = require(script.Parent.Salvage)
 local SkyDecor = require(script.Parent.SkyDecor)
 local Statue = require(script.Parent.Statue)
 local Walkers = require(script.Parent.Walkers)
@@ -29,6 +30,9 @@ function Scene.start(extra: { [string]: () -> MeshPart? }): { [string]: MeshPart
 	for name, job in Corsairs.jobs() do
 		jobs[name] = job
 	end
+	for name, job in Salvage.jobs() do
+		jobs[name] = job
+	end
 	for name, job in extra do
 		jobs[name] = job
 	end
@@ -44,6 +48,7 @@ function Scene.start(extra: { [string]: () -> MeshPart? }): { [string]: MeshPart
 	Walkers.start(t)
 	Life.start(t)
 	Corsairs.start(t)
+	Salvage.start(t)
 	print(string.format("[Scene] ready in %.1fs", os.clock() - clock))
 	Scene.ready = true
 	local acc = 0

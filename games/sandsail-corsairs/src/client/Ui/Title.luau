@@ -113,7 +113,9 @@ local function cover(parent: ScreenGui): (Frame, () -> ())
 				local k = s - math.floor(s / 6.283) * 6.283
 				local top = w.y - w.a * (math.sin(k) + 0.35 * math.sin(k * 2 + 0.8)) + math.noise(x * 0.02, w.p) * 6
 				if y > top then
-					local slope = math.cos(k) + 0.7 * math.cos(k * 2 + 0.8)
+					-- the shadow leans away from the sun as it falls down the face
+					local lean = k + (y - top) * 0.016
+					local slope = math.cos(lean) + 0.7 * math.cos(lean * 2 + 0.8)
 					local edge = top + 18 + 60 * math.clamp(-slope, 0, 1)
 					local c = if slope < 0 and y < edge + 40 then w.dark else w.lit
 					r, g, b = c.R, c.G, c.B

@@ -73,11 +73,11 @@ function Market.onJoin(player: Player)
 	if fresh then
 		local bonus = 60 + math.min(7, streak) * 20
 		s.profile.scrap += bonus
-		Ctx.toast(player, string.format("Daily streak day %d! +%d scrap", streak, bonus), "gold")
+		Ctx.toast(player, string.format("Day %d ashore: +%d scrap", streak, bonus), "gold")
 	end
 	local claimed = Ctx.Trading.claimProceeds(market, tostring(player.UserId), s.profile)
 	if claimed > 0 then
-		Ctx.toast(player, string.format("Trading Post sold your relics: +%d scrap!", claimed), "gold")
+		Ctx.toast(player, string.format("Your relics sold! +%d scrap", claimed), "gold")
 	end
 	s.dirty = true
 end
@@ -93,7 +93,7 @@ function Market.upgrade(player: Player, moduleId: string)
 		if Ctx.Voyages then
 			Ctx.Voyages.refreshShip(player, nil, true)
 		end
-		Ctx.toast(player, "Upgraded " .. (Ctx.Config.ModuleNames[moduleId] or moduleId) .. "!", "good")
+		Ctx.toast(player, (Ctx.Config.ModuleNames[moduleId] or moduleId) .. " upgraded!", "good")
 	else
 		Ctx.toast(player, msg, "warn")
 	end
@@ -111,7 +111,7 @@ function Market.buyMerchant(player: Player, offerId: string)
 		s.profile.merchant = { window = win, bought = {} }
 	end
 	if s.profile.merchant.bought[offerId] then
-		Ctx.toast(player, "Already purchased this rotation", "info")
+		Ctx.toast(player, "You bought that one already", "info")
 		return
 	end
 	local stock = Ctx.Merchant.stock(Ctx.Config, Ctx.Rng, win)
@@ -123,7 +123,7 @@ function Market.buyMerchant(player: Player, offerId: string)
 		end
 	end
 	if not offer then
-		Ctx.toast(player, "Offer rotated out", "warn")
+		Ctx.toast(player, "That one just left with the caravan", "warn")
 		return
 	end
 	if s.profile.scrap < offer.price then
@@ -218,7 +218,7 @@ function Market.startRefine(player: Player)
 		return
 	end
 	local ok, msg = Ctx.Hangar.startRefine(Ctx.Config, s.profile, Ctx.now())
-	Ctx.toast(player, if ok then "Refinery furnace lit! Ready in 8h." else msg, if ok then "good" else "warn")
+	Ctx.toast(player, if ok then "Furnace lit. Come back in 8 hours" else msg, if ok then "good" else "warn")
 	s.dirty = true
 end
 
@@ -255,7 +255,7 @@ function Market.shopBuy(player: Player, productId: string)
 		return
 	end
 	if not Ctx.IsStudio then
-		Ctx.toast(player, "Store purchases are disabled in this prototype build", "info")
+		Ctx.toast(player, "The gold shop is shut in this build", "info")
 		return
 	end
 	for _, item in Ctx.Config.Shop do
@@ -274,7 +274,7 @@ function Market.shopBuy(player: Player, productId: string)
 			elseif item.kind == "emote" then
 				s.profile.emotes[item.id] = true
 			end
-			Ctx.toast(player, "[Studio stub] Granted " .. item.name, "gold")
+			Ctx.toast(player, "Studio gift: " .. item.name, "gold")
 			s.dirty = true
 			return
 		end
@@ -290,7 +290,7 @@ function Market.joinCrew(player: Player, targetName: string)
 		if other ~= player and other.DisplayName == targetName and os_.aboard then
 			local ship = os_.aboard
 			if #ship.crew >= 4 then
-				Ctx.toast(player, "That crew is full (4/4)", "warn")
+				Ctx.toast(player, "That crew is full", "warn")
 				return
 			end
 			if s.aboard and s.aboard ~= ship then
@@ -305,7 +305,7 @@ function Market.joinCrew(player: Player, targetName: string)
 			if player.Character and Ctx.root(player) then
 				player.Character:PivotTo(ship.deck.CFrame * CFrame.new(0, 4, 10))
 			end
-			Ctx.toast(player, string.format("Joined %s's crew (+20%% haul bonus)!", other.DisplayName), "good")
+			Ctx.toast(player, string.format("Aboard with %s! +20%% haul", other.DisplayName), "good")
 			s.dirty = true
 			return
 		end

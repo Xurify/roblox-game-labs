@@ -17,19 +17,19 @@ function Tester.handle(player: Player, action: string, payload: any)
 	if action == "skipTime" then
 		local secs = if typeof(payload) == "number" then payload else 3600
 		Ctx.timeOffset += secs
-		Ctx.toast(player, string.format("[Tester] Skipped forward %.1f hours", secs / 3600), "gold")
+		Ctx.toast(player, string.format("Test: Skipped forward %.1f hours", secs / 3600), "gold")
 	elseif action == "grantScrap" then
 		s.profile.scrap += 1000
-		Ctx.toast(player, "[Tester] +1,000 scrap", "gold")
+		Ctx.toast(player, "Test: +1,000 scrap", "gold")
 	elseif action == "grantCores" then
 		s.profile.cores += 20
-		Ctx.toast(player, "[Tester] +20 Sun Cores", "gold")
+		Ctx.toast(player, "Test: +20 Sun Cores", "gold")
 	elseif action == "grantGlass" then
 		s.profile.rawGlass += 10
-		Ctx.toast(player, "[Tester] +10 Raw Glass", "gold")
+		Ctx.toast(player, "Test: +10 Raw Glass", "gold")
 	elseif action == "grantCharm" then
 		s.profile.charms = (s.profile.charms or 0) + 1
-		Ctx.toast(player, "[Tester] +1 Mirage Charm", "gold")
+		Ctx.toast(player, "Test: +1 Mirage Charm", "gold")
 	elseif action == "rollMutation" then
 		local rng = Ctx.Rng.new(Ctx.seed())
 		s.profile.pity.sinceMutation = Ctx.Config.Loot.MutationPity
@@ -46,7 +46,7 @@ function Tester.handle(player: Player, action: string, payload: any)
 		if Ctx.Voyages then
 			Ctx.Voyages.refreshShip(player, nil, true)
 		end
-		Ctx.toast(player, "[Tester] All modules set to Tier 15", "gold")
+		Ctx.toast(player, "Test: All modules set to Tier 15", "gold")
 	elseif action == "eventCaravan" then
 		local v = Ctx.Voyages and Ctx.Voyages.activeFor(player)
 		Ctx.Events.triggerCaravan(v and v.sectorId or "shallows", v and v.ship or nil)
@@ -62,9 +62,9 @@ function Tester.handle(player: Player, action: string, payload: any)
 		local v = Ctx.Voyages and Ctx.Voyages.activeFor(player)
 		if v then
 			Ctx.Voyages.spawnWaveNow(v, 1, false)
-			Ctx.toast(player, "[Tester] Spawned raider skiff", "warn")
+			Ctx.toast(player, "Test: Spawned raider skiff", "warn")
 		else
-			Ctx.toast(player, "[Tester] Launch a voyage first", "info")
+			Ctx.toast(player, "Test: Launch a voyage first", "info")
 		end
 	elseif action == "clearRaiders" then
 		for _, ship in Ships.all() do
@@ -72,29 +72,29 @@ function Tester.handle(player: Player, action: string, payload: any)
 				Ships.remove(ship)
 			end
 		end
-		Ctx.toast(player, "[Tester] Cleared all raiders", "good")
+		Ctx.toast(player, "Test: Cleared all raiders", "good")
 	elseif action == "addBot" then
 		local ship = s.aboard
 		if ship then
 			Ships.fillCrew(ship, math.min(4, #ship.bots + 1))
-			Ctx.toast(player, "[Tester] Bot crew: " .. tostring(#ship.bots), "info")
+			Ctx.toast(player, "Test: Bot crew: " .. tostring(#ship.bots), "info")
 		end
 	elseif action == "removeBot" then
 		local ship = s.aboard
 		if ship then
 			Ships.fillCrew(ship, math.max(0, #ship.bots - 1))
-			Ctx.toast(player, "[Tester] Bot crew: " .. tostring(#ship.bots), "info")
+			Ctx.toast(player, "Test: Bot crew: " .. tostring(#ship.bots), "info")
 		end
 	elseif action == "seedMarket" then
 		Ctx.Market.seedBots()
-		Ctx.toast(player, "[Tester] Trading Post seeded with bot listings", "info")
+		Ctx.toast(player, "Test: Trading Post seeded with bot listings", "info")
 	elseif action == "stageRookie" then
 		local p = Ctx.Hangar.new(Ctx.Config, Ctx.now())
 		Data.replace(player, p)
 		if Ctx.Voyages then
 			Ctx.Voyages.refreshShip(player, nil, true)
 		end
-		Ctx.toast(player, "[Tester] Reset to Rookie (Day 1, Tier 1)", "info")
+		Ctx.toast(player, "Test: Reset to Rookie (Day 1, Tier 1)", "info")
 	elseif action == "stageMid" then
 		local p = Ctx.Hangar.new(Ctx.Config, Ctx.now() - 2 * 86400)
 		p.scrap = 1800
@@ -108,7 +108,7 @@ function Tester.handle(player: Player, action: string, payload: any)
 		if Ctx.Voyages then
 			Ctx.Voyages.refreshShip(player, nil, true)
 		end
-		Ctx.toast(player, "[Tester] Jumped to Mid (Day 3, R4 Glassreach)", "gold")
+		Ctx.toast(player, "Test: Jumped to Mid (Day 3, R4 Glassreach)", "gold")
 	elseif action == "stageEndgame" then
 		local p = Ctx.Hangar.new(Ctx.Config, Ctx.now() - 5 * 86400)
 		p.scrap = 12000
@@ -122,12 +122,12 @@ function Tester.handle(player: Player, action: string, payload: any)
 		if Ctx.Voyages then
 			Ctx.Voyages.refreshShip(player, nil, true)
 		end
-		Ctx.toast(player, "[Tester] Jumped to Endgame (Day 6, R7 Deep Ergs)", "gold")
+		Ctx.toast(player, "Test: Jumped to Endgame (Day 6, R7 Deep Ergs)", "gold")
 	elseif action == "completeBounty" then
 		local week = Ctx.Clock.state(Ctx.Config, Ctx.now()).week
 		local b = Ctx.Season.bounty(Ctx.Config, week)
 		local r = Ctx.Season.progress(Ctx.Config, s.profile, week, b.id, b.goal)
-		Ctx.toast(player, if r then "[Tester] Bounty complete! Unlocked " .. r else "[Tester] Already claimed", "gold")
+		Ctx.toast(player, if r then "Test: Bounty complete! Unlocked " .. r else "Test: Already claimed", "gold")
 	elseif action == "enterVault" then
 		if Ctx.Voyages then
 			Ctx.Voyages.enterVault(player)
@@ -137,14 +137,14 @@ function Tester.handle(player: Player, action: string, payload: any)
 		if v then
 			Ctx.Voyages.finishVoyage(v, "extracted")
 		else
-			Ctx.toast(player, "[Tester] Launch a voyage first", "info")
+			Ctx.toast(player, "Test: Launch a voyage first", "info")
 		end
 	elseif action == "forceWreck" then
 		local v = Ctx.Voyages and Ctx.Voyages.activeFor(player)
 		if v then
 			Ctx.Voyages.finishVoyage(v, "wrecked")
 		else
-			Ctx.toast(player, "[Tester] Launch a voyage first", "info")
+			Ctx.toast(player, "Test: Launch a voyage first", "info")
 		end
 	elseif action == "launchSector" then
 		local sec = if typeof(payload) == "string" then payload else "shallows"
@@ -157,7 +157,7 @@ function Tester.handle(player: Player, action: string, payload: any)
 	elseif action == "healHull" then
 		if s.aboard then
 			Ships.repair(s.aboard, s.aboard.maxHull)
-			Ctx.toast(player, "[Tester] Hull repaired to 100%", "good")
+			Ctx.toast(player, "Test: Hull repaired to 100%", "good")
 		end
 	elseif action == "rejoin" then
 		Data.save(player)
@@ -167,7 +167,7 @@ function Tester.handle(player: Player, action: string, payload: any)
 		if Ctx.Voyages then
 			Ctx.Voyages.refreshShip(player, nil, true)
 		end
-		Ctx.toast(player, "[Tester] Simulated leave & rejoin: profile restored!", "good")
+		Ctx.toast(player, "Test: Simulated leave & rejoin: profile restored!", "good")
 	end
 	s.dirty = true
 	Ctx.Market.push(player)

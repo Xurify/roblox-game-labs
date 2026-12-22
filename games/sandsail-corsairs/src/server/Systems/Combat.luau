@@ -263,14 +263,14 @@ function Combat.boardIntent(player: Player, kind: string)
 	end
 	local ship = s.aboard
 	if not ship or not ship.voyage or ship.sinking then
-		Ctx.toast(player, "Launch a voyage first", "info")
+		Ctx.toast(player, "Not in port, captain. Set sail first", "info")
 		return
 	end
 	local isBreach = kind == "breach"
 	if isBreach then
 		local lvl = Data.level(s)
 		if lvl < Ctx.Config.Renown.BreachLevel then
-			Ctx.toast(player, string.format("Breach Pod unlocks at Renown %d", Ctx.Config.Renown.BreachLevel), "warn")
+			Ctx.toast(player, string.format("Breach pods open at Renown %d", Ctx.Config.Renown.BreachLevel), "warn")
 			return
 		end
 	end
@@ -278,13 +278,17 @@ function Combat.boardIntent(player: Player, kind: string)
 	local cd = if isBreach then Ctx.Config.ShipStats.breachCooldown else Ctx.Config.ShipStats.harpoonCooldown
 	local last = s.cooldowns[cdKey] or -100
 	if combatClock - last < cd then
-		Ctx.toast(player, string.format("Reloading %s (%.0fs)", cdKey, cd - (combatClock - last)), "info")
+		Ctx.toast(
+			player,
+			string.format("Still winding the %s: %.0fs", if isBreach then "pod" else "winch", cd - (combatClock - last)),
+			"info"
+		)
 		return
 	end
 	local range = ship.stats.harpoonRange * (if isBreach then Ctx.Config.ShipStats.breachRangeMul else 1)
 	local target = Combat.pickTarget(ship, range + 20, nil)
 	if not target then
-		Ctx.toast(player, "Move closer to an enemy ship to board", "warn")
+		Ctx.toast(player, "Too far to swing. Get alongside!", "warn")
 		return
 	end
 	s.cooldowns[cdKey] = combatClock
@@ -315,7 +319,7 @@ function Combat.boardIntent(player: Player, kind: string)
 			end
 		end
 	end)
-	Ctx.toast(player, if isBreach then "BREACH POD AWAY!" else "GRAPPLE LAUNCHED!", "good")
+	Ctx.toast(player, if isBreach then "Breach pod away!" else "Hooked! Over you go!", "good")
 end
 
 -- Telegraph & spawn raider boarders onto a player's deck.
@@ -332,7 +336,7 @@ local function launchBoarders(raider: any, target: any)
 		duration = 1.5,
 	})
 	for _, p in target.crew do
-		Ctx.toast(p, "BOARDERS INCOMING! Press Q / STRIKE to defend!", "bad")
+		Ctx.toast(p, "Boarders on deck! Cut them down!", "bad")
 	end
 	task.delay(1.5, function()
 		if not target.alive or target.sinking or not raider.alive then
@@ -358,7 +362,7 @@ local function launchBoarders(raider: any, target: any)
 			fig.onDeath = function(_f: Figures.Figure, by: Player?)
 				if by and target.voyage then
 					Data.addXp(by, 8)
-					Ctx.toast(by, "Boarder repelled! +8 XP", "good")
+					Ctx.toast(by, "Over the side with him! +8 XP", "good")
 				end
 			end
 		end
