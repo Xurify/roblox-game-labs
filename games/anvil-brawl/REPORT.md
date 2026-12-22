@@ -40,7 +40,10 @@ Played by a driver with real key presses in Studio, 1600x900, times from pressin
 - Dummies done at 8.6 s, hammer forged at 14.5 s.
 - Death to plaque 0.97 s, plaque to standing in the pit with a foe in sight 1.05 s.
 - Wave, scrap kept, scrap lost, next pay, bell height and duel score on the plaques matched what the server sent.
-<!--RUNS-->
+- A slower run on a busy machine: dummies 12.5 s, forged 19.0 s, 0 errors. Bot allies kept an idle player alive for 45 s in the pit, so the death above was triggered from the Tester Panel.
+- With the wave plaque up, B opens the forge and M opens the menu; the plaque closes and the HUD returns afterwards. 0 errors, 61 fps in the hub.
+- Two clients: the server and the first client started with 0 errors, but the second client had not finished joining after 40 s on the overloaded machine. Two-player play is unproven.
+- Not run: the phone layout this session, and a duel since the rookie rival's damage was capped.
 
 ## 5. Scores
 - First-minute clarity **8**: weapon in hand by 14.5 s, no text wall.
