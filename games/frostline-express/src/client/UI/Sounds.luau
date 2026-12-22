@@ -610,6 +610,13 @@ function Sounds.start()
 		scale = Sfx.Scales.minor,
 		root = -5,
 		track = "main",
+		-- scene 3 is the dread: the hot layer replaces the waltz instead of joining it
+		blend = function(level: number): (number, number)
+			if level >= 3 then
+				return 0, 1
+			end
+			return 1, 0
+		end,
 		voices = {
 			{
 				steps = "0...........5...........3...........4...........",
