@@ -599,7 +599,7 @@ local function buildWreck(voyage: Voyage)
 	local hulk = Build.part({
 		Name = "OwnWreck",
 		Size = Vector3.new(14, 8, 30),
-		CFrame = CFrame.new(crate.pos + Vector3.new(0, 2, 0)) * CFrame.Angles(0, voyage.plan.heading + 1.1, 0),
+		CFrame = CFrame.new(crate.pos + Vector3.new(20, 2, 12)) * CFrame.Angles(0, voyage.plan.heading + 1.1, 0),
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(92, 68, 48),
 		Parent = voyage.folder,

@@ -7,6 +7,7 @@ local Sfx = require(Client.Kit.Sfx)
 local Stage = require(Client.Kit.Stage)
 local Theme = require(Client.Theme)
 local Corsairs = require(Client.Look.Corsairs)
+local Inkship = require(script.Parent.Inkship)
 local Page = require(script.Parent.Page)
 local PortHud = require(script.Parent.PortHud)
 local C = Theme.C
@@ -104,16 +105,63 @@ function Haul.level(data: any)
 	end)
 end
 
+-- The last beat of the hold: the whole page goes saffron before anything is counted.
+function Haul.home()
+	local f = Theme.frame(canvas, {
+		Name = "HomePage",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1.3, 1.3),
+		BackgroundColor3 = C.saffron,
+		BackgroundTransparency = 0,
+		ClipsDescendants = true,
+		ZIndex = 70,
+	})
+	Page.sunburst(f, C.sun, 1900, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		ZIndex = 71,
+	})
+	Theme.tone(f, C.coral, 0.75, { Size = UDim2.fromScale(1, 1), ZIndex = 72 })
+	local word = Theme.letter(f, "HOME!", 300, C.cream, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 0.6),
+		Rotation = -6,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 73,
+	}, 18, 16)
+	Motion.enter(word, 2.4, 5, 0.5)
+	Motion.shake(0.7)
+	Sfx.play("home")
+	task.delay(1.35, function()
+		Motion.tween(
+			f,
+			0.35,
+			{ Position = UDim2.fromScale(0.5, -1), Rotation = -4 },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		task.wait(0.4)
+		f:Destroy()
+	end)
+end
+
 function Haul.show(data: any)
 	if Haul.open then
 		return
 	end
 	Haul.open = true
 	local won = data.outcome == "extracted"
+	local turned = data.outcome == "turned"
+	local lost = not won and not turned
+	local res = data.result or {}
+	local value = tonumber(data.value) or tonumber(res.value) or 0
+	local lying = tonumber(data.lying) or 0
 	local live = true
 	local dim = Theme.frame(canvas, {
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = if won then C.skyDeep else C.plumDeep,
+		BackgroundColor3 = if lost then C.plumDeep else C.skyDeep,
 		BackgroundTransparency = 1,
 		Active = true,
 		ZIndex = 20,
@@ -127,148 +175,244 @@ function Haul.show(data: any)
 		Size = UDim2.fromOffset(1080, 640),
 		ZIndex = 21,
 	})
-	-- left: the captain in front of a sunburst
-	local pic, holder = Page.picture(page, if won then C.saffron else C.plum, {
+
+	-- 1. the truth, drawn: how it ended
+	local pic, holder = Page.picture(page, if lost then C.plum elseif won then C.saffron else C.sky, {
 		Position = UDim2.fromOffset(34, 34),
 		Size = UDim2.fromOffset(410, 566),
 		ZIndex = 22,
 	})
-	Page.sunburst(pic, if won then C.sun else C.plumDeep, 560, {
+	Page.sunburst(pic, if lost then C.plumDeep elseif won then C.sun else C.skyDeep, 560, {
 		Position = UDim2.fromScale(0.46, 0.45),
 		Size = UDim2.fromOffset(440, 560),
 	})
-	local m = Corsairs.portrait("captain")
-	if m then
-		local s = Stage.show(holder, m, { yaw = 200, pitch = 4, zoom = 1.02, spin = 0 })
-		m:Destroy()
-		local _ = s
-	end
-	local haul = data.banked or {}
-	local empty = (haul.scrap or 0) + (haul.cores or 0) + (haul.rawGlass or 0) <= 0
-	local title = if not won then "SHIPWRECKED!" elseif empty then "HOME, HOLD EMPTY" else "HOME WITH THE HAUL!"
-	Theme.letter(page, title, if won then 58 else 74, if won then C.coral else C.plum, {
-		Position = UDim2.fromOffset(470, 34),
-		Size = UDim2.fromOffset(580, 84),
-		Rotation = -2,
-		ZIndex = 24,
-	}, 7, 5)
-	local b = haul
-	local rows = {
-		{ "scrap", "Scrap", b.scrap or 0 },
-		{ "core", "Cores", b.cores or 0 },
-		{ "glass", "Raw glass", b.rawGlass or 0 },
-		{ "relic", "Relics", if typeof(b.relics) == "table" then #b.relics else tonumber(b.relics) or 0 },
-	}
-	for i, r in rows do
-		local row = Theme.panel(page, "thin", if i % 2 == 1 then C.paper else C.white, {
-			Position = UDim2.fromOffset(470 + ((i - 1) % 2) * 288, 138 + math.floor((i - 1) / 2) * 112),
-			Size = UDim2.fromOffset(276, 100),
-			ZIndex = 22,
+	local truth: string
+	if lost then
+		local side = if string.find(tostring(data.truth or ""), "left") then -1 else 1
+		Theme.panel(pic, "block", C.dune, {
+			Position = UDim2.fromOffset(-30, 392),
+			Size = UDim2.fromOffset(480, 260),
+			Rotation = -3,
+			ZIndex = 24,
 		})
-		local ic = Theme.icon(row, r[1] :: string, 62, {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 16, 0.5, 0),
-			ZIndex = 23,
+		local ship = Inkship.new(pic, 1.12, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset(196, 486),
+			ZIndex = 25,
 		})
-		local num = Theme.text(row, "0", 42, C.ink, {
-			FontFace = Theme.Display,
-			Position = UDim2.fromOffset(92, 14),
-			Size = UDim2.fromOffset(170, 44),
-			ZIndex = 23,
-		})
-		Theme.text(row, r[2] :: string, 20, C.plum, {
-			Position = UDim2.fromOffset(92, 58),
-			Size = UDim2.fromOffset(170, 24),
-			ZIndex = 23,
-		})
-		Motion.scaleOf(row).Scale = 0
-		task.delay(0.35 + i * 0.18, function()
-			if not live then
-				return
+		ship.fold(side)
+		task.spawn(function()
+			-- smoke off the deck
+			local puffs: { Frame } = {}
+			for i = 1, 7 do
+				local p = Theme.frame(pic, {
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					BackgroundTransparency = 0,
+					BackgroundColor3 = if i % 2 == 0 then C.plumDeep else C.ink,
+					ZIndex = 24,
+				})
+				local r = Instance.new("UICorner")
+				r.CornerRadius = UDim.new(1, 0)
+				r.Parent = p
+				puffs[i] = p
 			end
-			Motion.enter(row, 0.4, 4.5, 0.55)
-			Sfx.play("ui_stamp", { pitch = 0.9 + i * 0.08, vol = 0.5 })
-			local v = r[3] :: number
-			if v <= 0 then
-				-- nothing of this kind aboard: leave the box faint
-				ic.ImageTransparency = 0.65
-				num.Text = "none"
-				num.TextTransparency = 0.45
-				num.TextSize = 28
-			end
-			if v > 0 then
-				Motion.count(num, 0, v, 0.8, Theme.number)
-				if i < 4 then
-					task.delay(0.5, function()
-						if live then
-							fly(
-								ic.AbsolutePosition + ic.AbsoluteSize / 2,
-								r[1] :: string,
-								math.clamp(math.ceil(v / 20), 2, 8)
-							)
-						end
-					end)
+			while live and pic.Parent do
+				for i, p in puffs do
+					local u = (os.clock() * 0.16 + i / 7) % 1
+					local d = 16 + u * 74
+					p.Size = UDim2.fromOffset(d, d)
+					p.Position = UDim2.fromOffset(250 + u * 90 + math.sin(u * 9 + i) * 8, 330 - u * 380)
+					p.BackgroundTransparency = math.clamp((u - 0.6) * 2.5, 0, 1)
 				end
+				task.wait()
 			end
 		end)
+		truth = tostring(data.truth or "The desert took the legs.")
+	else
+		local m = Corsairs.portrait("captain")
+		if m then
+			Stage.show(holder, m, { yaw = 200, pitch = 4, zoom = 1.02, spin = 0 })
+			m:Destroy()
+		end
+		local mins = math.max(1, math.floor((tonumber(data.seconds) or 0) / 60 + 0.5))
+		truth = if turned
+			then string.format("Turned back after %d min with half the hold", mins)
+			elseif data.reclaimed then string.format("Home after %d min, last voyage's cargo and all", mins)
+			else string.format("Home after %d min, every crate still aboard", mins)
 	end
-	local bonus = tonumber(data.bonusFrac) or 0
-	task.delay(1.4, function()
+	local slip = Theme.panel(pic, "card1", C.cream, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.new(1, -28, 0, 96),
+		Rotation = 1,
+		ZIndex = 40,
+	})
+	Theme.text(slip, truth, 24, C.ink, {
+		Name = "Truth",
+		Position = UDim2.fromOffset(16, 6),
+		Size = UDim2.new(1, -34, 1, -16),
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 41,
+	})
+	Motion.scaleOf(slip).Scale = 0
+	task.delay(0.35, function()
+		if live then
+			Motion.enter(slip, 0.4, 4, 0.55)
+			Sfx.play("ui_stamp", { vol = 0.6 })
+		end
+	end)
+
+	Theme.letter(
+		page,
+		if lost then "SHIPWRECKED!" elseif turned then "TURNED BACK" else "HOME WITH THE HAUL!",
+		if won then 54 else 70,
+		if lost then C.plum elseif won then C.coral else C.sky,
+		{ Position = UDim2.fromOffset(470, 30), Size = UDim2.fromOffset(580, 78), Rotation = -2, ZIndex = 24 },
+		6,
+		5
+	)
+
+	-- 2. one number
+	local big = if lost and lying > 0 then lying else value
+	Theme.text(
+		page,
+		if lost and lying > 0 then "STILL IN YOUR WRECK" elseif lost then "BROUGHT HOME" else "THIS HAUL",
+		24,
+		C.plum,
+		{ Position = UDim2.fromOffset(476, 118), Size = UDim2.fromOffset(400, 28), ZIndex = 23 }
+	)
+	local number = Theme.letter(page, "0", 128, if lost then C.coral else C.saffron, {
+		Name = "HaulNumber",
+		Position = UDim2.fromOffset(474, 140),
+		Size = UDim2.fromOffset(560, 134),
+		ZIndex = 23,
+	}, 9, 8)
+	task.delay(0.6, function()
 		if not live then
 			return
 		end
-		if won and bonus > 0 then
-			Page.stamp(page, string.format("CREW +%d%%", math.floor(bonus * 100 + 0.5)), C.leaf, {
-				Position = UDim2.fromOffset(280, 500),
-				Rotation = -9,
+		Sfx.play("count")
+		Motion.count(number, 0, big, 0.9, Theme.number)
+		task.wait(0.95)
+		if not live then
+			return
+		end
+		Motion.pop(number, 2)
+		Sfx.play("ui_stamp")
+		if won and res.isBest then
+			Page.stamp(page, "BEST HAUL!", C.leaf, {
+				Position = UDim2.fromOffset(806, 160),
+				Rotation = 8,
 				ZIndex = 30,
 			}, true)
-		elseif not won then
-			Page.stamp(page, "HALF THE HOLD LOST", C.coral, {
-				Position = UDim2.fromOffset(190, 500),
-				Rotation = -7,
+		elseif turned then
+			Page.stamp(page, "HALF LEFT BEHIND", C.coral, {
+				Position = UDim2.fromOffset(740, 168),
+				Rotation = 6,
+				ZIndex = 30,
+			}, true)
+		elseif lost and value <= 0 then
+			Page.stamp(page, "HOLD LOST", C.plum, {
+				Position = UDim2.fromOffset(826, 168),
+				Rotation = 7,
 				ZIndex = 30,
 			}, true)
 		end
 	end)
-	-- renown
-	local rn = data.renown or {}
-	Theme.text(page, string.format("Renown %d", tonumber(rn.level) or 1), 28, C.ink, {
-		FontFace = Theme.Display,
-		Position = UDim2.fromOffset(474, 376),
-		Size = UDim2.fromOffset(280, 32),
+	-- the next mark is always above you
+	local mark = tonumber(res.mark) or 100
+	local bestNow = tonumber(res.best) or 0
+	local line = if res.first or lost
+		then nil
+		elseif res.isBest then string.format(
+			"Next mark %s: %s to go",
+			Theme.number(mark),
+			Theme.number(mark - bestNow)
+		)
+		else string.format("Your best is %s: %s short", Theme.number(bestNow), Theme.number(bestNow - value))
+	if lost and not res.first and bestNow > 0 then
+		line = "Your best haul is still " .. Theme.number(bestNow)
+	end
+	if data.rival and lost and not res.first then
+		local r = data.rival
+		line = string.format("%s %d, you %d", tostring(r.name), r.them or 0, r.you or 0)
+	end
+	Theme.text(page, line or "First voyage in the book.", 26, C.ink, {
+		Name = "HaulMark",
+		Position = UDim2.fromOffset(476, 280),
+		Size = UDim2.fromOffset(560, 32),
 		ZIndex = 23,
 	})
-	Theme.text(page, string.format("+%d XP", tonumber(data.xp) or 0), 24, C.skyDeep, {
-		Position = UDim2.fromOffset(760, 378),
-		Size = UDim2.fromOffset(270, 30),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		ZIndex = 23,
-	})
-	local track = Theme.panel(page, "bar", C.ink, {
-		Position = UDim2.fromOffset(470, 412),
-		Size = UDim2.fromOffset(564, 42),
-		ZIndex = 22,
-	})
-	local fill = Theme.frame(track, {
-		Position = UDim2.fromOffset(9, 9),
-		Size = UDim2.new(0, 0, 1, -18),
-		BackgroundColor3 = C.sky,
-		BackgroundTransparency = 0,
-		ZIndex = 23,
-	})
-	task.delay(1.2, function()
-		Motion.tween(fill, 0.9, { Size = UDim2.new(math.clamp(tonumber(rn.progress) or 0, 0, 1), -18, 1, -18) })
-	end)
-	local nxt = rn.nextUnlock
-	local label = if typeof(nxt) == "table" then tostring(nxt.unlock or nxt.name or "") else tostring(nxt or "")
-	if label ~= "" then
-		Theme.text(page, "Next: " .. label, 20, C.plum, {
-			Position = UDim2.fromOffset(474, 458),
-			Size = UDim2.fromOffset(560, 28),
+	if not lost and not res.first then
+		local goal = if res.isBest then mark else bestNow
+		local track = Theme.panel(page, "bar", C.ink, {
+			Position = UDim2.fromOffset(470, 316),
+			Size = UDim2.fromOffset(564, 36),
+			ZIndex = 22,
+		})
+		local fill = Theme.frame(track, {
+			Position = UDim2.fromOffset(8, 8),
+			Size = UDim2.new(0, 0, 1, -16),
+			BackgroundColor3 = C.saffron,
+			BackgroundTransparency = 0,
 			ZIndex = 23,
 		})
+		task.delay(1.5, function()
+			Motion.tween(fill, 0.8, { Size = UDim2.new(math.clamp(value / math.max(1, goal), 0, 1), -16, 1, -16) })
+		end)
 	end
+
+	-- everything else, small
+	local b = data.banked or {}
+	local rows = {
+		{ "scrap", b.scrap or 0 },
+		{ "core", b.cores or 0 },
+		{ "glass", b.rawGlass or 0 },
+		{ "relic", if typeof(b.relics) == "table" then #b.relics else tonumber(b.relics) or 0 },
+	}
+	for i, r in rows do
+		local v = r[2] :: number
+		local row = Theme.panel(page, "thin", C.paper, {
+			Position = UDim2.fromOffset(470 + (i - 1) * 143, 366),
+			Size = UDim2.fromOffset(136, 62),
+			ZIndex = 22,
+		})
+		local ic = Theme.icon(row, r[1] :: string, 38, {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 10, 0.5, -2),
+			ImageTransparency = if v > 0 then 0 else 0.6,
+			ZIndex = 23,
+		})
+		Theme.text(row, Theme.number(v), 28, if v > 0 then C.ink else C.mute, {
+			FontFace = Theme.Display,
+			Position = UDim2.fromOffset(56, 0),
+			Size = UDim2.new(1, -62, 1, -6),
+			ZIndex = 23,
+		})
+		if v > 0 and i < 4 then
+			task.delay(1.5 + i * 0.15, function()
+				if live then
+					fly(ic.AbsolutePosition + ic.AbsoluteSize / 2, r[1] :: string, math.clamp(math.ceil(v / 20), 2, 8))
+				end
+			end)
+		end
+	end
+	local rn = data.renown or {}
+	local nxt = rn.nextUnlock
+	local label = if typeof(nxt) == "table" then tostring(nxt.unlock or nxt.name or "") else tostring(nxt or "")
+	local bonus = tonumber(data.bonusFrac) or 0
+	local rt = Theme.text(
+		page,
+		string.format("Renown %d  +%d XP", tonumber(rn.level) or 1, tonumber(data.xp) or 0)
+			.. (if label ~= "" then "   Next: " .. label else "")
+			.. (if won and bonus > 0 then string.format("   Crew +%d%%", math.floor(bonus * 100 + 0.5)) else ""),
+		20,
+		C.plum,
+		{ Position = UDim2.fromOffset(474, 432), Size = UDim2.fromOffset(560, 28), ZIndex = 23 }
+	)
+	Page.fit(rt, 556, 20)
+
 	local function close()
 		if not live then
 			return
@@ -299,32 +443,68 @@ function Haul.show(data: any)
 			sail()
 		end
 	end
+
+	-- 3. the next voyage, by name
+	local n = data.next or { kind = "mark", value = mark }
+	local back = n.kind == "wreck"
+	local go = Theme.button(page, {
+		plate = "card2",
+		size = UDim2.fromOffset(390, 128),
+		color = C.coral,
+		props = { Name = "HaulSail", Position = UDim2.fromOffset(646, 474), ZIndex = 24 },
+	}, again)
+	local head = Theme.letter(
+		go,
+		if back then "SAIL BACK FOR " .. Theme.number(n.value) else "SAIL FOR " .. Theme.number(n.value),
+		42,
+		C.cream,
+		{
+			Position = UDim2.fromOffset(18, 10),
+			Size = UDim2.fromOffset(348, 58),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 25,
+		},
+		5,
+		4
+	)
+	Page.fit(head, 344, 42)
+	Theme.key(go, "F", 34, { Position = UDim2.fromOffset(22, 74), ZIndex = 25 })
+	Theme.text(
+		go,
+		if back
+			then string.format("Your wreck, %s m %s", Theme.number(n.away or 0), tostring(n.bearing or ""))
+			else "The next mark for one haul",
+		23,
+		C.ink,
+		{
+			Position = UDim2.fromOffset(66, 74),
+			Size = UDim2.fromOffset(306, 34),
+			ZIndex = 25,
+		}
+	)
 	Theme.button(page, {
-		text = "BACK TO PORT",
-		size = UDim2.fromOffset(240, 82),
+		text = "TO PORT",
+		size = UDim2.fromOffset(160, 76),
 		color = C.paper,
 		textColor = C.ink,
 		textSize = 24,
-		props = { Name = "HaulBack", Position = UDim2.fromOffset(470, 518), ZIndex = 24 },
+		props = { Name = "HaulBack", Position = UDim2.fromOffset(470, 500), ZIndex = 24 },
 	}, close)
-	Theme.button(page, {
-		text = "SAIL AGAIN",
-		size = UDim2.fromOffset(310, 92),
-		color = C.coral,
-		textColor = C.cream,
-		textSize = 34,
-		key = "F",
-		props = { Name = "HaulSail", Position = UDim2.fromOffset(726, 510), ZIndex = 24 },
-	}, again)
+	task.delay(2, function()
+		while live do
+			Motion.impulse(Motion.scaleOf(go), "Scale", 0.7, 3, 0.35)
+			task.wait(1.8)
+		end
+	end)
 	Haul.again = again
 	page.Rotation = 6
 	Motion.enter(page, 0.6, 3.6, 0.55)
 	Motion.spring(page, { Rotation = -1 }, 3, 0.45)
 	Sfx.play("ui_page")
-	if won then
-		Sfx.sting({ { 0.1, 0 }, { 0.25, 4 }, { 0.4, 7 }, { 0.6, 12 } }, 0.6, 0.3)
-	else
+	if lost then
 		Sfx.sting({ { 0.1, 3 }, { 0.35, 0 }, { 0.6, -5 } }, 0.6, 0.4)
+	else
+		Sfx.sting({ { 0.1, 0 }, { 0.25, 4 }, { 0.4, 7 }, { 0.6, 12 } }, 0.6, 0.3)
 	end
 	Haul.close = close
 end

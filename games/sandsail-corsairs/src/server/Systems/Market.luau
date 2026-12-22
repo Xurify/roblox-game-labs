@@ -343,6 +343,7 @@ local function loopOut(s: any): any
 	local r = loop.wreck
 	local out: any = {
 		captains = loop.captains,
+		known = s.profile.stats.voyages > 0,
 		next = Ctx.Wreck.next(loop, s.profile.stats.bestHaul, s.chosenSector),
 	}
 	if r then

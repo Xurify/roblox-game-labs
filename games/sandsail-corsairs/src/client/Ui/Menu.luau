@@ -169,7 +169,7 @@ function Menu.open(name: string)
 		Size = UDim2.new(1, -40, 1, -8),
 		Position = UDim2.fromOffset(if came then 88 else 30, 0),
 		ZIndex = 13,
-	}, 5, 4)
+	}, 5, 0)
 	local bag = Theme.panel(p, "card1", C.cream, {
 		Name = "Purse",
 		AnchorPoint = Vector2.new(1, 0),

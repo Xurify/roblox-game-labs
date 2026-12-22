@@ -189,11 +189,23 @@ FxRemote.OnClientEvent:Connect(function(kind: string, data: any)
 			Menu.open(data.name)
 		end
 	elseif kind == "haul" then
-		task.delay(0.6, function()
+		if data.outcome == "extracted" then
+			Haul.home()
+		end
+		task.delay(if data.outcome == "extracted" then 1.5 else 0.6, function()
 			Menu.close()
 			Haul.show(data)
 			dress()
 		end)
+	elseif kind == "rival" then
+		Caption.duel(tostring(data.name), tonumber(data.them) or 0, tonumber(data.you) or 0, data.sunk == true)
+	elseif kind == "reclaim" then
+		Caption.hush()
+		if typeof(data.pos) == "Vector3" then
+			Caption.word(data.pos + Vector3.new(0, 14, 0), "MINE AGAIN!", Theme.C.saffron, 120, 1.6)
+		end
+		Caption.note(string.format("%s of cargo back in the hold", Theme.number(data.value or 0)), "gold", "crate")
+		Sfx.play("reclaim")
 	elseif kind == "levelup" then
 		Haul.level(data)
 	else
@@ -250,6 +262,13 @@ UserInputService.InputBegan:Connect(function(io: InputObject, used: boolean)
 		return
 	end
 	if Menu.current or Haul.open then
+		return
+	end
+	if VoyageHud.offering() and (k == KC.One or k == KC.DPadLeft) then
+		VoyageHud.choose(true)
+		return
+	elseif VoyageHud.offering() and (k == KC.Two or k == KC.DPadRight) then
+		VoyageHud.choose(false)
 		return
 	end
 	if not sailing then
@@ -336,6 +355,32 @@ RunService:BindToRenderStep("Shoulder", Enum.RenderPriority.Camera.Value + 1, fu
 	cam.CFrame *= CFrame.new(shoulder, shoulder * 0.2, 0)
 end)
 
+-- What happened while you were gone: one line, once a visit, and only when the cover is off.
+local greeted = 0
+local function greet()
+	local s = latest
+	if curtain or not s or s.visit == greeted then
+		return
+	end
+	greeted = s.visit
+	if s.back then
+		Caption.news(s.back)
+	end
+	if s.today and s.loop.known then
+		Caption.note(
+			string.format(
+				"Day %d ashore: +%d scrap%s",
+				s.today.day,
+				s.today.scrap,
+				if s.today.charm then " and a Mirage Charm" else ""
+			),
+			"gold",
+			"scrap"
+		)
+	end
+end
+State.OnClientEvent:Connect(greet)
+
 -- curtain
 local function home(): CFrame
 	local char = player.Character
@@ -347,6 +392,12 @@ local function home(): CFrame
 end
 Title.run(function()
 	return Scene.ready and latest ~= nil and player.Character ~= nil
+end, function(): (string, boolean)
+	local n = latest.loop.next
+	local line = if n.kind == "wreck"
+		then string.format("Your wreck: %s of cargo, %d m %s", Theme.number(n.value), n.away, n.bearing)
+		else "Raid, haul, get home rich"
+	return line, latest.loop.known == true
 end, function(t: number): CFrame
 	local h = home()
 	local e = math.clamp(t / 3, 0, 1)
@@ -354,11 +405,22 @@ end, function(t: number): CFrame
 	local from = CFrame.lookAt((h * CFrame.new(-46, 30, 44)).Position, (h * CFrame.new(6, 22, -160)).Position)
 	local to = CFrame.lookAt((h * CFrame.new(4.2, 6.4, 13)).Position, (h * CFrame.new(4.2, 5.9, -30)).Position)
 	return from:Lerp(to, e)
+end, function(what: string)
+	if what == "sail" then
+		setSail()
+		local t0 = os.clock()
+		while not sailing and os.clock() - t0 < 2.5 do
+			task.wait()
+		end
+		curtain = false
+		dress()
+	end
 end, function()
 	curtain = false
 	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 	Motion.setFov(70, 0.2)
 	dress()
+	greet()
 end)
 
 print(string.format("[%s] client ready %s", Config.Title, Config.Build))

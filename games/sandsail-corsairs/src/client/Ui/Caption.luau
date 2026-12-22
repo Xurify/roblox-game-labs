@@ -5,7 +5,10 @@ local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
 local Sfx = require(Client.Kit.Sfx)
 local Theme = require(Client.Theme)
+local Corsairs = require(Client.Look.Corsairs)
+local Stage = require(Client.Kit.Stage)
 local Float = require(script.Parent.Float)
+local Page = require(script.Parent.Page)
 
 local Caption = {}
 local C = Theme.C
@@ -56,7 +59,8 @@ function Caption.note(text: string, tone: string?, icon: string?)
 			table.insert(live, n)
 		end
 	end
-	if #live >= 4 then
+	-- two slips at most: a third would cover the fight
+	if #live >= 2 then
 		table.sort(live, function(a: Frame, b: Frame): boolean
 			return a.LayoutOrder < b.LayoutOrder
 		end)
@@ -200,6 +204,61 @@ function Caption.guide(text: string?, keys: { string }?)
 	})
 	guideBox = box
 	Motion.spring(box, { Position = UDim2.new(0.5, 0, 1, -34) }, 3, 0.62)
+end
+
+-- The running score with a named captain: his face, his name, two numbers.
+function Caption.duel(name: string, them: number, you: number, won: boolean)
+	local old = canvas:FindFirstChild("Duel")
+	if old then
+		old:Destroy()
+	end
+	local box = Theme.panel(canvas, "card1", if won then C.saffron else C.cream, {
+		Name = "Duel",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(560, 128),
+		Position = UDim2.new(0.5, 0, 0, -150),
+		ZIndex = 21,
+	})
+	local pic, holder = Page.picture(box, if won then C.plum else C.coral, {
+		Position = UDim2.fromOffset(12, 10),
+		Size = UDim2.fromOffset(112, 100),
+		ZIndex = 22,
+	})
+	local _ = pic
+	local m = Corsairs.portrait("raider")
+	if m then
+		Stage.show(holder, m, { yaw = 196, pitch = 2, zoom = 2.1, lift = 0.3 })
+		m:Destroy()
+	end
+	Theme.text(box, if won then name .. " goes down!" else name .. " is waiting on your wreck", 23, C.ink, {
+		Position = UDim2.fromOffset(142, 10),
+		Size = UDim2.fromOffset(400, 32),
+		ZIndex = 22,
+	})
+	local short = string.gsub(name, "^Capt%. ", "")
+	local score = Theme.letter(box, string.format("%s %d : %d YOU", string.upper(short), them, you), 44, C.cream, {
+		Position = UDim2.fromOffset(142, 44),
+		Size = UDim2.fromOffset(400, 60),
+		ZIndex = 22,
+	}, 5, 4)
+	Page.fit(score, 396, 44)
+	Sfx.play(if won then "duel_won" else "duel")
+	Motion.spring(box, { Position = UDim2.new(0.5, 0, 0, 122) }, 3, 0.6)
+	task.delay(0.3, function()
+		Motion.pop(score, 2)
+	end)
+	task.delay(3.8, function()
+		Motion.stop(box)
+		Motion.tween(
+			box,
+			0.2,
+			{ Position = UDim2.new(0.5, 0, 0, -160) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		task.wait(0.24)
+		box:Destroy()
+	end)
 end
 
 local words: { [Frame]: boolean } = {}

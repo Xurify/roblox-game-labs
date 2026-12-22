@@ -244,6 +244,12 @@ function PortHud.update(state: any)
 		end
 		renownNext.TextSize = size
 	end
+	local nx = state.loop and state.loop.next
+	if nx then
+		sailSub.Text = if nx.kind == "wreck"
+			then string.format("Wreck: %s, %d m", Theme.number(nx.value), nx.away)
+			else state.sectorName or "Shallow Dunes"
+	end
 	local n = 0
 	if state.refinery then
 		for _, b in state.refinery.batches do

@@ -333,6 +333,84 @@ local function wreck(inst: Instance, keep: Dress.Keep)
 	end
 end
 
+-- Thin smoke, dark and leaning: the line on the horizon that says something burned here.
+local function smoke(at: Vector3, tall: number, color: Color3, keep: Dress.Keep)
+	local n = 18
+	local tpl: MeshPart? = templates.puff
+	local size = if tpl then tpl.Size else Vector3.one
+	local rawOff: any = if tpl then tpl:GetAttribute("Offset") else nil
+	local off: Vector3 = if typeof(rawOff) == "Vector3" then rawOff else Vector3.zero
+	local puffs: { MeshPart } = {}
+	for _ = 1, n do
+		local p = keep(put("puff", CFrame.new(at)))
+		if p then
+			p.CastShadow = false
+			p.Color = color
+			table.insert(puffs, p)
+		end
+	end
+	keep(moving(function(t)
+		for i, p in puffs do
+			local u = (i / n + t * 0.03) % 1
+			local k = (0.5 + u * 1.9) * math.min(1, u * 9) * math.clamp((1 - u) * 5, 0.02, 1)
+			local spot = at + V(u * u * 90 + math.sin(u * 11 + t * 0.6) * 3, u * tall, math.cos(u * 8 + t * 0.4) * 4)
+			p.Size = size * k
+			p.CFrame = CFrame.new(spot) * CFrame.Angles(0, i * 1.7 + t * 0.12, 0) * CFrame.new(off * k)
+		end
+	end))
+end
+
+-- Your own walker where it fell: your hull and your sail, legs folded, still smoking.
+local function ownWreck(inst: Instance, keep: Dress.Keep)
+	local base = inst :: BasePart
+	Dress.hide(base)
+	local p = base.Position
+	local _, yaw = base.CFrame:ToOrientation()
+	local side: number = if base:GetAttribute("Side") == -1 then -1 else 1
+	local sailId = tostring(base:GetAttribute("Sail") or "sail_canvas")
+	local at = CFrame.new(p.X, ground(p.X, p.Z), p.Z) * CFrame.Angles(0, yaw, 0)
+	local body = at * CFrame.new(0, 3.2, 0) * CFrame.Angles(0.1, 0, side * 0.34)
+	keep(put("hull_corsair", body))
+	keep(put("mast", body * CFrame.new(0, 0.5, -4) * CFrame.Angles(0, 0, side * 0.12)))
+	local cloth = if templates["sail_" .. sailId] then "sail_" .. sailId else "sail_sail_canvas"
+	keep(
+		put(
+			cloth,
+			body * CFrame.Angles(0, 0, side * 0.12) * CFrame.new(0, 21.4, -5.6) * CFrame.Angles(0.16, 0.12, 0),
+			0.94
+		)
+	)
+	keep(put("flag", body * CFrame.new(-side * 2.8, 25.6, -4) * CFrame.Angles(0, 0, side * 0.12), 0.9))
+	for i, z in { -11, 1, 12 } do
+		for _, s in { -1, 1 } do
+			-- the legs that were shot away lie flat; the others are still folded at the knee
+			local shot = s == side
+			local hip = at * CFrame.new(s * 9, if shot then 3 else 6, z)
+			local out = hip * CFrame.Angles(0, -s * math.pi / 2 + s * (i - 2) * 0.5, 0)
+			local lift = if shot then 0.12 else 0.95
+			keep(put("femur_corsair", out * CFrame.Angles(lift, 0, 0)))
+			local knee = out * CFrame.Angles(lift, 0, 0) * CFrame.new(0, 0, -13)
+			local pos = knee.Position
+			local dir = out.LookVector
+			local down = if shot then 0.06 else 0.62
+			local aim = CFrame.lookAt(pos, pos + dir * math.cos(down) - V(0, math.sin(down), 0))
+			keep(put("tibia_corsair", aim))
+		end
+	end
+	smoke((body * CFrame.new(0, 6, 4)).Position, 300, K.plumDeep, keep)
+end
+
+-- A signal tower: the same frame as the way home, one saffron flag up, thin smoke.
+local function signal(inst: Instance, keep: Dress.Keep)
+	local base = inst :: BasePart
+	Dress.hide(base)
+	local x, z = base.Position.X, base.Position.Z
+	local y = ground(x, z)
+	keep(put("tower", CFrame.new(x, y, z), 0.9))
+	keep(put("flag", CFrame.new(x, y + 50, z), 2.4))
+	smoke(V(x, y + 42, z), 130, K.saffron, keep)
+end
+
 -- Homeward smoke: a tower, a tall column of green puffs, and pennants round the holding ground.
 local function beacon(inst: Instance, keep: Dress.Keep)
 	local base = inst :: BasePart
@@ -393,6 +471,8 @@ function Salvage.start(t: { [string]: MeshPart })
 	Dress.on("Derelict", wreck)
 	Dress.on("Beacon", beacon)
 	Dress.on("HoldRing", ring)
+	Dress.on("OwnWreck", ownWreck)
+	Dress.on("SignalTower", signal)
 	RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
 		for fn in movers do

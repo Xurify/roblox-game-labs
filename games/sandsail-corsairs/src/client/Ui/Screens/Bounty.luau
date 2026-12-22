@@ -84,7 +84,7 @@ local Bounty: Page.Screen = {
 			Position = UDim2.fromOffset(504, 212),
 			Size = UDim2.fromOffset(788, 190),
 		})
-		Page.caption(streak, "Days on deck", 26, { Position = UDim2.fromOffset(16, -12) }, C.coral)
+		Page.caption(streak, "Days ashore", 26, { Position = UDim2.fromOffset(16, -12) }, C.coral)
 		local n = if typeof(state.streak) == "table" then state.streak.count or 1 else (state.streak or 1)
 		for i = 1, 7 do
 			local on = i <= (n - 1) % 7 + 1 and n > 0
@@ -107,7 +107,7 @@ local Bounty: Page.Screen = {
 				})
 			end
 		end
-		Theme.text(streak, "Seven in a row pays a Mirage Charm.", 20, C.plum, {
+		Theme.text(streak, "Every 7th day ashore pays a Mirage Charm.", 20, C.plum, {
 			Position = UDim2.fromOffset(28, 138),
 			Size = UDim2.fromOffset(700, 26),
 		})
@@ -116,7 +116,7 @@ local Bounty: Page.Screen = {
 		local cells = {
 			{ "walker", st.voyages or 0, "voyages" },
 			{ "beacon", st.extractions or 0, "safe returns" },
-			{ "skull", st.sunk or st.kills or 0, "walkers felled" },
+			{ "skull", st.raidersSunk or 0, "walkers felled" },
 		}
 		for i, c in cells do
 			local f = Theme.panel(body, "card2", C.paper, {
