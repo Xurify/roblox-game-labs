@@ -29,6 +29,14 @@ local function near(pos: Vector3): number
 	return if cam then (cam.CFrame.Position - pos).Magnitude else 999
 end
 
+-- Someone else's gadget across the arena is a murmur, and past 110 studs it is nothing.
+local function busywork(name: string, at: Vector3)
+	local d = near(at)
+	if d < 110 then
+		sound(name, at, { vol = 1 - 0.8 * math.clamp((d - 25) / 60, 0, 1) })
+	end
+end
+
 type Item = { part: BasePart, step: (dt: number, now: number) -> (), stop: () -> () }
 local items: { [Instance]: Item } = {}
 local loose: { (now: number, dt: number) -> boolean } = {}
@@ -116,7 +124,7 @@ local function arrow(part: BasePart): Item
 	tr.Transparency = NumberSequence.new(0.3, 1)
 	tr.LightEmission = 0.2
 	tr.Parent = part
-	sound("launch", part.Position)
+	busywork("launch", part.Position)
 	local last = part.Position
 	local stop = it.stop
 	local step = it.step
@@ -126,7 +134,7 @@ local function arrow(part: BasePart): Item
 	end
 	it.stop = function()
 		Burst.dust(last, 0.5, 4, P.Cream)
-		sound("plop", last)
+		busywork("plop", last)
 		stop()
 	end
 	return it
