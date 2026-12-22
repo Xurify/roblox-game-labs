@@ -93,10 +93,10 @@ local function pick(): Line?
 		if m.hasBow or m.sharpAxe then
 			done.make = true
 		end
-		if not done.trunk then
+		if not done.bonk then
+			return { id = "bonk", text = "Bonk the Stagehand", key = "LMB", pad = "xbox-rt", icon = "hammer-code" }
+		elseif not done.trunk then
 			return { id = "trunk", text = "Run into a prize trunk", icon = "gift-box" }
-		elseif not done.bonk then
-			return { id = "bonk", text = "Bonk somebody", key = "LMB", pad = "xbox-rt", icon = "hammer-code" }
 		elseif not done.make and (m.wood or 0) >= 3 then
 			return { id = "make", text = "Make the plunger launcher", key = "2", pad = "xbox-y", icon = "crosshairs" }
 		end
@@ -106,6 +106,72 @@ local function pick(): Line?
 		return { id = "starter", text = "Your first costume is in the gold trunk", key = "W", icon = "gift-box" }
 	end
 	return nil
+end
+
+-- A bouncing cue arrow over the thing the card is talking about.
+local arrow: BillboardGui? = nil
+local function aim(line: Line?)
+	local ch = player.Character
+	local mine = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local best: BasePart? = nil
+	if line and mine and (line.id == "trunk" or line.id == "bonk") then
+		local near = 90
+		local stage = Workspace:FindFirstChild("MatchRuntime")
+		for _, x in if stage then stage:GetDescendants() else {} do
+			local part: BasePart? = nil
+			if
+				line.id == "trunk"
+				and x.Name == "LootChest"
+				and x:IsA("BasePart")
+				and x:GetAttribute("Open") ~= true
+			then
+				part = x
+			elseif line.id == "bonk" and x:IsA("Model") and x.Name == "Stagehand" then
+				part = x:FindFirstChild("HumanoidRootPart") :: BasePart?
+			end
+			if part then
+				local d = (part.Position - mine.Position).Magnitude
+				if d < near then
+					near, best = d, part
+				end
+			end
+		end
+	end
+	if not best then
+		if arrow then
+			arrow:Destroy()
+			arrow = nil
+		end
+		return
+	end
+	if not arrow then
+		local k = Screen.scale()
+		local b = Instance.new("BillboardGui")
+		b.Name = "CueArrow"
+		b.AlwaysOnTop = true
+		b.LightInfluence = 0
+		b.Size = off(64 * k, 64 * k)
+		b.Parent = gui
+		local disc = new("Frame", b, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.8, 0.8),
+			BackgroundColor3 = P.Mustard,
+			Corner = 40,
+			Stroke = { P.ChocolateDark, 4 * k },
+		})
+		Icons.make(disc, "arrow-large-down", 34 * k, P.ChocolateDark)
+		arrow = b
+		task.spawn(function()
+			while arrow == b do
+				b.StudsOffsetWorldSpace = Vector3.new(0, 6.6 + math.abs(math.sin(os.clock() * 4)) * 1.1, 0)
+				task.wait()
+			end
+		end)
+	end
+	if arrow then
+		arrow.Adornee = best
+	end
 end
 
 function Coach.updateProfile(p: any)
@@ -206,7 +272,9 @@ function Coach.init()
 		while true do
 			task.wait(0.25)
 			gui.Enabled = Hud.clear()
-			say(pick())
+			local line = pick()
+			say(line)
+			aim(line)
 		end
 	end)
 	local _ = Workspace

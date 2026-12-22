@@ -293,8 +293,8 @@ local function resetWorldEffects()
 end
 
 -- ------------------------------------------------------------------ chests
-local function spawnChest(id: number): Chest
-	local pos = World.randomPoint(currentArena, math.max(30, zoneRadius - 12), rng, 14)
+local function spawnChest(id: number, at: Vector3?): Chest
+	local pos = if at then World.ground(at) else World.randomPoint(currentArena, math.max(30, zoneRadius - 12), rng, 14)
 	local part = Instance.new("Part")
 	part.Name = "LootChest"
 	part.Anchored = true
@@ -443,6 +443,9 @@ local function damageContestant(victim: Contestant, rawAmount: number, attacker:
 		if nowSec() < attacker.giantUntil then
 			amount *= Config.Combat.GiantDamageMult
 		end
+		if attacker.role == "stagehand" then
+			amount *= Config.Combat.StagehandBonkMult
+		end
 		victim.lastEncounter = nowSec()
 		attacker.lastEncounter = nowSec()
 		victim.lastAttackerId = attacker.id
@@ -503,6 +506,19 @@ local function performMelee(c: Contestant, dirOverride: Vector3?)
 		local d = flat.Magnitude
 		if d <= bestDist and (d < 3.2 or flat.Unit:Dot(forward) >= Config.Combat.MeleeConeDot) then
 			best, bestDist = other, d
+		end
+	end
+	if not best and c.player then
+		-- a swing at close quarters always finds somebody, whichever way the camera points
+		bestDist = weapon.range * 0.85
+		for _, other in contestants do
+			local op = if other.id ~= c.id and other.alive and other.faction ~= c.faction then cPos(other) else nil
+			if op then
+				local d = Vector3.new(op.X - origin.X, 0, op.Z - origin.Z).Magnitude
+				if d <= bestDist then
+					best, bestDist = other, d
+				end
+			end
 		end
 	end
 	Net.broadcast("swing", { model = c.model, sharp = c.sharpAxe })
@@ -920,6 +936,9 @@ end
 
 -- Humans get a mark with a view: walk round the ring until nothing blocks the way ahead or the camera behind.
 local function humanSpawnCF(slotIndex: number, total: number): CFrame
+	local step = math.pi * 2 / math.max(total, 1)
+	-- open on the big painted sun, then fan out from there
+	slotIndex = -math.pi / 2 / step + (slotIndex - 1) * 0.6 / step
 	local base = spawnRingCF(slotIndex, total)
 	for k = 0, 24 do
 		local cf = if k == 0 then base else spawnRingCF(slotIndex + (if k % 2 == 0 then k else -k) * 0.09, total)
@@ -1066,7 +1085,11 @@ function Match.start()
 
 	-- Spawn loot chests.
 	for i = 1, Config.Match.ChestCount do
-		table.insert(chests, spawnChest(i))
+		-- each newcomer finds their first trunk in plain sight, ahead and to the right
+		local rookie = rookies[i]
+		local root = if rookie then modelRoot(rookie.model) else nil
+		local at = if root then (root.CFrame * CFrame.new(11, 0, -30)).Position else nil
+		table.insert(chests, spawnChest(i, at))
 	end
 
 	phase = "live"

@@ -65,6 +65,7 @@ local Config = {
 		StagehandDamageMult = 1.0, -- the practice opponent ignores show heat: three good bonks
 		NoHumansDamageMult = 3.5, -- once every human is out, the cast wraps the episode up
 		StagehandHealth = 45,
+		StagehandBonkMult = 0.4, -- what a rookie takes from their practice opponent
 		GiantDamageMult = 1.5,
 		GiantBonusHealth = 50,
 		GiantSpeedMult = 0.85,

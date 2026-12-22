@@ -69,8 +69,94 @@ local function floorBacklot(): B
 	ribbon(b, Mesh.curve({ V3(168, 0, 20), V3(120, 0, 54), V3(62, 0, 26), V3(16, 0, 0) }, 8), 3.2, cols, 0.04)
 	ribbon(b, Mesh.curve({ V3(20, 0, -168), V3(54, 0, -120), V3(26, 0, -62), V3(0, 0, -16) }, 8), 3.2, cols, 0.04)
 	ribbon(b, Mesh.curve({ V3(-20, 0, 168), V3(-54, 0, 120), V3(-26, 0, 62), V3(0, 0, 16) }, 8), 3.2, cols, 0.04)
-	-- gaffer-tape marks
+	return b
+end
+
+local function marksBacklot(): B
+	local b = Mesh.new()
+	-- worn sand, tyre tracks, dolly rails and cable runs: a working backlot, not a blank floor
 	local rng = Random.new(8)
+	for _ = 1, 40 do
+		local a, r = rng:NextNumber(0, pi * 2), rng:NextNumber(30, 158)
+		local w, d = rng:NextNumber(7, 18), rng:NextNumber(0.3, 0.55)
+		local col = if rng:NextNumber() < 0.5 then rgb(212, 172, 120) else rgb(230, 194, 144)
+		local at = CF(math.cos(a) * r, 0.012, math.sin(a) * r) * ANG(0, rng:NextNumber(0, 6), 0)
+		local hub = b:vert(at.Position, col)
+		local last: number? = nil
+		local first: number? = nil
+		for k = 0, 17 do
+			local th = k / 18 * pi * 2
+			local q = w * (0.86 + 0.14 * math.sin(th * 3 + a * 5))
+			local id = b:vert(at * V3(math.cos(th) * q, 0, math.sin(th) * q * d), col)
+			if last then
+				b:tri(hub, id, last)
+			end
+			first = first or id
+			last = id
+		end
+		if last and first then
+			b:tri(hub, first, last)
+		end
+	end
+	local TYRE, CABLE, RAIL = rgb(176, 134, 92), rgb(70, 46, 40), rgb(150, 112, 80)
+	local function dashes(points: { Vector3 }, side: number, long: number, gap: number, w: number, col: Color3)
+		for k = 1, #points - 1 do
+			local a, c = points[k], points[k + 1]
+			local d = c - a
+			local dir = d.Unit
+			local out = V3(-dir.Z, 0, dir.X) * side
+			local s0 = 0
+			while s0 < d.Magnitude do
+				local m = a + dir * (s0 + long / 2) + out
+				local f, r2 = dir * (long / 2), V3(-dir.Z, 0, dir.X) * (w / 2)
+				local up = V3(0, 0.03, 0)
+				b:quad(
+					b:vert(m - f - r2 + up, col),
+					b:vert(m - f + r2 + up, col),
+					b:vert(m + f + r2 + up, col),
+					b:vert(m + f - r2 + up, col)
+				)
+				s0 += long + gap
+			end
+		end
+	end
+	for _, path in
+		{
+			{ V3(-150, 0, -78), V3(-96, 0, -92), V3(-40, 0, -70), V3(10, 0, -88), V3(76, 0, -96), V3(140, 0, -70) },
+			{ V3(-146, 0, 64), V3(-92, 0, 40), V3(-44, 0, 58), V3(8, 0, 44), V3(78, 0, 82), V3(132, 0, 90) },
+			{ V3(-70, 0, -140), V3(-84, 0, -70), V3(-70, 0, 0), V3(-90, 0, 80), V3(-60, 0, 140) },
+		}
+	do
+		local pts = Mesh.curve(path, 4)
+		dashes(pts, 2.6, 1.1, 0.9, 1.5, TYRE)
+		dashes(pts, -2.6, 1.1, 0.9, 1.5, TYRE)
+	end
+	for q = 0, 1 do
+		local pts = {}
+		for k = 0, 16 do
+			local a = q * pi + 0.35 + k / 16 * 1.1
+			table.insert(pts, V3(math.cos(a) * 100, 0, math.sin(a) * 100))
+		end
+		dashes(pts, 0, 0.7, 2.2, 6.4, RAIL)
+		for _, side in { -2.1, 2.1 } do
+			local line = {}
+			for i, p in pts do
+				line[i] = p + p.Unit * side + V3(0, 0.16, 0)
+			end
+			b:tube(line, 0.16, 5, CABLE)
+		end
+	end
+	for k = 1, 9 do
+		local a = k / 9 * pi * 2 + 0.2
+		local pts = {}
+		for i = 0, 5 do
+			local r = 166 - i * 13
+			local aa = a + math.sin(i * 1.7 + k) * 0.07
+			table.insert(pts, V3(math.cos(aa) * r, 0.1, math.sin(aa) * r))
+		end
+		b:tube(Mesh.curve(pts, 5), 0.2, 5, CABLE)
+	end
+	-- gaffer-tape marks
 	for _ = 1, 46 do
 		local a, r = rng:NextNumber(0, pi * 2), rng:NextNumber(28, 160)
 		local at = CF(math.cos(a) * r, 0.05, math.sin(a) * r) * ANG(0, rng:NextNumber(0, 6), 0)
@@ -157,16 +243,65 @@ end
 
 local function sunset(t: number, a: number): Color3
 	local base = mix({
-		{ 0, rgb(250, 206, 142) },
-		{ 0.12, rgb(246, 186, 124) },
-		{ 0.28, rgb(214, 176, 140) },
-		{ 0.5, rgb(108, 158, 158) },
-		{ 1, rgb(32, 88, 104) },
+		{ 0, rgb(226, 146, 84) },
+		{ 0.12, rgb(218, 148, 96) },
+		{ 0.27, rgb(176, 156, 128) },
+		{ 0.46, rgb(88, 142, 144) },
+		{ 1, rgb(24, 76, 94) },
 	}, t)
 	local d = math.cos(a - pi * 0.5)
-	local glow = math.max(0, d) ^ 6 * math.max(0, 1 - t * 2.4)
-	return base:Lerp(rgb(255, 214, 130), glow * 0.8)
+	local glow = math.max(0, d) ^ 4 * math.max(0, 1 - t * 1.8)
+	return base:Lerp(rgb(236, 150, 80), glow * 0.6)
 end
+
+-- The painted sun: flat poster rings laid on the inside of the dome, half sunk behind the town.
+local SUN = {
+	{ 104, rgb(150, 74, 62) },
+	{ 86, rgb(196, 76, 46) },
+	{ 69, rgb(220, 108, 46) },
+	{ 52, rgb(228, 150, 48) },
+	{ 35, rgb(236, 194, 112) },
+}
+local function sunRings(): B
+	local b = Mesh.new()
+	local R = Layout.CycRadius
+	for i, ring in SUN do
+		local outer = ring[1] :: number
+		local inner = if SUN[i + 1] then SUN[i + 1][1] :: number else 0
+		local col = ring[2] :: Color3
+		local prev: { number }? = nil
+		for k = 0, 56 do
+			local w = k / 56 * pi
+			local ids = {}
+			for m = 0, 3 do
+				local q = inner + (outer - inner) * m / 3
+				-- throw a true circle from the opening mark onto the curved wall, so it reads round
+				local eye, aim = V3(0, 8, -120), V3(math.cos(w) * q, 24 + math.sin(w) * q, R)
+				local lo, hi = 0.3, 1.4
+				for _ = 1, 16 do
+					local mid = (lo + hi) / 2
+					local p = eye:Lerp(aim, mid)
+					local el = math.asin(math.clamp((p.Y + 2) / (R * 0.8), 0, 0.98))
+					if V3(p.X, 0, p.Z).Magnitude < R * math.cos(el * 0.92) * 0.972 then
+						lo = mid
+					else
+						hi = mid
+					end
+				end
+				ids[m + 1] = b:vert(eye:Lerp(aim, lo), col)
+			end
+			if prev then
+				for m = 1, 3 do
+					b:quad(prev[m], prev[m + 1], ids[m + 1], ids[m])
+					b:quad(prev[m], ids[m], ids[m + 1], prev[m + 1])
+				end
+			end
+			prev = ids
+		end
+	end
+	return b
+end
+
 local function night(t: number, a: number): Color3
 	local base = mix({
 		{ 0, rgb(48, 128, 134) },
@@ -213,19 +348,6 @@ local function groundRow(colors: { Color3 }, seed: number, city: boolean): () ->
 	end
 end
 
-local function sunDisc(): B
-	local b = Mesh.new()
-	local R = Layout.CycRadius - 6
-	for i, r in { 34, 28, 22, 16 } do
-		b:lathe(
-			{ V2(r, 0), V2(0, 0) },
-			40,
-			CF(0, 34, R - i * 0.4) * ANG(-pi / 2, 0, 0),
-			({ rgb(232, 110, 62), P.Orange, P.Mustard, P.Light })[i]
-		)
-	end
-	return b
-end
 local function moonDisc(): B
 	local b = Mesh.new()
 	local R = Layout.CycRadius - 6
@@ -240,7 +362,6 @@ end
 
 local function rowBacklot(): B
 	local b = groundRow({ rgb(214, 132, 92), rgb(70, 136, 132), rgb(34, 92, 96) }, 3, true)()
-	b:add(sunDisc())
 	return b
 end
 local function rowMarsh(): B
@@ -257,43 +378,30 @@ local function rowMarsh(): B
 	return b
 end
 
--- Overhead lighting grid.
+-- Overhead lighting ring: one clean hoop with lamp cans, out by the wall so the sky stays open.
 local function rig(): B
 	local b = Mesh.new()
-	for _, r in { 60, 120 } do
-		local path = {}
-		for i = 0, 36 do
-			local a = i / 36 * pi * 2
-			table.insert(path, V3(math.cos(a) * r, 0, math.sin(a) * r))
-		end
-		b:tube(path, 0.5, 5, METAL)
-		local up = {}
-		for i, p in path do
-			up[i] = p + V3(0, 3, 0)
-		end
-		b:tube(up, 0.5, 5, METAL)
-		for i = 1, 36 do
-			b:tube({ path[i], up[i + 1] }, 0.25, 4, METAL)
-			if i % 3 == 0 then
-				local col = P.Stripes[(i / 3) % 4 + 2]
-				local at = CFrame.lookAt(path[i] - V3(0, 2.4, 0), V3(0, -78, 0)) * ANG(-pi / 2, 0, 0)
-				b:lathe(
-					{ V2(0, -2.6), V2(1.7, -2.4), V2(2.2, 1.4), V2(2.7, 2.6), V2(2.2, 2.6), V2(0, 1.7) },
-					12,
-					at,
-					{ METAL, col, col, col, P.Light, P.Light }
-				)
-			end
-		end
+	local r, n = 168, 48
+	local path, up = {}, {}
+	for i = 0, n do
+		local a = i / n * pi * 2
+		path[i + 1] = V3(math.cos(a) * r, 0, math.sin(a) * r)
+		up[i + 1] = path[i + 1] + V3(0, 5, 0)
 	end
-	for i = 1, 8 do
-		local a = i / 8 * pi * 2
-		b:tube(
-			{ V3(math.cos(a) * 60, 1, math.sin(a) * 60), V3(math.cos(a) * 160, 4, math.sin(a) * 160) },
-			0.45,
-			5,
-			METAL
-		)
+	b:tube(path, 0.7, 5, METAL)
+	b:tube(up, 0.7, 5, METAL)
+	for i = 1, n do
+		b:tube({ path[i], up[i + 1] }, 0.35, 4, METAL)
+		if i % 3 == 0 then
+			local col = P.Stripes[(i / 3) % 4 + 2]
+			local at = CFrame.lookAt(path[i] - V3(0, 3.6, 0), V3(0, -78, 0)) * ANG(-pi / 2, 0, 0)
+			b:lathe(
+				{ V2(0, -4.4), V2(2.8, -4), V2(3.6, 2.2), V2(4.4, 4.2), V2(3.6, 4.2), V2(0, 2.8) },
+				14,
+				at,
+				{ METAL, col, col, col, P.Light, P.Light }
+			)
+		end
 	end
 	return b
 end
@@ -363,7 +471,12 @@ end
 StageMeshes.jobs = {
 	FloorBacklot = build(floorBacklot),
 	FloorMarsh = build(floorMarsh),
-	DomeBacklot = build(dome(sunset), Enum.Material.Neon, 180),
+	MarksBacklot = build(marksBacklot),
+	DomeBacklot = build(function(): B
+		local b = dome(sunset)()
+		b:add(sunRings())
+		return b
+	end, Enum.Material.Neon, 180),
 	DomeMarsh = build(dome(night), Enum.Material.Neon, 180),
 	RowBacklot = build(rowBacklot, Enum.Material.SmoothPlastic, 30),
 	RowMarsh = build(rowMarsh, Enum.Material.SmoothPlastic, 30),

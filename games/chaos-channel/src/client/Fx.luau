@@ -384,10 +384,10 @@ local hurt: { Frame } = {}
 function Fx.hit(d: any)
 	if d.taken then
 		for _, f in hurt do
-			f.BackgroundTransparency = 0.5
+			f.BackgroundTransparency = math.clamp(0.92 - (d.amount or 0) * 0.03, 0.45, 0.92)
 			Motion.tween(f, 0.6, { BackgroundTransparency = 1 })
 		end
-		Motion.shake(0.3)
+		Motion.shake(math.clamp((d.amount or 0) * 0.025, 0.08, 0.4))
 		Sfx.play("ouch")
 		return
 	end

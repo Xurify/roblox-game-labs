@@ -3,6 +3,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Hud = require(script.Parent.Hud)
@@ -17,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local Controls = {}
+local V3 = Vector3.new
 Controls.onSwing = nil :: (() -> ())?
 
 local sendFn: (action: string, payload: any?) -> () = function(_action: string, _payload: any?) end
@@ -32,6 +34,40 @@ local function aimDir(): Vector3
 	return if cam then cam.CFrame.LookVector else Vector3.new(0, 0, -1)
 end
 
+-- Soft lock: square up to whoever is in mallet range, so a swing lands without lining up the camera.
+local function squareUp(): Vector3
+	local ch = Players.LocalPlayer.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local stage = Workspace:FindFirstChild("MatchRuntime")
+	local look = aimDir()
+	if not root or not stage then
+		return look
+	end
+	local flatLook = V3(look.X, 0, look.Z)
+	flatLook = if flatLook.Magnitude > 0.05 then flatLook.Unit else V3(0, 0, -1)
+	local best, score = nil :: Vector3?, 99
+	for _, m in stage:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("ContestantId") and not m.Name:find("^Co%-Star") then
+			local other = m:FindFirstChild("HumanoidRootPart")
+			if other and other:IsA("BasePart") then
+				local d = other.Position - root.Position
+				local flat = V3(d.X, 0, d.Z)
+				if flat.Magnitude < 10.5 and flat.Magnitude > 0.1 then
+					local s = flat.Magnitude - flat.Unit:Dot(flatLook) * 3
+					if s < score then
+						best, score = flat.Unit, s
+					end
+				end
+			end
+		end
+	end
+	if not best then
+		return look
+	end
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + best)
+	return best
+end
+
 local function attack()
 	if not active or os.clock() < ready.Axe then
 		return
@@ -39,7 +75,7 @@ local function attack()
 	local c = Hud.combat()
 	local cd = if c.sharpAxe then Config.Combat.SharpAxe.cooldown else Config.Combat.Axe.cooldown
 	ready.Axe = os.clock() + cd
-	sendFn("attack", { dir = aimDir() })
+	sendFn("attack", { dir = squareUp() })
 	Hud.cooldown("Axe", cd)
 	Sfx.play("swing")
 	if Controls.onSwing then

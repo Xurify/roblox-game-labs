@@ -120,7 +120,7 @@ local function syncRole()
 	end
 	if inMatch and not isDir then
 		-- under the ON AIR wipe: point the lens where the contestant is looking
-		task.delay(0.2, Title.settle)
+		task.delay(0.2, Title.settle, true)
 	end
 	openTrunks()
 end

@@ -326,6 +326,7 @@ end
 local function buildArena(id: string)
 	local c = Layout.Arenas[id] :: Vector3
 	put("Floor" .. id, CF(c + V3(0, 0.03, 0)))
+	put("Marks" .. id, CF(c + V3(0, 0.05, 0)))
 	put("Dome" .. id, CF(c))
 	put("Row" .. id, CF(c))
 	for i = 1, 10 do

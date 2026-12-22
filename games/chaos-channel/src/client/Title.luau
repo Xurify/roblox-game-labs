@@ -22,13 +22,22 @@ local player = Players.LocalPlayer
 local HOME = CF(V3(0, 7, 12), V3(0, 13.5, -74))
 
 -- Puts the normal follow camera behind the player, tipped up enough to see the whole arch.
-function Title.settle()
+function Title.settle(inShow: boolean?)
 	local cam = Workspace.CurrentCamera
 	local ch = player.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if cam and root then
 		local at = root.Position + V3(0, 1.5, 0)
 		local back = -root.CFrame.LookVector
+		if inShow then
+			-- in the show the lens sits higher and further back: the ground ahead is where the action is
+			cam.CFrame = CFrame.lookAt(at + back * 17 + V3(0, 5.6, 0), at + V3(0, 1.6, 0))
+			player.CameraMinZoomDistance = 18
+			task.delay(0.3, function()
+				player.CameraMinZoomDistance = 6
+			end)
+			return
+		end
 		cam.CFrame = CFrame.lookAt(at + back * 11 + V3(0, 0.6, 0), at + V3(0, 1.1, 0))
 	end
 end
