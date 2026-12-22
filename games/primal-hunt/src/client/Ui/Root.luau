@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 
 local Root = {}
 local busy = false
+local moonUp = false
 
 local function waitFor(place: string, limit: number)
 	local t0 = os.clock()
@@ -40,6 +41,7 @@ local function dress()
 		red = true
 	end
 	Look.setPlace(if hunt or State.place == "results" then "hunt" else "yard")
+	moonUp = red
 	Look.setBloodMoon(red)
 	Sound.bloodMoon(red)
 	Sound.at(if hunt then "hunt" else "yard")
@@ -177,6 +179,12 @@ function Root.start()
 		end)
 	end)
 
+	-- The first snapshot lands after the curtain opens, and the moon can rise mid-hunt.
+	State.on("snapshot", function(snap: any)
+		if State.place == "hunt" and not busy and (snap.bloodMoon == true) ~= moonUp then
+			dress()
+		end
+	end)
 	State.on("joinedMatch", function()
 		Results.hide()
 		-- Painted while the hunt runs, so the drawing is dry when the results need it.

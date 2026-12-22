@@ -46,7 +46,14 @@ local function speak()
 	end
 	speaking = true
 	while #lines > 0 do
-		local line = table.remove(lines, 1) :: Line
+		-- The hide has the floor: news waits until it is put away.
+		while State.place == "results" do
+			RunService.RenderStepped:Wait()
+		end
+		local line = table.remove(lines, 1)
+		if not line then
+			break
+		end
 		stamp += 1
 		local me = stamp
 		local hot = line.tone == "blood"
@@ -82,7 +89,7 @@ local function speak()
 		end
 		set(1)
 		local ends = os.clock() + line.hold
-		while os.clock() < ends and me == stamp do
+		while os.clock() < ends and me == stamp and State.place ~= "results" do
 			if #lines > 0 and os.clock() > ends - line.hold + 1.4 then
 				break
 			end

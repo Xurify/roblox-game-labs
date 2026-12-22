@@ -331,6 +331,9 @@ function Flora.step(dt: number, eye: Vector3, movers: { { pos: Vector3, r: numbe
 	local now = os.clock()
 	-- Only the ferns near the camera move, a slice of the list each frame.
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	local cam = workspace.CurrentCamera
+	local look = if cam then cam.CFrame.LookVector * Vector3.new(1, 0, 1) else Vector3.zero
+	look = if look.Magnitude > 0.05 then look.Unit else Vector3.zero
 	for _ = 1, math.min(#sway, 260) do
 		cursor = cursor % #sway + 1
 		local s = sway[cursor]
@@ -346,6 +349,13 @@ function Flora.step(dt: number, eye: Vector3, movers: { { pos: Vector3, r: numbe
 					local axis = Vector3.new(0, 1, 0):Cross(d.Unit)
 					cf = CFrame.new(p) * CFrame.fromAxisAngle(axis, k) * (s.base - p)
 				end
+			end
+			-- A fern between the lens and the hunter ducks out of the picture.
+			local flat = Vector3.new(p.X - eye.X, 0, p.Z - eye.Z)
+			local off = (flat - look * math.clamp(flat:Dot(look), 0, 13)).Magnitude
+			local duck = math.clamp((s.part.Size.X * 0.5 + 2.5 - off) / 2.5, 0, 1)
+			if duck > 0 then
+				cf -= Vector3.new(0, s.part.Size.Y * 0.9 * duck, 0)
 			end
 			table.insert(parts, s.part)
 			table.insert(frames, cf)
@@ -363,8 +373,8 @@ function Flora.step(dt: number, eye: Vector3, movers: { { pos: Vector3, r: numbe
 			s.lit += (want - s.lit) * math.min(1, dt * (if want > s.lit then 9 else 1.2))
 			local pulse = 0.5 + 0.5 * sin(now * 1.6 + p.X)
 			if s.light then
-				s.light.Brightness = 0.55 + pulse * 0.45 + s.lit * 2.6
-				s.light.Range = 14 + s.lit * 9
+				s.light.Brightness = 0.55 + pulse * 0.45 + s.lit * 1
+				s.light.Range = 14 + s.lit * 5
 			end
 			if s.lit > 0.02 then
 				table.insert(parts, s.part)
