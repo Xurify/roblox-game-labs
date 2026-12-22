@@ -57,6 +57,7 @@ Config.Match = {
 	BotApprehendMargin = 3,
 	ResidueWindow = 40, -- seconds after a sabotage that a Doctor can still detect residue
 	SabotageGap = 30, -- seconds after any sabotage before the next one (team-wide)
+	BotRepairHeadStart = 9, -- seconds after an alarm before any bot can finish the repair
 	SnapCooldown = 80,
 	SnapFirstDelay = 70,
 	TellEvery = 20, -- seconds between chances for a habit to show

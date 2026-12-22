@@ -1463,6 +1463,13 @@ function Match.assign(state: State, m: Member, kind: string, arg: string?, rng: 
 	if (kind == "Repair" or kind == "FixBrakes") and m.role == "Engineer" then
 		dur *= state.cfg.TaskEffects.EngineerRepairMult
 	end
+	if kind == "Repair" or kind == "FixBrakes" then
+		-- bots never finish before a player has read the alarm and could have run there first
+		local last = state.sabotages[#state.sabotages]
+		if last then
+			walk = math.max(walk, last.t + state.cfg.Match.BotRepairHeadStart - state.t - dur)
+		end
+	end
 	m.task = kind
 	m.taskArg = arg
 	m.car = car
