@@ -147,7 +147,13 @@ local function goTo(a: Actor, to: Vector3)
 		return
 	end
 	local from = m:GetPivot().Position
-	brainOf(a).path = World.path(round.map, from, Vector3.new(to.X, 0, to.Z))
+	local brain = brainOf(a)
+	-- Still walking there: keep going instead of planning the same trip again.
+	local last = brain.path[#brain.path]
+	if last and ((last - to) * Vector3.new(1, 0, 1)).Magnitude < 2 then
+		return
+	end
+	brain.path = World.path(round.map, from, Vector3.new(to.X, 0, to.Z))
 end
 
 -- Line of sight from any hunter's eyes to `pos` within view range.
@@ -453,7 +459,7 @@ local function thinkHunter(a: Actor, now: number)
 	if brain.visitAt == 0 then
 		brain.visitAt = now + (if rookie then B.VisitRookieSeconds else B.VisitSeconds)
 	end
-	if now >= brain.visitAt and decision.action ~= "swing" then
+	if now >= brain.visitAt and (decision.action ~= "swing" or now >= brain.visitAt + 12) then
 		local best = math.huge
 		for _, p in Actors.list do
 			if p.player and p.role == "prop" and p.state == "free" then

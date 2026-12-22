@@ -589,7 +589,8 @@ end
 
 -- Breadth-first path over room centres and doorways, ending at `to`.
 function World.path(map: MapData, from: Vector3, to: Vector3): { Vector3 }
-	local a, b = nearestNode(map, from), nearestNode(map, to)
+	-- the first nodes are the room centres, in the order of the rooms
+	local a, b = nearestNode(map, from), World.roomOf(map, to) or nearestNode(map, to)
 	local prev: { [number]: number } = {}
 	local seen: { [number]: boolean } = { [a] = true }
 	local queue = { a }
@@ -614,7 +615,18 @@ function World.path(map: MapData, from: Vector3, to: Vector3): { Vector3 }
 		table.insert(route, 1, map.nodes[cur])
 		cur = prev[cur]
 	end
-	table.insert(route, 1, map.nodes[a])
+	-- Already on the way from the first node to the second: going back to it would pin a walker who thinks often.
+	local first, second = map.nodes[a], route[1]
+	local onWay = false
+	if second then
+		local leg = (second - first) * Vector3.new(1, 0, 1)
+		local rel = (from - first) * Vector3.new(1, 0, 1)
+		local t = math.clamp(rel:Dot(leg) / math.max(leg:Dot(leg), 0.01), 0, 1)
+		onWay = (rel - leg * t).Magnitude < 3
+	end
+	if not onWay then
+		table.insert(route, 1, first)
+	end
 	-- Skip the first waypoint if we're already in the same room as the target.
 	if World.roomOf(map, from) == World.roomOf(map, to) then
 		route = {}

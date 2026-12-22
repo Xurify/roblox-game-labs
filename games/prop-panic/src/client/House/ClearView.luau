@@ -1,6 +1,14 @@
 --!strict
--- ClearView: whatever stands between the lens and the player's own toy, or leans into the lens, thins out.
+-- ClearView: whatever stands between the lens and the player's own toy, or leans into the lens, thins out,
+-- and the lens itself keeps a step away from the walls, on the toy's side of them.
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+
 local ClearView = {}
+
+local ROOM = 2.8 -- studs of air between a wall and the lens
+local focus: Vector3? = nil
+local offset = Vector3.zero
 
 local things: { [BasePart]: boolean } = {}
 local level: { [BasePart]: number } = {}
@@ -48,8 +56,50 @@ local function blocks(p: BasePart, eye: Vector3, toy: Vector3): boolean
 	return false
 end
 
+-- How far to move the lens so that no wall fills the picture.
+local function away(eye: Vector3, toy: Vector3): Vector3
+	local at = eye
+	for _, wall in CollectionService:GetTagged("PP_Wall") do
+		if not wall:IsA("BasePart") or (wall.Position - toy).Magnitude > wall.Size.Magnitude / 2 + 30 then
+			continue
+		end
+		local size = wall.Size
+		local thinX = size.X < size.Z
+		local axis = if thinX then wall.CFrame.RightVector else wall.CFrame.LookVector
+		local along = if thinX then wall.CFrame.LookVector else wall.CFrame.RightVector
+		local half = (if thinX then size.X else size.Z) / 2
+		local reach = (if thinX then size.Z else size.X) / 2 + ROOM * 0.6
+		local rel = at - wall.Position
+		if math.abs(rel:Dot(along)) > reach or math.abs(rel.Y) > size.Y / 2 + 1 then
+			continue
+		end
+		local mine, his = rel:Dot(axis), (toy - wall.Position):Dot(axis)
+		local side = if math.abs(his) > half then math.sign(his) else math.sign(mine)
+		local short = half + ROOM - mine * side
+		if side ~= 0 and short > 0 and short < 8 then
+			at += axis * side * short
+		end
+	end
+	return at - eye
+end
+
+function ClearView.start()
+	RunService:BindToRenderStep("ClearView", Enum.RenderPriority.Camera.Value + 2, function(dt)
+		local camera = workspace.CurrentCamera
+		local toy = focus
+		local goal = if toy and camera.CameraType == Enum.CameraType.Custom
+			then away(camera.CFrame.Position, toy)
+			else Vector3.zero
+		offset = offset:Lerp(goal, math.min(1, dt * 10))
+		if toy and offset.Magnitude > 0.01 then
+			camera.CFrame += offset
+		end
+	end)
+end
+
 -- toy = nil gives everything back.
 function ClearView.step(eye: Vector3, toy: Vector3?, dt: number)
+	focus = toy
 	clock -= dt
 	if toy == nil then
 		table.clear(want)

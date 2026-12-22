@@ -657,7 +657,7 @@ local function every(at: Vector3, reach: number, low: number, high: number, name
 	end
 end
 function Sound.fire(at: Vector3): () -> ()
-	return every(at, 48, 0.07, 0.9, function()
+	return every(at, 40, 0.2, 1.7, function()
 		return "crackle"
 	end)
 end
