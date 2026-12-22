@@ -390,6 +390,12 @@ do
 	local cheer: { any } = { { s = "air", pitch = 1.3, hold = 1.3, a = 0.15, r = 0.9, vol = 0.4 } }
 	people(cheer, { 0, 4, 7, 12 }, 0, 1.1, 0.5, 1.12)
 	recipe("cheer", cheer, { gap = 1, jitter = 0.06 })
+	-- five short "ha"s, each a little lower and softer
+	local laugh: { any } = { { s = "air", pitch = 1.2, hold = 0.8, a = 0.05, r = 0.6, vol = 0.25 } }
+	for i = 0, 4 do
+		people(laugh, { 7 - i, 11 - i, 14 - i }, i * 0.16, 0.08, 0.5 - i * 0.06, 0.94)
+	end
+	recipe("laugh", laugh, { gap = 1, jitter = 0.06 })
 end
 recipe(
 	"clap",
