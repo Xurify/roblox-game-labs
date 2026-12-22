@@ -10,9 +10,14 @@ local Sky = require(Kit:WaitForChild("Sky", 10) :: ModuleScript) :: any
 local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
 local Rooftop = require(script:WaitForChild("Rooftop", 10) :: ModuleScript) :: any
 local Stands = require(script:WaitForChild("Stands", 10) :: ModuleScript) :: any
+local Hub = require(script:WaitForChild("Hub", 10) :: ModuleScript) :: any
 local City = require(script:WaitForChild("City", 10) :: ModuleScript) :: any
 
 local World = {}
+World.Rooftop = Rooftop
+World.Stands = Stands
+World.City = City
+World.Hub = Hub
 World.ready = false
 World.speed = 1 -- slows ambient life during slow motion
 World.beat = 0 -- 0..1 pump for the speakers
@@ -22,8 +27,8 @@ local grade: ColorCorrectionEffect
 local bloom: BloomEffect
 
 local function lights()
-	Lighting.GeographicLatitude = 28
-	Lighting.ClockTime = 16.1
+	Lighting.GeographicLatitude = 70
+	Lighting.ClockTime = 9
 	Lighting.Brightness = 2.6
 	Lighting.Ambient = rgb(104, 80, 128)
 	Lighting.OutdoorAmbient = rgb(142, 112, 152)
@@ -79,8 +84,8 @@ function World.build()
 	folder.Parent = workspace
 	World.folder = folder
 	task.spawn(World.paintSky)
-	local left = 3
-	for _, part in { Rooftop, City, Stands } do
+	local left = 4
+	for _, part in { Rooftop, City, Stands, Hub } do
 		task.spawn(function()
 			local ok, err = pcall(part.build, folder)
 			if not ok then
@@ -117,6 +122,7 @@ function World.step(dt: number)
 	local d = dt * World.speed
 	City.step(d)
 	Stands.step(d, 1)
+	Hub.step(d)
 	spin += d * 0.5
 	local board = Rooftop.board
 	if board and board.ball then

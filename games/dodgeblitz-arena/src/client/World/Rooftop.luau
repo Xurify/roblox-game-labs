@@ -671,6 +671,27 @@ function Rooftop.build(parent: Instance)
 			p.CastShadow = name == "wall"
 		end
 	end
+	-- lamps above the mural wash it with warm light, since the sun sits behind it
+	for _, z in { -24, 0, 24 } do
+		local lamp = Theme.make("Part", {
+			Name = "Wash",
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			Transparency = 1,
+			Size = V3(1, 1, 1),
+			CFrame = CFrame.lookAt(V3(38, 14, z), V3(62, 9, z)),
+			Parent = folder,
+		})
+		Theme.make("SpotLight", {
+			Brightness = 2.4,
+			Range = 44,
+			Angle = 80,
+			Color = rgb(255, 224, 184),
+			Face = Enum.NormalId.Front,
+			Parent = lamp,
+		})
+	end
 	for _, k in Court.Covers do
 		local t = if k.x < 0 then m.coverA else m.coverB
 		if t then

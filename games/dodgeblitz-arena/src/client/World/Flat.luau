@@ -4,7 +4,7 @@
 local Flat = {}
 Flat.__index = Flat
 
-local STEP = 0.02
+local STEP = 0.035
 
 export type Flat = typeof(setmetatable({} :: { b: any, cf: CFrame, y: number }, Flat))
 
