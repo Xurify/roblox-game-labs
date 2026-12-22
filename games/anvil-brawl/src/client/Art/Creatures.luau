@@ -232,6 +232,8 @@ jobs.crab_leg = function()
 end
 
 ---------------------------------------------------------------------------------------------------- walking furnace
+-- near-black iron, so the boss is one dark shape with a single fire in it
+local SOOT, SOOT_PALE, HOOP = rgb(30, 29, 44), rgb(62, 64, 90), rgb(112, 122, 156)
 jobs.furnace_body = function()
 	local b = Mesh.new()
 	b:lathe({
@@ -242,14 +244,14 @@ jobs.furnace_body = function()
 		V2(1.75, 1.5),
 		V2(1.1, 2.0),
 		V2(0, 2.1),
-	}, 14, nil, { P.IronDark, P.IronPale, P.Iron, P.IronPale, P.Iron, P.IronDark })
+	}, 14, nil, { SOOT, SOOT_PALE, SOOT, SOOT_PALE, SOOT, SOOT })
 	for _, y in { -0.72, 1.1 } do
 		local r = if y < 0 then 2.02 else 1.96
 		b:lathe(
 			{ V2(r - 0.1, y - 0.16), V2(r + 0.14, y - 0.12), V2(r + 0.14, y + 0.12), V2(r - 0.1, y + 0.16) },
 			14,
 			nil,
-			BRASS
+			HOOP
 		)
 	end
 	-- the furnace mouth's frame, with grate teeth
@@ -261,7 +263,7 @@ jobs.furnace_body = function()
 			V3(cos(a1) * 1.12, 0.12 + sin(a1) * 0.86, -1.98),
 			0.34,
 			0.4,
-			BRASS,
+			HOOP,
 			0.06
 		)
 	end
@@ -274,16 +276,16 @@ jobs.furnace_body = function()
 			{ V2(0.42, 0), V2(0.42, 1.5), V2(0.6, 1.6), V2(0.6, 1.95), V2(0.36, 1.95), V2(0.34, 1.5) },
 			9,
 			CF(s * 1.1, 1.35, 0.5) * ANG(-0.12, 0, -s * 0.24),
-			P.IronPale
+			SOOT_PALE
 		)
-		b:box(V3(1.1, 0.34, 0.5), 0.1, CF(s * 0.68, 1.72, -1.32) * ANG(0.3, 0, s * 0.36), P.IronDark)
+		b:box(V3(1.1, 0.34, 0.5), 0.1, CF(s * 0.68, 1.72, -1.32) * ANG(0.3, 0, s * 0.36), SOOT)
 	end
 	b:shade({ low = 0.72, high = 1.12, grain = 0.05 })
 	return b:build({ smooth = 30, material = Metal })
 end
 jobs.furnace_glow = function()
 	local b = Mesh.new()
-	b:blob(V3(2.1, 1.6, 1), 2, CF(0, 0.12, -1.66), P.Ember)
+	b:blob(V3(2.2, 1.7, 1), 2, CF(0, 0.12, -1.66), P.Ember)
 	b:blob(V3(1.4, 0.9, 0.6), 2, CF(0, 0, -1.96), P.Molten)
 	for _, s in { -1, 1 } do
 		b:blob(V3(0.62, 0.42, 0.36), 2, CF(s * 0.66, 1.42, -1.5) * ANG(0, 0, s * 0.3), P.White)
@@ -291,26 +293,26 @@ jobs.furnace_glow = function()
 			{ V2(0.34, 0), V2(0.3, 0.1), V2(0, 0.14) },
 			9,
 			CF(s * 1.1, 1.35, 0.5) * ANG(-0.12, 0, -s * 0.24) * CF(0, 1.8, 0),
-			P.Ember
+			P.EmberDeep
 		)
 	end
 	return b:build({ smooth = 40, material = Neon })
 end
 jobs.furnace_fist = function() -- an anvil for a hand
 	local b = Mesh.new()
-	b:lathe({ V2(0.42, 0.3), V2(0.5, 0.7), V2(0.42, 1.1) }, 9, nil, BRASS)
-	b:box(V3(1.5, 0.7, 2.1), 0.14, CF(0, 0, 0), P.IronPale)
-	b:box(V3(1, 0.5, 1.3), 0.1, CF(0, -0.5, 0), P.Iron)
-	b:box(V3(1.6, 0.5, 1.9), 0.14, CF(0, -0.9, 0), P.IronPale)
-	b:box(V3(1.52, 0.12, 2.12), 0.02, CF(0, 0.2, 0), P.Ember)
+	b:lathe({ V2(0.42, 0.3), V2(0.5, 0.7), V2(0.42, 1.1) }, 9, nil, HOOP)
+	b:box(V3(1.5, 0.7, 2.1), 0.14, CF(0, 0, 0), SOOT_PALE)
+	b:box(V3(1, 0.5, 1.3), 0.1, CF(0, -0.5, 0), SOOT)
+	b:box(V3(1.6, 0.5, 1.9), 0.14, CF(0, -0.9, 0), SOOT_PALE)
+	b:box(V3(1.52, 0.12, 2.12), 0.02, CF(0, 0.2, 0), P.EmberDeep)
 	b:shade({ low = 0.75, high = 1.1 })
 	return b:build({ smooth = 24, material = Metal })
 end
 jobs.furnace_foot = function()
 	local b = Mesh.new()
-	b:lathe({ V2(0.72, 0), V2(0.78, 0.3), V2(0.5, 0.75), V2(0.42, 1.3) }, 9, nil, { P.IronPale, P.Iron, BRASS })
+	b:lathe({ V2(0.72, 0), V2(0.78, 0.3), V2(0.5, 0.75), V2(0.42, 1.3) }, 9, nil, { SOOT_PALE, SOOT, HOOP })
 	for i = -1, 1 do
-		b:blob(V3(0.42, 0.42, 0.6), 1, CF(i * 0.38, 0.2, -0.72), P.IronPale)
+		b:blob(V3(0.42, 0.42, 0.6), 1, CF(i * 0.38, 0.2, -0.72), SOOT_PALE)
 	end
 	b:shade({ low = 0.7 })
 	return b:build({ smooth = 30, material = Metal })
@@ -330,6 +332,8 @@ jobs.smith_body = function() -- shirt, tinted per smith
 	b:shade({ low = 0.8, high = 1.08 })
 	return b:build({ smooth = 50, material = Smooth })
 end
+-- slate hide, not tan: smiths must not share the lava's colour
+local HIDE, HIDE_DARK = rgb(74, 78, 108), rgb(48, 50, 72)
 jobs.smith_apron = function()
 	local b = Mesh.new()
 	local function ring(y: number, w: number, d: number)
@@ -337,19 +341,32 @@ jobs.smith_apron = function()
 	end
 	b:loft(
 		{ ring(-1.75, 2.0, 1.5), ring(-1.1, 1.86, 1.4), ring(-0.4, 2.1, 1.48), ring(-0.2, 2.12, 1.48) },
-		P.Leather,
+		HIDE,
 		false,
 		false
 	)
-	b:box(V3(1.4, 1.1, 0.12), 0.04, CF(0, 0.24, -0.72), P.Leather)
-	b:lathe({ V2(1.0, -0.62), V2(1.09, -0.55), V2(1.09, -0.35), V2(1.0, -0.28) }, 12, CFrame.identity, P.LeatherDark)
+	b:box(V3(1.4, 1.1, 0.12), 0.04, CF(0, 0.24, -0.72), HIDE)
+	b:lathe({ V2(1.0, -0.62), V2(1.09, -0.55), V2(1.09, -0.35), V2(1.0, -0.28) }, 12, CFrame.identity, HIDE_DARK)
 	b:box(V3(0.5, 0.44, 0.16), 0.06, CF(0, -0.45, -1.0), P.Brass)
-	b:box(V3(0.7, 0.5, 0.12), 0.05, CF(0.35, -1.1, -0.76), P.LeatherDark)
+	b:box(V3(0.7, 0.5, 0.12), 0.05, CF(0.35, -1.1, -0.76), HIDE_DARK)
 	for _, s in { -1, 1 } do
-		b:box(V3(0.24, 0.9, 0.12), 0.04, CF(s * 0.6, 0.86, -0.62) * ANG(0.42, 0, 0), P.LeatherDark)
+		b:box(V3(0.24, 0.9, 0.12), 0.04, CF(s * 0.6, 0.86, -0.62) * ANG(0.42, 0, 0), HIDE_DARK)
 		Shapes.rivet(b, CF(s * 0.6, 0.62, -0.79) * ANG(-pi / 2, 0, 0), 0.12, P.Brass)
 	end
 	b:shade({ low = 0.8, high = 1.1 })
+	return b:build({ smooth = 40, material = Smooth })
+end
+jobs.smith_sash = function() -- worn by your side only: a broad teal band over one shoulder
+	local b = Mesh.new()
+	local TEAL = rgb(74, 232, 206)
+	local tilt = CF(0, 0.22, 0) * ANG(0, 0, 0.72)
+	b:loft({
+		Mesh.ring(tilt * CF(0, -0.34, 0), 2.95, 1.66, 14, 3),
+		Mesh.ring(tilt * CF(0, 0, 0), 3.08, 1.78, 14, 3),
+		Mesh.ring(tilt * CF(0, 0.34, 0), 2.95, 1.66, 14, 3),
+	}, TEAL, false, false)
+	b:box(V3(0.5, 1.3, 0.14), 0.05, CF(-1.12, -1.1, 0.5) * ANG(0.12, 0.5, -0.1), TEAL)
+	b:shade({ low = 0.85, high = 1.1 })
 	return b:build({ smooth = 40, material = Smooth })
 end
 jobs.smith_head = function()
@@ -371,22 +388,22 @@ jobs.smith_head = function()
 		{ V2(0.78, -0.09), V2(0.82, -0.05), V2(0.82, 0.05), V2(0.78, 0.09) },
 		14,
 		CF(0, 1.24, 0) * ANG(0.05, 0, 0),
-		P.LeatherDark
+		HIDE_DARK
 	)
 	b:shade({ low = 0.86, high = 1.08, grain = 0.03 })
 	return b:build({ smooth = 50, material = Smooth })
 end
 jobs.smith_glove = function()
 	local b = Mesh.new()
-	b:blob(V3(0.78, 0.78, 0.86), 1, nil, P.Leather)
-	b:lathe({ V2(0.3, 0.2), V2(0.46, 0.34), V2(0.5, 0.62), V2(0.4, 0.66) }, 9, nil, P.LeatherDark)
+	b:blob(V3(0.78, 0.78, 0.86), 1, nil, HIDE)
+	b:lathe({ V2(0.3, 0.2), V2(0.46, 0.34), V2(0.5, 0.62), V2(0.4, 0.66) }, 9, nil, HIDE_DARK)
 	b:shade({ low = 0.86, high = 1.1 })
 	return b:build({ smooth = 40, material = Smooth })
 end
 jobs.smith_boot = function()
 	local b = Mesh.new()
-	b:blob(V3(0.86, 0.72, 1.36), 1, CF(0, 0.32, -0.16), P.LeatherDark)
-	b:lathe({ V2(0.38, 0.4), V2(0.44, 1.1), V2(0.5, 1.2), V2(0.46, 1.34) }, 9, nil, P.Leather)
+	b:blob(V3(0.86, 0.72, 1.36), 1, CF(0, 0.32, -0.16), HIDE_DARK)
+	b:lathe({ V2(0.38, 0.4), V2(0.44, 1.1), V2(0.5, 1.2), V2(0.46, 1.34) }, 9, nil, HIDE)
 	b:shade({ low = 0.75 })
 	return b:build({ smooth = 40, material = Smooth })
 end
@@ -599,6 +616,7 @@ poses.smith = function(b: any, set: any, t: number, wind: number, hit: number)
 		* ANG(-0.16 * b.walk + wind * 0.14 - hit * 0.2, wind * -0.35 + hit * 0.45, step * 0.05 * b.walk)
 	set("smith_body", base)
 	set("smith_apron", base)
+	set("smith_sash", base)
 	set(
 		"smith_head",
 		base * CF(0, 1.1, 0) * ANG(sin(t * 1.3) * 0.05 + 0.12 * b.walk, sin(t * 0.9) * 0.2 * (1 - b.walk), 0)
@@ -669,6 +687,7 @@ local PARTS: { [string]: { { string } } } = {
 	smith = {
 		{ "smith_body" },
 		{ "smith_apron" },
+		{ "smith_sash" },
 		{ "smith_head" },
 		{ "smith_glove1" },
 		{ "smith_glove2" },
@@ -694,7 +713,7 @@ function Creatures.statue(look: string, tint: Color3?): Model
 		seed = 1,
 	}
 	poses[look](fake, function(name, cf)
-		local tpl = templateOf(name)
+		local tpl = if name ~= "smith_sash" then templateOf(name) else nil
 		if tpl then
 			local part = Mesh.place(tpl, cf, m, 1)
 			part.Anchored = true
@@ -821,7 +840,7 @@ local function adopt(inst: Instance, keep: (any) -> any)
 	local bits: { [string]: Bit } = {}
 	for _, e in PARTS[look] do
 		local name = e[1]
-		local tpl = templateOf(name)
+		local tpl = if name ~= "smith_sash" or model:GetAttribute("Side") == "hero" then templateOf(name) else nil
 		if tpl then
 			local part = tpl:Clone()
 			part.Anchored = true

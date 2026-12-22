@@ -127,28 +127,30 @@ jobs.hubFloor = plates({
 	{ r0 = 27.5, r1 = 33.5, n = 26, color = STONE:Lerp(P.Basalt, 0.5), turn = 0.12 },
 	{ r0 = 33.5, r1 = 38.6, n = 30, color = IRON, rivets = true },
 }, 11, 0.28)
+-- arena floors sit darker and cooler than anyone who fights on them
+local DUSK, NIGHT = Color3.fromRGB(88, 94, 128), Color3.fromRGB(66, 74, 106)
 jobs.pitFloor = plates({
-	{ r0 = 0, r1 = 6, n = 6, color = P.TealDark:Lerp(IRON, 0.35), rivets = true },
-	{ r0 = 6.6, r1 = 13, n = 10, color = IRON, rivets = true },
-	{ r0 = 13, r1 = 20, n = 16, color = STONE, turn = 0.1 },
-	{ r0 = 20.6, r1 = 28, n = 20, color = IRON, turn = 0.2, rivets = true },
-	{ r0 = 28, r1 = 35.5, n = 24, color = STONE, turn = 0.05 },
-	{ r0 = 35.5, r1 = 43, n = 28, color = IRON, turn = 0.16, rivets = true },
+	{ r0 = 0, r1 = 6, n = 6, color = P.TealDark:Lerp(NIGHT, 0.35), rivets = true },
+	{ r0 = 6.6, r1 = 13, n = 10, color = NIGHT, rivets = true },
+	{ r0 = 13, r1 = 20, n = 16, color = DUSK, turn = 0.1 },
+	{ r0 = 20.6, r1 = 28, n = 20, color = NIGHT, turn = 0.2, rivets = true },
+	{ r0 = 28, r1 = 35.5, n = 24, color = DUSK, turn = 0.05 },
+	{ r0 = 35.5, r1 = 43, n = 28, color = NIGHT, turn = 0.16, rivets = true },
 	{ r0 = 44.8, r1 = 47, n = 40, color = P.IronPale },
 }, 12, 0.34)
 jobs.bossFloor = plates({
-	{ r0 = 0, r1 = 8, n = 6, color = Color3.fromRGB(150, 74, 58), rivets = true },
-	{ r0 = 8.8, r1 = 17, n = 12, color = IRON, rivets = true },
-	{ r0 = 17, r1 = 26, n = 18, color = STONE, turn = 0.1 },
-	{ r0 = 26.8, r1 = 36, n = 22, color = IRON, turn = 0.2, rivets = true },
-	{ r0 = 36, r1 = 46.5, n = 26, color = STONE, turn = 0.05 },
+	{ r0 = 0, r1 = 8, n = 6, color = NIGHT:Lerp(P.EmberDeep, 0.25), rivets = true },
+	{ r0 = 8.8, r1 = 17, n = 12, color = NIGHT, rivets = true },
+	{ r0 = 17, r1 = 26, n = 18, color = DUSK, turn = 0.1 },
+	{ r0 = 26.8, r1 = 36, n = 22, color = NIGHT, turn = 0.2, rivets = true },
+	{ r0 = 36, r1 = 46.5, n = 26, color = DUSK, turn = 0.05 },
 	{ r0 = 48.4, r1 = 51, n = 40, color = P.IronPale },
 }, 13, 0.4)
 jobs.duelFloor = plates({
 	{ r0 = 0, r1 = 5, n = 6, color = P.Teal:Lerp(P.IronDark, 0.45), rivets = true },
-	{ r0 = 5.4, r1 = 12, n = 10, color = IRON, rivets = true },
-	{ r0 = 12, r1 = 19, n = 16, color = STONE, turn = 0.1 },
-	{ r0 = 19, r1 = 24, n = 20, color = IRON, turn = 0.2, rivets = true },
+	{ r0 = 5.4, r1 = 12, n = 10, color = NIGHT, rivets = true },
+	{ r0 = 12, r1 = 19, n = 16, color = DUSK, turn = 0.1 },
+	{ r0 = 19, r1 = 24, n = 20, color = NIGHT, turn = 0.2, rivets = true },
 	{ r0 = 25, r1 = 27, n = 28, color = P.IronPale },
 }, 14, 0.3)
 

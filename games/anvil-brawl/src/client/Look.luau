@@ -13,9 +13,11 @@ local Look = {}
 local lp = Players.LocalPlayer
 local steeredAt = -10
 local lastCtx = "hub"
-local speed = 0
+local speed, tilt = 0, 0
+local bossUp = false
 
-local BACK: { [string]: number } = { hub = 13, pit = 17, boss = 23, duel = 16 }
+local BACK: { [string]: number } = { hub = 13, pit = 17, boss = 28, duel = 16 }
+local BOSS_BACK, BOSS_PITCH = 28, math.rad(-31) -- a boss is seen whole, from above the squad
 
 function Look.back(studs: number, secs: number?)
 	lp.CameraMaxZoomDistance = 40
@@ -39,6 +41,7 @@ local function step(dt: number)
 	local ctx = if s and s.arena then tostring(s.arena.ctx) else "hub"
 	if ctx ~= lastCtx then
 		lastCtx = ctx
+		bossUp = ctx == "boss"
 		if BACK[ctx] then
 			Look.back(BACK[ctx])
 		end
@@ -49,7 +52,7 @@ local function step(dt: number)
 	if not (cam and root and root:IsA("BasePart")) or cam.CameraType ~= Enum.CameraType.Custom then
 		return
 	end
-	local want = 0
+	local want, wantTilt = 0, 0
 	if ctx ~= "hub" and BACK[ctx] and not steering() then
 		local to = Creatures.crowdFrom(root.Position, 60)
 		if to and to.Magnitude > 3 then
@@ -63,7 +66,19 @@ local function step(dt: number)
 			end
 		end
 	end
+	if bossUp and ctx ~= "hub" and not steering() then
+		local off = BOSS_PITCH - math.asin(math.clamp(cam.CFrame.LookVector.Y, -1, 1))
+		if math.abs(off) > math.rad(2) then
+			wantTilt = math.clamp(off * 2, -0.7, 0.7)
+		end
+	end
 	speed += (want - speed) * math.min(1, dt * 5)
+	tilt += (wantTilt - tilt) * math.min(1, dt * 5)
+	if math.abs(tilt) > 0.01 then
+		local pivot = cam.Focus.Position
+		local axis = cam.CFrame.RightVector
+		cam.CFrame = CFrame.new(pivot) * CFrame.fromAxisAngle(axis, tilt * dt) * CFrame.new(-pivot) * cam.CFrame
+	end
 	if math.abs(speed) > 0.01 then
 		local pivot = cam.Focus.Position
 		cam.CFrame = CFrame.new(pivot) * CFrame.Angles(0, speed * dt, 0) * CFrame.new(-pivot) * cam.CFrame
@@ -71,6 +86,13 @@ local function step(dt: number)
 end
 
 function Look.start()
+	Net.on("wave", function(d)
+		local boss = d.boss == true and not d.rest
+		if boss and not bossUp then
+			Look.back(BOSS_BACK, 0.9)
+		end
+		bossUp = boss
+	end)
 	UserInputService.InputChanged:Connect(function(input, processed)
 		if
 			(input.UserInputType == Enum.UserInputType.Touch and not processed)
