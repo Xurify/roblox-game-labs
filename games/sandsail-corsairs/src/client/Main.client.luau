@@ -171,6 +171,7 @@ State.OnClientEvent:Connect(function(s: any)
 			launch()
 		else
 			Helm.sail(false)
+			VoyageHud.stormy = false
 			Caption.guide(nil)
 		end
 		dress()
@@ -243,6 +244,10 @@ UserInputService.InputBegan:Connect(function(io: InputObject, used: boolean)
 			Haul.close()
 			return
 		end
+	end
+	if Haul.open and (k == KC.F or k == KC.ButtonA) then
+		Haul.again()
+		return
 	end
 	if Menu.current or Haul.open then
 		return

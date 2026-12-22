@@ -195,6 +195,11 @@ function Helm.start(fire: (string, any?) -> ())
 		local lv = body.LookVector
 		local heading = math.atan2(-lv.X, -lv.Z)
 		local aboard = (hrp.Position - shipPos).Magnitude < 42
+		-- sent down to the buried city: let go of the wheel
+		if Helm.on and hrp.Position.Y < shipPos.Y - 200 then
+			Helm.set(false)
+			return
+		end
 		-- take the wheel as soon as the walker is under us
 		if not Helm.on and now - launchedAt < 6 and aboard and rig.mine and not hrp.Anchored then
 			Helm.set(true)

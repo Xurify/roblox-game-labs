@@ -11,6 +11,7 @@ local Sfx = require(Client.Kit.Sfx)
 local Theme = require(Client.Theme)
 
 local VoyageHud = {}
+VoyageHud.stormy = false
 local C = Theme.C
 
 export type Sense = { ship: Model?, pos: Vector3, yaw: number, aiming: boolean, target: Model? }
@@ -584,6 +585,7 @@ function VoyageHud.update(v: any, guns: number)
 	relicIcon.Visible = relics > 0
 	relicNum.Text = if relics > 0 then tostring(relics) else ""
 	local plate = timer:FindFirstChild("Plate") :: ImageLabel
+	VoyageHud.stormy = v.storm == true
 	if v.storm and not v.beaconOpen then
 		timerText.Text = Theme.clock(v.beaconAt or 0)
 		timerSub.Text = "in the storm"

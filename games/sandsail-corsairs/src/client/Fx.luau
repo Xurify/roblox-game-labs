@@ -10,6 +10,7 @@ local Motion = require(Client.Kit.Motion)
 local Sfx = require(Client.Kit.Sfx)
 local Theme = require(Client.Theme)
 local Ink = require(Client.Look.Ink)
+local SkyDecor = require(Client.Look.SkyDecor)
 local Walkers = require(Client.Look.Walkers)
 local Corsairs = require(Client.Look.Corsairs)
 local Caption = require(Client.Ui.Caption)
@@ -75,6 +76,12 @@ function Fx.jobs(): { [string]: () -> MeshPart? }
 			)
 			return Ink.done(b, { line = 0.08, flat = true, name = "Shard" })
 		end,
+		fx_gust = function()
+			local b = Mesh.new()
+			b:box(V(0.22, 0.5, 26), 0.1, nil, K.cream)
+			b:box(V(0.2, 0.3, 14), 0.08, CN(0, 1.4, 8), K.duneLit)
+			return b:build({ name = "Gust" })
+		end,
 		fx_plank = function()
 			local b = Mesh.new()
 			b:box(V(0.5, 0.24, 2.6), 0.06, nil, K.wood)
@@ -136,7 +143,9 @@ local function emit(
 		base = tpl.Size,
 		pos = pos,
 		vel = vel,
-		rot = CA(math.random() * 6, math.random() * 6, math.random() * 6),
+		rot = if q.along
+			then CFrame.lookAt(Vector3.zero, vel).Rotation
+			else CA(math.random() * 6, math.random() * 6, math.random() * 6),
 		spin = V((math.random() - 0.5) * spin, (math.random() - 0.5) * spin, (math.random() - 0.5) * spin),
 		born = os.clock(),
 		life = life,
@@ -380,6 +389,7 @@ local function fall(d: any)
 end
 
 local raining, storming = false, false
+local WIND = V(0.8, 0, 0.6)
 
 function Fx.handle(kind: string, data: any)
 	if typeof(data) ~= "table" then
@@ -579,9 +589,11 @@ function Fx.start(all: { [string]: MeshPart })
 			end
 		end
 		-- weather
+		local gale = storming or VoyageHud.stormy
+		SkyDecor.storm(gale)
 		local cam = workspace.CurrentCamera
 		acc += dt
-		if cam and acc > 0.05 and (raining or storming) then
+		if cam and acc > 0.05 and (raining or gale) then
 			acc = 0
 			local at = cam.CFrame.Position
 			if raining then
@@ -595,22 +607,34 @@ function Fx.start(all: { [string]: MeshPart })
 					{ drag = 0, hold = 0.9, spin = 3 }
 				)
 			end
-			if storming then
-				local side = cam.CFrame.RightVector
-				emit(
-					"plume",
-					at - side * 70 + cam.CFrame.LookVector * (30 + math.random() * 90) + V(0, rnd(14), 0),
-					side * 130,
-					1.2,
-					1,
-					3.4,
-					{
-						drag = 0,
-					}
-				)
+			if gale then
+				local look = cam.CFrame.LookVector * V(1, 0, 1)
+				-- low rollers along the sand, thin gusts tearing across the frame
+				if math.random() < 0.5 then
+					emit(
+						"plume",
+						at - WIND * 150 + look * (90 + math.random() * 170) + V(0, -34 + rnd(6), 0),
+						WIND * 150,
+						2,
+						1.6,
+						4.6,
+						{ drag = 0, hold = 0.5 }
+					)
+				end
+				for _ = 1, 2 do
+					emit(
+						"gust",
+						at - WIND * 120 + look * (28 + math.random() * 130) + V(0, rnd(34) - 6, 0),
+						WIND * 260 + V(0, rnd(10), 0),
+						0.95,
+						0.7 + math.random() * 0.7,
+						1.2,
+						{ drag = 0, hold = 0.8, spin = 0, along = 1 }
+					)
+				end
 			end
 		end
-		haze += ((if storming then 0.24 else 0) - haze) * math.min(1, dt)
+		haze += ((if gale then 0.24 else 0) - haze) * math.min(1, dt)
 		local a = Lighting:FindFirstChildOfClass("Atmosphere")
 		if a then
 			a.Offset = haze

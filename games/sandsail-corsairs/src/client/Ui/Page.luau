@@ -206,13 +206,17 @@ function Page.price(
 end
 
 function Page.sunburst(parent: Instance, color: Color3, size: number, props: Theme.Props?)
-	Theme.panel(parent, "burst", color, {
+	local p = Theme.panel(parent, "burst", color, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.55),
 		Size = UDim2.fromOffset(size * 1.3, size),
 		ImageTransparency = 0.1,
 	})
-	local _ = props
+	if props then
+		for k, v in props do
+			(p :: any)[k] = v
+		end
+	end
 end
 
 -- Painted landscapes for the charts, one per sector, cached.

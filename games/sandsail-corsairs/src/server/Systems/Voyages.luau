@@ -196,6 +196,7 @@ local function ensureVault()
 		Parent = folder,
 	})
 	vaultFloor = floor
+	CollectionService:AddTag(floor, "VaultHall")
 	-- Glowing ceiling & enclosing walls
 	Build.part({
 		Name = "VaultCeiling",
@@ -256,7 +257,7 @@ local function ensureVault()
 		Parent = folder,
 	})
 	Build.light(core, Color3.fromRGB(110, 230, 255), 50, 2.5)
-	Build.label(gate, "BURIED CITY VAULT", 22, 260, Color3.fromRGB(140, 235, 255), 320)
+	CollectionService:AddTag(gate, "VaultGate")
 	local enterPrompt = Build.prompt(gate, "Enter Vault", "Buried City", 0.5, 24)
 	enterPrompt.Triggered:Connect(function(player: Player)
 		Voyages.enterVault(player)
@@ -270,7 +271,7 @@ local function ensureVault()
 		Color = Color3.fromRGB(255, 210, 90),
 		Parent = folder,
 	})
-	Build.label(exitPad, "RETURN TO SHIP", 8, 220, Color3.fromRGB(255, 220, 120), 200)
+	CollectionService:AddTag(exitPad, "VaultExit")
 	local exitPrompt = Build.prompt(exitPad, "Return to Ship", "Exit Vault", 0, 22)
 	exitPrompt.Triggered:Connect(function(player: Player)
 		Voyages.exitVault(player)
@@ -318,6 +319,7 @@ function Voyages.resetVaultContents()
 			Parent = floor.Parent,
 		})
 		Build.light(p, Color3.fromRGB(255, 200, 90), 24, 2)
+		CollectionService:AddTag(p, "VaultCrate")
 		local prompt = Build.prompt(p, "Loot Vault", "Vault Crate", 0.6, 18)
 		local crate: Crate =
 			{ part = p, beam = nil, prompt = prompt, pos = p.Position, source = "vault", taken = false }

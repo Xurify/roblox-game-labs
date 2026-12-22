@@ -4,6 +4,7 @@
 -- 3,000 studs out on billboards and follow the camera, over a flat-banded gradient skybox.
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
 
 local Paint = require(script.Parent.Parent.Kit.Paint)
 local Sky = require(script.Parent.Parent.Kit.Sky)
@@ -60,6 +61,18 @@ SkyDecor.looks = {
 		ambient = C(126, 78, 128),
 		outdoor = C(150, 90, 134),
 		cloud = C(236, 150, 140),
+	},
+	storm = {
+		zenith = C(122, 52, 88),
+		mid = C(214, 98, 88),
+		horizon = C(255, 186, 116),
+		ground = C(226, 120, 84),
+		sun = C(255, 214, 150),
+		haze = C(238, 146, 100),
+		density = 0.5,
+		ambient = C(150, 88, 112),
+		outdoor = C(176, 104, 118),
+		cloud = C(224, 124, 100),
 	},
 } :: { [string]: Look }
 
@@ -292,8 +305,11 @@ function SkyDecor.build()
 end
 
 local current = ""
+local place = "port"
+local stormy = false
 function SkyDecor.set(region: string)
-	local id = if region == "shallows" then "port" else region
+	place = if region == "shallows" then "port" else region
+	local id = if stormy then "storm" else place
 	if id == current then
 		return
 	end
@@ -303,9 +319,7 @@ function SkyDecor.set(region: string)
 	Lighting.OutdoorAmbient = l.outdoor
 	local a = Lighting:FindFirstChildOfClass("Atmosphere")
 	if a then
-		a.Color = l.haze
-		a.Decay = l.haze
-		a.Density = l.density
+		TweenService:Create(a, TweenInfo.new(1.6), { Color = l.haze, Decay = l.haze, Density = l.density }):Play()
 	end
 	tint = l.cloud
 	for _, p in pieces do
@@ -324,6 +338,14 @@ function SkyDecor.set(region: string)
 		size = 256,
 		seed = 4,
 	})
+end
+
+-- the sky bruises when the sand gets up
+function SkyDecor.storm(on: boolean)
+	if on ~= stormy then
+		stormy = on
+		task.spawn(SkyDecor.set, place)
+	end
 end
 
 return SkyDecor

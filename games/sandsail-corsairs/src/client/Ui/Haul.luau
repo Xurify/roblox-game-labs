@@ -133,9 +133,9 @@ function Haul.show(data: any)
 		Size = UDim2.fromOffset(410, 566),
 		ZIndex = 22,
 	})
-	Page.sunburst(pic, if won then C.sun else C.plumDeep, 760, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
+	Page.sunburst(pic, if won then C.sun else C.plumDeep, 560, {
+		Position = UDim2.fromScale(0.46, 0.45),
+		Size = UDim2.fromOffset(440, 560),
 	})
 	local m = Corsairs.portrait("captain")
 	if m then
@@ -143,21 +143,16 @@ function Haul.show(data: any)
 		m:Destroy()
 		local _ = s
 	end
-	Theme.letter(
-		page,
-		if won then "HOME WITH THE HAUL!" else "SHIPWRECKED!",
-		if won then 58 else 74,
-		if won then C.coral else C.plum,
-		{
-			Position = UDim2.fromOffset(470, 34),
-			Size = UDim2.fromOffset(580, 84),
-			Rotation = -2,
-			ZIndex = 24,
-		},
-		7,
-		5
-	)
-	local b = data.banked or {}
+	local haul = data.banked or {}
+	local empty = (haul.scrap or 0) + (haul.cores or 0) + (haul.rawGlass or 0) <= 0
+	local title = if not won then "SHIPWRECKED!" elseif empty then "HOME, HOLD EMPTY" else "HOME WITH THE HAUL!"
+	Theme.letter(page, title, if won then 58 else 74, if won then C.coral else C.plum, {
+		Position = UDim2.fromOffset(470, 34),
+		Size = UDim2.fromOffset(580, 84),
+		Rotation = -2,
+		ZIndex = 24,
+	}, 7, 5)
+	local b = haul
 	local rows = {
 		{ "scrap", "Scrap", b.scrap or 0 },
 		{ "core", "Cores", b.cores or 0 },
@@ -194,6 +189,13 @@ function Haul.show(data: any)
 			Motion.enter(row, 0.4, 4.5, 0.55)
 			Sfx.play("ui_stamp", { pitch = 0.9 + i * 0.08, vol = 0.5 })
 			local v = r[3] :: number
+			if v <= 0 then
+				-- nothing of this kind aboard: leave the box faint
+				ic.ImageTransparency = 0.65
+				num.Text = "none"
+				num.TextTransparency = 0.45
+				num.TextSize = 28
+			end
 			if v > 0 then
 				Motion.count(num, 0, v, 0.8, Theme.number)
 				if i < 4 then
@@ -291,6 +293,12 @@ function Haul.show(data: any)
 			end
 		end)
 	end
+	local function again()
+		if live then
+			close()
+			sail()
+		end
+	end
 	Theme.button(page, {
 		text = "BACK TO PORT",
 		size = UDim2.fromOffset(240, 82),
@@ -305,12 +313,10 @@ function Haul.show(data: any)
 		color = C.coral,
 		textColor = C.cream,
 		textSize = 34,
-		icon = "sail",
+		key = "F",
 		props = { Name = "HaulSail", Position = UDim2.fromOffset(726, 510), ZIndex = 24 },
-	}, function()
-		close()
-		sail()
-	end)
+	}, again)
+	Haul.again = again
 	page.Rotation = 6
 	Motion.enter(page, 0.6, 3.6, 0.55)
 	Motion.spring(page, { Rotation = -1 }, 3, 0.45)
@@ -324,5 +330,6 @@ function Haul.show(data: any)
 end
 
 Haul.close = (nil :: any) :: () -> ()
+Haul.again = (nil :: any) :: () -> ()
 
 return Haul
