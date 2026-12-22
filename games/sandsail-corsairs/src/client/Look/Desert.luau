@@ -443,6 +443,54 @@ Desert.sank = (function() end) :: (Vector3) -> ()
 local CELL = 700
 local cells: { [string]: Model } = {}
 
+-- Rock that comes between the camera and the ship turns glassy, so the walker is never lost behind an arch.
+-- Posts are the solid uprights in the part's own frame: x, radius.
+type Veil = { posts: { Vector3 }, radius: number, amount: number }
+local veils: { [MeshPart]: Veil } = {}
+
+local function veil(p: MeshPart, name: string, scale: number)
+	if name == "arch" then
+		veils[p] = { posts = { V(-41 * scale, 0, 0), V(38 * scale, 0, 0) }, radius = 19 * scale, amount = 0 }
+	else
+		veils[p] = { posts = { Vector3.zero }, radius = math.min(p.Size.X, p.Size.Z) * 0.48, amount = 0 }
+	end
+end
+
+local function unveil(dt: number)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local from, to = cam.CFrame.Position, cam.Focus.Position
+	local flat = V(to.X - from.X, 0, to.Z - from.Z)
+	local len = flat.Magnitude
+	local live = len > 8 and len < 170
+	for p, v in veils do
+		if not p.Parent then
+			veils[p] = nil
+			continue
+		end
+		local want = 0
+		local at = p.Position
+		if live and math.abs(at.X - from.X) < 400 and math.abs(at.Z - from.Z) < 400 then
+			for _, post in v.posts do
+				local w = p.CFrame * post
+				local rel = V(w.X - from.X, 0, w.Z - from.Z)
+				local t = math.clamp(rel:Dot(flat) / (len * len), 0, 1)
+				local top = at.Y + p.Size.Y / 2
+				if (rel - flat * t).Magnitude < v.radius + 5 and top > from.Y + (to.Y - from.Y) * t - 6 then
+					want = 0.82
+				end
+			end
+		end
+		if v.amount ~= want then
+			local step = dt * 4
+			v.amount = if want > v.amount then math.min(want, v.amount + step) else math.max(want, v.amount - step)
+			p.LocalTransparencyModifier = v.amount
+		end
+	end
+end
+
 function Desert.put(
 	name: string,
 	x: number,
@@ -463,6 +511,9 @@ function Desert.put(
 		p.Color = tint
 	end
 	p.CastShadow = scale * p.Size.Y > 6
+	if string.sub(name, 1, 4) == "mesa" or name == "spire" or name == "arch" then
+		veil(p, name, scale)
+	end
 	if string.sub(name, 1, 4) == "mesa" or name == "spire" then
 		tall[p] = math.max(p.Size.X, p.Size.Z) / 2
 	end
@@ -582,6 +633,7 @@ local function buildMark(gx: number, gz: number)
 			local p = Mesh.place(t, at, model, scale)
 			if stands then
 				tall[p] = 14
+				veil(p, name, scale)
 			end
 		end
 	end
@@ -754,6 +806,7 @@ function Desert.start(templates: { [string]: MeshPart })
 	sweepMarks(focus, 49)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
+		unveil(dt)
 		acc += dt
 		if acc < 0.12 then
 			return
