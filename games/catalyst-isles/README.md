@@ -2,6 +2,8 @@
 
 An original Roblox elemental-gauntlet battlegrounds and co-op raid prototype built around a data-driven Elemental Chemistry Engine.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Core Loop
 1. **Drop in and fight within 5 s** — Spawn at the edge of the live Battlegrounds with two starter gauntlets (**Cinder** / Fire cone and **Rime** / Frost zone) facing a rookie duelist.
 2. **Chain elemental reactions** — Combine six elements (`Fire`, `Frost`, `Storm`, `Toxic`, `Wind`, `Stone`) across target auras (`Frozen`, `Wet`) and arena surfaces (`Water`, `Oil`, `Grass`, `Ice`, `Burning`, `Mud`, `Miasma`). Cross-player combos share assist credit and shards.
