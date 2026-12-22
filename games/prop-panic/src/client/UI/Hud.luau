@@ -842,8 +842,9 @@ function Hud.step(v: View, dt: number)
 		end
 	end
 	vignette.ImageTransparency = 1 - math.clamp(v.danger * 0.75 + beat * v.danger * 0.25, 0, 1) * 0.8
-	if changed("name", v.kindName) then
-		nameText.Text = v.kindName
+	local title = if v.hunter then "The Collector" else v.kindName
+	if changed("name", title) then
+		nameText.Text = title
 		Motion.pop(nameText, 0.25)
 	end
 	local hint = if v.boxed
