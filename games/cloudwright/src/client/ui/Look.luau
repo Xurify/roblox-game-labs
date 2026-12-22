@@ -426,9 +426,20 @@ function Look.button(parent: Instance?, spec: ButtonSpec): Button
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.48)
 		else
-			icon.Position = UDim2.new(0, plate.pad + 14, 0.5, -2)
-			text.Position = UDim2.fromOffset(plate.pad + s * 0.8, 1)
-			text.Size = UDim2.new(1, -plate.pad * 2 - s * 0.8, 1, -6)
+			-- Icon and words sit together in the middle, however wide the button is.
+			local shift = s * 0.62
+			text.Position = UDim2.fromOffset(plate.pad + shift, 1)
+			text.Size = UDim2.new(1, -plate.pad * 2, 1, -6)
+			icon.AnchorPoint = Vector2.new(1, 0.5)
+			local function hug()
+				local w = #text.Text * (spec.size or 20) * 0.53
+				if text.TextBounds.X > 0 and face.AbsoluteSize.X > 0 then
+					w = text.TextBounds.X * face.Size.X.Offset / face.AbsoluteSize.X
+				end
+				icon.Position = UDim2.new(0.5, shift - w / 2 - s * 0.34, 0.5, -2)
+			end
+			hug()
+			text:GetPropertyChangedSignal("TextBounds"):Connect(hug)
 		end
 	end
 	local self: Button

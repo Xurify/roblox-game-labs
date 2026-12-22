@@ -151,6 +151,7 @@ function Hud.present()
 	onStage = true
 	Flight.show(true)
 	Prompts.show(true)
+	Notes.resume()
 	Input.showTouch(true)
 end
 

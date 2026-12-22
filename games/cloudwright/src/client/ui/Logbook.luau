@@ -248,7 +248,7 @@ function Logbook.make(frame: Frame): any
 	Look.at(level, 216, 442, 120, 38)
 	local buy = Look.button(b, {
 		name = "BuyRenown",
-		text = "",
+		text = "Locked",
 		w = 236,
 		h = 62,
 		kind = "brass",
@@ -317,7 +317,10 @@ function Logbook.make(frame: Frame): any
 			else string.format("Captain, rank %d", s.rank or 1)
 		local goal = s.goal or {}
 		local k = tonumber(goal.progress) or 0
-		aim.Text = "Working toward " .. tostring(goal.label or "the open sky")
+		-- "Rank 2: Twin Sails, Twin Prop" reads better here as its first prize.
+		local label = tostring(goal.label or "the open sky")
+		local head, gift = string.match(label, "^(Rank %d+): ([^,]+)")
+		aim.Text = if head and gift then string.format("%s unlocks %s", head, gift) else "Next is " .. label
 		setBar(k)
 		pct.Text = string.format("%d%%", math.floor(k * 100))
 

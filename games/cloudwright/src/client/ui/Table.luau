@@ -332,7 +332,7 @@ function Table.close()
 	end
 	open = false
 	Input.blocked = false
-	Notes.quiet = false
+	Notes.resume()
 	Sfx.play("shut")
 	GuiService.SelectedObject = nil
 	Motion.tween(blur, 0.18, { Size = 0 })

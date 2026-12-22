@@ -4,6 +4,7 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Art = require(script.Parent.Art)
 local ChaseCam = require(script.Parent.ChaseCam)
 local Env = require(script.Parent.Env)
 local Fleet = require(script.Parent.Fleet)
@@ -67,8 +68,8 @@ function Title.play()
 		local k = 1 - math.exp(-t * 0.5)
 		local _, yaw = cf:ToOrientation()
 		local flat = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0)
-		local eye = flat * Vector3.new(-31 + k * 5, 2 + k * 7, 40 - k * 6)
-		local aim = flat * Vector3.new(-13, 9 + k * 2, -8)
+		local eye = flat * Vector3.new(-31 + k * 5, 2 + k * 7, 50 - k * 6)
+		local aim = flat * Vector3.new(-14, 14 + k * 2, -8)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.lookAt(eye, aim)
 		camera.FieldOfView = 62
@@ -96,6 +97,8 @@ function Title.play()
 		anchor = Vector2.new(0.5, 0.5),
 		click = go,
 	})
+	cast.label.FontFace = Art.Display
+	cast.label.TextSize = 46
 	Motion.enter(cast.face, 0.01, 3.2, 0.55)
 	local conn = UserInputService.InputBegan:Connect(function(input)
 		local kind = input.UserInputType

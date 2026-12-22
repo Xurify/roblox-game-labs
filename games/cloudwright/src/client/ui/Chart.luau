@@ -184,13 +184,15 @@ function Chart.make(frame: Frame): any
 	Look.centre(north)
 	for _, w in
 		{
-			{ "Calm Shallows", CX - 104, CY + squash(850) - 42, Art.Copper },
-			{ "Gale Reach", CX - 104, CY + squash(1650) - 44, Art.Teal },
-			{ "Beyond the wall", CX - 104, CY + R - 42, Art.Indigo },
+			{ "Calm Shallows", squash(850) * 0.74, Art.Copper },
+			{ "Gale Reach", (squash(850) + squash(1650)) / 2, Art.Teal },
+			{ "Beyond the wall", (squash(1650) + R) / 2, Art.Indigo },
 		} :: { { any } }
 	do
-		local l = Look.title(sheet, w[1], 23, w[4])
-		Look.at(l, w[2], w[3], 208, 28)
+		-- Lettered along the south-west curve, where the fewest isles are.
+		local l = Look.title(sheet, w[1], 23, w[3])
+		Look.at(l, CX - w[2] * 0.72 - 104, CY + w[2] * 0.69 - 14, 208, 28)
+		l.Rotation = 45
 		Look.centre(l)
 		l.TextTransparency = 0.12
 		Look.rim(l, C(250, 230, 196), 2)

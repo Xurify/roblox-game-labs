@@ -42,7 +42,10 @@ function Locker.make(frame: Frame): any
 	local over = Look.box(frame, W, H)
 	over.ZIndex = 4
 	Look.at(Look.title(over, "Paint locker", 46, C(240, 250, 240)), 40, 22, 560, 56)
-	Look.at(Look.text(over, "Try any colour. Nothing is spent until you paint.", 21, C(190, 224, 220)), 42, 76, 620, 28)
+	local hint = Look.text(over, "Try any colour. Your ship keeps its paint until you say so.", 21, C(190, 224, 220))
+	Look.at(hint, 42, 80, 250, 100)
+	hint.TextWrapped = true
+	hint.TextYAlignment = Enum.TextYAlignment.Top
 
 	local card = Look.box(frame, 490, H, UDim2.fromOffset(950, 0))
 	card.ZIndex = 3
@@ -278,7 +281,7 @@ function Locker.make(frame: Frame): any
 	end
 
 	view = ShipView.new(stage)
-	view.pose(0.75, 0.16, 1, Vector3.zero)
+	view.pose(56, 7, 1.02, Vector3.new(0, 7.5, 0))
 
 	return {
 		frame = frame,

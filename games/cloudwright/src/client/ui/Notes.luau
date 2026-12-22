@@ -9,7 +9,7 @@ local Screen = require(Client.Kit.Screen)
 local Sfx = require(Client.Kit.Sfx)
 local Look = require(script.Parent.Look)
 
-local Notes = { quiet = false }
+local Notes = { quiet = true } -- held until the title lifts
 
 local gui: ScreenGui
 local top: Frame
@@ -280,6 +280,15 @@ function Notes.guide(text: string?, key: string?, icon: string?)
 	guide = f
 	Motion.scaleOf(f).Scale = 0.3
 	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4.5, 0.55)
+end
+
+-- Let held notes through again, one after the other.
+function Notes.resume()
+	Notes.quiet = false
+	local nextUp = table.remove(queue, 1)
+	if nextUp then
+		Notes.say(nextUp.text, nextUp.color)
+	end
 end
 
 function Notes.show(on: boolean)
