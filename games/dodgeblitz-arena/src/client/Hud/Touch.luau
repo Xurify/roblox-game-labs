@@ -1,5 +1,6 @@
 --!strict
 -- Thumb buttons, only on touch screens: round stickers around the right thumb.
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 
@@ -8,6 +9,7 @@ local Kit = Client:WaitForChild("Kit", 10) :: Folder
 local Icons = require(Kit:WaitForChild("Icons", 10) :: ModuleScript) :: any
 local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
 local Screen = require(Kit:WaitForChild("Screen", 10) :: ModuleScript) :: any
+local Cam = require(Client:WaitForChild("Cam", 10) :: ModuleScript) :: any
 local Controls = require(Client:WaitForChild("Controls", 10) :: ModuleScript) :: any
 local Reticle = require(script.Parent:WaitForChild("Reticle", 10) :: ModuleScript) :: any
 local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
@@ -106,6 +108,11 @@ end
 function Touch.step()
 	if not root then
 		return
+	end
+	-- Roblox's own thumbstick and jump button only belong on screen while the player drives the character
+	local drive = Cam.owner == "play"
+	if GuiService.TouchControlsEnabled ~= drive then
+		GuiService.TouchControlsEnabled = drive
 	end
 	root.Visible = Controls.live()
 	if not root.Visible then
