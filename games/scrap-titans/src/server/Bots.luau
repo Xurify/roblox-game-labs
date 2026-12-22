@@ -254,7 +254,8 @@ local function arm(a: BotAgent, intent: Brain.Intent, now: number)
 		local found = Club.loose(m, 140, a.robs)
 		if found then
 			local d = (found:GetPivot().Position - pos).Magnitude
-			local since = now - ((found:GetAttribute("Loose") :: number?) or now)
+			-- "Loose" is stamped with os.clock, not the shared clock that `now` comes from.
+			local since = os.clock() - ((found:GetAttribute("Loose") :: number?) or os.clock())
 			if Brain.wantsLimb(d, since, #m.graph.stats.weapons, a.robs ~= nil, rng()) then
 				a.limb = found
 				a.limbUntil = now + 9
