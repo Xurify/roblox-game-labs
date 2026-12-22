@@ -462,7 +462,7 @@ function Box.badge(parent: Instance, top: string, small: string, color: Color3, 
 	})
 	Box.text(f, {
 		text = small,
-		px = 14,
+		px = 17,
 		font = Art.Text,
 		color = Art.White,
 		x = Enum.TextXAlignment.Center,

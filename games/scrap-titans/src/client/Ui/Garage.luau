@@ -186,7 +186,7 @@ local function tile(
 	draw(art)
 	Box.text(b, {
 		text = name,
-		px = 17,
+		px = 19,
 		x = C,
 		fit = true,
 		pos = UDim2.fromOffset(6, 82),
@@ -195,7 +195,7 @@ local function tile(
 	})
 	Box.text(b, {
 		text = foot,
-		px = 16,
+		px = 18,
 		x = C,
 		color = if locked then Art.Red else rgb(110, 90, 70),
 		pos = UDim2.fromOffset(6, 104),

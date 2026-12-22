@@ -123,7 +123,7 @@ local function lid(parent: Instance, x: number, y: number, name: string, code: s
 		font = Art.Kit,
 		color = Art.White,
 		stroke = 3.5,
-		pos = UDim2.fromOffset(18, 12),
+		pos = UDim2.fromOffset(18, 134),
 		size = UDim2.fromOffset(120, 26),
 		z = 6,
 	})
@@ -776,13 +776,22 @@ local function drawOrders(f: Frame, p: Payload)
 			px = 18,
 			color = BROWN,
 			x = R,
-			pos = UDim2.new(1, -250, 0, 20),
-			size = UDim2.fromOffset(226, 36),
+			pos = UDim2.new(1, -250, 0, 10),
+			size = UDim2.fromOffset(226, 28),
 			z = 4,
 		}),
 		num(p.world and p.world.nextWeekIn),
 		"%s left"
 	)
+	Box.text(week, {
+		text = "Win a fight to stamp a box",
+		px = 18,
+		color = BROWN,
+		x = R,
+		pos = UDim2.new(1, -330, 0, 38),
+		size = UDim2.fromOffset(306, 28),
+		z = 4,
+	})
 	local per = math.ceil(goal / 3)
 	for i = 1, goal do
 		local cx, cy = (i - 1) % per, (i - 1) // per

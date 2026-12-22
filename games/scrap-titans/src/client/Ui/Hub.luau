@@ -107,8 +107,8 @@ function Hub.init(send: (string, { [string]: any }?) -> ())
 		Box.bar(card, { pos = UDim2.fromOffset(184, 104), size = UDim2.fromOffset(306, 26), z = 5 }, Art.Yellow, 8)
 	parts.need = Box.text(card, {
 		text = "",
-		px = 18,
-		color = rgb(110, 90, 70),
+		px = 19,
+		color = rgb(70, 56, 44),
 		pos = UDim2.fromOffset(184, 136),
 		size = UDim2.fromOffset(306, 26),
 		z = 5,
