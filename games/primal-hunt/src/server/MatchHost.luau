@@ -16,6 +16,7 @@ local Engine = require(Sim:WaitForChild("Engine", 10))
 local Economy = require(Sim:WaitForChild("Economy", 10))
 local Catalog = require(Sim:WaitForChild("Catalog", 10))
 local Mutation = require(Sim:WaitForChild("Mutation", 10))
+local Quarry = require(Sim:WaitForChild("Quarry", 10))
 local WorldClock = require(Sim:WaitForChild("WorldClock", 10))
 
 local World = require(script.Parent:WaitForChild("World", 10))
@@ -31,6 +32,7 @@ type Member = {
 	lastAction: number,
 	lastFire: number,
 	marked: boolean,
+	friends: number,
 }
 
 type HostState = {
@@ -48,6 +50,9 @@ type HostState = {
 	stepAccum: number,
 	snapAccum: number,
 	activeHotspot: number,
+	named: string?, -- the beast this hunt is for
+	scars: { [string]: number }?,
+	agains: { [Player]: any },
 }
 
 local host: HostState? = nil
@@ -122,6 +127,24 @@ local function returnPlayersToLodge(h: HostState)
 	end
 end
 
+-- Real friends in the same hunt pay a bonus; the web call can fail, and then nobody is a friend.
+local function countFriends(h: HostState, player: Player)
+	task.spawn(function()
+		for other in table.clone(h.members) do
+			if other ~= player then
+				local ok, yes = pcall(function(): boolean
+					return player:IsFriendsWithAsync(other.UserId)
+				end)
+				local a, b = h.members[player], h.members[other]
+				if ok and yes and a and b then
+					a.friends += 1
+					b.friends += 1
+				end
+			end
+		end
+	end)
+end
+
 local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: any?)
 	local S = h.state
 	if S == nil then
@@ -172,8 +195,10 @@ local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: a
 				lastAction = 0,
 				lastFire = 0,
 				marked = false,
+				friends = 0,
 			}
 			h.members[player] = member
+			countFriends(h, player)
 			teleportCharacter(player, arenaToWorld(h, chosen.pos.x, chosen.pos.z, 5))
 			tuneMember(h, member)
 			sendPush(h, player, {
@@ -214,8 +239,10 @@ local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: a
 		lastAction = 0,
 		lastFire = 0,
 		marked = false,
+		friends = 0,
 	}
 	h.members[player] = member
+	countFriends(h, player)
 	teleportCharacter(player, arenaToWorld(h, assignedH.pos.x, assignedH.pos.z, 4))
 	tuneMember(h, member)
 	sendPush(h, player, {
@@ -238,6 +265,17 @@ function MatchHost.startMatch(h: HostState, initiator: Player?, opts: any?)
 	local isChaos = h.chaosForced or (opts and opts.mode == "chaos") or (h.matchSeq % Config.Match.ChaosEvery == 0)
 	h.chaosForced = false
 
+	-- A hunter goes after the beast that beat them last, unless they ask for a stranger.
+	local quarry: any = nil
+	local hunting = not (opts and (opts.side == "monster" or opts.fresh == true)) and not isChaos
+	if initiator and hunting then
+		local p = h.getProfile(initiator)
+		if (opts and opts.side == "hunter") or p.PreferredSide ~= "monster" then
+			p.Quarry = Quarry.mend(p.Quarry)
+			quarry = Quarry.find(p.Quarry, opts and opts.quarry) or Quarry.newest(p.Quarry)
+		end
+	end
+
 	local rookie = false
 	local species = "Thornmaw"
 	if initiator then
@@ -249,8 +287,14 @@ function MatchHost.startMatch(h: HostState, initiator: Player?, opts: any?)
 			species = "Gloomwing"
 		end
 	end
+	if quarry then
+		species = quarry.Species
+	end
+	h.named = if quarry then quarry.Name else nil
+	h.scars = if quarry then table.clone(quarry.Scars) else nil
+	table.clear(h.agains)
 	local seed = (now % 100000) + h.matchSeq * 97
-	local S = Engine.new({ Config = Config, Combat = Combat, BotBrain = BotBrain, Rng = Rng }, {
+	local S = Engine.new({ Config = Config, Combat = Combat, BotBrain = BotBrain, Rng = Rng, Quarry = Quarry }, {
 		seed = seed,
 		mode = if isChaos then "chaos" else "standard",
 		bloodMoon = bloodMoon,
@@ -258,13 +302,16 @@ function MatchHost.startMatch(h: HostState, initiator: Player?, opts: any?)
 		species2 = "Gloomwing",
 		rookie = rookie,
 		live = true,
+		monsterSpawn = if quarry then quarry.Spot else nil,
+		mutation = if quarry then quarry.Mutation else nil,
+		scar = if quarry then quarry.Worst else nil,
 		extraWildlife = if stampede then Config.Events.StampedeExtraWildlife else 0,
 	})
 
 	-- Roll rare mutation on the monster(s) for server spectacle!
 	local mutRng = Rng.new(seed * 31 + 7)
 	local weekly = Economy.weekly(Config, Rng, now)
-	for _, m in S.monsters do
+	for _, m in if quarry then {} else S.monsters do
 		local roll = Mutation.roll(Config, mutRng.next, 0, bloodMoon, weekly.Featured)
 		if roll.mutation then
 			m.f.mutation = roll.mutation
@@ -286,6 +333,14 @@ function MatchHost.startMatch(h: HostState, initiator: Player?, opts: any?)
 		assignPlayerToMatch(h, player, override)
 	end
 
+	if quarry then
+		announce(
+			h,
+			string.format("%s %d, the lodge %d", quarry.Name, quarry.Beast, quarry.Lodge),
+			if bloodMoon then { 1, 0.35, 0.3 } else { 1, 0.8, 0.3 }
+		)
+		return
+	end
 	local modeLabel = if isChaos then "Two beasts, eight hunters" else "The hunt is on"
 	local moonLabel = if bloodMoon then " under a Blood Moon" else ""
 	announce(h, modeLabel .. moonLabel, if bloodMoon then { 1, 0.35, 0.3 } else { 1, 0.8, 0.3 })
@@ -297,7 +352,7 @@ local function handleMatchEnd(h: HostState)
 		return
 	end
 	h.phase = "results"
-	h.phaseEndsAt = os.clock() + Config.Match.ResultsSeconds
+	h.phaseEndsAt = os.clock() + Config.Match.ResultsHold
 	local now = Store.now()
 	local events = WorldClock.active(Config, now, Store.getForcedEvents())
 	local bloodMoon = events.BloodMoon ~= nil
@@ -306,6 +361,26 @@ local function handleMatchEnd(h: HostState)
 	for _ in h.members do
 		humanCount += 1
 	end
+
+	-- The beast the lodge will talk about: the marked one, or whichever still stands.
+	local beast = S.monsters[1]
+	if not h.named then
+		for _, mb in S.monsters do
+			if mb.f.state ~= "dead" then
+				beast = mb
+				break
+			end
+		end
+	end
+	local packHits: { [string]: number } = {}
+	local pack = 0
+	for _, hunter in S.hunters do
+		for zone, n in hunter.hits do
+			packHits[zone] = (packHits[zone] or 0) + n
+			pack += n
+		end
+	end
+	local called: string? = nil
 
 	for player, m in h.members do
 		local profile = h.getProfile(player)
@@ -323,7 +398,7 @@ local function handleMatchEnd(h: HostState)
 			firstBlood = S.firstBloodBy == m.actorId,
 			marked = m.marked or (actor ~= nil and actor.f.damageDealt > 0),
 			humans = math.max(1, humanCount),
-			friends = 0,
+			friends = m.friends,
 			rookie = rookie,
 		}
 		local reward = Economy.matchReward(Config, stats)
@@ -365,6 +440,32 @@ local function handleMatchEnd(h: HostState)
 			Economy.weeklyProgress(Config, Rng, profile, now, "Evolve", S.stageReached - 1)
 		end
 
+		profile.Quarry = Quarry.mend(profile.Quarry)
+		local gun = if m.side == "hunter" then Engine.hunterById(S, m.actorId) else nil
+		local mine = if m.side == "monster" then Engine.monsterById(S, m.actorId) or beast else beast
+		local quarry = Quarry.report(profile.Quarry, {
+			side = m.side,
+			won = won,
+			species = mine.f.role,
+			mutation = mine.f.mutation,
+			stage = mine.f.stage,
+			hpLeft = math.clamp(mine.f.hp / math.max(1, mine.f.maxHp), 0, 1),
+			hits = if gun then gun.hits else {},
+			packHits = packHits,
+			plate = if gun then gun.plate else 0,
+			flesh = if gun then gun.flesh else 0,
+			pack = pack,
+			duration = S.now,
+			now = now,
+			spot = mine.spot,
+			name = h.named,
+			called = called,
+			seed = S.opts.seed,
+		})
+		if quarry.name ~= "" and called == nil then
+			called = quarry.name
+		end
+
 		Store.save(player, profile)
 		h.onProfileChanged(player)
 
@@ -381,10 +482,17 @@ local function handleMatchEnd(h: HostState)
 			bones = reward.bones,
 			lines = reward.lines,
 			trophy = trophy,
+			quarry = quarry,
+			again = (function(): string?
+				local open = Quarry.newest(profile.Quarry)
+				return if open then open.Name else nil
+			end)(),
+			pack = #Players:GetPlayers(),
+			beastId = mine.f.id,
 			unlocks = unlocks,
 			nextLabel = nextLabel,
 			nextProgress = nextProgress,
-			secondsLeft = Config.Match.ResultsSeconds,
+			secondsLeft = Config.Match.ResultsHold,
 		})
 	end
 end
@@ -465,6 +573,9 @@ local function buildSnapshot(h: HostState): any
 			id = m.f.id,
 			species = m.f.role,
 			mutation = m.f.mutation,
+			name = if m == S.monsters[1] then h.named else nil,
+			scars = if m == S.monsters[1] then h.scars else nil,
+			worst = m.scar,
 			stage = m.f.stage,
 			evo = math.floor(m.f.evo),
 			evoNeed = Combat.evoNeeded(Config, m.f),
@@ -552,6 +663,9 @@ function MatchHost.init(
 		stepAccum = 0,
 		snapAccum = 0,
 		activeHotspot = 1,
+		named = nil,
+		scars = nil,
+		agains = {},
 	}
 	host = h
 	return h
@@ -583,6 +697,10 @@ function MatchHost.leaveMatch(player: Player)
 		end
 		h.members[player] = nil
 	end
+	h.agains[player] = nil
+	if h.phase == "results" and next(h.members) == nil then
+		h.phaseEndsAt = 0
+	end
 	tuneBody(player, World.LodgeSpeed, 46)
 	teleportCharacter(player, h.world.lodgeSpawn(math.random(-3, 3)))
 	sendPush(h, player, { kind = "returnedToLodge" })
@@ -593,7 +711,16 @@ function MatchHost.deploy(player: Player, opts: any?)
 	if h == nil then
 		return
 	end
-	if h.phase == "active" and h.state ~= nil then
+	if h.phase == "results" then
+		-- Straight back in, once everybody at the drawing has asked for it.
+		h.agains[player] = opts or {}
+		for p in h.members do
+			if h.agains[p] == nil then
+				return
+			end
+		end
+		MatchHost.startMatch(h, player, opts)
+	elseif h.phase == "active" and h.state ~= nil then
 		assignPlayerToMatch(h, player, opts)
 	else
 		MatchHost.startMatch(h, player, opts)
@@ -761,6 +888,15 @@ function MatchHost.setMonsterStage(stage: number): string
 	return "Monster now Stage " .. m.f.stage
 end
 
+function MatchHost.endFor(winner: string, reason: string): boolean
+	local h = host
+	if h == nil or h.state == nil or h.phase ~= "active" then
+		return false
+	end
+	Engine.finish(h.state, winner, reason)
+	return true
+end
+
 function MatchHost.readyMonsterEvolve(): string
 	local h = host
 	if h == nil or h.state == nil or h.phase ~= "active" then
@@ -791,9 +927,14 @@ function MatchHost.step(dt: number)
 
 	if h.phase == "results" then
 		if os.clock() >= h.phaseEndsAt then
+			local eager, eagerOpts = next(h.agains)
 			clearActors(h)
 			h.state = nil
 			h.phase = "lodge"
+			if eager and eager.Parent then
+				MatchHost.startMatch(h, eager, eagerOpts)
+				return
+			end
 			returnPlayersToLodge(h)
 			sendPush(h, nil, { kind = "returnedToLodge" })
 		end

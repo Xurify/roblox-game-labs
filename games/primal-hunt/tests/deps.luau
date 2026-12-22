@@ -4,7 +4,9 @@ local Rng = require("../src/shared/Sim/Rng")
 local Combat = require("../src/shared/Sim/Combat")
 local BotBrain = require("../src/shared/Sim/BotBrain")
 
-local matchDeps = { Config = Config, Combat = Combat, BotBrain = BotBrain, Rng = Rng }
+local Quarry = require("../src/shared/Sim/Quarry")
+
+local matchDeps = { Config = Config, Combat = Combat, BotBrain = BotBrain, Rng = Rng, Quarry = Quarry }
 
 return {
 	Config = Config,
@@ -19,5 +21,6 @@ return {
 	Session = require("../src/shared/Sim/Session"),
 	Pacing = require("../src/shared/Sim/Pacing"),
 	MatchSim = require("../src/shared/Sim/MatchSim"),
+	Quarry = Quarry,
 	MatchDeps = matchDeps,
 }

@@ -748,17 +748,22 @@ local function headGlow(spec: Spec, look: Look): MeshPart?
 	return b:build({ material = Enum.Material.Neon, name = "HeadGlow" })
 end
 
-local function bodyGlow(spec: Spec, look: Look, stage: number): MeshPart?
-	local b = Mesh.new()
-	local k = spec.stand / 3.6
+-- A point on the hide: z along the body, up -1 belly to 1 spine, side -1 or 1.
+local function skinOf(spec: Spec): (number, number, number, number) -> Vector3
 	local z0, z1 = spec.body[1][1], spec.body[#spec.body][1]
-	local function skin(z: number, up: number, side: number, lift: number): Vector3
+	return function(z: number, up: number, side: number, lift: number): Vector3
 		local s = along(spec.body, math.clamp((z - z0) / (z1 - z0), 0, 1))
 		local cy, hy = (s[3] + s[4]) / 2, (s[3] - s[4]) / 2
 		local e = 2 / 2.15
 		local a = up * pi / 2
 		return v3(side * (s[2] * abs(cos(a)) ^ e + lift), cy + math.sign(a) * abs(sin(a)) ^ e * (hy + lift), z)
 	end
+end
+
+local function bodyGlow(spec: Spec, look: Look, stage: number): MeshPart?
+	local b = Mesh.new()
+	local k = spec.stand / 3.6
+	local skin = skinOf(spec)
 	for side = -1, 1, 2 do
 		-- Throat slits.
 		for i = 0, 2 do
@@ -837,6 +842,68 @@ local cache: { [string]: Set } = {}
 local building: { [string]: boolean } = {}
 
 -- Sculpts one creature (about a third of a second, spread over frames) and keeps it.
+-- The marks you left on it: three gashes per wound. The open one burns, the rest have healed pale.
+local WHERE: { [string]: { number } } = {
+	leftShoulder = { 0.66, -1, 0.3 },
+	rightShoulder = { 0.66, 1, 0.3 },
+	leftFlank = { 0.42, -1, 0.17 },
+	rightFlank = { 0.42, 1, 0.17 },
+	tail = { 0.14, 0, 0.24 },
+}
+local wounds: { [string]: MeshPart } = {}
+function BeastMesh.wound(species: string, stage: number, zone: string, open: boolean): MeshPart?
+	local key = species .. stage .. zone .. tostring(open)
+	if wounds[key] then
+		return wounds[key]
+	end
+	local spec = BeastMesh.Specs[species][stage]
+	local k = spec.stand / 3.6
+	local b = Mesh.new()
+	local fat = (if open then 0.17 else 0.09) * k
+	local color = if open then hex("FFC447") else hex("E9B9A2")
+	local at = WHERE[zone]
+	for i = -1, 1 do
+		local pts: { Vector3 } = {}
+		if at then
+			local skin = skinOf(spec)
+			local z0, z1 = spec.body[1][1], spec.body[#spec.body][1]
+			local z = z0 + (z1 - z0) * at[1] + i * 0.62 * k
+			for j = 0, 4 do
+				local f = j / 4
+				if at[2] == 0 then
+					local across = f * 2 - 1
+					local side = if across < 0 then -1 else 1
+					pts[j + 1] = skin(z + across * 0.5 * k, 1 - abs(across) * 0.55, side, at[3] * k)
+				else
+					pts[j + 1] = skin(z - (f - 0.5) * 1.1 * k, 0.72 - f * 0.95, at[2], at[3] * k)
+				end
+			end
+		else
+			local len = spec.head.len
+			for j = 0, 4 do
+				local across = j / 2 - 1
+				local s = along(HEAD, math.clamp(0.52 + i * 0.1 + across * 0.07, 0, 1))
+				pts[j + 1] = v3(
+					across * s[2] * len * spec.head.wide * 0.95,
+					(s[3] - abs(across) ^ 2 * 0.09) * len * spec.head.tall + 0.03 * k,
+					s[1] * len
+				)
+			end
+		end
+		b:tube(Mesh.curve(pts, 3), function(t: number): number
+			return fat * sin(math.clamp(t, 0.03, 0.97) * pi) * (if i == 0 then 1 else 0.75)
+		end, 6, color)
+	end
+	local part = b:build({
+		material = if open then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		name = "Wound",
+	})
+	if part then
+		wounds[key] = part
+	end
+	return part
+end
+
 function BeastMesh.get(species: string, stage: number): Set
 	local key = species .. stage
 	while building[key] do

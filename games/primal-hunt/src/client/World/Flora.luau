@@ -294,6 +294,7 @@ function Flora.plant(props: { any }, land: any, parent: Instance)
 			local part = Mesh.place(t, cf, nil, p.s)
 			part.CastShadow = p.kind == "tree" or p.kind == "stump"
 			part.Parent = parent
+			p.part = part
 			if p.kind == "tree" then
 				table.insert(
 					trees,

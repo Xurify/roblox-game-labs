@@ -44,6 +44,7 @@ export type Profile = {
 	PreferredSide: string,
 	PreferredRole: string,
 	PreferredSpecies: string,
+	Quarry: any, -- see Quarry.luau
 }
 
 export type Level = {
@@ -101,6 +102,7 @@ function Economy.newProfile(now: number): Profile
 		PreferredSide = "hunter",
 		PreferredRole = "Striker",
 		PreferredSpecies = "Thornmaw",
+		Quarry = {},
 	}
 end
 
@@ -211,20 +213,17 @@ function Economy.speciesUnlocked(cfg: any, p: Profile, species: string, t: numbe
 	return day == nil or Economy.accountDay(p, t) >= day
 end
 
--- Called on join. Returns Bones granted by the daily streak (0 if already counted today).
+-- Called on join. Returns Bones granted by the days visited (0 if already counted today).
 function Economy.login(cfg: any, p: Profile, t: number): number
 	local today = Economy.dayIndex(t)
 	p.Sessions += 1
 	if p.LastDay == today then
 		return 0
 	end
-	if p.LastDay == today - 1 then
-		p.Streak = math.min(cfg.Economy.DailyStreakCap, p.Streak + 1)
-	else
-		p.Streak = 1
-	end
+	-- Days only ever count up: missing one costs nothing.
+	p.Streak += 1
 	p.LastDay = today
-	local bones = cfg.Economy.DailyStreakBones * p.Streak
+	local bones = cfg.Economy.DailyStreakBones * math.min(cfg.Economy.DailyStreakCap, p.Streak)
 	p.Bones += bones
 	return bones
 end

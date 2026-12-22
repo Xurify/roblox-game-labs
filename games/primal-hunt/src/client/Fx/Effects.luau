@@ -12,6 +12,7 @@ local Scene = require(Client.World.Scene)
 local Look = require(Client.World.Look)
 local Air = require(Client.World.Air)
 local State = require(Client.State)
+local Sound = require(Client.Sound)
 local View = require(Client.View.Camera)
 local Input = require(Client.Input)
 local Spark = require(script.Parent.Spark)
@@ -213,7 +214,7 @@ local function spear(): MeshPart?
 	end)
 end
 
-local function paw(): MeshPart?
+function Effects.paw(): MeshPart?
 	return sculpt("paw", function()
 		local b = Mesh.new()
 		local w = Color3.new(1, 1, 1)
@@ -263,6 +264,7 @@ Effects.shaft = shaft
 
 local pods: { [string]: { part: MeshPart, stop: () -> (), scale: number } } = {}
 
+local SHED = State.Config.Monster.EvolveSeconds
 local function cocoon(ev: any)
 	local _, t = Cast.beast(ev.id)
 	local pos = if t then t.pos else at(ev.pos)
@@ -281,7 +283,7 @@ local function cocoon(ev: any)
 	glow.Parent = part
 	pods[ev.id] = { part = part, stop = stop, scale = scale }
 	Sfx.play("cocoon", { at = pos, range = 300 } :: any)
-	local beat = 0
+	local beat, struck, hushed = 0, 0, false
 	keep(9, function(time: number, dt: number)
 		if not pods[ev.id] or pods[ev.id].part ~= part then
 			return
@@ -296,9 +298,18 @@ local function cocoon(ev: any)
 			* CFrame.new(offset * scale * grow)
 		glow.Brightness = 1.5 + pulse * 5
 		beam.Width0 = (6 + pulse * 5) * scale
-		if pulse > 0.96 then
+		if time > SHED - 0.3 then
+			if not hushed then
+				hushed = true
+				Sound.hush(0.45)
+			end
+		elseif math.floor(beat + 0.75) > struck then
+			struck = math.floor(beat + 0.75)
 			rumble(pos, 0.28, 130)
-			Sfx.play("bigDrum", { at = pos, range = 260 } :: any)
+			Sound.heart(pos + v3(0, 5, 0), time / SHED)
+			if time > SHED * 0.55 then
+				Sfx.play("thunk", { at = pos, range = 260, pitch = 0.5 + time * 0.12, vol = 1.4 } :: any) -- it splits
+			end
 			Spark.puff("ember", pos + v3(0, 6 * scale, 0), 4, 8)
 		end
 	end, function()
@@ -308,6 +319,64 @@ local function cocoon(ev: any)
 			stop()
 		end
 	end)
+end
+
+-- What it can do now, in words anyone understands.
+local GROWN: { [string]: string } = {
+	Magma = "Its fire burns hotter now",
+	Spring = "It will pounce more often now",
+	Bastion = "Its plates are thicker now",
+	Frenzy = "Its claws cut deeper now",
+	Echo = "Its scream hits harder now",
+	Draft = "It will dive more often now",
+	Umbral = "Its plates are thicker now",
+	Talon = "Its talons cut deeper now",
+}
+
+-- The best seat in the house: eight ways round the beast, three distances, and the one that sees most of it.
+local function seat(pos: Vector3, dir: Vector3, far: number, tall: number): (number, Vector3)
+	local best, bestFar, bestDir = -1, far, dir
+	for i, turn in { 24, -24, 60, -60, 100, -100, 145, 190 } do
+		local d = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(dir)
+		local across = d:Cross(v3(0, 1, 0))
+		for j, reach in { 1, 0.8, 0.62 } do
+			local flat = pos + d * far * reach
+			local eye = v3(flat.X, math.max(Scene.ground(flat.X, flat.Z) + 5.5, pos.Y + 4), flat.Z)
+			if Cast.solid(eye, 3) then
+				continue
+			end
+			local seen = 0
+			for _, off in { -0.55, 0, 0.55 } do
+				for _, up in { 0.35, 0.9 } do
+					local goal = pos + across * off * tall + v3(0, tall * up, 0)
+					local open = true
+					for step = 1, 11 do
+						local p = goal:Lerp(eye, step / 11)
+						if Cast.solid(p, 0.7) or p.Y < Scene.ground(p.X, p.Z) then
+							open = false
+							break
+						end
+					end
+					if open then
+						seen += 1
+					end
+				end
+			end
+			local score = seen - i * 0.08 - j * 0.3
+			for _, t in Cast.tracks do -- nobody's hat in the lens
+				if t.kind == "hunter" then
+					local to = v3(t.pos.X - eye.X, 0, t.pos.Z - eye.Z)
+					if to.Magnitude < 13 and to:Dot(d) < 3 then
+						score -= 1.6
+					end
+				end
+			end
+			if score > best then
+				best, bestFar, bestDir = score, far * reach, d
+			end
+		end
+	end
+	return bestFar, bestDir
 end
 
 local function shatter(ev: any)
@@ -351,6 +420,9 @@ local function shatter(ev: any)
 	Spark.ring(pos + v3(0, 0.8, 0), 4, 46 * big, 0.9, Look.Amber)
 	Spark.ring(pos + v3(0, 0.6, 0), 2, 30 * big, 1.2, Look.Blood)
 	Sfx.play("burst", { at = pos, range = 500 } :: any)
+	if near(pos) < 260 then
+		Sound.born()
+	end
 	Air.flock(pos + v3(0, 20, 0))
 	Air.flock(pos + v3(14, 26, 8))
 	rumble(pos, 1, 260)
@@ -369,33 +441,19 @@ local function shatter(ev: any)
 		if mine then
 			dir = v3(View.look.X, 0, View.look.Z).Unit
 		end
-		local far = ({ 0, 24, 38 })[stage] or 24
-		local tall = ({ 0, 8, 14 })[stage] or 8
+		local tall = ({ 0, 9, 15 })[stage] or 9
+		local far, clearDir = seat(pos, dir, ({ 0, 27, 40 })[stage] or 27, tall)
+		dir = clearDir
 		local side = dir:Cross(v3(0, 1, 0))
-		-- Swing round until nothing stands between the lens and the beast, a little off the player's own line.
-		for _, turn in { 26, -26, 50, -50, 80, -80, 115, -115, 150, 180 } do
-			local d = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(dir)
-			local clear = true
-			for i = 3, 10 do
-				if Cast.solid(pos + d * (far * 1.15 * i / 10) + v3(0, 3 + tall * 0.05 * (10 - i), 0), 1.5) then
-					clear = false
-					break
-				end
-			end
-			if clear then
-				dir = d
-				side = dir:Cross(v3(0, 1, 0))
-				break
-			end
-		end
-		State.emit("cinema", { on = true, stage = stage, id = ev.id, text = ev.text })
+		View.subject = pos + v3(0, 5, 0)
+		State.emit("cinema", { on = true, stage = stage, id = ev.id, text = GROWN[tostring(ev.text)] })
 		View.film(
 			2.5,
 			function(k: number): CFrame
 				local e = 1 - (1 - k) ^ 2.4
-				local p2 = pos + dir * (far * (0.75 + e * 0.4)) + side * (3 - e * 6)
-				local eye = v3(p2.X, math.max(Scene.ground(p2.X, p2.Z) + 1.6, pos.Y + 1.8 + e * 1.5), p2.Z)
-				return CFrame.lookAt(eye, pos + v3(0, tall * (0.45 + e * 0.6), 0))
+				local p2 = pos + dir * (far * (0.78 + e * 0.22)) + side * (1.5 - e * 3)
+				local eye = v3(p2.X, math.max(Scene.ground(p2.X, p2.Z) + 5.5, pos.Y + 4 + e * 1.5), p2.Z)
+				return CFrame.lookAt(eye, pos + v3(0, tall * (0.4 + e * 0.35), 0))
 			end,
 			58,
 			0.7,
@@ -421,8 +479,10 @@ local function track(ev: any)
 	end
 	local m = State.monster()
 	local s = 1.5 + ((m and m.stage) or 1) * 0.7
-	local part =
-		spawnMesh(paw(), CFrame.lookAt(pos, pos + v3(dir.X, 0, dir.Z)) * CFrame.new((#prints % 2 - 0.5) * 2.4, 0, 0))
+	local part = spawnMesh(
+		Effects.paw(),
+		CFrame.lookAt(pos, pos + v3(dir.X, 0, dir.Z)) * CFrame.new((#prints % 2 - 0.5) * 2.4, 0, 0)
+	)
 	if part then
 		part.Size *= s
 		part.Color = Look.Glow
@@ -676,6 +736,22 @@ on("fx:burrow", function(ev: any)
 	Spark.puff("leaf", pos, 14, 5)
 	rumble(pos, 0.35, 90)
 end)
+-- The first time you meet: it tells the whole forest, and a second later the birds go up behind it.
+on("fx:contact", function(_ev: any)
+	local m = State.monster()
+	if not m then
+		return
+	end
+	local pos = at({ x = m.x, z = m.z }, 5)
+	local close = 1 - math.clamp(near(pos) / 220, 0, 1)
+	Sfx.play("roar", { at = pos, range = 420, power = math.clamp(close * 0.6 + m.stage * 0.16, 0.2, 1) } :: any)
+	rumble(pos, 0.35, 120)
+	task.delay(1, function()
+		Air.flock(pos + v3(0, 22, 0))
+		Sfx.play("birds", { at = pos + v3(0, 22, 0), range = 260 } :: any)
+	end)
+end)
+
 on("fx:stealth", function(ev: any)
 	local pos = at(ev.pos)
 	Sfx.play("whoosh", { at = pos, range = 120 } :: any)
@@ -756,18 +832,22 @@ on("fx:monsterDead", function(ev: any)
 	Sfx.play("bigRoar", { at = pos, range = 500, pitch = 0.8 } :: any)
 	Spark.ring(pos + v3(0, 1, 0), 4, 44, 1.2, Look.Amber)
 	Spark.puff("ember", pos + v3(0, 6, 0), 60, 8)
+	task.delay(0.62, Sound.hush, 0.3)
 	task.delay(0.9, function()
 		Spark.puff("dust", pos, 40, 14)
+		Sfx.impact(0.8)
 		Sfx.play("burst", { at = pos, range = 400, pitch = 0.8 } :: any)
 		rumble(pos, 1, 220)
 	end)
 	local from = v3(Cast.feet.X - pos.X, 0, Cast.feet.Z - pos.Z)
 	local dir = if from.Magnitude > 3 then from.Unit else v3(0, 0, 1)
+	local r, open = seat(pos, dir, 22 + t.info.stage * 7, 5 + t.info.stage * 3)
+	dir = open
+	View.subject = pos + v3(0, 4, 0)
 	View.film(3.4, function(k: number): CFrame
-		local a = CFrame.Angles(0, (k - 0.5) * 0.8, 0):VectorToWorldSpace(dir)
-		local r = 22 + t.info.stage * 7
+		local a = CFrame.Angles(0, (k - 0.5) * 0.5, 0):VectorToWorldSpace(dir)
 		local eye = pos + a * r
-		eye = v3(eye.X, math.max(Scene.ground(eye.X, eye.Z) + 3, pos.Y + 5 + k * 5), eye.Z)
+		eye = v3(eye.X, math.max(Scene.ground(eye.X, eye.Z) + 5, pos.Y + 6 + k * 5), eye.Z)
 		return CFrame.lookAt(eye, pos + v3(0, 4 - k * 2, 0))
 	end, 56, 0.8)
 end)
@@ -902,11 +982,33 @@ local function guns(dt: number, now: number)
 	View.pitch += kickBack * dt * 0.05
 end
 
+-- Your own feet: moss in the forest, planks in the lodge. Roblox's plastic patter is switched off.
+local walked, was = 0, Vector3.zero
+local function tread(_dt: number)
+	local gone = v3(Cast.feet.X - was.X, 0, Cast.feet.Z - was.Z).Magnitude
+	was = Cast.feet
+	if gone > 6 or Cast.air > 0.5 or State.side == "monster" then
+		return
+	end
+	walked += gone
+	if walked < 6.2 then
+		return
+	end
+	walked = 0
+	local char = (Players.LocalPlayer :: Player).Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local patter = root and root:FindFirstChild("Running")
+	if patter and patter:IsA("Sound") then
+		patter.Volume = 0
+	end
+	Sfx.play("stepSoft", { pitch = if State.place == "yard" then 1.25 else 0.85 })
+end
+
 function Effects.start()
 	task.spawn(function()
 		pod()
 		shard()
-		paw()
+		Effects.paw()
 		cage()
 		spear()
 	end)
@@ -927,6 +1029,7 @@ function Effects.start()
 				l.step(l.t, dt)
 			end
 		end
+		tread(dt)
 		for i = #prints, 1, -1 do
 			local p = prints[i]
 			p.t += dt

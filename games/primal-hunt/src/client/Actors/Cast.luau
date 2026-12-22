@@ -101,6 +101,48 @@ function Cast.solid(p: Vector3, pad: number): boolean
 	return false
 end
 
+-- Trunks and boulders between the lens and what it looks at turn to smoke, and so does one it leans on.
+local smoky: { [BasePart]: number } = {}
+function Cast.unveil(eye: Vector3, focus: Vector3, dt: number)
+	local want: { [BasePart]: boolean } = {}
+	local ray = v3(focus.X - eye.X, 0, focus.Z - eye.Z)
+	local long = math.max(ray.Magnitude, 0.1)
+	local dir = ray / long
+	for i = 0, math.min(3, long // 24 + 1) do
+		local p = eye + dir * math.min(long, i * 24)
+		for _, t in grid[cell(p.X, p.Z)] or {} do
+			local prop = t[4]
+			local part = prop.part
+			if part and not want[part] then
+				local dx, dz = t[1] - eye.X, t[2] - eye.Z
+				local wide = if prop.kind == "log" then 0 else Layout.girth(prop.kind, prop.s, eye.Y - t[5])
+				local along = dx * dir.X + dz * dir.Z
+				local off = math.abs(dx * dir.Z - dz * dir.X)
+				local leaning = dx * dx + dz * dz < (wide * 1.35 + 2.6) ^ 2
+				local between = along > 0 and along < long - wide * 0.6 and off < wide * 0.9
+				if wide > 0 and (leaning or between) then
+					want[part] = true
+				end
+			end
+		end
+	end
+	for part in want do
+		smoky[part] = smoky[part] or 0
+	end
+	local k = 1 - math.exp(-dt * 14)
+	for part, now in smoky do
+		local to = if want[part] then 0.86 else 0
+		now += (to - now) * k
+		if to == 0 and now < 0.02 then
+			part.Transparency = 0
+			smoky[part] = nil
+		else
+			part.Transparency = now
+			smoky[part] = now
+		end
+	end
+end
+
 local function around(p: Vector3, body: number): Vector3
 	for _, t in grid[cell(p.X, p.Z)] or {} do
 		local dx, dz = p.X - t[1], p.Z - t[2]
@@ -229,6 +271,9 @@ local function build(t: Track)
 				ground,
 				mutationColor(info.mutation) or Cast.itemColor(info.skin)
 			)
+			if info.scars then
+				(rig :: any):scar(info.scars, info.worst)
+			end
 		else
 			rig = Wildlife.new(info.kind, folder)
 		end

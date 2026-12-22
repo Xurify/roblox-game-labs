@@ -38,7 +38,15 @@ local Config = {
 
 	Match = {
 		LobbySeconds = 8,
-		ResultsSeconds = 9,
+		ResultsSeconds = 9, -- how long a player usually looks at the end screen
+		ResultsHold = 25, -- the drawing waits this long for somebody to choose
+		SpotWords = { -- one per monster spawn: where the beast was last seen, and where it will be
+			"by the falls",
+			"in the east woods",
+			"in the north woods",
+			"in the north-west woods",
+			"in the north-east woods",
+		},
 		TimeCap = 720, -- 12 min: the hunt ends at dawn and the monster escapes
 		HunterRespawn = 22,
 		BleedOut = 20,

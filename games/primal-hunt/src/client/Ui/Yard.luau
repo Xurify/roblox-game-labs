@@ -166,6 +166,9 @@ function Yard.start()
 			return
 		end
 		Pointer.from(Cast.feet)
+		local q = State.profile and State.profile.quarry
+		local out = q and q.open and q.open[#q.open]
+		gate.words = if out then out.Name else "The gate"
 		gate.at = Vector3.new(0, Scene.ground(0, 118) + 13, 118)
 		clock += dt
 		if clock < 0.15 then

@@ -186,6 +186,9 @@ function Beast.new(species: string, stage: number, parent: Instance, ground: (nu
 			glow = glow == true,
 		}
 	end
+	self.fit = add
+	self.cuts = {} :: { string }
+	self.sore = nil :: PointLight?
 	add("body", set.body)
 	add("head", set.head)
 	add("jaw", set.jaw)
@@ -268,6 +271,44 @@ end
 export type Beast = typeof(Beast.new("", 1, workspace, function(): number
 	return 0
 end))
+
+-- Wear the wounds of earlier hunts. The worst one never closed: it glows, and hits there hurt more.
+function Beast.scar(self: Beast, scars: { [string]: number }, worst: string?)
+	for zone, share in scars do
+		local open = zone == worst
+		if share < 0.08 and not open then
+			continue
+		end
+		local name = "wound_" .. zone
+		self.fit(name, BeastMesh.wound(self.species, self.stage, zone, open), true)
+		local piece = self.pieces[name]
+		if not piece then
+			continue
+		end
+		piece.part.Color = Color3.new(1, 1, 1)
+		table.insert(self.cuts, zone)
+		if open then
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromHex("FFB43A")
+			light.Range = 7 + 5 * self.k
+			light.Brightness = 2
+			light.Shadows = false
+			light.Parent = piece.part
+			self.sore = light
+			local drip = Instance.new("ParticleEmitter")
+			drip.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			drip.Color = ColorSequence.new(Color3.fromHex("FFD36B"), Color3.fromHex("E4572E"))
+			drip.LightEmission = 1
+			drip.Size = NumberSequence.new(0.34 * self.k, 0)
+			drip.Lifetime = NumberRange.new(0.7, 1.3)
+			drip.Rate = 14
+			drip.Speed = NumberRange.new(0.5, 2)
+			drip.SpreadAngle = Vector2.new(180, 180)
+			drip.Acceleration = v3(0, -9, 0)
+			drip.Parent = piece.part
+		end
+	end
+end
 
 function Beast.act(self: Beast, name: string)
 	if not self.alive and name ~= "die" then
@@ -478,6 +519,13 @@ function Beast.step(self: Beast, dt: number, o: Input, parts: { BasePart }, cfs:
 	self.mouth = (head * CFrame.new(0, -0.08 * spec.head.len, -0.8 * spec.head.len)).Position
 	put("head", head)
 	put("headGlow", head)
+	for _, zone in self.cuts do
+		put("wound_" .. zone, if zone == "snout" then head else root)
+	end
+	local sore = self.sore :: PointLight?
+	if sore then
+		sore.Brightness = (1.6 + 1.4 * sin(self.time * 5) ^ 2) * (1 - self.fade)
+	end
 	put(
 		"jaw",
 		head

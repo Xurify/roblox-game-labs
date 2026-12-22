@@ -28,6 +28,7 @@ local shot: Shot? = nil
 local blend = 1 -- 1 = fully in play
 local blendTime = 0.7
 local held = CFrame.identity
+View.subject = nil :: Vector3? -- what the film is about; trunks in front of it turn to smoke
 local pivot = Vector3.zero
 local dist = 12
 local height = 5
@@ -210,6 +211,8 @@ function View.step(dt: number)
 		end
 	end
 	View.look = cam.CFrame.LookVector
+	local eye = cam.CFrame.Position
+	Cast.unveil(eye, if film then View.subject or eye + View.look * 18 elseif rest then eye else pivot, dt)
 end
 
 function View.start()

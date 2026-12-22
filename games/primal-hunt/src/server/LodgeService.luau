@@ -13,6 +13,7 @@ local Rng = require(Sim:WaitForChild("Rng", 10))
 local Catalog = require(Sim:WaitForChild("Catalog", 10))
 local Economy = require(Sim:WaitForChild("Economy", 10))
 local Mutation = require(Sim:WaitForChild("Mutation", 10))
+local Quarry = require(Sim:WaitForChild("Quarry", 10))
 local Trade = require(Sim:WaitForChild("Trade", 10))
 local WorldClock = require(Sim:WaitForChild("WorldClock", 10))
 
@@ -32,6 +33,23 @@ end
 local function notify(player: Player, text: string, color: { number }?)
 	if pushRemote then
 		pushRemote:FireClient(player, { kind = "toast", text = text, color = color or { 1, 0.85, 0.4 } })
+	end
+end
+
+-- One quiet word on the way in: the day count, and the beast that is still out there. The client keeps it
+-- until the title has cleared.
+local function welcome(player: Player, p: any, bones: number, away: number)
+	local now = Store.now()
+	p.Quarry = Quarry.mend(p.Quarry)
+	local seen = Quarry.comeback(p.Quarry, now, away)
+	if pushRemote and (seen or bones > 0) then
+		pushRemote:FireClient(player, {
+			kind = "welcome",
+			day = if bones > 0 then string.format("Day %d at the lodge. %d bones", p.Streak, bones) else nil,
+			beast = if seen
+				then string.format("%s was seen %s", seen.Name, Config.Match.SpotWords[seen.Spot] or "in the woods")
+				else nil,
+		})
 	end
 end
 
@@ -92,6 +110,10 @@ function LodgeService.buildClientState(player: Player): any
 		nextEventIn = nextEventIn,
 		weekly = weekly,
 		weeklyProgress = p.Weekly,
+		quarry = {
+			open = Quarry.mend(p.Quarry).Open,
+			closed = Quarry.mend(p.Quarry).Closed,
+		},
 		rookie = p.Sessions <= Config.Match.RookieSessions,
 	}
 end
@@ -110,9 +132,7 @@ function LodgeService.onPlayerAdded(player: Player)
 	local streakBones = Economy.login(Config, p, now)
 	Store.save(player, p)
 	LodgeService.pushProfile(player)
-	if streakBones > 0 then
-		notify(player, string.format("Day %d in a row. %d bones", p.Streak, streakBones), { 1, 0.85, 0.35 })
-	end
+	welcome(player, p, streakBones, 600)
 	player.CharacterAdded:Connect(function(_char)
 		task.wait(0.1)
 		if not MatchHost.isPlayerInMatch(player) then
@@ -239,6 +259,51 @@ local function handleTester(player: Player, msg: any)
 		elseif target == "evolveReady" then
 			notify(player, MatchHost.readyMonsterEvolve(), { 1, 0.75, 0.3 })
 		end
+	elseif cmd == "beastWins" then
+		-- In a hunt the beast simply walks away now; from the yard the same drawing opens on made-up wounds.
+		if not MatchHost.endFor("monster", "timeout") then
+			p.Quarry = Quarry.mend(p.Quarry)
+			local open = Quarry.newest(p.Quarry)
+			local report = Quarry.report(p.Quarry, {
+				side = "hunter",
+				won = false,
+				species = if open then open.Species else "Thornmaw",
+				mutation = if open then open.Mutation else nil,
+				stage = 3,
+				hpLeft = 0.12 + math.random() * 0.3,
+				hits = { snout = 90, leftShoulder = 310, rightFlank = 140, tail = 40 },
+				packHits = { snout = 160, leftShoulder = 400, rightFlank = 220, tail = 90 },
+				plate = 380,
+				flesh = 200,
+				pack = 870,
+				duration = 402,
+				now = Store.now(),
+				spot = if open then open.Spot else 1,
+				name = if open then open.Name else nil,
+				seed = math.random(1, 1e6),
+			})
+			if pushRemote then
+				pushRemote:FireClient(player, {
+					kind = "results",
+					won = false,
+					side = "hunter",
+					xp = 0,
+					bones = 0,
+					nextProgress = 0,
+					quarry = report,
+					again = report.name,
+					test = true,
+				})
+			end
+		end
+	elseif cmd == "beastFalls" then
+		if not MatchHost.endFor("hunters", "slain") then
+			notify(player, "Start a hunt first", { 1, 0.75, 0.3 })
+		end
+	elseif cmd == "timeAway" then
+		Store.skipTime(86400)
+		local bones = Economy.login(Config, p, Store.now())
+		welcome(player, p, bones, 0)
 	elseif cmd == "rejoin" then
 		local reloaded = Store.simulateRejoin(Economy, player, p)
 		profiles[player] = reloaded

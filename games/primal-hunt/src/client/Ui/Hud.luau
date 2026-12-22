@@ -66,8 +66,8 @@ local function buildMe()
 	me.fuelWord = Brush.text(
 		root,
 		"",
-		{ size = O(260, 24), pos = O(136, 106), z = 3 },
-		{ size = 18, face = Brush.Strong, outline = 2 }
+		{ size = O(260, 28), pos = O(136, 106), z = 3 },
+		{ size = 22, face = Brush.Strong, outline = 2 }
 	)
 end
 
@@ -469,7 +469,7 @@ local function read(snap: any)
 	if m and hide.root then
 		hide.blood.set(m.hp / m.maxHp)
 		hide.armor.set((m.armor or 0) / math.max(1, m.maxArmor or 1))
-		local words = (if m.mutation then m.mutation .. " " else "") .. m.species
+		local words = m.name or ((if m.mutation then m.mutation .. " " else "") .. m.species)
 		if m.evolving then
 			words = "It is changing"
 		elseif m.staggered then

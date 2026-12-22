@@ -66,6 +66,7 @@ function Title.start(done: () -> ())
 		done()
 	end
 
+	View.subject = nil
 	View.film(HOLD, path, 66, 1.7, leave)
 	if not cover then
 		return

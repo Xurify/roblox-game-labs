@@ -45,6 +45,12 @@ local ROWS: { { string | { any } } } = {
 		{ "Stage 3", "jumpStage", { target = "stage3" } },
 		{ "Evo", "jumpStage", { target = "evolveReady" } },
 	},
+	{
+		"It got away",
+		{ "Now", "beastWins" },
+		{ "Killed", "beastFalls" },
+		{ "Day away", "timeAway" },
+	},
 	{ "Save", { "Leave and rejoin", "rejoin" } },
 }
 
@@ -76,7 +82,7 @@ function Tester.start()
 	end)
 
 	local sheet =
-		Brush.box(canvas, { size = O(500, 590), pos = U(0, -560, 0.5, 0), anchor = V(0, 0.5), z = 5 }, "Sheet")
+		Brush.box(canvas, { size = O(500, 642), pos = U(0, -560, 0.5, 0), anchor = V(0, 0.5), z = 5 }, "Sheet")
 	sheet.Visible = false
 	Brush.art(
 		sheet,

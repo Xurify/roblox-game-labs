@@ -14,6 +14,7 @@ local State = {}
 
 State.Config = Config
 State.profile = nil :: any
+State.welcome = nil :: any -- one quiet word from the server, kept until the title has cleared
 State.snap = nil :: any
 State.snapAt = 0
 State.place = "yard" -- yard | hunt | results
@@ -103,6 +104,8 @@ function State.start()
 			if State.place ~= "hunt" and msg.preferredRole then
 				State.role = if State.place == "yard" then msg.preferredRole else State.role
 			end
+		elseif msg.kind == "welcome" then
+			State.welcome = msg
 		elseif msg.kind == "joinedMatch" then
 			State.side = msg.side or "hunter"
 			State.role = msg.role or "Snarer"

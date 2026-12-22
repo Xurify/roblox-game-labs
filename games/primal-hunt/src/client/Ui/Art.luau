@@ -457,7 +457,69 @@ local function bonePaint(x: number, y: number, d: number, seed: number, light: n
 	return r * k, g * k, b * k
 end
 
+-- The beast from above, pegged out: head to the left, tail to the right. Scars are painted on it later,
+-- so its shoulders and flanks sit where Results.PLACES says they do.
+local RUG: { Stroke } = {
+	{ 92, 100, 23, 60, 100, 13 }, -- head and snout
+	{ 60, 100, 13, 38, 100, 8 },
+	{ 90, 84, 7, 112, 52, 1 }, -- horns
+	{ 90, 116, 7, 112, 148, 1 },
+	{ 104, 100, 21, 140, 100, 34 },
+	{ 140, 100, 40, 200, 100, 34 }, -- shoulders to hips
+	{ 200, 100, 34, 252, 100, 27 },
+	{ 252, 100, 25, 316, 97, 10 }, -- tail
+	{ 316, 97, 10, 386, 116, 1 },
+	{ 136, 74, 19, 108, 28, 9 }, -- legs
+	{ 108, 28, 9, 88, 14, 5 },
+	{ 136, 126, 19, 108, 172, 9 },
+	{ 108, 172, 9, 88, 186, 5 },
+	{ 236, 78, 19, 266, 32, 9 },
+	{ 266, 32, 9, 252, 14, 5 },
+	{ 236, 122, 19, 266, 168, 9 },
+	{ 266, 168, 9, 252, 186, 5 },
+	{ 90, 14, 4, 74, 16, 0.5 }, -- toes
+	{ 88, 12, 4, 78, 4, 0.5 },
+	{ 90, 186, 4, 74, 184, 0.5 },
+	{ 88, 188, 4, 78, 196, 0.5 },
+	{ 252, 14, 4, 238, 14, 0.5 },
+	{ 252, 12, 4, 246, 2, 0.5 },
+	{ 252, 186, 4, 238, 186, 0.5 },
+	{ 252, 188, 4, 246, 198, 0.5 },
+	{ 76, 88, 3.4, 70, 86, 1.4, 1 }, -- eyes, spine and ribs are left bare
+	{ 76, 112, 3.4, 70, 114, 1.4, 1 },
+	{ 118, 100, 1, 160, 100, 2.4, 1 },
+	{ 168, 100, 2.4, 206, 100, 2.4, 1 },
+	{ 214, 100, 2.2, 250, 100, 1.8, 1 },
+	{ 260, 99, 1.8, 300, 98, 0.8, 1 },
+	{ 156, 88, 1.8, 172, 72, 0.6, 1 },
+	{ 156, 112, 1.8, 172, 128, 0.6, 1 },
+	{ 178, 88, 1.8, 194, 72, 0.6, 1 },
+	{ 178, 112, 1.8, 194, 128, 0.6, 1 },
+	{ 200, 88, 1.8, 215, 74, 0.6, 1 },
+	{ 200, 112, 1.8, 215, 126, 0.6, 1 },
+}
+local WINGS: { Stroke } = {
+	{ 150, 80, 13, 176, 10, 3 },
+	{ 170, 76, 14, 236, 18, 1 },
+	{ 176, 14, 3, 236, 18, 1 },
+	{ 150, 120, 13, 176, 190, 3 },
+	{ 170, 124, 14, 236, 182, 1 },
+	{ 176, 186, 3, 236, 182, 1 },
+}
+local function rug(winged: boolean): () -> Fill
+	local all = table.clone(RUG)
+	if winged then
+		table.move(WINGS, 1, #WINGS, 1, all)
+		for i = 1, #RUG do
+			all[#WINGS + i] = RUG[i]
+		end
+	end
+	return glyph(all, 23)
+end
+
 local JOBS: { [string]: Job } = {
+	rug = { w = 400, h = 200, make = rug(false) },
+	rugWing = { w = 400, h = 200, make = rug(true) },
 	-- One pull of a loaded brush.
 	stroke = {
 		w = 384,

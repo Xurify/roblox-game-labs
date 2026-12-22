@@ -2,13 +2,16 @@
 -- Which face of the interface is showing, and the wet-paint wipe between them.
 local Client = script.Parent.Parent
 local Art = require(script.Parent.Art)
+local Brush = require(script.Parent.Brush)
 local Cast = require(Client.Actors.Cast)
 local Cues = require(script.Parent.Cues)
+local Den = require(script.Parent.Den)
 local Hud = require(script.Parent.Hud)
 local Look = require(Client.World.Look)
 local Menu = require(script.Parent.Menu)
 local Results = require(script.Parent.Results)
 local Scene = require(Client.World.Scene)
+local Sfx = require(Client.Kit.Sfx)
 local Sound = require(Client.Sound)
 local State = require(Client.State)
 local Tester = require(script.Parent.Tester)
@@ -39,6 +42,7 @@ local function dress()
 	Look.setPlace(if hunt or State.place == "results" then "hunt" else "yard")
 	Look.setBloodMoon(red)
 	Sound.bloodMoon(red)
+	Sound.at(if hunt then "hunt" else "yard")
 	View.locked = hunt
 	Yard.show(State.place == "yard" and not Title.showing and not View.menu)
 	Hud.show(hunt)
@@ -75,6 +79,7 @@ function Root.hunt(body: { [string]: any }?)
 	end
 	busy = true
 	Menu.close()
+	Sfx.play("horn")
 	Cues.curtain(function()
 		State.send("deploy", body or {})
 		waitFor("hunt", 4)
@@ -92,9 +97,7 @@ function Root.home()
 	busy = true
 	Cues.curtain(function()
 		if State.place ~= "yard" then
-			if State.place == "hunt" then
-				State.send("leaveMatch")
-			end
+			State.send("leaveMatch")
 			waitFor("yard", 5)
 		end
 		Results.hide()
@@ -103,6 +106,30 @@ function Root.home()
 		View.face(math.pi, -0.02)
 		dress()
 		View.snap()
+	end)
+	busy = false
+end
+
+-- Straight from the drawing back into the trees. With friends, the server waits until everybody has asked.
+function Root.again(body: { [string]: any })
+	if busy then
+		return
+	end
+	Sfx.play("horn")
+	if Results.pack > 1 then
+		Results.waiting()
+		State.send("deploy", body)
+		return
+	end
+	busy = true
+	Cues.curtain(function()
+		State.send("deploy", body)
+		waitFor("hunt", 4)
+		Results.hide()
+		View.menu = false
+		dress()
+		faceBeast()
+		task.wait(0.25)
 	end)
 	busy = false
 end
@@ -116,9 +143,8 @@ function Root.start()
 	Yard.open = function(page: string?)
 		Menu.open(page)
 	end
-	Results.again = function()
-		Results.agains = true
-	end
+	Results.again = Root.again
+	Results.leave = Root.home
 	Menu.hunt = Root.hunt
 	Menu.home = Root.home
 	Menu.changed = dress
@@ -127,6 +153,29 @@ function Root.start()
 	Results.start()
 	Menu.start()
 	Tester.start()
+
+	Den.start()
+
+	-- What the lodge has to tell you, once the title is out of the way and you can read it.
+	local said = false
+	RunService.Heartbeat:Connect(function()
+		local msg = State.welcome
+		if not msg or said or Title.showing or busy or State.place ~= "yard" or View.menu then
+			return
+		end
+		said = true
+		State.welcome = nil
+		task.delay(1.4, function()
+			said = false
+			if msg.beast then
+				Cues.say(msg.beast, { icon = "paw", tone = "soot", hold = 5 })
+				Sfx.play("farRoar")
+			end
+			if msg.day then
+				Cues.toast(msg.day, "bone", Brush.Blood)
+			end
+		end)
+	end)
 
 	State.on("joinedMatch", function()
 		Results.hide()
@@ -145,11 +194,7 @@ function Root.start()
 		-- Wipe the glass just before the server walks everybody home.
 		task.delay(math.max(1, (msg.secondsLeft or 9) - 0.7), function()
 			if State.place == "results" then
-				local again = Results.agains
 				Root.home()
-				if again then
-					Root.hunt()
-				end
 			end
 		end)
 	end)
@@ -187,14 +232,15 @@ function Root.start()
 		Cues.say(msg.text, { icon = "skull", tone = "soot" })
 	end)
 	UserInputService.InputBegan:Connect(function(input: InputObject, taken: boolean)
-		if taken or View.menu or State.place ~= "yard" then
-			return
-		end
-		if
-			input.KeyCode == Enum.KeyCode.H
+		local go = input.KeyCode == Enum.KeyCode.H
 			or input.KeyCode == Enum.KeyCode.Return
 			or input.KeyCode == Enum.KeyCode.ButtonY
-		then
+		if taken or not go then
+			return
+		end
+		if State.place == "results" then
+			Results.press()
+		elseif State.place == "yard" and not View.menu then
 			Root.hunt()
 		end
 	end)

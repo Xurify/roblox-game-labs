@@ -310,9 +310,9 @@ function Cues.start()
 		outline = 2,
 		alpha = 1,
 	})
-	small = Brush.text(stage, "", { size = UDim2.fromOffset(1200, 34), pos = U(0, 64, 1, -132) }, {
-		size = 26,
-		face = Brush.Body,
+	small = Brush.text(stage, "", { size = UDim2.fromOffset(1200, 44), pos = U(0, 64, 1, -138) }, {
+		size = 34,
+		face = Brush.Strong,
 		color = Brush.Amber,
 		outline = 1.5,
 		alpha = 1,

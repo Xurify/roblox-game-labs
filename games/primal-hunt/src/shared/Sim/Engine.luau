@@ -19,6 +19,8 @@ export type Options = {
 	live: boolean?, -- collect FX events in S.out
 	extraWildlife: number?,
 	monsterSpawn: number?,
+	mutation: string?,
+	scar: string?, -- a named beast comes back with this zone still open
 }
 
 export type Event = { at: number, kind: string }
@@ -52,6 +54,9 @@ export type Hunter = {
 	revive: { [string]: number },
 	controlled: boolean,
 	input: Input,
+	hits: { [string]: number }, -- damage dealt to beasts, by where it landed
+	plate: number,
+	flesh: number,
 	firing: string?, -- what it shot at this step (FX)
 }
 
@@ -69,6 +74,10 @@ export type Monster = {
 	controlled: boolean,
 	input: Input,
 	clawing: string?,
+	face: V2,
+	lastPos: V2,
+	scar: string?,
+	spot: number,
 	roarUntil: number,
 }
 
@@ -85,12 +94,13 @@ export type Wild = {
 	angryUntil: number,
 }
 
-export type Deps = { Config: any, Combat: any, BotBrain: any, Rng: any }
+export type Deps = { Config: any, Combat: any, BotBrain: any, Rng: any, Quarry: any? }
 
 export type State = {
 	cfg: any,
 	Combat: any,
 	Brain: any,
+	Quarry: any?,
 	rng: any,
 	opts: Options,
 	now: number,
@@ -219,6 +229,7 @@ function Engine.new(deps: Deps, opts: Options): State
 		cfg = cfg,
 		Combat = Combat,
 		Brain = deps.BotBrain,
+		Quarry = deps.Quarry,
 		rng = rng,
 		opts = opts,
 		now = 0,
@@ -265,8 +276,15 @@ function Engine.new(deps: Deps, opts: Options): State
 			controlled = false,
 			input = emptyInput(),
 			clawing = nil,
+			face = { x = 0, z = 1 },
+			lastPos = { x = sp.x, z = sp.z },
+			scar = if i == 1 then opts.scar else nil,
+			spot = (mIdx + (i - 1) * 2 - 1) % #A.MonsterSpawns + 1,
 			roarUntil = -1,
 		})
+		if i == 1 and opts.mutation then
+			S.monsters[1].f.mutation = opts.mutation
+		end
 	end
 	local bestDrop, bestD = A.HunterDrops[1], -1
 	local farthest = if S.rookie then 190 else 360
@@ -287,6 +305,9 @@ function Engine.new(deps: Deps, opts: Options): State
 			revive = {},
 			controlled = false,
 			input = emptyInput(),
+			hits = {},
+			plate = 0,
+			flesh = 0,
 			firing = nil,
 		})
 	end
@@ -338,6 +359,9 @@ function Engine.addHunter(S: State, role: string): Hunter
 		revive = {},
 		controlled = false,
 		input = emptyInput(),
+		hits = {},
+		plate = 0,
+		flesh = 0,
 		firing = nil,
 	}
 	-- join next to the squad when anyone is up
@@ -430,6 +454,22 @@ local function damageMonster(S: State, m: Monster, amount: number, crystal: numb
 	end
 	if r.killed then
 		emit(S, { kind = "monsterDead", id = m.f.id, by = by, pos = m.pos })
+	end
+	return r
+end
+
+-- Remembers where a hunter's damage lands; an open wound on a named beast takes more.
+local function wound(S: State, h: Hunter, m: Monster, amount: number, crystal: number?): any
+	local Quarry = S.Quarry
+	local zone = if Quarry then Quarry.zone(m.face, m.pos, h.pos) else "snout"
+	if Quarry and m.scar == zone then
+		amount *= Quarry.ScarBonus
+	end
+	local r = damageMonster(S, m, amount, crystal, h.f.id)
+	if r.dealt > 0 then
+		h.hits[zone] = (h.hits[zone] or 0) + r.dealt
+		h.plate += r.toArmor or 0
+		h.flesh += r.toHp or 0
 	end
 	return r
 end
@@ -1074,7 +1114,7 @@ local function huntersAct(S: State, dt: number)
 				if h.controlled then
 					dmg *= cfg.Match.BotHitChance -- players hit every tick; same expected damage as bots
 				end
-				local r = damageMonster(S, mb, dmg, crystal, f.id)
+				local r = wound(S, h, mb, dmg, crystal)
 				if r.dealt > 0 then
 					contact(S)
 					f.damageDealt += r.dealt
@@ -1120,7 +1160,7 @@ local function huntersAct(S: State, dt: number)
 				if m ~= nil and m.f.state == "up" and not Engine.hidden(S, m) and dist(m.pos, h.pos) <= acfg.Range then
 					m.f.slowUntil = now + acfg.Duration
 					m.eatingUntil = -1
-					Combat.applyDamage(cfg, m.f, acfg.Damage, now)
+					wound(S, h, m, acfg.Damage, nil)
 					emit(S, { kind = "harpoon", id = m.f.id, by = f.id, pos = m.pos, value = acfg.Duration })
 				elseif w ~= nil and w.alive and dist(w.pos, h.pos) <= acfg.Range then
 					w.hp -= acfg.Damage
@@ -1215,6 +1255,14 @@ function Engine.step(S: State, dt: number): boolean
 		S.now = S.cfg.Match.TimeCap
 		Engine.finish(S, "monster", "timeout")
 		return true
+	end
+	for _, m in S.monsters do
+		local dx, dz = m.pos.x - m.lastPos.x, m.pos.z - m.lastPos.z
+		local d = math.sqrt(dx * dx + dz * dz)
+		if d > 0.15 then
+			m.face = { x = dx / d, z = dz / d }
+			m.lastPos = { x = m.pos.x, z = m.pos.z }
+		end
 	end
 	upkeep(S, dt)
 	wildlife(S, dt)
