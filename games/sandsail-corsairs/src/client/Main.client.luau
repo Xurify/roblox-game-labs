@@ -208,7 +208,14 @@ FxRemote.OnClientEvent:Connect(function(kind: string, data: any)
 		if typeof(data.pos) == "Vector3" then
 			Caption.word(data.pos + Vector3.new(0, 14, 0), "MINE AGAIN!", Theme.C.saffron, 120, 1.6)
 		end
-		Caption.note(string.format("%s of cargo back in the hold", Theme.number(data.value or 0)), "gold", "crate")
+		-- the word has the screen first; on a phone the two would share the same corner
+		task.delay(
+			1.7,
+			Caption.note,
+			string.format("%s of cargo back in the hold", Theme.number(data.value or 0)),
+			"gold",
+			"crate"
+		)
 		Sfx.play("reclaim")
 	elseif kind == "levelup" then
 		Haul.level(data)
