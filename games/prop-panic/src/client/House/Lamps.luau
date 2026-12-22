@@ -1,0 +1,97 @@
+--!strict
+-- Lamps: keeps only the lights near the camera burning, and lets only the closest two cast shadows.
+local Lamps = {}
+
+type Lamp = {
+	light: Light,
+	at: Vector3,
+	on: () -> boolean,
+	shadows: boolean,
+	base: number,
+	level: number,
+	flicker: number,
+}
+local lamps: { [Lamp]: boolean } = {}
+Lamps.maxLit = 7
+Lamps.maxShadows = 2
+
+function Lamps.add(light: Light, at: Vector3, shadows: boolean, flicker: number?, on: (() -> boolean)?): () -> ()
+	local lamp: Lamp = {
+		light = light,
+		at = at,
+		shadows = shadows,
+		base = light.Brightness,
+		level = 0,
+		flicker = flicker or 0,
+		on = on or function()
+			return true
+		end,
+	}
+	light.Enabled = false
+	light.Shadows = false
+	lamps[lamp] = true
+	return function()
+		lamps[lamp] = nil
+	end
+end
+
+task.spawn(function()
+	local clock = 0
+	local lit: { [Lamp]: boolean } = {}
+	while true do
+		local dt = task.wait()
+		clock -= dt
+		local camera = workspace.CurrentCamera
+		if not camera then
+			continue
+		end
+		if clock <= 0 then
+			clock = 0.25
+			local eye = (camera.CFrame * CFrame.new(0, 0, -8)).Position
+			local list: { Lamp } = {}
+			for lamp: Lamp in lamps do
+				if (lamp.at - eye).Magnitude < 150 then
+					table.insert(list, lamp)
+				end
+			end
+			table.sort(list, function(a: Lamp, b: Lamp)
+				return (a.at - eye).Magnitude < (b.at - eye).Magnitude
+			end)
+			local next: { [Lamp]: boolean } = {}
+			local shadows = 0
+			for i, lamp in list do
+				if i > Lamps.maxLit then
+					break
+				end
+				next[lamp] = true
+				local cast = lamp.shadows and shadows < Lamps.maxShadows
+				if cast then
+					shadows += 1
+				end
+				if lamp.light.Shadows ~= cast then
+					lamp.light.Shadows = cast
+				end
+			end
+			for lamp in lit do
+				if not next[lamp] then
+					lamp.light.Enabled = false
+					lamp.level = 0
+				end
+			end
+			lit = next
+		end
+		local t = os.clock()
+		for lamp in lit do
+			local goal = if lamp.on() then 1 else 0
+			lamp.level += (goal - lamp.level) * math.min(1, dt * 7)
+			local wave = 1
+			if lamp.flicker > 0 then
+				wave += (math.noise(t * 3.1, lamp.at.X * 0.37, lamp.at.Z * 0.21) + math.noise(t * 9, lamp.at.Z) * 0.4) * lamp.flicker
+			end
+			lamp.light.Brightness = lamp.base * lamp.level * wave
+			lamp.light.Enabled = lamp.level > 0.02
+		end
+	end
+end)
+
+return Lamps

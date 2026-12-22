@@ -1,0 +1,393 @@
+--!strict
+-- Critters: every prop in the house. Still ones are just objects. Anything an actor is hiding in comes
+-- alive: it hops, squashes, grows eyes and little boots, and freezes with a clink when somebody looks.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Kit = script.Parent.Parent.Kit
+local Dress = require(Kit.Dress)
+local Mesh = require(Kit.Mesh)
+local Alive = require(script.Parent.Alive)
+local Props = require(script.Parent.Props)
+
+local Critters = {}
+
+local RGB = Color3.fromRGB
+local V3 = Vector3.new
+local CF, ANG = CFrame.new, CFrame.Angles
+local FACE = Enum.Material.SmoothPlastic
+
+local folder = Instance.new("Folder")
+folder.Name = "Critters"
+folder.Parent = workspace
+Critters.folder = folder
+
+export type Critter = {
+	id: string,
+	kind: string,
+	model: Model,
+	body: MeshPart,
+	eyes: { MeshPart },
+	lids: { MeshPart },
+	feet: { MeshPart },
+	face: Props.Face,
+	scale: number,
+	at: CFrame,
+	speed: number,
+	phase: number,
+	squash: number,
+	squashV: number,
+	still: number,
+	open: number,
+	awake: number,
+	look: number,
+	blink: number,
+	fear: number,
+	mine: boolean,
+}
+Critters.all = {} :: { [Model]: Critter }
+Critters.still = {} :: { [Model]: MeshPart }
+-- set by the game client
+Critters.onStep = nil :: ((c: Critter) -> ())?
+Critters.onStill = nil :: ((c: Critter) -> ())?
+
+local parts: { [string]: MeshPart } = {}
+local function piece(name: string): MeshPart?
+	return parts[name]
+end
+
+local function sculpt()
+	local b = Mesh.new()
+	b:blob(V3(1, 1.16, 0.62), 3, nil, RGB(255, 252, 244))
+	b:blob(V3(0.56, 0.68, 0.3), 2, CF(0, -0.02, -0.22), RGB(52, 34, 66))
+	b:blob(V3(0.2, 0.22, 0.12), 1, CF(0.12, 0.17, -0.36), RGB(255, 255, 255))
+	b:blob(V3(0.1, 0.1, 0.1), 1, CF(-0.1, -0.15, -0.36), RGB(230, 220, 255))
+	local eye = b:build({ smooth = 70, material = FACE, name = "Eye" })
+	b = Mesh.new()
+	b:blob(V3(1, 0.62, 1.5), 3, CF(0, 0.3, -0.2), RGB(240, 116, 100))
+	b:blob(V3(0.8, 0.8, 0.8), 2, CF(0, 0.6, 0.25), RGB(240, 116, 100))
+	b:lathe(
+		{ Vector2.new(0.34, 0.8), Vector2.new(0.44, 0.9), Vector2.new(0.42, 1.1), Vector2.new(0.3, 1.14) },
+		12,
+		CF(0, 0, 0.25),
+		RGB(255, 240, 216)
+	)
+	b:blob(V3(0.98, 0.2, 1.5), 2, CF(0, 0.08, -0.2), RGB(92, 62, 130))
+	local foot = b:build({ smooth = 70, material = FACE, name = "Foot" })
+	local made: { [string]: any } = { eye = eye, foot = foot }
+	for name, p in made do
+		if p then
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			p.CastShadow = false
+			parts[name] = p
+		end
+	end
+end
+
+local TINT: { [string]: { Color3 } } = {
+	Frosted = { RGB(176, 220, 255), RGB(220, 245, 255) },
+	Volcanic = { RGB(255, 120, 80), RGB(255, 150, 60) },
+	Glitched = { RGB(190, 120, 255), RGB(90, 255, 220) },
+	VoidForged = { RGB(110, 70, 170), RGB(170, 90, 255) },
+	Golden = { RGB(255, 206, 90), RGB(255, 230, 140) },
+}
+
+local function finishLook(body: MeshPart, model: Model, keep: Dress.Keep)
+	local function apply()
+		local mutation = model:GetAttribute("Mutation")
+		local look = if type(mutation) == "string" then TINT[mutation] else nil
+		if look then
+			body.Color = look[1]
+			body.Reflectance = if mutation == "Golden" then 0.22 elseif mutation == "Frosted" then 0.12 else 0
+			if not body:FindFirstChild("RareGlow") then
+				local h = Instance.new("Highlight")
+				h.Name = "RareGlow"
+				h.FillColor = look[2]
+				h.FillTransparency = 0.72
+				h.OutlineTransparency = 1
+				h.DepthMode = Enum.HighlightDepthMode.Occluded
+				h.Parent = body
+			end
+		end
+	end
+	apply()
+	keep(model:GetAttributeChangedSignal("Mutation"):Connect(apply))
+end
+
+local function hideModel(model: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Transparency = 1
+			d.CastShadow = false
+		end
+	end
+end
+
+local rounds: Instance? = nil
+local actors: Instance? = nil
+local function actorAttr(id: string, name: string): any
+	local f = actors and (actors :: Instance):FindFirstChild(id)
+	return f and f:GetAttribute(name)
+end
+
+-- Where every Collector stands and which way they look. Filled by the Collector module each frame.
+Critters.hunters = {} :: { [string]: CFrame }
+
+-- 0 = nobody looks, 1 = a Collector has this spot in view.
+function Critters.danger(p: Vector3, reach: number): number
+	local worst = 0
+	for _, cf in Critters.hunters do
+		local d = p - cf.Position
+		local dist = d.Magnitude
+		if dist < reach then
+			local dot = if dist > 0.1 then d.Unit:Dot(cf.LookVector) else 1
+			local near = 1 - dist / reach
+			worst = math.max(worst, if dot > 0.45 then near else near * 0.35)
+		end
+	end
+	return worst
+end
+
+local function watched(p: Vector3): boolean
+	for _, cf in Critters.hunters do
+		local d = p - cf.Position
+		if d.Magnitude < 34 and d.Unit:Dot(cf.LookVector) > 0.5 then
+			return true
+		end
+	end
+	return false
+end
+
+local function animate(c: Critter, t: number, dt: number)
+	local model = c.model
+	if not model.Parent then
+		return
+	end
+	local goal = model:GetPivot()
+	local before = c.at.Position
+	if (goal.Position - before).Magnitude > 14 then
+		c.at = goal
+		before = goal.Position
+	else
+		c.at = c.at:Lerp(goal, if c.mine then 1 - math.exp(-dt * 40) else 1 - math.exp(-dt * 14))
+	end
+	local moved = c.at.Position - before
+	local speed = V3(moved.X, 0, moved.Z).Magnitude / math.max(dt, 1 / 240)
+	c.speed += (speed - c.speed) * math.min(1, dt * 12)
+	local air = moved.Y / math.max(dt, 1 / 240)
+	local running = c.speed > 2.2
+	local h = c.face.h * c.scale
+	local hop, roll, pitch = 0, 0, 0
+	if running then
+		if c.still > 0.25 then
+			c.squashV -= 5
+		end
+		c.still = 0
+		local was = math.floor(c.phase / math.pi)
+		c.phase += dt * (7.5 + c.speed * 0.32)
+		local s = math.sin(c.phase)
+		hop = math.abs(s) * math.clamp(h * 0.24, 0.6, 1.3) * math.min(1, c.speed / 8)
+		roll = math.sin(c.phase) * 0.12
+		pitch = -0.1 * math.min(1, c.speed / 14)
+		if math.floor(c.phase / math.pi) ~= was then
+			c.squashV -= 3.4
+			if Critters.onStep then
+				Critters.onStep(c)
+			end
+		end
+	else
+		if c.still == 0 then
+			c.phase = 0
+			c.squashV -= 6
+			if Critters.onStill then
+				Critters.onStill(c)
+			end
+		end
+		c.still += dt
+	end
+	-- a stiff little spring for squash and stretch
+	c.squashV += (-c.squash * 340 - c.squashV * 17) * dt
+	c.squash = math.clamp(c.squash + c.squashV * dt, -0.32, 0.3)
+	local sy = 1 + c.squash + math.clamp(air * 0.006, -0.12, 0.16)
+	local sx = 1 / math.sqrt(sy)
+
+	local seen = watched(c.at.Position)
+	local locked = actorAttr(c.id, "Locked") == true
+	local me = Players.LocalPlayer
+	local iHunt = me and actorAttr("P" .. me.UserId, "Role") == "Hunter"
+	local awake = 1
+	if seen or (locked and not c.mine) then
+		awake = 0
+	elseif iHunt then
+		-- a Collector only ever catches the tail end of it
+		local camera = workspace.CurrentCamera
+		local d = c.at.Position - camera.CFrame.Position
+		if d.Magnitude < 70 and d.Unit:Dot(camera.CFrame.LookVector) > 0.72 then
+			awake = 0
+		end
+	end
+	c.awake += (awake - c.awake) * math.min(1, dt * (if awake == 0 then 22 else 7))
+	c.fear += (math.min(1, Critters.danger(c.at.Position, 30) * 1.6) - c.fear) * math.min(1, dt * 6)
+	c.blink -= dt
+	if c.blink < -0.13 then
+		c.blink = 1.4 + math.random() * 3.2
+	end
+	local open = if c.blink < 0 then 0.08 else 1 + c.fear * 0.28
+
+	local lift = c.awake * 0.55 * c.scale * (if c.face.feet > 0 then 1 else 0)
+	local shiver = if c.fear > 0.55 and c.awake > 0.5 then math.sin(t * 60) * 0.03 * c.fear else 0
+	local at = c.at * CF(shiver, hop + lift, 0) * ANG(pitch, 0, roll)
+	local body = c.body
+	local base = (body:GetAttribute("Offset") :: Vector3) * c.scale
+	local size = (body:GetAttribute("Full") :: Vector3) * c.scale
+	body.Size = V3(size.X * sx, size.Y * sy, size.Z * sx)
+	body.CFrame = at * CF(base.X * sx, base.Y * sy, base.Z * sx)
+
+	-- eyes: forward while running; your own prop peeks back at you when it rests
+	local wish = 0
+	if c.mine then
+		local camera = workspace.CurrentCamera
+		if camera and c.still > 0.35 then
+			local d = c.at:VectorToObjectSpace(camera.CFrame.Position - c.at.Position)
+			wish = math.atan2(-d.X, -d.Z)
+		end
+	end
+	local diff = (wish - c.look + math.pi) % (math.pi * 2) - math.pi
+	c.look += diff * math.min(1, dt * 9)
+	local f = c.face
+	local size0 = f.size * c.scale * c.awake
+	for i, eye in c.eyes do
+		local s = if i == 1 then -1 else 1
+		if size0 < 0.06 then
+			eye.Transparency = 1
+			continue
+		end
+		eye.Transparency = 0
+		eye.Size = V3(size0, math.max(0.05, size0 * 1.16 * open), size0 * 0.72)
+		local turn = at * CF(0, f.y * c.scale * sy, 0) * ANG(0, c.look, 0)
+		eye.CFrame = turn * CF(s * f.gap * c.scale * 0.5, 0, (f.z * c.scale - 0.02) * -sx * (if f.z < 0 then -1 else 1))
+	end
+	for i, foot in c.feet do
+		local s = if i == 1 then -1 else 1
+		if c.awake < 0.06 or f.feet <= 0 then
+			foot.Transparency = 1
+			continue
+		end
+		foot.Transparency = 0
+		local k = 0.95 * c.scale * c.awake
+		local full = foot:GetAttribute("Full") :: Vector3
+		foot.Size = full * k
+		local step = if running then math.sin(c.phase + (if i == 1 then 0 else math.pi)) else 0
+		local offset = (foot:GetAttribute("Offset") :: Vector3) * k
+		foot.CFrame = c.at
+			* CF(s * f.feet * c.scale, math.max(0, step) * 0.7 * c.scale + hop * 0.5, -step * 0.7 * c.scale)
+			* CF(offset)
+	end
+end
+
+function Critters.start()
+	rounds = ReplicatedStorage:WaitForChild("RoundInfo", 10)
+	actors = ReplicatedStorage:WaitForChild("ActorInfo", 10)
+	sculpt()
+	Dress.on("PP_Prop", function(inst, keep)
+		local model = inst :: Model
+		local kind = tostring(model:GetAttribute("Kind"))
+		local template = Props.get(kind)
+		if not template or not model.Parent then
+			return
+		end
+		local id = model:GetAttribute("ActorId")
+		local waited = 0
+		while type(id) ~= "string" and model.Name == "Disguise" and waited < 1 do
+			waited += task.wait()
+			id = model:GetAttribute("ActorId")
+		end
+		hideModel(model)
+		local scale = model:GetScale()
+		if type(id) ~= "string" then
+			local body = Mesh.place(template, model:GetPivot(), folder, scale)
+			keep(body)
+			finishLook(body, model, keep)
+			Critters.still[model] = body
+			keep(function()
+				Critters.still[model] = nil
+			end)
+			local main = model.PrimaryPart
+			if main then
+				keep(main:GetPropertyChangedSignal("CFrame"):Connect(function()
+					body.CFrame = model:GetPivot() * CF((template:GetAttribute("Offset") :: Vector3) * scale)
+				end))
+			end
+			return
+		end
+		local body = Mesh.place(template, model:GetPivot(), folder, scale)
+		body:SetAttribute("Full", template.Size)
+		keep(body)
+		finishLook(body, model, keep)
+		local eyes, feet = {}, {}
+		for _ = 1, 2 do
+			local e, f = piece("eye"), piece("foot")
+			if e and f then
+				local e1, f1 = e:Clone(), f:Clone()
+				f1:SetAttribute("Full", f.Size)
+				e1.Parent, f1.Parent = folder, folder
+				table.insert(eyes, keep(e1))
+				table.insert(feet, keep(f1))
+			end
+		end
+		local me = Players.LocalPlayer
+		local c: Critter = {
+			id = id :: string,
+			kind = kind,
+			model = model,
+			body = body,
+			eyes = eyes,
+			lids = {},
+			feet = feet,
+			face = Props.face(kind),
+			scale = scale,
+			at = model:GetPivot(),
+			speed = 0,
+			phase = 0,
+			squash = -0.3,
+			squashV = 0,
+			still = 0,
+			open = 1,
+			awake = 0,
+			look = 0,
+			blink = 1,
+			fear = 0,
+			mine = me ~= nil and id == "P" .. me.UserId,
+		}
+		Critters.all[model] = c
+		keep(function()
+			Critters.all[model] = nil
+		end)
+		keep(Alive.add(Vector3.zero, 1e9, function(t, dt)
+			animate(c, t, dt)
+		end))
+	end)
+end
+
+-- A quick squash for any prop, still or alive.
+function Critters.bump(model: Model, power: number)
+	local c = Critters.all[model]
+	if c then
+		c.squashV -= power
+	end
+end
+
+function Critters.mine(): Critter?
+	for _, c in Critters.all do
+		if c.mine then
+			return c
+		end
+	end
+	return nil
+end
+
+Critters.roundInfo = function(): Instance?
+	return rounds
+end
+
+return Critters

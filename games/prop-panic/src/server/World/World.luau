@@ -3,6 +3,7 @@
 -- (rooms, navigation, key spots) for the round and bot services.
 
 local Lighting = game:GetService("Lighting")
+local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local PropCatalog = require(script.Parent.PropCatalog)
@@ -38,8 +39,9 @@ World.trophyAnchor = nil :: BasePart?
 World.featuredPedestal = nil :: BasePart?
 
 local ROOM = 44
-local WALL_H = 16
+local WALL_H = 24
 local DOOR = 10
+local DOOR_H = 15
 
 local THEMES: { [string]: { kinds: { string }, floor: Color3, wall: Color3, wallMat: Enum.Material } } = {
 	Kitchen = {
@@ -88,6 +90,7 @@ local function part(props: { [string]: any }, parent: Instance): Part
 	for k, v in props do
 		(p :: any)[k] = v
 	end
+	CollectionService:AddTag(p, "PP_" .. p.Name) -- the client dresses parts by tag
 	p.Parent = parent
 	return p
 end
@@ -136,10 +139,10 @@ local function wall(folder: Instance, a: Vector3, b: Vector3, door: boolean, col
 		local mid = a + unit * (len / 2)
 		part({
 			Name = "Lintel",
-			Size = Vector3.new(DOOR, WALL_H - 10, 1),
+			Size = Vector3.new(DOOR, WALL_H - DOOR_H, 1),
 			CFrame = CFrame.lookAt(
-				mid + Vector3.new(0, 10 + (WALL_H - 10) / 2, 0),
-				mid + Vector3.new(0, 10 + (WALL_H - 10) / 2, 0) + unit
+				mid + Vector3.new(0, DOOR_H + (WALL_H - DOOR_H) / 2, 0),
+				mid + Vector3.new(0, DOOR_H + (WALL_H - DOOR_H) / 2, 0) + unit
 			) * CFrame.Angles(0, math.rad(90), 0),
 			Color = color,
 			Material = mat,
@@ -149,109 +152,102 @@ local function wall(folder: Instance, a: Vector3, b: Vector3, door: boolean, col
 	end
 end
 
--- Non-disguisable furniture gives cover and breaks sight lines.
-local function furniture(folder: Instance, theme: string, center: Vector3, rng: Random)
-	local wood = Color3.fromRGB(120, 80, 50)
-	if theme == "Kitchen" then
+-- Non-disguisable furniture gives cover and breaks sight lines. Every piece sits in one quarter of the
+-- room so the two paths between doors stay clear. The client dresses each part by its name.
+type Piece = { name: string, size: Vector3, at: Vector3, turn: number? }
+local V3 = Vector3.new
+local FURNITURE: { [string]: { Piece } } = {
+	Nursery = {
+		{ name = "Bed", size = V3(13, 6, 17), at = V3(-14.6, 0, -12.6) },
+		{ name = "ToyShelf", size = V3(13, 9, 4), at = V3(14, 0, -19.4) },
+		{ name = "BigBlocks", size = V3(8, 7, 7), at = V3(16, 0, 15) },
+		{ name = "Tent", size = V3(8, 9, 8), at = V3(-15, 0, 14.5) },
+		{ name = "Rug", size = V3(19, 0.24, 19), at = V3(2, 0, 2) },
+	},
+	Kitchen = {
+		{ name = "Counter", size = V3(13, 7.5, 5), at = V3(-14.6, 0, -19) },
+		{ name = "Stove", size = V3(8, 9, 6), at = V3(-18.4, 0, -10.6), turn = 90 },
+		{ name = "Fridge", size = V3(8, 16, 6), at = V3(17, 0, -18.4) },
+		{ name = "Table", size = V3(12, 0.8, 9), at = V3(14, 6.4, 13.6) },
+		{ name = "Dresser", size = V3(12, 14, 4), at = V3(-14.6, 0, 19.4), turn = 180 },
+	},
+	Living = {
+		{ name = "Fireplace", size = V3(13, 13, 4), at = V3(14, 0, -19.4) },
+		{ name = "Sofa", size = V3(14, 6, 6), at = V3(14, 0, 16.6), turn = 180 },
+		{ name = "Gramophone", size = V3(5, 5, 5), at = V3(-8.6, 0, -18.6) },
+		{ name = "TallClock", size = V3(5, 18, 4), at = V3(-17.6, 0, -19.4) },
+		{ name = "Armchair", size = V3(7, 7, 7), at = V3(-16, 0, 15.6), turn = 135 },
+		{ name = "Rug", size = V3(20, 0.24, 15), at = V3(1, 0, 0) },
+	},
+	Study = {
+		{ name = "Bookcase", size = V3(13, 18, 4), at = V3(-14.4, 0, -19.4) },
+		{ name = "Desk", size = V3(13, 7, 7), at = V3(14, 0, -16.4) },
+		{ name = "Bookcase", size = V3(13, 18, 4), at = V3(14.4, 0, 19.4), turn = 180 },
+		{ name = "BookPile", size = V3(6, 8, 6), at = V3(-16, 0, 15) },
+		{ name = "Rug", size = V3(18, 0.24, 13), at = V3(0, 0, 1) },
+	},
+	Garage = {
+		{ name = "Workbench", size = V3(15, 7, 6), at = V3(13.6, 0, -18.4) },
+		{ name = "ToolShelf", size = V3(14, 14, 4), at = V3(-19.4, 0, -13), turn = 90 },
+		{ name = "Trunk", size = V3(9, 6, 6), at = V3(15.6, 0, 16.6), turn = 180 },
+		{ name = "Rocket", size = V3(6, 15, 6), at = V3(-15.6, 0, 15) },
+	},
+	Cellar = {
+		{ name = "ToolShelf", size = V3(13, 14, 4), at = V3(-14.4, 0, -19.4) },
+		{ name = "Boiler", size = V3(8, 15, 8), at = V3(16.6, 0, -15.6) },
+		{ name = "Pillar", size = V3(4, WALL_H, 4), at = V3(11, 0, 11) },
+		{ name = "Sacks", size = V3(9, 5, 7), at = V3(-15.6, 0, 16) },
+	},
+}
+
+local function furniture(folder: Instance, theme: string, center: Vector3, keepCorner: boolean): { Region3 }
+	local taken: { Region3 } = {}
+	for _, piece in FURNITURE[theme] or {} do
+		if keepCorner and piece.at.X < 0 and piece.at.Z > 0 then
+			continue
+		end
+		local rug = piece.name == "Rug"
+		local turn = piece.turn or 0
+		local at = CFrame.new(center + piece.at + V3(0, piece.size.Y / 2 + 0.2, 0))
+			* CFrame.Angles(0, math.rad(turn), 0)
 		part({
-			Name = "Counter",
-			Size = Vector3.new(20, 4, 4),
-			Position = center + Vector3.new(0, 2, -19),
-			Color = Color3.fromRGB(235, 235, 235),
-			Material = Enum.Material.Marble,
+			Name = piece.name,
+			Size = piece.size,
+			CFrame = at,
+			Color = Color3.fromRGB(120, 80, 60),
+			CanCollide = not rug,
 		}, folder)
-		part({
-			Name = "Table",
-			Size = Vector3.new(10, 0.6, 6),
-			Position = center + Vector3.new(0, 3.5, 4),
-			Color = wood,
-			Material = Enum.Material.Wood,
-		}, folder)
-	elseif theme == "Living" then
-		part({
-			Name = "Sofa",
-			Size = Vector3.new(14, 4, 5),
-			Position = center + Vector3.new(0, 2, 15),
-			Color = Color3.fromRGB(120, 60, 70),
-			Material = Enum.Material.Fabric,
-		}, folder)
-		part({
-			Name = "Rug",
-			Size = Vector3.new(18, 0.2, 12),
-			Position = center + Vector3.new(0, 0.1, 2),
-			Color = Color3.fromRGB(180, 70, 60),
-			Material = Enum.Material.Fabric,
-		}, folder)
-	elseif theme == "Nursery" then
-		part({
-			Name = "Bed",
-			Size = Vector3.new(8, 3, 12),
-			Position = center + Vector3.new(-15, 1.5, -12),
-			Color = Color3.fromRGB(240, 240, 255),
-			Material = Enum.Material.Fabric,
-		}, folder)
-		part({
-			Name = "Rug",
-			Size = Vector3.new(14, 0.2, 14),
-			Position = center + Vector3.new(4, 0.1, 4),
-			Color = Color3.fromRGB(120, 200, 140),
-			Material = Enum.Material.Fabric,
-		}, folder)
-	elseif theme == "Garage" then
-		part({
-			Name = "Workbench",
-			Size = Vector3.new(16, 4, 5),
-			Position = center + Vector3.new(-6, 2, 19),
-			Color = wood,
-			Material = Enum.Material.WoodPlanks,
-		}, folder)
-		part({
-			Name = "Shelf",
-			Size = Vector3.new(4, 10, 14),
-			Position = center + Vector3.new(19, 5, -8),
-			Color = Color3.fromRGB(110, 110, 120),
-			Material = Enum.Material.DiamondPlate,
-		}, folder)
-	elseif theme == "Study" then
-		part({
-			Name = "Bookcase",
-			Size = Vector3.new(16, 11, 3),
-			Position = center + Vector3.new(5, 5.5, -20),
-			Color = wood,
-			Material = Enum.Material.Wood,
-		}, folder)
-		part({
-			Name = "Desk",
-			Size = Vector3.new(9, 4, 5),
-			Position = center + Vector3.new(-10, 2, 8),
-			Color = wood,
-			Material = Enum.Material.Wood,
-		}, folder)
-	else
-		part({
-			Name = "Pillar",
-			Size = Vector3.new(4, WALL_H, 4),
-			Position = center + Vector3.new(8, WALL_H / 2, 8),
-			Color = Color3.fromRGB(100, 95, 105),
-			Material = Enum.Material.Cobblestone,
-		}, folder)
-		part({
-			Name = "Pillar",
-			Size = Vector3.new(4, WALL_H, 4),
-			Position = center + Vector3.new(-8, WALL_H / 2, -8),
-			Color = Color3.fromRGB(100, 95, 105),
-			Material = Enum.Material.Cobblestone,
-		}, folder)
+		if piece.name == "Table" then
+			for _, x in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					part({
+						Name = "TableLeg",
+						Size = V3(0.8, 6.4, 0.8),
+						Position = center + piece.at + V3(x * 5.2, -3, z * 3.7),
+						Color = Color3.fromRGB(120, 80, 60),
+					}, folder)
+				end
+			end
+		end
+		if not rug then
+			local side = math.abs(math.sin(math.rad(turn)))
+			local w = piece.size.X * (1 - side) + piece.size.Z * side
+			local d = piece.size.Z * (1 - side) + piece.size.X * side
+			local half = V3(w / 2 + 1.7, 20, d / 2 + 1.7)
+			table.insert(taken, Region3.new(piece.at - half, piece.at + half))
+		end
 	end
-	-- One random crate-stack for extra cover.
-	local off = Vector3.new(rng:NextNumber(-12, 12), 0, rng:NextNumber(-12, 12))
-	part({
-		Name = "Stack",
-		Size = Vector3.new(5, 6, 5),
-		Position = center + off + Vector3.new(0, 3, 0),
-		Color = Color3.fromRGB(150, 120, 90),
-		Material = Enum.Material.WoodPlanks,
-	}, folder)
+	return taken
+end
+
+local function isFree(taken: { Region3 }, p: Vector3): boolean
+	for _, r in taken do
+		local d = p - r.CFrame.Position
+		if math.abs(d.X) < r.Size.X / 2 and math.abs(d.Z) < r.Size.Z / 2 then
+			return false
+		end
+	end
+	return true
 end
 
 local function buildMap(
@@ -327,7 +323,7 @@ local function buildMap(
 			local t = THEMES[theme]
 			local min = origin + Vector3.new(c * ROOM, 0, r * ROOM)
 			local center = min + Vector3.new(ROOM / 2, 0, ROOM / 2)
-			part({
+			local roomFloor = part({
 				Name = "RoomFloor",
 				Size = Vector3.new(ROOM - 1, 0.2, ROOM - 1),
 				Position = center + Vector3.new(0, 0.1, 0),
@@ -336,6 +332,8 @@ local function buildMap(
 					then Enum.Material.Concrete
 					else Enum.Material.WoodPlanks,
 			}, geo)
+			roomFloor:SetAttribute("Theme", theme)
+			roomFloor:SetAttribute("Night", night)
 			-- Walls: west and south edges of every room, plus the outer east/north edges.
 			wall(geo, min, min + Vector3.new(0, 0, ROOM), c > 0, t.wall, t.wallMat)
 			wall(geo, min, min + Vector3.new(ROOM, 0, 0), r > 0, t.wall, t.wallMat)
@@ -356,8 +354,8 @@ local function buildMap(
 			}, geo)
 			local light = Instance.new("PointLight")
 			light.Range = 40
-			light.Brightness = if night then 1.2 else 2
-			light.Color = if night then Color3.fromRGB(170, 170, 255) else Color3.fromRGB(255, 235, 200)
+			light.Brightness = if night then 1.3 else 1.7
+			light.Color = if night then Color3.fromRGB(196, 176, 255) else Color3.fromRGB(255, 208, 140)
 			light.Shadows = true
 			light.Parent = lampPart
 			table.insert(data.rooms, {
@@ -368,7 +366,11 @@ local function buildMap(
 				light = light,
 			})
 			table.insert(data.nodes, center + Vector3.new(0, 0, 0))
-			furniture(geo, theme, center, rng)
+			local isMiddle = c == math.floor(cols / 2) and r == math.floor(rows / 2)
+			local taken = furniture(geo, theme, center, isMiddle)
+			if isMiddle then
+				table.insert(taken, Region3.new(Vector3.new(-19.5, -20, 4.5), Vector3.new(-4.5, 20, 19.5)))
+			end
 
 			-- Disguisable objects: ~10 per room, kinds repeat so props can blend.
 			local counts: { [string]: number } = {}
@@ -380,7 +382,7 @@ local function buildMap(
 					local nearDoor = (math.abs(gx) <= 1 and math.abs(gz) == 3)
 						or (math.abs(gz) <= 1 and math.abs(gx) == 3)
 					local middle = math.abs(gx) <= 1 and math.abs(gz) <= 1
-					if not nearDoor and not middle then
+					if not nearDoor and not middle and isFree(taken, p) then
 						table.insert(cells, p)
 					end
 				end
@@ -400,7 +402,8 @@ local function buildMap(
 				counts[kind] = (counts[kind] or 0) + 1
 			end
 			data.kindsByRoom[#data.rooms] = counts
-			table.insert(data.keySpots, center + Vector3.new(rng:NextNumber(-14, 14), 0, rng:NextNumber(-14, 14)))
+			local keyCell = if #cells > 0 then cells[rng:NextInteger(1, #cells)] else Vector3.new(6, 0, 6)
+			table.insert(data.keySpots, center + keyCell)
 			table.insert(data.propSpawns, center + Vector3.new(rng:NextNumber(-6, 6), 3, rng:NextNumber(-6, 6)))
 		end
 	end
@@ -451,230 +454,108 @@ local function buildMap(
 		Color = Color3.fromRGB(230, 90, 90),
 		Material = Enum.Material.SmoothPlastic,
 	}, cageFolder)
-	label(lid, "TOY BOX  ·  rescue here", 2, Color3.fromRGB(255, 220, 120))
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(255, 210, 90)
 	glow.Range = 14
 	glow.Parent = lid
 
 	-- Hunters enter at the first room's corner.
-	data.hunterSpawn = data.rooms[1].center + Vector3.new(-16, 3, -16)
+	data.hunterSpawn = data.rooms[1].center + Vector3.new(0, 3, -17)
 	data.kindsByRoom = data.kindsByRoom
 	return data
 end
 
+-- The hall of Willow House, at toy scale: a clock like a tower, a staircase like a mountain.
 local function buildHub()
 	local root = World.root :: Folder
 	local hub = Instance.new("Model")
 	hub.Name = "Hub"
 	hub.Parent = root
-	part({
-		Name = "Plaza",
-		Size = Vector3.new(150, 1, 150),
-		Position = Vector3.new(0, -0.5, 10),
-		Color = Color3.fromRGB(205, 190, 165),
-		Material = Enum.Material.Cobblestone,
-	}, hub)
-	part(
-		{
-			Name = "Ring",
-			Size = Vector3.new(1, 36, 36),
-			CFrame = CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)),
-			Shape = Enum.PartType.Cylinder,
-			Color = Color3.fromRGB(255, 200, 90),
-			Material = Enum.Material.SmoothPlastic,
-			CanCollide = false,
-		} :: any,
-		hub
-	)
-	local sign = part({
-		Name = "TitleSign",
-		Size = Vector3.new(26, 8, 1),
-		Position = Vector3.new(0, 14, 34),
-		Color = Color3.fromRGB(60, 40, 90),
-		Material = Enum.Material.SmoothPlastic,
-	}, hub)
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Front
-	sg.CanvasSize = Vector2.new(520, 160)
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Text = "PROP PANIC"
-	t.TextScaled = true
-	t.Font = Enum.Font.FredokaOne
-	t.TextColor3 = Color3.fromRGB(255, 215, 90)
-	t.Parent = sg
-	sg.Parent = sign
-	-- The title board faces the spawn (front face points -Z).
-	sign.CFrame = CFrame.new(0, 14, 34) * CFrame.Angles(0, 0, 0)
-	part({
-		Name = "SignPole",
-		Size = Vector3.new(1, 10, 1),
-		Position = Vector3.new(-10, 5, 34),
-		Color = Color3.fromRGB(60, 40, 30),
-	}, hub)
-	part({
-		Name = "SignPole",
-		Size = Vector3.new(1, 10, 1),
-		Position = Vector3.new(10, 5, 34),
-		Color = Color3.fromRGB(60, 40, 30),
-	}, hub)
+	local brown = Color3.fromRGB(110, 72, 60)
+	local function block(name: string, size: Vector3, at: Vector3, turn: number?): Part
+		return part({
+			Name = name,
+			Size = size,
+			CFrame = CFrame.new(at) * CFrame.Angles(0, math.rad(turn or 0), 0),
+			Color = brown,
+		}, hub)
+	end
+	block("HallFloor", V3(152, 1, 152), V3(0, -0.5, 10))
+	block("HallBack", V3(152, 66, 2), V3(0, 33, 86))
+	block("HallFront", V3(152, 66, 2), V3(0, 33, -66))
+	block("HallLeft", V3(2, 66, 152), V3(-76, 33, 10))
+	block("HallRight", V3(2, 66, 152), V3(76, 33, 10))
+	block("HallCeiling", V3(154, 2, 154), V3(0, 67, 10))
+	block("HallClock", V3(22, 50, 14), V3(0, 25, 74))
+	for i = 1, 11 do
+		block("HallStep", V3(26, i * 3.4, 6), V3(62, i * 1.7, 14 + i * 6))
+	end
+	block("HallHorse", V3(9, 13, 20), V3(-46, 6.5, 26), 28)
+	block("HallTrunk", V3(16, 9, 10), V3(-62, 4.5, 60), 12)
 
-	-- Practice objects around the spawn: glowing, one tap to become them.
-	local kinds =
-		{ "Teapot", "Barrel", "Chair", "Plant", "Lamp", "Ball", "Crate", "Pumpkin", "Teddy", "Globe", "Cone", "Clock" }
+	-- Practice objects: the very first click in the game is a morph.
+	local kinds = {
+		"Teapot",
+		"Globe",
+		"Chair",
+		"Plant",
+		"Lamp",
+		"Ball",
+		"Teddy",
+		"Pumpkin",
+		"Drum",
+		"Kettle",
+		"Blocks",
+		"Clock",
+	}
 	for i, kind in kinds do
-		local a = (i / #kinds) * math.pi * 2
-		local pos = Vector3.new(math.cos(a) * 13, 0, math.sin(a) * 13 - 4)
-		local m = PropCatalog.build(kind, CFrame.new(pos) * CFrame.Angles(0, -a, 0), hub)
+		local a = (i - 1) / #kinds * math.pi * 2
+		local pos = Vector3.new(math.sin(a) * 13, 0, -4 + math.cos(a) * 13)
+		local m = PropCatalog.build(kind, CFrame.lookAt(pos, Vector3.new(0, 0, -4)), hub)
 		m:SetAttribute("Disguisable", true)
 		m:SetAttribute("Hub", true)
 		table.insert(World.hubObjects, m)
 	end
 
-	-- Hunter pen: glass box where hunters wait out the hide phase.
+	-- The Collector waits under a glass cake dome while everyone hides.
 	local pen = Instance.new("Model")
 	pen.Name = "HunterPen"
 	pen.Parent = hub
 	local c = World.hunterPen - Vector3.new(0, 3, 0)
-	for _, off in { Vector3.new(7, 0, 0), Vector3.new(-7, 0, 0), Vector3.new(0, 0, 7), Vector3.new(0, 0, -7) } do
-		local size = if off.X ~= 0 then Vector3.new(0.6, 10, 14.6) else Vector3.new(14.6, 10, 0.6)
+	for _, off in { V3(7, 0, 0), V3(-7, 0, 0), V3(0, 0, 7), V3(0, 0, -7) } do
 		part({
 			Name = "Glass",
-			Size = size,
-			Position = c + off + Vector3.new(0, 5, 0),
-			Color = Color3.fromRGB(150, 60, 60),
-			Material = Enum.Material.Glass,
-			Transparency = 0.5,
+			Size = if off.X ~= 0 then V3(0.6, 14, 14.6) else V3(14.6, 14, 0.6),
+			Position = c + off + V3(0, 7, 0),
+			Transparency = 1,
 		}, pen)
 	end
-	local penTop = part({
-		Name = "PenRoof",
-		Size = Vector3.new(14.6, 0.6, 14.6),
-		Position = c + Vector3.new(0, 10.3, 0),
-		Color = Color3.fromRGB(150, 60, 60),
-		Transparency = 0.5,
-		Material = Enum.Material.Glass,
-	}, pen)
-	label(penTop, "HUNTER PEN", 3, Color3.fromRGB(255, 120, 120))
-
-	-- Stalls (decor plus labels; the menu buttons open them anywhere).
-	local stalls = {
-		{ name = "Pip's Rotating Stall", pos = Vector3.new(-34, 0, 12), color = Color3.fromRGB(90, 160, 220) },
-		{ name = "Crate Nursery", pos = Vector3.new(34, 0, 12), color = Color3.fromRGB(240, 170, 80) },
-		{ name = "Trophy Shelf", pos = Vector3.new(-34, 0, -22), color = Color3.fromRGB(220, 200, 90) },
-		{ name = "Swap Corner", pos = Vector3.new(34, 0, -22), color = Color3.fromRGB(140, 210, 120) },
-	}
-	for _, s in stalls do
-		part({
-			Name = "StallBase",
-			Size = Vector3.new(12, 4, 6),
-			Position = s.pos + Vector3.new(0, 2, 0),
-			Color = Color3.fromRGB(140, 100, 70),
-			Material = Enum.Material.WoodPlanks,
-		}, hub)
-		local roof = part({
-			Name = "StallRoof",
-			Size = Vector3.new(14, 1, 8),
-			Position = s.pos + Vector3.new(0, 9, 0),
-			Color = s.color,
-			Material = Enum.Material.Fabric,
-		}, hub)
-		part({
-			Name = "StallPost",
-			Size = Vector3.new(0.8, 5, 0.8),
-			Position = s.pos + Vector3.new(-6, 6.5, 0),
-			Color = Color3.fromRGB(90, 60, 40),
-		}, hub)
-		part({
-			Name = "StallPost",
-			Size = Vector3.new(0.8, 5, 0.8),
-			Position = s.pos + Vector3.new(6, 6.5, 0),
-			Color = Color3.fromRGB(90, 60, 40),
-		}, hub)
-		label(roof, s.name, 2.5)
-	end
-	-- Pip, the travelling trader: a friendly lamp-headed NPC at the swap corner.
-	local pip = Instance.new("Model")
-	pip.Name = "Pip"
-	pip.Parent = hub
-	part({
-		Name = "Body",
-		Size = Vector3.new(2.4, 3, 1.6),
-		Position = Vector3.new(34, 5.5, -18),
-		Color = Color3.fromRGB(80, 140, 90),
-		Material = Enum.Material.Fabric,
-	}, pip)
-	local head = part(
-		{
-			Name = "Head",
-			Size = Vector3.new(2.2, 2.2, 2.2),
-			Position = Vector3.new(34, 8.1, -18),
-			Color = Color3.fromRGB(255, 230, 150),
-			Material = Enum.Material.Neon,
-			Shape = Enum.PartType.Ball,
-		} :: any,
-		pip
+	part({ Name = "PenRoof", Size = V3(14.6, 0.6, 14.6), Position = c + V3(0, 14.3, 0), Transparency = 1 }, pen)
+	part(
+		{ Name = "PenBase", Size = V3(1, 1, 1), Position = c + V3(0, 0.5, 0), Transparency = 1, CanCollide = false },
+		pen
 	)
-	label(head, "Pip (trades skins)", 2.5, Color3.fromRGB(180, 255, 180))
-	local trophyAnchor = part({
-		Name = "TrophyAnchor",
-		Size = Vector3.new(10, 0.4, 4),
-		Position = Vector3.new(-34, 4.2, -22),
-		Color = Color3.fromRGB(80, 60, 40),
-		Transparency = 1,
-		CanCollide = false,
-	}, hub)
-	World.trophyAnchor = trophyAnchor
-	local featured = part({
-		Name = "FeaturedPedestal",
-		Size = Vector3.new(6, 3, 6),
-		Position = Vector3.new(0, 1.5, 22),
-		Color = Color3.fromRGB(80, 60, 120),
-		Material = Enum.Material.Marble,
-	}, hub)
-	World.featuredPedestal = featured
-end
 
-local function buildTerrain()
-	local terrain = Workspace.Terrain
-	terrain:FillBlock(CFrame.new(0, -6, 150), Vector3.new(1400, 10, 1000), Enum.Material.Grass)
-	local rng = Random.new(7)
-	for _ = 1, 26 do
-		local a = rng:NextNumber(0, math.pi * 2)
-		local d = rng:NextNumber(110, 420)
-		terrain:FillBall(
-			Vector3.new(math.cos(a) * d, -6, 150 + math.sin(a) * d * 0.9),
-			rng:NextNumber(14, 36),
-			Enum.Material.LeafyGrass
-		)
+	-- Four places to visit. Walking up to one opens its page in the pop-up book.
+	for _, s in
+		{
+			{ page = "Tricks", at = V3(-34, 3.5, 4), turn = 70 },
+			{ page = "Dress up", at = V3(-34, 3.5, -22), turn = 100 },
+			{ page = "Cart", at = V3(34, 3.5, 4), turn = -70 },
+			{ page = "Trade", at = V3(34, 3.5, -22), turn = -100 },
+		}
+	do
+		local stall = block("HallStall", V3(12, 7, 6), s.at, s.turn)
+		stall:SetAttribute("Page", s.page)
 	end
-	terrain:FillBlock(CFrame.new(-90, -1.5, -40), Vector3.new(40, 4, 24), Enum.Material.Water)
+	World.trophyAnchor =
+		part({ Name = "TrophyAnchor", Size = V3(10, 0.4, 4), Position = V3(-60, 9.2, 58), Transparency = 1 }, hub)
+	World.featuredPedestal = block("FeaturedPedestal", V3(6, 3, 6), V3(0, 1.5, 24))
 end
 
+-- The client paints the light. The server only says which mood the house is in.
 function World.setLighting(mode: "day" | "dusk" | "night" | "dark")
-	local presets = {
-		day = { clock = 14, bright = 2.2, ambient = Color3.fromRGB(120, 115, 110), fog = Color3.fromRGB(200, 215, 235) },
-		dusk = {
-			clock = 17.6,
-			bright = 1.6,
-			ambient = Color3.fromRGB(120, 100, 110),
-			fog = Color3.fromRGB(240, 180, 150),
-		},
-		night = { clock = 0, bright = 0.4, ambient = Color3.fromRGB(45, 45, 75), fog = Color3.fromRGB(40, 40, 70) },
-		dark = { clock = 0, bright = 0, ambient = Color3.fromRGB(8, 8, 14), fog = Color3.fromRGB(5, 5, 10) },
-	}
-	local p = presets[mode]
-	Lighting.ClockTime = p.clock
-	Lighting.Brightness = p.bright
-	Lighting.Ambient = p.ambient
-	Lighting.OutdoorAmbient = p.ambient
-	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmo then
-		atmo.Color = p.fog
-		atmo.Density = if mode == "dark" then 0.55 elseif mode == "night" then 0.4 else 0.3
-	end
+	Lighting:SetAttribute("Mood", mode)
 end
 
 function World.setRoomLights(map: MapData, on: boolean)
@@ -755,21 +636,11 @@ function World.build()
 	World.bots = root:FindFirstChild("Bots") :: Folder
 	World.keys = root:FindFirstChild("Keys") :: Folder
 
-	local atmo = Instance.new("Atmosphere")
-	atmo.Density = 0.3
-	atmo.Haze = 1
-	atmo.Parent = Lighting
-	local sky = Instance.new("Sky")
-	sky.Parent = Lighting
-	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.4
-	bloom.Threshold = 1.4
-	bloom.Parent = Lighting
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Saturation = 0.15
-	cc.Parent = Lighting
+	Lighting.ClockTime = 8.2
+	Lighting.Brightness = 1.6
+	Lighting.Ambient = Color3.fromRGB(70, 56, 104)
+	Lighting.OutdoorAmbient = Color3.fromRGB(70, 56, 104)
 
-	buildTerrain()
 	buildHub()
 	World.maps.Willow = buildMap(
 		"Willow",

@@ -2,6 +2,8 @@
 -- Thirty disguisable object kinds, built from engine primitives only.
 -- Every model's pivot sits at its bottom centre, so PivotTo(floorCFrame) places it.
 
+local CollectionService = game:GetService("CollectionService")
+
 local PropCatalog = {}
 
 type Spec = {
@@ -251,9 +253,12 @@ function PropCatalog.build(kind: string, at: CFrame, parent: Instance?): Model
 		end
 	end
 	model.PrimaryPart = main
-	model.WorldPivot = at
+	if main then
+		main.PivotOffset = main.CFrame:ToObjectSpace(at)
+	end
 	model:SetAttribute("Kind", kind)
 	model:SetAttribute("Height", top)
+	CollectionService:AddTag(model, "PP_Prop") -- the client swaps in the sculpted shape
 	model.Parent = parent
 	return model
 end

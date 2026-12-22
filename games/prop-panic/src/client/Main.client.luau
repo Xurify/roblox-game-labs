@@ -19,6 +19,8 @@ local Effects = require(script.Parent.Effects)
 local Panels = require(script.Parent.Panels)
 local TesterUI = require(script.Parent.TesterUI)
 
+local House = require(script.Parent.House)
+
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
 
@@ -43,6 +45,7 @@ gui.IgnoreGuiInset = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = playerGui
 
+House.start()
 Effects.mount(gui)
 Panels.mount(gui)
 TesterUI.mount(gui)
