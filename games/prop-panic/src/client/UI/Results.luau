@@ -325,15 +325,16 @@ function Results.show(d: any, state: any)
 		Motion.scaleOf(go.button).Scale = 0
 
 		-- small print: what the night paid
-		local y = 440
-		local coin = Felt.coin(page, 36)
+		local roomy = lantern == nil
+		local y = if roomy then 366 else 440
+		local coin = Felt.coin(page, if roomy then 48 else 36)
 		coin.Position = off(36, y)
 		coin.ZIndex = 4
-		local coins = Felt.text(page, "+0", 28, Felt.Ink, {
+		local coins = Felt.text(page, "+0", if roomy then 40 else 28, Felt.Ink, {
 			font = Felt.Display,
 			x = Enum.TextXAlignment.Left,
-			position = off(80, y + 1),
-			size = off(110, 34),
+			position = if roomy then off(94, y) else off(80, y + 1),
+			size = if roomy then off(130, 48) else off(110, 34),
 			z = 4,
 		})
 		local bonus: { string } = {}
@@ -351,8 +352,8 @@ function Results.show(d: any, state: any)
 			Felt.text(page, string.format("x%s for %s", m, table.concat(bonus, " and ")), 22, Felt.Leaf, {
 				font = Felt.Hand,
 				x = Enum.TextXAlignment.Left,
-				position = off(176, y + 3),
-				size = off(300, 30),
+				position = if roomy then off(230, y + 10) else off(176, y + 3),
+				size = if roomy then off(246, 30) else off(300, 30),
 				fit = true,
 				z = 4,
 			})
@@ -362,15 +363,15 @@ function Results.show(d: any, state: any)
 		local lv = d.level or (state and state.levelInfo)
 		local level = tonumber(lv and lv.level) or (p and tonumber(p.level)) or 1
 		local nextLevel, reward = Names.nextReward(level)
-		local seam = Felt.seam(page, 150, 20, Felt.Honey, Felt.Faint)
-		seam.frame.Position = off(36, y + 48)
+		local seam = Felt.seam(page, if roomy then RW - 46 else 150, 20, Felt.Honey, Felt.Faint)
+		seam.frame.Position = off(36, if roomy then y + 62 else y + 48)
 		seam.frame.ZIndex = 4
 		if nextLevel and reward then
-			Felt.text(page, string.format("Level %d brings: %s", nextLevel, reward), 22, soft, {
+			Felt.text(page, string.format("Level %d brings: %s", nextLevel, reward), if roomy then 25 else 22, soft, {
 				font = Felt.Hand,
 				x = Enum.TextXAlignment.Left,
-				position = off(200, y + 42),
-				size = off(280, 30),
+				position = if roomy then off(36, y + 90) else off(200, y + 42),
+				size = if roomy then off(RW - 46, 32) else off(280, 30),
 				fit = true,
 				z = 4,
 			})
