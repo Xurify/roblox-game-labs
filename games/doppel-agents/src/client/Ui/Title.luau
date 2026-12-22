@@ -185,12 +185,14 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 	Screen.onLayout(refit)
 	refit()
 
+	-- On a phone Roblox's own buttons sit where the D would be.
+	local shift = if Screen.compact() then 74 else 0
 	-- One P is not like the other, one spy is not like the others.
 	local top = Cut.words(art, "DOPPEL", 262, { P.ivory, P.ivory, P.ivory, P.ochre, P.ivory, P.ivory }, 11, 0.9)
-	top.Position = UDim2.fromOffset(84, 44)
+	top.Position = UDim2.fromOffset(84 + shift, 44)
 	top.ZIndex = 4
 	local bottom = Cut.words(art, "AGENTS", 236, { P.ivory }, 5, 0.9)
-	bottom.Position = UDim2.fromOffset(150, 304)
+	bottom.Position = UDim2.fromOffset(150 + shift, 304)
 	bottom.ZIndex = 5
 	-- Nothing moves until every sheet is painted; the plain curtain covers the wait.
 	local starts: { () -> () } = {}
@@ -257,7 +259,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 	end
 
 	local tag = Cut.scrap(art, { w = 520, h = 60, color = P.ink, seed = 41, jag = 7, cuts = 2, res = 1 })
-	tag.Position = UDim2.fromOffset(1072, 214)
+	tag.Position = UDim2.fromOffset(1072 + shift, 214)
 	tag.Rotation = -3
 	tag.ZIndex = 7
 	arrive(tag, UDim2.fromOffset(900, -60), 2)
@@ -266,7 +268,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 	line.ZIndex = 8
 
 	-- A paper fuse, burning while the museum is built.
-	local fuse = Cut.box(art, 440, 26, 1130, 340)
+	local fuse = Cut.box(art, 440, 26, 1130 + shift, 340)
 	fuse.ZIndex = 7
 	fuse.Visible = false
 	local track = Instance.new("Frame")
@@ -297,7 +299,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 			pressed = true
 		end,
 	})
-	go.gui.Position = UDim2.fromOffset(1098, 300)
+	go.gui.Position = UDim2.fromOffset(1098 + shift, 300)
 	go.gui.Rotation = -3
 	go.gui.ZIndex = 9
 	go.gui.Visible = false
