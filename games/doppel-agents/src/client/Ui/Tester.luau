@@ -75,21 +75,21 @@ function Tester.create(send: (any) -> ()): () -> ()
 	local card: ImageLabel? = nil
 	local open = false
 	local function build(): ImageLabel
-		local c = Cut.scrap(gui, { w = 640, h = 420, color = P.ivory, seed = 61, jag = 8, cuts = 3, res = 1 })
+		local c = Cut.scrap(gui, { w = 800, h = 478, color = P.ivory, seed = 61, jag = 8, cuts = 3, res = 1 })
 		c.AnchorPoint = Vector2.new(0, 0.5)
 		c.Active = true
 		Screen.autoScale(c, 0.8)
 		Cut.head(c, "TEST BENCH", 30, P.burgundy, { x = 28, y = 14, w = 300, h = 44 })
-		Cut.typed(c, "Studio only", 18, P.ink, { x = 190, y = 20, w = 300, h = 34 })
+		Cut.typed(c, "Studio only", 20, P.ink, { x = 200, y = 20, w = 300, h = 34 })
 		for col, g in Groups do
-			local x = 24 + (col - 1) * 120
-			Cut.head(c, g[1], 20, P.teal, { x = x + 4, y = 66, w = 110, h = 30 })
+			local x = 24 + (col - 1) * 152
+			Cut.head(c, g[1], 25, P.teal, { x = x + 4, y = 66, w = 140, h = 34 })
 			for row, e in g[2] do
 				local b = Cut.button(c, {
 					text = e[1],
-					w = 112,
-					h = 62,
-					size = 18,
+					w = 144,
+					h = 72,
+					size = 25,
 					color = if col % 2 == 0 then P.manila else P.paper,
 					ink = P.ink,
 					seed = row + col * 4,
@@ -97,7 +97,7 @@ function Tester.create(send: (any) -> ()): () -> ()
 						send(e[2])
 					end,
 				})
-				b.gui.Position = UDim2.fromOffset(x, 100 + (row - 1) * 72)
+				b.gui.Position = UDim2.fromOffset(x, 100 + (row - 1) * 88)
 			end
 		end
 		return c

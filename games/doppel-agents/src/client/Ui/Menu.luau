@@ -397,100 +397,155 @@ function Menu.create(cb: Callbacks): any
 		return y + math.ceil(k / 5) * 262
 	end
 
+	-- A wide fashion plate: the figure on a strip of cloth, the words beside it.
+	local function fashion(
+		x: number,
+		y: number,
+		seed: number,
+		look: Looks.Look?,
+		cloth: Color3,
+		yaw: number?
+	): ImageLabel
+		local c = card(x, y, 486, 274, seed)
+		swatch(c, 190, 250, cloth, 10, 9)
+		if look then
+			local v = picture(c, look, { yaw = yaw or 200, pitch = 4, zoom = 1.12 })
+			v.Size = UDim2.fromOffset(196, 250)
+			v.Position = UDim2.fromOffset(8, 8)
+		end
+		return c
+	end
+
 	function pages.Tailor(): number
 		local m = profile.merchant
 		countdown(subhead, m.left, "New stock in ")
 		local rows = 0
 		for i, o in m.offers do
-			local col, row = (i - 1) % 4, (i - 1) // 4
+			local col, row = (i - 1) % 2, (i - 1) // 2
 			rows = row + 1
-			local c = outfitCard(8 + col * 248, 4 + row * 344, i + 5, o.base, o.mutation)
+			local item = Looks.catalogItem(o.base)
+			local tint = if o.mutation then Rig.mutationColor(o.mutation) or P.ochre else nil
+			local c = fashion(
+				8 + col * 500,
+				4 + row * 284,
+				i + 5,
+				if item then item.look else nil,
+				if tint then tint:Lerp(P.ink, 0.35) else ({ P.teal, P.burgundy, P.night })[i % 3 + 1]
+			)
+			local name = if item then item.name else nice(o.base)
+			local l = Cut.head(c, string.upper(name), 36, P.ink, { x = 216, y = 18, w = 252, h = 48 })
+			l.TextScaled = #name > 13
+			local tier = if item then item.tier else "common"
+			Cut.typed(
+				c,
+				if o.mutation then "One of a kind" else (string.upper(string.sub(tier, 1, 1)) .. string.sub(tier, 2)),
+				22,
+				if o.mutation then P.red elseif tier == "common" then FADED else P.teal,
+				{ x = 218, y = 66, w = 240, h = 30 }
+			)
+			if o.mutation then
+				local s = Cut.stamp(c, string.upper(o.mutation), 28, P.red, 190, -5)
+				s.Position = UDim2.fromOffset(222, 108)
+			end
 			if table.find(m.bought, o.id) then
-				local s = Cut.stamp(c, "SOLD", 34, P.red, 120, -8)
-				s.Position = UDim2.fromOffset(56, 260)
+				local s = Cut.stamp(c, "SOLD", 44, P.red, 160, -8)
+				s.Position = UDim2.fromOffset(250, 180)
 			else
 				local can = profile.cred >= o.price
-				local b = press(c, commas(o.price), 28, 258, 176, if can then P.teal else P.night, can, function()
+				if not can then
+					Cut.typed(
+						c,
+						commas(o.price - profile.cred) .. " short",
+						20,
+						FADED,
+						{ x = 218, y = 158, w = 240, h = 28 }
+					)
+				end
+				local b = press(c, commas(o.price), 216, 194, 246, if can then P.teal else P.night, can, function()
 					cb.onMeta({ action = "buyOffer", offerId = o.id })
 				end)
-				local coin = Icons.make(b.gui, "circle-dollar-sign", 24, P.ivory)
-				coin.Position = UDim2.fromOffset(18, 13)
+				local coin = Icons.make(b.gui, "circle-dollar-sign", 26, P.ivory)
+				coin.Position = UDim2.fromOffset(24, 12)
 			end
 		end
-		return rows * 344 + 10
+		return rows * 284 - 6
 	end
 
 	function pages.Decoder(): number
 		local ready = 0
 		for i = 1, Config.Economy.MaxRackSlots do
-			local col, row = (i - 1) % 3, (i - 1) // 3
-			local x, y = 8 + col * 330, 6 + row * 270
+			local col, row = (i - 1) % 2, (i - 1) // 2
 			local drive = profile.rack[i]
 			local owned = i <= profile.rackSlots
 			local c = card(
-				x,
-				y,
-				316,
-				254,
+				8 + col * 500,
+				4 + row * 242,
+				486,
+				228,
 				i + 60,
 				if drive then P.night elseif owned then P.manila else Color3.fromRGB(196, 178, 150)
 			)
-			-- A tape reel.
-			local reel = Cut.picture(c, "reel", 130, 130, {
-				{ oval = { 63, 63, 60, 60 }, color = Color3.new(1, 1, 1), shadow = 3 },
-				{ oval = { 63, 30, 14, 14 }, color = P.ink },
-				{ oval = { 34, 80, 14, 14 }, color = P.ink },
-				{ oval = { 92, 80, 14, 14 }, color = P.ink },
-				{ oval = { 63, 63, 7, 7 }, color = P.ink },
+			local reel = Cut.picture(c, "bigReel", 190, 190, {
+				{ oval = { 93, 93, 89, 89 }, color = Color3.new(1, 1, 1), shadow = 3, grain = 1 },
+				{ oval = { 93, 43, 21, 21 }, color = P.ink },
+				{ oval = { 50, 118, 21, 21 }, color = P.ink },
+				{ oval = { 136, 118, 21, 21 }, color = P.ink },
+				{ oval = { 93, 93, 10, 10 }, color = P.ink },
 			})
-			reel.Position = UDim2.fromOffset(16, 20)
+			reel.Position = UDim2.fromOffset(16, 18)
 			reel.ImageColor3 = if drive then P.ochre else Color3.fromRGB(214, 190, 150)
-			reel.ImageTransparency = if owned then 0 else 0.5
+			reel.ImageTransparency = if owned then 0 else 0.55
 			if drive then
 				local left = drive.readyAt - profile.now
-				Cut.head(c, "REEL " .. string.rep("I", drive.tier), 30, P.ivory, { x = 158, y = 26, w = 150, h = 40 })
+				Cut.head(c, "REEL " .. string.rep("I", drive.tier), 26, P.ivory, { x = 226, y = 20, w = 240, h = 36 })
 				if left <= 0 then
 					ready += 1
-					Cut.typed(c, "Decoded", 22, P.ochre, { x = 158, y = 70, w = 150, h = 30 })
+					local s = Cut.stamp(c, "DECODED", 36, P.ochre, 210, -5)
+					s.Position = UDim2.fromOffset(230, 66)
 				else
-					local l = Cut.head(c, "", 30, P.ochre, { x = 158, y = 70, w = 150, h = 40 })
+					local l = Cut.head(c, "", 50, P.ochre, { x = 226, y = 58, w = 250, h = 66 })
 					countdown(l, left, "")
 				end
 				reel.Name = "Turning"
+				local odds = math.floor(Config.Economy.DecryptOutfitChance * drive.tier / 2 * 100 + 0.5)
 				Cut.typed(
 					c,
-					"Cred, and a chance of a rare look",
-					18,
+					string.format(
+						"%s cred inside, and a %d%% chance of a disguise",
+						commas(Config.Economy.DecryptCred[drive.tier]),
+						odds
+					),
+					20,
 					P.ivory,
-					{ x = 22, y = 176, w = 274, h = 50, wrap = true }
+					{ x = 226, y = 130, w = 244, h = 82, wrap = true, top = true }
 				)
 			elseif owned then
-				Cut.head(c, "EMPTY", 30, FADED, { x = 158, y = 40, w = 150, h = 40 })
+				Cut.head(c, "EMPTY SPOOL", 36, FADED, { x = 226, y = 44, w = 250, h = 48 })
 				Cut.typed(
 					c,
-					"Finish a heist to find a reel",
-					19,
+					"A heist often turns up a reel. It lands here.",
+					21,
 					FADED,
-					{ x = 22, y = 172, w = 274, h = 56, wrap = true }
+					{ x = 226, y = 98, w = 240, h = 90, wrap = true, top = true }
 				)
 			else
-				Cut.icon(c, "lock-closed", 40, FADED, 60, 64)
-				Cut.head(c, "LOCKED", 28, FADED, { x = 158, y = 50, w = 150, h = 40 })
+				Cut.icon(c, "lock-closed", 62, FADED, 80, 80)
+				Cut.head(c, "LOCKED", 36, FADED, { x = 226, y = 36, w = 250, h = 48 })
 				if i == profile.rackSlots + 1 then
 					local cost = Config.Economy.ExtraRackSlotCost
-					press(c, commas(cost) .. " CRED", 40, 176, 230, P.teal, profile.cred >= cost, function()
+					press(c, commas(cost) .. " CRED", 224, 122, 236, P.teal, profile.cred >= cost, function()
 						cb.onMeta({ action = "buyRackSlot" })
 					end)
 				end
 			end
 		end
-		local y = 6 + math.ceil(Config.Economy.MaxRackSlots / 3) * 270
+		local y = 4 + math.ceil(Config.Economy.MaxRackSlots / 2) * 242
 		press(
 			body,
-			if ready > 0 then "COLLECT " .. ready else "NOTHING DECODED YET",
-			330,
-			y,
-			340,
+			if ready > 0 then "OPEN " .. ready .. (if ready > 1 then " REELS" else " REEL") else "NOTHING DECODED YET",
+			8,
+			y + 4,
+			986,
 			P.burgundy,
 			ready > 0,
 			function()
@@ -499,7 +554,7 @@ function Menu.create(cb: Callbacks): any
 			end
 		).gui.ZIndex =
 			5
-		return y + 70
+		return y + 64
 	end
 
 	local AgentLooks = { quill = "trench", lark = "noir", moth = nil :: string? }
@@ -659,20 +714,52 @@ function Menu.create(cb: Callbacks): any
 
 	function pages.Trade(): number
 		if not (trade and trade.active) then
-			local c = card(120, 60, 760, 400, 19, P.manila)
-			Cut.icon(c, "two-people", 110, P.burgundy, 50, 60)
-			Cut.head(c, "THE FENCE IS IN", 46, P.ink, { x = 200, y = 44, w = 520, h = 64 })
+			local own = Looks.catalogItem("trench")
+			for _, o in profile.outfits do
+				if o.uid == profile.equipped then
+					own = Looks.catalogItem(o.base) or own
+				end
+			end
+			local his = Looks.catalogItem("noir") or own
+			-- Two strangers on two coloured sheets, eyeing each other's coat.
+			for side, look in { own, his } do
+				local mine = side == 1
+				local c = card(if mine then 8 else 698, 4, 300, 556, side + 30, if mine then P.teal else P.burgundy)
+				if look then
+					local v = picture(c, look.look, { yaw = if mine then 222 else 138, pitch = 3, zoom = 1.12 })
+					v.Size = UDim2.fromOffset(292, 480)
+					v.Position = UDim2.fromOffset(2, 0)
+				end
+				Cut.head(
+					c,
+					if mine then "YOU" else "THE FENCE",
+					38,
+					P.ivory,
+					{ x = 0, y = 486, w = 294, h = 52, align = Enum.TextXAlignment.Center }
+				)
+			end
+			Cut.icon(body, "two-arrows-switch-right", 120, P.burgundy, 443, 26).ZIndex = 6
+			Cut.head(
+				body,
+				"A COAT FOR A COAT",
+				40,
+				P.ink,
+				{ x = 318, y = 166, w = 370, h = 56, align = Enum.TextXAlignment.Center }
+			).ZIndex =
+				6
 			Cut.typed(
-				c,
-				"He swaps any disguise you own for one of his. Both of you lock, both of you confirm, and nothing moves until then.",
-				22,
+				body,
+				"Put up any disguise you own and he puts up one of his. You both lock, you both shake. Nothing moves until then.",
+				23,
 				FADED,
-				{ x = 200, y = 116, w = 510, h = 130, wrap = true, top = true }
-			)
-			press(c, "SIT DOWN WITH HIM", 200, 276, 340, P.burgundy, true, function()
+				{ x = 334, y = 236, w = 344, h = 190, wrap = true, top = true }
+			).ZIndex =
+				6
+			press(body, "SIT DOWN", 338, 452, 330, P.burgundy, true, function()
 				cb.onTrade({ action = "startFence" })
-			end)
-			return 480
+			end).gui.ZIndex =
+				6
+			return 562
 		end
 		local function side(x: number, name: string, uids: { any }, locked: boolean, ok: boolean, mine: boolean)
 			local c = card(x, 4, 486, 220, if mine then 24 else 25, if mine then P.teal else P.burgundy)
