@@ -23,6 +23,7 @@ export type Spin = { weld: Weld, at: CFrame, off: Vector3, kind: string, rate: n
 export type Rig = {
 	root: BasePart,
 	parts: { BasePart },
+	balloon: { BasePart },
 	spins: { Spin },
 	flag: Attachment?,
 	flagBeam: Beam?,
@@ -591,6 +592,7 @@ function ShipArt.sculpt(
 	local stats = ShipStats.compute(Config.Ship, load)
 	local length, beam, mounts = stats.length, stats.beam, stats.mounts
 	local parts: { BasePart } = {}
+	local balloon: { BasePart } = {}
 	local spins: { Spin } = {}
 	local dead = false
 
@@ -651,8 +653,12 @@ function ShipArt.sculpt(
 		return buildEnvelope(half, long, false, load.Rig)
 	end)
 	for _, x in xs do
-		attach(tintT, CFrame.new(x, envY, envZ), nil, tint)
-		attach(creamT, CFrame.new(x, envY, envZ))
+		local stripes = attach(tintT, CFrame.new(x, envY, envZ), nil, tint)
+		local cream = attach(creamT, CFrame.new(x, envY, envZ))
+		if stripes and cream then
+			table.insert(balloon, stripes)
+			table.insert(balloon, cream)
+		end
 	end
 	attach(
 		template("rigging" .. envKey .. hullKey, function()
@@ -819,6 +825,7 @@ function ShipArt.sculpt(
 		smoke = smoke,
 		length = length,
 		beam = beam,
+		balloon = balloon,
 		deckCargo = CFrame.new(0, 0.8, -length * 0.06),
 		destroy = function()
 			dead = true

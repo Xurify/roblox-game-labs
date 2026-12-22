@@ -72,14 +72,15 @@ function ChaseCam.goal(dt: number): CFrame?
 	lagYaw = last
 	heave += (((if state then state.vy else 0) * 0.16) - heave) * (1 - math.exp(-dt * 3))
 	zoom += (zoomGoal - zoom) * (1 - math.exp(-dt * 8))
-	local dist = (stats.length * 0.98 + 17 + k * 5) * zoom
-	local tilt = math.clamp(0.3 + pitch, -0.35, 1.25)
+	local dist = (stats.length * 0.98 + 17 + k * 5 + 3) * zoom
+	local tilt = math.clamp(0.34 + pitch, -0.35, 1.25)
 	-- Over the captain's shoulder: the bow and whatever lies ahead both stay in the open.
 	local heading = last + yaw + 0.2
 	local aim = pose.Position + V(0, stats.length * 0.17 + 3 + heave * 0.4, 0) + pose.LookVector * (stats.length * 0.32)
 	local back = CFrame.Angles(0, heading, 0) * CFrame.Angles(-tilt, 0, 0)
 	local eye = aim + back:VectorToWorldSpace(V(0, 0, dist))
-	local side = back.RightVector * (stats.length * 0.1)
+	-- High and to starboard: the balloon sits left of centre, under the horizon, and the sky ahead is open.
+	local side = back.RightVector * (stats.length * 0.2) + V(0, 5, 0)
 	eye += side
 	local want = aim + side + back.LookVector * 40
 	if focus then

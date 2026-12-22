@@ -8,6 +8,7 @@ local ShipStats = require(ReplicatedStorage.Shared.Sim.ShipStats)
 local ShipArt = require(script.Parent.ShipArt)
 local ShipCarry = require(script.Parent.ShipCarry)
 local ThingArt = require(script.Parent.ThingArt)
+local Things = require(script.Parent.Things)
 local Env = require(script.Parent.Env)
 
 local C = Color3.fromRGB
@@ -139,6 +140,34 @@ local function fade(v: { ghost: number }, rig: ShipArt.Rig, eye: Vector3, mine: 
 	v.ghost = amount
 	for _, p in rig.parts do
 		p.LocalTransparencyModifier = amount
+	end
+end
+
+-- Your own balloon turns to gauze while the crate you are after hangs behind it.
+local veil = 0
+local function gauze(rig: ShipArt.Rig, eye: Vector3, dt: number)
+	local crate = if ShipCarry.isPiloting() then Things.nearest(rig.root.Position, 170) else nil
+	local goal = 0
+	if crate then
+		for _, p in rig.balloon do
+			local a = p.CFrame:PointToObjectSpace(eye) / (p.Size * 0.5)
+			local b = p.CFrame:PointToObjectSpace(crate.part.Position) / (p.Size * 0.5)
+			local along = b - a
+			local t = math.clamp(-a:Dot(along) / math.max(1e-4, along:Dot(along)), 0, 1)
+			if t < 1 and (a + along * t).Magnitude < 1.05 then
+				goal = 0.6
+				break
+			end
+		end
+	end
+	veil += (goal - veil) * (1 - math.exp(-dt * 7))
+	if math.abs(goal - veil) < 0.01 then
+		veil = goal
+	end
+	for _, p in rig.balloon do
+		if p.LocalTransparencyModifier ~= veil then
+			p.LocalTransparencyModifier = veil
+		end
 	end
 end
 
@@ -277,7 +306,9 @@ function Fleet.start()
 			if d < 900 then
 				ShipArt.animate(rig, clock, dt, v.drive, v.steer)
 			end
-			if v ~= own and mine then
+			if v == own then
+				gauze(rig, eye, dt)
+			elseif mine then
 				fade(v, rig, eye, mine, dt)
 			end
 			local fast = v.drive > 0.28 and d < 700
