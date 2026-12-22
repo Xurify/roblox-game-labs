@@ -2,6 +2,7 @@
 -- Lamp: what a left-behind player does. Everyone still aboard, live, with the car they are in; hang one red lamp a leg.
 -- The lamp also burns over the suspect's head for the whole train.
 local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
 local Net = require(game:GetService("ReplicatedStorage").Shared.Net)
 local Kit = script.Parent.Parent.Kit
 local Motion = require(Kit.Motion)
@@ -10,6 +11,7 @@ local Sfx = require(Kit.Sfx)
 local Crew = require(script.Parent.Parent.World.Crew)
 local Look = require(script.Parent.Look)
 local Bus = require(script.Parent.Bus)
+local Hud = require(script.Parent.Hud)
 local P = Look.P
 
 local Lamp = {}
@@ -23,6 +25,7 @@ local nextTrain: TextButton
 local playing = false
 type Token = { b: TextButton, car: TextLabel, glow: Frame, lamp: Frame, x: number }
 local tokens: { [string]: Token } = {}
+local order: { string } = {} -- number keys 1 to 9, left to right
 local key = ""
 local signs: { [string]: BillboardGui } = {}
 
@@ -55,6 +58,7 @@ local function deal(aboard: { any })
 		t.b:Destroy()
 	end
 	table.clear(tokens)
+	table.clear(order)
 	local gap = math.min(SLOT + 14, 820 / math.max(1, #aboard))
 	local x0 = 410 - gap * #aboard / 2
 	for i, c in aboard do
@@ -79,10 +83,17 @@ local function deal(aboard: { any })
 			ZIndex = 2,
 		})
 		Look.line(disc, P.Brass, 2)
-		Look.icon(disc, "hat-fedora", 38, P.Cream, {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			ZIndex = 3,
+		task.delay(i * 0.05, function()
+			local face = if disc:IsDescendantOf(game) then Hud.portrait(disc, c, 2, 0) else nil
+			if face then
+				Look.round(face)
+				face.ZIndex = 3
+			end
+		end)
+		Look.key(b, tostring(i), {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, -36, 0, 0),
+			ZIndex = 5,
 		})
 		local lamp = redLamp(b, 32, { Position = UDim2.new(0.5, 12, 0, 40), ZIndex = 4, Visible = false })
 		Look.text(b, first(c.name), 22, P.Cream, {
@@ -96,6 +107,7 @@ local function deal(aboard: { any })
 			Size = UDim2.new(1, 12, 0, 24),
 			TextXAlignment = CENTER,
 		})
+		order[i] = c.id
 		tokens[c.id] = { b = b, car = car, glow = glow, lamp = lamp, x = 0 }
 	end
 end
@@ -224,6 +236,14 @@ function Lamp.init()
 		Sfx.play("stamp")
 	end)
 	row = Look.frame(panel, { Position = UDim2.fromOffset(24, 76), Size = UDim2.fromOffset(820, 122) })
+	UserInputService.InputBegan:Connect(function(i, used)
+		local n = i.KeyCode.Value - Enum.KeyCode.One.Value + 1
+		if used or not panel.Visible or Bus.open ~= nil or not order[n] then
+			return
+		end
+		Bus.act("Lamp", order[n])
+		Sfx.play("bell")
+	end)
 	Screen.onLayout(function()
 		if Screen.compact() then
 			local u = panel:FindFirstChild("Small") :: UIScale? or Instance.new("UIScale")
