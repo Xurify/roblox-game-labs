@@ -267,9 +267,11 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 			end
 		end
 		if loud then
-			headline = `{loud.name} let a habit slip {times(loud.shown)}. {if loud.caught == 0
-				then "You never saw it."
-				else "You caught it " .. times(loud.caught) .. "."}`
+			headline = if gone and loud.caught == 0
+				then `{loud.name} was lying. The crew left you behind instead.`
+				else `{loud.name} let a habit slip {times(loud.shown)}. {if loud.caught == 0
+					then "You never saw it."
+					else "You caught it " .. times(loud.caught) .. "."}`
 		end
 	end
 	file.truth = headline or "Nobody gave themselves away tonight."

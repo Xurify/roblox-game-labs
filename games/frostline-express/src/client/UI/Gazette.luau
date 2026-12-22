@@ -1,6 +1,7 @@
 --!strict
 -- Gazette: the voyage ends as tomorrow's front page. What really happened, stop by stop, beside what you did; then your
 -- nose for liars; then the same crew again.
+local UserInputService = game:GetService("UserInputService")
 local Kit = script.Parent.Parent.Kit
 local Motion = require(Kit.Motion)
 local Sfx = require(Kit.Sfx)
@@ -221,6 +222,16 @@ local function score(r: any, first: boolean)
 	end
 end
 
+local function ride()
+	local a = Bus.snap.again
+	if Bus.snap.phase == "Ended" and not (a and a.mine) then
+		Bus.act("SameCrew")
+		Sfx.play("bell")
+	elseif Bus.snap.phase ~= "Ended" then
+		Bus.close("Gazette")
+	end
+end
+
 -- the pay is small print: it never stands between you and the next train
 local function pay(r: any)
 	local bits = { { "flame", `{r.embers} embers` }, { "star", `{r.xp} experience` } }
@@ -284,7 +295,7 @@ local function draw()
 		if won then "Night train arrives safely" else "Mutiny on the night train",
 		21,
 		GREY,
-		at(W - LEFT - 420, 22, 420, 30, { FontFace = Look.Italic, TextXAlignment = FAR })
+		at(W - LEFT - 456, 22, 420, 30, { FontFace = Look.Italic, TextXAlignment = FAR })
 	)
 	solid(page, INK, at(LEFT, 58, W - LEFT * 2, 3))
 	local file = r and r.file
@@ -314,23 +325,9 @@ local function draw()
 		Sounds.solved(SOLVED, r.won == true or won)
 	end
 	-- beat three: one button, a train with people you now know
-	again = Look.sign(
-		page,
-		"signRed",
-		"Same crew, next train",
-		"three-people",
-		P.Cream,
-		at(RIGHT - 4, 590, 372, 84),
-		function()
-			local a = Bus.snap.again
-			if Bus.snap.phase == "Ended" and not (a and a.mine) then
-				Bus.act("SameCrew")
-				Sfx.play("bell")
-			elseif Bus.snap.phase ~= "Ended" then
-				Bus.close("Gazette")
-			end
-		end
-	)
+	again =
+		Look.sign(page, "signRed", "Same crew, next train", "three-people", P.Cream, at(RIGHT - 4, 590, 372, 84), ride)
+	Look.key(again, "E", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0) })
 	local words = (again :: any).Row.Words :: TextLabel
 	words.TextSize = 27
 	clock = Look.text(page, "", 19, GREY, at(RIGHT, 678, 364, 28, { FontFace = Look.Bold, TextXAlignment = CENTER }))
@@ -348,6 +345,16 @@ function Gazette.init()
 		refresh = draw,
 		closed = Sounds.unsolved,
 	})
+	UserInputService.InputBegan:Connect(function(i, used)
+		local k = i.KeyCode
+		if
+			not used
+			and Bus.open == "Gazette"
+			and (k == Enum.KeyCode.E or k == Enum.KeyCode.Return or k == Enum.KeyCode.ButtonA)
+		then
+			ride()
+		end
+	end)
 end
 local said = ""
 function Gazette.step()
