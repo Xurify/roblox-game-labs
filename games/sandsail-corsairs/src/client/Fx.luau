@@ -381,7 +381,7 @@ local function fall(d: any)
 	Motion.kickFov(-5)
 	lastWord = os.clock() + 0.6
 	Caption.hush()
-	Caption.word(pos + V(0, 34, 0), "CRASH!", C.coral, 150, 1.4)
+	Caption.word(pos + V(0, 42, 0), "CRASH!", C.coral, 124, 1.3)
 	task.delay(0.9, function()
 		-- the hull meets the sand
 		dustRing(pos - V(0, 7, 0), 20, 40, 5)
