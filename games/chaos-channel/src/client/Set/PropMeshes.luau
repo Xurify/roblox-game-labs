@@ -228,6 +228,8 @@ local function record(): B
 	local b = Mesh.new()
 	local cf = CF(0, 8.6, 0) * ANG(pi / 2, 0, 0)
 	b:lathe({ V2(0, -0.4), V2(8.4, -0.4), V2(8.6, 0), V2(8.4, 0.4), V2(0, 0.4) }, 44, cf, P.Ink)
+	-- The audience sees vinyl; the backlot sees the plywood it is painted on.
+	b:lathe({ V2(0, 0.38), V2(8.2, 0.38), V2(8.2, 0.52), V2(0, 0.52) }, 44, cf, PLY)
 	for i, r in { 7.4, 6.4, 5.4 } do
 		b:lathe(
 			{ V2(r - 0.16, 0.4), V2(r, 0.5), V2(r + 0.16, 0.4) },
