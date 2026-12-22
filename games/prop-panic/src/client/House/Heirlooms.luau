@@ -12,7 +12,7 @@ local CF, ANG = CFrame.new, CFrame.Angles
 local rad = math.rad
 type B = Mesh.Builder
 
-local STEEL, DARKSTEEL, SILVER = C(150, 168, 204), C(92, 104, 148), C(208, 220, 240)
+local STEEL, DARKSTEEL, SILVER = C(196, 204, 222), C(122, 130, 168), C(240, 240, 246)
 local GOLD, WINE, TEAL, EBONY = C(240, 190, 96), C(168, 50, 88), C(46, 120, 128), C(62, 44, 74)
 local MARBLE, INK, IVORY = C(214, 212, 236), C(40, 30, 58), C(252, 240, 216)
 local HONEY, OAK, DUST, ROSE = C(214, 148, 84), C(158, 98, 64), C(232, 206, 170), C(226, 132, 138)
