@@ -138,9 +138,9 @@ local Log: Page.Screen = {
 		-- sails
 		local wear = door("shop", "Sail loft", C.cream, 1000, 392, 292, 220)
 		Theme.tone(wear, C.dune, 0.2)
-		Theme.icon(wear, "sail", 130, {
+		Theme.icon(wear, "sail", 164, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.54),
+			Position = UDim2.fromScale(0.62, 0.52),
 			ZIndex = 3,
 			Rotation = 6,
 		})

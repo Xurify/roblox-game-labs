@@ -47,7 +47,9 @@ function Chalk.start(t: { [string]: MeshPart })
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
 	g.CanvasSize = Vector2.new(900, 600)
-	g.LightInfluence = 0.15
+	g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	g.LightInfluence = 0
+	g.Brightness = 1.4
 	g.Parent = face
 	gui = g
 	Chalk.write(last)
@@ -61,7 +63,7 @@ local function dash(g: Instance, a: Vector2, b: Vector2, color: Color3, thick: n
 		Theme.frame(g, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(p.X + (i % 3 - 1), p.Y + (i % 2) * 2),
-			Size = UDim2.fromOffset(gap * 0.62, thick + i % 2),
+			Size = UDim2.fromOffset(d.Magnitude / n * (if n > 1 then 0.62 else 1), thick + i % 2),
 			Rotation = math.deg(math.atan2(d.Y, d.X)) + (i % 3 - 1) * 3,
 			BackgroundColor3 = color,
 			BackgroundTransparency = 0.08,
@@ -133,12 +135,12 @@ function Chalk.write(loop: any)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(mid.X + o.X * 130, mid.Y + o.Y * 130),
 		})
-		Theme.letter(g, "YOUR WRECK", 62, WARM, {
+		Theme.letter(g, "YOUR WRECK", 74, WARM, {
 			Position = UDim2.fromOffset(436, 40),
 			Size = UDim2.fromOffset(450, 74),
 			Rotation = -2,
 		}, 0, 0)
-		say(g, string.format("%d m %s", n.away or 0, tostring(n.bearing)), 440, 126, 450, 46, WHITE)
+		say(g, string.format("%d m %s", n.away or 0, tostring(n.bearing)), 440, 126, 450, 54, WHITE)
 		local rows = { { "scrap", w.scrap }, { "core", w.cores }, { "glass", w.glass }, { "relic", w.relics } }
 		local y = 200
 		for _, r in rows do
@@ -167,7 +169,7 @@ function Chalk.write(loop: any)
 			Size = UDim2.fromOffset(450, 74),
 			Rotation = -2,
 		}, 0, 0)
-		Theme.letter(g, Theme.number(tonumber(n.value) or 100), 150, WHITE, {
+		Theme.letter(g, Theme.number(tonumber(n.value) or 100), 100, WHITE, {
 			Position = UDim2.fromOffset(440, 190),
 			Size = UDim2.fromOffset(450, 160),
 			Rotation = -2,

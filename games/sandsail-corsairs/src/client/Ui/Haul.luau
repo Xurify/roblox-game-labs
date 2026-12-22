@@ -281,10 +281,15 @@ function Haul.show(data: any)
 		C.plum,
 		{ Position = UDim2.fromOffset(476, 118), Size = UDim2.fromOffset(400, 28), ZIndex = 23 }
 	)
-	local number = Theme.letter(page, "0", 158, if lost then C.coral else C.saffron, {
+	-- type stops at 100, so the number sits in a frame that is scaled up
+	local bigger =
+		Theme.frame(page, { Position = UDim2.fromOffset(474, 134), Size = UDim2.fromOffset(350, 96), ZIndex = 23 })
+	local blow = Instance.new("UIScale")
+	blow.Scale = 1.5
+	blow.Parent = bigger
+	local number = Theme.letter(bigger, "0", 98, if lost then C.coral else C.saffron, {
 		Name = "HaulNumber",
-		Position = UDim2.fromOffset(474, 136),
-		Size = UDim2.fromOffset(560, 146),
+		Size = UDim2.fromScale(1, 1),
 		ZIndex = 23,
 	}, 9, 8)
 	task.delay(0.6, function()

@@ -351,10 +351,13 @@ local function smoke(at: Vector3, tall: number, kind: string, keep: Dress.Keep)
 		end
 	end
 	keep(moving(function(t)
+		local eye = (workspace.CurrentCamera :: Camera).CFrame.Position
 		for i, p in puffs do
 			local u = (i / n + t * 0.03) % 1
 			local k = (0.8 + u * 2.1) * math.min(1, u * 9) * math.clamp((1 - u) * 5, 0.02, 1)
 			local spot = at + V(u * u * 90 + math.sin(u * 11 + t * 0.6) * 3, u * tall, math.cos(u * 8 + t * 0.4) * 4)
+			-- never let a puff swallow the lens
+			k *= math.clamp(((spot - eye).Magnitude - 34) / 40, 0.02, 1)
 			p.Size = size * k
 			p.CFrame = CFrame.new(spot) * CFrame.Angles(0, i * 1.7 + t * 0.12, 0) * CFrame.new(off * k)
 		end
