@@ -20,12 +20,17 @@ type Pennant = { frame: Frame, text: string, color: Color3?, born: number, gone:
 local pennants: { Pennant } = {}
 local card: Frame? = nil
 local placeCard: Frame? = nil -- the big name of a newly charted island
-local queue: { { text: string, color: Color3? } } = {}
+local queue: { { text: string, color: Color3?, at: number } } = {}
+local STALE = 8 -- old news is not told late
+local lifted = false -- what waited behind the title is never stale
 function Notes.next()
 	if #pennants > 0 or Notes.quiet or card or placeCard then
 		return
 	end
 	local nextUp = table.remove(queue, 1)
+	while nextUp and lifted and os.clock() - nextUp.at > STALE do
+		nextUp = table.remove(queue, 1)
+	end
 	if nextUp then
 		Notes.say(nextUp.text, nextUp.color)
 	end
@@ -62,14 +67,25 @@ function Notes.say(text: string, color: Color3?)
 			return
 		end
 	end
-	if #pennants > 0 or Notes.quiet or card or placeCard then
+	local c = color or Art.Cream
+	local bad = c.R > 0.95 and c.G < 0.66 and c.B < 0.5
+	if bad and not Notes.quiet then
+		-- A warning never waits its turn: whatever hangs there makes room at once.
+		for _, p in table.clone(pennants) do
+			p.gone = true
+			p.frame:Destroy()
+		end
+		table.clear(pennants)
+		if placeCard then
+			placeCard:Destroy()
+			placeCard = nil
+		end
+	elseif #pennants > 0 or Notes.quiet or card or placeCard then
 		if #queue < 3 then
-			table.insert(queue, { text = text, color = color })
+			table.insert(queue, { text = text, color = color, at = os.clock() })
 		end
 		return
 	end
-	local c = color or Art.Cream
-	local bad = c.R > 0.95 and c.G < 0.62 and c.B < 0.5
 	local kind = if bad then "red" else "sail"
 	local w = math.max(220, #text * 10.2 + 76)
 	local f = Look.box(top, w, 38, UDim2.fromOffset(0, 19), Vector2.new(0.5, 0.5))
@@ -154,7 +170,7 @@ end
 local function clearPennants()
 	for _, p in table.clone(pennants) do
 		if os.clock() - p.born < 1.2 then
-			table.insert(queue, 1, { text = p.text, color = p.color })
+			table.insert(queue, 1, { text = p.text, color = p.color, at = os.clock() })
 		end
 		drop(p)
 	end
@@ -435,6 +451,12 @@ end
 -- Let held notes through again, one after the other.
 function Notes.resume()
 	Notes.quiet = false
+	if not lifted then
+		lifted = true
+		for _, q in queue do
+			q.at = os.clock()
+		end
+	end
 	Notes.next()
 end
 
