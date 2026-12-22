@@ -48,8 +48,8 @@ The full loop has been played by a driver with real key and mouse input in a hid
 
 ## 5. Scores
 - **First-minute clarity, 8.** One choice, then a fight. GRAB still has to be noticed.
-- **Game feel, 7.** Limbs fall, land with weight, can be picked up and swung. On a test machine running about ten Studios at 100% CPU, the worst 2 seconds of a fight fell to 4 frames per second and a quiet screen reached 60.
-- **Mobile comfort, 7.** Thumb buttons, own layout, runs clean on an iPhone XR profile. No human thumb has tried it.
+- **Game feel, 7.** Limbs fall, land with weight, can be picked up and swung. On a test machine running about ten Studios at 100% CPU, the yard ran at 21 to 52 frames per second, the raid at 6 to 15, and the worst 2 seconds of a fight fell to 4.
+- **Mobile comfort, 7.** Thumb buttons and its own layout. All 14 screens of a tour on an iPhone XR profile (896 x 414) ran with 0 errors, no overlaps and no cut words. No human thumb has tried it.
 - **Day 1 hook, 8.** Every fight ends on "why did I lose that arm" with one fix and one rematch.
 - **Day 7 hook, 7.** Smelter, trader, day 4 parts and the away fight all work on the tester clock. No real week has passed.
 - **Originality, 8.** Clubbing a mech with its own arm, and the autopsy page.

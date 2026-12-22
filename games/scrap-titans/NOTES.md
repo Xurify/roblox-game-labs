@@ -44,3 +44,5 @@
 - Rig note: `lab.py` sends arrow keys as number pad keys, so `CameraDrive` accepts both. Drivers before 08:32 on 22 Dec never aimed.
 - The Colossus is dressed in `Look.luau` (`PLATES`): the players' own armour parts at 4 to 6 times size, each hung on one block, over plain girders. A plate falls when its block is shot out.
 - Mechs that are not yours fade while they stand within 18 studs of the camera (`Rig.pose`).
+- Phones: `Box.cluster` takes a scale and a position for small screens (`compactK`, `compactPos`). Fitted text may shrink to 6, because a floor of 14 cut words off.
+- A part name in `Look.Sided` also needs an entry in `MIRROR` in `Parts.luau`. Without it the left side draws nothing and raises no error.
