@@ -533,6 +533,7 @@ local function own(id: any): boolean
 	return r ~= nil and r.side == "own"
 end
 
+local pinged, whirred = 0, 0
 local function tracer(item: { any })
 	local origin, hit = item[2] :: Vector3, item[3] :: Vector3
 	local id, key, weapon = item[6], item[7], item[8]
@@ -581,8 +582,12 @@ local function tracer(item: { any })
 		end
 	end
 	impact(hit, color, if weapon == "rail" then 1.4 else 0.75)
-	Sfx.play(look.sound, { at = from, range = 380, vol = if mine then 1 else 0.6 })
-	Sfx.play("ping", { at = hit, range = 180 })
+	Sfx.play(look.sound, { at = from, range = 380, vol = if mine then 1 else 0.6, pitch = 0.92 + math.random() * 0.16 })
+	-- A ricochet now and then reads as metal; one per shot is only noise.
+	if os.clock() - pinged > (if mine then 0.35 else 0.6) then
+		pinged = os.clock()
+		Sfx.play("ping", { at = hit, range = 180 })
+	end
 	if mine then
 		CameraDrive.shake(0.05 * look.force)
 	end
@@ -1033,7 +1038,8 @@ function Fx.init()
 	end
 	Rig.OnLift = function(rig)
 		local at: Vector3 = rig.pos
-		if (eye() - at).Magnitude < (if rig.side == "own" then 90 else 45) then
+		if (eye() - at).Magnitude < (if rig.side == "own" then 90 else 45) and os.clock() - whirred > 0.4 then
+			whirred = os.clock()
 			Sfx.play("servo", { at = rig.pos, range = 110, vol = if rig.side == "own" then 0.5 else 0.3 })
 		end
 	end
