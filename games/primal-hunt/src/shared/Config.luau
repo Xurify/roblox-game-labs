@@ -8,12 +8,15 @@ local function v(x: number, z: number): V2
 	return { x = x, z = z }
 end
 
+-- Every hunter carries one: spear it, and it drags the line instead of running.
+local HARPOON = { Cooldown = 8, Range = 78, Duration = 3.4, Damage = 40 }
+
 local Config = {
 	Title = "Primal Hunt",
 	Build = "0.3.0",
 
 	Arena = {
-		Origin = { x = 0, y = 0, z = 700 },
+		Origin = { x = 0, y = 0, z = 460 },
 		HalfSize = 190,
 		Hotspots = { v(-110, -100), v(115, -95), v(-105, 115), v(110, 105), v(0, -20) },
 		Beacon = v(0, 150),
@@ -61,6 +64,8 @@ local Config = {
 		FiringMoveMult = 0.6,
 	},
 
+	Harpoon = { Slow = { 0.35, 0.5, 0.65 } }, -- speed left while speared, by stage
+
 	Roles = {
 		Snarer = {
 			Display = "Snarer",
@@ -71,6 +76,7 @@ local Config = {
 			FireRate = 5,
 			Range = 70,
 			Abilities = {
+				Harpoon = HARPOON,
 				Dome = { Cooldown = 45, Radius = 42, Duration = 12 },
 			},
 		},
@@ -83,6 +89,7 @@ local Config = {
 			FireRate = 4,
 			Range = 70,
 			Abilities = {
+				Harpoon = HARPOON,
 				Heal = { Cooldown = 9, Radius = 32, Amount = 70 },
 			},
 		},
@@ -95,6 +102,7 @@ local Config = {
 			FireRate = 5,
 			Range = 70,
 			Abilities = {
+				Harpoon = HARPOON,
 				Shield = { Cooldown = 12, Duration = 6, Reduce = 0.7 },
 				Orbital = { Cooldown = 40, Delay = 3, Radius = 22, Damage = 220 },
 			},
@@ -108,6 +116,7 @@ local Config = {
 			FireRate = 6,
 			Range = 65,
 			Abilities = {
+				Harpoon = HARPOON,
 				Guard = { Cooldown = 16, Duration = 4, Reduce = 0.85 },
 			},
 		},

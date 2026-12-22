@@ -25,6 +25,7 @@ export type Fighter = {
 	crystals: { number },
 	staggerUntil: number,
 	stealthUntil: number,
+	slowUntil: number, -- harpooned: dragging a line
 	trappedUntil: number,
 	perks: { [string]: boolean },
 	mutation: string?,
@@ -70,6 +71,7 @@ local function blank(id: string, side: string, role: string): Fighter
 		crystals = {},
 		staggerUntil = -1,
 		stealthUntil = -1,
+		slowUntil = -1,
 		trappedUntil = -1,
 		perks = {},
 		mutation = nil,
@@ -173,6 +175,9 @@ function Combat.speed(cfg: any, f: Fighter, now: number): number
 	end
 	if Combat.hasBuff(f, "Swift", now) then
 		base *= cfg.Buffs.Swift.Speed
+	end
+	if now < f.slowUntil then
+		base *= cfg.Harpoon.Slow[f.stage] or 0.5
 	end
 	if f.state == "downed" then
 		base = 4

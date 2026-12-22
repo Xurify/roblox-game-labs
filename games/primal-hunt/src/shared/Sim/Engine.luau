@@ -1091,7 +1091,24 @@ local function huntersAct(S: State, dt: number)
 			if isPlayer then
 				log(S, "ability")
 			end
-			if ab == "Dome" then
+			if ab == "Harpoon" then
+				local m = Engine.monsterById(S, intent.abilityTarget or "")
+				local w = Engine.wildById(S, intent.abilityTarget or "")
+				if m ~= nil and m.f.state == "up" and not Engine.hidden(S, m) and dist(m.pos, h.pos) <= acfg.Range then
+					m.f.slowUntil = now + acfg.Duration
+					m.eatingUntil = -1
+					Combat.applyDamage(cfg, m.f, acfg.Damage, now)
+					emit(S, { kind = "harpoon", id = m.f.id, by = f.id, pos = m.pos, value = acfg.Duration })
+				elseif w ~= nil and w.alive and dist(w.pos, h.pos) <= acfg.Range then
+					w.hp -= acfg.Damage
+					emit(S, { kind = "harpoon", id = w.id, by = f.id, pos = w.pos, value = 0.4 })
+					if w.hp <= 0 then
+						killWild(S, w, h)
+					end
+				else
+					h.cds[ab] = now + 0.8 -- a miss only costs the reel-in
+				end
+			elseif ab == "Dome" then
 				local c = intent.abilityAt or h.pos
 				for _, m in S.monsters do
 					if m.f.state == "up" and dist(m.pos, c :: V2) <= acfg.Radius then

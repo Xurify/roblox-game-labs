@@ -31,13 +31,12 @@ type Member = {
 	lastAction: number,
 	lastFire: number,
 	marked: boolean,
-	rig: Model?,
 }
 
 type HostState = {
 	world: any,
 	pushRemote: RemoteEvent,
-	snapshotRemote: UnreliableRemoteEvent,
+	snapshotRemote: RemoteEvent,
 	getProfile: (Player) -> any,
 	onProfileChanged: (Player) -> (),
 	state: any?, -- Engine.State
@@ -46,8 +45,6 @@ type HostState = {
 	matchSeq: number,
 	chaosForced: boolean,
 	members: { [Player]: Member },
-	rigs: { [string]: Model },
-	lastFootprintAt: { [string]: number },
 	stepAccum: number,
 	snapAccum: number,
 	activeHotspot: number,
@@ -90,181 +87,38 @@ local function teleportCharacter(player: Player, target: Vector3)
 	end
 end
 
-local function setCharacterVisible(player: Player, visible: boolean)
+-- The client draws every hunter and beast itself, so the server only tunes how the body moves.
+local function tuneBody(player: Player, speed: number, jump: number)
 	local char = player.Character
-	if char == nil then
-		return
-	end
-	for _, desc in char:GetDescendants() do
-		if (desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart") or desc:IsA("Decal") then
-			(desc :: any).Transparency = if visible then 0 else 1
-		end
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = speed
+		hum.UseJumpPower = true
+		hum.JumpPower = jump
 	end
 end
 
-local function applyHunterVisuals(player: Player, role: string, profile: any)
-	local char = player.Character
-	if char == nil then
-		return
-	end
-	setCharacterVisible(player, true)
-	local roleCfg = (Config.Roles :: any)[role] or Config.Roles.Striker
-	local color = World.toColor3(roleCfg.Color)
-	local paintId = profile and profile.Equipped and profile.Equipped.HunterPaint
-	if paintId and Catalog.ById[paintId] then
-		color = World.toColor3(Catalog.ById[paintId].Color)
-	end
-	local oldPack = char:FindFirstChild("PH_Jetpack")
-	if oldPack then
-		oldPack:Destroy()
-	end
-	local hrp = char:FindFirstChild("HumanoidRootPart")
-	if hrp and hrp:IsA("BasePart") then
-		local pack = Instance.new("Part")
-		pack.Name = "PH_Jetpack"
-		pack.Size = Vector3.new(1.5, 1.8, 0.8)
-		pack.Color = color
-		pack.Material = Enum.Material.Metal
-		pack.CanCollide = false
-		pack.Massless = true
-		pack.CFrame = hrp.CFrame * CFrame.new(0, 0.2, 0.9)
-		pack.Parent = char
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = hrp
-		weld.Part1 = pack
-		weld.Parent = pack
-	end
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.WalkSpeed = Config.Hunter.Speed
-		hum.UseJumpPower = true
-		hum.JumpPower = 52
-	end
-end
-
-local function attachMonsterRig(h: HostState, m: Member, species: string, stage: number, mutation: string?)
-	if m.rig then
-		m.rig:Destroy()
-		m.rig = nil
-	end
-	local char = m.player.Character
-	if char == nil then
-		return
-	end
-	local hrp = char:FindFirstChild("HumanoidRootPart")
-	if hrp == nil or not hrp:IsA("BasePart") then
-		return
-	end
-	setCharacterVisible(m.player, false)
-	local rig = World.buildMonsterRig(Config, Mutation, species, stage, mutation)
-	rig.Name = "PlayerMonsterRig"
-	for _, desc in rig:GetDescendants() do
-		if desc:IsA("BasePart") then
-			desc.Anchored = false
-			desc.Massless = true
-			desc.CanCollide = false
+local function tuneMember(h: HostState, m: Member)
+	if m.side == "hunter" then
+		tuneBody(m.player, Config.Hunter.Speed, 46)
+	else
+		local actor = h.state and Engine.monsterById(h.state, m.actorId)
+		if actor then
+			tuneBody(m.player, Combat.stageStats(Config, actor.f.role, actor.f.stage).Speed, 52)
 		end
 	end
-	rig.Parent = char
-	local rigRoot = rig.PrimaryPart
-	if rigRoot then
-		rig:PivotTo(hrp.CFrame)
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = hrp
-		weld.Part1 = rigRoot
-		weld.Parent = rigRoot
-	end
-	m.rig = rig
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if hum then
-		local sStats = Combat.stageStats(Config, species, stage)
-		hum.WalkSpeed = sStats.Speed
-		hum.UseJumpPower = true
-		hum.JumpPower = 62
-	end
-	local _ = h
 end
 
 local function clearActors(h: HostState)
-	for _, rig in h.rigs do
-		rig:Destroy()
-	end
-	table.clear(h.rigs)
 	for _, m in h.members do
-		if m.rig then
-			m.rig:Destroy()
-			m.rig = nil
-		end
-		setCharacterVisible(m.player, true)
-		local char = m.player.Character
-		if char then
-			local pack = char:FindFirstChild("PH_Jetpack")
-			if pack then
-				pack:Destroy()
-			end
-			local hum = char:FindFirstChildOfClass("Humanoid")
-			if hum then
-				hum.WalkSpeed = 16
-			end
-		end
+		tuneBody(m.player, World.LodgeSpeed, 46)
 	end
 	table.clear(h.members)
-	table.clear(h.lastFootprintAt)
 end
 
-local function returnPlayersToLodge(_h: HostState)
+local function returnPlayersToLodge(h: HostState)
 	for _, player in Players:GetPlayers() do
-		teleportCharacter(player, Vector3.new(math.random(-6, 6), 3.5, 30))
-	end
-end
-
-local function updateCrystalVisuals(rig: Model?, fighter: any)
-	if rig == nil then
-		return
-	end
-	for i = 1, Config.Weakpoints.Count do
-		local part = rig:FindFirstChild("Crystal" .. i)
-		if part and part:IsA("BasePart") then
-			local hp = fighter.crystals[i] or 0
-			part.Transparency = if hp > 0 then 0 else 1
-		end
-	end
-end
-
-local function buildActorRig(h: HostState, kind: string, actor: any): Model
-	if kind == "hunter" then
-		local roleCfg = (Config.Roles :: any)[actor.f.role] or Config.Roles.Striker
-		local rig = World.buildHunterRig(actor.f.id, World.toColor3(roleCfg.Color), actor.f.role .. " Bot")
-		rig.Parent = h.world.actors
-		return rig
-	elseif kind == "monster" then
-		local rig = World.buildMonsterRig(Config, Mutation, actor.f.role, actor.f.stage, actor.f.mutation)
-		rig.Name = actor.f.id
-		rig.Parent = h.world.actors
-		return rig
-	end
-	local rig = World.buildWildRig(actor.kind)
-	rig.Name = actor.id
-	rig.Parent = h.world.actors
-	return rig
-end
-
-local function syncMonsterRig(h: HostState, monster: any)
-	local controlledMember: Member? = nil
-	for _, m in h.members do
-		if m.actorId == monster.f.id then
-			controlledMember = m
-			break
-		end
-	end
-	if controlledMember then
-		attachMonsterRig(h, controlledMember, monster.f.role, monster.f.stage, monster.f.mutation)
-	else
-		local old = h.rigs[monster.f.id]
-		if old then
-			old:Destroy()
-		end
-		h.rigs[monster.f.id] = buildActorRig(h, "monster", monster)
+		teleportCharacter(player, h.world.lodgeSpawn(math.random(-3, 3)))
 	end
 end
 
@@ -284,9 +138,6 @@ local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: a
 	-- Replace an existing member slot if already assigned
 	local existing = h.members[player]
 	if existing then
-		if existing.rig then
-			existing.rig:Destroy()
-		end
 		if existing.side == "hunter" then
 			local old = Engine.hunterById(S, existing.actorId)
 			if old then
@@ -321,16 +172,10 @@ local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: a
 				lastAction = 0,
 				lastFire = 0,
 				marked = false,
-				rig = nil,
 			}
 			h.members[player] = member
-			local botRig = h.rigs[chosen.f.id]
-			if botRig then
-				botRig:Destroy()
-				h.rigs[chosen.f.id] = nil
-			end
 			teleportCharacter(player, arenaToWorld(h, chosen.pos.x, chosen.pos.z, 5))
-			attachMonsterRig(h, member, species, chosen.f.stage, chosen.f.mutation)
+			tuneMember(h, member)
 			sendPush(h, player, {
 				kind = "joinedMatch",
 				side = "monster",
@@ -361,12 +206,7 @@ local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: a
 	end
 	local assignedH = chosenH or Engine.addHunter(S, role)
 	assignedH.controlled = true
-	local botRig = h.rigs[assignedH.f.id]
-	if botRig then
-		botRig:Destroy()
-		h.rigs[assignedH.f.id] = nil
-	end
-	h.members[player] = {
+	local member: Member = {
 		player = player,
 		side = "hunter",
 		actorId = assignedH.f.id,
@@ -374,10 +214,10 @@ local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: a
 		lastAction = 0,
 		lastFire = 0,
 		marked = false,
-		rig = nil,
 	}
+	h.members[player] = member
 	teleportCharacter(player, arenaToWorld(h, assignedH.pos.x, assignedH.pos.z, 4))
-	applyHunterVisuals(player, assignedH.f.role, profile)
+	tuneMember(h, member)
 	sendPush(h, player, {
 		kind = "joinedMatch",
 		side = "hunter",
@@ -439,28 +279,11 @@ function MatchHost.startMatch(h: HostState, initiator: Player?, opts: any?)
 	h.state = S
 	h.phase = "active"
 	h.activeHotspot = S.hotspot
-	World.setActiveHotspot(h.world, S.hotspot)
-	World.updateBeacon(h.world, S.beaconHp / Config.Beacon.Hp)
 
 	-- Place players currently in server into the hunt
 	for _, player in Players:GetPlayers() do
 		local override = if player == initiator then opts else nil
 		assignPlayerToMatch(h, player, override)
-	end
-
-	-- Build bot & wildlife rigs
-	for _, hunter in S.hunters do
-		if not hunter.controlled then
-			h.rigs[hunter.f.id] = buildActorRig(h, "hunter", hunter)
-		end
-	end
-	for _, m in S.monsters do
-		if not m.controlled then
-			h.rigs[m.f.id] = buildActorRig(h, "monster", m)
-		end
-	end
-	for _, w in S.wild do
-		h.rigs[w.id] = buildActorRig(h, "wild", w)
 	end
 
 	local modeLabel = if isChaos then "2v8 CHAOS HUNT" else "4v1 HUNT"
@@ -572,51 +395,20 @@ local function processEngineOut(h: HostState, out: { any })
 		return
 	end
 	for _, ev in out do
-		local worldPos = if ev.pos then arenaToWorld(h, ev.pos.x, ev.pos.z, 1) else nil
-		if ev.kind == "dome" and worldPos then
-			World.spawnDome(h.world.fx, worldPos, ev.value or 40, Config.Roles.Snarer.Abilities.Dome.Duration)
-			announce(h, "DOME DEPLOYED!", { 1, 0.65, 0.2 })
-		elseif ev.kind == "orbitalCall" and worldPos then
-			World.spawnOrbital(h.world.fx, worldPos, Config.Roles.Warden.Abilities.Orbital.Radius, ev.value or 3)
-			announce(h, "ORBITAL STRIKE INCOMING!", { 1, 0.35, 0.3 })
-		elseif ev.kind == "orbitalHit" and worldPos then
-			World.spawnRingBurst(h.world.fx, worldPos, Color3.fromRGB(255, 195, 80), ev.value or 22, 0.65)
-		elseif ev.kind == "heal" and worldPos then
-			World.spawnRingBurst(h.world.fx, worldPos, Color3.fromRGB(85, 255, 130), ev.value or 30, 0.55)
-		elseif ev.kind == "pounce" and worldPos then
-			World.spawnRingBurst(h.world.fx, worldPos, Color3.fromRGB(255, 130, 60), 12, 0.45)
-		elseif ev.kind == "breath" and worldPos then
-			World.spawnRingBurst(h.world.fx, worldPos, Color3.fromRGB(255, 90, 35), ev.value or 24, 0.5)
-		elseif ev.kind == "flock" and worldPos then
-			World.spawnFlockBurst(h.world.fx, worldPos)
-		elseif ev.kind == "trail" and worldPos then
-			World.spawnFootprint(h.world.fx, worldPos, Color3.fromRGB(255, 165, 65), Config.Tracking.FootprintLife)
-		elseif ev.kind == "evolved" and ev.id then
-			local monster = Engine.monsterById(S, ev.id)
-			if monster then
-				syncMonsterRig(h, monster)
-				announce(h, string.format("%s EVOLVED TO STAGE %d!", monster.f.role, monster.f.stage), { 1, 0.4, 0.25 })
-			end
-		elseif ev.kind == "crystal" and worldPos then
-			World.spawnRingBurst(h.world.fx, worldPos, Color3.fromRGB(100, 255, 245), 18, 0.6)
-			announce(h, "WEAK-POINT CRYSTAL SHATTERED!", { 0.4, 1, 0.95 })
-			if ev.by then
-				for p, m in h.members do
-					if m.actorId == ev.by then
-						Economy.weeklyProgress(Config, Rng, h.getProfile(p), Store.now(), "Crystals", 1)
-					end
+		if ev.kind == "evolved" and ev.id then
+			for _, m in h.members do
+				if m.actorId == ev.id then
+					tuneMember(h, m)
 				end
 			end
-		elseif ev.kind == "firstBlood" then
-			announce(h, "FIRST BLOOD!", { 1, 0.35, 0.35 })
+		elseif ev.kind == "crystal" and ev.by then
+			for p, m in h.members do
+				if m.actorId == ev.by then
+					Economy.weeklyProgress(Config, Rng, h.getProfile(p), Store.now(), "Crystals", 1)
+				end
+			end
 		elseif ev.kind == "hotspot" and ev.value then
 			h.activeHotspot = ev.value
-			World.setActiveHotspot(h.world, ev.value)
-		elseif ev.kind == "wildSpawn" and ev.id then
-			local w = Engine.wildById(S, ev.id)
-			if w and not h.rigs[w.id] then
-				h.rigs[w.id] = buildActorRig(h, "wild", w)
-			end
 		end
 		sendPush(h, nil, { kind = "fx", ev = ev })
 	end
@@ -628,9 +420,19 @@ local function buildSnapshot(h: HostState): any
 	if S == nil then
 		return nil
 	end
+	local owners: { [string]: Player } = {}
+	for player, m in h.members do
+		owners[m.actorId] = player
+	end
 	local hunters = {}
 	for _, hunter in S.hunters do
+		local owner = owners[hunter.f.id]
+		local worn = if owner then h.getProfile(owner).Equipped else nil
 		table.insert(hunters, {
+			user = if owner then owner.UserId else nil,
+			paint = worn and worn.HunterPaint,
+			trail = worn and worn.JetTrail,
+			target = hunter.input.target,
 			id = hunter.f.id,
 			role = hunter.f.role,
 			x = math.floor(hunter.pos.x * 10) / 10,
@@ -651,7 +453,14 @@ local function buildSnapshot(h: HostState): any
 			end
 		end
 		local info = S.intel[m.f.id]
+		local owner = owners[m.f.id]
+		local worn = if owner then h.getProfile(owner).Equipped else nil
 		table.insert(monsters, {
+			user = if owner then owner.UserId else nil,
+			skin = worn and worn[m.f.role .. "Skin"],
+			clawing = m.clawing ~= nil,
+			eating = m.eatingUntil > 0,
+			slowed = S.now < m.f.slowUntil,
 			id = m.f.id,
 			species = m.f.role,
 			mutation = m.f.mutation,
@@ -675,6 +484,17 @@ local function buildSnapshot(h: HostState): any
 			intelZ = if info then math.floor(info.pos.z) else nil,
 			seenAgo = if info then math.floor(S.now - info.seenAt) else 999,
 		})
+	end
+	-- Prey: id, x, z and a flag (1 alive, 2 carcass) packed flat to keep the packet small.
+	local wild = {}
+	for _, w in S.wild do
+		if w.alive or w.carcassUntil > S.now then
+			table.insert(wild, w.id)
+			table.insert(wild, w.kind)
+			table.insert(wild, math.floor(w.pos.x * 10) / 10)
+			table.insert(wild, math.floor(w.pos.z * 10) / 10)
+			table.insert(wild, if w.alive then 1 else 2)
+		end
 	end
 	local memberCds: { [string]: any } = {}
 	for player, m in h.members do
@@ -704,6 +524,7 @@ local function buildSnapshot(h: HostState): any
 		bloodMoon = S.bloodMoon,
 		hunters = hunters,
 		monsters = monsters,
+		wild = wild,
 		members = memberCds,
 	}
 end
@@ -711,7 +532,7 @@ end
 function MatchHost.init(
 	world: any,
 	pushRemote: RemoteEvent,
-	snapshotRemote: UnreliableRemoteEvent,
+	snapshotRemote: RemoteEvent,
 	getProfile: (Player) -> any,
 	onProfileChanged: (Player) -> ()
 ): HostState
@@ -727,8 +548,6 @@ function MatchHost.init(
 		matchSeq = 0,
 		chaosForced = false,
 		members = {},
-		rigs = {},
-		lastFootprintAt = {},
 		stepAccum = 0,
 		snapAccum = 0,
 		activeHotspot = 1,
@@ -753,23 +572,18 @@ function MatchHost.leaveMatch(player: Player)
 				local actor = Engine.hunterById(h.state, m.actorId)
 				if actor then
 					actor.controlled = false
-					h.rigs[actor.f.id] = buildActorRig(h, "hunter", actor)
 				end
 			else
 				local actor = Engine.monsterById(h.state, m.actorId)
 				if actor then
 					actor.controlled = false
-					h.rigs[actor.f.id] = buildActorRig(h, "monster", actor)
 				end
 			end
 		end
-		if m.rig then
-			m.rig:Destroy()
-		end
 		h.members[player] = nil
 	end
-	setCharacterVisible(player, true)
-	teleportCharacter(player, Vector3.new(math.random(-6, 6), 3.5, 30))
+	tuneBody(player, World.LodgeSpeed, 46)
+	teleportCharacter(player, h.world.lodgeSpawn(math.random(-3, 3)))
 	sendPush(h, player, { kind = "returnedToLodge" })
 end
 
@@ -799,7 +613,6 @@ function MatchHost.handleInput(player: Player, msg: any)
 		if hrp and hrp:IsA("BasePart") then
 			local dist = (hrp.Position - h.world.dummyPart.Position).Magnitude
 			if dist <= 75 then
-				World.spawnRingBurst(h.world.fx, h.world.dummyPart.Position, Color3.fromRGB(255, 190, 80), 4, 0.25)
 				sendPush(h, player, { kind = "dummyHit", damage = 18 })
 			end
 		end
@@ -891,8 +704,7 @@ function MatchHost.spawnBotHunter(): string
 		return "Start a hunt first to add bots"
 	end
 	local role = Config.RoleOrder[(#h.state.hunters % 4) + 1]
-	local hunter = Engine.addHunter(h.state, role)
-	h.rigs[hunter.f.id] = buildActorRig(h, "hunter", hunter)
+	Engine.addHunter(h.state, role)
 	return "Spawned " .. role .. " bot (" .. #h.state.hunters .. " hunters)"
 end
 
@@ -906,11 +718,6 @@ function MatchHost.removeBotHunter(): string
 		if not hunter.controlled then
 			local id = hunter.f.id
 			if Engine.removeHunter(h.state, id) then
-				local rig = h.rigs[id]
-				if rig then
-					rig:Destroy()
-					h.rigs[id] = nil
-				end
 				return "Removed bot " .. id
 			end
 		end
@@ -944,7 +751,11 @@ function MatchHost.setMonsterStage(stage: number): string
 		Combat.finishEvolve(Config, m.f, nil)
 	end
 	h.state.stageReached = math.max(h.state.stageReached, m.f.stage)
-	syncMonsterRig(h, m)
+	for _, mem in h.members do
+		if mem.actorId == m.f.id then
+			tuneMember(h, mem)
+		end
+	end
 	announce(h, string.format("Tester jumped %s to Stage %d", m.f.role, m.f.stage), { 1, 0.75, 0.25 })
 	return "Monster now Stage " .. m.f.stage
 end
@@ -976,7 +787,6 @@ function MatchHost.step(dt: number)
 	end
 	local now = Store.now()
 	local activeEvents = WorldClock.active(Config, now, Store.getForcedEvents())
-	World.setBloodMoon(h.world, activeEvents.BloodMoon ~= nil)
 
 	if h.phase == "results" then
 		if os.clock() >= h.phaseEndsAt then
@@ -1021,71 +831,14 @@ function MatchHost.step(dt: number)
 		h.stepAccum = 0
 		local done = Engine.step(S, stepDt)
 		processEngineOut(h, S.out)
-		World.updateBeacon(h.world, S.beaconHp / Config.Beacon.Hp)
-
-		-- Update 3D rigs for bots and wildlife
-		for _, hunter in S.hunters do
-			if not hunter.controlled then
-				local rig = h.rigs[hunter.f.id]
-				if rig and rig.PrimaryPart then
-					rig:PivotTo(CFrame.new(arenaToWorld(h, hunter.pos.x, hunter.pos.z, 2.8)))
-				end
-			end
-		end
-		for _, m in S.monsters do
-			local rig = if m.controlled then nil else h.rigs[m.f.id]
-			if rig and rig.PrimaryPart then
-				rig:PivotTo(
-					CFrame.new(
-						arenaToWorld(h, m.pos.x, m.pos.z, 2.2 * Combat.stageStats(Config, m.f.role, m.f.stage).Scale)
-					)
-				)
-				updateCrystalVisuals(rig, m.f)
-			end
-			for _, mem in h.members do
-				if mem.actorId == m.f.id then
-					updateCrystalVisuals(mem.rig, m.f)
-				end
-			end
-			-- Glowing footprints trail
-			local lastFp = h.lastFootprintAt[m.f.id] or 0
-			if S.now - lastFp >= 0.7 and not Engine.hidden(S, m) then
-				h.lastFootprintAt[m.f.id] = S.now
-				local fpColor = if m.f.mutation
-					then World.toColor3(Mutation.color(Config, m.f.mutation))
-					else Color3.fromRGB(255, 165, 65)
-				World.spawnFootprint(
-					h.world.fx,
-					arenaToWorld(h, m.pos.x, m.pos.z, 0.1),
-					fpColor,
-					Config.Tracking.FootprintLife
-				)
-			end
-		end
-		for _, w in S.wild do
-			local rig = h.rigs[w.id]
-			if rig and rig.PrimaryPart then
-				if w.alive then
-					rig:PivotTo(CFrame.new(arenaToWorld(h, w.pos.x, w.pos.z, 1.4)))
-					for _, part in rig:GetDescendants() do
-						if part:IsA("BasePart") then
-							part.Transparency = 0
-						end
-					end
-				elseif w.carcassUntil > 0 then
-					rig:PivotTo(CFrame.new(arenaToWorld(h, w.pos.x, w.pos.z, 0.6)) * CFrame.Angles(0, 0, math.pi / 2))
-					for _, part in rig:GetDescendants() do
-						if part:IsA("BasePart") then
-							part.Transparency = 0.25
-						end
-					end
-				else
-					for _, part in rig:GetDescendants() do
-						if part:IsA("BasePart") then
-							part.Transparency = 1
-						end
-					end
-				end
+		-- Harpoons, knock-downs and buffs change how fast a player may run right now.
+		for player, m in h.members do
+			local actor = if m.side == "monster"
+				then Engine.monsterById(S, m.actorId)
+				else Engine.hunterById(S, m.actorId)
+			if actor then
+				local held = S.now < actor.f.staggerUntil or actor.f.evolvingUntil > 0
+				tuneBody(player, if held then 0 else Combat.speed(Config, actor.f, S.now), 46)
 			end
 		end
 

@@ -11,14 +11,14 @@ local Config = require(Shared:WaitForChild("Config", 10))
 local Remotes = assert(ReplicatedStorage:WaitForChild("Remotes", 10), "Missing Remotes")
 local ActionRemote = assert(Remotes:WaitForChild("Action", 10), "Missing Action") :: RemoteEvent
 local PushRemote = assert(Remotes:WaitForChild("Push", 10), "Missing Push") :: RemoteEvent
-local SnapshotRemote = assert(Remotes:WaitForChild("Snapshot", 10), "Missing Snapshot") :: UnreliableRemoteEvent
+local SnapshotRemote = assert(Remotes:WaitForChild("Snapshot", 10), "Missing Snapshot") :: RemoteEvent
 
 local World = require(script.Parent:WaitForChild("World", 10))
 local MatchHost = require(script.Parent:WaitForChild("MatchHost", 10))
 local LodgeService = require(script.Parent:WaitForChild("LodgeService", 10))
 
 local worldHandles = World.build(Config)
-LodgeService.init(worldHandles, PushRemote)
+LodgeService.init(PushRemote)
 MatchHost.init(worldHandles, PushRemote, SnapshotRemote, LodgeService.getProfile, LodgeService.pushProfile)
 
 ActionRemote.OnServerEvent:Connect(function(player: Player, msg: any)
@@ -40,14 +40,8 @@ game:BindToClose(function()
 	LodgeService.saveAll()
 end)
 
-local benchAccum = 0
 RunService.Heartbeat:Connect(function(dt: number)
 	MatchHost.step(dt)
-	benchAccum += dt
-	if benchAccum >= 1 then
-		LodgeService.tick(benchAccum)
-		benchAccum = 0
-	end
 end)
 
 print(string.format("[%s] server ready %s", Config.Title, Config.Build))

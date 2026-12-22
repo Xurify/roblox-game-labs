@@ -3,7 +3,6 @@
 -- Trophy Wall displays, atomic Trading (plus a solo Lodge Trader fallback), stubbed
 -- monetization passes, and Studio-only Tester Panel actions.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -18,12 +17,10 @@ local Trade = require(Sim:WaitForChild("Trade", 10))
 local WorldClock = require(Sim:WaitForChild("WorldClock", 10))
 
 local Store = require(script.Parent:WaitForChild("Store", 10))
-local World = require(script.Parent:WaitForChild("World", 10))
 local MatchHost = require(script.Parent:WaitForChild("MatchHost", 10))
 
 local LodgeService = {}
 
-local worldHandles: any = nil
 local pushRemote: RemoteEvent? = nil
 local profiles: { [Player]: any } = {}
 local lastActionAt: { [Player]: number } = {}
@@ -103,11 +100,6 @@ function LodgeService.pushProfile(player: Player)
 	local state = LodgeService.buildClientState(player)
 	if pushRemote then
 		pushRemote:FireClient(player, state)
-	end
-	if worldHandles then
-		local p = LodgeService.getProfile(player)
-		World.updateTrophyWall(worldHandles, Config, Mutation, p)
-		World.updateBenches(worldHandles, Economy, WorldClock, p, Store.now())
 	end
 end
 
@@ -418,20 +410,8 @@ function LodgeService.handleAction(player: Player, msg: any)
 	LodgeService.pushProfile(player)
 end
 
-function LodgeService.init(world: any, push: RemoteEvent)
-	worldHandles = world
+function LodgeService.init(push: RemoteEvent)
 	pushRemote = push
-end
-
-function LodgeService.tick(dt: number)
-	local _ = dt
-	if worldHandles and #Players:GetPlayers() > 0 then
-		local first = Players:GetPlayers()[1]
-		local p = profiles[first]
-		if p then
-			World.updateBenches(worldHandles, Economy, WorldClock, p, Store.now())
-		end
-	end
 end
 
 return LodgeService
