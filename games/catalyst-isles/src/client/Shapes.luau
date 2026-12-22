@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- Sculpted porcelain-and-chalk shapes. Each function adds to a builder or returns a finished template.
 local Mesh = require(script.Parent.Kit.Mesh)
 local Art = require(script.Parent.Art)
@@ -571,10 +573,134 @@ function Shapes.seaArch(b: Builder, seed: number)
 	b:blob(V3(26, 7, 15), 2, CFrame.new(0, 21, 0), C(110, 148, 92), Mesh.rough(0.25, 1.8, seed))
 end
 
--- Harbour stall with striped awning; `accent` tells the four apart.
-function Shapes.stall(b: Builder, accent: Color3)
+-- Porcelain keeper behind a counter: robe, round face, two dot eyes and a hat in the stall's colour.
+local function keeper(b: Builder, at: CFrame, accent: Color3, tall: number)
+	b:lathe({ V2(1.35, 0), V2(1.2, 2), V2(0.75, 3.6 * tall), V2(0, 3.8 * tall) }, 14, at, Art.DeepCobalt)
+	b:lathe({ V2(1.24, 1.6), V2(1.3, 1.9), V2(1.16, 2.1) }, 14, at, Art.Gold)
+	local head = at * CFrame.new(0, 4.5 * tall, 0)
+	b:blob(V3(1.9, 1.8, 1.8), 2, head, Art.Porcelain)
+	for _, x in { -0.36, 0.36 } do
+		b:blob(V3(0.2, 0.34, 0.16), 1, head * CFrame.new(x, 0.02, -0.88), Art.Ink)
+		b:blob(V3(0.34, 0.2, 0.1), 1, head * CFrame.new(x * 1.7, -0.28, -0.74), C(240, 150, 150))
+	end
+	b:lathe({ V2(1.55, 0.5), V2(1.5, 0.66), V2(0.86, 0.8), V2(0.72, 1.5), V2(0, 1.7) }, 16, head, accent)
+	b:lathe({ V2(0.9, 0.76), V2(0.92, 0.98), V2(0.82, 1) }, 16, head, Art.Gold)
+	for _, x in { -1, 1 } do
+		b:tube(
+			{ (at * CFrame.new(x * 0.8, 3.1 * tall, 0)).Position, (at * CFrame.new(x * 1.3, 3.8, -1.3)).Position },
+			0.32,
+			7,
+			Art.Cobalt
+		)
+		b:blob(V3(0.6, 0.6, 0.6), 1, at * CFrame.new(x * 1.3, 3.95, -1.5), Art.Porcelain)
+	end
+end
+
+-- What each stall sells, standing on its counter (top at y 3.65, front at z -3.4).
+local WARES: { (Builder) -> () } = {
+	-- Merchant: heaped bowls of glaze pigment and two flasks.
+	function(b)
+		for i, col in { C(255, 106, 61), C(143, 227, 255), C(155, 224, 74), C(255, 224, 102) } do
+			local at = CFrame.new(-4.4 + (i - 1) * 1.7, 3.65, -2.5)
+			b:lathe({ V2(0.4, 0), V2(0.75, 0.35), V2(0.8, 0.5), V2(0.66, 0.5) }, 14, at, Art.Porcelain)
+			b:lathe({ V2(0.7, 0.45), V2(0.4, 0.95), V2(0, 1.2) }, 12, at, col)
+		end
+		for i, col in { C(229, 67, 138), C(44, 181, 184) } do
+			local at = CFrame.new(2.6 + (i - 1) * 1.5, 3.65, -2.3)
+			b:lathe({ V2(0.5, 0), V2(0.68, 0.45), V2(0.5, 1), V2(0.22, 1.2), V2(0.22, 1.7), V2(0, 1.7) }, 14, at, col)
+			b:lathe({ V2(0.26, 1.6), V2(0.26, 2), V2(0, 2) }, 10, at, C(190, 130, 80))
+		end
+	end,
+	-- Kiln: a brick beehive oven with a glowing mouth, and jars waiting beside it.
+	function(b)
+		local at = CFrame.new(-2.7, 3.6, -1.9)
+		b:lathe(
+			{ V2(1.7, 0), V2(1.75, 0.9), V2(1.35, 2), V2(0.5, 2.7), V2(0.45, 3.3), V2(0, 3.3) },
+			18,
+			at,
+			C(196, 104, 74)
+		)
+		b:lathe({ V2(1.8, 0.8), V2(1.86, 1), V2(1.72, 1.1) }, 18, at, Art.Gold)
+		b:blob(V3(1.7, 1.7, 0.6), 2, at * CFrame.new(0, 0.95, -1.5), C(70, 34, 34))
+		b:blob(V3(1.3, 1.2, 0.5), 2, at * CFrame.new(0, 0.85, -1.68), C(255, 150, 60))
+		b:blob(V3(0.8, 0.7, 0.4), 1, at * CFrame.new(0, 0.7, -1.84), C(255, 226, 130))
+		for i, col in { Art.Porcelain, C(229, 67, 138), Art.Cobalt } do
+			local q = CFrame.new(1 + (i - 1) * 1.6, 3.65, -2.5 + (i % 2) * 0.7)
+			b:lathe({ V2(0.42, 0), V2(0.7, 0.6), V2(0.55, 1.15), V2(0.36, 1.3), V2(0.46, 1.5), V2(0, 1.5) }, 14, q, col)
+		end
+	end,
+	-- Exchange: a gold balance with a shard in one pan and an idol in the other.
+	function(b)
+		b:lathe(
+			{ V2(0.9, 0), V2(0.8, 0.25), V2(0.16, 0.45), V2(0.14, 3), V2(0, 3.2) },
+			14,
+			CFrame.new(-1.6, 3.65, -2.4),
+			Art.Gold
+		)
+		b:tube({ V3(-3.6, 6.2, -2.4), V3(-1.6, 6.5, -2.4), V3(0.4, 6.2, -2.4) }, 0.12, 6, Art.Gold)
+		for _, x in { -3.6, 0.4 } do
+			b:tube({ V3(x, 6.2, -2.4), V3(x, 4.9, -2.4) }, 0.05, 5, Art.Gold)
+			b:lathe({ V2(0, 0), V2(0.6, 0.12), V2(0.85, 0.4), V2(0.7, 0.36) }, 14, CFrame.new(x, 4.6, -2.4), Art.Gold)
+		end
+		b:lathe({ V2(0, 0), V2(0.42, 0.6), V2(0, 1.5) }, 6, CFrame.new(-3.6, 4.7, -2.4), C(143, 227, 255))
+		b:lathe(
+			{ V2(0.4, 0), V2(0.5, 0.5), V2(0.28, 0.8), V2(0.4, 1.1), V2(0, 1.4) },
+			10,
+			CFrame.new(0.4, 4.75, -2.4),
+			C(255, 106, 61)
+		)
+		for i = 0, 2 do
+			b:lathe(
+				{ V2(0, 0), V2(0.45, 0.6), V2(0, 1.7 - i * 0.3) },
+				6,
+				CFrame.new(2 + i * 1.1, 3.65, -2.6 + (i % 2) * 0.5) * CFrame.Angles(0, i, 0.1),
+				if i == 1 then C(255, 224, 102) else C(190, 120, 240)
+			)
+		end
+	end,
+	-- Archipelago: a globe on a brass stand, rolled charts and a little ship.
+	function(b)
+		local g = CFrame.new(-2.9, 5.35, -2.2)
+		b:lathe({ V2(0.9, -1.7), V2(0.8, -1.45), V2(0.18, -1.3), V2(0.18, -1), V2(0, -1) }, 14, g, Art.Gold)
+		b:blob(V3(2.3, 2.3, 2.3), 2, g, C(44, 160, 184))
+		for i = 1, 5 do
+			local a = i * 2.3
+			b:blob(
+				V3(0.8, 0.6, 0.8),
+				1,
+				g * CFrame.new(math.cos(a) * 0.86, math.sin(i * 1.7) * 0.6, math.sin(a) * 0.86),
+				C(130, 184, 92)
+			)
+		end
+		local arc = {}
+		for i = 0, 12 do
+			local a = -pi / 2 + pi * i / 12
+			arc[i + 1] = V3(-2.9 + math.cos(a) * 1.4, 5.35 + math.sin(a) * 1.4, -2.2)
+		end
+		b:tube(arc, 0.1, 6, Art.Gold)
+		for i = 0, 2 do
+			b:tube({
+				V3(-0.9, 3.95 + (i == 1 and 0.5 or 0), -2.7 + i * 0.45),
+				V3(1.3, 3.95 + (i == 1 and 0.5 or 0), -2.4 + i * 0.45),
+			}, 0.27, 9, C(246, 232, 200))
+		end
+		b:blob(V3(2.4, 0.9, 0.9), 2, CFrame.new(3.2, 4.1, -2.4), C(176, 108, 70))
+		b:tube({ V3(3.2, 4.2, -2.4), V3(3.2, 6.3, -2.4) }, 0.07, 6, Art.Gold)
+		b:extrude({ V2(0, 0), V2(1.2, 0.1), V2(0, 1.6) }, 0.08, 0.02, CFrame.new(3.25, 4.6, -2.4), Art.Porcelain)
+		b:extrude({ V2(0, 0), V2(0, 1.4), V2(-0.9, 0.1) }, 0.08, 0.02, CFrame.new(3.15, 4.6, -2.4), Art.Pink)
+	end,
+}
+
+-- Harbour stall with striped awning, its keeper and its goods; `accent` and `kind` tell the four apart.
+function Shapes.stall(b: Builder, accent: Color3, kind: number)
 	b:box(V3(10, 3.2, 3.4), 0.2, CFrame.new(0, 1.6, -1.4), WALL)
 	b:box(V3(10.8, 0.5, 4.2), 0.15, CFrame.new(0, 3.4, -1.4), Art.Cobalt)
+	-- Glazed panels on the counter front.
+	for i = -2, 2 do
+		local at = CFrame.new(i * 1.9, 1.65, -3.12)
+		b:box(V3(1.6, 1.9, 0.16), 0.05, at, if i % 2 == 0 then accent else Art.Cobalt)
+		b:box(V3(0.72, 0.72, 0.16), 0.04, at * CFrame.new(0, 0, -0.06) * CFrame.Angles(0, 0, pi / 4), Art.Porcelain)
+	end
 	b:box(V3(10, 7.6, 0.8), 0.15, CFrame.new(0, 3.8, 3), WALL3)
 	for _, x in { -4.8, 4.8 } do
 		b:tube({ V3(x, 3.4, -3), V3(x, 8.6, -3) }, 0.22, 8, Art.Gold)
@@ -584,11 +710,18 @@ function Shapes.stall(b: Builder, accent: Color3)
 		b:box(
 			V3(1.66, 0.3, 8.2),
 			0.06,
-			CFrame.new(-4.95 + i * 1.65, 8.5, -0.8) * CFrame.Angles(math.rad(-15), 0, 0),
+			CFrame.new(-4.95 + i * 1.65, 9.1, -0.8) * CFrame.Angles(math.rad(-15), 0, 0),
 			col
 		)
-		b:blob(V3(1.6, 1.3, 0.5), 1, CFrame.new(-4.95 + i * 1.65, 7.35, -4.75), col)
+		b:blob(V3(1.6, 1.3, 0.5), 1, CFrame.new(-4.95 + i * 1.65, 7.95, -4.75), col)
 	end
+	keeper(
+		b,
+		CFrame.new(if kind == 2 then 1.6 elseif kind == 3 then 1.8 else 0.6, 0.6, 1.1),
+		accent,
+		0.98 + kind % 3 * 0.05
+	)
+	WARES[kind](b)
 end
 
 function Shapes.lantern(b: Builder)

@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- The interface is made of the same glazed tile as the isles: painted plates, element glyphs, vials and gold repairs.
 -- Every image is drawn in code once at boot; labels asking for one early are filled in when it is ready.
 local TextService = game:GetService("TextService")

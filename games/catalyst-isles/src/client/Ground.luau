@@ -27,7 +27,7 @@ local covers: { [BasePart]: Cover } = {}
 -- An irregular pool with a raised, rounded lip.
 local function pool(seed: number, r: number, h: number, color: Color3, lip: Color3): Mesh.Builder
 	local b = Mesh.new()
-	local n = 30
+	local n = 44
 	local function outline(k: number, y: number): { Vector3 }
 		local out = {}
 		for i = 1, n do
@@ -53,11 +53,13 @@ local function build()
 	local S = Enum.Material.SmoothPlastic
 	local list: { [string]: () -> MeshPart? } = {
 		Water = function()
-			return pool(1, 4, 0.16, C(70, 196, 208), C(214, 248, 246)):build({
-				smooth = 60,
-				material = Enum.Material.Glass,
-				reflectance = 0.12,
-			})
+			-- Foam at the rim, then the glaze deepens towards the middle, so it never reads as a hole.
+			local b = pool(1, 4, 0.16, C(70, 176, 194), C(226, 250, 248))
+			b:paint(function(p, c)
+				local d = V3(p.X, 0, p.Z).Magnitude
+				return if d < 2.6 then C(28, 104, 150) else c
+			end)
+			return b:build({ smooth = 60, material = Enum.Material.Glass, reflectance = 0.16 })
 		end,
 		Oil = function()
 			local b = pool(4, 4, 0.18, C(44, 34, 62), C(96, 70, 128))
@@ -190,7 +192,7 @@ local function refresh(tile: BasePart)
 	end
 	local p = spawn(surface)
 	if surface == "Water" then
-		p.Transparency = 0.18
+		p.Transparency = 0.3
 	end
 	local at = CFrame.new(tile.Position.X, 0.04, tile.Position.Z)
 	local c: Cover = {

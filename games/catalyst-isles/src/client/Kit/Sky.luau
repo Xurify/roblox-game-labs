@@ -1,5 +1,6 @@
 --!strict
 --!native
+--!optimize 2
 -- Sky: paints a skybox in code. Gradient, sun glow, layered clouds, stars, aurora. Client only.
 --   Sky.paint({ zenith = c1, horizon = c2, ground = c3, sun = Vector3.new(0.4, 0.2, -1), sunColor = c4, ... })
 local AssetService = game:GetService("AssetService")
@@ -24,6 +25,7 @@ export type Look = {
 	aurora: { Color3 }?, -- two colours
 	seed: number?,
 	size: number?, -- pixels per face: 256 default, 512 for a slow, crisp sky
+	pace: number?, -- seconds of work per frame; set it when painting during play
 }
 
 local FACES = {
@@ -58,6 +60,8 @@ local function facePixels(look: Look, face: { any }, n: number): buffer
 	local seed = look.seed or 7
 	local noise = math.noise
 	local aur = look.aurora
+	local pace = look.pace or 0.02
+	local clock = os.clock()
 	for py = 0, n - 1 do
 		local v = 1 - (py + 0.5) / n * 2
 		for px = 0, n - 1 do
@@ -137,8 +141,9 @@ local function facePixels(look: Look, face: { any }, n: number): buffer
 			buffer.writeu8(buf, i + 2, math.clamp((b + j) * 255, 0, 255))
 			buffer.writeu8(buf, i + 3, 255)
 		end
-		if py % 48 == 47 then
+		if os.clock() - clock > pace then
 			task.wait()
+			clock = os.clock()
 		end
 	end
 	return buf
@@ -153,23 +158,25 @@ function Sky.paint(look: Look): Sky?
 	sky.CelestialBodiesShown = false
 	sky.StarCount = 0
 	local done, failed = 0, false
-	for _, face in FACES do
-		task.spawn(function()
-			local ok, err = pcall(function()
-				local buf = facePixels(look, face, n)
-				local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
-				img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
-				local _, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
-				assert(typeof(baked) == "Content", "no baked image");
-				(sky :: any)[face[1]] = baked
-				img:Destroy()
-			end)
-			if not ok then
-				failed = true
-				warn("[Kit] sky paint failed: " .. tostring(err))
-			end
-			done += 1
+	local function each(face: { any })
+		local ok, err = pcall(function()
+			local buf = facePixels(look, face, n)
+			local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
+			img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
+			local _, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
+			assert(typeof(baked) == "Content", "no baked image");
+			(sky :: any)[face[1]] = baked
+			img:Destroy()
 		end)
+		if not ok then
+			failed = true
+			warn("[Kit] sky paint failed: " .. tostring(err))
+		end
+		done += 1
+	end
+	-- One face after another, so `pace` holds for the whole sky.
+	for _, face in FACES do
+		each(face)
 	end
 	while done < #FACES do
 		task.wait()

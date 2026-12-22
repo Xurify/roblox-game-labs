@@ -61,6 +61,9 @@ function Paint.roundBox(x: number, y: number, hw: number, hh: number, r: number)
 end
 local roundBox = Paint.roundBox
 
+-- Seconds of painting per frame. High behind a loading screen, low during play.
+Paint.pace = 0.02
+
 -- Runs fn for each pixel and bakes the result to Content. nil if the engine refuses.
 function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number, number, number, number)): Content?
 	local buf = buffer.create(w * h * 4)
@@ -74,7 +77,7 @@ function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number
 			buffer.writeu8(buf, i + 2, clamp(b, 0, 1) * 255)
 			buffer.writeu8(buf, i + 3, clamp(a, 0, 1) * 255)
 		end
-		if os.clock() - clock > 0.008 then
+		if os.clock() - clock > Paint.pace then
 			task.wait()
 			clock = os.clock()
 		end

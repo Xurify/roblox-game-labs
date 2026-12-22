@@ -24,6 +24,7 @@ local FX = require(script.Parent.FX)
 local Ground = require(script.Parent.Ground)
 local HUD = require(script.Parent.HUD)
 local Mages = require(script.Parent.Mages)
+local Paint = require(script.Parent.Kit.Paint)
 local Panels = require(script.Parent.Panels)
 local Prompts = require(script.Parent.Prompts)
 local Scenery = require(script.Parent.Scenery)
@@ -148,6 +149,8 @@ task.spawn(function()
 	Mages.start()
 	parts[2] = 1
 	report()
+end)
+task.spawn(function()
 	FX.start()
 	Ground.start()
 	parts[3] = 1
@@ -171,6 +174,7 @@ end
 if match then
 	HUD.setMatch(match)
 end
+Paint.pace = 0.004
 Controls.start(CastRemote, DashRemote)
 Audio.start()
 RequestRemote:FireServer("sync", {})

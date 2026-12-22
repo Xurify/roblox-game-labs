@@ -230,7 +230,9 @@ local function applyMood(name: string, time: number)
 		if weatherToken ~= token then
 			return
 		end
-		Sky.paint({
+		-- A quick sky for the loading wall, a crisp one once the first minute is under way.
+		local first = not Scenery.ready
+		local look: any = {
 			zenith = m.zenith,
 			mid = m.mid,
 			horizon = m.horizon,
@@ -244,8 +246,20 @@ local function applyMood(name: string, time: number)
 			cloudDark = m.cloudDark,
 			cloudScale = 1.5,
 			seed = 11,
-			size = 512,
-		} :: any)
+			size = if first then 256 else 384,
+			pace = if first then 0.02 else 0.0035,
+		}
+		Sky.paint(look)
+		if first then
+			while not Scenery.ready do
+				task.wait(0.5)
+			end
+			task.wait(6)
+			if weatherToken == token then
+				look.size, look.pace = 512, 0.0025
+				Sky.paint(look)
+			end
+		end
 	end)
 	Scenery.mood = m
 end
@@ -481,8 +495,8 @@ local function inlay(
 			local tip = if big then 45 elseif k % 2 == 0 then 38 else 31
 			local waist = if big then 29 else 27
 			local col = if big then blue elseif k % 2 == 0 then clay else sea
-			local pale = col:Lerp(Art.Porcelain, 0.35)
-			-- Each point is split light and dark like a compass rose.
+			-- A hint of two tones: enough to read as cut tile, too little to look raised.
+			local pale = col:Lerp(Art.Porcelain, 0.12)
 			face({ polar(a, 24.8), polar(a, tip), polar(a - w, waist) }, col)
 			face({ polar(a, 24.8), polar(a + w, waist), polar(a, tip) }, pale)
 		end
@@ -656,7 +670,7 @@ local function templates(progress: (number) -> ())
 	end)
 	for i, col in { Art.Pink, C(240, 120, 70), Art.Cobalt, Art.Gold } do
 		simple(`stall{i}`, nil, { low = 0.74 }, function(b)
-			Shapes.stall(b, col)
+			Shapes.stall(b, col, i)
 		end)
 	end
 	simple("shrine", { smooth = 40, reflectance = 0.04 }, { low = 0.8 }, function(b)
@@ -839,6 +853,80 @@ local function templates(progress: (number) -> ())
 		local a, c, d, e =
 			b:vert(V3(-45, 0, -23)), b:vert(V3(-45, 0, 23)), b:vert(V3(45, 0, 23)), b:vert(V3(45, 0, -23))
 		b:quad(a, c, d, e)
+	end)
+	-- The market's own inlay: a rosette round the fountain, a spoke to every stall and a fan at its counter.
+	simple("hInlay", { smooth = 180 }, nil, function(b)
+		local blue, gold, sea = C(38, 88, 170), C(214, 162, 74), C(66, 178, 182)
+		local function flat(col: Color3, y: number, ...: Vector2)
+			local ids = {}
+			for i, p in { ... } do
+				ids[i] = b:vert(V3(p.X, y, p.Y), col)
+			end
+			for i = 2, #ids - 1 do
+				local p, q, r = b.p[ids[1]], b.p[ids[i]], b.p[ids[i + 1]]
+				if (q - p):Cross(r - p).Y > 0 then
+					b:tri(ids[1], ids[i], ids[i + 1])
+				else
+					b:tri(ids[1], ids[i + 1], ids[i])
+				end
+			end
+		end
+		local function at(c: Vector2, a: number, r: number): Vector2
+			return c + V2(math.cos(a), math.sin(a)) * r
+		end
+		local function arc(c: Vector2, r: number, w: number, col: Color3, y: number, from: number, to: number)
+			local n = math.ceil((to - from) * 14)
+			for k = 0, n - 1 do
+				local a, d = from + (to - from) * k / n, from + (to - from) * (k + 1) / n
+				flat(col, y, at(c, a, r), at(c, a, r + w), at(c, d, r + w), at(c, d, r))
+			end
+		end
+		local function line(p: Vector2, q: Vector2, w: number, col: Color3, y: number)
+			local d = (q - p).Unit
+			local side = V2(-d.Y, d.X) * w / 2
+			flat(col, y, p - side, p + side, q + side, q - side)
+		end
+		local mid = V2(0, 4)
+		for _, r in { { 41.6, 19.4, 1.1, blue }, { 40, 17.8, 0.35, gold } } :: { any } do
+			local x, z, w, col = r[1], r[2], r[3], r[4]
+			line(V2(-x - w / 2, -z), V2(x + w / 2, -z), w, col, 0)
+			line(V2(-x - w / 2, z), V2(x + w / 2, z), w, col, 0)
+			line(V2(-x, -z), V2(-x, z), w, col, 0.004)
+			line(V2(x, -z), V2(x, z), w, col, 0.004)
+		end
+		for i, x in { -32, -12, 12, 32 } do
+			local col = ({ Art.Pink, C(240, 120, 70), Art.Cobalt, Art.Gold })[i]
+			local foot = V2(x, -8.4)
+			line(mid, foot, 1.5, C(247, 243, 232), 0.012)
+			line(mid, foot, 0.7, sea, 0.018)
+			arc(foot, 0, 5.4, C(247, 243, 232), 0.024, 0, pi)
+			arc(foot, 4.6, 0.8, col, 0.03, 0, pi)
+			for k = 0, 4 do
+				local a = pi * (k + 0.5) / 5
+				flat(col, 0.034, at(foot, a, 0.7), at(foot, a - 0.16, 2.6), at(foot, a, 4.1), at(foot, a + 0.16, 2.6))
+			end
+		end
+		line(mid, V2(0, 21), 3.4, blue, 0.012)
+		line(mid, V2(0, 21), 2.6, C(247, 243, 232), 0.018)
+		for k = 0, 3 do
+			local c = V2(0, 14 + k * 2)
+			flat(
+				if k % 2 == 0 then gold else sea,
+				0.024,
+				c + V2(0, 0.8),
+				c + V2(0.8, 0),
+				c - V2(0, 0.8),
+				c - V2(0.8, 0)
+			)
+		end
+		arc(mid, 0, 11.4, C(247, 243, 232), 0.036, 0, 2 * pi)
+		arc(mid, 10.4, 1, blue, 0.042, 0, 2 * pi)
+		arc(mid, 9.7, 0.3, gold, 0.042, 0, 2 * pi)
+		for k = 0, 23 do
+			local a = k / 24 * 2 * pi
+			local col = if k % 3 == 0 then blue elseif k % 3 == 1 then sea else gold
+			flat(col, 0.044, at(mid, a, 6.2), at(mid, a - 0.09, 7.8), at(mid, a, 9.4), at(mid, a + 0.09, 7.8))
+		end
 	end)
 	simple("bridge", { smooth = 40 }, { low = 0.7 }, function(b)
 		b:box(V3(16.6, 1.6, 34), 0.3, CFrame.new(0, -0.75, 0), Art.Chalk)
@@ -1151,6 +1239,9 @@ local function haven()
 	local at = CFrame.new(0, 0, -128)
 	if T.hFloor then
 		lay(T.hFloor, tiles, at * CFrame.new(0, 0.05, 0), "HavenFloor")
+	end
+	if T.hInlay then
+		lay(T.hInlay, nil, at * CFrame.new(0, 0.07, 0), "HavenInlay")
 	end
 	place("hCliff", at)
 	place("bridge", CFrame.new(0, 0.05, -95))

@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- The porcelain palette, the painted tile textures and the element colours every module shares.
 local AssetService = game:GetService("AssetService")
 
