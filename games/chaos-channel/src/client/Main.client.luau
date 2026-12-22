@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
@@ -18,6 +19,8 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local Tester = require(script.Parent.Tester)
+local Mood = require(script.Parent.Set.Mood)
+local Sets = require(script.Parent.Set.Sets)
 
 local player = Players.LocalPlayer
 
@@ -28,6 +31,20 @@ end)
 local function send(action: string, payload: any?)
 	Intent:FireServer(action, payload or {})
 end
+
+Mood.init()
+task.spawn(function()
+	Sets.build()
+	Mood.paintSky()
+	player:SetAttribute("SetReady", true)
+end)
+RunService.Heartbeat:Connect(function()
+	local cam = workspace.CurrentCamera
+	if cam then
+		local at = cam.CFrame.Position
+		Mood.set(if at.Z > 450 then "Backlot" elseif at.X > 450 then "Marsh" else "Hub")
+	end
+end)
 
 Fx.init()
 Hud.init(send, Panels.open, Tester.toggle)

@@ -1,0 +1,169 @@
+--!strict
+-- Light and air. One look for the open-air main stage, one for each soundstage; blends between them.
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Client = script.Parent.Parent
+local Sky = require(Client:WaitForChild("Kit", 10):WaitForChild("Sky", 10))
+
+local Mood = {}
+
+type Look = {
+	clock: number,
+	ambient: Color3,
+	outdoor: Color3,
+	sunColor: Color3,
+	brightness: number,
+	exposure: number,
+	density: number,
+	haze: number,
+	air: Color3,
+	decay: Color3,
+	tint: Color3,
+	contrast: number,
+	saturation: number,
+}
+local rgb = Color3.fromRGB
+local LOOKS: { [string]: Look } = {
+	Hub = {
+		clock = 17.62,
+		ambient = rgb(112, 78, 96),
+		outdoor = rgb(150, 108, 124),
+		sunColor = rgb(255, 196, 132),
+		brightness = 2.1,
+		exposure = 0.05,
+		density = 0.22,
+		haze = 1.1,
+		air = rgb(240, 170, 130),
+		decay = rgb(150, 74, 88),
+		tint = rgb(255, 246, 232),
+		contrast = 0.1,
+		saturation = 0.06,
+	},
+	Backlot = {
+		clock = 16.9,
+		ambient = rgb(120, 88, 92),
+		outdoor = rgb(158, 122, 118),
+		sunColor = rgb(255, 214, 158),
+		brightness = 2.3,
+		exposure = 0.02,
+		density = 0.16,
+		haze = 0.6,
+		air = rgb(250, 196, 140),
+		decay = rgb(186, 96, 72),
+		tint = rgb(255, 246, 230),
+		contrast = 0.1,
+		saturation = 0.05,
+	},
+	Marsh = {
+		clock = 21,
+		ambient = rgb(74, 88, 128),
+		outdoor = rgb(94, 110, 150),
+		sunColor = rgb(150, 190, 240),
+		brightness = 1.8,
+		exposure = 0.18,
+		density = 0.24,
+		haze = 1,
+		air = rgb(70, 120, 150),
+		decay = rgb(50, 50, 110),
+		tint = rgb(240, 248, 255),
+		contrast = 0.12,
+		saturation = 0.08,
+	},
+}
+
+local current = ""
+local atmosphere: Atmosphere
+local grade: ColorCorrectionEffect
+Mood.Grade = nil :: ColorCorrectionEffect?
+
+local function ensure(class: string, name: string): any
+	local found = Lighting:FindFirstChild(name)
+	if found then
+		return found
+	end
+	local e = Instance.new(class) :: any
+	e.Name = name
+	e.Parent = Lighting
+	return e
+end
+
+function Mood.init()
+	for _, c in Lighting:GetChildren() do
+		if c:IsA("PostEffect") or c:IsA("Atmosphere") or c:IsA("Sky") then
+			c:Destroy()
+		end
+	end
+	atmosphere = ensure("Atmosphere", "ShowAir")
+	grade = ensure("ColorCorrectionEffect", "ShowGrade")
+	Mood.Grade = grade
+	local bloom = ensure("BloomEffect", "ShowBloom") :: BloomEffect
+	bloom.Intensity = 0.35
+	bloom.Size = 24
+	bloom.Threshold = 1.7
+	local rays = ensure("SunRaysEffect", "ShowRays") :: SunRaysEffect
+	rays.Intensity = 0.04
+	rays.Spread = 0.6
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.35
+	Lighting.EnvironmentDiffuseScale = 0.35
+	Lighting.EnvironmentSpecularScale = 0.3
+	Lighting.GeographicLatitude = -24
+	Mood.set("Hub", 0)
+	local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if clouds then
+		clouds:Destroy()
+	end
+end
+
+function Mood.paintSky()
+	Sky.paint({
+		zenith = rgb(52, 42, 92),
+		mid = rgb(196, 92, 98),
+		horizon = rgb(255, 190, 118),
+		ground = rgb(120, 60, 66),
+		sun = Lighting:GetSunDirection(),
+		sunColor = rgb(255, 224, 160),
+		glow = 0.75,
+		disc = 0.35,
+		clouds = 0.52,
+		cloudLight = rgb(255, 178, 130),
+		cloudDark = rgb(128, 66, 98),
+		cloudScale = 1.5,
+		stars = 0.25,
+		seed = 7,
+	})
+end
+
+function Mood.set(id: string, time: number?)
+	local l = LOOKS[id] or LOOKS.Hub
+	if current == id then
+		return
+	end
+	current = id
+	Mood.current = id
+	Lighting.ClockTime = l.clock
+	local info = TweenInfo.new(time or 0.6, Enum.EasingStyle.Sine)
+	local function to(inst: Instance, goal: { [string]: any })
+		if (time or 0.6) <= 0 then
+			for k, v in goal do
+				(inst :: any)[k] = v
+			end
+		else
+			TweenService:Create(inst, info, goal):Play()
+		end
+	end
+	to(Lighting, {
+		Ambient = l.ambient,
+		OutdoorAmbient = l.outdoor,
+		ColorShift_Top = Color3.new(l.sunColor.R * 0.25, l.sunColor.G * 0.2, l.sunColor.B * 0.12),
+		Brightness = l.brightness,
+		ExposureCompensation = l.exposure,
+	})
+	to(atmosphere, { Density = l.density, Haze = l.haze, Color = l.air, Decay = l.decay, Offset = 0.1, Glare = 0.3 })
+	to(grade, { TintColor = l.tint, Contrast = l.contrast, Saturation = l.saturation, Brightness = 0 })
+end
+Mood.current = "" :: string
+
+return Mood

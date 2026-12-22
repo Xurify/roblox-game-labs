@@ -267,32 +267,9 @@ local function announceMatch(text: string, color: string?)
 	Net.broadcast("announce", { text = text, color = color or "info" })
 end
 
-local function updateScreen()
-	local label = World.screenLabel
-	if not label then
-		return
-	end
-	if phase == "intermission" then
-		local left = math.max(0, math.ceil(phaseEndsAt - nowSec()))
-		label.Text = if Meta.isPrimeTime() then `PRIME TIME 2X!\nNEXT SHOW: {left}s` else `NEXT SHOW IN {left}s`
-	elseif phase == "live" then
-		local alive = #aliveList()
-		label.Text = `ON AIR • {alive} LEFT\nDIR: {directorName}`
-	else
-		label.Text = "THAT'S A WRAP!"
-	end
-end
-
+-- The client paints the big set and the stage lights; it only needs to know which theme is on.
 local function applyThemeLights(themeId: string)
-	local def = (Config.Themes :: any)[themeId] or Config.Themes.Default
-	local col = Color3.new(def.color[1], def.color[2], def.color[3])
-	for _, lamp in World.stageLights do
-		lamp.Color = col
-		local spot = lamp:FindFirstChildOfClass("SpotLight")
-		if spot then
-			spot.Color = col
-		end
-	end
+	Workspace:SetAttribute("ShowTheme", themeId)
 end
 
 local function resetWorldEffects()
@@ -301,9 +278,8 @@ local function resetWorldEffects()
 	suddenDeathTelegraphUntil = 0
 	if currentArena then
 		World.setZone(currentArena, currentArena.radius, false)
-		currentArena.zone.Color = Color3.fromRGB(255, 70, 120)
+		currentArena.zone:SetAttribute("Danger", nil)
 	end
-	World.applyLighting(17.4, Color3.fromRGB(160, 130, 120), Color3.fromRGB(255, 190, 150))
 	applyThemeLights("Default")
 end
 
@@ -819,7 +795,7 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 	elseif eventId == "SuddenDeath" then
 		-- Telegraph: pulse zone wall red for 3 s, then squeeze target radius.
 		suddenDeathTelegraphUntil = t + 3
-		currentArena.zone.Color = Color3.fromRGB(255, 30, 30)
+		currentArena.zone:SetAttribute("Danger", true)
 		zoneTargetMultiplier = math.max(0.25, zoneTargetMultiplier * Config.Zone.SuddenDeathFactor)
 	end
 	return true
@@ -924,7 +900,6 @@ function Match.start()
 	episodeCount += 1
 
 	currentArena = ensureArena()
-	World.applyLighting(currentArena.clock, currentArena.ambient, currentArena.fog)
 	World.setZone(currentArena, zoneRadius, true)
 
 	-- Pick Show Director (human from queue or forced by Tester, else bot Director).
@@ -1042,7 +1017,6 @@ function Match.start()
 			else ""}`,
 		if primeMatch then "prime" else "gold"
 	)
-	updateScreen()
 end
 
 function Match.finish(reason: string)
@@ -1156,7 +1130,6 @@ function Match.finish(reason: string)
 	if #podium > 0 then
 		announceMatch(`Winner: {podium[1].name}! Next show starts in {Config.Match.ResultsSeconds}s.`, "gold")
 	end
-	updateScreen()
 end
 
 -- ------------------------------------------------------------------ step
@@ -1312,7 +1285,6 @@ local function stepBroadcast()
 		return
 	end
 	lastBroadcast = t
-	updateScreen()
 	local alive = aliveList()
 	local state = {
 		phase = phase,
@@ -1386,7 +1358,6 @@ function Match.step(dt: number)
 		end
 		if suddenDeathTelegraphUntil > 0 and t >= suddenDeathTelegraphUntil then
 			suddenDeathTelegraphUntil = 0
-			currentArena.zone.Color = Color3.fromRGB(255, 70, 120)
 		end
 		-- Zone shrink
 		zoneMultiplier = Zone.approach(zoneMultiplier, zoneTargetMultiplier, dt, 4)
@@ -1677,7 +1648,6 @@ function Match.init()
 	phaseStartedAt = nowSec()
 	phaseEndsAt = phaseStartedAt + Config.Match.FirstIntermissionSeconds
 	currentArena = World.arenas.Backlot
-	updateScreen()
 end
 
 return Match
