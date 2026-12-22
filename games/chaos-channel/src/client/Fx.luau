@@ -47,6 +47,11 @@ function Fx.hush(on: boolean)
 	hushed = on
 	root.Visible = not on
 end
+Fx.covered = nil :: (() -> boolean)? -- true while a menu is open: banners skip it and announcements wait
+local function covered(): boolean
+	local f = Fx.covered
+	return f ~= nil and f()
+end
 local queue: { { text: string, kind: string } } = {}
 local talking = false
 local lastDisaster = 0
@@ -56,7 +61,7 @@ local function speak()
 	end
 	talking = true
 	while #queue > 0 do
-		while hushed do
+		while hushed or covered() do
 			task.wait(0.2)
 		end
 		local item = table.remove(queue, 1) :: any
@@ -272,9 +277,8 @@ local function wipe(title: string, sub: string, icon: string, hold: number)
 	host:Destroy()
 	wiping = false
 end
-Fx.covered = nil :: (() -> boolean)? -- true while a menu is open: a banner never lands on top of it
 Fx.wipe = function(title: string, sub: string?, icon: string?, hold: number?)
-	if Fx.covered and Fx.covered() then
+	if covered() then
 		return
 	end
 	task.spawn(wipe, title, sub or "", icon or "star", hold or 1.3)
