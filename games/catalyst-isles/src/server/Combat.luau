@@ -618,7 +618,16 @@ function Combat.react(
 		end
 	end
 	if r.setSurface and radius > 0 then
-		setSurfaceAround(arena, pos, radius * 0.6, r.setSurface, ev.source, now)
+		local wide = radius * 0.6
+		if r.setSurface == "Mud" then
+			-- Mud slows you, so it stays a puddle, and rivals never fill the landing with it.
+			local home = arena.origin + World.Landing
+			local rival = owner.kind ~= "player"
+			wide = if rival and flat(pos - home).Magnitude < 40 then -1 else math.min(wide, 3)
+		end
+		if wide >= 0 then
+			setSurfaceAround(arena, pos, wide, r.setSurface, ev.source, now)
+		end
 	end
 	if target or not shown[r.id] then
 		shown[r.id] = true

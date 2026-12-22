@@ -49,6 +49,29 @@ local function pool(seed: number, r: number, h: number, color: Color3, lip: Colo
 	return b
 end
 
+-- A thin wet film: no lip, a feathered edge, and enough rings to carry painted detail.
+local function film(seed: number, r: number, h: number, rings: number): Mesh.Builder
+	local b = Mesh.new()
+	local n = 52
+	local loops: { { Vector3 } } = {}
+	for k = 1, rings do
+		local q0 = 1 - (k - 1) / (rings - 0.6)
+		local y = h * math.min(1, (k - 1) / 3)
+		local loop = {}
+		for i = 1, n do
+			local a = -i / n * 2 * pi
+			local w = 1 + 0.13 * sin(a * 3 + seed) + 0.1 * sin(a * 5 + seed * 2.3) + 0.07 * sin(a * 9 + seed)
+			local sq = 1 / math.max(math.abs(cos(a)), math.abs(sin(a))) ^ 0.3
+			local q = r * q0 * (1 + (w * sq - 1) * q0)
+			local x, z = cos(a) * q, sin(a) * q
+			loop[i] = V3(x, y + (if k > 3 then 0.025 * sin(x * 1.7) * cos(z * 1.5) else 0), z)
+		end
+		loops[k] = loop
+	end
+	b:loft(loops, Color3.new(1, 1, 1), false, true)
+	return b
+end
+
 local function build()
 	local S = Enum.Material.SmoothPlastic
 	local list: { [string]: () -> MeshPart? } = {
@@ -62,20 +85,46 @@ local function build()
 			return b:build({ smooth = 60, material = Enum.Material.Glass, reflectance = 0.16 })
 		end,
 		Oil = function()
-			local b = pool(4, 4, 0.18, C(44, 34, 62), C(96, 70, 128))
-			b:paint(function(p, c)
-				local q = sin(p.X * 1.4 + p.Z * 0.8) * 0.5 + 0.5
-				return c:Lerp(C(150, 84, 130), q * 0.35)
+			-- Dark glass with a petrol sheen: colour runs in thin bands that follow the edge.
+			local b = film(4, 4, 0.1, 13)
+			b:paint(function(p)
+				local d = V3(p.X, 0, p.Z).Magnitude
+				local band = d * 1.5 + sin(p.X * 0.9 + p.Z * 0.5) * 1.3 + cos(p.Z * 1.2) * 0.7
+				local sheen = Color3.fromHSV((band * 0.17 + 0.8) % 1, 0.7, 0.95)
+				local k = 0.05 + 0.6 * math.max(0, sin(band * 1.9)) ^ 2
+				return C(22, 18, 32):Lerp(sheen, k)
 			end)
-			return b:build({ smooth = 60, material = S, reflectance = 0.28 })
+			return b:build({ smooth = 60, material = S, reflectance = 0.1 })
 		end,
 		Mud = function()
-			local b = pool(7, 4, 0.26, C(124, 82, 56), C(164, 116, 80))
-			for i = 1, 5 do
-				local a = i * 2.4
-				b:blob(V3(1.4, 0.5, 1.2), 1, CFrame.new(cos(a) * 2, 0.2, sin(a) * 2), C(142, 98, 68))
+			-- Wet river clay: pale where it thins out over the tiles, puddles in the low spots, reeds at the rim.
+			local b = film(7, 4, 0.1, 13)
+			b:paint(function(p)
+				local d = V3(p.X, 0, p.Z).Magnitude
+				local n = sin(p.X * 1.7 + 0.6) * cos(p.Z * 1.5 - 0.9) + 0.35 * sin(p.X * 3.1 + p.Z * 2.3)
+				local c = C(196, 164, 112):Lerp(C(158, 138, 88), math.clamp(0.5 + n * 0.5, 0, 1))
+				if n > 0.42 and d < 3.3 then
+					return C(150, 148, 120)
+				end
+				return c:Lerp(C(232, 218, 186), math.clamp((d - 2.9) / 1.3, 0, 1))
+			end)
+			local r = Random.new(11)
+			for i = 1, 4 do
+				local a = i * 1.75
+				local at = V3(cos(a) * 3.1, 0.05, sin(a) * 3.1)
+				for _ = 1, 9 do
+					local q = r:NextNumber(0, 6.28)
+					local foot = at + V3(cos(q), 0, sin(q)) * r:NextNumber(0.05, 0.5)
+					local lean = V3(cos(q), 0, sin(q)) * r:NextNumber(0.15, 0.55)
+					local side = V3(-sin(q), 0, cos(q)) * 0.09
+					local lo, hi = C(70, 128, 66), C(164, 200, 92)
+					local v0, v1 = b:vert(foot - side, lo), b:vert(foot + side, lo)
+					local v2 = b:vert(foot + lean + V3(0, r:NextNumber(0.6, 1.25), 0), hi)
+					b:tri(v0, v1, v2)
+					b:tri(v1, v0, v2)
+				end
 			end
-			return b:build({ smooth = 60, material = S, reflectance = 0.04 })
+			return b:build({ smooth = 60, material = S, reflectance = 0.1 })
 		end,
 		Miasma = function()
 			local b = pool(9, 4, 0.2, C(120, 188, 62), C(196, 236, 118))
