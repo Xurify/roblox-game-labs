@@ -167,7 +167,8 @@ local function bit(kind: string, pos: Vector3, o: Spec)
 	if p == nil then
 		return
 	end
-	local s = o.stretch or Vector3.one
+	-- A part's Size is its whole box, so a ring needs a thin one or it turns into a drum.
+	local s = if kind == "ring" then V(1, 0.05, 1) else o.stretch or Vector3.one
 	local spin = if o.still then Vector3.zero else V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
 	p.Color = o.c0
 	p.CFrame = FAR
@@ -465,7 +466,6 @@ local function blast(pos: Vector3, radius: number)
 	bit("ring", V(pos.X, math.max(0.5, pos.Y - 1), pos.Z), {
 		size = radius * 0.6,
 		to = radius * 3,
-		stretch = V(1, 0.6, 1),
 		c0 = rgb(255, 226, 170),
 		c1 = EMBER,
 		life = 0.36,
@@ -607,7 +607,6 @@ local function lob(item: { any })
 	bit("ring", V(target.X, 0.5, target.Z), {
 		size = 14,
 		to = 3,
-		stretch = V(1, 0.4, 1),
 		c0 = rgb(255, 170, 40),
 		c1 = rgb(255, 60, 30),
 		life = flight,
@@ -877,11 +876,16 @@ function handlers.clubhit(i)
 		local pos = i[2] :: Vector3
 		blast(pos, 7)
 		shards(pos, 10, rgb(210, 210, 220), 32, 1.2)
-		bit(
-			"ring",
-			pos,
-			{ size = 4, to = 34, c0 = Color3.new(1, 1, 1), c1 = Art.Yellow, life = 0.3, fade = 0.4, still = true }
-		)
+		bit("ring", pos, {
+			size = 4,
+			to = 30,
+			c0 = Color3.new(1, 1, 1),
+			c1 = Art.Yellow,
+			life = 0.34,
+			fade = 0.5,
+			rot = CFrame.lookAt(pos, eye()).Rotation * CFrame.Angles(math.pi / 2, 0, 0),
+			still = true,
+		})
 		Sfx.play("clubhit", { at = pos, range = 400 })
 		if own(i[3]) then
 			CameraDrive.shake(0.9)

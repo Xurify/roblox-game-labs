@@ -117,15 +117,15 @@ local function lid(parent: Instance, x: number, y: number, name: string, code: s
 	Box.outline(art, 3.5)
 	local a, b = if on then Art.RedDeep else Art.BlueDeep, if on then Art.Red else Art.Blue
 	Box.bands(art, {}, 118, { { a, 0.22 }, { b, 0.52 }, { Art.Yellow, 0.58 }, { Art.White, 0.62 }, { FIELD, 1 } })
-	Box.text(art, {
+	Box.text(card, {
 		text = no,
-		px = 17,
+		px = 19,
 		font = Art.Kit,
 		color = Art.White,
-		stroke = 3,
-		pos = UDim2.fromOffset(8, 4),
-		size = UDim2.fromOffset(120, 24),
-		z = 3,
+		stroke = 3.5,
+		pos = UDim2.fromOffset(18, 12),
+		size = UDim2.fromOffset(120, 26),
+		z = 6,
 	})
 	portrait(card, name, code, {
 		yaw = 210,
@@ -178,7 +178,7 @@ local function drawShelf(f: Frame, p: Payload)
 			})
 		else
 			Box.button(card, {
-				text = "USE",
+				text = if num(s.blocks) == 0 then "START" else "USE",
 				px = 24,
 				color = "yellow",
 				pos = UDim2.fromOffset(16, 204),
@@ -306,7 +306,7 @@ local function drawShelf(f: Frame, p: Payload)
 	x += 318
 	for i, item in p.market or {} do
 		if not item.isMine then
-			local card = lid(rail, x, 6, tostring(item.name), tostring(item.code), false, `{item.score}%`)
+			local card = lid(rail, x, 6, tostring(item.name), tostring(item.code), false, `RATED {item.score}`)
 			Box.button(card, {
 				text = "RENT",
 				px = 24,
@@ -720,8 +720,8 @@ local function drawOrders(f: Frame, p: Payload)
 			z = 6,
 		})
 		local cell = Box.panel(track, if nxt then "yellowcard" else "well", {
-			pos = UDim2.fromOffset(x, 82),
-			size = UDim2.fromOffset(step - 14, 158),
+			pos = UDim2.fromOffset(x, if nxt then 74 else 82),
+			size = UDim2.fromOffset(if nxt then step + 4 else step - 14, if nxt then 174 else 158),
 			anchor = Vector2.new(0.5, 0),
 			z = 4,
 		})
@@ -749,10 +749,10 @@ local function drawOrders(f: Frame, p: Payload)
 			else ""
 		Box.text(cell, {
 			text = extra,
-			px = 18,
+			px = 19,
 			x = C,
-			color = Art.Red,
-			pos = UDim2.fromOffset(6, 124),
+			color = if nxt then Art.Black else Art.Red,
+			pos = UDim2.fromOffset(6, 122),
 			size = UDim2.new(1, -12, 0, 24),
 			z = 5,
 		})

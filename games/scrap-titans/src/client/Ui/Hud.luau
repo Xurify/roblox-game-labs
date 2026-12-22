@@ -1033,7 +1033,7 @@ function Hud.updateMatch(p: { [string]: any })
 		end
 	end
 	if (tonumber(p.kills) or 0) > (state.kills or 0) then
-		Hud.stamp("SCRAPPED!", Art.Red, true)
+		Hud.stamp("FOE WRECKED!", Art.Yellow, true)
 		Sfx.play("kill", { step = math.min(7, (tonumber(p.kills) or 1) - 1) })
 	end
 	if them > (state.them or 0) then

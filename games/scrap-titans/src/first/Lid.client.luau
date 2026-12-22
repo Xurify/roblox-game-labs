@@ -114,8 +114,11 @@ for i = 1, 12 do
 	table.insert(cells, c)
 end
 local function fit()
-	local cam = workspace.CurrentCamera
-	local v = if cam then cam.ViewportSize else Vector2.new(1600, 900)
+	-- The camera reports a tiny screen while the place is still loading, so ask the gui first.
+	local v = gui.AbsoluteSize
+	if v.X < 200 then
+		v = Vector2.new(1600, 900)
+	end
 	k.Scale = math.max(0.2, math.min(v.X / 1600, v.Y / 900))
 end
 fit()
