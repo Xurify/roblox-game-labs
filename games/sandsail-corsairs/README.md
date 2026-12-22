@@ -2,6 +2,8 @@
 
 An original Roblox extraction prototype built from code (`rojo` + `luau-lsp` + `lune`). Crew a sand-walker across desert seas on 12–18 minute voyages, salvage derelicts, sink and board raider skiffs, hunt the hourly Caravan Convoy, then hold an extraction beacon to bank loot into your permanent hangar.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Core Design
 - **Never lose your ship or hangar**: Only unbanked deck cargo is ever at risk. No offline raids, no wipes.
 - **Gear-bracketed sectors**: Shallow Dunes (Cap T4, rookie bracket, PvE only), Glassreach (Cap T9, Sun Cores), and Deep Ergs (uncapped, day 4+, sandstorms + Buried City Vault dungeon).
