@@ -347,6 +347,7 @@ local bossBox: Frame
 local bossBar: UI.Bar
 local bossName: TextLabel
 local bossModel: Instance? = nil
+local rival: any = nil -- the big foe of an arena, shown once we stand in it
 local vignette: ImageLabel
 local forgeBtn: UI.Button
 local shownScrap = -1
@@ -819,8 +820,17 @@ function Hud.start()
 			health.set(f)
 			healthLabel.Text = tostring(math.ceil(hum.Health))
 		end
+		if rival and ctx == rival.c and rival.m.Parent then
+			bossModel = rival.m
+			bossName.Text = rival.name or rival.m.Name
+			rival = nil
+			bossBox.Visible = true
+			waveTag.Visible = false
+			bossBar.set(1, true)
+			Motion.enter(bossBox, 0.5, 3, 0.55)
+		end
 		if bossModel then
-			local bh = bossModel:FindFirstChildOfClass("Humanoid")
+			local bh = (bossModel :: any):FindFirstChildOfClass("Humanoid") :: Humanoid?
 			if bh and bossModel.Parent and bh.Health > 0 then
 				bossBar.set(bh.Health / math.max(1, bh.MaxHealth))
 			else
@@ -884,6 +894,11 @@ function Hud.start()
 		Sfx.play("bellows")
 	end)
 	Net.on("win", function(d)
+		-- the bench has its own fanfare: keep the news for when the player looks up from it
+		local t0 = os.clock()
+		while layer:GetAttribute("Forge") and os.clock() - t0 < 8 do
+			task.wait(0.1)
+		end
 		Hud.splash(d.text, d.sub, P.Molten)
 		Sound.fanfare(true)
 		UI.fly(layer.AbsoluteSize / 2, scrapTag, 9, function()
@@ -918,7 +933,7 @@ function Hud.start()
 			end)
 		else
 			waveTag.Visible = true
-			waveCap.Text = if d.boss then "BOSS WAVE" else "WAVE"
+			waveCap.Text = if d.boss then "Boss wave" else "WAVE"
 			waveLabel.Text = tostring(d.wave)
 			waveLabel.TextColor3 = if d.boss then Color3.fromRGB(255, 104, 84) else P.Molten
 			waveTag.Position = UDim2.new(0.5, 0, 0, -130)
@@ -954,13 +969,8 @@ function Hud.start()
 		end)
 	end)
 	Net.on("bossbar", function(d)
-		if d.m and (ctx == d.c or d.c == nil or d.c == "duel") then
-			bossModel = d.m
-			bossName.Text = d.name or d.m.Name
-			bossBox.Visible = true
-			waveTag.Visible = false
-			bossBar.set(1, true)
-			Motion.enter(bossBox, 0.5, 3, 0.55)
+		if d.m then
+			rival = d
 		end
 	end)
 	Net.on("hurt", function()

@@ -324,11 +324,11 @@ local function raise()
 	})
 	steam = emitter(V3(0, HANG - 0.4, 0.4), V3(6, 0.4, 0.6), {
 		Texture = "rbxasset://textures/particles/smoke_main.dds",
-		LightEmission = 0.2,
-		LightInfluence = 0.6,
-		Color = ColorSequence.new(Color3.fromRGB(232, 236, 236)),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) }),
-		Size = NumberSequence.new(1.2, 4),
+		LightEmission = 0,
+		LightInfluence = 0.3,
+		Color = ColorSequence.new(Color3.fromRGB(190, 176, 170), Color3.fromRGB(120, 104, 112)),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.82), NumberSequenceKeypoint.new(1, 1) }),
+		Size = NumberSequence.new(0.8, 3),
 		Lifetime = NumberRange.new(0.8, 1.5),
 		Speed = NumberRange.new(3, 7),
 		Rate = 0,
@@ -675,7 +675,7 @@ function Bench.strike(onBlow: (number) -> ())
 		r.Parent = nil
 	end
 	Sfx.play("snuff")
-	steam:Emit(26)
+	steam:Emit(16)
 	t0 = os.clock()
 	while os.clock() - t0 < 0.5 do
 		setHeat(1 - (os.clock() - t0) / 0.5)

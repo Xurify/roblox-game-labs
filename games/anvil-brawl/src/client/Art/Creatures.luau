@@ -3,6 +3,7 @@
 -- and the straw dummies. The server only moves an invisible root; each client sculpts the body here
 -- and poses it every frame (idle, stride, wind-up, strike, flinch, spawn, death).
 -- Creature space: ground at y = -2.6, facing -Z, the root's centre at the origin.
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -480,6 +481,7 @@ type Body = {
 	flash: boolean,
 	tint: Color3,
 	clock: number,
+	veil: number,
 }
 local bodies: { [Instance]: Body } = {}
 local crowd: Model
@@ -867,6 +869,7 @@ local function adopt(inst: Instance, keep: (any) -> any)
 		flash = false,
 		tint = tint,
 		clock = os.clock(),
+		veil = 0,
 	}
 	bodies[model] = b
 	if look ~= "furnace" then
@@ -986,6 +989,8 @@ function Creatures.start()
 		local cfs: { CFrame } = {}
 		local cam = Workspace.CurrentCamera
 		local step = dt * Creatures.slow
+		local mine = Players.LocalPlayer.Character
+		local me = mine and mine:FindFirstChild("HumanoidRootPart") :: BasePart?
 		for _, b in bodies do
 			b.clock += step
 			local t = b.clock
@@ -1001,6 +1006,27 @@ function Creatures.start()
 			if not b.root.Parent then
 				continue
 			end
+			if me and cam and (b.root.Position - me.Position).Magnitude < 24 then
+				if b.look == "dummy" then
+					-- a dummy between the camera and the hero turns to glass
+					local eye, to = cam.CFrame.Position, me.Position
+					local ray = to - eye
+					local along = (b.root.Position - eye):Dot(ray) / ray:Dot(ray)
+					local gap = (eye + ray * math.clamp(along, 0, 1) - b.root.Position) * V3(1, 0.3, 1)
+					local veil = if along > 0.05 and along < 0.93 and gap.Magnitude < 3.4 then 0.78 else 0
+					b.veil += (veil - b.veil) * math.min(1, dt * 12)
+					for _, bit in b.bits do
+						bit.part.LocalTransparencyModifier = b.veil
+					end
+				elseif b.look == "furnace" then
+					-- nobody stands inside a furnace
+					local d = (me.Position - b.root.Position) * V3(1, 0, 1)
+					local r = 1.9 * b.k + 1
+					if d.Magnitude < r and d.Magnitude > 0.05 then
+						me.CFrame += d.Unit * (r - d.Magnitude) * math.min(1, dt * 14)
+					end
+				end
+			end
 			local v = b.root.AssemblyLinearVelocity
 			local speed = V3(v.X, 0, v.Z).Magnitude / b.k
 			b.stride += speed * step
@@ -1008,9 +1034,13 @@ function Creatures.start()
 			if b.hum.Health < b.hp - 0.01 then
 				b.hurtAt = t
 				b.flash = true
+				-- three smiths on one boss would leave it white for good, so big bodies only redden
+				local big = b.look == "furnace"
 				for _, bit in b.bits do
-					bit.part.Color = P.White
-					bit.part.Material = Neon
+					bit.part.Color = if big then bit.color:Lerp(P.Ember, 0.45) else P.White
+					if not big then
+						bit.part.Material = Neon
+					end
 				end
 			end
 			b.hp = b.hum.Health

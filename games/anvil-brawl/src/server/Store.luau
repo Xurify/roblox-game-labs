@@ -215,10 +215,7 @@ function Store.addXp(player: Player, amount: number)
 				table.insert(fresh, Config.Parts[id].name)
 			end
 		end
-		local msg = string.format("LEVEL %d!", after)
-		if #fresh > 0 then
-			msg ..= " New part: " .. table.concat(fresh, ", ")
-		end
+		local msg = if #fresh > 0 then "New part: " .. table.concat(fresh, ", ") else "You hit harder now"
 		Ctx.Net.push(player, "levelup", { level = after, text = msg })
 		Ctx.Weapons.refreshHealth(player)
 	end

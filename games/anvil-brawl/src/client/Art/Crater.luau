@@ -45,6 +45,7 @@ local moats: { BasePart } = {}
 local furnaceLights: { PointLight } = {}
 local sparks: { ParticleEmitter } = {}
 
+local tall: { BasePart } = {} -- poles and cloth: they turn to glass when the camera backs into them
 local function put(name: string, cf: CFrame, scale: number?): MeshPart?
 	local t = T[name]
 	if not t then
@@ -54,6 +55,9 @@ local function put(name: string, cf: CFrame, scale: number?): MeshPart?
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
+	if name == "banner" or name == "post" or string.sub(name, 1, 4) == "flag" then
+		table.insert(tall, p)
+	end
 	return p
 end
 
@@ -717,6 +721,20 @@ function Crater.build(progress: ((number) -> ())?)
 	Crater.ready = true
 	RunService.RenderStepped:Connect(function(dt)
 		step(os.clock(), dt)
+		local cam = Workspace.CurrentCamera
+		if cam then
+			local eye = cam.CFrame.Position
+			for _, p in tall do
+				local near = ((p.Position - eye) * V3(1, 0.4, 1)).Magnitude < 13
+				local want = if near then 0.88 else 0
+				local now = p.LocalTransparencyModifier
+				if now ~= want then
+					p.LocalTransparencyModifier = if math.abs(want - now) < 0.02
+						then want
+						else now + (want - now) * math.min(1, dt * 10)
+				end
+			end
+		end
 	end)
 	task.spawn(Crater.sky)
 end

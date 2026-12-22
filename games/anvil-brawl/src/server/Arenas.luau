@@ -396,7 +396,9 @@ local function think(b: Brain, now: number)
 			f.hum:MoveTo(pos + perp * 6 * b.strafe)
 		else
 			-- chase: stop just inside reach so swings land.
-			f.hum:MoveTo(tpos + flat(pos - tpos) * math.max(1.5, f.stats.reach * 0.6))
+			f.hum:MoveTo(
+				tpos + flat(pos - tpos) * math.max(1.5, f.stats.reach * (if f.kind == "boss" then 0.92 else 0.6))
+			)
 		end
 		-- Specials for bots with gear that rewards them.
 		if
@@ -612,7 +614,7 @@ local function spawnPitBoss()
 	local b = Config.Bosses[1]
 	local f = npc({
 		kind = "boss",
-		name = b.name .. " (Pit)",
+		name = "Pit Colossus",
 		color = Color3.fromRGB(b.color[1], b.color[2], b.color[3]),
 		pos = Ctx.World.arenaPoint("pit", rng, 20),
 		hp = hp,
@@ -630,7 +632,7 @@ local function spawnPitBoss()
 			local sc, xp = Combat.pitBossReward(pit.wave, Config)
 			pitReward(sc, xp, dead.root.Position + Vector3.new(0, 6, 0))
 			for _, p in members(pit.members) do
-				Ctx.Net.push(p, "win", { text = "PIT BOSS DOWN!", sub = "Checkpoint reached" })
+				Ctx.Net.push(p, "win", { text = "Colossus down!", sub = "Checkpoint reached" })
 			end
 		end,
 	})
@@ -680,7 +682,7 @@ local function waveCleared(now: number)
 			d.bestWave = math.max(d.bestWave, pit.wave)
 			if d.tutorial == 2 then
 				d.tutorial = 3
-				Ctx.Net.push(p, "win", { text = "FIRST WAVE DOWN!", sub = "The crowd knows your name" })
+				Ctx.Net.push(p, "win", { text = "First wave down!", sub = "The crowd knows your name" })
 			end
 		end
 		if checkpoint then
@@ -914,7 +916,7 @@ local function duelReset()
 	duel.bot = nil
 end
 
-local function duelResult(winner: Player?, loser: Player?, vsBot: boolean)
+local function duelResult(winner: Player?, loser: Player?, _vsBot: boolean)
 	local c = Config.Duel
 	local function pay(p: Player, won: boolean)
 		local d = Ctx.Store.get(p)
@@ -928,12 +930,8 @@ local function duelResult(winner: Player?, loser: Player?, vsBot: boolean)
 		Ctx.Store.addScrap(p, if won then c.WinScrap else c.LoseScrap)
 		Ctx.Store.addXp(p, if won then c.WinXp else c.LoseXp)
 		Ctx.Net.push(p, if won then "win" else "lose", {
-			text = if won then "DUEL WON!" else "DEFEATED",
-			sub = string.format(
-				"+%d scrap%s",
-				if won then c.WinScrap else c.LoseScrap,
-				if vsBot and d.duels <= Config.Bots.RookieDuels then "" else ""
-			),
+			text = if won then "You win the duel!" else "Down you go",
+			sub = string.format("+%d scrap", if won then c.WinScrap else c.LoseScrap),
 		})
 	end
 	if winner then
@@ -1084,7 +1082,7 @@ function Arenas.leave(player: Player)
 	if s.ctx == "pit" then
 		local n = bank(player)
 		if n > 0 then
-			Ctx.Net.push(player, "win", { text = "CASHED OUT", sub = string.format("+%d scrap banked", n) })
+			Ctx.Net.push(player, "win", { text = "Cashed out", sub = string.format("+%d scrap banked", n) })
 		end
 	end
 	if s.ctx == "duel" and duel.phase == "waiting" and duel.a == player then
@@ -1103,14 +1101,14 @@ function Arenas.onPlayerDied(player: Player, _f: Fighter)
 		s.unbanked -= lost
 		local kept = bank(player)
 		Ctx.Net.push(player, "lose", {
-			text = "KNOCKED OUT",
+			text = "Knocked out",
 			sub = string.format("Dropped %d unbanked scrap, kept %d. Your weapon is safe.", lost, kept),
 		})
 	elseif s.ctx == "duel" and duel.phase == "fight" then
 		local other = if player == duel.a then duel.b else duel.a
 		duelResult(other, player, duel.bot ~= nil)
 	elseif s.ctx == "boss" then
-		Ctx.Net.push(player, "lose", { text = "KNOCKED OUT", sub = "Bosses keep no loot from you. Try again!" })
+		Ctx.Net.push(player, "lose", { text = "Knocked out", sub = "Bosses keep no loot from you. Try again!" })
 	end
 	s.ctx = "dead"
 	Ctx.Store.markDirty(player)
