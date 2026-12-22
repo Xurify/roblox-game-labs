@@ -1980,7 +1980,9 @@ local function stepPhoto(dt: number)
 			busy = true
 		end
 		local at = if photo.phase == "open" then getSpyPosition(spy) else nil
-		if at then
+		if hs and (hs.downed or os.clock() < (spy.safeUntil or 0)) then
+			photo.from[spy.id] = nil -- the trip from the floor back to the spawn is not moving
+		elseif at then
 			Photo.watch(photo, spy.id, at.X, at.Z, Config.Photo)
 		end
 	end
