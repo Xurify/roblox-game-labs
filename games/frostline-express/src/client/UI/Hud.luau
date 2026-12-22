@@ -63,14 +63,14 @@ local function buildBoard()
 	})
 	caption = Look.text(board, "NOW BOARDING", Look.Size.Small, P.BrassLight, {
 		FontFace = Look.Bold,
-		Position = UDim2.fromOffset(98, 11),
-		Size = UDim2.fromOffset(330, 20),
+		Position = UDim2.fromOffset(98, 9),
+		Size = UDim2.fromOffset(330, 24),
 	})
 	nameRow = Flaps.row(board, 16, 19, 40, P.Cream, { Position = UDim2.fromOffset(98, 38) })
 	clockCaption = Look.text(board, "DEPARTS", Look.Size.Small, P.BrassLight, {
 		FontFace = Look.Bold,
-		Position = UDim2.fromOffset(452, 11),
-		Size = UDim2.fromOffset(110, 20),
+		Position = UDim2.fromOffset(452, 9),
+		Size = UDim2.fromOffset(110, 24),
 	})
 	timeRow = Flaps.row(board, 4, 24, 40, P.Amber, { Position = UDim2.fromOffset(452, 38) })
 	local function stock(y: number, icon: string, color: Color3): Flaps.Row
@@ -158,43 +158,43 @@ local function buildTicket()
 		Name = "Ticket",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 22, 1, -22),
-		Size = UDim2.fromOffset(336, 142),
+		Size = UDim2.fromOffset(404, 154),
 	})
 	portrait = solid(
 		ticket,
 		P.LacquerDark,
-		{ Position = UDim2.fromOffset(18, 14), Size = UDim2.fromOffset(96, 114), ClipsDescendants = true }
+		{ Position = UDim2.fromOffset(18, 14), Size = UDim2.fromOffset(104, 126), ClipsDescendants = true }
 	)
 	Look.round(portrait, 5)
 	Look.line(portrait, P.BrassDark, 2)
 	Look.fade(portrait, Color3.fromRGB(255, 255, 255), Color3.fromRGB(130, 140, 150))
 	-- perforation
-	for i = 0, 8 do
+	for i = 0, 9 do
 		solid(
 			ticket,
 			Color3.fromRGB(150, 116, 80),
-			{ Position = UDim2.fromOffset(124, 14 + i * 13), Size = UDim2.fromOffset(2, 7) }
+			{ Position = UDim2.fromOffset(133, 14 + i * 13), Size = UDim2.fromOffset(2, 7) }
 		)
 	end
 	Look.text(ticket, "ADMIT ONE", Look.Size.Small, Color3.fromRGB(150, 60, 50), {
 		Name = "Kind",
 		FontFace = Look.Bold,
-		Position = UDim2.fromOffset(136, 13),
-		Size = UDim2.fromOffset(180, 18),
+		Position = UDim2.fromOffset(147, 11),
+		Size = UDim2.fromOffset(230, 24),
 	})
 	roleName = Look.text(ticket, "", Look.Size.Head, P.Ink, {
 		FontFace = Look.Display,
-		Position = UDim2.fromOffset(136, 31),
-		Size = UDim2.fromOffset(184, 30),
+		Position = UDim2.fromOffset(147, 33),
+		Size = UDim2.fromOffset(240, 34),
 	})
 	roleNote = Look.text(ticket, "", Look.Size.Small, Color3.fromRGB(96, 68, 52), {
-		Position = UDim2.fromOffset(136, 61),
-		Size = UDim2.fromOffset(184, 20),
+		Position = UDim2.fromOffset(147, 67),
+		Size = UDim2.fromOffset(244, 24),
 	})
 	ability = Look.button(ticket, "slot", {
 		Name = "Ability",
-		Position = UDim2.fromOffset(134, 87),
-		Size = UDim2.fromOffset(186, 40),
+		Position = UDim2.fromOffset(145, 97),
+		Size = UDim2.fromOffset(240, 42),
 	}, function()
 		Bus.act("Ability")
 	end)
@@ -212,7 +212,7 @@ local function buildTicket()
 	kit = Look.frame(canvas, {
 		Name = "Kit",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 26, 1, -190),
+		Position = UDim2.new(0, 26, 1, -206),
 		Size = UDim2.fromOffset(330, 74),
 		Visible = false,
 	})
@@ -247,7 +247,7 @@ local function buildTicket()
 		local l = Look.text(b, t[1], Look.Size.Small, P.Cream, {
 			FontFace = Look.Bold,
 			Position = UDim2.new(0, -10, 1, 0),
-			Size = UDim2.new(1, 20, 0, 20),
+			Size = UDim2.new(1, 20, 0, 24),
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
 		Look.ink(l, P.Ink, 2)
@@ -275,8 +275,8 @@ local function bell(
 	Look.key(b, key, { Position = UDim2.fromOffset(52, 48) })
 	local l = Look.text(b, label, Look.Size.Small, P.Cream, {
 		FontFace = Look.Bold,
-		Position = UDim2.new(0, -10, 1, -1),
-		Size = UDim2.new(1, 20, 0, 20),
+		Position = UDim2.new(0, -14, 1, -2),
+		Size = UDim2.new(1, 28, 0, 26),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	Look.ink(l, P.Ink, 2)
@@ -300,10 +300,10 @@ local function buildBells()
 	bells = Look.frame(canvas, {
 		Name = "Bells",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -26, 1, -40),
-		Size = UDim2.fromOffset(470, 78),
+		Position = UDim2.new(1, -26, 1, -44),
+		Size = UDim2.fromOffset(500, 78),
 	})
-	local l = Look.list(bells, 16, true)
+	local l = Look.list(bells, 20, true)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	strike = bell("Strike", "lightning-bolt", "Strike", "F", 1, true, function()
 		Bus.act("Strike")
@@ -326,7 +326,7 @@ end
 ------------------------------------------------------------------ telegram slips
 local slips: Frame
 local live: { Frame } = {}
-local SLIP = 62
+local SLIP = 74
 local function settle()
 	for i, f in live do
 		Motion.spring(f, { Position = UDim2.new(1, 0, 0, (i - 1) * (SLIP + 8)) }, 5, 0.8)
@@ -364,31 +364,31 @@ function Hud.slip(text: string, icon: string, color: Color3, life: number?)
 	end
 	local f = Look.plate(slips, "slip", {
 		AnchorPoint = Vector2.new(1, 0),
-		Size = UDim2.fromOffset(318, SLIP),
+		Size = UDim2.fromOffset(372, SLIP),
 		Position = UDim2.new(1, 380, 0, #live * (SLIP + 8)),
 	})
 	f:SetAttribute("Text", text)
 	local badge = Look.picture(
 		f,
 		"seal",
-		{ Position = UDim2.fromOffset(10, 9), Size = UDim2.fromOffset(44, 44), ImageColor3 = Color3.new(1, 1, 1) }
+		{ Position = UDim2.fromOffset(11, 13), Size = UDim2.fromOffset(48, 48), ImageColor3 = Color3.new(1, 1, 1) }
 	)
 	if color ~= P.Red then
 		badge:Destroy()
-		local d = solid(f, color, { Position = UDim2.fromOffset(12, 11), Size = UDim2.fromOffset(40, 40) })
+		local d = solid(f, color, { Position = UDim2.fromOffset(13, 15), Size = UDim2.fromOffset(44, 44) })
 		Look.round(d)
 		Look.line(d, P.Ink, 2, 0.4)
 	end
 	Look.icon(
 		f,
 		icon,
-		24,
+		27,
 		P.Cream,
-		{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(32, 31), ZIndex = 3 }
+		{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(35, 37), ZIndex = 3 }
 	)
-	Look.text(f, text, 17, P.Ink, {
-		Position = UDim2.fromOffset(62, 5),
-		Size = UDim2.new(1, -74, 1, -10),
+	Look.text(f, text, 21, P.Ink, {
+		Position = UDim2.fromOffset(69, 6),
+		Size = UDim2.new(1, -82, 1, -12),
 		TextWrapped = true,
 		LineHeight = 0.95,
 		FontFace = Look.Bold,
@@ -411,26 +411,28 @@ local markerPart: Part
 local markerText: TextLabel
 local steam = { have = 0, need = Config.Pacing.DepartureShovels }
 
+-- what to do now: the biggest words on the glass after the station board
+local TAG_Y, TAG_W = 138, 420
 local function buildTag()
 	tag = Look.plate(
 		canvas,
 		"tag",
-		{ Name = "Objective", Position = UDim2.fromOffset(20, 76), Size = UDim2.fromOffset(326, 62) }
+		{ Name = "Objective", Position = UDim2.fromOffset(20, TAG_Y), Size = UDim2.fromOffset(TAG_W, 92) }
 	)
-	local hole = solid(tag, P.Ink, { Position = UDim2.fromOffset(12, 24), Size = UDim2.fromOffset(13, 13) })
+	local hole = solid(tag, P.Ink, { Position = UDim2.fromOffset(12, 38), Size = UDim2.fromOffset(15, 15) })
 	Look.round(hole)
 	Look.line(hole, P.Velvet, 3)
-	tagIcon = Look.icon(tag, "flame", 30, P.Velvet, { Position = UDim2.fromOffset(38, 16) })
-	tagText = Look.text(tag, "", 19, P.Ink, {
+	tagIcon = Look.icon(tag, "flame", 42, P.Velvet, { Position = UDim2.fromOffset(38, 25) })
+	tagText = Look.text(tag, "", 27, P.Ink, {
 		FontFace = Look.Bold,
-		Position = UDim2.fromOffset(78, 4),
-		Size = UDim2.new(1, -96, 1, -8),
+		Position = UDim2.fromOffset(92, 5),
+		Size = UDim2.new(1, -110, 1, -10),
 		TextWrapped = true,
 		LineHeight = 0.95,
 	})
 	pips = Look.frame(
 		tag,
-		{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(84, 24) }
+		{ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -18, 0.5, 0), Size = UDim2.fromOffset(92, 28) }
 	)
 	local l = Look.list(pips, 6, true)
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -469,10 +471,10 @@ local function buildTag()
 	Look.round(gem, 5)
 	Look.line(gem, P.Ink, 3)
 	Look.fade(gem, Color3.new(1, 1, 1), Color3.fromRGB(230, 150, 80), 45)
-	markerText = Look.text(marker, "", 18, P.Cream, {
+	markerText = Look.text(marker, "", 24, P.Cream, {
 		FontFace = Look.Bold,
-		Position = UDim2.fromOffset(0, 46),
-		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.fromOffset(-20, 44),
+		Size = UDim2.new(1, 40, 0, 28),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 	Look.ink(markerText, P.Ink, 2.5)
@@ -617,7 +619,7 @@ local function showGoal(s: any)
 	tagNow = key
 	Icons.set(tagIcon, g.icon)
 	tagText.Text = g.text
-	tagText.Size = UDim2.new(1, if g.pips then -190 else -96, 1, -8)
+	tagText.Size = UDim2.new(1, if g.pips then -210 else -110, 1, -10)
 	for _, c in pips:GetChildren() do
 		if c:IsA("Frame") then
 			c:Destroy()
@@ -628,7 +630,7 @@ local function showGoal(s: any)
 		local d = solid(
 			pips,
 			if on then P.Flame else Color3.fromRGB(150, 110, 70),
-			{ LayoutOrder = i, Size = UDim2.fromOffset(22, 22) }
+			{ LayoutOrder = i, Size = UDim2.fromOffset(25, 25) }
 		)
 		Look.round(d)
 		Look.line(d, P.Ink, 2)
@@ -637,8 +639,8 @@ local function showGoal(s: any)
 		end
 	end
 	if fresh and not Bus.title then
-		tag.Position = UDim2.fromOffset(-360, 76)
-		Motion.spring(tag, { Position = UDim2.fromOffset(20, 76) }, 3.4, 0.7)
+		tag.Position = UDim2.fromOffset(-TAG_W - 30, TAG_Y)
+		Motion.spring(tag, { Position = UDim2.fromOffset(20, TAG_Y) }, 3.4, 0.7)
 	end
 end
 
@@ -669,10 +671,10 @@ local function buildBanner()
 		Size = UDim2.new(1, -32, 0, 44),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
-	bannerSub = Look.text(banner, "", 19, P.BrassLight, {
+	bannerSub = Look.text(banner, "", 24, P.BrassLight, {
 		FontFace = Look.Bold,
-		Position = UDim2.fromOffset(16, 60),
-		Size = UDim2.new(1, -32, 0, 26),
+		Position = UDim2.fromOffset(16, 58),
+		Size = UDim2.new(1, -32, 0, 30),
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
 end
@@ -994,7 +996,7 @@ function Hud.shown(on: boolean, now: boolean?)
 	local low = if on then 0 else 260
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local a = if touch then UDim2.fromOffset(10, 170) else UDim2.new(0, 22, 1, -22 + low)
-	local b = if touch then UDim2.new(1, -20 + low * 2, 1, -128) else UDim2.new(1, -26, 1, -40 + low)
+	local b = if touch then UDim2.new(1, -20 + low * 2, 1, -128) else UDim2.new(1, -26, 1, -44 + low)
 	if now then
 		ticket.Position = a
 		bells.Position = b
@@ -1021,7 +1023,7 @@ function Hud.init()
 		Name = "Slips",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -18, 0, 74),
-		Size = UDim2.fromOffset(330, 230),
+		Size = UDim2.fromOffset(384, 260),
 	})
 	buildTag()
 	buildBanner()

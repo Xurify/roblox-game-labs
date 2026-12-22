@@ -9,6 +9,7 @@ local Look = require(script.Parent.Look)
 local Bus = require(script.Parent.Bus)
 local Hud = require(script.Parent.Hud)
 local Sheet = require(script.Parent.Sheet)
+local Notebook = require(script.Parent.Notebook)
 local P = Look.P
 
 local Casebook = {}
@@ -55,6 +56,8 @@ end
 Casebook.solid = solid
 
 local refresh: () -> ()
+local turn: (number) -> ()
+local tab = 1
 local function build(s: Sheet.Sheet)
 	local body = s.body
 	for i, x in { 24, 566 } do
@@ -66,25 +69,26 @@ local function build(s: Sheet.Sheet)
 		local g = Look.fade(fold, Color3.new(1, 1, 1), Color3.new(1, 1, 1), if i == 1 then 0 else 180)
 		g.Transparency = NumberSequence.new(1, 0.62)
 	end
+	local train = Look.frame(body, { Size = UDim2.fromScale(1, 1) })
 	Look.text(
-		body,
+		train,
 		"Passengers",
 		36,
 		P.Ink,
 		{ FontFace = Look.Display, Position = UDim2.fromOffset(56, 38), Size = UDim2.fromOffset(300, 44) }
 	)
 	Look.text(
-		body,
+		train,
 		"Evidence",
 		36,
 		P.Ink,
 		{ FontFace = Look.Display, Position = UDim2.fromOffset(610, 38), Size = UDim2.fromOffset(300, 44) }
 	)
-	solid(body, FADED, { Position = UDim2.fromOffset(56, 84), Size = UDim2.fromOffset(460, 2) })
-	solid(body, FADED, { Position = UDim2.fromOffset(610, 84), Size = UDim2.fromOffset(450, 2) })
-	evidence = Look.scroll(body, { Position = UDim2.fromOffset(600, 96), Size = UDim2.fromOffset(474, 424) })
+	solid(train, FADED, { Position = UDim2.fromOffset(56, 84), Size = UDim2.fromOffset(460, 2) })
+	solid(train, FADED, { Position = UDim2.fromOffset(610, 84), Size = UDim2.fromOffset(450, 2) })
+	evidence = Look.scroll(train, { Position = UDim2.fromOffset(600, 96), Size = UDim2.fromOffset(474, 424) })
 	Look.list(evidence, 10)
-	empty = Look.frame(body, { Position = UDim2.fromOffset(640, 190), Size = UDim2.fromOffset(390, 220) })
+	empty = Look.frame(train, { Position = UDim2.fromOffset(640, 190), Size = UDim2.fromOffset(390, 220) })
 	Look.icon(
 		empty,
 		"magnifying-glass",
@@ -111,14 +115,14 @@ local function build(s: Sheet.Sheet)
 		}
 	)
 	verdict = Look.text(
-		body,
+		train,
 		"",
 		19,
 		P.Ink,
 		{ FontFace = Look.Italic, Position = UDim2.fromOffset(612, 526), Size = UDim2.fromOffset(450, 30) }
 	)
 	accuse = Look.sign(
-		body,
+		train,
 		"signRed",
 		"Voice suspicion",
 		"megaphone",
@@ -133,7 +137,7 @@ local function build(s: Sheet.Sheet)
 		end
 	)
 	special = Look.sign(
-		body,
+		train,
 		"sign",
 		"Track",
 		"star",
@@ -146,6 +150,29 @@ local function build(s: Sheet.Sheet)
 			end
 		end
 	)
+	local regulars = Notebook.build(body)
+	-- two ribbons at the head of the book
+	local ribbons: { TextButton } = {}
+	function turn(to: number)
+		tab = to
+		train.Visible = to == 1
+		Notebook.show(to == 2)
+		for i, r in ribbons do
+			Motion.spring(r, { Position = UDim2.fromOffset(60 + (i - 1) * 224, if i == to then -44 else -30) }, 4, 0.7)
+		end
+	end
+	for i, t in { { "This train", "fingerprint", "signRed" }, { "The regulars", "three-people", "sign" } } do
+		ribbons[i] = Look.sign(body, t[3], t[1], t[2], P.Cream, {
+			Position = UDim2.fromOffset(60 + (i - 1) * 224, -30),
+			Size = UDim2.fromOffset(212, 60),
+			ZIndex = 0,
+		}, function()
+			Sfx.play("page")
+			turn(i)
+		end)
+	end
+	local _ = regulars
+	turn(1)
 	refresh()
 end
 
@@ -187,7 +214,7 @@ local function makeRows(parent: Instance, crew: { any })
 		Look.round(dot)
 		Look.line(dot, P.Ink, 1.5)
 		local note =
-			Look.text(b, "", 17, FADED, { Position = UDim2.fromOffset(114, 33), Size = UDim2.fromOffset(250, 22) })
+			Look.text(b, "", 19, FADED, { Position = UDim2.fromOffset(114, 33), Size = UDim2.fromOffset(250, 22) })
 		local stamp = Look.text(b, "", 20, RED, {
 			FontFace = Look.Bold,
 			Position = UDim2.fromOffset(330, 14),
@@ -234,7 +261,8 @@ function refresh()
 		local c = Bus.crew(r.id)
 		if c then
 			r.mark.Visible = picked == r.id
-			r.note.Text = `{c.coat} coat, {string.lower(c.tread or "")} boots, {c.role or "passenger"}`
+			r.note.Text = (Notebook.tonight(c))
+				or `{c.coat} coat, {string.lower(c.tread or "")} boots, {c.role or "passenger"}`
 			local n = Casebook.count(c)
 			r.stamp.Visible = c.status ~= "Active" or c.mutineer == true
 			r.stamp.Text = if c.mutineer then "MUTINEER" elseif c.status == "Brig" then "IN BRIG" else "FROZEN"
@@ -319,11 +347,16 @@ function Casebook.init()
 		refresh = function()
 			Casebook.seen = if Bus.snap then #Bus.snap.clues else 0
 			refresh()
+			-- waiting at the depot there is no case yet, so the book opens at the people
+			turn(if Bus.snap and Bus.snap.phase == "Depot" then 2 else 1)
 		end,
 	})
 end
 local last = -1
 function Casebook.snapshot(s: any)
+	if Bus.open == "Manifest" and tab == 2 then
+		Notebook.refresh()
+	end
 	if Bus.open == "Manifest" and #s.clues ~= last then
 		last = #s.clues
 		Casebook.seen = last

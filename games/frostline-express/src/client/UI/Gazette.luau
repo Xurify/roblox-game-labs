@@ -126,8 +126,8 @@ local function photograph(file: any, crew: { any })
 		end
 		local slot = Look.frame(photo, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new((i - 0.5) / n, 0, 0, -14),
-			Size = UDim2.fromOffset(190, 236),
+			Position = UDim2.new((i - 0.5) / n, 0, 0, 2),
+			Size = UDim2.new(1 / n, 0, 1, -2),
 		})
 		task.defer(function()
 			local v = if who and slot.Parent then Hud.portrait(slot, who, 2, if i == 1 then 18 else -18) else nil

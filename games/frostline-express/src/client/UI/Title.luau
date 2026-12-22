@@ -137,16 +137,29 @@ function Title.run(progress: () -> number, ready: () -> boolean, done: () -> ())
 		Size = UDim2.fromOffset(if small then 320 else 560, 40),
 		ZIndex = 3,
 	})
+	local ends: { Frame } = {}
+	for i = 0, 1 do
+		local stop = Look.frame(track, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(i, 0, 1, -2),
+			Size = UDim2.fromOffset(15, 15),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = if i == 0 then P.Amber else P.Cream,
+			ZIndex = 5,
+		})
+		Look.round(stop)
+		table.insert(ends, stop)
+	end
 	local rail = Look.frame(track, {
 		Position = UDim2.new(0, 0, 1, -4),
-		Size = UDim2.new(1, 0, 0, 3),
-		BackgroundTransparency = 0.7,
+		Size = UDim2.new(1, 0, 0, 4),
+		BackgroundTransparency = 0.45,
 		BackgroundColor3 = P.Cream,
 		ZIndex = 3,
 	})
 	local run = Look.frame(track, {
 		Position = UDim2.new(0, 0, 1, -4),
-		Size = UDim2.fromOffset(0, 3),
+		Size = UDim2.fromOffset(0, 4),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = P.Amber,
 		ZIndex = 4,
@@ -167,7 +180,7 @@ function Title.run(progress: () -> number, ready: () -> boolean, done: () -> ())
 	local along = 0
 	local live = RunService.RenderStepped:Connect(function(dt)
 		along += (progress() - along) * math.min(1, dt * 5)
-		run.Size = UDim2.new(along, 0, 0, 3)
+		run.Size = UDim2.new(along, 0, 0, 4)
 		if loco then
 			loco.Position = UDim2.new(along, 0, 1, -3 - math.abs(math.sin(os.clock() * 12)) * 1.5)
 		end
@@ -185,11 +198,14 @@ function Title.run(progress: () -> number, ready: () -> boolean, done: () -> ())
 	Motion.tween(cover, 0.9, { BackgroundTransparency = 1 })
 	Motion.tween(rail, 0.3, { BackgroundTransparency = 1 })
 	Motion.tween(run, 0.3, { BackgroundTransparency = 1 })
+	for _, stop in ends do
+		Motion.tween(stop, 0.3, { BackgroundTransparency = 1 })
+	end
 	if loco then
 		Motion.tween(
 			loco,
 			0.5,
-			{ Position = UDim2.new(1.6, 0, 1, -3), ImageTransparency = 1 },
+			{ Position = UDim2.new(1.12, 0, 1, -3), ImageTransparency = 1 },
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)

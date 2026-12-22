@@ -115,7 +115,7 @@ function pages.Merchant(f, p)
 			{ Position = UDim2.fromOffset(0, 12), Size = UDim2.fromOffset(100, 26), ZIndex = 4 }
 		)
 		Look.round(ribbon, 3)
-		Look.text(ribbon, g.rarity, 17, P.Cream, {
+		Look.text(ribbon, g.rarity, 19, P.Cream, {
 			FontFace = Look.Bold,
 			Size = UDim2.fromScale(1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -187,7 +187,7 @@ function pages.Merchant(f, p)
 			P.Cream,
 			{ FontFace = Look.Bold, Position = UDim2.fromOffset(22, 10), Size = UDim2.new(1, -44, 0, 26) }
 		)
-		Look.text(b, d.text, 17, P.CreamDark, { Position = UDim2.fromOffset(22, 34), Size = UDim2.new(1, -44, 0, 22) })
+		Look.text(b, d.text, 19, P.CreamDark, { Position = UDim2.fromOffset(22, 34), Size = UDim2.new(1, -44, 0, 22) })
 		Look.text(
 			b,
 			tostring(d.robux) .. " Robux",
@@ -316,7 +316,7 @@ local function shelf(f: Frame, p: any, h: number, pick: (any) -> ())
 			Look.line(a, P.BrassLight, 4)
 		end
 		Wares.show(Look.frame(a, { Size = UDim2.new(1, 0, 1, -22), ZIndex = 2 }), it)
-		Look.text(a, it.name, 17, P.Cream, {
+		Look.text(a, it.name, 19, P.Cream, {
 			FontFace = Look.Bold,
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 5, 1, -4),
@@ -658,7 +658,7 @@ function pages.Passport(f, p)
 			if r.unlocked then P.Ink else FADED,
 			{ FontFace = Look.Bold, Position = UDim2.fromOffset(536, y - 4), Size = UDim2.fromOffset(320, 26) }
 		)
-		Look.text(f, if r.unlocked then r.blurb else `Opens at rank {r.rank}`, 17, FADED, {
+		Look.text(f, if r.unlocked then r.blurb else `Opens at rank {r.rank}`, 19, FADED, {
 			Position = UDim2.fromOffset(536, y + 20),
 			Size = UDim2.fromOffset(316, 42),
 			TextWrapped = true,

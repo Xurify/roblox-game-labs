@@ -17,7 +17,7 @@ local F = Layout.FloorY
 local W = Layout.HalfWidth
 
 export type Lamp = {
-	arm: Model,
+	arm: Model?,
 	base: CFrame,
 	light: PointLight,
 	glass: BasePart,
@@ -183,6 +183,46 @@ local function lamp(car: number, x: number, z: number, height: number, bright: n
 	})
 end
 
+-- what may dissolve when the view presses up against it, so nothing on a wall ever fills the glass
+local thin: { BasePart } = {}
+
+local function sconce(car: number, x: number, side: number)
+	local base = if side > 0 then CF(x, F + 6.9, W - 0.3) else CF(x, F + 6.9, -W + 0.3) * ANG(0, math.pi, 0)
+	local bracket = place("sconceBrass", base)
+	local glass = place("sconceGlass", base)
+	if not bracket or not glass then
+		return
+	end
+	glass.Material = Enum.Material.Neon
+	table.insert(thin, bracket)
+	table.insert(thin, glass)
+	local holder = plain(V(0.2, 0.2, 0.2), base * CF(0, 0.7, -1.9), P.Amber, Enum.Material.SmoothPlastic, 1)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 188, 116)
+	light.Range = 12
+	light.Shadows = false
+	light.Parent = holder
+	Train.halo(glass, 3.4, P.Amber, 0.42)
+	table.insert(Train.lamps, {
+		arm = nil :: Model?,
+		base = base,
+		light = light,
+		glass = glass,
+		phase = #Train.lamps * 0.9,
+		car = car,
+		level = if car == 1 then 0.34 else 0.5,
+	})
+end
+
+-- pillars that carry a wall lamp: offsets from the middle of the car, far wall then near wall
+local SCONCES: { { { number } } } = {
+	{ { 6 }, { 0 } },
+	{ { 0 }, { -6, 0 } },
+	{ { 0 }, { -6, 0 } },
+	{ { 6 }, { -6, 0 } },
+	{ { -6, 0 }, { 0 } },
+}
+
 local function shine(name: string, cf: CFrame)
 	local p = place(name, cf)
 	if p then
@@ -278,6 +318,11 @@ local function carriage(i: number)
 	local top = F + 12.45
 	lamp(i, cx - 6, 0, top, if i == 1 then 0.12 else 0.36)
 	lamp(i, cx + 6, 0, top, if i == 1 then 0.2 else 0.36)
+	for side, list in SCONCES[i] do
+		for _, off in list do
+			sconce(i, cx + off, if side == 1 then -1 else 1)
+		end
+	end
 	-- the night leaning in through the glass
 	for _, s in { -1, 1 } do
 		local p = plain(V(15, 3.6, 0.1), CF(cx - 3, F + 5.8, s * (W - 0.4)), P.Cobalt, Enum.Material.SmoothPlastic, 1)
@@ -413,7 +458,10 @@ local function interiors()
 	place("balcony", CF(x5 + 12.3, F, 0))
 
 	for i = 1, 5 do
-		place("watchClock", CF(Layout.carX(i) + 6, F + 5.4, W - 0.5), 0.9)
+		local dial = place("watchClock", CF(Layout.carX(i) + 6, F + 5.4, W - 0.5), 0.9)
+		if dial then
+			table.insert(thin, dial)
+		end
 	end
 end
 
@@ -598,11 +646,20 @@ function Train.step(dt: number, speed: number)
 	local sway = 0.35 + math.clamp(speed / 60, 0, 1)
 	for _, l in Train.lamps do
 		local a = math.sin(clock * 1.9 + l.phase) * 0.045 * sway + math.sin(clock * 4.7 + l.phase * 2) * 0.012 * sway
-		l.arm:PivotTo(l.base * ANG(a, 0, a * 0.7))
+		if l.arm then
+			l.arm:PivotTo(l.base * ANG(a, 0, a * 0.7))
+		end
 		local target = l.level * (1 - Train.lightsOut)
 		local flick = 1 + 0.05 * math.sin(clock * 11 + l.phase * 5) + 0.03 * math.sin(clock * 23 + l.phase)
 		l.light.Brightness = target * flick
 		l.glass.Color = Color3.fromRGB(60, 44, 36):Lerp(Color3.fromRGB(190, 160, 150), 1 - Train.lightsOut)
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		local eye = cam.CFrame.Position
+		for _, p in thin do
+			p.LocalTransparencyModifier = math.clamp((4.6 - (p.Position - eye).Magnitude) / 1.8, 0, 0.92)
+		end
 	end
 	for _, w in Train.wheels do
 		w.part.CFrame = w.base * ANG(0, 0, (Train.roll / w.r) % (2 * math.pi))

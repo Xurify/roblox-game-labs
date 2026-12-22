@@ -20,7 +20,7 @@ Look.Text = font("RobotoCondensed", Enum.FontWeight.Medium)
 Look.Bold = font("RobotoCondensed", Enum.FontWeight.Bold)
 Look.Flap = font("Inconsolata", Enum.FontWeight.Bold)
 -- The type scale, in design pixels: title, heading, sub-heading, body, small caps.
-Look.Size = { Huge = 58, Title = 36, Head = 25, Body = 19, Small = 17 }
+Look.Size = { Huge = 58, Title = 36, Head = 27, Body = 21, Small = 20 }
 
 export type Props = { [string]: any }
 local function set(inst: any, props: Props?)

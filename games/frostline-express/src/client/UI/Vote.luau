@@ -9,6 +9,7 @@ local Hud = require(script.Parent.Hud)
 local Sheet = require(script.Parent.Sheet)
 local Flaps = require(script.Parent.Flaps)
 local Casebook = require(script.Parent.Casebook)
+local Notebook = require(script.Parent.Notebook)
 local P = Look.P
 
 local Vote = {}
@@ -123,7 +124,7 @@ local function deal()
 		local face = Casebook.solid(
 			b,
 			Casebook.coat(c):Lerp(P.Ink, 0.35),
-			{ Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 0, 144), ClipsDescendants = true }
+			{ Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 0, 126), ClipsDescendants = true }
 		)
 		Look.round(face, 3)
 		Look.fade(face, Color3.new(1, 1, 1), Color3.fromRGB(110, 110, 130))
@@ -133,15 +134,25 @@ local function deal()
 			c.name,
 			23,
 			P.Ink,
-			{ FontFace = Look.Display, Position = UDim2.fromOffset(16, 162), Size = UDim2.new(1, -32, 0, 30) }
+			{ FontFace = Look.Display, Position = UDim2.fromOffset(16, 143), Size = UDim2.new(1, -32, 0, 30) }
 		)
 		local note = Look.text(
 			b,
 			`{c.coat} coat, {string.lower(c.tread or "")} boots`,
-			17,
+			19,
 			Color3.fromRGB(110, 82, 62),
-			{ Position = UDim2.fromOffset(16, 192), Size = UDim2.new(1, -32, 0, 24) }
+			{ Position = UDim2.fromOffset(16, 172), Size = UDim2.new(1, -28, 0, 24) }
 		)
+		-- what your own notebook says about them tonight
+		local habit, times = Notebook.tonight(c)
+		if habit then
+			Look.icon(b, "eye", 24, if times > 1 then RED else P.Ink, { Position = UDim2.fromOffset(15, 200) })
+			Look.text(b, habit, 19, if times > 1 then RED else P.Ink, {
+				FontFace = Look.Bold,
+				Position = UDim2.fromOffset(44, 199),
+				Size = UDim2.new(1, -54, 0, 26),
+			})
+		end
 		local pin = Casebook.solid(b, P.Red, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, 0, 0, 5),
@@ -166,7 +177,7 @@ local function deal()
 		Look.line(stamp, RED, 3)
 		Look.round(stamp, 6)
 		local row2 =
-			Look.frame(b, { Position = UDim2.fromOffset(8, 128), Size = UDim2.fromOffset(222, 40), ZIndex = 6 })
+			Look.frame(b, { Position = UDim2.fromOffset(8, 108), Size = UDim2.fromOffset(222, 40), ZIndex = 6 })
 		local l = Look.list(row2, -12, true)
 		l.HorizontalAlignment = Enum.HorizontalAlignment.Right
 		cards[i] = { b = b, seals = row2, n = -1, stamp = stamp, note = note, id = c.id, tilt = tilt }

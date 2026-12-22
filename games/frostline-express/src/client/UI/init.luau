@@ -29,6 +29,7 @@ local P = Look.P
 
 local UI = {}
 UI.scenery = nil :: any
+UI.greet = nil :: any
 local baked = 0
 
 local function setPlaying(on: boolean)
@@ -62,6 +63,7 @@ function UI.start(scenery: any)
 				Hud.snapshot(Bus.snap)
 			end
 			Sounds.mood(1)
+			task.delay(1.6, UI.greet)
 		end)
 	end)
 	task.spawn(function()
@@ -153,8 +155,22 @@ function UI.phase(s: any, first: boolean)
 	end
 end
 
+-- Back after a while: the conductor says who is aboard and how many trains you have shared. Once, then it is gone.
+local greeted = 0
+local function greet()
+	local g = Bus.prof and Bus.prof.greeting
+	if g and g.n > greeted and not Bus.title then
+		greeted = g.n
+		Sfx.play("bell")
+		Hud.slip(g.line, "square-face-waving-hand", P.Lacquer, 8)
+	end
+end
+
+UI.greet = greet
+
 function UI.applyProfile(prof: any)
 	Bus.prof = prof
+	greet()
 	Hub.profile()
 	Hud.badge("Station", prof.loomIn ~= nil and prof.loomIn <= 0)
 end

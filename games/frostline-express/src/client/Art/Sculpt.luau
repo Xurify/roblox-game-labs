@@ -284,6 +284,36 @@ function jobs.lampBrass()
 	}, 14, nil, c)
 	return brass(b, "LampBrass")
 end
+-- Wall lamp: origin on the wall, arm reaching into the car along -Z.
+function jobs.sconceBrass()
+	local b = Mesh.new()
+	local c = P.Brass
+	b:box(V(0.5, 1.5, 0.14), 0.07, CF(0, 0, -0.05), c)
+	b:blob(V(0.2, 0.2, 0.16), 1, CF(0, 0.5, -0.16), P.BrassLight)
+	b:blob(V(0.2, 0.2, 0.16), 1, CF(0, -0.5, -0.16), P.BrassLight)
+	b:tube(Mesh.curve({ V(0, -0.1, -0.1), V(0, -0.62, -0.42), V(0, -0.62, -0.86), V(0, -0.12, -0.98) }, 6), 0.075, 8, c)
+	b:lathe({
+		Vector2.new(0, -0.2),
+		Vector2.new(0.24, -0.14),
+		Vector2.new(0.36, 0.06),
+		Vector2.new(0.3, 0.1),
+		Vector2.new(0, 0.06),
+	}, 18, CF(0, 0, -0.98), P.BrassLight)
+	return brass(b, "SconceBrass")
+end
+
+function jobs.sconceGlass()
+	local b = Mesh.new()
+	b:lathe({
+		Vector2.new(0.24, 0.08),
+		Vector2.new(0.43, 0.34),
+		Vector2.new(0.42, 0.62),
+		Vector2.new(0.32, 0.86),
+		Vector2.new(0.5, 1.12),
+	}, 22, CF(0, 0, -0.98), Color3.fromRGB(255, 214, 140))
+	return b:build({ smooth = 60, name = "SconceGlass" })
+end
+
 function jobs.lampGlass()
 	local b = Mesh.new()
 	b:lathe(

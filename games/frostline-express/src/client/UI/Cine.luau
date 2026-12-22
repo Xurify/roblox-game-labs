@@ -85,10 +85,15 @@ local function keep(cf: CFrame, focus: Vector3, dt: number): CFrame
 			reach = math.min(reach, math.max(0.12, (edge - from) / step))
 		end
 	end
+	-- indoors the view also keeps an arm's length off the side walls, so a clock or a door never fills it
+	local lane = if focus.Z < Layout.HalfWidth + 0.8 then Layout.HalfWidth - 2.7 else 1e4
+	local at = focus + d * math.min(reach, 1)
+	local eye =
+		Vector3.new(at.X, at.Y, if focus.Z < Layout.HalfWidth + 0.8 then math.clamp(at.Z, -lane, lane) else at.Z)
 	if reach >= 1 then
-		return cf
+		return cf.Rotation + eye
 	end
-	local out = cf.Rotation + focus + d * reach
+	local out = cf.Rotation + eye
 	-- backed against a side wall there is nothing to see: ease round to look along the carriage, unless they are looking
 	if
 		reach < 0.55
