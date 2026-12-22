@@ -250,9 +250,7 @@ function SessionSim.cycle(run: Run, zone: any)
 	p.hold = {}
 	run.earned += pay.gleam
 	beat(run, "reward")
-	if p.tutorial == 0 then
-		p.tutorial = 1
-	end
+	P.firstHaul(cfg, p)
 	if P.tryAwardChart(cfg, p, zone.id, run.now + run.t) then
 		table.insert(run.log, "chart")
 	end

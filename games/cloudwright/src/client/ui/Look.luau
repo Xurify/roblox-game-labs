@@ -354,7 +354,8 @@ local KEY_ICON: { [string]: string } = { Space = "key-space", Shift = "key-shift
 function Look.key(parent: Instance?, key: string, size: number?, pos: UDim2?, anchor: Vector2?): ImageLabel
 	local s = size or 34
 	local icon = KEY_ICON[key]
-	local cap = Look.panel(parent, "key", if icon then s * 1.35 else s, s, pos, anchor)
+	local wide = #key > 1 and not icon and key:byte() < 128
+	local cap = Look.panel(parent, "key", if icon or wide then s * 1.35 else s, s, pos, anchor)
 	cap.Name = "Key" .. key
 	if icon then
 		local i = Icons.make(cap, icon, math.floor(s * 0.78), Art.Ink)

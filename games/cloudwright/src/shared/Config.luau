@@ -459,6 +459,8 @@ local Config = {
 
 	Economy = {
 		XpPerGleam = 1.0,
+		-- A first haul tops the purse up to this, the price of the cheapest upgrade.
+		FirstHaul = { topUp = { gleam = 190, brass = 8 }, line = "The harbour adds a little for your first haul" },
 		RankBaseXp = 97,
 		RankGrowth = 1.42,
 		RankSoftCap = 18, -- past this rank the curve turns linear so late ranks keep coming

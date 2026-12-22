@@ -23,7 +23,9 @@ local Prompts = require(script.Parent.ui.Prompts)
 local Shipyard = require(script.Parent.ui.Shipyard)
 local Table = require(script.Parent.ui.Table)
 
-local Hud = {}
+local Hud = {
+	onPresent = function() end,
+}
 
 local latest: { [string]: any } = {}
 local onStage = false -- the title is over and the captain has the ship
@@ -153,6 +155,7 @@ function Hud.present()
 	Prompts.show(true)
 	Notes.resume()
 	Input.showTouch(true)
+	Hud.onPresent()
 end
 
 function Hud.presented(): boolean
@@ -175,6 +178,9 @@ function Hud.start()
 		Hud.toggleTab("hangar")
 	end
 	Fx.onStow = stowed
+	Fx.onCharted = function(payload: any)
+		Notes.place(tostring(payload.name or ""), tonumber(payload.gleam) or 0)
+	end
 	Fx.onBank = banked
 end
 

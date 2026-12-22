@@ -362,6 +362,23 @@ function Progression.nextGoal(cfg: any, p: Profile, economy: any): Goal
 	return { label = label, progress = math.clamp(into / need, 0, 1), rank = rank, kind = "rank" }
 end
 
+-- The first haul ashore earns enough, whatever it was worth, to fit a first part straight away.
+function Progression.firstHaul(cfg: any, p: Profile): string?
+	if p.tutorial > 0 then
+		return nil
+	end
+	p.tutorial = 1
+	local gift = cfg.Economy.FirstHaul
+	local gave = false
+	for k, v in gift.topUp do
+		if (p.wallet[k] or 0) < v then
+			p.wallet[k] = v
+			gave = true
+		end
+	end
+	return if gave then gift.line else nil
+end
+
 -- Tester stage presets: jump straight to any progression stage.
 Progression.Stages = { "fresh", "rookie", "gale", "abyss", "veteran" }
 

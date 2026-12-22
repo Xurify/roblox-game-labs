@@ -26,6 +26,7 @@ type Tag = {
 	frame: Frame,
 	cloth: ImageLabel,
 	key: ImageLabel,
+	pad: string,
 	label: TextLabel,
 	on: boolean,
 	at: Vector3?,
@@ -39,7 +40,7 @@ local shown = false
 local reticle: Frame
 local reticleArms: { Frame } = {}
 
-local function tag(name: string, key: string, text: string, kind: Look.Kind): Tag
+local function tag(name: string, key: string, pad: string, text: string, kind: Look.Kind): Tag
 	local w = 74 + #text * 11
 	local f = Look.box(gui, w, 48, nil, Vector2.new(0.5, 1))
 	f.Name = "Prompt" .. name
@@ -50,7 +51,8 @@ local function tag(name: string, key: string, text: string, kind: Look.Kind): Ta
 	local label = Look.title(f, text, 25, if kind == "sail" then Art.Ink else Art.Cream)
 	Look.at(label, 52, 5, w - 60, 37)
 	label.ZIndex = 3
-	local t: Tag = { name = name, frame = f, cloth = cloth, key = cap, label = label, on = false, at = nil, pos = nil }
+	local t: Tag =
+		{ name = name, frame = f, cloth = cloth, key = cap, pad = pad, label = label, on = false, at = nil, pos = nil }
 	tags[name] = t
 	return t
 end
@@ -171,11 +173,29 @@ end
 function Prompts.start()
 	gui = Screen.layer("CloudwrightPrompts", 5)
 	buildReticle()
-	tag("Grapple", "F", "Grapple", "teal")
-	tag("Swing", "G", "Swing to the strongbox", "red")
-	tag("Bell", "B", "Ring the bell", "red")
-	tag("Helm", "E", "Take the helm", "teal")
-	tag("Patch", "P", "Patch the hull", "red")
+	tag("Grapple", "F", "X", "Grapple", "teal")
+	tag("Swing", "G", "R1", "Swing to the strongbox", "red")
+	tag("Bell", "B", "▲", "Ring the bell", "red")
+	tag("Helm", "E", "Y", "Take the helm", "teal")
+	tag("Patch", "P", "◀", "Patch the hull", "red")
+	local onPad = false
+	local function recap()
+		local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		if pad == onPad then
+			return
+		end
+		onPad = pad
+		for _, t in tags do
+			local label = t.key:FindFirstChildWhichIsA("TextLabel")
+			if label then
+				local old = label.Text
+				label.Text = t.pad
+				t.pad = old
+			end
+		end
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(recap)
+	recap()
 	RunService.PreRender:Connect(function(dt)
 		local touch = UserInputService.TouchEnabled
 		for _, t in tags do

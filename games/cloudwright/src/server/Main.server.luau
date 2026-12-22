@@ -735,8 +735,9 @@ Net.on("bank", function(player: Player)
 	Wallet.add(profile.wallet, payout.materials)
 	profile.xp += payout.xp
 	profile.stats.banks += 1
-	if profile.tutorial < 1 then
-		profile.tutorial = 1
+	local gift = Progression.firstHaul(Config, profile)
+	if gift then
+		Net.announce(gift, Color3.fromRGB(255, 226, 150), player)
 	end
 
 	-- Co-play crew share for other real players standing on deck

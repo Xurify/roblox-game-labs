@@ -28,6 +28,7 @@ local Fx = {
 	-- payload: your cargo was just sold at a dock.
 	onBank = function(_payload: any) end,
 	onBreach = function(_payload: any) end,
+	onCharted = function(_payload: any) end,
 	onSwing = function(_payload: any) end,
 	onLeap = function(_payload: any) end,
 	onHurt = function() end,
@@ -468,6 +469,8 @@ function Fx.start()
 			Fx.burst(pos, { color = C(150, 236, 240), n = 18, size = 2, speed = 34, life = 0.7, light = 0.7 })
 		elseif kind == "bank" and pos then
 			bank(payload)
+		elseif kind == "charted" then
+			Fx.onCharted(payload)
 		elseif kind == "breach" then
 			Fx.onBreach(payload)
 		elseif kind == "swing" then

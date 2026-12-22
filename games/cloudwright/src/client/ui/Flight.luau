@@ -118,9 +118,9 @@ local function pin(id: string, icon: string, color: Color3): any
 		i.AnchorPoint = Vector2.new(0.5, 0)
 		i.Position = UDim2.fromOffset(0, 3)
 		Look.rim(i, Art.Cream, 2.5)
-		local l = Look.text(f, "", 15, Art.Ink, true)
+		local l = Look.text(f, "", 20, Art.Ink, true)
 		l.AnchorPoint = Vector2.new(0.5, 0)
-		Look.at(l, 0, 28, 80, 18)
+		Look.at(l, 0, 27, 80, 22)
 		Look.centre(l)
 		Look.rim(l, Art.Cream, 2.5)
 		p = { frame = f, icon = i, label = l, near = 0 }
@@ -200,6 +200,24 @@ local function stepCompass(eye: CFrame, at: Vector3)
 	for id, p in pins do
 		if not seen[id] then
 			p.frame.Visible = false
+		end
+	end
+	-- Pins that would sit on each other slide apart, nearest thing to the needle first.
+	local row: { Frame } = {}
+	for _, p in pins do
+		if p.frame.Visible then
+			table.insert(row, p.frame)
+		end
+	end
+	table.sort(row, function(a: Frame, b: Frame)
+		return a.Position.X.Offset < b.Position.X.Offset
+	end)
+	for i = 2, #row do
+		local prev, cur = row[i - 1].Position.X.Offset, row[i].Position.X.Offset
+		local push = (52 - (cur - prev)) / 2
+		if push > 0 then
+			row[i - 1].Position = UDim2.fromOffset(prev - push, 0)
+			row[i].Position = UDim2.fromOffset(cur + push, 0)
 		end
 	end
 	-- A letter steps aside when a pin sits on it.
@@ -321,10 +339,10 @@ local function dial(
 		face.ImageContent = art
 	end
 	face.Parent = f
-	local title = Look.title(f, name, 18, Art.InkSoft)
-	title.Size = UDim2.fromOffset(70, 20)
+	local title = Look.title(f, name, 21, Art.InkSoft)
+	title.Size = UDim2.fromOffset(80, 24)
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
-	title.Position = UDim2.fromScale(0.5, 0.86)
+	title.Position = UDim2.fromScale(0.5, 0.3)
 	title.ZIndex = 2
 	Look.centre(title)
 	local needle = Instance.new("ImageLabel")
@@ -339,10 +357,10 @@ local function dial(
 	end
 	needle.Rotation = -SWEEP
 	needle.Parent = f
-	local value = Look.text(f, "0", math.floor(size * 0.22), Art.Ink, true)
-	value.Size = UDim2.fromOffset(80, 34)
+	local value = Look.text(f, "0", math.floor(size * 0.26), Art.Ink, true)
+	value.Size = UDim2.fromOffset(90, 40)
 	value.AnchorPoint = Vector2.new(0.5, 0.5)
-	value.Position = UDim2.fromScale(0.5, 0.7)
+	value.Position = UDim2.fromScale(0.5, 0.74)
 	value.ZIndex = 4
 	Look.centre(value)
 	dials[id] = { frame = f, needle = needle, value = value, angle = 0, vel = 0, goal = 0, max = max }
@@ -469,16 +487,16 @@ end
 local function buildHold()
 	holdFrame =
 		cluster("Hold", HOLD_W, 186, UDim2.new(1, -22, 1, -14), Vector2.new(1, 1), UDim2.fromOffset(60, 240), 0.56)
-	holdTag = Look.panel(holdFrame, "sail", 212, 46, UDim2.fromOffset(HOLD_W / 2, 0), Vector2.new(0.5, 0))
+	holdTag = Look.panel(holdFrame, "sail", 236, 52, UDim2.fromOffset(HOLD_W / 2, 0), Vector2.new(0.5, 0))
 	holdTag.ZIndex = 3
 	local coin = Look.coin(holdTag, 30, UDim2.new(0, 20, 0.5, 0), Vector2.new(0, 0.5))
 	coin.ZIndex = 2
-	holdValue = Look.text(holdTag, "0", 34, Art.Ink, true)
-	Look.at(holdValue, 58, 8, 90, 46)
-	holdCount = Look.text(holdTag, "0/8", 19, Art.InkSoft, true)
+	holdValue = Look.text(holdTag, "0", 40, Art.Ink, true)
+	Look.at(holdValue, 60, 5, 110, 42)
+	holdCount = Look.text(holdTag, "0/8", 24, Art.InkSoft, true)
 	holdCount.AnchorPoint = Vector2.new(1, 0)
-	holdCount.Position = UDim2.new(1, -22, 0, 8)
-	holdCount.Size = UDim2.fromOffset(70, 46)
+	holdCount.Position = UDim2.new(1, -20, 0, 5)
+	holdCount.Size = UDim2.fromOffset(70, 42)
 	Look.right(holdCount)
 	holdArt = Instance.new("ImageLabel")
 	holdArt.BackgroundTransparency = 1
@@ -492,6 +510,8 @@ local function buildHold()
 	holdArt.Parent = holdFrame
 	holdCells = Look.box(holdFrame, HOLD_W, HOLD_H, UDim2.fromOffset(0, 56))
 	holdCells.ZIndex = 2
+	-- Paint the crate now: the first one yields, and a yield halfway through drawCrates leaves a stray.
+	Look.crate(nil, 10, Art.Cream):Destroy()
 end
 
 local function drawCrates(fresh: boolean?)
@@ -610,8 +630,8 @@ local function buildPurse()
 	rankLabel = Look.text(rankSeal, "1", 27, Art.Cream, true)
 	rankLabel.Size = UDim2.fromScale(1, 0.97)
 	Look.centre(rankLabel)
-	goalLabel = Look.text(f, "", 18, Art.InkSoft, true)
-	Look.at(goalLabel, 16, 53, 240, 20)
+	goalLabel = Look.text(f, "", 20, Art.InkSoft, true)
+	Look.at(goalLabel, 16, 51, 240, 23)
 	goalLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	goalLabel.ZIndex = 3
 	local bar, set = Look.bar(f, 240, 17, Art.Brass, UDim2.fromOffset(15, 75))

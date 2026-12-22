@@ -17,6 +17,7 @@ local middle: Frame
 
 type Pennant = { frame: Frame, text: string, born: number, gone: boolean }
 local pennants: { Pennant } = {}
+local card: Frame? = nil
 local queue: { { text: string, color: Color3? } } = {}
 local GAP = 46
 
@@ -41,6 +42,9 @@ local function drop(p: Pennant)
 		p.frame:Destroy()
 	end)
 	layout()
+	if card then
+		return
+	end
 	local nextUp = table.remove(queue, 1)
 	if nextUp then
 		Notes.say(nextUp.text, nextUp.color)
@@ -58,7 +62,7 @@ function Notes.say(text: string, color: Color3?)
 			return
 		end
 	end
-	if #pennants >= 2 or Notes.quiet then
+	if #pennants >= 2 or Notes.quiet or card then
 		if #queue < 3 then
 			table.insert(queue, { text = text, color = color })
 		end
@@ -125,11 +129,12 @@ function Notes.fly(make: (Instance) -> GuiObject, from: Vector2, to: Vector2, ti
 	end)
 end
 
-local card: Frame? = nil
-
 local function clearCard(quick: boolean?)
 	local old = card
 	card = nil
+	if not quick and not Notes.quiet then
+		Notes.resume()
+	end
 	if old then
 		Motion.tween(old, 0.16, { Position = old.Position - UDim2.fromOffset(0, 40) })
 		Motion.tween(Motion.scaleOf(old), if quick then 0.08 else 0.16, { Scale = 0.05 })
@@ -139,12 +144,23 @@ local function clearCard(quick: boolean?)
 	end
 end
 
+-- A card has the sky to itself: pennants step aside, and one that only just arrived comes back after.
+local function raise(f: Frame)
+	card = f
+	for _, p in table.clone(pennants) do
+		if os.clock() - p.born < 1.2 then
+			table.insert(queue, 1, { text = p.text })
+		end
+		drop(p)
+	end
+end
+
 -- The harbour receipt.
 function Notes.banked(place: string, gleam: number, crates: number)
 	clearCard(true)
 	local f = Look.box(middle, 400, 150, UDim2.fromOffset(0, 0), Vector2.new(0.5, 0.5))
 	f.Name = "Receipt"
-	card = f
+	raise(f)
 	Look.panel(f, "parch", 400, 150)
 	local title = Look.title(f, place, 34, Art.Ink)
 	Look.at(title, 0, 16, 400, 42)
@@ -177,7 +193,7 @@ function Notes.ranked(rank: number, unlocks: { string })
 	clearCard(true)
 	local f = Look.box(middle, 460, 190, UDim2.fromOffset(0, 10), Vector2.new(0.5, 0.5))
 	f.Name = "RankCard"
-	card = f
+	raise(f)
 	Look.panel(f, "teal", 460, 130, UDim2.fromOffset(0, 60))
 	local seal = Look.panel(f, "red", 104, 104, UDim2.fromOffset(230, 50), Vector2.new(0.5, 0.5))
 	seal.ZIndex = 4
@@ -213,7 +229,7 @@ function Notes.rare(name: string, what: string, mult: number, color: Color3)
 	clearCard(true)
 	local f = Look.box(middle, 420, 96, UDim2.fromOffset(0, -30), Vector2.new(0.5, 0.5))
 	f.Name = "RareCard"
-	card = f
+	raise(f)
 	Look.panel(f, "sail", 420, 88)
 	local crate = Look.crate(f, 64, color)
 	crate.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -280,6 +296,47 @@ function Notes.guide(text: string?, key: string?, icon: string?)
 	guide = f
 	Motion.scaleOf(f).Scale = 0.3
 	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4.5, 0.55)
+end
+
+-- A place inked on the chart for the first time: its name in ink over the sky, then gone.
+local placeCard: Frame? = nil
+function Notes.place(name: string, gleam: number)
+	if placeCard then
+		placeCard:Destroy()
+	end
+	local f = Look.box(gui, 700, 120, UDim2.fromScale(0.5, 0.27), Vector2.new(0.5, 0.5))
+	f.Name = "Place"
+	placeCard = f
+	local s = Screen.autoScale(f, 0.62)
+	local over = Look.text(f, "Inked on your chart", 22, Art.Cream, true)
+	Look.at(over, 0, 0, 700, 26)
+	Look.centre(over)
+	local big = Look.title(f, name, 66, Art.Cream)
+	Look.at(big, 0, 22, 700, 72)
+	Look.centre(big)
+	Look.rim(over, Art.Ink, 2.5)
+	Look.rim(big, Art.Ink, 4)
+	local pay = Look.box(f, 110, 30, UDim2.fromOffset(350, 94), Vector2.new(0.5, 0))
+	Look.coin(pay, 28, UDim2.fromOffset(10, 1))
+	local sum = Look.text(pay, "+" .. gleam, 26, Art.Brass, true)
+	Look.at(sum, 44, 0, 70, 30)
+	Look.rim(sum, Art.Ink, 2.5)
+	pay.Visible = gleam > 0
+	Sfx.play("page", { vol = 0.7 })
+	Sfx.play("reward", { vol = 0.4 })
+	local full = s.Scale
+	s.Scale = full * 0.7
+	Motion.spring(s, { Scale = full }, 3, 0.6)
+	task.delay(3, function()
+		if placeCard ~= f then
+			return
+		end
+		placeCard = nil
+		Motion.tween(s, 0.25, { Scale = full * 0.05 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		task.delay(0.27, function()
+			f:Destroy()
+		end)
+	end)
 end
 
 -- Let held notes through again, one after the other.

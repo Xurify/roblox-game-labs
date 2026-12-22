@@ -27,6 +27,8 @@ local Prompts = require(script.Parent.ui.Prompts)
 
 local Swing = {
 	active = false,
+	-- The captain has just leapt.
+	onRide = function() end,
 }
 
 local V = Vector3.new
@@ -309,6 +311,7 @@ local function ride(box: Box)
 		return
 	end
 	Swing.active = true
+	Swing.onRide()
 	Prompts.busy = true
 	Input.swinging = true
 	pressed, answered, elapsed = false, false, 0
