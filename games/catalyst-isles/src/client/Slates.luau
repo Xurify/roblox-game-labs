@@ -218,7 +218,7 @@ local function showKo()
 		end
 		word(how, 28, Theme.Ink)
 	end
-	local l = text(plate, "", Theme.S, 40, if how then 164 else 110, 580, {
+	local l = text(plate, "", 28, 40, if how then 164 else 110, 580, {
 		font = Theme.Bold,
 		color = Theme.GoldInk,
 		align = CENTER,
@@ -281,7 +281,8 @@ function Slates.result(p: { [string]: any })
 		{ font = Theme.Display, align = CENTER, color = if won then Theme.GoldInk else Theme.Cobalt }
 	)
 	if ranked then
-		text(plate, `{tonumber(p.mine) or 0} to {tonumber(p.theirs) or 0}`, 44, 0, 126, 640, wide)
+		local rival = if type(p.rival) == "string" then ` against {p.rival}` else ""
+		text(plate, `{tonumber(p.mine) or 0} to {tonumber(p.theirs) or 0}{rival}`, 40, 0, 128, 640, wide)
 		local was, now = tonumber(p.ratingWas) or 0, tonumber(p.rating) or 0
 		local change = now - was
 		local r = text(plate, tostring(was), 60, 120, 196, 220, {
@@ -298,7 +299,12 @@ function Slates.result(p: { [string]: any })
 			font = Theme.Bold,
 			color = if change >= 0 then Theme.Good else Theme.Bad,
 		})
-		text(plate, "rating", 24, 0, 262, 640, { font = Theme.Bold, color = Theme.Soft, align = CENTER })
+		local best = tonumber(p.chain) or 0
+		text(plate, if best >= 2 then `rating   |   longest chain x{best}` else "rating", 24, 0, 262, 640, {
+			font = Theme.Bold,
+			color = Theme.Soft,
+			align = CENTER,
+		})
 	else
 		local name = tostring(p.name or "The boss")
 		text(plate, if won then `{name} is shattered` else name, 38, 0, 130, 640, wide)

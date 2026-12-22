@@ -791,15 +791,18 @@ local function finishRanked(m: Match, winner: number, now: number)
 			local myRating = m.ratingOf[player] or p.rating
 			-- Opponent rating: humans use theirs, bots mirror the player's rating.
 			local oppSum, oppN = 0, 0
+			local rival: string? = nil
 			for _, other in m.humans do
 				local oc = Combat.byPlayer[other]
 				if oc and oc.team ~= c.team then
 					oppSum += m.ratingOf[other] or myRating
+					rival = oc.name
 					oppN += 1
 				end
 			end
 			for _, b in m.bots do
 				if b.team ~= c.team then
+					rival = b.name
 					oppSum += myRating
 					oppN += 1
 				end
@@ -828,6 +831,7 @@ local function finishRanked(m: Match, winner: number, now: number)
 				mine = m.score[mine],
 				theirs = m.score[3 - mine],
 				size = m.size,
+				rival = if m.size == 1 then rival else nil,
 				ratingWas = math.floor(myRating),
 				rating = math.floor(p.rating),
 				chain = c.runChain,
