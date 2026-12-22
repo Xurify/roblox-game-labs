@@ -262,9 +262,17 @@ Audio.start()
 RequestRemote:FireServer("sync", {})
 print(`[{Config.Title}] client ready {Config.Build}`)
 Title.open(parts[1] >= 0.88)
+-- The first lesson is on the goal plate before the HUD slides in.
+for _, n in notes do
+	if n.kind == "hint" then
+		HUD.notify(n)
+	end
+end
 HUD.arrive()
 task.wait(0.8)
 for _, n in notes do
-	HUD.notify(n)
-	task.wait(0.4)
+	if n.kind ~= "hint" then
+		HUD.notify(n)
+		task.wait(0.4)
+	end
 end

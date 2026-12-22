@@ -7,7 +7,7 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 ## Core Loop
 1. **Burn the green urn.** You land facing it. It sets off its neighbours and the first rivals with it.
 2. **Chain reactions.** Six elements (`Fire`, `Frost`, `Storm`, `Toxic`, `Wind`, `Stone`) react with auras on rivals and with the ground (`Water`, `Oil`, `Grass`, `Ice`, `Burning`, `Mud`, `Miasma`). Every link rings one note higher.
-3. **Bank.** Take your shards to a shrine. A porcelain slate shows your longest chain, your best and the next mark. Only unbanked shards are ever at risk.
+3. **Bank.** Take your shards to a shrine. A porcelain slate shows your longest chain, your best and the next mark, and its button leads on to One Spark. Only unbanked shards are ever at risk.
 4. **One Spark.** A courtyard of urns, new each UTC day and the same for everyone. One throw: how many break? Three counted tries, then practice. The board is small enough that the game knows how every opening would have gone.
 5. **Raids and ranked duels.** Bots fill empty places. Boss armor breaks through reactions; raw damage does 10%.
 

@@ -59,6 +59,21 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
 - Sea arches were tried twice and read as boulders. They are gone.
 - Notes that arrive while a menu is open sit in its header, never on its tabs.
 
+## Decisions from the last polish round
+- **Title:** the letters stand clear of the orrery, and the first goal waits until the last tile is gone.
+- **Plates:** full plate only for the rival you aim at or hit last; the rest get a thin bar, and plates push apart.
+- **Ground:** inlay strips, rings and star rays are laid from small cut tiles (`Scenery.inlay`). No big flat triangles. Puddles are bright turquoise.
+- **Figures:** the display serif draws 1 like a capital I, so `Theme.figures` swaps any display label with a digit to the bold sans. `Theme.measure` follows the same rule.
+- **Ceremonies:** a chip while you fight, the big card after 3 s without damage, one at a time, never inside a duel or raid.
+- **Bank card:** one gold button, "One Spark" while tries are left, else "Sail on" (E, or D-pad up). A smaller bank a moment later does not replace the card.
+- **Newcomer shelter** counts only in the town (`mode == "battle"`). It used to make duel rivals ignore new players.
+- **Again** after a solo duel goes straight to the next arena (`Modes.request`, `queue_ranked` on a finished match). With another person in the match it goes through the queue.
+- **Roblox chat** lies invisible over the top left and eats mouse clicks. `Screen.chat(false)` while a menu or One Spark is open, on again (and folded) after.
+- **Phone menus:** the page shrinks to the slab through `bodyScale`, a UIScale inside `page`. Redraw must never destroy it. The tabs start below Roblox's round buttons.
+- **Hourly boss** waits while everyone in the town is still in the first lesson (`bossWelcome`).
+- **Touch dock** sits 50 px up so Roblox's jump button stays free.
+- **Load:** ground covers and debris chips are parked and reused; at most about 44 flame tongues and 48 chips live at once.
+
 ## Status / next
 Playable and checked by drivers on the hidden rig; see REPORT.md for measured numbers. Not checked yet, or weak:
 1. Hearing the mix. The rig counts sounds, it cannot judge them.

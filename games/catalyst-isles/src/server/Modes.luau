@@ -1102,13 +1102,24 @@ local function endWeather(defeated: boolean, _now: number)
 	end)
 end
 
+-- The hourly boss never lands on a first lesson: it waits until someone out there has finished theirs.
+local function bossWelcome(): boolean
+	for _, c in humansInBattle() do
+		local player = c.player
+		if player and not Bots.sheltered[player] and not rookieWanted(player) then
+			return true
+		end
+	end
+	return false
+end
+
 local function weatherTick(now: number)
 	local wnow = Clock.now()
 	local w = Modes.weather
 	if not w then
 		local _, slot, endsIn = Schedule.weatherBoss(Config.WeatherBosses, Config.WeatherBoss.PeriodSeconds, wnow)
 		local elapsed = Config.WeatherBoss.PeriodSeconds - endsIn
-		if elapsed < Config.WeatherBoss.Minutes * 60 and not Modes.weatherDone[slot] and #humansInBattle() > 0 then
+		if elapsed < Config.WeatherBoss.Minutes * 60 and not Modes.weatherDone[slot] and bossWelcome() then
 			Modes.startWeather(nil, now)
 		end
 		return

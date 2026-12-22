@@ -4,15 +4,15 @@
 - **File:** `C:\Users\Stream\Projects\_Roblox\catalyst-isles\build\catalyst-isles.rbxl`
 - **Solo:** double-click it, wait for Studio, press **Play (F5)**. Output prints `[Catalyst Isles] server ready 0.4.0` and `[Catalyst Isles] client ready 0.4.0`.
 - **Multiplayer:** Test > Clients and Servers, 2 to 4 players, Start.
-- **Phone:** Test > Device, pick a phone.
+- **Phone:** Test > Device, pick a phone in landscape. Click once in the view so Studio switches to touch; the flasks then move under the right thumb.
 
 ## 2. A 60-second test
 1. **Press Play.** Blue tiles cover the screen and the title is laid tile by tile. Then the camera settles behind your mage, facing a green urn under a gold beam.
 2. **Left click** (or tap the fire flask) at the green urn. *Dragonfire*: the urns go up together, two rivals fly off, bells climb with each link of the chain.
 3. **Right click, then left click** near a rival: freeze, then melt.
-4. **Walk to a shrine** when the goal says "Bank your shards". A porcelain slate shows shards banked, longest chain, your best and the next mark.
+4. **Walk to a shrine** when the goal says "Bank your shards". A porcelain slate shows shards banked, longest chain, your best and the next mark. Its gold button (**E**) takes you to **One Spark**.
 5. **F2 > One Spark > Open the court.** Pick a flask and an urn: one throw. The slate says how many of 12 broke, how many of the 24 openings you beat, and the best possible today. **Throw again** is one press.
-6. **F2 > Events > Duel 1v1.** Fight a mage. The result card shows won, lost or drawn, the rating change and **Again**.
+6. **F2 > Events > Duel 1v1.** Fight a mage. The rival lands its first hit within about 5 to 8 s, even on a new player. The result card names the rival and shows the score, the rating change and your longest chain. **Again** goes straight to the next arena.
 
 ## 3. Retention hooks and how to trigger them
 Open the Tester Panel with **F2** or the small tab on the right edge (Studio only).
@@ -57,13 +57,15 @@ Measured by drivers on a hidden Studio at 1600 x 900, with other work on the mac
 | One Spark: again, and aiming | 0.43 s |
 | One Spark: number on the slate = number from the server | 5 = 5, 2 = 2, 1 = 1 |
 | Ranked: won 5 to 4, rating 1000 to 1016 | the card matches the server |
-| Ranked: Again to a new fight | 4.57 s and 4.51 s |
+| Duel as a newcomer: first hit from the rival | 5.0 and 8.3 s; standing still for 14 s left 43 and 46 of 100 health |
 | Loading on a starved machine (eight Studios at once) | 34 s to control; the curtain never waits longer than 28 s for scenery |
 | Storm Leviathan, mutation, ranked start in one run | no script errors, 3,568 parts, 25 per second under that load |
 | Frames | 57 to 61 per second when the machine is free, 5 to 32 when several Studios run at once |
 
 ## 5. Sound
 Every action has a voice of glazed ceramic, built from Roblox's own sounds. Each element has its own body. Each link of a chain climbs the scale and the end is a chord. One Spark goes quiet before the throw. Sea and wind loops run under it. The rig counts which sounds play but cannot hear them, so the mix needs human ears.
+
+Original recordings wait in `assets/audio/sounds.ogg` and `assets/audio/music.ogg`. Until you upload them the game plays its built-in versions. To switch: upload both at create.roblox.com > Creations > Audio, then put the two numbers in `id` and `musicId` in `src/client/Kit/SoundSheet.luau`.
 
 ## 6. Self-score
 - **First-minute clarity: 8.** One goal, one urn, one beam; a driver had its first knockouts at about 20 s.
