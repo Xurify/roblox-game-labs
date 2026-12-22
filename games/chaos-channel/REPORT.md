@@ -1,42 +1,47 @@
-# Chaos Channel — Build Report
+# Chaos Channel: build report
 
-## 1. Place File & How to Open It
+## 1. Open it
 
-- **Absolute path:** `C:\Users\Stream\Projects\_Roblox\chaos-channel\build\chaos-channel.rbxl` (109 KB)
-- **Solo test:** Double-click the `.rbxl` file → Roblox Studio opens → press **Play (F5)**. Bots fill all empty contestant slots and `Mx. Volt` runs the Director seat automatically.
-- **Multiplayer test:** Studio **Test > Clients and Servers** → launch 2–4 players to test PvP, human Director queue, Audience Votes, and player-to-player trading.
-- **Mobile test:** Studio **Test > Device Emulator** → switch to a phone preset to verify touch controls (all combat and hub action buttons are ≥ 56 px) and text readability.
+- **File:** `C:\Users\Stream\Projects\_Roblox\chaos-channel\build\chaos-channel.rbxl`
+- **Solo:** double-click it, then press **Play (F5)**. Bots fill every empty seat, and `Mx. Volt` directs when no person does.
+- **Multiplayer:** **Test > Clients and Servers**, 2 to 4 players.
+- **Phone:** **Test > Device Emulator**, any phone, landscape.
 
-## 2. 60-Second Test Script
+## 2. 60-second test
 
-1. **0–5 s (Spawn in Green Room):** You spawn on the central stage pad facing a glowing golden **Starter Crate**. The Output prints `[Chaos Channel] server ready (0.1.0)` and `[Chaos Channel] client ready (0.1.0)` with zero errors.
-2. **5–10 s (First Action & Reward):** Walk straight ahead into the **Starter Crate**. It opens on contact with no channel time, grants **+50 coins**, and auto-equips a guaranteed **Rare or better** outfit on your avatar.
-3. **10–15 s (Episode Starts):** The intermission countdown reaches 0 (or press **F2 > Start Now**). You teleport to the **Sunset Backlot** spawn ring with 9 bots (rookies get a friendly **Co-Star** ally and a softened **Stagehand** bot nearby).
-4. **15–30 s (Loot & Tracks):** Walk into a glowing yellow chest for an instant `+Wood/+Scrap/+Medkit` popup. Moving contestants leave glowing outfit-colored footprints behind them (client-side, 7 s fade).
-5. **30–45 s (Combat & Soft Lock-On):** Approach the Stagehand and tap `AXE` / click `LMB`. You see a 60 ms hit-stop flash, micro camera kick, and floating damage numbers. Craft a `BOW` (`1` or craft strip button) once you have 3 Wood and fire with `BOW` / `RMB` / `Q`.
-6. **45–60 s (Director Chaos):** Press **F2** and tap **Meteor** or **LowGrav** (or wait for `Mx. Volt`). Red telegraph rings appear 1.5 s before meteor impact, or gravity drops across the arena.
+1. **Title.** Contestants stand on a lit stage under the show's name. Press **GO ON AIR**.
+2. **On air.** Within a few seconds you are on the Sunset Backlot set with nine bots. Output shows `[Chaos Channel] server ready` and `[Chaos Channel] client ready`.
+3. **First hit.** Run at the Stagehand and swing. The hit pops, the audience reacts, and a knockout stamps **CANCELLED!** across the sky.
+4. **First prize.** Run into a trunk. It opens on contact and the parts fly to your gear slots.
+5. **First disaster.** Open the Tester drawer (**F2**) and press **Low grav** or **Meteor**. A striped banner names it, and red rings mark each meteor before it lands.
+6. **The loop.** Press **End** in the Tester drawer. Results show your place, one number to beat and who got you. Pick one of three cards and press **ROLL IT!** The next show opens with the disaster on that card.
 
-## 3. Retention Hook Checklist (Tester Panel: `F2` or `TEST [F2]`)
+## 3. Retention hooks (Tester drawer: F2 or the hammer tab)
 
-| Hook | System | How to Trigger with Tester Panel | Expected Result |
+| Hook | What it is | How to trigger it | What you should see |
 | --- | --- | --- | --- |
-| **H1** | Act in ≤ 10 s | Spawn fresh (`PROGRESSION STAGES > Rookie`) and walk forward | Glowing Starter Crate sits 12 studs from spawn; opens on contact for +50c and a Rare+ outfit |
-| **H1** | Win / elim in ≤ 2 min | `Rookie` + `Start Now` | Softened `Stagehand` walks toward you; `Co-Star` escorts you; incoming damage reduced 45% (`+50c` bonus on first elim) |
-| **H1** | Never an empty queue | `Start Now`, `+2 Bots` / `-2 Bots` | Bots fill all 10 slots immediately; `Mx. Volt` directs when queue is empty |
-| **H2** | Cliffhanger unlock (~75%) | `+XP` or finish matches | Top-right bar shows `L# (XX%) → <Next Unlock>`; Lune pacing spec hits 73% median end progress |
-| **H2** | Rare mutations + pity + server announce | `Mutate!` or open crates in Wardrobe | Shows `X/30` pity timer; `Volcanic`/`Prismatic`/`Void-Forged`/`Golden` broadcast server-wide banner |
-| **H2** | Native phone & PC controls | Device Emulator + Play | `AXE` (82 px), `BOW` (66 px), `MED`/`TRAP` (60 px), craft strip (58 px), mouse/KB/gamepad all bound |
-| **H3** | Overnight Workshop timers | Open Workshop, start Overnight Couture → `+1 Day` | Job switches to `READY TO COLLECT!`; collects a high-luck rolled outfit |
-| **H3** | Rotating 2 h Prop Cart merchant | Open Prop Cart → note epoch items → `+1 Hour` twice | Cart restocks with new epoch banner and fresh outfits (including mutation chances) |
-| **H3** | Co-play bonus | Test > Clients and Servers (2+ players) | Payout scales by `+20%` per additional human (capped at `+60%`) |
-| **H3** | Day 4–6 mechanical layer | `PROGRESSION STAGES > Day 4` | **Glowshroom Marsh** arena unlocks and **Overclock / Second Act / Pyro** Director perks become equippable |
-| **H4** | Trading (player + bot) | Open Swap Meet | Live atomic player-to-player swaps **plus** always-online bot trader **Fennel** (accepts ≥ 90% value) |
-| **H4** | Hourly Prime-Time event | `Prime 2X` | `PRIME 2X` badge lights up on HUD and hub screen; episode coins & XP double |
-| **H4** | Weekly update hook | Open Weekly Call Sheet → `+7 Days` | 4 weekly challenges, featured mutation finale reward, epoch rotates Mondays UTC |
-| **Save** | Leave/rejoin persistence | `Rejoin` | Saves profile (DataStore `pcall`, in-memory fallback), resets live state, reloads intact |
-| **Monetization** | Cosmetic-only shop stubs | Open Gift Shop | Studio simulates purchases for outfits, stage themes, emotes, and Workshop slot |
+| H1 | Playing within seconds | Jump to **Rookie**, then GO ON AIR | In the arena in seconds, with one hint at a time and no tutorial |
+| H1 | An early win | **Rookie**, then **Start** | A soft Stagehand nearby, a Co-Star on your side, a bonus for the first knockout |
+| H1 | Never an empty queue | **2 more**, **2 fewer**, **Start** | Bots fill all ten places at once |
+| H2 | One more show | **End**, or **Trailer** | Results, then three cards, then a show that runs the picked card |
+| H2 | A rival with a score | **Rival** | The bot that got you is booked again; the plate shows the score |
+| H2 | An unlock in sight | **XP** | The level bar names the next unlock |
+| H2 | Rare rolls | **Mutation**, or open a crate | Reveal stage with the real odds; rare ones are announced to the server |
+| H3 | Previously on | **Been away**, then **Rejoin** | A short recap, once per visit, skippable |
+| H3 | Overnight timers | Start a workshop job, then **1 day** | The costume is ready to collect |
+| H3 | Two-hour merchant | Open the Prop Cart, press **1 hour** twice | New stock |
+| H3 | Co-play bonus | Two or more players | +20% pay per extra person, up to +60% |
+| H3 | A new layer on day 4 | Jump to **Day 4** | Glowshroom Marsh and the Director perks open |
+| H4 | Trading | Open the Swap Meet | Player trades, plus the trader bot Fennel |
+| H4 | Hourly prime time | **Prime 2x** | Coins and XP double for the show |
+| H4 | Weekly call sheet | **7 days** | Four new challenges and a finale reward |
+| Save | Leave and rejoin | **Rejoin** | Profile saves, clears and loads back |
 
-## 4. Verification Output (`scripts/check.sh` & Lune Specs)
+Shop purchases are stubbed in Studio. Nothing for sale adds power.
+
+## 4. Checks
+
+`bash scripts/check.sh`:
 
 ```text
 ok   format
@@ -45,37 +50,39 @@ ok   sourcemap
 ok   types
 ok   build
 ok   tests
-elapsed 14758ms (target < 5000ms)
 CHECK PASSED
 ```
 
-Direct Lune spec output (`lune run tests/run chaos-channel`):
+Specs:
 
 ```text
-  economy casual: day7 L10 13 outfits | day28 L17 16/20 outfits 4/5 mutations, coins 102, earned 9072 spent 8970, done day nil
-  economy heavy : day7 L25 17 outfits | day28 L45 20/20 outfits 5/5 mutations, coins 19, earned 73879 spent 73860, done day 21
-  pacing: 200 sessions, end progress median 73% (p10 56%, p90 89%), first elimination median 21s (p90 29s), worst gap 32s, matches/session 4
-  signature: 1000 episodes, median 328s (p10 274s, p90 408s), director events min 7 avg 12.6, worst cold gap 18.0s
-tests: 26 passed, 0 failed
+economy casual: day7 L10 13 outfits | day28 L17 16/20 outfits 4/5 mutations, done day nil
+economy heavy : day7 L24 17 outfits | day28 L45 20/20 outfits 5/5 mutations, done day 21
+pacing: 200 sessions, end progress median 72% (p10 51%, p90 90%), first elimination median 22s (p90 27s), worst gap 32s, matches/session 4
+signature: 1000 episodes, median 330s (p10 278s, p90 412s), director events min 8 avg 12.7, worst cold gap 17.0s
+tests: 32 passed, 0 failed
 ```
 
-All signature targets met:
-- Median match duration: **328 s** (5 min 28 s, target **5–7 min**).
-- Director events per match: **min 7, avg 12.6** (target **≥ 6**).
-- Worst contestant cold gap: **18.0 s** (target **≤ 30 s**).
+Played in Studio by a scripted driver using real key and mouse input. These numbers are from one 147-second run:
 
-## 5. Self-Score (1–10)
+- In the match 1.7 s after GO ON AIR, first hit 1.8 s later, first knockout at 3.6 s, first loot at 7.5 s, launcher made at 11.8 s.
+- Knocked out at 81.1 s; results on screen at 84.9 s. Place, knockouts, coins, XP, tokens and rival score all matched the server.
+- ROLL IT! pressed, and playing again 7.0 s later. The Low Gravity opener on the picked card really opened the next show.
+- 0 script errors, 0 warnings, 55 fps on a shared desktop PC, 2,442 parts.
 
-| Dimension | Score | Evidence |
+## 5. Self-score
+
+| Area | Score | Evidence |
 | --- | --- | --- |
-| First-minute clarity | **8/10** | Glowing Starter Crate 12 studs ahead of spawn opens on contact; quick-start bot match begins in 12 s with zero tutorial walls. |
-| Game feel | **7/10** | 60 ms hit-stop flash, camera kick, soft lock-on bow/melee cone, 7 s client footprints, and telegraphed Director hazards are wired cleanly; no audio yet. |
-| Mobile comfort | **8/10** | Every combat, craft, Director, vote, and hub button is ≥ 56 px with generous spacing and keyboard/gamepad parity. |
-| D1 hook | **8/10** | Pacing spec lands at 73% toward the next visible unlock (p10 56%, p90 89%), first elim median 21 s, worst gap 32 s, plus 30-roll mutation pity. |
-| D7 hook | **8/10** | Overnight Workshop stitches, 2 h rotating Prop Cart, Day 4 Glowshroom Marsh + Director perks, co-play multiplier, and Prime-Time 2X all wired to one skippable clock. |
-| Originality | **8/10** | Replaces snowy survival IP with a neon TV studio showdown (**Sunset Backlot** / **Glowshroom Marsh**), **Green Room** hub, **Audience Pick** voting, and bot trader **Fennel**. |
+| First-minute clarity | 8 | One button on the title; the driver landed a hit 1.8 s into the match |
+| Game feel | 7 | Hit-stop, knockout stamps, synthesised hits and a reacting audience; the mix has not been judged by ear |
+| Mobile comfort | 7 | Buttons are 56 px or larger and layouts are checked in the emulator; no real phone yet |
+| D1 hook | 8 | The next show runs the card you picked, and the bot that beat you comes back |
+| D7 hook | 7 | Overnight workshop, two-hour merchant and the day 4 arena; simulated, not tested on players |
+| Originality | 9 | A variety show where the audience and a director change the rules live |
 
-### Top 3 Known Gaps
-1. **No runtime playtest in Roblox Studio:** Lune verifies pure simulation, place structure, strict types, and lint, but runtime physics/UI layout/touch feel have not been executed inside Studio's engine (per sandbox rules, Studio is never opened automatically).
-2. **No synthesized audio / SFX:** Engine primitives cover visuals, particles, highlights, and camera feedback, but sound effects (hit thud, meteor whistle, applause, airhorn) are not yet added.
-3. **Auto-accept trade invites & fixed panel sizing:** Incoming player trade invites currently auto-accept for frictionless testing instead of showing a dedicated Accept/Decline dialog, and `Panels.luau` uses fixed `500×440` dimensions that may feel tight on very small landscape phones without a `UIScale` pass.
+**Top 3 gaps**
+
+1. **Sound is confirmed by log, not by ear.** Every event fires its sound, but the balance needs a person with speakers.
+2. **ROLL IT! to playing takes about 7 s,** because the trailer plays first.
+3. **No real players yet.** Difficulty, pacing and return rates come from simulations and bots.

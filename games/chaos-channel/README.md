@@ -1,11 +1,12 @@
 # Chaos Channel
 
-An original Roblox TV-studio survival showdown prototype. Ten contestants compete in a shrinking
-studio arena for 5–7 minutes while an eleventh seat—the **Show Director**—spends a recharging
-Chaos Energy budget on arena-wide events. Eliminated players become the studio audience and vote
-on free Audience Pick events. Between episodes, everyone hangs out in the **Green Room** hub.
+A 1970s variety show that is trying to knock you out. Ten contestants fight on a painted TV set that keeps
+shrinking, armed with a mallet, a plunger launcher, banana peels and TV dinners. An eleventh seat, the
+**Show Director**, sits up on the camera crane and spends Chaos on disasters. People who are out join the
+audience and vote on what happens next. Every episode ends with a trailer: the room picks one of three
+cards, and **the next show really runs that way**.
 
-Built strictly from code and engine primitives (zero asset IDs, free models, or toolbox items).
+Everything is built from code and engine primitives: no asset IDs, no free models, no uploads.
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
@@ -15,19 +16,21 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 2. Press **Play (F5)** for solo play. Bots fill every empty contestant slot and act as the Show Director (`Mx. Volt`) when no human takes the seat.
 3. Use **Test > Clients and Servers** (2–4 players) to test multiplayer fights, human Director queuing, audience voting, and player-to-player outfit trading.
 4. Use the **Device Emulator** (Studio > Test tab) to verify mobile touch buttons (≥ 56 px) and text legibility.
-5. Press **F2** (or tap **TEST [F2]**) in Studio to open the Tester Panel and verify every H1–H4 retention hook.
+5. Press **F2** (or tap the hammer tab on the right edge) in Studio to open the Tester drawer and check every H1-H4 retention hook.
 
 ## Controls
 
-| Action | Touch (Mobile) | Keyboard / Mouse | Gamepad |
+| Action | Touch | Keyboard and mouse | Gamepad |
 | --- | --- | --- | --- |
-| Swing Axe | `AXE` button (82 px) | `LMB` | `R2` |
-| Shoot Bow | `BOW` button (66 px) | `RMB` or `Q` | `L2` |
-| Use Medkit | `MED` button (60 px) | `F` | `X` |
-| Place Trap | `TRAP` button (60 px) | `T` | `Y` |
-| Craft Bow / Sharp Axe / Trap / Medkit | Craft strip (58 px) | `1` / `2` / `3` / `4` | — |
-| Hub Stations | Quick bar buttons / walk up & tap prompt | `E` at booth or click quick bar | `X` prompt |
-| Tester Panel (Studio only) | `TEST [F2]` button | `F2` | — |
+| Swing the mallet | Mallet button | Left mouse | R2 |
+| Fire the plunger launcher | Launcher button | Right mouse or Q | L2 |
+| Eat a TV dinner | Dinner button | F | X |
+| Drop a banana peel | Peel button | T | Y |
+| Make: sharp mallet, launcher, peel, dinner | Tap the gear slot | 1, 2, 3, 4 | none |
+| Open the studio menu (between shows) | Menu button | G | Select |
+| Vote as the audience | Tap a disaster | Z, X, C | none |
+| Pick a trailer card | Tap a card | 1, 2, 3 | none |
+| Roll the next show | ROLL IT! | Space | A |
 
 ## Architecture
 
@@ -36,8 +39,14 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
   - `Rng`, `Zone`, `Director`, `DirectorAI`, `BotBrain`, `MatchSim`, `Pacing`, `Economy`, `Progression`, `Mutations`, `Schedule`, `Profile`, `Trade`, `Workshop`, `RateLimit`, `Votes`.
 - `src/server/*` — authoritative game server:
   - `Main.server.luau`, `Clock`, `Net` (rate-limited intent validation), `Data` (`pcall`-wrapped DataStore with in-memory fallback), `World` (Green Room hub, Sunset Backlot & Glowshroom Marsh arenas, lighting), `Rig` (block-rig bots, outfits, mutation FX, gear), `Meta` (crates, Prop Cart, Workshop, trading + bot trader Fennel, weekly/daily, Director queue, shop stubs), `Match` (state machine, combat, zone, Director AI, Audience Votes), `Tester` (Studio-only hooks).
-- `src/client/*` — mobile-first UI & zero-network FX:
-  - `Main.client.luau`, `Ui`, `Hud`, `Controls`, `Fx` (client-side glowing footprints, limb swing, prismatic hue cycling, hit-stop flash + camera kick, toasts/banners), `Panels`, `DirectorView`, `Tester`.
+- `src/client/*`: presentation only, no authority.
+  - `Main.client`, `Hud`, `Controls`, `Panels`, `DirectorView` (camera crane), `Coach` (one hint at a time), `Tester`.
+  - `Title`, `Replay`, `Reveal`: the title stage, the instant replay and the wardrobe reveal.
+  - `Results`, `NextTime`, `Previously`: the "Next time on..." loop. Its rules are `Sim/Trailer` and `Sim/Record`.
+  - `Set/`: the studio, arenas and lighting moods. `Live/`: disasters and bursts. `Cast/`: contestants and name captions.
+  - `Lens`: scenery between the camera and your contestant turns see-through.
+  - `Sound` over `Kit/Sfx`: every sound is built from synthesised voices and built-in `rbxasset://` samples.
+  - `Kit/`: icons, paint, motion, mesh and screen helpers.
 
 ## Development Checks
 

@@ -1,5 +1,23 @@
 # Chaos Channel: working notes
 
+## Art direction (binds every screen)
+**1970s variety show, live on air.** Everything on screen is a prop, a painted flat, a printed card or a broadcast graphic.
+- **Palette** (`client/Palette.luau`): tomato, tangerine, marigold, teal, cream, and a warm brown ink instead of black. No neon, no blue-grey.
+- **The stripe** (tomato, tangerine, marigold, teal) is the brand mark. It carries wipes, disaster banners, the arena edge and the health plate.
+- **Type**: fat display letters for show words, a plain face for facts. Smallest text on desktop is 18 px; primary buttons are 36 px and up.
+- **Shape**: cream card, ink outline, hard offset shadow, one small tilt. No glass, no gradients on panels, no floating pills.
+- **Light**: the studio is dim with warm spots; Sunset Backlot has a painted sun; Glowshroom Marsh is teal night with lit caps.
+- **Motion**: things arrive like stagecraft (flats slide, cards flip, letters stamp). One big thing at a time.
+- **Sound**: brass means the show is speaking, the audience means you did something, low choir means the trailer. Hits are toy props, never weapons.
+
+## The loop: Next time on...
+1. Out, or the show ends -> results: the truth, one number to beat, who got you.
+2. Three trailer cards, each a real arena + opening disaster + house rule. The room votes, or ROLL IT! starts it early.
+3. The trailer plays, then the next show runs that card. The server owns the card from deal to match start.
+4. The bot that got you is booked as a rival, keeps a score, and is no stronger than before.
+5. "Previously on" plays once per visit, only after time away, never on a first visit.
+Rules live in `Sim/Trailer` and `Sim/Record`; `tests/loop.spec.luau` covers them.
+
 ## Pitch
 A live TV survival showdown. 10 contestants fight through a shrinking studio arena for 5-7 minutes while
 an 11th seat, the **Show Director**, spends a recharging Chaos Energy budget on arena-wide events.
@@ -53,10 +71,15 @@ studio rigs) and, from account day 4, **Glowshroom Marsh** (bounce caps, toxic p
 - Hard cap of 7:00 (Final Bell): survivors ranked by health. This bounds the median above.
 - Time-based systems read one server clock (`os.time() + offset`) so the Tester Panel can skip time.
 
+## Things that bit us
+- The stock camera zooms in on anything solid behind the player. `Lens` ghosts it instead with LocalTransparencyModifier.
+- Roblox resets CameraType to Custom on respawn. The crane takes it back every frame while it is active; `Replay` hands it back at the end.
+- ViewportFrame portraits take about a second to appear when the machine is busy.
+- `Kit/Sfx.luau` and `Kit/SoundSheet.luau` are shared files: use them, do not edit them here.
+
 ## Status
-Prototype complete and verified (`check.sh` passed all 6 steps; 26/26 Lune tests passed; `build/chaos-channel.rbxl` built at 109 KB).
-- Sim layer: signature spec (median 328 s, min 7 Director events, worst cold gap 18.0 s), pacing spec (73% unlock progress, 21 s first elim, 32 s worst gap), economy spec (casual L17 day 28 / heavy done day 21).
-- Server layer: `Clock`, `Net`, `Data`, `World`, `Rig`, `Meta`, `Match`, `Tester`, `Main.server`.
-- Client layer: `Ui`, `Hud`, `Controls`, `Fx`, `Panels`, `DirectorView`, `Tester`, `Main.client`.
-- Docs: `README.md` and `REPORT.md` written.
-Next steps (if iterating after Studio playtest): add built-in/procedural SFX, add Accept/Decline modal for player trade invites, add responsive `UIScale` pass for tiny phone viewports.
+The redesign, the loop and the sound pass are in. Specs: 32 passed. Numbers are in REPORT.md.
+Next steps:
+- Listen on real speakers and balance the mix. Playback has only been confirmed by log.
+- Measure frame rate on a real phone.
+- Shorten the 7 s between ROLL IT! and playing when the player has seen the trailer before.
