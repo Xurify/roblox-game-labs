@@ -116,6 +116,15 @@ local function work()
 	working = false
 end
 
+-- A page that was warming in the background is wanted now: everything waiting moves to the front.
+function Paint.hurry()
+	Paint.later = false
+	for _, job in last do
+		table.insert(soon, job)
+	end
+	table.clear(last)
+end
+
 -- Runs fn for each pixel, left to right and top to bottom, and bakes the result to Content.
 -- nil if the engine refuses. Yields.
 function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number, number, number, number)): Content?
