@@ -177,6 +177,9 @@ function UI.phase(s: any, first: boolean)
 		Casebook.seen = 0
 	elseif s.phase == "Stop" then
 		Sounds.whistle(false)
+		task.delay(1.1, function()
+			Sfx.play("steam")
+		end)
 		Hud.banner(tostring(s.station), "Gather supplies before the horn")
 	end
 end

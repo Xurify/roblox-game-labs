@@ -196,7 +196,7 @@ local function score(r: any, first: boolean)
 		if mine == run and num.Parent then
 			Motion.count(num, 0, big, 0.5)
 			Motion.pop(num, 1.25)
-			Sfx.play("coin")
+			Sfx.play(if big > 0 then "reward" else "coin")
 		end
 	end)
 	if mark then
