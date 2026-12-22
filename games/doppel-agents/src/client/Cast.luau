@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Looks = require(ReplicatedStorage.Shared.Sim.Looks)
+local Rig = require(ReplicatedStorage.Shared.Rig)
 local Tailor = require(script.Parent.Tailor)
 
 local Cast = {}
@@ -285,6 +286,71 @@ local function dress(actor: Actor, code: string)
 			wear(actor, look)
 		end
 	end)
+end
+
+-- A posed copy of somebody, for pictures in the interface. Never simulated.
+function Cast.portrait(look: Looks.Look): Model
+	local model = Rig.build("Portrait", nil)
+	model:SetAttribute("Look", nil)
+	local root = part(model, "HumanoidRootPart") or model:FindFirstChildWhichIsA("BasePart") :: BasePart
+	local actor: Actor = {
+		model = model,
+		root = root :: BasePart,
+		look = "",
+		gown = false,
+		role = look.role,
+		seed = 1,
+		phase = 0,
+		speed = 0,
+		facing = 0,
+		turn = 0,
+		joints = {},
+		parts = {},
+		flipping = false,
+		place = nil,
+		partner = nil,
+		think = 0,
+		flash = nil,
+		step = 0,
+	}
+	wear(actor, look)
+	local pose: { [string]: CFrame } = {
+		LeftShoulder = Ang(0.1, 0, -0.2),
+		RightShoulder = Ang(0.45, 0, 0.14),
+		LeftHip = Ang(0, 0, -0.05),
+		RightHip = Ang(0.06, 0, 0.05),
+		Neck = Ang(0.03, 0.28, 0),
+	}
+	-- No physics in a picture frame, so walk the joints by hand.
+	local joints = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") or d:IsA("Weld") then
+			table.insert(joints, d)
+		end
+	end
+	local placed: { [BasePart]: boolean } = { [root :: BasePart] = true }
+	for _ = 1, 8 do
+		for _, j in joints do
+			local a, b = j.Part0, j.Part1
+			if a and b and placed[a] and not placed[b] then
+				local bend = pose[j.Name] or CFrame.identity
+				if actor.joints.elbowR == j then
+					bend = Ang(1.1, 0, 0)
+				elseif actor.joints.elbowL == j then
+					bend = Ang(0.5, 0, 0)
+				end
+				b.CFrame = a.CFrame * j.C0 * bend * j.C1:Inverse()
+				placed[b] = true
+			end
+		end
+	end
+	for _, d in model:GetDescendants() do
+		local unseen = d:IsA("BasePart") and d.Transparency >= 1
+		if unseen or d:IsA("Light") or d:IsA("Humanoid") or d:IsA("JointInstance") then
+			d:Destroy()
+		end
+	end
+	return model
 end
 
 local function track(model: Model)

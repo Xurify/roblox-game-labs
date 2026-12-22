@@ -31,8 +31,10 @@ export type Layer = {
 	rough: number?, -- 0..1 worn ink, for stamps
 	grain: number?,
 	soft: number?,
+	hole: { number }?, -- flat list like poly; cut out of the shape
 }
 type Baked = {
+	hole: { number }?,
 	kind: number,
 	d: { number },
 	n: number,
@@ -110,6 +112,7 @@ local function bake(w: number, h: number, layers: { Layer }, res: number): Conte
 			rough = l.rough or 0,
 			grain = l.grain or 1,
 			soft = soft,
+			hole = l.hole,
 			x0 = (x0 :: number) - m,
 			y0 = (y0 :: number) - m,
 			x1 = (x1 :: number) + m + sh,
@@ -122,6 +125,10 @@ local function bake(w: number, h: number, layers: { Layer }, res: number): Conte
 		for _, l in list do
 			if x >= l.x0 and x <= l.x1 and y >= l.y0 and y <= l.y1 then
 				local dist = if l.kind == 1 then polyDist(l.d, l.n, x, y) else ovalDist(l.d, x, y)
+				local hole = l.hole
+				if hole then
+					dist = max(dist, -polyDist(hole, #hole, x, y))
+				end
 				if l.ring > 0 then
 					dist = abs(dist + l.ring / 2) - l.ring / 2
 				end
@@ -142,9 +149,12 @@ local function bake(w: number, h: number, layers: { Layer }, res: number): Conte
 					a += rest
 				end
 				if l.sh > 0 and a < 0.99 then
-					local sd = if l.kind == 1
+					local sd: number = if l.kind == 1
 						then polyDist(l.d, l.n, x - l.sh, y - l.sh * 1.2)
 						else ovalDist(l.d, x - l.sh, y - l.sh * 1.2)
+					if hole then
+						sd = max(sd, -polyDist(hole, #hole, x - l.sh, y - l.sh * 1.2))
+					end
 					local sc = clamp(0.5 - sd * res * 0.6, 0, 1) * 0.42
 					local rest = (1 - a) * sc
 					r += 0.05 * rest

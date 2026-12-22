@@ -17,8 +17,26 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Cast = require(script.Parent.Cast)
 local Effects = require(script.Parent.Effects)
 local Hud = require(script.Parent.Hud)
+local Kit = script.Parent.Kit
+local Screen = require(Kit.Screen)
+local Cut = require(script.Parent.Ui.Cut)
+local Tailor = require(script.Parent.Tailor)
+local Title = require(script.Parent.Ui.Title)
+local Shot = require(script.Parent.Shot)
 local World = require(script.Parent.World)
 
+Screen.hideCore()
+Screen.closeChat()
+local opened = false
+Title.run(function(): number
+	local progress = 0.06
+	progress += if Tailor.ready then 0.34 else 0
+	progress += if World.ready then 0.5 else 0
+	progress += if World.ready and Cut.pending <= 0 then 0.1 else 0
+	return progress
+end, function()
+	opened = true
+end)
 task.spawn(World.start)
 
 local localPlayer = Players.LocalPlayer
@@ -64,6 +82,14 @@ local hud = Hud.create(playerGui, {
 	end,
 })
 
+task.spawn(function()
+	while not opened do
+		task.wait()
+	end
+	Shot.arrive(localPlayer)
+	hud.begin()
+end)
+
 local lastInputAt = os.clock()
 local autopilotOn = false
 local activeMapId = "glasshouse"
@@ -98,7 +124,7 @@ end)
 
 remoteEvent.OnClientEvent:Connect(function(event)
 	if type(event) == "table" and type(event.text) == "string" then
-		hud.showToast(event.text, event.color)
+		hud.showToast(event.text, event.color, event.kind)
 	end
 end)
 
@@ -131,6 +157,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	markInput()
 	local code = input.KeyCode
 	if code == Enum.KeyCode.E or code == Enum.KeyCode.ButtonX then
+		if hud.closeAll() then
+			return
+		end
 		remoteAction:FireServer()
 	elseif code == Enum.KeyCode.LeftShift or code == Enum.KeyCode.ButtonL3 then
 		sprinting = true
@@ -145,7 +174,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		remoteGadget:FireServer("emp")
 	elseif code == Enum.KeyCode.F or code == Enum.KeyCode.ButtonR2 then
 		remoteFireLoud:FireServer()
-	elseif code == Enum.KeyCode.Tab or code == Enum.KeyCode.B then
+	elseif code == Enum.KeyCode.Escape or code == Enum.KeyCode.ButtonB then
+		hud.closeAll()
+	elseif code == Enum.KeyCode.Tab or code == Enum.KeyCode.B or code == Enum.KeyCode.ButtonY then
 		hud.toggleDrawer()
 	elseif code == Enum.KeyCode.F2 then
 		hud.toggleTester()
@@ -171,7 +202,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 	Cast.step(math.min(dt, 0.1))
 	Effects.stepPings()
-	hud.step()
+	hud.step(dt)
 end)
 
 print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))
