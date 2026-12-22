@@ -742,6 +742,17 @@ function Theme.measure(text: string, size: number, font: Font?, width: number?):
 	return if ok then v else Vector2.new(#text * size * 0.56, size * 1.3)
 end
 
+-- What each label shows now. Pictures land late on a slow device, and an old request must not overwrite a newer one.
+local showing: { [ImageLabel]: string } = setmetatable({}, { __mode = "k" }) :: any
+local function show(label: ImageLabel, key: string)
+	showing[label] = key
+	want(key, function(c)
+		if showing[label] == key then
+			label.ImageContent = c
+		end
+	end)
+end
+
 function Theme.image(
 	parent: Instance,
 	key: string,
@@ -758,9 +769,7 @@ function Theme.image(
 	i.AnchorPoint = anchor or Vector2.zero
 	i.ScaleType = Enum.ScaleType.Fit
 	i.ImageColor3 = color or Color3.new(1, 1, 1)
-	want(key, function(c)
-		i.ImageContent = c
-	end)
+	show(i, key)
 	i.Parent = parent
 	return i
 end
@@ -771,11 +780,7 @@ end
 function Theme.setGlyph(label: ImageLabel, name: string)
 	local key = Theme.glyphKey(name)
 	label.Name = key
-	want(key, function(c)
-		if label.Name == key then
-			label.ImageContent = c
-		end
-	end)
+	show(label, key)
 end
 function Theme.glyph(
 	parent: Instance,
