@@ -282,24 +282,47 @@ end
 local function shelf(f: Frame, p: any, h: number, pick: (any) -> ())
 	local s = Look.scroll(f, { Size = UDim2.fromOffset(560, h) })
 	if #p.items == 0 then
-		Look.icon(
-			f,
-			"hat-fedora",
-			80,
-			P.BrassDark,
-			{ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(280, 120) }
-		)
-		Look.text(f, "Nothing here yet", 25, P.Cream, {
+		-- a rack of empty pigeonholes, each waiting for something, and a card that says how to fill the first
+		local ghosts = { "hat-fedora", "clothes-hanger", "flame", "shopping-basket" }
+		for i = 0, math.floor(h / 151) * 4 - 1 do
+			local a = alcove(s, {
+				Position = UDim2.fromOffset(3 + (i % 4) * 137, 3 + math.floor(i / 4) * 151),
+				Size = UDim2.fromOffset(122, 136),
+				BackgroundColor3 = Color3.fromRGB(46, 22, 20),
+			})
+			Look.icon(a, ghosts[(i + math.floor(i / 4)) % 4 + 1], 52, P.Mahogany, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				ZIndex = 3,
+			})
+		end
+		local card = Look.plate(f, "card", { Position = UDim2.fromOffset(580, 0), Size = UDim2.fromOffset(292, h) })
+		Look.text(card, "Your first piece", 27, P.Ink, {
 			FontFace = Look.Display,
-			Position = UDim2.fromOffset(60, 214),
-			Size = UDim2.fromOffset(440, 32),
-			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(22, 24),
+			Size = UDim2.new(1, -44, 0, 36),
 		})
-		Look.text(f, "Finish a voyage or start the loom to earn your first piece.", 19, P.CreamDark, {
-			Position = UDim2.fromOffset(60, 250),
-			Size = UDim2.fromOffset(440, 28),
-			TextXAlignment = Enum.TextXAlignment.Center,
-		})
+		Look.text(
+			card,
+			"Finish a voyage and pick one up from the lost luggage, or leave cloth on the loom.",
+			21,
+			P.Ink,
+			{
+				Position = UDim2.fromOffset(22, 70),
+				Size = UDim2.new(1, -44, 0, 120),
+				TextWrapped = true,
+				TextYAlignment = Enum.TextYAlignment.Top,
+			}
+		)
+		Look.sign(card, "sign", "See the loom", "clothes-hanger", P.Cream, {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -22),
+			Size = UDim2.new(1, -44, 0, 66),
+		}, function()
+			tab = "Loom"
+			Sfx.play("page")
+			draw()
+		end)
 		return
 	end
 	local grid = Instance.new("UIGridLayout")
@@ -731,7 +754,7 @@ function pages.Cabin(f, _p)
 	b = Look.sign(
 		f,
 		"sign",
-		if Hub.shake then "Camera sway: on" else "Camera sway: off",
+		if Hub.shake then "Camera sway is on" else "Camera sway is off",
 		"video-camera",
 		P.Cream,
 		{ Position = UDim2.fromOffset(100, 400), Size = UDim2.fromOffset(300, 66) },
@@ -739,7 +762,7 @@ function pages.Cabin(f, _p)
 			Hub.shake = not Hub.shake
 			local w = words(b)
 			if w then
-				w.Text = if Hub.shake then "Camera sway: on" else "Camera sway: off"
+				w.Text = if Hub.shake then "Camera sway is on" else "Camera sway is off"
 			end
 		end
 	)
