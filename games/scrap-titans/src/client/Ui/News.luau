@@ -51,7 +51,29 @@ local function drop(f: Frame)
 	end
 end
 
+-- News about the same event replaces itself, so "it began" never hangs beside "it is over".
+local function topic(text: string): string?
+	local t = string.upper(text)
+	return if string.find(t, "RAMPAGE", 1, true)
+		then "rampage"
+		elseif string.find(t, "STORM", 1, true) then "storm"
+		else nil
+end
+
 function News.push(kind: string, text: string)
+	local about = topic(text)
+	if about then
+		for _, f in table.clone(live) do
+			if f:GetAttribute("Topic") == about then
+				drop(f)
+			end
+		end
+		for i = #waiting, 1, -1 do
+			if topic(waiting[i].text) == about then
+				table.remove(waiting, i)
+			end
+		end
+	end
 	if News.Quiet then
 		if #waiting < 4 then
 			table.insert(waiting, { kind = kind, text = text })
@@ -79,6 +101,7 @@ function News.push(kind: string, text: string)
 		size = UDim2.new(1, -88, 1, -8),
 		z = 3,
 	})
+	f:SetAttribute("Topic", about)
 	table.insert(live, f)
 	Sfx.play(l.sound, { vol = 0.6 })
 	settle()
@@ -353,7 +376,7 @@ function News.welcome(p: { [string]: any }, send: (string, { [string]: any }?) -
 			end
 			button(
 				`{if refit.kind == "cover" then "SHIELD" else "BRACE"} YOUR {refit.label}`,
-				`{why} {Box.comma(refit.before)} damage tears it off, then {Box.comma(refit.after)}`,
+				`{why} Tears off at {Box.comma(refit.before)}. After this: {Box.comma(refit.after)}.`,
 				"yellow"
 			)
 			press = function()

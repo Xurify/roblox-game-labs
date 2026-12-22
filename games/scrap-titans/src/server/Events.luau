@@ -115,7 +115,7 @@ function Events.step(now: number, topListingLine: string, activePilots: number)
 		if rampage then
 			Net.broadcast("big", "COLOSSUS RAMPAGE! Raid rewards +50%!")
 		else
-			Net.broadcast("info", "Colossus Rampage ended.")
+			Net.broadcast("info", "Colossus Rampage is over. Raid rewards are back to normal.")
 		end
 	end
 
