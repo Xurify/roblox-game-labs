@@ -64,7 +64,8 @@ function Bots.spawnRival(zoneHint: string?): RivalBot
 	}
 	local style = {
 		hull = ((idx - 1) % #Config.Styles.HullColors) + 1,
-		sail = ((idx + 1) % #Config.Styles.SailColors) + 1,
+		-- Never the first sail: that one is every new captain's own.
+		sail = (idx % (#Config.Styles.SailColors - 1)) + 2,
 	}
 
 	local angle = (idx * 1.9) % (math.pi * 2)
@@ -257,7 +258,7 @@ function Bots.stepRivals(dt: number, now: number, surgeActive: boolean)
 		for _, other in Ships.all() do
 			if other.id ~= ship.id and not other.sinking then
 				local at = Ships.worldPosition(other)
-				local room = (ship.stats.length + other.stats.length) * 0.5 + (if other.isBot then 14 else 38)
+				local room = (ship.stats.length + other.stats.length) * 0.5 + (if other.isBot then 14 else 74)
 				local x, y, z = BotBrain.giveWay(pos.X - at.X, pos.Y - at.Y, pos.Z - at.Z, room)
 				ship.state.x += x * dt
 				ship.state.y += y * dt

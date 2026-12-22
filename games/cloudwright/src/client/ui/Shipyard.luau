@@ -626,7 +626,7 @@ function Shipyard.make(frame: Frame): any
 				-- Built. Let the yard celebrate.
 				local kind = waiting
 				waiting = nil
-				Sfx.play("fanfare")
+				Sfx.play("built")
 				view.kick()
 				pick[kind] = levelOf(kind, "owned")
 				for _, t in tags do

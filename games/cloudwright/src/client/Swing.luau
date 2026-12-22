@@ -350,7 +350,7 @@ local function ride(box: Box)
 	wind.LightEmission = 0.3
 	wind.Parent = hrp
 	Sfx.play("grapple", { at = start })
-	Sfx.play("whoosh", { vol = 0.8 })
+	Sfx.play("leapOff")
 	Motion.setFov(84, 0.45)
 	Motion.shake(0.18)
 	Sounds.excite(0.5)
@@ -402,8 +402,7 @@ local function ride(box: Box)
 			if not grabbed then
 				grabbed = true
 				box.held = true
-				Sfx.play("clink", { at = hold })
-				Sfx.play("clang", { at = hold, vol = 0.6 })
+				Sfx.play("wrench")
 				Fx.burst(box.at, { color = Art.Gold, n = 26, size = 2, speed = 34, life = 0.7, light = 0.9 })
 				Motion.shake(0.32)
 				Motion.kickFov(-7)
@@ -413,7 +412,7 @@ local function ride(box: Box)
 		else
 			if not homeward then
 				homeward = true
-				Sfx.play("whoosh")
+				Sfx.play("homeward")
 				ringHome.Visible = true
 				ringKey.Visible = not UserInputService.TouchEnabled
 			end
@@ -506,7 +505,7 @@ local function press()
 			answer(true)
 			ringStroke.Color = Art.Gold
 			Motion.pop(target, 1.25)
-			Sfx.play("rare")
+			Sfx.play("clean")
 			shout("Clean landing", Art.Gold)
 		else
 			ringStroke.Color = Art.Red

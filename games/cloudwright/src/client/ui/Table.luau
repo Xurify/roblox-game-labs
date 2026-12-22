@@ -17,6 +17,7 @@ local Sfx = require(script.Parent.Parent.Kit.Sfx)
 local Flight = require(script.Parent.Flight)
 local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
+local Sounds = require(script.Parent.Parent.Sounds)
 local Notes = require(script.Parent.Notes)
 local Prompts = require(script.Parent.Prompts)
 
@@ -117,6 +118,10 @@ local function turnTo(t: Tab)
 	end
 	if page then
 		page.frame.Visible = true
+		local holder = page.frame.Parent
+		if holder and holder:IsA("GuiObject") then
+			holder.Visible = true
+		end
 		if state and page.update then
 			page.update(state)
 		end
@@ -319,6 +324,7 @@ function Table.open(id: string?)
 	Notes.quiet = true
 	Flight.show(false)
 	Prompts.show(false)
+	Sounds.indoors(true)
 	Sfx.play("page")
 	gui.Enabled = true
 	blur.Enabled = true
@@ -338,6 +344,7 @@ function Table.close()
 	open = false
 	Input.blocked = false
 	Notes.resume()
+	Sounds.indoors(false)
 	Sfx.play("shut")
 	GuiService.SelectedObject = nil
 	Motion.tween(blur, 0.18, { Size = 0 })
@@ -406,6 +413,29 @@ function Table.market(m: any)
 	market = m
 	if open and current and current.page and current.page.market then
 		current.page.market(m)
+	end
+end
+
+-- Lay the table before anyone sits down: the first page is ready when the title lifts.
+function Table.warm(id: string)
+	local t = find(id)
+	if not t or t.page or open then
+		return
+	end
+	if not gui then
+		buildDesk()
+	end
+	local holder = Look.box(desk, Table.W, Table.H, UDim2.fromOffset(0, 96))
+	holder.Name = "Page_" .. t.id
+	holder.ZIndex = 3
+	local page = t.make(holder)
+	t.page = page
+	holder.Visible = false
+	if page then
+		page.frame.Visible = false
+		if state and page.update then
+			page.update(state)
+		end
 	end
 end
 

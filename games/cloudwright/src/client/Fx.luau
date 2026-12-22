@@ -463,6 +463,7 @@ function Fx.start()
 			})
 			Fx.puff(pos, 3, 7)
 			if payload.shipId == ShipCarry.ownId() then
+				Sfx.play("hurt")
 				Motion.shake(0.55)
 				Fx.onHurt()
 			end

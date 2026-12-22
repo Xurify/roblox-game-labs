@@ -129,6 +129,9 @@ function Env.setMood(storm: number, surge: boolean)
 end
 
 local shown = { storm = 0, surge = 0 }
+function Env.storm(): number
+	return math.clamp(shown.storm, 0, 1)
+end
 local function weather(dt: number)
 	local k = math.min(1, dt * 0.7)
 	shown.storm += (mood.storm - shown.storm) * k

@@ -326,6 +326,9 @@ function Page.open(info: Info)
 		task.delay(0.3, function()
 			Motion.count(big, 0, info.gleam, 0.8, Art.commas)
 		end)
+		if not info.rank and not page.isBest then
+			task.delay(1.05, Sfx.play, "sum", nil)
+		end
 	end
 
 	-- A ledger line: what, dots, how much.
@@ -479,7 +482,7 @@ function Page.open(info: Info)
 			return false
 		end
 		Motion.pop(b.face, -0.5)
-		Sfx.play("bell")
+		Sfx.play("shipBell")
 		act()
 		return true
 	end

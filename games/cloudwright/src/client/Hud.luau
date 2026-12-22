@@ -23,6 +23,7 @@ local Notes = require(script.Parent.ui.Notes)
 local Page = require(script.Parent.ui.Page)
 local Prompts = require(script.Parent.ui.Prompts)
 local Shipyard = require(script.Parent.ui.Shipyard)
+local Sounds = require(script.Parent.Sounds)
 local Table = require(script.Parent.ui.Table)
 
 local Hud = {
@@ -107,7 +108,7 @@ local function banked(payload: any)
 	local page = payload.page or {}
 	local gleam = tonumber(payload.gleam) or 0
 	local up = (tonumber(payload.rank) or 1) > (tonumber(payload.oldRank) or 1)
-	Flight.unload(function(from, _)
+	Flight.unload(function(from, i)
 		for _ = 1, 3 do
 			task.delay(math.random() * 0.12, function()
 				Notes.fly(
@@ -118,7 +119,7 @@ local function banked(payload: any)
 					Flight.pursePoint(),
 					0.55 + math.random() * 0.2,
 					function()
-						Sfx.play("coin", { vol = 0.5 })
+						Sfx.play("coin", { vol = 0.6, step = i })
 					end,
 					true
 				)
@@ -143,6 +144,7 @@ local function banked(payload: any)
 end
 
 local function voyaged(page: any)
+	Sfx.play("sunk")
 	task.delay(0.9, function()
 		turnPage({ title = "Lost", crates = tonumber(page.crates) or 0, gleam = 0, page = page, fee = page.fee })
 	end)
@@ -151,12 +153,12 @@ end
 local function lanterned(payload: any)
 	local at = Vector3.new(tonumber(payload.x) or 0, tonumber(payload.y) or 0, tonumber(payload.z) or 0)
 	if payload.stage == "left" then
-		Sfx.play("lanternLeft")
+		Sounds.lantern("left")
 		Fx.burst(at, { color = Color3.fromRGB(255, 214, 130), n = 26, size = 1.8, speed = 20, life = 1.6, light = 1 })
 		Notes.say("Your lantern burns here. Salvage drifts to its light", Art.Cream)
 	elseif payload.stage == "home" then
 		local n = tonumber(payload.crates) or 0
-		Sfx.play("lanternHome")
+		Sounds.lantern("home")
 		Motion.kickFov(3)
 		Fx.burst(at, { color = Color3.fromRGB(255, 214, 130), n = 40, size = 2.4, speed = 34, life = 1.4, light = 1 })
 		for i = 1, tonumber(payload.stowed) or 0 do
@@ -184,7 +186,7 @@ local function lanterned(payload: any)
 		end
 		Notes.say(words, Art.Cream)
 	elseif payload.stage == "flame" then
-		Sfx.play("lanternFlame")
+		Sounds.lantern("flame")
 		Notes.say(tostring(payload.name) .. " passed your lantern and left a flame", Art.Cream)
 	elseif payload.stage == "news" then
 		-- First the light itself, then the line.
@@ -194,7 +196,7 @@ local function lanterned(payload: any)
 			end
 			task.wait(1.6)
 			ChaseCam.look(at)
-			Sfx.play("lanternFlame")
+			Sounds.lantern("flame")
 			task.wait(1.1)
 			Notes.say(tostring(payload.text), Art.Cream)
 			task.wait(2.6)

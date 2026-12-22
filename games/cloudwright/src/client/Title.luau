@@ -8,13 +8,16 @@ local Art = require(script.Parent.Art)
 local ChaseCam = require(script.Parent.ChaseCam)
 local Env = require(script.Parent.Env)
 local Fleet = require(script.Parent.Fleet)
+local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Input = require(script.Parent.Input)
 local Motion = require(script.Parent.Kit.Motion)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
 local ShipCarry = require(script.Parent.ShipCarry)
+local Sounds = require(script.Parent.Sounds)
 local Look = require(script.Parent.ui.Look)
+local Table = require(script.Parent.ui.Table)
 
 local Title = {}
 
@@ -66,6 +69,7 @@ function Title.play()
 		end
 		task.wait(0.05)
 	end
+	Table.warm("yard")
 	if curtain then
 		curtain.progress(1)
 	end
@@ -118,7 +122,20 @@ function Title.play()
 		task.wait(0.03)
 	end
 	conn:Disconnect()
-	Sfx.play("bell", { vol = 0.55 })
+	Sounds.castOff()
+	-- She shudders with the groan, then lifts out of the cloud as the sails fill.
+	task.delay(0.25, Motion.shake, 0.3)
+	task.delay(0.8, function()
+		local ship = ShipCarry.read()
+		if ship then
+			for i = -2, 2 do
+				Fx.puff(ship * Vector3.new(-9, -6, i * 8), 4, 5)
+				Fx.puff(ship * Vector3.new(9, -6, i * 8), 4, 5)
+			end
+		end
+		Fleet.cheer(2)
+		Motion.kickFov(8)
+	end)
 	if curtain then
 		curtain.close()
 	end

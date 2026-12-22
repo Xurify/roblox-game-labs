@@ -337,8 +337,7 @@ function Notes.place(name: string, gleam: number)
 	Look.at(sum, 44, 0, 70, 30)
 	Look.rim(sum, Art.Ink, 2.5)
 	pay.Visible = gleam > 0
-	Sfx.play("page", { vol = 0.7 })
-	Sfx.play("reward", { vol = 0.4 })
+	Sfx.play("charted")
 	local full = s.Scale
 	s.Scale = full * 0.7
 	Motion.spring(s, { Scale = full }, 3, 0.6)

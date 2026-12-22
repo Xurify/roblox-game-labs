@@ -33,6 +33,7 @@ type Vessel = {
 	drive: number,
 	last: CFrame,
 	extras: { Instance },
+	ghost: number,
 }
 
 local vessels: { [Model]: Vessel } = {}
@@ -107,6 +108,32 @@ local function strip(v: Vessel)
 		e:Destroy()
 	end
 	v.mates, v.wakes, v.extras, v.mist = {}, {}, {}, nil
+	v.ghost = 0
+end
+
+-- How far a passing ship should fade so it never hides your own deck from the camera.
+local function inTheWay(eye: Vector3, mine: Vector3, at: Vector3, length: number): boolean
+	local line = mine - eye
+	local reach = line.Magnitude
+	if reach < 1 or reach > 260 then
+		return false
+	end
+	local along = (at - eye):Dot(line.Unit)
+	if along < -length * 0.5 or along > reach - length * 0.35 then
+		return false
+	end
+	local near = eye + line.Unit * math.clamp(along, 0, reach)
+	return (at - near).Magnitude < length * 0.6 + 8
+end
+
+local function fade(v: Vessel, rig: ShipArt.Rig, amount: number)
+	if math.abs(amount - v.ghost) < 0.02 and amount ~= 0 or amount == v.ghost then
+		return
+	end
+	v.ghost = amount
+	for _, p in rig.parts do
+		p.LocalTransparencyModifier = amount
+	end
 end
 
 local function keyOf(model: Model): string
@@ -197,12 +224,15 @@ function Fleet.start()
 						drive = 0,
 						last = root.CFrame,
 						extras = {},
+						ghost = 0,
 					}
 				end
 			end
 		end
 		local camera = workspace.CurrentCamera
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
+		local own = Fleet.own()
+		local mine = if own then own.root.Position else nil
 		for model, v in vessels do
 			if not model.Parent or not v.root.Parent then
 				-- A rebuild may swap the root inside the same model.
@@ -235,6 +265,13 @@ function Fleet.start()
 			v.drive += (math.clamp(speed / 45, 0, 1) - v.drive) * ease
 			if d < 900 then
 				ShipArt.animate(rig, clock, dt, v.drive, v.steer)
+			end
+			if v ~= own and mine then
+				-- The balloon rides above the deck, so measure from between the two.
+				local hides = d < 260 and inTheWay(eye, mine, cf.Position + V(0, 14, 0), rig.length)
+				local goal = if hides then 0.86 else 0
+				local next = v.ghost + (goal - v.ghost) * (1 - math.exp(-dt * 9))
+				fade(v, rig, if goal == 0 and next < 0.03 then 0 else next)
 			end
 			local fast = v.drive > 0.28 and d < 700
 			for _, t in v.wakes do

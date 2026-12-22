@@ -568,6 +568,7 @@ function Flight.stow(color: Color3)
 	table.insert(cargo, color)
 	drawCrates(true)
 	Motion.pop(holdTag, 1)
+	Sfx.play("tally", { step = #cargo - 1 })
 end
 
 local heldUntil = 0
