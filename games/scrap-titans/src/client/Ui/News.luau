@@ -96,6 +96,14 @@ function News.quiet(on: boolean)
 	end
 end
 
+-- Takes the strips down: the results page says all of it better.
+function News.hush()
+	waiting = {}
+	for _, f in table.clone(live) do
+		drop(f)
+	end
+end
+
 function News.welcome(p: { [string]: any }, send: (string, { [string]: any }?) -> ())
 	local g = Screen.layer("Welcome", 40, true)
 	local shade = Box.frame(g, {}, rgb(30, 14, 26))

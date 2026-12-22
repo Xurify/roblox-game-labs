@@ -52,6 +52,7 @@ local GROUPS: { { title: string, items: { Cmd } } } = {
 			{ "Endgame", "stage", "late" },
 		},
 	},
+	{ title = "AUTOPSY", items = { { "Win fight", "autopsy", "win" }, { "Lose fight", "autopsy", "lose" } } },
 	{ title = "REJOIN", items = { { "Leave 8 h", "rejoin", "overnight" }, { "Wipe save", "rejoin", "wipe" } } },
 }
 
@@ -68,7 +69,7 @@ function Tester.init(remote: RemoteEvent)
 		return
 	end
 	local gui = Screen.layer("Tester", 70)
-	local W, H = 520, 452
+	local W, H = 520, 517
 	local host =
 		Box.frame(gui, { anchor = Vector2.new(0, 0.5), pos = UDim2.fromScale(0, 0.5), size = UDim2.fromOffset(W, H) })
 	Screen.autoScale(host, 0.66)

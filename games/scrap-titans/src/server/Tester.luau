@@ -98,6 +98,11 @@ function Tester.handle(player: Player, cmd: string, arg: any)
 			Bots.initDummies(now)
 			Net.notify(player, "info", "[Tester] Respawned Test Range dummies")
 		end
+	elseif cmd == "autopsy" then
+		if st.mode == "results" then
+			Session.toHub(st)
+		end
+		Matches.settle(player, arg == "win", now)
 	elseif cmd == "stage" then
 		if arg == "rookie" then
 			prof.xp = 0

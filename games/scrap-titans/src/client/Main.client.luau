@@ -104,7 +104,10 @@ local function enter(payload: { [string]: any })
 		Hub.setMech(mechId)
 		Hub.show(new == "hub")
 		Hub.purse(new == "hub" or new == "results" or new == "garage")
-		News.quiet(new == "match" or new == "raid" or new == "pick")
+		if new == "results" then
+			News.hush()
+		end
+		News.quiet(new == "match" or new == "raid" or new == "pick" or new == "results")
 		if new == "pick" then
 			Pick.show(function(id: string)
 				sendAction("pickStarter", { id = id })
@@ -174,6 +177,8 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 		else
 			results = payload
 		end
+	elseif topic == "refit" then
+		Results.refit(payload)
 	elseif topic == "welcome" then
 		if mode == "hub" and Title.Done then
 			News.welcome(payload, sendAction)
@@ -221,7 +226,7 @@ UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
 			Menu.toggle()
 		end
 	elseif k == Enum.KeyCode.B or k == Enum.KeyCode.ButtonY then
-		if mode == "hub" or mode == "results" or mode == "garage" or mode == "range" then
+		if mode == "hub" or mode == "garage" or mode == "range" then
 			sendAction("battle")
 		end
 	elseif k == Enum.KeyCode.G then
@@ -229,7 +234,7 @@ UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
 			sendAction("garage")
 		end
 	elseif k == Enum.KeyCode.H then
-		if mode == "results" or mode == "garage" or mode == "range" then
+		if mode == "garage" or mode == "range" then
 			sendAction("hub")
 		end
 	end

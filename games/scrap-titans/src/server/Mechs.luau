@@ -627,8 +627,11 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 	if broke then
 		m.losses += 1
 		m.lostAt[key] = m.losses
-		for _, k in detached do
-			m.lostAt[k] = m.losses
+		-- The blow that kills drops everything at once. That is the wreck, not a limb coming off.
+		if m.graph.rootKey ~= nil then
+			for _, k in detached do
+				m.lostAt[k] = m.losses
+			end
 		end
 	end
 	Mechs.onHit(attacker, m, amount, broke)

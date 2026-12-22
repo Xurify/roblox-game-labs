@@ -6,7 +6,7 @@ export type Block = { x: number, y: number, z: number, id: string, mut: string?,
 export type Blueprint = { name: string, blocks: { Block } }
 export type Wound = { x: number, y: number, z: number, dmg: number, lost: number? } -- lost = order it came off
 export type Part = { zone: string, label: string, dmg: number, share: number, lost: boolean, first: boolean }
-export type Report = { total: number, parts: { Part }, worst: string?, first: string? }
+export type Report = { total: number, parts: { Part }, worst: string?, first: string?, lead: string? }
 export type Def = { kind: string, cpu: number, hp: number, rank: number, name: string? }
 export type Op = { x: number, y: number, z: number, id: string, mut: string?, swap: boolean }
 export type Refit = {
@@ -147,7 +147,7 @@ function Autopsy.report(blocks: { Block }, wounds: { Wound }, kindOf: (string) -
 			worst, most = p.zone, p.dmg
 		end
 	end
-	return { total = total, parts = parts, worst = worst, first = first }
+	return { total = total, parts = parts, worst = worst, first = first, lead = first or worst }
 end
 
 function Autopsy.part(r: Report, zone: string?): Part?
@@ -161,11 +161,14 @@ end
 
 -- One honest line about where it broke.
 function Autopsy.line(r: Report): string
-	local p = Autopsy.part(r, r.worst)
+	local p = Autopsy.part(r, r.lead)
 	if p == nil then
 		return "NOT A SCRATCH ON IT."
 	end
-	local tail = if p.first then " IT WENT FIRST." elseif p.lost then " IT CAME OFF." else " IT HELD."
+	local tail = if p.first
+		then " IT WENT FIRST."
+		elseif p.lost then (if p.zone == "chest" or p.zone == "core" then " IT CAVED IN." else " IT CAME OFF.")
+		else " IT HELD."
 	return `{p.label} TOOK {p.share}%.{tail}`
 end
 

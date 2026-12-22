@@ -772,7 +772,7 @@ function handlers.crush(i)
 		if not rubber then
 			glow(pos, FIRE, 5, 14, 8)
 		end
-		Sfx.play("thud", { at = pos, range = 240 })
+		Sfx.play("break", { at = pos, range = 240 })
 		local d = (eye() - pos).Magnitude
 		if d < 60 then
 			CameraDrive.shake(0.3 * (1 - d / 60))

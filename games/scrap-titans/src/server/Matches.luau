@@ -8,6 +8,7 @@ local Defs = require(ReplicatedStorage.Shared.Defs)
 local Blueprint = require(ReplicatedStorage.Shared.Sim.Blueprint)
 local BotBuilds = require(ReplicatedStorage.Shared.Sim.BotBuilds)
 local Matchmaking = require(ReplicatedStorage.Shared.Sim.Matchmaking)
+local MechGraph = require(ReplicatedStorage.Shared.Sim.MechGraph)
 
 local Bots = require(script.Parent.Bots)
 local Clock = require(script.Parent.Clock)
@@ -451,6 +452,61 @@ local function finishMatch(match: Match, now: number)
 
 	Bots.removeInZone(match.zone)
 	active[match.id] = nil
+end
+
+-- Tester Panel: ends the fight you are in. With no fight on, plays one out in an instant: real hits
+-- through the real damage rules on both machines, so the page that follows is a true one.
+function Matches.settle(player: Player, won: boolean, now: number)
+	local st = Session.get(player)
+	if st == nil then
+		return
+	end
+	local match = if st.matchId then active[st.matchId] else nil
+	if match == nil then
+		if not Matches.join(player, now) then
+			return
+		end
+		match = if st.matchId then active[st.matchId] else nil
+	end
+	if match == nil then
+		return
+	end
+	local h = match.humans[player]
+	local mine = st.mech
+	local foe: Mechs.Mech? = nil
+	for _, slot in match.bots do
+		if slot.team ~= h.team and slot.mech and slot.mech.alive then
+			foe = slot.mech
+			break
+		end
+	end
+	if mine and foe then
+		local function beat(m: Mechs.Mech, by: Mechs.Mech, limb: number, rounds: number)
+			for i = 1, rounds do
+				for _, b in m.blocks do
+					local key = MechGraph.key(b.x, b.y, b.z)
+					if b.x * limb >= 1 then
+						Mechs.damage(m, key, 26 + rng() * 14, by)
+					elseif i % 4 == 0 and b.id ~= "cockpit" then
+						Mechs.damage(m, key, 8 + rng() * 10, by)
+					end
+				end
+			end
+		end
+		local core = MechGraph.key(0, 2, 0)
+		beat(mine, foe, -1, 9)
+		beat(foe, mine, 1, 7)
+		if won then
+			Mechs.damage(foe, core, 1e5, mine)
+		else
+			Mechs.damage(mine, core, 1e5, foe)
+		end
+	end
+	local other = if h.team == 1 then 2 else 1
+	match.scores[if won then h.team else other] = match.killTarget
+	match.scores[if won then other else h.team] =
+		math.min(match.scores[if won then other else h.team], match.killTarget - 1)
+	finishMatch(match, now)
 end
 
 function Matches.step(now: number)

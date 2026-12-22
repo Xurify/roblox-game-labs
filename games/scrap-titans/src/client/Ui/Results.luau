@@ -1,14 +1,16 @@
 --!strict
--- After the fight: the back of the box. A stamp, what you earned counting up, what is nearly yours,
--- and one big way back in.
+-- After the fight, in three beats: what broke, one number, and one button that mends it and then
+-- sends you back in against the pilot who did it. Everything else is small and stays out of the way.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Art = require(script.Parent.Parent.Art)
 local Box = require(script.Parent.Box)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Diagram = require(script.Parent.Diagram)
 local Doll = require(script.Parent.Doll)
 local Icons = require(script.Parent.Parent.Kit.Icons)
+local Look = require(script.Parent.Parent.Mech.Look)
 local Motion = require(script.Parent.Parent.Kit.Motion)
 local Rig = require(script.Parent.Parent.Mech.Rig)
 local Screen = require(script.Parent.Parent.Kit.Screen)
@@ -18,6 +20,7 @@ local Results = {}
 local rgb = Color3.fromRGB
 local C = Enum.TextXAlignment.Center
 local gui: ScreenGui? = nil
+local onRefit: ((payload: { [string]: any }) -> ())? = nil
 
 -- The machine you just fought in, kept because the server has already packed it away.
 local lastBlocks: { any } = {}
@@ -37,139 +40,61 @@ function Results.hide()
 	local g = gui
 	if g then
 		gui = nil
+		onRefit = nil
 		g:Destroy()
 	end
 end
 
-function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -> ())
-	Results.hide()
-	local g = Screen.layer("Results", 32, true)
-	gui = g
-	local won = p.won == true
-	local shade = Box.frame(g, {}, if won then rgb(60, 20, 20) else rgb(18, 22, 44))
-	shade.BackgroundTransparency = 1
-	Motion.tween(shade, 0.35, { BackgroundTransparency = 0.42 })
-	local sheet = Box.sheet(g)
-	local card = Box.frame(
-		sheet,
-		{ pos = UDim2.fromOffset(740, 392), size = UDim2.fromOffset(1290, 640), anchor = Vector2.new(0.5, 0.5) }
-	)
-	Box.panel(card, "card", { size = UDim2.new(1, 8, 1, 10) })
-	local field = rgb(250, 226, 170)
-	local art = Box.frame(card, { pos = UDim2.fromOffset(20, 20), size = UDim2.fromOffset(520, 600) }, field)
-	art.ClipsDescendants = true
-	Box.outline(art, 4)
-	Box.bands(
-		art,
-		{},
-		118,
-		if won
-			then { { Art.RedDeep, 0.2 }, { Art.Red, 0.5 }, { Art.Yellow, 0.57 }, { Art.White, 0.61 }, { field, 1 } }
-			else {
-				{ Art.BlueDeep, 0.25 },
-				{ rgb(52, 70, 120), 0.55 },
-				{ rgb(150, 160, 186), 0.6 },
-				{ rgb(206, 206, 206), 1 },
-			}
-	)
-	if lastScheme then
-		local v = Doll.portrait(card, lastBlocks, lastScheme, {
-			yaw = 210,
-			pitch = 2,
-			zoom = 1.05,
-			pose = 0.5,
-			pos = UDim2.fromOffset(-30, 40),
-			size = UDim2.fromOffset(620, 600),
-			z = 4,
-		})
-		v.ImageColor3 = if won then Color3.new(1, 1, 1) else rgb(190, 190, 210)
+-- The server's answer to a repair.
+function Results.refit(payload: { [string]: any })
+	if onRefit then
+		onRefit(payload)
 	end
-	-- the stamp
-	local word = if p.kind == "raid"
-		then (if won then "TITAN DOWN" else "IT GOT AWAY")
-		elseif p.scoreBlue == p.scoreRed then "DEAD HEAT"
-		elseif won then "VICTORY"
-		else "SCRAPPED"
-	local stamp = Box.frame(card, {
-		pos = UDim2.fromOffset(920, 66),
-		size = UDim2.fromOffset(700, 150),
-		anchor = Vector2.new(0.5, 0.5),
-		z = 8,
-		rot = -4,
-	})
-	Box.panel(stamp, if won then "tag-red" else "tag-blue", {})
-	Box.title(
-		stamp,
-		{ text = word, px = if #word > 8 then 84 else 112, color = if won then Art.Yellow else Art.White, x = C, z = 9 }
-	)
-	stamp.Visible = false
-	task.delay(0.28, function()
-		if gui == g then
-			stamp.Visible = true
-			local s = Motion.scaleOf(stamp)
-			s.Scale = 2.4
-			Motion.tween(s, 0.13, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			Sfx.play("stamp")
-			task.delay(0.13, function()
-				Motion.pop(card, -0.06)
-				Sfx.play(if won then "reward" else "thud")
-			end)
-		end
-	end)
-	local x0 = 580
-	local line = if p.kind == "raid"
-		then `{math.floor(tonumber(p.damagePct) or 0)}% of the damage was yours`
-		else `{if p.myTeam == 2 then p.scoreRed else p.scoreBlue}  to  {if p.myTeam == 2
-			then p.scoreBlue
-			else p.scoreRed}     {p.kills or 0} {if p.kills == 1 then "wreck" else "wrecks"} by you`
-	Box.text(card, {
-		text = line,
-		px = 26,
-		font = Art.Display,
-		x = C,
-		pos = UDim2.fromOffset(x0, 146),
-		size = UDim2.fromOffset(680, 40),
-		z = 5,
-	})
-	-- earnings
+end
+
+local W, H = 1340, 706
+local PW, PH = 800, 548 -- the drawing
+
+-- The small stuff under the number: pay, the prize, the next goal.
+local function pay(card: Frame, g: ScreenGui, p: { [string]: any }, x0: number, y: number)
 	local rows = {
-		{ "gear", "SCRAP", tonumber(p.scrap) or 0, Art.Orange },
-		{ "lightning-bolt", "XP", tonumber(p.xp) or 0, Art.Cyan },
-		{ "circle-star", "COINS", tonumber(p.coins) or 0, Art.Yellow },
+		{ "gear", tonumber(p.scrap) or 0, Art.Orange, "SCRAP" },
+		{ "lightning-bolt", tonumber(p.xp) or 0, Art.Cyan, "XP" },
+		{ "circle-star", tonumber(p.coins) or 0, Art.Yellow, "COINS" },
 	}
 	for i, r in rows do
-		local cell = Box.panel(
-			card,
-			"well",
-			{ pos = UDim2.fromOffset(x0 + (i - 1) * 228, 198), size = UDim2.fromOffset(216, 108), z = 5 }
-		)
-		local ic = Icons.make(cell, r[1] :: string, 44, r[4] :: Color3, true)
+		local cell = Box.panel(card, "well", {
+			pos = UDim2.fromOffset(x0 + (i - 1) * 161, y),
+			size = UDim2.fromOffset(154, 62),
+			z = 5,
+		})
+		local ic = Icons.make(cell, r[1] :: string, 30, r[3] :: Color3, true)
 		ic.AnchorPoint = Vector2.new(0.5, 0.5)
-		ic.Position = UDim2.new(0, 42, 0.5, 0)
+		ic.Position = UDim2.new(0, 28, 0.5, 0)
 		ic.ZIndex = 6
-		Box.outline(ic, 3)
 		local n = Box.text(cell, {
 			text = "0",
-			px = 46,
+			px = 26,
 			font = Art.Display,
-			pos = UDim2.fromOffset(78, 12),
-			size = UDim2.new(1, -84, 0, 54),
+			fit = true,
+			pos = UDim2.fromOffset(52, 5),
+			size = UDim2.new(1, -60, 0, 32),
 			z = 6,
 		})
 		Box.text(cell, {
-			text = r[2] :: string,
+			text = r[4] :: string,
 			px = 18,
 			color = rgb(110, 90, 70),
-			pos = UDim2.fromOffset(80, 66),
-			size = UDim2.new(1, -90, 0, 26),
+			pos = UDim2.fromOffset(53, 34),
+			size = UDim2.new(1, -60, 0, 22),
 			z = 6,
 		})
-		task.delay(0.5 + i * 0.22, function()
+		task.delay(1.9 + i * 0.16, function()
 			if gui == g then
-				Motion.count(n, 0, r[3] :: number, 0.55, function(v: number): string
+				Motion.count(n, 0, r[2] :: number, 0.45, function(v: number): string
 					return "+" .. Box.comma(math.floor(v + 0.5))
 				end)
-				Motion.pop(cell, 0.25)
+				Motion.pop(cell, 0.2)
 				Sfx.play("coin")
 			end
 		end)
@@ -185,174 +110,598 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 		table.insert(extra, "CREW BONUS")
 	end
 	if p.rampage then
-		table.insert(extra, "RAMPAGE BONUS")
+		table.insert(extra, "RAMPAGE")
 	end
 	for i, e in extra do
-		local tag = Box.panel(
-			card,
-			"tag-red",
-			{ pos = UDim2.fromOffset(x0 + 4 + (i - 1) * 200, 296), size = UDim2.fromOffset(192, 38), z = 7, rot = -2 }
-		)
-		Box.text(tag, { text = e, px = 18, font = Art.Display, color = Art.White, x = C, z = 8 })
+		if i <= 3 then
+			local tag = Box.panel(card, "tag-red", {
+				pos = UDim2.fromOffset(x0 + (i - 1) * 161, y + 54),
+				size = UDim2.fromOffset(156, 30),
+				z = 7,
+				rot = -2,
+			})
+			Box.text(tag, {
+				text = e,
+				px = 18,
+				font = Art.Display,
+				fit = true,
+				color = Art.White,
+				x = C,
+				pos = UDim2.fromOffset(8, 0),
+				size = UDim2.new(1, -16, 1, 0),
+				z = 8,
+			})
+		end
 	end
-	-- what came off the field, or what just opened
-	local y = 346
+end
+
+local function prize(card: Frame, p: { [string]: any }, x0: number, y: number)
 	local unlocks = p.unlocks :: { string }?
 	local first = unlocks and unlocks[1]
 	local drop = p.drop :: { [string]: any }?
-	local prize = Box.panel(
-		card,
-		if first then "yellowcard" else "well",
-		{ pos = UDim2.fromOffset(x0, y), size = UDim2.fromOffset(672, 126), z = 5 }
-	)
+	if not first and not drop then
+		return
+	end
+	local small, big, id, mut = "SALVAGE", "", nil :: string?, nil :: string?
 	if first then
 		local rank = tonumber(string.match(first, "Rank (%d+)")) or 0
-		local id: string? = nil
 		for _, u in Config.Unlocks do
 			if u.rank == rank and u.blocks and u.blocks[1] then
 				id = u.blocks[1]
 			end
 		end
-		if id then
-			Doll.part(prize, id, { pos = UDim2.fromOffset(6, -14), size = UDim2.fromOffset(150, 150), z = 7 })
-		end
-		Box.text(prize, {
-			text = `RANK {rank}. NEW PART`,
-			px = 20,
-			pos = UDim2.fromOffset(164, 16),
-			size = UDim2.new(1, -180, 0, 28),
-			z = 6,
-		})
-		Box.text(prize, {
-			text = (string.gsub(first, "^Rank %d+: ", "")),
-			px = 32,
-			font = Art.Display,
-			fit = true,
-			wrap = true,
-			pos = UDim2.fromOffset(164, 44),
-			size = UDim2.new(1, -184, 0, 66),
-			z = 6,
-		})
+		small = `RANK {rank}. NEW PART`
+		big = (string.gsub(first, "^Rank %d+: ", ""))
 	elseif drop then
-		local mut = drop.mut :: string?
-		if drop.block then
-			Doll.part(
-				prize,
-				drop.block,
-				{ pos = UDim2.fromOffset(6, -14), size = UDim2.fromOffset(150, 150), z = 7 },
-				nil,
-				mut
-			)
-		else
-			local ic = Icons.make(prize, "gift-box", 64, Art.Red, true)
-			ic.Position = UDim2.fromOffset(44, 30)
-			ic.ZIndex = 6
-		end
-		local block = if drop.block then Config.Blocks[drop.block] else nil
+		id, mut = drop.block :: string?, drop.mut :: string?
+		local block = if id then Config.Blocks[id] else nil
 		local m = if mut then Config.Mutations[mut] else nil
-		Box.text(prize, {
-			text = if mut then "RARE SALVAGE" else "SALVAGE",
-			px = 20,
-			color = if mut then Art.Red else rgb(110, 90, 70),
-			pos = UDim2.fromOffset(164, 16),
-			size = UDim2.new(1, -180, 0, 28),
-			z = 6,
-		})
-		Box.text(prize, {
-			text = if block
-				then `{if m then `{m.name} ` else ""}{block.name or drop.block}`
-				else `+{drop.scrap or 0} scrap`,
-			px = 34,
-			font = Art.Display,
-			fit = true,
-			pos = UDim2.fromOffset(164, 46),
-			size = UDim2.new(1, -184, 0, 50),
-			z = 6,
-		})
+		small = if mut then "RARE SALVAGE" else "SALVAGE"
+		big = if block then `{if m then `{m.name} ` else ""}{block.name or id}` else `+{drop.scrap or 0} scrap`
 	end
-	Motion.enter(prize, 0.8, 4, 0.5)
-	-- nearly yours
-	local goal = p.goal :: { [string]: any }?
-	if goal then
-		Box.text(card, {
-			text = `NEXT: {string.upper(tostring(goal.label))}`,
-			px = 20,
-			fit = true,
-			pos = UDim2.fromOffset(x0, 494),
-			size = UDim2.fromOffset(560, 28),
-			z = 5,
+	local box = Box.panel(
+		card,
+		if first or mut then "yellowcard" else "well",
+		{ pos = UDim2.fromOffset(x0, y), size = UDim2.fromOffset(476, 92), z = 5 }
+	)
+	if id then
+		Doll.part(box, id, { pos = UDim2.fromOffset(2, -10), size = UDim2.fromOffset(112, 112), z = 7 }, nil, mut)
+	else
+		local ic = Icons.make(box, "gift-box", 50, Art.Red, true)
+		ic.Position = UDim2.fromOffset(32, 20)
+		ic.ZIndex = 6
+	end
+	Box.text(box, {
+		text = small,
+		px = 18,
+		color = if mut then Art.RedDeep else rgb(90, 72, 56),
+		pos = UDim2.fromOffset(120, 12),
+		size = UDim2.new(1, -134, 0, 24),
+		z = 6,
+	})
+	Box.text(box, {
+		text = big,
+		px = 25,
+		font = Art.Display,
+		fit = true,
+		wrap = true,
+		pos = UDim2.fromOffset(120, 36),
+		size = UDim2.new(1, -134, 0, 46),
+		z = 6,
+	})
+	Motion.enter(box, 0.8, 4, 0.5)
+end
+
+local function goalBar(card: Frame, g: ScreenGui, goal: { [string]: any }, x0: number, y: number)
+	Box.text(card, {
+		text = `NEXT: {string.upper(tostring(goal.label))}`,
+		px = 18,
+		fit = true,
+		pos = UDim2.fromOffset(x0, y),
+		size = UDim2.fromOffset(386, 26),
+		z = 5,
+	})
+	local share = math.clamp(tonumber(goal.progress) or 0, 0, 1)
+	local pct = Box.text(card, {
+		text = "0%",
+		px = 26,
+		font = Art.Display,
+		x = Enum.TextXAlignment.Right,
+		pos = UDim2.fromOffset(x0 + 386, y - 4),
+		size = UDim2.fromOffset(90, 32),
+		z = 5,
+	})
+	local bar =
+		Box.bar(card, { pos = UDim2.fromOffset(x0, y + 30), size = UDim2.fromOffset(476, 26), z = 5 }, Art.Yellow, 10)
+	bar.set(0, true)
+	task.delay(2.3, function()
+		if gui == g then
+			bar.set(share)
+			Motion.count(pct, 0, share * 100, 0.7, function(v: number): string
+				return `{math.floor(v + 0.5)}%`
+			end)
+			Sfx.play("count")
+		end
+	end)
+end
+
+function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -> ())
+	Results.hide()
+	local g = Screen.layer("Results", 32, true)
+	gui = g
+	local won, raid = p.won == true, p.kind == "raid"
+	local shade = Box.frame(g, {}, if won then rgb(60, 20, 20) else rgb(18, 22, 44))
+	shade.BackgroundTransparency = 1
+	Motion.tween(shade, 0.35, { BackgroundTransparency = 0.36 })
+	local sheet = Box.sheet(g)
+	local card = Box.frame(
+		sheet,
+		{ pos = UDim2.fromOffset(740, 438), size = UDim2.fromOffset(W, H), anchor = Vector2.new(0.5, 0.5) }
+	)
+	Box.panel(card, "card", { size = UDim2.new(1, 8, 1, 10) })
+
+	-- Beat one: what broke.
+	local own, foe = p.own :: any, p.foe :: any
+	local paper =
+		Box.frame(card, { pos = UDim2.fromOffset(20, 20), size = UDim2.fromOffset(PW, PH), z = 3 }, rgb(238, 233, 214))
+	paper.ClipsDescendants = true
+	local grid = Box.texture(paper, "grid", 0)
+	grid.ImageColor3 = rgb(96, 140, 210)
+	grid.ImageTransparency = 0.35
+	Box.outline(paper, 4)
+	local page: Frame? = nil
+	local side = if foe then "foe" else "own"
+	local mended: { [string]: any }? = nil
+	local flip: Box.Button? = nil
+	local function leaf(): Frame
+		if page then
+			page:Destroy()
+		end
+		local f = Box.frame(paper, { z = 4, name = "Page" })
+		page = f
+		return f
+	end
+	local function headline(f: Frame, big: string, small: string?, look: string)
+		local t = Box.title(f, {
+			text = big,
+			px = if #big > 24 then 32 else 42,
+			color = Art.White,
+			pos = UDim2.fromOffset(16, 14),
+			size = UDim2.fromOffset(700, 56),
+			z = 9,
 		})
-		local share = math.clamp(tonumber(goal.progress) or 0, 0, 1)
-		local pct = Box.text(card, {
-			text = "0%",
-			px = 36,
-			font = Art.Display,
-			x = Enum.TextXAlignment.Right,
-			pos = UDim2.fromOffset(x0 + 560, 486),
-			size = UDim2.fromOffset(110, 42),
-			z = 5,
-		})
-		local bar =
-			Box.bar(card, { pos = UDim2.fromOffset(x0, 530), size = UDim2.fromOffset(672, 34), z = 5 }, Art.Yellow, 10)
-		bar.set(0, true)
-		task.delay(1.2, function()
-			if gui == g then
-				bar.set(share)
-				Motion.count(pct, 0, share * 100, 0.7, function(v: number): string
-					return `{math.floor(v + 0.5)}%`
-				end)
-				Sfx.play("count")
+		Motion.enter(t, 0.7, 4, 0.55)
+		if small then
+			local tag = Box.panel(f, look, {
+				pos = UDim2.fromOffset(16, 74),
+				size = UDim2.fromOffset(#small * 14 + 44, 38),
+				z = 9,
+				rot = -1.5,
+			})
+			Box.text(tag, {
+				text = small,
+				px = 21,
+				font = Art.Display,
+				color = if look == "tag-yellow" then Art.Black else Art.White,
+				x = C,
+				fit = true,
+				pos = UDim2.fromOffset(12, 0),
+				size = UDim2.new(1, -24, 1, 0),
+				z = 10,
+			})
+		end
+	end
+	local function draw()
+		local f = leaf()
+		if side == "own" and mended then
+			local refit = p.refit :: { [string]: any }
+			headline(
+				f,
+				`{refit.label} {if refit.kind == "fit"
+					then "REFITTED"
+					elseif refit.kind == "cover" then "SHIELDED"
+					else "BRACED"}`,
+				if refit.kind == "fit"
+					then string.upper(tostring(refit.part))
+					else `{Box.comma(refit.after)} DAMAGE TO TEAR IT OFF. IT WAS {Box.comma(refit.before)}`,
+				"tag-blue"
+			)
+			local scheme = lastScheme or Look.scheme("Scrapper", "own")
+			Diagram.fixed(f, mended.blocks, scheme, refit.op, PW, PH, function()
+				Motion.pop(card, -0.03)
+			end)
+		elseif side == "foe" and foe then
+			local shot = foe.shot :: string?
+			local part = nil
+			for _, q in foe.report.parts do
+				if q.zone == shot then
+					part = q
+				end
 			end
-		end)
+			headline(
+				f,
+				if part and shot ~= "core" then `YOUR SHOT TOOK THE {part.label}` else "YOUR SHOT CRACKED THE CORE",
+				string.upper(`{foe.pilot} is scrap`),
+				"tag-red"
+			)
+			Diagram.case(f, foe, PW, PH)
+		elseif own then
+			local r = own.report
+			local worst = nil
+			for _, q in r.parts do
+				if q.zone == r.lead then
+					worst = q
+				end
+			end
+			if worst then
+				headline(
+					f,
+					if worst.first then `{worst.label} WENT FIRST` else `{worst.label} TOOK {worst.share}%`,
+					if worst.first
+						then `IT TOOK {worst.share}% OF THE DAMAGE`
+						elseif worst.lost then (if worst.zone == "chest" or worst.zone == "core"
+							then "IT CAVED IN"
+							else "IT CAME OFF")
+						else "BUT IT HELD",
+					if worst.first or worst.lost then "tag-red" else "tag-blue"
+				)
+			else
+				headline(f, "NOT A SCRATCH ON IT", nil, "tag-blue")
+			end
+			own.shot = nil
+			Diagram.case(f, own, PW, PH)
+			local v = p.versus :: { [string]: any }?
+			if v then
+				local better = v.now < v.was
+				local text = `{v.label}: {v.was}% LAST TIME, {v.now}% NOW`
+				local strip = Box.panel(f, if better then "tag-blue" else "tag", {
+					pos = UDim2.new(0.5, 0, 1, -16),
+					size = UDim2.fromOffset(#text * 14 + 60, 44),
+					anchor = Vector2.new(0.5, 1),
+					z = 9,
+				})
+				Box.text(strip, {
+					text = text,
+					px = 22,
+					font = Art.Display,
+					fit = true,
+					color = Art.White,
+					x = C,
+					pos = UDim2.fromOffset(14, 0),
+					size = UDim2.new(1, -28, 1, 0),
+					z = 10,
+				})
+				Motion.enter(strip, 0.6, 3.5, 0.5)
+			end
+		elseif lastScheme then
+			Doll.portrait(f, lastBlocks, lastScheme, { yaw = 205, pitch = 4, pose = 0.5, zoom = 0.95, z = 3 })
+		end
+		if flip then
+			flip.text(if side == "foe" then "YOUR MECH" else "THEIR MECH")
+		end
 	end
-	local left = false
+	draw()
+
+	-- The stamp.
+	local x0 = 842
+	local word = if raid
+		then (if won then "TITAN DOWN" else "IT GOT AWAY")
+		elseif p.draw or p.scoreBlue == p.scoreRed then "DRAW"
+		elseif won then "VICTORY"
+		else "SCRAPPED"
+	local stamp = Box.frame(card, {
+		pos = UDim2.fromOffset(x0 + 238, 58),
+		size = UDim2.fromOffset(496, 112),
+		anchor = Vector2.new(0.5, 0.5),
+		z = 8,
+		rot = -3,
+	})
+	Box.panel(stamp, if won then "tag-red" else "tag-blue", {})
+	Box.title(stamp, {
+		text = word,
+		px = if #word > 8 then 54 elseif #word > 7 then 68 else 78,
+		color = if won then Art.Yellow else Art.White,
+		x = C,
+		z = 9,
+		bare = true,
+	})
+	stamp.Visible = false
+	task.delay(0.25, function()
+		if gui == g then
+			stamp.Visible = true
+			local s = Motion.scaleOf(stamp)
+			s.Scale = 2.2
+			Motion.tween(s, 0.13, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			Sfx.play("stamp")
+			task.delay(0.13, function()
+				Motion.pop(card, -0.05)
+				Sfx.play(if won then "reward" else "shear")
+			end)
+		end
+	end)
+	Box.text(card, {
+		text = if raid
+			then `YOU DID {math.floor(tonumber(p.damagePct) or 0)}% OF THE DAMAGE`
+			else `YOUR TEAM {if p.myTeam == 2 then p.scoreRed else p.scoreBlue}  -  {if p.myTeam == 2
+				then p.scoreBlue
+				else p.scoreRed} THEM`,
+		px = 22,
+		font = Art.Display,
+		fit = true,
+		x = C,
+		pos = UDim2.fromOffset(x0, 122),
+		size = UDim2.fromOffset(476, 34),
+		z = 5,
+	})
+
+	-- Beat two: one number.
+	local mark = p.mark :: { [string]: any }?
+	local value = if mark then tonumber(mark.value) or 0 else math.floor(tonumber(p.damagePct) or 0)
+	local well = Box.panel(
+		card,
+		if mark and mark.record then "yellowcard" else "well",
+		{ pos = UDim2.fromOffset(x0, 164), size = UDim2.fromOffset(476, 122), z = 5 }
+	)
+	local num = Box.text(well, {
+		text = "0",
+		px = 92,
+		font = Art.Display,
+		x = C,
+		pos = UDim2.fromOffset(8, 6),
+		size = UDim2.fromOffset(if raid then 220 else 140, 108),
+		z = 6,
+	})
+	local tx = if raid then 232 else 154
+	Box.text(well, {
+		text = if raid
+			then "OF ITS HULL"
+			elseif mark and mark.kind == "limb" then "BLOCKS OFF IN ONE CUT"
+			elseif value == 1 then "WRECK"
+			else "WRECKS",
+		px = 34,
+		font = Art.Display,
+		fit = true,
+		wrap = true,
+		pos = UDim2.fromOffset(tx, 14),
+		size = UDim2.new(1, -tx - 14, 0, 54),
+		z = 6,
+	})
+	if mark and not mark.first then
+		Box.text(well, {
+			text = if mark.record then `NEXT: {mark.next}` else `YOUR BEST IS {mark.best}`,
+			px = 22,
+			fit = true,
+			pos = UDim2.fromOffset(tx, 72),
+			size = UDim2.new(1, -tx - 14, 0, 32),
+			z = 6,
+		})
+	elseif mark and value > 0 then
+		Box.text(well, {
+			text = "THE FIRST OF MANY",
+			px = 20,
+			fit = true,
+			pos = UDim2.fromOffset(tx, 72),
+			size = UDim2.new(1, -tx - 14, 0, 32),
+			z = 6,
+		})
+	end
+	task.delay(1.35, function()
+		if gui ~= g then
+			return
+		end
+		Motion.count(num, 0, value, 0.35, function(v: number): string
+			return tostring(math.floor(v + 0.5)) .. (if raid then "%" else "")
+		end)
+		Motion.pop(well, 0.18)
+		Sfx.play("count")
+		if mark and mark.record then
+			task.wait(0.4)
+			if gui ~= g then
+				return
+			end
+			local seal = Box.panel(well, "tag-red", {
+				pos = UDim2.new(1, -70, 0, 6),
+				size = UDim2.fromOffset(170, 50),
+				anchor = Vector2.new(0.5, 0.5),
+				rot = 7,
+				z = 9,
+			})
+			Box.text(seal, { text = "NEW BEST", px = 24, font = Art.Display, color = Art.White, x = C, z = 10 })
+			local s = Motion.scaleOf(seal)
+			s.Scale = 2.4
+			Motion.tween(s, 0.12, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			Sfx.play("stamp")
+		end
+	end)
+
+	pay(card, g, p, x0, 300)
+	prize(card, p, x0, 394)
+	if p.goal then
+		goalBar(card, g, p.goal, x0, 504)
+	end
+
+	-- Beat three: the next thing.
+	local left, ready, busy = false, false, false
 	local function leave(action: string)
 		if not left then
 			left = true
 			send(action)
 		end
 	end
-	local again = Box.button(card, {
-		text = "BATTLE AGAIN",
-		px = 46,
-		color = "red",
-		key = "B",
-		pos = UDim2.fromOffset(1262, 598),
-		size = UDim2.fromOffset(410, 102),
-		anchor = Vector2.new(1, 0),
-		z = 9,
-		name = "Again",
-		sound = "stamp",
-		click = function()
-			leave(if p.kind == "raid" then "raid" else "battle")
-		end,
-	})
+	local refit = p.refit :: { [string]: any }?
+	local rival = p.rival :: { [string]: any }?
+	local main: Box.Button? = nil
+	local skip: Box.Button? = nil
+	local press: () -> () = function() end
+	local function big(text: string, under: string?, color: string, sound: string?)
+		if main then
+			main.root:Destroy()
+		end
+		local b = Box.button(card, {
+			text = text,
+			px = 38,
+			color = color,
+			key = "B",
+			pos = UDim2.fromOffset(W - 20, 584),
+			size = UDim2.fromOffset(612, 104),
+			anchor = Vector2.new(1, 0),
+			z = 9,
+			name = "Again",
+			sound = sound or "stamp",
+			click = function()
+				press()
+			end,
+		})
+		b.label.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 38
+		cap.Parent = b.label
+		if under then
+			b.label.Size = UDim2.new(1, -76, 0, 60)
+			b.label.Position = UDim2.fromOffset(12, 4)
+			Box.text(b.face, {
+				text = under,
+				px = 20,
+				color = b.label.TextColor3,
+				x = C,
+				fit = true,
+				pos = UDim2.fromOffset(12, 62),
+				size = UDim2.new(1, -76, 0, 28),
+				z = 3,
+			})
+		end
+		Motion.enter(b.root, 0.4, 3.6, 0.5)
+		main = b
+	end
+	local function again()
+		if skip then
+			skip.root:Destroy()
+			skip = nil
+		end
+		if raid then
+			big("BATTLE", "The Titan is back later", "red")
+			press = function()
+				leave("battle")
+			end
+		elseif rival then
+			big(`REMATCH {string.upper(rival.pilot)}`, `You {rival.you} - {rival.them} {rival.pilot}`, "red")
+			press = function()
+				leave("rematch")
+			end
+		else
+			big("BATTLE AGAIN", nil, "red")
+			press = function()
+				leave("battle")
+			end
+		end
+	end
+	if refit then
+		local fit = refit.kind == "fit"
+		big(
+			if fit
+				then `FIT THE {string.upper(tostring(refit.part))}`
+				else `{if refit.kind == "cover" then "SHIELD" else "BRACE"} THE {refit.label}`,
+			if fit
+				then `Goes on the {string.lower(refit.label)}`
+				else `{Box.comma(refit.before)} damage tears it off. After this, {Box.comma(refit.after)}`,
+			"yellow",
+			"tap"
+		)
+		press = function()
+			if not busy then
+				busy = true
+				send("refit")
+				task.delay(2.5, function()
+					if gui == g and mended == nil then
+						again()
+					end
+				end)
+			end
+		end
+	else
+		again()
+	end
+	onRefit = function(payload: { [string]: any })
+		if gui ~= g or mended then
+			return
+		end
+		if payload.ok == true and type(payload.blocks) == "table" then
+			mended = payload
+			lastBlocks = payload.blocks :: { any }
+			side = "own"
+			draw()
+			task.delay(0.55, function()
+				if gui == g then
+					again()
+				end
+			end)
+		else
+			again()
+		end
+	end
 	local yard = Box.button(card, {
 		text = "YARD",
-		px = 32,
+		px = 28,
 		color = "cream",
 		key = "H",
-		pos = UDim2.fromOffset(830, 612),
-		size = UDim2.fromOffset(210, 80),
-		anchor = Vector2.new(1, 0),
+		pos = UDim2.fromOffset(20, 592),
+		size = UDim2.fromOffset(180, 88),
 		z = 9,
 		name = "Yard",
 		click = function()
 			leave("hub")
 		end,
 	})
-	Motion.enter(again.root, 0.3, 3.6, 0.5)
+	if own and foe then
+		flip = Box.button(card, {
+			text = "YOUR MECH",
+			px = 22,
+			color = "cream",
+			pos = UDim2.fromOffset(214, 592),
+			size = UDim2.fromOffset(230, 88),
+			z = 9,
+			name = "Flip",
+			sound = "open",
+			click = function()
+				side = if side == "foe" then "own" else "foe"
+				draw()
+			end,
+		})
+	end
+	if refit then
+		skip = Box.button(card, {
+			text = "LEAVE IT",
+			px = 22,
+			color = "cream",
+			pos = UDim2.fromOffset(if flip then 458 else 214, 592),
+			size = UDim2.fromOffset(if flip then 236 else 230, 88),
+			z = 9,
+			name = "Skip",
+			click = function()
+				if not busy then
+					busy = true
+					again()
+				end
+			end,
+		})
+	end
 	Motion.enter(yard.root, 0.3, 3.4, 0.5)
-	Motion.enter(card, 0.72, 3.4, 0.62)
+	Motion.enter(card, 0.78, 3.4, 0.62)
 	Sfx.play("open")
+	-- A trigger still held from the fight must not press anything.
+	task.delay(0.6, function()
+		ready = true
+	end)
 	local link: RBXScriptConnection
 	link = UserInputService.InputBegan:Connect(function(io: InputObject)
 		if gui ~= g then
 			link:Disconnect()
-		elseif io.KeyCode == Enum.KeyCode.ButtonB then
+		elseif not ready or UserInputService:GetFocusedTextBox() then
+			return
+		elseif io.KeyCode == Enum.KeyCode.H or io.KeyCode == Enum.KeyCode.ButtonB then
 			leave("hub")
-		elseif io.KeyCode == Enum.KeyCode.ButtonA then
-			leave("battle")
+		elseif io.KeyCode == Enum.KeyCode.B or io.KeyCode == Enum.KeyCode.ButtonA then
+			press()
 		end
 	end)
 end

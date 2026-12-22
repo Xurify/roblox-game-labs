@@ -162,7 +162,7 @@ function Story.finish(player: Player, book: Book, res: { [string]: any }, rental
 				res.versus = { zone = last.zone, label = p.label, was = last.share, now = p.share, fixed = last.fixed }
 			end
 		end
-		local w = Autopsy.part(r, r.worst)
+		local w = Autopsy.part(r, r.lead)
 		if w then
 			prof.lastCut = { zone = w.zone, share = w.share, fixed = false }
 		end
@@ -179,7 +179,7 @@ function Story.finish(player: Player, book: Book, res: { [string]: any }, rental
 			local r = if life then Autopsy.report(life.blocks, life.wounds, kindOf) else nil
 			local drop = res.drop
 			if drop and drop.kind == "mutation" and drop.block and drop.mut then
-				fix = Autopsy.fit(bp, drop.block, drop.mut, if r then r.worst else nil, rules)
+				fix = Autopsy.fit(bp, drop.block, drop.mut, if r then r.lead else nil, rules)
 			end
 			if fix == nil and life and r then
 				fix = Autopsy.suggest(bp, r, life.wounds, rules)
