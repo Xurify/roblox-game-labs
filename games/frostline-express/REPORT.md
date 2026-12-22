@@ -38,10 +38,10 @@ CHECK PASSED        tests: 26 passed, 0 failed
 ```
 - **Played by a driver with real clicks and keys:** boarded at 7.4 s, first job at 45.5 s (the driver takes its time; the job is lit when you spawn), 5 legs, 4 hearings, 4 votes, ended at 717 s with a crew win. The paper on screen matched the server: "Jory let a habit slip 14 times. You caught it 4 times.", 1 of 4 verdicts right. Rematch: new depot after 1.3 s, moving after 5.5 s. Zero script errors.
 - **Two players:** a server and two clients ran together for 40 s with zero errors. Both stood in the same depot and saw each other. Nobody has played a whole voyage together yet.
-- **Balance, 1,000 voyages:** traitors win 41.8% (target 40 to 60), median 10.9 min, 90% of sabotages leave a clue the crew finds. Rookie voyages 22.0%.
+- **Balance, 1,000 voyages:** traitors win 42.1% (target 40 to 60), median 10.9 min, 89% of sabotages leave a clue the crew finds. Rookie voyages 21.0%.
 - **Habits:** guilty people slip 1.87 times a minute, innocent 0.38. That gap of 4.9x is the skill of the game.
-- **Pacing:** session 23.9 min, median progress to the next unlock 67%.
-- **Economy, 28 days:** casual rank 24 on day 28 and still has a next goal; heavy rank 40 on day 14 with tiers left. No negative balance.
+- **Pacing:** session 23.8 min, median progress to the next unlock 67%.
+- **Economy, 28 days:** casual rank 24 on day 28 and still has a next goal; heavy rank 41 on day 14 with tiers left. No negative balance.
 - **Speed in the rig:** 50 to 61 fps at about 1,950 parts on a shared desktop. Not measured on a real phone.
 
 ## 5. Self-score
