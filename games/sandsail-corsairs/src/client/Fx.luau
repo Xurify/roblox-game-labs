@@ -534,7 +534,40 @@ function Fx.zipToShip(d: any)
 	end)
 end
 
-local foot = false
+-- One thud per full stride, and a creak of rope halfway: a gait you can walk with for an hour.
+local STRIDE = { 1, 0.88, 1.06, 0.94, 0.82 }
+local steps: { [any]: { n: number, at: number, walked: number } } = setmetatable({}, { __mode = "k" }) :: any
+local function tread(rig: any, pos: Vector3, n: number)
+	local now = os.clock()
+	local s = steps[rig]
+	if not s then
+		s = { n = 0, at = now, walked = 0 }
+		steps[rig] = s
+	end
+	if now - s.at > 2.5 then
+		s.n, s.walked = 0, 0
+	end
+	s.at = now
+	local legs = math.max(2, #rig.legs)
+	local beat = s.n % legs
+	s.n += 1
+	if beat == 0 then
+		s.walked += 1
+		local pitch = STRIDE[s.walked % #STRIDE + 1]
+		if rig.mine then
+			-- setting off is heavy; a long march settles into the background
+			Sfx.play("leg_own", { at = pos, vol = math.max(0.45, 0.95 - s.walked * 0.08), pitch = pitch })
+		else
+			Sfx.play(
+				"leg",
+				{ at = pos, vol = 0.3 + n * 0.4, pitch = pitch * (if rig.kind == "corsair" then 1 else 1.25) }
+			)
+		end
+	elseif rig.mine and beat == legs // 2 then
+		Sfx.play("rope", { at = pos, vol = 0.22, pitch = 0.7 + (s.walked % 3) * 0.08 })
+	end
+end
+
 function Fx.start(all: { [string]: MeshPart })
 	for n, p in all do
 		if n:sub(1, 3) == "fx_" then
@@ -558,13 +591,7 @@ function Fx.start(all: { [string]: MeshPart })
 				0.8 + math.random() * 0.8
 			)
 		end
-		if rig.mine then
-			-- left and right are different feet
-			foot = not foot
-			Sfx.play("leg_own", { at = pos, vol = 0.9, pitch = if foot then 1 else 0.88 })
-		else
-			Sfx.play("leg", { at = pos, vol = 0.35 + n * 0.5, pitch = if rig.kind == "corsair" then 1 else 1.25 })
-		end
+		tread(rig, pos, n)
 	end
 	Walkers.onFall = function(rig: any)
 		dustRing(rig.body.Position - V(0, 7, 0), 8, 22, 3)
