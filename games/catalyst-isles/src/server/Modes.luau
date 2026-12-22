@@ -1198,7 +1198,7 @@ function Modes.request(player: Player, kind: string, args: { [string]: any }, no
 		if c.matchId then
 			Net.notify(player, "Finish your current match first.", "warn")
 		elseif not open then
-			Net.notify(player, `Awakening trial: {reason}`, "warn")
+			Net.notify(player, reason, "warn")
 		elseif not p.trialPaid and p.shards < Config.Awakening.TrialShards then
 			Net.notify(player, `The trial costs {Config.Awakening.TrialShards} shards (paid once).`, "warn")
 		else

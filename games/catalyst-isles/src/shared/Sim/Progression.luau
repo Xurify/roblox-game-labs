@@ -136,14 +136,15 @@ end
 
 function Progression.awakeningOpen(cfg: Cfg, p: ProfileLike, now: number): (boolean, string)
 	if p.awakened then
-		return false, "already awakened"
+		return false, "You have already beaten your echo."
 	end
 	local day = Progression.accountDay(p.firstJoin, now)
 	if day < cfg.Awakening.UnlockDay then
-		return false, `opens on day {cfg.Awakening.UnlockDay} (today: day {day})`
+		local wait = cfg.Awakening.UnlockDay - day
+		return false, if wait == 1 then "Your echo wakes tomorrow." else `Your echo wakes in {wait} days.`
 	end
 	if Progression.islandIndex(cfg, p.renown) < cfg.Awakening.MinIsland then
-		return false, `reach {Progression.islandName(cfg, cfg.Awakening.MinIsland)}`
+		return false, `Your echo waits at {Progression.islandName(cfg, cfg.Awakening.MinIsland)}.`
 	end
 	return true, "ok"
 end
