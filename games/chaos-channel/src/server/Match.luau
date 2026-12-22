@@ -667,7 +667,7 @@ local function wallLands(d: Timber.Drop)
 	end
 	for _, c in hit do
 		if not c.player then
-			c.rootedUntil = nowSec() + Config.Timber.StunSeconds
+			c.rootedUntil = math.max(c.rootedUntil, nowSec() + Config.Timber.StunSeconds)
 		end
 		damageContestant(c, Config.Timber.Damage, by, "a falling set wall")
 	end
