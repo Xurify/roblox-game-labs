@@ -176,7 +176,7 @@ function Station.build(templates: { [string]: MeshPart })
 		place(all, "canopy", CF(-76 + k * 12, F, Layout.PlatformZ1))
 	end
 	task.wait()
-	for _, x in { -108.8, -84.5, -70, -34, -8, 20, 50, 78 } do
+	for _, x in { -108.8, -84.5, -70, -34, -8, 12, 50, 78 } do
 		local under = x > -84 and x < -20
 		local lz = if under then Layout.PlatformZ1 - 4 else 26
 		if not under then
