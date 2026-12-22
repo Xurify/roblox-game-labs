@@ -420,12 +420,12 @@ function Play.create(cb: Callbacks): any
 				},
 			}, 2)
 			b.Parent = gui
-			local i = Icons.make(b, icon, size * 0.46, P.ivory)
+			local i = Icons.make(b, icon, size * 0.46, if color == P.ochre then P.ink else P.ivory)
 			i.Position = UDim2.fromScale(0.25, 0.25)
 			Motion.button(b, { down = 0.88 })
 			return b
 		end
-		local act = round("Act", "hand", P.ochre, -20, -112, 84)
+		local act = round("Act", "hand-grip", P.ochre, -20, -112, 84)
 		act.Visible = false
 		act.Activated:Connect(function()
 			cb.onAction()
@@ -480,7 +480,7 @@ function Play.create(cb: Callbacks): any
 	fillStrip.ZIndex = 1
 	local noteKey: GuiObject
 	if touch then
-		local i = Cut.icon(strip, "hand", 40, P.ochre, 14, 16)
+		local i = Cut.icon(strip, "hand-grip", 40, P.ochre, 14, 16)
 		noteKey = i
 	else
 		local k = Cut.key(strip, "E", 48)
