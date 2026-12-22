@@ -75,8 +75,14 @@ local scale: UIScale
 local shown = false
 
 local function touch(): boolean
-	return UserInputService.TouchEnabled
-		and (not UserInputService.KeyboardEnabled or UserInputService:GetLastInputType() == Enum.UserInputType.Touch)
+	if not UserInputService.TouchEnabled then
+		return false
+	end
+	local last = UserInputService:GetLastInputType()
+	-- a phone-sized screen starts with thumb buttons, before anybody has touched it
+	return not UserInputService.KeyboardEnabled
+		or last == Enum.UserInputType.Touch
+		or (last ~= Enum.UserInputType.Keyboard and Screen.viewport().Y < 520)
 end
 Hud.touch = touch
 local function pad(): boolean
