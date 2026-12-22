@@ -79,6 +79,7 @@ export type Monster = {
 	scar: string?,
 	spot: number,
 	roarUntil: number,
+	coil: { at: V2, leapAt: number }?, -- gathering itself for a leap at this spot
 }
 
 export type Wild = {
@@ -721,6 +722,34 @@ local function playerMonsterIntent(S: State, m: Monster, ready: { [string]: bool
 	return intent
 end
 
+-- The cage holds a caught beast, whether it walks or leaps.
+local function holdInDome(S: State, m: Monster)
+	local c = m.domeCenter
+	if c ~= nil and S.now < m.f.trappedUntil and dist(m.pos, c) > m.domeRadius then
+		m.pos = moveToward(c, m.pos, m.domeRadius, 0)
+	end
+end
+
+-- The end of a coil: it lands where it aimed, on whoever is still standing there.
+local function leap(S: State, m: Monster, at: V2)
+	local cfg, Combat, f = S.cfg, S.Combat, m.f
+	local from = m.pos
+	m.pos = { x = at.x, z = at.z }
+	local dmg = Combat.abilityDamage(cfg, f, "Pounce") * Combat.outgoingMult(cfg, f, S.now)
+	local struck = 0
+	for _, h in S.hunters do
+		if h.f.state == "up" and dist(h.pos, at) <= cfg.Species[f.role].Abilities.Pounce.Radius then
+			damageHunter(S, h, dmg, f.id)
+			struck += 1
+		end
+	end
+	if struck == 0 and not m.controlled then
+		m.roarUntil = S.now + cfg.Leap.MissSeconds
+	end
+	emit(S, { kind = "pounce", id = f.id, pos = at, by = nil, value = dist(from, at) })
+	holdInDome(S, m)
+end
+
 local function monstersAct(S: State, dt: number)
 	local cfg, rng, Combat, Brain = S.cfg, S.rng, S.Combat, S.Brain
 	local A = cfg.Arena
@@ -729,6 +758,7 @@ local function monstersAct(S: State, dt: number)
 		local f = m.f
 		m.clawing = nil
 		if f.state ~= "up" then
+			m.coil = nil
 			continue
 		end
 		S.stageReached = math.max(S.stageReached, f.stage)
@@ -745,6 +775,15 @@ local function monstersAct(S: State, dt: number)
 			continue
 		end
 		if now < f.staggerUntil or now < m.roarUntil then
+			m.coil = nil
+			continue
+		end
+		local coil = m.coil
+		if coil ~= nil then
+			if now >= coil.leapAt then
+				m.coil = nil
+				leap(S, m, coil.at)
+			end
 			continue
 		end
 		if m.eatingUntil > 0 then
@@ -805,6 +844,7 @@ local function monstersAct(S: State, dt: number)
 						state = h.f.state,
 						hpRatio = h.f.hp / h.f.maxHp,
 						role = h.f.role,
+						you = h.controlled,
 					})
 				end
 			end
@@ -854,16 +894,12 @@ local function monstersAct(S: State, dt: number)
 		elseif intent.ability == "Pounce" and intent.abilityAt ~= nil then
 			local at = intent.abilityAt :: V2
 			if dist(m.pos, at) <= abilities.Pounce.Range + 0.01 then
-				local from = m.pos
-				m.pos = { x = at.x, z = at.z }
-				local dmg = Combat.abilityDamage(cfg, f, "Pounce") * Combat.outgoingMult(cfg, f, now)
-				for _, h in S.hunters do
-					if h.f.state == "up" and dist(h.pos, at) <= abilities.Pounce.Radius then
-						damageHunter(S, h, dmg, f.id)
-					end
-				end
+				-- It gathers itself first: long enough to run clear, or to put a spear in it.
+				local wait = if m.controlled then cfg.Leap.CoilPlayer else cfg.Leap.Coil
 				m.cds.Pounce = now + Combat.abilityCooldown(cfg, f, "Pounce")
-				emit(S, { kind = "pounce", id = f.id, pos = at, by = nil, value = dist(from, at) })
+				m.coil = { at = { x = at.x, z = at.z }, leapAt = now + wait }
+				emit(S, { kind = "coil", id = f.id, pos = at, value = wait })
+				continue
 			end
 		elseif intent.ability == "Breath" then
 			local dmg = Combat.abilityDamage(cfg, f, "Breath") * Combat.outgoingMult(cfg, f, now)
@@ -884,13 +920,7 @@ local function monstersAct(S: State, dt: number)
 			local stop = if intent.target ~= nil then cfg.Monster.MeleeRange * 0.5 else 0
 			m.pos = clamp(moveToward(m.pos, intent.move :: V2, spd * dt, stop), S.bounds)
 		end
-		if trapped and m.domeCenter ~= nil then
-			local c = m.domeCenter :: V2
-			local d = dist(m.pos, c)
-			if d > m.domeRadius then
-				m.pos = moveToward(c, m.pos, m.domeRadius, 0)
-			end
-		end
+		holdInDome(S, m)
 
 		if intent.target ~= nil and now >= m.burrowUntil then
 			local melee = Combat.meleeDamage(cfg, f) * Combat.outgoingMult(cfg, f, now) * dt
@@ -1160,8 +1190,20 @@ local function huntersAct(S: State, dt: number)
 				if m ~= nil and m.f.state == "up" and not Engine.hidden(S, m) and dist(m.pos, h.pos) <= acfg.Range then
 					m.f.slowUntil = now + acfg.Duration
 					m.eatingUntil = -1
-					wound(S, h, m, acfg.Damage, nil)
+					-- A spear in a coiled beast brings it down. Bots only slow it, so the moment belongs to a person.
+					local felled = m.coil ~= nil and h.controlled
+					wound(S, h, m, if felled then cfg.Leap.FellDamage else acfg.Damage, nil)
 					emit(S, { kind = "harpoon", id = m.f.id, by = f.id, pos = m.pos, value = acfg.Duration })
+					if felled then
+						m.coil = nil
+						if m.f.state == "up" then
+							m.f.staggerUntil = now + cfg.Leap.FellSeconds
+							emit(
+								S,
+								{ kind = "felled", id = m.f.id, by = f.id, pos = m.pos, value = cfg.Leap.FellSeconds }
+							)
+						end
+					end
 				elseif w ~= nil and w.alive and dist(w.pos, h.pos) <= acfg.Range then
 					w.hp -= acfg.Damage
 					emit(S, { kind = "harpoon", id = w.id, by = f.id, pos = w.pos, value = 0.4 })

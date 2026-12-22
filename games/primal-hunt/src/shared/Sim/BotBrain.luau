@@ -4,7 +4,7 @@
 
 export type V2 = { x: number, z: number }
 
-export type Seen = { id: string, pos: V2, state: string, hpRatio: number, role: string }
+export type Seen = { id: string, pos: V2, state: string, hpRatio: number, role: string, you: boolean? }
 
 export type Food = { id: string, pos: V2, carcass: boolean, kind: string }
 
@@ -195,10 +195,19 @@ function BotBrain.monster(cfg: any, v: MonsterView): Intent
 		local td = dist(v.pos, target.pos)
 		it.target = target.id
 		it.move = target.pos
-		if v.ready.Pounce and td > 14 and td < 46 and not v.rookie then
+		-- It would rather leap at a person: that is the hunter who can answer it. In a first
+		-- hunt it leaps at nobody else.
+		local prey: Seen? = if td > 14 and td < 46 and not v.rookie then target else nil
+		for _, h in up do
+			local d = dist(v.pos, h.pos)
+			if h.you and d > 9 and d < 46 then
+				prey = h
+			end
+		end
+		if v.ready.Pounce and prey ~= nil then
 			it.ability = "Pounce"
-			it.abilityAt = target.pos
-			it.abilityTarget = target.id
+			it.abilityAt = prey.pos
+			it.abilityTarget = prey.id
 		elseif v.ready.Breath and td < 24 then
 			local inCone = 0
 			for _, h in up do

@@ -64,4 +64,85 @@ return function(t, _ctx)
 		t.ok(m.f.armor < armorBefore or m.f.hp < m.f.maxHp, "player hunter dealt damage")
 		t.ok(S.firstContact ~= nil, "contact recorded")
 	end)
+
+	local function coiled(seed: number): (any, any, any)
+		local S = Engine.new(deps, { seed = seed, live = true, rookie = true })
+		local h, m = S.hunters[1], S.monsters[1]
+		h.controlled = true
+		for _ = 1, 1200 do
+			h.pos = { x = m.pos.x + 26, z = m.pos.z }
+			h.f.hp, h.f.state = h.f.maxHp, "up"
+			Engine.step(S, 0.1)
+			if m.coil then
+				return S, h, m
+			end
+		end
+		return S, h, m
+	end
+
+	t.test("A first hunt has leaps, and each one coils before it lands", function()
+		local S, h, m = coiled(11)
+		t.ok(m.coil ~= nil, "it coils at the player")
+		if m.coil == nil then
+			return
+		end
+		t.ok(math.abs(m.coil.at.x - h.pos.x) < 6, "it aims where the player stands")
+		print(string.format("     first leap coils at %.0f s", S.now))
+		local from, hp = m.pos.x, h.f.hp
+		for _ = 1, 8 do
+			Engine.step(S, 0.1)
+		end
+		t.ok(m.pos.x == from, "it stays put for 0.8 s")
+		local at = m.coil and m.coil.at
+		h.pos = { x = h.pos.x, z = h.pos.z + 16 }
+		h.f.hp = hp
+		for _ = 1, 5 do
+			Engine.step(S, 0.1)
+		end
+		t.ok(m.coil == nil and at ~= nil and math.abs(m.pos.x - at.x) < 12, "it leapt")
+		t.ok(h.f.hp >= hp - 0.01, "running clear costs no blood")
+	end)
+
+	t.test("A spear in a coiled beast brings it down", function()
+		local S, h, m = coiled(12)
+		h.cds.Harpoon = 0
+		h.input.ability, h.input.abilityTarget = "Harpoon", m.f.id
+		local before = m.f.hp + m.f.armor
+		table.clear(S.out)
+		Engine.step(S, 0.1)
+		t.ok(m.coil == nil, "the leap is off")
+		t.ok(m.f.staggerUntil > S.now + 2, "it is down for more than 2 s")
+		t.ok(before - m.f.hp - m.f.armor >= Config.Leap.FellDamage * 0.9, "it hurt")
+		local seen = false
+		for _, ev in S.out do
+			seen = seen or ev.kind == "felled"
+		end
+		t.ok(seen, "everyone hears about it")
+	end)
+
+	t.test("A stagger or a death breaks the coil, and a dome holds a leaping beast", function()
+		local S, _, m = coiled(13)
+		t.ok(m.coil ~= nil, "it coils")
+		m.f.staggerUntil = S.now + 1
+		Engine.step(S, 0.1)
+		t.ok(m.coil == nil, "a stagger ends the coil")
+
+		local S2, _, m2 = coiled(14)
+		t.ok(m2.coil ~= nil, "it coils")
+		m2.f.state = "dead"
+		Engine.step(S2, 0.1)
+		t.ok(m2.coil == nil, "a dead beast is not coiled")
+
+		local S3, _, m3 = coiled(15)
+		t.ok(m3.coil ~= nil, "it coils")
+		m3.domeCenter, m3.domeRadius = { x = m3.pos.x, z = m3.pos.z }, 10
+		m3.f.trappedUntil = S3.now + 10
+		local c = m3.domeCenter
+		local widest = 0
+		for _ = 1, 25 do
+			Engine.step(S3, 0.1)
+			widest = math.max(widest, math.sqrt((m3.pos.x - c.x) ^ 2 + (m3.pos.z - c.z) ^ 2))
+		end
+		t.ok(m3.coil == nil and widest <= 10.01, "the leap stops at the cage")
+	end)
 end

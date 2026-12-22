@@ -210,6 +210,14 @@ local Config = {
 		RookieCornered = 0.45, -- or sooner, when the beast is hurt this badly
 	},
 
+	-- The beast coils before it leaps. Run out of the ring, or spear it while it is still.
+	Leap = {
+		Coil = 1.15,
+		CoilPlayer = 0.45, -- when a person is the beast
+		FellDamage = 150,
+		FellSeconds = 2.6,
+		MissSeconds = 0.9, -- it skids when it lands on nobody
+	},
 	Weakpoints = {
 		Count = 3,
 		Hp = 170,

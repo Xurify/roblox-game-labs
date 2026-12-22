@@ -587,6 +587,7 @@ local function buildSnapshot(h: HostState): any
 			canEvolve = Combat.canEvolve(Config, m.f),
 			evolving = m.f.evolvingUntil > 0,
 			staggered = S.now < m.f.staggerUntil,
+			coiled = m.coil ~= nil,
 			trapped = S.now < m.f.trappedUntil,
 			stealth = S.now < m.f.stealthUntil,
 			burrowed = S.now < m.burrowUntil,
@@ -984,7 +985,7 @@ function MatchHost.step(dt: number)
 				then Engine.monsterById(S, m.actorId)
 				else Engine.hunterById(S, m.actorId)
 			if actor then
-				local held = S.now < actor.f.staggerUntil or actor.f.evolvingUntil > 0
+				local held = S.now < actor.f.staggerUntil or actor.f.evolvingUntil > 0 or (actor :: any).coil ~= nil
 				tuneBody(player, if held then 0 else Combat.speed(Config, actor.f, S.now), 46)
 			end
 		end
