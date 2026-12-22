@@ -12,7 +12,7 @@ local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
 local Cam = {
 	owner = "title", -- "title" | "menu" | "play": who drives the camera
 	yaw = 0,
-	pitch = -0.1,
+	pitch = -0.15,
 	active = false, -- true while the match camera runs
 	aimPoint = nil :: Vector3?, -- soft lock target
 	ballPoint = nil :: Vector3?, -- incoming ball
@@ -40,7 +40,7 @@ end
 
 function Cam.face(dir: Vector3)
 	Cam.yaw = math.atan2(-dir.X, -dir.Z)
-	Cam.pitch = -0.1
+	Cam.pitch = -0.15
 	fresh = true
 end
 
@@ -100,7 +100,7 @@ function Cam.step(dt: number)
 	if not wasActive then
 		wasActive = true
 		camera.CameraType = Enum.CameraType.Scriptable
-		Motion.setFov(60, 0.4)
+		Motion.setFov(52, 0.4)
 		local toCentre = Vector3.new(-root.Position.X, 0, 0)
 		if workspace:GetAttribute("Skyway") then
 			toCentre = root.CFrame.LookVector
@@ -133,7 +133,7 @@ function Cam.step(dt: number)
 		local want = math.atan2(-d.X, -d.Z)
 		local strength = if mouse then 1.5 else 3.4
 		Cam.yaw += angle(Cam.yaw, want) * math.min(dt * strength, 1)
-		Cam.pitch += (-0.12 - Cam.pitch) * math.min(dt * strength * 0.6, 1)
+		Cam.pitch += (-0.15 - Cam.pitch) * math.min(dt * strength * 0.6, 1)
 	end
 
 	-- lean a few degrees towards an incoming ball
@@ -159,17 +159,17 @@ function Cam.step(dt: number)
 
 	local ko = char ~= nil and char:GetAttribute("KO") == true
 	local rot = CFrame.Angles(0, Cam.yaw + lean.X, 0) * CFrame.Angles(Cam.pitch + lean.Y, 0, 0)
-	local pivot = CFrame.new(focus + Vector3.new(0, if ko then 4 else 2.7, 0)) * rot
-	local wantDistance = if ko then 17 else 10.6
+	local pivot = CFrame.new(focus + Vector3.new(0, if ko then 4 else 2.5, 0)) * rot
+	local wantDistance = if ko then 19 else 13.6
 	params.FilterDescendantsInstances = { char :: Instance, workspace:FindFirstChild("Athletes") :: Instance }
-	local eye = (pivot * CFrame.new(3.1, 1.2, wantDistance)).Position
+	local eye = (pivot * CFrame.new(3.3, 1.5, wantDistance)).Position
 	local from = pivot.Position
 	local hit = workspace:Raycast(from, eye - from, params)
 	if hit and not hit.Instance:FindFirstAncestorOfClass("Model") then
 		wantDistance = math.max((hit.Position - from).Magnitude - 0.8, 3.5)
 	end
 	distance += (wantDistance - distance) * math.min(dt * (if wantDistance < distance then 18 else 5), 1)
-	local cf = pivot * CFrame.new(3.1, 1.2, distance)
+	local cf = pivot * CFrame.new(3.3, 1.5, distance)
 
 	if os.clock() < freezeUntil then
 		freezeCF = freezeCF or cf

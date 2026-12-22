@@ -38,7 +38,7 @@ function Coach.init(layer: ScreenGui)
 		Name = "Coach",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -40),
+		Position = UDim2.new(0.5, 330, 1, -34),
 		Size = UDim2.fromOffset(720, 84),
 		Parent = layer,
 	})

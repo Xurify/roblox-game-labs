@@ -177,6 +177,17 @@ local DEF: { [string]: any } = {
 		gap = 0.25,
 		group = "world",
 	},
+	-- the crowd wincing at a near miss: falls instead of rising
+	ooh = {
+		layers = {
+			{ s = "splash", pitch = 0.36, vol = 0.45, low = -12, high = -14, echo = 0.4 },
+			{ s = "voice", pitch = 0.95, vol = 0.14, echo = 0.7 },
+			{ s = "voice", pitch = 0.72, vol = 0.16, at = 0.12, echo = 0.7 },
+		},
+		jitter = 0.08,
+		gap = 0.6,
+		group = "world",
+	},
 	roar = {
 		layers = {
 			{ s = "splash", pitch = 0.32, vol = 0.9, low = -10, high = -8, echo = 0.5 },

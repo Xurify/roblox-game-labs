@@ -187,8 +187,14 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?)
 	local holder = Instance.new("Attachment")
 	holder.WorldPosition = pos
 	holder.Parent = workspace.Terrain
+	-- sized in pixels once, so the lettering is laid out at its final size and stays crisp
+	local cam = workspace.CurrentCamera
+	local away = math.max(6, (cam.CFrame.Position - pos).Magnitude)
+	local px = size / away * cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView / 2)))
+	local least = cam.ViewportSize.Y * (if size > 8 then 0.36 else 0.2)
+	px = math.clamp(px, least, cam.ViewportSize.Y * 0.5)
 	local gui = Theme.make("BillboardGui", {
-		Size = UDim2.fromScale(size, size),
+		Size = UDim2.fromOffset(px, px),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
 		Adornee = holder,
@@ -199,10 +205,11 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?)
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.3, 0.3),
+		Size = UDim2.fromScale(1, 1),
 		Rotation = -24,
 		Parent = gui,
 	})
+	local zoom = Theme.make("UIScale", { Scale = 0.35, Parent = group })
 	local back = Theme.make("ImageLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -221,29 +228,25 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?)
 		Parent = group,
 	})
 	Images.apply(front, "pow")
+	local text = word or WORDS[wordAt % #WORDS + 1]
 	local label = Theme.make("TextLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.66, 0.3),
+		Size = UDim2.fromScale(1, 0.4),
 		FontFace = Theme.big,
-		TextScaled = true,
+		TextSize = math.min(100, px * 0.92 / #text),
 		TextColor3 = Theme.paper,
-		Text = word or WORDS[wordAt % #WORDS + 1],
+		Text = text,
 		ZIndex = 3,
 		Parent = group,
 	})
-	Theme.stroke(label, Theme.ink, 5, true)
+	Theme.stroke(label, Theme.ink, math.clamp(px * 0.018, 3, 7), true)
 	local lean = if wordAt % 2 == 0 then -8 else 7
-	Motion.spring(group, { Size = UDim2.fromScale(1, 1), Rotation = lean }, 7, 0.45)
+	Motion.spring(group, { Rotation = lean }, 7, 0.45)
+	Motion.spring(zoom, { Scale = 1 }, 7, 0.45)
 	task.delay(0.5, function()
-		Motion.tween(
-			group,
-			0.14,
-			{ Size = UDim2.fromScale(0, 0), Rotation = lean + 30 },
-			Enum.EasingStyle.Back,
-			Enum.EasingDirection.In
-		)
+		Motion.tween(zoom, 0.14, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 	end)
 	task.delay(0.7, function()
 		gui:Destroy()
@@ -467,7 +470,20 @@ function ON.flightEnd(d)
 	if g and d.result == "land" and d.pos then
 		local pos = v3(d.pos)
 		Sound.play("bounce", { at = pos })
-		dust(Vector3.new(pos.X, math.min(pos.Y, 1) + 0.2, pos.Z), 5)
+		local floor = Vector3.new(pos.X, math.min(pos.Y, 1) + 0.2, pos.Z)
+		dust(floor, if g.mine then 12 else 5, if g.mine then 4 else nil)
+		if g.mine then
+			-- a miss still lands: the court thumps, the crowd gasps and the rival you missed gloats
+			sprite(pos, "ring", Theme.paper, 7, 0.32, 1.5)
+			burst(floor, Theme.team(teamOf(me)), 12, 26, 0.9)
+			Motion.shake(0.12)
+			Sound.play("ooh", { vol = 0.5 })
+			local at = Athlete.chestOf(tostring(g.target or ""))
+			if at and (at.Position - pos).Magnitude < 34 then
+				Athlete.act(tostring(g.target), "cheer")
+				comic(at.Position + Vector3.new(0, 4.4, 0), Theme.inkSoft, 6, "NOPE!")
+			end
+		end
 	end
 	removeGhost(d.id)
 	if d.id == Fx.incomingId then
@@ -598,7 +614,7 @@ function ON.catch(d)
 					26
 				)
 			end
-			Fx.callout("PERFECT!", Theme.gold, "ONE-HIT BALL. SEND IT BACK", 1.35)
+			Fx.callout("PERFECT!", Theme.gold, "ONE-HIT BALL", 1.35)
 			Fx.onPerfect()
 			say("perfect catch")
 		else

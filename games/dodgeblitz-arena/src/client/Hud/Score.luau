@@ -93,16 +93,16 @@ local function face(parent: Instance, team: string, i: number): Face
 	local frame = Theme.panel(
 		parent,
 		Theme.slant(Theme.team(team):Lerp(Theme.paper, 0.35), Theme.ink, 60),
-		UDim2.fromOffset(62, 58),
-		UDim2.new(0.5, dir * (212 + (i - 1) * 56), 0, 39)
+		UDim2.fromOffset(88, 78),
+		UDim2.new(0.5, dir * (228 + (i - 1) * 80), 0, 42)
 	)
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	local cross = Theme.make("ImageLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1.15, 1.15),
-		ImageColor3 = Theme.ink,
+		Size = UDim2.fromScale(1.2, 1.2),
+		ImageColor3 = Theme.coral,
 		ZIndex = 5,
 		Visible = false,
 		Parent = frame,
@@ -111,7 +111,7 @@ local function face(parent: Instance, team: string, i: number): Face
 	local tag = Theme.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 1, 1),
-		Size = UDim2.fromOffset(30, 5),
+		Size = UDim2.fromOffset(44, 6),
 		BackgroundColor3 = Theme.gold,
 		BorderSizePixel = 0,
 		Visible = false,
@@ -143,7 +143,7 @@ function Score.init(layer: ScreenGui)
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, -140),
-		Size = UDim2.fromOffset(760, 110),
+		Size = UDim2.fromOffset(960, 110),
 		Parent = layer,
 	})
 	Screen.autoScale(root, 0.62)
@@ -283,13 +283,16 @@ function Score.step()
 					slot.cross.Visible = ko
 					if ko then
 						slot.cross.Size = UDim2.fromScale(2.2, 2.2)
-						Motion.spring(slot.cross, { Size = UDim2.fromScale(1.15, 1.15) }, 6, 0.5)
+						Motion.spring(slot.cross, { Size = UDim2.fromScale(1.2, 1.2) }, 6, 0.5)
+						Motion.spring(slot.frame, { Rotation = if t == "A" then -9 else 9 }, 5, 0.4)
 					else
+						Motion.spring(slot.frame, { Rotation = 0 }, 5, 0.5)
 						Motion.pop(slot.frame, 1.2)
 					end
 				end
 				if slot.view then
-					slot.view.ImageColor3 = if ko then Color3.new(0.45, 0.45, 0.55) else Color3.new(1, 1, 1)
+					slot.frame.ImageColor3 = if ko then Color3.new(0.5, 0.48, 0.6) else Color3.new(1, 1, 1)
+					slot.view.ImageColor3 = if ko then Color3.new(0.22, 0.22, 0.34) else Color3.new(1, 1, 1)
 				end
 				slot.tag.Visible = f == mine
 			end

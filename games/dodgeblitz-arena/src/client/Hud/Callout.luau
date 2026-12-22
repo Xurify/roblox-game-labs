@@ -9,6 +9,7 @@ local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
 
 local Callout = {}
 
+local holder: Frame
 local root: Frame
 local brush: ImageLabel
 local word: TextLabel
@@ -22,17 +23,25 @@ local strip: ImageLabel
 local lines: ImageLabel
 
 function Callout.init(layer: ScreenGui, full: ScreenGui)
-	root = Theme.make("Frame", {
+	holder = Theme.make("Frame", {
 		Name = "Callout",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.25),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.118),
 		Size = UDim2.fromOffset(1100, 200),
-		Rotation = -4,
-		Visible = false,
 		Parent = layer,
 	})
-	Screen.autoScale(root, 0.52)
+	Screen.autoScale(holder, 0.52)
+	-- grows from its top edge, so when it shrinks it tucks up under the scoreboard
+	root = Theme.make("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromScale(1, 1),
+		Rotation = -3,
+		Visible = false,
+		Parent = holder,
+	})
 	brush =
 		Theme.panel(root, Theme.brush(Color3.new(1, 1, 1), 11), UDim2.fromOffset(800, 132), UDim2.fromScale(0.5, 0.44))
 	brush.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -92,6 +101,14 @@ function Callout.say(text: string, color: Color3, subText: string?, size: number
 	local w = math.clamp(#text * 60 * k + 120, 260, 1080)
 	brush.Size = UDim2.fromOffset(w * 0.3, 132 * k)
 	Motion.spring(brush, { Size = UDim2.fromOffset(w, 132 * k) }, 6.5, 0.6)
+	local pose = Motion.scaleOf(root)
+	Motion.stop(pose)
+	pose.Scale = 1
+	task.delay(0.42, function()
+		if token == mine then
+			Motion.spring(pose, { Scale = 0.6 }, 4, 0.8)
+		end
+	end)
 	local s = Motion.scaleOf(word)
 	local s2 = Motion.scaleOf(echo)
 	s.Scale, s2.Scale = 2.1, 2.1

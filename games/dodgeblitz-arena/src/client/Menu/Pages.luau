@@ -651,7 +651,7 @@ function Pages.crew(c: Ctx): number
 		local cost = Config.Economy and Config.Economy.CrewCreateCost or 250
 		K.button(
 			hero,
-			`RAISE IT  {cost}`,
+			tostring(cost),
 			if s.sparks >= cost then Theme.coral else Theme.gold,
 			650,
 			136,

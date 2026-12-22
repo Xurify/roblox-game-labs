@@ -723,7 +723,7 @@ function Rooftop.build(parent: Instance)
 		Court.HalfZ * 2 + 2,
 		16
 	)
-	local foot = CFrame.new(88, -9, 50) * CFrame.Angles(0, -0.5, 0)
+	local foot = CFrame.new(84, -9, 76) * CFrame.Angles(0, -0.68, 0)
 	if m.tower then
 		Mesh.place(m.tower, foot, folder)
 		local a, b, clock, status = boardFace(folder, foot)
