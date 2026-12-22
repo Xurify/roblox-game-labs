@@ -59,6 +59,18 @@ function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, sho
 	local fit = Instance.new("UIScale")
 	fit.Parent = tag
 
+	-- A soft lamp near the lens, for you alone, so you never read as a black shape against a lit room.
+	local lamp = Instance.new("Attachment")
+	lamp.Name = "YouLamp"
+	lamp.Parent = workspace.Terrain
+	local fill = Instance.new("PointLight")
+	fill.Color = Color3.fromRGB(255, 226, 184)
+	fill.Range = 11
+	fill.Brightness = 1.1
+	fill.Shadows = false
+	fill.Enabled = false
+	fill.Parent = lamp
+
 	local still, size = 0, 0
 	return function(dt: number, tone: Color3, turn: number, shown: boolean)
 		local character = Players.LocalPlayer.Character
@@ -66,6 +78,7 @@ function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, sho
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local on = shown and root ~= nil and humanoid ~= nil
 		face.Enabled = on
+		fill.Enabled = on
 		if not (on and root and root:IsA("BasePart") and humanoid) then
 			tag.Visible = false
 			return
@@ -77,9 +90,63 @@ function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, sho
 		size += ((if still > 0.7 then 1 else 0) - size) * (1 - math.exp(-dt * 9))
 		local cam = workspace.CurrentCamera
 		local at, front = cam:WorldToViewportPoint(root.Position + Vector3.new(0, 3.1, 0))
+		local toCam = cam.CFrame.Position - root.Position
+		if toCam.Magnitude > 0.5 then
+			lamp.WorldPosition = root.Position + toCam.Unit * math.min(5, toCam.Magnitude) + Vector3.new(0, 1.5, 0)
+		end
 		tag.Visible = front and size > 0.03
 		tag.Position = UDim2.fromOffset(at.X, at.Y + math.sin(os.clock() * 3.4) * 4)
 		fit.Scale = math.max(0.01, size * math.clamp(cam.ViewportSize.Y / 900, 0.6, 1.4))
+	end
+end
+
+-- The mark you are meant to copy stands in a pool of theatre light.
+function You.pool(gui: Instance): (at: Vector3?, dt: number) -> ()
+	local pad = Instance.new("Part")
+	pad.Name = "MarkPool"
+	pad.Anchored = true
+	pad.CanCollide, pad.CanQuery, pad.CanTouch, pad.CastShadow = false, false, false, false
+	pad.Transparency = 1
+	pad.Size = Vector3.new(7, 0.05, 7)
+	pad.Parent = workspace
+	local face = Instance.new("SurfaceGui")
+	face.Name = "MarkPool"
+	face.Face = Enum.NormalId.Top
+	face.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	face.CanvasSize = Vector2.new(230, 230)
+	face.LightInfluence = 0
+	face.Adornee = pad
+	face.ResetOnSpawn = false
+	face.Parent = gui.Parent
+	local disc = Cut.picture(face, "markPool", 230, 230, {
+		{ oval = { 115, 115, 108, 108 }, color = P.ochre, alpha = 0.55 },
+		{ oval = { 115, 115, 84, 84 }, color = P.ivory, alpha = 0.35 },
+	}, 1)
+	disc.ImageTransparency = 1
+	local lamp = Instance.new("Attachment")
+	lamp.Name = "MarkLamp"
+	lamp.Parent = workspace.Terrain
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Angle = 48
+	light.Range = 18
+	light.Color = Color3.fromRGB(255, 214, 140)
+	light.Brightness = 0
+	light.Shadows = false
+	light.Parent = lamp
+	local power = 0
+	return function(at: Vector3?, dt: number)
+		power += ((if at then 1 else 0) - power) * (1 - math.exp(-dt * 6))
+		local on = power > 0.02
+		face.Enabled, light.Enabled = on, on
+		if at then
+			pad.CFrame = CFrame.new(at.X, at.Y - 2.84, at.Z)
+			lamp.WorldPosition = at + Vector3.new(0, 11, 0)
+		end
+		if on then
+			disc.ImageTransparency = 1 - power * 0.8
+			light.Brightness = 5 * power
+		end
 	end
 end
 

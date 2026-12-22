@@ -5,11 +5,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Looks = require(ReplicatedStorage.Shared.Sim.Looks)
 local Kit = script.Parent.Parent.Kit
 local Icons = require(Kit.Icons)
 local Motion = require(Kit.Motion)
 local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
+local Stage = require(Kit.Stage)
+local Cast = require(script.Parent.Parent.Cast)
+local Tailor = require(script.Parent.Parent.Tailor)
 local P = require(script.Parent.Parent.Palette)
 local Cut = require(script.Parent.Cut)
 local Sounds = require(script.Parent.Sounds)
@@ -27,9 +31,7 @@ export type Callbacks = {
 
 local WHITE = Color3.new(1, 1, 1)
 local CENTER = Enum.TextXAlignment.Center
-local RoleNames: { [string]: string } =
-	{ guest = "a guest", staff = "a waiter", security = "a guard", vip = "a patron" }
-local RoleIcons: { [string]: string } = { guest = "bow-tie", staff = "bell", security = "shield-check", vip = "crown" }
+local RoleNames: { [string]: string } = { guest = "GUEST", staff = "WAITER", security = "GUARD", vip = "PATRON" }
 local GadgetIcons: { [string]: string } =
 	{ tranq = "moon-with-stars", decoy = "two-people", tripwire = "triangle-exclamation", emp = "lightning-bolt" }
 local GadgetNames: { [string]: string } =
@@ -101,6 +103,7 @@ function Play.create(cb: Callbacks): any
 	local gui = Screen.layer("Play", 10)
 	local bleed = Screen.layer("Danger", 6, true)
 	local you = You.create(bleed)
+	local pool = You.pool(bleed)
 	local world = Screen.layer("Marks", 8, true)
 	local splash = Screen.layer("Splash", 30, true)
 	local all = { gui, bleed, world, splash }
@@ -180,16 +183,49 @@ function Play.create(cb: Callbacks): any
 	moodTag.Position = UDim2.fromOffset(14, 178)
 	moodTag.Rotation = -2.5
 	local moodText = Cut.head(moodTag, "UNNOTICED", 25, P.ivory, { align = CENTER, h = 40 })
-	local coat = Cut.scrap(eye, { w = 272, h = 42, color = P.ivory, seed = 21, jag = 5, shadow = 4 })
-	coat.Position = UDim2.fromOffset(206, 186)
-	coat.Rotation = 1.5
-	local coatIcon = Cut.icon(coat, "bow-tie", 24, P.burgundy, 12, 6)
-	local coatText = Cut.typed(coat, "Dressed as a guest", 20, P.ink, { x = 44, w = 222, h = 38 })
+	-- What you are wearing, as a paper doll: the same outfit, small, on a card.
+	local coat = Cut.scrap(eye, { w = 124, h = 178, color = P.ivory, seed = 21, jag = 5, shadow = 5 })
+	coat.Name = "Doll"
+	coat.AnchorPoint = Vector2.new(0.5, 0.5)
+	coat.Position = UDim2.fromOffset(282, 138)
+	coat.Rotation = 3
+	local dollBack = Cut.box(coat, 104, 124, 8, 9)
+	dollBack.BackgroundTransparency = 0
+	dollBack.BackgroundColor3 = P.teal
+	dollBack.BorderSizePixel = 0
+	local coatText = Cut.head(coat, "GUEST", 24, P.ink, { y = 135, w = 120, h = 36, align = CENTER })
+	local worn = ""
+	local function doll()
+		local me = Players.LocalPlayer.Character
+		local code = if me then me:GetAttribute("Look") else nil
+		if type(code) ~= "string" or code == worn or not Tailor.ready then
+			return
+		end
+		local mine = Looks.decode(code)
+		if not mine then
+			return
+		end
+		local first = worn == ""
+		worn = code
+		local old = dollBack:FindFirstChild("Stage")
+		if old then
+			old:Destroy()
+		end
+		local model = Cast.portrait(mine)
+		local view = Stage.show(dollBack, model, { yaw = 196, pitch = 3, zoom = 1.25 })
+		view.LightDirection = Vector3.new(0.5, -0.8, 0.9)
+		model:Destroy()
+		if not first then
+			coat.Rotation = -14
+			Motion.spring(coat, { Rotation = 3 }, 4, 0.4)
+			Motion.pop(coat, 0.25)
+		end
+	end
 	local wrong = Cut.stamp(eye, "WRONG OUTFIT", 25, P.red, 204, -6)
-	wrong.Position = UDim2.fromOffset(204, 130)
+	wrong.Position = UDim2.fromOffset(186, 14)
 	wrong.Visible = false
 	local hurt = Cut.scrap(eye, { w = 104, h = 48, color = P.red, seed = 5, jag = 6 })
-	hurt.Position = UDim2.fromOffset(176, 30)
+	hurt.Position = UDim2.fromOffset(130, 2)
 	hurt.Rotation = 6
 	hurt.Visible = false
 	Cut.icon(hurt, "heart", 26, P.ivory, 13, 8)
@@ -754,8 +790,7 @@ function Play.create(cb: Callbacks): any
 			fly(from, "document")
 		elseif kind == "spotted" then
 			Sfx.play("noticed")
-			Motion.shake(0.25)
-			wire(text, "eye", P.red)
+			Motion.shake(0.25) -- The order card already says who.
 		elseif kind == "exposed" then
 			Sfx.play("bad")
 			Motion.shake(0.5)
@@ -884,15 +919,10 @@ function Play.create(cb: Callbacks): any
 
 		-- Costume.
 		if s.role ~= lastRole then
-			coatText.Text = "Dressed as " .. (RoleNames[s.role] or "a guest")
-			Icons.set(coatIcon, RoleIcons[s.role] or "bow-tie")
-			if lastRole ~= "" then
-				coat.Rotation = -9
-				Motion.spring(coat, { Rotation = 1.5 }, 4, 0.4)
-				Motion.pop(coat, 0.2)
-			end
+			coatText.Text = RoleNames[s.role] or "GUEST"
 			lastRole = s.role
 		end
+		doll()
 		if s.trespassing and not wrong.Visible then
 			Cut.slam(wrong)
 			Sfx.play("stamp")
@@ -1066,6 +1096,7 @@ function Play.create(cb: Callbacks): any
 	function self.step(dt: number)
 		if not visible then
 			you(dt, P.teal, 0, false)
+			pool(nil, dt)
 			return
 		end
 		local now = os.clock()
@@ -1105,6 +1136,7 @@ function Play.create(cb: Callbacks): any
 		-- Stop-motion turn, eight poses a second.
 		sun.Rotation = math.floor(spin / 5) * 5
 		you(dt, sun.ImageColor3, sun.Rotation, true)
+		pool(if s.goal and s.goal.kind == "copy" then goalPos else nil, dt)
 		local pulse = 1 + heat * 0.07 * math.sin(now * (3 + heat * 9))
 		sun.Size = UDim2.fromOffset(230 * pulse, 230 * pulse)
 		pupil.Size = UDim2.fromOffset(40 - heat * 16, 40 - heat * 16)

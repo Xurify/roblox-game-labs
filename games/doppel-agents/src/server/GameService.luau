@@ -584,17 +584,31 @@ local function placeSpyAtSpawn(spy: SpyEntity)
 	end
 	-- Keep at least one NPC close to a human spawn for an immediate <6s first copy!
 	if not spy.bot then
-		local foundNearby = false
+		local near: NpcEntity? = nil
 		for _, npc in npcs do
 			if (npc.root.Position - pos).Magnitude < 14 and math.abs(npc.root.Position.Y - pos.Y) < 4 then
-				foundNearby = true
+				near = npc
 				break
 			end
 		end
-		if not foundNearby then
-			local guest = spawnNpc("guest", roomId)
+		local guest: NpcEntity = near or spawnNpc("guest", roomId)
+		if not near then
 			guest.root.CFrame = CFrame.new(pos + Vector3.new(4.5, 0, -6))
 			Crowd.sync(guest.agent, pos.X + 4.5, wy, pos.Z - 6)
+		end
+		-- They stand still and face you, so the first look is easy to read. Then they go back to the party.
+		local model = guest.agent
+		if model.state ~= "stun" then
+			local at = guest.root.Position
+			guest.root.CFrame = CFrame.lookAt(at, Vector3.new(pos.X, at.Y, pos.Z))
+			Crowd.sync(model, at.X, at.Y - 3, at.Z)
+			Crowd.hold(activeCrowd, model)
+			local crowd = activeCrowd
+			task.delay(30, function()
+				if model.state == "hold" and activeCrowd == crowd then
+					Crowd.resume(crowd, model)
+				end
+			end)
 		end
 	end
 end

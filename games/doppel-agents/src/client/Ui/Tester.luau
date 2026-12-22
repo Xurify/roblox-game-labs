@@ -82,7 +82,7 @@ function Tester.create(send: (any) -> ()): () -> ()
 	local card: ImageLabel? = nil
 	local open = false
 	local function build(): ImageLabel
-		local c = Cut.scrap(gui, { w = 800, h = 478, color = P.ivory, seed = 61, jag = 8, cuts = 3, res = 1 })
+		local c = Cut.scrap(gui, { w = 952, h = 478, color = P.ivory, seed = 61, jag = 8, cuts = 3, res = 1 })
 		c.AnchorPoint = Vector2.new(0, 0.5)
 		c.Active = true
 		Screen.autoScale(c, 0.8)
@@ -113,7 +113,7 @@ function Tester.create(send: (any) -> ()): () -> ()
 		open = not open
 		local c: ImageLabel = card or build()
 		if not card then
-			c.Position = UDim2.new(0, -900, 0.5, 0)
+			c.Position = UDim2.new(0, -1200, 0.5, 0)
 			card = c
 		end
 		Motion.spring(c, { Position = UDim2.new(0, if open then 40 else -1200, 0.5, 0) }, 4, 0.8)

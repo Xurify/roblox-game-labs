@@ -141,15 +141,15 @@ function Results.show(r: any, onNext: () -> ())
 			then "YOU WALKED OUT WITH THE CASE"
 			elseif thief then thief .. " WALKED OUT WITH THE CASE"
 			else "THE CASE NEVER LEFT THE VAULT",
-		68,
+		76,
 		if won then P.burgundy else P.ink,
 		{ x = 40, y = 70, w = 1040, h = 92, align = CENTER }
 	)
 
 	-- Left: the open file on your rival.
 	if rival then
-		local file = Cut.scrap(paper, { w = 520, h = 400, color = P.manila, seed = 22, jag = 5, shadow = 7 })
-		file.Position = UDim2.fromOffset(44, 184)
+		local file = Cut.scrap(paper, { w = 520, h = 374, color = P.manila, seed = 22, jag = 5, shadow = 7 })
+		file.Position = UDim2.fromOffset(44, 176)
 		file.Rotation = -1.5
 		local photo = Cut.scrap(file, { w = 176, h = 216, color = P.ivory, seed = 23, jag = 4, shadow = 5 })
 		photo.Position = UDim2.fromOffset(22, 20)
@@ -162,12 +162,16 @@ function Results.show(r: any, onNext: () -> ())
 		local look = Looks.decode(rival.look)
 		if look then
 			local model = Cast.portrait(look)
-			local view = Stage.show(plate, model, { yaw = 14, pitch = 2, zoom = 1 })
+			local view = Stage.show(plate, model, { yaw = 194, pitch = 2, zoom = 1 })
 			view.LightDirection = Vector3.new(0.7, -0.8, 0.9)
-			-- Head and shoulders.
-			view.AnchorPoint = Vector2.new(0.5, 0)
-			view.Size = UDim2.fromScale(2.3, 2.3)
-			view.Position = UDim2.fromScale(0.5, -0.12)
+			-- Head and shoulders: the camera moves in, because a tilted page cannot clip.
+			local head = model:FindFirstChild("Head", true)
+			if head and head:IsA("BasePart") and view.CurrentCamera then
+				view.CurrentCamera.CFrame = CFrame.new(head.Position - Vector3.new(0, 0.45, 0))
+					* CFrame.Angles(0, math.rad(196), 0)
+					* CFrame.Angles(-0.04, 0, 0)
+					* CFrame.new(0, 0, 10)
+			end
 			model:Destroy()
 		end
 		Cut.typed(file, "Your open file", 20, P.ink, { x = 224, y = 16, w = 280, h = 28 })
@@ -197,7 +201,7 @@ function Results.show(r: any, onNext: () -> ())
 			end
 		end
 		for i, line in rival.habits do
-			local y = 254 + (i - 1) * 44
+			local y = 246 + (i - 1) * 38
 			if i <= rival.known then
 				Cut.icon(file, "eye", 24, P.burgundy, 26, y + 5)
 				Cut.typed(file, line, 21, P.ink, { x = 62, y = y, w = 446, h = 36 })
@@ -222,13 +226,13 @@ function Results.show(r: any, onNext: () -> ())
 	local cover = tonumber(r.cover) or 0
 	local best = tonumber(r.best) or cover
 	local mark = math.max(1, tonumber(r.mark) or 10)
-	local number = Cut.head(
-		paper,
-		Cut.clock(0),
-		168,
-		if r.newBest then P.burgundy else P.ink,
-		{ x = x, y = 252, w = 460, h = 176 }
-	)
+	-- Type stops growing at 100 px, so the page magnifies it.
+	local big = Cut.box(paper, 250, 100, x - 4, 254)
+	local lens = Instance.new("UIScale")
+	lens.Scale = 1.85
+	lens.Parent = big
+	local number =
+		Cut.head(big, Cut.clock(0), 100, if r.newBest then P.burgundy else P.ink, { x = 0, y = 0, w = 250, h = 96 })
 	local rail = Cut.picture(paper, "coverBar", 460, 36, {
 		{ poly = { 2, 3, 452, 1, 455, 29, 4, 31 }, color = P.ink, shadow = 3 },
 	})
@@ -282,9 +286,9 @@ function Results.show(r: any, onNext: () -> ())
 		else "TAKE IT BACK FROM " .. name
 	local nextButton = Cut.button(paper, {
 		text = text,
-		w = 640,
-		h = 108,
-		size = 50,
+		w = 684,
+		h = 112,
+		size = 56,
 		color = P.burgundy,
 		ink = P.ivory,
 		seed = 33,
@@ -294,7 +298,7 @@ function Results.show(r: any, onNext: () -> ())
 		end,
 	})
 	nextButton.gui.Name = "Next"
-	nextButton.gui.Position = UDim2.fromOffset(434, 550)
+	nextButton.gui.Position = UDim2.fromOffset(392, 560)
 	local bs = Motion.scaleOf(nextButton.gui)
 	bs.Scale = 0
 	task.delay(0.9, function()
@@ -340,17 +344,17 @@ function Results.show(r: any, onNext: () -> ())
 	hold.Size = UDim2.fromOffset(8 + 196 * math.clamp(r.progress or 0, 0, 1), 22)
 	hold.Position = bar.Position + UDim2.fromOffset(3, 0)
 	if r.drive then
-		local reel = Cut.scrap(paper, { w = 340, h = 56, color = P.manila, seed = 9, jag = 6, shadow = 4 })
-		reel.Position = UDim2.fromOffset(56, 604)
+		local reel = Cut.scrap(paper, { w = 320, h = 56, color = P.manila, seed = 9, jag = 6, shadow = 4 })
+		reel.Position = UDim2.fromOffset(50, 590)
 		reel.Rotation = -2
 		Cut.icon(reel, "floppy-disk", 28, P.burgundy, 16, 12)
-		Cut.typed(reel, "New reel in the decoder", 20, P.ink, { x = 54, w = 280, h = 50 })
+		Cut.typed(reel, "New reel in the decoder", 20, P.ink, { x = 54, w = 262, h = 50 })
 	end
 	task.spawn(function()
 		-- The clock started when the heist ended, a moment before this page came in.
 		local ends = (tonumber(r.at) or os.clock()) + Config.Heist.IntermissionSeconds
 		while g.Parent and gui == g do
-			doors.Text = "Doors open in " .. math.max(0, math.ceil(ends - os.clock()))
+			doors.Text = if pressed then "" else "Doors open in " .. math.max(0, math.ceil(ends - os.clock()))
 			task.wait(0.25)
 		end
 	end)

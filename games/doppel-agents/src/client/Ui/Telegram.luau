@@ -31,7 +31,9 @@ function Telegram.show(note: any, wait: number)
 	Cut.typed(slip, note.name .. " is on tonight's guest list. STOP", 23, P.ink, { x = 20, y = 52, w = 470, h = 36 })
 	Cut.head(
 		slip,
-		string.format("YOU %d   %s %d", note.you, string.upper(note.name), note.them),
+		if note.you + note.them > 0
+			then string.format("YOU %d   %s %d", note.you, string.upper(note.name), note.them)
+			else "NOBODY HAS THE CASE YET",
 		38,
 		P.burgundy,
 		{ x = 20, y = 90, w = 470, h = 52 }

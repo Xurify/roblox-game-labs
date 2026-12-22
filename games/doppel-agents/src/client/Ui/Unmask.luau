@@ -211,9 +211,9 @@ function Unmask.play(list: { any }, done: () -> ())
 		local view: ViewportFrame? = nil
 		if look then
 			local model = Cast.portrait(look)
-			local vf = Stage.show(figure, model, { yaw = 6 * (2 - i), pitch = 2, zoom = 1 })
+			local vf = Stage.show(figure, model, { yaw = 180 + 9 * (i - 2), pitch = 2, zoom = 1 })
 			model:Destroy()
-			vf.LightDirection = Vector3.new(0.6, -0.9, 0.8)
+			vf.LightDirection = Vector3.new(0.5, -0.8, 0.9)
 			vf.ImageColor3 = Color3.fromRGB(16, 12, 22)
 			view = vf
 		end
@@ -270,10 +270,13 @@ function Unmask.play(list: { any }, done: () -> ())
 				local strip =
 					Cut.scrap(tag, { w = 330, h = 88, color = P.red, seed = 80 + i, jag = 8, cuts = 1, shadow = 6 })
 				strip.Position = UDim2.fromOffset(55, 0)
-				Cut.typed(strip, "AGENT", 19, P.ivory, { x = 18, y = 4, w = 80, h = 24 })
+				local over = Cut.scrap(tag, { w = 96, h = 32, color = P.ink, seed = 86 + i, jag = 4, shadow = 3 })
+				over.Position = UDim2.fromOffset(40, -20)
+				over.ZIndex = 3
+				Cut.head(over, "AGENT", 20, P.ivory, { w = 92, h = 28, align = CENTER })
 				local name = Cut.words(strip, who.name, 62, { P.ivory, P.ivory, P.ochre }, 4 + i, 0.8)
 				name.AnchorPoint = Vector2.new(0.5, 0)
-				name.Position = UDim2.fromOffset(165, 20)
+				name.Position = UDim2.fromOffset(165, 14)
 				tag.Rotation = -4
 				Cut.slam(tag, 2.4)
 				Sfx.play("stamp")

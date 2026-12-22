@@ -285,7 +285,7 @@ function Menu.create(cb: Callbacks): any
 			v.Size = UDim2.fromOffset(212, 200)
 			v.Position = UDim2.fromOffset(10, 12)
 		end
-		local name = if item then item.name else nice(base)
+		local name = (if mutation then mutation .. " " else "") .. (if item then item.name else nice(base))
 		local l = Cut.head(c, name, 24, P.ink, { x = 14, y = 216, w = 206, h = 34 })
 		l.TextScaled = #name > 17
 		l.TextTruncate = Enum.TextTruncate.AtEnd
@@ -432,7 +432,7 @@ function Menu.create(cb: Callbacks): any
 				if item then item.look else nil,
 				if tint then tint:Lerp(P.ink, 0.35) else ({ P.teal, P.burgundy, P.night })[i % 3 + 1]
 			)
-			local name = if item then item.name else nice(o.base)
+			local name = (if o.mutation then o.mutation .. " " else "") .. (if item then item.name else nice(o.base))
 			local l = Cut.head(c, string.upper(name), 36, P.ink, { x = 216, y = 18, w = 252, h = 48 })
 			l.TextScaled = #name > 13
 			local tier = if item then item.tier else "common"
