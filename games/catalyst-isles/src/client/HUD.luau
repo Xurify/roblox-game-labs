@@ -422,7 +422,9 @@ local function buildDock()
 		Theme.bar(healthPlate, UDim2.new(1, -146, 0, 26), UDim2.new(0, 124, 0.5, -2), Theme.Sea, Vector2.new(0, 0.5))
 	setHealth = set
 	-- Gold repairs fill the part of the bar that is broken off, never the part you still have.
-	cracks = Theme.frame(channel, UDim2.fromScale(0, 1), UDim2.fromScale(1, 0), Vector2.new(1, 0))
+	local broken = Theme.frame(channel, UDim2.fromScale(1, 1), UDim2.new(), Vector2.zero)
+	broken.ClipsDescendants = true
+	cracks = Theme.frame(broken, UDim2.fromScale(0, 1), UDim2.fromScale(1, 0), Vector2.new(1, 0))
 	cracks.ClipsDescendants = true
 	Theme.image(cracks, "cracks", UDim2.fromOffset(240, 25), UDim2.fromScale(1, 0.5), nil, Vector2.new(1, 0.5))
 
