@@ -160,13 +160,13 @@ function Crater.light()
 	at.Glare = 0
 	at.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.55
+	bloom.Intensity = 0.42
 	bloom.Size = 30
-	bloom.Threshold = 1.5
+	bloom.Threshold = 1.7
 	bloom.Parent = Lighting
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Contrast = 0.12
-	grade.Saturation = 0.14
+	grade.Saturation = 0.04
 	grade.TintColor = Color3.fromRGB(255, 246, 238)
 	grade.Parent = Lighting
 end
@@ -364,7 +364,7 @@ local function hub()
 	local H = Layout.HubRing
 	put("hubSkirt", CF(H.center))
 	put("hubFloor", CF(H.center + V3(0, 0.04, 0)))
-	neonDisc(H.center + V3(0, -0.5, 0), H.radius, Color3.fromRGB(150, 62, 14))
+	neonDisc(H.center + V3(0, -0.5, 0), H.radius, Color3.fromRGB(196, 96, 22))
 
 	-- the road to the pit
 	local edge = H.center.Z - H.radius
@@ -375,7 +375,7 @@ local function hub()
 		put("coals", CF(x, 15.6, edge + 1.5))
 		lantern(V3(x - s * 4.4, 13, edge + 1.5), false)
 		flame(V3(x, 16, edge + 1.5), 3)
-		table.insert(furnaceLights, glow(V3(x, 19, edge + 2), Color3.fromRGB(255, 140, 60), 30, 1.6))
+		table.insert(furnaceLights, glow(V3(x, 19, edge + 2), Color3.fromRGB(255, 140, 60), 26, 0.9))
 	end
 
 	-- forge stall
@@ -400,7 +400,7 @@ local function hub()
 	local sf = CFrame.lookAt(s, V3(0, 0, 14)) * ANG(0, pi, 0)
 	put("smelter", sf)
 	put("furnaceMouth", sf)
-	table.insert(furnaceLights, glow((sf * CF(0, 3.4, 7.6)).Position, P.Ember, 26, 3))
+	table.insert(furnaceLights, glow((sf * CF(0, 3.4, 7.6)).Position, P.Ember, 20, 1.3))
 	smoke(s + V3(0, 21, 0), 3.4, 4, Color3.fromRGB(170, 118, 110))
 	embers(V3(1, 1, 1), CF(s + V3(0, 21, 0)), 3)
 
@@ -595,6 +595,10 @@ local function step(t: number, dt: number)
 			c.part.CFrame = pivot * CF(0, c.y, 0) * ANG(0, if i % 2 == 0 then pi / 2 else 0, 0)
 		end
 	end
+end
+
+function Crater.template(name: string): MeshPart?
+	return T[name]
 end
 
 function Crater.cheer(amount: number)

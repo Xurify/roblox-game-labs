@@ -154,7 +154,7 @@ function Tester.start()
 		"",
 		UDim2.fromOffset(40, 40),
 		Tester.close,
-		{ icon = "close", px = 20, pos = UDim2.new(1, -20, 0, 14), anchor = Vector2.new(1, 0) }
+		{ icon = "circle-x", px = 20, pos = UDim2.new(1, -20, 0, 14), anchor = Vector2.new(1, 0) }
 	)
 	status = UI.label(d, "", 16, P.BoneDim, {
 		face = "text",
