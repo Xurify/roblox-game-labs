@@ -27,16 +27,31 @@ forgers in physics arenas. Always-on co-op waves with bot allies mean the queue 
 12. **Royalty trickle**: scrap paid to the author whenever someone (or a bot) equips their shared blueprint.
 
 ## Systems map
-- `src/shared/Sim/*`: pure logic (Blueprint validator, Assembler, Progression, Combat, Rolls, Events,
-  Merchant, BotBrain, Royalty, Profile, Session pacing, Economy sim, Rng).
-- `src/server/*`: World build, Data (DataStore + memory fallback), Weapons (physical assembly),
-  Arena (waves/boss/duel), Bots, Services (smelter, merchant, events, board), Tester.
-- `src/client/*`: HUD, Builder, Menus, FX, Tester panel.
+- `src/shared/Sim/*`: pure rules (Blueprint, Assembler, Progression, Combat, Rolls, Events, Merchant, BotBrain, Royalty,
+  Profile, bell and round results, pacing and economy sims).
+- `src/server/*`: Arenas (pit, boss, duel, results), Bell, Fighters, Weapons, Systems, Store, Tester.
+- `src/client/*`: Title, Hud, Forge, Menus, Result + RoundEnd (plaques), BigBell, Fx, Sound, Art, Kit (shared, do not edit Sfx or SoundSheet).
+
+## Loop: the Big Bell and the plaques
+- **Trigger**: death, cash out, a duel's last blow, a swing at the bell, or coming back after time away.
+- **Question**: was it my build or my hands?
+- **Truth**: the server's own tally. Pit: what hurt you most and for how much, clamped to health really lost. Duel: whose
+  damage and swing time were better. Bell: metres per part and metres lost to timing.
+- **Number**: wave reached, bout score, metres. Bests are saved in the profile with defaults for old saves.
+- **Next thing**: wave N+1 and its pay, the next bout and its pay, the next name on the slate.
+- **Exit**: `E` goes again, the second button leaves. No streaks, no guilt, nothing for sale, bots are called bot smiths.
+- Tester panel: Good swing, Late swing, Away 8 h, Fall in pit, Win duel, Lose duel.
+
+## Sound
+`src/client/Sound.luau` defines every cue on top of `Kit/Sfx`. Place is stone, material is struck iron.
+- Launch charge is a held rising loop; the slam ducks the room before it lands, then rings a chord. Weak charge, weak sound.
+- Hits in a combo step up in pitch. A full ring of the bell tolls for the arena and quiets the rest.
+- Work song: low drone plus a three-note choir answer every four bars. Intensity 0 hub, 0.55 pit, 1 boss.
+
+## Decisions
+- A rookie's first five duel rivals never swing much harder than the player's own weapon (`Arenas.startDuel`).
+- Overkill never shows as damage: the tally is clamped before `TakeDamage`.
 
 ## Status
-Complete prototype ready for Studio playtest (`build/anvil-brawl.rbxl`).
-- Sim core + 18 Lune specs passing (signature 1,000-blueprint fuzz, pacing, 28-day economy, systems, place smoke).
-- Server runtime complete (`World`, `Store`, `Weapons`, `Fighters`, `Arenas`, `Systems`, `Tester`).
-- Client runtime complete (`UI`, `Net`, `Fx`, `Hud`, `Forge` with snap-socket glow & ghost guide, tabbed `Menus`, Studio `TesterPanel`, `Input`).
-- Verification: `bash scripts/check.sh` passes (format, lint, sourcemap, strict types, build, 18/18 tests) in ~4.0 s.
-- See `REPORT.md` for test script, H1–H4 checklist, self-scores, and known gaps.
+`bash scripts/check.sh` passes with 30 specs. `REPORT.md` has the test script and the measured numbers.
+Next: a quiet-machine frame rate check of the boss wave, then tuning of waves 3 to 6 with real players.
