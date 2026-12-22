@@ -865,7 +865,7 @@ local function hitProps(src: Combatant, element: string, damage: number, test: (
 		end
 	end
 	-- One cast lights one urn, greenest first; any others it touched follow as a chain, so each blast is seen.
-	table.sort(lit, function(x, y)
+	table.sort(lit, function(x: World.Prop, y: World.Prop): boolean
 		if (x.flavor == "toxic") ~= (y.flavor == "toxic") then
 			return x.flavor == "toxic"
 		end
