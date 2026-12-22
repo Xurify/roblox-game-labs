@@ -34,7 +34,9 @@ local function say(line: Line?)
 	local old = card
 	card = nil
 	if old then
-		Motion.spring(old, { Position = UDim2.new(0.5, 0, 1, 120) }, 4, 1, function()
+		-- clear the desk at once: the next line may already be on its way in
+		Motion.tween(Motion.scaleOf(old), 0.12, { Scale = 0 })
+		task.delay(0.13, function()
 			old:Destroy()
 		end)
 	end
@@ -44,7 +46,7 @@ local function say(line: Line?)
 	local c: Frame = new("Frame", root, {
 		Name = "CueCard",
 		AnchorPoint = V2(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 120),
+		Position = UDim2.new(0.5, 0, 1, 40),
 		Size = off(0, 58),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = P.Cream,

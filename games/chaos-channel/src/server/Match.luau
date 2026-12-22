@@ -61,6 +61,7 @@ type Contestant = {
 	lastAttackerId: number?,
 	wanderSeed: number,
 	firstElimAwarded: boolean,
+	zoneBurn: number,
 }
 
 type Chest = {
@@ -134,6 +135,7 @@ local suddenDeathTelegraphUntil = 0
 
 local ballot: Votes.Ballot? = nil
 local nextBallotAt = 0
+local lastHumanAt = 0 -- last moment a human was on air (contestant or director)
 local encounterWindow: { number } = {}
 local lastBotThink = 0
 local lastBroadcast = 0
@@ -431,7 +433,13 @@ local function damageContestant(victim: Contestant, rawAmount: number, attacker:
 			return
 		end
 		local heat = Zone.heat(Config.Combat.Heat, matchTime())
-		amount *= heat
+		if victim.role == "stagehand" then
+			amount *= Config.Combat.StagehandDamageMult
+		elseif nowSec() - lastHumanAt > 3 then
+			amount *= math.max(heat, 1) * Config.Combat.NoHumansDamageMult
+		else
+			amount *= heat
+		end
 		if nowSec() < attacker.giantUntil then
 			amount *= Config.Combat.GiantDamageMult
 		end
@@ -444,7 +452,10 @@ local function damageContestant(victim: Contestant, rawAmount: number, attacker:
 		amount *= Config.Combat.RookieDamageTakenMult
 	end
 	amount = math.max(1, math.floor(amount + 0.5))
-	victim.hp = math.max(0, victim.hp - amount)
+	local floor = if victim.rookie and matchTime() < Config.Combat.RookieFloorSeconds
+		then Config.Combat.RookieFloorHealth
+		else 0
+	victim.hp = math.max(math.min(floor, victim.hp), victim.hp - amount)
 	victim.lastDamaged = nowSec()
 	local hum = modelHumanoid(victim.model)
 	if hum then
@@ -701,6 +712,19 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 	if eventId == "SupplyDrop" then
 		clearSupply()
 		local pos = World.randomPoint(currentArena, math.max(20, zoneRadius * 0.65), rng, 8)
+		-- A newcomer's first parachute lands close enough to race for.
+		if matchTime() < 100 then
+			for _, c in contestants do
+				local cp = if c.alive and c.rookie then cPos(c) else nil
+				if cp then
+					local inward = currentArena.center - cp
+					inward = Vector3.new(inward.X, 0, inward.Z)
+					local dir = if inward.Magnitude > 1 then inward.Unit else Vector3.xAxis
+					pos = World.ground(cp + dir * 34)
+					break
+				end
+			end
+		end
 		local pillar = Instance.new("Part")
 		pillar.Name = "SupplyPillar"
 		pillar.Anchored = true
@@ -730,6 +754,14 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 	elseif eventId == "GiantSize" then
 		local alive = aliveList()
 		local count = math.min(3, math.max(1, math.ceil(#alive * 0.3)))
+		for i, c in alive do
+			if c.rookie then
+				table.remove(alive, i)
+				setGiant(c, true)
+				count -= 1
+				break
+			end
+		end
 		for _ = 1, count do
 			if #alive == 0 then
 				break
@@ -869,6 +901,7 @@ local function makeContestant(
 		lastAttackerId = nil,
 		wanderSeed = rng:NextNumber() * math.pi * 2,
 		firstElimAwarded = false,
+		zoneBurn = 0,
 	}
 	contestants[id] = c
 	if player then
@@ -883,6 +916,27 @@ local function spawnRingCF(slotIndex: number, total: number): CFrame
 		+ Vector3.new(math.cos(ang) * Config.Match.SpawnRingRadius, 0, math.sin(ang) * Config.Match.SpawnRingRadius)
 	local ground = World.ground(raw)
 	return CFrame.lookAt(ground + Vector3.new(0, 4, 0), currentArena.center + Vector3.new(0, 4, 0))
+end
+
+-- Humans get a mark with a view: walk round the ring until nothing blocks the way ahead or the camera behind.
+local function humanSpawnCF(slotIndex: number, total: number): CFrame
+	local base = spawnRingCF(slotIndex, total)
+	for k = 0, 24 do
+		local cf = if k == 0 then base else spawnRingCF(slotIndex + (if k % 2 == 0 then k else -k) * 0.09, total)
+		local eye = cf.Position + Vector3.new(0, 2, 0)
+		local clear = true
+		for _, a in { -0.35, 0, 0.35 } do
+			local dir = (cf.Rotation * CFrame.Angles(0, a, 0)).LookVector
+			if Workspace:Raycast(eye, dir * 46) then
+				clear = false
+				break
+			end
+		end
+		if clear and not Workspace:Raycast(eye, -cf.LookVector * 18 + Vector3.new(0, 5, 0)) then
+			return cf
+		end
+	end
+	return base
 end
 
 local function randomBotOutfit(): string
@@ -965,7 +1019,7 @@ function Match.start()
 			end
 		end
 		local char = pl.Character :: Model
-		char:PivotTo(spawnRingCF(i, targetTotal))
+		char:PivotTo(humanSpawnCF(i, targetTotal))
 		local c = makeContestant(pl.DisplayName, pl, char, factionCounter, "human", outfit, mutation, isRookie, nil)
 		pl:SetAttribute("InMatch", true)
 		pl:SetAttribute("IsDirector", false)
@@ -1019,6 +1073,7 @@ function Match.start()
 	phaseStartedAt = nowSec()
 	phaseEndsAt = phaseStartedAt + Config.Match.MaxSeconds
 	nextBallotAt = phaseStartedAt + Config.Votes.Interval
+	lastHumanAt = phaseStartedAt
 	lastResults = nil
 	announceMatch(
 		`Episode {episodeCount} LIVE at {currentArena.name}! Director: {directorName}{if primeMatch
@@ -1359,6 +1414,21 @@ function Match.step(dt: number)
 			stepBroadcast()
 			return
 		end
+		-- Nobody watching a show without them: wrap up soon after the last human is out.
+		local humanOnAir = directorPlayer ~= nil
+		for _, c in contestants do
+			if c.alive and c.player then
+				humanOnAir = true
+				break
+			end
+		end
+		if humanOnAir then
+			lastHumanAt = t
+		elseif t - lastHumanAt >= Config.Match.WrapUpSeconds then
+			Match.finish("wrap_up")
+			stepBroadcast()
+			return
+		end
 		-- Director energy & bot Director AI
 		Director.tick(DIRECTOR_CFG, directorState, dt)
 		if lowGravityUntil > 0 and t >= lowGravityUntil then
@@ -1451,7 +1521,12 @@ function Match.step(dt: number)
 					continue
 				end
 				if flatDist(cp, currentArena.center) > zoneRadius then
-					damageContestant(c, zoneDps * dt, nil, "the Zone")
+					-- Whole hits once a second: per-frame crumbs would each round up to 1 HP.
+					c.zoneBurn += dt
+					if c.zoneBurn >= 1 then
+						c.zoneBurn -= 1
+						damageContestant(c, zoneDps, nil, "the Zone")
+					end
 				elseif t - c.lastDamaged >= Config.Combat.RegenDelay and c.hp < c.maxHp then
 					c.hp = math.min(c.maxHp, c.hp + Config.Combat.RegenPerSecond * dt)
 					local hum = modelHumanoid(c.model)

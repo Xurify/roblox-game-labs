@@ -118,6 +118,10 @@ local function syncRole()
 		Panels.close()
 		Results.close()
 	end
+	if inMatch and not isDir then
+		-- under the ON AIR wipe: point the lens where the contestant is looking
+		task.delay(0.2, Title.settle)
+	end
 	openTrunks()
 end
 for _, name in { "InMatch", "IsDirector", "Eliminated" } do

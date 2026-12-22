@@ -445,50 +445,94 @@ local function fit(t: MeshPart, to: BasePart, grow: number, color: Color3, list:
 	return m
 end
 
+-- A lower third for one person: team tab, name, and a strip of health along the foot.
 local function nameTag(person: Person)
 	local head = person.model:FindFirstChild("Head") :: BasePart?
 	if not head then
 		return
 	end
+	local ally = person.model:GetAttribute("Ally") == true or person.model.Name:sub(1, 7) == "Co-Star"
+	local name = string.upper((person.model.Name:gsub("^Co%-Star ", "")))
+	local px = 17
+	local wide = math.max(64, #name * px * 0.66 + 34)
 	local g = Instance.new("BillboardGui")
 	g.Name = "NameTag"
-	g.Size = UDim2.fromScale(5.2, 1.2)
-	g.StudsOffsetWorldSpace = V3(0, 2.7, 0)
-	g.MaxDistance = 75
+	g.Size = UDim2.fromOffset(wide, 30)
+	g.StudsOffsetWorldSpace = V3(0, 2.5, 0)
 	g.LightInfluence = 0
-	local ally = person.model:GetAttribute("Ally") == true or person.model.Name:sub(1, 7) == "Co-Star"
+	g.Enabled = false
+	local card = Instance.new("CanvasGroup")
+	card.Name = "Card"
+	card.Size = UDim2.fromScale(1, 1)
+	card.BackgroundColor3 = P.ChocolateDark
+	card.BorderSizePixel = 0
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0, 7)
+	round.Parent = card
+	local tab = Instance.new("Frame")
+	tab.Size = UDim2.new(0, 10, 1, 0)
+	tab.BorderSizePixel = 0
+	tab.BackgroundColor3 = if ally then P.Teal else P.Mustard
+	tab.Parent = card
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromScale(1, 0.62)
+	l.Position = UDim2.fromOffset(10, 1)
+	l.Size = UDim2.new(1, -10, 1, -4)
 	l.FontFace = Font.new("rbxasset://fonts/families/JosefinSans.json", Enum.FontWeight.Bold)
-	l.TextScaled = true
-	l.TextColor3 = if ally then rgb(150, 236, 220) else P.Cream
-	l.Text = person.model.Name
-	local s = Instance.new("UIStroke")
-	s.Color = P.ChocolateDark
-	s.Thickness = 2
-	s.Parent = l
-	l.Parent = g
+	l.TextSize = px
+	l.TextColor3 = P.Cream
+	l.Text = name
+	l.Parent = card
 	local back = Instance.new("Frame")
-	back.AnchorPoint = Vector2.new(0.5, 1)
-	back.Position = UDim2.fromScale(0.5, 0.96)
-	back.Size = UDim2.fromScale(0.62, 0.2)
-	back.BackgroundColor3 = P.ChocolateDark
+	back.AnchorPoint = Vector2.new(0, 1)
+	back.Position = UDim2.new(0, 10, 1, 0)
+	back.Size = UDim2.new(1, -10, 0, 5)
+	back.BackgroundColor3 = P.Walnut
 	back.BorderSizePixel = 0
 	back.Visible = false
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(1, 0)
-	c.Parent = back
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.BorderSizePixel = 0
 	fill.BackgroundColor3 = if ally then P.Teal else P.Tomato
-	c:Clone().Parent = fill
 	fill.Parent = back
-	back.Parent = g
+	back.Parent = card
+	card.Parent = g
 	g.Parent = head
 	person.tag, person.bar = g, back
+end
+
+-- Only the few people nearest the lens are captioned, and captions fade with distance.
+local TAGS, TAG_NEAR, TAG_FAR = 4, 24, 46
+local function captions()
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local list: { { g: BillboardGui, d: number } } = {}
+	for _, person in people do
+		local g = person.tag
+		local head = g and g.Parent
+		if g and head and head:IsA("BasePart") then
+			local _, seen = cam:WorldToViewportPoint(head.Position)
+			local d = (head.Position - cam.Focus.Position).Magnitude
+			if seen and d < TAG_FAR then
+				table.insert(list, { g = g, d = d })
+			else
+				g.Enabled = false
+			end
+		end
+	end
+	table.sort(list, function(x: { g: BillboardGui, d: number }, y: { g: BillboardGui, d: number })
+		return x.d < y.d
+	end)
+	for i, x in list do
+		x.g.Enabled = i <= TAGS
+		local card = x.g:FindFirstChild("Card")
+		if card and card:IsA("CanvasGroup") then
+			card.GroupTransparency = math.clamp((x.d - TAG_NEAR) / (TAG_FAR - TAG_NEAR), 0, 1)
+		end
+	end
 end
 
 local function redress(person: Person)
@@ -863,6 +907,7 @@ function Cast.start(templates: { [string]: MeshPart })
 					end
 				end
 			end
+			captions()
 			task.wait(0.2)
 		end
 	end)

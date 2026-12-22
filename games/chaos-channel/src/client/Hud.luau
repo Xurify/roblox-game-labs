@@ -217,8 +217,8 @@ local function buildPlate()
 		new("Frame", bib, { Position = off(at.X, at.Y), Size = off(6, 6), BackgroundColor3 = P.CreamDark, Corner = 3 })
 	end
 	plate.bib = bib
-	plate.top = label(bib, "CONTESTANT", 9, P.Tomato, { font = Ui.Strong, size = off(80, 20), pos = off(0, 4) })
-	plate.number = label(bib, "31", 42, P.TomatoDark, { font = Ui.Wide, size = off(80, 60), pos = off(0, 14) })
+	new("Frame", bib, { Position = off(20, 9), Size = off(40, 5), BackgroundColor3 = P.Tomato, Corner = 2 })
+	plate.number = label(bib, "31", 44, P.TomatoDark, { font = Ui.Wide, size = off(80, 62), pos = off(0, 14) })
 	plate.name =
 		label(slab, "YOU", 23, P.Cream, { font = Ui.Display, pos = off(52, 9), size = off(180, 24), align = "left" })
 	plate.name.TextTruncate = Enum.TextTruncate.AtEnd
@@ -232,11 +232,11 @@ local function buildPlate()
 	plate.hp = Ui.meter(slab, { Position = off(52, 36), Size = UDim2.new(1, -64, 0, 22) }, P.Tomato, P.Orange)
 	plate.xp = Ui.meter(
 		slab,
-		{ Position = off(52, 36), Size = UDim2.new(1, -64, 0, 22), Visible = false },
+		{ Position = off(52, 34), Size = UDim2.new(1, -64, 0, 27), Visible = false },
 		P.Mustard,
 		P.Orange
 	)
-	plate.note = label(plate.xp.root, "", 16, P.Cream, { font = Ui.Strong, z = 5, ink = P.ChocolateDark, inkWidth = 2 })
+	plate.note = label(plate.xp.root, "", 19, P.Cream, { font = Ui.Strong, z = 5, ink = P.ChocolateDark, inkWidth = 2 })
 	local mats: Frame = new(
 		"Frame",
 		root,
@@ -479,16 +479,15 @@ local function paintSlots()
 			end
 			local has = n > 0
 			s.view = prop(s.art, mesh, {
-				yaw = if s.id == "Trap" then 20 elseif s.id == "Medkit" then 25 else 60,
+				yaw = if s.id == "Trap" then 20 elseif s.id == "Medkit" then 25 elseif s.id == "Axe" then 0 else 60,
 				pitch = if s.id == "Medkit" or s.id == "Trap" then 42 else 10,
 				roll = if s.id == "Axe" then -38 elseif s.id == "Bow" then -20 else 0,
 				zoom = if s.id == "Bow" then 1.35 else 1.2,
-				tint = if has then nil else Color3.fromRGB(96, 66, 52),
 			})
 			if s.view and not has then
-				(s.view :: ViewportFrame).ImageTransparency = 0.35
+				(s.view :: ViewportFrame).ImageTransparency = 0.5
 			end
-			s.tile.BackgroundColor3 = if has then P.Cream else Color3.fromRGB(186, 154, 120)
+			s.tile.BackgroundColor3 = if has then P.Cream else Color3.fromRGB(214, 188, 152)
 			if has and s.state ~= "" then
 				Motion.pop(s.root, 0.5)
 				Sfx.play("ding")
@@ -526,8 +525,8 @@ local function buildVote()
 	local root: Frame = new("Frame", gui, {
 		Name = "Vote",
 		AnchorPoint = V2(1, 1),
-		Position = UDim2.new(1, -24, 1, 0),
-		Size = off(410, 236),
+		Position = UDim2.new(1, -24, 1, -12),
+		Size = off(436, 262),
 		BackgroundTransparency = 1,
 		Visible = false,
 	})
@@ -538,20 +537,20 @@ local function buildVote()
 		root,
 		"AUDIENCE VOTE",
 		28,
-		{ size = off(410, 34), pos = off(0, 0) },
+		{ size = off(436, 34), pos = off(0, 0) },
 		{ P.ChocolateDark, P.Tomato },
 		3
 	)
 	for i = 1, 3 do
 		local b: TextButton = new("TextButton", root, {
 			Name = "Paddle" .. i,
-			Position = off((i - 1) * 136 + 4, 64),
-			Size = off(126, 190),
+			Position = off((i - 1) * 148 + 2, 64),
+			Size = off(138, 190),
 			Rotation = (i - 2) * 5,
 		})
 		local wood: Frame = new("Frame", b, {
 			AnchorPoint = V2(0.5, 0),
-			Position = off(63, 100),
+			Position = off(69, 100),
 			Size = off(26, 120),
 			BackgroundColor3 = P.Walnut,
 			Stroke = { P.ChocolateDark, 3 },
@@ -560,9 +559,9 @@ local function buildVote()
 		})
 		Ui.wash(wood, 1, 0.7)
 		local disc: Frame = new("Frame", b, {
-			Size = off(126, 126),
+			Size = off(138, 138),
 			BackgroundColor3 = VOTE_COLOR[i],
-			Corner = 63,
+			Corner = 69,
 			Stroke = { P.Cream, 5 },
 			ZIndex = 2,
 			Name = "Disc",
@@ -570,26 +569,26 @@ local function buildVote()
 		Ui.wash(disc, 1, 0.84)
 		new("Frame", disc, {
 			Position = off(9, 9),
-			Size = off(108, 108),
+			Size = off(120, 120),
 			BackgroundTransparency = 1,
-			Corner = 54,
+			Corner = 60,
 			Stroke = { P.Cream, 2, 0.5 },
 		})
 		local dark = i == 2
 		local ink = if dark then P.ChocolateDark else P.Cream
-		local icon = Icons.make(disc, "flame", 44, ink)
+		local icon = Icons.make(disc, "flame", 40, ink)
 		icon.AnchorPoint = V2(0.5, 0)
-		icon.Position = off(63, 14)
+		icon.Position = off(69, 13)
 		icon.ZIndex = 3
 		local name = label(
 			disc,
 			"",
-			17,
+			19,
 			ink,
-			{ font = Ui.Display, pos = off(10, 58), size = off(106, 34), wrap = true, line = 0.86, z = 3 }
+			{ font = Ui.Display, pos = off(12, 56), size = off(114, 40), wrap = true, line = 0.9, z = 3 }
 		)
-		local n = label(disc, "0", 25, ink, { font = Ui.Wide, pos = off(10, 91), size = off(106, 26), z = 3 })
-		Ui.key(b, VOTE_KEYS[i], nil, 26, { Position = off(50, 136), ZIndex = 5 })
+		local n = label(disc, "0", 25, ink, { font = Ui.Wide, pos = off(16, 100), size = off(106, 26), z = 3 })
+		Ui.key(b, VOTE_KEYS[i], nil, 26, { Position = off(54, 148), ZIndex = 5 })
 		Motion.button(b, { hover = 1.05 })
 		vote.cards[i] = { root = b, disc = disc, icon = icon, name = name, n = n, id = "" }
 		b.Activated:Connect(function()
@@ -604,7 +603,7 @@ function Hud.cast(i: number)
 		send("vote", { id = c.id })
 		Sfx.play("vote")
 		for j, o in vote.cards do
-			Motion.spring(o.root, { Position = off((j - 1) * 136 + 4, if j == i then 40 else 84) }, 5, 0.5)
+			Motion.spring(o.root, { Position = off((j - 1) * 148 + 2, if j == i then 40 else 84) }, 5, 0.5)
 		end
 	end
 end
@@ -665,7 +664,7 @@ local function place()
 	guideFit.Scale = if compact then 0.85 else k;
 	(guideFit.Parent :: any).Position = if compact then UDim2.new(0.5, 90, 1, -10) else UDim2.new(0.5, 0, 1, -20)
 	vote.fit.Scale = if compact then 0.62 else k
-	vote.root.Position = UDim2.new(1, if compact then -100 else -24, 1, 0)
+	vote.root.Position = UDim2.new(1, if compact then -100 else -24, 1, -12)
 end
 
 local function refresh()
@@ -750,9 +749,9 @@ function Hud.updateMatch(d: any)
 			vote.mine = nil
 			Sfx.play("whoosh")
 			for i, c in vote.cards do
-				c.root.Position = off((i - 1) * 136 + 4, 260)
+				c.root.Position = off((i - 1) * 148 + 2, 260)
 				task.delay(i * 0.08, function()
-					Motion.spring(c.root, { Position = off((i - 1) * 136 + 4, 64) }, 3.4, 0.5)
+					Motion.spring(c.root, { Position = off((i - 1) * 148 + 2, 64) }, 3.4, 0.5)
 				end)
 			end
 		end

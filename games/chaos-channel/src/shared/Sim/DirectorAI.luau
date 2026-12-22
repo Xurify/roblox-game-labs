@@ -43,6 +43,8 @@ function DirectorAI.choose(director: any, cfg: any, state: any, view: View, rng:
 	if view.matchSeconds < 25 then
 		scores.SuddenDeath = 0
 		scores.MeteorShower *= 0.3
+		scores.LowGravity *= 2 -- open on something silly, not something deadly
+		scores.GiantSize *= 2
 	end
 	-- Save up for something good unless the show is going cold
 	if not cold and state.energy < 55 and rng:next() < 0.5 then
