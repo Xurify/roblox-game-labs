@@ -690,6 +690,8 @@ local MIRROR = {
 	"wheel",
 	"fork",
 	"booster",
+	"thruster",
+	"kidney",
 }
 
 local Parts = {}
