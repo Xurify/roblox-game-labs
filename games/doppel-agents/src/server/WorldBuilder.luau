@@ -491,6 +491,20 @@ local function buildStair(parent: Instance, map: MapDef, lowerRoom: Room, side: 
 		Width = width,
 		Theme = theme,
 	})
+	-- Panel off the low end under the steps: nobody can wedge their head in there.
+	local headroom = 7.6
+	local reach = length * headroom / height
+	local panel = Instance.new("WedgePart")
+	panel.Name = "StairPanel"
+	panel.Anchored = true
+	panel.CanTouch = false
+	panel.Size = Vector3.new(width - 0.1, headroom, reach)
+	panel.CFrame = frame
+		* CFrame.new(f.rampMinX + reach / 2, headroom / 2 - 0.2, midZ)
+		* CFrame.Angles(0, math.pi / 2, 0)
+	panel.Color = Color3.fromRGB(92, 56, 36)
+	panel.Material = Enum.Material.SmoothPlastic
+	panel.Parent = parent
 	local function at(px: number, py: number, pz: number): Vector3
 		return (frame * CFrame.new(px, py, pz)).Position
 	end
