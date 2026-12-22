@@ -89,7 +89,7 @@ local Bounty: Page.Screen = {
 		for i = 1, 7 do
 			local on = i <= (n - 1) % 7 + 1 and n > 0
 			local d = Theme.panel(streak, "disc", if on then C.saffron else C.paper, {
-				Position = UDim2.fromOffset(28 + (i - 1) * 104, 50),
+				Position = UDim2.fromOffset(28 + (i - 1) * 104, 36),
 				Size = UDim2.fromOffset(94, 94),
 			})
 			if on then
@@ -108,7 +108,7 @@ local Bounty: Page.Screen = {
 			end
 		end
 		Theme.text(streak, "Seven in a row pays a Mirage Charm.", 20, C.plum, {
-			Position = UDim2.fromOffset(28, 148),
+			Position = UDim2.fromOffset(28, 138),
 			Size = UDim2.fromOffset(700, 26),
 		})
 		-- career numbers

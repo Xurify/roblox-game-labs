@@ -39,8 +39,8 @@ local Crew: Page.Screen = {
 				})
 				local model = Corsairs.portrait(if human then "captain" else MATES[(i - 2) % 3 + 1])
 				if model then
-					local v = Stage.show(pic, model, { yaw = 205 + i * 8, pitch = 4, zoom = 1.75 })
-					v.Position = UDim2.fromScale(0, 0.12)
+					local v = Stage.show(pic, model, { yaw = 205 + i * 8, pitch = 4, zoom = 1.7, lift = 0.16 })
+					v.Position = UDim2.fromScale(0, 0)
 					model:Destroy()
 				end
 			else

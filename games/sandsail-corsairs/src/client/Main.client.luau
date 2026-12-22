@@ -319,6 +319,18 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 end)
 
+-- Ashore the captain stands a little left, so the harbour is the picture and not the back of a coat.
+local shoulder = 4.2
+RunService:BindToRenderStep("Shoulder", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local cam = workspace.CurrentCamera
+	if curtain or cam.CameraType ~= Enum.CameraType.Custom then
+		return
+	end
+	local want = if sailing then 2 else 4.2
+	shoulder += (want - shoulder) * math.min(1, dt * 4)
+	cam.CFrame *= CFrame.new(shoulder, shoulder * 0.2, 0)
+end)
+
 -- curtain
 local function home(): CFrame
 	local char = player.Character
@@ -335,7 +347,7 @@ end, function(t: number): CFrame
 	local e = math.clamp(t / 3, 0, 1)
 	e = 1 - (1 - e) ^ 3
 	local from = CFrame.lookAt((h * CFrame.new(-46, 30, 44)).Position, (h * CFrame.new(6, 22, -160)).Position)
-	local to = CFrame.lookAt((h * CFrame.new(0, 5.5, 13)).Position, (h * CFrame.new(0, 5, -30)).Position)
+	local to = CFrame.lookAt((h * CFrame.new(4.2, 6.4, 13)).Position, (h * CFrame.new(4.2, 5.9, -30)).Position)
 	return from:Lerp(to, e)
 end, function()
 	curtain = false

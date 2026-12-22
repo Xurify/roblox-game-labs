@@ -30,7 +30,7 @@ Theme.C = {
 	white = C(255, 255, 255),
 	mute = C(142, 108, 116),
 }
-Theme.Display = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.Heavy)
+Theme.Display = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.ExtraBold)
 Theme.Body = Font.new("rbxasset://fonts/families/ComicNeueAngular.json", Enum.FontWeight.Bold)
 
 -- Shapes -------------------------------------------------------------------

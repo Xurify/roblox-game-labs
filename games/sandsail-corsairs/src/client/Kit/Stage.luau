@@ -11,6 +11,7 @@ export type Options = {
 	pitch: number?, -- degrees, positive looks down (default 15)
 	roll: number?, -- tilts the picture; 45 suits swords and tools
 	zoom: number?, -- 1 = whole subject just fits; 1.3 = closer
+	lift: number?, -- aims above the middle, as a share of the height: 0.25 frames a head and shoulders
 	spin: number?, -- degrees per second
 	light: Color3?,
 	ambient: Color3?,
@@ -50,7 +51,7 @@ function Stage.show(parent: Instance, subject: Instance, options: Options?): Vie
 	local far = size.Magnitude / 2 / math.sin(math.rad(12)) / (o.zoom or 1)
 	local pitch, roll = math.rad(o.pitch or 15), math.rad(o.roll or 0)
 	local function aim(yaw: number)
-		camera.CFrame = CFrame.new(box.Position)
+		camera.CFrame = CFrame.new(box.Position + Vector3.yAxis * size.Y * (o.lift or 0))
 			* CFrame.Angles(0, yaw, 0)
 			* CFrame.Angles(-pitch, 0, 0)
 			* CFrame.new(0, 0, far)
