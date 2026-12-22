@@ -20,7 +20,9 @@ type Projectile = {
 	eta: number,
 	damage: number,
 	isEnemy: boolean,
+	volley: Volley?,
 }
+type Volley = { x: number, z: number, y: number, caught: boolean? }
 
 local projectiles: { Projectile } = {}
 local lastBoardingAt: { [number]: number } = {}
@@ -82,7 +84,8 @@ function Combat.fireBroadside(
 	player: Player?,
 	isEnemy: boolean,
 	count: number,
-	total: number
+	total: number,
+	volley: Volley?
 )
 	if not ship.alive or ship.sinking or (target and (not target.alive or target.sinking)) then
 		return
@@ -96,14 +99,20 @@ function Combat.fireBroadside(
 			if not ship.alive or ship.sinking or not ship.deck.Parent then
 				return
 			end
-			local center = if target and target.deck.Parent then target.deck.Position else point
+			local center = if volley
+				then Vector3.new(volley.x, volley.y, volley.z)
+				elseif target and target.deck.Parent then target.deck.Position
+				else point
 			if not center then
 				return
 			end
 			local origin, side = Ships.cannonOrigin(ship, i, center)
 			local travel = math.max(0.18, (center - origin).Magnitude / speed)
 			local aimPos = center
-			if target then
+			if volley then
+				-- the patch was marked: the balls go there, wherever you are by now
+				aimPos += Vector3.new(math.random() * 12 - 6, 0, math.random() * 12 - 6)
+			elseif target then
 				-- lead the moving target, and walk the impacts along its hull
 				local h, v = target.state.heading, target.state.speed
 				local along = Vector3.new(math.sin(h), 0, math.cos(h))
@@ -130,8 +139,41 @@ function Combat.fireBroadside(
 				eta = combatClock + travel,
 				damage = total / count,
 				isEnemy = isEnemy,
+				volley = volley,
 			})
 		end)
+	end
+end
+
+-- An enemy volley: mark the sand where the target will be, then fire at the mark.
+local function markedVolley(ship: any, target: any, clock: number)
+	local c = Ctx.Config.Combat
+	local every, mul = Ctx.Gunnery.cycle(ship.stats.reload or 2.8, c.MarkSeconds, c.MarkRest)
+	ship.ai.fireAt = clock + every
+	local d = (target.deck.Position - ship.deck.Position).Magnitude
+	local flight = Ctx.Gunnery.flight(d, c.CannonballSpeed)
+	local m = Ctx.Gunnery.mark(target.state, c.MarkSeconds + flight)
+	local volley: Volley = { x = m.x, z = m.z, y = Dunes.height(m.x, m.z) }
+	Ctx.fxAll("mark", {
+		pos = Vector3.new(volley.x, volley.y, volley.z),
+		radius = c.MarkRadius,
+		duration = c.MarkSeconds + flight,
+		shipId = ship.id,
+		targetId = target.id,
+	})
+	task.delay(c.MarkSeconds, function()
+		Combat.fireBroadside(ship, target, nil, nil, true, 3, (ship.stats.cannonDamage or 30) * mul, volley)
+	end)
+end
+
+-- Slipping a volley leaves the raider empty and your guns ready.
+local function dodged(ship: any)
+	for _, p in ship.crew do
+		local s = Data.get(p)
+		if s then
+			s.cooldowns.fire = -100
+		end
+		Ctx.Remotes.Fx:FireClient(p, "dodged", { pos = ship.deck.Position })
 	end
 end
 
@@ -545,7 +587,19 @@ function Combat.tick(dt: number, clock: number)
 			if t and t.alive and not t.sinking and t.deck.Parent then
 				local actual = t.deck.Position
 				local miss = (Vector3.new(actual.X, 0, actual.Z) - Vector3.new(proj.aimPos.X, 0, proj.aimPos.Z)).Magnitude
-				if miss <= Ctx.Config.Combat.HitRadius + t.width then
+				local on = miss <= Ctx.Config.Combat.HitRadius + t.width
+				local volley = proj.volley
+				if volley then
+					-- the first ball decides for the whole volley
+					if volley.caught == nil then
+						volley.caught = Ctx.Gunnery.caught(volley, actual.X, actual.Z, Ctx.Config.Combat.MarkRadius)
+						if not volley.caught then
+							dodged(t)
+						end
+					end
+					on = volley.caught == true
+				end
+				if on then
 					local evasion = t.stats.evasion or 0
 					if not (proj.isEnemy and math.random() < evasion) then
 						hit = true
@@ -556,7 +610,9 @@ function Combat.tick(dt: number, clock: number)
 						end
 						Ships.damage(t, proj.damage, proj.attackerPlayer, clock)
 						Ctx.fxAll("impact", {
-							pos = proj.aimPos + Vector3.new(0, 2, 0),
+							pos = if volley
+								then actual + Vector3.new(math.random() * 8 - 4, 1, math.random() * 16 - 8)
+								else proj.aimPos + Vector3.new(0, 2, 0),
 							from = proj.origin,
 							shipId = t.id,
 							damage = math.floor(proj.damage + 0.5),
@@ -568,7 +624,10 @@ function Combat.tick(dt: number, clock: number)
 			end
 			if not hit then
 				local at = proj.aimPos
-				Ctx.fxAll("sand", { pos = Vector3.new(at.X, Dunes.height(at.X, at.Z), at.Z), size = 6 })
+				Ctx.fxAll(
+					"sand",
+					{ pos = Vector3.new(at.X, Dunes.height(at.X, at.Z), at.Z), size = if proj.volley then 11 else 6 }
+				)
 			end
 		end
 	end
@@ -594,8 +653,7 @@ function Combat.tick(dt: number, clock: number)
 					if ai.targetShip and ai.targetShip.alive and not ai.targetShip.sinking then
 						local d = (ai.targetShip.deck.Position - ship.deck.Position).Magnitude
 						if d <= 250 and clock >= ai.fireAt then
-							ai.fireAt = clock + (ship.stats.reload or 2.8)
-							Combat.fireBroadside(ship, ai.targetShip, nil, nil, true, 2, ship.stats.cannonDamage or 30)
+							markedVolley(ship, ai.targetShip, clock)
 						end
 					end
 				else
@@ -644,8 +702,7 @@ function Combat.tick(dt: number, clock: number)
 						ship.input = Ctx.ShipMotion.orbit(ship.state, ts.x, ts.z, 80, ai.orbitDir)
 					end
 					if d <= 185 and clock >= ai.fireAt then
-						ai.fireAt = clock + (ship.stats.reload or 2.8)
-						Combat.fireBroadside(ship, target, nil, nil, true, 2, ship.stats.cannonDamage or 30)
+						markedVolley(ship, target, clock)
 					end
 					if not ai.scout and d <= Ctx.Config.Voyage.BoardRange + 40 and clock - ai.spawnedAt > 12 then
 						launchBoarders(ship, target)

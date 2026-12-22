@@ -5,6 +5,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Client = script.Parent
+local Dunes = require(game:GetService("ReplicatedStorage").Shared.Sim.Dunes)
 local Mesh = require(Client.Kit.Mesh)
 local Motion = require(Client.Kit.Motion)
 local Sfx = require(Client.Kit.Sfx)
@@ -87,6 +88,11 @@ function Fx.jobs(): { [string]: () -> MeshPart? }
 			b:box(V(0.5, 0.24, 2.6), 0.06, nil, K.wood)
 			b:box(V(0.44, 0.26, 0.5), 0.05, CN(0.1, 0, 1.2) * CA(0, 0.5, 0), K.woodPale)
 			return Ink.done(b, { line = 0.09, name = "Plank" })
+		end,
+		fx_dash = function()
+			local b = Mesh.new()
+			b:box(V(3.4, 0.5, 1.5), 0.12, nil, K.coral)
+			return Ink.done(b, { line = 0.32, flat = true, name = "Dash" })
 		end,
 		fx_ball = function()
 			local b = Mesh.new()
@@ -341,6 +347,98 @@ local function cannon(d: any): ()
 	end)
 end
 
+-- The patch of sand a volley will land on: a red ring that closes as the balls come, with a cross in it.
+local RING, CROSS = 18, 6
+local function mark(d: any)
+	local tpl = t.fx_dash
+	local at: Vector3 = d.pos
+	local cam = workspace.CurrentCamera
+	if not tpl or not cam or (cam.CFrame.Position - at).Magnitude > 700 then
+		return
+	end
+	local radius, time = tonumber(d.radius) or 15, tonumber(d.duration) or 2
+	local parts: { BasePart }, at_: { CFrame } = {}, {}
+	for i = 1, RING + CROSS do
+		local p = tpl:Clone()
+		p.CastShadow = false
+		if i > RING then
+			p.Size *= 0.9
+		end
+		p.CFrame = CN(at)
+		p.Parent = folder
+		parts[i] = p
+	end
+	local function lay(i: number, x: number, z: number, yaw: number)
+		local y = Dunes.height(x, z)
+		local e = 1.5
+		local n =
+			V(Dunes.height(x - e, z) - Dunes.height(x + e, z), 2 * e, Dunes.height(x, z - e) - Dunes.height(x, z + e))
+		local f = CA(0, yaw, 0).LookVector
+		at_[i] = CFrame.lookAt(V(x, y + 0.5, z), V(x, y + 0.5, z) + f - n.Unit * f:Dot(n.Unit), n)
+	end
+	for i = 1, CROSS do
+		local k = (i - 1) % 3 - 1
+		local a = if i <= 3 then 0.785 else -0.785
+		lay(RING + i, at.X + math.cos(a) * k * 4.2, at.Z - math.sin(a) * k * 4.2, a)
+	end
+	local rig = if d.shipId then Walkers.byId(d.shipId) else nil
+	local own = Walkers.own()
+	local mine = own ~= nil and own.model ~= nil and own.model:GetAttribute("ShipId") == d.targetId
+	if mine then
+		Sfx.play("drum", { pitch = 1.25, vol = 0.7 })
+	end
+	local t0, spark = os.clock(), 0
+	local c: RBXScriptConnection
+	c = RunService.RenderStepped:Connect(function()
+		local now = os.clock() - t0
+		local f = now / time
+		if f >= 1 then
+			c:Disconnect()
+			for _, p in parts do
+				p:Destroy()
+			end
+			return
+		end
+		local pop = math.min(1, now / 0.18)
+		local r = radius * (1 + 0.9 * (1 - f) ^ 1.6) * (0.6 + 0.4 * pop)
+		for i = 1, RING do
+			local a = i / RING * math.pi * 2 + (1 - f) * 0.9
+			lay(i, at.X + math.cos(a) * r, at.Z + math.sin(a) * r, -a - math.pi / 2)
+		end
+		workspace:BulkMoveTo(parts, at_, Enum.BulkMoveMode.FireCFrameChanged)
+		-- the fuses burn on the guns that will do it
+		if rig and rig.sinkT < 0 and now > spark and f < 0.85 then
+			spark = now + 0.09
+			local side = if rig.body:PointToObjectSpace(at).X < 0 then -1 else 1
+			local m = Walkers.muzzle(rig, side, math.random(1, 2))
+			if m then
+				emit(
+					"flash",
+					m.Position,
+					V(rnd(5), 6 + rnd(4), rnd(5)),
+					0.28,
+					0.35 + f * 0.6,
+					0.6 + f * 1.4,
+					{ hold = 0.5 }
+				)
+			end
+		end
+	end)
+end
+
+local function dodged()
+	local own = Walkers.own()
+	if not own then
+		return
+	end
+	lastWord = os.clock() + 0.6
+	Caption.hush()
+	Caption.word(own.body.Position + V(0, 30, 0), "DODGED!", C.sky, 104, 1.1)
+	VoyageHud.ready()
+	Sfx.play("slash", { pitch = 0.7 })
+	Motion.kickFov(3)
+end
+
 local freeze = 0
 local function impact(d: any)
 	local pos: Vector3 = d.pos
@@ -403,6 +501,10 @@ function Fx.handle(kind: string, data: any)
 		cannon(d)
 	elseif kind == "impact" then
 		impact(d)
+	elseif kind == "mark" then
+		mark(d)
+	elseif kind == "dodged" then
+		dodged()
 	elseif kind == "fired" then
 		VoyageHud.fired(tonumber(d.reload) or 2.5)
 		Sfx.play("broadside")

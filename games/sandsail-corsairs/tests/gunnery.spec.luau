@@ -1,0 +1,49 @@
+-- The marked volley: a warning you can always act on, and a price for not acting.
+local W = require("./_deps")
+local Gunnery = require("../src/shared/Sim/Gunnery")
+local ShipMotion = require("../src/shared/Sim/ShipMotion")
+local C = W.Config.Combat
+
+-- Sail at full speed, take `react` seconds to notice, then hold `input` until the balls land.
+local function volley(tier: number, react: number, input)
+	local S = W.Config.ShipStats
+	local top = S.speedBase + S.speedPerTier * tier
+	local stats =
+		{ maxSpeed = top, accel = top / S.accelSeconds, turnRate = math.rad(S.turnBase + S.turnPerTier * tier) }
+	local s = { x = 0, z = 0, heading = 0.4, speed = top }
+	local secs = C.MarkSeconds + Gunnery.flight(90, C.CannonballSpeed)
+	local mark = Gunnery.mark(s, secs)
+	local dt, t = 1 / 60, 0
+	while t < secs do
+		s = ShipMotion.step(s, if t < react then { throttle = 1, steer = 0 } else input, stats, dt)
+		t += dt
+	end
+	return Gunnery.caught(mark, s.x, s.z, C.MarkRadius)
+end
+
+return function(t, _ctx)
+	t.test("a marked volley lands on a ship that holds its course", function()
+		for tier = 1, 10, 3 do
+			t.ok(volley(tier, 99, { throttle = 1, steer = 0 }), "tier " .. tier)
+		end
+	end)
+
+	t.test("braking or turning within 0.7 s dodges it at every tier", function()
+		for tier = 1, 10, 3 do
+			t.ok(not volley(tier, 0.7, { throttle = -0.4, steer = 0 }), "brake, tier " .. tier)
+			t.ok(not volley(tier, 0.7, { throttle = 1, steer = 1 }), "turn, tier " .. tier)
+		end
+	end)
+
+	t.test("turning at the last moment is too late", function()
+		t.ok(volley(1, C.MarkSeconds, { throttle = 1, steer = 1 }), "caught")
+	end)
+
+	t.test("marked volleys deal the same damage per second as before", function()
+		for _, sector in W.Config.Sectors do
+			local every, mul = Gunnery.cycle(sector.raider.reload, C.MarkSeconds, C.MarkRest)
+			t.ok(every >= C.MarkSeconds + C.MarkRest, "room to breathe")
+			t.ok(math.abs(mul / every - 1 / sector.raider.reload) < 1e-6, "same rate")
+		end
+	end)
+end

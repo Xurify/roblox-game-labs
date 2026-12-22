@@ -26,6 +26,7 @@ Ctx.Season = require(Sim.Season)
 Ctx.Wreck = require(Sim.Wreck)
 Ctx.RateLimit = require(Sim.RateLimit)
 Ctx.ShipMotion = require(Sim.ShipMotion)
+Ctx.Gunnery = require(Sim.Gunnery)
 Ctx.Pacing = require(Sim.Pacing)
 
 -- deps table in the shape the Sim modules expect

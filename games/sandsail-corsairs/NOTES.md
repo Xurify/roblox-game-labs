@@ -65,20 +65,13 @@ Bronze, canvas and sand. `Audio.luau` defines every recipe; `Kit/Sfx.luau` and `
 ## Decisions
 - Bots are part-built figures welded to decks, not Humanoids. This avoids humanoid physics on moving decks.
 - Boarding: the server authorizes a zip, the client moves its own character, and the server applies breach damage on its own timer.
-- Cannonballs are visual on clients. The server resolves hits from predicted lead and where the target is at impact.
-- In a fight the camera stands on the far side so both hulls share the frame. When a walker goes down it turns side-on to the pair.
-
-- Raiders wear one of three hulls (skiff, barge, three-master), chosen per ship. The hull is looks only; strength comes from the plan.
-- Landmarks fill the ring 60 to 250 m around the walker on every heading. Everything large is built in slices across frames.
-- The signal tower is drawn on the rim of the hold ring (`Side` on the pillar), so it never hides the ship. The ring's centre is still what counts.
-- The walker rides on the average sand, or 4 studs over the highest sand under it, whichever is higher.
-- Leg sound: one thud per full stride and a creak halfway, five pitches, quieter the longer you march.
-- Rock that stands between the camera and the walker turns glassy (`veil`/`unveil` in `Look/Desert.luau`); it never blocks the view.
-- One big word at a time: the duel card steps aside while MINE AGAIN! is up (`Caption.hush`).
+- Cannonballs are visual on clients. The server resolves your shots from predicted lead and where the target is at impact.
+- Raiders fire marked volleys (`Sim/Gunnery`): a ring shows where you will be if you hold course, and the guns fire at it 2.2 s later. The first ball decides for the whole volley. A dodge loads your guns at once. Volleys are rarer than the raider's reload and hit harder to match, so damage per second is unchanged.
 
 ## Status
 Build 0.3.0. The full loop was played in Studio by a driver: tower, page, sail again, sunk, sail back, reclaim, home. Two players in one server ran with no script errors.
 Next steps, in order:
-1. Measure frame rate on a real phone; numbers from the shared build machine say nothing about one.
-2. Tune raider health with people: a driver needed 22 to 41 s per raider.
-3. Play ten voyages by hand and adjust `TowerAt` if five minutes feels long.
+1. Play the marked volleys, sail sound and relic pictures: written while Studio was signed out, so not played yet.
+2. Measure frame rate on a real phone; numbers from the shared build machine say nothing about one.
+3. Tune raider health with people: a driver needed 22 to 41 s per raider.
+4. Play ten voyages by hand and adjust `TowerAt` if five minutes feels long.

@@ -844,6 +844,11 @@ function VoyageHud.fired(reload: number)
 	Motion.impulse(Motion.scaleOf(reticle), "Scale", 9, 5, 0.4)
 end
 
+-- Guns loaded on the spot, the reward for slipping a volley.
+function VoyageHud.ready()
+	reloadFor = 0.05
+end
+
 function VoyageHud.hurt()
 	Motion.impulse(hullBox, "Rotation", math.random(-1, 1) * 40 + 20, 4, 0.3)
 end
