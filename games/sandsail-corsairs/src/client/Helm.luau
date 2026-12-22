@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Client = script.Parent
 local Motion = require(Client.Kit.Motion)
+local Sfx = require(Client.Kit.Sfx)
 local Corsairs = require(Client.Look.Corsairs)
 local Walkers = require(Client.Look.Walkers)
 local Caption = require(Client.Ui.Caption)
@@ -41,6 +42,7 @@ local reach = 160
 local drag = false
 local focus: Vector3? = nil
 local sent, stillSteering = 0, false
+local idle, slack = 0, false -- seconds without a push; casting off has its own sound, so the first one is quiet
 local away = 0
 local boarders, warned = 0, false
 local launchedAt = 0
@@ -342,6 +344,14 @@ function Helm.start(fire: (string, any?) -> ())
 		end
 		if st ~= 0 and th == 0 then
 			th = 0.7 -- turning keeps the legs moving
+		end
+		-- taking the wheel fills the canvas: heard once per push, not on every tap
+		idle = if math.abs(th) > 0.5 then 0 else idle + dt
+		if idle > 1.5 then
+			slack = true
+		elseif idle == 0 and slack then
+			slack = false
+			Sfx.play("sail")
 		end
 		sent += dt
 		if sent > 0.09 then
