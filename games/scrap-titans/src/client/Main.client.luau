@@ -89,6 +89,9 @@ local function enter(payload: { [string]: any })
 		if new ~= "results" then
 			Results.hide()
 		end
+		if new ~= "hub" then
+			News.put()
+		end
 		if new ~= "pick" then
 			Pick.hide()
 		end
@@ -179,6 +182,7 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 		end
 	elseif topic == "refit" then
 		Results.refit(payload)
+		News.refit(payload)
 	elseif topic == "welcome" then
 		if mode == "hub" and Title.Done then
 			News.welcome(payload, sendAction)
@@ -188,7 +192,12 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 	end
 end)
 
-Menu.OnOpen = Hub.tuck
+Menu.OnOpen = function(on: boolean)
+	if on then
+		News.put()
+	end
+	Hub.tuck(on)
+end
 Menu.OnNewKit = function()
 	Menu.close(true)
 	Hub.show(false)

@@ -129,6 +129,8 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 	elseif action == "refit" then
 		if st.mode == "results" then
 			Story.refit(player, now)
+		elseif st.mode == "hub" and Story.refit(player, now) then
+			Session.toHub(st)
 		end
 	elseif action == "raid" then
 		leaveCurrentActivity(player)

@@ -315,8 +315,8 @@ function Garage.palette()
 				n,
 				p.id,
 				p.label,
-				if has then "Spray" else "In the box",
-				if has then nil else "In the box",
+				if has then "Spray" elseif table.find(Config.MasteryPaints, p.id) then "Rank reward" else "In the box",
+				if has then nil elseif table.find(Config.MasteryPaints, p.id) then "Rank reward" else "In the box",
 				function(a: Frame)
 					local can = Box.frame(a, {
 						pos = UDim2.fromScale(0.5, 0.56),

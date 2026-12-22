@@ -124,6 +124,27 @@ return function(t, _ctx)
 		t.ok(daily[3].rank >= 4, "casual reaches raids by day 3")
 	end)
 
+	t.test("every mastery rank names the paint it really gives", function()
+		local owned = {}
+		for _, p in Config.Paints do
+			owned[p.id] = p
+		end
+		local seen = {}
+		for n, id in Config.MasteryPaints do
+			local p = owned[id]
+			t.ok(p ~= nil and p.free == false, `{id} is a real paint and is earned`)
+			t.ok(not seen[id], `{id} is given once`)
+			seen[id] = true
+			t.ok(Economy.masteryPaint(Config.MasteryPaints, n) == id, "in order")
+		end
+		t.ok(Economy.masteryPaint(Config.MasteryPaints, #Config.MasteryPaints + 1) == nil, "then the list ends")
+		local xp = Economy.totalXpForRank(Config.Progression, Config.Unlocks[#Config.Unlocks].rank)
+		local with = Economy.nextGoal(Config.Progression, Config.Unlocks, xp, "Ember")
+		local without = Economy.nextGoal(Config.Progression, Config.Unlocks, xp)
+		t.ok(string.find(with.label, "Ember") ~= nil, "the goal names the paint")
+		t.ok(string.find(string.lower(without.label), "paint") == nil, "no paint is promised when none is left")
+	end)
+
 	t.test("heavy (2 h/day) cannot finish all content before day 14", function()
 		local p, daily, finished, minScrap, minCoins = simulate(120, 28)
 		print(

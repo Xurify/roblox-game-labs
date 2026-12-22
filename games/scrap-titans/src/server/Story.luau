@@ -7,6 +7,9 @@ local Autopsy = require(ReplicatedStorage.Shared.Sim.Autopsy)
 local Blueprint = require(ReplicatedStorage.Shared.Sim.Blueprint)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Defs = require(ReplicatedStorage.Shared.Defs)
+local Calendar = require(ReplicatedStorage.Shared.Sim.Calendar)
+local Duel = require(ReplicatedStorage.Shared.Sim.Duel)
+local Matchmaking = require(ReplicatedStorage.Shared.Sim.Matchmaking)
 local MechGraph = require(ReplicatedStorage.Shared.Sim.MechGraph)
 
 local Data = require(script.Parent.Data)
@@ -223,12 +226,12 @@ function Story.finish(player: Player, book: Book, res: { [string]: any }, rental
 end
 
 -- One tap on the results screen: the part goes in through the same rules as the garage.
-function Story.refit(player: Player, now: number)
+function Story.refit(player: Player, now: number): boolean
 	local offer = offers[player]
 	local op = offer and offer.op
 	local prof = Data.get(player)
 	if op == nil or prof == nil then
-		return
+		return false
 	end
 	offer.op = nil
 	local bp = Session.activeBlueprint(player)
@@ -240,9 +243,10 @@ function Story.refit(player: Player, now: number)
 		Data.markDirty(player)
 		Progression.sync(player, now)
 		Net.sync(player, "refit", { ok = true, blocks = out.blocks })
-	else
-		Net.sync(player, "refit", { ok = false })
+		return true
 	end
+	Net.sync(player, "refit", { ok = false })
+	return false
 end
 
 function Story.rival(player: Player): Foe?
@@ -254,5 +258,94 @@ function Story.forget(player: Player)
 	offers[player] = nil
 end
 
-local _ = Config
+local deps: Duel.Deps = {
+	build = function(blocks: { Duel.Block }): any
+		return MechGraph.build(blocks, Defs.node)
+	end,
+	damage = MechGraph.damage :: any,
+	near = MechGraph.within :: any,
+	unkey = MechGraph.unkey,
+	isDead = function(g: any): boolean
+		return MechGraph.isDead(g, Config.Match.DeathFraction)
+	end,
+	gun = function(id: string, mut: string?): Duel.Gun?
+		local d = Defs.get(id)
+		if d == nil or d.dmg == nil then
+			return nil
+		end
+		local m = if mut then Config.Mutations[mut] else nil
+		return {
+			dmg = d.dmg * (if m then m.dmg else 1),
+			cooldown = (d.cooldown or 1) / (if m then m.fireRate else 1),
+		}
+	end,
+}
+
+-- While you were away: your saved machine against the market machine nearest its cost. Every shot
+-- is worked out on both real blueprints, the seed is the hour, and nothing is won or lost by it.
+function Story.homecoming(player: Player, now: number): { [string]: any }?
+	local prof = Data.get(player)
+	if prof == nil then
+		return nil
+	end
+	local bp = Session.activeBlueprint(player)
+	local item = Progression.matchFor(Blueprint.cpu(bp, Defs.get :: any))
+	local theirs = if item then Blueprint.decode(item.name, item.code) else nil
+	if item == nil or theirs == nil or #bp.blocks == 0 then
+		return nil
+	end
+	local seed = math.floor(now / 3600) % 100000 + player.UserId % 9973
+	local r = Duel.run(bp.blocks, theirs.blocks, Calendar.seeded(seed), deps)
+	local function pages(blocks: { any }, s: Duel.Side, pilot: string, name: string): { [string]: any }
+		local shot: string? = nil
+		if s.last then
+			for _, b in blocks do
+				if b.x == s.last.x and b.y == s.last.y and b.z == s.last.z then
+					shot = Autopsy.zone(b, kindOf(b.id))
+				end
+			end
+		end
+		return pack({ blocks = blocks, wounds = s.wounds, total = 0, pilot = pilot, name = name, shot = shot })
+	end
+	local own = pages(bp.blocks, r.a, player.DisplayName, bp.name)
+	own.shot = nil
+	local offer: { op: Autopsy.Op?, rival: Foe? } = {
+		rival = {
+			pilot = item.author,
+			bp = theirs,
+			diff = Matchmaking.difficulty(
+				Matchmaking.tier(Config.Tiers, item.cpu),
+				Matchmaking.isRookie(prof.matches, Config.Match.RookieMatches),
+				false,
+				false
+			),
+		},
+	}
+	offers[player] = offer
+	local rules = rulesFor(player, now, bp)
+	local fix = if rules then Autopsy.suggest(bp, own.report, r.a.wounds, rules) else nil
+	if fix then
+		offer.op = fix.op
+	end
+	return {
+		won = r.won,
+		draw = r.draw,
+		secs = r.secs,
+		pilot = item.author,
+		mech = item.name,
+		own = own,
+		refit = if fix
+			then {
+				kind = fix.kind,
+				zone = fix.zone,
+				label = Autopsy.label(fix.zone),
+				op = fix.op,
+				before = fix.before,
+				after = fix.after,
+			}
+			else nil,
+	}
+end
+Progression.homecoming = Story.homecoming
+
 return Story

@@ -803,7 +803,7 @@ local function drawOrders(f: Frame, p: Payload)
 	end
 	local claimed = w.claimed == true
 	Box.button(week, {
-		text = if claimed then "PAID OUT" else `TAKE {Box.comma(num(p.weeklyReward))} SCRAP`,
+		text = if claimed then "PAID OUT" else `TAKE {Box.comma(num(p.weeklyReward))} COINS`,
 		px = 26,
 		color = "yellow",
 		pos = UDim2.fromOffset(26, 270),

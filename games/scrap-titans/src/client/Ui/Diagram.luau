@@ -262,7 +262,7 @@ function Diagram.case(parent: Instance, case: Case, w: number, h: number)
 			table.insert(tags, { part = p, at = at, left = at.X < w / 2, y = at.Y })
 		end
 	end
-	local worst = case.report.lead
+	local worst = case.shot or case.report.lead
 	for _, left in { true, false } do
 		local col = {}
 		for _, t in tags do
@@ -297,7 +297,7 @@ function Diagram.case(parent: Instance, case: Case, w: number, h: number)
 			)
 			Box.outline(tag, 4)
 			Box.text(tag, {
-				text = if t.part.zone == case.shot then "YOUR SHOT" else t.part.label,
+				text = t.part.label,
 				px = 18,
 				fit = true,
 				x = Enum.TextXAlignment.Center,
@@ -318,6 +318,26 @@ function Diagram.case(parent: Instance, case: Case, w: number, h: number)
 			Sfx.play("tick")
 		end)
 	end
+end
+
+-- A palm-sized kit with one part marked in red.
+function Diagram.mini(parent: Instance, blocks: { Autopsy.Block }, mark: string?, w: number, h: number)
+	local _, world, cam = stage(parent, w, h)
+	local model = Look.statue(blocks, Look.scheme("Scrapper", "own"), 0.35)
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") then
+			local b = blocks[p:GetAttribute("K") :: number]
+			p.Material = Enum.Material.SmoothPlastic
+			p.Color = if mark and b and Autopsy.zone(b, kindOf(b.id)) == mark then Art.Red else rgb(196, 192, 186)
+		end
+	end
+	model.Parent = world
+	local box, size = model:GetBoundingBox()
+	local far = math.max(size.Y, size.X * h / w) / 2 / TAN * 1.12
+	cam.CFrame = CFrame.new(box.Position)
+		* CFrame.Angles(0, math.rad(196), 0)
+		* CFrame.Angles(-math.rad(7), 0, 0)
+		* CFrame.new(0, 0, far + size.Z / 2)
 end
 
 -- The same machine mended and painted, with the new part flying in and snapping home.

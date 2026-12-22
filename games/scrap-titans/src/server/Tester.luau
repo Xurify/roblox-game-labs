@@ -152,6 +152,7 @@ function Tester.handle(player: Player, cmd: string, arg: any)
 			Net.notify(player, "warn", "[Tester] Profile wiped — simulating brand-new first join!")
 		else
 			-- Save, release live copy, skip +8h, reload & run welcome-back settle!
+			prof.matches = math.max(prof.matches, 1)
 			Data.save(player, now)
 			Data.release(player)
 			Clock.skip(8 * 3600)

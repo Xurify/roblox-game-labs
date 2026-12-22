@@ -1,11 +1,9 @@
 --!strict
 -- The yard between fights. Three things to press, one card about your machine, two counters.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Art = require(script.Parent.Parent.Art)
 local Box = require(script.Parent.Box)
-local Config = require(ReplicatedStorage.Shared.Config)
 local Doll = require(script.Parent.Doll)
 local Icons = require(script.Parent.Parent.Kit.Icons)
 local Motion = require(script.Parent.Parent.Kit.Motion)
@@ -246,13 +244,9 @@ function Hub.updateProfile(p: { [string]: any })
 	end
 	local into, need = tonumber(p.xpInto) or 0, math.max(1, tonumber(p.xpNeed) or 1)
 	parts.bar.set(into / need)
-	local nextLabel = "MASTERY CACHE"
-	for _, u in Config.Unlocks do
-		if u.rank == rank + 1 then
-			nextLabel = string.upper((string.split(u.label, " + "))[1])
-		end
-	end
-	parts.next.Text = `NEXT: {nextLabel}`
+	local goal = p.goal :: { [string]: any }?
+	parts.next.Text =
+		`NEXT: {string.upper((string.split(tostring(if goal then goal.label else "Scrap cache"), " + "))[1])}`
 	parts.need.Text = `{Box.comma(need - into)} XP to rank {rank + 1}`
 	local slot = p.slots and p.slots[p.active or 1]
 	parts.name.Text = string.upper(if slot then slot.name else "MY MECH")

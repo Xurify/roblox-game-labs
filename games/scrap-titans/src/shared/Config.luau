@@ -536,8 +536,17 @@ local Config = {
 		{ id = "hazard", label = "Hazard", color = { 240, 190, 30 }, material = "SmoothPlastic", free = true },
 		{ id = "magma", label = "Magma Chrome", color = { 255, 90, 30 }, material = "Foil", free = false },
 		{ id = "arctic", label = "Arctic Camo", color = { 220, 235, 245 }, material = "Ice", free = false },
+		{ id = "ember", label = "Ember", color = { 226, 84, 28 }, material = "Metal", free = false },
+		{ id = "mint", label = "Mint", color = { 112, 214, 172 }, material = "SmoothPlastic", free = false },
+		{ id = "plum", label = "Plum", color = { 122, 58, 142 }, material = "Metal", free = false },
+		{ id = "bone", label = "Bone", color = { 232, 220, 190 }, material = "SmoothPlastic", free = false },
+		{ id = "cobalt", label = "Cobalt", color = { 34, 92, 220 }, material = "Foil", free = false },
+		{ id = "gold", label = "Gold Leaf", color = { 242, 188, 62 }, material = "Foil", free = false },
 	},
 }
+
+-- One paint for each rank past the last part, in this order. Never for sale.
+Config.MasteryPaints = { "ember", "mint", "plum", "bone", "cobalt", "gold" }
 
 -- Magnet hand: pick up a sheared limb and swing it.
 Config.Club = {

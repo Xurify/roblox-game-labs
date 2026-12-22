@@ -129,11 +129,16 @@ end
 
 export type Goal = { kind: string, label: string, progress: number, current: number, target: number }
 
+-- Ranks past the last part hand out a paint each until the list runs dry, then scrap alone.
+function Economy.masteryPaint(list: { string }, mastery: number): string?
+	return list[mastery]
+end
+
 -- The single "next unlock" bar shown in the HUD: next rank reward.
-function Economy.nextGoal(prog: ProgressionCfg, unlocks: { Unlock }, xp: number): Goal
+function Economy.nextGoal(prog: ProgressionCfg, unlocks: { Unlock }, xp: number, paint: string?): Goal
 	local rank, into, need = Economy.rankFromXp(prog, xp)
 	local u = Economy.unlockForRank(unlocks, rank + 1)
-	local label = if u then u.label else `Mastery {rank + 1}: scrap cache + paint`
+	local label = if u then u.label else (if paint then `{paint} paint + scrap` else "Scrap cache")
 	return { kind = "rank", label = label, progress = into / need, current = into, target = need }
 end
 

@@ -51,6 +51,12 @@ function Progression.rank(prof: Profile.Profile): (number, number, number)
 	return Economy.rankFromXp(Config.Progression, prof.xp)
 end
 
+local function goalOf(prof: Profile.Profile): Economy.Goal
+	local id = Economy.masteryPaint(Config.MasteryPaints, prof.mastery + 1)
+	local d = if id then Defs.paint(id) else nil
+	return Economy.nextGoal(Config.Progression, Config.Unlocks, prof.xp, if d then d.label else nil)
+end
+
 function Progression.cpuCap(prof: Profile.Profile): number
 	return Economy.cpuCap(Config.Cpu, prof.cpuLevel)
 end
@@ -208,7 +214,7 @@ function Progression.profilePayload(player: Player, now: number): { [string]: an
 	local rank, into, need = Progression.rank(prof)
 	local cpuCap = Progression.cpuCap(prof)
 	local cpuNextCost = Economy.cpuUpgradeCost(Config.Cpu, prof.cpuLevel)
-	local goal = Economy.nextGoal(Config.Progression, Config.Unlocks, prof.xp)
+	local goal = goalOf(prof)
 	local labOpen, labReason = Calendar.labOpen(Config.Events, prof.firstJoin, now, rank)
 	local dayNum = Calendar.dayNumber(prof.firstJoin, now)
 	local st = Session.get(player)
@@ -332,10 +338,31 @@ function Progression.syncAll(now: number?)
 	end
 end
 
+-- Set by Story: plays the fight a returning player missed.
+Progression.homecoming = nil :: ((player: Player, now: number) -> { [string]: any }?)?
+
+-- The market machine closest in cost to yours: a fair opponent.
+function Progression.matchFor(cpu: number): Market.Listing?
+	local best: Market.Listing? = nil
+	for _, item in catalog do
+		if item.authorId == 0 and (best == nil or math.abs(item.cpu - cpu) < math.abs(best.cpu - cpu)) then
+			best = item
+		end
+	end
+	return best
+end
+
 function Progression.onJoin(player: Player, now: number): (Profile.Profile, boolean)
 	local prof, fresh = Data.load(player, now)
 	local away = Profile.awaySeconds(prof, now)
 	ensureWeekly(prof, now)
+	-- Paints earned before they were really handed out.
+	for n = 1, prof.mastery do
+		local id = Economy.masteryPaint(Config.MasteryPaints, n)
+		if id then
+			prof.paints[id] = true
+		end
+	end
 	local rentals, coins = 0, 0
 	if prof.listing then
 		rentals, coins = Market.accrue(Config.Market, prof.listing, now, rng)
@@ -346,7 +373,14 @@ function Progression.onJoin(player: Player, now: number): (Profile.Profile, bool
 	Data.markDirty(player)
 
 	if not fresh and (away >= 1800 or rentals > 0 or refineStatus == "done") then
+		local fight = if away >= 1800
+				and prof.matches > 0
+				and Progression.homecoming
+			then Progression.homecoming(player, now)
+			else nil
 		Net.sync(player, "welcome", {
+			fight = fight,
+			doubleWin = prof.lastWinDay ~= Profile.dayIndex(now),
 			away = math.floor(away),
 			rentals = rentals,
 			royaltyCoins = coins,
@@ -443,8 +477,15 @@ local function applyXpAndRankUps(player: Player, prof: Profile.Profile, xpGain: 
 			else
 				prof.scrap += Config.Economy.MasteryScrapPerRank
 				prof.mastery += 1
-				table.insert(unlockedLabels, `Mastery Rank {r}: +{Config.Economy.MasteryScrapPerRank} Scrap`)
-				Net.notify(player, "good", `Mastery Rank {r}! +{Config.Economy.MasteryScrapPerRank} Scrap`)
+				local won = `{Config.Economy.MasteryScrapPerRank} scrap`
+				local id = Economy.masteryPaint(Config.MasteryPaints, prof.mastery)
+				local paint = if id then Defs.paint(id) else nil
+				if id and paint then
+					prof.paints[id] = true
+					won = `{paint.label} paint + {won}`
+				end
+				table.insert(unlockedLabels, `Rank {r}: {won}`)
+				Net.notify(player, "big", `RANK {r}: {won}`)
 			end
 		end
 	end
@@ -500,7 +541,7 @@ function Progression.awardMatch(
 	local drop = grantDrop(player, prof, now, { storm = storm, raid = false, forceMutation = false })
 	Data.markDirty(player)
 	Progression.sync(player, now)
-	local goal = Economy.nextGoal(Config.Progression, Config.Unlocks, prof.xp)
+	local goal = goalOf(prof)
 	return {
 		kind = "match",
 		won = won,
@@ -542,7 +583,7 @@ function Progression.awardRaid(
 	local drop = grantDrop(player, prof, now, { storm = storm, raid = true, forceMutation = false })
 	Data.markDirty(player)
 	Progression.sync(player, now)
-	local goal = Economy.nextGoal(Config.Progression, Config.Unlocks, prof.xp)
+	local goal = goalOf(prof)
 	return {
 		kind = "raid",
 		won = won,

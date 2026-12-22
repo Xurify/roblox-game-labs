@@ -80,6 +80,10 @@ for _, p in Config.Paints do
 	paintById[p.id] = p
 end
 
+function Defs.paint(id: string): { id: string, label: string, color: { number }, material: string, free: boolean }?
+	return paintById[id]
+end
+
 -- Final look of a block: mutation beats paint beats the block's own color.
 function Defs.look(id: string, mut: string?, paint: string?): (Color3, Enum.Material)
 	local d = Config.Blocks[id]
@@ -98,10 +102,6 @@ function Defs.look(id: string, mut: string?, paint: string?): (Color3, Enum.Mate
 		material = Defs.material(m.material)
 	end
 	return color, material
-end
-
-function Defs.paint(id: string)
-	return paintById[id]
 end
 
 return Defs

@@ -68,10 +68,18 @@ local function pay(card: Frame, g: ScreenGui, p: { [string]: any }, x0: number, 
 			size = UDim2.fromOffset(154, 62),
 			z = 5,
 		})
-		local ic = Icons.make(cell, r[1] :: string, 30, r[3] :: Color3, true)
+		local disc = Box.frame(cell, {
+			pos = UDim2.new(0, 28, 0.5, 0),
+			size = UDim2.fromOffset(40, 40),
+			anchor = Vector2.new(0.5, 0.5),
+			z = 6,
+		}, r[3] :: Color3)
+		Box.corner(disc, 20)
+		Box.outline(disc, 3)
+		local ic = Icons.make(disc, r[1] :: string, 28, Art.Black)
 		ic.AnchorPoint = Vector2.new(0.5, 0.5)
-		ic.Position = UDim2.new(0, 28, 0.5, 0)
-		ic.ZIndex = 6
+		ic.Position = UDim2.fromScale(0.5, 0.5)
+		ic.ZIndex = 7
 		local n = Box.text(cell, {
 			text = "0",
 			px = 26,
@@ -84,7 +92,7 @@ local function pay(card: Frame, g: ScreenGui, p: { [string]: any }, x0: number, 
 		Box.text(cell, {
 			text = r[4] :: string,
 			px = 18,
-			color = rgb(110, 90, 70),
+			color = rgb(48, 38, 34),
 			pos = UDim2.fromOffset(53, 34),
 			size = UDim2.new(1, -60, 0, 22),
 			z = 6,
@@ -174,7 +182,7 @@ local function prize(card: Frame, p: { [string]: any }, x0: number, y: number)
 	Box.text(box, {
 		text = small,
 		px = 18,
-		color = if mut then Art.RedDeep else rgb(90, 72, 56),
+		color = if mut then Art.RedDeep else rgb(48, 38, 34),
 		pos = UDim2.fromOffset(120, 12),
 		size = UDim2.new(1, -134, 0, 24),
 		z = 6,
@@ -186,7 +194,7 @@ local function prize(card: Frame, p: { [string]: any }, x0: number, y: number)
 		fit = true,
 		wrap = true,
 		pos = UDim2.fromOffset(120, 36),
-		size = UDim2.new(1, -134, 0, 46),
+		size = UDim2.new(1, -152, 0, 44),
 		z = 6,
 	})
 	Motion.enter(box, 0.8, 4, 0.5)
@@ -252,7 +260,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 	local page: Frame? = nil
 	local side = if foe then "foe" else "own"
 	local mended: { [string]: any }? = nil
-	local flip: Box.Button? = nil
+	local thumb: Frame? = nil
 	local function leaf(): Frame
 		if page then
 			page:Destroy()
@@ -291,6 +299,35 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 			})
 		end
 	end
+	-- Whose machine this is, like the name strip on a model box.
+	local function plate(f: Frame, who: string, what: string, color: Color3)
+		local s = Box.frame(f, {
+			pos = UDim2.new(0, 16, 1, -16),
+			size = UDim2.fromOffset(250, 62),
+			anchor = Vector2.new(0, 1),
+			z = 8,
+		}, Art.Black)
+		Box.frame(s, { size = UDim2.new(0, 10, 1, 0), z = 9 }, color)
+		Box.text(s, {
+			text = who,
+			px = 24,
+			font = Art.Display,
+			fit = true,
+			color = Art.White,
+			pos = UDim2.fromOffset(22, 5),
+			size = UDim2.new(1, -32, 0, 30),
+			z = 9,
+		})
+		Box.text(s, {
+			text = what,
+			px = 18,
+			fit = true,
+			color = rgb(214, 206, 190),
+			pos = UDim2.fromOffset(22, 34),
+			size = UDim2.new(1, -32, 0, 22),
+			z = 9,
+		})
+	end
 	local function draw()
 		local f = leaf()
 		if side == "own" and mended then
@@ -321,10 +358,11 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 			headline(
 				f,
 				if part and shot ~= "core" then `YOUR SHOT TOOK THE {part.label}` else "YOUR SHOT CRACKED THE CORE",
-				string.upper(`{foe.pilot} is scrap`),
+				nil,
 				"tag-red"
 			)
 			Diagram.case(f, foe, PW, PH)
+			plate(f, string.upper(tostring(foe.pilot)), string.upper(tostring(foe.name)), Art.Red)
 		elseif own then
 			local r = own.report
 			local worst = nil
@@ -350,14 +388,15 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 			end
 			own.shot = nil
 			Diagram.case(f, own, PW, PH)
+			plate(f, "YOUR MECH", string.upper(tostring(own.name)), Art.Blue)
 			local v = p.versus :: { [string]: any }?
 			if v then
 				local better = v.now < v.was
 				local text = `{v.label}: {v.was}% LAST TIME, {v.now}% NOW`
 				local strip = Box.panel(f, if better then "tag-blue" else "tag", {
-					pos = UDim2.new(0.5, 0, 1, -16),
-					size = UDim2.fromOffset(#text * 14 + 60, 44),
-					anchor = Vector2.new(0.5, 1),
+					pos = UDim2.new(1, -14, 1, -24),
+					size = UDim2.fromOffset(math.min(500, #text * 13 + 50), 46),
+					anchor = Vector2.new(1, 1),
 					z = 9,
 				})
 				Box.text(strip, {
@@ -376,9 +415,23 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 		elseif lastScheme then
 			Doll.portrait(f, lastBlocks, lastScheme, { yaw = 205, pitch = 4, pose = 0.5, zoom = 0.95, z = 3 })
 		end
-		if flip then
-			flip.text(if side == "foe" then "YOUR MECH" else "THEIR MECH")
+		-- The other machine waits on a small card beside the button.
+		if thumb then
+			thumb:ClearAllChildren()
+			local other = if side == "foe" then own else foe
+			if other then
+				Diagram.mini(
+					thumb,
+					other.blocks,
+					if side == "foe" then (if p.refit then (p.refit :: any).zone else other.report.lead) else nil,
+					124,
+					96
+				)
+			end
 		end
+	end
+	if own and foe then
+		thumb = Box.frame(card, { name = "Thumb" })
 	end
 	draw()
 
@@ -500,10 +553,10 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 				return
 			end
 			local seal = Box.panel(well, "tag-red", {
-				pos = UDim2.new(1, -70, 0, 6),
+				pos = UDim2.new(1, -84, 1, -26),
 				size = UDim2.fromOffset(170, 50),
 				anchor = Vector2.new(0.5, 0.5),
-				rot = 7,
+				rot = -4,
 				z = 9,
 			})
 			Box.text(seal, { text = "NEW BEST", px = 24, font = Art.Display, color = Art.White, x = C, z = 10 })
@@ -597,13 +650,19 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 	end
 	if refit then
 		local fit = refit.kind == "fit"
+		local why = "Weakest joint."
+		for _, q in if own then own.report.parts else {} do
+			if q.zone == refit.zone then
+				why = if q.first then "It fell first." elseif q.lost then "It came off." else `It took {q.share}%.`
+			end
+		end
 		big(
 			if fit
 				then `FIT THE {string.upper(tostring(refit.part))}`
-				else `{if refit.kind == "cover" then "SHIELD" else "BRACE"} THE {refit.label}`,
+				else `{if refit.kind == "cover" then "SHIELD" else "BRACE"} YOUR {refit.label}`,
 			if fit
-				then `Goes on the {string.lower(refit.label)}`
-				else `{Box.comma(refit.before)} damage tears it off. After this, {Box.comma(refit.after)}`,
+				then `Goes on your {string.lower(refit.label)}`
+				else `{why} {Box.comma(refit.before)} damage tears it off, then {Box.comma(refit.after)}`,
 			"yellow",
 			"tap"
 		)
@@ -640,25 +699,28 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 		end
 	end
 	local yard = Box.button(card, {
-		text = "YARD",
+		text = "",
 		px = 28,
 		color = "cream",
-		key = "H",
-		pos = UDim2.fromOffset(20, 592),
-		size = UDim2.fromOffset(180, 88),
+		pos = UDim2.fromOffset(20, 588),
+		size = UDim2.fromOffset(96, 96),
 		z = 9,
 		name = "Yard",
 		click = function()
 			leave("hub")
 		end,
 	})
-	if own and foe then
-		flip = Box.button(card, {
-			text = "YOUR MECH",
+	local home = Icons.make(yard.face, "house", 46, Art.Black)
+	home.AnchorPoint = Vector2.new(0.5, 0.5)
+	home.Position = UDim2.fromScale(0.5, 0.46)
+	home.ZIndex = 12
+	if thumb then
+		local flip = Box.button(card, {
+			text = "",
 			px = 22,
 			color = "cream",
-			pos = UDim2.fromOffset(214, 592),
-			size = UDim2.fromOffset(230, 88),
+			pos = UDim2.fromOffset(566, 584),
+			size = UDim2.fromOffset(134, 104),
 			z = 9,
 			name = "Flip",
 			sound = "open",
@@ -667,21 +729,20 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 				draw()
 			end,
 		})
+		thumb.Parent = flip.face
+		thumb.ZIndex = 11
 	end
 	if refit then
 		skip = Box.button(card, {
-			text = "LEAVE IT",
-			px = 22,
+			text = "FIGHT AGAIN",
+			px = 26,
 			color = "cream",
-			pos = UDim2.fromOffset(if flip then 458 else 214, 592),
-			size = UDim2.fromOffset(if flip then 236 else 230, 88),
+			pos = UDim2.fromOffset(132, 588),
+			size = UDim2.fromOffset(300, 96),
 			z = 9,
 			name = "Skip",
 			click = function()
-				if not busy then
-					busy = true
-					again()
-				end
+				leave(if raid or not rival then "battle" else "rematch")
 			end,
 		})
 	end
