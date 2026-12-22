@@ -392,7 +392,7 @@ Net.on("grapple", function(player: Player, payload: any)
 		local distFromShip = (hrp.Position - shipPos).Magnitude
 		if distFromShip > ship.stats.length * 0.8 + 18 and distFromShip < 220 then
 			Ships.placePlayerOnDeck(player, ship)
-			Net.fx({ kind = "grapple", from = hrp.Position, to = ship.winchTip.Position }, player)
+			Net.fx({ kind = "grapple", from = hrp.Position, to = ship.winchTip.Position, crate = false }, player)
 			Net.announce("Grappled back aboard your deck!", Color3.fromRGB(160, 230, 255), player)
 			return
 		end
@@ -469,9 +469,15 @@ Net.on("grapple", function(player: Player, payload: any)
 
 	Net.fx({
 		kind = "grapple",
+		shipId = ship.id,
 		from = ship.winchTip.Position,
 		to = taken.position,
 		mutated = mutInfo ~= nil,
+		mutation = if mutInfo then mutInfo.name else nil,
+		mult = if mutInfo then mutInfo.mult else 1,
+		material = crateData.material,
+		value = crateData.value,
+		count = #profile.hold,
 		color = if mutInfo then Build.rgb(mutInfo.color) else Color3.fromRGB(255, 224, 110),
 	})
 
@@ -685,7 +691,17 @@ Net.on("bank", function(player: Player)
 		Color3.fromRGB(130, 255, 175),
 		player
 	)
-	Net.fx({ kind = "bank", pos = Ships.worldPosition(ship) }, player)
+	Net.fx({
+		kind = "bank",
+		pos = Ships.worldPosition(ship),
+		dockId = dock.id,
+		dockName = dock.name,
+		gleam = payout.gleam,
+		xp = payout.xp,
+		rank = newRank,
+		oldRank = oldRank,
+		unlocks = if newRank > oldRank then Economy.unlocksAtRank(Config, newRank) else {},
+	}, player)
 	Data.save(player.UserId, profile)
 	sendPlayerState(player)
 end)

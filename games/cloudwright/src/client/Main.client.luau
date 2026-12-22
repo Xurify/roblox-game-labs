@@ -13,6 +13,12 @@ local StateRemote = Remotes:WaitForChild("State", 10) :: RemoteEvent
 local MarketRemote = Remotes:WaitForChild("Market", 10) :: RemoteEvent
 local AnnounceRemote = Remotes:WaitForChild("Announce", 10) :: RemoteEvent
 
+local ChaseCam = require(script.Parent.ChaseCam)
+local Env = require(script.Parent.Env)
+local Fleet = require(script.Parent.Fleet)
+local Things = require(script.Parent.Things)
+local Screen = require(script.Parent.Kit.Screen)
+local Sounds = require(script.Parent.Sounds)
 local ShipCarry = require(script.Parent.ShipCarry)
 local Fx = require(script.Parent.Fx)
 local Input = require(script.Parent.Input)
@@ -26,8 +32,15 @@ Input.onToggleBazaar = function()
 	Hud.toggleTab("bazaar")
 end
 
+Screen.hideCore()
+Screen.closeChat()
 ShipCarry.start()
+Sounds.start()
 Fx.start()
+Fleet.start()
+Things.start()
+ChaseCam.start()
+task.spawn(Env.build, function() end)
 Hud.start()
 Input.start()
 TesterPanel.start()

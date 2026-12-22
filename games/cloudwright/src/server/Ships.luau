@@ -109,7 +109,6 @@ local function buildShipGeometry(ship: Ship)
 	local halfL = length / 2
 	local halfB = beam / 2
 	local hullColor = resolveColor(Config.Styles.HullColors, ship.style.hull, Config.Styles.PremiumHull)
-	local sailColor = resolveColor(Config.Styles.SailColors, ship.style.sail, Config.Styles.PremiumSail)
 	local trimColor = Color3.fromRGB(198, 162, 74)
 	local cf = poseToCFrame(ship.state)
 
@@ -119,6 +118,7 @@ local function buildShipGeometry(ship: Ship)
 		material = Enum.Material.WoodPlanks,
 		anchored = true,
 		collide = true,
+		transparency = 1,
 	})
 	ship.root = root
 	ship.model.PrimaryPart = root
@@ -130,7 +130,7 @@ local function buildShipGeometry(ship: Ship)
 			shape = opts.shape,
 			anchored = false,
 			collide = opts.collide,
-			transparency = opts.transparency,
+			transparency = 1, -- clients sculpt the visible ship from the Loadout and Style attributes
 			query = opts.query,
 			wedge = opts.wedge,
 		}
@@ -180,129 +180,12 @@ local function buildShipGeometry(ship: Ship)
 	-- Helm pedestal & wheel near stern
 	local helmZ = halfL - 5
 	ship.helmPosLocal = Vector3.new(0, 3.8, helmZ + 2.2)
-	addPart("HelmPost", Vector3.new(1.2, 3.2, 1.2), CFrame.new(0, 2.4, helmZ), {
+	local winchTip = addPart("WinchTip", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.6, -halfL + 1.2), {
 		color = trimColor,
 		material = Enum.Material.Metal,
 		collide = false,
 	})
-	addPart("HelmWheel", Vector3.new(2.8, 2.8, 0.4), CFrame.new(0, 3.8, helmZ + 0.6), {
-		color = Color3.fromRGB(115, 76, 42),
-		material = Enum.Material.Wood,
-		shape = Enum.PartType.Cylinder,
-		collide = false,
-	})
-
-	-- Bow grapple winch (scales visually with Winch level)
-	local winchLvl = ship.loadout.Winch
-	addPart("WinchBase", Vector3.new(2.6, 2.2, 2.6), CFrame.new(0, 1.9, -halfL + 2.6), {
-		color = trimColor,
-		material = Enum.Material.Metal,
-		collide = false,
-	})
-	local winchTip = addPart(
-		"WinchTip",
-		Vector3.new(1.2 + winchLvl * 0.2, 1.2 + winchLvl * 0.2, 2.4 + winchLvl * 0.4),
-		CFrame.new(0, 3.2, -halfL + 1.2),
-		{
-			color = if winchLvl >= 4 then Color3.fromRGB(110, 235, 255) else Color3.fromRGB(245, 200, 90),
-			material = Enum.Material.Neon,
-			collide = false,
-		}
-	)
 	ship.winchTip = winchTip
-
-	-- Rig (sails and/or rotors based on Rig level 1..5)
-	local rigLvl = ship.loadout.Rig
-	local mastCount = if rigLvl >= 2 then 2 else 1
-	for mastIndex = 1, mastCount do
-		local mastZ = if mastCount == 1 then -2 else (if mastIndex == 1 then -halfL * 0.35 else halfL * 0.18)
-		local mastH = 16 + rigLvl * 2.5
-		addPart("Mast_" .. tostring(mastIndex), Vector3.new(1.2, mastH, 1.2), CFrame.new(0, mastH / 2 + 0.8, mastZ), {
-			color = Color3.fromRGB(118, 88, 56),
-			material = Enum.Material.Wood,
-			collide = false,
-		})
-		-- Billowing sail
-		local sailWidth = beam * (0.95 + rigLvl * 0.08)
-		local sailHeight = mastH * 0.52
-		addPart(
-			"Sail_" .. tostring(mastIndex),
-			Vector3.new(sailWidth, sailHeight, 0.5),
-			CFrame.new(0, mastH * 0.62, mastZ - 0.8),
-			{
-				color = sailColor,
-				material = if rigLvl >= 5 then Enum.Material.Neon else Enum.Material.Fabric,
-				collide = false,
-			}
-		)
-		-- Overhead rotor blades for Rig 3+
-		if rigLvl >= 3 then
-			local rotorHub = addPart(
-				"RotorHub_" .. tostring(mastIndex),
-				Vector3.new(1.6, 1.6, 1.6),
-				CFrame.new(0, mastH + 1.6, mastZ),
-				{
-					color = trimColor,
-					material = Enum.Material.Metal,
-					collide = false,
-				}
-			)
-			rotorHub:SetAttribute("IsRotor", true)
-			addPart(
-				"RotorBladeA_" .. tostring(mastIndex),
-				Vector3.new(beam * 1.4, 0.3, 1.1),
-				CFrame.new(0, mastH + 2.0, mastZ),
-				{
-					color = Color3.fromRGB(215, 224, 236),
-					material = Enum.Material.Metal,
-					collide = false,
-				}
-			)
-			addPart(
-				"RotorBladeB_" .. tostring(mastIndex),
-				Vector3.new(1.1, 0.3, beam * 1.4),
-				CFrame.new(0, mastH + 2.0, mastZ),
-				{
-					color = Color3.fromRGB(215, 224, 236),
-					material = Enum.Material.Metal,
-					collide = false,
-				}
-			)
-		end
-	end
-
-	-- Engine nacelles on stern quarters (scale with Engine level 1..5)
-	local engineLvl = ship.loadout.Engine
-	local engineColor = if engineLvl >= 5
-		then Color3.fromRGB(175, 95, 255)
-		elseif engineLvl >= 3 then Color3.fromRGB(95, 215, 255)
-		else Color3.fromRGB(255, 165, 75)
-	local sideOffsets = if engineLvl >= 2 then { -halfB - 1.2, halfB + 1.2 } else { 0 }
-	for engineIndex, xOff in sideOffsets do
-		local zOff = halfL + (if xOff == 0 then 1.6 else -2.5)
-		local nacelle = addPart(
-			"Engine_" .. tostring(engineIndex),
-			Vector3.new(2.4 + engineLvl * 0.25, 2.4 + engineLvl * 0.25, 4.4 + engineLvl * 0.4),
-			CFrame.new(xOff, 0.2, zOff),
-			{
-				color = Color3.fromRGB(78, 84, 92),
-				material = Enum.Material.Metal,
-				collide = false,
-			}
-		)
-		local glow = addPart(
-			"EngineGlow_" .. tostring(engineIndex),
-			Vector3.new(1.6, 1.6, 0.6),
-			CFrame.new(xOff, 0.2, zOff + 2.2 + engineLvl * 0.2),
-			{
-				color = engineColor,
-				material = Enum.Material.Neon,
-				collide = false,
-			}
-		)
-		Build.emitter(glow, engineColor, 8 + engineLvl * 4, 1.1 + engineLvl * 0.2, 6 + engineLvl * 2, 0.7)
-		nacelle:SetAttribute("EnginePart", true)
-	end
 
 	-- Cannons along port & starboard gunwales
 	local mounts = stats.mounts
@@ -313,16 +196,6 @@ local function buildShipGeometry(ship: Ship)
 		local zSpread = length * 0.52
 		local zPos = -zSpread / 2 + (pairIndex - 0.5) * (zSpread / pairsTotal)
 		local xPos = side * (halfB - 1.2)
-		addPart(
-			"Cannon_" .. tostring(mountIndex),
-			Vector3.new(3.4, 1.2, 1.2),
-			CFrame.new(xPos + side * 0.8, 2.5, zPos),
-			{
-				color = Color3.fromRGB(48, 52, 58),
-				material = Enum.Material.Metal,
-				collide = false,
-			}
-		)
 		table.insert(ship.cannonMounts, Vector3.new(xPos - side * 1.4, 3.8, zPos))
 	end
 
@@ -364,7 +237,14 @@ local function buildShipGeometry(ship: Ship)
 		weld.C1 = CFrame.new()
 		weld.Parent = torso
 
-		Build.billboard(torso, crewName .. " (Crew)", 3.8, Color3.fromRGB(215, 240, 255), 110, 140)
+		for _, piece in figModel:GetDescendants() do
+			if piece:IsA("BasePart") then
+				piece.Transparency = 1
+			elseif piece:IsA("Decal") then
+				piece:Destroy()
+			end
+		end
+		figModel:SetAttribute("CrewIndex", crewIndex)
 		table.insert(ship.crew, {
 			name = crewName,
 			model = figModel,
@@ -376,17 +256,14 @@ local function buildShipGeometry(ship: Ship)
 		})
 	end
 
-	-- Floating ship nameplate above the deck
-	local titleColor = if ship.isBot then Color3.fromRGB(255, 212, 130) else Color3.fromRGB(165, 238, 255)
-	local _, label = Build.billboard(root, ship.ownerName, 16, titleColor, 340, 220)
-	ship.hpLabel = label
-
 	-- Sync attributes for client ShipPredictor & HUD
 	ship.model:SetAttribute("ShipId", ship.id)
 	ship.model:SetAttribute("OwnerUserId", ship.ownerUserId)
 	ship.model:SetAttribute("OwnerName", ship.ownerName)
 	ship.model:SetAttribute("IsBot", ship.isBot)
+	ship.model:SetAttribute("Style", string.format("%d,%d", ship.style.hull, ship.style.sail))
 	ship.model:SetAttribute("Loadout", ShipStats.encode(ship.loadout))
+	ship.model:SetAttribute("Built", os.clock()) -- clients re-sculpt the ship when this changes
 	ship.model:SetAttribute("Hp", ship.hp)
 	ship.model:SetAttribute("MaxHp", ship.maxHp)
 	ship.model:SetAttribute("HoldCount", ship.holdCount)
@@ -595,9 +472,9 @@ function Ships.repairAtDock(ship: Ship, dockPosition: Vector3)
 	ship.state.pitch = 0
 	ship.state.roll = 0
 	-- Park cleanly beside the dock pier
-	ship.state.x = dockPosition.X + 44
+	ship.state.x = dockPosition.X + 58
 	ship.state.y = dockPosition.Y + 4
-	ship.state.z = dockPosition.Z - 22
+	ship.state.z = dockPosition.Z + 8
 	ship.state.yaw = 0
 	Ships.clearBreaches(ship)
 	ship.root.CFrame = poseToCFrame(ship.state)
@@ -773,7 +650,14 @@ function Ships.step(
 			end
 
 			-- Environmental wind & gusts
-			local env = World.windAt(ship.state.x, ship.state.z, elapsedSeconds, surgeActive, ship.stats.gustResist)
+			local env = World.windAt(
+				ship.state.x,
+				ship.state.y,
+				ship.state.z,
+				elapsedSeconds,
+				surgeActive,
+				ship.stats.gustResist
+			)
 			ship.env = env
 			ShipMotion.step(ship.state, ship.controls, ship.stats, env, dt)
 

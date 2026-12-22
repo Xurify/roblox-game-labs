@@ -202,7 +202,12 @@ function Bots.stepRivals(dt: number, now: number, surgeActive: boolean)
 						ship.holdCount = math.min(ship.stats.cargo, ship.holdCount + 1)
 						ship.model:SetAttribute("HoldCount", ship.holdCount)
 						rival.salvageCooldown = 4.5
-						Net.fx({ kind = "grapple", from = ship.winchTip.Position, to = crate.position })
+						Net.fx({
+							kind = "grapple",
+							shipId = ship.id,
+							from = ship.winchTip.Position,
+							to = crate.position,
+						})
 					else
 						rival.targetPos = pickSiteForRival(rival)
 						rival.replanAt = now + 22

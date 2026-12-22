@@ -7,8 +7,17 @@ export type Island = { x: number, y: number, z: number, r: number, zone: string 
 
 local WorldGen = {}
 
-WorldGen.Spawn = { x = 40, y = 124, z = -22, yaw = 0 }
-WorldGen.TutorialWreck = { x = 40, y = 118, z = -190 }
+-- You wake south of Haven, bow pointing at its lighthouse, with a wreck glittering off the starboard bow.
+WorldGen.Spawn = { x = 14, y = 142, z = 400, yaw = 0 }
+WorldGen.TutorialWreck = { x = 66, y = 132, z = 344 }
+
+export type DockLayout = { scale: number, isleX: number, isleZ: number, isleR: number, deckR: number }
+
+-- Every dock is a timber quay with its isle and lighthouse directly north of it.
+function WorldGen.dockLayout(dock: any): DockLayout
+	local s = if dock.id == "haven" then 1 else 0.62
+	return { scale = s, isleX = dock.pos[1], isleZ = dock.pos[3] - 104 * s, isleR = 80 * s, deckR = 34 * s }
+end
 
 local function polar(deg: number, r: number): (number, number)
 	local a = math.rad(deg)
@@ -54,6 +63,50 @@ function WorldGen.inStormWall(cfg: any, x: number, z: number): boolean
 	return math.abs(r - cfg.World.StormWallRadius) <= half
 end
 
+-- True when (x, z) is too close to a dock, its isle or the opening flight line.
+local function crowded(cfg: any, x: number, z: number, r: number): boolean
+	for _, dock in cfg.World.Docks :: { any } do
+		local lay = WorldGen.dockLayout(dock)
+		local ix, iz = x - lay.isleX, z - lay.isleZ
+		if math.sqrt(ix * ix + iz * iz) < lay.isleR + r + 70 then
+			return true
+		end
+		local dx, dz = x - dock.pos[1], z - dock.pos[3]
+		if math.sqrt(dx * dx + dz * dz) < r + 110 then
+			return true
+		end
+	end
+	return math.abs(x - 30) < r + 80 and z > 0 and z < 520
+end
+
+-- Soft headwind around solid ground: isles and lighthouses push hulls away before they touch.
+function WorldGen.repel(cfg: any, islands: { Island }, x: number, y: number, z: number): (number, number)
+	local wx, wz = 0, 0
+	local function push(cx: number, cz: number, r: number, low: number, high: number)
+		if y < low or y > high then
+			return
+		end
+		local dx, dz = x - cx, z - cz
+		local d = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+		local band = 34
+		if d < r + band then
+			local k = math.clamp((r + band - d) / band, 0, 1.4)
+			local force = k * k * 92
+			wx += dx / d * force
+			wz += dz / d * force
+		end
+	end
+	for _, dock in cfg.World.Docks :: { any } do
+		local lay = WorldGen.dockLayout(dock)
+		push(lay.isleX, lay.isleZ, lay.isleR, dock.pos[2] - 90, dock.pos[2] + 200 * lay.scale)
+		push(dock.pos[1], dock.pos[3], lay.deckR, dock.pos[2] - 18, dock.pos[2] + 26)
+	end
+	for _, isle in islands do
+		push(isle.x, isle.z, isle.r * 0.8, isle.y - isle.r * 1.1, isle.y + 34)
+	end
+	return wx, wz
+end
+
 function WorldGen.sites(cfg: any, Rng: any, seed: number): { Site }
 	local r = Rng.new(seed)
 	local out: { Site } = {}
@@ -73,7 +126,8 @@ function WorldGen.sites(cfg: any, Rng: any, seed: number): { Site }
 				deg = (deg + 360) % 360
 				rad = Rng.range(r, zone.innerRadius + 70, zone.outerRadius - 70)
 				tries += 1
-				local blocked = false
+				local px, pz = polar(deg, rad)
+				local blocked = crowded(cfg, px, pz, 30)
 				if not zone.sector then
 					-- keep ring zones out of sector zones
 					for _, other in cfg.World.Zones :: { any } do
@@ -87,7 +141,7 @@ function WorldGen.sites(cfg: any, Rng: any, seed: number): { Site }
 						end
 					end
 				end
-			until not blocked or tries > 20
+			until not blocked or tries > 60
 			local x, z = polar(deg, rad)
 			local y = Rng.range(r, zone.minAlt + 20, zone.maxAlt - 60)
 			table.insert(out, {
@@ -107,6 +161,7 @@ end
 function WorldGen.islands(cfg: any, Rng: any, seed: number): { Island }
 	local r = Rng.new(seed + 17)
 	local out: { Island } = {}
+	local sites = WorldGen.sites(cfg, Rng, seed)
 	local zones = { "calm", "calm", "calm", "calm", "calm", "gale", "gale", "gale", "gale", "abyss", "abyss", "abyss" }
 	for i = 1, cfg.World.IslandCount do
 		local zoneId = zones[(i - 1) % #zones + 1]
@@ -116,14 +171,26 @@ function WorldGen.islands(cfg: any, Rng: any, seed: number): { Island }
 				zone = zz
 			end
 		end
-		local deg = Rng.range(r, 0, 360)
-		local rad = Rng.range(r, zone.innerRadius + 60, zone.outerRadius - 60)
-		local x, z = polar(deg, rad)
+		local size = Rng.range(r, 26, 58)
+		local x, z = 0, 0
+		for _ = 1, 40 do
+			x, z = polar(Rng.range(r, 0, 360), Rng.range(r, zone.innerRadius + 60, zone.outerRadius - 60))
+			local blocked = crowded(cfg, x, z, size)
+			for _, site in sites do
+				blocked = blocked or math.sqrt((site.x - x) ^ 2 + (site.z - z) ^ 2) < size + 75
+			end
+			for _, isle in out do
+				blocked = blocked or math.sqrt((isle.x - x) ^ 2 + (isle.z - z) ^ 2) < size + isle.r + 60
+			end
+			if not blocked then
+				break
+			end
+		end
 		table.insert(out, {
 			x = x,
-			y = Rng.range(r, zone.minAlt - 40, zone.minAlt + 40),
+			y = Rng.range(r, zone.minAlt - 10, zone.minAlt + 60),
 			z = z,
-			r = Rng.range(r, 26, 58),
+			r = size,
 			zone = zoneId,
 		})
 	end

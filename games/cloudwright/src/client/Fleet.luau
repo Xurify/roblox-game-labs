@@ -1,0 +1,279 @@
+--!strict
+-- Dresses every server-side ship collider in its sculpted hull, crew and cloud wake.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ShipStats = require(ReplicatedStorage.Shared.Sim.ShipStats)
+local ShipArt = require(script.Parent.ShipArt)
+local ShipCarry = require(script.Parent.ShipCarry)
+local ThingArt = require(script.Parent.ThingArt)
+local Env = require(script.Parent.Env)
+
+local C = Color3.fromRGB
+local V = Vector3.new
+
+local Fleet = {
+	-- Fired after your own ship is (re)built: rig and whether it replaced an older one.
+	onOwnBuilt = nil :: ((any, boolean) -> ())?,
+}
+
+type Mate = { person: ThingArt.Person, model: Model }
+type Vessel = {
+	id: string,
+	model: Model,
+	root: BasePart,
+	key: string,
+	building: boolean,
+	rig: ShipArt.Rig?,
+	mates: { Mate },
+	wakes: { Trail },
+	mist: ParticleEmitter?,
+	steer: number,
+	drive: number,
+	last: CFrame,
+	extras: { Instance },
+}
+
+local vessels: { [Model]: Vessel } = {}
+local clock = 0
+
+local function wake(v: Vessel, rig: ShipArt.Rig)
+	local half = rig.length / 2
+	for _, x in { -1, 1 } do
+		local a = Instance.new("Attachment")
+		a.Position = V(x * (rig.beam * 0.5 + 1.5), 0.2, half * 0.55)
+		a.Parent = v.root
+		local b = Instance.new("Attachment")
+		b.Position = V(x * (rig.beam * 0.5 + 4), -0.4, half * 0.62)
+		b.Parent = v.root
+		local t = Instance.new("Trail")
+		t.Attachment0, t.Attachment1 = a, b
+		t.Lifetime = 1.7
+		t.MinLength = 0.4
+		t.LightEmission = 0.35
+		t.LightInfluence = 0.4
+		t.Color = ColorSequence.new(C(255, 250, 240), C(232, 214, 236))
+		t.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.72),
+			NumberSequenceKeypoint.new(0.25, 0.6),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		t.WidthScale = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.1),
+			NumberSequenceKeypoint.new(0.5, 1),
+			NumberSequenceKeypoint.new(1, 2.2),
+		})
+		t.Enabled = false
+		t.Parent = v.root
+		table.insert(v.wakes, t)
+		table.insert(v.extras, a)
+		table.insert(v.extras, b)
+		table.insert(v.extras, t)
+	end
+	local bow = Instance.new("Attachment")
+	bow.Position = V(0, -2, -half)
+	bow.Parent = v.root
+	local mist = Instance.new("ParticleEmitter")
+	mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	mist.Rate = 0
+	mist.Lifetime = NumberRange.new(0.7, 1.3)
+	mist.Speed = NumberRange.new(2, 6)
+	mist.SpreadAngle = Vector2.new(60, 60)
+	mist.Rotation = NumberRange.new(0, 360)
+	mist.RotSpeed = NumberRange.new(-40, 40)
+	mist.Size = NumberSequence.new(2, 9)
+	mist.Color = ColorSequence.new(C(255, 246, 236))
+	mist.LightInfluence = 0.5
+	mist.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.2, 0.7),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	mist.Parent = bow
+	v.mist = mist
+	table.insert(v.extras, bow)
+end
+
+local function strip(v: Vessel)
+	if v.rig then
+		v.rig.destroy()
+		v.rig = nil
+	end
+	for _, m in v.mates do
+		m.person.destroy()
+	end
+	for _, e in v.extras do
+		e:Destroy()
+	end
+	v.mates, v.wakes, v.extras, v.mist = {}, {}, {}, nil
+end
+
+local function keyOf(model: Model): string
+	return table.concat({
+		tostring(model:GetAttribute("Built")),
+		tostring(model:GetAttribute("Loadout")),
+		tostring(model:GetAttribute("Style")),
+	}, "|")
+end
+
+local function dress(v: Vessel)
+	v.building = true
+	local key = keyOf(v.model)
+	v.key = key
+	local ok, err = pcall(function()
+		local styles = string.split(tostring(v.model:GetAttribute("Style") or "1,1"), ",")
+		local loadout = ShipStats.decode(tostring(v.model:GetAttribute("Loadout") or "1,1,1,1,1"))
+		local rebuilt = v.rig ~= nil
+		local rig = ShipArt.sculpt(loadout, tonumber(styles[1]) or 1, tonumber(styles[2]) or 1, v.root)
+		strip(v)
+		if not v.root.Parent then
+			rig.destroy()
+			return
+		end
+		v.rig = rig
+		wake(v, rig)
+		if v.id == ShipCarry.ownId() and Fleet.onOwnBuilt then
+			Fleet.onOwnBuilt(rig, rebuilt)
+		end
+		for _, m in v.model:GetChildren() do
+			local index = m:GetAttribute("CrewIndex")
+			if m:IsA("Model") and type(index) == "number" then
+				for _, weld in m:GetDescendants() do
+					local body = if weld.Name == "ShipDeckWeld" and weld:IsA("Weld") then weld.Part1 else nil
+					if body then
+						table.insert(v.mates, {
+							person = ThingArt.person(body, index + #v.id % 3, 3, 0.94),
+							model = m,
+						})
+					end
+				end
+			end
+		end
+	end)
+	if not ok then
+		warn("[Cloudwright] ship art: " .. tostring(err))
+	end
+	v.building = false
+end
+
+function Fleet.own(): Vessel?
+	local id = ShipCarry.ownId()
+	for _, v in vessels do
+		if v.id == id then
+			return v
+		end
+	end
+	return nil
+end
+
+function Fleet.all(): { [Model]: Vessel }
+	return vessels
+end
+
+function Fleet.start()
+	RunService.PreRender:Connect(function(dt)
+		clock += dt
+		local folder = workspace:FindFirstChild("Ships")
+		if not folder then
+			return
+		end
+		for _, model in folder:GetChildren() do
+			if model:IsA("Model") and not vessels[model] then
+				local root = model:FindFirstChild("Root")
+				local id = model:GetAttribute("ShipId")
+				if root and root:IsA("BasePart") and type(id) == "string" then
+					vessels[model] = {
+						id = id,
+						model = model,
+						root = root,
+						key = "",
+						building = false,
+						rig = nil,
+						mates = {},
+						wakes = {},
+						mist = nil,
+						steer = 0,
+						drive = 0,
+						last = root.CFrame,
+						extras = {},
+					}
+				end
+			end
+		end
+		local camera = workspace.CurrentCamera
+		local eye = if camera then camera.CFrame.Position else Vector3.zero
+		for model, v in vessels do
+			if not model.Parent or not v.root.Parent then
+				-- A rebuild may swap the root inside the same model.
+				local root = model:FindFirstChild("Root")
+				if model.Parent and root and root:IsA("BasePart") then
+					v.root = root
+					v.key = ""
+				else
+					strip(v)
+					vessels[model] = nil
+				end
+				continue
+			end
+			if not v.building and v.key ~= keyOf(model) then
+				task.spawn(dress, v)
+			end
+			local rig = v.rig
+			if not rig then
+				continue
+			end
+			local cf = v.root.CFrame
+			local d = (cf.Position - eye).Magnitude
+			local step = v.last:ToObjectSpace(cf)
+			v.last = cf
+			local safe = math.max(dt, 1 / 240)
+			local speed = -step.Z / safe
+			local _, turn = step:ToOrientation()
+			local ease = 1 - math.exp(-dt * 3)
+			v.steer += (math.clamp(turn / safe * 1.4, -1, 1) - v.steer) * ease
+			v.drive += (math.clamp(speed / 45, 0, 1) - v.drive) * ease
+			if d < 900 then
+				ShipArt.animate(rig, clock, dt, v.drive, v.steer)
+			end
+			local fast = v.drive > 0.28 and d < 700
+			for _, t in v.wakes do
+				t.Enabled = fast
+			end
+			if v.mist then
+				local low = math.clamp(1 - (cf.Position.Y - Env.SeaLevel) / 90, 0, 1)
+				v.mist.Rate = if fast then 3 + low * 22 else 0
+			end
+			if d < 260 then
+				for i, m in v.mates do
+					local task_ = m.model:GetAttribute("Task")
+					local act = if v.model:GetAttribute("Cheer") == true
+						then "cheer"
+						elseif task_ == "patch" or task_ == "cannon" then "haul"
+						elseif Fleet.cheerUntil > clock then "cheer"
+						elseif Fleet.haulUntil > clock and i == 1 then "haul"
+						elseif (clock * 0.11 + i * 0.37) % 1 < 0.12 and v.id ~= ShipCarry.ownId() then "wave"
+						else "idle"
+					m.person.step(clock, act, 1)
+				end
+			end
+		end
+	end)
+end
+
+Fleet.cheerUntil = 0
+Fleet.haulUntil = 0
+
+function Fleet.cheer(seconds: number)
+	Fleet.cheerUntil = clock + seconds
+end
+
+function Fleet.haul(seconds: number)
+	Fleet.haulUntil = clock + seconds
+end
+
+function Fleet.isMine(v: Vessel): boolean
+	return v.model:GetAttribute("OwnerUserId") == Players.LocalPlayer.UserId
+end
+
+return Fleet

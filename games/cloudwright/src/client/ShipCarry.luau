@@ -30,9 +30,13 @@ type TrackedShip = {
 	env: { windX: number, windZ: number },
 	pose: CFrame,
 	yaw: number,
+	state: ShipMotion.State?,
 }
 
-local ShipCarry = {}
+local ShipCarry = {
+	-- True while the grapple swing owns the character.
+	suspended = false,
+}
 
 local localPlayer = Players.LocalPlayer
 local tracked: { [string]: TrackedShip } = {}
@@ -96,6 +100,7 @@ local function ensureTracked(shipId: string): TrackedShip?
 		env = { windX = 0, windZ = 0 },
 		pose = root.CFrame,
 		yaw = 0,
+		state = nil,
 	}
 	tracked[shipId] = entry
 	return entry
@@ -141,6 +146,24 @@ function ShipCarry.getOwnShipRoot(): BasePart?
 	end
 	local entry = tracked[ownShipId]
 	return if entry then entry.root else nil
+end
+
+-- Rendered pose, stats and motion of any tracked ship (nil id: your own).
+function ShipCarry.read(id: string?): (CFrame?, any, ShipMotion.State?)
+	local key = id or ownShipId
+	local entry = if key then tracked[key] else nil
+	if not entry then
+		return nil, nil, nil
+	end
+	return entry.pose, entry.stats, entry.state
+end
+
+function ShipCarry.ownId(): string?
+	return ownShipId
+end
+
+function ShipCarry.controls(): ShipMotion.Controls
+	return localHelmControls
 end
 
 function ShipCarry.start()
@@ -214,6 +237,7 @@ function ShipCarry.start()
 				local newPose = poseStateToCFrame(rendered)
 				entry.pose = newPose
 				entry.yaw = rendered.yaw
+				entry.state = rendered
 				entry.root.CFrame = newPose
 			else
 				entry.pose = entry.root.CFrame
@@ -224,7 +248,7 @@ function ShipCarry.start()
 		local character = localPlayer.Character
 		local hrp = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-		if not character or not hrp or not hrp:IsA("BasePart") or not humanoid then
+		if not character or not hrp or not hrp:IsA("BasePart") or not humanoid or ShipCarry.suspended then
 			return
 		end
 
