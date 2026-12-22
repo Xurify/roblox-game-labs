@@ -222,7 +222,7 @@ function Land.build(templates: { [string]: MeshPart })
 	local first = { "forest", "village", "forest", "hills", "forest", "cliffs", "forest", "lake", "hills" }
 	for i = -AHEAD, AHEAD do
 		local c = take(first[i + AHEAD + 1])
-		c.x = i * LENGTH
+		c.x = i * LENGTH + 16 -- keeps the telegraph pole behind the engine, off the title lettering
 		table.insert(line, c)
 	end
 	for i = -7, 7 do
