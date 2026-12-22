@@ -349,14 +349,20 @@ function Results.show(d: any, state: any)
 		end
 		if #bonus > 0 and (tonumber(d.multiplier) or 1) > 1.01 then
 			local m = string.gsub(string.format("%.2f", tonumber(d.multiplier) or 1), "%.?0+$", "")
-			Felt.text(page, string.format("x%s for %s", m, table.concat(bonus, " and ")), 22, Felt.Leaf, {
-				font = Felt.Hand,
-				x = Enum.TextXAlignment.Left,
-				position = if roomy then off(230, y + 10) else off(176, y + 3),
-				size = if roomy then off(246, 30) else off(300, 30),
-				fit = true,
-				z = 4,
-			})
+			Felt.text(
+				page,
+				string.format("x%s for %s", m, table.concat(bonus, " and ")),
+				if roomy then 28 else 22,
+				Felt.Leaf,
+				{
+					font = Felt.Hand,
+					x = Enum.TextXAlignment.Left,
+					position = if roomy then off(224, y + 5) else off(176, y + 3),
+					size = if roomy then off(260, 40) else off(300, 30),
+					fit = true,
+					z = 4,
+				}
+			)
 		end
 		local p = state and state.profile
 		-- the server sends the level after this round's pay; the saved state may be a moment older

@@ -190,7 +190,7 @@ function Tester.handle(player: Player, action: string, payload: any): (boolean, 
 		return true, "Jumped to stage: " .. stage
 	elseif action == "setRoleNext" then
 		local r = tostring(data.role or "Either")
-		round.forcedRole[player] = r
+		round.forcedRole[player] = string.lower(r)
 		return true, "Next round role: " .. r
 	elseif action == "simulateRejoin" then
 		local beforeCoins = p.coins

@@ -11,7 +11,7 @@ local Names = require(script.Parent.Parent.Names)
 local Page = require(script.Parent.Page)
 
 local off, V2 = UDim2.fromOffset, Vector2.new
-local NIGHT = Color3.fromRGB(84, 64, 108)
+local NIGHT = Color3.fromRGB(176, 162, 194)
 
 local DRAWERS = {
 	{ id = "Cloth", text = "Cloth" },

@@ -707,7 +707,12 @@ function Round.finish(winner: string)
 				Data.touch(a.player)
 			end
 			local story = Album.story(a, World.maps[Round.selectedMapId])
-			Payout.give(a.player, remCoins, remXp, if won then "You all made it" else "Round complete")
+			Payout.give(
+				a.player,
+				remCoins,
+				remXp,
+				if not won then "Round complete" elseif a.role == "hunter" then "Every toy boxed" else "You all made it"
+			)
 			local after = Data.get(a.player)
 			Net.Notify:FireClient(a.player, "results", {
 				winner = winner,

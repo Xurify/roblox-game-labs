@@ -76,7 +76,7 @@ function AlbumStand.set(p: any)
 	local W, H = 690, 414
 	local all = Felt.box(g, "Pages", off(W, H))
 	if shot then
-		local print = Photo.print(all, 270, shot, nil, true)
+		local print = Photo.print(all, 270, shot.shot, nil, true)
 		print.frame.Position = off(34, 74)
 		print.frame.Rotation = -4
 		Felt.text(

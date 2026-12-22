@@ -35,7 +35,7 @@ function Payout.welcome(player: Player, coins: number, hatched: number)
 	end
 	local line = string.format("Day %d in the house.", p.streak)
 	if p.lastPhoto ~= "" and p.photos[p.lastPhoto] then
-		line ..= string.format(" Your album is open at the %s.", string.lower(p.lastPhoto))
+		line ..= " Your album lies open at your last photo."
 	elseif hatched > 0 then
 		line ..= " Something hatched in the workshop."
 	end

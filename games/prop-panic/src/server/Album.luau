@@ -252,8 +252,9 @@ function Album.story(a: Actor, nextMap: World.MapData?): { [string]: any }
 			out.name, out.kind, out.passes = e.name, e.kind, e.passes
 			out.times = Shave.times(e.passes)
 		else
+			-- nobody was walked past: show a toy he found, or one still sitting there
 			for _, w in watching do
-				out.shot = if w.track.caught then w.track.caught.shot else w.any
+				out.shot = if w.track.caught then w.track.caught.shot else posed(w.actor, 9)
 				if out.shot then
 					break
 				end

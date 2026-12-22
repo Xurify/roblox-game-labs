@@ -162,16 +162,19 @@ local function plateOf(w: number, h: number, color: Color3, o: Patch): any
 		stitch = nil
 	end
 	local shadow = o.shadow or 8
+	-- pictures stop at 1023 pixels; a wider cloth is woven a little smaller and stretched
+	local k = math.min(1, 1016 / (math.max(w, h) + shadow * 2 + 2))
+	shadow *= k
 	local options: any = {
-		w = w + shadow * 2 + 2,
-		h = h + shadow * 2 + 2,
+		w = w * k + shadow * 2 + 2,
+		h = h * k + shadow * 2 + 2,
 		look = o.look or "cloth",
 		shape = o.shape or "round",
 		color = color,
 		color2 = o.color2 or color:Lerp(BLACK, 0.14),
 		border = o.border or 0,
 		edge = o.edge,
-		radius = o.radius or 18,
+		radius = (o.radius or 18) * k,
 		bevel = o.bevel or 0.34,
 		grain = o.grain or 1.25,
 		wear = o.wear or 0.2,

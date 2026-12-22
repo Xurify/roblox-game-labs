@@ -11,7 +11,7 @@ local Photo = require(script.Parent.Parent.Photo)
 local Page = require(script.Parent.Page)
 
 local off, V2 = UDim2.fromOffset, Vector2.new
-local NIGHT = Color3.fromRGB(70, 52, 92)
+local NIGHT = Color3.fromRGB(150, 132, 172)
 
 local function rares(p: any, kind: string): number
 	local n = 0
@@ -43,9 +43,9 @@ local Chapter: Page.Chapter = {
 				if times == 1 then "once" elseif times == 2 then "twice" else tostring(times) .. " times",
 				tonumber(shot.d) or 0
 			)
-			local print = Photo.print(page, 340, shot, line, true)
+			local print = Photo.print(page, 316, shot.shot, line, true)
 			print.frame.AnchorPoint = V2(0.5, 0.5)
-			print.frame.Position = off(Page.W / 2, 172)
+			print.frame.Position = off(Page.W / 2, 160)
 			print.frame.Rotation = -2.5
 			print.frame.ZIndex = 3
 			local s = Motion.scaleOf(print.frame)
