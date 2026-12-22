@@ -165,6 +165,7 @@ function Lamp.shown(on: boolean)
 			Motion.spring(panel, { Position = UDim2.new(0.5, shift, 1, -14) }, 2.8, 0.78)
 		end
 		panel.Visible = show
+		Hud.signal(not (show and Screen.compact())) -- the panel covers that bell on a phone
 	end
 end
 

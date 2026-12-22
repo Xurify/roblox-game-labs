@@ -323,6 +323,13 @@ local function buildBells()
 	end)
 end
 
+function Hud.signal(on: boolean)
+	local b = if bells then bells:FindFirstChild("Ping") else nil
+	if b and b:IsA("GuiObject") and b.Visible ~= on then
+		b.Visible = on
+	end
+end
+
 ------------------------------------------------------------------ telegram slips
 local slips: Frame
 local live: { Frame } = {}
