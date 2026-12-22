@@ -1,466 +1,379 @@
 --!strict
--- Client-side game feel: hit-stop, camera shake, world bursts, radar pings,
--- toasts, announcements, round feed and floating coin/XP popups.
-
-local Debris = game:GetService("Debris")
+-- Effects: what every event in the house looks, sounds and feels like. The server says what happened; this makes it land.
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 
-local Theme = require(script.Parent.Theme)
+local Kit = script.Parent.Kit
+local Motion = require(Kit.Motion)
+local Screen = require(Kit.Screen)
+local Sfx = require(Kit.Sfx)
+local House = script.Parent.House
+local Collector = require(House.Collector)
+local Critters = require(House.Critters)
+local UI = script.Parent.UI
+local Felt = require(UI.Felt)
+local Hud = require(UI.Hud)
+local Signs = require(UI.Signs)
 
 local Effects = {}
+local V3, RGB, CF = Vector3.new, Color3.fromRGB, CFrame.new
+local rng = Random.new()
 
-local localPlayer = Players.LocalPlayer
-local shakeMag = 0
-local shakeUntil = 0
-local uiRoot: ScreenGui? = nil
-local announceLabel: TextLabel? = nil
-local announceFrame: Frame? = nil
-local toastLabel: TextLabel? = nil
-local toastFrame: Frame? = nil
-local feedContainer: Frame? = nil
-local radarVignette: Frame? = nil
-local coinPopContainer: Frame? = nil
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local STAR = "rbxasset://textures/particles/sparkles_main.dds"
 
-local announceToken = 0
-local toastToken = 0
+local home = Instance.new("Folder")
+home.Name = "Effects"
+home.Parent = workspace
 
-local function burst(pos: Vector3, color: Color3, count: number, speed: number, size: number)
-	local p = Instance.new("Part")
-	p.Size = Vector3.new(0.4, 0.4, 0.4)
-	p.Position = pos
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Transparency = 1
-	p.Parent = Workspace
-	local att = Instance.new("Attachment")
-	att.Parent = p
-	local pe = Instance.new("ParticleEmitter")
-	pe.Color = ColorSequence.new(color)
-	pe.Lifetime = NumberRange.new(0.35, 0.75)
-	pe.Speed = NumberRange.new(speed * 0.5, speed)
-	pe.SpreadAngle = Vector2.new(180, 180)
-	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
-	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
-	pe.Rate = 0
-	pe.LightEmission = 0.6
-	pe.Parent = att
-	pe:Emit(count)
-	Debris:AddItem(p, 1.5)
-end
+type Look = {
+	texture: string,
+	color: Color3,
+	size: { number },
+	life: { number },
+	speed: { number },
+	spread: number,
+	drag: number,
+	rise: number,
+	glow: number,
+	alpha: number?,
+	spin: number?,
+}
+local LOOKS: { [string]: Look } = {
+	stuffing = {
+		texture = SMOKE,
+		color = RGB(255, 240, 222),
+		size = { 0.8, 2.6 },
+		life = { 0.45, 0.95 },
+		speed = { 7, 15 },
+		spread = 180,
+		drag = 6,
+		rise = 3,
+		glow = 0.12,
+		alpha = 0.25,
+		spin = 90,
+	},
+	dust = {
+		texture = SMOKE,
+		color = RGB(214, 186, 196),
+		size = { 0.6, 2.4 },
+		life = { 0.4, 0.8 },
+		speed = { 4, 9 },
+		spread = 84,
+		drag = 5,
+		rise = 2,
+		glow = 0,
+		alpha = 0.55,
+		spin = 60,
+	},
+	stars = {
+		texture = STAR,
+		color = Felt.Butter,
+		size = { 1.1, 0 },
+		life = { 0.5, 1 },
+		speed = { 10, 20 },
+		spread = 180,
+		drag = 4,
+		rise = -10,
+		glow = 0.9,
+	},
+	smoke = {
+		texture = SMOKE,
+		color = RGB(186, 160, 226),
+		size = { 2, 6 },
+		life = { 0.9, 1.8 },
+		speed = { 3, 9 },
+		spread = 180,
+		drag = 3,
+		rise = 2,
+		glow = 0,
+		alpha = 0.3,
+		spin = 40,
+	},
+}
+local pool: { [string]: { ParticleEmitter } } = {}
+local turn: { [string]: number } = {}
 
-local function ringPulse(pos: Vector3, color: Color3, maxSize: number, dur: number)
-	local p = Instance.new("Part")
-	p.Shape = Enum.PartType.Cylinder
-	p.Size = Vector3.new(0.25, 1, 1)
-	p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
-	p.Color = color
-	p.Material = Enum.Material.Neon
-	p.Transparency = 0.25
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Parent = Workspace
-	local tw = TweenService:Create(
-		p,
-		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.new(0.15, maxSize, maxSize), Transparency = 1 }
-	)
-	tw:Play()
-	Debris:AddItem(p, dur + 0.1)
-end
-
-local function radarBeacon(pos: Vector3)
-	local beacon = Instance.new("Part")
-	beacon.Shape = Enum.PartType.Ball
-	beacon.Size = Vector3.new(2, 2, 2)
-	beacon.Position = pos
-	beacon.Color = Color3.fromRGB(255, 65, 80)
-	beacon.Material = Enum.Material.Neon
-	beacon.Transparency = 0.2
-	beacon.Anchored = true
-	beacon.CanCollide = false
-	beacon.CanQuery = false
-	beacon.CanTouch = false
-	beacon.Parent = Workspace
-
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(52, 52)
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = 400
-	local dot = Instance.new("Frame")
-	dot.Size = UDim2.fromScale(1, 1)
-	dot.BackgroundColor3 = Color3.fromRGB(255, 70, 85)
-	dot.BackgroundTransparency = 0.2
-	Theme.corner(dot, 26)
-	Theme.stroke(dot, Color3.fromRGB(255, 230, 230), 2.5, 0.1)
-	dot.Parent = bb
-	bb.Parent = beacon
-
-	local tw = TweenService:Create(
-		dot,
-		TweenInfo.new(2.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ BackgroundTransparency = 1 }
-	)
-	tw:Play()
-	ringPulse(pos, Color3.fromRGB(255, 70, 85), 18, 1.2)
-	Debris:AddItem(beacon, 2.6)
-end
-
-local function floatingTag(pos: Vector3, text: string, color: Color3)
-	local p = Instance.new("Part")
-	p.Size = Vector3.new(0.2, 0.2, 0.2)
-	p.Position = pos
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Transparency = 1
-	p.Parent = Workspace
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(140, 38)
-	bb.AlwaysOnTop = true
-	bb.MaxDistance = 120
-	local l = Theme.label(bb, text, 20, color, Theme.TitleFont, Enum.TextXAlignment.Center)
-	l.Size = UDim2.fromScale(1, 1)
-	l.TextStrokeTransparency = 0.3
-	bb.Parent = p
-	TweenService:Create(
-		p,
-		TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Position = pos + Vector3.new(0, 4.5, 0) }
-	):Play()
-	TweenService:Create(l, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 })
-		:Play()
-	Debris:AddItem(p, 1.2)
-end
-
-function Effects.shake(amount: number, duration: number)
-	shakeMag = math.max(shakeMag, amount)
-	shakeUntil = math.max(shakeUntil, os.clock() + duration)
-end
-
-function Effects.hitStop()
-	local cam = Workspace.CurrentCamera
-	if cam == nil then
-		return
-	end
-	local orig = cam.FieldOfView
-	cam.FieldOfView = orig - 5
-	task.delay(0.12, function()
-		TweenService:Create(cam, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			FieldOfView = orig,
-		}):Play()
-	end)
-	Effects.shake(0.55, 0.18)
-end
-
-function Effects.announce(text: string, color: Color3?)
-	local frame = announceFrame
-	local label = announceLabel
-	if frame == nil or label == nil then
-		return
-	end
-	announceToken += 1
-	local tok = announceToken
-	label.Text = text
-	label.TextColor3 = color or Theme.Accent
-	frame.Visible = true
-	frame.BackgroundTransparency = 0.12
-	label.TextTransparency = 0
-	task.delay(3.4, function()
-		if tok ~= announceToken then
-			return
+local function burst(look: string, at: Vector3, count: number, color: Color3?, scale: number?)
+	local L = LOOKS[look]
+	local set = pool[look]
+	if not set then
+		set = {}
+		for _ = 1, 4 do
+			local p = Instance.new("Part")
+			p.Size = V3(0.4, 0.4, 0.4)
+			p.Transparency = 1
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			p.Parent = home
+			local e = Instance.new("ParticleEmitter")
+			e.Enabled = false
+			e.Texture = L.texture
+			e.Rate = 0
+			e.SpreadAngle = Vector2.new(L.spread, L.spread)
+			e.Drag = L.drag
+			e.Acceleration = V3(0, L.rise, 0)
+			e.LightEmission = L.glow
+			e.LightInfluence = if L.glow > 0.5 then 0 else 0.7
+			e.Rotation = NumberRange.new(0, 360)
+			e.RotSpeed = NumberRange.new(-(L.spin or 160), L.spin or 160)
+			local a = L.alpha or 0
+			e.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, a),
+				NumberSequenceKeypoint.new(0.5, a + (1 - a) * 0.3),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			e.Lifetime = NumberRange.new(L.life[1], L.life[2])
+			e.Parent = p
+			table.insert(set, e)
 		end
-		TweenService:Create(frame, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
-		local tw = TweenService:Create(label, TweenInfo.new(0.4), { TextTransparency = 1 })
-		tw:Play()
-		tw.Completed:Connect(function()
-			if tok == announceToken then
-				frame.Visible = false
-			end
-		end)
-	end)
-end
-
-function Effects.toast(text: string, color: Color3?)
-	local frame = toastFrame
-	local label = toastLabel
-	if frame == nil or label == nil then
-		return
+		pool[look] = set
 	end
-	toastToken += 1
-	local tok = toastToken
-	label.Text = text
-	label.TextColor3 = color or Theme.Text
-	frame.Visible = true
-	frame.BackgroundTransparency = 0.15
-	label.TextTransparency = 0
-	task.delay(2.6, function()
-		if tok ~= toastToken then
-			return
-		end
-		TweenService:Create(frame, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-		local tw = TweenService:Create(label, TweenInfo.new(0.35), { TextTransparency = 1 })
-		tw:Play()
-		tw.Completed:Connect(function()
-			if tok == toastToken then
-				frame.Visible = false
-			end
-		end)
-	end)
+	local i = (turn[look] or 0) % #set + 1
+	turn[look] = i
+	local e = set[i]
+	local k = scale or 1
+	e.Color = ColorSequence.new(color or L.color)
+	e.Size = NumberSequence.new(L.size[1] * k, L.size[2] * k)
+	e.Speed = NumberRange.new(L.speed[1] * k, L.speed[2] * k)
+	local p = e.Parent :: Part
+	p.Position = at
+	e:Emit(count)
 end
+Effects.burst = burst
 
-function Effects.feed(text: string)
-	local container = feedContainer
-	if container == nil then
-		return
-	end
-	local pill = Instance.new("Frame")
-	pill.Size = UDim2.new(1, 0, 0, 26)
-	pill.BackgroundColor3 = Theme.Bg
-	pill.BackgroundTransparency = 0.28
-	pill.BorderSizePixel = 0
-	Theme.corner(pill, 8)
-	local lbl = Theme.label(pill, text, 13, Theme.Text, Theme.BodyFont, Enum.TextXAlignment.Left)
-	lbl.Size = UDim2.new(1, -12, 1, 0)
-	lbl.Position = UDim2.fromOffset(6, 0)
-	lbl.TextTruncate = Enum.TextTruncate.AtEnd
-	pill.Parent = container
-	while #container:GetChildren() > 5 do
-		local oldest = container:GetChildren()[1]
-		if oldest and oldest:IsA("GuiObject") then
-			oldest:Destroy()
-		else
-			break
+-- little solid things: buttons, stars and tufts that tumble out and vanish
+type Bit = { part: MeshPart, v: Vector3, w: Vector3, born: number, life: number, floor: number, size: Vector3 }
+local bits: { Bit } = {}
+function Effects.toss(at: Vector3, names: { string }, count: number, power: number)
+	for i = 1, count do
+		local t = Critters.part(names[(i - 1) % #names + 1])
+		if t and #bits < 60 then
+			local p = t:Clone()
+			p.Transparency = 0
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			local full = t:GetAttribute("Full") :: Vector3
+			local size = full * rng:NextNumber(0.7, 1.25)
+			p.Size = size
+			p.CFrame = CF(at)
+			p.Parent = home
+			local a = rng:NextNumber(0, math.pi * 2)
+			table.insert(bits, {
+				part = p,
+				v = V3(
+					math.cos(a) * power * rng:NextNumber(0.4, 1),
+					power * rng:NextNumber(0.8, 1.7),
+					math.sin(a) * power
+				),
+				w = V3(rng:NextNumber(-9, 9), rng:NextNumber(-9, 9), rng:NextNumber(-9, 9)),
+				born = os.clock(),
+				life = rng:NextNumber(0.8, 1.3),
+				floor = at.Y - 2.4,
+				size = size,
+			})
 		end
 	end
-	Debris:AddItem(pill, 7)
 end
 
-function Effects.coinPop(coins: number, xp: number, reason: string?)
-	local container = coinPopContainer
-	if container == nil then
-		return
-	end
-	local parts = {}
-	if coins > 0 then
-		table.insert(parts, string.format("+%d coins", coins))
-	end
-	if xp > 0 then
-		table.insert(parts, string.format("+%d XP", xp))
-	end
-	if #parts == 0 then
-		return
-	end
-	local msg = table.concat(parts, "  ·  ")
-	if reason and reason ~= "" then
-		msg = reason .. "   " .. msg
-	end
-	local l = Theme.label(container, msg, 16, Theme.Accent, Theme.TitleFont, Enum.TextXAlignment.Center)
-	l.Size = UDim2.new(1, 0, 0, 26)
-	l.TextStrokeTransparency = 0.3
-	Debris:AddItem(l, 2.2)
-	task.delay(1.3, function()
-		if l.Parent then
-			TweenService:Create(l, TweenInfo.new(0.8), { TextTransparency = 1 }):Play()
+function Effects.step(dt: number)
+	local now = os.clock()
+	for i = #bits, 1, -1 do
+		local b = bits[i]
+		local age = (now - b.born) / b.life
+		if age >= 1 then
+			b.part:Destroy()
+			table.remove(bits, i)
+			continue
 		end
-	end)
+		b.v -= V3(0, 62 * dt, 0)
+		local pos = b.part.Position + b.v * dt
+		if pos.Y < b.floor and b.v.Y < 0 then
+			pos = V3(pos.X, b.floor, pos.Z)
+			b.v = V3(b.v.X * 0.6, -b.v.Y * 0.45, b.v.Z * 0.6)
+		end
+		b.part.CFrame = CF(pos) * b.part.CFrame.Rotation * CFrame.Angles(b.w.X * dt, b.w.Y * dt, b.w.Z * dt)
+		local s = if age > 0.7 then (1 - age) / 0.3 else 1
+		b.part.Size = b.size * math.max(0.05, s)
+	end
 end
 
-function Effects.pulseRadar()
-	local vig = radarVignette
-	if vig == nil then
-		return
-	end
-	vig.BackgroundTransparency = 0.72
-	TweenService:Create(vig, TweenInfo.new(0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		BackgroundTransparency = 1,
-	}):Play()
+local flashGui: ScreenGui
+local flash: Frame
+function Effects.flash(color: Color3, strength: number, time: number)
+	flash.BackgroundColor3 = color
+	flash.BackgroundTransparency = 1 - strength
+	Motion.tween(flash, time, { BackgroundTransparency = 1 })
 end
+
+local function near(pos: Vector3, reach: number): number
+	local d = (workspace.CurrentCamera.CFrame.Position - pos).Magnitude
+	return math.clamp(1 - d / reach, 0, 1)
+end
+
+local function bumpNear(pos: Vector3, power: number, reach: number)
+	for m, c in Critters.all do
+		if (c.at.Position - pos).Magnitude < reach then
+			Critters.bump(m, power)
+		end
+	end
+end
+
+local function kick(amount: number, fov: number?)
+	Motion.shake(amount)
+	if fov then
+		Motion.kickFov(fov)
+	end
+end
+
+local TOYS = { "button", "tuft", "star" }
 
 function Effects.onFx(kind: string, payload: any)
-	local data: { [string]: any } = if type(payload) == "table" then payload else {}
-	local pos: Vector3? = if typeof(data.pos) == "Vector3" then data.pos else nil
-
+	local d: { [string]: any } = if type(payload) == "table" then payload else {}
+	local pos: Vector3? = if typeof(d.pos) == "Vector3" then d.pos else nil
 	if kind == "Coins" then
-		Effects.coinPop(tonumber(data.coins) or 0, tonumber(data.xp) or 0, data.reason)
-	elseif kind == "Impulse" then
-		local char = localPlayer.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") and typeof(data.velocity) == "Vector3" then
-			root.AssemblyLinearVelocity = data.velocity
+		local n = tonumber(d.coins) or 0
+		if n > 0 then
+			Hud.flyCoins(n)
 		end
+		if d.reason and n > 0 then
+			Hud.slip(string.format("%s +%d", tostring(d.reason), n), "star")
+		end
+		return
+	elseif kind == "Impulse" then
+		local char = Players.LocalPlayer.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") and typeof(d.velocity) == "Vector3" then
+			root.AssemblyLinearVelocity = d.velocity
+		end
+		return
 	elseif kind == "RadarPing" then
-		local pings = data.pings
-		if type(pings) == "table" then
-			for _, p in pings do
+		if type(d.pings) == "table" then
+			for _, p in d.pings do
 				if typeof(p) == "Vector3" then
-					radarBeacon(p)
+					Signs.float(p, "tick tock!", Felt.Coral, "clock", 30)
 				end
 			end
 		end
-		Effects.pulseRadar()
-	elseif kind == "Morph" and pos then
-		burst(pos, Theme.Cyan, 18, 12, 0.9)
-		ringPulse(pos, Theme.Cyan, 9, 0.45)
-	elseif kind == "Hit" and pos then
-		Effects.hitStop()
-		if data.decoy then
-			burst(pos, Theme.Accent, 24, 16, 1.1)
-			floatingTag(pos + Vector3.new(0, 2, 0), "DECOY!", Theme.Accent)
-		elseif data.shield then
-			burst(pos, Theme.Cyan, 18, 12, 0.9)
-			floatingTag(pos + Vector3.new(0, 2, 0), "SHIELD!", Theme.Cyan)
+		return
+	end
+	if not pos then
+		return
+	end
+	local k = near(pos, 90)
+	if kind == "Morph" then
+		burst("stuffing", pos, 20)
+		burst("stars", pos, 7)
+		Effects.toss(pos, TOYS, 7, 13)
+		Sfx.play("morph", { at = pos, range = 80 })
+		if near(pos, 34) > 0 then
+			Motion.kickFov(-4)
+		end
+	elseif kind == "Hit" then
+		if d.decoy then
+			burst("stuffing", pos, 26)
+			Effects.toss(pos, TOYS, 9, 16)
+			Signs.float(pos, "Decoy!", Felt.Mint)
+			Sfx.play("boing", { at = pos, range = 100 })
+		elseif d.shield then
+			burst("stars", pos, 16, Felt.Mint)
+			Signs.float(pos, "Phew!", Felt.Mint)
+			Sfx.play("boing", { at = pos, range = 100 })
+			kick(k * 0.6)
 		else
-			burst(pos, Theme.Red, 22, 16, 1.0)
+			burst("stars", pos, 18)
+			burst("stuffing", pos, 14)
+			Effects.toss(pos, TOYS, 8, 15)
+			Signs.float(pos, "BONK!", Felt.Coral, nil, 48)
+			Sfx.play("bonk", { at = pos, range = 120 })
+			bumpNear(pos, 14, 8)
+			kick(k * 1.4, 7 * k)
 		end
-	elseif kind == "Swing" and pos then
-		if data.miss then
-			burst(pos, Color3.fromRGB(220, 220, 235), 6, 7, 0.45)
-		end
-	elseif kind == "Whiff" and pos then
-		burst(pos, Color3.fromRGB(190, 190, 210), 10, 9, 0.6)
-		floatingTag(pos + Vector3.new(0, 2, 0), "FAKE!", Theme.Muted)
-		Effects.shake(0.25, 0.12)
-	elseif kind == "Stun" and pos then
-		burst(pos, Theme.Accent, 18, 11, 0.8)
-		floatingTag(pos, "STUNNED!", Theme.Accent)
-	elseif kind == "KeyWound" and pos then
-		burst(pos, Theme.Accent, 28, 16, 1.1)
-		ringPulse(pos, Theme.Accent, 22, 0.8)
-		floatingTag(pos + Vector3.new(0, 2, 0), "-15s!", Theme.Accent)
-	elseif kind == "Rescue" and pos then
-		burst(pos, Theme.Green, 26, 16, 1.1)
-		ringPulse(pos, Theme.Green, 20, 0.75)
-		floatingTag(pos + Vector3.new(0, 5, 0), "RESCUED!", Theme.Green)
-	elseif kind == "Dash" and pos then
-		burst(pos, Color3.fromRGB(220, 225, 240), 16, 12, 1.1)
-	elseif kind == "Spring" and pos then
-		ringPulse(pos, Theme.Green, 11, 0.5)
-	elseif kind == "Land" and pos then
-		burst(pos, Theme.Green, 16, 13, 0.8)
-		ringPulse(pos, Theme.Green, 12, 0.4)
-		Effects.shake(0.35, 0.16)
-	elseif kind == "Rattle" and pos then
-		ringPulse(pos, Theme.Purple, (tonumber(data.radius) or 22) * 2, 0.7)
-	elseif kind == "RattleObj" and pos then
-		burst(pos, Theme.Purple, 14, 9, 0.7)
-		ringPulse(pos, Theme.Purple, 10, 0.55)
-		floatingTag(pos + Vector3.new(0, 1.5, 0), "!", Theme.Purple)
-	elseif kind == "Shimmer" and pos then
-		burst(pos, Color3.fromRGB(255, 245, 160), 14, 8, 0.65)
-	elseif kind == "Taunt" and pos then
-		burst(pos, Theme.Accent, 12, 10, 0.7)
-		floatingTag(pos + Vector3.new(0, 1.5, 0), "♪ HEHE!", Theme.Accent)
+	elseif kind == "Swing" then
+		Collector.swing(pos)
+		Sfx.play("swing", { at = pos, range = 90 })
+	elseif kind == "Whiff" then
+		burst("dust", pos, 14)
+		Signs.float(pos, "Whiff!", Felt.Lavender)
+		Sfx.play("whiff", { at = pos, range = 90 })
+		kick(k * 0.5)
+	elseif kind == "Stun" then
+		burst("stars", pos, 14)
+		Signs.float(pos, "Dizzy!", Felt.Butter, nil, 38)
+		Sfx.play("boing", { at = pos, range = 100, pitch = 0.8 })
+	elseif kind == "KeyWound" then
+		burst("stars", pos, 30)
+		Effects.toss(pos, { "star", "button" }, 8, 15)
+		Signs.float(pos, string.format("-%d seconds!", tonumber(d.cut) or 15), Felt.Butter, "clock", 40)
+		Sfx.play("wound", { at = pos, range = 200 })
+		kick(k * 0.4, 5 * k)
+	elseif kind == "Rescue" then
+		burst("stuffing", pos + V3(0, 3, 0), 22)
+		burst("stars", pos + V3(0, 3, 0), 20, Felt.Mint)
+		Effects.toss(pos + V3(0, 3, 0), TOYS, 10, 18)
+		Signs.float(pos + V3(0, 4, 0), "Free!", Felt.Mint, nil, 42)
+		Sfx.play("boing", { at = pos, range = 120 })
+	elseif kind == "Dash" then
+		burst("smoke", pos, 26)
+		Sfx.play("dash", { at = pos, range = 90 })
+	elseif kind == "Spring" then
+		burst("dust", pos, 14)
+		Sfx.play("boing", { at = pos, range = 90 })
+		bumpNear(pos, -12, 5)
+	elseif kind == "Land" then
+		burst("dust", pos, 18, nil, 1.2)
+		bumpNear(pos, 9, 9)
+		kick(k * 0.6)
+	elseif kind == "Rattle" then
+		burst("dust", pos, 20, nil, 1.6)
+		Sfx.play("rattle", { at = pos, range = 120 })
+		bumpNear(pos, 8, tonumber(d.radius) or 22)
+		kick(k * 0.7)
+	elseif kind == "RattleObj" then
+		Sfx.play("rattle", { at = pos, range = 90 })
+		bumpNear(pos, 5, 9)
+		Signs.float(pos, "rattle rattle", Felt.Lavender, nil, 28)
+	elseif kind == "Shimmer" then
+		burst("stars", pos + V3(0, 2, 0), 9, Felt.Lavender)
+	elseif kind == "Taunt" then
+		burst("stars", pos, 8, Felt.Coral)
+		Sfx.play("taunt", { at = pos, range = 110 })
+		bumpNear(pos, -10, 4)
+		Signs.float(pos, "la la la!", Felt.Coral, "music-note", 32)
+	elseif kind == "Sneeze" then
+		burst("stuffing", pos, 26)
+		burst("dust", pos, 14)
+		Effects.toss(pos, { "tuft" }, 6, 14)
+		Sfx.play("sneeze", { at = pos, range = 130 })
+		Signs.float(pos, "ACHOO!", Felt.Coral, nil, 52)
+		bumpNear(pos, 16, 4)
+		kick(k * 1.1, 6 * k)
+	elseif kind == "CloseCall" then
+		burst("stars", pos + V3(0, 3, 0), 22, Felt.Mint)
+		Signs.float(pos + V3(0, 3, 0), "He missed you!", Felt.Mint, nil, 42)
+		Sfx.play("wound", { pitch = 1.2, vol = 0.6 })
 	end
 end
 
-function Effects.mount(gui: ScreenGui)
-	uiRoot = gui
-
-	-- Edge vignette flash on Heartbeat Radar pulses
-	local vig = Instance.new("Frame")
-	vig.Name = "RadarVignette"
-	vig.Size = UDim2.fromScale(1, 1)
-	vig.BackgroundColor3 = Theme.Red
-	vig.BackgroundTransparency = 1
-	vig.BorderSizePixel = 0
-	vig.ZIndex = 0
-	vig.Parent = gui
-	radarVignette = vig
-
-	-- Announcement banner (upper center)
-	local af = Instance.new("Frame")
-	af.Name = "Announce"
-	af.Size = UDim2.fromOffset(440, 46)
-	af.AnchorPoint = Vector2.new(0.5, 0)
-	af.Position = UDim2.new(0.5, 0, 0, 124)
-	af.BackgroundColor3 = Theme.Bg
-	af.BackgroundTransparency = 0.12
-	af.Visible = false
-	af.ZIndex = 8
-	Theme.corner(af, 12)
-	Theme.stroke(af, Theme.Accent, 1.5, 0.35)
-	local al = Theme.label(af, "", 17, Theme.Accent, Theme.TitleFont, Enum.TextXAlignment.Center)
-	al.Size = UDim2.new(1, -20, 1, 0)
-	al.Position = UDim2.fromOffset(10, 0)
-	al.ZIndex = 9
-	af.Parent = gui
-	announceFrame = af
-	announceLabel = al
-
-	-- Toast (lower center)
-	local tf = Instance.new("Frame")
-	tf.Name = "Toast"
-	tf.Size = UDim2.fromOffset(360, 40)
-	tf.AnchorPoint = Vector2.new(0.5, 1)
-	tf.Position = UDim2.new(0.5, 0, 1, -22)
-	tf.BackgroundColor3 = Theme.Bg
-	tf.BackgroundTransparency = 0.15
-	tf.Visible = false
-	tf.ZIndex = 8
-	Theme.corner(tf, 10)
-	Theme.stroke(tf, Theme.Stroke, 1.5, 0.3)
-	local tl = Theme.label(tf, "", 15, Theme.Text, Theme.BoldFont, Enum.TextXAlignment.Center)
-	tl.Size = UDim2.new(1, -16, 1, 0)
-	tl.Position = UDim2.fromOffset(8, 0)
-	tl.ZIndex = 9
-	tf.Parent = gui
-	toastFrame = tf
-	toastLabel = tl
-
-	-- Compact coin/XP pop stack
-	local cp = Instance.new("Frame")
-	cp.Name = "CoinPops"
-	cp.Size = UDim2.fromOffset(320, 72)
-	cp.AnchorPoint = Vector2.new(0.5, 0)
-	cp.Position = UDim2.new(0.5, 0, 0, 176)
-	cp.BackgroundTransparency = 1
-	cp.ZIndex = 7
-	local cpl = Instance.new("UIListLayout")
-	cpl.SortOrder = Enum.SortOrder.LayoutOrder
-	cpl.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	cpl.Padding = UDim.new(0, 2)
-	cpl.Parent = cp
-	cp.Parent = gui
-	coinPopContainer = cp
-
-	-- Feed (left side under top bar)
-	local feed = Instance.new("Frame")
-	feed.Name = "Feed"
-	feed.Size = UDim2.fromOffset(250, 150)
-	feed.Position = UDim2.fromOffset(12, 124)
-	feed.BackgroundTransparency = 1
-	feed.ZIndex = 5
-	local fl = Instance.new("UIListLayout")
-	fl.SortOrder = Enum.SortOrder.LayoutOrder
-	fl.Padding = UDim.new(0, 4)
-	fl.Parent = feed
-	feed.Parent = gui
-	feedContainer = feed
-
-	-- Camera shake hook
-	RunService.RenderStepped:Connect(function()
-		local now = os.clock()
-		if now < shakeUntil and shakeMag > 0 then
-			local cam = Workspace.CurrentCamera
-			if cam then
-				local rx = (math.random() - 0.5) * 2 * shakeMag
-				local ry = (math.random() - 0.5) * 2 * shakeMag
-				cam.CFrame = cam.CFrame * CFrame.new(rx, ry, 0)
+function Effects.start()
+	flashGui = Screen.layer("Flash", 30, true)
+	flash = Instance.new("Frame")
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BackgroundTransparency = 1
+	flash.BorderSizePixel = 0
+	flash.Active = false
+	flash.Parent = flashGui
+	Critters.onStep = function(c)
+		local at: Vector3 = c.at.Position
+		if (at - workspace.CurrentCamera.CFrame.Position).Magnitude < 60 then
+			Sfx.play("hop", { at = at, range = 50 })
+			if c.mine then
+				burst("dust", at + V3(0, 0.3, 0), 2, nil, 0.7)
 			end
-		else
-			shakeMag = 0
 		end
-	end)
+	end
+	Critters.onStill = function(c)
+		if c.mine then
+			Sfx.play("clink", { at = c.at.Position, range = 50 })
+		end
+	end
 end
-
-local _ = uiRoot
 
 return Effects

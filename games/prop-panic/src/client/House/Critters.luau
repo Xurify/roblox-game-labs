@@ -8,7 +8,9 @@ local Kit = script.Parent.Parent.Kit
 local Dress = require(Kit.Dress)
 local Mesh = require(Kit.Mesh)
 local Alive = require(script.Parent.Alive)
+local Furniture = require(script.Parent.Furniture)
 local Props = require(script.Parent.Props)
+local Skins = require(script.Parent.Skins)
 
 local Critters = {}
 
@@ -74,11 +76,22 @@ local function sculpt()
 	)
 	b:blob(V3(0.98, 0.2, 1.5), 2, CF(0, 0.08, -0.2), RGB(92, 62, 130))
 	local foot = b:build({ smooth = 70, material = FACE, name = "Foot" })
-	local made: { [string]: any } = { eye = eye, foot = foot }
+	-- what flies out when a toy pops: buttons, cotton tufts and stars
+	b = Mesh.new()
+	Furniture.sewingButton(b, CF(0, 0, 0), 0.5, RGB(255, 150, 126))
+	local button = b:build({ smooth = 60, material = FACE, name = "Button" })
+	b = Mesh.new()
+	b:blob(V3(0.9, 0.72, 0.84), 2, nil, RGB(255, 246, 232), Mesh.rough(0.3, 2.4, 3))
+	local tuft = b:build({ smooth = 80, material = FACE, name = "Tuft" })
+	b = Mesh.new()
+	b:extrude(Props.star(5, 0.56, 0.26), 0.24, 0.07, nil, RGB(255, 214, 118))
+	local star = b:build({ smooth = 40, material = FACE, name = "Star" })
+	local made: { [string]: any } = { eye = eye, foot = foot, button = button, tuft = tuft, star = star }
 	for name, p in made do
 		if p then
 			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
 			p.CastShadow = false
+			p:SetAttribute("Full", p.Size)
 			parts[name] = p
 		end
 	end
@@ -341,6 +354,19 @@ function Critters.start()
 		local body = Mesh.place(template, model:GetPivot(), folder, scale)
 		body:SetAttribute("Full", template.Size)
 		keep(body)
+		local function wear()
+			-- a skin is only ever for friends: whoever holds the lantern sees a plain toy
+			local me = Players.LocalPlayer
+			local hunting = me and actorAttr("P" .. me.UserId, "Role") == "hunter"
+			if model:GetAttribute("Mutation") == nil then
+				Skins.wear(body, if hunting then "Classic" else actorAttr(id :: string, "Skin"))
+			end
+		end
+		wear()
+		local card = actors and (actors :: Instance):FindFirstChild(id)
+		if card then
+			keep(card:GetAttributeChangedSignal("Skin"):Connect(wear))
+		end
 		finishLook(body, model, keep)
 		local eyes, feet = {}, {}
 		for _ = 1, 2 do
@@ -367,8 +393,8 @@ function Critters.start()
 			at = model:GetPivot(),
 			speed = 0,
 			phase = 0,
-			squash = -0.3,
-			squashV = 0,
+			squash = -0.32,
+			squashV = 9,
 			still = 0,
 			open = 1,
 			awake = 0,

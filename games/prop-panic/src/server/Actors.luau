@@ -159,6 +159,8 @@ function Actors.sync(a: Actor)
 	info:SetAttribute("ExposedUntil", a.exposedUntil)
 	info:SetAttribute("StunUntil", a.stunUntil)
 	info:SetAttribute("LastAbility", a.lastAbility)
+	local profile = if a.player then Data.get(a.player) else nil
+	info:SetAttribute("Skin", if profile then profile.skin else "Classic")
 end
 
 local function newActor(id: string, name: string, isBot: boolean, player: Player?): Actor

@@ -1,139 +1,192 @@
 --!strict
--- Studio-only Tester Panel (F2 or on-screen TEST button). Completely inactive
--- outside RunService:IsStudio().
-
+-- Tester drawer (Studio only): a quiet felt tab on the right edge, or F2. Skips time, grants things, fires every event.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Net = require(Shared:WaitForChild("Net", 10))
 
-local Theme = require(script.Parent.Theme)
+local Kit = script.Parent.Kit
+local Icons = require(Kit.Icons)
+local Motion = require(Kit.Motion)
+local Screen = require(Kit.Screen)
+local Sfx = require(Kit.Sfx)
+local Felt = require(script.Parent.UI.Felt)
 
 local TesterUI = {}
+local V2, off, scl = Vector2.new, UDim2.fromOffset, UDim2.fromScale
 
-local panel: Frame? = nil
-local statusLbl: TextLabel? = nil
+type Item = { string | { [string]: any } }
+local GROUPS: { { name: string, color: Color3, items: { { any } } } } = {
+	{
+		name = "Time",
+		color = Felt.Butter,
+		items = {
+			{ "+1 hour", "skipTime", { seconds = 3600 } },
+			{ "+1 day", "skipTime", { seconds = 86400 } },
+			{ "+7 days", "skipTime", { seconds = 604800 } },
+		},
+	},
+	{
+		name = "Give",
+		color = Felt.Mint,
+		items = {
+			{ "500 coins", "grantCoins", { amount = 500 } },
+			{ "5000 coins", "grantCoins", { amount = 5000 } },
+			{ "300 XP", "grantXp", { amount = 300 } },
+			{ "Rare form", "grantRareForm" },
+			{ "Ready crate", "readyCrate" },
+			{ "All tricks", "grantAllClasses" },
+			{ "Aurora skin", "grantSkin", { id = "Aurora" } },
+			{ "Golden skin", "grantSkin", { id = "Golden" } },
+		},
+	},
+	{
+		name = "Round",
+		color = Felt.Coral,
+		items = {
+			{ "Start now", "startRound" },
+			{ "Lights Out", "triggerLightsOut" },
+			{ "Clock chime", "triggerRadar" },
+			{ "Toys win", "endRound", { winner = "props" } },
+			{ "Hunter wins", "endRound", { winner = "hunter" } },
+			{ "Giant props", "toggleModifier", { name = "GiantProps" } },
+			{ "Two hunters", "toggleModifier", { name = "TwoHunters" } },
+			{ "Tiny house", "toggleModifier", { name = "TinyMap" } },
+		},
+	},
+	{
+		name = "Actors",
+		color = Felt.Lavender,
+		items = {
+			{ "Add toy bot", "spawnBot", { role = "prop" } },
+			{ "Add hunter bot", "spawnBot", { role = "hunter" } },
+			{ "Remove bot", "removeBot" },
+			{ "I hunt next", "setRoleNext", { role = "hunter" } },
+			{ "I hide next", "setRoleNext", { role = "prop" } },
+		},
+	},
+	{
+		name = "Save",
+		color = Felt.Cream,
+		items = {
+			{ "Rookie", "jumpStage", { stage = "rookie" } },
+			{ "Level 5", "jumpStage", { stage = "level5" } },
+			{ "Day 4", "jumpStage", { stage = "day4" } },
+			{ "Endgame", "jumpStage", { stage = "endgame" } },
+			{ "Leave and rejoin", "simulateRejoin" },
+			{ "Wipe save", "wipeProfile" },
+		},
+	},
+}
+
+local panel: Frame
+local status: TextLabel
+local open = false
 
 local function send(action: string, payload: any?)
 	task.spawn(function()
 		local ok, res = pcall(function()
-			return Net.Tester:InvokeServer(action, payload)
+			return Net.Tester:InvokeServer(action, payload or {})
 		end)
-		if statusLbl then
-			if ok and type(res) == "table" then
-				statusLbl.Text = tostring(res.message or (if res.ok then "OK" else "Failed"))
-				statusLbl.TextColor3 = if res.ok then Theme.Green else Theme.Red
-			else
-				statusLbl.Text = "Tester error"
-				statusLbl.TextColor3 = Theme.Red
-			end
+		local text = "No answer"
+		if ok and type(res) == "table" then
+			text = tostring(res.message or "Done")
 		end
+		status.Text = text
+		Motion.pop(status, 0.4)
 	end)
 end
 
 function TesterUI.toggle()
-	if panel then
-		panel.Visible = not panel.Visible
+	if not RunService:IsStudio() or not panel then
+		return
+	end
+	open = not open
+	Sfx.play(if open then "page" else "back")
+	if open then
+		panel.Visible = true
+		Motion.spring(panel, { Position = UDim2.new(1, -52, 0.5, 0) }, 3.6, 0.8)
+	else
+		Motion.spring(panel, { Position = UDim2.new(1, 460, 0.5, 0) }, 3.6, 1, function()
+			if not open then
+				panel.Visible = false
+			end
+		end)
 	end
 end
 
-function TesterUI.mount(gui: ScreenGui)
+function TesterUI.mount()
 	if not RunService:IsStudio() then
 		return
 	end
+	local gui = Screen.layer("Tester", 60)
+	local root = Felt.box(gui, "Root", scl(1, 1))
+	local pull = Instance.new("TextButton")
+	pull.Name = "TesterTab"
+	pull.Text = ""
+	pull.AutoButtonColor = false
+	pull.BackgroundTransparency = 1
+	pull.Size = off(34, 64)
+	pull.AnchorPoint = V2(1, 0.5)
+	pull.Position = UDim2.new(1, 8, 0.5, 0)
+	pull.Parent = root
+	local c = Felt.cloth(pull, 34, 64, Felt.Violet, { radius = 12, shadow = 3 })
+	c.ImageTransparency = 0.25
+	local i = Icons.make(pull, "hammer-code", 18, Felt.Cream)
+	i.AnchorPoint = V2(0.5, 0.5)
+	i.Position = UDim2.new(0.5, -4, 0.5, 0)
+	i.TextTransparency = 0.2
+	Motion.button(pull)
+	pull.Activated:Connect(TesterUI.toggle)
 
-	local frame = Instance.new("Frame")
-	frame.Name = "TesterPanel"
-	frame.Size = UDim2.fromOffset(310, 460)
-	frame.AnchorPoint = Vector2.new(1, 0.5)
-	frame.Position = UDim2.new(1, -12, 0.5, 0)
-	frame.BackgroundColor3 = Theme.Bg
-	frame.BackgroundTransparency = 0.08
-	frame.Visible = false
-	frame.ZIndex = 30
-	Theme.corner(frame, 14)
-	Theme.stroke(frame, Theme.Cyan, 2, 0.3)
-	Theme.pad(frame, 10)
-	frame.Parent = gui
-	panel = frame
-
-	local title = Theme.label(frame, "STUDIO TESTER (F2)", 16, Theme.Cyan, Theme.TitleFont)
-	title.Size = UDim2.new(0.8, 0, 0, 26)
-	title.ZIndex = 31
-
-	local close = Theme.button(frame, "X", Theme.Red, Theme.Text, UDim2.fromOffset(32, 26), 6)
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.fromScale(1, 0)
-	close.TextSize = 13
-	close.ZIndex = 32
-	close.Activated:Connect(function()
-		frame.Visible = false
-	end)
-
-	local sc = Instance.new("ScrollingFrame")
-	sc.Size = UDim2.new(1, 0, 1, -58)
-	sc.Position = UDim2.fromOffset(0, 30)
-	sc.BackgroundTransparency = 1
-	sc.ScrollBarThickness = 4
-	sc.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	sc.CanvasSize = UDim2.fromOffset(0, 0)
-	sc.ZIndex = 31
-	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.new(0.48, 0, 0, 34)
-	grid.CellPadding = UDim2.new(0.03, 0, 0, 6)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = sc
-	sc.Parent = frame
-
-	local buttons: { { text: string, color: Color3, action: string, payload: any? } } = {
-		{ text = "+1 Hour", color = Theme.Card, action = "skipTime", payload = { seconds = 3600 } },
-		{ text = "+1 Day", color = Theme.Card, action = "skipTime", payload = { seconds = 86400 } },
-		{ text = "+7 Days", color = Theme.Card, action = "skipTime", payload = { seconds = 604800 } },
-		{ text = "+1000 Coins", color = Theme.Accent, action = "grantCoins", payload = { amount = 1000 } },
-		{ text = "+500 XP", color = Theme.Cyan, action = "grantXp", payload = { amount = 500 } },
-		{ text = "Golden Teapot", color = Theme.Accent, action = "grantRareForm" },
-		{ text = "+1 Ready Crate", color = Theme.Green, action = "readyCrate" },
-		{ text = "All Classes", color = Theme.Purple, action = "grantAllClasses" },
-		{ text = "Grant Aurora", color = Theme.Purple, action = "grantSkin", payload = { id = "Aurora" } },
-		{ text = "Start Round", color = Theme.Green, action = "startRound" },
-		{ text = "Lights Out!", color = Theme.Accent, action = "triggerLightsOut" },
-		{ text = "Radar (60s)", color = Theme.Red, action = "triggerRadar" },
-		{ text = "Props Win", color = Theme.Green, action = "endRound", payload = { winner = "props" } },
-		{ text = "Hunter Win", color = Theme.Red, action = "endRound", payload = { winner = "hunter" } },
-		{ text = "+Prop Bot", color = Theme.Card, action = "spawnBot", payload = { role = "prop" } },
-		{ text = "+Hunter Bot", color = Theme.Card, action = "spawnBot", payload = { role = "hunter" } },
-		{ text = "Remove Bot", color = Theme.Card, action = "removeBot" },
-		{ text = "Next: Hunter", color = Theme.Red, action = "setRoleNext", payload = { role = "hunter" } },
-		{ text = "Next: Prop", color = Theme.Cyan, action = "setRoleNext", payload = { role = "prop" } },
-		{ text = "Stage: Rookie", color = Theme.Card, action = "jumpStage", payload = { stage = "rookie" } },
-		{ text = "Stage: Lv 5+", color = Theme.Card, action = "jumpStage", payload = { stage = "level5" } },
-		{ text = "Stage: Day 4", color = Theme.Cyan, action = "jumpStage", payload = { stage = "day4" } },
-		{ text = "Stage: Day 28", color = Theme.Purple, action = "jumpStage", payload = { stage = "endgame" } },
-		{ text = "Giant Props", color = Theme.Card, action = "toggleModifier", payload = { name = "GiantProps" } },
-		{ text = "2 Hunters", color = Theme.Card, action = "toggleModifier", payload = { name = "TwoHunters" } },
-		{ text = "Tiny Map", color = Theme.Card, action = "toggleModifier", payload = { name = "TinyMap" } },
-		{ text = "Sim Rejoin", color = Theme.Green, action = "simulateRejoin" },
-		{ text = "Wipe Profile", color = Theme.Red, action = "wipeProfile" },
-	}
-
-	for i, def in buttons do
-		local darkText = def.color == Theme.Accent or def.color == Theme.Cyan or def.color == Theme.Green
-		local b = Theme.button(sc, def.text, def.color, if darkText then Theme.DarkInk else Theme.Text, nil, 8)
-		b.TextSize = 12
-		b.LayoutOrder = i
-		b.ZIndex = 32
-		b.Activated:Connect(function()
-			send(def.action, def.payload)
-		end)
+	panel = Felt.patch(root, "TesterPanel", 440, 700, Felt.Plum, { radius = 26, shadow = 12 })
+	panel.AnchorPoint = V2(1, 0.5)
+	panel.Position = UDim2.new(1, 460, 0.5, 0)
+	panel.Visible = false
+	Felt.text(panel, "Workbench", 32, Felt.Butter, {
+		font = Felt.Display,
+		x = Enum.TextXAlignment.Left,
+		position = off(30, 20),
+		size = off(300, 38),
+	})
+	local shut = Felt.tab(panel, "Close", 84, 36, Felt.Coral, Felt.Night, TesterUI.toggle)
+	shut.button.Position = off(326, 22)
+	local y = 68
+	for _, g in GROUPS do
+		Felt.text(panel, g.name, 22, g.color, {
+			font = Felt.Display,
+			x = Enum.TextXAlignment.Left,
+			position = off(30, y),
+			size = off(200, 26),
+		})
+		y += 28
+		local x = 26
+		for _, item in g.items do
+			local w = 128
+			local label = item[1] :: string
+			if x + w > 420 then
+				x = 26
+				y += 40
+			end
+			local t = Felt.tab(panel, label, w - 6, 36, g.color, Felt.Night, function()
+				send(item[2] :: string, item[3])
+			end)
+			t.button.Position = off(x, y)
+			x += w
+		end
+		y += 46
 	end
-
-	local st = Theme.label(frame, "Ready (Studio only)", 11, Theme.Muted, Theme.BodyFont, Enum.TextXAlignment.Center)
-	st.Size = UDim2.new(1, 0, 0, 22)
-	st.AnchorPoint = Vector2.new(0, 1)
-	st.Position = UDim2.fromScale(0, 1)
-	st.ZIndex = 31
-	statusLbl = st
+	status = Felt.text(panel, "Studio only. Close with F2.", 20, Felt.Cream, {
+		font = Felt.Hand,
+		position = UDim2.new(0, 20, 1, -44),
+		size = UDim2.new(1, -40, 0, 26),
+	})
+	Screen.onLayout(function()
+		local k = math.min(Screen.scale(), (Screen.viewport().Y - 20) / 720)
+		local s = Motion.scaleOf(panel)
+		s.Scale = k
+	end)
 end
 
 return TesterUI
