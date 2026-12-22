@@ -551,6 +551,109 @@ jobs.smith3 = smith(Color3.fromRGB(104, 84, 128), Color3.fromRGB(74, 48, 42), 3,
 
 ---------------------------------------------------------------------------------------------------- hub props
 
+jobs.bellTower = function() -- strength tester; front -> +Z, 0 m at y 4, 30 m at y 31
+	local b = Mesh.new()
+	local I = Color3.fromRGB(96, 86, 110)
+	b:box(V3(15.6, 1.6, 7), 0.4, CF(0, 0.8, 0.4), P.Basalt)
+	b:box(V3(14.2, 1.4, 5.4), 0.35, CF(0, 2.2, 0.2), I)
+	b:box(V3(14.6, 0.5, 5.8), 0.15, CF(0, 3.1, 0.2), P.Brass)
+	for _, s in { 1, -1 } do
+		-- riveted columns with teal collars, leaning on buttresses
+		b:box(V3(1.3, 32, 1.6), 0.25, CF(s * 6.7, 19, 0), I)
+		b:box(V3(0.5, 32, 2.1), 0.12, CF(s * 6.7, 19, 0), P.IronDark)
+		for i = 0, 3 do
+			b:box(V3(1.9, 1.1, 2.4), 0.25, CF(s * 6.7, 7 + i * 8, 0), P.Teal)
+			b:box(V3(0.5, 0.5, 2.9), 0.15, CF(s * 6.7, 7 + i * 8, 0), P.Brass)
+		end
+		Shapes.beam(b, V3(s * 6.7, 15, -0.6), V3(s * 9.2, 1, -1.4), 0.9, 0.9, P.IronDark)
+		b:box(V3(2.2, 1.2, 2.2), 0.3, CF(s * 9.2, 0.6, -1.4), P.Basalt)
+		-- yoke that carries the bell
+		Shapes.beam(b, V3(s * 6.7, 34.6, 0), V3(s * 3.6, 40.2, 0), 1.1, 1.3, I)
+	end
+	b:box(V3(9, 1.5, 1.9), 0.35, CF(0, 40.6, 0), P.Teal)
+	b:box(V3(2, 2.2, 2.4), 0.4, CF(0, 40.6, 0), P.Brass)
+	b:lathe({ V2(0, 44.4), V2(0.5, 43), V2(0.3, 42.4), V2(0.9, 41.6) }, 8, nil, P.Brass)
+	-- the slate's frame and the puck's twin rails
+	b:box(V3(13.2, 0.7, 1.4), 0.2, CF(0, 34.2, 0), P.Brass)
+	for _, x in { -0.85, 0.85 } do
+		b:box(V3(0.28, 28.4, 0.5), 0.08, CF(x, 17.9, 0.75), P.Brass)
+	end
+	-- lamp arm
+	Shapes.beam(b, V3(0, 15.4, 0.2), V3(0, 15.4, 4.4), 0.7, 0.7, P.IronDark)
+	Shapes.beam(b, V3(0, 12.4, 0.4), V3(0, 15.2, 3.2), 0.4, 0.4, P.IronDark)
+	b:shade({ low = 0.82, high = 1.1 })
+	return b:build({ smooth = 24, material = Metal })
+end
+jobs.bellRungs = function() -- one painted tooth per metre, a long one every five
+	local b = Mesh.new()
+	local bands = { P.Teal, P.Bone, P.Molten, P.Ember, P.Coral, P.Red }
+	for m = 1, 30 do
+		local big = m % 5 == 0
+		local color = bands[math.clamp(math.ceil(m / 5), 1, 6)]
+		for _, s in { 1, -1 } do
+			local w = if big then 1.3 else 0.55
+			b:box(V3(w, if big then 0.34 else 0.2, 0.3), 0.06, CF(s * (1.12 + w / 2), 4 + m * 0.9, 0.55), color)
+		end
+	end
+	return b:build({ smooth = 20, material = Smooth })
+end
+jobs.bigBell = function() -- origin at the crown, where it swings
+	local b = Mesh.new()
+	b:lathe({
+		V2(0, -4.4),
+		V2(2.2, -4.5),
+		V2(2.75, -4.9),
+		V2(2.6, -4.3),
+		V2(2, -3.3),
+		V2(1.75, -1.9),
+		V2(1.5, -0.9),
+		V2(0.7, -0.35),
+		V2(0, -0.3),
+	}, 18, nil, { P.IronDark, P.IronDark, P.Brass, P.Brass, P.Molten, P.Brass, P.Brass, P.Brass, P.Brass })
+	b:lathe({ V2(0.3, -5.7), V2(0.62, -5.4), V2(0.5, -4.9), V2(0.2, -4.4) }, 10, nil, P.IronDark)
+	b:box(V3(0.8, 0.9, 0.8), 0.2, nil, P.IronDark)
+	b:shade({ low = 0.75, high = 1.15 })
+	return b:build({ smooth = 50, material = Metal })
+end
+jobs.bellPuck = function()
+	local b = Mesh.new()
+	b:box(V3(2.3, 0.9, 0.9), 0.25, nil, P.EmberDeep)
+	b:box(V3(1.5, 1.4, 1.1), 0.3, nil, P.Molten)
+	return b:build({ smooth = 20, material = Enum.Material.Neon })
+end
+jobs.bellLampArm = function() -- pivot at the origin, hammer head hanging 7 down
+	local b = Mesh.new()
+	b:tube({ V3(0, 0, 0), V3(0, -6, 0) }, 0.2, 8, P.Wood)
+	b:lathe({ V2(0.55, -0.4), V2(0.7, 0), V2(0.55, 0.4) }, 10, CF(0, 0, 0) * ANG(pi / 2, 0, 0), P.Brass)
+	b:box(V3(3, 1.5, 1.5), 0.3, CF(0, -6.6, 0), P.Iron)
+	for _, s in { 1, -1 } do
+		b:box(V3(0.4, 1.8, 1.8), 0.15, CF(s * 1.35, -6.6, 0), P.Brass)
+	end
+	b:shade({ low = 0.8, high = 1.1 })
+	return b:build({ smooth = 24, material = Metal })
+end
+jobs.bellLampGlow = function()
+	local b = Mesh.new()
+	b:box(V3(1.7, 1, 1.75), 0.2, CF(0, -6.6, 0), Color3.new(1, 1, 1))
+	b:lathe({ V2(0, -8.2), V2(0.5, -7.8), V2(0.55, -7.4), V2(0, -7.2) }, 8, nil, Color3.new(1, 1, 1))
+	return b:build({ smooth = 24, material = Enum.Material.Neon })
+end
+jobs.bellPad = function() -- strike pad: iron ring with a brass anvil face
+	local b = Mesh.new()
+	b:lathe({ V2(3.6, 0), V2(3.4, 0.35), V2(2.7, 0.42), V2(2.6, 0.3), V2(0, 0.3) }, 24, nil, {
+		P.IronDark,
+		P.Teal,
+		P.Iron,
+		P.IronDark,
+		P.IronDark,
+	})
+	for i = 0, 7 do
+		b:lathe({ V2(0.22, 0.3), V2(0.18, 0.55), V2(0, 0.6) }, 6, ANG(0, i / 8 * 2 * pi, 0) * CF(3.05, 0, 0), P.Brass)
+	end
+	b:shade({ low = 0.85, high = 1.08 })
+	return b:build({ smooth = 24, material = Metal })
+end
+
 jobs.lantern = function() -- origin at the hook
 	local b = Mesh.new()
 	b:lathe({ V2(0.9, -2.5), V2(1, -2.3), V2(0.8, -2.2) }, 6, nil, P.IronDark)

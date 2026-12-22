@@ -91,7 +91,14 @@ function Hud.launchUp()
 	end
 end
 
+Hud.onSwing = function(): boolean
+	return false -- the Big Bell takes the swing while you stand on its pad
+end
+
 function Hud.act(name: string)
+	if name == "swing" and Hud.onSwing() then
+		return
+	end
 	if name == "boost" then
 		Hud.launchDown()
 		task.delay(0.12, Hud.launchUp)
@@ -302,6 +309,9 @@ local function objective(s: any): (string, string, string?)
 	end
 	-- after the lesson: always one concrete next thing, nearest win first
 	local best = s.bestWave or 0
+	if best > 0 and s.bell and s.bell.swings == 0 then
+		return "Swing at the big bell", "hammer-code", "bell"
+	end
 	if best < 5 then
 		return string.format("Survive wave %d in the Pit", if best < 3 then 3 else 5), "sword", "portal_pit"
 	end
@@ -309,6 +319,9 @@ local function objective(s: any): (string, string, string?)
 		if b.open and b.kills == 0 then
 			return "Bring down the " .. b.name, "crown", "portal_boss"
 		end
+	end
+	if s.day <= 3 and s.bell and s.bell.best < Config.Bell.Marks[3].h then
+		return string.format("Beat %s: %.1f m", s.bell.next.name, s.bell.next.h), "hammer-code", "bell"
 	end
 	if (s.duelWins or 0) == 0 then
 		return "Win your first duel", "sword", "portal_duel"
@@ -438,6 +451,10 @@ local function nextUnlock(s: any): string
 	if best then
 		if bl > s.level then
 			return string.format("%s at level %d", best.name, bl)
+		end
+		-- nothing to earn by level right now: the next name on the bell tower is always in reach
+		if s.day <= 3 and s.bell then
+			return string.format("Beat %s: %.1f m", s.bell.next.name, s.bell.next.h)
 		end
 		return string.format("%s on day %d", best.name, best.unlockDay or 4)
 	end

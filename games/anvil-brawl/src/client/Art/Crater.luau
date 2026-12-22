@@ -61,6 +61,8 @@ local function put(name: string, cf: CFrame, scale: number?): MeshPart?
 	return p
 end
 
+Crater.put = put
+
 local function move(p: BasePart?, fn: (number) -> CFrame)
 	if p then
 		table.insert(movers, { part = p, base = p.CFrame, fn = fn })
@@ -415,6 +417,11 @@ local function hub()
 	lantern(m + V3(-3.2, 8, 0), true)
 	put("board", CF(Layout.Board) * ANG(0, -0.35, 0))
 	lantern(Layout.Board + V3(-1.2, 8.7, 0), false)
+
+	put("bellTower", CF(Layout.Bell) * ANG(0, pi / 2, 0))
+	put("bellRungs", CF(Layout.Bell) * ANG(0, pi / 2, 0))
+	put("bellPad", CF(Layout.BellPad))
+	table.insert(furnaceLights, glow(Layout.Bell + V3(6, 20, 0), Color3.fromRGB(255, 206, 150), 26, 1.1))
 
 	put("chest", CF(Layout.Chest) * ANG(0, 0.75, 0))
 	for id, pos in Layout.Portals do

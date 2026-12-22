@@ -51,6 +51,7 @@ local selected = "handle"
 local slotIx = 1
 local isOpen = false
 local busy = false
+local focusCell: any = nil -- the cell the bell tower told you to change
 local hoverCell: { x: number, y: number }? = nil
 local drag: { id: string, moved: boolean, from: Vector2 }? = nil
 local seenParts: { [string]: boolean } = {}
@@ -985,7 +986,8 @@ function Forge.isOpen(): boolean
 	return isOpen
 end
 
-function Forge.open(slot: number?)
+-- `focus` is one cell to change: { x, y, better }. The better part is already in hand.
+function Forge.open(slot: number?, focus: any?)
 	local s = Net.state
 	if isOpen or (s and s.arena and s.arena.ctx ~= "hub") or not Bench.ready then
 		return
@@ -1002,6 +1004,11 @@ function Forge.open(slot: number?)
 	slide(true)
 	loadSlot(math.clamp(slot or (if s then s.equipped or 1 else 1), 1, 12))
 	Walk.hold("forge", true)
+	if focus and unlockedSet()[focus.better] then
+		selected = focus.better
+		focusCell = focus
+		refresh()
+	end
 end
 
 function Forge.close()
@@ -1074,6 +1081,8 @@ local function step()
 			local bad = guide ~= nil and (guide.x ~= over.x or guide.y ~= over.y)
 			Bench.hover(selected, over.x, over.y, bad)
 		end
+	elseif focusCell and selected == focusCell.better then
+		Bench.hover(selected, focusCell.x, focusCell.y, false)
 	else
 		Bench.hover(nil)
 	end

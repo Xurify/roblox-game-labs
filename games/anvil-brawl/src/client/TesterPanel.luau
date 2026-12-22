@@ -26,6 +26,14 @@ local SECTIONS: { { name: string, acts: { Act } } } = {
 		},
 	},
 	{
+		name = "Big Bell",
+		acts = {
+			{ t = "Good swing", a = "t.bell", p = { q = 1 } },
+			{ t = "Late swing", a = "t.bell", p = { q = 0.3 } },
+			{ t = "Away 8 h", a = "t.away" },
+		},
+	},
+	{
 		name = "Grant",
 		acts = {
 			{ t = "500 scrap", a = "t.scrap", p = { n = 500 } },

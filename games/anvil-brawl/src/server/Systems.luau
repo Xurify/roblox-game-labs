@@ -707,6 +707,7 @@ function Systems.snapshot(player: Player): { [string]: any }?
 		duels = d.duels,
 		duelWins = d.duelWins,
 		bestWave = d.bestWave,
+		bell = Ctx.Bell.view(player),
 		bossTiers = bossTiers,
 		tutorial = d.tutorial,
 		weekly = { name = weekly.name, text = weekly.text, chestReady = d.weeklyClaimed ~= wk },

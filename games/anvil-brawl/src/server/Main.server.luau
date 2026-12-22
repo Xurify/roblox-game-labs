@@ -12,11 +12,12 @@ Ctx.Weapons = require(script.Parent.Weapons)
 Ctx.Fighters = require(script.Parent.Fighters)
 Ctx.Arenas = require(script.Parent.Arenas)
 Ctx.Systems = require(script.Parent.Systems)
+Ctx.Bell = require(script.Parent.Bell)
 Ctx.Tester = require(script.Parent.Tester)
 Ctx.weekShift = 0
 
 Ctx.World.build()
-for _, name in { "Net", "Store", "Weapons", "Fighters", "Arenas", "Systems", "Tester" } do
+for _, name in { "Net", "Store", "Weapons", "Fighters", "Arenas", "Systems", "Bell", "Tester" } do
 	local m = Ctx[name]
 	local ok, err = pcall(m.start)
 	if not ok then

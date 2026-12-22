@@ -28,6 +28,9 @@ export type Data = {
 	codex: { [string]: boolean },
 	tutorial: number,
 	published: { string },
+	bell: { best: number, last: number, swings: number },
+	renters: { { name: string, n: number, h: number } }, -- bot smiths who rented your design while you were away
+	rentedName: string,
 }
 
 local Profile = {}
@@ -74,6 +77,9 @@ function Profile.default(now: number, cfg: any): Data
 		codex = {},
 		tutorial = 0,
 		published = {},
+		bell = { best = 0, last = 0, swings = 0 },
+		renters = {},
+		rentedName = "",
 	}
 end
 
@@ -99,6 +105,12 @@ function Profile.sanitize(raw: any, now: number, cfg: any): Data
 	if #d.slots == 0 then
 		d.slots = Profile.default(now, cfg).slots
 	end
+	local bell = d.bell :: any
+	d.bell = {
+		best = if type(bell.best) == "number" then math.max(0, bell.best) else 0,
+		last = if type(bell.last) == "number" then math.max(0, bell.last) else 0,
+		swings = if type(bell.swings) == "number" then math.max(0, bell.swings) else 0,
+	}
 	d.equipped = math.clamp(d.equipped, 1, #d.slots)
 	d.scrap = math.max(0, d.scrap)
 	return d

@@ -7,6 +7,7 @@ local Forge = require(script.Parent.Forge)
 local Hud = require(script.Parent.Hud)
 local Menus = require(script.Parent.Menus)
 local Net = require(script.Parent.Net)
+local Result = require(script.Parent.Result)
 local TesterPanel = require(script.Parent.TesterPanel)
 local Title = require(script.Parent.Title)
 
@@ -42,6 +43,9 @@ function Input.start()
 		end
 		if code == K.Escape or (code == K.ButtonB and (Forge.isOpen() or Menus.isOpen())) then
 			closeTop()
+			return
+		end
+		if Result.key(code) then
 			return
 		end
 		if processed then

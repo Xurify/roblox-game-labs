@@ -111,6 +111,18 @@ local handlers: { [string]: (Player, any) -> () } = {
 		Ctx.Store.addXp(player, math.clamp(tonumber(p and p.n) or 500, 1, 1000000))
 	end,
 	items = grantItems,
+	bell = function(player, p)
+		Ctx.Bell.demo(player, tonumber(p and p.q) or 0.8)
+	end,
+	away = function(player, _p)
+		local d = Ctx.Store.get(player)
+		if d then
+			if #d.published == 0 then
+				Ctx.Systems.publishFor(player, d.equipped)
+			end
+			Ctx.Store.skip(8 * 3600)
+		end
+	end,
 	fever = function()
 		Ctx.Systems.force("fever", 600)
 	end,

@@ -324,6 +324,39 @@ local Config = {
 		ThinkInterval = 0.25,
 	},
 
+	-- The Big Bell: a strength tester beside the forge. Heights are metres; the bell hangs at Top.
+	Bell = {
+		Period = 1.7, -- seconds for the hammer lamp to swing there and back
+		Sweet = 0.16, -- how close to centre still counts as perfect
+		Late = 0.55, -- share of the height a badly timed swing keeps
+		Rest = 1.6, -- seconds between counted swings
+		LagAllowance = 0.6, -- a client may report a press this many seconds old
+		PadRange = 7,
+		Damage = 0.8,
+		Knock = 0.1,
+		Mass = 0.8,
+		Thrust = 0.06,
+		Arc = 4,
+		Burn = 1,
+		Crit = 12,
+		Scale = 0.3,
+		Curve = 0.65,
+		Top = 30,
+		PastTop = 1.5,
+		Marks = {
+			{ name = "Rivet", h = 4.6 },
+			{ name = "Flux", h = 7 },
+			{ name = "Tongs", h = 9.2 },
+			{ name = "Sprocket", h = 10.8 },
+			{ name = "Bellows", h = 12.4 },
+			{ name = "Clank", h = 14.6 },
+			{ name = "Quench", h = 17.2 },
+			{ name = "Cinder", h = 20.2 },
+			{ name = "Slag", h = 23.4 },
+			{ name = "Ingot", h = 26.8 },
+		},
+	},
+
 	Duel = { WinScrap = 40, WinXp = 60, LoseScrap = 10, LoseXp = 20, Countdown = 3, DamageMult = 0.3 },
 
 	Coop = { PerExtraHuman = 0.25, MaxMult = 1.75 },

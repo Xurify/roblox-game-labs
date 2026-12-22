@@ -17,6 +17,10 @@ Layout.Smelter = Vector3.new(-27, 0, -8)
 Layout.Merchant = Vector3.new(25, 0, 2)
 Layout.Board = Vector3.new(27, 0, 20)
 Layout.Chest = Vector3.new(-24, 0, 26)
+-- The Big Bell: the tower's foot, and the pad you swing from (it faces the tower).
+Layout.Bell = Vector3.new(-32, 0, 17)
+Layout.BellPad = Vector3.new(-22.5, 0, 17)
+Layout.BellRail = { foot = 4, perMetre = 0.9 } -- studs: where 0 m sits, and how tall a metre is
 Layout.Dummies = { Vector3.new(-7, 0, 20), Vector3.new(0, 0, 17), Vector3.new(7, 0, 20) }
 
 Layout.Portals = (

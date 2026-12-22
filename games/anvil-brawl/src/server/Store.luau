@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local BellSim = require(Shared.Sim.Bell)
+local Blueprint = require(Shared.Sim.Blueprint)
 local Profile = require(Shared.Sim.Profile)
 local Progression = require(Shared.Sim.Progression)
 local Royalty = require(Shared.Sim.Royalty)
@@ -110,7 +112,7 @@ function Store.save(player: Player)
 end
 
 -- Royalty trickle while away: bots keep renting published blueprints.
-local function offlineRoyalties(d: Profile.Data, now: number)
+local function offlineRoyalties(player: Player, d: Profile.Data, now: number)
 	if #d.published == 0 then
 		return
 	end
@@ -127,11 +129,17 @@ local function offlineRoyalties(d: Profile.Data, now: number)
 	local amount, paid = Royalty.pay(rents, d.royaltyPaid, Config)
 	d.royaltyPaid = paid
 	d.royaltyBank += amount
+	-- who carried it while you were gone: their chalk goes on the bell tower
+	local entry = d.slots[d.equipped] or d.slots[1]
+	local stats = Blueprint.stats({ parts = entry.parts }, Config, Ctx.Weapons.mods(entry.material, entry.mutation))
+	d.renters = BellSim.renters(rents, now / 300, stats, Config)
+	d.rentedName = entry.name
+	Ctx.Net.push(player, "back", { renters = d.renters, weapon = entry.name, scrap = amount })
 end
 
 function Store.applyOffline(player: Player, d: Profile.Data, fromSkip: boolean)
 	local now = Store.now()
-	offlineRoyalties(d, now)
+	offlineRoyalties(player, d, now)
 	local notes = Profile.offline(d, now, Config)
 	for _, n in notes do
 		Ctx.Net.toast(player, n, "good")

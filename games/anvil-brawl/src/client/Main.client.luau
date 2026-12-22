@@ -12,6 +12,7 @@ local Crater = require(Art.Crater)
 local Creatures = require(Art.Creatures)
 local Smith = require(Art.Smith)
 local WeaponArt = require(Art.WeaponArt)
+local BigBell = require(script.Parent.BigBell)
 local Forge = require(script.Parent.Forge)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
@@ -20,6 +21,7 @@ local Look = require(script.Parent.Look)
 local Menus = require(script.Parent.Menus)
 local Net = require(script.Parent.Net)
 local Prompts = require(script.Parent.Prompts)
+local Result = require(script.Parent.Result)
 local Sound = require(script.Parent.Sound)
 local TesterPanel = require(script.Parent.TesterPanel)
 local Title = require(script.Parent.Title)
@@ -41,8 +43,11 @@ Hud.openPanel = function(name: string)
 		Menus.open(name)
 	end
 end
+local function covering(): boolean
+	return Forge.isOpen() or Menus.isOpen()
+end
 local function covered()
-	local on = Forge.isOpen() or Menus.isOpen()
+	local on = covering()
 	Hud.forgeOpen(on)
 	Prompts.hide(on)
 end
@@ -56,6 +61,23 @@ Menus.onOpen = function()
 	covered()
 end
 Menus.onClose = covered
+Result.onOpen = function(side: string)
+	if side == "mid" then
+		Menus.close()
+		Hud.show(false)
+	end
+end
+Result.onClose = function(side: string)
+	if side == "mid" and not covering() then
+		Hud.show(true)
+	end
+end
+BigBell.blocked = covering
+BigBell.openForge = function(slot: number, focus: any)
+	Menus.close()
+	Forge.open(slot, focus)
+end
+Hud.onSwing = BigBell.swing
 Menus.onEditSlot = function(slot: number)
 	Menus.close()
 	Forge.open(slot)
@@ -83,6 +105,7 @@ for _, entry in
 		{ "Menus", Menus.start },
 		{ "Prompts", Prompts.start },
 		{ "TesterPanel", TesterPanel.start },
+		{ "BigBell", BigBell.start },
 		{ "Look", Look.start },
 		{ "Input", Input.start },
 		{ "Net", Net.start },

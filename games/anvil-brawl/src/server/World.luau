@@ -140,6 +140,8 @@ function World.build(): Folder
 	station("smelter", World.Smelter, Vector3.new(9, 12, 9), true)
 	station("merchant", World.Merchant, Vector3.new(6, 4, 10), true)
 	station("board", World.Board, Vector3.new(4, 9, 8), true)
+	station("bellTower", Layout.Bell, Vector3.new(6, 34, 15), true)
+	pad("bell", Layout.BellPad, 6)
 	station("chest", World.Chest, Vector3.new(5, 4, 5), true)
 
 	local fx = Instance.new("Folder")
