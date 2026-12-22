@@ -502,7 +502,7 @@ Net.on("grapple", function(player: Player, payload: any)
 		targetCrate = World.nearestCrate(shipPos, range)
 	end
 	if not targetCrate then
-		Net.announce("Nothing in reach. Fly closer to a wreck", Color3.fromRGB(220, 230, 245), player)
+		Net.announce("Nothing in reach. Fly closer to a crate", Color3.fromRGB(220, 230, 245), player)
 		return
 	end
 
