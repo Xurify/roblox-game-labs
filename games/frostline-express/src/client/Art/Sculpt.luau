@@ -311,6 +311,11 @@ function jobs.sconceGlass()
 		Vector2.new(0.32, 0.86),
 		Vector2.new(0.5, 1.12),
 	}, 22, CF(0, 0, -0.98), Color3.fromRGB(255, 214, 140))
+	-- frosted glass: the flame shows pale in the belly, the rim and foot stay amber
+	b:paint(function(pos: Vector3, _: Color3): Color3
+		local k = math.clamp(1 - math.abs(pos.Y - 0.46) / 0.5, 0, 1)
+		return Color3.fromRGB(214, 128, 62):Lerp(Color3.fromRGB(255, 226, 184), k * k * (3 - 2 * k))
+	end)
 	return b:build({ smooth = 60, name = "SconceGlass" })
 end
 
@@ -885,7 +890,7 @@ function jobs.backhead()
 end
 function jobs.pipes()
 	local b = Mesh.new()
-	local c, d = P.Brass, Color3.fromRGB(190, 104, 60)
+	local c, d = P.Brass:Lerp(P.BrassDark, 0.35), Color3.fromRGB(146, 84, 58)
 	local function pipe(pts: { Vector3 }, r: number, col: Color3)
 		b:tube(Mesh.curve(pts, 5), r, 8, col)
 	end
