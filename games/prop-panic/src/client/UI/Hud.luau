@@ -652,8 +652,12 @@ local function nextRibbon()
 		thick = 2,
 	})
 	if item.sub then
-		local s = Felt.box(f, "Sub", off(w - 120, 30), UDim2.new(0.5, 0, 1, 12), V2(0.5, 0.5))
-		Felt.text(s, item.sub, 25, Felt.Cream, { outline = Felt.Night, thick = 2.5 })
+		-- a paper slip pinned under the ribbon
+		local wide = math.clamp(#item.sub * 12 + 56, 200, w - 60)
+		local s = Felt.box(f, "Sub", off(wide, 44), UDim2.new(0.5, 0, 1, 14), V2(0.5, 0.5))
+		s.ZIndex = 0
+		Felt.cloth(s, wide, 44, Felt.Paper, { look = "paper", stitch = false, shape = "torn", wear = 0.35, shadow = 4 })
+		Felt.text(s, item.sub, 26, Felt.Ink, { font = Felt.Hand, size = scl(1, 1), fit = true, z = 3 })
 	end
 	local sc = Motion.scaleOf(f)
 	sc.Scale = 0.3
@@ -975,6 +979,7 @@ function Hud.step(v: View, dt: number)
 		Motion.spring(actRow, { Position = off(0, if cinema then 220 else 0) }, 3, 0.8)
 		Motion.spring(strip, { Position = stripSpot() }, 3, 0.8)
 		Motion.spring(purse, { Position = purseSpot() }, 3, 0.8)
+		ribbonHold.Visible = not cinema
 		if not Screen.compact() then
 			Motion.spring(me, { Position = UDim2.new(0, 22, 1, if cinema then 160 else -22) }, 3, 0.8)
 		end

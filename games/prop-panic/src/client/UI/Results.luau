@@ -232,7 +232,7 @@ function Results.show(d: any, state: any)
 		Motion.pop(xp, 0.6)
 		Motion.stagger(spots, 0.07, function(f, _)
 			Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 5, 0.5)
-			Sfx.play("letter")
+			Sfx.play("pop")
 		end)
 	end)
 end
