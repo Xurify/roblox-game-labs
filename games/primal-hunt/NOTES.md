@@ -59,6 +59,13 @@ the file, with a default for old saves. Pictures: `Ui/Results`, `Ui/Den`, `Actor
 ## Learned the hard way
 - The film camera must be seated by raycast. `Effects.seat` tries angles and keeps the one with most beast in view.
 - `State.place` is the only truth about yard, hunt or results.
+- `Scene.layout` is empty until `Scene.build` is done, and that yields. `Cast` once planted its trunk grid before that:
+  `Cast.solid` was always false, so trunks never faded and the film camera never saw them. Wait for `Scene.ready`.
+- Trunks are not camera obstacles. `Cast.unveil` fades what stands between lens and hunter; rock and ground still push
+  the lens, up rather than in. In a fight the lens steps back with the beast's stage and looks down 36 degrees at most.
+- Building a beast mesh in one go stalls the game. `BeastMesh.get(species, stage, true)` builds it quietly over many
+  frames; `Cast` asks for all stages when a hunt starts, and for the next species while the results are up.
+- `MatchHost` tells the results what comes next (`ahead`), by the same rule that starts the next hunt.
 - Pacing and win rate come from `tests/signature.spec.luau`. Rerun it after any change to damage or evolution.
 
 ## Next steps
