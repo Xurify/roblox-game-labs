@@ -294,7 +294,7 @@ function Menu.create(cb: Callbacks): any
 			c,
 			212,
 			206,
-			if tint then tint:Lerp(P.ink, 0.35) else ({ P.teal, P.burgundy, P.night })[seed % 3 + 1],
+			if tint then tint:Lerp(P.ink, 0.8) else ({ P.teal, P.burgundy, P.night })[seed % 3 + 1],
 			10,
 			10
 		)
@@ -446,7 +446,7 @@ function Menu.create(cb: Callbacks): any
 				4 + row * 284,
 				i + 5,
 				if item then item.look else nil,
-				if tint then tint:Lerp(P.ink, 0.35) else ({ P.teal, P.burgundy, P.night })[i % 3 + 1],
+				if tint then tint:Lerp(P.ink, 0.8) else ({ P.teal, P.burgundy, P.night })[i % 3 + 1],
 				nil,
 				o.mutation
 			)

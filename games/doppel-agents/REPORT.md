@@ -71,7 +71,7 @@ Played in Studio by a driver that walks and presses keys like a player:
 | --- | --- | --- |
 | First-minute clarity | 8 | One order at a time; the driver had a look at 6 s and a win at 14 s without reading more than that |
 | Game feel | 8 | Paper flip on every copy, an eye that opens, music that empties out, a real pause before the unmasking |
-| Mobile comfort | 6 | Touch buttons and layouts are built and checked in the device simulator, never on a real phone |
+| Mobile comfort | 5 | Touch buttons and phone layouts are in the code, but the one phone simulator run timed out before play, so nobody has seen them on this version |
 | D1 hook | 8 | Open file, longest cover and the next mark all sit on one page with one button |
 | D7 hook | 7 | Telegram, overnight reels, tailor every 2 h and a new map and agent on day 4; proven by specs and the test bench only |
 | Originality | 8 | Hiding among guests who move like you, and a curtain call that shows who stood beside you |
@@ -79,5 +79,5 @@ Played in Studio by a driver that walks and presses keys like a player:
 ## Known gaps
 
 1. No person has listened to the sound mix. Which sounds play is logged; how they sound together is not judged.
-2. Only bots and local test clients have played it: no real opponents, no published server, no real phone.
+2. It has only been played alone against bots. In the two-client test the second client never got in on a busy machine, and there has been no published server and no real phone.
 3. A rare mutation changes the ribbon and the backdrop of an outfit, not the cloth itself.
