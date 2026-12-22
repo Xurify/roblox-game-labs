@@ -424,6 +424,8 @@ local function seedOf(name: string): number
 	return h
 end
 
+Cast.seedOf = seedOf
+
 local function fit(t: MeshPart, to: BasePart, grow: number, color: Color3, list: { Instance }, cf: CFrame?): MeshPart
 	local m = t:Clone()
 	m.Size = to.Size * grow
@@ -548,6 +550,11 @@ local function redress(person: Person)
 					)
 				if not onHead then
 					Dress.hide(d)
+					d.Transparency = 1 -- the camera resets LocalTransparencyModifier on avatars
+					local wrap = d:FindFirstChildWhichIsA("WrapLayer")
+					if wrap then
+						wrap.Enabled = false
+					end
 				end
 			elseif worn == model and d.Name ~= "HumanoidRootPart" then
 				d.LocalTransparencyModifier = 1

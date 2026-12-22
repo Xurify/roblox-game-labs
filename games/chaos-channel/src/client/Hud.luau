@@ -1,420 +1,891 @@
 --!strict
--- Persistent HUD: top show ticker + coins + Next Unlock bar, combat status & craft strip,
--- audience vote ballot for eliminated players, hub quick-access bar, and episode results card.
+-- On-air graphics: the score bug, your contestant plate, the prop table and the audience paddles.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
+local Cast = require(script.Parent.Cast.Cast)
+local Icons = require(script.Parent.Kit.Icons)
+local Motion = require(script.Parent.Kit.Motion)
+local P = require(script.Parent.Palette)
+local Screen = require(script.Parent.Kit.Screen)
+local Sfx = require(script.Parent.Kit.Sfx)
+local Show = require(script.Parent.Set.Show)
+local Stage = require(script.Parent.Kit.Stage)
 local Ui = require(script.Parent.Ui)
 
+local Config = require(ReplicatedStorage.Shared.Config)
+
 local Hud = {}
+local new, label = Ui.new, Ui.label
+local V2, off, scale = Vector2.new, UDim2.fromOffset, UDim2.fromScale
+local player = Players.LocalPlayer
 
-local sendFn: (action: string, payload: any?) -> () = function(_action: string, _payload: any?) end
-local openPanelFn: (id: string) -> () = function(_id: string) end
-local toggleTesterFn: () -> () = function() end
+type Send = (string, any?) -> ()
+local send: Send = function(_: string, _: any?) end
+local openMenu: (string?) -> () = function(_: string?) end
+local gui: ScreenGui
 
-local root: ScreenGui
-local phaseLabel: TextLabel
-local infoLabel: TextLabel
-local primeBadge: TextLabel
-local coinsLabel: TextLabel
-local unlockLabel: TextLabel
-local unlockFill: Frame
-local statsFrame: Frame
-local hpFill: Frame
-local hpText: TextLabel
-local matLabel: TextLabel
-local craftFrame: Frame
-local craftButtons: { [string]: TextButton } = {}
-local voteFrame: Frame
-local voteTimer: TextLabel
-local voteBtns: { TextButton } = {}
-local hubBar: Frame
-local resultsFrame: Frame
-local resultsTitle: TextLabel
-local resultsBody: TextLabel
-local resultsMult: TextLabel
-local sitOutBtn: TextButton
-local testerBtn: TextButton
-local sittingOut = false
-local lastVoteOptions: { string } = {}
-local lastHud: { [string]: any } = {
-	hp = 100,
-	maxHp = 100,
-	wood = 0,
-	scrap = 0,
-	medkits = 0,
-	traps = 0,
-	hasBow = false,
-	sharpAxe = false,
-	kills = 0,
-	alive = false,
-}
-local lastMatch: { [string]: any } = { phase = "intermission" }
-local isStudio = false
-local inMatch = false
-local isDirector = false
+local role = { inMatch = false, director = false }
+local match: any = {}
+local combat: any = {}
+local profile: any = nil
+local hidden: { [string]: boolean } = {}
 
-local CRAFT_ORDER = {
-	{ id = "Bow", label = "BOW\n3W" },
-	{ id = "SharpAxe", label = "AXE+\n2W 2S" },
-	{ id = "Trap", label = "TRAP\n2S" },
-	{ id = "Medkit", label = "MED\n1W 1S" },
-}
+Hud.viewers = 1200
+Hud.onPhase = nil :: ((string) -> ())?
+Hud.onBow = nil :: (() -> ())?
 
-function Hud.init(send: (action: string, payload: any?) -> (), openPanel: (id: string) -> (), toggleTester: () -> ())
-	sendFn = send
-	openPanelFn = openPanel
-	toggleTesterFn = toggleTester
-	root = Ui.gui()
+local function fighting(): boolean
+	return role.inMatch and not role.director and match.phase == "live" and player:GetAttribute("Eliminated") ~= true
+end
+Hud.fighting = fighting
 
-	-- Top bar: centered and cleared below Roblox CoreGui topbar and away from top-left chat hint
-	local top = Ui.frame(root, UDim2.new(0.62, 0, 0, 64), UDim2.new(0.5, 0, 0, 62), Ui.Palette.bg, 0.14)
-	top.AnchorPoint = Vector2.new(0.5, 0)
-	local topLimit = Instance.new("UISizeConstraint")
-	topLimit.MinSize = Vector2.new(320, 64)
-	topLimit.MaxSize = Vector2.new(680, 64)
-	topLimit.Parent = top
-	Ui.corner(top, 14)
-	Ui.stroke(top, Ui.Palette.border, 1.5, 0.35)
-
-	phaseLabel = Ui.label(
-		top,
-		"INTERMISSION",
-		UDim2.new(0.45, 0, 0, 26),
-		UDim2.fromOffset(14, 6),
-		18,
-		Ui.Palette.gold,
-		Enum.Font.FredokaOne
-	)
-	infoLabel = Ui.label(
-		top,
-		"Sunset Backlot • Dir: Mx. Volt",
-		UDim2.new(0.45, 0, 0, 22),
-		UDim2.fromOffset(14, 34),
-		13,
-		Ui.Palette.muted
-	)
-
-	primeBadge = Ui.label(
-		top,
-		"PRIME 2X",
-		UDim2.fromOffset(98, 26),
-		UDim2.new(0.5, -49, 0, 8),
-		13,
-		Ui.Palette.text,
-		Enum.Font.GothamBlack,
-		Enum.TextXAlignment.Center
-	)
-	primeBadge.BackgroundTransparency = 0
-	primeBadge.BackgroundColor3 = Ui.Palette.pink
-	Ui.corner(primeBadge, 999)
-	primeBadge.Visible = false
-
-	coinsLabel = Ui.label(
-		top,
-		"0 Coins",
-		UDim2.new(0.32, -14, 0, 22),
-		UDim2.new(0.68, 0, 0, 6),
-		15,
-		Ui.Palette.gold,
-		Enum.Font.GothamBlack,
-		Enum.TextXAlignment.Right
-	)
-	unlockLabel = Ui.label(
-		top,
-		"L1 • Next: Showrunner",
-		UDim2.new(0.32, -14, 0, 18),
-		UDim2.new(0.68, 0, 0, 28),
-		12,
-		Ui.Palette.cyan,
-		Enum.Font.GothamBold,
-		Enum.TextXAlignment.Right
-	)
-	local _, uFill = Ui.bar(top, UDim2.new(0.28, -14, 0, 8), UDim2.new(0.72, 0, 0, 50), Ui.Palette.cyan)
-	unlockFill = uFill
-
-	-- Contestant status + health + resources (bottom-left)
-	statsFrame = Ui.frame(root, UDim2.fromOffset(250, 72), UDim2.new(0, 12, 1, -86), Ui.Palette.bg, 0.18)
-	Ui.corner(statsFrame, 14)
-	Ui.stroke(statsFrame, Ui.Palette.border, 1.5, 0.4)
-	statsFrame.Visible = false
-	local _, hFill = Ui.bar(statsFrame, UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 12), Ui.Palette.mint)
-	hpFill = hFill
-	hpText = Ui.label(
-		statsFrame,
-		"100 / 100 HP",
-		UDim2.new(1, -24, 0, 24),
-		UDim2.fromOffset(12, 12),
-		14,
-		Color3.fromRGB(16, 12, 24),
-		Enum.Font.GothamBlack,
-		Enum.TextXAlignment.Center
-	)
-	matLabel = Ui.label(
-		statsFrame,
-		"Wood 0  Scrap 0  Med 0  Trap 0",
-		UDim2.new(1, -24, 0, 22),
-		UDim2.fromOffset(12, 42),
-		13,
-		Ui.Palette.muted,
-		Enum.Font.GothamBold,
-		Enum.TextXAlignment.Center
-	)
-
-	-- Craft strip (compact row of 56 px touch buttons above status)
-	craftFrame = Ui.frame(root, UDim2.fromOffset(276, 62), UDim2.new(0, 12, 1, -156), Ui.Palette.bg, 1)
-	Ui.list(craftFrame, Enum.FillDirection.Horizontal, 6)
-	craftFrame.Visible = false
-	for _, item in CRAFT_ORDER do
-		local btn = Ui.button(craftFrame, item.label, UDim2.fromOffset(64, 58), nil, Ui.Palette.card, function()
-			sendFn("craft", { id = item.id })
-		end, 12)
-		Ui.stroke(btn, Ui.Palette.border, 1.2, 0.2)
-		craftButtons[item.id] = btn
+-- A mesh from the cast or the prop table, as a small picture.
+local function prop(parent: Instance, mesh: string, opts: any?): ViewportFrame?
+	local t: MeshPart? = Cast.templates[mesh]
+	if not t then
+		return nil
 	end
+	return Stage.show(parent, t, opts or { yaw = 35, pitch = 18, zoom = 1.12 })
+end
+Hud.prop = prop
 
-	-- Hub quick-access bar (bottom center, >= 56 px buttons)
-	hubBar = Ui.frame(root, UDim2.fromOffset(516, 66), UDim2.new(0.5, -258, 1, -78), Ui.Palette.bg, 0.16)
-	Ui.corner(hubBar, 16)
-	Ui.stroke(hubBar, Ui.Palette.border, 1.5, 0.35)
-	Ui.pad(hubBar, 5, 6, 5, 6)
-	Ui.list(hubBar, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Center)
+-- ------------------------------------------------------------ score bug
+local bug: any = {}
+local function buildBug()
+	local root: Frame = new("Frame", gui, {
+		Name = "ScoreBug",
+		AnchorPoint = V2(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 14),
+		Size = off(560, 58),
+		BackgroundTransparency = 1,
+	})
+	local fit = Instance.new("UIScale")
+	fit.Parent = root
+	bug.root, bug.fit = root, fit
+	bug.band = Ui.stripes(root, Ui.Four, {
+		Name = "Band",
+		AnchorPoint = V2(0.5, 0.5),
+		Position = scale(0.5, 0.5),
+		Size = UDim2.new(1, 92, 0, 24),
+	})
+	local pill: Frame = new("Frame", root, {
+		Name = "Pill",
+		Size = scale(1, 1),
+		BackgroundColor3 = P.ChocolateDark,
+		Corner = 29,
+		Stroke = { P.Cream, 4 },
+		ZIndex = 2,
+	})
+	local cap: Frame =
+		new("Frame", pill, { Name = "Cap", Size = UDim2.new(0, 138, 1, 0), BackgroundColor3 = P.Tomato, Corner = 29 })
+	new("Frame", cap, {
+		Position = UDim2.new(1, -30, 0, 0),
+		Size = UDim2.new(0, 30, 1, 0),
+		BackgroundColor3 = P.Tomato,
+		Name = "Square",
+	})
+	bug.cap = cap
+	local lamp: Frame = new("Frame", cap, {
+		Name = "Lamp",
+		AnchorPoint = V2(0.5, 0.5),
+		Position = UDim2.new(0, 32, 0.5, 0),
+		Size = off(18, 18),
+		BackgroundColor3 = P.Light,
+		Corner = 9,
+		ZIndex = 3,
+	})
+	bug.halo = Ui.stroke(lamp, P.Light, 4, 0.5)
+	bug.lamp = lamp
+	bug.tag =
+		label(cap, "LIVE", 25, P.Cream, { font = Ui.Display, pos = off(48, 3), size = UDim2.new(1, -56, 1, 0), z = 3 })
+	bug.time = label(pill, "0:00", 34, P.Cream, { font = Ui.Wide, pos = off(138, 0), size = UDim2.new(0, 142, 1, 0) })
+	local right: Frame = new(
+		"Frame",
+		pill,
+		{ Position = off(280, 0), Size = UDim2.new(1, -280, 1, 0), BackgroundTransparency = 1, Name = "Right" }
+	)
+	bug.right = right
+	new("Frame", right, { Position = scale(0, 0.22), Size = UDim2.new(0, 3, 0.56, 0), BackgroundColor3 = P.Walnut })
+	local who = Icons.make(right, "person", 28, P.Mustard)
+	who.Position = off(16, 15)
+	bug.alive = label(
+		right,
+		"10",
+		28,
+		P.Cream,
+		{ font = Ui.Wide, pos = off(48, 0), size = UDim2.new(0, 48, 1, 0), align = "left" }
+	)
+	new(
+		"Frame",
+		right,
+		{ Position = UDim2.new(0, 102, 0.22, 0), Size = UDim2.new(0, 3, 0.56, 0), BackgroundColor3 = P.Walnut }
+	)
+	local eye = Icons.make(right, "eye", 28, P.Mustard)
+	eye.Position = off(118, 15)
+	bug.eye = eye
+	bug.views = label(
+		right,
+		"1,200",
+		26,
+		P.Cream,
+		{ font = Ui.Wide, pos = off(152, 0), size = UDim2.new(0, 120, 1, 0), align = "left" }
+	)
+	bug.place = label(pill, "", 21, P.Cream, { font = Ui.Display, pos = off(280, 3), size = UDim2.new(1, -300, 1, 0) })
+	new(
+		"Frame",
+		bug.place,
+		{ Position = UDim2.fromScale(0, 0.18), Size = UDim2.new(0, 3, 0.56, 0), BackgroundColor3 = P.Walnut }
+	)
+end
 
-	local quick = {
-		{ id = "wardrobe", label = "Wardrobe", color = Ui.Palette.pink },
-		{ id = "cart", label = "Cart", color = Ui.Palette.gold },
-		{ id = "workshop", label = "Workshop", color = Ui.Palette.cyan },
-		{ id = "trade", label = "Swap", color = Ui.Palette.mint },
-		{ id = "weekly", label = "Weekly", color = Ui.Palette.orange },
-		{ id = "shop", label = "Shop", color = Color3.fromRGB(175, 115, 255) },
-		{ id = "director", label = "Director", color = Ui.Palette.danger },
-	}
-	for _, q in quick do
-		local b = Ui.button(hubBar, q.label, UDim2.fromOffset(66, 56), nil, q.color, function()
-			openPanelFn(q.id)
-		end, 11)
-		b.TextColor3 = if q.color == Ui.Palette.gold
-				or q.color == Ui.Palette.cyan
-				or q.color == Ui.Palette.mint
-			then Color3.fromRGB(22, 16, 36)
-			else Color3.new(1, 1, 1)
+local shownViews = 1200
+function Hud.cheer(n: number)
+	Hud.viewers += n
+	if bug.views then
+		Motion.pop(bug.eye, 0.35)
+		if n >= 500 then
+			local fly = label(bug.right, `+{Ui.commas(n)}`, 24, P.Mustard, {
+				font = Ui.Wide,
+				pos = off(150, 54),
+				size = off(130, 30),
+				align = "left",
+				ink = P.ChocolateDark,
+				inkWidth = 3,
+				z = 9,
+			})
+			Motion.enter(fly, 0.4, 5, 0.4)
+			task.delay(0.9, function()
+				Motion.tween(fly, 0.35, { Position = off(150, 24), TextTransparency = 1 })
+				task.wait(0.4)
+				fly:Destroy()
+			end)
+		end
 	end
+end
 
-	-- Sit-out toggle + Studio Tester button (right edge, cleared below Roblox topbar)
-	sitOutBtn = Ui.button(
-		root,
-		"IN LINEUP",
-		UDim2.fromOffset(108, 44),
-		UDim2.new(1, -120, 0, 64),
-		Ui.Palette.mint,
-		function()
-			sittingOut = not sittingOut
-			sitOutBtn.Text = if sittingOut then "SITTING OUT" else "IN LINEUP"
-			sitOutBtn.BackgroundColor3 = if sittingOut then Ui.Palette.card else Ui.Palette.mint
-			sitOutBtn.TextColor3 = if sittingOut then Ui.Palette.text else Color3.fromRGB(20, 14, 34)
-			sendFn("sitOut", { on = sittingOut })
-		end,
-		12
-	)
-	sitOutBtn.TextColor3 = Color3.fromRGB(20, 14, 34)
-
-	testerBtn = Ui.button(
-		root,
-		"TEST [F2]",
-		UDim2.fromOffset(108, 56),
-		UDim2.new(1, -120, 0, 116),
-		Color3.fromRGB(120, 80, 220),
-		function()
-			toggleTesterFn()
-		end,
-		13
-	)
-	testerBtn.Visible = false
-
-	-- Audience vote bar (shown during live match to eliminated players / Green Room viewers)
-	voteFrame = Ui.frame(root, UDim2.fromOffset(420, 110), UDim2.new(0.5, -210, 0, 138), Ui.Palette.bg, 0.1)
-	Ui.corner(voteFrame, 16)
-	Ui.stroke(voteFrame, Ui.Palette.pink, 2, 0.1)
-	voteFrame.Visible = false
-	voteTimer = Ui.label(
-		voteFrame,
-		"AUDIENCE VOTE (12s)",
-		UDim2.new(1, -20, 0, 26),
-		UDim2.fromOffset(10, 6),
-		15,
-		Ui.Palette.pink,
-		Enum.Font.FredokaOne,
-		Enum.TextXAlignment.Center
-	)
-	local voteRow = Ui.frame(voteFrame, UDim2.new(1, -20, 0, 62), UDim2.fromOffset(10, 38), Ui.Palette.bg, 1)
-	Ui.list(voteRow, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
-	for i = 1, 3 do
-		local idx = i
-		local btn = Ui.button(voteRow, "...", UDim2.fromOffset(128, 58), nil, Ui.Palette.card, function()
-			local opt = lastVoteOptions[idx]
-			if opt then
-				sendFn("vote", { id = opt })
-			end
-		end, 13)
-		Ui.stroke(btn, Ui.Palette.cyan, 1.5, 0.3)
-		table.insert(voteBtns, btn)
+-- ------------------------------------------------------------ contestant plate
+local plate: any = {}
+local function chip(parent: Instance, mesh: string, x: number): any
+	local f: Frame = new("Frame", parent, {
+		Name = mesh,
+		Position = off(x, 0),
+		Size = off(84, 38),
+		BackgroundColor3 = P.Cream,
+		Corner = 19,
+		Stroke = { P.ChocolateDark, 3 },
+	})
+	local art: Frame =
+		new("Frame", f, { Position = off(2, -7), Size = off(48, 50), BackgroundTransparency = 1, Name = "Art" })
+	local n = label(f, "0", 24, P.ChocolateDark, { font = Ui.Wide, pos = off(44, 0), size = UDim2.new(1, -52, 1, 0) })
+	return { root = f, art = art, n = n, mesh = mesh, last = 0 }
+end
+local function buildPlate()
+	local root: Frame = new("Frame", gui, {
+		Name = "Plate",
+		AnchorPoint = V2(0, 1),
+		Position = UDim2.new(0, 20, 1, -20),
+		Size = off(376, 84),
+		BackgroundTransparency = 1,
+	})
+	local fit = Instance.new("UIScale")
+	fit.Parent = root
+	plate.root, plate.fit = root, fit
+	Ui.stripes(root, Ui.Four, { Name = "Band", Position = off(30, 18), Size = off(378, 48) })
+	local slab: Frame = new("Frame", root, {
+		Name = "Slab",
+		Position = off(40, 8),
+		Size = off(330, 70),
+		BackgroundColor3 = P.ChocolateDark,
+		Corner = 12,
+		Stroke = { P.Cream, 4 },
+		ZIndex = 2,
+	})
+	local bib: Frame = new("Frame", root, {
+		Name = "Bib",
+		Size = off(80, 80),
+		Position = off(0, 2),
+		Rotation = -5,
+		BackgroundColor3 = P.Cream,
+		Corner = 10,
+		Stroke = { P.ChocolateDark, 4 },
+		ZIndex = 4,
+	})
+	for _, at in { V2(8, 8), V2(66, 8), V2(8, 66), V2(66, 66) } do
+		new("Frame", bib, { Position = off(at.X, at.Y), Size = off(6, 6), BackgroundColor3 = P.CreamDark, Corner = 3 })
 	end
-
-	-- Results card
-	resultsFrame = Ui.frame(root, UDim2.fromOffset(420, 260), UDim2.new(0.5, -210, 0.5, -130), Ui.Palette.panel, 0.04)
-	Ui.corner(resultsFrame, 18)
-	Ui.stroke(resultsFrame, Ui.Palette.gold, 2.5, 0.1)
-	resultsFrame.Visible = false
-	resultsTitle = Ui.label(
-		resultsFrame,
-		"EPISODE COMPLETE",
-		UDim2.new(1, -24, 0, 36),
-		UDim2.fromOffset(12, 14),
+	plate.bib = bib
+	plate.top = label(bib, "CONTESTANT", 9, P.Tomato, { font = Ui.Strong, size = off(80, 20), pos = off(0, 4) })
+	plate.number = label(bib, "31", 42, P.TomatoDark, { font = Ui.Wide, size = off(80, 60), pos = off(0, 14) })
+	plate.name =
+		label(slab, "YOU", 23, P.Cream, { font = Ui.Display, pos = off(52, 9), size = off(180, 24), align = "left" })
+	plate.name.TextTruncate = Enum.TextTruncate.AtEnd
+	plate.side = label(
+		slab,
+		"100",
 		24,
-		Ui.Palette.gold,
-		Enum.Font.FredokaOne,
-		Enum.TextXAlignment.Center
+		P.Cream,
+		{ font = Ui.Wide, pos = UDim2.new(1, -112, 0, 6), size = off(100, 26), align = "right" }
 	)
-	resultsMult = Ui.label(
-		resultsFrame,
-		"",
-		UDim2.new(1, -24, 0, 24),
-		UDim2.fromOffset(12, 50),
-		14,
-		Ui.Palette.pink,
-		Enum.Font.GothamBlack,
-		Enum.TextXAlignment.Center
+	plate.hp = Ui.meter(slab, { Position = off(52, 36), Size = UDim2.new(1, -64, 0, 22) }, P.Tomato, P.Orange)
+	plate.xp = Ui.meter(
+		slab,
+		{ Position = off(52, 36), Size = UDim2.new(1, -64, 0, 22), Visible = false },
+		P.Mustard,
+		P.Orange
 	)
-	resultsBody = Ui.label(
-		resultsFrame,
-		"",
-		UDim2.new(1, -28, 0, 118),
-		UDim2.fromOffset(14, 80),
-		15,
-		Ui.Palette.text,
-		Enum.Font.GothamMedium,
-		Enum.TextXAlignment.Center
+	plate.note = label(plate.xp.root, "", 16, P.Cream, { font = Ui.Strong, z = 5, ink = P.ChocolateDark, inkWidth = 2 })
+	local mats: Frame = new(
+		"Frame",
+		root,
+		{ Name = "Materials", Position = off(92, -40), Size = off(280, 38), BackgroundTransparency = 1 }
 	)
-	Ui.button(resultsFrame, "NICE!", UDim2.fromOffset(140, 56), UDim2.new(0.5, -70, 1, -66), Ui.Palette.mint, function()
-		resultsFrame.Visible = false
-	end, 16).TextColor3 =
-		Color3.fromRGB(20, 14, 34)
+	plate.mats = mats
+	plate.wood = chip(mats, "Plank", 0)
+	plate.scrap = chip(mats, "Tape", 94)
+	plate.kos = new("Frame", mats, {
+		Name = "Kos",
+		Position = off(188, 0),
+		Size = off(84, 38),
+		BackgroundColor3 = P.Tomato,
+		Corner = 19,
+		Stroke = { P.ChocolateDark, 3 },
+	})
+	label(plate.kos, "KO", 18, P.Cream, { font = Ui.Display, pos = off(12, 2), size = UDim2.new(0, 26, 1, 0) })
+	plate.koN = label(plate.kos, "0", 24, P.Cream, { font = Ui.Wide, pos = off(44, 0), size = UDim2.new(1, -52, 1, 0) })
+	-- purse, shown between shows
+	local purse: Frame =
+		new("Frame", root, { Name = "Purse", Position = off(92, -40), Size = off(280, 38), BackgroundTransparency = 1 })
+	plate.purse = purse
+	local coin: Frame = new("Frame", purse, {
+		Size = off(130, 38),
+		BackgroundColor3 = P.Cream,
+		Corner = 19,
+		Stroke = { P.ChocolateDark, 3 },
+		Name = "Coins",
+	})
+	local ci = Icons.make(coin, "circle-dollar-sign", 28, P.MustardDark)
+	ci.Position = off(7, 5)
+	plate.coins =
+		label(coin, "0", 23, P.ChocolateDark, { font = Ui.Wide, pos = off(38, 0), size = UDim2.new(1, -46, 1, 0) })
+	local tok: Frame = new("Frame", purse, {
+		Position = off(140, 0),
+		Size = off(88, 38),
+		BackgroundColor3 = P.Teal,
+		Corner = 19,
+		Stroke = { P.ChocolateDark, 3 },
+		Name = "Tokens",
+	})
+	local ti = Icons.make(tok, "circle-star", 26, P.Light)
+	ti.Position = off(8, 6)
+	plate.tokens = label(tok, "0", 23, P.Cream, { font = Ui.Wide, pos = off(38, 0), size = UDim2.new(1, -46, 1, 0) })
 end
 
-local function refreshMode()
-	local fighting = inMatch and not isDirector and lastMatch.phase == "live" and lastHud.alive == true
-	statsFrame.Visible = fighting
-	craftFrame.Visible = fighting
-	hubBar.Visible = not fighting and not isDirector
-	sitOutBtn.Visible = not fighting and not isDirector
-	testerBtn.Visible = isStudio
+-- ------------------------------------------------------------ prop table
+type Slot = {
+	id: string,
+	root: TextButton,
+	tile: Frame,
+	art: Frame,
+	view: ViewportFrame?,
+	cost: Frame,
+	count: TextLabel,
+	useKey: Frame,
+	makeKey: Frame,
+	make: Frame,
+	shade: Frame,
+	state: string,
+	n: number,
+}
+local slots: { Slot } = {}
+local shelf: Frame
+local shelfFit: UIScale
+local SLOTS = {
+	{ id = "Axe", use = "LMB", pad = "xbox-rt", make = "1", craft = "SharpAxe" },
+	{ id = "Bow", use = "RMB", pad = "xbox-lt", make = "2", craft = "Bow" },
+	{ id = "Trap", use = "T", pad = "xbox-y", make = "3", craft = "Trap" },
+	{ id = "Medkit", use = "F", pad = "xbox-x", make = "4", craft = "Medkit" },
+}
+Hud.use = nil :: ((string) -> ())?
+local function buildShelf()
+	shelf = new("Frame", gui, {
+		Name = "Props",
+		AnchorPoint = V2(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -20),
+		Size = off(4 * 96 - 10, 92),
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	shelfFit = Instance.new("UIScale")
+	shelfFit.Parent = shelf
+	for i, s in SLOTS do
+		local def = Ui.Prop[s.id]
+		local root: TextButton =
+			new("TextButton", shelf, { Name = "Slot" .. s.id, Position = off((i - 1) * 96, 0), Size = off(86, 92) })
+		new(
+			"Frame",
+			root,
+			{ Position = off(0, 6), Size = off(86, 86), BackgroundColor3 = P.ChocolateDark, Corner = 18, Name = "Base" }
+		)
+		local tile: Frame = new("Frame", root, {
+			Size = off(86, 86),
+			BackgroundColor3 = P.Cream,
+			Corner = 18,
+			Stroke = { P.ChocolateDark, 4 },
+			Name = "Tile",
+			ZIndex = 2,
+		})
+		Ui.wash(tile, 1, 0.88)
+		local art: Frame = new("Frame", tile, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = scale(0.5, 0.5),
+			Size = scale(0.98, 0.98),
+			BackgroundTransparency = 1,
+			Name = "Art",
+		})
+		local shade: Frame = new("Frame", tile, {
+			AnchorPoint = V2(0, 1),
+			Position = scale(0, 1),
+			Size = scale(1, 0),
+			BackgroundColor3 = P.ChocolateDark,
+			BackgroundTransparency = 0.45,
+			Corner = 18,
+			ZIndex = 4,
+			Name = "Shade",
+		})
+		local count = label(root, "", 28, P.Cream, {
+			font = Ui.Wide,
+			anchor = V2(1, 1),
+			pos = off(84, 88),
+			size = off(60, 32),
+			align = "right",
+			ink = P.ChocolateDark,
+			inkWidth = 3,
+			z = 6,
+			name = "Count",
+		})
+		local cost: Frame = new("Frame", root, {
+			Name = "Cost",
+			AnchorPoint = V2(0.5, 1),
+			Position = off(43, 92),
+			Size = off(74, 27),
+			BackgroundColor3 = P.ChocolateDark,
+			Corner = 13,
+			ZIndex = 5,
+		})
+		local recipe = (Config.Recipes :: any)[s.craft]
+		local x = 0
+		for _, m in { "wood", "scrap" } do
+			local need = recipe[m] or 0
+			if need > 0 then
+				local group: Frame = new(
+					"Frame",
+					cost,
+					{ Name = m, Position = off(x + 8, 0), Size = UDim2.new(0, 34, 1, 0), BackgroundTransparency = 1 }
+				)
+				label(group, tostring(need), 19, P.Cream, { font = Ui.Wide, size = UDim2.new(0, 14, 1, 0) })
+				local pic: Frame = new(
+					"Frame",
+					group,
+					{ Position = off(13, -1), Size = off(27, 28), BackgroundTransparency = 1, Name = "Pic" }
+				)
+				pic:SetAttribute("Mesh", Ui.Prop[m].mesh)
+				x += 32
+			end
+		end
+		cost.Size = off(x + 16, 27)
+		local make: Frame = new("Frame", root, {
+			Name = "Make",
+			AnchorPoint = V2(0.5, 1),
+			Position = off(43, -8),
+			Size = off(86, 34),
+			BackgroundColor3 = P.Teal,
+			Corner = 17,
+			Stroke = { P.Cream, 3 },
+			Visible = false,
+			ZIndex = 7,
+		})
+		local mt = label(make, "MAKE", 18, P.Cream, { font = Ui.Display, pos = off(0, 2), size = scale(1, 1) })
+		local makeKey = Ui.key(make, s.make, nil, 20, { Position = off(8, 5), ZIndex = 8 })
+		local function lay()
+			mt.Position = if makeKey.Visible then off(12, 2) else off(0, 2)
+		end
+		lay()
+		Ui.InputChanged:Connect(function()
+			task.defer(lay)
+		end)
+		local useKey = Ui.key(root, s.use, s.pad, 26, { Position = off(-6, -8), ZIndex = 6 })
+		local slot: Slot = {
+			id = s.id,
+			root = root,
+			tile = tile,
+			art = art,
+			view = nil,
+			cost = cost,
+			count = count,
+			useKey = useKey,
+			makeKey = makeKey,
+			make = make,
+			shade = shade,
+			state = "",
+			n = 0,
+		}
+		slots[i] = slot
+		Motion.button(root, { hover = 1.05 })
+		root.Activated:Connect(function()
+			if make.Visible then
+				send("craft", { id = s.craft })
+			elseif Hud.use then
+				Hud.use(s.id)
+			end
+		end)
+		root:SetAttribute("Tip", def.name)
+	end
+end
 
-	local ballot = lastMatch.ballot
-	local canVote = lastMatch.phase == "live" and ballot ~= nil and not fighting
-	voteFrame.Visible = canVote
-	if canVote and ballot then
-		voteTimer.Text = `AUDIENCE VOTE • {ballot.timeLeft}s`
-		lastVoteOptions = ballot.options or {}
-		for i, btn in voteBtns do
-			local id = lastVoteOptions[i]
-			if id then
-				local def = (Config.Director.Events :: any)[id]
-				local count = (ballot.counts and ballot.counts[id]) or 0
-				btn.Text = `{if def then def.name else id}\n({count} votes)`
-				btn.Visible = true
-			else
-				btn.Visible = false
+-- Slides a shade up the tile while a prop recharges.
+function Hud.cooldown(id: string, seconds: number)
+	for _, s in slots do
+		if s.id == id then
+			s.shade.Size = scale(1, 1)
+			Motion.tween(s.shade, seconds, { Size = scale(1, 0) }, Enum.EasingStyle.Linear)
+			Motion.impulse(s.art, "Rotation", 90, 7, 0.4)
+		end
+	end
+end
+
+local function paintSlots()
+	local owned: { [string]: number } = {
+		Axe = 1,
+		Bow = if combat.hasBow then 1 else 0,
+		Trap = combat.traps or 0,
+		Medkit = combat.medkits or 0,
+	}
+	for i, s in slots do
+		local def = SLOTS[i]
+		local n = owned[s.id]
+		local recipe = (Config.Recipes :: any)[def.craft]
+		local can = (combat.wood or 0) >= (recipe.wood or 0) and (combat.scrap or 0) >= (recipe.scrap or 0)
+		local done = (s.id == "Axe" and combat.sharpAxe) or (s.id == "Bow" and combat.hasBow)
+		local canMake = can and not done
+		local mesh = Ui.Prop[if s.id == "Axe" and combat.sharpAxe then "SharpAxe" else s.id].mesh
+		local state = `{mesh}{n > 0}`
+		if state ~= s.state and Cast.templates[mesh] then
+			local old = s.view
+			if old then
+				old:Destroy()
+			end
+			local has = n > 0
+			s.view = prop(s.art, mesh, {
+				yaw = if s.id == "Trap" then 20 elseif s.id == "Medkit" then 25 else 60,
+				pitch = if s.id == "Medkit" or s.id == "Trap" then 42 else 10,
+				roll = if s.id == "Axe" then -38 elseif s.id == "Bow" then -20 else 0,
+				zoom = if s.id == "Bow" then 1.35 else 1.2,
+				tint = if has then nil else Color3.fromRGB(96, 66, 52),
+			})
+			if s.view and not has then
+				(s.view :: ViewportFrame).ImageTransparency = 0.35
+			end
+			s.tile.BackgroundColor3 = if has then P.Cream else Color3.fromRGB(186, 154, 120)
+			if has and s.state ~= "" then
+				Motion.pop(s.root, 0.5)
+				Sfx.play("ding")
+			end
+			s.state = state
+		end
+		s.count.Text = if (s.id == "Trap" or s.id == "Medkit") and n > 0 then "x" .. tostring(n) else ""
+		s.cost.Visible = not done and n == 0
+		s.useKey.Visible = n > 0 and Ui.input() ~= "touch"
+		for _, g in s.cost:GetChildren() do
+			local pic = g:FindFirstChild("Pic")
+			if pic and not pic:FindFirstChildOfClass("ViewportFrame") then
+				prop(pic, pic:GetAttribute("Mesh") :: string, { yaw = 30, pitch = 25, zoom = 1.1 })
+			end
+			local t = g:FindFirstChildOfClass("TextLabel")
+			if t then
+				t.TextColor3 = if (combat[g.Name] or 0) >= (recipe[g.Name] or 0) then P.Mustard else P.Cream
+			end
+		end
+		if canMake ~= s.make.Visible then
+			s.make.Visible = canMake
+			if canMake then
+				Motion.enter(s.make, 0.4, 5, 0.4)
+				Sfx.play("ready")
 			end
 		end
 	end
 end
 
-function Hud.setRole(matchFlag: boolean, directorFlag: boolean)
-	inMatch = matchFlag
-	isDirector = directorFlag
-	refreshMode()
-end
-
-function Hud.updateProfile(p: { [string]: any })
-	isStudio = p.studio == true
-	coinsLabel.Text = `{p.coins} Coins • {p.tokens} Dir`
-	local pct = math.floor((p.unlockProgress or 0) * 100)
-	unlockLabel.Text = `L{p.level} ({pct}%) → {p.nextUnlockLabel}`
-	unlockFill.Size = UDim2.fromScale(math.clamp(p.unlockProgress or 0, 0, 1), 1)
-	refreshMode()
-end
-
-function Hud.updateMatch(m: { [string]: any })
-	lastMatch = m
-	primeBadge.Visible = m.primeTime == true
-	if m.phase == "intermission" then
-		phaseLabel.Text = `NEXT SHOW • {Ui.formatTime(m.timeLeft)}`
-		infoLabel.Text = `Green Room • {m.arena}`
-	elseif m.phase == "live" then
-		local grav = if m.lowGravity then " • LOW GRAV" else ""
-		phaseLabel.Text = `ON AIR • {m.alive} LEFT • {Ui.formatTime(m.matchSeconds)}`
-		infoLabel.Text = `{m.arena} • Zone {m.zoneRadius}m • Dir: {m.directorName}{grav}`
-	else
-		phaseLabel.Text = `WRAP • {m.timeLeft}s`
-		infoLabel.Text = "Tallying scores..."
+-- ------------------------------------------------------------ audience paddles
+local vote: any = { cards = {} }
+local VOTE_KEYS = { "Z", "X", "C" }
+local VOTE_COLOR = { P.Tomato, P.Mustard, P.Teal }
+local function buildVote()
+	local root: Frame = new("Frame", gui, {
+		Name = "Vote",
+		AnchorPoint = V2(1, 1),
+		Position = UDim2.new(1, -24, 1, 0),
+		Size = off(410, 236),
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	local fit = Instance.new("UIScale")
+	fit.Parent = root
+	vote.root, vote.fit = root, fit
+	vote.head = Ui.lettering(
+		root,
+		"AUDIENCE VOTE",
+		28,
+		{ size = off(410, 34), pos = off(0, 0) },
+		{ P.ChocolateDark, P.Tomato },
+		3
+	)
+	for i = 1, 3 do
+		local b: TextButton = new("TextButton", root, {
+			Name = "Paddle" .. i,
+			Position = off((i - 1) * 136 + 4, 64),
+			Size = off(126, 190),
+			Rotation = (i - 2) * 5,
+		})
+		local wood: Frame = new("Frame", b, {
+			AnchorPoint = V2(0.5, 0),
+			Position = off(63, 100),
+			Size = off(26, 120),
+			BackgroundColor3 = P.Walnut,
+			Stroke = { P.ChocolateDark, 3 },
+			Corner = 6,
+			Name = "Handle",
+		})
+		Ui.wash(wood, 1, 0.7)
+		local disc: Frame = new("Frame", b, {
+			Size = off(126, 126),
+			BackgroundColor3 = VOTE_COLOR[i],
+			Corner = 63,
+			Stroke = { P.Cream, 5 },
+			ZIndex = 2,
+			Name = "Disc",
+		})
+		Ui.wash(disc, 1, 0.84)
+		new("Frame", disc, {
+			Position = off(9, 9),
+			Size = off(108, 108),
+			BackgroundTransparency = 1,
+			Corner = 54,
+			Stroke = { P.Cream, 2, 0.5 },
+		})
+		local dark = i == 2
+		local ink = if dark then P.ChocolateDark else P.Cream
+		local icon = Icons.make(disc, "flame", 44, ink)
+		icon.AnchorPoint = V2(0.5, 0)
+		icon.Position = off(63, 14)
+		icon.ZIndex = 3
+		local name = label(
+			disc,
+			"",
+			17,
+			ink,
+			{ font = Ui.Display, pos = off(10, 58), size = off(106, 34), wrap = true, line = 0.86, z = 3 }
+		)
+		local n = label(disc, "0", 25, ink, { font = Ui.Wide, pos = off(10, 91), size = off(106, 26), z = 3 })
+		Ui.key(b, VOTE_KEYS[i], nil, 26, { Position = off(50, 136), ZIndex = 5 })
+		Motion.button(b, { hover = 1.05 })
+		vote.cards[i] = { root = b, disc = disc, icon = icon, name = name, n = n, id = "" }
+		b.Activated:Connect(function()
+			Hud.cast(i)
+		end)
 	end
-	refreshMode()
 end
-
-function Hud.updateCombat(h: { [string]: any })
-	lastHud = h
-	local frac = math.clamp((h.hp or 0) / math.max(h.maxHp or 100, 1), 0, 1)
-	hpFill.Size = UDim2.fromScale(frac, 1)
-	hpFill.BackgroundColor3 = if frac > 0.5
-		then Ui.Palette.mint
-		elseif frac > 0.25 then Ui.Palette.gold
-		else Ui.Palette.danger
-	local tags = {}
-	if h.giant then
-		table.insert(tags, "GIANT")
-	end
-	if h.rooted then
-		table.insert(tags, "TRAPPED")
-	end
-	local suffix = if #tags > 0 then ` [{table.concat(tags, ", ")}]` else ""
-	hpText.Text = `{h.hp}/{h.maxHp} HP • {h.kills} KO{suffix}`
-	matLabel.Text = `Wood {h.wood}  Scrap {h.scrap}  Med {h.medkits}  Trap {h.traps}`
-	for _, item in CRAFT_ORDER do
-		local b = craftButtons[item.id]
-		local r = (Config.Recipes :: any)[item.id]
-		local owned = (item.id == "Bow" and h.hasBow) or (item.id == "SharpAxe" and h.sharpAxe)
-		local can = not owned and (h.wood or 0) >= r.wood and (h.scrap or 0) >= r.scrap
-		if b then
-			b.BackgroundColor3 = if owned
-				then Color3.fromRGB(40, 88, 66)
-				elseif can then Ui.Palette.pink
-				else Ui.Palette.card
-			b.Text = if owned then `{item.id}\nOWNED` else item.label
+function Hud.cast(i: number)
+	local c = vote.cards[i]
+	if vote.root and vote.root.Visible and c and c.id ~= "" and vote.mine == nil then
+		vote.mine = i
+		send("vote", { id = c.id })
+		Sfx.play("vote")
+		for j, o in vote.cards do
+			Motion.spring(o.root, { Position = off((j - 1) * 136 + 4, if j == i then 40 else 84) }, 5, 0.5)
 		end
 	end
-	refreshMode()
 end
 
-function Hud.showResults(r: { [string]: any })
-	local pay = r.payout or { coins = 0, xp = 0, tokens = 0, mult = 1 }
-	if r.role == "director" then
-		resultsTitle.Text = `DIRECTED • {r.eventsFired} EVENTS`
-	else
-		resultsTitle.Text = `FINISHED #{r.placement} • {r.kills} KO`
+-- ------------------------------------------------------------ hub: one button into the menus
+local guide: Ui.Button
+local guideFit: UIScale
+local badge: Frame
+local function buildGuide()
+	local host: Frame = new("Frame", gui, {
+		Name = "Guide",
+		AnchorPoint = V2(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -20),
+		Size = off(236, 66),
+		BackgroundTransparency = 1,
+	})
+	guideFit = Instance.new("UIScale")
+	guideFit.Parent = host
+	guide = Ui.button(host, {
+		name = "GuideButton",
+		text = "TV GUIDE",
+		icon = "computer-monitor",
+		color = P.Teal,
+		size = scale(1, 1),
+		px = 25,
+		radius = 20,
+		key = "G",
+		pad = "xbox-view",
+		sound = "clunk",
+		on = function()
+			openMenu(nil)
+		end,
+	})
+	badge = new("Frame", host, {
+		Name = "New",
+		AnchorPoint = V2(0.5, 0.5),
+		Position = UDim2.new(1, -8, 0, 4),
+		Size = off(30, 30),
+		BackgroundColor3 = P.Tomato,
+		Corner = 15,
+		Stroke = { P.Cream, 3 },
+		ZIndex = 6,
+		Visible = false,
+	})
+	Icons.make(badge, "gift-box", 18, P.Cream).Size = scale(1, 1)
+end
+
+-- ------------------------------------------------------------ updates
+local function place()
+	local compact = Screen.compact()
+	local k = Screen.scale()
+	bug.fit.Scale = if compact then 0.62 else k
+	bug.root.Position = UDim2.new(0.5, if compact then 40 else 0, 0, if compact then 8 else 14)
+	plate.fit.Scale = if compact then 0.66 else k
+	plate.root.Position = if compact then UDim2.new(0.5, -250, 1, -10) else UDim2.new(0, 20, 1, -20)
+	shelfFit.Scale = if compact then 0.78 else k
+	shelf.Position = if compact then UDim2.new(0.5, 90, 1, -10) else UDim2.new(0.5, 0, 1, -20)
+	guideFit.Scale = if compact then 0.85 else k;
+	(guideFit.Parent :: any).Position = if compact then UDim2.new(0.5, 90, 1, -10) else UDim2.new(0.5, 0, 1, -20)
+	vote.fit.Scale = if compact then 0.62 else k
+	vote.root.Position = UDim2.new(1, if compact then -100 else -24, 1, 0)
+end
+
+local function refresh()
+	local live = match.phase == "live"
+	local fight = fighting()
+	local clear = next(hidden) == nil
+	gui.Enabled = clear
+	bug.right.Visible = live
+	bug.place.Visible = not live
+	bug.tag.Text = if live then "LIVE" elseif match.phase == "results" then "WRAP" else "NEXT"
+	local c = if live then P.Tomato else P.Teal
+	bug.cap.BackgroundColor3 = c
+	bug.cap.Square.BackgroundColor3 = c
+	bug.place.Text = string.upper(match.arena or "")
+	plate.hp.root.Visible = fight
+	plate.mats.Visible = fight
+	plate.purse.Visible = not fight
+	plate.xp.root.Visible = not fight
+	plate.root.Visible = not role.director
+	shelf.Visible = fight;
+	(guide.root.Parent :: any).Visible = not fight and not role.director
+	if not fight then
+		local p = profile
+		plate.side.Text = if p then `LV {p.level}` else ""
 	end
-	local multText = if r.primeTime then `PRIME TIME 2X  •  ` else ""
-	resultsMult.Text = `{multText}+{pay.coins} Coins  •  +{pay.xp} XP  •  +{pay.tokens} Dir`
-	local lines = {}
-	if r.podium then
-		for i, entry in r.podium do
-			table.insert(lines, `#{i}  {entry.name}  ({entry.kills} KO)`)
+	if fight then
+		paintSlots()
+	end
+end
+
+function Hud.hide(why: string, on: boolean)
+	hidden[why] = if on then true else nil
+	if gui then
+		refresh()
+	end
+end
+
+function Hud.clear(): boolean
+	return next(hidden) == nil
+end
+
+function Hud.setRole(inMatch: boolean, isDirector: boolean)
+	role.inMatch, role.director = inMatch, isDirector
+	refresh()
+end
+
+function Hud.updateMatch(d: any)
+	local before = match.phase
+	match = d
+	local t = if d.phase == "live" then d.matchSeconds or 0 else d.timeLeft or 0
+	bug.time.Text = Ui.clock(if d.phase == "live" then t else math.ceil(t))
+	if d.phase ~= "live" and t <= 3.2 and t > 0.1 then
+		local s = math.ceil(t)
+		if bug.lastBeep ~= s then
+			bug.lastBeep = s
+			Motion.pop(bug.time, 0.5)
+			Sfx.play("count")
+		end
+	else
+		bug.lastBeep = nil
+	end
+	local alive = tostring(d.alive or 0)
+	if bug.alive.Text ~= alive then
+		bug.alive.Text = alive
+		Motion.pop(bug.alive, 0.5)
+	end
+	if before ~= d.phase then
+		if d.phase == "live" then
+			Hud.viewers = 1200 + math.random(0, 400)
+		end
+		if Hud.onPhase then
+			Hud.onPhase(d.phase)
+		end
+		refresh()
+	end
+	-- ballot
+	local ballot = d.ballot
+	local show = ballot ~= nil and d.phase == "live" and not fighting() and not role.director
+	if show ~= vote.root.Visible then
+		vote.root.Visible = show
+		if show then
+			vote.mine = nil
+			Sfx.play("whoosh")
+			for i, c in vote.cards do
+				c.root.Position = off((i - 1) * 136 + 4, 260)
+				task.delay(i * 0.08, function()
+					Motion.spring(c.root, { Position = off((i - 1) * 136 + 4, 64) }, 3.4, 0.5)
+				end)
+			end
 		end
 	end
-	resultsBody.Text = table.concat(lines, "\n")
-	resultsFrame.Visible = true
-	task.delay(9, function()
-		if resultsFrame then
-			resultsFrame.Visible = false
+	if show then
+		vote.head.set(`AUDIENCE VOTE  {math.ceil(ballot.timeLeft or 0)}`)
+		for i, c in vote.cards do
+			local id = ballot.options[i]
+			c.root.Visible = id ~= nil
+			if id and c.id ~= id then
+				c.id = id
+				Icons.set(c.icon, Show.EVENT_ICON[id] or "circle-star")
+				local ev = (Config.Director.Events :: any)[id]
+				c.name.Text = string.upper(if ev then ev.name else id):gsub(" ZONE", "")
+			end
+			local count = ballot.counts and (ballot.counts[i] or ballot.counts[id]) or 0
+			if c.n.Text ~= tostring(count) then
+				c.n.Text = tostring(count)
+				Motion.pop(c.n, 0.4)
+			end
+		end
+	end
+end
+
+function Hud.updateCombat(d: any)
+	local old = combat
+	combat = d
+	local max = d.maxHp or 100
+	plate.hp.set((d.hp or 0) / max)
+	if (d.hp or 0) < (old.hp or 0) - 0.5 then
+		Motion.impulse(plate.root, "Rotation", 26, 8, 0.35)
+		Motion.pop(plate.side, 0.4)
+	end
+	if fighting() then
+		plate.side.Text = tostring(math.ceil(d.hp or 0))
+	end
+	for _, k in { "wood", "scrap" } do
+		local c = plate[k]
+		local n = d[k] or 0
+		if n ~= c.last then
+			c.n.Text = tostring(n)
+			if n > c.last then
+				Motion.pop(c.root, 0.5)
+			end
+			c.last = n
+		end
+		if not c.view then
+			c.view = prop(c.art, c.mesh, { yaw = 35, pitch = 28, zoom = 1.1 })
+		end
+	end
+	if (d.kills or 0) ~= plate.lastKos then
+		plate.lastKos = d.kills or 0
+		plate.koN.Text = tostring(plate.lastKos)
+		Motion.pop(plate.kos, 0.6)
+	end
+	if d.hasBow and not old.hasBow and Hud.onBow then
+		Hud.onBow()
+	end
+	paintSlots()
+end
+
+function Hud.updateProfile(p: any)
+	local old = profile
+	profile = p
+	if old and old.coins ~= p.coins then
+		Motion.count(plate.coins, old.coins, p.coins, 0.6, Ui.commas)
+		Motion.pop(plate.coins.Parent, 0.4)
+	else
+		plate.coins.Text = Ui.commas(p.coins)
+	end
+	plate.tokens.Text = tostring(p.tokens)
+	plate.xp.set(p.unlockProgress or 0)
+	plate.note.Text = if p.nextUnlockLabel then `NEXT  {string.upper(p.nextUnlockLabel)}` else "TOP OF THE BILL"
+	badge.Visible = (p.freeCrates or 0) + (p.encoreCrates or 0) > 0
+	refresh()
+end
+
+function Hud.combat(): any
+	return combat
+end
+function Hud.match(): any
+	return match
+end
+
+function Hud.init(sendFn: Send, open: (string?) -> ())
+	send, openMenu = sendFn, open
+	gui = Screen.layer("Hud", 10)
+	buildBug()
+	buildPlate()
+	buildShelf()
+	buildVote()
+	buildGuide()
+	plate.name.Text = string.upper(player.DisplayName)
+	Screen.onLayout(place)
+	refresh()
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonSelect then
+			if not fighting() then
+				openMenu(nil)
+			end
+		end
+		for i, k in { Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C } do
+			if input.KeyCode == k then
+				Hud.cast(i)
+			end
+		end
+	end)
+	local tick = 0
+	RunService.Heartbeat:Connect(function(dt)
+		local now = os.clock()
+		local live = match.phase == "live"
+		local pulse = 0.5 + 0.5 * math.sin(now * (if live then 5 else 2))
+		bug.halo.Transparency = 0.25 + pulse * 0.7
+		bug.halo.Thickness = 3 + pulse * 5
+		tick += dt
+		if tick < 0.12 then
+			return
+		end
+		tick = 0
+		if live then
+			Hud.viewers += math.random(0, 5) + math.floor((10 - (match.alive or 10)) * 1.2)
+		end
+		if math.abs(shownViews - Hud.viewers) > 0.5 then
+			shownViews += (Hud.viewers - shownViews) * 0.3
+			bug.views.Text = Ui.commas(math.ceil(shownViews))
+		end
+		local ch = player.Character
+		local look = ch and Cast.lookOf(ch)
+		if look and plate.number.Text ~= tostring(look.number) then
+			plate.number.Text = tostring(look.number)
 		end
 	end)
 end

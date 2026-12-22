@@ -263,6 +263,13 @@ local function sendInventory(c: Contestant)
 	})
 end
 
+local PROP_NAME = {
+	Bow = "Plunger launcher",
+	SharpAxe = "Golden mallet",
+	Trap = "Banana peel",
+	Medkit = "TV dinner",
+} :: { [string]: string }
+
 local function announceMatch(text: string, color: string?)
 	Net.broadcast("announce", { text = text, color = color or "info" })
 end
@@ -304,28 +311,35 @@ local function openChest(c: Contestant, ch: Chest)
 	ch.respawnAt = nowSec() + Config.Match.ChestRespawnSeconds
 	ch.part:SetAttribute("Open", true)
 	local got = {}
+	local wood0, scrap0, med0 = c.wood, c.scrap, c.medkits
 	if rng:NextNumber() < Config.Loot.Wood.chance then
 		local n = rng:NextInteger(Config.Loot.Wood.min, Config.Loot.Wood.max)
 		c.wood += n
-		table.insert(got, `+{n} Wood`)
+		table.insert(got, `+{n} Planks`)
 	end
 	if rng:NextNumber() < Config.Loot.Scrap.chance then
 		local n = rng:NextInteger(Config.Loot.Scrap.min, Config.Loot.Scrap.max)
 		c.scrap += n
-		table.insert(got, `+{n} Scrap`)
+		table.insert(got, `+{n} Tape`)
 	end
 	if rng:NextNumber() < Config.Loot.Medkit.chance then
 		c.medkits += 1
-		table.insert(got, "+1 Medkit")
+		table.insert(got, "+1 TV Dinner")
 	end
 	c.chests += 1
 	if c.player then
 		Meta.weeklyAdd(c.player, "Chests", 1)
-		local msg = if #got > 0 then table.concat(got, "  ") else "+1 Wood"
+		local msg = if #got > 0 then table.concat(got, "  ") else "+1 Planks"
 		if #got == 0 then
 			c.wood += 1
 		end
-		Net.send(c.player, "lootPop", { text = msg, pos = ch.pos + Vector3.new(0, 3, 0) })
+		Net.send(c.player, "lootPop", {
+			text = msg,
+			pos = ch.pos + Vector3.new(0, 3, 0),
+			wood = c.wood - wood0,
+			scrap = c.scrap - scrap0,
+			dinner = c.medkits - med0,
+		})
 		sendInventory(c)
 	end
 end
@@ -378,16 +392,16 @@ local function eliminate(victim: Contestant, killer: Contestant?, cause: string)
 		killer.kills += 1
 		if killer.player and not killer.firstElimAwarded and killer.rookie then
 			killer.firstElimAwarded = true
-			Meta.toast(killer.player, `FIRST ELIMINATION! +{Config.Rewards.FirstEliminationBonus} bonus coins`, "gold")
+			Meta.toast(killer.player, `First knockout! +{Config.Rewards.FirstEliminationBonus} coins`, "gold")
 		end
 		sendInventory(killer)
 	end
 	local who = if killer then killer.name else cause
-	announceMatch(`{victim.name} was eliminated by {who}!`, "elim")
+	announceMatch(`{victim.name} was bonked off air by {who}`, "elim")
 	if victim.player then
 		victim.player:SetAttribute("Eliminated", true)
 		victim.player:SetAttribute("InMatch", false)
-		Meta.toast(victim.player, "You're in the Audience! Vote on the next event.", "info")
+		Meta.toast(victim.player, "You're in the audience now. Vote for the next disaster!", "info")
 		sendInventory(victim)
 		task.defer(function()
 			if victim.player and victim.player.Parent == Players then
@@ -556,7 +570,13 @@ local function craftRecipe(c: Contestant, recipeId: string): boolean
 	end
 	if c.wood < r.wood or c.scrap < r.scrap then
 		if c.player then
-			Meta.toast(c.player, `Need {r.wood} Wood, {r.scrap} Scrap`, "bad")
+			Meta.toast(
+				c.player,
+				`Needs {if r.wood > 0 then r.wood .. " planks" else ""}{if r.wood > 0 and r.scrap > 0
+					then " and "
+					else ""}{if r.scrap > 0 then r.scrap .. " tape" else ""}`,
+				"bad"
+			)
 		end
 		return false
 	end
@@ -574,7 +594,7 @@ local function craftRecipe(c: Contestant, recipeId: string): boolean
 		c.traps += 1
 	end
 	if c.player then
-		Meta.toast(c.player, `Crafted {recipeId}!`, "good")
+		Meta.toast(c.player, `{PROP_NAME[recipeId] or recipeId} ready!`, "good")
 		sendInventory(c)
 	end
 	return true
@@ -591,7 +611,7 @@ local function useMedkit(c: Contestant): boolean
 		hum.Health = c.hp
 	end
 	if c.player then
-		Meta.toast(c.player, `Healed +{Config.Combat.Medkit.heal} HP`, "good")
+		Meta.toast(c.player, `Delicious. +{Config.Combat.Medkit.heal} health`, "good")
 		sendInventory(c)
 	end
 	return true
@@ -662,7 +682,7 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 		local ok, why = Director.canFire(DIRECTOR_CFG, directorState, eventId, t)
 		if not ok then
 			if directorPlayer then
-				Meta.toast(directorPlayer, `Cannot fire: {why}`, "bad")
+				Meta.toast(directorPlayer, `Not yet: {why}`, "bad")
 			end
 			return false
 		end
@@ -1384,10 +1404,10 @@ function Match.step(dt: number)
 					c.hp = math.min(c.maxHp, c.hp + 25)
 					Rig.gear(c.model, true, true)
 					if c.player then
-						Meta.toast(c.player, "SUPPLY DROP! Bow + Sharp Axe + Medkit!", "gold")
+						Meta.toast(c.player, "Jackpot! Launcher, golden mallet and a dinner", "gold")
 						sendInventory(c)
 					end
-					announceMatch(`{c.name} claimed the Supply Drop!`, "gold")
+					announceMatch(`{c.name} grabbed the parachute prize!`, "gold")
 					clearSupply()
 					break
 				end
@@ -1477,7 +1497,7 @@ function Match.step(dt: number)
 		-- Audience vote ballots
 		if not ballot and t >= nextBallotAt and #alive >= 2 then
 			ballot = Votes.open(Config.Director.EventOrder, Config.Votes.Options, t, Config.Votes.Duration, simRng)
-			announceMatch("AUDIENCE VOTE! Eliminated players pick the next free event!", "prime")
+			announceMatch("The audience is voting on the next disaster", "prime")
 		elseif ballot and t >= ballot.closesAt then
 			local winner = Votes.winner(ballot, simRng)
 			ballot = nil

@@ -1,131 +1,223 @@
 --!strict
--- Combat controls: mobile-first thumb buttons (>= 56 px) plus mouse/keyboard/gamepad bindings.
--- Sends camera look direction so soft lock-on works smoothly on phones and PC.
+-- Fighting controls. Mouse, keys, pad and thumbs all send the same intents; the server decides.
 local ContextActionService = game:GetService("ContextActionService")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Hud = require(script.Parent.Hud)
+local Icons = require(script.Parent.Kit.Icons)
+local Motion = require(script.Parent.Kit.Motion)
+local P = require(script.Parent.Palette)
+local Screen = require(script.Parent.Kit.Screen)
+local Sfx = require(script.Parent.Kit.Sfx)
 local Ui = require(script.Parent.Ui)
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
 local Controls = {}
+Controls.onSwing = nil :: (() -> ())?
 
 local sendFn: (action: string, payload: any?) -> () = function(_action: string, _payload: any?) end
-local pad: Frame
 local active = false
+local thumbs: Frame
+local dot: Frame
+local bowPad: TextButton
+local ready = { Axe = 0, Bow = 0 }
+local held = false
 
 local function aimDir(): Vector3
 	local cam = Workspace.CurrentCamera
-	if not cam then
-		return Vector3.new(0, 0, -1)
-	end
-	return cam.CFrame.LookVector
+	return if cam then cam.CFrame.LookVector else Vector3.new(0, 0, -1)
 end
 
-local function doAttack()
-	if active then
-		sendFn("attack", { dir = aimDir() })
+local function attack()
+	if not active or os.clock() < ready.Axe then
+		return
+	end
+	local c = Hud.combat()
+	local cd = if c.sharpAxe then Config.Combat.SharpAxe.cooldown else Config.Combat.Axe.cooldown
+	ready.Axe = os.clock() + cd
+	sendFn("attack", { dir = aimDir() })
+	Hud.cooldown("Axe", cd)
+	Sfx.play("swing")
+	if Controls.onSwing then
+		Controls.onSwing()
 	end
 end
-
-local function doBow()
-	if active then
-		sendFn("bow", { dir = aimDir() })
+local function shoot()
+	if not active or os.clock() < ready.Bow then
+		return
 	end
+	if not Hud.combat().hasBow then
+		Sfx.play("deny")
+		return
+	end
+	ready.Bow = os.clock() + Config.Combat.Bow.cooldown
+	sendFn("bow", { dir = aimDir() })
+	Hud.cooldown("Bow", Config.Combat.Bow.cooldown)
+	Motion.kickFov(-2)
+	Motion.shake(0.12)
+	Motion.pop(dot, 0.8)
 end
-
-local function doMedkit()
+local function dinner()
 	if active then
 		sendFn("medkit", {})
 	end
 end
-
-local function doTrap()
+local function peel()
 	if active then
 		sendFn("trap", {})
 	end
 end
 
+local function thumb(name: string, mesh: string, size: number, pos: UDim2, color: Color3, on: () -> ()): TextButton
+	local b: TextButton = Ui.new(
+		"TextButton",
+		thumbs,
+		{ Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromOffset(size, size) }
+	)
+	local lip: Frame = Ui.new("Frame", b, {
+		Position = UDim2.fromOffset(0, 5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = P.dark(color, 0.5),
+		Corner = size / 2,
+		Stroke = { P.ChocolateDark, 3 },
+	})
+	lip.Name = "Lip"
+	local face: Frame = Ui.new("Frame", b, {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = color,
+		Corner = size / 2,
+		ZIndex = 2,
+		Stroke = { P.Cream, 3 },
+	})
+	Ui.wash(face, 1, 0.84)
+	local art: Frame = Ui.new("Frame", b, {
+		Size = UDim2.fromScale(0.86, 0.86),
+		Position = UDim2.fromScale(0.07, 0.05),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+	})
+	art.Name = "Art"
+	art:SetAttribute("Mesh", mesh)
+	Motion.button(b, { down = 0.9 })
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			on()
+		end
+	end)
+	return b
+end
+
+local function visible()
+	local touch = Ui.input() == "touch"
+	thumbs.Visible = active and touch
+	local bow = Hud.combat().hasBow == true
+	bowPad.Visible = bow
+	dot.Visible = active and bow
+	for _, b in thumbs:GetChildren() do
+		local art = b:FindFirstChild("Art")
+		if art and not art:FindFirstChildOfClass("ViewportFrame") then
+			Hud.prop(art, art:GetAttribute("Mesh") :: string, { yaw = 60, pitch = 10, roll = -35, zoom = 1.25 })
+		end
+	end
+end
+
+local CRAFT = {
+	[Enum.KeyCode.One] = "SharpAxe",
+	[Enum.KeyCode.Two] = "Bow",
+	[Enum.KeyCode.Three] = "Trap",
+	[Enum.KeyCode.Four] = "Medkit",
+} :: { [Enum.KeyCode]: string }
+
 function Controls.init(send: (action: string, payload: any?) -> ())
 	sendFn = send
-	local root = Ui.gui()
-	pad = Ui.frame(root, UDim2.fromOffset(174, 174), UDim2.new(1, -188, 1, -196), Ui.Palette.bg, 1)
-	pad.Visible = false
+	local gui = Screen.layer("Thumbs", 12)
+	thumbs = Ui.new("Frame", gui, {
+		Name = "Thumbs",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(1, 1),
+		Size = UDim2.fromOffset(300, 220),
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	-- left of the built-in jump button, inside the thumb's arc
+	thumb("MalletButton", "Mallet", 92, UDim2.new(1, -148, 1, -66), P.Tomato, attack)
+	bowPad = thumb("PlungerButton", "Launcher", 72, UDim2.new(1, -78, 1, -158), P.Teal, shoot)
+	dot = Ui.new("Frame", gui, {
+		Name = "Aim",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(9, 9),
+		BackgroundColor3 = P.Cream,
+		Corner = 5,
+		Stroke = { P.ChocolateDark, 2 },
+		Visible = false,
+	})
+	Icons.make(dot, "circle", 1, P.Cream).Visible = false
 
-	-- Thumb cluster (>= 56 px buttons)
-	local atk = Ui.button(pad, "AXE", UDim2.fromOffset(82, 82), UDim2.fromOffset(88, 86), Ui.Palette.pink, doAttack, 18)
-	Ui.corner(atk, 999)
-	Ui.stroke(atk, Color3.new(1, 1, 1), 2, 0.35)
+	Hud.use = function(id: string)
+		if id == "Axe" then
+			attack()
+		elseif id == "Bow" then
+			shoot()
+		elseif id == "Trap" then
+			peel()
+		elseif id == "Medkit" then
+			dinner()
+		end
+	end
+	Hud.onBow = visible
 
-	local bow = Ui.button(pad, "BOW", UDim2.fromOffset(66, 66), UDim2.fromOffset(10, 96), Ui.Palette.gold, doBow, 15)
-	bow.TextColor3 = Color3.fromRGB(22, 16, 36)
-	Ui.corner(bow, 999)
-	Ui.stroke(bow, Color3.new(1, 1, 1), 1.5, 0.4)
-
-	local med =
-		Ui.button(pad, "MED", UDim2.fromOffset(60, 60), UDim2.fromOffset(100, 14), Ui.Palette.mint, doMedkit, 13)
-	med.TextColor3 = Color3.fromRGB(22, 16, 36)
-	Ui.corner(med, 999)
-
-	local trp =
-		Ui.button(pad, "TRAP", UDim2.fromOffset(60, 60), UDim2.fromOffset(22, 22), Ui.Palette.orange, doTrap, 13)
-	Ui.corner(trp, 999)
-
-	-- Keyboard & mouse bindings
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not active then
 			return
 		end
+		local key = input.KeyCode
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			doAttack()
-		elseif input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.Q then
-			doBow()
-		elseif input.KeyCode == Enum.KeyCode.F then
-			doMedkit()
-		elseif input.KeyCode == Enum.KeyCode.T then
-			doTrap()
-		elseif input.KeyCode == Enum.KeyCode.One then
-			sendFn("craft", { id = "Bow" })
-		elseif input.KeyCode == Enum.KeyCode.Two then
-			sendFn("craft", { id = "SharpAxe" })
-		elseif input.KeyCode == Enum.KeyCode.Three then
-			sendFn("craft", { id = "Trap" })
-		elseif input.KeyCode == Enum.KeyCode.Four then
-			sendFn("craft", { id = "Medkit" })
+			held = true
+			attack()
+		elseif input.UserInputType == Enum.UserInputType.MouseButton2 or key == Enum.KeyCode.Q then
+			shoot()
+		elseif key == Enum.KeyCode.F then
+			dinner()
+		elseif key == Enum.KeyCode.T then
+			peel()
+		elseif CRAFT[key] then
+			sendFn("craft", { id = CRAFT[key] })
 		end
 	end)
-
-	-- Gamepad bindings
-	ContextActionService:BindAction("CC_Attack", function(_, state)
-		if state == Enum.UserInputState.Begin then
-			doAttack()
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			held = false
 		end
-		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.ButtonR2)
-	ContextActionService:BindAction("CC_Bow", function(_, state)
-		if state == Enum.UserInputState.Begin then
-			doBow()
+	end)
+	RunService.Heartbeat:Connect(function()
+		if held and active then
+			attack() -- holding keeps swinging
 		end
-		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.ButtonL2)
-	ContextActionService:BindAction("CC_Med", function(_, state)
-		if state == Enum.UserInputState.Begin then
-			doMedkit()
-		end
-		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.ButtonX)
-	ContextActionService:BindAction("CC_Trap", function(_, state)
-		if state == Enum.UserInputState.Begin then
-			doTrap()
-		end
-		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.ButtonY)
+	end)
+	local function bind(name: string, key: Enum.KeyCode, fn: () -> ())
+		ContextActionService:BindAction(name, function(_, state)
+			if state == Enum.UserInputState.Begin then
+				fn()
+			end
+			return Enum.ContextActionResult.Pass
+		end, false, key)
+	end
+	bind("CC_Attack", Enum.KeyCode.ButtonR2, attack)
+	bind("CC_Bow", Enum.KeyCode.ButtonL2, shoot)
+	bind("CC_Med", Enum.KeyCode.ButtonX, dinner)
+	bind("CC_Trap", Enum.KeyCode.ButtonY, peel)
+	Ui.InputChanged:Connect(visible)
 end
 
 function Controls.setActive(on: boolean)
 	active = on
-	if pad then
-		pad.Visible = on
-	end
+	held = false
+	visible()
 end
 
 return Controls

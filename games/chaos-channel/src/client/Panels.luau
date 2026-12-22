@@ -1,490 +1,500 @@
 --!strict
--- Green Room hub modal panels: Wardrobe, Prop Cart, Costume Workshop, Swap Meet (Fennel + player),
--- Weekly Call Sheet, Gift Shop (Studio stubs), and Director's Chair (Queue + Perks + Themes).
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- The TV Guide: one walnut television holds every menu. Each channel is a screen in Screens/.
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
+local Hud = require(script.Parent.Hud)
+local Icons = require(script.Parent.Kit.Icons)
+local Motion = require(script.Parent.Kit.Motion)
+local P = require(script.Parent.Palette)
+local Screen = require(script.Parent.Kit.Screen)
+local Sfx = require(script.Parent.Kit.Sfx)
 local Ui = require(script.Parent.Ui)
 
-local Panels = {}
+local Screens = script.Parent.Screens
+local Kit = require(Screens.Kit)
 
-local sendFn: (action: string, payload: any?) -> () = function(_action: string, _payload: any?) end
-local modal: Frame
-local titleLabel: TextLabel
-local subLabel: TextLabel
-local scroll: ScrollingFrame
+local Panels = {}
+local new, label = Ui.new, Ui.label
+local off, scale, V2 = UDim2.fromOffset, UDim2.fromScale, Vector2.new
+
+local CHANNELS: { Kit.Channel } = {
+	require(Screens.Tonight),
+	require(Screens.Wardrobe),
+	require(Screens.Cart),
+	require(Screens.Workshop),
+	require(Screens.Director),
+	require(Screens.Weekly),
+	require(Screens.Shop),
+	require(Screens.Trade),
+}
+local byId: { [string]: Kit.Channel } = {}
+for _, c in CHANNELS do
+	byId[c.id] = c
+end
+
+local sendFn: (string, any?) -> () = function(_: string, _: any?) end
+local gui: ScreenGui
+local dim: TextButton
+local tv: Frame
+local fit: UIScale
+local glass: Frame -- the lit picture
+local host: Frame
+local title: Ui.Lettering
+local sub: TextLabel
+local coins: TextLabel
+local tokens: TextLabel
+local snow: Frame
+local dial: Frame
+local presets: { [string]: { root: TextButton, cap: Frame, text: TextLabel, icon: TextLabel, color: Color3 } } = {}
 local openId: string? = nil
 local profile: { [string]: any }? = nil
-local tradeState: { [string]: any }? = nil
-local selectedTradeUids: { number } = {}
+local gotAt = 0
+local sig = ""
+local shownId: string? = nil
+local ticks: { () -> () } = {}
 
-local function clearContent()
-	for _, child in scroll:GetChildren() do
-		if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
-			child:Destroy()
+local ctx: Kit.Context = {
+	send = function(a: string, p: any?)
+		sendFn(a, p)
+	end,
+	now = function(): number
+		return (if profile then profile.now else 0) + (os.clock() - gotAt)
+	end,
+	tick = function(fn: () -> ())
+		table.insert(ticks, fn)
+		fn()
+	end,
+	go = function(id: string?)
+		if id then
+			Panels.open(id)
+		else
+			Panels.close()
 		end
-	end
-end
+	end,
+	redraw = function()
+		sig = ""
+		Panels.render()
+	end,
+	trade = nil,
+}
 
-local function sectionRow(text: string, height: number?): Frame
-	local f = Ui.frame(scroll, UDim2.new(1, -12, 0, height or 62), nil, Ui.Palette.card, 0.05)
-	Ui.corner(f, 12)
-	Ui.stroke(f, Ui.Palette.border, 1.2, 0.35)
-	Ui.label(f, text, UDim2.new(1, -160, 1, -8), UDim2.fromOffset(12, 4), 13, Ui.Palette.text, Enum.Font.GothamBold)
-	return f
-end
-
-local function renderWardrobe(p: { [string]: any })
-	titleLabel.Text = "WARDROBE & CRATES"
-	subLabel.Text = `Pity timer: {p.pity}/{Config.PityRolls} until guaranteed mutation • Coins: {p.coins}`
-	local crateRow = Ui.frame(scroll, UDim2.new(1, -12, 0, 66), nil, Ui.Palette.bg, 1)
-	Ui.list(crateRow, Enum.FillDirection.Horizontal, 8)
-	local b1 = Ui.button(
-		crateRow,
-		`Wardrobe\n{Config.Crates.Wardrobe.price}c`,
-		UDim2.fromOffset(132, 58),
-		nil,
-		Ui.Palette.gold,
-		function()
-			sendFn("openCrate", { kind = "Wardrobe" })
-		end,
-		13
-	)
-	b1.TextColor3 = Color3.fromRGB(22, 16, 36)
-	Ui.button(
-		crateRow,
-		`Free ({p.freeCrates})`,
-		UDim2.fromOffset(120, 58),
-		nil,
-		if (p.freeCrates or 0) > 0 then Ui.Palette.mint else Ui.Palette.card,
-		function()
-			sendFn("openCrate", { kind = "Free" })
-		end,
-		13
-	).TextColor3 = if (
-			p.freeCrates or 0
-		) > 0
-		then Color3.fromRGB(22, 16, 36)
-		else Ui.Palette.muted
-	Ui.button(
-		crateRow,
-		`Encore ({p.encoreCrates})`,
-		UDim2.fromOffset(126, 58),
-		nil,
-		if (p.encoreCrates or 0) > 0 then Ui.Palette.pink else Ui.Palette.card,
-		function()
-			sendFn("openCrate", { kind = "Encore" })
-		end,
-		13
-	)
-
-	-- Emotes quick row
-	local emoteRow = Ui.frame(scroll, UDim2.new(1, -12, 0, 60), nil, Ui.Palette.bg, 1)
-	Ui.list(emoteRow, Enum.FillDirection.Horizontal, 6)
-	for _, eid in p.emotes or {} do
-		local def = (Config.Emotes :: any)[eid]
-		if def then
-			Ui.button(emoteRow, `{def.icon} {def.name}`, UDim2.fromOffset(126, 56), nil, Ui.Palette.card, function()
-				sendFn("emote", { id = eid })
-			end, 11)
-		end
+local function buildCabinet()
+	tv = new("Frame", gui, {
+		Name = "TV",
+		AnchorPoint = V2(0.5, 0.5),
+		Position = scale(0.5, 0.52),
+		Size = off(1180, 700),
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	fit = Instance.new("UIScale")
+	fit.Parent = tv
+	-- rabbit ears and legs sit behind the cabinet
+	for _, s in { -1, 1 } do
+		local ear: Frame = new("Frame", tv, {
+			AnchorPoint = V2(0.5, 1),
+			Position = UDim2.new(0.5, s * 74, 0, 24),
+			Size = off(7, 150),
+			Rotation = s * 34,
+			BackgroundColor3 = P.CreamDark,
+			Corner = 4,
+			Stroke = { P.ChocolateDark, 2 },
+			ZIndex = 0,
+			Name = "Ear",
+		})
+		new("Frame", ear, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = scale(0.5, 0),
+			Size = off(20, 20),
+			BackgroundColor3 = P.Tomato,
+			Corner = 10,
+			Stroke = { P.ChocolateDark, 3 },
+		})
+		new("Frame", tv, {
+			AnchorPoint = V2(0.5, 0),
+			Position = UDim2.new(0.5, s * 430, 1, -14),
+			Size = off(24, 90),
+			Rotation = -s * 12,
+			BackgroundColor3 = P.dark(P.Walnut, 0.6),
+			Corner = 6,
+			Stroke = { P.ChocolateDark, 3 },
+			ZIndex = 0,
+			Name = "Leg",
+		})
 	end
-
-	for _, it in p.inventory or {} do
-		local eq = p.equipped == it.uid
-		local row = sectionRow(`{it.label}\n{it.rarity} • Value {it.value}`, 62)
-		local rcol = (Ui.RarityColor :: any)[it.rarity] or Ui.Palette.border
-		Ui.stroke(row, rcol, 1.5, 0.25)
-		local btn = Ui.button(
-			row,
-			if eq then "EQUIPPED" else "EQUIP",
-			UDim2.fromOffset(124, 52),
-			UDim2.new(1, -134, 0, 5),
-			if eq then Ui.Palette.mint else Ui.Palette.pink,
-			function()
-				sendFn("equip", { uid = it.uid })
-			end,
-			13
-		)
-		if eq then
-			btn.TextColor3 = Color3.fromRGB(22, 16, 36)
-		end
-	end
-end
-
-local function renderCart(p: { [string]: any })
-	local m = p.merchant
-	titleLabel.Text = "PROP CART MERCHANT"
-	subLabel.Text = `Rotates in {Ui.formatTime((m.endsAt or p.now) - p.now)} • Coins: {p.coins}`
-	for i, s in m.stock or {} do
-		local idx = i
-		local row = sectionRow(`{s.label}\n{s.rarity} • {s.price} coins`, 66)
-		local btn = Ui.button(
-			row,
-			if s.bought then "SOLD" else `BUY {s.price}c`,
-			UDim2.fromOffset(132, 54),
-			UDim2.new(1, -140, 0, 6),
-			if s.bought then Ui.Palette.card else Ui.Palette.gold,
-			function()
-				if not s.bought then
-					sendFn("buyCart", { slot = idx, epoch = m.epoch })
-				end
-			end,
-			13
-		)
-		if not s.bought then
-			btn.TextColor3 = Color3.fromRGB(22, 16, 36)
-		end
-	end
-end
-
-local function renderWorkshop(p: { [string]: any })
-	local jobs = p.workshop or {}
-	titleLabel.Text = "COSTUME WORKSHOP"
-	subLabel.Text = `Benches used: {#jobs}/{p.workshopSlots} • Come back when stitches finish!`
-	local startRow = Ui.frame(scroll, UDim2.new(1, -12, 0, 66), nil, Ui.Palette.bg, 1)
-	Ui.list(startRow, Enum.FillDirection.Horizontal, 8)
-	for _, jid in { "Quick", "Overnight" } do
-		local def = (Config.Workshop.Jobs :: any)[jid]
-		Ui.button(
-			startRow,
-			`{def.name}\n{Ui.formatTime(def.seconds)} • {def.cost}c`,
-			UDim2.fromOffset(195, 58),
-			nil,
-			Ui.Palette.cyan,
-			function()
-				sendFn("workshopStart", { job = jid })
-			end,
-			12
-		).TextColor3 =
-			Color3.fromRGB(20, 14, 34)
-	end
-	if #jobs == 0 then
-		sectionRow("No active stitches. Start a Quick or Overnight job above!", 58)
-	end
-	for _, j in jobs do
-		local left = math.max(0, (j.readyAt or 0) - p.now)
-		local ready = left <= 0
-		local row =
-			sectionRow(`{j.name}\n{if ready then "READY TO COLLECT!" else "Ready in " .. Ui.formatTime(left)}`, 64)
-		Ui.button(
-			row,
-			if ready then "COLLECT" else Ui.formatTime(left),
-			UDim2.fromOffset(132, 54),
-			UDim2.new(1, -140, 0, 5),
-			if ready then Ui.Palette.mint else Ui.Palette.card,
-			function()
-				sendFn("workshopCollect", {})
-			end,
-			13
-		).TextColor3 = if ready
-			then Color3.fromRGB(20, 14, 34)
-			else Ui.Palette.muted
-	end
-end
-
-local function renderTrade(p: { [string]: any })
-	titleLabel.Text = "SWAP MEET"
-	if tradeState and tradeState.open then
-		subLabel.Text = `Trading with {tradeState.partner} • Select outfits to offer`
-		local confirmRow = Ui.frame(scroll, UDim2.new(1, -12, 0, 62), nil, Ui.Palette.bg, 1)
-		Ui.list(confirmRow, Enum.FillDirection.Horizontal, 8)
-		Ui.button(confirmRow, "CONFIRM", UDim2.fromOffset(140, 56), nil, Ui.Palette.mint, function()
-			sendFn("tradeConfirm", { version = tradeState and tradeState.version or 0 })
-		end, 13).TextColor3 =
-			Color3.fromRGB(20, 14, 34)
-		Ui.button(confirmRow, "CANCEL", UDim2.fromOffset(120, 56), nil, Ui.Palette.danger, function()
-			sendFn("tradeCancel", {})
-		end, 13)
-		for _, it in p.inventory or {} do
-			local uid = it.uid
-			local picked = table.find(selectedTradeUids, uid) ~= nil
-			local row = sectionRow(`{it.label} (Val {it.value})`, 56)
-			Ui.button(
-				row,
-				if picked then "OFFERED" else "OFFER",
-				UDim2.fromOffset(118, 48),
-				UDim2.new(1, -126, 0, 4),
-				if picked then Ui.Palette.gold else Ui.Palette.card,
-				function()
-					local i = table.find(selectedTradeUids, uid)
-					if i then
-						table.remove(selectedTradeUids, i)
-					else
-						table.insert(selectedTradeUids, uid)
-					end
-					sendFn("tradeOffer", { uids = selectedTradeUids })
-					Panels.render()
-				end,
-				12
-			).TextColor3 = if picked
-				then Color3.fromRGB(20, 14, 34)
-				else Ui.Palette.text
-		end
-		return
-	end
-	subLabel.Text = "Fennel (bot trader) is always online. Select your outfits below, then pick a swap!"
-	for i, s in (p.fennel and p.fennel.stock) or {} do
-		local slot = i
-		local need = math.ceil((s.value or 10) * 0.9)
-		local row = sectionRow(`Fennel: {s.label}\n{s.rarity} • Needs {need} trade value`, 64)
-		Ui.button(
-			row,
-			if s.bought then "TRADED" else "SWAP",
-			UDim2.fromOffset(120, 54),
-			UDim2.new(1, -128, 0, 5),
-			if s.bought then Ui.Palette.card else Ui.Palette.mint,
-			function()
-				if not s.bought then
-					sendFn("fennelTrade", { slot = slot, uids = selectedTradeUids })
-					selectedTradeUids = {}
-				end
-			end,
-			13
-		).TextColor3 = if s.bought
-			then Ui.Palette.muted
-			else Color3.fromRGB(20, 14, 34)
-	end
-	-- Offer picker for Fennel
-	for _, it in p.inventory or {} do
-		local uid = it.uid
-		local picked = table.find(selectedTradeUids, uid) ~= nil
-		local row = sectionRow(`Your: {it.label} (Val {it.value})`, 52)
-		Ui.button(
-			row,
-			if picked then "PICKED" else "PICK",
-			UDim2.fromOffset(108, 44),
-			UDim2.new(1, -116, 0, 4),
-			if picked then Ui.Palette.gold else Ui.Palette.card,
-			function()
-				local i = table.find(selectedTradeUids, uid)
-				if i then
-					table.remove(selectedTradeUids, i)
-				else
-					table.insert(selectedTradeUids, uid)
-				end
-				Panels.render()
-			end,
-			12
-		).TextColor3 = if picked
-			then Color3.fromRGB(20, 14, 34)
-			else Ui.Palette.text
-	end
-	for _, pl in Players:GetPlayers() do
-		if pl ~= Players.LocalPlayer then
-			local row = sectionRow(`Player: {pl.DisplayName}`, 56)
-			Ui.button(row, "INVITE", UDim2.fromOffset(118, 48), UDim2.new(1, -126, 0, 4), Ui.Palette.cyan, function()
-				sendFn("tradeInvite", { userId = pl.UserId })
-			end, 12).TextColor3 =
-				Color3.fromRGB(20, 14, 34)
-		end
-	end
-end
-
-local function renderWeekly(p: { [string]: any })
-	local w = p.weekly
-	titleLabel.Text = "WEEKLY CALL SHEET"
-	subLabel.Text = `Featured Mutation: {w.featured} • Resets in {Ui.formatTime((w.endsAt or p.now) - p.now)}`
-	for _, ch in w.challenges or {} do
-		local done = (ch.progress or 0) >= (ch.goal or 1)
-		local row = sectionRow(`{ch.label}\n{ch.progress} / {ch.goal}`, 64)
-		Ui.button(
-			row,
-			if ch.claimed then "CLAIMED" elseif done then "CLAIM" else "ACTIVE",
-			UDim2.fromOffset(124, 54),
-			UDim2.new(1, -132, 0, 5),
-			if ch.claimed then Ui.Palette.card elseif done then Ui.Palette.gold else Ui.Palette.card,
-			function()
-				if done and not ch.claimed then
-					sendFn("weeklyClaim", { id = ch.id })
-				end
-			end,
-			13
-		).TextColor3 = if done
-				and not ch.claimed
-			then Color3.fromRGB(20, 14, 34)
-			else Ui.Palette.muted
-	end
-	local fRow = sectionRow(`WEEKLY FINALE\nGuaranteed {w.featured} mutated outfit!`, 68)
-	Ui.button(
-		fRow,
-		if w.bonusClaimed then "CLAIMED" else "CLAIM",
-		UDim2.fromOffset(124, 56),
-		UDim2.new(1, -132, 0, 6),
-		if w.bonusClaimed then Ui.Palette.card else Ui.Palette.pink,
-		function()
-			if not w.bonusClaimed then
-				sendFn("weeklyClaim", { id = "Bonus" })
-			end
-		end,
-		13
-	)
-end
-
-local function renderShop(p: { [string]: any })
-	titleLabel.Text = "GIFT SHOP (COSMETICS ONLY)"
-	subLabel.Text = if p.studio then "Studio mode: purchases are simulated for free." else "Opens at launch."
-	for _, e in Config.Shop do
-		local owned = p.purchases and p.purchases[e.id] == true
-		local row = sectionRow(`{e.label}\nCosmetic • R$ {e.robux}`, 62)
-		Ui.button(
-			row,
-			if owned then "OWNED" else `R$ {e.robux}`,
-			UDim2.fromOffset(124, 52),
-			UDim2.new(1, -132, 0, 5),
-			if owned then Ui.Palette.card else Color3.fromRGB(165, 100, 255),
-			function()
-				if not owned then
-					sendFn("shopBuy", { id = e.id })
-				end
-			end,
-			13
-		)
-	end
-end
-
-local function renderDirector(p: { [string]: any })
-	titleLabel.Text = "DIRECTOR'S CHAIR"
-	local qText = if p.directorQueue then `Queued (#{p.directorQueue})` else "Not queued"
-	subLabel.Text = `Tokens: {p.tokens} (cost {Config.Director.TokenCost}) • Day {p.accountDay} • {qText}`
-	local qRow =
-		sectionRow("Take control of the next episode as Show Director!\nSpend Chaos Energy on 5 arena-wide events.", 68)
-	local queued = p.directorQueue ~= nil
-	Ui.button(
-		qRow,
-		if queued then "LEAVE QUEUE" else "JOIN QUEUE",
-		UDim2.fromOffset(136, 56),
-		UDim2.new(1, -144, 0, 6),
-		if queued then Ui.Palette.card else Ui.Palette.danger,
-		function()
-			sendFn("directorQueue", { leave = queued })
-		end,
-		12
-	)
-	for _, pk in p.perks or {} do
-		local row = sectionRow(`{pk.name} (Day {pk.unlockDay})\n{pk.desc}`, 62)
-		local btn = Ui.button(
-			row,
-			if not pk.unlocked then `DAY {pk.unlockDay}` elseif pk.equipped then "ON" else "EQUIP",
-			UDim2.fromOffset(118, 52),
-			UDim2.new(1, -126, 0, 5),
-			if not pk.unlocked then Ui.Palette.card elseif pk.equipped then Ui.Palette.mint else Ui.Palette.pink,
-			function()
-				if pk.unlocked then
-					sendFn("perk", { id = pk.id })
-				end
-			end,
-			13
-		)
-		if pk.equipped then
-			btn.TextColor3 = Color3.fromRGB(20, 14, 34)
-		end
-	end
-	for _, tid in p.themes or {} do
-		local def = (Config.Themes :: any)[tid]
-		local eq = p.equippedTheme == tid
-		local row = sectionRow(`Stage Theme: {if def then def.name else tid}`, 56)
-		Ui.button(
-			row,
-			if eq then "ACTIVE" else "USE",
-			UDim2.fromOffset(110, 48),
-			UDim2.new(1, -118, 0, 4),
-			if eq then Ui.Palette.gold else Ui.Palette.card,
-			function()
-				sendFn("theme", { id = tid })
-			end,
-			12
-		).TextColor3 = if eq
-			then Color3.fromRGB(20, 14, 34)
-			else Ui.Palette.text
-	end
-end
-
-function Panels.init(send: (action: string, payload: any?) -> ())
-	sendFn = send
-	local root = Ui.gui()
-	modal = Ui.frame(root, UDim2.fromOffset(500, 440), UDim2.new(0.5, -250, 0.5, -220), Ui.Palette.panel, 0.03)
-	Ui.corner(modal, 18)
-	Ui.stroke(modal, Ui.Palette.border, 2, 0.2)
-	modal.Visible = false
-
-	titleLabel = Ui.label(
-		modal,
-		"PANEL",
-		UDim2.new(1, -86, 0, 32),
-		UDim2.fromOffset(16, 12),
+	local cab = Ui.panel(tv, "walnut", UDim2.new(1, 36, 1, 36), off(-18, -18))
+	cab.Name = "Cabinet"
+	cab.ZIndex = 1
+	-- picture tube
+	local bezel: Frame = new("Frame", tv, {
+		Position = off(28, 28),
+		Size = off(872, 644),
+		BackgroundColor3 = P.Ink,
+		Corner = 46,
+		ZIndex = 2,
+		Stroke = { P.CreamDark, 5 },
+		Name = "Bezel",
+	})
+	glass = new("Frame", bezel, {
+		Position = off(14, 14),
+		Size = UDim2.new(1, -28, 1, -28),
+		BackgroundColor3 = P.Teal,
+		Corner = 36,
+		ClipsDescendants = true,
+		Name = "Glass",
+	})
+	title =
+		Ui.lettering(glass, "TONIGHT", 50, { size = off(560, 60), pos = off(28, 16), align = "left", z = 4 }, nil, 3)
+	sub = label(
+		glass,
+		"",
 		20,
-		Ui.Palette.gold,
-		Enum.Font.FredokaOne
+		P.Cream,
+		{ font = Ui.Strong, pos = off(30, 76), size = off(560, 24), align = "left", z = 4 }
 	)
-	subLabel = Ui.label(modal, "", UDim2.new(1, -86, 0, 22), UDim2.fromOffset(16, 42), 12, Ui.Palette.muted)
-	Ui.button(modal, "X", UDim2.fromOffset(56, 56), UDim2.new(1, -66, 0, 8), Ui.Palette.card, function()
-		Panels.close()
-	end, 18)
+	local purse: Frame = new("Frame", glass, {
+		AnchorPoint = V2(1, 0),
+		Position = UDim2.new(1, -26, 0, 26),
+		Size = off(0, 46),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = P.ChocolateDark,
+		Corner = 23,
+		ZIndex = 4,
+		Name = "Purse",
+	})
+	new("UIListLayout", purse, {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+	new("UIPadding", purse, { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 18) })
+	Icons.make(purse, "circle-dollar-sign", 26, P.Mustard).LayoutOrder = 1
+	coins = label(purse, "0", 24, P.Cream, { font = Ui.Wide, auto = true })
+	coins.LayoutOrder = 2
+	Icons.make(purse, "frame-video-camera", 26, P.Orange).LayoutOrder = 3
+	tokens = label(purse, "0", 24, P.Cream, { font = Ui.Wide, auto = true })
+	tokens.LayoutOrder = 4
+	host = new("Frame", glass, {
+		Position = off(24, 112),
+		Size = UDim2.new(1, -48, 1, -132),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+		Name = "Host",
+	})
+	-- retune flash: colour bars then clean picture
+	snow = new(
+		"Frame",
+		glass,
+		{ Size = scale(1, 1), BackgroundTransparency = 1, ZIndex = 20, Visible = false, Name = "Snow" }
+	)
+	Ui.stripes(
+		snow,
+		{ P.Cream, P.Mustard, P.Teal, P.Orange, P.Tomato, P.Pink, P.ChocolateDark },
+		{ Size = scale(1, 1) },
+		true
+	)
+	local gloss: Frame = new(
+		"Frame",
+		glass,
+		{ Size = scale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 21, Name = "Gloss", Corner = 36 }
+	)
+	gloss.Active = false
+	new("UIGradient", gloss, {
+		Rotation = 62,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.84),
+			NumberSequenceKeypoint.new(0.18, 0.95),
+			NumberSequenceKeypoint.new(0.185, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	})
+	-- control column
+	local col: Frame = new(
+		"Frame",
+		tv,
+		{ Position = off(920, 28), Size = off(234, 644), BackgroundTransparency = 1, ZIndex = 2, Name = "Column" }
+	)
+	dial = new("Frame", col, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = off(66, 60),
+		Size = off(108, 108),
+		BackgroundColor3 = P.CreamDark,
+		Corner = 54,
+		Stroke = { P.ChocolateDark, 4 },
+		Name = "Dial",
+	})
+	Ui.wash(dial, 1, 0.78)
+	for i = 0, 11 do
+		local a = math.rad(i * 30)
+		new("Frame", dial, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = UDim2.new(0.5, math.sin(a) * 45, 0.5, -math.cos(a) * 45),
+			Size = off(3, 10),
+			Rotation = i * 30,
+			BackgroundColor3 = P.Chocolate,
+		})
+	end
+	new("Frame", dial, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = scale(0.5, 0.5),
+		Size = off(62, 62),
+		BackgroundColor3 = P.Chocolate,
+		Corner = 31,
+		Stroke = { P.ChocolateDark, 3 },
+	})
+	new("Frame", dial, {
+		AnchorPoint = V2(0.5, 1),
+		Position = scale(0.5, 0.5),
+		Size = off(10, 48),
+		BackgroundColor3 = P.Tomato,
+		Corner = 5,
+		Stroke = { P.ChocolateDark, 2 },
+		ZIndex = 3,
+	})
+	Ui.button(col, {
+		name = "CloseTV",
+		icon = "x-small",
+		color = P.Tomato,
+		px = 30,
+		size = off(84, 72),
+		pos = off(146, 22),
+		radius = 20,
+		sound = "clunk",
+		on = function()
+			Panels.close()
+		end,
+	})
+	for i, c in CHANNELS do
+		local b: TextButton =
+			new("TextButton", col, { Name = "Ch_" .. c.id, Position = off(4, 128 + (i - 1) * 64), Size = off(226, 56) })
+		new("Frame", b, {
+			Position = off(0, 6),
+			Size = UDim2.new(1, 0, 1, -4),
+			BackgroundColor3 = P.Ink,
+			Corner = 13,
+			Name = "Slot",
+		})
+		local cap: Frame = new("Frame", b, {
+			Size = UDim2.new(1, 0, 1, -4),
+			BackgroundColor3 = P.CreamDark,
+			Corner = 13,
+			Stroke = { P.ChocolateDark, 3 },
+			ZIndex = 2,
+		})
+		Ui.wash(cap, 1, 0.88)
+		local icon = Icons.make(cap, c.icon, 27, P.Chocolate)
+		icon.Size = off(54, 52)
+		icon.ZIndex = 3
+		local text = label(
+			cap,
+			c.name,
+			21,
+			P.ChocolateDark,
+			{ font = Ui.Display, pos = off(56, 2), size = UDim2.new(1, -60, 1, 0), align = "left", z = 3 }
+		)
+		local dotted: Frame = new("Frame", cap, {
+			AnchorPoint = V2(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = off(14, 14),
+			BackgroundColor3 = P.Tomato,
+			Corner = 7,
+			Stroke = { P.Cream, 2 },
+			ZIndex = 4,
+			Visible = false,
+			Name = "New",
+		})
+		dotted.Name = "New"
+		Motion.button(b, {
+			down = 0.97,
+			hover = 1.02,
+			onHover = function()
+				Sfx.play("hover")
+			end,
+		})
+		b.Activated:Connect(function()
+			Panels.open(c.id)
+		end)
+		presets[c.id] = { root = b, cap = cap, text = text, icon = icon, color = c.color }
+	end
+end
 
-	scroll = Instance.new("ScrollingFrame")
-	scroll.Size = UDim2.new(1, -24, 1, -82)
-	scroll.Position = UDim2.fromOffset(12, 70)
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 6
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.CanvasSize = UDim2.new()
-	scroll.Parent = modal
-	Ui.list(scroll, Enum.FillDirection.Vertical, 8)
-	Ui.pad(scroll, 4, 4, 8, 4)
+local function light()
+	for i, c in CHANNELS do
+		local b = presets[c.id]
+		local on = c.id == openId
+		local dark = c.color == P.Mustard
+		b.cap.BackgroundColor3 = if on then c.color else P.CreamDark
+		b.text.TextColor3 = if on and not dark then P.Cream else P.ChocolateDark
+		b.icon.TextColor3 = if on and not dark then P.Cream else P.Chocolate
+		Motion.spring(b.cap, { Position = off(0, if on then 6 else 0) }, 9, 0.7)
+		if on then
+			Motion.spring(dial, { Rotation = -120 + (i - 1) * 30 }, 3.4, 0.45)
+		end
+		local dotted = b.cap:FindFirstChild("New") :: Frame?
+		if dotted and profile then
+			dotted.Visible = c.news ~= nil and c.news(profile, ctx)
+		end
+	end
 end
 
 function Panels.render()
 	local p = profile
-	if not openId or not p then
+	local id = openId
+	if not id or not p then
 		return
 	end
-	clearContent()
-	if openId == "wardrobe" then
-		renderWardrobe(p)
-	elseif openId == "cart" then
-		renderCart(p)
-	elseif openId == "workshop" then
-		renderWorkshop(p)
-	elseif openId == "trade" then
-		renderTrade(p)
-	elseif openId == "weekly" then
-		renderWeekly(p)
-	elseif openId == "shop" then
-		renderShop(p)
-	elseif openId == "director" then
-		renderDirector(p)
+	local c = byId[id]
+	local s = id .. "|" .. c.sign(p, ctx)
+	if s == sig then
+		return
 	end
+	sig = s
+	coins.Text = Ui.commas(p.coins)
+	tokens.Text = tostring(p.tokens)
+	light()
+	-- keep the scroll position when the same channel redraws
+	local at = V2(0, 0)
+	local oldScroll = host:FindFirstChild("Scroll", true)
+	if oldScroll and oldScroll:IsA("ScrollingFrame") and shownId == id then
+		at = oldScroll.CanvasPosition
+	end
+	host:ClearAllChildren()
+	table.clear(ticks)
+	glass.BackgroundColor3 = c.color
+	title.set(string.upper(c.title))
+	sub.Text = c.line
+	c.draw(host, p, ctx)
+	local fresh = host:FindFirstChild("Scroll", true)
+	if fresh and fresh:IsA("ScrollingFrame") then
+		fresh.CanvasPosition = at
+	end
+	shownId = id
 end
 
-function Panels.open(id: string)
-	openId = id
-	modal.Visible = true
+local function retune()
+	snow.Visible = true
+	snow.Size = scale(1, 1)
+	snow.Position = scale(0, 0)
+	Sfx.play("static")
+	task.delay(0.09, function()
+		snow.Position = scale(0, 0)
+		Motion.tween(snow, 0.14, { Size = scale(1, 0), Position = scale(0, 0.5) }, Enum.EasingStyle.Quad)
+		task.wait(0.15)
+		snow.Visible = false
+	end)
+end
+
+function Panels.open(id: string?)
+	local want = if id and byId[id] then id :: string else "tonight"
+	local was = openId
+	if was == want then
+		return
+	end
+	openId = want
 	sendFn("requestProfile", {})
 	Panels.render()
+	retune()
+	if was == nil then
+		Hud.hide("menu", true)
+		dim.Visible = true
+		Motion.tween(dim, 0.2, { BackgroundTransparency = 0.4 })
+		tv.Visible = true
+		tv.Position = scale(0.5, 1.5)
+		tv.Rotation = -4
+		Motion.spring(tv, { Position = scale(0.5, 0.52), Rotation = 0 }, 3.4, 0.72)
+		Sfx.play("whoosh")
+	end
 end
 
 function Panels.close()
+	if openId == nil then
+		return
+	end
+	if openId == "trade" and ctx.trade and ctx.trade.open then
+		sendFn("tradeCancel", {})
+	end
 	openId = nil
-	modal.Visible = false
+	sig = ""
+	Hud.hide("menu", false)
+	Motion.tween(dim, 0.18, { BackgroundTransparency = 1 })
+	Motion.spring(tv, { Position = scale(0.5, 1.6), Rotation = 3 }, 3, 1, function()
+		if openId == nil then
+			tv.Visible = false
+			dim.Visible = false
+			host:ClearAllChildren()
+			table.clear(ticks)
+		end
+	end)
+	Sfx.play("whoosh", { pitch = 0.85 })
+end
+
+function Panels.isOpen(): boolean
+	return openId ~= nil
 end
 
 function Panels.updateProfile(p: { [string]: any })
 	profile = p
-	if modal.Visible then
-		Panels.render()
-	end
+	gotAt = os.clock()
+	Panels.render()
 end
 
 function Panels.updateTrade(t: { [string]: any })
-	tradeState = t
-	if t.open then
-		openId = "trade"
-		modal.Visible = true
+	ctx.trade = t
+	if t.open and openId ~= "trade" then
+		Panels.open("trade")
 	end
-	Panels.render()
+	ctx.redraw()
+end
+
+function Panels.init(send: (action: string, payload: any?) -> ())
+	sendFn = send
+	gui = Screen.layer("Guide", 30, true)
+	dim = new(
+		"TextButton",
+		gui,
+		{ Name = "Dim", Size = scale(1, 1), BackgroundColor3 = P.Ink, BackgroundTransparency = 1, Visible = false }
+	)
+	dim.Activated:Connect(function()
+		Panels.close()
+	end)
+	buildCabinet()
+	Screen.onLayout(function()
+		local v = Screen.viewport()
+		fit.Scale =
+			math.min(Screen.scale() * 0.98, (v.X - 30) / 1216, (v.Y - (if Screen.compact() then 14 else 120)) / 722)
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or openId == nil then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.ButtonB or input.KeyCode == Enum.KeyCode.Backspace then
+			Panels.close()
+		end
+		local step = if input.KeyCode == Enum.KeyCode.ButtonR1
+			then 1
+			elseif input.KeyCode == Enum.KeyCode.ButtonL1 then -1
+			else 0
+		if step ~= 0 then
+			for i, c in CHANNELS do
+				if c.id == openId then
+					Panels.open(CHANNELS[(i - 1 + step) % #CHANNELS + 1].id)
+					break
+				end
+			end
+		end
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc > 0.25 and openId then
+			acc = 0
+			for _, fn in ticks do
+				fn()
+			end
+		end
+	end)
 end
 
 return Panels

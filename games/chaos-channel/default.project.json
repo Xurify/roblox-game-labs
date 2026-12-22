@@ -3,23 +3,35 @@
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Shared": { "$path": "src/shared" },
+			"Shared": {
+				"$path": "src/shared"
+			},
 			"Remotes": {
 				"$className": "Folder",
-				"Intent": { "$className": "RemoteEvent" },
-				"Sync": { "$className": "RemoteEvent" }
+				"Intent": {
+					"$className": "RemoteEvent"
+				},
+				"Sync": {
+					"$className": "RemoteEvent"
+				}
 			}
 		},
 		"ServerScriptService": {
-			"Server": { "$path": "src/server" }
+			"Server": {
+				"$path": "src/server"
+			}
 		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
-				"Client": { "$path": "src/client" }
+				"Client": {
+					"$path": "src/client"
+				}
 			}
 		},
 		"TextChatService": {
-			"$properties": { "ChatVersion": "TextChatService" }
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			}
 		},
 		"Workspace": {
 			"$properties": {
@@ -30,6 +42,11 @@
 			"$properties": {
 				"Technology": "Future",
 				"ClockTime": 17.4
+			}
+		},
+		"ReplicatedFirst": {
+			"First": {
+				"$path": "src/first"
 			}
 		}
 	}

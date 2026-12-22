@@ -1,167 +1,505 @@
 --!strict
--- Client-side polish and zero-network-cost FX:
---   • Glowing footprints behind every contestant model (7 s lifetime, outfit colour)
---   • Procedural limb swing on BlockRig bots
---   • Prismatic mutation hue cycling
---   • Hit-stop flash + micro camera kick + floating damage/loot numbers
---   • Toast stack and server-wide announcement banner
-local Debris = game:GetService("Debris")
-local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
+-- On-screen graphics that come and go: the announcer slab, disaster wipes, ticket stubs,
+-- starburst numbers, the live-event chip and the hurt edge.
+local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
+local Burst = require(script.Parent.Live.Burst)
+local Cast = require(script.Parent.Cast.Cast)
+local Icons = require(script.Parent.Kit.Icons)
+local Motion = require(script.Parent.Kit.Motion)
+local P = require(script.Parent.Palette)
+local Paint = require(script.Parent.Kit.Paint)
+local Screen = require(script.Parent.Kit.Screen)
+local Sfx = require(script.Parent.Kit.Sfx)
+local Show = require(script.Parent.Set.Show)
+local Sound = require(script.Parent.Sound)
+local Stage = require(script.Parent.Kit.Stage)
 local Ui = require(script.Parent.Ui)
 
 local Fx = {}
+local new, label = Ui.new, Ui.label
+local V2, off, scale = Vector2.new, UDim2.fromOffset, UDim2.fromScale
 
-local toastHost: Frame
-local bannerFrame: Frame
-local bannerLabel: TextLabel
-local hitFlash: Frame
-local fxFolder: Folder
-local kickPower = 0
+local gui: ScreenGui
+local root: Frame -- scaled to the design height
+local wide: Frame -- full width, unscaled
+local rootScale: UIScale
+local burst: Content? = nil
 
-function Fx.toast(text: string, colorKind: string?)
-	if not toastHost then
+local KIND = {
+	gold = { P.Mustard, "trophy" },
+	mutation = { P.Orange, "star" },
+	prime = { P.Mustard, "clock" },
+	unlock = { P.Teal, "gift-box" },
+	director = { P.Tomato, "megaphone" },
+	good = { P.Teal, "check-large" },
+	bad = { P.Tomato, "triangle-exclamation" },
+	elim = { P.Tomato, "party-cracker" },
+	cyan = { P.Teal, "two-arrows-left-right" },
+	info = { P.Orange, "microphone" },
+} :: { [string]: { any } }
+
+-- ------------------------------------------------------------ announcer slab
+local queue: { { text: string, kind: string } } = {}
+local talking = false
+local lastDisaster = 0
+local function speak()
+	if talking then
 		return
 	end
-	local col = if colorKind == "gold" or colorKind == "mutation"
-		then Ui.Palette.gold
-		elseif colorKind == "prime" or colorKind == "unlock" or colorKind == "director" then Ui.Palette.pink
-		elseif colorKind == "good" then Ui.Palette.mint
-		elseif colorKind == "bad" then Ui.Palette.danger
-		elseif colorKind == "elim" then Ui.Palette.orange
-		else Ui.Palette.cyan
-	local card = Ui.frame(toastHost, UDim2.new(1, 0, 0, 38), nil, Ui.Palette.bg, 0.1)
-	Ui.corner(card, 10)
-	Ui.stroke(card, col, 1.5, 0.15)
-	Ui.label(
-		card,
-		text,
-		UDim2.new(1, -18, 1, 0),
-		UDim2.fromOffset(9, 0),
-		13,
-		Ui.Palette.text,
-		Enum.Font.GothamBold,
-		Enum.TextXAlignment.Center
-	)
+	talking = true
+	while #queue > 0 do
+		local item = table.remove(queue, 1) :: any
+		local k = KIND[item.kind] or KIND.info
+		local slab: Frame = new("Frame", root, {
+			Name = "Slab",
+			AnchorPoint = V2(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 40),
+			Size = off(0, 44),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = P.Cream,
+			Corner = 10,
+			Stroke = { P.ChocolateDark, 3 },
+			ZIndex = 1,
+		})
+		new("UIListLayout", slab, {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 12),
+		})
+		new("UIPadding", slab, { PaddingRight = UDim.new(0, 20) })
+		local lead: Frame =
+			new("Frame", slab, { Size = UDim2.new(0, 50, 1, 0), BackgroundColor3 = k[1], Corner = 10, LayoutOrder = 1 })
+		local i = Icons.make(lead, k[2], 25, if k[1] == P.Mustard then P.ChocolateDark else P.Cream)
+		i.Size = scale(1, 1)
+		local t = label(slab, item.text, 22, P.ChocolateDark, { font = Ui.Strong, auto = true })
+		t.LayoutOrder = 2
+		Motion.spring(slab, { Position = UDim2.new(0.5, 0, 0, 88) }, 3.4, 0.62)
+		Sfx.play("slab")
+		task.wait(if #queue > 1 then 1.3 else 2.5)
+		Motion.tween(slab, 0.18, { Position = UDim2.new(0.5, 0, 0, 36) })
+		task.wait(0.2)
+		slab:Destroy()
+	end
+	talking = false
+end
+function Fx.announce(text: string, kind: string?)
+	local k = kind or "info"
+	task.spawn(function()
+		if k == "director" then
+			task.wait(0.15)
+			if os.clock() - lastDisaster < 1.5 then
+				return
+			end
+		end
+		if #queue >= 3 then
+			table.remove(queue, 1)
+		end
+		table.insert(queue, { text = text, kind = k })
+		speak()
+	end)
+end
+
+-- ------------------------------------------------------------ ticket stubs
+local stubs: { Frame } = {}
+local function stack()
+	for i, s in stubs do
+		Motion.spring(s, { Position = UDim2.new(0, 20, 1, -(164 + (#stubs - i) * 56)) }, 4, 0.7)
+	end
+end
+function Fx.toast(text: string, kind: string?)
+	local k = KIND[kind or "info"] or KIND.info
+	local t: Frame = new("Frame", root, {
+		Name = "Ticket",
+		AnchorPoint = V2(0, 1),
+		Position = UDim2.new(0, -500, 1, -164),
+		Size = off(0, 46),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = P.Cream,
+		Corner = 8,
+		Stroke = { P.ChocolateDark, 3 },
+	})
+	new("UIListLayout", t, {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 10),
+	})
+	new("UIPadding", t, { PaddingRight = UDim.new(0, 18) })
+	local stub: Frame =
+		new("Frame", t, { Size = UDim2.new(0, 44, 1, 0), BackgroundColor3 = k[1], Corner = 8, LayoutOrder = 1 })
+	Icons.make(stub, k[2], 23, if k[1] == P.Mustard then P.ChocolateDark else P.Cream).Size = scale(1, 1)
+	for i = 0, 3 do
+		new("Frame", stub, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = UDim2.new(1, 0, 0, 7 + i * 11),
+			Size = off(5, 5),
+			BackgroundColor3 = P.ChocolateDark,
+			Corner = 3,
+			ZIndex = 3,
+		})
+	end
+	label(t, text, 19, P.ChocolateDark, { font = Ui.Strong, auto = true }).LayoutOrder = 2
+	table.insert(stubs, t)
+	if #stubs > 3 then
+		local old = table.remove(stubs, 1) :: Frame
+		old:Destroy()
+	end
+	stack()
+	Sfx.play(if kind == "bad" then "deny" else "ticket")
 	task.delay(3.4, function()
-		if card.Parent then
-			TweenService:Create(card, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-			task.delay(0.4, function()
-				card:Destroy()
+		local at = table.find(stubs, t)
+		if at then
+			table.remove(stubs, at)
+			Motion.spring(t, { Position = UDim2.new(0, -560, 1, t.Position.Y.Offset) }, 3, 1, function()
+				t:Destroy()
 			end)
+			stack()
 		end
 	end)
 end
 
-function Fx.announce(text: string, colorKind: string?)
-	if not bannerFrame then
+-- ------------------------------------------------------------ rainbow wipe with a title on it
+local wiping = false
+local function wipe(title: string, sub: string, icon: string, hold: number)
+	if wiping then
 		return
 	end
-	local col = if colorKind == "mutation" or colorKind == "gold"
-		then Ui.Palette.gold
-		elseif colorKind == "prime" then Ui.Palette.pink
-		elseif colorKind == "elim" then Ui.Palette.orange
-		else Ui.Palette.cyan
-	bannerLabel.Text = text
-	bannerLabel.TextColor3 = col
-	bannerFrame.Visible = true
-	bannerFrame.Position = UDim2.new(0.5, -240, 0, 138)
-	local stamp = os.clock()
-	bannerFrame:SetAttribute("Stamp", stamp)
-	task.delay(4.2, function()
-		if bannerFrame and bannerFrame:GetAttribute("Stamp") == stamp then
-			bannerFrame.Visible = false
-		end
+	wiping = true
+	local k = Screen.scale() * (if Screen.compact() then 0.62 else 1)
+	local host: Frame = new("Frame", wide, {
+		Name = "Wipe",
+		AnchorPoint = V2(0, 0.5),
+		Position = scale(0, 0.27),
+		Size = UDim2.new(1, 0, 0, 132 * k),
+		BackgroundTransparency = 1,
+	})
+	local bands = { P.ChocolateDark, P.Tomato, P.Orange, P.Mustard, P.Teal, P.ChocolateDark }
+	local parts = {}
+	for i, c in bands do
+		local tall = if i == 1 or i == 6 then 0.06 else 0.22
+		local y = if i == 1 then 0 elseif i == 6 then 0.94 else 0.06 + (i - 2) * 0.22
+		local f: Frame =
+			new("Frame", host, { Position = scale(0, y), Size = UDim2.new(0, 0, tall, 1), BackgroundColor3 = c })
+		parts[i] = f
+		task.delay(i * 0.035, function()
+			Motion.tween(f, 0.26, { Size = UDim2.new(1, 0, tall, 1) }, Enum.EasingStyle.Quart)
+		end)
+	end
+	Sfx.play("whoosh")
+	task.wait(0.2)
+	local body: Frame = new("Frame", host, { Size = scale(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
+	local disc: Frame = new("Frame", body, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = scale(0.5, 0.5),
+		Size = off(150 * k, 150 * k),
+		BackgroundColor3 = P.Cream,
+		Corner = 75 * k,
+		Stroke = { P.ChocolateDark, 6 * k },
+		ZIndex = 6,
+	})
+	new("Frame", disc, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = scale(0.5, 0.5),
+		Size = scale(0.84, 0.84),
+		BackgroundTransparency = 1,
+		Corner = 63 * k,
+		Stroke = { P.Tomato, 5 * k },
+	})
+	Icons.make(disc, icon, 84 * k, P.TomatoDark).Size = scale(1, 1)
+	local word = Ui.lettering(body, title, 76 * k, {
+		size = off(900 * k, 90 * k),
+		pos = UDim2.new(0.5, -70 * k, 0.5, if sub ~= "" then -14 * k else 6 * k),
+		anchor = V2(0, 0.5),
+		align = "left",
+		z = 5,
+	}, { P.ChocolateDark }, 5 * k)
+	local bounds = word.layers[1].TextBounds.X
+	-- keep the disc and the word centred together
+	local total = bounds + 170 * k
+	disc.Position = UDim2.new(0.5, -total / 2 + 75 * k, 0.5, 0)
+	word.root.Position = UDim2.new(0.5, -total / 2 + 172 * k, 0.5, if sub ~= "" then -12 * k else 6 * k)
+	if sub ~= "" then
+		label(body, sub, 24 * k, P.Cream, {
+			font = Ui.Strong,
+			size = off(700 * k, 30 * k),
+			pos = UDim2.new(0.5, -total / 2 + 174 * k, 0.5, 26 * k),
+			align = "left",
+			z = 6,
+			ink = P.ChocolateDark,
+			inkWidth = 3 * k,
+		})
+	end
+	Motion.enter(disc, 0.2, 4, 0.42)
+	Motion.enter(word.root, 0.6, 4, 0.5)
+	Motion.impulse(disc, "Rotation", 240, 3, 0.4)
+	task.wait(hold)
+	body:Destroy()
+	for i, f in parts do
+		f.AnchorPoint = V2(1, 0)
+		f.Position = UDim2.fromScale(1, f.Position.Y.Scale)
+		task.delay(i * 0.03, function()
+			Motion.tween(
+				f,
+				0.22,
+				{ Size = UDim2.new(0, 0, f.Size.Y.Scale, 1) },
+				Enum.EasingStyle.Quart,
+				Enum.EasingDirection.In
+			)
+		end)
+	end
+	task.wait(0.45)
+	host:Destroy()
+	wiping = false
+end
+Fx.wipe = function(title: string, sub: string?, icon: string?, hold: number?)
+	task.spawn(wipe, title, sub or "", icon or "star", hold or 1.3)
+end
+
+-- ------------------------------------------------------------ live-event chip under the score bug
+local chip: any = nil
+function Fx.disaster(d: any)
+	lastDisaster = os.clock()
+	local icon = Show.EVENT_ICON[d.id] or "circle-star"
+	local by = if d.free then "The audience voted for it" else `Courtesy of {d.by}`
+	Fx.wipe(string.upper(d.name) .. "!", by, icon, 1.35)
+	Sfx.play("alarm")
+	Show.flash(icon, d.name)
+	Show.talk(2.4, "evil")
+	Motion.shake(0.25)
+	if chip then
+		chip:Destroy()
+		chip = nil
+	end
+	local life = d.duration or 0
+	if life > 3 then
+		local c: Frame = new("Frame", root, {
+			Name = "Chip",
+			AnchorPoint = V2(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 86),
+			Size = off(250, 34),
+			BackgroundColor3 = P.ChocolateDark,
+			Corner = 17,
+			Stroke = { P.Cream, 3 },
+			ClipsDescendants = false,
+			ZIndex = 0,
+		})
+		chip = c
+		local fill: Frame = new("Frame", c, { Size = scale(1, 1), BackgroundColor3 = P.TomatoDark, Corner = 17 })
+		local ic = Icons.make(c, icon, 22, P.Mustard)
+		ic.Position = off(10, 6)
+		ic.ZIndex = 3
+		label(
+			c,
+			string.upper(d.name),
+			18,
+			P.Cream,
+			{ font = Ui.Display, pos = off(38, 2), size = UDim2.new(1, -50, 1, 0), z = 3 }
+		)
+		Motion.tween(fill, life, { Size = scale(0, 1) }, Enum.EasingStyle.Linear)
+		task.delay(life, function()
+			if chip == c then
+				chip = nil
+			end
+			c:Destroy()
+		end)
+	end
+end
+
+-- ------------------------------------------------------------ in-world numbers
+local function board(pos: Vector3, w: number, h: number): (BillboardGui, Frame)
+	local a = Instance.new("Attachment")
+	a.WorldPosition = pos
+	a.Parent = Workspace.Terrain
+	local b = Instance.new("BillboardGui")
+	b.Adornee = a
+	b.AlwaysOnTop = true
+	b.LightInfluence = 0
+	b.Size = off(w, h)
+	b.MaxDistance = 160
+	b.Parent = gui
+	local f: Frame = new("Frame", b, { Size = scale(1, 1), BackgroundTransparency = 1 })
+	b.Destroying:Connect(function()
+		a:Destroy()
+	end)
+	return b, f
+end
+local function rise(b: BillboardGui, life: number)
+	Motion.tween(b, life, { StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0) }, Enum.EasingStyle.Quad)
+	task.delay(life, function()
+		b:Destroy()
 	end)
 end
 
-function Fx.popup(pos: Vector3, text: string, color: Color3)
-	local part = Instance.new("Part")
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.Transparency = 1
-	part.Size = Vector3.new(0.2, 0.2, 0.2)
-	part.CFrame = CFrame.new(pos)
-	part.Parent = fxFolder
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(140, 36)
-	bb.AlwaysOnTop = true
-	bb.Parent = part
-	local lbl = Instance.new("TextLabel")
-	lbl.BackgroundTransparency = 1
-	lbl.Size = UDim2.fromScale(1, 1)
-	lbl.Text = text
-	lbl.TextScaled = true
-	lbl.Font = Enum.Font.FredokaOne
-	lbl.TextColor3 = color
-	lbl.TextStrokeTransparency = 0.25
-	lbl.Parent = bb
-	TweenService:Create(part, TweenInfo.new(0.95, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		CFrame = CFrame.new(pos + Vector3.new(0, 4.5, 0)),
-	}):Play()
-	Debris:AddItem(part, 1.05)
+function Fx.popup(pos: Vector3, text: string, color: Color3?)
+	local k = Screen.scale()
+	local b, f = board(pos, 320 * k, 60 * k)
+	label(f, text, 28 * k, color or P.Mustard, { font = Ui.Wide, ink = P.ChocolateDark, inkWidth = 4 * k })
+	Motion.enter(f, 0.3, 4.5, 0.4)
+	rise(b, 1)
 end
 
-function Fx.hit(payload: { [string]: any })
-	local pos = payload.pos
-	local amt = payload.amount or 0
-	if typeof(pos) == "Vector3" then
-		local col = if payload.taken then Ui.Palette.danger else Ui.Palette.gold
-		Fx.popup(pos + Vector3.new(0, 3.2, 0), `-{amt}`, col)
+-- What came out of a prize trunk: little pictures, not words.
+function Fx.loot(d: any)
+	local k = Screen.scale()
+	local list: { { id: string, n: number } } = {}
+	for _, it in
+		{ { id = "Plank", n = d.wood or 0 }, { id = "Tape", n = d.scrap or 0 }, { id = "Dinner", n = d.dinner or 0 } }
+	do
+		if it.n > 0 then
+			table.insert(list, it)
+		end
 	end
-	if payload.confirm then
-		-- 60 ms hit-stop flash + micro camera kick
-		hitFlash.BackgroundColor3 = Color3.fromRGB(255, 240, 180)
-		hitFlash.BackgroundTransparency = 0.8
-		kickPower = 0.45
-		task.delay(0.06, function()
-			hitFlash.BackgroundTransparency = 1
+	if #list == 0 then
+		return
+	end
+	local b, f = board(d.pos + Vector3.new(0, 1, 0), #list * 104 * k, 74 * k)
+	for i, it in list do
+		local c: Frame = new("Frame", f, {
+			Position = off((i - 1) * 104 * k, 0),
+			Size = off(98 * k, 64 * k),
+			BackgroundColor3 = P.Cream,
+			Corner = 16 * k,
+			Stroke = { P.ChocolateDark, 3 * k },
+		})
+		local t: MeshPart? = Cast.templates[it.id]
+		if t then
+			Stage.show(c, t, { yaw = 35, pitch = 28, zoom = 1.1 }).Size = scale(0.62, 1)
+		end
+		label(
+			c,
+			`+{it.n}`,
+			26 * k,
+			P.TomatoDark,
+			{ font = Ui.Wide, pos = scale(0.52, 0), size = scale(0.44, 1), z = 3 }
+		)
+	end
+	Motion.enter(f, 0.3, 4, 0.42)
+	rise(b, 1.5)
+end
+
+local hurt: { Frame } = {}
+function Fx.hit(d: any)
+	if d.taken then
+		for _, f in hurt do
+			f.BackgroundTransparency = 0.25
+			Motion.tween(f, 0.6, { BackgroundTransparency = 1 })
+		end
+		Motion.shake(0.3)
+		Sfx.play("ouch")
+		return
+	end
+	if typeof(d.pos) ~= "Vector3" then
+		return
+	end
+	local k = Screen.scale()
+	local big = (d.amount or 0) >= 20
+	local size = (if big then 128 else 104) * k
+	local b, f = board(d.pos + Vector3.new(math.random() - 0.5, 1.2, math.random() - 0.5), size, size)
+	if burst then
+		local im: ImageLabel = new(
+			"ImageLabel",
+			f,
+			{ Size = scale(1, 1), Rotation = math.random(-20, 20), ImageColor3 = if big then P.Tomato else P.Mustard }
+		)
+		im.ImageContent = burst :: Content
+	end
+	label(
+		f,
+		tostring(math.floor(d.amount or 0)),
+		(if big then 42 else 34) * k,
+		if big then P.Cream else P.ChocolateDark,
+		{ font = Ui.Wide, z = 3, ink = if big then P.ChocolateDark else P.Cream, inkWidth = 2 * k }
+	)
+	Motion.enter(f, 0.2, 5, 0.36)
+	rise(b, 0.75)
+	Motion.shake(if big then 0.28 else 0.18)
+	Motion.kickFov(if big then -2.4 else -1.4)
+	Burst.stars(d.pos, if big then 6 else 4, 1)
+	Sfx.play("bonk", { at = d.pos })
+end
+
+local WORDS = { "CANCELLED!", "WRITTEN OUT!", "OFF AIR!", "BONKED!", "NO ENCORE!" }
+local wordAt = 0
+function Fx.knockout(n: number)
+	wordAt = wordAt % #WORDS + 1
+	local w = Ui.lettering(
+		root,
+		if n == 2 then "DOUBLE BILL!" elseif n == 3 then "HAT TRICK!" else WORDS[wordAt],
+		78,
+		{ size = off(900, 110), pos = UDim2.fromScale(0.5, 0.3), anchor = V2(0.5, 0.5), z = 8 }
+	)
+	w.root.Rotation = -4
+	Motion.enter(w.root, 0.3, 4.2, 0.38)
+	Motion.shake(0.45)
+	Motion.kickFov(-5)
+	Sfx.play("ko")
+	Sound.applause(1.8, 1)
+	task.delay(1.15, function()
+		Motion.spring(w.root, { Position = UDim2.new(0.5, 0, 0.3, -500) }, 2.6, 1, function()
+			w.root:Destroy()
 		end)
-	elseif payload.taken then
-		hitFlash.BackgroundColor3 = Color3.fromRGB(255, 60, 75)
-		hitFlash.BackgroundTransparency = 0.72
-		kickPower = 0.75
-		TweenService:Create(hitFlash, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
-	end
+	end)
 end
 
 function Fx.init()
-	local root = Ui.gui()
-	fxFolder = Workspace:FindFirstChild("ClientFx") :: Folder? or Instance.new("Folder")
-	fxFolder.Name = "ClientFx"
-	fxFolder.Parent = Workspace
-
-	hitFlash = Ui.frame(root, UDim2.fromScale(1, 1), UDim2.new(), Color3.new(1, 1, 1), 1)
-	hitFlash.ZIndex = 10
-
-	bannerFrame = Ui.frame(root, UDim2.fromOffset(480, 44), UDim2.new(0.5, -240, 0, 138), Ui.Palette.bg, 0.08)
-	Ui.corner(bannerFrame, 12)
-	Ui.stroke(bannerFrame, Ui.Palette.gold, 2, 0.2)
-	bannerFrame.Visible = false
-	bannerLabel = Ui.label(
-		bannerFrame,
-		"",
-		UDim2.new(1, -20, 1, 0),
-		UDim2.fromOffset(10, 0),
-		15,
-		Ui.Palette.gold,
-		Enum.Font.FredokaOne,
-		Enum.TextXAlignment.Center
-	)
-
-	toastHost = Ui.frame(root, UDim2.fromOffset(300, 220), UDim2.fromOffset(12, 138), Ui.Palette.bg, 1)
-	Ui.list(toastHost, Enum.FillDirection.Vertical, 6)
-
-	RunService.RenderStepped:Connect(function(dt)
-		local cam = Workspace.CurrentCamera
-		if cam and kickPower > 0.01 then
-			cam.CFrame = cam.CFrame
-				* CFrame.new((math.random() - 0.5) * kickPower, (math.random() - 0.5) * kickPower, 0)
-			kickPower *= math.max(0, 1 - dt * 14)
+	gui = Screen.layer("Graphics", 20)
+	local bleed = Screen.layer("GraphicsWide", 21, true)
+	wide = new("Frame", bleed, { Size = scale(1, 1), BackgroundTransparency = 1, Name = "Wide" })
+	root = new("Frame", gui, {
+		Size = scale(1, 1),
+		BackgroundTransparency = 1,
+		Name = "Root",
+		AnchorPoint = V2(0.5, 0.5),
+		Position = scale(0.5, 0.5),
+	})
+	rootScale = Instance.new("UIScale")
+	rootScale.Parent = root
+	Screen.onLayout(function()
+		local k = Screen.scale() * (if Screen.compact() then 0.72 else 1)
+		if Screen.compact() then
+			k = 0.66
 		end
+		rootScale.Scale = k
+		root.Size = scale(1 / k, 1 / k)
+	end)
+	for i, a in
+		{
+			{ V2(0, 0), scale(0.16, 1), 0 },
+			{ V2(1, 0), scale(0.16, 1), 180 },
+			{ V2(0, 0), scale(1, 0.16), 90 },
+			{ V2(0, 1), scale(1, 0.2), 270 },
+		}
+	do
+		local f: Frame = new("Frame", wide, {
+			Name = "Hurt" .. i,
+			AnchorPoint = a[1] :: any,
+			Position = scale((a[1] :: any).X, (a[1] :: any).Y),
+			Size = a[2] :: any,
+			BackgroundColor3 = P.Tomato,
+			BackgroundTransparency = 1,
+			ZIndex = 0,
+		})
+		new("UIGradient", f, { Rotation = a[3], Transparency = NumberSequence.new(0.2, 1) })
+		hurt[i] = f
+	end
+	Lighting:SetAttribute("Show", true)
+end
+-- Paints the comic starburst used behind numbers. Runs behind the title card.
+function Fx.prepare()
+	burst = Paint.image(160, 160, function(x, y)
+		local dx, dy = x - 80, y - 80
+		local r = math.sqrt(dx * dx + dy * dy)
+		local a = math.atan2(dy, dx)
+		local saw = math.abs((a / math.pi * 6) % 1 - 0.5) * 2
+		local edge = 52 + 24 * saw
+		local out = 1 - Paint.smooth(edge - 1.2, edge + 1.2, r)
+		local inner = 1 - Paint.smooth(edge * 0.88 - 1, edge * 0.88 + 1, r)
+		-- white face (tinted by ImageColor3) with a dark rim
+		local v = 0.18 + 0.82 * inner
+		return v, v * (0.9 + 0.1 * inner), v, out
 	end)
 end
 

@@ -1,0 +1,269 @@
+--!strict
+-- Prize trunk moment: rattle, burst, and the costume walks out dancing.
+local Booth = require(script.Parent.Booth)
+local Cast = require(script.Parent.Cast.Cast)
+local Hud = require(script.Parent.Hud)
+local Icons = require(script.Parent.Kit.Icons)
+local Motion = require(script.Parent.Kit.Motion)
+local P = require(script.Parent.Palette)
+local Screen = require(script.Parent.Kit.Screen)
+local Sfx = require(script.Parent.Kit.Sfx)
+local Sound = require(script.Parent.Sound)
+local Ui = require(script.Parent.Ui)
+local RunService = game:GetService("RunService")
+
+local Reveal = {}
+local new, label = Ui.new, Ui.label
+local off, scale, V2 = UDim2.fromOffset, UDim2.fromScale, Vector2.new
+
+local send: (string, any?) -> () = function(_: string, _: any?) end
+local gui: ScreenGui
+local waiting: { any } = {}
+local open = false
+Reveal.onClose = nil :: (() -> ())?
+
+local function rays(parent: Instance, color: Color3): Frame
+	local f: Frame = new("Frame", parent, {
+		Name = "Rays",
+		AnchorPoint = V2(0.5, 0.5),
+		Position = off(700, 380),
+		Size = off(10, 10),
+		BackgroundTransparency = 1,
+		ZIndex = 1,
+	})
+	for i = 1, 9 do
+		local r: Frame = new("Frame", f, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = scale(0.5, 0.5),
+			Size = off(92, 2100),
+			Rotation = i * 20,
+			BackgroundColor3 = color,
+			BackgroundTransparency = 0.35,
+		})
+		new("UIGradient", r, {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.32, 0.5),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(0.68, 0.5),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		})
+	end
+	return f
+end
+
+local function play(d: any)
+	open = true
+	Hud.hide("reveal", true)
+	local color = Ui.rarity(d.rarity)
+	local grand = d.rarity == "Legendary" or d.rarity == "Epic" or d.mutation ~= nil
+	local dim: TextButton = new(
+		"TextButton",
+		gui,
+		{ Name = "RevealDim", Size = scale(1, 1), BackgroundColor3 = P.ChocolateDark, BackgroundTransparency = 1 }
+	)
+	Motion.tween(dim, 0.2, { BackgroundTransparency = 0.12 })
+	local fit: Frame = new(
+		"Frame",
+		dim,
+		{ AnchorPoint = V2(0.5, 0.5), Position = scale(0.5, 0.5), Size = off(1400, 860), BackgroundTransparency = 1 }
+	)
+	local k = Instance.new("UIScale")
+	k.Parent = fit
+	local v = Screen.viewport()
+	k.Scale = math.min(v.Y / 860, v.X / 1000)
+
+	-- the trunk
+	local box: Frame = new("Frame", fit, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = off(700, -260),
+		Size = off(460, 420),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+	})
+	Hud.prop(box, "Loot", { yaw = 32, pitch = 16, zoom = 1.15 })
+	Motion.spring(box, { Position = off(700, 440) }, 2.6, 0.55)
+	Sfx.play("whoosh")
+	task.wait(0.32)
+	Sfx.play("thump")
+	Motion.shake(0.3)
+	local skip = false
+	local c = dim.Activated:Connect(function()
+		skip = true
+	end)
+	Sound.drumroll(if grand then 1.3 else 0.9)
+	for i = 1, if grand then 4 else 3 do
+		if skip then
+			break
+		end
+		Motion.impulse(box, "Rotation", (if i % 2 == 0 then -1 else 1) * (180 + i * 90), 6, 0.25)
+		Motion.pop(box, 0.12 + i * 0.05)
+		Sfx.play("knock", { pitch = 0.9 + i * 0.12 })
+		task.wait(0.27)
+	end
+	c:Disconnect()
+
+	-- burst
+	local flash: Frame = new("Frame", dim, { Size = scale(1, 1), BackgroundColor3 = P.Light, ZIndex = 30 })
+	Motion.tween(flash, 0.35, { BackgroundTransparency = 1 })
+	Sfx.play("trunk")
+	Sfx.play(if grand then "fanfare" else "ding")
+	Sound.applause(if grand then 2.4 else 1.2, 0.9)
+	Motion.shake(if grand then 0.7 else 0.4)
+	box:Destroy()
+	local fan = rays(fit, color)
+	Motion.enter(fan, 0.1, 2.4, 0.7)
+	local spin = RunService.RenderStepped:Connect(function(dt)
+		fan.Rotation += dt * 14
+	end)
+	local disc: Frame = new("Frame", fit, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = off(700, 600),
+		Size = off(430, 110),
+		BackgroundColor3 = P.Mustard,
+		Corner = 55,
+		Stroke = { P.ChocolateDark, 5 },
+		ZIndex = 2,
+	})
+	new("Frame", disc, {
+		Position = off(0, -14),
+		Size = scale(1, 1),
+		BackgroundColor3 = P.Cream,
+		Corner = 55,
+		Stroke = { P.ChocolateDark, 5 },
+	})
+	local who: Frame = new("Frame", fit, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = off(700, 372),
+		Size = off(470, 520),
+		BackgroundTransparency = 1,
+		ZIndex = 5,
+	})
+	Booth.show(who, Cast.look(d.outfit, d.mutation, 4), { dance = math.random(1, 4), zoom = 1.12, yaw = 14 })
+	Motion.enter(who, 0.15, 3, 0.42)
+	local name = Ui.lettering(
+		fit,
+		string.upper(d.label),
+		if #d.label > 18 then 58 else 76,
+		{ size = off(1200, 96), pos = off(700, 680), anchor = V2(0.5, 0.5), z = 7 },
+		{ P.ChocolateDark, color },
+		6
+	)
+	Motion.enter(name.root, 0.4, 4, 0.45)
+	local tag: Frame = new("Frame", fit, {
+		AnchorPoint = V2(0.5, 0.5),
+		Position = off(700, 92),
+		Size = off(250, 50),
+		BackgroundColor3 = color,
+		Corner = 25,
+		Stroke = { P.ChocolateDark, 4 },
+		ZIndex = 8,
+	})
+	label(
+		tag,
+		string.upper(d.rarity),
+		27,
+		if d.rarity == "Legendary" or d.rarity == "Common" then P.ChocolateDark else P.Cream,
+		{ font = Ui.Display }
+	)
+	Motion.enter(tag, 0.4, 4, 0.45)
+	-- scraps of ticket paper
+	for i = 1, 34 do
+		local bit: Frame = new("Frame", fit, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = off(700, 430),
+			Size = off(math.random(12, 22), math.random(8, 14)),
+			Rotation = math.random(0, 360),
+			BackgroundColor3 = P.Stripes[i % #P.Stripes + 1],
+			ZIndex = 6,
+		})
+		local a = math.random() * math.pi * 2
+		local r = math.random(260, 620)
+		Motion.tween(bit, 1.5 + math.random(), {
+			Position = off(700 + math.cos(a) * r, 430 + math.sin(a) * r * 0.7 + 260),
+			Rotation = math.random(-500, 500),
+			BackgroundTransparency = 1,
+		}, Enum.EasingStyle.Quad)
+	end
+	local shut = false
+	local function close()
+		if shut then
+			return
+		end
+		shut = true
+		spin:Disconnect()
+		Motion.tween(k, 0.16, { Scale = k.Scale * 0.86 })
+		Motion.tween(dim, 0.16, { BackgroundTransparency = 1 })
+		task.wait(0.1)
+		dim:Destroy()
+		if #waiting > 0 then
+			play(table.remove(waiting, 1))
+		else
+			open = false
+			Hud.hide("reveal", false)
+			local f = Reveal.onClose
+			if f then
+				f()
+			end
+		end
+	end
+	task.wait(0.35)
+	if shut then
+		return
+	end
+	local wear = Ui.button(fit, {
+		name = "WearPrize",
+		text = "WEAR IT",
+		icon = "tshirt",
+		color = P.Tomato,
+		size = off(280, 80),
+		pos = off(546, 784),
+		anchor = V2(0.5, 0.5),
+		px = 32,
+		radius = 22,
+		key = "E",
+		pad = "xbox-a",
+		z = 9,
+		on = function()
+			send("equip", { uid = d.uid })
+			close()
+		end,
+	})
+	local keep = Ui.button(fit, {
+		name = "KeepPrize",
+		text = "KEEP IT",
+		icon = "clothes-hanger",
+		color = P.Teal,
+		size = off(280, 80),
+		pos = off(854, 784),
+		anchor = V2(0.5, 0.5),
+		px = 32,
+		radius = 22,
+		z = 9,
+		on = close,
+	})
+	Motion.enter(wear.root, 0.5, 4, 0.5)
+	Motion.enter(keep.root, 0.5, 4, 0.5)
+	-- never strand someone who walked away
+	task.delay(12, close)
+end
+
+function Reveal.show(d: any)
+	if open then
+		table.insert(waiting, d)
+	else
+		task.spawn(play, d)
+	end
+end
+function Reveal.isOpen(): boolean
+	return open
+end
+function Reveal.init(sendFn: (string, any?) -> ())
+	send = sendFn
+	gui = Screen.layer("Reveal", 44, true)
+	local _ = Icons
+end
+
+return Reveal
