@@ -17,7 +17,7 @@
 ## Core loop (6-minute heist, 8 spies, 60+ NPCs)
 - Spawn straight into the running heist in a random guest disguise (drop-in; never a queue).
 - Copy looks from NPCs (tap ACT near anyone) to enter staff / security / VIP zones.
-- Hack terminals (hold ACT) for intel. Restricted terminals pay double.
+- Search writing desks (E) for intel. Restricted terminals pay double.
 - Vault opens when the server banks enough intel or at the vault deadline. Crack it (hold) while carrying ≥ 2 intel.
 - The carrier extracts at one of two points before a 75 s countdown runs out. Everyone else hunts the pinged carrier.
 - Loud pistol = turrets + exposure ping. Silent gadgets (tranq, tripwire, decoy, EMP) win fights.
@@ -30,13 +30,34 @@
 - H4: outfit trading (players and bot fences), hourly Gala Night (more NPCs + bonus vault + 3× mutation), weekly Dossier contracts with a Saturday reset.
 
 ## Architecture
-- `src/shared/Sim/*`: pure logic (Rng, Maps, NavGraph, Crowd, Suspicion, Heist, Progression, Economy, Events, Trade, Looks, SpyBrain, Session).
-- `src/server/Services/*`: Roblox runtime wrappers; server authoritative.
+- `src/shared/Sim/*`: pure logic (Dossier, Chase, Rng, Maps, Crowd, Suspicion, Heist, Progression, Economy, Events, Trade, Looks, SpyBrain, Pacing).
+- `src/server/*`: Roblox runtime wrappers; server authoritative.
 - `src/client/*`: HUD, input, procedural limb animation (same for NPCs, bots, players), loiter autopilot, tester panel.
 - Players spawn as a code-built StarterCharacter that uses the same rig as NPCs; an empty `Animate` override keeps animation identical.
 
-## Status
-- Pure Sim layer, layout clearance spec, signature blend/tick spec, pacing spec, 28-day economy spec, meta/trade spec complete (`194ee28`).
-- Full Roblox runtime complete (`7b90f93`): procedural `WorldBuilder` (Glasshouse, Observatory, Safehouse), shared `Rig`, `Store` (pcall DataStore + memory fallback + time offset), authoritative `GameService` (crowd 64/88, 8-spy bots, soft lock-on gadgets, loud pistol/turrets, loiter autopilot, Bot Fence + P2P trading, Studio Tester Panel), uniform procedural `Animator`, `Effects` (`Highlight` pings + Lighting), responsive mobile-first `Hud` (>= 56 px buttons), and extended `tests/place.spec.luau` verifying all scripts and 14 RemoteEvents.
-- `bash scripts/check.sh` passes in ~4.8 s (0 errors, 0 warnings, 35/35 Lune tests passing). `README.md` and `REPORT.md` written.
-- Next optional polish after human Studio Play (F5): tune stair slope smoothness, camera framing/lighting brightness, add built-in `rbxasset://` SFX, and add a subtle directional arrow to the nearest objective.
+## Art direction (Dec 2026)
+- 1960s Saul Bass title card: everything is cut paper. Palette in `src/client/Palette.luau`: burgundy, ivory, manila, ink, teal, ochre, red. No gradients, no rounded panels.
+- `Ui/Cut` cuts and paints paper shapes at run time (`Kit/Paint`, EditableImage), so there are no uploads. `Cut.head` = Oswald caps, `Cut.typed` = typewriter. Display words are cut glyphs (`Ui/Glyphs`).
+- `Kit/Paint` paints in the background; `Paint.hurry()` finishes everything now (called when a round ends).
+- One meaning per colour: ochre = the odd one out, red = a rival or danger, teal = safe or go.
+- Files: `Title` (credits, iris), `Play` (HUD), `Unmask` (stage), `Results` (gazette), `Telegram`, `Menu` (dossier), `Tester`.
+- The look of guests, rivals and players is `client/Tailor.luau`, shared by world, portraits and paper doll.
+
+## The loop: the unmasking
+- **Trigger**: a heist ends. **Question**: "who was that beside me?"
+- **Truth** (about 5 s): up to three figures who stood longest within 10 studs of you walk under a spotlight and the masks come off: only a guest, or a rival's name. Data comes from `Dossier.tick`, once a second on the server; fewer than three if fewer were near.
+- **Number**: longest cover, the longest unbroken time beside a rival without being suspected, against your best and the next mark (`Dossier.Marks`).
+- **Next thing**: one open file on one rival, with the running score and one true habit per meeting (what they wear, which desk they rob first, what they do under pressure). Bots really follow `Dossier.Agents`; skill is the same for all, only manners differ.
+- **Exit**: one button, "Beat Juniper again" or "Take it back from Magpie". When every human has pressed it the doors open, and that rival is on the next guest list.
+- **Return**: after 10 min or more away a telegram names the open rival and the score, once per visit, closes itself, never covers Play. No open file, no telegram. Nothing of this shows before the first finished round.
+- Server: `GameService` owns it, `Dossier.book()` cleans old saves. Tester: "Unmasking" and "8 h away".
+
+## Sound
+- `Ui/Sounds.luau` on the kit's `Sfx` and `SoundSheet`; built-in `rbxasset://` samples only.
+- The band is a suspicion meter: melody leaves at 12% heat, vibraphone at 26%, brushes at 40%, snaps at 55%, bass at 82%. Then you hear only footsteps, placed in the room.
+- `Sounds.hush(true)` silences everything for the unmasking (hall), `Sounds.reveal(rival, step)` plays the big-band chord or the sad slide.
+- Check in Studio: set the LocalPlayer attribute `SoundAsk` to a new value, read `SoundReport`.
+
+## Status / next
+- `bash scripts/check.sh` is the gate. The rig (`../_lab/lab.py`) plays the place and takes shots.
+- Next: a human listen to the mix, a real phone, and more than two real players.
