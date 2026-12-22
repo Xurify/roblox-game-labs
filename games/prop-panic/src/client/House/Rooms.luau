@@ -390,7 +390,7 @@ local function furnitureTags()
 			elseif name == "Boiler" then
 				spot = (base * CF(0, 3.6, p.Size.Z / 2 + 1.6)).Position
 			elseif name == "CandleTree" then
-				spot, color, range, power = (base * CF(0, 12.4, 0)).Position, RGB(255, 178, 104), 26, 1.1
+				spot, color, range, power = (base * CF(0, 12.4, 0)).Position, RGB(255, 174, 98), 34, 1.75
 				local flames = place(Furniture.get("TreeFlames", V3(1, 1, 1)), base, keep, 1, RGB(255, 208, 128))
 				if flames then
 					flames.Material = Enum.Material.Neon
@@ -434,7 +434,8 @@ local function furnitureTags()
 	dress("PP_Rug", function(inst)
 		local p = inst :: Part
 		p.Color = RGB(200, 110, 116)
-		p.Material = FACE
+		-- wool, not plastic: the ceiling lamp must not leave a white hot spot on it
+		p.Material = Enum.Material.Fabric
 		local floor = themeAt(p.Position)
 		local house = floor and PAPER[floor.theme] and PAPER[floor.theme].house
 		local tint = if house == "Manor" then RGB(150, 170, 255) else nil
@@ -555,7 +556,10 @@ function Rooms.start()
 				look.trim
 			)
 		end
-		place(doorFrame(), p.CFrame * CF(0, -p.Size.Y / 2 - 15, 0), keep, 1, trim)
+		local frame = place(doorFrame(), p.CFrame * CF(0, -p.Size.Y / 2 - 15, 0), keep, 1, trim)
+		if frame then
+			keep(ClearView.add(frame, 2.4))
+		end
 		-- a night light over every doorway, so the way on is never a black hole
 		local at = p.Position - V3(0, p.Size.Y / 2 + 2.4, 0)
 		local holder = keep(Hall.plain(V3(0.2, 0.2, 0.2), CF(at), RGB(255, 255, 255), { Transparency = 1 })) :: Part

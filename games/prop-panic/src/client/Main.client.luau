@@ -488,8 +488,8 @@ Net.Notify.OnClientEvent:Connect(function(kind: string, payload: any)
 			local hunter = mine.role == "hunter"
 			Sfx.play("ready")
 			Hud.announce(if hunter then "You carry the lantern" else "Quick, become something!", Felt.Mint)
+			task.delay(4, Results.warm)
 		elseif ph == "Hunt" then
-			task.delay(6, Results.warm)
 			Sfx.play("chime")
 			task.delay(0.9, Sfx.play, "door", nil)
 			Hud.announce(
@@ -604,6 +604,7 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local pos = if root then root.Position else Vector3.zero
 	local danger = if playing and not hunter then Critters.danger(pos, 62) else 0
 	Sound.intensity(if hunt then math.clamp(0.25 + danger, 0, 1) else 0)
+	Sound.late = hunt and left <= 30
 	if hunt and not hunter then
 		local away, him = Collector.nearest(workspace.CurrentCamera.CFrame.Position)
 		if him then
@@ -627,10 +628,20 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		and not Results.isOpen()
 	Hud.cinema(Closeup.active or Results.isOpen())
 	local camera = workspace.CurrentCamera
+	-- he leans over your twitching nose: keep him and you in one picture
+	local him: Vector3? = nil
+	if hunt and not hunter and mine.state == "free" and mine.sneeze > 0.05 then
+		local near, rig = Collector.nearest(pos)
+		if rig and near < 22 then
+			him = rig.at.Position + Vector3.new(0, 7, 0)
+		end
+	end
 	ClearView.step(
 		camera.CFrame.Position,
 		if root and playing and not Closeup.active and not Title.playing then pos + Vector3.new(0, 1, 0) else nil,
-		dt
+		dt,
+		him,
+		hunter
 	)
 	local shelfOn = not hunter
 		and mine.state == "free"
@@ -693,7 +704,8 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local quiet = (mine.locked or (mine.kind ~= "" and hunt and Collector.nearest(pos) < 24))
 		and todo ~= nil
 		and todo.act == "become"
-	if clear and todo and todo.at and not quiet then
+	-- on a phone one banner at a time: the offer waits for the ribbon
+	if clear and todo and todo.at and not quiet and not (Screen.compact() and Hud.ribboned()) then
 		Signs.prompt(todo.at, "E", todo.text, todo.icon)
 	else
 		Signs.prompt(nil, "E", nil)
@@ -723,7 +735,7 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		end
 	end
 	Signs.pins(pins)
-	Signs.step(dt)
+	Signs.step(dt, if root and playing then pos else nil)
 end)
 
 print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))
