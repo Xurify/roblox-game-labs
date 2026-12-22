@@ -276,7 +276,7 @@ function Title.open(landmark: boolean)
 			Motion.tween(
 				l.tile,
 				0.26,
-				{ Position = l.tile.Position - UDim2.fromOffset(0, 420), Rotation = (math.random() - 0.5) * 50 },
+				{ Position = l.tile.Position - UDim2.fromOffset(0, 1300), Rotation = (math.random() - 0.5) * 50 },
 				Enum.EasingStyle.Back,
 				Enum.EasingDirection.In
 			)
