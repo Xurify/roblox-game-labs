@@ -585,6 +585,8 @@ function VoyageHud.create(canvas: Frame, hooks: Hooks)
 	buildDial()
 	buildTouch(hooks.setSteer, hooks.fire, hooks.grapple)
 	Screen.onLayout(function()
+		-- on a phone the offer sits between the hull bar and the cargo box
+		Motion.scaleOf(offerBox).Scale = if Screen.compact() then 0.86 else 1
 		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 		touchRoot.Visible = touch
 		if Screen.compact() then

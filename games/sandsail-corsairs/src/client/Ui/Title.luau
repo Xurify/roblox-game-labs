@@ -168,7 +168,7 @@ function Title.raise()
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.755, 0.865),
 	})
-	Motion.scaleOf(logo(front)).Scale = 1.3
+	local mark = logo(front)
 	plate = Theme.button(front, {
 		plate = "card2",
 		color = C.paper,
@@ -206,6 +206,16 @@ function Title.raise()
 		},
 	}, function()
 		press("ashore")
+	end)
+	-- on a phone the wordmark shrinks and drops clear of the ship and of Roblox's own buttons
+	Screen.onLayout(function()
+		local small = Screen.compact()
+		local x = if small then 480 else 556
+		Motion.scaleOf(mark).Scale = if small then 1 else 1.3
+		mark.Position = UDim2.new(0, x, if small then 0.37 else 0.3, 0)
+		plate.Position = UDim2.new(0, x, 1, -70)
+		ashore.Position = UDim2.new(0, x + 256, 1, -84)
+		ship.frame.Position = UDim2.fromScale(if small then 0.79 else 0.755, 0.865)
 	end)
 	task.spawn(function()
 		local t0 = os.clock()
