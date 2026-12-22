@@ -454,8 +454,14 @@ local function nameTag(person: Person)
 	end
 	local ally = person.model:GetAttribute("Ally") == true or person.model.Name:sub(1, 7) == "Co-Star"
 	local name = string.upper((person.model.Name:gsub("^Co%-Star ", "")))
+	-- a rival wears the running score
+	local me = Players.LocalPlayer
+	local rival = me:GetAttribute("Rival") == person.model.Name
+	if rival then
+		name = `RIVAL {name}  {me:GetAttribute("RivalScore")}`
+	end
 	local px = 17
-	local wide = math.max(64, #name * px * 0.66 + 34)
+	local wide = math.max(64, #name * px * (if rival then 0.58 else 0.66) + 34)
 	local g = Instance.new("BillboardGui")
 	g.Name = "NameTag"
 	g.Size = UDim2.fromOffset(wide, 30)
@@ -473,7 +479,7 @@ local function nameTag(person: Person)
 	local tab = Instance.new("Frame")
 	tab.Size = UDim2.new(0, 10, 1, 0)
 	tab.BorderSizePixel = 0
-	tab.BackgroundColor3 = if ally then P.Teal else P.Mustard
+	tab.BackgroundColor3 = if ally then P.Teal elseif rival then P.Tomato else P.Mustard
 	tab.Parent = card
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1

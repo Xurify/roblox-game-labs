@@ -169,9 +169,11 @@ function Meta.view(player: Player): { [string]: any }?
 	table.sort(emotes)
 	table.sort(themes)
 	local queuePos = table.find(Meta.directorQueue, player)
+	local g = p.grudges[p.rival]
 	local primeLeft = Schedule.primeTimeLeft(now, Config.PrimeTime.WindowMinutes)
 	return {
 		now = now,
+		rival = if g then { name = p.rival, you = g.you, them = g.them, outfit = g.outfit } else nil,
 		coins = p.coins,
 		level = p.level,
 		xp = p.xp,

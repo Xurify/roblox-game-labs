@@ -1,11 +1,12 @@
 --!strict
--- Curtain call: the show cuts to the main stage, the podium fills from third to first, and the
--- player's placement, pay and next unlock roll up along the lower third.
+-- Curtain call in three beats: how you went out, how that ranks, and what is on next.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Booth = require(script.Parent.Booth)
 local Burst = require(script.Parent.Live.Burst)
 local Cast = require(script.Parent.Cast.Cast)
 local Fx = require(script.Parent.Fx)
@@ -13,14 +14,20 @@ local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Kit.Icons)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Motion = require(script.Parent.Kit.Motion)
+local NextTime = require(script.Parent.NextTime)
 local P = require(script.Parent.Palette)
 local Replay = require(script.Parent.Replay)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
 local Show = require(script.Parent.Set.Show)
 local Sound = require(script.Parent.Sound)
+local Stage = require(script.Parent.Kit.Stage)
 local Title = require(script.Parent.Title)
 local Ui = require(script.Parent.Ui)
+
+local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
+local Config = require(Shared.Config)
+local Record = require(Shared.Sim.Record)
 
 local Results = {}
 local new, label = Ui.new, Ui.label
@@ -38,9 +45,8 @@ local running = false
 local steps: { Instance } = {}
 local endNow: (() -> ())? = nil
 
-local ORD = { "1ST", "2ND", "3RD" }
 local function ordinal(n: number): string
-	return ORD[n] or `{n}TH`
+	return Record.ordinal(n)
 end
 
 -- three drum-shaped plinths with a number plate, built once
@@ -92,10 +98,110 @@ local function plinths(folder: Instance)
 	end
 end
 
+-- The truth: a snapshot of whoever got you, and by how much.
+local function snapshot(parent: Frame, d: any)
+	local e = d.exit
+	if not e then
+		return
+	end
+	local card: Frame = new("Frame", parent, {
+		Name = "Exit",
+		AnchorPoint = V2(1, 0),
+		Position = UDim2.new(1, -8, 0, 0),
+		Size = off(316, 372),
+		BackgroundColor3 = P.Cream,
+		Corner = 10,
+		Stroke = { P.ChocolateDark, 4 },
+		Rotation = 4,
+	})
+	local photo: Frame = new("Frame", card, {
+		Position = off(12, 12),
+		Size = off(292, 216),
+		BackgroundColor3 = P.Tomato,
+		ClipsDescendants = true,
+	})
+	for i, col in { P.Orange, P.Mustard, P.Light } do
+		local r = 330 - i * 62
+		new("Frame", photo, {
+			AnchorPoint = V2(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.62),
+			Size = off(r, r),
+			BackgroundColor3 = col,
+			Corner = r / 2,
+		})
+	end
+	if e.by then
+		local slot: Frame =
+			new("Frame", photo, { Size = UDim2.new(1, 0, 1, 10), BackgroundTransparency = 1, ZIndex = 3 })
+		Booth.show(
+			slot,
+			Cast.look(e.outfit, e.mutation, Cast.seedOf(e.by)),
+			{ dance = 2, zoom = 1.18, gear = true, yaw = 14 }
+		)
+	else
+		local t: MeshPart? = Cast.templates.Hoop
+		if t then
+			local slot: Frame = new("Frame", photo, {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				ZIndex = 3,
+			})
+			Stage.show(slot, t, { yaw = 0, pitch = 40, zoom = 1 })
+		end
+	end
+	label(card, if e.by then `{e.by} got you` else "You were out on your own", 31, P.ChocolateDark, {
+		font = Ui.Display,
+		pos = off(14, 236),
+		size = off(288, 38),
+		align = "left",
+	})
+	label(card, `with {e.how}`, 24, P.Chocolate, {
+		font = Ui.Strong,
+		pos = off(14, 272),
+		size = off(288, 30),
+		align = "left",
+	})
+	local truth = if e.outside
+		then `{e.outside} studs outside the ring`
+		elseif e.left then `They had {e.left} health left`
+		else `{Ui.clock(e.at or 0)} into the show`
+	label(card, truth, 22, P.TomatoDark, {
+		font = Ui.Strong,
+		pos = off(14, 316),
+		size = off(288, 32),
+		align = "left",
+	})
+	Motion.enter(card, 1.5, 3.4, 0.55)
+	Sfx.play("knock")
+	local r = d.rival
+	if r and r.name == e.by then
+		task.delay(0.6, function()
+			if not card.Parent then
+				return
+			end
+			local stamp: Frame = new("Frame", card, {
+				Name = "Score",
+				AnchorPoint = V2(0.5, 0.5),
+				Position = off(170, 222),
+				Size = off(250, 50),
+				BackgroundColor3 = P.ChocolateDark,
+				Corner = 8,
+				Stroke = { P.Mustard, 4 },
+				Rotation = -7,
+				ZIndex = 8,
+			})
+			label(stamp, `You {r.you}, {r.name} {r.them}`, 27, P.Cream, { font = Ui.Strong, z = 9 })
+			Motion.enter(stamp, 2, 5, 0.55)
+			Sfx.play("bonk")
+		end)
+	end
+end
+
 local cancelled = false
+local quiet = false -- the trailer takes over, so no wipe back to the lot
 local function run(d: any, profile: any, nextLeft: () -> number)
 	running = true
-	cancelled = false
+	cancelled, quiet = false, false
 	Hud.hide("results", true)
 	-- a contestant's own replay may still be rolling
 	while Replay.rolling() do
@@ -105,9 +211,14 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		task.wait(0.35)
 		Replay.play()
 	end
-	if cancelled then
-		Hud.hide("results", false)
-		running = false
+	local function called(): boolean
+		if cancelled then
+			Hud.hide("results", false)
+			running = false
+		end
+		return cancelled
+	end
+	if called() then
 		return
 	end
 	local won = d.placement == 1 and d.role ~= "director"
@@ -119,6 +230,11 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 	)
 	Sfx.play(if won then "fanfare" else "onair")
 	task.wait(0.55)
+	if called() then
+		return
+	end
+	Fx.hush(true)
+	local compact = Screen.compact()
 	local cam = Workspace.CurrentCamera :: Camera
 	local folder = Instance.new("Folder")
 	folder.Name = "CurtainCall"
@@ -131,10 +247,12 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 	local t0 = os.clock()
 	type Star = { p: Cast.Puppet, at: CFrame, born: number, k: number }
 	local stars: { Star } = {}
-	local view = RunService.RenderStepped:Connect(function()
+	local tilt, tiltTo = 0, 0
+	local view = RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock() - t0
-		local eye = V3(math.sin(t * 0.22) * 4 - 1, 8.6, -17 - math.min(t, 6) * 0.55)
-		cam.CFrame = CFrame.lookAt(eye, V3(0, 7.9, -47))
+		tilt += (tiltTo - tilt) * math.min(1, dt * 4)
+		local eye = V3(math.sin(t * 0.22) * 4 - 1, 8.6, -17 - math.min(t, 6) * 0.55 + tilt * 7)
+		cam.CFrame = CFrame.lookAt(eye, V3(0, 7.9 - tilt * 7.4, -47))
 		local now = os.clock()
 		for _, s in stars do
 			local u = math.clamp((now - s.born) / 0.42, 0, 1)
@@ -147,120 +265,128 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		end
 	end)
 
-	-- lower third
 	local root: Frame =
 		new("Frame", gui, { Name = "Results", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-	local fit: Frame = new("Frame", root, {
-		AnchorPoint = V2(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = off(1480, 230),
-		BackgroundTransparency = 1,
-	})
-	local k = Instance.new("UIScale")
-	k.Parent = fit
-	local v = Screen.viewport()
-	k.Scale = math.min(if Screen.compact() then 0.62 else Screen.scale(), v.X / 1520)
+	local scale = math.min(if compact then 0.62 else Screen.scale(), Screen.viewport().X / 1520)
+	local function board(anchor: Vector2, size: UDim2, pos: UDim2): Frame
+		local f: Frame = new("Frame", root, {
+			AnchorPoint = anchor,
+			Position = pos,
+			Size = size,
+			BackgroundTransparency = 1,
+		})
+		local k = Instance.new("UIScale")
+		k.Scale = scale
+		k.Parent = f
+		return f
+	end
+	local fit = board(V2(0.5, 1), off(1480, 560), UDim2.fromScale(0.5, 1))
+	local corner = board(V2(1, 0), off(330, 390), UDim2.new(1, -44 * scale, 0, 96 * scale))
+
+	-- the number, on a bar along the bottom
 	local bar: Frame = new("Frame", fit, {
 		Name = "Bar",
-		Position = off(0, 300),
-		Size = off(1480, 170),
+		Position = off(0, 640),
+		Size = off(1480, 126),
 		BackgroundColor3 = P.Cream,
-		Corner = 20,
+		Corner = 18,
 		Stroke = { P.ChocolateDark, 4 },
 	})
-	Ui.stripes(bar, Ui.Four, { Position = off(0, -30), Size = UDim2.new(1, 0, 0, 24), ZIndex = 0 })
+	Ui.stripes(bar, Ui.Four, { Position = off(0, -28), Size = UDim2.new(1, 0, 0, 22), ZIndex = 0 })
 	local place: Frame = new("Frame", bar, {
-		Position = off(0, 0),
-		Size = off(300, 170),
+		Size = off(250, 126),
 		BackgroundColor3 = if won then P.Mustard else P.Tomato,
-		Corner = 20,
+		Corner = 18,
 	})
 	Ui.wash(place, 1, 0.85)
 	local director = d.role == "director"
 	local big = Ui.lettering(
 		place,
-		if director then "DIRECTED" elseif d.placement then ordinal(d.placement) else "WATCHED",
-		if director or not d.placement then 52 else 96,
-		{ size = UDim2.new(1, 0, 0, 104), pos = off(0, 14), z = 3 },
+		if director then "DIRECTED" elseif d.placement then string.upper(ordinal(d.placement)) else "WATCHED",
+		if director or not d.placement then 44 else 80,
+		{ size = UDim2.new(1, 0, 0, 82), pos = off(0, 8), z = 3 },
 		{ P.ChocolateDark },
-		6
+		5
 	)
 	label(
 		place,
 		if director
 			then `{d.eventsFired or 0} disasters`
-			elseif d.placement then `of 10, {d.kills or 0} {if d.kills == 1 then "knockout" else "knockouts"}`
+			elseif d.placement then `{d.kills or 0} {if d.kills == 1 then "knockout" else "knockouts"}`
 			else "from the seats",
-		21,
+		22,
 		if won then P.ChocolateDark else P.Cream,
-		{ font = Ui.Strong, pos = off(0, 120), size = UDim2.new(1, 0, 0, 30), z = 4 }
+		{ font = Ui.Strong, pos = off(0, 88), size = UDim2.new(1, 0, 0, 30), z = 4 }
 	)
 	big.root.Visible = false
 
-	local pay = d.payout or {}
-	local cells: { { any } } = {
-		{ "circle-dollar-sign", pay.coins or 0, "coins", P.MustardDark },
-		{ "star", pay.xp or 0, "fame", P.TealDark },
-	}
-	if (pay.tokens or 0) > 0 then
-		table.insert(cells, { "frame-video-camera", pay.tokens, "director's token", P.TomatoDark })
-	end
-	local counters: { { l: TextLabel, to: number } } = {}
-	for i, c in cells do
-		local x = 330 + (i - 1) * 176
-		Icons.make(bar, c[1] :: any, 38, c[4] :: any).Position = off(x, 42)
-		local l = label(
+	-- what it means: your best, then the mark in front of you
+	local marks = d.marks
+	local x = 282
+	if marks then
+		label(
 			bar,
-			"0",
-			46,
-			P.ChocolateDark,
-			{ font = Ui.Wide, pos = off(x + 48, 32), size = off(126, 56), align = "left" }
+			`Best: {ordinal(marks.bestPlace)}, {marks.bestKills} {if marks.bestKills == 1
+				then "knockout"
+				else "knockouts"}`,
+			25,
+			P.Chocolate,
+			{ font = Ui.Strong, pos = off(x, 18), size = off(370, 32), align = "left" }
 		)
 		label(
 			bar,
-			c[3] :: any,
-			20,
-			P.Chocolate,
-			{ font = Ui.Strong, pos = off(x, 96), size = off(172, 28), align = "left" }
+			marks.next,
+			38,
+			P.TomatoDark,
+			{ font = Ui.Display, pos = off(x, 54), size = off(370, 48), align = "left" }
 		)
+		x = 668
+	end
+	-- the pay, small and itemised
+	local pay = d.payout or {}
+	local cells: { { any } } = {
+		{ "circle-dollar-sign", pay.coins or 0, P.MustardDark },
+		{ "star", pay.xp or 0, P.TealDark },
+	}
+	if (pay.tokens or 0) > 0 then
+		table.insert(cells, { "frame-video-camera", pay.tokens, P.TomatoDark })
+	end
+	local counters: { { l: TextLabel, to: number } } = {}
+	for i, c in cells do
+		local cx = x + (i - 1) * 136
+		Icons.make(bar, c[1] :: any, 30, c[3] :: any).Position = off(cx, 19)
+		local l = label(bar, "0", 32, P.ChocolateDark, {
+			font = Ui.Wide,
+			pos = off(cx + 38, 12),
+			size = off(96, 44),
+			align = "left",
+		})
 		table.insert(counters, { l = l, to = c[2] :: any })
 	end
-	local bx = 880
-	local nl = label(
+	label(bar, table.concat(pay.breakdown or {}, ", "), 19, P.Chocolate, {
+		font = Ui.Body,
+		pos = off(x, 60),
+		size = off(408, 52),
+		align = "left",
+		valign = "top",
+		wrap = true,
+	})
+	label(
 		bar,
 		if profile and profile.nextUnlockLabel then profile.nextUnlockLabel else "Next prize trunk",
-		23,
+		22,
 		P.ChocolateDark,
-		{ font = Ui.Strong, pos = off(bx, 26), size = off(350, 32), align = "left" }
+		{ font = Ui.Strong, pos = off(1112, 14), size = off(340, 30), align = "left" }
 	)
-	local m = Ui.meter(bar, { Position = off(bx, 66), Size = off(346, 30) }, P.Tomato, P.TomatoDark)
+	local m = Ui.meter(bar, { Position = off(1112, 50), Size = off(340, 26) }, P.Tomato, P.CreamDark)
 	m.set(math.max(0, ((profile and profile.unlockProgress) or 0) - 0.25), true)
 	label(
 		bar,
 		`Unlocks at level {(profile and profile.nextUnlockLevel) or "?"}`,
-		20,
+		19,
 		P.Chocolate,
-		{ font = Ui.Strong, pos = off(bx, 104), size = off(350, 28), align = "left" }
+		{ font = Ui.Strong, pos = off(1112, 84), size = off(340, 28), align = "left" }
 	)
-	local _ = nl
-	local nextBox: TextButton = new("TextButton", bar, {
-		Name = "SkipResults",
-		Position = off(1262, 16),
-		Size = off(202, 138),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = P.ChocolateDark,
-		Corner = 16,
-	})
-	label(nextBox, "Next show", 21, P.Mustard, { font = Ui.Strong, pos = off(0, 12), size = UDim2.new(1, 0, 0, 28) })
-	local nt = label(nextBox, "", 52, P.Cream, { font = Ui.Wide, pos = off(0, 38), size = UDim2.new(1, 0, 0, 60) })
-	label(
-		nextBox,
-		"Press to head back",
-		18,
-		P.CreamDark,
-		{ font = Ui.Body, pos = off(0, 100), size = UDim2.new(1, 0, 0, 26) }
-	)
-	Motion.button(nextBox)
 
 	local over = false
 	local con: RBXScriptConnection? = nil
@@ -273,30 +399,33 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		if con then
 			con:Disconnect()
 		end
-		Fx.wipe("BACK ON THE LOT", nil, "computer-monitor", 0.3)
-		task.wait(0.45)
+		if not quiet then
+			Fx.wipe("BACK ON THE LOT", nil, "computer-monitor", 0.3)
+			task.wait(0.45)
+		end
 		view:Disconnect()
 		root:Destroy()
 		folder:Destroy()
 		for _, s in stars do
 			s.p.model:Destroy()
 		end
-		cam.CameraType = Enum.CameraType.Custom
-		cam.FieldOfView = 70
 		Show.hostAt(nil)
-		Title.settle()
+		if not quiet then
+			cam.CameraType = Enum.CameraType.Custom
+			cam.FieldOfView = 70
+			Title.settle()
+		end
+		Fx.hush(false)
 		Hud.hide("results", false)
 		running = false
 	end
 	endNow = finish
-	nextBox.Activated:Connect(function()
-		if os.clock() - t0 > 2.5 then
-			finish()
-		end
-	end)
+	if cancelled then
+		finish()
+		return
+	end
 
-	task.wait(0.35)
-	Motion.spring(bar, { Position = off(0, 40) }, 2.8, 0.68)
+	-- beat one: the podium, and your exit
 	Show.talk(4, "happy")
 	Sound.drumroll(1.7)
 	local podium = d.podium or {}
@@ -314,7 +443,7 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 				stars,
 				{ p = p, at = CF(at + V3(0, 3, 0)) * CFrame.Angles(0, math.pi, 0), born = os.clock(), k = i }
 			)
-			task.wait(0.4)
+			task.wait(0.34)
 			if over then
 				return
 			end
@@ -324,7 +453,7 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 			-- name card on the step's front edge
 			local b = Instance.new("BillboardGui")
 			b.Name = "PodiumName"
-			b.Size = off((#e.name * 15 + 34) * k.Scale, 42 * k.Scale)
+			b.Size = off((#e.name * 15 + 34) * scale, 42 * scale)
 			b.StudsOffsetWorldSpace = V3(0, 2.6, 0)
 			b.AlwaysOnTop = false
 			b.LightInfluence = 0
@@ -336,44 +465,182 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 				Corner = 8,
 				Stroke = { P.ChocolateDark, 3 },
 			})
-			label(card, e.name, 22 * k.Scale, P.ChocolateDark, { font = Ui.Strong })
+			label(card, e.name, 22 * scale, P.ChocolateDark, { font = Ui.Strong })
 			Motion.enter(card, 0.4, 4, 0.5)
-			task.wait(if i == 2 then 0.35 else 0.12)
+			task.wait(0.1)
 		end
 	end
 	Sfx.play("fanfare")
 	Sound.applause(4, 1)
 	Burst.confetti(STAGE + V3(-9, 9, 2), 34, 1.1)
 	Burst.confetti(STAGE + V3(9, 9, 2), 34, 1.1)
+	snapshot(corner, d)
+	task.wait(if d.exit then 1.5 else 0.3)
+	if over then
+		return
+	end
+
+	-- beat two: the number
+	Motion.spring(bar, { Position = off(0, 420) }, 2.8, 0.68)
+	Sfx.play("whoosh")
+	task.wait(0.3)
+	if over then
+		return
+	end
 	big.root.Visible = true
 	Motion.enter(big.root, 0.2, 3.6, 0.4)
 	Motion.shake(0.3)
-	task.wait(0.3)
+	Sfx.play("bonk")
 	for _, c in counters do
+		Motion.count(c.l, 0, c.to, 0.6, Ui.commas)
+	end
+	m.set((profile and profile.unlockProgress) or 0)
+	if marks and (marks.newPlace or marks.newKills) then
+		task.wait(0.45)
 		if over then
 			return
 		end
-		Motion.count(c.l, 0, c.to, 0.7, Ui.commas)
-		Sfx.play("coin")
-		task.wait(0.35)
-	end
-	if not over then
-		m.set((profile and profile.unlockProgress) or 0)
+		local stamp: Frame = new("Frame", bar, {
+			Name = "NewBest",
+			AnchorPoint = V2(0.5, 0.5),
+			Position = off(410, -22),
+			Size = off(290, 62),
+			BackgroundColor3 = P.Mustard,
+			Corner = 10,
+			Stroke = { P.ChocolateDark, 5 },
+			Rotation = -5,
+			ZIndex = 10,
+		})
+		label(
+			stamp,
+			if marks.newPlace then "NEW BEST PLACE" else "MOST KNOCKOUTS",
+			31,
+			P.ChocolateDark,
+			{ font = Ui.Display, z = 11 }
+		)
+		Motion.enter(stamp, 2.2, 5, 0.5)
 		Sfx.play("reward")
+		Motion.shake(0.35)
+		task.delay(2.6, function()
+			if stamp.Parent then
+				Motion.spring(stamp, { Position = off(410, 200) }, 3, 0.9)
+			end
+		end)
+	end
+	task.wait(1.5)
+	if over then
+		return
+	end
+
+	-- beat three: what is on next
+	tiltTo = 1
+	for _, c in corner:GetChildren() do
+		if c:IsA("Frame") then
+			Motion.spring(c, { Position = UDim2.new(1, 520, 0, -40) }, 2.4, 0.9)
+		end
+	end
+	if compact then
+		Motion.spring(bar, { Position = off(0, 640) }, 2.8, 0.9)
+	end
+	local low = if compact then 128 else 0
+	local head = Ui.lettering(
+		fit,
+		"NEXT TIME ON...",
+		62,
+		{ size = off(620, 72), pos = off(4, 40 + low), align = "left", z = 3 },
+		{ P.ChocolateDark, P.Tomato },
+		5
+	)
+	Motion.enter(head.root, 0.4, 3.6, 0.5)
+	local hold = new("Frame", fit, { Position = off(0, 118 + low), Size = off(1092, 260), BackgroundTransparency = 1 })
+	local deck = NextTime.deck(hold, "big")
+	local side: Frame = new("Frame", fit, {
+		Name = "Roll",
+		Position = off(1500, 118 + low),
+		Size = off(358, 260),
+		BackgroundTransparency = 1,
+	})
+	Motion.spring(side, { Position = off(1122, 118 + low) }, 2.8, 0.7)
+	local rolled = false
+	local go: Ui.Button? = nil
+	local function roll()
+		if not rolled and not over then
+			rolled = true
+			NextTime.roll()
+			if go then
+				go.set("ROLLING")
+				go.enable(false)
+			end
+			Sfx.play("clunk")
+		end
+	end
+	go = Ui.button(side, {
+		name = "RollIt",
+		text = "ROLL IT!",
+		color = P.Tomato,
+		size = off(358, 132),
+		pos = off(0, 0),
+		px = 62,
+		radius = 24,
+		sound = "clunk",
+		on = roll,
+	})
+	local need = label(side, "", 25, P.Cream, {
+		font = Ui.Strong,
+		pos = off(0, 140),
+		size = off(358, 34),
+		ink = P.ChocolateDark,
+		inkWidth = 3,
+	})
+	Ui.button(side, {
+		name = "SkipResults",
+		text = "Back to the lot",
+		color = P.Teal,
+		size = off(358, 66),
+		pos = off(0, 184),
+		px = 27,
+		radius = 16,
+		sound = "clunk",
+		on = finish,
+	})
+	local r = d.rival
+	if r then
+		local tag: Frame = new("Frame", fit, {
+			Name = "Booked",
+			AnchorPoint = V2(1, 0),
+			Position = off(1480, 48 + low),
+			Size = off(500, 54),
+			BackgroundColor3 = P.Mustard,
+			Corner = 10,
+			Stroke = { P.ChocolateDark, 4 },
+			Rotation = 1,
+		})
+		label(tag, `{r.name} is booked. You {r.you}, {r.name} {r.them}`, 25, P.ChocolateDark, { font = Ui.Strong })
+		Motion.enter(tag, 0.5, 4, 0.55)
 	end
 	con = UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
-			finish()
+			roll()
+		end
+		for i, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three } do
+			if input.KeyCode == key then
+				deck.pick(i)
+			end
 		end
 	end)
 	while not over do
-		local left = nextLeft()
-		nt.Text = Ui.clock(math.ceil(left))
-		if left <= 3.4 and os.clock() - t0 > 4 then
-			finish()
-			break
+		local n = Hud.match().next
+		deck.set(n)
+		local left = math.ceil(nextLeft())
+		if Hud.match().phase == "results" then
+			left += Config.Match.IntermissionSeconds
 		end
-		if os.clock() - t0 > 12 then
+		if n then
+			need.Text = if n.need > 1
+				then `{n.rolled} of {n.need} ready, or {left} s`
+				else `Starts by itself in {left} s`
+		end
+		if Hud.match().phase == "live" or cancelled then
 			finish()
 			break
 		end
@@ -385,14 +652,18 @@ local latest: any = nil
 function Results.updateProfile(p: any)
 	latest = p
 end
+function Results.isOpen(): boolean
+	return running
+end
 function Results.show(d: any, nextLeft: () -> number)
 	if running then
 		return
 	end
 	task.spawn(run, d, latest, nextLeft)
 end
-function Results.close()
+function Results.close(silent: boolean?)
 	cancelled = true
+	quiet = silent == true
 	local f = endNow
 	if f then
 		task.spawn(f)

@@ -43,6 +43,14 @@ local ROWS: { Row } = {
 		},
 	},
 	{
+		title = "Between shows",
+		items = {
+			{ "Trailer", "testLoop", { what = "trailer" } },
+			{ "Rival", "testLoop", { what = "rival" } },
+			{ "Been away", "testLoop", { what = "away" } },
+		},
+	},
+	{
 		title = "Disaster",
 		items = {
 			{ "Supply", "testEvent", { id = "SupplyDrop" } },

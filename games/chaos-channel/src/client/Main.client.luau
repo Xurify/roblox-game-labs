@@ -20,7 +20,9 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Live = require(script.Parent.Live.Live)
 local Mood = require(script.Parent.Set.Mood)
+local NextTime = require(script.Parent.NextTime)
 local Panels = require(script.Parent.Panels)
+local Previously = require(script.Parent.Previously)
 local Prompts = require(script.Parent.Prompts)
 local Replay = require(script.Parent.Replay)
 local Results = require(script.Parent.Results)
@@ -47,6 +49,7 @@ local function send(action: string, payload: any?)
 end
 
 Fx.init()
+NextTime.init(send)
 Hud.init(send, Panels.open)
 Controls.init(send)
 Panels.init(send)
@@ -140,10 +143,70 @@ Hud.onPhase = function(phase: string)
 	end
 end
 
+-- The cold open waits for the title to lift.
+local function previously(d: any)
+	task.spawn(function()
+		local t0 = os.clock()
+		while not flag("Playing") and os.clock() - t0 < 60 do
+			task.wait(0.1)
+		end
+		task.wait(0.5)
+		if not flag("InMatch") and not NextTime.rolling() then
+			Previously.show(d)
+		end
+	end)
+end
+
+-- Everyone is ready: cut to the trailer of the show the audience picked, then to the show.
+local teased: string? = nil
+local lastRival: any = nil
+local function trailer(d: any)
+	local pick = d.next and d.next.pick
+	if not pick or d.phase == "live" then
+		teased = nil
+		return
+	end
+	if teased == pick then
+		return
+	end
+	teased = pick
+	if not flag("Playing") or flag("SitOut") or Reveal.isOpen() or Previously.rolling() or NextTime.rolling() then
+		return
+	end
+	for _, c in d.next.cards do
+		if c.id == pick then
+			Results.close(true)
+			Panels.close()
+			Hud.hide("trailer", true)
+			Fx.hush(true)
+			task.spawn(function()
+				NextTime.tease(c, {
+					live = function()
+						return Hud.match().phase == "live"
+					end,
+					rival = lastRival,
+					inShow = function()
+						return flag("InMatch")
+					end,
+					settle = function(inShow: boolean)
+						Title.settle(inShow)
+					end,
+				})
+				Fx.hush(false)
+				Hud.hide("trailer", false)
+			end)
+			return
+		end
+	end
+end
+
 local knocks = 0
 local on: { [string]: (any) -> () } = {
 	profile = function(d)
 		Hud.updateProfile(d)
+		lastRival = d.rival
+		player:SetAttribute("Rival", if d.rival then d.rival.name else nil)
+		player:SetAttribute("RivalScore", if d.rival then `You {d.rival.you}, them {d.rival.them}` else nil)
 		Panels.updateProfile(d)
 		Results.updateProfile(d)
 		Coach.updateProfile(d)
@@ -152,6 +215,7 @@ local on: { [string]: (any) -> () } = {
 		Hud.updateMatch(d)
 		Show.match(d)
 		Live.match(d)
+		trailer(d)
 		if d.phase == "live" then
 			Sound.heat(if d.alive <= 3 then 3 elseif d.alive <= 6 then 2 else 1)
 		end
@@ -186,6 +250,7 @@ local on: { [string]: (any) -> () } = {
 			return Hud.match().timeLeft or 0
 		end)
 	end,
+	previously = previously,
 	swing = function(d)
 		Cast.swing(d.model)
 	end,

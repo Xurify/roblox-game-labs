@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Cast = require(script.Parent.Cast.Cast)
 local Icons = require(script.Parent.Kit.Icons)
 local Motion = require(script.Parent.Kit.Motion)
+local NextTime = require(script.Parent.NextTime)
 local P = require(script.Parent.Palette)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
@@ -610,6 +611,24 @@ function Hud.cast(i: number)
 	end
 end
 
+-- ------------------------------------------------------------ audience: book the next show
+local booking: any = {}
+local function buildBooking()
+	local root: Frame = new("Frame", gui, {
+		Name = "Booking",
+		AnchorPoint = V2(0.5, 1),
+		Size = off(744, 244),
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	booking.fit = Instance.new("UIScale")
+	booking.fit.Parent = root
+	booking.root = root
+	Ui.lettering(root, "NEXT TIME ON...", 28, { size = off(744, 34), pos = off(0, 0) }, { P.ChocolateDark, P.Teal }, 3)
+	local hold: Frame = new("Frame", root, { Position = off(0, 46), Size = off(744, 196), BackgroundTransparency = 1 })
+	booking.deck = NextTime.deck(hold, "mini")
+end
+
 -- ------------------------------------------------------------ hub: one button into the menus
 local guide: Ui.Button
 local guideFit: UIScale
@@ -667,6 +686,8 @@ local function place()
 	(guideFit.Parent :: any).Position = if compact then UDim2.new(0.5, 90, 1, -10) else UDim2.new(0.5, 0, 1, -20)
 	vote.fit.Scale = if compact then 0.62 else k
 	vote.root.Position = UDim2.new(1, if compact then -100 else -24, 1, -12)
+	booking.fit.Scale = if compact then 0.56 else k * 0.9
+	booking.root.Position = if compact then UDim2.new(0.5, -60, 1, -10) else UDim2.new(0.5, -24 * k, 1, -16)
 end
 
 local function refresh()
@@ -686,8 +707,15 @@ local function refresh()
 	plate.purse.Visible = not fight
 	plate.xp.root.Visible = not fight
 	plate.root.Visible = not role.director
-	shelf.Visible = fight;
-	(guide.root.Parent :: any).Visible = not fight and not role.director
+	shelf.Visible = fight
+	local watching = role.inMatch and live and not fight and not role.director
+	if watching ~= booking.root.Visible then
+		booking.root.Visible = watching
+		if watching then
+			Motion.enter(booking.root, 0.7, 3, 0.6)
+		end
+	end
+	(guide.root.Parent :: any).Visible = not fight and not role.director and not watching
 	if not fight then
 		local p = profile
 		plate.side.Text = if p then `LV {p.level}` else ""
@@ -742,6 +770,7 @@ function Hud.updateMatch(d: any)
 		end
 		refresh()
 	end
+	booking.deck.set(d.next)
 	-- ballot
 	local ballot = d.ballot
 	local show = ballot ~= nil and d.phase == "live" and not fighting() and not role.director
@@ -846,6 +875,7 @@ function Hud.init(sendFn: Send, open: (string?) -> ())
 	buildShelf()
 	buildVote()
 	buildGuide()
+	buildBooking()
 	plate.name.Text = string.upper(player.DisplayName)
 	Screen.onLayout(place)
 	refresh()
@@ -861,6 +891,11 @@ function Hud.init(sendFn: Send, open: (string?) -> ())
 		for i, k in { Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C } do
 			if input.KeyCode == k then
 				Hud.cast(i)
+			end
+		end
+		for i, k in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three } do
+			if input.KeyCode == k and booking.root.Visible then
+				booking.deck.pick(i)
 			end
 		end
 	end)

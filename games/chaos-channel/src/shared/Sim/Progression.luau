@@ -124,7 +124,7 @@ function Progression.episodePayout(cfg: RewardCfg, o: EpisodeOutcome): Payout
 		tokens = 0 -- spending a Director token never pays one back
 	else
 		add(cfg.Participation, 1, "Took part")
-		add(cfg.PerKill, o.kills or 0, `{o.kills or 0} eliminations`)
+		add(cfg.PerKill, o.kills or 0, `{o.kills or 0} knockouts`)
 		add(cfg.PerSurvivedMinute, math.floor((o.survivedSeconds or 0) / 60), "Minutes survived")
 		add(cfg.PerAirMinute, math.floor((o.episodeSeconds or 0) / 60), "Minutes on air")
 		local place = o.placement or 99
@@ -137,7 +137,7 @@ function Progression.episodePayout(cfg: RewardCfg, o: EpisodeOutcome): Payout
 		end
 		if o.firstEverElimination then
 			coins += cfg.FirstEliminationBonus
-			table.insert(breakdown, "First elimination bonus")
+			table.insert(breakdown, "First knockout bonus")
 		end
 	end
 	local mult = Progression.coPlayMult(cfg, o.otherHumans)
