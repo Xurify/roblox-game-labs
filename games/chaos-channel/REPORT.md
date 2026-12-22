@@ -69,6 +69,9 @@ Played in Studio by a scripted driver using real key and mouse input. These numb
 - Knocked out at 81.1 s; results on screen at 84.9 s. Place, knockouts, coins, XP, tokens and rival score all matched the server.
 - ROLL IT! pressed, and playing again 7.0 s later. The Low Gravity opener on the picked card really opened the next show.
 - 0 script errors, 0 warnings, 55 fps on a shared desktop PC, 2,442 parts.
+- A second run on a later build gave the same loop: results at 82.5 s, playing again 8.0 s after the press, 0 errors, 58 fps.
+- Phone (iPhone XR in the emulator): the rejoin recap, trailer, rival and mid-show vote ran with 0 errors at 61 fps. The combat HUD was re-laid so the plate, props, mallet and jump button never overlap.
+- Two players (local server, 40 s): both clients joined the same stage with 0 errors. They did not play a match together.
 
 ## 5. Self-score
 
