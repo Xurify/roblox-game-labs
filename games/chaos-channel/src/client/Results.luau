@@ -228,7 +228,7 @@ local function run(d: any, profile: any, nextLeft: () -> number)
 		if won then "trophy" else "computer-monitor",
 		0.75
 	)
-	Sfx.play(if won then "fanfare" else "onair")
+	Sfx.play(if won then "fanfare" else "wrap")
 	task.wait(0.55)
 	if called() then
 		return

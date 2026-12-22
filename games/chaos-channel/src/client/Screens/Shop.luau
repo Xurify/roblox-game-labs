@@ -56,8 +56,8 @@ local Shop: Kit.Channel = {
 			local e: any = Config.Shop[i]
 			local c = Kit.card(host, off(304, 90), off(492, (i - 3) * 102))
 			local disc: Frame = new("Frame", c, {
-				Position = off(12, 14),
-				Size = off(62, 62),
+				Position = off(10, 18),
+				Size = off(54, 54),
 				BackgroundColor3 = P.Mustard,
 				Corner = 31,
 				Stroke = { P.ChocolateDark, 3 },
@@ -70,16 +70,16 @@ local Shop: Kit.Channel = {
 			elseif e.kind == "emote" then
 				icon = Ui.EmoteIcon[e.item] or "star"
 			end
-			Icons.make(disc, icon, 34, P.ChocolateDark).Size = UDim2.fromScale(1, 1)
+			Icons.make(disc, icon, 30, P.ChocolateDark).Size = UDim2.fromScale(1, 1)
 			local name = (e.label :: string):gsub(" theme", ""):gsub(" emote", "")
 			label(
 				c,
 				name,
 				20,
 				P.ChocolateDark,
-				{ font = Ui.Strong, pos = off(84, 8), size = off(98, 72), wrap = true, align = "left", line = 0.88 }
+				{ font = Ui.Strong, pos = off(74, 8), size = off(114, 72), wrap = true, align = "left", line = 0.88 }
 			)
-			buy(c, e, off(114, 56), off(180, 16))
+			buy(c, e, off(106, 56), off(190, 16))
 		end
 	end,
 }

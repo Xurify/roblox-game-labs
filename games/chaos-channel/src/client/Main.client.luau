@@ -61,6 +61,27 @@ Reveal.init(send)
 Coach.init()
 Tester.init(send)
 
+local function flag(name: string): boolean
+	return player:GetAttribute(name) == true
+end
+
+-- What the set does is heard where it happens. A rock that lands beside you and misses makes the audience gasp.
+local tookAt, lastHp = 0, 100
+Live.sound = function(name: string, at: Vector3?, opts: any?)
+	local o = opts or {}
+	o.at = at
+	Sfx.play(name, o)
+	local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if name == "impact" and at and me and flag("InMatch") and (me.Position - at).Magnitude < 17 then
+		task.delay(0.25, function()
+			if os.clock() - tookAt > 0.6 and flag("InMatch") then
+				Sfx.play("gasp")
+				Sound.applause(1.6, 0.5)
+			end
+		end)
+	end
+end
+
 local started = false
 local function startBand()
 	if started then
@@ -94,13 +115,11 @@ RunService.Heartbeat:Connect(function()
 	local cam = workspace.CurrentCamera
 	if cam then
 		local at = cam.CFrame.Position
-		Mood.set(if at.Z > 450 then "Backlot" elseif at.X > 450 then "Marsh" else "Hub")
+		local set = if at.Z > 450 then "Backlot" elseif at.X > 450 then "Marsh" else "Hub"
+		Mood.set(set)
+		Sound.scene(set)
 	end
 end)
-
-local function flag(name: string): boolean
-	return player:GetAttribute(name) == true
-end
 
 -- Trunks won mid-show wait until the player is back in the studio.
 local trunks: { any } = {}
@@ -229,6 +248,14 @@ local on: { [string]: (any) -> () } = {
 			Hud.cheer(900)
 		end
 		knocks = d.kills
+		-- hanging on by a thread, or saved from it
+		if d.hp > 0 and d.hp <= 25 and lastHp > 25 then
+			Sfx.play("gasp")
+		elseif d.hp >= lastHp + 20 and lastHp > 0 and lastHp <= 40 then
+			Sfx.play("cheer")
+			Sound.applause(1.8, 0.7)
+		end
+		lastHp = d.hp
 		Hud.updateCombat(d)
 	end,
 	director = DirectorView.update,
@@ -236,6 +263,11 @@ local on: { [string]: (any) -> () } = {
 	knockout = function(d)
 		Replay.knockout(d)
 		-- the player's own exit gets rolled back straight away, unless it ended the show
+		if d.model == player.Character then
+			Sfx.play("wah")
+		elseif d.model then
+			Sfx.play("exit", { at = (d.model :: Model):GetPivot().Position, range = 160 })
+		end
 		if d.model == player.Character then
 			task.delay(0.45, function()
 				if Replay.ready() and Hud.match().phase == "live" then
@@ -262,6 +294,9 @@ local on: { [string]: (any) -> () } = {
 	end,
 	hit = function(d)
 		Fx.hit(d)
+		if d.taken then
+			tookAt = os.clock()
+		end
 		if not d.taken then
 			Hud.cheer(60)
 		end
@@ -270,6 +305,7 @@ local on: { [string]: (any) -> () } = {
 		if typeof(d.pos) == "Vector3" then
 			Fx.loot(d)
 			Sfx.play("trunk", { at = d.pos })
+			Sound.answer({ 0, 2, 4 })
 		end
 	end,
 	crate = function(d)

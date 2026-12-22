@@ -411,6 +411,7 @@ function NextTime.tease(
 	local flash: Frame = new("Frame", gui, { Size = scale(1, 1), BackgroundColor3 = P.Light, ZIndex = 40 })
 	Motion.tween(flash, 0.35, { BackgroundTransparency = 1 })
 	Sfx.play("static")
+	Sfx.play("doom")
 	Show.talk(4, "evil")
 
 	-- props the scene needs
@@ -572,7 +573,7 @@ function NextTime.tease(
 	})
 	name.root.Rotation = -3
 	Motion.enter(name.root, 0.3, 3.6, 0.42)
-	Sfx.play("bonk", { pitch = 0.8 })
+	Sfx.play("slam")
 	wait(1.1)
 	local rule: Frame = new("Frame", gui, {
 		Name = "HouseRule",
@@ -639,7 +640,7 @@ function NextTime.tease(
 			z = 7,
 		})
 		Motion.enter(plate, 1.8, 4, 0.55)
-		Sfx.play("knock")
+		Sfx.play("rival")
 	end
 	wait(6)
 	-- the ON AIR wipe covers the cut

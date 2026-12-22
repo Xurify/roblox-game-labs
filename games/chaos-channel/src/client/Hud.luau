@@ -708,7 +708,7 @@ local function refresh()
 	plate.xp.root.Visible = not fight
 	plate.root.Visible = not role.director
 	shelf.Visible = fight
-	local watching = role.inMatch and live and not fight and not role.director
+	local watching = live and player:GetAttribute("Eliminated") == true and not role.inMatch and not role.director
 	if watching ~= booking.root.Visible then
 		booking.root.Visible = watching
 		if watching then

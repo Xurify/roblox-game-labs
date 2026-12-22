@@ -406,7 +406,7 @@ function Fx.hit(d: any)
 			Motion.tween(f, 0.6, { BackgroundTransparency = 1 })
 		end
 		Motion.shake(math.clamp((d.amount or 0) * 0.025, 0.08, 0.4))
-		Sfx.play("ouch")
+		Sfx.play("ouch", { power = math.clamp((d.amount or 0) / 30, 0.2, 1) })
 		return
 	end
 	if typeof(d.pos) ~= "Vector3" then
@@ -436,7 +436,7 @@ function Fx.hit(d: any)
 	Motion.shake(if big then 0.28 else 0.18)
 	Motion.kickFov(if big then -2.4 else -1.4)
 	Burst.stars(d.pos, if big then 6 else 4, 1)
-	Sfx.play("bonk", { at = d.pos })
+	Sfx.play("bonk", { at = d.pos, power = math.clamp((d.amount or 0) / 30, 0.3, 1) })
 end
 
 local WORDS = { "CANCELLED!", "WRITTEN OUT!", "OFF AIR!", "BONKED!", "NO ENCORE!" }

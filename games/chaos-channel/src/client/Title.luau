@@ -103,7 +103,7 @@ function Title.run(ready: () -> boolean, done: () -> ())
 		anchor = Vector2.new(0.5, 0.5),
 		px = 38,
 		radius = 26,
-		sound = "clunk",
+		sound = "go",
 		z = 6,
 	})
 	go.root.Visible = false

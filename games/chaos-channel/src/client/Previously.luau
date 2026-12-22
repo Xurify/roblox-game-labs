@@ -93,6 +93,7 @@ local function snapshot(parent: Instance, i: number, n: number, line: string, d:
 	Motion.shake(0.12)
 	Sfx.play("ticket", { pitch = 0.9 + i * 0.1 })
 	Sfx.play("thump", { pitch = 1.3 })
+	Sfx.play("vote", { pitch = 0.9 + i * 0.1 })
 end
 
 function Previously.show(d: any)

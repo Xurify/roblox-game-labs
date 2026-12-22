@@ -168,6 +168,7 @@ function Tester.register()
 		elseif what == "rival" then
 			local name = Config.Bots.Names[rng:int(1, #Config.Bots.Names)]
 			Record.lostTo(p, name, "Chef")
+			Meta.push(player)
 			Meta.toast(player, `Tester: {name} is booked on your next show`, "info")
 		elseif what == "away" then
 			if not p.lastShow.at then
