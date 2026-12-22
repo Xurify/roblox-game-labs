@@ -99,7 +99,7 @@ local function buildCompass()
 	local needle = Icons.make(compassFrame, "triangle", 20, Art.Red)
 	needle.Rotation = 180
 	needle.AnchorPoint = Vector2.new(0.5, 0.5)
-	needle.Position = UDim2.fromOffset(ribbonW / 2, 0)
+	needle.Position = UDim2.fromOffset(ribbonW / 2, -4)
 	needle.ZIndex = 5
 	Look.rim(needle, Art.Cream, 2)
 	zonePlate = Look.panel(compassFrame, "teal", 236, 42, UDim2.fromOffset(ribbonW / 2, 58), Vector2.new(0.5, 0))
@@ -205,9 +205,35 @@ local function stepCompass(eye: CFrame, at: Vector3)
 		p.label.Text = string.format("%d", math.floor((beastAt - at).Magnitude / 5) * 5)
 		placeMark(p.frame, bearingTo(at, beastAt), heading, angry)
 	end
+	-- Two marks that touch: the nearer one keeps its number and stands in front, the other dims.
 	for id, p in pins do
 		if not seen[id] then
 			p.frame.Visible = false
+			continue
+		end
+		local x, away = p.frame.Position.X.Offset, tonumber(p.label.Text) or 0
+		local crowded = false
+		for other, q in pins do
+			if other ~= id and seen[other] and q.frame.Visible and math.abs(q.frame.Position.X.Offset - x) < 44 then
+				local far = tonumber(q.label.Text) or 0
+				crowded = crowded or far < away or (far == away and other < id)
+			end
+		end
+		p.label.Visible = not crowded
+		p.icon.TextTransparency = if crowded then 0.6 else 0
+		p.frame.ZIndex = if crowded then 2 else 3
+	end
+	-- Nor do the letters print through a number.
+	for _, m in ticks do
+		if m.label and m.frame.Visible then
+			local clear = true
+			for id in seen do
+				local q = pins[id]
+				if q and q.frame.Visible then
+					clear = clear and math.abs(q.frame.Position.X.Offset - m.frame.Position.X.Offset) > 34
+				end
+			end
+			m.label.Visible = clear
 		end
 	end
 	-- Pins that would sit on each other slide apart, nearest thing to the needle first.
@@ -650,8 +676,8 @@ local function buildPurse()
 	rankLabel = Look.text(rankSeal, "1", 27, Art.Cream, true)
 	rankLabel.Size = UDim2.fromScale(1, 0.97)
 	Look.centre(rankLabel)
-	goalLabel = Look.text(f, "", 20, Art.InkSoft, true)
-	Look.at(goalLabel, 16, 51, 240, 23)
+	goalLabel = Look.text(f, "", 22, Art.InkSoft, true)
+	Look.at(goalLabel, 16, 48, 240, 26)
 	goalLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	goalLabel.ZIndex = 3
 	local bar, set = Look.bar(f, 240, 17, Art.Brass, UDim2.fromOffset(15, 75))
