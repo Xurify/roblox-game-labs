@@ -131,7 +131,12 @@ local function deal()
 		)
 		Look.round(face, 3)
 		Look.fade(face, Color3.new(1, 1, 1), Color3.fromRGB(110, 110, 130))
-		task.defer(Hud.portrait, face, c, 2, 18 - (i % 3) * 18)
+		-- one toy a time: seven portraits in a single frame made the hearing stutter
+		task.delay(i * 0.05, function()
+			if face:IsDescendantOf(game) then
+				Hud.portrait(face, c, 2, 18 - (i % 3) * 18)
+			end
+		end)
 		Look.text(
 			b,
 			c.name,
@@ -225,7 +230,7 @@ local function update()
 			end
 			local proof = Casebook.count(c)
 			if proof > 0 then
-				card.note.Text = if proof == 1 then "1 clue fits" else proof .. " clues fit"
+				card.note.Text = Casebook.why(c)
 				card.note.TextColor3 = RED
 				card.note.FontFace = Look.Bold
 			end

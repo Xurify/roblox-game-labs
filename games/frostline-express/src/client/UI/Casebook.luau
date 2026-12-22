@@ -42,6 +42,21 @@ function Casebook.count(c: any): number
 	end
 	return n
 end
+-- which clue points at this passenger, in words
+function Casebook.why(c: any): string
+	local coat, boots = false, false
+	for _, clue in Bus.snap.clues do
+		if Casebook.fits(clue, c) then
+			coat = coat or clue.kind == "Fibre"
+			boots = boots or clue.kind == "Tread"
+		end
+	end
+	local tread = string.lower(c.tread or "")
+	return if coat and boots
+		then `{c.coat} fibre, {tread} print fit`
+		elseif coat then `{c.coat} fibre fits`
+		else `{c.tread} print fits`
+end
 function Casebook.coat(c: any): Color3
 	local rgb = (Config :: any).CoatRGB[c.coatId]
 	return if rgb then Color3.new(rgb[1], rgb[2], rgb[3]) else P.Velvet
