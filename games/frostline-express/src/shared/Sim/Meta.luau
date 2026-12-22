@@ -6,6 +6,9 @@ export type Rng = { float: () -> number, int: (lo: number, hi: number) -> number
 
 export type Item = { uid: number, id: string, mut: string? }
 
+export type Page = { trains: number, guilty: number, tells: number }
+export type Nose = { best: number, named: number, votes: number, hidden: number }
+
 export type Profile = {
 	v: number,
 	xp: number,
@@ -31,6 +34,8 @@ export type Profile = {
 	firstShovel: boolean,
 	slots: number,
 	forceTraitor: boolean?,
+	notebook: { [string]: Page }, -- one page per regular: only what this player has seen
+	nose: Nose,
 }
 
 export type Perf = {
@@ -73,6 +78,8 @@ function Meta.newProfile(now: number): Profile
 		firstShovel = false,
 		slots = 60,
 		forceTraitor = nil,
+		notebook = {},
+		nose = { best = 0, named = 0, votes = 0, hidden = 0 },
 	}
 end
 

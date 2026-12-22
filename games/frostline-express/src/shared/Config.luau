@@ -43,7 +43,7 @@ Config.Match = {
 	FreezeFall = 0.05, -- thaw per second while the engine runs
 	FrostPerLeg = 1,
 	FrostOnSabotage = { Engine = 6, Brakes = 4, Poison = 3, Snap = 4 }, -- instant frost per success
-	FreezeLimit = 40,
+	FreezeLimit = 38,
 	ColdVictimEvery = 22, -- seconds at 0 warmth per frozen crew member
 	BrakeSpeed = 0.35,
 	PoisonDelay = 25, -- seconds until the poisoned meal bell
@@ -59,6 +59,9 @@ Config.Match = {
 	SabotageGap = 30, -- seconds after any sabotage before the next one (team-wide)
 	SnapCooldown = 80,
 	SnapFirstDelay = 70,
+	TellEvery = 20, -- seconds between chances for a habit to show
+	TellGuilty = 0.6,
+	TellInnocent = 0.12,
 	TunnelLegs = { 1, 3 }, -- legs that run under the mountain
 	TunnelDelay = 9, -- seconds into the leg before it is announced
 	TunnelWarn = 10, -- seconds from the warning to the dark
@@ -185,23 +188,139 @@ Config.CoatRGB = {
 
 Config.StopNames = { "Pinewhistle Halt", "Cinder Hollow", "Glasswater Depot", "Owlbreak Siding" }
 Config.TerminusName = "Aurora Terminal"
-Config.BotNames = {
-	"Ansel",
-	"Brindle",
-	"Corwin",
-	"Dagny",
-	"Edda",
-	"Fenna",
-	"Gustav",
-	"Hollis",
-	"Ilse",
-	"Jory",
-	"Katla",
-	"Lars",
-	"Maren",
-	"Nils",
-	"Oda",
-	"Pim",
+
+-- The regulars. Same name, face and coat on every train, and one habit each. Roles and guilt are dealt fresh each time.
+-- does: said of them while it shows. habit: how the notebook writes it down.
+export type Regular = {
+	id: string,
+	known: string,
+	coat: number,
+	she: boolean,
+	skin: number,
+	hair: number,
+	style: string,
+	glasses: boolean?,
+	tell: string,
+	does: string,
+	habit: string,
+}
+local function regular(
+	id: string,
+	known: string,
+	coat: number,
+	she: boolean,
+	skin: number,
+	hair: number,
+	style: string,
+	tell: string,
+	does: string,
+	habit: string
+): Regular
+	return {
+		id = id,
+		known = known,
+		coat = coat,
+		she = she,
+		skin = skin,
+		hair = hair,
+		style = style,
+		tell = tell,
+		does = does,
+		habit = habit,
+	}
+end
+Config.Cast = {
+	regular(
+		"Ines",
+		"the clockmaker",
+		3,
+		true,
+		2,
+		2,
+		"hairBun",
+		"glasses",
+		"polishes her glasses",
+		"Polishes her glasses"
+	),
+	regular("Hollis", "the undertaker", 3, false, 1, 4, "hairShort", "watch", "checks his watch", "Checks his watch"),
+	regular(
+		"Maren",
+		"the lighthouse keeper",
+		3,
+		true,
+		4,
+		1,
+		"hairBun",
+		"shoulder",
+		"looks over her shoulder",
+		"Looks over her shoulder"
+	),
+	regular(
+		"Katla",
+		"the glass-blower",
+		1,
+		true,
+		1,
+		3,
+		"hairBun",
+		"hands",
+		"rubs her hands together",
+		"Rubs her hands together"
+	),
+	regular("Edda", "the opera singer", 1, true, 5, 5, "hairBun", "hair", "fixes her hair", "Fixes her hair"),
+	regular("Pim", "the errand boy", 1, false, 3, 6, "hairShort", "foot", "taps his foot", "Taps his foot"),
+	regular("Corwin", "the card sharp", 2, false, 3, 5, "hairMoustache", "coin", "flicks a coin", "Flicks a coin"),
+	regular(
+		"Lars",
+		"the fur trader",
+		2,
+		false,
+		1,
+		2,
+		"hairBeard",
+		"beard",
+		"scratches his beard",
+		"Scratches his beard"
+	),
+	regular("Oda", "the night nurse", 2, true, 5, 1, "hairBun", "sleeve", "tugs at her sleeve", "Tugs at her sleeve"),
+	regular("Gustav", "the retired captain", 4, false, 2, 4, "hairBeard", "hum", "hums a sea song", "Hums a sea song"),
+	regular(
+		"Dagny",
+		"the postmistress",
+		4,
+		true,
+		2,
+		3,
+		"hairBun",
+		"count",
+		"counts on her fingers",
+		"Counts on her fingers"
+	),
+	regular(
+		"Jory",
+		"the photographer",
+		4,
+		false,
+		4,
+		1,
+		"hairMoustache",
+		"knuckles",
+		"cracks his knuckles",
+		"Cracks his knuckles"
+	),
+} :: { Regular }
+Config.Cast[1].glasses = true
+Config.CastById = {} :: { [string]: Regular }
+for _, c in Config.Cast do
+	Config.CastById[c.id] = c
+end
+Config.CaseFile = {
+	TellKnown = 2, -- sightings before the notebook writes a habit down
+	TellRange = 40, -- studs from which a habit can be seen
+	AwayMinutes = 30, -- shorter absences say nothing
+	NoseTop = 4, -- hearings in one voyage: the most anyone can call right
+	NamedStep = 5, -- after that the mark is saboteurs named in all
+	SameCrewDepot = 5, -- seconds at the platform when the same crew rides again
 }
 
 -- ---------------------------------------------------------------- meta (between voyages)

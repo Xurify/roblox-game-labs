@@ -43,6 +43,7 @@ function Session.play(seed, profile, minutes, opts)
 		you.isBot = true -- stand-in policy: plays like a diligent crew bot
 		local seenJobs, seenLeg, seenPhase = 0, 1, state.phase
 		local lastPing = 0
+		local lastJobAt = clock
 		-- cold open: every voyage starts beside the glowing coal pile (depot shovel prompt)
 		beat(clock + P.FirstActionSeconds, "action")
 		if not p.firstShovel then
@@ -54,6 +55,13 @@ function Session.play(seed, profile, minutes, opts)
 		while state.phase ~= "Ended" do
 			Match.tick(state, 0.5, rng, BotBrain)
 			local now = clock + state.t
+			-- a person who has stood idle for half a minute takes the sweep that every car offers
+			if you.jobs ~= seenJobs or state.phase == "Hearing" then
+				lastJobAt = now
+			elseif now - lastJobAt >= 30 and Match.isActive(state, you) then
+				lastJobAt = now
+				Match.doTask(state, "you", "Patrol", nil, rng, BotBrain)
+			end
 			while you.jobs > seenJobs do
 				seenJobs += 1
 				beat(now, "action")
@@ -73,6 +81,9 @@ function Session.play(seed, profile, minutes, opts)
 			end
 			if state.phase == "Hearing" and seenPhase ~= "Hearing" then
 				beat(now + 6, "action") -- cast a vote
+			end
+			if seenPhase == "Hearing" and state.phase ~= "Hearing" then
+				beat(now, "action") -- the verdict: the platform scene tells you if your vote was right
 			end
 			seenPhase = state.phase
 			if not Match.isActive(state, you) and now - lastPing >= P.SpiritPingEvery then

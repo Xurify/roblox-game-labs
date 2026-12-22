@@ -42,6 +42,8 @@ export type Member = {
 	correctVotes: number,
 	bounties: number,
 	rookie: boolean,
+	cast: string?, -- which of the twelve regulars this is
+	tellAt: number,
 }
 
 export type Clue = {
@@ -62,6 +64,19 @@ export type Clue = {
 
 export type Sabotage = { id: number, kind: string, culprit: string, t: number, car: number, clueIds: { number } }
 
+-- The journey as it really happened, kept for the case file.
+export type Truth = {
+	t: number,
+	leg: number,
+	kind: string, -- Engine | Brakes | Poison | Snap
+	culprit: string,
+	name: string,
+	car: number,
+	victim: string?,
+	seen: { [string]: { car: number, job: string?, status: string } }, -- where each human was at that moment
+}
+export type Ballot = { leg: number, votes: { [string]: string }, out: string? }
+
 export type Event = { t: number, kind: string, a: string?, b: string?, n: number?, text: string }
 
 export type HumanSpec = { id: string, name: string, canBeTraitor: boolean?, role: string?, rookie: boolean? }
@@ -72,6 +87,7 @@ export type Options = {
 	aurora: boolean?,
 	route: string?, -- "Classic" | "Junction"
 	forceTraitors: { string }?,
+	cast: { string }?, -- regulars who ride again ("Same crew, next train")
 }
 
 export type Brain = {
@@ -121,6 +137,12 @@ export type State = {
 	darkUntil: number,
 	nextClueId: number,
 	watchHook: ((state: State, car: number, culpritId: string) -> boolean)?,
+	truth: { Truth },
+	ballots: { Ballot },
+	deeds: { [string]: { [number]: { [string]: number } } }, -- human -> leg -> job -> times
+	lastJob: { [string]: { kind: string, t: number, car: number } },
+	tells: { [string]: number }, -- member -> times their habit showed
+	caught: { [string]: { [string]: number } }, -- human -> member -> times they saw it
 	stats: {
 		sabotageAttempts: number,
 		sabotageBlocked: number,
@@ -174,6 +196,8 @@ local function newMember(id: string, name: string, isBot: boolean): Member
 		correctVotes = 0,
 		bounties = 0,
 		rookie = false,
+		cast = nil,
+		tellAt = 0,
 	}
 end
 
@@ -221,15 +245,37 @@ function Match.new(cfg: any, rng: Rng, opts: Options?): State
 		darkUntil = 0,
 		nextClueId = 1,
 		watchHook = nil,
+		truth = {},
+		ballots = {},
+		deeds = {},
+		lastJob = {},
+		tells = {},
+		caught = {},
 		stats = { sabotageAttempts = 0, sabotageBlocked = 0, snaps = 0, ejections = 0, wrongEjections = 0 },
 	}
 
-	-- roster: humans first, bots fill the rest
+	-- roster: humans first, then regulars from the cast. Nobody wears a coat that two others already wear.
 	local humans = o.humans or {}
-	local names = table.clone(cfg.BotNames)
-	for i = #names, 2, -1 do
+	local deck = table.clone(cfg.Cast)
+	for i = #deck, 2, -1 do
 		local j = rng.int(1, i)
-		names[i], names[j] = names[j], names[i]
+		deck[i], deck[j] = deck[j], deck[i]
+	end
+	if o.cast then
+		local again, rest = {}, {}
+		for _, c in deck do
+			table.insert(if table.find(o.cast, c.id) then again else rest, c)
+		end
+		table.move(rest, 1, #rest, #again + 1, again)
+		deck = again
+	end
+	local worn = { 0, 0, 0, 0 }
+	local passengers = {}
+	for _, c in deck do
+		if #passengers < M.CrewSize - math.min(#humans, M.CrewSize) and worn[c.coat] < 2 then
+			worn[c.coat] += 1
+			table.insert(passengers, c)
+		end
 	end
 	for i = 1, M.CrewSize do
 		local h = humans[i]
@@ -237,37 +283,47 @@ function Match.new(cfg: any, rng: Rng, opts: Options?): State
 		if h then
 			m = newMember(h.id, h.name, false)
 			m.rookie = h.rookie == true
+			m.coat = 0
 		else
-			m = newMember("bot" .. i, names[i] or ("Crew" .. i), true)
+			local c = passengers[i - #humans]
+			m = newMember("bot" .. i, c.id, true)
+			m.cast = c.id
+			m.coat = c.coat
 		end
 		table.insert(state.members, m)
 		state.byId[m.id] = m
 	end
 
-	-- unique (tread, coat) pairs: each tread twice, each coat twice
-	local shift = rng.int(1, 3)
-	local treadPerm = { 1, 2, 3, 4 }
-	local coatPerm = { 1, 2, 3, 4 }
-	for i = 4, 2, -1 do
-		local j = rng.int(1, i)
-		treadPerm[i], treadPerm[j] = treadPerm[j], treadPerm[i]
-		local k = rng.int(1, i)
-		coatPerm[i], coatPerm[k] = coatPerm[k], coatPerm[i]
+	-- humans take the coats that are left; every coat and every tread is worn by exactly two, never the same two
+	local spare = {}
+	for coat, n in worn do
+		for _ = n + 1, 2 do
+			table.insert(spare, coat)
+		end
 	end
 	local order = {}
-	for i = 1, M.CrewSize do
+	for i, m in state.members do
 		order[i] = i
+		if m.coat == 0 then
+			m.coat = table.remove(spare, rng.int(1, #spare)) :: number
+		end
 	end
 	for i = #order, 2, -1 do
 		local j = rng.int(1, i)
 		order[i], order[j] = order[j], order[i]
 	end
-	for slot, idx in order do
+	local shift = rng.int(1, 3)
+	local treadPerm = { 1, 2, 3, 4 }
+	for i = 4, 2, -1 do
+		local j = rng.int(1, i)
+		treadPerm[i], treadPerm[j] = treadPerm[j], treadPerm[i]
+	end
+	local first = {}
+	for _, idx in order do
 		local m = state.members[idx]
-		local base = (slot - 1) % 4
-		local c = (base + (if slot > 4 then shift else 0)) % 4
-		m.tread = treadPerm[base + 1]
-		m.coat = coatPerm[c + 1]
+		local base = m.coat - 1 + (if first[m.coat] then shift else 0)
+		first[m.coat] = true
+		m.tread = treadPerm[base % 4 + 1]
 	end
 
 	-- roles
@@ -328,6 +384,7 @@ function Match.new(cfg: any, rng: Rng, opts: Options?): State
 	for _, m in state.members do
 		m.car = rng.int(1, 5)
 		m.nextThink = rng.float() * 2
+		m.tellAt = rng.float() * M.TellEvery
 		m.sabotageReadyAt = M.SabotageFirstDelay * mult + rng.float() * 15
 		m.snapReadyAt = M.SnapFirstDelay * mult + rng.float() * 20
 	end
@@ -582,6 +639,52 @@ local function sabotageCooldown(state: State): number
 	return M.SabotageCooldown * (if state.rookie then M.RookieCooldownMult else 1)
 end
 
+-- What really happened, and where every human was when it did.
+local function remember(state: State, kind: string, culprit: Member, car: number, victim: string?)
+	local seen = {}
+	for _, m in state.members do
+		if not m.isBot then
+			local last = state.lastJob[m.id]
+			local job = if last and state.t - last.t < 14 and last.car == m.car then last.kind else nil
+			seen[m.id] = { car = m.car, job = job, status = m.status }
+		end
+	end
+	table.insert(state.truth, {
+		t = state.t,
+		leg = state.leg,
+		kind = kind,
+		culprit = culprit.id,
+		name = culprit.name,
+		car = car,
+		victim = victim,
+		seen = seen,
+	})
+end
+
+-- A human watched a passenger's habit from close by.
+function Match.witness(state: State, humanId: string, memberId: string)
+	local mine = state.caught[humanId] or {}
+	mine[memberId] = (mine[memberId] or 0) + 1
+	state.caught[humanId] = mine
+end
+
+-- Every regular has one habit. It shows in both, but far more often in the guilty.
+local function showTells(state: State, rng: Rng)
+	local M = state.cfg.Match
+	if (state.phase ~= "Travel" and state.phase ~= "Stop") or state.t < state.darkUntil then
+		return
+	end
+	for _, m in state.members do
+		if m.cast and state.t >= m.tellAt and Match.isActive(state, m) then
+			m.tellAt = state.t + M.TellEvery * (0.7 + rng.float() * 0.6)
+			if rng.chance(if m.traitor then M.TellGuilty else M.TellInnocent) then
+				state.tells[m.id] = (state.tells[m.id] or 0) + 1
+				emit(state, "Tell", m.cast, m.id)
+			end
+		end
+	end
+end
+
 -- Apply a sabotage. Caller validated witnesses. Returns the sabotage record.
 function Match.sabotage(state: State, culpritId: string, kind: string, rng: Rng): (boolean, string)
 	local m = state.byId[culpritId]
@@ -612,6 +715,7 @@ function Match.sabotage(state: State, culpritId: string, kind: string, rng: Rng)
 	local sab: Sabotage =
 		{ id = #state.sabotages + 1, kind = kind, culprit = m.id, t = state.t, car = car, clueIds = {} }
 	table.insert(state.sabotages, sab)
+	remember(state, kind, m, car)
 	m.sabotageReadyAt = state.t + sabotageCooldown(state)
 	m.lastSabotageAt = state.t
 	state.sabotageLockUntil = state.t + M.SabotageGap
@@ -668,6 +772,7 @@ function Match.coldSnap(state: State, traitorId: string, victimId: string, rng: 
 	local sab: Sabotage =
 		{ id = #state.sabotages + 1, kind = "Snap", culprit = m.id, t = state.t, car = 4, clueIds = {} }
 	table.insert(state.sabotages, sab)
+	remember(state, "Snap", m, 4, v.name)
 	addClue(state, sab, "Fibre", m.coat, 4, false)
 	if state.aurora and rng.chance(M.AuroraBonusChance) then
 		addClue(state, sab, "Tread", m.tread, 4, true)
@@ -784,6 +889,14 @@ function Match.doTask(state: State, id: string, kind: string, arg: string?, rng:
 		return false, "Unknown job"
 	end
 	m.jobs += 1
+	if not m.isBot then
+		local mine: { [number]: { [string]: number } } = state.deeds[m.id] or {}
+		local leg: { [string]: number } = mine[state.leg] or {}
+		leg[kind] = (leg[kind] or 0) + 1
+		mine[state.leg] = leg
+		state.deeds[m.id] = mine
+		state.lastJob[m.id] = { kind = kind, t = state.t, car = m.car }
+	end
 	-- working in a car can turn up a clue by chance
 	for _, c in state.clues do
 		if not c.discovered and c.car == m.car and state.t < c.expiresAt and rng.chance(0.2) then
@@ -968,11 +1081,14 @@ local function resolveHearing(state: State)
 		end
 	end
 	local skipN = tally.skip or 0
+	local ballot: Ballot = { leg = state.leg, votes = table.clone(state.votes), out = nil }
+	table.insert(state.ballots, ballot)
 	if best and not tie and bestN >= M.EjectMinVotes and bestN > skipN then
 		local m = state.byId[best]
 		if m then
 			m.status = "Brig"
 			m.task = nil
+			ballot.out = best
 			state.stats.ejections += 1
 			if not m.traitor then
 				state.stats.wrongEjections += 1
@@ -1144,6 +1260,7 @@ function Match.dark(state: State, rng: Rng)
 		else
 			-- outside rookie voyages nobody finds prints they could not see being made: the glimpse is the only clue
 			state.brakesCut = true
+			remember(state, "Brakes", striker, 5)
 			state.freeze = clamp(state.freeze + M.FrostOnSabotage.Brakes, 0, 100)
 			Match.alarm(state, 5, "The brakes are cut! Run to the Observation Car.")
 		end
@@ -1241,6 +1358,8 @@ function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)
 	else
 		state.coldTimer = 0
 	end
+
+	showTells(state, rng)
 
 	-- bots
 	if brain then
@@ -1405,6 +1524,7 @@ function Match.addHuman(state: State, id: string, name: string, rookie: boolean?
 	state.byId[m.id] = nil
 	m.id = id
 	m.name = name
+	m.cast = nil
 	m.isBot = false
 	m.task = nil
 	m.rookie = true -- whoever climbs aboard mid-voyage is sheltered until the next one
