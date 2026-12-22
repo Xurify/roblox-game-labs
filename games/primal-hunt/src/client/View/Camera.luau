@@ -89,6 +89,53 @@ local function frame(): (number, number, number, number)
 	return 10.5, 5.6, 2.7, 72
 end
 
+-- Trunks, stumps and boulders turn to smoke when they are in the way (Cast.unveil), so they may shorten the
+-- arm only a little. Land, logs and walls still stop the lens, which then climbs instead of closing in.
+local SMOKE = { Tree = true, Stump = true, Rock = true }
+local seeThrough: { Instance } = {}
+local function smoke(): { Instance }
+	if #seeThrough == 0 then
+		local world = workspace:FindFirstChild("PrimalHuntWorld")
+		local props = world and world:FindFirstChild("Colliders")
+		for _, part in if props then props:GetChildren() else {} do
+			if SMOKE[part.Name] then
+				table.insert(seeThrough, part)
+			end
+		end
+	end
+	return seeThrough
+end
+
+-- A beast close by needs more room in the picture: how much further back, and how much wider.
+local crowd = 0
+local crowded = false
+local function crowding(dt: number): number
+	local want = 0
+	if State.side ~= "monster" and State.place ~= "yard" then
+		local near = 999
+		local size = 1
+		for _, t in Cast.tracks do
+			if t.kind == "monster" then
+				local gap = (t.pos - Cast.feet).Magnitude - 4 * (t.info.stage or 1)
+				if gap < near then
+					near = gap
+					size = t.info.stage or 1
+				end
+			end
+		end
+		crowded = near < (if crowded then 34 else 26)
+		if crowded then
+			want = 2 + 1.6 * size
+		end
+	else
+		crowded = false
+	end
+	crowd += (want - crowd) * (1 - exp(-dt * 2.2))
+	return crowd
+end
+
+local bodies: { Instance } = {}
+local climb = 0
 local reach = 12 -- snaps in when something is behind us, eases back out
 function View.goal(): CFrame
 	local rot = CFrame.Angles(0, View.yaw, 0) * CFrame.Angles(View.pitch, 0, 0)
@@ -99,15 +146,24 @@ function View.goal(): CFrame
 	local back = rot:VectorToWorldSpace(v3(0, 0, dist))
 	hit = workspace:Spherecast(at, 0.7, back, params)
 	local d = if hit then math.max(2.2, hit.Distance) else dist
-	-- The sculpted trunks and boulders are wider than their colliders; never sit inside one.
+	-- Stop just before a trunk when that costs little; otherwise go through it and let it fade.
 	local step = back.Unit
-	local far = 1.2
+	local least = dist * 0.8
+	local far = least
 	while far < d do
 		if Cast.solid(at + step * far, 0.9) then
-			d = math.max(1.6, far - 0.7)
+			d = math.max(least, far - 0.7)
 			break
 		end
 		far += 0.7
+	end
+	local short = if State.place == "yard" then 0 else math.max(0, 7 - d)
+	climb += (short * 0.7 - climb) * 0.15
+	if climb > 0.05 then
+		-- Something hard is right behind: look over the shoulder from above it.
+		local up = v3(0, climb, 0)
+		local roof = workspace:Spherecast(at, 0.7, up, params)
+		at += if roof then up.Unit * math.max(0, roof.Distance - 0.1) else up
 	end
 	reach = if d < reach then d else reach + (d - reach) * 0.12
 	return CFrame.new(at + step * reach) * rot
@@ -118,13 +174,23 @@ local shownDist = 12
 function View.step(dt: number)
 	local cam = workspace.CurrentCamera :: Camera
 	cam.CameraType = Enum.CameraType.Scriptable
-	local list: { Instance } = { Cast.folder }
+	local list: { Instance } = {}
 	for _, p in game:GetService("Players"):GetPlayers() do
 		if p.Character then
 			table.insert(list, p.Character)
 		end
 	end
-	params.FilterDescendantsInstances = list
+	-- The list of trunks is long, so hand it to the engine only when somebody's body changes.
+	local same = #list == #bodies and #seeThrough > 0
+	for i, body in list do
+		same = same and bodies[i] == body
+	end
+	if not same then
+		bodies = table.clone(list)
+		table.insert(list, Cast.folder)
+		table.move(smoke(), 1, #seeThrough, #list + 1, list)
+		params.FilterDescendantsInstances = list
+	end
 
 	local wantLock = View.locked and not View.menu and shot == nil and UserInputService.MouseEnabled
 	local drag = not wantLock
@@ -152,10 +218,17 @@ function View.step(dt: number)
 		View.yaw += off * k
 		View.pitch += (wantPitch - View.pitch) * k * 0.8
 	end
-	View.pitch = math.clamp(View.pitch, rad(-62), rad(48))
+	View.pitch =
+		math.clamp(View.pitch, rad(if State.side ~= "monster" and State.place ~= "yard" then -36 else -62), rad(48))
 
 	local d, h, s, fov = frame()
 	local ease = 1 - exp(-dt * 4)
+	local room = crowding(dt)
+	if crowded and State.side ~= "monster" then
+		fov += 5
+	end
+	d += room
+	h += room * 0.3
 	shownDist += (d - shownDist) * ease
 	height += (h - height) * ease
 	side += (s - side) * ease
@@ -211,8 +284,14 @@ function View.step(dt: number)
 		end
 	end
 	View.look = cam.CFrame.LookVector
+	Cast.veil(cam.CFrame.Position)
 	local eye = cam.CFrame.Position
-	Cast.unveil(eye, if film then View.subject or eye + View.look * 18 elseif rest then eye else pivot, dt)
+	Cast.unveil(
+		eye,
+		if film then View.subject or eye + View.look * 18 elseif rest then eye else pivot,
+		dt,
+		film ~= nil and View.subject ~= nil
+	)
 end
 
 function View.start()

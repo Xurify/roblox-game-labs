@@ -347,6 +347,7 @@ function Hunter.setShown(self: Hunter, transparency: number)
 	for _, piece in self.pieces do
 		piece.part.LocalTransparencyModifier = transparency
 	end
+	self.rim.Enabled = transparency < 1
 end
 
 function Hunter.destroy(self: Hunter)

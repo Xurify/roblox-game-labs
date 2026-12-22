@@ -103,11 +103,13 @@ end
 
 -- Trunks and boulders between the lens and what it looks at turn to smoke, and so does one it leans on.
 local smoky: { [BasePart]: number } = {}
-function Cast.unveil(eye: Vector3, focus: Vector3, dt: number)
+function Cast.unveil(eye: Vector3, focus: Vector3, dt: number, film: boolean?)
 	local want: { [BasePart]: boolean } = {}
 	local ray = v3(focus.X - eye.X, 0, focus.Z - eye.Z)
 	local long = math.max(ray.Magnitude, 0.1)
 	local dir = ray / long
+	-- Measured at the lower end of the view: a lens above a stump still looks down through it.
+	local low = math.min(eye.Y, focus.Y)
 	for i = 0, math.min(3, long // 24 + 1) do
 		local p = eye + dir * math.min(long, i * 24)
 		for _, t in grid[cell(p.X, p.Z)] or {} do
@@ -115,11 +117,14 @@ function Cast.unveil(eye: Vector3, focus: Vector3, dt: number)
 			local part = prop.part
 			if part and not want[part] then
 				local dx, dz = t[1] - eye.X, t[2] - eye.Z
-				local wide = if prop.kind == "log" then 0 else Layout.girth(prop.kind, prop.s, eye.Y - t[5])
+				local wide = if prop.kind == "log" then 0 else Layout.girth(prop.kind, prop.s, low - t[5])
 				local along = dx * dir.X + dz * dir.Z
 				local off = math.abs(dx * dir.Z - dz * dir.X)
 				local leaning = dx * dx + dz * dz < (wide * 1.35 + 2.6) ^ 2
-				local between = along > 0 and along < long - wide * 0.6 and off < wide * 0.9
+				-- A film is about something large: a trunk standing right beside it still hides half of it.
+				local between = along > 0
+					and along < long + (if film then wide * 0.5 else -wide * 0.6)
+					and off < wide * (if film then 1.6 else 1.15)
 				if wide > 0 and (leaning or between) then
 					want[part] = true
 				end
@@ -140,6 +145,22 @@ function Cast.unveil(eye: Vector3, focus: Vector3, dt: number)
 			part.Transparency = now
 			smoky[part] = now
 		end
+	end
+end
+
+-- My own body thins out when the lens is nearly inside it, and leaves the picture for the drawing at the end.
+local ghost = 0
+function Cast.veil(eye: Vector3)
+	local t = Cast.me
+	if not (t and t.kind == "hunter" and t.rig) then
+		return
+	end
+	local gap = (eye - t.pos - v3(0, 3.4, 0)).Magnitude
+	local want = if State.place == "results" then 1 elseif gap < 6 then 0.75 else 0
+	if want ~= ghost or t.rig.veiled ~= want then
+		ghost = want
+		t.rig.veiled = want
+		t.rig:setShown(want)
 	end
 end
 
@@ -286,8 +307,8 @@ local function build(t: Track)
 		t.loading = false
 		if t.kind == "monster" then
 			(rig :: any):settle(t.pos, t.yaw)
-			rig.onFoot = function(pos: Vector3, _front: boolean)
-				State.emit("footfall", { pos = pos, stage = info.stage, id = t.id })
+			rig.onFoot = function(pos: Vector3, front: boolean)
+				State.emit("footfall", { pos = pos, stage = info.stage, id = t.id, front = front })
 			end
 			if grown then
 				(rig :: any):act("burst")
@@ -539,14 +560,40 @@ function Cast.warm()
 	BeastMesh.get("Thornmaw", 2)
 end
 
+-- Sculpt a beast nobody has met yet, a piece at a time, while the players look at something else.
+function Cast.expect(species: string)
+	task.spawn(function()
+		BeastMesh.get(species, 1, true)
+	end)
+end
+
 function Cast.start()
-	plant()
+	task.spawn(function()
+		-- The forest is planted over many frames. Until it stands there is nothing to walk round or see through.
+		while not Scene.ready do
+			task.wait(0.1)
+		end
+		plant()
+	end)
 	State.on("snapshot", snapshot)
 	State.on("joinedMatch", function()
 		task.spawn(function()
+			-- The first snapshot says which beast this is. Its later shapes and old wounds are sculpted
+			-- quietly now, so the moment it evolves only has to put them on.
+			local since = os.clock()
+			while not (State.snap and #State.snap.monsters > 0) and os.clock() - since < 6 do
+				task.wait(0.1)
+			end
+			local beasts = table.clone((State.snap and State.snap.monsters) or {})
 			for stage = 1, 3 do
-				for _, m in (State.snap and State.snap.monsters) or { { species = "Thornmaw" } } do
-					BeastMesh.get(m.species, stage)
+				for _, m in beasts do
+					BeastMesh.get(m.species, stage, stage > 1)
+					for zone, share in m.scars or {} do
+						if share >= 0.08 or zone == m.worst then
+							BeastMesh.wound(m.species, stage, zone, zone == m.worst)
+							task.wait(0.05)
+						end
+					end
 				end
 			end
 		end)
