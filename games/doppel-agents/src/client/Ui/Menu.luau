@@ -246,7 +246,7 @@ function Menu.create(cb: Callbacks): any
 		local key = Looks.encode(look) .. (mutation or "")
 		local m = portraits[key]
 		if not m then
-			m = Cast.portrait(look, Rig.mutationColor(mutation))
+			m = Cast.portrait(look, mutation)
 			portraits[key] = m
 		end
 		local v = Stage.show(parent, m, o)

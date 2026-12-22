@@ -61,6 +61,7 @@ type SpyEntity = {
 	agent: Crowd.Agent?,
 	look: Look,
 	mutationId: string?,
+	arrived: boolean?, -- still in the outfit they came in
 	disguised: boolean,
 	suspicion: Suspicion.State,
 	health: number,
@@ -215,6 +216,16 @@ local function outfitLook(profile: Economy.Profile): (Look, string?)
 	local item = Looks.catalogItem(equipped.base)
 	local baseLook = if item then Looks.copy(item.look) else Looks.copy(Looks.Catalog[1].look)
 	return baseLook, equipped.mutation
+end
+
+-- You arrive at the party in the outfit you equipped, rare weave and all, until you steal your first look.
+-- An agent who never picked one comes as some guest.
+local function arrivalLook(profile: Economy.Profile): (Look, string?)
+	local equipped = Economy.findOutfit(profile, profile.equipped)
+	if not equipped or (equipped.base == Looks.Catalog[1].id and not equipped.mutation) then
+		return Looks.random("guest", rand), nil
+	end
+	return outfitLook(profile)
 end
 
 local function broadcastEvent(kind: string, message: string, color: Color3?)
@@ -651,7 +662,7 @@ end
 local function restoreDisguise(spy: SpyEntity)
 	spy.disguised = true
 	if spy.model then
-		Rig.applyLook(spy.model, spy.look, nil)
+		Rig.applyLook(spy.model, spy.look, spy.mutationId)
 	end
 end
 
@@ -694,9 +705,11 @@ local function startHeist(mapId: string?)
 		local profile = Store.get(player)
 		local id = spyIdForPlayer(player)
 		local spy = spies[id]
-		local look = Looks.random("guest", rand)
+		local look, weave = arrivalLook(profile)
 		if spy then
 			spy.look = look
+			spy.mutationId = weave
+			spy.arrived = true
 			spy.disguised = true
 			spy.suspicion = Suspicion.new()
 			spy.health = Config.Combat.MaxHealth
@@ -709,7 +722,7 @@ local function startHeist(mapId: string?)
 			spy.downedBy = nil
 			spy.ready = nil
 			if spy.model then
-				Rig.applyLook(spy.model, look, nil)
+				Rig.applyLook(spy.model, look, weave)
 			end
 			placeSpyAtSpawn(spy)
 		end
@@ -775,6 +788,8 @@ local function handleCopyLook(spy: SpyEntity): boolean
 	end
 
 	spy.look = Looks.copy(bestLook)
+	spy.mutationId = nil
+	spy.arrived = false
 	spy.disguised = true
 	spy.changed = true
 	if spy.suspicion.exposed > 0 and not spy.chase then
@@ -2111,8 +2126,11 @@ local function handleMeta(player: Player, payload: any)
 	elseif action == "equip" and type(payload.uid) == "string" then
 		Economy.equip(profile, payload.uid)
 		local spy = spies[spyIdForPlayer(player)]
-		if spy and spy.model and (inIntermission or not spy.disguised) then
+		if spy and spy.model and (inIntermission or not spy.disguised or spy.arrived) then
 			local look, mutId = outfitLook(profile)
+			if spy.arrived then
+				spy.look, spy.mutationId = look, mutId
+			end
 			Rig.applyLook(spy.model, look, mutId)
 		end
 	elseif action == "buyOffer" and type(payload.offerId) == "string" then
@@ -2390,8 +2408,8 @@ end
 local function onCharacterAdded(player: Player, character: Model)
 	local id = spyIdForPlayer(player)
 	local profile = Store.get(player)
-	local look = Looks.random("guest", rand)
-	Rig.applyLook(character, look, nil)
+	local look, weave = arrivalLook(profile)
+	Rig.applyLook(character, look, weave)
 	local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
 	local humanoid = character:WaitForChild("Humanoid", 5) :: Humanoid?
 	if not root or not humanoid then
@@ -2407,6 +2425,8 @@ local function onCharacterAdded(player: Player, character: Model)
 		spy.root = root
 		spy.humanoid = humanoid
 		spy.look = look
+		spy.mutationId = weave
+		spy.arrived = true
 		spy.disguised = true
 		spy.health = Config.Combat.MaxHealth
 		spy.lastPosition = root.Position
@@ -2421,7 +2441,8 @@ local function onCharacterAdded(player: Player, character: Model)
 			root = root,
 			agent = nil,
 			look = look,
-			mutationId = nil,
+			mutationId = weave,
+			arrived = true,
 			disguised = true,
 			suspicion = Suspicion.new(),
 			health = Config.Combat.MaxHealth,

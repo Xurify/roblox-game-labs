@@ -198,7 +198,8 @@ function Play.create(cb: Callbacks): any
 	local function doll()
 		local me = Players.LocalPlayer.Character
 		local code = if me then me:GetAttribute("Look") else nil
-		if type(code) ~= "string" or code == worn or not Tailor.ready then
+		local rare = if me then me:GetAttribute("Mutation") else nil
+		if type(code) ~= "string" or code .. tostring(rare) == worn or not Tailor.ready then
 			return
 		end
 		local mine = Looks.decode(code)
@@ -206,12 +207,12 @@ function Play.create(cb: Callbacks): any
 			return
 		end
 		local first = worn == ""
-		worn = code
+		worn = code .. tostring(rare)
 		local old = dollBack:FindFirstChild("Stage")
 		if old then
 			old:Destroy()
 		end
-		local model = Cast.portrait(mine)
+		local model = Cast.portrait(mine, if type(rare) == "string" then rare else nil)
 		local view = Stage.show(dollBack, model, { yaw = 196, pitch = 3, zoom = 1.25 })
 		view.LightDirection = Vector3.new(0.5, -0.8, 0.9)
 		model:Destroy()

@@ -274,8 +274,8 @@ function Rig.applyLook(model: Model, look: Look, mutationId: string?)
 	end
 
 	model:SetAttribute("Role", look.role)
-	model:SetAttribute("Look", Looks.encode(look))
 	model:SetAttribute("Mutation", mutationId or "")
+	model:SetAttribute("Look", Looks.encode(look))
 
 	local mutDef = if mutationId then MutationColors[mutationId] else nil
 	if mutDef and torso and torso:IsA("BasePart") then
@@ -284,7 +284,7 @@ function Rig.applyLook(model: Model, look: Look, mutationId: string?)
 		emitter:SetAttribute("IsMutation", true)
 		emitter.Color = ColorSequence.new(mutDef.color, Color3.new(1, 1, 1))
 		emitter.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.22),
+			NumberSequenceKeypoint.new(0, 0.34),
 			NumberSequenceKeypoint.new(1, 0),
 		})
 		emitter.Transparency = NumberSequence.new({
@@ -292,11 +292,21 @@ function Rig.applyLook(model: Model, look: Look, mutationId: string?)
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		emitter.Lifetime = NumberRange.new(0.6, 1.1)
-		emitter.Rate = 8
+		emitter.Rate = 14
 		emitter.Speed = NumberRange.new(0.6, 1.6)
 		emitter.SpreadAngle = Vector2.new(180, 180)
 		emitter.LightEmission = 0.8
 		emitter.Parent = torso
+		if mutDef.light then
+			local glow = Instance.new("PointLight")
+			glow.Name = "MutationGlow"
+			glow:SetAttribute("IsMutation", true)
+			glow.Color = mutDef.color
+			glow.Range = 8
+			glow.Brightness = 0.7
+			glow.Shadows = false
+			glow.Parent = torso
+		end
 	end
 end
 

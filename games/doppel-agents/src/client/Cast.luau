@@ -20,6 +20,7 @@ type Actor = {
 	model: Model,
 	root: BasePart,
 	look: string,
+	rare: string,
 	gown: boolean,
 	role: string,
 	seed: number,
@@ -68,6 +69,36 @@ end
 local function part(model: Model, name: string): BasePart?
 	local p = model:FindFirstChild(name)
 	return if p and p:IsA("BasePart") then p else nil
+end
+
+-- Which pieces are cut from the costume's own cloth, and how far each takes a mutation's dye.
+local CLOTH: { [string]: number } = {
+	coat = 0.62,
+	upperArm = 0.62,
+	foreArm = 0.62,
+	bodice = 0.62,
+	skirtBell = 0.7,
+	skirtColumn = 0.7,
+	lapels = 0.9,
+	thigh = 0.4,
+	shin = 0.4,
+}
+
+-- A rare outfit is woven differently: the wearer's cloth takes its colour, wherever they are seen.
+local function weave(actor: Actor)
+	local dye = Rig.mutationColor(actor.rare)
+	if not dye then
+		return
+	end
+	for _, p in actor.parts do
+		local depth = CLOTH[p.Name]
+		if depth and p:IsA("BasePart") and not (actor.gown and p.Name == "shin") then
+			p.Color = p.Color:Lerp(dye, depth)
+			if actor.rare == "ghost" then
+				p.Transparency = 0.3
+			end
+		end
+	end
 end
 
 local function wear(actor: Actor, look: Looks.Look)
@@ -268,15 +299,16 @@ local function paperFlip(actor: Actor, before: { Color3 }, after: { Color3 })
 	end
 end
 
-local function dress(actor: Actor, code: string)
+local function dress(actor: Actor, code: string, rare: string)
 	local look = Looks.decode(code)
 	if not look then
 		return
 	end
 	local before = Looks.decode(actor.look)
-	actor.look = code
+	actor.look, actor.rare = code, rare
 	if not before then
 		wear(actor, look)
+		weave(actor)
 		return
 	end
 	local model = actor.model
@@ -291,27 +323,15 @@ local function dress(actor: Actor, code: string)
 	actor.flipping = true
 	task.delay(0.15, function()
 		actor.flipping = false
-		if actors[model] == actor and actor.look == code then
+		if actors[model] == actor and actor.look == code and actor.rare == rare then
 			wear(actor, look)
+			weave(actor)
 		end
 	end)
 end
 
--- Which pieces are cut from the costume's own cloth, and how far each takes a mutation's dye.
-local CLOTH: { [string]: number } = {
-	coat = 0.62,
-	upperArm = 0.62,
-	foreArm = 0.62,
-	bodice = 0.62,
-	skirtBell = 0.7,
-	skirtColumn = 0.7,
-	lapels = 0.9,
-	thigh = 0.4,
-	shin = 0.4,
-}
-
 -- A posed copy of somebody, for pictures in the interface. Never simulated.
-function Cast.portrait(look: Looks.Look, dye: Color3?): Model
+function Cast.portrait(look: Looks.Look, rare: string?): Model
 	local model = Rig.build("Portrait", nil)
 	model:SetAttribute("Look", nil)
 	local root = part(model, "HumanoidRootPart") or model:FindFirstChildWhichIsA("BasePart") :: BasePart
@@ -319,6 +339,7 @@ function Cast.portrait(look: Looks.Look, dye: Color3?): Model
 		model = model,
 		root = root :: BasePart,
 		look = "",
+		rare = "",
 		gown = false,
 		role = look.role,
 		seed = 1,
@@ -335,15 +356,9 @@ function Cast.portrait(look: Looks.Look, dye: Color3?): Model
 		flash = nil,
 		step = 0,
 	}
+	actor.rare = rare or ""
 	wear(actor, look)
-	if dye then
-		for _, p in actor.parts do
-			local depth = CLOTH[p.Name]
-			if depth and p:IsA("BasePart") and not (actor.gown and p.Name == "shin") then
-				p.Color = p.Color:Lerp(dye, depth)
-			end
-		end
-	end
+	weave(actor)
 	local pose: { [string]: CFrame } = {
 		LeftShoulder = Ang(0.1, 0, -0.2),
 		RightShoulder = Ang(0.45, 0, 0.14),
@@ -414,6 +429,7 @@ local function track(model: Model)
 		model = model,
 		root = root,
 		look = "",
+		rare = "",
 		gown = false,
 		role = "guest",
 		seed = seed,
@@ -431,12 +447,21 @@ local function track(model: Model)
 		step = 0,
 	}
 	actors[model] = actor
-	dress(actor, code)
-	model:GetAttributeChangedSignal("Look"):Connect(function()
-		local now = model:GetAttribute("Look")
-		if type(now) == "string" and now ~= actor.look then
-			dress(actor, now)
+	local function rarity(): string
+		local r = model:GetAttribute("Mutation")
+		return if type(r) == "string" then r else ""
+	end
+	dress(actor, code, rarity())
+	local function redress()
+		local now, rare = model:GetAttribute("Look"), rarity()
+		if type(now) == "string" and (now ~= actor.look or rare ~= actor.rare) then
+			dress(actor, now, rare)
 		end
+	end
+	-- The server sets the weave first, so one change of clothes is one flip.
+	model:GetAttributeChangedSignal("Look"):Connect(redress)
+	model:GetAttributeChangedSignal("Mutation"):Connect(function()
+		task.defer(redress)
 	end)
 	-- The server repaints its hidden rig on every look change; keep it hidden.
 	model.DescendantAdded:Connect(function(d)
