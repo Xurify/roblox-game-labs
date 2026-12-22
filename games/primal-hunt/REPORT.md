@@ -45,17 +45,36 @@
 ## 4. Check and tests
 
 ```text
-(see below)
+ok   format
+ok   lint
+ok   sourcemap
+ok   types
+ok   build
+ok   tests
+elapsed 132754ms (target < 5000ms)
+CHECK PASSED
+tests: 45 passed, 0 failed
 ```
 
-@@RIG@@
+Rig runs on 2026-12-22, a scripted player in Studio at 1600x900, on a PC shared with other builds:
+
+| Run | What it did | Errors / warnings | Frames per second |
+|---|---|---|---|
+| Loop, 08:43 | lost to Drag-Foot (31% left), hunted it again, won on hunt 2, started a third | 0 / 0 | 61 at the end |
+| Loop, 08:58 | lost to Half-Tail (23% left), back in the trees 0.3 s after the button, won on hunt 2, third hunt 0.4 s after the button | 0 / 0 | 31 at the end, processor full |
+| Blood Moon, 08:54 | red hunt, both sides, results, menus | 0 / 0 | 60 yard, 56 hunt; one freeze of about 40 s after an evolution, processor full, not seen in two other runs |
+
+The two losses and the win were ended with the Tester Panel to keep runs short. The wounds, percentages and times came from real shots.
+
+Not proven on the final build: the last fix (an old results timer closed a new results screen) has passed the checks but has not been
+played again. The final phone run and the two-player run did not start, because the shared PC was too busy.
 
 ## 5. Self-score
 - **First-minute clarity 8/10:** one lit arch, one button. In the driver run the first hit came 1.2 s and the first kill 2.1 s after
   the hunt began. No person who had never seen it has tried it yet.
 - **Game feel 7/10:** the shot, harpoon, wound hits and evolution all have their own picture and sound. Nobody has judged them by hand
   and ear; they were checked from frames, timings and the list of sounds played.
-- **Mobile comfort 6/10:** buttons are sized for thumbs and the phone run has no errors, but no real phone was used.
+- **Mobile comfort 6/10:** buttons are sized for thumbs, but the final build has no phone run yet and no real phone was used.
 - **D1 hook 8/10:** the beast that beat you has a name, your wounds and a next number, and is one press away.
 - **D7 hook 7/10:** overnight benches, a merchant, a day-4 beast, tracks after a day away. Proven in simulation, not with players.
 - **Originality 8/10:** the grudge file is built from your real damage, drawn on a hide in the game's own art.
