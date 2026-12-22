@@ -294,8 +294,8 @@ local function buildHead()
 	})
 	Theme.text(p, {
 		text = "One throw. Break as many urns as you can.",
-		size = 20,
-		box = px(400, 28),
+		size = 22,
+		box = px(420, 30),
 		pos = px(40, 82),
 	})
 	for i = 1, Spark.Tries do
@@ -491,7 +491,8 @@ local function showSlate(r: any, run: Spark.Run)
 		34,
 		Theme.Bold,
 		if r.solved or r.newBest then Theme.GoldInk else Theme.Soft
-	)
+	).Position =
+		px(82, 34)
 	local num = line(p, "0", 118, 54, Theme.Display, Theme.Cobalt)
 	local w = Theme.measure(tostring(r.count), 118, Theme.Display).X
 	Motion.count(num, 0, r.count, 0.5)
@@ -522,11 +523,11 @@ local function showSlate(r: any, run: Spark.Run)
 			Motion.spring(t, { Size = px(tw - 3, h) }, 5, 0.6)
 		end)
 	end
-	line(p, `Your spark beat {beaten} of {#c.openings} openings.`, 22, 288, Theme.Bold)
+	line(p, `Beat {beaten} of {#c.openings} openings`, 26, 286, Theme.Bold)
 	line(
 		p,
 		if r.solved then `{c.best.count} is as far as this court goes.` else `Best possible today: {c.best.count}`,
-		22,
+		24,
 		318
 	)
 	local go = { size = px(384, 72), pos = px(42, 408), text = 26 }
@@ -617,7 +618,7 @@ local function markNear(run: Spark.Run): boolean
 	g.Name = "Near"
 	g.Size = px(280, 64)
 	g.AlwaysOnTop, g.LightInfluence = false, 0
-	local peg = anchor(b.at + V3(0, 7, 0))
+	local peg = anchor(b.at + V3(0, 5.4, 0))
 	peg.Parent = threads
 	pin(g, peg)
 	local k = Theme.frame(g, UDim2.fromScale(1, 1))
@@ -630,7 +631,7 @@ local function markNear(run: Spark.Run): boolean
 		align = CENTER,
 	})
 	Motion.enter(k)
-	Sfx.play("crackle")
+	Sfx.play("near")
 	return true
 end
 
@@ -656,7 +657,6 @@ local function runChain(r: any)
 			tally.Visible = true
 			tallyNum.Text = tostring(count)
 			Motion.pop(tally, 0.22 + count * 0.02)
-			Sfx.note(count * 2 - 4, 0.5)
 			pot.broken = true
 			pot.tag.Enabled = false
 			if pot.part then
@@ -674,6 +674,7 @@ local function runChain(r: any)
 				tier = def.tier,
 				urn = true,
 				chain = b.depth,
+				tune = true, -- each broken urn is the next note
 			})
 			-- Gold threads run out to whatever this one is about to break.
 			for _, n in run.breaks do
@@ -690,7 +691,7 @@ local function runChain(r: any)
 		return
 	end
 	if r.solved then
-		Sfx.sting({ { 0, 0 }, { 0.1, 4 }, { 0.2, 7 }, { 0.32, 12 } }, 0.5, 0.3)
+		Sfx.play("victory")
 	end
 	local close = markNear(run)
 	task.wait(if close then 1.3 else 0.4)
@@ -718,7 +719,10 @@ throw = function(slot: number)
 	flaskCool = os.clock() + 1.5
 	local mine = token
 	remote:FireServer("spark_throw", { urn = selected, slot = slot })
-	Sfx.play(element)
+	-- The whole courtyard holds its breath while one thin tone flies.
+	Sfx.duck(0.85, 0.5, 1.4)
+	Sfx.play(element, { vol = 0.5, power = 0.4 })
+	Sfx.play("spark")
 	-- The flask itself flies: a small glowing ball on an arc.
 	local ball = solid(V3(1.1, 1.1, 1.1), root.CFrame, Art.element(element), true)
 	ball.Shape = Enum.PartType.Ball
@@ -836,7 +840,9 @@ local function setActive(on: boolean)
 		cam.CameraType = Enum.CameraType.Scriptable
 		Motion.setFov(48, 0.6)
 		Audio.heat(0.1)
+		Audio.place("stone")
 	else
+		Audio.place("open")
 		choose(0, true)
 		resetPots(true)
 		GuiService.SelectedObject = nil

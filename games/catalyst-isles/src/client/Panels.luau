@@ -300,7 +300,7 @@ local function drawGauntlets(root: Frame)
 			off = far or shards < def.cost,
 			shards = not far,
 		}, function()
-			Sfx.play("unlock")
+			Sfx.play("forge")
 			send("buy", { element = element })
 		end)
 		return
@@ -355,7 +355,7 @@ local function drawGauntlets(root: Frame)
 			off = shards < cost,
 			shards = true,
 		}, function()
-			Sfx.play("unlock")
+			Sfx.play("forge")
 			send("attune", { element = element })
 		end)
 	else
@@ -637,7 +637,7 @@ end
 local ISLE_GLYPH = { "Fire", "Frost", "Storm", "Toxic", "Wind", "Stone", "Blast" }
 
 local function go(kind: string, args: any?)
-	Sfx.play("dash")
+	Sfx.play("voyage")
 	send(kind, args)
 	Panels.close()
 end
@@ -1336,7 +1336,7 @@ local function drawWardrobe(root: Frame)
 				nil,
 				function()
 					if has then
-						Sfx.play("mix")
+						Sfx.play("forge")
 						send("equip", { slot = slot, value = name })
 					elseif product then
 						send("shop", { id = product.id })

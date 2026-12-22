@@ -124,7 +124,7 @@ local function round(parent: Instance, size: UDim2, pos: UDim2, color: Color3): 
 end
 
 local function buildTally()
-	tally = Theme.plate(gui, "shard", UDim2.fromOffset(356, 112), nil)
+	tally = Theme.plate(gui, "shard", UDim2.fromOffset(384, 118), nil)
 	tally.Name = "Tally"
 	Screen.autoScale(tally, 0.6)
 	local disc = Theme.image(tally, "disc", UDim2.fromOffset(116, 116), UDim2.new(0, 50, 0.5, 0), nil, mid)
@@ -145,26 +145,26 @@ local function buildTally()
 		pos = UDim2.fromOffset(166, 10),
 		name = "Shards",
 	})
-	local set = Theme.bar(tally, UDim2.fromOffset(220, 18), UDim2.fromOffset(114, 58), Theme.Sea)
+	local set = Theme.bar(tally, UDim2.fromOffset(246, 18), UDim2.fromOffset(114, 58), Theme.Sea)
 	setIsle = set
 	isleLabel = Theme.text(tally, {
-		size = Theme.XS,
+		size = 22,
 		font = Theme.Bold,
 		color = Theme.Soft,
-		box = UDim2.fromOffset(170, 22),
-		pos = UDim2.fromOffset(118, 77),
+		box = UDim2.fromOffset(190, 26),
+		pos = UDim2.fromOffset(116, 78),
 		name = "NextIsle",
 	})
 	islePercent = Theme.text(tally, {
-		size = Theme.XS,
+		size = 22,
 		font = Theme.Bold,
 		color = Theme.Cobalt,
-		box = UDim2.fromOffset(60, 22),
-		pos = UDim2.fromOffset(272, 77),
+		box = UDim2.fromOffset(60, 26),
+		pos = UDim2.fromOffset(300, 78),
 		align = RIGHT,
 	})
 	-- Shards not yet banked hang under the plate like a tag.
-	riskChip = Theme.plate(tally, "pink", UDim2.fromOffset(176, 44), UDim2.fromOffset(112, 104), nil, 0.5)
+	riskChip = Theme.plate(tally, "pink", UDim2.fromOffset(196, 46), UDim2.fromOffset(112, 112), nil, 0.5)
 	riskLabel = Theme.text(riskChip, {
 		size = Theme.S,
 		font = Theme.Bold,
@@ -219,11 +219,11 @@ local function buildBanner()
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.Parent = pipRow
 	fightNote = Theme.text(plate, {
-		size = Theme.XS,
+		size = 20,
 		font = Theme.Bold,
 		color = Theme.Soft,
-		box = UDim2.fromOffset(260, 20),
-		pos = UDim2.new(1, -26, 0, 66),
+		box = UDim2.fromOffset(260, 24),
+		pos = UDim2.new(1, -26, 0, 65),
 		anchor = Vector2.new(1, 0),
 		align = RIGHT,
 	})
@@ -254,19 +254,19 @@ local function buildBanner()
 	Theme.text(c, {
 		name = "ToWin",
 		text = "First to 5",
-		size = Theme.XS,
+		size = 21,
 		color = Theme.Soft,
-		box = UDim2.new(1, 0, 0, 20),
-		pos = UDim2.fromOffset(0, 45),
+		box = UDim2.new(1, 0, 0, 24),
+		pos = UDim2.fromOffset(0, 43),
 		align = CENTER,
 	})
 	leaveButton = Theme.button(banner, {
 		label = "Leave",
 		style = "card",
 		icon = "x-small",
-		size = UDim2.fromOffset(112, 48),
+		size = UDim2.fromOffset(136, 56),
 		pos = UDim2.new(1, 8, 0, 0),
-		text = Theme.XS,
+		text = 22,
 	}, function()
 		HUD.onLeaveMatch()
 	end)
@@ -320,7 +320,7 @@ local function buildMedallion()
 	weatherGlyph = Theme.glyph(weatherChip, "Water", 42, UDim2.new(0, 38, 0.5, -2), nil, mid)
 	Theme.text(weatherChip, {
 		name = "Boss",
-		size = Theme.XS,
+		size = 21,
 		font = Theme.Bold,
 		color = Theme.Soft,
 		box = UDim2.new(1, -76, 0, 22),
@@ -376,16 +376,16 @@ local function buildDock()
 		size = 34,
 		font = Theme.Display,
 		box = UDim2.new(1, -20, 0, 34),
-		pos = UDim2.fromOffset(10, 16),
+		pos = UDim2.fromOffset(10, 13),
 		align = CENTER,
 		name = "MixName",
 	})
 	pairNote = Theme.text(pairPlate, {
-		size = Theme.XS,
+		size = 23,
 		font = Theme.Bold,
 		color = Theme.Soft,
-		box = UDim2.new(1, -20, 0, 22),
-		pos = UDim2.fromOffset(10, 52),
+		box = UDim2.new(1, -20, 0, 26),
+		pos = UDim2.fromOffset(10, 48),
 		align = CENTER,
 	})
 	dish = Theme.image(dock, "disc", UDim2.fromOffset(126, 126), UDim2.new(0.5, 0, 0, 58), nil, mid)
@@ -534,11 +534,16 @@ end
 
 -- Messages ---------------------------------------------------------------------------------------------
 
+-- A result card owns the screen; notes and ceremonies wait for it.
+local function slateOpen(): boolean
+	return LocalPlayer:GetAttribute("Slate") == true
+end
+
 type Note = { text: string, color: Color3, icon: string }
 local toastQueue: { Note } = {}
 local toastBusy = false
 local function pumpToast()
-	if toastBusy then
+	if toastBusy or slateOpen() then
 		return
 	end
 	local n = table.remove(toastQueue, 1)
@@ -591,7 +596,7 @@ end
 local ceremonies: { { any } } = {}
 local ceremonyBusy = false
 local function pumpCeremony()
-	if ceremonyBusy then
+	if ceremonyBusy or slateOpen() then
 		return
 	end
 	local c = table.remove(ceremonies, 1)
@@ -637,6 +642,9 @@ local function pumpCeremony()
 		task.wait(0.2)
 		holder:Destroy()
 		ceremonyBusy = false
+		if slateOpen() then
+			table.insert(ceremonies, 1, c)
+		end
 		pumpCeremony()
 	end)
 end
@@ -666,7 +674,7 @@ function HUD.fly(from: Vector2, count: number)
 			task.wait(0.42)
 			p:Destroy()
 			Motion.pop(shardIcon, 0.25)
-			Sfx.play("coin", { pitch = 1 + i * 0.05 })
+			Sfx.play("coin", { step = i - 1 })
 		end)
 	end
 end
@@ -1185,6 +1193,16 @@ end
 function HUD.init()
 	gui = Screen.layer("Hud", 10)
 	toastGui = Screen.layer("Messages", 40)
+	LocalPlayer:GetAttributeChangedSignal("Slate"):Connect(function()
+		local open = slateOpen()
+		toastGui.Enabled = not open
+		gui.Enabled = not open
+		if not open then
+			task.wait(0.6)
+			pumpToast()
+			pumpCeremony()
+		end
+	end)
 	vignette = Instance.new("ImageLabel")
 	vignette.Name = "Hurt"
 	vignette.BackgroundTransparency = 1

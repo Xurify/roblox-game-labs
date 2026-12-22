@@ -25,6 +25,7 @@ local Ground = require(script.Parent.Ground)
 local HUD = require(script.Parent.HUD)
 local Mages = require(script.Parent.Mages)
 local OneSpark = require(script.Parent.OneSpark)
+local Sfx = require(script.Parent.Kit.Sfx)
 local Slates = require(script.Parent.Slates)
 local Paint = require(script.Parent.Kit.Paint)
 local Panels = require(script.Parent.Panels)
@@ -93,7 +94,14 @@ NotifyRemote.OnClientEvent:Connect(function(payload: any)
 end)
 MatchRemote.OnClientEvent:Connect(function(payload: any)
 	if type(payload) == "table" then
+		local before = if match then match.kind else "none"
 		match = payload
+		if payload.kind ~= before and (payload.kind == "ranked" or payload.kind == "raid") then
+			Sfx.play("start")
+			Audio.place(if payload.kind == "raid" then "canyon" else "open")
+		elseif payload.kind == "none" and before == "raid" then
+			Audio.place("open")
+		end
 		if payload.kind == "none" then
 			Slates.closeResult()
 		end

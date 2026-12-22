@@ -682,7 +682,7 @@ local KINDS: { [string]: (Vector3, Color3, number, number) -> () } = {
 		end)
 		emit("spark", at + V3(0, 2, 0), color, 20, 22)
 		ring(at, r * 1.2, color)
-		Sfx.play("Frost", { at = at, pitch = -4, vol = 0.8 })
+		Sfx.play("freeze", { at = at })
 	end,
 	Stun = function(at, color, r)
 		for i = 1, 5 do
@@ -700,6 +700,7 @@ local KINDS: { [string]: (Vector3, Color3, number, number) -> () } = {
 		Sfx.play("crackle", { at = at })
 	end,
 	Pull = function(at, color, r)
+		Sfx.play("vortex", { at = at })
 		for w = 0, 2 do
 			later(w * 0.09, function()
 				mark("ring", at, color, 0.35, function(k)
@@ -741,7 +742,7 @@ local KINDS: { [string]: (Vector3, Color3, number, number) -> () } = {
 			)
 		end
 		ring(at, r * 1.1, color)
-		Sfx.play("splash", { at = at, pitch = 7, vol = 0.5 })
+		Sfx.play("steam", { at = at })
 	end,
 	Slow = function(at, color, r)
 		for i = 1, 8 do
@@ -797,16 +798,20 @@ local function playReact(p: { [string]: any })
 	end
 	local chain = tonumber(p.chain)
 	if p.urn then
-		Sfx.play("blast", { at = pos, vol = 1.1, pitch = (chain or 1) - 2 })
 		Mages.chips(at + V3(0, 2, 0), 10, Art.Porcelain, 40, 1.6, at.Y)
 		if type(p.thrown) == "table" then
 			for _, id in p.thrown do
 				comet(tostring(id), color)
 			end
 		end
-	else
-		Sfx.play(if tier >= 2 then "blast" else "mix", { at = pos, vol = if mine then 0.9 else 0.45 })
 	end
+	Audio.react(
+		tostring(p.name),
+		pos,
+		if p.urn then math.min(1, 0.7 + (chain or 1) * 0.06) else 0.25 + tier * 0.25,
+		mine or p.tune == true,
+		p.urn ~= nil
+	)
 	Motion.shake((0.18 + tier * 0.16 + (if p.urn then 0.35 else 0)) * close)
 	if mine then
 		Motion.kickFov(if p.urn then 7 else 2 + tier * 1.4)
@@ -1052,7 +1057,7 @@ function FX.handle(p: any)
 			if p.by == myId() then
 				Motion.shake(0.3)
 				emit("spark", pos, Art.Gold, 24, 30)
-				Sfx.sting({ { 0, 12 }, { 0.07, 19 } }, 0.22)
+				Sfx.play("trophy")
 			end
 		end
 	elseif t == "telegraph" then
@@ -1067,7 +1072,7 @@ function FX.handle(p: any)
 				local out = V3(cos(a), 0, sin(a))
 				sprout("spike", at + out * r * 0.8, out, 1.5, Art.Porcelain, 0.8, 0)
 			end
-			Sfx.play("blast", { at = p.pos, pitch = -5 } :: any)
+			Sfx.play("blast", { at = p.pos, pitch = 0.75 } :: any)
 			Motion.shake(0.9 * nearness(at))
 		end
 	elseif t == "aura" then
@@ -1090,6 +1095,7 @@ function FX.handle(p: any)
 			emit("spark", at, c, 40, 34)
 			ring(groundOf(at), 12, c, 0.9)
 			Scenery.pulse(c, 1.5)
+			Sfx.play("mutation", { vol = if p.by == myId() then 1 else 0.4 })
 		end
 	elseif t == "weather" then
 		setWeather(tostring(p.weather))
@@ -1137,7 +1143,7 @@ local HAZARDS: { [string]: (BasePart, number, Color3) -> Linger } = {
 				spirals[i] = m
 			end
 		end
-		local snd = Sfx.loop({ s = "fall", pitch = 0.9, vol = 0.35, low = -4 }, src, "world")
+		local snd = Sfx.loop({ s = "air", pitch = 1, vol = 0.5, low = -4, trem = 5 }, src, "world")
 		local born, tick = os.clock(), 0
 		return {
 			step = function(t, dt)

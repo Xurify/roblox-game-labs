@@ -75,11 +75,11 @@ function Slates.bank(p: { [string]: any })
 	local n = text(plate, "0", 58, 96, 70, 120, { font = Theme.Display, color = Theme.Ink })
 	Motion.count(n, 0, shards, 0.6, Theme.commas)
 	local c = text(plate, `x{chain}`, 58, 232, 70, 150, { font = Theme.Display, color = Theme.Cobalt })
-	text(plate, "shards banked", Theme.XS, 44, 138, 180, { font = Theme.Bold, color = Theme.Soft })
-	text(plate, "longest chain", Theme.XS, 234, 138, 180, { font = Theme.Bold, color = Theme.Soft })
+	text(plate, "shards banked", 22, 44, 136, 190, { font = Theme.Bold, color = Theme.Soft })
+	text(plate, "longest chain", 22, 234, 136, 180, { font = Theme.Bold, color = Theme.Soft })
 	seam(plate, 176, 342, 44)
-	text(plate, `Best {Theme.commas(tonumber(p.bestBank) or 0)}`, Theme.S, 44, 192, 180, { font = Theme.Bold })
-	text(plate, `Next mark x{tonumber(p.nextChain) or 3}`, Theme.S, 234, 192, 180, { font = Theme.Bold })
+	text(plate, `Best {Theme.commas(tonumber(p.bestBank) or 0)}`, 24, 44, 192, 180, { font = Theme.Bold })
+	text(plate, `Next mark x{tonumber(p.nextChain) or 3}`, 24, 234, 192, 184, { font = Theme.Bold })
 	Motion.spring(f, { Position = UDim2.new(1, -18, 0.5, 0) }, 3.2, 0.75)
 	Sfx.play(if better then "reward" else "page")
 	task.delay(0.35, function()
@@ -109,6 +109,7 @@ local function showKo()
 		return
 	end
 	local k = scale()
+	Sfx.play("fallen")
 	local f = Theme.frame(gui, px(660, 232), UDim2.fromScale(0.5, 0.36), MID)
 	f.Name = "Shattered"
 	koCard = f
@@ -191,6 +192,7 @@ function Slates.closeResult()
 		return
 	end
 	resultCard, resultAgain = nil, nil
+	LocalPlayer:SetAttribute("Slate", nil)
 	GuiService.SelectedObject = nil
 	Motion.tween(f, 0.18, { Position = UDim2.fromScale(0.5, 1.4) })
 	task.delay(0.2, function()
@@ -208,6 +210,7 @@ function Slates.result(p: { [string]: any })
 	local f = Theme.frame(gui, px(640, 520), UDim2.fromScale(0.5, -0.5), MID)
 	f.Name = "Result"
 	resultCard = f
+	LocalPlayer:SetAttribute("Slate", true)
 	Motion.scaleOf(f).Scale = if Screen.compact() then 0.62 else Screen.scale()
 	if won then
 		local rays = Theme.image(f, "ray", px(980, 980), UDim2.fromScale(0.5, 0.4), Theme.Gold, MID)
@@ -244,7 +247,7 @@ function Slates.result(p: { [string]: any })
 			font = Theme.Bold,
 			color = if change >= 0 then Theme.Good else Theme.Bad,
 		})
-		text(plate, "rating", Theme.S, 0, 262, 640, { font = Theme.Bold, color = Theme.Soft, align = CENTER })
+		text(plate, "rating", 24, 0, 262, 640, { font = Theme.Bold, color = Theme.Soft, align = CENTER })
 	else
 		local name = tostring(p.name or "The boss")
 		text(plate, if won then `{name} is shattered` else name, 38, 0, 130, 640, wide)
@@ -327,7 +330,7 @@ function Slates.result(p: { [string]: any })
 			Motion.pop(head, 0.3)
 		end
 	end)
-	Sfx.play(if won then "unlock" else "page")
+	Sfx.play(if won then "victory" elseif drawn then "page" else "defeat")
 end
 
 function Slates.init()

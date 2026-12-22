@@ -66,7 +66,7 @@ local function lay(i: number)
 	l.tile.Rotation = (math.random() - 0.5) * 30
 	Motion.spring(l.scale, { Scale = 1 }, 5, 0.62)
 	Motion.spring(l.tile, { Rotation = (math.random() - 0.5) * 3 }, 5, 0.6)
-	Sfx.play("press", { pitch = i - 6, vol = 0.6 })
+	Sfx.play("tile", { step = i - 1 })
 end
 
 function Title.show()
@@ -140,6 +140,16 @@ function Title.letters()
 	crack.Name = "Repair"
 	crack.ImageTransparency = 1
 	crack.ZIndex = 5
+	-- Whatever the load is doing, a new letter lands every half second.
+	task.spawn(function()
+		while gui.Parent and laid < #letters - 1 do
+			if Theme.has("card") then
+				laid += 1
+				lay(laid)
+			end
+			task.wait(0.45)
+		end
+	end)
 end
 
 function Title.progress(k: number)

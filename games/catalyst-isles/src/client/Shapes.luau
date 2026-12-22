@@ -69,8 +69,12 @@ function Shapes.cliff(b: Builder, pts: { Vector2 }, o: Cliff)
 		{ 0.4, -1.7, 0 },
 		{ 0, -1.5, 0 },
 		{ 0, 1.5, 0 },
+		{ 0.3, 1.5, 0 },
+		{ 0.3, 1.5, 0 }, -- a band of cobalt tile runs under every lip
 		{ 1.3, 1.5, 0 },
-		{ 1.5, 0.6, 0.1 },
+		{ 1.3, 1.5, 0 },
+		{ 1.6, 1.5, 0 },
+		{ 1.8, 0.6, 0.1 },
 		{ h * 0.14, 0.2, 0.7 },
 		{ h * 0.2, 1.3, 0.8 },
 		{ h * 0.36, 0.6, 1 },
@@ -91,19 +95,29 @@ function Shapes.cliff(b: Builder, pts: { Vector2 }, o: Cliff)
 				math.noise(p.X * 0.07 + o.seed, y * 0.05, p.Y * 0.07) * 1.6
 				+ math.noise(p.X * 0.19, y * 0.12 + o.seed, p.Y * 0.19)
 			) * amp
-			local q = p + nrm[i] * (row[2] + bump * row[3])
+			-- Fissures: narrow clefts that wander as they fall.
+			local cleft = 0
+			if r > 9 then
+				local run = math.noise(p.X * 0.31 + o.seed, y * 0.03, p.Y * 0.31)
+				cleft = math.clamp((run - 0.2) * 5, 0, 1) * (1 - t * 0.5)
+			end
+			local q = p + nrm[i] * (row[2] + bump * row[3] - cleft * 2.4)
 			local col: Color3
-			if r <= 4 then
+			if r == 5 or r == 6 then
+				col = if o.lip then o.lip:Lerp(Art.Cobalt, 0.85) else Art.Cobalt
+			elseif r <= 8 then
 				col = o.lip or Art.Chalk
-			elseif r == 5 then
+			elseif r == 9 then
 				col = Art.Stone:Lerp(Art.Ink, 0.35)
 			else
 				local strata = 0.5 + 0.5 * math.noise(o.seed, y * 0.34 + math.noise(p.X * 0.03, p.Y * 0.03) * 2, 7)
-				col = C(240, 230, 210):Lerp(C(206, 182, 158), strata)
-				col = col:Lerp(C(150, 156, 176), t * 0.3)
+				-- Warm chalk over honey-coloured beds, so the shaded side still reads as sunlit stone.
+				col = C(255, 238, 208):Lerp(C(232, 186, 142), strata)
+				col = col:Lerp(C(196, 158, 142), t * 0.25)
 				if r % 2 == 0 then
-					col = col:Lerp(C(176, 138, 116), 0.22)
+					col = col:Lerp(C(206, 142, 102), 0.3)
 				end
+				col = col:Lerp(C(112, 78, 74), cleft * 0.8)
 				if t > 0.86 then
 					col = col:Lerp(C(54, 122, 128), 0.6)
 				end
@@ -569,8 +583,26 @@ function Shapes.seaArch(b: Builder, seed: number)
 	end
 	b:tube(Mesh.curve(pts, 2), function(t)
 		return 6.2 + math.sin(t * 9 + seed) * 1.5 + math.abs(t - 0.5) * 7
-	end, 11, C(232, 222, 204))
-	b:blob(V3(26, 7, 15), 2, CFrame.new(0, 21, 0), C(110, 148, 92), Mesh.rough(0.25, 1.8, seed))
+	end, 13, C(232, 222, 204))
+	-- Honey beds, dark clefts and a tide line, like the cliffs of the isles.
+	b:paint(function(p: Vector3)
+		local bed = 0.5 + 0.5 * math.sin(p.Y * 0.95 + math.noise(p.X * 0.1, p.Z * 0.1, seed) * 3)
+		local col = C(255, 236, 204):Lerp(C(224, 172, 124), bed * 0.8)
+		local cleft = math.clamp((math.noise(p.X * 0.33, p.Y * 0.05, p.Z * 0.33 + seed) - 0.12) * 5, 0, 1)
+		col = col:Lerp(C(112, 78, 74), cleft * 0.7)
+		return if p.Y < -1.5 then col:Lerp(C(54, 122, 128), 0.55) else col
+	end)
+	b:blob(V3(24, 5, 13), 2, CFrame.new(0, 21.5, 0), C(104, 146, 80), Mesh.rough(0.3, 2.2, seed))
+	for i = 1, 7 do
+		local a = i * 2.4
+		b:blob(
+			V3(3.4, 2.6, 3.2),
+			1,
+			CFrame.new(math.cos(a) * 8, 23.4, math.sin(a) * 3.6),
+			if i % 3 == 0 then Art.Pink else C(74, 122, 74),
+			Mesh.rough(0.3, 1.4, i)
+		)
+	end
 end
 
 -- Porcelain keeper behind a counter: robe, round face, two dot eyes and a hat in the stall's colour.
