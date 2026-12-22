@@ -336,8 +336,8 @@ function Bench.poster(p: MeshPart)
 		t.FontFace = Art.DisplayItalic
 		t.TextScaled = true
 		t.TextColor3 = if i == 1 then Art.Yellow else Art.White
-		t.Size = UDim2.new(0.86, 0, 0, 230)
-		t.Position = UDim2.new(0.07, 0, 0, 50 + (i - 1) * 220)
+		t.Size = UDim2.new(0.86, 0, 0, 170)
+		t.Position = UDim2.new(0.07, 0, 0, 40 + (i - 1) * 165)
 		t.Rotation = -4
 		t.Parent = bg
 		local st = Instance.new("UIStroke")

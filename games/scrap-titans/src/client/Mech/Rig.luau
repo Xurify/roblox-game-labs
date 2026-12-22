@@ -65,6 +65,7 @@ export type Rig = {
 	parts: { BasePart },
 	boss: boolean,
 	still: boolean,
+	ghost: boolean, -- thinned out because it stands between the camera and the player
 	name: string,
 }
 
@@ -248,6 +249,7 @@ local function build(model: Model, root: BasePart, id: number)
 		parts = parts,
 		boss = model:GetAttribute("Boss") == true,
 		still = still,
+		ghost = false,
 		name = name,
 	}
 	local rootCf = root.CFrame
@@ -556,6 +558,15 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			end
 		end
 		rig.pos = rc.Position
+		if rig.side ~= "own" and not rig.still then
+			local ghost = (rig.pos - eye).Magnitude < (if rig.ghost then 17 else 15)
+			if ghost ~= rig.ghost then
+				rig.ghost = ghost
+				for _, s in rig.shells do
+					s.mesh.LocalTransparencyModifier = if ghost then 0.82 else 0
+				end
+			end
+		end
 		local flat = Vector3.new(v.X, 0, v.Z)
 		local before = rig.vel
 		rig.vel = rig.vel:Lerp(flat, math.min(1, dt * 9))

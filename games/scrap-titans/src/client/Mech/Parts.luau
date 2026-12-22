@@ -632,28 +632,14 @@ S.sensor = function(b: B)
 end
 
 -- Colossus hull, drawn in 2-stud cells and scaled up.
-S.bosshull = function(b: B)
-	b:box(V(1.98, 1.98, 1.98), 0.14, nil, MID)
-	for i = 0, 3 do
-		local f = rot(0, i * pi / 2, 0)
-		hull(b, f * at(0, 0.05, -0.92), { { 0, 1.8, 1.7 }, { 0.2, 1.6, 1.5 } }, W, 9)
-		slab(b, V(1.2, 0.05, 0.05), f * at(0, 0.3, -1.13), DARK)
-		slab(b, V(0.05, 0.7, 0.05), f * at(0.3, -0.1, -1.13), DARK)
-		bolt(b, f * at(-0.55, -0.5, -1.1) * ZFW, 0.09, 0.08, DARK)
-		bolt(b, f * at(0.6, 0.6, -1.1) * ZFW, 0.09, 0.08, DARK)
-	end
-	slab(b, V(1.5, 0.16, 1.5), at(0, 1.02, 0), W)
+S.bossplate = function(b: B)
+	b:box(V(1.96, 1.96, 1.96), 0.2, nil, W)
+	slab(b, V(1.4, 0.14, 2.04), at(0, 0.5, 0), DARK)
+	slab(b, V(2.04, 0.14, 1.4), at(0, 0.5, 0), DARK)
 end
-S.bosschest = function(b: B)
-	hull(
-		b,
-		at(0, 0, 1),
-		{ { 0, 2, 2 }, { 1.2, 2.02, 2.02 }, { 2.3, 1.7, 1.5, 0, 0.1 }, { 2.7, 1.1, 0.8, 0, 0.1 } },
-		W,
-		8
-	)
-	vents(b, at(0, 0.1, -1.68), 0.8, 0.5, 3)
-	slab(b, V(1.5, 0.06, 0.05), at(0, -0.66, -1.04) * rot(0.4, 0, 0), DARK)
+S.bossgirder = function(b: B)
+	b:box(V(1.5, 2, 1.5), 0.3, nil, W)
+	b:box(V(1.7, 0.34, 1.7), 0.1, at(0, 0.6, 0), DARK)
 end
 S.bosscap = function(b: B) -- swept shoulder and crown plates
 	hull(
@@ -682,6 +668,12 @@ S.bossjoint = function(b: B)
 	drum(b, XAX, 1.05, 2, g(0.3), 14)
 	for i = -1, 1 do
 		drum(b, at(i * 0.6, 0, 0) * XAX, 1.18, 0.22, HAZ, 14)
+	end
+end
+
+S.bossring = function(b: B)
+	for i = -1, 1, 2 do
+		drum(b, at(i * 0.3, 0, 0) * XAX, 1.26, 0.26, W, 14, W)
 	end
 end
 

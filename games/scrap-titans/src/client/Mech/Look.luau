@@ -107,6 +107,52 @@ local function k3(x: number, y: number, z: number): string
 	return x .. "," .. y .. "," .. z
 end
 
+-- The Colossus wears the players' own armour, moulded several times larger. Every block shows a
+-- girder; big plates hang on single blocks, so a plate comes off when its block is shot out.
+-- {name, scale, x, y, z in studs from the boss origin, livery}; x is mirrored for the left side.
+local CELL = 4
+local PLATES: { [string]: { { any } } } = {
+	["0,9,-1"] = { { "hatch", 4.7, 0, 35, -5, 2 } },
+	["2,9,-1"] = { { "intake", 4.8, 9.4, 35, -4.6, 1 } },
+	["0,7,-1"] = { { "belly", 4.4, 0, 25.6, -3.4, 3 } },
+	["2,7,-1"] = { { "flank", 4.3, 8.6, 25.6, -3, 1 } },
+	["0,6,-1"] = { { "skirt", 4.4, 0, 19.6, -3, 2 } },
+	["0,11,0"] = { { "headC", 6, 0, 47.4, -1, 1 } },
+	["0,12,-2"] = { { "eyeC", 6, 0, 47.4, -1.2, 4 } },
+	["0,8,0"] = { { "eyeB", 5.4, 0, 34.8, -5, 4 } },
+	["5,9,0"] = { { "pauldron", 5.2, 22, 38, 2, 1 } },
+	["5,10,0"] = { { "crest", 4, 22, 46, 2, 2 } },
+	["5,5,0"] = { { "forearm", 5, 22, 25, 2, 1 } },
+	["2,4,0"] = { { "thigh", 4.2, 6, 21, 0, 2 } },
+	["2,2,0"] = { { "shin", 4.4, 6, 12, 0, 1 } },
+	["2,0,0"] = { { "foot", 4, 6, 1.6, 0, 2 } },
+}
+local LIVERY = { rgb(206, 48, 40), rgb(232, 218, 188), rgb(92, 84, 98), rgb(255, 176, 60) }
+local function colossus(b: Block, put: (string, CFrame?, any) -> ())
+	local here = Vector3.new(b.x, b.y, b.z) * CELL
+	local side = if b.x < 0 then -1 else 1
+	if b.id == "boss_armor" then
+		local limb = b.y < 5 or math.abs(b.x) > 4
+		if b.z == 3 then
+			put(
+				if b.y == 12 then "bosscap" else "bossplate",
+				nil,
+				{ scale = 2, tint = LIVERY[if b.y == 12 then 2 else 1] }
+			)
+		elseif limb then
+			local mx, mz = if b.y < 5 then 6 else 22, if b.y < 5 then 0 else 2
+			local pull = Vector3.new(mx * side - here.X, 0, mz - here.Z) * 0.34
+			put("bossgirder", CFrame.new(pull), { scale = 2, tint = LIVERY[3] })
+		else
+			put("bossplate", nil, { scale = 2, tint = LIVERY[3] })
+		end
+	end
+	for _, p in PLATES[k3(math.abs(b.x), b.y, b.z)] or {} do
+		local at = Vector3.new(p[3] * side, p[4], p[5]) - here
+		put(p[1], CFrame.new(at), { scale = p[2], tint = LIVERY[p[6]], glow = p[6] == 4 })
+	end
+end
+
 function Look.pieces(blocks: { Block }, scheme: Scheme): { Piece }
 	local at: { [string]: Block } = {}
 	local cx, cy, cz = 0, 2, 0
@@ -259,24 +305,15 @@ function Look.pieces(blocks: { Block }, scheme: Scheme): { Piece }
 			put(b.id)
 		elseif kind == "joint" then
 			put("bossjoint", nil, { scale = 2, tint = Color3.new(1, 1, 1) })
+			put("bossring", nil, { scale = 2, glow = true, tint = rgb(255, 132, 36) })
 		elseif kind == "core" then
 			put("core", nil, { scale = 2.2, tint = rgb(120, 116, 124) })
 			put("reactor", nil, { scale = 2.4, glow = true, tint = rgb(255, 150, 40) })
-		elseif kind == "cannon" then
+		elseif kind == "cannon" and b.y < 11 then
 			put("bosscannon", nil, { scale = 2.05, tint = rgb(120, 108, 112) })
 		end
-		if b.id == "boss_armor" then
-			table.remove(out)
-			local top, ahead = has(b.x, b.y + 1, b.z), has(b.x, b.y, b.z - 1)
-			local rust = (b.x * 7 + b.y * 13 + b.z * 5) % 5
-			local tint = if rust == 0 then rgb(196, 92, 52) elseif rust < 3 then rgb(170, 62, 48) else rgb(142, 122, 118)
-			if not top then
-				put("bosscap", nil, { scale = 2.05, tint = tint })
-			elseif not ahead and rust ~= 3 then
-				put("bosschest", nil, { scale = 2.02, tint = tint })
-			else
-				put("bosshull", nil, { scale = 2.03, tint = tint })
-			end
+		if string.sub(b.id, 1, 5) == "boss_" then
+			colossus(b, put)
 		end
 	end
 	return out
@@ -309,6 +346,7 @@ end
 function Look.statue(blocks: { Block }, scheme: Scheme, pose: number?): Model
 	local model = Instance.new("Model")
 	local minY, core = math.huge, Vector3.new(0, 4, 0)
+	local cellSize = if blocks[1] and string.sub(blocks[1].id, 1, 5) == "boss_" then CELL else 2
 	local legs = false
 	for _, b in blocks do
 		minY = math.min(minY, b.y)
@@ -325,7 +363,7 @@ function Look.statue(blocks: { Block }, scheme: Scheme, pose: number?): Model
 		local t = Parts.get(p.name)
 		if t then
 			local b = blocks[p.key]
-			local cell = CFrame.new(Vector3.new(b.x, b.y, b.z) * 2)
+			local cell = CFrame.new(Vector3.new(b.x, b.y, b.z) * cellSize)
 			local cf = base * cell * p.cf
 			if p.group == "thigh" or p.group == "shin" or p.group == "foot" then
 				local hip = (base * cell).Position
