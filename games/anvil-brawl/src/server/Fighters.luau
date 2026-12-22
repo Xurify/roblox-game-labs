@@ -304,21 +304,66 @@ function Fighters.swing(f: Fighter): boolean
 	return true
 end
 
-function Fighters.boost(f: Fighter): boolean
+-- Rocket launch: fly along the look direction, clip everyone on the way, and land with a slam.
+-- `charge` (0-1) is how long the button was held; the server keeps cooldown, path and damage.
+local function flight(f: Fighter, charge: number)
+	local start = os.clock()
+	local struck: { [Fighter]: boolean } = {}
+	local count = 0
+	local st = f.stats
+	local function clip(radius: number, mult: number)
+		for _, o in all do
+			if Fighters.hostile(f, o) and not struck[o] and not o.dead then
+				local off = o.root.Position - f.root.Position
+				if Vector3.new(off.X, 0, off.Z).Magnitude - o.root.Size.X / 2 <= radius and math.abs(off.Y) < 12 then
+					struck[o] = true
+					count += 1
+					local amount, crit =
+						Combat.hit(st.damage * f.dmgMult * mult, st.crit or 0, rng:NextNumber(), Config)
+					Fighters.damage(o, amount, f, flat(off), 26 + 26 * charge, crit)
+				end
+			end
+		end
+	end
+	while not f.dead and os.clock() - start < 1.25 do
+		task.wait(0.05)
+		local t = os.clock() - start
+		if t > 0.1 then
+			clip(5, 1)
+		end
+		if t > 0.34 and f.hum.FloorMaterial ~= Enum.Material.Air then
+			break
+		end
+	end
+	if f.dead then
+		return
+	end
+	local radius = Config.Swing.SlamRadius + 4 * charge
+	clip(radius, 1 + charge)
+	local ground = f.root.Position - Vector3.new(0, f.hum.HipHeight + f.root.Size.Y / 2 - 0.2, 0)
+	Ctx.Net.pushAll("shock", { p = ground, r = radius, k = "rocket", m = f.model, n = count })
+	if f.player and count > 0 then
+		Ctx.Net.push(f.player, "hit", { n = count, c = count >= 3 })
+	end
+end
+
+function Fighters.boost(f: Fighter, held: number?): boolean
+	local charge = if held and held == held then math.clamp(held, 0, 1) else 0.3
 	local now = os.clock()
 	if f.dead or (f.stats.thrust or 0) <= 0 or now - f.lastBoost < Config.Swing.BoostCooldown - 0.05 then
 		return false
 	end
 	f.lastBoost = now
-	f.iframeUntil = now + 0.35
-	local speed = math.min(40 + f.stats.thrust * 0.6, 130)
+	f.iframeUntil = now + 0.55 + 0.25 * charge
+	local speed = math.min(42 + f.stats.thrust * 0.4, 86) * (0.72 + 0.5 * charge)
 	if f.player then
-		Ctx.Net.push(f.player, "boost", { s = speed })
+		Ctx.Net.push(f.player, "boost", { s = speed, c = charge })
 	else
 		local dir = flat(f.root.CFrame.LookVector)
-		f.root.AssemblyLinearVelocity = dir * speed + Vector3.new(0, 14, 0)
+		f.root.AssemblyLinearVelocity = dir * speed + Vector3.new(0, 26, 0)
 	end
-	Ctx.Net.pushAll("boostfx", { m = f.model })
+	Ctx.Net.pushAll("boostfx", { m = f.model, c = charge })
+	task.spawn(flight, f, charge)
 	return true
 end
 

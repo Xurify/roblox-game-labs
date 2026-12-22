@@ -3,7 +3,6 @@
 -- the Duel Ring. Bots fill every empty slot (squad allies, a rival duelist) and every
 -- NPC runs the pure BotBrain from Sim. Only unbanked Pit loot is ever at risk.
 
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -117,7 +116,7 @@ local function npc(o: {
 	hp: number,
 	speed: number,
 	scale: number?,
-	horns: boolean?,
+	look: string?,
 	mat: Enum.Material?,
 	side: string,
 	ctx: string,
@@ -136,8 +135,10 @@ local function npc(o: {
 		hp = o.hp,
 		speed = o.speed,
 		material = o.mat,
-		horns = o.horns,
+		look = o.look,
+		side = o.side,
 	})
+	model:SetAttribute("Kind", o.kind)
 	model.Parent = Ctx.World.actors
 	pcall(function()
 		root:SetNetworkOwner(nil)
@@ -158,14 +159,11 @@ local function npc(o: {
 			if cb then
 				cb(dead, killer)
 			end
-			-- Corpse sinks and fades, then goes away.
-			for _, d in model:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.Material = Enum.Material.Neon
-					d.Transparency = 0.4
-				end
-			end
-			task.delay(1.2, function()
+			-- Each client plays the death on its own sculpted body.
+			model:SetAttribute("Dead", true)
+			root.Anchored = true
+			root.CanCollide = false
+			task.delay(1.6, function()
 				if model.Parent then
 					Ctx.Fighters.remove(dead)
 				end
@@ -207,7 +205,8 @@ local function botFighter(
 	local name = nextBotName()
 	local f = npc({
 		kind = role,
-		name = (if role == "ally" then "[BOT] " else "[RIVAL] ") .. name,
+		name = name,
+		look = "smith",
 		color = Color3.fromHSV(hue, 0.45, 0.85),
 		pos = pos,
 		hp = 100 + 5 * (level - 1),
@@ -246,27 +245,11 @@ end
 
 local function slam(boss: Fighter, at: Vector3, radius: number, dmg: number)
 	local t = Config.BossReward.Telegraph
-	local disc = Instance.new("Part")
-	disc.Name = "Telegraph"
-	disc.Shape = Enum.PartType.Cylinder
-	disc.Anchored = true
-	disc.CanCollide = false
-	disc.CanQuery = false
-	disc.CanTouch = false
-	disc.Material = Enum.Material.Neon
-	disc.Color = Color3.fromRGB(255, 40, 40)
-	disc.Transparency = 0.45
-	disc.Size = Vector3.new(0.3, radius * 2, radius * 2)
 	local ground = Vector3.new(at.X, boss.root.Position.Y - boss.root.Size.Y / 2 - boss.hum.HipHeight + 0.2, at.Z)
-	disc.CFrame = CFrame.new(ground) * CFrame.Angles(0, 0, math.rad(90))
-	disc.Parent = Ctx.World.fx
 	local tele: Tele = { ctx = boss.ctx, pos = ground, r = radius, untilT = os.clock() + t }
 	table.insert(teles, tele)
-	Ctx.Net.pushAll("telegraph", { p = ground, r = radius, t = t })
+	Ctx.Net.pushAll("telegraph", { p = ground, r = radius, t = t, m = boss.model })
 	task.delay(t, function()
-		disc.Transparency = 0.1
-		disc.Color = Color3.fromRGB(255, 180, 80)
-		Debris:AddItem(disc, 0.25)
 		local idx = table.find(teles, tele)
 		if idx then
 			table.remove(teles, idx)
@@ -274,7 +257,7 @@ local function slam(boss: Fighter, at: Vector3, radius: number, dmg: number)
 		if boss.dead then
 			return
 		end
-		Ctx.Net.pushAll("shock", { p = ground, r = radius })
+		Ctx.Net.pushAll("shock", { p = ground, r = radius, k = "boss" })
 		for _, o in Ctx.Fighters.list(boss.ctx) do
 			if Ctx.Fighters.hostile(boss, o) then
 				local off = o.root.Position - ground
@@ -416,6 +399,7 @@ local function spawnDummy(i: number)
 	local look = ENEMY_LOOK.dummy
 	local f = npc({
 		kind = "dummy",
+		look = "dummy",
 		name = "Training Dummy",
 		color = look.color,
 		pos = pos,
@@ -550,7 +534,7 @@ local function spawnMob(kind: string)
 		hp = e.hp,
 		speed = e.speed,
 		scale = e.size,
-		horns = look.horns,
+		look = kind,
 		mat = look.mat,
 		side = "mob",
 		ctx = "pit",
@@ -577,7 +561,7 @@ local function spawnPitBoss()
 		hp = hp,
 		speed = 10,
 		scale = 2.2,
-		horns = true,
+		look = "furnace",
 		mat = Enum.Material.CrackedLava,
 		side = "mob",
 		ctx = "pit",
@@ -774,7 +758,7 @@ local function startBoss(tier: number)
 		hp = stats.hp,
 		speed = 9 + tier,
 		scale = scale,
-		horns = true,
+		look = "furnace",
 		mat = if tier >= 4 then Enum.Material.Foil else Enum.Material.CrackedLava,
 		side = "mob",
 		ctx = "boss",

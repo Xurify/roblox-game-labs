@@ -51,7 +51,7 @@ local function getStore(): DataStore?
 	if ok then
 		store = result
 	else
-		warn("[Anvil Brawl] DataStore unavailable, using memory saves: " .. tostring(result))
+		print("[Anvil Brawl] DataStore unavailable, using memory saves: " .. tostring(result))
 	end
 	return store
 end

@@ -1,124 +1,273 @@
 --!strict
--- Always-on HUD: action buttons with cooldowns, scrap/level, next goal, objective
--- waypoint, event banner, toasts, splashes, wave and boss bars, cash-out.
-
+-- The always-on HUD, in five clusters: what to do next (top left), event or wave (top centre),
+-- purse and doors (top right), body heat and level (bottom left), the three moves (bottom right).
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
-local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local Kit = script.Parent.Kit
+local Motion = require(Kit.Motion)
+local Paint = require(Kit.Paint)
+local Screen = require(Kit.Screen)
+local Sfx = require(Kit.Sfx)
 local Net = require(script.Parent.Net)
+local Sound = require(script.Parent.Sound)
 local UI = require(script.Parent.UI)
 
-local C = UI.C
+local P, C = UI.P, UI.C
 local lp = Players.LocalPlayer
+local V2 = Vector2.new
 
 local Hud = {}
 Hud.openPanel = function(_name: string) end :: (string) -> ()
+Hud.onCharge = function(_on: boolean, _power: number) end :: (boolean, number) -> ()
 
-local screen: ScreenGui
-local cds: { [string]: { at: number, len: number } } = {
-	swing = { at = 0, len = 0.4 },
-	boost = { at = 0, len = 3 },
-	special = { at = 0, len = 6 },
+local layer: ScreenGui
+local clusters: { GuiObject } = {}
+
+---------------------------------------------------------------------------------------------------- moves
+
+type Move = { at: number, len: number, was: boolean, tile: GuiObject?, mask: Frame?, on: boolean }
+local moves: { [string]: Move } = {
+	swing = { at = 0, len = 0.4, was = true, on = true },
+	boost = { at = 0, len = Config.Swing.BoostCooldown, was = true, on = true },
+	special = { at = 0, len = 6, was = true, on = true },
 }
-local cdShades: { [string]: Frame } = {}
-local boostBtn: TextButton
-local swingBtn: TextButton
+local chargeAt: number? = nil
+Hud.ChargeTime = 0.8
 
--- ── actions ───────────────────────────────────────────────────────────────────
-function Hud.act(name: string)
-	local cd = cds[name]
-	if not cd then
-		return
-	end
+local function equipped(): any
+	local s = Net.state
+	return s and s.slots and s.slots[s.equipped]
+end
+
+local function spend(name: string): boolean
+	local m = moves[name]
 	local now = os.clock()
-	if now - cd.at < cd.len - 0.05 then
+	if not m or now - m.at < m.len - 0.05 then
+		return false
+	end
+	m.at = now
+	m.was = false
+	return true
+end
+
+function Hud.charge(): number
+	return if chargeAt then math.clamp((os.clock() - chargeAt) / Hud.ChargeTime, 0, 1) else 0
+end
+
+-- Hold to heat the rocket, let go to launch.
+function Hud.launchDown()
+	local m = moves.boost
+	if chargeAt then
 		return
 	end
+	local eq = equipped()
+	if not (eq and (eq.thrust or 0) > 0) then
+		Hud.toast("Bolt a Rocket onto your weapon to launch", "info")
+		Sfx.play("error")
+		return
+	end
+	if os.clock() - m.at < m.len - 0.05 then
+		return
+	end
+	chargeAt = os.clock()
+	Sfx.play("charge")
+	Hud.onCharge(true, 0)
+end
+
+function Hud.launchUp()
+	if not chargeAt then
+		return
+	end
+	local power = Hud.charge()
+	chargeAt = nil
+	Hud.onCharge(false, power)
+	if spend("boost") then
+		Net.send("boost", { c = power })
+	end
+end
+
+function Hud.act(name: string)
 	if name == "boost" then
-		local s = Net.state
-		local eq = s and s.slots and s.slots[s.equipped]
-		if not (eq and (eq.thrust or 0) > 0) then
-			Hud.toast("Add a ROCKET part to boost", "info")
-			return
-		end
+		Hud.launchDown()
+		task.delay(0.12, Hud.launchUp)
+		return
 	end
-	cd.at = now
-	Net.send(name)
+	if spend(name) then
+		Net.send(name)
+	end
 end
 
--- ── toasts / splashes ─────────────────────────────────────────────────────────
+---------------------------------------------------------------------------------------------------- toasts and big moments
+
 local toastList: Frame
+local toastOrder = 0
+local TONE_ICON: { [string]: string } = {
+	good = "check-large",
+	bad = "x",
+	info = "hammer-code",
+	rare = "star",
+	fever = "flame",
+	gold = "gift-box",
+}
+local lastToast, lastToastAt = "", 0
 function Hud.toast(text: string, tone: string?)
+	if not toastList or (text == lastToast and os.clock() - lastToastAt < 2) then
+		return
+	end
+	lastToast, lastToastAt = text, os.clock()
 	local color = (C :: any)[tone or "info"] or C.info
-	local f = UI.frame(toastList, UDim2.new(1, 0, 0, 34), nil, C.bg)
-	f.BackgroundTransparency = 0.15
-	f.AutomaticSize = Enum.AutomaticSize.Y
-	UI.corner(f, 8)
-	UI.stroke(f, color, 2)
-	local t = UI.text(f, text, 17, C.text)
-	t.AutomaticSize = Enum.AutomaticSize.Y
-	t.Size = UDim2.new(1, -16, 0, 0)
-	t.Position = UDim2.fromOffset(8, 4)
-	UI.pad(f, 4)
-	task.delay(3.2, function()
-		TweenService:Create(f, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(t, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
-		task.wait(0.32)
-		f:Destroy()
+	toastOrder += 1
+	local holder = UI.group(toastList, UDim2.new(1, 0, 0, 50))
+	holder.LayoutOrder = toastOrder
+	local f = UI.plate(holder, "tag", UDim2.fromScale(1, 1), UDim2.fromScale(1.3, 0))
+	UI.icon(f, TONE_ICON[tone or "info"] or "hammer-code", 24, color, UDim2.new(0, 27, 0.5, 0))
+	local t = UI.label(f, text, 18, P.Bone, {
+		face = "text",
+		x = "left",
+		size = UDim2.new(1, -60, 1, -6),
+		pos = UDim2.fromOffset(48, 2),
+		wrap = true,
+	})
+	t.TextScaled = false
+	Motion.spring(f, { Position = UDim2.fromScale(0, 0) }, 3.4, 0.72)
+	task.delay(3.4, function()
+		Motion.tween(f, 0.16, { Position = UDim2.fromScale(1.3, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.wait(0.18)
+		Motion.tween(holder, 0.12, { Size = UDim2.fromScale(1, 0) })
+		task.wait(0.14)
+		holder:Destroy()
 	end)
-	local n = #toastList:GetChildren()
-	if n > 6 then
-		for _, c in toastList:GetChildren() do
-			if c:IsA("Frame") then
-				c:Destroy()
-				break
-			end
+	local kids: { Frame } = {}
+	for _, c in toastList:GetChildren() do
+		if c:IsA("Frame") then
+			table.insert(kids, c)
 		end
+	end
+	if #kids > 4 then
+		table.sort(kids, function(a: Frame, b: Frame)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		kids[1]:Destroy()
 	end
 end
 
-local splash: Frame
-local splashTitle: TextLabel
-local splashSub: TextLabel
+-- Stamped lettering that slams into the screen. Queue of one: a newer moment replaces the old one.
+local splash: Frame? = nil
 local splashToken = 0
-function Hud.splash(title: string, sub: string?, color: Color3)
+function Hud.splash(title: string, sub: string?, color: Color3, small: boolean?)
 	splashToken += 1
 	local my = splashToken
-	splashTitle.Text = title
-	splashTitle.TextColor3 = color
-	splashSub.Text = sub or ""
-	splash.Visible = true
-	local scale = splash:FindFirstChildOfClass("UIScale") :: UIScale
-	scale.Scale = 0.6
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	task.delay(2.6, function()
+	if splash then
+		splash:Destroy()
+	end
+	local box = UI.group(layer, UDim2.fromOffset(1100, 190), UDim2.fromScale(0.5, 0.29), V2(0.5, 0.5))
+	splash = box
+	Screen.autoScale(box, 0.55)
+	local inner = UI.group(box, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), V2(0.5, 0.5))
+	local t = UI.label(inner, title, if small then 64 else 92, Color3.new(1, 1, 1), {
+		face = "display",
+		size = UDim2.new(1, 0, 0, 100),
+		outline = if small then 5 else 7,
+	})
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, P.White),
+		ColorSequenceKeypoint.new(0.45, color:Lerp(Color3.new(1, 1, 1), 0.25)),
+		ColorSequenceKeypoint.new(1, color:Lerp(Color3.fromRGB(150, 30, 20), 0.35)),
+	})
+	g.Parent = t
+	local s = Motion.scaleOf(inner)
+	s.Scale = 1.9
+	t.TextTransparency = 1
+	Motion.tween(t, 0.09, { TextTransparency = 0 })
+	Motion.tween(s, 0.13, { Scale = 0.95 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	Sfx.play("stamp")
+	task.delay(0.13, function()
+		if splashToken ~= my then
+			return
+		end
+		Motion.spring(s, { Scale = 1 }, 5, 0.4)
+		Motion.shake(0.22)
+		local at = UI.center(t)
+		for i = -3, 3 do
+			UI.sparks(at + V2(i * 70, 34), 5, 0.8)
+		end
+		if sub and sub ~= "" then
+			local w = math.clamp(#sub * 11 + 60, 180, 900)
+			local tag = UI.plate(inner, "tag", UDim2.fromOffset(w, 44), UDim2.new(0.5, 0, 0, 112), V2(0.5, 0))
+			UI.label(tag, sub, 21, P.Bone, { face = "text", size = UDim2.new(1, 0, 1, -2) })
+			Motion.enter(tag, 0.4, 4, 0.6)
+		end
+	end)
+	task.delay(if small then 1.5 else 2.3, function()
 		if splashToken == my then
-			splash.Visible = false
+			Motion.tween(s, 0.14, { Scale = 0.6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			for _, d in inner:GetDescendants() do
+				if d:IsA("TextLabel") then
+					Motion.tween(d, 0.12, { TextTransparency = 1 })
+				elseif d:IsA("ImageLabel") then
+					Motion.tween(d, 0.12, { ImageTransparency = 1 })
+				elseif d:IsA("UIStroke") then
+					Motion.tween(d, 0.12, { Transparency = 1 })
+				end
+			end
+			task.wait(0.16)
+			if splashToken == my then
+				box:Destroy()
+				splash = nil
+			end
 		end
 	end)
 end
 
-local banner: TextLabel
+-- Server-wide news on an enamel banner that swings down from the top edge.
+local banner: Frame? = nil
 function Hud.announce(text: string, tone: string?)
-	local color = (C :: any)[tone or "rare"] or C.rare
-	banner.Text = text
-	banner.TextColor3 = color
-	banner.Visible = true
-	banner.TextTransparency = 0
-	local my = text
-	task.delay(5, function()
-		if banner.Text == my then
-			banner.Visible = false
+	if banner then
+		banner:Destroy()
+	end
+	local w = math.clamp(#text * 10 + 90, 300, 760)
+	local f = UI.group(layer, UDim2.fromOffset(w, 50), UDim2.new(0.5, 0, 0, -80), V2(0.5, 0))
+	banner = f
+	Screen.autoScale(f, 0.7)
+	UI.back(f, if tone == "rare" or tone == "fever" then "coral" else "teal")
+	UI.icon(f, TONE_ICON[tone or "rare"] or "megaphone-cheer", 26, P.Molten, UDim2.new(0, 32, 0.5, -1))
+	UI.label(f, text, 20, P.Bone, {
+		face = "text",
+		size = UDim2.new(1, -74, 1, -2),
+		pos = UDim2.fromOffset(56, 0),
+		wrap = true,
+	})
+	Motion.spring(f, { Position = UDim2.new(0.5, 0, 0, 118) }, 2.6, 0.55)
+	f.Rotation = 4
+	Motion.spring(f, { Rotation = 0 }, 2, 0.25)
+	task.delay(4.5, function()
+		if banner == f then
+			Motion.tween(
+				f,
+				0.2,
+				{ Position = UDim2.new(0.5, 0, 0, -90) },
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.In
+			)
+			task.wait(0.22)
+			f:Destroy()
+			if banner == f then
+				banner = nil
+			end
 		end
 	end)
 end
 
--- ── waypoint to the next objective ───────────────────────────────────────────
-local beam: Beam
-local function stationPart(key: string): BasePart?
+---------------------------------------------------------------------------------------------------- objective
+
+local function station(key: string): BasePart?
 	for _, p in CollectionService:GetTagged("AnvilStation") do
 		if p:IsA("BasePart") and p:GetAttribute("Station") == key then
 			return p
@@ -127,382 +276,689 @@ local function stationPart(key: string): BasePart?
 	return nil
 end
 
-local function objective(s: any): (string, string?)
+local function objective(s: any): (string, string, string?)
 	if s.arena and s.arena.ctx ~= "hub" then
 		if s.arena.ctx == "pit" then
-			return "Survive waves. CASH OUT any time to bank loot.", nil
+			if s.tutorial == 2 then
+				return "Hold Launch, aim at the pile, let go", "flame", nil
+			end
+			return "Cash out before you fall", "wallet", nil
 		elseif s.arena.ctx == "boss" then
-			return "Dodge the red circles. Smash the boss!", nil
+			return "Leave the red circles, then hit back", "crown", nil
 		elseif s.arena.ctx == "duel" then
-			return "Knock out your rival!", nil
+			return "Knock out your rival", "sword", nil
 		end
-		return "", nil
 	end
 	if s.tutorial == 0 then
-		return "Tap SWING near a dummy: smash 3 training dummies", nil
+		return "Smash the three dummies", "hammer-code", "dummy"
 	elseif s.tutorial == 1 then
-		return "Go to the ANVIL (or tap FORGE) and build a Rocket Hammer", "forge"
+		return "Bolt a rocket onto your hammer", "flame", "forge"
 	elseif s.tutorial == 2 then
-		return "Step on the orange WAVE PIT pad and clear wave 1", "portal_pit"
+		return "Jump into the pit", "sword", "portal_pit"
 	end
 	if s.smelt and s.smelt.left <= 0 then
-		return "Your smelt is ready at the Smelter", "smelter"
+		return "Your ore has melted. Collect it", "fire", "smelter"
 	end
-	return "Next: " .. tostring(s.goal), nil
+	return tostring(s.goal), "trophy", nil
 end
 
--- ── build ─────────────────────────────────────────────────────────────────────
+---------------------------------------------------------------------------------------------------- build
+
 local scrapLabel: TextLabel
-local levelLabel: TextLabel
-local xpFill: Frame
+local scrapTag: Frame
+local goalTag: Frame
 local goalLabel: TextLabel
+local goalIcon: Frame
+local levelLabel: TextLabel
+local health: UI.Bar
+local healthLabel: TextLabel
+local xpBar: UI.Bar
+local xpLabel: TextLabel
+local eventTag: Frame
 local eventLabel: TextLabel
-local arenaBtn: TextButton
+local eventIcon: Frame
+local waveTag: Frame
 local waveLabel: TextLabel
-local bossFrame: Frame
-local bossFill: Frame
+local waveCap: TextLabel
+local cashBtn: UI.Button
+local bossBox: Frame
+local bossBar: UI.Bar
 local bossName: TextLabel
 local bossModel: Instance? = nil
-local vignette: Frame
-local lastScrap = -1
+local vignette: ImageLabel
+local forgeBtn: UI.Button
+local shownScrap = -1
+local shownGoal, shownIcon = "", ""
+local beam: Beam
+local arrow: BillboardGui
+local ctx = "hub"
+
+local function setGoal(text: string, icon: string)
+	if text == shownGoal and icon == shownIcon then
+		return
+	end
+	shownGoal, shownIcon = text, icon
+	goalLabel.Text = text
+	UI.clear(goalIcon)
+	UI.icon(goalIcon, if icon == "fire" then "flame" else icon, 24, P.Molten)
+	local w = math.clamp(
+		game:GetService("TextService"):GetTextSize(text, 19, Enum.Font.RobotoCondensed, V2(1000, 40)).X + 84,
+		190,
+		420
+	)
+	Motion.spring(goalTag, { Size = UDim2.fromOffset(w, 48) }, 3, 0.7)
+	Motion.pop(goalTag, 0.12)
+end
+
+local function attach(host: BasePart, name: string, y: number): Attachment
+	local a = host:FindFirstChild(name)
+	if a and a:IsA("Attachment") then
+		return a
+	end
+	local n = Instance.new("Attachment")
+	n.Name = name
+	n.Position = Vector3.new(0, y, 0)
+	n.Parent = host
+	return n
+end
+
+local function nearestDummy(root: BasePart): BasePart?
+	local best, bd = nil, 200
+	for _, m in CollectionService:GetTagged("AnvilFoe") do
+		if m:IsA("Model") and m:GetAttribute("Kind") == "dummy" and m.PrimaryPart then
+			local h = m:FindFirstChildOfClass("Humanoid")
+			local d = ((m.PrimaryPart :: BasePart).Position - root.Position).Magnitude
+			if h and h.Health > 0 and d < bd then
+				best, bd = m.PrimaryPart, d
+			end
+		end
+	end
+	return best
+end
+
+local function guide()
+	local s = Net.state
+	local char = lp.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not s or not (root and root:IsA("BasePart")) then
+		beam.Enabled = false
+		arrow.Enabled = false
+		return
+	end
+	local _, _, target = objective(s)
+	local part = if target == "dummy" then nearestDummy(root) elseif target then station(target) else nil
+	if target == "forge" and layer:GetAttribute("Forge") then
+		part = nil
+	end
+	if part then
+		beam.Attachment0 = attach(root, "WaypointFrom", -2.2)
+		beam.Attachment1 = attach(part, "WaypointTo", -part.Size.Y / 2 + 0.4)
+		beam.Enabled = target ~= "dummy" and (part.Position - root.Position).Magnitude > 9
+		arrow.Adornee = part
+		arrow.Enabled = true
+	else
+		beam.Enabled = false
+		arrow.Enabled = false
+	end
+end
+
+local function nextUnlock(s: any): string
+	local best, bl = nil, 99
+	for _, id in Config.PartOrder do
+		if not table.find(s.unlocked or {}, id) then
+			local def = Config.Parts[id]
+			if def.unlockLevel < bl then
+				best, bl = def, def.unlockLevel
+			end
+		end
+	end
+	if best then
+		if bl > s.level then
+			return string.format("%s at level %d", best.name, bl)
+		end
+		return string.format("%s on day %d", best.name, best.unlockDay or 4)
+	end
+	return string.format("Level %d", s.level + 1)
+end
 
 local function render()
 	local s = Net.state
 	if not s then
 		return
 	end
-	if lastScrap >= 0 and s.scrap ~= lastScrap then
-		local sc = scrapLabel:FindFirstChildOfClass("UIScale")
-		if sc then
-			sc.Scale = 1.25
-			TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		end
+	if shownScrap < 0 then
+		scrapLabel.Text = UI.fmt(s.scrap)
+	elseif s.scrap ~= shownScrap then
+		Motion.count(scrapLabel, shownScrap, s.scrap, 0.5, UI.fmt)
+		Motion.pop(scrapTag, if s.scrap > shownScrap then 0.16 else 0.06)
 	end
-	lastScrap = s.scrap
-	scrapLabel.Text = string.format("⚙ %d", s.scrap)
-	levelLabel.Text = string.format("Lv %d  ·  Day %d", s.level, s.day)
-	TweenService:Create(xpFill, TweenInfo.new(0.3), { Size = UDim2.fromScale(math.clamp(s.progress, 0, 1), 1) }):Play()
-	local text, target = objective(s)
-	goalLabel.Text = text
-	local part = target and stationPart(target)
-	local char = lp.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if part and root and root:IsA("BasePart") then
-		local a0 = root:FindFirstChild("WaypointFrom")
-		if not (a0 and a0:IsA("Attachment")) then
-			local na0 = Instance.new("Attachment")
-			na0.Name = "WaypointFrom"
-			na0.Parent = root
-			a0 = na0
-		end
-		local a1 = part:FindFirstChild("WaypointAttachment")
-		if not (a1 and a1:IsA("Attachment")) then
-			local na1 = Instance.new("Attachment")
-			na1.Name = "WaypointAttachment"
-			na1.Position = Vector3.new(0, 3, 0)
-			na1.Parent = part
-			a1 = na1
-		end
-		beam.Attachment0 = a0 :: Attachment
-		beam.Attachment1 = a1 :: Attachment
-		beam.Enabled = true
-	else
-		beam.Enabled = false
+	shownScrap = s.scrap
+	levelLabel.Text = tostring(s.level)
+	xpBar.set(s.progress)
+	xpLabel.Text = nextUnlock(s)
+	setGoal(objective(s))
+	local can = (equipped() and (equipped().thrust or 0) > 0) == true
+	local m = moves.boost
+	if m.on ~= can then
+		m.on = can
 	end
-	local eq = s.slots and s.slots[s.equipped]
-	local canBoost = eq ~= nil and (eq.thrust or 0) > 0
-	boostBtn.BackgroundTransparency = if canBoost then 0.1 else 0.6
-	boostBtn.Text = if canBoost then "BOOST" else "BOOST\n(rocket)"
 	local a = s.arena or {}
-	arenaBtn.Visible = a.ctx == "pit" or a.ctx == "boss" or a.ctx == "duel"
-	if a.ctx == "pit" then
-		arenaBtn.Text = string.format("CASH OUT  ⚙%d", a.unbanked or 0)
-		arenaBtn.BackgroundColor3 = C.good
+	ctx = a.ctx or "hub"
+	local inside = ctx ~= "hub"
+	cashBtn.root.Visible = inside
+	forgeBtn.root.Visible = not inside
+	eventTag.Visible = not inside
+	if ctx == "pit" then
+		cashBtn.setText(if (a.unbanked or 0) > 0 then "Cash out " .. UI.fmt(a.unbanked) else "Leave pit")
 	else
-		arenaBtn.Text = "LEAVE"
-		arenaBtn.BackgroundColor3 = C.bad
+		cashBtn.setText("Leave")
 	end
-	if a.ctx ~= "pit" then
-		waveLabel.Visible = false
+	if ctx ~= "pit" then
+		waveTag.Visible = false
+	end
+	guide()
+end
+
+local function cog(px: number): (number, number) -> (number, number, number, number)
+	return function(x: number, y: number)
+		local dx, dy = (x - px / 2) / (px / 2), (y - px / 2) / (px / 2)
+		local r = math.sqrt(dx * dx + dy * dy)
+		local a = math.atan2(dy, dx)
+		local tooth = Paint.smooth(-0.25, 0.25, math.cos(a * 10))
+		local edge = 0.8 + 0.15 * tooth
+		local alpha = math.clamp((edge - r) * px / 3, 0, 1)
+		if alpha <= 0 then
+			return 0, 0, 0, 0
+		end
+		local light = 0.86 - 0.34 * dy - 0.16 * dx + 0.06 * Paint.fbm(x / 11, y / 11, 4)
+		if r < 0.62 then
+			local k = Paint.smooth(0.62, 0.56, r)
+			local d = 0.95 + 0.25 * dy
+			return 0.14 * d * k + 0.4 * (1 - k), 0.11 * d * k + 0.24 * (1 - k), 0.17 * d * k + 0.12 * (1 - k), alpha
+		end
+		local rim = Paint.smooth(edge, edge - 0.07, r)
+		return 0.87 * light * rim + 0.16 * (1 - rim),
+			0.62 * light * rim + 0.08 * (1 - rim),
+			0.3 * light * rim + 0.08 * (1 - rim),
+			alpha
 	end
 end
 
-function Hud.start()
-	-- Hide the default PlayerList so top-right HUD buttons are never obscured.
-	local function hidePlayerList()
-		pcall(function()
-			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
-		end)
+local function moveTile(name: string, icon: string, key: string, title: string, px: number, pos: UDim2)
+	local b = Instance.new("ImageButton")
+	b.Name = title
+	b.BackgroundTransparency = 1
+	b.ImageTransparency = 1
+	b.AutoButtonColor = false
+	b.Size = UDim2.fromOffset(px, px)
+	b.AnchorPoint = V2(1, 1)
+	b.Position = pos
+	UI.back(b, "bar")
+	local mask = UI.group(b, UDim2.new(1, 20, 1, 20), UDim2.new(0.5, 0, 1, 10), V2(0.5, 1))
+	mask.ClipsDescendants = true
+	mask.ZIndex = 2
+	local face = UI.group(mask, UDim2.fromOffset(px, px), UDim2.new(0.5, 0, 1, -10), V2(0.5, 1))
+	UI.back(face, "hot")
+	local top = UI.group(b, UDim2.fromScale(1, 1))
+	top.ZIndex = 4
+	UI.icon(top, icon, px * 0.5, P.White, UDim2.fromScale(0.5, if UI.desktop() then 0.46 else 0.42))
+	if UI.desktop() then
+		UI.keycap(top, key, 28, UDim2.new(0.5, 0, 1, 2))
+	else
+		UI.label(
+			top,
+			title,
+			16,
+			P.White,
+			{ face = "display", size = UDim2.new(1, 0, 0, 20), pos = UDim2.new(0, 0, 1, -25), outline = 2 }
+		)
 	end
-	hidePlayerList()
-	task.delay(0.5, hidePlayerList)
-
-	screen = UI.screen("Hud", 5)
-	local small = UI.small()
-
-	-- Stats (top-left, shifted clear of CoreGui chat hint bar).
-	local statsY = if small then 64 else 80
-	local stats = UI.frame(screen, UDim2.fromOffset(250, 0), UDim2.fromOffset(10, statsY), C.bg)
-	stats.AutomaticSize = Enum.AutomaticSize.Y
-	stats.BackgroundTransparency = 0.25
-	UI.corner(stats, 12)
-	UI.pad(stats, 8)
-	UI.list(stats, false, 4)
-	scrapLabel = UI.text(stats, "⚙ 0", 24, C.gold, true)
-	scrapLabel.TextXAlignment = Enum.TextXAlignment.Left
-	Instance.new("UIScale").Parent = scrapLabel
-	levelLabel = UI.text(stats, "Lv 1", 16, C.text, true)
-	levelLabel.TextXAlignment = Enum.TextXAlignment.Left
-	local bar = UI.frame(stats, UDim2.new(1, 0, 0, 10), nil, C.panel2)
-	UI.corner(bar, 5)
-	xpFill = UI.frame(bar, UDim2.fromScale(0, 1), nil, C.accent)
-	UI.corner(xpFill, 5)
-	goalLabel = UI.text(stats, "", 15, C.dim)
-	goalLabel.TextXAlignment = Enum.TextXAlignment.Left
-	goalLabel.AutomaticSize = Enum.AutomaticSize.Y
-	goalLabel.Size = UDim2.fromScale(1, 0)
-
-	-- Menu buttons (top-right row).
-	local menu = UI.frame(screen, UDim2.fromOffset(0, 64), UDim2.new(1, -10, 0, 8), C.bg)
-	menu.AnchorPoint = Vector2.new(1, 0)
-	menu.AutomaticSize = Enum.AutomaticSize.X
-	menu.BackgroundTransparency = 1
-	local ml = UI.list(menu, true, 6)
-	ml.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	local function menuBtn(label: string, panel: string, color: Color3)
-		UI.button(menu, label, function()
-			Hud.openPanel(panel)
-		end, color, UDim2.fromOffset(if small then 64 else 78, 60))
-	end
-	menuBtn("FORGE", "forge", C.accent)
-	menuBtn("FIGHT", "fight", C.bad)
-	menuBtn("BAG", "bag", C.panel2)
-	menuBtn("SHOP", "shop", C.panel2)
-
-	-- Event banner + toasts (top-center).
-	eventLabel = UI.text(screen, "", 18, C.fever, true)
-	eventLabel.AnchorPoint = Vector2.new(0.5, 0)
-	eventLabel.Position = UDim2.new(0.5, 0, 0, 8)
-	eventLabel.Size = UDim2.fromOffset(if small then 300 else 420, 26)
-	eventLabel.TextStrokeTransparency = 0.3
-	banner = UI.text(screen, "", if small then 20 else 26, C.rare, true)
-	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.Position = UDim2.new(0.5, 0, 0, 40)
-	banner.Size = UDim2.new(0.6, 0, 0, 60)
-	banner.TextStrokeTransparency = 0.2
-	banner.Visible = false
-	toastList = UI.frame(screen, UDim2.fromOffset(if small then 300 else 380, 200), UDim2.new(0.5, 0, 0, 100), C.bg)
-	toastList.AnchorPoint = Vector2.new(0.5, 0)
-	toastList.BackgroundTransparency = 1
-	UI.list(toastList, false, 4)
-
-	-- Wave + boss bar.
-	waveLabel = UI.text(screen, "", 28, C.text, true)
-	waveLabel.AnchorPoint = Vector2.new(0.5, 0)
-	waveLabel.Position = UDim2.new(0.5, 0, 0, 70)
-	waveLabel.Size = UDim2.fromOffset(300, 34)
-	waveLabel.TextStrokeTransparency = 0.2
-	waveLabel.Visible = false
-	bossFrame = UI.frame(screen, UDim2.fromOffset(if small then 300 else 460, 30), UDim2.new(0.5, 0, 0, 34), C.bg)
-	bossFrame.AnchorPoint = Vector2.new(0.5, 0)
-	UI.corner(bossFrame, 8)
-	UI.stroke(bossFrame, C.bad, 2)
-	bossFill = UI.frame(bossFrame, UDim2.fromScale(1, 1), nil, C.bad)
-	UI.corner(bossFill, 8)
-	bossName = UI.text(bossFrame, "", 16, C.text, true)
-	bossName.Size = UDim2.fromScale(1, 1)
-	bossName.TextStrokeTransparency = 0.3
-	bossFrame.Visible = false
-
-	-- Splash.
-	splash = UI.frame(screen, UDim2.new(0.8, 0, 0, 110), UDim2.fromScale(0.5, 0.36), C.bg)
-	splash.AnchorPoint = Vector2.new(0.5, 0.5)
-	splash.BackgroundTransparency = 1
-	Instance.new("UIScale").Parent = splash
-	splashTitle = UI.text(splash, "", if small then 34 else 48, C.gold, true)
-	splashTitle.Size = UDim2.new(1, 0, 0, 60)
-	splashTitle.TextStrokeTransparency = 0
-	splashSub = UI.text(splash, "", 20, C.text, true)
-	splashSub.Position = UDim2.fromOffset(0, 62)
-	splashSub.TextStrokeTransparency = 0.2
-	splash.Visible = false
-
-	-- Hurt vignette.
-	vignette = UI.frame(screen, UDim2.fromScale(1, 1), nil, Color3.fromRGB(200, 0, 0))
-	vignette.BackgroundTransparency = 1
-	vignette.ZIndex = 0
-	local grad = Instance.new("UIGradient")
-	grad.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.25, 1),
-		NumberSequenceKeypoint.new(0.75, 1),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	grad.Parent = vignette
-
-	-- Action cluster (bottom-right, clear of the mobile jump button).
-	local function actBtn(name: string, text: string, px: number, color: Color3, pos: UDim2): TextButton
-		local b = UI.round(screen, text, px, color, function()
-			Hud.act(name)
-		end)
-		b.Position = pos
-		local shade = UI.frame(b, UDim2.fromScale(1, 0), nil, Color3.new(0, 0, 0))
-		shade.AnchorPoint = Vector2.new(0, 1)
-		shade.Position = UDim2.fromScale(0, 1)
-		shade.BackgroundTransparency = 0.45
-		UI.corner(shade, px)
-		cdShades[name] = shade
-		return b
-	end
-	local sw = if small then 96 else 110
-	swingBtn = actBtn("swing", "SWING", sw, C.accent, UDim2.new(1, -(sw / 2 + 120), 1, -(sw / 2 + 24)))
-	boostBtn = actBtn("boost", "BOOST", 72, C.info, UDim2.new(1, -66, 1, -(sw + 110)))
-	actBtn("special", "SLAM", 72, C.rare, UDim2.new(1, -(sw + 190), 1, -60))
-
-	arenaBtn = UI.button(screen, "CASH OUT", function()
-		Net.send("leave")
-	end, C.good, UDim2.fromOffset(190, 58))
-	arenaBtn.AnchorPoint = Vector2.new(1, 0)
-	arenaBtn.Position = UDim2.new(1, -10, 0, 76)
-	arenaBtn.Visible = false
-
-	-- Waypoint beam.
-	beam = Instance.new("Beam")
-	beam.Width0 = 0.6
-	beam.Width1 = 0.6
-	beam.FaceCamera = true
-	beam.LightEmission = 1
-	beam.Color = ColorSequence.new(C.gold)
-	beam.Transparency = NumberSequence.new(0.2, 0.7)
-	beam.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	beam.TextureSpeed = 2
-	beam.TextureLength = 3
-	beam.Enabled = false
-	beam.Parent = workspace
-
-	-- Cooldown shades + event clock + boss bar tracking.
-	RunService.RenderStepped:Connect(function()
-		local now = os.clock()
-		for name, cd in cds do
-			local shade = cdShades[name]
-			local left = math.clamp(1 - (now - cd.at) / cd.len, 0, 1)
-			shade.Size = UDim2.fromScale(1, left)
-		end
-		if bossModel then
-			local hum = bossModel:FindFirstChildOfClass("Humanoid")
-			if hum and bossModel.Parent and hum.Health > 0 then
-				bossFill.Size = UDim2.fromScale(hum.Health / math.max(1, hum.MaxHealth), 1)
-				bossName.Text = string.format("%s  %d", bossModel.Name, math.ceil(hum.Health))
+	Motion.button(b)
+	b.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			if name == "boost" then
+				Hud.launchDown()
 			else
-				bossModel = nil
-				bossFrame.Visible = false
+				Hud.act(name)
 			end
 		end
 	end)
-
-	-- Server pushes.
-	Net.on("state", render)
-	Net.on("clock", function(c)
-		local s = Net.state
-		if c.fever then
-			eventLabel.Text = "🔥 FORGE FEVER  " .. UI.fmtTime(c.feverSecs) .. "  2x scrap & rares"
-			eventLabel.TextColor3 = C.fever
-		elseif c.meteor then
-			eventLabel.Text = "☄ METEOR SHOWER  " .. UI.fmtTime(c.meteorSecs) .. "  grab the shards"
-			eventLabel.TextColor3 = C.gold
-		else
-			eventLabel.Text = string.format(
-				"Fever in %s%s",
-				UI.fmtTime(c.feverSecs),
-				if s and s.weekly then "  ·  " .. s.weekly.name else ""
-			)
-			eventLabel.TextColor3 = C.dim
+	b.InputEnded:Connect(function(io)
+		if
+			name == "boost"
+			and (io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch)
+		then
+			Hud.launchUp()
 		end
-		if s and s.tutorial == 1 or s and s.tutorial == 2 then
-			render()
+	end)
+	local m = moves[name]
+	m.tile, m.mask = b, mask
+	return b
+end
+
+function Hud.show(on: boolean)
+	for _, c in clusters do
+		local home = c:GetAttribute("Home") :: UDim2
+		local away = c:GetAttribute("Away") :: UDim2
+		if on then
+			c.Position = away
+			Motion.spring(c, { Position = home }, 2.6, 0.7)
+		else
+			Motion.tween(c, 0.16, { Position = away }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+	end
+end
+
+local function cluster(c: GuiObject, away: UDim2)
+	c:SetAttribute("Home", c.Position)
+	c:SetAttribute("Away", c.Position + away)
+	c.Position += away
+	table.insert(clusters, c)
+end
+
+function Hud.start()
+	Screen.hideCore()
+	Screen.closeChat()
+	layer = UI.screen("Hud", 5)
+	local compact = Screen.compact()
+	local bar = Screen.topbar()
+
+	-- what to do next -------------------------------------------------------------------------
+	local goalBox = UI.group(layer, UDim2.fromOffset(420, 48), UDim2.fromOffset(18, if compact then bar.h + 4 else 72))
+	Screen.autoScale(goalBox, 0.8)
+	goalTag = UI.plate(goalBox, "tag", UDim2.fromOffset(300, 48))
+	goalIcon = UI.group(goalTag, UDim2.fromOffset(48, 46))
+	goalLabel = UI.label(goalTag, "", 19, P.Bone, {
+		face = "text",
+		x = "left",
+		size = UDim2.new(1, -58, 1, -2),
+		pos = UDim2.fromOffset(48, 0),
+	})
+	cluster(goalBox, UDim2.fromOffset(-480, 0))
+
+	-- purse and doors -------------------------------------------------------------------------
+	local right = UI.group(layer, UDim2.fromOffset(520, 46), UDim2.new(1, -16, 0, 10), V2(1, 0))
+	Screen.autoScale(right, 0.86)
+	local rl = UI.list(right, true, 12)
+	rl.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	rl.VerticalAlignment = Enum.VerticalAlignment.Center
+	scrapTag = UI.plate(right, "tag", UDim2.fromOffset(136, 46))
+	scrapTag.Name = "Purse"
+	scrapTag.LayoutOrder = 1
+	UI.nut(scrapTag, 34, UDim2.new(0, 26, 0.5, -1))
+	scrapLabel = UI.label(scrapTag, "0", 28, P.Molten, {
+		x = "right",
+		size = UDim2.new(1, -60, 1, -2),
+		pos = UDim2.fromOffset(46, 0),
+	})
+	forgeBtn = UI.hot(right, "Forge", UDim2.fromOffset(if UI.desktop() then 146 else 118, 46), function()
+		Hud.openPanel("forge")
+	end, { key = "B", px = 24, icon = "hammer-code" })
+	forgeBtn.root.LayoutOrder = 2
+	cashBtn = UI.hot(right, "Leave", UDim2.fromOffset(if UI.desktop() then 206 else 170, 46), function()
+		Net.send("leave")
+	end, { key = "C", px = 22 })
+	cashBtn.root.LayoutOrder = 2
+	cashBtn.root.Visible = false
+	local menuBtn = UI.cold(
+		right,
+		if compact then "" else "Menu",
+		UDim2.fromOffset(if UI.desktop() then 132 else 60, 46),
+		function()
+			Hud.openPanel("fight")
+		end,
+		{ key = "M", px = 22, icon = if UI.desktop() then nil else "backpack" }
+	)
+	menuBtn.root.LayoutOrder = 3
+	cluster(right, UDim2.fromOffset(0, -90))
+
+	-- body heat and level ---------------------------------------------------------------------
+	local body = UI.group(layer, UDim2.fromOffset(370, 92), UDim2.new(0, 20, 1, -18), V2(0, 1))
+	Screen.autoScale(body, 0.72)
+	local medal = Instance.new("ImageLabel")
+	medal.BackgroundTransparency = 1
+	medal.Size = UDim2.fromOffset(92, 92)
+	medal.ZIndex = 3
+	medal.Parent = body
+	task.spawn(function()
+		local content = Paint.image(136, 136, cog(136))
+		if content then
+			(medal :: any).ImageContent = content
+		end
+	end)
+	levelLabel = UI.label(medal, "1", 38, P.Bone, { size = UDim2.new(1, 0, 1, -4), stamp = true, z = 4 })
+	health = UI.heatBar(body, UDim2.fromOffset(276, 34), UDim2.fromOffset(84, 14))
+	healthLabel = UI.label(health.root, "100", 24, P.White, {
+		x = "left",
+		size = UDim2.new(1, -28, 1, -2),
+		pos = UDim2.fromOffset(18, 0),
+		outline = 2.5,
+		z = 5,
+	})
+	xpBar = UI.heatBar(body, UDim2.fromOffset(246, 15), UDim2.fromOffset(84, 51), nil, "teal")
+	xpLabel = UI.label(body, "", 17, P.Bone, {
+		face = "text",
+		x = "left",
+		size = UDim2.fromOffset(260, 20),
+		pos = UDim2.fromOffset(94, 68),
+		outline = 2,
+	})
+	cluster(body, UDim2.fromOffset(-460, 0))
+
+	-- moves -----------------------------------------------------------------------------------
+	local hands: Frame
+	if UI.desktop() then
+		hands = UI.group(layer, UDim2.fromOffset(310, 100), UDim2.new(1, -26, 1, -28), V2(1, 1))
+		Screen.autoScale(hands)
+		moveTile("swing", "hammer-code", "LMB", "Swing", 84, UDim2.new(1, -204, 1, 0)).Parent = hands
+		moveTile("boost", "flame", "Shift", "Launch", 84, UDim2.new(1, -102, 1, 0)).Parent = hands
+		moveTile("special", "lightning-bolt", "R", "Slam", 84, UDim2.fromScale(1, 1)).Parent = hands
+	else
+		hands = UI.group(layer, UDim2.fromOffset(330, 230), UDim2.new(1, -14, 1, -12), V2(1, 1))
+		Screen.autoScale(hands, 0.92)
+		moveTile("swing", "hammer-code", "", "Swing", 100, UDim2.new(1, -112, 1, 0)).Parent = hands
+		moveTile("boost", "flame", "", "Launch", 84, UDim2.new(1, -8, 1, -112)).Parent = hands
+		moveTile("special", "lightning-bolt", "", "Slam", 76, UDim2.new(1, -226, 1, -6)).Parent = hands
+	end
+	cluster(hands, UDim2.fromOffset(420, 0))
+
+	-- event or wave ---------------------------------------------------------------------------
+	local top = UI.group(layer, UDim2.fromOffset(640, 110), UDim2.fromScale(0.5, 0), V2(0.5, 0))
+	Screen.autoScale(top, 0.72)
+	eventTag = UI.plate(top, "tag", UDim2.fromOffset(250, 42), UDim2.new(0.5, 0, 0, 12), V2(0.5, 0))
+	eventIcon = UI.group(eventTag, UDim2.fromOffset(44, 40))
+	eventLabel = UI.label(
+		eventTag,
+		"",
+		19,
+		P.Bone,
+		{ face = "text", size = UDim2.new(1, -56, 1, -2), pos = UDim2.fromOffset(42, 0) }
+	)
+	waveTag = UI.group(top, UDim2.fromOffset(150, 98), UDim2.new(0.5, 0, 0, -6), V2(0.5, 0))
+	for _, x in { 26, 124 } do -- hanging chains
+		for i = 0, 1 do
+			local link = UI.frame(waveTag, UDim2.fromOffset(9, 15), UDim2.fromOffset(x, i * 11 - 2), P.IronDark)
+			link.AnchorPoint = V2(0.5, 0)
+			link.BackgroundTransparency = 1
+			UI.corner(link, 5)
+			UI.stroke(link, if i == 0 then P.IronPale else P.Iron, 3)
+		end
+	end
+	local plate = UI.plate(waveTag, "iron", UDim2.fromOffset(150, 78), UDim2.fromOffset(0, 18))
+	waveCap = UI.label(
+		plate,
+		"WAVE",
+		17,
+		P.BoneDim,
+		{ face = "display", size = UDim2.new(1, 0, 0, 18), pos = UDim2.fromOffset(0, 8) }
+	)
+	waveLabel = UI.label(
+		plate,
+		"1",
+		48,
+		P.Molten,
+		{ size = UDim2.new(1, 0, 0, 48), pos = UDim2.fromOffset(0, 23), stamp = true }
+	)
+	waveTag.Visible = false
+	bossBox = UI.group(top, UDim2.fromOffset(600, 76), UDim2.new(0.5, 0, 0, 10), V2(0.5, 0))
+	bossName = UI.label(bossBox, "", 32, P.Bone, { size = UDim2.new(1, 0, 0, 36), outline = 3 })
+	bossBar = UI.heatBar(bossBox, UDim2.fromOffset(560, 30), UDim2.new(0.5, 0, 0, 40), V2(0.5, 0), "boss")
+	bossBox.Visible = false
+	cluster(top, UDim2.fromOffset(0, -170))
+
+	-- toasts ----------------------------------------------------------------------------------
+	toastList = UI.group(layer, UDim2.fromOffset(330, 300), UDim2.new(1, -18, 0, 150), V2(1, 0))
+	Screen.autoScale(toastList, 0.78)
+	UI.list(toastList, false, 10)
+
+	-- hurt glow -------------------------------------------------------------------------------
+	local bleed = UI.screen("Hurt", 2, true)
+	vignette = Instance.new("ImageLabel")
+	vignette.BackgroundTransparency = 1
+	vignette.Size = UDim2.fromScale(1, 1)
+	vignette.ImageColor3 = Color3.fromRGB(255, 70, 30)
+	vignette.ImageTransparency = 1
+	vignette.Parent = bleed
+	task.spawn(function()
+		local content = Paint.image(96, 54, function(x, y)
+			local dx, dy = (x - 48) / 48, (y - 27) / 27
+			local e = math.max(math.abs(dx) ^ 3, math.abs(dy) ^ 3)
+			return 1, 1, 1, math.clamp((e - 0.35) * 0.95, 0, 1)
+		end)
+		if content then
+			(vignette :: any).ImageContent = content
+		end
+	end)
+
+	-- trail of light to the next thing --------------------------------------------------------
+	beam = Instance.new("Beam")
+	beam.Width0 = 1.6
+	beam.Width1 = 2.6
+	beam.FaceCamera = false
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.Color = ColorSequence.new(P.Ember, P.Molten)
+	beam.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.15, 0.25),
+		NumberSequenceKeypoint.new(1, 0.1),
+	})
+	beam.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	beam.TextureMode = Enum.TextureMode.Wrap
+	beam.TextureSpeed = 1.6
+	beam.TextureLength = 2.4
+	beam.Enabled = false
+	beam.Parent = workspace
+	arrow = Instance.new("BillboardGui")
+	arrow.Size = UDim2.fromOffset(56, 56)
+	arrow.StudsOffsetWorldSpace = Vector3.new(0, 5.5, 0)
+	arrow.AlwaysOnTop = true
+	arrow.LightInfluence = 0
+	arrow.Enabled = false
+	arrow.ResetOnSpawn = false
+	arrow.Parent = UI.playerGui()
+	local tip = UI.icon(arrow, "chevron-large-down", 46, P.Molten)
+	local ts = Instance.new("UIStroke")
+	ts.Thickness = 4
+	ts.Color = Color3.fromRGB(70, 22, 20)
+	ts.Parent = tip
+
+	-- per frame -------------------------------------------------------------------------------
+	local guideAt = 0
+	local lastHp = -1
+	RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		tip.Position = UDim2.new(0.5, 0, 0.5, math.sin(now * 5) * 5)
+		for name, m in moves do
+			local k = math.clamp((now - m.at) / m.len, 0, 1)
+			if name == "boost" and not m.on then
+				k = 0
+			end
+			if m.mask then
+				m.mask.Size = UDim2.new(1, 20, k, if k > 0 then 20 else 0)
+				if k >= 1 and not m.was and m.tile then
+					if name ~= "swing" then
+						Motion.pop(m.tile, 0.2)
+						UI.sparks(UI.center(m.tile), 8, 0.6)
+						Sfx.play("tapUi", { vol = 0.6 })
+					end
+				end
+			end
+			m.was = k >= 1
+		end
+		if chargeAt then
+			Hud.onCharge(true, Hud.charge())
+		end
+		local char = lp.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health ~= lastHp then
+			lastHp = hum.Health
+			local f = hum.Health / math.max(1, hum.MaxHealth)
+			health.set(f)
+			healthLabel.Text = tostring(math.ceil(hum.Health))
+		end
+		if bossModel then
+			local bh = bossModel:FindFirstChildOfClass("Humanoid")
+			if bh and bossModel.Parent and bh.Health > 0 then
+				bossBar.set(bh.Health / math.max(1, bh.MaxHealth))
+			else
+				bossModel = nil
+				bossBox.Visible = false
+				waveTag.Visible = ctx == "pit"
+			end
+		end
+		if now > guideAt then
+			guideAt = now + 0.25
+			guide()
+		end
+	end)
+
+	-- pushes ----------------------------------------------------------------------------------
+	Net.on("state", render)
+	local eventKind = ""
+	Net.on("clock", function(c)
+		local kind, text
+		if c.fever then
+			kind, text = "fever", "Forge Fever: double scrap " .. UI.fmtTime(c.feverSecs)
+		elseif c.meteor then
+			kind, text = "meteor", "Falling ore " .. UI.fmtTime(c.meteorSecs)
+		else
+			kind, text = "wait", "Forge Fever in " .. UI.fmtTime(c.feverSecs)
+		end
+		eventLabel.Text = text
+		if kind ~= eventKind then
+			eventKind = kind
+			UI.clear(eventIcon)
+			UI.icon(
+				eventIcon,
+				if kind == "meteor" then "star" elseif kind == "fever" then "flame" else "clock",
+				24,
+				if kind == "wait" then P.BoneDim else P.Molten
+			)
+			local w = if kind == "fever" then 300 else 232
+			Motion.spring(eventTag, { Size = UDim2.fromOffset(w, 42) }, 3, 0.7)
+			eventLabel.TextColor3 = if kind == "wait" then P.Bone else P.Molten
 		end
 	end)
 	Net.on("swing", function(d)
 		if lp.Character and d.m == lp.Character then
-			cds.swing.at = os.clock()
-			cds.swing.len = d.cd or 0.4
+			moves.swing.at = os.clock()
+			moves.swing.len = d.cd or 0.4
 		end
 	end)
 	Net.on("toast", function(d)
 		Hud.toast(d.text, d.tone)
+		Sfx.play(if d.tone == "bad" then "error" else "tapUi")
 	end)
 	Net.on("royalty", function(d)
-		Hud.toast("💰 " .. d.text, "gold")
+		Hud.toast(d.text, "gold")
+		Sfx.play("coin")
 	end)
 	Net.on("announce", function(d)
 		Hud.announce(d.text, d.tone)
+		Sfx.play("bellows")
 	end)
 	Net.on("win", function(d)
-		Hud.splash(d.text, d.sub, C.gold)
+		Hud.splash(d.text, d.sub, P.Molten)
+		Sound.fanfare(true)
+		UI.fly(layer.AbsoluteSize / 2, scrapTag, 9, function()
+			Sfx.play("scrap")
+			Motion.pop(scrapTag, 0.08)
+		end)
 	end)
 	Net.on("lose", function(d)
-		Hud.splash(d.text, d.sub, C.bad)
+		Hud.splash(d.text, d.sub, Color3.fromRGB(150, 160, 190))
+		Sfx.play("snuff")
 	end)
 	Net.on("levelup", function(d)
-		Hud.splash("LEVEL " .. tostring(d.level) .. "!", d.text, C.accent)
-	end)
-	Net.on("tempered", function(d)
-		Hud.splash(
-			string.upper(d.name) .. "!",
-			if d.rare then "RARE MUTATION" else "Mutation rolled",
-			if d.rare then C.rare else C.text
-		)
-	end)
-	Net.on("forged", function(d)
-		if d.ok then
-			Hud.toast("Forged and equipped!", "good")
-		end
+		Hud.splash("Level " .. tostring(d.level), d.text, P.Ember)
+		Sound.fanfare(true)
 	end)
 	Net.on("wave", function(d)
-		waveLabel.Visible = true
 		if d.cleared then
-			waveLabel.Text = string.format("WAVE %d CLEARED · next in %ds", d.wave, d.next or 4)
-			waveLabel.TextColor3 = C.good
+			Hud.splash("Wave " .. tostring(d.wave) .. " cleared", nil, C.good, true)
+			Sound.fanfare(false)
+			waveCap.Text = "NEXT IN"
+			waveLabel.TextColor3 = P.BoneDim
+			task.spawn(function()
+				for i = math.floor(d.next or 4), 1, -1 do
+					if waveCap.Text ~= "NEXT IN" then
+						return
+					end
+					waveLabel.Text = tostring(i)
+					Motion.pop(waveTag, 0.08)
+					Sfx.play("tapUi", { vol = 0.5 })
+					task.wait(1)
+				end
+			end)
 		else
-			waveLabel.Text = if d.boss
-				then string.format("WAVE %d · BOSS!", d.wave)
-				else string.format("WAVE %d", d.wave)
-			waveLabel.TextColor3 = if d.boss then C.bad else C.text
+			waveTag.Visible = true
+			waveCap.Text = if d.boss then "BOSS WAVE" else "WAVE"
+			waveLabel.Text = tostring(d.wave)
+			waveLabel.TextColor3 = if d.boss then Color3.fromRGB(255, 104, 84) else P.Molten
+			waveTag.Position = UDim2.new(0.5, 0, 0, -130)
+			Motion.spring(waveTag, { Position = UDim2.new(0.5, 0, 0, -6) }, 2.2, 0.42)
+			waveTag.Rotation = 7
+			Motion.spring(waveTag, { Rotation = 0 }, 1.8, 0.2)
+			Sound.music(if d.boss then 2 else 1)
 		end
 	end)
 	Net.on("arena", function(d)
 		if d.id == "hub" then
-			waveLabel.Visible = false
-			bossFrame.Visible = false
+			waveTag.Visible = false
+			bossBox.Visible = false
 			bossModel = nil
+			Sound.music(0)
 		elseif d.id == "duel" and d.waiting then
-			Hud.toast("Finding a rival...", "info")
+			Hud.toast("Finding a rival", "info")
+		end
+		if d.id ~= "hub" then
+			Sound.music(if d.id == "boss" then 2 else 1)
 		end
 	end)
 	Net.on("duel", function(d)
-		Hud.splash("VS " .. tostring(d.opp), "Fight in " .. tostring(d.count), C.bad)
+		Hud.splash(tostring(d.count), "You against " .. tostring(d.opp), P.Ember)
 	end)
 	Net.on("bossbar", function(d)
 		if d.m then
 			bossModel = d.m
-			bossFrame.Visible = true
+			bossName.Text = d.name or d.m.Name
+			bossBox.Visible = true
+			waveTag.Visible = false
+			bossBar.set(1, true)
+			Motion.enter(bossBox, 0.5, 3, 0.55)
 		end
 	end)
 	Net.on("hurt", function()
-		vignette.BackgroundTransparency = 0.55
-		TweenService:Create(vignette, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-	end)
-	Net.on("hit", function(d)
-		local sc = swingBtn:FindFirstChildOfClass("UIScale")
-		if sc then
-			sc.Scale = if d.c then 1.2 else 1.1
-			TweenService:Create(sc, TweenInfo.new(0.15), { Scale = 1 }):Play()
-		end
+		vignette.ImageTransparency = 0.25
+		Motion.tween(vignette, 0.6, { ImageTransparency = 1 })
+		Motion.shake(0.18)
+		Sfx.play("ouch")
 	end)
 	lp.CharacterAdded:Connect(function()
 		task.wait(0.5)
 		render()
 	end)
+	UserInputService.WindowFocusReleased:Connect(Hud.launchUp)
+end
+
+-- Loot that lands in the purse flies there from the world.
+function Hud.collect(world: Vector3, count: number)
+	local cam = workspace.CurrentCamera
+	if not cam or not scrapTag then
+		return
+	end
+	local at, on = cam:WorldToViewportPoint(world)
+	if on then
+		UI.fly(V2(at.X, at.Y), scrapTag, count, function()
+			Sfx.play("scrap")
+			Motion.pop(scrapTag, 0.07)
+		end)
+	end
+end
+
+function Hud.forgeOpen(on: boolean)
+	layer:SetAttribute("Forge", on)
 end
 
 return Hud

@@ -192,6 +192,24 @@ end
 
 ---------------------------------------------------------------------------------------------------- placement
 
+local function flame(at: Vector3, size: number)
+	local g = ghost(V3(size, 0.4, size), CF(at))
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/fire_main.dds"
+	e.Color = ColorSequence.new(P.Molten, P.Ember)
+	e.LightEmission = 0.9
+	e.LightInfluence = 0
+	e.Size = keys({ 0, size * 0.9 }, { 0.3, size * 1.1 }, { 1, 0 })
+	e.Transparency = keys({ 0, 0.4 }, { 0.6, 0.5 }, { 1, 1 })
+	e.Lifetime = NumberRange.new(0.6, 1.1)
+	e.Speed = NumberRange.new(3, 6)
+	e.Rotation = NumberRange.new(-30, 30)
+	e.RotSpeed = NumberRange.new(-60, 60)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Rate = 16
+	e.Parent = g
+end
+
 local function lantern(at: Vector3, lit: boolean)
 	local a, g = put("lantern", CF(at)), put("lanternGlow", CF(at))
 	local ph = at.X * 0.7 + at.Z
@@ -229,7 +247,7 @@ local function stringOf(p0: Vector3, p1: Vector3, sag: number, n: number, parent
 			V3(0.75, 0.95, 0.75),
 			1,
 			CF(at),
-			if i % 3 == 0 then P.Teal:Lerp(P.Bone, 0.3) else P.Ember:Lerp(P.Molten, 0.55)
+			if i % 3 == 0 then Color3.fromRGB(40, 150, 130) else Color3.fromRGB(255, 104, 26)
 		)
 	end
 	local gm = g:build({ smooth = 60, material = Enum.Material.Neon })
@@ -352,8 +370,13 @@ local function hub()
 	local edge = H.center.Z - H.radius
 	put("gate", CF(0, 0, edge + 1.5))
 	put("bridge", CF(0, 0, edge + 0.5))
-	lantern(V3(-5.5, 14.8, edge + 1.5), true)
-	lantern(V3(5.5, 14.8, edge + 1.5), true)
+	for s = -1, 1, 2 do
+		local x = s * 13.5
+		put("coals", CF(x, 15.6, edge + 1.5))
+		lantern(V3(x - s * 4.4, 13, edge + 1.5), false)
+		flame(V3(x, 16, edge + 1.5), 3)
+		table.insert(furnaceLights, glow(V3(x, 19, edge + 2), Color3.fromRGB(255, 140, 60), 30, 1.6))
+	end
 
 	-- forge stall
 	local a = Layout.Anvil :: Vector3
@@ -426,8 +449,8 @@ local function hub()
 			end)
 		end
 	end
-	stringOf(V3(-24, 20, -16), V3(-11, 17.5, edge + 1.5), 2.2, 5, folder)
-	stringOf(V3(25, 20, -17), V3(11, 17.5, edge + 1.5), 2.2, 5, folder)
+	stringOf(V3(-24, 20, -16), V3(-13.5, 17.5, edge + 1.5), 2.2, 5, folder)
+	stringOf(V3(25, 20, -17), V3(13.5, 17.5, edge + 1.5), 2.2, 5, folder)
 	stringOf(V3(-35, 20, 27), V3(-24, 20, -16), 4, 11, folder)
 	stringOf(V3(36, 20, 25), V3(25, 20, -17), 4, 11, folder)
 	local gear = put("cogTeal", CF(-34.5, 5, -6))

@@ -1,355 +1,194 @@
 --!strict
--- Studio-only Tester Panel (F2 or on-screen TEST button). Exposes every retention hook
--- so the user can verify H1-H4, time skips, events, bots, stages and rejoin in minutes.
-
+-- Studio only: a small tab on the left edge (or F2) that slides out the tester's drawer.
 local RunService = game:GetService("RunService")
 
+local Kit = script.Parent.Kit
+local Motion = require(Kit.Motion)
+local Screen = require(Kit.Screen)
 local Net = require(script.Parent.Net)
 local UI = require(script.Parent.UI)
+local P = UI.P
 
-local C = UI.C
+local Tester = {}
+local open = false
+local drawer: Frame? = nil
+local status: TextLabel? = nil
 
-local TesterPanel = {}
+type Act = { t: string, a: string, p: any? }
+local SECTIONS: { { name: string, acts: { Act } } } = {
+	{
+		name = "Skip time",
+		acts = {
+			{ t = "+1 h", a = "t.skip", p = { secs = 3600 } },
+			{ t = "+8 h", a = "t.skip", p = { secs = 28800 } },
+			{ t = "+1 day", a = "t.skip", p = { secs = 86400 } },
+			{ t = "+7 days", a = "t.skip", p = { secs = 604800 } },
+		},
+	},
+	{
+		name = "Grant",
+		acts = {
+			{ t = "500 scrap", a = "t.scrap", p = { n = 500 } },
+			{ t = "5000 scrap", a = "t.scrap", p = { n = 5000 } },
+			{ t = "500 xp", a = "t.xp", p = { n = 500 } },
+			{ t = "Ores", a = "t.items" },
+		},
+	},
+	{
+		name = "Events",
+		acts = {
+			{ t = "Fever", a = "t.fever" },
+			{ t = "Meteors", a = "t.meteor" },
+			{ t = "Merchant", a = "t.merchant" },
+			{ t = "New week", a = "t.week" },
+			{ t = "Smelt done", a = "t.smelt" },
+			{ t = "Rare next", a = "t.pity" },
+			{ t = "Royalty", a = "t.royalty" },
+		},
+	},
+	{
+		name = "Bots",
+		acts = {
+			{ t = "Add 2", a = "t.bots", p = { n = 2 } },
+			{ t = "Remove", a = "t.unbots" },
+			{ t = "Win wave", a = "t.wave" },
+		},
+	},
+	{
+		name = "Jump to stage",
+		acts = {
+			{ t = "Fresh", a = "t.stage", p = { id = "fresh" } },
+			{ t = "Level 5", a = "t.stage", p = { id = "lv5" } },
+			{ t = "Day 4", a = "t.stage", p = { id = "day4" } },
+			{ t = "Day 6", a = "t.stage", p = { id = "day6" } },
+			{ t = "Veteran", a = "t.stage", p = { id = "veteran" } },
+			{ t = "Endgame", a = "t.stage", p = { id = "endgame" } },
+		},
+	},
+	{
+		name = "Leave and rejoin",
+		acts = {
+			{ t = "Save", a = "t.save" },
+			{ t = "Reset", a = "t.reset" },
+			{ t = "Load", a = "t.load" },
+		},
+	},
+}
 
-local screen: ScreenGui
-local panel: Frame
-local statusLabel: TextLabel
-local isOpen = false
-
-local function updateStatus()
-	if not statusLabel then
+local function refresh()
+	local s, c = Net.state, Net.clock
+	if not (status and s) then
 		return
 	end
-	local s = Net.state
-	local clk = Net.clock
-	if not s then
-		statusLabel.Text = "Waiting for server state..."
-		return
-	end
-	local arena = s.arena and s.arena.ctx or "hub"
-	local smeltTxt = if s.smelt then string.format("%s (%s)", s.smelt.ore, UI.fmtTime(s.smelt.left or 0)) else "idle"
-	statusLabel.Text = string.format(
-		"Lv %d · Day %d · ⚙%d · Pity %d/%d · Arena: %s · Smelt: %s · Fever:%s Meteor:%s",
-		s.level or 1,
-		s.day or 1,
-		s.scrap or 0,
-		s.pity or 0,
-		s.pityMax or 20,
-		tostring(arena),
-		smeltTxt,
-		if clk and clk.fever then "ON" else "off",
-		if clk and clk.meteor then "ON" else "off"
+	local where = if s.arena then tostring(s.arena.ctx) else "hub"
+	local smelt = if s.smelt then s.smelt.ore .. " " .. UI.fmtTime(s.smelt.left or 0) else "idle"
+	status.Text = string.format(
+		"Level %d, day %d, %s scrap. Rare in %d/%d.\nIn: %s. Smelter: %s. Fever: %s. Meteors: %s.",
+		s.level,
+		s.day,
+		UI.fmt(s.scrap),
+		s.pity,
+		s.pityMax,
+		where,
+		smelt,
+		if c.fever then "on" else "off",
+		if c.meteor then "on" else "off"
 	)
 end
 
-function TesterPanel.isOpen(): boolean
-	return isOpen
+local WIDTH = 372
+function Tester.isOpen(): boolean
+	return open
 end
-
-function TesterPanel.toggle()
-	if not RunService:IsStudio() or not panel then
-		return
-	end
-	isOpen = not isOpen
-	panel.Visible = isOpen
-	if isOpen then
-		updateStatus()
-	end
-end
-
-function TesterPanel.close()
-	if panel then
-		isOpen = false
-		panel.Visible = false
+function Tester.close()
+	if open and drawer then
+		open = false
+		Motion.tween(
+			drawer,
+			0.14,
+			{ Position = UDim2.new(0, -WIDTH - 20, 0.5, 0) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
 	end
 end
+function Tester.toggle()
+	if open then
+		Tester.close()
+	elseif drawer then
+		open = true
+		refresh()
+		Motion.spring(drawer, { Position = UDim2.new(0, 14, 0.5, 0) }, 3.6, 0.8)
+	end
+end
 
-function TesterPanel.start()
+function Tester.start()
 	if not RunService:IsStudio() then
 		return
 	end
-	screen = UI.screen("TesterPanel", 30)
+	local layer = UI.screen("Tester", 60)
+	local edge = UI.group(layer, UDim2.fromOffset(20, 76), UDim2.fromScale(0, 0.5), Vector2.new(0, 0.5))
+	Screen.autoScale(edge)
+	local tab = Instance.new("TextButton")
+	tab.Name = "TesterTab"
+	tab.Text = ""
+	tab.AutoButtonColor = false
+	tab.Size = UDim2.new(1, 6, 1, 0)
+	tab.Position = UDim2.fromOffset(-6, 0)
+	tab.BackgroundColor3 = P.IronDark
+	tab.BackgroundTransparency = 0.45
+	tab.Parent = edge
+	UI.corner(tab, 6)
+	UI.icon(tab, "gear", 13, P.BoneDim, UDim2.fromScale(0.62, 0.5))
+	tab.Activated:Connect(Tester.toggle)
 
-	-- On-screen toggle button (thumb-sized >= 56 px, clear of HUD stats and mobile thumbstick).
-	local toggleBtn = UI.button(screen, "TEST\nF2", function()
-		TesterPanel.toggle()
-	end, C.panel2, UDim2.fromOffset(68, 56))
-	toggleBtn.Position = if UI.small() then UDim2.fromOffset(268, 64) else UDim2.fromOffset(10, 224)
-	toggleBtn.TextSize = 14
-	UI.stroke(toggleBtn, C.gold, 2)
-
-	local area = screen.AbsoluteSize
-	if area.Y < 100 then
-		area = UI.viewport() - Vector2.new(0, 36)
-	end
-	local w = math.min(area.X - 24, 720)
-	local h = math.min(area.Y - 24, 460)
-
-	panel = UI.frame(screen, UDim2.fromOffset(w, h), UDim2.fromScale(0.5, 0.5), C.bg)
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Visible = false
-	UI.corner(panel, 12)
-	UI.stroke(panel, C.gold, 3)
-
-	local title = UI.text(panel, "STUDIO TESTER PANEL (F2)", 20, C.gold, true)
-	title.Position = UDim2.fromOffset(12, 8)
-	title.Size = UDim2.new(1, -80, 0, 26)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-
-	statusLabel = UI.text(panel, "", 13, C.dim, false)
-	statusLabel.Position = UDim2.fromOffset(12, 34)
-	statusLabel.Size = UDim2.new(1, -80, 0, 32)
-	statusLabel.TextXAlignment = Enum.TextXAlignment.Left
-	statusLabel.TextYAlignment = Enum.TextYAlignment.Top
-
-	local close = UI.button(panel, "✕", function()
-		TesterPanel.close()
-	end, C.bad, UDim2.fromOffset(56, 56))
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -8, 0, 8)
-
-	local body = Instance.new("ScrollingFrame")
-	body.Position = UDim2.fromOffset(10, 72)
-	body.Size = UDim2.new(1, -20, 1, -80)
-	body.BackgroundTransparency = 1
-	body.BorderSizePixel = 0
-	body.ScrollBarThickness = 6
-	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	body.CanvasSize = UDim2.new()
-	body.Parent = panel
-	UI.list(body, false, 8)
-
-	local order = 0
-	local function section(heading: string, actions: { { label: string, color: Color3?, fn: () -> () } })
-		order += 1
-		local lbl = UI.text(body, heading, 15, C.gold, true)
-		lbl.TextXAlignment = Enum.TextXAlignment.Left
-		lbl.LayoutOrder = order
-
-		order += 1
-		local grid = UI.frame(body, UDim2.new(1, -8, 0, 0), nil, C.panel)
-		grid.BackgroundTransparency = 1
-		grid.AutomaticSize = Enum.AutomaticSize.Y
-		grid.LayoutOrder = order
-		local layout = Instance.new("UIGridLayout")
-		local cols = if w < 520 then 2 else 4
-		local cellW = math.floor((w - 44 - (cols - 1) * 6) / cols)
-		layout.CellSize = UDim2.fromOffset(cellW, 56)
-		layout.CellPadding = UDim2.fromOffset(6, 6)
-		layout.SortOrder = Enum.SortOrder.LayoutOrder
-		layout.Parent = grid
-		for ix, act in actions do
-			local b = UI.button(grid, act.label, act.fn, act.color or C.panel2, UDim2.fromOffset(cellW, 56))
-			b.TextSize = 14
-			b.LayoutOrder = ix
+	local d =
+		UI.plate(layer, "iron", UDim2.fromOffset(WIDTH, 660), UDim2.new(0, -WIDTH - 20, 0.5, 0), Vector2.new(0, 0.5))
+	d.Name = "TesterDrawer"
+	d.Active = true
+	Screen.autoScale(d, 0.9)
+	drawer = d
+	UI.label(d, "Tester", 28, P.Bone, { x = "left", size = UDim2.fromOffset(200, 34), pos = UDim2.fromOffset(24, 16) })
+	UI.cold(
+		d,
+		"",
+		UDim2.fromOffset(40, 40),
+		Tester.close,
+		{ icon = "close", px = 20, pos = UDim2.new(1, -20, 0, 14), anchor = Vector2.new(1, 0) }
+	)
+	status = UI.label(d, "", 16, P.BoneDim, {
+		face = "text",
+		x = "left",
+		y = "top",
+		wrap = true,
+		size = UDim2.new(1, -48, 0, 60),
+		pos = UDim2.fromOffset(24, 54),
+	})
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Size = UDim2.new(1, -36, 1, -140)
+	scroll.Position = UDim2.fromOffset(20, 120)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.ScrollBarThickness = 4
+	scroll.ScrollBarImageColor3 = P.IronPale
+	scroll.Parent = d
+	UI.list(scroll, false, 6)
+	for n, sec in SECTIONS do
+		local rows = math.ceil(#sec.acts / 3)
+		local box = UI.group(scroll, UDim2.new(1, -8, 0, 26 + rows * 44))
+		box.LayoutOrder = n
+		UI.label(box, sec.name, 17, P.Molten, { face = "text", x = "left", size = UDim2.new(1, 0, 0, 22) })
+		for i, act in sec.acts do
+			local col, row = (i - 1) % 3, (i - 1) // 3
+			UI.cold(box, act.t, UDim2.fromOffset(104, 38), function()
+				Net.send(act.a, act.p)
+			end, { px = 17, pos = UDim2.fromOffset(col * 108, 25 + row * 44) })
 		end
 	end
-
-	section("TIME SKIPS (clock, smelter, merchant, day)", {
-		{
-			label = "+1 Hour",
-			color = C.info,
-			fn = function()
-				Net.send("t.skip", { secs = 3600 })
-			end,
-		},
-		{
-			label = "+8 Hours (Smelt)",
-			color = C.info,
-			fn = function()
-				Net.send("t.skip", { secs = 28800 })
-			end,
-		},
-		{
-			label = "+1 Day",
-			color = C.info,
-			fn = function()
-				Net.send("t.skip", { secs = 86400 })
-			end,
-		},
-		{
-			label = "+7 Days",
-			color = C.info,
-			fn = function()
-				Net.send("t.skip", { secs = 604800 })
-			end,
-		},
-	})
-
-	section("CURRENCY & ITEMS", {
-		{
-			label = "+500 Scrap",
-			color = C.accent,
-			fn = function()
-				Net.send("t.scrap", { n = 500 })
-			end,
-		},
-		{
-			label = "+5,000 Scrap",
-			color = C.accent,
-			fn = function()
-				Net.send("t.scrap", { n = 5000 })
-			end,
-		},
-		{
-			label = "+500 XP",
-			color = C.good,
-			fn = function()
-				Net.send("t.xp", { n = 500 })
-			end,
-		},
-		{
-			label = "Grant Ores/Mats/Skins",
-			color = C.gold,
-			fn = function()
-				Net.send("t.items")
-			end,
-		},
-	})
-
-	section("WORLD EVENTS & RETENTION HOOKS", {
-		{
-			label = "Forge Fever (2x)",
-			color = C.fever,
-			fn = function()
-				Net.send("t.fever")
-			end,
-		},
-		{
-			label = "Meteor Shower",
-			color = C.fever,
-			fn = function()
-				Net.send("t.meteor")
-			end,
-		},
-		{
-			label = "Rotate Merchant",
-			color = C.panel2,
-			fn = function()
-				Net.send("t.merchant")
-			end,
-		},
-		{
-			label = "Next Weekly Mod",
-			color = C.panel2,
-			fn = function()
-				Net.send("t.week")
-			end,
-		},
-		{
-			label = "Finish Smelt Now",
-			color = C.good,
-			fn = function()
-				Net.send("t.smelt")
-			end,
-		},
-		{
-			label = "Prime Pity (19/20)",
-			color = C.rare,
-			fn = function()
-				Net.send("t.pity")
-			end,
-		},
-		{
-			label = "Bot Royalty Tick",
-			color = C.gold,
-			fn = function()
-				Net.send("t.royalty")
-			end,
-		},
-	})
-
-	section("BOTS & ARENA", {
-		{
-			label = "Spawn +2 Bots",
-			color = C.good,
-			fn = function()
-				Net.send("t.bots", { n = 2 })
-			end,
-		},
-		{
-			label = "Remove All Bots",
-			color = C.bad,
-			fn = function()
-				Net.send("t.unbots")
-			end,
-		},
-		{
-			label = "Skip Current Wave",
-			color = C.accent,
-			fn = function()
-				Net.send("t.wave")
-			end,
-		},
-	})
-
-	section("JUMP TO PROGRESSION STAGE", {
-		{
-			label = "New Player (Lv1 D1)",
-			fn = function()
-				Net.send("t.stage", { id = "fresh" })
-			end,
-		},
-		{
-			label = "Lv 5 (Day 2)",
-			fn = function()
-				Net.send("t.stage", { id = "lv5" })
-			end,
-		},
-		{
-			label = "Day 4 Layer (Lv10)",
-			color = C.rare,
-			fn = function()
-				Net.send("t.stage", { id = "day4" })
-			end,
-		},
-		{
-			label = "Day 6 Tempest (Lv16)",
-			color = C.rare,
-			fn = function()
-				Net.send("t.stage", { id = "day6" })
-			end,
-		},
-		{
-			label = "Veteran (Lv30 D14)",
-			fn = function()
-				Net.send("t.stage", { id = "veteran" })
-			end,
-		},
-		{
-			label = "Endgame (Lv40 D28)",
-			fn = function()
-				Net.send("t.stage", { id = "endgame" })
-			end,
-		},
-	})
-
-	section("PERSISTENCE / REJOIN", {
-		{
-			label = "Save Profile",
-			color = C.good,
-			fn = function()
-				Net.send("t.save")
-			end,
-		},
-		{
-			label = "Reset (Unsaved)",
-			color = C.bad,
-			fn = function()
-				Net.send("t.reset")
-			end,
-		},
-		{
-			label = "Simulate Rejoin",
-			color = C.info,
-			fn = function()
-				Net.send("t.load")
-			end,
-		},
-	})
-
-	Net.on("state", updateStatus)
-	Net.on("clock", updateStatus)
+	Net.on("state", refresh)
+	Net.on("clock", refresh)
 end
 
-return TesterPanel
+return Tester

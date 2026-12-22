@@ -163,12 +163,12 @@ for q = 1, 4 do
 			for i = 0, n - 1 do
 				local a = (q - 1) * pi / 2 + (i + row * 0.5) / n * pi / 2
 				local d = math.abs((a + pi / 2 + pi) % (2 * pi) - pi) -- angle away from -Z
-				local wall = 44 + row * 30 + noise(cos(a) * 2.1 + 5, sin(a) * 2.1, 3) * 46 + rng:NextNumber(-9, 12)
+				local wall = 22 + row * 21 + noise(cos(a) * 2.1 + 5, sin(a) * 2.1, 3) * 44 + rng:NextNumber(-9, 12)
 				local notch = math.clamp((d - 0.2) / 0.5, 0, 1)
 				notch = notch * notch * (3 - 2 * notch)
 				local top = -16 + row * 4 + (wall + 16) * (0.05 + 0.95 * notch)
-				local col = Color3.fromRGB(70, 66, 96)
-					:Lerp(Color3.fromRGB(38, 62, 78), 0.25 + row * 0.25 + rng:NextNumber() * 0.2)
+				local col = Color3.fromRGB(104, 88, 128)
+					:Lerp(Color3.fromRGB(52, 98, 112), 0.2 + row * 0.25 + rng:NextNumber() * 0.2)
 				Shapes.column(
 					b,
 					cos(a) * r + rng:NextNumber(-3, 3),
@@ -574,34 +574,47 @@ jobs.lanternGlow = function()
 	return b:build({ smooth = 60, material = Enum.Material.Neon })
 end
 
-jobs.gate = function() -- the iron gantry over the pit road; origin at road level, opening along Z
+jobs.gate = function() -- two brazier towers either side of the pit road; the landmark is framed between them
 	local b = Mesh.new()
 	local I = Color3.fromRGB(104, 92, 116)
 	for _, s in { 1, -1 } do
-		b:box(V3(4.2, 2, 4.2), 0.3, CF(s * 11, 1, 0), P.Basalt)
-		b:box(V3(3.4, 1, 3.4), 0.25, CF(s * 11, 2.4, 0), I)
-		Shapes.beam(b, V3(s * 11, 2.6, 0), V3(s * 11, 17, 0), 1.9, 1.9, I)
-		b:box(V3(2.8, 1.2, 2.8), 0.3, CF(s * 11, 9, 0), P.Teal)
-		b:box(V3(3, 1.4, 3), 0.3, CF(s * 11, 17, 0), P.Brass)
-		b:lathe({ V2(0.9, 17.6), V2(1.7, 19), V2(1.9, 20), V2(1.5, 20), V2(0.6, 19) }, 10, CF(s * 11, 0, 0), P.IronDark)
-		Shapes.beam(b, V3(s * 11, 11, 0), V3(s * 5, 16.4, 0), 0.7, 0.7, P.IronDark)
+		local x = s * 13.5
+		b:box(V3(5, 2, 5), 0.35, CF(x, 1, 0), P.Basalt)
+		b:box(V3(4, 1, 4), 0.25, CF(x, 2.4, 0), I)
+		b:lathe({ V2(1.7, 2.8), V2(1.15, 5), V2(1, 11), V2(1.5, 13) }, 8, CF(x, 0, 0), I)
+		for _, y in { 4.6, 10.6 } do
+			b:lathe(
+				{ V2(1.5, y - 0.5), V2(1.75, y - 0.2), V2(1.75, y + 0.2), V2(1.5, y + 0.5) },
+				8,
+				CF(x, 0, 0),
+				P.Teal
+			)
+		end
+		b:lathe(
+			{ V2(1, 12.6), V2(2.7, 14.4), V2(3.1, 16), V2(2.6, 16), V2(1.6, 15) },
+			10,
+			CF(x, 0, 0),
+			{ P.IronDark, P.Iron, P.Brass, P.IronDark, P.EmberDeep }
+		)
+		for i = 0, 4 do
+			local a = i / 5 * pi * 2
+			b:tube({
+				V3(x + cos(a) * 2.9, 15, sin(a) * 2.9),
+				V3(x + cos(a) * 3.3, 17, sin(a) * 3.3),
+				V3(x + cos(a) * 2.7, 18.4, sin(a) * 2.7),
+			}, 0.24, 5, P.IronDark)
+		end
+		-- lantern arm, reaching out over the road
+		Shapes.beam(b, V3(x, 11, 0), V3(x - s * 4.4, 13.2, 0), 0.5, 0.5, P.IronDark)
 	end
-	-- arched truss
-	local lo, hi = {}, {}
-	for i = 0, 10 do
-		local t = i / 10
-		local x = -11 + 22 * t
-		lo[i + 1] = V3(x, 15.4 + sin(t * pi) * 2.4, 0)
-		hi[i + 1] = V3(x, 17.4 + sin(t * pi) * 4.4, 0)
-	end
-	for i = 1, 10 do
-		Shapes.beam(b, lo[i], lo[i + 1], 1, 0.8, I)
-		Shapes.beam(b, hi[i], hi[i + 1], 1.2, 1, I)
-		Shapes.beam(b, lo[i], hi[i + 1], 0.5, 0.5, P.IronDark)
-		Shapes.beam(b, hi[i], lo[i + 1], 0.5, 0.5, P.IronDark)
-	end
-	b:shade({ low = 0.85, high = 1.08 })
+	b:shade({ low = 0.8, high = 1.08 })
 	return b:build({ smooth = 22, material = Metal })
+end
+
+jobs.coals = function() -- the glowing heap in a brazier; origin at the bowl's lip
+	local b = Mesh.new()
+	b:blob(V3(4.6, 1.8, 4.6), 2, nil, P.Ember, Mesh.rough(0.2, 2, 4))
+	return b:build({ smooth = 10, material = Enum.Material.Neon })
 end
 
 jobs.bridge = function() -- plank road stepping down from the hub (y 0) to the pit (y -7); runs to -Z
@@ -890,7 +903,16 @@ jobs.clutter = function() -- barrels, crates and a coal heap for the plaza's edg
 	Shapes.barrel(b, CF(2.5, 0, 0.8), 1.2, 2.7)
 	Shapes.crate(b, CF(-2.8, 0, 0.6) * ANG(0, 0.4, 0), 2.4)
 	Shapes.crate(b, CF(-2.6, 2.4, 0.5) * ANG(0, 0.1, 0), 1.6)
-	b:blob(V3(4, 1.7, 2.6), 2, CF(0.6, 0.2, 2.8), P.IronDeep, Mesh.rough(0.3, 3, 2))
+	for i = 1, 9 do
+		local a = i * 2.4
+		local r = 0.55 * math.sqrt(i)
+		b:blob(
+			V3(1.5, 1.2, 1.4),
+			1,
+			CF(0.6 + cos(a) * r, 0.9 - r * 0.45, 2.9 + sin(a) * r * 0.7) * ANG(i, i * 2, 0),
+			P.IronDark
+		)
+	end
 	b:shade({ low = 0.75, high = 1.08 })
 	return b:build({ smooth = 22, material = Smooth })
 end
@@ -950,16 +972,20 @@ for i, pair in { { P.Coral, P.Molten }, { P.Teal, P.Bone } } do
 		local b = Mesh.new()
 		local out = { V2(0.4, 0), V2(0.4, -10), V2(1.6, -11.6), V2(2.8, -10.2), V2(4, -11.6), V2(5.2, -10), V2(5.2, 0) }
 		b:extrude(out, 0.16, 0.04, nil, pair[1])
-		b:extrude({
-			V2(1.4, -4.2),
-			V2(1.4, -6),
-			V2(2.3, -6),
-			V2(2.3, -8),
-			V2(3.3, -8),
-			V2(3.3, -6),
-			V2(4.2, -6),
-			V2(4.2, -4.2),
-		}, 0.3, 0.04, nil, pair[2])
+		b:extrude({ -- an anvil
+			V2(-2.1, 0.9),
+			V2(-0.95, 0.15),
+			V2(-0.55, 0),
+			V2(-0.6, -0.6),
+			V2(-1.25, -1),
+			V2(-1.25, -1.45),
+			V2(1.25, -1.45),
+			V2(1.25, -1),
+			V2(0.6, -0.6),
+			V2(0.55, 0),
+			V2(1.6, 0.35),
+			V2(1.6, 1),
+		}, 0.3, 0.04, CF(2.85, -5.2, 0), pair[2])
 		return b:build({ smooth = 30, material = Smooth })
 	end
 end

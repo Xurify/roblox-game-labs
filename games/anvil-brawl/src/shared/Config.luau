@@ -172,6 +172,7 @@ local Config = {
 		ChainDamageMult = 1.15,
 		SpringKnockMult = 0.25,
 		BoostCooldown = 3.0,
+		SlamRadius = 7, -- rocket landing, studs; a full charge adds 4
 		SpecialCooldown = 6.0,
 		CritMult = 2.0,
 	},

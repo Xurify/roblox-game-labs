@@ -1,20 +1,34 @@
 --!strict
--- Client entry point: wire Net, Fx, Hud, Forge, Menus, TesterPanel and Input.
--- The server stays authoritative; the client only sends intents and renders state.
-
+-- Client entry point: raises the title doors, sculpts everything behind them, then wires the screens.
+-- The server stays authoritative; the client only sends intents and draws state.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(ReplicatedStorage.Shared.Config)
 
-local Crater = require(script.Parent.Art.Crater)
+local Art = script.Parent.Art
+local Crater = require(Art.Crater)
+local Creatures = require(Art.Creatures)
+local Smith = require(Art.Smith)
+local WeaponArt = require(Art.WeaponArt)
 local Forge = require(script.Parent.Forge)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Input = require(script.Parent.Input)
 local Menus = require(script.Parent.Menus)
 local Net = require(script.Parent.Net)
+local Prompts = require(script.Parent.Prompts)
+local Sound = require(script.Parent.Sound)
 local TesterPanel = require(script.Parent.TesterPanel)
+local Title = require(script.Parent.Title)
+local UI = require(script.Parent.UI)
+
+local function try(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		warn(string.format("[%s] client %s failed: %s", Config.Title, name, tostring(err)))
+	end
+end
 
 Hud.openPanel = function(name: string)
 	if name == "forge" then
@@ -25,40 +39,83 @@ Hud.openPanel = function(name: string)
 		Menus.open(name)
 	end
 end
-
+local function covered()
+	local on = Forge.isOpen() or Menus.isOpen()
+	Hud.forgeOpen(on)
+	Prompts.hide(on)
+end
 Forge.onOpen = function()
 	Menus.close()
+	covered()
 end
-
+Forge.onClose = covered
 Menus.onOpen = function()
 	Forge.close()
+	covered()
 end
-
+Menus.onClose = covered
 Menus.onEditSlot = function(slot: number)
+	Menus.close()
 	Forge.open(slot)
 end
 
+UI.paintAll()
+try("Sound", Sound.start)
+try("Hud", Hud.start)
 task.spawn(function()
-	local t0 = os.clock()
-	Crater.build()
-	print(string.format("[%s] crater built in %.1f s", Config.Title, os.clock() - t0))
+	try("Title", function()
+		Title.run(function()
+			Hud.show(true)
+			Sound.music(1)
+		end)
+	end)
 end)
 
 for _, entry in
 	{
 		{ "Fx", Fx.start },
-		{ "Hud", Hud.start },
+		{ "WeaponArt", WeaponArt.start },
+		{ "Creatures", Creatures.start },
+		{ "Smith", Smith.start },
 		{ "Forge", Forge.start },
 		{ "Menus", Menus.start },
+		{ "Prompts", Prompts.start },
 		{ "TesterPanel", TesterPanel.start },
 		{ "Input", Input.start },
 		{ "Net", Net.start },
 	}
 do
-	local ok, err = pcall(entry[2] :: () -> ())
-	if not ok then
-		warn(string.format("[%s] client %s failed: %s", Config.Title, tostring(entry[1]), tostring(err)))
-	end
+	try(tostring(entry[1]), entry[2] :: () -> ())
 end
+
+task.spawn(function()
+	local t0 = os.clock()
+	local pending = 3
+	local function done()
+		pending -= 1
+	end
+	task.spawn(function()
+		try("Crater", function()
+			Crater.build(function(p)
+				Title.progress(p * 0.9)
+			end)
+		end)
+		done()
+	end)
+	task.spawn(function()
+		try("WeaponArt", WeaponArt.load)
+		done()
+	end)
+	task.spawn(function()
+		try("Smith", Smith.load)
+		try("Creatures", Creatures.load)
+		done()
+	end)
+	while pending > 0 and os.clock() - t0 < 20 do
+		task.wait()
+	end
+	print(string.format("[%s] sculpted in %.1f s", Config.Title, os.clock() - t0))
+	Title.ready()
+end)
 
 print(string.format("[%s] client ready %s", Config.Title, Config.Build))

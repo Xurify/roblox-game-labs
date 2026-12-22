@@ -18,7 +18,11 @@ local Ctx = require(script.Parent.Ctx)
 
 local Weapons = {}
 
-Weapons.REST = CFrame.new(1.4, 0.1, -0.9) * CFrame.Angles(math.rad(-55), 0, 0)
+-- matches the resting pose the client animates from
+Weapons.REST = CFrame.new(1.05, -0.05, -0.8)
+	* CFrame.Angles(0, 0, math.rad(-16))
+	* CFrame.Angles(math.rad(-14), 0, 0)
+	* CFrame.Angles(0, math.rad(90), 0)
 local LIGHT = PhysicalProperties.new(0.08, 0.3, 0.2)
 
 local function rgb(t: { number }): Color3
@@ -162,6 +166,11 @@ function Weapons.build(bp: any, look: Look?): (Model?, BasePart?)
 		end
 	end
 	model.PrimaryPart = parts[1]
+	-- the client sculpts the visible weapon over these plain parts
+	model:SetAttribute("Material", lk.material or "iron")
+	model:SetAttribute("Mutation", lk.mutation)
+	model:SetAttribute("Skin", lk.skin)
+	model:AddTag("AnvilWeapon")
 	return model, parts[1]
 end
 
@@ -260,7 +269,8 @@ export type RigOpts = {
 	hp: number,
 	speed: number,
 	material: Enum.Material?,
-	horns: boolean?,
+	look: string?,
+	side: string?,
 }
 function Weapons.rig(o: RigOpts): (Model, BasePart, Humanoid)
 	local s = o.scale or 1
@@ -274,50 +284,6 @@ function Weapons.rig(o: RigOpts): (Model, BasePart, Humanoid)
 	root.CanCollide = true
 	root.CFrame = CFrame.new(o.pos + Vector3.new(0, hip + root.Size.Y / 2 + 0.2, 0))
 	root.Parent = model
-	local function limb(name: string, size: Vector3, off: Vector3, color: Color3, mat: Enum.Material?): Part
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Size = size * s
-		p.CFrame = root.CFrame * CFrame.new(off * s)
-		p.Color = color
-		p.Material = mat or o.material or Enum.Material.SmoothPlastic
-		p.CanCollide = false
-		p.Massless = true
-		p.TopSurface = Enum.SurfaceType.Smooth
-		p.BottomSurface = Enum.SurfaceType.Smooth
-		p.Parent = model
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = root
-		w.Part1 = p
-		w.Parent = p
-		return p
-	end
-	local accent = o.accent or o.color:Lerp(Color3.new(0, 0, 0), 0.35)
-	limb("Torso", Vector3.new(2, 2, 1.1), Vector3.zero, o.color)
-	local head = limb("Head", Vector3.new(1.3, 1.2, 1.2), Vector3.new(0, 1.65, 0), o.color)
-	limb("LeftLeg", Vector3.new(0.8, 1.6, 0.8), Vector3.new(-0.5, -1.8, 0), accent)
-	limb("RightLeg", Vector3.new(0.8, 1.6, 0.8), Vector3.new(0.5, -1.8, 0), accent)
-	limb("LeftArm", Vector3.new(0.7, 1.8, 0.7), Vector3.new(-1.4, 0.1, 0), accent)
-	limb("RightArm", Vector3.new(0.7, 1.8, 0.7), Vector3.new(1.4, 0.1, 0), accent)
-	limb(
-		"EyeL",
-		Vector3.new(0.25, 0.25, 0.1),
-		Vector3.new(-0.3, 1.75, -0.62),
-		Color3.fromRGB(255, 240, 160),
-		Enum.Material.Neon
-	)
-	limb(
-		"EyeR",
-		Vector3.new(0.25, 0.25, 0.1),
-		Vector3.new(0.3, 1.75, -0.62),
-		Color3.fromRGB(255, 240, 160),
-		Enum.Material.Neon
-	)
-	if o.horns then
-		limb("HornL", Vector3.new(0.3, 0.9, 0.3), Vector3.new(-0.55, 2.55, 0), accent, Enum.Material.Neon)
-		limb("HornR", Vector3.new(0.3, 0.9, 0.3), Vector3.new(0.55, 2.55, 0), accent, Enum.Material.Neon)
-	end
-	local _ = head
 	local hum = Instance.new("Humanoid")
 	hum.RigType = Enum.HumanoidRigType.R15
 	hum.HipHeight = hip
@@ -327,11 +293,17 @@ function Weapons.rig(o: RigOpts): (Model, BasePart, Humanoid)
 	hum.RequiresNeck = false
 	hum.BreakJointsOnDeath = false
 	hum.DisplayName = o.name
-	hum.NameDisplayDistance = 60
-	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
-	hum.HealthDisplayDistance = 60
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	hum.Parent = model
 	model.PrimaryPart = root
+	-- The client sculpts and animates the body from these.
+	model:SetAttribute("Look", o.look or "smith")
+	model:SetAttribute("Scale", s)
+	model:SetAttribute("Tint", o.color)
+	model:SetAttribute("Title", o.name)
+	model:SetAttribute("Side", o.side or "mob")
+	model:AddTag("AnvilFoe")
 	return model, root, hum
 end
 

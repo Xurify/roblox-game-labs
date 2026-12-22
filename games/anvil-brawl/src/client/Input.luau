@@ -1,88 +1,86 @@
 --!strict
 -- Keyboard, mouse and gamepad bindings (touch uses the thumb buttons in Hud).
-
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Forge = require(script.Parent.Forge)
 local Hud = require(script.Parent.Hud)
 local Menus = require(script.Parent.Menus)
+local Net = require(script.Parent.Net)
 local TesterPanel = require(script.Parent.TesterPanel)
+local Title = require(script.Parent.Title)
 
 local Input = {}
+local K = Enum.KeyCode
 
-local function modalOpen(): boolean
-	return Forge.isOpen() or Menus.isOpen() or TesterPanel.isOpen()
+local swing = { [K.F] = true, [K.ButtonR2] = true, [K.ButtonX] = true }
+local launch = { [K.Q] = true, [K.LeftShift] = true, [K.ButtonL2] = true, [K.ButtonB] = true }
+local special = { [K.R] = true, [K.G] = true, [K.ButtonY] = true }
+
+local function closeTop(): boolean
+	if TesterPanel.isOpen() then
+		TesterPanel.close()
+	elseif Forge.isOpen() then
+		Forge.close()
+	elseif Menus.isOpen() then
+		Menus.close()
+	else
+		return false
+	end
+	return true
 end
 
 function Input.start()
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if UserInputService:GetFocusedTextBox() ~= nil then
+		if UserInputService:GetFocusedTextBox() ~= nil or Title.isOpen() then
 			return
 		end
 		local code = input.KeyCode
-		if code == Enum.KeyCode.F2 and RunService:IsStudio() then
+		if code == K.F2 and RunService:IsStudio() then
 			TesterPanel.toggle()
 			return
 		end
-		if code == Enum.KeyCode.Escape then
-			if TesterPanel.isOpen() then
-				TesterPanel.close()
-			elseif Forge.isOpen() then
-				Forge.close()
-			elseif Menus.isOpen() then
-				Menus.close()
-			end
+		if code == K.Escape or (code == K.ButtonB and (Forge.isOpen() or Menus.isOpen())) then
+			closeTop()
 			return
 		end
 		if processed then
 			return
 		end
-
-		if code == Enum.KeyCode.B then
+		if code == K.B or code == K.DPadUp then
 			if Forge.isOpen() then
 				Forge.close()
 			else
-				Menus.close()
-				Forge.open()
+				Hud.openPanel("forge")
 			end
 			return
-		elseif code == Enum.KeyCode.M then
+		elseif code == K.M or code == K.ButtonSelect then
 			if Menus.isOpen() then
 				Menus.close()
 			else
-				Forge.close()
-				Menus.open("fight")
+				Hud.openPanel("fight")
 			end
 			return
 		end
-
-		if modalOpen() then
+		if Forge.isOpen() or Menus.isOpen() then
 			return
 		end
-
-		-- Combat actions: mouse, keyboard and gamepad.
-		if
-			input.UserInputType == Enum.UserInputType.MouseButton1
-			or code == Enum.KeyCode.F
-			or code == Enum.KeyCode.ButtonR2
-			or code == Enum.KeyCode.ButtonX
-		then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or swing[code] then
 			Hud.act("swing")
-		elseif
-			code == Enum.KeyCode.Q
-			or code == Enum.KeyCode.LeftShift
-			or code == Enum.KeyCode.ButtonL2
-			or code == Enum.KeyCode.ButtonB
-		then
-			Hud.act("boost")
-		elseif
-			code == Enum.KeyCode.R
-			or code == Enum.KeyCode.G
-			or input.UserInputType == Enum.UserInputType.MouseButton2
-			or code == Enum.KeyCode.ButtonY
-		then
+		elseif launch[code] then
+			Hud.launchDown()
+		elseif special[code] then
 			Hud.act("special")
+		elseif code == K.C or code == K.DPadDown then
+			local s = Net.state
+			if s and s.arena and s.arena.ctx ~= "hub" then
+				Net.send("leave")
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if launch[input.KeyCode] then
+			Hud.launchUp()
 		end
 	end)
 end

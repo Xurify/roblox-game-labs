@@ -1,213 +1,672 @@
 --!strict
--- Game feel: swing tweens with wind-up, hit-stop, camera shake, damage numbers,
--- knockback and boost impulses, boss telegraphs and shockwaves.
-
+-- Game feel: weapon poses with wind-up and follow-through, trails, impacts, the rocket launch,
+-- telegraphs, shock rings, damage numbers and the slow beat on a big blow.
 local Debris = game:GetService("Debris")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
+local Creatures = require(script.Parent.Art.Creatures)
+local Crater = require(script.Parent.Art.Crater)
+local Palette = require(script.Parent.Art.Palette)
+local Hud = require(script.Parent.Hud)
+local Motion = require(script.Parent.Kit.Motion)
+local Paint = require(script.Parent.Kit.Paint)
+local Sfx = require(script.Parent.Kit.Sfx)
 local Net = require(script.Parent.Net)
 
-local Fx = {}
+local P = Palette.C
+local V2, V3, CF, ANG = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
+local rad, sin, cos, pi = math.rad, math.sin, math.cos, math.pi
 
+local Fx = {}
 local lp = Players.LocalPlayer
-local REST = CFrame.new(1.4, 0.1, -0.9) * CFrame.Angles(math.rad(-55), 0, 0)
+local rng = Random.new()
 local folder = Instance.new("Folder")
 folder.Name = "ClientFx"
-folder.Parent = workspace
+folder.Parent = Workspace
 
--- ── camera shake + FOV punch ──────────────────────────────────────────────────
-local shakeAmp = 0
-local fovKick = 0
-function Fx.shake(amount: number)
-	shakeAmp = math.min(shakeAmp + amount, 1.6)
+---------------------------------------------------------------------------------------------------- weapon poses
+-- pose(x, y, z, tilt, roll, yaw, face): tilt 0 = upright, 90 = tip forward, -90 = tip straight back.
+-- The weapon's +X edge (the striking face) looks forward when face = 90.
+local function pose(x: number, y: number, z: number, tilt: number, roll: number?, yaw: number?, face: number?): CFrame
+	return CF(x, y, z)
+		* ANG(0, rad(yaw or 0), 0)
+		* ANG(0, 0, rad(roll or 0))
+		* ANG(rad(-tilt), 0, 0)
+		* ANG(0, rad(face or 90), 0)
 end
-function Fx.kick(amount: number)
-	fovKick = math.min(fovKick + amount, 10)
-end
+local REST = pose(1.05, -0.05, -0.8, 14, -16)
+local FLY = pose(0.5, 1.1, 0.2, -62, -8)
+local SLAM = pose(0.2, -0.7, -1.7, 116)
 
-RunService:BindToRenderStep("AnvilShake", Enum.RenderPriority.Camera.Value + 1, function(dt)
-	local cam = workspace.CurrentCamera
-	if not cam then
-		return
-	end
-	if shakeAmp > 0.01 then
-		local t = os.clock() * 40
-		local off = Vector3.new(math.noise(t, 0, 1), math.noise(0, t, 2), 0) * shakeAmp
-		cam.CFrame = cam.CFrame * CFrame.new(off * 0.4) * CFrame.Angles(0, 0, math.noise(t, 3) * shakeAmp * 0.02)
-		shakeAmp = math.max(0, shakeAmp - dt * 4)
-	end
-	cam.FieldOfView = 70 + fovKick
-	fovKick = math.max(0, fovKick - dt * 40)
-end)
+type Key = { t: number, cf: CFrame, ease: string?, twist: number?, trail: boolean? }
+type Act = {
+	motor: Motor6D,
+	waist: Motor6D?,
+	waistRest: CFrame,
+	keys: { Key },
+	from: CFrame,
+	fromTwist: number,
+	twist: number,
+	at: number,
+	i: number,
+	freeze: number,
+	mine: boolean,
+	trail: Trail?,
+	hold: boolean,
+	shake: number,
+}
+local acts: { [Motor6D]: Act } = {}
+local slow = 1
 
--- ── swings ────────────────────────────────────────────────────────────────────
-local active: { [Instance]: Tween } = {}
-local localTween: Tween? = nil
+local EASE: { [string]: (number) -> number } = {
+	linear = function(t)
+		return t
+	end,
+	out = function(t)
+		return 1 - (1 - t) ^ 3
+	end,
+	["in"] = function(t)
+		return t * t
+	end,
+	back = function(t)
+		local u = t - 1
+		return 1 + 2.4 * u ^ 3 + 1.4 * u ^ 2
+	end,
+}
 
 local function gripOf(m: Instance?): Motor6D?
-	if not m then
-		return nil
-	end
-	local root = m:FindFirstChild("HumanoidRootPart")
+	local root = m and m:FindFirstChild("HumanoidRootPart")
 	local g = root and root:FindFirstChild("WeaponGrip")
 	return if g and g:IsA("Motor6D") then g else nil
 end
 
-type Step = { cf: CFrame, t: number, ease: Enum.EasingStyle }
-
-local function chain(motor: Motor6D, steps: { Step }, isLocal: boolean)
-	task.spawn(function()
-		for _, s in steps do
-			if not motor.Parent then
-				return
+local TRAIL: { [string]: Color3 } = {
+	voidforged = P.Violet,
+	starforged = P.White,
+	volcanic = P.Ember,
+	overclocked = P.Teal,
+}
+local trails: { [Instance]: Trail } = setmetatable({}, { __mode = "k" }) :: any
+local function trailOf(m: Instance): Trail?
+	local weapon = m:FindFirstChild("Weapon")
+	if not (weapon and weapon:IsA("Model")) then
+		return nil
+	end
+	local old = trails[weapon]
+	if old and old.Parent then
+		return old
+	end
+	local grip = weapon.PrimaryPart
+	if not grip then
+		return nil
+	end
+	local top, side = 1, 0
+	for _, p in weapon:GetChildren() do
+		if p:IsA("BasePart") and not p:IsA("MeshPart") then
+			local at = grip.CFrame:PointToObjectSpace(p.Position)
+			if at.Y > top and at.Y < 9 then
+				top, side = at.Y, at.X
 			end
-			local tw = TweenService:Create(motor, TweenInfo.new(s.t, s.ease, Enum.EasingDirection.Out), { C0 = s.cf })
-			active[motor] = tw
-			if isLocal then
-				localTween = tw
-			end
-			tw:Play()
-			tw.Completed:Wait()
 		end
-		active[motor] = nil
-	end)
+	end
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.Position = V3(side + 0.5, top + 0.7, 0)
+	b.Position = V3(side * 0.6, top - 1.3, 0)
+	a.Parent, b.Parent = grip, grip
+	local t = Instance.new("Trail")
+	t.Attachment0, t.Attachment1 = a, b
+	t.Lifetime = 0.2
+	t.LightEmission = 0.9
+	t.LightInfluence = 0
+	t.FaceCamera = false
+	t.MinLength = 0.05
+	local c = TRAIL[tostring(weapon:GetAttribute("Mutation"))] or P.Ember
+	t.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, P.White),
+		ColorSequenceKeypoint.new(0.25, c:Lerp(P.Molten, 0.4)),
+		ColorSequenceKeypoint.new(1, c),
+	})
+	t.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(0.5, 0.55),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	t.WidthScale = NumberSequence.new(1, 0.5)
+	t.Enabled = false
+	t.Parent = grip
+	trails[weapon] = t
+	return t
 end
 
-function Fx.swing(m: Instance?, windUp: number, isLocal: boolean)
+local function act(m: Instance?, keys: { Key }, hold: boolean?): Act?
 	local motor = gripOf(m)
-	if not motor then
+	if not motor or not m then
+		return nil
+	end
+	local prev = acts[motor]
+	local waist: Motor6D? = nil
+	local torso = m:FindFirstChild("UpperTorso")
+	local w = torso and torso:FindFirstChild("Waist")
+	if w and w:IsA("Motor6D") then
+		waist = w
+	end
+	local a: Act = {
+		motor = motor,
+		waist = waist,
+		waistRest = if prev then prev.waistRest elseif waist then waist.C0 else CFrame.identity,
+		keys = keys,
+		from = motor.C0,
+		fromTwist = if prev then prev.twist else 0,
+		twist = if prev then prev.twist else 0,
+		at = 0,
+		i = 1,
+		freeze = 0,
+		mine = m == lp.Character,
+		trail = trailOf(m),
+		hold = hold == true,
+		shake = 0,
+	}
+	acts[motor] = a
+	return a
+end
+
+local function stepActs(dt: number)
+	for motor, a in acts do
+		if not motor.Parent then
+			acts[motor] = nil
+			continue
+		end
+		if a.freeze > 0 then
+			a.freeze -= dt
+			continue
+		end
+		a.at += dt * slow
+		local key = a.keys[a.i]
+		while key and a.at >= key.t do
+			a.at -= key.t
+			a.from = key.cf
+			a.fromTwist = key.twist or 0
+			a.i += 1
+			key = a.keys[a.i]
+		end
+		if not key then
+			local last = a.keys[#a.keys]
+			if a.hold then
+				a.i = #a.keys
+				a.at = 0
+				local j = a.shake * 0.09
+				motor.C0 = last.cf * CF(rng:NextNumber(-j, j), rng:NextNumber(-j, j), rng:NextNumber(-j, j))
+				a.keys = { { t = 1e9, cf = last.cf, twist = last.twist, ease = "hold" } }
+				a.i = 1
+				a.from = last.cf
+				a.fromTwist = last.twist or 0
+			else
+				motor.C0 = last.cf
+				a.twist = 0
+				if a.trail then
+					a.trail.Enabled = false
+				end
+				if a.waist then
+					a.waist.C0 = a.waistRest
+				end
+				acts[motor] = nil
+			end
+			continue
+		end
+		if key.ease == "hold" then
+			local j = a.shake * 0.08
+			motor.C0 = key.cf * CF(rng:NextNumber(-j, j), rng:NextNumber(-j, j), rng:NextNumber(-j, j))
+		else
+			local k = EASE[key.ease or "out"](math.clamp(a.at / key.t, 0, 1))
+			motor.C0 = a.from:Lerp(key.cf, k)
+			a.twist = a.fromTwist + ((key.twist or 0) - a.fromTwist) * k
+		end
+		if a.trail then
+			a.trail.Enabled = key.trail == true
+		end
+		if a.waist then
+			a.waist.C0 = a.waistRest * ANG(-math.abs(a.twist) * 0.004, rad(a.twist), 0)
+		end
+	end
+end
+
+local swings: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+function Fx.swing(m: Instance?, windUp: number)
+	if not m then
 		return
 	end
-	local prev = active[motor]
-	if prev then
-		prev:Cancel()
+	local n = (swings[m] or 0) + 1
+	swings[m] = n
+	local wind = math.max(windUp, 0.07)
+	if n % 3 == 2 then -- a flat sweep, right to left
+		act(m, {
+			{ t = wind, cf = pose(1.2, 0.2, -0.3, 90, 0, -112, 180), twist = -38 },
+			{ t = 0.05, cf = pose(0.7, 0.1, -1.4, 90, 0, -20, 180), ease = "linear", twist = 4, trail = true },
+			{ t = 0.06, cf = pose(-0.5, 0, -1.3, 90, 0, 72, 180), ease = "linear", twist = 40, trail = true },
+			{ t = 0.09, cf = pose(-0.7, 0, -1.1, 90, 0, 88, 180), twist = 44 },
+			{ t = 0.22, cf = REST, ease = "back" },
+		})
+	else -- overhead smash
+		local lean = if n % 3 == 0 then 24 else -8
+		act(m, {
+			{ t = wind, cf = pose(0.6, 1.3, 0.1, -58, lean), twist = -18 },
+			{ t = 0.045, cf = pose(0.4, 0.8, -1.3, 34, lean * 0.4), ease = "linear", twist = 0, trail = true },
+			{ t = 0.05, cf = SLAM, ease = "linear", twist = 16, trail = true },
+			{ t = 0.1, cf = pose(0.2, -0.75, -1.65, 121), twist = 16 },
+			{ t = 0.24, cf = REST, ease = "back" },
+		})
 	end
-	chain(motor, {
-		{
-			cf = REST * CFrame.Angles(math.rad(75), 0, math.rad(-10)),
-			t = math.max(windUp, 0.06),
-			ease = Enum.EasingStyle.Quad,
-		},
-		{ cf = REST * CFrame.Angles(math.rad(-75), 0, math.rad(15)), t = 0.07, ease = Enum.EasingStyle.Linear },
-		{ cf = REST, t = 0.22, ease = Enum.EasingStyle.Back },
-	}, isLocal)
 end
 
 function Fx.whirl(m: Instance?, windUp: number)
-	local motor = gripOf(m)
-	if not motor then
-		return
-	end
-	local steps: { Step } = {
-		{ cf = REST * CFrame.Angles(math.rad(60), 0, 0), t = windUp, ease = Enum.EasingStyle.Quad },
-	}
-	for i = 1, 4 do
-		table.insert(steps, {
-			cf = CFrame.Angles(0, math.rad(i * 90), 0) * REST,
-			t = 0.07,
-			ease = Enum.EasingStyle.Linear,
+	local keys: { Key } = { { t = windUp, cf = pose(1.2, 0.3, -0.3, 80, 0, -100, 180), twist = -30 } }
+	for i = 0, 8 do
+		table.insert(keys, {
+			t = 0.055,
+			cf = ANG(0, rad(i * 80), 0) * pose(0.4, 0.1, -1.3, 86, 0, -20, 180),
+			ease = "linear",
+			trail = true,
 		})
 	end
-	table.insert(steps, { cf = REST, t = 0.15, ease = Enum.EasingStyle.Back })
-	chain(motor, steps, false)
+	table.insert(keys, { t = 0.2, cf = REST, ease = "back" })
+	act(m, keys)
 end
 
 -- Hit-stop: freeze the local swing for a few frames so contact reads as weight.
 function Fx.hitStop(secs: number)
-	local tw = localTween
-	if tw and tw.PlaybackState == Enum.PlaybackState.Playing then
-		tw:Pause()
-		task.delay(secs, function()
-			if tw.PlaybackState == Enum.PlaybackState.Paused then
-				tw:Play()
-			end
-		end)
+	for _, a in acts do
+		if a.mine then
+			a.freeze = math.max(a.freeze, secs)
+		end
 	end
 end
 
--- ── world-space text ──────────────────────────────────────────────────────────
+---------------------------------------------------------------------------------------------------- slow beat
+
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Name = "BlowGrade"
+grade.Enabled = false
+local beatToken = 0
+function Fx.beat(secs: number, depth: number)
+	beatToken += 1
+	local my = beatToken
+	slow = depth
+	Creatures.slow = depth
+	grade.Enabled = true
+	grade.TintColor = P.White
+	grade.Brightness = 0.16
+	grade.Contrast = 0.22
+	grade.Saturation = -0.3
+	Motion.tween(grade, secs * 1.6, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) })
+	Motion.setFov(56, 0.09)
+	task.delay(secs, function()
+		if beatToken == my then
+			slow = 1
+			Creatures.slow = 1
+			Motion.setFov(70, 0.35)
+		end
+	end)
+	task.delay(secs * 1.7, function()
+		if beatToken == my then
+			grade.Enabled = false
+		end
+	end)
+end
+
+---------------------------------------------------------------------------------------------------- world text
+
+local FACE: Font = Palette.Display
 function Fx.float(pos: Vector3, text: string, color: Color3, size: number, life: number?)
-	local anchor = Instance.new("Part")
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.Position = pos
-	anchor.Parent = folder
+	local l = life or 0.8
+	local anchor = Instance.new("Attachment")
+	anchor.WorldPosition = pos
+	anchor.Parent = Workspace.Terrain
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(220, 60)
+	bb.Size = UDim2.fromOffset(320, 90)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
-	bb.Parent = anchor
+	bb.Adornee = anchor
+	bb.ResetOnSpawn = false
+	bb.Parent = lp:FindFirstChildOfClass("PlayerGui")
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.fromScale(1, 1)
 	t.Text = text
 	t.TextColor3 = color
-	t.TextStrokeTransparency = 0.2
-	t.Font = Enum.Font.GothamBlack
+	t.FontFace = FACE
 	t.TextSize = size
+	t.Rotation = rng:NextNumber(-9, 9)
 	t.Parent = bb
-	local l = life or 0.9
-	TweenService:Create(anchor, TweenInfo.new(l, Enum.EasingStyle.Quad), { Position = pos + Vector3.new(0, 4, 0) })
-		:Play()
-	TweenService:Create(t, TweenInfo.new(l * 0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, l * 0.4), {
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
-	}):Play()
+	local s = Instance.new("UIStroke")
+	s.Thickness = math.max(2, size / 11)
+	s.Color = Color3.fromRGB(44, 20, 30)
+	s.LineJoinMode = Enum.LineJoinMode.Round
+	s.Parent = t
+	local k = Instance.new("UIScale")
+	k.Scale = 1.7
+	k.Parent = t
+	TweenService:Create(k, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local drift = V3(rng:NextNumber(-1.6, 1.6), 3.4, rng:NextNumber(-1.6, 1.6))
+	TweenService:Create(anchor, TweenInfo.new(l, Enum.EasingStyle.Quint), { WorldPosition = pos + drift }):Play()
+	local fade = TweenInfo.new(l * 0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, l * 0.65)
+	TweenService:Create(t, fade, { TextTransparency = 1 }):Play()
+	TweenService:Create(s, fade, { Transparency = 1 }):Play()
 	Debris:AddItem(anchor, l + 0.1)
+	Debris:AddItem(bb, l + 0.1)
 end
 
-local function burst(pos: Vector3, color: Color3, count: number, speed: number)
+---------------------------------------------------------------------------------------------------- ground marks
+
+local art: { [string]: Content? } = {}
+local function paintMarks()
+	local N = 256
+	local function polar(x: number, y: number): (number, number)
+		local dx, dy = (x - N / 2) / (N / 2), (y - N / 2) / (N / 2)
+		return math.sqrt(dx * dx + dy * dy), math.atan2(dy, dx)
+	end
+	local function band(r: number, at: number, w: number): number
+		return math.clamp(1 - math.abs(r - at) / w, 0, 1)
+	end
+	art.ring = Paint.image(N, N, function(x, y)
+		local r, a = polar(x, y)
+		local n = Paint.fbm(cos(a) * 3 + 9, sin(a) * 3 + 9, 3)
+		local v = band(r, 0.86, 0.1) ^ 1.5 + band(r, 0.7, 0.26) ^ 2 * 0.5 * n
+		return 1, 1, 1, v
+	end)
+	art.rim = Paint.image(N, N, function(x, y)
+		local r, a = polar(x, y)
+		local notch = if math.cos(a * 16) > 0.1 then 1 else 0
+		local v = math.clamp((0.03 - math.abs(r - 0.95)) * 60, 0, 1)
+			+ math.clamp((0.03 - math.abs(r - 0.86)) * 60, 0, 1) * notch
+		return 1, 1, 1, v + (if r < 0.95 then 0.12 + 0.2 * r * r else 0)
+	end)
+	art.disc = Paint.image(N, N, function(x, y)
+		local r = polar(x, y)
+		return 1, 1, 1, math.clamp((0.97 - r) * 40, 0, 1) * (0.3 + 0.7 * r ^ 3)
+	end)
+	art.crack = Paint.image(N, N, function(x, y)
+		local r, a = polar(x, y)
+		local v = 0
+		for i = 0, 8 do
+			local dir = i / 9 * pi * 2 + sin(i * 7.3) * 0.25
+			local len = 0.55 + 0.42 * math.abs(sin(i * 3.7))
+			local wob = Paint.fbm(r * 5 + i * 11, i * 3.1, 2) * 0.7 - 0.35
+			local d = math.abs((a - dir - wob + pi) % (2 * pi) - pi) * r
+			local w = 0.035 * (1 - r / len)
+			if r < len then
+				v = math.max(v, math.clamp((w - d) * 70, 0, 1))
+			end
+		end
+		return 1, 1, 1, math.max(v, math.clamp((0.13 - r) * 20, 0, 1))
+	end)
+end
+
+local function mark(pos: Vector3, radius: number, image: string, color: Color3): (Part, ImageLabel)
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
+	p.CastShadow = false
 	p.Transparency = 1
-	p.Size = Vector3.new(0.2, 0.2, 0.2)
-	p.Position = pos
+	p.Size = V3(radius * 2, 0.1, radius * 2)
+	p.CFrame = CF(pos + V3(0, 0.16, 0)) * ANG(0, rng:NextNumber(0, 6), 0)
 	p.Parent = folder
-	local e = Instance.new("ParticleEmitter")
-	e.Color = ColorSequence.new(color)
-	e.LightEmission = 1
-	e.Speed = NumberRange.new(speed * 0.5, speed)
-	e.Lifetime = NumberRange.new(0.25, 0.5)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Size = NumberSequence.new(0.5, 0)
-	e.Rate = 0
-	e.Parent = p
-	e:Emit(count)
-	Debris:AddItem(p, 1)
-end
-Fx.burst = burst
-
-local function ring(pos: Vector3, radius: number, color: Color3, life: number, startRadius: number?)
-	local r = Instance.new("Part")
-	r.Shape = Enum.PartType.Cylinder
-	r.Anchored = true
-	r.CanCollide = false
-	r.CanQuery = false
-	r.CanTouch = false
-	r.Material = Enum.Material.Neon
-	r.Color = color
-	r.Transparency = 0.3
-	local s = (startRadius or 0.5) * 2
-	r.Size = Vector3.new(0.3, s, s)
-	r.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	r.Parent = folder
-	TweenService:Create(r, TweenInfo.new(life, Enum.EasingStyle.Quad), {
-		Size = Vector3.new(0.3, radius * 2, radius * 2),
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(r, life + 0.1)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = V2(256, 256)
+	gui.LightInfluence = 0
+	gui.Brightness = 2.4
+	gui.Parent = p
+	local img = Instance.new("ImageLabel")
+	img.BackgroundTransparency = 1
+	img.AnchorPoint = V2(0.5, 0.5)
+	img.Position = UDim2.fromScale(0.5, 0.5)
+	img.Size = UDim2.fromScale(1, 1)
+	img.ImageColor3 = color
+	local c = art[image]
+	if c then
+		img.ImageContent = c
+	end
+	img.Parent = gui
+	return p, img
 end
 
--- ── impulses on the local character ──────────────────────────────────────────
+local function groundAt(pos: Vector3): Vector3
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { folder }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	local hit = Workspace:Raycast(pos + V3(0, 3, 0), V3(0, -14, 0), params)
+	return if hit and hit.Normal.Y > 0.5 then hit.Position else pos
+end
+
+local function ring(pos: Vector3, radius: number, color: Color3, life: number, from: number?)
+	local p, img = mark(pos, radius, "ring", color)
+	img.Size = UDim2.fromScale(from or 0.15, from or 0.15)
+	Motion.tween(img, life, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Quint)
+	Motion.tween(img, life, { ImageTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	Debris:AddItem(p, life + 0.05)
+end
+
+local function telegraph(d: any)
+	local pos = groundAt(d.p)
+	local p, rim = mark(pos, d.r, "rim", Color3.fromRGB(255, 86, 58))
+	rim.Size = UDim2.fromScale(0.6, 0.6)
+	Motion.tween(rim, 0.16, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
+	local fill = rim:Clone()
+	fill.ImageTransparency = 0.25
+	if art.disc then
+		fill.ImageContent = art.disc
+	end
+	fill.Size = UDim2.fromScale(0, 0)
+	fill.ImageColor3 = P.Ember
+	fill.Parent = rim.Parent
+	Motion.tween(fill, d.t, { Size = UDim2.fromScale(0.95, 0.95) }, Enum.EasingStyle.Linear)
+	Sfx.play("warn", { at = pos })
+	Debris:AddItem(p, d.t + 0.05)
+end
+
+local puffs: { [string]: ParticleEmitter } = {}
+local puffPart: Part
+local function puff(kind: string, at: Vector3, count: number)
+	puffPart.CFrame = CF(at)
+	puffs[kind]:Emit(count)
+end
+local function makePuffs()
+	puffPart = Instance.new("Part")
+	puffPart.Anchored = true
+	puffPart.CanCollide = false
+	puffPart.CanQuery = false
+	puffPart.CanTouch = false
+	puffPart.Transparency = 1
+	puffPart.Size = V3(1, 0.4, 1)
+	puffPart.Parent = folder
+	local function e(name: string, props: { [string]: any })
+		local p = Instance.new("ParticleEmitter")
+		p.Rate = 0
+		p.Enabled = false
+		for k, v in props do
+			(p :: any)[k] = v
+		end
+		p.Parent = puffPart
+		puffs[name] = p
+	end
+	e("spark", {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(P.White, P.Ember),
+		LightEmission = 1,
+		LightInfluence = 0,
+		Brightness = 4,
+		Speed = NumberRange.new(18, 46),
+		Drag = 4,
+		Acceleration = V3(0, -70, 0),
+		SpreadAngle = V2(70, 70),
+		Lifetime = NumberRange.new(0.18, 0.5),
+		Orientation = Enum.ParticleOrientation.VelocityParallel,
+		Size = NumberSequence.new(0.55, 0),
+		Squash = NumberSequence.new(-1.4),
+	})
+	e("star", { -- one-frame impact flash
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(P.White, P.Molten),
+		LightEmission = 1,
+		LightInfluence = 0,
+		Brightness = 5,
+		Speed = NumberRange.new(0),
+		Lifetime = NumberRange.new(0.11),
+		Rotation = NumberRange.new(0, 360),
+		Size = NumberSequence.new(3, 7),
+		Transparency = NumberSequence.new(0, 1),
+		ZOffset = 2,
+	})
+	e("dust", {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(Color3.fromRGB(190, 130, 120), Color3.fromRGB(96, 70, 90)),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		LightInfluence = 0.4,
+		Speed = NumberRange.new(16, 34),
+		Drag = 5,
+		SpreadAngle = V2(86, 86),
+		Lifetime = NumberRange.new(0.5, 1),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-80, 80),
+		Size = NumberSequence.new(2, 6),
+	})
+end
+function Fx.burst(pos: Vector3, _color: Color3?, count: number, _speed: number?)
+	puff("spark", pos, count)
+end
+
+local function flashLight(at: Vector3, range: number)
+	local a = Instance.new("Attachment")
+	a.WorldPosition = at
+	a.Parent = Workspace.Terrain
+	local l = Instance.new("PointLight")
+	l.Color = P.Ember
+	l.Range = range
+	l.Brightness = 7
+	l.Shadows = false
+	l.Parent = a
+	Motion.tween(l, 0.4, { Brightness = 0 })
+	Debris:AddItem(a, 0.5)
+end
+
+-- stone chips thrown out of a crater
+local function chips(at: Vector3, radius: number, count: number)
+	for _ = 1, count do
+		local a = rng:NextNumber(0, pi * 2)
+		local p = Instance.new("Part")
+		p.Size = V3(1, 1, 1) * rng:NextNumber(0.5, 1.3)
+		p.Material = Enum.Material.Basalt
+		p.Color = if rng:NextNumber() < 0.3 then P.Ember else P.BasaltDark
+		if p.Color == P.Ember then
+			p.Material = Enum.Material.Neon
+		end
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CFrame = CF(at + V3(cos(a), 0.2, sin(a)) * radius * 0.35) * ANG(a, a * 2, a * 3)
+		p.AssemblyLinearVelocity = V3(cos(a) * radius * 2.4, rng:NextNumber(34, 62), sin(a) * radius * 2.4)
+		p.AssemblyAngularVelocity = rng:NextUnitVector() * 14
+		p.Parent = folder
+		Motion.tween(p, 0.9, { Size = V3(0.1, 0.1, 0.1) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+		Debris:AddItem(p, 0.95)
+	end
+end
+
+---------------------------------------------------------------------------------------------------- rocket flames
+
+type Flame = { fire: ParticleEmitter, smoke: ParticleEmitter, light: PointLight }
+local flames: { [Instance]: { Flame } } = setmetatable({}, { __mode = "k" }) :: any
+local function flamesOf(m: Instance): { Flame }
+	local weapon = m:FindFirstChild("Weapon")
+	if not weapon then
+		return {}
+	end
+	local had = flames[weapon]
+	if had and #had > 0 and had[1].fire.Parent then
+		return had
+	end
+	local list: { Flame } = {}
+	for _, p in weapon:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "rocket" and not p:IsA("MeshPart") and #list < 3 then
+			local at = Instance.new("Attachment")
+			at.CFrame = CF(-0.9, 0, 0) * ANG(0, 0, pi / 2) -- emitter +Y looks out of the nozzle
+			at.Parent = p
+			local fire = Instance.new("ParticleEmitter")
+			fire.Texture = "rbxasset://textures/particles/fire_main.dds"
+			fire.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, P.White),
+				ColorSequenceKeypoint.new(0.3, P.Molten),
+				ColorSequenceKeypoint.new(1, P.EmberDeep),
+			})
+			fire.LightEmission = 1
+			fire.LightInfluence = 0
+			fire.Brightness = 3
+			fire.Rate = 60
+			fire.Speed = NumberRange.new(10, 16)
+			fire.SpreadAngle = V2(9, 9)
+			fire.Lifetime = NumberRange.new(0.12, 0.26)
+			fire.Rotation = NumberRange.new(0, 360)
+			fire.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1.1),
+				NumberSequenceKeypoint.new(0.3, 1.7),
+				NumberSequenceKeypoint.new(1, 0.2),
+			})
+			fire.Enabled = false
+			fire.Parent = at
+			local smoke = Instance.new("ParticleEmitter")
+			smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+			smoke.Color = ColorSequence.new(Color3.fromRGB(255, 190, 150), Color3.fromRGB(110, 80, 100))
+			smoke.Transparency = NumberSequence.new(0.5, 1)
+			smoke.Rate = 40
+			smoke.Speed = NumberRange.new(4, 8)
+			smoke.SpreadAngle = V2(20, 20)
+			smoke.Lifetime = NumberRange.new(0.4, 0.8)
+			smoke.Rotation = NumberRange.new(0, 360)
+			smoke.Size = NumberSequence.new(1, 3.4)
+			smoke.Enabled = false
+			smoke.Parent = at
+			local light = Instance.new("PointLight")
+			light.Color = P.Ember
+			light.Range = 14
+			light.Brightness = 0
+			light.Shadows = false
+			light.Parent = at
+			table.insert(list, { fire = fire, smoke = smoke, light = light })
+		end
+	end
+	flames[weapon] = list
+	return list
+end
+local function burn(m: Instance, on: boolean, power: number)
+	for _, f in flamesOf(m) do
+		f.fire.Enabled = on
+		f.smoke.Enabled = on and power > 0.4
+		f.fire.Speed = NumberRange.new(8 + 16 * power, 12 + 26 * power)
+		f.fire.Rate = 40 + 90 * power
+		f.light.Brightness = if on then 1.5 + 4 * power else 0
+	end
+end
+
+---------------------------------------------------------------------------------------------------- moving the local character
+
 local function impulse(v: Vector3, secs: number)
 	local char = lp.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -231,92 +690,288 @@ local function impulse(v: Vector3, secs: number)
 	end)
 end
 
+local function flat(v: Vector3): Vector3
+	local f = V3(v.X, 0, v.Z)
+	return if f.Magnitude > 0.01 then f.Unit else V3(0, 0, -1)
+end
+
+-- Aim where the camera looks, bending gently onto the nearest foe in that direction.
+local function launchDir(root: BasePart, hum: Humanoid): Vector3
+	local cam = Workspace.CurrentCamera
+	local dir = if UserInputService.TouchEnabled and hum.MoveDirection.Magnitude > 0.1
+		then flat(hum.MoveDirection)
+		else flat(if cam then cam.CFrame.LookVector else root.CFrame.LookVector)
+	local foe = Creatures.nearest(root.Position + dir * 24, 17)
+	if foe then
+		dir = flat(dir:Lerp(flat(foe.Position - root.Position), 0.7))
+	end
+	return dir
+end
+
+local function rootOf(m: any): BasePart?
+	if typeof(m) ~= "Instance" then
+		return nil
+	end
+	local r = (m :: Instance):FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+---------------------------------------------------------------------------------------------------- start
+
 function Fx.start()
+	grade.Parent = Lighting
+	makePuffs()
+	task.spawn(paintMarks)
+	RunService.PreSimulation:Connect(stepActs)
+
+	local function rested(m: Instance)
+		local g = gripOf(m)
+		if g then
+			g.C0 = REST
+		end
+	end
+	local function onChar(c: Model)
+		c.ChildAdded:Connect(function(w)
+			if w.Name == "Weapon" then
+				task.wait()
+				rested(c)
+			end
+		end)
+		rested(c)
+	end
+	lp.CharacterAdded:Connect(onChar)
+	if lp.Character then
+		onChar(lp.Character)
+	end
+
+	local charging = false
+	Hud.onCharge = function(on: boolean, power: number)
+		local m = lp.Character
+		if not m then
+			return
+		end
+		if on then
+			if not charging then
+				charging = true
+				act(m, { { t = 0.3, cf = pose(0.9, 0.5, 0.5, -74, -10), twist = -26 } }, true)
+				Motion.setFov(60, Hud.ChargeTime)
+			end
+			local g = gripOf(m)
+			local a = g and acts[g]
+			if a then
+				a.shake = power
+			end
+			burn(m, true, power)
+			if power > 0.98 then
+				Motion.shake(0.02)
+			end
+		else
+			charging = false
+			burn(m, false, 0)
+			Motion.setFov(70, 0.2)
+			if power < 0.05 then
+				act(m, { { t = 0.2, cf = REST, ease = "back" } })
+			end
+		end
+	end
+
 	Net.on("swing", function(d)
-		local isLocal = lp.Character ~= nil and d.m == lp.Character
-		Fx.swing(d.m, d.w or 0.12, isLocal)
+		Fx.swing(d.m, d.w or 0.12)
+		if d.m == lp.Character then
+			task.delay(d.w or 0.1, function()
+				Sfx.play("swingAir")
+			end)
+		end
 	end)
 	Net.on("special", function(d)
 		if d.w then
-			Fx.whirl(d.m, 0.15)
+			Fx.whirl(d.m, 0.12)
 		else
-			Fx.swing(d.m, 0.2, false)
+			act(d.m, {
+				{ t = if d.g then 0.42 else 0.14, cf = pose(0.4, 1.7, 0.3, -70, 0), twist = -22 },
+				{ t = 0.05, cf = pose(0.3, 0.9, -1.4, 40), ease = "linear", trail = true },
+				{ t = 0.05, cf = SLAM, ease = "linear", twist = 18, trail = true },
+				{ t = 0.24, cf = SLAM, twist = 18 },
+				{ t = 0.28, cf = REST, ease = "back" },
+			})
 		end
-		local root = d.m and d.m:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			ring(
-				root.Position - Vector3.new(0, 2.5, 0),
-				12,
-				if d.g then Color3.fromRGB(120, 200, 255) else Color3.fromRGB(255, 160, 60),
-				0.4
-			)
+		local root = rootOf(d.m)
+		if root then
+			task.delay(if d.g then 0.5 else 0.22, function()
+				local at = groundAt(root.Position + root.CFrame.LookVector * 3)
+				ring(at, 13, if d.g then P.Teal else P.Ember, 0.5)
+				puff("spark", at + V3(0, 0.5, 0), 26)
+				puff("dust", at + V3(0, 0.5, 0), 10)
+				if d.m == lp.Character then
+					Motion.shake(0.45)
+					Sfx.play("strikeBig")
+				end
+			end)
 		end
 	end)
 	Net.on("dmg", function(d)
 		if d.t then
-			Fx.float(d.p, d.t, Color3.fromRGB(200, 220, 255), 22, 0.7)
+			Fx.float(d.p, d.t, P.Bone, 26, 0.7)
 			return
 		end
-		local color = if d.h
-			then Color3.fromRGB(255, 90, 80)
-			elseif d.c then Color3.fromRGB(255, 220, 60)
-			else Color3.new(1, 1, 1)
-		Fx.float(d.p, if d.c then tostring(d.n) .. "!" else tostring(d.n), color, if d.c then 34 else 26)
-		burst(d.p, color, if d.c then 14 else 6, 18)
+		local cam = Workspace.CurrentCamera
+		if cam and (cam.CFrame.Position - d.p).Magnitude > 130 then
+			return
+		end
+		local color = if d.h then Color3.fromRGB(255, 104, 84) elseif d.c then P.Molten else P.Bone
+		Fx.float(
+			d.p + V3(0, 1.5, 0),
+			if d.c then tostring(d.n) .. "!" else tostring(d.n),
+			color,
+			if d.c then 52 else 34
+		)
+		puff("star", d.p, 1)
+		puff("spark", d.p, if d.c then 22 else 10)
 	end)
 	Net.on("hit", function(d)
-		Fx.hitStop(if d.c then 0.1 else 0.06)
-		Fx.shake(if d.c then 0.8 else 0.35)
-		Fx.kick(if d.c then 5 else 2.5)
-	end)
-	Net.on("hurt", function(d)
-		Fx.shake(math.clamp(d.n / 15, 0.3, 1.2))
+		Fx.hitStop(if d.c then 0.11 else 0.06)
+		Motion.shake(if d.c then 0.5 else 0.26)
+		Motion.kickFov(if d.c then -5 else -2)
+		Sfx.play(if d.c then "strikeBig" else "strike")
 	end)
 	Net.on("knock", function(d)
 		impulse(d.v, 0.15)
-		Fx.shake(0.6)
+		Motion.shake(0.4)
 	end)
 	Net.on("boost", function(d)
 		local char = lp.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			local cam = workspace.CurrentCamera
-			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			local dir = if hum and hum.MoveDirection.Magnitude > 0.1
-				then hum.MoveDirection
-				else (if cam then cam.CFrame.LookVector else root.CFrame.LookVector)
-			dir = Vector3.new(dir.X, 0, dir.Z)
-			dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.new(0, 0, -1)
+		local root = rootOf(char)
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if root and hum then
+			local dir = launchDir(root, hum)
+			local c = d.c or 0.3
 			root.CFrame = CFrame.lookAt(root.Position, root.Position + dir)
-			impulse(dir * d.s + Vector3.new(0, 18, 0), 0.22)
-			Fx.kick(8)
+			impulse(dir * d.s + V3(0, 15 + 17 * c, 0), 0.24 + 0.16 * c)
+			Motion.kickFov(10 + 12 * c)
+			Motion.shake(0.3 + 0.25 * c)
+			hum.AutoRotate = false
+			task.delay(0.6, function()
+				hum.AutoRotate = true
+			end)
 		end
 	end)
 	Net.on("boostfx", function(d)
-		local root = d.m and d.m:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			burst(root.Position, Color3.fromRGB(255, 150, 40), 24, 26)
+		local root = rootOf(d.m)
+		if not root then
+			return
 		end
+		local c = d.c or 0.3
+		act(
+			d.m,
+			{ { t = 0.07, cf = FLY, twist = -14, trail = true }, { t = 0.5, cf = FLY, trail = true, twist = -10 } },
+			true
+		)
+		burn(d.m, true, 1)
+		local at = root.Position - V3(0, 2, 0)
+		puff("dust", at, 14)
+		puff("spark", at, 26)
+		ring(groundAt(root.Position), 7 + 4 * c, P.Molten, 0.35)
+		flashLight(root.Position, 24)
+		Sfx.play("launch", if d.m == lp.Character then nil else { at = root.Position })
+		task.delay(1.4, function()
+			burn(d.m, false, 0)
+		end)
 	end)
-	Net.on("telegraph", function(d)
-		-- Filling disc: the slam lands when the inner disc meets the outer ring.
-		ring(d.p, d.r, Color3.fromRGB(255, 40, 30), d.t, 0.5)
-	end)
+	Net.on("telegraph", telegraph)
 	Net.on("shock", function(d)
-		ring(d.p, d.r * 1.3, Color3.fromRGB(255, 190, 120), 0.35, d.r * 0.4)
-		burst(d.p + Vector3.new(0, 1, 0), Color3.fromRGB(255, 140, 60), 30, 40)
-		local char = lp.Character
-		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			local dist = (root.Position - d.p).Magnitude
-			if dist < d.r * 3 then
-				Fx.shake(1.2 * (1 - dist / (d.r * 3)) + 0.2)
+		local pos = groundAt(d.p)
+		local mine = d.m ~= nil and d.m == lp.Character
+		if d.k == "rocket" then
+			act(d.m, {
+				{ t = 0.06, cf = SLAM, ease = "linear", twist = 18, trail = true },
+				{ t = 0.2, cf = SLAM, twist = 18 },
+				{ t = 0.3, cf = REST, ease = "back" },
+			})
+			burn(d.m, false, 0)
+			pos += flat(rootOf(d.m) and (rootOf(d.m) :: BasePart).CFrame.LookVector or V3(0, 0, -1)) * 2.6
+		end
+		ring(pos, d.r * 1.5, P.Molten, 0.5)
+		ring(pos, d.r, P.White, 0.28, 0.4)
+		puff("dust", pos + V3(0, 0.6, 0), 22)
+		puff("spark", pos + V3(0, 0.6, 0), 46)
+		puff("star", pos + V3(0, 1.4, 0), 2)
+		chips(pos, d.r, if mine or d.k == "boss" then 14 else 6)
+		flashLight(pos + V3(0, 3, 0), 34)
+		local p, img = mark(pos, d.r * 0.8, "crack", P.Molten)
+		Motion.tween(img, 1.4, { ImageColor3 = Color3.fromRGB(40, 20, 30) }, Enum.EasingStyle.Quad)
+		task.delay(1.4, function()
+			Motion.tween(img, 0.9, { ImageTransparency = 1 })
+		end)
+		Debris:AddItem(p, 2.4)
+		local root = rootOf(lp.Character)
+		if mine then
+			Sfx.play("explosion")
+			Sfx.play("strikeBig")
+			Motion.shake(0.7)
+			if (d.n or 0) > 0 then
+				Fx.beat(if d.n >= 3 then 0.42 else 0.2, if d.n >= 3 then 0.14 else 0.3)
+				Crater.cheer(math.min(1, 0.3 * d.n))
+			end
+			if (d.n or 0) >= 3 then
+				task.delay(0.12, function()
+					Hud.splash(tostring(d.n) .. " in one blow", nil, P.Molten, true)
+				end)
+			end
+		else
+			Sfx.play("explosion", { at = pos, vol = 0.7 })
+			if root then
+				local far = (root.Position - pos).Magnitude / (d.r * 4)
+				if far < 1 then
+					Motion.shake(0.6 * (1 - far))
+				end
 			end
 		end
 	end)
 	Net.on("loot", function(d)
-		local text = d.text or string.format("+%d scrap  +%d xp", d.s or 0, d.x or 0)
-		Fx.float(d.p, text, Color3.fromRGB(255, 205, 70), 24, 1.3)
+		if d.text then
+			Fx.float(d.p, d.text, P.Molten, 30, 1.3)
+		else
+			Fx.float(d.p + V3(0, 1, 0), "+" .. tostring(d.s or 0), P.Molten, 32, 1.1)
+			Hud.collect(d.p, math.clamp(math.ceil((d.s or 1) / 4), 2, 8))
+		end
+	end)
+	Net.on("wave", function(d)
+		if not d.cleared then
+			Crater.slam(if d.boss then 1.2 else 0.7)
+		end
+	end)
+	Net.on("bossbar", function(d)
+		if d.m then
+			Crater.slam(1.2)
+		end
+	end)
+	Net.on("meteor", function(d)
+		if d.from and d.to then
+			local p = Instance.new("Part")
+			p.Shape = Enum.PartType.Ball
+			p.Size = V3(3, 3, 3)
+			p.Material = Enum.Material.Neon
+			p.Color = P.Molten
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CFrame = CF(d.from)
+			p.Parent = folder
+			local f = Instance.new("Fire")
+			f.Size = 12
+			f.Heat = 20
+			f.Color = P.Ember
+			f.Parent = p
+			Motion.tween(p, d.t or 1, { CFrame = CF(d.to) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			task.delay(d.t or 1, function()
+				ring(d.to, 9, P.Molten, 0.5)
+				puff("dust", d.to, 14)
+				puff("spark", d.to, 30)
+				Sfx.play("explosion", { at = d.to })
+				p:Destroy()
+			end)
+		end
 	end)
 end
 

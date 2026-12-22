@@ -1,59 +1,90 @@
 {
-	"name": "anvil-brawl",
-	"tree": {
-		"$className": "DataModel",
-		"ReplicatedStorage": {
-			"Shared": { "$path": "src/shared" },
-			"Remotes": {
-				"$className": "Folder",
-				"Intent": { "$className": "RemoteEvent" },
-				"Push": { "$className": "RemoteEvent" }
-			}
-		},
-		"ServerScriptService": {
-			"Server": { "$path": "src/server" }
-		},
-		"StarterPlayer": {
-			"$properties": {
-				"CameraMaxZoomDistance": 60,
-				"CharacterWalkSpeed": 20
-			},
-			"StarterPlayerScripts": {
-				"Client": { "$path": "src/client" }
-			}
-		},
-		"Players": {
-			"$properties": {
-				"RespawnTime": 3
-			}
-		},
-		"Workspace": {
-			"$properties": {
-				"Gravity": 160
-			},
-			"SpawnLocation": {
-				"$className": "SpawnLocation",
-				"$properties": {
-					"Anchored": true,
-					"Size": [10, 1, 10],
-					"Position": [0, -0.45, 36],
-					"Neutral": true,
-					"Duration": 0,
-					"Transparency": 1,
-					"Material": "Slate",
-					"Color": [0.35, 0.33, 0.3]
-				}
-			}
-		},
-		"Lighting": {
-			"$properties": {
-				"Technology": "Future",
-				"ClockTime": 15.2,
-				"Brightness": 2.4,
-				"EnvironmentDiffuseScale": 0.6,
-				"EnvironmentSpecularScale": 0.6,
-				"OutdoorAmbient": [0.45, 0.4, 0.38]
-			}
-		}
-	}
+  "name": "anvil-brawl",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Remotes": {
+        "$className": "Folder",
+        "Intent": {
+          "$className": "RemoteEvent"
+        },
+        "Push": {
+          "$className": "RemoteEvent"
+        }
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 60,
+        "CharacterWalkSpeed": 20
+      },
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Players": {
+      "$properties": {
+        "RespawnTime": 3
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "Gravity": 160
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            10,
+            1,
+            10
+          ],
+          "Position": [
+            0,
+            -0.45,
+            36
+          ],
+          "Neutral": true,
+          "Duration": 0,
+          "Transparency": 1,
+          "Material": "Slate",
+          "Color": [
+            0.35,
+            0.33,
+            0.3
+          ]
+        }
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 15.2,
+        "Brightness": 2.4,
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.6,
+        "OutdoorAmbient": [
+          0.45,
+          0.4,
+          0.38
+        ]
+      }
+    },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": "TextChatService"
+      }
+    }
+  }
 }

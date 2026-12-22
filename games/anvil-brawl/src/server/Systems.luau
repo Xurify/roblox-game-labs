@@ -72,11 +72,12 @@ local function inHub(player: Player): boolean
 	return Ctx.Arenas.ctxOf(player) == "hub"
 end
 
-local function near(player: Player, pos: Vector3, what: string): boolean
-	if Ctx.Net.near(player, pos, Config.StationRange) then
+-- Every counter works from anywhere in the fairground: no walking back and forth to spend scrap.
+local function near(player: Player, _pos: Vector3, what: string): boolean
+	if inHub(player) then
 		return true
 	end
-	Ctx.Net.toast(player, "Walk to the " .. what .. " first", "info")
+	Ctx.Net.toast(player, "Leave the arena to use the " .. what, "info")
 	return false
 end
 
@@ -563,40 +564,10 @@ end
 local function dropMeteor()
 	local fx = Ctx.World.fx
 	local target = Vector3.new(rng:NextNumber(-40, 40), 0, rng:NextNumber(-30, 40))
-	local rock = Instance.new("Part")
-	rock.Name = "Meteor"
-	rock.Shape = Enum.PartType.Ball
-	rock.Size = Vector3.new(3, 3, 3)
-	rock.Material = Enum.Material.Neon
-	rock.Color = Color3.fromRGB(255, 150, 60)
-	rock.Anchored = true
-	rock.CanCollide = false
-	rock.CanQuery = false
-	rock.CanTouch = false
-	rock.Position = target + Vector3.new(-40, 160, 20)
-	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, 1.2, 0)
-	a0.Parent = rock
-	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -1.2, 0)
-	a1.Parent = rock
-	local trail = Instance.new("Trail")
-	trail.Attachment0 = a0
-	trail.Attachment1 = a1
-	trail.Lifetime = 0.6
-	trail.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 60, 20))
-	trail.LightEmission = 1
-	trail.Parent = rock
-	rock.Parent = fx
-	Ctx.Net.pushAll("meteor", { from = rock.Position, to = target, t = 1.4 })
-	local steps = 14
+	-- clients draw the falling rock; the server only owns where and when it lands
+	Ctx.Net.pushAll("meteor", { from = target + Vector3.new(-40, 160, 20), to = target, t = 1.4 })
 	task.spawn(function()
-		local from = rock.Position
-		for i = 1, steps do
-			task.wait(0.1)
-			rock.Position = from:Lerp(target + Vector3.new(0, 1.5, 0), i / steps)
-		end
-		rock:Destroy()
+		task.wait(1.4)
 		Ctx.Net.pushAll("shock", { p = target, r = 6 })
 		local shard = Instance.new("Part")
 		shard.Name = "OreShard"
@@ -782,7 +753,12 @@ function Systems.start()
 		end
 	end
 	Net.on("swing", withFighter(F.swing))
-	Net.on("boost", withFighter(F.boost))
+	Net.on("boost", function(player, payload)
+		local f = F.playerFighter(player)
+		if f and not f.dead then
+			F.boost(f, if type(payload) == "table" then tonumber(payload.c) else nil)
+		end
+	end)
 	Net.on("special", withFighter(F.special))
 	Net.on("enter", function(player, payload)
 		if type(payload) == "table" and type(payload.mode) == "string" then
