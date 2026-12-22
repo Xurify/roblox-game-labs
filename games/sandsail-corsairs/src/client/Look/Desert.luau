@@ -77,6 +77,7 @@ local function buildTile(ci: number, ki: number, mood: Mood): MeshPart?
 		local rows: { { number } } = {}
 		for r, t in TS do
 			local row = {}
+			Mesh.breathe()
 			for s = 0, STEPS do
 				local c = ci * LEN + s / STEPS * LEN
 				local a, e = Dunes.crest(k, c), Dunes.crest(k + 1, c)
@@ -112,6 +113,9 @@ local function buildTile(ci: number, ki: number, mood: Mood): MeshPart?
 			local prev: { number }? = nil
 			for s = 0, STEPS * 2 do
 				local c = ci * LEN + s / (STEPS * 2) * LEN
+				if s % 16 == 0 then
+					Mesh.breathe()
+				end
 				local n = math.noise(c / 90, k * 1.7 + kind * 9, 2)
 				local wd = r * (0.55 + n * 1.5)
 				if kind > 1 and n < 0.08 then
@@ -491,7 +495,11 @@ local function sweep(pos: Vector3, limit: number)
 		for j = -r, r do
 			local ci, ki = ci0 + i, ki0 + j
 			local d = math.sqrt(((ci + 0.5) * LEN - c) ^ 2 + ((ki + 0.5) * span - w) ^ 2)
-			if d < TILE_R and tiles[ci .. "," .. ki] == nil then
+			local have = tiles[ci .. "," .. ki]
+			if d < 620 and typeof(have) ~= "Instance" then
+				bare = true
+			end
+			if d < TILE_R and have == nil then
 				table.insert(want, { d, ci, ki })
 			end
 		end
@@ -524,7 +532,8 @@ local function sweep(pos: Vector3, limit: number)
 		if typeof(part) == "Instance" then
 			local d =
 				math.sqrt(((part:GetAttribute("C") :: number) - c) ^ 2 + ((part:GetAttribute("W") :: number) - w) ^ 2)
-			if d > TILE_R + 900 then
+			if d > TILE_R + 900 and dropped < 2 then
+				dropped += 1
 				part:Destroy()
 				tiles[key] = nil
 			end
@@ -533,19 +542,25 @@ local function sweep(pos: Vector3, limit: number)
 	local x0, z0 = math.floor(pos.X / CELL), math.floor(pos.Z / CELL)
 	local cr = math.ceil(CELL_R / CELL)
 	local made = 0
-	for i = -cr, cr do
-		for j = -cr, cr do
-			local key = (x0 + i) .. "," .. (z0 + j)
-			if not cells[key] and made < limit then
-				buildCell(x0 + i, z0 + j)
-				made += 1
+	for ring = 0, cr do
+		for i = -ring, ring do
+			for j = -ring, ring do
+				if math.max(math.abs(i), math.abs(j)) ~= ring then
+					continue
+				end
+				local key = (x0 + i) .. "," .. (z0 + j)
+				if made < (if Mesh.calm then 1 else limit) and not cells[key] then
+					buildCell(x0 + i, z0 + j)
+					made += 1
+				end
 			end
 		end
 	end
 	for key, model in cells do
 		local parts = string.split(key, ",")
 		local dx, dz = tonumber(parts[1]) :: number - x0, tonumber(parts[2]) :: number - z0
-		if math.max(math.abs(dx), math.abs(dz)) > cr + 1 then
+		if swept < 1 and math.max(math.abs(dx), math.abs(dz)) > cr + 1 then
+			swept += 1
 			model:Destroy()
 			cells[key] = nil
 		end
@@ -585,3 +600,9 @@ function Desert.ready(pos: Vector3): boolean
 end
 
 return Desert
+	local bare = false
+	-- ground missing right under the camera (a jump to another sea) outranks a smooth frame
+	Mesh.budget = if bare then 0.022 else 0.004
+	local dropped = 0
+	-- nearest first, one per pass once the game runs: a cell is about fifteen clones
+	local swept = 0

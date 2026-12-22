@@ -10,6 +10,7 @@
 --   b:shade({ low = 0.55, high = 1.1, grain = 0.06 })     -- baked light: dark at the base, lit on top
 --   local template = b:build({ smooth = 40, material = Enum.Material.SmoothPlastic })
 local AssetService = game:GetService("AssetService")
+local RunService = game:GetService("RunService")
 
 local Mesh = {}
 Mesh.__index = Mesh
@@ -17,6 +18,32 @@ Mesh.__index = Mesh
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi = math.cos, math.sin, math.pi
 local live = 0
+
+-- Once the world is up, sculpting shares a few milliseconds of each frame instead of taking whole frames.
+-- Every heavy loop calls breathe(); before that the title covers the screen and builds run flat out.
+Mesh.calm = false
+Mesh.budget = 0.004
+local sliceAt = 0
+local freshSlice = true
+RunService.RenderStepped:Connect(function()
+	freshSlice = true
+end)
+function Mesh.breathe()
+	if not Mesh.calm then
+		return
+	end
+	if freshSlice then
+		freshSlice = false
+		sliceAt = os.clock()
+	end
+	while Mesh.calm and os.clock() - sliceAt > Mesh.budget do
+		task.wait()
+		if freshSlice then
+			freshSlice = false
+			sliceAt = os.clock()
+		end
+	end
+end
 
 export type Shade = {
 	low: number?, -- brightness at the bottom of the mesh (default 0.6)
@@ -393,6 +420,9 @@ function Mesh.shade(self: Builder, o: Shade?)
 	local down = table.create(#self.p, 0)
 	local count = table.create(#self.p, 0)
 	for i = 1, #self.f, 3 do
+		if i % 192 == 1 then
+			Mesh.breathe()
+		end
 		local a, b, c = self.f[i], self.f[i + 1], self.f[i + 2]
 		local n = (self.p[b] - self.p[a]):Cross(self.p[c] - self.p[a])
 		local ny = if n.Magnitude > 1e-6 then n.Unit.Y else 0
@@ -402,6 +432,9 @@ function Mesh.shade(self: Builder, o: Shade?)
 		end
 	end
 	for i, p in self.p do
+		if i % 128 == 0 then
+			Mesh.breathe()
+		end
 		local t = if y1 > y0 then (p.Y - y0) / (y1 - y0) else 1
 		local k = low + (high - low) * t
 		local ny = if count[i] > 0 then down[i] / count[i] else 0
@@ -436,6 +469,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	end
 	local fn: { Vector3 } = {}
 	for i = 1, nf do
+		if i % 64 == 0 then
+			Mesh.breathe()
+		end
 		local a, b, d = p[f[i * 3 - 2]], p[f[i * 3 - 1]], p[f[i * 3]]
 		fn[i] = (b - a):Cross(d - a)
 		for k = -2, 0 do
@@ -467,10 +503,16 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		local nid: { [Vector3]: number } = {}
 		local flatUv: number? = if o.material == nil then em:AddUV(Vector2.zero) else nil
 		for i, v in p do
+			if i % 64 == 0 then
+				Mesh.breathe()
+			end
 			vid[i] = em:AddVertex(v - mid)
 			cid[i] = em:AddColor(c[i], 1)
 		end
 		for i = 1, nf do
+			if i % 24 == 0 then
+				Mesh.breathe()
+			end
 			local n = fn[i]
 			if n.Magnitude > 1e-7 then
 				local u = n.Unit

@@ -59,6 +59,7 @@ function Scene.start(extra: { [string]: () -> MeshPart? }): { [string]: MeshPart
 	Vault.start(t)
 	print(string.format("[Scene] ready in %.1fs", os.clock() - clock))
 	Scene.ready = true
+	Mesh.calm = true
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt

@@ -48,6 +48,9 @@ function Ink.line(b: Builder, thick: number, color: Color3?)
 		key[i] = (b.p[i] * 50 + Vector3.one * 0.5):Floor()
 	end
 	for i = 1, m, 3 do
+		if i % 192 == 1 then
+			Mesh.breathe()
+		end
 		local a, d, e = b.f[i], b.f[i + 1], b.f[i + 2]
 		local nrm = (b.p[d] - b.p[a]):Cross(b.p[e] - b.p[a])
 		if nrm.Magnitude > 1e-7 then
@@ -59,6 +62,9 @@ function Ink.line(b: Builder, thick: number, color: Color3?)
 		end
 	end
 	for i = 1, n do
+		if i % 128 == 0 then
+			Mesh.breathe()
+		end
 		local s = sum[key[i]]
 		local p = b.p[i]
 		local dir = if s and s.Magnitude > 1e-4 then s.Unit else Vector3.yAxis

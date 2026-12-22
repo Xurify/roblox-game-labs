@@ -37,6 +37,7 @@ export type Rig = {
 	pose: (dt: number) -> CFrame?,
 	attrs: { [string]: any },
 	static: { Piece },
+	missing: { [string]: boolean }, -- templates it was dressed without
 	legs: { Leg },
 	guns: { Gun },
 	sails: { Sail },
@@ -140,7 +141,9 @@ local function want(name: string, job: () -> MeshPart?)
 		if ok and part then
 			templates[name] = part
 			for _, rig in rigs do
-				rig.key = "" -- redress with the new template
+				if rig.missing[name] then
+					rig.key = "" -- redress with the new template
+				end
 			end
 		elseif not ok then
 			warn("[Walkers] " .. name .. " failed: " .. tostring(part))
@@ -204,6 +207,7 @@ local function clonePiece(rig: Rig, name: string, at: CFrame, scale: number?): P
 		return nil
 	end
 	local k = scale or 1
+		rig.missing[name] = true
 	local part = tpl:Clone()
 	if k ~= 1 then
 		part.Size = tpl.Size * k
@@ -273,6 +277,7 @@ local function dress(rig: Rig)
 	-- masts and sails
 	local masts: { { z: number, k: number } } = {}
 	if corsair then
+	rig.missing = {}
 		table.insert(masts, { z = -4, k = 1 })
 		if sails >= 5 then
 			table.insert(masts, { z = 8.5, k = 0.72 })
@@ -310,6 +315,7 @@ local function dress(rig: Rig)
 			})
 		end
 		if i == 1 or corsair then
+		rig.missing[cloths] = true
 			local f = if kind == "raider" then "flag_raider" elseif kind == "escort" then "flag_escort" else "flag"
 			local fp = clonePiece(rig, f, CFrame.new(0, 0.5 + 25.2 * m.k, m.z), m.k * 0.9)
 			if fp then
@@ -374,6 +380,7 @@ local function dress(rig: Rig)
 					dur = 0.3,
 					femur = f,
 					tibia = t,
+		rig.missing[femurName] = true
 				}
 				leg.foot = home(rig, leg, rig.last)
 				local prev = old[#rig.legs + 1]
@@ -421,6 +428,7 @@ local function newRig(kind: string, model: Model?, attrs: { [string]: any }, pos
 		mine = false,
 		quiet = model == nil,
 		sailScale = 0.4,
+		missing = {},
 	}
 	return rig
 end
