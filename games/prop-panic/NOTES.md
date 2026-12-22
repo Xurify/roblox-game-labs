@@ -58,5 +58,5 @@ The Collector must box every prop before dawn. Rounds are capped at 4 minutes.
 
 ## Next
 - Moonlit Manor and Attic Nook reuse Willow House furniture. They need pieces of their own.
-- Trading with another player works on the server; the page has no list of players to pick from yet.
+- Trading between two real players has only been checked by reading and by `Sim/Trade` tests, not played.
 - Balance numbers come from simulations. Nobody but a driver and bots has played whole evenings.

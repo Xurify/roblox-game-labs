@@ -348,9 +348,13 @@ local function finishKey(a: Actor, k: KeyObj)
 		Payout.give(a.player, coins, xp, "Key wound")
 	end
 	Combat.fx("KeyWound", k.pos + Vector3.new(0, 3, 0), { cut = Config.Round.KeyClockCut })
-	Net.Notify:FireAllClients("feed", {
-		text = string.format("%s wound a key, %d seconds off", a.name, Config.Round.KeyClockCut),
-	})
+	for _, player in Players:GetPlayers() do
+		if player ~= a.player then
+			Net.Notify:FireClient(player, "feed", {
+				text = string.format("%s wound a key, %d seconds off", a.name, Config.Round.KeyClockCut),
+			})
+		end
+	end
 	activateNextKey()
 	Round.sync()
 	if Round.clock <= 0 then

@@ -37,9 +37,11 @@ Runs `stylua`, `selene`, strict `luau-lsp`, `rojo build` (`build/prop-panic.rbxl
 | Book (toys, tricks, shop, trade) | `B` | `Select` |
 | Tester Panel, Studio only | `F2` | |
 
-## Systems
-- **4 Prop Classes:** Decoy Dropper, Size Shifter, Smoke Dasher, Spring Bouncer
-- **2 Hunter Types:** The Collector (melee soft lock-on + shimmer rattle) and The Warden (ranged net + lantern, unlocks Day 4)
-- **Maps:** Willow House (Day 0), Moonlit Manor (Day 4), Attic Nook (Tiny Map modifier)
-- **Private-Server Modifiers:** Giant Props, 2 Hunters, Tiny Map
-- **Retention:** First-minute hub disguises, rookie shield/bracket (rounds 1–5), rare mutations with pity timer (`Golden Teapot` announced server-wide), 2-hour rotating Rummage Cart, 8-hour overnight crates, hourly Lights Out (2× coins/XP), weekly challenges + featured form, escalating hub trophy shelf, cosmetic-only Boutique stubs, and Rummage Bot + live player skin trading.
+## What is in it
+- **Tricks for toys:** Decoy Dropper, Size Shifter, Smoke Dasher, Spring Bouncer.
+- **Two Collectors:** the Collector with a mallet, and the Warden with a net and a lantern (from day 4).
+- **Three maps:** Willow House, Moonlit Manor (day 4) and Attic Nook (tiny).
+- **Reasons to come back:** the album of closest shaves, rare forms, crates that take 8 hours, a cart whose stock changes every 2 hours, lights out every hour (double pay), three weekly challenges, a trophy shelf.
+- **Gentle start:** the bot Collector forgets sooner and swings slower in your first five rounds.
+- **Skins** are for looks. They never show while you hide.
+- **Trading** with the Rummage Bot, or with another player who sends you an offer.
