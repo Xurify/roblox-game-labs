@@ -137,7 +137,10 @@ local function stepLock(live: boolean, holding: boolean, hot: boolean)
 			end
 		end
 	end
-	lockName.Text = tostring(model:GetAttribute("DisplayName") or ""):upper()
+	-- the rival you called out already wears their name under a crown
+	lockName.Text = if Fx.targetId == Athlete.rival
+		then ""
+		else tostring(model:GetAttribute("DisplayName") or ""):upper()
 	local hp = (model:GetAttribute("Hp") or 0) :: number
 	for i, pip in pips do
 		pip.BackgroundColor3 = if i <= hp then Theme.team(tostring(model:GetAttribute("Team") or "")) else Theme.inkSoft
@@ -343,6 +346,14 @@ function Reticle.step()
 	root.Visible = live == true
 	stepLock(live, holding, c ~= nil and c:GetAttribute("Heated") == true)
 	stepGrab(live, holding, c ~= nil and c:GetAttribute("KO") == true)
+	if grab.Visible and lock.Visible then
+		-- never two sets of brackets on one spot: the ball you can take wins
+		local gap = grab.AbsolutePosition + grab.AbsoluteSize / 2 - lock.AbsolutePosition - lock.AbsoluteSize / 2
+		local reach = (grab.AbsoluteSize + lock.AbsoluteSize) / 2
+		if math.abs(gap.X) < reach.X and math.abs(gap.Y) < reach.Y then
+			lock.Visible = false
+		end
+	end
 	if live then
 		local k = Controls.charge
 		local hot = c ~= nil and c:GetAttribute("Heated") == true
