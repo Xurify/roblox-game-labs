@@ -591,6 +591,9 @@ function VoyageHud.create(canvas: Frame, hooks: Hooks)
 		touchRoot.Visible = touch
 		if Screen.compact() then
 			strip.Position = UDim2.new(0.5, 0, 0, 10)
+			-- a thumb-sized tag beside the steering pad, not under it
+			autoTag.Size = UDim2.fromOffset(250, 92)
+			autoTag.Position = UDim2.new(0, 306, 1, -214)
 		end
 	end)
 end
