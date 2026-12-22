@@ -21,6 +21,7 @@ local Net = require(script.Parent.Net)
 local Progression = require(script.Parent.Progression)
 local Raids = require(script.Parent.Raids)
 local Session = require(script.Parent.Session)
+local Story = require(script.Parent.Story)
 local Tester = require(script.Parent.Tester)
 local World = require(script.Parent.World)
 
@@ -49,6 +50,8 @@ end
 Mechs.onHit = function(attacker: Mechs.Mech?, victim: Mechs.Mech, amount: number, _broke: boolean)
 	Raids.onHit(attacker, victim, amount)
 end
+
+Mechs.onShear = Matches.onShear
 
 Mechs.onDeath = function(victim: Mechs.Mech, killer: Mechs.Mech?)
 	local now = Clock.now()
@@ -116,6 +119,16 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		leaveCurrentActivity(player)
 		if not Matches.join(player, now) then
 			Session.toHub(st)
+		end
+	elseif action == "rematch" then
+		local rival = Story.rival(player)
+		leaveCurrentActivity(player)
+		if not Matches.join(player, now, rival) then
+			Session.toHub(st)
+		end
+	elseif action == "refit" then
+		if st.mode == "results" then
+			Story.refit(player, now)
 		end
 	elseif action == "raid" then
 		leaveCurrentActivity(player)
@@ -251,6 +264,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	Data.release(player)
 	Session.remove(player)
 	Net.forget(player)
+	Story.forget(player)
 end)
 
 game:BindToClose(function()

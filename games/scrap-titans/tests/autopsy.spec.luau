@@ -146,6 +146,32 @@ return function(t)
 		t.eq(Autopsy.fit(bp, "blaster", "volcanic", "armL", rules(ctx(1, 90, 0))), nil)
 	end)
 
+	t.test("the suggestion after a real beating is legal for every build", function()
+		local seen = {}
+		for _, id in { "Scrapper", "Longshot", "Bruiser" } do
+			local bp = BotBuilds.starter(id, cpuOf)
+			for _, spot in { { -2, 2, 0 }, { 2, 2, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 2, 0 }, { 0, 1, 0 } } do
+				for _, cap in { Blueprint.cpu(bp, getDef), 90, 130 } do
+					local c = ctx(2, cap)
+					local wounds = shoot(bp, spot[1], spot[2], spot[3], 30)
+					local r = Autopsy.report(bp.blocks, wounds, kindOf)
+					local fix = Autopsy.suggest(bp, r, wounds, rules(c))
+					if fix then
+						seen[fix.kind] = true
+						local out = Blueprint.refit(bp, c, fix.op)
+						t.ok(out and Blueprint.validate(out, c).ok, "legal")
+						t.ok(Blueprint.cpu(out, getDef) <= cap, "budget")
+						t.ok(fix.after > fix.before, "helps")
+					end
+					if cap == 130 and spot[1] ~= 0 then
+						t.ok(fix, `{id} {spot[1]},{spot[2]} gets a suggestion`)
+					end
+				end
+			end
+		end
+		t.ok(seen.brace and seen.cover, "both kinds come up")
+	end)
+
 	t.test("a salvaged part goes on the limb that got hurt", function()
 		local bp = BotBuilds.starter("Scrapper", cpuOf)
 		local c = ctx(1, 90, 1)
@@ -184,7 +210,7 @@ return function(t)
 
 	t.test("a rival keeps a running score and a few are remembered", function()
 		local list = {}
-		local r = { pilot = "Ada", name = "Longshot", code = "x", dmg = 0.5, you = 0, them = 0 }
+		local r = { pilot = "Ada", name = "Longshot", code = "x", diff = {}, you = 0, them = 0 }
 		local now
 		list, now = Autopsy.score(list, r, 0, 2, 3)
 		t.eq(now.them, 2)
@@ -193,7 +219,7 @@ return function(t)
 		t.eq(now.them, 2)
 		t.eq(#list, 1)
 		for _, n in { "B", "C", "D" } do
-			list = Autopsy.score(list, { pilot = n, name = n, code = "x", dmg = 1, you = 0, them = 0 }, 0, 1, 3)
+			list = Autopsy.score(list, { pilot = n, name = n, code = "x", diff = {}, you = 0, them = 0 }, 0, 1, 3)
 		end
 		t.eq(#list, 3)
 		t.eq(list[1].pilot, "D")

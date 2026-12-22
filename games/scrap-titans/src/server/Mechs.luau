@@ -57,6 +57,10 @@ export type Mech = {
 	humanHit: Mech?,
 	humanHitAt: number,
 	meltAt: number?,
+	hits: { [number]: number }, -- damage each cell really took
+	lostAt: { [number]: number }, -- the order cells came off in
+	losses: number,
+	lastKey: number?,
 	rayParams: RaycastParams,
 	tag: any,
 	initialPropulsion: number,
@@ -88,6 +92,7 @@ Mechs.canDamage = function(_a: Mech?, _b: Mech): boolean
 	return true
 end
 Mechs.onDeath = function(_victim: Mech, _killer: Mech?) end
+Mechs.onShear = function(_attacker: Mech, _victim: Mech, _size: number) end
 Mechs.onHit = function(_attacker: Mech?, _victim: Mech, _amount: number, _broke: boolean) end
 
 -- Collision groups: debris only collides with the world.
@@ -358,6 +363,10 @@ function Mechs.spawn(spec: SpawnSpec): Mech?
 		spawnedAt = spec.now,
 		lastAttacker = nil,
 		humanHit = nil,
+		hits = {},
+		lostAt = {},
+		losses = 0,
+		lastKey = nil,
 		humanHitAt = -100,
 		meltAt = nil,
 		rayParams = rp,
@@ -524,6 +533,7 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 			local a = m.lastAttacker
 			if a and a.owner and n >= 3 and m.alive then
 				FxBus.to(a.owner, { "shear", center, n, m.id })
+				Mechs.onShear(a, m, n)
 			end
 		else
 			cm:Destroy()
@@ -611,7 +621,16 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 			m.humanHitAt = os.clock()
 		end
 	end
+	m.hits[key] = (m.hits[key] or 0) + math.clamp(amount, 0, math.max(0, node.hp))
+	m.lastKey = key
 	local broke, detached = MechGraph.damage(m.graph, key, amount)
+	if broke then
+		m.losses += 1
+		m.lostAt[key] = m.losses
+		for _, k in detached do
+			m.lostAt[k] = m.losses
+		end
+	end
 	Mechs.onHit(attacker, m, amount, broke)
 	local p = m.parts[key]
 	if broke then

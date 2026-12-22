@@ -48,6 +48,9 @@ export type Profile = {
 	owned: { [string]: boolean },
 	mastery: number,
 	rolls: number,
+	best: { wrecks: number, limb: number },
+	rivals: { any }, -- Autopsy.Rival, newest first
+	lastCut: { zone: string, share: number, fixed: boolean }, -- where the last autopsy pointed
 }
 
 local Profile = {}
@@ -84,6 +87,9 @@ function Profile.new(now: number, startCoins: number, startScrap: number): Profi
 		owned = {},
 		mastery = 0,
 		rolls = 0,
+		best = { wrecks = 0, limb = 0 },
+		rivals = {},
+		lastCut = { zone = "", share = 0, fixed = false },
 	}
 end
 

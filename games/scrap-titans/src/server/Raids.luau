@@ -19,6 +19,7 @@ local Mechs = require(script.Parent.Mechs)
 local Net = require(script.Parent.Net)
 local Progression = require(script.Parent.Progression)
 local Session = require(script.Parent.Session)
+local Story = require(script.Parent.Story)
 local World = require(script.Parent.World)
 
 type BotAlly = {
@@ -32,6 +33,7 @@ type HumanRaider = {
 	player: Player,
 	damage: number,
 	respawnAt: number,
+	book: Story.Book,
 }
 
 export type Raid = {
@@ -129,7 +131,7 @@ function Raids.join(player: Player, now: number?): boolean
 		if popped and popped.mech and popped.mech.alive then
 			Mechs.remove(popped.mech)
 		end
-		raid.humans[player] = { player = player, damage = 0, respawnAt = 0 }
+		raid.humans[player] = { player = player, damage = 0, respawnAt = 0, book = Story.new() }
 		st.raidId = raid.id
 		st.matchId = nil
 		st.mode = "raid"
@@ -179,7 +181,7 @@ function Raids.join(player: Player, now: number?): boolean
 		nextHud = 0,
 		finished = false,
 	}
-	newRaid.humans[player] = { player = player, damage = 0, respawnAt = 0 }
+	newRaid.humans[player] = { player = player, damage = 0, respawnAt = 0, book = Story.new() }
 
 	local budget = math.clamp(Progression.cpuCap(prof), 130, 260)
 	for i = 2, Config.Raid.Size do
@@ -259,6 +261,7 @@ function Raids.onDeath(victim: Mechs.Mech, now: number)
 			local h = raid.humans[victim.owner]
 			if h then
 				h.respawnAt = now + 4
+				Story.life(h.book, victim)
 				Net.notify(victim.owner, "warn", "Knocked out by Colossus! Redeploying in 4s...")
 			end
 		elseif tag.ally then
@@ -282,6 +285,7 @@ function Raids.finish(raid: Raid, won: boolean, now: number)
 		if player.Parent == Players then
 			local st = Session.get(player)
 			if st then
+				Story.life(h.book, st.mech)
 				Session.despawn(st)
 				st.raidId = nil
 				st.mode = "results"
@@ -289,6 +293,7 @@ function Raids.finish(raid: Raid, won: boolean, now: number)
 				local res = Progression.awardRaid(player, won, share, coopHumans, now)
 				Session.sendMode(st)
 				if res then
+					Story.finish(player, h.book, res, st.useRental, 1, now)
 					Net.sync(player, "results", res)
 				end
 			end

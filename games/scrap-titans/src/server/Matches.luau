@@ -16,6 +16,7 @@ local Mechs = require(script.Parent.Mechs)
 local Net = require(script.Parent.Net)
 local Progression = require(script.Parent.Progression)
 local Session = require(script.Parent.Session)
+local Story = require(script.Parent.Story)
 local World = require(script.Parent.World)
 
 type BotSlot = {
@@ -34,6 +35,7 @@ type HumanSlot = {
 	deaths: number,
 	usedRental: boolean,
 	respawnAt: number,
+	book: Story.Book,
 }
 
 export type Match = {
@@ -52,6 +54,7 @@ export type Match = {
 	bots: { BotSlot },
 	nextHud: number,
 	finished: boolean,
+	rival: string?,
 }
 
 local Matches = {}
@@ -139,7 +142,8 @@ local function getBlueprintCpu(player: Player): number
 	return cpu
 end
 
-function Matches.join(player: Player, now: number?): boolean
+-- With a rival, the fight is a fresh one: same pilot, same machine, same skill, waiting across the road.
+function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 	local t = now or Clock.now()
 	local st = Session.get(player)
 	local prof = Data.get(player)
@@ -171,6 +175,10 @@ function Matches.join(player: Player, now: number?): boolean
 	local joined: Match? = nil
 	if not firstMatch then
 		for _, m in active do
+			-- A squadmate's rematch is open to the same rivalry only.
+			if rival and m.rival ~= rival.pilot then
+				continue
+			end
 			if not m.finished and m.tier == tier and (t - m.startedAt) <= Config.Match.JoinWindowSeconds then
 				if countHumans(m) < Config.Match.TeamSize * 2 then
 					joined = m
@@ -202,6 +210,7 @@ function Matches.join(player: Player, now: number?): boolean
 			deaths = 0,
 			usedRental = usedRental,
 			respawnAt = 0,
+			book = Story.new(),
 		}
 		st.matchId = m.id
 		st.raidId = nil
@@ -243,6 +252,7 @@ function Matches.join(player: Player, now: number?): boolean
 		bots = {},
 		nextHud = 0,
 		finished = false,
+		rival = if rival then rival.pilot else nil,
 	}
 
 	match.humans[player] = {
@@ -252,6 +262,7 @@ function Matches.join(player: Player, now: number?): boolean
 		deaths = 0,
 		usedRental = usedRental,
 		respawnAt = 0,
+		book = Story.new(),
 	}
 
 	local botCpu = Matchmaking.botBudget(Config.Tiers, tier, rookie)
@@ -281,6 +292,16 @@ function Matches.join(player: Player, now: number?): boolean
 	addBotsForTeam(teamA, 1)
 	addBotsForTeam(teamB, 2)
 
+	local rivalSlot: BotSlot? = nil
+	if rival then
+		for _, slot in match.bots do
+			if slot.team == 2 and rivalSlot == nil then
+				rivalSlot = slot
+				slot.pilot, slot.bp, slot.diff = rival.pilot, rival.bp, rival.diff
+			end
+		end
+	end
+
 	active[id] = match
 	st.matchId = id
 	st.raidId = nil
@@ -291,13 +312,18 @@ function Matches.join(player: Player, now: number?): boolean
 	end
 	-- A first fight opens on one machine standing in the road, then the rest drive in one by one.
 	local foes = 0
+	local function face(slot: BotSlot)
+		local from = if mech then mech.root.Position else arena.center
+		local pos = arena.center + Vector3.new((from.X - arena.center.X) * 0.4, 4, 26)
+		spawnBotInMatch(match, slot, t, CFrame.lookAt(pos, Vector3.new(from.X, 4, from.Z)))
+	end
 	for _, slot in match.bots do
-		if firstMatch and slot.team == 2 then
+		if slot == rivalSlot then
+			face(slot)
+		elseif firstMatch and slot.team == 2 then
 			foes += 1
 			if foes == 1 then
-				local from = if mech then mech.root.Position else arena.center
-				local pos = arena.center + Vector3.new((from.X - arena.center.X) * 0.4, 4, 26)
-				spawnBotInMatch(match, slot, t, CFrame.lookAt(pos, Vector3.new(from.X, 4, from.Z)))
+				face(slot)
 			else
 				slot.respawnAt = t + foes * 10 - 9
 			end
@@ -307,7 +333,9 @@ function Matches.join(player: Player, now: number?): boolean
 	end
 	Session.sendMode(st, { tier = tier, team = 1 })
 	-- The cockpit coaches a first fight by itself.
-	if not firstMatch then
+	if rival then
+		Net.notify(player, "big", `REMATCH: {rival.pilot} is waiting across the road`)
+	elseif not firstMatch then
 		Net.notify(player, "info", `Tier {tier} 4v4 Battle — First to {killTarget} kills!`)
 	end
 	return true
@@ -341,6 +369,12 @@ function Matches.onDeath(victim: Mechs.Mech, killedBy: Mechs.Mech?, now: number)
 		return
 	end
 
+	local function foeOf(m: Mechs.Mech?): Story.Foe?
+		local mt = if m then m.tag else nil
+		local slot = if type(mt) == "table" then mt.botSlot :: BotSlot? else nil
+		return if slot then { pilot = slot.pilot, bp = slot.bp, diff = slot.diff } else nil
+	end
+
 	local scoringTeam = if victim.team == 1 then 2 else 1
 	match.scores[scoringTeam] = (match.scores[scoringTeam] or 0) + 1
 
@@ -348,6 +382,7 @@ function Matches.onDeath(victim: Mechs.Mech, killedBy: Mechs.Mech?, now: number)
 		local kh = match.humans[killer.owner]
 		if kh and killer.team ~= victim.team then
 			kh.kills += 1
+			Story.wrecked(kh.book, victim, foeOf(victim))
 			Net.notify(killer.owner, "good", `DESTROYED {victim.pilot}! (+1 Kill)`)
 		end
 	end
@@ -356,6 +391,8 @@ function Matches.onDeath(victim: Mechs.Mech, killedBy: Mechs.Mech?, now: number)
 		local vh = match.humans[victim.owner]
 		if vh then
 			vh.deaths += 1
+			Story.life(vh.book, victim)
+			Story.wreckedBy(vh.book, foeOf(killedBy or victim.lastAttacker))
 			vh.respawnAt = now + Config.Match.RespawnSeconds
 			Net.notify(victim.owner, "warn", `Mech destroyed! Respawning in {Config.Match.RespawnSeconds}s...`)
 		end
@@ -366,12 +403,22 @@ function Matches.onDeath(victim: Mechs.Mech, killedBy: Mechs.Mech?, now: number)
 	end
 end
 
+function Matches.onShear(attacker: Mechs.Mech, victim: Mechs.Mech, size: number)
+	local st = if attacker.owner then Session.get(attacker.owner) else nil
+	local match = if st and st.matchId then active[st.matchId] else nil
+	local h = if match and attacker.owner then match.humans[attacker.owner] else nil
+	if h and victim.team ~= h.team then
+		h.book.limb = math.max(h.book.limb, size)
+	end
+end
+
 local function finishMatch(match: Match, now: number)
 	if match.finished then
 		return
 	end
 	match.finished = true
-	local winTeam = if match.scores[1] >= match.scores[2] then 1 else 2
+	local draw = match.scores[1] == match.scores[2]
+	local winTeam = if draw then 0 elseif match.scores[1] > match.scores[2] then 1 else 2
 	local elapsed = math.max(15, now - match.startedAt)
 	local durationScale = math.clamp(elapsed / math.max(1, match.duration), 0.35, 1)
 
@@ -379,11 +426,14 @@ local function finishMatch(match: Match, now: number)
 		if player.Parent == Players then
 			local st = Session.get(player)
 			if st then
+				Story.life(h.book, st.mech)
 				Session.despawn(st)
 				st.matchId = nil
 				st.mode = "results"
 				local won = h.team == winTeam
 				local coopHumans = math.max(0, countHumans(match, h.team) - 1)
+				local prof = Data.get(player)
+				local before = if prof then prof.matches else 0
 				local res = Progression.awardMatch(player, won, h.kills, coopHumans, durationScale, h.usedRental, now)
 				Session.sendMode(st)
 				if res then
@@ -391,6 +441,8 @@ local function finishMatch(match: Match, now: number)
 					res.scoreRed = match.scores[2]
 					res.myTeam = h.team
 					res.tier = match.tier
+					res.draw = draw
+					Story.finish(player, h.book, res, h.usedRental, before, now)
 					Net.sync(player, "results", res)
 				end
 			end

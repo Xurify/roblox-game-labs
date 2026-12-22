@@ -10,7 +10,7 @@ export type Report = { total: number, parts: { Part }, worst: string?, first: st
 export type Def = { kind: string, cpu: number, hp: number, rank: number, name: string? }
 export type Op = { x: number, y: number, z: number, id: string, mut: string?, swap: boolean }
 export type Refit = {
-	kind: string, -- "brace" | "fit"
+	kind: string, -- "brace" | "cover" | "fit"
 	zone: string,
 	op: Op,
 	before: number, -- joint strength in hit points
@@ -24,7 +24,7 @@ export type Rules = {
 }
 export type Best = { wrecks: number, limb: number }
 export type Mark = { kind: string, value: number, best: number, record: boolean, first: boolean, next: number }
-export type Rival = { pilot: string, name: string, code: string, dmg: number, you: number, them: number }
+export type Rival = { pilot: string, name: string, code: string, diff: any, you: number, them: number }
 
 local Autopsy = {}
 
@@ -373,7 +373,8 @@ function Autopsy.brace(bp: Blueprint, zone: string, rules: Rules): Refit?
 						local cost = def.cpu + s.y * 0.01 + math.abs(s.z) * 0.1 + (if s.swap then 0.05 else 0)
 						if gain > bestGain or (gain == bestGain and gain > 0 and cost < bestCost) then
 							bestGain, bestCost = gain, cost
-							best = { kind = "brace", zone = zone, op = op, before = before, after = power }
+							best =
+								{ kind = "brace", zone = zone :: string, op = op, before = before, after = power } :: Refit
 						end
 					end
 				end
@@ -381,6 +382,68 @@ function Autopsy.brace(bp: Blueprint, zone: string, rules: Rules): Refit?
 		end
 	end
 	return best
+end
+
+-- A plate over the block that soaked up the most: in front if that cell is free, else beside it.
+function Autopsy.cover(bp: Blueprint, zone: string, wounds: { Wound }, rules: Rules): Refit?
+	local at: { [string]: Block } = {}
+	for _, b in bp.blocks do
+		at[cell(b.x, b.y, b.z)] = b
+	end
+	local worst: Wound? = nil
+	for _, w in wounds do
+		local b = at[cell(w.x, w.y, w.z)]
+		local d = if b then rules.getDef(b.id) else nil
+		if b and d and d.kind ~= "weapon" and Autopsy.zone(b, d.kind) == zone then
+			if worst == nil or w.dmg > worst.dmg then
+				worst = w
+			end
+		end
+	end
+	if worst == nil or worst.dmg <= 0 then
+		return nil
+	end
+	local hurt: Wound = worst
+	local own = rules.getDef(at[cell(hurt.x, hurt.y, hurt.z)].id)
+	local hp = if own then own.hp else 0
+	local out = if hurt.x < 0 then -1 else 1
+	for _, d in { { 0, 0, -1 }, { out, 0, 0 }, { -out, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } } do
+		local x, y, z = hurt.x + d[1], hurt.y + d[2], hurt.z + d[3]
+		if at[cell(x, y, z)] == nil then
+			for _, id in ARMOUR do
+				local def = rules.getDef(id)
+				if def and def.kind == "armor" and rules.isUnlocked(id) then
+					local op: Op = { x = x, y = y, z = z, id = id, swap = false }
+					if rules.apply(bp, op) then
+						return { kind = "cover", zone = zone, op = op, before = hp, after = hp + def.hp }
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- The one repair worth offering: a stronger joint for the limb that was shot off, a plate for one that
+-- soaked up fire, worst first. Nil when nothing legal helps.
+function Autopsy.suggest(bp: Blueprint, r: Report, wounds: { Wound }, rules: Rules): Refit?
+	local order = table.clone(r.parts)
+	table.sort(order, function(a: Part, b: Part): boolean
+		if a.first ~= b.first and a.lost and b.lost then
+			return a.first
+		end
+		return a.dmg > b.dmg
+	end)
+	for _, p in order do
+		if p.dmg > 0 and p.share >= 10 then
+			local fix = if p.lost then Autopsy.brace(bp, p.zone, rules) else nil
+			fix = fix or Autopsy.cover(bp, p.zone, wounds, rules) or Autopsy.brace(bp, p.zone, rules)
+			if fix then
+				return fix
+			end
+		end
+	end
+	return nil
 end
 
 -- Fits a salvaged part over its plain twin, on the side that just got hurt when there is one.
@@ -422,7 +485,7 @@ end
 function Autopsy.score(list: { Rival }, r: Rival, you: number, them: number, keep: number): ({ Rival }, Rival)
 	local out: { Rival } = {}
 	local now: Rival =
-		{ pilot = r.pilot, name = r.name, code = r.code, dmg = r.dmg, you = r.you + you, them = r.them + them }
+		{ pilot = r.pilot, name = r.name, code = r.code, diff = r.diff, you = r.you + you, them = r.them + them }
 	for _, old in list do
 		if old.pilot == r.pilot then
 			now.you = old.you + you
