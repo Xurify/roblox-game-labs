@@ -501,7 +501,7 @@ function jobs.portal()
 	end)
 	return b:build({ material = PLASTIC, smooth = 0, name = "Portal" })
 end
-function jobs.range()
+function jobs.peaks()
 	local b = Mesh.new()
 	sheet(
 		b,
@@ -516,11 +516,11 @@ function jobs.range()
 		end,
 		function(pos: Vector3): Color3
 			local n = math.noise(pos.X / 40, pos.Y / 26, pos.Z / 40)
-			return Color3.fromRGB(44, 66, 122)
-				:Lerp(Color3.fromRGB(150, 182, 232), math.clamp((pos.Y - 50) / 110 + n * 0.8, 0, 0.9))
+			return Color3.fromRGB(92, 118, 176)
+				:Lerp(Color3.fromRGB(226, 238, 255), math.clamp((pos.Y - 50) / 110 + n * 0.8, 0, 0.9))
 		end :: any
 	)
-	return b:build({ material = PLASTIC, smooth = 0, name = "Range" })
+	return b:build({ material = PLASTIC, smooth = 24, name = "Range" })
 end
 
 -- Station ------------------------------------------------------------------------------------

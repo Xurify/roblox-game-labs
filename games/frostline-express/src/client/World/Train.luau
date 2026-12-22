@@ -1,0 +1,591 @@
+--!strict
+-- Train: hangs the sculpted carriages and the locomotive on the shared layout, then keeps them alive.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Kit = script.Parent.Parent.Kit
+local Mesh = require(Kit.Mesh)
+local Paint = require(Kit.Paint)
+local P = require(script.Parent.Parent.Art.Palette)
+local Layout = require(ReplicatedStorage.Shared.Layout)
+
+local V = Vector3.new
+local CF = CFrame.new
+local ANG = CFrame.Angles
+local rad = math.rad
+local F = Layout.FloorY
+local W = Layout.HalfWidth
+
+export type Lamp = {
+	arm: Model,
+	base: CFrame,
+	light: PointLight,
+	glass: BasePart,
+	phase: number,
+	car: number,
+	level: number,
+}
+
+local Train = {
+	lamps = {} :: { Lamp },
+	doors = {} :: { { part: BasePart, base: CFrame, glass: BasePart } },
+	frost = {} :: { Decal },
+	wheels = {} :: { { part: BasePart, base: CFrame, r: number } },
+	rods = {} :: { { part: BasePart, base: CFrame } },
+	needles = {} :: { { part: BasePart, base: CFrame, kind: string, shown: number } },
+	steam = {} :: { ParticleEmitter },
+	leak = {} :: { ParticleEmitter },
+	smoke = nil :: ParticleEmitter?,
+	fire = nil :: PointLight?,
+	flames = nil :: ParticleEmitter?,
+	coal = nil :: BasePart?,
+	brake = nil :: BasePart?,
+	brakeBase = CFrame.identity,
+	head = nil :: SpotLight?,
+	roll = 0,
+	lightsOut = 0, -- 0 lit, 1 dark: tunnels and frights set this
+	folder = nil :: Folder?,
+}
+
+local root: Folder = Instance.new("Folder")
+root.Name = "FrostlineArt"
+Train.folder = root
+local T: { [string]: MeshPart } = {}
+
+function Train.place(name: string, cf: CFrame, scale: number?, parent: Instance?): BasePart?
+	local t = T[name]
+	if not t then
+		return nil
+	end
+	local part = Mesh.place(t, cf, parent or root, scale or 1)
+	part.CastShadow = false
+	return part
+end
+local place = Train.place
+
+local function plain(size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, alpha: number?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.Transparency = alpha or 0
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = root
+	return p
+end
+Train.plain = plain
+
+function Train.emitter(at: Vector3, size: Vector3, props: { [string]: any }): ParticleEmitter
+	local p = plain(size, CF(at), Color3.new(), Enum.Material.SmoothPlastic, 1)
+	local e = Instance.new("ParticleEmitter")
+	for k, v in props do
+		(e :: any)[k] = v
+	end
+	e.Parent = p
+	return e
+end
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local FIRE = "rbxasset://textures/particles/fire_main.dds"
+
+local frostImage: Content? = nil
+local function paintFrost()
+	frostImage = Paint.image(128, 128, function(x: number, y: number): (number, number, number, number)
+		local u, v = x / 127 * 2 - 1, y / 127 * 2 - 1
+		local edge = math.max(math.abs(u), math.abs(v))
+		local n = math.noise(x / 22, y / 22, 3) * 0.5 + math.noise(x / 7, y / 7, 8) * 0.2
+		local a = math.clamp((edge - 0.42 + n * 0.5) * 1.5, 0, 1)
+		local shine = 0.86 + 0.14 * math.clamp(n + 0.5, 0, 1)
+		return shine * 0.86, shine * 0.94, shine, a * 0.95
+	end)
+end
+
+local function window(cf: CFrame)
+	local pane = plain(V(4.3, 4.5, 0.08), cf * CF(0, 5.55, 0.2), P.Cobalt, Enum.Material.Glass, 0.82)
+	pane.Reflectance = 0.04
+	if frostImage then
+		for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local d = Instance.new("Decal")
+			d.ColorMapContent = frostImage
+			d.Face = side
+			d.Transparency = 0.45
+			d.Parent = pane
+			table.insert(Train.frost, d)
+		end
+	end
+end
+
+local function lamp(car: number, x: number, z: number, height: number, bright: number)
+	local arm = Instance.new("Model")
+	arm.Name = "Lamp"
+	arm.Parent = root
+	local base = CF(x, height, z)
+	place("lampBrass", base, 1, arm)
+	local glass = place("lampGlass", base, 1, arm)
+		or plain(V(1, 1, 1), base * CF(0, -2.2, 0), P.Amber, Enum.Material.Neon)
+	glass.Material = Enum.Material.Neon
+	glass.Color = Color3.fromRGB(190, 160, 150)
+	local holder = plain(V(0.2, 0.2, 0.2), base * CF(0, -2.9, 0), P.Amber, Enum.Material.SmoothPlastic, 1)
+	holder.Parent = arm
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 220, 184)
+	light.Range = 22
+	light.Brightness = bright
+	light.Shadows = false
+	light.Parent = holder
+	table.insert(Train.lamps, {
+		arm = arm,
+		base = base,
+		light = light,
+		glass = glass,
+		phase = #Train.lamps * 0.6,
+		car = car,
+		level = bright,
+	})
+end
+
+local function shine(name: string, cf: CFrame)
+	local p = place(name, cf)
+	if p then
+		p.Material = Enum.Material.Neon
+		p.Color = Color3.fromRGB(180, 150, 140)
+		local light = Instance.new("PointLight")
+		light.Color = P.Amber
+		light.Range = 9
+		light.Brightness = 0.45
+		light.Parent = p
+	end
+end
+
+local function facingIn(x: number): CFrame -- on the -Z wall, looking into the car
+	return CF(x, F, -W) * ANG(0, math.pi, 0)
+end
+
+local function carriage(i: number)
+	local cx = Layout.carX(i)
+	for b = 0, 3 do
+		local x = cx - 9 + b * 6
+		local isDoor = b == 3
+		local right = CF(x, F, W)
+		local left = facingIn(x)
+		if isDoor then
+			place("doorBay", right)
+			local base = right * CF(0, 0, 0.32)
+			local d = place("door", base)
+			local g = plain(V(2.5, 3.7, 0.1), base * CF(0, 5.2, 0), P.Amber, Enum.Material.Glass, 0.5)
+			if d then
+				table.insert(Train.doors, { part = d, base = d.CFrame, glass = g })
+			end
+			place("steps", CF(x, 0, W + 0.4))
+		else
+			place("bayWood", right)
+			place("bayBrass", right)
+			place("bayOut", right)
+			window(right)
+		end
+		place("bayWood", left)
+		place("bayBrass", left)
+		place("bayOut", left)
+		window(left)
+		place(if i == 1 then "ironFloor" else "floor", CF(x, F, 0))
+		if i == 5 then
+			place("glassRib", CF(x - 3, F, 0))
+			local glass = place("glassVault", CF(x, F, 0))
+			if glass then
+				glass.Material = Enum.Material.Glass
+				glass.Transparency = 0.72
+			end
+		else
+			place("vault", CF(x, F, 0))
+			place("vaultRib", CF(x - 3, F, 0))
+			place("roof", CF(x, F, 0))
+		end
+		if i >= 3 then
+			for _, s in { -1, 1 } do
+				place("curtain", left * CF(s * 1.75, 0, 0) * CFrame.Angles(0, 0, 0))
+				if not isDoor then
+					place("curtain", right * CF(s * 1.75, 0, 0))
+				end
+			end
+		end
+		if (i == 2 or i == 4) and not isDoor then
+			place("rack", right * CF(0, 8, 0))
+			place(if (b + i) % 2 == 0 then "caseA" else "caseB", right * CF(-1, 8.05, -1.25))
+			place(
+				if (b + i) % 2 == 0 then "caseB" else "sack",
+				right * CF(1.3, 8.05, -1.2),
+				if (b + i) % 2 == 0 then 1 else 0.62
+			)
+		end
+	end
+	if i > 1 then
+		place("endWall", CF(cx - 12, F, 0))
+	end
+	place("endWall", CF(cx + 12, F, 0))
+	if i < 5 then
+		place("bellows", CF(cx + 14, F, 0))
+		plain(V(4.4, 0.3, 5.6), CF(cx + 14, F - 0.15, 0), P.IronLight, Enum.Material.DiamondPlate)
+	end
+	place("bogie", CF(cx, 0, 0))
+	for _, x in { -9.4, -5.6, 5.6, 9.4 } do
+		for _, s in { -1, 1 } do
+			local w = place("wheel", CF(cx + x, 1.95, s * 4.9))
+			if w then
+				table.insert(Train.wheels, { part = w, base = w.CFrame, r = 1.65 })
+			end
+		end
+	end
+	local top = F + 12.45
+	lamp(i, cx - 6, 0, top, 0.62)
+	lamp(i, cx + 6, 0, top, 0.62)
+end
+
+local function interiors()
+	local x1, x2, x3, x4, x5 = Layout.carX(1), Layout.carX(2), Layout.carX(3), Layout.carX(4), Layout.carX(5)
+	-- 1: the cab
+	place("backhead", CF(Layout.CabFrontX, F, 0))
+	place("pipes", CF(Layout.CabFrontX, F, 0))
+	for k, kind in { "firebox", "warmth", "speed" } do
+		local at = CF(Layout.CabFrontX + 0.9, F + 8.9 + (if k == 2 then 1.4 else 0), (k - 2) * 2.7)
+		place("gauge", at)
+		local n = place("needle", at * CF(0.3, 0, 0))
+		if n then
+			table.insert(Train.needles, { part = n, base = n.CFrame, kind = kind, shown = 0 })
+		end
+	end
+	local glow = plain(V(0.3, 3.1, 3.5), CF(Layout.CabFrontX + 0.55, F + 3.4, 0), P.Flame, Enum.Material.Neon)
+	glow.Name = "FireGlow"
+	local fire = Instance.new("PointLight")
+	fire.Color = P.Flame
+	fire.Range = 26
+	fire.Brightness = 1.4
+	fire.Shadows = true
+	fire.Parent =
+		plain(V(0.2, 0.2, 0.2), CF(Layout.CabFrontX + 2.6, F + 3.6, 0), P.Flame, Enum.Material.SmoothPlastic, 1)
+	Train.fire = fire
+	Train.flames = Train.emitter(V(Layout.CabFrontX + 0.9, F + 2.4, 0), V(0.2, 0.4, 2.8), {
+		Texture = FIRE,
+		Rate = 26,
+		Lifetime = NumberRange.new(0.35, 0.7),
+		Speed = NumberRange.new(2, 4),
+		SpreadAngle = Vector2.new(16, 16),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 0.2) }),
+		Color = ColorSequence.new(P.BrassLight, P.Flame),
+		LightEmission = 0.9,
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-90, 90),
+	})
+	place("valves", CF(Layout.Jobs.Repair.at.X, Layout.Jobs.Repair.at.Y, -W + 0.5))
+	Train.leak = {
+		Train.emitter(V(Layout.Jobs.Repair.at.X, F + 5, -W + 1.4), V(3, 0.4, 0.4), {
+			Texture = SMOKE,
+			Rate = 40,
+			Enabled = false,
+			Lifetime = NumberRange.new(0.6, 1.1),
+			Speed = NumberRange.new(7, 12),
+			EmissionDirection = Enum.NormalId.Back,
+			SpreadAngle = Vector2.new(24, 24),
+			Size = NumberSequence.new(0.5, 4),
+			Transparency = NumberSequence.new(0.35, 1),
+			Color = ColorSequence.new(P.Snow),
+			LightInfluence = 1,
+		}),
+	}
+	place("shovel", CF(Layout.CabFrontX + 1.7, F + 1.2, 5.4) * ANG(0, rad(90), rad(14)))
+	place("coal", CF(x1 + 6.5, F, W - 2.4), 0.55)
+
+	-- 2: mail
+	local coal = place("coal", CF(x2 - 6.6, F + 0.4, -W + 2.9), 1.15)
+	Train.coal = coal
+	place("bunker", CF(x2 - 6.4, F, -W + 6))
+	place("mailRack", facingIn(x2 + 6.4) * CF(0, 0, -1.6))
+	place("trunk", CF(x2 - 6, F, W - 1.8))
+	place("caseA", CF(x2 - 6.3, F + 2.5, W - 1.7) * ANG(0, rad(8), 0))
+	place("sack", CF(x2 - 1.6, F, W - 1.6), 1.15)
+	place("sack", CF(x2 + 0.6, F, W - 1.4) * ANG(0, 2, 0), 0.95)
+	place("sack", CF(x2 - 0.6, F, W - 2.9) * ANG(0, 4, rad(12)), 0.8)
+
+	-- 3: dining
+	place("range", facingIn(x3 - 7) * CF(0, 0, -1.7))
+	place("pot", CF(x3 - 8.2, F + 3.95, -W + 1.8))
+	place("bar", CF(x3 + 7.2, F, -W + 2.6))
+	place("bottles", CF(x3 + 7.2, F, -W + 2.6))
+	for _, dx in { -7.6, -0.6 } do
+		place("table_", CF(x3 + dx, F, W - 2.9))
+		place("setting", CF(x3 + dx, F, W - 2.9))
+		shine("tableLamp", CF(x3 + dx, F + 3.15, W - 2.3))
+		place("chair", CF(x3 + dx - 2.4, F, W - 2.9) * ANG(0, rad(-90), 0))
+		place("chair", CF(x3 + dx + 2.4, F, W - 2.9) * ANG(0, rad(90), 0))
+	end
+	Train.emitter(V(x3 - 8.2, F + 5.2, -W + 1.8), V(1, 0.1, 1), {
+		Texture = SMOKE,
+		Rate = 5,
+		Lifetime = NumberRange.new(1.4, 2.2),
+		Speed = NumberRange.new(1.2, 2),
+		Size = NumberSequence.new(0.6, 2.2),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.2, 0.7),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Color = ColorSequence.new(P.Cream),
+	})
+
+	-- 4: sleeper
+	for _, dx in { -8, -1.4 } do
+		for _, part in { "berth", "bedding" } do
+			place(part, facingIn(x4 + dx) * CF(0, 0, -1.9))
+		end
+		place("drape", facingIn(x4 + dx) * CF(-1.95, 0, -1.9))
+	end
+	place("stove", CF(x4 + 9, F, -W + 2.2))
+	local stoveLight = Instance.new("PointLight")
+	stoveLight.Color = P.Flame
+	stoveLight.Range = 11
+	stoveLight.Brightness = 0.7
+	stoveLight.Parent =
+		plain(V(0.9, 0.8, 0.2), CF(x4 + 7.95, F + 2.3, -W + 3) * ANG(0, rad(50), 0), P.Flame, Enum.Material.Neon)
+	place("armchair", CF(x4 - 8, F, W - 2) * ANG(0, rad(20), 0))
+	place("trunk", CF(x4 - 2.4, F, W - 1.7), 0.85)
+
+	-- 5: observation
+	place("armchair", facingIn(x5 - 8) * CF(0, 0, -2.2) * ANG(0, rad(-14), 0))
+	place("armchair", facingIn(x5 - 2.4) * CF(0, 0, -2.2) * ANG(0, rad(14), 0))
+	shine("tableLamp", CF(x5 - 5.2, F + 1.9, -W + 1.6))
+	place("brakeStand", CF(x5 - 5.2, F, -W + 1.6), 0.38)
+	place("sofa", CF(x5 - 5, F, W - 1.8))
+	place("brakeStand", CF(x5 + 11, F, -5.2))
+	Train.brakeBase = CF(x5 + 10.1, F + 4.4, -5.2)
+	Train.brake = place("brakeWheel", Train.brakeBase)
+	place("balcony", CF(x5 + 12.3, F, 0))
+
+	for i = 1, 5 do
+		place("watchClock", CF(Layout.carX(i) + 6, F + 5.4, W - 0.5), 0.9)
+	end
+end
+
+local function locomotive()
+	local at = CF(-86, 0, 0)
+	for _, name in { "locoBoiler", "locoIron", "locoBrass", "locoRed" } do
+		local p = place(name, at)
+		if p then
+			p.CastShadow = true
+		end
+	end
+	for k = -1, 1 do
+		for _, s in { -1, 1 } do
+			local w = place("driver", at * CF(3.6 + k * 6.2, 3, s * 6.2))
+			if w then
+				table.insert(Train.wheels, { part = w, base = w.CFrame, r = 2.86 })
+			end
+		end
+	end
+	for _, x in { -13.4, -17 } do
+		for _, s in { -1, 1 } do
+			local w = place("wheel", at * CF(x, 1.95, s * 4.9))
+			if w then
+				table.insert(Train.wheels, { part = w, base = w.CFrame, r = 1.65 })
+			end
+		end
+	end
+	for _, s in { -1, 1 } do
+		local r = place("rod", at * CF(3.6, 3, s * 7.15))
+		if r then
+			table.insert(Train.rods, { part = r, base = r.CFrame })
+		end
+	end
+	-- headlamp
+	local lens = plain(V(0.3, 2.7, 2.7), at * CF(-16.7, 17, 0), Color3.fromRGB(255, 232, 178), Enum.Material.Neon)
+	lens.Shape = Enum.PartType.Cylinder
+	local head = Instance.new("SpotLight")
+	head.Face = Enum.NormalId.Left
+	head.Angle = 46
+	head.Range = 60
+	head.Brightness = 4
+	head.Color = Color3.fromRGB(255, 220, 160)
+	head.Shadows = false
+	head.Parent = lens
+	Train.head = head
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position = V(-0.4, 0, 0)
+	a1.Position = V(-62, -13, 0)
+	a0.Parent = lens
+	a1.Parent = lens
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = a0
+	beam.Attachment1 = a1
+	beam.Width0 = 2
+	beam.Width1 = 15
+	beam.FaceCamera = true
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.Color = ColorSequence.new(Color3.fromRGB(255, 214, 140))
+	beam.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.8),
+		NumberSequenceKeypoint.new(0.35, 0.94),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	beam.Segments = 12
+	beam.Parent = lens
+	-- name and number plates
+	local function plate(size: Vector3, cf: CFrame, faceId: Enum.NormalId, text: string, back: Color3, color: Color3)
+		local p = plain(size, cf, back, Enum.Material.SmoothPlastic)
+		p.Reflectance = 0.06
+		local g = Instance.new("SurfaceGui")
+		g.Face = faceId
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 60
+		g.LightInfluence = 0.6
+		g.Parent = p
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(1, 1)
+		l.Text = text
+		l.TextScaled = true
+		l.TextColor3 = color
+		l.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Heavy)
+		l.Parent = g
+	end
+	plate(V(0.3, 1.9, 5.4), at * CF(-18.7, 4.6, 0), Enum.NormalId.Left, "No 7", P.Coal, P.BrassLight)
+	plate(V(9.4, 1.35, 0.3), at * CF(5, 9.4, 5.62), Enum.NormalId.Back, "FROSTLINE", P.Velvet, P.BrassLight)
+	plate(V(9.4, 1.35, 0.3), at * CF(5, 9.4, -5.62), Enum.NormalId.Front, "FROSTLINE", P.Velvet, P.BrassLight)
+
+	Train.smoke = Train.emitter(V(-98.5, 21.4, 0), V(1.6, 0.4, 1.6), {
+		Texture = SMOKE,
+		Rate = 16,
+		Lifetime = NumberRange.new(3.4, 5),
+		Speed = NumberRange.new(9, 13),
+		SpreadAngle = Vector2.new(9, 9),
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 2.4),
+			NumberSequenceKeypoint.new(0.4, 8),
+			NumberSequenceKeypoint.new(1, 17),
+		}),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.4),
+			NumberSequenceKeypoint.new(0.5, 0.72),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Color = ColorSequence.new(Color3.fromRGB(190, 178, 190), Color3.fromRGB(96, 120, 176)),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-20, 20),
+		LightInfluence = 0.6,
+	})
+	for _, s in { -1, 1 } do
+		table.insert(
+			Train.steam,
+			Train.emitter(V(-101, 2.4, s * 7), V(1, 0.6, 1), {
+				Texture = SMOKE,
+				Rate = 9,
+				Lifetime = NumberRange.new(1.6, 2.6),
+				Speed = NumberRange.new(5, 9),
+				EmissionDirection = if s > 0 then Enum.NormalId.Back else Enum.NormalId.Front,
+				SpreadAngle = Vector2.new(22, 22),
+				Size = NumberSequence.new(1, 7),
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.8),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Color = ColorSequence.new(P.Snow),
+				Rotation = NumberRange.new(0, 360),
+				LightInfluence = 0.8,
+			})
+		)
+	end
+end
+
+function Train.build(templates: { [string]: MeshPart })
+	T = templates
+	paintFrost()
+	for i = 1, 5 do
+		carriage(i)
+		task.wait()
+	end
+	interiors()
+	task.wait()
+	locomotive()
+	root.Parent = Workspace
+end
+
+-- Per-frame life. speed is in studs per second, state comes from workspace attributes the server keeps.
+local clock = 0
+local doorOpen = 1
+local function attr(name: string, fallback: number): number
+	local v = workspace:GetAttribute(name)
+	return if type(v) == "number" then v else fallback
+end
+
+function Train.step(dt: number, speed: number)
+	clock += dt
+	Train.roll += speed * dt
+	local sway = 0.35 + math.clamp(speed / 60, 0, 1)
+	for _, l in Train.lamps do
+		local a = math.sin(clock * 1.9 + l.phase) * 0.045 * sway + math.sin(clock * 4.7 + l.phase * 2) * 0.012 * sway
+		l.arm:PivotTo(l.base * ANG(a, 0, a * 0.7))
+		local target = l.level * (1 - Train.lightsOut)
+		local flick = 1 + 0.05 * math.sin(clock * 11 + l.phase * 5) + 0.03 * math.sin(clock * 23 + l.phase)
+		l.light.Brightness = target * flick
+		l.glass.Color = Color3.fromRGB(60, 44, 36):Lerp(Color3.fromRGB(190, 160, 150), 1 - Train.lightsOut)
+	end
+	for _, w in Train.wheels do
+		w.part.CFrame = w.base * ANG(0, 0, (Train.roll / w.r) % (2 * math.pi))
+	end
+	local a = (Train.roll / 2.86) % (2 * math.pi) + math.pi / 2
+	for _, r in Train.rods do
+		r.part.CFrame = r.base + V(math.cos(a) * 1.35, math.sin(a) * 1.35, 0)
+	end
+	local open = if workspace:GetAttribute("Platform") then 1 else 0
+	if math.abs(open - doorOpen) > 0.001 then
+		doorOpen += math.clamp(open - doorOpen, -dt * 1.6, dt * 1.6)
+		local e = doorOpen * doorOpen * (3 - 2 * doorOpen)
+		for _, d in Train.doors do
+			local shift = V(-4.6 * e, 0, 0.75 * math.min(1, e * 4))
+			d.part.CFrame = d.base + shift
+			d.glass.CFrame = CF(d.base.Position + shift) * CF(0, 5.2, 0)
+		end
+	end
+	local heat = attr("Firebox", 50) / 100
+	if Train.fire then
+		Train.fire.Brightness = (0.35 + 1.1 * heat) * (1 + 0.14 * math.noise(clock * 5, 1))
+	end
+	if Train.flames then
+		Train.flames.Rate = 8 + 34 * heat
+	end
+	for _, n in Train.needles do
+		local v = if n.kind == "firebox"
+			then heat
+			elseif n.kind == "warmth" then attr("Warmth", 60) / 100
+			else math.clamp(speed / 70, 0, 1)
+		n.shown += (v - n.shown) * math.min(1, dt * 4)
+		local tremble = math.noise(clock * 9, #n.kind) * 0.05
+		n.part.CFrame = n.base * ANG(rad(135 - 270 * (n.shown + tremble * 0.3)), 0, 0)
+	end
+	for _, e in Train.leak do
+		e.Enabled = workspace:GetAttribute("EngineBroken") == true
+	end
+	if Train.brake then
+		local cut = workspace:GetAttribute("BrakesCut") == true
+		local spin = if cut then clock * 2.4 else math.sin(clock * 0.8) * 0.02
+		Train.brake.CFrame = Train.brakeBase * ANG(spin, 0, 0)
+	end
+	local warm = math.clamp(attr("Warmth", 60) / 100, 0, 1)
+	for _, d in Train.frost do
+		d.Transparency = 0.3 + 0.62 * warm
+	end
+	if Train.smoke then
+		Train.smoke.Rate = 12 + 16 * heat
+		Train.smoke.Acceleration = V(speed * 1.1, 1.5, 0)
+	end
+	for _, e in Train.steam do
+		e.Acceleration = V(speed * 0.8, 3, 0)
+		e.Rate = if speed < 3 then 9 else 4
+	end
+end
+
+return Train

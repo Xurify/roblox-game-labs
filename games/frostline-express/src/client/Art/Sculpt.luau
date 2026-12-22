@@ -33,7 +33,7 @@ Sculpt.archY = archY
 local WOOD = Enum.Material.Wood
 local METAL = Enum.Material.Metal
 local PLASTIC = Enum.Material.SmoothPlastic
-local FABRIC = Enum.Material.Fabric
+local FABRIC = Enum.Material.SmoothPlastic
 
 type Opt = Mesh.BuildOptions
 local function wood(b: Builder, name: string): MeshPart?
@@ -46,7 +46,7 @@ local function paint(b: Builder, name: string, shine: number?): MeshPart?
 	return b:build({ material = PLASTIC, smooth = 45, name = name, reflectance = shine or 0 })
 end
 local function cloth(b: Builder, name: string): MeshPart?
-	return b:build({ material = FABRIC, smooth = 60, name = name, uv = 3 })
+	return b:build({ material = FABRIC, smooth = 60, name = name, uv = 1 })
 end
 
 local jobs: { [string]: () -> MeshPart? } = {}
@@ -934,6 +934,99 @@ function jobs.shovel()
 	b:box(V(0.16, 1.2, 0.3), 0.05, CF(-0.5, -0.6, 0.12), P.IronLight)
 	b:box(V(0.16, 1.2, 0.3), 0.05, CF(0.5, -0.6, 0.12), P.IronLight)
 	return brass(b, "Shovel")
+end
+
+-- Six studs of floor: oak boards with a wine runner down the aisle.
+function jobs.floor()
+	local b = Mesh.new()
+	for k = 0, 9 do
+		local c = P.MahoganyLight:Lerp(P.MahoganyDark, 0.25 + 0.12 * (k % 3))
+		b:box(V(5.96, 0.3, 1.58), 0.04, CF(0, -0.15, -7.2 + k * 1.6), c)
+	end
+	b:box(V(6, 0.12, 4.6), 0.02, CF(0, 0.03, 0), P.Velvet)
+	for _, s in { -1, 1 } do
+		b:box(V(6, 0.13, 0.22), 0.02, CF(0, 0.035, s * 1.95), P.Brass)
+		b:box(V(0.7, 0.13, 0.7), 0.02, CF(s * 1.5, 0.035, 0) * ANG(0, rad(45), 0), P.VelvetLight)
+	end
+	b:shade({ grain = 0.07 })
+	return wood(b, "Floor")
+end
+function jobs.ironFloor()
+	local b = Mesh.new()
+	b:box(V(6, 0.3, 16), 0.04, CF(0, -0.15, 0), P.IronLight)
+	for i = 0, 3 do
+		for j = 0, 9 do
+			b:box(
+				V(0.9, 0.08, 0.14),
+				0.02,
+				CF(-2.2 + i * 1.5, 0.03, -7.2 + j * 1.6) * ANG(0, rad(if (i + j) % 2 == 0 then 45 else -45), 0),
+				P.Iron
+			)
+		end
+	end
+	return brass(b, "IronFloor")
+end
+-- Wall bay with the platform doorway in it. Same origin as the window bay.
+function jobs.doorBay()
+	local b = Mesh.new()
+	for _, s in { -1, 1 } do
+		b:box(V(0.7, 9.6, 0.6), 0.06, CF(s * 2.65, 4.8, 0.3), P.Mahogany)
+		b:box(V(0.42, 8.6, 0.9), 0.12, CF(s * 2.36, 4.3, 0.25), P.Brass)
+		b:box(V(0.7, 11, 0.34), 0.06, CF(s * 2.65, 4.2, 0.62), P.Lacquer)
+	end
+	b:box(V(6, 1.4, 0.6), 0.06, CF(0, 8.9, 0.3), P.Mahogany)
+	b:box(V(5.4, 0.42, 0.9), 0.12, CF(0, 8.4, 0.25), P.Brass)
+	b:box(V(6, 1.6, 0.34), 0.06, CF(0, 9, 0.62), P.Lacquer)
+	b:box(V(6, 0.3, 0.5), 0.1, CF(0, 9.6, 0.7), P.LacquerDark)
+	b:box(V(6, 1, 0.5), 0.1, CF(0, -0.6, 0.4), P.LacquerDark)
+	return paint(b, "DoorBay", 0.05)
+end
+function jobs.door()
+	local b = Mesh.new()
+	b:box(V(4.4, 3.4, 0.36), 0.08, CF(0, 1.7, 0), P.Lacquer)
+	b:box(V(4.4, 1.2, 0.36), 0.08, CF(0, 7.6, 0), P.Lacquer)
+	for _, s in { -1, 1 } do
+		b:box(V(1, 8.2, 0.36), 0.08, CF(s * 1.7, 4.1, 0), P.Lacquer)
+		b:box(V(3, 1.8, 0.12), 0.05, CF(0, 1.7, s * 0.22), P.LacquerLight)
+		b:tube({ V(1.6, 3.2, s * 0.4), V(1.6, 4.8, s * 0.4) }, 0.12, 6, P.BrassLight)
+	end
+	return paint(b, "Door", 0.08)
+end
+-- Rear balcony: iron railing, lattice and a lantern hook. Origin at floor level, car side at x = 0.
+function jobs.balcony()
+	local b = Mesh.new()
+	b:box(V(11, 0.5, 14), 0.1, CF(5.5, -0.25, 0), P.IronLight)
+	local function rail(a: Vector3, c: Vector3)
+		b:tube({ a + V(0, 3.6, 0), c + V(0, 3.6, 0) }, 0.17, 7, P.Brass)
+		b:tube({ a + V(0, 0.5, 0), c + V(0, 0.5, 0) }, 0.1, 5, P.Lacquer)
+		local n = math.floor((c - a).Magnitude / 1.1)
+		for i = 0, n do
+			local at = a:Lerp(c, i / n)
+			b:tube({ at + V(0, 0, 0), at + V(0, 3.6, 0) }, 0.08, 5, P.Lacquer)
+		end
+	end
+	rail(V(0.4, 0, -6.6), V(10.6, 0, -6.6))
+	rail(V(0.4, 0, 6.6), V(10.6, 0, 6.6))
+	rail(V(10.6, 0, -6.6), V(10.6, 0, 6.6))
+	for _, s in { -1, 1 } do
+		b:tube(
+			Mesh.curve({ V(10.6, 0, s * 6.6), V(10.8, 6, s * 6.6), V(9, 9.8, s * 6.2), V(0, 10, s * 6) }, 5),
+			0.2,
+			7,
+			P.Lacquer
+		)
+	end
+	return brass(b, "Balcony")
+end
+function jobs.bunker()
+	local b = Mesh.new()
+	for k = 0, 3 do
+		b:box(V(10.4, 0.92, 0.4), 0.08, CF(0, 0.5 + k, 0), P.Mahogany:Lerp(P.IronLight, 0.2 + 0.1 * (k % 2)))
+	end
+	for _, x in { -5, -1.7, 1.7, 5 } do
+		b:box(V(0.5, 4.3, 0.6), 0.1, CF(x, 2.1, 0), P.Iron)
+	end
+	return wood(b, "Bunker")
 end
 
 Sculpt.jobs = jobs

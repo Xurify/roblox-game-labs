@@ -119,7 +119,7 @@ Layout.Jobs = {
 
 -- The watchman's clock in each carriage: turn the key to prove somebody walked the train.
 function Layout.watchClock(i: number): Vector3
-	return Vector3.new(Layout.carX(i) + 3, F + 5.4, W - 0.45)
+	return Vector3.new(Layout.carX(i) + 6, F + 5.4, W - 0.45)
 end
 
 Layout.Booths = {
