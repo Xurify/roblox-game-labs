@@ -263,6 +263,12 @@ function Prompts.start()
 			local p, front = cam:WorldToViewportPoint(target)
 			local v = cam.ViewportSize
 			teach = front and p.X > v.X * 0.04 and p.X < v.X * 0.96 and p.Y > 0 and p.Y < v.Y * 0.97
+			-- Nor does it hang across the sign over your own lantern.
+			if teach and type(l) == "table" and l.lit then
+				local sign, ahead = cam:WorldToViewportPoint(Vector3.new(l.x, l.y + 13, l.z))
+				local at = cam:WorldToViewportPoint(target + Vector3.new(0, 5, 0))
+				teach = not (ahead and math.abs(sign.X - at.X) < 270 and math.abs(sign.Y - at.Y) < 80)
+			end
 		end
 		set("Grapple", if teach and piloting then target else nil, 5)
 		stepReticle(target, if crate then crate.color else Art.Cream, inRange, dt)
