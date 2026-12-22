@@ -210,9 +210,11 @@ function MetaService.grantXp(player: Player, xp: number, reason: string?)
 		MetaService.notify(player, "RankUp", `Rank {p.rank}!`, { rank = p.rank })
 	end
 	for _, u in unlocks do
-		MetaService.notify(player, "Unlock", `Unlocked: {u.text}`, { rank = u.rank, kind = u.kind, id = u.id })
+		MetaService.notify(player, "Unlock", `{u.text} unlocked`, { rank = u.rank, kind = u.kind, id = u.id })
 		if u.kind == "Role" then
-			MetaService.announce(`{player.DisplayName} reached rank {u.rank} and can now sign on as {u.text}.`)
+			MetaService.announce(
+				`{player.DisplayName} reached rank {u.rank} and can now sign on as {(string.gsub(u.text, " role$", ""))}.`
+			)
 		end
 	end
 	if tiers > 0 then
