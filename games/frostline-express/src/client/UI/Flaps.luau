@@ -49,7 +49,7 @@ local function start(c: Cell)
 	c.leaf.AnchorPoint = Vector2.new(0, 1)
 	c.leafText.Position = UDim2.new()
 	local now = os.clock()
-	if now - lastTick > 0.035 then
+	if now - lastTick > 0.07 then
 		lastTick = now
 		Sfx.play("flap")
 	end

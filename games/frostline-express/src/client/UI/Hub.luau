@@ -177,23 +177,23 @@ function pages.Merchant(f, p)
 	})
 	Look.list(row, 10, true)
 	for i, d in p.products do
-		local b = Look.button(row, "ticketRed", { LayoutOrder = i, Size = UDim2.fromOffset(280, 92) }, function()
+		local b = Look.button(row, "ticketRed", { LayoutOrder = i, Size = UDim2.fromOffset(210, 92) }, function()
 			Bus.meta("Purchase", d.id)
 		end)
 		Look.text(
 			b,
 			d.name,
-			20,
+			18,
 			P.Cream,
-			{ FontFace = Look.Bold, Position = UDim2.fromOffset(22, 10), Size = UDim2.new(1, -44, 0, 26) }
+			{ FontFace = Look.Bold, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -24, 0, 26) }
 		)
-		Look.text(b, d.text, 19, P.CreamDark, { Position = UDim2.fromOffset(22, 34), Size = UDim2.new(1, -44, 0, 22) })
+		Look.text(b, d.text, 19, P.CreamDark, { Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -24, 0, 22) })
 		Look.text(
 			b,
 			tostring(d.robux) .. " Robux",
 			20,
 			P.BrassLight,
-			{ FontFace = Look.Bold, Position = UDim2.fromOffset(22, 56), Size = UDim2.new(1, -44, 0, 26) }
+			{ FontFace = Look.Bold, Position = UDim2.fromOffset(14, 56), Size = UDim2.new(1, -24, 0, 26) }
 		)
 	end
 end
@@ -846,7 +846,7 @@ local function build(s: Sheet.Sheet)
 		ZIndex = 9,
 	})
 	local coin =
-		Look.plate(b, "tag", { Position = UDim2.fromOffset(W - 260, 26), Size = UDim2.fromOffset(180, 62), ZIndex = 8 })
+		Look.plate(b, "tag", { Position = UDim2.fromOffset(W - 230, 26), Size = UDim2.fromOffset(170, 62), ZIndex = 8 })
 	Look.icon(
 		coin,
 		"flame",
