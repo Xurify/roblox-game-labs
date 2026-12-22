@@ -492,10 +492,17 @@ function jobs.portal()
 			Color3.fromRGB(92, 98, 124)
 		)
 	end
-	b:blob(V(14, 46, 70), 3, CF(14, 14, 0), Color3.fromRGB(58, 70, 104), function(dir: Vector3): number
-		local hole = math.abs(dir.Z) < 0.34 and dir.Y < 0.45
-		return if hole then 0.2 else 1 + math.noise(dir.X * 3, dir.Y * 3, dir.Z * 3) * 0.4
-	end)
+	-- boulders heaped round the arch, never across the mouth: carriages have to fit through it
+	for i = 0, 8 do
+		local a = math.pi * i / 8
+		b:blob(
+			V(16, 17 + 4 * (i % 3), 19),
+			2,
+			CF(9 + 2 * (i % 2), math.sin(a) * 38 - 2, math.cos(a) * 29) * ANG(-a, i, 0),
+			Color3.fromRGB(58, 70, 104),
+			Mesh.rough(0.22, 1.7, i)
+		)
+	end
 	b:paint(function(pos: Vector3, color: Color3): Color3
 		return color:Lerp(P.Snow, math.clamp((pos.Y - 26) / 20 + math.noise(pos.Y / 5, pos.Z / 6), 0, 0.9))
 	end)
