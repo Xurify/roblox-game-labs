@@ -82,7 +82,7 @@ function Economy.simulate(cfg: any, deps: Deps, opts: Options): Result
 	local days = opts.days or 28
 	local rng = deps.newRng(opts.seed or 1)
 	local roundSeconds = opts.roundSeconds or 195
-	local cycle = roundSeconds + cfg.Round.ResultsSeconds + cfg.Round.IntermissionSeconds
+	local cycle = roundSeconds + cfg.Round.ResultsTypical + cfg.Round.IntermissionSeconds
 	local winRate = opts.propWinRate or 0.5
 	local hunterShare = opts.hunterShare or 0.2
 	local start = 1767225600 -- a fixed Thursday; the model only uses differences
@@ -120,7 +120,7 @@ function Economy.simulate(cfg: any, deps: Deps, opts: Options): Result
 				rookie = Profile.isRookie(cfg, p),
 			}
 			if not isHunter then
-				-- Two disguises per round on average: Propdex progress and rare rolls.
+				-- Two disguises per round on average: album progress and rare rolls.
 				for _ = 1, 2 do
 					local kind = cfg.PropKinds[kindIndex]
 					kindIndex = kindIndex % #cfg.PropKinds + 1

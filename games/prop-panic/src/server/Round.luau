@@ -15,6 +15,7 @@ local Actors = require(script.Parent.Actors)
 local Combat = require(script.Parent.Combat)
 local Bots = require(script.Parent.Bots)
 local Payout = require(script.Parent.Payout)
+local Album = require(script.Parent.Album)
 local World = require(script.Parent.World.World)
 local PropCatalog = require(script.Parent.World.PropCatalog)
 
@@ -24,6 +25,7 @@ local Rewards = Deps.Rewards
 local Events = Deps.Events
 local Profile = Deps.Profile
 local Tickle = Deps.Tickle
+local Turns = Deps.Turns
 
 type Actor = Actors.Actor
 type MapData = World.MapData
@@ -393,40 +395,41 @@ local function pickMap(): MapData
 	return World.maps.Willow
 end
 
+local asked: { [Player]: boolean } = {} -- who saw "Your turn on the stairs?" this time
+local saidYes: { [Player]: boolean } = {}
+local pressed: { [Player]: boolean } = {} -- ready for the next round
+
+local function seats(humans: { Player }): { any }
+	local list = {}
+	for _, pl in humans do
+		local p = Data.get(pl)
+		table.insert(list, {
+			id = tostring(pl.UserId),
+			rounds = if p then p.rounds else 0,
+			waited = if p then p.roundsSinceHunter else 0,
+			pref = if p then p.rolePref else "Prop",
+			yes = saidYes[pl] == true,
+			forced = Round.forcedRole[pl],
+		})
+	end
+	return list
+end
+
+local function hunterSlotCount(): number
+	return if Round.modifiers.TwoHunters then 2 else Config.Round.HunterSlots
+end
+
 local function assignRoles(humans: { Player })
-	local hunterSlots = if Round.modifiers.TwoHunters then 2 else Config.Round.HunterSlots
+	local hunterSlots = hunterSlotCount()
 	local hunterPlayers: { [Player]: boolean } = {}
 
-	-- Forced role from Studio Tester takes priority.
-	for _, pl in humans do
-		local forced = Round.forcedRole[pl]
-		if forced == "hunter" and hunterSlots > 0 then
-			hunterPlayers[pl] = true
-			hunterSlots -= 1
+	-- Longest wait first, never two turns close together, and only people who said yes.
+	for _, id in Turns.pick(seats(humans), hunterSlots) do
+		for _, pl in humans do
+			if tostring(pl.UserId) == id then
+				hunterPlayers[pl] = true
+			end
 		end
-	end
-
-	-- Next, humans requesting hunter (or who have waited longest) if not forced prop.
-	-- Keep rookies (rounds < 2) as props by default unless they asked for hunter.
-	local candidates: { Player } = {}
-	for _, pl in humans do
-		if hunterPlayers[pl] then
-			continue
-		end
-		if Round.forcedRole[pl] == "prop" then
-			continue
-		end
-		local p = Data.get(pl)
-		if p and p.rolePref == "Hunter" then
-			table.insert(candidates, 1, pl)
-		elseif p and (p.rolePref == "Either" and p.rounds >= 2) then
-			table.insert(candidates, pl)
-		end
-	end
-	while hunterSlots > 0 and #candidates > 0 do
-		local pl = table.remove(candidates, 1) :: Player
-		hunterPlayers[pl] = true
-		hunterSlots -= 1
 	end
 
 	-- Clear forced roles once consumed.
@@ -438,7 +441,7 @@ local function assignRoles(humans: { Player })
 		if hunterPlayers[pl] then
 			Actors.setRole(a, "hunter")
 			if p then
-				p.roundsSinceHunter = 0
+				p.roundsSinceHunter = Turns.after(p.roundsSinceHunter, true, false)
 				Actors.equipHunter(a, p.hunterHat)
 			else
 				Actors.equipHunter(a, nil)
@@ -446,10 +449,13 @@ local function assignRoles(humans: { Player })
 		else
 			Actors.setRole(a, "prop")
 			if p then
-				p.roundsSinceHunter += 1
+				p.roundsSinceHunter = Turns.after(p.roundsSinceHunter, false, asked[pl] == true)
 			end
 		end
 	end
+	table.clear(asked)
+	table.clear(saidYes)
+	table.clear(pressed)
 end
 
 local function fillBots(map: MapData)
@@ -550,7 +556,11 @@ function Round.start(forceLightsOut: boolean?)
 			teleportPlayer(a.player, sp + Vector3.new(0, 3, 0))
 			-- Start disguised as a common object so players can hide immediately,
 			-- and still encourage one-tap "Become Prop" to swap forms.
-			if a.kind == nil then
+			local wish = a.nextKind
+			a.nextKind = nil
+			if wish and wish ~= a.kind then
+				Actors.dress(a, wish, { roll = true })
+			elseif a.kind == nil then
 				Actors.dress(a, "Teapot", { roll = true })
 			end
 		elseif a.role == "hunter" then
@@ -563,6 +573,7 @@ function Round.start(forceLightsOut: boolean?)
 		end
 	end
 
+	Album.begin(map)
 	Round.phase = "Hide"
 	Round.clock = Config.Round.ClockSeconds
 	Round.phaseEndsAt = rt() + Config.Round.HideSeconds
@@ -619,6 +630,12 @@ function Round.finish(winner: string)
 	end
 
 	local friends = Combat.friendsInRound()
+	local turns = {}
+	for _, id in Turns.ask(seats(Players:GetPlayers()), hunterSlotCount()) do
+		turns[id] = true
+	end
+	table.clear(pressed)
+	Album.close()
 	local summary: { any } = {}
 	for _, a in Actors.list do
 		if a.role == "none" then
@@ -661,8 +678,12 @@ function Round.finish(winner: string)
 					Profile.bumpStat(p, "hunterWins", 1)
 				end
 				Profile.bumpStat(p, "rounds", 1)
+				if turns[tostring(a.player.UserId)] and a.role ~= "hunter" then
+					asked[a.player] = true
+				end
 				Data.touch(a.player)
 			end
+			local story = Album.story(a, World.maps[Round.selectedMapId])
 			Payout.give(a.player, remCoins, remXp, if won then "You all made it" else "Round complete")
 			Net.Notify:FireClient(a.player, "results", {
 				winner = winner,
@@ -673,6 +694,9 @@ function Round.finish(winner: string)
 				multiplier = total.multiplier,
 				lightsOut = Round.lightsOut,
 				rareForm = a.stats.rareForm,
+				friends = friends,
+				story = story,
+				turn = asked[a.player] == true,
 				summary = summary,
 			})
 		end
@@ -706,6 +730,51 @@ local function returnToLobby()
 	end
 	Round.sync()
 	Net.Notify:FireAllClients("phase", { phase = "Lobby" })
+end
+
+-- "I'm in": picks the next shape (or the lantern) and starts as soon as everybody has pressed.
+function Round.ready(player: Player, kind: any, hunter: boolean)
+	if Round.phase ~= "Results" and Round.phase ~= "Lobby" then
+		return
+	end
+	local a = Actors.forPlayer(player)
+	if type(kind) == "string" and Album.hasShape(kind) then
+		a.nextKind = kind
+	end
+	if hunter and asked[player] then
+		saidYes[player] = true
+	end
+	pressed[player] = true
+	Round.hurry()
+end
+
+function Round.hurry()
+	local everyone = Players:GetPlayers()
+	local left = 0
+	for _, pl in everyone do
+		if not pressed[pl] then
+			left += 1
+		end
+	end
+	Net.RoundInfo:SetAttribute("ReadyLeft", left)
+	if left == 0 and #everyone > 0 and (Round.phase == "Results" or Round.phase == "Lobby") then
+		Round.phaseEndsAt = math.min(Round.phaseEndsAt, rt() + 1.2)
+		Round.sync()
+	end
+end
+
+function Round.left(player: Player)
+	asked[player], saidYes[player], pressed[player] = nil, nil, nil
+	task.defer(Round.hurry)
+end
+
+local function allPressed(): boolean
+	for _, pl in Players:GetPlayers() do
+		if not pressed[pl] then
+			return false
+		end
+	end
+	return #Players:GetPlayers() > 0
 end
 
 function Round.checkEnd()
@@ -1019,9 +1088,14 @@ function Round.step(dt: number)
 		end
 		stepRadar(now)
 		stepTickle(now, dt)
+		Album.step(now)
 	elseif Round.phase == "Results" then
 		if now >= Round.phaseEndsAt then
+			local go = allPressed()
 			returnToLobby()
+			if go then
+				Round.start(false)
+			end
 		end
 	end
 

@@ -66,6 +66,7 @@ export type Actor = {
 	sniffUntil: number,
 	sniffedAt: number,
 	closeCalls: number,
+	nextKind: string?,
 	gear: { Instance },
 }
 
@@ -190,6 +191,7 @@ local function newActor(id: string, name: string, isBot: boolean, player: Player
 		sniffUntil = 0,
 		sniffedAt = 0,
 		closeCalls = 0,
+		nextKind = nil,
 		model = nil,
 		kind = nil,
 		mutation = nil,
@@ -459,7 +461,7 @@ function Actors.dress(a: Actor, kind: string, opts: DressOpts?)
 			Deps.Profile.bumpStat(p, "disguises", 1)
 			if first then
 				Deps.Profile.bumpWeekly(p, "forms", 1)
-				Ctx.Payout.give(a.player, Config.Rewards.FirstDisguiseCoins, 5, "New shape")
+				Ctx.Payout.give(a.player, Config.Rewards.FirstDisguiseCoins, 5, "New toy met")
 			end
 			Data.touch(a.player :: Player)
 		end

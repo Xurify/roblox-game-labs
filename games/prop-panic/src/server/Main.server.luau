@@ -12,6 +12,7 @@ local Data = require(script.Parent.Data)
 local Actors = require(script.Parent.Actors)
 local Combat = require(script.Parent.Combat)
 local Abilities = require(script.Parent.Abilities)
+local Album = require(script.Parent.Album)
 local Bots = require(script.Parent.Bots)
 local Payout = require(script.Parent.Payout)
 local Round = require(script.Parent.Round)
@@ -27,6 +28,7 @@ local Profile = Deps.Profile
 Ctx.Actors = Actors
 Ctx.Combat = Combat
 Ctx.Abilities = Abilities
+Ctx.Album = Album
 Ctx.Bots = Bots
 Ctx.Payout = Payout
 Ctx.Round = Round
@@ -52,6 +54,9 @@ local function allowIntent(player: Player): boolean
 	return true
 end
 
+-- One line for somebody who has been here before. The client asks for it when the curtain is open.
+local welcomes: { [Player]: { coins: number, hatched: number } } = {}
+
 local function onPlayerAdded(player: Player)
 	local p = Data.load(player)
 	local streakCoins = Profile.login(Config, p, Clock.now())
@@ -59,6 +64,7 @@ local function onPlayerAdded(player: Player)
 	if streakCoins > 0 or hatched > 0 then
 		Data.touch(player)
 	end
+	welcomes[player] = { coins = streakCoins, hatched = hatched }
 	local a = Actors.forPlayer(player)
 	Payout.leaderstats(player)
 
@@ -77,20 +83,6 @@ local function onPlayerAdded(player: Player)
 		if player.Parent then
 			Shop.push(player)
 			Round.sync()
-			if streakCoins > 0 then
-				Payout.toast(
-					player,
-					string.format("Day %d login bonus! +%d coins", p.streak, streakCoins),
-					Color3.fromRGB(255, 225, 110)
-				)
-			end
-			if hatched > 0 then
-				Payout.toast(
-					player,
-					string.format("%d crate(s) ready to open!", hatched),
-					Color3.fromRGB(160, 255, 180)
-				)
-			end
 		end
 	end)
 end
@@ -103,6 +95,8 @@ Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	lastIntentAt[player] = nil
 	Round.forcedRole[player] = nil
+	Round.left(player)
+	welcomes[player] = nil
 end)
 
 -- Validated client intents (server is authoritative on range/cooldown/role/state)
@@ -116,7 +110,13 @@ Net.Intent.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 	local a = Actors.forPlayer(player)
 	local data = if type(payload) == "table" then payload else {}
 
-	if action == "disguise" then
+	if action == "curtain" then
+		local w = welcomes[player]
+		welcomes[player] = nil
+		if w then
+			Payout.welcome(player, w.coins, w.hatched)
+		end
+	elseif action == "disguise" then
 		Round.disguise(a, data.target)
 	elseif action == "lock" then
 		Round.toggleLock(a, data.on)
@@ -132,6 +132,8 @@ Net.Intent.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		Round.pinch(a)
 	elseif action == "rattle" then
 		Round.rattle(a)
+	elseif action == "ready" then
+		Round.ready(player, data.kind, data.hunter == true)
 	elseif action == "cancelChannel" then
 		Round.cancelChannel(a)
 	end

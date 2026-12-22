@@ -101,6 +101,30 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 		dashes[i] = d
 	end
 
+	-- the name is sewn on the cloth from the very first frame
+	local name = Felt.box(gui, "Name", off(1200, 220), scl(0.5, 0.24), V2(0.5, 0.5))
+	name.ZIndex = 5
+	fit:Clone().Parent = name
+	local letters = {}
+	local word = "PROP PANIC"
+	for i = 1, #word do
+		local ch = string.sub(word, i, i)
+		if ch ~= " " then
+			local l =
+				Felt.text(name, ch, 150, ({ Felt.Coral, Felt.Butter, Felt.Mint, Felt.Lavender })[(i - 1) % 4 + 1], {
+					font = Felt.Display,
+					size = off(130, 170),
+					position = off(600 + (i - 5.5) * 104, 110 + (i % 2) * 12 - 6),
+					anchor = V2(0.5, 0.5),
+					outline = Felt.Cream,
+					thick = 7,
+					z = 6,
+				})
+			l.Rotation = ((i * 7) % 5 - 2) * 2.4
+			table.insert(letters, l)
+		end
+	end
+
 	local board = Felt.box(gui, "Board", off(1200, 160), scl(0.5, 0.86), V2(0.5, 0.5))
 	board.ZIndex = 5
 	fit:Clone().Parent = board
@@ -150,6 +174,9 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 
 	local function waiting(now: number)
 		local t = now - t0
+		for i, l in letters do
+			l.Rotation = ((i * 7) % 5 - 2) * 2.4 + math.sin(t * 2.2 + i) * 1.6
+		end
 		local glance = math.sin(t * 1.9) * 0.16
 		local blink = (t + 0.4) % 1.9
 		local open = if blink < 0.16 then math.abs(blink / 0.16 - 0.5) * 2 else 1
@@ -162,7 +189,7 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 			d.BackgroundTransparency = 0.82 * (1 - math.clamp(sewn - i + 1, 0, 1))
 		end
 	end
-	while (not ready() and os.clock() - t0 < 12) or os.clock() - t0 < 1.1 do
+	while (not ready() and os.clock() - t0 < 12) or os.clock() - t0 < 0.9 do
 		waiting(os.clock())
 		-- the picture barely moves behind the curtain, so building may take longer frames
 		Mesh.slice = if os.clock() - t0 > 0.8 then 0.04 else 0.02
@@ -171,6 +198,7 @@ function Title.play(ready: () -> boolean, behind: () -> CFrame?, done: () -> ())
 	Mesh.slice = 0.014
 	opened = os.clock()
 	peek:Destroy()
+	Motion.tween(name, 0.45, { Position = scl(0.5, -0.3) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 	task.delay(0.3, Logo.drop)
 	cover:Destroy()
 	Sfx.play("page")

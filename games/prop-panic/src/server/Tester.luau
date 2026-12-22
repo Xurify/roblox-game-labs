@@ -38,16 +38,7 @@ function Tester.handle(player: Player, action: string, payload: any): (boolean, 
 		local now = Clock.now()
 		local hatched = Profile.collectCrates(Config, p, now)
 		local streakCoins = Profile.login(Config, p, now)
-		if streakCoins > 0 then
-			Payout.toast(
-				player,
-				string.format("Day %d streak! +%d coins", p.streak, streakCoins),
-				Color3.fromRGB(255, 225, 110)
-			)
-		end
-		if hatched > 0 then
-			Payout.toast(player, string.format("%d crate(s) hatched!", hatched), Color3.fromRGB(160, 255, 180))
-		end
+		Payout.welcome(player, streakCoins, hatched)
 		Data.touch(player)
 		Payout.leaderstats(player)
 		round.sync()
@@ -117,6 +108,24 @@ function Tester.handle(player: Player, action: string, payload: any): (boolean, 
 	elseif action == "startRound" then
 		round.start(false)
 		return true, "Started round on " .. (if round.map then round.map.name else "Willow")
+	elseif action == "showPhoto" then
+		local a = Actors.forPlayer(player)
+		local metres = 0.4 + Random.new():NextInteger(0, 16) / 10
+		local story = Ctx.Album.demo(a, metres, data.caught == true)
+		Data.touch(player)
+		Shop.push(player)
+		Net.Notify:FireClient(player, "results", {
+			winner = if data.caught then "hunter" else "props",
+			won = data.caught ~= true,
+			role = "prop",
+			coins = 120,
+			xp = 60,
+			multiplier = 1,
+			friends = 1,
+			story = story,
+			turn = true,
+		})
+		return true, string.format("Photo of the %s, %.1f m", tostring(story.kind), metres)
 	elseif action == "endRound" then
 		local winner = tostring(data.winner or "props")
 		if round.phase == "Hunt" or round.phase == "Hide" then

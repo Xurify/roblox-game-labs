@@ -27,6 +27,24 @@ local function grantText(g: any): string
 	return "Reward"
 end
 
+-- Coming back: one short line, never on a first visit.
+function Payout.welcome(player: Player, coins: number, hatched: number)
+	local p = Data.get(player)
+	if p == nil or p.rounds < 1 then
+		return
+	end
+	local line = string.format("Day %d in the house.", p.streak)
+	if p.lastPhoto ~= "" and p.photos[p.lastPhoto] then
+		line ..= string.format(" Your album is open at the %s.", string.lower(p.lastPhoto))
+	elseif hatched > 0 then
+		line ..= " Something hatched in the workshop."
+	end
+	if coins > 0 then
+		line ..= string.format(" +%d coins", coins)
+	end
+	Payout.toast(player, line, Color3.fromRGB(255, 225, 110))
+end
+
 function Payout.leaderstats(player: Player)
 	local p = Data.get(player)
 	if p == nil then

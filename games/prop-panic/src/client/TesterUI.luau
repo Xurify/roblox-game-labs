@@ -23,6 +23,7 @@ local GROUPS: { { name: string, color: Color3, items: { { any } } } } = {
 		color = Felt.Butter,
 		items = {
 			{ "+1 hour", "skipTime", { seconds = 3600 } },
+			{ "3 days away", "skipTime", { seconds = 259200 } },
 			{ "+1 day", "skipTime", { seconds = 86400 } },
 			{ "+7 days", "skipTime", { seconds = 604800 } },
 		},
@@ -50,6 +51,8 @@ local GROUPS: { { name: string, color: Color3, items: { { any } } } } = {
 			{ "Clock chime", "triggerRadar" },
 			{ "Toys win", "endRound", { winner = "props" } },
 			{ "Hunter wins", "endRound", { winner = "hunter" } },
+			{ "Show photo", "showPhoto" },
+			{ "Caught photo", "showPhoto", { caught = true } },
 			{ "Giant props", "toggleModifier", { name = "GiantProps" } },
 			{ "Two hunters", "toggleModifier", { name = "TwoHunters" } },
 			{ "Tiny house", "toggleModifier", { name = "TinyMap" } },

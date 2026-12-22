@@ -144,9 +144,9 @@ function Session.simulate(cfg: any, progression: any, rewards: any, opts: Option
 		beat(endAt, "reward", "round payout")
 		coins += pay.coins
 		gainXp(endAt, pay.xp)
-		roundStart = endAt + round.ResultsSeconds + round.IntermissionSeconds
+		roundStart = endAt + round.ResultsTypical + round.IntermissionSeconds
 		-- Intermission: hub objects are disguisable, so it is never dead.
-		beat(endAt + round.ResultsSeconds + 2, "action", "hub play")
+		beat(endAt + round.ResultsTypical + 2, "action", "hub play")
 	end
 
 	table.sort(beats, function(a: Beat, b: Beat)

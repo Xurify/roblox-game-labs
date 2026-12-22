@@ -536,9 +536,10 @@ local function buildHub()
 		pen
 	)
 
-	-- Four places to visit. Walking up to one opens its page in the pop-up book.
+	-- Five places to visit. Walking up to one opens its page in the pop-up book.
 	for _, s in
 		{
+			{ page = "Album", at = V3(17, 3.5, 17), turn = -156 },
 			{ page = "Tricks", at = V3(-34, 3.5, 4), turn = 70 },
 			{ page = "Dress up", at = V3(-34, 3.5, -22), turn = 100 },
 			{ page = "Cart", at = V3(34, 3.5, 4), turn = -70 },

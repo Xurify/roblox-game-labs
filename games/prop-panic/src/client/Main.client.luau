@@ -29,6 +29,7 @@ local Signs = require(Here.UI.Signs)
 local Title = require(Here.UI.Title)
 local Effects = require(Here.Effects)
 local Closeup = require(Here.Closeup)
+local AlbumStand = require(Here.House.AlbumStand)
 local Panels = require(Here.Panels)
 local TesterUI = require(Here.TesterUI)
 
@@ -184,8 +185,16 @@ local function become(target: Model?)
 	send("disguise", { target = target })
 end
 
+local STALLS: { [string]: { string } } = {
+	Album = { "Toys", "Open the album" },
+	Tricks = { "Wardrobe", "Learn a trick" },
+	["Dress up"] = { "Wardrobe", "Dress up" },
+	Cart = { "Shop", "Look in the cart" },
+	Trade = { "Swap", "Swap toys" },
+}
+
 -- the one button that does the sensible thing ------------------------------------
-type Todo = { act: string, text: string, icon: string, at: Vector3?, model: Model? }
+type Todo = { act: string, text: string, icon: string, at: Vector3?, model: Model?, page: string? }
 local todo: Todo? = nil
 
 local function decide(): Todo?
@@ -222,6 +231,23 @@ local function decide(): Todo?
 			end
 		end
 	end
+	if RI:GetAttribute("Phase") == "Lobby" or mine.role == "none" then
+		for _, s in CollectionService:GetTagged("PP_HallStall") do
+			local stall = STALLS[tostring(s:GetAttribute("Page"))]
+			if stall and s:IsA("BasePart") then
+				local front = s.Position + s.CFrame.LookVector * -4
+				if Vector3.new(front.X - pos.X, 0, front.Z - pos.Z).Magnitude < 8.5 then
+					return {
+						act = "open",
+						text = stall[2],
+						icon = "book-open",
+						at = s.Position + Vector3.new(0, 7.5, 0),
+						page = stall[1],
+					}
+				end
+			end
+		end
+	end
 	if aimed then
 		local kind = tostring(aimed:GetAttribute("Kind"))
 		local tall = tonumber(aimed:GetAttribute("Height")) or 3
@@ -245,11 +271,12 @@ local function context()
 	Signs.press()
 	if t.act == "become" then
 		become(t.model)
+	elseif t.act == "open" then
+		Panels.toggle(t.page)
 	else
 		send(t.act)
 	end
 end
-
 local function pick(i: number)
 	local n = shelf[i]
 	if n and mine.role ~= "hunter" and mine.state == "free" then
@@ -290,6 +317,9 @@ Signs.start()
 Effects.start()
 Closeup.start()
 Results.mount()
+Results.ready = function(kind: string?, hunter: boolean)
+	Net.Intent:FireServer("ready", { kind = kind, hunter = hunter })
+end
 Panels.mount()
 TesterUI.mount()
 Signs.show(false)
@@ -310,6 +340,7 @@ task.spawn(function()
 		)
 	end, function()
 		begun = true
+		send("curtain")
 		Paint.budget = 0.005
 		task.delay(3, Panels.warm)
 		Hud.show(true)
@@ -344,6 +375,12 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 	if Panels.isOpen() then
 		if kc == Enum.KeyCode.ButtonB then
 			Panels.close()
+		end
+		return
+	end
+	if Results.isOpen() then
+		if kc == Enum.KeyCode.E or kc == Enum.KeyCode.Return then
+			Results.go()
 		end
 		return
 	end
@@ -402,6 +439,7 @@ local function setState(st: any)
 	end
 	profile = st
 	Panels.setState(st)
+	AlbumStand.set(st.profile)
 	nextUp = ""
 	local level = st.profile and tonumber(st.profile.level) or 1
 	local l, reward = Names.nextReward(level)

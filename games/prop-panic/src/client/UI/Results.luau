@@ -1,6 +1,8 @@
 --!strict
--- The last page of the round: a paper spread that unfolds, shows who made it to morning, and pays out.
-local Players = game:GetService("Players")
+-- The last page of the round, in three beats: the photo (what really happened), the number, the next thing to be.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 
 local Kit = script.Parent.Parent.Kit
 local Icons = require(Kit.Icons)
@@ -10,19 +12,31 @@ local Sfx = require(Kit.Sfx)
 local Sound = require(script.Parent.Parent.Sound)
 local Felt = require(script.Parent.Felt)
 local Names = require(script.Parent.Names)
+local Photo = require(script.Parent.Photo)
 local Toy = require(script.Parent.Toy)
 
 local Results = {}
 local V2, off, scl = Vector2.new, UDim2.fromOffset, UDim2.fromScale
-local W, H = 880, 452
+local W, H = 1040, 560
+local RX, RW = 508, 494 -- the right-hand page
+
+Results.ready = nil :: ((kind: string?, hunter: boolean) -> ())?
 
 local root: Frame
 local card: Frame?
 local open = false
 local run = 0
+local press: (() -> ())? = nil
 
 function Results.isOpen(): boolean
 	return open
+end
+
+-- The big button, from the keyboard.
+function Results.go()
+	if press then
+		press()
+	end
 end
 
 function Results.hide()
@@ -30,17 +44,42 @@ function Results.hide()
 		return
 	end
 	open = false
+	press = nil
 	run += 1
 	local c = card
 	card = nil
 	if c then
 		local s = Motion.scaleOf(c)
 		Motion.tween(s, 0.14, { Scale = 0.8 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		Motion.tween(c, 0.16, { Position = UDim2.new(0.5, 0, 1, 300) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Motion.tween(c, 0.16, { Position = UDim2.new(0.5, 0, 1, 340) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.delay(0.2, function()
 			c:Destroy()
 		end)
 	end
+end
+
+local function metres(n: any): string
+	return string.format("%.1f m", tonumber(n) or 0)
+end
+
+-- A rubber stamp slams onto the page.
+local function stamp(parent: Instance, text: string, x: number, y: number)
+	local w = 60 + #text * 17
+	local f = Felt.box(parent, "Stamp", off(w, 54), off(x, y), V2(0, 0.5))
+	f.ZIndex = 8
+	f.Rotation = -8
+	local st = Instance.new("UIStroke")
+	st.Color = Felt.Berry
+	st.Thickness = 4
+	st.Parent = f
+	local r = Instance.new("UICorner")
+	r.CornerRadius = UDim.new(0, 12)
+	r.Parent = f
+	Felt.text(f, text, 30, Felt.Berry, { font = Felt.Display, size = scl(1, 1), z = 9 })
+	local s = Motion.scaleOf(f)
+	s.Scale = 2.4
+	Motion.spring(s, { Scale = 1 }, 6, 0.55)
+	Sfx.play("press")
 end
 
 function Results.show(d: any, state: any)
@@ -49,23 +88,25 @@ function Results.show(d: any, state: any)
 	run += 1
 	local mine = run
 	local won = d.won == true
+	local story: any = if type(d.story) == "table" then d.story else {}
 	if won then
 		Sound.win()
 	else
 		Sound.lose()
 	end
+	local hunter = d.role == "hunter"
 	task.spawn(function()
-		local c = Felt.box(root, "Results", off(W, H), scl(0.5, 0.53), V2(0.5, 0.5))
+		local c = Felt.box(root, "Results", off(W, H), scl(0.5, 0.52), V2(0.5, 0.5))
 		c.Visible = false
 		card = c
-		-- felt cover with a cream page on top
+		-- the lid of the sewing box: felt, with a cream page on the right
 		Felt.cloth(c, W, H, if won then Felt.Leaf else Felt.Plum, { radius = 34, shadow = 16 })
-		local page = Felt.box(c, "Page", off(W - 44, H - 44), off(22, 22))
+		local page = Felt.box(c, "Page", off(RW + 26, H - 40), off(RX - 8, 20))
 		page.ZIndex = 2
 		Felt.cloth(
 			page,
-			W - 44,
-			H - 44,
+			RW + 26,
+			H - 40,
 			Felt.Paper,
 			{ radius = 18, look = "paper", stitch = false, shadow = 5, seed = 4 }
 		)
@@ -73,33 +114,39 @@ function Results.show(d: any, state: any)
 			c:Destroy()
 			return
 		end
-		-- left: the hero of the round on a round felt stage
-		local stage = Felt.box(page, "Stage", off(280, 280), off(30, 64))
-		stage.ZIndex = 3
-		Felt.cloth(stage, 280, 280, if won then Felt.Mint else Felt.Lavender, { radius = 140, shadow = 6 })
-		local me = Players.LocalPlayer
-		local kind = "Teapot"
-		local info = game:GetService("ReplicatedStorage"):FindFirstChild("ActorInfo")
-		local a = info and info:FindFirstChild("P" .. me.UserId)
-		local k = a and a:GetAttribute("Kind")
-		if type(k) == "string" and k ~= "" then
-			kind = k
+
+		-- beat one: the photo
+		local caption: string
+		if hunter then
+			if story.name then
+				caption = string.format(
+					"%s was the %s. You walked right past %s.",
+					story.name,
+					string.lower(Names.toy(tostring(story.kind))),
+					tostring(story.times)
+				)
+			else
+				caption = "Nobody fooled you tonight."
+			end
+		elseif story.caught then
+			caption = string.format("The moment before. %s", tostring(story.caught))
+		else
+			caption = tostring(story.caption or "He never came near you.")
 		end
-		local view = Toy.show(stage, kind, { yaw = 24, pitch = 10, spin = if won then 40 else 0, eyes = true })
-		if view then
-			view.Size = scl(1.06, 1.06)
-			view.Position = scl(0.5, 0.47)
-			view.AnchorPoint = V2(0.5, 0.5)
-			view.ZIndex = 5
-		end
-		local ribbon = Felt.box(page, "Title", off(470, 70), off(330, 6))
-		ribbon.ZIndex = 4
-		Felt.ribbon(ribbon, 470, 70, if won then Felt.Coral else Felt.Violet)
-		local hunter = d.role == "hunter"
+		local print = Photo.print(c, 430, story.shot, caption)
+		print.frame.AnchorPoint = V2(0.5, 0.5)
+		print.frame.Position = off(252, -420)
+		print.frame.Rotation = 14
+		print.frame.ZIndex = 5
+
+		-- beat two: the number
 		local title = if won
 			then (if hunter then "Every toy boxed!" else "Safe until morning!")
-			else (if hunter then "They slipped away" else "Boxed up for the night")
-		Felt.text(ribbon, title, 32, Felt.Cream, {
+			else (if hunter then "They slipped away" else "Boxed for the night")
+		local ribbon = Felt.box(page, "Title", off(470, 66), off(25, 2))
+		ribbon.ZIndex = 4
+		Felt.ribbon(ribbon, 470, 66, if won then Felt.Coral else Felt.Violet)
+		Felt.text(ribbon, title, 30, Felt.Cream, {
 			font = Felt.Display,
 			size = UDim2.new(1, -90, 1, -14),
 			position = off(45, 3),
@@ -108,105 +155,202 @@ function Results.show(d: any, state: any)
 			fit = true,
 			z = 6,
 		})
-		-- right: pay
-		local function row(
-			x: number,
-			y: number,
-			label: string,
-			picture: (Instance) -> GuiObject,
-			ink: Color3
-		): TextLabel
-			local pic = picture(page)
-			pic.Position = off(x, y)
-			pic.ZIndex = 4
-			Felt.text(page, label, 22, Felt.Faint, {
+		local function words(text: string, size: number, y: number, h: number, ink: Color3, hand: boolean?): TextLabel
+			return Felt.text(page, text, size, ink, {
+				font = if hand then Felt.Hand else Felt.Display,
+				x = Enum.TextXAlignment.Left,
+				position = off(36, y),
+				size = off(RW - 46, h),
+				fit = true,
+				z = 4,
+			})
+		end
+		local soft = Felt.Ink:Lerp(Felt.Paper, 0.14)
+		local head, big, under
+		local target = 0
+		local fmt: (number) -> string
+		if hunter then
+			local toys = tonumber(story.toys) or 0
+			target = tonumber(story.found) or 0
+			head = "Toys you found"
+			fmt = function(n)
+				return string.format("%d of %d", math.round(n), toys)
+			end
+			local best = tonumber(story.best) or target
+			under = if target >= toys and toys > 0
+				then "The whole shelf. Can you do it again?"
+				elseif best > target then string.format("Your best night: %d", best)
+				else string.format("Next mark: %d", target + 1)
+		elseif story.metres then
+			target = tonumber(story.metres) or 0
+			head = string.format("Closest shave as the %s", string.lower(Names.toy(tostring(story.kind))))
+			fmt = metres
+			local old = tonumber(story.old)
+			if story.stamp == "best" and old then
+				under = string.format("It was %s.", metres(old))
+			elseif story.stamp == nil and old then
+				under = string.format("Your best is %s.", metres(old))
+			else
+				under = "In the album it goes."
+			end
+			if story.mark then
+				under ..= string.format(" Next mark: %s", metres(story.mark))
+			end
+		else
+			head = "Closest shave"
+			fmt = function()
+				return if story.caught then "Not this time" else "None yet"
+			end
+			under = if story.caught
+				then "Let him walk past once and it counts."
+				else "Hide nearer to his path. The photo is worth it."
+		end
+		words(head, 26, 78, 32, soft, true)
+		big = words(fmt(0), if story.metres or hunter then 76 else 46, 108, 80, Felt.Ink)
+		local note = words(under, 25, 188, 30, soft, true)
+		note.TextTransparency = 1
+
+		-- beat three: the next thing to be
+		local want = tostring(story.nextKind or "Teapot")
+		local nice = string.lower(Names.toy(want))
+		local go = Felt.tab(page, "", RW - 46, 104, Felt.Butter, Felt.Ink)
+		go.button.Position = off(36, 238)
+		go.button.ZIndex = 5
+		local face = Felt.box(go.button, "Toy", off(104, 104), off(8, -6))
+		face.ZIndex = 6
+		Toy.show(face, want, { yaw = 20, pitch = 10, zoom = 1.1 })
+		Felt.text(go.button, "Hide as the " .. nice, 31, Felt.Ink, {
+			font = Felt.Display,
+			x = Enum.TextXAlignment.Left,
+			position = off(118, 14),
+			size = off(RW - 46 - 184, 42),
+			fit = true,
+			z = 6,
+		})
+		local hint = Felt.text(
+			go.button,
+			if story.nextBeat then string.format("%s to beat", metres(story.nextBeat)) else "no photo of you as one yet",
+			24,
+			soft,
+			{
 				font = Felt.Hand,
 				x = Enum.TextXAlignment.Left,
-				position = off(x + 58, y - 4),
-				size = off(120, 24),
-				z = 4,
-			})
-			local n = Felt.text(page, "0", 44, ink, {
-				font = Felt.Display,
+				position = off(118, 54),
+				size = off(RW - 46 - 184, 30),
+				fit = true,
+				z = 6,
+			}
+		)
+		local cap = Felt.cap(go.button, "E", 40)
+		cap.Position = off(RW - 46 - 58, 32)
+		cap.ZIndex = 7
+		cap.Visible = not UserInputService.TouchEnabled
+		local lantern: Felt.Tab? = nil
+		local sent = false
+		local function choose(asHunter: boolean)
+			if sent or run ~= mine then
+				return
+			end
+			sent = true
+			press = nil
+			Sound.unlock()
+			if Results.ready then
+				Results.ready(want, asHunter)
+			end
+			local lit = if asHunter then lantern else go
+			if lit then
+				lit.set(nil, Felt.Mint)
+				Motion.pop(lit.button, 0.5)
+			end
+			if asHunter and lantern then
+				lantern.set("The lantern is yours")
+				go.button.Visible = false
+			elseif lantern then
+				lantern.button.Visible = false
+			end
+			local info = ReplicatedStorage:FindFirstChild("RoundInfo")
+			while run == mine and open do
+				local left = info and tonumber(info:GetAttribute("ReadyLeft")) or 0
+				local text = if (left or 0) > 0
+					then string.format("Waiting for %d more", left :: number)
+					else "Here we go!"
+				if asHunter then
+					if lantern then
+						lantern.set(text)
+					end
+				else
+					hint.Text = text
+				end
+				task.wait(0.2)
+			end
+		end
+		go.button.Activated:Connect(function()
+			choose(false)
+		end)
+		if d.turn == true then
+			lantern = Felt.tab(page, "Your turn on the stairs?", RW - 46, 62, Felt.Violet, Felt.Cream, function()
+				choose(true)
+			end, "magnifying-glass")
+			lantern.button.Position = off(36, 352)
+			lantern.button.ZIndex = 5
+			Motion.scaleOf(lantern.button).Scale = 0
+		end
+		Motion.scaleOf(go.button).Scale = 0
+
+		-- small print: what the night paid
+		local y = 440
+		local coin = Felt.coin(page, 36)
+		coin.Position = off(36, y)
+		coin.ZIndex = 4
+		local coins = Felt.text(page, "+0", 28, Felt.Ink, {
+			font = Felt.Display,
+			x = Enum.TextXAlignment.Left,
+			position = off(80, y + 1),
+			size = off(110, 34),
+			z = 4,
+		})
+		local bonus: { string } = {}
+		if d.lightsOut then
+			table.insert(bonus, "lights out")
+		end
+		if (tonumber(d.friends) or 1) > 1 then
+			table.insert(bonus, "friends")
+		end
+		if d.rareForm then
+			table.insert(bonus, "rare cloth")
+		end
+		if #bonus > 0 and (tonumber(d.multiplier) or 1) > 1.01 then
+			local m = string.gsub(string.format("%.2f", tonumber(d.multiplier) or 1), "%.?0+$", "")
+			Felt.text(page, string.format("x%s for %s", m, table.concat(bonus, " and ")), 22, Felt.Leaf, {
+				font = Felt.Hand,
 				x = Enum.TextXAlignment.Left,
-				position = off(x + 56, y + 14),
-				size = off(170, 44),
+				position = off(176, y + 3),
+				size = off(300, 30),
+				fit = true,
 				z = 4,
 			})
-			return n
 		end
-		local coins = row(352, 92, "Coins", function(p)
-			return Felt.coin(p, 48)
-		end, Felt.Ink)
-		local xp = row(580, 92, "Experience", function(p)
-			return Icons.make(p, "star", 44, Felt.Coral)
-		end, Felt.Ink)
-		if (tonumber(d.multiplier) or 1) > 1 then
-			local tag = Felt.tab(
-				page,
-				string.format("x%d lights out", math.round(tonumber(d.multiplier) or 1)),
-				150,
-				34,
-				Felt.Butter,
-				Felt.Ink
-			)
-			tag.button.Position = off(352, 156)
-			tag.button.ZIndex = 4
-		end
-		-- progress to the next surprise
 		local p = state and state.profile
 		local lv = state and state.levelInfo
 		local level = p and tonumber(p.level) or 1
 		local nextLevel, reward = Names.nextReward(level)
-		Felt.text(page, string.format("Level %d", level), 26, Felt.Ink, {
-			font = Felt.Display,
-			x = Enum.TextXAlignment.Left,
-			position = off(352, 196),
-			size = off(130, 30),
-			z = 4,
-		})
+		local seam = Felt.seam(page, 150, 20, Felt.Honey, Felt.Faint)
+		seam.frame.Position = off(36, y + 48)
+		seam.frame.ZIndex = 4
 		if nextLevel and reward then
-			Felt.text(page, string.format("%s at level %d", reward, nextLevel), 22, Felt.Leaf, {
+			Felt.text(page, string.format("Level %d of %d: %s", level, nextLevel, reward), 22, soft, {
 				font = Felt.Hand,
-				x = Enum.TextXAlignment.Right,
-				position = off(480, 198),
-				size = off(320, 28),
+				x = Enum.TextXAlignment.Left,
+				position = off(200, y + 42),
+				size = off(280, 30),
+				fit = true,
 				z = 4,
 			})
 		end
-		local seam = Felt.seam(page, 448, 24, Felt.Honey, Felt.Faint)
-		seam.frame.Position = off(352, 232)
-		seam.frame.ZIndex = 4
-		-- everyone in the house tonight
-		local crew = if type(d.summary) == "table" then d.summary else {}
-		local spots: { Frame } = {}
-		for i, s in crew do
-			if i > 5 then
-				break
-			end
-			local f = Felt.box(page, "Crew", off(86, 100), off(352 + (i - 1) * 91, 278))
-			f.ZIndex = 4
-			local bg = Felt.cloth(f, 78, 66, if s.won then Felt.Mint else Felt.Lavender, { radius = 18, shadow = 3 })
-			bg.Position = off(4, 0)
-			local icon = Icons.make(
-				f,
-				if s.role == "hunter" then "magnifying-glass" elseif s.won then "face-winking" else "gift-box",
-				32,
-				Felt.Ink
-			)
-			icon.AnchorPoint = V2(0.5, 0.5)
-			icon.Position = off(43, 32)
-			icon.ZIndex = 5
-			Felt.text(f, (string.gsub(tostring(s.name or ""), " %(bot%)$", "")), 20, Felt.Ink, {
-				font = Felt.Hand,
-				size = off(86, 26),
-				position = off(0, 70),
-				fit = true,
-				z = 5,
-			})
-			Motion.scaleOf(f).Scale = 0
-			table.insert(spots, f)
-		end
+		local star = Icons.make(page, "star", 22, Felt.Coral)
+		star.Position = off(4, y + 46)
+		star.Visible = false
+
 		if run ~= mine then
 			c:Destroy()
 			return
@@ -214,26 +358,52 @@ function Results.show(d: any, state: any)
 		c.Visible = true
 		Sfx.play("page")
 		local s = Motion.scaleOf(c)
-		s.Scale = 0.4
-		c.Rotation = -7
-		Motion.spring(s, { Scale = 1 }, 3.4, 0.62)
-		Motion.spring(c, { Rotation = 0 }, 3, 0.5)
-		task.wait(0.35)
-		local fmt = function(n: number): string
-			return "+" .. Felt.commas(math.round(n))
+		s.Scale = 0.5
+		c.Rotation = -5
+		Motion.spring(s, { Scale = 1 }, 3.4, 0.66)
+		Motion.spring(c, { Rotation = 0 }, 3, 0.55)
+		-- the button never waits for the show
+		press = function()
+			choose(false)
 		end
-		Motion.count(coins, 0, tonumber(d.coins) or 0, 0.8, fmt)
-		Sfx.play("coin")
-		task.wait(0.45)
-		Motion.count(xp, 0, tonumber(d.xp) or 0, 0.8, fmt)
-		Motion.pop(coins, 0.6)
-		seam.set(lv and math.clamp((lv.into or 0) / math.max(1, lv.need or 1), 0, 1) or 0)
-		task.wait(0.4)
-		Motion.pop(xp, 0.6)
-		Motion.stagger(spots, 0.07, function(f, _)
-			Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 5, 0.5)
-			Sfx.play("pop")
+		task.wait(0.3)
+		Motion.spring(print.frame, { Position = off(252, H / 2 - 4), Rotation = -3.5 }, 2.6, 0.62)
+		task.delay(0.34, function()
+			Sfx.play("press")
 		end)
+		task.spawn(print.reveal, 2)
+		task.wait(0.35)
+		Motion.spring(Motion.scaleOf(go.button), { Scale = 1 }, 4, 0.55)
+		Sfx.play("pop")
+		if lantern then
+			task.wait(0.1)
+			Motion.spring(Motion.scaleOf(lantern.button), { Scale = 1 }, 4, 0.55)
+		end
+		if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+			GuiService.SelectedObject = go.button
+		end
+		Motion.count(coins, 0, tonumber(d.coins) or 0, 0.8, function(n)
+			return "+" .. Felt.commas(math.round(n))
+		end)
+		task.wait(1.0)
+		if run ~= mine then
+			return
+		end
+		if story.metres and not hunter then
+			Motion.count(big, target + 3, target, 0.7, fmt)
+		else
+			Motion.count(big, 0, target, 0.5, fmt)
+		end
+		task.wait(0.75)
+		if run ~= mine then
+			return
+		end
+		Motion.pop(big, 0.6)
+		Motion.tween(note, 0.25, { TextTransparency = 0 })
+		if story.stamp then
+			stamp(page, if story.stamp == "best" then "BEST" else "NEW", 296, 148)
+		end
+		seam.set(lv and math.clamp((lv.into or 0) / math.max(1, lv.need or 1), 0, 1) or 0)
 	end)
 end
 
@@ -242,7 +412,7 @@ function Results.mount()
 	root = Felt.box(gui, "Root", scl(1, 1))
 	Screen.onLayout(function()
 		local v = Screen.viewport()
-		local k = math.min(Screen.scale(), (v.X - 24) / W, (v.Y - 24) / H)
+		local k = math.min(Screen.scale() * 1.08, (v.X - 24) / W, (v.Y - 24) / H)
 		local s = Motion.scaleOf(root)
 		s.Scale = k
 		root.Size = scl(1 / k, 1 / k)

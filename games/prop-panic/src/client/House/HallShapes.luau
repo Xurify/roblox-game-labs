@@ -494,6 +494,38 @@ function make.cakeStand()
 end
 
 -- Four stalls. 12 x 7 x 6, front towards +Z, origin on the floor.
+make["Stall_Album"] = function() -- a reading stand with the photo album lying open on it
+	local b = Mesh.new()
+	b:lathe(
+		v({
+			{ 0, 0 },
+			{ 3.4, 0 },
+			{ 3.4, 0.5 },
+			{ 2.6, 0.9 },
+			{ 1, 1.5 },
+			{ 0.8, 3.4 },
+			{ 1.3, 4 },
+			{ 0.9, 4.6 },
+			{ 0, 4.8 },
+		}),
+		22,
+		CF(),
+		{ WOOD, WOOD, WOOD, WOOD, DARKWOOD, BRASS, WOOD, WOOD }
+	)
+	local lid = CF(0, 5.6, 0) * ANG(rad(38), 0, 0)
+	b:box(V3(11.6, 0.6, 7.4), 0.25, lid, WOOD)
+	b:box(V3(11.6, 0.9, 0.6), 0.2, lid * CF(0, 0.5, 3.6), DARKWOOD)
+	b:box(V3(10.8, 0.4, 6.6), 0.2, lid * CF(0, 0.45, -0.1), CORAL)
+	for _, s in { -1, 1 } do
+		b:box(V3(5, 0.5, 6), 0.2, lid * CF(s * 2.56, 0.8, -0.1) * ANG(0, 0, rad(s * 3)), CREAM)
+	end
+	b:box(V3(0.7, 0.1, 3), 0.04, lid * CF(3.6, 1.1, 3.4), BUTTER)
+	for _, s in { -1, 1 } do
+		sewingButton(b, lid * CF(s * 5.2, 0.2, 3.95), 0.6, BUTTER)
+	end
+	return finish(b, "PhotoAlbum")
+end
+
 make["Stall_Tricks"] = function() -- an open sewing box
 	local b = Mesh.new()
 	b:box(V3(12.6, 6, 6.6), 0.5, CF(0, 3.4, 0), CORAL)

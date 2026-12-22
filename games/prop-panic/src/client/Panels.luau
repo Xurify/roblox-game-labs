@@ -525,6 +525,12 @@ function Panels.setState(st: any)
 	state = st
 	stateAt = os.clock()
 	local p = st.profile
+	-- the album lies open at your last photo
+	local last = tostring(p.lastPhoto or "")
+	if last ~= "" and last ~= keep.last and not open then
+		keep.last = last
+		keep.toy = last
+	end
 	if not keep.toy then
 		keep.toy = "Teapot"
 		for _, kind in { "Teapot", "Teddy", "Books", "Chair" } do

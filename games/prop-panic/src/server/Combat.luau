@@ -144,6 +144,9 @@ function Combat.hitProp(hunter: Actor, prop: Actor)
 		Ctx.Payout.toast(prop.player, "Lucky stitch! Run and hide again", Color3.fromRGB(140, 220, 255))
 		return
 	end
+	if Ctx.Album then
+		Ctx.Album.hit(hunter, prop)
+	end
 	prop.hearts -= 1
 	Actors.makeNoise(prop, 1)
 	Combat.fx("Hit", pos, {})

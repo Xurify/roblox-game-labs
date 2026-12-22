@@ -34,6 +34,8 @@ export type Data = {
 	stats: { [string]: number },
 	rolePref: string,
 	roundsSinceHunter: number,
+	photos: { [string]: any }, -- toy shape -> its closest shave
+	lastPhoto: string,
 }
 
 export type Grant = { kind: string, id: string?, amount: number?, level: number? }
@@ -75,6 +77,8 @@ function Profile.new(now: number): Data
 		stats = {},
 		rolePref = "Either",
 		roundsSinceHunter = 0,
+		photos = {},
+		lastPhoto = "",
 	}
 end
 
@@ -163,17 +167,13 @@ function Profile.spend(p: Data, price: number): boolean
 	return true
 end
 
--- Daily login streak. Returns the coins granted today, or 0 if already claimed.
+-- Counts the days you came to play. A day away costs nothing: the count only goes up. Returns the coins granted today, or 0 if already claimed.
 function Profile.login(cfg: any, p: Data, now: number): number
 	local today = Profile.dayIndex(now)
 	if p.lastLoginDay == today then
 		return 0
 	end
-	if p.lastLoginDay == today - 1 then
-		p.streak += 1
-	else
-		p.streak = 1
-	end
+	p.streak += 1
 	p.lastLoginDay = today
 	local table_ = cfg.Rewards.DailyStreakCoins
 	local coins = table_[math.min(p.streak, #table_)]

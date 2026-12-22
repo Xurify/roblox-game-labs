@@ -1,5 +1,5 @@
 --!strict
--- Chapter one: every toy you have ever been.
+-- Chapter one, the album: every toy you have been, and the closest he ever came to finding out.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Config", 10)) :: any
 local Client = script.Parent.Parent.Parent
@@ -7,6 +7,7 @@ local Motion = require(Client.Kit.Motion)
 local Skins = require(Client.House.Skins)
 local Felt = require(script.Parent.Parent.Felt)
 local Names = require(script.Parent.Parent.Names)
+local Photo = require(script.Parent.Parent.Photo)
 local Page = require(script.Parent.Page)
 
 local off, V2 = UDim2.fromOffset, Vector2.new
@@ -24,35 +25,67 @@ end
 
 local Chapter: Page.Chapter = {
 	id = "Toys",
-	name = "Toys",
+	name = "Album",
 	icon = "disguise-nose-glasses",
 	color = Felt.Honey,
 	sig = function(st)
-		return { st.profile.forms, st.profile.rareForms, st.featuredKind }
+		return { st.profile.photos, st.profile.forms, st.profile.rareForms, st.featuredKind }
 	end,
 	left = function(ctx, page)
 		local p = ctx.state.profile
 		local kind = ctx.keep.toy
 		local met = p.forms[kind] == true
-		local stage = Felt.box(page, "Stage", off(300, 300), off(Page.W / 2, 176), V2(0.5, 0.5))
-		stage.ZIndex = 3
-		Felt.cloth(stage, 300, 300, if met then Felt.Mint else Felt.Lavender, { radius = 150, shadow = 6 })
-		local toy = Page.toy(
-			stage,
-			kind,
-			if met then { yaw = 20, pitch = 10, sway = 24 } else { yaw = 20, pitch = 10, eyes = false, tint = NIGHT },
-			310,
-			0.5,
-			0.46
-		)
-		Page.standUp(toy, if ctx.fresh then 0.18 else 0)
+		local shot = p.photos and p.photos[kind]
+		if shot then
+			local times = tonumber(shot.n) or 1
+			local line = string.format(
+				"He walked past %s. %.1f m",
+				if times == 1 then "once" elseif times == 2 then "twice" else tostring(times) .. " times",
+				tonumber(shot.d) or 0
+			)
+			local print = Photo.print(page, 340, shot, line, true)
+			print.frame.AnchorPoint = V2(0.5, 0.5)
+			print.frame.Position = off(Page.W / 2, 172)
+			print.frame.Rotation = -2.5
+			print.frame.ZIndex = 3
+			local s = Motion.scaleOf(print.frame)
+			s.Scale = 0.86
+			Motion.spring(s, { Scale = 1 }, 4, 0.55)
+		else
+			local stage = Felt.box(page, "Stage", off(340, 318), off(Page.W / 2, 172), V2(0.5, 0.5))
+			stage.ZIndex = 3
+			Photo.corners(stage, 340, 318, if met then Felt.Violet else Felt.Lavender)
+			local toy = Page.toy(
+				stage,
+				kind,
+				if met
+					then { yaw = 20, pitch = 10, sway = 24 }
+					else { yaw = 20, pitch = 10, eyes = false, tint = NIGHT },
+				270,
+				0.5,
+				0.46
+			)
+			Page.standUp(toy, if ctx.fresh then 0.18 else 0)
+			if met then
+				Page.words(
+					stage,
+					"no photo yet",
+					26,
+					0,
+					270,
+					340,
+					34,
+					{ center = true, hand = true, color = Page.Soft }
+				)
+			end
+		end
 		if ctx.state.featuredKind == kind then
 			local tag = Felt.patch(page, "Lucky", 170, 40, Felt.Coral, { radius = 14, shadow = 4 })
-			Page.at(tag, 298, 14, 6)
+			Page.at(tag, 298, 4, 9)
 			tag.Rotation = 7
 			Page.words(tag, "Lucky this week", 22, 0, 1, 170, 38, { center = true, color = Felt.Cream })
 		end
-		Page.words(page, if met then Names.toy(kind) else "Not met yet", 36, 0, 330, Page.W, 42, { center = true })
+		Page.words(page, if met then Names.toy(kind) else "Not met yet", 34, 0, 338, Page.W, 40, { center = true })
 		if met then
 			local n = rares(p, kind)
 			Page.words(
@@ -95,13 +128,13 @@ local Chapter: Page.Chapter = {
 	end,
 	right = function(ctx, page)
 		local p = ctx.state.profile
-		local met = 0
+		local taken = 0
 		for _, kind in Config.PropKinds do
-			if p.forms[kind] then
-				met += 1
+			if p.photos and p.photos[kind] then
+				taken += 1
 			end
 		end
-		Page.title(page, "Toys met", string.format("%d of %d", met, #Config.PropKinds), Felt.Honey)
+		Page.title(page, "Closest shaves", string.format("%d of %d photos", taken, #Config.PropKinds), Felt.Honey)
 		local marker = Felt.box(page, "Marker", off(80, 80), off(0, 0), V2(0.5, 0.5))
 		marker.ZIndex = 5
 		local c = Instance.new("UICorner")
@@ -116,6 +149,7 @@ local Chapter: Page.Chapter = {
 			local col, row = (i - 1) % 6, (i - 1) // 6
 			local x, y = col * 79, 64 + row * 82
 			local on = p.forms[kind] == true
+			local shot = p.photos and p.photos[kind]
 			local card = Page.card(
 				page,
 				x,
@@ -133,10 +167,25 @@ local Chapter: Page.Chapter = {
 				card.button,
 				kind,
 				if on then { pitch = 12 } else { pitch = 12, eyes = false, tint = NIGHT },
-				70,
+				if shot then 54 else 62,
 				0.5,
-				0.48
+				if shot then 0.36 else 0.48
 			)
+			if shot then
+				Page.words(
+					card.button,
+					string.format("%.1f m", tonumber(shot.d) or 0),
+					19,
+					0,
+					48,
+					72,
+					24,
+					{ center = true, hand = true, color = Felt.Berry }
+				).ZIndex =
+					7
+			elseif on then
+				Photo.corners(card.button, 72, 74, Felt.Lavender)
+			end
 			if ctx.state.featuredKind == kind then
 				Page.bead(card.button, "star", Felt.Coral, 64, 8, 24)
 			end

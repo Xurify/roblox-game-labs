@@ -13,7 +13,8 @@ Config.Round = {
 	ClockSeconds = 240,
 	HideSeconds = 15,
 	IntermissionSeconds = 10,
-	ResultsSeconds = 6,
+	ResultsSeconds = 14, -- the big button skips the rest
+	ResultsTypical = 6, -- what the pacing models assume: photo, number, press
 	KeyWindSeconds = 5,
 	KeyClockCut = 15,
 	KeysPerRound = 5, -- each key winds once; a full sweep ends the round at 2:45
@@ -225,7 +226,7 @@ Config.Mutations = {
 	},
 }
 
--- Disguisable object kinds, used for the Propdex and the bot heuristics.
+-- Disguisable object kinds, used for the album and the bot heuristics.
 Config.PropKinds = {
 	"Chair",
 	"Stool",
