@@ -289,6 +289,7 @@ local trauma = 0
 local fovKick = 0
 local baseFov: number? = nil
 local seed = math.random() * 1000
+local rush, tremble = 0, 0
 Motion.shakeScale = 1 -- settings hook: 0 turns shake off
 
 function Motion.shake(amount: number)
@@ -298,6 +299,11 @@ end
 -- Punches the field of view and lets it ease back. Positive widens, negative zooms in.
 function Motion.kickFov(degrees: number)
 	fovKick += degrees
+end
+
+-- A steady widening on top of the resting view, for speed. `shake` holds a low tremble for as long as it is set.
+function Motion.setRush(degrees: number, shake: number?)
+	rush, tremble = degrees, shake or 0
 end
 
 -- Set the resting field of view here instead of on the camera, so kicks and base never fight.
@@ -326,6 +332,7 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 	if not cam then
 		return
 	end
+	trauma = math.max(trauma, tremble)
 	if trauma > 0 then
 		local s = trauma * trauma * Motion.shakeScale * (if reduced() then 0.15 else 1)
 		local t = os.clock() * 22
@@ -341,7 +348,7 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 		if not baseFov then
 			baseFov = base
 		end
-		cam.FieldOfView = math.clamp(base + fovKick, 20, 110)
+		cam.FieldOfView = math.clamp(base + fovKick + (if reduced() then 0 else rush), 20, 110)
 		fovKick *= math.exp(-dt * 9)
 	end
 end)

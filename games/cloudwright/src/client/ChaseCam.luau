@@ -26,6 +26,8 @@ local blend = 1
 local from = CFrame.new()
 local focus: Vector3? = nil
 local focusWeight = 0
+-- 0..1, how far past her honest top speed the ship is running.
+local rush = 0
 
 local function wrap(a: number): number
 	return (a + math.pi) % (2 * math.pi) - math.pi
@@ -43,6 +45,14 @@ function ChaseCam.settle()
 		from = camera.CFrame
 	end
 	blend = 0
+end
+
+-- Off the helm or in another shot, the rush eases out instead of snapping the view.
+local function calm(dt: number)
+	if rush > 0 then
+		rush = if rush < 0.01 then 0 else rush * math.exp(-dt * 6)
+		Motion.setRush(rush * 13)
+	end
 end
 
 local function release(camera: Camera)
@@ -70,10 +80,14 @@ function ChaseCam.goal(dt: number): CFrame?
 	local gap = wrap(shipYaw - last)
 	last += gap * (1 - math.exp(-dt * 2.6))
 	lagYaw = last
+	local over = math.clamp((speed / math.max(1, stats.maxSpeed) - 1) / 0.45, 0, 1)
+	rush += (over - rush) * (1 - math.exp(-dt * (if over > rush then 3.5 else 1.6)))
 	heave += (((if state then state.vy else 0) * 0.16) - heave) * (1 - math.exp(-dt * 3))
+	Motion.setRush(rush * 13, if rush > 0.35 then 0.16 + rush * 0.1 else 0)
 	zoom += (zoomGoal - zoom) * (1 - math.exp(-dt * 8))
-	local dist = (stats.length * 0.98 + 17 + k * 5 + 3) * zoom
-	local tilt = math.clamp(0.34 + pitch, -0.35, 1.25)
+	local dist = (stats.length * 0.98 + 17 + k * 5 + 3 - rush * 5) * zoom
+	-- At full rush the lens drops toward the deck, so the cloud tops stream past.
+	local tilt = math.clamp(0.34 - rush * 0.12 + pitch, -0.35, 1.25)
 	-- Over the captain's shoulder: the bow and whatever lies ahead both stay in the open.
 	local heading = last + yaw + 0.2
 	local aim = pose.Position + V(0, stats.length * 0.17 + 3 + heave * 0.4, 0) + pose.LookVector * (stats.length * 0.32)
@@ -144,9 +158,11 @@ function ChaseCam.start()
 	RunService:BindToRenderStep("CloudwrightChase", Enum.RenderPriority.Camera.Value + 1, function(dt)
 		local camera = workspace.CurrentCamera
 		if not camera or ChaseCam.paused then
+			calm(dt)
 			return
 		end
 		if not ShipCarry.isPiloting() then
+			calm(dt)
 			release(camera)
 			return
 		end
