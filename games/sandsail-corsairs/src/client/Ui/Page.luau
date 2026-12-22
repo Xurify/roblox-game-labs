@@ -181,7 +181,7 @@ function Page.price(
 	end
 	local b = Theme.button(parent, {
 		plate = "card2",
-		color = if ok then color or C.saffron else C.mute,
+		color = if ok then color or C.saffron else C.off,
 		sound = if ok then "ui_coin" else "ui_no",
 		props = props,
 	}, onClick)

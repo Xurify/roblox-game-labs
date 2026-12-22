@@ -62,8 +62,8 @@ local Wardrobe: Page.Screen = {
 					ZIndex = 3,
 				})
 			end
-			local name = Theme.text(inside, (string.gsub(c.name, "^Pass: ", "")), 21, C.ink, {
-				FontFace = Theme.Display,
+			local name = Theme.text(inside, (string.gsub(c.name, "^Pass: ", "")), 24, C.ink, {
+				FontFace = Theme.Body,
 				Position = UDim2.fromOffset(6, 134),
 				Size = UDim2.new(1, -12, 0, 28),
 				TextXAlignment = Enum.TextXAlignment.Center,
@@ -112,13 +112,7 @@ local Wardrobe: Page.Screen = {
 			Position = UDim2.fromOffset(0, 464),
 			Size = UDim2.fromOffset(1292, 146),
 		})
-		Page.caption(
-			shelf,
-			if state.isStudio then "Harbour shop (free in Studio)" else "Harbour shop",
-			24,
-			{ Position = UDim2.fromOffset(16, -12) },
-			C.coral
-		)
+		Page.caption(shelf, "Harbour shop", 24, { Position = UDim2.fromOffset(16, -12) }, C.coral)
 		for i, item in Config.Shop :: { any } do
 			local b = Theme.button(shelf, {
 				plate = "thin",
@@ -135,12 +129,12 @@ local Wardrobe: Page.Screen = {
 				60,
 				{ Position = UDim2.fromOffset(12, 14) }
 			)
-			local l = Theme.text(b, item.name, 21, C.ink, {
-				FontFace = Theme.Display,
+			local l = Theme.text(b, item.name, 24, C.ink, {
+				FontFace = Theme.Body,
 				Position = UDim2.fromOffset(82, 14),
 				Size = UDim2.fromOffset(212, 30),
 			})
-			Page.fit(l, 208, 21)
+			Page.fit(l, 208, 24)
 			Theme.text(b, `{item.robux} Robux`, 20, C.plum, {
 				Position = UDim2.fromOffset(82, 44),
 				Size = UDim2.fromOffset(200, 28),

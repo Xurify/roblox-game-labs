@@ -102,19 +102,19 @@ local Crew: Page.Screen = {
 				Size = UDim2.fromOffset(400, 118),
 			})
 			Theme.icon(f, "crew", 80, { Position = UDim2.fromOffset(14, 18) })
-			local l = Theme.text(f, p.name, 24, C.ink, {
-				FontFace = Theme.Display,
+			local l = Theme.text(f, p.name, 27, C.ink, {
+				FontFace = Theme.Body,
 				Position = UDim2.fromOffset(102, 18),
 				Size = UDim2.fromOffset(150, 34),
 			})
-			Page.fit(l, 150, 24)
+			Page.fit(l, 150, 27)
 			Theme.text(f, `{p.size} of 4 aboard`, 19, C.plum, {
 				Position = UDim2.fromOffset(102, 54),
 				Size = UDim2.fromOffset(150, 28),
 			})
 			Theme.button(f, {
 				plate = "card1",
-				color = if p.size < 4 then C.leaf else C.mute,
+				color = if p.size < 4 then C.leaf else C.off,
 				size = UDim2.fromOffset(120, 70),
 				text = if p.size < 4 then "Join" else "Full",
 				textSize = 26,

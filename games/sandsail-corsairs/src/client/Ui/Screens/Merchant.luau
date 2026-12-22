@@ -89,13 +89,13 @@ local Merchant: Page.Screen = {
 				Position = UDim2.fromOffset(18, 24),
 				Size = UDim2.fromOffset(160, 160),
 			})
-			Theme.icon(disc, ICON[o.kind] or "relic", 116, {
+			Theme.icon(disc, if o.kind == "relic" then Theme.relic(o.name) else ICON[o.kind] or "relic", 116, {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.47, 0.47),
 				Rotation = -6,
 			})
-			Theme.text(card, o.name, 27, C.ink, {
-				FontFace = Theme.Display,
+			Theme.text(card, o.name, if #o.name > 30 then 24 else 31, C.ink, {
+				FontFace = Theme.Body,
 				Position = UDim2.fromOffset(194, 26),
 				Size = UDim2.fromOffset(226, 96),
 				TextWrapped = true,

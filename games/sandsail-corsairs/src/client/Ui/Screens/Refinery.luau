@@ -121,7 +121,7 @@ local Refinery: Page.Screen = {
 		local can = (state.rawGlass or 0) >= R.GlassPerBatch and #state.refinery.batches < slots
 		Theme.button(body, {
 			plate = "card1",
-			color = if can then C.saffron else C.mute,
+			color = if can then C.saffron else C.off,
 			size = UDim2.fromOffset(370, 96),
 			text = "Load the kiln",
 			textSize = 32,
@@ -133,7 +133,7 @@ local Refinery: Page.Screen = {
 		end)
 		Theme.button(body, {
 			plate = "card2",
-			color = if any then C.leaf else C.mute,
+			color = if any then C.leaf else C.off,
 			size = UDim2.fromOffset(370, 96),
 			text = "Collect cores",
 			textSize = 32,

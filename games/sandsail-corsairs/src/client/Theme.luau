@@ -29,6 +29,7 @@ Theme.C = {
 	leaf = C(98, 190, 128),
 	white = C(255, 255, 255),
 	mute = C(142, 108, 116),
+	off = C(233, 214, 192), -- a button you cannot use yet
 }
 Theme.Display = Font.new("rbxasset://fonts/families/Sarpanch.json", Enum.FontWeight.ExtraBold)
 Theme.Body = Font.new("rbxasset://fonts/families/ComicNeueAngular.json", Enum.FontWeight.Bold)
@@ -608,6 +609,103 @@ local icons: { [string]: () -> { Layer } } = {
 			{ circle = { 50, 54, 5 }, fill = K.coral, ink = 2 },
 		}
 	end,
+	relic_brass_astrolabe = function()
+		return {
+			{ circle = { 50, 54, 38 }, fill = K.saffron, ink = 6 },
+			{ circle = { 50, 54, 25 }, fill = C(214, 138, 84), ink = 4 },
+			{ circle = { 41, 62, 10 }, fill = K.saffron, ink = 3 },
+			{ line = { 26, 80, 72, 30, 3 }, fill = K.paper, ink = 3 },
+			{ circle = { 50, 10, 7 }, fill = K.coral, ink = 4 },
+		}
+	end,
+	relic_saltbone_charm = function()
+		return {
+			{ line = { 30, 30, 70, 74, 8 }, fill = K.paper, ink = 5 },
+			{ circle = { 22, 32, 11 }, fill = K.paper, ink = 5 },
+			{ circle = { 34, 20, 11 }, fill = K.paper, ink = 5 },
+			{ circle = { 66, 84, 11 }, fill = K.paper, ink = 5 },
+			{ circle = { 78, 72, 11 }, fill = K.paper, ink = 5 },
+			{ line = { 30, 30, 70, 74, 7 }, fill = K.paper },
+			{ circle = { 50, 52, 7 }, fill = K.coral, ink = 3 },
+		}
+	end,
+	relic_mirage_coin = function()
+		return {
+			{ circle = { 50, 50, 40 }, fill = K.saffron, ink = 6 },
+			{ circle = { 50, 50, 29 }, fill = C(255, 226, 140), ink = 3 },
+			{ pts = { 28, 60, 42, 42, 50, 52, 60, 38, 73, 60 }, fill = C(120, 196, 190), ink = 4 },
+		}
+	end,
+	relic_storm_lantern = function()
+		return {
+			{ line = { 34, 26, 50, 9, 3 }, fill = K.saffron, ink = 4 },
+			{ line = { 66, 26, 50, 9, 3 }, fill = K.saffron, ink = 4 },
+			{ pts = { 28, 32, 72, 32, 66, 78, 34, 78 }, fill = C(150, 220, 226), ink = 5 },
+			{ pts = { 54, 36, 40, 58, 50, 58, 45, 76, 62, 52, 52, 52 }, fill = K.saffron, ink = 3 },
+			{ pts = { 24, 22, 76, 22, 76, 34, 24, 34 }, fill = K.coral, ink = 4 },
+			{ pts = { 26, 76, 74, 76, 74, 90, 26, 90 }, fill = K.coral, ink = 4 },
+		}
+	end,
+	relic_dune_pearl = function()
+		return {
+			{ pts = { 10, 60, 24, 36, 50, 24, 76, 36, 90, 60, 50, 90 }, fill = K.coral, ink = 6 },
+			{ line = { 50, 84, 28, 46, 1 }, ink = 4 },
+			{ line = { 50, 84, 72, 46, 1 }, ink = 4 },
+			{ circle = { 50, 48, 21 }, fill = K.paper, ink = 5 },
+			{ circle = { 43, 41, 5 }, fill = C(255, 255, 255) },
+		}
+	end,
+	relic_wyrm_fang = function()
+		return {
+			{ pts = { 30, 26, 70, 26, 72, 48, 64, 72, 42, 94, 48, 66, 36, 46 }, fill = K.paper, ink = 6 },
+			{ pts = { 24, 10, 76, 10, 74, 32, 26, 32 }, fill = K.plum, ink = 5 },
+			{ circle = { 50, 21, 5 }, fill = K.saffron, ink = 3 },
+		}
+	end,
+	relic_sun_dial_shard = function()
+		return {
+			{
+				pts = { 12, 78, 20, 40, 48, 18, 60, 34, 56, 50, 84, 58, 88, 80, 48, 90 },
+				fill = C(214, 138, 84),
+				ink = 6,
+			},
+			{ line = { 28, 72, 34, 50, 2 }, ink = 3 },
+			{ line = { 74, 74, 58, 66, 2 }, ink = 3 },
+			{ pts = { 40, 74, 50, 30, 56, 74 }, fill = K.saffron, ink = 4 },
+		}
+	end,
+	relic_gilded_compass = function()
+		return {
+			{ circle = { 50, 54, 38 }, fill = K.saffron, ink = 6 },
+			{ circle = { 50, 54, 27 }, fill = K.paper, ink = 4 },
+			{ pts = { 62, 32, 57, 58, 43, 50 }, fill = K.coral, ink = 3 },
+			{ pts = { 38, 76, 43, 50, 57, 58 }, fill = C(79, 140, 150), ink = 3 },
+			{ circle = { 50, 10, 7 }, fill = K.saffron, ink = 4 },
+		}
+	end,
+	relic_old_sail_pin = function()
+		return {
+			{ line = { 26, 86, 68, 32, 4 }, fill = C(196, 200, 208), ink = 5 },
+			{ pts = { 44, 14, 88, 24, 74, 58, 58, 44 }, fill = K.coral, ink = 5 },
+			{ line = { 60, 24, 70, 48, 2 }, fill = K.paper },
+			{ circle = { 24, 88, 6 }, fill = K.saffron, ink = 4 },
+		}
+	end,
+	relic_scarab_idol = function()
+		return {
+			{ line = { 12, 40, 88, 74, 2 }, ink = 5 },
+			{ line = { 88, 40, 12, 74, 2 }, ink = 5 },
+			{ line = { 10, 57, 90, 57, 2 }, ink = 5 },
+			{ circle = { 50, 24, 15 }, fill = K.saffron, ink = 5 },
+			{
+				pts = { 50, 28, 74, 40, 78, 64, 64, 86, 50, 92, 36, 86, 22, 64, 26, 40 },
+				fill = C(79, 196, 196),
+				ink = 6,
+			},
+			{ line = { 50, 36, 50, 88, 1 }, ink = 4 },
+			{ line = { 28, 46, 72, 46, 1 }, ink = 4 },
+		}
+	end,
 	star = function()
 		return { { pts = star(50, 52, 46, 46, 5, 0.46, 9), fill = K.saffron, ink = 6 } }
 	end,
@@ -819,6 +917,18 @@ function Theme.icon(parent: Instance?, name: string, size: number, props: Props?
 		end
 	end
 	return l
+end
+
+-- Every relic has its own picture; a name nobody has drawn falls back to the bottle.
+function Theme.relic(name: string): string
+	local key = string.gsub(string.lower(name), "%W+", "_")
+	for id in icons do
+		-- a mutation's name goes in front: "Volcanic Dune Pearl"
+		if string.sub(id, 1, 6) == "relic_" and string.sub(key, 6 - #id) == string.sub(id, 7) then
+			return id
+		end
+	end
+	return "relic"
 end
 
 -- A full-window layer laid out in design units (860 tall on desktop), so sizes hold at any resolution.

@@ -54,13 +54,18 @@ local function row(list: ScrollingFrame, i: number, name: string, sub: string, r
 		Position = UDim2.fromOffset(10, 8),
 		Size = UDim2.fromOffset(64, 64),
 	})
-	Theme.icon(d, "relic", 44, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.47, 0.47) })
-	local t = Theme.text(r, name, 23, C.ink, {
-		FontFace = Theme.Display,
+	Theme.icon(
+		d,
+		Theme.relic(name),
+		50,
+		{ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.47, 0.47) }
+	)
+	local t = Theme.text(r, name, 26, C.ink, {
+		FontFace = Theme.Body,
 		Position = UDim2.fromOffset(84, 10),
 		Size = UDim2.fromOffset(250, 30),
 	})
-	Page.fit(t, 250, 23)
+	Page.fit(t, 250, 26)
 	Theme.text(r, sub, 18, C.plum, { Position = UDim2.fromOffset(84, 40), Size = UDim2.fromOffset(250, 24) })
 	return r
 end

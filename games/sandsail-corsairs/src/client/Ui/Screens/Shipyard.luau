@@ -70,8 +70,8 @@ local Shipyard: Page.Screen = {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.47, 0.47),
 			})
-			Theme.text(card, m.name, 27, C.ink, {
-				FontFace = Theme.Display,
+			Theme.text(card, m.name, 31, C.ink, {
+				FontFace = Theme.Body,
 				Position = UDim2.fromOffset(122, 12),
 				Size = UDim2.new(1, -130, 0, 34),
 			})
