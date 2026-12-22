@@ -5,6 +5,7 @@ local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
 local Theme = require(Client.Theme)
 local Float = require(script.Parent.Float)
+local Caption = require(script.Parent.Caption)
 local C = Theme.C
 
 local Plate = {}
@@ -92,7 +93,8 @@ end
 
 function Plate.step(ship: Model?, locked: boolean)
 	local deck = ship and ship:FindFirstChild("Deck")
-	if not ship or not deck or not deck:IsA("BasePart") then
+	-- the duel card already carries the name
+	if not ship or not deck or not deck:IsA("BasePart") or Caption.dueling() then
 		current = nil
 		if bill then
 			Float.drop(bill)

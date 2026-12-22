@@ -213,6 +213,10 @@ function Caption.guide(text: string?, keys: { string }?)
 end
 
 -- The running score with a named captain: his face, his name, two numbers.
+function Caption.dueling(): boolean
+	return canvas:FindFirstChild("Duel") ~= nil
+end
+
 function Caption.duel(name: string, them: number, you: number, won: boolean)
 	local old = canvas:FindFirstChild("Duel")
 	if old then

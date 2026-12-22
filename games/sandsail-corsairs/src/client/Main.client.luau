@@ -206,7 +206,7 @@ FxRemote.OnClientEvent:Connect(function(kind: string, data: any)
 	elseif kind == "reclaim" then
 		Caption.hush()
 		if typeof(data.pos) == "Vector3" then
-			Caption.word(data.pos + Vector3.new(0, 14, 0), "MINE AGAIN!", Theme.C.saffron, 120, 1.6)
+			Caption.word(data.pos + Vector3.new(0, 44, 0), "MINE AGAIN!", Theme.C.saffron, 120, 1.6)
 		end
 		-- the word has the screen first; on a phone the two would share the same corner
 		task.delay(
@@ -428,7 +428,12 @@ Title.run(function()
 end, function(): (string, boolean)
 	local n = latest.loop.next
 	local line = if n.kind == "wreck"
-		then string.format("Your wreck: %s of cargo, %d m %s", Theme.number(n.value), n.away, n.bearing)
+		then string.format(
+			"Your wreck: %s of cargo, about %d m %s",
+			Theme.number(n.value),
+			math.round(n.away / 50) * 50,
+			n.bearing
+		)
 		else "Raid, haul, get home rich"
 	return line, latest.loop.known == true
 end, function(t: number): CFrame
