@@ -189,10 +189,10 @@ function Title.play(ready: () -> boolean, built: () -> boolean, behind: () -> CF
 			d.BackgroundTransparency = 0.82 * (1 - math.clamp(sewn - i + 1, 0, 1))
 		end
 	end
-	while (not ready() and os.clock() - t0 < 12) or os.clock() - t0 < 0.9 do
+	while (not ready() and os.clock() - t0 < 25) or os.clock() - t0 < 0.9 do
 		waiting(os.clock())
 		-- the picture barely moves behind the curtain, so building may take longer frames
-		Mesh.slice = if os.clock() - t0 > 0.8 then 0.04 else 0.02
+		Mesh.slice = if os.clock() - t0 > 5 then 0.09 elseif os.clock() - t0 > 0.8 then 0.04 else 0.02
 		task.wait()
 	end
 	Mesh.slice = 0.014
