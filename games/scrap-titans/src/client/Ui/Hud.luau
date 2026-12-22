@@ -809,12 +809,18 @@ end
 
 -- ---------------------------------------------------------------- live update
 function myRig(): Rig.Rig?
+	-- After a loss the old wreck is still lying there: the one being driven comes first.
+	local driven = CameraDrive.myMech()
+	local any: Rig.Rig? = nil
 	for _, r in Rig.All do
 		if r.side == "own" and not r.still then
-			return r
+			if r.model == driven then
+				return r
+			end
+			any = r
 		end
 	end
-	return nil
+	return any
 end
 
 local function nearestLimb(pos: Vector3): BasePart?
