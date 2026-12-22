@@ -4,6 +4,8 @@ An original Roblox social-deduction survival game set aboard a snowbound five-ca
 
 This folder is the source of truth (Rojo project). `build/frostline-express.rbxl` is built from it.
 
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Play it
 1. Run `bash scripts/check.sh` to format, lint, typecheck, build `build/frostline-express.rbxl`, and run all Lune specs.
 2. Double-click `build/frostline-express.rbxl` to open it in Roblox Studio, then press **Play (F5)**.
