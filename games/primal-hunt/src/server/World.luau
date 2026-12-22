@@ -76,9 +76,11 @@ local function writeTerrain(land: any)
 					local patch = math.noise(x / 24, z / 24, 11)
 					local slope = math.abs(land.height(x + 3, z) - h) + math.abs(land.height(x, z + 3) - h)
 					local mat = M.LeafyGrass
+					-- No grass blades through the lodge boards.
 					if math.abs(x) < 38 and z > -84 and z < 4 then
-						mat = M.Mud
-					elseif wall > 0.12 and slope > 3.4 then
+						wall, wet = 0, 1
+					end
+					if wall > 0.12 and slope > 3.4 then
 						mat = if patch > 0.1 then M.Slate else M.Rock
 					elseif wet > 0.25 then
 						mat = M.Mud
