@@ -88,7 +88,7 @@ local function spawnAlly(raid: Raid, ally: BotAlly, slotIndex: number, now: numb
 		owner = nil,
 		isBot = true,
 		cf = raidSpawnCf(slotIndex),
-		damageMult = 0.85,
+		damageMult = 0.3,
 		now = now,
 	})
 	ally.mech = m
