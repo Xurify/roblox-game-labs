@@ -120,6 +120,7 @@ function Hud.toast(text: string, tone: string?)
 		return
 	end
 	lastToast, lastToastAt = text, os.clock()
+	text = (string.gsub(text, "%[BOT%] ", ""))
 	local color = (C :: any)[tone or "info"] or C.info
 	toastOrder += 1
 	local holder = UI.group(toastList, UDim2.new(1, 0, 0, 50))
@@ -148,7 +149,7 @@ function Hud.toast(text: string, tone: string?)
 			table.insert(kids, c)
 		end
 	end
-	if #kids > 4 then
+	if #kids > (if layer:GetAttribute("Forge") then 1 else 3) then
 		table.sort(kids, function(a: Frame, b: Frame)
 			return a.LayoutOrder < b.LayoutOrder
 		end)
@@ -707,7 +708,7 @@ function Hud.start()
 	cluster(top, UDim2.fromOffset(0, -170))
 
 	-- toasts ----------------------------------------------------------------------------------
-	toastList = UI.group(layer, UDim2.fromOffset(330, 300), UDim2.new(1, -18, 0, 150), V2(1, 0))
+	toastList = UI.group(UI.screen("Toasts", 60), UDim2.fromOffset(330, 300), UDim2.new(1, -18, 0, 150), V2(1, 0))
 	Screen.autoScale(toastList, 0.78)
 	UI.list(toastList, false, 10)
 
@@ -961,6 +962,14 @@ function Hud.forgeOpen(on: boolean)
 	if (layer:GetAttribute("Forge") == true) ~= on then
 		layer:SetAttribute("Forge", on)
 		Hud.show(not on)
+		Screen.blockChat(on)
+		toastList.AnchorPoint = if on then V2(0.5, 1) else V2(1, 0)
+		toastList.Position = if on then UDim2.new(0.5, 0, 1, -12) else UDim2.new(1, -18, 0, 150)
+		toastList.Size = UDim2.fromOffset(if on then 460 else 330, 300)
+		local order = toastList:FindFirstChildOfClass("UIListLayout")
+		if order then
+			order.VerticalAlignment = if on then Enum.VerticalAlignment.Bottom else Enum.VerticalAlignment.Top
+		end
 	end
 end
 

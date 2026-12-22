@@ -2,6 +2,7 @@
 -- Screen: safe areas, compact breakpoint, layers and Roblox's own UI. No visuals of its own.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 
 local Screen = {}
@@ -85,18 +86,54 @@ function Screen.hideCore(keep: { Enum.CoreGuiType }?)
 	end)
 end
 
--- Starts with Roblox's chat window closed, so it never covers the HUD. Its own button still opens it.
--- (Moving the window does not work: the engine ignores ChatWindowConfiguration alignment at runtime.)
-function Screen.closeChat()
+-- Roblox's chat window swallows every click in the top-left third of the screen, even while it is closed and
+-- invisible. So it is switched off entirely: while a counter is open, and on a keyboard until "/" is pressed.
+-- Touch players keep Roblox's own chat button during play.
+local chatBlocked, chatWanted = false, false
+local chatToken = 0
+local function applyChat()
+	chatToken += 1
+	local my = chatToken
+	local on = not chatBlocked and (chatWanted or not UserInputService.KeyboardEnabled)
 	task.spawn(function()
 		for _ = 1, 20 do
+			if my ~= chatToken then
+				return
+			end
 			local ok = pcall(function()
-				StarterGui:SetCore("ChatActive", false)
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, on)
+				StarterGui:SetCore("ChatActive", on and chatWanted)
 			end)
 			if ok then
 				return
 			end
 			task.wait(0.25)
+		end
+	end)
+end
+function Screen.blockChat(on: boolean)
+	if chatBlocked ~= on then
+		chatBlocked = on
+		applyChat()
+	end
+end
+function Screen.closeChat()
+	applyChat()
+	local typed = 0
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.Slash and not chatBlocked and not UserInputService:GetFocusedTextBox() then
+			chatWanted = true
+			typed += 1
+			applyChat()
+		end
+	end)
+	UserInputService.TextBoxFocusReleased:Connect(function()
+		typed += 1
+		local my = typed
+		task.wait(8)
+		if my == typed and chatWanted and not UserInputService:GetFocusedTextBox() then
+			chatWanted = false
+			applyChat()
 		end
 	end)
 end
