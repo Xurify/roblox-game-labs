@@ -392,14 +392,22 @@ function Results.show(d: any, state: any)
 		end
 		-- never show words without the page they are written on
 		local t0 = os.clock()
-		while not Felt.idle() and os.clock() - t0 < 1.4 do
+		while not Felt.idle() and os.clock() - t0 < 2.6 do
 			task.wait()
 		end
 		if run ~= mine then
 			c:Destroy()
 			return
 		end
+		-- a sliver at the bottom edge first: the whole card reaches the screen painted, or not at all
+		c.Position = UDim2.new(0.5, 0, 1, H / 2 - 3)
 		c.Visible = true
+		task.wait(0.25)
+		if run ~= mine then
+			c:Destroy()
+			return
+		end
+		c.Position = scl(0.5, 0.52)
 		Sfx.play("page")
 		local s = Motion.scaleOf(c)
 		s.Scale = 0.5
