@@ -36,17 +36,24 @@ local jobs: { [string]: () -> MeshPart? } = {}
 
 jobs.handle_trim = function()
 	local b = Mesh.new()
-	b:lathe({ V2(0.2, -0.62), V2(0.23, -0.3), V2(0.23, 0.3), V2(0.2, 0.62) }, 10, nil, P.Wood)
-	for i = -2, 2 do -- leather wrap
+	b:lathe({ V2(0.17, -0.62), V2(0.2, -0.3), V2(0.2, 0.3), V2(0.17, 0.62) }, 10, nil, P.WoodDark)
+	-- dyed leather grip with one crossing thong
+	b:lathe({ V2(0.2, -0.3), V2(0.235, -0.27), V2(0.25, 0), V2(0.235, 0.27), V2(0.2, 0.3) }, 12, nil, P.TealDark)
+	for i = -1, 1 do
 		b:lathe({
-			V2(0.22, i * 0.15 - 0.075),
-			V2(0.285, i * 0.15 - 0.03),
-			V2(0.285, i * 0.15 + 0.03),
-			V2(0.22, i * 0.15 + 0.075),
-		}, 10, ANG(0.16, 0, 0.1), if i % 2 == 0 then P.Leather else P.LeatherDark)
+			V2(0.235, i * 0.17 - 0.03),
+			V2(0.268, i * 0.17 - 0.015),
+			V2(0.268, i * 0.17 + 0.015),
+			V2(0.235, i * 0.17 + 0.03),
+		}, 12, ANG(0.34, 0, 0.1), P.Leather)
 	end
 	for _, y in { -0.52, 0.52 } do
-		b:lathe({ V2(0.22, y - 0.09), V2(0.31, y - 0.06), V2(0.31, y + 0.06), V2(0.22, y + 0.09) }, 10, nil, P.Brass)
+		b:lathe(
+			{ V2(0.18, y - 0.09), V2(0.26, y - 0.06), V2(0.26, y + 0.06), V2(0.18, y + 0.09) },
+			12,
+			nil,
+			Color3.fromRGB(150, 160, 190)
+		)
 	end
 	return b:build({ smooth = 40, material = Smooth })
 end
@@ -341,7 +348,7 @@ function WeaponArt.metal(look: Look?): Color3
 	end
 	local id = l.material or "iron"
 	if id == "iron" then
-		return Color3.fromRGB(150, 146, 162)
+		return Color3.fromRGB(128, 146, 184)
 	end
 	local m = Config.Materials[id]
 	return if m then rgb(m.color) else Color3.fromRGB(150, 146, 162)

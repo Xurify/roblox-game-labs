@@ -27,7 +27,7 @@ local ORIGIN = V3(0, 33, 82)
 local HANG = 3.75 -- height of the weapon's centre line above the bench top
 local EYE = V3(0, 4.35, 15.4)
 local LOOK = V3(0, 3.05, 0)
-local FOV = 38
+local FOV = 33
 
 local T: { [string]: MeshPart? } = {}
 local set: Folder
@@ -74,6 +74,39 @@ jobs.cradle = function() -- two iron forks that hold the haft
 	end
 	b:shade({ low = 0.75, high = 1.1 })
 	return b:build({ smooth = 30, material = Enum.Material.Metal })
+end
+
+-- a slate behind the weapon with the smith's grid chalked on it: calm, cool and dark, so parts stand out
+jobs.slate = function()
+	local b = Mesh.new()
+	local w, h = 8.5, 5.9
+	b:box(V3(w, h, 0.2), 0.05, nil, Color3.fromRGB(34, 74, 78))
+	for _, s in { -1, 1 } do
+		b:box(V3(w + 0.8, 0.46, 0.46), 0.1, CF(0, s * (h / 2 + 0.1), 0.02), P.WoodDark)
+		b:box(V3(0.46, h + 0.2, 0.44), 0.1, CF(s * (w / 2 + 0.1), 0, 0.02), P.WoodDark)
+		for _, t in { -1, 1 } do
+			b:box(V3(0.8, 0.8, 0.52), 0.12, CF(s * (w / 2 + 0.1), t * (h / 2 + 0.1), 0.04), P.Brass)
+			Shapes.rivet(b, CF(s * (w / 2 + 0.1), t * (h / 2 + 0.1), 0.32) * ANG(pi / 2, 0, 0), 0.12, P.IronDark)
+		end
+	end
+	b:shade({ low = 0.82, high = 1.05, grain = 0.06 })
+	return b:build({ smooth = 24, material = Enum.Material.Slate })
+end
+jobs.chalk = function()
+	local b = Mesh.new()
+	local chalk = Color3.fromRGB(150, 214, 204)
+	for x = -2, 3 do -- rows across the haft
+		local y = (x - 0.5) * CELL
+		for i = -9, 9 do
+			b:box(V3(0.26, 0.022, 0.01), 0, CF(i * 0.383, y, 0.12), chalk)
+		end
+	end
+	for c = -3, 3 do
+		for i = -7, 7 do
+			b:box(V3(0.022, 0.24, 0.01), 0, CF(c * CELL, i * 0.383, 0.12), chalk)
+		end
+	end
+	return b:build({ smooth = 0, material = Enum.Material.SmoothPlastic })
 end
 
 jobs.brazier = function()
@@ -260,6 +293,12 @@ local function raise()
 	set.Name = "ForgeLoft"
 	put("table", CF())
 	put("cradle", CF(0, 0, 0))
+	put("slate", CF(0, HANG, -1.7))
+	local grid = put("chalk", CF(0, HANG, -1.7))
+	if grid then
+		grid.Transparency = 0.62
+		grid.CastShadow = false
+	end
 	put("brazier", CF(-9.3, 0, -1.2))
 	local coals = put("embers", CF(-9.3, 0, -1.2))
 	put("tools", CF())

@@ -108,7 +108,7 @@ local toastList: Frame
 local toastOrder = 0
 local TONE_ICON: { [string]: string } = {
 	good = "check-large",
-	bad = "x",
+	bad = "circle-x",
 	info = "hammer-code",
 	rare = "star",
 	fever = "flame",
@@ -126,7 +126,7 @@ function Hud.toast(text: string, tone: string?)
 	holder.LayoutOrder = toastOrder
 	local f = UI.plate(holder, "tag", UDim2.fromScale(1, 1), UDim2.fromScale(1.3, 0))
 	UI.icon(f, TONE_ICON[tone or "info"] or "hammer-code", 24, color, UDim2.new(0, 27, 0.5, 0))
-	local t = UI.label(f, text, 18, P.Bone, {
+	local t = UI.label(f, text, 20, P.Bone, {
 		face = "text",
 		x = "left",
 		size = UDim2.new(1, -60, 1, -6),
@@ -340,13 +340,13 @@ local function setGoal(text: string, icon: string)
 	shownGoal, shownIcon = text, icon
 	goalLabel.Text = text
 	UI.clear(goalIcon)
-	UI.icon(goalIcon, if icon == "fire" then "flame" else icon, 24, P.Molten)
+	UI.icon(goalIcon, if icon == "fire" then "flame" else icon, 28, P.EmberDeep)
 	local w = math.clamp(
-		game:GetService("TextService"):GetTextSize(text, 19, Enum.Font.RobotoCondensed, V2(1000, 40)).X + 84,
-		190,
-		420
+		game:GetService("TextService"):GetTextSize(text, 24, Enum.Font.DenkOne, V2(1000, 40)).X + 92,
+		210,
+		480
 	)
-	Motion.spring(goalTag, { Size = UDim2.fromOffset(w, 48) }, 3, 0.7)
+	Motion.spring(goalTag, { Size = UDim2.fromOffset(w, 54) }, 3, 0.7)
 	Motion.pop(goalTag, 0.12)
 end
 
@@ -564,15 +564,15 @@ function Hud.start()
 	local bar = Screen.topbar()
 
 	-- what to do next -------------------------------------------------------------------------
-	local goalBox = UI.group(layer, UDim2.fromOffset(420, 48), UDim2.fromOffset(18, if compact then bar.h + 4 else 72))
+	local goalBox = UI.group(layer, UDim2.fromOffset(480, 54), UDim2.fromOffset(18, if compact then bar.h + 4 else 72))
 	Screen.autoScale(goalBox, 0.8)
-	goalTag = UI.plate(goalBox, "tag", UDim2.fromOffset(300, 48))
-	goalIcon = UI.group(goalTag, UDim2.fromOffset(48, 46))
-	goalLabel = UI.label(goalTag, "", 19, P.Bone, {
-		face = "text",
+	goalTag = UI.plate(goalBox, "bone", UDim2.fromOffset(300, 54))
+	goalIcon = UI.group(goalTag, UDim2.fromOffset(56, 52))
+	goalLabel = UI.label(goalTag, "", 24, Color3.fromRGB(84, 34, 26), {
+		face = "display",
 		x = "left",
 		size = UDim2.new(1, -58, 1, -2),
-		pos = UDim2.fromOffset(48, 0),
+		pos = UDim2.fromOffset(54, 0),
 	})
 	cluster(goalBox, UDim2.fromOffset(-480, 0))
 
@@ -636,10 +636,10 @@ function Hud.start()
 		z = 5,
 	})
 	xpBar = UI.heatBar(body, UDim2.fromOffset(246, 15), UDim2.fromOffset(84, 51), nil, "teal")
-	xpLabel = UI.label(body, "", 17, P.Bone, {
+	xpLabel = UI.label(body, "", 20, P.Bone, {
 		face = "text",
 		x = "left",
-		size = UDim2.fromOffset(260, 20),
+		size = UDim2.fromOffset(270, 24),
 		pos = UDim2.fromOffset(94, 68),
 		outline = 2,
 	})
@@ -665,12 +665,12 @@ function Hud.start()
 	-- event or wave ---------------------------------------------------------------------------
 	local top = UI.group(layer, UDim2.fromOffset(640, 110), UDim2.fromScale(0.5, 0), V2(0.5, 0))
 	Screen.autoScale(top, 0.72)
-	eventTag = UI.plate(top, "tag", UDim2.fromOffset(250, 42), UDim2.new(0.5, 0, 0, 12), V2(0.5, 0))
+	eventTag = UI.plate(top, "tag", UDim2.fromOffset(290, 46), UDim2.new(0.5, 0, 0, 12), V2(0.5, 0))
 	eventIcon = UI.group(eventTag, UDim2.fromOffset(44, 40))
 	eventLabel = UI.label(
 		eventTag,
 		"",
-		19,
+		22,
 		P.Bone,
 		{ face = "text", size = UDim2.new(1, -56, 1, -2), pos = UDim2.fromOffset(42, 0) }
 	)
@@ -688,7 +688,7 @@ function Hud.start()
 	waveCap = UI.label(
 		plate,
 		"WAVE",
-		17,
+		18,
 		P.BoneDim,
 		{ face = "display", size = UDim2.new(1, 0, 0, 18), pos = UDim2.fromOffset(0, 8) }
 	)
@@ -958,7 +958,10 @@ function Hud.collect(world: Vector3, count: number)
 end
 
 function Hud.forgeOpen(on: boolean)
-	layer:SetAttribute("Forge", on)
+	if (layer:GetAttribute("Forge") == true) ~= on then
+		layer:SetAttribute("Forge", on)
+		Hud.show(not on)
+	end
 end
 
 return Hud

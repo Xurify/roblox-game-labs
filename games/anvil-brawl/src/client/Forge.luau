@@ -901,16 +901,16 @@ local function build()
 	Screen.autoScale(back.root, 0.62)
 	Screen.onLayout(function()
 		local k = Screen.scale() * (if Screen.compact() then 0.56 else 1)
-		back.root.Position = UDim2.new(0, 28, 0.44, (196 + 18) * k)
+		local home = UDim2.new(0, 28, 0.44, (196 + 18) * k)
+		groups.undo = { root = back.root, home = home, off = home - UDim2.fromOffset(260, 0) }
+		if isOpen then
+			back.root.Position = home
+		end
 	end)
-	group("undo", back.root, UDim2.new(0, -200, 0.44, 200))
 end
 
 local function slide(open: boolean)
 	for name, g in groups do
-		if name == "undo" then
-			continue
-		end
 		if open then
 			g.root.Position = g.off
 			task.delay(if name == "drawers" then 0.08 elseif name == "name" then 0.2 else 0.14, function()
