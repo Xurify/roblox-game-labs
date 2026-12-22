@@ -1,5 +1,6 @@
 --!strict
 -- Closing beats: the slate when a run is banked, who shattered you and with what, and how a match ended.
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +14,8 @@ local Theme = require(script.Parent.Theme)
 
 local Slates = {}
 Slates.request = function(_kind: string, _args: { [string]: any }) end
+Slates.sail = function() end
+Slates.triesLeft = 0
 
 local LocalPlayer = Players.LocalPlayer
 local CENTER = Enum.TextXAlignment.Center
@@ -57,11 +60,17 @@ end
 function Slates.bank(p: { [string]: any })
 	local old = bankCard
 	if old then
+		-- Loose shards banked a second later do not wipe the run's own result off the screen.
+		local had = tonumber(old:GetAttribute("Shards")) or 0
+		if (tonumber(p.shards) or 0) < had and p.newBank ~= true and p.newChain ~= true then
+			return
+		end
 		old:Destroy()
 	end
 	local k = scale()
-	local f = Theme.frame(gui, px(430, 262), UDim2.new(1, 460, 0.5, 0), Vector2.new(1, 0.5))
+	local f = Theme.frame(gui, px(430, 372), UDim2.new(1, 460, 0.5, 0), Vector2.new(1, 0.5))
 	f.Name = "BankSlate"
+	f:SetAttribute("Shards", tonumber(p.shards) or 0)
 	bankCard = f
 	Motion.scaleOf(f).Scale = k
 	local plate = Theme.plate(f, "panel", UDim2.fromScale(1, 1), nil, nil, 0.8)
@@ -80,6 +89,55 @@ function Slates.bank(p: { [string]: any })
 	seam(plate, 176, 342, 44)
 	text(plate, `Best {Theme.commas(tonumber(p.bestBank) or 0)}`, 24, 44, 192, 180, { font = Theme.Bold })
 	text(plate, `Next mark x{tonumber(p.nextChain) or 3}`, 24, 234, 192, 184, { font = Theme.Bold })
+	local gone, shown = false, os.clock()
+	local function leave()
+		if gone then
+			return
+		end
+		gone = true
+		ContextActionService:UnbindAction("BankNext")
+		Motion.tween(f, 0.2, { Position = UDim2.new(1, 480, 0.5, 0) })
+		task.wait(0.22)
+		f:Destroy()
+		if bankCard == f then
+			bankCard = nil
+		end
+	end
+	-- One way on from here, always lit: the daily court while tries are left, the sea chart after that.
+	local left = Slates.triesLeft
+	local function onward()
+		if gone then
+			return
+		end
+		if left > 0 then
+			Slates.request("to_spark", {})
+		else
+			Slates.sail()
+		end
+		leave()
+	end
+	local b = Theme.button(plate, {
+		label = if left > 0 then `One Spark, {left} {if left == 1 then "try" else "tries"}` else "Sail on",
+		name = "BankNext",
+		style = "gold",
+		size = px(350, 96),
+		pos = px(40, 244),
+		text = 28,
+	}, onward)
+	if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
+		Theme.keycap(b, "E", UDim2.new(1, -16, 0.5, -3), Vector2.new(1, 0.5))
+	end
+	ContextActionService:UnbindAction("BankNext")
+	ContextActionService:BindActionAtPriority("BankNext", function(_, phase: Enum.UserInputState)
+		-- E is also a throw: a finger already casting as the card lands must not sail away.
+		if os.clock() - shown < 0.9 then
+			return Enum.ContextActionResult.Pass
+		end
+		if phase == Enum.UserInputState.Begin then
+			task.spawn(onward)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 3000, Enum.KeyCode.E, Enum.KeyCode.DPadUp)
 	Motion.spring(f, { Position = UDim2.new(1, -18, 0.5, 0) }, 3.2, 0.75)
 	Sfx.play(if better then "reward" else "page")
 	task.delay(0.35, function()
@@ -87,14 +145,7 @@ function Slates.bank(p: { [string]: any })
 			Motion.pop(c, 0.25)
 		end
 	end)
-	task.delay(3.2, function()
-		Motion.tween(f, 0.2, { Position = UDim2.new(1, 480, 0.5, 0) })
-		task.wait(0.22)
-		f:Destroy()
-		if bankCard == f then
-			bankCard = nil
-		end
-	end)
+	task.delay(7, leave)
 end
 
 -- Shattered --------------------------------------------------------------------------------------------

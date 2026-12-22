@@ -19,6 +19,7 @@ local FxRemote = Remotes:WaitForChild("Fx", 10) :: RemoteEvent
 local NotifyRemote = Remotes:WaitForChild("Notify", 10) :: RemoteEvent
 local MatchRemote = Remotes:WaitForChild("Match", 10) :: RemoteEvent
 
+local Spark = require(ReplicatedStorage.Shared.Sim.Spark)
 local Audio = require(script.Parent.Audio)
 local Controls = require(script.Parent.Controls)
 local FX = require(script.Parent.FX)
@@ -49,6 +50,7 @@ local function useState(s: any)
 	Panels.setState(s)
 	TesterPanel.setState(s)
 	OneSpark.setState(s)
+	Slates.triesLeft = if type(s.spark) == "table" then math.max(0, Spark.Tries - (tonumber(s.spark.tries) or 0)) else 0
 	if type(s.loadout) == "table" then
 		Controls.setLoadout(s.loadout)
 		Mages.setLoadout(LocalPlayer, s.loadout)
@@ -160,6 +162,9 @@ HUD.onOpen = function(tab: string?, sub: string?)
 end
 HUD.onLeaveMatch = function()
 	RequestRemote:FireServer("leave_match", {})
+end
+Slates.sail = function()
+	Panels.open("isles")
 end
 Slates.request = function(kind: string, args: { [string]: any })
 	RequestRemote:FireServer(kind, args)
