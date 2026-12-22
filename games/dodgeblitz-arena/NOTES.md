@@ -60,8 +60,9 @@ Sports poster and streetwear: coral #FF5A4D against teal #12C8C0, off-white #FFF
 ## Status
 - check.sh passes, 47 specs pass.
 - The feud loop (results name a rival, call them out, versus card, next round) was played for two rounds with real input. Numbers are in REPORT.md section 4.
-- Sound: 27 cues seen in the play log. Nobody has listened to them.
-- Not confirmed on the last code: phone layout, two players.
+- Sound: 34 cues seen in the play logs across runs. Nobody has listened to them.
+- Phone (iPhone XR in the rig): the coach strip covered THROW, so it now sits between the ammo plate and the buttons (`Coach.place`). Two players were not run on the last code.
+- The Roblox thumbstick and jump button show behind the results poster on phones. `GuiService.TouchControlsEnabled` could hide them, but check that movement comes back in the next round.
 
 ## Next steps
 - Somebody has to listen to the mix; so far only the play log has been checked.

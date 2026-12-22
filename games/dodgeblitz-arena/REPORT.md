@@ -61,7 +61,8 @@ Measured in the Studio rig (real input, one player and bots):
 - Two full rounds played with real key and mouse input (240 s, 97 throws, 56 fps, no script errors). The results screen matched the server each time: 6-0 with 5 KOs, then 20-14 with 14 KOs.
 - First throw 1.4 to 1.7 s after pressing start. From pressing Space on the results screen to playing again: 3.4 to 3.5 s.
 - 27 different sound cues fired in a 48 s round, 60 to 61 fps.
-- These runs came before the last commit, which changed the rally count, the versus light and one caption.
+- Later desktop and iPhone XR runs had no script errors and showed the rally count, results and versus card. With about ten Studios sharing the machine they ran at 24 to 26 fps in play, and the first throw came 3.4 to 3.8 s after play started.
+- The phone run showed the coach strip covering the throw button. It was moved after that run.
 
 ## 5. Self-Score (1–10)
 - **First-minute clarity: 8.** First throw 1.4 to 1.7 s after pressing start; one instruction on screen at a time.
@@ -74,4 +75,4 @@ Measured in the Studio rig (real input, one player and bots):
 ### Top 3 Known Gaps
 1. **Nobody has listened to the sound.** The play log shows the cues firing; the mix is unjudged.
 2. **A whole feud was not played by hand.** Two rounds were won with real input; the third win and the sticker were only covered by specs and the Tester.
-3. **Phone and multiplayer need people.** The last code has not been played on a phone screen or by two players in the rig.
+3. **Phone and multiplayer need people.** The phone run used simulated input, not thumbs. The Roblox thumbstick and jump button still show behind the results poster. Two players were not tested on the last code.
