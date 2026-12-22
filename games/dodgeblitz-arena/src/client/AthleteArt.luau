@@ -328,9 +328,13 @@ function Art.piece(name: string, l: Look, head: number?, hair: Color3?): MeshPar
 end
 
 function Art.look(team: string, skin: Color3): Look
+	local main = Theme.team(team)
 	return {
-		main = Theme.team(team),
-		dark = if team == "A" then rgb(86, 34, 70) elseif team == "B" then rgb(12, 62, 88) else rgb(96, 52, 60),
+		main = main,
+		dark = if main == Theme.coral
+			then rgb(86, 34, 70)
+			elseif main == Theme.teal then rgb(12, 62, 88)
+			else rgb(96, 52, 60),
 		trim = Theme.paper,
 		skin = skin,
 	}

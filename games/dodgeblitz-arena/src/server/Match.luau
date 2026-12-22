@@ -366,6 +366,8 @@ function Match.startRound()
 				me = fd.me,
 				them = fd.them,
 				seconds = R.Versus,
+				mode = mode,
+				target = Match.roundState.koTarget,
 			})
 		end
 	end

@@ -47,7 +47,7 @@ function Versus.portrait(parent: Instance, id: string?, yaw: number?, tint: Colo
 end
 
 -- Three boxes per side, one filled for each round won.
-function Versus.pips(parent: Instance, n: number, color: Color3, right: boolean?): Frame
+function Versus.pips(parent: Instance, n: number, color: Color3): Frame
 	local row = Theme.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(132, 30), Parent = parent })
 	for i = 1, 3 do
 		local on = i <= n
@@ -55,7 +55,7 @@ function Versus.pips(parent: Instance, n: number, color: Color3, right: boolean?
 			BackgroundColor3 = if on then color else Theme.paperDark,
 			BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(if right then 132 - (i * 42 - 22) else i * 42 - 22, 15),
+			Position = UDim2.fromOffset(i * 42 - 22, 15),
 			Size = UDim2.fromOffset(34, 22),
 			Rotation = -10,
 			Parent = row,
@@ -66,9 +66,6 @@ function Versus.pips(parent: Instance, n: number, color: Color3, right: boolean?
 	return row
 end
 
--- everybody but the rival waits out of sight during a walk-out
-local away: { [any]: Instance } = {}
-
 local function clear()
 	if link then
 		link:Disconnect()
@@ -77,15 +74,12 @@ local function clear()
 	for _, o in props do
 		o:Destroy()
 	end
-	for p, home in away do
-		if Athlete.byId[p.id] == p then
-			p.folder.Parent = home
-			if p.shield then
-				p.shield.LocalTransparencyModifier = 0
-			end
+	Athlete.solo = nil
+	for _, p in Athlete.byId do
+		if p.shield then
+			p.shield.LocalTransparencyModifier = 0
 		end
 	end
-	table.clear(away)
 	table.clear(props)
 	BallArt.hide(false)
 end
@@ -113,22 +107,25 @@ local function spotlight(id: string, seconds: number)
 	})
 	local top = Theme.make("Attachment", { Position = V3(0, 34, 0), Parent = foot })
 	local low = Theme.make("Attachment", { Position = V3(0, -3, 0), Parent = foot })
-	Theme.make("Beam", {
-		Attachment0 = top,
-		Attachment1 = low,
-		Width0 = 1.5,
-		Width1 = 11,
-		FaceCamera = true,
-		LightEmission = 0.7,
-		LightInfluence = 0,
-		Color = ColorSequence.new(Color3.fromRGB(255, 240, 205)),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.35),
-			NumberSequenceKeypoint.new(0.8, 0.72),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-		Parent = foot,
-	})
+	-- five thin cones inside each other, so the light has no edge against the wall
+	for i = 1, 5 do
+		Theme.make("Beam", {
+			Attachment0 = top,
+			Attachment1 = low,
+			Width0 = 0.6 + i * 0.5,
+			Width1 = 3 + i * 2,
+			FaceCamera = true,
+			LightEmission = 0.7,
+			LightInfluence = 0,
+			Color = ColorSequence.new(Color3.fromRGB(255, 240, 205)),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.9),
+				NumberSequenceKeypoint.new(0.6, 0.955),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = foot,
+		})
+	end
 	local lamp = Theme.make("Part", {
 		Anchored = true,
 		CanCollide = false,
@@ -170,6 +167,8 @@ local function spotlight(id: string, seconds: number)
 	table.insert(props, lamp)
 	table.insert(props, dim)
 	BallArt.hide(true)
+	-- everybody but the rival waits out of sight during a walk-out
+	Athlete.solo = id
 	local began = os.clock()
 	Motion.setFov(38, 0)
 	local look: Vector3? = nil
@@ -179,16 +178,11 @@ local function spotlight(id: string, seconds: number)
 		if not torso or Cam.owner ~= "menu" then
 			return
 		end
-		for other, q in Athlete.byId do
+		for _, q in Athlete.byId do
 			if q.shield then
 				q.shield.LocalTransparencyModifier = 1
 			end
-			if other ~= id and not away[q] and q.folder.Parent then
-				away[q] = q.folder.Parent
-				q.folder.Parent = nil
-			end
 		end
-		away[p] = away[p] or p.folder.Parent :: Instance
 		local at = torso.Position
 		foot.CFrame = CFrame.new(at)
 		lamp.CFrame = CFrame.new(at + V3(0, 26, 0))
@@ -212,6 +206,7 @@ function Versus.show(d: any)
 	local mine = token
 	Versus.open = true
 	Versus.rival = tostring(d.id or "")
+	Athlete.rival = Versus.rival
 	local seconds = tonumber(d.seconds) or 2.6
 	Cam.owner = "menu"
 	spotlight(Versus.rival, seconds)
@@ -291,7 +286,7 @@ function Versus.show(d: any)
 				TextTruncate = Enum.TextTruncate.AtEnd,
 			})
 			Theme.stroke(label, Theme.ink, 5, true)
-			local pips = Versus.pips(plate, s.n, Theme.gold, left)
+			local pips = Versus.pips(plate, s.n, Theme.gold)
 			pips.AnchorPoint = Vector2.new(if left then 1 else 0, 0.5)
 			pips.Position = UDim2.new(if left then 1 else 0, if left then -174 else 168, 0.72, 0)
 			Motion.scaleOf(pips).Scale = 1.15
@@ -329,12 +324,22 @@ function Versus.show(d: any)
 			elseif sides[1].n == 2 then
 				say = "WIN THIS AND IT IS SETTLED"
 			end
-			local strip =
-				Theme.panel(band, Theme.brush(Theme.ink, 5), UDim2.fromOffset(80, 52), UDim2.fromScale(0.5, 1.01))
+			local tall, style, size, per = 52, "marker", 30, 19
+			if d.mode == "scramble" then
+				-- a different game this time: say the rule where nobody can miss it
+				say = `EVERYONE FOR THEMSELVES. FIRST TO {d.target or 18}`
+				tall, style, size, per = 78, "big", 40, 29
+			end
+			local strip = Theme.panel(
+				band,
+				Theme.brush(Theme.ink, 5),
+				UDim2.fromOffset(80, tall),
+				UDim2.new(0.5, 0, 1.01, (52 - tall) // 2)
+			)
 			strip.AnchorPoint = Vector2.new(0.5, 0.5)
 			strip.ZIndex = 8
-			Motion.spring(strip, { Size = UDim2.fromOffset(#say * 19 + 60, 52) }, 5, 0.6)
-			Theme.text(strip, "marker", say, 30, Theme.gold, { Size = UDim2.fromScale(1, 1), ZIndex = 9 })
+			Motion.spring(strip, { Size = UDim2.fromOffset(#say * per + 60, tall) }, 5, 0.6)
+			Theme.text(strip, style, say, size, Theme.gold, { Size = UDim2.fromScale(1, 1), ZIndex = 9 })
 		end)
 	end)
 	task.delay(seconds - 0.2, function()

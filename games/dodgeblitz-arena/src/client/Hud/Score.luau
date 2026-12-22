@@ -213,9 +213,7 @@ function Score.update(m: any)
 	local text = ""
 	if m.roundPhase == "overtime" then
 		text = "sudden death"
-	elseif m.mode ~= "3v3" then
-		text = "scramble: you against the best"
-	elseif math.max(a, b) >= (m.target or 20) - 2 and a ~= b then
+	elseif math.max(a, b) >= (m.target or 20) - (if m.mode == "3v3" then 2 else 1) and a ~= b then
 		text = "match point"
 	end
 	if underLabel.Text ~= text then

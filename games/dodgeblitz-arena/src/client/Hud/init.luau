@@ -129,7 +129,10 @@ function Hud.step()
 		wasLive = live
 		if live and Hud.match then
 			local target = Hud.match.target or Config.Round.KoTarget
-			Callout.say("GAME ON!", Theme.team("A"), "FIRST TO " .. tostring(target) .. " KNOCKOUTS", 1.1)
+			local rule = if Hud.match.mode == "scramble"
+				then `EVERYONE FOR THEMSELVES. FIRST TO {target}`
+				else `FIRST TO {target} KNOCKOUTS`
+			Callout.say("GAME ON!", Theme.team("A"), rule, 1.1)
 			Sound.play("buzzer", { vol = 0.6 })
 			Sound.play("clap", { vol = 0.8 })
 		end

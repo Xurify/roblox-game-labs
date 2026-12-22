@@ -65,6 +65,7 @@ export type Puppet = {
 	tag: BillboardGui?,
 	pips: { Frame },
 	tagName: TextLabel?,
+	crown: any,
 	shield: BasePart?,
 	flame: ParticleEmitter?,
 	plates: { TextLabel },
@@ -76,6 +77,10 @@ export type Puppet = {
 local puppets: { [Instance]: Puppet } = {}
 local byId: { [string]: Puppet } = {}
 Athlete.byId = byId
+
+Athlete.rival = "" -- the fighter you called out: wears a crown and a gold name
+Athlete.solo = nil :: string? -- during a walk-out only this fighter is drawn
+local limbo = Instance.new("Folder")
 
 local stage: Folder
 local rivals: Model
@@ -174,7 +179,7 @@ end
 local function buildTag(p: Puppet)
 	local bb = Theme.make("BillboardGui", {
 		Name = "Tag",
-		Size = UDim2.fromOffset(170, 44),
+		Size = UDim2.fromOffset(170, 112),
 		StudsOffsetWorldSpace = V3(0, 3.9, 0),
 		AlwaysOnTop = false,
 		LightInfluence = 0,
@@ -183,6 +188,7 @@ local function buildTag(p: Puppet)
 		Parent = stage,
 	})
 	local name = Theme.make("TextLabel", {
+		Position = UDim2.fromOffset(0, 34),
 		Size = UDim2.new(1, 0, 0, 22),
 		BackgroundTransparency = 1,
 		FontFace = Theme.bold,
@@ -192,10 +198,15 @@ local function buildTag(p: Puppet)
 		Parent = bb,
 	})
 	Theme.stroke(name, Theme.ink, 2.5, true)
+	local crown = Theme.icon(bb, "crown", 30, Theme.gold, Theme.ink)
+	crown.AnchorPoint = Vector2.new(0.5, 0)
+	crown.Position = UDim2.new(0.5, 0, 0, 2)
+	crown.Visible = false
+	p.crown = crown
 	for i = 1, 3 do
 		local pip = Theme.make("Frame", {
 			Size = UDim2.fromOffset(22, 9),
-			Position = UDim2.new(0.5, (i - 2) * 26, 0, 30),
+			Position = UDim2.new(0.5, (i - 2) * 26, 0, 64),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundColor3 = Theme.paper,
 			BorderSizePixel = 0,
@@ -280,6 +291,7 @@ local function newPuppet(id: string, parent: Instance): Puppet
 		tag = nil,
 		pips = {},
 		tagName = nil,
+		crown = nil,
 		shield = nil,
 		flame = nil,
 		plates = {},
@@ -741,6 +753,9 @@ end
 function Athlete.step(dt: number, clock: number)
 	local me = Players.LocalPlayer.Character
 	local myTeam = me and me:GetAttribute("Team")
+	if me and me:GetAttribute("InMatch") and myTeam then
+		Theme.mine = tostring(myTeam)
+	end
 	local moves: { BasePart }, cfs: { CFrame } = {}, {}
 	local sdt = math.min(dt, 0.05) * Athlete.speed
 	local now = workspace:GetServerTimeNow()
@@ -770,7 +785,10 @@ function Athlete.step(dt: number, clock: number)
 		local drawTeam = if inMatch then team else "hub"
 		local outfit = get("Outfit") :: Color3?
 		local rival = inMatch and model ~= me and myTeam ~= nil and team ~= myTeam
-		local look = drawTeam .. (if outfit then outfit:ToHex() else "") .. (if rival then "+" else "")
+		local look = drawTeam
+			.. Theme.team(drawTeam):ToHex()
+			.. (if outfit then outfit:ToHex() else "")
+			.. (if rival then "+" else "")
 		if look ~= p.look and not p.building then
 			p.look = look
 			p.team = drawTeam
@@ -778,7 +796,9 @@ function Athlete.step(dt: number, clock: number)
 			p.big = if rival then RIVAL else 1
 			dress(p, drawTeam, outfit)
 		end
-		local want = if rival then rivals else friends
+		local solo = Athlete.solo
+		local hiddenNow = solo ~= nil and p.id ~= solo
+		local want: Instance = if hiddenNow then limbo elseif rival then rivals else friends
 		if p.folder.Parent ~= want then
 			p.folder.Parent = want
 		end
@@ -806,6 +826,9 @@ function Athlete.step(dt: number, clock: number)
 					end
 				end
 			end
+		end
+		if solo == p.id then
+			face = cam.CFrame.Position - pos
 		end
 		p.lastPos = pos
 		local goal = math.atan2(-face.X, -face.Z)
@@ -837,7 +860,7 @@ function Athlete.step(dt: number, clock: number)
 		-- white-hot flash when struck
 		if p.flash > 0 then
 			p.flash = math.max(p.flash - dt * 7, 0)
-			local on = p.flash > 0.35
+			local on = p.flash > 0.6
 			for _, slot in PIECES do
 				local part = p.parts[slot] :: any
 				if part and part:IsA("MeshPart") then
@@ -849,12 +872,17 @@ function Athlete.step(dt: number, clock: number)
 		local tag = p.tag
 		if tag then
 			local d = (cam.CFrame.Position - pos).Magnitude
-			tag.Enabled = model ~= me and not ko and not curled and d > 6 and (inMatch or d < 60)
+			tag.Enabled = not solo and model ~= me and not ko and not curled and d > 6 and (inMatch or d < 60)
 			tag.Adornee = root
 			if p.tagName then
-				p.tagName.Visible = not rival or not inMatch
+				local called = rival and p.id == Athlete.rival
+				p.crown.Visible = called
+				p.tagName.Visible = called or not rival or not inMatch
 				p.tagName.Text = tostring(get("DisplayName") or "")
-				p.tagName.TextColor3 = if rival then Color3.fromRGB(170, 255, 248) else Theme.paper
+				p.tagName.TextColor3 = if called
+					then Theme.gold
+					elseif rival then Color3.fromRGB(170, 255, 248)
+					else Theme.paper
 			end
 			local hp = (get("Hp") or 0) :: number
 			for i, pip in p.pips do
