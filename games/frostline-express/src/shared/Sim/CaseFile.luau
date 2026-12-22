@@ -212,7 +212,7 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 			end
 			local out = if ballot.out then state.byId[ballot.out] else nil
 			if out then
-				row.out = `{out.name} was left behind: {if out.traitor then "guilty" else "innocent"}.`
+				row.out = `{out.name} was left behind, {if out.traitor then "guilty" else "innocent"}.`
 			end
 			for voter, who in ballot.votes do
 				if who == meId and traitor and not suspected then
@@ -309,8 +309,8 @@ function CaseFile.record(cfg: any, p: any, state: any, file: File, first: boolea
 			best = nose.hidden,
 			stamp = if new and not first then "New best" else nil,
 			next = if nose.hidden < C.NoseTop
-				then `Next mark: hidden for {nose.hidden + 1} {if nose.hidden == 0 then "stop" else "stops"}`
-				else "Next mark: hidden to the terminus again",
+				then `Next mark, hidden for {nose.hidden + 1} {if nose.hidden == 0 then "stop" else "stops"}`
+				else "Next mark, hidden to the terminus again",
 		}
 	end
 	local new = file.right > nose.best
@@ -322,8 +322,8 @@ function CaseFile.record(cfg: any, p: any, state: any, file: File, first: boolea
 		best = nose.best,
 		stamp = if new and not first then "New best" else nil,
 		next = if nose.best < C.NoseTop
-			then `Next mark: {nose.best + 1} right in one voyage`
-			else `Next mark: {step} saboteurs named, {nose.named} so far`,
+			then `Next mark, {nose.best + 1} right in one voyage`
+			else `Next mark, {step} saboteurs named, {nose.named} so far`,
 	}
 end
 

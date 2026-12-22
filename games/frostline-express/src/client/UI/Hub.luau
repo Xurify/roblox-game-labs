@@ -370,7 +370,7 @@ local function detail(f: Frame, it: any): Frame
 	)
 	Look.text(
 		card,
-		if it.mut then `Marked: {it.mut}` else "No mark yet",
+		if it.mut then `Marked {it.mut}` else "No mark yet",
 		19,
 		FADED,
 		{ FontFace = Look.Italic, Position = UDim2.fromOffset(20, 308), Size = UDim2.new(1, -40, 0, 24) }
@@ -578,7 +578,7 @@ function pages.Passport(f, p)
 	bar(f, p.progress, P.Red, { Position = UDim2.fromOffset(28, 202), Size = UDim2.fromOffset(378, 24) })
 	Look.text(
 		f,
-		`Rank {p.nextUnlock.rank} brings: {p.nextUnlock.text}`,
+		`Rank {p.nextUnlock.rank} brings {p.nextUnlock.text}`,
 		20,
 		P.Ink,
 		{ FontFace = Look.Bold, Position = UDim2.fromOffset(28, 234), Size = UDim2.fromOffset(378, 28) }

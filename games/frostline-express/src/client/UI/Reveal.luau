@@ -181,13 +181,7 @@ function Reveal.play(me: any, crew: any, line: string, after: () -> ())
 	press.Scale = 2.2
 	press.Parent = stamp
 	Motion.spring(press, { Scale = 1 }, 7, 0.7)
-	Sfx.sting(
-		if traitor
-			then { { 0, -13 }, { 0, -12 }, { 0.16, -6 }, { 0.32, -7 } }
-			else { { 0, 0 }, { 0.09, 4 }, { 0.18, 7 }, { 0.3, 12 } },
-		0.45,
-		0.9
-	)
+	Sfx.play(if traitor then "sideDark" else "sideLight")
 	task.wait(if traitor then 2.4 else 1.7)
 
 	Sfx.play("slip")

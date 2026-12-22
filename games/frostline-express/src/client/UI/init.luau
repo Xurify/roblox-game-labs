@@ -243,7 +243,7 @@ function UI.notice(kind: string, text: string, data: any)
 			Hud.slip(text, "bell", P.Red)
 		end
 	elseif kind == "Tunnel" then
-		Sounds.whistle(true)
+		Sounds.whistle(true, true)
 		UI.scenery.land.queueTunnel()
 		Hud.slip(text, "moon", P.Cobalt, 6)
 	elseif kind == "Dark" then
@@ -282,7 +282,7 @@ function UI.notice(kind: string, text: string, data: any)
 		-- a small caption the first time, a page in the notebook once the habit is known
 		if data.learned then
 			Sfx.play("found")
-			Hud.slip("Notebook: " .. text, "book-open", P.Lacquer, 6)
+			Hud.slip(text .. " Noted.", "book-open", P.Lacquer, 6)
 		else
 			Sfx.play("page")
 			Hud.slip(text, "eye", P.Brass, 4)

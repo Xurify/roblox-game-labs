@@ -1193,7 +1193,7 @@ local function handleAction(player: Player, kind: any, argA: any, argB: any)
 			return
 		end
 		MatchService.routeOverride = if argA == "Junction" then "Junction" else "Classic"
-		Notice:FireClient(player, "Toast", `Next voyage route: {MatchService.routeOverride}.`)
+		Notice:FireClient(player, "Toast", `The next voyage takes the {MatchService.routeOverride} route.`)
 	end
 end
 

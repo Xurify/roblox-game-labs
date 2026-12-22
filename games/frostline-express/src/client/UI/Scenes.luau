@@ -18,6 +18,7 @@ local Look = require(script.Parent.Look)
 local Bus = require(script.Parent.Bus)
 local Cine = require(script.Parent.Cine)
 local Flaps = require(script.Parent.Flaps)
+local Sounds = require(script.Parent.Sounds)
 local P = Look.P
 
 local V = Vector3.new
@@ -30,32 +31,6 @@ local Scenes = {
 	scenery = nil :: any,
 	hush = nil :: ((boolean) -> ())?, -- hides and returns the HUD
 }
-
-Sfx.define("lampsOut", {
-	layers = {
-		{ s = "thud", pitch = 0.62, vol = 0.9 },
-		{ s = "note", semi = -17, vol = 0.5, echo = 0.8 },
-		{ s = "swish", pitch = 0.7, vol = 0.35, low = 2 },
-	},
-	group = "world",
-})
-Sfx.define("buzz", {
-	layers = { { s = "bite", pitch = 2.3, vol = 0.22, len = 0.09, low = -30 }, { s = "step", pitch = 3, vol = 0.2 } },
-	jitter = 0.12,
-	group = "world",
-})
-Sfx.define("heart", {
-	layers = { { s = "thud", pitch = 0.5, vol = 0.7 }, { s = "thud", pitch = 0.44, vol = 0.5, at = 0.19 } },
-	group = "world",
-})
-Sfx.define("snapped", {
-	layers = {
-		{ s = "note", semi = 23, vol = 0.4, echo = 0.7 },
-		{ s = "note", semi = 14, vol = 0.35, at = 0.05, echo = 0.7 },
-		{ s = "bite", pitch = 1.2, vol = 0.35, len = 0.5, low = -12 },
-	},
-	group = "world",
-})
 
 ------------------------------------------------------------------- the frame around a scene
 local root: Frame
@@ -236,6 +211,10 @@ function Scenes.glimpse(hat: string?, after: () -> ())
 	local atWork = CFrame.lookAt(feet, V(job.at.X, F, job.at.Z))
 	local heard, lit = 0, 0
 	local beat = 0
+	local hushed = false
+	-- the waltz loses its tune, something stirs under the floor, then nothing at all, then it looks at you
+	Sounds.force(3)
+	Sfx.play("dread")
 	Cine.play(
 		function(t: number): (CFrame, number)
 			local b = 0
@@ -254,15 +233,19 @@ function Scenes.glimpse(hat: string?, after: () -> ())
 							Motion.shake(0.3)
 							say("Someone is at the brakes.")
 						elseif i == 4 then
-							Sfx.sting({ { 0, -13 }, { 0, -12 }, { 0, -6 }, { 0.05, 6 }, { 0.09, 7 } }, 0.5, 0.9)
-							Motion.shake(0.4)
+							Sfx.play("beast")
+							Motion.shake(0.6)
 							say(if hat then `{Scenes.a(hat :: string, true)}'s hat.` else "They saw you.")
 						end
 					end
 				end
 			end
-			if t > beat then
-				beat += 0.86
+			if t > 2.02 and not hushed then
+				hushed = true
+				Sfx.duck(1, 0.33)
+			end
+			if t > beat and (t < 1.9 or t > 3.4) then
+				beat = math.max(beat + 0.86, t)
 				Sfx.play("heart")
 			end
 			lit = b
@@ -303,6 +286,7 @@ function Scenes.glimpse(hat: string?, after: () -> ())
 		function()
 			stage:Destroy()
 			Crew.clearFrom = math.huge
+			Sounds.force(nil)
 			if mine == token then
 				done()
 				after()
@@ -329,8 +313,11 @@ function Scenes.leftBehind(who: any, after: () -> ())
 	l.Range = 18
 	l.Brightness = 1.3
 	l.Parent = lamp
+	Sounds.force(3)
 	Sfx.play("whoosh")
-	Sfx.sting({ { 0, -5 }, { 0.5, -9 }, { 1, -12 } }, 0.4, 0.9)
+	task.delay(0.5, function()
+		Sounds.whistle(false)
+	end)
 	Motion.spring(board, { Position = UDim2.new(0.5, 0, 0.87, -14) }, 1.9, 0.75)
 	rowName.set("", true)
 	rowFate.set("", true)
@@ -349,9 +336,9 @@ function Scenes.leftBehind(who: any, after: () -> ())
 		rowFate.set(mid(if who.traitor then "was a traitor" else "was innocent"))
 		task.wait(0.5)
 		if who.traitor then
-			Sfx.play("reward")
+			Sfx.play("guilty")
 		else
-			Sfx.sting({ { 0, -8 }, { 0.12, -9 }, { 0.3, -13 } }, 0.5, 0.9)
+			Sfx.play("innocent")
 		end
 		Motion.shake(0.2)
 	end)
@@ -372,6 +359,7 @@ function Scenes.leftBehind(who: any, after: () -> ())
 		end,
 		6,
 		function()
+			Sounds.force(nil)
 			stage:Destroy()
 			if mine == token then
 				done()

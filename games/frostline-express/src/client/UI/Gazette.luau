@@ -9,6 +9,7 @@ local Look = require(script.Parent.Look)
 local Bus = require(script.Parent.Bus)
 local Sheet = require(script.Parent.Sheet)
 local Hud = require(script.Parent.Hud)
+local Sounds = require(script.Parent.Sounds)
 local P = Look.P
 
 local Gazette = {}
@@ -21,6 +22,8 @@ local page: Frame
 local clock: TextLabel? = nil
 local again: TextButton? = nil
 local run = 0
+local HALF = 60 / 92 / 2 -- half a beat of the waltz: tickets and stamps land in time
+local SOLVED = 2.45 -- when the last stamp is dry, the number lands and the waltz comes back in major
 
 local function at(x: number, y: number, w: number, h: number, more: Look.Props?): Look.Props
 	local p: Look.Props = { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h) }
@@ -104,7 +107,7 @@ local function ticket(row: any, i: number, y: number)
 			color,
 			{ FontFace = Look.Display, Size = UDim2.fromScale(1, 1), TextXAlignment = CENTER }
 		)
-		land(0.75 + i * 0.4, mark, "stamp", 1.5)
+		land(0.75 + i * HALF, mark, "stamp", 1.5)
 	end
 	return t
 end
@@ -146,7 +149,7 @@ local function photograph(file: any, crew: { any })
 		local regular = if liar.cast then Config.CastById[liar.cast] else nil
 		local note = if liar.you
 			then "Nobody suspected a thing?"
-			elseif regular and liar.shown > 0 then `{regular.habit}: {liar.shown} times. You saw {liar.caught}.`
+			elseif regular and liar.shown > 0 then `{regular.habit}, {liar.shown} times. You saw {liar.caught}.`
 			elseif regular then "Gave nothing away tonight."
 			else "Signed on for one night."
 		Look.text(
@@ -189,7 +192,7 @@ local function score(r: any, first: boolean)
 		LayoutOrder = 2,
 	})
 	local mine = run
-	task.delay(1.6, function()
+	task.delay(SOLVED, function()
 		if mine == run and num.Parent then
 			Motion.count(num, 0, big, 0.5)
 			Motion.pop(num, 1.25)
@@ -211,7 +214,7 @@ local function score(r: any, first: boolean)
 				P.Lacquer,
 				{ FontFace = Look.Display, Size = UDim2.fromScale(1, 1), TextXAlignment = CENTER }
 			)
-			land(2.4, st, "stamp", 1.6)
+			land(SOLVED + 0.65, st, "stamp", 1.6)
 		end
 	end
 end
@@ -241,7 +244,7 @@ local function pay(r: any)
 	Look.line(track, INK, 2)
 	local fill = solid(track, P.Red, { Size = UDim2.fromScale(0, 1) })
 	Look.round(fill, 5)
-	task.delay(2, function()
+	task.delay(SOLVED + 0.3, function()
 		if fill.Parent then
 			Motion.tween(fill, 1, { Size = UDim2.fromScale(math.clamp(r.progress or 0, 0.03, 1), 1) })
 		end
@@ -290,7 +293,7 @@ local function draw()
 	solid(page, INK, at(LEFT, 182, W - LEFT * 2, 1))
 	if r and file then
 		for i, row in file.rows do
-			land(0.2 + i * 0.4, ticket(row, i, 194 + (i - 1) * 106), "punch", 1.04)
+			land(0.2 + i * HALF, ticket(row, i, 194 + (i - 1) * 106), "punch", 1.04)
 		end
 		Look.text(
 			page,
@@ -302,6 +305,7 @@ local function draw()
 		photograph(file, s.crew)
 		score(r, (Bus.prof and Bus.prof.voyages or 1) <= 1)
 		pay(r)
+		Sounds.solved(SOLVED, r.won == true or won)
 	end
 	-- beat three: one button, a train with people you now know
 	again = Look.sign(
@@ -336,6 +340,7 @@ function Gazette.init()
 		sound = "page",
 		build = build,
 		refresh = draw,
+		closed = Sounds.unsolved,
 	})
 end
 local said = ""
