@@ -188,7 +188,9 @@ function Modes.toWorld(c: Combatant, now: number)
 			if c.model ~= model or c.arena ~= battle() or c.matchId then
 				return
 			end
-			if p and ((p - at) * Vector3.new(1, 0, 1)).Magnitude > 9 + i * 2.6 then
+			local flat = Vector3.new(1, 0, 1)
+			-- That spot is the world's origin; anywhere else, the mage walked or dashed there.
+			if p and (p * flat).Magnitude < 12 and ((p - at) * flat).Magnitude > 9 + i * 2.6 then
 				Combat.teleport(c, at)
 			end
 		end

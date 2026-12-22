@@ -91,16 +91,16 @@ function Art.flagstones(): Content?
 		local id = (cx * 7 + cy * 13) % 5
 		local tone = 0.9 + id * 0.018
 		local n = Paint.fbm(x / 60, y / 60, 3, 3) - 0.5
-		local r: number, g: number, b: number = 0.86 * tone, 0.815 * tone, 0.725 * tone
+		local r: number, g: number, b: number = 0.97 * tone, 0.9 * tone, 0.765 * tone
 		r = r + n * 0.12
 		g = g + n * 0.11
 		b = b + n * 0.08
 		-- grout
 		local edge = 64 - max(abs(u), abs(v))
 		local grout = 1 - step(1.5, 4, edge + n * 2)
-		r = mix(r, 0.6, grout * 0.7)
-		g = mix(g, 0.565, grout * 0.7)
-		b = mix(b, 0.52, grout * 0.7)
+		r = mix(r, 0.72, grout * 0.7)
+		g = mix(g, 0.64, grout * 0.7)
+		b = mix(b, 0.53, grout * 0.7)
 		-- lit upper-left lip, shaded lower-right
 		local lip = step(4, 9, edge) - step(9, 16, edge)
 		local side = if abs(u) > abs(v) then -u else -v
