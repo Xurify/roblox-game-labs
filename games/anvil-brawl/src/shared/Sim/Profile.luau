@@ -31,6 +31,8 @@ export type Data = {
 	bell: { best: number, last: number, swings: number },
 	renters: { { name: string, n: number, h: number } }, -- bot smiths who rented your design while you were away
 	rentedName: string,
+	pitBest: number, -- furthest Pit wave ever reached
+	rivals: { [string]: { w: number, l: number } }, -- running duel score per named rival
 }
 
 local Profile = {}
@@ -80,6 +82,8 @@ function Profile.default(now: number, cfg: any): Data
 		bell = { best = 0, last = 0, swings = 0 },
 		renters = {},
 		rentedName = "",
+		pitBest = 0,
+		rivals = {},
 	}
 end
 
@@ -111,6 +115,17 @@ function Profile.sanitize(raw: any, now: number, cfg: any): Data
 		last = if type(bell.last) == "number" then math.max(0, bell.last) else 0,
 		swings = if type(bell.swings) == "number" then math.max(0, bell.swings) else 0,
 	}
+	d.pitBest = math.max(0, d.pitBest, d.bestWave)
+	local rivals: { [string]: { w: number, l: number } } = {}
+	for name, r in d.rivals :: any do
+		if type(name) == "string" and type(r) == "table" then
+			rivals[name] = {
+				w = if type(r.w) == "number" then math.max(0, r.w) else 0,
+				l = if type(r.l) == "number" then math.max(0, r.l) else 0,
+			}
+		end
+	end
+	d.rivals = rivals
 	d.equipped = math.clamp(d.equipped, 1, #d.slots)
 	d.scrap = math.max(0, d.scrap)
 	return d

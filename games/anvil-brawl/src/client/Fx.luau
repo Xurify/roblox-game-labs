@@ -1037,7 +1037,7 @@ function Fx.start()
 			end
 			if (d.n or 0) >= 3 then
 				task.delay(0.12, function()
-					Hud.splash(tostring(d.n) .. " in one blow", nil, P.Molten, true)
+					Hud.blow(d.n)
 				end)
 			end
 		else

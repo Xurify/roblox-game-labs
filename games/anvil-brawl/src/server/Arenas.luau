@@ -14,13 +14,15 @@ local Combat = require(Shared.Sim.Combat)
 local Events = require(Shared.Sim.Events)
 local Progression = require(Shared.Sim.Progression)
 local Rng = require(Shared.Sim.Rng)
+local Rounds = require(Shared.Sim.Rounds)
+local Layout = require(Shared.Layout)
 local Ctx = require(script.Parent.Ctx)
 
 type Fighter = any
 
 local Arenas = {}
 
-type PState = { ctx: string, unbanked: number, dummyKills: number }
+type PState = { ctx: string, unbanked: number, dummyKills: number, hurt: { [string]: number }, busy: boolean }
 local pstate: { [Player]: PState } = {}
 local rng = Random.new()
 local botRng = Rng.new(os.time())
@@ -45,7 +47,7 @@ local ENEMY_LOOK: { [string]: { color: Color3, horns: boolean, mat: Enum.Materia
 local function ps(player: Player): PState
 	local s = pstate[player]
 	if not s then
-		s = { ctx = "hub", unbanked = 0, dummyKills = 0 }
+		s = { ctx = "hub", unbanked = 0, dummyKills = 0, hurt = {}, busy = false }
 		pstate[player] = s
 	end
 	return s
@@ -87,6 +89,9 @@ local function heal(player: Player)
 end
 
 function Arenas.placeOnSpawn(player: Player, char: Model)
+	if Arenas.ringside(player) then
+		return
+	end
 	setCtx(player, "hub")
 	local p = Ctx.World.Spawn + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-2, 2))
 	char:PivotTo(CFrame.lookAt(p, Vector3.new(0, p.Y, 0)))
@@ -194,7 +199,8 @@ local function botFighter(
 	side: string,
 	ctx: string,
 	role: "ally" | "duelist",
-	onDeath: ((f: Fighter, killer: Fighter?) -> ())?
+	onDeath: ((f: Fighter, killer: Fighter?) -> ())?,
+	card: any? -- fight the very same smith again: name, colour and weapon
 ): Fighter
 	local budget = Progression.budget(level, Config)
 	budget = { weight = budget.weight * budgetMult, power = math.floor(budget.power * budgetMult) }
@@ -207,9 +213,12 @@ local function botFighter(
 	end
 	local mats = { "iron", "copper", "iron" }
 	local material = mats[rng:NextInteger(1, #mats)]
-	local stats = Blueprint.stats(bp, Config, Ctx.Weapons.mods(material, "none"))
 	local hue = rng:NextNumber()
-	local name = nextBotName()
+	if card then
+		bp, material, hue = card.bp, card.material, card.hue
+	end
+	local stats = Blueprint.stats(bp, Config, Ctx.Weapons.mods(material, "none"))
+	local name = if card then card.name else nextBotName()
 	local f = npc({
 		kind = role,
 		name = name,
@@ -227,6 +236,7 @@ local function botFighter(
 		role = role,
 		onDeath = onDeath,
 	})
+	f.data.card = { bp = bp, material = material, hue = hue, name = name }
 	local weapon, grip = Ctx.Weapons.build(bp, { material = material, mutation = "none" })
 	if weapon and grip then
 		if role == "ally" then
@@ -678,7 +688,9 @@ local function waveCleared(now: number)
 	local checkpoint = pit.wave % Config.Waves.CheckpointEvery == 0
 	for _, p in members(pit.members) do
 		local d = Ctx.Store.get(p)
+		local best = false
 		if d then
+			best = d.bestWave > 0 and pit.wave > d.bestWave
 			d.bestWave = math.max(d.bestWave, pit.wave)
 			if d.tutorial == 2 then
 				d.tutorial = 3
@@ -689,7 +701,7 @@ local function waveCleared(now: number)
 			local n = bank(p)
 			Ctx.Net.toast(p, string.format("Checkpoint! %d scrap banked safely", n), "good")
 		else
-			Ctx.Net.push(p, "wave", { wave = pit.wave, cleared = true, next = Config.Waves.Intermission })
+			Ctx.Net.push(p, "wave", { wave = pit.wave, cleared = true, best = best, next = Config.Waves.Intermission })
 		end
 	end
 	pit.mobs = {}
@@ -734,9 +746,29 @@ local function pitStep(now: number)
 	end
 end
 
+-- The plaque at the end of a run: how far, what hurt, and what it was worth.
+local function pitResult(player: Player, killer: Fighter?, kept: number, lost: number)
+	local d = Ctx.Store.get(player)
+	if not d or pit.wave < 1 then
+		return
+	end
+	local worst, took = Rounds.worst(ps(player).hurt)
+	local r = Rounds.pit(d, pit.wave) :: any
+	r.killer = if killer then killer.name else nil
+	r.worst = worst
+	r.took = took
+	r.kept = kept
+	r.lost = lost
+	r.pay = (Combat.waveClear(r.next, Config))
+	r.boss = Combat.isBossWave(r.next, Config)
+	Ctx.Net.push(player, "pitResult", r)
+	Ctx.Store.markDirty(player)
+end
+
 local function enterPit(player: Player)
 	setCtx(player, "pit")
 	ps(player).unbanked = 0
+	ps(player).hurt = {}
 	local a = Ctx.World.Arenas.pit
 	-- Nobody walks into the Pit: the fairground throws you in. The client flies its own body along the arc.
 	local to = a.center + Vector3.new(rng:NextNumber(-4, 4), 0, a.radius - 32)
@@ -903,8 +935,11 @@ type Duel = {
 	bot: Fighter?,
 	waitUntil: number,
 	rookie: boolean,
+	card: any,
+	ready: { [Player]: boolean },
 }
-local duel: Duel = { phase = "idle", a = nil, b = nil, bot = nil, waitUntil = 0, rookie = false }
+local duel: Duel =
+	{ phase = "idle", a = nil, b = nil, bot = nil, waitUntil = 0, rookie = false, card = nil, ready = {} }
 
 local function duelReset()
 	if duel.bot then
@@ -914,11 +949,39 @@ local function duelReset()
 	duel.a = nil
 	duel.b = nil
 	duel.bot = nil
+	duel.card = nil
+	duel.ready = {}
+end
+
+local function corner(side: string): Vector3
+	return Ctx.World.Arenas.duel.center + Vector3.new(if side == "A" then -12 else 12, 0, 0)
+end
+
+-- Between rounds both fighters stay in the ring. Returns true if this player belongs there.
+function Arenas.ringside(player: Player): boolean
+	if duel.phase ~= "over" or (duel.a ~= player and duel.b ~= player) then
+		return false
+	end
+	local side = if duel.a == player then "A" else "B"
+	setCtx(player, "duel", side)
+	teleport(player, corner(side), corner(if side == "A" then "B" else "A"))
+	return true
 end
 
 local function duelResult(winner: Player?, loser: Player?, _vsBot: boolean)
 	local c = Config.Duel
-	local function pay(p: Player, won: boolean)
+	local card = duel.card
+	local bot = duel.bot
+	local function statsFor(p: Player?): any
+		if p then
+			local f = Ctx.Fighters.playerFighter(p)
+			return f and f.stats
+		end
+		return bot and bot.stats
+	end
+	local ws, ls = statsFor(winner), statsFor(loser)
+	local edge = if ws and ls then Rounds.edge(ws, ls) else nil
+	local function pay(p: Player, won: boolean, foe: string)
 		local d = Ctx.Store.get(p)
 		if not d then
 			return
@@ -927,27 +990,65 @@ local function duelResult(winner: Player?, loser: Player?, _vsBot: boolean)
 		if won then
 			d.duelWins += 1
 		end
-		Ctx.Store.addScrap(p, if won then c.WinScrap else c.LoseScrap)
+		local scrap = if won then c.WinScrap else c.LoseScrap
+		Ctx.Store.addScrap(p, scrap)
 		Ctx.Store.addXp(p, if won then c.WinXp else c.LoseXp)
-		Ctx.Net.push(p, if won then "win" else "lose", {
-			text = if won then "You win the duel!" else "Down you go",
-			sub = string.format("+%d scrap", if won then c.WinScrap else c.LoseScrap),
+		local score = Rounds.duel(d.rivals, foe, won)
+		Ctx.Net.push(p, "duelResult", {
+			won = won,
+			foe = foe,
+			w = score.w,
+			l = score.l,
+			edge = edge,
+			scrap = scrap,
+			pay = c.WinScrap,
+			bot = card ~= nil,
 		})
 	end
+	local botName = if card then card.name else "Rival"
 	if winner then
-		pay(winner, true)
+		pay(winner, true, if loser then loser.DisplayName else botName)
 	end
 	if loser then
-		pay(loser, false)
+		pay(loser, false, if winner then winner.DisplayName else botName)
 	end
 	duel.phase = "over"
-	task.delay(3, function()
+	duel.ready = {}
+	duel.waitUntil = os.clock() + 40
+	local mine = duel.a
+	-- both back on their feet, in their corners, while the plaque is up
+	task.delay(1.5, function()
+		if duel.phase ~= "over" or duel.a ~= mine then
+			return
+		end
 		for _, p in { duel.a, duel.b } do
-			if p and p.Parent and ps(p).ctx == "duel" then
-				Arenas.leave(p)
+			if p and p.Parent and ps(p).ctx == "dead" then
+				task.spawn(function()
+					p:LoadCharacterAsync()
+				end)
+			elseif p and p.Parent then
+				heal(p)
 			end
 		end
-		duelReset()
+		if card and duel.a then
+			if duel.bot then
+				Ctx.Fighters.remove(duel.bot)
+			end
+			local owner = duel.a :: Player
+			local wait = botFighter(
+				Ctx.Store.level(owner),
+				Ctx.Store.day(owner),
+				1,
+				corner("B"),
+				"A", -- same side: nobody can hit a smith who is catching his breath
+				"duel",
+				"duelist",
+				nil,
+				card
+			)
+			wait.stunUntil = math.huge
+			duel.bot = wait
+		end
 	end)
 end
 
@@ -956,6 +1057,11 @@ local function startDuel()
 	local ca = a.center + Vector3.new(-12, 0, 0)
 	local cb = a.center + Vector3.new(12, 0, 0)
 	duel.phase = "fight"
+	duel.ready = {}
+	if duel.bot then
+		Ctx.Fighters.remove(duel.bot)
+		duel.bot = nil
+	end
 	local pa = duel.a :: Player
 	setCtx(pa, "duel", "A")
 	teleport(pa, ca, cb)
@@ -994,8 +1100,10 @@ local function startDuel()
 				if duel.phase == "fight" then
 					duelResult(duel.a, nil, true)
 				end
-			end
+			end,
+			duel.card
 		)
+		duel.card = bot.data.card
 		bot.stunUntil = now + Config.Duel.Countdown
 		if rookie then
 			bot.dmgMult = 0.8
@@ -1035,6 +1143,15 @@ local function duelStep(now: number)
 			duelReset()
 		elseif now >= duel.waitUntil then
 			startDuel()
+		end
+	elseif duel.phase == "over" then
+		if now >= duel.waitUntil then
+			for _, p in { duel.a, duel.b } do
+				if p and p.Parent and ps(p).ctx == "duel" then
+					Arenas.leave(p)
+				end
+			end
+			duelReset()
 		end
 	elseif duel.phase == "fight" then
 		for _, p in { duel.a, duel.b } do
@@ -1080,13 +1197,18 @@ function Arenas.leave(player: Player)
 		return
 	end
 	if s.ctx == "pit" then
-		local n = bank(player)
-		if n > 0 then
-			Ctx.Net.push(player, "win", { text = "Cashed out", sub = string.format("+%d scrap banked", n) })
-		end
+		pitResult(player, nil, bank(player), 0)
 	end
 	if s.ctx == "duel" and duel.phase == "waiting" and duel.a == player then
 		duelReset()
+	end
+	if s.ctx == "duel" and duel.phase == "over" and (duel.a == player or duel.b == player) then
+		local other = if duel.a == player then duel.b else duel.a
+		duelReset()
+		if other and other.Parent and ps(other).ctx == "duel" then
+			Ctx.Net.toast(other, player.DisplayName .. " left the ring", "info")
+			Arenas.leave(other)
+		end
 	end
 	setCtx(player, "hub")
 	teleport(player, Ctx.World.Spawn + Vector3.new(rng:NextNumber(-3, 3), 0, 0), Vector3.zero)
@@ -1094,16 +1216,56 @@ function Arenas.leave(player: Player)
 	Ctx.Net.push(player, "arena", { id = "hub" })
 end
 
-function Arenas.onPlayerDied(player: Player, _f: Fighter)
+-- Straight back in from the result plaque. Never waits for the respawn clock.
+function Arenas.again(player: Player, mode: string)
+	local s = ps(player)
+	if s.busy then
+		return
+	end
+	s.busy = true
+	if s.ctx == "dead" then
+		player:LoadCharacterAsync()
+		local t0 = os.clock()
+		while player.Parent and ps(player).ctx == "dead" and os.clock() - t0 < 4 do
+			task.wait()
+		end
+	end
+	s.busy = false
+	if not player.Parent then
+		return
+	end
+	if mode == "duel" and duel.phase == "over" and (duel.a == player or duel.b == player) then
+		duel.ready[player] = true
+		local other = if duel.a == player then duel.b else duel.a
+		if other and not duel.ready[other] then
+			Ctx.Net.toast(player, "Waiting for " .. other.DisplayName, "info")
+			return
+		end
+		startDuel()
+	elseif mode == "bell" then
+		Arenas.leave(player)
+		teleport(player, Layout.BellPad, Layout.Bell)
+	elseif mode == "pit" or mode == "duel" then
+		Arenas.leave(player)
+		Arenas.enter(player, mode)
+	end
+end
+
+-- Who has been hurting this player since the run began.
+function Arenas.hurt(player: Player, attacker: Fighter?, amount: number)
+	if attacker then
+		local h = ps(player).hurt
+		h[attacker.name] = (h[attacker.name] or 0) + amount
+	end
+end
+
+function Arenas.onPlayerDied(player: Player, f: Fighter)
 	local s = ps(player)
 	if s.ctx == "pit" then
 		local lost = Combat.deathLoss(s.unbanked, Config)
 		s.unbanked -= lost
 		local kept = bank(player)
-		Ctx.Net.push(player, "lose", {
-			text = "Knocked out",
-			sub = string.format("Dropped %d unbanked scrap, kept %d. Your weapon is safe.", lost, kept),
-		})
+		pitResult(player, f.lastAttacker, kept, lost)
 	elseif s.ctx == "duel" and duel.phase == "fight" then
 		local other = if player == duel.a then duel.b else duel.a
 		duelResult(other, player, duel.bot ~= nil)

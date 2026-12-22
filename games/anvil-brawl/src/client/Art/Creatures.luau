@@ -924,11 +924,11 @@ function Creatures.start()
 	crowd = Instance.new("Model")
 	crowd.Name = "Crowd"
 	crowd.Parent = folder
-	-- one rim light for the whole crowd keeps every silhouette readable against the lava
+	-- one dark outline round the whole crowd cuts every enemy out of the lava; only the hero is lit cold
 	local rim = Instance.new("Highlight")
 	rim.FillTransparency = 1
-	rim.OutlineColor = P.Molten
-	rim.OutlineTransparency = 0.45
+	rim.OutlineColor = Color3.fromRGB(22, 8, 26)
+	rim.OutlineTransparency = 0
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = crowd
 	rim.Parent = folder

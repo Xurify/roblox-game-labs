@@ -707,6 +707,7 @@ function Systems.snapshot(player: Player): { [string]: any }?
 		duels = d.duels,
 		duelWins = d.duelWins,
 		bestWave = d.bestWave,
+		pitBest = d.pitBest,
 		bell = Ctx.Bell.view(player),
 		bossTiers = bossTiers,
 		tutorial = d.tutorial,
@@ -760,6 +761,11 @@ function Systems.start()
 	Net.on("enter", function(player, payload)
 		if type(payload) == "table" and type(payload.mode) == "string" then
 			Ctx.Arenas.enter(player, payload.mode, tonumber(payload.tier))
+		end
+	end)
+	Net.on("again", function(player, payload)
+		if type(payload) == "table" and type(payload.mode) == "string" then
+			Ctx.Arenas.again(player, payload.mode)
 		end
 	end)
 	Net.on("leave", function(player)

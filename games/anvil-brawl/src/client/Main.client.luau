@@ -15,6 +15,7 @@ local WeaponArt = require(Art.WeaponArt)
 local BigBell = require(script.Parent.BigBell)
 local Forge = require(script.Parent.Forge)
 local Fx = require(script.Parent.Fx)
+local Hero = require(script.Parent.Hero)
 local Hud = require(script.Parent.Hud)
 local Input = require(script.Parent.Input)
 local Look = require(script.Parent.Look)
@@ -22,6 +23,7 @@ local Menus = require(script.Parent.Menus)
 local Net = require(script.Parent.Net)
 local Prompts = require(script.Parent.Prompts)
 local Result = require(script.Parent.Result)
+local RoundEnd = require(script.Parent.RoundEnd)
 local Sound = require(script.Parent.Sound)
 local TesterPanel = require(script.Parent.TesterPanel)
 local Title = require(script.Parent.Title)
@@ -106,6 +108,8 @@ for _, entry in
 		{ "Prompts", Prompts.start },
 		{ "TesterPanel", TesterPanel.start },
 		{ "BigBell", BigBell.start },
+		{ "RoundEnd", RoundEnd.start },
+		{ "Hero", Hero.start },
 		{ "Look", Look.start },
 		{ "Input", Input.start },
 		{ "Net", Net.start },

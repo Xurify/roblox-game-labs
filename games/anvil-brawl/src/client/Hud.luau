@@ -26,6 +26,7 @@ Hud.openPanel = function(_name: string) end :: (string) -> ()
 Hud.onCharge = function(_on: boolean, _power: number) end :: (boolean, number) -> ()
 
 local layer: ScreenGui
+local goalBox: Frame
 local clusters: { GuiObject } = {}
 
 ---------------------------------------------------------------------------------------------------- moves
@@ -273,6 +274,73 @@ function Hud.announce(text: string, tone: string?)
 	end)
 end
 
+-- A great blow, stamped into a dark plate: the count in hot metal, one bounce, gone.
+local blowToken = 0
+local blow: Frame? = nil
+function Hud.blow(n: number)
+	blowToken += 1
+	local my = blowToken
+	if blow then
+		blow:Destroy()
+	end
+	local box = UI.group(layer, UDim2.fromOffset(470, 132), UDim2.fromScale(0.5, 0.25), V2(0.5, 0.5))
+	blow = box
+	Screen.autoScale(box, 0.6)
+	local slab = UI.plate(box, "iron", UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), V2(0.5, 0.5))
+	slab.Rotation = -2
+	UI.label(slab, tostring(n), 104, P.Molten, {
+		face = "display",
+		stamp = true,
+		size = UDim2.fromOffset(130, 118),
+		pos = UDim2.fromOffset(34, 2),
+		outline = 5,
+	})
+	UI.label(slab, "in one blow", 46, P.Bone, {
+		face = "display",
+		stamp = true,
+		x = "left",
+		size = UDim2.new(1, -176, 1, -8),
+		pos = UDim2.fromOffset(166, 2),
+	})
+	local s = Motion.scaleOf(slab)
+	s.Scale = 1.9
+	Motion.tween(s, 0.12, { Scale = 0.9 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(0.12, function()
+		if blowToken ~= my then
+			return
+		end
+		Sfx.play("stamp")
+		Motion.shake(0.3)
+		Motion.spring(s, { Scale = 1 }, 4, 0.45)
+		for i = -2, 2 do
+			UI.sparks(UI.center(slab) + V2(i * 90, 50), 6, 0.9)
+		end
+	end)
+	task.delay(1.7, function()
+		if blowToken == my then
+			Motion.tween(
+				box,
+				0.16,
+				{ Position = UDim2.fromScale(0.5, -0.2) },
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.In
+			)
+			task.wait(0.18)
+			if blowToken == my then
+				box:Destroy()
+				blow = nil
+			end
+		end
+	end)
+end
+
+-- The goal chip steps aside while something else is telling you what to do.
+function Hud.quiet(on: boolean)
+	if goalBox then
+		goalBox.Visible = not on
+	end
+end
+
 ---------------------------------------------------------------------------------------------------- objective
 
 local function station(key: string): BasePart?
@@ -290,7 +358,11 @@ local function objective(s: any): (string, string, string?)
 			if s.tutorial == 2 then
 				return "Hold Launch, aim at the pile, let go", "flame", nil
 			end
-			return "Cash out before you fall", "wallet", nil
+			local n = s.arena.unbanked or 0
+			if n > 0 then
+				return UI.fmt(n) .. " scrap at risk", "wallet", nil
+			end
+			return "Smash them for scrap", "hammer-code", nil
 		elseif s.arena.ctx == "boss" then
 			return "Leave the red circles, then hit back", "crown", nil
 		elseif s.arena.ctx == "duel" then
@@ -364,6 +436,7 @@ local rival: any = nil -- the big foe of an arena, shown once we stand in it
 local vignette: ImageLabel
 local forgeBtn: UI.Button
 local shownScrap = -1
+local shownStake = 0
 local shownGoal, shownIcon = "", ""
 local beam: Beam
 local arrow: BillboardGui
@@ -489,9 +562,21 @@ local function render()
 	forgeBtn.root.Visible = not inside
 	eventTag.Visible = eventOn and not inside
 	if ctx == "pit" then
-		cashBtn.setText(if (a.unbanked or 0) > 0 then "Cash out " .. UI.fmt(a.unbanked) else "Leave pit")
+		local n = a.unbanked or 0
+		cashBtn.setText(if n > 0 then "Cash out " .. UI.fmt(n) else "Leave pit")
+		-- the more there is to lose, the bigger the way out
+		local heat = math.clamp(math.log10(1 + n) / 2.4, 0, 1)
+		local w, h = if UI.desktop() then 206 else 170, 46
+		if n > shownStake then
+			Motion.pop(cashBtn.root, 0.1)
+		end
+		shownStake = n
+		Motion.spring(cashBtn.root, { Size = UDim2.fromOffset(w + 84 * heat, h + 26 * heat) }, 3, 0.6)
+		cashBtn.label.TextSize = 22 + math.floor(10 * heat)
 	else
 		cashBtn.setText("Leave")
+		cashBtn.root.Size = UDim2.fromOffset(if UI.desktop() then 206 else 170, 46)
+		cashBtn.label.TextSize = 22
 	end
 	if ctx ~= "pit" then
 		waveTag.Visible = false
@@ -604,7 +689,7 @@ function Hud.start()
 	local bar = Screen.topbar()
 
 	-- what to do next -------------------------------------------------------------------------
-	local goalBox = UI.group(layer, UDim2.fromOffset(480, 54), UDim2.fromOffset(18, if compact then bar.h + 4 else 72))
+	goalBox = UI.group(layer, UDim2.fromOffset(480, 54), UDim2.fromOffset(18, if compact then bar.h + 4 else 72))
 	Screen.autoScale(goalBox, 0.8)
 	goalTag = UI.plate(goalBox, "bone", UDim2.fromOffset(300, 54))
 	goalIcon = UI.group(goalTag, UDim2.fromOffset(56, 52))
@@ -933,8 +1018,8 @@ function Hud.start()
 	end)
 	Net.on("wave", function(d)
 		if d.cleared then
-			Hud.splash("Wave " .. tostring(d.wave) .. " cleared", nil, C.good, true)
-			Sound.fanfare(false)
+			Hud.splash("Wave " .. tostring(d.wave) .. " cleared", if d.best then "Your best yet" else nil, C.good, true)
+			Sound.fanfare(d.best == true)
 			waveCap.Text = "NEXT IN"
 			waveLabel.TextColor3 = P.BoneDim
 			task.spawn(function()

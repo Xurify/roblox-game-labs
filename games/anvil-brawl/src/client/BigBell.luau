@@ -14,6 +14,7 @@ local Motion = require(Kit.Motion)
 local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
 local Crater = require(script.Parent.Art.Crater)
+local Hud = require(script.Parent.Hud)
 local Net = require(script.Parent.Net)
 local Result = require(script.Parent.Result)
 local UI = require(script.Parent.UI)
@@ -70,21 +71,21 @@ local function chalk(parent: Instance, text: string, h: number, side: number, co
 	line.BorderSizePixel = 0
 	line.BackgroundColor3 = color
 	line.BackgroundTransparency = if big then 0.05 else 0.35
-	line.Size = UDim2.fromOffset(if big then 150 else 26, if big then 6 else 4)
+	line.Size = UDim2.fromOffset(if big then 150 else 18, if big then 8 else 6)
 	line.AnchorPoint = Vector2.new(if side < 0 then 1 else 0, 0.5)
-	line.Position = UDim2.new(0.5, side * (if big then 100 else 104), 0, y)
+	line.Position = UDim2.new(0.5, side * (if big then 90 else 62), 0, y)
 	line.Rotation = if side < 0 then 1 else -1
 	line.Parent = parent
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.FontFace = CHALK
-	t.TextSize = if big then 48 else 42
+	t.TextSize = if big then 84 else 62
 	t.TextColor3 = color
 	t.Text = text
 	t.TextXAlignment = if side < 0 then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
-	t.Size = UDim2.fromOffset(170, 44)
+	t.Size = UDim2.fromOffset(190, 64)
 	t.AnchorPoint = Vector2.new(if side < 0 then 1 else 0, if big then 1 else 0.5)
-	t.Position = UDim2.new(0.5, side * (if big then 100 else 134), 0, if big then y - 2 else y)
+	t.Position = UDim2.new(0.5, side * (if big then 92 else 86), 0, if big then y - 2 else y)
 	t.Rotation = if side < 0 then 1 else -1
 	t.Parent = parent
 end
@@ -205,7 +206,7 @@ end
 local function plaque(r: any)
 	local t = r.truth
 	local rows: { Result.Row } = {}
-	if t.best and t.best.gain > 0 then
+	if t.best and t.best.gain > 0 and not (t.weak and t.weak.p == t.best.p) then
 		table.insert(rows, {
 			icon = "check-large",
 			tone = "good",
@@ -301,6 +302,7 @@ end
 
 local function setPad(on: boolean)
 	onPad = on
+	Hud.quiet(on)
 	if on then
 		Sfx.play("tapUi")
 	else
@@ -371,7 +373,7 @@ local function step(dt: number)
 		camBlend = math.min(1, camBlend + dt / 0.55)
 		local e = 1 - (1 - camBlend) ^ 3
 		local lift = puckY * 0.12
-		local goal = CFrame.lookAt(V3(-0.5, 13 + lift, 25), V3(-32, 17.5 + lift, 21.5))
+		local goal = CFrame.lookAt(V3(8, 12.5 + lift, 27), V3(-32, 18.5 + lift, 21))
 		cam.CFrame = camFrom:Lerp(goal, e)
 		cam.Focus = CF(Layout.BellPad)
 	end

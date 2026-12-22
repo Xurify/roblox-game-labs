@@ -238,6 +238,7 @@ function Fighters.damage(
 	end
 	if target.player then
 		Ctx.Net.push(target.player, "hurt", { n = amount })
+		Ctx.Arenas.hurt(target.player, attacker, amount)
 	end
 end
 
