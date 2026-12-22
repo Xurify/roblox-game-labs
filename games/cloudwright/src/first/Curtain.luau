@@ -151,7 +151,7 @@ local function letters(parent: ScreenGui)
 	for _, l in WORD do
 		total += l[2] :: number * EM
 	end
-	local root = box(parent, UDim2.fromOffset(total, EM * 1.6), UDim2.fromScale(0.5, 0.27))
+	local root = box(parent, UDim2.fromOffset(total, EM * 1.6), UDim2.fromScale(0.5, 0.24))
 	root.ZIndex = 20
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
@@ -218,6 +218,13 @@ end
 
 local function clouds(parent: ScreenGui)
 	local rand = Random.new(11)
+	-- Small curls are only light on a bigger cloud: they melt away toward the bottom.
+	local sheen = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.25),
+		NumberSequenceKeypoint.new(0.75, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
 	local rows: { { y: number, tint: Color3, low: Color3, r: number, n: number, depth: number } } = {
 		{ y = 0.6, tint = C(240, 190, 182), low = C(198, 160, 190), r = 0.17, n = 13, depth = 0.5 },
 		{ y = 0.72, tint = C(253, 214, 190), low = C(222, 180, 192), r = 0.2, n = 11, depth = 0.8 },
@@ -240,7 +247,7 @@ local function clouds(parent: ScreenGui)
 				ColorSequenceKeypoint.new(0, if light then row.tint:Lerp(C(255, 252, 244), 0.55) else row.tint),
 				ColorSequenceKeypoint.new(0.55, row.low:Lerp(row.tint, 0.5)),
 				ColorSequenceKeypoint.new(1, row.low),
-			}, 78)
+			}, 78, if light then sheen else nil)
 			table.insert(puffs, { f = f, x = x, y = y, p = rand:NextNumber(0, 6) })
 		end
 		for k = 0, row.n do
@@ -337,6 +344,11 @@ function Curtain.open()
 			climber.Rotation = math.sin(t * 1.7) * 4
 		end
 	end)
+end
+
+-- Where the painted ship goes: between the cloud banks, which use ZIndex 3 to 5.
+function Curtain.stage(): ScreenGui?
+	return gui
 end
 
 function Curtain.progress(k: number)

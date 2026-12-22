@@ -16,6 +16,7 @@ local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
 local ShipCarry = require(script.Parent.ShipCarry)
 local Sounds = require(script.Parent.Sounds)
+local TitleShip = require(script.Parent.TitleShip)
 local Look = require(script.Parent.ui.Look)
 local Table = require(script.Parent.ui.Table)
 
@@ -25,10 +26,23 @@ local HOLD = 5 -- seconds the title waits before it casts off on its own
 
 type Curtain = {
 	open: () -> (),
+	stage: () -> ScreenGui?,
 	progress: (number) -> (),
 	lift: (number) -> (),
 	close: () -> (),
 }
+
+local FOV = 62
+
+-- Low on her quarter, looking past her to Haven; `k` is how far the camera has climbed.
+local function film(cf: CFrame, k: number): CFrame
+	local _, yaw = cf:ToOrientation()
+	local flat = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0)
+	return CFrame.lookAt(
+		flat * Vector3.new(-31 + k * 5, 2 + k * 7, 50 - k * 6),
+		flat * Vector3.new(-14, 18.5 + k * 2, -8)
+	)
+end
 
 function Title.play()
 	local curtain: Curtain? = nil
@@ -37,8 +51,15 @@ function Title.play()
 	if module then
 		curtain = require(module :: any) :: Curtain
 	end
+	local fadeShip: ((number) -> ())? = nil
 	if curtain then
 		curtain.open()
+		local stage = curtain.stage()
+		if stage then
+			fadeShip = TitleShip.new(stage, function(cf)
+				return film(cf, 0)
+			end, FOV)
+		end
 	end
 	ChaseCam.paused = true
 	Input.blocked = true
@@ -79,23 +100,22 @@ function Title.play()
 
 	local camera = workspace.CurrentCamera
 	t0 = os.clock()
-	local film = RunService.RenderStepped:Connect(function()
+	local rolling = RunService.RenderStepped:Connect(function()
 		local cf = ShipCarry.read()
 		if not cf or not camera then
 			return
 		end
 		local t = os.clock() - t0
 		local k = 1 - math.exp(-t * 0.5)
-		local _, yaw = cf:ToOrientation()
-		local flat = CFrame.new(cf.Position) * CFrame.Angles(0, yaw, 0)
-		local eye = flat * Vector3.new(-31 + k * 5, 2 + k * 7, 50 - k * 6)
-		local aim = flat * Vector3.new(-14, 14 + k * 2, -8)
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(eye, aim)
-		camera.FieldOfView = 62
+		camera.CFrame = film(cf, k)
+		camera.FieldOfView = FOV
 	end)
 	if curtain then
 		curtain.lift(1.1)
+		if fadeShip then
+			fadeShip(0.8)
+		end
 	end
 	Sfx.play("whoosh", { vol = 0.5 })
 
@@ -142,7 +162,7 @@ function Title.play()
 		curtain.close()
 	end
 	Motion.tween(frame, 0.4, { Position = UDim2.new(0.5, 0, 1, 160) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
-	film:Disconnect()
+	rolling:Disconnect()
 	ChaseCam.settle()
 	ChaseCam.paused = false
 	Input.blocked = false
