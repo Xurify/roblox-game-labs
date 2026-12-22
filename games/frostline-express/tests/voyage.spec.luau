@@ -19,6 +19,14 @@ local function runGames(opts)
 		state.phaseEnds = 12 -- a real crew gets the fire up and leaves the depot at about this time
 		while state.phase ~= "Ended" do
 			Match.tick(state, 1, rng, BotBrain)
+			local chase = state.chase
+			if opts.snatch and chase and not chase.clue and state.t >= chase.from then
+				for _, m in state.members do
+					if not m.traitor and Match.snatch(state, m.id, rng, BotBrain) then
+						break
+					end
+				end
+			end
 		end
 		if state.winner == "Traitors" then
 			traitorWins += 1
@@ -111,6 +119,57 @@ return function(t, _ctx)
 		local k = runGames({ rookie = true, salt = 53, games = 300 })
 		print(string.format("  rookie: traitors %.1f%%", k.traitorRate * 100))
 		t.ok(k.traitorRate < r.traitorRate and k.traitorRate >= 0.1, `rookie traitor rate {k.traitorRate}`)
+	end)
+	t.test("the chase in the dark: one honest snatch each, a real scrap, and the hunt goes on", function()
+		local got = 0
+		for seed = 1, 60 do
+			local rng = Rng.new(seed * 977)
+			local state = Match.new(Config, rng, { rookie = seed % 2 == 0 })
+			state.phaseEnds = 12
+			while state.phase ~= "Ended" and not state.chase do
+				Match.tick(state, 1, rng, BotBrain)
+			end
+			local chase = state.chase
+			if chase then
+				local culprit = state.byId[chase.culprit]
+				local crew = nil
+				for _, m in state.members do
+					if not m.traitor and Match.isActive(state, m) then
+						crew = crew or m
+					end
+				end
+				t.ok(not Match.snatch(state, crew.id, rng, BotBrain), "too soon does not count")
+				state.t = chase.from + 0.1
+				t.ok(not Match.snatch(state, culprit.id, rng, BotBrain), "a saboteur cannot snatch")
+				local ok, coat = Match.snatch(state, crew.id, rng, BotBrain)
+				t.ok(ok and coat == culprit.coat, "the scrap is the saboteur's own coat")
+				t.ok(not Match.snatch(state, crew.id, rng, BotBrain), "one snatch each")
+				local c = Match.clueById(state, chase.clue)
+				t.ok(c.discovered and c.torn, "it goes straight into the casebook")
+				local wearing = 0
+				for _, m in state.members do
+					wearing += if m.coat == coat then 1 else 0
+				end
+				t.ok(wearing >= 2, `{wearing} wear that coat`)
+				got += 1
+			end
+		end
+		t.ok(got >= 50, `{got} chases in 60 voyages`)
+		local base = runGames({ salt = 71, games = 400 })
+		local k = runGames({ salt = 71, games = 400, snatch = true })
+		local rook = runGames({ rookie = true, salt = 53, games = 300, snatch = true })
+		print(
+			string.format(
+				"  chase: traitors %.1f%% without a scrap, %.1f%% with one every time, rookie %.1f%%; median %.1f / %.1f min",
+				base.traitorRate * 100,
+				k.traitorRate * 100,
+				rook.traitorRate * 100,
+				k.median / 60,
+				rook.median / 60
+			)
+		)
+		t.ok(k.traitorRate >= 0.3 and k.traitorRate <= 0.6, `traitor rate with a scrap {k.traitorRate}`)
+		t.ok(rook.traitorRate >= 0.08, `rookie traitor rate with a scrap {rook.traitorRate}`)
 	end)
 	t.test("two bots at most answer one alarm, the others keep their own jobs", function()
 		local ALARMS = { Repair = true, FixBrakes = true, Investigate = true, Apprehend = true }

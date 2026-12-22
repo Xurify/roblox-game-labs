@@ -60,6 +60,7 @@ export type Clue = {
 	discoveredBy: string?,
 	discoverable: boolean,
 	bonus: boolean,
+	torn: boolean?, -- snatched off the saboteur's back in the dark
 }
 
 export type Sabotage = { id: number, kind: string, culprit: string, t: number, car: number, clueIds: { number } }
@@ -76,6 +77,9 @@ export type Truth = {
 	seen: { [string]: { car: number, job: string?, status: string } }, -- where each human was at that moment
 }
 export type Ballot = { leg: number, votes: { [string]: string }, out: string? }
+
+-- The saboteur running back through the train in the dark.
+export type Chase = { culprit: string, from: number, till: number, clue: number?, tried: { [string]: boolean } }
 
 export type Event = { t: number, kind: string, a: string?, b: string?, n: number?, text: string }
 
@@ -136,6 +140,7 @@ export type State = {
 	tunnelAt: number?, -- the line runs under the mountain: when it is announced
 	darkAt: number?, -- and when the lamps die
 	darkUntil: number,
+	chase: Chase?,
 	nextClueId: number,
 	watchHook: ((state: State, car: number, culpritId: string) -> boolean)?,
 	truth: { Truth },
@@ -461,7 +466,8 @@ function Match.evidence(state: State, target: Member): number
 	for _, c in state.clues do
 		if c.discovered then
 			if (c.kind == "Tread" and target.tread == c.value) or (c.kind == "Fibre" and target.coat == c.value) then
-				score += 3
+				-- on a rookie voyage the bots leave most of the reasoning about the scrap to whoever tore it off
+				score += if c.torn and state.rookie then state.cfg.Match.RookieTornEvidence else 3
 			elseif c.kind == "Residue" and c.culprit == target.id then
 				score += 6
 			end
@@ -575,10 +581,13 @@ function Match.discover(state: State, clueId: number, byId: string, rng: Rng, br
 	if by then
 		by.cluesFound += 1
 	end
+	local who = if by then by.name else "Someone"
 	emit(
 		state,
 		"ClueFound",
-		`{if by then by.name else "Someone"} found {Match.describeClue(state, c)}.`,
+		if c.torn
+			then `{who} tore a scrap off a {string.lower(state.cfg.Coats[c.value])} coat.`
+			else `{who} found {Match.describeClue(state, c)}.`,
 		byId,
 		nil,
 		c.id
@@ -1309,10 +1318,53 @@ function Match.dark(state: State, rng: Rng)
 			Match.alarm(state, 5, "The brakes are cut! Run to the Observation Car.")
 		end
 		striker.car = 4 -- gone before the lamps come back
-		striker.nextThink = state.t + M.TunnelDark
+		state.darkUntil = state.t + M.ChaseDark
+		striker.nextThink = state.darkUntil
+		state.chase = {
+			culprit = striker.id,
+			from = state.t + M.ChaseFrom,
+			till = state.t + M.ChaseUntil,
+			tried = {},
+		}
 	else
 		emit(state, "Dark", "The lamps are out. Watch your neighbours.")
 	end
+end
+
+-- One snatch each as the saboteur runs past. The first to connect tears off a scrap of the coat, which the whole
+-- crew can read; the same coat is on two backs, so it narrows the list and does not end the hunt.
+function Match.snatch(state: State, byId: string, rng: Rng, brain: Brain?): (boolean, number?)
+	local chase, m = state.chase, state.byId[byId]
+	if not chase or not m or m.traitor or not Match.isActive(state, m) then
+		return false, nil
+	end
+	if state.phase ~= "Travel" or state.t < chase.from or state.t > chase.till or chase.tried[byId] then
+		return false, nil
+	end
+	chase.tried[byId] = true
+	local culprit = state.byId[chase.culprit]
+	if not culprit then
+		return false, nil
+	end
+	if not chase.clue then
+		local sab: Sabotage = { id = 0, kind = "Brakes", culprit = culprit.id, t = state.t, car = m.car, clueIds = {} }
+		local c = addClue(state, sab, "Fibre", culprit.coat, math.clamp(m.car, 1, 5), false)
+		c.torn = true
+		chase.clue = c.id
+		-- the scuffle smears the prints made in the same dark: one trail from the tunnel, not two that end the hunt
+		for _, other in state.clues do
+			if
+				other ~= c
+				and other.culprit == culprit.id
+				and not other.discovered
+				and other.t >= chase.from - state.cfg.Match.ChaseFrom
+			then
+				other.expiresAt = state.t
+			end
+		end
+		Match.discover(state, c.id, byId, rng, brain)
+	end
+	return true, culprit.coat
 end
 
 function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)

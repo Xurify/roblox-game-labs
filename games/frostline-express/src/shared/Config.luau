@@ -68,6 +68,11 @@ Config.Match = {
 	TunnelDelay = 9, -- seconds into the leg before it is announced
 	TunnelWarn = 10, -- seconds from the warning to the dark
 	TunnelDark = 7, -- seconds without lamps
+	-- after the glimpse the saboteur bolts past in the dark: one snatch each, while the lamps are out
+	ChaseDark = 8.2, -- seconds without lamps when there is a chase
+	ChaseFrom = 1.2, -- seconds into the dark before a snatch can count (the glimpse can be skipped)
+	RookieTornEvidence = 0.5, -- what the scrap is worth to the bots on a rookie voyage (any other clue: 3)
+	ChaseUntil = 10.5, -- and the last moment, with room for a slow connection
 	RookieCooldownMult = 1.6,
 	RookieFrostMult = 0.68, -- rookie voyages: sabotage bites less
 	WitnessRadius = 20, -- studs (server); in the sim: another crew in the same car

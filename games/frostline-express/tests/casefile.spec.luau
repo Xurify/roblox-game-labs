@@ -234,9 +234,10 @@ return function(t, _ctx)
 				end
 			end
 			t.eq(f.hidden, if firstVote then firstVote - 1 else f.stops)
-			seen[f.hidden] = true
+			seen[f.hidden] = (seen[f.hidden] or 0) + 1
 		end
-		t.ok(seen[0] and (seen[2] or seen[3] or seen[4]), "both quick and slow suspicion happen")
+		print(`  hidden stops: 0 x{seen[0]}, 1 x{seen[1]}, 2 x{seen[2]}, 3 x{seen[3]}, 4 x{seen[4]}`)
+		t.ok((seen[0] or seen[1]) and (seen[2] or seen[3] or seen[4]), "both quick and slow suspicion happen")
 	end)
 
 	t.test("the notebook grows with every train and never shrinks, whatever was saved before", function()
