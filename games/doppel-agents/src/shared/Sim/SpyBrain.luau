@@ -63,6 +63,21 @@ local function toPoint(x: number, y: number, z: number, room: string): Point
 	return { x = x, y = y, z = z, room = room }
 end
 
+export type Manners = { RookieVaultGrace: number, RookieCaseGrace: number }
+
+-- What a rival may go for yet. With a beginner in the building the prizes wait a while for them.
+function SpyBrain.patience(
+	beginner: boolean,
+	vaultOpenFor: number,
+	caseLooseFor: number,
+	t: Manners
+): { vault: boolean, case: boolean }
+	return {
+		vault = not beginner or vaultOpenFor >= t.RookieVaultGrace,
+		case = not beginner or caseLooseFor >= t.RookieCaseGrace,
+	}
+end
+
 function SpyBrain.decide(v: View, rand: () -> number, extractLeft: number): Intent
 	local me = v.me
 	local reach = v.interactRange

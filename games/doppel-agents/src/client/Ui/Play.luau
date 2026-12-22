@@ -103,19 +103,33 @@ function Play.create(cb: Callbacks): any
 	local splash = Screen.layer("Splash", 30, true)
 	local all = { gui, bleed, world, splash }
 
-	local function corner(anchor: Vector2, x: number, y: number, w: number, h: number, small: number): Frame
+	-- `big` enlarges a corner piece on a desktop, where people sit further from the glass.
+	local function corner(
+		anchor: Vector2,
+		x: number,
+		y: number,
+		w: number,
+		h: number,
+		small: number,
+		big: number?
+	): Frame
 		local f = Instance.new("Frame")
 		f.BackgroundTransparency = 1
 		f.AnchorPoint = anchor
 		f.Position = UDim2.new(anchor.X, x, anchor.Y, y)
 		f.Size = UDim2.fromOffset(w, h)
 		f.Parent = gui
-		Screen.autoScale(f, small)
+		local s = Instance.new("UIScale")
+		s.Name = "AutoScale"
+		Screen.onLayout(function()
+			s.Scale = Screen.scale() * (if Screen.compact() then small else big or 1)
+		end)
+		s.Parent = f
 		return f
 	end
 
 	----------------------------------------------------------------- the eye
-	local eye = corner(Vector2.new(0, 1), 14, -10, 400, 230, 0.6)
+	local eye = corner(Vector2.new(0, 1), 14, -10, 400, 230, 0.62, 1.12)
 	local sun = Cut.picture(eye, "eyeSun", 230, 230, {
 		{ poly = burst(112, 112, 74, 106, 15, 4), color = WHITE, shadow = 5 },
 	})
@@ -164,11 +178,11 @@ function Play.create(cb: Callbacks): any
 	moodTag.Position = UDim2.fromOffset(14, 178)
 	moodTag.Rotation = -2.5
 	local moodText = Cut.head(moodTag, "UNNOTICED", 25, P.ivory, { align = CENTER, h = 40 })
-	local coat = Cut.scrap(eye, { w = 218, h = 40, color = P.ivory, seed = 21, jag = 5, shadow = 4 })
+	local coat = Cut.scrap(eye, { w = 272, h = 42, color = P.ivory, seed = 21, jag = 5, shadow = 4 })
 	coat.Position = UDim2.fromOffset(206, 186)
 	coat.Rotation = 1.5
 	local coatIcon = Cut.icon(coat, "bow-tie", 24, P.burgundy, 12, 6)
-	local coatText = Cut.typed(coat, "Dressed as a guest", 18, P.ink, { x = 44, h = 38 })
+	local coatText = Cut.typed(coat, "Dressed as a guest", 20, P.ink, { x = 44, w = 222, h = 38 })
 	local wrong = Cut.stamp(eye, "WRONG OUTFIT", 25, P.red, 204, -6)
 	wrong.Position = UDim2.fromOffset(204, 130)
 	wrong.Visible = false
@@ -181,7 +195,7 @@ function Play.create(cb: Callbacks): any
 
 	----------------------------------------------------------------- the orders
 	local top = Screen.topbar()
-	local orders = corner(Vector2.new(0, 0), 16, top.h + 6, 400, 200, 0.62)
+	local orders = corner(Vector2.new(0, 0), 16, top.h + 6, 400, 200, 0.66, 1.2)
 	local folderHold = Cut.box(orders, 400, 200)
 	folderHold.Rotation = -1.6
 	local folder = Cut.picture(folderHold, "folder", 400, 200, {
@@ -213,8 +227,8 @@ function Play.create(cb: Callbacks): any
 		table.insert(pips, d)
 	end
 	local pipText = Cut.typed(page, "", 18, P.burgundy, { x = 100, y = 104, h = 26 })
-	local done = Cut.stamp(folderHold, "DONE", 34, P.red, 130, -12)
-	done.Position = UDim2.fromOffset(226, 92)
+	local done = Cut.stamp(folderHold, "DONE", 34, P.red, 130, -9)
+	done.Position = UDim2.fromOffset(252, 124)
 	done.ZIndex = 6
 	done.Visible = false
 
@@ -222,19 +236,19 @@ function Play.create(cb: Callbacks): any
 	local menuTab = Instance.new("ImageButton")
 	menuTab.AnchorPoint = Vector2.new(1, 0)
 	menuTab.Position = UDim2.new(1, 10, 0, 18)
-	menuTab.Size = UDim2.fromOffset(196, 58)
+	menuTab.Size = UDim2.fromOffset(232, 64)
 	menuTab.AutoButtonColor = false
 	menuTab.Name = "OpenDossier"
-	Cut.fill(menuTab, "menuTab", 196, 58, {
-		{ poly = { 16, 4, 194, 2, 194, 50, 10, 52, 2, 28 }, color = P.burgundy, shadow = 4 },
+	Cut.fill(menuTab, "menuTab", 232, 64, {
+		{ poly = { 18, 4, 230, 2, 230, 56, 11, 58, 2, 31 }, color = P.burgundy, shadow = 4 },
 	})
 	menuTab.Parent = gui
 	Screen.autoScale(menuTab, 0.72)
-	Cut.icon(menuTab, "folder", 28, P.ochre, 24, 13)
-	Cut.head(menuTab, "DOSSIER", 25, P.ivory, { x = 60, h = 54 })
+	Cut.icon(menuTab, "folder", 32, P.ochre, 26, 14)
+	Cut.head(menuTab, "DOSSIER", 30, P.ivory, { x = 66, h = 60 })
 	if not touch then
-		local k = Cut.key(menuTab, "TAB", 26)
-		k.Position = UDim2.fromOffset(142, 14)
+		local k = Cut.key(menuTab, "TAB", 34)
+		k.Position = UDim2.fromOffset(166, 13)
 	end
 	local badge = Cut.picture(menuTab, "badge", 34, 34, {
 		{ poly = burst(16, 16, 10, 15, 9, 2), color = P.ochre, shadow = 2 },
@@ -257,7 +271,7 @@ function Play.create(cb: Callbacks): any
 	end)
 
 	----------------------------------------------------------------- gadgets
-	local tray = corner(Vector2.new(1, 1), if touch then -120 else -14, -10, 560, 146, 0.68)
+	local tray = corner(Vector2.new(1, 1), if touch then -120 else -14, -10, 560, 146, 0.68, 1.1)
 	local trayList = Instance.new("UIListLayout")
 	trayList.FillDirection = Enum.FillDirection.Horizontal
 	trayList.HorizontalAlignment = Enum.HorizontalAlignment.Right
@@ -560,7 +574,7 @@ function Play.create(cb: Callbacks): any
 		local f = Instance.new("Frame")
 		f.BackgroundTransparency = 1
 		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(0.5, 0.31)
+		f.Position = UDim2.fromScale(0.5, 0.36)
 		f.Size = UDim2.new(1.2, 0, 0, 230)
 		f.Rotation = -3
 		f.Parent = splash
@@ -624,7 +638,7 @@ function Play.create(cb: Callbacks): any
 			end
 			Motion.tween(over, 0.22, { Position = UDim2.new(1.1, 0, 0, 34) })
 			Motion.tween(under, 0.28, { Position = UDim2.new(1.1, 0, 0, 18) })
-			Motion.tween(f, 0.24, { Position = UDim2.fromScale(1.6, 0.27) })
+			Motion.tween(f, 0.24, { Position = UDim2.fromScale(1.6, 0.32) })
 			task.wait(0.32)
 			f:Destroy()
 		end)
@@ -721,10 +735,7 @@ function Play.create(cb: Callbacks): any
 			Motion.kickFov(-7)
 		elseif kind == "intel" or kind == "firstwin" then
 			if kind == "firstwin" then
-				task.delay(0.9, function()
-					band("NICE WORK", "Your first secret is in the folder", P.teal, { P.ivory }, 1.9)
-					Sfx.play("reward")
-				end)
+				Sfx.play("reward") -- The promotion that follows gets the title card.
 				return
 			end
 			Sfx.play("intel")
@@ -752,7 +763,11 @@ function Play.create(cb: Callbacks): any
 			band("VAULT OPEN", "Bring two pages of intel", P.burgundy, { P.ivory, P.ochre }, 2.2)
 		elseif kind == "extract" then
 			Sfx.play("reward")
-			band("CLEAN AWAY", text, P.teal, { P.ivory, P.ochre }, 2.6)
+			if string.find(text, Players.LocalPlayer.DisplayName, 1, true) == 1 then
+				band("CLEAN AWAY", "The case is yours. Not one good photograph", P.teal, { P.ivory, P.ochre }, 2.6)
+			else
+				band("TOO LATE", text, P.burgundy, { P.ivory, P.ochre }, 2.4)
+			end
 		elseif kind == "rankup" then
 			Sfx.play("reward")
 			local parts = string.split(text, "|")
@@ -1158,8 +1173,8 @@ function Play.create(cb: Callbacks): any
 					px, py = v.X / 2 + dx * fit, v.Y / 2 + dy * fit
 					rot = math.deg(math.atan2(dy, dx)) - 90
 					-- Stay off the folder and the eye.
-					if px < 440 * k then
-						py = math.clamp(py, 300 * k, v.Y - 320 * k)
+					if px < 520 * k then
+						py = math.clamp(py, 340 * k, v.Y - 350 * k)
 					end
 				end
 				local bob = math.abs(math.sin(now * 3.2)) * 9

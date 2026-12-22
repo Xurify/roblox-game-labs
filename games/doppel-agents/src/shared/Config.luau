@@ -231,6 +231,8 @@ local Config = {
 	Bots = {
 		RookieHeists = 3, -- bots leave a player alone and crack slower in their first heists
 		RookieCrackMultiplier = 1.8,
+		RookieVaultGrace = 75, -- seconds rivals leave an open vault to a beginner
+		RookieCaseGrace = 25, -- and a dropped case
 		AggroChance = 0.35,
 		ThinkSeconds = 0.5,
 	},

@@ -30,6 +30,7 @@ type Actor = {
 	joints: { [string]: Motor6D },
 	parts: { Instance },
 	flipping: boolean,
+	ghost: number?,
 	place: string?,
 	partner: Vector3?,
 	think: number,
@@ -220,16 +221,24 @@ end
 local function paperFlip(actor: Actor, before: { Color3 }, after: { Color3 })
 	local at = actor.root.CFrame * CF(0, -0.1, 0)
 	local folder = workspace:FindFirstChild("Scenery") or workspace
-	local n = 10
+	local n = 14
+	local mix = {
+		before[1],
+		Color3.fromRGB(246, 236, 214),
+		Color3.fromRGB(224, 160, 48),
+		Color3.fromRGB(124, 31, 46),
+		Color3.fromRGB(29, 120, 116),
+	}
 	for i = 1, n do
 		local a = i / n * 2 * math.pi
 		local p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 		p.CastShadow = false
 		p.Material = Enum.Material.SmoothPlastic
-		p.Color = before[i % #before + 1]
+		p.Color = mix[i % #mix + 1]
+		p.Reflectance = 0
 		local jag = 5.4 + (i % 3) * 0.5
-		p.Size = V3(0.95 + (i % 2) * 0.25, 0.2, 0.05)
+		p.Size = V3(0.7 + (i % 2) * 0.2, 0.2, 0.05)
 		local out = Ang(0, a, 0) * CF(0, 0, -1.35)
 		p.CFrame = at * CF(0, -2.6, 0) * out
 		p.Parent = folder
@@ -240,14 +249,14 @@ local function paperFlip(actor: Actor, before: { Color3 }, after: { Color3 })
 			})
 			:Play()
 		task.delay(0.19 + i * 0.008, function()
-			p.Color = after[i % #after + 1]
+			p.Color = if i % 3 == 0 then after[1] else mix[(i + 1) % #mix + 1]
 			local fling = at
 				* Ang(0, a + 0.6, 0)
-				* CF(0, 1.2 + (i % 4) * 0.7, -4.4 - (i % 3))
+				* CF(0, 0.8 + (i % 4) * 0.8, -3.2 - (i % 3) * 0.8)
 				* Ang(1.6 + i, i * 0.7, 2.2)
 			TweenService:Create(p, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
 				CFrame = fling,
-				Size = V3(0.9, 1.7, 0.05),
+				Size = V3(0.34 + (i % 3) * 0.12, 0.5 + (i % 2) * 0.25, 0.04),
 			}):Play()
 			task.wait(0.3)
 			TweenService:Create(p, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {
@@ -638,6 +647,18 @@ function Cast.step(dt: number)
 			think(actor)
 		end
 		animate(actor, dt, now)
+		-- Nobody's head may fill the lens.
+		local mine = model == (Players.LocalPlayer.Character :: any)
+		local near = (eye.Position - (actor.root.Position + V3(0, 1, 0))).Magnitude
+		local ghost = if mine or near > 7 then 0 else math.clamp((7 - near) / 2.6, 0, 1)
+		if math.abs(ghost - (actor.ghost or 0)) > 0.04 or (ghost == 0 and (actor.ghost or 0) > 0) then
+			actor.ghost = ghost
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = ghost
+				end
+			end
+		end
 	end
 end
 

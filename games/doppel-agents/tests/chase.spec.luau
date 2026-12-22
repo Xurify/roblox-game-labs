@@ -2,6 +2,7 @@
 -- The signature moment: break the line of sight, change, and the guard walks past.
 local Chase = require("../src/shared/Sim/Chase")
 local Config = require("../src/shared/Config")
+local SpyBrain = require("../src/shared/Sim/SpyBrain")
 
 local T = Config.Chase
 
@@ -40,5 +41,13 @@ return function(t, _ctx)
 		assert(T.SpotSeconds >= 0.7)
 		assert(T.RookieSpeed < Config.Movement.WalkSpeed)
 		assert(T.Speed > Config.Movement.WalkSpeed and T.Speed < Config.Movement.SprintSpeed)
+	end)
+	t.test("rivals leave the prizes to a beginner for a while, then compete", function()
+		local early = SpyBrain.patience(true, 10, 5, Config.Bots)
+		assert(not early.vault and not early.case)
+		local late = SpyBrain.patience(true, Config.Bots.RookieVaultGrace, Config.Bots.RookieCaseGrace, Config.Bots)
+		assert(late.vault and late.case)
+		local pros = SpyBrain.patience(false, 0, 0, Config.Bots)
+		assert(pros.vault and pros.case)
 	end)
 end

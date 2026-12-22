@@ -81,15 +81,21 @@ function Results.show(r: any, onNext: () -> ())
 	Cut.typed(paper, "Late edition", 20, P.ink, { x = 48, y = 106, w = 300, h = 30 })
 	Cut.typed(
 		paper,
-		"Lead story: " .. tostring(r.winner or "nobody"),
+		if won
+			then "Suspect: you"
+			elseif r.winner and r.winner ~= "None" then "Case taken by " .. tostring(r.winner)
+			else "The case never left the vault",
 		20,
 		P.ink,
 		{ x = 560, y = 106, w = 514, h = 30, align = Enum.TextXAlignment.Right }
 	)
 	Cut.head(
 		paper,
-		if won then "SPY WALKS OUT WITH THE CASE" else "GALA GUEST LEAVES EMPTY-HANDED",
-		if won then 74 else 66,
+		if won
+			then "SPY WALKS OUT WITH THE CASE"
+			elseif ((r.night or {}).vanishes or 0) > 0 then "GUARDS CHASE A GUEST WHO WASN'T THERE"
+			else "EVERY GUEST SEARCHED, NOBODY FOUND",
+		if won then 74 else 62,
 		if won then P.burgundy else P.ink,
 		{ x = 40, y = 138, w = 1040, h = 100, align = CENTER }
 	)
@@ -124,19 +130,37 @@ function Results.show(r: any, onNext: () -> ())
 	photo.Position = UDim2.fromOffset(52, 250)
 
 	local x = 490
-	local y = 254
-	for i, text in r.lines or {} do
-		if i <= 4 then
-			local l = Cut.typed(paper, text, 23, P.ink, { x = x, y = y, w = 580, h = 34 })
-			l.TextTransparency = 1
-			task.delay(0.35 + i * 0.14, function()
-				if l.Parent then
-					l.TextTransparency = 0
-					Sfx.play("typed")
-				end
-			end)
-			y += 36
-		end
+	-- Evidence: what you did tonight, pinned up as three exhibits.
+	local night = r.night or {}
+	local exhibits = {
+		{ "bow-tie", night.looks or 0, "looks stolen", P.ink },
+		{ "document", night.pages or 0, "secrets lifted", P.ink },
+		{ "eye-slash", night.vanishes or 0, "vanishes", P.ink },
+	}
+	for i, e in exhibits do
+		local card = Cut.scrap(paper, {
+			w = 184,
+			h = 142,
+			color = if i == 2 then P.manila else Color3.fromRGB(232, 214, 180),
+			seed = 60 + i,
+			jag = 7,
+			cuts = 1,
+			shadow = 4,
+		})
+		card.Position = UDim2.fromOffset(x + (i - 1) * 194, 252)
+		card.Rotation = ({ -2.5, 1.5, -1 })[i]
+		Cut.icon(card, e[1] :: string, 46, P.burgundy, 18, 26)
+		local n = Cut.head(card, tostring(e[2]), 66, P.ink, { x = 80, y = 6, w = 96, h = 84 })
+		n.TextXAlignment = CENTER
+		Cut.typed(card, e[3] :: string, 21, P.ink, { x = 0, y = 96, w = 178, h = 32, align = CENTER })
+		local cs = Motion.scaleOf(card)
+		cs.Scale = 0
+		task.delay(0.3 + i * 0.16, function()
+			if card.Parent then
+				Motion.spring(cs, { Scale = 1 }, 6, 0.55)
+				Sfx.play("snap")
+			end
+		end)
 	end
 
 	local function tally(icon: string, color: Color3, value: number, name: string, at: number, delay: number)
@@ -198,11 +222,11 @@ function Results.show(r: any, onNext: () -> ())
 		end
 	end)
 	if r.drive then
-		local reel = Cut.scrap(paper, { w = 390, h = 60, color = P.manila, seed = 9, jag = 6, shadow = 4 })
+		local reel = Cut.scrap(paper, { w = 430, h = 60, color = P.manila, seed = 9, jag = 6, shadow = 4 })
 		reel.Position = UDim2.fromOffset(58, 668)
 		reel.Rotation = -2
 		Cut.icon(reel, "floppy-disk", 32, P.burgundy, 16, 12)
-		Cut.typed(reel, "A sealed reel went to the decoder", 20, P.ink, { x = 60, w = 320, h = 54 })
+		Cut.typed(reel, "New reel waiting in the decoder", 20, P.ink, { x = 60, w = 364, h = 54 })
 	end
 	local stampMark = Cut.stamp(paper, if won then "CLEAN AWAY" else "TRY AGAIN", 52, P.red, 300, -14)
 	stampMark.Position = UDim2.fromOffset(120, 560)

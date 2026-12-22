@@ -74,6 +74,7 @@ type SpyEntity = {
 	lastPosition: Vector3?,
 	lastMoveTime: number,
 	droppedNotice: number,
+	night: { looks: number, pages: number, vanishes: number }, -- what this spy did tonight
 	chase: any?, -- a guard on this spy's tail (Director)
 	chaseReadyAt: number?,
 	changed: boolean?, -- copied a look since the last chase tick
@@ -483,6 +484,7 @@ local function spawnBotSpy(slotIndex: number)
 		lastPosition = root.Position,
 		lastMoveTime = os.clock(),
 		droppedNotice = 0,
+		night = { looks = 0, pages = 0, vanishes = 0 },
 	}
 	spies[id] = spy
 	Heist.join(activeHeist, id, name, {
@@ -643,6 +645,7 @@ local function startHeist(mapId: string?)
 			spy.autopilot = false
 			spy.agentId = profile.agent
 			spy.cooldowns = {}
+			spy.night = { looks = 0, pages = 0, vanishes = 0 }
 			if spy.model then
 				Rig.applyLook(spy.model, look, nil)
 			end
@@ -674,9 +677,7 @@ local function startHeist(mapId: string?)
 	activeHandles.bonusVault.door:SetAttribute("Locked", not gala)
 	activeHandles.bonusVault.packagePart.Transparency = if gala then 0 else 1
 
-	local label = if gala
-		then "Gala night at the " .. activeHandles.def.name
-		else "Tonight: the " .. activeHandles.def.name
+	local label = if gala then "Gala night at " .. activeHandles.def.name else "Tonight: " .. activeHandles.def.name
 	broadcastEvent("phase", label, if gala then Color3.fromRGB(255, 208, 78) else Color3.fromRGB(120, 220, 190))
 end
 
@@ -731,6 +732,7 @@ local function handleCopyLook(spy: SpyEntity): boolean
 	if spy.player then
 		local profile = Store.get(spy.player)
 		profile.stats.copies += 1
+		spy.night.looks += 1
 		local mutId = Economy.rollMutation(profile, rand, activeHeist.gala, Config.Mutation)
 		if mutId then
 			local baseChoices = { "slate", "citrus", "teal", "beret", "mint", "plum", "frost", "ember" }
@@ -761,7 +763,10 @@ local function handleCopyLook(spy: SpyEntity): boolean
 	return true
 end
 
+local vaultOpenedAt, packageDroppedAt = 0, 0
+
 local function createPackageDrop(pos: Vector3)
+	packageDroppedAt = os.clock()
 	packageDropPosition = pos
 	if packageDropPart and packageDropPart.Parent then
 		packageDropPart:Destroy()
@@ -789,6 +794,7 @@ end
 local function processHeistEvents(events: { Heist.Event })
 	for _, ev in events do
 		if ev.kind == "vaultOpen" then
+			vaultOpenedAt = os.clock()
 			activeHandles.vault.door:SetAttribute("Open", true)
 			activeHandles.vault.door.CanCollide = false
 			broadcastEvent("vault", "The vault is open", Color3.fromRGB(255, 205, 80))
@@ -812,6 +818,7 @@ local function processHeistEvents(events: { Heist.Event })
 			if spy and spy.player then
 				local profile = Store.get(spy.player)
 				profile.stats.intel += 1
+				spy.night.pages += 1
 				pushProfile(spy.player)
 				sendEvent(spy.player, "intel", "INTEL SECURED", nil)
 				if profile.heists == 0 and spy.lessonAt == nil then
@@ -926,6 +933,7 @@ local function finishHeistAndEnterIntermission()
 				xp = payout.xp,
 				won = payout.won,
 				lines = payout.lines,
+				night = spy.night,
 				winner = if activeHeist.winner and spies[activeHeist.winner]
 					then spies[activeHeist.winner].name
 					else "None",
@@ -1380,6 +1388,12 @@ local function updateBotBrain(spy: SpyEntity, dt: number)
 	end
 
 	local nowClock = os.clock()
+	-- While somebody here is still learning, rivals hang back from the vault and the loose case.
+	local beginner = false
+	for _, other in activeHeist.spies do
+		beginner = beginner or (other.rookie and not other.bot)
+	end
+	local free = SpyBrain.patience(beginner, nowClock - vaultOpenedAt, nowClock - packageDroppedAt, Config.Bots)
 	local view: SpyBrain.View = {
 		phase = activeHeist.phase,
 		me = {
@@ -1401,8 +1415,8 @@ local function updateBotBrain(spy: SpyEntity, dt: number)
 			z = activeHandles.vault.position.Z,
 			room = activeHandles.vault.room,
 		},
-		vaultOpen = activeHeist.vaultOpen,
-		packageDropped = if packageDropPosition
+		vaultOpen = activeHeist.vaultOpen and free.vault,
+		packageDropped = if packageDropPosition and free.case
 			then { x = packageDropPosition.X, y = packageDropPosition.Y, z = packageDropPosition.Z, room = roomId }
 			else nil,
 		extracts = extracts,
@@ -1540,6 +1554,7 @@ local function stepGuards(spy: SpyEntity, pos: Vector3, dt: number)
 		Economy.grant(profile, Config.Chase.VanishCred)
 		awardProfileXp(player, Config.Chase.VanishXp)
 		sendEvent(player, "ghosted", "GHOSTED", nil)
+		spy.night.vanishes += 1
 		pushProfile(player)
 	elseif out == "lost" then
 		spy.suspicion.heat = math.min(spy.suspicion.heat, 20)
@@ -2161,6 +2176,7 @@ local function onCharacterAdded(player: Player, character: Model)
 			lastPosition = root.Position,
 			lastMoveTime = os.clock(),
 			droppedNotice = 0,
+			night = { looks = 0, pages = 0, vanishes = 0 },
 		}
 		spy = created
 		spies[id] = created
