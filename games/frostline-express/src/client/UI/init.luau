@@ -2,10 +2,12 @@
 -- UI: puts the screens together and turns server news into signs, slips, sounds and camera moves.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Kit = script.Parent.Kit
+local Screen = require(Kit.Screen)
 local Motion = require(Kit.Motion)
 local Sfx = require(Kit.Sfx)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -31,6 +33,15 @@ local UI = {}
 UI.scenery = nil :: any
 UI.greet = nil :: any
 local baked = 0
+
+-- Roblox's chat window swallows clicks in the top left corner even while it is faded out, so it leaves
+-- while a sheet is open. A hearing keeps it, because that is when people argue.
+local function chat(on: boolean)
+	local window = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+	if window then
+		window.Enabled = on
+	end
+end
 
 local function setPlaying(on: boolean)
 	Hud.shown(on)
@@ -85,7 +96,12 @@ function UI.start(scenery: any)
 		baked = 1
 	end)
 	Sounds.start()
+	Screen.closeChat()
 	table.insert(Bus.onOpen, function(name)
+		chat(name == nil or name == "Vote")
+		if name then
+			Reveal.drop()
+		end
 		if not Bus.title and not Scenes.busy then
 			setPlaying(name == nil)
 		end
@@ -137,6 +153,10 @@ function UI.phase(s: any, first: boolean)
 		if s.leg == 1 then
 			Hud.hold()
 			task.delay(0.5, function()
+				if Scenes.busy then
+					Hud.deal()
+					return
+				end
 				Reveal.play(s.me, Bus.me(), Reveal.line(s.me), function()
 					if not Scenes.busy then
 						Hud.banner("All aboard!", "Next stop: " .. tostring(s.station))
@@ -244,6 +264,7 @@ function UI.notice(kind: string, text: string, data: any)
 			Hud.slip(if data.traitor then "The lamps are out. Nobody is watching you." else text, "moon", P.Cobalt, 6)
 		end
 	elseif kind == "Alarm" and data.kind == "Ejected" and data.name then
+		Reveal.drop()
 		Scenes.leftBehind(data, function()
 			Hud.slip(text, "megaphone", if data.traitor then P.Lacquer else P.Velvet, 6)
 		end)

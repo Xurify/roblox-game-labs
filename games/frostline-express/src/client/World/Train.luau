@@ -198,7 +198,7 @@ local function sconce(car: number, x: number, side: number)
 	table.insert(thin, glass)
 	local holder = plain(V(0.2, 0.2, 0.2), base * CF(0, 0.7, -1.9), P.Amber, Enum.Material.SmoothPlastic, 1)
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 188, 116)
+	light.Color = Color3.fromRGB(255, 214, 172)
 	light.Range = 12
 	light.Shadows = false
 	light.Parent = holder
@@ -210,7 +210,7 @@ local function sconce(car: number, x: number, side: number)
 		glass = glass,
 		phase = #Train.lamps * 0.9,
 		car = car,
-		level = if car == 1 then 0.34 else 0.5,
+		level = if car == 1 then 0.3 else 0.5,
 	})
 end
 
@@ -354,7 +354,7 @@ local function interiors()
 	local glow = plain(V(0.3, 3.1, 3.5), CF(Layout.CabFrontX + 0.55, F + 3.4, 0), P.Flame, Enum.Material.Neon)
 	glow.Name = "FireGlow"
 	local fire = Instance.new("PointLight")
-	fire.Color = Color3.fromRGB(255, 148, 78)
+	fire.Color = Color3.fromRGB(255, 178, 126)
 	fire.Range = 18
 	fire.Brightness = 1.2
 	fire.Shadows = true

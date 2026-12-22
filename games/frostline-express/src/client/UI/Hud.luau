@@ -611,7 +611,7 @@ local function showGoal(s: any)
 	local g = goalOf(s)
 	local key = g.text .. "|" .. tostring(g.have) .. "|" .. tostring(g.pips)
 	markerPart.Position = g.at or Vector3.new(0, -500, 0)
-	marker.Visible = g.at ~= nil and Bus.open == nil and not Bus.title
+	marker.Visible = g.at ~= nil and Bus.open == nil and not Bus.title and tag.Visible
 	if key == tagNow then
 		return
 	end
@@ -963,7 +963,7 @@ local function step(dt: number)
 	local want = 1 - math.max(cold, chill)
 	frost.ImageTransparency += (want - frost.ImageTransparency) * math.min(1, dt * 2)
 	local cam = Workspace.CurrentCamera
-	marker.Visible = markerPart.Position.Y > -400 and Bus.open == nil and not Bus.title
+	marker.Visible = markerPart.Position.Y > -400 and Bus.open == nil and not Bus.title and tag.Visible
 	if marker.Visible and cam then
 		local char = game:GetService("Players").LocalPlayer.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?

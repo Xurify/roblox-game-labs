@@ -29,9 +29,15 @@ local function centred(parent: Instance, text: string, size: number, color: Colo
 	})
 end
 
+-- Something bigger is on screen: the ticket goes to the corner unseen.
+function Reveal.drop()
+	canvas.Visible = false
+end
+
 -- after() runs once the ticket is in the corner.
 function Reveal.play(me: any, crew: any, line: string, after: () -> ())
 	Reveal.busy = true
+	canvas.Visible = Bus.open == nil
 	local traitor = me.traitor == true
 	local rig = Look.frame(canvas, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
