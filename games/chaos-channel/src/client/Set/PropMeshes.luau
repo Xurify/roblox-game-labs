@@ -30,7 +30,11 @@ end
 PropMeshes.rounded = rounded
 
 -- Timber bracing and sandbags: the back of every scenery flat.
+local bare = false -- a flat painted on both sides has no timber behind it
 local function brace(b: B, w: number, h: number)
+	if bare then
+		return
+	end
 	for _, x in { -w * 0.36, 0, w * 0.36 } do
 		b:box(V3(0.5, h * 0.94, 0.5), 0.05, CF(x, h * 0.47, 0.75), PLY)
 		local len = math.sqrt((h * 0.72) ^ 2 + 25)
@@ -655,6 +659,14 @@ local function disco(): B
 	return b
 end
 
+local function face(fn: () -> B): () -> B
+	return function()
+		bare = true
+		local b = fn()
+		bare = false
+		return b
+	end
+end
 local function shaded(fn: () -> B, low: number?): () -> MeshPart?
 	return function()
 		local b = fn()
@@ -665,11 +677,17 @@ end
 
 PropMeshes.jobs = {
 	Diner = shaded(diner, 0.75),
+	DinerFace = shaded(face(diner), 0.75),
 	Motel = shaded(motel, 0.75),
+	MotelFace = shaded(face(motel), 0.75),
 	Hills = shaded(hills, 0.85),
+	HillsFace = shaded(face(hills), 0.85),
 	Record = shaded(record, 0.8),
+	RecordFace = shaded(face(record), 0.8),
 	Moon = shaded(moon, 0.85),
+	MoonFace = shaded(face(moon), 0.85),
 	Reeds = shaded(reeds, 0.7),
+	ReedsFace = shaded(face(reeds), 0.7),
 	Crate = shaded(crate, 0.7),
 	Barrel = shaded(barrel, 0.75),
 	CarBody = shaded(carBody, 0.8),

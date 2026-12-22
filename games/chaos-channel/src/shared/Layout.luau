@@ -68,7 +68,8 @@ Layout.Props = {
 	Snail = Vector3.new(8, 7, 12),
 } :: { [string]: Vector3 }
 
-export type Placed = { kind: string, pos: Vector3, yaw: number, seed: number }
+-- twin: a wall painted on both sides, for the rings people fight around on every side
+export type Placed = { kind: string, pos: Vector3, yaw: number, seed: number, twin: boolean? }
 
 local function ringOf(
 	out: { Placed },
@@ -78,7 +79,8 @@ local function ringOf(
 	radius: number,
 	jitter: number,
 	facing: string,
-	offset: number
+	offset: number,
+	twin: boolean?
 )
 	for i = 1, count do
 		local a = (i + offset) / count * math.pi * 2 + rng:NextNumber(-0.12, 0.12)
@@ -94,6 +96,7 @@ local function ringOf(
 			pos = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r),
 			yaw = yaw,
 			seed = rng:NextInteger(1, 9999),
+			twin = twin,
 		})
 	end
 end
@@ -103,8 +106,8 @@ function Layout.arenaProps(id: string): { Placed }
 	if id == "Backlot" then
 		local rng = Random.new(77)
 		table.insert(out, { kind = "Donut", pos = Vector3.zero, yaw = 0, seed = 1 })
-		ringOf(out, rng, { "Diner", "Record", "Motel" }, 6, 56, 6, "in", 0.3)
-		ringOf(out, rng, { "Motel", "Hills", "Diner", "Record" }, 8, 104, 8, "in", 0)
+		ringOf(out, rng, { "Diner", "Record", "Motel" }, 6, 56, 6, "in", 0.3, true)
+		ringOf(out, rng, { "Motel", "Hills", "Diner", "Record" }, 8, 104, 8, "in", 0, true)
 		ringOf(out, rng, { "Hills", "Diner", "Motel" }, 9, 150, 6, "in", 0.4)
 		ringOf(out, rng, { "LetterC", "LetterH", "LetterA", "LetterO", "LetterS" }, 5, 30, 3, "in", 0.2)
 		ringOf(out, rng, { "Car" }, 4, 44, 5, "any", 0.7)
@@ -126,8 +129,8 @@ function Layout.arenaProps(id: string): { Placed }
 		ringOf(out, rng, { "ShroomSmall" }, 4, 46, 4, "any", 0.35)
 		ringOf(out, rng, { "ShroomSmall" }, 8, 92, 6, "any", 0.55)
 		ringOf(out, rng, { "ShroomSmall" }, 8, 146, 6, "any", 0.4)
-		ringOf(out, rng, { "Moon", "Reeds" }, 6, 60, 6, "in", 0.4)
-		ringOf(out, rng, { "Reeds", "Moon", "Reeds" }, 9, 104, 8, "in", 0)
+		ringOf(out, rng, { "Moon", "Reeds" }, 6, 60, 6, "in", 0.4, true)
+		ringOf(out, rng, { "Reeds", "Moon", "Reeds" }, 9, 104, 8, "in", 0, true)
 		ringOf(out, rng, { "Reeds", "Moon" }, 10, 152, 6, "in", 0.5)
 		ringOf(out, rng, { "Log" }, 5, 44, 6, "any", 0.6)
 		ringOf(out, rng, { "Log", "Snail" }, 10, 90, 10, "any", 0.1)

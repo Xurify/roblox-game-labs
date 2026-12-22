@@ -185,6 +185,7 @@ local function buildArena(root: Folder, id: string, name: string, floorColor: Co
 			block(solids, "Prop", size, cf * CFrame.new(0, size.Y / 2, 0), if id == "Marsh" then TEAL else TOMATO)
 		part:SetAttribute("Kind", p.kind)
 		part:SetAttribute("Seed", p.seed)
+		part:SetAttribute("Twin", p.twin)
 		CollectionService:AddTag(part, "SetProp")
 	end
 	-- The server keeps the zone's size here; the client draws the striped barrier from the match state.

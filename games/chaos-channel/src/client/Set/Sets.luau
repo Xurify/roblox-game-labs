@@ -134,25 +134,37 @@ local function dressProp(inst: Instance)
 	elseif kind == "ShroomSmall" then
 		made = put(({ "ShroomA", "ShroomB", "ShroomC" })[seed % 3 + 1], foot, 0.34 + (seed % 9) / 40, true)
 	else
-		made = put(kind, foot, if kind:sub(1, 6) == "Letter" then 1 else scale, true)
+		local twin = part:GetAttribute("Twin") == true
+		if twin then
+			-- painted on both sides, back to back
+			table.insert(extra, put(kind .. "Face", foot * ANG(0, math.pi, 0) * CF(0, 0, -0.42), scale, true) :: any)
+		end
+		made = if twin
+			then put(kind .. "Face", foot * CF(0, 0, -0.42), scale, true)
+			else put(kind, foot, if kind:sub(1, 6) == "Letter" then 1 else scale, true)
 		if kind == "Disco" then
 			light(root, (foot * CF(0, 9, 0)).Position, Color3.fromRGB(255, 200, 140), 44, 1.6)
 		end
 	end
-	if kind == "Diner" then
-		local sign = Sets.sign(
-			({ "DINER", "NOODLES", "PIE & TEA", "BOWLING" })[seed % 4 + 1],
-			foot * CF(0, 12.1 * scale, -1.35 * scale),
-			13 * scale,
-			2.9 * scale,
-			P.Light
-		)
-		table.insert(extra, sign)
-	elseif kind == "Motel" then
-		table.insert(
-			extra,
-			Sets.sign("MOTEL", foot * CF(0, 5.3 * scale, -3.95 * scale), 6 * scale, 2.4 * scale, P.Cream)
-		)
+	local sides = if part:GetAttribute("Twin") == true
+		then { foot * CF(0, 0, -0.42), foot * ANG(0, math.pi, 0) * CF(0, 0, -0.42) }
+		else { foot }
+	for i, at in sides do
+		if kind == "Diner" then
+			local sign = Sets.sign(
+				({ "DINER", "NOODLES", "PIE & TEA", "BOWLING" })[(seed + i) % 4 + 1],
+				at * CF(0, 12.1 * scale, -1.35 * scale),
+				13 * scale,
+				2.9 * scale,
+				P.Light
+			)
+			table.insert(extra, sign)
+		elseif kind == "Motel" then
+			table.insert(
+				extra,
+				Sets.sign("MOTEL", at * CF(0, 5.3 * scale, -3.95 * scale), 6 * scale, 2.4 * scale, P.Cream)
+			)
+		end
 	end
 	if made then
 		Dress.hide(part)
