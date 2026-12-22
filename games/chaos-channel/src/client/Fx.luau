@@ -24,9 +24,7 @@ local hitFlash: Frame
 local fxFolder: Folder
 local lastStep: { [Model]: Vector3 } = {}
 local stepSide: { [Model]: number } = {}
-local swingTime = 0
 local kickPower = 0
-local prismaticHue = 0
 
 local function outfitColor(model: Model): Color3
 	local id = model:GetAttribute("Outfit")
@@ -64,32 +62,6 @@ local function stampPrint(model: Model, pos: Vector3, forward: Vector3)
 	p.Parent = fxFolder
 	TweenService:Create(p, TweenInfo.new(7, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
 	Debris:AddItem(p, 7.1)
-end
-
-local function animateBlockRig(model: Model, moving: boolean, t: number)
-	local torso = model:FindFirstChild("Torso")
-	if not torso then
-		return
-	end
-	local speed = if moving then 10 else 2
-	local amp = if moving then 0.55 else 0.06
-	local phase = math.sin(t * speed) * amp
-	local ls = torso:FindFirstChild("Left Shoulder") :: Motor6D?
-	local rs = torso:FindFirstChild("Right Shoulder") :: Motor6D?
-	local lh = torso:FindFirstChild("Left Hip") :: Motor6D?
-	local rh = torso:FindFirstChild("Right Hip") :: Motor6D?
-	if ls then
-		ls.Transform = CFrame.Angles(phase, 0, 0)
-	end
-	if rs then
-		rs.Transform = CFrame.Angles(-phase, 0, 0)
-	end
-	if lh then
-		lh.Transform = CFrame.Angles(-phase, 0, 0)
-	end
-	if rh then
-		rh.Transform = CFrame.Angles(phase, 0, 0)
-	end
 end
 
 function Fx.toast(text: string, colorKind: string?)
@@ -227,8 +199,6 @@ function Fx.init()
 	Ui.list(toastHost, Enum.FillDirection.Vertical, 6)
 
 	RunService.RenderStepped:Connect(function(dt)
-		swingTime += dt
-		prismaticHue = (prismaticHue + dt * 0.35) % 1
 		local cam = Workspace.CurrentCamera
 		if cam and kickPower > 0.01 then
 			cam.CFrame = cam.CFrame
@@ -256,26 +226,14 @@ function Fx.init()
 			if rootPart then
 				local prev = lastStep[m]
 				local pos = rootPart.Position
-				local moving = false
 				if not prev then
 					lastStep[m] = pos
 				else
 					local dist = (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(prev.X, 0, prev.Z)).Magnitude
-					moving = dist > 0.08
 					if dist >= 4.2 then
 						lastStep[m] = pos
 						stampPrint(m, pos, rootPart.CFrame.LookVector)
 					end
-				end
-				if m:GetAttribute("BlockRig") then
-					animateBlockRig(m, moving, swingTime)
-				end
-			end
-			local costume = m:FindFirstChild("Costume")
-			if costume and costume:GetAttribute("Prismatic") then
-				local hl = costume:FindFirstChildOfClass("Highlight")
-				if hl then
-					hl.FillColor = Color3.fromHSV(prismaticHue, 0.75, 1)
 				end
 			end
 		end

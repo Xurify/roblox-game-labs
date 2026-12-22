@@ -12,6 +12,8 @@ local Dress = require(Kit:WaitForChild("Dress", 10))
 local P = require(Client:WaitForChild("Palette", 10))
 local PropMeshes = require(script.Parent:WaitForChild("PropMeshes", 10))
 local HubMeshes = require(script.Parent:WaitForChild("HubMeshes", 10))
+local CastMeshes = require(Client:WaitForChild("Cast", 10):WaitForChild("CastMeshes", 10))
+local LiveMeshes = require(Client:WaitForChild("Live", 10):WaitForChild("LiveMeshes", 10))
 local StageMeshes = require(script.Parent:WaitForChild("StageMeshes", 10))
 local Layout = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Layout", 10))
 
@@ -417,7 +419,7 @@ function Sets.build(progress: ((number) -> ())?)
 	root.Parent = Workspace
 	local jobs: { [string]: () -> MeshPart? } = {}
 	local total, done = 0, 0
-	for _, source in { HubMeshes.jobs, PropMeshes.jobs, StageMeshes.jobs } do
+	for _, source in { HubMeshes.jobs, PropMeshes.jobs, StageMeshes.jobs, CastMeshes.jobs, LiveMeshes.jobs } do
 		for name, fn in source do
 			total += 1
 			jobs[name] = function()

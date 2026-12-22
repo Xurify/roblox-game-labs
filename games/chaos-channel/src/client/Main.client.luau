@@ -19,6 +19,9 @@ local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Panels = require(script.Parent.Panels)
 local Tester = require(script.Parent.Tester)
+local Cast = require(script.Parent.Cast.Cast)
+local Show = require(script.Parent.Set.Show)
+local Live = require(script.Parent.Live.Live)
 local Mood = require(script.Parent.Set.Mood)
 local Sets = require(script.Parent.Set.Sets)
 
@@ -35,6 +38,9 @@ end
 Mood.init()
 task.spawn(function()
 	Sets.build()
+	Cast.start(Sets.templates)
+	Show.build()
+	Live.start(Sets.templates)
 	Mood.paintSky()
 	player:SetAttribute("SetReady", true)
 end)
@@ -79,6 +85,8 @@ Sync.OnClientEvent:Connect(function(kind: string, data: any)
 		Panels.updateProfile(data)
 	elseif kind == "match" then
 		Hud.updateMatch(data)
+		Show.match(data)
+		Live.match(data)
 		if player:GetAttribute("IsDirector") == true and data.arenaCenter then
 			DirectorView.setActive(true, data.arenaCenter)
 		end
@@ -88,6 +96,8 @@ Sync.OnClientEvent:Connect(function(kind: string, data: any)
 		DirectorView.update(data)
 	elseif kind == "results" then
 		Hud.showResults(data)
+	elseif kind == "swing" then
+		Cast.swing(data.model)
 	elseif kind == "toast" then
 		Fx.toast(data.text, data.color)
 	elseif kind == "announce" then

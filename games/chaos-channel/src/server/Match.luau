@@ -292,14 +292,9 @@ local function spawnChest(id: number): Chest
 	part.CanCollide = false
 	part.CanQuery = false
 	part.Size = Vector3.new(3.2, 2.2, 2.2)
-	part.Color = Color3.fromRGB(255, 196, 56)
-	part.Material = Enum.Material.Neon
+	part.Color = Color3.fromRGB(242, 177, 52)
+	part.Material = Enum.Material.SmoothPlastic
 	part.CFrame = CFrame.new(pos + Vector3.new(0, 1.3, 0))
-	local pl = Instance.new("PointLight")
-	pl.Range = 12
-	pl.Brightness = 1.6
-	pl.Color = Color3.fromRGB(255, 210, 90)
-	pl.Parent = part
 	part.Parent = matchFolder
 	return { id = id, part = part, pos = pos, active = true, respawnAt = 0 }
 end
@@ -307,11 +302,7 @@ end
 local function openChest(c: Contestant, ch: Chest)
 	ch.active = false
 	ch.respawnAt = nowSec() + Config.Match.ChestRespawnSeconds
-	ch.part.Transparency = 1
-	local light = ch.part:FindFirstChildOfClass("PointLight")
-	if light then
-		light.Enabled = false
-	end
+	ch.part:SetAttribute("Open", true)
 	local got = {}
 	if rng:NextNumber() < Config.Loot.Wood.chance then
 		local n = rng:NextInteger(Config.Loot.Wood.min, Config.Loot.Wood.max)
@@ -489,9 +480,7 @@ local function performMelee(c: Contestant, dirOverride: Vector3?)
 			best, bestDist = other, d
 		end
 	end
-	if c.player then
-		Net.broadcast("swing", { model = c.model, sharp = c.sharpAxe })
-	end
+	Net.broadcast("swing", { model = c.model, sharp = c.sharpAxe })
 	if best then
 		damageContestant(best, weapon.damage, c, c.name)
 	end
@@ -1369,11 +1358,7 @@ function Match.step(dt: number)
 		for _, ch in chests do
 			if not ch.active and t >= ch.respawnAt then
 				ch.active = true
-				ch.part.Transparency = 0
-				local l = ch.part:FindFirstChildOfClass("PointLight")
-				if l then
-					l.Enabled = true
-				end
+				ch.part:SetAttribute("Open", false)
 			end
 			if ch.active then
 				for _, c in alive do
