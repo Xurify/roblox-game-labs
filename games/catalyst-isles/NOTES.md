@@ -64,5 +64,4 @@ Playable and checked by drivers on the hidden rig; see REPORT.md for measured nu
 1. Hearing the mix. The rig counts sounds, it cannot judge them.
 2. The sounds for a voyage, raid result, mutation, forge and thunder have not been triggered by a driver.
 3. This build on a phone and with two players.
-4. At a ranked start the camera does not turn to the opponent.
-5. Arena columns and some paving are plainer than the town.
+4. Arena columns and some paving are plainer than the town.
