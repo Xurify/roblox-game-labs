@@ -653,7 +653,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 		local why = "Weakest joint."
 		for _, q in if own then own.report.parts else {} do
 			if q.zone == refit.zone then
-				why = if q.first then "It fell first." elseif q.lost then "It came off." else `It took {q.share}%.`
+				why = if q.first then "It fell first." elseif q.lost then "It came off." else `Yours took {q.share}%.`
 			end
 		end
 		big(

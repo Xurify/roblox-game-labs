@@ -475,6 +475,9 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 		local first: BasePart? = nil
 		local cm = Instance.new("Model")
 		cm.Name = "Chunk"
+		-- In the world before the parts move over: a trip through nil reaches clients as delete and recreate,
+		-- and the moulded shells they hang on these parts would vanish with them.
+		cm.Parent = World.DebrisFolder
 		local sum = Vector3.zero
 		local n = 0
 		for _, k in chunk do
@@ -516,7 +519,6 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 			if limb then
 				cm:SetAttribute("Limb", n)
 			end
-			cm.Parent = World.DebrisFolder
 			for _, d in cm:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.Anchored = false
