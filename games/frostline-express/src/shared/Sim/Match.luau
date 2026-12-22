@@ -597,7 +597,7 @@ function Match.ping(state: State, fromId: string, kind: string, targetId: string
 	local target = if targetId then state.byId[targetId] else nil
 	local text = kind
 	if kind == "Suspect" and target then
-		text = `{from.name}: I suspect {target.name}!`
+		text = `{from.name} suspects {target.name}!`
 		state.accusations[target.id] = state.accusations[target.id] or {}
 		state.accusations[target.id][from.id] = true
 		for _, m in state.members do
@@ -606,17 +606,17 @@ function Match.ping(state: State, fromId: string, kind: string, targetId: string
 			end
 		end
 	elseif kind == "Engine" then
-		text = `{from.name}: Engine sabotaged!`
+		text = `{from.name} calls sabotage at the engine!`
 	elseif kind == "Coal" then
-		text = `{from.name}: Need coal!`
+		text = `{from.name} calls for coal!`
 	elseif kind == "Clue" then
-		text = `{from.name}: Clue here!`
+		text = `{from.name} found something here!`
 	elseif kind == "Follow" then
-		text = `{from.name}: Follow me!`
+		text = `{from.name} waves you over!`
 	elseif kind == "Skip" then
-		text = `{from.name}: Vote skip.`
+		text = `{from.name} wants to skip the vote.`
 	elseif kind == "Trust" and target then
-		text = `{from.name}: {target.name} is with me.`
+		text = `{from.name} vouches for {target.name}.`
 		for _, m in state.members do
 			if m.isBot and not m.traitor and m.id ~= target.id then
 				m.soft[target.id] = math.max(-1, (m.soft[target.id] or 0) - 0.5)
@@ -815,7 +815,7 @@ function Match.doTask(state: State, id: string, kind: string, arg: string?, rng:
 		state.warmth = clamp(state.warmth + E.StokeGain * mult, 0, 100)
 	elseif kind == "Cook" then
 		if state.meat < E.CookMeat then
-			return false, "No meat: hunt or search at a stop"
+			return false, "No meat. Hunt or search at a stop."
 		end
 		state.meat -= E.CookMeat
 		local gain = E.CookGain * (if m.role == "Cook" then 1.5 else 1) * mult
@@ -1048,7 +1048,7 @@ function Match.strike(state: State, attackerId: string, targetId: string): Strik
 		a.id,
 		b.id
 	)
-	return { ok = true, msg = "Innocent knocked out: you are a Mutineer", ko = true, outcome = "Mutineer" }
+	return { ok = true, msg = "They were innocent. You are a Mutineer now.", ko = true, outcome = "Mutineer" }
 end
 
 -- ---------------------------------------------------------------- votes
