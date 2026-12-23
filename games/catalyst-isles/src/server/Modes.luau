@@ -9,6 +9,7 @@ local Progression = require(ReplicatedStorage.Shared.Sim.Progression)
 local Matchmaking = require(ReplicatedStorage.Shared.Sim.Matchmaking)
 local Schedule = require(ReplicatedStorage.Shared.Sim.Schedule)
 local Raid = require(ReplicatedStorage.Shared.Sim.Raid)
+local Arrival = require(script.Parent.Arrival)
 local Clock = require(script.Parent.Clock)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -288,7 +289,7 @@ end
 -- Calm while everyone here is still learning (or still loading).
 local function isCalm(): boolean
 	for _, player in Players:GetPlayers() do
-		if profileOf(player) and not learning(player) then
+		if profileOf(player) and Arrival.here(player) and not learning(player) then
 			return false
 		end
 	end
@@ -439,7 +440,7 @@ local function fillBattle(now: number)
 	local humans = humansInBattle()
 	for _, c in humans do
 		local player = c.player
-		if player and not lessons[player] and newcomer(player) then
+		if player and not lessons[player] and newcomer(player) and Arrival.here(player) then
 			teach(player, now)
 		end
 	end

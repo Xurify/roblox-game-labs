@@ -38,6 +38,7 @@ local Scenery = require(script.Parent.Scenery)
 local TesterPanel = require(script.Parent.TesterPanel)
 local Theme = require(script.Parent.Theme)
 local Title = require(script.Parent.Title)
+local arrived = require(script.Parent.Arrived)
 
 local LocalPlayer = Players.LocalPlayer
 local began = os.clock()
@@ -254,7 +255,7 @@ Panels.init(RequestRemote)
 TesterPanel.init(TesterRemote)
 Prompts.start()
 -- Never hand over control until the battle ground, nearby scenery, ground covers and UI plates exist.
-while (not Scenery.groundReady or parts[3] < 1 or parts[4] < 1) and os.clock() - began < 90 do
+while ((not Scenery.groundReady or parts[3] < 1 or parts[4] < 1) and os.clock() - began < 90) or not arrived() do
 	task.wait()
 end
 -- Wait briefly for far islands too when loading is quick; on slow machines they finish in sliced chunks.

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Arrival = require(script.Parent.Arrival)
 local Clock = require(script.Parent.Clock)
 local Net = require(script.Parent.Net)
 local PlayerData = require(script.Parent.PlayerData)
@@ -81,7 +82,12 @@ local function onCharacter(player: Player, character: Model)
 		if not landed[player] then
 			-- Nobody can touch a player during the opening; the first cast drops the ward.
 			landed[player] = true
-			c.shieldUntil = os.clock() + 45
+			c.shieldUntil = os.clock() + 600 -- behind a pre-roll ad for now; the real 45 s start when they can see
+			Arrival.when(player, function()
+				if c.shieldUntil > 0 then
+					c.shieldUntil = os.clock() + 45
+				end
+			end)
 		end
 	else
 		Combat.teleport(c, Modes.spawnPoint(c))

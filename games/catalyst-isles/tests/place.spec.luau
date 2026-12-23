@@ -8,7 +8,9 @@ return function(t, ctx)
 
 		local serverRoot = game:GetService("ServerScriptService"):FindFirstChild("Server")
 		t.ok(serverRoot, "ServerScriptService.Server")
-		for _, name in { "Main", "Bots", "Clock", "Combat", "Economy", "Modes", "Net", "PlayerData", "Tester", "World" } do
+		for _, name in
+			{ "Main", "Arrival", "Bots", "Clock", "Combat", "Economy", "Modes", "Net", "PlayerData", "Tester", "World" }
+		do
 			t.ok(serverRoot:FindFirstChild(name), "Server." .. name)
 		end
 
