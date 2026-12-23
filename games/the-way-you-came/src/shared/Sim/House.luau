@@ -22,6 +22,7 @@ export type Room = {
 	doors: { number },
 	wing: boolean,
 	closed: boolean?, -- you cannot walk through it (courtyard, stairs)
+	narrow: boolean?, -- a hall squeezed by tall furniture: one body wide
 	island: Walk.Box?,
 	islandWhat: string?,
 	items: { Item },
@@ -618,16 +619,42 @@ end
 local FACE = { [0] = { 0, 1 }, [1] = { 1, 0 }, [2] = { 0, -1 }, [3] = { -1, 0 } }
 House.face = FACE
 
+-- What a night adds to a floor: spots in a room that must stay free, wall spots that are taken, one wide free lane.
+export type Extra = {
+	points: { [number]: { Walk.Pt } }, -- by room: treasure, lever, traps
+	keep: { Walk.Pt }, -- wall spots nothing may be put on
+	route: { Walk.Pt }, -- the yarn: two bodies must fit past each other on it
+}
+
 -- Windows, furniture, lamps, pictures. Nothing here changes a route.
-local function dress(d: Draft, house: House)
+local function dress(d: Draft, house: House, extra: Extra?)
 	local r = d.rng
 	local WALL = 0.5
 	for _, room in d.rooms do
-		if room.closed then
+		if room.closed or room.narrow then
 			continue
 		end
 		local kind = Rooms.kinds[room.kind]
 		local lanes = House.lanes(house, room)
+		local wide: { Lane } = {}
+		if extra then
+			for _, p in extra.points[room.id] or {} do
+				table.insert(wide, { a = p, b = p })
+				for _, did in room.doors do
+					local e = Walk.inside(room, d.doors[did])
+					local last = e
+					for _, q in Walk.cross(room.island, e, p) do
+						table.insert(lanes, { a = last, b = q })
+						last = q
+					end
+				end
+			end
+			if room.kind ~= "hall" then
+				for i = 2, #extra.route do
+					table.insert(wide, { a = extra.route[i - 1], b = extra.route[i] })
+				end
+			end
+		end
 		local spots = walls(d, room)
 		local taken: { [any]: string } = {}
 		local solid: { Walk.Box } = {}
@@ -640,6 +667,15 @@ local function dress(d: Draft, house: House)
 			for _, s in spots do
 				if math.abs(s.x - door.x) < 1 and math.abs(s.z - door.z) < 1 then
 					taken[s] = "door"
+				end
+			end
+		end
+		if extra then
+			for _, s in spots do
+				for _, p in extra.keep do
+					if math.abs(s.x - p.x) + math.abs(s.z - p.z) < 4 then
+						taken[s] = "door"
+					end
 				end
 			end
 		end
@@ -663,6 +699,11 @@ local function dress(d: Draft, house: House)
 		local function clear(b: Walk.Box): boolean
 			for _, l in lanes do
 				if Walk.hits(l.a, l.b, b, 1.5) then
+					return false
+				end
+			end
+			for _, l in wide do
+				if Walk.hits(l.a, l.b, b, 3.6) then
 					return false
 				end
 			end
@@ -1207,4 +1248,10 @@ end
 
 House.centre = centre
 House.shared = shared
+House.put = put
+House.free = free
+House.attach = attach
+House.kindsOf = kinds
+House.seat = island
+House.dress = dress
 return House
