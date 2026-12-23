@@ -393,6 +393,9 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 	local parts = sculpt(suit)
 	local s = SUITS[suit] or SUITS.Collector
 	local bits: { [string]: MeshPart } = {}
+	local offsets: { [string]: CFrame } = {}
+	local moveParts: { BasePart } = {}
+	local moveCfs: { CFrame } = {}
 	local gone = false
 	local function bit(name: string, key: string): MeshPart?
 		local t = parts[name]
@@ -403,6 +406,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		p.Size = t.Size * scale
 		p.Parent = folder
 		bits[key] = p
+		offsets[key] = CF(((p:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * scale)
 		return p
 	end
 	for _, name in { "Skirt", "Torso", "Neck", "Head", "Lantern", "Glass", "Mallet" } do
@@ -415,7 +419,9 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 	local function put(key: string, cf: CFrame)
 		local p = bits[key]
 		if p then
-			p.CFrame = cf * CF((p:GetAttribute("Offset") :: Vector3) * scale)
+			local n = #moveParts + 1
+			moveParts[n] = p
+			moveCfs[n] = cf * (offsets[key] or CFrame.identity)
 		end
 	end
 	local first = info(id)
@@ -427,6 +433,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			p.Size = t.Size * scale
 			p.Parent = folder
 			bits.Hat = p
+			offsets.Hat = CF(((p:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * scale)
 		end
 	end
 	local ghosted, thin = 0, 0
@@ -501,16 +508,20 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 	local phase, lean, reach, swayV, sway, tilt, sniffClock = 0, 0, 0, 0, 0, 0, 0
 	local appear = 0
 	local headYaw = 0
+	local cachedMeta: Instance? = first
+	local beamOn = true
 
 	local stop = Alive.add(Vector3.zero, 1e9, function(t, dt)
 		local goal = where()
 		if not goal then
 			return
 		end
+		table.clear(moveParts)
+		table.clear(moveCfs)
 		local before = rig.at.Position
 		rig.at = if (goal.Position - before).Magnitude > 16 then goal else rig.at:Lerp(goal, 1 - math.exp(-dt * 10))
 		local moved = rig.at.Position - before
-		local v = V3(moved.X, 0, moved.Z).Magnitude / math.max(dt, 1 / 240)
+		local v = math.sqrt(moved.X * moved.X + moved.Z * moved.Z) / math.max(dt, 1 / 240)
 		rig.speed += (math.min(v, 30) - rig.speed) * math.min(1, dt * 8)
 		local walk = math.clamp(rig.speed / 9, 0, 1)
 		appear = math.min(1, appear + dt * 2.5)
@@ -525,7 +536,10 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		end
 
 		local stunned = false
-		local meta = info(id)
+		if not (cachedMeta and cachedMeta.Parent) then
+			cachedMeta = info(id)
+		end
+		local meta = cachedMeta
 		local now = workspace:GetServerTimeNow()
 		if meta then
 			local stunUntil = meta:GetAttribute("StunUntil")
@@ -631,7 +645,9 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			local from, to = (torso * CF(0, 2.9 * scale, 0)).Position, (head * CF(0, 0.5 * scale, 0.1 * scale)).Position
 			local long = (to - from).Magnitude
 			neck.Size = V3(1.5 * scale, long, 1.5 * scale)
-			neck.CFrame = CFrame.lookAt((from + to) / 2, to, torso.LookVector) * ANG(-math.pi / 2, 0, 0)
+			local n = #moveParts + 1
+			moveParts[n] = neck
+			moveCfs[n] = CFrame.lookAt((from + to) / 2, to, torso.LookVector) * ANG(-math.pi / 2, 0, 0)
 		end
 		put("Hat", head * CF(0, (hatUp - hop * 0.6 * math.min(1, hatUp)) * scale, 0) * ANG(hatSpin * 0.5, hatSpin, 0))
 		-- left arm holds the lantern out; it lags behind him and swings
@@ -676,8 +692,15 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		local aim = if sniffing
 			then CFrame.lookAt(hang.Position, target + V3(0, 1, 0))
 			else CFrame.lookAt(hang.Position, hang.Position + (feet * ANG(-0.12, headYaw * 0.8, 0)).LookVector)
-		eyePart.CFrame = aim * CF(0, -1.6 * scale, 0)
-		beam.Enabled = not stunned
+		local en = #moveParts + 1
+		moveParts[en] = eyePart
+		moveCfs[en] = aim * CF(0, -1.6 * scale, 0)
+		workspace:BulkMoveTo(moveParts, moveCfs, Enum.BulkMoveMode.FireCFrameChanged)
+		local wantBeam = not stunned
+		if wantBeam ~= beamOn then
+			beamOn = wantBeam
+			beam.Enabled = wantBeam
+		end
 		-- never fill the lens: he thins out when he brushes past the camera
 		local eye = workspace.CurrentCamera.CFrame.Position
 		local near = (V3(eye.X, 0, eye.Z) - V3(rig.at.X, 0, rig.at.Z)).Magnitude

@@ -35,6 +35,12 @@ local side = 1
 local back = -2.6
 local sneezed = -10
 local tick0 = 0
+local reframeAt = 0
+local targetShot = CFrame.new()
+local targetPush = Vector3.zero
+local frameParams = RaycastParams.new()
+frameParams.FilterType = Enum.RaycastFilterType.Exclude
+local frameSkip: { Instance } = {}
 
 local function lampPart(color: Color3, range: number): (Part, PointLight)
 	local p = Instance.new("Part")
@@ -63,17 +69,16 @@ local function frame(prop: Vector3, him: Vector3, tall: number, keep: boolean?):
 	d = if d.Magnitude > 0.2 then d.Unit else V3(0, 0, 1)
 	local across = V3(-d.Z, 0, d.X)
 	local look = prop + d * 1.7 + V3(0, 1.9 + tall * 0.45, 0)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local skip: { Instance } = {}
+	table.clear(frameSkip)
 	for model in Critters.all do
-		table.insert(skip, model)
+		table.insert(frameSkip, model)
 	end
 	local me = game:GetService("Players").LocalPlayer
 	if me and me.Character then
-		table.insert(skip, me.Character)
+		table.insert(frameSkip, me.Character)
 	end
-	params.FilterDescendantsInstances = skip
+	frameParams.FilterDescendantsInstances = frameSkip
+	local params = frameParams
 	local bestAt, best, open = look + across * 6 + V3(0, 2, 0), -math.huge, 0
 	-- the side the camera already looks from wins a tie, so the move stays short
 	local lean = if (home.Position - prop):Dot(across) >= 0 then 1 else -1
@@ -178,6 +183,9 @@ local function step()
 		mode = "on"
 		since = now
 		tick0 = now
+		reframeAt = now
+		targetShot = shot
+		targetPush = push
 		relief = 0
 		Closeup.active = true
 		Mood.close = true
@@ -205,11 +213,14 @@ local function step()
 		local dist, rig = Collector.nearest(c.at.Position)
 		local prop = c.at.Position
 		if rig and rig.sniff == 1 then
-			-- he shuffles; the lens slides along so he never stands in front of you
-			local fresh, along = frame(prop, rig.at.Position, c.face.h * c.scale, true)
+			-- he shuffles; re-frame at 10 Hz and ease smoothly every frame so he never blocks you
+			if now - reframeAt >= 0.1 then
+				reframeAt = now
+				targetShot, targetPush = frame(prop, rig.at.Position, c.face.h * c.scale, true)
+			end
 			local ease = 1 - math.exp(-3 * (now - tick0))
-			shot = shot:Lerp(fresh, ease)
-			push = push:Lerp(along, ease)
+			shot = shot:Lerp(targetShot, ease)
+			push = push:Lerp(targetPush, ease)
 		end
 		local frameTime = math.min(now - tick0, 0.1)
 		tick0 = now

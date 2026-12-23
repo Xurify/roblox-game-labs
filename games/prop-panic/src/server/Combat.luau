@@ -445,6 +445,9 @@ function Combat.rescue(rescuer: Actor): boolean
 	return true
 end
 
+local netParams = RaycastParams.new()
+netParams.FilterType = Enum.RaycastFilterType.Include
+
 function Combat.step(dt: number)
 	local now = rt()
 	for i = #Combat.smokes, 1, -1 do
@@ -452,18 +455,21 @@ function Combat.step(dt: number)
 			table.remove(Combat.smokes, i)
 		end
 	end
+	if #nets == 0 then
+		return
+	end
 	local round = Ctx.Round
 	local geo = round and round.map and round.map.folder:FindFirstChild("Geometry")
+	if geo then
+		netParams.FilterDescendantsInstances = { geo }
+	end
 	for i = #nets, 1, -1 do
 		local n = nets[i]
 		local stepLen = H.NetSpeed * dt
 		local nextPos = n.pos + n.dir * stepLen
 		local done = false
 		if geo then
-			local params = RaycastParams.new()
-			params.FilterType = Enum.RaycastFilterType.Include
-			params.FilterDescendantsInstances = { geo }
-			if Workspace:Raycast(n.pos, n.dir * stepLen, params) then
+			if Workspace:Raycast(n.pos, n.dir * stepLen, netParams) then
 				done = true
 			end
 		end

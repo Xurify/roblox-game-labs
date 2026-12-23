@@ -22,12 +22,65 @@ local level: { [BasePart]: number } = {}
 local want: { [BasePart]: boolean } = {}
 local hollow: { [BasePart]: number } = {}
 local flat: { [BasePart]: { Instance } } = {}
+local flatHalf: { [BasePart]: number } = {}
 local cages: { [BasePart]: boolean } = {}
 local clock = 0
+
+type WallInfo = {
+	part: BasePart,
+	pos: Vector3,
+	axis: Vector3,
+	along: Vector3,
+	half: number,
+	reach: number,
+	halfY: number,
+	rangeSq: number,
+}
+local walls: { WallInfo } = {}
+local wallIndex: { [Instance]: number } = {}
+
+local function addWall(inst: Instance)
+	if not inst:IsA("BasePart") or wallIndex[inst] then
+		return
+	end
+	local size = inst.Size
+	local thinX = size.X < size.Z
+	local cf = inst.CFrame
+	local range = size.Magnitude / 2 + 30
+	local info: WallInfo = {
+		part = inst,
+		pos = inst.Position,
+		axis = if thinX then cf.RightVector else cf.LookVector,
+		along = if thinX then cf.LookVector else cf.RightVector,
+		half = (if thinX then size.X else size.Z) / 2,
+		reach = (if thinX then size.Z else size.X) / 2,
+		halfY = size.Y / 2 + 1,
+		rangeSq = range * range,
+	}
+	local idx = #walls + 1
+	walls[idx] = info
+	wallIndex[inst] = idx
+end
+
+local function removeWall(inst: Instance)
+	local idx = wallIndex[inst]
+	if not idx then
+		return
+	end
+	local last = #walls
+	if idx ~= last then
+		local moved = walls[last]
+		walls[idx] = moved
+		wallIndex[moved.part] = idx
+	end
+	walls[last] = nil
+	wallIndex[inst] = nil
+end
 
 local function forget(part: BasePart)
 	hollow[part] = nil
 	flat[part] = nil
+	flatHalf[part] = nil
 	cages[part] = nil
 	things[part] = nil
 	level[part] = nil
@@ -47,6 +100,7 @@ end
 function ClearView.wall(part: BasePart, dress: { Instance }): () -> ()
 	things[part] = true
 	flat[part] = dress
+	flatHalf[part] = part.Size.X / 2
 	return function()
 		forget(part)
 	end
@@ -177,25 +231,22 @@ end
 -- How far to move the lens so that no wall fills the picture.
 local function away(eye: Vector3, toy: Vector3, room: number): Vector3
 	local at = eye
-	for _, wall in CollectionService:GetTagged("PP_Wall") do
-		if not wall:IsA("BasePart") or (wall.Position - toy).Magnitude > wall.Size.Magnitude / 2 + 30 then
+	local padReach = room * 0.6
+	for _, w in walls do
+		local wp = w.pos
+		local dx, dy, dz = wp.X - toy.X, wp.Y - toy.Y, wp.Z - toy.Z
+		if dx * dx + dy * dy + dz * dz > w.rangeSq then
 			continue
 		end
-		local size = wall.Size
-		local thinX = size.X < size.Z
-		local axis = if thinX then wall.CFrame.RightVector else wall.CFrame.LookVector
-		local along = if thinX then wall.CFrame.LookVector else wall.CFrame.RightVector
-		local half = (if thinX then size.X else size.Z) / 2
-		local reach = (if thinX then size.Z else size.X) / 2 + room * 0.6
-		local rel = at - wall.Position
-		if math.abs(rel:Dot(along)) > reach or math.abs(rel.Y) > size.Y / 2 + 1 then
+		local rel = at - wp
+		if math.abs(rel:Dot(w.along)) > w.reach + padReach or math.abs(rel.Y) > w.halfY then
 			continue
 		end
-		local mine, his = rel:Dot(axis), (toy - wall.Position):Dot(axis)
-		local side = if math.abs(his) > half then math.sign(his) else math.sign(mine)
-		local short = half + room - mine * side
+		local mine, his = rel:Dot(w.axis), (toy - wp):Dot(w.axis)
+		local side = if math.abs(his) > w.half then math.sign(his) else math.sign(mine)
+		local short = w.half + room - mine * side
 		if side ~= 0 and short > 0 and short < 8 then
-			at += axis * side * short
+			at += w.axis * side * short
 		end
 	end
 	return at - eye
@@ -207,6 +258,11 @@ function ClearView.offWalls(at: Vector3, room: number): Vector3
 end
 
 function ClearView.start()
+	for _, inst in CollectionService:GetTagged("PP_Wall") do
+		addWall(inst)
+	end
+	CollectionService:GetInstanceAddedSignal("PP_Wall"):Connect(addWall)
+	CollectionService:GetInstanceRemovedSignal("PP_Wall"):Connect(removeWall)
 	RunService:BindToRenderStep("ClearView", Enum.RenderPriority.Camera.Value + 2, function(dt)
 		local camera = workspace.CurrentCamera
 		local toy = focus
@@ -245,10 +301,13 @@ function ClearView.step(eye: Vector3, toy: Vector3?, dt: number, him: Vector3?, 
 		clock = 0.1
 		table.clear(want)
 		local reach = math.max((toy - eye).Magnitude, if him then (him - eye).Magnitude else 0) + 14
+		local ex, ey, ez = eye.X, eye.Y, eye.Z
 		for p in things do
 			-- a wall's middle can be far away while its end is beside you
-			local far = if flat[p] then p.Size.X / 2 else 0
-			if (p.Position - eye).Magnitude < reach + far and blocks(p, eye, toy) then
+			local lim = reach + (flatHalf[p] or 0)
+			local pp = p.Position
+			local dx, dy, dz = pp.X - ex, pp.Y - ey, pp.Z - ez
+			if dx * dx + dy * dy + dz * dz < lim * lim and blocks(p, eye, toy) then
 				want[p] = true
 				level[p] = level[p] or 0
 			end

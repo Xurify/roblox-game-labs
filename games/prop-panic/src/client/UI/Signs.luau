@@ -25,6 +25,7 @@ local prompt: Prompt
 local showing = ""
 local promptAt: Vector3? = nil
 local wantAt: Vector3? = nil
+local fitTicks = 0
 
 local function buildPrompt()
 	local root = Felt.box(layer, "Prompt", off(300, 60), nil, V2(0.5, 1))
@@ -97,6 +98,7 @@ function Signs.prompt(at: Vector3?, key: string, text: string?, icon: string?)
 				child.Text = key
 			end
 			fitPrompt()
+			fitTicks = 2
 			if not prompt.root.Visible then
 				promptAt = wantAt
 			end
@@ -129,7 +131,8 @@ end
 
 -- pins ------------------------------------------------------------------------
 export type Pin = { id: string, at: Vector3, kind: string, note: string? }
-type Pinned = { root: Frame, arrow: Frame, note: TextLabel, pos: Vector2, seen: number }
+type Pinned =
+	{ root: Frame, arrow: Frame, note: TextLabel, scale: UIScale, lastNote: string, pos: Vector2, seen: number }
 local pins: { [string]: Pinned } = {}
 
 local function buildPin(kind: string): Pinned
@@ -162,10 +165,21 @@ local function buildPin(kind: string): Pinned
 		anchor = V2(0.5, 0),
 	})
 	Motion.enter(root, 0.2, 4, 0.5)
-	return { root = root, arrow = arrow, note = note, pos = V2(-1, -1), seen = 0 }
+	return {
+		root = root,
+		arrow = arrow,
+		note = note,
+		scale = Motion.scaleOf(root),
+		lastNote = "",
+		pos = V2(-1, -1),
+		seen = 0,
+	}
 end
 
 function Signs.pins(list: { Pin })
+	if #list == 0 and next(pins) == nil then
+		return
+	end
 	local camera = workspace.CurrentCamera
 	local view = camera.ViewportSize
 	local now = os.clock()
@@ -204,9 +218,13 @@ function Signs.pins(list: { Pin })
 		pin.root.Position = off(pin.pos.X, pin.pos.Y)
 		local dist = (camera.CFrame.Position - p.at).Magnitude
 		local size = math.clamp(1.12 - dist / 260, 0.66, 1) * k
-		local sc = Motion.scaleOf(pin.root)
+		local sc = pin.scale
 		sc.Scale += (size - sc.Scale) * 0.2
-		pin.note.Text = p.note or ""
+		local txt = p.note or ""
+		if txt ~= pin.lastNote then
+			pin.lastNote = txt
+			pin.note.Text = txt
+		end
 	end
 	for id, pin in pins do
 		if pin.seen ~= now then
@@ -317,7 +335,10 @@ end
 local aside = 0
 function Signs.step(dt: number, me: Vector3?)
 	if prompt.root.Visible then
-		fitPrompt()
+		if fitTicks > 0 then
+			fitTicks -= 1
+			fitPrompt()
+		end
 		if wantAt then
 			local from = promptAt or wantAt
 			promptAt = from:Lerp(wantAt, 1 - math.exp(-dt * 18))

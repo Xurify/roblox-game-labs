@@ -311,6 +311,7 @@ end
 local me: Frame
 local heart: ImageLabel
 local heartScale: UIScale
+local heartEyes: { Frame } = {}
 local nameText: TextLabel
 local hintText: TextLabel
 local lives: { ImageLabel } = {}
@@ -363,6 +364,7 @@ local function buildMe()
 		c.CornerRadius = UDim.new(0.5, 0)
 		c.Parent = e
 		e.Parent = heart
+		table.insert(heartEyes, e)
 	end
 end
 
@@ -809,7 +811,10 @@ function Hud.step(v: View, dt: number)
 		end
 	end
 	local part = if v.total > 0 then math.clamp(v.left / v.total, 0, 1) else 0
-	hand.Rotation = 360 * (1 - part)
+	local rot = 360 * (1 - part)
+	if changed("handRot", math.floor(rot * 5)) then
+		hand.Rotation = rot
+	end
 	local lit = math.ceil(part * 12)
 	if changed("lit", lit) or changed("beadPhase", v.phase) then
 		local on = if v.phase == "Hunt" then Felt.Coral elseif v.phase == "Hide" then Felt.Mint else Felt.Lavender
@@ -826,6 +831,7 @@ function Hud.step(v: View, dt: number)
 	setFriends(v.friends, v.hunter)
 
 	-- heart
+	local nowClock = os.clock()
 	bpmClock += dt * (0.75 + v.danger * 1.7)
 	if bpmClock >= 1 then
 		bpmClock = 0
@@ -837,19 +843,28 @@ function Hud.step(v: View, dt: number)
 	beat = math.max(0, beat - dt * 5.5)
 	local second = math.max(0, 1 - math.abs(bpmClock - 0.2) * 14)
 	heartScale.Scale = 0.94 + (beat * beat * 0.16 + second * 0.07) * (0.6 + v.danger)
-	heart.Rotation = math.sin(os.clock() * 26) * v.danger * 3.2
+	if v.danger > 0.01 then
+		heart.Rotation = math.sin(nowClock * 26) * v.danger * 3.2
+	elseif heart.Rotation ~= 0 then
+		heart.Rotation = 0
+	end
 	local mood = if v.boxed then 4 elseif v.danger > 0.6 then 3 elseif v.danger > 0.2 then 2 else 1
 	if changed("mood", mood) then
 		Felt.dyeHeart(heart, ({ Felt.Coral, RGB(244, 96, 92), RGB(222, 54, 80), RGB(128, 112, 164) })[mood])
 	end
-	for _, e in heart:GetChildren() do
-		if e:IsA("Frame") then
-			local wide = if v.danger > 0.6 then 1.5 elseif v.locked then 0.35 else 1
-			e.Size =
-				scl(0.075 * (if wide > 1 then 1.25 else 1), 0.115 * wide * (if os.clock() % 3.4 < 0.12 then 0.1 else 1))
+	local wide = if v.danger > 0.6 then 1.5 elseif v.locked then 0.35 else 1
+	local blink = nowClock % 3.4 < 0.12
+	local eyeKey = wide * 10 + (if blink then 1 else 0)
+	if changed("heartEyes", eyeKey) then
+		local sz = scl(0.075 * (if wide > 1 then 1.25 else 1), 0.115 * wide * (if blink then 0.1 else 1))
+		for _, e in heartEyes do
+			e.Size = sz
 		end
 	end
-	vignette.ImageTransparency = 1 - math.clamp(v.danger * 0.75 + beat * v.danger * 0.25, 0, 1) * 0.8
+	local vig = 1 - math.clamp(v.danger * 0.75 + beat * v.danger * 0.25, 0, 1) * 0.8
+	if changed("vig", math.floor(vig * 200)) then
+		vignette.ImageTransparency = vig
+	end
 	local title = if v.hunter then "The Collector" elseif v.kindName == "" then "Backstage" else v.kindName
 	if changed("name", title) then
 		nameText.Text = title
@@ -868,9 +883,13 @@ function Hud.step(v: View, dt: number)
 	if changed("hint", hint) then
 		hintText.Text = hint
 	end
+	local showLives = not v.hunter and v.playing
+	local livesVisChanged = changed("showLives", showLives)
 	for i, h in lives do
 		local on = v.hearts >= i
-		h.Visible = not v.hunter and v.playing
+		if livesVisChanged then
+			h.Visible = showLives
+		end
 		if lifeOn[i] ~= on then
 			lifeOn[i] = on
 			Felt.dyeHeart(h, if on then Felt.Coral else RGB(66, 46, 92))
@@ -899,7 +918,10 @@ function Hud.step(v: View, dt: number)
 		Hud.layout()
 	end
 	local freeze = acts.Freeze
-	freeze.hold.Visible = not v.hunter and not v.boxed and v.playing
+	local showFreeze = not v.hunter and not v.boxed and v.playing
+	if changed("showFreeze", showFreeze) then
+		freeze.hold.Visible = showFreeze
+	end
 	if changed("locked", v.locked) then
 		freeze.sewn.set(if v.locked then Felt.Butter else Felt.Leaf)
 		local mark = freeze.sewn.icon
@@ -909,8 +931,13 @@ function Hud.step(v: View, dt: number)
 		freeze.label.Text = if v.locked then "Let go" else "Freeze"
 	end
 	local trick = acts.Trick
-	trick.hold.Visible = v.playing and not v.boxed
-	trick.sewn.cool(v.cool)
+	local showTrick = v.playing and not v.boxed
+	if changed("showTrick", showTrick) then
+		trick.hold.Visible = showTrick
+	end
+	if changed("coolQ", math.floor(v.cool * 100)) then
+		trick.sewn.cool(v.cool)
+	end
 	if changed("trick", v.ability) then
 		trick.label.Text = v.ability
 		if trick.sewn.icon then
@@ -921,13 +948,18 @@ function Hud.step(v: View, dt: number)
 		Motion.pop(trick.hold, 0.6)
 		Sfx.play("cooldown")
 	end
-	acts.Taunt.hold.Visible = v.playing and not v.hunter
+	local showTaunt = v.playing and not v.hunter
+	if changed("showTaunt", showTaunt) then
+		acts.Taunt.hold.Visible = showTaunt
+	end
 	if changed("tauntName", v.boxed) then
 		acts.Taunt.label.Text = if v.boxed then "Rattle" else "Taunt"
 	end
 	local ctx = acts.Context
 	local showCtx = if v.hunter then v.playing else (useTouch and v.context ~= nil)
-	ctx.hold.Visible = showCtx
+	if changed("showCtx", showCtx) then
+		ctx.hold.Visible = showCtx
+	end
 	if showCtx and changed("ctx", v.context or if v.hunter then "Bonk" else "") then
 		ctx.label.Text = v.context or if v.hunter then "Bonk" else ""
 		if ctx.sewn.icon and v.contextIcon then

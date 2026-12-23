@@ -667,12 +667,21 @@ function Rooms.start()
 		keep(Lamps.add(l, at, true, 0.05, on))
 		local hood, lit = shade, bulb
 		if hood and lit then
+			local hoodOff = (hood:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+			local litOff = (lit:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+			local hoodOffCF = CF(hoodOff * 1.25)
+			local litOffCF = CF(litOff * big)
+			local wasOn: boolean? = nil
 			keep(Alive.add(at, 80, function(t)
 				local hook = CF(top) * ANG(math.sin(t * 0.7 + top.X) * 0.035, 0, math.sin(t * 0.9 + top.Z) * 0.035)
-				Hall.pose(hood, hook, 1.25)
-				Hall.pose(lit, hook * CF(0, -drop, 0), big)
-				lit.Color = if on() then RGB(255, 208, 128) else RGB(64, 50, 90)
-				lit.Material = if on() then Enum.Material.Neon else FACE
+				hood.CFrame = hook * hoodOffCF
+				lit.CFrame = hook * CF(0, -drop, 0) * litOffCF
+				local isOn = on()
+				if isOn ~= wasOn then
+					wasOn = isOn
+					lit.Color = if isOn then RGB(255, 208, 128) else RGB(64, 50, 90)
+					lit.Material = if isOn then Enum.Material.Neon else FACE
+				end
 			end))
 		end
 	end)

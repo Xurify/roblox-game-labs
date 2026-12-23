@@ -82,11 +82,49 @@ local function send(action: string, payload: any?)
 	Net.Intent:FireServer(action, payload or {})
 end
 
-local function rootPart(): BasePart?
+local cachedChar: Model? = nil
+local cachedRoot: BasePart? = nil
+local cachedHum: Humanoid? = nil
+
+local function refreshChar()
 	local char = me.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root else nil
+	if char ~= cachedChar then
+		cachedChar = char
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		cachedRoot = if root and root:IsA("BasePart") then root else nil
+		cachedHum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+	elseif char then
+		if not (cachedRoot and cachedRoot.Parent == char) then
+			local root = char:FindFirstChild("HumanoidRootPart")
+			cachedRoot = if root and root:IsA("BasePart") then root else nil
+		end
+		if not (cachedHum and cachedHum.Parent == char) then
+			cachedHum = char:FindFirstChildOfClass("Humanoid")
+		end
+	end
 end
+
+local function rootPart(): BasePart?
+	refreshChar()
+	return cachedRoot
+end
+
+local hallStalls: { BasePart } = {}
+local function trackStall(inst: Instance)
+	if inst:IsA("BasePart") and not table.find(hallStalls, inst) then
+		table.insert(hallStalls, inst)
+	end
+end
+for _, inst in CollectionService:GetTagged("PP_HallStall") do
+	trackStall(inst)
+end
+CollectionService:GetInstanceAddedSignal("PP_HallStall"):Connect(trackStall)
+CollectionService:GetInstanceRemovedSignal("PP_HallStall"):Connect(function(inst: Instance)
+	local i = table.find(hallStalls, inst :: any)
+	if i then
+		table.remove(hallStalls, i)
+	end
+end)
 
 -- toys within reach -------------------------------------------------------------
 type Near = { model: Model, kind: string, dist: number }
@@ -245,11 +283,12 @@ local function decide(): Todo?
 		end
 	end
 	if RI:GetAttribute("Phase") == "Lobby" or mine.role == "none" then
-		for _, s in CollectionService:GetTagged("PP_HallStall") do
+		for _, s in hallStalls do
 			local stall = STALLS[tostring(s:GetAttribute("Page"))]
-			if stall and s:IsA("BasePart") then
+			if stall and s.Parent then
 				local front = s.Position + s.CFrame.LookVector * -4
-				if Vector3.new(front.X - pos.X, 0, front.Z - pos.Z).Magnitude < 8.5 then
+				local dx, dz = front.X - pos.X, front.Z - pos.Z
+				if dx * dx + dz * dz < 72.25 then
 					return {
 						act = "open",
 						text = stall[2],
@@ -561,8 +600,8 @@ local function friends(): { Hud.Friend }
 end
 
 local function moving(): number
-	local char = me.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	refreshChar()
+	local hum = cachedHum
 	return if hum then hum.MoveDirection.Magnitude else 0
 end
 
@@ -570,9 +609,51 @@ local seen = 0
 local crew: { Hud.Friend } = {}
 local nextClick = 0
 local wasRole = ""
+local myInfo: Instance? = nil
+local pegsReuse: { Hud.Shelf } = {}
+local pinsReuse: { Signs.Pin } = {}
+local hudView: Hud.View = {
+	phase = "Lobby",
+	left = 0,
+	total = 1,
+	mapName = "Willow House",
+	keys = 0,
+	keysTotal = Config.Round.KeysPerRound,
+	friends = crew,
+	hunter = false,
+	playing = false,
+	boxed = false,
+	kind = "",
+	kindName = "",
+	hearts = Config.Round.PropHearts,
+	locked = false,
+	hidden = false,
+	danger = 0,
+	pulse = 0,
+	sneeze = 0,
+	ability = "Trick",
+	abilityIcon = "tag-sparkle",
+	cool = 0,
+	coolLeft = 0,
+	coins = 0,
+	level = 1,
+	xp = 0,
+	nextUp = "",
+	shelf = pegsReuse,
+	aimed = 0,
+	context = nil,
+	contextIcon = nil,
+	channel = -1,
+	channelText = "Winding the key",
+	lightsIn = 0,
+	lightsOut = false,
+}
 RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 5, function(dt)
 	Effects.step(dt)
-	local info = AI:FindFirstChild(myId)
+	if not (myInfo and myInfo.Parent == AI) then
+		myInfo = AI:FindFirstChild(myId)
+	end
+	local info = myInfo
 	if info then
 		mine.role = tostring(info:GetAttribute("Role") or "none")
 		mine.state = tostring(info:GetAttribute("State") or "free")
@@ -588,12 +669,14 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	if not begun then
 		return
 	end
+	local camera = workspace.CurrentCamera
+	local camPos = camera.CFrame.Position
 	if os.clock() - seen > 0.2 then
 		seen = os.clock()
 		look()
 		crew = friends()
 		if mine.role == "hunter" then
-			Collector.peek(myId, workspace.CurrentCamera.CFrame.Position)
+			Collector.peek(myId, camPos)
 		end
 	end
 	todo = decide()
@@ -621,15 +704,18 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local danger = if playing and not hunter then Critters.danger(pos, 62) else 0
 	Sound.intensity(if hunt then math.clamp(0.25 + danger, 0, 1) else 0)
 	Sound.last(hunt and left > 0 and left <= 30)
+	-- Look up the nearest Collector at most once per frame.
+	local nearPos, nearRig = math.huge, nil :: Collector.Rig?
+	if hunt and not hunter then
+		nearPos, nearRig = Collector.nearest(pos)
+	end
 	-- the heart is a warning, not a clock: it speaks when he looks your way from nearby, or stands over you
 	local pulse = danger
-	if hunt and not hunter then
-		local away, him = Collector.nearest(workspace.CurrentCamera.CFrame.Position)
-		if him then
-			Sound.breathe(him.at.Position + Vector3.new(0, 9, 0), away)
-			if away < 20 then
-				pulse = math.max(pulse, 0.5)
-			end
+	if hunt and not hunter and nearRig then
+		local camAway = (nearRig.at.Position - camPos).Magnitude
+		Sound.breathe(nearRig.at.Position + Vector3.new(0, 9, 0), camAway)
+		if camAway < 20 then
+			pulse = math.max(pulse, 0.5)
 		end
 	end
 	if channel.on and root and os.clock() > nextClick then
@@ -648,7 +734,6 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		and not Panels.isOpen()
 		and not Results.isOpen()
 	Hud.cinema(Closeup.active or Results.isOpen())
-	local camera = workspace.CurrentCamera
 	-- he leans over your twitching nose: keep him and you in one picture
 	local him: Vector3? = nil
 	if
@@ -657,14 +742,13 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		and mine.state == "free"
 		and (Closeup.active or mine.sneeze > 0.05 or mine.boo > now or Effects.scaring())
 	then
-		local near, rig = Collector.nearest(pos)
-		if rig and near < 22 then
+		if nearRig and nearPos < 22 then
 			-- in the close-up he is bent double over you
-			him = rig.at.Position + Vector3.new(0, if Closeup.active then 5 else 7, 0)
+			him = nearRig.at.Position + Vector3.new(0, if Closeup.active then 5 else 7, 0)
 		end
 	end
 	ClearView.step(
-		camera.CFrame.Position,
+		camPos,
 		-- until the results card is up, too: the round often ends with the lens deep in the furniture
 		if root and (playing or phase == "Results") and not Title.playing then pos + Vector3.new(0, 1, 0) else nil,
 		dt,
@@ -676,11 +760,11 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		and not Panels.isOpen()
 		and not Results.isOpen()
 		and not Closeup.active
-	local pegs: { Hud.Shelf } = {}
+	table.clear(pegsReuse)
 	local at = 0
 	if shelfOn then
 		for i, n in shelf do
-			table.insert(pegs, { kind = n.kind, name = nice(n.kind) })
+			pegsReuse[i] = { kind = n.kind, name = nice(n.kind) }
 			if n.model == aimed then
 				at = i
 			end
@@ -688,58 +772,57 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	end
 	local p = profile and profile.profile
 	local lv = profile and profile.levelInfo
-	Hud.step({
-		phase = phase,
-		left = left,
-		total = total,
-		mapName = tostring(RI:GetAttribute("MapName") or "Willow House"),
-		keys = tonumber(RI:GetAttribute("KeysDone")) or 0,
-		keysTotal = tonumber(RI:GetAttribute("KeysTotal")) or R.KeysPerRound,
-		friends = crew,
-		hunter = hunter,
-		playing = playing,
-		boxed = mine.state == "boxed",
-		kind = mine.kind,
-		kindName = if mine.kind == "" then "" else nice(mine.kind),
-		hearts = mine.hearts,
-		locked = mine.locked,
-		hidden = mine.kind ~= "" and danger < 0.4,
-		danger = danger,
-		pulse = pulse,
-		sneeze = if playing and not hunter and mine.state == "free" then mine.sneeze else 0,
-		ability = TRICK[if hunter then mine.hunterType else mine.class] or "Trick",
-		abilityIcon = if hunter
-			then (if mine.hunterType == "Warden" then "two-arrows-to-center" else "bell")
-			else ICON[mine.class] or "tag-sparkle",
-		cool = math.clamp(wait / math.max(1, long), 0, 1),
-		coolLeft = wait,
-		coins = p and tonumber(p.coins) or 0,
-		level = p and tonumber(p.level) or 1,
-		xp = lv and math.clamp((lv.into or 0) / math.max(1, lv.need or 1), 0, 1) or 0,
-		nextUp = nextUp,
-		shelf = pegs,
-		aimed = at,
-		context = todo and todo.text,
-		contextIcon = todo and todo.icon,
-		channel = if channel.on then math.clamp(1 - (channel.ends - now) / math.max(0.1, channel.long), 0, 1) else -1,
-		channelText = if channel.kind == "rescue" then "Opening the toy box" else "Winding the key",
-		lightsIn = tonumber(RI:GetAttribute("SecondsToLightsOut")) or 0,
-		lightsOut = RI:GetAttribute("LightsOut") == true,
-	}, dt)
+	hudView.phase = phase
+	hudView.left = left
+	hudView.total = total
+	hudView.mapName = tostring(RI:GetAttribute("MapName") or "Willow House")
+	hudView.keys = tonumber(RI:GetAttribute("KeysDone")) or 0
+	hudView.keysTotal = tonumber(RI:GetAttribute("KeysTotal")) or R.KeysPerRound
+	hudView.friends = crew
+	hudView.hunter = hunter
+	hudView.playing = playing
+	hudView.boxed = mine.state == "boxed"
+	hudView.kind = mine.kind
+	hudView.kindName = if mine.kind == "" then "" else nice(mine.kind)
+	hudView.hearts = mine.hearts
+	hudView.locked = mine.locked
+	hudView.hidden = mine.kind ~= "" and danger < 0.4
+	hudView.danger = danger
+	hudView.pulse = pulse
+	hudView.sneeze = if playing and not hunter and mine.state == "free" then mine.sneeze else 0
+	hudView.ability = TRICK[if hunter then mine.hunterType else mine.class] or "Trick"
+	hudView.abilityIcon = if hunter
+		then (if mine.hunterType == "Warden" then "two-arrows-to-center" else "bell")
+		else ICON[mine.class] or "tag-sparkle"
+	hudView.cool = math.clamp(wait / math.max(1, long), 0, 1)
+	hudView.coolLeft = wait
+	hudView.coins = p and tonumber(p.coins) or 0
+	hudView.level = p and tonumber(p.level) or 1
+	hudView.xp = lv and math.clamp((lv.into or 0) / math.max(1, lv.need or 1), 0, 1) or 0
+	hudView.nextUp = nextUp
+	hudView.shelf = pegsReuse
+	hudView.aimed = at
+	hudView.context = todo and todo.text
+	hudView.contextIcon = todo and todo.icon
+	hudView.channel = if channel.on
+		then math.clamp(1 - (channel.ends - now) / math.max(0.1, channel.long), 0, 1)
+		else -1
+	hudView.channelText = if channel.kind == "rescue" then "Opening the toy box" else "Winding the key"
+	hudView.lightsIn = tonumber(RI:GetAttribute("SecondsToLightsOut")) or 0
+	hudView.lightsOut = RI:GetAttribute("LightsOut") == true
+	Hud.step(hudView, dt)
 
 	-- the world's own tags
 	local clear = not Panels.isOpen() and not Results.isOpen() and not Closeup.active
 	-- a frozen toy is busy being furniture: no offers to turn into something else
-	local quiet = (mine.locked or (mine.kind ~= "" and hunt and Collector.nearest(pos) < 24))
-		and todo ~= nil
-		and todo.act == "become"
+	local quiet = (mine.locked or (mine.kind ~= "" and hunt and nearPos < 24)) and todo ~= nil and todo.act == "become"
 	-- on a phone one banner at a time: the offer waits for the ribbon
 	if clear and todo and todo.at and not quiet and not (Screen.compact() and Hud.ribboned()) then
 		Signs.prompt(todo.at, "E", todo.text, todo.icon)
 	else
 		Signs.prompt(nil, "E", nil)
 	end
-	local pins: { Signs.Pin } = {}
+	table.clear(pinsReuse)
 	Keys.winding = nil
 	if clear and hunt and mine.role == "prop" and mine.state == "free" then
 		local best, id = math.huge, nil :: string?
@@ -751,7 +834,7 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		end
 		if id then
 			if best > R.KeyRadius + 2 then
-				table.insert(pins, { id = "key" .. id, at = Keys.at[id] + Vector3.new(0, 5.5, 0), kind = "key" })
+				table.insert(pinsReuse, { id = "key" .. id, at = Keys.at[id] + Vector3.new(0, 5.5, 0), kind = "key" })
 			elseif channel.on and channel.kind == "key" then
 				Keys.winding = id
 			end
@@ -759,11 +842,11 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		local box = RI:GetAttribute("ToyBox")
 		if typeof(box) == "Vector3" and (tonumber(RI:GetAttribute("PropsBoxed")) or 0) > 0 then
 			if (box - pos).Magnitude > R.RescueRadius + 3 then
-				table.insert(pins, { id = "box", at = box + Vector3.new(0, 6, 0), kind = "box", note = "Help!" })
+				table.insert(pinsReuse, { id = "box", at = box + Vector3.new(0, 6, 0), kind = "box", note = "Help!" })
 			end
 		end
 	end
-	Signs.pins(pins)
+	Signs.pins(pinsReuse)
 	Signs.step(dt, if root and playing then pos else nil)
 end)
 

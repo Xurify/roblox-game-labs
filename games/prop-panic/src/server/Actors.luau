@@ -772,8 +772,13 @@ function Actors.step(dt: number)
 				if hum.WalkSpeed ~= speed then
 					hum.WalkSpeed = speed
 				end
-				hum.JumpPower = if speed == 0 then 0 else 50
-				hum.UseJumpPower = true
+				local wantJump = if speed == 0 then 0 else 50
+				if hum.JumpPower ~= wantJump then
+					hum.JumpPower = wantJump
+				end
+				if not hum.UseJumpPower then
+					hum.UseJumpPower = true
+				end
 			end
 		end
 	end

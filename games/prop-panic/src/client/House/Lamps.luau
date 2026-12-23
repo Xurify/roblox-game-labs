@@ -39,7 +39,7 @@ task.spawn(function()
 	local clock = 0
 	local lit: { [Lamp]: boolean } = {}
 	while true do
-		local dt = task.wait()
+		local dt = task.wait(0.05)
 		clock -= dt
 		local camera = workspace.CurrentCamera
 		if not camera then
@@ -90,13 +90,24 @@ task.spawn(function()
 		local t = os.clock()
 		for lamp in lit do
 			local goal = if lamp.on() then 1 else 0
-			lamp.level += (goal - lamp.level) * math.min(1, dt * 7)
+			local prev = lamp.level
+			if math.abs(goal - prev) > 0.004 then
+				lamp.level = prev + (goal - prev) * math.min(1, dt * 7)
+				if math.abs(goal - lamp.level) <= 0.004 then
+					lamp.level = goal
+				end
+			elseif lamp.flicker == 0 then
+				continue
+			end
 			local wave = 1
 			if lamp.flicker > 0 then
 				wave += (math.noise(t * 3.1, lamp.at.X * 0.37, lamp.at.Z * 0.21) + math.noise(t * 9, lamp.at.Z) * 0.4) * lamp.flicker
 			end
 			lamp.light.Brightness = lamp.base * lamp.level * wave
-			lamp.light.Enabled = lamp.level > 0.02
+			local wantOn = lamp.level > 0.02
+			if lamp.light.Enabled ~= wantOn then
+				lamp.light.Enabled = wantOn
+			end
 		end
 	end
 end)

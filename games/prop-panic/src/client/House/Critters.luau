@@ -32,9 +32,16 @@ export type Critter = {
 	kind: string,
 	model: Model,
 	body: MeshPart,
+	bodyOffset: Vector3,
+	bodyFull: Vector3,
 	eyes: { MeshPart },
+	eyeHidden: { boolean },
 	lids: { MeshPart },
 	feet: { MeshPart },
+	footFull: { Vector3 },
+	footOffset: { Vector3 },
+	footHidden: { boolean },
+	card: Instance?,
 	face: Props.Face,
 	scale: number,
 	at: CFrame,
@@ -154,9 +161,22 @@ end
 
 local rounds: Instance? = nil
 local actors: Instance? = nil
+local myCard: Instance? = nil
+local wallCache: { Instance } = {}
+local wallDirty = true
 local function actorAttr(id: string, name: string): any
 	local f = actors and (actors :: Instance):FindFirstChild(id)
 	return f and f:GetAttribute(name)
+end
+local function myRole(): any
+	local me = Players.LocalPlayer
+	if not (me and actors) then
+		return nil
+	end
+	if not (myCard and myCard.Parent == actors) then
+		myCard = (actors :: Instance):FindFirstChild("P" .. me.UserId)
+	end
+	return myCard and myCard:GetAttribute("Role")
 end
 
 -- Where every Collector stands and which way they look. Filled by the Collector module each frame.
@@ -196,6 +216,14 @@ local function animate(c: Critter, t: number, dt: number)
 		return
 	end
 	local goal = model:GetPivot()
+	local camera = workspace.CurrentCamera
+	if not c.mine and camera and (goal.Position - camera.CFrame.Position).Magnitude > 110 then
+		if (goal.Position - c.at.Position).Magnitude > 0.05 then
+			c.at = goal
+			c.body.CFrame = goal * CF(c.bodyOffset)
+		end
+		return
+	end
 	local before = c.at.Position
 	if (goal.Position - before).Magnitude > 14 then
 		c.at = goal
@@ -204,7 +232,7 @@ local function animate(c: Critter, t: number, dt: number)
 		c.at = c.at:Lerp(goal, if c.mine then 1 - math.exp(-dt * 40) else 1 - math.exp(-dt * 14))
 	end
 	local moved = c.at.Position - before
-	local speed = V3(moved.X, 0, moved.Z).Magnitude / math.max(dt, 1 / 240)
+	local speed = math.sqrt(moved.X * moved.X + moved.Z * moved.Z) / math.max(dt, 1 / 240)
 	c.speed += (speed - c.speed) * math.min(1, dt * 12)
 	local air = moved.Y / math.max(dt, 1 / 240)
 	local running = c.speed > 2.2
@@ -244,15 +272,16 @@ local function animate(c: Critter, t: number, dt: number)
 	local sx = 1 / math.sqrt(sy)
 
 	local seen = watched(c.at.Position)
-	local locked = actorAttr(c.id, "Locked") == true
-	local me = Players.LocalPlayer
-	local iHunt = me and actorAttr("P" .. me.UserId, "Role") == "hunter"
+	if not (c.card and c.card.Parent == actors) then
+		c.card = actors and (actors :: Instance):FindFirstChild(c.id)
+	end
+	local locked = c.card ~= nil and c.card:GetAttribute("Locked") == true
+	local iHunt = myRole() == "hunter"
 	local awake = 1
 	if seen or (locked and not c.mine) then
 		awake = 0
-	elseif iHunt then
+	elseif iHunt and camera then
 		-- a Collector only ever catches the tail end of it
-		local camera = workspace.CurrentCamera
 		local d = c.at.Position - camera.CFrame.Position
 		if d.Magnitude < 70 and d.Unit:Dot(camera.CFrame.LookVector) > 0.72 then
 			awake = 0
@@ -283,52 +312,59 @@ local function animate(c: Critter, t: number, dt: number)
 		else 0
 	local at = c.at * CF(shiver, hop + lift, 0) * ANG(pitch, 0, roll)
 	local body = c.body
-	local base = (body:GetAttribute("Offset") :: Vector3) * c.scale
-	local size = (body:GetAttribute("Full") :: Vector3) * c.scale
+	local base = c.bodyOffset
+	local size = c.bodyFull
 	body.Size = V3(size.X * sx, size.Y * sy, size.Z * sx)
 	body.CFrame = at * CF(base.X * sx, base.Y * sy, base.Z * sx)
 
 	-- eyes: forward while running; your own prop peeks back at you when it rests
 	local wish = 0
-	if c.mine then
-		local camera = workspace.CurrentCamera
-		if camera and c.still > 0.35 then
-			local d = c.at:VectorToObjectSpace(camera.CFrame.Position - c.at.Position)
-			wish = math.atan2(-d.X, -d.Z)
-		end
+	if c.mine and camera and c.still > 0.35 then
+		local d = c.at:VectorToObjectSpace(camera.CFrame.Position - c.at.Position)
+		wish = math.atan2(-d.X, -d.Z)
 	end
 	local diff = (wish - c.look + math.pi) % (math.pi * 2) - math.pi
 	c.look += diff * math.min(1, dt * 9)
 	local f = c.face
 	local size0 = f.size * 1.5 * c.scale * c.awake * (if drama then drama.size else 1)
+	local hideEyes = size0 < 0.06
+	local turn = if not hideEyes then at * CF(0, f.y * c.scale * sy, 0) * ANG(0, c.look, 0) else CFrame.identity
+	local eyeZ = ((f.z + (if f.z < 0 then -0.07 else 0.07)) * c.scale) * -sx * (if f.z < 0 then -1 else 1)
+	local eyeSize = if not hideEyes then V3(size0, math.max(0.05, size0 * 1.16 * open), size0 * 0.72) else Vector3.zero
 	for i, eye in c.eyes do
-		local s = if i == 1 then -1 else 1
-		if size0 < 0.06 then
-			eye.Transparency = 1
+		if hideEyes then
+			if not c.eyeHidden[i] then
+				c.eyeHidden[i] = true
+				eye.Transparency = 1
+			end
 			continue
 		end
-		eye.Transparency = 0
-		eye.Size = V3(size0, math.max(0.05, size0 * 1.16 * open), size0 * 0.72)
-		local turn = at * CF(0, f.y * c.scale * sy, 0) * ANG(0, c.look, 0)
-		eye.CFrame = turn
-			* CF(
-				s * f.gap * c.scale * 0.68,
-				0,
-				((f.z + (if f.z < 0 then -0.07 else 0.07)) * c.scale) * -sx * (if f.z < 0 then -1 else 1)
-			)
+		if c.eyeHidden[i] then
+			c.eyeHidden[i] = false
+			eye.Transparency = 0
+		end
+		local s = if i == 1 then -1 else 1
+		eye.Size = eyeSize
+		eye.CFrame = turn * CF(s * f.gap * c.scale * 0.68, 0, eyeZ)
 	end
+	local hideFeet = c.awake < 0.06 or f.feet <= 0 or drama ~= nil
 	for i, foot in c.feet do
-		local s = if i == 1 then -1 else 1
-		if c.awake < 0.06 or f.feet <= 0 or drama then
-			foot.Transparency = 1
+		if hideFeet then
+			if not c.footHidden[i] then
+				c.footHidden[i] = true
+				foot.Transparency = 1
+			end
 			continue
 		end
-		foot.Transparency = 0
+		if c.footHidden[i] then
+			c.footHidden[i] = false
+			foot.Transparency = 0
+		end
+		local s = if i == 1 then -1 else 1
 		local k = 0.95 * c.scale * c.awake
-		local full = foot:GetAttribute("Full") :: Vector3
-		foot.Size = full * k
+		foot.Size = c.footFull[i] * k
 		local step = if running then math.sin(c.phase + (if i == 1 then 0 else math.pi)) else 0
-		local offset = (foot:GetAttribute("Offset") :: Vector3) * k
+		local offset = c.footOffset[i] * k
 		foot.CFrame = c.at
 			* CF(s * f.feet * c.scale, math.max(0, step) * 0.7 * c.scale + hop * 0.5, -step * 0.7 * c.scale)
 			* CF(offset)
@@ -338,6 +374,12 @@ end
 function Critters.start()
 	rounds = ReplicatedStorage:WaitForChild("RoundInfo", 10)
 	actors = ReplicatedStorage:WaitForChild("ActorInfo", 10)
+	CollectionService:GetInstanceAddedSignal("PP_Wall"):Connect(function()
+		wallDirty = true
+	end)
+	CollectionService:GetInstanceRemovedSignal("PP_Wall"):Connect(function()
+		wallDirty = true
+	end)
 	sculpt()
 	-- the toys in the hall come first: they are in the title picture
 	local first: { [string]: boolean } = {}
@@ -403,6 +445,8 @@ function Critters.start()
 		end
 		finishLook(body, model, keep)
 		local eyes, feet = {}, {}
+		local footFull, footOffset = {}, {}
+		local eyeHidden, footHidden = {}, {}
 		for _ = 1, 2 do
 			local e, f = Critters.part("eye"), Critters.part("foot")
 			if e and f then
@@ -411,6 +455,10 @@ function Critters.start()
 				e1.Parent, f1.Parent = folder, folder
 				table.insert(eyes, keep(e1))
 				table.insert(feet, keep(f1))
+				table.insert(footFull, f.Size)
+				table.insert(footOffset, (f:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+				table.insert(eyeHidden, false)
+				table.insert(footHidden, false)
 			end
 		end
 		local me = Players.LocalPlayer
@@ -419,9 +467,16 @@ function Critters.start()
 			kind = kind,
 			model = model,
 			body = body,
+			bodyOffset = ((body:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * scale,
+			bodyFull = template.Size * scale,
 			eyes = eyes,
+			eyeHidden = eyeHidden,
 			lids = {},
 			feet = feet,
+			footFull = footFull,
+			footOffset = footOffset,
+			footHidden = footHidden,
+			card = card,
 			face = Props.face(kind),
 			scale = scale,
 			at = model:GetPivot(),
@@ -467,7 +522,11 @@ function Critters.behind(eye: Vector3, box: CFrame, half: Vector3, reach: number
 			and ClearView.crosses(box, half, 0, eye, at)
 			and workspace:Raycast(eye, at - eye, walls) == nil
 	end
-	walls.FilterDescendantsInstances = CollectionService:GetTagged("PP_Wall")
+	if wallDirty then
+		wallCache = CollectionService:GetTagged("PP_Wall")
+		wallDirty = false
+	end
+	walls.FilterDescendantsInstances = wallCache
 	for _, body in Critters.still do
 		if there(body) then
 			return true
