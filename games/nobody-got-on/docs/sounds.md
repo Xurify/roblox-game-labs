@@ -1,118 +1,201 @@
 # Sounds
 
-All recordings come from Roblox's own library: short ones by ProSoundEffects, music by APM Music. The numbers stand only in `src/client/Sound.luau`. Everything here was measured for The Way You Came (same levels, same cuts) and is used again in new mixes. **We have not listened to these mixes in this game yet**: the lab is muted.
+How to listen: [listen.md](listen.md). Why it is like this: [decisions-sound.md](decisions-sound.md). The passengers' voices: [sounds-folk.md](sounds-folk.md).
 
-Still missing: a real engine that follows the speed, a real bus horn, rain at the shelter, brakes, steps for the player (`step` exists, nobody calls it yet), and music of our own.
+- `src/client/Sound.luau`: what the rest of the game calls.
+- `src/client/Sounds/Night.luau`: everything that sounds by itself (engine, weather, hall, steps, cups, breath). Nobody has to call it.
+- `src/client/Sounds/Recipes.luau`: what each name is made of, and how loud it is.
+- `src/client/Sounds/Library.luau`: every asset number. A test fails if a recording is unused or was never measured.
+- `src/client/Sounds/Desk.luau`: which place muffles which.
+- `src/client/SoundKit.luau`: the player underneath. It knows nothing about this game.
 
-| Asset | Title |
+## Names
+
+Call `Sound.play(name)` for things on the screen and `Sound.at(name, position)` for things in the world.
+
+| For | Names |
 |---|---|
-| [9040115499](https://create.roblox.com/store/asset/9040115499) | Transparencies 3 - Remastered |
-| [9044807803](https://create.roblox.com/store/asset/9044807803) | Wind-Up Birdsong |
-| [9112764558](https://create.roblox.com/store/asset/9112764558) | Crickets Night 2 |
-| [9113283827](https://create.roblox.com/store/asset/9113283827) | Barn Doors 1 |
-| [9113283834](https://create.roblox.com/store/asset/9113283834) | Barn Doors 2 |
-| [9113283836](https://create.roblox.com/store/asset/9113283836) | Barn Doors 3 |
-| [9113421788](https://create.roblox.com/store/asset/9113421788) | Bell Rings 5 |
-| [9113559266](https://create.roblox.com/store/asset/9113559266) | Bowling Ping 2 |
-| [9113597177](https://create.roblox.com/store/asset/9113597177) | Brush Scrub Rubbing On Wood Floor 3 |
-| [9113597285](https://create.roblox.com/store/asset/9113597285) | Brush Scrub Rubbing On Wood Floor 5 |
-| [9113776610](https://create.roblox.com/store/asset/9113776610) | Chair Scrape 2 |
-| [9113776616](https://create.roblox.com/store/asset/9113776616) | Chair Scrape 1 |
-| [9113776775](https://create.roblox.com/store/asset/9113776775) | Chair Scrape 3 |
-| [9113819586](https://create.roblox.com/store/asset/9113819586) | Cloth Flap 11 |
-| [9113819607](https://create.roblox.com/store/asset/9113819607) | Cloth Flap 9 |
-| [9113819689](https://create.roblox.com/store/asset/9113819689) | Cloth Flap 12 |
-| [9113820124](https://create.roblox.com/store/asset/9113820124) | Cloth Flap 20 |
-| [9114126099](https://create.roblox.com/store/asset/9114126099) | Dominoes Smack 10 |
-| [9114126100](https://create.roblox.com/store/asset/9114126100) | Dominoes Smack 11 |
-| [9114126195](https://create.roblox.com/store/asset/9114126195) | Dominoes Smack 12 |
-| [9114126420](https://create.roblox.com/store/asset/9114126420) | Dominoes Smack 16 |
-| [9114126496](https://create.roblox.com/store/asset/9114126496) | Dominoes Smack 18 |
-| [9114449412](https://create.roblox.com/store/asset/9114449412) | Fishing Reel 19 |
-| [9114451733](https://create.roblox.com/store/asset/9114451733) | Fishing Reel 5 |
-| [9114452629](https://create.roblox.com/store/asset/9114452629) | Fishing Reel 6 |
-| [9114523161](https://create.roblox.com/store/asset/9114523161) | Foot Stomp 1 |
-| [9114523345](https://create.roblox.com/store/asset/9114523345) | Foot Stomp 3 |
-| [9114523351](https://create.roblox.com/store/asset/9114523351) | Foot Stomp 2 |
-| [9114523358](https://create.roblox.com/store/asset/9114523358) | Foot Stomp 4 |
-| [9114523612](https://create.roblox.com/store/asset/9114523612) | Foot Stomp 6 |
-| [9114523629](https://create.roblox.com/store/asset/9114523629) | Foot Stomp 7 |
-| [9114523636](https://create.roblox.com/store/asset/9114523636) | Foot Stomp 5 |
-| [9114539628](https://create.roblox.com/store/asset/9114539628) | Front Door Latch 1 |
-| [9114539694](https://create.roblox.com/store/asset/9114539694) | Front Door Latch 2 |
-| [9114539741](https://create.roblox.com/store/asset/9114539741) | Front Door Latch 3 |
-| [9114539854](https://create.roblox.com/store/asset/9114539854) | Front Door Latch 5 |
-| [9114551884](https://create.roblox.com/store/asset/9114551884) | Gambling Chips 1 |
-| [9114768379](https://create.roblox.com/store/asset/9114768379) | Handling Stones 10 |
-| [9114836811](https://create.roblox.com/store/asset/9114836811) | House Creaks 9 |
-| [9114836915](https://create.roblox.com/store/asset/9114836915) | House Creaks 10 |
-| [9114837030](https://create.roblox.com/store/asset/9114837030) | House Creaks 12 |
-| [9114838018](https://create.roblox.com/store/asset/9114838018) | House Creaks 8 |
-| [9116170262](https://create.roblox.com/store/asset/9116170262) | Keys Grab Set Down 3 |
-| [9116170453](https://create.roblox.com/store/asset/9116170453) | Keys Grab Set Down 6 |
-| [9116174828](https://create.roblox.com/store/asset/9116174828) | Keys Grab Set Down 24 |
-| [9116470119](https://create.roblox.com/store/asset/9116470119) | Mantle Clock 19 |
-| [9116470793](https://create.roblox.com/store/asset/9116470793) | Mantle Clock 26 |
-| [9116470868](https://create.roblox.com/store/asset/9116470868) | Mantle Clock 28 |
-| [9116784861](https://create.roblox.com/store/asset/9116784861) | Metal Ratchet Small Ratchet Clicks 9 |
-| [9116785204](https://create.roblox.com/store/asset/9116785204) | Metal Ratchet Small Ratchet Clicks 13 |
-| [9116785580](https://create.roblox.com/store/asset/9116785580) | Metal Ratchet Small Ratchet Clicks 15 |
-| [9116801211](https://create.roblox.com/store/asset/9116801211) | Metal Ronk Ring Stretch Of Pull Cord Wire 4 |
-| [9117040151](https://create.roblox.com/store/asset/9117040151) | Music Box Soft Sustained Scraping 1 |
-| [9117040764](https://create.roblox.com/store/asset/9117040764) | Music Box Swan Lake Single Notes 6 |
-| [9117041276](https://create.roblox.com/store/asset/9117041276) | Music Box Swan Lake Single Notes 12 |
-| [9117042460](https://create.roblox.com/store/asset/9117042460) | Music Box Swan Lake Single Notes 6 |
-| [9117042664](https://create.roblox.com/store/asset/9117042664) | Music Box Swan Lake Single Notes 7 |
-| [9117043076](https://create.roblox.com/store/asset/9117043076) | Music Box Swan Lake Single Notes 10 |
-| [9117043643](https://create.roblox.com/store/asset/9117043643) | Music Box Swan Lake Single Notes 18 |
-| [9117043866](https://create.roblox.com/store/asset/9117043866) | Music Box Swan Lake Single Notes 20 |
-| [9117268552](https://create.roblox.com/store/asset/9117268552) | Pebbles Movement 3 |
-| [9117974558](https://create.roblox.com/store/asset/9117974558) | Puppet Kick Wooden Pinocchio Hits 1 |
-| [9117974639](https://create.roblox.com/store/asset/9117974639) | Puppet Kick Wooden Pinocchio Hits 2 |
-| [9117974855](https://create.roblox.com/store/asset/9117974855) | Puppet Rattle Miscellaneous Wooden 2 |
-| [9117974962](https://create.roblox.com/store/asset/9117974962) | Puppet Rattle Miscellaneous Wooden 3 |
-| [9117975079](https://create.roblox.com/store/asset/9117975079) | Puppet Rattle Miscellaneous Wooden 4 |
-| [9117975482](https://create.roblox.com/store/asset/9117975482) | Puppet Rattle Miscellaneous Wooden 9 |
-| [9119034358](https://create.roblox.com/store/asset/9119034358) | Shaker Pod South American Instrument 4 |
-| [9119034593](https://create.roblox.com/store/asset/9119034593) | Shaker Pod South American Instrument 5 |
-| [9119034605](https://create.roblox.com/store/asset/9119034605) | Shaker Pod South American Instrument 6 |
-| [9119719009](https://create.roblox.com/store/asset/9119719009) | Switches Big And Small Clicks 2 |
-| [9119719266](https://create.roblox.com/store/asset/9119719266) | Switches Big And Small Clicks 7 |
-| [9119719267](https://create.roblox.com/store/asset/9119719267) | Switches Big And Small Clicks 9 |
-| [9119719754](https://create.roblox.com/store/asset/9119719754) | Switches Big And Small Clicks 14 |
-| [9119879867](https://create.roblox.com/store/asset/9119879867) | Synth Whomps 9 |
-| [9119882039](https://create.roblox.com/store/asset/9119882039) | Synth Whomps 38 |
-| [9119883471](https://create.roblox.com/store/asset/9119883471) | Synth Whomps 57 |
-| [9120835184](https://create.roblox.com/store/asset/9120835184) | Wood Creaks 33 |
-| [9120835433](https://create.roblox.com/store/asset/9120835433) | Wood Creaks 37 |
-| [9120839010](https://create.roblox.com/store/asset/9120839010) | Wood Door Creak Squeak 2 |
-| [9120839364](https://create.roblox.com/store/asset/9120839364) | Wood Door Creak Squeak 9 |
-| [9120839599](https://create.roblox.com/store/asset/9120839599) | Wood Door Creak Squeak 11 |
-| [9120855029](https://create.roblox.com/store/asset/9120855029) | Wood Drop Boards Falling To Floor 13 |
-| [9120855225](https://create.roblox.com/store/asset/9120855225) | Wood Drop Boards Falling To Floor 16 |
-| [9120855331](https://create.roblox.com/store/asset/9120855331) | Wood Drop Boards Falling To Floor 17 |
-| [9120874180](https://create.roblox.com/store/asset/9120874180) | Wooden Mechanism Jerks Squeaks 2 |
-| [9120874316](https://create.roblox.com/store/asset/9120874316) | Wooden Mechanism Jerks Squeaks 6 |
-| [9120874804](https://create.roblox.com/store/asset/9120874804) | Wooden Mechanism Jerks Squeaks 11 |
-| [9120875310](https://create.roblox.com/store/asset/9120875310) | Wooden Mechanism Jerks Squeaks 19 |
-| [9120880067](https://create.roblox.com/store/asset/9120880067) | Wood Grab Muted Thuds 15 |
-| [9120880071](https://create.roblox.com/store/asset/9120880071) | Wood Grab Muted Thuds 13 |
-| [9120880314](https://create.roblox.com/store/asset/9120880314) | Wood Grab Muted Thuds 17 |
-| [9120880810](https://create.roblox.com/store/asset/9120880810) | Wood Grab Muted Thuds 24 |
-| [9120880880](https://create.roblox.com/store/asset/9120880880) | Wood Groan Creak Opening Wood Chest Coffin 1 |
-| [9120910010](https://create.roblox.com/store/asset/9120910010) | Wood Impacts 1X2 Planks Hitting Floor 3 |
-| [9120910658](https://create.roblox.com/store/asset/9120910658) | Wood Impacts 1X2 Planks Hitting Floor 7 |
-| [9120910970](https://create.roblox.com/store/asset/9120910970) | Wood Impacts 1X2 Planks Hitting Floor 11 |
-| [9120910993](https://create.roblox.com/store/asset/9120910993) | Wood Impacts 1X2 Planks Hitting Floor 12 |
-| [9120911163](https://create.roblox.com/store/asset/9120911163) | Wood Impacts 1X2 Planks Hitting Floor 15 |
-| [9120955609](https://create.roblox.com/store/asset/9120955609) | Wood Ratchet 4 |
-| [9120956280](https://create.roblox.com/store/asset/9120956280) | Wood Ratchet 7 |
-| [9120956561](https://create.roblox.com/store/asset/9120956561) | Wood Ratchet 9 |
-| [9125484367](https://create.roblox.com/store/asset/9125484367) | Deep Hits Big Reverberant Booms Rumbling Tai |
-| [9125484700](https://create.roblox.com/store/asset/9125484700) | Deep Hits Big Reverberant Booms Rumbling Tai |
-| [9125484743](https://create.roblox.com/store/asset/9125484743) | Deep Hits Big Reverberant Booms Rumbling Tai |
-| [9126260828](https://create.roblox.com/store/asset/9126260828) | Wooden Ratchet Clicking Bursts Squeaking Whe |
-| [9126260880](https://create.roblox.com/store/asset/9126260880) | Wooden Ratchet Clicking Bursts Squeaking Whe |
-| [9126264174](https://create.roblox.com/store/asset/9126264174) | Wood Groan Creak Opening Wood Chest Coffin 1 |
-| [9126264414](https://create.roblox.com/store/asset/9126264414) | Wood Groan Creak Opening Wood Chest Coffin 2 |
-| [9126265063](https://create.roblox.com/store/asset/9126265063) | Wood Groan Creak Opening Wood Chest Coffin 2 |
+| Signs that hang | `badge_in`, `badge_out`, `badge_press`, `press` |
+| Cloth patches | `patch_sew`, `patch_undo` |
+| Tickets | `ticket_print` (one line), `ticket_feed` (a long one), `ticket_give`, `ticket_tear`, `stamp` |
+| Counters | `counter_turn` (each digit), `counter_stop` (the last one) |
+| Rolling signs | `roll_wind`, `roll_stop` |
+| Paper tags and map | `tag`, `map_lamp`, `photo` |
+| Money | `coin`, `coin_rare`, `buy`, `won`, `gone`, `regular`, `no` |
+| Doors of the bus | `door_fold` = `dooropen`, `door_fold_shut` = `doorshut` |
+| Coming to a stop | `arrive_brake`, `arrive_silence` |
+| The hall | `hall_doors` (6 seconds: motor, then the doors hit the end) |
+| Losing | `lamps_out_1` (back row) to `lamps_out_5` (right behind you), then nothing at all, then `match` |
+
+These come by themselves, so a scene may call them again without hearing them twice: `door_fold` and `door_fold_shut` (not again within 0.8 s),
+`arrive_brake` (4 s), `hall_doors` (8 s), `match` (3 s), `lamps_out_*` (1 s each).
+
+For the scenes there are four switches: `Sound.hush(0 to 1, seconds)` lets beds and steps step back, `Sound.quiet(true)` lets the engine only purr,
+`Sound.wipers(true)` lets the wipers go behind the title, `Sound.ground("wood")` says what people walk on (`wood tin wet stone grass dirt paper`,
+nothing = by itself).
+
+<!-- table -->
+
+Written by `python lab/sound_trim.py nobody-got-on`. Loudness is before levelling.
+
+| Group | Heard in | Asset | Name | By | Used part | Loudness |
+|---|---|---|---|---|---|---|
+| doorair | - | [9114661790](https://create.roblox.com/store/asset/9114661790) | Greyhound Bus Sliding Doors Open Close 3 | ProSoundEffects | 1.70 s, 1.35 s long | -17 dB |
+| doorhiss | - | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 3.45 s, 0.45 s long | -20 dB |
+| doorhiss | - | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 4.62 s, 0.50 s long | -19 dB |
+| doorclunk | - | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 1.40 s, 0.45 s long | -22 dB |
+| doorclunk | - | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 1.62 s, 0.40 s long | -25 dB |
+| doorclunk | - | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 0.22 s, 0.30 s long | -31 dB |
+| doorclunk | - | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 0.32 s, 0.30 s long | -28 dB |
+| doorslam | - | [9114661760](https://create.roblox.com/store/asset/9114661760) | Greyhound Bus Sliding Doors Open Close 1 | ProSoundEffects | 5.10 s, 0.90 s long | -14 dB |
+| doorslam | - | [9114661764](https://create.roblox.com/store/asset/9114661764) | Greyhound Bus Sliding Doors Open Close 2 | ProSoundEffects | 6.42 s, 0.80 s long | -15 dB |
+| doorslam | - | [9114660515](https://create.roblox.com/store/asset/9114660515) | Greyhound Bus Door Open Close 1 | ProSoundEffects | 2.25 s, 0.70 s long | -11 dB |
+| airbrake | - | [9114659986](https://create.roblox.com/store/asset/9114659986) | Greyhound Bus Air Brakes Hiss 5 | ProSoundEffects | 1.98 s, 0.95 s long | -11 dB |
+| airbrake | - | [9114659843](https://create.roblox.com/store/asset/9114659843) | Greyhound Bus Air Brakes Hiss 1 | ProSoundEffects | 0.86 s, 1.10 s long | -8 dB |
+| airbrake | - | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 0.86 s, 0.95 s long | -8 dB |
+| airbrake | - | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 3.12 s, 0.90 s long | -9 dB |
+| brakesqueak | - | [9114659986](https://create.roblox.com/store/asset/9114659986) | Greyhound Bus Air Brakes Hiss 5 | ProSoundEffects | 0.67 s, 0.20 s long | -21 dB |
+| brakesqueak | - | [9114660025](https://create.roblox.com/store/asset/9114660025) | Greyhound Bus Air Brakes Hiss 3 | ProSoundEffects | 0.28 s, 0.18 s long | -20 dB |
+| brakesqueak | - | [9114659834](https://create.roblox.com/store/asset/9114659834) | Greyhound Bus Air Brakes Hiss 2 | ProSoundEffects | 0.22 s, 0.28 s long | -27 dB |
+| horn | - | [9114661361](https://create.roblox.com/store/asset/9114661361) | Greyhound Bus Horn Honks Short Long 2 | ProSoundEffects | 0.08 s, 1.10 s long | -9 dB |
+| horn | - | [9114661388](https://create.roblox.com/store/asset/9114661388) | Greyhound Bus Horn Honks Short Long 4 | ProSoundEffects | 0.04 s, 1.15 s long | -9 dB |
+| cough | - | [9125657802](https://create.roblox.com/store/asset/9125657802) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 0.28 s, 0.85 s long | -40 dB |
+| catch | - | [9125657723](https://create.roblox.com/store/asset/9125657723) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 0.55 s, 2.40 s long | -28 dB |
+| catch | - | [9125657802](https://create.roblox.com/store/asset/9125657802) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 1.52 s, 1.50 s long | -33 dB |
+| lever | - | [9119727134](https://create.roblox.com/store/asset/9119727134) | Switch Impact On Flip Up Large Metal 2 | ProSoundEffects | 0.01 s, 0.35 s long | -12 dB |
+| windowboom | - | [9120761249](https://create.roblox.com/store/asset/9120761249) | Window Rattle 11 | ProSoundEffects | 0.15 s, 1.20 s long | -20 dB |
+| windowshake | - | [9120766393](https://create.roblox.com/store/asset/9120766393) | Window Rattle 23 | ProSoundEffects | 0.56 s, 0.50 s long | -23 dB |
+| windowshake | - | [9120762268](https://create.roblox.com/store/asset/9120762268) | Window Rattle 14 | ProSoundEffects | 0.38 s, 0.40 s long | -40 dB |
+| windowshake | - | [9120762268](https://create.roblox.com/store/asset/9120762268) | Window Rattle 14 | ProSoundEffects | 0.95 s, 0.80 s long | -32 dB |
+| wiper | - | [9112906343](https://create.roblox.com/store/asset/9112906343) | Windshield Wipers 1 | ProSoundEffects | 5.00 s, 1.00 s long | -22 dB |
+| creak | - | [9114496277](https://create.roblox.com/store/asset/9114496277) | Floor Creaks Short Med Wood Creaks 24 | ProSoundEffects | 0.30 s, 0.42 s long | -32 dB |
+| creak | - | [9114496277](https://create.roblox.com/store/asset/9114496277) | Floor Creaks Short Med Wood Creaks 24 | ProSoundEffects | 1.30 s, 0.35 s long | -34 dB |
+| creak | - | [9114493757](https://create.roblox.com/store/asset/9114493757) | Floor Creaks Short Med Wood Creaks 2 | ProSoundEffects | 0.10 s, 1.00 s long | -24 dB |
+| creak | - | [9114493757](https://create.roblox.com/store/asset/9114493757) | Floor Creaks Short Med Wood Creaks 2 | ProSoundEffects | 2.25 s, 0.30 s long | -33 dB |
+| creak | - | [9114494715](https://create.roblox.com/store/asset/9114494715) | Floor Creaks Short Med Wood Creaks 1 | ProSoundEffects | 0.30 s, 0.95 s long | -33 dB |
+| creak | - | [9114494715](https://create.roblox.com/store/asset/9114494715) | Floor Creaks Short Med Wood Creaks 1 | ProSoundEffects | 1.80 s, 0.30 s long | -32 dB |
+| bench | - | [9113805011](https://create.roblox.com/store/asset/9113805011) | Church Pews Creaking Seats Benches 3 | ProSoundEffects | 4.00 s, 0.90 s long | -39 dB |
+| bench | - | [9113805118](https://create.roblox.com/store/asset/9113805118) | Church Pews Creaking Seats Benches 8 | ProSoundEffects | 1.90 s, 0.45 s long | -44 dB |
+| bench | - | [9113805068](https://create.roblox.com/store/asset/9113805068) | Church Pews Creaking Seats Benches 7 | ProSoundEffects | 2.65 s, 1.05 s long | -36 dB |
+| leather | - | [9116254990](https://create.roblox.com/store/asset/9116254990) | Leather Chair 8 | ProSoundEffects | 0.30 s, 0.80 s long | -25 dB |
+| cloth | - | [9113819586](https://create.roblox.com/store/asset/9113819586) | Cloth Flap 11 | ProSoundEffects | 0.03 s, 0.27 s long | -17 dB |
+| cloth | - | [9113820124](https://create.roblox.com/store/asset/9113820124) | Cloth Flap 20 | ProSoundEffects | 0.03 s, 0.29 s long | -17 dB |
+| cloth | - | [9113819689](https://create.roblox.com/store/asset/9113819689) | Cloth Flap 12 | ProSoundEffects | 0.04 s, 0.28 s long | -19 dB |
+| cloth | - | [9113819607](https://create.roblox.com/store/asset/9113819607) | Cloth Flap 9 | ProSoundEffects | 0.03 s, 0.25 s long | -19 dB |
+| keys | - | [9116170262](https://create.roblox.com/store/asset/9116170262) | Keys Grab Set Down 3 | ProSoundEffects | 0.00 s, 0.40 s long | -23 dB |
+| keys | - | [9116174828](https://create.roblox.com/store/asset/9116174828) | Keys Grab Set Down 24 | ProSoundEffects | 0.00 s, 0.50 s long | -28 dB |
+| cup | - | [9119923655](https://create.roblox.com/store/asset/9119923655) | Tea Cup Impacts 9 | ProSoundEffects | 0.00 s, 0.30 s long | -30 dB |
+| cup | - | [9119938301](https://create.roblox.com/store/asset/9119938301) | Tea Cup Impacts 17 | ProSoundEffects | 0.00 s, 0.22 s long | -28 dB |
+| cup | - | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 0.50 s, 0.28 s long | -22 dB |
+| cup | - | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 0.79 s, 0.30 s long | -32 dB |
+| cup | - | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 1.70 s, 0.24 s long | -29 dB |
+| cup | - | [9119937528](https://create.roblox.com/store/asset/9119937528) | Tea Cup Impacts 19 | ProSoundEffects | 1.93 s, 0.28 s long | -22 dB |
+| cups | - | [9114118481](https://create.roblox.com/store/asset/9114118481) | Dishes Shaking 4 | ProSoundEffects | 0.25 s, 1.20 s long | -22 dB |
+| cups | - | [9114118480](https://create.roblox.com/store/asset/9114118480) | Dishes Shaking 3 | ProSoundEffects | 0.55 s, 1.10 s long | -23 dB |
+| cups | - | [9114118300](https://create.roblox.com/store/asset/9114118300) | Dishes Shaking 6 | ProSoundEffects | 1.40 s, 1.30 s long | -23 dB |
+| cups | - | [9114118069](https://create.roblox.com/store/asset/9114118069) | Dishes Shaking 5 | ProSoundEffects | 0.38 s, 1.30 s long | -20 dB |
+| spoon | - | [9119945608](https://create.roblox.com/store/asset/9119945608) | Tea Cup Spoon 6 | ProSoundEffects | 0.28 s, 0.55 s long | -24 dB |
+| spoon | - | [9119945608](https://create.roblox.com/store/asset/9119945608) | Tea Cup Spoon 6 | ProSoundEffects | 2.55 s, 0.90 s long | -22 dB |
+| pour | - | [9117866003](https://create.roblox.com/store/asset/9117866003) | Pour Tea From Pot Into Cup Liquid 5 | ProSoundEffects | 1.40 s, 1.30 s long | -35 dB |
+| pour | - | [9117865590](https://create.roblox.com/store/asset/9117865590) | Pour Tea From Pot Into Cup Liquid 3 | ProSoundEffects | 0.90 s, 1.60 s long | -32 dB |
+| splash | - | [9117944976](https://create.roblox.com/store/asset/9117944976) | Puddle Splash 2 | ProSoundEffects | 0.00 s, 0.60 s long | -27 dB |
+| enamel | - | [9114313981](https://create.roblox.com/store/asset/9114313981) | Enamel Hit 15 | ProSoundEffects | 0.00 s, 0.30 s long | -18 dB |
+| enamel | - | [9114313819](https://create.roblox.com/store/asset/9114313819) | Enamel Hit 12 | ProSoundEffects | 0.00 s, 0.30 s long | -20 dB |
+| enamel | - | [9114314116](https://create.roblox.com/store/asset/9114314116) | Enamel Hit 20 | ProSoundEffects | 0.00 s, 0.30 s long | -16 dB |
+| enamel | - | [9114313577](https://create.roblox.com/store/asset/9114313577) | Enamel Hit 6 | ProSoundEffects | 0.00 s, 0.30 s long | -15 dB |
+| enamel | - | [9114313121](https://create.roblox.com/store/asset/9114313121) | Enamel Hit 3 | ProSoundEffects | 0.00 s, 0.30 s long | -18 dB |
+| enamel | - | [9114313107](https://create.roblox.com/store/asset/9114313107) | Enamel Hit 1 | ProSoundEffects | 0.00 s, 0.30 s long | -13 dB |
+| chain | - | [9113760225](https://create.roblox.com/store/asset/9113760225) | Chain Movement 3 | ProSoundEffects | 0.66 s, 0.24 s long | -16 dB |
+| chain | - | [9113760351](https://create.roblox.com/store/asset/9113760351) | Chain Movement 5 | ProSoundEffects | 0.02 s, 0.35 s long | -13 dB |
+| chain | - | [9113760343](https://create.roblox.com/store/asset/9113760343) | Chain Movement 6 | ProSoundEffects | 0.04 s, 0.45 s long | -16 dB |
+| clack | - | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 0.66 s, 0.30 s long | -25 dB |
+| clack | - | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 1.20 s, 0.30 s long | -24 dB |
+| clack | - | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 1.62 s, 0.36 s long | -20 dB |
+| clack | - | [9113042661](https://create.roblox.com/store/asset/9113042661) | Adding Machine 1 | ProSoundEffects | 2.13 s, 0.32 s long | -23 dB |
+| crank | - | [9113042942](https://create.roblox.com/store/asset/9113042942) | Adding Machine 6 | ProSoundEffects | 0.27 s, 0.31 s long | -13 dB |
+| crank | - | [9113042914](https://create.roblox.com/store/asset/9113042914) | Adding Machine 5 | ProSoundEffects | 0.53 s, 0.27 s long | -13 dB |
+| register | - | [9113042942](https://create.roblox.com/store/asset/9113042942) | Adding Machine 6 | ProSoundEffects | 0.52 s, 1.80 s long | -18 dB |
+| register | - | [9113042914](https://create.roblox.com/store/asset/9113042914) | Adding Machine 5 | ProSoundEffects | 0.72 s, 1.60 s long | -13 dB |
+| paperfeed | - | [9113042431](https://create.roblox.com/store/asset/9113042431) | Adding Machine 1 | ProSoundEffects | 0.00 s, 1.05 s long | -26 dB |
+| paperfeed | - | [9113042467](https://create.roblox.com/store/asset/9113042467) | Adding Machine 2 | ProSoundEffects | 0.00 s, 1.10 s long | -19 dB |
+| tear | - | [9125724621](https://create.roblox.com/store/asset/9125724621) | Paper Tear Fast Harsh Rip Rustling Movement | ProSoundEffects | 0.05 s, 0.55 s long | -9 dB |
+| tear | - | [9125724895](https://create.roblox.com/store/asset/9125724895) | Paper Tear Fast Harsh Rip Rustling Movement | ProSoundEffects | 0.12 s, 0.80 s long | -14 dB |
+| paper | - | [9125722074](https://create.roblox.com/store/asset/9125722074) | Paper Movement Cu Handling Grabs Flips Wavin | ProSoundEffects | 0.40 s, 0.42 s long | -34 dB |
+| paper | - | [9118106802](https://create.roblox.com/store/asset/9118106802) | Record Sleeve Pulled Out Back In 9 | ProSoundEffects | 0.13 s, 0.16 s long | -36 dB |
+| paper | - | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 2.55 s, 0.40 s long | -30 dB |
+| paper | - | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 3.90 s, 0.35 s long | -27 dB |
+| paper | - | [9116471880](https://create.roblox.com/store/asset/9116471880) | Map Movement 1 | ProSoundEffects | 5.45 s, 0.40 s long | -34 dB |
+| thud | - | [9114773735](https://create.roblox.com/store/asset/9114773735) | Hands Table 1 | ProSoundEffects | 0.00 s, 0.35 s long | -9 dB |
+| thud | - | [9120798134](https://create.roblox.com/store/asset/9120798134) | Wood Bench Hits 2 | ProSoundEffects | 0.00 s, 0.35 s long | -6 dB |
+| shade | - | [9114020474](https://create.roblox.com/store/asset/9114020474) | Curtains Open With A Ratchet Mechanism 2 | ProSoundEffects | 0.02 s, 1.50 s long | -20 dB |
+| curtain | - | [9114018343](https://create.roblox.com/store/asset/9114018343) | Curtains Curtain Hardware Rattle 4 | ProSoundEffects | 0.05 s, 1.10 s long | -17 dB |
+| curtain | - | [9114018343](https://create.roblox.com/store/asset/9114018343) | Curtains Curtain Hardware Rattle 4 | ProSoundEffects | 1.37 s, 0.63 s long | -20 dB |
+| stitch | - | [9126029570](https://create.roblox.com/store/asset/9126029570) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 0.06 s, 0.14 s long | -39 dB |
+| stitch | - | [9126029710](https://create.roblox.com/store/asset/9126029710) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 0.94 s, 0.12 s long | -40 dB |
+| stitch | - | [9126029710](https://create.roblox.com/store/asset/9126029710) | Switch Small Push Button Sewing Machine Clic | ProSoundEffects | 1.18 s, 0.12 s long | -40 dB |
+| pullchain | - | [9116216027](https://create.roblox.com/store/asset/9116216027) | Lamp Switch Pull Chain Slow Fast Pulls 15 | ProSoundEffects | 0.13 s, 0.48 s long | -25 dB |
+| pullchain | - | [9116215782](https://create.roblox.com/store/asset/9116215782) | Lamp Switch Pull Chain Slow Fast Pulls 12 | ProSoundEffects | 0.12 s, 0.50 s long | -24 dB |
+| pullchain | - | [9116215322](https://create.roblox.com/store/asset/9116215322) | Lamp Switch Pull Chain Slow Fast Pulls 7 | ProSoundEffects | 0.28 s, 0.75 s long | -24 dB |
+| relay | - | [9119717286](https://create.roblox.com/store/asset/9119717286) | Switch Circuit Breaker Clicks 9 | ProSoundEffects | 0.00 s, 0.25 s long | -32 dB |
+| relay | - | [9119717089](https://create.roblox.com/store/asset/9119717089) | Switch Circuit Breaker Clicks 7 | ProSoundEffects | 0.13 s, 0.28 s long | -31 dB |
+| relay | - | [9119716840](https://create.roblox.com/store/asset/9119716840) | Switch Circuit Breaker Clicks 4 | ProSoundEffects | 0.24 s, 0.28 s long | -33 dB |
+| breaker | - | [9119716802](https://create.roblox.com/store/asset/9119716802) | Switch Circuit Breaker Clicks 2 | ProSoundEffects | 0.27 s, 0.35 s long | -29 dB |
+| knob | - | [9118728147](https://create.roblox.com/store/asset/9118728147) | Rotary Switch 9 | ProSoundEffects | 0.00 s, 0.16 s long | -26 dB |
+| coin | - | [9113849011](https://create.roblox.com/store/asset/9113849011) | Coins Drop Wood Table Hits Brass Gear 6 | ProSoundEffects | 0.00 s, 0.40 s long | -17 dB |
+| coin | - | [9113848943](https://create.roblox.com/store/asset/9113848943) | Coins Drop Wood Table Hits Brass Gear 4 | ProSoundEffects | 0.00 s, 0.42 s long | -20 dB |
+| coin | - | [9113848780](https://create.roblox.com/store/asset/9113848780) | Coins Drop Wood Table Hits Brass Gear 1 | ProSoundEffects | 0.00 s, 0.38 s long | -18 dB |
+| coin | - | [9113848878](https://create.roblox.com/store/asset/9113848878) | Coins Drop Wood Table Hits Brass Gear 2 | ProSoundEffects | 0.00 s, 0.42 s long | -23 dB |
+| coinslot | - | [9117154805](https://create.roblox.com/store/asset/9117154805) | Old Pay Phone Inserting Coins In Slot 9 | ProSoundEffects | 0.85 s, 1.15 s long | -14 dB |
+| coinslot | - | [9117246569](https://create.roblox.com/store/asset/9117246569) | Pay Phone Dropping Quarters Into Coin Slot 5 | ProSoundEffects | 0.05 s, 0.95 s long | -13 dB |
+| deskbell | - | [9114058586](https://create.roblox.com/store/asset/9114058586) | Desk Bell Counter Service 7 | ProSoundEffects | 0.13 s, 2.20 s long | -14 dB |
+| doorbell | - | [9119642644](https://create.roblox.com/store/asset/9119642644) | Store Entry Bell 1 | ProSoundEffects | 0.00 s, 2.80 s long | -34 dB |
+| halldoor | - | [9119208088](https://create.roblox.com/store/asset/9119208088) | Sliding Metal Door 1 | ProSoundEffects | 0.15 s, 5.60 s long | -15 dB |
+| drip | - | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 0.48 s, 0.35 s long | -17 dB |
+| drip | - | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 1.74 s, 0.30 s long | -23 dB |
+| drip | - | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 3.20 s, 0.40 s long | -18 dB |
+| drip | - | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 5.68 s, 0.35 s long | -23 dB |
+| drip | - | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 7.68 s, 0.35 s long | -22 dB |
+| drip | - | [9126190860](https://create.roblox.com/store/asset/9126190860) | Water Drips Into Filled Bowl Cave Water Drop | ProSoundEffects | 13.36 s, 0.35 s long | -18 dB |
+| bang | - | [9113135451](https://create.roblox.com/store/asset/9113135451) | Apartment Bumps 1 | ProSoundEffects | 2.72 s, 0.90 s long | -31 dB |
+| bang | - | [9113135451](https://create.roblox.com/store/asset/9113135451) | Apartment Bumps 1 | ProSoundEffects | 6.98 s, 0.75 s long | -33 dB |
+| match | - | [9120930142](https://create.roblox.com/store/asset/9120930142) | Wood Matches 2 | ProSoundEffects | 4.62 s, 1.60 s long | -28 dB |
+| match | - | [9120930155](https://create.roblox.com/store/asset/9120930155) | Wood Matches 1 | ProSoundEffects | 3.32 s, 1.60 s long | -31 dB |
+| match | - | [9120930393](https://create.roblox.com/store/asset/9120930393) | Wood Matches 5 | ProSoundEffects | 6.24 s, 1.60 s long | -34 dB |
+| foot | - | [9114523345](https://create.roblox.com/store/asset/9114523345) | Foot Stomp 3 | ProSoundEffects | 0.00 s, 0.30 s long | -29 dB |
+| foot | - | [9114523358](https://create.roblox.com/store/asset/9114523358) | Foot Stomp 4 | ProSoundEffects | 0.00 s, 0.30 s long | -28 dB |
+| foot | - | [9114523161](https://create.roblox.com/store/asset/9114523161) | Foot Stomp 1 | ProSoundEffects | 0.00 s, 0.30 s long | -25 dB |
+| foot | - | [9114523351](https://create.roblox.com/store/asset/9114523351) | Foot Stomp 2 | ProSoundEffects | 0.00 s, 0.30 s long | -30 dB |
+| foot | - | [9114523636](https://create.roblox.com/store/asset/9114523636) | Foot Stomp 5 | ProSoundEffects | 0.00 s, 0.30 s long | -23 dB |
+| plank | - | [9120910993](https://create.roblox.com/store/asset/9120910993) | Wood Impacts 1X2 Planks Hitting Floor 12 | ProSoundEffects | 0.00 s, 0.30 s long | -24 dB |
+| plank | - | [9120910010](https://create.roblox.com/store/asset/9120910010) | Wood Impacts 1X2 Planks Hitting Floor 3 | ProSoundEffects | 0.00 s, 0.30 s long | -23 dB |
+| plank | - | [9120910658](https://create.roblox.com/store/asset/9120910658) | Wood Impacts 1X2 Planks Hitting Floor 7 | ProSoundEffects | 0.00 s, 0.30 s long | -23 dB |
+| plank | - | [9120911163](https://create.roblox.com/store/asset/9120911163) | Wood Impacts 1X2 Planks Hitting Floor 15 | ProSoundEffects | 0.00 s, 0.30 s long | -22 dB |
+| puddle | - | [9117942768](https://create.roblox.com/store/asset/9117942768) | Puddle Impact Small Footsteps 1 | ProSoundEffects | 0.00 s, 0.22 s long | -33 dB |
+| puddle | - | [9117944976](https://create.roblox.com/store/asset/9117944976) | Puddle Splash 2 | ProSoundEffects | 0.00 s, 0.22 s long | -27 dB |
+| dirt | - | [9118687058](https://create.roblox.com/store/asset/9118687058) | Rocks Dirt Impacts In Ground 35 | ProSoundEffects | 0.00 s, 0.20 s long | -36 dB |
+| dirt | - | [9118688017](https://create.roblox.com/store/asset/9118688017) | Rocks Dirt Impacts In Ground 46 | ProSoundEffects | 0.00 s, 0.20 s long | -36 dB |
+| dirt | - | [9118686201](https://create.roblox.com/store/asset/9118686201) | Rocks Dirt Impacts In Ground 23 | ProSoundEffects | 0.02 s, 0.18 s long | -35 dB |
+| leaves | - | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 2.10 s, 0.30 s long | -31 dB |
+| leaves | - | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 5.10 s, 0.30 s long | -30 dB |
+| leaves | - | [9116258239](https://create.roblox.com/store/asset/9116258239) | Leaves Slide 1 | ProSoundEffects | 8.30 s, 0.30 s long | -22 dB |
+| whale | - | [9113907064](https://create.roblox.com/store/asset/9113907064) | Contrabass Clarinet Simulated Whale Sounds 3 | ProSoundEffects | 1.15 s, 5.40 s long | -16 dB |
+| growl | - | [9113907064](https://create.roblox.com/store/asset/9113907064) | Contrabass Clarinet Simulated Whale Sounds 3 | ProSoundEffects | 0.20 s, 0.95 s long | -22 dB |
+| rope | - | [9118722583](https://create.roblox.com/store/asset/9118722583) | Rope Zuzz Moving Through Pulley System 1 | ProSoundEffects | 3.38 s, 1.00 s long | -40 dB |
+| rope | - | [9118722583](https://create.roblox.com/store/asset/9118722583) | Rope Zuzz Moving Through Pulley System 1 | ProSoundEffects | 6.70 s, 1.00 s long | -43 dB |
+| giant | - | [9114080709](https://create.roblox.com/store/asset/9114080709) | Dinosaur Footsteps Boomy Thumps 16 | ProSoundEffects | 0.00 s, 1.60 s long | -29 dB |
+| motor | all the time, by itself | [9112919271](https://create.roblox.com/store/asset/9112919271) | 1934 Rolls- Royce 1 | ProSoundEffects | 2.00 to 44.00 s, again and again | -25 dB |
+| exhaust | all the time, by itself | [9112919458](https://create.roblox.com/store/asset/9112919458) | 1934 Rolls- Royce 1 | ProSoundEffects | 2.00 to 44.00 s, again and again | -29 dB |
+| wheels | all the time, by itself | [9112886486](https://create.roblox.com/store/asset/9112886486) | Tire Constant 2 | ProSoundEffects | 0.00 to 32.00 s, again and again | -16 dB |
+| rattle | all the time, by itself | [9112889536](https://create.roblox.com/store/asset/9112889536) | Truck Rattles 1 | ProSoundEffects | 0.00 to 41.00 s, again and again | -24 dB |
+| windows | all the time, by itself | [9120766393](https://create.roblox.com/store/asset/9120766393) | Window Rattle 23 | ProSoundEffects | 5.20 to 11.20 s, again and again | -43 dB |
+| rainroof | all the time, by itself | [9118033647](https://create.roblox.com/store/asset/9118033647) | Rain On Vehicle Roof Interior 1 | ProSoundEffects | 2.00 to 24.00 s, again and again | -35 dB |
+| rainground | all the time, by itself | [9112877184](https://create.roblox.com/store/asset/9112877184) | Splatty Rain 2 | ProSoundEffects | 0.00 to 48.00 s, again and again | -40 dB |
+| wind | all the time, by itself | [9113203785](https://create.roblox.com/store/asset/9113203785) | Attic Wind Whistley Cold Hollow 1 | ProSoundEffects | 3.00 to 92.00 s, again and again | -40 dB |
+| sea | all the time, by itself | [9120571364](https://create.roblox.com/store/asset/9120571364) | Water Lap Deep Glugs 2 | ProSoundEffects | 2.00 to 56.00 s, again and again | -35 dB |
+| fields | all the time, by itself | [9116258071](https://create.roblox.com/store/asset/9116258071) | Leaves Rustle Wind Blowing Through Trees 1 | ProSoundEffects | 0.50 to 74.00 s, again and again | -51 dB |
+| crickets | all the time, by itself | [9112764558](https://create.roblox.com/store/asset/9112764558) | Crickets Night 2 | ProSoundEffects | 0.00 to 36.00 s, again and again | -50 dB |
+| gusts | all the time, by itself | [9114057104](https://create.roblox.com/store/asset/9114057104) | Desert Wind Whistley Light Gusts 1 | ProSoundEffects | 1.00 to 36.00 s, again and again | -50 dB |
+| hall | all the time, by itself | [9125446543](https://create.roblox.com/store/asset/9125446543) | Command Room Tone Deep Air Conditioning Hum | ProSoundEffects | 1.00 to 17.00 s, again and again | -28 dB |
+| wipers | all the time, by itself | [9112906343](https://create.roblox.com/store/asset/9112906343) | Windshield Wipers 1 | ProSoundEffects | 0.00 to 27.00 s, again and again | -29 dB |
+| radio | all the time, by itself | [9042685268](https://create.roblox.com/store/asset/9042685268) | Old Johanna - Piano Only | APMOfficial | 0.00 to 129.00 s, again and again | -14 dB |
+| bed | all the time, by itself | [9039580127](https://create.roblox.com/store/asset/9039580127) | Isle of the Oaks (c) | APMOfficial | 0.00 to 231.00 s, again and again | -26 dB |

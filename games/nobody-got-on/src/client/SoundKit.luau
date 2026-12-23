@@ -1,79 +1,96 @@
 --!strict
---[[ Sfx: plays short cuts out of real recordings. It knows nothing about this game; Sound.luau holds the lists.
+--[[ SoundKit: plays short cuts out of real recordings, and long ones that loop. It knows nothing about this game: the lists are
+in Sounds/, the mixing desk (what muffles what) is Sounds/Desk.luau.
 
-A take is { asset, start, length, trim }: which file, which part of it, and the factor that makes all takes equally loud.
-A recipe is one thing you hear: one or more layers, each picking a random take of a group (never the same twice in a row).
-Every file keeps its own loaded Sound, so a hit starts at once. Files that did not load are skipped; if none of a group
-loaded, that layer is silent.
+A cut is { asset, start, length, level }: which file, which part of it, and the factor that makes all cuts equally loud.
+A recipe is one thing you hear: one or more layers, each picking a random cut of a group (never the same twice in a row).
+Every file keeps its own loaded player, so a hit starts at once. Files that did not load are skipped.
 
-  Sfx.setup(takes, recipes)
-  Sfx.play(name, { at: Vector3?, vol: number?, walls: number?, pitch: number? })
-  Sfx.stream(asset, group, trim) -> Stream { sound, eq, level(v, seconds), dull(low, mid, high), move(position, reach) }   loops
-  Sfx.preload(seconds?)       loads everything; returns when done or after the time (default 20 s)
-  Sfx.setLevel(group, level)  groups: step, world, big, ui, music, amb
-  Sfx.duck(amount, seconds)   music, amb and step step back (0 to 1), then return
-  Sfx.room(wet)               0 = outside, 1 = the wooden house
-  Sfx.pause(on)               freezes everything but ui
-  Sfx.report()                "name=times ..." of what was played, and what never was (lab/probe.luau reads this)
-]]
-local ContentProvider = game:GetService("ContentProvider")
-local RunService = game:GetService("RunService")
+  local Sfx = SoundKit.book("bus")      own names, so that two lists never mix. Folk has one, the bus has one
+  Sfx.setup(cuts, recipes)
+  Sfx.play(name, { at: Vector3?, vol: number?, pitch: number?, on: Channel? })
+  SoundKit.stream(loop, options) -> Stream { level(v, seconds), pitch(k), low(hz), move(position?, reach?), now() }
+  SoundKit.duck(amount, seconds)        beds and steps step back (0 to 1), then return
+  SoundKit.step(dt)                     once a frame
+  SoundKit.preload(seconds?)            returns when everything is there or after the time
+  Sfx.report()                          what was played how often, and what never was
+  SoundKit.watch = function(name, loud, channel)   for tests: every sound that starts ]]
 local SoundService = game:GetService("SoundService")
-local TweenService = game:GetService("TweenService")
+local Desk = require(script.Parent.Sounds.Desk)
 
-local Sfx = {}
+local SoundKit = {}
 
 export type Take = { number }
-export type Group = "step" | "world" | "big" | "ui" | "music" | "amb"
+export type Channel = Desk.Channel
+export type Group = "step" | "world" | "folk" | "sign" | "big" | "ui" | "music" | "amb"
 export type Layer = {
-	s: string, -- group of takes
+	s: string, -- group of cuts
 	vol: number?,
 	at: number?, -- seconds after the first layer
 	pitch: number?,
-	dull: number?, -- dB off the top
+	dull: number?, -- dB off the top (older lists)
+	low: number?, -- only what is below so many Hz
+	high: number?, -- only what is above so many Hz
 	chance: number?, -- 0 to 1
-	cut: number?, -- stop after this many seconds
+	cut: number?, -- stop after this many seconds of the recording
+	rise: number?, -- seconds to come in, for cuts from the middle of something
+	fall: number?, -- seconds to go out at the end (0.05)
 }
 export type Recipe = {
 	layers: { Layer },
 	group: Group?, -- default world
+	on: Channel?, -- where it is heard when it has no place in the world. Default flat
 	gap: number?, -- not again within this many seconds
+	once: string?, -- all recipes with the same word share the gap: two scripts may ask for the same thing
 	jitter: number?, -- random pitch, 0.05 = 5% up or down
 	reach: number?, -- studs until it is silent (default 60)
+	place: Vector3?, -- it always comes from here, whatever is asked
 	duck: number?,
 	duckFor: number?,
 }
-export type Options = { at: Vector3?, vol: number?, walls: number?, pitch: number? }
+export type Options = { at: Vector3?, vol: number?, pitch: number?, on: Channel?, walls: number? }
 type Voice = {
-	sound: Sound,
-	spot: Attachment,
-	eq: EqualizerSoundEffect?,
-	busy: number, -- number of the play it belongs to, 0 = free
-	loud: number,
+	player: AudioPlayer,
+	filter: AudioFilter?,
+	wire: Wire, -- the last one of the chain
+	spot: Attachment?,
+	emitter: AudioEmitter?,
+	target: Instance?,
+	reach: number,
+	busy: boolean,
+	loud: number, -- what it should be, before ducking
+	level: number,
 	group: Group,
+	born: number,
+	long: number,
+	rise: number,
+	fall: number,
+	set: number,
 }
 export type Stream = {
-	sound: Sound,
-	eq: EqualizerSoundEffect,
 	level: (number, number?) -> (),
-	dull: (number, number, number) -> (),
+	pitch: (number) -> (),
+	low: (number) -> (),
 	move: (Vector3?, number?) -> (),
+	to: (Channel) -> (),
+	now: () -> (number, number, boolean), -- level, seconds into the file, does it run
+	loops: () -> number, -- how often it has begun again
+}
+export type Loop = {
+	group: Group?,
+	on: Channel?,
+	high: number?,
+	low: number?,
+	from: number?, -- where it begins the first time; default: anywhere
 }
 
-local MOST = 26 -- voices at once
-local FAR = 4000 -- how loud a thing is, is worked out here; the engine only places it left and right
-local FADE = 0.05
+local MOST = 24 -- short sounds at once
+SoundKit.MOST = MOST
+SoundKit.watch = nil :: ((string, number, Channel) -> ())?
 
-local takes: { [string]: { Take } } = {}
-local recipes: { [string]: Recipe } = {}
-local voices: { [number]: { Voice } } = {}
+local ids: { [number]: { Voice } } = {}
 local live: { Voice } = {}
-local last: { [string]: number } = {}
-local lastPlay: { [string]: number } = {}
-local lastLoud: { [string]: number } = {}
-local played: { [string]: number } = {}
-local serial = 0
-local paused = false
+local top = 0 -- most voices ever at once
 
 local stage = Instance.new("Part")
 stage.Name = "SoundStage"
@@ -85,84 +102,80 @@ stage.Transparency = 1
 stage.Size = Vector3.one * 0.1
 stage.Parent = workspace
 
--- ---------------------------------------------------------------- groups, ducking, room
-local levels: { [Group]: number } = { step = 1, world = 1, big = 1, ui = 1, music = 1, amb = 1 }
-local yields: { [Group]: number } = { step = 0.6, world = 0, big = 0, ui = 0, music = 1, amb = 1 }
-local groups: { [Group]: SoundGroup } = {}
-local verbs: { ReverbSoundEffect } = {}
-for name in levels do
-	local g = Instance.new("SoundGroup")
-	g.Name = "Sfx_" .. name
-	g.Parent = SoundService
-	groups[name] = g
-	if name ~= "ui" and name ~= "music" then
-		local v = Instance.new("ReverbSoundEffect")
-		v.DecayTime = 1.1
-		v.Density = 0.9
-		v.Diffusion = 0.8
-		v.DryLevel = 0
-		v.WetLevel = -80
-		v.Enabled = false
-		v.Parent = g
-		table.insert(verbs, v)
-	end
-end
+local store = Instance.new("Folder")
+store.Name = "SoundVoices"
+store.Parent = SoundService
 
+-- ---------------------------------------------------------------- who steps back for whom
+local levels: { [Group]: number } = { step = 1, world = 1, folk = 1, sign = 1, big = 1, ui = 1, music = 1, amb = 1 }
+local yields: { [Group]: number } =
+	{ step = 0.6, world = 0.3, folk = 0.15, sign = 0, big = 0, ui = 0, music = 0.7, amb = 1 }
 local duckTo, duckTill, ducked = 0, 0, 0
-local function apply()
-	for name, g in groups do
-		g.Volume = levels[name] * (1 - ducked * yields[name])
-	end
-end
-apply()
 
-function Sfx.setLevel(group: Group, level: number)
+function SoundKit.setLevel(group: Group, level: number)
 	levels[group] = level
-	apply()
 end
-
-function Sfx.duck(amount: number, seconds: number)
+function SoundKit.duck(amount: number, seconds: number)
 	duckTo = math.max(if os.clock() < duckTill then duckTo else 0, amount)
 	duckTill = math.max(duckTill, os.clock() + seconds)
 end
-
-function Sfx.room(wet: number)
-	for _, v in verbs do
-		v.Enabled = wet > 0.01
-		v.WetLevel = if wet > 0.01 then -26 + 12 * wet else -80
-	end
+function SoundKit.ducked(): number
+	return ducked
+end
+local function gain(group: Group): number
+	return levels[group] * (1 - ducked * yields[group])
 end
 
-RunService.Heartbeat:Connect(function(dt)
-	local want = if os.clock() < duckTill then duckTo else 0
-	if math.abs(want - ducked) > 0.002 then
-		-- down at once, back slowly
-		ducked += (want - ducked) * math.min(1, dt * (if want > ducked then 22 else 1.6))
-		apply()
+-- ---------------------------------------------------------------- distance
+local curves: { [number]: { [number]: number } } = {}
+local function curve(reach: number): { [number]: number }
+	local c = curves[reach]
+	if not c then
+		c = { [0] = 1, [4] = 1 }
+		for i = 1, 8 do
+			c[4 + reach * i / 8] = (1 - i / 8) ^ 1.5
+		end
+		curves[reach] = c
 	end
-end)
+	return c
+end
+local function hearing(d: number, reach: number): number
+	return math.clamp(1 - math.max(d - 4, 0) / reach, 0, 1) ^ 1.5
+end
 
 -- ---------------------------------------------------------------- voices
 local function voice(asset: number): Voice
-	local spot = Instance.new("Attachment")
-	spot.Parent = stage
-	local s = Instance.new("Sound")
-	s.SoundId = "rbxassetid://" .. asset
-	s.RollOffMode = Enum.RollOffMode.Linear
-	s.RollOffMinDistance = FAR
-	s.RollOffMaxDistance = FAR * 2
-	s.PlaybackRegionsEnabled = true
-	s.Parent = spot
-	local v: Voice = { sound = s, spot = spot, busy = 0, loud = 0, group = "world" }
-	local list = voices[asset] or {}
+	local p = Instance.new("AudioPlayer")
+	p.Name = tostring(asset)
+	p.Asset = "rbxassetid://" .. asset
+	p.Volume = 0
+	p.Parent = store
+	local v: Voice = {
+		player = p,
+		wire = Desk.wire(p, Desk.input("flat")),
+		target = Desk.input("flat"),
+		reach = 0,
+		busy = false,
+		loud = 0,
+		level = 1,
+		group = "world",
+		born = 0,
+		long = 0,
+		rise = 0,
+		fall = 0,
+		set = 0,
+	}
+	local list = ids[asset] or {}
 	table.insert(list, v)
-	voices[asset] = list
+	ids[asset] = list
 	return v
 end
 
 local function free(v: Voice)
-	v.busy = 0
-	v.sound:Stop()
+	v.busy = false
+	v.player:Stop()
+	v.player.Volume = 0
+	v.set = 0
 	local i = table.find(live, v)
 	if i then
 		table.remove(live, i)
@@ -170,290 +183,501 @@ local function free(v: Voice)
 end
 
 local function idle(asset: number): Voice?
-	local list = voices[asset]
-	if not list or not list[1] or not list[1].sound.IsLoaded then
+	local list = ids[asset]
+	if not list or not list[1] or not list[1].player.IsReady then
 		return nil
 	end
 	for _, v in list do
-		if v.busy == 0 then
+		if not v.busy and v.player.IsReady then
 			return v
 		end
 	end
-	return if #list < 3 then voice(asset) else nil
+	if #list < 3 then
+		voice(asset) -- there next time
+	end
+	return nil
 end
 
--- a random take that is loaded and not the last one
-local function choose(group: string): (Take?, Voice?)
-	local list = takes[group]
-	if not list then
-		return nil, nil
-	end
-	local start = math.random(#list)
-	for step = 0, #list - 1 do
-		local i = (start + step - 1) % #list + 1
-		if i ~= last[group] or #list == 1 then
-			local v = idle(list[i][1])
-			if v then
-				last[group] = i
-				return list[i], v
-			end
+local function shape(v: Voice, low: number?, high: number?)
+	local f = v.filter
+	if not low and not high then
+		if f and not f.Bypass then
+			f.Bypass = true
 		end
+		return
 	end
-	return nil, nil
+	if not f then
+		local new = Instance.new("AudioFilter")
+		new.Q = 0.7
+		new.Parent = v.player
+		-- player -> filter -> where it went before
+		v.wire.SourceInstance = new
+		Desk.wire(v.player, new)
+		v.filter = new
+		f = new
+	end
+	local filter = f :: AudioFilter
+	filter.Bypass = false
+	if high then
+		-- both: a band around the middle
+		filter.FilterType = if low then Enum.AudioFilterType.Bandpass else Enum.AudioFilterType.Highpass12dB
+		filter.Frequency = if low then math.sqrt(low * high) else high
+		filter.Q = if low then math.clamp(math.sqrt(low * high) / math.max(low - high, 1), 0.3, 4) else 0.7
+	else
+		filter.FilterType = Enum.AudioFilterType.Lowpass12dB
+		filter.Frequency = low :: number
+		filter.Q = 0.7
+	end
 end
 
-local function shape(v: Voice, low: number, mid: number, high: number)
-	if low == 0 and mid == 0 and high == 0 and not v.eq then
-		return
-	end
-	local eq: EqualizerSoundEffect = v.eq or Instance.new("EqualizerSoundEffect")
-	if not v.eq then
-		eq.Parent = v.sound
-		v.eq = eq
-	end
-	eq.LowGain, eq.MidGain, eq.HighGain = low, mid, high
-	eq.Enabled = low ~= 0 or mid ~= 0 or high ~= 0
-end
-
-local function layer(l: Layer, group: Group, o: Options, loud: number, pitch: number)
-	if paused and group ~= "ui" then
-		return
-	end
-	local vol = loud * (l.vol or 1)
-	if vol < 0.01 then
-		return
-	end
-	if #live >= MOST then
-		-- the quietest gives way
-		local quiet = live[1]
-		for _, v in live do
-			if v.loud < quiet.loud then
-				quiet = v
-			end
-		end
-		if quiet.loud >= vol then
-			return
-		end
-		free(quiet)
-	end
-	local take, v = choose(l.s)
-	if not take or not v then
-		return
-	end
-	serial += 1
-	local mine = serial
-	v.busy, v.loud, v.group = mine, vol, group
-	table.insert(live, v)
-	local s = v.sound
-	local where = o.at
+local function send(v: Voice, where: Vector3?, channel: Channel, reach: number)
 	if where then
+		local e, spot = v.emitter, v.spot
+		if not e or not spot then
+			local a = Instance.new("Attachment")
+			a.Parent = stage
+			local new = Instance.new("AudioEmitter")
+			new.Parent = a
+			v.spot, v.emitter = a, new
+			e, spot = new, a
+		end
+		local emitter = e :: AudioEmitter
+		if v.reach ~= reach then
+			v.reach = reach
+			emitter:SetDistanceAttenuation(curve(reach))
+		end
+		local g = Desk.group(channel)
+		if emitter.AudioInteractionGroup ~= g then
+			emitter.AudioInteractionGroup = g
+		end
 		-- very close the direction flips about: keep it a few studs out
 		local ear = workspace.CurrentCamera.CFrame.Position
 		local d = where - ear
-		if d.Magnitude < 4 then
-			where = ear + (if d.Magnitude > 0.1 then d.Unit else Vector3.new(0, -1, 0)) * 4
+		local at = where
+		if d.Magnitude < 3 then
+			at = ear + (if d.Magnitude > 0.1 then d.Unit else Vector3.new(0, -1, 0)) * 3
 		end
-		s.Parent = v.spot
-		v.spot.WorldPosition = where :: Vector3
+		(spot :: Attachment).WorldPosition = at
+		if v.target ~= emitter then
+			v.target = emitter
+			v.wire.TargetInstance = emitter
+		end
 	else
-		s.Parent = SoundService
-	end
-	s.SoundGroup = groups[group]
-	local walls = math.min(o.walls or 0, 4)
-	shape(v, 0, -3.5 * walls, math.max(-(l.dull or 0) - 10 * walls, -60))
-	local speed = pitch * (l.pitch or 1)
-	local len = math.min(take[3], l.cut or math.huge)
-	s.PlaybackSpeed = speed
-	s.PlaybackRegion = NumberRange.new(take[2], take[2] + len + FADE)
-	s.TimePosition = take[2]
-	s.Volume = vol * take[4]
-	s:Play()
-	task.delay(math.max(len / speed - FADE, 0.02), function()
-		if v.busy == mine then
-			TweenService:Create(s, TweenInfo.new(FADE), { Volume = 0 }):Play()
-			task.wait(FADE + 0.02)
-			if v.busy == mine then
-				free(v)
-			end
-		end
-	end)
-end
-
-function Sfx.setup(allTakes: { [string]: { Take } }, allRecipes: { [string]: Recipe })
-	takes, recipes = allTakes, allRecipes
-	for _, list in takes do
-		for _, t in list do
-			if not voices[t[1]] then
-				voice(t[1])
-			end
+		local input = Desk.input(channel)
+		if v.target ~= input then
+			v.target = input
+			v.wire.TargetInstance = input
 		end
 	end
 end
 
-function Sfx.play(name: string, options: Options?)
-	local r = recipes[name]
-	if not r then
-		warn("[Sfx] no sound called " .. name)
-		return
+local FALL = 0.05
+
+function SoundKit.book(title: string): any
+	local Sfx = {}
+	local takes: { [string]: { Take } } = {}
+	local recipes: { [string]: Recipe } = {}
+	local last: { [string]: number } = {}
+	local lastPlay: { [string]: number } = {}
+	local lastLoud: { [string]: number } = {}
+	local played: { [string]: number } = {}
+
+	function Sfx.setup(allTakes: { [string]: { Take } }, allRecipes: { [string]: Recipe })
+		takes, recipes = allTakes, allRecipes
+		for _, list in takes do
+			for _, t in list do
+				if not ids[t[1]] then
+					voice(t[1])
+				end
+			end
+		end
 	end
-	local group: Group = r.group or "world"
-	if paused and group ~= "ui" then
-		return
+
+	-- a random cut that is loaded and not the last one
+	local function choose(group: string): (Take?, Voice?)
+		local list = takes[group]
+		if not list then
+			return nil, nil
+		end
+		local start = math.random(#list)
+		for step = 0, #list - 1 do
+			local i = (start + step - 1) % #list + 1
+			if i ~= last[group] or #list == 1 then
+				local v = idle(list[i][1])
+				if v then
+					last[group] = i
+					return list[i], v
+				end
+			end
+		end
+		return nil, nil
 	end
-	local o: Options = options or {}
-	local loud = o.vol or 1
-	if o.at then
-		local d = (o.at - workspace.CurrentCamera.CFrame.Position).Magnitude * (1 + 0.45 * (o.walls or 0))
-		loud *= math.clamp(1 - math.max(d - 3, 0) / (r.reach or 60), 0, 1) ^ 1.4
+
+	local function layer(l: Layer, r: Recipe, o: Options, channel: Channel, vol: number, heard: number, pitch: number)
+		local loud = vol * (l.vol or 1)
+		if loud * heard < 0.004 then
+			return
+		end
+		if #live >= MOST then
+			-- the quietest gives way
+			local quiet = live[1]
+			for _, v in live do
+				if v.loud < quiet.loud then
+					quiet = v
+				end
+			end
+			if quiet.loud >= loud * heard then
+				return
+			end
+			free(quiet)
+		end
+		local take, v = choose(l.s)
+		if not take or not v then
+			return
+		end
+		local p = v.player
+		local speed = math.clamp(pitch * (l.pitch or 1), 0.1, 8)
+		local len = math.min(take[3], l.cut or math.huge)
+		local walls = o.walls or 0
+		local low = l.low or (if l.dull then 20000 / 2 ^ (l.dull / 4) else nil)
+		if walls > 0 then
+			low = math.min(low or 20000, 9000 / (1 + walls * 2))
+		end
+		shape(v, low, l.high)
+		send(v, o.at, channel, r.reach or 60)
+		v.busy = true
+		v.loud, v.level = loud * heard, loud * take[4]
+		v.group = r.group or "world"
+		v.long = len / speed
+		v.rise, v.fall = l.rise or 0, l.fall or FALL
+		p.PlaybackSpeed = speed
+		p.PlaybackRegion = NumberRange.new(take[2], take[2] + len)
+		p.TimePosition = take[2]
+		v.set = if v.rise > 0 then 0 else math.min(v.level * gain(v.group), 10)
+		p.Volume = v.set
+		local at = l.at or 0
+		if at > 0 then
+			-- to the sample, whatever the frame rate
+			p:Play(SoundService:GetMixerTime() + at)
+		else
+			p:Play()
+		end
+		v.born = os.clock() + at
+		table.insert(live, v)
+		top = math.max(top, #live)
 	end
-	if loud < 0.02 then
-		return
+
+	function Sfx.play(name: string, options: Options?)
+		local r = recipes[name]
+		if not r then
+			warn("[SoundKit] no sound called " .. name .. " in " .. title)
+			return
+		end
+		local o: Options = if options then table.clone(options) else {}
+		o.at = r.place or o.at
+		local vol = o.vol or 1
+		local heard = 1
+		local channel: Channel = o.on or r.on or "flat"
+		if o.at then
+			channel = o.on or Desk.zone(o.at)
+			heard = hearing((o.at - workspace.CurrentCamera.CFrame.Position).Magnitude, r.reach or 60)
+		end
+		if vol * heard < 0.02 then
+			return
+		end
+		-- too soon after the same sound, unless this one is clearly closer (eight pairs of feet at once)
+		local t = os.clock()
+		local key = r.once or name
+		if t - (lastPlay[key] or -9) < (r.gap or 0.03) and (r.once or vol * heard < (lastLoud[key] or 0) * 1.25) then
+			return
+		end
+		lastPlay[key], lastLoud[key] = t, vol * heard
+		played[name] = (played[name] or 0) + 1
+		if r.duck then
+			SoundKit.duck(r.duck * math.min(vol * heard, 1), r.duckFor or 0.6)
+		end
+		local watch = SoundKit.watch
+		if watch then
+			watch(name, vol * heard, channel)
+		end
+		local j = r.jitter or 0
+		local pitch = (o.pitch or 1) * (1 + (math.random() * 2 - 1) * j)
+		for _, l in r.layers do
+			if not l.chance or math.random() < l.chance then
+				layer(l, r, o, channel, vol, heard, pitch)
+			end
+		end
 	end
-	-- too soon after the same sound, unless this one is clearly closer (eight dolls step at once)
-	local t = os.clock()
-	if t - (lastPlay[name] or -9) < (r.gap or 0.03) and loud < (lastLoud[name] or 0) * 1.25 then
-		return
+
+	function Sfx.has(name: string): boolean
+		return recipes[name] ~= nil
 	end
-	lastPlay[name], lastLoud[name] = t, loud
-	played[name] = (played[name] or 0) + 1
-	if r.duck then
-		Sfx.duck(r.duck * math.min(loud, 1), r.duckFor or 0.6)
-	end
-	local j = r.jitter or 0
-	local pitch = (o.pitch or 1) * (1 + (math.random() * 2 - 1) * j)
-	for _, l in r.layers do
-		if not l.chance or math.random() < l.chance then
-			if l.at and l.at > 0 then
-				task.delay(l.at, layer, l, group, o, loud, pitch)
+
+	function Sfx.report(): (string, string)
+		local a, b = {}, {}
+		for n in recipes do
+			if played[n] then
+				table.insert(a, n .. "=" .. played[n])
 			else
-				layer(l, group, o, loud, pitch)
+				table.insert(b, n)
 			end
 		end
+		table.sort(a)
+		table.sort(b)
+		return table.concat(a, " "), table.concat(b, " ")
 	end
+	Sfx.preload = SoundKit.preload
+	return Sfx
 end
 
 -- ---------------------------------------------------------------- long recordings that loop
-local streams: { Stream } = {}
-function Sfx.stream(asset: number, group: Group, trim: number): Stream
-	local spot = Instance.new("Attachment")
-	spot.Parent = stage
-	local s = Instance.new("Sound")
-	s.SoundId = "rbxassetid://" .. asset
-	s.Looped = true
-	s.Volume = 0
-	s.RollOffMode = Enum.RollOffMode.Linear
-	s.SoundGroup = groups[group]
-	s.Parent = SoundService
-	local eq = Instance.new("EqualizerSoundEffect")
-	eq.LowGain, eq.MidGain, eq.HighGain = 0, 0, 0
-	eq.Parent = s
-	local aim = 0
-	local running: Tween?
-	local stream: Stream = {
-		sound = s,
-		eq = eq,
-		level = function(v: number, seconds: number?)
-			local want = v * trim
-			if math.abs(want - aim) < 0.001 then
+local steps: { (number) -> () } = {}
+local players: { AudioPlayer } = {}
+
+-- loop = { asset, from, to, overlap, level }
+function SoundKit.stream(loop: Take, options: Loop?): Stream
+	local o: Loop = options or {}
+	local asset, from, to, over, trim = loop[1], loop[2], loop[3], loop[4], loop[5]
+	local group: Group = o.group or "amb"
+	local tone = Instance.new("AudioFilter")
+	tone.FilterType = Enum.AudioFilterType.Lowpass12dB
+	tone.Q = 0.7
+	tone.Frequency = o.low or 20000
+	tone.Parent = store
+	local last: Instance = tone
+	if o.high then
+		local h = Instance.new("AudioFilter")
+		h.FilterType = Enum.AudioFilterType.Highpass12dB
+		h.Q = 0.7
+		h.Frequency = o.high
+		h.Parent = store
+		Desk.wire(tone, h)
+		last = h
+	end
+	local channel: Channel = o.on or "cabin"
+	local out = Desk.wire(last, Desk.input(channel))
+	local both: { AudioPlayer } = {}
+	for i = 1, if over > 0 then 2 else 1 do
+		local p = Instance.new("AudioPlayer")
+		p.Name = "Loop" .. asset
+		p.Asset = "rbxassetid://" .. asset
+		p.Volume = 0
+		p.Looping = over == 0
+		p.Parent = store
+		Desk.wire(p, tone)
+		both[i] = p
+		table.insert(players, p)
+	end
+	local turn = 1
+	local mixing = 0 -- how far the end has gone over into the start again
+	local v, aim, rate, speed = 0, 0, 2, 1
+	local running, again = false, 0
+	local set = { -1, -1 }
+	local spot: Attachment? = nil
+	local emitter: AudioEmitter? = nil
+	local far = 0
+
+	local function volume(i: number, k: number)
+		local want = math.clamp(k * v * trim * gain(group), 0, 10)
+		if math.abs(want - set[i]) > 0.002 then
+			set[i] = want
+			both[i].Volume = want
+		end
+	end
+	table.insert(steps, function(dt: number)
+		if aim == 0 and v < 0.0015 then
+			if running then
+				running = false
+				v, mixing = 0, 0
+				for i, p in both do
+					p:Stop()
+					set[i] = -1
+				end
+			end
+			return
+		end
+		v += (aim - v) * math.min(1, dt * rate)
+		local p = both[turn]
+		if not running then
+			if not p.IsReady then
 				return
 			end
-			aim = want
-			if want > 0 and not s.IsPlaying and not paused then
-				s:Resume()
+			running = true
+			local long = math.min(to, p.TimeLength)
+			p.TimePosition = o.from or (from + math.random() * math.max(long - from - over - 4, 0))
+			p.PlaybackSpeed = speed
+			volume(turn, 1)
+			p:Play()
+			return
+		end
+		if over > 0 then
+			local other = 3 - turn
+			local long = math.min(to, p.TimeLength)
+			local rest = (long - p.TimePosition) / speed
+			if mixing == 0 and rest < over / speed then
+				local q = both[other]
+				q.TimePosition = from
+				q.PlaybackSpeed = speed
+				q:Play()
+				mixing = 0.0001
+				again += 1
 			end
-			if running then
-				running:Cancel()
-			end
-			local tw = TweenService:Create(
-				s,
-				TweenInfo.new(seconds or 1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
-				{ Volume = want }
-			)
-			running = tw
-			tw.Completed:Connect(function(state)
-				if state == Enum.PlaybackState.Completed and aim == 0 then
-					s:Pause()
+			if mixing > 0 then
+				mixing = math.min(1, mixing + dt * speed / over)
+				-- equal power, so that nothing dips in the middle
+				volume(turn, math.cos(mixing * math.pi / 2))
+				volume(other, math.sin(mixing * math.pi / 2))
+				if mixing >= 1 then
+					p:Stop()
+					set[turn] = -1
+					turn, mixing = other, 0
 				end
-			end)
-			tw:Play()
+				return
+			end
+		end
+		volume(turn, 1)
+	end)
+	if over == 0 then
+		both[1].Looped:Connect(function()
+			again += 1
+		end)
+	end
+	return {
+		level = function(want: number, seconds: number?)
+			aim = want
+			rate = 3 / math.max(seconds or 1.5, 0.05)
 		end,
-		dull = function(low: number, mid: number, high: number)
-			eq.LowGain, eq.MidGain, eq.HighGain = low, mid, high
+		pitch = function(k: number)
+			if math.abs(k - speed) > 0.002 then
+				speed = math.clamp(k, 0.1, 4)
+				for _, p in both do
+					p.PlaybackSpeed = speed
+				end
+			end
+		end,
+		low = function(hz: number)
+			local h = math.clamp(hz, 60, 20000)
+			if math.abs(tone.Frequency - h) > h * 0.02 then
+				tone.Frequency = h
+			end
+		end,
+		to = function(where: Channel)
+			if where ~= channel then
+				channel = where
+				if emitter then
+					emitter.AudioInteractionGroup = Desk.group(channel)
+				else
+					out.TargetInstance = Desk.input(channel)
+				end
+			end
 		end,
 		move = function(at: Vector3?, reach: number?)
-			if at then
-				spot.WorldPosition = at
-				s.RollOffMinDistance = 5
-				s.RollOffMaxDistance = reach or 60
-				if s.Parent ~= spot then
-					s.Parent = spot
-				end
-			elseif s.Parent ~= SoundService then
-				s.Parent = SoundService
+			if not at then
+				return
 			end
+			local s = spot
+			if not s then
+				local a = Instance.new("Attachment")
+				a.Parent = stage
+				local e = Instance.new("AudioEmitter")
+				e.AudioInteractionGroup = Desk.group(channel)
+				e.Parent = a
+				out.TargetInstance = e
+				spot, emitter, s = a, e, a
+			end
+			if reach and reach ~= far then
+				far = reach;
+				(emitter :: AudioEmitter):SetDistanceAttenuation(curve(reach))
+			end
+			(s :: Attachment).WorldPosition = at
+		end,
+		now = function()
+			return v, both[turn].TimePosition, running
+		end,
+		loops = function()
+			return again
 		end,
 	}
-	table.insert(streams, stream)
-	return stream
 end
 
-function Sfx.pause(on: boolean)
-	if on == paused then
-		return
-	end
-	paused = on
-	for _, v in table.clone(live) do
-		if v.group ~= "ui" then
-			free(v)
-		end
-	end
-	for _, st in streams do
-		if on then
-			st.sound:Pause()
-		elseif st.sound.Volume > 0.001 then
-			st.sound:Resume()
-		end
-	end
-end
-
-local ready = false
-function Sfx.preload(seconds: number?)
-	if ready then
-		return
-	end
-	ready = true
-	local list: { Instance } = {}
-	for _, vs in voices do
-		table.insert(list, vs[1].sound)
-	end
-	for _, st in streams do
-		table.insert(list, st.sound)
-	end
-	local done = false
-	task.spawn(function()
-		pcall(function()
-			ContentProvider:PreloadAsync(list)
-		end)
-		done = true
-	end)
+-- ---------------------------------------------------------------- once a frame
+function SoundKit.step(dt: number)
 	local t = os.clock()
-	while not done and os.clock() - t < (seconds or 20) do
-		task.wait(0.1)
+	local want = if t < duckTill then duckTo else 0
+	if math.abs(want - ducked) > 0.002 then
+		-- down at once, back slowly
+		ducked += (want - ducked) * math.min(1, dt * (if want > ducked then 22 else 1.8))
 	end
-end
-
-function Sfx.report(): (string, string)
-	local a, b = {}, {}
-	for n in recipes do
-		if played[n] then
-			table.insert(a, n .. "=" .. played[n])
-		else
-			table.insert(b, n)
+	for i = #live, 1, -1 do
+		local v = live[i]
+		local age = t - v.born
+		if age >= v.long then
+			free(v)
+		elseif age >= 0 then
+			local k = 1
+			if v.rise > 0 then
+				k = math.min(age / v.rise, 1)
+			end
+			if v.fall > 0 then
+				k = math.min(k, (v.long - age) / v.fall)
+			end
+			local now = math.clamp(v.level * gain(v.group) * k, 0, 10)
+			if math.abs(now - v.set) > 0.002 + v.set * 0.01 then
+				v.set = now
+				v.player.Volume = now
+			end
 		end
 	end
-	table.sort(a)
-	table.sort(b)
-	return table.concat(a, " "), table.concat(b, " ")
+	for _, f in steps do
+		f(dt)
+	end
 end
 
-return Sfx
+-- how many short sounds play now, and the most there ever were
+function SoundKit.count(): (number, number)
+	return #live, top
+end
+
+local loading = false
+function SoundKit.preload(seconds: number?)
+	if loading then
+		return
+	end
+	loading = true
+	local start = os.clock()
+	while os.clock() - start < (seconds or 20) do
+		local missing = 0
+		for _, list in ids do
+			if not list[1].player.IsReady then
+				missing += 1
+			end
+		end
+		for _, p in players do
+			if not p.IsReady then
+				missing += 1
+			end
+		end
+		if missing == 0 then
+			break
+		end
+		task.wait(0.2)
+	end
+end
+
+-- numbers of recordings that are not there
+function SoundKit.missing(): { number }
+	local out = {}
+	for id, list in ids do
+		if not list[1].player.IsReady then
+			table.insert(out, id)
+		end
+	end
+	for _, p in players do
+		if not p.IsReady then
+			table.insert(out, tonumber((string.gsub(p.Name, "%D", ""))) or 0)
+		end
+	end
+	return out
+end
+
+return SoundKit

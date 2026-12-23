@@ -171,7 +171,7 @@ def fetch(ids, most):
     subprocess.run([ROJO, "build", work, "-o", place], check=True, capture_output=True)
     drv = os.path.join(OUT, "driver.luau")
     open(drv, "w", encoding="utf8").write(CLIENT % (", ".join(ids), RATE, most))
-    secs = 90 + len(ids) * most / 6
+    secs = 200 + len(ids) * most / 6  # Studio alone can take two minutes when many work on this PC
     r = subprocess.run([sys.executable, os.path.join(HERE, "lab.py"), place, os.path.join(OUT, "run"), "--driver", drv,
                         "--seconds", str(int(secs)), "--shots", "1"], capture_output=True, text=True, encoding="utf8", errors="replace")
     if not end.is_set() or want:
