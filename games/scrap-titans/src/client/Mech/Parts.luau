@@ -5,6 +5,7 @@
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Shapes = require(script.Parent.Parent.Scene.Shapes)
 local CabParts = require(script.Parent.CabParts)
+local HullParts = require(script.Parent.HullParts)
 
 type B = Mesh.Builder
 local at = CFrame.new
@@ -693,6 +694,8 @@ local MIRROR = {
 	"booster",
 	"thruster",
 	"kidney",
+	"yoke",
+	"sideplate",
 }
 
 local Parts = {}
@@ -713,8 +716,10 @@ function Parts.build()
 		flip[n] = true
 	end
 	local jobs: { [string]: () -> MeshPart? } = {}
-	for name, draw in CabParts.Draw do
-		S[name] = draw
+	for _, more in { CabParts.Draw, HullParts } do
+		for name, draw in more do
+			S[name] = draw
+		end
 	end
 	for name, draw in S do
 		local glow = string.find(name, "glow") ~= nil or string.find(name, "eye") ~= nil or name == "reactor"

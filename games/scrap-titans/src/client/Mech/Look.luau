@@ -16,13 +16,18 @@ export type Block = {
 	big: number?, -- drawn this many times larger
 	seat: Vector3?, -- where it really sits, in cells
 }
+export type Pod = {
+	kind: string, -- open | chest | doors | cage
+	scale: number, -- the pilot, against the machine
+	seat: Vector3, -- hips, from the middle of the chest block
+}
 export type Scheme = {
 	main: Color3,
 	second: Color3,
 	gun: Color3,
 	eye: Color3,
 	head: string,
-	pod: { scale: number, sink: number }?, -- an open cockpit instead of a head, for machines with a pilot
+	pod: Pod?, -- the cabin, for machines with a pilot
 }
 export type Piece = {
 	key: number, -- index of the block in the list handed in
@@ -40,12 +45,23 @@ type Extra = { scale: number?, group: string?, tint: Color3?, glow: boolean?, sh
 
 local Look = {}
 Look.PodBack = 0.1 -- the pilot sits a little behind the middle of the chest
+Look.Kind = "chest" -- which cabin: open | chest | doors | cage
+Look.Doors = 0 -- 0 shut, 1 open
 Look.PodSink = 0.36 -- how deep the pilot's hips sit under the top of the chest, in pilot units
 
 -- Gives a machine an open cockpit where the others have a head. `k` is its size, 1 is a cell of 2 studs.
 function Look.crew(scheme: Scheme, k: number): Scheme
-	local person = Cab.pilot(k)
-	scheme.pod = { scale = person / k, sink = Look.PodSink * person / k }
+	local s = Cab.pilot(k) / k
+	if Look.Kind == "open" then
+		scheme.pod = { kind = "open", scale = s, seat = Vector3.new(0, 1 - Look.PodSink * s, Look.PodBack) }
+	else
+		s = math.min(s, 1.05)
+		scheme.pod = {
+			kind = Look.Kind,
+			scale = s,
+			seat = if Look.Kind == "cage" then Vector3.new(0, 1 - 0.45 * s, 0) else Vector3.new(0, 0.42 - 2.45 * s, 0),
+		}
+	end
 	return scheme
 end
 
@@ -249,12 +265,58 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			})
 		end
 		local BACK = CFrame.Angles(0, math.pi, 0)
-		if kind == "cockpit" then
+		local pod = scheme.pod
+		local hulled = pod ~= nil and (pod.kind == "chest" or pod.kind == "doors")
+		if hulled and ax <= 1 and (dy == 0 or dy == -1) and (dz == 0 or dz == -1) and kind ~= "cockpit" then
+			continue -- the hull is one piece
+		end
+		if kind == "cockpit" and hulled and pod then
+			local lift = CFrame.new(0, 3.0, 0)
+			put("hull", nil, { tint = tintOver or scheme.main })
+			put("hulltrim", nil, { tint = scheme.second })
+			-- plates in the colours of whoever they came from
+			local function coat(x: number, y: number, plain: Color3): Color3
+				local p = at[k3(b.x + x, b.y + y, b.z - 1)]
+				return if p and p.id == "plate" and p.paint then (Defs.look(p.id, nil, p.paint)) else plain
+			end
+			for _, s in { "", "L" } do
+				local x = if s == "" then 1 else -1
+				put("yoke" .. s, nil, { tint = coat(x, 0, scheme.main) })
+				put("sideplate" .. s, nil, { tint = coat(x, -1, scheme.second) })
+			end
+			put("keel", nil, { tint = coat(0, -1, scheme.second) })
+			put("hulldark", nil, { tint = Color3.new(1, 1, 1) })
+			put("hullglow", nil, { glow = true, tint = scheme.eye })
+			if pod.kind == "chest" then
+				put("hullglass", nil, { tint = rgb(190, 226, 235) })
+			else
+				local lean = CFrame.Angles(0.28, 0, 0)
+				local wide = Look.Doors
+				put(
+					"doorup",
+					CFrame.new(0, 1.55, -2.3) * lean * CFrame.Angles(wide * 1.75, 0, 0),
+					{ tint = scheme.main }
+				)
+				put(
+					"doorlow",
+					CFrame.new(0, -0.95, -2.95) * lean * CFrame.Angles(-wide * 1.9, 0, 0),
+					{ tint = scheme.main }
+				)
+			end
+			put("head" .. scheme.head, lift, { group = "head", tint = tintOver or scheme.main })
+			put("eye" .. scheme.head, lift, { group = "head", glow = true, tint = scheme.eye })
+		elseif kind == "cockpit" then
 			put("core")
 			put("reactor", nil, { glow = true, tint = scheme.eye })
-			local pod = scheme.pod
-			if pod and not has(b.x, b.y + 1, b.z) then
-				local sit = CFrame.new(0, 1 - pod.sink, Look.PodBack)
+			if pod and pod.kind == "cage" and not has(b.x, b.y + 1, b.z) then
+				local sit = CFrame.new(pod.seat)
+				put("cage", sit, { scale = pod.scale, tint = tintOver or scheme.main })
+				put("cagetrim", sit, { scale = pod.scale, tint = rgb(92, 98, 112) })
+				put("cagedark", sit, { scale = pod.scale, tint = Color3.new(1, 1, 1) })
+				put("cageglass", sit, { scale = pod.scale, tint = rgb(190, 226, 235) })
+				put("cageglow", sit, { scale = pod.scale, glow = true, tint = scheme.eye })
+			elseif pod and not has(b.x, b.y + 1, b.z) then
+				local sit = CFrame.new(pod.seat)
 				put("pod", sit, { scale = pod.scale, tint = tintOver or scheme.main })
 				put("podhoop", sit, { scale = pod.scale, tint = scheme.second })
 				put("podglass", sit, { scale = pod.scale, tint = Color3.new(1, 1, 1) })
@@ -413,7 +475,7 @@ function Look.statue(blocks: { any }, scheme: Scheme, pose: number?): Model
 	local base = CFrame.new(0, -floor, 0)
 	local pod = scheme.pod
 	if pod then
-		model:SetAttribute("Seat", base * CFrame.new(core + Vector3.new(0, 1 - pod.sink, Look.PodBack)))
+		model:SetAttribute("Seat", base * CFrame.new(core + pod.seat))
 	end
 	for _, p in Look.pieces(blocks, scheme) do
 		local t = Parts.get(p.name)
@@ -439,6 +501,8 @@ function Look.statue(blocks: { any }, scheme: Scheme, pose: number?): Model
 			part.Color = p.tint
 			if p.glow then
 				part.Material = Enum.Material.Neon
+			elseif string.sub(p.name, -5) == "glass" then
+				part.Transparency = 0.72
 			end
 			part.CFrame = cf * CFrame.new(((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * p.scale)
 			part.Anchored = true

@@ -365,6 +365,15 @@ function Pilot.seat(userId: number, folder: Instance): Seat
 			s.CanCollide, s.CanQuery, s.CanTouch = false, false, false
 			s.Parent = folder
 			sticks[i] = s
+			if i == 1 then
+				-- a cabin lamp, so that a face behind glass can be seen
+				local lamp = Instance.new("PointLight")
+				lamp.Color = Color3.fromRGB(255, 226, 186)
+				lamp.Range = 7
+				lamp.Brightness = 1.6
+				lamp.Shadows = false
+				lamp.Parent = s
+			end
 		end
 	end
 	return {

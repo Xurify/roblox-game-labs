@@ -11,7 +11,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Art = require(script.Parent.Parent.Art)
 local Graft = require(ReplicatedStorage.Shared.Sim.Graft)
 local Rules = require(ReplicatedStorage.Shared.Sim.Climb)
-local Cab = require(ReplicatedStorage.Shared.Sim.Cab)
 local Look = require(script.Parent.Look)
 local Parts = require(script.Parent.Parts)
 local Pilot = require(script.Parent.Pilot)
@@ -140,7 +139,7 @@ local function pieceMesh(piece: Look.Piece, parent: Instance): (MeshPart?, CFram
 	m.CanQuery = false
 	m.CanTouch = false
 	m.CastShadow = not piece.glow
-	if piece.name == "podglass" then
+	if string.sub(piece.name, -5) == "glass" then
 		m.Transparency = 0.72
 		m.CastShadow = false
 	end
@@ -293,7 +292,6 @@ local function dress(rig: Rig)
 	-- A player's machine has an open cockpit where the others have a head.
 	local owner = model:GetAttribute("Owner")
 	local crewed = type(owner) == "number" and owner ~= 0 and not rig.boss and not still
-	local person = Cab.pilot(k)
 	if crewed then
 		Look.crew(rig.scheme, k)
 	else
@@ -329,7 +327,7 @@ local function dress(rig: Rig)
 	end
 	local podded = false
 	for _, piece in Look.pieces(blocks, rig.scheme) do
-		podded = podded or piece.name == "pod"
+		podded = podded or piece.name == "pod" or piece.name == "hull" or piece.name == "cage"
 		local part = parts[piece.key]
 		local mesh, offset = pieceMesh(piece, folder)
 		if mesh then
@@ -382,8 +380,9 @@ local function dress(rig: Rig)
 	if podded and type(owner) == "number" then
 		local seat = rig.seat or Pilot.seat(owner, folder)
 		rig.seat = seat
-		rig.sit = CFrame.new(0, k - Look.PodSink * person, Look.PodBack * k)
-		Pilot.resize(seat, person)
+		local pod = rig.scheme.pod :: Look.Pod
+		rig.sit = CFrame.new(pod.seat * k)
+		Pilot.resize(seat, pod.scale * k)
 	elseif rig.seat then
 		Pilot.drop(rig.seat)
 		rig.seat = nil

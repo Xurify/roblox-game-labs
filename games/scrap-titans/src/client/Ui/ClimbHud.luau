@@ -54,7 +54,7 @@ local function build()
 	doll = Doll.live(me, {
 		pos = UDim2.fromOffset(-6, 4),
 		size = UDim2.fromOffset(262, 250),
-		yaw = 24,
+		yaw = 202, -- from the front: you, in your own machine
 		pitch = 10,
 		zoom = 1,
 		ambient = rgb(150, 156, 190),
