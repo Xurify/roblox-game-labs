@@ -392,6 +392,11 @@ function on.night(d)
 	setBus(d.bus)
 	if d.phase == "depot" then
 		local g = showDepot()
+		if phase ~= "depot" then
+			-- building it took so long that the bus is gone
+			g.model.Parent = nil
+			return
+		end
 		Depot.at(g, 0)
 		deps.road:arrive(StopKit.area("depot"))
 	elseif depot then

@@ -74,6 +74,12 @@ task.spawn(function()
 		end
 	end
 	load(road.load, road, { "SEA", "TOWN" })
+	if road.depot then
+		load(function()
+			-- it is built once, as long as it lies somewhere
+			road.depot().Parent = ReplicatedStorage
+		end)
+	end
 	seen = true
 	load(Folk.load)
 	StopKit.wait = false
