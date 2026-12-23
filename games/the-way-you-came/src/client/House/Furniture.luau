@@ -2,6 +2,7 @@
 -- Everything that stands in a room. Each piece is carved once (Carve) and then copied and painted in the floor's
 -- colours. A piece that is not carved yet is put in place later, so a floor never waits for it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Finds = require(Shared.Sim.Finds)
@@ -22,14 +23,22 @@ local ready: { [string]: Set } = {}
 local waiting: { [string]: { (Set) -> () } } = {}
 local MATS = { paint = Mat.Wood, wood = Mat.Wood, cloth = Mat.Plaster, plain = Mat.SmoothPlastic }
 
-local slice = os.clock()
+-- Many pieces are carved side by side, and together they get this many seconds of a frame.
+Furniture.slice = 0.012
+Furniture.longest = 0 -- the longest anybody held up a frame, for the tests
+local frame, used, slice = 0, -1, os.clock()
+RunService.Heartbeat:Connect(function()
+	frame += 1
+end)
 local function pace()
-	if os.clock() - slice > Furniture.slice then
+	while used == frame and os.clock() - slice > Furniture.slice do
+		Furniture.longest = math.max(Furniture.longest, os.clock() - slice)
 		task.wait()
-		slice = os.clock()
+	end
+	if used ~= frame then
+		used, slice = frame, os.clock()
 	end
 end
-Furniture.slice = 0.005 -- seconds of carving per frame
 
 local function carve(name: string)
 	local k: any = { paint = Mesh.new(), wood = Mesh.new(), cloth = Mesh.new(), plain = Mesh.new() }

@@ -286,7 +286,7 @@ one.Size = UDim2.new(0.8, 0, 0, 96)
 one.TextTransparency = 1
 local ink = Instance.new("UIStroke")
 ink.Color = Color3.fromRGB(6, 6, 12)
-ink.Thickness = 2
+ink.Thickness = 3
 ink.Transparency = 1
 ink.Parent = one
 local count = 0
@@ -297,7 +297,7 @@ function Hud.line(what: string, seconds: number, y: number?)
 	one.TextSize = if workspace.CurrentCamera.ViewportSize.Y < 520 then 22 else 30
 	one.Position = UDim2.fromScale(0.5, y or 0.79)
 	TweenService:Create(one, TweenInfo.new(0.6), { TextTransparency = 0 }):Play()
-	TweenService:Create(ink, TweenInfo.new(0.6), { Transparency = 0.35 }):Play()
+	TweenService:Create(ink, TweenInfo.new(0.6), { Transparency = 0.12 }):Play()
 	task.delay(seconds, function()
 		if count == me then
 			TweenService:Create(one, TweenInfo.new(0.9), { TextTransparency = 1 }):Play()

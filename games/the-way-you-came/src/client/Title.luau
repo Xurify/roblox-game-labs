@@ -316,6 +316,22 @@ local function build(climbed: number)
 	part(into, v3(0.12, 200, 0.12), AT * cf(62, tall * 0.5 + 159, 96), rgb(140, 154, 190), Mat.Fabric)
 end
 
+local function starts(i: InputObject): boolean
+	local k = i.KeyCode
+	if i.UserInputType == Enum.UserInputType.Keyboard then
+		return k ~= Enum.KeyCode.Escape and k ~= Enum.KeyCode.F2 and k ~= Enum.KeyCode.LeftAlt
+	end
+	return k == Enum.KeyCode.ButtonA or k == Enum.KeyCode.ButtonR2
+end
+
+-- somebody who presses while the very first title is still loading means it too
+local eager = false
+local early: RBXScriptConnection? = UserInputService.InputBegan:Connect(function(i, taken)
+	if not taken and (starts(i) or i.UserInputType == Enum.UserInputType.Touch) then
+		eager = true
+	end
+end)
+
 local function words(climbed: number, begin: () -> ())
 	local f = Instance.new("Frame")
 	f.Name = "Title"
@@ -356,7 +372,12 @@ local function words(climbed: number, begin: () -> ())
 	local started = false
 	local opened = os.clock()
 	local function start()
-		if started or os.clock() - opened < 0.6 then
+		if started then
+			return
+		end
+		local left = 0.6 - (os.clock() - opened)
+		if left > 0 then -- the press that left the house may not start the next one, but one on the way in counts
+			eager = eager or early ~= nil
 			return
 		end
 		started = true
@@ -384,16 +405,23 @@ local function words(climbed: number, begin: () -> ())
 			if taken or GuiService.MenuIsOpen then
 				return
 			end
-			if i.UserInputType == Enum.UserInputType.Keyboard then
-				local k = i.KeyCode
-				if k ~= Enum.KeyCode.Escape and k ~= Enum.KeyCode.F2 and k ~= Enum.KeyCode.LeftAlt then
-					start()
-				end
-			elseif i.KeyCode == Enum.KeyCode.ButtonA or i.KeyCode == Enum.KeyCode.ButtonR2 then
+			if starts(i) then
 				start()
 			end
 		end)
 	)
+	if early then
+		task.delay(1.4, function()
+			if early then
+				early:Disconnect()
+				early = nil
+			end
+			if eager and f.Parent then
+				start()
+			end
+			eager = false
+		end)
+	end
 end
 
 -- newest: a window has just been earned; it lights up while you look

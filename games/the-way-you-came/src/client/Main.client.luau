@@ -126,6 +126,7 @@ local function enter(b: Build.Built, floor: number)
 	built = b
 	Watch.built = b
 	Watch.floor = floor
+	Furniture.slice = 0.004 -- somebody is walking now
 	Watch.hasKey = false
 	Watch.began = 0
 	lastSign = now()
@@ -166,6 +167,7 @@ local function toTitle(climbed: number, lit: boolean?)
 	end
 	Watch.built, Watch.landing = nil, nil
 	Watch.state = "title"
+	Furniture.slice = 0.012
 	Night.title()
 	Title.open(climbed, begin, lit == true)
 	Hud.fade(0, 1.6)

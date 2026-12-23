@@ -179,14 +179,15 @@ local function develop(b: any, frame: any, old: number)
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 90
-	gui.LightInfluence = 0.8
+	gui.LightInfluence = 0.6
 	gui.Brightness = 1.1
+	gui.ResetOnSpawn = false
 	local view = Instance.new("ViewportFrame")
 	view.Size = UDim2.fromScale(1, 1)
 	view.BackgroundColor3 = Color3.fromRGB(20, 18, 22)
 	view.BorderSizePixel = 0
-	view.Ambient = Color3.fromRGB(120, 112, 104)
-	view.LightColor = Color3.fromRGB(196, 176, 150)
+	view.Ambient = Color3.fromRGB(176, 164, 150)
+	view.LightColor = Color3.fromRGB(250, 226, 192)
 	view.LightDirection = Vector3.new(-0.4, -1, 0.5)
 	view.ImageColor3 = Color3.fromRGB(236, 206, 164)
 	view.Parent = gui
@@ -236,7 +237,11 @@ local function develop(b: any, frame: any, old: number)
 		d:Destroy()
 	end
 	gui.Adornee = frame.part
-	gui.Parent = frame.part
+	-- a ViewportFrame on a wall is only drawn when it hangs under PlayerGui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui", 10)
+	frame.part.Destroying:Connect(function()
+		gui:Destroy()
+	end)
 end
 
 -- at: where you are in the house, five times a second
