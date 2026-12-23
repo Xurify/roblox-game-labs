@@ -16,7 +16,6 @@ Nobody has listened to these yet. They were picked by name and by measuring the 
 | the dry cough, pitched up for small creatures | `cough` | [9113948283](https://create.roblox.com/store/asset/9113948283) | Cough Dry 1 | 0.11 + 0.40 s |
 | the dry cough, pitched up for small creatures | `cough` | [9113948417](https://create.roblox.com/store/asset/9113948417) | Cough Human Male Reflex 1 | 0.00 + 0.30 s |
 | the dry cough, pitched up for small creatures | `cough` | [9116449574](https://create.roblox.com/store/asset/9116449574) | Male Coughing Light Intermittent 9 | 0.00 + 0.30 s |
-| spare: a small flame (not used yet) | `flame` | [9114462806](https://create.roblox.com/store/asset/9114462806) | Flame Flutter 2 | 2.40 + 0.90 s |
 | the lantern itself: metal | `squeak` | [9116208296](https://create.roblox.com/store/asset/9116208296) | Lamp Squeak Metal Movement Constant 2 | 5.08 + 0.20 s, 1.02 + 0.40 s |
 | the paper lady itself | `paper` | [9126143514](https://create.roblox.com/store/asset/9126143514) | Typing Paper Flutter Single Sheet Passing By | 0.52 + 0.18 s |
 | the paper lady itself | `paper` | [9126143266](https://create.roblox.com/store/asset/9126143266) | Typing Paper Flutter Single Sheet Passing By | 0.24 + 0.38 s |

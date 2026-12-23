@@ -370,7 +370,7 @@ end
 -- ---------------------------------------------------------------- what it is told
 function Folk.place(self: any, floor: CFrame)
 	self.root, self.seat, self.s, self.todo = floor, nil, 0, {}
-	self.at, self.index = 0, 1
+	self.at, self.index, self.case = 0, 1, nil
 end
 
 function Folk.queue(self: any, step: Step)
@@ -397,7 +397,7 @@ function Folk.sit(self: any, seat: CFrame, now: boolean?)
 	if now or (self.root.Position - front).Magnitude > 9 then
 		self.seat, self.s, self.todo = seat, 1, {}
 		self.root = floorOf(seat)
-		self.at, self.index = 0, 1
+		self.at, self.index, self.case = 0, 1, nil
 		return
 	end
 	self:queue({ kind = "walk", points = { front } })
@@ -472,7 +472,8 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 	if self.asks == WISH[item] then
 		self:want(nil)
 	end
-	self.item, self.honest, self.since = item, honest, 0
+	self:unmist()
+	self.item, self.honest, self.since, self.died = item, honest, 0, false
 	self.asleep, self.calm, self.level = false, 0, 1
 	self.rise.v += 2.2
 	sound(self, "thanks")
@@ -634,6 +635,7 @@ function Folk.haunt(self: any, floor: CFrame)
 	self.root, self.seat, self.s = floor, nil, 0
 	self.true_.feet = {}
 	self.todo = {}
+	self:show("bag", false)
 end
 
 function Folk.take(self: any, driver: CFrame)
@@ -769,6 +771,7 @@ function Folk.step(self: any, dt: number)
 	self.debt = 0
 	self.t += dt
 	self:act(dt)
+	self:haze(dt)
 	if self.true_ then
 		self:unfold(dt, eye)
 	else
@@ -1423,22 +1426,32 @@ function Folk.drink(self: any, since: number, honest: boolean, side: number)
 				p.CFrame = self:pane(side) * cf(0, 0, if p == drawn then 0.02 else 0)
 				p.Parent = self.model
 			end
-			self.mist = { plain, drawn }
+			self.mist, self.mistAge = { plain, drawn }, 0
 		end
 	end
 	if self.mist then
-		local fog = ease((since - 1.8) / 4)
-		local draw = ease((since - 7.4) / 1.8)
-		local fade = ease((since - 40) / 10)
-		for i, p in self.mist do
-			local a = if i == 1 then fog * (1 - draw) else draw
-			for _, d in p:GetChildren() do
-				d.Transparency = 1 - a * (1 - fade)
-			end
+		self.mistFog, self.mistDrawn = ease((since - 1.8) / 4), ease((since - 7.4) / 1.8)
+	end
+end
+
+-- the fog outlives the tea: it stays on the glass for a while and then dries, whoever sits there
+function Folk.haze(self: any, dt: number)
+	if not self.mist then
+		return
+	end
+	if not self.seat then
+		self.mistAge = max(self.mistAge, 40)
+	end
+	self.mistAge += dt
+	local left = 1 - ease((self.mistAge - 40) / 10)
+	for i, p in self.mist do
+		local a = if i == 1 then self.mistFog * (1 - self.mistDrawn) else self.mistDrawn
+		for _, d in p:GetChildren() do
+			d.Transparency = 1 - a * left
 		end
-		if fade >= 1 then
-			self:unmist()
-		end
+	end
+	if left <= 0 then
+		self:unmist()
 	end
 end
 
@@ -1660,7 +1673,10 @@ function Folk.unfold(self: any, dt: number, eye: CFrame)
 	local z = if rig.flame then -0.1 else -0.24
 	J.paleL, J.paleR = e * cf(-rig.eyeX, 0, z), e * cf(rig.eyeX, 0, z)
 	-- the bag stays on the seat
-	J.bag = J.bag or hips
+	if self.seat and not self.case then
+		self.case = self.seat * cf(0, 0.1, -0.5)
+	end
+	J.bag = self.case or hips
 end
 
 function Folk.destroy(self: any)

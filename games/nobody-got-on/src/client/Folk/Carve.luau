@@ -203,7 +203,9 @@ Carve.SHUT = math.rad(-134)
 function Carve.lids(x: number, size: Vector3, c: Color3, lash: Color3?): MeshPart?
 	local b = Mesh.new()
 	for s = -1, 1, 2 do
-		local r = size * 0.55
+		-- round around the hinge, so that it never cuts into the taller eye while it turns
+		local m = math.max(size.Y, size.Z) * 0.54
+		local r = v3(size.X * 0.55, m, m)
 		local rows, n = {}, 6
 		for k = 0, n do -- from the pole at the back over to the rim
 			local a = k / n * pi / 2
@@ -236,6 +238,15 @@ function Carve.lids(x: number, size: Vector3, c: Color3, lash: Color3?): MeshPar
 			end
 			b:tube(rim, 0.018, 4, lash)
 		end
+		-- the drawn line of a closed eye; open lids carry it to the back, inside the head
+		local line, turn = {}, CFrame.Angles(-Carve.SHUT, 0, 0)
+		for k = -5, 5 do
+			local u = k / 5
+			local d = v3(u * 0.8, -0.02 + 0.32 * u * u, 0)
+			d = v3(d.X, d.Y, -math.sqrt(math.max(0, 1 - d.X * d.X - d.Y * d.Y)))
+			line[k + 6] = v3(s * x, 0, 0) + turn * v3(d.X * r.X, d.Y * r.Y, d.Z * r.Z)
+		end
+		b:tube(line, math.max(0.018, size.Y * 0.055), 5, c:Lerp(BLACK, 0.78))
 	end
 	return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Lids", uv = 1.5 })
 end

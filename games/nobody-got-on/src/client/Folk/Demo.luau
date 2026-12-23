@@ -41,7 +41,7 @@ function Demo.night()
 	b.Intensity, b.Size, b.Threshold = 0.5, 28, 1.25
 	b.Parent = Lighting
 	local c = Instance.new("ColorCorrectionEffect")
-	c.Saturation, c.Contrast = 0.12, 0.08
+	c.Saturation, c.Contrast = 0.02, 0.08
 	c.Parent = Lighting
 end
 
@@ -64,8 +64,8 @@ function Demo.bus(parent: Instance): Folder
 		end
 		for row = 1, BusPlan.ROWS do
 			local s = BusPlan.seat(row, if x < 0 then "L" else "R")
-			part(f, v3(3.4, 0.7, 2.9), s * cf(0, -0.35, -0.05), "C8573F")
-			part(f, v3(3.4, 2.5, 0.5), s * cf(0, 0.95, 1.5), "C8573F")
+			part(f, v3(3.4, 0.7, 2.9), s * cf(0, -0.35, -0.05), "F0977A", Enum.Material.Fabric)
+			part(f, v3(3.4, 2.5, 0.5), s * cf(0, 0.95, 1.5), "F0977A", Enum.Material.Fabric)
 			part(f, v3(0.4, 1.5, 2.2), s * cf(-1.2, -1.4, 0), "3B3340")
 			part(f, v3(0.4, 1.5, 2.2), s * cf(1.2, -1.4, 0), "3B3340")
 		end
@@ -77,7 +77,7 @@ function Demo.bus(parent: Instance): Folder
 	for i = -1, 2 do
 		local lamp = part(f, v3(1.2, 0.25, 1.2), cf(0, BusPlan.HEIGHT - 0.3, -4 + i * 9), "FFE0A0", Enum.Material.Neon)
 		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness = Color3.fromHex("FFCE8C"), 19, 1.35
+		l.Color, l.Range, l.Brightness = Color3.fromHex("FFDCAE"), 19, 1.05
 		l.Shadows = i % 2 == 0
 		l.Parent = lamp
 	end
@@ -85,12 +85,11 @@ function Demo.bus(parent: Instance): Folder
 	-- a painted night close by: deep blue card, round hills, a moon
 	local rng = Random.new(4)
 	for x = -1, 1, 2 do
-		part(f, v3(0.5, 60, 150), cf(x * 44, 26, 40), "16247A").Material = Enum.Material.Neon
+		part(f, v3(0.5, 60, 150), cf(x * 44, 26, 40), "4E63A8")
 		for i = 0, 6 do
 			local r = rng:NextNumber(18, 34)
-			local hill = part(f, Vector3.one * r, cf(x * 42, rng:NextNumber(-8, -2), -24 + i * 20), "0D1748")
+			local hill = part(f, Vector3.one * r, cf(x * 42, rng:NextNumber(-8, -2), -24 + i * 20), "28366E")
 			hill.Shape = Enum.PartType.Ball
-			hill.Material = Enum.Material.Neon
 		end
 		for _ = 1, 34 do
 			part(
@@ -102,7 +101,7 @@ function Demo.bus(parent: Instance): Folder
 			)
 		end
 	end
-	part(f, v3(90, 60, 0.5), cf(0, 26, 114), "16247A", Enum.Material.Neon)
+	part(f, v3(90, 60, 0.5), cf(0, 26, 114), "4E63A8")
 	local moon = part(f, Vector3.one * 7, cf(40, 24, 22), "D8CFA4", Enum.Material.Neon)
 	moon.Shape = Enum.PartType.Ball
 	for _, p in f:GetChildren() do
