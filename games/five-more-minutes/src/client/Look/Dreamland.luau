@@ -106,26 +106,43 @@ local function templates()
 	end)
 	b:shade({ low = 0.75, high = 1.05, grain = 0.03, tint = Color3.fromRGB(120, 140, 200) })
 	local pillow = b:build({ smooth = 80, material = Enum.Material.SmoothPlastic })
-	-- a fold: half a tunnel of blanket, open to the front
+	-- a fold: half a tunnel of blanket, open to the front; warm inside, so that you see where to creep in
 	local f = Mesh.new()
-	local rings: { { Vector3 } } = {}
-	local out, inn = 5.4, 4.7
-	for k = 0, 8 do
-		local z = -4.6 + k * 1.15
-		local high = 1 - (k / 8) ^ 3 * 0.75
-		local points: { Vector3 } = {}
-		for i = 0, 12 do
-			local a = math.pi * i / 12
-			local ruffle = 1 + 0.05 * math.sin(i * 2.4 + k)
-			table.insert(points, Vector3.new(math.cos(a) * out * ruffle, math.sin(a) * out * 0.95 * high, z))
+	local function sheet(out: number, inn: number, colour: Color3)
+		local rings: { { Vector3 } } = {}
+		for k = 0, 8 do
+			local z = -4.6 + k * 1.15
+			local high = 1 - (k / 8) ^ 3 * 0.75
+			local points: { Vector3 } = {}
+			for i = 0, 12 do
+				local a = math.pi * i / 12
+				local r = out * (1 + 0.05 * math.sin(i * 2.4 + k))
+				table.insert(points, Vector3.new(math.cos(a) * r, math.sin(a) * r * 0.95 * high, z))
+			end
+			for i = 12, 0, -1 do
+				local a = math.pi * i / 12
+				local r = inn * (1 + 0.05 * math.sin(i * 2.4 + k))
+				table.insert(points, Vector3.new(math.cos(a) * r, math.sin(a) * r * 0.93 * high, z))
+			end
+			table.insert(rings, 1, points)
 		end
-		for i = 12, 0, -1 do
-			local a = math.pi * i / 12
-			table.insert(points, Vector3.new(math.cos(a) * inn, math.sin(a) * inn * 0.93 * high, z))
-		end
-		table.insert(rings, 1, points)
+		f:loft(rings, colour, false, false) -- a lid here would shut the way in
 	end
-	f:loft(rings, Color3.fromRGB(150, 160, 214))
+	sheet(5.4, 5, Color3.fromRGB(150, 160, 214))
+	sheet(5, 4.6, Color3.fromRGB(255, 196, 150))
+	local hem: { { Vector3 } } = {}
+	for i = 0, 12 do
+		local a = math.pi * i / 12
+		local r = 5 * (1 + 0.05 * math.sin(i * 2.4))
+		local points: { Vector3 } = {}
+		for j = 0, 6 do
+			local e = 2 * math.pi * j / 7
+			local w = r + math.cos(e) * 0.55
+			table.insert(points, Vector3.new(math.cos(a) * w, math.sin(a) * w * 0.95, -4.6 + math.sin(e) * 0.5))
+		end
+		table.insert(hem, points)
+	end
+	f:loft(hem, Color3.fromRGB(255, 240, 214))
 	f:shade({ low = 0.6, high = 1.1, grain = 0.03 })
 	local fold = f:build({ smooth = 70, material = Enum.Material.SmoothPlastic })
 	if pillow then
