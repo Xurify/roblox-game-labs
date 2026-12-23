@@ -31,9 +31,9 @@ First version, one house, one round of 4:30, one to four players. Rules finished
 | Wanted | Found |
 |---|---|
 | Equal families win 45 to 55 % | 217 : 233 in 450 simulated rounds (48 %) |
-| Waiting beats rattling in at least 75 % | 200 of 200 |
-| A strong fright on either side at least every 45 s | in 9 of 10 rounds at most 38 to 43 s, half of them at most 28 s, worst 86 s |
-| Never more than 30 s without a sign of the others, for a real player | median 12 s, 9 of 10 rounds at most 18 s, worst 35 s (120 rounds at two levels, and 120 more at level 1) |
+| Waiting beats rattling in at least 75 % | 100 of 100 |
+| A strong fright on either side at least every 45 s | in 9 of 10 rounds at most 41 s, half of them at most 28 s, worst 86 s |
+| Never more than 30 s without a sign of the others, for a real player | median 12 s, 9 of 10 rounds at most 19 s, worst 35 s (300 rounds) |
 | First sign within 10 s | at most 1 s in the same rounds |
 | A replay after every round | 60 of 60 at the end, before this repair 48 of 60 |
 | A real player at level 1 (a middling bot in the seat) | wins about two rounds in three, gives 5 to 6 strong frights, takes 3 to 4 |
