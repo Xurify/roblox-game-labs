@@ -1,7 +1,6 @@
 --!strict
 -- The lodge: walk the camera to a wall of the hall and hang the page there. One place for everything
 -- that is not hunting.
-local StarterGui = game:GetService("StarterGui")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 
@@ -162,11 +161,7 @@ local function look()
 end
 
 -- Roblox's closed chat window still swallows clicks in the top left, right where our tabs hang.
-local function chat(on: boolean)
-	pcall(function()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, on)
-	end)
-end
+local chat = Screen.chat
 
 function Menu.open(name: string?)
 	if not built then
