@@ -248,7 +248,7 @@ function Play.create(cb: Callbacks): any
 
 	----------------------------------------------------------------- the orders
 	local top = Screen.topbar()
-	local orders, restOrders = corner(Vector2.new(0, 0), 16, top.h + 6, 400, 200, 0.66, 1.15)
+	local orders, restOrders = corner(Vector2.new(0, 0), 16, top.h + 6, 400, 200, 0.66, 1.08)
 	local folderHold = Cut.box(orders, 400, 200)
 	folderHold.Rotation = -1.6
 	local folder = Cut.picture(folderHold, "folder", 400, 200, {
@@ -516,6 +516,7 @@ function Play.create(cb: Callbacks): any
 	local noteHint = Cut.typed(strip, "", 19, P.ochre, { x = 75, y = 40, w = 240, h = 26 })
 	noteHint.ZIndex = 3
 	local noteShown = false
+	local noteSoft = false
 	local tail = Cut.picture(noteCard, "noteTail", 36, 30, {
 		{ poly = { 3, 0, 31, 0, 14, 26 }, color = P.ink, shadow = 2 },
 	})
@@ -686,7 +687,7 @@ function Play.create(cb: Callbacks): any
 		-- where you and the next job are.
 		local phone = Screen.compact()
 		local k = Screen.scale() * (if phone then 0.46 else 1)
-		local lane = 120 * k
+		local lane = 112 * k
 		f.AnchorPoint = Vector2.new(1, 0.5)
 		f.Position = UDim2.new(1.03, 0, 0, lane)
 		f.Rotation = -1.6
@@ -705,15 +706,15 @@ function Play.create(cb: Callbacks): any
 			return i
 		end
 		local poster = back == P.ochre -- these letters stand on the world itself
-		local under = sheet("bandB", if back == P.ink then P.burgundy else P.ink, 14, 190, 18)
-		local over = sheet("bandA", back, 15, 160, 34)
-		Motion.spring(over, { Position = UDim2.fromOffset(0, 34) }, 3.6, 0.85)
-		Motion.spring(under, { Position = UDim2.fromOffset(0, 18) }, 2.8, 0.85)
+		local under = sheet("bandB", if back == P.ink then P.burgundy else P.ink, 14, 172, 16)
+		local over = sheet("bandA", back, 15, 144, 30)
+		Motion.spring(over, { Position = UDim2.fromOffset(0, 30) }, 3.6, 0.85)
+		Motion.spring(under, { Position = UDim2.fromOffset(0, 16) }, 2.8, 0.85)
 		over.Visible = not poster
 		under.Visible = not poster
-		local word = Cut.words(f, big, if poster then 176 else 118, inkColors, #big + 3, 1.6)
+		local word = Cut.words(f, big, if poster then 156 else 108, inkColors, #big + 3, 1.6)
 		word.AnchorPoint = Vector2.new(0.5, 0.5)
-		word.Position = UDim2.new(0.5, 0, 0, 102)
+		word.Position = UDim2.new(0.5, 0, 0, if poster then 100 else 94)
 		word.ZIndex = 3
 		local n = 0
 		for _, c in word:GetChildren() do
@@ -739,7 +740,7 @@ function Play.create(cb: Callbacks): any
 				cuts = 2,
 			})
 			sub.AnchorPoint = Vector2.new(0.5, 0)
-			sub.Position = UDim2.new(0.5, 0, 0, if poster then 178 else 162)
+			sub.Position = UDim2.new(0.5, 0, 0, if poster then 166 else 148)
 			sub.ZIndex = 4
 			sub.Rotation = 1.4
 			local line = Cut.typed(
@@ -761,8 +762,8 @@ function Play.create(cb: Callbacks): any
 				return
 			end
 			Motion.tween(menuTab, 0.3, { Position = UDim2.new(1, 10, 0, 18) })
-			Motion.tween(over, 0.22, { Position = UDim2.new(1.1, 0, 0, 34) })
-			Motion.tween(under, 0.28, { Position = UDim2.new(1.1, 0, 0, 18) })
+			Motion.tween(over, 0.22, { Position = UDim2.new(1.1, 0, 0, 30) })
+			Motion.tween(under, 0.28, { Position = UDim2.new(1.1, 0, 0, 16) })
 			Motion.tween(f, 0.24, { Position = UDim2.new(1.9, 0, 0, lane) })
 			task.wait(0.32)
 			f:Destroy()
@@ -1229,6 +1230,10 @@ function Play.create(cb: Callbacks): any
 			end
 			noteHint.Text = hint
 			noteKey.Visible = label ~= ""
+			-- Any guest will do for a new look. While that is not the job, the note keeps to one short line.
+			noteSoft = label == "STEAL THIS LOOK" and goal.kind ~= "copy" and goal.kind ~= "hide"
+			noteHint.Visible = not noteSoft
+			noteTitle.Position = UDim2.fromOffset(74, if noteSoft then 18 else 5)
 			if not noteShown then
 				noteCard.Rotation = -7
 				Motion.spring(noteCard, { Rotation = -1.2 }, 5, 0.5)
@@ -1240,7 +1245,7 @@ function Play.create(cb: Callbacks): any
 		end
 		noteShown = show
 		note.Enabled = visible and show and not posing
-		noteScale.Scale = Screen.scale() * (if Screen.compact() then 0.72 else 1)
+		noteScale.Scale = Screen.scale() * (if Screen.compact() then 0.72 else 1) * (if noteSoft then 0.72 else 1)
 		if actButton then
 			actButton.Visible = show and label ~= ""
 			if actWord then
@@ -1298,6 +1303,12 @@ function Play.create(cb: Callbacks): any
 						{ poly = burst(48, 48, 32, 46, 11, 6), color = spec[2], shadow = 4 },
 					})
 					i.Size = UDim2.fromScale(1, 1)
+					i.AnchorPoint = Vector2.new(0.5, 0.5)
+					i.Position = UDim2.fromScale(0.5, 0.5)
+					-- It stops growing when he stands right beside the lens.
+					local most = Instance.new("UISizeConstraint")
+					most.MaxSize = Vector2.new(150, 150)
+					most.Parent = i
 					local l = Cut.head(i, spec[1], 60, spec[3], { align = CENTER })
 					l.Size = UDim2.fromScale(0.96, 0.92)
 					l.TextScaled = true
