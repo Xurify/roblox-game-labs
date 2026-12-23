@@ -147,14 +147,6 @@ function Paints.inside(): Content?
 			elseif y < 9.0 then
 				r, g, b = 0.90, 0.80, 0.60
 				k += fbm(x * 0.5, y * 0.5, 9, 3) * 0.1 + noise(x * 0.5, y * 9, 3) * 0.03
-				-- a painted leaf border over the windows
-				local t = y - 8.72
-				if abs(t) < 0.2 then
-					local leaf = abs(t - sin(x * 3.4) * 0.09)
-					if leaf < 0.035 or abs(abs((x * 1.08) % 1 - 0.5) - 0.2) + abs(t) * 2.4 < 0.2 then
-						r, g, b = mix(r, g, b, C.teal, 0.8)
-					end
-				end
 			else
 				local row = floor((y - 9.0) / 0.86)
 				local f = (y - 9.0) - row * 0.86
@@ -376,6 +368,32 @@ function Paints.spots(w: number, h: number): { Vector2 }
 end
 
 -- Soft round glow, white with alpha: light cones, halos, mist.
+-- what the mirror shows behind the windows: a dark blue night with stars and far hills
+function Paints.night(): Content?
+	return once("night", function()
+		return Paint.image(320, 128, function(px: number, py: number)
+			local t = py / 128
+			local r, g, b = 0.05 + t * 0.2, 0.08 + t * 0.17, 0.24 + t * 0.26
+			local cx, cy = px // 11, py // 11
+			local h = sin(cx * 91.7 + cy * 47.3) * 9173.1
+			h -= floor(h)
+			local d = sqrt((px % 11 - 2 - h * 7) ^ 2 + (py % 11 - 2 - (h * 13 % 1) * 7) ^ 2)
+			local s = if h > 0.45 then clamp((0.6 + h * 0.9 - d) * 1.4, 0, 1) * (1 - t) else 0
+			r, g, b = r + s * 0.8, g + s * 0.8, b + s * 0.7
+			for i = 0, 1 do
+				local hill = 82 + i * 20 + fbm(px * 0.013, i * 3.1, 5, 3) * 30
+				if py > hill then
+					r, g, b = 0.09 - i * 0.04, 0.12 - i * 0.05, 0.28 - i * 0.11
+				end
+			end
+			-- somebody still has a light on
+			local lamp = max(0, 1 - sqrt((px - 74) ^ 2 + (py - 100) ^ 2) / 4)
+				+ max(0, 1 - sqrt((px - 251) ^ 2 + (py - 94) ^ 2) / 3)
+			return r + lamp, g + lamp * 0.75, b + lamp * 0.35, 1
+		end)
+	end)
+end
+
 function Paints.glow(): Content?
 	return once("glow", function()
 		return Paint.image(128, 128, function(px: number, py: number)

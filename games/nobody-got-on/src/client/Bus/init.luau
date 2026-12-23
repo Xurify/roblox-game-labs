@@ -66,7 +66,7 @@ export type Bus = typeof(setmetatable(
 		bell: number,
 		bellSpeed: number,
 		time: number,
-		heads: { { spot: SpotLight, beams: { Beam }, power: number } },
+		heads: { any },
 		head: number,
 		still: boolean,
 	},
@@ -77,7 +77,8 @@ local function move(part: BasePart, at: CFrame)
 	part.CFrame = at * cf(part:GetAttribute("Offset") :: Vector3)
 end
 
-local function headlights(model: Model): { { spot: SpotLight, beams: { Beam }, power: number } }
+type Head = { spot: SpotLight, beams: { Beam }, power: number, halo: BillboardGui, shine: ImageLabel }
+local function headlights(model: Model): { Head }
 	local out = {}
 	local glow = Paints.beam()
 	for _, x in { -1, 1 } do
@@ -116,7 +117,23 @@ local function headlights(model: Model): { { spot: SpotLight, beams: { Beam }, p
 			beam.TextureSpeed = 0
 		end
 		beam.Parent = p
-		table.insert(out, { spot = spot, beams = { beam }, power = 3.2 })
+		-- the glow round the lamp, seen from the front
+		local halo = Instance.new("BillboardGui")
+		halo.Name = "Halo"
+		halo.LightInfluence = 0
+		halo.Size = UDim2.fromScale(4, 4)
+		halo.MaxDistance = 400
+		halo.Parent = p
+		local shine = Instance.new("ImageLabel")
+		shine.BackgroundTransparency = 1
+		shine.Size = UDim2.fromScale(1, 1)
+		shine.ImageColor3 = Color3.fromRGB(255, 214, 140)
+		shine.Parent = halo
+		local round = Paints.glow()
+		if round then
+			(shine :: any).ImageContent = round
+		end
+		table.insert(out, { spot = spot, beams = { beam }, power = 3.2, halo = halo, shine = shine })
 	end
 	return out
 end
@@ -265,7 +282,7 @@ function Bus.mirrorSeen(self: Bus, camera: Camera): boolean
 	return self.mirror:seen(camera)
 end
 function Bus.setSky(self: Bus, color: Color3)
-	self.mirror.view.BackgroundColor3 = color
+	self.mirror.night.ImageColor3 = color:Lerp(Color3.new(1, 1, 1), 0.6)
 end
 function Bus.setHeadlights(self: Bus, k: number)
 	self.head = k
@@ -315,6 +332,7 @@ function Bus.setPart(self: Bus, name: string, on: boolean)
 	if found and found:IsA("MeshPart") then
 		found.Transparency = if on then 0 else 1
 		found.CastShadow = on
+		self.mirror:part(real, on)
 	end
 end
 
@@ -436,6 +454,18 @@ function Bus.step(self: Bus, dt: number)
 	local camera = workspace.CurrentCamera
 	if camera then
 		self.mirror:step(dt, camera)
+		-- whoever looks into the lamps sees two bright eyes, not the long bands of light from the wrong side
+		local eye = camera.CFrame.Position
+		for _, h in self.heads do
+			local at = (h.spot.Parent :: BasePart).CFrame
+			local to = at:PointToObjectSpace(eye)
+			local into = if to.Z < 0 then math.clamp((-to.Unit.Z - 0.5) / 0.3, 0, 1) else 0
+			for _, b in h.beams do
+				b.LocalTransparencyModifier = 1 - self.head * (1 - into)
+			end
+			h.halo.Size = UDim2.fromScale(3 + into * 6, 3 + into * 6)
+			h.shine.ImageTransparency = 1 - self.head * (0.25 + into * 0.6)
+		end
 	end
 end
 

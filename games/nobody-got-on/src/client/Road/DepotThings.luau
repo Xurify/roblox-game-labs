@@ -810,8 +810,9 @@ end
 
 -- standing water, for Pools: x, z, long, wide, turn
 Things.PUDDLES = {
-	{ 9, -37.5, 13, 7, 0.25 },
-	{ -9.5, -32, 11, 6, -0.4 },
+	{ 2.6, -35, 16, 7, 0.08 }, -- here the camera of the title sees both lamps of the bus
+	{ 14.5, -39, 10, 6, 0.5 },
+	{ -10.5, -31, 9, 6, -0.4 },
 	{ -3, -49, 15, 6.5, 0.1 },
 	{ 15, -52, 8, 5, 1 },
 	{ 18, -7, 9, 5, 0.6 },

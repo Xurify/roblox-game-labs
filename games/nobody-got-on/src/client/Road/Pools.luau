@@ -29,7 +29,7 @@ function Pools.field(list: { { number } }): (number, number) -> number
 			end
 		end
 		if best > -1.5 then
-			best += math.noise(x * 0.24, z * 0.24, 3.7) * 0.75 + math.noise(x * 0.7, z * 0.7, 9.1) * 0.16
+			best += math.noise(x * 0.19, z * 0.19, 3.7) * 0.8 + math.noise(x * 0.45, z * 0.45, 9.1) * 0.1
 		end
 		return best
 	end

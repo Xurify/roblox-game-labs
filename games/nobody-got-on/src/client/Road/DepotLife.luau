@@ -240,7 +240,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 
 	-- a leaky roof
 	local drips = {}
-	for i, q in { { 9.5, -37, 2.6 }, { -9.5, -32, 3.7 }, { 18, -7, 3.1 }, { -4, -49, 4.3 } } do
+	for i, q in { { 5.5, -36, 2.6 }, { 14.5, -39, 3.7 }, { 18, -7, 3.1 }, { -4, -49, 4.3 } } do
 		local drop = Carve.part(model, v3(0.12, 0.5, 0.12), cf(q[1], -60, q[2]), c(190, 214, 255), Enum.Material.Neon)
 		drop.Shape = Enum.PartType.Ball
 		drop:SetAttribute("Own", true)
