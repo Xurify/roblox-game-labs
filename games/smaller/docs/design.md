@@ -9,7 +9,7 @@
    - **Biscuit**: crumbs draw the dust animals out of the wall behind the sofa. Alone: the way inside the wall.
    - Also: pet the sleeping cat (it wakes later), or drink the cup (you shrink at once).
 2. **Shrinking (45 to 95 s).** Nothing is swapped. The carpet becomes a meadow, the hall a desert of tiles.
-3. **Small (6 cm).** Lights show your way. A one-way cat flap closes the hall, so the ways you opened are the only good ones. Dangers: the cat (you hear its bell, it ducks for 1.3 s before it jumps), the draught, the robot vacuum.
+3. **Small (6 cm).** Lights show your way. A one-way cat flap closes the hall, so the ways you opened are the only good ones. Dangers: the cat (you hear its bell, it ducks for 1.3 s, a red circle shows where it will land; turn or stop when the circle stands still and it misses), the draught, the robot vacuum.
 4. **Caught:** the cat carries the thing to its basket. Go and get it. You lose time, never the evening.
 5. **The little door** only lets a thumb through. The town comes running and puts your thing up for good.
 6. **End:** what you brought, the number of things in the town, what is new on the shelf, one preparation to keep for next time, **Again**.

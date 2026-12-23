@@ -279,7 +279,7 @@ function Round.can(r: Round, p: Player, verb: string, arg: any): boolean
 			and not t.by
 			and p.tool ~= arg
 			and p.h >= Room.PrepOf[arg].minH
-			and dist(p, t.x, t.z) < reach + 5
+			and dist(p, t.x, t.z) < reach + 12 -- from every side of the table
 			and high(t.y)
 	elseif verb == "prep" then
 		local s = Room.PrepOf[arg]

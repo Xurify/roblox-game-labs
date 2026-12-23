@@ -10,16 +10,17 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | Your own body is moved on your machine, the server checks steps and decides everything else | It answers at once. Impossible steps are sent back. A determined cheater could still walk a bit faster. | Guess that this is enough for a first version |
 | The hall is closed by a cat flap that opens for the cat and the train only | In the first simulation, walking there while still big and waiting at the little door won almost always. Preparing meant nothing. | Measured: before the flap 98 to 100 % without preparing |
 | Three ways, and two of them need two steps | One step for the slowest way, two for the quick ride and the way the cat cannot reach. | Guess |
-| The cat naps 14 s after a theft, 7 s longer each time | Before, one evening had up to 15 thefts in a row. The longer nap keeps a bad evening winnable. | Measured: with 100 simulated evenings each: high way 70 to 86 %, nothing prepared 14 % |
+| A red circle shows where the cat lands. It stands still 0.55 s before the leap | In our third lab evenings every dodge failed, 4 of 4: the aim was fixed only 0.3 s before the leap, nothing showed it, and the text said "Run!", which is exactly what gets you caught. | Measured: a spec plays it: straight on is caught, stopping after 0.35 s or turning after 0.45 s gets away. Not tried by a person |
+| The cat naps 14 s after a theft, 7 s longer each time | Before, one evening had up to 15 thefts in a row. The longer nap keeps a bad evening winnable. | Measured: with 100 simulated evenings each: high way 70 to 84 %, nothing prepared 17 % |
 | In somebody's first evening the wagon is already on the train, the cat ducks longer, naps a minute longer after a theft, and the door stays open a minute longer. The second evening half of that, the third nothing | The first evening should end in the town. One pull of a lever is then a whole way, and it is the ride. | Measured: a clumsy simulated player who pulls the lever arrives in 98 to 100 %, one who does nothing in 3 % |
-| The draught blows for 1.5 s, you see it half a second before, and who walks against it stays | In the lab our player fell off the coat shelf again and again and could not see why. | Measured: high way 86 %. The streaks are not judged by a person yet |
+| The draught blows for 1.5 s, you see it half a second before, and who walks against it stays | In the lab our player fell off the coat shelf again and again and could not see why. | Measured: high way 84 %. The streaks are not judged by a person yet |
 | Once the first of several friends is in the town, the others have 75 s | Nobody should look at a result for two minutes. | Guess |
 | The cat walks home after its nap without hunting | You always get one free walk after you fetched the thing. | Measured with the same runs |
 | You begin to shrink when you take the first thing, not when the evening starts | Who stands still at the start would be tiny with empty hands. And it is clear: you take it, and it happens. | Reasoned, seen in the lab |
 | Caught costs the thing, not the evening | Asked for in the task. The basket is in the living room, about 25 s from the flap. | Task |
 | The door closes after 4 minutes, not 5 or 6 | Prepared players arrive after 110 to 160 s. A longer evening only made the wait longer. | Measured with simulated players. People will be slower |
 | The train waits at the station until somebody small steps onto the wagon | With a fixed timetable you stood there for up to 45 s after everything was done right. | Measured: seen in the lab, then changed. Door reached after 79 s in the next lab evening with the cup |
-| The cup: drink and shrink five times as fast | Who prepares one way in 6 s had up to 60 s to wait. | Measured: longest quiet stretch 55 s without, 8 s with the cup (high way) |
+| The cup: drink and shrink five times as fast | Who prepares one way in 6 s had up to 60 s to wait. | Measured: longest quiet stretch 59 s without, 7 s with the cup (high way), door after 110 instead of 138 s |
 | Lines that explain (step onto the wagon, walk up the wool) only in the first three evenings, each once | The owner hates text; a newcomer needs four or five plain instructions. | Guess |
 | Marks with one word at each thing to prepare, a line of lights for each way | A new player has to find five things in a room 7.5 m long. The line has a gap until the way is whole. | Seen in the lab. Not tried by a new player |
 | Your size in centimetres on top | It is the clock of the game, and everybody understands it. The seconds only show in the last minute. | Guess |
@@ -30,3 +31,16 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | Sounds get deeper as you shrink, your steps lighter | Asked for in the task. | Not listened to yet |
 | Dust falls slower and the air gets hazy as you shrink | The far wall has to become far away. | Seen in the lab pictures |
 | No eating, no blood, no lost child: the cat only wants the thing | Fine from 9 years on. | Task |
+| Once a way is whole, the key at the chest offers the cup, not the drawers | The cup stands on the chest. In the lab our player stood in front of it for 28 s and was only offered the drawers. | Seen in the lab, then changed |
+
+## Last measurement (100 simulated evenings each, `lune run scripts/play 100 1`)
+| Player | Arrives with the thing | At the door after | Longest stretch with nothing to do |
+|---|---|---|---|
+| Prepares nothing | 17 % | 159 s | 16 s |
+| Biscuit | 75 to 81 % (with the cup 94 %) | 155 s (111 s) | 65 s (10 s) |
+| Drawers and ruler | 84 % (87 %) | 138 s (110 s) | 59 s (7 s) |
+| Wagon and switch | 95 % (96 %) | 140 s (90 s) | 64 s (10 s) |
+| First evening, slow, pulls the switch | 100 % | 143 s | 65 s |
+| Slow, does not dodge, only the biscuit | 55 % | 158 s | 64 s |
+
+The aim was 75 to 90 % prepared and at most 35 % unprepared. The train is a little above that. The first thing was in the hand after 5.6 s at the latest (7.1 s for the slow ones). 200 evenings of random keys: all 200 could still reach the door (`lune run scripts/lost 200 1`).
