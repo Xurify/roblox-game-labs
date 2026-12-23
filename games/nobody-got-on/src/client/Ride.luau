@@ -292,7 +292,7 @@ end
 
 local function showTags()
 	clearTags()
-	if phase ~= "depot" or not profile then
+	if phase ~= "depot" or not profile or Scenes.waiting() then
 		return
 	end
 	for _, p in sale do
@@ -551,7 +551,7 @@ function on.left(d)
 	setLeg(d.leg)
 	speed, visual = 0, 0
 	setPhase("road")
-	if from == "depot" and not d.soon then
+	if from == "depot" then
 		Scenes.leave()
 	end
 	lampRest = Scenes.STEP
@@ -728,7 +728,6 @@ function on.off(d)
 	table.insert(left, f)
 	walker = { figure = f, right = d.right }
 	Scenes.off(f, d.right)
-	f.folk:leave(if d.right then "wrong" else "sad")
 	if not f.folk.board then
 		local path = wayOut(f)
 		table.insert(path, Vector3.new(15, BusPlan.GROUND, -10))
@@ -737,9 +736,7 @@ function on.off(d)
 			f.folk:reveal()
 		end
 	end
-	if d.right then
-		deps.sound("reveal", seatOf(f.card).Position)
-	else
+	if not d.right then
 		deps.sound("sad", seatOf(f.card).Position)
 	end
 	cordOn = false
@@ -926,6 +923,7 @@ function Ride.start(d: Deps)
 	Moments.kindOf = function()
 		return d.road.kind
 	end
+	Scenes.entered = showTags
 	local function busy(): boolean
 		return phase == "road" or phase == "fork" or phase == "cord"
 	end
@@ -1145,7 +1143,7 @@ function Ride.step(dt: number)
 					if pay and f.owes and at and at.X > BusPlan.DOOR.Position.X - 1.5 then
 						pay(f)
 					end
-				else
+				elseif not Scenes.walk(f.folk, dt) then
 					f.folk:step(dt)
 				end
 			end

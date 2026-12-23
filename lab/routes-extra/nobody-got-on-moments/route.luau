@@ -14,9 +14,11 @@ return function(Lab)
 	local last, lastAt, jumps, n = nil, nil, 0, 0
 	local mark, top, topTurn, frames = "", 0, 0, {}
 	local moments, watching
+	local mine = 0 -- frames in which the test itself turned the head
 	Run:BindToRenderStep("watch", 5000, function(dt)
 		local at = cam.CFrame
-		if last and watching then
+		mine = math.max(0, mine - 1)
+		if last and watching and mine == 0 then
 			local step = (at.Position - last.Position).Magnitude
 			local turn = math.acos(math.clamp(at.LookVector:Dot(last.LookVector), -1, 1))
 			n += 1
@@ -89,7 +91,25 @@ return function(Lab)
 		return math.clamp(-(s.x * 1.6 + Rules.bend(s.leg.seed, s.dist) * 0.42 * s.speed) / Rules.STEER, -1, 1)
 	end
 	local function phase() return Ride.now().phase end
-	local function face(at) cam.CFrame = CFrame.lookAt(cam.CFrame.Position, at) end
+	local function face(at) mine = 3 cam.CFrame = CFrame.lookAt(cam.CFrame.Position, at) end
+	-- on the road, with the landscape there and the depot out of sight
+	local function onRoad(kind)
+		wait_(function() return Lab.player:GetAttribute("Loaded") end, 60)
+		test("leg", kind)
+		task.wait(0.3)
+		ask("wheel", true)
+		wait_(function() return phase() == "road" and Ride.now().dist > 7 end, 25)
+	end
+	if has("quick") then
+		-- somebody who runs to the wheel before anything outside is built
+		ask("wheel", true)
+		local t0 = os.clock()
+		wait_(function() return phase() == "road" end, 3)
+		local Gate = require(client.Moments.Gate)
+		wait_(Gate.clear, 60)
+		Lab.log("QUICK", string.format("%.1f s from the lever to the open gate", os.clock() - t0))
+		film("quick", 12, 0.5)
+	end
 	if has("leave") or has("arrive") then
 		wait_(function() return Lab.player:GetAttribute("Loaded") end, 60)
 		task.wait(0.5)
@@ -141,22 +161,20 @@ return function(Lab)
 		end
 	end
 	if has("off") or has("offwrong") then
-		test("leg", "sea")
-		task.wait(3)
+		onRoad("sea")
 		test("wrong")
-		task.wait(3)
+		task.wait(2.5)
 		ask("wheel", false)
 		task.wait(1)
 		face(Vector3.new(0, 4, 10))
 		test(has("off") and "offright" or "offwrong")
-		film("off", 18, 0.62)
+		task.wait(1.2)
+		film("off", 16, 0.62)
+		wait_(function() return moments.playing() == "tail" end, 8)
 		film("tail", 12, 0.5)
 	end
 	if has("lost") then
-		test("leg", "sea")
-		task.wait(3)
-		ask("wheel", true)
-		task.wait(0.5)
+		onRoad("sea")
 		test("lose")
 		wait_(function() return phase() == "lost" end, 20)
 		film("lost", 16, 0.32)
@@ -164,9 +182,7 @@ return function(Lab)
 		Lab.shot("lost-after")
 	end
 	if has("home") or has("again") then
-		test("leg", "sea")
-		task.wait(8)
-		ask("wheel", true)
+		onRoad("sea")
 		test("fork")
 		wait_(function() return phase() == "fork" end, 10)
 		task.wait(0.5)

@@ -10,6 +10,7 @@ speed, also when somebody is put somewhere else by the server, sits down, climbs
   Rig.notice(at, seconds)      a gentle pull towards something. Ends as soon as the player looks around alone
   Rig.push(a, side)            what the bus does to a body: a = studs/s2 forwards, side = -1..1 in a bend
   Rig.nod(k)                   one small jolt
+  Rig.way = fn(from, to)       a change of place that must not go straight on: how far to the side in the middle of it, or nil
   Rig.head, Rig.shown          where the head is, and what is on the screen ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -76,6 +77,10 @@ end
 function Rig.nod(k: number)
 	nodV += k * (if Rig.calm then 0.3 else 1)
 end
+
+-- around something that stands in between, like the back of the driver's seat
+Rig.way = nil :: ((Vector3, Vector3) -> Vector3?)?
+local bow, bowT, bowFor = Vector3.zero, 1, 1
 
 local function toward(from: CFrame, at: Vector3): CFrame
 	local d = at - from.Position
@@ -157,7 +162,13 @@ function Rig.after(dt: number)
 		if far > 1.1 + 45 * dt then
 			-- a slower change that is still on its way keeps its time
 			local left = if follow.rest then 4.744 / follow.w else 0
-			follow:switch(math.max(clamp(0.36 + far * 0.012, 0.42, 1.2), left))
+			local seconds = math.max(clamp(0.36 + far * 0.012, 0.42, 1.2), left)
+			local side = Rig.way and Rig.way(Rig.shown.Position, at)
+			if side then
+				seconds = math.max(seconds, 0.7)
+				bow, bowT, bowFor = side, 0, seconds
+			end
+			follow:switch(seconds)
 		end
 	end
 	Rig.head = head
@@ -181,6 +192,13 @@ function Rig.after(dt: number)
 	else
 		local p, y = head:ToOrientation()
 		now[1], now[2], now[3], now[4], now[5], now[6], now[7] = at.X, at.Y, at.Z, p, y, 0, Hands.FOV
+	end
+	if bowT < bowFor then
+		bowT += dt
+		local k = math.sin(math.min(bowT / bowFor, 1) * math.pi) ^ 2
+		now[1] += bow.X * k
+		now[2] += bow.Y * k
+		now[3] += bow.Z * k
 	end
 	local v = follow:show(now, dt, speed)
 

@@ -10,7 +10,8 @@ Shots.TITLE = { 6.4, 2.3, -40.5, 0.9, 5.7, -22, 56 }
 local T = Shots.TITLE
 Shots.ENTER = {
 	length = 5.4,
-	leave = 1.15,
+	enter = 0.9, -- seconds until the picture is on the track
+	leave = 1.15, -- seconds from the track to the player's own head
 	door = 1.95,
 	step = 3.75,
 	keys = {
@@ -31,14 +32,16 @@ Shots.ENTER = {
 
 -- out of the back window at somebody who stays behind
 Shots.TAIL = {
-	length = 5.6,
-	leave = 1.05,
+	length = 6,
+	from = 0.2,
+	enter = 1.5,
+	leave = 1.2,
 	gone = 4.1,
 	keys = {
 		{ 0, -1.2, 6.2, 17.5, 1.5, 4.6, 40, 68 },
 		{ 1.1, -1.75, 6.6, 22.3, 4, 2.4, 52, 60 },
 		{ 4.2, -1.75, 6.7, 22.5, 3.4, 2.2, 90, 42 },
-		{ 5.6, -1.7, 6.7, 22, 3, 2.4, 90, 46 },
+		{ 6, -1.7, 6.7, 22, 3, 2.4, 90, 46 },
 	} :: { any },
 }
 

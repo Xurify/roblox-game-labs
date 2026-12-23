@@ -10,7 +10,8 @@
   Scenes.home(drove)            the depot: the same, and the gate comes down behind us
   Scenes.door(open)             the server's door. It never opens before the bus really stands
   Scenes.cord(on, figures)      heads turn, the brake, the breath
-  Scenes.off(figure, right)     my eyes go along with whoever gets off
+  Scenes.off(figure, right)     it gets up, walks past me and out. The one who never got on unfolds on the step
+  Scenes.walk(folk, dt)         moves the one who gets off, by the clock of the server. false = somebody else moves it
   Scenes.tail(figure, right)    and look back at them on the road, in the red light
   Scenes.lost(drove, dark)          lamps out from the back; dark() is called when nothing can be seen; a match
   Scenes.again()                the same bus, the engine runs already
@@ -25,6 +26,7 @@ local Glide = require(ReplicatedStorage.Shared.Sim.Glide)
 local Gloves = require(script.Parent.Gloves)
 local Look = require(script.Parent.Parent.Road.Look)
 local Moments = require(script.Parent)
+local Rules = require(ReplicatedStorage.Shared.Sim.Ride)
 local Shots = require(ReplicatedStorage.Shared.Sim.Shots)
 
 local Scenes = {}
@@ -85,11 +87,12 @@ spill.Name = "DoorLight"
 spill.Anchored, spill.CanCollide, spill.CanTouch, spill.CanQuery = true, false, false, false
 spill.Transparency = 1
 spill.Size = v3(0.2, 0.2, 0.2)
-spill.CFrame = CFrame.lookAt(DOOR + v3(9.5, 9.5, 1.5), DOOR + v3(-5, 0, 0.5))
+-- so far out that the shine of it on the boards lies in front of the door, and what falls in is a long shape of light
+spill.CFrame = CFrame.lookAt(DOOR + v3(17, 10.5, -2.5), DOOR + v3(-4, 1, 0.6))
 local beam = Instance.new("SpotLight")
 beam.Face = Enum.NormalId.Front
-beam.Angle = 52
-beam.Range = 34
+beam.Angle = 44
+beam.Range = 46
 beam.Brightness = 0
 beam.Shadows = true
 beam.Parent = spill
@@ -201,6 +204,15 @@ function Scenes.start(deps: any)
 	spill.Parent = parent
 	tail.Parent = parent
 	Mood.set("outside", 0)
+	local seat = BusPlan.DRIVER.Position
+	Rig.way = function(from: Vector3, to: Vector3): Vector3?
+		local a, b = (from - seat) * v3(1, 0, 1), (to - seat) * v3(1, 0, 1)
+		if math.min(a.Magnitude, b.Magnitude) > 1.6 or (a - b).Magnitude < 1.5 then
+			return nil
+		end
+		-- the aisle side of the driver's seat, not through its back
+		return if math.max(a.Z, b.Z) > 1.2 then v3(2.3, 0.15, -1.3) else nil
+	end
 	-- the light of the depot, before any landscape is there
 	Look.apply(Look.HALL :: any, 0)
 	Look.hall(1)
@@ -271,6 +283,7 @@ function Scenes.title(done: (() -> ())?)
 	end)
 end
 
+Scenes.entered = function() end -- set by Ride: what may only be seen by somebody who plays
 function Scenes.waiting(): boolean
 	return waitingKey
 end
@@ -281,13 +294,14 @@ function Scenes.enter()
 	end
 	waitingKey = false
 	Moments.any = nil
+	Scenes.entered()
 	local calm = Rig.calm
 	Moments.play({
 		name = "enter",
 		big = true,
 		length = if calm then 1.4 else Shots.ENTER.length,
 		track = Glide.track(if calm then Shots.ENTER.calm else Shots.ENTER.keys),
-		enter = 0.9,
+		enter = Shots.ENTER.enter,
 		leave = Shots.ENTER.leave,
 		cues = {
 			{
@@ -411,15 +425,101 @@ function Scenes.cord(on: boolean, figures: { [any]: any })
 	end
 end
 
+-- Whoever gets off is out when the server says so, however long the way is and however slow this computer
+type Off = { folk: any, right: boolean, last: number, t: number, over: number, shut: boolean }
+local off: Off? = nil
+local UNFOLD = 4.04 -- seconds the passengers take for it by themselves
+local FAST = 2.1 -- here it is done in half of that
 function Scenes.off(f: any, right: boolean)
-	follow = { folk = f.folk, right = right, t = 0, at = 0 }
+	local folk: any = f.folk
+	follow = { folk = folk, right = right, t = 0, at = 0 }
+	local able: boolean = folk.act ~= nil -- not the simple stand-ins of Plain
+	if able then
+		off = { folk = folk, right = right, last = os.clock(), t = 0, over = Rules.WALK_OFF, shut = false }
+		local z = folk.root.Position.Z
+		local out = BusPlan.STEP_OUT.Position
+		call(folk, "want", nil)
+		folk:clear()
+		folk.todo, folk.at, folk.index = {}, 0, 1
+		folk.asleep, folk.calm, folk.sad = false, 0, not right
+		if not right then
+			folk:mood(0)
+		end
+		if folk.s > 0 then
+			folk:queue({ kind = "stand" })
+		end
+		folk:queue({
+			kind = "walk",
+			points = {
+				v3(0, 0, z - (if folk.seat then 1.75 else 0)),
+				v3(0.4, 0, DOOR.Z),
+				DOOR,
+				out,
+				out + v3(if right then 1 else 3, 0, 0.4),
+			},
+		})
+		if right then
+			folk:queue({
+				kind = "call",
+				call = function()
+					hear("reveal", folk.root.Position + v3(0, 5, 0))
+					folk:reveal()
+					folk:queue({ kind = "face" }) -- it turns round to the bus while it unfolds
+				end,
+			})
+		else
+			folk:queue({ kind = "face" })
+			folk:queue({ kind = "look", t = 3 })
+		end
+	else
+		folk:leave(if right then "wrong" else "sad")
+	end
 	Rig.notice(function()
-		return headOf(f.folk)
-	end, 2)
+		return headOf(folk)
+	end, 2.2)
+end
+
+function Scenes.walk(folk: any, dt: number): boolean
+	local o = off
+	if not o or o.folk ~= folk then
+		return false
+	end
+	-- the real time, also when a frame took long
+	local clock = os.clock()
+	local real = math.min(clock - o.last, 0.6)
+	o.last = clock
+	o.t += real
+	local left = o.over - o.t
+	local pace = 1
+	local step = folk.todo[1]
+	if folk.true_ then
+		pace = FAST
+		if left < 0.75 and not o.shut then
+			-- it is out: the door folds, and the bus has not moved yet
+			o.shut = true
+			Scenes.door(false)
+		end
+	elseif step and step.kind == "walk" then
+		local at, way = folk.root.Position, 0
+		for i = folk.index, #step.points do
+			way += ((step.points[i] - at) * v3(1, 0, 1)).Magnitude
+			at = step.points[i]
+		end
+		local time = left - (if o.right then UNFOLD / FAST + 0.6 else 2)
+		-- heavy feet when there is time, never slower than it would walk by itself
+		pace = math.clamp(way / math.max(time, 0.3) / (folk.rig.speed * 0.85), 1, 4)
+	elseif step and step.kind == "stand" then
+		pace = 1.15
+	end
+	local n = math.clamp(math.ceil(real * pace / 0.05), 1, 12)
+	for _ = 1, n do
+		folk:step(real * pace / n)
+	end
+	return true
 end
 
 function Scenes.tail(f: any, right: boolean)
-	follow = nil
+	follow, off = nil, nil
 	local folk = f.folk
 	redTo = 5
 	local gone = false
@@ -427,9 +527,9 @@ function Scenes.tail(f: any, right: boolean)
 		name = "tail",
 		big = true,
 		length = Shots.TAIL.length,
-		from = 0.25,
+		from = Shots.TAIL.from,
 		track = Glide.track(Shots.TAIL.keys),
-		enter = 1.1,
+		enter = Shots.TAIL.enter,
 		leave = Shots.TAIL.leave,
 		cues = {
 			{
@@ -561,7 +661,7 @@ local function burn(dt: number)
 end
 
 function Scenes.lost(drove: boolean, dark: () -> ())
-	follow = nil
+	follow, off = nil, nil
 	stage = "lost"
 	local T = Shots.LOST
 	local cues: { Moments.Cue } = {
@@ -789,11 +889,13 @@ function Scenes.step(dt: number, i: Info)
 			hear("creak", DOOR)
 			Rig.notice(function()
 				return headOf(f.folk)
-			end, 2.4)
+			end, 4)
 		end
 	end
 	burn(dt)
-	Gloves.hold(i.mine and Moments.playing() ~= "lost")
+	-- the hands come when I sit, not while I still walk around the seat
+	local there = (Rig.shown.Position - Rig.head.Position).Magnitude < 1.4
+	Gloves.hold(i.mine and there and Moments.playing() ~= "lost")
 	Gloves.step(bus, dt)
 end
 Scenes.outside = 0
