@@ -282,6 +282,7 @@ hear.phase = function(d)
 		Hud.result(nil)
 		Hands.mode("none")
 		Sound.play("lie")
+		Sound.hums({})
 		Sound.play("fall")
 		Sound.place("dream")
 	elseif d.phase == "dream" then
@@ -772,6 +773,10 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		if t - ticked > 1 then
 			ticked = t
 			Sound.play("tick")
+			local p = Watch.profile
+			if p and p.guest then -- the one under your bed hums, quietly
+				Sound.hums({ { at = origin + Place.Beds[slot] + Vector3.new(0, Place.RoomY + 0.5, 0), near = -0.4 } })
+			end
 		end
 	elseif w.phase == "wake" then
 		if k > 0.6 and not awake then

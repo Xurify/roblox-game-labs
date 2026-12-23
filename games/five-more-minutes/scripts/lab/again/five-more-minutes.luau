@@ -13,9 +13,21 @@ return function(Lab)
 		Lab.log("NEVER", phase, "still", Watch.phase)
 		return false
 	end
+	game:GetService("UserInputService").InputBegan:Connect(function(i, taken)
+		if i.KeyCode == Enum.KeyCode.E then
+			local act = Lab.player.PlayerGui:FindFirstChild("HomeKeys")
+			Lab.log("E arrives", "taken", tostring(taken), "context on", tostring(act and act.Enabled), Watch.phase)
+		end
+	end)
 	reach("home", 60)
-	task.wait(2)
-	Lab.key("E", 0.08)
+	task.wait(1)
+	for i = 1, 8 do -- which of these early presses counts?
+		if Watch.phase == "home" then
+			Lab.log("press", i)
+			Lab.key("E", 0.08)
+			task.wait(0.4)
+		end
+	end
 	reach("dream", 14)
 	task.wait(3.5)
 	ask:FireServer("test", "caught")

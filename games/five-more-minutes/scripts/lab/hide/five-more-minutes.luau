@@ -24,7 +24,13 @@ return function(Lab)
 		return false
 	end
 	reach("home", 60)
-	task.wait(2)
+	ask:FireServer("test", "guest", true)
+	task.wait(3)
+	for _, s in workspace:GetDescendants() do
+		if s:IsA("Sound") and s.SoundId:find("1840385420") then
+			Lab.log("HUM at home", s.IsPlaying, string.format("%.2f", s.Volume))
+		end
+	end
 	Lab.key("E", 0.08)
 	reach("dream", 14)
 	ask:FireServer("test", "hold", "teapot")

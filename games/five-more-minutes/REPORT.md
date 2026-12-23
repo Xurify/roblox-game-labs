@@ -62,6 +62,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | Very first dream: careful / only runs about | | 98 % and more / 80 % and more, a test fails otherwise |
 | Two players in one window test, walked by a script | | one room, one alarm, a door carried together, one tucked in and pulled out 1.0 s later, both home, the door for the one who still held it |
 | Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 240x64, Take 92x92, Quiet 76x76; clock, bed, take and drop work with a tap |
+| Frames, play 4 (the test window stops at 60) | 240 on the owner's PC | 58 a second, one stall of 155 ms in three rounds; six more while the list put all things into the room at once. In the other plays the PC was full of other tests: 14 to 15 a second. **240 is not measured** |
 
 ## 6. Does the idea carry?
 As far as a robot, numbers and pictures can say: yes. The bet is clear, it works in both directions, and the picture of a bed in a land made of the same bed explains the game without a word. What had to change on the way: a second offer half way through every layer, because holding a sock and waiting was dull; figures that forget you, because hiding did nothing before; a wake-up that shows how close you were.
