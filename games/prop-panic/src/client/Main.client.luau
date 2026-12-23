@@ -41,6 +41,7 @@ local RI, AI = Net.RoundInfo, Net.ActorInfo
 local nice = Names.toy
 
 -- what the server last told us about us ----------------------------------------
+local hideFor = Config.Round.HideSeconds
 local mine = {
 	role = "none",
 	state = "free",
@@ -537,7 +538,13 @@ Net.Notify.OnClientEvent:Connect(function(kind: string, payload: any)
 			Panels.close()
 			local hunter = mine.role == "hunter"
 			Sfx.play("ready")
-			Hud.announce(if hunter then "You carry the lantern" else "Quick, become something!", Felt.Mint)
+			hideFor = tonumber(d.seconds) or Config.Round.HideSeconds
+			if hideFor > Config.Round.HideSeconds and not hunter then
+				Hud.announce("You are a toy. Hide!", Felt.Mint, "Copy a thing in the room, then hold still", 7)
+				Hud.announce("Someone comes looking", Felt.Mint, "He takes anything that moves", 5)
+			else
+				Hud.announce(if hunter then "You carry the lantern" else "Quick, become something!", Felt.Mint)
+			end
 		elseif ph == "Hunt" then
 			Sfx.play("chime")
 			task.delay(0.9, Sfx.play, "door", nil)
@@ -688,7 +695,7 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local R = Config.Round
 	local total = if hunt
 		then R.ClockSeconds
-		elseif phase == "Hide" then R.HideSeconds
+		elseif phase == "Hide" then hideFor
 		elseif phase == "Results" then R.ResultsSeconds
 		else R.IntermissionSeconds
 	local hunter = mine.role == "hunter"

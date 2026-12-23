@@ -632,7 +632,7 @@ end
 -- ---------------------------------------------------------------- ribbons, slips, coins
 local ribbonHold: Frame
 local ribbonTurn = 0
-local pending: { { text: string, color: Color3, sub: string? } } = {}
+local pending: { { text: string, color: Color3, sub: string?, hold: number? } } = {}
 local ribbonBusy = false
 
 local function nextRibbon()
@@ -658,11 +658,11 @@ local function nextRibbon()
 	})
 	if item.sub then
 		-- a paper slip pinned under the ribbon
-		local wide = math.clamp(#item.sub * 12 + 56, 200, w - 60)
-		local s = Felt.box(f, "Sub", off(wide, 44), UDim2.new(0.5, 0, 1, 14), V2(0.5, 0.5))
+		local wide = math.clamp(#item.sub * 14 + 64, 200, w)
+		local s = Felt.box(f, "Sub", off(wide, 54), UDim2.new(0.5, 0, 1, 22), V2(0.5, 0.5))
 		s.ZIndex = 0
-		Felt.cloth(s, wide, 44, Felt.Paper, { look = "paper", stitch = false, shape = "torn", wear = 0.35, shadow = 4 })
-		Felt.text(s, item.sub, 26, Felt.Ink, { font = Felt.Hand, size = scl(1, 1), fit = true, z = 3 })
+		Felt.cloth(s, wide, 54, Felt.Paper, { look = "paper", stitch = false, shape = "torn", wear = 0.35, shadow = 4 })
+		Felt.text(s, item.sub, 31, Felt.Ink, { font = Felt.Hand, size = scl(1, 1), fit = true, z = 3 })
 	end
 	local sc = Motion.scaleOf(f)
 	sc.Scale = 0.3
@@ -670,7 +670,7 @@ local function nextRibbon()
 	Motion.spring(sc, { Scale = 1 }, 4.4, 0.55)
 	Motion.spring(f, { Rotation = 0 }, 3, 0.35)
 	Sfx.play("page")
-	task.delay(if #pending > 0 then 1.5 else 2.3, function()
+	task.delay(item.hold or (if #pending > 0 then 1.5 else 2.3), function()
 		Motion.tween(sc, 0.16, { Scale = 0.2 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		task.wait(0.17)
 		f:Destroy()
@@ -681,11 +681,11 @@ end
 function Hud.ribboned(): boolean
 	return ribbonBusy
 end
-function Hud.announce(text: string, color: Color3?, sub: string?)
+function Hud.announce(text: string, color: Color3?, sub: string?, hold: number?)
 	if #pending > 2 then
 		table.remove(pending, 1)
 	end
-	table.insert(pending, { text = text, color = color or Felt.Violet, sub = sub })
+	table.insert(pending, { text = text, color = color or Felt.Violet, sub = sub, hold = hold })
 	nextRibbon()
 end
 

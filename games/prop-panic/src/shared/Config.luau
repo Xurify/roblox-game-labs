@@ -12,6 +12,7 @@ Config.Round = {
 	HunterSlots = 1,
 	ClockSeconds = 240,
 	HideSeconds = 15,
+	FirstHideSeconds = 30, -- a player's very first round
 	IntermissionSeconds = 10,
 	ResultsSeconds = 14, -- the big button skips the rest
 	ResultsTypical = 6, -- what the pacing models assume: photo, number, press

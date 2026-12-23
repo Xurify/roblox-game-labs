@@ -582,14 +582,22 @@ function Round.start(forceLightsOut: boolean?)
 	Album.begin(map)
 	Round.phase = "Hide"
 	Round.clock = Config.Round.ClockSeconds
-	Round.phaseEndsAt = rt() + Config.Round.HideSeconds
+	-- Somebody's very first round gets time to look around and read.
+	local hideFor = Config.Round.HideSeconds
+	for _, a in Actors.list do
+		local p = if a.player then Data.get(a.player) else nil
+		if p and p.rounds == 0 then
+			hideFor = Config.Round.FirstHideSeconds
+		end
+	end
+	Round.phaseEndsAt = rt() + hideFor
 	Round.sync()
 
 	Net.Notify:FireAllClients("phase", {
 		phase = "Hide",
 		mapName = map.name,
 		lightsOut = Round.lightsOut,
-		seconds = Config.Round.HideSeconds,
+		seconds = hideFor,
 	})
 	if Round.lightsOut then
 		Net.Notify:FireAllClients("announce", {
