@@ -28,8 +28,8 @@ The rule behind it: put medium chunks on one strong primary form, with uneven si
 | Material | Where | How it is made |
 |---|---|---|
 | Enamel | Armour | SmoothPlastic, reflectance 0.05, takes the robot's paint |
-| Brass | Rims, window frame, muzzles, knee rings | Metal, reflectance 0.16, never painted |
-| Blued steel | Joints, pistons, barrels | Metal, dark, never painted |
+| Brass | Rims, window frame, muzzles, knee rings | SmoothPlastic, reflectance 0.14, never painted |
+| Blued steel | Joints, pistons, barrels | SmoothPlastic, reflectance 0.14, dark, never painted |
 | Leather | Gaiters, straps, seat, bedroll | Matt, warm brown, never painted |
 | Cream enamel | Second colour, about a fifth of the armour | SmoothPlastic |
 
@@ -79,4 +79,7 @@ Each foe's big arm belongs to the same idea, so a torn-off arm still tells you w
 
 ## Engine facts we rely on
 
-A MeshPart's texture can be set by a script at runtime while its geometry cannot, and `DoubleSided` shows both faces of leaf cards ([Roblox: MeshPart](https://create.roblox.com/docs/reference/engine/classes/MeshPart)).
+- `DoubleSided` shows both faces of leaf cards ([Roblox: MeshPart](https://create.roblox.com/docs/reference/engine/classes/MeshPart)).
+- Seen in our own test runs: a texture set by script hides the part's `Color` but still multiplies the painted corner colours. So only the world has textures (grass strokes, stone); a robot's paint must stay changeable and has none.
+- Seen in our own test runs: one mesh may be at most 2048 studs wide, and very large meshes fail on their number of normals. The land is therefore made in quarters.
+- No sculpt is above about 6,000 triangles.

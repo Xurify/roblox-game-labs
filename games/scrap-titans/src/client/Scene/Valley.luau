@@ -100,11 +100,23 @@ local function grown(b: B, much: number, seed: number, scale: number?)
 		b.c[i] = c:Lerp(Craft.mul(g, 0.45 + lum * 0.65), t * 0.96)
 	end
 end
+-- `out` is the way its good side should look
+local function leaf(b: B, p: Vector3, along: Vector3, side: Vector3, size: number, c: Color3, out: Vector3?)
+	local a = b:vert(p, mul(c, 0.8))
+	local l, r =
+		b:vert(p + along * size * 0.5 + side * size * 0.32, c), b:vert(p + along * size * 0.5 - side * size * 0.32, c)
+	local t = b:vert(p + along * size, mul(c, 1.12))
+	if out and side:Cross(along):Dot(out) > 0 then
+		l, r = r, l
+	end
+	b:tri(a, r, l)
+	b:tri(l, r, t)
+end
 -- Cushions of moss: {x, y, z, width, height, depth}. A soft dome with a lobed edge that droops.
-local PROFILE = { { 0.34, 0.97 }, { 0.62, 0.84 }, { 0.84, 0.58 }, { 0.97, 0.22 }, { 1, -0.12 }, { 0.9, -0.4 } }
+local PROFILE = { { 0.34, 0.97 }, { 0.62, 0.84 }, { 0.84, 0.58 }, { 0.98, 0.18 }, { 1, -0.3 }, { 0.86, -0.75 } }
 local function cushions(b: B, list: { { number } }, seed: number)
 	for i, c in list do
-		local mid, w, h, d = V(c[1], c[2] - c[5] * 0.12, c[3]), c[4] / 2, c[5] * 0.62, c[6] / 2
+		local mid, w, h, d = V(c[1], c[2] - c[5] * 0.12, c[3]), c[4] / 2, c[5] * 0.7, c[6] / 2
 		local n = 16
 		local top = b:vert(mid + V(0, h, 0), MOSS)
 		local last: { number } = {}
@@ -129,19 +141,24 @@ local function cushions(b: B, list: { { number } }, seed: number)
 			end
 			last = ids
 		end
+		-- small leaves that break up the edge
+		local r = Random.new(seed * 10 + i)
+		for k = 1, 14 do
+			local a = k / 14 * 2 * pi + r:NextNumber(-0.2, 0.2)
+			local way = V(math.cos(a), 0, math.sin(a))
+			local spot = mid + V(way.X * w * 0.9, h * r:NextNumber(0.2, 0.7), way.Z * d * 0.9)
+			local go = (way + V(0, r:NextNumber(-0.7, 0.4), 0)).Unit
+			leaf(
+				b,
+				spot,
+				go,
+				V(-way.Z, 0.3, way.X).Unit,
+				r:NextNumber(0.7, 1.15),
+				MOSS2:Lerp(MOSS, r:NextNumber(0.3, 1)),
+				V(way.X * 0.4, 1, way.Z * 0.4)
+			)
+		end
 	end
-end
--- `out` is the way its good side should look
-local function leaf(b: B, p: Vector3, along: Vector3, side: Vector3, size: number, c: Color3, out: Vector3?)
-	local a = b:vert(p, mul(c, 0.8))
-	local l, r =
-		b:vert(p + along * size * 0.5 + side * size * 0.32, c), b:vert(p + along * size * 0.5 - side * size * 0.32, c)
-	local t = b:vert(p + along * size, mul(c, 1.12))
-	if out and side:Cross(along):Dot(out) > 0 then
-		l, r = r, l
-	end
-	b:tri(a, r, l)
-	b:tri(l, r, t)
 end
 -- Ivy that hangs down a face: one stem, leaves in pairs that get smaller towards the end.
 local function vine(b: B, from: Vector3, out: Vector3, len: number, seed: number)
@@ -475,7 +492,7 @@ local function hand(b: B)
 		at(0, 6, 35),
 		{ { 0, 13, 11 }, { 3, 15, 13 }, { 18, 17, 14 }, { 21, 15, 12 } },
 		ENAMEL,
-		{ r = 5, bevel = 1.4, seg = 2, cuts = { 5, 16 }, face = 0.93 }
+		{ r = 5, bevel = 1.4, seg = 2, cuts = { 5 }, face = 0.93 }
 	)
 	turn(
 		b,
@@ -496,21 +513,9 @@ local function hand(b: B)
 		local x = -9 + i * 6
 		local up = 0.16 + (i % 2) * 0.1
 		local f = at(x, 4.6, -9) * rot(up, (1.5 - i) * 0.07, 0)
-		form(
-			b,
-			f,
-			{ { 0, 5, 5 }, { 1.6, 5.4, 5.4 }, { 10, 4.9, 4.9 } },
-			ENAMEL,
-			{ r = 1.7, bevel = 0.7, seg = 1, face = 0.93 }
-		)
+		form(b, f, { { 0, 5.3, 5.3 }, { 10, 4.9, 4.9 } }, ENAMEL, { r = 1.7, bevel = 0.7, seg = 1, face = 0.93 })
 		local g = f * at(0, 0.4, -10.4) * rot(0.62, 0, 0)
-		form(
-			b,
-			g,
-			{ { 0, 4.6, 4.6 }, { 1.2, 5, 5 }, { 7, 4.4, 4.4 } },
-			ENAMEL,
-			{ r = 1.6, bevel = 0.6, seg = 1, face = 0.93 }
-		)
+		form(b, g, { { 0, 4.9, 4.9 }, { 7, 4.4, 4.4 } }, ENAMEL, { r = 1.6, bevel = 0.6, seg = 1, face = 0.93 })
 		form(
 			b,
 			g * at(0, 0.3, -7.4) * rot(0.6, 0, 0),
@@ -520,7 +525,7 @@ local function hand(b: B)
 		)
 	end
 	local t = at(12, 5, 4) * rot(0.5, -0.8, 0)
-	form(b, t, { { 0, 6, 6 }, { 2, 6.4, 6.4 }, { 9, 5.6, 5.6 } }, ENAMEL, { r = 2, bevel = 0.8, seg = 1, face = 0.93 })
+	form(b, t, { { 0, 6.2, 6.2 }, { 9, 5.6, 5.6 } }, ENAMEL, { r = 2, bevel = 0.8, seg = 1, face = 0.93 })
 	form(
 		b,
 		t * at(0, 0.3, -9.6) * rot(0.5, 0.2, 0),
@@ -890,7 +895,7 @@ Valley.Recipes = {
 		draw = relic(casing, 0.42, 3, 1.6, function(b: B)
 			cushions(b, {
 				{ 1.4, 9.7, 6.5, 6.4, 1.5, 7 },
-				{ 3.9, 9.1, 4.6, 3.2, 1.8, 4 },
+				{ 3.7, 9.2, 4.6, 3.4, 1.8, 4.4 },
 				{ -2.6, 9.8, -4.6, 5.6, 1.3, 6.4 },
 				{ -4.3, 8.9, -6.4, 2.6, 2.2, 3.6 },
 				{ 1.8, 9.9, -9.6, 4, 1.1, 3 },
@@ -1022,7 +1027,7 @@ Valley.Recipes = {
 	},
 	far = {
 		draw = function(b: B)
-			b:tube({ V(0, 0, 0), V(0, 12, 0) }, 1.2, 5, BARK2)
+			b:tube({ V(0, 0, 0), V(0, 12, 0) }, 1.1, 6, BARK)
 			crown(b, FAR, 1, 8, 9)
 		end,
 		smooth = 60,

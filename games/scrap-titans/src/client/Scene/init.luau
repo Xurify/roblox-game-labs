@@ -566,21 +566,9 @@ function Scene.start()
 	setLight()
 	Bench.start(root)
 	task.spawn(paintSky)
-	local t0 = os.clock()
 	paintMarks()
-	local t1 = os.clock()
 	buildTemplates()
-	local t2 = os.clock()
 	buildBackdrop()
-	print(
-		string.format(
-			"BUILT marks %.2f templates %.2f backdrop %.2f sun %s",
-			t1 - t0,
-			t2 - t1,
-			os.clock() - t2,
-			tostring(Lighting:GetSunDirection())
-		)
-	)
 	backdrop:PivotTo(at(Scene.Center))
 	Dress.on("ScrapFloor", dressFloor)
 	Dress.on("ScrapProp", function(inst, keep)

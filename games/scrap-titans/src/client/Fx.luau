@@ -1462,8 +1462,8 @@ function Fx.init()
 	Rig.OnLand = function(rig: Rig.Rig)
 		local at = rig.pos - V(0, 9.5 * rig.k, 0)
 		Sfx.play("dropin", { at = rig.pos, range = 420, pitch = 1.15 - rig.k * 0.14 })
-		dust(at, 16, 26 * rig.k, 5 * rig.k)
-		dust(at, 9, 12 * rig.k, 7 * rig.k)
+		dust(at, 14, 28 * rig.k, 3.6 * rig.k)
+		dust(at, 7, 14 * rig.k, 4.2 * rig.k)
 		bit("ring", at + V(0, 0.6, 0), {
 			size = 8 * rig.k,
 			to = 58 * rig.k,
