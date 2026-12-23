@@ -4,6 +4,25 @@ A horror game about walking away from yourself. Something walks exactly where yo
 
 It never cheats. The house might.
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/1-title.jpg" alt=""><br>The house at night. One more window lights up for every floor you climb.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/5-key-room.jpg" alt=""><br>The key's room. A small lift brings the key up, and you wait at the windows.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/2-far-away.jpg" alt=""><br>One minute behind you, in the hall you just walked through.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/3-lamp-goes-out.jpg" alt=""><br>Every lamp you switched on goes out when it gets there.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/4-close.jpg" alt=""><br>Your hair, your clothes, a wooden face.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/6-dollhouse.jpg" alt=""><br>The landing: a model of the floor plays both walks and stops where you were closest.</td>
+</tr>
+</table>
+
+Where the idea comes from, with links: [INSPIRATION.md](INSPIRATION.md).
+
 ## Play
 
 1. Build the place: `rojo build -o build/the-way-you-came.rbxl` (or `bash scripts/check.sh`, which also runs every check).
