@@ -19,6 +19,7 @@ export type Piece = {
 	k: number, -- 0 straight to 1 all its bends: a new piece grows out of the straight road
 	fork: number, -- -1 or 1: after its end the road follows the left or the right branch
 	stand: boolean, -- a place stands at its end
+	calm: number?, -- straight for so long: a tunnel stands there
 }
 export type Path = typeof(setmetatable({} :: { pieces: { Piece }, at: { CFrame } }, Path))
 
@@ -69,7 +70,8 @@ function Path.turn(self: Path, s: number): number
 		if on > 0 then
 			if on < p.length then
 				local edge = math.min(260, p.length * 0.4)
-				h += wind(p.seed, on) * p.k * ease(30, edge, on) * ease(30, edge, p.length - on)
+				local calm = p.calm or 30
+				h += wind(p.seed, on) * p.k * ease(calm, calm + edge - 30, on) * ease(30, edge, p.length - on)
 			elseif p.fork ~= 0 then
 				h += p.fork * Path.branch(on - p.length)
 			end

@@ -295,6 +295,10 @@ local function begin()
 		radio = data.parts.radio,
 		stops = list,
 	})
+	-- what lies behind the gate of the depot is the way to the first stop
+	if list[1] then
+		night.legKind = list[1].leg
+	end
 	guestRng = Rng.new(seed + 5)
 	waiting = nil
 	stop = nil
@@ -449,6 +453,12 @@ local function hostOf(s: Stop): StopTypes.Host
 	}
 end
 
+-- the landscape behind this stop, so that it can be carved in time
+local function after(): string?
+	local next = night.setup.stops[night.stops + 1]
+	return if next then next.leg else nil
+end
+
 local function openStop(s: Stop)
 	s.open = workspace:GetServerTimeNow()
 	body.ground.CanCollide = not s.rule.ownGround
@@ -457,7 +467,7 @@ local function openStop(s: Stop)
 		s.part = parts[s.rule.id].new(hostOf(s), s.plan)
 	end)
 	door(true)
-	tellAll("arrived", { id = s.rule.id, at = s.open, seconds = s.rule.seconds })
+	tellAll("arrived", { id = s.rule.id, at = s.open, seconds = s.rule.seconds, after = after() })
 end
 
 local function closeStop(s: Stop)
@@ -545,7 +555,7 @@ function acts.ready(m)
 	local s = stop
 	if s and s.open then
 		tellOne(m.player, "door", { open = true })
-		tellOne(m.player, "arrived", { id = s.rule.id, at = s.open, seconds = s.rule.seconds })
+		tellOne(m.player, "arrived", { id = s.rule.id, at = s.open, seconds = s.rule.seconds, after = after() })
 		local p = s.part
 		if p and p.state then
 			guard("state", function()

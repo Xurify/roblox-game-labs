@@ -38,6 +38,7 @@ local Road = {}
 Road.__index = Road
 Road.LANE = 4 -- studs from the middle of the road at sway 1
 Road.MIST = 90 -- studs after which the landscapes change places
+Road.portal = nil :: ((any, string) -> any)? -- what the bus drives through meanwhile (Moments/Portal)
 local AWAY = CFrame.new(0, 9000, 0)
 local LANDS = { "SEA", "PAPER", "WIRES", "TOWN" }
 local STOP = { x0 = 10, x1 = 230, z0 = -130, z1 = 90 } -- free ground beside a standing bus, as in BusPlan
@@ -115,6 +116,7 @@ export type Road = typeof(setmetatable(
 		forkModel: Model?,
 		forkAt: number,
 		forkWaits: boolean,
+		gate: any,
 	},
 	Road
 ))
@@ -184,6 +186,7 @@ function Road.new(parent: Instance): Road
 		forkModel = nil,
 		forkAt = 0,
 		forkWaits = false,
+		gate = nil,
 	}, Road)
 end
 
@@ -492,6 +495,18 @@ local function open(self: Road, kind: string, seed: number, length: number)
 end
 
 -- ---------------------------------------------------------------- what the game says
+-- ground that has to be empty from now on
+local function clear(self: Road, scene: Scene, zones: { Zone })
+	for _, q in zones do
+		table.insert(self.zones, q)
+		drop(self, scene, function(item)
+			local z = item.slot - item.at.Z
+			return item.ground or not (z > q.s - q.z1 and z < q.s - q.z0 and item.at.X > q.x0 and item.at.X < q.x1)
+		end)
+	end
+	self.moved = true
+end
+
 function Road.setLeg(self: Road, name: string, seed: number, length: number)
 	local kind = string.upper(name)
 	local scene = self.scene
@@ -512,6 +527,10 @@ function Road.setLeg(self: Road, name: string, seed: number, length: number)
 	local last = scene.path.pieces[#scene.path.pieces]
 	if kind == self.kind and not self.waiting and math.abs(d - last.from - last.length) < 80 then
 		-- the same landscape: the road goes on where it is
+		if self.gate then
+			self.gate:close()
+			self.gate = nil
+		end
 		self.from = scene.path:add(seed, length)
 		self.distance = math.max(0, d - self.from)
 		self.target = self.distance
@@ -535,6 +554,13 @@ function Road.setLeg(self: Road, name: string, seed: number, length: number)
 	self.distance, self.target = 0, 0
 	self.waiting = { kind = kind, seed = seed, length = length }
 	self.length = length
+	if self.gate then
+		self.gate:close()
+	end
+	self.gate = if Road.portal then Road.portal(self, kind) else nil
+	if self.gate then
+		clear(self, scene, self.gate:zones(d))
+	end
 	task.spawn(function()
 		self:load({ kind })
 	end)
@@ -542,6 +568,11 @@ end
 
 function Road.jump(self: Road, name: string, seed: number, length: number, distance: number)
 	self.waiting = nil
+	if self.gate then
+		self.gate:close()
+		self.gate = nil
+	end
+	self.zones = {}
 	self:leave()
 	self:setFork(false)
 	self.veil = 0
@@ -695,6 +726,20 @@ function Road.drop(self: Road, model: Model, gone: (() -> ())?)
 	end
 end
 
+-- Where the end of this leg is now, seen from the bus. nil while it lies in a landscape that has not come yet.
+function Road.ending(self: Road): CFrame?
+	local scene = self.scene
+	return if scene and not self.waiting then self.frame * scene.path:pose(self.from + self.length) else nil
+end
+-- Remembers the spot where the bus is, and says later where it has got to. nil: another landscape came
+function Road.mark(self: Road): any
+	return { scene = self.scene, s = self.from + self.distance }
+end
+function Road.spot(self: Road, mark: any): CFrame?
+	local scene = self.scene
+	return if scene and scene == mark.scene then self.frame * scene.path:pose(mark.s) else nil
+end
+
 function Road.depot(): Model
 	return (require(script:FindFirstChild("Depot") :: any) :: any).build()
 end
@@ -761,7 +806,11 @@ function Road.step(self: Road, dt: number)
 		self.moved = true
 	end
 	local waiting = self.waiting
-	if waiting and self.distance >= Road.MIST and self.lands[waiting.kind] then
+	local gate = self.gate
+	if waiting and gate and self.distance > gate.swap and not (self.lands[waiting.kind] and gate.made) then
+		gate:wait(self.distance)
+	end
+	if waiting and self.distance >= (if gate then gate.swap else Road.MIST) and self.lands[waiting.kind] then
 		self.waiting = nil
 		local fork = self.forkWaits
 		self:setFork(false)
@@ -777,8 +826,19 @@ function Road.step(self: Road, dt: number)
 		self.dropped = {}
 		self.zones = if self.nextZone then { self.nextZone } else {}
 		self.nextZone = nil
+		if gate then
+			gate.swapped = true
+			for _, q in gate:zones(0) do
+				table.insert(self.zones, q)
+			end
+		end
 		open(self, waiting.kind, waiting.seed, waiting.length)
 		local new = self.scene
+		if gate and new then
+			-- no bends before the bus is out of it
+			new.path.pieces[1].calm = gate.last
+			new.path:lay()
+		end
 		if place and not place.path and new then
 			place.path = new.path
 		end
@@ -812,7 +872,9 @@ function Road.step(self: Road, dt: number)
 
 	-- mist: closes before the change, opens after it
 	local veil = 0
-	if waiting then
+	if gate then
+		veil = gate:veil(self.distance)
+	elseif waiting then
 		veil = math.clamp((self.distance - 18) / 62, 0, 1)
 	elseif self.veil > 0 then
 		veil = math.clamp(1 - (self.distance - Road.MIST - 25) / 185, 0, 1)
@@ -880,6 +942,12 @@ function Road.step(self: Road, dt: number)
 	local roof = false
 	for _, q in self.zones do
 		roof = roof or math.abs(q.s - d) < 66
+	end
+	if gate then
+		roof = roof or gate:roof(self.distance)
+		if not gate:step(frame * scene.path:pose(self.from + gate.at), self.distance, self.folder) then
+			self.gate = nil
+		end
 	end
 	self.weather:cover(roof)
 

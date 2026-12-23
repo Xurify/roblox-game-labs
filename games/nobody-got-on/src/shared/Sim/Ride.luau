@@ -727,6 +727,7 @@ function Ride.step(night: Night, dt: number, input: Input): { News }
 			if night.picking <= 0 then
 				night.picking = 0
 				Ride.go(night)
+				night.hold = Ride.HOLD -- everybody looks back at the one on the road
 				table.insert(news, { what = "on" } :: News)
 			end
 		elseif night.t - night.since > Ride.CORD_WAIT then

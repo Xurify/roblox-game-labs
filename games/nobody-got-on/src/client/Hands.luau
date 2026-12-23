@@ -55,10 +55,10 @@ end
 
 local player = Players.LocalPlayer
 local controls: any = nil
-local free, held = false, false
+local free, held, gone = false, false, false
 local function apply()
 	if controls then
-		if free and not held then
+		if free and not held and not gone then
 			controls:Enable()
 		else
 			controls:Disable()
@@ -91,6 +91,12 @@ function Hands.hold(on: boolean)
 	apply()
 end
 
+-- a moment has the picture (Moments): no walking and no using until it gives it back
+function Hands.away(on: boolean)
+	gone = on
+	apply()
+end
+
 function Hands.root(): BasePart?
 	local c = player.Character
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -98,7 +104,7 @@ end
 
 local lastUse = 0
 function Hands.use()
-	if not free or os.clock() - lastUse < 0.18 then
+	if not free or gone or os.clock() - lastUse < 0.18 then
 		return
 	end
 	lastUse = os.clock()
@@ -110,7 +116,7 @@ function Hands.use()
 end
 local function began(f: () -> ())
 	return function(_: string, state: Enum.UserInputState): Enum.ContextActionResult
-		if state == Enum.UserInputState.Begin and free then
+		if state == Enum.UserInputState.Begin and free and not gone then
 			f()
 			return Enum.ContextActionResult.Sink
 		end
@@ -204,6 +210,12 @@ function Hands.carry(what: string?)
 		swing = 1
 	end
 end
+-- the picture is not where the head is: what I hold moves along with the picture
+function Hands.shown(by: CFrame)
+	if holding then
+		holding:PivotTo(by * holding:GetPivot())
+	end
+end
 function Hands.item(): string?
 	return item
 end
@@ -257,7 +269,7 @@ function Hands.step(dt: number)
 	local eye, look = cam.CFrame.Position, cam.CFrame.LookVector
 	local feet = root.Position
 	for e in entries do
-		if e.on and free and not Hands.driving and (not e.spec.ok or e.spec.ok()) then
+		if e.on and free and not gone and not Hands.driving and (not e.spec.ok or e.spec.ok()) then
 			local at = e.spec.at
 			local p: Vector3? = if type(at) == "function" then at() else at
 			if p then

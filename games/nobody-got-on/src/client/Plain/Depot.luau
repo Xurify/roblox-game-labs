@@ -9,10 +9,10 @@ local Make = require(script.Parent.Make)
 local Depot = {}
 local cf, v3 = CFrame.new, Vector3.new
 
-export type Depot = { model: Model, parts: { BasePart }, rest: { CFrame }, goals: { CFrame }, z: number }
+export type Depot = { model: Model, parts: { BasePart }, rest: { CFrame }, goals: { CFrame }, z: number, pose: CFrame }
 
 local function wrap(m: Model, parent: Instance): Depot
-	local d: Depot = { model = m, parts = {}, rest = {}, goals = {}, z = 0 }
+	local d: Depot = { model = m, parts = {}, rest = {}, goals = {}, z = 0, pose = cf() }
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			table.insert(d.parts, p)
@@ -103,14 +103,15 @@ function Depot.new(parent: Instance, made: (() -> Model)?): Depot
 	return wrap(m, parent)
 end
 
-function Depot.at(d: Depot, z: number)
+-- pose = where it stands on the winding road; without it straight ahead or behind
+function Depot.at(d: Depot, z: number, pose: CFrame?)
 	if math.abs(z - d.z) < 0.01 then
 		return
 	end
 	d.z = z
-	local by = v3(0, 0, z)
+	d.pose = if z == 0 then cf() else pose or cf(0, 0, z)
 	for i, c in d.rest do
-		d.goals[i] = c + by
+		d.goals[i] = d.pose * c
 	end
 	workspace:BulkMoveTo(d.parts, d.goals, Enum.BulkMoveMode.FireCFrameChanged)
 end

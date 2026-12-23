@@ -209,8 +209,8 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 	return s
 end
 
--- z = how far it still is: negative = ahead of the bus, positive = behind it
-function StopKit.roll(s: Stand, z: number, parent: Instance)
+-- z = how far it still is: negative = ahead of the bus, positive = behind it. pose = where it stands on the winding road
+function StopKit.roll(s: Stand, z: number, parent: Instance, pose: CFrame?)
 	if not s.built then
 		return
 	end
@@ -225,9 +225,12 @@ function StopKit.roll(s: Stand, z: number, parent: Instance)
 		return
 	end
 	s.offset = z
-	local by = Vector3.new(0, 0, z)
+	local by = pose or CFrame.new(0, 0, z)
+	if z == 0 then
+		by = CFrame.identity
+	end
 	for i, c in s.rest do
-		s.goals[i] = c + by
+		s.goals[i] = by * c
 	end
 	workspace:BulkMoveTo(s.moving, s.goals, Enum.BulkMoveMode.FireCFrameChanged)
 end
