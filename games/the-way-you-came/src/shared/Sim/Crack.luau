@@ -14,6 +14,9 @@ local Crack = {}
 export type Hit = { a: number, b: number, x: number, z: number, at: number }
 
 local STEP = 0.05
+-- Two dolls that pass at the corner of a wall see each other for less than a step. The real clock ticks finer than this
+-- one, so close to each other it looks FINE times between two steps. NEAR: as far as two of them come nearer in a step.
+local FINE, NEAR = 4, 2
 
 function Crack.ahead(
 	line: any,
@@ -37,6 +40,19 @@ function Crack.ahead(
 		cursor[k] = 1
 	end
 	table.sort(ks)
+	-- where a and b are at `rel`, if they break each other there
+	local function meet(a: number, b: number, rel: number): (number?, number)
+		local oa, ob = rel - a * Config.Delay, rel - b * Config.Delay
+		if oa < 0 or ob < 0 then
+			return nil, 0
+		end
+		local ax, az = walk(line.samples, oa, cursor[a])
+		local bx, bz = walk(line.samples, ob, cursor[b])
+		if az <= 0 or bz <= 0 or (ax - bx) ^ 2 + (az - bz) ^ 2 >= Config.Close ^ 2 or not clear(ax, az, bx, bz) then
+			return nil, 0
+		end
+		return (ax + bx) / 2, (az + bz) / 2
+	end
 	local out: { Hit } = {}
 	if #ks < 2 then
 		return out
@@ -75,19 +91,19 @@ function Crack.ahead(
 				if
 					there[j]
 					and there[m]
-					and zs[j] > 0
-					and zs[m] > 0
-					and (xs[j] - xs[m]) ^ 2 + (zs[j] - zs[m]) ^ 2 < Config.Close ^ 2
-					and clear(xs[j], zs[j], xs[m], zs[m])
+					and zs[j] > -NEAR
+					and zs[m] > -NEAR
+					and (xs[j] - xs[m]) ^ 2 + (zs[j] - zs[m]) ^ 2 < (Config.Close + NEAR) ^ 2
 				then
-					there[j], there[m] = false, false
-					table.insert(out, {
-						a = ks[j],
-						b = ks[m],
-						x = (xs[j] + xs[m]) / 2,
-						z = (zs[j] + zs[m]) / 2,
-						at = line.began + rel,
-					})
+					for f = 0, FINE - 1 do
+						local at = rel + f / FINE * STEP
+						local x, z = meet(ks[j], ks[m], at)
+						if x then
+							there[j], there[m] = false, false
+							table.insert(out, { a = ks[j], b = ks[m], x = x, z = z, at = line.began + at })
+							break
+						end
+					end
 				end
 			end
 		end

@@ -123,7 +123,7 @@ local function build(first: boolean)
 		if r.newTop then
 			local s = Sewing.star(tag.root, h * 1.35, true)
 			s.AnchorPoint = v2(0.5, 0.5)
-			s.Position = UDim2.fromScale(0, 0.5)
+			s.Position = UDim2.new(0, -math.round(h * 0.42), 0.5, 0)
 			s.ZIndex = 6
 		end
 		if not calm then
@@ -336,9 +336,9 @@ function Result.open(result: any, plan: any, trips: { Above.Trip }, acts: Acts)
 	if lost then
 		Above.spill({
 			n = result.lost,
-			x = right - 0.06,
-			y = 0.93,
-			tall = 0.17,
+			x = right - 0.07,
+			y = 0.9,
+			tall = 0.18,
 			after = 1 + 0.3 * math.min(#result.people, 6),
 			calm = calm,
 			each = function(left)

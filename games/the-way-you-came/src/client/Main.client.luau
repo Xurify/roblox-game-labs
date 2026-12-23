@@ -922,7 +922,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	if w and (Watch.state ~= "caught" or t > stillTill) then
 		w:step(now(), dt)
 	end
-	if w and Watch.state == "out" and not Result.isOpen() and not Porch.isOn() then
+	if w and Watch.state == "out" and not Porch.isOn() then
 		Hands.body(true) -- seen from the garden
 	end
 	local p = here()

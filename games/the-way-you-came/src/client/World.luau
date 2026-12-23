@@ -117,6 +117,7 @@ export type World = typeof(setmetatable(
 		yarn: Things.Yarn,
 		ball: Ball.Ball?,
 		lured: string?, -- whose yarn the ball is laying
+		shows: number, -- how many studs of it, while you are being asked
 		used: { number }, -- the rooms somebody sat in tonight, in order
 		cracks: { [string]: Crack.Crack },
 		dim: number, -- 0 the lamps as they are, 1 a dark house
@@ -316,6 +317,7 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		yarn = yarn,
 		ball = nil :: Ball.Ball?,
 		lured = nil :: string?,
+		shows = 0.6,
 		used = { plan.person.room },
 		cracks = {},
 		dim = 0,
@@ -625,6 +627,18 @@ function World.lay(self: World, who: any)
 		return self.built:height(x, z)
 	end, self.plan.dark)
 	self.lured = who.name
+	-- it waits where you can still see it through the open door, also when the way turns off right behind it
+	local bits = self.yarn.bits
+	local door = self.origin + v3(self.plan.start.x, 0, 0)
+	local each = self.yarn.long / math.max(1, #bits - 1)
+	self.shows = 0.6
+	for i, b in bits do
+		local p = b.part.Position - door
+		if (i - 1) * each > SHOW or math.abs(p.X) > 1.9 * (p.Z + 7) / 7 - 1 then
+			break
+		end
+		self.shows = math.max(0.6, (i - 1) * each)
+	end
 	self.ball = Ball.new(self.folder, self.yarn, Color3.fromHex(who.colour))
 end
 
@@ -973,6 +987,7 @@ function World.step(self: World, now: number, dt: number)
 		end
 		Lighting.Ambient = day:Lerp(Color3.fromRGB(8, 9, 24), 0.8 * self.dim)
 		self.front.low = self.dim
+		self.built:dim(self.dim)
 		if self.dim == 0 then
 			self.ambient = nil
 		end
@@ -982,7 +997,7 @@ function World.step(self: World, now: number, dt: number)
 	end
 	local ball = self.ball
 	if ball then
-		ball:step(real, if self.lured then math.min(SHOW, self.yarn.long * 0.5) else 1e4, if self.lured then 11 else 38)
+		ball:step(real, if self.lured then self.shows else 1e4, if self.lured then 11 else 38)
 		if ball.done then
 			self.ball = nil
 		end
@@ -1290,10 +1305,17 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 	end)
 	task.spawn(function()
 		local t0 = os.clock()
+		local said = false
 		while self.folder.Parent do
 			local t = os.clock() - t0
-			if t > long then
-				break
+			if t > long and not said then
+				said = true
+				if done then
+					task.spawn(done :: () -> ())
+				end
+			end
+			if t > long + 0.2 then
+				break -- the picture is still there while the screen goes dark
 			end
 			if final and t > 4.3 then
 				self.front:door(false)
@@ -1312,7 +1334,7 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 		if h then
 			h.AutoRotate = true
 		end
-		if done then
+		if done and not said then
 			done()
 		end
 	end)

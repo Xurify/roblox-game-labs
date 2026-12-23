@@ -8,7 +8,7 @@ The dolls are you. They wear your clothes and walk your exact steps. How hard a 
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/1-title.jpg" alt=""><br>The house at night.</td>
+<td width="50%" valign="top"><img src="docs/pictures/1-title.jpg" alt=""><br>The house at night, and the most people you ever got out in one night.</td>
 <td width="50%" valign="top"><img src="docs/pictures/2-find.jpg" alt=""><br>Follow the yarn to the person. This is Nell.</td>
 </tr>
 <tr>
@@ -16,12 +16,16 @@ The dolls are you. They wear your clothes and walk your exact steps. How hard a 
 <td width="50%" valign="top"><img src="docs/pictures/5-eyes.jpg" alt=""><br>Pass one closely and it opens its eyes.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/6-crash.jpg" alt=""><br>Two dolls that meet break each other. That pays.</td>
+<td width="50%" valign="top"><img src="docs/pictures/9-crack.jpg" alt=""><br>The floor breaks open where two of your dolls are about to meet.</td>
+<td width="50%" valign="top"><img src="docs/pictures/6-crash.jpg" alt=""><br>They break each other. That pays.</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="docs/pictures/7-trap.jpg" alt=""><br>A mousetrap goes on your own footprints.</td>
+<td width="50%" valign="top"><img src="docs/pictures/10-one-more.jpg" alt=""><br>Out with somebody. Somebody else is still in there.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/8-caught.jpg" alt=""><br>Caught. Two seconds later you are back on the porch.</td>
-<td width="50%" valign="top"><img src="docs/pictures/4-result.jpg" alt=""><br>The whole run from above.</td>
+<td width="50%" valign="top"><img src="docs/pictures/4-result.jpg" alt=""><br>The whole night from above, every trip in its own colour.</td>
 </tr>
 </table>
 
@@ -39,12 +43,12 @@ Wear headphones.
 - 15 seconds after you went in, your first doll comes in and walks where you walked. Then one more every 15 seconds.
 - Red footprints: a doll is about to step there. White footprints: you walked there, so a doll will too.
 - The front door is locked. It only opens when a doll comes in. Listen for the knock, step aside, let the doll in, then slip out. You have about four seconds.
-- Two of your dolls that meet break each other. That pays buttons, three times a trip, and so does passing one closely.
+- Red light from a crack in the floor: two of your dolls will meet there in a few seconds and break each other. That pays buttons, three times a trip, and so does passing one closely.
 - A mousetrap goes on your own footprints. The next doll that steps there breaks, and that pays too.
 - A lever opens the gate for 6 seconds. Your dolls pull it again when they get there, and that is how you get back out.
 - Out with somebody: they are safe for good. Now choose. "Stop" puts your buttons into the jar. "One more" sends you back into the same house for the next person, who pays more. Your dolls keep walking, and there are more of them.
 - Caught on the first trip: you are back on the porch in about two seconds, and the house is the same. Caught later: the people you saved stay saved, the buttons of this night are gone.
-- The number to beat is how many people you get out in one night.
+- The number to beat is how many people you get out in one night. Your best stands on the title from the second night on.
 
 Every person you save gives you something to wear. Your dolls wear it too.
 

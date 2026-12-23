@@ -37,21 +37,20 @@ The design is docs/design.md. The rules in code are docs/rules.md. What server a
 
 Trigger: somebody is out, the night is won, and the door is still open. Question: one more? Truth: the map of the whole night, every trip on it. Number: people out in one night, big; "Best 3" from the second finished night on, a new best at once names 4. Next thing: "Next" (or the same night). Exit: "Stop", always there, keeps everything.
 
-## For the next builder: One more
+## One more: who draws what
 
-The server side is finished and tested. **On screen it is a placeholder.** What to replace:
-
-- `src/client/Choice.luau`: plain patches so that a night can be played. Make it the porch scene of design.md. Keep the names `OneMore` and `Stop` (the test route looks for them), E / Enter / Space = one more, Q = stop, at least 56 px.
-- `Main.client.luau`, handlers `saved`, `wait`, `choose`, `trip`: work, but nothing is staged. The person already runs to the fire (`Front.arrive` in `World.hear "saved"`), behind your back.
-- `Main.client.luau`, `onOut`: shows the old result. New fields are there and unused: `out`, `people`, `top`, `showTop`, `newTop`, `mark`, `lost`, `how`.
-- `Main.client.luau`, handlers `crack` and `heal`: only write to `Watch.beats`. Nothing is drawn or heard yet.
-- `Title.luau`: the best is in `profile.top`, not shown yet. Show it when `profile.ended >= 2`.
-- `Above.luau` draws the yarn of the first person only. For later trips the yarn is `Watch.trip.person.route`.
-- `Caught.luau`: when `d.last` is true the patch still says "Again" although the result follows.
+- `Main`, handlers `saved`, `wait`, `choose`, `vote`, `trip`, `crack`, `heal`, and `onOut`: the order of things. Nothing is drawn there.
+- `src/client/Porch`: the moment itself. Turns your view round to the door in 0.7 s while mouse, thumb and stick keep working, plays the steps of the dolls that are inside, pours the buttons into the real jar. While `Porch.isOn()` it is the only one that moves your view.
+- `src/client/Choice`: only the patches. The names `OneMore` and `Stop` and `Choice.key` are what the test routes look for. E, Enter, Space or gamepad A = one more, Q = stop.
+- `World.lure(who, trip)`: house dark, ball of yarn rolls in (`House/Ball`), waits in the hall. "trip" brings the lamps back and the ball runs on to the person. `World.lay` is the same yarn without the ball.
+- `World.ending(done, final)`: `final = false` is the short look from the garden at what you just got, only when it is new. `final = true` is night 5.
+- `House/Crack`: one crack. World opens it on `crack`, `broken` bursts it, `heal`, `again` and `out` close it. It grows from the moment it hears of it until `at`, and it closes by itself 1.5 s after `at`.
+- `Above.play{ trips }` draws all trips, `Above.row` the people on the table, `Above.spill` the jar that falls over. `Result` puts them in order and counts: every person that lands calls back.
+- The best: `Title` shows it when `profile.ended >= 2`, `Result` when `showTop` is set. Both take `profile.top` and `mark` from the server.
 
 What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
 
-1. You step out with somebody: `saved { by, night, name, colour, out, pay, have, stars, seconds, gift?, profile }`, `buttons { have }`, `door { till }` (far away: it stays open), `wait { ask }`, `pause { on = true, at, over = 1.2, porch = true }`. The server puts you on the porch and holds you. In 1.2 s the night runs on by 7.5 s, then it stands still. World.luau does that already. Your dolls do the same after you, 15 s and 30 s later: out, 7.5 s beside the door, in again.
+1. You step out with somebody: `saved { by, night, name, colour, out, pay, have, stars, seconds, gift?, profile }`, `buttons { have }`, `door { till }` (far away: it stays open), `wait { ask }`, `pause { on = true, at, over = 1.2, porch = true }`. The server puts you on the porch and holds you. In 1.2 s the night runs on by 7.5 s, then it stands still. Your dolls do the same after you, 15 s and 30 s later: out, 7.5 s beside the door, in again.
 2. 1.2 s later, at `ask`: `choose { out, have, lose, next = { name, colour, pay }, same, till? }`. `have` can be higher than in `saved`: a crash in between pays, too. Until then `crack` and `broken` can come quickly one after the other.
 3. You answer once: `Ask("choose", "more")` or `Ask("choose", "stop")`. Everybody hears `vote { who, more }`.
 4. More: `trip { trip, out, have, person = { name, colour, pay, room, x, z, route, length }, traps = { { id, x, z } }, most }`. You can walk. The clock still stands.
@@ -60,7 +59,7 @@ What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
 7. Caught on trip 2 or later: `caught { ..., last = true }`, after 2.3 s or `Ask("again")` comes `out` with `how = "caught"`, `buttons = 0`, `lost` = what is gone. Never `again`.
 8. Night 5: `saved` and right after it `out` with `how = "home"`. No `wait`, no `choose`.
 9. Out of the door without the person on trip 2 or later: `wait` without `saved`, then `choose` with `same = true`.
-10. Any time after that: `knock { owner, k, at }`, 2.5 s before a doll that waited outside steps in again. World.luau already knocks and lights the red lantern.
+10. Any time after that: `knock { owner, k, at }`, 2.5 s before a doll that waited outside steps in again. World knocks and lights the red lantern.
 11. At any time in the house: `crack { owner, k, other, x, z, at }` about 6 s before two dolls break each other. Then either `broken` with the same `owner`, `k` and `other` (burst), or `heal { owner, k, other }` (close it). `at` is server time: add `shift` when the pause ends. `again` and `out` end every crack without a `heal`.
 
 Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip 3" puts you on the porch before the third trip with a house full of dolls, "Crash soon" makes two dolls break each other 24 studs from you in 7 s. Everything only works once you are over the doorstep, "Trip 3" also on the porch.

@@ -629,7 +629,7 @@ local function shine(into: Instance, x: number, y: number)
 	from.Transparency = 1
 	local l = Instance.new("SpotLight")
 	l.Face = Enum.NormalId.Front
-	l.Angle, l.Range, l.Brightness = 52, 40, 2.6
+	l.Angle, l.Range, l.Brightness = 52, 40, 2.1
 	l.Color = Color3.fromRGB(255, 226, 184)
 	l.Shadows = true
 	l.Parent = from
@@ -663,7 +663,10 @@ function Above.row(o: People): () -> ()
 	local size = high * o.tall
 	for i, p in o.list do
 		local ok, c = pcall(Color3.fromHex, p.colour)
-		pegs[i] = Pegs.new(f, if p.name == "" then "you" else p.name, if ok then c else Sewing.gold, size)
+		-- their own lamp is strong: white wool has to stay wool under it
+		local tone = if ok then c else Sewing.gold
+		local much = math.max(0, tone.R * 0.3 + tone.G * 0.6 + tone.B * 0.1 - 0.55)
+		pegs[i] = Pegs.new(f, if p.name == "" then "you" else p.name, tone:Lerp(Color3.new(), much * 0.7), size)
 		pegs[i].CFrame = cf(0, -300, 0)
 	end
 	shine(f, (o.x0 + o.x1) / 2, o.y - 0.03)
@@ -780,13 +783,14 @@ function Above.spill(o: Spill): () -> ()
 	}
 	local list: { Loose } = {}
 	local n = math.clamp(o.n, 1, 34)
+	local size = (if n < 14 then 0.78 else 0.62) * k -- a few have to be seen as well as many
 	local rng = Random.new(o.n)
 	for i = 1, n do
 		local a = i * 2.4
 		local r = if i % 6 == 0 then 0.08 else 0.44
 		local home = cf(math.cos(a) * r, 0.18 + ((i - 1) // 6) * 0.17, math.sin(a) * r)
 			* CFrame.Angles(rng:NextNumber(-0.3, 0.3), a, rng:NextNumber(-0.3, 0.3))
-		local p = Things.put("button", f, cf(at) * home, 0.6 * k, Sewing.gold:Lerp(Color3.new(), 0.2 + (i % 3) * 0.05))
+		local p = Things.put("button", f, cf(at) * home, size, Sewing.gold:Lerp(Color3.new(), (i % 3) * 0.05))
 		p.CastShadow = false
 		list[i] = {
 			p = p,
@@ -804,7 +808,7 @@ function Above.spill(o: Spill): () -> ()
 	local t0, was = os.clock(), os.clock()
 	local tip = cf(at + side * 0.8 * k) -- the edge it falls over
 	local axis = -near -- it falls towards the middle of the picture
-	local floor = AT.Position.Y + 0.05 * k
+	local floor = AT.Position.Y + 0.14 * k
 	local c = RunService.RenderStepped:Connect(function()
 		local clock = os.clock()
 		local t = if o.calm then clock - t0 + o.after + 2 else clock - t0
@@ -830,14 +834,15 @@ function Above.spill(o: Spill): () -> ()
 			) * CFrame.Angles(free * 5, 1, math.pi / 2 + free * 4)
 		for _, b in list do
 			if t < b.go then
-				Things.moveTo(b.p, base * cf(b.home.Position * k) * b.home.Rotation, 0.6 * k)
+				Things.moveTo(b.p, base * cf(b.home.Position * k) * b.home.Rotation, size)
 			else
 				if not b.out then
 					b.out = true
 					left = math.max(0, left - math.ceil(o.n / n))
 					b.at = (base * cf(0, 2 * k, 0)).Position
-					b.v = side * rng:NextNumber(3, 11) * k
-						+ near * rng:NextNumber(-1, 7) * k
+					-- along the table and a little up it: they must not roll out of the picture
+					b.v = side * rng:NextNumber(3, 10) * k
+						+ near * rng:NextNumber(-4.5, 1.5) * k
 						+ v3(0, rng:NextNumber(0, 3) * k, 0)
 					if o.each then
 						o.each(left)
@@ -856,7 +861,11 @@ function Above.spill(o: Spill): () -> ()
 				b.v *= 1 - math.min(1, dt * 0.7)
 				local fast = math.min(1, b.v.Magnitude / k)
 				b.turn *= CFrame.Angles(b.spin.X * dt * fast, b.spin.Y * dt * fast, b.spin.Z * dt * fast)
-				Things.moveTo(b.p, cf(b.at) * (if fast < 0.05 then CFrame.Angles(0, b.spin.Y, 0) else b.turn), 0.6 * k)
+				if b.at.Y < floor + 0.02 * k then
+					-- it wobbles down onto its flat side
+					b.turn = b.turn:Lerp(CFrame.Angles(0, b.spin.Y, 0), math.min(1, dt * 7))
+				end
+				Things.moveTo(b.p, cf(b.at) * b.turn, size)
 			end
 		end
 	end)

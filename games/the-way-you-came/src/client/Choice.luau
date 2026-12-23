@@ -213,7 +213,7 @@ local function build(fresh: boolean)
 	local payY = px(34, 92) + moreH + px(6, 16)
 	local pay = Sewing.text(right, "+" .. d.next.pay, px(30, 66), Sewing.gold, true)
 	pay.TextXAlignment = Enum.TextXAlignment.Left
-	pay.Size = UDim2.fromOffset(rightW, px(32, 70))
+	pay.Size = UDim2.fromOffset(rightW * 0.6, px(32, 70))
 	local coin2 = Sewing.button(right, px(30, 64))
 	local function centre2()
 		local w = pay.TextBounds.X

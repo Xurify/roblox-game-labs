@@ -1,6 +1,7 @@
 --!nocheck
 -- "One more": the porch, the way back in, what it pays and what it costs.
 local Config = require("../src/shared/Config")
+local Crack = require("../src/shared/Sim/Crack")
 local Night = require("../src/shared/Sim/Night")
 local House = require("../src/shared/Sim/House")
 local Rooms = require("../src/shared/Sim/Rooms")
@@ -445,6 +446,26 @@ return function(t)
 		t.eq(b.data.other, c.data.other)
 		t.eq(w.find("heal"), nil)
 		t.eq(next(w.run.cracks), nil)
+	end)
+
+	t.test("crack: also when the two see each other round a corner for one moment only", function()
+		-- in for 5 s, stands there, and back from second 20 on. Doll 1 meets doll 2 at the far end
+		local walk = { { 0, 0, 1, 0 }, { 5, 0, 81, 0 }, { 20, 0, 81, 0 }, { 25, 0, 1, 0 } }
+		local line = { samples = walk, began = 0, entered = 2, dolls = {} }
+		for k = 1, 2 do
+			line.dolls[k] = { k = k, state = "in", cursor = 1 }
+		end
+		local tries = 0
+		local hits = Crack.ahead(line, {}, 30, function(_, az, _, bz)
+			tries += 1
+			local far = math.abs(az - bz)
+			return far > 2.65 and far < 2.95 -- 0.02 s, between two steps
+		end, Run.at)
+		t.eq(#hits, 1)
+		t.eq(hits[1].a, 1)
+		t.eq(hits[1].b, 2)
+		t.near(hits[1].at, 34.825, 0.01)
+		t.ok(tries < 40, "looks closely only when they are close: " .. tries)
 	end)
 
 	t.test("crack: shuts again when one of the two is trapped first", function()

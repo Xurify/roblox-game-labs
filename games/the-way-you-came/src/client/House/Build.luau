@@ -27,6 +27,7 @@ export type Lamp = {
 	shade: BasePart, -- the bulb
 	pleats: BasePart?, -- the shade round it
 	on: boolean,
+	out: boolean?, -- on, but the house has gone dark while you are being asked
 	base: number,
 	warm: Color3,
 	cold: Color3,
@@ -181,12 +182,13 @@ end
 Build.wall = wall
 
 local function dress(l: Lamp)
-	l.shade.Material = if l.on then Mat.Neon else Mat.SmoothPlastic
-	l.shade.Color = if l.on then l.warm:Lerp(Color3.new(1, 1, 1), 0.35) else l.cold
+	local on = l.on and not l.out
+	l.shade.Material = if on then Mat.Neon else Mat.SmoothPlastic
+	l.shade.Color = if on then l.warm:Lerp(Color3.new(1, 1, 1), 0.35) else l.cold
 	local p = l.pleats
 	if p then
-		p.Material = if l.on then Mat.Neon else Mat.Plaster
-		p.Color = if l.on then l.warm else l.cold
+		p.Material = if on then Mat.Neon else Mat.Plaster
+		p.Color = if on then l.warm else l.cold
 	end
 end
 
@@ -472,6 +474,17 @@ function Build.setLamp(self: Built, id: number, on: boolean)
 	l.light.Enabled = on
 	l.light.Brightness = l.base * self.strength
 	dress(l)
+end
+
+-- k: 0 every lamp burns, 1 all are out. They go out one after the other. World sets how bright the light itself is.
+function Build.dim(self: Built, k: number)
+	for id, l in self.lamps do
+		local out = k > 0.3 + (id * 7 % 10) / 10 * 0.6
+		if (l.out or false) ~= out then
+			l.out = out
+			dress(l)
+		end
+	end
 end
 
 -- How high you stand at a place in the house: rugs lie on top of the floor.

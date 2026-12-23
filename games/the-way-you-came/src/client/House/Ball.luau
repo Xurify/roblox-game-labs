@@ -73,8 +73,8 @@ function Ball.new(parent: Instance, yarn: any, colour: Color3): Ball
 	glow.Transparency = 1
 	local l = Instance.new("PointLight")
 	l.Color = colour
-	l.Range = 14
-	l.Brightness = 1.7
+	l.Range = 12
+	l.Brightness = 1.2
 	l.Parent = glow
 	into.Parent = parent
 	for _, b in yarn.bits do

@@ -32,6 +32,7 @@ type Bit = {
 	ember: BasePart,
 	boards: { { part: BasePart, hinge: CFrame, lift: number, off: Vector3, free: boolean } },
 }
+type Shaft = { beam: Beam, top: Attachment, low: Attachment?, base: Vector3, tall: number, s: number, most: number }
 export type Crack = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -41,9 +42,10 @@ export type Crack = typeof(setmetatable(
 		bits: { Bit },
 		veins: { { part: BasePart, s: number, at: CFrame, long: number } },
 		light: PointLight,
-		shafts: { { beam: Beam, top: Attachment, base: Vector3, tall: number, s: number } },
+		shafts: { Shaft },
 		dust: ParticleEmitter,
 		fall: ParticleEmitter,
+		rise: ParticleEmitter,
 		jerk: number,
 		open: number,
 		state: "grow" | "broken" | "heal",
@@ -175,7 +177,7 @@ function Crack.new(
 	light.Brightness = 0
 	light.Shadows = true
 	light.Parent = core
-	local shafts = {}
+	local shafts: { Shaft } = {}
 	for i = 1, 6 do
 		local x = ((i - 0.5) / 6 - 0.5) * o.long * 0.86
 		local low, top = Instance.new("Attachment"), Instance.new("Attachment")
@@ -185,7 +187,7 @@ function Crack.new(
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = low, top
 		b.FaceCamera = true
-		b.Segments = 1
+		b.Segments = 12 -- with 1 the hidden test Studio drew nothing at all
 		b.LightEmission, b.LightInfluence = 1, 0
 		b.Width0 = rng:NextNumber(0.5, 1)
 		b.Width1 = b.Width0 * 1.9
@@ -198,6 +200,40 @@ function Crack.new(
 			base = at,
 			tall = rng:NextNumber(5.5, 9) * (o.tall or 1),
 			s = abs(x) / (o.long / 2),
+			most = 0.8,
+		})
+	end
+	-- and a wide soft one round them, so that you see it over the head of a doll, from the other end of a hall.
+	-- Its picture is a round glow: half of it is under the floor, so it is brightest where it comes out
+	for i = 1, 3 do
+		local x = (i - 2) * o.long * 0.24
+		local low, top = Instance.new("Attachment"), Instance.new("Attachment")
+		low.Parent, top.Parent = core, core
+		local at = (base * cf(x, 0.05, 0)).Position
+		low.WorldPosition, top.WorldPosition = at, at
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = low, top
+		b.FaceCamera = true
+		b.Segments = 12 -- with 1 the hidden test Studio drew nothing at all
+		b.LightEmission, b.LightInfluence = 1, 0
+		b.Texture = "rbxasset://textures/glow.png"
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.TextureLength = 1
+		b.TextureSpeed = 0
+		b.Width0 = if i == 2 then 6.5 else 4.5
+		b.Width1 = b.Width0
+		b.Brightness = 3
+		b.Color = ColorSequence.new(EMBER)
+		b.Transparency = NumberSequence.new(1)
+		b.Parent = core
+		table.insert(shafts, {
+			beam = b,
+			top = top,
+			low = low,
+			base = at,
+			tall = (if i == 2 then 13 else 10) * (o.tall or 1),
+			s = abs(x) / (o.long / 2),
+			most = 1.05,
 		})
 	end
 	local plate = Make.part(into, v3(o.long * 0.8, 0.1, 1), base * cf(0, 0.1, 0), EMBER)
@@ -234,6 +270,20 @@ function Crack.new(
 	fall.EmissionDirection = Enum.NormalId.Top
 	fall.Rate = 0
 	fall.Parent = plate
+	-- sparks that sail up to the ceiling, as over a fire: the part of it you see over somebody's head
+	local rise = Instance.new("ParticleEmitter")
+	rise.Texture = "rbxasset://textures/whiteCircle.png"
+	rise.Color = ColorSequence.new(rgb(255, 214, 140), rgb(255, 84, 34))
+	rise.LightEmission = 1
+	rise.Brightness = 3
+	rise.Size = NumberSequence.new(0.2, 0.05)
+	rise.Lifetime = NumberRange.new(1.6, 2.6)
+	rise.Speed = NumberRange.new(3, 5.5)
+	rise.SpreadAngle = v2(9, 9)
+	rise.Drag = 0.4
+	rise.EmissionDirection = Enum.NormalId.Top
+	rise.Rate = 0
+	rise.Parent = plate
 	into.Parent = parent
 	return setmetatable({
 		folder = into,
@@ -246,6 +296,7 @@ function Crack.new(
 		shafts = shafts,
 		dust = dust,
 		fall = fall,
+		rise = rise,
 		jerk = 0,
 		open = 0,
 		state = "grow" :: any,
@@ -294,17 +345,23 @@ local function show(self: Crack, k: number, glow: number, shake: number)
 		end
 	end
 	local flick = 0.85 + 0.3 * math.noise(t * 4.2, 9)
-	self.light.Brightness = 3.4 * k * glow * flick
-	self.light.Range = 14 + 14 * k
+	self.light.Brightness = 7 * k * glow * flick
+	self.light.Range = 18 + 20 * k
 	for i, s in self.shafts do
 		local own = clamp((k * 1.3 - s.s) / 0.5, 0, 1) * glow
-		s.top.WorldPosition = s.base + v3(0, 0.3 + s.tall * own * (0.9 + 0.1 * sin(t * 3 + i)), 0)
-		local clear = 1 - 0.34 * own * (0.85 + 0.15 * sin(t * 5.3 + i * 2))
-		s.beam.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, clear),
-			NumberSequenceKeypoint.new(0.35, 1 - (1 - clear) * 0.5),
-			NumberSequenceKeypoint.new(1, 1),
-		})
+		local tall = 0.3 + s.tall * own * (0.9 + 0.1 * sin(t * 3 + i))
+		s.top.WorldPosition = s.base + v3(0, tall, 0)
+		local clear = clamp(1 - s.most * own * (0.85 + 0.15 * sin(t * 5.3 + i * 2)), 0, 1)
+		if s.low then
+			s.low.WorldPosition = s.base - v3(0, tall, 0)
+			s.beam.Transparency = NumberSequence.new(clear)
+		else
+			s.beam.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, clear),
+				NumberSequenceKeypoint.new(0.35, 1 - (1 - clear) * 0.5),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		end
 		s.beam.Enabled = own > 0.02
 	end
 end
@@ -326,6 +383,7 @@ function Crack.step(self: Crack, now: number)
 		local part = quick((e - whole) * 4.5)
 		self.dust.Rate = 3 + 22 * k
 		self.fall.Rate = 14 * k * k
+		self.rise.Rate = 5 + 26 * k
 		show(self, 0.1 + 0.9 * math.min(1, (whole + part) / JERKS), 0.45 + 0.55 * k, clamp((k - 0.72) / 0.2, 0, 1))
 		if now > self.at + 1.5 then
 			self:heal() -- it did not come, and nobody said so
@@ -360,7 +418,7 @@ function Crack.burst(self: Crack)
 	end
 	self.state = "broken"
 	self.since = os.clock()
-	self.dust.Rate, self.fall.Rate = 0, 0
+	self.dust.Rate, self.fall.Rate, self.rise.Rate = 0, 0, 0
 	self.dust:Emit(46)
 	self.fall:Emit(60)
 	show(self, 1, 2, 0)
@@ -393,7 +451,7 @@ function Crack.heal(self: Crack)
 	if self.state == "grow" and not self.dead then
 		self.state = "heal"
 		self.since = os.clock()
-		self.dust.Rate, self.fall.Rate = 0, 0
+		self.dust.Rate, self.fall.Rate, self.rise.Rate = 0, 0, 0
 		self.on("mend", self.spot)
 	end
 end
