@@ -124,6 +124,7 @@ task.spawn(function()
 	seen = true
 	load("gloves", Gloves.load)
 	load("passengers", Folk.load)
+	load("hands", Hands.prepare)
 	StopKit.wait = false
 	while road.kind == "" and os.clock() - began < 90 do
 		task.wait(0.1)
@@ -190,6 +191,7 @@ local function sound(name: string, at: Vector3?, volume: number?)
 	end
 end
 
+Hud.sound(sound, Sound and Sound.has)
 Ride.start({
 	parent = world,
 	bus = bus,

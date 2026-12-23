@@ -17,6 +17,7 @@ local Parts = require(script.Parent.Plain.Parts)
 local Scenes = require(script.Parent.Moments.Scenes)
 local Portal = require(script.Parent.Moments.Portal)
 local StopKit = require(script.Parent.StopKit)
+local Tags = require(script.Parent.Ui.Tags)
 
 local Ride = {}
 
@@ -73,7 +74,7 @@ local brought, doneHere = 0, false
 local cordOn = false
 local profile: Profile.Data? = nil
 local sale: { Profile.Part } = {}
-local tags: { { model: Instance, use: any } } = {}
+local tags: { { id: string, tag: Tags.Tag, use: any } } = {}
 local pick = 0
 local droveUntil = 0 -- I had the wheel a moment ago
 local walker: { figure: Figure, right: boolean }? = nil -- who gets off now
@@ -139,6 +140,9 @@ local function offer(f: Figure)
 		end,
 		ok = function()
 			return if cordOn then true else f.want ~= nil and Hands.item() == Rules.BRINGS[f.want]
+		end,
+		rim = function()
+			return f.folk.model
 		end,
 		act = function()
 			if cordOn then
@@ -295,7 +299,7 @@ end
 local function clearTags()
 	for _, t in tags do
 		t.use.remove()
-		t.model:Destroy()
+		t.tag.gone()
 	end
 	tags = {}
 end
@@ -306,32 +310,14 @@ local function showTags()
 		return
 	end
 	for _, p in sale do
-		local at = Parts.TAGS[p.id]
-		local anchor = Instance.new("Attachment")
-		anchor.WorldPosition = at.Position
-		anchor.Parent = workspace.Terrain
-		local tag = Instance.new("BillboardGui")
-		tag.Size = UDim2.fromScale(2.2, 1.1)
-		tag.LightInfluence = 0
-		tag.MaxDistance = 40
-		tag.Adornee = anchor
-		tag.Parent = anchor
-		local can = (profile :: Profile.Data).coins >= p.price
-		local back = Hud.icon.shape(tag, 0.5, 0.5, 1, 1, "2A2438", 0.35)
-		Hud.icon.shape(back, 0.5, 0.5, 0.95, 0.9, if can then "FFF3DC" else "B8AFA6", 0.32)
-		local coin = Hud.box(tag, "Coin", UDim2.fromScale(0.42, 0.84), UDim2.fromScale(0.08, 0.5), Vector2.new(0, 0.5))
-		Hud.icon.draw(coin, "coin")
-		local label = Hud.text(tag, "Price", tostring(p.price), 30, Hud.INK)
-		label.TextScaled = true
-		label.Size = UDim2.fromScale(0.46, 0.62)
-		label.Position = UDim2.fromScale(0.5, 0.2)
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.ZIndex = 4
+		local at = Parts.TAGS[p.id].Position
 		local id = p.id
+		local can = (profile :: Profile.Data).coins >= p.price
 		table.insert(tags, {
-			model = anchor,
+			id = id,
+			tag = Tags.new(id, at, p.price, can),
 			use = Hands.add({
-				at = at.Position + Vector3.new(0, 0.2, 0),
+				at = at + Vector3.new(0, -0.7, 0),
 				range = 10,
 				icon = "coin",
 				act = function()
@@ -399,6 +385,7 @@ end
 local function setBus(b: any)
 	parts:show(b.parts, b.paint, b.regulars)
 	call(deps.bus, "setMap", b.open, b.stop or 0)
+	Hud.wall(b.regulars, b.open, b.stop or 0, deps.folk)
 end
 
 -- Behind the closed gates of the depot the next landscape is put up. Yields
@@ -516,9 +503,13 @@ function on.bus(d)
 end
 function on.bought(d)
 	deps.sound("buy")
-	local at = Parts.TAGS[d.id]
-	if at then
-		Hud.pop("!", at.Position)
+	for i, t in tags do
+		if t.id == d.id then
+			t.use.remove()
+			t.tag.sold()
+			table.remove(tags, i)
+			break
+		end
 	end
 end
 
@@ -681,7 +672,7 @@ function on.moods(d)
 end
 function on.carry(d)
 	if d.who == me.UserId then
-		Hands.carry(d.item)
+		Hands.carry(d.item, d.spilt)
 		deps.sound(if d.spilt then "spill" elseif d.item then "take_" .. d.item else "put")
 	else
 		local h = carried[d.who]
@@ -718,6 +709,7 @@ function on.cord(d)
 	phase = if d.on then "cord" else "road"
 	if d.on then
 		call(deps.bus, "ringCord")
+		Hud.pulled()
 		deps.sound("bell", Vector3.new(0, BusPlan.CORD_Y, 0))
 		deps.sound("brake", BusPlan.DRIVER.Position)
 	end
@@ -834,11 +826,18 @@ end
 
 on["end"] = function(d: any)
 	Hands.free(true)
+	-- the ticket shows who sat where
+	for _, r in d.riders do
+		local f = figures[r.id]
+		if f then
+			r.row, r.side = f.card.row, f.card.side
+		end
+	end
 	task.spawn(function()
 		if d.won then
 			-- off they go, one by one, and each pays in the door
 			task.wait(0.6)
-			local total: number = (if profile then profile.coins else 0) - d.coins
+			Hud.coins((if profile then profile.coins else 0) - d.coins, true)
 			local owing = 0
 			local function pay(f: Figure)
 				local r = f.owes
@@ -847,12 +846,11 @@ on["end"] = function(d: any)
 				end
 				f.owes = nil
 				owing -= 1
-				total += r.pay
-				local odds = r.version > 1 and Profile.ODDS[r.version]
-				local rare = if odds then "    1 in " .. odds else ""
-				Hud.pop("+" .. r.pay .. rare, BusPlan.DOOR.Position + Vector3.new(-1, 6.4, 0))
-				Hud.coins(total, true)
-				deps.sound("coin", nil, 1)
+				Hud.pay(
+					r.pay,
+					if r.version > 1 then Profile.ODDS[r.version] else nil,
+					BusPlan.DOOR.Position + Vector3.new(-1, 4.6, 0)
+				)
 			end
 			payAtDoor = pay
 			table.sort(d.riders, function(a: any, b: any)

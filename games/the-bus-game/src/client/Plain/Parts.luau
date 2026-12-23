@@ -25,10 +25,10 @@ local TAGS: { [string]: CFrame } = {
 	flags = cf(0, 7.6, 0.8),
 	plants = cf(-5.2, 6.6, 0.8),
 	curtains = cf(5.2, 6.6, 7.2),
-	red = cf(-5.4, 5, -13),
-	green = cf(-5.4, 5, -13),
-	plum = cf(-5.4, 5, -13),
-	gold = cf(-5.4, 5, -13),
+	red = cf(-5.3, 5.4, -5.75),
+	green = cf(-5.3, 5.4, -5.75),
+	plum = cf(-5.3, 5.4, -5.75),
+	gold = cf(-5.3, 5.4, -5.75),
 }
 Parts.TAGS = TAGS
 local PAINT: { [string]: string } = { red = "B4473F", green = "4F7A5B", plum = "6A4A7C", gold = "D9A441" }

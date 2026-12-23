@@ -5,6 +5,8 @@
 local Mesh = require(script.Parent.Kit.Mesh)
 local Paint = require(script.Parent.Kit.Paint)
 local Carve = require(script.Parent.Carve)
+local Goods = require(script.Parent.Parent.Ui.Goods)
+local Shelf = require(script.Parent.Parent.Ui.Shelf)
 local hex, v2, v3, cf = Carve.hex, Vector2.new, Vector3.new, CFrame.new
 local smooth = Paint.smooth
 
@@ -126,73 +128,6 @@ local function mist(kind: string?): Content?
 			end
 		end
 		return 0.93, 0.97, 1, a
-	end)
-end
-
--- the round felt patch with a drawing
-local function patch(what: string): Content?
-	local ring = ({ cold = hex("E2553F"), thirst = hex("2E8C8A"), dark = hex("E2A12F") } :: any)[what]
-	local ink = hex("2A2440")
-	return Paint.image(160, 160, function(px, py)
-		local x, y = px / 80 - 1, py / 80 - 1
-		local r = math.sqrt(x * x + y * y)
-		if r > 0.98 then
-			return 0, 0, 0, 0
-		end
-		local a = math.atan2(y, x)
-		local k = 1 + Paint.fbm(px * 0.14, py * 0.14, 3, 3) * 0.12 + math.noise(px * 0.7, py * 0.7, 1) * 0.07
-		local col = hex("FFF6E2")
-		if r > 0.82 or (r > 0.72 and r < 0.765 and (a / (2 * math.pi) * 22) % 1 < 0.6) then
-			col = ring
-		end
-		local function fill(d: number, c: Color3)
-			if d < 0.03 then
-				col = if d > -0.025 then ink else c
-			end
-		end
-		if what == "cold" then -- a folded patchwork blanket
-			fill(Paint.roundBox(x, y - 0.26, 0.5, 0.15, 0.13), hex("4C86C6"))
-			fill(Paint.roundBox(x, y - 0.0, 0.47, 0.14, 0.12), hex("F2B632"))
-			fill(Paint.roundBox(x + 0.01, y + 0.26, 0.45, 0.14, 0.12), hex("E2553F"))
-			if math.abs(y + 0.26) < 0.09 and math.abs((x * 5) % 1 - 0.5) < 0.12 and math.abs(x) < 0.4 then
-				col = hex("FFF6E2")
-			end
-		elseif what == "thirst" then -- a glass of tea
-			local d = Paint.roundBox(x + 0.06, y - 0.13, 0.28 - (y - 0.1) * 0.12, 0.3, 0.08)
-			local handle = math.abs(math.sqrt((x - 0.3) ^ 2 + (y - 0.12) ^ 2) - 0.15)
-			if handle < 0.045 and x > 0.2 then
-				col = ink
-			end
-			fill(d, if y > -0.03 then hex("E0792B") else hex("FBE9C8"))
-			for s = -1, 1 do
-				local steam = math.abs(x + 0.06 - s * 0.16 - math.sin(y * 16) * 0.035)
-				if steam < 0.03 and y > -0.58 and y < -0.27 then
-					col = ink:Lerp(col, 0.25)
-				end
-			end
-		else -- a hand lamp and its light
-			for i = 0, 7 do
-				local t = i / 8 * 2 * math.pi + 0.39
-				if
-					seg(x, y - 0.08, math.cos(t) * 0.46, math.sin(t) * 0.46, math.cos(t) * 0.58, math.sin(t) * 0.58)
-					< 0.028
-				then
-					col = hex("E2A12F")
-				end
-			end
-			if math.abs(math.sqrt(x * x + (y + 0.3) ^ 2) - 0.14) < 0.03 and y < -0.24 then
-				col = ink
-			end
-			fill(Paint.roundBox(x, y - 0.08, 0.2, 0.22, 0.09), hex("FFD75E"))
-			fill(Paint.roundBox(x, y + 0.2, 0.24, 0.06, 0.05), hex("4C86C6"))
-			fill(Paint.roundBox(x, y - 0.36, 0.26, 0.06, 0.05), hex("4C86C6"))
-			if x * x * 2.4 + (y - 0.12) ^ 2 < 0.012 then
-				col = hex("FFFBE8")
-			end
-		end
-		-- raised rim
-		local lit = if r > 0.8 then (-x * 0.4 - y * 0.8) * 0.16 else 0
-		return col.R * k + lit, col.G * k + lit, col.B * k + lit, smooth(0.98, 0.95, r)
 	end)
 end
 
@@ -473,41 +408,10 @@ function Things.load()
 		end)
 	end
 	for _, what in { "cold", "thirst", "dark" } do
+		-- a felt patch, painted with the rest of the interface
 		jobs["want_" .. what] = function()
-			local b = Mesh.new()
-			local n = 30
-			local mid, rim: { { number } } = {}, { {}, {} }
-			for s = 1, 2 do
-				local z = if s == 1 then -0.05 else 0.05
-				mid[s] = b:vert(v3(0, 0, z * 1.3), WHITE)
-				b.u[mid[s]] = v2(0.5, 0.5)
-				for i = 1, n do
-					local a = i / n * 2 * math.pi
-					local id = b:vert(v3(math.cos(a) * 0.76, math.sin(a) * 0.76, z), WHITE)
-					-- the same picture on both sides, never mirrored
-					b.u[id] = v2(0.5 + math.cos(a) * 0.485 * (if s == 1 then -1 else 1), 0.5 - math.sin(a) * 0.485)
-					rim[s][i] = id
-				end
-			end
-			for i = 1, n do
-				local j = i % n + 1
-				b:tri(mid[1], rim[1][j], rim[1][i])
-				b:tri(mid[2], rim[2][i], rim[2][j])
-				b:quad(rim[1][i], rim[1][j], rim[2][j], rim[2][i])
-			end
-			local p = Carve.wear(
-				b:build({
-					smooth = 30,
-					material = Enum.Material.Neon,
-					name = "Want",
-					color = Color3.new(0.72, 0.72, 0.72),
-				}),
-				patch(what)
-			)
-			if p then
-				p.CastShadow = false
-			end
-			return p
+			Shelf.fill()
+			return flat("want_" .. what, Goods.wait("patch_" .. what), v3(1.75, 1.75, 0.05)) :: any
 		end
 	end
 	also(function()

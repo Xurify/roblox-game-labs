@@ -32,6 +32,7 @@ local Mesh = require(script.Kit.Mesh)
 local Things = require(script.Things)
 local Carve = require(script.Carve)
 local Sounds = require(script.Sounds)
+local Patch = require(script.Parent.Ui.Patch)
 
 local Folk = {}
 Folk.__index = Folk
@@ -429,12 +430,16 @@ function Folk.want(self: any, what: string?)
 	end
 	self.asks = what
 	self.asleep, self.calm = false, 0
+	if self.card then
+		Patch.undo(self.card)
+	end
 	self:drop("card")
 	self.card = nil
 	if what then
 		self.card = Things.get("want_" .. what)
 		if self.card then
 			self:add(self.card :: BasePart, "card")
+			Patch.sew(self.card :: BasePart)
 			self.cardAt, self.cardDone = 0, false
 		end
 		self.nextCough, self.nextNoise = 0.5, 0.4

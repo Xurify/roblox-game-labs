@@ -1,0 +1,85 @@
+# Decisions: the interface
+
+"Measured by us" means a number from one of our own runs in the hidden Studio. "Seen by us" means we compared our own pictures. Everything else is a guess until real people have played.
+
+## The big ones
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| Everything on the screen is a thing from the bus: ticket paper, enamel, brass, felt, luggage tags, the roll, the red cord | docs/look.md. The owner dislikes games that look made by AI, and plain panels with rounded corners are the first thing that gives them away | the owner's words; that it works is a guess | painted pieces take longer to change than plain boxes |
+| All pictures are painted by our own code, pixel by pixel, and shared as finished pictures | No uploads allowed, and shapes made of dozens of small boxes looked like plastic and cost more every frame | seen by us | 70 pictures have to be painted at the start |
+| The painting is done by four helpers on other processor cores (`Ui/Painter`) | One after the other on the game's own core it took 27 s of computing, so the cord, the settings and the ticket came too late | measured by us, see the table below | a phone with two cores gains less |
+| Big words in **Denk One**, small and calm ones in **Josefin Sans Bold** | Ten fonts that come with Roblox on our own signs. Denk One is narrow, so a number can be very big on a ticket. It has round, slightly odd letters like old signwriting, and the signs on the road already use it. Josefin Sans is quiet and stays clear at 22 px | seen by us (`lab/routes-extra/nobody-got-on-ui/fonts.luau` paints the comparison) | the 6 and the G of Denk One look a little strange |
+| No sentence anywhere, no score list | The owner dislikes texts that sound like AI. A picture is also understood by children who cannot read well | the owner's words | a new player gets no explanation at all, the pictures must be enough |
+
+### The fonts we looked at
+
+| Font | On our signs |
+|---|---|
+| Denk One | chosen: narrow, warm, drawn by hand, readable from far |
+| Oswald | very clear, but looks like a news page |
+| Highway Gothic | a real road sign, but cold |
+| Luckiest Guy | loud, every second Roblox game uses it |
+| Balthazar, Fondamento, Roman Antique | nice old letters, the numbers get too thin on enamel |
+| Special Elite | a typewriter: good for a detective, wrong for a warm bus |
+| Guru | round and friendly, too wide for "The Bus Game" on the roll |
+| Josefin Sans Bold | chosen for small words and keys |
+
+## The pieces
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| One badge only, on the thing itself, at the end of a short string. The key hangs on a brass tag | look.md. Two badges at once make you read instead of look | guess | with two passengers close together the nearer one wins |
+| The badge swings when you turn your head, and gives way in the same frame in which you press | You feel that the button did something before the server has answered | guess | |
+| The thing gets a warm rim; places without an own model get a little warm light instead | You see what you mean without reading | seen by us | the rim is thin on a bright background |
+| Wants are felt patches with big stitches that sew themselves on. They come undone when you helped | look.md. Felt belongs to the passengers, enamel to the bus, so you can tell "somebody wants this" from "you can do this" | seen by us | |
+| At the fork a ticket is pinned to each of the two real signs: what you keep, what the next ones pay | The choice is made where you look anyway | guess | on a phone the signs are small, so the tickets keep a smallest size |
+| The end is one long ticket. It is printed in three jerks, then the seats are stamped, then your best | A row that is filled in slowly makes you count along | guess | it takes about 3 s, but "Again" works from the first second |
+| The name of the game stands on a big sign with small warm bulbs over the windscreen, 10.4 studs wide | At 8.7 studs the name was a tenth of the picture; it has to be the title. The bulbs take turns only when somebody stands outside | seen by us, before and after | it is bigger than a real bus would carry |
+| One kind of button in the whole game: coral enamel in a brass frame, cream word. Play and Again look alike | A plain brass plate with a brown word disappeared in the warm picture | seen by us, before and after | look.md says brass; the frame still is |
+| The ticket is wide (560 of 900 units high) and everybody you brought gets a stamp of 78 units on their seat | On the first, narrow ticket the passengers were the smallest thing, and they are what you want to show | seen by us, before and after | it covers more of the bus behind it |
+| The big round "Best" stamp comes down beside the number, not at the bottom | At the bottom it covered the next mark, the reason to play again | seen by us | with two digits the number gets a little smaller |
+| "Again" is the stub, and it tears off | Playing on is the most fun thing on the whole screen | guess | |
+| A lost night gets cold paper, and the black passenger sits on the picture of your bus | You laugh or shiver, and you see how it came closer: the black thread goes from row to row | seen by us | |
+| A mark shows the next number after your best | The next goal is always in sight and one step away | guess | |
+| The photographs show the real passenger, not a drawing | The regular sits for the picture once, then it is a still copy | seen by us | six small stages to draw when you stand next to them |
+| A regular gets a photograph on the wall. It leans towards you when you look at it | A collection in the bus, not in a menu | guess | you have to find it yourself |
+| The line map has 20 lamps, the open ones shine | How much is still to come, without a word | guess | it stands behind the driver, many will not see it early |
+| Price tags hang from a string, the thing itself is a chalk drawing that trembles a little | Chalk says "not here yet" at once. Four lines a second as in a drawn film | guess | |
+| What you hold is small, low and at the right, in red knitted gloves with a blue sleeve | Before, the cup covered the passenger | seen by us, before and after | |
+| The wool is our own picture, not the engine's cloth | So close to the eye the engine's cloth turned into dark spots, gloves and blanket looked like rags | seen by us | |
+| The settings are a card with three brass rails: sound, mouse, calm | look.md | guess | not kept between two visits yet, that needs a place in the save |
+| "Calm" also follows the setting for less movement in Roblox itself | People who get sick have already set it there | [Roblox: ReducedMotionEnabled](https://create.roblox.com/docs/reference/engine/classes/GuiService#ReducedMotionEnabled) | |
+
+## New words
+
+look.md allows eight. We added four, each on one piece only:
+
+| Word | Where | Why |
+|---|---|---|
+| Play | brass button on the title and on the settings card | a triangle alone was not clear enough next to so many signs (guess) |
+| Sound, Mouse, Calm | settings | three signs with a picture; the word stands beside it because settings are looked for, not discovered |
+
+## Sounds we would like
+
+`Ui/Noise.luau` uses a recording the game already has until `Sound.luau` knows the name on the left.
+
+| Name | Should sound like |
+|---|---|
+| ui_badge | a small enamel sign knocks against wood once, very quiet |
+| ui_press | a finger on enamel, short and dull |
+| ui_touch, ui_tick | a fingernail on brass |
+| ui_stitch, ui_undo | thread pulled through felt; a seam that opens |
+| ui_rope | a cord runs over a small wheel |
+| ui_fare | a pin goes into wood, paper moves |
+| ui_paid, ui_gold | a paper ticket is handed over; the same with one clear small bell |
+| ui_count | one number wheel clicks on |
+| ui_machine, ui_print | a crank turns once; paper pushed out in a jerk |
+| ui_stamp, ui_best | rubber stamp on paper on wood; the same, twice as heavy |
+| ui_done | paper settles |
+| ui_ink, ui_eyes | thick ink drops; a breath |
+| ui_tear | paper torn along a row of holes, 0.3 s |
+| ui_sold | string is cut, a coin |
+| ui_roll, ui_rolled | cloth winds; stops with a wooden click |
+| ui_card, ui_away | a heavy card swings on two nails; is taken down |
+| ui_wiper | one wipe over wet glass |
