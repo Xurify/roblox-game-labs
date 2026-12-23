@@ -411,10 +411,7 @@ local function rewire(rig: Rig.Rig, now: number)
 	for _, c in changes do
 		local m = modules[c.socket]
 		if m and c.what == "plug" then
-			plug(m, m.slot, now, first)
-			if not first then
-				Sfx.play("snap", { vol = 0.7 })
-			end
+			plug(m, m.slot, now, first) -- the bolt-on's own clang is the sound of this
 		elseif m and m.body then
 			if m.falling then
 				take(m.falling)

@@ -77,7 +77,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 		pitch = 9,
 		zoom = 1.04,
 		reveal = 1.7,
-		turn = 34, -- never far from the front, where your face is
+		turn = 18, -- never far from the front, where your face is
 		z = 3,
 	})
 	local height = tonumber(p.height) or 0

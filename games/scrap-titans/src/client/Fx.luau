@@ -213,7 +213,7 @@ local nextCrash, nextBusy = 0, 0
 local lanes: { [string]: number } = {}
 local hushUntil = 0
 local REST: { [string]: { number } } = { -- mine, theirs
-	burst = { 1.25, 2.6 },
+	burst = { 1.4, 2.6 },
 	arcs = { 2, 2.2 },
 	stomp = { 3.2, 3.2 },
 	explosion = { 1.6, 1 },
@@ -768,7 +768,6 @@ local function lob(item: { any })
 		return
 	end
 	shell.Color = rgb(255, 190, 80)
-	shell.Size = V(1.3, 1.3, 2.6)
 	local peak = math.clamp((target - from).Magnitude * 0.28, 12, 48)
 	table.insert(mortars, {
 		shell = shell,
@@ -782,8 +781,10 @@ local function lob(item: { any })
 	})
 end
 
+local SHELL = V(1.3, 1.3, 2.6)
 local function stepMortars(now: number)
 	local i = 1
+	local lens = eye()
 	while i <= #mortars do
 		local m = mortars[i]
 		local t = math.clamp((now - m.start) / m.flight, 0, 1)
@@ -792,6 +793,8 @@ local function stepMortars(now: number)
 			m.shell.CFrame = CFrame.lookAt(p, p + (p - m.last))
 		end
 		m.last = p
+		-- A shell that is meant for you comes in right past your eyes: from the seat it would fill the window.
+		m.shell.Size = SHELL * math.clamp((p - lens).Magnitude / 18, 0.05, 1)
 		if now > m.puffAt then
 			m.puffAt = now + 0.045
 			bit("puff", p, { vel = around(1), size = 1.3, to = 0.6, c0 = FIRE, c1 = SOOT, life = 0.45, fade = 0.3 })

@@ -642,6 +642,9 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 		return
 	end
 	Cockpit.leave()
+	if blend < 1 and (blendFrom.Position - goal.Position).Magnitude > 400 then
+		blend = 1 -- another place altogether: a glide would fly through everything in between
+	end
 	if blend < 1 then
 		blend = math.min(1, blend + dt / 0.7)
 		local e = 1 - (1 - blend) ^ 3
