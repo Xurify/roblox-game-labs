@@ -130,7 +130,7 @@ local function first(parent: Instance, look: Looks.Look): Scene
 			Hud.task(g, "Stay off the carpet", 400)
 			Hud.money(g, "0")
 			Hud.bag(g, room.props, { false, false, false })
-			Hud.thumbs(g, "Jump", "Throw")
+			Hud.thumbs(g, "Jump") -- nothing to throw yet
 		end,
 	}
 end
@@ -179,13 +179,18 @@ local function throw(parent: Instance): Scene
 		local out = 0.8 + rng:NextNumber() * 5
 		local up = math.max(0.1, 4.6 - out * 0.75) * rng:NextNumber(0.25, 1)
 		local size = rng:NextNumber(0.7, 1.7)
-		room.props:put(
+		local shard = room.props:put(
 			"shard",
 			cf(hit + v3(cos(a) * out, up, sin(a) * out))
 				* ang(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6)),
 			room.folder,
 			size
 		)
+		for _, d in shard:GetDescendants() do
+			if i % 3 == 0 and d:IsA("BasePart") then
+				d.Color = Color3.fromRGB(28, 62, 150) -- the blue band of the vase
+			end
+		end
 	end
 	local puff = Make.part(room.folder, v3(3, 0.4, 3), cf(hit), Color3.new(), nil, "Puff")
 	puff.Transparency = 1
@@ -457,7 +462,7 @@ local function lift(parent: Instance): Scene
 		triangles = room.rug.triangles,
 		you = modelOf(you),
 		view = function()
-			return { eye = v3(3.6, 12, -3), look = v3(-0.4, 5.7, -26), fov = 57 }
+			return { eye = v3(3.6, 12, -3), look = v3(-0.4, 5.4, -26), fov = 51 }
 		end,
 		step = function(t)
 			Lounge.sway(room, t, 0.05, 4)
@@ -483,15 +488,15 @@ local function title(parent: Instance): Scene
 	local f = room.folder
 	Lounge.furnish(room, {
 		sofa = {},
-		table = { -24, 20.5, 0 },
-		chair = { 25, 20.5, 30 },
+		table = { -22, 20.3, 0 },
+		chair = { 23.4, 20.5, 30 },
 		low = {},
 		trolley = { -30, -17, 24 },
 		wardrobe = { 30, -19, 150 },
 		plinth = {},
 	})
-	local you = person(f, "you", cf(-22.7, 3.35, 20.6) * ang(0, rad(-40), 0), CROUCH)
-	person(f, "ada", cf(24.6, 2.85, 20.4) * ang(0, rad(30), 0), SCARED)
+	local you = person(f, "you", cf(-20.7, 3.35, 20.4) * ang(0, rad(-40), 0), CROUCH)
+	person(f, "ada", cf(23, 2.85, 20.4) * ang(0, rad(30), 0), SCARED)
 	person(f, "cleo", cf(29.6, 11.4, -18.6) * ang(0, rad(150), 0), SCARED)
 	local ben = Cast.new(f, "ben")
 	Make.point(f, v3(-6, 25, 20), Color3.fromRGB(255, 214, 150), 1.15, 60, true)
@@ -540,9 +545,11 @@ local function pass(parent: Instance): Scene
 	local room = Lounge.build(parent, Looks.night)
 	Lounge.furnish(
 		room,
-		{ chair = { 25, 13, 50 }, low = { -31, -8, 84 }, table = { 11, 18.5, 0 }, sofa = { -8, 18, 0 } }
+		{ chair = { 25, 13, 50 }, low = { -31, -8, 84 }, table = { 13, 18.5, 0 }, sofa = { -12.4, 18.4, 0 } }
 	)
 	local you = Cast.new(room.folder, "you")
+	-- a lamp out of the picture, so the side you see is not black while it passes the sofa
+	Make.point(room.folder, v3(-8, 11, 15), Color3.fromRGB(255, 206, 150), 1.1, 24)
 	person(room.folder, "ada", cf(24.6, 2.85, 13) * ang(0, rad(50), 0), SCARED)
 	local body = beast()
 	return {
@@ -565,12 +572,12 @@ local function pass(parent: Instance): Scene
 			end, body.length + 46, 0.7)
 			if you then
 				-- the head follows it
-				local look = math.clamp(math.atan2(nose + 10 + 8, 14), -1.15, 1.15)
+				local look = math.clamp(math.atan2(nose + 10 + 12, 14), -1.15, 1.15)
 					* (1 - math.clamp((f - 0.8) / 0.2, 0, 1) * 2)
 				local p = table.clone(CROUCH)
 				p.neck = { -8, -math.deg(look) * 0.75 }
 				p.waist = { -10, -math.deg(look) * 0.25 }
-				you:pose(cf(-7.4, 2.85, 17.9), p)
+				you:pose(cf(-11.4, 2.85, 18.3), p)
 			end
 			return room.rug:shape(function(x, z)
 				return Swell.at(body, path, x, z)

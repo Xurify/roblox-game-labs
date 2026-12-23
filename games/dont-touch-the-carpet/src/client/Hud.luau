@@ -208,7 +208,7 @@ function Hud.action(g: ScreenGui, key: string, text: string, at: UDim2?)
 end
 
 -- Phone only: thumb stick ring and two round buttons. Sizes in points, never under 56.
-function Hud.thumbs(g: ScreenGui, main: string, second: string)
+function Hud.thumbs(g: ScreenGui, main: string, second: string?)
 	if not Hud.touch then
 		return
 	end
@@ -244,7 +244,9 @@ function Hud.thumbs(g: ScreenGui, main: string, second: string)
 		word(b, text, size * 0.27 / k, UDim2.new(), UDim2.fromScale(1, 1))
 	end
 	button(main, 92, 26, 26, GREEN)
-	button(second, 72, 128, 22, RED)
+	if second then
+		button(second, 72, 128, 22, RED)
+	end
 end
 
 function Hud.play(g: ScreenGui)

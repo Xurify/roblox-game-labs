@@ -4,6 +4,13 @@ return function(Lab)
 	local Stage = require(client:WaitForChild("Stage", 20))
 	local Carpet = require(client:WaitForChild("Carpet", 20))
 	local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared", 20):WaitForChild("Config", 20))
+	-- Roblox lowers its own graphics when a machine is busy; the picture means nothing without this number
+	local function level(): string
+		local ok, n = pcall(function()
+			return (settings() :: any).Rendering.AutoFRMLevel
+		end)
+		return tostring(ok and n)
+	end
 	for k, cell in { 0.55, 0.8, 1.1 } do
 		Config.Carpet.cell = cell
 		-- another scene in between, so the room is built again
@@ -17,10 +24,12 @@ return function(Lab)
 		task.wait(1.5)
 		Stage.frozen = nil
 		local all, sent = {}, {}
-		for n = 1, 60 do
+		-- the lab draws more slowly than the game thinks, so only count the frames that were drawn
+		local until_ = os.clock() + 20
+		while #all < 45 and os.clock() < until_ do
 			Carpet.sent = 0
 			task.wait()
-			if n > 5 then
+			if Carpet.sent > 0 then
 				table.insert(all, Stage.cost * 1000)
 				table.insert(sent, Carpet.sent * 1000)
 			end
@@ -32,13 +41,14 @@ return function(Lab)
 				"one corner every %.2f studs: %d triangles, middle %.1f ms per frame, best %.1f, of that handing over %.1f",
 				cell,
 				Stage.triangles,
-				all[28],
+				all[#all // 2],
 				all[1],
-				sent[28]
+				sent[#sent // 2]
 			)
 		)
 		Stage.frozen = 4.8
-		task.wait(0.4)
+		task.wait(2)
+		Lab.log("graphics level", level())
 		Lab.shot("cell-" .. tostring(cell))
 	end
 end
