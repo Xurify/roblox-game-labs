@@ -116,7 +116,7 @@ return function(Lab)
 			task.wait(0.4)
 		end
 		Lab.key("E", 0.08)
-		if not wait("fall", 5) then
+		if not wait("fall", 30) then
 			return
 		end
 		local t0 = os.clock()
