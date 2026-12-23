@@ -62,7 +62,7 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
 
 ## Decisions worth keeping
 - The first urns (the Kettle) ignore rivals until the newcomer has thrown. They stand 25 studs ahead of the landing.
-- `Modes.toWorld` repeats its teleport for a second: under load the engine can drop a fresh character on its default
+- `Modes.toWorld` watches for eight seconds and undoes a jump to the world's origin: under load the engine can drop a fresh character on its default
   spawn after ours.
 - Sea arches were tried twice and read as boulders. They are gone.
 - Notes that arrive while a menu is open sit in its header, never on its tabs.
@@ -76,6 +76,8 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
 - **Figures:** the display serif draws 1 like a capital I, so `Theme.figures` swaps any display label with a digit to the bold sans. `Theme.measure` follows the same rule.
 - **Ceremonies:** a chip while you fight, the big card after 3 s without damage, one at a time, never inside a duel or raid.
 - **Bank card:** one gold button, "One Spark" while tries are left, else "Sail on" (E, or D-pad up). A smaller bank a moment later does not replace the card.
+- **Calm start** (`Modes.lessonTick`, from the first human play: "what is all this chaos?"): steps 1 to 5, ends with the first bank or after `CALM_SECONDS`. `Combat.sheltered` blocks damage from passing rivals and other players, both ways. First visit: `Config.Bots.FirstVisitRivals`. Lesson lines use the big goal plate and nothing may replace them.
+- **Lab pictures leave out AlwaysOnTop billboards** (marker sign, damage numbers). They do show in the game.
 - **Newcomer shelter** counts only in the town (`mode == "battle"`). It used to make duel rivals ignore new players.
 - **Again** after a solo duel goes straight to the next arena (`Modes.request`, `queue_ranked` on a finished match). With another person in the match it goes through the queue.
 - **Roblox chat** lies invisible over the top left and eats mouse clicks. `Screen.chat(false)` while a menu or One Spark is open, on again (and folded) after.

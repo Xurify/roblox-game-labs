@@ -85,8 +85,9 @@ local nextZoneCheck = 0
 local nextMatchSync = 0
 local ffaBots: { Combatant } = {}
 local rookieFor: { [Player]: Combatant } = {}
-type Lesson = { step: number, untilT: number }
+type Lesson = { step: number, untilT: number, told: boolean, rookieAt: number, kills: number }
 local lessons: { [Player]: Lesson } = {}
+local openedAt = -math.huge -- when a newcomer last finished the calm start
 local lastShrineBank: { [Player]: number } = {}
 
 local function battle(): Arena
@@ -182,17 +183,20 @@ function Modes.toWorld(c: Combatant, now: number)
 	-- The engine may still drop a fresh character on its default spawn after CharacterAdded: put it back.
 	local model = c.model
 	task.spawn(function()
-		for i = 1, 10 do
+		local last = at
+		for _ = 1, 80 do
 			task.wait(0.1)
 			local p = Combat.pos(c)
 			if c.model ~= model or c.arena ~= battle() or c.matchId then
 				return
 			end
+			-- That spot is the world's origin. Nobody walks or dashes there in one jump; a late spawn does.
 			local level = Vector3.new(1, 0, 1)
-			-- That spot is the world's origin; anywhere else, the mage walked or dashed there.
-			if p and (p * level).Magnitude < 12 and ((p - at) * level).Magnitude > 9 + i * 2.6 then
+			if p and (p * level).Magnitude < 12 and ((p - last) * level).Magnitude > 14 then
 				Combat.teleport(c, at)
+				p = at
 			end
+			last = p or last
 		end
 	end)
 end
@@ -239,10 +243,8 @@ local function zoneCheck(now: number)
 					lastShrineBank[player] = now
 					Economy.bank(c, "Bank Shrine")
 					local l = lessons[player]
-					if l and l.step == 4 then
-						l.step = 5
-						Net.coach(player, "", 0)
-					else
+					-- A first bank opens the isle instead (lessonTick sees it); one thing at a time.
+					if not l or l.step == 5 then
 						OneSpark.invite(player)
 					end
 					Net.fx({ t = "bank", pos = shrine.Position, by = c.id })
@@ -262,36 +264,79 @@ local function humansInBattle(): { Combatant }
 	return out
 end
 
-local function rookieWanted(player: Player): boolean
+-- The calm start. Until a newcomer has banked once, the town holds only what the lesson needs: the urns with
+-- their three rivals, then one weak duelist at a time. Nobody else lands, and nothing but that duelist can hurt them.
+-- 1 burn the urn, 2 freeze and burn, 3 win shards, 4 bank them, 5 the isle opens.
+local LESSON_SECONDS = 150
+local CALM_SECONDS = 360 -- whoever has not banked by then gets the full isle anyway
+local OPEN_SHELTER = 10
+local bornAt: { [Player]: number } = {}
+
+local function newcomer(player: Player): boolean
 	local p = profileOf(player)
-	return p ~= nil and p.kills == 0
+	return p ~= nil and p.bestBank == 0 and p.renown < Config.Islands[2].renown
 end
 
--- The first lesson: burn the green urn (three rivals fly off the cliff), then freeze and burn someone.
-local LESSON_SECONDS = 150
-local taughtAt: { [Player]: number } = {}
-local function teach(player: Player, now: number)
-	if lessons[player] then
-		return
+local function learning(player: Player): boolean
+	local l = lessons[player]
+	if l then
+		return l.step < 5
 	end
-	lessons[player] = { step = 1, untilT = now + LESSON_SECONDS }
-	taughtAt[player] = now
-	Bots.sheltered[player] = true
+	return newcomer(player)
+end
+
+-- Calm while everyone here is still learning (or still loading).
+local function isCalm(): boolean
+	for _, player in Players:GetPlayers() do
+		if profileOf(player) and not learning(player) then
+			return false
+		end
+	end
+	return true
+end
+
+local function teach(player: Player, now: number)
+	lessons[player] = { step = 1, untilT = now + LESSON_SECONDS, told = false, rookieAt = 0, kills = 0 }
+	bornAt[player] = now
+	Combat.sheltered[player] = true
 	World.kettleKept = now + LESSON_SECONDS
 	Net.coach(player, "Burn the green urn", LESSON_SECONDS, { "Fire" }, World.Kettle)
 end
+
+-- The first trick is learnt (or its time is up): on to the shards.
 local function endLesson(player: Player)
 	local l = lessons[player]
 	if l and l.step < 3 then
+		local p = profileOf(player)
 		l.step = 3
-		l.untilT = os.clock() + 4
-		-- A breather after the lesson, then the isle plays for real.
-		task.delay(25, function()
-			Bots.sheltered[player] = nil
-		end)
-		Net.coach(player, "", 0)
+		l.told = true
+		l.kills = if p then p.kills else 0
+		l.untilT = os.clock() + 12
+		Net.coach(player, "Now knock them out", 60)
 	end
 end
+
+local function openIsle(player: Player, banked: boolean)
+	local l = lessons[player]
+	if not l or l.step >= 5 then
+		return
+	end
+	l.step = 5
+	World.kettleKept = 0
+	openedAt = os.clock()
+	Net.coach(player, if banked then "Banked! Now the rivals are coming" else "", if banked then OPEN_SHELTER else 0)
+	task.delay(OPEN_SHELTER, function()
+		if lessons[player] == l then
+			Combat.sheltered[player] = nil
+		end
+	end)
+end
+
+function Modes.restartLesson(player: Player)
+	lessons[player] = nil
+	Combat.sheltered[player] = nil
+end
+
 function Modes.onUrn(c: Combatant, _chain: number)
 	local player = c.player
 	local l = if player then lessons[player] else nil
@@ -316,56 +361,147 @@ function Modes.onReaction(contributors: { string }, r: { incoming: string })
 	end
 end
 
+local function lessonTick(player: Player, l: Lesson, now: number)
+	local c = Combat.byPlayer[player]
+	if l.step < 5 then
+		local p = profileOf(player)
+		if p and p.bestBank > 0 then
+			openIsle(player, true)
+			return
+		elseif now - (bornAt[player] or now) > CALM_SECONDS then
+			openIsle(player, false)
+			return
+		end
+	end
+	local me = profileOf(player)
+	if l.step == 3 and me and me.kills > l.kills then
+		-- That one counted. Let it land, then show where the shards go.
+		l.kills = me.kills
+		l.untilT = math.min(l.untilT, now + 1.5)
+	end
+	if l.step < 3 then
+		if now > l.untilT then
+			endLesson(player)
+		end
+	elseif l.step == 3 and now > l.untilT and c and c.root and c.alive and c.arena and c.mode == "battle" then
+		if c.unbanked >= 10 then
+			-- Loot in the bag is only safe once a shrine has it.
+			local best: BasePart? = nil
+			local at = c.root.Position
+			for _, shrine in c.arena.shrines do
+				if not best or (shrine.Position - at).Magnitude < (best.Position - at).Magnitude then
+					best = shrine
+				end
+			end
+			if best then
+				l.step = 4
+				l.untilT = now + 45
+				Net.coach(player, "Walk your shards to the light", 45, nil, best.Position)
+			end
+		elseif not l.told then
+			l.told = true
+			Net.coach(player, "Knock out the rookie for shards", 60)
+		end
+	elseif l.step == 4 and c and (c.unbanked <= 0 or now > l.untilT) then
+		l.step = 3
+		l.told = false
+		l.untilT = now
+	end
+end
+
+-- The spot of this arena that lies nearest to an easy throw from the player.
+local function duelSpot(c: Combatant): Vector3?
+	local at = Combat.pos(c)
+	local best, bestOff = nil :: Vector3?, math.huge
+	if at then
+		for _, s in battle().spawns do
+			local off = math.abs(flat(s - at).Magnitude - 26)
+			if off < bestOff then
+				best, bestOff = s, off
+			end
+		end
+	end
+	return best
+end
+
+local seated: { [string]: boolean } = {} -- the two quiet rivals of the urn scene
+local nextLanding = 0
 local function fillBattle(now: number)
 	for player, l in lessons do
 		if not player.Parent then
 			lessons[player] = nil
-			Bots.sheltered[player] = nil
-		elseif l.step < 3 and now > l.untilT then
-			endLesson(player)
-		elseif l.step == 3 then
-			-- Loot in the bag is only safe once a shrine has it.
-			local c = Combat.byPlayer[player]
-			if c and c.root and c.alive and c.arena and c.mode == "battle" and c.unbanked >= 30 and now > l.untilT then
-				local best: BasePart? = nil
-				local p = c.root.Position
-				for _, shrine in c.arena.shrines do
-					if not best or (shrine.Position - p).Magnitude < (best.Position - p).Magnitude then
-						best = shrine
-					end
-				end
-				if best then
-					l.step = 4
-					Net.coach(player, "Bank your shards at the shrine", 60, nil, best.Position)
-				end
-			end
-		end
-	end
-	for i = #ffaBots, 1, -1 do
-		if not Combat.all[ffaBots[i].id] then
-			table.remove(ffaBots, i)
+			bornAt[player] = nil
+			Combat.sheltered[player] = nil
+		else
+			lessonTick(player, l, now)
 		end
 	end
 	local humans = humansInBattle()
-	local want = math.max(3, Config.Bots.FillFfaTo - #humans) + Modes.extraBots
-	want = math.clamp(want, 0, 14)
-	-- Rookie duelists: one weak, slow-casting bot per brand-new player.
-	for player, rb in rookieFor do
-		local pc = Combat.byPlayer[player]
-		if not player.Parent or not pc or not rookieWanted(player) or not Combat.all[rb.id] then
-			if Combat.all[rb.id] then
-				Bots.despawn(rb)
+	for _, c in humans do
+		local player = c.player
+		if player and not lessons[player] and newcomer(player) then
+			teach(player, now)
+		end
+	end
+	local calm = isCalm()
+	Bots.calm = calm
+	local urnScene = false
+	for _, l in lessons do
+		urnScene = urnScene or l.step == 1
+	end
+	for i = #ffaBots, 1, -1 do
+		local b = ffaBots[i]
+		-- In the calm nobody gets up again: the fallen leave, and so does anyone who is not part of the scene.
+		if calm and Combat.all[b.id] then
+			if (not b.alive and now >= b.respawnAt - 0.6) or (b.alive and not seated[b.id]) then
+				Bots.despawn(b)
 			end
+		end
+		if not Combat.all[b.id] then
+			seated[b.id] = nil
+			table.remove(ffaBots, i)
+		end
+	end
+	-- A first visit stays readable: fewer rivals at once until the player comes back a second time.
+	local firstVisit = #humans > 0
+	for _, c in humans do
+		local p = if c.player then profileOf(c.player) else nil
+		firstVisit = firstVisit and p ~= nil and p.sessions <= 1
+	end
+	local want = if calm
+		then (if urnScene then 2 else 0)
+		else (if firstVisit then Config.Bots.FirstVisitRivals else math.max(3, Config.Bots.FillFfaTo - #humans))
+			+ Modes.extraBots
+	want = math.clamp(want, 0, 14)
+	-- Rookie duelists: one weak, slow-casting bot per newcomer, and the next one a moment after it falls.
+	for player, rb in rookieFor do
+		local l = lessons[player]
+		if not Combat.all[rb.id] then
 			rookieFor[player] = nil
-		elseif not rb.alive then
-			-- The guaranteed first win: the rookie stays down and leaves.
+		elseif not player.Parent or not Combat.byPlayer[player] then
 			Bots.despawn(rb)
 			rookieFor[player] = nil
+		elseif not rb.alive then
+			if now >= rb.respawnAt - 0.6 then
+				Bots.despawn(rb)
+				rookieFor[player] = nil
+				if l then
+					l.rookieAt = now + 1.5
+				end
+			end
+		elseif not learning(player) then
+			-- Graduation: the last rookie stays on as an ordinary rival.
+			rb.brain.focus = nil
+			rb.brain.rookie = false
+			rookieFor[player] = nil
+			table.insert(ffaBots, rb)
 		end
 	end
 	for _, c in humans do
 		local player = c.player
-		if player and rookieWanted(player) and not rookieFor[player] then
+		local l = if player then lessons[player] else nil
+		if player and l and l.step < 5 and not rookieFor[player] and now >= l.rookieAt then
+			local scene = l.step == 1
 			local rb = Bots.spawn({
 				name = "Rookie " .. Bots.nextName(),
 				arena = battle(),
@@ -377,23 +513,26 @@ local function fillBattle(now: number)
 				aggression = 0.3,
 				rookie = true,
 				focus = c.id,
-				pos = World.Kettle + KETTLE_SEATS[1],
+				pos = if scene then World.Kettle + KETTLE_SEATS[1] else duelSpot(c),
 			}, now)
 			rb.damageScale = 0.5
-			rb.brain.poseUntil = now + LESSON_SECONDS
-			rb.brain.poseAt = World.Kettle
+			if scene then
+				rb.brain.poseUntil = now + LESSON_SECONDS
+				rb.brain.poseAt = World.Kettle
+			end
 			rookieFor[player] = rb
-			teach(player, now)
 		end
 	end
 	local alive = #ffaBots
 	if alive < want then
-		-- While someone is still looking for a first win, rivals gather around the Kettle Trio of urns.
-		local newcomer = false
-		for player in rookieFor do
-			newcomer = newcomer or player.Parent ~= nil
+		if not calm and now - openedAt < 40 then
+			-- Rivals land one by one after a first bank, not all at once.
+			if now < nextLanding then
+				return
+			end
+			nextLanding = now + 5
 		end
-		local seat = if newcomer then KETTLE_SEATS[alive + 2] else nil
+		local seat = if calm then KETTLE_SEATS[alive + 2] else nil
 		local bot = Bots.spawn({
 			arena = battle(),
 			mode = "battle",
@@ -402,12 +541,13 @@ local function fillBattle(now: number)
 			pos = if seat then World.Kettle + seat else nil,
 		}, now)
 		if seat then
+			seated[bot.id] = true
 			bot.brain.poseUntil = now + LESSON_SECONDS
 			bot.brain.poseAt = World.Kettle
 		end
 		bot.brain.aggression = 0.55
 		table.insert(ffaBots, bot)
-	elseif alive > want then
+	elseif alive > want and not calm then
 		local b = table.remove(ffaBots)
 		if b then
 			Bots.despawn(b)
@@ -1106,15 +1246,11 @@ local function endWeather(defeated: boolean, _now: number)
 end
 
 -- The hourly boss never lands on a first lesson: it waits until someone out there has finished theirs,
--- or has at least had time for it. A player who never knocks anyone out still meets the boss.
-local function bossWelcome(now: number): boolean
+-- which the time limit of the calm start guarantees.
+local function bossWelcome(): boolean
 	for _, c in humansInBattle() do
 		local player = c.player
-		if
-			player
-			and not Bots.sheltered[player]
-			and (not rookieWanted(player) or now - (taughtAt[player] or now) > LESSON_SECONDS + 60)
-		then
+		if player and not Combat.sheltered[player] and not learning(player) then
 			return true
 		end
 	end
@@ -1127,7 +1263,7 @@ local function weatherTick(now: number)
 	if not w then
 		local _, slot, endsIn = Schedule.weatherBoss(Config.WeatherBosses, Config.WeatherBoss.PeriodSeconds, wnow)
 		local elapsed = Config.WeatherBoss.PeriodSeconds - endsIn
-		if elapsed < Config.WeatherBoss.Minutes * 60 and not Modes.weatherDone[slot] and bossWelcome(now) then
+		if elapsed < Config.WeatherBoss.Minutes * 60 and not Modes.weatherDone[slot] and bossWelcome() then
 			Modes.startWeather(nil, now)
 		end
 		return

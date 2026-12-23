@@ -217,6 +217,7 @@ Config.Pacing = {
 
 Config.Bots = {
 	FillFfaTo = 6,
+	FirstVisitRivals = 3, -- in the town while everyone there is on their first visit
 	RookieHealth = 55,
 	Health = 100,
 	RookieCastInterval = 2.6,

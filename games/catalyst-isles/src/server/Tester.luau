@@ -70,6 +70,7 @@ end
 local function wipe(player: Player, now: number)
 	Modes.leave(player, now)
 	PlayerData.reset(player)
+	Modes.restartLesson(player)
 	local c = Combat.byPlayer[player]
 	if c then
 		c.unbanked = 0

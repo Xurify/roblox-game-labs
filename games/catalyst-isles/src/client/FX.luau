@@ -1474,15 +1474,15 @@ function FX.guide(at: Vector3?, bank: boolean?)
 	a0.Parent, a1.Parent = p, p
 	-- Three nested shafts read as one soft column of light.
 	local shafts: { Beam } = {}
-	for i, w in { 1.1, 2.8, 5.4 } do
+	for i, w in { 1.5, 3.4, 6.6 } do
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1 = a0, a1
 		beam.Width0, beam.Width1 = w, w * 0.6
 		beam.FaceCamera = true
 		beam.LightInfluence = 0
-		beam.LightEmission = 0.75
-		beam.Color = ColorSequence.new(Color3.fromRGB(255, 190, 70), Color3.fromRGB(255, 232, 150))
-		beam.Transparency = NumberSequence.new(({ 0.25, 0.7, 0.84 })[i], 1)
+		beam.LightEmission = 0.2 -- it stands before a bright sky, where added light would vanish
+		beam.Color = ColorSequence.new(Color3.fromRGB(255, 172, 30), Color3.fromRGB(255, 206, 80))
+		beam.Transparency = NumberSequence.new(({ 0.12, 0.55, 0.76 })[i], 1)
 		beam.Parent = p
 		table.insert(shafts, beam)
 	end

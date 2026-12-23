@@ -899,17 +899,19 @@ end
 
 local hintUntil = 0
 local goalKey = ""
-local function setGoal(text: string, icon: string, steps: { string }?)
+local function setGoal(text: string, icon: string, steps: { string }?, big: boolean?)
 	local key = text .. (if steps then table.concat(steps, ">") else "")
 	if goalKey == key then
 		return
 	end
 	goalKey = key
-	local width = Theme.measure(text, Theme.M, Theme.Bold).X
+	local size = if big then 38 else Theme.M
+	local width = Theme.measure(text, size, Theme.Bold).X
 	if goalKey ~= key then
 		return
 	end
 	goalLabel.Text = text
+	goalLabel.TextSize = size
 	goalSteps:ClearAllChildren()
 	local left = 62
 	goalIcon.Visible = steps == nil
@@ -931,18 +933,18 @@ local function setGoal(text: string, icon: string, steps: { string }?)
 	end
 	goalLabel.Position = UDim2.fromOffset(left, 0)
 	goalLabel.Size = UDim2.new(1, -left - 10, 1, -4)
-	goalPlate.Size = UDim2.fromOffset(width + left + 30, 66)
+	goalPlate.Size = UDim2.fromOffset(width + left + 34, if big then 84 else 66)
 	Motion.pop(goalPlate, 0.1)
 end
 -- Coach line: takes the goal plate over for a while. Steps are elements to throw, in order.
 HUD.onGuide = function(_at: Vector3?, _bank: boolean?) end
-function HUD.hint(text: string, seconds: number?, steps: { string }?)
+function HUD.hint(text: string, seconds: number?, steps: { string }?, big: boolean?)
 	if text == "" then
 		hintUntil = 0
 		return
 	end
 	hintUntil = os.clock() + (seconds or 8)
-	setGoal(text, "cursor-stars", steps)
+	setGoal(text, "cursor-stars", steps, big)
 end
 
 -- What to do next, in words that say how far off it is.
@@ -953,7 +955,8 @@ local function goalText(): string
 	if e and def then
 		local short = (tonumber(def.cost) or 0) - (tonumber(state.shards) or 0)
 		if (tonumber(state.island) or 1) < def.island then
-			return `Sail on to earn the {e} gauntlet`
+			local away = Config.Islands[def.island].renown - (tonumber(state.renown) or 0)
+			return `{Theme.commas(math.max(1, away))} more renown unlocks the {e} gauntlet`
 		elseif short > 0 then
 			return `{Theme.commas(short)} more shards for the {e} gauntlet`
 		end
@@ -988,7 +991,7 @@ function HUD.notify(p: { [string]: any })
 		toast(text, Theme.Bad, "circle-i")
 		Sfx.play("dull")
 	elseif kind == "hint" then
-		HUD.hint(text, tonumber(p.seconds) or 14, p.steps)
+		HUD.hint(text, tonumber(p.seconds) or 14, p.steps, true)
 		HUD.onGuide(if typeof(p.at) == "Vector3" then p.at else nil, p.steps == nil)
 	elseif kind == "reward" and string.find(text, "^Combo ") then
 		return -- the callout and the flying shards already said it
@@ -1062,7 +1065,7 @@ local function setCharge()
 		Motion.pop(dish, 0.3)
 		Motion.pop(pairPlate, 0.12)
 		Sfx.play("unlock", { vol = 0.8 })
-		if not pourTold then
+		if not pourTold and os.clock() > hintUntil then -- never over a lesson step
 			pourTold = true
 			HUD.hint(if touchMode() then "The dish is full: pour both flasks" else "The dish is full: press C", 6)
 		end

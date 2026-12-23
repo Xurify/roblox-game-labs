@@ -56,7 +56,7 @@ Bots.dangers = {} :: { { arena: Arena, pos: Vector3, radius: number, untilT: num
 function Bots.warn(arena: Arena, pos: Vector3, radius: number, untilT: number)
 	table.insert(Bots.dangers, { arena = arena, pos = pos, radius = radius, untilT = untilT })
 end
-Bots.sheltered = {} :: { [Player]: boolean } -- newcomers in their first lesson
+Bots.calm = false -- everyone in the town is still learning: rivals leave each other alone
 Bots.folder = nil :: Folder?
 
 local rng = Random.new(7)
@@ -239,8 +239,8 @@ local function pickTarget(c: Combatant, p: Vector3, b: Brain): Combatant?
 		-- Rivals sparring over the urns are left alone, and so is anyone still learning the first trick.
 		local eb = e.brain :: Brain?
 		-- The lesson is a town matter: in a duel or a raid the other side fights from the first second.
-		local taught = c.mode == "battle" and e.player ~= nil and Bots.sheltered[e.player] == true
-		local spared = (eb ~= nil and eb.poseAt ~= nil) or taught
+		local taught = c.mode == "battle" and e.player ~= nil and Combat.sheltered[e.player] == true
+		local spared = (eb ~= nil and (eb.poseAt ~= nil or (Bots.calm and c.mode == "battle"))) or taught
 		if ep and not spared then
 			local d = flat(ep - p).Magnitude
 			if d <= Config.Bots.AggroRange or e.kind == "boss" then

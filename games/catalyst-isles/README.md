@@ -5,6 +5,8 @@ An original Roblox elemental-gauntlet battlegrounds and co-op raid prototype bui
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
 ## Core Loop
+**A first visit starts calm.** Until you have banked once (or six minutes have passed) the town holds only the urns with their three rivals, then one weak rookie at a time. Nobody else can hurt you. After that first bank up to three rivals land, one by one; from the second visit on it is the full free-for-all.
+
 1. **Burn the green urn.** You land facing it. It sets off its neighbours and the first rivals with it.
 2. **Chain reactions.** Six elements (`Fire`, `Frost`, `Storm`, `Toxic`, `Wind`, `Stone`) react with auras on rivals and with the ground (`Water`, `Oil`, `Grass`, `Ice`, `Burning`, `Mud`, `Miasma`). Every link rings one note higher.
 3. **Pour both.** Every reaction drops a gold bead into the dish between your flasks. Eight beads fill it. Then `C` (or a tap on the lit dish) sends both flasks up at once: they circle, drag the crowd in and land as one blast that throws everyone near it. Rivals can do it too, and a pink circle shows where to get out of.

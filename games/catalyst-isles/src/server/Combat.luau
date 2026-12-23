@@ -248,11 +248,20 @@ function Combat.refresh(c: Combatant)
 	end
 end
 
+-- Newcomers in the calm start of the town: no other player and no passing rival can hurt them there.
+Combat.sheltered = {} :: { [Player]: boolean }
+local function sheltered(c: Combatant): boolean
+	return c.player ~= nil and c.mode == "battle" and Combat.sheltered[c.player] == true
+end
+
 function Combat.hostile(a: Combatant, b: Combatant): boolean
 	if a == b or not a.alive or not b.alive then
 		return false
 	end
 	if a.arena == nil or a.arena ~= b.arena then
+		return false
+	end
+	if a.player and b.player and (sheltered(a) or sheltered(b)) then
 		return false
 	end
 	return a.team == 0 or b.team == 0 or a.team ~= b.team
@@ -426,6 +435,11 @@ function Combat.damage(
 		return 0
 	end
 	local src = Combat.all[sourceId]
+	if src and src ~= target and (src.player or not (src.brain and src.brain.rookie)) then
+		if sheltered(target) or (target.player and sheltered(src)) then
+			return 0
+		end
+	end
 	if src then
 		amount *= src.damageScale
 		if src.kind ~= "player" and target.kind == "player" then
