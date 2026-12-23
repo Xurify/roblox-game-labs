@@ -33,7 +33,6 @@ Made while building step 1. Almost all of these are guesses: they follow from th
 | It closes a door you opened, once it is through. A shut door in its way opens and shuts again | You can shut doors on purpose and hear where it is | **Guess** | Shutting doors slows you down, and few will think of it | Built |
 | You hear it come in, everywhere in the house | You always know when the minute is over | **Guess** | It takes away some doubt | Built |
 | The longer you have heard nothing, the further its steps carry. They always come from where it really is | Never more than 45 seconds without a sign, and still no lie | **Measured** in 3,000 simulated floors and in the test plays, see REPORT.md | You can't judge its distance by loudness alone | Built |
-| The hum of the house gets thinner when it is near, and the colours fade | Silence warns you without a warning sign | **Guess** | Hardly noticeable on a phone speaker | Built |
 | A clock ticks beside the key | You can find it by ear, so getting lost stays short | **Guess** | It makes the search easier | Built |
 | Every door has a pane above it that holds a little moonlight, and the stair door has a lamp that never goes out | Dark, but you always see the next way out | **Guess** | Less dark than horror fans may want. The setting "strong" is darker | Built |
 | Running costs nothing | One minute later it runs too, and that is price enough | **Guess** | Players may run all the time | Built |
@@ -42,6 +41,11 @@ Made while building step 1. Almost all of these are guesses: they follow from th
 | The landing is safe | You need to breathe before the next floor, see "Quiet after a close call" | **Guess** | You can wait there forever | Built |
 | Three settings for the fright. "Gentle" is brighter and quieter and never shows you its face | See "just scary enough" above | **Research**, the same study | Three steps can't fit everybody | Built |
 | Sound captions are on from the start | Many people play without sound, and here sound is half the game | **Guess** | They also give away sounds you would have missed | Built |
+| All sounds are real recordings by ProSoundEffects, the music is by APMOfficial | The pitched built-in sounds were "so freaking bad", and sounds made by AI feel fake | **Owner**, 2026-12-23. Every number is listed in [sounds.md](sounds.md) | Picked by name and measurement, not by ear | Built |
+| A doll steps in bare wood, 7 dB louder than you | You must know at once which steps are yours | **Measured** from the waveforms, see [sounds.md](sounds.md) | Many dolls at once may get busy | Built |
+| Finds and stars climb one chord, played by a real music box | Getting things should sound like one tune, never like a list of beeps | **Measured**: the pitch of 35 single notes; six of them make one E major chord | | Built |
+| Near a doll the music loses its body and a low pulse gets faster | You feel it before you look round | **Guess** | A phone speaker hardly plays the pulse. There the thin music has to do it | Built |
+| The sounds use Roblox's older Sound objects, not the newer AudioPlayer | Our test window mutes and counts these, and walls and distance are worked out in our own code anyway | **Platform**: Roblox prefers AudioPlayer for new work but says "Sound isn't deprecated" (its best practices list, 2026-12-15) | No echo worked out from the real rooms | Built |
 | One picture on every floor is a photograph of the room you just left, with you in it, from behind | A quiet wrong detail. Nothing points at it | **Guess**. The idea was in the task for step 1 | Many will walk past it | Built |
 | A painting of a hall with somebody at the far end, a little nearer every second floor | The same | **Guess** | The same | Built |
 | Left and right arrow turn your head | People on a laptop without a mouse can play | **Guess** | | Built |
