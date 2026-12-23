@@ -44,13 +44,13 @@ end
 function Eye.dream(t: Vector3, dt: number, ground: (Vector3) -> number, low: number): CFrame
 	target = if fresh then t else target:Lerp(t, 1 - math.exp(-dt * 14))
 	fresh = false
-	far += (Eye.far * (1 - 0.35 * low) - far) * math.min(1, dt * 4)
-	local from = target - Vector3.new(0, 1.2 * low, 0)
+	far += (Eye.far * (1 - 0.96 * low) - far) * math.min(1, dt * 6) -- under a fold you look out with your own eyes
+	local from = target - Vector3.new(0, 0.6 * low, 0)
 	local cf = Eye.orbit(from, far) -- pillows in the way get thin instead (Dreamland.veil), so the picture never jumps
-	local y = ground(cf.Position) + 1.6
+	local y = ground(cf.Position) + 1.6 + 0.5 * low
 	if cf.Y < y then -- over the blankets, not through them
 		cf += Vector3.new(0, y - cf.Y, 0)
-		cf = CFrame.lookAt(cf.Position, target)
+		cf = cf:Lerp(CFrame.lookAt(cf.Position, target), 1 - math.min(1, low * 2))
 	end
 	return cf
 end

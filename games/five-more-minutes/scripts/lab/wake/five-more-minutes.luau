@@ -85,10 +85,10 @@ return function(Lab)
 		ask:FireServer("test", "fold")
 		moment = "hide"
 		local h0 = os.clock()
-		while not Watch.hidden and os.clock() - h0 < 5 do
+		while not Watch.hidden and os.clock() - h0 < 0.9 do
 			task.wait()
 		end
-		shots("hide", 1.6, 0.13)
+		shots("hide", 2.4, 0.19)
 		ask:FireServer("test", "come")
 		task.wait(3.5)
 		Lab.shot("hidden")
@@ -127,7 +127,7 @@ return function(Lab)
 		task.wait(3)
 		Lab.shot("ringing")
 		wait("wake", 20)
-		shots("alarm", 5.6, 0.16)
+		shots("alarm", 5.4, 0.2)
 		moment = "home"
 		task.wait(1.6)
 		Lab.shot("end")

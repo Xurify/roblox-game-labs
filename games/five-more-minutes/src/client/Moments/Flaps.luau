@@ -14,8 +14,7 @@ local clamp, sin = math.clamp, math.sin
 local rgb = Color3.fromRGB
 
 type Flap = {
-	part: MeshPart,
-	mid: Vector3,
+	parts: { MeshPart },
 	turn: number,
 	deep: number,
 	at: number,
@@ -34,8 +33,10 @@ light.Color, light.Range, light.Shadows = rgb(255, 206, 150), 7, false
 light.Parent = lamp
 
 -- hem along x at y = 0, the cloth hangs below it; +z is towards the eye
-local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): MeshPart?
+-- the skin of wool hides the colours of a mesh, so the cloth and its hem are two pieces, each with a dye of its own
+local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): { MeshPart }
 	local b = Mesh.new()
+	local band = Mesh.new()
 	local NX, NY, W, H = 44, 16, 9, 4.4
 	local function edge(x: number): number
 		return 0.09 * sin(x * 1.3 + seed) + 0.05 * sin(x * 3.1 + seed * 2) - 0.012 * x * x
@@ -48,7 +49,7 @@ local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): 
 			local fold = sin(x * 2.4 + seed + d * 0.5) * 0.1 + sin(x * 5.3 + seed * 3 - d * 0.8) * 0.04
 			local z = fold * math.min(1, d * 1.2) - 0.02 * d * d + 0.05
 			local shade = 0.72 + 0.28 * clamp(d * 1.6, 0, 1) + fold * 1.6
-			b:vert(Vector3.new(x, edge(x) - d, z), Color3.new(cloth.R * shade, cloth.G * shade, cloth.B * shade))
+			b:vert(Vector3.new(x, edge(x) - d, z), Color3.new(shade, shade, shade))
 		end
 	end
 	for j = 0, NY - 1 do
@@ -63,7 +64,7 @@ local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): 
 		local x = (i / NX - 0.5) * W
 		path[i + 1] = Vector3.new(x, edge(x), 0.05)
 	end
-	b:tube(path, 0.17, 10, hem)
+	band:tube(path, 0.17, 10)
 	for i = 0, 34 do
 		local x = (i / 34 - 0.5) * (W - 0.3)
 		local loop = {}
@@ -71,7 +72,7 @@ local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): 
 			local a = math.rad(-125 + 250 * k / 7)
 			loop[k + 1] = Vector3.new(x + 0.035 * k / 7, edge(x) + math.cos(a) * 0.19 - 0.03, 0.05 + sin(a) * -0.19)
 		end
-		b:tube(loop, 0.026, 5, cloth:Lerp(Color3.new(1, 1, 1), 0.25))
+		b:tube(loop, 0.03, 5)
 	end
 	if strands then -- loose wool that stands up into the slit
 		for i = 1, 26 do
@@ -86,12 +87,25 @@ local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): 
 					0.08 + 0.1 * sin(t * 4 + i)
 				)
 			end
-			b:tube(hair, function(t: number): number
+			band:tube(hair, function(t: number): number
 				return 0.011 * (1.1 - t)
-			end, 4, hem)
+			end, 4)
 		end
 	end
-	return b:build({ smooth = 75, uv = 1.5, name = "Flap" })
+	local out = {}
+	for i, m in { b, band } do
+		local p = m:build({ smooth = 75, uv = if i == 1 then 1.5 else 1.1, name = "Flap" })
+		local skin = Skin.wool()
+		if p then
+			if skin then
+				skin.Color = if i == 1 then cloth else hem
+				skin.Parent = p
+			end
+			p.CastShadow = false
+			table.insert(out, p)
+		end
+	end
+	return out
 end
 
 local function flap(
@@ -103,24 +117,15 @@ local function flap(
 	deep: number,
 	strands: boolean
 )
-	local p = sew(seed, cloth, hem, strands)
-	if p then
-		local skin = Skin.wool()
-		if skin then
-			skin.Parent = p
-		end
-		p.CastShadow = false
-		table.insert(list, {
-			part = p,
-			mid = p:GetAttribute("Offset") :: Vector3,
-			turn = turn,
-			deep = deep,
-			at = 0,
-			v = 0,
-			want = 0,
-			seed = seed,
-		})
-	end
+	table.insert(list, {
+		parts = sew(seed, cloth, hem, strands),
+		turn = turn,
+		deep = deep,
+		at = 0,
+		v = 0,
+		want = 0,
+		seed = seed,
+	})
 end
 
 local built = false
@@ -129,12 +134,12 @@ function Flaps.build()
 		return
 	end
 	built = true
-	local blue, cream = rgb(118, 140, 204), rgb(250, 236, 206)
+	local blue, cream = rgb(62, 84, 176), rgb(250, 226, 180)
 	flap(corners, 1, blue, cream, math.rad(-24), 2, false)
 	flap(corners, 2.7, blue, cream, math.rad(24), 2.14, false)
 	flap(corners, 4.1, blue, cream, math.rad(180 + 24), 2.28, false)
 	flap(corners, 5.9, blue, cream, math.rad(180 - 24), 2.42, false)
-	local deep, warm = rgb(82, 96, 168), rgb(236, 206, 170)
+	local deep, warm = rgb(44, 58, 138), rgb(236, 190, 140)
 	flap(slit, 7.3, deep, warm, 0, 1.9, true)
 	flap(slit, 9.2, deep, warm, math.pi, 2, true)
 end
@@ -171,8 +176,10 @@ end
 local function draw(f: Flap, dt: number, cam: CFrame, half: number, fast: number, gap: number): boolean
 	if f.want <= 0 and f.at < 0.002 and math.abs(f.v) < 0.01 then
 		f.at, f.v = 0, 0
-		if f.part.Parent then
-			f.part.Parent = nil
+		for _, p in f.parts do
+			if p.Parent then
+				p.Parent = nil
+			end
 		end
 		return false
 	end
@@ -193,9 +200,11 @@ local function draw(f: Flap, dt: number, cam: CFrame, half: number, fast: number
 		* CFrame.Angles(0, 0, f.turn)
 		* CFrame.new(sin(f.seed * 3) * 0.2, -away, 0)
 		* CFrame.Angles(-0.5 * (1 - math.min(f.at, 1)), 0, sin(t * 0.9 + f.seed) * 0.006)
-	f.part.CFrame = cf * CFrame.new(f.mid)
-	if not f.part.Parent then
-		f.part.Parent = workspace
+	for _, p in f.parts do
+		p.CFrame = cf * CFrame.new(p:GetAttribute("Offset") :: Vector3)
+		if not p.Parent then
+			p.Parent = workspace
+		end
 	end
 	return true
 end

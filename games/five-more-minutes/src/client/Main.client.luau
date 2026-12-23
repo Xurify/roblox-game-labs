@@ -35,6 +35,7 @@ local Flaps = require(Client.Moments.Flaps)
 local Gather = require(Client.Moments.Gather)
 local Morning = require(Client.Moments.Morning)
 local Turn = require(Client.Moments.Turn)
+local Under = require(Client.Moments.Under)
 local Patterns = require(Client.Ui.Patterns)
 local Title = require(Client.Ui.Title)
 local Watch = require(Client.Watch)
@@ -882,6 +883,16 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		end
 		Flaps.fold(if tucked then 0 else low, math.clamp((26 - near) / 14, 0, 1))
 	end
+	local holding: Model? = nil
+	if low > 0.02 then
+		for _, x in Dreamland.things do
+			if table.find(x.by, me) then
+				holding = x.model
+			end
+		end
+	end
+	local lid = Dreamland.folds[Bodies.under[me] or 0]
+	Under.step(if w.phase == "dream" then low else 0, lid and lid.part, holding)
 	cf = Evening.join(w.phase, cf, dt)
 	Flaps.step(dt, cf, fov)
 	local left = if d then d.alarm - dreamT else 0

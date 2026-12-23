@@ -518,7 +518,8 @@ function Session.test(self: Session, m: Member, what: any, value: any)
 		k.x, k.z, k.gx, k.gz, k.mode, k.rest = p.x + 28, p.z - 28, p.x, p.z, "come", 0
 	elseif what == "fold" and d and p and d.folds[1] then -- under the first fold
 		local f = d.folds[1]
-		m.budget = 1e4
+		m.x, m.z = f.x, f.z
+		d:move(m.id, f.x, f.z, false, STEP)
 		self:put(m, CFrame.new(f.x, self:ground(f.x, f.z) + 3.2, f.z), 0, true)
 	elseif what == "odds" then
 		for _, alarm in { 30, 90, 180 } do
