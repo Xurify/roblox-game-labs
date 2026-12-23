@@ -135,7 +135,17 @@ task.spawn(function()
 	end
 	into("dream")
 	task.wait(3)
-	if leader() then
+	if leader() then -- runs round in a wide circle, faster than her, so that the dream goes on
+		for i = 1, 60 do
+			local a = i * 0.16
+			local r = root(me)
+			if r and phase == "dream" then
+				me.Character.Humanoid:MoveTo(
+					origin + Vector3.new(math.sin(a) * 90, r.Position.Y - origin.Y, math.cos(a) * 90)
+				)
+			end
+			task.wait(0.7)
+		end
 		return
 	end
 	local first = began

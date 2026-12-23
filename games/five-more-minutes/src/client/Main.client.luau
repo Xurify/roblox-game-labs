@@ -147,8 +147,13 @@ Hands.on.drag = function(x, y, began): boolean
 	setAlarm(Config.alarm(s) or alarm)
 	return true
 end
+local awake = false -- the last part of the way up: the keys of the bedroom work already
+local again = false -- E was pressed on the way up: straight back to sleep
 Hands.on.sleep = function()
 	local m = mine()
+	if m and m.way.phase == "wake" then
+		again = true
+	end
 	if m and m.way.phase == "home" then
 		if turnedAt > 0 then
 			ask:FireServer("turn", alarm)
@@ -298,6 +303,11 @@ hear.phase = function(d)
 		end
 		showHome()
 		sleepButton()
+		if again then
+			again = false
+			Hands.on.sleep()
+		end
+		awake = false
 		local r = Watch.result
 		if r then
 			local second = ""
@@ -750,6 +760,10 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 			Sound.play("tick")
 		end
 	elseif w.phase == "wake" then
+		if k > 0.6 and not awake then
+			awake = true
+			Hands.mode("home")
+		end
 		if k > 0.62 and Watch.result then
 			Sound.place("room")
 			local a = arriving

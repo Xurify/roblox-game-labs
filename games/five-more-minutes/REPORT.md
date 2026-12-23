@@ -57,3 +57,18 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | Very first dream: careful / only runs about | | 98 % and more / 80 % and more, a test fails otherwise |
 | Two players in one window test, walked by a script | | one room, one alarm, a door carried together, one tucked in and pulled out 1.0 s later, both home, the door for the one who still held it |
 | Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 240x64, Take 92x92, Quiet 76x76; clock, bed, take and drop work with a tap |
+
+## 6. Does the idea carry?
+As far as a robot, numbers and pictures can say: yes. The bet is clear, it works in both directions, and the picture of a bed in a land made of the same bed explains the game without a word. What had to change on the way: a second offer half way through every layer, because holding a sock and waiting was dull; figures that forget you, because hiding did nothing before; a wake-up that shows how close you were.
+
+What I am not sure about:
+- **Waiting between two tries.** From her arms to walking again takes about 11 s (2.6 in her arms, 3.2 up, 5.5 down). Beautiful the first ten times, maybe long the thirtieth.
+- **Turning the clock down.** Nothing stops you from playing 0:30 for ever. It is safe and brings socks. Only the dark shapes and the next mark pull you deeper.
+- **After 3:00.** The mark ends there. Then only the row of things is left.
+
+## 7. Not tested
+- By a person: fun, fear, mouse feel, how loud or harsh the sounds are. Nobody has listened to a sound.
+- Gamepad: built, never pressed.
+- Four players: the rules are tested with simulated ones, windows only with two.
+- Saving on Roblox: an unpublished place has no store, it falls back to memory. "Leave and come back" in the tester list goes through the same save code.
+- Two of the sixteen takes were never heard by the test: a blanket going flat, the train.

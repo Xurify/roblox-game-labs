@@ -267,6 +267,22 @@ return function(Lab)
 	task.wait(3)
 	shot("all-2")
 	task.wait(0.5)
+	-- how long from her arms to walking again, when E is pressed on the way up
+	ask:FireServer("test", "forget")
+	task.wait(1)
+	Lab.key("E", 0.08)
+	if wait("dream", 14) then
+		task.wait(3.5)
+		ask:FireServer("test", "caught")
+		local t0 = os.clock()
+		if wait("wake", 8) then
+			task.wait(2.3)
+			Lab.key("E", 0.08)
+			wait("fall", 4)
+			wait("dream", 12)
+			Lab.log("AGAIN", string.format("%.1f s from her arms to walking", os.clock() - t0))
+		end
+	end
 	local a, b = require(client.Sound).report()
 	Lab.log("SOUNDS", a)
 	Lab.log("SILENT", b)
