@@ -69,7 +69,7 @@ type Place = {
 }
 type Dropped = { model: Model, at: CFrame, s: number, gone: (() -> ())? }
 
-type Zone = { x0: number, x1: number, z0: number, z1: number, s: number }
+type Zone = { x0: number, x1: number, z0: number, z1: number, s: number, own: NumberRange? }
 export type Road = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -274,7 +274,15 @@ local function put(
 	local wide = opt.wide or 0
 	-- a stop has its own ground and houses to the right of the road
 	local z = s - at.Z
-	if not opt.ground then
+	if opt.ground then
+		-- the depot lies on its own floor, there is no road in it
+		for _, q in self.zones do
+			local own = q.own
+			if own and z > q.s - own.Max and z < q.s - own.Min then
+				return nil
+			end
+		end
+	else
 		for _, q in self.zones do
 			if x + wide > q.x0 and x - wide < q.x1 and z > q.s - q.z1 - wide and z < q.s - q.z0 + wide then
 				return nil
@@ -576,12 +584,12 @@ function Road.bump(self: Road, k: number)
 end
 
 -- A place that stands across the road (the depot) says how much ground it needs. What is already there goes.
-local function free(self: Road, need: any)
+local function free(self: Road, need: any, own: any)
 	if typeof(need) ~= "Rect" then
 		return
 	end
 	local function zone(s: number): Zone
-		return { x0 = need.Min.X, x1 = need.Max.X, z0 = need.Min.Y, z1 = need.Max.Y, s = s }
+		return { x0 = need.Min.X, x1 = need.Max.X, z0 = need.Min.Y, z1 = need.Max.Y, s = s, own = own }
 	end
 	local scene = self.scene
 	if not scene then
@@ -594,6 +602,9 @@ local function free(self: Road, need: any)
 		drop(self, scene, function(item)
 			local z = item.slot - item.at.Z
 			local on = z > q.s - q.z1 and z < q.s - q.z0
+			if item.ground and own then
+				return not (z > q.s - own.Max and z < q.s - own.Min)
+			end
 			return item.ground or not (on and item.at.X > q.x0 and item.at.X < q.x1)
 		end)
 	end
@@ -604,7 +615,7 @@ function Road.arrive(self: Road, what: Instance | { [string]: any })
 	local scene = self.scene
 	if typeof(what) ~= "Instance" then
 		if (what :: { [string]: any }).id == "depot" then
-			free(self, Road.depot():GetAttribute("Free"))
+			free(self, Road.depot():GetAttribute("Free"), Road.depot():GetAttribute("Own"))
 		end
 		return
 	end
