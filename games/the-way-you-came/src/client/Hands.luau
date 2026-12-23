@@ -5,6 +5,7 @@
 --   Hands.speed         look speed, 1 = Roblox's own
 --   Hands.face(eye, to) looks from one place to another, in first person again
 --   Hands.step(dt, walked)   once per frame before the picture: look speed, arrow keys, the head's small movement
+--   Hands.body(on)      your own body with everything you wear: seen, or not (you look out of its head)
 --   Hands.root(), Hands.humanoid()
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -65,6 +66,18 @@ end
 function Hands.humanoid(): Humanoid?
 	local c = player.Character
 	return c and c:FindFirstChildOfClass("Humanoid")
+end
+
+-- Roblox hides your body in first person, but not what we hang on it, and forgets to show it when the camera leaves.
+function Hands.body(on: boolean)
+	local c = player.Character
+	if c then
+		for _, d in c:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.LocalTransparencyModifier = if on then 0 else 1
+			end
+		end
+	end
 end
 
 local last: CFrame? = nil -- where the head pointed after the last frame

@@ -631,7 +631,7 @@ function Run.use(run: Run, id: number, what: string, t: number): boolean
 	end
 	if what == "lever" then
 		local l = run.night.lever
-		if not l or t - p.pulled < 1 or dist(p.x, p.z, l.x, l.z) > Config.UseRange then
+		if not l or t - p.pulled < 1 or dist(p.x, p.z, l.x, l.z) > Config.UseRange + 2.5 then -- you are ahead of what the server sees
 			return false
 		end
 		p.pulled = t

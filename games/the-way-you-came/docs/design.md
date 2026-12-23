@@ -15,7 +15,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | Caught | A doll closer than 2.2 studs in front of it, or 1.5 behind its back. The client decides for its own player, the server checks that it is plausible |
 | Close pass | Within 4.5 studs without being caught, once per doll and meeting: +3 buttons, in a row +5, +8 |
 | Crash | Two dolls of the same owner within 4.5 studs of each other break. So a close pass today is a crash 15 s later on the same spot. First 3 crashes per night pay +5 |
-| Mousetrap | Lies in the house. Touch it to pick it up, press the button to set it on your nearest footprint. The next doll that steps there breaks. It never hurts you |
+| Mousetrap | Lies in the house. Touch it to pick it up, press the button to set it on your footprint nearest to 4 studs in front of you, where you can see it. The next doll that steps there breaks. It never hurts you |
 | Lever and gate | A pull opens the gate for 5 s. Every doll pulls again when it gets there. The gate also lifts for a doll whose path goes through it. The gate is 8 studs wide, so two fit |
 | Speed | 12 studs per second, 10.5 while carrying. No run button |
 | Pickups | By touch: person, treasure, buttons, trap |

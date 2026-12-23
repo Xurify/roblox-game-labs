@@ -103,7 +103,12 @@ local function from(name: string, at: Vector3?, pitch: number?)
 		return
 	end
 	local n = walls(at)
-	Sound.at(name, at, 1, n, pitch)
+	if (name == "snap" or name == "break" or name == "crash") and (far > 30 or n > 0) then
+		-- one doll fewer, wherever it was: that you have to hear
+		Sound.play(name, 0.5)
+	else
+		Sound.at(name, at, 1, n, pitch)
+	end
 	if CAPTION[name] and far < 40 then
 		Hud.caption(`[{CAPTION[name]}] {side(at)}`, if name == "doll" then 3 else 1)
 	end
@@ -318,6 +323,7 @@ local function onOut(d: any)
 	if not w then
 		return
 	end
+	local down = Watch.state == "caught"
 	Watch.state = "out"
 	Watch.profile = d.profile
 	Watch.result = d
@@ -337,6 +343,12 @@ local function onOut(d: any)
 		end
 	end
 	dress()
+	if down then
+		-- a friend got them out while you were still looking at how you were caught
+		Caught.stop()
+		task.wait(0.25)
+		Hud.fade(0, 0.2)
+	end
 	w.front:fill(math.min(60, d.jar or 0))
 	local over = false
 	w:ending(function()
@@ -629,6 +641,9 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	if w and (Watch.state ~= "caught" or t > stillTill) then
 		w:step(now(), dt)
 	end
+	if w and Watch.state == "out" and not Result.isOpen() then
+		Hands.body(true) -- seen from the garden
+	end
 	local p = here()
 	if w and p and Watch.state == "in" then
 		stride += walked
@@ -699,6 +714,9 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	if t > dressAt then
 		dressAt = t + 1
 		dress() -- somebody's body may be new
+		if Watch.state == "in" then
+			Hands.body(false)
+		end
 	end
 	-- what you hear without looking
 	local state = Watch.state
