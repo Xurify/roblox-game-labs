@@ -315,18 +315,18 @@ local function lamps(model: Model): ({ { Lamp } }, { PointLight })
 			arms:lathe({ v2(0.24, -0.06), v2(0.2, 0.12), v2(0, 0.2) }, 10, cf(at), C.brass)
 			if template then
 				local p = Mesh.place(template, cf(at), model)
-				p.Color = C.lamp
+				p.Color = C.burn
 				p.CastShadow = false
-				table.insert(out[row], { glass = p, home = C.lamp })
+				table.insert(out[row], { glass = p, home = C.burn })
 			end
 		end
-		local bulb = Carve.part(model, Vector3.one * 0.2, cf(0, 7.4, z), WHITE)
+		local bulb = Carve.part(model, Vector3.one * 0.2, cf(0, 6.4, z), WHITE)
 		bulb.Transparency = 1
 		bulb.Name = "RowLight"
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 186, 112)
-		light.Range = 14
-		light.Brightness = 0.95
+		light.Range = 13
+		light.Brightness = 0.5
 		light.Shadows = row % 2 == 1
 		light.Parent = bulb
 		lights[row] = light
@@ -461,7 +461,7 @@ local function tea(model: Model): ({ ParticleEmitter }, PointLight)
 	steam.LightEmission = 0.25
 	steam.Parent = spout
 	local flame =
-		Carve.part(model, v3(1.1, 0.12, 0.3), at * cf(-0.6, 3.42, -0.86), Color3.fromRGB(255, 138, 52), Mat.Neon)
+		Carve.part(model, v3(1.1, 0.12, 0.3), at * cf(-0.6, 3.42, -0.86), Color3.fromRGB(150, 84, 46), Mat.Neon)
 	flame.Name = "Fire"
 	flame.CastShadow = false
 	local fire = Instance.new("PointLight")
@@ -576,8 +576,7 @@ local function cockpit(model: Model, out: Inside)
 			model,
 			v3(1.12, 0.06, 1.12),
 			cf(at.X + x, 3.42, -21.78) * ang(pi / 2 - 0.5, 0, 0),
-			Color3.fromRGB(255, 226, 170),
-			Mat.Neon
+			Color3.fromRGB(226, 204, 164)
 		)
 		dial.Shape = Enum.PartType.Cylinder
 		dial.Size = v3(0.06, 1.1, 1.1)
@@ -589,6 +588,18 @@ local function cockpit(model: Model, out: Inside)
 		local needle = Carve.part(model, v3(0.06, 0.44, 0.03), home, C.coral)
 		needle.Name = "Needle"
 		out.needles[i] = { part = needle, home = home }
+		local ticks = Mesh.new()
+		for k = 0, 8 do
+			local turn = home * ang(0, 0, (k - 4) * 0.55)
+			ticks:box(
+				v3(if k % 2 == 0 then 0.05 else 0.03, if k % 2 == 0 then 0.12 else 0.08, 0.02),
+				0.004,
+				turn * cf(0, 0.44, 0),
+				if k > 6 then C.coral else C.iron
+			)
+		end
+		ticks:lathe({ v2(0.07, 0), v2(0.07, 0.05), v2(0, 0.06) }, 10, home * ang(pi / 2, 0, 0), C.iron)
+		Carve.set(ticks, model, CFrame.identity, { smooth = 30, name = "Ticks" })
 	end
 
 	-- the driver's seat: the same cloth, higher, with a knitted cover
@@ -793,7 +804,7 @@ local function lantern(model: Model): (Model, PointLight)
 	b:shade({ low = 0.8, high = 1.1 })
 	local home = cf(at.Position)
 	Carve.set(b, m, home, { smooth = 50, name = "Frame" })
-	local flame = Carve.part(m, v3(0.46, 0.7, 0.46), home * cf(0, -0.1, 0), Color3.fromRGB(255, 206, 128), Mat.Neon)
+	local flame = Carve.part(m, v3(0.46, 0.7, 0.46), home * cf(0, -0.1, 0), C.burn, Mat.Neon)
 	flame.Shape = Enum.PartType.Ball
 	flame.Size = Vector3.one * 0.62
 	flame.CastShadow = false
@@ -895,7 +906,7 @@ local function clutter(model: Model)
 	l:shade({ low = 0.65, high = 1.05 })
 	Carve.set(l, model, CFrame.identity, { smooth = 45, name = "Ladder", material = Mat.Wood })
 	-- the open hatch: a square of night in the ceiling
-	local sky = Carve.part(model, v3(3.2, 0.06, 3.4), cf(0, 10.72, 20.7), Color3.fromRGB(36, 58, 132), Mat.Neon)
+	local sky = Carve.part(model, v3(3.2, 0.06, 3.4), cf(0, 10.72, 20.7), Color3.fromRGB(58, 70, 100), Mat.Neon)
 	sky.Name = "HatchSky"
 	sky.CastShadow = false
 	local frame = Mesh.new()
@@ -943,7 +954,7 @@ function Inside.build(parent: Instance): Inside
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 176, 100)
 	light.Range = 12
-	light.Brightness = 0.55
+	light.Brightness = 0.35
 	light.Parent = cab
 	out.cab = light
 	local jobs: { () -> () } = {

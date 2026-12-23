@@ -12,6 +12,7 @@ export type Item = {
 	s: number,
 	slot: number, -- s of its slot, and its place seen from there
 	at: CFrame,
+	ground: boolean,
 	move: ((ahead: number, time: number) -> CFrame)?, -- things that turn or stand up
 	lamp: Vector3?, -- a light hangs here
 	lampColor: Color3?,
@@ -26,6 +27,7 @@ export type Options = {
 export type Context = {
 	s: number, -- place of this slot along the road
 	i: number,
+	near: number, -- studs past the place of the big quiet thing (below 0: before it); far away if this leg has none
 	rng: Random,
 	put: (template: MeshPart?, at: CFrame, scale: number?, tint: Color3?, o: Options?) -> Item?,
 	pose: (s: number) -> CFrame,
@@ -57,7 +59,10 @@ export type Land = {
 	deep: number?, -- the fork mesh reaches down to here
 }
 
-local Types = {}
+local Types = {
+	-- Neon in our light burns far brighter than its colour: this brown is a warm yellow lamp, 255,190,104 would be lemon white.
+	AMBER = Color3.fromRGB(150, 111, 72),
+}
 
 -- Runs all jobs side by side and waits for the last one.
 function Types.all(jobs: { () -> () })

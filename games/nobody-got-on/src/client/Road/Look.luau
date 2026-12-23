@@ -52,7 +52,7 @@ function Look.apply(l: Light, veil: number)
 	Lighting.ExposureCompensation = l.exposure
 	Lighting.EnvironmentDiffuseScale = 0
 	Lighting.EnvironmentSpecularScale = 0.35
-	bloom.Intensity = l.bloom or 0.45
+	bloom.Intensity = l.bloom or 0.32
 	bloom.Size = 28
 	bloom.Threshold = 1.3
 	grade.Contrast = l.contrast

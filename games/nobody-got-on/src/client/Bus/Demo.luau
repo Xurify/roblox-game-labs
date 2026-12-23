@@ -104,6 +104,10 @@ function Demo.start(options: any?): any
 		local sway = demo.sway or math.sin(s * 0.5) * 0.25
 		road:setSway(sway)
 		road:step(dt)
+		if demo.sky ~= road.sky then
+			demo.sky = road.sky
+			bus:setSky(road.sky)
+		end
 		bus:setSpeed(speed)
 		bus:setSteer(road.pull * 0.9)
 		bus:lean(road.pull)

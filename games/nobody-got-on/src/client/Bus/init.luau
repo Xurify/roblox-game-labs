@@ -89,7 +89,7 @@ local function headlights(model: Model): { { spot: SpotLight, beams: { Beam }, p
 		spot.Face = Enum.NormalId.Front
 		spot.Angle = 62
 		spot.Range = 60
-		spot.Brightness = 7
+		spot.Brightness = 3.2
 		spot.Color = Color3.fromRGB(255, 222, 166)
 		spot.Parent = p
 		local near, far = Instance.new("Attachment"), Instance.new("Attachment")
@@ -105,8 +105,8 @@ local function headlights(model: Model): { { spot: SpotLight, beams: { Beam }, p
 		beam.LightInfluence = 0
 		beam.Color = ColorSequence.new(Color3.fromRGB(255, 220, 160))
 		beam.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.55),
-			NumberSequenceKeypoint.new(0.25, 0.8),
+			NumberSequenceKeypoint.new(0, 0.2),
+			NumberSequenceKeypoint.new(0.3, 0.62),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		if glow then
@@ -116,7 +116,7 @@ local function headlights(model: Model): { { spot: SpotLight, beams: { Beam }, p
 			beam.TextureSpeed = 0
 		end
 		beam.Parent = p
-		table.insert(out, { spot = spot, beams = { beam }, power = 7 })
+		table.insert(out, { spot = spot, beams = { beam }, power = 3.2 })
 	end
 	return out
 end
@@ -317,13 +317,13 @@ end
 local COLD = Color3.fromRGB(66, 70, 96)
 local function lampLook(self: Bus, i: number, k: number)
 	if i == 1 then
-		self.inside.cab.Brightness = 0.55 * k
+		self.inside.cab.Brightness = 0.35 * k
 		return
 	end
 	local row = i - 1
 	local light = self.inside.lights[row]
 	if light then
-		light.Brightness = 0.95 * k
+		light.Brightness = 0.5 * k
 		light.Enabled = k > 0.02
 	end
 	for _, l in self.inside.lamps[row] or {} do

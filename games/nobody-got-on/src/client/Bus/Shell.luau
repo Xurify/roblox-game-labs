@@ -115,7 +115,7 @@ local function outside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mode
 	local t = Mesh.new()
 	for name, h in holes do
 		s:corners(t, h, if name == "door" then C.teal else C.cream)
-		Carve.sweep(t, s:edge(h), Carve.bar(-0.2, 0.13, -0.4, 0.12, 0.05), C.teal, true)
+		Carve.sweep(t, s:edge(h), Carve.bar(-0.2, 0.13, -0.4, 0.12, 0.05), C.wood, true)
 		if name ~= "door" and name ~= "front" and name ~= "back" then
 			-- a little sill and an eyebrow over every window
 			for _, e in { { h.y0 - 0.22, 0.16, C.honey }, { h.y1 + 0.24, 0.1, C.mustard } } :: { { any } } do
@@ -387,7 +387,7 @@ local function dressing(model: Model): ({ BasePart }, { BasePart })
 		lens:lathe({ v2(0.9, 0), v2(0.72, 0.2), v2(0.4, 0.32), v2(0, 0.36) }, 20, nil, WHITE)
 		local part = Carve.set(lens, model, at * cf(0, 0.3, 0), { smooth = 60, name = "Lens", material = Mat.Neon })
 		if part then
-			part.Color = Color3.fromRGB(255, 226, 160)
+			part.Color = Color3.fromRGB(196, 168, 126)
 			part.CastShadow = false
 			table.insert(lenses, part)
 		end
@@ -451,7 +451,7 @@ local function dressing(model: Model): ({ BasePart }, { BasePart })
 	b:shade({ low = 0.82, high = 1.06, under = 0.35, grain = 0.06 })
 	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Dressing", reflectance = 0.03 })
 
-	local face = Carve.part(model, v3(4.5, 0.95, 0.1), sign * cf(0, 0, -0.34), Color3.fromRGB(255, 208, 130), Mat.Neon)
+	local face = Carve.part(model, v3(4.5, 0.95, 0.1), sign * cf(0, 0, -0.34), Color3.fromRGB(150, 120, 86), Mat.Neon)
 	face.Name = "Sign"
 	face.CastShadow = false
 	local moon = Mesh.new()
@@ -489,7 +489,7 @@ local function dressing(model: Model): ({ BasePart }, { BasePart })
 	-- red lamps at the back, small amber ones along the front of the roof
 	for _, x in { -1, 1 } do
 		local at = cf(5.1 * x, 1.4, 24.42) * ang(0, 0.42 * x, 0)
-		local p = Carve.part(model, v3(0.75, 0.75, 0.3), at, Color3.fromRGB(255, 70, 50), Mat.Neon)
+		local p = Carve.part(model, v3(0.75, 0.75, 0.3), at, Color3.fromRGB(150, 62, 56), Mat.Neon)
 		p.Shape = Enum.PartType.Ball
 		p.Size = Vector3.one * 0.8
 		p.Name = "Tail"
@@ -497,7 +497,7 @@ local function dressing(model: Model): ({ BasePart }, { BasePart })
 		table.insert(tail, p)
 	end
 	for i = -1, 1 do
-		local p = Carve.part(model, Vector3.one * 0.4, cf(i * 1.6, 10.25 - math.abs(i) * 0.1, -22.9), C.lamp, Mat.Neon)
+		local p = Carve.part(model, Vector3.one * 0.4, cf(i * 1.6, 10.25 - math.abs(i) * 0.1, -22.9), C.burn, Mat.Neon)
 		p.Shape = Enum.PartType.Ball
 		p.Name = "Marker"
 		p.CastShadow = false
@@ -618,7 +618,7 @@ local function roof(model: Model)
 	lid:box(v3(3.7, 0.2, 3.7), 0.08, cf(0, y + 1.7, 23.4) * ang(-1.25, 0, 0), C.honey)
 	lid:shade({ low = 0.8, high = 1.05 })
 	Carve.set(lid, model, CFrame.identity, { smooth = 35, name = "Hatch", material = Mat.Wood })
-	local light = Carve.part(model, v3(3.4, 0.05, 3.6), cf(0, y + 0.02, 20.5), Color3.fromRGB(255, 190, 110), Mat.Neon)
+	local light = Carve.part(model, v3(3.4, 0.05, 3.6), cf(0, y + 0.02, 20.5), C.burn, Mat.Neon)
 	light.Name = "HatchLight"
 	light.CastShadow = false
 	light.Transparency = 0.25

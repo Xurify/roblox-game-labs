@@ -283,7 +283,7 @@ local function lamps(model: Model)
 		g,
 		model,
 		CFrame.identity,
-		{ smooth = 60, name = "Bulbs", material = Enum.Material.Neon, color = c(255, 206, 132) }
+		{ smooth = 60, name = "Bulbs", material = Enum.Material.Neon, color = c(158, 120, 84) }
 	)
 	for i, at in spots do
 		if i % 2 == 1 then
@@ -337,13 +337,14 @@ function Depot.build(): Model
 	end
 	spot("Exit", cf(R - 3, FLOOR, 40))
 	spot("Board", board * cf(0, 0, -0.45))
-	local fire = Carve.part(model, v3(1.8, 1, 0.2), cf(27, FLOOR + 2, 21.5), c(255, 140, 60), Enum.Material.Neon)
+	local fire = Carve.part(model, v3(1.8, 1, 0.2), cf(27, FLOOR + 2, 21.5), c(150, 84, 46), Enum.Material.Neon)
 	fire.Name = "Fire"
 	local glow = Instance.new("PointLight")
 	glow.Color = c(255, 140, 66)
 	glow.Range = 20
 	glow.Brightness = 1.6
 	glow.Parent = fire
+	model:SetAttribute("Free", Rect.new(-22, -74, 64, 70)) -- x and z of the ground that must be empty
 	model.Parent = workspace
 	made = model
 	return model

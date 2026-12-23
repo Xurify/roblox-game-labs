@@ -16,8 +16,9 @@ every player sees the same road without a single message about it. Client only, 
   road:setSway(x)                       place in the lane, -1 left to 1 right edge of the road, up to 1.4 beside it
   road:bump(k)                          one jolt, 0 to 1
   road:arrive(place)                    a Model or Folder, built where it stands when the bus is there. It glides in to the end of
-                                        the leg. Only anchored parts travel. Or a table { x0, x1, z0, z1 }: you move the place
-                                        yourself, the road only keeps that ground free (it does so by itself for BusPlan.STOP)
+                                        the leg. Only anchored parts travel. Or a table { id }: you move the place
+                                        yourself. The road always keeps BusPlan.STOP free, and for id "depot" the ground of
+                                        Road.depot(), which stands across the road
   road:leave()                          forgets the place at once (else it rolls away behind you)
   road:setFork(on)                      call it right after setLeg: this leg ends at a fork with two signs, not at a stop
   road:take(side)                       "L" = Next stop, "R" = Depot: the road goes on along that branch. Then setLeg
@@ -25,7 +26,7 @@ every player sees the same road without a single message about it. Client only, 
   road:step(dt)                         once per frame
   Road.depot()                          the warm hall at the end of the line, as a place for arrive (Model, built once)
 Read: road.pull (sideways pull for Bus.lean), road.distance, road.moment (0..1 while the big quiet thing is there, or nil),
-road.kind, road.frame, road.count. ]]
+road.kind, road.frame, road.count, road.sky (a colour for Bus.setSky). ]]
 local Path = require(script.Path)
 local Look = require(script.Look)
 local Heaven = require(script.Heaven)
@@ -68,6 +69,7 @@ type Place = {
 }
 type Dropped = { model: Model, at: CFrame, s: number, gone: (() -> ())? }
 
+type Zone = { x0: number, x1: number, z0: number, z1: number, s: number }
 export type Road = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -103,6 +105,10 @@ export type Road = typeof(setmetatable(
 		weather: Weather.Weather,
 		moment: number?,
 		big: { [string]: any },
+		stages: { [string]: any },
+		sky: Color3,
+		zones: { Zone },
+		nextZone: Zone?,
 		yaw: number,
 		count: number,
 		loading: { [string]: boolean },
@@ -168,6 +174,10 @@ function Road.new(parent: Instance): Road
 		weather = Weather.new(folder),
 		moment = nil,
 		big = {},
+		stages = {},
+		sky = Color3.fromRGB(30, 50, 120),
+		zones = {},
+		nextZone = nil,
 		yaw = 999,
 		count = 0,
 		loading = {},
@@ -260,6 +270,11 @@ local function put(
 	-- a stop has its own ground and houses to the right of the road
 	local z = s - at.Z
 	if not opt.ground then
+		for _, q in self.zones do
+			if x + wide > q.x0 and x - wide < q.x1 and z > q.s - q.z1 - wide and z < q.s - q.z0 + wide then
+				return nil
+			end
+		end
 		if x + wide > STOP.x0 - 1 and x - wide < STOP.x1 then
 			for i, p in scene.path.pieces do
 				if i == 1 and z > p.from - STOP.z1 - wide and z < p.from - STOP.z0 + wide then
@@ -300,6 +315,7 @@ local function put(
 		offset = offset,
 		s = s,
 		move = opt.move,
+		ground = opt.ground == true,
 		lamp = opt.lamp,
 		lampColor = opt.lampColor,
 	}
@@ -358,6 +374,19 @@ local function close(self: Road, scene: Scene)
 end
 
 -- Puts up what has come into sight and takes away what is far behind. `most` = slots per call; math.huge at the start.
+-- How far a place is from the big quiet thing of its leg, so that nothing stands in front of it.
+local function nearMoment(scene: Scene, s: number): number
+	local moment = scene.land.moment
+	if moment then
+		for _, p in scene.path.pieces do
+			if s >= p.from and s < p.from + p.length and p.length > moment.before + moment.after then
+				return s - (p.from + p.length * moment.at)
+			end
+		end
+	end
+	return 1e6
+end
+
 local function stream(self: Road, scene: Scene, d: number, most: number): boolean
 	local left = most
 	local done = true
@@ -376,6 +405,7 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 			local ctx: Types.Context = {
 				s = s,
 				i = i,
+				near = nearMoment(scene, s),
 				rng = rng,
 				put = function(template, at, scale, tint, o)
 					return put(self, scene, template, s, at, scale, tint, o)
@@ -420,7 +450,9 @@ local function open(self: Road, kind: string, seed: number, length: number)
 	self.kind = kind
 	self.from, self.length, self.grow = 0, length, 1
 	if land.statics then
-		local statics = land.statics(self.folder)
+		-- built once for each landscape, then only put away and taken out again
+		local statics = self.stages[kind] or land.statics(self.folder)
+		self.stages[kind] = statics
 		statics.folder.Parent = self.folder
 		scene.statics = statics
 	end
@@ -440,6 +472,7 @@ local function open(self: Road, kind: string, seed: number, length: number)
 		gui.Size = UDim2.fromScale(land.moon.size, land.moon.size)
 		gui.Enabled = land.moon.size > 0 and (m == self.moon or land.moon.water == true)
 	end
+	self.sky = land.sky.mid:Lerp(land.sky.horizon, 0.4)
 	Look.apply(land.light, self.veil)
 	self.weather:set(land.weather)
 	if land.moment and not self.big[kind] then
@@ -530,9 +563,40 @@ function Road.bump(self: Road, k: number)
 	self.jolt = math.max(self.jolt, k)
 end
 
+-- A place that stands across the road (the depot) says how much ground it needs. What is already there goes.
+local function free(self: Road, need: any)
+	if typeof(need) ~= "Rect" then
+		return
+	end
+	local function zone(s: number): Zone
+		return { x0 = need.Min.X, x1 = need.Max.X, z0 = need.Min.Y, z1 = need.Max.Y, s = s }
+	end
+	local scene = self.scene
+	if not scene then
+		self.zones = { zone(0) } -- the night starts here
+	elseif self.waiting then
+		self.nextZone = zone(self.length)
+	else
+		local q = zone(self.from + self.length)
+		table.insert(self.zones, q)
+		drop(self, scene, function(item)
+			local z = item.slot - item.at.Z
+			local on = z > q.s - q.z1 and z < q.s - q.z0
+			return item.ground or not (on and item.at.X > q.x0 and item.at.X < q.x1)
+		end)
+	end
+	self.moved = true
+end
+
 function Road.arrive(self: Road, what: Instance | { [string]: any })
 	local scene = self.scene
-	if not scene or typeof(what) ~= "Instance" then
+	if typeof(what) ~= "Instance" then
+		if (what :: { [string]: any }).id == "depot" then
+			free(self, Road.depot():GetAttribute("Free"))
+		end
+		return
+	end
+	if not scene then
 		return
 	end
 	local place: Instance = what
@@ -555,6 +619,7 @@ function Road.arrive(self: Road, what: Instance | { [string]: any })
 		late = if left > 1 and left < 380 then 380 - left else 0,
 		still = false,
 	}
+	free(self, place:GetAttribute("Free"))
 	self.moved = true
 end
 
@@ -662,7 +727,7 @@ local function lamps(self: Road, scene: Scene, d: number, dt: number)
 		if item and item.lamp then
 			l.part.CFrame = self.frame * item.base * CFrame.new(item.lamp)
 			local far = math.abs(item.s - d - 6)
-			l.light.Brightness = 2.4 * math.clamp((110 - far) / 60, 0, 1)
+			l.light.Brightness = 0.8 * math.clamp((110 - far) / 60, 0, 1)
 		elseif l.light.Brightness > 0 then
 			l.light.Brightness = 0
 		end
@@ -696,6 +761,8 @@ function Road.step(self: Road, dt: number)
 			end
 		end
 		self.dropped = {}
+		self.zones = if self.nextZone then { self.nextZone } else {}
+		self.nextZone = nil
 		open(self, waiting.kind, waiting.seed, waiting.length)
 		local new = self.scene
 		if place and not place.path and new then

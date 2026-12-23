@@ -147,20 +147,14 @@ function Fork.build(land: Types.Land): Model
 	board(model, cf(at + v3(-6.4, 13.2, 0.9)) * ang(0, 0.12, 0.035), Fork.WORDS[1], 13, true, land.post)
 	board(model, cf(at + v3(5.4, 9.2, 0.9)) * ang(0, -0.12, -0.03), Fork.WORDS[2], 10, false, land.post)
 	for _, x in { -5.3, 5.3 } do
-		local bulb = Carve.part(
-			model,
-			Vector3.one * 0.95,
-			cf(at + v3(x, 15.4, 1)),
-			Color3.fromRGB(255, 204, 126),
-			Enum.Material.Neon
-		)
+		local bulb = Carve.part(model, Vector3.one * 0.95, cf(at + v3(x, 15.4, 1)), Types.AMBER, Enum.Material.Neon)
 		bulb.Shape = Enum.PartType.Ball
 		bulb.CastShadow = false
 		bulb.Name = "Bulb"
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 196, 120)
 		light.Range = 22
-		light.Brightness = 2.2
+		light.Brightness = 1.2
 		light.Parent = bulb
 	end
 	return model

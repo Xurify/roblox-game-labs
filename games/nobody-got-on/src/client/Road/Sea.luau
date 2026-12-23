@@ -326,7 +326,7 @@ end
 -- ---------------------------------------------------------------- the whale
 local WHALE = 210
 local function whaleParts(): { [string]: Carve.Builder }
-	local skin, belly = c(70, 104, 190), c(176, 204, 244)
+	local skin, belly = c(128, 170, 240), c(222, 238, 255)
 	local function at(t: number): (number, number) -- width and height of the body at t 0 (snout) to 1 (tail)
 		local w: number = math.sin(math.clamp(t * 1.02 + 0.02, 0, 1) ^ 0.55 * pi) ^ 0.72
 		return w * 46 + 3, w * 38 + 3
@@ -380,7 +380,7 @@ local function whaleParts(): { [string]: Carve.Builder }
 			local a = rng:NextNumber(0.12, 0.88) * pi
 			local w, h = at(t)
 			local p = v3(cos(a) * w * 0.5, sin(a) * h * 0.5, t * WHALE - pivot)
-			local size = rng:NextNumber(0.5, 1.7)
+			local size = rng:NextNumber(0.7, 2.3)
 			g:blob(Vector3.one * size, 1, cf(p), Color3.new(1, 1, 1))
 		end
 		out["stars" .. i] = g
@@ -420,6 +420,22 @@ local function whaleParts(): { [string]: Carve.Builder }
 	return out
 end
 
+-- Fine lines on the water, painted once.
+local lines: Content? = nil
+local function paintWater(): Content?
+	local n = 256
+	local tau = pi * 2
+	return Paint.image(n, n, function(px: number, py: number)
+		-- fine broken lines, drawn so that the picture tiles
+		local x, y = px / n * tau, py / n * tau
+		local w = sin(y * 11 + sin(x * 2 + 1) * 1.6 + sin(x * 3 + y * 2) * 0.9) * 0.5
+			+ sin(y * 17 + sin(x * 3 + 2) * 1.8) * 0.5
+		local gap = sin(x * 2 + sin(y * 3) * 1.4) * 0.5 + sin(x * 5 + y * 4) * 0.4
+		local a = math.clamp((w - 0.62) * 3, 0, 1) * math.clamp(gap + 0.1, 0, 1)
+		return 0.72, 0.82, 1, a * 0.36
+	end)
+end
+
 local land: Types.Land = {
 	name = "SEA",
 	sky = {
@@ -436,8 +452,8 @@ local land: Types.Land = {
 		seed = 11,
 	},
 	light = {
-		clock = 9.6,
-		latitude = -28,
+		clock = 15,
+		latitude = -25,
 		moon = 1.7,
 		moonColor = c(120, 156, 255),
 		ambient = c(66, 64, 96),
@@ -458,6 +474,9 @@ local land: Types.Land = {
 	weather = { kind = "mist", rate = 0.6, color = c(150, 176, 240) },
 	load = function()
 		local jobs: { () -> () } = {}
+		table.insert(jobs, function()
+			lines = paintWater()
+		end)
 		for i = 1, 3 do
 			table.insert(jobs, function()
 				finish("road" .. i, tile(i * 5), { smooth = 30 })
@@ -466,7 +485,7 @@ local land: Types.Land = {
 		table.insert(jobs, function()
 			local b, g = lampPost()
 			finish("post", b)
-			finish("glass", g, { material = Enum.Material.Neon, color = LAMP })
+			finish("glass", g, { material = Enum.Material.Neon, color = Types.AMBER })
 		end)
 		for i, what in { "tree", "house", "church", "arch", "bare", "boat", "tree" } do
 			table.insert(jobs, function()
@@ -474,7 +493,7 @@ local land: Types.Land = {
 				local b, g = island(what, i * 3 + 2)
 				finish(name, b, { smooth = 40 }, 500)
 				if g then
-					finish(name .. "Lit", g, { material = Enum.Material.Neon, color = c(255, 190, 104) }, 500)
+					finish(name .. "Lit", g, { material = Enum.Material.Neon, color = Types.AMBER }, 500)
 				end
 			end)
 		end
@@ -569,26 +588,12 @@ local land: Types.Land = {
 	statics = function()
 		local folder = Instance.new("Folder")
 		folder.Name = "Water"
-		local sheet = Carve.part(folder, v3(2048, 0.1, 2048), cf(0, WATER, 0), c(20, 34, 96))
-		sheet.Transparency = 0.42
+		local sheet = Carve.part(folder, v3(2048, 0.1, 2048), cf(0, WATER, 0), c(34, 66, 140))
+		sheet.Transparency = 0.78
 		sheet.Reflectance = 0
 		sheet.CastShadow = false
 		sheet.Name = "Sheet"
-		local ripples: Texture? = nil
-		task.spawn(function()
-			local n = 256
-			local tau = pi * 2
-			local image = Paint.image(n, n, function(px: number, py: number)
-				-- fine broken lines, drawn so that the picture tiles
-				local x, y = px / n * tau, py / n * tau
-				local w = sin(y * 11 + sin(x * 2 + 1) * 1.6 + sin(x * 3 + y * 2) * 0.9) * 0.5
-					+ sin(y * 17 + sin(x * 3 + 2) * 1.8) * 0.5
-				local gap = sin(x * 2 + sin(y * 3) * 1.4) * 0.5 + sin(x * 5 + y * 4) * 0.4
-				local a = math.clamp((w - 0.62) * 3, 0, 1) * math.clamp(gap + 0.1, 0, 1)
-				return 0.72, 0.82, 1, a * 0.36
-			end)
-			ripples = Carve.tiles(sheet, Enum.NormalId.Top, image, 150)
-		end)
+		local ripples = Carve.tiles(sheet, Enum.NormalId.Top, lines, 150)
 		return {
 			folder = folder,
 			step = function(_: CFrame, d: number, _: number, time: number)
@@ -615,7 +620,7 @@ local land: Types.Land = {
 						smooth = 70,
 						name = name,
 						material = if star then Enum.Material.Neon else nil,
-						color = if star then c(190, 224, 255) else nil,
+						color = if star then c(150, 176, 206) else nil,
 					})
 					if p then
 						p.CastShadow = not star

@@ -44,8 +44,8 @@ function Weather.new(parent: Instance): Weather
 		e.SpreadAngle = Vector2.new(1.5, 1.5)
 		e.Orientation = Enum.ParticleOrientation.VelocityParallel
 		e.Size = NumberSequence.new(1.5)
-		e.Squash = NumberSequence.new(1.5)
-		e.Transparency = NumberSequence.new(0.35)
+		e.Squash = NumberSequence.new(-1.5)
+		e.Transparency = NumberSequence.new(0.5)
 		e.LightEmission = 0.15
 		e.LightInfluence = 0.55
 		rain[i] = { part = p, emitter = e, share = b[3] :: number }
@@ -68,8 +68,9 @@ function Weather.new(parent: Instance): Weather
 		mist[i] = { part = p, emitter = e, share = 1 }
 	end
 	task.spawn(function()
-		local streak = Paint.image(16, 128, function(px: number, py: number)
-			local x, y = math.abs(px / 8 - 1), py / 128
+		local streak = Paint.image(128, 16, function(px: number, py: number)
+			-- drawn lying down: the engine turns the long side into the direction of the fall
+			local x, y = math.abs(py / 8 - 1), px / 128
 			return 0.86, 0.92, 1, math.max(0, 1 - x * 5) * math.sin(y * math.pi) ^ 0.6 * 0.8
 		end)
 		if streak then

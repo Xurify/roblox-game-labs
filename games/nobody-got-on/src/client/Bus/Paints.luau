@@ -24,6 +24,7 @@ Paints.colour = {
 	seat = c(52, 132, 130),
 	navy = c(38, 48, 102),
 	lamp = c(255, 196, 120),
+	burn = c(154, 115, 78), -- the same lamp as Neon: Neon comes out far brighter than its colour
 	iron = c(40, 42, 58),
 }
 local C = Paints.colour
