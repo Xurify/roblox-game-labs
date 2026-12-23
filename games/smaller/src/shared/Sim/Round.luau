@@ -356,6 +356,20 @@ function Round.top(r: Round, x: number, z: number, below: number): number
 	return y
 end
 
+-- where a friend from your hand comes to stand when you look that way: on the table if one is within your arm's length
+function Round.spot(r: Round, p: Player, yaw: number): (number, number, number)
+	local bx, by, bz = 0, -1, 0
+	for i = 0, 3 do
+		local f = Size.radius(p.h) + p.h * (0.32 + 0.09 * i)
+		local x, z = p.x + math.cos(yaw) * f, p.z + math.sin(yaw) * f
+		local y = Round.top(r, x, z, p.h * 0.95)
+		if y > by + 0.5 then
+			bx, by, bz = x, y, z
+		end
+	end
+	return bx, by, bz
+end
+
 function Round.act(r: Round, id: number, verb: string, arg: any): boolean
 	local p = r.players[id]
 	if not p or not Round.can(r, p, verb, arg) then
@@ -412,9 +426,7 @@ function Round.act(r: Round, id: number, verb: string, arg: any): boolean
 		if q then
 			q.inHand = nil
 			local yaw = if type(arg) == "number" then arg else 0
-			local f = Size.radius(p.h) + p.h * 0.32
-			local x, z = p.x + math.cos(yaw) * f, p.z + math.sin(yaw) * f
-			q.x, q.y, q.z = x, Round.top(r, x, z, p.h * 0.95), z
+			q.x, q.y, q.z = Round.spot(r, p, yaw)
 			table.insert(r.out, { kind = "set", id = id, other = q.id, x = q.x, y = q.y, z = q.z })
 		end
 	elseif verb == "put" then

@@ -17,7 +17,16 @@ local function say(...)
 	end
 	print("LAB_MP2", Players.LocalPlayer.Name, string.format("%.1f", os.clock() - t0), table.concat(s, " "))
 end
-task.wait(6)
+local shots = {}
+local function shot(name)
+	if not shots[name] then
+		shots[name] = true
+		say("picture", name)
+		game:GetService("CaptureService"):CaptureScreenshot(function() end)
+	end
+end
+-- friends never press Play in the same second
+task.wait(if Players.LocalPlayer.Name == "Player2" then 6 else 10)
 Hud.play()
 while Watch.state ~= "play" or not Watch.round or not Watch.body do
 	task.wait(0.1)
@@ -44,6 +53,15 @@ while true do
 	local p = r and r.players[me]
 	if not p then
 		continue
+	end
+	if #Watch.beats > 0 and r.t > 4 then
+		shot("start")
+	end
+	if p.carries or p.inHand then
+		task.delay(1.5, shot, "in the hand")
+	end
+	if carried then
+		task.delay(1, shot, "put down")
 	end
 	local other
 	for id, q in r.players do

@@ -560,10 +560,8 @@ local function search(r: Round.Round, p: Round.Player): Do?
 		end
 	end
 	if p.carries then
-		local f = Size.radius(h) + h * 0.32
-		local at = v3(body.x, 0, body.z) + dir * f
-		local top = Round.top(r, at.X, at.Z, h * 0.95)
-		offer("set", math.atan2(dir.Z, dir.X), v3(at.X, top, at.Z), Words.verbs.set, 0, -2)
+		local yaw = math.atan2(dir.Z, dir.X)
+		offer("set", yaw, v3(Round.spot(r, p, yaw)), Words.verbs.set, 0, -2)
 	end
 	return best
 end

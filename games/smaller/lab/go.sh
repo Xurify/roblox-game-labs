@@ -3,7 +3,7 @@
 # plans: wall train high all cat none, and with +cup behind it they drink the cup. Pictures and log: lab/out/smaller-<name>/smaller/
 set -u
 cd "$(dirname "$0")/../../.." || exit 1
-export LAB_STUDIOS=3
+export LAB_STUDIOS=6
 name="$1" plan="$2" seconds="${3:-200}"
 shift 3 2>/dev/null || shift $#
 dir="lab/out/smaller-$name-route"
