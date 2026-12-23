@@ -18,6 +18,12 @@ local hunter: Model? = nil
 local hunted = false
 local handled, thought = 0, 0
 local swing: number? = nil
+local NEAR = 9.5 -- studs: a wall closer than this eats the picture
+local SIDE = 3.6
+local felt = 0
+local owed, tipping = 0, 0 -- how far the view has been tipped up to clear a staircase, and which way it is going
+local aside, asideTo = 0, 0 -- studs to the right of where Roblox puts the camera
+local close, closeTo = 1, 1 -- share of its distance to you
 
 UserInputService.InputChanged:Connect(function(input)
 	local kind = input.UserInputType
@@ -94,6 +100,68 @@ local function wayOut(cam: Camera, root: BasePart, params: RaycastParams, dt: nu
 	end
 end
 
+-- Five times a second the lens feels around itself. Steps that rise behind you would fill the picture: the
+-- view tips over them, and gives the tilt back afterwards. A wall or a door frame at its elbow would take a
+-- third of the picture: the lens steps aside, up to SIDE studs, or comes through the door behind you.
+-- Turning the camera by hand keeps whatever tilt the player chose.
+local function feel(look: CFrame, focus: Vector3, out: Vector3, eye: Vector3, params: RaycastParams)
+	local function steps(v: Vector3): boolean
+		local hit = workspace:Spherecast(focus, 1.3, v, params)
+		return hit ~= nil
+			and hit.Distance < v.Magnitude * 0.95
+			and (hit.Normal.Y > 0.5 or hit.Instance.Name == "StairRamp")
+	end
+	if os.clock() - handled < HANDS_OFF then
+		owed, tipping = 0, 0
+	elseif steps(out) then
+		tipping = if owed < 0.6 and look.LookVector.Y > -0.85 then 1 else 0
+	elseif owed > 0 and not steps(CFrame.fromAxisAngle(look.RightVector, 0.12):VectorToWorldSpace(out)) then
+		tipping = -1
+	else
+		tipping = 0
+	end
+
+	local right = look.RightVector
+	local ahead = Vector3.new(0, 1, 0):Cross(right)
+	local wide = math.tan(math.rad(workspace.CurrentCamera.FieldOfView / 2)) * 1.78
+	local function lost(from: Vector3): number
+		local sum = 0
+		for i = -4, 4 do
+			local x = i * 0.22
+			local hit = workspace:Raycast(from, (ahead + right * (x * wide)).Unit * NEAR, params)
+			if hit then
+				sum += (2 - math.abs(x)) * (if hit.Distance < 7 then 1 else 0.5)
+			end
+		end
+		return sum
+	end
+	local bestSide, bestNear, score = 0, 1, lost(eye)
+	if score > 0 then
+		local out1 = eye - focus
+		for _, near in { 1, 0.68 } do
+			local base = focus + out1 * near
+			local reach = math.min(SIDE, out1.Magnitude * near * 0.3)
+			for i = -2, 2 do
+				local s = i / 2 * reach
+				local to = base + right * s
+				if
+					(i ~= 0 or near < 1)
+					and (i == 0 or not workspace:Raycast(base, right * (s + math.sign(s) * 0.7), params))
+					and not workspace:Raycast(focus, to - focus, params)
+				then
+					-- Stay where you already are unless the other place is clearly better.
+					local stay = math.abs(s - asideTo) < 0.3 and near == closeTo
+					local value = lost(to) + math.abs(i) * 0.25 + (1 - near) * 3 - (if stay then 0.8 else 0)
+					if value < score then
+						bestSide, bestNear, score = s, near, value
+					end
+				end
+			end
+		end
+	end
+	asideTo, closeTo = bestSide, bestNear
+end
+
 -- A column right beside the lens turns to tracing paper instead of filling half the picture.
 local function clear(eye: Vector3, dt: number)
 	for _, c in CollectionService:GetTagged("Column") do
@@ -120,6 +188,7 @@ function Lens.install(world: Instance)
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if not (cam and root and root:IsA("BasePart")) or cam.CameraType ~= Enum.CameraType.Custom then
 			pulled = nil
+			aside, asideTo, owed, tipping, close, closeTo = 0, 0, 0, 0, 1, 1
 			return
 		end
 		wayOut(cam, root, params, dt)
@@ -130,13 +199,28 @@ function Lens.install(world: Instance)
 			return
 		end
 		local hit = workspace:Spherecast(focus, PAD, out, params)
+		if tipping ~= 0 then
+			local tip = if tipping > 0 then math.min(dt * 1.8, 0.6 - owed) else -math.min(dt * 0.7, owed)
+			owed += tip
+			local over = CFrame.fromAxisAngle(cam.CFrame.RightVector, -tip)
+			out = over:VectorToWorldSpace(out)
+			cam.CFrame = over * cam.CFrame.Rotation + (focus + out)
+		end
 		local want = if hit then math.max(1.5, hit.Distance) else far
 		local now = pulled or far
 		-- In at once, out gently, so passing a column does not make the view pump.
 		now = if want < now then want else now + (want - now) * (1 - math.exp(-dt * 5))
 		pulled = now
-		if now < far - 0.02 then
-			cam.CFrame = cam.CFrame.Rotation + (focus + out.Unit * now)
+		local eye = focus + out.Unit * now
+		if os.clock() - felt > 0.2 then
+			felt = os.clock()
+			feel(cam.CFrame, focus, out, eye, params)
+		end
+		local ease = 1 - math.exp(-dt * 4)
+		aside += (asideTo - aside) * ease
+		close += (closeTo - close) * ease
+		if now < far - 0.02 or math.abs(aside) > 0.01 or close < 0.99 then
+			cam.CFrame = cam.CFrame.Rotation + (focus + out.Unit * now * close + cam.CFrame.RightVector * aside)
 		end
 		clear(cam.CFrame.Position, dt)
 	end)
