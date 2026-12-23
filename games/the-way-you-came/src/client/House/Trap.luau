@@ -3,6 +3,7 @@
 --   Trap.load()                          carve (yields)
 --   local t = Trap.new(parent, at, state)     at: CFrame on the floor, front (cheese) at -z
 --     states: "lying" (waiting to be taken), "set" (armed on a print), "ghost" (where it would go), "held"
+--   t:scale(k)                           for the one in your hand
 --   t:place(at) / t:state(name) / t:snap() / t:step(now) / t:destroy()
 --   t:snap() claps shut in 0.08 s, jumps, puffs, and is gone after 3 s
 local TweenService = game:GetService("TweenService")
@@ -24,6 +25,7 @@ export type Trap = typeof(setmetatable(
 		parts: { { part: BasePart, off: CFrame, bar: boolean, color: Color3, material: Enum.Material } },
 		angle: NumberValue,
 		hop: number,
+		size: number,
 		outline: SelectionBox?,
 		light: PointLight,
 		drawn: string,
@@ -127,11 +129,24 @@ local function dress(self: Trap)
 end
 
 local function show(self: Trap)
+	local k = self.size
 	local at = self.at * cf(0, self.hop, 0)
-	for _, e in self.parts do
-		e.part.CFrame = if e.bar then at * cf(HINGE) * ang(-self.angle.Value - 0, 0, 0) * e.off else at * e.off
+	local function small(c: CFrame): CFrame
+		return c.Rotation + c.Position * k
 	end
-	self.base.CFrame = at * cf(0, 0.25, 0)
+	for _, e in self.parts do
+		e.part.CFrame = at * small(if e.bar then cf(HINGE) * ang(-self.angle.Value, 0, 0) * e.off else e.off)
+	end
+	self.base.CFrame = at * cf(0, 0.25 * k, 0)
+end
+
+function Trap.scale(self: Trap, k: number)
+	for _, e in self.parts do
+		e.part.Size *= k / self.size
+	end
+	self.base.Size *= k / self.size
+	self.size = k
+	show(self)
 end
 
 function Trap.new(parent: Instance, at: CFrame, what: string): Trap
@@ -160,6 +175,7 @@ function Trap.new(parent: Instance, at: CFrame, what: string): Trap
 		parts = {},
 		angle = angle,
 		hop = 0,
+		size = 1,
 		outline = nil :: SelectionBox?,
 		light = light,
 		drawn = "",

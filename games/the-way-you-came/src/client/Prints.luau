@@ -11,7 +11,7 @@
 --   p:step(times)                         times = { [owner] = { t1, t2, ... } }: where on that owner's walk each doll
 --                                         is now (now - began - 15 k). Call every frame or every other one
 --   p:nearest(x, z, reach): Print?        your nearest print, for setting the trap: { x, z, yaw, t, owner }
---   p:chalk()                             the walks so far become chalk (caught). Older chalk goes
+--   p:chalk(owner?)                       the walks so far become chalk (caught). Without an owner older chalk goes
 --   p:clear() / p:destroy()
 local Mesh = require(script.Parent.Kit.Mesh)
 
@@ -273,23 +273,28 @@ function Prints.nearest(self: Prints, x: number, z: number, reach: number, owner
 	return best
 end
 
-function Prints.chalk(self: Prints)
-	for _, p in self.old do
-		away(self, p)
+function Prints.chalk(self: Prints, owner: number?)
+	if not owner then
+		for _, p in self.old do
+			away(self, p)
+		end
+		self.old = {}
 	end
-	self.old = {}
-	for _, w in self.walks do
+	for who, w in self.walks do
+		if owner and who ~= owner then
+			continue
+		end
 		for _, p in w.list do
 			p.part:ClearAllChildren()
 			p.part.CFrame = p.at * cf(0, -0.012, 0)
 			p.part.Material = Mat.SmoothPlastic
 			p.part.Color = CHALK
 			p.part.Transparency = 0.78
+			self.lit[p] = nil
 			table.insert(self.old, p.part)
 		end
+		self.walks[who] = nil
 	end
-	self.walks = {}
-	self.lit = {}
 end
 
 function Prints.clear(self: Prints)

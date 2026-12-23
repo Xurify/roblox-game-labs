@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Finds = require(Shared.Sim.Finds)
+local Items = require(Shared.Sim.Rooms).items
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Carve = require(script.Parent.Carve)
 local Make = require(script.Parent.Make)
@@ -123,6 +124,22 @@ function Furniture.place(what: string, size: any, m: Moods.Mood, at: CFrame, int
 			end
 		end)
 	end
+end
+
+-- A piece stretched to a given size (w, h, d) and painted: for the tall furniture that makes a hall narrow.
+function Furniture.fit(what: string, m: Moods.Mood, at: CFrame, into: Instance, size: Vector3, paint: Color3)
+	local from = Items[what]
+	if not from or not Carve.recipes[what] then
+		part(into, size, at * cf(0, size.Y / 2, 0), paint, Mat.Wood)
+		return
+	end
+	local k = v3(size.X / from.w, size.Y / from.h, size.Z / from.d)
+	local coat = paints(m, what)
+	coat.paint = paint
+	put(what, at, into, coat, function(p)
+		p.Size *= k
+		p.CFrame = at * cf((p:GetAttribute("Offset") :: Vector3) * k)
+	end)
 end
 
 -- The same piece in the dollhouse, k times its size.

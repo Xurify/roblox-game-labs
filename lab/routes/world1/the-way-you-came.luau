@@ -29,6 +29,10 @@ return function(Lab)
 	local gifts = { {}, { "scarf" }, { "scarf", "hat" }, { "scarf", "hat", "lantern" }, { "scarf", "hat", "lantern", "wings", "hands" } }
 	local mould = Behind.copy(id, true)
 	Lab.log("mould", mould ~= nil, #mould:GetDescendants())
+	for _, n in { "LeftElbow", "LeftWrist" } do
+		local j = mould:FindFirstChild(n, true)
+		Lab.log(n, j.C0.Position, j.C1.Position, j.Part0.Name, j.Part1.Name, j.Part0.Size)
+	end
 	local row = {}
 	for i, coat in { "pine", "china", "gold", "moss", "lacquer" } do
 		local m = mould:Clone()
@@ -42,12 +46,19 @@ return function(Lab)
 	Lab.cam(O + V(0, 4, -8), O + V(0, 2.8, 4), 60) task.wait(0.4) light() Lab.shot("paints_front")
 	Lab.cam(O + V(1, 5, 14), O + V(0, 2.8, 4), 60) task.wait(0.3) Lab.shot("paints_back")
 	Lab.cam(O + V(-5.4, 3, 1.4), O + V(-6.2, 2.2, 4), 40) task.wait(0.3) Lab.shot("wrist")
+	do local m = row[1]
+		local arm, palm, w = m.LeftLowerArm, m.LeftHand, m:FindFirstChild("LeftWrist", true)
+		Lab.log("hand from arm", arm.CFrame:PointToObjectSpace(palm.Position), "joint", w.C0.Position, w.C1.Position)
+		for _, d in palm:GetChildren() do if d:IsA("BasePart") then Lab.log(d.Name, palm.CFrame:PointToObjectSpace(d.Position), d.Size) end end
+		for _, d in arm:GetChildren() do if d:IsA("BasePart") then Lab.log("arm", d.Name, arm.CFrame:PointToObjectSpace(d.Position), d.Size) end end
+	end
 	for _, m in row do m:Destroy() end
 	-- 2. people
 	local names = { "Nell", "Otis", "June", "Pip" }
 	local people = {}
 	for i, n in names do people[i] = Person.new(stage, C(O + V(-7 + i * 2.6, 0, 4)), { name = n }) if i % 2 == 0 then people[i]:stand() end end
 	people[5] = Person.new(stage, C(O + V(8, 0, 4)), { name = "", owner = id })
+	local a = row[1]
 	task.wait(1)
 	for i = 1, 40 do for _, p in people do p:step(os.clock(), O + V(0, 0, -4)) end task.wait() end
 	Lab.cam(O + V(0, 3.4, -5), O + V(0, 1.8, 4), 60) task.wait(0.2) Lab.shot("people")
