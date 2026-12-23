@@ -66,7 +66,7 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 
 | What | Result |
 |---|---|
-| Night 1, two people | Nell and Sam out in 92 s of night time, 33 buttons, three times in three runs |
+| Night 1, two people | Nell and Sam out in 92 to 107 s of night time with 33 to 36 buttons, four times in four runs |
 | Night 2, three people | Otis, Ada and Tom out in 182 s with 97 buttons, in one of two runs. The result says "3 out", "Best 3" and shows an empty place with a 4. In the other run a doll got the scripted player on the third trip: 54 buttons gone, Otis and Ada stay saved |
 | Night 3, two people | June and Max out in 122 s, 49 buttons, first try |
 | Night 2, caught on the second trip | Otis stays saved, 26 buttons gone. The result came 2.4 s after the touch (3.7 s in the run above), the jar falls over and the number runs from 26 to 0 |
