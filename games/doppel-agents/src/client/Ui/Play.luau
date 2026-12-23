@@ -369,12 +369,7 @@ function Play.create(cb: Callbacks): any
 		b.Parent = root
 		local i = Icons.make(b, icon, 56, P.ivory)
 		i.Position = UDim2.fromOffset(26, 23)
-		local label = Cut.typed(b, name, 18, P.ink, { y = 95, w = 108, h = 26, align = CENTER })
-		label.TextScaled = #name > 9
-		if label.TextScaled then
-			label.Size = UDim2.fromOffset(92, 19)
-			label.Position = UDim2.fromOffset(8, 98)
-		end
+		Cut.head(b, name, 21, P.ink, { y = 93, w = 108, h = 30, align = CENTER })
 		local shade = Instance.new("Frame")
 		shade.BorderSizePixel = 0
 		shade.BackgroundColor3 = P.ink

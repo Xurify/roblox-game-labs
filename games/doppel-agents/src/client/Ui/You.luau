@@ -92,6 +92,9 @@ function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, sho
 		local cam = workspace.CurrentCamera
 		local at, front = cam:WorldToViewportPoint(root.Position + Vector3.new(0, 3.1, 0))
 		local toCam = cam.CFrame.Position - root.Position
+		if toCam.Magnitude < 7 then
+			still = 0 -- you fill the picture: nobody has to point at you
+		end
 		if toCam.Magnitude > 0.5 then
 			lamp.WorldPosition = root.Position + toCam.Unit * math.min(5, toCam.Magnitude) + Vector3.new(0, 1.5, 0)
 		end
