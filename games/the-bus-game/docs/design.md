@@ -34,7 +34,7 @@ Point at something (middle mouse, or a button): a big paw in your colour appears
 2. **The road**, 40 to 60 s between stops. Somebody drives, the others look after the kids and hunt what does not belong. Something is in the way: out, fix it, back in.
 3. **Homes.** Each kid has its own house; the family stands in the door. Let the right ones off. 3 homes on the first trip, up to 6 later.
 4. **The storm wave.** Once per trip, later twice.
-5. **Last home, garage, ticket.** What comes out of the machine: how many kids are home, and photographs of what you did not notice.
+5. **Last home, workshop, ticket.** What comes out of the machine: how many kids are home, and photographs of what you did not notice.
 
 ### One clock: the storm
 Above the windscreen hangs the route: a little bus, the houses, and behind the bus a storm cloud that comes closer. Standing still costs, driving well gains. No other timer. When it catches you, you are not dead: you are in it (see below).
@@ -119,7 +119,7 @@ Never power for real money. No daily limits, no streaks.
 - No two trips are the same: kids, cards, aliens, trouble, route.
 
 ## The first trip, without a word
-Bus in the garage, engine on, one button. 10 s later you stand at a **small shelter in the rain. A hare and a moth are waiting.** They hold up their cards. They missed the bus, and they live in **Lantern House**, a home for many kids with a light in every window and an old mole at the door. Then one stop at the school with five kids and one very bad fake. One fallen tree. A short storm wave. Lantern House, two more homes, ticket. First job within 10 s, first kid on board within 40 s, first alien caught in at least 80 % of first trips.
+Bus in the workshop, engine on, one button. 10 s later you stand at a **small shelter in the rain. A hare and a moth are waiting.** They hold up their cards. They missed the bus, and they live in **Lantern House**, a home for many kids with a light in every window and an old mole at the door. Then one stop at the school with five kids and one very bad fake. One fallen tree. A short storm wave. Lantern House, two more homes, ticket. First job within 10 s, first kid on board within 40 s, first alien caught in at least 80 % of first trips.
 
 ## Look
 A handmade storybook. A small, warm, lit bus in a big world. It begins in golden evening light and the storm eats the colour, so you see how late it is. Yellow raincoats are the colour of the game. Round shapes, worn edges, stitched and painted surfaces.

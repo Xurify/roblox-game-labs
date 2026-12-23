@@ -19,8 +19,8 @@ The owner, 2026-12-23: "I feel like the progression is way too fast". So a stage
 | 21 and on | changes in the middle of the trip | all of them | a twist on every trip, two from trip 30 |
 
 **Harder** means: more kids, better disguises, less lead on the storm. Never: more health for something, or less than about 20 s for a job. Growth stops where a careful pair still has a chance; from there only twists get wilder.
-**Twists**, one picture on the garage door before you leave: everybody on board is a hedgehog; it is somebody's birthday and the cake has to arrive in one piece; power cut; all kids are asleep; the class trip with twice as many; every kid's bag is on the wrong lap; the aliens drive for a minute.
-**Two roads:** after each trip the crew takes one of two ways out of the garage, each with its picture: the easier one, or the one that pays more. Decided at the wheel, loudly.
+**Twists**, one picture on the workshop door before you leave: everybody on board is a hedgehog; it is somebody's birthday and the cake has to arrive in one piece; power cut; all kids are asleep; the class trip with twice as many; every kid's bag is on the wrong lap; the aliens drive for a minute.
+**Two roads:** after each trip the crew takes one of two ways out of the workshop, each with its picture: the easier one, or the one that pays more. Decided at the wheel, loudly.
 
 ## One danger: the storm
 Your **lead** on the storm is time, clock and life in one, and everybody sees it above the windscreen. Every mistake costs a piece of it, everything done well wins some, and **what is left goes with you into the next trip**. So a clean trip 6 helps on trip 7.
@@ -34,7 +34,7 @@ The first time a crew gets to trip 20 they find the aliens' own school bus lying
 ## How people talk
 - The game never stops for talk. No boxes to click away, no portrait screens. You hear it while you work.
 - **Kids** say one short line in a speech bubble over their head, with a voice made of sounds. At most one bubble at a time near you, at most eight words, about 3 s.
-- **The radio** in the bus is the dispatcher at the garage. One or two lines when something begins: the storm, a kid left behind, the end of a trip.
+- **The radio** in the bus is the dispatcher at the bus office. One or two lines when something begins: the storm, a kid left behind, the end of a trip.
 - **Families** say one line at the door.
 - **Choices are things you do:** give it or keep it, let on or stop, which lever. Never a menu.
 - With friends everybody hears the same line at the same time.
