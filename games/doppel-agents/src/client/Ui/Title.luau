@@ -10,6 +10,7 @@ local Sfx = require(Kit.Sfx)
 local P = require(script.Parent.Parent.Palette)
 local Cut = require(script.Parent.Cut)
 local Sounds = require(script.Parent.Sounds)
+local arrived = require(script.Parent.Parent.Arrived)
 
 local Title = {}
 local INK_DEEP = Color3.fromRGB(74, 14, 26)
@@ -322,7 +323,7 @@ function Title.run(ready: () -> number, onOpen: () -> ())
 
 	local sheets = Cut.pending
 	task.spawn(function()
-		while Cut.done < sheets and os.clock() - began < 9 do
+		while (Cut.done < sheets and os.clock() - began < 9) or not arrived() do
 			task.wait()
 		end
 		local curtain = gui.Parent and (gui.Parent :: Instance):FindFirstChild("Curtain")

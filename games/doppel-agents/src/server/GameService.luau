@@ -31,6 +31,7 @@ local Suspicion = require(Shared.Sim.Suspicion)
 local Turret = require(Shared.Sim.Turret)
 local Trade = require(Shared.Sim.Trade)
 
+local Arrival = require(script.Parent.Arrival)
 local Store = require(script.Parent.Store)
 local WorldBuilder = require(script.Parent.WorldBuilder)
 
@@ -734,7 +735,7 @@ local function startHeist(mapId: string?)
 
 	-- Every open file is on tonight's guest list, before anybody else.
 	local wanted: { string } = {}
-	for _, player in Players:GetPlayers() do
+	for _, player in Arrival.list() do
 		table.insert(wanted, Store.get(player).dossier.open)
 	end
 	guestList = Dossier.guestList(wanted, rand)
@@ -742,7 +743,7 @@ local function startHeist(mapId: string?)
 	filesRead = {}
 
 	-- Re-join connected human players straight into the heist.
-	for _, player in Players:GetPlayers() do
+	for _, player in Arrival.list() do
 		local profile = Store.get(player)
 		local id = spyIdForPlayer(player)
 		local spy = spies[id]
@@ -2857,14 +2858,25 @@ end
 local function onPlayerAdded(player: Player)
 	Store.load(player)
 	telegram(player)
-	inviteRival(player)
-	player.CharacterAdded:Connect(function(character)
-		onCharacterAdded(player, character)
-	end)
-	if player.Character then
-		onCharacterAdded(player, player.Character)
-	end
 	pushProfile(player)
+	player.CharacterAdded:Connect(function(character)
+		if Arrival.here(player) then
+			onCharacterAdded(player, character)
+			return
+		end
+		-- Not looking yet (a pre-roll ad): they wait in the safehouse, out of the party.
+		task.delay(0.2, function()
+			if character.Parent and not Arrival.here(player) then
+				character:PivotTo(CFrame.new(safehouseSpawn))
+			end
+		end)
+	end)
+	Arrival.when(player, function()
+		inviteRival(player)
+		if player.Character then
+			onCharacterAdded(player, player.Character)
+		end
+	end)
 end
 
 local function onPlayerRemoving(player: Player)
@@ -3019,6 +3031,9 @@ function GameService.init()
 
 	RunService.Heartbeat:Connect(function(dt)
 		local clampedDt = math.min(dt, 0.1)
+		if #Arrival.list() == 0 then
+			return -- the party waits for its first guest
+		end
 
 		if inIntermission then
 			intermissionLeft -= clampedDt
