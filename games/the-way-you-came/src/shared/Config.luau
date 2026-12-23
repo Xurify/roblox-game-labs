@@ -2,7 +2,7 @@
 -- Every number of the rules. Shared by server, client and Lune sims. No Roblox globals in here.
 local Config = {
 	Title = "The Way You Came",
-	Build = "nights1",
+	Build = "onemore1",
 	-- The one rule. Never vary these by night, setting or player: people learn them by feel.
 	Delay = 15, -- doll k is k x 15 s behind you
 	Walk = 12,
@@ -21,8 +21,16 @@ local Config = {
 	SnapRange = 1.6, -- a doll this close to a set trap steps on it
 	ClosePay = { 3, 5, 8 }, -- in a row
 	BreakPay = 5, -- a crash of two dolls, or one doll in your trap
-	BreakPaid = 3, -- a night, both kinds together
+	BreakPaid = 3, -- a trip, both kinds together
 	TreasurePay = 5,
+	-- one more
+	Last = 5, -- the night that ends the story has no "One more"
+	TripPay = { 0, 10, 20, 40 }, -- for person 1, 2, 3, 4 of a night; every later one like the last
+	TripDolls = 2, -- so many more at once on every trip
+	MostDolls = 8,
+	Turn = 1.2, -- the night goes on this long after you are out: your dolls walk out, turn round and come in again
+	ChooseFriends = 10, -- seconds in which everybody has to say "One more"
+	CrackAhead = 6, -- the floor opens this long before two dolls break each other
 	Jar = { 60, 160, 320, 560 }, -- buttons in the jar for each paint after the first
 	CaughtSolo = 2.3, -- seconds until you are on the porch again; with the way over the net at most 2.4
 	CaughtFriends = 15,

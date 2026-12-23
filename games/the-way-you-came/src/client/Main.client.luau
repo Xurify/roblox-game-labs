@@ -19,6 +19,7 @@ local Here = script.Parent
 local Above = require(Here.Above)
 local Bust = require(Here.Bust)
 local Caught = require(Here.Caught)
+local Choice = require(Here.Choice)
 local Hands = require(Here.Hands)
 local Hud = require(Here.Hud)
 local Night = require(Here.Night)
@@ -41,6 +42,7 @@ local tell = remotes:WaitForChild("Tell", 10) :: RemoteEvent
 
 local world: World.World? = nil
 local plan: any = nil
+local who: any = nil -- the person this trip is about: name, colour
 local people: { any } = {} -- everybody on this porch: id, name, gifts, paint, playing
 local got: { [number]: boolean } = {} -- treasure in your pocket
 local found: { [string]: boolean } = {} -- buttons and treasure anybody has taken
@@ -278,7 +280,8 @@ local function onPorch(fade: number)
 	Watch.state = "in"
 	Hud.reset()
 	Hud.show(true)
-	Hud.goal(plan.name, Words.find(plan.name), Color3.fromHex(plan.colour))
+	who = { name = plan.name, colour = plan.colour }
+	Hud.goal(who.name, Words.find(who.name), Color3.fromHex(who.colour))
 	if not Watch.began then
 		Hud.goals(Words.goals(plan.night, plan.name, plan.goal or NightSim.goal(plan.night)))
 	end
@@ -377,6 +380,7 @@ local function onOut(d: any)
 		return
 	end
 	local down = Watch.state == "caught"
+	Choice.close()
 	Watch.state = "out"
 	Watch.profile = d.profile
 	Watch.result = d
@@ -403,10 +407,13 @@ local function onOut(d: any)
 		Hud.fade(0, 0.2)
 	end
 	w.front:fill(math.ceil(60 * Profile.glass(d.jar or 0)))
-	local over = false
-	w:ending(function()
-		over = true
-	end, d.night == 5)
+	-- the others have run to the fire already
+	local over = d.how ~= "home"
+	if not over then
+		w:ending(function()
+			over = true
+		end, true)
+	end
 	if d.gift then
 		task.delay(0.9, function()
 			Sound.play("gift")
@@ -461,6 +468,7 @@ handlers.night = function(d: any)
 	Settings.solo = playing() <= 1
 	plan = d.plan
 	Watch.plan = plan
+	Watch.trip = nil
 	Watch.result = nil
 	local p = Watch.profile
 	local saved: { any } = {}
@@ -514,6 +522,8 @@ handlers.go = function(d: any)
 end
 handlers.again = function()
 	got = {}
+	Watch.trip = nil
+	Choice.close()
 	back = true
 	Watch.began = nil
 	if Watch.state == "in" then
@@ -568,7 +578,7 @@ handlers.pick = function(d: any)
 	Watch.log("pick", d.what)
 	local w = world :: World.World
 	if d.what == "person" then
-		Hud.goal(plan.name, Words.carry(plan.name), Color3.fromHex(plan.colour))
+		Hud.goal(who.name, Words.carry(who.name), Color3.fromHex(who.colour))
 	elseif d.what == "treasure" and d.by == me.UserId then
 		got[d.id] = true
 		for _, t in plan.treasures do
@@ -583,7 +593,80 @@ handlers.pick = function(d: any)
 	end
 end
 handlers.drop = function()
-	Hud.goal(plan.name, Words.find(plan.name), Color3.fromHex(plan.colour))
+	Hud.goal(who.name, Words.find(who.name), Color3.fromHex(who.colour))
+end
+-- ---------------------------------------------------------------- one more? (Choice is a placeholder, see NOTES.md)
+local outText, outFace, outColour = "", "", "#FFFFFF" -- who just got out
+handlers.saved = function(d: any)
+	Watch.log("saved", d)
+	Watch.profile = d.profile
+	outText, outFace, outColour = Words.out(d.name), d.name, d.colour
+	if d.night ~= Config.Last then
+		Sound.play("out")
+		if d.gift then
+			Sound.play("gift")
+		end
+	end
+	for _, p in people do
+		if p.id == me.UserId then
+			p.gifts, p.paint = d.profile.gifts, d.profile.paint
+		end
+	end
+	dress()
+end
+handlers.wait = function()
+	local w = world :: World.World
+	Watch.log("wait")
+	if Watch.state == "caught" then
+		Caught.stop()
+		Hud.fade(0, 0.2)
+	end
+	Watch.state = "choose"
+	Settings.inside(false)
+	Hands.free(false)
+	Hud.show(false)
+	Hud.marker(nil)
+	Hud.use(nil)
+	Hud.edge(0, 0)
+	Sound.near(0)
+	Sound.music("out")
+	-- the server moves you: wait for it, then look through the open door
+	local t0 = os.clock()
+	while os.clock() - t0 < 1 do
+		local p = here()
+		if p and p.Z < -7 and p.Z > -9 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	local r = Hands.root()
+	local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
+	Hands.face(at + v3(0, 1.5, 0), v3(at.X, at.Y + 1.2, at.Z + 10))
+end
+handlers.choose = function(d: any)
+	Watch.log("choose", d)
+	Choice.open(d, outText, outFace, Color3.fromHex(outColour), function(what: string)
+		Sound.play("press")
+		ask:FireServer("choose", what)
+	end)
+	outText = ""
+end
+handlers.trip = function(d: any)
+	Watch.log("trip", d)
+	Choice.close()
+	Watch.trip = d
+	who = d.person
+	Watch.state = "in"
+	Hud.show(true)
+	Hud.goal(who.name, Words.find(who.name), Color3.fromHex(who.colour))
+	Settings.inside(true)
+	Hands.free(true)
+end
+handlers.crack = function(d: any)
+	Watch.log("crack", d)
+end
+handlers.heal = function(d: any)
+	Watch.log("heal", d)
 end
 handlers.back = function(d: any)
 	if d.id then
@@ -605,7 +688,9 @@ handlers.gate = function(d: any)
 	Watch.log("gate", d.till - now())
 end
 handlers.pause = function(d: any)
-	Sound.pause(d.on)
+	if Watch.state ~= "choose" then
+		Sound.pause(d.on)
+	end
 	if not d.on and Watch.began then
 		Watch.began += d.shift or 0
 	end

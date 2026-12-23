@@ -1,6 +1,6 @@
 --!strict
 -- What the client knows right now, in one place, so that play-test routes and the tester list can read it.
---   Watch.state   "title" "building" "in" (porch and house) "caught" "out"
+--   Watch.state   "title" "building" "in" (porch and house) "choose" (One more?) "caught" "out"
 --   Watch.world   the World of this night, or nil; Watch.path = your walk since the doorstep { { t, x, z } }
 --   Watch.log(what, detail)   remembers a beat with its time; Watch.beats
 local Watch = {
@@ -9,6 +9,7 @@ local Watch = {
 	plan = nil :: any,
 	profile = nil :: any,
 	result = nil :: any, -- of the night you just won
+	trip = nil :: any, -- the server's last "trip": who you fetch now, when it is not the first of the night
 	began = nil :: number?, -- server time of your first step into the house
 	path = {} :: { { number } },
 	target = nil :: string?, -- what the one button would do: "lever", "trap"

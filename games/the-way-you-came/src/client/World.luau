@@ -6,6 +6,7 @@
 --       opts = { me = userId, saved = { Who }, jar = 0, coat = "pine", gifts = {}, strength = 2, reduced = false }
 --   w:hear(topic, data)                       give it every Tell message; it takes what it can draw:
 --       go line leave broken close pick drop trap lever gate again back door pause (pause holds every clock in here)
+--       saved (the person runs to the fire) trip (the next one, their yarn, a new mousetrap)
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
 --   w:ending(done, last)                      you are out, seen from the garden: they walk to the fire. Takes the camera and
 --                                             gives it back. last = night 5: a wooden you stays in the doorway, the door shuts
@@ -630,9 +631,16 @@ function World.hear(self: World, topic: string, d: any)
 		end
 	elseif topic == "door" then
 		self.doorTill = d.till
+	elseif topic == "saved" then
+		drop(self)
+		self.person:hide(true)
+		self.front:gold(false)
+		self.front:arrive(self.who, nil)
+	elseif topic == "trip" then
+		self:trip(d)
 	elseif topic == "pause" then
 		if d.on then
-			self.frozen = self.now
+			self.frozen = d.at or self.now
 		else
 			self.frozen = nil
 			local shift = d.shift or 0
@@ -653,6 +661,40 @@ function World.hear(self: World, topic: string, d: any)
 	end
 end
 
+-- The same house, but somebody else sits in it: their yarn, their chair, and the mousetraps that are new.
+function World.trip(self: World, d: any)
+	local who = d.person
+	local plan = self.plan
+	local function height(x: number, z: number): number
+		return self.built:height(x, z)
+	end
+	drop(self)
+	self.yarn.folder:Destroy()
+	self.yarn = Things.yarn(self.folder, self.origin, who.route, Color3.fromHex(who.colour), height, plan.dark)
+	self.who = { name = who.name, colour = who.colour, owner = self.opts.me }
+	local last = who.route[#who.route - 1] or plan.start
+	local at = self.origin + v3(who.x, height(who.x, who.z), who.z)
+	local move = at - self.seat.Position
+	self.seat = CFrame.lookAt(at, v3(self.origin.X + last.x, at.Y, self.origin.Z + last.z + 0.01))
+	self.person:destroy()
+	self.person = Person.new(self.folder, self.seat, self.who)
+	for _, p in self.cone:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CFrame += move
+		end
+	end
+	self.cone.Parent = self.folder
+	self.front:gold(false)
+	for _, t in d.traps do
+		if not self.traps[t.id] then
+			layTrap(self, t)
+		end
+	end
+	for _, l in self.lines do
+		l.count = math.clamp((d.most or 8) + 1, 2, 9)
+	end
+end
+
 -- Same house from the start: lines gone, your last walk in chalk, everything back in its place.
 function World.reset(self: World)
 	drop(self)
@@ -670,6 +712,21 @@ function World.reset(self: World)
 	layTraps(self)
 	if self.gate then
 		self.gate:reset()
+	end
+	local plan = self.plan
+	if self.who.name ~= plan.name then
+		-- it got as far as the second person: back to the first
+		self:trip({
+			person = {
+				name = plan.name,
+				colour = plan.colour,
+				x = plan.person.x,
+				z = plan.person.z,
+				route = plan.route,
+			},
+			traps = {},
+			most = plan.most,
+		})
 	end
 	self.person:hide(false)
 	self.person:place(self.seat)
