@@ -30,6 +30,8 @@ local W = Layout.HalfWidth
 local x1, x2, x3, x4, x5 = Layout.carX(1), Layout.carX(2), Layout.carX(3), Layout.carX(4), Layout.carX(5)
 
 Layout.Spawn = CFrame.lookAt(Vector3.new(-116, F + 3, 18.5), Vector3.new(-60, F + 3, 11))
+-- the same crew rides again: beside the first door, two strides from the engine
+Layout.Alongside = CFrame.lookAt(Vector3.new(-62, F + 3, 15), Vector3.new(-40, F + 3, 11))
 Layout.Aboard = CFrame.lookAt(Vector3.new(x1 + 5, F + 3, 1), Vector3.new(-67, F + 3, 0))
 Layout.Brig = Vector3.new(x5 + 18, F + 3, 0)
 

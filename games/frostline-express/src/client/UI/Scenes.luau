@@ -1,12 +1,14 @@
 --!strict
 -- Scenes: the two moments worth a camera. The lamps die in the tunnel and a flicker catches the saboteur,
 -- and the voted-out suspect is left standing on the platform while the train pulls away.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Kit = script.Parent.Parent.Kit
 local Motion = require(Kit.Motion)
+local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Words = require(ReplicatedStorage.Shared.Sim.Words)
@@ -50,6 +52,12 @@ local function say(text: string)
 	caption.Text = text
 	caption.TextTransparency = 1
 	Motion.tween(caption, 0.25, { TextTransparency = 0 })
+end
+
+-- a line in the middle of the twenty flaps
+local function centred(text: string): string
+	text = string.upper(string.sub(text, 1, 20))
+	return string.rep(" ", math.floor((20 - #text) / 2)) .. text
 end
 
 function Scenes.init()
@@ -96,7 +104,8 @@ end
 Scenes.skippable = false
 Scenes.a = Words.a
 
-local function begin(): number
+-- `held`: a scene with something to press; it says itself when it may be skipped
+local function begin(held: boolean?): number
 	token += 1
 	Scenes.busy = true
 	Scenes.skippable = false
@@ -108,7 +117,7 @@ local function begin(): number
 	bars(true)
 	local mine = token
 	task.delay(1.2, function()
-		if mine == token then
+		if mine == token and not held then
 			Scenes.skippable = true
 		end
 	end)
@@ -158,9 +167,22 @@ end
 local FLICKER =
 	{ { 0.75, 0.13, 0.8 }, { 1.35, 0.22, 1 }, { 1.62, 0.08, 0.5 }, { 2.35, 1.15, 1.15 }, { 4.05, 0.2, 0.9 } }
 
-function Scenes.glimpse(hat: string?, after: () -> ())
+-- The coat goes to slate so its colour gives nobody away. The hat is the clue and keeps its own.
+local function disguise(parts: any, hat: string?)
+	for name, p in parts do
+		if name ~= "hat" then
+			p.Color = Color3.fromRGB(64, 68, 88)
+			p.Material = Enum.Material.SmoothPlastic
+		elseif not hat then
+			p.Transparency = 1
+		end
+		p.CastShadow = false
+	end
+end
+
+function Scenes.glimpse(hat: string?, dark: number, after: () -> ())
 	local mine = begin()
-	Scenes.dark(Config.Match.TunnelDark)
+	Scenes.dark(dark)
 	local job = Layout.Jobs.FixBrakes
 	Crew.clearFrom = 40
 	task.delay(0.22, function()
@@ -173,17 +195,25 @@ function Scenes.glimpse(hat: string?, after: () -> ())
 	local fig =
 		Crew.figure({ name = "Nobody", coat = 1, role = hat or "Conductor", tool = "toolSpanner" } :: any, stage)
 	if fig then
-		local worn = fig.parts.hat
-		if not hat and worn then
-			worn.Transparency = 1
-		end
-		for _, p in fig.parts :: any do
-			p.Color = Color3.fromRGB(10, 9, 14)
-			p.Material = Enum.Material.SmoothPlastic
-			p.CastShadow = false
-		end
+		disguise(fig.parts, hat)
 	end
-	-- the one lamp that still sparks hangs behind the figure, so all you get is the outline
+	-- lit like a film shot: the lamp that still sparks hangs behind, a low ember key rakes across the face and
+	-- moonlight from the balcony door edges the far shoulder
+	local function aimed(at: Vector3, to: Vector3, color: Color3, angle: number): SpotLight
+		local mount = Train.plain(V(0.2, 0.2, 0.2), CFrame.lookAt(at, to), P.Amber, Enum.Material.SmoothPlastic, 1)
+		mount.Parent = stage
+		local spot = Instance.new("SpotLight")
+		spot.Face = Enum.NormalId.Front
+		spot.Color = color
+		spot.Angle = angle
+		spot.Range = 16
+		spot.Brightness = 0
+		spot.Parent = mount
+		return spot
+	end
+	local chest = V(feet.X, F + 3.6, feet.Z)
+	local key = aimed(V(feet.X - 5.2, F + 1.6, feet.Z + 6.4), chest, Color3.fromRGB(255, 150, 84), 46)
+	local rim = aimed(V(feet.X + 2.6, F + 7.6, feet.Z - 3.2), chest, Color3.fromRGB(120, 168, 255), 70)
 	local lampAt = V(feet.X + 4.4, F + 6.2, feet.Z + 0.7)
 	local bulb = Train.plain(V(0.3, 0.3, 0.3), CF(lampAt), P.Amber, Enum.Material.Neon, 1)
 	bulb.Parent = stage
@@ -250,6 +280,10 @@ function Scenes.glimpse(hat: string?, after: () -> ())
 			end
 			lit = b
 			light.Brightness = 2 * lit
+			-- the key swells as it turns to face you, and stays a breath after the lamp drops
+			local turned = math.clamp((t - 1.9) / 0.5, 0, 1) * (1 - math.clamp((t - 3.55) / 0.2, 0, 1))
+			key.Brightness = 1.1 * lit + 2.6 * turned
+			rim.Brightness = 1.6 * math.min(1, lit) + 2.4 * turned
 			if glow then
 				glow.ImageTransparency = 1 - 0.8 * math.min(1, lit)
 			end
@@ -295,6 +329,396 @@ function Scenes.glimpse(hat: string?, after: () -> ())
 	)
 end
 
+------------------------------------------------------------------- the chase
+-- Straight after the glimpse the saboteur runs up the aisle at you, out of the dark. One grab, timed to a closing ring.
+-- The server decides whose coat it was; this only stages the grab and shows what came away in the hand.
+local RUN = 0.35 -- the far door bangs open
+local SLOW = 1.5 -- the world drags, the ring appears
+local NEAR = 2.2 -- from here a grab connects
+local HIT = 2.72 -- the ring closes
+local GONE = 3.02 -- past you
+local HOLD = 2.9 -- how long the scrap is held up
+
+local grabUI: Frame
+local grabSize: UIScale
+local ring: Frame
+local ringLine: UIStroke
+local disc: Frame
+local discLine: UIStroke
+local cap: TextLabel
+local prompt: TextLabel
+local pressed: (() -> ())? = nil
+local answer: any = nil
+
+local function round(parent: Instance, size: number, color: Color3, thick: number, solid: number): (Frame, UIStroke)
+	local f = Look.frame(parent, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = solid,
+		BackgroundColor3 = Color3.fromRGB(20, 20, 38),
+	})
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = f
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = thick
+	s.Parent = f
+	return f, s
+end
+local function buildGrab()
+	grabUI = Look.frame(root, {
+		Name = "Grab",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.66),
+		Size = UDim2.fromOffset(150, 150),
+		Visible = false,
+	})
+	grabSize = Instance.new("UIScale")
+	grabSize.Parent = grabUI
+	ring, ringLine = round(grabUI, 330, P.Cream, 5, 1)
+	disc, discLine = round(grabUI, 124, P.Brass, 5, 0.12)
+	cap = Look.text(disc, "E", 54, P.Cream, {
+		FontFace = Look.Display,
+		Size = UDim2.fromScale(1, 1),
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	prompt = Look.text(grabUI, "Grab the coat", 28, P.Cream, {
+		FontFace = Look.Display,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 2),
+		Size = UDim2.fromOffset(420, 36),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextStrokeTransparency = 0.4,
+		TextStrokeColor3 = Color3.fromRGB(7, 7, 12),
+	})
+	UserInputService.InputBegan:Connect(function(input)
+		local t, k = input.UserInputType, input.KeyCode
+		if
+			pressed
+			and (
+				t == Enum.UserInputType.MouseButton1
+				or t == Enum.UserInputType.Touch
+				or k == Enum.KeyCode.E
+				or k == Enum.KeyCode.Space
+				or k == Enum.KeyCode.ButtonX
+				or k == Enum.KeyCode.ButtonA
+			)
+		then
+			pressed()
+		end
+	end)
+end
+
+-- What the server says came away: { coat = "Moss", rgb = index }
+function Scenes.snatched(data: any)
+	answer = data
+end
+
+-- who else aboard wears this coat, as you would say it
+local function wearers(coat: string): string
+	local names = {}
+	local snap = Bus.snap
+	for _, c in (if snap then snap.crew else {}) :: any do
+		if c.coat == coat and c.status == "Active" and not (snap.me and c.id == snap.me.id) then
+			table.insert(names, tostring(c.name))
+		end
+	end
+	local worn = string.lower(coat)
+	return if #names == 0
+		then `Nobody else aboard wears {worn}.`
+		elseif #names == 1 then `Only {names[1]} wears {worn}.`
+		else `{table.concat(names, ", ", 1, #names - 1)} or {names[#names]}. They wear {worn}.`
+end
+
+function Scenes.chase(hat: string?, after: (coat: string?) -> ())
+	local mine = begin(true)
+	answer = nil
+	if not grabUI then
+		buildGrab()
+	end
+	local last = UserInputService:GetLastInputType()
+	local pad = string.find(last.Name, "Gamepad") ~= nil
+	local touch = not pad and UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	cap.Text = if pad then "X" elseif touch then "Grab" else "E"
+	cap.TextSize = if touch then 36 else 54
+	local small = Screen.compact()
+	grabUI.Position = UDim2.fromScale(0.5, if small then 0.6 else 0.66)
+	grabSize.Scale = if small then 0.66 else 1
+
+	local char = Players.LocalPlayer.Character
+	local body = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local car = math.clamp(math.floor((if body then body.Position.X else 0) / Layout.CarPitch + 3.5), 1, 4)
+	local eye = V(Layout.carX(car) - 7, F + 4.7, 0)
+	Crew.clearFrom = eye.X - 3
+	local stage = Instance.new("Folder")
+	stage.Name = "Chase"
+	stage.Parent = Workspace
+	local fig =
+		Crew.figure({ name = "Nobody", coat = 1, role = hat or "Conductor", tool = "toolSpanner" } :: any, stage)
+	if fig then
+		disguise(fig.parts, hat)
+	end
+	local function lampOf(color: Color3, range: number): (Part, PointLight)
+		local p = Train.plain(V(0.1, 0.1, 0.1), CF(eye), color, Enum.Material.Neon, 1)
+		p.Parent = stage
+		local l = Instance.new("PointLight")
+		l.Color = color
+		l.Range = range
+		l.Brightness = 0
+		l.Parent = p
+		return p, l
+	end
+	-- one cold light runs behind them and draws the outline; one warm one is the lantern in your other hand
+	local rim, rimLight = lampOf(Color3.fromRGB(140, 175, 255), 11)
+	local own, ownLight = lampOf(Color3.fromRGB(255, 196, 128), 9)
+	local eyes: { any } = {}
+	for i = 1, 2 do
+		local e = Train.plain(V(0.05, 0.05, 0.05), CF(), P.Cream, Enum.Material.Neon, 1)
+		e.Parent = stage
+		eyes[i] = { part = e, halo = Train.halo(e, 0.42, Color3.fromRGB(255, 236, 200), 1) }
+	end
+	-- your own sleeve and mitten
+	local me = Bus.me()
+	local myCoat = 1
+	for i, name in Config.Coats do
+		if me and me.coat == name then
+			myCoat = i
+		end
+	end
+	local own2 = Crew.figure({ name = "Me", coat = myCoat, role = "Conductor", tool = "" }, nil)
+	local arm = if own2 then own2.parts.armR else nil
+	local armOff = if own2 then own2.off.armR else CF()
+	if arm then
+		arm.Parent = stage
+	end
+	-- the scrap: a few ragged pleats of cloth, one brass button
+	local scrap: { { part: BasePart, at: CFrame } } = {}
+	local function cloth(size: Vector3, at: CFrame, wedge: boolean?): BasePart
+		local p: BasePart
+		if wedge then
+			local w = Instance.new("WedgePart")
+			w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch = true, false, false, false
+			w.Size = size
+			p = w
+		else
+			p = Train.plain(size, CF(), P.Cream, Enum.Material.SmoothPlastic, 0)
+		end
+		p.CastShadow = false
+		p.Transparency = 1
+		p.Parent = stage
+		table.insert(scrap, { part = p, at = at })
+		return p
+	end
+	for i = -1, 1 do
+		local tilt = ANG(0.1 * i, 0.32 * i, 0.09 * i)
+		cloth(V(0.27, 0.62 - 0.06 * math.abs(i), 0.05), CF(0.24 * i, -0.36, 0.03 * math.abs(i)) * tilt)
+		cloth(
+			V(0.05, 0.2 + 0.07 * (i + 1), 0.26),
+			CF(0.24 * i, -0.76 - 0.03 * i, 0.03 * math.abs(i)) * tilt * ANG(math.pi, math.pi / 2, 0),
+			true
+		)
+	end
+	local button = Train.plain(V(0.05, 0.17, 0.17), CF(), P.Brass, Enum.Material.Metal, 1)
+	button.Shape = Enum.PartType.Cylinder
+	button.Parent = stage
+	table.insert(scrap, { part = button, at = CF(0.02, -0.5, 0.07) * ANG(0, math.pi / 2, 0) })
+
+	local gap, phase, clock = 19, 0, 0
+	local stepAt, heartAt, notYet = 0, 0, -1
+	local grabbed: number? = nil
+	local torn: number? = nil
+	local missed = false
+	local opened = false
+	local pull = 0
+	local coat: string? = nil
+
+	pressed = function()
+		if grabbed or missed or clock < SLOW - 0.15 or clock < notYet then
+			return
+		end
+		if clock < NEAR then
+			-- too soon costs a beat, not the chance
+			notYet = clock + 0.3
+			pull = 0.6
+			prompt.Text = "Not yet!"
+			Sfx.play("whoosh")
+			return
+		end
+		grabbed = clock
+		Bus.act("Snatch")
+		Sfx.play("heavyHit")
+		Motion.shake(0.7)
+	end
+	prompt.Text = "Grab the coat"
+	say("They are running this way.")
+	Sounds.force(3)
+	Cine.play(
+		function(t: number): (CFrame, number)
+			local dt = math.clamp(t - clock, 0, 0.1)
+			clock = t
+			if t > RUN and not opened then
+				opened = true
+				Sfx.play("doorSlide")
+				Sfx.play("dread")
+			end
+			-- how far off they are: a sprint, then the last few strides drag
+			local slow = t > SLOW
+			if grabbed and t < grabbed + 0.14 then
+				dt *= 0 -- hit-stop: cloth in the fist
+			elseif grabbed or t > HIT then
+				gap -= 26 * dt
+			elseif slow then
+				gap += (2.3 + 5.6 * math.max(0, HIT - t) / (HIT - SLOW) - gap) * math.min(1, dt * 14)
+			elseif t > RUN then
+				gap = 19 - (19 - 7.9) * (t - RUN) / (SLOW - RUN)
+			end
+			phase += dt * (if slow and not grabbed then 5.5 else 17)
+			if t > stepAt and gap > -2 then
+				stepAt = t + (if slow then 0.5 else 0.17)
+				Sfx.play("footWood", { at = V(eye.X + gap, F, 0) })
+			end
+			if slow and t > heartAt and not torn then
+				heartAt = t + 0.5
+				Sfx.play("heart")
+			end
+			local feet = V(eye.X + gap, F, 0.35)
+			if fig then
+				local cf = CFrame.lookAt(feet, V(eye.X - 60, F, 0.35))
+				Crew.pose(fig, if gap > -4 then cf else cf - V(0, 300, 0), t, phase, 1, nil, 0, 0)
+				local head = cf * V(0, 4.15, -0.75)
+				for i, e in eyes do
+					e.part.CFrame = CF(head + V(0, 0, if i == 1 then -0.21 else 0.21))
+					if e.halo then
+						e.halo.ImageTransparency = if gap > 0.5 and t > 0.15 then 0.1 else 1
+					end
+				end
+			end
+			rim.CFrame = CF(feet + V(3.2, 5.6, 1.5))
+			rimLight.Brightness = if gap > -2 then 3 * math.clamp((t - RUN) * 3, 0, 1) else 0
+
+			-- the server's answer arrives while the hit still rings
+			if grabbed and not torn and not missed and t > grabbed + 0.14 then
+				if answer and answer.coat then
+					torn = t
+					coat = answer.coat
+					local rgb = Crew.coatColor(answer.index or 1)
+					for i, s in scrap do
+						s.part.Transparency = 0
+						if i < #scrap then
+							s.part.Color = rgb:Lerp(Color3.new(1, 1, 1), if i % 2 == 0 then 0.05 else 0.16)
+						end
+					end
+					Sfx.play("snapped")
+					Sfx.play("found")
+					Motion.shake(0.45)
+					local text = string.upper(`{answer.coat} coat`)
+					rowName.set("", true)
+					rowFate.set("", true)
+					rowFate.color(rgb:Lerp(Color3.new(1, 1, 1), 0.35))
+					rowName.set(centred("torn from a"))
+					rowFate.set(centred(text))
+					Motion.spring(board, { Position = UDim2.new(0.5, 0, 0.87, -14) }, 1.9, 0.75)
+					say(wearers(answer.coat))
+				elseif answer or t > grabbed + 0.7 then
+					missed = true
+				end
+			elseif not grabbed and t > GONE and not missed then
+				missed = true
+				Sfx.play("gust")
+				say("Cold air. They are gone.")
+			end
+			Scenes.skippable = torn ~= nil and t > torn + 1.2
+			if torn and t > torn + HOLD or missed and t > GONE + 1.1 then
+				task.defer(Cine.stop)
+			end
+
+			-- the ring
+			local live = t > SLOW - 0.1 and not grabbed and not missed
+			grabUI.Visible = live
+			if live then
+				local k = math.clamp((HIT - t) / (HIT - SLOW), 0, 1)
+				local size = 124 + 210 * k
+				ring.Size = UDim2.fromOffset(size, size)
+				prompt.Position = UDim2.new(0.5, 0, 0.5, size / 2 + 6)
+				local hot = t >= NEAR
+				ringLine.Color = if hot then P.Amber else P.Cream
+				discLine.Color = if hot then P.Amber else P.Brass
+				disc.BackgroundColor3 = if hot then P.Lacquer else Color3.fromRGB(20, 20, 38)
+				local beatSize = 124 + (if hot then 12 * math.abs(math.sin(t * 16)) else 0)
+				disc.Size = UDim2.fromOffset(beatSize, beatSize)
+				if hot and prompt.Text ~= "Now!" then
+					prompt.Text = "Now!"
+					Sfx.play("tick")
+				end
+			end
+
+			-- the view: braced in the aisle, dragged round as the cloth tears, then down to what is in your hand
+			local turn, lift, fov = 0, 0, 60
+			if slow and not torn then
+				fov = 60 - 9 * math.clamp((t - SLOW) / 0.8, 0, 1)
+			end
+			if grabbed then
+				local u = t - grabbed
+				turn = if u < 0.14 then 0 else -0.5 * math.sin(math.clamp((u - 0.14) / 0.55, 0, 1) * math.pi)
+				fov = 51 + 9 * math.clamp((u - 0.14) / 0.2, 0, 1)
+			elseif missed then
+				turn = -0.35 * math.sin(math.clamp((t - GONE) / 0.7, 0, 1) * math.pi)
+			end
+			if torn then
+				lift = math.clamp((t - torn - 0.2) / 0.5, 0, 1)
+				lift = lift * lift * (3 - 2 * lift)
+				fov -= 12 * lift
+			end
+			local sway = V(0, math.sin(t * 9) * 0.03, math.sin(t * 5.3) * 0.04)
+			local cam = CFrame.lookAt(eye + sway, eye + V(10, -0.8, 0)) * ANG(-0.06 * lift, turn, 0)
+			own.CFrame = cam * CF(-0.9, 0.35, -0.3 - 0.9 * lift)
+			ownLight.Brightness = if torn then 1.6 else 0.25 + 0.5 * math.clamp((9 - gap) / 7, 0, 1)
+
+			-- the arm: braced low, out at the grab, then the fist comes up with the cloth hanging from it
+			pull = math.max(0, pull - dt * 2.4)
+			local reach = if grabbed then 1 else pull
+			local up = math.clamp((t - SLOW + 0.3) / 0.4, 0, 1)
+			local out = CF(0.95, -1.75 + 0.5 * up, -0.1) * ANG(math.rad(58), 0, 0)
+			out = out:Lerp(CF(0.55, -0.75, -0.85) * ANG(math.rad(86), 0.12, 0), reach)
+			if torn then
+				-- shoulder low at the right edge, fist up beside the middle of the picture
+				local up2 = -V(-1.05, 2.05, -0.7).Unit
+				out = out:Lerp(CFrame.fromMatrix(V(1.35, -0.98, -3.1), up2:Cross(Vector3.zAxis).Unit, up2), lift)
+			end
+			if arm then
+				arm.CFrame = cam * out * armOff
+			end
+			if torn then
+				local fist = cam * out * V(0, -1.45, 0)
+				-- it hangs on the near side of the mitten, turned to the lamp
+				local hang = CFrame.fromMatrix(fist - cam.LookVector * 0.42 * lift, cam.RightVector, Vector3.yAxis)
+					* ANG(math.sin(t * 7) * 0.06, 0.2, 0)
+				for _, s in scrap do
+					s.part.CFrame = hang * s.at
+				end
+			end
+			return cam, fov
+		end,
+		9,
+		function()
+			pressed = nil
+			grabUI.Visible = false
+			stage:Destroy()
+			if own2 then
+				own2.model:Destroy()
+			end
+			Crew.clearFrom = math.huge
+			Sounds.force(nil)
+			if mine == token then
+				done()
+				after(coat)
+			end
+		end
+	)
+end
+
 ------------------------------------------------------------------- left behind
 function Scenes.leftBehind(who: any, after: () -> ())
 	local mine = begin()
@@ -322,18 +746,14 @@ function Scenes.leftBehind(who: any, after: () -> ())
 	rowName.set("", true)
 	rowFate.set("", true)
 	rowFate.color(if who.traitor then Color3.fromRGB(255, 92, 78) else P.Mint)
-	local function mid(text: string): string
-		text = string.upper(string.sub(text, 1, 20))
-		return string.rep(" ", math.floor((20 - #text) / 2)) .. text
-	end
 	task.delay(0.45, function()
-		rowName.set(mid(tostring(who.name)))
+		rowName.set(centred(tostring(who.name)))
 	end)
 	task.delay(2.2, function()
 		if mine ~= token then
 			return
 		end
-		rowFate.set(mid(if who.traitor then "was a traitor" else "was innocent"))
+		rowFate.set(centred(if who.traitor then "was a traitor" else "was innocent"))
 		task.wait(0.5)
 		if who.traitor then
 			Sfx.play("guilty")

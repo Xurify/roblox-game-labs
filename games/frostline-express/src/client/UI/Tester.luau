@@ -13,6 +13,7 @@ local GROUPS: { { any } } = {
 		{ "Next stop", "SkipPhase", "Stop" },
 		{ "Hearing", "SkipPhase", "Hearing" },
 		{ "Travel", "SkipPhase", "Travel" },
+		{ "Tunnel", "SkipPhase", "Tunnel" },
 		{ "Vote me off", "SkipPhase", "LeftBehind" },
 		{ "Crew win", "SkipPhase", "EndCrew" },
 		{ "Mutiny win", "SkipPhase", "EndTraitors" },
@@ -77,7 +78,7 @@ function Tester.init()
 		name = "Tester",
 		plate = "wood",
 		w = 1060,
-		h = 580,
+		h = 690,
 		key = "F2",
 		build = function(s)
 			Look.text(

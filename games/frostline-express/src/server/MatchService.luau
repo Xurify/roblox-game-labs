@@ -112,12 +112,16 @@ local function teleportPlayer(player: Player, pos: Vector3, lookTarget: Vector3?
 	end
 end
 
+local sameTrain = false -- this voyage carries the last one's crew
 -- Voyages begin on the platform beside the engine; late joiners start in the cab.
 local function placePlayer(player: Player, state: State?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
-		root.CFrame = if not state or state.phase == "Depot" then Layout.Spawn else Layout.Aboard
+		root.CFrame = if state and state.phase ~= "Depot"
+			then Layout.Aboard
+			elseif state and sameTrain then Layout.Alongside
+			else Layout.Spawn
 	end
 end
 
@@ -551,6 +555,12 @@ local function processEvents(state: State)
 					hat = event.b,
 					car = event.n,
 					traitor = member ~= nil and member.traitor,
+					dark = math.max(0, state.darkUntil - state.t),
+					chase = state.chase ~= nil
+						and event.n ~= nil
+						and member ~= nil
+						and not member.traitor
+						and Match.isActive(state, member),
 				})
 			end
 		elseif event.kind == "Alarm" or event.kind == "End" or event.kind == "Switch" or event.kind == "Frozen" then
@@ -783,6 +793,7 @@ function MatchService.startVoyage(forceRoute: string?, sameCrew: boolean?)
 		return false
 	end
 
+	sameTrain = sameCrew == true
 	MatchService.state = state
 	lastEventIndex = 0 -- only now: loading a profile can yield, and the old voyage's news would run again
 	MatchService.intermissionEnds = 0
@@ -847,6 +858,13 @@ function MatchService.skipToPhase(target: string)
 		state.phaseEnds = state.t
 	elseif target == "Travel" then
 		Match.enterTravel(state)
+	elseif target == "Tunnel" then
+		-- straight to the lamps going out, on whichever leg the train is on
+		if state.phase ~= "Travel" then
+			Match.enterTravel(state)
+		end
+		state.tunnelAt = nil
+		state.darkAt = state.t
 	elseif target == "LeftBehind" then
 		for _, player in Players:GetPlayers() do
 			local m = state.byId[humanId(player)]
@@ -1214,6 +1232,14 @@ local function handleAction(player: Player, kind: any, argA: any, argB: any)
 		local targetId = if type(argA) == "string" then argA else nil
 		local ok, msg = Match.useAbility(state, member.id, targetId, MatchService.rng, BotBrain)
 		Notice:FireClient(player, "Toast", if ok then `{msg} used!` else msg)
+	elseif kind == "Snatch" then
+		-- the reach is staged on the client; the window, the one try and whose coat it was are settled here
+		local ok, coat = Match.snatch(state, member.id, MatchService.rng, BotBrain)
+		Notice:FireClient(player, "Snatch", "", {
+			coat = if ok and coat then Config.Coats[coat] else nil,
+			index = coat,
+		})
+		MatchService.broadcastSnapshot()
 	elseif kind == "Strike" then
 		if now - (lastStrikeAt[player] or 0) < Config.Match.StrikeCooldown then
 			return

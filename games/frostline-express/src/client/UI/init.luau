@@ -161,6 +161,9 @@ function UI.phase(s: any, first: boolean)
 	if s.phase == "Depot" then
 		Hud.hush()
 		UI.scenery.land.home()
+		if not first then
+			task.delay(0.2, Cine.behind) -- face the train, wherever the last voyage left you looking
+		end
 	end
 	if s.phase == "Travel" and s.leg and not first then
 		Sounds.whistle(true)
@@ -269,19 +272,27 @@ function UI.notice(kind: string, text: string, data: any)
 		Hud.slip(text, "moon", P.Cobalt, 6)
 	elseif kind == "Dark" then
 		if data.car then
-			Scenes.glimpse(data.hat, function()
+			local function alarm(coat: string?)
 				Sfx.play("alarm")
 				Hud.banner(
 					"The brakes are cut!",
-					if data.hat
-						then `You glimpsed {Scenes.a(data.hat)}'s hat. Run to the rear car.`
+					if coat
+						then `You tore a {string.lower(coat)} coat. Run to the rear car.`
+						elseif data.hat then `You glimpsed {Scenes.a(data.hat)}'s hat. Run to the rear car.`
 						else "Run to the rear car.",
 					"signRed",
 					5
 				)
+			end
+			Scenes.glimpse(data.hat, data.dark or Config.Match.ChaseDark, function()
+				if data.chase then
+					Scenes.chase(data.hat, alarm)
+				else
+					alarm(nil)
+				end
 			end)
 		else
-			Scenes.dark(Config.Match.TunnelDark)
+			Scenes.dark(data.dark or Config.Match.TunnelDark)
 			Hud.slip(if data.traitor then "The lamps are out. Nobody is watching you." else text, "moon", P.Cobalt, 6)
 		end
 	elseif kind == "Alarm" and data.kind == "Ejected" and data.name then
@@ -310,6 +321,10 @@ function UI.notice(kind: string, text: string, data: any)
 		end
 	elseif kind == "Announce" then
 		Hud.slip(text, "megaphone", P.Velvet, 7)
+	elseif kind == "Snatch" then
+		Scenes.snatched(data)
+	elseif kind == "Clue" and Scenes.busy then
+		return -- the scrap is already in the hand; the notebook keeps it
 	elseif kind == "Clue" then
 		Hud.slip(text, "fingerprint", P.Lacquer)
 	elseif kind == "Ping" then

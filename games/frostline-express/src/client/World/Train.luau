@@ -186,8 +186,7 @@ end
 -- what may dissolve when the view presses up against it, so nothing on a wall ever fills the glass
 local thin: { BasePart } = {}
 
-local function sconce(car: number, x: number, side: number)
-	local base = if side > 0 then CF(x, F + 6.9, W - 0.3) else CF(x, F + 6.9, -W + 0.3) * ANG(0, math.pi, 0)
+local function sconce(car: number, base: CFrame)
 	local bracket = place("sconceBrass", base)
 	local glass = place("sconceGlass", base)
 	if not bracket or not glass then
@@ -320,7 +319,8 @@ local function carriage(i: number)
 	lamp(i, cx + 6, 0, top, if i == 1 then 0.2 else 0.36)
 	for side, list in SCONCES[i] do
 		for _, off in list do
-			sconce(i, cx + off, if side == 1 then -1 else 1)
+			local x = cx + off
+			sconce(i, if side == 1 then CF(x, F + 6.9, -W + 0.3) * ANG(0, math.pi, 0) else CF(x, F + 6.9, W - 0.3))
 		end
 	end
 	-- the night leaning in through the glass
@@ -456,6 +456,10 @@ local function interiors()
 	Train.brakeBase = CF(x5 + 10.1, F + 4.4, -5.2)
 	Train.brake = place("brakeWheel", Train.brakeBase)
 	place("balcony", CF(x5 + 12.3, F, 0))
+	-- a pair of lamps either side of the rear door, so the balcony is a place and not a black wall
+	for _, z in { -4.7, 4.7 } do
+		sconce(5, CF(x5 + 12.4, F + 6.9, z) * ANG(0, -math.pi / 2, 0))
+	end
 
 	for i = 1, 5 do
 		local dial = place("watchClock", CF(Layout.carX(i) + 6, F + 5.4, W - 0.5), 0.9)
