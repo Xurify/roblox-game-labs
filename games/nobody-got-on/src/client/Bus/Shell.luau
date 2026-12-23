@@ -156,7 +156,8 @@ local function outside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mode
 end
 
 local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model): MeshPart?
-	-- walls and ceiling apart: the mirror looks down on a copy of the walls
+	-- walls and ceiling apart: the mirror looks down on a copy of the walls. Both get the same holes, so that their edges
+	-- meet point by point and no light shows between them
 	local room: MeshPart? = nil
 	local all = levels(0)
 	local wall = table.find(all, 7.9) or #all
@@ -166,7 +167,7 @@ local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model
 	for i, name in { "Room", "Ceiling" } do
 		local b = Mesh.new()
 		local some = if i == 1 then table.move(all, 1, wall, 1, {}) else table.move(all, wall, #all, 1, {})
-		s:sheet(b, some, if i == 1 then list(holes) else {}, function(_, v, p)
+		s:sheet(b, some, list(holes), function(_, v, p)
 			-- soft corners: darker at the floor and where the wall meets the ceiling
 			local k = 1
 			if v < 1.2 then

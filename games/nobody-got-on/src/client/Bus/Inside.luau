@@ -343,7 +343,7 @@ local function lamps(model: Model): ({ { Lamp } }, { PointLight })
 		light.Color = Color3.fromRGB(255, 186, 112)
 		light.Range = 13
 		light.Brightness = 0.5
-		light.Shadows = row % 2 == 1
+		light.Shadows = row % 2 == 0 -- two of them reach the whole bus
 		light.Parent = bulb
 		lights[row] = light
 	end
