@@ -14,6 +14,7 @@ export type Item = {
 	at: CFrame,
 	ground: boolean,
 	far: boolean,
+	behind: number, -- studs behind the bus where it is taken away
 	move: ((ahead: number, time: number) -> CFrame)?, -- things that turn or stand up
 	lamp: Vector3?, -- a light hangs here
 	lampColor: Color3?,

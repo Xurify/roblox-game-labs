@@ -221,6 +221,12 @@ function Bus.new(parent: Instance): Bus
 		head = 1,
 		still = false,
 	}, Bus)
+	-- every lamp with shadows draws each thing near it once more per side; nobody sees the shadow of a strap
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and math.max(p.Size.X, p.Size.Y, p.Size.Z) < 1.5 then
+			p.CastShadow = false
+		end
+	end
 	self:setMap(1, 1)
 	return self
 end
