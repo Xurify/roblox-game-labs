@@ -124,13 +124,13 @@ export type Round = {
 	score: { number },
 	scares: { Scare },
 	best: Scare?,
-	clip: Clip?,
+	clips: { [number]: Clip }, -- 0 = the best fright of the round, id = the best one a real player gave
+	film: { { at: number, key: number, scare: Scare } }, -- still running
 	events: { Event },
 	prints: number,
 	record: boolean,
 	frames: { any },
 	uses: { { t: number, id: string, on: boolean, family: number } },
-	clipAt: number?,
 	think: ((Round, Person, number) -> ())?,
 	opening: { [number]: Opening }, -- bot -> what it does first
 	ticks: number,
@@ -188,13 +188,13 @@ function Round.new(o: Options): Round
 		score = { 0, 0 },
 		scares = {},
 		best = nil,
-		clip = nil,
+		clips = {},
+		film = {},
 		events = {},
 		prints = 0,
 		record = o.record == true,
 		frames = {},
 		uses = {},
-		clipAt = nil,
 		think = o.think,
 		opening = {},
 		ticks = 0,
@@ -486,7 +486,10 @@ local function frighten(r: Round, m: Moment, p: Person, strength: number, why: s
 		p.shaken = r.t + Config.Shaken
 		if not r.best or strength > (r.best :: Scare).strength then
 			r.best = scare
-			r.clipAt = r.t + 2.2
+			table.insert(r.film, { at = r.t + 2.2, key = 0, scare = scare })
+		end
+		if not by.bot and strength >= by.best then
+			table.insert(r.film, { at = r.t + 2.2, key = by.id, scare = scare })
 		end
 	end
 	tell(r, {
@@ -873,8 +876,7 @@ local function frame(r: Round)
 	end
 end
 
-local function clip(r: Round)
-	local scare = r.best :: Scare
+local function clip(r: Round, key: number, scare: Scare)
 	local frames = table.clone(r.frames)
 	while #frames > 1 and frames[1].t < scare.t - 3.6 do
 		table.remove(frames, 1)
@@ -896,7 +898,7 @@ local function clip(r: Round)
 			before[u.id] = not u.on
 		end
 	end
-	r.clip = { scare = scare, from = from, frames = frames, before = before, uses = uses }
+	r.clips[key] = { scare = scare, from = from, frames = frames, before = before, uses = uses }
 end
 
 local function finish(r: Round)
@@ -990,9 +992,14 @@ function Round.step(r: Round, dt: number)
 	if r.record and r.ticks % 2 == 0 then
 		frame(r)
 	end
-	if r.record and r.clipAt and (r.t >= r.clipAt or r.over) then
-		r.clipAt = nil
-		clip(r)
+	for i = #r.film, 1, -1 do
+		local f = r.film[i]
+		if r.t >= f.at then
+			table.remove(r.film, i)
+			if r.record then
+				clip(r, f.key, f.scare)
+			end
+		end
 	end
 	if r.t >= r.seconds and not r.over then
 		finish(r)
@@ -1001,9 +1008,11 @@ function Round.step(r: Round, dt: number)
 		for _, p in r.people do
 			p.gap = math.max(p.gap, r.t - p.sign)
 		end
-		if r.record and r.clipAt then
-			r.clipAt = nil
-			clip(r)
+		if r.record then
+			for _, f in r.film do
+				clip(r, f.key, f.scare)
+			end
+			r.film = {}
 		end
 		tell(r, { k = "over", winner = r.winner, why = r.why })
 	end

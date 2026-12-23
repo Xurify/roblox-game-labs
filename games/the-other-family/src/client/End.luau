@@ -186,6 +186,9 @@ function End.show(world: World.World, data: any, again: () -> ())
 	task.spawn(function()
 		while mine == run do
 			local dt = task.wait()
+			if mine ~= run then
+				return -- the next round has begun: do not touch the house any more
+			end
 			t += dt
 			for _, s in all do
 				s.person:place(s.at, s.yaw, 0, dt)
@@ -261,7 +264,12 @@ function End.show(world: World.World, data: any, again: () -> ())
 						return if p.id == data.you then "You" else p.name
 					end
 					caption = {
-						Ui.text(gui, "Best fright: " .. scare.strength, 50, { Position = UDim2.new(0.5, 0, 0, 78) }),
+						Ui.text(
+							gui,
+							(if by.id == data.you then "Your best fright: " else "Best fright: ") .. scare.strength,
+							50,
+							{ Position = UDim2.new(0.5, 0, 0, 78) }
+						),
 						Ui.text(
 							gui,
 							name(by) .. " did this",

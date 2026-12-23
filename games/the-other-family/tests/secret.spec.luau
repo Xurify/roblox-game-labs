@@ -128,7 +128,7 @@ return function(t)
 		while not r.over do
 			Round.step(r, 0.05)
 		end
-		local d = Post.over(r)
+		local d = Post.over(r, 1)
 		t.eq(#d.people, 8)
 		local bots = 0
 		for _, p in d.people do

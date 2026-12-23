@@ -5,7 +5,7 @@ of a whole round (tests/secret.spec.luau) and prove that nobody learns where the
   Post.start(r, me) -> data of "round"
   Post.events(r, events, seats, send)       send(seat, topic, data); seats = the real players
   Post.flow(r, seat) -> data of Flow
-  Post.over(r) ]]
+  Post.over(r, me) -> data of "over" ]]
 local Config = require("../Config")
 local Contract = require("../Contract")
 local House = require("./House")
@@ -207,7 +207,8 @@ function Post.events(r: Round, events: { Round.Event }, seats: { Seat }, send: S
 	end
 end
 
-function Post.over(r: Round): any
+-- me = the person this goes to: your own best fright is shown if you gave a strong one, or else the best of the round
+function Post.over(r: Round, me: number): any
 	local people: { Contract.Shown } = {}
 	for i, p in r.people do
 		people[i] = {
@@ -231,7 +232,7 @@ function Post.over(r: Round): any
 		a = r.score[1],
 		b = r.score[2],
 		people = people,
-		clip = r.clip,
+		clip = r.clips[me] or r.clips[0],
 	}
 end
 

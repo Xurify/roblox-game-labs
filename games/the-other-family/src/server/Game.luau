@@ -34,7 +34,6 @@ local owed, flowed = 0, 0
 local waitTill: number? = nil -- the end was shown; the next round starts when everybody pressed Again, or then
 local lastFamily: { [Player]: number } = {}
 local seed = math.floor(os.clock() * 1000) % 100000
-local testSkill: number? = nil
 local testSeconds: number? = nil
 
 local wire: { tell: Tell?, flow: ((Player, any) -> ())? } = {}
@@ -143,7 +142,7 @@ local function begin()
 				family = side,
 				bot = true,
 				-- your own relatives are decent, the others are as good as the level on the screen
-				skill = if #list > 1 then 0.6 elseif side == f then 0.5 else testSkill or Profile.skill(level),
+				skill = if #list > 1 then 0.6 elseif side == f then 0.5 else Profile.skill(level),
 			})
 		end
 	end
@@ -178,7 +177,6 @@ local function begin()
 end
 
 local function finish(r: Round.Round)
-	local base = Post.over(r)
 	local friends = false
 	for _, seat in seats do
 		friends = friends or seat.family ~= seats[1].family
@@ -191,7 +189,7 @@ local function finish(r: Round.Round)
 			if m.saves then
 				Save.store(m.player.UserId, m.data)
 			end
-			local data = table.clone(base)
+			local data = Post.over(r, seat.id)
 			data.you = seat.id
 			data.best = p.best
 			data.after = after
@@ -227,6 +225,10 @@ function Game.leave(player: Player)
 	local r = round
 	if r and m.id then
 		local p = r.people[m.id]
+		if p.carry then
+			p.used = -9
+			Round.use(r, p.id, p.carry) -- lets go of it
+		end
 		p.bot = true
 		p.mind = nil
 		p.name = Bots.Names[p.family][(m.id - 1) % Config.Family + 1]
@@ -377,8 +379,9 @@ function Game.test(m: Member, what: string, value: any)
 		Save.store(m.player.UserId, m.data)
 		m.data = Profile.read((Save.load(m.player.UserId)))
 		tell(m.player, "hello", { profile = m.data, tester = true })
-	elseif what == "skill" and type(value) == "number" then
-		testSkill = value
+	elseif what == "level" and type(value) == "number" then
+		m.data.level = math.clamp(math.floor(value), 1, Config.Levels)
+		tell(m.player, "hello", { profile = m.data, tester = true })
 	elseif what == "seconds" and type(value) == "number" then
 		testSeconds = value
 	elseif r and me then
