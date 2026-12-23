@@ -652,20 +652,20 @@ local function templates(progress: (number) -> ())
 			return b:build(opts or { smooth = 40 })
 		end)
 	end
-	simple("medal", { smooth = 180, reflectance = 0.03 }, nil, function(b)
+	simple("medal", { smooth = 180, reflectance = 0.03, shadow = false }, nil, function(b)
 		local el = Art.Element
 		Shapes.mosaic(b, { el.Fire, el.Storm, el.Toxic, el.Wind, el.Frost, el.Stone }, 21.9)
 	end)
-	simple("rail", nil, { low = 0.78 }, Shapes.rail)
+	simple("rail", { smooth = 40, shadow = false }, { low = 0.78 }, Shapes.rail)
 	for name, col in
 		{ oil = Art.Element.Fire, toxic = Art.Element.Toxic, gale = C(120, 214, 220) } :: { [string]: Color3 }
 	do
-		simple(`urn_{name}`, { smooth = 50, reflectance = 0.06 }, { low = 0.72 }, function(b)
+		simple(`urn_{name}`, { smooth = 50, reflectance = 0.06, shadow = false }, { low = 0.72 }, function(b)
 			Shapes.urn(b, col)
 		end)
 	end
 	for _, e in { "Fire", "Frost", "Storm", "Toxic", "Wind", "Stone" } do
-		simple(`spark_{e}`, { smooth = 50, reflectance = 0.06 }, { low = 0.8 }, function(b)
+		simple(`spark_{e}`, { smooth = 50, reflectance = 0.06, shadow = false }, { low = 0.8 }, function(b)
 			Shapes.urn(b, Art.element(e))
 		end)
 	end
@@ -684,15 +684,15 @@ local function templates(progress: (number) -> ())
 			table.insert(yard, from:Lerp(to, s / n))
 		end
 	end
-	simple("cCliff", { smooth = 38 }, nil, function(b)
+	simple("cCliff", { smooth = 38, shadow = false }, nil, function(b)
 		Shapes.cliff(b, yard, { top = 0.3, bottom = SEA - 5, seed = 34 })
 	end)
-	simple("cFloor", { uv = 20, smooth = 180 }, nil, function(b)
+	simple("cFloor", { uv = 20, smooth = 180, shadow = false }, nil, function(b)
 		local a, c, d, e =
 			b:vert(V3(-33, 0, -21)), b:vert(V3(-33, 0, 21)), b:vert(V3(33, 0, 21)), b:vert(V3(33, 0, -21))
 		b:quad(a, c, d, e)
 	end)
-	simple("cBoard", { smooth = 20 }, nil, function(b)
+	simple("cBoard", { smooth = 20, shadow = false }, nil, function(b)
 		local W, H, t = 11, 7, 4
 		b:box(V3(W * t + 3.4, 0.24, H * t + 3.4), 0.08, CFrame.new(0, 0.1, 0), C(30, 74, 152))
 		b:box(V3(W * t + 1.5, 0.24, H * t + 1.5), 0.06, CFrame.new(0, 0.16, 0), Art.Gold)
@@ -712,7 +712,7 @@ local function templates(progress: (number) -> ())
 			end
 		end
 	end)
-	simple("cWall", { smooth = 40 }, { low = 0.8 }, function(b)
+	simple("cWall", { smooth = 40, shadow = false }, { low = 0.8 }, function(b)
 		b:box(V3(46, 1.4, 6), 0.2, CFrame.new(0, 0.7, 0), Art.Chalk)
 		b:box(V3(43, 8.2, 1.6), 0.3, CFrame.new(0, 5, -1.6) * CFrame.Angles(-0.5, 0, 0), Art.Porcelain)
 		b:box(V3(44, 0.7, 2.4), 0.2, CFrame.new(0, 8.9, -3.8) * CFrame.Angles(-0.5, 0, 0), Art.Cobalt)
@@ -722,7 +722,7 @@ local function templates(progress: (number) -> ())
 			b:blob(V3(1.5, 1.5, 1.5), 2, CFrame.new(x, 12.9, -1.6), Art.Gold)
 		end
 	end)
-	simple("cGate", { smooth = 40 }, { low = 0.78 }, function(b)
+	simple("cGate", { smooth = 40, shadow = false }, { low = 0.78 }, function(b)
 		for _, x in { -7.4, 7.4 } do
 			Shapes.column(b, CFrame.new(x, 0, 0), 12, 1.1)
 		end
@@ -747,25 +747,25 @@ local function templates(progress: (number) -> ())
 	simple("stump", nil, { low = 0.7 }, function(b)
 		Shapes.column(b, CFrame.identity, 16, 1.75, 0.2)
 	end)
-	simple("cypress", { smooth = 60 }, { low = 0.7, grain = 0.12 }, function(b)
+	simple("cypress", { smooth = 60, shadow = false }, { low = 0.7, grain = 0.12 }, function(b)
 		Shapes.cypress(b, CFrame.identity, 20)
 	end)
-	simple("blossom", { smooth = 20 }, { low = 0.72, grain = 0.12 }, function(b)
+	simple("blossom", { smooth = 20, shadow = false }, { low = 0.72, grain = 0.12 }, function(b)
 		Shapes.blossom(b, CFrame.identity, 5, 2)
 	end)
-	simple("lantern", nil, nil, Shapes.lantern)
-	simple("boat", nil, { low = 0.75 }, function(b)
+	simple("lantern", { smooth = 40, shadow = false }, nil, Shapes.lantern)
+	simple("boat", { smooth = 40, shadow = false }, { low = 0.75 }, function(b)
 		Shapes.boat(b, Art.Porcelain)
 	end)
-	simple("boat2", nil, { low = 0.75 }, function(b)
+	simple("boat2", { smooth = 40, shadow = false }, { low = 0.75 }, function(b)
 		Shapes.boat(b, C(236, 128, 96))
 	end)
 	for i, col in { Art.Pink, C(240, 120, 70), Art.Cobalt, Art.Gold } do
-		simple(`stall{i}`, nil, { low = 0.74 }, function(b)
+		simple(`stall{i}`, { smooth = 40, shadow = false }, { low = 0.74 }, function(b)
 			Shapes.stall(b, col, i)
 		end)
 	end
-	simple("shrine", { smooth = 40, reflectance = 0.04 }, { low = 0.8 }, function(b)
+	simple("shrine", { smooth = 40, reflectance = 0.04, shadow = false }, { low = 0.8 }, function(b)
 		b:lathe({ V2(5, 0), V2(5, 0.35), V2(4.5, 0.5), V2(3.6, 0.5), V2(3.4, 0.3), V2(0, 0.3) }, 36, nil, {
 			Art.Porcelain,
 			Art.Porcelain,
@@ -790,13 +790,13 @@ local function templates(progress: (number) -> ())
 			)
 		end
 	end)
-	simple("shard", { smooth = 0, reflectance = 0.2, material = Enum.Material.Glass }, nil, function(b)
+	simple("shard", { smooth = 0, reflectance = 0.2, material = Enum.Material.Glass, shadow = false }, nil, function(b)
 		b:lathe({ V2(0, -1.6), V2(0.8, 0), V2(0, 1.6) }, 5, nil, { Art.Sea, C(170, 240, 236), C(255, 255, 255) })
 	end)
-	simple("gull", { smooth = 60 }, nil, function(b)
+	simple("gull", { smooth = 60, shadow = false }, nil, function(b)
 		b:blob(V3(0.7, 0.6, 2.2), 1, CFrame.identity, C(250, 250, 248))
 	end)
-	simple("wing", { smooth = 60 }, nil, function(b)
+	simple("wing", { smooth = 60, shadow = false }, nil, function(b)
 		b:extrude(
 			{ V2(0, -0.45), V2(1.4, -0.35), V2(3, 0.2), V2(1.4, 0.35), V2(0, 0.45) },
 			0.08,
@@ -806,12 +806,12 @@ local function templates(progress: (number) -> ())
 		)
 	end)
 	-- Orrery isle
-	simple("oIsle", { smooth = 40 }, nil, function(b)
+	simple("oIsle", { smooth = 40, shadow = false }, nil, function(b)
 		local o = Shapes.circle(0, 0, 40, 60, 9, 0.22)
 		Shapes.cliff(b, o, { top = 10, bottom = SEA - 5, seed = 9, amp = 4 })
 		Shapes.cap(b, o, 9.8, C(206, 196, 168), C(132, 156, 96), 0)
 	end)
-	simple("oBase", { smooth = 40, reflectance = 0.02 }, { low = 0.82 }, function(b)
+	simple("oBase", { smooth = 40, reflectance = 0.02, shadow = false }, { low = 0.82 }, function(b)
 		for k, r in { 27, 24.5, 22 } do
 			b:lathe(
 				{ V2(r, 0), V2(r, 1.5), V2(r - 0.4, 1.7), V2(0, 1.7) },
@@ -834,14 +834,14 @@ local function templates(progress: (number) -> ())
 			}
 		)
 	end)
-	simple("oCols", { smooth = 40 }, { low = 0.72 }, function(b)
+	simple("oCols", { smooth = 40, shadow = false }, { low = 0.72 }, function(b)
 		for k = 1, 10 do
 			local a = k / 10 * pi * 2
 			Shapes.column(b, CFrame.new(math.cos(a) * 17.5, 14.6, math.sin(a) * 17.5), 15.4, 1.5)
 		end
 		b:lathe({ V2(11, 0), V2(11, 15) }, 24, CFrame.new(0, 14.6, 0), C(126, 150, 190))
 	end)
-	simple("oDome", { smooth = 40, reflectance = 0.1 }, { low = 0.72, high = 1.1 }, function(b)
+	simple("oDome", { smooth = 40, reflectance = 0.1, shadow = false }, { low = 0.72, high = 1.1 }, function(b)
 		Shapes.dome(b, 17.5, CFrame.new(0, 32.6, 0), Art.Cobalt, 40)
 		for k = 1, 10 do
 			local pts = {}
@@ -858,11 +858,11 @@ local function templates(progress: (number) -> ())
 		end, 10, Art.Gold)
 	end)
 	for i, r in { 42, 33, 25, 17 } do
-		simple(`ring{i}`, { smooth = 40, reflectance = 0.16 }, nil, function(b)
+		simple(`ring{i}`, { smooth = 40, reflectance = 0.16, shadow = false }, nil, function(b)
 			Shapes.orbit(b, r, 2.3 - i * 0.3, if i % 2 == 1 then Art.Gold else Art.Porcelain, 48 - i * 6)
 		end)
 	end
-	simple("sun", { smooth = 40, reflectance = 0.1 }, nil, function(b)
+	simple("sun", { smooth = 40, reflectance = 0.1, shadow = false }, nil, function(b)
 		b:blob(V3(12, 12, 12), 3, nil, C(255, 208, 96))
 		for k = 1, 12 do
 			local a = k / 12 * pi * 2
@@ -875,12 +875,12 @@ local function templates(progress: (number) -> ())
 		end
 	end)
 	for name: string, col: Color3 in Art.Element :: { [string]: Color3 } do
-		simple(`orb_{name}`, { smooth = 60, material = Enum.Material.Neon }, nil, function(b)
+		simple(`orb_{name}`, { smooth = 60, material = Enum.Material.Neon, shadow = false }, nil, function(b)
 			b:blob(V3(6, 6, 6), 2, nil, col:Lerp(C(0, 0, 0), 0.16))
 		end)
 	end
 	-- Hill town
-	simple("tIsle", { smooth = 40 }, nil, function(b)
+	simple("tIsle", { smooth = 40, shadow = false }, nil, function(b)
 		for k, d in { { 60, 6 }, { 43, 20 }, { 25, 34 } } :: { { number } } do
 			local o = Shapes.circle(0, 0, d[1], 64, k * 3 + 1, 0.16)
 			Shapes.cliff(b, o, {
@@ -893,19 +893,19 @@ local function templates(progress: (number) -> ())
 			Shapes.cap(b, o, d[2] - 0.2, C(214, 204, 178), C(150, 166, 110), 0)
 		end
 	end)
-	simple("town1", { smooth = 35 }, { low = 0.8 }, function(b)
+	simple("town1", { smooth = 35, shadow = false }, { low = 0.8 }, function(b)
 		townRing(b, 50, 5, 11, pi * 0.9, pi * 2.1, 2)
 	end)
-	simple("town2", { smooth = 35 }, { low = 0.8 }, function(b)
+	simple("town2", { smooth = 35, shadow = false }, { low = 0.8 }, function(b)
 		townRing(b, 33, 19, 9, pi * 0.85, pi * 2.15, 4)
 	end)
-	simple("town3", { smooth = 35 }, { low = 0.8 }, function(b)
+	simple("town3", { smooth = 35, shadow = false }, { low = 0.8 }, function(b)
 		townRing(b, 17, 33, 6, pi * 0.8, pi * 2.2, 6)
 		Shapes.tower(b, CFrame.new(0, 33, 0), 34)
 	end)
 	-- Far isles
 	for v = 1, 2 do
-		simple(`far{v}`, { smooth = 45 }, nil, function(b)
+		simple(`far{v}`, { smooth = 45, shadow = false }, nil, function(b)
 			local o = Shapes.circle(0, 0, 60, 48, v * 5 + 1, 0.8)
 			Shapes.cliff(b, o, { top = 6 + v * 5, bottom = SEA - 4, seed = v * 9, amp = 8, flare = 16 })
 			Shapes.cap(b, o, 5.6 + v * 5, C(158, 190, 96), C(112, 164, 88), 16)
@@ -938,16 +938,16 @@ local function templates(progress: (number) -> ())
 			table.insert(rect, from:Lerp(to, s / n))
 		end
 	end
-	simple("hCliff", { smooth = 38 }, nil, function(b)
+	simple("hCliff", { smooth = 38, shadow = false }, nil, function(b)
 		Shapes.cliff(b, rect, { top = 0.3, bottom = SEA - 5, seed = 21 })
 	end)
-	simple("hFloor", { uv = 20, smooth = 180 }, nil, function(b)
+	simple("hFloor", { uv = 20, smooth = 180, shadow = false }, nil, function(b)
 		local a, c, d, e =
 			b:vert(V3(-45, 0, -23)), b:vert(V3(-45, 0, 23)), b:vert(V3(45, 0, 23)), b:vert(V3(45, 0, -23))
 		b:quad(a, c, d, e)
 	end)
 	-- The market's own inlay: a rosette round the fountain, a spoke to every stall and a fan at its counter.
-	simple("hInlay", { smooth = 180 }, nil, function(b)
+	simple("hInlay", { smooth = 180, shadow = false }, nil, function(b)
 		local blue, gold, sea = C(38, 88, 170), C(214, 162, 74), C(66, 178, 182)
 		local function flat(col: Color3, y: number, ...: Vector2)
 			local ids = {}
@@ -1020,7 +1020,7 @@ local function templates(progress: (number) -> ())
 			flat(col, 0.044, at(mid, a, 6.2), at(mid, a - 0.09, 7.8), at(mid, a, 9.4), at(mid, a + 0.09, 7.8))
 		end
 	end)
-	simple("bridge", { smooth = 40 }, { low = 0.7 }, function(b)
+	simple("bridge", { smooth = 40, shadow = false }, { low = 0.7 }, function(b)
 		b:box(V3(16.6, 1.6, 34), 0.3, CFrame.new(0, -0.75, 0), Art.Chalk)
 		for _, x in { -7.6, 7.6 } do
 			b:box(V3(1.2, 2.4, 34), 0.25, CFrame.new(x, 1, 0), Art.Porcelain)
@@ -1039,7 +1039,7 @@ local function templates(progress: (number) -> ())
 			b:tube(arc, 1.8, 6, Art.Chalk)
 		end
 	end)
-	simple("fountain", { smooth = 40, reflectance = 0.04 }, { low = 0.8 }, function(b)
+	simple("fountain", { smooth = 40, reflectance = 0.04, shadow = false }, { low = 0.8 }, function(b)
 		b:lathe({ V2(5.6, 0), V2(5.6, 1.6), V2(6, 1.8), V2(6, 2.2), V2(5.1, 2.2), V2(5, 1.4), V2(0, 1.4) }, 32, nil, {
 			Art.Porcelain,
 			Art.Porcelain,

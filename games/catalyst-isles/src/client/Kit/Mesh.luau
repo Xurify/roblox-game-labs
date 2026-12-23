@@ -34,6 +34,7 @@ export type BuildOptions = {
 	name: string?,
 	uv: number?, -- studs per texture tile for box-projected UVs (default 4)
 	collision: Enum.CollisionFidelity?, -- default Box; decoration should stay CanCollide = false
+	shadow: boolean?, -- set false for small, flat, far, foliage or moving sculpts
 }
 
 export type Builder = typeof(setmetatable({} :: { p: { Vector3 }, c: { Color3 }, f: { number } }, Mesh))
@@ -528,6 +529,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
+	part.CastShadow = if o.shadow ~= nil then o.shadow else o.material ~= Enum.Material.Neon
 	part.Material = o.material or Enum.Material.SmoothPlastic
 	part.Color = o.color or WHITE
 	part.Reflectance = o.reflectance or 0

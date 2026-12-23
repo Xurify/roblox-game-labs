@@ -491,27 +491,27 @@ function Mages.build()
 			return robe(h):build({ smooth = 50, material = plastic })
 		end
 		jobs[`head{i}`] = function()
-			return head(i):build({ smooth = 46, material = plastic, reflectance = 0.03 })
+			return head(i):build({ smooth = 46, material = plastic, reflectance = 0.03, shadow = false })
 		end
 		jobs[`hand{i}`] = function()
-			return gauntlet(h.cloth):build({ smooth = 50, material = plastic, reflectance = 0.05 })
+			return gauntlet(h.cloth):build({ smooth = 50, material = plastic, reflectance = 0.05, shadow = false })
 		end
 	end
 	jobs.gem = function()
-		return gem():build({ smooth = 0, material = Enum.Material.Glass, reflectance = 0.15 })
+		return gem():build({ smooth = 0, material = Enum.Material.Glass, reflectance = 0.15, shadow = false })
 	end
 	jobs.giantBody = function()
 		return giantBody():build({ smooth = 48, material = plastic, reflectance = 0.04 })
 	end
 	jobs.giantHead = function()
-		return giantHead():build({ smooth = 46, material = plastic, reflectance = 0.04 })
+		return giantHead():build({ smooth = 46, material = plastic, reflectance = 0.04, shadow = false })
 	end
 	jobs.ice = function()
-		return iceBlock():build({ smooth = 0, material = Enum.Material.Glass })
+		return iceBlock():build({ smooth = 0, material = Enum.Material.Glass, shadow = false })
 	end
 	for i = 1, 4 do
 		jobs[`chip{i}`] = function()
-			return chip(i):build({ smooth = 20, material = plastic, reflectance = 0.08 })
+			return chip(i):build({ smooth = 20, material = plastic, reflectance = 0.08, shadow = false })
 		end
 	end
 	jobs.coat = function()
@@ -521,6 +521,7 @@ function Mages.build()
 		return cape({ cloth = C(214, 66, 132), trim = Art.Porcelain, dark = C(118, 26, 78) }):build({
 			smooth = 60,
 			material = plastic,
+			shadow = false,
 		})
 	end
 	jobs.hat = function()
