@@ -348,6 +348,17 @@ function Theme.text(parent: Instance?, text: string, size: number, color: Color3
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.TextYAlignment = Enum.TextYAlignment.Center
 	set(l, props)
+	if l.FontFace.Family == Theme.Display.Family then
+		-- the display face draws its small "a" like an "o", so signs and numbers are lettered in capitals
+		local function caps()
+			local up = string.upper(l.Text)
+			if up ~= l.Text then
+				l.Text = up
+			end
+		end
+		caps()
+		l:GetPropertyChangedSignal("Text"):Connect(caps)
+	end
 	l.Parent = parent
 	return l
 end
@@ -414,7 +425,7 @@ end
 
 function Theme.width(text: string, size: number, font: Font?): number
 	local params = Instance.new("GetTextBoundsParams")
-	params.Text = text
+	params.Text = if font == Theme.Display then string.upper(text) else text
 	params.Size = size
 	params.Font = font or Theme.Body
 	params.Width = 4000
