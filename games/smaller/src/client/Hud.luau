@@ -361,21 +361,21 @@ local over = frame(gui, "Over", px(620, 640), d2(1, -60, 0.5, 0), INK, 0.12)
 over.AnchorPoint = Vector2.new(1, 0.5)
 over.Visible = false
 round(over, 30)
-local truth = label(over, "Truth", "", 34, px(0, 34), d2(1, 0, 0, 42))
-local number = label(over, "Number", "", 132, px(0, 82), d2(1, 0, 0, 132), GOLD, TITLE)
-local under = label(over, "Under", Words.town, 26, px(0, 214), d2(1, 0, 0, 30), SOFT)
-local new = frame(over, "New", px(540, 92), px(40, 262), CREAM, 0.9)
+local truth = label(over, "Truth", "", 34, px(0, 26), d2(1, 0, 0, 42))
+local number = label(over, "Number", "", 120, px(0, 68), d2(1, 0, 0, 118), GOLD, TITLE)
+local under = label(over, "Under", Words.town, 26, px(0, 190), d2(1, 0, 0, 30), SOFT)
+local new = frame(over, "New", px(540, 84), px(40, 232), CREAM, 0.9)
 round(new, 18)
 local view = Instance.new("ViewportFrame")
 view.Name = "View"
-view.Size, view.Position = px(84, 84), px(12, 4)
+view.Size, view.Position = px(76, 76), px(12, 4)
 view.BackgroundTransparency = 1
 view.Ambient, view.LightColor = rgb(190, 170, 160), rgb(255, 236, 206)
 view.LightDirection = Vector3.new(-1, -1.4, 1)
 view.Parent = new
 local newText = label(new, "Text", "", 26, px(110, 0), d2(1, -120, 1, 0))
 newText.TextXAlignment = Enum.TextXAlignment.Left
-local keep = frame(over, "Keep", px(540, 116), px(40, 370))
+local keep = frame(over, "Keep", px(540, 122), px(40, 328))
 label(keep, "Title", Words.keep, 24, px(0, 0), d2(1, 0, 0, 30), SOFT)
 local again = button(over, "Again", Words.again, px(400, 96), d2(0.5, 0, 0, 562), true)
 again.Activated:Connect(function()
@@ -417,14 +417,14 @@ function Hud.over(r: Contract.Result?)
 	if r.got then
 		task.delay(0.6, function()
 			number.Text = tostring(r.count)
-			number.TextSize = 190
-			TweenService:Create(number, TweenInfo.new(0.5, Enum.EasingStyle.Back), { TextSize = 132 }):Play()
+			number.TextSize = 170
+			TweenService:Create(number, TweenInfo.new(0.5, Enum.EasingStyle.Back), { TextSize = 120 }):Play()
 		end)
 	end
 	under.Text = if r.bulbs > 0 then Words.town .. "     " .. string.format(Words.lights, r.bulbs) else Words.town
 	view:ClearAllChildren()
 	new.Visible = r.next ~= nil
-	local y = 262
+	local y = 232
 	if r.next then
 		newText.Text = `{Words.new}: {Town.Of[r.next].name}`
 		local m = Things.make(r.next, view)
@@ -435,7 +435,7 @@ function Hud.over(r: Contract.Result?)
 		cam.Parent = view
 		view.CurrentCamera = cam
 		m:PivotTo(CFrame.new())
-		y += 112
+		y += 96
 	end
 	for _, k in keepers do
 		k.b:Destroy()
@@ -449,7 +449,7 @@ function Hud.over(r: Contract.Result?)
 		for i = 1, n do
 			local id = r.did[i]
 			local x = 270 + (i - (n + 1) / 2) * (w + 10)
-			local b = button(keep, id, Words.preps[id], px(w, 64), px(x, 76))
+			local b = button(keep, id, Words.preps[id], px(w, 88), px(x, 78))
 			b.TextSize = if n > 3 then 19 else 24
 			b.Activated:Connect(function()
 				choose(id)
@@ -457,10 +457,10 @@ function Hud.over(r: Contract.Result?)
 			table.insert(keepers, { id = id, b = b })
 		end
 		choose(r.kept or r.did[#r.did])
-		y += 132
+		y += 136
 	end
-	again.Position = d2(0.5, 0, 0, y + 66)
-	over.Size = px(620, y + 142)
+	again.Position = d2(0.5, 0, 0, y + 52)
+	over.Size = px(620, y + 124)
 	over.Position = d2(1, 660, 0.5, 0)
 	over.Visible = true
 	TweenService:Create(over, TweenInfo.new(0.45, Enum.EasingStyle.Quint), { Position = d2(1, -60, 0.5, 0) }):Play()
@@ -513,7 +513,11 @@ Controls.stick = stick
 
 function Hud.step(state: string, holds: boolean)
 	local v = workspace.CurrentCamera.ViewportSize
-	local s = math.clamp(math.min(v.X / 1920, v.Y / 1080), 0.42, 2)
+	-- on a phone everything is bigger than its small screen asks for: thumbs and eyes stay the same
+	local least = if UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		then math.min(0.6, v.Y / 620)
+		else 0.42
+	local s = math.clamp(math.min(v.X / 1920, v.Y / 1080), least, 2)
 	if math.abs(scale.Scale - s) > 0.001 then
 		scale.Scale = s
 	end

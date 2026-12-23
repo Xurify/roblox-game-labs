@@ -24,7 +24,11 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | Lines that explain (step onto the wagon, walk up the wool) only in the first three evenings, each once | The owner hates text; a newcomer needs four or five plain instructions. | Guess |
 | Marks with one word at each thing to prepare, a line of lights for each way | A new player has to find five things in a room 7.5 m long. The line has a gap until the way is whole. | Seen in the lab. Not tried by a new player |
 | Your size in centimetres on top | It is the clock of the game, and everybody understands it. The seconds only show in the last minute. | Guess |
-| You keep the last thing you prepared; at the end you can choose another | One key (1 to 5), no menu. | Guess |
+| You keep the last thing you prepared; at the end you can choose another. It lasts one evening | One key (1 to 5), no menu. | Guess |
+| The way that brought you home is closed next evening, unless you kept its tool: the wagon, the ruler or the biscuit is simply not there | Who knew the game could do the same every evening: one lever, the cup, the ride, 80 s. And a kept biscuit would have opened the wall for ever. | Measured: a spec plays 40 evenings of somebody who always wants the train: never three times the same way. If it makes people press Again: guess |
+| In the little door the cat cannot get you | In the lab on the phone it took the music box 1 stud before the end, with the player already in the door. | Seen in the lab, then changed |
+| On phones everything is drawn at least at 0.6 of its size | At 0.42 the text was 11 px and Play 40 px high. | Measured by the lab's audit |
+| After an evening the camera shows what you brought, from the gate | It stood behind the card in one evening. | Seen in the lab, then changed |
 | A new thing on the shelf after 1, 2, 3, 4 and 5 things | Every one of the first evenings ends with a picture of something new. | Guess |
 | Little bulbs on the way hang in the town for good | A reason to look around when you wait. | Guess |
 | With friends one stays big 55 s longer, drawn by lot | So somebody can lift the others, as asked in the task. | Not tried with people |
@@ -37,10 +41,10 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | Player | Arrives with the thing | At the door after | Longest stretch with nothing to do |
 |---|---|---|---|
 | Prepares nothing | 17 % | 159 s | 16 s |
-| Biscuit | 75 to 81 % (with the cup 94 %) | 155 s (111 s) | 65 s (10 s) |
-| Drawers and ruler | 84 % (87 %) | 138 s (110 s) | 59 s (7 s) |
-| Wagon and switch | 95 % (96 %) | 140 s (90 s) | 64 s (10 s) |
+| Biscuit | 83 % (with the cup 94 %) | 156 s (111 s) | 65 s (10 s) |
+| Drawers and ruler | 89 % (87 %) | 138 s (110 s) | 59 s (7 s) |
+| Wagon and switch | 93 % (96 %) | 140 s (90 s) | 64 s (10 s) |
 | First evening, slow, pulls the switch | 100 % | 143 s | 65 s |
 | Slow, does not dodge, only the biscuit | 55 % | 158 s | 64 s |
 
-The aim was 75 to 90 % prepared and at most 35 % unprepared. The train is a little above that. The first thing was in the hand after 5.6 s at the latest (7.1 s for the slow ones). 200 evenings of random keys: all 200 could still reach the door (`lune run scripts/lost 200 1`).
+The aim was 75 to 90 % prepared and at most 35 % unprepared. The train is a little above that. The numbers move by about 4 points from one run to the next. The first thing was in the hand after 5.6 s at the latest (7.1 s for the slow ones). 200 evenings of random keys: all 200 could still reach the door (`lune run scripts/lost 200 1`).

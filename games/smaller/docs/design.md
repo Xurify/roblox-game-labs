@@ -11,7 +11,7 @@
 2. **Shrinking (45 to 95 s).** Nothing is swapped. The carpet becomes a meadow, the hall a desert of tiles.
 3. **Small (6 cm).** Lights show your way. A one-way cat flap closes the hall, so the ways you opened are the only good ones. Dangers: the cat (you hear its bell, it ducks for 1.3 s, a red circle shows where it will land; turn or stop when the circle stands still and it misses), the draught, the robot vacuum.
 4. **Caught:** the cat carries the thing to its basket. Go and get it. You lose time, never the evening.
-5. **The little door** only lets a thumb through. The town comes running and puts your thing up for good.
+5. **The little door** only lets a thumb through. Whoever stands in it is safe. The town comes running and puts your thing up for good.
 6. **End:** what you brought, the number of things in the town, what is new on the shelf, one preparation to keep for next time, **Again**.
 
 Without any preparation you can still slip through the flap behind the cat. That works in about one evening of seven.
@@ -20,7 +20,7 @@ Without any preparation you can still slip through the flap behind the cat. That
 In the very first one the wagon is already on the train: one pull of the red lever is a whole way, and it is the ride. The cat ducks longer before it jumps and naps a minute longer after a theft, the door stays open a minute longer. The second evening gets half of that, the third nothing.
 
 ## Why again
-The town grows by what you carried. Something new stands on the shelf after the 1st, 2nd, 3rd, 4th and 5th thing. The kept preparation means you begin the next evening further along, so a second way is in reach. The heavy clock is slow and needs a good way.
+The town grows by what you carried. Something new stands on the shelf after the 1st, 2nd, 3rd, 4th and 5th thing. The way that brought you home is closed next evening (the wagon, the ruler or the biscuit is not there), unless you kept it. So you need another one every time or two. The heavy clock is slow and needs a good way.
 
 ## Together (2 to 4)
 One of you stays big 55 s longer. The big one can lift the small ones, set them on the chest or at the flap, and pet the cat until it lies down.
