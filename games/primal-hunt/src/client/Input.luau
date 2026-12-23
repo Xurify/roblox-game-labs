@@ -57,19 +57,39 @@ local function here(p: Vector3): { x: number, z: number }
 	return { x = p.X - Scene.origin.X, z = p.Z - Scene.origin.Z }
 end
 
+local aimParams = RaycastParams.new()
+aimParams.FilterType = Enum.RaycastFilterType.Exclude
+local aimDirty = true
+local function markAimDirty()
+	aimDirty = true
+end
+local function watchAimPlayer(p: Player)
+	p.CharacterAdded:Connect(markAimDirty)
+	p.CharacterRemoving:Connect(markAimDirty)
+	if p.Character then
+		aimDirty = true
+	end
+end
+for _, p in Players:GetPlayers() do
+	watchAimPlayer(p)
+end
+Players.PlayerAdded:Connect(watchAimPlayer)
+Players.PlayerRemoving:Connect(markAimDirty)
+
 function Input.aimPoint(reach: number?): Vector3
 	local cam = (workspace.CurrentCamera :: Camera).CFrame
 	local far = reach or 220
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Exclude
-	local skip: { Instance } = { Cast.folder }
-	for _, p in Players:GetPlayers() do
-		if p.Character then
-			table.insert(skip, p.Character)
+	if aimDirty then
+		local skip: { Instance } = { Cast.folder }
+		for _, p in Players:GetPlayers() do
+			if p.Character then
+				table.insert(skip, p.Character)
+			end
 		end
+		aimParams.FilterDescendantsInstances = skip
+		aimDirty = false
 	end
-	rp.FilterDescendantsInstances = skip
-	local hit = workspace:Raycast(cam.Position, cam.LookVector * far, rp)
+	local hit = workspace:Raycast(cam.Position, cam.LookVector * far, aimParams)
 	return if hit then hit.Position else cam.Position + cam.LookVector * far
 end
 
@@ -289,8 +309,16 @@ function Input.start()
 		end
 	end)
 	local clock = 0
+	local seekClock = 0
 	RunService.Heartbeat:Connect(function(dt: number)
-		seek()
+		seekClock += dt
+		if State.place ~= "hunt" or State.side ~= "hunter" then
+			Input.target, Input.targetAt = nil, nil
+			seekClock = 0.05
+		elseif seekClock >= 0.05 then
+			seekClock = 0
+			seek()
+		end
 		local right = (if UserInputService:IsKeyDown(Key.Right) then 1 else 0)
 			- (if UserInputService:IsKeyDown(Key.Left) then 1 else 0)
 		local up = (if UserInputService:IsKeyDown(Key.PageUp) then 1 else 0)

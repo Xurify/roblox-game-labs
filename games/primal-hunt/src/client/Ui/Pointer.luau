@@ -77,20 +77,25 @@ RunService.RenderStepped:Connect(function()
 	if not cam then
 		return
 	end
+	local k = Brush.scale()
 	for _, p in list do
 		local at: Vector3? = p.at
 		local canvas: Frame = p.canvas
 		if at == nil or not canvas.Visible then
-			p.root.Visible = false
+			if p.root.Visible then
+				p.root.Visible = false
+			end
 			continue
 		end
-		local away = ((at - eye) * Vector3.new(1, 0, 1)).Magnitude
+		local dxFlat, dzFlat = at.X - eye.X, at.Z - eye.Z
+		local away = math.sqrt(dxFlat * dxFlat + dzFlat * dzFlat)
 		if away < p.near then
-			p.root.Visible = false
+			if p.root.Visible then
+				p.root.Visible = false
+			end
 			continue
 		end
 		local size = canvas.AbsoluteSize
-		local k = Brush.scale()
 		local w, h = size.X / k, size.Y / k
 		local rel = cam.CFrame:PointToObjectSpace(at)
 		local seen = cam:WorldToViewportPoint(at)
@@ -111,9 +116,13 @@ RunService.RenderStepped:Connect(function()
 		if math.abs(x - w / 2) < 520 then
 			y = math.max(y, 262) -- the beast's hide and the spoken line own the top
 		end
-		p.arrow.Visible = not inside
+		if p.arrow.Visible ~= not inside then
+			p.arrow.Visible = not inside
+		end
 		p.root.Position = UDim2.fromOffset(x, y)
-		p.root.Visible = true
+		if not p.root.Visible then
+			p.root.Visible = true
+		end
 		local words = if p.words ~= ""
 			then p.words .. "  " .. math.floor(away / 3.2) .. " m"
 			else math.floor(away / 3.2) .. " m"

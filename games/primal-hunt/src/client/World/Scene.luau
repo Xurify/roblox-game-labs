@@ -67,7 +67,7 @@ function Scene.start()
 			return
 		end
 		local eye = cam.CFrame.Position
-		Lodge.step()
+		Lodge.step(eye, dt)
 		Air.step(eye)
 		if Scene.ready then
 			Flora.step(dt, eye, Scene.movers)

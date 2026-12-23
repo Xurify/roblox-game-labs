@@ -326,83 +326,172 @@ function Flora.plant(props: { any }, land: any, parent: Instance)
 end
 
 -- Things that brush past: { pos, radius, push }. Ferns lean away, mushrooms flare, trunks shudder.
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
+local nearSway: { number } = {}
+local nearShrooms: { number } = {}
+local bentTrees: { [number]: boolean } = {}
+local bentCount = 0
+local lastNearEye = Vector3.new(1e9, 1e9, 1e9)
+local shroomClock = 0
 local cursor = 0
+
+local function refreshNear(eye: Vector3)
+	lastNearEye = eye
+	table.clear(nearSway)
+	table.clear(nearShrooms)
+	local ex, ey, ez = eye.X, eye.Y, eye.Z
+	for i, s in sway do
+		local p = s.base.Position
+		local dx, dy, dz = p.X - ex, p.Y - ey, p.Z - ez
+		if dx * dx + dy * dy + dz * dz < 146 * 146 then
+			table.insert(nearSway, i)
+		end
+	end
+	for i, s in shrooms do
+		local p = s.base.Position
+		local dx, dy, dz = p.X - ex, p.Y - ey, p.Z - ez
+		if dx * dx + dy * dy + dz * dz < 176 * 176 then
+			table.insert(nearShrooms, i)
+		end
+	end
+end
+
 function Flora.step(dt: number, eye: Vector3, movers: { { pos: Vector3, r: number, heavy: boolean } })
 	local now = os.clock()
-	-- Only the ferns near the camera move, a slice of the list each frame.
-	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	table.clear(moveParts)
+	table.clear(moveFrames)
+	if (eye - lastNearEye).Magnitude > 14 then
+		refreshNear(eye)
+	end
+	local ex, ey, ez = eye.X, eye.Y, eye.Z
 	local cam = workspace.CurrentCamera
 	local look = if cam then cam.CFrame.LookVector * Vector3.new(1, 0, 1) else Vector3.zero
 	look = if look.Magnitude > 0.05 then look.Unit else Vector3.zero
-	for _ = 1, math.min(#sway, 260) do
-		cursor = cursor % #sway + 1
-		local s = sway[cursor]
-		local p = s.base.Position
-		if (p - eye).Magnitude < 130 then
-			local a = sin(now * 1.3 + s.phase) * s.amount + sin(now * 3.1 + s.phase * 3) * s.amount * 0.3
-			local cf = s.base * CFrame.Angles(a, 0, a * 0.7)
-			for _, m in movers do
-				local d = Vector3.new(p.X - m.pos.X, 0, p.Z - m.pos.Z)
-				local dist = d.Magnitude
-				if dist < m.r + 5 and dist > 0.1 then
-					local k = (1 - dist / (m.r + 5)) * 1.1
-					local axis = Vector3.new(0, 1, 0):Cross(d.Unit)
-					cf = CFrame.new(p) * CFrame.fromAxisAngle(axis, k) * (s.base - p)
+	local nearCount = #nearSway
+	if nearCount > 0 then
+		local budget = math.min(nearCount, 260)
+		for _ = 1, budget do
+			cursor = cursor % nearCount + 1
+			local s = sway[nearSway[cursor]]
+			local p = s.base.Position
+			local dx, dy, dz = p.X - ex, p.Y - ey, p.Z - ez
+			if dx * dx + dy * dy + dz * dz < 130 * 130 then
+				local a = sin(now * 1.3 + s.phase) * s.amount + sin(now * 3.1 + s.phase * 3) * s.amount * 0.3
+				local cf: CFrame = s.base * CFrame.Angles(a, 0, a * 0.7)
+				for _, m in movers do
+					local mx, mz = p.X - m.pos.X, p.Z - m.pos.Z
+					local lim = m.r + 5
+					local d2 = mx * mx + mz * mz
+					if d2 < lim * lim and d2 > 0.01 then
+						local dist = math.sqrt(d2)
+						local k = (1 - dist / lim) * 1.1
+						local axis = Vector3.new(mz / dist, 0, -mx / dist)
+						cf = CFrame.new(p) * CFrame.fromAxisAngle(axis, k) * s.base.Rotation
+					end
 				end
+				-- A fern between the lens and the hunter ducks out of the picture.
+				local dot = math.clamp(dx * look.X + dz * look.Z, 0, 13)
+				local ox, oz = dx - look.X * dot, dz - look.Z * dot
+				local off = math.sqrt(ox * ox + oz * oz)
+				local duck = math.clamp((s.part.Size.X * 0.5 + 2.5 - off) / 2.5, 0, 1)
+				if duck > 0 then
+					cf = CFrame.new(0, -s.part.Size.Y * 0.9 * duck, 0) * cf
+				end
+				table.insert(moveParts, s.part)
+				table.insert(moveFrames, cf)
 			end
-			-- A fern between the lens and the hunter ducks out of the picture.
-			local flat = Vector3.new(p.X - eye.X, 0, p.Z - eye.Z)
-			local off = (flat - look * math.clamp(flat:Dot(look), 0, 13)).Magnitude
-			local duck = math.clamp((s.part.Size.X * 0.5 + 2.5 - off) / 2.5, 0, 1)
-			if duck > 0 then
-				cf -= Vector3.new(0, s.part.Size.Y * 0.9 * duck, 0)
-			end
-			table.insert(parts, s.part)
-			table.insert(frames, cf)
 		end
 	end
-	for _, s in shrooms do
+	shroomClock += dt
+	local pulseShrooms = shroomClock >= 0.05
+	if pulseShrooms then
+		shroomClock = 0
+	end
+	for _, idx in nearShrooms do
+		local s = shrooms[idx]
 		local p = s.base.Position
-		if (p - eye).Magnitude < 160 then
+		local dx, dy, dz = p.X - ex, p.Y - ey, p.Z - ez
+		if dx * dx + dy * dy + dz * dz < 160 * 160 then
 			local want = 0
 			for _, m in movers do
-				if (m.pos - p).Magnitude < m.r + 9 then
+				local mx, my, mz = m.pos.X - p.X, m.pos.Y - p.Y, m.pos.Z - p.Z
+				local lim = m.r + 9
+				if mx * mx + my * my + mz * mz < lim * lim then
 					want = 1
+					break
 				end
 			end
-			s.lit += (want - s.lit) * math.min(1, dt * (if want > s.lit then 9 else 1.2))
-			local pulse = 0.5 + 0.5 * sin(now * 1.6 + p.X)
-			if s.light then
-				s.light.Brightness = 0.55 + pulse * 0.45 + s.lit * 1
-				s.light.Range = 14 + s.lit * 5
+			if want ~= 0 or s.lit > 0.001 then
+				s.lit += (want - s.lit) * math.min(1, dt * (if want > s.lit then 9 else 1.2))
+				if want == 0 and s.lit < 0.002 then
+					s.lit = 0
+				end
+			end
+			if s.light and (pulseShrooms or s.lit > 0.001) then
+				local pulse = 0.5 + 0.5 * sin(now * 1.6 + p.X)
+				local bright = 0.55 + pulse * 0.45 + s.lit * 1
+				local rng = 14 + s.lit * 5
+				if math.abs(s.light.Brightness - bright) > 0.01 then
+					s.light.Brightness = bright
+				end
+				if math.abs(s.light.Range - rng) > 0.05 then
+					s.light.Range = rng
+				end
 			end
 			if s.lit > 0.02 then
-				table.insert(parts, s.part)
-				table.insert(frames, s.base * CFrame.Angles(0, 0, sin(now * 14) * 0.1 * s.lit))
+				table.insert(moveParts, s.part)
+				table.insert(moveFrames, s.base * CFrame.Angles(0, 0, sin(now * 14) * 0.1 * s.lit))
 			end
 		end
 	end
-	for _, t in trees do
-		local want = Vector2.zero
-		for _, m in movers do
-			if m.heavy then
-				local d = Vector2.new(t.x - m.pos.X, t.z - m.pos.Z)
-				local dist = d.Magnitude
-				if dist < m.r + t.r + 7 and dist > 0.1 then
-					want += d.Unit * (1 - dist / (m.r + t.r + 7)) * 0.16
+	local hasHeavy = false
+	for _, m in movers do
+		if m.heavy then
+			hasHeavy = true
+			break
+		end
+	end
+	if hasHeavy or bentCount > 0 then
+		for i, t in trees do
+			local want = Vector2.zero
+			if hasHeavy then
+				for _, m in movers do
+					if m.heavy then
+						local tx, tz = t.x - m.pos.X, t.z - m.pos.Z
+						local lim = m.r + t.r + 7
+						local d2 = tx * tx + tz * tz
+						if d2 < lim * lim and d2 > 0.01 then
+							local dist = math.sqrt(d2)
+							want += Vector2.new(tx / dist, tz / dist) * (1 - dist / lim) * 0.16
+						end
+					end
+				end
+			end
+			if want ~= Vector2.zero or bentTrees[i] then
+				t.bend = t.bend:Lerp(want, math.min(1, dt * 5))
+				local mag = t.bend.Magnitude
+				if mag > 0.002 then
+					if not bentTrees[i] then
+						bentTrees[i] = true
+						bentCount += 1
+					end
+					local foot = Vector3.new(t.x, t.base.Position.Y - t.part.Size.Y / 2, t.z)
+					local turn = CFrame.fromAxisAngle(Vector3.new(t.bend.Y / mag, 0, -t.bend.X / mag), mag)
+					table.insert(moveParts, t.part)
+					table.insert(moveFrames, CFrame.new(foot) * turn * CFrame.new(-foot) * t.base)
+				elseif bentTrees[i] then
+					t.bend = Vector2.zero
+					bentTrees[i] = nil
+					bentCount -= 1
+					table.insert(moveParts, t.part)
+					table.insert(moveFrames, t.base)
 				end
 			end
 		end
-		if want ~= Vector2.zero or t.bend.Magnitude > 0.002 then
-			t.bend = t.bend:Lerp(want, math.min(1, dt * 5))
-			local foot = Vector3.new(t.x, t.base.Position.Y - t.part.Size.Y / 2, t.z)
-			local turn = CFrame.fromAxisAngle(Vector3.new(t.bend.Y, 0, -t.bend.X).Unit, t.bend.Magnitude)
-			table.insert(parts, t.part)
-			table.insert(frames, CFrame.new(foot) * turn * CFrame.new(-foot) * t.base)
-		end
 	end
-	if #parts > 0 then
-		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	if #moveParts > 0 then
+		workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

@@ -48,7 +48,7 @@ end
 
 ---------------------------------------------------------------- numbers in the air
 
-type Num = { gui: BillboardGui, label: TextLabel, t: number, pos: Vector3, vx: number, size: number }
+type Num = { gui: BillboardGui, label: TextLabel, stroke: UIStroke, t: number, pos: Vector3, vx: number, size: number }
 local nums: { Num } = {}
 function Effects.number(pos: Vector3, text: string, color: Color3, size: number?)
 	if #nums > 14 then
@@ -74,7 +74,10 @@ function Effects.number(pos: Vector3, text: string, color: Color3, size: number?
 	s.Thickness = 2.5
 	s.Parent = l
 	g.Parent = (Players.LocalPlayer :: Player):FindFirstChildOfClass("PlayerGui")
-	table.insert(nums, { gui = g, label = l, t = 0, pos = pos, vx = (math.random() - 0.5) * 5, size = size or 34 })
+	table.insert(
+		nums,
+		{ gui = g, label = l, stroke = s, t = 0, pos = pos, vx = (math.random() - 0.5) * 5, size = size or 34 }
+	)
 end
 
 local function stepNumbers(dt: number)
@@ -86,10 +89,10 @@ local function stepNumbers(dt: number)
 		n.gui.StudsOffsetWorldSpace = n.pos + v3(n.vx * k, 1 + rise * 4, 0)
 		local pop = if n.t < 0.09 then 1.7 - n.t / 0.09 * 0.7 else 1
 		n.label.TextSize = n.size * pop
-		n.label.TextTransparency = math.clamp((k - 0.6) / 0.4, 0, 1)
-		local s = n.label:FindFirstChildOfClass("UIStroke")
-		if s then
-			s.Transparency = n.label.TextTransparency
+		local alpha = math.clamp((k - 0.6) / 0.4, 0, 1)
+		if n.label.TextTransparency ~= alpha then
+			n.label.TextTransparency = alpha
+			n.stroke.Transparency = alpha
 		end
 		if k >= 1 then
 			n.gui:Destroy()
@@ -622,17 +625,28 @@ on("fx:dome", function(ev: any)
 		local full = part.Size * (r / 10)
 		local offset = (part:GetAttribute("Offset") :: Vector3) * (r / 10)
 		local span = State.Config.Roles.Snarer.Abilities.Dome.Duration
+		local baseCf = CFrame.new(pos - v3(0, 1, 0))
+		local grown = false
 		keep(span, function(time: number)
 			local k = 1 - (1 - math.min(1, time / 0.55)) ^ 4
-			part.Size = full * math.max(0.02, k)
-			part.CFrame = CFrame.new(pos - v3(0, 1, 0)) * CFrame.Angles(0, time * 0.05, 0) * CFrame.new(offset * k)
+			if not grown then
+				part.Size = full * math.max(0.02, k)
+				if time >= 0.55 then
+					part.Size = full
+					grown = true
+				end
+			end
+			part.CFrame = baseCf * CFrame.Angles(0, time * 0.05, 0) * CFrame.new(offset * (if grown then 1 else k))
 			local out = math.max(0, time - (span - 1.2)) / 1.2
 			-- The bars sweep past the lens while it opens, so they stay thin until it stands.
 			local open = 0.4 * (1 - math.clamp((time - 0.3) / 0.4, 0, 1))
 			-- A bar beside the lens is a beam across the whole picture: near the wall the cage is only a shimmer.
 			local wall = math.abs(near(pos) - r * k)
 			local close = if k < 0.99 and wall < 8 then 1 else 0.88 * math.clamp((28 - wall) / 10, 0, 1)
-			part.Transparency = math.max(0.35 + 0.15 * math.sin(time * 3) + out * 0.5 + open, close)
+			local alpha = math.max(0.35 + 0.15 * math.sin(time * 3) + out * 0.5 + open, close)
+			if math.abs(part.Transparency - alpha) > 0.005 then
+				part.Transparency = alpha
+			end
 		end, function()
 			part:Destroy()
 		end)
@@ -1280,15 +1294,21 @@ function Effects.start()
 			end
 			pending = 0
 		end
-		if Scene.dummy then
+		if Scene.dummy and (math.abs(dummyKick) > 1e-4 or math.abs(dummySpin) > 1e-4) then
 			dummySpin += (-dummyKick * 60 - dummySpin * 5) * dt
 			dummyKick += dummySpin * dt
 			dummyKick = math.clamp(dummyKick, -1.6, 1.6)
-			Scene.dummy.CFrame = Scene.dummyBase
-				* CFrame.new(0, -3.6, 0)
-				* CFrame.Angles(dummyKick * 0.28, 0, dummyKick * 0.1)
-				* CFrame.new(0, 3.6, 0)
-				* CFrame.new((Scene.dummy:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+			local off = (Scene.dummy:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+			if math.abs(dummyKick) <= 1e-4 and math.abs(dummySpin) <= 1e-4 then
+				dummyKick, dummySpin = 0, 0
+				Scene.dummy.CFrame = Scene.dummyBase * CFrame.new(off)
+			else
+				Scene.dummy.CFrame = Scene.dummyBase
+					* CFrame.new(0, -3.6, 0)
+					* CFrame.Angles(dummyKick * 0.28, 0, dummyKick * 0.1)
+					* CFrame.new(0, 3.6, 0)
+					* CFrame.new(off)
+			end
 		end
 	end)
 end

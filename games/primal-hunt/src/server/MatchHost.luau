@@ -98,9 +98,15 @@ local function tuneBody(player: Player, speed: number, jump: number)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
-		hum.WalkSpeed = speed
-		hum.UseJumpPower = true
-		hum.JumpPower = jump
+		if hum.WalkSpeed ~= speed then
+			hum.WalkSpeed = speed
+		end
+		if not hum.UseJumpPower then
+			hum.UseJumpPower = true
+		end
+		if hum.JumpPower ~= jump then
+			hum.JumpPower = jump
+		end
 	end
 end
 

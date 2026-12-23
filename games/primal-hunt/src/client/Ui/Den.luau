@@ -267,7 +267,7 @@ function Den.start()
 	end)
 	-- The tracks breathe in a wave that runs toward the gate.
 	RunService.Heartbeat:Connect(function()
-		if State.place ~= "yard" then
+		if State.place ~= "yard" or #prints == 0 then
 			return
 		end
 		local t = os.clock()

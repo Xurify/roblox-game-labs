@@ -41,6 +41,7 @@ type Track = {
 
 local Cast = {}
 Cast.tracks = {} :: { [string]: Track }
+Cast.monsters = {} :: { [string]: Track }
 Cast.lodge = {} :: { [Player]: Track }
 Cast.me = nil :: Track?
 Cast.feet = Vector3.zero
@@ -103,40 +104,46 @@ end
 
 -- Trunks and boulders between the lens and what it looks at turn to smoke, and so does one it leans on.
 local smoky: { [BasePart]: number } = {}
+local wantSmoky: { [BasePart]: boolean } = {}
 function Cast.unveil(eye: Vector3, focus: Vector3, dt: number, film: boolean?)
-	local want: { [BasePart]: boolean } = {}
+	table.clear(wantSmoky)
 	local ray = v3(focus.X - eye.X, 0, focus.Z - eye.Z)
-	local long = math.max(ray.Magnitude, 0.1)
-	local dir = ray / long
-	-- Measured at the lower end of the view: a lens above a stump still looks down through it.
-	local low = math.min(eye.Y, focus.Y)
-	for i = 0, math.min(3, long // 24 + 1) do
-		local p = eye + dir * math.min(long, i * 24)
-		for _, t in grid[cell(p.X, p.Z)] or {} do
-			local prop = t[4]
-			local part = prop.part
-			if part and not want[part] then
-				local dx, dz = t[1] - eye.X, t[2] - eye.Z
-				local wide = if prop.kind == "log" then 0 else Layout.girth(prop.kind, prop.s, low - t[5])
-				local along = dx * dir.X + dz * dir.Z
-				local off = math.abs(dx * dir.Z - dz * dir.X)
-				local leaning = dx * dx + dz * dz < (wide * 1.35 + 2.6) ^ 2
-				-- A film is about something large: a trunk standing right beside it still hides half of it.
-				local between = along > 0
-					and along < long + (if film then wide * 0.5 else -wide * 0.6)
-					and off < wide * (if film then 1.6 else 1.15)
-				if wide > 0 and (leaning or between) then
-					want[part] = true
+	local mag = ray.Magnitude
+	if mag > 0.01 then
+		local dir = ray / mag
+		-- Measured at the lower end of the view: a lens above a stump still looks down through it.
+		local low = math.min(eye.Y, focus.Y)
+		for i = 0, math.min(3, mag // 24 + 1) do
+			local p = eye + dir * math.min(mag, i * 24)
+			for _, t in grid[cell(p.X, p.Z)] or {} do
+				local prop = t[4]
+				local part = prop.part
+				if part and not wantSmoky[part] then
+					local dx, dz = t[1] - eye.X, t[2] - eye.Z
+					local wide = if prop.kind == "log" then 0 else Layout.girth(prop.kind, prop.s, low - t[5])
+					local along = dx * dir.X + dz * dir.Z
+					local off = math.abs(dx * dir.Z - dz * dir.X)
+					local leaning = dx * dx + dz * dz < (wide * 1.35 + 2.6) ^ 2
+					-- A film is about something large: a trunk standing right beside it still hides half of it.
+					local between = along > 0
+						and along < mag + (if film then wide * 0.5 else -wide * 0.6)
+						and off < wide * (if film then 1.6 else 1.15)
+					if wide > 0 and (leaning or between) then
+						wantSmoky[part] = true
+					end
 				end
 			end
 		end
 	end
-	for part in want do
+	for part in wantSmoky do
 		smoky[part] = smoky[part] or 0
+	end
+	if next(smoky) == nil then
+		return
 	end
 	local k = 1 - math.exp(-dt * 14)
 	for part, now in smoky do
-		local to = if want[part] then 0.86 else 0
+		local to = if wantSmoky[part] then 0.86 else 0
 		now += (to - now) * k
 		if to == 0 and now < 0.02 then
 			part.Transparency = 0
@@ -192,11 +199,24 @@ end
 Cast.mutationColor = mutationColor
 
 -- Where a character's soles are, and how high above anything solid.
+local soleCache: { [Player]: { char: Model, hum: Humanoid?, root: BasePart? } } = {}
 local function soles(player: Player): (Vector3?, boolean)
 	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not hum or not root or not root:IsA("BasePart") then
+	if not char then
+		soleCache[player] = nil
+		return nil, false
+	end
+	local entry = soleCache[player]
+	if not entry or entry.char ~= char or not entry.hum or not entry.root then
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		local rootInst = char:FindFirstChild("HumanoidRootPart")
+		local root = if rootInst and rootInst:IsA("BasePart") then rootInst else nil
+		entry = { char = char, hum = hum, root = root }
+		soleCache[player] = entry
+	end
+	local hum, root = entry.hum, entry.root
+	if not hum or not root or not root.Parent then
+		soleCache[player] = nil
 		return nil, false
 	end
 	local p = root.Position
@@ -236,6 +256,9 @@ local function feed(kind: string, id: string, info: any, x: number, z: number)
 		t.t0, t.t1 = now - 0.1, now
 		t.yaw = math.random() * 6
 		Cast.tracks[id] = t
+		if kind == "monster" then
+			Cast.monsters[id] = t
+		end
 	else
 		t.t0, t.a = t.t1, t.b
 		t.t1, t.b = now, at
@@ -255,6 +278,9 @@ local function drop(t: Track)
 	if t.rig then
 		t.rig:destroy()
 		t.rig = nil
+	end
+	if t.kind == "monster" then
+		Cast.monsters[t.id] = nil
 	end
 	if Cast.me == t then
 		Cast.me = nil
@@ -323,10 +349,15 @@ local function turn(from: number, to: number, k: number): number
 end
 
 function Cast.beast(id: string?): (any, Track?)
-	for _, t in Cast.tracks do
-		if t.kind == "monster" and (id == nil or t.id == id) then
+	if id ~= nil then
+		local t = Cast.monsters[id]
+		if t then
 			return t.rig, t
 		end
+		return nil, nil
+	end
+	for _, t in Cast.monsters do
+		return t.rig, t
 	end
 	return nil, nil
 end
@@ -356,6 +387,7 @@ function Cast.clear()
 		drop(t)
 		Cast.tracks[id] = nil
 	end
+	table.clear(Cast.monsters)
 	Cast.me = nil
 end
 
@@ -486,15 +518,20 @@ end
 
 local me = Players.LocalPlayer
 
+local userInMatch: { [number]: boolean } = {}
 function Cast.step(dt: number)
 	local now = os.clock()
 	table.clear(parts)
 	table.clear(cfs)
+	table.clear(userInMatch)
 	local eye = (workspace.CurrentCamera :: Camera).CFrame.Position
 	table.clear(Scene.movers)
 	if State.place ~= "yard" then
 		for _, t in Cast.tracks do
 			build(t)
+			if t.user then
+				userInMatch[t.user] = true
+			end
 			if not Cast.busy[t.id] then
 				drive(t, dt, now)
 			end
@@ -509,13 +546,7 @@ function Cast.step(dt: number)
 	end
 	-- Anyone standing around the lodge.
 	for _, player in Players:GetPlayers() do
-		local inTeam = false
-		for _, t in Cast.tracks do
-			if t.user == player.UserId then
-				inTeam = true
-				break
-			end
-		end
+		local inTeam = userInMatch[player.UserId] == true
 		local l = Cast.lodge[player]
 		if inTeam or not player.Character then
 			if l then

@@ -587,6 +587,9 @@ local function prompts()
 	ask.set(nil, nil)
 end
 
+local markClock = 0
+local lastAimGap, lastAimHot, lastAimSharp = -1, -1, false
+
 local function frame(dt: number)
 	if not shown then
 		return
@@ -599,12 +602,18 @@ local function frame(dt: number)
 	for _, s in slots do
 		local left, full = State.cooldown(s.name)
 		local k = if left > 0 then 1 - left / math.max(full, 0.1) else 1
-		s.wipe.Offset = V(0, 0.5 - k)
+		local wantY = 0.5 - k
+		if math.abs(s.wipe.Offset.Y - wantY) > 0.002 then
+			s.wipe.Offset = V(0, wantY)
+		end
 		local words = if left > 0.05 then tostring(math.ceil(left)) else ""
 		if s.count.Text ~= words then
 			s.count.Text = words
 		end
-		s.icon.ImageTransparency = if left > 0.05 then 0.72 else 0
+		local wantAlpha = if left > 0.05 then 0.72 else 0
+		if s.icon.ImageTransparency ~= wantAlpha then
+			s.icon.ImageTransparency = wantAlpha
+		end
 		if s.was > 0.05 and left <= 0.05 then
 			Motion.pop(s.root, 1.2)
 			Sfx.play("ready", { vol = 0.5 })
@@ -613,58 +622,81 @@ local function frame(dt: number)
 	end
 	-- aim
 	local film = View.filming() or Cues.film
-	aim.root.Visible = hunter and not film and not View.menu
-	local hot = Input.target ~= nil
-	aim.hot += ((if hot then 1 else 0) - aim.hot) * (1 - math.exp(-dt * 18))
-	aim.gap += ((if Input.firing then 25 else 20) - aim.hot * 7 - aim.gap) * (1 - math.exp(-dt * 16))
-	local c = Brush.Bone:Lerp(if Input.sharp and hot then Brush.Amber else Brush.Blood, aim.hot)
-	for _, f in aim.fangs do
-		f.Position = U(0.5, 0, 0.5, -aim.gap)
-		f.BackgroundColor3 = c
-		f.BackgroundTransparency = 0.55 - aim.hot * 0.5
+	local showAim = hunter and not film and not View.menu
+	if aim.root.Visible ~= showAim then
+		aim.root.Visible = showAim
+	end
+	if showAim then
+		local hot = Input.target ~= nil
+		local wantHot = if hot then 1 else 0
+		local wantGap = (if Input.firing then 25 else 20) - aim.hot * 7
+		aim.hot += (wantHot - aim.hot) * (1 - math.exp(-dt * 18))
+		if math.abs(aim.hot - wantHot) < 0.002 then
+			aim.hot = wantHot
+		end
+		aim.gap += (wantGap - aim.gap) * (1 - math.exp(-dt * 16))
+		if math.abs(aim.gap - wantGap) < 0.02 then
+			aim.gap = wantGap
+		end
+		local sharp = Input.sharp and hot
+		if math.abs(aim.gap - lastAimGap) > 0.02 or math.abs(aim.hot - lastAimHot) > 0.002 or sharp ~= lastAimSharp then
+			lastAimGap, lastAimHot, lastAimSharp = aim.gap, aim.hot, sharp
+			local c = Brush.Bone:Lerp(if sharp then Brush.Amber else Brush.Blood, aim.hot)
+			local pos = U(0.5, 0, 0.5, -aim.gap)
+			local alpha = 0.55 - aim.hot * 0.5
+			for _, f in aim.fangs do
+				f.Position = pos
+				f.BackgroundColor3 = c
+				f.BackgroundTransparency = alpha
+			end
+		end
 	end
 	-- pointers
 	Pointer.from(Cast.feet)
-	local snap = State.snap
-	if snap then
-		local beast: Vector3? = nil
-		if hunter then
-			local m = State.monster()
-			if m and m.hp > 0 then
-				beast = Scene.at(m.intelX or m.x, m.intelZ or m.z, 6 + m.stage * 4)
-				marks.beast.words = if (m.seenAgo or 0) > 5 then "Last seen" else ""
+	markClock += dt
+	if markClock >= 0.1 then
+		markClock = 0
+		local snap = State.snap
+		if snap then
+			local beast: Vector3? = nil
+			if hunter then
+				local m = State.monster()
+				if m and m.hp > 0 then
+					beast = Scene.at(m.intelX or m.x, m.intelZ or m.z, 6 + m.stage * 4)
+					marks.beast.words = if (m.seenAgo or 0) > 5 then "Last seen" else ""
+				end
 			end
-		end
-		marks.beast.at = if film then nil else beast
-		local down: Vector3? = nil
-		for _, h in snap.hunters do
-			if hunter and h.state == "downed" and h.id ~= State.actorId then
-				down = Scene.at(h.x, h.z, 6)
+			marks.beast.at = if film then nil else beast
+			local down: Vector3? = nil
+			for _, h in snap.hunters do
+				if hunter and h.state == "downed" and h.id ~= State.actorId then
+					down = Scene.at(h.x, h.z, 6)
+				end
 			end
-		end
-		marks.down.at = down
-		local food: Vector3? = nil
-		local best = 400
-		if not hunter and not film then
-			local mine = State.mine()
-			if mine and not mine.canEvolve and mine.stage < 3 then
-				for i = 1, #snap.wild, 5 do
-					local at = Scene.at(snap.wild[i + 2], snap.wild[i + 3], 5)
-					local d = (at - Cast.feet).Magnitude - (if snap.wild[i + 4] == 2 then 60 else 0)
-					if d < best then
-						best, food = d, at
+			marks.down.at = down
+			local food: Vector3? = nil
+			local best = 400
+			if not hunter and not film then
+				local mine = State.mine()
+				if mine and not mine.canEvolve and mine.stage < 3 then
+					for i = 1, #snap.wild, 5 do
+						local at = Scene.at(snap.wild[i + 2], snap.wild[i + 3], 5)
+						local d = (at - Cast.feet).Magnitude - (if snap.wild[i + 4] == 2 then 60 else 0)
+						if d < best then
+							best, food = d, at
+						end
 					end
 				end
 			end
+			marks.food.at = food
+			local core: Vector3? = nil
+			if (snap.beaconHp or 0) > 0 and snap.beaconHp < (snap.beaconMax or 0) and snap.hotspotPos then
+				core = Scene.at(snap.hotspotPos.x, snap.hotspotPos.z, 12)
+			end
+			marks.beacon.at = core
 		end
-		marks.food.at = food
-		local core: Vector3? = nil
-		if (snap.beaconHp or 0) > 0 and snap.beaconHp < (snap.beaconMax or 0) and snap.hotspotPos then
-			core = Scene.at(snap.hotspotPos.x, snap.hotspotPos.z, 12)
-		end
-		marks.beacon.at = core
+		prompts()
 	end
-	prompts()
 end
 
 function Hud.start()

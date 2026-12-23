@@ -1,5 +1,6 @@
 --!strict
 -- Over the shoulder, a step behind, always pointed at the trouble. Cinematics borrow it and hand it back.
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -114,13 +115,11 @@ local function crowding(dt: number): number
 	if State.side ~= "monster" and State.place ~= "yard" then
 		local near = 999
 		local size = 1
-		for _, t in Cast.tracks do
-			if t.kind == "monster" then
-				local gap = (t.pos - Cast.feet).Magnitude - 4 * (t.info.stage or 1)
-				if gap < near then
-					near = gap
-					size = t.info.stage or 1
-				end
+		for _, t in Cast.monsters do
+			local gap = (t.pos - Cast.feet).Magnitude - 4 * (t.info.stage or 1)
+			if gap < near then
+				near = gap
+				size = t.info.stage or 1
 			end
 		end
 		crowded = near < (if crowded then 34 else 26)
@@ -134,7 +133,23 @@ local function crowding(dt: number): number
 	return crowd
 end
 
-local bodies: { Instance } = {}
+local filterDirty = true
+local function markFilterDirty()
+	filterDirty = true
+end
+local function watchPlayer(p: Player)
+	p.CharacterAdded:Connect(markFilterDirty)
+	p.CharacterRemoving:Connect(markFilterDirty)
+	if p.Character then
+		filterDirty = true
+	end
+end
+for _, p in Players:GetPlayers() do
+	watchPlayer(p)
+end
+Players.PlayerAdded:Connect(watchPlayer)
+Players.PlayerRemoving:Connect(markFilterDirty)
+
 local climb = 0
 local reach = 12 -- snaps in when something is behind us, eases back out
 function View.goal(): CFrame
@@ -173,34 +188,40 @@ local lastFov = 0
 local shownDist = 12
 function View.step(dt: number)
 	local cam = workspace.CurrentCamera :: Camera
-	cam.CameraType = Enum.CameraType.Scriptable
-	local list: { Instance } = {}
-	for _, p in game:GetService("Players"):GetPlayers() do
-		if p.Character then
-			table.insert(list, p.Character)
+	if cam.CameraType ~= Enum.CameraType.Scriptable then
+		cam.CameraType = Enum.CameraType.Scriptable
+	end
+	if filterDirty or #seeThrough == 0 then
+		local trunks = smoke()
+		if filterDirty or #trunks > 0 then
+			local list: { Instance } = {}
+			for _, p in Players:GetPlayers() do
+				if p.Character then
+					table.insert(list, p.Character)
+				end
+			end
+			table.insert(list, Cast.folder)
+			table.move(trunks, 1, #trunks, #list + 1, list)
+			params.FilterDescendantsInstances = list
+			filterDirty = false
 		end
-	end
-	-- The list of trunks is long, so hand it to the engine only when somebody's body changes.
-	local same = #list == #bodies and #seeThrough > 0
-	for i, body in list do
-		same = same and bodies[i] == body
-	end
-	if not same then
-		bodies = table.clone(list)
-		table.insert(list, Cast.folder)
-		table.move(smoke(), 1, #seeThrough, #list + 1, list)
-		params.FilterDescendantsInstances = list
 	end
 
 	local wantLock = View.locked and not View.menu and shot == nil and UserInputService.MouseEnabled
 	local drag = not wantLock
 		and not View.menu
 		and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-	UserInputService.MouseBehavior = if wantLock
+	local wantBehavior = if wantLock
 		then Enum.MouseBehavior.LockCenter
 		elseif drag then Enum.MouseBehavior.LockCurrentPosition
 		else Enum.MouseBehavior.Default
-	UserInputService.MouseIconEnabled = not wantLock
+	if UserInputService.MouseBehavior ~= wantBehavior then
+		UserInputService.MouseBehavior = wantBehavior
+	end
+	local wantIcon = not wantLock
+	if UserInputService.MouseIconEnabled ~= wantIcon then
+		UserInputService.MouseIconEnabled = wantIcon
+	end
 	if wantLock or drag then
 		local d = UserInputService:GetMouseDelta()
 		View.yaw -= d.X * 0.0042

@@ -473,7 +473,16 @@ function Lodge.place(parts: { [string]: MeshPart }, land: any, parent: Instance)
 	end
 end
 
-function Lodge.step()
+local flameClock = 0
+function Lodge.step(eye: Vector3?, dt: number?)
+	if eye and eye.Z > 180 then
+		return
+	end
+	flameClock += dt or 0.05
+	if flameClock < 1 / 24 then
+		return
+	end
+	flameClock = 0
 	local now = os.clock()
 	for _, f in Lodge.flames do
 		f.light.Brightness = f.base * (0.88 + math.noise(now * 3.1, f.seed) * 0.34)

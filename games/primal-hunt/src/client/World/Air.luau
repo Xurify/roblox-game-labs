@@ -244,30 +244,39 @@ local function pose(
 	table.insert(frames, cf)
 end
 
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
+local lastLeavesEye = Vector3.new(1e9, 1e9, 1e9)
+
 function Air.step(eye: Vector3)
 	local now = os.clock()
-	if leaves then
+	if leaves and (eye - lastLeavesEye).Magnitude > 2 then
+		lastLeavesEye = eye
 		leaves.Position = Vector3.new(eye.X, math.max(eye.Y + 34, 40), eye.Z)
 	end
-	local parts: { BasePart }, frames: { CFrame } = {}, {}
+	table.clear(moveParts)
+	table.clear(moveFrames)
 	-- A loose ring of birds turns round the horns of the gate.
-	for _, b in birds do
-		local a = now * 0.16 * b.k + b.a
-		local r = 46 + math.sin(b.a * 5) * 14
-		local function at(q: number): Vector3
-			return Vector3.new(math.cos(q) * r, 88 + math.sin(q * 2 + b.a) * 9 + b.a * 2, 118 + math.sin(q) * r * 0.7)
+	if eye.Z < 360 then
+		for _, b in birds do
+			local a = now * 0.16 * b.k + b.a
+			local r = 46 + math.sin(b.a * 5) * 14
+			local p =
+				Vector3.new(math.cos(a) * r, 88 + math.sin(a * 2 + b.a) * 9 + b.a * 2, 118 + math.sin(a) * r * 0.7)
+			local a2 = a + 0.05
+			local ahead =
+				Vector3.new(math.cos(a2) * r, 88 + math.sin(a2 * 2 + b.a) * 9 + b.a * 2, 118 + math.sin(a2) * r * 0.7)
+			local glide = math.max(0, math.sin(now * 0.7 + b.a * 3))
+			pose(
+				moveParts,
+				moveFrames,
+				CFrame.lookAt(p, ahead) * CFrame.Angles(0, 0, 0.3),
+				b.l,
+				b.r,
+				b.body,
+				math.sin(now * 8 + b.a) * 0.6 * glide + 0.15
+			)
 		end
-		local p, ahead = at(a), at(a + 0.05)
-		local glide = math.max(0, math.sin(now * 0.7 + b.a * 3))
-		pose(
-			parts,
-			frames,
-			CFrame.lookAt(p, ahead) * CFrame.Angles(0, 0, 0.3),
-			b.l,
-			b.r,
-			b.body,
-			math.sin(now * 8 + b.a) * 0.6 * glide + 0.15
-		)
 	end
 	for i = #bursts, 1, -1 do
 		local f = bursts[i]
@@ -280,16 +289,19 @@ function Air.step(eye: Vector3)
 		else
 			for k = 1, #f.parts / 3 do
 				local a = f.seed + k * 0.7
-				local function at(q: number): Vector3
-					local spread = 4 + q * (9 + k % 4 * 2)
-					return f.at
-						+ Vector3.new(math.cos(a) * spread + q * 6, 8 + q * (15 + k % 3 * 3), math.sin(a) * spread)
-				end
+				local ca, sa = math.cos(a), math.sin(a)
+				local spRate = 9 + k % 4 * 2
+				local upRate = 15 + k % 3 * 3
+				local spread1 = 4 + t * spRate
+				local t2 = t + 0.1
+				local spread2 = 4 + t2 * spRate
+				local p1 = f.at + Vector3.new(ca * spread1 + t * 6, 8 + t * upRate, sa * spread1)
+				local p2 = f.at + Vector3.new(ca * spread2 + t2 * 6, 8 + t2 * upRate, sa * spread2)
 				local n = (k - 1) * 3
 				pose(
-					parts,
-					frames,
-					CFrame.lookAt(at(t), at(t + 0.1)),
+					moveParts,
+					moveFrames,
+					CFrame.lookAt(p1, p2),
 					f.parts[n + 1],
 					f.parts[n + 2],
 					f.parts[n + 3],
@@ -298,8 +310,8 @@ function Air.step(eye: Vector3)
 			end
 		end
 	end
-	if #parts > 0 then
-		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	if #moveParts > 0 then
+		workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

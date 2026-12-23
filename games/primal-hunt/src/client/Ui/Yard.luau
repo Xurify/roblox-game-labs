@@ -160,21 +160,22 @@ function Yard.start()
 		end
 	end)
 
+	local gatePos = Vector3.new(0, Scene.ground(0, 118) + 13, 118)
+	gate.at = gatePos
 	local clock = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		if not shown then
 			return
 		end
 		Pointer.from(Cast.feet)
-		local q = State.profile and State.profile.quarry
-		local out = q and q.open and q.open[#q.open]
-		gate.words = if out then out.Name else "The gate"
-		gate.at = Vector3.new(0, Scene.ground(0, 118) + 13, 118)
 		clock += dt
 		if clock < 0.15 then
 			return
 		end
 		clock = 0
+		local q = State.profile and State.profile.quarry
+		local out = q and q.open and q.open[#q.open]
+		gate.words = if out then out.Name else "The gate"
 		local near: any = nil
 		local best = 11
 		for _, s in STATIONS do
@@ -199,11 +200,17 @@ function Yard.start()
 			for id in p.events or {} do
 				on = (EVENT :: any)[id]
 			end
-			draw.event.Text = if on
+			local txt = if on
 				then on .. " now"
 				elseif p.nextEvent then ((EVENT :: any)[p.nextEvent] or p.nextEvent) .. " in " .. Brush.time(now)
 				else ""
-			draw.event.TextColor3 = if on then Brush.Blood:Lerp(Brush.Bone, 0.25) else Brush.Bone
+			if draw.event.Text ~= txt then
+				draw.event.Text = txt
+			end
+			local col = if on then Brush.Blood:Lerp(Brush.Bone, 0.25) else Brush.Bone
+			if draw.event.TextColor3 ~= col then
+				draw.event.TextColor3 = col
+			end
 		end
 	end)
 	profile()

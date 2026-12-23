@@ -226,6 +226,34 @@ local function cutter(on: ImageLabel): UIGradient
 end
 
 -- A stroke of paint over a stroke of soot. What was just lost stays pale for a moment, then flakes off.
+local activeBars: { [any]: boolean } = {}
+RunService.RenderStepped:Connect(function(dt: number)
+	if next(activeBars) == nil then
+		return
+	end
+	for bar in activeBars do
+		if not bar.root.Parent then
+			activeBars[bar] = nil
+			continue
+		end
+		bar.shown += (bar.value - bar.shown) * (1 - math.exp(-dt * 16))
+		if math.abs(bar.shown - bar.value) < 0.002 then
+			bar.shown = bar.value
+		end
+		bar.wait -= dt
+		if bar.wait < 0 or bar.late < bar.shown then
+			bar.late += (bar.shown - bar.late) * (1 - math.exp(-dt * 7))
+			if math.abs(bar.late - bar.shown) < 0.002 then
+				bar.late = bar.shown
+			end
+		end
+		bar.paint()
+		if bar.shown == bar.value and bar.late == bar.value then
+			activeBars[bar] = nil
+		end
+	end
+end)
+
 function Brush.bar(parent: Instance, at: Spot, color: Color3, art: string?, back: Color3?, backAlpha: number?): Bar
 	local name = art or "stroke"
 	local root = Brush.box(parent, at, "Bar")
@@ -240,6 +268,7 @@ function Brush.bar(parent: Instance, at: Spot, color: Color3, art: string?, back
 		fill.Visible = bar.shown > 0.005
 		ghost.Visible = bar.late > bar.shown + 0.004
 	end
+	bar.paint = paint
 	paint()
 	function bar.set(v: number, now: boolean?)
 		v = math.clamp(v, 0, 1)
@@ -249,34 +278,17 @@ function Brush.bar(parent: Instance, at: Spot, color: Color3, art: string?, back
 		bar.value = v
 		if now then
 			bar.shown, bar.late = v, v
+			activeBars[bar] = nil
 			paint()
+		elseif bar.shown ~= bar.value or bar.late ~= bar.value then
+			activeBars[bar] = true
 		end
 	end
 	function bar.color(c: Color3)
-		fill.ImageColor3 = c
+		if fill.ImageColor3 ~= c then
+			fill.ImageColor3 = c
+		end
 	end
-	local link: RBXScriptConnection
-	link = RunService.RenderStepped:Connect(function(dt: number)
-		if not root.Parent then
-			link:Disconnect()
-			return
-		end
-		if bar.shown == bar.value and bar.late == bar.value then
-			return
-		end
-		bar.shown += (bar.value - bar.shown) * (1 - math.exp(-dt * 16))
-		if math.abs(bar.shown - bar.value) < 0.002 then
-			bar.shown = bar.value
-		end
-		bar.wait -= dt
-		if bar.wait < 0 or bar.late < bar.shown then
-			bar.late += (bar.shown - bar.late) * (1 - math.exp(-dt * 7))
-			if math.abs(bar.late - bar.shown) < 0.002 then
-				bar.late = bar.shown
-			end
-		end
-		paint()
-	end)
 	return bar
 end
 
