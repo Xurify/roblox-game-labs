@@ -5,6 +5,23 @@ abandoned hunters-against-a-monster game and gives it its own names, maps, chara
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/primal-hunt/1-title.jpg" alt=""><br>The forest is awake.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/primal-hunt/2-lodge.jpg" alt=""><br>The lodge porch. Walk under the skull and the hunt starts.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/primal-hunt/3-cage.jpg" alt=""><br>The Snarer's cage closes, and a sky strike marks the ground.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/primal-hunt/4-cocoon.jpg" alt=""><br>It has eaten enough. Break the cocoon before it finishes.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/primal-hunt/5-it-grows.jpg" alt=""><br>Too late. It comes out bigger.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/primal-hunt/6-blood-moon.jpg" alt=""><br>The same forest under a Blood Moon, on the hour.</td>
+</tr>
+</table>
+
 ## Play it
 1. Build (already built at `build/primal-hunt.rbxl`): `bash scripts/check.sh`
 2. Double-click `build/primal-hunt.rbxl` to open it in Roblox Studio, then press **Play (F5)**.

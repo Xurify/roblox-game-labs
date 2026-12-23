@@ -10,6 +10,23 @@ Everything is built from code and engine primitives: no asset IDs, no free model
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/chaos-channel/1-title.jpg" alt=""><br>The studio. Every round is an episode of a 1970s variety show.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/chaos-channel/2-cancelled.jpg" alt=""><br>A knockout, in the show's own words.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/chaos-channel/3-giant-size.jpg" alt=""><br>The Show Director spends Chaos on a disaster, or on you. This time you turn giant.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/chaos-channel/4-meteor.jpg" alt=""><br>Meteor Shower: the target on the floor is where it lands.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/chaos-channel/5-wrap.jpg" alt=""><br>That's a wrap. The top three on the podium.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/chaos-channel/6-next-time.jpg" alt=""><br>Next time on... You pick a trailer, and the next show really runs that way.</td>
+</tr>
+</table>
+
 ## Open and Play
 
 1. Double-click `games/chaos-channel/build/chaos-channel.rbxl` to open in Roblox Studio.

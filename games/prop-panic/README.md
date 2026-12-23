@@ -10,6 +10,23 @@ At the end a photo develops: the Collector's own view at the moment he was neare
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/prop-panic/1-title.jpg" alt=""><br>The doll's house at night.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/prop-panic/2-teapot.jpg" alt=""><br>You are a toy. Copy something in the room, then hold still.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/prop-panic/3-key.jpg" alt=""><br>Winding a brass key brings morning closer, but it takes five seconds.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/prop-panic/4-sniff.jpg" alt=""><br>The Collector leans in and sniffs. Don't sneeze.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/prop-panic/5-candelabra.jpg" alt=""><br>Hiding as a candelabra among candelabras.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/prop-panic/6-collector.jpg" alt=""><br>Your turn as the Collector: bonk anything that breathes.</td>
+</tr>
+</table>
+
 ## Build & Check
 ```bash
 export PATH="$HOME/.rokit/bin:$PATH"

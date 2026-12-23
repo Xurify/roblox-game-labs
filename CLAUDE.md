@@ -3,14 +3,14 @@
 These rules bind every thread titled `[RBX] …`. Your thread prompt names your game. Its folder is `games/<slug>`; paths like `src/shared` and `build/` below are inside it. [README.md](README.md) shows where everything else is.
 
 ## Goal
-Build a playable Roblox prototype that turns a failed Steam game's core loop into an original Roblox game designed for retention. The user tests it by opening `build/<slug>.rbxl` in Roblox Studio and pressing Play. Never open Roblox Studio yourself.
+Build a playable Roblox prototype that turns a failed Steam game's core loop into an original Roblox game designed for retention. The user tests it by opening `build/<slug>.rbxl` in Roblox Studio and pressing Play. Never open Roblox Studio on the user's screen; run it only through the hidden-desktop rig in `lab/`.
 
 ## Mindset
 - Boil the ocean. Engineering difficulty is never a reason to cut or fake a feature. Vehicle physics, localized damage, reaction chemistry, crowd AI and netcode are all fair game. The source game's design, Roblox starter-kit habits and the research docs are hypotheses, not limits.
 - Ambitious but runnable. Make the core loop playable within your first ~15 minutes of work, then iterate. Fix the loop before you build the factory.
 - Zero sunk cost. 2-strike rule: if two fixes for the same problem fail, write the constraints you learned in NOTES.md, delete that approach and rebuild it a different way.
 - Show, don't describe. Back every claim in your report with a check output, a spec or a file path.
-- Work solo: no subagents, no workflows, no parallel agents.
+- Work solo: no subagents, no workflows, no parallel agents, unless your prompt gives you a role from [docs/process](docs/process).
 - Before coding, write a Craft Vocabulary of 8–12 genre terms in NOTES.md and design with them. Examples: hit-stop, telegraph, coyote time, soft lock-on, pity timer, rubber-banding.
 
 ## Sandbox (ready; verify it first)
@@ -38,10 +38,9 @@ Build a playable Roblox prototype that turns a failed Steam game's core loop int
    - One person who presses Play (F5) can play the full core loop.
    - Bots fill empty slots within seconds and act as believable allies and opponents.
    - The game also works in Test > Clients and Servers with 2–4 players.
-3. Mobile-first.
-   - Every action works by touch, with thumb-sized buttons of at least 56 px.
-   - Text is readable on a phone in the Studio Device Emulator.
-   - Keyboard, mouse and gamepad also work.
+3. Desktop first, for 1600x900 and 1920x1080 with mouse and keyboard.
+   - Touch and gamepad controls keep working, with touch buttons of at least 56 px.
+   - Hide touch buttons on desktop. Don't spend time polishing phone layouts.
 4. Build everything from code and the project file, using engine primitives only:
    - parts and unions you build in code;
    - Terrain fill APIs;
@@ -99,6 +98,11 @@ Build a playable Roblox prototype that turns a failed Steam game's core loop int
   - No negative balances and no runaway inflation.
 - **Signature mechanic:** your prompt names it and gives its numeric target.
 - **Place smoke test:** extend `tests/place.spec.luau` so it confirms the built place contains your scripts and remotes.
+
+## Decisions and sources
+- Write down every choice a player would notice: what, why, how strong the reason is, and the link. Your game's choices go in `games/<slug>/docs/decisions.md`; choices for all games go in [docs/DECISIONS.md](docs/DECISIONS.md), which also explains the labels.
+- Do it in the same commit as the change. Dropped ideas count too.
+- Only cite a page you opened yourself. If nothing backs a choice, label it **Guess**. Note what speaks against it.
 
 ## Git
 - All games share this one repo. Work on a branch named `type/<slug>-short-topic`; for parallel work, use one worktree per game.
