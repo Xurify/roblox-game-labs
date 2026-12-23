@@ -81,32 +81,30 @@ function Demo.bus(parent: Instance): Folder
 		l.Shadows = i % 2 == 0
 		l.Parent = lamp
 	end
-	part(f, v3(400, 0.4, 600), cf(0, -1.7, 60), "33407A")
-	-- a painted night: deep blue, a row of round hills, the moon
-	for i = 0, 11 do
-		local a = i / 12 * math.pi * 2
-		part(f, v3(130, 160, 1), CFrame.Angles(0, a, 0) * cf(0, 40, -220), "0E1B55", Enum.Material.Neon)
-	end
+	part(f, v3(90, 0.4, 150), cf(0, -1.7, 40), "33407A")
+	-- a painted night close by: deep blue card, round hills, a moon
 	local rng = Random.new(4)
-	for i = 1, 26 do
-		local a = i / 26 * math.pi * 2
-		local r = rng:NextNumber(50, 90)
-		local hill =
-			part(f, Vector3.one * r, cf(math.sin(a) * 170, rng:NextNumber(-38, -22), math.cos(a) * 170), "101C52")
-		hill.Shape = Enum.PartType.Ball
+	for x = -1, 1, 2 do
+		part(f, v3(0.5, 60, 150), cf(x * 44, 26, 40), "16247A").Material = Enum.Material.Neon
+		for i = 0, 6 do
+			local r = rng:NextNumber(18, 34)
+			local hill = part(f, Vector3.one * r, cf(x * 42, rng:NextNumber(-8, -2), -24 + i * 20), "0D1748")
+			hill.Shape = Enum.PartType.Ball
+			hill.Material = Enum.Material.Neon
+		end
+		for _ = 1, 34 do
+			part(
+				f,
+				Vector3.one * rng:NextNumber(0.15, 0.4),
+				cf(x * 43, rng:NextNumber(8, 46), rng:NextNumber(-25, 105)),
+				"FFF3CF",
+				Enum.Material.Neon
+			)
+		end
 	end
-	local moon = part(f, Vector3.one * 16, cf(-120, 46, 40), "E9E2C0", Enum.Material.Neon)
+	part(f, v3(90, 60, 0.5), cf(0, 26, 114), "16247A", Enum.Material.Neon)
+	local moon = part(f, Vector3.one * 7, cf(40, 24, 22), "D8CFA4", Enum.Material.Neon)
 	moon.Shape = Enum.PartType.Ball
-	for _ = 1, 90 do
-		local a, h = rng:NextNumber(0, math.pi * 2), rng:NextNumber(12, 90)
-		part(
-			f,
-			Vector3.one * rng:NextNumber(0.4, 1),
-			cf(math.sin(a) * 200, h, math.cos(a) * 200),
-			"FFF3CF",
-			Enum.Material.Neon
-		)
-	end
 	for _, p in f:GetChildren() do
 		local far = (p :: Part).Position
 		if math.abs(far.X) > 20 or math.abs(far.Z) > 40 then

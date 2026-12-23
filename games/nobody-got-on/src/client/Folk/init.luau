@@ -109,6 +109,7 @@ function Folk.load(list: { { any } }?)
 		end)
 	end
 	also(Things.load)
+	task.spawn(Sounds.preload, nil)
 	for _, w in want do
 		also(function()
 			carve(w[1], w[2])
@@ -685,7 +686,11 @@ function Folk.act(self: any, dt: number)
 			local move = min(left, speed * dt)
 			local y = here.Y + (to.Y - here.Y) * move / left
 			self.root = cf(here.X + dir.X * move, y, here.Z + dir.Z * move) * ang(0, now, 0)
+			local before = self.phase // pi
 			self.phase += move / rig.stride * pi
+			if self.phase // pi ~= before and not self.true_ then
+				sound(self, "step")
+			end
 			self.pace += (1 - self.pace) * min(1, dt * 14)
 		end
 	elseif kind == "sit" then
