@@ -1,0 +1,36 @@
+{
+	"name": "kitdemo",
+	"tree": {
+		"$className": "DataModel",
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Kit": {
+					"$path": "../client/Kit"
+				}
+			}
+		},
+		"Workspace": {
+			"SpawnLocation": {
+				"$className": "SpawnLocation",
+				"$properties": {
+					"Anchored": true,
+					"Size": [
+						40,
+						1,
+						40
+					],
+					"Position": [
+						0,
+						0,
+						0
+					]
+				}
+			}
+		},
+		"TextChatService": {
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			}
+		}
+	}
+}
