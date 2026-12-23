@@ -1,12 +1,10 @@
 --!strict
 --!optimize 2
 --!native
--- Walking through a house without the engine: routes, timed walks, and how much time is left before you
--- would meet the one behind you. The generator uses it to refuse houses that cannot be finished.
+-- Walking through a house without the engine: the shortest way from room to room, round what stands there.
 export type Pt = { x: number, z: number }
 export type Box = { x0: number, z0: number, x1: number, z1: number }
 export type Way = { x: number, z: number, wait: number? }
-export type Step = { x: number, z: number, t: number }
 
 local Walk = {}
 
@@ -190,125 +188,6 @@ function Walk.route(house: any, fromRoom: number, from: Pt, toRoom: number, to: 
 		go(p)
 	end
 	return { ways = ways, doors = list, length = length }
-end
-
--- Turns a route into positions every `dt` seconds.
-function Walk.timed(from: Pt, ways: { Way }, speed: number, dt: number, t0: number?): { Step }
-	local t = t0 or 0
-	local out: { Step } = { { x = from.x, z = from.z, t = t } }
-	local at, carry = from, 0
-	local function stay(s: number)
-		local n = s + carry
-		while n >= dt do
-			n -= dt
-			t += dt
-			table.insert(out, { x = at.x, z = at.z, t = t })
-		end
-		carry = n
-	end
-	for _, w in ways do
-		local d = dist(at, w)
-		local need = d / speed
-		local used = dt - carry
-		while used <= need do
-			local k = used / need
-			t += dt
-			table.insert(out, { x = at.x + (w.x - at.x) * k, z = at.z + (w.z - at.z) * k, t = t })
-			used += dt
-		end
-		carry = need - (used - dt)
-		at = w
-		if w.wait then
-			stay(w.wait)
-		end
-	end
-	return out
-end
-
--- Seconds to spare. For every place you pass twice, `delay` minus the time between the two visits: how much
--- longer you could have taken (or how much earlier you could have come) before touching it. Capped at `cap`.
--- Stops early once it is below `least`.
-function Walk.slack(steps: { Step }, delay: number, touch: number, cap: number, least: number?): number
-	local best = cap
-	local size = touch
-	local grid: { [number]: { number } } = {}
-	for j, s in steps do
-		local gx, gz = s.x // size, s.z // size
-		for ix = gx - 1, gx + 1 do
-			for iz = gz - 1, gz + 1 do
-				local cell = grid[ix * 4096 + iz]
-				if cell then
-					for k = #cell, 1, -1 do
-						local i = cell[k]
-						local o = steps[i]
-						local gap = math.abs(delay - (s.t - o.t))
-						if gap < best and (s.x - o.x) ^ 2 + (s.z - o.z) ^ 2 < touch * touch then
-							best = gap
-							if least and gap < least then
-								return gap
-							end
-						end
-					end
-				end
-			end
-		end
-		local key = gx * 4096 + gz
-		local cell = grid[key]
-		if not cell then
-			cell = {}
-			grid[key] = cell
-		end
-		table.insert(cell, j)
-	end
-	return best
-end
-
-export type Run = { steps: { Step }, slack: number, time: number, keyAt: number }
-
--- A calm player who knows the way: start, key, stairs, at walking speed. Tries a few ways round and keeps
--- the one with the most time to spare. nil when the house has no way at all.
-function Walk.solve(house: any, speed: number, delay: number, touch: number, least: number?): Run?
-	local from = house.start
-	local key, exit = house.key, house.exit
-	local out = Walk.route(house, from.room, from, key.room, key)
-	if not out then
-		return nil
-	end
-	local best: Run? = nil
-	local bans: { { [number]: number } } = { {} }
-	-- second try: stay off the doors used on the way in
-	local avoid: { [number]: number } = {}
-	for _, id in out.doors do
-		if not house.doors[id].wing then
-			avoid[id] = 160
-		end
-	end
-	table.insert(bans, avoid)
-	local outs = { out }
-	local other = Walk.route(house, from.room, from, key.room, key, avoid)
-	if other then
-		table.insert(outs, other)
-	end
-	for i, o in outs do
-		for b, ban in bans do
-			if i == 2 and b == 2 then
-				continue -- both detours at once is the first pair walked backwards
-			end
-			local back = Walk.route(house, key.room, key, exit.room, exit, ban)
-			if back then
-				local ways = table.clone(o.ways)
-				ways[#ways] = { x = key.x, z = key.z, wait = 1.5 }
-				local there = o.length / speed
-				table.move(back.ways, 1, #back.ways, #ways + 1, ways)
-				local steps = Walk.timed(from, ways, speed, 0.25)
-				local slack = Walk.slack(steps, delay, touch, 40, least)
-				if best == nil or slack > (best :: Run).slack then
-					best = { steps = steps, slack = slack, time = steps[#steps].t, keyAt = there }
-				end
-			end
-		end
-	end
-	return best
 end
 
 return Walk

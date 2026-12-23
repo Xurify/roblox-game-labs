@@ -1,0 +1,20 @@
+#!/bin/bash
+# run.sh [seconds]: two players in one house, hidden. Prints what both clients saw.
+export PATH="$HOME/.rokit/bin:$PATH"
+cd "$(dirname "$0")/../../.."
+OUT=lab/out/friends
+mkdir -p $OUT
+python - <<'PY'
+import json
+p = json.load(open("games/the-way-you-came/default.project.json"))
+def fix(n):
+    for k, v in n.items():
+        if k == "$path": n[k] = "../../../games/the-way-you-came/" + v
+        elif isinstance(v, dict): fix(v)
+fix(p["tree"])
+p["tree"]["StarterPlayer"]["StarterPlayerScripts"]["Friends"] = {"$path": "../../routes/friends/friends.client.luau"}
+json.dump(p, open("lab/out/friends/friends.project.json", "w"))
+PY
+rojo build $OUT/friends.project.json -o $OUT/friends.rbxl
+timeout $(( ${1:-120} + 120 )) python lab/mp.py $OUT/friends.rbxl $OUT/run --players 2 --seconds "${1:-120}" > $OUT/mp.txt 2>&1
+grep -ah "MP Player\|LAB_ERR\|rror" $OUT/run/*.log | cut -c1-200 | head -${2:-80}

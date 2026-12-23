@@ -1157,10 +1157,4 @@ function Title.pack()
 	end
 end
 
--- For the ending: where things are on this set.
-function Title.stage(): { at: CFrame, door: CFrame, fire: CFrame, hinge: Model?, hingeAt: CFrame, world: Folder? }
-	build()
-	return { at = AT, door = AT * cf(0, 1.8, DOOR), fire = fireAt, hinge = hinge, hingeAt = hingeAt, world = world }
-end
-
 return Title

@@ -213,23 +213,6 @@ function Furniture.frame(at: CFrame, size: number, m: Moods.Mood): BasePart
 	return part(model, v3(w, h, 0.1), at * cf(0, 0, 0.06), m.dark, Mat.SmoothPlastic)
 end
 
--- The table on the landing.
-function Furniture.stand(m: Moods.Mood, at: CFrame, into: Instance)
-	local solid = part(into, v3(12, 3, 12), at * cf(0, 1.5, 0), m.floor, Mat.Wood, true)
-	solid.Transparency = 1
-	solid.CastShadow = false
-	put("stand", at, into, paints(m, "stand"))
-end
-
-function Furniture.hanging(glow: BasePart, m: Moods.Mood)
-	local into = glow.Parent :: Instance
-	put("hanging", glow.CFrame, into, { cloth = m.shade }, function(p)
-		p.CastShadow = false
-		p.Material = Mat.Neon
-		p.Color = m.shade
-	end)
-end
-
 -- Carves everything while the title is open. What floor 1 needs comes first.
 function Furniture.load()
 	Mesh.pace = pace
@@ -238,10 +221,6 @@ function Furniture.load()
 		"wall_shade",
 		"drape_l",
 		"drape_r",
-		"shaft",
-		"car",
-		"wheel",
-		"key",
 		"console",
 		"chair",
 		"clock",
@@ -253,10 +232,7 @@ function Furniture.load()
 		"table_shade",
 		"statue",
 		"tree",
-		"stand",
-		"hanging",
 		"stool",
-		"keystand",
 	}
 	local names = {}
 	for name in Carve.recipes do

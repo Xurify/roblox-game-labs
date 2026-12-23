@@ -91,12 +91,6 @@ function Night.title()
 	blur.Enabled = false
 end
 
--- Looking at the model on the landing: everything but the table goes soft.
-function Night.table(on: boolean, distance: number?)
-	blur.Enabled = on
-	blur.FocusDistance = distance or 9
-end
-
 -- near: studs to the one behind you. Colours thin out when it is in the room with you.
 function Night.step(dt: number, near: number)
 	local want = math.clamp((26 - near) / 20, 0, 1)

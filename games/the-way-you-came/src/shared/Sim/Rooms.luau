@@ -8,7 +8,6 @@ export type Kind = {
 	wall: { string }, -- in order of importance
 	floor: string,
 	windows: number, -- chance per outside wall cell
-	say: string, -- name used in lines about you
 }
 
 local Rooms = {}
@@ -67,7 +66,6 @@ Rooms.kinds = {
 		wall = { "fireplace", "sofa", "clock", "sideboard", "armchair", "bookcase" },
 		floor = "boards",
 		windows = 0.6,
-		say = "the parlour",
 	},
 	dining = {
 		min = { 3, 3 },
@@ -75,7 +73,6 @@ Rooms.kinds = {
 		wall = { "dresser", "sideboard", "clock", "chair", "chair" },
 		floor = "boards",
 		windows = 0.6,
-		say = "the dining room",
 	},
 	kitchen = {
 		min = { 2, 3 },
@@ -83,21 +80,18 @@ Rooms.kinds = {
 		wall = { "stove", "sink", "dresser", "barrel" },
 		floor = "tiles",
 		windows = 0.7,
-		say = "the kitchen",
 	},
 	bedroom = {
 		min = { 2, 3 },
 		wall = { "bed", "nightstand", "wardrobe", "chair", "trunk" },
 		floor = "boards",
 		windows = 0.6,
-		say = "the bedroom",
 	},
 	nursery = {
 		min = { 2, 3 },
 		wall = { "crib", "toyhouse", "horse", "nightstand", "wardrobe", "chair" },
 		floor = "boards",
 		windows = 0.6,
-		say = "the nursery",
 	},
 	library = {
 		min = { 3, 3 },
@@ -105,14 +99,12 @@ Rooms.kinds = {
 		wall = { "bookcase", "bookcase", "desk", "bookcase", "armchair", "bookcase" },
 		floor = "boards",
 		windows = 0.3,
-		say = "the library",
 	},
 	study = {
 		min = { 2, 2 },
 		wall = { "desk", "bookcase", "armchair", "clock" },
 		floor = "boards",
 		windows = 0.6,
-		say = "the study",
 	},
 	bathroom = {
 		min = { 2, 2 },
@@ -120,7 +112,6 @@ Rooms.kinds = {
 		wall = { "bathtub", "basin", "chair", "nightstand" },
 		floor = "tiles",
 		windows = 0.5,
-		say = "the bathroom",
 	},
 	music = {
 		min = { 3, 3 },
@@ -128,7 +119,6 @@ Rooms.kinds = {
 		wall = { "piano", "harp", "chair", "chair", "chair", "sideboard" },
 		floor = "boards",
 		windows = 0.6,
-		say = "the music room",
 	},
 	garden = {
 		min = { 2, 3 },
@@ -136,14 +126,12 @@ Rooms.kinds = {
 		wall = { "palm", "fern", "bench", "palm", "fern" },
 		floor = "tiles",
 		windows = 1,
-		say = "the winter garden",
 	},
 	sewing = {
 		min = { 2, 2 },
 		wall = { "sewing", "dressform", "dressform", "trunk", "dressform" },
 		floor = "boards",
 		windows = 0.5,
-		say = "the sewing room",
 	},
 	cloakroom = {
 		min = { 2, 2 },
@@ -151,7 +139,6 @@ Rooms.kinds = {
 		wall = { "coats", "coats", "bench", "coats", "trunk" },
 		floor = "tiles",
 		windows = 0.2,
-		say = "the cloakroom",
 	},
 	laundry = {
 		min = { 3, 3 },
@@ -159,7 +146,6 @@ Rooms.kinds = {
 		wall = { "washtub", "sink", "shelves", "washtub" },
 		floor = "tiles",
 		windows = 0.5,
-		say = "the laundry",
 	},
 	gallery = {
 		min = { 2, 3 },
@@ -167,14 +153,12 @@ Rooms.kinds = {
 		wall = { "bench", "statue", "statue" },
 		floor = "boards",
 		windows = 0.15,
-		say = "the picture room",
 	},
 	storeroom = {
 		min = { 2, 2 },
 		wall = { "covered", "coveredtall", "covered", "coveredtall", "coveredtall", "trunk" },
 		floor = "boards",
 		windows = 0.4,
-		say = "the storeroom",
 	},
 	larder = {
 		min = { 2, 2 },
@@ -182,7 +166,6 @@ Rooms.kinds = {
 		wall = { "shelves", "barrel", "shelves", "barrel" },
 		floor = "tiles",
 		windows = 0.2,
-		say = "the larder",
 	},
 	-- given by the plan, never drawn at random
 	hall = {
@@ -190,18 +173,15 @@ Rooms.kinds = {
 		wall = { "console", "chair", "clock", "statue" },
 		floor = "runner",
 		windows = 0.4,
-		say = "the hall",
 	},
 	entry = {
 		min = { 1, 1 },
 		wall = { "console", "clock", "chair" },
 		floor = "boards",
 		windows = 0.8,
-		say = "the entrance",
 	},
-	bay = { min = { 1, 1 }, wall = {}, floor = "tiles", windows = 1, say = "the glass room" },
-	stairwell = { min = { 1, 1 }, wall = {}, floor = "boards", windows = 0, say = "the stairs" },
-	court = { min = { 1, 1 }, wall = {}, floor = "none", windows = 0, say = "the courtyard" },
+	bay = { min = { 1, 1 }, wall = {}, floor = "tiles", windows = 1 },
+	court = { min = { 1, 1 }, wall = {}, floor = "none", windows = 0 },
 } :: { [string]: Kind }
 
 Rooms.drawn = {

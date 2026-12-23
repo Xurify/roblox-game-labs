@@ -1224,64 +1224,6 @@ end
 R.floor_shade = function(k: Set)
 	shadeOf(k.cloth, 1.15, 0.6, 1.3, cf(0, 5.1, 0))
 end
-R.hanging = function(k: Set)
-	shadeOf(k.cloth, 1.9, 0.5, 1.2, cf(0, -0.6, 0))
-end
-R.stand = function(k: Set)
-	box(k.wood, 12.4, 0.34, 12.4, 0, 2.92, 0, 0.1)
-	box(k.wood, 11, 0.8, 11, 0, 2.4, 0, 0.06, grey(0.82))
-	legs(k.wood, 11.4, 11.4, 2.7, 0.42)
-end
-R.key = function(k: Set)
-	local ring = {}
-	for i = 0, 14 do
-		local a = i / 14 * 2 * pi
-		table.insert(ring, v3(math.cos(a) * 0.3, 1 + math.sin(a) * 0.3, 0))
-	end
-	k.plain:tube(ring, 0.07, 7, BRASS)
-	k.plain:tube({ v3(0, 0.72, 0), v3(0, -0.55, 0) }, 0.07, 7, BRASS)
-	k.plain:blob(v3(0.24, 0.16, 0.24), 1, cf(0, 0.66, 0), BRASS)
-	box(k.plain, 0.3, 0.12, 0.09, 0.17, -0.48, 0, 0.02, BRASS)
-	box(k.plain, 0.22, 0.1, 0.09, 0.13, -0.26, 0, 0.02, BRASS)
-end
--- where the key waits: a small round table, a clock that ticks and a candle
-R.keystand = function(k: Set)
-	k.wood:lathe({
-		v2(0.001, 0),
-		v2(0.95, 0),
-		v2(0.9, 0.18),
-		v2(0.3, 0.4),
-		v2(0.2, 1),
-		v2(0.34, 1.5),
-		v2(0.2, 2.2),
-		v2(0.4, 2.7),
-		v2(1.4, 2.82),
-		v2(1.46, 3),
-		v2(0.001, 3.02),
-	}, 18)
-	-- hook for the key
-	k.plain:tube(Mesh.curve({ v3(0, 3, 0.35), v3(0, 4.5, 0.35), v3(0, 4.8, 0.1), v3(0, 4.6, -0.1) }, 5), 0.06, 6, BRASS)
-	-- mantel clock
-	box(k.wood, 0.95, 0.14, 0.6, -0.78, 3.08, 0.2, 0.03, nil, ang(0, 0.5, 0))
-	k.wood:lathe(
-		{ v2(0.001, 0), v2(0.44, 0), v2(0.44, 0.4), v2(0.001, 0.4) },
-		16,
-		cf(-0.78, 3.55, 0.2) * ang(0, 0.5, 0) * cf(0, 0, 0.2) * ang(-pi / 2, 0, 0)
-	)
-	k.plain:lathe(
-		{ v2(0.001, 0), v2(0.37, 0), v2(0.001, 0.03) },
-		16,
-		cf(-0.78, 3.55, 0.2) * ang(0, 0.5, 0) * cf(0, 0, -0.2) * ang(-pi / 2, 0, 0),
-		BONE
-	)
-	-- candle
-	k.plain:lathe(
-		{ v2(0.001, 0), v2(0.34, 0), v2(0.36, 0.08), v2(0.14, 0.1), v2(0.13, 0.75), v2(0.02, 0.8) },
-		10,
-		cf(0.82, 3.02, 0.1),
-		{ BRASS, BRASS, BRASS, BONE, BONE, BONE }
-	)
-end
 R.stool = function(k: Set)
 	k.wood:lathe({ v2(0.001, 1.5), v2(0.85, 1.5), v2(0.92, 1.6), v2(0.88, 1.75), v2(0.001, 1.78) }, 14)
 	for i = 0, 2 do
@@ -1330,39 +1272,6 @@ R.drape_l = function(k: Set)
 end
 R.drape_r = function(k: Set)
 	drape(k, 1)
-end
--- the little lift on floor 1: a housing, four posts, a wheel at the top
-R.shaft = function(k: Set)
-	box(k.wood, 2.8, 0.3, 2.8, 0, 0.15, 0, 0.06)
-	for s = -1, 1, 2 do
-		box(k.wood, 2.6, 1.7, 0.2, 0, 1.1, s * 1.2, 0.05)
-		box(k.wood, 0.2, 1.7, 2.6, s * 1.2, 1.1, 0, 0.05)
-		for z = -1, 1, 2 do
-			box(k.wood, 0.17, 7.6, 0.17, s * 1.24, 4, z * 1.24, 0.04)
-		end
-		box(k.wood, 0.24, 0.24, 2.6, s * 1.2, 7.7, 0, 0.05)
-		panel(k.wood, 1.8, 1.1, 0, 1.1, -1.34, grey(0.9))
-	end
-	box(k.wood, 2.9, 0.3, 2.9, 0, 7.95, 0, 0.08)
-	box(k.wood, 2.7, 0.16, 2.7, 0, 1.98, 0, 0.04)
-end
-R.wheel = function(k: Set)
-	k.plain:lathe(
-		{ v2(0.12, -0.1), v2(0.5, -0.1), v2(0.62, -0.14), v2(0.56, 0), v2(0.62, 0.14), v2(0.5, 0.1), v2(0.12, 0.1) },
-		18,
-		ang(0, 0, pi / 2),
-		BRASS
-	)
-	for i = 0, 2 do
-		cube(k.plain, 0.24, 1, 0.1, 0, 0, 0, rgb(150, 104, 50), ang(i / 3 * pi, 0, 0))
-	end
-end
-R.car = function(k: Set)
-	box(k.wood, 1.9, 0.14, 1.9, 0, 0, 0, 0.04)
-	k.cloth:blob(v3(1.1, 0.34, 1.1), 2, cf(0, 0.2, 0))
-	for s = -1, 1, 2 do
-		k.plain:tube(Mesh.curve({ v3(s * 0.85, 0, 0), v3(s * 0.85, 1.9, 0), v3(0, 2.4, 0) }, 4), 0.05, 6, BRASS)
-	end
 end
 
 -- ---------------------------------------------------------------- small things, about a stud across

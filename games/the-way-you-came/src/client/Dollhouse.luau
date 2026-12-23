@@ -1,5 +1,5 @@
 --!strict
--- A small open model of the floor you just left. Two pegs walk through it: you, and the one behind you.
+-- A small open model of a house, for the view from above (Above.luau).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
@@ -13,49 +13,20 @@ Dollhouse.__index = Dollhouse
 
 local part, pace = Make.part, Make.pace
 local v3, cf = Vector3.new, CFrame.new
-local OUT = { [0] = v3(0, 0, 1), [1] = v3(1, 0, 0), [2] = v3(0, 0, -1), [3] = v3(-1, 0, 0) }
 local Mat = Enum.Material
 local OFF = Color3.fromRGB(150, 118, 84)
 
-export type Peg = { model: Model, tall: number }
 export type Dollhouse = typeof(setmetatable(
 	{} :: {
 		model: Model,
 		place: (number, number) -> Vector3, -- house studs to a spot in the model
 		scale: number,
-		pegs: { [string]: Peg },
 		lights: { [number]: BasePart },
 		mood: Moods.Mood,
 		tall: number,
 	},
 	Dollhouse
 ))
-
-local function peg(parent: Instance, tall: number, body: Color3, head: Color3, scarf: Color3): Peg
-	local m = Instance.new("Model")
-	local b = part(
-		m,
-		v3(tall * 0.62, tall * 0.36, tall * 0.36),
-		cf(0, tall * 0.33, 0) * CFrame.Angles(0, 0, math.pi / 2),
-		body,
-		Mat.SmoothPlastic
-	)
-	b.Shape = Enum.PartType.Cylinder
-	local n = part(
-		m,
-		v3(tall * 0.09, tall * 0.42, tall * 0.42),
-		cf(0, tall * 0.6, 0) * CFrame.Angles(0, 0, math.pi / 2),
-		scarf,
-		Mat.Fabric
-	)
-	n.Shape = Enum.PartType.Cylinder
-	local h = part(m, Vector3.one * tall * 0.4, cf(0, tall * 0.8, 0), head, Mat.SmoothPlastic)
-	h.Shape = Enum.PartType.Ball
-	b.PivotOffset = b.CFrame:Inverse()
-	m.PrimaryPart = b
-	m.Parent = parent
-	return { model = m, tall = tall }
-end
 
 function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): Dollhouse
 	local mood = Moods[house.mood] or Moods.moss
@@ -100,8 +71,6 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 			c = mood.rugA:Lerp(mood.floor, 0.35)
 		elseif r.kind == "court" then
 			c = Color3.fromRGB(96, 116, 150)
-		elseif r.kind == "stairwell" then
-			c = mood.trim
 		else
 			local f = RoomsSim.kinds[r.kind].floor
 			c = if f == "tiles"
@@ -119,29 +88,6 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 		if r.kind == "court" and r.w * r.d >= 9 then
 			local tree = place((r.x + r.w * 0.66) * 10, (r.z + r.d * 0.62) * 10)
 			Furniture.mini("tree", mood, at.Rotation + tree + v3(0, top + 0.03, 0), model, s)
-		end
-		if r.kind == "stairwell" then
-			for k = 0, 5 do
-				local q = place((r.x + 0.5 + k * 0.42) * 10, (r.z + 3.5) * 10)
-				part(
-					model,
-					v3(4 * s, (k + 1) * 2 * s, 8 * s),
-					at.Rotation + q + v3(0, top + (k + 1) * s, 0),
-					mood.trim,
-					Mat.Wood
-				)
-			end
-		else
-			for _, it in r.items do
-				local d = RoomsSim.items[it.what]
-				local q = place(it.x, it.z)
-				if d then
-					local spot = at.Rotation * CFrame.lookAt(Vector3.zero, OUT[it.face]).Rotation
-						+ q
-						+ v3(0, top + 0.03, 0)
-					Furniture.mini(it.what, mood, spot, model, s)
-				end
-			end
 		end
 		pace()
 	end
@@ -268,24 +214,16 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 			n.Shape = Enum.PartType.Ball
 		end
 	end
-	local h = math.clamp(9 * s, 0.5, 0.9)
 	local self: Dollhouse = setmetatable({
 		model = model,
 		place = function(x: number, z: number): Vector3
 			return place(x, z) + v3(0, top + 0.04, 0)
 		end,
 		scale = s,
-		pegs = {
-			you = peg(model, h, Color3.fromRGB(238, 226, 202), Color3.fromRGB(240, 206, 168), mood.rugA),
-			it = peg(model, h, Color3.fromRGB(66, 52, 56), Color3.fromRGB(206, 164, 116), mood.rugA),
-		},
 		lights = lights,
 		mood = mood,
 		tall = tall,
 	}, Dollhouse) :: any
-	for _, p in self.pegs do
-		p.model:PivotTo(cf(0, -500, 0))
-	end
 	model.Parent = parent
 	return self
 end

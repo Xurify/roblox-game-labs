@@ -20,7 +20,7 @@ export type Room = {
 	w: number,
 	d: number,
 	doors: { number },
-	closed: boolean?, -- you cannot walk through it (courtyard, stairs)
+	closed: boolean?, -- you cannot walk through it (courtyard)
 	narrow: boolean?, -- a hall squeezed by tall furniture: one body wide
 	island: Walk.Box?,
 	islandWhat: string?,
@@ -53,7 +53,6 @@ export type House = {
 	windows: { Window },
 	pictures: { Picture },
 	start: { room: number, x: number, z: number },
-	solved: Walk.Run,
 	tries: number,
 }
 
