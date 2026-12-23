@@ -251,8 +251,9 @@ function Behind.copy(owner: number, wooden: boolean): Model?
 				ball.CanTouch = false
 				ball.Massless = true
 				ball.Name = "Peg"
-				ball.CFrame = p0.CFrame * j.C0
-				local weld = Instance.new("WeldConstraint")
+				-- a WeldConstraint would keep the gap of the step your body was in the middle of when it was copied
+				local weld = Instance.new("Weld")
+				weld.C0 = CFrame.new(j.C0.Position)
 				weld.Part0 = p0
 				weld.Part1 = ball
 				weld.Parent = ball

@@ -44,6 +44,7 @@ function Tester.open(send: (string, any?) -> ())
 	list.Padding = UDim.new(0, 4)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.Parent = panel
+	local buttons: { TextButton } = {}
 	local function button(text: string, act: () -> ())
 		local b = Instance.new("TextButton")
 		b.Name = text
@@ -53,8 +54,8 @@ function Tester.open(send: (string, any?) -> ())
 		b.FontFace = Hud.serif
 		b.TextSize = 15
 		b.Text = text
-		b.Modal = true -- frees the mouse while the list is open
 		b.Parent = panel
+		table.insert(buttons, b)
 		b.Activated:Connect(function()
 			act()
 		end)
@@ -103,6 +104,10 @@ function Tester.open(send: (string, any?) -> ())
 	end)
 	local function toggle()
 		panel.Visible = not panel.Visible
+		-- frees the mouse; Roblox also counts Modal buttons inside a hidden list, so it has to be taken back
+		for _, b in buttons do
+			b.Modal = panel.Visible
+		end
 	end
 	tab.Activated:Connect(toggle)
 	UserInputService.InputBegan:Connect(function(i)
