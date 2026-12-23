@@ -75,6 +75,8 @@ Played in Studio by a scripted driver using real key and mouse input. These numb
 
 ## 5. Self-score
 
+Independent tester, 2026-12-23: **8.8 / 10**, given before the last round of fixes. The table below is the builder's own view.
+
 | Area | Score | Evidence |
 | --- | --- | --- |
 | First-minute clarity | 8 | One button on the title; the driver landed a hit 1.8 s into the match |
