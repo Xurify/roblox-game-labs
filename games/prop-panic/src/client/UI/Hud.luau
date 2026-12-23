@@ -79,10 +79,10 @@ local function touch(): boolean
 		return false
 	end
 	local last = UserInputService:GetLastInputType()
-	-- a phone-sized screen starts with thumb buttons, before anybody has touched it
+	-- a phone-sized screen always gets thumb buttons, even with a keyboard on the side: the desk row does not fit it
 	return not UserInputService.KeyboardEnabled
 		or last == Enum.UserInputType.Touch
-		or (last ~= Enum.UserInputType.Keyboard and Screen.viewport().Y < 520)
+		or (last ~= Enum.UserInputType.Gamepad1 and Screen.compact())
 end
 Hud.touch = touch
 local function pad(): boolean
@@ -437,7 +437,7 @@ local function buildPurse(actions: Actions)
 		key = "B",
 		padKey = "+",
 	}
-	slips = Felt.box(root, "Slips", off(330, 260), UDim2.new(1, -20, 0, 96), V2(1, 0))
+	slips = Felt.box(root, "Slips", off(400, 300), UDim2.new(1, -20, 0, 96), V2(1, 0))
 	local l = Instance.new("UIListLayout")
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	l.Padding = UDim.new(0, 8)
@@ -509,20 +509,19 @@ local function buildShelf(actions: Actions)
 	end
 end
 
+-- on a phone it stands clear of the big thumb button and its name
+local function shelfSpot(y: number): UDim2
+	return UDim2.new(0.5, if Screen.compact() then -74 else 0, 1, y)
+end
+
 local function setShelf(list: { Shelf }, aimed: number)
 	local on = #list > 0
 	if on ~= shelfOn then
 		shelfOn = on
 		if on then
-			Motion.spring(shelf, { Position = UDim2.new(0.5, 0, 1, -6) }, 3.4, 0.7)
+			Motion.spring(shelf, { Position = shelfSpot(-6) }, 3.4, 0.7)
 		else
-			Motion.tween(
-				shelf,
-				0.18,
-				{ Position = UDim2.new(0.5, 0, 1, 170) },
-				Enum.EasingStyle.Quad,
-				Enum.EasingDirection.In
-			)
+			Motion.tween(shelf, 0.18, { Position = shelfSpot(170) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end
 	end
 	for i, slot in shelfSlots do
@@ -699,12 +698,12 @@ function Hud.slip(text: string, icon: string?, color: Color3?)
 	if #kids >= 3 then
 		kids[1]:Destroy()
 	end
-	local w = 292
-	local wide = #text > (if icon then 24 else 28)
-	local h = if wide then 64 else 46
+	local w = 380
+	local wide = #text > (if icon then 25 else 29)
+	local h = if wide then 86 else 54
 	local hold = Felt.box(slips, "Slip", off(w, h))
 	hold.LayoutOrder = slipCount
-	local f = Felt.box(hold, "Paper", scl(1, 1), off(340, 0))
+	local f = Felt.box(hold, "Paper", scl(1, 1), off(430, 0))
 	Felt.cloth(f, w, h, Felt.Paper, { look = "paper", stitch = false, shape = "torn", wear = 0.35, shadow = 6 })
 	local x = 14
 	if icon then
@@ -714,7 +713,7 @@ function Hud.slip(text: string, icon: string?, color: Color3?)
 		m.ZIndex = 3
 		x = 48
 	end
-	Felt.text(f, text, 24, Felt.Ink, {
+	Felt.text(f, text, 31, Felt.Ink, {
 		x = Enum.TextXAlignment.Left,
 		wrap = true,
 		position = off(x, 4),
@@ -725,7 +724,7 @@ function Hud.slip(text: string, icon: string?, color: Color3?)
 	Motion.spring(f, { Position = off(0, 0), Rotation = (slipCount % 3 - 1) * 0.8 }, 3.4, 0.7)
 	task.delay(4.2, function()
 		if f.Parent then
-			Motion.tween(f, 0.18, { Position = off(360, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			Motion.tween(f, 0.18, { Position = off(450, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			task.wait(0.2)
 			hold:Destroy()
 		end
@@ -782,7 +781,7 @@ local function sneezeSpot(): UDim2
 end
 local function stripSpot(): UDim2
 	local compact = Screen.compact()
-	return UDim2.new(0.5, if compact then -46 else 0, 0, if cinema then -190 elseif compact then 6 else 12)
+	return UDim2.new(0.5, if compact then -64 else 0, 0, if cinema then -190 elseif compact then 6 else 12)
 end
 local function purseSpot(): UDim2
 	local compact = Screen.compact()
@@ -1008,9 +1007,10 @@ function Hud.layout()
 	root.Size = scl(1 / k, 1 / k)
 	local t = touch()
 	Motion.scaleOf(strip).Scale = if compact then 0.56 else 1
-	strip.Position = stripSpot()
+	-- a slide that is still under way must end at the new place, not the old one
+	Motion.spring(strip, { Position = stripSpot() }, 6, 1)
 	Motion.scaleOf(purse).Scale = if compact then 0.68 else 1
-	purse.Position = purseSpot()
+	Motion.spring(purse, { Position = purseSpot() }, 6, 1)
 	bookHold.Size = if compact then off(58, 58) else off(74, 74)
 	bookHold.Position = UDim2.new(1, if compact then -2 else -20, 0, if compact then 2 else 8)
 	acts.Book.sewn.button.Size = if compact then off(58, 58) else off(87, 87)
@@ -1062,13 +1062,20 @@ function Hud.show(on: boolean)
 	shown = on
 	gui.Enabled = on
 	if on then
+		-- the window may have become a phone while the title was up
+		Hud.layout()
 		for i, o in { strip, purse, bookHold, me, actRow } do
-			local home = o.Position
+			local home = if o == strip then stripSpot() elseif o == purse then purseSpot() else o.Position
 			local from = if i <= 3 then -140 else 160
 			o.Position = home + off(0, from)
 			task.delay(i * 0.06, function()
 				-- the screen may have changed shape since: spring to where it belongs now
-				Motion.spring(o, { Position = if o == me then meSpot() else home }, 2.8, 0.7)
+				local now = if o == me
+					then meSpot()
+					elseif o == strip then stripSpot()
+					elseif o == purse then purseSpot()
+					else home
+				Motion.spring(o, { Position = now }, 2.8, 0.7)
 			end)
 		end
 	end

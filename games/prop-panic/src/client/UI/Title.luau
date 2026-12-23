@@ -79,6 +79,7 @@ function Title.play(ready: () -> boolean, built: () -> boolean, behind: () -> CF
 	-- somebody peeks through the gap while the hall is set up, and a thread sews its way across
 	local fit = Instance.new("UIScale")
 	fit.Scale = math.min(view.X / 1600, view.Y / 900)
+	local fits = { fit }
 	local peek = Felt.box(gui, "Peek", off(420, 260), scl(0.5, 0.5), V2(0.5, 0.5))
 	peek.ZIndex = 5
 	fit.Parent = peek
@@ -104,7 +105,8 @@ function Title.play(ready: () -> boolean, built: () -> boolean, behind: () -> CF
 	-- the name is sewn on the cloth from the very first frame
 	local name = Felt.box(gui, "Name", off(1200, 220), scl(0.5, 0.24), V2(0.5, 0.5))
 	name.ZIndex = 5
-	fit:Clone().Parent = name
+	fits[2] = fit:Clone()
+	fits[2].Parent = name
 	local letters = {}
 	local word = "PROP PANIC"
 	for i = 1, #word do
@@ -127,7 +129,18 @@ function Title.play(ready: () -> boolean, built: () -> boolean, behind: () -> CF
 
 	local board = Felt.box(gui, "Board", off(1200, 160), scl(0.5, 0.86), V2(0.5, 0.5))
 	board.ZIndex = 5
-	fit:Clone().Parent = board
+	fits[3] = fit:Clone()
+	fits[3].Parent = board
+	-- the window can still change size behind the curtain (phones do it on the first frames)
+	task.spawn(function()
+		while gui.Parent do
+			view = gui.AbsoluteSize
+			for _, f in fits do
+				f.Scale = math.min(view.X / 1600, view.Y / 900)
+			end
+			task.wait(0.1)
+		end
+	end)
 	local line = Felt.box(board, "Tagline", off(660, 74), scl(0.5, 0.5), V2(0.5, 0.5))
 	line.ZIndex = 20
 	Felt.ribbon(line, 660, 74, Felt.Violet)
