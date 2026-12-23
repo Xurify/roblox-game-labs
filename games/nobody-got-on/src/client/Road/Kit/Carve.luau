@@ -146,6 +146,50 @@ function Carve.cushion(b: Builder, size: Vector3, cf: CFrame, color: Color3, rou
 	b:loft(rings, color)
 end
 
+-- Copies everything built so far upside down under the height `y`: a reflection in still water.
+function Carve.reflect(b: Builder, y: number, tint: Color3)
+	local n, m = #b.p, #b.f
+	for i = 1, n do
+		local p, c = b.p[i], b.c[i]
+		local id = b:vert(Vector3.new(p.X, 2 * y - p.Y, p.Z), Color3.new(c.R * tint.R, c.G * tint.G, c.B * tint.B))
+		if b.u[i] then
+			b.u[id] = b.u[i]
+		end
+	end
+	for i = 1, m, 3 do
+		b:tri(n + b.f[i], n + b.f[i + 2], n + b.f[i + 1])
+	end
+end
+
+-- Moves every point: this is how straight houses become crooked.
+function Carve.warp(b: Builder, fn: (p: Vector3) -> Vector3, from: number?)
+	for i = from or 1, #b.p do
+		b.p[i] = fn(b.p[i])
+	end
+end
+
+-- A strip along poses: profile is a list of { x, y, colour }, left to right, seen from above. For roads and banks.
+function Carve.ribbon(b: Builder, poses: { CFrame }, profile: { { any } }, vary: number?)
+	local rows: { { number } } = {}
+	for i, at in poses do
+		rows[i] = {}
+		for k, q in profile do
+			local p = at * Vector3.new(q[1], q[2], 0)
+			local c = q[3] :: Color3
+			local n = 1 + math.noise(p.X * 0.21 + k, p.Z * 0.17, 3.3) * (vary or 0.12) * 2
+			rows[i][k] = b:vert(p, Color3.new(math.min(c.R * n, 1), math.min(c.G * n, 1), math.min(c.B * n, 1)))
+		end
+	end
+	for i = 1, #poses - 1 do
+		for k = 1, #profile - 1 do
+			local up = poses[i].UpVector * math.abs((profile[k + 1][1] :: number) - (profile[k][1] :: number))
+			local slope = (profile[k + 1][2] :: number) - (profile[k][2] :: number)
+			local out = up - poses[i].RightVector * slope
+			Carve.face(b, rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k], out)
+		end
+	end
+end
+
 -- ---------------------------------------------------------------- parts
 function Carve.part(parent: Instance?, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
 	local p = Instance.new("Part")

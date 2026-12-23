@@ -117,7 +117,7 @@ function Skin.at(self: Skin, a: number, v: number): (Vector3, Vector3)
 end
 
 -- Distance along the sheet from the bottom, for pictures.
-function Skin.up(self: Skin, v: number): number
+function Skin.up(_: Skin, v: number): number
 	if v <= Skin.WALL then
 		return v + 1
 	end

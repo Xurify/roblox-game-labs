@@ -271,7 +271,9 @@ function Paints.weave(): Content?
 			local fx, fy = (px / 4) % 1 - 0.5, (py / 4) % 1 - 0.5
 			local over = (cx + cy) % 2 == 0
 			local bump = if over then 1 - fx * fx * 2.4 else 1 - fy * fy * 2.4
-			local thread = if over then noise(cy * 0.7, floor(px / 8) * 0.13, 2) else noise(cx * 0.7, 4, floor(py / 8) * 0.13)
+			local thread = if over
+				then noise(cy * 0.7, floor(px / 8) * 0.13, 2)
+				else noise(cx * 0.7, 4, floor(py / 8) * 0.13)
 			local k = 0.62 + bump * 0.3 + thread * 0.2 + noise(px * 0.05, py * 0.05, 7) * 0.08
 			return k, k, k * 0.985, 1
 		end)

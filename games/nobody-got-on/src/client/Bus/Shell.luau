@@ -280,7 +280,7 @@ end
 
 -- Two narrow leaves that fold together towards the front of the doorway.
 local function door(model: Model): { { part: BasePart, home: CFrame } }
-	local leaves = {}
+	local leaves: { { part: BasePart, home: CFrame } } = {}
 	local z = BusPlan.DOOR.Position.Z
 	local wide = BusPlan.DOOR_WIDTH / 2 - 0.06
 	for i = 1, 2 do
@@ -354,7 +354,7 @@ local function wheels(model: Model): { { part: BasePart, home: CFrame } }
 	for _, z in { -10.6, 13.6 } do
 		for _, x in { -1, 1 } do
 			local home = cf(7.32 * x, 0.2, z) * ang(0, if x < 0 then pi else 0, 0)
-			table.insert(out, { part = Mesh.place(template, home, model), home = home })
+			table.insert(out, { part = Mesh.place(template, home, model) :: BasePart, home = home })
 			local path = {}
 			for i = 0, 16 do
 				local t = pi * (-0.06 + 1.12 * i / 16)
@@ -375,7 +375,7 @@ local function wheels(model: Model): { { part: BasePart, home: CFrame } }
 end
 
 -- Face, bumpers, lamps, the sign, the step, and what lies on the roof.
-local function dressing(s: Skin.Skin, model: Model): ({ BasePart }, { BasePart })
+local function dressing(model: Model): ({ BasePart }, { BasePart })
 	local b = Mesh.new()
 	local lenses: { BasePart }, tail: { BasePart } = {}, {}
 	local nose = -24.55
@@ -699,7 +699,7 @@ function Shell.build(parent: Instance): Shell
 			out.wheels = wheels(model)
 		end,
 		function()
-			out.lenses, out.tail = dressing(outer, model)
+			out.lenses, out.tail = dressing(model)
 		end,
 		function()
 			roof(model)

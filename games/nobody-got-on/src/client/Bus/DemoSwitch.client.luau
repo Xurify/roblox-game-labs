@@ -6,7 +6,7 @@ if RunService:IsStudio() then
 	local function look()
 		if workspace:GetAttribute("BusDemo") and not started then
 			started = true
-			(require(script.Parent.Demo) :: any).start()
+			(require(script.Parent.Demo) :: any).play()
 		end
 	end
 	workspace:GetAttributeChangedSignal("BusDemo"):Connect(look)
