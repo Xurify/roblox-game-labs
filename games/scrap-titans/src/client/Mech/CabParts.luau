@@ -386,9 +386,6 @@ S.cabstick = function(b: B) -- pivot at the foot
 	b:box(V(0.13, 0.05, 0.16), 0.02, at(0, 0.655, -0.012) * rot(0.12, 0, 0), GUN)
 	b:lathe({ V2(0.024, 0), V2(0.024, 0.02), V2(0, 0.026) }, 8, at(0.02, 0.68, 0.01), HAZ)
 end
-S.cabtrigger = function(b: B)
-	b:box(V(0.035, 0.09, 0.03), 0.012, at(0, -0.04, 0), HAZ)
-end
 S.cablever = function(b: B) -- the one that bolts things on
 	b:lathe({ V2(0.09, -0.05), V2(0.09, 0.05) }, 12, XAX, INK)
 	Shapes.beam(b, V(0, 0, 0), V(0, 0.42, 0), 0.05, GUN, 0.03)

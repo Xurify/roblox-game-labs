@@ -80,4 +80,18 @@ Design:
 - Measuring: `lab/routes/scrap-titans.luau` plays a full climb with keys and logs every step. `lab/routes-extra/climb-looks` shows each stage in both views, `climb-two` is the two-player check for `lab/mp.py --driver`, `team-fight` and `raid` check the older modes from the yard.
 - The phone emulator in the lab still reports a mouse, so touch buttons only show in a copy of the place where `UserInputService.MouseEnabled` is replaced by false.
 
+### The pilot and the cockpit
+- **Pilot** (`Mech/Pilot.luau`). `Players:GetHumanoidDescriptionFromUserIdAsync` and `CreateHumanoidModelFromDescriptionAsync` work from a LocalScript: 0.3 s and 1.0 s. The kit figure sits there until then, and stays if loading fails three times.
+- New avatars have no Motor6D. They hang together with AnimationConstraint and BallSocketConstraint, so `calm` removes every joint, constraint and script, anchors the parts, and `step` places them from the `...RigAttachment` positions. No Humanoid is animated.
+- `Pilot.source(userId)` keeps the whole avatar, legs included. Climbing in and out later starts from there.
+- Size: `Cab.pilot(k)`, 0.92 of life size at 9 m up to about 1.4 at 24 m. At true size the head was too small to see at the end.
+- The seat replaces the robot's head only on Mecha that belong to a player (`Look.crew`). Back guns stand on a wide mast, and shoulder guns sit further out, so nothing hides the pilot. That moved the server's blocks in `Sim/Graft.luau` too.
+- **Cockpit** (`Mech/Cockpit.luau`). One folder, `workspace.Cab`, built a few parts per frame while the climb starts. `Cockpit.seated` runs in the camera's render step. It never rolls, sits a little below your line of sight, and stays lower when you look up.
+- Dashboard: upper row hull, back module and height; lower row name, scope and warning lamp. The lower edge of the picture cuts off anything below v = -0.24 on the panel, so keep new things above it.
+- The outside seat and pilot are hidden while the camera is inside (`rig.near`), and the see-through arm is not drawn there.
+- Aim help from the seat (`steady` in `CameraDrive.luau`): slows the turn over the foe's big arm and follows part of its movement. Keys, gamepad and touch only. A mouse gets none.
+- `profile.climb.view` and `.told` keep the chosen view and whether the hint about V was shown.
+- A dead foe sheds the parts it still wore. They never expired, so they lay in the next climb. `Mechs.sweep(zone)` empties the yard when a climb ends or starts.
+- Lab: `routes-extra/pilot` (pictures and pixel height), `cab` (cockpit at every foe, and `green.py` counts how much of the view your machine covers), `cab-states` (hint, cracks, lamp, lost module), `climb-save` (view after rejoining).
+
 Next: your own character walks into a garage, buys a frame and parts with credits and climbs in. `Graft.Body` and `Climb.startWorn` are what the garage hands over.

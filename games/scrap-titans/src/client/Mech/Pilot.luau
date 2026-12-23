@@ -111,7 +111,11 @@ local function fetch(userId: number)
 			if ok and model then
 				calm(model)
 				model.Name = "Pilot"
-				source[userId] = model
+				if asked[userId] then
+					source[userId] = model
+				else
+					model:Destroy() -- left while it was loading
+				end
 				return
 			end
 			task.wait(4 * try)
@@ -174,6 +178,13 @@ end
 function Pilot.start()
 	Players.PlayerAdded:Connect(function(p: Player)
 		fetch(p.UserId)
+	end)
+	Players.PlayerRemoving:Connect(function(p: Player)
+		local model = source[p.UserId]
+		source[p.UserId], asked[p.UserId] = nil, nil
+		if model then
+			model:Destroy()
+		end
 	end)
 	for _, p in Players:GetPlayers() do
 		fetch(p.UserId)

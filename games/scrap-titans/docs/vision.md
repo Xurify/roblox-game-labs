@@ -35,7 +35,11 @@ A class is where you can bolt things on, so you can see it at a glance.
 - **The dead titan wakes.** The giant in the background is the fight you need a friend for.
 
 ## View
-Cockpit in a fight, outside in the garage and for a moment at each bolt-on. A key switches between them. The cockpit shows scale, and your own two arms are always in sight. The risk is that you see less of what you built, and that fast movement feels uncomfortable. Both views get played before one becomes the default.
+The plan was: cockpit in a fight, outside in the garage and for a moment at each bolt-on. A key switches between them. The risk is that you see less of what you built, and that fast movement feels uncomfortable. Both views get played before one becomes the default.
+
+**Now, 2026-12-23:** the outside view is the default, V switches, and the game remembers your choice. The owner asked for two things, and both are built:
+- **From outside you see yourself.** Your own avatar sits in an open seat on the chest. The same figure can later walk through the garage, climb in and be thrown out, because it is loaded whole, legs included.
+- **From the seat it feels like a machine.** Sticks, throttle, lever, gauges, and a dashboard that starts nearly empty and fills with the parts you took.
 
 ## More ideas, not planned yet
 - **Eject.** Your Mecha is wrecked, you land on foot, and you have ten seconds to drag a loose arm back to it.
@@ -44,7 +48,7 @@ Cockpit in a fight, outside in the garage and for a moment at each bolt-on. A ke
 - **Shoulder rider.** A friend without a Mecha rides on yours and repairs it.
 
 ## Steps
-1. The climb: one arm, five enemies, bolt on, grow, keep one part. Cockpit view on a key. *Built, waiting to be played.*
+1. The climb: one arm, five enemies, bolt on, grow, keep one part. Your avatar in the seat, and a cockpit with working controls on a key. *Built, waiting to be played.*
 2. Garage, credits, climbing in.
 3. Frames and duels.
 4. Fuse and the dead titan.

@@ -1,6 +1,6 @@
 # Scrap Titans
 
-**Rip a part off. Bolt it on. Fight something bigger.** You start as a small Mecha with one arm. Every foe carries one oversized part. Tear it off, press E, and it is yours: it flies to your empty shoulder, keeps the foe's colour, fires with your own gun, and makes you taller.
+**Rip a part off. Bolt it on. Fight something bigger.** Your own Roblox character sits in a small Mecha with one arm. Every foe carries one oversized part. Tear it off, press E, and it is yours: it flies to your empty shoulder, keeps the foe's colour, fires with your own gun, and makes you taller.
 
 Where the idea and the look come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
@@ -12,6 +12,12 @@ Where the idea and the look come from, with links: [INSPIRATION.md](INSPIRATION.
 5. **Keep one part.** Win or lose, you see the Mecha you built, its height and your best. Pick one part to keep. That click starts the next climb with it on.
 
 The only number is your height in metres.
+
+## Two views
+- **From outside** (you start here). You sit in an open seat where a robot would have its head: roll bar, two sticks, your own face and clothes. You lean when the Mecha runs and look where you aim. You stay close to your own size while the machine grows around you.
+- **From the seat** (press V). Your hands move the sticks, a finger squeezes when you fire, a dash pushes the throttle, and E pulls the big striped lever. The gauges are real: hull, height, and a scope that shows where the foe is. The dashboard starts with an empty slot. Every part you bolt on plugs a module into it, in the colour of the foe who lost it, and that module kicks when its gun fires. Lose the part and the module falls out.
+
+The game remembers which view you chose.
 
 Behind the house button on the end screen is the yard, with the older modes: a build bench, 5 v 5 fights, a Colossus raid, a trader and a smelter.
 
@@ -50,6 +56,7 @@ In a 5 v 5, E grabs, throws or catches a loose limb instead.
 - `src/shared/Sim/Climb.luau`: every number of the climb, and a fight model that shows how far a rookie, an average and a good player get. `Sim/Graft.luau`: what you wear, turned into blocks. `Graft.Body` is the plain list of blocks a run starts from.
 - `src/server/Climb.luau`: runs a climb, one private yard per player. `Mechs.luau`: physics, damage, tearing and growing.
 - `src/client/Ui/ClimbHud.luau` and `ClimbEnd.luau`: the fight screen and the KEEP ONE PART screen. `src/client/CameraDrive.luau`: both views.
+- `src/client/Mech/Pilot.luau`: your avatar in the seat, or a plain kit figure until it has loaded. `Mech/Cockpit.luau`: the view from the seat. `Mech/CabParts.luau`: every shape of both. `src/shared/Sim/Cab.luau`: the rules behind the gauges, lamps and modules.
 - `src/client/Mech`: moulded shells and leg animation drawn over the server's blocks, at any size.
 - `src/shared/Sim`: all other rules, with no Roblox globals. `src/server`: the authority for the older modes. `src/client/Audio.luau`: every sound recipe and the music.
 

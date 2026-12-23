@@ -120,6 +120,11 @@ local function ring(f: Frame, thick: number, color: Color3)
 	s.Color = color
 	s.Parent = f
 end
+local function shrink(f: Frame, by: number)
+	local s = Instance.new("UIScale")
+	s.Scale = by
+	s.Parent = f
+end
 local function word(
 	parent: Instance,
 	text: string,
@@ -142,7 +147,10 @@ local function word(
 	return t
 end
 
-local HULL, SCOPE, COUNT = V(-0.5, -0.09, 0), V(0, -0.09, 0), V(0.52, -0.09, 0) -- on the panel
+-- Where the gauges sit on the panel. What you glance at in a fight is in the upper row, right under the window.
+local HULL, COUNT = V(-0.47, 0.215, 0), V(0.47, 0.2, 0)
+local TAG, SCOPE, LAMP = V(-0.44, -0.12, 0), V(0, -0.09, 0), V(0.44, -0.12, 0)
+local SMALL = 0.84 -- the scope and the counter, against the size they are drawn at
 local function faces()
 	local sheet = plate(V(2.6, 1, 0.01), PANEL * at(0, 0, 0.012))
 	table.insert(fixed, sheet)
@@ -177,6 +185,7 @@ local function faces()
 	-- scope: you in the middle, looking up
 	x, y = px(SCOPE)
 	d = round(frame(gui, x, y, 128, 128, Art.White))
+	shrink(d, SMALL)
 	ring(round(frame(d, 64, 64, 84, 84)), 2, Art.Bone)
 	ring(round(frame(d, 64, 64, 40, 40)), 2, Art.Bone)
 	for _, a in { -29, 29 } do
@@ -191,8 +200,9 @@ local function faces()
 	gauge.scopeShade = round(frame(d, 64, 64, 130, 130, Art.Black))
 	-- height: three drums behind a window
 	x, y = px(COUNT)
-	word(gui, "HEIGHT", x, y - 50, 140, 17, Art.White)
-	local box = frame(gui, x, y + 4, 150, 72, Art.Black)
+	word(gui, "HEIGHT", x, y - 45, 140, 17, Art.White)
+	local box = frame(gui, x, y, 150, 72, Art.Black)
+	shrink(box, SMALL)
 	ring(box, 4, Art.White)
 	gauge.drums = {}
 	for i = 1, 3 do
@@ -209,14 +219,13 @@ local function faces()
 	word(box, "m", 138, 50, 20, 20, Art.White)
 	gauge.countShade = frame(box, 75, 36, 150, 72, Art.Black)
 	-- whose seat this is
-	x, y = px(V(-0.5, 0.25, 0))
+	x, y = px(TAG)
 	local tag = frame(gui, x, y, 118, 62, Art.Yellow)
 	word(tag, "PILOT", 59, 16, 110, 15, Art.Black)
 	local name = word(tag, string.upper(me.DisplayName), 59, 41, 106, 20, Art.Black)
 	name.TextScaled = true
-	-- labels under the levers' slots
-	x, y = px(V(0.5, 0.25, 0))
-	word(gui, "DANGER", x, y + 44, 110, 14, Art.White)
+	x, y = px(LAMP)
+	word(gui, "DANGER", x, y - 36, 110, 14, Art.White)
 end
 
 -- Built once, a few parts per frame while the climb starts, so that pressing V costs nothing.
@@ -240,12 +249,12 @@ local function build(rest: () -> ())
 		local i = item("cabbezel", PANEL * at(p))
 		if i then
 			if p == SCOPE then
-				i.mesh.Size *= Vector3.new(1.1, 1.1, 1)
+				i.mesh.Size *= Vector3.new(1.1 * SMALL, 1.1 * SMALL, 1)
 			end
 			table.insert(fixed, i)
 		end
 	end
-	local dome = item("cabdome", PANEL * at(0.5, 0.27, 0) * rot(math.pi / 2, 0, 0))
+	local dome = item("cabdome", PANEL * at(LAMP) * rot(math.pi / 2, 0, 0))
 	if dome then
 		table.insert(fixed, dome)
 	end
@@ -476,18 +485,23 @@ local function place(i: Item?, cf: CFrame)
 	end
 end
 
-local function foeOf(): Rig.Rig?
+-- Your foe. Other players' foes are in yards of their own, far away.
+local function foeOf(from: Vector3): Rig.Rig?
+	local best: Rig.Rig?, near = nil, 500
 	for _, r in Rig.All do
 		if r.side == "foe" and r.model.Parent and r.model.Parent.Name ~= "Debris" and r.model:GetAttribute("Climb") then
-			return r
+			local d = (r.pos - from).Magnitude
+			if d < near then
+				best, near = r, d
+			end
 		end
 	end
-	return nil
+	return best
 end
 
 local STICK_L, STICK_R = CabParts.StickL, CabParts.StickR
 local GRIP = 0.5
-local LOW = 0.045 -- how far the whole cab sits under your line of sight
+local LOW = 0.035 -- how far the whole cab sits under your line of sight
 
 -- One frame. `eye` is where you sit, looking level along `yaw` and up along `pitch`.
 function Cockpit.seated(eye: Vector3, yaw: number, pitch: number, rig: Rig.Rig, dt: number)
@@ -572,7 +586,7 @@ function Cockpit.seated(eye: Vector3, yaw: number, pitch: number, rig: Rig.Rig, 
 		local on = danger and now % 0.7 < 0.42 or boot > 0.1 and boot < 0.5
 		dome.mesh.Color = if on then Color3.fromRGB(255, 74, 48) else Art.RedDeep
 		dome.mesh.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		place(dome, cab * PANEL * at(0.5, 0.27, 0) * rot(math.pi / 2, 0, 0))
+		place(dome, cab * PANEL * at(LAMP) * rot(math.pi / 2, 0, 0))
 	end
 	lamp.Brightness = lit(1) * (if danger and now % 0.7 < 0.42 then 0.9 else 0.7)
 	lamp.Color = if danger and now % 0.7 < 0.42 then Color3.fromRGB(255, 120, 90) else Color3.fromRGB(255, 232, 206)
@@ -581,7 +595,7 @@ function Cockpit.seated(eye: Vector3, yaw: number, pitch: number, rig: Rig.Rig, 
 	for i, strip in gauge.drums do
 		(strip :: Frame).Position = UDim2.fromOffset(18, -60 * drums[i])
 	end
-	local foe = foeOf()
+	local foe = foeOf(rig.pos)
 	local blip = gauge.blip :: Frame
 	blip.Visible = foe ~= nil
 	if foe then
