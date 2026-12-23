@@ -1,16 +1,20 @@
 --!strict
--- Server entry point: remotes, one group per player, and the clock that moves them.
+-- Server entry point: remotes, groups of up to four, and the clock that moves them. The words are in Shared/Contract.
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
-local Profile = require(Shared.Sim.Profile)
 local Group = require(script.Parent.Group)
 local Save = require(script.Parent.Save)
 
 Players.CharacterAutoLoads = false
+
+-- friends walk through each other
+PhysicsService:RegisterCollisionGroup("People")
+PhysicsService:CollisionGroupSetCollidable("People", "People", false)
 
 local folder = Instance.new("Folder")
 folder.Name = "Remotes"
@@ -25,181 +29,147 @@ look.Name = "Look"
 look.Parent = folder
 folder.Parent = ReplicatedStorage
 
-local groups: { [Player]: Group.Group } = {}
-local taken: { [number]: boolean } = {}
+local groups: { Group.Group } = {}
+local mine: { [Player]: Group.Group } = {}
 
 local function tell(p: Player, topic: string, data: any)
 	say:FireClient(p, topic, data)
 end
 
-local function hello(m: Group.Member)
-	local p = m.profile
-	tell(m.player, "hello", {
-		climbed = p.climbed,
-		caught = p.caught,
-		closest = p.closest,
-		finds = p.finds,
-		captions = p.captions,
-		strength = p.strength,
-		tester = RunService:IsStudio(),
-	})
+local function ghost(c: Model)
+	for _, d in c:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CollisionGroup = "People"
+		end
+	end
+	c.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") then
+			d.CollisionGroup = "People"
+		end
+	end)
 end
 
 local function join(player: Player)
-	if groups[player] then
-		return
-	end
-	local slot = 1
-	while taken[slot] do
-		slot += 1
-	end
-	taken[slot] = true
-	local g = Group.new(slot, tell)
-	groups[player] = g
+	player.CharacterAdded:Connect(ghost)
 	local data, ok = Save.load(player.UserId)
-	if not player:IsDescendantOf(Players) then
-		groups[player] = nil
-		taken[slot] = nil
+	if not player:IsDescendantOf(Players) or mine[player] then
 		return
 	end
-	local m = g:join(player, data, ok)
-	hello(m)
+	local g: Group.Group? = nil
+	for _, o in groups do
+		if #o.members < Group.size then
+			g = o
+			break
+		end
+	end
+	if not g then
+		g = Group.new(#groups + 1, tell)
+		table.insert(groups, g :: Group.Group)
+	end
+	local group = g :: Group.Group
+	mine[player] = group
+	group:join(player, data, ok)
 end
 
 local function leave(player: Player)
-	local g = groups[player]
+	local g = mine[player]
 	if g then
-		groups[player] = nil
+		mine[player] = nil
 		g:leave(player)
-		taken[g.slot] = nil
 	end
 end
 
-local tester: { [string]: (Group.Group, Group.Member, any) -> () } = {
-	floor = function(g, _, n)
-		if type(n) == "number" and n == n then
-			g:begin(math.clamp(math.floor(n), 1, 500))
+local function number(v: any): boolean
+	return type(v) == "number" and v == v
+end
+
+local actions: { [string]: (Group.Group, Group.Member, any, any) -> () } = {
+	begin = function(g, m, night)
+		g:begin(m, night)
+	end,
+	built = function(g, m)
+		g:built(m)
+	end,
+	use = function(g, m, what)
+		if type(what) == "string" then
+			g:use(m, what)
 		end
 	end,
-	key = function(g)
-		if g.state == "floor" and not g.hasKey then
-			g.hasKey = true
-			g:all("key", {})
+	touch = function(g, m, owner, k)
+		if number(owner) and number(k) then
+			g:touch(m, owner, k)
 		end
 	end,
-	caught = function(g, m)
-		if g.state == "floor" and m.trace then
-			Group.over(g, m, true)
+	again = function(g, m)
+		g:again(m)
+	end,
+	next = function(g, m)
+		g:next(m)
+	end,
+	title = function(g, m)
+		g:title(m)
+	end,
+	restart = function(g, m)
+		g:restart(m)
+	end,
+	settings = function(g, m, settings)
+		g:settings(m, settings)
+	end,
+	pause = function(g, m, on)
+		g:pause(m, on == true)
+	end,
+	paint = function(g, m, name)
+		g:paint(m, name)
+	end,
+	test = function(g, m, what, value)
+		if RunService:IsStudio() then
+			g:test(m, what, value)
 		end
-	end,
-	finish = function(g, m)
-		if g.state == "floor" then
-			local h = g.house
-			local at = g.origin + Vector3.new(h.stair.x + 15, 0, h.stair.z + 6)
-			g.hasKey = true
-			for _, d in h.doors do
-				if d.lock == "stairs" then
-					g.open[d.id] = true
-				end
-			end
-			Group.stand(m, at, math.pi, false)
-			Group.over(g, m, false)
-		end
-	end,
-	windows = function(g, m, n)
-		if type(n) == "number" and n == n then
-			m.profile.climbed = math.clamp(math.floor(n), 0, 500)
-			hello(m)
-			g:title()
-		end
-	end,
-	forget = function(g, m)
-		m.profile = Profile.new()
-		Save.forget(m.player.UserId)
-		hello(m)
-		g:title()
-	end,
-	rejoin = function(g, m)
-		-- what a visit tomorrow would find: written, thrown away, read again
-		Save.store(m.player.UserId, m.profile)
-		m.profile = Save.load(m.player.UserId)
-		hello(m)
-		g:title()
 	end,
 }
 
-local busy: { [Player]: boolean } = {}
+-- No client needs more than this many words a second.
+local spent: { [Player]: { n: number, t: number } } = {}
 ask.OnServerEvent:Connect(function(player: Player, topic: any, a: any, b: any)
-	local g = groups[player]
+	local g = mine[player]
 	local m = g and g:member(player)
-	if not g or not m or type(topic) ~= "string" then
+	local act = if type(topic) == "string" then actions[topic] else nil
+	if not g or not m or not act then
 		return
 	end
-	if topic == "use" then
-		if type(a) == "string" and type(b) == "number" and b == b then
-			g:use(m, a, math.floor(b))
-		end
+	local s = spent[player]
+	if not s or os.clock() - s.t > 1 then
+		s = { n = 0, t = os.clock() }
+		spent[player] = s
+	end
+	s.n += 1
+	if s.n > 30 then
 		return
 	end
-	if busy[player] then
-		return
-	end
-	busy[player] = true
-	local ok, err = pcall(function()
-		if topic == "begin" and g.state == "title" then
-			g:begin()
-		elseif topic == "built" then
-			if g.state == "floor" then
-				g:built()
-			elseif g.state == "landing" then
-				g:land()
-			end
-		elseif topic == "title" and g.state ~= "title" then
-			g:title()
-		elseif topic == "settings" and type(a) == "table" then
-			m.profile.captions = a.captions ~= false
-			if type(a.strength) == "number" and a.strength == a.strength then
-				m.profile.strength = math.clamp(math.floor(a.strength), 1, 3)
-			end
-		elseif topic == "test" and RunService:IsStudio() and tester[a] then
-			tester[a](g, m, b)
-		end
-	end)
-	busy[player] = nil
+	local ok, err = pcall(act, g, m, a, b)
 	if not ok then
 		warn("[" .. Config.Title .. "] " .. tostring(err))
 	end
 end)
 
-look.OnServerEvent:Connect(function(player: Player, pitch: any)
-	local g = groups[player]
-	local m = g and g:member(player)
-	if m and type(pitch) == "number" and pitch == pitch then
-		m.pitch = math.clamp(pitch, -1.5, 1.5)
-	end
-end)
-
 Players.PlayerAdded:Connect(join)
-Players.PlayerRemoving:Connect(leave)
+Players.PlayerRemoving:Connect(function(player)
+	spent[player] = nil
+	leave(player)
+end)
 for _, p in Players:GetPlayers() do
 	task.spawn(join, p)
 end
 game:BindToClose(function()
-	for p in groups do
+	for p in mine do
 		leave(p)
 	end
 	task.wait(1)
 end)
 
-local beat = 0
 RunService.Heartbeat:Connect(function(dt)
-	beat += dt
-	local tick = beat >= 0.25
-	if tick then
-		beat = 0
-	end
 	for _, g in groups do
-		task.spawn(g.step, g, tick)
+		g:step(dt)
 	end
 end)
 

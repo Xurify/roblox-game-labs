@@ -1,6 +1,7 @@
 --!strict
 -- Loads and saves a player's profile. In a place without data stores it keeps it in memory for this server.
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -45,7 +46,7 @@ function Save.load(id: number): (Profile.Data, boolean)
 end
 
 function Save.store(id: number, data: Profile.Data)
-	memory[id] = table.clone(data)
+	memory[id] = HttpService:JSONDecode(HttpService:JSONEncode(data)) -- as a store would keep it
 	local s = open()
 	if not s then
 		return
@@ -54,9 +55,10 @@ function Save.store(id: number, data: Profile.Data)
 		for try = 1, 3 do
 			local ok = pcall(function()
 				s:UpdateAsync("p" .. id, function(old)
-					-- two servers at once: never put a light out
-					local before = Profile.read(old)
-					data.climbed = math.max(data.climbed, before.climbed)
+					-- two servers at once: nobody loses anything
+					if type(old) == "table" and old.v == 2 then
+						Profile.merge(data, Profile.read(old))
+					end
 					return data
 				end)
 			end)
