@@ -219,21 +219,21 @@ local function waterfall(top: Vector3, out: Vector3, width: number, drop: number
 		b.Parent = base
 	end
 	sheet(
-		width,
+		width * 0.5,
 		0,
-		ColorSequence.new(C(150, 206, 214), C(236, 236, 240)),
+		ColorSequence.new(C(176, 222, 230), C(240, 238, 242)),
 		NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.12),
-			NumberSequenceKeypoint.new(0.8, 0.2),
+			NumberSequenceKeypoint.new(0, 0.3),
+			NumberSequenceKeypoint.new(0.6, 0.55),
 			NumberSequenceKeypoint.new(1, 1),
 		}),
 		nil,
 		0,
 		1
 	)
-	for i = 1, 2 do
+	for i = 1, 3 do
 		sheet(
-			width * (0.95 - i * 0.12),
+			width * (1.5 - i * 0.25),
 			0.4 * i,
 			ColorSequence.new(C(255, 255, 255)),
 			NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 0.6) }),
@@ -399,8 +399,11 @@ local function clouds()
 			end
 			-- Bow to the hull that sails through.
 			local dNear = math.sqrt(x * x + z * z)
-			if dNear < 90 * p.k + 30 and eye.Y < Env.SeaLevel + 95 * p.k then
-				sink = math.max(sink, 0.5 * (1 - dNear / (90 * p.k + 30)))
+			local low = math.clamp((Env.SeaLevel + 150 * p.k - eye.Y) / (55 * p.k), 0, 1)
+			if low > 0 then
+				-- All the way under before the eye could be inside one.
+				local by = 1 - math.clamp((dNear - 85 * p.k - 25) / (70 * p.k + 60), 0, 1)
+				sink = math.max(sink, low * by * by * (3 - 2 * by))
 			end
 			local near = dNear < 620 and edge > 0.95
 			if near ~= p.near then

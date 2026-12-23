@@ -110,16 +110,16 @@ local function wake(v: Vessel, rig: ShipArt.Rig)
 		s.Name = "Spray"
 		s.Rate = 0
 		s.Lifetime = NumberRange.new(0.8, 1.5)
-		s.Speed = NumberRange.new(16, 30)
+		s.Speed = NumberRange.new(22, 40)
 		s.SpreadAngle = Vector2.new(16, 16)
 		s.Acceleration = V(0, -13, 0)
 		s.Drag = 0.8
-		s.Size = NumberSequence.new(2.4, 13)
+		s.Size = NumberSequence.new(3.5, 17)
 		s.Color = ColorSequence.new(C(255, 252, 246), C(250, 226, 222))
 		s.LightInfluence = 0.25
 		s.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.5),
-			NumberSequenceKeypoint.new(0.2, 0.3),
+			NumberSequenceKeypoint.new(0, 0.3),
+			NumberSequenceKeypoint.new(0.25, 0.12),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		s.Parent = at
