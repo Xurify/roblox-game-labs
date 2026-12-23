@@ -7,15 +7,36 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
+local Above = require(script.Parent.Above)
+local Caught = require(script.Parent.Caught)
+local Ending = require(script.Parent.Ending)
 local Hud = require(script.Parent.Hud)
+local Result = require(script.Parent.Result)
 local Settings = require(script.Parent.Settings)
 local Title = require(script.Parent.Title)
 local Words = require(script.Parent.Words)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
+local NightSim = require(Shared.Sim.Night)
 
 local Gallery = {}
-Gallery.names = { "title", "porch", "porch1", "saved", "settings", "pause", "find", "hud", "many", "crash" }
+Gallery.names = {
+	"title",
+	"porch",
+	"porch1",
+	"saved",
+	"settings",
+	"pause",
+	"find",
+	"hud",
+	"many",
+	"crash",
+	"result",
+	"result1",
+	"result5",
+	"caught",
+	"ending",
+}
 
 local me = Players.LocalPlayer
 local acts = { play = function() end, paint = function() end }
@@ -35,6 +56,63 @@ local function info(wins: number, newest: boolean?): Title.Info
 		paint = if wins > 2 then "gold" else "",
 		paints = if wins > 1 then { "china", "gold" } else {},
 	}
+end
+
+-- Somebody who walks in, picks the person up and walks out again, always on the right hand side.
+local function pretend(night: number): (any, any)
+	local plan = NightSim.make(night)
+	local path: { { number } } = { { 0, plan.start.x, 0 } }
+	local t = 0
+	local function go(list: { { x: number, z: number } }, speed: number, side: number)
+		for i = 2, #list do
+			local a, b = list[i - 1], list[i]
+			local dx, dz = b.x - a.x, b.z - a.z
+			local long = math.sqrt(dx * dx + dz * dz)
+			local n = math.max(1, math.ceil(long / 1))
+			for k = 1, n do
+				t += long / n / speed
+				local f = k / n
+				table.insert(path, { t, a.x + dx * f - dz / long * side, a.z + dz * f + dx / long * side })
+			end
+		end
+	end
+	go(plan.route, 12, 1.2)
+	local picked = t
+	local back = {}
+	for i = #plan.route, 1, -1 do
+		table.insert(back, plan.route[i])
+	end
+	go(back, 10.5, 1.2)
+	local function at(time: number): (number, number)
+		for _, r in path do
+			if r[1] >= time then
+				return r[2], r[3]
+			end
+		end
+		return plan.start.x, 0
+	end
+	local events = { { t = picked, what = "pickup", x = plan.person.x, z = plan.person.z } }
+	for i, e in { { 0.35, "close" }, { 0.5, "crash" }, { 0.62, "close" }, { 0.8, "snap" } } :: { { any } } do
+		local when = picked + (t - picked) * e[1]
+		local x, z = at(when)
+		table.insert(events, { t = when, what = e[2], x = x, z = z })
+		local _ = i
+	end
+	local result = {
+		night = night,
+		name = plan.name,
+		stars = { true, true, night ~= 4 and night ~= 2 },
+		goal = plan.goal,
+		goalHave = 2,
+		goalNeed = NightSim.need(plan.goal),
+		buttons = 38,
+		seconds = t,
+		best = true,
+		gift = nil,
+		routes = { { owner = me.UserId, began = 0, path = path } },
+		events = events,
+	}
+	return plan, result
 end
 
 local shows: { [string]: () -> () } = {
@@ -111,7 +189,50 @@ local shows: { [string]: () -> () } = {
 	end,
 }
 
+local function result(n: number)
+	return function()
+		local plan, r = pretend(n)
+		Result.open(r, plan, { next = function() end, again = function() end })
+	end
+end
+shows.result = result(4)
+shows.result1 = result(1)
+shows.result5 = result(5)
+shows.caught = function()
+	local plan, r = pretend(2)
+	Above.prepare(plan)
+	local path = r.routes[1].path
+	local n = math.floor(#path * 0.7)
+	local cut = table.move(path, 1, n, 1, {})
+	local last = cut[n]
+	local cam = workspace.CurrentCamera
+	Caught.play({
+		plan = plan,
+		path = cut,
+		at = last[1],
+		k = 1,
+		x = last[2],
+		z = last[3],
+		face = (cam.CFrame * CFrame.new(3, 0, -5)).Position,
+	})
+end
+shows.ending = function()
+	Hud.cut(1)
+	Ending.play()
+	Hud.fade(0, 0.3)
+end
+-- for the lab: name, seconds until the picture, its name, more pictures, seconds between them
+Gallery.above = {
+	{ "result1", 9, "result1" },
+	{ "result", 4.5, "result", 1, 4.4 },
+	{ "result5", 9, "result5" },
+	{ "caught", 0.45, "caught", 2, 0.75 },
+	{ "ending", 2.2, "ending", 2, 1.7 },
+} :: { { any } }
+
 function Gallery.hide()
+	Caught.stop()
+	Result.close()
 	Settings.close()
 	Title.close()
 	Hud.edge(0, 0)
@@ -127,9 +248,8 @@ function Gallery.show(name: string)
 	Hud.cut(0)
 	local f = shows[name]
 	if f then
-		f()
+		task.spawn(f)
 	end
 end
 
-local _ = { Shared, me }
 return Gallery

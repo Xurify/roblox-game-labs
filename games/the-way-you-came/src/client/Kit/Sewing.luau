@@ -644,6 +644,17 @@ local jobs: { [string]: () -> Content? } = {
 		end
 		return draw(258, 46, 1.9, l)
 	end,
+	hoop = function()
+		local round = disc(32, 32, 26)
+		return draw(64, 64, 2, {
+			{
+				d = function(x, y)
+					return abs(round(x, y)) - 3.4
+				end,
+				c = WHITE,
+			},
+		})
+	end,
 	weave = function() -- a tile
 		return Paint.image(48, 48, function(x, y)
 			local a = math.sin(x * PI / 1.5) * math.sin(y * PI / 1.5)
@@ -914,6 +925,12 @@ function Sewing.glow(parent: Instance?, colour: Color3): ImageLabel
 	skin(i, "glow")
 	return i
 end
+function Sewing.hoop(parent: Instance?, colour: Color3): ImageLabel
+	local i = image(parent, "Hoop", 100, 100)
+	i.ImageColor3 = colour
+	skin(i, "hoop")
+	return i
+end
 function Sewing.shadow(parent: Instance?, spread: number, drop: number): ImageLabel
 	local i = image(parent, "Shadow", 0, 0)
 	i.Size = UDim2.new(1, spread * 2, 1, spread * 2)
@@ -1067,6 +1084,44 @@ local function press(b: ImageButton)
 	})
 end
 
+local function seamOf(wide: number): { number }
+	local seam: { number } = {}
+	local i, r = 8, 13
+	for _, c in
+		{
+			{ i + r, i + r, -PI, -PI / 2 },
+			{ wide - i - r, i + r, -PI / 2, 0 },
+			{ wide - i - r, 84 - i - r, 0, PI / 2 },
+			{ i + r, 84 - i - r, PI / 2, PI },
+		}
+	do
+		for _, v in arc(c[1], c[2], r, c[3], c[4]) do
+			table.insert(seam, v)
+		end
+	end
+	return seam
+end
+
+-- The stitches of a patch as a clock: fill(0 to 1) sews them in navy from left to right.
+function Sewing.timer(b: ImageButton): (number) -> ()
+	local w, h = b.Size.X.Offset, b.Size.Y.Offset
+	local wide = math.round(w / h * 84 / 4) * 4
+	local key = "seam_" .. wide
+	if not jobs[key] then
+		jobs[key] = function()
+			return draw(wide, 84, 1.5, { { d = dashes(seamOf(wide), 11, 8, 4, true), c = ink } })
+		end
+	end
+	local clip = Sewing.frame(b, "Timer", UDim2.fromScale(0, 1))
+	clip.ClipsDescendants = true
+	clip.ZIndex = 3
+	local i = image(clip, "Seam", w, h)
+	skin(i, key)
+	return function(k)
+		clip.Size = UDim2.fromScale(clamp(k, 0, 1), 1)
+	end
+end
+
 function Sewing.patch(parent: Instance?, text: string, w: number, h: number): ImageButton
 	local b = Instance.new("ImageButton")
 	b.Name = "Patch"
@@ -1078,21 +1133,7 @@ function Sewing.patch(parent: Instance?, text: string, w: number, h: number): Im
 	local key = "patch_" .. wide
 	if not jobs[key] then
 		jobs[key] = function()
-			local seam = {}
-			local i = 8
-			local r = 13
-			for _, c in
-				{
-					{ i + r, i + r, -PI, -PI / 2 },
-					{ wide - i - r, i + r, -PI / 2, 0 },
-					{ wide - i - r, 84 - i - r, 0, PI / 2 },
-					{ i + r, 84 - i - r, PI / 2, PI },
-				}
-			do
-				for _, v in arc(c[1], c[2], r, c[3], c[4]) do
-					table.insert(seam, v)
-				end
-			end
+			local seam = seamOf(wide)
 			local o = 12
 			local plate = box(o, o, wide, 84, 20)
 			local lip = box(o + 1.5, o + 1.5, wide - 3, 81, 18.5)

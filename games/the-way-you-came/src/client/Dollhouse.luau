@@ -217,14 +217,57 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 		b.CastShadow = false
 		lights[l.id] = b
 	end
-	local k = part(
-		model,
-		Vector3.one * math.max(2 * s, 0.16),
-		at.Rotation + place(house.key.x, house.key.z) + v3(0, top + tall * 0.4, 0),
-		Color3.fromRGB(224, 176, 84),
-		Mat.Metal
-	)
-	k.Shape = Enum.PartType.Ball
+	if house.key then
+		local k = part(
+			model,
+			Vector3.one * math.max(2 * s, 0.16),
+			at.Rotation + place(house.key.x, house.key.z) + v3(0, top + tall * 0.4, 0),
+			Color3.fromRGB(224, 176, 84),
+			Mat.Metal
+		)
+		k.Shape = Enum.PartType.Ball
+	end
+	-- the tall furniture of the narrow pieces
+	for i, b in house.blocks or {} do
+		local high = math.min(b.h, 8.5) * s
+		local colour = ({
+			bookcase = Color3.fromRGB(126, 78, 48),
+			wardrobe = Color3.fromRGB(104, 62, 44),
+			dresser = Color3.fromRGB(146, 96, 60),
+			crates = Color3.fromRGB(176, 134, 86),
+		} :: { [string]: Color3 })[b.what] or Color3.fromRGB(126, 78, 48)
+		local p = place(b.x, b.z)
+		part(
+			model,
+			v3(b.w * s, high, b.d * s),
+			at.Rotation + p + v3(0, top + high / 2, 0),
+			colour:Lerp(mood.dark, (i % 3) * 0.12),
+			Mat.Wood
+		)
+		part(
+			model,
+			v3(b.w * s + 0.05, 0.04, b.d * s + 0.05),
+			at.Rotation + p + v3(0, top + high, 0),
+			colour:Lerp(mood.trim, 0.35),
+			Mat.Wood
+		)
+		pace()
+	end
+	if house.gate then
+		-- the needles, always up in the model
+		local g = house.gate
+		for i = -2, 2 do
+			local p = place(g.x + g.nz * i * 1.6, g.z + g.nx * i * 1.6)
+			local n = part(
+				model,
+				Vector3.one * 0.13,
+				at.Rotation + p + v3(0, top + tall + 0.12, 0),
+				Color3.fromHex("FFC94A"),
+				Mat.Metal
+			)
+			n.Shape = Enum.PartType.Ball
+		end
+	end
 	local h = math.clamp(9 * s, 0.5, 0.9)
 	local self: Dollhouse = setmetatable({
 		model = model,
