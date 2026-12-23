@@ -410,7 +410,12 @@ local function lamps(hall: Model, dt: number)
 	local k = math.clamp(lit.x, 0, 1.2)
 	if math.abs(k - lit.shown) > 0.002 then
 		lit.shown = k
-		for _, l in lights do
+		-- the hall of Road/DepotLife dims its own lamps when it is told so
+		local own = hall:GetAttribute("Z") ~= nil
+		if own then
+			hall:SetAttribute("Lamps", k)
+		end
+		for _, l in if own then {} else lights do
 			l.light.Brightness = l.full * k
 			l.light.Enabled = k > 0.01
 		end
@@ -441,6 +446,10 @@ function Gate.step(depot: any?, dt: number)
 		end
 	end
 	lamps(hall :: Model, dt)
+	if (hall :: Model):GetAttribute("Z") ~= nil and (hall :: Model):GetAttribute("Doors") ~= 1 then
+		-- that hall has a plain door of its own in the same gate: it stays up, the painted ones hang in front of it
+		(hall :: Model):SetAttribute("Doors", 1)
+	end
 	local z: number = depot.z
 	local pose: CFrame = depot.pose
 	for _, d in doors do

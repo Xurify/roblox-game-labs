@@ -159,7 +159,7 @@ function Rig.after(dt: number)
 	headAt = at
 	if before and not source then
 		local far = (at - before).Magnitude
-		if far > 1.1 + 45 * dt then
+		if far > 0.8 + 20 * dt then -- nobody walks that fast
 			-- a slower change that is still on its way keeps its time
 			local left = if follow.rest then 4.744 / follow.w else 0
 			local seconds = math.max(clamp(0.36 + far * 0.012, 0.42, 1.2), left)

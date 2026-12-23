@@ -975,7 +975,7 @@ function Ride.start(d: Deps)
 		end,
 	})
 	Hands.onCord = function()
-		if phase == "road" or phase == "cord" then
+		if (phase == "road" and not held) or phase == "cord" then
 			d.ask("cord")
 		end
 	end
@@ -1203,7 +1203,8 @@ function Ride.step(dt: number)
 	end
 
 	Hud.cord(
-		((phase == "road" and next(figures) ~= nil and rest > 5 and dist > 3) or phase == "cord") and not Moments.big()
+		((phase == "road" and not held and next(figures) ~= nil and rest > 5 and dist > 3) or phase == "cord")
+			and not Moments.big()
 	)
 	if phase == "fork" and choice then
 		choice.pick = math.clamp(pick / 0.6, -1, 1)

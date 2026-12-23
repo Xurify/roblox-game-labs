@@ -4,6 +4,7 @@ Everything a stop may use is explained in docs/stop-interface.md. ]]
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
@@ -222,6 +223,19 @@ function StopKit.roll(s: Stand, z: number, parent: Instance, pose: CFrame?)
 		end
 		s.shown = true
 		s.place.Parent = parent
+		s.place:SetAttribute("ShownAt", z)
+		if z > -390 and z < -1 then
+			-- a slow computer: it was not ready in time. It comes out of the night instead of popping up
+			task.spawn(function()
+				local k = 0
+				while k < 1 and not s.gone do
+					k = math.min(1, k + RunService.PreRender:Wait() / 0.9)
+					for _, p in s.moving do
+						p.LocalTransparencyModifier = 1 - k * k
+					end
+				end
+			end)
+		end
 	end
 	if math.abs(z - s.offset) < 0.01 then
 		return
