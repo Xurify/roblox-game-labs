@@ -13,8 +13,8 @@ function Tester.start(ask: RemoteEvent, clip: () -> ())
 	local gui = Ui.screen("Tester", 60)
 	local box = Ui.make("ScrollingFrame", {
 		Name = "Box",
-		Size = UDim2.fromOffset(300, 700),
-		Position = UDim2.fromOffset(16, 110),
+		Size = UDim2.fromOffset(300, 440), -- fits on a phone too
+		Position = UDim2.fromOffset(16, 146),
 		BackgroundColor3 = Ui.Ink,
 		BackgroundTransparency = 0.1,
 		CanvasSize = UDim2.new(),
@@ -80,7 +80,7 @@ function Tester.start(ask: RemoteEvent, clip: () -> ())
 		BackgroundColor3 = Ui.Ink,
 		BackgroundTransparency = 0.5,
 		Size = UDim2.fromOffset(44, 34),
-		Position = UDim2.fromOffset(16, 66),
+		Position = UDim2.fromOffset(16, 104), -- below Roblox's own buttons, also on a phone
 	}, gui) :: TextButton
 	Ui.round(small, 8)
 	small.Activated:Connect(toggle)
