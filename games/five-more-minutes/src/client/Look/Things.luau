@@ -435,7 +435,7 @@ all.moon = {
 		sew(m, "moonstring")
 		if b then
 			b.CastShadow = false
-			Make.light(b, rgb(255, 232, 186), 1.6, 26)
+			Make.light(b, rgb(255, 232, 186), 0.8, 20)
 		end
 	end,
 }
@@ -697,7 +697,7 @@ all.sun = {
 		sew(m, "suncap")
 		if b then
 			b.CastShadow = false
-			Make.light(b, rgb(255, 190, 110), 1.8, 30)
+			Make.light(b, rgb(255, 190, 110), 0.9, 22)
 		end
 	end,
 }

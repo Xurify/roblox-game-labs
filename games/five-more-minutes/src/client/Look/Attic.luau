@@ -192,7 +192,7 @@ local middle = CFrame.identity
 local SPOTS = { V(-1.9, 0, 0), V(1.9, 0, 0), V(0, 0, 1.4), V(0, 0, -1.4), V(0, 0, 0) }
 
 function Attic.build(at: (number, number, number) -> CFrame, parent: Instance)
-	local chair = at(10.4, 0, -2.2) * A(0, -0.62, 0)
+	local chair = at(11.2, 0, -0.6) * A(0, -0.62, 0)
 	for _, k in { "chair", "jumper", "trousers" } do
 		local p = Make.copy(k, chair, parent)
 		if p and k == "trousers" then

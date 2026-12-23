@@ -140,7 +140,11 @@ local function cushion(b: B, piping: Color3, ears: number, round: number, stuff:
 		end
 	end
 	table.insert(rim, rim[1])
+	local from = #b.p
 	b:tube(rim, 0.03, 6, piping)
+	if stuff then
+		Make.cord(b, from, 6)
+	end
 end
 
 -- turned on a lathe: no corners
@@ -211,7 +215,9 @@ local function blanket(b: B)
 		local x = -2.3 + i / 24 * 4.6
 		table.insert(hem, V(x, 2.7 + legs(x, WAIST), WAIST - 0.02))
 	end
+	local from = #b.p
 	b:tube(hem, 0.085, 7, rgb(255, 188, 146))
+	Make.cord(b, from, 7)
 end
 
 local function clockShapes()

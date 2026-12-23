@@ -132,8 +132,12 @@ local function templates()
 			hem[i + 1] = at(i, 0, 5.24) - V(0, 0, 0.1)
 			back[i + 1] = at(i, 1, 5.62)
 		end
+		local from = #f.p
 		f:tube(hem, 0.46, 9, Color3.fromRGB(255, 240, 214))
+		Make.cord(f, from, 9)
+		from = #f.p
 		Make.dashes(f, back, Color3.fromRGB(255, 226, 170), 0.1, 0.7, 0.45)
+		Make.cord(f, from, 0)
 	end
 	Make.shape("fold", "quilt", function(f)
 		fold(f, 1)

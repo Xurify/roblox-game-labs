@@ -9,6 +9,7 @@ Sculpted shapes are made once and copied from then on. Making one yields, copyin
   Make.shape(key, skin?, fn, smooth?, uv?) -> MeshPart?      fn(b) fills a Kit/Mesh builder; skin = a name from Cloth
   Make.sew(m, key, cframe?, size?) -> MeshPart?              a copy on a figure
   Make.copy(key, cframe, parent) -> MeshPart?                a copy that stands alone, anchored
+  Make.cord(b, from, sides)                                 piping: ribs instead of a random corner of the quilt
   Make.dashes(b, points, colour, r?, on?, off?)              thread along a line
 ]]
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
@@ -152,6 +153,20 @@ function Make.dashes(b: Mesh.Builder, points: { Vector3 }, colour: Color3, r: nu
 				b:tube({ from, from:Lerp(p, 0.5), p }, thick, 5, colour)
 				from, start = nil, far
 			end
+		end
+	end
+end
+-- piping on a shape that wears the quilt: everything added after point number `from` gets the ribs of the corduroy,
+-- not a random corner of the big picture. sides = of the tube, 0 for thin thread
+function Make.cord(b: Mesh.Builder, from: number, sides: number)
+	local cell = Cloth.cell(1, false, 1, 1, 0)
+	for id = from + 1, #b.p do
+		local j, p = id - from - 1, b.p[id]
+		if sides > 0 then
+			local round, along = (j % sides) / sides, (j // sides) * 0.31
+			b.u[id] = cell(0.05 + 0.36 * math.abs(round * 2 - 1), 0.62 + 0.36 * math.abs(along % 2 - 1))
+		else
+			b.u[id] = cell(0.2 + (p.X * 0.7 + p.Y) % 1 * 0.06, 0.7 + p.Z % 1 * 0.2)
 		end
 	end
 end

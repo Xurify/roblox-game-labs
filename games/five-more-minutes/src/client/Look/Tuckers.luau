@@ -123,7 +123,9 @@ function Tuckers.prepare()
 		for i = 0, 80 do
 			hem[i + 1] = body(0.25, i / 80 * 2 * pi, 0.1)
 		end
+		local from = #b.p
 		b:tube(hem, 0.42, 7, BERRY)
+		Make.cord(b, from, 7)
 	end, 80)
 	Make.shape("shawl", "knit", function(b)
 		local cols, rows = 60, 14
