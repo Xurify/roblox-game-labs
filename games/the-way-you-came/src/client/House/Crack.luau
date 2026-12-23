@@ -345,7 +345,7 @@ local function show(self: Crack, k: number, glow: number, shake: number)
 		end
 	end
 	local flick = 0.85 + 0.3 * math.noise(t * 4.2, 9)
-	self.light.Brightness = 7 * k * glow * flick
+	self.light.Brightness = 5.5 * k * glow * flick
 	self.light.Range = 18 + 20 * k
 	for i, s in self.shafts do
 		local own = clamp((k * 1.3 - s.s) / 0.5, 0, 1) * glow

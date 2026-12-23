@@ -14,6 +14,7 @@
 --   w:rattle()                                the shut front door shakes in its lock
 --   w:lure(who, trip)                         on the porch: the house goes dark and a ball of yarn rolls in from the doorstep,
 --                                             in the colour of the next one. It waits in the hall until "trip" comes
+--   w:following(trip)                         who sits in there on that trip
 --   w:destroy()
 -- What the rest of the game may read:
 --   w.near      studs to the closest doll in the house (99 if none), w.nearest = { owner, k, pos } or nil
@@ -603,15 +604,20 @@ end
 
 -- ---------------------------------------------------------------- the next one
 local SHOW = 15 -- studs of yarn the ball rolls while you are still being asked
+-- Who sits in the house on that trip, by the same choice the server makes. nil: there is nobody (night 5)
+function World.following(self: World, trip: number): any?
+	local ok, who = pcall(Trips.next, self.plan, trip, self.used)
+	return if ok then who else nil
+end
+
 function World.lure(self: World, next_: { name: string, colour: string }, trip: number): boolean
 	self.dimTo = 1
 	if self.lured == next_.name then
 		return true
 	end
-	-- the same choice the server makes; if it is not, "trip" lays the right yarn
-	local ok, who = pcall(Trips.next, self.plan, trip, self.used)
-	if not ok or who.name ~= next_.name then
-		return false
+	local who = self:following(trip)
+	if not who or who.name ~= next_.name then
+		return false -- "trip" lays the right yarn
 	end
 	self:lay(who)
 	self.on("roll", self.origin + v3(self.plan.start.x, 1, 0))
@@ -993,6 +999,13 @@ function World.step(self: World, now: number, dt: number)
 		end
 		if not self.dipAt then
 			lamps(self, 1)
+			-- your own lantern in a dark night, too: it made the whole porch white
+			local own = self.lamp
+				and self.lamp.PrimaryPart
+				and self.lamp.PrimaryPart:FindFirstChildOfClass("PointLight")
+			if own then
+				own.Brightness = 1.7 * (1 - 0.7 * self.dim)
+			end
 		end
 	end
 	local ball = self.ball

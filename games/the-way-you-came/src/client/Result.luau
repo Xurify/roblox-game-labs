@@ -117,7 +117,7 @@ local function build(first: boolean)
 		local tag = Sewing.tape(hang, { text = Words.best(r.top), h = h, size = px(18, 38) })
 		tag.root.Name = "Best"
 		tag.root.AnchorPoint = v2(0.5, 0.5)
-		tag.root.Position = UDim2.new(1, -px(20, 60), 1, px(4, 14))
+		tag.root.Position = UDim2.new(1, -px(4, 60), 1, px(12, 14))
 		tag.root.Rotation = 5.5
 		tag.root.ZIndex = 5
 		if r.newTop then

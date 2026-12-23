@@ -27,6 +27,10 @@ The dolls are you. They wear your clothes and walk your exact steps. How hard a 
 <td width="50%" valign="top"><img src="docs/pictures/8-caught.jpg" alt=""><br>Caught. Two seconds later you are back on the porch.</td>
 <td width="50%" valign="top"><img src="docs/pictures/4-result.jpg" alt=""><br>The whole night from above, every trip in its own colour.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/pictures/11-lost.jpg" alt=""><br>Caught on a later trip: the buttons of tonight are gone, the people stay saved.</td>
+<td width="50%" valign="top"><img src="docs/pictures/12-phone.jpg" alt=""><br>The same question on a phone.</td>
+</tr>
 </table>
 
 ## Play

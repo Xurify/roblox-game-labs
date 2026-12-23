@@ -27,8 +27,8 @@ Nobody has listened to these yet. They were picked by name and by measurement: e
 | close pass | `pass` | scrape, noteB5 | -20 dB |
 | a doll breaks | `break` | crack, limbs, scatter, bell, spring | -16 dB |
 | two dolls break on each other | `crash` | crack, deep, scatter, bell, spring, wooden | -16 dB |
-| the floor gives, before two dolls break each other | `strain` | floor, groan, plank | not measured |
-| the floor lies down again, they will not | `mend` | floor, plank | not measured |
+| the floor gives, before two dolls break each other | `strain` | floor, groan, plank | 150 on Roblox's meter |
+| the floor lies down again, they will not | `mend` | floor, plank | 124 on Roblox's meter |
 | **Front door** | | | |
 | knock, 2.5 s before it opens | `knock` | knock | -19 dB |
 | it opens | `open` | bolt, groan, hinge | -22 dB |
@@ -68,7 +68,7 @@ Nobody has listened to these yet. They were picked by name and by measurement: e
 | an owl far off, porch only | `owl` | owl | -33 dB |
 | low pulse when a doll is near | `low` | low | -21 dB |
 
-`strain` and `mend` are new since "One more": no new recordings, only pieces that were in this list already, slower and lower. Their loudness is a guess from the parts, nobody measured the mix. On the porch the dolls you hear in the house are the same `doll` steps through one wall, the ball of yarn is `yarn`, buttons into and out of the jar are `jarone`.
+`strain` and `mend` are new since "One more": no new recordings, only pieces that were in this list already, slower and lower. Their mix has no dB number. In the sound route (`lab/routes/twyc-sound`) Roblox's own meter, `PlaybackLoudness`, showed 150 and 124 at most; next to them a doll's step 238, a close pass 209, the knock 244, a crash 581 and a creaking board 123. Both started within 0.02 s. On the porch the dolls you hear in the house are the same `doll` steps through one wall, the ball of yarn is `yarn`, buttons into and out of the jar are `jarone`.
 
 A doll's step is 7 dB louder than yours and pure wood, so you can tell them apart with your eyes shut.
 

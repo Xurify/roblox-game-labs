@@ -634,6 +634,11 @@ handlers.pick = function(d: any)
 	local w = world :: World.World
 	if d.what == "person" then
 		Hud.goal(who.name, Words.carry(who.name), Color3.fromHex(who.colour))
+		-- the face of whoever comes next is painted now, so that it is there when you are asked
+		local after = w:following((if Watch.trip then Watch.trip.trip else 1) + 1)
+		if after then
+			Sewing.setFace(Instance.new("ImageLabel"), after.name, Color3.fromHex(after.colour))
+		end
 	elseif d.what == "treasure" and d.by == me.UserId then
 		got[d.id] = true
 		for _, t in plan.treasures do

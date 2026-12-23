@@ -66,10 +66,10 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 
 | What | Result |
 |---|---|
-| Night 1, two people | Nell and Sam out in 92 s of night time, 33 buttons, first try |
-| Night 2, three people | Otis, Ada and Tom out in 182 s, 97 buttons, first try. The result says "3 out", "Best 3" and shows an empty place with a 4 |
+| Night 1, two people | Nell and Sam out in 92 s of night time, 33 buttons, three times in three runs |
+| Night 2, three people | Otis, Ada and Tom out in 182 s with 97 buttons, in one of two runs. The result says "3 out", "Best 3" and shows an empty place with a 4. In the other run a doll got the scripted player on the third trip: 54 buttons gone, Otis and Ada stay saved |
 | Night 3, two people | June and Max out in 122 s, 49 buttons, first try |
-| Night 2, caught on the second trip | Otis stays saved, 26 buttons gone. The result came 2.4 s after the touch, the jar falls over and the number runs from 26 to 0 |
+| Night 2, caught on the second trip | Otis stays saved, 26 buttons gone. The result came 2.4 s after the touch (3.7 s in the run above), the jar falls over and the number runs from 26 to 0 |
 | Phone screen (iPhone 14 size) | Night 1 with two people, 33 buttons. No words overlap, "One more" is 224 x 74 px and "Stop" 132 x 58 |
 | Two players | Both see the choice with both heads on it. Both said yes: second trip. Then one said nothing: the night stopped after 10 s, both got the 46 buttons and both were in night 2 after "Next" (logs only) |
 | Character reset while the question is open | New body on the porch, held until the answer, then it can walk in |
@@ -91,7 +91,7 @@ The checks (`scripts/check.sh`): format, lint, types, build and 88 tests pass in
 - What two players see. That test only has logs, its pictures were empty.
 - Any night by a person. The scripted player knows the way and always sees the dolls.
 - "One more" on a real phone or with a gamepad, and with three or four players. Whether people want to go back in at all: only people can say.
-- The new sounds (the floor creaking open, the floor closing) were put together from recordings that were already in the game. Nobody has heard them, and their loudness was not measured.
+- The new sounds (the floor creaking open, the floor closing) were put together from recordings that were already in the game. Nobody has heard them. Roblox's own meter shows them quieter than a doll's step (150 and 124 against 238).
 
 ## 6. Known faults, worst first
 

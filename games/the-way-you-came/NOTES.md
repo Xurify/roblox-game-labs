@@ -73,6 +73,9 @@ Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip
 - The hidden lab cannot lock the mouse, so mouse faults only show in a real Studio window. The routes count Modal buttons instead.
 - The lab's arrow keys arrive as KeypadFour and KeypadSix.
 - Glass with any gloss hides who walks behind it. Panes are invisible.
+- A Beam with `Segments = 1` was never drawn in the hidden test Studio, with 12 it was. Look at the picture, not at `Enabled`.
+- A forecast that looks every 0.05 s misses two dolls that see each other round a corner for a moment. All dolls walk the same walk, so one miss is a miss all night (`Sim/Crack`, `FINE`).
+- After "Stop" the character turns to the camera's side as soon as nobody holds it. `World.ending` holds it until the screen is dark.
 - A trap set under your own feet is hidden by the person's mittens. It goes on the footprint nearest to 4 studs in front of you.
 - Hidden test windows on this PC draw about 15 frames a second. Judge milliseconds (`lab/perf.py`), not frames.
 
@@ -82,6 +85,7 @@ From the top of the worktree:
 
 - `python lab/playtest.py the-way-you-came --seconds 420 --out lab/out/play` plays with real keys what `PLAN` at the top of `lab/routes/the-way-you-came.luau` says: night 1 with two people, night 2 with two people, night 2 again and caught on the second trip.
 - `python lab/playtest.py the-way-you-came --routes lab/routes/caught --seconds 240 --out lab/out/caught` does the awkward moments: caught, turning in the front door, standing in a sinking gate, pause, nights 4 and 5.
+- `--routes lab/routes/porch --seconds 130` and `--routes lab/routes/crack --seconds 70` only take pictures: the whole moment on the porch with both results, and a crack from 13 and 24 studs away.
 - `bash lab/routes/friends/run.sh 110` plays night 1 with two real clients. It only gives logs, the pictures stay empty.
 - Add `--device iphone_14` to the first two for a phone screen.
 - What happened: `grep -a "LAB_LOG\|DRIVER_ERR\|rror" lab/out/<name>/the-way-you-came/output.log`
