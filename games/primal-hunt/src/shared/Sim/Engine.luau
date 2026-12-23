@@ -449,7 +449,9 @@ local function damageHunter(S: State, h: Hunter, amount: number, by: string?)
 end
 
 local function damageMonster(S: State, m: Monster, amount: number, crystal: number?, by: string?): any
-	local r = S.Combat.applyDamage(S.cfg, m.f, amount, S.now, crystal)
+	-- A protected hunt always shows the beast grow: young, it can be beaten to its knees but not killed.
+	local floor = if S.rookie and m.f.stage == 1 and not m.controlled then S.cfg.Evo.RookieFloor else nil
+	local r = S.Combat.applyDamage(S.cfg, m.f, amount, S.now, crystal, floor)
 	if r.crystalBroken then
 		emit(S, { kind = "crystal", id = m.f.id, by = by, pos = m.pos })
 	end

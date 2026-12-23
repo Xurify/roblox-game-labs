@@ -270,11 +270,19 @@ local function shaft(pos: Vector3, width: number, height: number, color: Color3)
 	beam.Width0, beam.Width1 = width, width * 0.6
 	beam.Color = ColorSequence.new(color)
 	beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.35),
-		NumberSequenceKeypoint.new(0.6, 0.75),
+		NumberSequenceKeypoint.new(0, 0.88),
+		NumberSequenceKeypoint.new(0.6, 0.95),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 	beam.Parent = part
+	-- Light has no hard edge: narrower beams inside build up the core.
+	for i, share in { 0.72, 0.46, 0.22 } do
+		local core = beam:Clone()
+		core.Attachment0, core.Attachment1 = a, b
+		core.Width0, core.Width1 = width * share, width * share * 0.6
+		core.ZOffset = i * 0.05
+		core.Parent = part
+	end
 	part.Parent = Spark.folder
 	return beam, function()
 		part:Destroy()
@@ -1041,6 +1049,12 @@ on("fx:monsterDead", function(ev: any)
 	end
 	rig:act("die")
 	local pos = t.pos
+	local pod_ = pods[ev.id]
+	if pod_ then
+		pods[ev.id] = nil
+		pod_.part:Destroy()
+		pod_.stop()
+	end
 	Sfx.play("bigRoar", { at = pos, range = 500, pitch = 0.8 } :: any)
 	Spark.ring(pos + v3(0, 1, 0), 4, 44, 1.2, Look.Amber)
 	Spark.puff("ember", pos + v3(0, 6, 0), 60, 8)

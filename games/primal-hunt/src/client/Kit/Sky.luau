@@ -191,7 +191,7 @@ function Sky.paint(look: Look): Sky?
 	end
 	for _, old in Lighting:GetChildren() do
 		if old:IsA("Sky") then
-			old:Destroy()
+			old.Parent = nil -- not destroyed: a finished sky may be kept to come back later
 		end
 	end
 	sky.Parent = Lighting

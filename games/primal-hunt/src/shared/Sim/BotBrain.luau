@@ -152,7 +152,11 @@ function BotBrain.monster(cfg: any, v: MonsterView): Intent
 	end
 
 	-- New hunters should see it happen, so a protected hunt lets the beast cocoon right in front of them.
-	if v.canEvolve and (nearest == nil or nd > (if v.rookie then 14 else 60)) and (v.rookie or not v.trapped) then
+	if
+		v.canEvolve
+		and (nearest == nil or nd > (if v.rookie then (if v.hpRatio < 0.35 then 0 else 14) else 60))
+		and (v.rookie or not v.trapped)
+	then
 		it.evolve = true
 		return it
 	end

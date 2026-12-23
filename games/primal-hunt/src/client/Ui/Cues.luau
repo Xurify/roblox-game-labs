@@ -272,7 +272,11 @@ function Cues.curtain(between: () -> ())
 		end
 		RunService.RenderStepped:Wait()
 	end
-	between()
+	-- whatever goes wrong behind it, the curtain must lift again
+	local fine, why = pcall(between)
+	if not fine then
+		warn("[Cues] curtain: " .. tostring(why))
+	end
 	task.wait(0.12)
 	for _, s in strokes do
 		s.grad.Transparency = NumberSequence.new({

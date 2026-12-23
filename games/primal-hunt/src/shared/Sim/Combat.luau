@@ -186,7 +186,14 @@ function Combat.speed(cfg: any, f: Fighter, now: number): number
 end
 
 -- Apply damage. opts.crystal (index) routes the hit into a weak-point crystal.
-function Combat.applyDamage(cfg: any, f: Fighter, amount: number, now: number, crystal: number?): DamageResult
+function Combat.applyDamage(
+	cfg: any,
+	f: Fighter,
+	amount: number,
+	now: number,
+	crystal: number?,
+	floor: number? -- share of its health it cannot lose yet
+): DamageResult
 	local result: DamageResult =
 		{ dealt = 0, toArmor = 0, toHp = 0, crystalBroken = false, downed = false, killed = false }
 	if f.state ~= "up" or amount <= 0 or now < f.invulnUntil then
@@ -228,6 +235,9 @@ function Combat.applyDamage(cfg: any, f: Fighter, amount: number, now: number, c
 		end
 	end
 
+	if floor then
+		f.hp = math.max(f.hp, f.maxHp * floor)
+	end
 	if f.hp <= 0 then
 		f.hp = 0
 		if f.side == "hunter" then
