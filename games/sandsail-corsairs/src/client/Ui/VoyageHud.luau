@@ -69,17 +69,17 @@ local loaded = true
 local actionRow: Frame
 local actions: { [string]: ImageButton } = {}
 
-local touchRoot: Frame
+local touchRoot: Frame? = nil
 
 -- the signal tower's offer, and the last ten beats of the hold
-local offerBox: Frame
+local offerBox: Frame? = nil
 local offerHome: TextLabel
 local offerNext: TextLabel
 local offerFuse: Frame
 local offerOn = false
 local offerLeft = 0
 local offerAt = 0
-local dial: Frame
+local dial: Frame? = nil
 local dialNum: TextLabel
 local wedges: { ImageLabel } = {}
 local dialLast = 0
@@ -334,9 +334,10 @@ end
 
 -- Touch only: a steering cross on the left and round action buttons on the right.
 local function buildTouch(setSteer: (number, number) -> (), fire: () -> (), grapple: () -> ())
-	touchRoot = Theme.frame(root, { Name = "Touch", Size = UDim2.fromScale(1, 1), Visible = false })
+	local tr = Theme.frame(root, { Name = "Touch", Size = UDim2.fromScale(1, 1), Visible = false })
+	touchRoot = tr
 	local function round(name: string, icon: string, size: number, color: Color3, pos: UDim2, fn: () -> ()): ImageButton
-		local b = Theme.button(touchRoot, {
+		local b = Theme.button(tr, {
 			plate = "disc",
 			color = color,
 			size = UDim2.fromOffset(size, size),
@@ -356,7 +357,7 @@ local function buildTouch(setSteer: (number, number) -> (), fire: () -> (), grap
 	round("Strike", "skull", 104, C.indigo, UDim2.new(1, -110, 1, -390), function()
 		send("strike")
 	end)
-	local pad = Theme.panel(touchRoot, "disc", C.cream, {
+	local pad = Theme.panel(tr, "disc", C.cream, {
 		Name = "Helm",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 160, 1, -310),
@@ -412,17 +413,19 @@ function VoyageHud.choose(home: boolean)
 	actionRow.Visible = true
 	send(if home then "recall" else "pushon")
 	Sfx.play(if home then "turn_home" else "push_on")
-	Motion.tween(
-		offerBox,
-		0.2,
-		{ Position = UDim2.new(0.5, 0, 1, 260) },
-		Enum.EasingStyle.Quad,
-		Enum.EasingDirection.In
-	)
+	if offerBox then
+		Motion.tween(
+			offerBox,
+			0.2,
+			{ Position = UDim2.new(0.5, 0, 1, 260) },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+	end
 end
 
-local function buildOffer()
-	offerBox = Theme.frame(root, {
+local function buildOffer(): Frame
+	local box = Theme.frame(root, {
 		Name = "Offer",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, 260),
@@ -430,8 +433,9 @@ local function buildOffer()
 		ZIndex = 14,
 		Visible = false,
 	})
-	Theme.panel(offerBox, "box2", C.cream, { Size = UDim2.fromScale(1, 1), ZIndex = 14 })
-	local tag = Theme.panel(offerBox, "card1", C.plum, {
+	offerBox = box
+	Theme.panel(box, "box2", C.cream, { Size = UDim2.fromScale(1, 1), ZIndex = 14 })
+	local tag = Theme.panel(box, "card1", C.plum, {
 		Position = UDim2.fromOffset(26, -26),
 		Size = UDim2.fromOffset(280, 54),
 		Rotation = -2,
@@ -444,7 +448,7 @@ local function buildOffer()
 		ZIndex = 17,
 	})
 	local function side(name: string, x: number, color: Color3, key: string, title: string, home: boolean): TextLabel
-		local b = Theme.button(offerBox, {
+		local b = Theme.button(box, {
 			plate = "card2",
 			color = color,
 			size = UDim2.fromOffset(376, 128),
@@ -467,7 +471,7 @@ local function buildOffer()
 	end
 	offerHome = side("OfferHome", 24, C.leaf, "1", "GO HOME", true)
 	offerNext = side("OfferPush", 416, C.coral, "2", "PUSH ON", false)
-	local track = Theme.frame(offerBox, {
+	local track = Theme.frame(box, {
 		Position = UDim2.fromOffset(30, 176),
 		Size = UDim2.new(1, -66, 0, 10),
 		BackgroundTransparency = 0,
@@ -480,23 +484,32 @@ local function buildOffer()
 		BackgroundColor3 = C.plum,
 		ZIndex = 16,
 	})
+	Motion.scaleOf(box).Scale = if Screen.compact() then 0.86 else 1
+	return box
 end
 
 local NEXT = { caravan = "The fat caravan is", home = "The way home opens" }
 local function showOffer(o: any?)
-	if o and not offerOn and os.clock() - offerAt > 2 then
+	if not o and not offerOn then
+		return
+	end
+	local box = offerBox
+	if o and not box then
+		box = buildOffer()
+	end
+	if o and not offerOn and os.clock() - offerAt > 2 and box then
 		offerOn = true
 		Caption.quiet = true
 		Caption.guide(nil)
 		actionRow.Visible = false
-		offerBox.Visible = true
-		Motion.spring(offerBox, { Position = UDim2.new(0.5, 0, 1, -26) }, 3, 0.62)
+		box.Visible = true
+		Motion.spring(box, { Position = UDim2.new(0.5, 0, 1, -26) }, 3, 0.62)
 		Sfx.play("offer")
-	elseif not o and offerOn then
+	elseif not o and offerOn and box then
 		offerOn = false
 		Caption.quiet = false
 		actionRow.Visible = true
-		Motion.tween(offerBox, 0.2, { Position = UDim2.new(0.5, 0, 1, 260) })
+		Motion.tween(box, 0.2, { Position = UDim2.new(0.5, 0, 1, 260) })
 	end
 	if not o then
 		return
@@ -520,8 +533,8 @@ local function showOffer(o: any?)
 	)
 end
 
-local function buildDial()
-	dial = Theme.frame(root, {
+local function buildDial(): Frame
+	local d = Theme.frame(root, {
 		Name = "LastBeats",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.36),
@@ -529,9 +542,10 @@ local function buildDial()
 		ZIndex = 18,
 		Visible = false,
 	})
+	dial = d
 	for i = 1, 10 do
 		local a = (i - 1) / 10 * math.pi * 2 - math.pi / 2
-		wedges[i] = Theme.panel(dial, "block", if i % 2 == 0 then C.saffron else C.coral, {
+		wedges[i] = Theme.panel(d, "block", if i % 2 == 0 then C.saffron else C.coral, {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, math.cos(a) * 132, 0.5, math.sin(a) * 132),
 			Size = UDim2.fromOffset(84, 54),
@@ -540,21 +554,31 @@ local function buildDial()
 			Visible = false,
 		})
 	end
-	dialNum = Theme.letter(dial, "10", 150, C.cream, {
+	dialNum = Theme.letter(d, "10", 150, C.cream, {
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 20,
 	}, 11, 9)
+	return d
 end
 
 local function beats(left: number?)
 	local n = if left then math.ceil(left) else 0
 	local on = left ~= nil and n >= 1 and n <= 10
-	if dial.Visible ~= on then
-		dial.Visible = on
+	local d = dial
+	if not on then
+		if d and d.Visible then
+			d.Visible = false
+			dialLast = 0
+		end
+		return
+	end
+	local dialFrame = dial or buildDial()
+	if not dialFrame.Visible then
+		dialFrame.Visible = true
 		dialLast = 0
 	end
-	if not on or n == dialLast then
+	if n == dialLast then
 		return
 	end
 	dialLast = n
@@ -600,14 +624,18 @@ function VoyageHud.create(canvas: Frame, hooks: Hooks)
 	end)
 	action("helm", 5, "R", "Take the helm", C.leaf, hooks.helm)
 	buildReticle()
-	buildOffer()
-	buildDial()
-	buildTouch(hooks.setSteer, hooks.fire, hooks.grapple)
 	Screen.onLayout(function()
 		-- on a phone the offer sits between the hull bar and the cargo box
-		Motion.scaleOf(offerBox).Scale = if Screen.compact() then 0.86 else 1
+		if offerBox then
+			Motion.scaleOf(offerBox).Scale = if Screen.compact() then 0.86 else 1
+		end
 		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-		touchRoot.Visible = touch
+		if touch and not touchRoot then
+			buildTouch(hooks.setSteer, hooks.fire, hooks.grapple)
+		end
+		if touchRoot then
+			touchRoot.Visible = touch
+		end
 		if Screen.compact() then
 			strip.Position = UDim2.new(0.5, 0, 0, 10)
 			-- a thumb-sized tag beside the steering pad, not under it
@@ -978,8 +1006,12 @@ function VoyageHud.show(on: boolean)
 		stack(0)
 		offerOn = false
 		Caption.quiet = false
-		offerBox.Position = UDim2.new(0.5, 0, 1, 260)
-		dial.Visible = false
+		if offerBox then
+			offerBox.Position = UDim2.new(0.5, 0, 1, 260)
+		end
+		if dial then
+			dial.Visible = false
+		end
 		for i, o in { strip, hullBox, lootBox, timer } :: { GuiObject } do
 			Motion.scaleOf(o).Scale = 0
 			task.delay(0.1 + i * 0.07, function()
