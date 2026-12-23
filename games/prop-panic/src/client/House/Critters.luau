@@ -455,6 +455,32 @@ function Critters.bump(model: Model, power: number)
 	end
 end
 
+-- Does a toy in the same room stand behind this box, seen from `eye`? Alive or not: the answer gives nobody away.
+local walls = RaycastParams.new()
+walls.FilterType = Enum.RaycastFilterType.Include
+function Critters.behind(eye: Vector3, box: CFrame, half: Vector3, reach: number): boolean
+	local function there(body: BasePart): boolean
+		local at = body.Position
+		local far = (at - eye).Magnitude
+		return far < reach
+			and far > (box.Position - eye).Magnitude
+			and ClearView.crosses(box, half, 0, eye, at)
+			and workspace:Raycast(eye, at - eye, walls) == nil
+	end
+	walls.FilterDescendantsInstances = CollectionService:GetTagged("PP_Wall")
+	for _, body in Critters.still do
+		if there(body) then
+			return true
+		end
+	end
+	for _, c in Critters.all do
+		if there(c.body) then
+			return true
+		end
+	end
+	return false
+end
+
 function Critters.mine(): Critter?
 	for _, c in Critters.all do
 		if c.mine then

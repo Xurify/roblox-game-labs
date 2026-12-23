@@ -13,7 +13,7 @@ local focus: Vector3? = nil
 local offset = Vector3.zero
 local villain: Vector3? = nil
 local shoulder = false
-local SHOULDER = Vector3.new(4.2, 1.6, 0)
+local SHOULDER = Vector3.new(5, 2, 0)
 local lastYaw = 0
 local hands = 0 -- the player turned the lens himself until this moment
 
@@ -62,7 +62,7 @@ function ClearView.cage(part: BasePart): () -> ()
 end
 
 -- Does the straight line from a to b pass through this box (grown by `pad`)?
-local function crosses(cf: CFrame, half: Vector3, pad: number, a: Vector3, b: Vector3): boolean
+function ClearView.crosses(cf: CFrame, half: Vector3, pad: number, a: Vector3, b: Vector3): boolean
 	local o, e = cf:PointToObjectSpace(a), cf:PointToObjectSpace(b)
 	local d = e - o
 	local t0: number, t1: number = 0, 1
@@ -89,10 +89,11 @@ end
 local function between(p: BasePart, pad: number, a: Vector3, b: Vector3): boolean
 	local h, post = p.Size / 2, hollow[p]
 	if not post then
-		return crosses(p.CFrame, h, pad, a, b)
+		return ClearView.crosses(p.CFrame, h, pad, a, b)
 	end
 	local slim = Vector3.new(post / 2, h.Y, h.Z)
 	local side = CFrame.new(h.X - post / 2, 0, 0)
+	local crosses = ClearView.crosses
 	return crosses(p.CFrame * side, slim, pad, a, b)
 		or crosses(p.CFrame * side:Inverse(), slim, pad, a, b)
 		or crosses(p.CFrame * CFrame.new(0, h.Y - post / 2, 0), Vector3.new(h.X, post / 2, h.Z), pad, a, b)

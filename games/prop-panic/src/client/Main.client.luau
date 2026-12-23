@@ -592,6 +592,9 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		seen = os.clock()
 		look()
 		crew = friends()
+		if mine.role == "hunter" then
+			Collector.peek(myId, workspace.CurrentCamera.CFrame.Position)
+		end
 	end
 	todo = decide()
 

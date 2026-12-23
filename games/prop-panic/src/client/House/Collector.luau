@@ -370,6 +370,8 @@ export type Rig = {
 	speed: number,
 	target: Vector3,
 	head: MeshPart?,
+	scale: number,
+	thinUntil: number, -- half see-through until this os.clock()
 }
 Collector.rigs = {} :: { [string]: Rig }
 -- set by the game client
@@ -427,7 +429,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			bits.Hat = p
 		end
 	end
-	local ghosted = 0
+	local ghosted, thin = 0, 0
 	local glass = bits.Glass
 	local lamp = Instance.new("PointLight")
 	lamp.Color = s.light
@@ -492,6 +494,8 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		speed = 0,
 		target = Vector3.zero,
 		head = bits.Head,
+		scale = scale,
+		thinUntil = 0,
 	}
 	Collector.rigs[id] = rig
 	local phase, lean, reach, swayV, sway, tilt, sniffClock = 0, 0, 0, 0, 0, 0, 0
@@ -678,6 +682,9 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		local eye = workspace.CurrentCamera.CFrame.Position
 		local near = (V3(eye.X, 0, eye.Z) - V3(rig.at.X, 0, rig.at.Z)).Magnitude
 		local ghost = if eye.Y < rig.at.Y + 11 * scale then math.clamp((7 - near) / 1.2, 0, 1) * 0.9 else 0
+		local half = if os.clock() < rig.thinUntil then 0.55 else 0
+		thin = if math.abs(half - thin) < 0.02 then half else thin + (half - thin) * math.min(1, dt * 9)
+		ghost = math.max(ghost, thin)
 		if ghost ~= ghosted then
 			ghosted = ghost
 			for _, p in bits do
@@ -728,6 +735,18 @@ function Collector.scare(at: Vector3)
 end
 
 -- Nearest Collector: distance and rig.
+-- Your own back must not hide the toys you are hunting. Call a few times a second while you wear the coat.
+function Collector.peek(id: string, eye: Vector3)
+	local rig = Collector.rigs[id]
+	if rig then
+		local k = rig.scale
+		if Critters.behind(eye, rig.at * CF(0, 5.2 * k, 0), V3(2.5, 5.2, 2.2) * k, 46) then
+			-- it lingers a moment, so he does not flicker while you turn
+			rig.thinUntil = os.clock() + 0.7
+		end
+	end
+end
+
 function Collector.nearest(p: Vector3): (number, Rig?)
 	local best, who = math.huge, nil :: Rig?
 	for _, r in Collector.rigs do
