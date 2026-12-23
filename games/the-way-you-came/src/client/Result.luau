@@ -234,13 +234,22 @@ function Result.open(result: any, plan: any, acts: Acts)
 		end
 	end
 	if mine and #mine.path > 1 then
+		-- what happened is counted from the first line's first step, a walk from its own
+		local first = mine.began or 0
+		for _, r in result.routes do
+			first = math.min(first, r.began or first)
+		end
+		local events = {}
+		for _, e in result.events do
+			table.insert(events, { t = e.t - ((mine.began or 0) - first), what = e.what, x = e.x, z = e.z })
+		end
 		Above.play({
 			path = mine.path,
 			from = 0,
 			to = math.max(mine.path[#mine.path][1], 0.5),
 			seconds = 8,
 			loop = true,
-			events = result.events,
+			events = events,
 			dolls = if plan then plan.most else 8,
 			person = result.name,
 			colour = Color3.fromHex((plan and plan.colour) or "#FFC94A"),
