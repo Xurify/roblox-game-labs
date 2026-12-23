@@ -87,12 +87,12 @@ function Notes.say(text: string, color: Color3?)
 		return
 	end
 	local kind = if bad then "red" else "sail"
-	local w = math.max(220, #text * 10.2 + 76)
-	local f = Look.box(top, w, 38, UDim2.fromOffset(0, 19), Vector2.new(0.5, 0.5))
+	local w = math.max(260, #text * 12.9 + 84)
+	local f = Look.box(top, w, 48, UDim2.fromOffset(0, 24), Vector2.new(0.5, 0.5))
 	f.Name = "Pennant"
-	Look.panel(f, kind :: any, w, 38)
-	local label = Look.text(f, text, 19, if bad then Art.Cream else Art.Ink, true)
-	Look.at(label, 0, 0, w, 37)
+	Look.panel(f, kind :: any, w, 48)
+	local label = Look.text(f, text, 24, if bad then Art.Cream else Art.Ink, true)
+	Look.at(label, 0, 0, w, 47)
 	Look.centre(label)
 	label.ZIndex = 3
 	local p: Pennant = { frame = f, text = text, color = color, born = os.clock(), gone = false }
@@ -196,8 +196,8 @@ function Notes.banked(place: string, gleam: number, crates: number)
 	local n = Look.text(f, "0", 46, Art.Ink, true)
 	Look.at(n, 170, 60, 200, 52)
 	n.ZIndex = 3
-	local line = Look.text(f, if crates == 1 then "1 crate sold" else crates .. " crates sold", 17, Art.InkSoft, true)
-	Look.at(line, 0, 112, 400, 22)
+	local line = Look.text(f, if crates == 1 then "1 crate sold" else crates .. " crates sold", 21, Art.Ink, true)
+	Look.at(line, 0, 111, 400, 26)
 	Look.centre(line)
 	line.ZIndex = 3
 	f.Rotation = -4
@@ -265,16 +265,16 @@ function Notes.lantern(crates: number, flames: number, who: string, bonus: numbe
 		then gathered
 		elseif string.find(who, " and ") then who .. " each left a flame"
 		else who .. " left a flame"
-	local line = Look.text(f, said, 18, Art.Ink, true)
+	local line = Look.text(f, said, 21, Art.Ink, true)
 	line.TextScaled = #said > 50
-	Look.at(line, 16, 130, W - 32, 24)
+	Look.at(line, 16, 126, W - 32, 26)
 	Look.centre(line)
 	line.ZIndex = 3
 	local worth = if n > 0 and crates > 0
 		then "Your crates are worth " .. bonus .. "% more"
 		else "It keeps burning until you take it in"
-	local under_ = Look.text(f, worth, 16, Art.InkSoft, true)
-	Look.at(under_, 16, 155, W - 32, 22)
+	local under_ = Look.text(f, worth, 20, Art.Ink, true)
+	Look.at(under_, 16, 152, W - 32, 25)
 	Look.centre(under_)
 	under_.ZIndex = 3
 	f.Rotation = 3
@@ -307,10 +307,10 @@ function Notes.ranked(rank: number, unlocks: { string })
 	local text = if #unlocks > 0
 		then "At the shipyard: " .. table.concat(unlocks, ", ")
 		else "The harbour knows your name"
-	local line = Look.text(f, text, 17, Color3.fromRGB(255, 226, 180), true)
-	Look.at(line, 20, 146, 420, 24)
+	local line = Look.text(f, text, 21, Color3.fromRGB(255, 236, 200), true)
+	Look.at(line, 20, 146, 420, 28)
 	Look.centre(line)
-	line.TextScaled = #text > 46
+	line.TextScaled = #text > 38
 	line.ZIndex = 3
 	Motion.scaleOf(f).Scale = 0.2
 	Motion.spring(Motion.scaleOf(f), { Scale = 1 }, 4, 0.55)
@@ -339,8 +339,8 @@ function Notes.rare(name: string, what: string, mult: number, color: Color3)
 	local title = Look.title(f, name, 38, Color3.fromHSV(h, math.max(s, 0.6), math.min(v, 0.66)))
 	Look.at(title, 108, 8, 220, 44)
 	title.ZIndex = 3
-	local line = Look.text(f, what, 18, Art.InkSoft, true)
-	Look.at(line, 110, 50, 220, 24)
+	local line = Look.text(f, what, 21, Art.Ink, true)
+	Look.at(line, 110, 49, 220, 27)
 	line.ZIndex = 3
 	local m = Look.text(f, "x" .. mult, 36, Art.Red, true)
 	Look.at(m, 320, 0, 80, 88)
@@ -378,20 +378,20 @@ function Notes.guide(text: string?, key: string?, icon: string?)
 	end
 	local holder = gui:FindFirstChild("GuideRoot") :: Frame
 	local lead = if key or icon then 52 else 18
-	local w = #want * 11.2 + lead + 26
-	local f = Look.box(holder, w, 50, UDim2.fromOffset(0, 0), Vector2.new(0.5, 1))
+	local w = #want * 11.4 + lead + 30
+	local f = Look.box(holder, w, 58, UDim2.fromOffset(0, 0), Vector2.new(0.5, 1))
 	f.Name = "Guide"
-	Look.panel(f, "parch", w, 46)
+	Look.panel(f, "sail", w, 54)
 	if key then
-		Look.key(f, key, 38, UDim2.fromOffset(12, 23), Vector2.new(0, 0.5)).ZIndex = 3
+		Look.key(f, key, 40, UDim2.fromOffset(12, 26), Vector2.new(0, 0.5)).ZIndex = 3
 	elseif icon then
 		local i = Icons.make(f, icon, 28, Art.Red)
 		i.AnchorPoint = Vector2.new(0, 0.5)
-		i.Position = UDim2.fromOffset(16, 23)
+		i.Position = UDim2.fromOffset(16, 26)
 		i.ZIndex = 3
 	end
-	local l = Look.title(f, want, 25, Art.Ink)
-	Look.at(l, lead + (if key and #key > 1 then 26 else 4), 2, w, 42)
+	local l = Look.text(f, want, 24, Art.Ink, true)
+	Look.at(l, lead + (if key and #key > 1 then 26 else 4), 2, w, 49)
 	l.ZIndex = 3
 	guide = f
 	Motion.scaleOf(f).Scale = 0.3
