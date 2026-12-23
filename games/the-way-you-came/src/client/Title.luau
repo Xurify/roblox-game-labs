@@ -67,6 +67,47 @@ local function light(i: number, on: boolean)
 	end
 end
 
+-- Somebody walks past a lit window. A few seconds later somebody walks past it again.
+local function pass(i: number)
+	local w = panes[i]
+	if not w or not w.pane.Parent then
+		return
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.ClipsDescendants = true
+	local who = Instance.new("Frame")
+	who.BackgroundTransparency = 1
+	who.AnchorPoint = Vector2.new(0.5, 1)
+	who.Size = UDim2.fromScale(0.5, 0.82)
+	who.Parent = gui
+	for _, p in { { 0.5, 0.13, 0.42, 0.24 }, { 0.5, 0.66, 0.84, 0.8 } } do
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(p[1], p[2])
+		f.Size = UDim2.fromScale(p[3], p[4])
+		f.BackgroundColor3 = rgb(40, 20, 14)
+		f.BackgroundTransparency = 0.15
+		f.BorderSizePixel = 0
+		f.Parent = who
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+	end
+	gui.Adornee = w.pane
+	gui.Parent = w.pane
+	for _ = 1, 2 do
+		who.Position = UDim2.fromScale(-0.4, 1)
+		TweenService:Create(who, TweenInfo.new(3, Enum.EasingStyle.Linear), { Position = UDim2.fromScale(1.4, 1) })
+			:Play()
+		task.wait(7)
+	end
+	gui:Destroy()
+end
+
 local function carved(b: Mesh.Builder, at: CFrame, into: Instance, mat: Enum.Material, low: number?)
 	task.spawn(function()
 		b:shade({ low = low or 0.6, high = 1.05, grain = 0.05 })
@@ -368,6 +409,14 @@ function Title.open(climbed: number, begin: () -> (), newest: boolean)
 		end)
 	end
 	words(climbed, begin)
+	local mine = ui
+	task.spawn(function()
+		task.wait(7)
+		while ui == mine and climbed > 0 do
+			pass(math.random(1, math.min(climbed, #panes)))
+			task.wait(math.random(9, 20))
+		end
+	end)
 	UserInputService.MouseIconEnabled = true
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable

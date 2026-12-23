@@ -689,6 +689,7 @@ local shown = false
 local tickAt = 0
 local seenFor = 0
 local clockAt = 0
+local stirAt = 0
 RunService.RenderStepped:Connect(function(dt)
 	local r = Hands.root()
 	local b = built
@@ -741,6 +742,16 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 	end
+	-- the house itself: wind at a window, now and then, soft and far apart
+	if b and r and Watch.state == "floor" and t > stirAt then
+		stirAt = t + math.random(13, 27)
+		local w = b.house.windows[math.random(1, math.max(1, #b.house.windows))]
+		if w then
+			local at = b.origin + Vector3.new(w.x, 6, w.z)
+			local loud = Signs.loud((at - r.Position).Magnitude, 130, wallsTo(w.x, w.z))
+			Sound.at(if math.random() < 0.6 then "wind" else "window", at, 0.12 + loud * 0.5, 0)
+		end
+	end
 	-- the one behind
 	local nearest = math.huge
 	if b and r and Watch.state == "floor" then
@@ -766,7 +777,7 @@ RunService.RenderStepped:Connect(function(dt)
 					local walls = wallsTo(it.pos.X, it.pos.Z)
 					local loud = Signs.loud(d, Signs.range(t - lastSign, Config.CarryAfter), walls)
 					if loud > 0.05 then
-						local run = it.speed > 11
+						local run = it.speed > 11.5
 						Sound.at(
 							surface(b.house, it.pos.X, it.pos.Z),
 							world3 + Vector3.new(0, 0.5, 0),
@@ -839,6 +850,7 @@ end)
 Hud.cut(1)
 Furniture.load()
 task.spawn(Pictures.load)
+task.spawn(Behind.load)
 task.spawn(Night.load)
 
 print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))

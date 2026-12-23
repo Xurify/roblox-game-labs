@@ -291,7 +291,7 @@ local function lamp(b: Built, into: Instance, l: any): Lamp
 		light = light,
 		shade = shade,
 		on = false,
-		base = if l.look == "wall" then 1.5 else 1.7,
+		base = if l.look == "wall" then 1.15 else 1.3,
 		warm = b.mood.shade,
 		cold = b.mood.shade:Lerp(Color3.fromRGB(60, 62, 80), 0.55),
 	}
@@ -486,7 +486,7 @@ function Build.new(pack: any, parent: Instance): Built
 				spot.Color = b.mood.light
 				spot.Angle = 80
 				spot.Range = 16
-				spot.Brightness = 1.6
+				spot.Brightness = 0.8
 				spot.Face = Enum.NormalId.Bottom
 				spot.Shadows = true
 				spot.Parent = bulb

@@ -62,7 +62,7 @@ function Night.mood(_m: any, strength: number)
 	Lighting.ColorShift_Top = Color3.fromRGB(90, 130, 230)
 	Lighting.Ambient = Color3.new(0.35 * k, 0.39 * k, 0.55 * k)
 	Lighting.OutdoorAmbient = Color3.new(0.37 * k, 0.43 * k, 0.62 * k)
-	Lighting.ExposureCompensation = 0.55
+	Lighting.ExposureCompensation = 0.1
 	air.Color = Color3.fromRGB(34, 44, 84)
 	air.Decay = Color3.fromRGB(16, 20, 44)
 	air.Density = 0.22
@@ -78,7 +78,7 @@ function Night.title()
 	Lighting.ColorShift_Top = Color3.fromRGB(90, 130, 230)
 	Lighting.Ambient = Color3.new(0.12, 0.15, 0.27)
 	Lighting.OutdoorAmbient = Color3.new(0.16, 0.2, 0.36)
-	Lighting.ExposureCompensation = 0.6
+	Lighting.ExposureCompensation = 0.1
 	air.Density = 0.3
 	air.Color = Color3.fromRGB(46, 62, 112)
 	air.Decay = Color3.fromRGB(20, 26, 56)

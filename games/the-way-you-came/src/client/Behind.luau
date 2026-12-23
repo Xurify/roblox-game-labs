@@ -6,8 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(Shared.Config)
-local Paint = require(script.Parent.Kit.Paint)
-local Make = require(script.Parent.House.Make)
+local Mesh = require(script.Parent.Kit.Mesh)
 
 local Behind = {}
 Behind.__index = Behind
@@ -20,7 +19,7 @@ export type Behind = typeof(setmetatable(
 		model: Model?,
 		root: BasePart?,
 		lift: number,
-		joints: { [string]: Motor6D },
+		joints: { [string]: { motor: Motor6D, rest: CFrame } },
 		list: { Point },
 		at: number,
 		here: boolean,
@@ -35,54 +34,108 @@ export type Behind = typeof(setmetatable(
 	Behind
 ))
 
-local PINE = Color3.fromRGB(214, 176, 128)
-local face: Content? = nil
+local PINE = Color3.fromRGB(206, 158, 106)
+local INK = Color3.fromRGB(34, 24, 24)
+local head: MeshPart? = nil
 
--- Two shut eyes with painted lashes, a little too far apart and not quite level, two round cheeks. No mouth.
-local function paintFace(): Content?
-	if face then
-		return face
+-- A turned wooden head, 1.2 studs. Two shut eyes, a little too far apart and not quite level. No mouth.
+function Behind.load()
+	local b = Mesh.new()
+	local v3 = Vector3.new
+	b:blob(v3(1.16, 1.28, 1.14), 3, CFrame.identity, PINE)
+	local function on(x: number, y: number, out: number?): Vector3
+		local z = math.sqrt(math.max(0.02, 1 - (x / 0.58) ^ 2 - (y / 0.64) ^ 2))
+		return v3(x, y, -0.57 * z) * (out or 1.008)
 	end
-	local function near(a: number, b: number, x: number): number
-		return Paint.smooth(b, a, x)
+	local function stroke(
+		from: number,
+		to: number,
+		steps: number,
+		f: (number) -> (number, number),
+		r: number,
+		c: Color3
+	)
+		local line = {}
+		for k = 0, steps do
+			local x, y = f(from + (to - from) * k / steps)
+			table.insert(line, on(x, y))
+		end
+		b:tube(line, r, 5, c)
 	end
-	face = Paint.image(192, 192, function(px, py)
-		local x, y = px / 192 - 0.5, py / 192 - 0.5
-		local ink, blush = 0, 0
-		for s = -1, 1, 2 do
-			local ex, ey = s * 0.215, if s == 1 then 0.0 else 0.022
-			local dx, dy = x - ex, y - ey
-			-- the lid: an arc that hangs down
-			local arc = 0.055 - 4.6 * dx * dx
-			if math.abs(dx) < 0.105 then
-				ink = math.max(ink, near(0.009, 0.015, math.abs(dy - arc)))
-			end
-			for k = -3, 3 do
-				local lx = dx - k * 0.028
-				local top = 0.055 - 4.6 * (k * 0.028) ^ 2
-				local t = (dy - top) / 0.05
-				if t > 0 and t < 1 then
-					ink = math.max(ink, near(0.0045, 0.008, math.abs(lx - k * 0.007 * t)) * (1 - t * 0.3))
-				end
-			end
-			-- brow: one thin stroke, higher on one side
-			local by = dy + 0.13 + (if s == 1 then 0.018 else 0) + 1.6 * dx * dx
-			if math.abs(dx) < 0.09 then
-				ink = math.max(ink, near(0.004, 0.009, math.abs(by)) * 0.8)
-			end
-			blush = math.max(blush, near(0.05, 0.085, math.sqrt((x - s * 0.25) ^ 2 + (y - 0.17) ^ 2)) * 0.5)
+	for side = -1, 1, 2 do
+		local ex, ey = side * 0.255, if side == 1 then 0.02 else -0.025
+		local function lid(d: number): number
+			return ey - 0.06 * (1 - (d / 0.135) ^ 2)
 		end
-		local a = math.max(ink, blush)
-		-- the paint has cracked in places
-		a *= 1 - 0.5 * Paint.smooth(0.28, 0.4, math.abs(math.noise(px * 0.09, py * 0.09, 2)))
-		if ink >= blush then
-			return 0.09, 0.06, 0.06, a
+		stroke(-0.135, 0.135, 9, function(d)
+			return ex + d, lid(d)
+		end, 0.015, INK)
+		for k = -2, 2 do
+			local d = k * 0.05
+			b:tube({ on(ex + d, lid(d)), on(ex + d * 1.35, lid(d) - 0.075, 1.02) }, 0.009, 4, INK)
 		end
-		return 0.72, 0.25, 0.2, a
-	end)
-	return face
+		stroke(-0.11, 0.11, 6, function(d)
+			return ex + d, ey + 0.19 + (if side == 1 then 0.035 else 0) - 1.9 * d * d
+		end, 0.009, INK)
+		local cheek = on(side * 0.3, -0.24, 0.985)
+		b:blob(v3(0.22, 0.2, 0.05), 2, CFrame.lookAt(cheek, cheek * 2), Color3.fromRGB(196, 96, 78))
+	end
+	-- the wood has split from the crown down past one eye
+	stroke(0.6, -0.12, 14, function(y)
+		return -0.09 - 0.05 * math.sin(y * 11) - (0.6 - y) * 0.06, y
+	end, 0.007, Color3.fromRGB(84, 56, 40))
+	b:lathe(
+		{ Vector2.new(0.2, -0.78), Vector2.new(0.24, -0.62), Vector2.new(0.3, -0.52) },
+		12,
+		nil,
+		PINE:Lerp(INK, 0.35)
+	)
+	b:shade({ low = 0.8, high = 1.05, grain = 0.04, under = 0.3 })
+	head = b:build({ smooth = 50, material = Enum.Material.Wood, name = "WoodenHead", uv = 3 })
 end
-Behind.paintFace = paintFace
+
+-- Fresh joints from the rig's own attachments: avatars come with different kinds, and an animated one keeps its pose.
+local R15 = {
+	{ "Root", "HumanoidRootPart", "LowerTorso" },
+	{ "Waist", "LowerTorso", "UpperTorso" },
+	{ "Neck", "UpperTorso", "Head" },
+	{ "LeftShoulder", "UpperTorso", "LeftUpperArm" },
+	{ "LeftElbow", "LeftUpperArm", "LeftLowerArm" },
+	{ "LeftWrist", "LeftLowerArm", "LeftHand" },
+	{ "RightShoulder", "UpperTorso", "RightUpperArm" },
+	{ "RightElbow", "RightUpperArm", "RightLowerArm" },
+	{ "RightWrist", "RightLowerArm", "RightHand" },
+	{ "LeftHip", "LowerTorso", "LeftUpperLeg" },
+	{ "LeftKnee", "LeftUpperLeg", "LeftLowerLeg" },
+	{ "LeftAnkle", "LeftLowerLeg", "LeftFoot" },
+	{ "RightHip", "LowerTorso", "RightUpperLeg" },
+	{ "RightKnee", "RightUpperLeg", "RightLowerLeg" },
+	{ "RightAnkle", "RightLowerLeg", "RightFoot" },
+}
+local function rejoint(model: Model)
+	for _, d in model:GetDescendants() do
+		if
+			d:IsA("AnimationConstraint")
+			or d:IsA("BallSocketConstraint")
+			or d:IsA("NoCollisionConstraint")
+			or (d:IsA("Motor6D") and model:FindFirstChild("UpperTorso"))
+		then
+			d:Destroy()
+		end
+	end
+	for _, j in R15 do
+		local p0, p1 = model:FindFirstChild(j[2]) :: BasePart?, model:FindFirstChild(j[3]) :: BasePart?
+		local a0 = p0 and p0:FindFirstChild(j[1] .. "RigAttachment") :: Attachment?
+		local a1 = p1 and p1:FindFirstChild(j[1] .. "RigAttachment") :: Attachment?
+		if p0 and p1 and a0 and a1 then
+			local m = Instance.new("Motor6D")
+			m.Name = j[1]
+			m.C0, m.C1 = a0.CFrame, a1.CFrame
+			m.Part0, m.Part1 = p0, p1
+			m.Parent = p1
+		end
+	end
+end
 
 -- A wooden copy of a player. Also used for portraits, so it can be asked for with a real face.
 function Behind.copy(owner: number, wooden: boolean): Model?
@@ -139,9 +192,10 @@ function Behind.copy(owner: number, wooden: boolean): Model?
 		hum.RequiresNeck = false
 	end
 	if wooden then
+		rejoint(model)
 		for _, p in model:GetChildren() do
 			if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
-				p.Color = p.Color:Lerp(PINE, 0.72)
+				p.Color = p.Color:Lerp(PINE, 0.86)
 				p.Material = Enum.Material.Wood
 				p.Reflectance = 0
 			elseif p:IsA("BodyColors") then
@@ -155,21 +209,24 @@ function Behind.copy(owner: number, wooden: boolean): Model?
 						"TorsoColor3",
 					}
 				do
-					(p :: any)[n] = ((p :: any)[n] :: Color3):Lerp(PINE, 0.72)
+					(p :: any)[n] = ((p :: any)[n] :: Color3):Lerp(PINE, 0.86)
 				end
 			end
 		end
-		local head = model:FindFirstChild("Head") :: BasePart?
-		if head then
-			for _, d in head:GetChildren() do
-				if d:IsA("Decal") or d:IsA("SurfaceAppearance") or d:IsA("FaceControls") then
+		local own = model:FindFirstChild("Head") :: BasePart?
+		if own then
+			for _, d in own:GetChildren() do
+				if d:IsA("Decal") or d:IsA("SurfaceAppearance") or d:IsA("FaceControls") or d:IsA("SpecialMesh") then
 					d:Destroy()
 				end
 			end
-			if head:IsA("MeshPart") then
-				head.TextureID = ""
+			own.Transparency = 1
+			local k = own.Size.Y / 1.2
+			if head then
+				Mesh.attach(head, own, nil, k)
+			else
+				own.Transparency = 0
 			end
-			Make.decal(head, Enum.NormalId.Front, paintFace())
 		end
 		-- turned joints: a peg in every knee, elbow and wrist
 		for _, j in model:GetDescendants() do
@@ -185,7 +242,7 @@ function Behind.copy(owner: number, wooden: boolean): Model?
 				local w = math.min(p1.Size.X, p1.Size.Z)
 				local ball = Instance.new("Part")
 				ball.Shape = Enum.PartType.Ball
-				local s = w * (if j.Name == "Neck" then 0.42 else 0.78)
+				local s = w * (if j.Name == "Neck" then 0.42 else 1.06)
 				ball.Size = Vector3.one * s
 				ball.Color = PINE:Lerp(Color3.fromRGB(120, 78, 46), 0.45)
 				ball.Material = Enum.Material.Wood
@@ -236,7 +293,7 @@ function Behind.new(owner: number, origin: Vector3, parent: Instance): Behind
 			self.lift = if hum.RigType == Enum.HumanoidRigType.R6 then 3 else hum.HipHeight + root.Size.Y / 2
 			for _, j in model:GetDescendants() do
 				if j:IsA("Motor6D") then
-					self.joints[j.Name] = j
+					self.joints[j.Name] = { motor = j, rest = j.C0 }
 					j.Transform = CFrame.identity
 				end
 			end
@@ -257,7 +314,7 @@ end
 local function pose(self: Behind, name: string, r: CFrame)
 	local j = self.joints[name]
 	if j then
-		j.Transform = r
+		j.motor.C0 = j.rest * r
 	end
 end
 
@@ -283,7 +340,10 @@ function Behind.step(self: Behind, now: number, dt: number): boolean
 	self.pos = Vector3.new(x, 0, z)
 	self.yaw = a[5] + turn * k
 	local moved = if first then 0 else (self.pos - before).Magnitude
-	self.speed += ((moved / math.max(dt, 1e-3)) - self.speed) * math.min(1, dt * 14)
+	-- how fast you were going then, over a third of a second
+	local p, q = list[math.max(1, self.at - 3)], list[math.min(n, self.at + 3)]
+	local over = q[1] - p[1]
+	self.speed = if over > 0.05 then math.sqrt((q[2] - p[2]) ^ 2 + (q[4] - p[4]) ^ 2) / over else 0
 	self.stride += moved
 	local foot = false
 	-- the same stride as yours, so that the steps you hear are the steps you made
