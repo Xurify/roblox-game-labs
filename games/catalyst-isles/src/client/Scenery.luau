@@ -232,7 +232,7 @@ local function applyMood(name: string, time: number)
 		if weatherToken ~= token then
 			return
 		end
-		-- A quick sky for the loading wall, a crisp one once the first minute is under way.
+		-- Paint one crisp sky behind the loading wall; live weather changes slice thinly so play stays smooth.
 		local first = not Scenery.ready
 		local look: any = {
 			zenith = m.zenith,
@@ -248,20 +248,10 @@ local function applyMood(name: string, time: number)
 			cloudDark = m.cloudDark,
 			cloudScale = 1.5,
 			seed = 11,
-			size = if first then 256 else 384,
-			pace = if first then 0.02 else 0.0035,
+			size = 384,
+			pace = if first then 0.015 else 0.002,
 		}
 		Sky.paint(look)
-		if first then
-			while not Scenery.ready do
-				task.wait(0.5)
-			end
-			task.wait(6)
-			if weatherToken == token then
-				look.size, look.pace = 512, 0.0025
-				Sky.paint(look)
-			end
-		end
 	end)
 	Scenery.mood = m
 end

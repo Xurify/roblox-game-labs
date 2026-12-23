@@ -1692,11 +1692,9 @@ function Panels.init(r: RemoteEvent)
 			Panels.close()
 		end
 	end)
-	task.spawn(function()
-		task.wait(6)
-		Trinkets.load()
-	end)
 end
+
+local trinketsLoaded = false
 
 -- The empty strip between the page title and the purse.
 function Panels.header(): Vector2?
@@ -1721,6 +1719,10 @@ function Panels.open(tab: string?, subTab: string?)
 	end
 	local fresh = not open
 	open = true
+	if not trinketsLoaded then
+		trinketsLoaded = true
+		task.spawn(Trinkets.load)
+	end
 	if fresh then
 		gui.Enabled = true
 		shade.Visible = true

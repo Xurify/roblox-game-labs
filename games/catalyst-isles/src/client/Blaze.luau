@@ -51,6 +51,28 @@ local function frame(label: ImageLabel, s: Sheet, index: number)
 	label.ImageRectOffset = Vector2.new(index % COLS * s.w, index // COLS * s.h)
 end
 
+local function label(gui: BillboardGui): ImageLabel
+	local l = Instance.new("ImageLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(1, 1)
+	l.AnchorPoint = Vector2.one / 2
+	l.Position = UDim2.fromScale(0.5, 0.5)
+	l.Parent = gui
+	return l
+end
+
+local function make(): Sprite
+	local at = Instance.new("Attachment")
+	at.Parent = holder
+	local gui = Instance.new("BillboardGui")
+	gui.LightInfluence = 0
+	gui.MaxDistance = 260
+	gui.ClipsDescendants = false
+	gui.Adornee = at
+	gui.Parent = at
+	return { at = at, gui = gui, body = label(gui), turn = 0 }
+end
+
 function Blaze.build()
 	holder = Instance.new("Part")
 	holder.Name = "Blaze"
@@ -174,29 +196,13 @@ function Blaze.build()
 		local spoke = 0.3 + 0.62 * abs(cos(a * 4 + 0.4)) ^ 9 + 0.34 * abs(cos(a * 7 + 1.3)) ^ 12
 		return 1, 1, 1, max(step(0, 0.09, spoke - r), clamp(1 - r * 1.05, 0, 1) ^ 2 * 0.8)
 	end, 1)
+	for _ = 1, 10 do
+		local s = make()
+		s.gui.Enabled = false
+		table.insert(free, s)
+	end
 end
 
-local function label(gui: BillboardGui): ImageLabel
-	local l = Instance.new("ImageLabel")
-	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromScale(1, 1)
-	l.AnchorPoint = Vector2.one / 2
-	l.Position = UDim2.fromScale(0.5, 0.5)
-	l.Parent = gui
-	return l
-end
-
-local function make(): Sprite
-	local at = Instance.new("Attachment")
-	at.Parent = holder
-	local gui = Instance.new("BillboardGui")
-	gui.LightInfluence = 0
-	gui.MaxDistance = 260
-	gui.ClipsDescendants = false
-	gui.Adornee = at
-	gui.Parent = at
-	return { at = at, gui = gui, body = label(gui), turn = 0 }
-end
 local function take(): Sprite
 	local s: Sprite = table.remove(free) or make()
 	s.turn = math.random() * 360
