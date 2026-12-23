@@ -34,12 +34,13 @@ Pin a bell on its back and you hear where it is, also through walls. Every bell 
 
 ## What is hard to build
 
-1. **The carpet on a phone.** On this PC the live carpet costs what `docs/decisions.md` says. Nobody has tried it on a phone. That is the first thing to test, before any game rule.
+1. **The carpet on a phone.** The carpet in the pictures is too slow for a game as it is: 31,044 triangles, about 18 ms for each new shape on a busy PC. A coarser one took 10 ms and still looked right. Nobody has tried a phone. That is the first thing to test, before any game rule. Numbers: `docs/decisions.md`.
 2. **Everybody has to see the same bulge.** The server sends only where the nose is and has been, every player's own machine draws the shape. The idea fits, but it is not built.
 3. **Jumping on furniture has to feel good.** Edges, near misses, moving trolleys. If you fall because of a sloppy edge it is unfair, not scary.
 4. **New rooms.** Every room needs a way across that works, with one risky short cut. Rooms made by chance need a check that a way exists.
 5. **Being pulled out.** The edge of the carpet has to be lifted by several players at once and look right.
-6. **Fear without a face.** You never see it. Sound has to do half of the work, and these pictures have none.
+6. **Weak phones lose the dark.** With low graphics Roblox drops the shadows and the room turns bright and flat (`mockups/extra-lowest-graphics.jpg`). It needs its own lights for that.
+7. **Fear without a face.** You never see it. Sound has to do half of the work, and these pictures have none.
 
 ## What would make us drop it
 
