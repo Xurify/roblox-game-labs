@@ -11,6 +11,8 @@ local P = UI.P
 
 local Tester = {}
 local open = false
+local built = false
+local layer: ScreenGui? = nil
 local drawer: Frame? = nil
 local status: TextLabel? = nil
 
@@ -92,6 +94,9 @@ local SECTIONS: { { name: string, acts: { Act } } } = {
 }
 
 local function refresh()
+	if not open then
+		return
+	end
 	local s, c = Net.state, Net.clock
 	if not (status and s) then
 		return
@@ -128,38 +133,14 @@ function Tester.close()
 		)
 	end
 end
-function Tester.toggle()
-	if open then
-		Tester.close()
-	elseif drawer then
-		open = true
-		refresh()
-		Motion.spring(drawer, { Position = UDim2.new(0, 14, 0.5, 0) }, 3.6, 0.8)
-	end
-end
-
-function Tester.start()
-	if not RunService:IsStudio() then
+local function ensureBuilt()
+	local parent = layer
+	if built or not parent then
 		return
 	end
-	local layer = UI.screen("Tester", 60)
-	local edge = UI.group(layer, UDim2.fromOffset(20, 76), UDim2.fromScale(0, 0.5), Vector2.new(0, 0.5))
-	Screen.autoScale(edge)
-	local tab = Instance.new("TextButton")
-	tab.Name = "TesterTab"
-	tab.Text = ""
-	tab.AutoButtonColor = false
-	tab.Size = UDim2.new(1, 6, 1, 0)
-	tab.Position = UDim2.fromOffset(-6, 0)
-	tab.BackgroundColor3 = P.IronDark
-	tab.BackgroundTransparency = 0.45
-	tab.Parent = edge
-	UI.corner(tab, 6)
-	UI.icon(tab, "gear", 13, P.BoneDim, UDim2.fromScale(0.62, 0.5))
-	tab.Activated:Connect(Tester.toggle)
-
+	built = true
 	local d =
-		UI.plate(layer, "iron", UDim2.fromOffset(WIDTH, 660), UDim2.new(0, -WIDTH - 20, 0.5, 0), Vector2.new(0, 0.5))
+		UI.plate(parent, "iron", UDim2.fromOffset(WIDTH, 660), UDim2.new(0, -WIDTH - 20, 0.5, 0), Vector2.new(0, 0.5))
 	d.Name = "TesterDrawer"
 	d.Active = true
 	Screen.autoScale(d, 0.9)
@@ -203,6 +184,41 @@ function Tester.start()
 			end, { px = 17, pos = UDim2.fromOffset(col * 108, 25 + row * 44) })
 		end
 	end
+end
+
+function Tester.toggle()
+	if open then
+		Tester.close()
+		return
+	end
+	ensureBuilt()
+	if drawer then
+		open = true
+		refresh()
+		Motion.spring(drawer, { Position = UDim2.new(0, 14, 0.5, 0) }, 3.6, 0.8)
+	end
+end
+
+function Tester.start()
+	if not RunService:IsStudio() then
+		return
+	end
+	local gui = UI.screen("Tester", 60)
+	layer = gui
+	local edge = UI.group(gui, UDim2.fromOffset(20, 76), UDim2.fromScale(0, 0.5), Vector2.new(0, 0.5))
+	Screen.autoScale(edge)
+	local tab = Instance.new("TextButton")
+	tab.Name = "TesterTab"
+	tab.Text = ""
+	tab.AutoButtonColor = false
+	tab.Size = UDim2.new(1, 6, 1, 0)
+	tab.Position = UDim2.fromOffset(-6, 0)
+	tab.BackgroundColor3 = P.IronDark
+	tab.BackgroundTransparency = 0.45
+	tab.Parent = edge
+	UI.corner(tab, 6)
+	UI.icon(tab, "gear", 13, P.BoneDim, UDim2.fromScale(0.62, 0.5))
+	tab.Activated:Connect(Tester.toggle)
 	Net.on("state", refresh)
 	Net.on("clock", refresh)
 end

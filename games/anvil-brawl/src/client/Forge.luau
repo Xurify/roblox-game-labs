@@ -49,8 +49,11 @@ local shade: Frame
 local parts: { Placement } = {}
 local selected = "handle"
 local slotIx = 1
+local built = false
 local isOpen = false
 local busy = false
+local stepConn: RBXScriptConnection? = nil
+local stepFrame: (number) -> ()
 local focusCell: any = nil -- the cell the bell tower told you to change
 local hoverCell: { x: number, y: number }? = nil
 local drag: { id: string, moved: boolean, from: Vector2 }? = nil
@@ -992,24 +995,60 @@ function Forge.isOpen(): boolean
 	return isOpen
 end
 
+local function ensureBuilt()
+	if built then
+		return
+	end
+	built = true
+	build()
+	-- pulse whatever the lesson wants next
+	task.spawn(function()
+		while true do
+			task.wait(0.9)
+			if isOpen and not busy then
+				local g = guideStep()
+				if g and drawers[g.p] then
+					Motion.pop(drawers[g.p].root:FindFirstChild("tray") :: any, 0.12)
+				elseif forgeBtn.enabled and Net.state and Net.state.tutorial == 1 then
+					UI.sparks(UI.center(forgeBtn.root), 5, 0.7)
+				end
+			end
+		end
+	end)
+end
+
 -- `focus` is one cell to change: { x, y, better }. The better part is already in hand.
 function Forge.open(slot: number?, focus: any?)
 	local s = Net.state
 	if isOpen or (s and s.arena and s.arena.ctx ~= "hub") or not Bench.ready then
 		return
 	end
+	ensureBuilt()
 	isOpen = true
 	busy = false
 	Forge.onOpen()
-	for _, d in drawers do
-		d.picture()
-	end
+	task.spawn(function()
+		local count = 0
+		for _, id in Config.PartOrder do
+			local d = drawers[id]
+			if d then
+				d.picture()
+				count += 1
+				if count % 2 == 0 then
+					task.wait()
+				end
+			end
+		end
+	end)
 	Bench.enter()
 	layer.Enabled = true
 	Sfx.play("bellows")
 	slide(true)
 	loadSlot(math.clamp(slot or (if s then s.equipped or 1 else 1), 1, 12))
 	Walk.hold("forge", true)
+	if not stepConn then
+		stepConn = RunService.RenderStepped:Connect(stepFrame)
+	end
 	if focus and unlockedSet()[focus.better] then
 		selected = focus.better
 		focusCell = focus
@@ -1023,6 +1062,10 @@ function Forge.close()
 	end
 	isOpen = false
 	drag = nil
+	if stepConn then
+		stepConn:Disconnect()
+		stepConn = nil
+	end
 	slide(false)
 	Sfx.play("back")
 	Walk.hold("forge", false)
@@ -1046,7 +1089,7 @@ local function cellAt(at: Vector2): { x: number, y: number }?
 	return nil
 end
 
-local function step()
+stepFrame = function(_dt: number)
 	if not isOpen or busy then
 		return
 	end
@@ -1095,9 +1138,10 @@ local function step()
 end
 
 function Forge.start()
-	build()
 	Net.on("state", function()
-		refresh()
+		if built and isOpen then
+			refresh()
+		end
 	end)
 	Net.on("forged", function(d)
 		reply = d
@@ -1107,7 +1151,6 @@ function Forge.start()
 			Forge.open()
 		end
 	end)
-	RunService.RenderStepped:Connect(step)
 	UserInputService.InputEnded:Connect(function(input)
 		if
 			input.UserInputType ~= Enum.UserInputType.MouseButton1
@@ -1142,20 +1185,6 @@ function Forge.start()
 			if last and not busy then
 				parts = last
 				refresh()
-			end
-		end
-	end)
-	-- pulse whatever the lesson wants next
-	task.spawn(function()
-		while true do
-			task.wait(0.9)
-			if isOpen and not busy then
-				local g = guideStep()
-				if g and drawers[g.p] then
-					Motion.pop(drawers[g.p].root:FindFirstChild("tray") :: any, 0.12)
-				elseif forgeBtn.enabled and Net.state and Net.state.tutorial == 1 then
-					UI.sparks(UI.center(forgeBtn.root), 5, 0.7)
-				end
 			end
 		end
 	end)

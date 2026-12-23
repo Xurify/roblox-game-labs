@@ -45,9 +45,11 @@ local blur: BlurEffect
 local tabs: { [string]: { root: Frame, swing: Frame, hot: GuiObject, icon: GuiObject, label: TextLabel, dot: Frame } } =
 	{}
 local openId: string? = nil
+local built = false
 local signature = ""
 local shownScrap = -1
 local token = 0
+local ensureBuilt: () -> ()
 
 local function page(id: string): any
 	for _, p in PAGES do
@@ -158,6 +160,17 @@ function Menus.open(name: any?)
 	if not Net.state or openId == id then
 		return
 	end
+	ensureBuilt()
+	if not Goods.ready then
+		if id == "bag" or id == "smelter" or id == "merchant" then
+			Goods.load()
+			if not Net.state or openId == id then
+				return
+			end
+		else
+			task.spawn(Goods.load)
+		end
+	end
 	local first = openId == nil
 	openId = id
 	token += 1
@@ -263,7 +276,11 @@ local function buildTabs()
 	UI.icon(close, "x-small", 44, P.Bone, UDim2.new(0.5, 0, 0.5, -2)).ZIndex = 3
 end
 
-function Menus.start()
+ensureBuilt = function()
+	if built then
+		return
+	end
+	built = true
 	layer = UI.screen("Menus", 40, true)
 	layer.Enabled = false
 	shade = UI.frame(layer, UDim2.fromScale(1, 1), nil, Color3.fromRGB(20, 9, 18))
@@ -284,7 +301,20 @@ function Menus.start()
 		local v = Screen.viewport()
 		scaler.Scale = math.min(v.X / 1390, v.Y / 684)
 	end)
-	task.spawn(Goods.load)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			local id = openId
+			local p: any = if id then page(id) else nil
+			local tick: any = p and p.tick
+			if tick and Net.state then
+				(tick :: any)(Net.state)
+			end
+		end
+	end)
+end
+
+function Menus.start()
 	Net.on("open", function(payload: any)
 		local panel = type(payload) == "table" and payload.panel
 		if type(panel) == "string" and panel ~= "forge" and panel ~= "chest" then
@@ -301,17 +331,6 @@ function Menus.start()
 		local s = Net.state
 		if p and s and p.key(s) ~= signature then
 			draw(false)
-		end
-	end)
-	task.spawn(function()
-		while true do
-			task.wait(0.5)
-			local id = openId
-			local p: any = if id then page(id) else nil
-			local tick: any = p and p.tick
-			if tick and Net.state then
-				(tick :: any)(Net.state)
-			end
 		end
 	end)
 end

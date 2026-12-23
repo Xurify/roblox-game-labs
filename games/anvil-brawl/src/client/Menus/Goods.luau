@@ -93,12 +93,24 @@ jobs.brew = function()
 	return b:build({ smooth = 40, material = Enum.Material.Neon })
 end
 
+local loading = false
 function Goods.load()
+	if Goods.ready then
+		return
+	end
+	if loading then
+		while not Goods.ready do
+			task.wait()
+		end
+		return
+	end
+	loading = true
 	for name, part in Mesh.all(jobs) do
 		T[name] = part
 	end
 	WeaponArt.wait(20)
 	Goods.ready = true
+	loading = false
 end
 
 local function model(list: { { any } }): Model
