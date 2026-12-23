@@ -18,7 +18,7 @@ Mirror.__index = Mirror
 
 local v3, cf, v2 = Vector3.new, CFrame.new, Vector2.new
 local C = Paints.colour
-local WIDE, TALL = 6.0, 2.9
+local WIDE, TALL = 5.8, 2.7
 local SPREAD = 1.72 -- how much wider the bus is on the stage; nobody gets fatter, they only sit further apart
 local LOW = 0.8 -- the seats are this much lower, so that they do not hide the row behind
 local EVERY = 1 / 24 -- the picture is renewed this often, not with every frame
@@ -60,7 +60,7 @@ end
 function Mirror.new(parent: Instance, seats: { [string]: MeshPart }, scenery: { BasePart }): Mirror
 	local at = BusPlan.MIRROR :: CFrame
 	-- a little lower and further forward than the plan says, so that a driver who looks straight ahead has all of it in view
-	local spot = at.Position + v3(0, -0.62, -0.95)
+	local spot = at.Position + v3(0, -0.72, -0.95)
 	local home = CFrame.lookAt(spot, spot + v3(-0.55, -1.7, 7.5)) * CFrame.Angles(0, 0, 0.03)
 	local glass = Carve.part(parent, v3(WIDE, TALL, 0.08), home, Color3.fromRGB(30, 34, 52))
 	glass.Name = "MirrorGlass"

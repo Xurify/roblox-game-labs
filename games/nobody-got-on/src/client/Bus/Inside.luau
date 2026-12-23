@@ -621,7 +621,7 @@ local function cockpit(model: Model, out: Inside)
 	-- the driver's seat: the same cloth, higher, with a knitted cover
 	local s = Mesh.new()
 	local top = at.Y
-	s:lathe({ v2(0.7, 0), v2(0.5, 0.12), v2(0.18, 0.2), v2(0.18, 1.2) }, 12, cf(at.X, 0, at.Z + 0.1), C.iron)
+	s:lathe({ v2(0.7, 0), v2(0.5, 0.12), v2(0.18, 0.2), v2(0.18, top - 0.85) }, 12, cf(at.X, 0, at.Z + 0.1), C.iron)
 	Carve.cushion(s, v3(2.7, 0.9, 2.5), cf(at.X, top - 0.42, at.Z), C.coral, 4.5, 24)
 	local back = cf(at.X, top + 1.35, at.Z + 1.3) * ang(-0.1, 0, 0)
 	Carve.cushion(s, v3(2.6, 0.7, 2.9), back * ang(pi / 2, 0, 0), C.coral, 4.5, 24)

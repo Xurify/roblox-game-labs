@@ -95,15 +95,21 @@ end
 
 local function outside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 	local b = Mesh.new()
+	local function paint(a: number, v: number): Vector2
+		return v2(halfway(s, a) / Paints.OUT_W, 1 - s:up(v) / Paints.OUT_H)
+	end
 	s:sheet(b, levels(-0.9), list(holes), function(_, v, p)
 		local k = 0.96 + math.noise(p.X * 0.3, p.Y * 0.4, p.Z * 0.3) * 0.12
 		if v < 0.6 then
 			k *= 0.72 + 0.28 * math.clamp((v + 0.9) / 1.5, 0, 1)
 		end
 		return grey(math.clamp(k, 0, 1))
-	end, function(a, v)
-		return v2(halfway(s, a) / Paints.OUT_W, 1 - s:up(v) / Paints.OUT_H)
-	end)
+	end, paint)
+	for name, h in holes do
+		if name ~= "door" then
+			s:corners(b, h, grey(0.97), false, paint)
+		end
+	end
 	local body = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = "Body", material = Mat.SmoothPlastic })
 	if body then
 		Carve.dress(body, Paints.outside())
@@ -114,7 +120,9 @@ local function outside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mode
 	-- frames, corners, the belt, the gutter
 	local t = Mesh.new()
 	for name, h in holes do
-		s:corners(t, h, if name == "door" then C.teal else C.cream)
+		if name == "door" then
+			s:corners(t, h, C.teal)
+		end
 		Carve.sweep(t, s:edge(h), Carve.bar(-0.2, 0.13, -0.4, 0.12, 0.05), C.wood, true)
 		if name ~= "door" and name ~= "front" and name ~= "back" then
 			-- a little sill and an eyebrow over every window
@@ -148,31 +156,47 @@ local function outside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Mode
 end
 
 local function inside(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model): MeshPart?
-	local b = Mesh.new()
-	s:sheet(b, levels(0), list(holes), function(_, v, p)
-		-- soft corners: darker at the floor and where the wall meets the ceiling
-		local k = 1
-		if v < 1.2 then
-			k = 0.62 + 0.38 * v / 1.2
-		elseif v > 7 and v < 8.2 then
-			k = 0.86
-		end
-		if math.abs(p.Z) > 22 then
-			k *= 0.9
-		end
-		return grey(k)
-	end, function(a, v)
+	-- walls and ceiling apart: the mirror looks down on a copy of the walls
+	local room: MeshPart? = nil
+	local all = levels(0)
+	local wall = table.find(all, 7.9) or #all
+	local function paint(a: number, v: number): Vector2
 		return v2(halfway(s, a) / Paints.IN_W, 1 - s:up(v) / Paints.IN_H)
-	end, true)
-	local room = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = "Room" })
-	if room then
-		Carve.dress(room, Paints.inside())
-		room.Parent = model
+	end
+	for i, name in { "Room", "Ceiling" } do
+		local b = Mesh.new()
+		local some = if i == 1 then table.move(all, 1, wall, 1, {}) else table.move(all, wall, #all, 1, {})
+		s:sheet(b, some, if i == 1 then list(holes) else {}, function(_, v, p)
+			-- soft corners: darker at the floor and where the wall meets the ceiling
+			local k = 1
+			if v < 1.2 then
+				k = 0.62 + 0.38 * v / 1.2
+			elseif v > 7 and v < 8.2 then
+				k = 0.86
+			end
+			if math.abs(p.Z) > 22 then
+				k *= 0.9
+			end
+			return grey(k)
+		end, paint, true)
+		if i == 1 then
+			-- the round corners of the windows, with the same paint as the wall
+			for _, h in holes do
+				s:corners(b, h, grey(1), true, paint)
+			end
+		end
+		local part = Carve.set(b, nil, CFrame.identity, { smooth = 60, name = name })
+		if part then
+			Carve.dress(part, Paints.inside())
+			part.Parent = model
+			if i == 1 then
+				room = part
+			end
+		end
 	end
 
 	local t = Mesh.new()
 	for name, h in holes do
-		s:corners(t, h, C.cream, true)
 		local wide = if name == "front" then 0.2 else 0.17
 		Carve.sweep(t, s:edge(h), Carve.bar(-wide - 0.06, 0.14, -0.16, 0.24, 0.05), C.wood, true)
 		-- the old sliding pane: a brass bar across the upper third

@@ -194,7 +194,7 @@ function Bus.new(parent: Instance): Bus
 		seats = inside.seats,
 		hang = hang,
 		hangers = hangers,
-		eye = BusPlan.DRIVER * cf(0, 3.9, 0),
+		eye = BusPlan.DRIVER * cf(0, 3, 0),
 		roof = {
 			cf(-2, y, 1.5) * ang(0, 0.2, 0),
 			cf(1.9, y, 2.4) * ang(0, -0.3, 0),

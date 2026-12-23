@@ -227,7 +227,21 @@ function Skin.edge(self: Skin, h: Hole, steps: number?): { { p: Vector3, u: Vect
 end
 
 -- Fills the four corners between the square hole in the sheet and its round frame.
-function Skin.corners(self: Skin, b: Carve.Builder, h: Hole, color: Color3, inside: boolean?)
+function Skin.corners(
+	self: Skin,
+	b: Carve.Builder,
+	h: Hole,
+	color: Color3,
+	inside: boolean?,
+	uv: ((a: number, v: number) -> Vector2)?
+)
+	local function vert(q: Vector2): number
+		local id = b:vert(self:at(q.X, q.Y), color)
+		if uv then
+			b.u[id] = uv(q.X, q.Y)
+		end
+		return id
+	end
 	local steps = 5
 	local points = Carve.rounded(h.a0, h.a1, h.y0, h.y1, h.r, steps)
 	local square = {
@@ -237,12 +251,11 @@ function Skin.corners(self: Skin, b: Carve.Builder, h: Hole, color: Color3, insi
 		Vector2.new(h.a0, h.y0),
 	}
 	for c, q in square do
-		local p, n = self:at(q.X, q.Y)
-		local id = b:vert(p, color)
+		local _, n = self:at(q.X, q.Y)
+		local id = vert(q)
 		for s = 1, steps do
 			local i = (c - 1) * (steps + 1) + s
-			local p1, p2 = self:at(points[i].X, points[i].Y), self:at(points[i + 1].X, points[i + 1].Y)
-			Carve.tri(b, id, b:vert(p1, color), b:vert(p2, color), if inside then -n else n)
+			Carve.tri(b, id, vert(points[i]), vert(points[i + 1]), if inside then -n else n)
 		end
 	end
 end
