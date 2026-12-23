@@ -1,7 +1,7 @@
 # Sandsail Corsairs: report
 
 ## 1. Open it
-`C:\Users\Stream\Projects\_Roblox\sandsail-corsairs\build\sandsail-corsairs.rbxl`
+`games/sandsail-corsairs/build/sandsail-corsairs.rbxl`
 - **Solo**: double-click it, wait for Studio, press Play (F5).
 - **Multiplayer**: Test > Clients and Servers, 2 players.
 - **Phone**: Test > Device Emulator, pick a phone in landscape, press Play.

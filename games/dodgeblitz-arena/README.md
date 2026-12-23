@@ -6,7 +6,7 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 
 ## Play it
 1. Run `bash scripts/check.sh` to format-check, lint, type-check, build `build/dodgeblitz-arena.rbxl`, and run all Lune specs.
-2. Double-click `C:\Users\Stream\Projects\_Roblox\dodgeblitz-arena\build\dodgeblitz-arena.rbxl` to open it in Roblox Studio, then press **Play (F5)**.
+2. Double-click `games/dodgeblitz-arena/build/dodgeblitz-arena.rbxl` to open it in Roblox Studio, then press **Play (F5)**.
 3. Multiplayer: **Test > Clients and Servers** (2–4 players).
 4. Phone layout: **Test > Device Emulator** (all touch buttons are ≥ 56 px).
 

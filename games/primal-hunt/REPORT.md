@@ -1,7 +1,7 @@
 # Primal Hunt: report (0.5.0)
 
 ## 1. Place file and how to run it
-- Path: `C:\Users\Stream\Projects\_Roblox\primal-hunt\build\primal-hunt.rbxl`
+- Path: `games/primal-hunt/build/primal-hunt.rbxl`
 - Solo: double-click it, wait for Studio, press Play (F5). Output shows `[Primal Hunt] server ready 0.5.0` and
   `[Primal Hunt] client ready 0.5.0`. The only expected warning is the one DataStore fallback line in an unpublished place.
 - Multiplayer: Test > Clients and Servers, 2 to 4 players. Bots fill the empty roles.

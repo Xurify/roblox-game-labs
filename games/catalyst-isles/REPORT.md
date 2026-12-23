@@ -1,7 +1,7 @@
 # Catalyst Isles: prototype report
 
 ## 1. The place and how to open it
-- **File:** `C:\Users\Stream\Projects\_Roblox\catalyst-isles\build\catalyst-isles.rbxl`
+- **File:** `games/catalyst-isles/build/catalyst-isles.rbxl`
 - **Solo:** double-click it, wait for Studio, press **Play (F5)**. Output prints `[Catalyst Isles] server ready 0.4.0` and `[Catalyst Isles] client ready 0.4.0`.
 - **Multiplayer:** Test > Clients and Servers, 2 to 4 players, Start.
 - **Phone:** Test > Device, pick a phone in landscape. Click once in the view so Studio switches to touch; the flasks then move under the right thumb.

@@ -2,7 +2,7 @@
 
 ## 1. Open it
 
-- File: `C:\Users\Stream\Projects\_Roblox\doppel-agents\build\doppel-agents.rbxl`
+- File: `games/doppel-agents/build/doppel-agents.rbxl`
 - Alone: double-click it, then **Play (F5)**. Bots fill every empty place.
 - More players: **Test > Clients and Servers**, 2 to 4 players.
 - Phone: **Test > Device Emulator**, any phone, landscape.

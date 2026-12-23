@@ -1,8 +1,0 @@
-ok   format
-ok   lint
-ok   sourcemap
-ok   types
-ok   build
-ok   tests
-elapsed 14249ms (target < 5000ms)
-CHECK PASSED

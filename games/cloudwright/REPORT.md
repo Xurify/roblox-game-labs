@@ -1,7 +1,7 @@
 # Cloudwright report
 
 ## 1. Open it
-- **Place:** `C:\Users\Stream\Projects\_Roblox\cloudwright\build\cloudwright.rbxl`
+- **Place:** `games/cloudwright/build/cloudwright.rbxl`
 - **Alone:** double-click the file, wait for Studio, press **Play (F5)**.
 - **Several players:** Test tab, **Clients and Servers**, 2 to 4 players.
 - **Phone:** Test tab, **Device Emulator**, any phone.

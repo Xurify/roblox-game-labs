@@ -66,5 +66,5 @@
 - The play-test card counts YouRing and MarkPool, pictures lying on the floor, as cover. They hide nothing.
 
 ## Status / next
-- `bash scripts/check.sh` is the gate. The rig (`../_lab/lab.py`) plays the place and takes shots.
+- `bash scripts/check.sh` is the gate. The rig (`../../lab/lab.py`) plays the place and takes shots.
 - Next: a human listen to the mix, a real phone, and more than two real players.

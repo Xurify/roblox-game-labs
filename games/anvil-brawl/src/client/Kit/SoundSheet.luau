@@ -1,5 +1,5 @@
 --!strict
--- Written by _kit/foundry/build.py. The recordings are in assets/audio.
+-- Written by kit/foundry/build.py. The recordings are in assets/audio.
 -- To hear them in game: upload assets/audio/sounds.ogg and assets/audio/music.ogg at
 -- create.roblox.com > Creations > Audio, then put the two asset numbers in id and musicId.
 -- While they are 0 the game plays its built-in sounds instead.

@@ -12,7 +12,7 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 
 ## Open and Play
 
-1. Double-click `C:\Users\Stream\Projects\_Roblox\chaos-channel\build\chaos-channel.rbxl` to open in Roblox Studio.
+1. Double-click `games/chaos-channel/build/chaos-channel.rbxl` to open in Roblox Studio.
 2. Press **Play (F5)** for solo play. Bots fill every empty contestant slot and act as the Show Director (`Mx. Volt`) when no human takes the seat.
 3. Use **Test > Clients and Servers** (2–4 players) to test multiplayer fights, human Director queuing, audience voting, and player-to-player outfit trading.
 4. Use the **Device Emulator** (Studio > Test tab) to verify mobile touch buttons (≥ 56 px) and text legibility.

@@ -1,7 +1,7 @@
 # Dodgeblitz Arena — Build Report
 
 ## 1. Place File & How to Open It
-- **Absolute path:** `C:\Users\Stream\Projects\_Roblox\dodgeblitz-arena\build\dodgeblitz-arena.rbxl`
+- **Absolute path:** `games/dodgeblitz-arena/build/dodgeblitz-arena.rbxl`
 - **Solo play:** Double-click `build\dodgeblitz-arena.rbxl` → Roblox Studio → press **Play (F5)**.
 - **Multiplayer:** **Test > Clients and Servers** (2–4 players).
 - **Mobile check:** **Test > Device Emulator** (pick a landscape phone preset; action buttons are ≥ 56 px).

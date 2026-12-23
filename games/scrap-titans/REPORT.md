@@ -1,7 +1,7 @@
 # Scrap Titans: report
 
 ## 1. Open it
-- Place: `C:\Users\Stream\Projects\_Roblox\scrap-titans\build\scrap-titans.rbxl`
+- Place: `games/scrap-titans/build/scrap-titans.rbxl`
 - Solo: double-click it, wait for Studio, press Play (F5).
 - Together: Test > Clients and Servers, 2 to 4 players, Start.
 - Phone: turn on the Device Emulator (landscape) before Play.

@@ -1,7 +1,7 @@
 # Prop Panic: report
 
 ## 1. Open it
-- File: `C:\Users\Stream\Projects\_Roblox\prop-panic\build\prop-panic.rbxl` (366 KB)
+- File: `games/prop-panic/build/prop-panic.rbxl` (366 KB)
 - Alone: double-click it, then **Play (F5)**. Bots fill the empty places.
 - Together: **Test > Clients and Servers**, 2 to 4 players.
 - Phone: turn on the **Device Emulator**, then Play.

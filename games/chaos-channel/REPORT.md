@@ -2,7 +2,7 @@
 
 ## 1. Open it
 
-- **File:** `C:\Users\Stream\Projects\_Roblox\chaos-channel\build\chaos-channel.rbxl`
+- **File:** `games/chaos-channel/build/chaos-channel.rbxl`
 - **Solo:** double-click it, then press **Play (F5)**. Bots fill every empty seat, and `Mx. Volt` directs when no person does.
 - **Multiplayer:** **Test > Clients and Servers**, 2 to 4 players.
 - **Phone:** **Test > Device Emulator**, any phone, landscape.

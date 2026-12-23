@@ -1,7 +1,7 @@
 # Frostline Express: prototype report
 
 ## 1. Open it
-- Place: `C:\Users\Stream\Projects\_Roblox\frostline-express\build\frostline-express.rbxl`
+- Place: `games/frostline-express/build/frostline-express.rbxl`
 - Solo: double-click it, wait for Studio, press **Play (F5)**.
 - With friends: **Test > Clients and Servers**, 2 to 4 players. People replace bots; bots fill the rest of the 8 seats.
 - Phone: **Test > Device Emulator**.

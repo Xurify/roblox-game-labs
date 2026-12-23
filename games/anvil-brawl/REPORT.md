@@ -1,7 +1,7 @@
 # Anvil Brawl: prototype report
 
 ## 1. Open it
-- File: `C:\Users\Stream\Projects\_Roblox\anvil-brawl\build\anvil-brawl.rbxl`
+- File: `games/anvil-brawl/build/anvil-brawl.rbxl`
 - Double-click it, wait for Studio, press **Play (F5)**. Output prints `[Anvil Brawl] server ready 0.4.0` and `[Anvil Brawl] client ready 0.4.0`. The only warning is the DataStore fallback of an unpublished place.
 - Multiplayer: **Test > Clients and Servers**, 2 to 4 players. Phone: **Test > Device Emulator**, landscape.
 

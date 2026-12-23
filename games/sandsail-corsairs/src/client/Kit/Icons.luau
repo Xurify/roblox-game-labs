@@ -1,6 +1,6 @@
 --!strict
 -- Icons: 859 real vector icons from the font that ships with every Roblox client. No asset IDs.
--- The icon name is the text: Icons.make(parent, "trophy", 28, color). Names: _Roblox/_kit/ICONS.txt
+-- The icon name is the text: Icons.make(parent, "trophy", 28, color). Names: kit/ICONS.txt
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 
@@ -61,7 +61,7 @@ local function check(name: string)
 		known, set = fresh, fresh
 	end
 	if set and not set[name] then
-		warn("Icons: no icon called '" .. name .. "' (see _kit/ICONS.txt)")
+		warn("Icons: no icon called '" .. name .. "' (see kit/ICONS.txt)")
 	end
 end
 
