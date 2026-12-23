@@ -275,6 +275,25 @@ local function busPlan(c: Canvas)
 	c:fill(pen(Canvas.curve({ 362, 44, 371, 64, 373, 86, 371, 108, 362, 128 }, 5), 2), soft(0.7))
 end
 
+-- a small coloured print on enamel. faint: only a shadow of it, for a place nobody has been to
+local function print_(c: Canvas, name: string, x: number, y: number, r: number, faint: boolean)
+	local ink: { [string]: Color3 } = { a = Look.NAVY, b = Look.MUSTARD, c = Look.CORAL }
+	for _, p in Picto.get(name) do
+		local s = Canvas.moved(function(px: number, py: number): number
+			return p.shape(px / r, py / r) * r
+		end, x, y)
+		if p.kind == "x" then
+			if not faint then
+				c:cut(s)
+			end
+		else
+			local col = ink[p.kind]
+			c:fill(s, function()
+				return col.R, col.G, col.B, if faint then 0.13 else 1
+			end, { x - r * 1.1, y - r * 1.1, x + r * 1.1, y + r * 1.1 })
+		end
+	end
+end
 function Shelf.fill()
 	-- ---------------------------------------------------- what is needed in the first minute
 	-- the wet windscreen comes first of all
@@ -718,17 +737,17 @@ function Shelf.fill()
 		end)
 		c:fill(field, function(x, y, d)
 			local v = (y - 21) / 58
-			local k = 1.12 - v * 0.4 + noise(x * 0.03, y * 0.03, 8) * 0.06
+			local k = 1.02 - v * 0.42 + noise(x * 0.03, y * 0.03, 8) * 0.06
 			local f = Goods.facing(field, x, y)
 			local roll = math.exp(-((d + 3) / 2.4) ^ 2) * f
-			return 0.86 * k + roll * 0.3, 0.25 * k + roll * 0.3, 0.17 * k + roll * 0.26, 1
+			return 0.86 * k + roll * 0.26, 0.2 * k + roll * 0.24, 0.13 * k + roll * 0.2, 1
 		end)
 		c:fill(minus(grow(field, -5), grow(field, -6.4)), function()
 			return 1, 0.9, 0.72, 0.55
 		end)
 		-- the lamp above mirrored in the glass
 		c:fill(Canvas.within(grow(field, -7.4), box(170, 33, 150, 9.5, 9)), function(_, y)
-			return 1, 0.95, 0.88, 0.27 - (y - 24) / 20 * 0.17
+			return 1, 0.86, 0.74, 0.2 - (y - 24) / 20 * 0.13
 		end)
 	end)
 	paint("card", 520, 440, 1.2, function(c)
@@ -836,6 +855,9 @@ function Shelf.fill()
 				{ p.X - 14, p.Y - 14, p.X + 14, p.Y + 14 }
 			)
 		end
+		for i, p in Shelf.LINE do
+			print_(c, "place_" .. i, p.X, p.Y - 28, 15, true)
+		end
 		Goods.gloss(c, s, 140, 210, 260, 420, 0.55)
 		Goods.chip(c, 268, 330, 6, 3)
 		Goods.chip(c, 10, 120, 4, 8)
@@ -844,6 +866,11 @@ function Shelf.fill()
 			Goods.screw(c, p[1], p[2], 6, p[1] + p[2])
 		end
 	end)
+	for i = 1, 20 do
+		paint("place_" .. i, 40, 40, 2.6, function(c)
+			print_(c, "place_" .. i, 20, 20, 17, false)
+		end)
+	end
 	for _, on in { true, false } do
 		paint(if on then "bulb_on" else "bulb_off", 20, 20, 2.4, function(c)
 			c:fill(circle(10, 10, 7), function(x, y)

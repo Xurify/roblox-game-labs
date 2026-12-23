@@ -324,7 +324,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 		local x = W / 2 + (i - (first + mark) / 2) * gap
 		table.insert(spots, Vector2.new(x, 25))
 		local goal = i == mark and mark > people
-		local r = if few then (if goal then 17 else 13.5) else math.max(2.4, gap * 0.34)
+		local r = if few then (if goal then 19 else 15.5) else math.max(2.4, gap * 0.34)
 		if goal and not few then
 			r = 13
 		end
@@ -340,7 +340,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 			s.Color = if goal then coral else ink
 			s.Transparency = if goal then 0 else 0.35
 			s.Parent = o
-			word(row, "N", tostring(i), Look.CALM, if goal then 22 else 19, if goal then coral else ink, x, 25.5, 40, 2)
+			word(row, "N", tostring(i), Look.CALM, if goal then 27 else 22, if goal then coral else ink, x, 25.5, 40, 2)
 		end
 	end
 	-- what it was worth
@@ -565,7 +565,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				-- and its hole at the edge
 				local spot = spots[i]
 				if spot then
-					local size = if few then 33 else math.max(9, gap * 1.05)
+					local size = if few then 38 else math.max(9, gap * 1.05)
 					local h = Goods.image(punched, "hole", spot.X, spot.Y, Vector2.new(size, size))
 					h.ZIndex = 5
 					if few then

@@ -157,7 +157,7 @@ function Wall.photos(kinds: { string }, folk: any?)
 end
 
 -- ---------------------------------------------------------------- the map
-local lamps: { { lamp: ImageLabel, glow: ImageLabel } } = {}
+local lamps: { { lamp: ImageLabel, glow: ImageLabel, place: ImageLabel } } = {}
 local here = 0
 function Wall.map(open: number, now: number)
 	if #lamps == 0 then
@@ -169,20 +169,24 @@ function Wall.map(open: number, now: number)
 		local _, gui = card("Map", at, Vector3.new(2.78, 4.18, 0.05), Vector2.new(280, 420), 1.1, 1.35)
 		gui.LightInfluence = 0.6
 		Goods.image(gui, "map", 140, 210).ZIndex = 1
-		for _, p in Shelf.LINE do
+		for i, p in Shelf.LINE do
+			-- the drawing of a place gets its colours when you can go there
+			local drawing = Goods.image(gui, "place_" .. i, p.X, p.Y - 28, Vector2.new(36, 36))
+			drawing.ZIndex = 4
 			local lamp = Goods.image(gui, "bulb_off", p.X, p.Y)
 			lamp.ZIndex = 3
 			local glow = Goods.image(gui, "dot", p.X, p.Y, Vector2.new(46, 46))
 			glow.ImageColor3 = Color3.fromHex("FFB43C")
 			glow.ImageTransparency = 1
 			glow.ZIndex = 2
-			table.insert(lamps, { lamp = lamp, glow = glow })
+			table.insert(lamps, { lamp = lamp, glow = glow, place = drawing })
 		end
 	end
 	here = now
 	for i, l in lamps do
 		Goods.show(l.lamp, if i <= open then "bulb_on" else "bulb_off")
 		l.glow.ImageTransparency = if i <= open then 0.35 else 1
+		l.place.Visible = i <= open
 	end
 end
 

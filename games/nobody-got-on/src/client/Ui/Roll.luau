@@ -49,7 +49,7 @@ function Roll.new(parent: Instance, tall: number, wide: number?): Roll
 			Move.scale(l, math.min(tall * 0.94 / 100, long_ * 0.88 / (#w * 38)))
 			l.TextSize = 100
 			l.FontFace = Look.BIG
-			l.TextColor3 = Color3.fromHex("FFE9B8")
+			l.TextColor3 = Color3.fromHex("FFE7AE")
 			-- the lamp behind the cloth shines through the letters
 			local glow = Instance.new("UIStroke")
 			glow.Color = Color3.fromHex("FF9A3C")
@@ -165,7 +165,7 @@ local function lamps(odd: boolean): MeshPart?
 			b:blob(Vector3.new(0.23, 0.23, 0.27), 3, CFrame.new(at - Vector3.new(0, 0, 0.07)), Color3.new(1, 1, 1))
 		end
 	end
-	return b:build({ smooth = 60, name = "Bulbs", material = Enum.Material.Neon, color = Color3.fromHex("FFC36A") })
+	return b:build({ smooth = 60, name = "Bulbs", material = Enum.Material.Neon, color = Color3.fromHex("FFF1C9") })
 end
 
 Roll.shapes = { case = case, lamps = lamps } -- for the preview without the game
@@ -199,7 +199,7 @@ function Roll.sign(bus: Instance?): Roll?
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(1040, math.floor(1040 * TALL / WIDE))
 	gui.LightInfluence = 0
-	gui.Brightness = 1.45
+	gui.Brightness = 1.12
 	gui.MaxDistance = 300
 	gui.Parent = face
 	local lamp = Instance.new("PointLight")
@@ -219,7 +219,7 @@ function Roll.sign(bus: Instance?): Roll?
 		local a, b = put(lamps(true)), put(lamps(false))
 		if a and b then
 			a.CastShadow, b.CastShadow = false, false
-			local warm, low = Color3.fromHex("FFD48A"), Color3.fromHex("C97A2E")
+			local warm, low = Color3.fromHex("FFF1C9"), Color3.fromHex("D9812A")
 			-- they take turns, slowly. Nobody sees it from inside, so it stops there
 			while a.Parent do
 				local cam = workspace.CurrentCamera
