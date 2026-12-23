@@ -1,12 +1,12 @@
 """Plays a route of the bus game and writes down what sounds (nobody can hear in the lab, so we look at it).
 python lab/sound_play.py ROUTE SECONDS NAME        ROUTE = a folder in lab/routes-extra
 Some routes have parts: SOUND_PART=a, b or c.
-  -> lab/out/NAME/nobody-got-on/output.log, lab/out/NAME/chart.png and a summary"""
+  -> lab/out/NAME/the-bus-game/output.log, lab/out/NAME/chart.png and a summary"""
 import os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 route, seconds, name = sys.argv[1], int(sys.argv[2]), sys.argv[3]
-game = "nobody-got-on"
+game = "the-bus-game"
 out = os.path.join(HERE, "out", name)
 made = os.path.join(out, "route")
 os.makedirs(made, exist_ok=True)

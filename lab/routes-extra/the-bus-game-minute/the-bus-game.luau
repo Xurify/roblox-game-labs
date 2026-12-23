@@ -6,7 +6,18 @@ return function(Lab)
 	local BusPlan = require(RS:WaitForChild("Shared", 20).BusPlan)
 	local client = Lab.player:WaitForChild("PlayerScripts", 20):WaitForChild("Client", 20)
 	while not Lab.player:GetAttribute("Ready") do task.wait(0.1) end
+	-- the title: one button, then in through the door
+	local Title = require(client.Ui.Title)
+	for _ = 1, 100 do if Title.isOpen() then break end task.wait(0.1) end
 	task.wait(3)
+	Lab.shot("title")
+	task.wait(0.4)
+	for _ = 1, 12 do
+		if not Title.isOpen() then break end
+		print("LAB_CMD key E 0.07")
+		task.wait(0.7)
+	end
+	task.wait(4.5)
 	local Ride = require(client.Ride)
 	local Hands = require(client.Hands)
 	local tell = RS.Remotes.Tell

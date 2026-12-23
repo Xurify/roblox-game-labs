@@ -201,9 +201,7 @@ function Hands.carry(what: string?, spilt: boolean?)
 end
 -- the picture is not where the head is: what I hold moves along with the picture
 function Hands.shown(by: CFrame)
-	if holding then
-		holding:PivotTo(by * holding:GetPivot())
-	end
+	Held.shown(by)
 end
 function Hands.item(): string?
 	return item

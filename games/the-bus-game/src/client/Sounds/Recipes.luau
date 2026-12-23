@@ -4,7 +4,7 @@
 The ladder (nothing may be louder than the thing you must hear):
   beds and engine 0.05 to 0.2   steps 0.13   things in the hand 0.2 to 0.4   signs (somebody moved, a cup rings) 0.4 to 0.5
   what a passenger wants 0.3   signs on the screen 0.15 to 0.4   door, brake, bell 0.5   big moments 0.6 to 0.8
-`python lab/sound_hear.py nobody-got-on ladder` works out what really comes out, passengers included.
+`python lab/sound_hear.py the-bus-game ladder` works out what really comes out, passengers included.
 
 `once`: several names that mean the same moment. Only the first one is heard, so two scripts may both ask for it. ]]
 local Kit = require(script.Parent.Parent.SoundKit)

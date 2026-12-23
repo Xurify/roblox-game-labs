@@ -252,15 +252,20 @@ RunService:BindToRenderStep("Ride", Enum.RenderPriority.Camera.Value + 1, functi
 		feel:FireServer(Hands.steer(), cam.CFrame, h * v.X / math.max(v.Y, 1), h)
 	end
 end)
-UserInputService.MouseIconEnabled = false
-
 -- the glass is wiped when the world of the server stands behind it
 local since = os.clock()
 while not Ride.begun and os.clock() - since < 15 do
 	task.wait()
 end
 hurry(false)
-Scenes.title()
+Scenes.going = function()
+	Hud.opening(nil)
+	UserInputService.MouseIconEnabled = false
+end
+UserInputService.MouseIconEnabled = true
+Scenes.title(function()
+	Hud.opening(Scenes.enter)
+end)
 
 local me = Players.LocalPlayer
 me:SetAttribute("Ready", true)

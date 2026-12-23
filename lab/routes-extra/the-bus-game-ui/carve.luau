@@ -1,7 +1,7 @@
 -- shapes without Studio: lune run carve.luau <out.json>. Builds what I hold and the sign, writes corners, colours and
 -- triangles for carve.py, which draws them. For the shape only: light and wool are the engine's.
 local fs, process, serde, luau, roblox = require("@lune/fs"), require("@lune/process"), require("@lune/serde"), require("@lune/luau"), require("@lune/roblox")
-local C = process.cwd .. "games/nobody-got-on/src/client/"
+local C = process.cwd .. "games/the-bus-game/src/client/"
 local V3, V2, CF, C3 = roblox.Vector3, roblox.Vector2, roblox.CFrame, roblox.Color3
 local function load(path, req, script)
 	return luau.load(fs.readFile(C .. path), { debugName = path, environment = {

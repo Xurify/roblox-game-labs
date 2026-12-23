@@ -1,4 +1,4 @@
-"""Do the long recordings go over into their own start without a hole or a bump? python lab/sound_seam.py nobody-got-on
+"""Do the long recordings go over into their own start without a hole or a bump? python lab/sound_seam.py the-bus-game
 Puts the end and the start together exactly as SoundKit does and compares the loudness there with the rest of the recording."""
 import os, re, sys
 import numpy as np

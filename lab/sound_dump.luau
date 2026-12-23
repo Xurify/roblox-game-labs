@@ -1,5 +1,5 @@
 -- Reads the sound lists of the bus game outside of Roblox and prints them as JSON. Used by sound_hear.py.
--- lune run lab/sound_dump.luau games/nobody-got-on
+-- lune run lab/sound_dump.luau games/the-bus-game
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")

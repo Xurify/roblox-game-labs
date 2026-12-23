@@ -1,6 +1,6 @@
 -- pictures without Studio: lune run paint.luau <dir> <name>... Paints pictures of Ui/Shelf as raw files for paint.py
 local fs, process, luau, roblox = require("@lune/fs"), require("@lune/process"), require("@lune/luau"), require("@lune/roblox")
-local C = process.cwd .. "games/nobody-got-on/src/client/Ui/"
+local C = process.cwd .. "games/the-bus-game/src/client/Ui/"
 local made = {}
 local node = { Parent = {} }
 for _, n in { "Canvas", "Look", "Places", "Picto", "Goods", "Shelf" } do node.Parent[n] = n end

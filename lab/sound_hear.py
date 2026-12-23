@@ -1,9 +1,9 @@
 """Mixes the sounds of the bus game outside of Roblox, the way SoundKit does it, to answer two questions nobody can hear in the lab:
 
-python lab/sound_hear.py nobody-got-on ladder           how loud is every name, bus and passengers on one scale? (loudest 80 ms)
-python lab/sound_hear.py nobody-got-on mask lab/out/RUN  can the important small sounds be heard over what played in that run?
-python lab/sound_hear.py nobody-got-on run lab/out/RUN   puts a whole run together again as lab/out/RUN/heard.wav and draws it (no echo, one ear)
-python lab/sound_hear.py nobody-got-on wav NAME ...     writes lab/out/hear/NAME.wav, to look at (or to listen to)
+python lab/sound_hear.py the-bus-game ladder           how loud is every name, bus and passengers on one scale? (loudest 80 ms)
+python lab/sound_hear.py the-bus-game mask lab/out/RUN  can the important small sounds be heard over what played in that run?
+python lab/sound_hear.py the-bus-game run lab/out/RUN   puts a whole run together again as lab/out/RUN/heard.wav and draws it (no echo, one ear)
+python lab/sound_hear.py the-bus-game wav NAME ...     writes lab/out/hear/NAME.wav, to look at (or to listen to)
 
 Loudness is weighted like the ear hears it. 0 dB here = -20 dBFS = "1" in the recipes.
 "Heard over it" compares in 21 bands as wide as the ear's: a small sound is heard when it sticks out in at least one of them."""

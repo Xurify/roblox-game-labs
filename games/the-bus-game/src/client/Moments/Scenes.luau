@@ -2,7 +2,7 @@
 --[[ Scenes: every change in the order of a night. Ride tells what the server said, this decides how it looks.
 
   Scenes.start(deps)            deps = { bus, parent, sound, music }
-  Scenes.title()                the wet glass is wiped away, the bus stands there. Waits for a key, or for Scenes.enter()
+  Scenes.title(done)            the wet glass is wiped away, the bus stands there; done() shows the button. Waits for Scenes.enter()
   Scenes.enter()                in one movement from the sign along the bus, through the door, into my place
   Scenes.waiting()              true until then
   Scenes.leave()                the depot: lamps down, the painted night rolls up
@@ -305,13 +305,14 @@ function Scenes.title(done: (() -> ())?)
 			end
 		end)
 		task.wait(0.55)
-		if waitingKey then
+		if waitingKey and not done then
 			Moments.any = Scenes.enter
 		end
 	end)
 end
 
 Scenes.inside = false -- true as soon as the picture has come through the door for the first time
+Scenes.going = function() end -- set by Main: the button goes, somebody gets on (I, or a friend who starts the night)
 Scenes.entered = function() end -- set by Ride: what may only be seen from then on
 function Scenes.waiting(): boolean
 	return waitingKey
@@ -323,6 +324,7 @@ function Scenes.enter()
 	end
 	waitingKey = false
 	Moments.any = nil
+	Scenes.going()
 	local calm = Rig.calm
 	Moments.play({
 		name = "enter",

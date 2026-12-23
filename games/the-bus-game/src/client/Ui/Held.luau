@@ -3,6 +3,7 @@
 --[[ Held: what I carry, small and low at the right, in knitted gloves (the same ones that lie on the wheel).
   Held.load()                      carves the gloves and the blanket, once
   Held.set(item?, make, spilt?)    another thing or none: the old one is handed over, the new one comes up
+  Held.shown(by)                   after step: moves them along with a camera that shows something else than the head
   Held.step(cam, dt, walk, k)      walk = phase of the steps, k = 0..1 how fast I walk ]]
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Goods = require(script.Parent.Goods)
@@ -344,6 +345,15 @@ function Held.step(cam: Camera, dt: number, walk: number, k: number)
 		else
 			-- held out to them
 			b.model:PivotTo(view * at:Lerp(cf(0.25, -0.42, -2.9), reach) * cf(0, -math.max(0, e - 0.8) * 2, 0))
+		end
+	end
+end
+
+-- the picture is not where the head is: the hands move along with the picture
+function Held.shown(by: CFrame)
+	for _, h in { mine, old } do
+		if h then
+			h.model:PivotTo(by * h.model:GetPivot())
 		end
 	end
 end

@@ -10,7 +10,18 @@ return function(Lab)
 		if Lab.player:GetAttribute("Ready") then break end
 		task.wait(0.1)
 	end
+	-- the title: one button, then in through the door
+	local Title = require(client.Ui.Title)
+	for _ = 1, 100 do if Title.isOpen() then break end task.wait(0.1) end
 	task.wait(3)
+	Lab.shot("title")
+	task.wait(0.4)
+	for _ = 1, 12 do
+		if not Title.isOpen() then break end
+		print("LAB_CMD key E 0.07")
+		task.wait(0.7)
+	end
+	task.wait(4.5)
 	local Ride = require(client.Ride)
 	local ask = RS.Remotes.Ask
 	local cam = workspace.CurrentCamera

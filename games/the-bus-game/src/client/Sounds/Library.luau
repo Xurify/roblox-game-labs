@@ -1,7 +1,7 @@
 --!strict
 --[[ Library: every asset number of the game's own sounds. (The voices of the passengers are in Folk/Sounds.luau.)
 All of them are recordings from Roblox's own library, by ProSoundEffects; the radio and the note bed are by APM Music.
-What each one is stands in docs/sounds.md, which `python lab/sound_trim.py nobody-got-on` writes from this file.
+What each one is stands in docs/sounds.md, which `python lab/sound_trim.py the-bus-game` writes from this file.
 
   cuts:  { asset, start, length, level }          seconds into the file, seconds long
   loops: { asset, start, end, overlap, level }    overlap = seconds in which the end fades into the start again, 0 = made as a loop

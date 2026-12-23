@@ -15,7 +15,7 @@ def db(x):
 def read(out):
     rows, shots, scenes, other = [], [], [], []
     last = 0.0
-    for line in open(os.path.join(out, "nobody-got-on", "output.log"), encoding="utf8", errors="replace"):
+    for line in open(os.path.join(out, "the-bus-game", "output.log"), encoding="utf8", errors="replace"):
         m = re.search(r"LAB_LOG ([\d.]+) (\w+) ?(.*)", line)
         if not m:
             continue
@@ -98,7 +98,7 @@ def main(out):
     for s, w, r in other:
         if w != "BEAT":
             print(w, r[:1500])
-    bad = [l.strip() for l in open(os.path.join(out, "nobody-got-on", "output.log"), encoding="utf8", errors="replace")
+    bad = [l.strip() for l in open(os.path.join(out, "the-bus-game", "output.log"), encoding="utf8", errors="replace")
            if re.search(r"SoundKit\]|Sounds?[./]|LAB_ERR|attempt to|Stack Begin", l) and "LAB_LOG" not in l]
     print("script errors that name sound:", len(bad), *[b[:200] for b in bad[:6]], sep="\n  ")
 

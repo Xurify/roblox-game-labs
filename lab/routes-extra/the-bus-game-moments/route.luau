@@ -71,12 +71,13 @@ return function(Lab)
 	wait_(function() return ready end, 90)
 	moments = require(client.Moments)
 	local Ride, Rig, Scenes = require(client.Ride), require(client.Moments.Rig), require(client.Moments.Scenes)
-	wait_(function() return moments.any ~= nil end, 10)
+	wait_(function() return require(client.Ui.Title).isOpen() end, 20)
+	task.wait(1.3) -- the button comes a moment later
 	watching = true -- before that the camera was put in place behind the wet glass
 	task.wait(1.2)
 	if has("title") then Lab.shot("title") end
 	if has("enter") then
-		print("LAB_CMD key W 0.1")
+		print("LAB_CMD key E 0.1")
 		wait_(function() return moments.playing() == "enter" end, 3)
 		film("enter", 12, 0.48)
 	else

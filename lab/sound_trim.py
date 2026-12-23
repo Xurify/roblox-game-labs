@@ -1,5 +1,5 @@
 """Measures every cut and loop of a game's sound library and writes the level that makes them all equally loud.
-python lab/sound_trim.py nobody-got-on            fetches what is missing, rewrites the last number of every line, writes docs/sounds.md
+python lab/sound_trim.py the-bus-game            fetches what is missing, rewrites the last number of every line, writes docs/sounds.md
 Loudness is weighted like the ear hears it (little bass, a bit more treble). A cut counts by its loudest 80 ms, a loop by all of it.
 It also says when a cut starts too late or in the middle of something loud."""
 import json, os, re, subprocess, sys
@@ -89,7 +89,7 @@ for m in re.finditer(r"\n\t([\w]+) = \{(.*?)\n\t\}|\n\t([\w]+) = \{(.*)\},?\n", 
             used[g].append(name)
 md = open(os.path.join(GAME, "docs/sounds.md"), encoding="utf8").read() if os.path.exists(os.path.join(GAME, "docs/sounds.md")) else ""
 head = md.split("<!-- table -->")[0] if "<!-- table -->" in md else "# Sounds\n\n"
-out = [head.rstrip() + "\n", "<!-- table -->", "", "Written by `python lab/sound_trim.py nobody-got-on`. Loudness is before levelling.", "",
+out = [head.rstrip() + "\n", "<!-- table -->", "", "Written by `python lab/sound_trim.py the-bus-game`. Loudness is before levelling.", "",
        "| Group | Heard in | Asset | Name | By | Used part | Loudness |", "|---|---|---|---|---|---|---|"]
 group = {}
 for m in re.finditer(r"\n\t(\w+) = \{(.*?)(?=\n\t\w+ = \{|\n\} ::)", new, re.S):
