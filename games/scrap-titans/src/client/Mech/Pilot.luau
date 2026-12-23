@@ -28,7 +28,7 @@ export type Seat = {
 	body: Body?,
 	scale: number,
 	sticks: { MeshPart },
-	hidden: boolean,
+	sheer: number, -- how see-through the pilot is: 0 solid, 1 not there
 	lean: Vector3,
 	leanVel: Vector3,
 	head: Vector2,
@@ -373,7 +373,7 @@ function Pilot.seat(userId: number, folder: Instance): Seat
 		body = nil,
 		scale = 1,
 		sticks = sticks,
-		hidden = false,
+		sheer = 0,
 		lean = Vector3.zero,
 		leanVel = Vector3.zero,
 		head = Vector2.zero,
@@ -382,20 +382,25 @@ function Pilot.seat(userId: number, folder: Instance): Seat
 end
 
 local function veil(seat: Seat)
-	local t = if seat.hidden then 1 else 0
+	local t = seat.sheer
 	for _, s in seat.sticks do
 		s.LocalTransparencyModifier = t
 	end
 	if seat.body then
 		for _, p in seat.body.all do
 			p.LocalTransparencyModifier = t
+			for _, d in p:GetChildren() do
+				if d:IsA("Decal") then -- a classic face
+					d.LocalTransparencyModifier = t
+				end
+			end
 		end
 	end
 end
 
-function Pilot.hide(seat: Seat, hidden: boolean)
-	if seat.hidden ~= hidden then
-		seat.hidden = hidden
+function Pilot.fade(seat: Seat, sheer: number)
+	if seat.sheer ~= sheer then
+		seat.sheer = sheer
 		veil(seat)
 	end
 end
@@ -437,7 +442,7 @@ function Pilot.step(seat: Seat, at: CFrame, m: Move, dt: number, parts: { BasePa
 		body.model.Parent = seat.folder
 		veil(seat)
 	end
-	if seat.hidden then
+	if seat.sheer >= 1 then
 		return
 	end
 	local b = body :: Body

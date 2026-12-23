@@ -104,6 +104,7 @@ export type Rig = {
 	sit: CFrame, -- where the pilot's hips are, from the torso, at the size of `goal`
 }
 
+local GHOST = 0.82 -- how see-through a machine gets that stands in your view, with whoever sits in it
 local Rig = {}
 Rig.All = {} :: { [number]: Rig }
 Rig.Sight = 0 -- how far from the camera the foe under the crosshair is; 0 without one
@@ -961,7 +962,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			if ghost ~= rig.ghost then
 				rig.ghost = ghost
 				for _, s in rig.shells do
-					s.mesh.LocalTransparencyModifier = if ghost then 0.82 else 0
+					s.mesh.LocalTransparencyModifier = if ghost then GHOST else 0
 				end
 			end
 		end
@@ -1098,7 +1099,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		end
 		local seat = rig.seat
 		if seat then
-			Pilot.hide(seat, hung or rig.near)
+			Pilot.fade(seat, if hung or rig.near then 1 elseif rig.ghost then GHOST else 0)
 			local own = rig.side == "own"
 			local cam = workspace.CurrentCamera
 			local view = if own and cam
