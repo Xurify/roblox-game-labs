@@ -63,11 +63,26 @@ local function buildTemplates()
 	local made = Mesh.all({
 		puff = function()
 			local b = Mesh.new()
-			b:blob(V(1, 1, 1), 2, nil, W, function(d: Vector3): number
-				return 1 + math.noise(d.X * 2.3, d.Y * 2.3, d.Z * 2.3 + 5) * 0.5
+			-- round lobes round a middle, like a cloud in a picture book
+			local lobes = {}
+			for i = 0, 8 do
+				local y = 1 - (i + 0.5) / 9 * 2
+				local a, q = i * 2.4, math.sqrt(1 - y * y)
+				lobes[i + 1] = V(math.cos(a) * q, y * 0.8, math.sin(a) * q) * 0.5
+			end
+			b:blob(V(1, 1, 1), 3, nil, W, function(d: Vector3): number
+				local best = 0.7
+				for i, c in lobes do
+					local along, r = d:Dot(c), 0.44 + (i % 3) * 0.05
+					local k = along * along - c:Dot(c) + r * r
+					if k > 0 then
+						best = math.max(best, along + math.sqrt(k))
+					end
+				end
+				return best
 			end)
-			b:shade({ low = 0.74, high = 1.1, under = 0.85 })
-			return b:build({ smooth = 30 })
+			b:shade({ low = 0.88, high = 1.04, under = 0.14 })
+			return b:build({ smooth = 50 })
 		end,
 		shard = function()
 			local b = Mesh.new()
@@ -503,23 +518,42 @@ end
 -- ---------------------------------------------------------------- compound effects
 local FIRE = rgb(255, 176, 60)
 local EMBER = rgb(255, 92, 30)
-local SOOT = rgb(158, 122, 130)
-local DUST = rgb(226, 180, 142)
+local SOOT = rgb(150, 146, 150)
+local DUST = rgb(226, 214, 174)
 
+-- Soft smoke that hugs the ground and thins out at once. A few sources take turns.
+local mists: { ParticleEmitter } = {}
+local turn = 0
 local function dust(pos: Vector3, n: number, power: number, size: number)
-	for i = 1, n do
-		local a = i / n * math.pi * 2 + math.random() * 0.8
-		bit("puff", pos + V(math.cos(a), 0.2, math.sin(a)) * size * 0.4, {
-			vel = V(math.cos(a) * power, 1.5 + math.random() * 2.5, math.sin(a) * power),
-			drag = 3.6,
-			size = size * (0.35 + math.random() * 0.3),
-			to = size * (0.8 + math.random() * 0.6),
-			c0 = DUST,
-			c1 = rgb(182, 128, 116),
-			life = 0.7 + math.random() * 0.4,
-			fade = 0.35,
-		})
+	turn = turn % 8 + 1
+	local e = mists[turn]
+	if not e then
+		local p = Instance.new("Part")
+		p.Name = "Dust"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Transparency = 1
+		p.Size = V(1, 0.2, 1)
+		p.Parent = workspace
+		e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Rate = 0
+		e.Drag = 4
+		e.Lifetime = NumberRange.new(0.35, 0.7)
+		e.SpreadAngle = Vector2.new(180, 8)
+		e.EmissionDirection = Enum.NormalId.Front
+		e.Color = ColorSequence.new(DUST)
+		e.LightInfluence = 1
+		e.Transparency = NumberSequence.new(0.55, 1)
+		e.Parent = p
+		mists[turn] = e
 	end
+	(e.Parent :: Part).Position = pos + V(0, size * 0.3, 0)
+	e.Speed = NumberRange.new(power * 0.6, power * 1.3)
+	e.Size = NumberSequence.new(size * 0.7, size * 1.5)
+	e:Emit(math.ceil(n * 1.6))
 end
 
 local function shards(pos: Vector3, n: number, color: Color3, power: number, size: number)
@@ -1447,8 +1481,8 @@ function Fx.init()
 	Rig.OnLand = function(rig: Rig.Rig)
 		local at = rig.pos - V(0, 9.5 * rig.k, 0)
 		Sfx.play("dropin", { at = rig.pos, range = 420, pitch = 1.15 - rig.k * 0.14 })
-		dust(at, 16, 26 * rig.k, 5 * rig.k)
-		dust(at, 9, 12 * rig.k, 7 * rig.k)
+		-- low, light and gone in half a second: you must see who has landed
+		dust(at, 16, 28 * rig.k, 3 * rig.k)
 		bit("ring", at + V(0, 0.6, 0), {
 			size = 8 * rig.k,
 			to = 58 * rig.k,

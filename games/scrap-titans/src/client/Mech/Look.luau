@@ -28,6 +28,7 @@ export type Scheme = {
 	eye: Color3,
 	head: string,
 	pod: Pod?, -- the cabin, for machines with a pilot
+	knee: number?, -- -1 for a machine whose knees bend backwards, like a bird's
 }
 export type Piece = {
 	key: number, -- index of the block in the list handed in
@@ -60,7 +61,9 @@ function Look.crew(scheme: Scheme, k: number): Scheme
 		scheme.pod = {
 			kind = Look.Kind,
 			scale = s,
-			seat = if Look.Kind == "cage" then Vector3.new(0, 1 - 0.45 * s, 0) else Vector3.new(0, 0.42 - 2.45 * s, 0),
+			seat = if Look.Kind == "cage"
+				then Vector3.new(0, 1 - 0.45 * s, 0)
+				else Vector3.new(0, 0.28 - 2.45 * s, -0.06),
 		}
 	end
 	return scheme
@@ -73,8 +76,8 @@ local GUN = rgb(98, 106, 120)
 local LIGHTGUN = rgb(150, 158, 170)
 
 local KITS: { [string]: { Color3 | string } } = {
-	Scrapper = { Art.Yellow, Art.White, "A" },
-	Climber = { Art.Yellow, Art.White, "A" },
+	Scrapper = { rgb(255, 190, 46), rgb(247, 235, 207), "A" },
+	Climber = { rgb(255, 190, 46), rgb(247, 235, 207), "A" },
 	Longshot = { rgb(48, 108, 222), Art.White, "B" },
 	Bruiser = { Art.Red, rgb(214, 204, 184), "C" },
 	Bulwark = { rgb(92, 150, 84), rgb(222, 214, 190), "C" },
@@ -112,12 +115,78 @@ function Look.scheme(name: string, side: string): Scheme
 	return { main = k[1] :: Color3, second = k[2] :: Color3, gun = GUN, eye = rgb(70, 230, 255), head = head }
 end
 
+-- The five machines of the climb, by the paint they come in: the ending of their sculpts, their second colour,
+-- the light in their eyes, their legs ("" are your own) and where the head sits.
+type Kin = {
+	ending: string,
+	coat: Color3, -- the paint, a little calmer than in the shop
+	second: Color3,
+	eye: Color3,
+	legs: string,
+	head: Vector3,
+	hips: string, -- the plate over the hip, "" for none
+	knee: number?,
+}
+local KIN: { [string]: Kin } = {
+	cobalt = {
+		ending = "Pot",
+		coat = rgb(66, 108, 172),
+		second = rgb(240, 240, 232),
+		eye = rgb(255, 176, 60),
+		legs = "P",
+		head = Vector3.new(0, 3.3, 0),
+		hips = "",
+	},
+	plum = {
+		ending = "Fuse",
+		coat = rgb(130, 92, 152),
+		second = rgb(196, 190, 206),
+		eye = rgb(214, 150, 255),
+		legs = "F",
+		head = Vector3.new(0, 3.0, 0),
+		hips = "hipballF",
+	},
+	ember = {
+		ending = "Stove",
+		coat = rgb(222, 88, 48),
+		second = rgb(92, 86, 94),
+		eye = rgb(255, 190, 70),
+		legs = "B",
+		head = Vector3.new(0, 2.5, -1.2),
+		hips = "",
+	},
+	mint = {
+		ending = "Hawk",
+		coat = rgb(92, 192, 160),
+		second = rgb(247, 238, 214),
+		eye = rgb(255, 226, 70),
+		legs = "C",
+		head = Vector3.new(0, 3.5, -0.7),
+		hips = "",
+		knee = -1,
+	},
+	gold = {
+		ending = "King",
+		coat = rgb(188, 124, 48),
+		second = rgb(66, 128, 106),
+		eye = rgb(255, 120, 60),
+		legs = "K",
+		head = Vector3.new(0, 3.9, -0.2),
+		hips = "hipballK",
+	},
+}
+local PULL = 0.7 -- arms are drawn this much closer to the body than their colliders
+-- The guns on your shoulders and back are drawn smaller than the one big arm, and the one on your back stands
+-- beside your head instead of over it.
+local MOUNT = 0.68
+
 local MAIN: { [string]: boolean } = {
 	intake = true,
 	pauldron = true,
 	crest = true,
 	hipball = true,
 	shin = true,
+	forearm = true,
 	guard = true,
 	plate = true,
 	bulwark = true,
@@ -128,24 +197,8 @@ local MAIN: { [string]: boolean } = {
 	thruster = true,
 	spine = true,
 }
-local DARKS: { [string]: boolean } = { frame = true, thigh = true, foot = true, belly = true, core = true }
-local SIDED: { [string]: boolean } = {
-	intake = true,
-	flank = true,
-	pauldron = true,
-	crest = true,
-	forearm = true,
-	guard = true,
-	hipball = true,
-	tread = true,
-	nose = true,
-	wheel = true,
-	fork = true,
-	booster = true,
-	thruster = true,
-	kidney = true,
-}
-Look.Sided = SIDED
+local DARKS: { [string]: boolean } = { frame = true, belly = true, core = true }
+local WHITE = Color3.new(1, 1, 1)
 
 local function k3(x: number, y: number, z: number): string
 	return x .. "," .. y .. "," .. z
@@ -221,8 +274,17 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			arm[math.sign(dx)] = false
 		end
 	end
+	local heart = at[k3(cx, cy, cz)]
+	local whole = if heart
+			and heart.id == "cockpit"
+			and scheme.pod == nil
+			and heart.paint
+		then KIN[heart.paint :: string]
+		else nil -- a machine that is a character from head to toe
+	scheme.knee = if whole then whole.knee else nil
 	local out: { Piece } = {}
 	for i, b in blocks do
+		local kin = if b.paint then KIN[b.paint :: string] else nil
 		local dx, dy, dz = b.x - cx, b.y - cy, b.z - cz
 		local ax = math.abs(dx)
 		local side = if dx < 0 then -1 else 1
@@ -242,11 +304,29 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			if coat and (kind == "weapon" or kind == "cockpit") then
 				tintOver = Defs.color(coat.color)
 			end
+			if kin and not b.mut then
+				tintOver = kin.coat
+			end
 		end
 		local big = b.big or 1
+		-- What is worn on a shoulder or the back, seen from the block it belongs to.
+		local worn = CFrame.identity
+		if b.big and ax <= 1 and dy >= 1 and scheme.pod then
+			big *= MOUNT
+			if ax == 0 then
+				worn = CFrame.new(2.5, -2.15, 0.6)
+			else
+				worn = CFrame.new(0.6 * side, -0.4, if kind == "weapon" then 0 else -0.62 * (b.big :: number))
+			end
+		elseif group ~= "torso" and ax >= 3 then
+			worn = CFrame.new(-PULL * side, 0, 0)
+		end
+		if ax == 0 and dy >= 2 and b.big and scheme.pod then
+			continue -- the second pair of guns is part of the first
+		end
 		local function put(name: string, cf: CFrame?, extra: Extra?)
 			local e: Extra = extra or {}
-			local file = if SIDED[name] and side < 0 then name .. "L" else name
+			local file = if side < 0 and Parts.sided(name) then name .. "L" else name
 			local tint = e.tint
 				or (if tintOver and not DARKS[name] then tintOver else nil)
 				or (if MAIN[name] then scheme.main elseif DARKS[name] then scheme.gun else scheme.second)
@@ -254,9 +334,9 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 				key = i,
 				name = file,
 				cf = if cf == nil
-					then CFrame.identity
-					elseif big == 1 then cf
-					else CFrame.new(cf.Position * big) * cf.Rotation,
+					then worn
+					elseif big == 1 then worn * cf
+					else worn * CFrame.new(cf.Position * big) * cf.Rotation,
 				tint = tint,
 				scale = (e.scale or 1) * big,
 				group = e.group or group,
@@ -267,30 +347,52 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 		end
 		local BACK = CFrame.Angles(0, math.pi, 0)
 		local pod = scheme.pod
-		local hulled = pod ~= nil and (pod.kind == "chest" or pod.kind == "doors")
+		local hulled = whole ~= nil or pod ~= nil and (pod.kind == "chest" or pod.kind == "doors")
 		if hulled and ax <= 1 and (dy == 0 or dy == -1) and (dz == 0 or dz == -1) and kind ~= "cockpit" then
 			continue -- the hull is one piece
 		end
-		if kind == "cockpit" and hulled and pod then
-			local lift = CFrame.new(0, 3.0, 0)
+		local light = if kin then kin.eye else scheme.eye
+		-- the sculpt itself, and whatever else is drawn for it: metal, leather, light
+		local function set(name: string, cf: CFrame?, extra: Extra?)
+			put(name, cf, extra)
+			for _, more in { "works", "soft", "glow" } do
+				if Parts.has(name .. more) then
+					local e: Extra = extra or {}
+					put(name .. more, cf, {
+						group = e.group,
+						scale = e.scale,
+						glow = more == "glow",
+						tint = if more == "glow" then light else WHITE,
+					})
+				end
+			end
+		end
+		if kind == "cockpit" and whole then
+			local coat = tintOver or scheme.main
+			set("body" .. whole.ending, nil, { tint = coat })
+			local lift = CFrame.new(whole.head)
+			set("head" .. whole.ending, lift, { group = "head", tint = coat })
+			put("eye" .. whole.ending, lift, { group = "head", glow = true, tint = whole.eye })
+		elseif kind == "cockpit" and hulled and pod then
+			local lift = CFrame.new(0, 3.5, 0)
 			put("hull", nil, { tint = tintOver or scheme.main })
 			put("hulltrim", nil, { tint = scheme.second })
-			-- plates in the colours of whoever they came from
+			-- the side plates come in the colours of whoever they came from; the face stays your own
 			local function coat(x: number, y: number, plain: Color3): Color3
 				local p = at[k3(b.x + x, b.y + y, b.z - 1)]
 				return if p and p.id == "plate" and p.paint then (Defs.look(p.id, nil, p.paint)) else plain
 			end
 			for _, s in { "", "L" } do
 				local x = if s == "" then 1 else -1
-				put("yoke" .. s, nil, { tint = coat(x, 0, scheme.main) })
+				put("yoke" .. s, nil, { tint = scheme.main })
 				put("sideplate" .. s, nil, { tint = coat(x, -1, scheme.second) })
 			end
-			put("keel", nil, { tint = coat(0, -1, scheme.second) })
-			put("hulldark", nil, { tint = Color3.new(1, 1, 1) })
+			put("keel", nil, { tint = scheme.second })
+			put("hullworks", nil, { tint = WHITE })
+			put("hullsoft", nil, { tint = WHITE })
 			put("hullglow", nil, { glow = true, tint = scheme.eye })
 			put("hullglass", nil, { tint = rgb(190, 226, 235) })
-			put("canopy", nil, { group = "hatch", tint = scheme.second })
-			put("canopybars", nil, { group = "hatch", tint = Color3.new(1, 1, 1) })
+			put("canopy", nil, { group = "hatch", tint = WHITE })
 			put("canopyglass", nil, { group = "hatch", tint = rgb(190, 226, 235) })
 			if pod.kind == "doors" then
 				local lean = CFrame.Angles(0.28, 0, 0)
@@ -308,6 +410,9 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			end
 			put("head" .. scheme.head, lift, { group = "head", tint = tintOver or scheme.main })
 			put("eye" .. scheme.head, lift, { group = "head", glow = true, tint = scheme.eye })
+			if scheme.head == "A" then
+				put("headworks", lift, { group = "head", tint = WHITE })
+			end
 		elseif kind == "cockpit" then
 			put("core")
 			put("reactor", nil, { glow = true, tint = scheme.eye })
@@ -328,6 +433,27 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 				local lift = CFrame.new(0, 1.85, -0.1)
 				put("head" .. scheme.head, lift, { group = "head", tint = tintOver or scheme.main })
 				put("eye" .. scheme.head, lift, { group = "head", glow = true, tint = scheme.eye })
+				if scheme.head == "A" then
+					put("headworks", lift, { group = "head", tint = WHITE })
+				end
+			end
+		elseif b.paint == "hazard" and b.id == "frame" and ax <= 1 then
+			put(if dy == 1 then "perchworks" else "saddleworks", nil, { tint = WHITE }) -- where a part is bolted on
+		elseif b.big and b.id == "frame" and ax <= 1 then
+			set("breech", nil, { tint = if pod then scheme.main else nil })
+		elseif kin and b.id == "frame" and ax == 3 and dz == 0 and dy <= 0 then
+			local top = dy == 0
+			-- on you, a torn arm keeps its shoulder and its gun; the forearm between them gets your own paint
+			set(
+				(if top then "pauldron" else "forearm") .. kin.ending,
+				nil,
+				{ shell = true, tint = if pod and not top then scheme.main else nil }
+			)
+			for _, more in { "works", "soft" } do
+				local extra = (if top then "arm" else "cuff") .. kin.ending .. more
+				if Parts.has(extra) then
+					put(extra, nil, { tint = WHITE })
+				end
 			end
 		elseif kind == "frame" or kind == "armor" then
 			local size = if b.id == "bulwark" then 1.13 elseif b.id == "plate" then 1.06 else 1
@@ -377,12 +503,29 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			elseif name == "spine" then
 				put("stacktip", nil, { glow = true, tint = rgb(255, 120, 40) })
 			end
-			put(name, cf, { scale = size, shell = solid, tint = if name == "joint" then Color3.new(1, 1, 1) else nil })
+			put(name, cf, { scale = size, shell = solid, tint = if name == "joint" then WHITE else nil })
+			if name == "pauldron" then
+				put("armworks", cf, { tint = WHITE })
+			elseif name == "forearm" or name == "pelvis" then
+				put(name .. "works", cf, { tint = WHITE })
+			end
 		elseif kind == "leg" then
-			put("hipball", nil, { shell = true })
-			put("thigh", nil, { group = "thigh", shell = true })
-			put("shin", nil, { group = "shin", shell = true })
-			put("foot", nil, { group = "foot" })
+			local legs = if whole then whole.legs else ""
+			local second = if whole then whole.second else scheme.second
+			local main = tintOver or scheme.main
+			local hip = if whole then whole.hips else "hipball"
+			if hip ~= "" then
+				put(hip, nil, { shell = true, tint = main })
+			end
+			for _, bone in { "thigh", "shin", "foot" } do
+				put(
+					bone .. legs,
+					nil,
+					{ group = bone, shell = bone ~= "foot", tint = if bone == "shin" then main else second }
+				)
+				local works = bone .. legs .. "works"
+				put(if Parts.has(works) then works else bone .. "works", nil, { group = bone, tint = WHITE })
+			end
 		elseif kind == "wheel" then
 			if b.id == "tread" then
 				put("tread")
@@ -407,14 +550,35 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			put("booster")
 		elseif kind == "weapon" then
 			local lift = CFrame.new(0, if dy == 1 then 0.25 elseif ax >= 3 then -0.1 else 0, 0)
-			put(b.id, lift, { tint = tintOver or LIGHTGUN })
-			if b.big and ax == 0 and dy == 1 then
-				put("mast")
+			-- the king's rail gun is a cannon, and a big blaster is a pair of guns instead of a fist
+			local name = b.id
+			if b.big and name == "rail" and b.paint == "gold" then
+				name = "railKing"
+			elseif name == "blaster" and (b.big and b.big > 1.2 or ax <= 1 and b.big) then
+				name = "twin"
 			end
-			if b.id == "rail" then
-				put("railglow", lift, { glow = true, tint = tintOver or rgb(90, 220, 255) })
-			elseif b.id == "arc" then
-				put("arcglow", lift, { glow = true, tint = tintOver or rgb(170, 130, 255) })
+			local tint = tintOver or (if name == "blaster" then scheme.second else LIGHTGUN)
+			if name == "blaster" and whole then
+				name = "hand" .. whole.ending
+				tint = if whole.ending == "Pot" then rgb(206, 74, 58) else whole.second
+			end
+			local spark = if name == "arc" then rgb(190, 140, 255) else rgb(90, 220, 255)
+			if b.big and ax <= 1 then
+				lift = CFrame.identity
+			end
+			put(name, lift, { tint = tint })
+			if Parts.has(name .. "works") then
+				put(name .. "works", lift, { tint = WHITE })
+			end
+			if Parts.has(name .. "glow") then
+				put(
+					name .. "glow",
+					lift,
+					{ glow = true, tint = if name == "railKing" then rgb(255, 170, 70) else spark }
+				)
+			end
+			if b.big and ax == 0 and dy == 1 then
+				put("mast", nil, { tint = WHITE })
 			end
 		elseif kind == "logic" then
 			put(b.id)
@@ -438,7 +602,7 @@ end
 local THIGH, SHIN, ANKLE = 3.3, 3.5, 0.92
 Look.Ankle = ANKLE
 Look.Reach = THIGH + SHIN - 0.05
-function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3, scale: number?): (CFrame, CFrame)
+function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3, scale: number?, bend: number?): (CFrame, CFrame)
 	local k = scale or 1
 	local upper, lower = THIGH * k, SHIN * k
 	local d = ankle - hip
@@ -448,7 +612,7 @@ function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3, scale: number?): 
 	local h = math.sqrt(math.max(0, upper * upper - a * a))
 	local out = look - dir * look:Dot(dir)
 	out = if out.Magnitude > 0.01 then out.Unit else Vector3.zAxis
-	local knee = hip + dir * a + out * h
+	local knee = hip + dir * a + out * h * (bend or 1)
 	local foot = hip + dir * len
 	local function frame(from: Vector3, to: Vector3): CFrame
 		local up = (from - to).Unit
@@ -490,7 +654,7 @@ function Look.statue(blocks: { any }, scheme: Scheme, pose: number?): Model
 				local hip = (base * cell).Position
 				local stance = (pose or 0.7) * p.side
 				local ankle = Vector3.new(hip.X + 0.7 * p.side, ANKLE, hip.Z - stance)
-				local thigh, shin = Look.leg(hip, ankle, Vector3.new(0.12 * p.side, 0, -1).Unit)
+				local thigh, shin = Look.leg(hip, ankle, Vector3.new(0.12 * p.side, 0, -1).Unit, 1, scheme.knee)
 				cf = if p.group == "thigh"
 					then thigh
 					elseif p.group == "shin" then shin

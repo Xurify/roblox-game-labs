@@ -106,6 +106,7 @@ export type Rig = {
 }
 
 local GHOST = 0.82 -- how see-through a machine gets that stands in your view, with whoever sits in it
+local HOLLOW = Color3.fromRGB(196, 240, 255) -- the light an arm is made of that is not there yet
 local Rig = {}
 Rig.All = {} :: { [number]: Rig }
 Rig.Sight = 0 -- how far from the camera the foe under the crosshair is; 0 without one
@@ -231,9 +232,7 @@ local function refresh(rig: Rig, part: BasePart)
 					s.offset = CFrame.new(s.offset1.Position * rig.k)
 				end
 			end
-			s.mesh.Color = if s.hollow
-				then Art.Yellow
-				else tintAt(if s.bare then Color3.fromRGB(120, 104, 96) else s.piece.tint, hp)
+			s.mesh.Color = tintAt(if s.bare then Color3.fromRGB(120, 104, 96) else s.piece.tint, hp)
 		end
 	end
 end
@@ -410,27 +409,28 @@ local function dress(rig: Rig)
 		end
 		local empty = if not has.armL then "armL" elseif not has.armR then "armR" else nil
 		if empty then
-			local list = Graft.part(empty, Rules.StartArm)
-			local hollow: { Look.Block } = {}
-			for _, b in list do
-				if not b.joint then
-					table.insert(
-						hollow,
-						{ x = b.x, y = b.y, z = b.z, id = b.id, big = b.big, seat = Vector3.new(Graft.at(b)) }
-					)
-				end
-			end
-			-- The joint is only listed so that the pieces pick their arm shapes.
-			table.insert(hollow, { x = list[1].x, y = 2, z = 0, id = "frame" })
-			for _, piece in Look.pieces(hollow, rig.scheme) do
-				local b = hollow[piece.key]
+			local first = Graft.part(empty, Rules.StartArm)[2] -- after the joint: the upper arm
+			local side = if empty == "armL" then -1 else 1
+			local x, y, z = Graft.at(first)
+			local at = CFrame.new((x - 0.35 * side) * 2, (y - 2) * 2, z * 2)
+			-- a faint body and a bright rim
+			for i = 1, 2 do
+				local piece: Look.Piece = {
+					key = 0,
+					name = "hollowarm",
+					cf = CFrame.identity,
+					tint = HOLLOW,
+					scale = (first.big or 1) * (if i == 1 then 1 else 1.01),
+					group = empty,
+					side = side,
+					glow = false,
+					shell = false,
+				}
 				local mesh, offset = pieceMesh(piece, folder)
-				if mesh and b.seat and not piece.glow then
-					mesh.Material = Enum.Material.Neon
-					mesh.Color = Art.Yellow
-					mesh.Transparency = 0.8
+				if mesh then
+					mesh.Material = if i == 1 then Enum.Material.Neon else Enum.Material.ForceField
+					mesh.Transparency = if i == 1 then 0.84 else 0
 					mesh.CastShadow = false
-					local at = CFrame.new((b.seat - Vector3.new(0, 2, 0)) * 2)
 					local s: Shell = {
 						mesh = mesh,
 						part = root,
@@ -448,8 +448,6 @@ local function dress(rig: Rig)
 						leg = nil,
 					}
 					table.insert(rig.shells, s)
-				elseif mesh then
-					mesh:Destroy()
 				end
 			end
 		end
@@ -886,7 +884,7 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: n
 			if to.Magnitude > reach then
 				ankle = hip + to.Unit * reach
 			end
-			leg.thigh, leg.shin = Look.leg(hip, ankle, (look + right * leg.side * 0.12).Unit, k)
+			leg.thigh, leg.shin = Look.leg(hip, ankle, (look + right * leg.side * 0.12).Unit, k, rig.scheme.knee)
 			local t2 = leg.t
 			local toe = if t2 then math.sin(t2 * math.pi * 2) * -0.55 elseif to.Magnitude > reach then -0.5 else 0
 			leg.sole = CFrame.lookAt(ankle, ankle + look) * CFrame.Angles(toe, -0.12 * leg.side, 0)
@@ -1148,12 +1146,12 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			local cb = Rig.OnSpark
 			for _, s in rig.shells do
 				if s.hollow then
-					s.mesh.Transparency = 0.55
-					TweenService:Create(s.mesh, TweenInfo.new(0.3), { Transparency = 0.84 }):Play()
+					s.mesh.Transparency = 0.62
+					TweenService:Create(s.mesh, TweenInfo.new(0.5), { Transparency = 0.84 }):Play()
 					if cb then
 						cb((torso * CFrame.new(4 * k * s.piece.side, 0, 0)).Position)
-						cb = nil
 					end
+					break
 				end
 			end
 		end

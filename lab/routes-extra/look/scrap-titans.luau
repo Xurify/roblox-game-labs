@@ -32,24 +32,36 @@ return function(Lab)
 	end
 	local function hud(on)
 		for _, g in Lab.gui:GetChildren() do
-			if g:IsA("ScreenGui") and (g.Name == "Climb" or g.Name == "Hud") then g.Enabled = on end
+			if g:IsA("ScreenGui") and (g.Name == "Climb" or g.Name == "Hud" or g.Name == "BattleTop") then g.Enabled = on end
 		end
 	end
 	within(14, function() return Lab.find("OpenBox") end) Lab.wait(0.6) Lab.key("Return")
 	within(14, function() return Lab.find("ClimbIn") end) Lab.wait(1.2) Lab.shot("garage") Lab.key("E")
 	within(9, function() return mode == "climb" end) within(12, function() return rung >= 1 end) Lab.wait(1.3)
 	hud(false)
-	around(mech(false), "foe1", 24, 2, 26, -1)
+	-- a storm comes every hour; the pictures are taken in plain weather
+	workspace.Map:SetAttribute("Storm", false) workspace.Map:SetAttribute("Rampage", false)
+	around(mech(false), "foe1", 24, 2, 29, -1.4)
 	remotes.Tester:FireServer("climb", "next") Lab.wait(1.3) hud(false)
 	local m = mech(true)
 	around(m, "start_front", 28, 3, 25, -1) around(m, "start_side", 88, 2, 25, -1) around(m, "start_back", 205, 4, 25, -1)
 	around(m, "start_near", 16, 1.5, 11, 1) around(m, "start_low", 32, -5, 19, 0, 50)
 	hud(true) Lab.cam() Lab.wait(0.2) Lab.shot("play_start")
+	hud(false)
+	local mid = Vector3.new(-4800, 0, -6000)
+	Lab.cam(mid + Vector3.new(-30, 7, 66), mid + Vector3.new(-60, 4, 38), 50) Lab.wait(0.15) Lab.shot("world_prop")
+	Lab.cam(mid + Vector3.new(-66, 7, 22), mid + Vector3.new(-84, 8, -26), 55) Lab.wait(0.15) Lab.shot("world_head")
+	Lab.cam(mid + Vector3.new(52, 8, 14), mid + Vector3.new(84, 8, -32), 55) Lab.wait(0.15) Lab.shot("world_boot")
+	Lab.cam(mid + Vector3.new(-26, 9, -40), mid + Vector3.new(-62, 8, -66), 55) Lab.wait(0.15) Lab.shot("world_knee")
+	Lab.cam(mid + Vector3.new(0, 14, -120), mid + Vector3.new(-4, 34, -260), 55) Lab.wait(0.15) Lab.shot("world_hands")
+	workspace.Map:SetAttribute("Storm", true) Lab.wait(3.2) Lab.cam(mid + Vector3.new(20, 9, 92), mid + Vector3.new(-20, 14, -40), 65) Lab.wait(0.2) Lab.shot("storm")
+	workspace.Map:SetAttribute("Storm", false)
+	hud(true) Lab.cam()
 	for i = 1, 4 do
 		within(14, function() return rung >= i end)
 		if i > 1 then
 			Lab.wait(0.9)
-			if i == 4 then hud(false) around(mech(false), "foe4", 24, 2, 26, -1) end
+			if i == 4 then Lab.wait(1.6) hud(false) around(mech(false), "foe4", 24, 3, 30, -1.4) end
 			remotes.Tester:FireServer("climb", "next") Lab.wait(0.7)
 		end
 		local was = worn
@@ -63,9 +75,7 @@ return function(Lab)
 	m = mech(true)
 	around(m, "full_front", 28, 3, 27, 0) around(m, "full_back", 205, 4, 27, 0) around(m, "full_near", 20, 2, 13, 1.5)
 	hud(true) Lab.cam() Lab.wait(0.2) Lab.shot("play_full") hud(false)
-	local mid = Vector3.new(-4800, 0, -6000)
 	Lab.cam(mid + Vector3.new(70, 9, 92), mid + Vector3.new(-20, 14, -40), 65) Lab.wait(0.3) Lab.shot("world_eye")
 	Lab.cam(mid + Vector3.new(120, 70, 130), mid, 55) Lab.wait(0.3) Lab.shot("world_high")
-	Lab.cam(mid + Vector3.new(-40, 5, 50), mid + Vector3.new(-62, 5, 40), 55) Lab.wait(0.3) Lab.shot("world_prop")
 	Lab.finish()
 end
