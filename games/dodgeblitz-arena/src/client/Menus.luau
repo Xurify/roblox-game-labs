@@ -57,6 +57,10 @@ local setXp: (number) -> ()
 local plate: Frame
 -- Free width left of the poster, in design pixels. On a phone it is less than the plate wants.
 local room = 600
+-- A phone gets thumb-sized tabs over the page and one bar under it for the picked item.
+local phone = false
+local tall = 860
+local PHONE_TOP, PHONE_BAR = 110, 122
 
 -- Text that shrinks to its box instead of running under the poster.
 local function shrink(label: TextLabel, most: number)
@@ -64,7 +68,7 @@ local function shrink(label: TextLabel, most: number)
 	label.TextScaled = true
 	Theme.make("UITextSizeConstraint", { MaxTextSize = most, MinTextSize = 18, Parent = label })
 end
-local tabs: { [string]: { button: ImageButton, x: number, dot: ImageLabel } } = {}
+local tabs: { [string]: { button: ImageButton, x: number, y: number, dot: ImageLabel, icon: GuiObject? } } = {}
 
 local tab = "locker"
 local snap: any = nil
@@ -140,6 +144,19 @@ local NOTE = {
 local act: () -> () = function() end
 
 -- The big name and the one button, bottom left on the locker-room floor.
+-- Where the page rests. On a phone it leaves the bar free only when there is something to buy or wear.
+local function rest(): UDim2
+	return UDim2.new(1, if phone then -16 else -30, 0, if phone then PHONE_TOP else 112)
+end
+local function sheet()
+	if phone then
+		local bar = if tab == "locker" or tab == "shop" then PHONE_BAR else 12
+		poster.Size = UO(930, tall - PHONE_TOP - bar)
+	else
+		poster.Size = UO(930, tall - 134)
+	end
+end
+
 local function nameplate()
 	plate:ClearAllChildren()
 	act = function() end
@@ -154,12 +171,24 @@ local function nameplate()
 		owned = not locked
 	end
 	local worn = (snap.equipped[it.kind] or (if it.kind == "perk" then "none" else "")) == it.id
-	local name = K.text(plate, "big", string.upper(Pages.short(it.name)), 56, Theme.paper, 0, 0, room, 66)
+	-- on a phone the words sit left and the buttons right, on one line
+	local words = if phone then math.max(260, plate.Size.X.Offset - 530) else room
+	local name = K.text(plate, "big", string.upper(Pages.short(it.name)), 56, Theme.paper, 0, 0, words, 66)
 	shrink(name, 56)
 	Theme.stroke(name, Theme.ink, 6, true)
-	local note = K.text(plate, "bold", it.note or NOTE[it.kind] or "", 20, Theme.paper, 2, 66, math.min(room, 470), 56)
+	local note = K.text(
+		plate,
+		"bold",
+		it.note or NOTE[it.kind] or "",
+		if phone then 24 else 20,
+		Theme.paper,
+		2,
+		66,
+		if phone then words else math.min(room, 470),
+		if phone then 34 else 56
+	)
 	note.TextWrapped = true
-	shrink(note, 22)
+	shrink(note, if phone then 24 else 22)
 	note.TextYAlignment = Enum.TextYAlignment.Top
 	Theme.stroke(note, Theme.ink, 3, true)
 	local text, color, icon, dead = "", Theme.coral, nil :: string?, false
@@ -182,40 +211,46 @@ local function nameplate()
 		end
 	else
 		text, color, icon, dead =
-			(if room < 340
-				then `NEED {K.comma(it.price - snap.sparks)}`
-				else `{K.comma(it.price - snap.sparks)} MORE TO GO`),
-			Theme.paperDark,
-			"star",
-			true
+			`{K.comma(it.price - snap.sparks)} {if phone then "" else "MORE "}TO GO`, Theme.paperDark, "star", true
 	end
-	local big = K.button(plate, text, color, 0, 126, math.min(room, 340), 76, function()
-		act()
-	end, icon, if room < 340 then 21 else 28, dead)
+	local right = plate.Size.X.Offset
+	local big = K.button(
+		plate,
+		text,
+		color,
+		if phone then right - 350 else 0,
+		if phone then 0 else 126,
+		if phone then 350 else math.min(room, 340),
+		if phone then 100 else 76,
+		function()
+			act()
+		end,
+		icon,
+		28,
+		dead
+	)
 	big.Name = "Primary"
-	local words = big:FindFirstChild("Label")
-	if room < 340 and words and words:IsA("TextLabel") then
-		words.TextWrapped = true
-		shrink(words, 21)
+	local label = big:FindFirstChild("Label")
+	if label and label:IsA("TextLabel") then
+		shrink(label, if phone then 21 else 28)
 	end
 	if not owned and not locked and it.robux then
-		local tight = room < 474
-		note.Visible = not tight
-		K.button(
+		local cash = K.button(
 			plate,
 			`R$ {it.robux}`,
 			Theme.ink,
-			if tight then 0 else 354,
-			if tight then 60 else 134,
-			120,
-			60,
+			if phone then right - 510 else 354,
+			if phone then 0 else 134,
+			if phone then 146 else 120,
+			if phone then 100 else 60,
 			function()
 				wearNext = it.id
 				send("buyRobux", { id = it.id })
 			end,
 			nil,
-			22
+			if phone then 28 else 22
 		)
+		cash.Name = "Robux"
 	end
 end
 
@@ -318,10 +353,16 @@ local function header()
 			label.TextColor3 = if dark then Theme.ink else Theme.paper
 		end
 		b.button.ZIndex = if on then 6 else 4
-		Motion.spring(b.button, { Position = UO(b.x, if on then 62 else 68), Rotation = if on then -3 else 0 }, 5, 0.55)
+		Motion.spring(
+			b.button,
+			{ Position = UO(b.x, if on then b.y - 6 else b.y), Rotation = if on then -3 else 0 },
+			5,
+			0.55
+		)
 	end
 	Paint.apply(headBrush, Theme.brush(t.color, 9))
 	headText.Text = t.label
+	sheet()
 	headBrush.Size = UO(120, 92)
 	Motion.spring(headBrush, { Size = UO(110 + #t.label * 42, 92) }, 4, 0.6)
 	Motion.enter(headText, 1.5, 5, 0.5)
@@ -377,7 +418,7 @@ function Menus.toast(d: any)
 	)
 	Theme.stroke(t, Theme.ink, 2, true)
 	note = p
-	Motion.spring(p, { Position = UDim2.new(1, -495, 1, -34) }, 5, 0.6)
+	Motion.spring(p, { Position = UDim2.new(1, -495, 1, if phone then -PHONE_BAR else -34) }, 5, 0.6)
 	if d.tone == "bad" then
 		Sound.play("uiNo")
 	end
@@ -580,9 +621,9 @@ function toggle(id: string?)
 		Cam.owner = "menu"
 		Locker.show(true)
 		send("sync")
-		poster.Position = UDim2.new(1, 900, 0, 112)
+		poster.Position = UDim2.new(1, 900, 0, rest().Y.Offset)
 		poster.Rotation = 8
-		Motion.spring(poster, { Position = UDim2.new(1, -30, 0, 112), Rotation = 0 }, 4.2, 0.72)
+		Motion.spring(poster, { Position = rest(), Rotation = 0 }, 4.2, 0.72)
 	else
 		Motion.impulse(poster, "Rotation", 26)
 	end
@@ -755,6 +796,12 @@ function Menus.init(_: any)
 				toggle(t.id)
 			end
 		end)
+		local glyph: GuiObject? = nil
+		for _, c in b:GetChildren() do
+			if c:IsA("GuiObject") and c.Name ~= "Label" then
+				glyph = c
+			end
+		end
 		local label = b:FindFirstChild("Label") :: TextLabel
 		label.TextTruncate = Enum.TextTruncate.None
 		label.Size = UDim2.new(1, -58, 1, -4)
@@ -763,9 +810,9 @@ function Menus.init(_: any)
 		dot.ZIndex = 8
 		dot.Visible = false
 		Theme.text(dot, "big", "!", 20, Theme.paper, { Size = UDim2.fromScale(1, 1), ZIndex = 9 })
-		tabs[t.id] = { button = b, x = x, dot = dot }
+		tabs[t.id] = { button = b, x = x, y = 68, dot = dot, icon = glyph }
 	end
-	Theme.button(strip, {
+	local shut = Theme.button(strip, {
 		name = "Close",
 		icon = "x-small",
 		color = Theme.ink,
@@ -776,15 +823,42 @@ function Menus.init(_: any)
 		Menus.close()
 	end)
 
+	local function tabbing()
+		for i, t in TABS do
+			local b = tabs[t.id]
+			b.x, b.y = if phone then 214 + (i - 1) * 104 else (i - 1) * 144 + 2, if phone then 6 else 68
+			b.button.Size = if phone then UO(102, 100) else UO(142, 58)
+			b.button.Position = UO(b.x, if t.id == tab then b.y - 6 else b.y)
+			local label = b.button:FindFirstChild("Label") :: TextLabel
+			label.Size = if phone then UDim2.new(1, -6, 0, 34) else UDim2.new(1, -58, 1, -4)
+			label.Position = if phone then UO(3, 56) else UO(44, 0)
+			label.TextXAlignment = if phone then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+			if b.icon then
+				b.icon.Position = if phone then UDim2.new(0.5, 0, 0, 36) else UDim2.new(0, 34, 0.5, 0)
+			end
+		end
+		shut.Size = if phone then UO(100, 100) else UO(62, 58)
+		shut.Position = if phone then UO(840, 6) else UO(872, 66)
+		strip.Position = UDim2.new(1, if phone then -16 else -30, 0, 0)
+	end
+
 	Screen.onLayout(function()
 		local v = Screen.viewport()
 		local k = if Screen.compact() then v.Y / 640 else v.Y / 860
 		local w, h = v.X / k, v.Y / k
 		scale.Scale = k
 		root.Size = UO(w, h)
-		poster.Size = UO(930, h - 134)
+		phone, tall = Screen.compact(), h
+		tabbing()
+		sheet()
+		poster.Position = rest()
 		room = math.clamp(w - 930 - 30 - 36 - 14, 180, 600)
-		bar(math.min(room - 122, 220))
+		lv.Visible, nextText.Visible = not phone, not phone
+		bar(if phone then 0 else math.min(room - 122, 220))
+		id.Position = if phone then UO(4, 104) else UO(28, 78)
+		purse.Size = UO(if phone then 164 else 190, 56)
+		plate.Size = if phone then UO(w - 60, 106) else UO(600, 204)
+		plate.Position = if phone then UDim2.new(0, 36, 1, -8) else UDim2.new(0, 36, 1, -26)
 		-- beside the star when there is room, under the purse when the poster sits close
 		nextText.Position = if room < 420 then UO(4, 178) else UO(130, 72)
 		nextText.Size = UO(math.min(room, 420), if room < 420 then 60 else 34)

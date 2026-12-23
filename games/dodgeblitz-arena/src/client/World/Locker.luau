@@ -282,9 +282,14 @@ local function step(dt: number)
 	local size = cam.ViewportSize
 	-- narrow screens push the athlete further left so the paper never covers the face
 	local aspect = size.X / math.max(size.Y, 1)
+	-- a phone's page takes most of the width, so the athlete stands in the strip left of it
+	local aside = if size.Y < 520 then 2.7 else 0
 	cam.FieldOfView = 42
 	cam.CFrame = ORIGIN
-		* CFrame.lookAt(V3(0.3 + math.sin(clock * 0.3) * 0.12, 4.1, 12.6), V3(0.3 + (1.94 - aspect) * -1.2, 3.75, 0))
+		* CFrame.lookAt(
+			V3(0.3 + math.sin(clock * 0.3) * 0.12, 4.1, 12.6),
+			V3(0.3 + aside + (1.94 - aspect) * -1.2, 3.75, 0)
+		)
 end
 
 function Locker.show(on: boolean)
