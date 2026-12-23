@@ -184,6 +184,12 @@ function Tester.handle(player: Player, action: string, arg: any, now: number)
 			c.hp = c.maxHp
 			Combat.refresh(c)
 		end
+	elseif action == "catalyst" then
+		local c = Combat.byPlayer[player]
+		if c then
+			c.charge = Config.Catalyst.Need
+			Combat.refresh(c)
+		end
 	elseif action == "announce" then
 		Net.announce(`{player.DisplayName} rolled a VOID-FORGED test gauntlet! (tester)`, { 90, 40, 160 })
 	end

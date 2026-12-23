@@ -49,6 +49,7 @@ local GROUPS: { Group } = {
 			{ label = "Mythic relic", action = "mythic" },
 			{ label = "Rare news", action = "announce" },
 			{ label = "Heal", action = "heal" },
+			{ label = "Fill the dish", action = "catalyst" },
 		},
 	},
 	{

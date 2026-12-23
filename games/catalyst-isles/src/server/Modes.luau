@@ -609,6 +609,7 @@ local function joinMatch(m: Match, player: Player, team: number, now: number)
 	Economy.bank(c, "entering a match")
 	c.matchId = m.id
 	c.runChain, c.runKos = 0, 0
+	c.charge = 0
 	c.team = team
 	c.mode = m.kind
 	c.arena = m.arena
@@ -1109,7 +1110,11 @@ end
 local function bossWelcome(now: number): boolean
 	for _, c in humansInBattle() do
 		local player = c.player
-		if player and not Bots.sheltered[player] and (not rookieWanted(player) or now - (taughtAt[player] or now) > LESSON_SECONDS + 60) then
+		if
+			player
+			and not Bots.sheltered[player]
+			and (not rookieWanted(player) or now - (taughtAt[player] or now) > LESSON_SECONDS + 60)
+		then
 			return true
 		end
 	end

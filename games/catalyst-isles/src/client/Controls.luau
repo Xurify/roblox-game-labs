@@ -260,6 +260,25 @@ function Controls.castSlot(slot: number, useMouse: boolean?)
 	Controls.lastCast = now
 end
 
+-- Both flasks at once, once the dish between them is full.
+local pourUntil = 0
+function Controls.pour()
+	local remote = castRemote
+	local now = os.clock()
+	local charge = tonumber(LocalPlayer:GetAttribute("Charge")) or 0
+	if not remote or now < pourUntil or charge < Config.Catalyst.Need or Controls.isModalOpen() then
+		return
+	end
+	if LocalPlayer:GetAttribute("Mode") == "hub" then
+		return
+	end
+	pourUntil = now + 0.6
+	local aim, lockId = computeAim("", false)
+	remote:FireServer(0, aim, lockId)
+	face(aim)
+	Controls.lastCast = now
+end
+
 function Controls.dash()
 	local remote = dashRemote
 	local root = myRoot()
@@ -372,6 +391,8 @@ function Controls.start(cast: RemoteEvent, dash: RemoteEvent)
 		-- Cast Slot 3 (Awakening)
 		elseif kc == Enum.KeyCode.Three or kc == Enum.KeyCode.R or kc == Enum.KeyCode.ButtonR1 then
 			Controls.castSlot(3, false)
+		elseif kc == Enum.KeyCode.C or kc == Enum.KeyCode.ButtonL1 then
+			Controls.pour()
 		-- Dash
 		elseif kc == Enum.KeyCode.LeftShift or kc == Enum.KeyCode.F or kc == Enum.KeyCode.ButtonB then
 			Controls.dash()

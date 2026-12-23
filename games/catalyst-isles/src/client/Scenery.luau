@@ -1088,6 +1088,17 @@ local spinColor = 0
 local orreryLight: PointLight
 
 -- The orrery answers big moments: it spins up and glows with the reaction's colour.
+-- One frame of bleached paper when the biggest hit in the game lands, then the colour floods back.
+function Scenery.impact(k: number)
+	if not grade or k <= 0 then
+		return
+	end
+	grade.Saturation, grade.Contrast, grade.Brightness = -0.85 * k, 0.07 + 0.45 * k, 0.12 * k
+	task.delay(0.07, function()
+		TweenService:Create(grade, TweenInfo.new(0.28), { Saturation = 0, Contrast = 0.07, Brightness = 0 }):Play()
+	end)
+end
+
 function Scenery.pulse(color: Color3, amount: number)
 	spin = math.min(spin + amount * 5, 12)
 	spinColor = 1

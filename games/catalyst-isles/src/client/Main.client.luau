@@ -182,6 +182,7 @@ OneSpark.onActive = function(on: boolean)
 	Screen.chat(not on and not Panels.isOpen())
 end
 FX.onReaction = HUD.reaction
+FX.onGrand = HUD.grand
 HUD.onGuide = FX.guide
 HUD.menuHeader = Panels.header
 FX.onBank = function(at: Vector3)

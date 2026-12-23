@@ -20,6 +20,7 @@ local Theme = require(script.Parent.Theme)
 local LocalPlayer = Players.LocalPlayer
 local FX = {}
 -- Wired by Main: (name, colour, chain) for reactions this player caused, and world position of banked shards.
+FX.onGrand = function(_name: string, _color: Color3) end
 FX.onReaction = function(_name: string, _color: Color3, _chain: number?, _urn: boolean?) end
 FX.onBank = function(_at: Vector3) end
 FX.guide = function(_at: Vector3?, _bank: boolean?) end
@@ -926,6 +927,150 @@ local function telegraph(p: { [string]: any })
 	end
 end
 
+-- The Catalyst: two flasks spiral up from the mage's hands, circle each other over the target,
+-- drag the crowd in and come down as one star.
+local function rgbOf(v: any, other: Color3): Color3
+	return if type(v) == "table"
+		then Color3.fromRGB(tonumber(v[1]) or 255, tonumber(v[2]) or 255, tonumber(v[3]) or 255)
+		else other
+end
+local function pour(p: { [string]: any })
+	local pos, from = p.pos, p.from
+	if typeof(pos) ~= "Vector3" or typeof(from) ~= "Vector3" then
+		return
+	end
+	local wait, r = tonumber(p.wait) or 1, tonumber(p.r) or 13
+	local a, b = Art.element(tostring(p.a)), Art.element(tostring(p.b))
+	local at = groundOf(pos)
+	local team = tonumber(LocalPlayer:GetAttribute("Team")) or 0
+	local mine = p.by == myId()
+	local foe = not mine and (team == 0 or p.team ~= team)
+	mark("rune", at, if foe then Art.Pink else a, wait, function(k)
+		return r * (0.6 + 0.4 * outCubic(math.min(1, k * 3)))
+	end, function(k)
+		return 0.75 + 0.25 * sin(k * 30)
+	end, 2.4)
+	mark("rune", at, if foe then Art.Pink else b, wait, function(k)
+		return r * 0.7 * (0.6 + 0.4 * outCubic(math.min(1, k * 3)))
+	end, function()
+		return 0.8
+	end, -3.4)
+	mark("disc", at, if foe then Art.Pink else a:Lerp(b, 0.5), wait, function(k)
+		return r * k
+	end, function()
+		return if foe then 0.42 else 0.3
+	end)
+	for w = 0, 2 do
+		later(wait - 0.34 + w * 0.08, function()
+			mark("ring", at, if w == 1 then b else a, 0.26, function(k)
+				return r * 1.25 * (1 - outCubic(k)) + 0.5
+			end, function(k)
+				return 0.4 + k * 0.6
+			end, -3)
+		end)
+	end
+	Mages.cast(p.by, tostring(p.b), at)
+	Sfx.play("vortex", { at = pos, vol = if mine then 1 else 0.7 })
+	if foe then
+		Sfx.play("warn", { at = pos })
+	end
+	if mine then
+		Sfx.play("Wind", { vol = 0.5 })
+		Motion.kickFov(-5)
+		Sfx.duck(0.7, wait + 0.3, 1.2)
+	end
+	local hang = at + V3(0, 15, 0)
+	local flasks = { mesh("vial"), mesh("vial") }
+	local colors = { a, b }
+	local last, shed = { from, from }, 0
+	run(wait, function(k, dt)
+		shed += dt
+		local drop = clamp((k - 0.86) / 0.14, 0, 1)
+		local rise = outCubic(math.min(1, k / 0.62))
+		local mid = (from + V3(0, 3, 0)):Lerp(hang, rise) + V3(0, sin(rise * pi) * 6, 0)
+		mid = mid:Lerp(at, drop * drop)
+		local wide = 3.6 * sin(clamp(k * 1.5, 0, 1) * pi / 2) * (1 - drop) * (1 - 0.55 * clamp((k - 0.5) / 0.36, 0, 1))
+		local turn = k * k * 21 + 1
+		for i, f in flasks do
+			local s = if i == 1 then 1 else -1
+			local where = mid + V3(cos(turn) * wide * s, sin(turn * 2) * 0.6 * s, sin(turn) * wide * s)
+			if f then
+				f.Color = colors[i]
+				put(f, "vial", CFrame.new(where) * CFrame.Angles(turn * 0.6 * s, turn, 0.5 * s), 1.7)
+			end
+			if (where - last[i]).Magnitude > 0.5 then
+				streak(last[i], where, colors[i], 0.9, 0.34, true)
+				last[i] = where
+			end
+			if shed > 0.05 then
+				emit("spark", where, colors[i], 2, 7)
+			end
+		end
+		if shed > 0.05 then
+			shed = 0
+		end
+	end, function()
+		for _, f in flasks do
+			if f then
+				give("vial", f)
+			end
+		end
+	end)
+end
+
+local function grand(p: { [string]: any })
+	local pos = p.pos
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	local at, r = groundOf(pos), tonumber(p.r) or 13
+	local a, b = Art.element(tostring(p.a)), Art.element(tostring(p.b))
+	local color = rgbOf(p.color, a:Lerp(b, 0.5))
+	local close, mine = nearness(at), p.by == myId()
+	-- A column of both colours that can be seen from any isle.
+	for i, c in { a, b, WHITE } do
+		streak(at, at + V3(0, 90, 0), c, if i == 3 then 1.6 else 6 - i * 1.4, 0.42 + i * 0.04)
+	end
+	flash(at + V3(0, 4, 0), WHITE, r * 1.1)
+	boom(at, a, r * 0.8, 3)
+	later(0.07, function()
+		boom(at, b, r, 3)
+		ring(at, r * 1.9, a, 0.7)
+	end)
+	later(0.16, function()
+		ring(at, r * 2.4, b, 0.8)
+	end)
+	for i = 1, 14 do
+		local d = i / 14 * 2 * pi + rnd() * 0.3
+		local out = V3(cos(d), 0.25 + rnd() * 0.5, sin(d))
+		streak(at + out * r * 0.35, at + out * r * (1 + rnd() * 0.5), if i % 2 == 0 then a else b, 0.8, 0.3)
+	end
+	for i = 1, 5 do
+		puff(at, V3(0, 5 + i * 5, 0), r * (0.42 - i * 0.045), if i % 2 == 0 then a else b, 0.8 + i * 0.06, i * 0.03)
+	end
+	Mages.chips(at + V3(0, 2, 0), 18, color:Lerp(WHITE, 0.4), 46, 1.4, at.Y)
+	lamp(at + V3(0, 7, 0), color, 9, 60, 0.6)
+	if type(p.thrown) == "table" then
+		for i, id in p.thrown do
+			comet(tostring(id), if i % 2 == 0 then a else b)
+		end
+	end
+	Sfx.play("blast", { at = pos, power = 1, pitch = 0.7, vol = 1.2, range = 220 } :: any)
+	Sfx.play("thunder", { at = pos, vol = 0.6 })
+	Sfx.play(tostring(p.a), { at = pos, vol = 0.6, power = 1 })
+	Sfx.play(tostring(p.b), { at = pos, vol = 0.6, power = 1 })
+	Motion.shake(1 * close)
+	Scenery.pulse(color, 2)
+	if close > 0.35 then
+		Scenery.impact(close)
+	end
+	if mine then
+		Motion.kickFov(11)
+		Audio.heat(0.6)
+		FX.onGrand(tostring(p.name), color)
+	end
+end
+
 local function push(v: Vector3, isDash: boolean)
 	local char = LocalPlayer.Character
 	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
@@ -1021,6 +1166,10 @@ function FX.handle(p: any)
 		playCast(p)
 	elseif t == "react" then
 		playReact(p)
+	elseif t == "pour" then
+		pour(p)
+	elseif t == "grand" then
+		grand(p)
 	elseif t == "hit" then
 		local mine = p.by == myId()
 		local onMe = p.id == myId()

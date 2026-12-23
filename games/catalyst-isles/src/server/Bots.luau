@@ -53,6 +53,9 @@ export type SpawnOptions = {
 
 local Bots = {}
 Bots.dangers = {} :: { { arena: Arena, pos: Vector3, radius: number, untilT: number } }
+function Bots.warn(arena: Arena, pos: Vector3, radius: number, untilT: number)
+	table.insert(Bots.dangers, { arena = arena, pos = pos, radius = radius, untilT = untilT })
+end
 Bots.sheltered = {} :: { [Player]: boolean } -- newcomers in their first lesson
 Bots.folder = nil :: Folder?
 
@@ -346,6 +349,11 @@ local function think(c: Combatant, now: number)
 		move = dodge
 	end
 	b.move = move
+	-- A full dish is a threat: a match rival pours it on you when you stand close enough to be caught.
+	if c.matchId and not b.rookie and dist <= Config.Catalyst.Range and Combat.pour(c, tp, now) then
+		b.nextCast = now + 1.1
+		return
+	end
 	if now >= b.nextCast and dist <= range + 3 and Combat.canAct(c, now) then
 		local slot = table.find(c.elements, element) or 1
 		local roll = rng:NextNumber()

@@ -47,6 +47,12 @@ Combat.hooks.onOrb = function(c: Combat.Combatant, value: number)
 		Net.notify(player, `+{value} shards picked up (unbanked)`, "reward")
 	end
 end
+-- In a match the rivals read a pour like any other telegraph; frozen ones cannot run from it.
+Combat.hooks.onPour = function(c: Combat.Combatant, arena, pos: Vector3, radius: number, landsAt: number)
+	if c.player and c.matchId then
+		Bots.warn(arena, pos, radius, landsAt)
+	end
+end
 Combat.hooks.onUrn = function(c, chain)
 	Modes.onUrn(c, chain)
 end
@@ -154,6 +160,11 @@ Net.Cast.OnServerEvent:Connect(function(player: Player, slot: any, aim: any, loc
 	end
 	if aim.X ~= aim.X or aim.Y ~= aim.Y or aim.Z ~= aim.Z then
 		return -- NaN guard
+	end
+	-- Slot 0 is both flasks at once: the Catalyst, once the dish between them is full.
+	if slot == 0 then
+		Combat.pour(c, aim, os.clock())
+		return
 	end
 	Combat.cast(c, math.floor(slot), aim, lockId, os.clock())
 end)

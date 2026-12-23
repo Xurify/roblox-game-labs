@@ -21,6 +21,7 @@ type Cover = {
 	born: number,
 	spin: CFrame,
 	settled: boolean,
+	wide: number,
 }
 local covers: { [BasePart]: Cover } = {}
 
@@ -157,15 +158,32 @@ local function build()
 			return b:build({ smooth = 24, material = S, reflectance = 0.2 })
 		end,
 		Burning = function()
-			-- A bed of live embers: brightest in the middle, thin dark seams, never a brown patch.
-			local b = pool(15, 3.9, 0.1, C(255, 122, 48), C(255, 176, 92))
+			-- Live coals on a glowing floor: charred on top, white-hot underneath, the heat fading out to the tile.
+			local b = film(15, 3.9, 0.06, 13)
+			local r = Random.new(23)
+			for i = 1, 19 do
+				local a = i * 2.4
+				local d = 0.45 + math.sqrt(i / 19) * 2.75
+				local big = r:NextNumber(0.34, 0.62) * (1.15 - d * 0.1)
+				b:blob(
+					V3(big * r:NextNumber(0.9, 1.35), big * 0.8, big),
+					1,
+					CFrame.new(cos(a) * d, big * 0.3, sin(a) * d) * CFrame.Angles(0, a * 3, r:NextNumber(-0.3, 0.3)),
+					Color3.new(1, 1, 1)
+				)
+			end
 			b:paint(function(p)
 				local d = V3(p.X, 0, p.Z).Magnitude
-				local q = math.abs(sin(p.X * 1.1 + sin(p.Z * 1.3) * 1.4))
-				local c = C(255, 196, 84):Lerp(C(246, 92, 40), math.clamp(d / 3.4, 0, 1))
-				return if q < 0.09 and d < 3.4 then c:Lerp(C(150, 40, 34), 0.7) else c
+				if p.Y > 0.075 then
+					local k = math.clamp((p.Y - 0.1) / 0.42, 0, 1)
+					return if k < 0.45
+						then C(255, 214, 104):Lerp(C(250, 96, 36), k / 0.45)
+						else C(250, 96, 36):Lerp(C(74, 34, 48), (k - 0.45) / 0.55)
+				end
+				local c = C(255, 224, 120):Lerp(C(255, 128, 52), math.clamp(d / 2.6, 0, 1))
+				return c:Lerp(C(250, 222, 184), math.clamp((d - 2.5) / 1.3, 0, 1))
 			end)
-			return b:build({ smooth = 60, material = S })
+			return b:build({ smooth = 40, material = S })
 		end,
 		Grass = function()
 			local b = Mesh.new()
@@ -252,6 +270,7 @@ local function clear(tile: BasePart)
 	end
 end
 
+local LIQUID: { [string]: boolean } = { Water = true, Oil = true, Mud = true }
 local function refresh(tile: BasePart)
 	local surface = tostring(tile:GetAttribute("Surface") or "None")
 	local old = covers[tile]
@@ -272,8 +291,10 @@ local function refresh(tile: BasePart)
 		parts = { p },
 		tongues = {},
 		born = os.clock(),
-		spin = at * CFrame.Angles(0, rnd(0, 3) * pi / 2, 0),
+		-- Liquid finds its own shape: no two puddles side by side are the same print.
+		spin = at * CFrame.Angles(0, if LIQUID[surface] then rnd() * 2 * pi else rnd(0, 3) * pi / 2, 0),
 		settled = false,
+		wide = if LIQUID[surface] then 0.82 + rnd() * 0.24 else 1,
 	}
 	if surface == "Burning" then
 		-- One tall flame always; the small ones thin out when half the arena burns.
@@ -338,7 +359,7 @@ function Ground.start()
 				-- Spreads with a small overshoot.
 				local k = math.clamp((t - c.born) / 0.45, 0, 1)
 				local e = 1 - (1 - k) ^ 3 + sin(k * pi) * 0.12
-				put(c.parts[1], c.surface, c.spin, math.max(0.05, e), math.max(0.05, e))
+				put(c.parts[1], c.surface, c.spin, math.max(0.05, e * c.wide), math.max(0.05, e))
 				c.settled = k >= 1
 			end
 			local grow = math.min(1, (t - c.born) / 0.3)

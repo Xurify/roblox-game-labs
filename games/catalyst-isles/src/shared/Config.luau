@@ -132,6 +132,19 @@ Config.Combat = {
 	DashPower = 70,
 }
 
+-- Both flasks at once: see Sim/Catalyst.
+Config.Catalyst = {
+	Need = 8, -- reactions to fill the dish
+	Gap = 0.25,
+	BotShare = 0.5,
+	Windup = 0.95, -- seconds between the throw and the landing: time to run, or to be frozen in place
+	Pull = 0.3, -- the star drags everyone inward this long before it lands
+	Radius = 13,
+	Range = 30,
+	Damage = 14, -- per flask, before the reactions
+	Throw = 62,
+}
+
 Config.Rewards = {
 	KillShards = 10,
 	AssistShards = 6,

@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local ReactionData = require(ReplicatedStorage.Shared.Sim.ReactionData)
 local Chemistry = require(ReplicatedStorage.Shared.Sim.Chemistry)
 local Raid = require(ReplicatedStorage.Shared.Sim.Raid)
+local Catalyst = require(ReplicatedStorage.Shared.Sim.Catalyst)
 local Progression = require(ReplicatedStorage.Shared.Sim.Progression)
 local World = require(script.Parent.World)
 local Net = require(script.Parent.Net)
@@ -20,6 +21,7 @@ type Reaction = Chemistry.Reaction
 
 local SimCfg: any = Config
 local CC = Config.Combat
+local PC = Config.Catalyst
 
 export type Combatant = {
 	id: string,
@@ -70,6 +72,9 @@ export type Combatant = {
 	chainUntil: number,
 	runChain: number,
 	runKos: number,
+	-- Beads in the Catalyst dish.
+	charge: number,
+	chargeAt: number,
 }
 
 -- What dealt a blow, told to whoever it shatters: a reaction with its recipe, or a bare flask.
@@ -99,6 +104,7 @@ export type Hooks = {
 	spawnPoint: (c: Combatant) -> Vector3,
 	onUrn: (Combatant, number) -> (),
 	onOrb: (c: Combatant, value: number) -> (),
+	onPour: (c: Combatant, arena: Arena, pos: Vector3, radius: number, landsAt: number) -> (),
 }
 
 local Combat = {}
@@ -117,6 +123,7 @@ Combat.hooks = {
 	end,
 	onOrb = function(_c: Combatant, _v: number) end,
 	onUrn = function(_s: Combatant, _chain: number) end,
+	onPour = function(_c: Combatant, _a: Arena, _p: Vector3, _r: number, _t: number) end,
 } :: Hooks
 
 local function flat(v: Vector3): Vector3
@@ -173,6 +180,8 @@ function Combat.create(id: string, name: string, kind: string, hp: number): Comb
 		chainUntil = 0,
 		runChain = 0,
 		runKos = 0,
+		charge = 0,
+		chargeAt = 0,
 		push = Vector3.zero,
 		damageScale = 1,
 		takenScale = 1,
@@ -235,6 +244,7 @@ function Combat.refresh(c: Combatant)
 		p:SetAttribute("Team", c.team)
 		p:SetAttribute("KO", not c.alive)
 		p:SetAttribute("Slots", #c.elements)
+		p:SetAttribute("Charge", c.charge)
 	end
 end
 
@@ -338,8 +348,19 @@ function Combat.clearStatus(c: Combatant)
 end
 
 -- Counted the way the player sees it called out: reactions inside 1.6 s of each other, or an urn row.
+local pouring = false
 local function countChain(c: Combatant?, n: number, now: number)
-	if not c or not c.player then
+	if not c then
+		return
+	end
+	-- A pour never pays for the next one.
+	if not pouring and (c.player or c.matchId) then
+		c.charge, c.chargeAt = Catalyst.gain(PC, c.charge, c.chargeAt, now, c.player ~= nil)
+		if c.player then
+			c.player:SetAttribute("Charge", c.charge)
+		end
+	end
+	if not c.player then
 		return
 	end
 	c.chain = if now < c.chainUntil then c.chain + 1 else 1
@@ -1194,6 +1215,114 @@ function Combat.cast(c: Combatant, slot: number, aim: Vector3, lockId: string?, 
 	return true, element
 end
 
+-- The Catalyst: both flasks thrown as one star. It hangs, drags the crowd in, then lands the whole mix.
+type Pour = { src: Combatant, arena: Arena, pos: Vector3, at: number, a: string, b: string, pulled: boolean }
+local pours: { Pour } = {}
+
+function Combat.pour(c: Combatant, aim: Vector3, now: number): boolean
+	local origin = Combat.pos(c)
+	local arena = c.arena
+	local a, b = c.elements[1], c.elements[2]
+	if not Catalyst.full(PC, c.charge) or not Combat.canAct(c, now) or not origin or not arena or not a or not b then
+		return false
+	end
+	c.charge = 0
+	c.shieldUntil = 0
+	local away = flat(aim - origin)
+	local reach = math.min(away.Magnitude, PC.Range)
+	local start = Vector3.new(origin.X, arena.origin.Y + 0.5, origin.Z)
+	local pos = World.inBounds(arena, if reach > 0.5 then start + away.Unit * reach else start, 2)
+	table.insert(pours, { src = c, arena = arena, pos = pos, at = now + PC.Windup, a = a, b = b, pulled = false })
+	Net.fx({
+		t = "pour",
+		by = c.id,
+		from = origin,
+		pos = pos,
+		r = PC.Radius,
+		a = a,
+		b = b,
+		wait = PC.Windup,
+		team = c.team,
+	})
+	Combat.hooks.onPour(c, arena, pos, PC.Radius, now + PC.Windup)
+	Combat.refresh(c)
+	return true
+end
+
+local function land(p: Pour, now: number)
+	local c = p.src
+	local hits = enemiesNear(c, p.pos, PC.Radius)
+	local tiles = World.tilesInRadius(p.arena, p.pos, PC.Radius)
+	local thrown: { string } = {}
+	for _, e in hits do
+		if e.kind ~= "boss" then
+			table.insert(thrown, e.id)
+		end
+	end
+	local mix = Combat.engine:lookupAura(p.b, p.a) or Combat.engine:lookupAura(p.a, p.b)
+	Net.fx({
+		t = "grand",
+		by = c.id,
+		pos = p.pos,
+		r = PC.Radius,
+		a = p.a,
+		b = p.b,
+		thrown = thrown,
+		name = if mix then mix.name else "Catalyst",
+		color = if mix then mix.color else Combat.elementColor(p.b),
+	})
+	pouring = true
+	Combat.apply(c, p.a, hits, tiles, p.pos, PC.Damage * Combat.power(c, p.a), now)
+	local standing: { Combatant } = {}
+	for _, e in hits do
+		if e.alive then
+			table.insert(standing, e)
+		end
+	end
+	Combat.apply(c, p.b, standing, tiles, p.pos, PC.Damage * Combat.power(c, p.b), now)
+	pouring = false
+	local function inside(at: Vector3): boolean
+		return flat(at - p.pos).Magnitude <= PC.Radius + 2
+	end
+	-- Either half can light the urns; both together must not light them twice.
+	hitProps(c, if p.a == "Fire" or p.a == "Storm" then p.a else p.b, PC.Damage * 2, inside, now)
+	for _, e in hits do
+		local at = Combat.pos(e)
+		local out = if at then flat(at - p.pos) else Vector3.zero
+		local dir = if out.Magnitude > 0.5 then out.Unit else flat(p.pos - (Combat.pos(c) or p.pos))
+		if dir.Magnitude < 0.1 then
+			dir = Vector3.xAxis
+		end
+		local k = if e.kind == "player" then 0.6 else 1
+		e.frozenUntil = math.min(e.frozenUntil, now)
+		Combat.impulse(e, dir.Unit * PC.Throw * k + Vector3.new(0, PC.Throw * 0.8 * k, 0))
+	end
+end
+
+local function runPours(now: number)
+	for i = #pours, 1, -1 do
+		local p = pours[i]
+		if Combat.all[p.src.id] ~= p.src or p.src.arena ~= p.arena then
+			table.remove(pours, i)
+			continue
+		end
+		if not p.pulled and now >= p.at - PC.Pull then
+			p.pulled = true
+			for _, e in enemiesNear(p.src, p.pos, PC.Radius + 3) do
+				local at = Combat.pos(e)
+				local inward = if at then flat(p.pos - at) else Vector3.zero
+				if inward.Magnitude > 2 then
+					Combat.impulse(e, inward.Unit * math.min(24, inward.Magnitude * 2.4))
+				end
+			end
+		end
+		if now >= p.at then
+			table.remove(pours, i)
+			land(p, now)
+		end
+	end
+end
+
 function Combat.dash(c: Combatant, dir: Vector3, now: number): boolean
 	if not Combat.canAct(c, now) and c.arena ~= nil then
 		return false
@@ -1291,6 +1420,7 @@ end
 
 function Combat.tick(now: number, dt: number)
 	burnFuses(now)
+	runPours(now)
 	for _, c in Combat.all do
 		if not c.alive then
 			if now >= c.respawnAt and c.kind ~= "boss" then

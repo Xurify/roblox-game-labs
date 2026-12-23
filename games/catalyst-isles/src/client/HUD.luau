@@ -340,6 +340,19 @@ local function buildMedallion()
 end
 
 -- The still: two flasks piped into one dish. The dish shows what the pair makes and rings when it goes off.
+type Bead = { root: Frame, rim: UIStroke, glint: Frame }
+local beads: { Bead } = {}
+local pourCap: ImageLabel
+local touchPour: ImageButton
+local touchPourTint: Frame
+local touchPourGlyph: ImageLabel
+local charge = 0
+local grandUntil = 0
+local pourTold = false
+local function dishFull(): boolean
+	return charge >= Config.Catalyst.Need
+end
+
 local function buildDock()
 	dock = Theme.frame(gui, UDim2.fromOffset(700, 262), UDim2.new(0.5, 0, 1, -8), Vector2.new(0.5, 1))
 	dock.Name = "Dock"
@@ -404,6 +417,38 @@ local function buildDock()
 	dishTint.ZIndex = 2
 	pairGlyph = Theme.glyph(dish, "Steam", 66, UDim2.new(0.5, 0, 0.5, -2), nil, mid)
 	pairGlyph.ZIndex = 3
+	-- Eight beads of gold on the rim, one for every reaction. A full rim means: pour both at once.
+	for i = 1, Config.Catalyst.Need do
+		local a = math.rad(-90 + (i - 0.5) * 360 / Config.Catalyst.Need)
+		local spot = UDim2.new(0.5, math.cos(a) * 55, 0.5, math.sin(a) * 55 - 2)
+		local bead = round(dish, UDim2.fromOffset(13, 13), spot, Theme.Ink)
+		bead.Name = "Bead"
+		bead.BackgroundTransparency = 0.72
+		bead.ZIndex = 5
+		local rim = Instance.new("UIStroke")
+		rim.Thickness = 1.5
+		rim.Color = Theme.GoldInk
+		rim.Transparency = 0.5
+		rim.Parent = bead
+		local glint = round(bead, UDim2.fromOffset(4, 4), UDim2.fromScale(0.34, 0.3), Color3.new(1, 1, 1))
+		glint.ZIndex = 6
+		glint.BackgroundTransparency = 1
+		table.insert(beads, { root = bead, rim = rim, glint = glint })
+	end
+	pourCap = Theme.keycap(dish, "C", UDim2.new(1, 4, 0, 10), mid)
+	pourCap.Name = "PourCap" -- shown only while the dish is full, so layout() must not touch it
+	pourCap.ZIndex = 9
+	pourCap.Visible = false
+	local press = Instance.new("TextButton")
+	press.Name = "Pour"
+	press.Text = ""
+	press.BackgroundTransparency = 1
+	press.Size = UDim2.fromScale(1, 1)
+	press.ZIndex = 8
+	press.Parent = dish
+	press.Activated:Connect(function()
+		Controls.pour()
+	end)
 
 	healthPlate = Theme.plate(dock, "shard", UDim2.fromOffset(350, 58), UDim2.new(0.5, 0, 0, 200), Vector2.new(0.5, 0))
 	healthPlate.Name = "Health"
@@ -510,6 +555,27 @@ local function buildDock()
 	Motion.button(touchDash, { down = 0.9 })
 	touchDash.Activated:Connect(function()
 		Controls.dash()
+	end)
+	touchPour = Instance.new("ImageButton")
+	touchPour.Name = "TouchPour"
+	touchPour.AutoButtonColor = false
+	touchPour.BackgroundTransparency = 1
+	touchPour.Size = UDim2.fromOffset(92, 92)
+	touchPour.AnchorPoint = mid
+	touchPour.Position = UDim2.new(1, -264, 0, 146)
+	touchPour.Visible = false
+	touchPour.Parent = touchDock
+	local halo = Theme.image(touchPour, "glow", UDim2.fromScale(1.9, 1.9), UDim2.fromScale(0.5, 0.5), nil, mid)
+	halo.ImageColor3 = Theme.Gold
+	halo.ZIndex = 0
+	Theme.image(touchPour, "disc", UDim2.fromScale(1, 1))
+	touchPourTint = round(touchPour, UDim2.fromScale(0.72, 0.72), UDim2.new(0.5, 0, 0.5, -1), Theme.Gold)
+	touchPourTint.ZIndex = 2
+	touchPourGlyph = Theme.glyph(touchPour, "Steam", 50, UDim2.new(0.5, 0, 0.5, -1), nil, mid)
+	touchPourGlyph.ZIndex = 3
+	Motion.button(touchPour, { down = 0.88 })
+	touchPour.Activated:Connect(function()
+		Controls.pour()
 	end)
 end
 
@@ -721,7 +787,9 @@ function HUD.reaction(name: string, color: Color3, chain: number?, urn: boolean?
 	if urn then
 		urnUntil = now + 1.5
 	end
-	if now < urnUntil then
+	if now < grandUntil then
+		name, color = urnName, urnColor
+	elseif now < urnUntil then
 		name, color = urnName, if urn then color else urnColor
 	end
 	chainCount = if now < chainUntil then chainCount + 1 else 1
@@ -965,6 +1033,60 @@ local KIND_NOTE = {
 } :: { [string]: string }
 HUD.KindNote = KIND_NOTE
 
+local pairKind = ""
+local function noteMix()
+	pairNote.Text = if not dishFull()
+		then KIND_NOTE[pairKind] or ""
+		elseif touchMode() then "Pour both flasks!"
+		else "Press C: pour both!"
+	pairNote.TextColor3 = if dishFull() then Theme.GoldInk else Theme.Soft
+end
+
+-- Beads drop in one by one; the last one lights the dish.
+local function setCharge()
+	local was = charge
+	charge = tonumber(LocalPlayer:GetAttribute("Charge")) or 0
+	for i, b in beads do
+		local on = i <= charge
+		b.root.BackgroundColor3 = if on then Theme.Gold else Theme.Ink
+		b.root.BackgroundTransparency = if on then 0 else 0.72
+		b.rim.Transparency = if on then 0 else 0.5
+		b.glint.BackgroundTransparency = if on then 0.15 else 1
+		if on and i > was then
+			Motion.pop(b.root, 0.9)
+		end
+	end
+	local full = dishFull()
+	pourCap.Visible = full and not touchMode()
+	noteMix()
+	if full == (was >= Config.Catalyst.Need) then
+		return
+	end
+	touchPour.Visible = full
+	if full then
+		touchPourTint.BackgroundColor3 =
+			tubes[1].flow.BackgroundColor3:Lerp(tubes[2].flow.BackgroundColor3, 0.5):Lerp(Theme.Porcelain, 0.35)
+		Theme.setGlyph(touchPourGlyph, pairKind)
+		touchPourGlyph.ImageColor3 = Theme.Ink
+		Motion.pop(touchPour, 0.4)
+		Motion.pop(dish, 0.3)
+		Motion.pop(pairPlate, 0.12)
+		Sfx.play("unlock", { vol = 0.8 })
+		if not pourTold then
+			pourTold = true
+			HUD.hint(if touchMode() then "The dish is full: pour both flasks" else "The dish is full: press C", 6)
+		end
+	end
+end
+
+-- The Catalyst owns the callout: everything it sets off adds to the count, not to the name.
+function HUD.grand(name: string, color: Color3)
+	urnName, urnColor = `Grand {name}`, color
+	grandUntil = os.clock() + 1.6
+	chainUntil = 0
+	HUD.reaction(urnName, color, 1, false)
+end
+
 local function setPair(a: string?, b: string?)
 	local key = (a or "") .. (b or "")
 	if key == pairKey then
@@ -976,7 +1098,8 @@ local function setPair(a: string?, b: string?)
 	dish.Visible = r ~= nil
 	if r then
 		pairName.Text = r.name
-		pairNote.Text = KIND_NOTE[r.kind] or ""
+		pairKind = r.kind
+		noteMix()
 		Theme.setGlyph(pairGlyph, r.kind)
 		pairGlyph.ImageColor3 = Theme.Ink
 		for i, e in { a or "", b or "" } do
@@ -1179,6 +1302,15 @@ local function frame(dt: number)
 	dishGlow.ImageTransparency = math.min(1, dishGlow.ImageTransparency + dt * 1.6)
 	dishRay.ImageTransparency = math.min(1, dishRay.ImageTransparency + dt * 1.9)
 	dishRay.Rotation += dt * 50
+	if dishFull() then
+		-- A full dish keeps burning until it is poured.
+		local beat = 0.5 + 0.5 * math.sin(os.clock() * 6)
+		dishGlow.ImageColor3 = Theme.Gold
+		dishGlow.ImageTransparency = math.min(dishGlow.ImageTransparency, 0.42 - beat * 0.3)
+		dishRay.ImageColor3 = Theme.Gold
+		dishRay.ImageTransparency = math.min(dishRay.ImageTransparency, 0.55 - beat * 0.15)
+		touchPour.Rotation = math.sin(os.clock() * 6) * 3
+	end
 	if tubes[2] then
 		local mixed = tubes[1].flow.BackgroundColor3:Lerp(tubes[2].flow.BackgroundColor3, 0.5)
 		dishTint.BackgroundColor3 =
@@ -1264,6 +1396,8 @@ function HUD.init()
 		LocalPlayer:GetAttributeChangedSignal(a):Connect(health)
 	end
 	health()
+	LocalPlayer:GetAttributeChangedSignal("Charge"):Connect(setCharge)
+	setCharge()
 	RunService.RenderStepped:Connect(frame)
 	gui.Enabled = false
 end
