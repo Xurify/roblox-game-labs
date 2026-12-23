@@ -35,7 +35,9 @@ local BEAM_Y = REST + 52
 
 type Mover = { part: BasePart, base: CFrame, fn: (number) -> CFrame }
 local movers: { Mover } = {}
-local crowd: { { part: BasePart, base: CFrame, phase: number, kind: number } } = {}
+-- posts and lamps on the rim: the camera backs into them, so they clear out of its way
+local rim: { { part: BasePart, hidden: boolean? } } = {}
+local crowd: { { part: BasePart, base: CFrame, phase: number, kind: number, hidden: boolean? } } = {}
 local cheer = 0
 local hammer: MeshPart? = nil
 local hammerChain: { { part: BasePart, y: number } } = {}
@@ -223,7 +225,7 @@ local function flame(at: Vector3, size: number)
 	e.Parent = g
 end
 
-local function lantern(at: Vector3, lit: boolean)
+local function lantern(at: Vector3, lit: boolean, edge: boolean?)
 	local a, g = put("lantern", CF(at)), put("lanternGlow", CF(at))
 	local ph = at.X * 0.7 + at.Z
 	for _, p in { a, g } do
@@ -232,6 +234,13 @@ local function lantern(at: Vector3, lit: boolean)
 			move(p, function(t)
 				return CF(at) * ANG(sin(t * 1.3 + ph) * 0.09, 0, cos(t * 1.05 + ph) * 0.08) * off
 			end)
+		end
+	end
+	if edge then
+		for _, p in { a, g } do
+			if p then
+				table.insert(rim, { part = p })
+			end
 		end
 	end
 	if lit then
@@ -527,8 +536,11 @@ local function arenas()
 	local d = Layout.Arenas.duel.center
 	for i = 0, 5 do
 		local ang = i / 6 * 2 * pi + 0.5
-		put("post", CF(d + V3(cos(ang) * 28, -0.6, sin(ang) * 28)) * ANG(0, -ang, 0))
-		lantern(d + V3(cos(ang) * 29.6, 8.6, sin(ang) * 29.6), false)
+		local post = put("post", CF(d + V3(cos(ang) * 28, -0.6, sin(ang) * 28)) * ANG(0, -ang, 0))
+		if post then
+			table.insert(rim, { part = post })
+		end
+		lantern(d + V3(cos(ang) * 29.6, 8.6, sin(ang) * 29.6), false, true)
 	end
 end
 
@@ -586,6 +598,26 @@ local function horizon()
 end
 
 ---------------------------------------------------------------------------------------------------- life
+
+-- whatever the camera backs into steps out of the picture: posts, lamps, people in the stands
+local function clearLens()
+	local cam = Workspace.CurrentCamera
+	local eye = if cam then cam.CFrame.Position else Vector3.zero
+	for _, r in rim do
+		local near = (r.part.Position - eye).Magnitude < 20
+		if near ~= (r.hidden == true) then
+			r.hidden = near
+			r.part.LocalTransparencyModifier = if near then 1 else 0
+		end
+	end
+	for _, c in crowd do
+		local near = (c.base.Position - eye).Magnitude < 17
+		if near ~= (c.hidden == true) then
+			c.hidden = near
+			c.part.LocalTransparencyModifier = if near then 1 else 0
+		end
+	end
+end
 
 local function step(t: number, dt: number)
 	for _, m in movers do
@@ -747,6 +779,12 @@ function Crater.build(progress: ((number) -> ())?)
 		end)
 	end
 	Crater.ready = true
+	task.spawn(function() -- five looks a second are enough for this
+		while true do
+			clearLens()
+			task.wait(0.2)
+		end
+	end)
 	RunService.RenderStepped:Connect(function(dt)
 		step(os.clock(), dt)
 		local cam = Workspace.CurrentCamera
