@@ -4,7 +4,7 @@ return function(Lab)
 	local Watch = require(client:WaitForChild("Watch", 20))
 	local cam = workspace.CurrentCamera
 	local t0 = os.clock()
-	while Watch.phase ~= "home" and os.clock() - t0 < 60 do
+	while Watch.phase ~= "title" and os.clock() - t0 < 60 do
 		task.wait(0.05)
 	end
 	task.wait(4)

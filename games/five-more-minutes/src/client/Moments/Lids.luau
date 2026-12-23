@@ -31,7 +31,7 @@ for i = 1, 2 do
 	l.BorderSizePixel = 0
 	l.BackgroundColor3 = SKIN
 	l.AnchorPoint = Vector2.new(0.5, if i == 1 then 1 else 0)
-	l.Size = UDim2.fromScale(1.3, 0.84)
+	l.Size = UDim2.fromScale(1.3, 1.1)
 	l.Rotation = if i == 1 then 0 else 180
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Parent = gui
@@ -42,7 +42,7 @@ end
 local function paint()
 	local image = Sew.paint(W, H, function(x, y)
 		local u, v = (x / W - 0.5) * 2, y / H
-		local rim = 0.9 - 0.2 * u * u -- the lid is lowest in the middle
+		local rim = 0.76 - 0.18 * u * u -- the lid is lowest in the middle
 		local d = (rim - v) * H -- pixels above the rim
 		local lamp = math.exp(-((u + 0.35) ^ 2 * 2.2 + (v - 0.55) ^ 2 * 3.5))
 		local vein = math.noise(u * 3 + 7, v * 5, 1.4) * 0.12 + math.noise(u * 9, v * 14, 4.1) * 0.05
@@ -52,7 +52,7 @@ local function paint()
 		local lash = 0
 		local n = (u + 1) * 26
 		for i = math.floor(n) - 2, math.floor(n) + 3 do
-			local long = 17 + 13 * Sew.hash(i, 2)
+			local long = 14 + 12 * Sew.hash(i, 2)
 			local down = math.clamp(-d / long, 0, 1)
 			local lean = ((i - 26) * 0.05 + 0.5 * (Sew.hash(i, 5) - 0.5)) * down * (1 + 0.6 * down)
 			local off = math.abs(n - i - 0.5 - 0.5 * (Sew.hash(i, 9) - 0.5) - lean) * 4.9
@@ -90,8 +90,8 @@ local function place()
 	local breath = if Lids.closed then 0.006 * math.sin(t * 1.3) else 0
 	-- shut, the two edges lie well over each other
 	local y = 0.27 + breath + 0.72 * k
-	lids[1].Position = UDim2.fromScale(0.5, 0.5 - y + 0.13)
-	lids[2].Position = UDim2.fromScale(0.5, 0.5 + y - 0.13)
+	lids[1].Position = UDim2.fromScale(0.5, 0.5 - y + 0.18)
+	lids[2].Position = UDim2.fromScale(0.5, 0.5 + y - 0.18)
 	local glow = if Lids.closed then 0.9 + 0.1 * math.sin(t * 0.9) else 1
 	local c = Color3.new(glow, glow, glow)
 	lids[1].ImageColor3, lids[2].ImageColor3 = c, c:Lerp(Color3.new(0, 0, 0), 0.12)
@@ -120,7 +120,7 @@ function Lids.open()
 	task.wait(0.55)
 	Motion.spring(gap, { Value = 0.06 }, 2.6, 1)
 	task.wait(0.2)
-	Motion.spring(gap, { Value = 1.25 }, 0.75, 1)
+	Motion.spring(gap, { Value = 1.45 }, 0.75, 1)
 	task.wait(1.6)
 	if run then
 		run:Disconnect()

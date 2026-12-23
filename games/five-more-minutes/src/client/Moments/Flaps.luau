@@ -165,6 +165,11 @@ function Flaps.fold(k: number, dark: number)
 	end
 	shade = dark
 end
+-- 1 = in the bedroom: its warm lamp would turn blue wool black
+local home = 0
+function Flaps.room(k: number)
+	home = k
+end
 function Flaps.shut(): number
 	local k = 1
 	for _, f in corners do
@@ -221,7 +226,8 @@ function Flaps.step(dt: number, cam: CFrame, fov: number)
 	lamp.Parent = if any then workspace else nil
 	if any then
 		lamp.CFrame = cam * CFrame.new(0.3, 0.7, 0.5)
-		light.Brightness += (0.8 * (1 - 0.75 * shade) - light.Brightness) * math.min(1, dt * 6)
+		light.Color = rgb(255, 206, 150):Lerp(rgb(150, 178, 255), home)
+		light.Brightness += ((0.8 + 2.4 * home) * (1 - 0.75 * shade) - light.Brightness) * math.min(1, dt * 12)
 	end
 end
 

@@ -55,7 +55,7 @@ return function(Lab)
 		end
 	end
 	local t0 = os.clock()
-	while Watch.phase ~= "home" and os.clock() - t0 < 60 do
+	while Watch.phase ~= "title" and os.clock() - t0 < 60 do
 		task.wait()
 	end
 	if want("open") then

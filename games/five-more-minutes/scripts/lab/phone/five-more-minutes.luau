@@ -2,6 +2,14 @@
 return function(Lab)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
+	task.spawn(function() -- past the title
+		local Title = require(client.Ui.Title)
+		while Watch.phase ~= "title" do
+			task.wait(0.1)
+		end
+		task.wait(3)
+		Title.play()
+	end)
 	local Room = require(client.Look.Room)
 	local Hud = require(client.Hud)
 	local Tuckers = require(client.Look.Tuckers)
@@ -54,7 +62,7 @@ return function(Lab)
 	task.wait(1.5)
 	ask:FireServer("test", "hold", "sheep")
 	task.wait(1)
-	Lab.log("PHONE", "holds", tostring(Watch.hold), "offer", tostring(Watch.offer), Hud.buttons.use.Text)
+	Lab.log("PHONE", "holds", tostring(Watch.hold), "offer", tostring(Watch.offer))
 	Lab.shot("phone-dream")
 	tap(Hud.buttons.use)
 	Lab.log("PHONE", "after the button holds", tostring(Watch.hold), "offer", tostring(Watch.offer))

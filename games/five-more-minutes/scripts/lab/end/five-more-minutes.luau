@@ -2,6 +2,14 @@
 return function(Lab)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
+	task.spawn(function() -- past the title
+		local Title = require(client.Ui.Title)
+		while Watch.phase ~= "title" do
+			task.wait(0.1)
+		end
+		task.wait(3)
+		Title.play()
+	end)
 	local ask = game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask")
 	local function wait(phase, max)
 		local t0 = os.clock()

@@ -61,7 +61,7 @@ function Land.height(land: Land, x: number, z: number, t: number): number
 	local since = t % LAYER
 	if t >= LAYER and since < 4.5 then
 		local at = (r - since * 46) / 13
-		y += 5.5 * exp(-at * at) * (1 - since / 4.5)
+		y += 5.5 * exp(-at * at) * (1 - since / 4.5) * math.min(1, since / 0.7) -- it swells, it does not pop
 	end
 	-- the edge of the bed: a rolled hem, then it hangs down into the dark
 	if r > 128 then

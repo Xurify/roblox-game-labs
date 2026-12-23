@@ -1,6 +1,6 @@
 --!strict
 --[[ The title stands on the blanket itself (Moments/Skin.quilt). On the screen there is only one strap. Any key plays.
-  Title.show(on)      Title.on.play ]]
+  Title.show(on)      Title.play() = the press      Title.on.play ]]
 local UserInputService = game:GetService("UserInputService")
 
 local Client = script.Parent.Parent
@@ -63,6 +63,7 @@ local function play()
 		Title.on.play()
 	end
 end
+Title.play = play
 strap.Activated:Connect(play)
 UserInputService.InputBegan:Connect(function(i, taken)
 	local kind = i.UserInputType

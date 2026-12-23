@@ -231,10 +231,11 @@ hear.hello = function(d)
 	Down.build()
 	Title.on.play = function()
 		Evening.begin()
+		Watch.phase = "home"
 		Hud.home(true)
 		Hands.mode("home")
 	end
-	Watch.phase = "home"
+	Watch.phase = "title"
 	showHome()
 	Dreamland.prepare()
 	Turn.build()
@@ -897,6 +898,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	local lid = Dreamland.folds[Bodies.under[me] or 0]
 	Under.step(if w.phase == "dream" then low else 0, lid and lid.part, holding)
 	cf = Evening.join(w.phase, cf, dt)
+	Flaps.room(Evening.height or 0)
 	Flaps.step(dt, cf, fov)
 	local left = if d then d.alarm - dreamT else 0
 	local ring = if ringing and w.phase == "dream" then math.clamp((Config.Ring - left) / Config.Ring, 0, 1) else 0
