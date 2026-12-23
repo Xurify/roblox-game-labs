@@ -1,4 +1,4 @@
-# Nobody Got On (working title)
+# The Bus Game
 
 **The game in one sentence:** you and up to three friends run the last bus: fetch odd passengers from strange places, look after them on the road, and work out which one never got on.
 
