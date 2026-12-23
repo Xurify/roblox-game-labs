@@ -17,9 +17,10 @@ BUDGET = 1000 / 240
 
 
 def others():
+    """Test Studios of every checkout on this PC, not only this one."""
     n = 0
     for p in psutil.process_iter(["name", "cmdline"]):
-        if (p.info["name"] or "").startswith("RobloxStudio") and os.path.join(HERE, "work").lower() in " ".join(p.info["cmdline"] or []).replace("/", "\\").lower():
+        if (p.info["name"] or "").startswith("RobloxStudio") and "\\lab\\work\\" in " ".join(p.info["cmdline"] or []).replace("/", "\\").lower():
             n += 1
     return n
 
