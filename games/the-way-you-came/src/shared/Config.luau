@@ -20,9 +20,6 @@ local Config = {
 	-- Floor 1: the little lift brings the key this long after it came in, so you are at the window when it walks.
 	LiftAfter = 9,
 	LiftMin = 5,
-	Pacing = {
-		FirstActionSeconds = 4,
-	},
 }
 
 return Config

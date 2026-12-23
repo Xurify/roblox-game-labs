@@ -17,8 +17,24 @@ return function(t)
 			})
 			local pace = Config.Walk * 0.7
 			local out = Walk.route(h, h.start.room, h.start, h.key.room, h.key)
-			local cord = Config.Pacing.FirstActionSeconds + out.length / pace + 5 * 2
-			local seen = Config.Delay + Config.Pacing.FirstActionSeconds
+			-- how far you walk before the first lamp is within reach, and two seconds to look around first
+			local first, x, z, far = nil, h.start.x, h.start.z, 0
+			for _, w in out.ways do
+				local len = math.sqrt((w.x - x) ^ 2 + (w.z - z) ^ 2)
+				for step = 0, len, 0.5 do
+					local k = if len > 0 then step / len else 0
+					local px, pz = x + (w.x - x) * k, z + (w.z - z) * k
+					for _, l in h.lamps do
+						if not first and (l.x - px) ^ 2 + (l.z - pz) ^ 2 + 1.5 ^ 2 < Config.UseRange ^ 2 then
+							first = 2 + (far + step) / pace
+						end
+					end
+				end
+				x, z, far = w.x, w.z, far + len
+			end
+			first = first or 99
+			local cord = first + out.length / pace + 5 * 2
+			local seen = Config.Delay + 2
 			local key = math.max(cord + Config.LiftMin, seen + Config.LiftAfter)
 			local avoid = {}
 			for _, id in out.doors do
@@ -27,7 +43,7 @@ return function(t)
 			local back = Walk.route(h, h.key.room, h.key, h.exit.room, h.exit, avoid)
 			local done = key + 2 + back.length / pace + 2
 			local beats = {
-				{ at = Config.Pacing.FirstActionSeconds, kind = "action" },
+				{ at = first, kind = "action" },
 				{ at = cord, kind = "action" },
 				{ at = seen, kind = "action" },
 				{ at = key, kind = "reward" },

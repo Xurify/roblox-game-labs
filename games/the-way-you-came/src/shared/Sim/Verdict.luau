@@ -22,13 +22,13 @@ function Verdict.line(f: Facts): string
 	end
 	if f.caught then
 		if f.looking == "it" then
-			return "0 metres. You were looking at it."
+			return "It reached you. You were looking at it."
 		elseif f.stopped > 4 then
-			return string.format("0 metres. You had been standing still for %d seconds.", math.floor(f.stopped))
+			return string.format("It reached you. You had been standing still for %d seconds.", math.floor(f.stopped))
 		elseif f.looking then
-			return "0 metres. You were looking at " .. f.looking .. "."
+			return "It reached you. You were looking at " .. f.looking .. "."
 		end
-		return "0 metres. You went back the way you came."
+		return "It reached you. You went back the way you came."
 	end
 	local m = Verdict.metres(f.metres)
 	if f.looking == "it" and f.walls == 0 then

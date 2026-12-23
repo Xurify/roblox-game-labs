@@ -681,6 +681,26 @@ local function dress(d: Draft, house: House)
 				{ id = #house.lamps + 1, room = room.id, x = x, y = y, z = z, look = look, face = face }
 			)
 		end
+		if room.kind == "entry" and house.floor == 1 then
+			-- the first thing within reach, beside the way out: nobody has to be told that lamps can be switched on
+			for _, did in room.doors do
+				local door = d.doors[did]
+				for _, s in spots do
+					local along = math.abs(s.x - door.x) + math.abs(s.z - door.z)
+					if not lit and s.face ~= 0 and not taken[s] and math.abs(along - CELL) < 1 then
+						local f = FACE[s.face]
+						taken[s] = "lamp"
+						lamp(
+							door.x + math.sign(s.x - door.x) * 6 + f[1] * 0.7,
+							6.2,
+							door.z + math.sign(s.z - door.z) * 6 + f[2] * 0.7,
+							"wall",
+							s.face
+						)
+					end
+				end
+			end
+		end
 		local function place(what: string): boolean
 			local it = Rooms.items[what]
 			local list = r:shuffle(table.clone(spots))

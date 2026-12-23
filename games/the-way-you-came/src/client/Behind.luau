@@ -239,10 +239,10 @@ function Behind.copy(owner: number, wooden: boolean): Model?
 				and j.Name ~= "Waist"
 			then
 				local p0, p1 = j.Part0 :: BasePart, j.Part1 :: BasePart
-				local w = math.min(p1.Size.X, p1.Size.Z)
+				local w = math.min(p0.Size.X, p0.Size.Z, p1.Size.X, p1.Size.Z)
 				local ball = Instance.new("Part")
 				ball.Shape = Enum.PartType.Ball
-				local s = w * (if j.Name == "Neck" then 0.42 else 1.06)
+				local s = w * (if j.Name == "Neck" then 0.42 else 0.8)
 				ball.Size = Vector3.one * s
 				ball.Color = PINE:Lerp(Color3.fromRGB(120, 78, 46), 0.45)
 				ball.Material = Enum.Material.Wood
