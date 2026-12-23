@@ -22,7 +22,7 @@ local STONE, STONE2 = rgb(244, 230, 196), rgb(214, 198, 164)
 local ENAMEL, FADED = rgb(250, 240, 212), rgb(128, 194, 190)
 local SHADE = rgb(66, 78, 84)
 local MOSS, MOSS2 = rgb(158, 196, 82), rgb(84, 140, 66)
-local LEAF, LEAF2 = rgb(168, 208, 84), rgb(52, 116, 74)
+local LEAF, LEAF2 = rgb(176, 214, 86), rgb(62, 132, 78)
 local BARK, BARK2 = rgb(146, 108, 78), rgb(92, 70, 58)
 local GRASS, GRASS2, PATH = rgb(178, 212, 98), rgb(120, 176, 80), rgb(226, 208, 158)
 
@@ -131,11 +131,15 @@ local function cushions(b: B, list: { { number } }, seed: number)
 		end
 	end
 end
-local function leaf(b: B, p: Vector3, along: Vector3, side: Vector3, size: number, c: Color3)
+-- `out` is the way its good side should look
+local function leaf(b: B, p: Vector3, along: Vector3, side: Vector3, size: number, c: Color3, out: Vector3?)
 	local a = b:vert(p, mul(c, 0.8))
 	local l, r =
 		b:vert(p + along * size * 0.5 + side * size * 0.32, c), b:vert(p + along * size * 0.5 - side * size * 0.32, c)
 	local t = b:vert(p + along * size, mul(c, 1.12))
+	if out and side:Cross(along):Dot(out) > 0 then
+		l, r = r, l
+	end
 	b:tri(a, r, l)
 	b:tri(l, r, t)
 end
@@ -162,7 +166,8 @@ local function vine(b: B, from: Vector3, out: Vector3, len: number, seed: number
 				(across * s * r:NextNumber(0.6, 1.2) + V(0, r:NextNumber(-0.9, -0.2), 0) + out * 0.25).Unit,
 				(across * s * 0.5 + V(0, 0.9, 0) + out * 0.2).Unit,
 				r:NextNumber(1.0, 1.5) * fall,
-				LEAF2:Lerp(LEAF, r:NextNumber(0.25, 0.95))
+				LEAF2:Lerp(LEAF, r:NextNumber(0.25, 0.95)),
+				out
 			)
 		end
 	end
@@ -249,7 +254,7 @@ local function crown(b: B, clumps: { Clump }, detail: number, cards: number, see
 			local p = c.p + V(d.X, d.Y * 0.85, d.Z) * c.r * 0.98
 			local side = (d:Cross(Vector3.yAxis) + V(0.01, 0, 0)).Unit
 			local go = (d * 0.7 + side * r:NextNumber(-0.8, 0.8) + V(0, r:NextNumber(-0.6, 0.3), 0)).Unit
-			leaf(b, p, go, side, c.r * r:NextNumber(0.24, 0.38), mul(tone(p, d.Y), r:NextNumber(0.92, 1.14)))
+			leaf(b, p, go, side, c.r * r:NextNumber(0.24, 0.38), mul(tone(p, d.Y), r:NextNumber(0.96, 1.16)), d)
 		end
 	end
 end
@@ -405,15 +410,9 @@ local function finger(b: B)
 		FADED,
 		{ r = 2.1, bevel = 0.8, seg = 3, face = 0.93 }
 	)
-	for _, z in { 2.2, -3.6 } do
-		turn(
-			b,
-			at(0, 3, z) * rot(0, 0, pi / 2),
-			{ { 2.0, -2.74, SHADE }, { 2.3, -2.6, SHADE }, { 2.3, 2.6, SHADE }, { 2.0, 2.74, SHADE } },
-			14,
-			SHADE
-		)
-	end
+	-- the dark sleeves inside the two knuckles
+	form(b, at(0, 3, 3), { { 0, 5.3, 5.3 }, { 1.6, 5.3, 5.3 } }, SHADE, { r = 1.8, bevel = 0.1, seg = 3 })
+	form(b, at(0, 3, -2.9), { { 0, 5.1, 5.1 }, { 1.6, 5.1, 5.1 } }, SHADE, { r = 1.8, bevel = 0.1, seg = 3 })
 end
 -- A knee cap with the ground grown up around it, 6.4 x 4.6 x 13.
 local function shield(b: B)
@@ -777,12 +776,10 @@ local function sleeperGreen(b: B) -- bushes and hanging ivy on its shoulders, he
 	crown(b, clumps, 2, 26, 5)
 	for i, s in
 		{
-			{ -8.2, 12.2, -1.0, 4.2 },
-			{ -7.2, 12.6, -1.9, 3.0 },
-			{ 8.0, 11.9, -0.9, 3.4 },
-			{ 2.7, 5.6, -7.6, 2.2 },
-			{ -4.2, 12.0, -2.9, 2.6 },
-			{ 2.6, 16.6, -1.8, 2.0 },
+			{ -6.3, 13.1, -1.95, 3.6 },
+			{ -5.4, 13.2, -1.9, 2.4 },
+			{ 6.2, 13.0, -1.95, 3.0 },
+			{ 5.0, 13.1, -1.9, 1.8 },
 		}
 	do
 		local m = Mesh.new()

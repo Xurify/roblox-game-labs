@@ -81,7 +81,7 @@ local function buildTemplates()
 				end
 				return best
 			end)
-			b:shade({ low = 0.86, high = 1.06, under = 0.9 })
+			b:shade({ low = 0.88, high = 1.04, under = 0.14 })
 			return b:build({ smooth = 50 })
 		end,
 		shard = function()

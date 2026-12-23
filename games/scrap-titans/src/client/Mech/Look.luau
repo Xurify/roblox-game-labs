@@ -60,7 +60,9 @@ function Look.crew(scheme: Scheme, k: number): Scheme
 		scheme.pod = {
 			kind = Look.Kind,
 			scale = s,
-			seat = if Look.Kind == "cage" then Vector3.new(0, 1 - 0.45 * s, 0) else Vector3.new(0, 0.42 - 2.45 * s, 0),
+			seat = if Look.Kind == "cage"
+				then Vector3.new(0, 1 - 0.45 * s, 0)
+				else Vector3.new(0, 0.28 - 2.45 * s, -0.06),
 		}
 	end
 	return scheme

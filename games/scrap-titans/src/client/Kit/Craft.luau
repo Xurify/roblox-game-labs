@@ -429,13 +429,17 @@ function Craft.glaze(b: B, glaze: Glaze?)
 			+ math.floor(z / reach)
 			+ 500
 	end
-	-- one number for a small box in space and the way a face in it looks
-	local function spot(q: Vector3, m: Vector3, size: number): number
+	-- which of the six sides a face looks to
+	local function wayOf(m: Vector3): number
 		local ax, ay, az = math.abs(m.X), math.abs(m.Y), math.abs(m.Z)
-		local way = if ay >= ax and ay >= az
+		return if ay >= ax and ay >= az
 			then (if m.Y > 0 then 0 else 1)
 			elseif ax >= az then (if m.X > 0 then 2 else 3)
 			else (if m.Z > 0 then 4 else 5)
+	end
+	-- one number for a small box in space and the way a face in it looks
+	local function spot(q: Vector3, m: Vector3, size: number): number
+		local way = wayOf(m)
 		local x, y, z = math.floor(q.X / size) + 2000, math.floor(q.Y / size) + 2000, math.floor(q.Z / size) + 2000
 		return ((x * 4000 + y) * 4000 + z) * 6 + way
 	end
@@ -449,7 +453,7 @@ function Craft.glaze(b: B, glaze: Glaze?)
 				nor[f[i + k]] += m
 			end
 			local mid = (a + q + s) / 3
-			local key = spot(mid, m, reach / 3)
+			local key = spot(mid, m, reach / 2.5)
 			local d = shared[key]
 			if not d then
 				d = { x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0, a = 0 }
@@ -488,17 +492,29 @@ function Craft.glaze(b: B, glaze: Glaze?)
 		local nx, ny, nz = m.X, m.Y, m.Z
 		local px, py, pz = q.X + nx * 0.03, q.Y + ny * 0.03, q.Z + nz * 0.03
 		-- corners this close together that look the same way are equally dark
-		local here = spot(q, m, reach / 9)
+		local here = spot(q, m, reach / 7)
 		local occ = known[here]
 		if not occ then
-			-- everything in the 27 cells round this one, gathered once for all the corners that share them
+			-- everything in the cells beside and ahead of this one, gathered once for the corners that share them
+			local way = wayOf(m)
 			local home = cell(px, py, pz)
-			local round = rounds[home]
+			local key = home * 6 + way
+			local round = rounds[key]
 			if not round then
 				round = {}
 				for ix = -1, 1 do
 					for iy = -1, 1 do
 						for iz = -1, 1 do
+							if
+								(way == 0 and iy < 0)
+								or (way == 1 and iy > 0)
+								or (way == 2 and ix < 0)
+								or (way == 3 and ix > 0)
+								or (way == 4 and iz < 0)
+								or (way == 5 and iz > 0)
+							then
+								continue
+							end
 							local list = grid[home + ix * 1000000 + iy * 1000 + iz]
 							if list then
 								for _, d in list do
@@ -508,7 +524,7 @@ function Craft.glaze(b: B, glaze: Glaze?)
 						end
 					end
 				end
-				rounds[home] = round
+				rounds[key] = round
 			end
 			local sum = 0
 			for _, d in round do

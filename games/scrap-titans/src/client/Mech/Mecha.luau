@@ -220,11 +220,11 @@ end
 -- Second colour: brow and neck plate.
 S.hulltrim = function(b: B)
 	-- brow: a heavy visor over the window
-	form(b, at(0, 1.74, -1.0) * rot(-0.2, 0, 0), {
-		{ 0, 4.3, 0.6 },
-		{ 0.8, 4.1, 0.84 },
-		{ 1.5, 3.8, 0.66 },
-		{ 1.8, 3.4, 0.46, 0, -0.05 },
+	form(b, at(0, 1.86, -1.0) * rot(-0.16, 0, 0), {
+		{ 0, 4.3, 0.56 },
+		{ 0.8, 4.1, 0.72 },
+		{ 1.4, 3.8, 0.56 },
+		{ 1.66, 3.4, 0.4, 0, -0.03 },
 	}, W, { r = 0.3, bevel = 0.18 })
 	form(b, at(0, 2.3, 0.72), {
 		{ 0, 2.9, 0.66 },
@@ -376,8 +376,8 @@ S.canopy = function(b: B)
 		table.insert(path, TILT * V(p.X, p.Y, -0.02))
 	end
 	hoop(b, path, 0.17, 6, CREAM, 0.24)
-	for _, x in { -1.0, 1.0 } do
-		b:box(V(0.12, TALL, 0.2), 0.04, TILT * at(x, 0, 0), DARK)
+	for _, x in { -1.2, 1.2 } do
+		b:box(V(0.09, TALL, 0.18), 0.04, TILT * at(x, 0, 0), DARK)
 	end
 	b:tube({
 		TILT * V(-0.42, -TALL / 2 + 0.05, -0.2),
