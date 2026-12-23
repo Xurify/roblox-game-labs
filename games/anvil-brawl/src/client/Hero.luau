@@ -14,8 +14,8 @@ local COOL = Color3.fromRGB(150, 236, 255)
 function Hero.start()
 	local rim = Instance.new("Highlight")
 	rim.Name = "HeroRim"
-	rim.FillColor = COOL
-	rim.FillTransparency = 0.8
+	rim.FillColor = Color3.fromRGB(226, 248, 255)
+	rim.FillTransparency = 0.72
 	rim.OutlineColor = COOL
 	rim.OutlineTransparency = 0.05
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded

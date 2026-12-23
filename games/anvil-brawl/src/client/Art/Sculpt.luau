@@ -117,18 +117,19 @@ jobs.pitSkirt = skirt(Layout.Arenas.pit.radius, 5, 2, { { front, 0.13 }, { back,
 jobs.bossSkirt = skirt(Layout.Arenas.boss.radius, 7, 3)
 jobs.duelSkirt = skirt(Layout.Arenas.duel.radius, 9, 3)
 
-local STONE, IRON = Color3.fromRGB(112, 96, 118), Color3.fromRGB(96, 86, 108)
+-- cool slate under warm light: people, stalls and fire all stand out from it
+local STONE, IRON = Color3.fromRGB(104, 142, 172), Color3.fromRGB(76, 108, 140)
 jobs.hubFloor = plates({
 	{ r0 = 0, r1 = 4.5, n = 6, color = P.TealDark, rivets = false },
 	{ r0 = 4.5, r1 = 9, n = 12, color = IRON, rivets = true },
 	{ r0 = 9, r1 = 15, n = 14, color = STONE, turn = 0.2 },
-	{ r0 = 15, r1 = 21, n = 18, color = STONE:Lerp(P.Basalt, 0.4), turn = 0.05 },
+	{ r0 = 15, r1 = 21, n = 18, color = STONE:Lerp(IRON, 0.5), turn = 0.05 },
 	{ r0 = 21, r1 = 27.5, n = 22, color = STONE, turn = 0.31 },
-	{ r0 = 27.5, r1 = 33.5, n = 26, color = STONE:Lerp(P.Basalt, 0.5), turn = 0.12 },
+	{ r0 = 27.5, r1 = 33.5, n = 26, color = STONE:Lerp(IRON, 0.6), turn = 0.12 },
 	{ r0 = 33.5, r1 = 38.6, n = 30, color = IRON, rivets = true },
 }, 11, 0.28)
 -- arena floors sit darker and cooler than anyone who fights on them
-local DUSK, NIGHT = Color3.fromRGB(88, 94, 128), Color3.fromRGB(66, 74, 106)
+local DUSK, NIGHT = Color3.fromRGB(92, 136, 176), Color3.fromRGB(62, 100, 142)
 jobs.pitFloor = plates({
 	{ r0 = 0, r1 = 6, n = 6, color = P.TealDark:Lerp(NIGHT, 0.35), rivets = true },
 	{ r0 = 6.6, r1 = 13, n = 10, color = NIGHT, rivets = true },
