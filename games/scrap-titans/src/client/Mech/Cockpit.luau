@@ -142,7 +142,7 @@ local function word(
 	return t
 end
 
-local HULL, SCOPE, COUNT = V(-0.5, -0.12, 0), V(0, -0.12, 0), V(0.52, -0.12, 0) -- on the panel
+local HULL, SCOPE, COUNT = V(-0.5, -0.09, 0), V(0, -0.09, 0), V(0.52, -0.09, 0) -- on the panel
 local function faces()
 	local sheet = plate(V(2.6, 1, 0.01), PANEL * at(0, 0, 0.012))
 	table.insert(fixed, sheet)
@@ -474,6 +474,7 @@ end
 
 local STICK_L, STICK_R = CabParts.StickL, CabParts.StickR
 local GRIP = 0.5
+local LOW = 0.045 -- how far the whole cab sits under your line of sight
 
 -- One frame. `eye` is where you sit, looking level along `yaw` and up along `pitch`.
 function Cockpit.seated(eye: Vector3, yaw: number, pitch: number, rig: Rig.Rig, dt: number)
@@ -523,7 +524,7 @@ function Cockpit.seated(eye: Vector3, yaw: number, pitch: number, rig: Rig.Rig, 
 	shake = math.max(0, shake - dt * 4)
 	local sit = math.clamp(pitch * 0.2, -0.03, 0.12)
 	local jolt = math.sin(now * 70) * shake * 0.006
-	local cab = CFrame.new(eye) * CFrame.fromOrientation(pitch - sit + jolt, yaw + lag, 0)
+	local cab = CFrame.new(eye) * CFrame.fromOrientation(pitch - sit - LOW + jolt, yaw + lag, 0)
 
 	local boot = now - bootAt
 	local function lit(i: number): number

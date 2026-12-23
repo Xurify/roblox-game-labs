@@ -99,6 +99,7 @@ export type Rig = {
 	socket: string, -- where the last limb went on
 	inside: boolean, -- the pilot looks out of its head: only the limbs are drawn, hung on the view
 	wasInside: boolean,
+	near: boolean, -- the view is on its way in or out, close behind the pilot's head
 	seat: Pilot.Seat?, -- the player who drives it
 	sit: CFrame, -- where the pilot's hips are, from the torso, at the size of `goal`
 }
@@ -531,6 +532,7 @@ local function build(model: Model, root: BasePart, id: number)
 		socket = "armL",
 		inside = false,
 		wasInside = false,
+		near = false,
 		seat = nil,
 		sit = CFrame.identity,
 	}
@@ -1096,7 +1098,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		end
 		local seat = rig.seat
 		if seat then
-			Pilot.hide(seat, hung)
+			Pilot.hide(seat, hung or rig.near)
 			local own = rig.side == "own"
 			local cam = workspace.CurrentCamera
 			local view = if own and cam
@@ -1257,15 +1259,16 @@ function Rig.seated(view: CFrame)
 		if rig.side == "own" and rig.inside and not rig.still then
 			local k = rig.k
 			-- Beside the window, pointing in. Far enough out that a big arm leaves the middle free.
-			local arms = view * CFrame.new(0, 0.6 * k, -9.5 * k)
+			local arms = view * CFrame.new(0, 0.9 * k, -12.5 * k)
 			for _, s in rig.shells do
 				local at = s.fp
 				if at and not s.free and limbOf(s) then
-					local base = arms * CFrame.new(5.4 * k * s.piece.side, 0, 0)
+					local base = arms * CFrame.new(9 * k * s.piece.side, 0, 0)
 					local socket = s.part:GetAttribute("Socket")
 					if socket == "shoulderR" or socket == "shoulderL" then
 						-- Shoulder guns lie in the upper corners, clear of the crosshair.
-						base = view * CFrame.new((if socket == "shoulderR" then 8.2 else -8.2) * k, 1.6 * k, -9.5 * k)
+						base = view
+							* CFrame.new((if socket == "shoulderR" then 12.4 else -12.4) * k, 3.4 * k, -12.5 * k)
 					end
 					table.insert(fpParts, s.mesh)
 					table.insert(fpTo, base * at)

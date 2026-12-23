@@ -182,6 +182,9 @@ return function(Lab)
 			Lab.keyUp("W")
 			mark("moving again after", string.format("%.1f", os.clock() - clicked))
 		end
+		local left = 0
+		for _, d in workspace.Debris:GetChildren() do if d:IsA("Model") then left += 1 end end
+		mark("pieces of the last climb in the new yard", left)
 		Lab.wait(0.8) once("next" .. run)
 	end
 	pcall(function() local a, b = require(plr.PlayerScripts.Client.Kit.Sfx).report() Lab.log("SFX " .. tostring(a)) end)

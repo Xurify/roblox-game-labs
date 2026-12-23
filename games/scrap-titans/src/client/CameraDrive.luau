@@ -39,6 +39,7 @@ local orbitDrag = false
 local orbitTouch: InputObject? = nil
 local lastTouch = Vector2.zero
 local settle = Vector3.zero
+local keyedAt, mouseAt = 0, 0 -- when the view was last turned with keys, a stick or a thumb, and with the mouse
 local size = 1 -- of the machine you drive; the view follows it with a short swell
 
 -- Two views of the same fight: over the shoulder, or from the pilot's seat. The server remembers the choice.
@@ -452,6 +453,7 @@ local function onChanged(input: InputObject)
 	local t = input.UserInputType
 	if t == Enum.UserInputType.MouseMovement and (orbitDrag or locked()) then
 		look(input.Delta.X, input.Delta.Y, if locked() then 0.0042 else 0.006)
+		mouseAt = os.clock()
 	elseif input == orbitTouch then
 		local cur = Vector2.new(input.Position.X, input.Position.Y)
 		look(cur.X - lastTouch.X, cur.Y - lastTouch.Y, 0.0065)
@@ -516,6 +518,32 @@ end
 
 local lastFov = 0
 local lastYaw, lastPitch = 0, 0
+
+-- From the seat you are closer to him than the camera behind you is, so he slides past faster. With keys, a stick
+-- or a thumb the view turns slower while the crosshair is on his big arm, and follows a part of its movement.
+-- A mouse needs none of this and gets none.
+local onArm: BasePart? = nil
+local armYaw, armPitch = 0, 0
+local DRAG, FOLLOW = 0.45, 0.6
+local function steady(eye: Vector3): number
+	local t = CameraDrive.Target
+	local part = if t and t.part.Parent and t.part:GetAttribute("Socket") == "armR" then t.part else nil
+	if seat < 0.5 or mode ~= "climb" or part == nil or mouseAt >= keyedAt then
+		onArm = nil
+		return 1
+	end
+	local d = part.Position - eye
+	local toYaw, toPitch = math.atan2(-d.X, -d.Z), math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z))
+	if onArm == part then
+		local turn = (toYaw - armYaw + math.pi) % (2 * math.pi) - math.pi
+		if math.abs(turn) < 0.1 then
+			yaw += turn * FOLLOW
+			pitch += (toPitch - armPitch) * FOLLOW
+		end
+	end
+	onArm, armYaw, armPitch = part, toYaw, toPitch
+	return DRAG
+end
 local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	local cell = mine:GetAttribute("Cell")
 	local want1 = if type(cell) == "number" then cell / 2 else 1
@@ -530,11 +558,16 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 		local f = core.CFrame.LookVector
 		CameraDrive.face(f)
 	end
-	yaw += axis(Enum.KeyCode.Left, Enum.KeyCode.Right) * dt * 1.7
+	local keyX, keyY = axis(Enum.KeyCode.Left, Enum.KeyCode.Right), axis(Enum.KeyCode.Up, Enum.KeyCode.Down)
+	if keyX ~= 0 or keyY ~= 0 or padLook.Magnitude > 0 or orbitTouch then
+		keyedAt = os.clock()
+	end
+	local drag = steady(core.Position + Vector3.new(0, 2.7 * size, 0))
+	yaw += keyX * dt * 1.7 * drag
 	local low, high = if seat > 0.5 then -0.7 else LOWEST, if seat > 0.5 then 0.8 else 0.42
-	pitch = math.clamp(pitch + axis(Enum.KeyCode.Up, Enum.KeyCode.Down) * dt * 0.9, low, high)
+	pitch = math.clamp(pitch + keyY * dt * 0.9 * drag, low, high)
 	if padLook.Magnitude > 0 then
-		look(padLook.X, -padLook.Y, dt * 2.6)
+		look(padLook.X, -padLook.Y, dt * 2.6 * drag)
 	end
 	-- How fast the view turns moves the right stick.
 	local fast = 1 / math.max(dt, 1 / 240) / 2.4
@@ -576,6 +609,7 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	local rig = Rig.get(mechId)
 	if rig then
 		rig.inside = seat > 0.8
+		rig.near = seat > 0.35
 	end
 	Motion.level = seat > 0.5
 	Motion.shakeScale = if seat > 0.5 then 0.3 else 1
