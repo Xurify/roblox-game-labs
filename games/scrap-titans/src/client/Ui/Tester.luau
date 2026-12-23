@@ -54,6 +54,14 @@ local GROUPS: { { title: string, items: { Cmd } } } = {
 		},
 	},
 	{ title = "AUTOPSY", items = { { "Win fight", "autopsy", "win" }, { "Lose fight", "autopsy", "lose" } } },
+	{
+		title = "CLIMB",
+		items = {
+			{ "Start", "climb", "start" },
+			{ "Beat this foe", "climb", "next" },
+			{ "Lose now", "climb", "lose" },
+		},
+	},
 	{ title = "REJOIN", items = { { "Leave 8 h", "rejoin", "overnight" }, { "Wipe save", "rejoin", "wipe" } } },
 }
 

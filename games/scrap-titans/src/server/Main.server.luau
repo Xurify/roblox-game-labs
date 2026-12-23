@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Bots = require(script.Parent.Bots)
 local Builder = require(script.Parent.Builder)
+local Climb = require(script.Parent.Climb)
 local Club = require(script.Parent.Club)
 local Crush = require(script.Parent.Crush)
 local Clock = require(script.Parent.Clock)
@@ -55,14 +56,25 @@ Mechs.onShear = Matches.onShear
 
 Mechs.onDeath = function(victim: Mechs.Mech, killer: Mechs.Mech?)
 	local now = Clock.now()
+	Climb.onDeath(victim, now)
 	Matches.onDeath(victim, killer, now)
 	Raids.onDeath(victim, now)
 end
 
 local function leaveCurrentActivity(player: Player)
+	Climb.leave(player)
 	Matches.leave(player)
 	Raids.leave(player)
 	Builder.leave(player)
+end
+
+-- The yard and everything reached from it. Its first visit hands over a plain machine to start with.
+local function toYard(player: Player, st: Session.PState, now: number)
+	local prof = Data.get(player)
+	if prof and prof.starter == nil then
+		Progression.pickStarter(player, "Scrapper", now)
+	end
+	Session.toHub(st)
 end
 
 -- Unreliable drive intent stream (<= 25 Hz per player).
@@ -106,15 +118,23 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 	end
 	local arg: { [string]: any } = if type(payload) == "table" then payload else {}
 
-	if action == "pickStarter" then
-		local id = if type(arg.id) == "string" then arg.id else "Scrapper"
-		if Progression.pickStarter(player, id, now) then
+	if action == "climb" then
+		if st.mode ~= "climb" then
 			leaveCurrentActivity(player)
-			-- One tap from starter card straight into your first battle within seconds!
-			if not Matches.join(player, now) then
-				Session.toHub(st)
-			end
+			Climb.start(player)
 		end
+		return
+	elseif action == "keep" then
+		if type(arg.i) == "number" then
+			Climb.keep(player, math.floor(arg.i))
+		end
+		return
+	elseif action == "requestSync" then
+		Progression.sync(player, now)
+		return
+	elseif action == "grab" and st.mode == "climb" then
+		Climb.bolt(player, now)
+		return
 	elseif action == "battle" then
 		leaveCurrentActivity(player)
 		if not Matches.join(player, now) then
@@ -139,7 +159,7 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		end
 	elseif action == "hub" then
 		leaveCurrentActivity(player)
-		Session.toHub(st)
+		toYard(player, st, now)
 		Progression.sync(player, now)
 	elseif action == "garage" then
 		leaveCurrentActivity(player)
@@ -225,8 +245,6 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		if st.mech then
 			Club.use(st.mech, now)
 		end
-	elseif action == "requestSync" then
-		Progression.sync(player, now)
 	end
 end)
 
@@ -243,14 +261,9 @@ end)
 
 local function onPlayerAdded(player: Player)
 	local now = Clock.now()
-	local st = Session.create(player)
-	local prof = Progression.onJoin(player, now)
-	if prof.starter == nil then
-		st.mode = "pick"
-		Session.sendMode(st)
-	else
-		Session.toHub(st)
-	end
+	Session.create(player)
+	Progression.onJoin(player, now)
+	-- The title is up. Its button starts the climb, or opens the yard for someone who knows it.
 	Progression.sync(player, now)
 end
 
@@ -288,6 +301,7 @@ RunService.Heartbeat:Connect(function()
 	Club.step(now)
 	Crush.step(now)
 	Bots.step(now)
+	Climb.step(now)
 	Matches.step(now)
 	Raids.step(now)
 	Events.step(now, Progression.topListingLine(), #Players:GetPlayers())

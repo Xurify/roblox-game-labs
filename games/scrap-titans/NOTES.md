@@ -70,4 +70,5 @@ Design:
 - Growth: height in metres is height in studs. `cell = height / 6.5`. `Mechs.regraft` changes the live robot in place (same id, speed, aim); the client rebuilds its shell on the `Rev` attribute and plays the growth from the old size.
 - `server/Climb.luau` runs it: one arena per player, one foe alive, mercy floor on the hull until the first bolt-on.
 - Client: `Ui/ClimbHud.luau` (doll with height, foe with health, five pips, one hint), `Ui/ClimbEnd.luau` (KEEP ONE PART).
-- Saves: `profile.climb = {runs, best, clears, shelf}`. The yard opens after 3 finished runs.
+- Saves: `profile.climb = {runs, best, clears, shelf}`. The title button starts the climb; the yard is behind the house button on the end screen. A garage opening comes in the next pass, so the starting robot is one record (`Climb.StartWorn` in `Sim/Climb.luau`) that a garage can replace.
+- Two views, V switches: over the shoulder (default) and a cockpit. Player text calls the robots "Mecha".

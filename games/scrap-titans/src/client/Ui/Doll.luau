@@ -119,12 +119,15 @@ function Doll.live(parent: Instance, options: Options?): Live
 	local rig: Rig.Rig? = nil
 	local meshes: { { part: BasePart, src: BasePart, last: number, glow: boolean } } = {}
 	local flash: { [BasePart]: number } = {}
+	local drawn: any = nil
 	local function watch(id: number?)
 		local r = if id then Rig.get(id) else nil
-		if r == rig then
+		-- `parts` is a new table whenever the machine has been refitted.
+		if r == rig and (r == nil or r.parts == drawn) then
 			return
 		end
 		rig = r
+		drawn = if r then r.parts else nil
 		if model then
 			model:Destroy()
 			model = nil

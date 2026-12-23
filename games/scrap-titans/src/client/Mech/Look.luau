@@ -5,7 +5,16 @@ local Defs = require(ReplicatedStorage.Shared.Defs)
 local Art = require(script.Parent.Parent.Art)
 local Parts = require(script.Parent.Parts)
 
-export type Block = { x: number, y: number, z: number, id: string, mut: string?, paint: string? }
+export type Block = {
+	x: number,
+	y: number,
+	z: number,
+	id: string,
+	mut: string?,
+	paint: string?,
+	big: number?, -- drawn this many times larger
+	seat: Vector3?, -- where it really sits, in cells
+}
 export type Scheme = { main: Color3, second: Color3, gun: Color3, eye: Color3, head: string }
 export type Piece = {
 	key: number, -- index of the block in the list handed in
@@ -157,7 +166,7 @@ local function colossus(b: Block, put: (string, CFrame?, any) -> ())
 	end
 end
 
-function Look.pieces(blocks: { Block }, scheme: Scheme): { Piece }
+function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 	local at: { [string]: Block } = {}
 	local cx, cy, cz = 0, 2, 0
 	for _, b in blocks do
@@ -193,7 +202,13 @@ function Look.pieces(blocks: { Block }, scheme: Scheme): { Piece }
 		local tintOver: Color3? = nil
 		if b.mut or (b.paint and b.paint ~= "stock" and b.paint ~= "hazard") then
 			tintOver = (Defs.look(b.id, b.mut :: string?, b.paint :: string?))
+			-- A gun or a head takes the paint of the machine it came from.
+			local coat = if b.mut then nil else Defs.paint(tostring(b.paint))
+			if coat and (kind == "weapon" or kind == "cockpit") then
+				tintOver = Defs.color(coat.color)
+			end
 		end
+		local big = b.big or 1
 		local function put(name: string, cf: CFrame?, extra: Extra?)
 			local e: Extra = extra or {}
 			local file = if SIDED[name] and side < 0 then name .. "L" else name
@@ -203,9 +218,12 @@ function Look.pieces(blocks: { Block }, scheme: Scheme): { Piece }
 			table.insert(out, {
 				key = i,
 				name = file,
-				cf = cf or CFrame.identity,
+				cf = if cf == nil
+					then CFrame.identity
+					elseif big == 1 then cf
+					else CFrame.new(cf.Position * big) * cf.Rotation,
 				tint = tint,
-				scale = e.scale or 1,
+				scale = (e.scale or 1) * big,
 				group = e.group or group,
 				side = side,
 				glow = e.glow == true,
@@ -327,12 +345,14 @@ end
 local THIGH, SHIN, ANKLE = 3.3, 3.5, 0.92
 Look.Ankle = ANKLE
 Look.Reach = THIGH + SHIN - 0.05
-function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3): (CFrame, CFrame)
+function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3, scale: number?): (CFrame, CFrame)
+	local k = scale or 1
+	local upper, lower = THIGH * k, SHIN * k
 	local d = ankle - hip
-	local len = math.clamp(d.Magnitude, 0.6, THIGH + SHIN - 0.02)
+	local len = math.clamp(d.Magnitude, 0.6 * k, upper + lower - 0.02)
 	local dir = if d.Magnitude > 0.01 then d.Unit else -Vector3.yAxis
-	local a = (THIGH * THIGH - SHIN * SHIN + len * len) / (2 * len)
-	local h = math.sqrt(math.max(0, THIGH * THIGH - a * a))
+	local a = (upper * upper - lower * lower + len * len) / (2 * len)
+	local h = math.sqrt(math.max(0, upper * upper - a * a))
 	local out = look - dir * look:Dot(dir)
 	out = if out.Magnitude > 0.01 then out.Unit else Vector3.zAxis
 	local knee = hip + dir * a + out * h
@@ -347,7 +367,7 @@ function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3): (CFrame, CFrame)
 end
 
 -- A still model for cards and menus, standing at the origin and facing -Z.
-function Look.statue(blocks: { Block }, scheme: Scheme, pose: number?): Model
+function Look.statue(blocks: { any }, scheme: Scheme, pose: number?): Model
 	local model = Instance.new("Model")
 	local minY, core = math.huge, Vector3.new(0, 4, 0)
 	local cellSize = if blocks[1] and string.sub(blocks[1].id, 1, 5) == "boss_" then CELL else 2
@@ -367,7 +387,7 @@ function Look.statue(blocks: { Block }, scheme: Scheme, pose: number?): Model
 		local t = Parts.get(p.name)
 		if t then
 			local b = blocks[p.key]
-			local cell = CFrame.new(Vector3.new(b.x, b.y, b.z) * cellSize)
+			local cell = CFrame.new((b.seat or Vector3.new(b.x, b.y, b.z)) * cellSize)
 			local cf = base * cell * p.cf
 			if p.group == "thigh" or p.group == "shin" or p.group == "foot" then
 				local hip = (base * cell).Position

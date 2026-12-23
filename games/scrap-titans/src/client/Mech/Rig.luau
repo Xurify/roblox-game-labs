@@ -5,7 +5,11 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local Art = require(script.Parent.Parent.Art)
+local Graft = require(ReplicatedStorage.Shared.Sim.Graft)
+local Rules = require(ReplicatedStorage.Shared.Sim.Climb)
 local Look = require(script.Parent.Look)
 local Parts = require(script.Parent.Parts)
 
@@ -15,6 +19,10 @@ export type Shell = {
 	piece: Look.Piece,
 	rest: CFrame, -- from the core while attached, from the part once free
 	offset: CFrame,
+	size1: Vector3, -- the same three at size 1, so a growing robot can be redrawn at any size
+	rest1: CFrame,
+	offset1: CFrame,
+	hollow: boolean?, -- outline of an arm that is not there yet
 	free: boolean,
 	held: number?, -- 0 to 1 while the magnet pulls it into a fist
 	heldFrom: CFrame?,
@@ -76,6 +84,14 @@ export type Rig = {
 	ghost: boolean, -- thinned out because it stands in front of the player or the crosshair
 	ghostAt: number, -- os.clock of the next look
 	name: string,
+	k: number, -- how large it is drawn: 1 is a cell of 2 studs
+	goal: number, -- how large the server's machine is
+	growFrom: number,
+	growAt: number?,
+	rev: number,
+	stale: boolean, -- new parts are on their way; keep the old shell until they are here
+	dropAt: number?, -- falling out of the sky since
+	sparkAt: number,
 }
 
 local Rig = {}
@@ -84,6 +100,9 @@ Rig.Sight = 0 -- how far from the camera the foe under the crosshair is; 0 witho
 Rig.OnStomp = nil :: ((rig: Rig, pos: Vector3, force: number) -> ())?
 Rig.OnSwing = nil :: ((rig: Rig) -> ())?
 Rig.OnLift = nil :: ((rig: Rig) -> ())?
+Rig.OnLand = nil :: ((rig: Rig) -> ())?
+Rig.OnGrow = nil :: ((rig: Rig, grew: boolean) -> ())?
+Rig.OnSpark = nil :: ((pos: Vector3) -> ())?
 Rig.OnBare = nil :: ((pos: Vector3, tint: Color3, size: Vector3) -> ())?
 
 local me = Players.LocalPlayer
@@ -127,6 +146,8 @@ local function readBlocks(model: Instance): ({ Look.Block }, { BasePart })
 				id = id,
 				mut = p:GetAttribute("Mut") :: string?,
 				paint = p:GetAttribute("Paint") :: string?,
+				big = p:GetAttribute("Big") :: number?,
+				seat = p:GetAttribute("Seat") :: Vector3?,
 			})
 			table.insert(parts, p)
 		end
@@ -177,7 +198,8 @@ local function refresh(rig: Rig, part: BasePart)
 						cb(s.mesh.Position, s.piece.tint, s.mesh.Size)
 					end
 					local m = bare:Clone()
-					m.Size = bare.Size * (rig.boss and 2 or 1.02)
+					s.size1 = bare.Size * (rig.boss and 2 or 1.02)
+					m.Size = s.size1 * rig.k
 					m.Anchored = true
 					m.CanCollide = false
 					m.CanQuery = false
@@ -186,17 +208,22 @@ local function refresh(rig: Rig, part: BasePart)
 					m.Parent = rig.folder
 					s.mesh:Destroy()
 					s.mesh = m
-					s.offset = CFrame.new((bare:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+					s.offset1 = CFrame.new((bare:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+					s.offset = CFrame.new(s.offset1.Position * rig.k)
 				end
 			end
-			s.mesh.Color = tintAt(if s.bare then Color3.fromRGB(120, 104, 96) else s.piece.tint, hp)
+			s.mesh.Color = if s.hollow
+				then Art.Yellow
+				else tintAt(if s.bare then Color3.fromRGB(120, 104, 96) else s.piece.tint, hp)
 		end
 	end
 end
 
 local function release(rig: Rig, part: BasePart)
 	for _, s in rig.byPart[part] or {} do
-		if not s.free then
+		if s.hollow then
+			s.mesh.Transparency = 1
+		elseif not s.free then
 			s.free = true
 			s.rest = part.CFrame:ToObjectSpace(s.mesh.CFrame)
 			s.kick = 0
@@ -219,9 +246,199 @@ local function drop(rig: Rig, part: BasePart)
 	rig.byPart[part] = nil
 end
 
+local FLOOR = 10.5 -- studs from the core down to the sole at size 1
+local function sized(cf: CFrame, k: number): CFrame
+	return if k == 1 then cf else CFrame.new(cf.Position * k) * cf.Rotation
+end
+
+-- Draws everything that still hangs on the robot at another size.
+local function rescale(rig: Rig, k: number)
+	rig.k = k
+	for _, s in rig.shells do
+		if not s.free then
+			s.mesh.Size = s.size1 * k
+			s.rest = sized(s.rest1, k)
+			s.offset = sized(s.offset1, k)
+		end
+	end
+end
+
+-- Hangs the sculpted parts on the server's blocks. Runs again whenever the set of blocks changes.
+local function dress(rig: Rig)
+	local model, root, folder = rig.model, rig.root, rig.folder
+	local blocks, parts = readBlocks(model)
+	rig.blocks, rig.parts = blocks, parts
+	local cell = model:GetAttribute("Cell")
+	rig.goal = if type(cell) == "number" and not rig.boss then cell / 2 else 1
+	local still, k = rig.still, rig.goal
+	rig.k = k
+	table.clear(rig.legs)
+	local rootCf = root.CFrame
+	local legByPart: { [BasePart]: Leg } = {}
+	for i, b in blocks do
+		if b.id == "leg" then
+			local hip = rootCf:PointToObjectSpace(parts[i].Position)
+			local s = if hip.X < 0 then -1 else 1
+			local foot = parts[i].Position + rootCf.RightVector * 0.5 * s * k - Vector3.new(0, 5.4 * k, 0)
+			local leg: Leg = {
+				side = s,
+				hip = hip,
+				foot = foot,
+				from = foot,
+				t = nil,
+				dur = 0.25,
+				part = parts[i],
+				thigh = CFrame.identity,
+				shin = CFrame.identity,
+				sole = CFrame.identity,
+				floorY = foot.Y,
+				rayAt = 0,
+				rayX = math.huge,
+				rayZ = math.huge,
+			}
+			table.insert(rig.legs, leg)
+			legByPart[parts[i]] = leg
+		end
+	end
+	for _, piece in Look.pieces(blocks, rig.scheme) do
+		local part = parts[piece.key]
+		local mesh, offset = pieceMesh(piece, folder)
+		if mesh then
+			local rest1 = sized(rootCf:ToObjectSpace(part.CFrame), 1 / k)
+			local s: Shell = {
+				mesh = mesh,
+				part = part,
+				piece = piece,
+				rest = rest1,
+				offset = offset,
+				size1 = mesh.Size,
+				rest1 = rest1,
+				offset1 = offset,
+				free = false,
+				kick = 0,
+				bare = false,
+				pop = 1,
+				leg = legByPart[part],
+			}
+			table.insert(rig.shells, s)
+			local list = rig.byPart[part]
+			if list then
+				table.insert(list, s)
+			else
+				rig.byPart[part] = { s }
+			end
+		end
+	end
+	for _, part in parts do
+		if not still then
+			part:GetAttributeChangedSignal("Hp"):Connect(function()
+				refresh(rig, part)
+			end)
+			part.AncestryChanged:Connect(function(_, parent)
+				if parent == nil or not part:IsDescendantOf(workspace) then
+					-- A robot that is being refitted loses its colliders first; its shell waits for the new ones.
+					local list = rig.byPart[part]
+					if not (rig.stale and list and list[1] and not list[1].free) then
+						drop(rig, part)
+					end
+				elseif not part:IsDescendantOf(model) or model.Parent == nil or model.Parent.Name == "Debris" then
+					release(rig, part)
+				end
+			end)
+			if ((part:GetAttribute("Hp") :: number?) or 1) < 1 then
+				refresh(rig, part)
+			end
+		end
+	end
+	-- The arm that is not there: a see-through one in the empty socket, asking to be filled.
+	if model:GetAttribute("Climb") and rig.side == "own" then
+		local has: { [string]: boolean } = {}
+		for _, p in parts do
+			local at = p:GetAttribute("Socket")
+			if type(at) == "string" then
+				has[at] = true
+			end
+		end
+		local empty = if not has.armL then "armL" elseif not has.armR then "armR" else nil
+		if empty then
+			local list = Graft.part(empty, Rules.StartArm)
+			local hollow: { Look.Block } = {}
+			for _, b in list do
+				if not b.joint then
+					table.insert(
+						hollow,
+						{ x = b.x, y = b.y, z = b.z, id = b.id, big = b.big, seat = Vector3.new(Graft.at(b)) }
+					)
+				end
+			end
+			-- The joint is only listed so that the pieces pick their arm shapes.
+			table.insert(hollow, { x = list[1].x, y = 2, z = 0, id = "frame" })
+			for _, piece in Look.pieces(hollow, rig.scheme) do
+				local b = hollow[piece.key]
+				local mesh, offset = pieceMesh(piece, folder)
+				if mesh and b.seat and not piece.glow then
+					mesh.Material = Enum.Material.ForceField
+					mesh.Color = Art.Yellow
+					mesh.CastShadow = false
+					local at = CFrame.new((b.seat - Vector3.new(0, 2, 0)) * 2)
+					local s: Shell = {
+						mesh = mesh,
+						part = root,
+						piece = piece,
+						rest = at,
+						offset = offset,
+						size1 = mesh.Size,
+						rest1 = at,
+						offset1 = offset,
+						hollow = true,
+						free = false,
+						kick = 0,
+						bare = false,
+						pop = 1,
+						leg = nil,
+					}
+					table.insert(rig.shells, s)
+				elseif mesh then
+					mesh:Destroy()
+				end
+			end
+		end
+	end
+	rescale(rig, k)
+end
+
+-- New parts on a machine that stays where it is.
+local function redress(rig: Rig)
+	local from = rig.k
+	for i = #rig.shells, 1, -1 do
+		local s = rig.shells[i]
+		if not s.free then
+			s.mesh:Destroy()
+			rig.byPart[s.part] = nil
+			table.remove(rig.shells, i)
+		end
+	end
+	-- The limb that flew over is now drawn on the robot itself.
+	for _, other in Rig.All do
+		for _, s in other.shells do
+			local chunk = s.part.Parent
+			if s.free and chunk and chunk:GetAttribute("BoltTo") == rig.id then
+				s.mesh.Transparency = 1
+			end
+		end
+	end
+	rig.stale = false
+	dress(rig)
+	rig.growFrom, rig.growAt = from, os.clock()
+	rescale(rig, from)
+	local cb = Rig.OnGrow
+	if cb then
+		cb(rig, rig.goal >= from)
+	end
+end
+
 local nextStill = -1
 local function build(model: Model, root: BasePart, id: number)
-	local blocks, parts = readBlocks(model)
 	local still = model:GetAttribute("Still") == true
 	local name = (model:GetAttribute("Kit") :: string?) or model.Name
 	local side = if still then "own" else sideOf(model)
@@ -255,8 +472,8 @@ local function build(model: Model, root: BasePart, id: number)
 		flinch = 0,
 		swing = nil,
 		hand = root.CFrame,
-		blocks = blocks,
-		parts = parts,
+		blocks = {},
+		parts = {},
 		boss = model:GetAttribute("Boss") == true,
 		still = still,
 		posedStill = false,
@@ -264,76 +481,16 @@ local function build(model: Model, root: BasePart, id: number)
 		ghost = false,
 		ghostAt = 0,
 		name = name,
+		k = 1,
+		goal = 1,
+		growFrom = 1,
+		growAt = nil,
+		rev = (model:GetAttribute("Rev") :: number?) or 0,
+		stale = false,
+		dropAt = if model:GetAttribute("Drop") then os.clock() else nil,
+		sparkAt = 0,
 	}
-	local rootCf = root.CFrame
-	local legByPart: { [BasePart]: Leg } = {}
-	for i, b in blocks do
-		if b.id == "leg" then
-			local hip = rootCf:PointToObjectSpace(parts[i].Position)
-			local s = if hip.X < 0 then -1 else 1
-			local foot = parts[i].Position + rootCf.RightVector * 0.5 * s - Vector3.new(0, 5.4, 0)
-			local leg: Leg = {
-				side = s,
-				hip = hip,
-				foot = foot,
-				from = foot,
-				t = nil,
-				dur = 0.25,
-				part = parts[i],
-				thigh = CFrame.identity,
-				shin = CFrame.identity,
-				sole = CFrame.identity,
-				floorY = foot.Y,
-				rayAt = 0,
-				rayX = math.huge,
-				rayZ = math.huge,
-			}
-			table.insert(rig.legs, leg)
-			legByPart[parts[i]] = leg
-		end
-	end
-	for _, piece in Look.pieces(blocks, scheme) do
-		local part = parts[piece.key]
-		local mesh, offset = pieceMesh(piece, folder)
-		if mesh then
-			local s: Shell = {
-				mesh = mesh,
-				part = part,
-				piece = piece,
-				rest = rootCf:ToObjectSpace(part.CFrame),
-				offset = offset,
-				free = false,
-				kick = 0,
-				bare = false,
-				pop = 1,
-				leg = legByPart[part],
-			}
-			table.insert(rig.shells, s)
-			local list = rig.byPart[part]
-			if list then
-				table.insert(list, s)
-			else
-				rig.byPart[part] = { s }
-			end
-		end
-	end
-	for _, part in parts do
-		if not still then
-			part:GetAttributeChangedSignal("Hp"):Connect(function()
-				refresh(rig, part)
-			end)
-			part.AncestryChanged:Connect(function(_, parent)
-				if parent == nil or not part:IsDescendantOf(workspace) then
-					drop(rig, part)
-				elseif not part:IsDescendantOf(model) or model.Parent == nil or model.Parent.Name == "Debris" then
-					release(rig, part)
-				end
-			end)
-			if ((part:GetAttribute("Hp") :: number?) or 1) < 1 then
-				refresh(rig, part)
-			end
-		end
-	end
+	dress(rig)
 	if side == "foe" or side == "ally" then
 		local hl = Instance.new("Highlight")
 		hl.FillTransparency = 1
@@ -343,6 +500,27 @@ local function build(model: Model, root: BasePart, id: number)
 		hl.Adornee = folder
 		hl.Parent = folder
 	end
+	model:GetAttributeChangedSignal("Rev"):Connect(function()
+		local rev = (model:GetAttribute("Rev") :: number?) or 0
+		rig.rev, rig.stale = rev, true
+		-- All the new colliders have to be here, or the shell would come out with holes in it.
+		local want, t0 = (model:GetAttribute("Blocks") :: number?) or 1, os.clock()
+		while rig.rev == rev and model.Parent and os.clock() - t0 < 2 do
+			local n = 0
+			for _, c in model:GetChildren() do
+				if c:GetAttribute("Rev") == rev then
+					n += 1
+				end
+			end
+			if n >= want then
+				break
+			end
+			RunService.Heartbeat:Wait()
+		end
+		if rig.rev == rev and Rig.All[id] == rig and model.Parent and model.Parent.Name ~= "Debris" then
+			redress(rig)
+		end
+	end)
 	model:GetAttributeChangedSignal("Swing"):Connect(function()
 		if model:GetAttribute("Swing") then
 			rig.swing = 0
@@ -472,10 +650,51 @@ local function claim(chunk: Model, s: Shell)
 	end
 end
 
+-- Where a socket is on a robot, as drawn: x and y in cells from the core.
+local SOCKET: { [string]: Vector3 } = {
+	armR = Vector3.new(3.4, 0, 0),
+	armL = Vector3.new(-3.4, 0, 0),
+	shoulderR = Vector3.new(1.6, 2, 0),
+	shoulderL = Vector3.new(-1.6, 2, 0),
+	back = Vector3.new(0, 2.4, 1),
+}
+function Rig.socket(rig: Rig, name: string): Vector3
+	return (rig.root.CFrame * CFrame.new((SOCKET[name] or Vector3.zero) * 2 * rig.k)).Position
+end
+
+-- A torn limb on its way to a shoulder: pulled out slowly, slammed home, and taking its new owner's size.
+local function boltCf(s: Shell, chunk: Model, to: number, flat: CFrame, dt: number): CFrame
+	local holder = Rig.All[to]
+	if holder == nil then
+		return flat
+	end
+	local t = s.held
+	if t == nil then
+		t = 0
+		s.heldFrom = s.mesh.CFrame
+		s.size1 = s.mesh.Size
+	end
+	t = math.min(1, (t :: number) + dt / Rules.Fly)
+	s.held = t
+	local was = (chunk:GetAttribute("Cell") :: number?) or 2
+	local fit = holder.k * 2 / was
+	local e = (t :: number) ^ 2.4
+	s.mesh.Size = s.size1 * (1 + (fit - 1) * e)
+	local rel = chunk:GetPivot():ToObjectSpace(flat)
+	local at = Rig.socket(holder, tostring(chunk:GetAttribute("BoltSocket")))
+	local goal = CFrame.new(at) * holder.root.CFrame.Rotation * CFrame.new(rel.Position * fit) * rel.Rotation
+	local from = s.heldFrom or flat
+	return from:Lerp(goal, e) + Vector3.new(0, math.sin((t :: number) * math.pi) * 5 * holder.k, 0)
+end
+
 -- Broken pieces ride the server's debris, unless a magnet hand has claimed the limb they belong to.
 local function freeCf(s: Shell, dt: number): CFrame
 	local flat = s.part.CFrame * s.rest
 	local chunk = s.part.Parent
+	local to = if chunk then chunk:GetAttribute("BoltTo") else nil
+	if type(to) == "number" and chunk and chunk:IsA("Model") then
+		return boltCf(s, chunk, to, flat, dt)
+	end
 	local by = if chunk then chunk:GetAttribute("HeldBy") else nil
 	if type(by) ~= "number" or chunk == nil or not chunk:IsA("Model") then
 		local loose = if chunk then clubs[chunk] else nil
@@ -524,6 +743,7 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: n
 	local speed = rig.vel.Magnitude
 	local look = rig.look
 	local right = Vector3.new(-look.Z, 0, look.X)
+	local k = rig.k
 	local rayPeriod = if speed < 0.25 and not rig.legs[1].t
 		then 0.25
 		elseif dist < 120 or rig.side == "own" then 0.05
@@ -533,23 +753,23 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: n
 		if attached then
 			local hip = hips * leg.hip
 			local movedXZ = math.abs(hip.X - leg.rayX) + math.abs(hip.Z - leg.rayZ)
-			if now >= leg.rayAt or movedXZ > 2.5 then
+			if now >= leg.rayAt or movedXZ > 2.5 * k then
 				leg.rayAt = now + rayPeriod
 				leg.rayX = hip.X
 				leg.rayZ = hip.Z
-				local hit = workspace:Raycast(hip, Vector3.new(0, -12, 0), down)
+				local hit = workspace:Raycast(hip, Vector3.new(0, -12 * k, 0), down)
 				leg.floorY = if hit then hit.Position.Y else rig.pos.Y - 100
 			end
 			local floorY = leg.floorY
 			local lead = rig.vel * 0.16
-			if lead.Magnitude > 3.7 then
-				lead = lead.Unit * 3.7
+			if lead.Magnitude > 3.7 * k then
+				lead = lead.Unit * 3.7 * k
 			end
-			local air = floorY < hip.Y - 8.4
-			local home = Vector3.new(hip.X, floorY, hip.Z) + right * 0.55 * leg.side
+			local air = floorY < hip.Y - 8.4 * k
+			local home = Vector3.new(hip.X, floorY, hip.Z) + right * 0.55 * k * leg.side
 			if air then
 				leg.t = nil
-				local hang = hip + Vector3.new(0, -5.6 + (i % 2) * 0.8, 0) - look * 0.8 + right * leg.side * 0.3
+				local hang = hip + (Vector3.new(0, -5.6 + (i % 2) * 0.8, 0) - look * 0.8 + right * leg.side * 0.3) * k
 				leg.foot = leg.foot:Lerp(hang, math.min(1, dt * 14))
 				leg.from = leg.foot
 			else
@@ -557,7 +777,7 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: n
 				local t = leg.t
 				if t == nil then
 					local gap = Vector3.new(leg.foot.X - want.X, 0, leg.foot.Z - want.Z).Magnitude
-					local need = math.clamp(speed * 0.24, 0.7, 6)
+					local need = math.clamp(speed * 0.24, 0.7 * k, 6 * k)
 					local busy = false
 					for _, o in rig.legs do
 						local ot = o.t
@@ -565,14 +785,14 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: n
 							busy = true
 						end
 					end
-					if (gap > need and not busy) or gap > 9 or math.abs(leg.foot.Y - floorY) > 1.6 then
+					if (gap > need and not busy) or gap > 9 * k or math.abs(leg.foot.Y - floorY) > 1.6 * k then
 						leg.t = 0
 						leg.from = leg.foot
 						local lift = Rig.OnLift
 						if lift and not lite then
 							lift(rig)
 						end
-						leg.dur = math.clamp(0.36 - speed * 0.005, 0.19, 0.36)
+						leg.dur = math.clamp(0.36 - speed * 0.005 / k, 0.19, 0.36) * math.max(1, k ^ 0.5)
 					end
 				else
 					t += dt / leg.dur
@@ -580,7 +800,7 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: n
 						leg.t = nil
 						leg.foot = want
 						local force = math.clamp(0.35 + speed / 40, 0, 1.2)
-						rig.bobVel -= 3.4 * force
+						rig.bobVel -= 3.4 * force * k
 						local cb = Rig.OnStomp
 						if cb and not lite then
 							cb(rig, want, force)
@@ -589,18 +809,19 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: n
 						leg.t = t
 						local e = t * t * (3 - 2 * t)
 						local p = leg.from:Lerp(want + rig.vel * (1 - t) * leg.dur, e)
-						leg.foot = p + Vector3.new(0, math.sin(t * math.pi) * (0.9 + math.min(speed, 30) * 0.05), 0)
+						leg.foot = p + Vector3.new(0, math.sin(t * math.pi) * (0.9 + math.min(speed, 30) * 0.05) * k, 0)
 					end
 				end
 			end
-			local ankle = leg.foot + Vector3.new(0, Look.Ankle, 0)
+			local ankle = leg.foot + Vector3.new(0, Look.Ankle * k, 0)
 			local to = ankle - hip
-			if to.Magnitude > Look.Reach then
-				ankle = hip + to.Unit * Look.Reach
+			local reach = Look.Reach * k
+			if to.Magnitude > reach then
+				ankle = hip + to.Unit * reach
 			end
-			leg.thigh, leg.shin = Look.leg(hip, ankle, (look + right * leg.side * 0.12).Unit)
+			leg.thigh, leg.shin = Look.leg(hip, ankle, (look + right * leg.side * 0.12).Unit, k)
 			local t2 = leg.t
-			local toe = if t2 then math.sin(t2 * math.pi * 2) * -0.55 elseif to.Magnitude > Look.Reach then -0.5 else 0
+			local toe = if t2 then math.sin(t2 * math.pi * 2) * -0.55 elseif to.Magnitude > reach then -0.5 else 0
 			leg.sole = CFrame.lookAt(ankle, ankle + look) * CFrame.Angles(toe, -0.12 * leg.side, 0)
 		end
 	end
@@ -614,9 +835,39 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 	local root = rig.root
 	local alive = root.Parent == rig.model and rig.model.Parent ~= nil and rig.model.Parent.Name ~= "Debris"
 	local rc = root.CFrame
+	local grow = rig.growAt
+	if grow then
+		-- Overshoots and settles, like something slammed on.
+		local t = (now - grow) / 0.45
+		if t >= 1 then
+			rig.growAt = nil
+			rescale(rig, rig.goal)
+		else
+			local e = 1 - (1 - t) ^ 3 + math.sin(t * math.pi) * 0.22
+			rescale(rig, rig.growFrom + (rig.goal - rig.growFrom) * e)
+		end
+	end
+	local k = rig.k
+	if k ~= rig.goal then
+		rc += Vector3.new(0, -FLOOR * (rig.goal - k), 0)
+	end
+	local fall = rig.dropAt
+	if fall then
+		local t = (now - fall) / Rules.Drop
+		if t >= 1 then
+			rig.dropAt = nil
+			rig.bobVel = -26 * k
+			local cb = Rig.OnLand
+			if cb then
+				cb(rig)
+			end
+		else
+			rc += Vector3.new(0, 170 * (1 - t * t), 0)
+		end
+	end
 	if alive then
 		local v = (rc.Position - rig.pos) / math.max(dt, 1 / 240)
-		if v.Magnitude > 160 then
+		if v.Magnitude > 160 or fall or grow then
 			v = Vector3.zero
 			for _, leg in rig.legs do
 				leg.foot += rc.Position - rig.pos
@@ -624,6 +875,11 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			end
 		end
 		rig.pos = rc.Position
+		if fall then
+			for _, leg in rig.legs do
+				leg.foot = rc.Position - Vector3.new(0, FLOOR * k, 0)
+			end
+		end
 		if rig.side == "own" and not rig.still then
 			mine = rig.pos
 		end
@@ -686,10 +942,10 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		rig.spin -= rig.vel:Dot(rig.look) * dt / 1.66
 
 		local crouch = if walk then -0.35 - math.min(speed, 30) * 0.012 else 0
-		local base = rc * CFrame.new(0, rig.bob * 0.35 + breathe + crouch, 0)
-		local hipPivot = base * CFrame.new(0, -4, 0)
-		local hips = hipPivot * CFrame.Angles(rig.pitch * 0.35, 0, rig.roll * 0.4) * CFrame.new(0, 4, 0)
-		local torso = hipPivot * CFrame.Angles(rig.pitch + shiver, 0, rig.roll + shiver) * CFrame.new(0, 4, 0)
+		local base = rc * CFrame.new(0, rig.bob * 0.35 + (breathe + crouch) * k, 0)
+		local hipPivot = base * CFrame.new(0, -4 * k, 0)
+		local hips = hipPivot * CFrame.Angles(rig.pitch * 0.35, 0, rig.roll * 0.4) * CFrame.new(0, 4 * k, 0)
+		local torso = hipPivot * CFrame.Angles(rig.pitch + shiver, 0, rig.roll + shiver) * CFrame.new(0, 4 * k, 0)
 		if walk then
 			stepLegs(rig, hips, dt, now, dist, far)
 		end
@@ -714,13 +970,13 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		end
 		torso *= CFrame.Angles(0, clubYaw, 0)
 		local armR = torso
-			* CFrame.new(4, 0, 0)
+			* CFrame.new(4 * k, 0, 0)
 			* CFrame.Angles(rig.aim + swing + clubPitch - rig.pitch * 0.6, 0, 0.04)
-			* CFrame.new(-4, 0, 0)
+			* CFrame.new(-4 * k, 0, 0)
 		local armL = torso
-			* CFrame.new(-4, 0, 0)
+			* CFrame.new(-4 * k, 0, 0)
 			* CFrame.Angles(rig.aim - swing - rig.pitch * 0.6, 0, -0.04)
-			* CFrame.new(4, 0, 0)
+			* CFrame.new(4 * k, 0, 0)
 		local head = torso
 			* CFrame.Angles(rig.aim * 0.35, math.sin(rig.phase * 0.31) * 0.22 * (if rig.aimHold > 0 then 0 else 1), 0)
 		if (rig.model:GetAttribute("Club") :: number?) ~= nil and rig.model.Parent then
@@ -751,7 +1007,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 					if g == "spin" then
 						cf = b * s.rest * s.piece.cf * CFrame.Angles(rig.spin, 0, 0) * s.piece.cf:Inverse() * s.offset
 					elseif s.kick > 0.01 then
-						cf = b * s.rest * CFrame.new(0, 0, s.kick) * s.offset
+						cf = b * s.rest * CFrame.new(0, 0, s.kick * k) * s.offset
 						s.kick *= math.exp(-dt * 13)
 					else
 						cf = b * s.rest * s.offset
@@ -759,6 +1015,19 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 				end
 				table.insert(moveParts, s.mesh)
 				table.insert(moveTo, cf)
+			end
+		end
+		-- The empty socket spits sparks now and then.
+		if rig.side == "own" and now > rig.sparkAt then
+			rig.sparkAt = now + 0.35 + math.random() * 0.7
+			for _, s in rig.shells do
+				if s.hollow then
+					local cb = Rig.OnSpark
+					if cb then
+						cb((torso * CFrame.new(4 * k * s.piece.side, 0, 0)).Position)
+					end
+					break
+				end
 			end
 		end
 	else

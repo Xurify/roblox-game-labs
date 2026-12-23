@@ -12,7 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Mechs = require(script.Parent.Mechs)
 local World = require(script.Parent.World)
 
-export type BotRole = string -- "hub" | "match" | "raid" | "dummy"
+export type BotRole = string -- "hub" | "match" | "raid" | "climb" | "dummy"
 
 export type BotAgent = {
 	mech: Mechs.Mech,

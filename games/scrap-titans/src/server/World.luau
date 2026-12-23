@@ -166,6 +166,49 @@ local function buildArena(index: number, center: Vector3): Arena
 	return { index = index, center = center, spawns = spawns, radius = ARENA_HALF - 4 }
 end
 
+-- One quiet yard for each climber, built the first time it is needed. Open middle, cover to the sides: a foe
+-- thirty metres tall needs room, and there is only ever one.
+local CLIMB_LAYOUT: Layout = {
+	{ "Container", -58, 40, 18, 1 },
+	{ "Container", 62, 34, -24, 2 },
+	{ "Stack2", -82, -26, 78, 4 },
+	{ "Stack2", 86, -30, 96, 3 },
+	{ "Container", -60, -66, -30, 5 },
+	{ "Container", 62, -68, 22, 2 },
+	{ "Bales", -34, 6, 20, 2 },
+	{ "Bales", 38, -12, -14, 3 },
+	{ "Tyres", 30, 52, 62, 5 },
+	{ "Tyres", -30, -44, -58, 5 },
+	{ "Car", -34, 78, 40, 4 },
+	{ "Car", 34, -84, 130, 2 },
+	{ "Pylon", -104, 54, 0, 3 },
+	{ "Pylon", 104, -50, 0, 3 },
+}
+World.Climbs = {} :: { Arena }
+function World.climbArena(index: number): Arena
+	local built = World.Climbs[index]
+	if built then
+		return built
+	end
+	local center = Vector3.new((index - 1) * 1600 - 4800, 0, -6000)
+	local f = folder("Climb" .. index, World.MapFolder)
+	floorAndWalls(f, center, ARENA_HALF)
+	for _, row in CLIMB_LAYOUT do
+		prop(f, row[1], at(center), row[2], row[3], row[4], row[5])
+	end
+	local arena: Arena = {
+		index = index,
+		center = center,
+		spawns = {
+			{ CFrame.lookAt(center + Vector3.new(0, 4, 62), center + Vector3.new(0, 4, 0)) },
+			{ CFrame.lookAt(center + Vector3.new(0, 4, -8), center + Vector3.new(0, 4, 60)) },
+		},
+		radius = ARENA_HALF - 4,
+	}
+	World.Climbs[index] = arena
+	return arena
+end
+
 local function buildRaid()
 	local f = folder("Crater", World.MapFolder)
 	floorAndWalls(f, World.RaidCenter, World.RaidRadius + 4)

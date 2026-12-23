@@ -27,7 +27,6 @@ local Climb = {}
 Climb.Rungs = 5
 Climb.Start = 9 -- metres you stand at with one arm
 Climb.HeadCells = 6.55 -- how many cells tall a robot is, sole to crown
-Climb.YardRuns = 3 -- finished runs before the yard opens
 Climb.ShelfSize = 12
 
 -- Seconds.
@@ -41,6 +40,10 @@ Climb.Fly = 0.32 -- a limb on its way to your shoulder
 Climb.Reach = 75 -- studs a torn limb can be from you when you press the key
 
 Climb.StartArm = { gun = "blaster", paint = "", big = 0.95, size = 0, rung = 0, power = 0.85 } :: Part
+-- What a run starts with: one arm. The empty shoulder next to it is the tutorial.
+function Climb.startWorn(): Worn
+	return { armR = table.clone(Climb.StartArm) }
+end
 
 type Row = {
 	name: string,
@@ -267,7 +270,7 @@ function Climb.play(
 	clears: number,
 	rng: () -> number
 ): Outcome
-	local worn: Worn = { armR = Climb.StartArm }
+	local worn: Worn = Climb.startWorn()
 	if kept then
 		worn.armL = kept
 	end

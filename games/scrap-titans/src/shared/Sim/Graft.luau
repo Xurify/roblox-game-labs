@@ -171,25 +171,29 @@ local PLATE: { [string]: { number } } = {
 	back = { 0, 1, -1 },
 }
 
+-- The bare robot everyone starts from: a body and two legs, no arms. A garage can hand over another list,
+-- as long as the shoulder joints at x = +-2 and the column above x = +-1 stay free.
+Graft.Body = {
+	{ x = 0, y = 2, z = 0, id = "cockpit" },
+	{ x = 0, y = 1, z = 0, id = "frame" },
+	{ x = 0, y = 0, z = 0, id = "frame" },
+	{ x = 1, y = 0, z = 0, id = "leg" },
+	{ x = -1, y = 0, z = 0, id = "leg" },
+	{ x = 1, y = 1, z = 0, id = "frame" },
+	{ x = -1, y = 1, z = 0, id = "frame" },
+	{ x = 1, y = 2, z = 0, id = "frame" },
+	{ x = -1, y = 2, z = 0, id = "frame" },
+	{ x = 0, y = 2, z = -1, id = "frame" },
+} :: { Block }
+
 -- The whole robot. `paint` is the body colour ("" is your own yellow).
-function Graft.blocks(worn: Worn, paint: string): { Block }
+function Graft.blocks(worn: Worn, paint: string, body: { Block }?): { Block }
 	local coat: string? = if paint == "" then nil else paint
 	local out: { Block } = {}
-	for _, b in
-		{
-			{ 0, 2, 0, "cockpit" },
-			{ 0, 1, 0, "frame" },
-			{ 0, 0, 0, "frame" },
-			{ 1, 0, 0, "leg" },
-			{ -1, 0, 0, "leg" },
-			{ 1, 1, 0, "frame" },
-			{ -1, 1, 0, "frame" },
-			{ 1, 2, 0, "frame" },
-			{ -1, 2, 0, "frame" },
-			{ 0, 2, -1, "frame" },
-		} :: { { any } }
-	do
-		table.insert(out, { x = b[1], y = b[2], z = b[3], id = b[4], paint = coat })
+	for _, b in body or Graft.Body do
+		local c = table.clone(b)
+		c.paint = c.paint or coat
+		table.insert(out, c)
 	end
 	for _, s in Graft.Sockets do
 		local p = worn[s]
