@@ -185,6 +185,22 @@ return function(t)
 		t.ok(p.hold == nil and r.items[1].state == "ground")
 		t.ok(Room.Hall.x0 < r.items[1].x and r.items[1].x < Room.Hall.x1, "it lies in the hall")
 	end)
+	t.test("a hitch on the train pulls nobody back, a jump through the wall does", function()
+		local r = Round.new(5, { "lamp" }, {})
+		local p = Round.join(r, 1, 0)
+		p.h = 2
+		local ok, left = Round.fair(p, math.huge, 0, 0)
+		for _ = 1, 40 do -- twenty messages a second, on the wagon
+			ok, left = Round.fair(p, left, 32 / 20, 1 / 20)
+			t.ok(ok)
+		end
+		ok, left = Round.fair(p, left, 0, 1.2) -- everything stood still
+		t.ok(ok)
+		ok, left = Round.fair(p, left, 46, 1 / 20) -- and the train is 46 studs further
+		t.ok(ok, "after a hitch")
+		t.ok(not (Round.fair(p, left, 46, 1 / 20)), "but not twice")
+		t.ok(not (Round.fair(p, math.huge, 180, 1)), "to the other end of the hall")
+	end)
 	t.test("nothing begins before you have taken something", function()
 		local r = Round.new(5, { "lamp" }, {})
 		local p = Round.join(r, 1, 0)

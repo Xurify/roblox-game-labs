@@ -452,6 +452,18 @@ function Round.moved(r: Round, id: number, x: number, y: number, z: number, vx: 
 	end
 end
 
+-- Can somebody have come d studs further since dt seconds ago? left = what they have in hand from the seconds before, so
+-- that a hitch of a second, after which the train catches up in one jump, is no reason to pull anybody back.
+-- Gives back the new rest. Fill it with math.huge at the start.
+function Round.fair(p: Player, left: number, d: number, dt: number): (boolean, number)
+	local v = math.max(Size.speed(p.h), 32) * 1.5 + 30 -- the wagon and a fall are the quickest
+	left = math.min(left + v * dt, v + p.h * 0.6 + 6)
+	if d > left then
+		return false, left
+	end
+	return true, left - d
+end
+
 -- the vacuum ran into a player: what they carried is on the floor
 function Round.bump(r: Round, id: number)
 	local p = r.players[id]

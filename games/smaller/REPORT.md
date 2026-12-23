@@ -37,7 +37,7 @@ There is no shop, no daily timer and no trading, as asked.
 ## 4. What was measured
 FINALTABLE
 
-`bash scripts/check.sh` passes: format, lint, types, build, 35 tests of the rules and 108 simulated evenings.
+`bash scripts/check.sh` passes: format, lint, types, build, 36 tests of the rules and 108 simulated evenings.
 
 ## 5. Do I want to press Again?
 Yes, for three reasons that were seen in play: each thing stands in the town afterwards and the next one is already shown; the way of last time is closed, so the second evening is a different game; and the whole evening is short enough to do one more. What does not carry yet: the town itself is three toy houses on an empty yard. The reward is there, but it is not beautiful. That is the first job of the look.

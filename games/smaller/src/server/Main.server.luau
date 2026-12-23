@@ -40,6 +40,7 @@ type Seat = {
 	yaw: number,
 	flags: number,
 	moved: number, -- os.clock of the last move
+	left: number, -- studs they may still go right now, see Round.fair
 	told: boolean, -- has seen the result
 }
 local seats: { [number]: Seat } = {}
@@ -158,7 +159,7 @@ local function start()
 	for i, id in ids do
 		Round.join(r, id, if i == slow then Round.Late else 0)
 		local s = seats[id]
-		s.again, s.told, s.moved = false, false, 0
+		s.again, s.told, s.moved, s.left = false, false, 0, math.huge
 	end
 	for _, id in ids do
 		hello(seats[id])
@@ -232,6 +233,7 @@ local function join(player: Player)
 		yaw = 0,
 		flags = 0,
 		moved = 0,
+		left = math.huge,
 		told = false,
 	}
 end
@@ -400,11 +402,10 @@ Move.OnServerEvent:Connect(function(player, x: any, y: any, z: any, vx: any, vz:
 		end
 	end
 	local now = os.clock()
-	local dt = math.clamp(now - s.moved, 0.02, 1)
-	-- how far can anybody get in this time? The wagon and a fall are the quickest
-	local far = (math.max(Size.speed(p.h), 32) * 1.5 + 30) * dt + p.h * 0.6 + 6
 	local d = math.sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2)
-	if s.moved > 0 and d > far then
+	local fair, left = Round.fair(p, s.left, d, math.clamp(now - s.moved, 0, 1))
+	s.left = left
+	if s.moved > 0 and not fair then
 		p.bad += 1
 		if p.bad < 6 then
 			Tell:FireClient(player, { kind = "back", x = p.x, y = p.y, z = p.z })
