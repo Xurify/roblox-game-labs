@@ -756,18 +756,30 @@ local land: Types.Land = {
 			end
 			local parts = big.parts :: { [string]: MeshPart }
 			local head = p + 0.08
-			local span = 0.2 -- how much of the way its body covers
 			local cuts = { 0, 0.42, 0.6, 0.76, 0.9, 1 }
 			-- near the end the tail comes up out of the water
 			local up = clamp((p - 0.74) / 0.1, 0, 1) * clamp((1 - p) / 0.05, 0, 1)
 			up = up * up * (3 - 2 * up)
+			-- the body is a chain: every joint lies one body part behind the last one, along the way the head took
 			local spine: { Vector3 } = {}
-			for i = 1, 6 do
-				local t = head - cuts[i] * span
-				local q = way(t)
+			local u = head
+			local last = way(u)
+			spine[1] = at * (last + v3(0, up * -14, 0))
+			for i = 2, 6 do
+				local long = (cuts[i] - cuts[i - 1]) * WHALE
+				local q = last
+				for _ = 1, 60 do
+					u -= 0.004
+					q = way(u)
+					if (q - last).Magnitude >= long then
+						break
+					end
+				end
+				last = q
 				local beat = sin(time * 1.5 - i * 0.7) * (i - 1) * 1.1 * (1 - up)
-				local lift = up * ({ -14, -8, 0, 12, 27, 42 })[i]
-				spine[i] = at * (q + v3(0, beat + lift, 0))
+				local want = at * (q + v3(0, beat + up * ({ -14, -8, 0, 14, 34, 54 })[i], 0))
+				local before = spine[i - 1]
+				spine[i] = before + (want - before).Unit * long
 			end
 			for i = 1, 5 do
 				local from, to = spine[i], spine[i + 1]

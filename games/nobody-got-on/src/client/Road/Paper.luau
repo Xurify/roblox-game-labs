@@ -993,8 +993,10 @@ local land: Types.Land = {
 					local shift = CFrame.identity
 					if name == "lids" then
 						shift = cf(0, open * 24, 0)
+						part.Transparency = if open > 0.5 then 1 else 0
 					elseif name == "lash" then
-						shift = cf(0, open * 17, 0)
+						-- open: the same lashes turned over stand above the eyes
+						shift = if open > 0.5 then cf(0, 14 + open * 17, 0) * ang(0, 0, pi) else cf(0, open * 17, 0)
 					elseif name == "halo3" then
 						shift = ang(0, 0, time * 0.02)
 					elseif name == "halo2" then

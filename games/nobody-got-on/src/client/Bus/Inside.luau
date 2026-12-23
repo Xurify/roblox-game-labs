@@ -62,11 +62,12 @@ local function seat(kind: number): MeshPart?
 	local base = ({ C.seat, Color3.fromRGB(60, 118, 142), Color3.fromRGB(74, 138, 112) })[kind]
 	-- cushion and back, quilted
 	Carve.cushion(b, v3(3.3, 0.95, 2.9), cf(0, top - 0.46, -0.05), base, 5, 28)
-	local back = cf(0, top + 1.62, 1.42) * ang(-0.13, 0, 0)
-	Carve.cushion(b, v3(3.3, 0.75, 3.7), back * ang(pi / 2, 0, 0), base, 5, 28)
+	-- low backs: whoever stands in the aisle sees every head in the bus
+	local back = cf(0, top + 1.14, 1.42) * ang(-0.13, 0, 0)
+	Carve.cushion(b, v3(3.3, 0.75, 2.75), back * ang(pi / 2, 0, 0), base, 5, 28)
 	-- piping
 	local pipe = {}
-	for i, q in Carve.rounded(-1.6, 1.6, -1.8, 1.8, 0.75, 5) do
+	for i, q in Carve.rounded(-1.6, 1.6, -1.33, 1.33, 0.7, 5) do
 		pipe[i] = (back * cf(q.X, q.Y, -0.24)).Position
 	end
 	table.insert(pipe, pipe[1])
@@ -117,14 +118,14 @@ local function seat(kind: number): MeshPart?
 	end
 	local front = back * cf(0, 0, -0.38)
 	if kind == 1 then
-		patch(front * cf(0.62, 0.72, 0), 1.05, 0.95, C.coral, C.cream, 0.12, 2)
-		patch(front * cf(-0.85, -0.5, 0), 0.8, 0.8, C.mustard, C.dark, -0.2, 1)
+		patch(front * cf(0.62, 0.46, 0), 1.05, 0.95, C.coral, C.cream, 0.12, 2)
+		patch(front * cf(-0.85, -0.3, 0), 0.8, 0.8, C.mustard, C.dark, -0.2, 1)
 	elseif kind == 2 then
-		patch(front * cf(-0.6, 0.6, 0), 1.15, 0.85, C.cream, C.coral, -0.1, 1)
-		patch(front * cf(0.8, -0.35, 0), 0.75, 1, C.navy, C.mustard, 0.16, 2)
+		patch(front * cf(-0.6, 0.48, 0), 1.15, 0.85, C.cream, C.coral, -0.1, 1)
+		patch(front * cf(0.8, -0.2, 0), 0.75, 1, C.navy, C.mustard, 0.16, 2)
 	else
-		patch(front * cf(0.35, 0.25, 0), 1.35, 1.15, C.mustard, C.coral, 0.06, 2)
-		patch(front * cf(-1.05, 1.05, 0), 0.62, 0.6, C.coral, C.cream, 0.3, 0)
+		patch(front * cf(0.35, 0.15, 0), 1.35, 1.15, C.mustard, C.coral, 0.06, 2)
+		patch(front * cf(-1.0, 0.72, 0), 0.62, 0.6, C.coral, C.cream, 0.3, 0)
 	end
 	patch(
 		cf(-0.7, top + 0.03, -0.5) * ang(-pi / 2, 0, 0),
@@ -147,17 +148,17 @@ local function seat(kind: number): MeshPart?
 	-- brass handle along the top, wooden arm at the aisle
 	b:tube(
 		Mesh.curve({
-			(back * cf(-1.5, 1.5, 0.2)).Position,
-			(back * cf(-1.1, 2.12, 0.14)).Position,
-			(back * cf(1.1, 2.12, 0.14)).Position,
-			(back * cf(1.5, 1.5, 0.2)).Position,
+			(back * cf(-1.5, 1.05, 0.2)).Position,
+			(back * cf(-1.1, 1.6, 0.14)).Position,
+			(back * cf(1.1, 1.6, 0.14)).Position,
+			(back * cf(1.5, 1.05, 0.2)).Position,
 		}, 5),
 		0.08,
 		8,
 		C.brass
 	)
 	b:shade({ low = 0.6, high = 1.06, under = 0.3, grain = 0.1 })
-	return Carve.dress(b:build({ smooth = 50, name = "Seat", uv = 2.2 }), Paints.weave())
+	return Carve.dress(b:build({ smooth = 50, name = "Seat", uv = 1.6 }), Paints.weave())
 end
 
 local function rails(model: Model)
@@ -275,25 +276,40 @@ end
 local function lamps(model: Model): ({ { Lamp } }, { PointLight })
 	local arms = Mesh.new()
 	local tulip = Mesh.new()
+	-- a glass flower with seven petals: outside from the neck to the rim, then back up inside. Amber at the neck and in the
+	-- folds, bright at the rim, because light itself takes no shadows.
 	local flower = {
-		v2(0.12, 0),
-		v2(0.3, -0.1),
-		v2(0.42, -0.3),
-		v2(0.4, -0.52),
-		v2(0.52, -0.74),
-		v2(0.46, -0.72),
-		v2(0.3, -0.5),
-		v2(0, -0.4),
+		{ 0.13, 0, 0.5 },
+		{ 0.32, -0.1, 0.6 },
+		{ 0.46, -0.32, 0.78 },
+		{ 0.45, -0.56, 0.92 },
+		{ 0.6, -0.82, 1 },
+		{ 0.54, -0.8, 1.08 },
+		{ 0.36, -0.5, 1.12 },
+		{ 0.02, -0.36, 1.15 },
 	}
+	local rings = {}
 	for i, q in flower do
-		flower[i] = q * 1.05
+		local ring, wide = {}, math.clamp((i - 1) / 4, 0, 1) * (if i > 6 then 0 else 1)
+		for k = 1, 28 do
+			local a = k / 28 * 2 * pi
+			local petal = math.abs(cos(a * 3.5))
+			local r = q[1] * (1 + (petal - 0.6) * 0.2 * wide)
+			local h = q[2] - (petal - 0.6) * 0.16 * wide
+			local light = q[3] * (1 - (1 - petal) ^ 2 * 0.3 * (if i > 5 then 0.4 else 1))
+			ring[k] = tulip:vert(
+				v3(cos(a) * r, h, sin(a) * r),
+				Color3.new(math.min(1, light), math.min(1, light ^ 1.35), math.min(1, light ^ 1.9))
+			)
+		end
+		rings[i] = ring
 	end
-	-- the profile runs downwards, so it is turned over
-	local up = {}
-	for i = #flower, 1, -1 do
-		table.insert(up, flower[i])
+	for i = 1, #rings - 1 do
+		for k = 1, 28 do
+			local n = k % 28 + 1
+			tulip:quad(rings[i][k], rings[i][n], rings[i + 1][n], rings[i + 1][k])
+		end
 	end
-	tulip:lathe(up, 14, nil, WHITE)
 	local template = tulip:build({ smooth = 60, name = "Tulip", material = Mat.Neon })
 	local out, lights = {}, {}
 	for row, z in ROWS do
@@ -1036,7 +1052,7 @@ function Inside.build(parent: Instance): Inside
 	for _, z in ROWS do
 		for _, x in { -BusPlan.SEAT_X, BusPlan.SEAT_X } do
 			Carve.solid(solid, v3(3.2, BusPlan.SEAT_Y, 2.7), cf(x, BusPlan.SEAT_Y / 2, z))
-			Carve.solid(solid, v3(3.2, 3.4, 0.6), cf(x, BusPlan.SEAT_Y + 1.7, z + 1.45))
+			Carve.solid(solid, v3(3.2, 2.6, 0.6), cf(x, BusPlan.SEAT_Y + 1.3, z + 1.45))
 		end
 	end
 	Carve.solid(solid, v3(4.4, 3, 2.6), cf(-4.1, 1.5, 22.1))

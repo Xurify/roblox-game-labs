@@ -239,6 +239,11 @@ local function take(self: Road, template: MeshPart): BasePart
 	local p = table.remove(pool)
 	if not p then
 		p = template:Clone()
+		-- what stands far away throws its shadow where nobody can tell
+		local far = template:GetAttribute("Behind")
+		if typeof(far) == "number" and far >= 500 then
+			(p :: BasePart).CastShadow = false
+		end
 		p.Parent = self.folder
 		self.count += 1
 	end
