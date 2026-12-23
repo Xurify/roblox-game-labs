@@ -521,7 +521,8 @@ local function dressing(model: Model): ({ BasePart }, { BasePart })
 		table.insert(tail, p)
 	end
 	for i = -1, 1 do
-		local p = Carve.part(model, Vector3.one * 0.4, cf(i * 1.6, 10.25 - math.abs(i) * 0.1, -22.9), C.burn, Mat.Neon)
+		-- on top of the sign: further back they would show inside, over the mirror
+		local p = Carve.part(model, Vector3.one * 0.36, cf(i * 1.6, 9.74, -24.05), C.burn, Mat.Neon)
 		p.Shape = Enum.PartType.Ball
 		p.Name = "Marker"
 		p.CastShadow = false
