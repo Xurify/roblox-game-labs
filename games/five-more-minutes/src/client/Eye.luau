@@ -80,21 +80,19 @@ function Eye.fall(from: CFrame, bed: Vector3, k: number): CFrame
 end
 
 -- In its arms: seen from the front, a little from the side.
-function Eye.hug(from: CFrame, it: CFrame, k: number): CFrame
-	local at = it * CFrame.new(9, 11, -20)
+-- `side` 1 or -1: from its right or its left, wherever no pillow stands
+function Eye.hug(from: CFrame, it: CFrame, k: number, side: number): CFrame
+	local at = it * CFrame.new(9 * side, 11, -20)
 	return from:Lerp(CFrame.lookAt(at.Position, (it * CFrame.new(0, 7.5, -3)).Position), k)
 end
 
 -- Up with you towards the light, and back to the clock.
-function Eye.rise(from: CFrame, body: Vector3, home: CFrame, k: number): CFrame
+-- goes up with you and looks down: the whole land gets as small as the blanket on your bed. `lift` = how far you have come
+function Eye.rise(from: CFrame, lift: Vector3, body: Vector3, home: CFrame, k: number): CFrame
 	local look = CFrame.new(body + Vector3.new(0, 1.5, 0))
-		* CFrame.fromOrientation(
-			-0.2 + 1.45 * smooth(k / 0.3) - 1.55 * smooth((k - 0.46) / 0.14),
-			Eye.yaw * (1 - smooth(k / 0.5)),
-			0
-		)
-		* CFrame.new(0, 0, 15)
-	local cf = from:Lerp(look, smooth(k / 0.3))
+		* CFrame.fromOrientation(-0.2 - 0.8 * smooth(k / 0.4), Eye.yaw * (1 - smooth(k / 0.5)), 0)
+		* CFrame.new(0, 0, 15 + 7 * math.sin(math.clamp(k / 0.58, 0, 1) * math.pi))
+	local cf = (from + lift):Lerp(look, smooth(k / 0.3))
 	return cf:Lerp(home, smooth((k - 0.56) / 0.4))
 end
 

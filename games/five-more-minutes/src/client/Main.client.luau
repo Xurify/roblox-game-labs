@@ -60,6 +60,7 @@ local ringing = false
 local hidden = false
 local low = 0
 local hugged = 0
+local hugSide = 0
 local arriving = nil :: { kind: string, sent: boolean }?
 local bedDown: { [number]: number } = {} -- a bed that goes under in the dream: since when
 local turnedAt = 0
@@ -685,11 +686,25 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		hugged = if held then math.min(1, hugged + dt / 0.9) else math.max(0, hugged - dt / 0.6)
 		local k0 = Tuckers.list[if held then held.tucker else 1]
 		if hugged > 0 and k0 then
-			cf = Eye.hug(cf, k0.at, smooth(hugged))
+			if hugSide == 0 then
+				local room = { 1e9, 1e9 }
+				for i, side in { 1, -1 } do
+					local p = (k0.at * CFrame.new(9 * side, 0, -16)).Position
+					for _, wall in Dreamland.walls:GetChildren() do
+						local far = (wall :: BasePart).Position - p
+						room[i] = math.min(room[i], far.Magnitude - (wall :: BasePart).Size.Y / 2)
+					end
+				end
+				hugSide = if room[1] >= room[2] then 1 else -1
+			end
+			cf = Eye.hug(cf, k0.at, smooth(hugged), hugSide)
+		else
+			hugSide = 0
 		end
 		fov = Eye.FOV
 	elseif w.phase == "wake" then
-		cf = Eye.rise(w.eye, at, home, k)
+		local lift = if w.start then at - w.start.Position else Vector3.zero
+		cf = Eye.rise(w.eye, lift, at, home, k)
 		fov = Eye.FOV + (Eye.HOME - Eye.FOV) * smooth(k)
 	end
 	local left = if d then d.alarm - dreamT else 0
@@ -706,6 +721,14 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	local height = smooth((cf.Y - origin.Y - 170) / (Place.RoomY - 180))
 	local deep = math.max(dreamT, 0) / Config.Layer
 	Mood.step(height, math.min(deep, 5.99), if w.phase == "wake" then 1 - smooth(k / 0.6) else ring, dt)
+	-- some of the light of your lamp goes with you on the way
+	Mood.glow(
+		at,
+		if w.phase == "fall"
+			then smooth((k - 0.06) / 0.12) * (1 - smooth((k - 0.7) / 0.3))
+			elseif w.phase == "wake" then smooth(k / 0.2) * (1 - smooth((k - 0.6) / 0.15))
+			else 0
+	)
 	local upHere = cf.Y - origin.Y > 150
 	Room.show(upHere)
 	Room.hole(

@@ -189,6 +189,10 @@ return function(Lab)
 					go(p)
 					if Watch.offer == "take" and Watch.offerThing == want and os.clock() - since > 0.6 then
 						since = os.clock()
+						if alarm == 60 and not shots["offer-60"] then -- stands still, so that the word is in the picture
+							free()
+							task.wait(0.7)
+						end
 						shot("offer-" .. alarm)
 						task.wait(0.1)
 						print("LAB_CMD key E 0.07")

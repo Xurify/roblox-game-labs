@@ -1,6 +1,7 @@
 --!strict
 --[[ Light, fog and sky. Everything runs on two numbers: how high the camera is (your room up there, the dream down here)
 and how deep the dream is.
+  Mood.glow(at, k)                       a warm light that goes with you on the way down and up
   Mood.step(height, deep, drain, dt)     height 0 dream .. 1 room; deep 0..6 (layers, may be broken); drain 0..1 (alarm) ]]
 local Lighting = game:GetService("Lighting")
 
@@ -23,12 +24,24 @@ local ROOM: Look = {
 	ambient = rgb(84, 66, 74),
 	outdoor = rgb(84, 66, 74),
 	bright = 0,
-	fog = rgb(40, 30, 50),
-	decay = rgb(30, 20, 40),
-	density = 0,
-	haze = 0,
+	fog = rgb(104, 78, 140), -- what you see through the hole in the floor
+	decay = rgb(66, 46, 108),
+	density = 0.1,
+	haze = 2,
 	tint = rgb(255, 244, 228),
 	exposure = 0.1,
+	saturation = 0.08,
+}
+local BETWEEN: Look = { -- on the way
+	ambient = rgb(128, 116, 172),
+	outdoor = rgb(134, 122, 182),
+	bright = 1.8,
+	fog = rgb(110, 92, 168),
+	decay = rgb(66, 50, 124),
+	density = 0.24,
+	haze = 1.6,
+	tint = rgb(252, 244, 250),
+	exposure = 0.3,
 	saturation = 0.08,
 }
 local LAYERS: { Look } = {
@@ -131,6 +144,23 @@ local function mix(a: Look, b: Look, k: number): Look
 	return out
 end
 
+local spot = Instance.new("Part")
+spot.Name = "Glow"
+spot.Anchored = true
+spot.CanCollide, spot.CanQuery, spot.CanTouch = false, false, false
+spot.Transparency = 1
+spot.Size = Vector3.one
+local warm = Instance.new("PointLight")
+warm.Color = rgb(255, 206, 150)
+warm.Range = 34
+warm.Shadows = false
+warm.Parent = spot
+function Mood.glow(at: Vector3, k: number)
+	spot.Parent = if k > 0.01 then workspace else nil
+	spot.CFrame = CFrame.new(at + Vector3.new(0, 9, 5))
+	warm.Brightness = 2.4 * k
+end
+
 local last = ""
 function Mood.step(height: number, deep: number, drain: number, _dt: number)
 	local key = string.format("%.3f %.2f %.2f", height, deep, drain)
@@ -140,7 +170,7 @@ function Mood.step(height: number, deep: number, drain: number, _dt: number)
 	last = key
 	local i = math.clamp(math.floor(deep), 0, 5)
 	local l = mix(LAYERS[i + 1], LAYERS[math.min(i + 2, 6)], math.clamp(deep - i, 0, 1))
-	local m = mix(l, ROOM, height)
+	local m = if height < 0.6 then mix(l, BETWEEN, height / 0.6) else mix(BETWEEN, ROOM, (height - 0.6) / 0.4)
 	Lighting.Ambient = m.ambient
 	Lighting.OutdoorAmbient = m.outdoor
 	Lighting.Brightness = m.bright
