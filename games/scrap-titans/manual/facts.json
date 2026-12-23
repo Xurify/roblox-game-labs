@@ -1,0 +1,2097 @@
+{
+ "about": {
+  "how_to_read": "Every fact has the file and line it was read from. Paths start at games/scrap-titans. Sizes in the game are studs and the game calls a stud a metre, so 1 stud = 1 m. Numbers with 'worked out' in the note come from two or more lines.",
+  "name": {
+   "value": "Scrap Titans",
+   "from": [
+    "src/shared/Config.luau:401"
+   ]
+  },
+  "word_for_the_robots": {
+   "value": "Mecha",
+   "note": "The board in the garage says TALLEST MECHA. Same word for one and for many.",
+   "from": [
+    "src/server/World.luau:312"
+   ]
+  },
+  "one_sentence": "Fight one robot at a time, shoot off his big arm, press E to bolt it onto your own Mecha, and get taller.",
+  "first_screen": {
+   "value": "Title screen with a PLAY button. After it you stand in the garage.",
+   "from": [
+    "src/client/Ui/Title.luau:65"
+   ]
+  }
+ },
+ "controls": {
+  "in_your_mecha": [
+   {
+    "does": "Walk",
+    "keyboard_mouse": {
+     "value": "W A S D",
+     "from": [
+      "src/client/CameraDrive.luau:502",
+      "src/client/CameraDrive.luau:503"
+     ]
+    },
+    "touch": {
+     "value": "Round stick, bottom left",
+     "from": [
+      "src/client/Ui/Hud.luau:934",
+      "src/client/Ui/Hud.luau:951"
+     ]
+    },
+    "gamepad": {
+     "value": "Left stick",
+     "from": [
+      "src/client/CameraDrive.luau:478"
+     ]
+    }
+   },
+   {
+    "does": "Look and aim",
+    "keyboard_mouse": {
+     "value": "Move the mouse, or the arrow keys, or 4 6 8 2 on the number pad",
+     "from": [
+      "src/client/CameraDrive.luau:460",
+      "src/client/CameraDrive.luau:568",
+      "src/client/CameraDrive.luau:391"
+     ]
+    },
+    "touch": {
+     "value": "Drag anywhere that is not a button",
+     "from": [
+      "src/client/CameraDrive.luau:426"
+     ]
+    },
+    "gamepad": {
+     "value": "Right stick",
+     "from": [
+      "src/client/CameraDrive.luau:480"
+     ]
+    }
+   },
+   {
+    "does": "Fire all guns",
+    "keyboard_mouse": {
+     "value": "Left mouse button or F, hold it down",
+     "from": [
+      "src/client/CameraDrive.luau:421",
+      "src/client/CameraDrive.luau:494"
+     ]
+    },
+    "touch": {
+     "value": "FIRE, hold it down",
+     "from": [
+      "src/client/Ui/Hud.luau:972"
+     ]
+    },
+    "gamepad": {
+     "value": "Right trigger (R2)",
+     "from": [
+      "src/client/CameraDrive.luau:431"
+     ]
+    }
+   },
+   {
+    "does": "Dash",
+    "keyboard_mouse": {
+     "value": "Shift (the left one) or Space",
+     "from": [
+      "src/client/CameraDrive.luau:412"
+     ]
+    },
+    "touch": {
+     "value": "DASH",
+     "from": [
+      "src/client/Ui/Hud.luau:991"
+     ]
+    },
+    "gamepad": {
+     "value": "Left trigger (L2) or A",
+     "from": [
+      "src/client/CameraDrive.luau:433"
+     ]
+    }
+   },
+   {
+    "does": "Bolt on the loose part",
+    "keyboard_mouse": {
+     "value": "E",
+     "from": [
+      "src/client/CameraDrive.luau:414"
+     ]
+    },
+    "touch": {
+     "value": "BOLT ON (only there while a part is near)",
+     "from": [
+      "src/client/Ui/Hud.luau:1499"
+     ]
+    },
+    "gamepad": {
+     "value": "X",
+     "from": [
+      "src/client/CameraDrive.luau:435"
+     ]
+    }
+   },
+   {
+    "does": "Switch between outside and cockpit",
+    "keyboard_mouse": {
+     "value": "V",
+     "from": [
+      "src/client/CameraDrive.luau:416"
+     ]
+    },
+    "touch": {
+     "value": "VIEW",
+     "from": [
+      "src/client/Ui/Hud.luau:1013"
+     ]
+    },
+    "gamepad": {
+     "value": "Press the right stick (R3)",
+     "from": [
+      "src/client/CameraDrive.luau:437"
+     ]
+    }
+   },
+   {
+    "does": "Move the camera closer or further away",
+    "keyboard_mouse": {
+     "value": "Mouse wheel",
+     "from": [
+      "src/client/CameraDrive.luau:471"
+     ]
+    },
+    "touch": null,
+    "gamepad": null
+   },
+   {
+    "does": "Leave the climb and go back to the garage",
+    "keyboard_mouse": {
+     "value": "G, then G again within 3 seconds",
+     "from": [
+      "src/client/Ui/ClimbHud.luau:412",
+      "src/client/Ui/ClimbHud.luau:55"
+     ]
+    },
+    "touch": {
+     "value": "GARAGE at the top, tap it twice",
+     "from": [
+      "src/client/Ui/ClimbHud.luau:67"
+     ]
+    },
+    "gamepad": {
+     "value": "No button yet",
+     "from": [
+      "REPORT.md:79"
+     ]
+    }
+   }
+  ],
+  "in_the_garage_on_foot": [
+   {
+    "does": "Walk, jump, look",
+    "all": {
+     "value": "The normal Roblox controls",
+     "from": [
+      "src/server/Hangar.luau:163",
+      "src/server/Hangar.luau:166"
+     ]
+    }
+   },
+   {
+    "does": "Climb into the robot next to you",
+    "keyboard_mouse": {
+     "value": "E",
+     "from": [
+      "src/client/Ui/Bay.luau:243"
+     ]
+    },
+    "touch": {
+     "value": "CLIMB IN",
+     "from": [
+      "src/client/Ui/Bay.luau:173"
+     ]
+    },
+    "gamepad": {
+     "value": "X",
+     "from": [
+      "src/client/Ui/Bay.luau:243"
+     ]
+    },
+    "note": "The button shows up when you stand within 24 m of your own Mecha or a parked one.",
+    "note_from": [
+     "src/client/Ui/Bay.luau:31"
+    ]
+   },
+   {
+    "does": "Go to the test area",
+    "keyboard_mouse": {
+     "value": "T, or walk through the left gate",
+     "from": [
+      "src/client/Ui/Bay.luau:245",
+      "src/server/World.luau:310"
+     ]
+    },
+    "touch": {
+     "value": "TEST AREA at the top left, or walk through the gate",
+     "from": [
+      "src/client/Ui/Bay.luau:216"
+     ]
+    },
+    "gamepad": {
+     "value": "Walk through the gate",
+     "from": [
+      "src/server/World.luau:310"
+     ]
+    }
+   },
+   {
+    "does": "Go to the yard",
+    "keyboard_mouse": {
+     "value": "H, or walk through the right gate",
+     "from": [
+      "src/client/Ui/Bay.luau:247",
+      "src/server/World.luau:311"
+     ]
+    },
+    "touch": {
+     "value": "YARD at the top left, or walk through the gate",
+     "from": [
+      "src/client/Ui/Bay.luau:204"
+     ]
+    },
+    "gamepad": {
+     "value": "Walk through the gate",
+     "from": [
+      "src/server/World.luau:311"
+     ]
+    }
+   },
+   {
+    "does": "Wear another part from your wall",
+    "all": {
+     "value": "Click or tap it under YOUR PARTS at the right",
+     "from": [
+      "src/client/Ui/Bay.luau:106",
+      "src/client/Ui/Bay.luau:128"
+     ]
+    }
+   }
+  ],
+  "in_the_test_area": [
+   {
+    "does": "Put one part on or take it off",
+    "keyboard": {
+     "value": "1 Rail Arm, 2 Lightning Arm, 3 Mortar Arm, 4 Twin Gun Arm, 5 Brass Cannon",
+     "from": [
+      "src/client/Ui/Proving.luau:102",
+      "src/client/Ui/Proving.luau:106",
+      "src/server/Proving.luau:155"
+     ]
+    },
+    "mouse_or_touch": "Buttons at the right",
+    "gamepad": {
+     "value": "No button yet",
+     "from": [
+      "REPORT.md:79"
+     ]
+    }
+   },
+   {
+    "does": "All parts on",
+    "keyboard": {
+     "value": "6",
+     "from": [
+      "src/client/Ui/Proving.luau:107",
+      "src/server/Proving.luau:142"
+     ]
+    },
+    "mouse_or_touch": "ALL"
+   },
+   {
+    "does": "All parts off",
+    "keyboard": {
+     "value": "0",
+     "from": [
+      "src/client/Ui/Proving.luau:108",
+      "src/server/Proving.luau:142"
+     ]
+    },
+    "mouse_or_touch": "NONE"
+   },
+   {
+    "does": "Back to the garage",
+    "keyboard": {
+     "value": "G, once is enough here",
+     "from": [
+      "src/client/Ui/ClimbHud.luau:55"
+     ]
+    },
+    "mouse_or_touch": "GARAGE"
+   }
+  ],
+  "on_the_end_screen": [
+   {
+    "does": "Keep a part",
+    "keyboard": {
+     "value": "1, 2 or 3",
+     "from": [
+      "src/client/Ui/ClimbEnd.luau:215"
+     ]
+    },
+    "mouse_or_touch": "Click or tap the card"
+   },
+   {
+    "does": "Go home without choosing",
+    "mouse_or_touch": {
+     "value": "The button with the house",
+     "from": [
+      "src/client/Ui/ClimbEnd.luau:201"
+     ]
+    }
+   }
+  ],
+  "in_the_yard": [
+   {
+    "does": "BATTLE",
+    "keyboard": {
+     "value": "B",
+     "from": [
+      "src/client/Main.client.luau:299"
+     ]
+    },
+    "gamepad": "Y"
+   },
+   {
+    "does": "BUILD",
+    "keyboard": {
+     "value": "G",
+     "from": [
+      "src/client/Main.client.luau:305"
+     ]
+    }
+   },
+   {
+    "does": "SHOP",
+    "keyboard": {
+     "value": "Tab",
+     "from": [
+      "src/client/Main.client.luau:295"
+     ]
+    },
+    "gamepad": "Select"
+   },
+   {
+    "does": "GARAGE",
+    "keyboard": {
+     "value": "H",
+     "from": [
+      "src/client/Main.client.luau:311"
+     ]
+    }
+   }
+  ]
+ },
+ "climb": {
+  "foes_in_a_row": {
+   "value": 5,
+   "from": [
+    "src/shared/Sim/Climb.luau:27"
+   ]
+  },
+  "only_one_foe_at_a_time": {
+   "value": true,
+   "from": [
+    "src/server/Climb.luau:634"
+   ]
+  },
+  "steps": [
+   {
+    "n": 1,
+    "what": "You start 9 m tall with one arm. The first foe falls from the sky 1.2 seconds after you can move.",
+    "from": [
+     "src/shared/Sim/Climb.luau:28",
+     "src/shared/Sim/Climb.luau:34"
+    ]
+   },
+   {
+    "n": 2,
+    "what": "He falls for 1 second, then stands still for 0.9 seconds. In your very first climb the first foe waits up to 7 seconds for your first shot.",
+    "from": [
+     "src/shared/Sim/Climb.luau:33",
+     "src/shared/Sim/Climb.luau:35",
+     "src/shared/Sim/Climb.luau:36",
+     "src/server/Climb.luau:615"
+    ]
+   },
+   {
+    "n": 3,
+    "what": "He lands in front of you, 34 m plus his own height away.",
+    "from": [
+     "src/server/Climb.luau:152"
+    ]
+   },
+   {
+    "n": 4,
+    "what": "Shoot his big arm until it comes off. It is always the big one, on his right side, so on your left when he faces you.",
+    "from": [
+     "src/shared/Sim/Climb.luau:14",
+     "src/server/Climb.luau:176"
+    ]
+   },
+   {
+    "n": 5,
+    "what": "Press E within 75 m plus your own height. The arm flies to you in 0.32 seconds and bolts on.",
+    "from": [
+     "src/shared/Sim/Climb.luau:41",
+     "src/shared/Sim/Climb.luau:40",
+     "src/server/Climb.luau:313"
+    ]
+   },
+   {
+    "n": 6,
+    "what": "You are repaired completely, you grow, and the new gun fires together with your others.",
+    "from": [
+     "src/server/Climb.luau:351"
+    ]
+   },
+   {
+    "n": 7,
+    "what": "Wreck him. He still has his small gun. If you wreck him before the arm is off, the arm falls down and you can still take it.",
+    "from": [
+     "src/shared/Sim/Climb.luau:17",
+     "src/server/Climb.luau:468"
+    ]
+   },
+   {
+    "n": 8,
+    "what": "The next foe comes 2.6 seconds after the wreck. If his arm still lies there he waits up to 9 seconds.",
+    "from": [
+     "src/shared/Sim/Climb.luau:37",
+     "src/shared/Sim/Climb.luau:39",
+     "src/server/Climb.luau:627"
+    ]
+   },
+   {
+    "n": 9,
+    "what": "After foe 5 you have won. The end screen comes. If you are wrecked first, it comes 3.5 seconds later.",
+    "from": [
+     "src/shared/Sim/Climb.luau:38",
+     "src/server/Climb.luau:638"
+    ]
+   }
+  ],
+  "nobody_loses_before_the_first_part": {
+   "value": "Until your first part of a climb is on, your hull cannot drop below 20%.",
+   "from": [
+    "src/server/Climb.luau:274",
+    "src/server/Climb.luau:348"
+   ]
+  },
+  "one_played_climb": {
+   "note": "Played with real keys in the lab for these pictures, by a script that aims well. Seconds since the start of the climb. Use it for a time line, and say it is one example.",
+   "rows": [
+    {
+     "second": 1.1,
+     "foe": 1,
+     "what": "falls from the sky",
+     "your_height_m": 9.0
+    },
+    {
+     "second": 11.4,
+     "foe": 1,
+     "what": "his big arm comes off",
+     "your_height_m": 9.0
+    },
+    {
+     "second": 12.5,
+     "foe": 1,
+     "what": "you bolt it on",
+     "your_height_m": 10.8
+    },
+    {
+     "second": 17.1,
+     "foe": 1,
+     "what": "he is wrecked",
+     "your_height_m": 10.8
+    },
+    {
+     "second": 19.7,
+     "foe": 2,
+     "what": "falls from the sky",
+     "your_height_m": 10.8
+    },
+    {
+     "second": 37.5,
+     "foe": 2,
+     "what": "his big arm comes off",
+     "your_height_m": 10.8
+    },
+    {
+     "second": 38.7,
+     "foe": 2,
+     "what": "you bolt it on",
+     "your_height_m": 12.8
+    },
+    {
+     "second": 39.7,
+     "foe": 2,
+     "what": "he charges",
+     "your_height_m": 12.8
+    },
+    {
+     "second": 41.7,
+     "foe": 2,
+     "what": "he missed and is dizzy",
+     "your_height_m": 12.8
+    },
+    {
+     "second": 48.1,
+     "foe": 2,
+     "what": "he is wrecked",
+     "your_height_m": 12.8
+    },
+    {
+     "second": 50.7,
+     "foe": 3,
+     "what": "falls from the sky",
+     "your_height_m": 12.8
+    },
+    {
+     "second": 65.5,
+     "foe": 3,
+     "what": "his big arm comes off",
+     "your_height_m": 12.8
+    },
+    {
+     "second": 66.6,
+     "foe": 3,
+     "what": "you bolt it on",
+     "your_height_m": 15.7
+    },
+    {
+     "second": 67.6,
+     "foe": 3,
+     "what": "he charges",
+     "your_height_m": 15.7
+    },
+    {
+     "second": 69.3,
+     "foe": 3,
+     "what": "he missed and is dizzy",
+     "your_height_m": 15.7
+    },
+    {
+     "second": 75.3,
+     "foe": 3,
+     "what": "he charges",
+     "your_height_m": 15.7
+    },
+    {
+     "second": 76.9,
+     "foe": 3,
+     "what": "he missed and is dizzy",
+     "your_height_m": 15.7
+    },
+    {
+     "second": 77.8,
+     "foe": 3,
+     "what": "he is wrecked",
+     "your_height_m": 15.7
+    },
+    {
+     "second": 80.4,
+     "foe": 4,
+     "what": "falls from the sky",
+     "your_height_m": 15.7
+    },
+    {
+     "second": 91.7,
+     "foe": 4,
+     "what": "his big arm comes off",
+     "your_height_m": 15.7
+    },
+    {
+     "second": 92.8,
+     "foe": 4,
+     "what": "you bolt it on",
+     "your_height_m": 18.7
+    },
+    {
+     "second": 95.8,
+     "foe": 4,
+     "what": "he charges",
+     "your_height_m": 18.7
+    },
+    {
+     "second": 98.0,
+     "foe": 4,
+     "what": "he missed and is dizzy",
+     "your_height_m": 18.7
+    },
+    {
+     "second": 105.2,
+     "foe": 4,
+     "what": "he charges",
+     "your_height_m": 18.7
+    },
+    {
+     "second": 107.3,
+     "foe": 4,
+     "what": "he missed and is dizzy",
+     "your_height_m": 18.7
+    },
+    {
+     "second": 112.2,
+     "foe": 4,
+     "what": "he is wrecked",
+     "your_height_m": 18.7
+    },
+    {
+     "second": 114.9,
+     "foe": 5,
+     "what": "falls from the sky",
+     "your_height_m": 18.7
+    },
+    {
+     "second": 124.6,
+     "foe": 5,
+     "what": "his big arm comes off",
+     "your_height_m": 18.7
+    },
+    {
+     "second": 125.7,
+     "foe": 5,
+     "what": "you bolt it on",
+     "your_height_m": 23.2
+    },
+    {
+     "second": 134.7,
+     "foe": 5,
+     "what": "he charges",
+     "your_height_m": 23.2
+    },
+    {
+     "second": 136.9,
+     "foe": 5,
+     "what": "he missed and is dizzy",
+     "your_height_m": 23.2
+    },
+    {
+     "second": 145.1,
+     "foe": 5,
+     "what": "he charges",
+     "your_height_m": 23.2
+    },
+    {
+     "second": 147.2,
+     "foe": 5,
+     "what": "he missed and is dizzy",
+     "your_height_m": 23.2
+    },
+    {
+     "second": 152.5,
+     "foe": 5,
+     "what": "he is wrecked",
+     "your_height_m": 23.2
+    },
+    {
+     "second": 1.2,
+     "foe": 1,
+     "what": "falls from the sky",
+     "your_height_m": 13.5
+    }
+   ]
+  },
+  "measured_times": {
+   "value": {
+    "first part on": "10 to 15 s",
+    "whole climb, all five foes": "146 s and 154 s"
+   },
+   "note": "Played by a script that aims well. The goal for people is 2.5 to 4 minutes, same lines.",
+   "from": [
+    "REPORT.md:41",
+    "REPORT.md:42"
+   ]
+  },
+  "how_far_players_get": {
+   "value": "In the game's own fight model, 400 climbs each: a beginner ends on foe 2, an average player on foe 3, a good player beats all five in 68% of climbs.",
+   "from": [
+    "REPORT.md:63"
+   ]
+  },
+  "each_win_makes_it_harder": {
+   "value": "Each time you beat all five, the next five are 8% taller and 14% tougher, up to 12 wins. Their parts give 8% more height and hit 5% harder.",
+   "from": [
+    "src/shared/Sim/Climb.luau:186",
+    "src/shared/Sim/Climb.luau:187",
+    "src/shared/Sim/Climb.luau:204"
+   ]
+  },
+  "every_foe_is_a_little_different": {
+   "value": "A foe can be 2% taller or shorter, and his part can give 12% more or less height.",
+   "from": [
+    "src/shared/Sim/Climb.luau:188",
+    "src/shared/Sim/Climb.luau:194"
+   ]
+  }
+ },
+ "foes": [
+  {
+   "number": 1,
+   "name": "Tinpot",
+   "as_written_in_the_game": "TINPOT",
+   "looks_like": {
+    "value": "An enamel cooking pot with a lid for a head. His small arm is a red oven glove with a spout.",
+    "from": [
+     "docs/style-storybook.md:70"
+    ]
+   },
+   "height_m": {
+    "value": 12,
+    "from": [
+     "src/shared/Sim/Climb.luau:98"
+    ]
+   },
+   "hull": {
+    "value": 520,
+    "from": [
+     "src/shared/Sim/Climb.luau:99"
+    ]
+   },
+   "big_arm_comes_off_after": {
+    "value": 260,
+    "unit": "damage",
+    "from": [
+     "src/shared/Sim/Climb.luau:100"
+    ],
+    "note": "About 13 hits with your starting gun (20.4 damage a hit)."
+   },
+   "drops": {
+    "value": "RAIL ARM",
+    "from": [
+     "src/shared/Sim/Climb.luau:92"
+    ]
+   },
+   "speed_m_a_second": {
+    "value": 17,
+    "from": [
+     "src/shared/Sim/Climb.luau:102"
+    ]
+   },
+   "likes_to_stay_at_m": {
+    "value": 34,
+    "from": [
+     "src/shared/Sim/Climb.luau:103"
+    ],
+    "note": "The rail, blaster and mortar foes come closer until about this distance, then walk sideways around you."
+   },
+   "shoots_with_the_big_arm": {
+    "value": "One hard, thin, straight shot every 2.2 s. It arrives at once.",
+    "damage_a_hit": 23.8,
+    "from": [
+     "src/shared/Sim/Climb.luau:94",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "shoots_with_the_small_arm": {
+    "value": "A small blaster, 3.3 shots a second. He keeps it when the big arm is gone.",
+    "damage_a_hit": 2.2,
+    "from": [
+     "src/shared/Sim/Climb.luau:206",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "damage_a_second_if_everything_hits": {
+    "value": 18,
+    "from": [
+     "src/shared/Sim/Climb.luau:101"
+    ],
+    "note": "60% of it is the big arm. When that is off, 40% is left."
+   },
+   "charges_when_his_hull_is_at_percent": {
+    "value": "never",
+    "from": [
+     "src/shared/Sim/Climb.luau:45",
+     "src/shared/Sim/Climb.luau:58"
+    ]
+   },
+   "colours": {
+    "paint": "#426CAC",
+    "second": "#F0F0E8",
+    "eyes": "#FFB03C",
+    "from": [
+     "src/client/Mech/Look.luau:120"
+    ]
+   }
+  },
+  {
+   "number": 2,
+   "name": "Fusebox",
+   "as_written_in_the_game": "FUSEBOX",
+   "looks_like": {
+    "value": "A tall switch cabinet between two stacks of insulator discs. His small arm is a plug with three pins.",
+    "from": [
+     "docs/style-storybook.md:71"
+    ]
+   },
+   "height_m": {
+    "value": 16,
+    "from": [
+     "src/shared/Sim/Climb.luau:116"
+    ]
+   },
+   "hull": {
+    "value": 2500,
+    "from": [
+     "src/shared/Sim/Climb.luau:117"
+    ]
+   },
+   "big_arm_comes_off_after": {
+    "value": 800,
+    "unit": "damage",
+    "from": [
+     "src/shared/Sim/Climb.luau:118"
+    ],
+    "note": "About 40 hits with your starting gun (20.4 damage a hit)."
+   },
+   "drops": {
+    "value": "LIGHTNING ARM",
+    "from": [
+     "src/shared/Sim/Climb.luau:110"
+    ]
+   },
+   "speed_m_a_second": {
+    "value": 23,
+    "from": [
+     "src/shared/Sim/Climb.luau:120"
+    ]
+   },
+   "likes_to_stay_at_m": {
+    "value": 36,
+    "from": [
+     "src/shared/Sim/Climb.luau:121"
+    ],
+    "note": "The rail, blaster and mortar foes come closer until about this distance, then walk sideways around you."
+   },
+   "shoots_with_the_big_arm": {
+    "value": "Lightning, 8 times a second, up to 85 m away. It cannot miss.",
+    "damage_a_hit": 4.0,
+    "from": [
+     "src/shared/Sim/Climb.luau:112",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "shoots_with_the_small_arm": {
+    "value": "A small blaster, 3.3 shots a second. He keeps it when the big arm is gone.",
+    "damage_a_hit": 6.6,
+    "from": [
+     "src/shared/Sim/Climb.luau:206",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "damage_a_second_if_everything_hits": {
+    "value": 55,
+    "from": [
+     "src/shared/Sim/Climb.luau:119"
+    ],
+    "note": "60% of it is the big arm. When that is off, 40% is left."
+   },
+   "charges_when_his_hull_is_at_percent": {
+    "value": [
+     55
+    ],
+    "from": [
+     "src/shared/Sim/Climb.luau:45",
+     "src/shared/Sim/Climb.luau:58"
+    ]
+   },
+   "colours": {
+    "paint": "#825C98",
+    "second": "#C4BECE",
+    "eyes": "#D696FF",
+    "from": [
+     "src/client/Mech/Look.luau:129"
+    ]
+   }
+  },
+  {
+   "number": 3,
+   "name": "Potshot",
+   "as_written_in_the_game": "POTSHOT",
+   "looks_like": {
+    "value": "A cast-iron stove with a chimney and a glowing grate. His small arm is a coal grab.",
+    "from": [
+     "docs/style-storybook.md:72"
+    ]
+   },
+   "height_m": {
+    "value": 22,
+    "from": [
+     "src/shared/Sim/Climb.luau:134"
+    ]
+   },
+   "hull": {
+    "value": 4900,
+    "from": [
+     "src/shared/Sim/Climb.luau:135"
+    ]
+   },
+   "big_arm_comes_off_after": {
+    "value": 1300,
+    "unit": "damage",
+    "from": [
+     "src/shared/Sim/Climb.luau:136"
+    ],
+    "note": "About 64 hits with your starting gun (20.4 damage a hit)."
+   },
+   "drops": {
+    "value": "MORTAR ARM",
+    "from": [
+     "src/shared/Sim/Climb.luau:128"
+    ]
+   },
+   "speed_m_a_second": {
+    "value": 19,
+    "from": [
+     "src/shared/Sim/Climb.luau:138"
+    ]
+   },
+   "likes_to_stay_at_m": {
+    "value": 46,
+    "from": [
+     "src/shared/Sim/Climb.luau:139"
+    ],
+    "note": "The rail, blaster and mortar foes come closer until about this distance, then walk sideways around you."
+   },
+   "shoots_with_the_big_arm": {
+    "value": "A shell in a high arc every 1.7 s. A ring on the ground shows where it lands. Walk out of it.",
+    "damage_a_hit": 83.6,
+    "from": [
+     "src/shared/Sim/Climb.luau:130",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "shoots_with_the_small_arm": {
+    "value": "A small blaster, 3.3 shots a second. He keeps it when the big arm is gone.",
+    "damage_a_hit": 9.8,
+    "from": [
+     "src/shared/Sim/Climb.luau:206",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "damage_a_second_if_everything_hits": {
+    "value": 82,
+    "from": [
+     "src/shared/Sim/Climb.luau:137"
+    ],
+    "note": "60% of it is the big arm. When that is off, 40% is left."
+   },
+   "charges_when_his_hull_is_at_percent": {
+    "value": [
+     70,
+     35
+    ],
+    "from": [
+     "src/shared/Sim/Climb.luau:45",
+     "src/shared/Sim/Climb.luau:58"
+    ]
+   },
+   "colours": {
+    "paint": "#DE5830",
+    "second": "#5C565E",
+    "eyes": "#FFBE46",
+    "from": [
+     "src/client/Mech/Look.luau:138"
+    ]
+   }
+  },
+  {
+   "number": 4,
+   "name": "Hailstone",
+   "as_written_in_the_game": "HAILSTONE",
+   "looks_like": {
+    "value": "A bird of prey with a beak, a swept collar and knees that bend backwards. His small arm is a spread wing.",
+    "from": [
+     "docs/style-storybook.md:73"
+    ]
+   },
+   "height_m": {
+    "value": 30,
+    "from": [
+     "src/shared/Sim/Climb.luau:152"
+    ]
+   },
+   "hull": {
+    "value": 7200,
+    "from": [
+     "src/shared/Sim/Climb.luau:153"
+    ]
+   },
+   "big_arm_comes_off_after": {
+    "value": 1800,
+    "unit": "damage",
+    "from": [
+     "src/shared/Sim/Climb.luau:154"
+    ],
+    "note": "About 89 hits with your starting gun (20.4 damage a hit)."
+   },
+   "drops": {
+    "value": "TWIN GUN ARM",
+    "from": [
+     "src/shared/Sim/Climb.luau:146"
+    ]
+   },
+   "speed_m_a_second": {
+    "value": 24,
+    "from": [
+     "src/shared/Sim/Climb.luau:156"
+    ]
+   },
+   "likes_to_stay_at_m": {
+    "value": 52,
+    "from": [
+     "src/shared/Sim/Climb.luau:157"
+    ],
+    "note": "The rail, blaster and mortar foes come closer until about this distance, then walk sideways around you."
+   },
+   "shoots_with_the_big_arm": {
+    "value": "Two guns, each 3.3 shots a second.",
+    "damage_a_hit": 10.1,
+    "from": [
+     "src/shared/Sim/Climb.luau:148",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "shoots_with_the_small_arm": {
+    "value": "A small blaster, 3.3 shots a second. He keeps it when the big arm is gone.",
+    "damage_a_hit": 13.4,
+    "from": [
+     "src/shared/Sim/Climb.luau:206",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "damage_a_second_if_everything_hits": {
+    "value": 112,
+    "from": [
+     "src/shared/Sim/Climb.luau:155"
+    ],
+    "note": "60% of it is the big arm. When that is off, 40% is left."
+   },
+   "charges_when_his_hull_is_at_percent": {
+    "value": [
+     70,
+     35
+    ],
+    "from": [
+     "src/shared/Sim/Climb.luau:45",
+     "src/shared/Sim/Climb.luau:58"
+    ]
+   },
+   "colours": {
+    "paint": "#5CC0A0",
+    "second": "#F7EED6",
+    "eyes": "#FFE246",
+    "from": [
+     "src/client/Mech/Look.luau:147"
+    ]
+   }
+  },
+  {
+   "number": 5,
+   "name": "Old Brass",
+   "as_written_in_the_game": "OLD BRASS",
+   "looks_like": {
+    "value": "A retired king with a crown and a moustache, the widest and tallest. His small arm is a fist around a sceptre.",
+    "from": [
+     "docs/style-storybook.md:74"
+    ]
+   },
+   "height_m": {
+    "value": 42,
+    "from": [
+     "src/shared/Sim/Climb.luau:170"
+    ]
+   },
+   "hull": {
+    "value": 11500,
+    "from": [
+     "src/shared/Sim/Climb.luau:171"
+    ]
+   },
+   "big_arm_comes_off_after": {
+    "value": 2600,
+    "unit": "damage",
+    "from": [
+     "src/shared/Sim/Climb.luau:172"
+    ],
+    "note": "About 128 hits with your starting gun (20.4 damage a hit)."
+   },
+   "drops": {
+    "value": "BRASS CANNON",
+    "from": [
+     "src/shared/Sim/Climb.luau:164"
+    ]
+   },
+   "speed_m_a_second": {
+    "value": 21,
+    "from": [
+     "src/shared/Sim/Climb.luau:174"
+    ]
+   },
+   "likes_to_stay_at_m": {
+    "value": 62,
+    "from": [
+     "src/shared/Sim/Climb.luau:175"
+    ],
+    "note": "The rail, blaster and mortar foes come closer until about this distance, then walk sideways around you."
+   },
+   "shoots_with_the_big_arm": {
+    "value": "One hard, thin, straight shot every 2.2 s. It arrives at once.",
+    "damage_a_hit": 184.8,
+    "from": [
+     "src/shared/Sim/Climb.luau:166",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "shoots_with_the_small_arm": {
+    "value": "A small blaster, 3.3 shots a second. He keeps it when the big arm is gone.",
+    "damage_a_hit": 16.8,
+    "from": [
+     "src/shared/Sim/Climb.luau:206",
+     "src/shared/Sim/Climb.luau:263"
+    ]
+   },
+   "damage_a_second_if_everything_hits": {
+    "value": 140,
+    "from": [
+     "src/shared/Sim/Climb.luau:173"
+    ],
+    "note": "60% of it is the big arm. When that is off, 40% is left."
+   },
+   "charges_when_his_hull_is_at_percent": {
+    "value": [
+     70,
+     35
+    ],
+    "from": [
+     "src/shared/Sim/Climb.luau:45",
+     "src/shared/Sim/Climb.luau:58"
+    ]
+   },
+   "colours": {
+    "paint": "#864A2A",
+    "second": "#42806A",
+    "eyes": "#FF783C",
+    "from": [
+     "src/client/Mech/Look.luau:157"
+    ]
+   }
+  }
+ ],
+ "foes_all": {
+  "how_they_move": {
+   "value": "A foe walks towards you, keeps the distance he likes and circles around you. Every 2 to 5 seconds he changes direction. If you come too close he backs away.",
+   "from": [
+    "src/shared/Sim/Brain.luau:125",
+    "src/shared/Sim/Brain.luau:85",
+    "src/shared/Sim/Brain.luau:123",
+    "src/shared/Sim/Brain.luau:120"
+   ]
+  },
+  "only_the_big_arm_comes_off": {
+   "value": "His small arm belongs to the body and stays on.",
+   "from": [
+    "src/server/Climb.luau:176"
+   ]
+  },
+  "his_aim_trails_you": {
+   "value": "He aims at where you were a moment ago (0.22 s for Tinpot, 0.12 s for Old Brass), so keep walking sideways.",
+   "from": [
+    "src/shared/Sim/Climb.luau:106",
+    "src/shared/Sim/Climb.luau:178"
+   ]
+  }
+ },
+ "charge": {
+  "who": {
+   "value": "Fusebox once, when his hull is at 55%. Potshot, Hailstone and Old Brass twice, at 70% and 35%. Tinpot never.",
+   "from": [
+    "src/shared/Sim/Climb.luau:45"
+   ]
+  },
+  "when_not": {
+   "value": "Never while his big arm is still on, and never while his arm lies on the ground waiting for you.",
+   "from": [
+    "src/server/Climb.luau:517"
+   ]
+  },
+  "warning_seconds": {
+   "value": 1.1,
+   "note": "He stops and leans back. A red strip on the ground shows where he will run.",
+   "from": [
+    "src/shared/Sim/Climb.luau:46"
+   ]
+  },
+  "speed_m_a_second": {
+   "value": 95,
+   "note": "You walk 32 m a second at the start and 40 at 23 m. You cannot outrun him, so step off the strip or dash sideways.",
+   "from": [
+    "src/shared/Sim/Climb.luau:50"
+   ]
+  },
+  "he_aims_ahead": {
+   "value": "He aims at the place you will reach in 0.6 seconds, 24 m ahead of you at most. Walking straight on does not save you.",
+   "from": [
+    "src/shared/Sim/Climb.luau:47",
+    "src/shared/Sim/Climb.luau:48"
+   ]
+  },
+  "runs_past_you_m": {
+   "value": 26,
+   "from": [
+    "src/shared/Sim/Climb.luau:49"
+   ]
+  },
+  "a_hit_costs": {
+   "value": "17% of your whole hull. It never takes you below 6%, so a charge alone cannot wreck you.",
+   "from": [
+    "src/shared/Sim/Climb.luau:51",
+    "src/shared/Sim/Climb.luau:52"
+   ]
+  },
+  "if_he_misses": {
+   "value": "He is dizzy for 2.4 seconds, stars circle his head, and he takes double damage.",
+   "from": [
+    "src/shared/Sim/Climb.luau:53",
+    "src/shared/Sim/Climb.luau:54"
+   ]
+  },
+  "pause_between_two_seconds": {
+   "value": 3.5,
+   "from": [
+    "src/shared/Sim/Climb.luau:55"
+   ]
+  },
+  "dash": {
+   "value": "A dash makes you 1.8 times as fast for 0.9 seconds. You can dash again after 3.5 seconds.",
+   "from": [
+    "src/shared/Config.luau:520",
+    "src/shared/Config.luau:521",
+    "src/shared/Config.luau:522"
+   ]
+  },
+  "strip_width_m": {
+   "value": 8.3,
+   "note": "For Fusebox, 16 m tall: 2 x 0.26 x 16. The strip is wider for a taller foe. The manual says 8 m.",
+   "from": [
+    "src/shared/Sim/Climb.luau:61",
+    "src/server/Climb.luau:541"
+   ]
+  },
+  "far_enough_to_the_side_m": {
+   "value": 6.7,
+   "note": "For Fusebox when you are 12.8 m tall, from your middle to his: 0.26 x 16 + 0.2 x 12.8. The manual says 7 m.",
+   "from": [
+    "src/shared/Sim/Climb.luau:62",
+    "src/server/Climb.luau:557"
+   ]
+  },
+  "the_run_takes_seconds": {
+   "value": 0.7,
+   "note": "Worked out for Fusebox, who starts about 36 m away: (36 + 26) / 95 = 0.65.",
+   "from": [
+    "src/shared/Sim/Climb.luau:49",
+    "src/shared/Sim/Climb.luau:50"
+   ]
+  }
+ },
+ "arms": [
+  {
+   "name": "Your own arm",
+   "comes_from": "You start with it",
+   "key_in_the_test_area": null,
+   "gun": "Blaster",
+   "damage_a_shot": {
+    "value": 20.4,
+    "guns": 1,
+    "note": "worked out: gun damage x power of the part"
+   },
+   "shots_a_second": {
+    "value": 3.33,
+    "one_shot_every_s": 0.3,
+    "note": ""
+   },
+   "damage_a_second_if_everything_hits": 68.0,
+   "special": "A small gun over the fist. Reaches 210 m.",
+   "adds_height_m": 0,
+   "from": [
+    "src/shared/Sim/Climb.luau:65",
+    "src/shared/Config.luau:172",
+    "src/shared/Config.luau:173",
+    "src/shared/Config.luau:174"
+   ]
+  },
+  {
+   "name": "Rail Arm",
+   "comes_from": "Tinpot",
+   "key_in_the_test_area": 1,
+   "gun": "Rail gun",
+   "damage_a_shot": {
+    "value": 195.0,
+    "guns": 1,
+    "note": "worked out: gun damage x power of the part"
+   },
+   "shots_a_second": {
+    "value": 0.45,
+    "one_shot_every_s": 2.2,
+    "note": ""
+   },
+   "damage_a_second_if_everything_hits": 88.6,
+   "special": "Few shots, but each one is hard. Very exact, and it reaches 400 m, further than any other gun type.",
+   "adds_height_m": 1.6,
+   "from": [
+    "src/shared/Sim/Climb.luau:96",
+    "src/shared/Sim/Climb.luau:97",
+    "src/shared/Config.luau:188",
+    "src/shared/Config.luau:189",
+    "src/shared/Config.luau:190",
+    "src/shared/Config.luau:191"
+   ]
+  },
+  {
+   "name": "Lightning Arm",
+   "comes_from": "Fusebox",
+   "key_in_the_test_area": 2,
+   "gun": "Lightning",
+   "damage_a_shot": {
+    "value": 9.9,
+    "guns": 1,
+    "note": "worked out: gun damage x power of the part"
+   },
+   "shots_a_second": {
+    "value": 8.33,
+    "one_shot_every_s": 0.12,
+    "note": ""
+   },
+   "damage_a_second_if_everything_hits": 82.5,
+   "special": "Cannot miss, but only works close up: 70 m, and further once you are taller than 13.1 m (about 123 m at 23 m). Jumps to a second enemy within 30 m for 60% of the damage.",
+   "adds_height_m": 2.2,
+   "from": [
+    "src/shared/Sim/Climb.luau:114",
+    "src/shared/Sim/Climb.luau:115",
+    "src/shared/Config.luau:221",
+    "src/shared/Config.luau:222",
+    "src/shared/Config.luau:223",
+    "src/server/Mechs.luau:1187",
+    "src/server/Mechs.luau:1199",
+    "src/server/Mechs.luau:1212"
+   ]
+  },
+  {
+   "name": "Mortar Arm",
+   "comes_from": "Potshot",
+   "key_in_the_test_area": 3,
+   "gun": "Mortar",
+   "damage_a_shot": {
+    "value": 120,
+    "guns": 1,
+    "note": "worked out: gun damage x power of the part"
+   },
+   "shots_a_second": {
+    "value": 0.59,
+    "one_shot_every_s": 1.7,
+    "note": ""
+   },
+   "damage_a_second_if_everything_hits": 70.6,
+   "special": "Lobs a shell in a high arc, up to 260 m. It needs 0.6 to 1.6 seconds to land. The blast also does half the damage to a second spot on the same foe: hit the arm and the hull suffers too.",
+   "adds_height_m": 2.8,
+   "from": [
+    "src/shared/Sim/Climb.luau:132",
+    "src/shared/Sim/Climb.luau:133",
+    "src/shared/Config.luau:204",
+    "src/shared/Config.luau:205",
+    "src/shared/Config.luau:206",
+    "src/shared/Config.luau:207",
+    "src/server/Mechs.luau:1165",
+    "src/server/Mechs.luau:1008"
+   ]
+  },
+  {
+   "name": "Twin Gun Arm",
+   "comes_from": "Hailstone",
+   "key_in_the_test_area": 4,
+   "gun": "Two blasters",
+   "damage_a_shot": {
+    "value": 14.9,
+    "guns": 2,
+    "note": "worked out: gun damage x power of the part, for each of the two guns"
+   },
+   "shots_a_second": {
+    "value": 3.33,
+    "one_shot_every_s": 0.3,
+    "note": "for each of the two guns"
+   },
+   "damage_a_second_if_everything_hits": 99.2,
+   "special": "Two guns on one arm that never stop. Reaches 210 m.",
+   "adds_height_m": 3.4,
+   "from": [
+    "src/shared/Sim/Climb.luau:150",
+    "src/shared/Sim/Climb.luau:151",
+    "src/shared/Config.luau:172",
+    "src/shared/Config.luau:173",
+    "src/shared/Config.luau:174",
+    "src/shared/Sim/Climb.luau:247"
+   ]
+  },
+  {
+   "name": "Brass Cannon",
+   "comes_from": "Old Brass",
+   "key_in_the_test_area": 5,
+   "gun": "The biggest rail gun",
+   "damage_a_shot": {
+    "value": 345.0,
+    "guns": 1,
+    "note": "worked out: gun damage x power of the part"
+   },
+   "shots_a_second": {
+    "value": 0.45,
+    "one_shot_every_s": 2.2,
+    "note": ""
+   },
+   "damage_a_second_if_everything_hits": 156.8,
+   "special": "The hardest single shot in the game and the most height. Reaches 400 m.",
+   "adds_height_m": 4.0,
+   "from": [
+    "src/shared/Sim/Climb.luau:168",
+    "src/shared/Sim/Climb.luau:169",
+    "src/shared/Config.luau:188",
+    "src/shared/Config.luau:189",
+    "src/shared/Config.luau:190"
+   ]
+  }
+ ],
+ "arms_all": {
+  "all_guns_fire_together": {
+   "value": "One button fires everything you wear.",
+   "from": [
+    "src/client/CameraDrive.luau:494"
+   ]
+  },
+  "where_parts_go": {
+   "value": "The first goes on your left arm, the next on your right shoulder, then the left shoulder, then your back. When all five places are full, the next part replaces the smallest one.",
+   "note": "In a climb that means the Brass Cannon pushes off your own starting arm. If you brought a kept part, everything moves up one place.",
+   "from": [
+    "src/shared/Sim/Graft.luau:34",
+    "src/shared/Sim/Graft.luau:58"
+   ]
+  },
+  "height_with_everything_m": {
+   "value": 23.0,
+   "note": "worked out: 9 + 1.6 + 2.2 + 2.8 + 3.4 + 4.0",
+   "from": [
+    "src/shared/Sim/Climb.luau:28",
+    "src/shared/Sim/Climb.luau:220"
+   ]
+  },
+  "growing": [
+   {
+    "parts": "start",
+    "height_m": 9,
+    "hull": 450,
+    "each_part_can_take": 342,
+    "speed_m_a_second": 32.0,
+    "damage_a_second": 68
+   },
+   {
+    "parts": "+ Rail Arm",
+    "height_m": 10.6,
+    "hull": 530,
+    "each_part_can_take": 403,
+    "speed_m_a_second": 32.8,
+    "damage_a_second": 156.6
+   },
+   {
+    "parts": "+ Lightning Arm",
+    "height_m": 12.8,
+    "hull": 640,
+    "each_part_can_take": 486,
+    "speed_m_a_second": 34.0,
+    "damage_a_second": 239.1
+   },
+   {
+    "parts": "+ Mortar Arm",
+    "height_m": 15.6,
+    "hull": 780,
+    "each_part_can_take": 593,
+    "speed_m_a_second": 35.6,
+    "damage_a_second": 309.7
+   },
+   {
+    "parts": "+ Twin Gun Arm",
+    "height_m": 19.0,
+    "hull": 950,
+    "each_part_can_take": 722,
+    "speed_m_a_second": 37.5,
+    "damage_a_second": 408.9
+   },
+   {
+    "parts": "+ Brass Cannon (your own arm comes off)",
+    "height_m": 23.0,
+    "hull": 1150,
+    "each_part_can_take": 874,
+    "speed_m_a_second": 39.7,
+    "damage_a_second": 497.7
+   }
+  ],
+  "growing_from": [
+   "src/shared/Sim/Climb.luau:234",
+   "src/shared/Sim/Climb.luau:237",
+   "src/shared/Sim/Climb.luau:240",
+   "src/shared/Sim/Climb.luau:251"
+  ]
+ },
+ "your_mecha": {
+  "start": {
+   "value": {
+    "height_m": 9,
+    "arms": 1,
+    "hull": 450,
+    "gun": "blaster, 20.4 damage a shot, 3.33 shots a second"
+   },
+   "from": [
+    "src/shared/Sim/Climb.luau:28",
+    "src/shared/Sim/Climb.luau:65",
+    "src/shared/Sim/Climb.luau:234"
+   ]
+  },
+  "you_sit_in_it": {
+   "value": "Your own Roblox avatar sits in the glass cabin and holds two sticks.",
+   "from": [
+    "src/client/Mech/Pilot.luau:2"
+   ]
+  },
+  "no_face": {
+   "value": "Your Mecha has no head and no eyes. Foes have faces, you have a person.",
+   "from": [
+    "docs/style-storybook.md:14"
+   ]
+  },
+  "avatar_height_m": {
+   "value": 4.3,
+   "note": "Measured in the running game, sole to top of the head without hair, with the avatar in the pictures: 4.23 to 4.29 m. It depends on the avatar. Use it for the size chart.",
+   "from": [
+    "src/server/Hangar.luau:23",
+    "src/server/Hangar.luau:100",
+    "src/shared/Sim/Cab.luau:18"
+   ]
+  },
+  "colours": {
+   "value": {
+    "paint": "#FFBE2E",
+    "second": "#F7EBCF"
+   },
+   "from": [
+    "src/client/Mech/Look.luau:69"
+   ]
+  },
+  "size_grows_with_height": {
+   "value": "The whole Mecha is drawn larger when it is taller. The person inside grows a little less.",
+   "from": [
+    "src/shared/Sim/Climb.luau:228",
+    "src/shared/Sim/Cab.luau:19"
+   ]
+  }
+ },
+ "body_parts": {
+  "summary": "There are two kinds of health: one number for the hull, and one for each part you wear.",
+  "hull": {
+   "value": "Cabin, chest, hips, legs and feet share one number, the hull: 50 for each metre of height. At 0 you are wrecked and the climb is over. Legs do not come off in a climb.",
+   "from": [
+    "src/shared/Sim/Climb.luau:234",
+    "src/server/Mechs.luau:20"
+   ]
+  },
+  "worn_parts": {
+   "value": "Each part you wear, your starting arm too, has its own health: 38 for each metre of your height. At 0 the whole part falls off, you lose its gun and shrink by its height.",
+   "from": [
+    "src/shared/Sim/Climb.luau:237",
+    "src/server/Climb.luau:383"
+   ]
+  },
+  "getting_a_part_back": {
+   "value": "Walk near it and press E. It bolts on again. That also repairs everything.",
+   "from": [
+    "src/server/Climb.luau:377",
+    "src/server/Climb.luau:351"
+   ]
+  },
+  "repair": {
+   "value": "There is no slow healing. Only bolting on a part repairs you: hull, parts and cracked glass.",
+   "from": [
+    "src/server/Climb.luau:351",
+    "src/client/Mech/Cockpit.luau:519"
+   ]
+  },
+  "what_you_see": {
+   "value": "Damaged parts turn dark. Cover plates of the body fall off and show the frame.",
+   "from": [
+    "src/client/Mech/Rig.luau:204",
+    "src/client/Mech/Rig.luau:216"
+   ]
+  },
+  "foes": {
+   "value": "The same for foes: one number for the body, one for the big arm. Hitting the big arm does not hurt the body.",
+   "from": [
+    "src/server/Climb.luau:195"
+   ]
+  },
+  "low_hull": {
+   "value": "Under 35% the hull bar turns red. In the cockpit the DANGER lamp blinks.",
+   "from": [
+    "src/shared/Sim/Cab.luau:98",
+    "src/client/Mech/Cockpit.luau:580"
+   ]
+  }
+ },
+ "pieces_of_your_mecha": {
+  "note": "Names for the exploded drawing. They are plain words for what the pictures show. Only the arm is a part that comes off in the game.",
+  "list": [
+   "cabin with glass, roof lamps and antenna (part_cabin, part_window)",
+   "driver (part_driver)",
+   "hips (part_hips)",
+   "two hip plates (part_hipplate_right, _left)",
+   "two thighs",
+   "two shins with knee caps",
+   "two feet",
+   "shoulder (part_shoulder)",
+   "forearm (part_forearm)",
+   "hand with the blaster (part_hand)"
+  ],
+  "backpack": "Two air bottles and a rolled blanket hang on the back of the cabin body. They are part of part_cabin and best seen in you_back."
+ },
+ "cockpit": {
+  "open_it": {
+   "value": "Press V. The game remembers the view you chose.",
+   "from": [
+    "src/client/CameraDrive.luau:416",
+    "src/server/Main.server.luau:175"
+   ]
+  },
+  "controls": [
+   {
+    "name": "Striped lever, left",
+    "does": "Your left hand pulls it when you press E.",
+    "from": [
+     "src/client/Mech/CabParts.luau:355",
+     "src/client/Mech/Cockpit.luau:446"
+    ]
+   },
+   {
+    "name": "White handle, right",
+    "does": "The throttle. It moves forward when you dash.",
+    "from": [
+     "src/client/Mech/CabParts.luau:356",
+     "src/client/Mech/Cockpit.luau:453"
+    ]
+   },
+   {
+    "name": "Left stick",
+    "does": "Moves the way you walk.",
+    "from": [
+     "src/client/Mech/Cockpit.luau:667"
+    ]
+   },
+   {
+    "name": "Right stick",
+    "does": "Moves the way you turn. Your finger squeezes when you fire.",
+    "from": [
+     "src/client/Mech/Cockpit.luau:668",
+     "src/client/Mech/Cockpit.luau:665"
+    ]
+   },
+   {
+    "name": "HULL dial",
+    "does": "What is left of your hull. The red part starts at 35%.",
+    "from": [
+     "src/client/Mech/Cockpit.luau:183",
+     "src/shared/Sim/Cab.luau:98"
+    ]
+   },
+   {
+    "name": "HEIGHT counter",
+    "does": "Your height in metres. The yellow drum is the number after the point.",
+    "from": [
+     "src/client/Mech/Cockpit.luau:203"
+    ]
+   },
+   {
+    "name": "Scope",
+    "does": "You are the yellow diamond in the middle, the red dot is the foe. The number is how far away he is.",
+    "from": [
+     "src/client/Mech/Cockpit.luau:185",
+     "src/client/Mech/Cockpit.luau:197"
+    ]
+   },
+   {
+    "name": "DANGER lamp",
+    "does": "Blinks when your hull is under 35%.",
+    "from": [
+     "src/client/Mech/Cockpit.luau:228",
+     "src/client/Mech/Cockpit.luau:580"
+    ]
+   },
+   {
+    "name": "PILOT plate",
+    "does": "Your name.",
+    "from": [
+     "src/client/Mech/Cockpit.luau:224"
+    ]
+   },
+   {
+    "name": "Five part slots",
+    "does": "One for each place on your body, in the same order from left to right: left shoulder, left arm, back, right arm, right shoulder. A part you wear shows up in the colour of the foe it came from and flashes when it fires. The slot with black and yellow stripes is where the next part goes.",
+    "from": [
+     "src/shared/Sim/Cab.luau:24",
+     "src/shared/Sim/Cab.luau:41",
+     "src/client/Mech/Cockpit.luau:616"
+    ]
+   },
+   {
+    "name": "Nut on a string",
+    "does": "Swings when you walk and turn.",
+    "from": [
+     "src/client/Mech/Cockpit.luau:694"
+    ]
+   },
+   {
+    "name": "Window",
+    "does": "Cracks when one hit takes 10% of your hull or more. Three cracks at most. Bolting on a part repairs it.",
+    "from": [
+     "src/shared/Sim/Cab.luau:99",
+     "src/shared/Sim/Cab.luau:100",
+     "src/shared/Sim/Cab.luau:102"
+    ]
+   }
+  ]
+ },
+ "after_a_climb": {
+  "win_or_lose": {
+   "value": "You see the Mecha you built, its greatest height, and up to three parts, the biggest first. Pick one to keep.",
+   "from": [
+    "src/server/Climb.luau:417",
+    "src/server/Climb.luau:413"
+   ]
+  },
+  "the_kept_part": {
+   "value": "It is your left arm in the next climb, so you start with two arms and taller than 9 m.",
+   "from": [
+    "src/server/Climb.luau:98"
+   ]
+  },
+  "the_wall": {
+   "value": "You keep up to 12 parts. The newest is on your Mecha. Click another one under YOUR PARTS and it takes its place. The other parts wait on your wall.",
+   "note": "The garage shows only the newest 3 (Bay.luau, SHOWN = 3). The older ones are saved but you cannot reach them there.",
+   "from": [
+    "src/shared/Sim/Climb.luau:30",
+    "src/client/Ui/Bay.luau:91",
+    "src/client/Ui/Bay.luau:24",
+    "src/server/Climb.luau:449"
+   ]
+  },
+  "saved": {
+   "value": "Your best height, your parts, your number of wins and the view you chose.",
+   "from": [
+    "src/shared/Sim/Profile.luau:103",
+    "src/server/Climb.luau:406"
+   ]
+  },
+  "if_you_leave_early": {
+   "value": "G twice takes you home without the parts of that climb. The parts on your wall stay.",
+   "from": [
+    "src/server/Climb.luau:281",
+    "README.md:27"
+   ]
+  },
+  "you_never_lose": "Nothing on your wall is ever taken away by losing."
+ },
+ "garage_robots": [
+  {
+   "name": "Longshot",
+   "bay": 3,
+   "wears": [
+    "own arm (right arm)",
+    "Rail Arm (left arm)",
+    "Lightning Arm (right shoulder)"
+   ],
+   "height_m": 12.8,
+   "different": "Rail gun for far away, lightning for close up.",
+   "colours": {
+    "paint": "#306CDE",
+    "second": "white"
+   },
+   "from": [
+    "src/server/Hangar.luau:27",
+    "src/client/Mech/Look.luau:70"
+   ]
+  },
+  {
+   "name": "Bulwark",
+   "bay": 4,
+   "wears": [
+    "own arm (right arm)",
+    "Lightning Arm (left arm)",
+    "Mortar Arm (right shoulder)",
+    "Rail Arm (left shoulder)",
+    "Twin Gun Arm (back)"
+   ],
+   "height_m": 19.0,
+   "different": "The biggest of the three: five guns, every place full.",
+   "colours": {
+    "paint": "#5C9654",
+    "second": "#DED6BE"
+   },
+   "from": [
+    "src/server/Hangar.luau:28",
+    "src/client/Mech/Look.luau:72"
+   ]
+  },
+  {
+   "name": "Stormcoil",
+   "bay": 6,
+   "wears": [
+    "own arm (right arm)",
+    "Mortar Arm (left arm)"
+   ],
+   "height_m": 11.8,
+   "different": "The lightest: only a mortar on top of the starting arm.",
+   "colours": {
+    "paint": "#7E54BE",
+    "second": "white"
+   },
+   "from": [
+    "src/server/Hangar.luau:29",
+    "src/client/Mech/Look.luau:77"
+   ]
+  }
+ ],
+ "garage_robots_all": {
+  "same_body": {
+   "value": "Body and legs are the same as yours. Only the paint and the parts are different.",
+   "from": [
+    "src/server/Hangar.luau:57"
+   ]
+  },
+  "nobody_owns_them": {
+   "value": "They stand there with an empty seat. Anybody may climb in. It takes you to the test area in that robot, not into a climb.",
+   "from": [
+    "src/server/Hangar.luau:70",
+    "src/server/Hangar.luau:25",
+    "src/client/Ui/Bay.luau:70"
+   ]
+  },
+  "in_the_test_area": {
+   "value": "As soon as you switch a part there, it becomes the normal set again: your own arm plus the parts that are switched on.",
+   "from": [
+    "src/server/Proving.luau:149"
+   ]
+  }
+ },
+ "garage": {
+  "sentences": [
+   "The garage is a hall between the ribs of a sleeping giant. You walk around in it as your own avatar, and everybody on the server is there too.",
+   "It has eight places for robots. Your Mecha stands under the sign with your name.",
+   "At the end is a square with a board of the tallest Mecha, a pole that shows how tall you and the foes are, and two gates: one to the test area, one to the yard."
+  ],
+  "from": [
+   "src/client/Scene/Hangar.luau:2",
+   "src/server/World.luau:276",
+   "src/server/World.luau:299",
+   "src/server/World.luau:310",
+   "src/server/World.luau:311"
+  ],
+  "board": {
+   "value": "The 8 tallest, from every server when saves are on.",
+   "from": [
+    "src/server/Tallest.luau:10",
+    "src/server/Tallest.luau:12"
+   ]
+  }
+ },
+ "test_area": {
+  "sentences": [
+   "Every part is free here. Switch parts on and off with the buttons or the keys 1 to 5.",
+   "Five targets stand on the field: two Tinpots, a Fusebox, a Potshot and a Hailstone. One Tinpot and the Potshot walk. They do not shoot, and they stand up again 2.5 seconds after you wreck them.",
+   "A meter shows your damage a second. You cannot win or lose anything."
+  ],
+  "from": [
+   "src/server/Proving.luau:2",
+   "src/server/Proving.luau:29",
+   "src/server/Proving.luau:33",
+   "src/server/Proving.luau:24",
+   "src/server/Proving.luau:25",
+   "src/server/Proving.luau:197"
+  ],
+  "old_brass": {
+   "value": "Old Brass is not one of the targets. You can try his cannon.",
+   "from": [
+    "src/server/Proving.luau:27"
+   ]
+  },
+  "friends": {
+   "value": "Friends who are there share the field. You cannot shoot each other.",
+   "from": [
+    "src/server/Proving.luau:3",
+    "src/server/Main.server.luau:55"
+   ]
+  },
+  "meter": {
+   "value": "The average of the last 3 seconds.",
+   "from": [
+    "src/server/Proving.luau:25"
+   ]
+  },
+  "your_kept_part": {
+   "value": "Not worn here. You start with your own arm.",
+   "from": [
+    "src/server/Proving.luau:67"
+   ]
+  }
+ },
+ "yard": {
+  "sentences": [
+   "The yard is the older part of the game. You get there with H or through the right gate. It has its own robot, which you build block by block at a bench (BUILD).",
+   "BATTLE starts a team fight, 4 against 4. Bots fill the empty places. From rank 4 on there is also a hunt: 8 players against one giant robot, the Colossus.",
+   "Under SHOP is a trader with 4 offers that change every 2 hours, and a smelter that turns waiting time into scrap: 140 after half an hour, 900 after 4 hours, 2,200 after 8 hours, and the longest one also gives a rare part."
+  ],
+  "from": [
+   "src/client/Ui/Hub.luau:121",
+   "src/client/Ui/Hub.luau:135",
+   "src/client/Ui/Hub.luau:148",
+   "src/client/Ui/Hub.luau:161",
+   "src/shared/Config.luau:422",
+   "src/shared/Config.luau:439",
+   "src/shared/Config.luau:489",
+   "src/shared/Config.luau:490",
+   "src/shared/Config.luau:494",
+   "src/shared/Config.luau:495",
+   "src/shared/Config.luau:496",
+   "src/client/Ui/Menu.luau:841",
+   "src/server/Matches.luau:2"
+  ],
+  "not_connected": "What you win in the yard does not change your Mecha in the climb, and the other way round. They are two separate games in one place.",
+  "not_connected_from": [
+   "src/server/Climb.luau:93"
+  ]
+ },
+ "not_there_yet": {
+  "list": [
+   "credits, and selling the parts you do not keep",
+   "buying a different body (Runner, Brawler, Tower)",
+   "more than one part of your own choice at the start of a climb",
+   "duels, 1 against 1",
+   "two friends in one Mecha",
+   "the giant in the valley waking up",
+   "getting out of a wrecked Mecha and running",
+   "leaving a climb or switching parts in the test area with a gamepad"
+  ],
+  "from": [
+   "docs/vision.md:52",
+   "docs/vision.md:21",
+   "docs/vision.md:33",
+   "docs/vision.md:34",
+   "docs/vision.md:35",
+   "docs/vision.md:45",
+   "REPORT.md:79"
+  ],
+  "tried_on": {
+   "value": "Nobody has played it on a real phone or with a real gamepad yet.",
+   "from": [
+    "REPORT.md:79"
+   ]
+  }
+ },
+ "hints_on_screen": {
+  "value": [
+   "SHOOT HIS BIG ARM",
+   "BOLT IT ON (E)",
+   "DASH (SHIFT)",
+   "WALK (W A S D)",
+   "LOOK FROM INSIDE (V), shown once, during foe 2"
+  ],
+  "from": [
+   "src/client/Ui/ClimbHud.luau:306",
+   "src/client/Ui/ClimbHud.luau:303",
+   "src/client/Ui/ClimbHud.luau:301",
+   "src/client/Ui/ClimbHud.luau:311",
+   "src/client/Ui/ClimbHud.luau:314",
+   "src/shared/Sim/Cab.luau:115"
+  ]
+ },
+ "code_and_readme_disagree": [
+  {
+   "readme": "The yard has 5 v 5 fights.",
+   "code": "A team has 4 places, so it is 4 against 4. The sign over the right gate in the garage also says '5 v 5 and trading', so the picture of the square shows the wrong number.",
+   "from": [
+    "README.md:27",
+    "src/shared/Config.luau:422",
+    "src/server/Matches.luau:2",
+    "src/server/World.luau:311"
+   ]
+  },
+  {
+   "readme": "Touch: walk with the left half of the screen, aim by dragging on the right half.",
+   "code": "Walking is a round stick at the bottom left. Dragging anywhere that is not a button turns the view.",
+   "from": [
+    "README.md:57",
+    "src/client/Ui/Hud.luau:934",
+    "src/client/CameraDrive.luau:426"
+   ]
+  },
+  {
+   "readme": "The control table does not list the mouse wheel, the number pad or the keys 1, 2, 3 on the end screen.",
+   "code": "All three work.",
+   "from": [
+    "src/client/CameraDrive.luau:467",
+    "src/client/CameraDrive.luau:391",
+    "src/client/Ui/ClimbEnd.luau:215"
+   ]
+  },
+  {
+   "readme": "In the test area it is 'your own Mecha'.",
+   "code": "It is your body with only your own arm. The part you kept is not on it.",
+   "from": [
+    "src/server/Proving.luau:67"
+   ]
+  },
+  {
+   "readme": "Your own robot is 'the one in the middle'.",
+   "code": "It stands in the bay with your name on the sign. Which bay that is depends on who else is there.",
+   "from": [
+    "README.md:25",
+    "src/server/Hangar.luau:130"
+   ]
+  }
+ ],
+ "bug_seen_while_taking_pictures": {
+  "what": "The left hip plate of Fusebox and Old Brass is not mirrored. It hangs between their legs instead of over the left hip. In the cut-outs I left that one plate out. In the scenes from the game it is still there.",
+  "why": "hipballF and hipballK are not in the list of pieces that get a mirrored copy.",
+  "from": [
+   "src/client/Mech/Look.luau:136",
+   "src/client/Mech/Look.luau:164",
+   "src/client/Mech/Foes.luau:1594"
+  ]
+ },
+ "rounded_on_the_page": {
+  "note": "Where the manual shows a rounded number.",
+  "list": [
+   "84 for one shell of Potshot is 83.6",
+   "185 for one shot of Old Brass is 184.8",
+   "8.3 shots a second of the Lightning Arm is 8.33, 3.3 is 3.33",
+   "89, 83, 71, 99 and 157 damage a second are 88.6, 82.5, 70.6, 99.2 and 156.8",
+   "36 m a second for your walk against Hailstone is 35.6"
+  ]
+ }
+}
