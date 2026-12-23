@@ -767,8 +767,10 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local aimed = aim()
 	Watch.target = aimed
-	Hud.marker(if aimed then aimed.at else nil)
-	Hud.use(if aimed then "hand" else nil)
+	if b then
+		Hud.marker(if aimed then aimed.at else nil)
+		Hud.use(if aimed then "hand" else nil)
+	end
 	local t = now()
 	-- a clock stands beside the key: you can hear your way to it
 	if b and r and b.key and not b.lift and Watch.state == "floor" and t > clockAt then

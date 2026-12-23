@@ -12,7 +12,7 @@ local Pegs = {}
 local v2, v3, cf = Vector2.new, Vector3.new, CFrame.new
 local INK = Color3.fromRGB(34, 26, 44)
 local WOOD, WOODLOW = Color3.fromHex("DDA76E"), Color3.fromHex("8E5A31")
-local JACKET = Color3.fromHex("2A2540")
+local JACKET = Color3.fromHex("3A3560")
 local WHITE = Color3.new(1, 1, 1)
 local made: { [string]: MeshPart } = {}
 
@@ -51,7 +51,7 @@ local function head(b: Mesh.Builder, skin: Color3, shut: boolean, hair: Color3?)
 	if hair then
 		b:blob(v3(0.46, 0.4, 0.45), 2, cf(0, 0.785, 0.035), hair, function(d)
 			-- a fringe: nothing in front of the face
-			return if d.Z < -0.35 and d.Y < 0.35 then 0.62 else 1
+			return if d.Z < -0.2 and d.Y < 0.55 then 0.6 else 1
 		end)
 	end
 end
@@ -95,13 +95,13 @@ function Pegs.load()
 			end
 			b.f = f
 			b:shade({ low = 0.8, high = 1.05, grain = 0.02 })
-			return b:build({ smooth = 50, material = Enum.Material.Fabric, name = "Shirt" })
+			return b:build({ smooth = 50, material = Enum.Material.SmoothPlastic, name = "Shirt" })
 		end,
 		coat = function()
 			local b = Mesh.new()
 			body(b, WHITE)
 			b:shade({ low = 0.72, high = 1.06, grain = 0.03, under = 0.25 })
-			return b:build({ smooth = 50, material = Enum.Material.Fabric, name = "Coat" })
+			return b:build({ smooth = 50, material = Enum.Material.SmoothPlastic, name = "Coat" })
 		end,
 		cap = function()
 			local b = Mesh.new()
@@ -112,7 +112,7 @@ function Pegs.load()
 				WHITE
 			)
 			b:shade({ low = 0.8, high = 1.05, grain = 0.03 })
-			return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Cap" })
+			return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "Cap" })
 		end,
 		bowler = function()
 			local b = Mesh.new()
@@ -123,7 +123,7 @@ function Pegs.load()
 				WHITE
 			)
 			b:shade({ low = 0.75, high = 1.05, grain = 0.03 })
-			return b:build({ smooth = 50, material = Enum.Material.Fabric, name = "Bowler" })
+			return b:build({ smooth = 50, material = Enum.Material.SmoothPlastic, name = "Bowler" })
 		end,
 		boat = function()
 			local b = Mesh.new()
@@ -135,7 +135,7 @@ function Pegs.load()
 				WHITE
 			)
 			b:shade({ low = 0.8, high = 1.05, grain = 0.02 })
-			return b:build({ smooth = 20, material = Enum.Material.Fabric, name = "Boat" })
+			return b:build({ smooth = 20, material = Enum.Material.SmoothPlastic, name = "Boat" })
 		end,
 		trim = function() -- the cream band and the bobble
 			local b = Mesh.new()
@@ -147,7 +147,7 @@ function Pegs.load()
 			)
 			b:blob(v3(0.13, 0.13, 0.13), 1, cf(0, 1.02, 0.01), Sewing.cotton)
 			b:shade({ low = 0.9, high = 1.05, grain = 0.02 })
-			return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Trim" })
+			return b:build({ smooth = 60, material = Enum.Material.SmoothPlastic, name = "Trim" })
 		end,
 	}
 	for name, skin in Sewing.skin do

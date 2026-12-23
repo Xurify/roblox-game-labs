@@ -122,6 +122,7 @@ local function pretend(night: number): (any, any)
 	return plan, result
 end
 
+Gallery.only = nil :: any -- for the lab: { title = true, house = true, above = true } photographs only those
 local shows: { [string]: () -> () } = {
 	title = function()
 		Title.open(info(0), acts)
@@ -205,7 +206,8 @@ function Gallery.backdrop()
 			{
 				house = HouseSim.generate({ seed = 7, floor = 1, speed = 12, delay = 15, touch = 2.2 } :: any),
 				origin = origin,
-			},
+				finds = { 1, 2, 3, 4, 5, 6, 7, 8 },
+			} :: any,
 			workspace
 		)
 		for id in room.lamps do

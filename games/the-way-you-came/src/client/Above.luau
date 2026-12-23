@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Dollhouse = require(script.Parent.Dollhouse)
 local Make = require(script.Parent.House.Make)
 local Pegs = require(script.Parent.Pegs)
+local Screen = require(script.Parent.Kit.Screen)
 local Sewing = require(script.Parent.Kit.Sewing)
 
 local Above = {}
@@ -147,7 +148,7 @@ local function frame(x0: number, x1: number, y0: number, y1: number): CFrame
 		target += cam.RightVector * dx * 2 * far * tan * aspect - cam.UpVector * dy * 2 * far * tan
 	end
 	right = cam.RightVector
-	facing = CFrame.lookAt(Vector3.zero, -flat)
+	facing = CFrame.lookAt(Vector3.zero, -flat) * CFrame.Angles(0.38, 0, 0) -- leaning back a little, to show a face
 	-- the lamp hangs on our side, so that everybody's front is lit
 	local bulb = s.folder:FindFirstChild("Bulb") :: BasePart?
 	if bulb then
@@ -245,19 +246,18 @@ local function where(path: { Row }, t: number): (number, number)
 	return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k
 end
 
-local function sign(parent: Instance, at: Vector3, text: string): BillboardGui
-	local g = Instance.new("BillboardGui")
-	g.Size = UDim2.fromScale(1.5, 0.75)
-	g.StudsOffsetWorldSpace = v3(0, 1.1, 0)
-	g.AlwaysOnTop = true
-	g.LightInfluence = 0
-	local spot = part(parent, Vector3.one * 0.05, cf(at), Sewing.gold)
-	spot.Transparency = 1
-	g.Adornee = spot
-	local l = Sewing.text(g, text, 30, Color3.fromHex("FFD65C"), true)
-	l.TextScaled = true
-	g.Parent = spot
-	return g
+-- Words and rings lie on the glass: the camera does not move while they are there.
+local glass = Screen.layer("AboveSigns", 18) -- the camera measures from the safe area too
+local function onGlass(at: Vector3, g: GuiObject)
+	local p = workspace.CurrentCamera:WorldToViewportPoint(at)
+	g.AnchorPoint = Vector2.new(0.5, 0.5)
+	g.Position = UDim2.fromOffset(p.X, p.Y)
+end
+local function sign(at: Vector3, text: string): TextLabel
+	local l = Sewing.text(glass, text, Sewing.px(20, 40), Color3.fromHex("FFD65C"), true)
+	l.Size = UDim2.fromOffset(Sewing.px(50, 100), Sewing.px(26, 50))
+	onGlass(at + v3(0, 0.9, 0), l)
+	return l
 end
 
 function Above.play(o: Play): () -> ()
@@ -281,7 +281,9 @@ function Above.play(o: Play): () -> ()
 		end
 	end
 	-- running stitches at even distances
-	local STEP, SIZE = 0.56, 0.34
+	-- small houses get big stitches
+	local fine = math.clamp(house.scale / 0.12, 0.5, 1)
+	local STEP, SIZE = 0.56 * fine, 0.34 * fine
 	type Stitch = { t: number, at: CFrame, gold: boolean, part: BasePart? }
 	local sewn: { Stitch } = {}
 	local lastAt: Vector3? = nil
@@ -305,7 +307,7 @@ function Above.play(o: Play): () -> ()
 						gone = 0
 						local gold = row[1] >= picked
 						-- the way out lies beside the way in
-						local side = dir:Cross(Vector3.yAxis) * (if gold then 0.09 else -0.03)
+						local side = dir:Cross(Vector3.yAxis) * (if gold then 0.09 else -0.03) * fine
 						local at = was + dir * (done - SIZE / 2) + side + v3(0, if gold then 0.05 else 0.03, 0)
 						table.insert(sewn, { t = row[1], at = CFrame.lookAt(at, at + dir), gold = gold, part = nil })
 					end
@@ -316,7 +318,8 @@ function Above.play(o: Play): () -> ()
 		end
 	end
 	for _, st in sewn do
-		local p = part(f, v3(0.1, 0.05, SIZE), cf(0, -300, 0), if st.gold then Sewing.gold else Sewing.cream, Mat.Neon)
+		local p =
+			part(f, v3(0.1 * fine, 0.05, SIZE), cf(0, -300, 0), if st.gold then Sewing.gold else Sewing.cream, Mat.Neon)
 		p.CastShadow = false
 		p.Color = if st.gold then Color3.fromRGB(226, 124, 10) else Color3.fromRGB(190, 176, 146)
 		st.part = p
@@ -334,7 +337,7 @@ function Above.play(o: Play): () -> ()
 	end
 	-- which dolls broke when: the nearest ones to the spot
 	local dead: { [number]: number } = {}
-	type Mark = { t: number, parts: { BasePart }, gui: BillboardGui? }
+	type Mark = { t: number, parts: { BasePart }, gui: GuiObject? }
 	local marks: { Mark } = {}
 	for _, e in events do
 		if e.what == "crash" or e.what == "snap" then
@@ -359,7 +362,7 @@ function Above.play(o: Play): () -> ()
 				local c = part(
 					f,
 					v3(0.14, 0.06, 0.78),
-					cf(at) * facing.Rotation * CFrame.Angles(0, i * math.pi / 4, 0),
+					cf(at) * CFrame.Angles(0, i * math.pi / 4, 0),
 					Color3.fromRGB(226, 34, 18),
 					Mat.Neon
 				)
@@ -369,7 +372,7 @@ function Above.play(o: Play): () -> ()
 			table.insert(marks, { t = e.t, parts = cross, gui = nil } :: Mark)
 		elseif e.what == "close" then
 			local pay = (e :: any).pay or 3
-			local g = sign(f, house.place(e.x, e.z), "+" .. pay)
+			local g = sign(house.place(e.x, e.z), "+" .. pay)
 			table.insert(marks, { t = e.t, parts = {}, gui = g } :: Mark)
 		end
 	end
@@ -394,7 +397,7 @@ function Above.play(o: Play): () -> ()
 				p.Size = v3(0.14, 0.06, 0.78 * pop)
 			end
 			if m.gui then
-				m.gui.Enabled = on
+				m.gui.Visible = on
 			end
 		end
 		local bob = tall * 0.05
@@ -443,6 +446,11 @@ function Above.play(o: Play): () -> ()
 	show(0)
 	local function stop()
 		c:Disconnect()
+		for _, m in marks do
+			if m.gui then
+				m.gui:Destroy()
+			end
+		end
 		f:Destroy()
 	end
 	table.insert(stops, stop)
@@ -454,30 +462,20 @@ function Above.ring(x: number, z: number)
 	if not s then
 		return
 	end
-	local spot = part(s.folder, Vector3.one * 0.05, cf(s.house.place(x, z) + v3(0, 0.5, 0)), Sewing.red)
-	spot.Transparency = 1
-	local g = Instance.new("BillboardGui")
-	g.Size = UDim2.fromScale(2.4, 2.4)
-	g.AlwaysOnTop = true
-	g.LightInfluence = 0
-	g.Adornee = spot
-	local i = Sewing.hoop(g, Sewing.red)
-	i.AnchorPoint = Vector2.new(0.5, 0.5)
-	i.Position = UDim2.fromScale(0.5, 0.5)
-	g.Parent = spot
+	local full = Sewing.px(70, 170)
+	local i = Sewing.hoop(glass, Sewing.red)
+	onGlass(s.house.place(x, z) + v3(0, 0.5, 0), i)
 	local t0 = os.clock()
-	local c: RBXScriptConnection
-	c = RunService.RenderStepped:Connect(function()
+	local function size()
 		local k = math.min(1, (os.clock() - t0) / 0.28)
-		local size = 1.6 - 0.6 * (1 - (1 - k) ^ 3)
-		i.Size = UDim2.fromScale(size, size)
-		if not spot.Parent then
-			c:Disconnect()
-		end
-	end)
+		local w = full * (1.6 - 0.6 * (1 - (1 - k) ^ 3))
+		i.Size = UDim2.fromOffset(w, w)
+	end
+	size()
+	local c = RunService.RenderStepped:Connect(size)
 	table.insert(stops, function()
 		c:Disconnect()
-		spot:Destroy()
+		i:Destroy()
 	end)
 end
 

@@ -648,12 +648,15 @@ local function hire()
 					f:destroy()
 					return
 				end
-				-- seen by the moon; a doll glows a little from inside
+				-- from behind and above, where we look from
+				local back = Instance.new("Attachment")
+				back.Position = v3(-1.5, 2.5, 4.5)
+				back.Parent = f.root
 				local l = Instance.new("PointLight")
-				l.Color = if n > 1 then rgb(255, 150, 96) else rgb(176, 194, 255)
+				l.Color = if n > 1 then rgb(255, 196, 150) else rgb(200, 212, 255)
 				l.Range = 9
-				l.Brightness = if n > 1 then 1.1 else 1.4
-				l.Parent = f.root
+				l.Brightness = if n > 1 then 1.8 else 2.2
+				l.Parent = back
 				if next(figures) == nil then
 					walkFrom = os.clock()
 				end
@@ -796,7 +799,7 @@ local function nightTape(f: Frame, info: Info)
 	local who, goal = Words.person(info.night)
 	local got = info.stars[info.night] or {}
 	local star, step = px(52, 104), px(116, 230)
-	local sheet = Sewing.felt(h, step * 3 + px(16, 30), px(104, 216))
+	local sheet = Sewing.felt(h, step * 3 + px(16, 30), px(108, 232))
 	sheet.AnchorPoint = Vector2.new(0.5, 0)
 	sheet.Position = UDim2.new(0.5, 0, 0, px(38, 78))
 	sheet.ZIndex = 0

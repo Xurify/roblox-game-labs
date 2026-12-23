@@ -192,14 +192,14 @@ build = function()
 	f.Active = true
 	sheet = f
 	local pausing = kind == "pause"
-	local rowH, gap = px(60, 104), px(4, 10)
+	local rowH, gap = px(56, 104), px(4, 10)
 	local wide = px(400, 760)
 	local pad = px(26, 52)
 	local tall = rowH * 4 + gap * 3 + pad * 1.3
 	local side = if pausing then px(236, 470) else 0
 	local felt = Sewing.felt(f, wide, tall)
 	felt.AnchorPoint = MID
-	felt.Position = UDim2.new(0.5, side / 2, 0.5, if pausing then px(14, 0) else -px(20, 60))
+	felt.Position = UDim2.new(0.5, side / 2, 0.5, if pausing then px(14, 0) else -px(34, 60))
 	local rows = Sewing.frame(felt, "Rows", UDim2.new(1, -pad * 2, 1, -pad * 1.3), UDim2.fromScale(0.5, 0.5), MID)
 	local v = Settings.values
 	local function row(i: number, word: string): Frame
@@ -268,7 +268,7 @@ build = function()
 		end
 	else
 		back.AnchorPoint = Vector2.new(0.5, 0)
-		back.Position = UDim2.new(0.5, 0, 0.5, tall / 2 - px(20, 60) + px(10, 34))
+		back.Position = UDim2.new(0.5, 0, 0.5, tall / 2 - px(34, 60) + px(8, 34))
 	end
 	Sewing.focus(back)
 end
