@@ -62,6 +62,9 @@ local shownBones = -1
 local seen = ""
 local ticks: { () -> () } = {}
 local pageScale: UIScale
+local built = false
+local tickConn: RBXScriptConnection? = nil
+local buildUi: () -> ()
 
 local function signature(p: any): string
 	return HttpService:JSONEncode({
@@ -166,6 +169,9 @@ local function chat(on: boolean)
 end
 
 function Menu.open(name: string?)
+	if not built then
+		buildUi()
+	end
 	if name then
 		current = name
 	end
@@ -178,6 +184,21 @@ function Menu.open(name: string?)
 	look()
 	draw(true)
 	Motion.enter(title, 0.8, 5, 0.6)
+	if not tickConn then
+		local clock = 0
+		tickConn = RunService.Heartbeat:Connect(function(dt: number)
+			if not Menu.showing then
+				return
+			end
+			clock += dt
+			if clock > 0.2 then
+				clock = 0
+				for _, fn in ticks do
+					fn()
+				end
+			end
+		end)
+	end
 	if not was then
 		State.emit("menu", true)
 		chat(false)
@@ -196,6 +217,10 @@ function Menu.close()
 		return
 	end
 	Menu.showing = false
+	if tickConn then
+		tickConn:Disconnect()
+		tickConn = nil
+	end
 	State.emit("menu", false)
 	chat(true)
 	Screen.closeChat()
@@ -209,7 +234,11 @@ function Menu.close()
 	Menu.changed()
 end
 
-function Menu.start()
+buildUi = function()
+	if built then
+		return
+	end
+	built = true
 	under = Brush.canvas("LodgeWall", 11, true)
 	under.Visible = false
 	local shade = Brush.box(under, {}, "Shade")
@@ -315,33 +344,25 @@ function Menu.start()
 	page = Brush.box(canvas, { size = O(Pages.Width, Pages.Height), z = 3 }, "Page")
 	pageScale = Instance.new("UIScale")
 	pageScale.Parent = page
+	canvas:GetPropertyChangedSignal("Size"):Connect(fit)
+	fit()
+end
+
+function Menu.start()
 	Pages.hunt = function(body: { [string]: any }?)
 		Menu.close()
 		Menu.hunt(body)
 	end
 	Pages.redraw = function()
+		if not built then
+			return
+		end
 		seen = ""
 		draw(false)
 	end
-	canvas:GetPropertyChangedSignal("Size"):Connect(fit)
-	fit()
-
 	State.on("profile", function()
 		if Menu.showing then
 			draw(false)
-		end
-	end)
-	local clock = 0
-	RunService.Heartbeat:Connect(function(dt: number)
-		if not Menu.showing then
-			return
-		end
-		clock += dt
-		if clock > 0.2 then
-			clock = 0
-			for _, fn in ticks do
-				fn()
-			end
 		end
 	end)
 end
