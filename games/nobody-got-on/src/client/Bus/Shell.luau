@@ -540,13 +540,17 @@ local function roof(model: Model)
 	for _, h in { 0.55, 1.15 } do
 		b:tube({ v3(-3.3, y + h, -12.4), v3(3.3, y + h, -12.4) }, 0.075, 6, C.brass)
 	end
+	b:shade({ low = 0.8, high = 1.05, under = 0.3, grain = 0.1 })
+	Carve.set(b, model, CFrame.identity, { smooth = 40, name = "Rack", material = Mat.Wood })
+
+	local bags = Mesh.new()
 	-- luggage, tied down
 	local function case(size: Vector3, at: CFrame, color: Color3, strap: Color3)
-		b:box(size, 0.14, at, color)
+		bags:box(size, 0.14, at, color)
 		for _, k in { -0.28, 0.28 } do
-			b:box(v3(size.X * 0.09, size.Y + 0.06, size.Z + 0.06), 0.05, at * cf(size.X * k, 0, 0), strap)
+			bags:box(v3(size.X * 0.09, size.Y + 0.06, size.Z + 0.06), 0.05, at * cf(size.X * k, 0, 0), strap)
 		end
-		b:tube(
+		bags:tube(
 			Mesh.curve({
 				(at * cf(-0.35, size.Y / 2, 0)).Position,
 				(at * cf(0, size.Y / 2 + 0.3, 0)).Position,
@@ -562,7 +566,7 @@ local function roof(model: Model)
 	case(v3(2.8, 1.2, 2), cf(1.6, y + 0.68, -10) * ang(0, -0.12, 0), C.mustard, C.dark)
 	case(v3(1.7, 0.8, 1.3), cf(1.3, y + 1.66, -9.9) * ang(0, 0.35, 0), C.navy, C.brass)
 	-- a rolled carpet and an old bird cage without a bird
-	b:lathe(
+	bags:lathe(
 		{ v2(0.55, -2), v2(0.6, -1.9), v2(0.6, 1.9), v2(0.55, 2) },
 		14,
 		cf(-3.7, y + 0.66, -4.6) * ang(pi / 2, 0, 0),
@@ -572,7 +576,7 @@ local function roof(model: Model)
 		local t = i / 8 * 2 * pi
 		local d = v3(cos(t), 0, sin(t))
 		local at = v3(3.4, y + 0.1, -6.9)
-		b:tube(
+		bags:tube(
 			Mesh.curve(
 				{ at + d * 0.7, at + d * 0.7 + v3(0, 1.2, 0), at + d * 0.4 + v3(0, 1.75, 0), at + v3(0, 1.95, 0) },
 				3
@@ -582,9 +586,9 @@ local function roof(model: Model)
 			C.brass
 		)
 	end
-	b:lathe({ v2(0.8, 0), v2(0.8, 0.16), v2(0, 0.17) }, 16, cf(3.4, y + 0.06, -6.9), C.brass)
-	b:shade({ low = 0.8, high = 1.05, under = 0.3, grain = 0.1 })
-	Carve.set(b, model, CFrame.identity, { smooth = 40, name = "Rack", material = Mat.Wood })
+	bags:lathe({ v2(0.8, 0), v2(0.8, 0.16), v2(0, 0.17) }, 16, cf(3.4, y + 0.06, -6.9), C.brass)
+	bags:shade({ low = 0.8, high = 1.05, under = 0.3, grain = 0.12 })
+	Carve.dress(Carve.set(bags, model, CFrame.identity, { smooth = 40, name = "Luggage", uv = 1.6 }), Paints.weave())
 
 	-- cushions to sit on
 	local soft = Mesh.new()

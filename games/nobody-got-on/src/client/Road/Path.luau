@@ -1,55 +1,45 @@
 --!strict
 --!native
---[[ Path: the line of one leg, worked out from a seed, so every player draws the same bends. s = studs along the road.
-The road is straight where the bus stands (s = 0 and s = length) and winds in between.
-  Path.bend(seed, length, s)   how sharply the road turns at s: -1 left to 1 right. Pure, the rules may use it too ]]
+--[[ Path: the line of the road, worked out from seeds, so every player draws the same bends. s = studs along the road since the
+landscape began. A path is made of pieces (one per leg); it is straight where the bus stands and winds in between.
+  Path.bend(seed, s)      how sharply a leg turns s studs after its start, -1 left to 1 right. The same curve as the rules'
+                          Ride.bend(seed, seconds) at 46 studs a second, so what you see is what pulls at the wheel ]]
 local Path = {}
 Path.__index = Path
 
+Path.SPEED = 46
 local STEP = 10
-local BACK, FRONT = 800, 1700 -- how far the line goes on before the start and behind the end
-local SHARP = 0.17 -- radians: the most the road leaves its main direction
+local BACK, FRONT = 900, 2600 -- how far the line goes on before the start and behind the end
+local SHARP = 0.0009 -- radians per stud in the sharpest bend
 
-export type Path = typeof(setmetatable({} :: { seed: number, length: number, at: { CFrame }, fork: number }, Path))
+export type Piece = {
+	from: number,
+	length: number,
+	seed: number,
+	k: number, -- 0 straight to 1 all its bends: a new piece grows out of the straight road
+	fork: number, -- -1 or 1: after its end the road follows the left or the right branch
+	stand: boolean, -- a place stands at its end
+}
+export type Path = typeof(setmetatable({} :: { pieces: { Piece }, at: { CFrame } }, Path))
 
 local function ease(a: number, b: number, x: number): number
 	local t = math.clamp((x - a) / (b - a), 0, 1)
 	return t * t * (3 - 2 * t)
 end
 
-function Path.heading(seed: number, length: number, s: number): number
-	local p, q = (seed * 0.7351) % 6.283, (seed * 1.913) % 6.283
-	local long = 560 + (seed * 37) % 160
-	local wave = math.sin(s / long * 2.4 + p) * 0.72 + math.sin(s / long * 5.1 + q) * 0.34
-	local calm
-	if s < 0 then
-		calm = ease(-60, -500, s)
-	elseif s > length then
-		calm = ease(length + 60, length + 500, s)
-	else
-		calm = ease(30, 260, s) * ease(length - 30, length - 260, s)
-	end
-	return wave * SHARP * calm
+function Path.bend(seed: number, s: number): number
+	local a = (seed % 97) / 97 * 6.28
+	local b = (seed % 61) / 61 * 6.28
+	local t = s / Path.SPEED
+	return math.sin(t / 3.1 + a) * 0.6 + math.sin(t / 7.3 + b) * 0.4
 end
 
-function Path.bend(seed: number, length: number, s: number): number
-	local d = Path.heading(seed, length, s + 15) - Path.heading(seed, length, s - 15)
-	return math.clamp(d / 30 / 0.00125, -1, 1)
-end
-
--- fork: -1 or 1 = after the end the road follows the left or the right branch
-function Path.new(seed: number, length: number, fork: number?): Path
-	local self = setmetatable({ seed = seed, length = length, at = {}, fork = fork or 0 }, Path)
-	self:lay()
-	return self
-end
-
-function Path.turn(self: Path, s: number): number
-	local h = Path.heading(self.seed, self.length, s)
-	if self.fork ~= 0 and s > self.length then
-		h = h * 0 + self.fork * Path.branch(s - self.length)
-	end
-	return h
+-- the direction that these bends add up to
+local function wind(seed: number, s: number): number
+	local a = (seed % 97) / 97 * 6.28
+	local b = (seed % 61) / 61 * 6.28
+	local t = s / Path.SPEED
+	return (-math.cos(t / 3.1 + a) * 0.6 * 3.1 - math.cos(t / 7.3 + b) * 0.4 * 7.3) * Path.SPEED * SHARP
 end
 
 -- Heading of a branch, s studs behind the fork.
@@ -57,21 +47,49 @@ function Path.branch(s: number): number
 	return 0.62 * ease(16, 150, s)
 end
 
+function Path.new(seed: number, length: number): Path
+	local self = setmetatable({ pieces = {}, at = {} }, Path)
+	self:add(seed, length, 1)
+	return self
+end
+
+-- The next leg begins where the last one ends. Returns where that is.
+function Path.add(self: Path, seed: number, length: number, k: number?): number
+	local last = self.pieces[#self.pieces]
+	local from = if last then last.from + last.length else 0
+	table.insert(self.pieces, { from = from, length = length, seed = seed, k = k or 0, fork = 0, stand = true })
+	self:lay()
+	return from
+end
+
+function Path.turn(self: Path, s: number): number
+	local h = 0
+	for _, p in self.pieces do
+		local on = s - p.from
+		if on > 0 then
+			if on < p.length then
+				local edge = math.min(260, p.length * 0.4)
+				h += wind(p.seed, on) * p.k * ease(30, edge, on) * ease(30, edge, p.length - on)
+			elseif p.fork ~= 0 then
+				h += p.fork * Path.branch(on - p.length)
+			end
+		end
+	end
+	return h
+end
+
 function Path.lay(self: Path)
-	local n = (self.length + BACK + FRONT) // STEP + 2
+	local last = self.pieces[#self.pieces]
+	local n = (last.from + last.length + BACK + FRONT) // STEP + 2
 	local at: { CFrame } = table.create(n, CFrame.identity)
 	local zero = BACK // STEP + 1
+	for i = 1, zero - 1 do
+		at[i] = CFrame.new(0, 0, (zero - i) * STEP)
+	end
 	local pos = Vector3.zero
-	at[zero] = CFrame.Angles(0, -self:turn(0), 0)
 	for i = zero + 1, n do
 		local h = self:turn((i - zero - 0.5) * STEP)
 		pos += Vector3.new(math.sin(h), 0, -math.cos(h)) * STEP
-		at[i] = CFrame.new(pos) * CFrame.Angles(0, -self:turn((i - zero) * STEP), 0)
-	end
-	pos = Vector3.zero
-	for i = zero - 1, 1, -1 do
-		local h = self:turn((i - zero + 0.5) * STEP)
-		pos -= Vector3.new(math.sin(h), 0, -math.cos(h)) * STEP
 		at[i] = CFrame.new(pos) * CFrame.Angles(0, -self:turn((i - zero) * STEP), 0)
 	end
 	self.at = at

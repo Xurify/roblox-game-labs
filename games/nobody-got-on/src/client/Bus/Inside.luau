@@ -548,8 +548,12 @@ local function cockpit(model: Model, out: Inside)
 		8,
 		C.teal
 	)
-	-- a flower pot and a sleeping stone cat that somebody left
-	b:lathe(
+	b:shade({ low = 0.62, high = 1.06, under = 0.3, grain = 0.1 })
+	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Dash", material = Mat.Wood })
+
+	local plant = Mesh.new()
+	-- a flower pot that somebody left
+	plant:lathe(
 		{ v2(0.28, 0), v2(0.4, 0.55), v2(0.46, 0.56), v2(0.46, 0.7), v2(0.36, 0.7), v2(0, 0.62) },
 		14,
 		cf(1.6, 3.15, -22.2),
@@ -559,12 +563,12 @@ local function cockpit(model: Model, out: Inside)
 		local t = i / 7 * 2 * pi
 		local tip = v3(cos(t) * (0.5 + (i % 3) * 0.12), 1.1 + (i % 2) * 0.45, sin(t) * 0.5)
 		local root = v3(1.6, 3.8, -22.2)
-		b:tube(Mesh.curve({ root, root + tip * 0.6 + v3(0, 0.2, 0), root + tip }, 4), function(k)
+		plant:tube(Mesh.curve({ root, root + tip * 0.6 + v3(0, 0.2, 0), root + tip }, 4), function(k)
 			return 0.03 + sin(k * pi) * 0.09
 		end, 5, Color3.fromRGB(84, 148, 92))
 	end
-	b:shade({ low = 0.62, high = 1.06, under = 0.3, grain = 0.1 })
-	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Dash", material = Mat.Wood })
+	plant:shade({ low = 0.7, high = 1.08 })
+	Carve.set(plant, model, CFrame.identity, { smooth = 45, name = "Plant" })
 
 	-- dials that glow a little
 	for i, x in { -0.72, 0.72 } do

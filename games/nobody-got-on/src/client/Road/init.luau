@@ -5,23 +5,27 @@ every player sees the same road without a single message about it. Client only, 
 
   local road = Road.new(parent)
   road:load({ "SEA", "TOWN" })          carves landscapes. Yields 1 to 3 s each, do it behind the title. A landscape that was
-                                        not loaded is carved when setLeg asks for it (you may then see it a moment late)
-  road:setLeg(kind, seed, length)       "SEA", "PAPER", "WIRES", "TOWN". The old landscape stays until the mist has closed,
-                                        90 studs down the road, then the new one is there. Distance starts at 0 again
-  road:setTravel(distance, speed)       where the server says we are; call it as rarely as you like, it runs on by itself
-  road:setSway(x)                       place in the lane, -1 left to 1 right. Beyond 0.75 the wheels are on the verge
+                                        not loaded is carved when setLeg asks for it
+  road:setLeg(kind, seed, length)       "SEA", "PAPER", "WIRES", "TOWN" (or small letters), length in studs. Same landscape as
+                                        before: the road just goes on. Another one: mist closes 20 to 80 studs down the road, the
+                                        landscapes change places in it, and it opens again until 300
+  road:jump(kind, seed, length, distance)  for tests: there at once, without the mist. Yields
+  road:setTravel(distance, speed)       studs since the start of the leg, studs per second. Call it as rarely as you like, it runs
+                                        on by itself. A distance that never starts at 0 again is fine too. To stand exactly right
+                                        at the end say: length - studs that are still to go
+  road:setSway(x)                       place in the lane, -1 left to 1 right edge of the road, up to 1.4 beside it
   road:bump(k)                          one jolt, 0 to 1
-  road:arrive(place)                    Model or Folder, built where it stands when the bus is there (BusPlan.STEP_OUT). It
-                                        stands at the end of the leg and glides in. Call it any time before the end; only
-                                        anchored parts travel, so bring living things in after the bus has stopped
-  road:leave()                          forgets the place at once (else it stays until the mist)
-  road:setFork(on)                      the leg ends at a fork with two signs, not at a stop
-  road:take(side)                       "L" = Next stop, "R" = Depot: the way goes on along that branch
+  road:arrive(place)                    a Model or Folder, built where it stands when the bus is there. It glides in to the end of
+                                        the leg. Only anchored parts travel. Or a table { x0, x1, z0, z1 }: you move the place
+                                        yourself, the road only keeps that ground free (it does so by itself for BusPlan.STOP)
+  road:leave()                          forgets the place at once (else it rolls away behind you)
+  road:setFork(on)                      call it right after setLeg: this leg ends at a fork with two signs, not at a stop
+  road:take(side)                       "L" = Next stop, "R" = Depot: the road goes on along that branch. Then setLeg
   road:drop(model, gone)                somebody was put off: the model stands on the road and gets smaller; gone() after that
   road:step(dt)                         once per frame
-  road.depot()                          the warm hall at the end of the line, as a place for arrive (Model, built once)
+  Road.depot()                          the warm hall at the end of the line, as a place for arrive (Model, built once)
 Read: road.pull (sideways pull for Bus.lean), road.distance, road.moment (0..1 while the big quiet thing is there, or nil),
-road.kind, road.frame, road.count. Path.bend(seed, length, s) gives the bends to the rules. ]]
+road.kind, road.frame, road.count. ]]
 local Path = require(script.Path)
 local Look = require(script.Look)
 local Heaven = require(script.Heaven)
@@ -35,6 +39,7 @@ Road.LANE = 4 -- studs from the middle of the road at sway 1
 Road.MIST = 90 -- studs after which the landscapes change places
 local AWAY = CFrame.new(0, 9000, 0)
 local LANDS = { "SEA", "PAPER", "WIRES", "TOWN" }
+local STOP = { x0 = 10, x1 = 230, z0 = -130, z1 = 90 } -- free ground beside a standing bus, as in BusPlan
 
 export type Item = Types.Item
 export type Land = Types.Land
@@ -48,21 +53,20 @@ type Scene = {
 	from: { number }, -- first and last slot of every layer that stands
 	to: { number },
 	seed: number,
-	length: number,
-	fork: boolean,
 	lamps: { Item },
+	limit: number, -- nothing is put up beyond this: the fork stands there
 	statics: any,
 }
 type Place = {
 	parts: { BasePart },
 	homes: { CFrame },
 	frames: { CFrame },
-	path: Path.Path,
+	path: Path.Path?, -- nil: its landscape waits behind the mist
 	s: number,
 	late: number,
 	still: boolean,
 }
-type Dropped = { model: Model, at: CFrame, path: Path.Path, s: number, gone: (() -> ())? }
+type Dropped = { model: Model, at: CFrame, s: number, gone: (() -> ())? }
 
 export type Road = typeof(setmetatable(
 	{} :: {
@@ -73,7 +77,11 @@ export type Road = typeof(setmetatable(
 		pools: { [MeshPart]: { BasePart } },
 		scene: Scene?,
 		waiting: { kind: string, seed: number, length: number }?,
-		past: number, -- how far the old scene goes on beyond its own end
+		from: number, -- where the leg begins on the path
+		length: number,
+		raw: number, -- what setTravel said last, and what it said when the leg began
+		base: number?,
+		grow: number, -- the bends of a new leg grow out of the straight road
 		distance: number,
 		target: number,
 		speed: number,
@@ -99,7 +107,8 @@ export type Road = typeof(setmetatable(
 		count: number,
 		loading: { [string]: boolean },
 		forkModel: Model?,
-		side: number,
+		forkAt: number,
+		forkWaits: boolean,
 	},
 	Road
 ))
@@ -133,7 +142,11 @@ function Road.new(parent: Instance): Road
 		pools = {},
 		scene = nil,
 		waiting = nil,
-		past = 0,
+		from = 0,
+		length = 1,
+		raw = 0,
+		base = 0,
+		grow = 1,
 		distance = 0,
 		target = 0,
 		speed = 0,
@@ -159,13 +172,15 @@ function Road.new(parent: Instance): Road
 		count = 0,
 		loading = {},
 		forkModel = nil,
-		side = 0,
+		forkAt = 0,
+		forkWaits = false,
 	}, Road)
 end
 
 -- Every carved thing of a landscape and its painted sky.
 function Road.load(self: Road, kinds: { string }?)
-	for _, kind in kinds or LANDS do
+	for _, name in kinds or LANDS do
+		local kind = string.upper(name)
 		if self.lands[kind] then
 			continue
 		end
@@ -241,20 +256,26 @@ local function put(
 	end
 	local x = at.X
 	local opt: Types.Options = o or {}
-	-- the stop has its own ground and houses to the right of the road
 	local wide = opt.wide or 0
-	if not opt.ground and x + wide > 9 then
-		local z = s - at.Z
-		if math.abs(z) < 92 + wide or math.abs(z - scene.length) < 92 + wide then
-			if x - wide < 150 then
-				return nil
+	-- a stop has its own ground and houses to the right of the road
+	local z = s - at.Z
+	if not opt.ground then
+		if x + wide > STOP.x0 - 1 and x - wide < STOP.x1 then
+			for i, p in scene.path.pieces do
+				if i == 1 and z > p.from - STOP.z1 - wide and z < p.from - STOP.z0 + wide then
+					return nil
+				end
+				local e = p.from + p.length
+				if p.stand and z > e - STOP.z1 - wide and z < e - STOP.z0 + wide then
+					return nil
+				end
 			end
 		end
-	end
-	if scene.fork and not opt.ground then
-		local z = s - at.Z
-		if z > scene.length + 8 and z < scene.length + 320 and math.abs(x) < 170 + wide then
-			return nil
+		for _, p in scene.path.pieces do
+			local e = p.from + p.length
+			if not p.stand and z > e + 8 and z < e + 330 and math.abs(x) < 150 + wide then
+				return nil
+			end
 		end
 	end
 	local k = scale or 1
@@ -270,6 +291,8 @@ local function put(
 	local offset = CFrame.new((template:GetAttribute("Offset") :: Vector3) * k)
 	local base = scene.path:pose(s) * at
 	local item: Item = {
+		at = at,
+		slot = s,
 		part = part,
 		template = template,
 		base = base,
@@ -339,7 +362,8 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 	local left = most
 	local done = true
 	for index, layer in scene.land.layers do
-		local first, last = math.ceil((d - layer.behind) / layer.every), math.floor((d + layer.ahead) / layer.every)
+		local first = math.ceil((d - layer.behind) / layer.every)
+		local last = math.floor(math.min(d + layer.ahead, scene.limit) / layer.every)
 		if scene.to[index] < scene.from[index] or scene.to[index] < first then
 			scene.from[index], scene.to[index] = first, first - 1
 		end
@@ -353,14 +377,12 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 				s = s,
 				i = i,
 				rng = rng,
-				length = scene.length,
 				put = function(template, at, scale, tint, o)
 					return put(self, scene, template, s, at, scale, tint, o)
 				end,
 				pose = function(at: number)
 					return scene.path:pose(at)
 				end,
-				fork = scene.fork,
 			}
 			layer.slot(ctx)
 		end
@@ -390,14 +412,13 @@ local function open(self: Road, kind: string, seed: number, length: number)
 		from = table.create(#land.layers, 0),
 		to = table.create(#land.layers, -1),
 		seed = seed,
-		length = length,
-		fork = false,
 		lamps = {},
+		limit = math.huge,
 		statics = nil,
 	}
 	self.scene = scene
 	self.kind = kind
-	self.past = 0
+	self.from, self.length, self.grow = 0, length, 1
 	if land.statics then
 		local statics = land.statics(self.folder)
 		statics.folder.Parent = self.folder
@@ -428,50 +449,93 @@ local function open(self: Road, kind: string, seed: number, length: number)
 end
 
 -- ---------------------------------------------------------------- what the game says
-function Road.setLeg(self: Road, kind: string, seed: number, length: number)
-	if not self.scene then
+function Road.setLeg(self: Road, name: string, seed: number, length: number)
+	local kind = string.upper(name)
+	local scene = self.scene
+	self.moment = nil
+	self.base = nil
+	if not scene then
 		self.distance, self.target = 0, 0
 		open(self, kind, seed, length)
-		local scene = self.scene
-		if scene then
-			while not stream(self, scene, 0, 24) do
+		local new = self.scene
+		if new then
+			while not stream(self, new, 0, 24) do
 				task.wait()
 			end
 		end
-	else
-		-- the old landscape goes on beyond its end until the mist has closed
-		self.past += self.scene.length
-		if self.waiting then
-			self.past = self.scene.length
-		end
-		self.waiting = { kind = kind, seed = seed, length = length }
-		self.distance, self.target = 0, 0
-		task.spawn(function()
-			self:load({ kind })
-		end)
+		return
 	end
-	self.moment = nil
+	local d = self.from + self.distance
+	local last = scene.path.pieces[#scene.path.pieces]
+	if kind == self.kind and not self.waiting and math.abs(d - last.from - last.length) < 80 then
+		-- the same landscape: the road goes on where it is
+		self.from = scene.path:add(seed, length)
+		self.distance = math.max(0, d - self.from)
+		self.target = self.distance
+		self.length = length
+		self.grow = 0
+		if last.stand then
+			scene.limit = math.huge
+		else
+			scene.limit = math.huge
+			for i, layer in scene.land.layers do
+				scene.to[i] = math.min(scene.to[i], math.floor((last.from + last.length + 4) / layer.every))
+			end
+		end
+		self.moved = true
+		return
+	end
+	-- another one: the old landscape goes on beyond its end until the mist has closed
+	self.from = d
+	self.distance, self.target = 0, 0
+	self.waiting = { kind = kind, seed = seed, length = length }
+	self.length = length
+	task.spawn(function()
+		self:load({ kind })
+	end)
+end
+
+function Road.jump(self: Road, name: string, seed: number, length: number, distance: number)
+	self.waiting = nil
+	self:leave()
+	self:setFork(false)
+	self.veil = 0
+	open(self, string.upper(name), seed, length)
+	self.distance, self.target, self.raw, self.base, self.speed = distance, distance, distance, 0, 0
+	local scene = self.scene
+	if scene then
+		while not stream(self, scene, distance, 24) do
+			task.wait()
+		end
+	end
 end
 
 function Road.setTravel(self: Road, distance: number, speed: number)
-	self.target = distance
+	if not self.base then
+		-- the first word about this leg: does the count go on, or did it start again?
+		self.base = if distance > 60 and math.abs(distance - self.raw) < 200 then self.raw else 0
+	end
+	local base = self.base :: number
+	self.raw = distance
+	self.target = distance - base
 	self.speed = speed
 	if math.abs(self.target - self.distance) > 60 then
-		self.distance = distance
+		self.distance = self.target
 	end
 end
 function Road.setSway(self: Road, x: number)
-	self.swayWant = math.clamp(x, -1.6, 1.6)
+	self.swayWant = math.clamp(x, -1.4, 1.4)
 end
 function Road.bump(self: Road, k: number)
 	self.jolt = math.max(self.jolt, k)
 end
 
-function Road.arrive(self: Road, place: Instance)
+function Road.arrive(self: Road, what: Instance | { [string]: any })
 	local scene = self.scene
-	if not scene then
+	if not scene or typeof(what) ~= "Instance" then
 		return
 	end
+	local place: Instance = what
 	self:leave()
 	local parts: { BasePart }, homes: { CFrame } = {}, {}
 	for _, d in place:GetDescendants() do
@@ -480,19 +544,13 @@ function Road.arrive(self: Road, place: Instance)
 			table.insert(homes, d.CFrame)
 		end
 	end
-	local path, s = scene.path, scene.length
-	if self.waiting then
-		-- the leg has been announced but the mist is not there yet: the place belongs to the new line
-		path = Path.new(self.waiting.seed, self.waiting.length)
-		s = self.waiting.length
-	end
-	local left = s - self.distance
+	local left = self.length - self.distance
 	self.place = {
 		parts = parts,
 		homes = homes,
 		frames = table.create(#parts, AWAY),
-		path = path,
-		s = s,
+		path = if self.waiting then nil else scene.path,
+		s = self.length + (if self.waiting then 0 else self.from),
 		-- called too late: it comes from further away and catches up
 		late = if left > 1 and left < 380 then 380 - left else 0,
 		still = false,
@@ -512,24 +570,28 @@ function Road.leave(self: Road)
 end
 
 function Road.setFork(self: Road, on: boolean)
-	local scene = self.scene
-	if not scene then
-		return
-	end
-	scene.fork = on
-	if on then
-		local model = (require(script:FindFirstChild("Fork") :: any) :: any).build(scene.land, scene.path, scene.length)
-		model.Parent = self.folder
-		self.forkModel = model
-		drop(self, scene, function(item)
-			return item.s < scene.length + 4
-		end)
-		for i, layer in scene.land.layers do
-			scene.to[i] = math.min(scene.to[i], math.floor((scene.length + 4) / layer.every))
-		end
-	elseif self.forkModel then
+	if self.forkModel then
 		self.forkModel:Destroy()
 		self.forkModel = nil
+	end
+	self.forkWaits = on and self.waiting ~= nil
+	local scene = self.scene
+	if not scene or not on or self.waiting then
+		return
+	end
+	local piece = scene.path.pieces[#scene.path.pieces]
+	piece.stand = false
+	local e = piece.from + piece.length
+	local model = (require(script:FindFirstChild("Fork") :: any) :: any).build(scene.land) :: Model
+	model.Parent = self.folder
+	self.forkModel = model
+	self.forkAt = e
+	scene.limit = e + 4
+	drop(self, scene, function(item)
+		return item.slot <= e + 4
+	end)
+	for i, layer in scene.land.layers do
+		scene.to[i] = math.min(scene.to[i], math.floor((e + 4) / layer.every))
 	end
 	self.moved = true
 end
@@ -539,25 +601,18 @@ function Road.take(self: Road, side: string)
 	if not scene then
 		return
 	end
-	scene.path.fork = if side == "L" then -1 else 1
+	local piece = scene.path.pieces[#scene.path.pieces]
+	piece.fork = if side == "L" then -1 else 1
 	scene.path:lay()
-	drop(self, scene, function(item)
-		return item.s < scene.length + 4
-	end)
-	for i, layer in scene.land.layers do
-		scene.to[i] = math.min(scene.to[i], math.floor((scene.length + 4) / layer.every))
-	end
+	scene.limit = math.huge
 	self.moved = true
 end
 
 function Road.drop(self: Road, model: Model, gone: (() -> ())?)
 	local scene = self.scene
 	if scene then
-		local s = self.distance + self.past
-		table.insert(
-			self.dropped,
-			{ model = model, at = self.frame:Inverse() * model:GetPivot(), path = scene.path, s = s, gone = gone }
-		)
+		local s = self.from + self.distance
+		table.insert(self.dropped, { model = model, at = self.frame:Inverse() * model:GetPivot(), s = s, gone = gone })
 	end
 end
 
@@ -573,7 +628,7 @@ local function lamps(self: Road, scene: Scene, d: number, dt: number)
 		self.lightClock = 0.15
 		local near: { { item: Item, far: number } } = {}
 		for _, item in scene.lamps do
-			local far = math.abs(item.s - item.base.X * 0 - d - 6)
+			local far = math.abs(item.s - d - 6)
 			if far < 110 then
 				table.insert(near, { item = item, far = far })
 			end
@@ -629,8 +684,10 @@ function Road.step(self: Road, dt: number)
 	local waiting = self.waiting
 	if waiting and self.distance >= Road.MIST and self.lands[waiting.kind] then
 		self.waiting = nil
+		local fork = self.forkWaits
 		self:setFork(false)
-		if self.place and self.place.path == (self.scene :: Scene).path then
+		local place = self.place
+		if place and place.path then
 			self:leave()
 		end
 		for _, x in self.dropped do
@@ -640,6 +697,13 @@ function Road.step(self: Road, dt: number)
 		end
 		self.dropped = {}
 		open(self, waiting.kind, waiting.seed, waiting.length)
+		local new = self.scene
+		if place and not place.path and new then
+			place.path = new.path
+		end
+		if fork then
+			self:setFork(true)
+		end
 		waiting = nil
 	end
 	local scene = self.scene
@@ -647,18 +711,30 @@ function Road.step(self: Road, dt: number)
 		return
 	end
 	-- the server may stop the bus exactly at the end: then nothing may be a hair off
-	local d = self.distance + self.past
-	local rest = math.clamp(math.abs(scene.length - d) / 40, 0, 1) * math.clamp(d / 40, 0, 1)
-	if waiting then
-		rest = math.clamp(self.distance / 40, 0, 1)
+	local d = self.from + self.distance
+	local rest = math.clamp(math.abs(self.length - self.distance) / 40, 0, 1) * math.clamp(self.distance / 40, 0, 1)
+
+	-- the bends of a leg that has just been announced come out of the straight road, slowly
+	if self.grow < 1 then
+		self.grow = math.min(1, self.grow + dt / 2.6)
+		local piece = scene.path.pieces[#scene.path.pieces]
+		piece.k = self.grow * self.grow * (3 - 2 * self.grow)
+		scene.path:lay()
+		for _, item in scene.items do
+			if item.slot > piece.from then
+				item.base = scene.path:pose(item.slot) * item.at
+				item.map = item.base * item.offset
+			end
+		end
+		self.moved = true
 	end
 
 	-- mist: closes before the change, opens after it
 	local veil = 0
 	if waiting then
 		veil = math.clamp((self.distance - 18) / 62, 0, 1)
-	elseif d < 330 and self.veil > 0 then
-		veil = math.clamp(1 - (d - Road.MIST - 25) / 190, 0, 1)
+	elseif self.veil > 0 then
+		veil = math.clamp(1 - (self.distance - Road.MIST - 25) / 185, 0, 1)
 	end
 	if math.abs(veil - self.veil) > 0.004 or (veil == 0 and self.veil ~= 0) then
 		self.veil = veil
@@ -669,9 +745,12 @@ function Road.step(self: Road, dt: number)
 	local before = self.sway
 	self.sway += (self.swayWant * rest - self.sway) * (1 - math.exp(-dt * 7))
 	self.swaySpeed += ((self.sway - before) / math.max(dt, 1e-3) - self.swaySpeed) * (1 - math.exp(-dt * 8))
-	local bend = Path.bend(scene.path.seed, scene.length, d) * math.clamp(self.speed / 55, 0, 1.3)
+	local piece = scene.path.pieces[#scene.path.pieces]
+	local bend = if waiting
+		then 0
+		else Path.bend(piece.seed, self.distance) * rest * math.clamp(self.speed / 46, 0, 1.3)
 	self.pull += (bend * 0.8 + self.swaySpeed * 0.5 - self.pull) * (1 - math.exp(-dt * 4))
-	local off = math.clamp((math.abs(self.sway) - 0.72) / 0.3, 0, 1) * math.clamp(self.speed / 30, 0, 1)
+	local off = math.clamp((math.abs(self.sway) - 0.94) / 0.2, 0, 1) * math.clamp(self.speed / 30, 0, 1)
 	self.jolt = math.max(0, self.jolt - dt * 2.4)
 	local rough = 0.035 * math.clamp(self.speed / 50, 0, 1) + off * 0.3 + self.jolt * 0.5
 	local shake = self.speed > 0.1 or self.jolt > 0
@@ -693,10 +772,6 @@ function Road.step(self: Road, dt: number)
 	if self.moved then
 		local all = stream(self, scene, d, if self.veil > 0.6 then 6 else 2)
 		if scene.items[1] then
-			local edge = d
-			for _, layer in scene.land.layers do
-				edge = math.min(edge, d - layer.behind)
-			end
 			drop(self, scene, function(item)
 				return item.s > d - (item.template:GetAttribute("Behind") :: number? or 160) - 30
 			end)
@@ -727,12 +802,12 @@ function Road.step(self: Road, dt: number)
 	if place then
 		local s = place.s
 		local at
-		if place.path == scene.path then
+		if place.path == scene.path and s - d < 1500 and d - s < 1200 then
 			place.late = if place.late > 0.5 then place.late * math.exp(-dt * 1.5) else 0
 			if math.abs(s - d) < 0.02 and place.late == 0 and self.speed == 0 then
 				at = CFrame.identity
 			else
-				at = frame * place.path:pose(s + place.late)
+				at = frame * scene.path:pose(s + place.late)
 			end
 		else
 			at = AWAY
@@ -746,7 +821,7 @@ function Road.step(self: Road, dt: number)
 		end
 	end
 	if self.forkModel then
-		self.forkModel:PivotTo(frame * scene.path:pose(scene.length))
+		self.forkModel:PivotTo(frame * scene.path:pose(self.forkAt))
 	end
 	for i = #self.dropped, 1, -1 do
 		local x = self.dropped[i]
@@ -781,8 +856,8 @@ function Road.step(self: Road, dt: number)
 	-- the one big quiet thing
 	local moment = scene.land.moment
 	local big = self.big[self.kind]
-	if moment and big and not waiting then
-		local s = scene.length * moment.at
+	if moment and big and not waiting and self.length > moment.before + moment.after then
+		local s = self.from + self.length * moment.at
 		local p = (d - (s - moment.before)) / (moment.before + moment.after)
 		if p > 0 and p < 1 then
 			if not self.moment then

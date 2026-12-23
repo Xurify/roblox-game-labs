@@ -69,8 +69,10 @@ end
 -- The outside. One half of the bus: x = how far around from the middle of the back to the middle of the front,
 -- y = from the skirt up to the middle of the roof (17.5 studs). Both halves share it, so nothing in here may be text.
 Paints.OUT_W, Paints.OUT_H = 60.4, 17.5
-function Paints.outside(): Content?
-	return once("outside", function()
+function Paints.outside(paint: Color3?): Content?
+	local lower = paint or C.mustard
+	local deep = if paint then paint:Lerp(Color3.new(0, 0, 0), 0.3) else c(204, 104, 34)
+	return once("outside" .. lower:ToHex(), function()
 		local w, h = 1024, 300
 		local sx, sy = Paints.OUT_W / w, Paints.OUT_H / h
 		return Paint.image(w, h, function(px: number, py: number)
@@ -80,8 +82,8 @@ function Paints.outside(): Content?
 			-- brush strokes run along the bus
 			k += noise(x * 0.35, y * 7, 8) * 0.05
 			if y < 4.05 then
-				r, g, b = C.mustard.R, C.mustard.G, C.mustard.B
-				r, g, b = mix(r, g, b, c(204, 104, 34), smooth(3.2, 0.4, y) * 0.55)
+				r, g, b = lower.R, lower.G, lower.B
+				r, g, b = mix(r, g, b, deep, smooth(3.2, 0.4, y) * 0.55)
 				-- a scalloped teal hem with little cream stars
 				local wave = 1.55 + abs(sin(x * 1.05)) * 0.5
 				if y < wave then

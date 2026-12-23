@@ -10,6 +10,8 @@ export type Item = {
 	map: CFrame,
 	offset: CFrame,
 	s: number,
+	slot: number, -- s of its slot, and its place seen from there
+	at: CFrame,
 	move: ((ahead: number, time: number) -> CFrame)?, -- things that turn or stand up
 	lamp: Vector3?, -- a light hangs here
 	lampColor: Color3?,
@@ -25,10 +27,8 @@ export type Context = {
 	s: number, -- place of this slot along the road
 	i: number,
 	rng: Random,
-	length: number,
 	put: (template: MeshPart?, at: CFrame, scale: number?, tint: Color3?, o: Options?) -> Item?,
 	pose: (s: number) -> CFrame,
-	fork: boolean,
 }
 export type Layer = { every: number, ahead: number, behind: number, slot: (ctx: Context) -> () }
 export type Weather = { kind: ("none" | "rain" | "mist" | "dust")?, color: Color3?, rate: number? }

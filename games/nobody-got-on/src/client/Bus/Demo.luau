@@ -87,26 +87,11 @@ function Demo.start(options: any?): any
 		Road = Road,
 	}
 	function demo.go(to: string, at: number?, seed: number?)
+		demo.held = true
 		road:load({ to })
-		if road.scene then
-			-- straight there, without the mist
-			road.waiting = nil
-			road:setLeg(to, seed or 7, length)
-			road.veil = 1
-			demo.distance = math.max((at or 0) * length, 100)
-			road:setTravel(demo.distance, 0)
-			road.distance = demo.distance
-			road:step(0.01)
-			for i = 1, 400 do
-				if not road.moved then
-					break
-				end
-				road:step(0.01)
-				if i % 40 == 0 then
-					task.wait()
-				end
-			end
-		end
+		demo.distance = (at or 0) * length
+		road:jump(to, seed or 7, length, demo.distance)
+		demo.held = false
 	end
 	RunService:BindToRenderStep("BusDemo", Enum.RenderPriority.Camera.Value + 5, function(dt)
 		if demo.held then

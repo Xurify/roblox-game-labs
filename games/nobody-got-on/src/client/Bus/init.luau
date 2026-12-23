@@ -18,6 +18,8 @@ Client only, it decides nothing.
   bus:setLantern(here)              the hand lamp hangs on its hook or not
   bus:setHeadlights(k)              0 to 1
   bus:setSky(color)                 what the mirror shows behind the windows
+  bus:setPaint(color)               the lower half of the outside, Color3 or "D9A441"; nil = as it was
+  bus:setPart(name, on)             shows or hides "curtains", "bunting", "plant", "luggage" (roof), for things that are earned
   bus:destroy()
 Places: bus.hang[1..20] = CFrames where regulars hang something (it hangs down from there; bus.hangers has them as
 Attachments), bus.eye = the driver's eyes, bus.roof[1..4] = cushions on the roof, bus.seats["3L"], bus.model. ]]
@@ -291,6 +293,25 @@ function Bus.setMap(self: Bus, open: number, now: number)
 			old:Destroy()
 		end
 	end)
+end
+
+function Bus.setPaint(self: Bus, color: (Color3 | string)?)
+	local c: Color3? = if typeof(color) == "string" then Color3.fromHex(color) else color :: Color3?
+	task.spawn(function()
+		local body = self.shell.model:FindFirstChild("Body")
+		if body and body:IsA("MeshPart") then
+			Carve.dress(body, Paints.outside(c))
+		end
+	end)
+end
+local PARTS = { curtains = "Curtains", bunting = "Bunting", plant = "Plant", luggage = "Luggage" }
+function Bus.setPart(self: Bus, name: string, on: boolean)
+	local real = PARTS[name]
+	local found = if real then self.model:FindFirstChild(real, true) else nil
+	if found and found:IsA("MeshPart") then
+		found.Transparency = if on then 0 else 1
+		found.CastShadow = on
+	end
 end
 
 local COLD = Color3.fromRGB(66, 70, 96)

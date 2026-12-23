@@ -88,7 +88,7 @@ local function board(parent: Instance, at: CFrame, words: string, wide: number, 
 	text.Parent = gui
 end
 
-function Fork.build(land: Types.Land, _: Path.Path, _: number): Model
+function Fork.build(land: Types.Land): Model
 	local model = Instance.new("Model")
 	model.Name = "Fork"
 	local root = Carve.part(model, Vector3.one, CFrame.identity, Color3.new(1, 1, 1))
