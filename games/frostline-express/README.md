@@ -6,6 +6,23 @@ This folder is the source of truth (Rojo project). `build/frostline-express.rbxl
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/frostline-express/1-title.jpg" alt=""><br>Number 7, ready to leave under the northern lights.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/frostline-express/2-engine.jpg" alt=""><br>Keep the fire burning. No coal, no train.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/frostline-express/3-ticket.jpg" alt=""><br>Your ticket says who you are. Two of the eight are lying.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/frostline-express/4-glimpse.jpg" alt=""><br>Somebody cut the brakes. All you saw was a hunter's hat.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/frostline-express/5-hearing.jpg" alt=""><br>The hearing: who sabotaged the train?</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/frostline-express/6-gazette.jpg" alt=""><br>The morning paper tells you what the saboteurs really did at each stop.</td>
+</tr>
+</table>
+
 ## Play it
 1. Run `bash scripts/check.sh` to format, lint, typecheck, build `build/frostline-express.rbxl`, and run all Lune specs.
 2. Double-click `build/frostline-express.rbxl` to open it in Roblox Studio, then press **Play (F5)**.

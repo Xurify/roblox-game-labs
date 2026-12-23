@@ -6,6 +6,23 @@ Everything is built in code from engine primitives and built-in `rbxasset://` fi
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/cloudwright/1-title.jpg" alt=""><br>Cast off from Haven Spire.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/cloudwright/2-wreck.jpg" alt=""><br>A wreck with a strongbox. Swing across from your own deck.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/cloudwright/3-dock.jpg" alt=""><br>Home with a full hold. Ring the bell to sell.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/cloudwright/4-shipyard.jpg" alt=""><br>The shipyard: every part you fit shows on the ship.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/cloudwright/5-lantern.jpg" alt=""><br>Leave one lantern on every voyage. It gathers salvage while you are away.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/cloudwright/6-pirate.jpg" alt=""><br>A pirate wants your cargo. Race it to the bell.</td>
+</tr>
+</table>
+
 ## Play it
 1. Run `bash scripts/check.sh`. It writes `build/cloudwright.rbxl`.
 2. Double-click that file to open it in Roblox Studio, then press **Play (F5)**.

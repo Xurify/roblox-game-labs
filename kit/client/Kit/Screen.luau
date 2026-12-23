@@ -85,10 +85,37 @@ function Screen.hideCore(keep: { Enum.CoreGuiType }?)
 	end)
 end
 
--- Starts with Roblox's chat window closed, so it never covers the HUD. Its own button still opens it.
+-- Roblox's chat window lies over the top left corner and takes clicks there even when it has faded out.
+-- Turn it off while a title, a menu or a fight needs that corner; it comes back closed.
 -- (Moving the window does not work: the engine ignores ChatWindowConfiguration alignment at runtime.)
+local chatOn = true
+local bootAt = os.clock()
+local function setChat(on: boolean)
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, on)
+	end)
+end
+function Screen.chat(on: boolean)
+	if on == chatOn then
+		return
+	end
+	chatOn = on
+	setChat(on)
+	if on then
+		Screen.closeChat()
+	end
+end
+
+-- Starts with the chat window closed. Its own button still opens it.
+-- In a real session Roblox can show the window again a moment after the start, so chat stays off for 8 seconds.
 function Screen.closeChat()
 	task.spawn(function()
+		local left = 8 - (os.clock() - bootAt)
+		if left > 0 and chatOn then
+			setChat(false)
+			task.wait(left)
+			setChat(chatOn)
+		end
 		for _ = 1, 20 do
 			local ok = pcall(function()
 				StarterGui:SetCore("ChatActive", false)

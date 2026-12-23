@@ -1,24 +1,241 @@
 # Roblox Game Labs
 
-Eleven playable Roblox prototypes, the interface and sound kit they share, and the tools that play-test them.
+Eleven playable Roblox prototypes. Everything you see is built from code: no asset IDs, no free models. Empty places are filled by bots, so every game can be played alone.
 
-## Games
+| Game | In one line | Score |
+|---|---|---|
+| [Dodgeblitz Arena](#dodgeblitz-arena) | Dodgeball where a perfect catch is the best attack | 8.9 |
+| [Chaos Channel](#chaos-channel) | A 1970s variety show that tries to knock you out | 8.8 |
+| [Primal Hunt](#primal-hunt) | Four hunters against one beast that grows | 8.8 |
+| [Sandsail Corsairs](#sandsail-corsairs) | Captain a six-legged ship across a comic-book desert | 8.8 |
+| [Catalyst Isles](#catalyst-isles) | Six elements that react with each other and the ground | 8.7 |
+| [Doppel Agents](#doppel-agents) | Eight spies hide among guests who all look the same | 8.7 |
+| [Anvil Brawl](#anvil-brawl) | Forge a ridiculous weapon, then fight with it | 8.5 |
+| [Cloudwright](#cloudwright) | Fly a wooden airship and bring the wrecks home | 8.5 |
+| [Prop Panic](#prop-panic) | You are a toy. Hold still | 8.5 |
+| [Frostline Express](#frostline-express) | Eight people keep a train running. Two of them are lying | 8.3 |
+| [Scrap Titans](#scrap-titans) | Rip a part off, bolt it on, fight something bigger | being rebuilt (was 8.9) |
 
-| | Game | What it is | Score |
-|---|---|---|---|
-| <img src="docs/pictures/scrap-titans.jpg" width="220" alt=""> | [Scrap Titans](games/scrap-titans/README.md) | Mechs tear each other's arms off and swing them | 8.9 |
-| <img src="docs/pictures/dodgeblitz-arena.jpg" width="220" alt=""> | [Dodgeblitz Arena](games/dodgeblitz-arena/README.md) | Dodgeball brawler with catches, curves and rivals | 8.9 |
-| <img src="docs/pictures/chaos-channel.jpg" width="220" alt=""> | [Chaos Channel](games/chaos-channel/README.md) | A 1970s variety show that tries to knock you out | 8.8 |
-| <img src="docs/pictures/primal-hunt.jpg" width="220" alt=""> | [Primal Hunt](games/primal-hunt/README.md) | Four hunters, one beast that grows | 8.8 |
-| <img src="docs/pictures/sandsail-corsairs.jpg" width="220" alt=""> | [Sandsail Corsairs](games/sandsail-corsairs/README.md) | Captain a six-legged sailing ship across a desert | 8.8 |
-| <img src="docs/pictures/catalyst-isles.jpg" width="220" alt=""> | [Catalyst Isles](games/catalyst-isles/README.md) | Elemental gauntlets that react with each other | 8.7 |
-| <img src="docs/pictures/doppel-agents.jpg" width="220" alt=""> | [Doppel Agents](games/doppel-agents/README.md) | Spies hide among the guests of a gala | 8.7 |
-| <img src="docs/pictures/anvil-brawl.jpg" width="220" alt=""> | [Anvil Brawl](games/anvil-brawl/README.md) | Forge a ridiculous weapon, then fight with it | 8.5 |
-| <img src="docs/pictures/cloudwright.jpg" width="220" alt=""> | [Cloudwright](games/cloudwright/README.md) | Fly a wooden airship and salvage wrecks | 8.5 |
-| <img src="docs/pictures/prop-panic.jpg" width="220" alt=""> | [Prop Panic](games/prop-panic/README.md) | Toys hide from the Collector in a doll's house | 8.5 |
-| <img src="docs/pictures/frostline-express.jpg" width="220" alt=""> | [Frostline Express](games/frostline-express/README.md) | Survive a train ride with two traitors aboard | 8.3 |
+Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played two of the games so far (Scrap Titans and Catalyst Isles) and found both too busy. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
 
-Scores are out of 10, from independent AI testers on 2026-12-23, before the last round of fixes. Details: [docs/SCORES.md](docs/SCORES.md).
+[Why it works this way](docs/DECISIONS.md) · [Play](#play) · [Where things are](#where-things-are) · [Work on a game](#work-on-a-game)
+
+## Dodgeblitz Arena
+
+**Dodgeball where a perfect catch is the best attack.**
+
+<img src="docs/pictures/dodgeblitz-arena/3-perfect.jpg" width="100%" alt="A perfect catch turns the ball hot: throw it straight back.">
+
+<p>
+<img src="docs/pictures/dodgeblitz-arena/1-title.jpg" width="32.6%" alt="Step on court.">
+<img src="docs/pictures/dodgeblitz-arena/4-rally.jpg" width="32.6%" alt="Three catches in a row. The ball gets faster every time.">
+<img src="docs/pictures/dodgeblitz-arena/5-result.jpg" width="32.6%" alt="The result names the player who got you, with one button to call them out.">
+</p>
+
+Three against three on a neon court. Throw, curve, fake, or roll up into a ball and let a teammate throw you.
+
+**What makes it its own:** catch at the right moment and the ball turns hot. Throw it straight back and the rally gets faster with every catch. After the round, the player who hit you most is on a poster, with one button to call them out.
+
+**Next idea:** make the rally the whole match.
+
+[More pictures, controls and code](games/dodgeblitz-arena/README.md) · [Sources and inspiration](games/dodgeblitz-arena/INSPIRATION.md) · [60-second test](games/dodgeblitz-arena/REPORT.md)
+
+## Chaos Channel
+
+**A 1970s variety show that tries to knock you out.**
+
+<img src="docs/pictures/chaos-channel/2-cancelled.jpg" width="100%" alt="A knockout, in the show's own words.">
+
+<p>
+<img src="docs/pictures/chaos-channel/1-title.jpg" width="32.6%" alt="The studio. Every round is an episode of a 1970s variety show.">
+<img src="docs/pictures/chaos-channel/3-giant-size.jpg" width="32.6%" alt="The Show Director spends Chaos on a disaster, or on you. This time you turn giant.">
+<img src="docs/pictures/chaos-channel/6-next-time.jpg" width="32.6%" alt="Next time on... You pick a trailer, and the next show really runs that way.">
+</p>
+
+Ten contestants fight on a painted TV set that keeps shrinking, with a mallet, a plunger launcher, banana peels and TV dinners. An eleventh player is the Show Director, who sits on the camera crane and pays for disasters.
+
+**What makes it its own:** if you're out, you vote on what happens next. Every episode ends with three trailers. The one you pick is how the next show really runs.
+
+**Next idea:** disasters that throw people together instead of apart.
+
+[More pictures, controls and code](games/chaos-channel/README.md) · [Sources and inspiration](games/chaos-channel/INSPIRATION.md) · [60-second test](games/chaos-channel/REPORT.md)
+
+## Primal Hunt
+
+**Four hunters against one beast that grows.**
+
+<img src="docs/pictures/primal-hunt/5-it-grows.jpg" width="100%" alt="Too late. It comes out bigger.">
+
+<p>
+<img src="docs/pictures/primal-hunt/2-lodge.jpg" width="32.6%" alt="The lodge porch. Walk under the skull and the hunt starts.">
+<img src="docs/pictures/primal-hunt/3-cage.jpg" width="32.6%" alt="The Snarer's cage closes, and a sky strike marks the ground.">
+<img src="docs/pictures/primal-hunt/6-blood-moon.jpg" width="32.6%" alt="The same forest under a Blood Moon, on the hour.">
+</p>
+
+Track a beast through a dark forest as the Snarer, Mender, Warden or Striker. You can also be the beast. It eats, wraps itself in a cocoon and comes out bigger.
+
+**What makes it its own:** a beast that gets away is given a name from the wounds you gave it. It comes back with those scars and one open wound. When it finally falls, its head goes up on your lodge wall.
+
+**Next idea:** a cocoon the pack has to find and break in time.
+
+[More pictures, controls and code](games/primal-hunt/README.md) · [Sources and inspiration](games/primal-hunt/INSPIRATION.md) · [60-second test](games/primal-hunt/REPORT.md)
+
+## Sandsail Corsairs
+
+**Captain a six-legged ship across a comic-book desert.**
+
+<img src="docs/pictures/sandsail-corsairs/2-broadside.jpg" width="100%" alt="A raider scout is crippled. Walk over it for double plunder.">
+
+<p>
+<img src="docs/pictures/sandsail-corsairs/1-title.jpg" width="32.6%" alt="Raid, haul, get home rich.">
+<img src="docs/pictures/sandsail-corsairs/4-tower.jpg" width="32.6%" alt="The signal tower: go home with half, or push on for all of it.">
+<img src="docs/pictures/sandsail-corsairs/6-haul.jpg" width="32.6%" alt="Home with last voyage's cargo.">
+</p>
+
+Raid derelicts, trade broadsides with rival captains, and get home before your hold is heavier than your luck. At the signal tower you choose: go home with half, or push on for all of it.
+
+**What makes it its own:** if you're sunk, your own ship lies out there on the next voyage with your cargo still in it, and the captain who sank you is camped on top.
+
+**Next idea:** shots that take legs off.
+
+[More pictures, controls and code](games/sandsail-corsairs/README.md) · [Sources and inspiration](games/sandsail-corsairs/INSPIRATION.md) · [60-second test](games/sandsail-corsairs/REPORT.md)
+
+## Catalyst Isles
+
+**Six elements that react with each other and the ground.**
+
+<img src="docs/pictures/catalyst-isles/3-chain.jpg" width="100%" alt="Fire meets toxic gas: Dragonfire, four links long.">
+
+<p>
+<img src="docs/pictures/catalyst-isles/1-title.jpg" width="32.6%" alt="The title drifts over the sea towards the island observatory.">
+<img src="docs/pictures/catalyst-isles/2-first-throw.jpg" width="32.6%" alt="The first thing you do: burn the green urn under the light.">
+<img src="docs/pictures/catalyst-isles/6-bank.jpg" width="32.6%" alt="Walk your shards to a shrine to keep them. The slate shows your longest chain.">
+</p>
+
+Throw fire, frost, storm, toxic, wind and stone at rivals, urns and the ground. Water, oil, grass and ice all react, and every link in the chain rings one note higher.
+
+**What makes it its own:** One Spark, a daily courtyard of urns that is the same for everyone. You get one throw. How many break?
+
+**Next idea:** rivals who bait you and break your chains.
+
+[More pictures, controls and code](games/catalyst-isles/README.md) · [Sources and inspiration](games/catalyst-isles/INSPIRATION.md) · [60-second test](games/catalyst-isles/REPORT.md)
+
+## Doppel Agents
+
+**Eight spies hide among guests who all look the same.**
+
+<img src="docs/pictures/doppel-agents/3-ghosted.jpg" width="100%" alt="Ghosted: the guard walked right past you.">
+
+<p>
+<img src="docs/pictures/doppel-agents/1-title.jpg" width="32.6%" alt="Every guest here looks like you.">
+<img src="docs/pictures/doppel-agents/2-hall.jpg" width="32.6%" alt="The grand hall. Walk up to a guest and steal their look.">
+<img src="docs/pictures/doppel-agents/6-unmasking.jpg" width="32.6%" alt="The unmasking: who stood beside you all night? One of them was a spy.">
+</p>
+
+A heist in the style of a 1960s title sequence. Steal a guest's look, search the desks, crack the vault and slip out with the case. The eye in the corner shows how suspicious you look, and the band plays along.
+
+**What makes it its own:** the unmasking. After the heist, the guests who stood closest to you take off their masks. One of them may have been a spy all evening.
+
+**Next idea:** accuse somebody you suspect.
+
+[More pictures, controls and code](games/doppel-agents/README.md) · [Sources and inspiration](games/doppel-agents/INSPIRATION.md) · [60-second test](games/doppel-agents/REPORT.md)
+
+## Anvil Brawl
+
+**Forge a ridiculous weapon, then fight with it.**
+
+<img src="docs/pictures/anvil-brawl/3-pit.jpg" width="100%" alt="The Pit: waves of living scrap. Cash out in time or get flattened.">
+
+<p>
+<img src="docs/pictures/anvil-brawl/1-title.jpg" width="32.6%" alt="The forge festival on the lip of a volcano. One button lights the forge.">
+<img src="docs/pictures/anvil-brawl/2-forge.jpg" width="32.6%" alt="The forge. Snap parts onto the grid and the hammer slams them together.">
+<img src="docs/pictures/anvil-brawl/5-colossus.jpg" width="32.6%" alt="The Furnace Colossus. Get out of the pink circle, then hit back.">
+</p>
+
+Snap blades, springs, chains, rockets and magnets onto a grid. The hammer slams them into one weapon that really behaves that way. Take it into the Pit, against the Furnace Colossus, or into a duel.
+
+**What makes it its own:** the Big Bell, a strength tester beside the forge. It tells you which part of your weapon made the difference.
+
+**Next idea:** a rival who rebuilds their weapon to counter yours.
+
+[More pictures, controls and code](games/anvil-brawl/README.md) · [Sources and inspiration](games/anvil-brawl/INSPIRATION.md) · [60-second test](games/anvil-brawl/REPORT.md)
+
+## Cloudwright
+
+**Fly a wooden airship and bring the wrecks home.**
+
+<img src="docs/pictures/cloudwright/3-dock.jpg" width="100%" alt="Home with a full hold. Ring the bell to sell.">
+
+<p>
+<img src="docs/pictures/cloudwright/2-wreck.jpg" width="32.6%" alt="A wreck with a strongbox. Swing across from your own deck.">
+<img src="docs/pictures/cloudwright/4-shipyard.jpg" width="32.6%" alt="The shipyard: every part you fit shows on the ship.">
+<img src="docs/pictures/cloudwright/6-pirate.jpg" width="32.6%" alt="A pirate wants your cargo. Race it to the bell.">
+</p>
+
+Swing from your deck to a wreck, wrench a strongbox free, haul the cargo home and ring the harbour bell. Then fit a better part and go back for what you flew past.
+
+**What makes it its own:** you leave one lantern on every voyage. It gathers salvage while you're away. And the fuller your hold, the more a pirate wants it.
+
+**Next:** check that you can really shoot the pirate down. So far only outrunning it has been tested.
+
+[More pictures, controls and code](games/cloudwright/README.md) · [Sources and inspiration](games/cloudwright/INSPIRATION.md) · [60-second test](games/cloudwright/REPORT.md)
+
+## Prop Panic
+
+**You are a toy. Hold still.**
+
+<img src="docs/pictures/prop-panic/4-sniff.jpg" width="100%" alt="The Collector leans in and sniffs. Don't sneeze.">
+
+<p>
+<img src="docs/pictures/prop-panic/1-title.jpg" width="32.6%" alt="The doll's house at night.">
+<img src="docs/pictures/prop-panic/2-teapot.jpg" width="32.6%" alt="You are a toy. Copy something in the room, then hold still.">
+<img src="docs/pictures/prop-panic/6-collector.jpg" width="32.6%" alt="Your turn as the Collector: bonk anything that breathes.">
+</p>
+
+Four toys hide from one Collector in a doll's house at night. Become a teapot, a clock or a candelabra. Winding brass keys brings morning closer, but it makes you easy to spot.
+
+**What makes it its own:** at the end a photo develops. It shows the moment he was nearest, through his own eyes, with you in it. Your album collects the closest shaves.
+
+**Next idea:** a real choice every time he walks past.
+
+[More pictures, controls and code](games/prop-panic/README.md) · [Sources and inspiration](games/prop-panic/INSPIRATION.md) · [60-second test](games/prop-panic/REPORT.md)
+
+## Frostline Express
+
+**Eight people keep a train running. Two of them are lying.**
+
+<img src="docs/pictures/frostline-express/4-glimpse.jpg" width="100%" alt="Somebody cut the brakes. All you saw was a hunter's hat.">
+
+<p>
+<img src="docs/pictures/frostline-express/1-title.jpg" width="32.6%" alt="Number 7, ready to leave under the northern lights.">
+<img src="docs/pictures/frostline-express/2-engine.jpg" width="32.6%" alt="Keep the fire burning. No coal, no train.">
+<img src="docs/pictures/frostline-express/5-hearing.jpg" width="32.6%" alt="The hearing: who sabotaged the train?">
+</p>
+
+Shovel coal, cook, wind the clocks and search the stops for supplies. Someone cuts the brakes, and all you saw was a hat. At the hearing, you vote.
+
+**What makes it its own:** everyone on the crew has habits, and guilty people slip more often. The morning paper then tells you what the saboteurs really did at each stop.
+
+**Next idea:** jobs that take two people, so you have to trust somebody.
+
+[More pictures, controls and code](games/frostline-express/README.md) · [Sources and inspiration](games/frostline-express/INSPIRATION.md) · [60-second test](games/frostline-express/REPORT.md)
+
+## Scrap Titans
+
+**Rip a part off, bolt it on, fight something bigger.**
+
+<img src="docs/pictures/scrap-titans/2-club.jpg" width="100%" alt="An enemy's torn-off arm in your fist, with the dead titan behind.">
+
+<p>
+<img src="docs/pictures/scrap-titans/1-kits.jpg" width="49%" alt="Three machines to start with.">
+<img src="docs/pictures/scrap-titans/3-autopsy.jpg" width="49%" alt="The autopsy page shows what broke first.">
+</p>
+
+**Being rebuilt right now.** The pictures show the version on `main`: two teams of scrap-built Mecha tear each other's arms off, pick them up and swing them. The first person to play it said there was too much going on and nothing to come back for.
+
+**The new version** has one idea. You start with one arm. You fight one enemy at a time, tear off the part you want and bolt it onto your own machine. Your score is how tall you get.
+
+[More pictures, controls and code](games/scrap-titans/README.md) · [Sources and inspiration](games/scrap-titans/INSPIRATION.md) · [60-second test](games/scrap-titans/REPORT.md)
 
 ## Play
 
@@ -35,6 +252,7 @@ Scores are out of 10, from independent AI testers on 2026-12-23, before the last
 | `kit/` | Shared interface, icon and sound code (`client/Kit`), its demo, and the sound generator (`foundry`) |
 | `lab/` | Tools that play the games in a hidden Studio and measure them; play routes in `routes` |
 | `template/` | Starting point for a new game |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Why we do things this way, with sources worth reading |
 | `docs/design/` | Loops, sound, performance and monetization notes for all games |
 | `docs/process/` | Briefs for building, repairing and scoring a game |
 | `scripts/` | Build or check every game at once |

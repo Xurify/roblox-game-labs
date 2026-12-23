@@ -99,6 +99,11 @@ Build a playable Roblox prototype that turns a failed Steam game's core loop int
 - **Signature mechanic:** your prompt names it and gives its numeric target.
 - **Place smoke test:** extend `tests/place.spec.luau` so it confirms the built place contains your scripts and remotes.
 
+## Decisions and sources
+- Write down every choice a player would notice: what, why, how strong the reason is, and the link. Your game's choices go in `games/<slug>/docs/decisions.md`; choices for all games go in [docs/DECISIONS.md](docs/DECISIONS.md), which also explains the labels.
+- Do it in the same commit as the change. Dropped ideas count too.
+- Only cite a page you opened yourself. If nothing backs a choice, label it **Guess**. Note what speaks against it.
+
 ## Git
 - All games share this one repo. Work on a branch named `type/<slug>-short-topic`; for parallel work, use one worktree per game.
 - Commit in small working steps with conventional commit messages, scoped to the game: `fix(<slug>): …`. Commit only your own paths: `git commit -- games/<slug>`.
