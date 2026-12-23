@@ -18,7 +18,7 @@ local STEP = 0.05
 -- Two dolls that pass at the corner of a wall see each other for less than a step. The real clock ticks finer than this
 -- one, so close to each other it looks FINE times between two steps. NEAR: as far as two of them come nearer in a step.
 local FINE, NEAR = 4, 2
-local FAST = 20 -- studs a second: nobody walks faster than this, however jerky the steps came over the net
+local FAST = 24 -- studs a second: nobody walks faster than this, however jerky the steps came over the net
 
 function Crack.ahead(
 	line: any,

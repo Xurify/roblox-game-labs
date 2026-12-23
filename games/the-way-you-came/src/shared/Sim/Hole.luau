@@ -37,7 +37,9 @@ local PAST = 3.4 -- farther beside it than this somebody just walks by
 local BODY = 0.7 -- of a doll with its back to the wall
 local DOOR = 3.2 -- from the middle of the front door to where its post is in the way
 local SOFT = 0.3 -- seconds before and after over which a move aside is spread
-Hole.Late = 14 -- steps that are written again
+local FAR = 60 -- steps one looks back and ahead to see which way somebody goes
+Hole.Late = FAR + 14 -- steps that are written again: only then nothing that comes later can change them
+Hole.Every = 20 -- new steps before it is worth writing
 
 local boxes: { [any]: { Walk.Box } } = setmetatable({}, { __mode = "k" }) :: any
 local function solid(night: any): { Walk.Box }
@@ -128,7 +130,7 @@ function Hole.heading(list: { Sample }, i: number): (number, number)
 	local s = list[i]
 	local x, z = s[2], s[3]
 	local function far(step: number): (number, number)
-		for j = i + step, i + step * 60, step do
+		for j = i + step, i + step * FAR, step do
 			local o = list[j]
 			if not o then
 				break
@@ -158,6 +160,28 @@ local function smooth(k: number): number
 	return k * k * (3 - 2 * k)
 end
 
+-- Is there a wall in this place: near the edge of its room, and not in a doorway
+local function wall(night: any, x: number, z: number): boolean
+	local r = House.roomAt(night, x, z)
+	if not r then
+		return true
+	end
+	local edge = math.min(x - r.x * 10, (r.x + r.w) * 10 - x, z - r.z * 10, (r.z + r.d) * 10 - z)
+	if edge >= 0.6 then
+		return false
+	end
+	for _, id in r.doors do
+		local d = night.doors[id]
+		if
+			math.abs((x - d.x) * d.nx + (z - d.z) * d.nz) < 1.2
+			and math.abs((x - d.x) * d.nz) + math.abs((z - d.z) * d.nx) < House.gap(d.style) - 0.5
+		then
+			return false
+		end
+	end
+	return true
+end
+
 -- How far a doll may step from x, z along nx, nz before its back is at the wall.
 local function room(night: any, x: number, z: number, nx: number, nz: number, want: number): number
 	local s = want
@@ -168,7 +192,7 @@ local function room(night: any, x: number, z: number, nx: number, nz: number, wa
 			if q.z < -0.7 or math.abs(q.x - night.start.x) < DOOR then
 				return s
 			end
-		elseif House.between(night, x, z, q.x, q.z) == 0 then
+		elseif House.between(night, x, z, q.x, q.z) == 0 and not wall(night, x + nx * s, z + nz * s) then
 			local ok = true
 			for _, b in solid(night) do
 				if Walk.hits({ x = x, z = z }, q, b, 0) then
@@ -247,6 +271,12 @@ function Hole.bend(night: any, holes: { Hole }, samples: { Sample }, path: { Sam
 			count += 1
 		end
 		mx, mz, turn = mx / count, mz / count, turn / count
+		local m = math.sqrt(mx * mx + mz * mz)
+		if m > 0.05 then
+			-- spread over a doorway it could end in the post
+			local k = room(night, s[2], s[3], mx / m, mz / m, m) / m
+			mx, mz = mx * k, mz * k
+		end
 		if turn < 0.01 and mx * mx + mz * mz < 1e-4 then
 			path[i] = s
 			continue

@@ -512,8 +512,8 @@ local function people(run: Run): { any }
 end
 
 -- The way round the holes for what this line has walked since the last look. A few steps late: no doll is that near.
-local function bend(run: Run, line: Line)
-	if #line.samples - line.bent > Hole.Late + 4 or #line.path == 0 then
+local function bend(run: Run, line: Line, all: boolean?)
+	if all or #line.samples - line.bent > Hole.Late + Hole.Every or #line.path == 0 then
 		line.bent = Hole.bend(run.night, run.holes, line.samples, line.path, line.bent)
 	end
 end
@@ -674,6 +674,7 @@ local function halt(run: Run, t: number)
 				line.samples,
 				{ line.samples[#line.samples][1] + ASIDE, run.night.start.x + at_[1], at_[2], math.pi }
 			)
+			bend(run, line, true) -- the clock is about to jump
 		end
 		p.where = "porch"
 		p.x, p.z, p.yaw = run.night.start.x, run.night.start.z, math.pi

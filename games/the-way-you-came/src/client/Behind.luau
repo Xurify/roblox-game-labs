@@ -516,7 +516,7 @@ function Line.feed(self: Line, list: { Row })
 			table.insert(self.walk, { t, r[2], r[3], r[4] or 0 })
 		end
 	end
-	if #self.walk - self.bent > Hole.Late + 4 or #self.path < 2 then
+	if #self.walk - self.bent > Hole.Late + Hole.Every or #self.path < 2 then
 		self.bent = Hole.bend(self.plan, self.holes, self.walk, self.path, self.bent)
 	end
 end
