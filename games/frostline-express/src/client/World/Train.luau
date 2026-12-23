@@ -177,11 +177,11 @@ local function lamp(car: number, x: number, z: number, height: number, bright: n
 	light.Parent = holder
 	local armParts: { BasePart } = {}
 	local armOffsets: { CFrame } = {}
-	local baseInv = base:Inverse()
+	local pivotInv = arm:GetPivot():Inverse()
 	for _, child in arm:GetChildren() do
 		if child:IsA("BasePart") then
 			table.insert(armParts, child)
-			table.insert(armOffsets, baseInv * child.CFrame)
+			table.insert(armOffsets, pivotInv * child.CFrame)
 		end
 	end
 	table.insert(Train.lamps, {
