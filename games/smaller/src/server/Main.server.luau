@@ -324,7 +324,7 @@ Ask.OnServerEvent:Connect(function(player, what: any, a: any, b: any)
 		s.ready = true
 		local r = round
 		if r and not r.over then
-			Round.join(r, id, 0)
+			Round.late(r, id)
 			for _, other in r.order do
 				hello(seats[other])
 			end

@@ -147,8 +147,10 @@ function Figure.pose(self: Figure, feet: CFrame, h: number, dt: number, s: State
 end
 
 -- where the thing in the hands stands
-function Figure.hands(feet: CFrame, h: number): CFrame
-	return feet * cf(0, h * 0.4, -h * 0.3)
+-- u = 1: on the back, because both hands climb
+function Figure.hands(feet: CFrame, h: number, u: number?): CFrame
+	local k = u or 0
+	return feet * cf(0, h * (0.4 - 0.04 * k), h * (-0.3 + 0.56 * k))
 end
 function Figure.tool(feet: CFrame, h: number): CFrame
 	return feet * cf(h * 0.24, h * 0.5, -h * 0.2) * ang(0.9, 0, 0)

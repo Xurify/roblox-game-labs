@@ -138,6 +138,7 @@ local function begin(h: Contract.Hello)
 	local old = round
 	if old and old.seed == h.seed and state == "play" then
 		-- somebody came in later
+		old.close = h.close
 		for _, p in h.players do
 			if not old.players[p.id] then
 				Round.join(old, p.id, p.late).born = p.born
@@ -419,6 +420,9 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 			p.born, p.late = e.born, e.late
 		end
 	end,
+	close = function(r, e)
+		r.close = e.close
+	end,
 	back = function(r, e)
 		body.x, body.y, body.z = e.x, e.y, e.z
 		Body.free(body, r.world)
@@ -617,6 +621,7 @@ end
 
 local bumped, sent, stride, bellAt = 0, 0, 0, 0
 local wagonYaw: number? = nil
+local onBack = 0 -- 0 the thing is in your hands, 1 on your back
 local looked = 0 -- when you turned the view last
 
 -- everybody's size, what they carry, the clock and the train, between two messages of the server
@@ -716,6 +721,7 @@ local function mine(r: Round.Round, p: Round.Player, dt: number)
 		end
 		p.x, p.y, p.z, p.vx, p.vz, p.ride = body.x, body.y, body.z, body.vx, body.vz, body.ride
 	end
+	onBack += ((if body.climb then 1 else 0) - onBack) * (1 - math.exp(-9 * dt))
 	local v = math.sqrt(body.vx ^ 2 + body.vz ^ 2)
 	if body.ride then
 		v = math.min(v, Body.speed(p.h, 0)) * 0.5
@@ -856,7 +862,7 @@ local function showThings(r: Round.Round)
 					local at = paths[by.id] and paths[by.id]:at(r.t - 0.1)
 					feet = cf(by.x, by.y, by.z) * ang(0, if at then at[5] else 0, 0)
 				end
-				m:PivotTo(Figure.hands(feet :: CFrame, by.h))
+				m:PivotTo(Figure.hands(feet :: CFrame, by.h, if it.by == me then onBack else 0))
 			elseif it.state == "cat" then
 				m:PivotTo(cat.head.CFrame * cf(0, -1.6, -3.4))
 				it.x, it.y, it.z = catAt.X, 4, catAt.Z

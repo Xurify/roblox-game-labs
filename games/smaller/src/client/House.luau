@@ -292,7 +292,7 @@ function House.new(parent: Instance): House
 		add("box", v3(1.2, 36, 1), cf(x, 57, 179.3), SK, M.Wood)
 		add("box", v3(w[2] - w[1], 1.2, 1), cf(x, 57, 179.3), SK, M.Wood)
 		local l = add("box", v3(w[2] - w[1], 1, 1), cf(x, 56, 172), MOON, nil, 1)
-		Look.light(l, MOON, if x > 240 then 1.3 else 0.6, 110)
+		Look.light(l, MOON, if x > 240 then 1 else 0.6, 110)
 		local snow = Instance.new("ParticleEmitter")
 		snow.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		snow.Color = ColorSequence.new(rgb(230, 238, 255))
@@ -309,7 +309,7 @@ function House.new(parent: Instance): House
 	for _, at in
 		{ v3(290, 60, 110), v3(350, 60, 110), v3(410, 60, 120), v3(270, 24, 90), v3(330, 22, 150), v3(420, 20, 96) }
 	do
-		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), MOON, nil, 1), MOON, 0.55, 110)
+		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), MOON, nil, 1), MOON, 0.36, 110)
 	end
 	for i, x in { 268, 290, 316, 336, 362, 382, 406, 428 } do
 		local c = Color3.fromHSV((i * 0.23) % 1, 0.35, 0.4)

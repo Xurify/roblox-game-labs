@@ -14,6 +14,7 @@ local Vacuum = require("./Vacuum")
 local Round = {}
 
 Round.Close = 240 -- the little door is shut for the night
+Round.Wait = 75 -- once the first of several friends is in the town, the others have this long
 Round.Flap = 2.2 -- seconds the flap still swings after the cat or the train
 Round.Bulbs = 9 -- lit every evening
 Round.Late = 55 -- with friends one of you stays big this much longer
@@ -163,6 +164,13 @@ function Round.join(r: Round, id: number, late: number): Player
 	}
 	r.players[id] = p
 	table.insert(r.order, id)
+	return p
+end
+
+-- somebody comes in when the evening is already running: they still get a whole way down
+function Round.late(r: Round, id: number): Player
+	local p = Round.join(r, id, 0)
+	r.close = math.max(r.close, r.t + 200)
 	return p
 end
 
@@ -462,6 +470,10 @@ function Round.tick(r: Round, dt: number)
 					p.hold.state = "town"
 				end
 				table.insert(r.out, { kind = "town", id = id, got = p.got, t = r.t })
+				if #r.order > 1 and r.close > r.t + Round.Wait then
+					r.close = r.t + Round.Wait
+					table.insert(r.out, { kind = "close", close = r.close })
+				end
 			end
 		end
 		allIn = allIn and p.town

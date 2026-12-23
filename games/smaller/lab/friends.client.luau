@@ -1,0 +1,100 @@
+-- Two players on one server, without keys: everybody presses Play, the small one waits, the big one comes, lifts it,
+-- carries it to the chest and puts it on top. Every client writes down what it sees. Only used by lab/friends.sh.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local client = script.Parent:WaitForChild("Client", 20)
+local Controls = require(client:WaitForChild("Controls", 20))
+local Eye = require(client:WaitForChild("Eye", 20))
+local Hud = require(client:WaitForChild("Hud", 20))
+local Watch = require(client:WaitForChild("Watch", 20))
+local Ask = RS:WaitForChild("Ask", 20)
+local me = Players.LocalPlayer.UserId
+local t0 = os.clock()
+local function say(...)
+	local s = {}
+	for i = 1, select("#", ...) do
+		s[i] = tostring((select(i, ...)))
+	end
+	print("LAB_MP2", Players.LocalPlayer.Name, string.format("%.1f", os.clock() - t0), table.concat(s, " "))
+end
+task.wait(6)
+Hud.play()
+while Watch.state ~= "play" do
+	task.wait(0.1)
+end
+say("in the evening", Watch.round.t)
+local walk = Vector2.zero
+Controls.move = function()
+	return walk
+end
+task.spawn(function()
+	local n = 0
+	while true do
+		while n < #Watch.beats do
+			n += 1
+			say("beat", Watch.beats[n].what, type(Watch.beats[n].detail) == "table" and "" or Watch.beats[n].detail)
+		end
+		task.wait(0.1)
+	end
+end)
+local carried, was = false, 0
+while true do
+	task.wait(0.1)
+	local r, b = Watch.round, Watch.body
+	local p = r and r.players[me]
+	if not p then
+		continue
+	end
+	local other
+	for id, q in r.players do
+		if id ~= me then
+			other = q
+		end
+	end
+	if os.clock() - was > 5 then
+		was = os.clock()
+		local s = string.format("t %.0f me %.1f at %.0f,%.1f,%.0f", r.t, b.h, b.x, b.y, b.z)
+		if other then
+			s ..= string.format(
+				"  friend %.1f at %.0f,%.1f,%.0f in my hand %s, I am in a hand %s",
+				other.h,
+				other.x,
+				other.y,
+				other.z,
+				tostring(p.carries ~= nil),
+				tostring(p.inHand ~= nil)
+			)
+		end
+		say(s, Watch.state)
+	end
+	if not other then
+		continue
+	end
+	if not p.hold and r.t > 2 and r.t < 20 then
+		Ask:FireServer("act", "take", p.late > 0 and 1 or 2)
+		task.wait(0.5)
+	end
+	-- the late one is the big one
+	if p.late > 0 and r.t > 60 then
+		local gx, gz = other.x, other.z
+		if p.carries then
+			gx, gz = 205, 118
+		end
+		local dx, dz = gx - b.x, gz - b.z
+		local d = math.sqrt(dx * dx + dz * dz)
+		Eye.yaw = math.atan2(-dx, -dz)
+		walk = if d > (p.carries and 12 or 8) then Vector2.new(0, 1) else Vector2.zero
+		if not carried and not p.carries and other.h < p.h * 0.3 and d < 14 then
+			say("lift")
+			Ask:FireServer("act", "lift", other.id)
+			task.wait(1)
+		elseif p.carries and d < 14 then
+			carried = true
+			say("put down")
+			Ask:FireServer("act", "set", 0)
+			task.wait(1)
+		elseif carried then
+			walk = Vector2.zero
+		end
+	end
+end
