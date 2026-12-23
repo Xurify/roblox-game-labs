@@ -43,7 +43,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | 3 | June, snow `#F2EEE2` | Lever and gate. She sits behind the gate | 225 | 2 |
 | 4 | Pip, sky `#7FB6F2` | Dark: lamps are out, you carry a lantern, prints glow. 2 traps | 400 | 3 |
 | 5 | You: your own avatar, your own name | Everything | 520 | 3 |
-| 6+ | A lost person, colours in turn | Endless, generated, slowly longer. Every third one is dark: 6, 9, 12 | 300 to 600 | 3 |
+| 6+ | A lost person, eight names, each with a colour of their own | Endless, generated, slowly longer. Every third one is dark: 6, 9, 12 | 300 to 600 | 3 |
 
 **Night 5 ending, about 6 s, no words:** you carry yourself over the doorstep. The camera is outside. They walk to the fire and sit down. In the doorway stands a wooden you, and the door shuts. From then on your own hands are wooden.
 
@@ -77,7 +77,7 @@ The full direction with sizes, colours and motion is in the art report (path in 
 Every word in the game: Play, Night 2, Find Nell, Get Nell out, Close!, Crash!, Caught!, Again, Nell is out!, All buttons, All treasure, Not caught, Break a doll, Break 3 dolls, Out by the 2nd gate, 3 close in a row, Next, Back, Start over, Leave, Sound, Scary, Look speed, Captions, On, Off. The owner hates text that sounds like AI. No mood lines, no jokes, no explanations. If a line is not in this list, it needs a very good reason.
 
 ## 7. Sound
-Real recordings from creator "ProSoundEffects" in Roblox's library (exception to "no asset IDs", audio only). Never the pitched built-in plastic sounds. What you hear is information: a knock 2.5 s before the door, footsteps within 12 studs also through walls, always from where the doll is. A quiet music box while you walk; when you pick up the person it changes; near a doll it thins out. Breaking dolls sounds great.
+Real recordings from creator "ProSoundEffects" in Roblox's library (exception to "no asset IDs", audio only). Never the pitched built-in plastic sounds. What you hear is information: a knock 1.5 s before the front door opens, footsteps within 12 studs also through walls, always from where the doll is. A quiet music box while you walk; when you pick up the person it changes; near a doll it thins out. Breaking dolls sounds great.
 
 ## 8. Phones, comfort, performance
 Buttons at least 56 px, text at least 18 px on a phone, thumb areas free. Reduced motion respected. No visible quality loss for speed. Parts for prints come from a pool. Everything works with touch, keyboard and mouse, gamepad.

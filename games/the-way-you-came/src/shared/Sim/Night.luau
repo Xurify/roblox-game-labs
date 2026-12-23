@@ -119,6 +119,8 @@ Night.lastScore = 0 -- for scripts/seeds.luau
 local names = { "Nell", "Otis", "June", "Pip", "" }
 local colours = { "#7FD6C2", "#B79BE8", "#F2EEE2", "#7FB6F2", "#E79AB5" }
 local more = { "Ada", "Tom", "Ivy", "Max", "Wren", "Sam", "Rose", "Bo" }
+-- one each, never red, gold or cream: those mean something in the house
+local moreColours = { "#A3CF7C", "#5B74DB", "#D77CC0", "#5DBB7E", "#93A7BC", "#C4CCFF", "#8C62CE", "#3E9CB8" }
 local moods = { "moss", "plum", "petrol", "ink", "ochre" }
 local goals = { "break1", "break3", "close3" }
 
@@ -127,7 +129,7 @@ function Night.name(night: number): string
 end
 
 function Night.colour(night: number): string
-	return colours[(night - 1 + (if night > 5 then 2 else 0)) % #colours + 1]
+	return colours[night] or moreColours[(night - 6) % #more + 1]
 end
 
 function Night.plan(night: number): Plan
@@ -135,7 +137,7 @@ function Night.plan(night: number): Plan
 		return Night.plans[night]
 	end
 	-- endless: slowly longer, the gate every second night, dark every third.
-	-- Colours and wallpaper are two further on, so that night 6 is not night 1 again.
+	-- The wallpaper is two further on, so that night 6 is not night 1 again.
 	local n = night - 6
 	local length = math.min(570, 300 + n * 15)
 	local gate = if n % 2 == 1 then length * (if n % 4 == 1 then 0.8 else 0.6) else nil :: number?
