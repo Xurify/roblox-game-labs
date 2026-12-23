@@ -124,6 +124,11 @@ local function edgeRow(d: any): Result.Row
 	}
 end
 
+local REBUILT = {
+	damage = "%s is forging something heavier",
+	reach = "%s is forging something longer",
+	speed = "%s is forging something faster",
+}
 local function duel(d: any)
 	local verdict
 	if d.w > d.l then
@@ -147,7 +152,9 @@ local function duel(d: any)
 			then string.format("Win the next: %d : %d", d.w + 1, d.l)
 			else string.format("Close the gap: %d : %d", d.w + 1, d.l),
 		nextValue = "+" .. tostring(d.pay) .. " scrap",
-		small = string.format("Earned %d scrap", d.scrap),
+		small = if d.rebuilt and REBUILT[d.rebuilt]
+			then string.format(REBUILT[d.rebuilt], d.foe)
+			else string.format("Earned %d scrap", d.scrap),
 		primary = {
 			text = "Again",
 			key = "E",

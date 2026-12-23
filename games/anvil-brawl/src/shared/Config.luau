@@ -241,6 +241,9 @@ local Config = {
 		Punish = 0.35,
 		Brace = 0.1,
 		Guard = 6, -- seconds before the same foe can be broken again: timing pays, mashing does not
+		ReadAfter = 3, -- swings in a row before a rival has your rhythm
+		ReadWindUp = 0.36,
+		ReadMult = 1.7,
 		Patience = { 0.2, 0.8 }, -- how long a rival waits for its opening, times its rest
 	},
 	-- the foe you finish off flies on and hits like a share of your own blow

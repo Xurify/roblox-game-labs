@@ -395,10 +395,25 @@ local function think(b: Brain, now: number)
 			end
 		end
 	end
+	if b.role == "duelist" and target then
+		if target.lastSwing > (f.data.sawSwing or 0) then
+			local beat = target.stats.cooldown + 0.35
+			f.data.mash = if target.lastSwing - (f.data.sawSwing or 0) < beat then (f.data.mash or 1) + 1 else 1
+			f.data.sawSwing = target.lastSwing
+		end
+	end
 	local ready = now - f.lastSwing >= f.stats.cooldown * (f.data.rest or 1)
 	local hold = false
 	if b.role == "duelist" and target and ready and dist <= f.stats.reach + target.root.Size.X then
 		-- a rival does not flail: it waits for you to waste a swing, then lifts its hammer
+		-- the third swing in a row is read: it answers at once, quicker and harder
+		local read = (f.data.mash or 0) >= Config.Clang.ReadAfter
+		f.data.windUp = if read then Config.Clang.ReadWindUp else Config.Clang.DuelWindUp
+		f.data.power = f.data.power or f.dmgMult
+		f.dmgMult = f.data.power * (if read then Config.Clang.ReadMult else 1)
+		if read then
+			f.data.patience = 0
+		end
 		f.data.eyes = f.data.eyes or now
 		f.data.patience = f.data.patience
 			or rng:NextNumber(Config.Clang.Patience[1], Config.Clang.Patience[2]) * (f.data.rest or 1)
@@ -439,7 +454,7 @@ local function think(b: Brain, now: number)
 		local tpos = target.root.Position
 		if action == "swing" then
 			face(f, tpos)
-			f.data.eyes, f.data.patience = nil, nil
+			f.data.eyes, f.data.patience, f.data.mash = nil, nil, 0
 			Ctx.Fighters.swing(f)
 		elseif action == "boost" then
 			face(f, tpos)
@@ -1100,6 +1115,26 @@ local function duelResult(winner: Player?, loser: Player?, _vsBot: boolean)
 	end
 	local ws, ls = statsFor(winner), statsFor(loser)
 	local edge = if ws and ls then Rounds.edge(ws, ls) else nil
+	-- A beaten rival goes back to the forge: the next fight is against a different weapon.
+	local rebuilt: string? = nil
+	if winner and card and bot then
+		local level, day = Ctx.Store.level(winner), Ctx.Store.day(winner)
+		local budget = Progression.budget(level, Config)
+		local _, allowed = Progression.unlocked(level, day, Config)
+		local d = Ctx.Store.get(winner)
+		local mult = if d and d.duels < Config.Bots.RookieDuels then Config.Bots.RookieBudgetMult else 1
+		local purse = { weight = budget.weight * mult, power = math.floor(budget.power * mult) }
+		for _ = 1, 6 do
+			local bp = Blueprint.botBuild(botRng, Config, purse, allowed)
+			local new = Blueprint.stats(bp, Config, Ctx.Weapons.mods(card.material, "none"))
+			local change = Rounds.edge(new, bot.stats)
+			if change.key ~= "skill" then
+				card.bp = bp
+				rebuilt = change.key
+				break
+			end
+		end
+	end
 	local function pay(p: Player, won: boolean, foe: string)
 		local d = Ctx.Store.get(p)
 		if not d then
@@ -1122,6 +1157,7 @@ local function duelResult(winner: Player?, loser: Player?, _vsBot: boolean)
 			scrap = scrap,
 			pay = c.WinScrap,
 			bot = card ~= nil,
+			rebuilt = rebuilt,
 		})
 	end
 	local botName = if card then card.name else "Rival"
@@ -1229,7 +1265,11 @@ local function startDuel()
 			-- first duels are a fair fight: a rookie rival never swings much harder than your own weapon does
 			local mine = if fa then fa.stats.damage * fa.dmgMult else 6
 			local theirs = math.max(1, bot.stats.damage)
-			bot.dmgMult = math.min(0.8, math.max(5, mine * 1.15) / theirs)
+			-- the very first one is gentle; after a win it hits like it means it
+			local fresh = d == nil or d.duelWins == 0
+			bot.dmgMult = if fresh
+				then math.min(0.9, math.max(7, mine * 1.3) / theirs)
+				else math.min(1, math.max(9, mine * 1.6) / theirs)
 			if d and d.duelWins == 0 then
 				bot.data.rest = 1 + math.min(Config.Bots.RookieRestMax, d.duels * Config.Bots.RookieRest)
 			end
