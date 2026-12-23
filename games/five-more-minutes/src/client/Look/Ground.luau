@@ -192,8 +192,14 @@ function Ground.hide()
 	floor.Parent = nil
 end
 
+-- for Moments/Gather and Moments/Turn: the cloth itself; while `Ground.taken` somebody else moves it
+Ground.taken = false
+function Ground.raw(): (MeshPart?, EditableMesh?, { number }, { number })
+	return part, mesh, verts, normals
+end
+
 function Ground.step(t: number, dt: number)
-	if not part or not part.Parent then
+	if not part or not part.Parent or Ground.taken then
 		return
 	end
 	owed = math.min(owed + dt * PASS * N, N)

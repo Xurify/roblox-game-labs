@@ -6,6 +6,7 @@
   Evening.fall(from, t, long, bed, spot) -> CFrame, fov       falling asleep: under the blanket, through the sheet, out of the sky
   Evening.floor(t, long) -> 0..1            how far down the bed is on that way
   Evening.wake(from, t, long, spot, room, thing) -> CFrame, fov
+  Evening.join(phase, cf, dt) -> CFrame     no jump of place or speed when the phase changes; the last thing before the lens
   Evening.titled: boolean                   the title is still up
 Times inside are written for a way of 5.5 s and stretch with the real one. ]]
 local Client = script.Parent.Parent
@@ -32,6 +33,7 @@ local function mix(a: number, b: number, k: number): number
 	return a + (b - a) * k
 end
 
+local lies = 0 -- 0 you sit under the blanket, 1 you lie
 local bed = CFrame.identity -- middle of your bed, on the floor of the room
 local lantern = Instance.new("Part") -- the lamp, seen from under the blanket
 lantern.Name = "Lantern"
@@ -102,7 +104,7 @@ local function down(home: CFrame, t: number): CFrame
 end
 
 local function under(q: number, light: number, cam: CFrame, t: number, wide: number)
-	Quilt.set(q, t, 1)
+	Quilt.set(q, t, lies)
 	lantern.Parent = if light > 0.01 then workspace else nil
 	lantern.CFrame = cam * CFrame.new(-1.2, 0.9, -0.2)
 	-- close to the cloth it is a small light; over the ropes it is a lamp high above them
@@ -117,6 +119,7 @@ function Evening.fall(from: CFrame, t: number, long: number, body: Vector3, spot
 	-- the hem goes up as you come, passes over you at 0.75, and it is dark behind you
 	local q = smooth((s - 0.04) / 1.2)
 	local inside = s < DIVE + 0.02
+	lies = math.max(lies, smooth(s / 0.5))
 	Room.show(inside)
 	Net.sheet(1 - smooth((s - DIVE + 0.02) / 0.26), workspace)
 	Net.ropes(s > DIVE - 0.1 and s < 3.2)
@@ -147,8 +150,10 @@ end
 Evening.GATHER = 1.55 -- all of the land is in your hands
 Evening.SEAT = 2.75 -- from here on your body sits in bed, unseen until the blanket goes
 Evening.LIVE = 4.35 -- the thing begins to live
-Evening.SHUT = { 0.3, 1.35 } -- without: covered from, until
 
+function Evening.since(t: number, long: number, held: boolean): number
+	return t / math.max(long, 0.1) * (if held then 5 else 2.8)
+end
 function Evening.pull(s: number): number -- how much of the land has gone through
 	return smooth(s / Evening.GATHER) ^ 1.7
 end
@@ -164,8 +169,10 @@ end
 function Evening.wake(from: CFrame, s: number, start: Vector3, room: Vector3, held: boolean): (CFrame, number)
 	local home = Eye.home(room)
 	if not held then
-		local k = smoother((s - 0.2) / 1.1)
-		Evening.height = k
+		-- behind the cloth: nobody sees how far it is
+		local k = smoother((s - 0.42) / 0.95)
+		Evening.height = smooth((s - 0.5) / 0.4)
+		Room.show(s > 0.62)
 		return from:Lerp(home, k), mix(Eye.FOV, Eye.HOME, k)
 	end
 	local now = os.clock()
@@ -193,6 +200,7 @@ function Evening.wake(from: CFrame, s: number, start: Vector3, room: Vector3, he
 		cf = CFrame.new(pos) * CFrame.Angles(pitch, 0, 0)
 	end
 	local inside = s > 2.96
+	lies = 1 - smooth((s - 3) / 0.7)
 	Room.show(inside)
 	Net.sheet(smooth((s - 2.7) / 0.24), workspace)
 	Net.ropes(s > 1.2 and s < 3)
@@ -203,11 +211,37 @@ function Evening.wake(from: CFrame, s: number, start: Vector3, room: Vector3, he
 end
 
 -- back at the clock: everything of the journey is put away
-function Evening.rest(legs: number)
-	Quilt.set(0, os.clock(), legs)
+function Evening.rest(legs: number, dt: number)
+	lies += (legs - lies) * math.min(1, dt * 9)
+	Evening.height = nil
+	Quilt.set(0, os.clock(), lies)
 	Net.ropes(false)
 	Net.sheet(1, Room.folder)
 	lantern.Parent = nil
+end
+
+-- Every change goes through here: whatever pose comes next, the camera leaves with the place and the speed it had.
+local lastPhase, last, before, speed = "", CFrame.identity, CFrame.identity, Vector3.zero
+local gapPos, gapRot, since = Vector3.zero, CFrame.identity, 9
+local run = Vector3.zero
+function Evening.join(phase: string, cf: CFrame, dt: number): CFrame
+	if phase ~= lastPhase then
+		if lastPhase ~= "" then
+			gapPos, gapRot = last.Position - cf.Position, cf.Rotation:Inverse() * last.Rotation
+			run, since = speed, 0
+		end
+		lastPhase = phase
+	end
+	if since < 1 then
+		since += dt
+		local k = 1 - smoother(since / 0.8)
+		cf = CFrame.new(cf.Position + gapPos * k + run * since * (1 - smooth(since / 0.9)))
+			* cf.Rotation
+			* CFrame.new():Lerp(gapRot, k)
+	end
+	before, last = last, cf
+	speed = (last.Position - before.Position) / math.max(dt, 1e-3)
+	return cf
 end
 
 return Evening

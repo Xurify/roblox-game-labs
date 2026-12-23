@@ -1,0 +1,213 @@
+--!strict
+--!native
+--[[ One layer deeper: the seam under you opens, and the old land rolls away to both sides like a sheet that is turned down.
+Under it lies the next one. The old land is a second cloth, sewn after Look/Ground's own; its lining is striped.
+  Turn.build()                          (yields)
+  Turn.open(origin, at, along, t)       at = your feet, along = where the camera looks, t = seconds of the dream
+  Turn.step(t) -> 0..1                  a swell for the camera; 0 when nothing happens ]]
+local Look = script.Parent.Parent.Look
+local AssetService = game:GetService("AssetService")
+local Ground = require(Look.Ground)
+
+local Turn = {}
+
+local N, GAP = 65, 5
+local HALF = (N - 1) / 2 * GAP
+local EDGE = 170
+local LONG = 2.5 -- seconds until the last of it falls over the edge of the bed
+local ZIP = 330 -- how fast the seam opens, studs a second
+local sin, cos, sqrt, abs, max, min, clamp = math.sin, math.cos, math.sqrt, math.abs, math.max, math.min, math.clamp
+
+local mesh: EditableMesh? = nil
+local part: MeshPart? = nil
+local verts: { number }, up: { number }, low: { number } = {}, {}, {}
+local on = false
+local began, sx, sz, dx, dz = 0, 0, 0, 0, 1
+local turn = 0
+
+function Turn.build()
+	local from, old, theirs = Ground.raw()
+	if mesh or not old or not from then
+		return
+	end
+	local ok, em = pcall(function()
+		return AssetService:CreateEditableMesh()
+	end)
+	if not ok or not em then
+		warn("[Turn] " .. tostring(em))
+		return
+	end
+	local m: EditableMesh = em
+	local index: { [number]: number } = {}
+	for i = 1, N * N do
+		local x, z = ((i - 1) % N) * GAP - HALF, ((i - 1) // N) * GAP - HALF
+		verts[i] = m:AddVertex(Vector3.new(x, 0, z))
+		up[i], low[i] = m:AddNormal(Vector3.yAxis), m:AddNormal(-Vector3.yAxis)
+		index[theirs[i]] = i
+	end
+	for _, s in { -1, 1 } do -- keeps the size of the part the same
+		local a = m:AddVertex(Vector3.new(s * HALF, s * 60, s * HALF))
+		local b = m:AddVertex(Vector3.new(s * HALF, s * 60, s * (HALF - 0.01)))
+		local c = m:AddVertex(Vector3.new(s * (HALF - 0.01), s * 60, s * HALF))
+		m:AddTriangle(a, b, c)
+	end
+	local uvs: { [number]: number }, dyes: { [number]: number } = {}, {}
+	local stripes = {
+		m:AddColor(Color3.fromRGB(255, 238, 206), 1),
+		m:AddColor(Color3.fromRGB(236, 150, 128), 1),
+		m:AddColor(Color3.fromRGB(255, 238, 206), 1),
+		m:AddColor(Color3.fromRGB(250, 206, 150), 1),
+	}
+	for n, f in old:GetFaces() do
+		local v = old:GetFaceVertices(f)
+		local a, b, c = index[v[1]], index[v[2]], index[v[3]]
+		if a and b and c then
+			local uv, col = {}, {}
+			for k, id in old:GetFaceUVs(f) do
+				if not uvs[id] then
+					uvs[id] = m:AddUV(old:GetUV(id) or Vector2.zero)
+				end
+				uv[k] = uvs[id]
+			end
+			for k, id in old:GetFaceColors(f) do
+				if not dyes[id] then
+					dyes[id] = m:AddColor(old:GetColor(id) or Color3.new(1, 1, 1), 1)
+				end
+				col[k] = dyes[id]
+			end
+			local top = m:AddTriangle(verts[a], verts[b], verts[c])
+			local under = m:AddTriangle(verts[a], verts[c], verts[b])
+			local s = stripes[(min(a, b, c) - 1) % N % 4 + 1]
+			if top and under then
+				m:SetFaceNormals(top, { up[a], up[b], up[c] })
+				m:SetFaceNormals(under, { low[a], low[c], low[b] })
+				m:SetFaceUVs(top, uv)
+				m:SetFaceUVs(under, { uv[1], uv[3], uv[2] })
+				m:SetFaceColors(top, col)
+				m:SetFaceColors(under, { s, s, s })
+			end
+		end
+		if n % 700 == 0 then
+			task.wait()
+		end
+	end
+	local done, p = pcall(function()
+		return AssetService:CreateMeshPartAsync(
+			Content.fromObject(m),
+			{ CollisionFidelity = Enum.CollisionFidelity.Box }
+		)
+	end)
+	if not done or not p then
+		warn("[Turn] " .. tostring(p))
+		return
+	end
+	local mp: MeshPart = p
+	mp.Name = "OldLand"
+	mp.Anchored = true
+	mp.CanCollide, mp.CanQuery, mp.CanTouch = false, false, false
+	mp.Material = from.Material
+	mp.DoubleSided = false
+	mesh, part = m, mp
+end
+
+local function gone(s: number): number -- how far the cloth has rolled back, s seconds after it opened there
+	if s <= 0 then
+		return 0
+	end
+	return 196 * (s / 1.95) ^ 1.75
+end
+
+local function row(r: number, t: number, s: number)
+	local m = mesh :: EditableMesh
+	local z = r * GAP - HALF
+	for c = 0, N - 1 do
+		local x = c * GAP - HALF
+		if x * x + z * z < 175 * 175 then
+			local i = r * N + c + 1
+			local ax, az = x - sx, z - sz
+			local along, across = ax * dx + az * dz, -ax * dz + az * dx
+			local side = if across < 0 then -1 else 1
+			local u = abs(across)
+			local front = gone(s - abs(along) / ZIP)
+			if u >= front then
+				if (r + turn) % 3 == 0 then
+					m:SetPosition(verts[i], Vector3.new(x, Ground.y(x, z, t) + 0.3, z))
+					m:SetNormal(up[i], Vector3.yAxis)
+				end
+			else
+				local R = min(1.3 + front * 0.085, 8.5)
+				local a = (front - u) / R
+				local tight = R * max(0.3, 1 - 0.035 * a)
+				local out = front - tight * sin(a)
+				-- the roll lies on the new land and falls over its edge
+				local fx, fz = sx + dx * along - dz * side * front, sz + dz * along + dx * side * front
+				local g = Ground.y(fx, fz, t)
+				local over = sqrt(fx * fx + fz * fz)
+				if over > EDGE then
+					g -= (over - EDGE) * 1.5
+				end
+				local y = g + R - tight * cos(a)
+				m:SetPosition(
+					verts[i],
+					Vector3.new(sx + dx * along - dz * side * out, y, sz + dz * along + dx * side * out)
+				)
+				local nx, ny = sin(a), cos(a)
+				local n = Vector3.new(-dz * side * nx, ny, dx * side * nx)
+				m:SetNormal(up[i], n)
+				m:SetNormal(low[i], -n)
+			end
+		end
+	end
+end
+
+function Turn.open(origin: Vector3, at: Vector3, along: Vector3, t: number)
+	local p = part
+	local from = Ground.raw()
+	if not p or not from then
+		return
+	end
+	-- it looks as the land looks now
+	for _, c in p:GetChildren() do
+		c:Destroy()
+	end
+	for _, c in from:GetChildren() do
+		if c:IsA("SurfaceAppearance") then
+			c:Clone().Parent = p
+		end
+	end
+	p.Color = from.Color
+	began = os.clock()
+	sx, sz = at.X - origin.X, at.Z - origin.Z
+	local flat = Vector3.new(along.X, 0, along.Z)
+	flat = if flat.Magnitude < 0.01 then -Vector3.zAxis else flat.Unit
+	dx, dz = flat.X, flat.Z
+	on = true
+	for _ = 1, 3 do
+		turn += 1
+		for r = 0, N - 1 do
+			row(r, t, 0)
+		end
+	end
+	p.CFrame = CFrame.new(origin)
+	p.Parent = from.Parent
+end
+
+function Turn.step(t: number): number
+	local p = part
+	if not on or not p then
+		return 0
+	end
+	local s = os.clock() - began
+	if s > LONG or not p.Parent then
+		on = false
+		p.Parent = nil
+		return 0
+	end
+	turn += 1
+	for r = 0, N - 1 do
+		row(r, t, s)
+	end
+	return sin(math.pi * clamp(s / LONG, 0, 1) ^ 0.6) ^ 2
+end
+
+return Turn

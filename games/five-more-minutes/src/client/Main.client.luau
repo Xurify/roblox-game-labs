@@ -5,6 +5,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 
+-- your eyes are shut until everything is sewn
+local Lids = require(script.Parent:WaitForChild("Moments", 20):WaitForChild("Lids", 20) :: ModuleScript) :: any
+Lids.shut()
+
 local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
 local Config = require(Shared.Config)
 local Place = require(Shared.Place)
@@ -26,6 +30,10 @@ local Tuckers = require(Client.Look.Tuckers)
 local Sound = require(Client.Sound)
 local Tester = require(Client.Tester)
 local Evening = require(Client.Moments.Evening)
+local Flaps = require(Client.Moments.Flaps)
+local Gather = require(Client.Moments.Gather)
+local Morning = require(Client.Moments.Morning)
+local Turn = require(Client.Moments.Turn)
 local Patterns = require(Client.Ui.Patterns)
 local Title = require(Client.Ui.Title)
 local Watch = require(Client.Watch)
@@ -196,16 +204,19 @@ hear.hello = function(d)
 	Room.show(true)
 	Patterns.build(Room.folder)
 	Evening.build(origin, Place.Beds[d.slot :: number], Place.RoomY)
-	Title.show(true)
+	Flaps.build()
 	Title.on.play = function()
 		Evening.begin()
 		Hud.home(true)
 		Hands.mode("home")
 	end
 	Watch.phase = "home"
-	Sound.place("room")
 	showHome()
-	task.spawn(Dreamland.prepare)
+	Dreamland.prepare()
+	Turn.build()
+	Sound.place("room")
+	task.delay(0.15, Lids.open)
+	task.delay(1.1, Title.show, true)
 	task.spawn(function() -- there is nothing to reset, and it would only cost you the night
 		for _ = 1, 8 do
 			if pcall(StarterGui.SetCore, StarterGui, "ResetButtonCallback", false) then
@@ -306,12 +317,39 @@ hear.phase = function(d)
 		arriving = if r.kind then { kind = r.kind, sent = false } else nil
 		Hands.mode("none")
 		Hud.dream(false)
+		Flaps.fold(0, 0)
+		local figures: { Model } = {}
+		for _, one in Tuckers.list do
+			for _, v in one :: any do
+				if typeof(v) == "Instance" and (v :: Instance):IsA("Model") then
+					table.insert(figures, v :: Model)
+				end
+			end
+		end
+		local holding: Model? = nil
+		for _, x in Dreamland.things do
+			if table.find(x.by, me) then
+				holding = x.model
+			end
+		end
+		local root = Bodies.root(me)
+		Morning.begin({
+			eye = m and m.way.eye or eyeNow(),
+			body = if root then root.CFrame else CFrame.new(origin),
+			kind = r.kind,
+			origin = origin,
+			slot = slot,
+			t = Watch.t,
+			away = figures,
+			thing = holding,
+		})
 		Sound.ring(0)
 		Sound.hums({})
 		Sound.play(if r.kind then "rise" else "empty")
 	elseif d.phase == "home" then
 		Hands.mode("home")
 		Hud.home(true)
+		Morning.over()
 		if not dream then
 			Dreamland.hide()
 			Tuckers.clear()
@@ -359,6 +397,8 @@ hear.layer = function(d)
 	Dreamland.layer(d)
 	Watch.layer = d.layer
 	if d.layer > 1 and Watch.phase == "dream" then
+		local root = Bodies.root(me)
+		Turn.open(origin, if root then root.Position else origin, eyeNow().LookVector, Watch.t)
 		Sound.play("layer")
 		hidden = false
 	end
@@ -476,6 +516,29 @@ say.OnClientEvent:Connect(function(topic: string, data: any)
 	end
 end)
 
+Morning.on.land = function()
+	Gather.done()
+	if not dream then -- somebody else may still walk in it
+		Dreamland.hide()
+		Tuckers.clear()
+	end
+end
+Morning.on.bring = function(kind: string)
+	local own = everyones[kind] or 0
+	everyones[kind] = math.max(own, counts()[kind] or 1)
+	local a = arriving
+	if a then
+		a.sent = true
+	end
+	AtHome.set(everyones)
+end
+Morning.on.live = function(kind: string)
+	Sound.play("home")
+	if kind == "sheep" or kind == "train" then
+		Sound.play(kind)
+	end
+end
+
 -- ---------------------------------------------------------------- every frame
 local function floorOf(p: Someone): number -- height of what this person's bed stands on
 	local w = p.way
@@ -503,6 +566,8 @@ local function bodyOf(p: Someone): CFrame?
 		end
 		local bed = Place.Beds[p.slot]
 		return lie:Lerp(Place.landed(p.slot, Ground.y(bed.X, bed.Z, 0)), smooth((k - 0.88) / 0.12)) + origin
+	elseif w.phase == "wake" and p.id == me then
+		return Morning.body(Evening.since(t - w.from, w.till - w.from, Morning.held)) or p.way.start
 	elseif w.phase == "wake" and w.start then
 		local k = math.clamp((t - w.from) / math.max(w.till - w.from, 0.1), 0, 1)
 		local seat = Place.seat(p.slot) + origin
@@ -675,7 +740,10 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	end
 	Hands.step(dt)
 	local root = Bodies.root(me)
-	if d then
+	local swell = 0
+	-- while the land goes through your hands, Moments/Morning moves all of it
+	if d and not Gather.on then
+		swell = Turn.step(Watch.t)
 		Dreamland.step(dreamT, dt, {
 			alarm = d.alarm,
 			body = function(id: number): CFrame?
@@ -686,7 +754,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 			under = Bodies.under,
 		})
 		Tuckers.step(dreamT, dt, origin, workspace)
-	elseif w.phase == "wake" then
+	elseif w.phase == "wake" and not Gather.on then
 		Dreamland.step(dreamT, dt, {
 			alarm = dreamT,
 			body = function(id: number): CFrame?
@@ -699,7 +767,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	if w.phase == "dream" then
 		dreamStep(dt, Watch.t, root)
 	end
-	Bodies.arms(Dreamland.things)
+	Bodies.arms(Morning.arms or Dreamland.things)
 
 	-- the camera
 	local home, fov = Evening.home(dt, Room.origin)
@@ -740,13 +808,40 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		end
 		fov = Eye.FOV
 	elseif w.phase == "wake" then
-		local lift = if w.start then at - w.start.Position else Vector3.zero
-		cf = Eye.rise(w.eye, lift, at, home, k)
-		fov = Eye.FOV + (Eye.HOME - Eye.FOV) * smooth(k)
+		cf, fov = Morning.step(Evening.since(t - w.from, w.till - w.from, Morning.held), dt, Room.origin)
 	end
+	if w.phase == "home" then
+		Evening.rest(if m.ready then 1 else 0, dt)
+	elseif w.phase == "dream" then
+		Evening.height = nil
+		fov += 9 * swell
+		-- her blanket comes corner by corner; under a fold you look out through a slit
+		local tucked = m.caught
+		local rest = if tucked then tucked.till - t else 99
+		for i = 1, 4 do
+			local want = 0
+			if tucked then
+				want = if rest < 0.42
+					then 1.35
+					elseif rest < 2.4 - i * 0.42 then 1
+					else 0.5 * math.clamp(1 - rest / 10, 0, 1)
+			end
+			if want == 1 and Flaps.want(i) < 1 then
+				Sound.play("label")
+			end
+			Flaps.tuck(i, want)
+		end
+		local near = 99
+		for _, o in Tuckers.list do
+			near = math.min(near, (origin + Vector3.new(o.x, 0, o.z) - at * Vector3.new(1, 0, 1)).Magnitude)
+		end
+		Flaps.fold(if tucked then 0 else low, math.clamp((26 - near) / 14, 0, 1))
+	end
+	cf = Evening.join(w.phase, cf, dt)
+	Flaps.step(dt, cf, fov)
 	local left = if d then d.alarm - dreamT else 0
 	local ring = if ringing and w.phase == "dream" then math.clamp((Config.Ring - left) / Config.Ring, 0, 1) else 0
-	Eye.set(cf, fov, ring * ring)
+	Eye.set(cf, fov, if Hud.pause.values.shake then ring * ring + 0.35 * swell else 0)
 	local clear = if w.phase == "dream" then at else nil
 	Tuckers.veil(cf.Position, clear, dt, if m.caught then m.caught.tucker else nil)
 	Dreamland.veil(cf.Position, clear, dt)
@@ -759,15 +854,19 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		at,
 		if w.phase == "fall"
 			then smooth((k - 0.06) / 0.12) * (1 - smooth((k - 0.7) / 0.3))
-			elseif w.phase == "wake" then smooth(k / 0.2) * (1 - smooth((k - 0.6) / 0.15))
+			elseif w.phase == "wake" then smooth(k / 0.15) * (1 - smooth((k - 0.3) / 0.15))
 			else 0
 	)
 	local upHere = cf.Y - origin.Y > 150
-	if w.phase ~= "fall" then
+	if w.phase == "home" or w.phase == "dream" then -- on the way Moments/Evening decides
 		Room.show(upHere)
-		Room.hole(if w.phase == "wake" then 1 - smooth((k - 0.7) / 0.12) else 0)
 	end
-	Dreamland.lamp(if w.phase == "fall" then smooth((k - 0.3) / 0.2) else 1)
+	Dreamland.lamp(
+		if w.phase == "fall"
+			then smooth((k - 0.3) / 0.2)
+			elseif w.phase == "wake" then 1 - smooth((k - 0.1) / 0.12)
+			else 1
+	)
 	if upHere then
 		AtHome.step(t, dt)
 		Room.step(t)
@@ -787,20 +886,6 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		if k > 0.6 and not awake then
 			awake = true
 			Hands.mode("home")
-		end
-		if k > 0.62 and Watch.result then
-			Sound.place("room")
-			local a = arriving
-			if a and not a.sent then
-				a.sent = true
-				local own = everyones[a.kind] or 0
-				everyones[a.kind] = math.max(own, counts()[a.kind] or 1)
-				AtHome.set(everyones)
-				AtHome.bring(a.kind, CFrame.new(at + Vector3.new(0, 1, 2)), (w.till - w.from) * 0.36)
-				Dreamland.hide()
-				Tuckers.clear()
-				Sound.play("home")
-			end
 		end
 	elseif w.phase == "dream" and d then
 		Hud.left(left, d.alarm, if ringing then math.max(ring, 0.05) else 0)

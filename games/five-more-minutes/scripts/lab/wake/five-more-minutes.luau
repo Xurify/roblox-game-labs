@@ -1,0 +1,142 @@
+-- All the changes of an evening, one after the other, each with pictures in quick order and the path of the camera in the log:
+-- eyes open, falling asleep, a layer deeper, under a fold, tucked in, the alarm. ONLY = "layer hide" runs some of them.
+return function(Lab)
+	local ONLY = nil
+	local function want(name)
+		return ONLY == nil or string.find(ONLY, name, 1, true) ~= nil
+	end
+	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
+	local Watch = require(client:WaitForChild("Watch", 20))
+	local Dreamland = require(client.Look.Dreamland)
+	local Lids = require(client.Moments.Lids)
+	local ask = game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask")
+	local cam = workspace.CurrentCamera
+	local last, at, start = cam.CFrame, os.clock(), os.clock()
+	local lines = {}
+	local moment = "boot"
+	game:GetService("RunService").PreRender:Connect(function()
+		local now = os.clock()
+		local dt = now - at
+		if dt > 0 then
+			at = now
+			local _, ang = (last.Rotation:Inverse() * cam.CFrame.Rotation):ToAxisAngle()
+			table.insert(
+				lines,
+				string.format(
+					"%.4f %.2f %.2f %.2f x turn=%.0f fov=%.1f %s",
+					now - start,
+					cam.CFrame.X,
+					cam.CFrame.Y,
+					cam.CFrame.Z,
+					math.deg(ang) / dt,
+					cam.FieldOfView,
+					moment
+				)
+			)
+			last = cam.CFrame
+		end
+	end)
+	local function shots(name, seconds, gap)
+		moment = name
+		local t0 = os.clock()
+		local n = 0
+		while os.clock() - t0 < seconds do
+			n += 1
+			task.spawn(Lab.shot, string.format("%s_%02d_%03d", name, n, (os.clock() - t0) * 100))
+			task.wait(gap)
+		end
+	end
+	local function wait(phase, max)
+		local t0 = os.clock()
+		while Watch.phase ~= phase and os.clock() - t0 < max do
+			task.wait()
+		end
+		if Watch.phase ~= phase then
+			Lab.log("NEVER", phase, "still", Watch.phase)
+		end
+	end
+	local t0 = os.clock()
+	while Watch.phase ~= "home" and os.clock() - t0 < 60 do
+		task.wait()
+	end
+	if want("open") then
+		while Lids.closed and os.clock() - t0 < 60 do
+			task.wait()
+		end
+		shots("open", 3.4, 0.28)
+	else
+		task.wait(4)
+	end
+	Lab.key("Space", 0.06)
+	moment = "toclock"
+	task.wait(2.4)
+	Lab.key("E", 0.06)
+	wait("fall", 5)
+	if want("fall") then
+		shots("fall", 7.6, 0.3)
+	end
+	wait("dream", 12)
+	moment = "walk"
+	task.wait(0.8)
+	if want("hide") then
+		local f = Dreamland.folds[1]
+		local root = Lab.root()
+		if f and root then
+			root.CFrame = CFrame.new(Watch.origin + Vector3.new(f.x, 14, f.z)) * CFrame.Angles(0, 0, 0)
+		end
+		moment = "hide"
+		local h0 = os.clock()
+		while not Watch.hidden and os.clock() - h0 < 5 do
+			task.wait()
+		end
+		shots("hide", 1.6, 0.13)
+		ask:FireServer("test", "come")
+		task.wait(3.5)
+		Lab.shot("hidden")
+		moment = "walk"
+		Lab.key("S", 0.5)
+		task.wait(1)
+	end
+	if want("layer") then
+		ask:FireServer("test", "layer")
+		local n = Watch.layer
+		local l0 = os.clock()
+		while Watch.layer == n and os.clock() - l0 < 20 do
+			task.wait()
+		end
+		shots("layer", 3, 0.2)
+		moment = "walk"
+	end
+	if want("tuck") then
+		task.wait(0.4)
+		ask:FireServer("test", "caught")
+		moment = "tuck"
+		shots("tuck", 6.4, 0.3)
+		wait("home", 12)
+		moment = "home"
+		task.wait(1.2)
+		Lab.shot("empty")
+		Lab.key("E", 0.06)
+		wait("dream", 12)
+		moment = "walk"
+	end
+	if want("alarm") then
+		task.wait(0.6)
+		ask:FireServer("test", "hold", "sheep")
+		task.wait(1)
+		ask:FireServer("test", "ring")
+		task.wait(3)
+		Lab.shot("ringing")
+		wait("wake", 20)
+		shots("alarm", 5.6, 0.16)
+		moment = "home"
+		task.wait(1.6)
+		Lab.shot("end")
+	end
+	task.wait(0.5)
+	for _, l in lines do
+		print("CAM " .. l)
+	end
+	task.wait(1)
+	Lab.finish()
+end

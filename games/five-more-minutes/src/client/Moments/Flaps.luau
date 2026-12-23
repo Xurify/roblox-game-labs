@@ -145,6 +145,9 @@ function Flaps.tuck(i: number, k: number)
 		f.want = k
 	end
 end
+function Flaps.want(i: number): number
+	return if corners[i] then corners[i].want else 1
+end
 function Flaps.now(k: number)
 	for _, f in corners do
 		f.at, f.want, f.v = k, k, 0
