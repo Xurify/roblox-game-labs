@@ -4,27 +4,32 @@ Belongs to `design.md`. The exact words are in `copy.md`.
 
 ## What Animal Hospital does
 Fan guides, not official pages. A shift lasts [about 5 to 8 minutes](https://gamedigestor.com/guides/animal-hospital-anomaly-guide). There is ["no confirmed ending"](https://animalhospital.blog/ending/): shifts go on and get harder, and [a new run starts at shift 1](https://animalhospital.blog/shifts/). Another guide counts [five story shifts and then open-ended survival](https://animalhospitalroblox.wiki/guides/ending-guide/). Characters come back in later shifts: [Barney the rabbit asks for a coffee, later for stranger things, and in the end you report him or stay silent](https://animalhospital.blog/barney/). No page says whether such stories count for the whole team.
-We take: people who come back, and a choice made by doing something. We do differently: a real ending, saved progress, and every story belongs to the whole crew.
+The owner, 2026-12-23: "Animal Hospital has a better approach with the never ending and getting harder stages/waves". So: endless. We take that, and people who come back with stranger wishes. We do differently: **the place itself changes from trip to trip**, you can start again from the stage you reached, and small stories belong to the whole crew.
 
-## Three kinds of end
-1. **A trip** ends at the garage, after 6 to 8 minutes. If all three umbrellas are gone, the tow truck ends it earlier. You are paid for every kid who is home.
-2. **The story** ends after five trips: one school week, Monday to Friday, about 35 to 40 minutes. You can play it in one evening or stop after any trip; it is saved. These are days in the story, never real days: nobody has to come back tomorrow.
-3. **After Friday: Overtime.** Trip after trip, each harder than the last, and folded umbrellas stay folded. It ends when the third one folds. The number: kids home in one Overtime.
+## The game never ends: every storm leaves the water higher
+A **run** is trip after trip in the same small town. The storm floods it. You learn the streets and doors on trip 1, sail past the same upstairs windows on trip 3, and dive down to the same front doors on trip 5.
 
-| Day | Route | New |
-|---|---|---|
-| Monday | Hill Town | Hare and moth at the shelter, first fake card, a tree, a short storm |
-| Tuesday | Hill Town, further out | Aliens copy kids and hide as things, fights, geese |
-| Wednesday | The Lake | The road goes into the water: floats, for everybody, free |
-| Thursday | The Deep | Submarine, fish kids |
-| Friday | Everything | The largest storm. The aliens' own school bus is lying in it |
+| Trips | The town | The bus | What is new |
+|---|---|---|---|
+| 1 | dry, golden evening | wheels | hare and moth, cards, first alien, a tree, a short storm |
+| 2 | lower streets under water | wheels, then **boat** for the last homes | the big lever, the first copy of a kid |
+| 3 and 4 | only roofs and upper floors | boat | families at upstairs windows, waves, leaks; big storm at the end of 4 |
+| 5 and 6 | all of it under water | **submarine** | fish kids have moved into the empty houses, windows to shut; big storm at the end of 6 |
+| 7 and 8 | the storm has pulled houses into the air | wings (built later; until then the water rises and falls during the trip) | the aliens' broken school bus |
+| 9 and on | changes in the middle of the trip | all of them | a twist on every trip, two from trip 15 |
 
-**Friday's ending.** The aliens are kids whose school bus fell out of the sky. They took the cards because they wanted a ride home. All aliens in the Lost and Found box come out, and the crew decides together, by pulling one of two levers. With two or three players everybody has to hold the same lever.
-- **Send them home:** the bus pulls theirs out of the storm, and it flies.
-- **Let them stay:** each gets a real bus card, and they ride along in Overtime as proper passengers.
-Both are good endings. After that the photographs of the whole week go by.
+**Harder** means: more kids, better disguises, less lead on the storm. Never: more health for something, or less than about 20 s for a job. Growth stops where a careful pair still has a chance; from there only twists get wilder.
+**Twists**, one picture on the garage door before you leave: everybody on board is a hedgehog; it is somebody's birthday and the cake has to arrive in one piece; power cut; all kids are asleep; the class trip with twice as many; every kid's bag is on the wrong lap; the aliens drive for a minute.
+**Two roads:** after each trip the crew takes one of two ways out of the garage, each with its picture: the easier one, or the one that pays more. Decided at the wheel, loudly.
 
-**Friends who are on different days:** the bus drives the earliest day of anybody on board. Everybody who has not finished that day gets it.
+## One danger: the storm
+Your **lead** on the storm is time, clock and life in one, and everybody sees it above the windscreen. Every mistake costs a piece of it, everything done well wins some, and **what is left goes with you into the next trip**. So a clean trip 6 helps on trip 7.
+When the storm catches the bus, the run is not over: one minute in the dark, everything bangs, everybody has a job, and you either break out with a small lead or the run ends. Each time in one run breaking out is harder. No strikes and no umbrellas: nobody can end the run for the others with one mistake.
+Coins and stories are always kept. The number: `Trip 12`, and under it kids home.
+**Starting again:** at the beginning of any stage your crew has reached (trip 1, 3, 5, 7, 9), with everybody on board, also somebody who is new.
+
+## Something to reach, although it never ends
+The first time a crew gets to trip 8 they find the aliens' own school bus lying in the storm. The aliens you caught come out, and the crew decides by holding the same lever: **send them home**, or **let them stay** with real bus cards, as passengers from then on. Both are good. Then the photographs of your runs go by, and the next trip begins. Badges at trips 10, 25, 50 and 100.
 
 ## How people talk
 - The game never stops for talk. No boxes to click away, no portrait screens. You hear it while you work.
@@ -36,8 +41,8 @@ Both are good endings. After that the photographs of the whole week go by.
 - Everything important is also visible. Somebody who reads nothing can play everything.
 
 ## Small stories
-Four of them, three or four steps each, over the week. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on the next trip. Each ends with something you keep in the bus and a photograph.
-1. **The alien with the worst disguise.** It comes back every day in a new one. Grab it as always, or let it ride.
+Four of them, four or five steps each, one step on some trips, saved across runs. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on a later trip. Finished ones make room for new ones, so more can be added with updates. Each ends with something you keep in the bus and a photograph.
+1. **The alien with the worst disguise.** It comes back again and again, each time in a new one. Grab it as always, or let it ride.
 2. **The hare and the moth** from Lantern House.
-3. **The teacher** who leaves something on the bus every day.
+3. **The teacher** who leaves something on the bus every time.
 4. **The fish kid** who has never seen land.

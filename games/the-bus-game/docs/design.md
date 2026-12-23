@@ -37,8 +37,8 @@ Point at something (middle mouse, or a button): a big paw in your colour appears
 ### One clock: the storm
 Above the windscreen hangs the route: a little bus, the houses, and behind the bus a storm cloud that comes closer. Standing still costs, driving well gains. No other timer. When it catches you, you are not dead: you are in it (see below).
 
-### Three umbrellas
-Three little paper umbrellas stand on the dashboard. One folds when a kid was not brought home, when an alien gets off at a family's house, or when the storm breaks the bus. No umbrella left: the tow truck comes, and you are paid for the kids who are home. So everybody shares the risk, and nobody loses it alone.
+### Lead
+The distance to that cloud is the only danger, shared by everybody. Mistakes cost lead, good work wins some, and what is left goes with you into the next trip. Caught by the storm: one minute to break out together, or the run ends. See `story.md`.
 
 ## The kids
 Small, charming, each kind moves in its own way: hare, moth, hedgehog, duckling, mouse, frog, cat, owl. School bags, caps, lunch boxes. Under water: goldfish, pufferfish, seahorse kids, half fish, half child of the sea, with a bowl of water over the head when they are in the air.
@@ -84,7 +84,7 @@ Sometimes a curious kid climbs out as well. Do not leave without it. A crew memb
 
 ## The storm wave, 60 to 120 s
 The radio crackles, the siren of the town starts, the light turns green-grey. All along the road kids stand under trees and umbrellas. **Drive close, open the door, pull them in**, and stay ahead of the wall of cloud. Gusts push the bus, a glow on the road shows where lightning will strike, washing and hay fly past. Jobs for everybody: wheel, door, windows that bang open, frightened kids. At the end the bus shoots into a covered bridge: silence, dripping, everybody breathes. Then you count.
-If the wall catches the bus: lamps flicker, windows burst open, everybody is scared, one umbrella folds, and it lets you go after 10 s.
+If the wall catches the bus, you have one minute to break out together (`story.md`).
 
 ## Wheels, floats, submarine
 **The road goes into the lake and does not stop.** Pull the big lever: wheels fold up, floats swell, a funnel pops out of the roof, a kid cheers. Everybody sees it from inside and, for a moment, from outside.
@@ -94,8 +94,8 @@ If the wall catches the bus: lamps flicker, windows burst open, everybody is sca
 
 Routes: **Hill Town** (wheels), **The Lake** (floats), **The Deep** (submarine). One route has land and water in it, so the change happens in the middle of a trip.
 
-## When it ends, who talks
-Read `story.md`: a trip ends at the garage. The story is one school week of five trips with a real ending, saved after every trip. After that comes Overtime, which goes on until the third umbrella folds. Floats come free on Wednesday and the submarine on Thursday, so everybody gets to see them. People talk in short lines while you work, and four small stories run through the week. All words are in `copy.md`.
+## It never ends
+Read `story.md`: trip after trip in the same small town, and after every storm the water stands higher. Wheels on trip 1, a boat from trip 2, a submarine from trip 5, the same houses each time. Harder and stranger without end, and you can start again from any stage you reached. Boat and submarine are part of the run and cost nothing. People talk in short lines while you work, and small stories run through it. All words are in `copy.md`.
 
 ## The bus grows
 Coins buy parts everybody can see: more seats; **stairs and a second floor** (more kids, more to do, needs another pair of paws); a cocoa machine with two taps; a wider door; a winch; paint, curtains, horns.
@@ -103,9 +103,9 @@ Coins buy parts everybody can see: more seats; **stairs and a second floor** (mo
 Never power for real money. No daily limits, no streaks.
 
 ## Why again
-- The number: kids home in one trip. `Best 9`, and the next mark.
+- The number: how far you got. `Trip 12`, and kids home.
 - The photographs of what you missed.
-- The next day of the school week, then Overtime, which goes on until the third umbrella folds.
+- The next stage: what does the town look like then?
 - Every kind of kid you brought home three times gives you a drawing that hangs in the bus. Rare kids, with the odds shown.
 - No two trips are the same: kids, cards, aliens, trouble, route.
 
@@ -117,8 +117,8 @@ A handmade storybook. A small, warm, lit bus in a big world. It begins in golden
 On screen: almost nothing. Signs use only the words in `copy.md`. Speech bubbles and the radio follow the rules in `story.md`.
 
 ## Measured with simulated crews (1, 2 and 3 players)
-- Two careful players: 80 to 90 % of trips end with at least one umbrella. One alone and three together within 10 points of that.
-- Two careless ones: at most 45 %.
+- Two careful players: 50 to 60 % of runs reach trip 5, 10 to 15 % trip 10. One alone and three together within 10 points of that.
+- Two careless ones: at most 15 % reach trip 5. Everybody gets to trip 2 and sees the boat.
 - Open jobs per player: between 0.7 and 2 for 85 % of the time. Nobody without a job for more than 8 s in a row.
 - A careful pair finds 70 to 85 % of the aliens, one who grabs at random at most 30 %.
 - Trip length 6 to 8 min, first trip 3.5 to 4.5 min.
