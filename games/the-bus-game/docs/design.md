@@ -105,7 +105,7 @@ Never power for real money. No daily limits, no streaks.
 ## Why again
 - The number: kids home in one trip. `Best 9`, and the next mark.
 - The photographs of what you missed.
-- The next part of the bus is a new place to go.
+- The next day of the school week, then Overtime, which goes on until the third umbrella folds.
 - Every kind of kid you brought home three times gives you a drawing that hangs in the bus. Rare kids, with the odds shown.
 - No two trips are the same: kids, cards, aliens, trouble, route.
 
@@ -114,7 +114,7 @@ Bus in the garage, engine on, one button. 10 s later you stand at a **small shel
 
 ## Look
 A handmade storybook. A small, warm, lit bus in a big world. It begins in golden evening light and the storm eats the colour, so you see how late it is. Yellow raincoats are the colour of the game. Round shapes, worn edges, stitched and painted surfaces.
-On screen: almost nothing. Words allowed: Again, Best 9, 6 home, names on cards and houses. A new word needs a reason here.
+On screen: almost nothing. Signs use only the words in `copy.md`. Speech bubbles and the radio follow the rules in `story.md`.
 
 ## Measured with simulated crews (1, 2 and 3 players)
 - Two careful players: 80 to 90 % of trips end with at least one umbrella. One alone and three together within 10 points of that.
