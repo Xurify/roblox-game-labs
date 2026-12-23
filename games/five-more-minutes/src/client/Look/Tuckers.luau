@@ -11,6 +11,7 @@
 local Look = script.Parent
 local Ground = require(Look.Ground)
 local Cloth = require(Look.Cloth)
+local Sound = require(script.Parent.Parent.Sound)
 local Make = require(Look.Make)
 local Mesh = require(Look.Parent.Kit.Mesh)
 
@@ -419,13 +420,14 @@ local LINK = 2.7
 local function drag(k: One, from: Vector3, dt: number, origin: Vector3, t: number)
 	-- a rope of wool: falls, is held by the piece before it, lies down on the hills
 	local g = V(0, -38, 0) * dt * dt
+	local slow = 0.9 ^ (dt * 60) -- the same on a fast and a slow computer
 	for i = 1, LINKS + 1 do
 		local p = k.knots[i]
 		if not p or (p - from).Magnitude > 60 then
 			p = from - V(0, i * LINK * 0.8, 0)
 			k.knots[i], k.was[i] = p, p
 		end
-		local v = (p - k.was[i]) * 0.9
+		local v = (p - k.was[i]) * slow
 		k.was[i] = p
 		k.knots[i] = p + v + g
 	end
@@ -485,7 +487,11 @@ function Tuckers.step(t: number, dt: number, origin: Vector3, parent: Instance)
 		-- a step for every 6 studs she covers: heavy, from one side to the other
 		local gone = sqrt((k.x - ox) ^ 2 + (k.z - oz) ^ 2)
 		k.pace += (math.clamp(gone / math.max(dt, 1e-3) / 9, 0, 1.2) - k.pace) * math.min(1, dt * 4)
+		local before = k.step // pi
 		k.step += math.min(gone, 3) / 6 * pi
+		if k.step // pi ~= before and k.pace > 0.2 then
+			Sound.play("tread", V(k.x, Ground.y(k.x, k.z, t), k.z) + origin)
+		end
 		local lift = abs(sin(k.step)) ^ 0.8 * 0.7 * k.pace
 		local roll = sin(k.step) * 0.075 * k.pace
 		local breath = sin(t * 0.9 + k.seed)

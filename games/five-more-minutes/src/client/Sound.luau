@@ -46,6 +46,16 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		jitter = 0.09,
 	},
 	soft = { layers = { { s = "rustle", vol = 0.16, dull = -8 } }, group = "step", jitter = 0.09 },
+	-- one step of somebody as tall as a house, in wool
+	tread = {
+		layers = {
+			{ s = "pat", vol = 0.55, pitch = 0.42, dull = -14 },
+			{ s = "blanket", vol = 0.22, pitch = 0.55, dull = -8 },
+		},
+		jitter = 0.08,
+		gap = 0.25,
+		reach = 85,
+	},
 	take = {
 		layers = { { s = "flap", vol = 0.6 }, { s = "noteMid", vol = 0.5 }, { s = "noteHigh", vol = 0.45, at = 0.12 } },
 	},

@@ -37,7 +37,25 @@ return function(Lab)
 	end
 	look("north", 0, -0.12)
 	look("lamp", 0.55, -0.02)
+	local function reach(phase, sec)
+		local t1 = os.clock()
+		while Watch.phase ~= phase and os.clock() - t1 < sec do
+			task.wait()
+		end
+	end
 	for i = 2, 5 do
+		if Watch.phase ~= "dream" then
+			-- somebody tucked you in: sleep again and go straight back down
+			reach("home", 25)
+			task.wait(3)
+			ask:FireServer("turn", 180)
+			Lab.key("E", 0.08)
+			reach("dream", 40)
+			for _ = 3, i do
+				ask:FireServer("test", "layer")
+				task.wait(0.4)
+			end
+		end
 		ask:FireServer("test", "layer")
 		task.wait(1.3)
 		look("roll-" .. i, i * 1.1, -0.35)
@@ -46,7 +64,6 @@ return function(Lab)
 		look("deep" .. i .. "-b", i * 1.1 + 2.2, -0.12)
 		if Watch.phase ~= "dream" then
 			Lab.log("woke early in layer", i)
-			break
 		end
 	end
 	ask:FireServer("test", "hold", "teapot")

@@ -85,8 +85,8 @@ end
 -- In its arms: seen from the front, a little from the side.
 -- `side` 1 or -1: from its right or its left, wherever no pillow stands
 function Eye.hug(from: CFrame, it: CFrame, k: number, side: number): CFrame
-	local at = it * CFrame.new(9 * side, 11, -20)
-	return from:Lerp(CFrame.lookAt(at.Position, (it * CFrame.new(0, 7.5, -3)).Position), k)
+	local at = it * CFrame.new(11 * side, 13, -25)
+	return from:Lerp(CFrame.lookAt(at.Position, (it * CFrame.new(0, 10, -4)).Position), k)
 end
 
 -- Up with you, looking down: the land gets smaller until it is the blanket on your bed; then back to the clock.
