@@ -104,4 +104,5 @@ The checks (`scripts/check.sh`): format, lint, types, build and 88 tests pass in
 7. A crash that happens in the second between stepping out and the question pays too, so the number can still go up while you turn round.
 8. The hole in the floor is painted. Nobody falls in, and a doll can walk over it before it bursts.
 9. From the third or fourth person on it hardly gets harder, because there are never more than 8 dolls (simulation). If people find that, the pay or the limit has to change.
-10. Roblox logs "Wrap-deformer fetching meshes resulted in error" when a doll appears. In the pictures its hair and clothes are there, but layered clothes from the shop were not tried.
+10. On a phone the patches of the question are cut off at the edge of the safe area while they slide away, for about 0.2 s.
+11. Roblox logs "Wrap-deformer fetching meshes resulted in error" when a doll appears. In the pictures its hair and clothes are there, but layered clothes from the shop were not tried.
