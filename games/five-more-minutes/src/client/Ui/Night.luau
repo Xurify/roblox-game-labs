@@ -190,8 +190,14 @@ end
 
 -- ---------------------------------------------------------------- a mitten reaches in where you do not look
 local mittens: { ImageLabel } = {}
+local strong: { number } = {}
+local lately = os.clock()
+-- every frame, also with an empty list: a mitten that is not in it draws back
 function Night.near(list: { { x: number, y: number, k: number } })
 	local size = layer.AbsoluteSize
+	local now = os.clock()
+	local soft = math.min(1, (now - lately) * 9)
+	lately = now
 	for i = 1, math.max(#mittens, #list) do
 		local m = mittens[i]
 		if not m then
@@ -200,7 +206,10 @@ function Night.near(list: { { x: number, y: number, k: number } })
 			mittens[i] = m
 		end
 		local w = list[i]
-		m.Visible = w ~= nil
+		local want = if w then 0.95 * math.min(1, w.k * 1.6) else 0
+		strong[i] = (strong[i] or 0) + (want - (strong[i] or 0)) * soft
+		m.Visible = strong[i] > 0.01
+		m.ImageTransparency = 1 - strong[i]
 		if w then
 			local s = size.Y * (0.34 + 0.2 * w.k)
 			local a = math.atan2(-w.x, w.y) -- fingers towards the middle
@@ -208,7 +217,6 @@ function Night.near(list: { { x: number, y: number, k: number } })
 			m.Position = UDim2.fromOffset(size.X * (0.5 + w.x * out), size.Y * (0.5 + w.y * (out + 0.02)))
 			m.Rotation = math.deg(a) + math.sin(os.clock() * 1.3 + i) * 4
 			m.Size = UDim2.fromOffset(s * 0.77, s)
-			m.ImageTransparency = 1 - 0.95 * math.min(1, w.k * 1.6)
 		end
 	end
 end
@@ -270,7 +278,6 @@ function Night.show(new: boolean)
 		end)
 		Night.offer(nil)
 		hint.go()
-		Night.near({})
 	end
 end
 Night.show(false)

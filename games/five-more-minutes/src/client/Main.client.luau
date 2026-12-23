@@ -990,6 +990,8 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 			end
 		end
 	elseif w.phase == "wake" then
+		Sound.hums({})
+		Sound.ring(0)
 		if k > 0.6 and not awake then
 			awake = true
 			Hands.mode("home")
@@ -1016,6 +1018,9 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		end
 		Sound.hums(hums)
 		Hud.near(arcs)
+	end
+	if w.phase ~= "dream" then
+		Hud.near({})
 	end
 	-- a used fold sinks
 	for _, i in Bodies.under do
