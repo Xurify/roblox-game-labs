@@ -1,5 +1,7 @@
 # Notes: The Way You Came
 
+> The game was redesigned on 2026-12-23: docs/design.md, and docs/rules.md for the code. What follows describes the first version.
+
 Step 1 is chapter 1, endless floors, one player. Plan: docs/vision.md. Choices and sources: docs/decisions.md.
 
 ## Craft vocabulary
