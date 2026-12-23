@@ -1,6 +1,6 @@
 # Look, interface and transitions
 
-**The final name, chosen by the owner on 2026-12-23: "The Bus Game".** It stands on the destination roll, the loading picture and the ticket. Folder and branch names stay `nobody-got-on` until all parts are joined.
+**The final name, chosen by the owner on 2026-12-23: "The Bus Game".** It stands on the destination roll, the loading picture and the ticket. Folder and branch names stay `the-bus-game` until all parts are joined.
 
 The owner's words on 2026-12-23: the bus game gets the most work; "the graphics and the UI especially need to be really really nice", "as well as the transitions". Players leave when it does not look beautiful.
 
@@ -67,7 +67,7 @@ One family of letters with character for big words, one calm one for small text.
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
 - `E:\t3-worktrees\roblox-game-labs\carpet-mockups\games\dont-touch-the-carpet\mockups\1-title.jpg` and `5-bell.jpg` (light, one strong idea)
-- `E:\t3-worktrees\roblox-game-labs\ngo-road\lab\out\best\nobody-got-on\paper-moon.jpg` (our own best)
+- `E:\t3-worktrees\roblox-game-labs\ngo-road\lab\out\best\the-bus-game\paper-moon.jpg` (our own best)
 - `C:\Users\Stream\Projects\roblox-game-labs\docs\pictures\doppel-agents\1-title.jpg`, `dodgeblitz-arena\5-result.jpg`, `cloudwright\4-shipyard.jpg` (interface that belongs to its world)
 
 A piece is good when it holds up beside them.

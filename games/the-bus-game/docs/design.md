@@ -1,0 +1,122 @@
+# The Bus Game
+
+**In one sentence:** you and your friends drive the school bus: bring every animal kid home before the storm, and find the aliens who sneaked on with a fake bus card.
+
+This is the second plan (2026-12-23, after the owner's new direction). It replaces "the one who never got on". Everybody builds from it. Change a number when you measured that it is wrong, and write that down in `decisions.md`.
+
+## What the owner asked for
+A flawless co-op game for two or three friends (first asked for as many as Animal Hospital, up to 5 there; then: "I feel like 2-3 people for a bus is fine"). Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside and race the storm for a minute or two. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay.
+
+## What is new here, and what is not
+- Exists already: checking passes at a bus shelter (Last Bus Home), strange passengers on a train you keep running (The Last Train), sorting real from fake patients and treating them (Animal Hospital).
+- Ours: **it is about bringing kids home**, not about surviving. **Every fake card belongs to a real kid** who was left standing somewhere: find the alien, read the card, fetch the kid. Aliens change shape **inside** the bus: into a copy of the kid next to them, into the fire extinguisher. **The driver's mirror shows what they are, and only the driver can see it.** The bus goes on land, on water and under water.
+
+## Co-op first: six rules every mechanic has to pass
+1. Two can share it, one can still do it, three do not stand in each other's way. **We tune for two players first**, then three, then one.
+2. Nobody waits. There is always at least one open job for each player, and never more than about two.
+3. Everybody knows something the others do not. The driver sees the mirror and the road, the people in the aisle see faces, whoever is outside sees the bus from there. So you have to talk, or point.
+4. A mistake costs the team some seconds and gives it a laugh. It never ends the trip, and nobody can ruin the trip for others.
+5. Nobody is ever out of the game. Somebody covered in slime gets pulled out by a friend, or wriggles free alone after 5 s.
+6. Friends come and go at any time. Who joins in the middle stands at the next stop in a raincoat and gets on.
+
+**1 to 3 players** in one bus. One server is one bus. Three because there are three real jobs: the wheel, the kids, the door and outside. A fourth would stand in the aisle. When the second floor is built there is work for one more: then we try four, and keep it only if nobody waits.
+
+Thrown out because it does not work together: the passenger that only moves when nobody looks (with friends on board somebody always looks), one player's mistake that loses the whole night, putting an innocent passenger off the bus, stops where everybody does the same thing alone (counting at a wall, the pop-up book, the shrinking kitchen: those live on in their own games).
+
+## The crew: who you are
+Big, gentle animals in **yellow raincoats** and caps, about twice as tall as the kids: bear, goose, toad, badger, goat. You pick one and the colour of the stripe on your coat; everything you mark or point at has that colour. You play in first person and see your own paws and sleeves; friends see all of you: heavy walk, coat that swings, cap that slips. No powers, only looks.
+Point at something (middle mouse, or a button): a big paw in your colour appears there for everybody. You can stick a question mark on somebody you suspect. That is enough to play with strangers who do not talk.
+
+## One trip, 6 to 8 minutes (the first one 4)
+1. **School's out.** The bell rings, kids run down the steps. They hold up their bus cards at the door. You look at the card, let them on or stop them, and they sit down. The sky behind the school is already turning dark.
+2. **The road**, 40 to 60 s between stops. Somebody drives, the others look after the kids and hunt what does not belong. Something is in the way: out, fix it, back in.
+3. **Homes.** Each kid has its own house; the family stands in the door. Let the right ones off. 3 homes on the first trip, up to 6 later.
+4. **The storm wave.** Once per trip, later twice.
+5. **Last home, garage, ticket.** What comes out of the machine: how many kids are home, and photographs of what you did not notice.
+
+### One clock: the storm
+Above the windscreen hangs the route: a little bus, the houses, and behind the bus a storm cloud that comes closer. Standing still costs, driving well gains. No other timer. When it catches you, you are not dead: you are in it (see below).
+
+### Three umbrellas
+Three little paper umbrellas stand on the dashboard. One folds when a kid was not brought home, when an alien gets off at a family's house, or when the storm breaks the bus. No umbrella left: the tow truck comes, and you are paid for the kids who are home. So everybody shares the risk, and nobody loses it alone.
+
+## The kids
+Small, charming, each kind moves in its own way: hare, moth, hedgehog, duckling, mouse, frog, cat, owl. School bags, caps, lunch boxes. Under water: goldfish, pufferfish, seahorse kids, half fish, half child of the sea, with a bowl of water over the head when they are in the air.
+They show what they need with their body and one small picture:
+
+| Need | You do | With two |
+|---|---|---|
+| cold | blanket | one tucks in, the next is already on the way |
+| tired, thirsty | cocoa from the machine | one pours, one carries: twice as fast |
+| scared of thunder | sit down beside them for 3 s, or turn on the night light | |
+| sick from the bends | paper bag, quickly, otherwise there is something to mop | the driver can take the bends gently |
+| two kids fight | step between them and take one by the paw to another seat | one each: over at once |
+| asleep at their stop | wake them | |
+| fish kid is dry | fill up the bowl | |
+
+Coffee is for the crew: a mug makes you quick for 20 s.
+Who sits beside whom matters: cat and mouse quarrel, a hedgehog and a pufferfish do, too. You may put them somewhere else.
+A happy kid pays more and is quiet. Unhappy kids make each other unhappy; nothing worse happens to them.
+
+## The aliens
+Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. About one for every six kids.
+**At the door:** a fake card has exactly one fault: the picture has other ears than the kid; a home that is not on the route; a stamp that is upside down; a photo that blinks. Later smaller faults. There is never time to look at every card for long. Stopped at the door, it pops back into its own shape and you have its card.
+**In the bus** it does mischief about every 25 s: starts a fight, swaps bags, opens a window, drinks the cocoa, honks. When it feels watched it changes:
+- into **a copy** of the kid next to it: now there are two of the same hedgehog;
+- into **a thing**: there was only one fire extinguisher before.
+
+**How to tell, always honest, at least two signs:** in the driver's mirror it has its one glowing eye. Its cocoa floats up out of the cup. A blanket hovers over it. When the driver brakes hard, real things slide, an alien squeaks and holds on.
+**Catching:** point at it and grab. Right: it plops into its shape and runs through the bus, over seats, along the ceiling; everybody after it; it goes into the **Lost and Found** box at the back. Alone it gets tired after 6 s. Wrong: the kid is offended and wants an excuse, 3 s, everybody laughs. No innocent kid is ever put out.
+**The card then shows a real kid**, who is waiting somewhere along the way, under a tree or in a telephone box: a new stop on the route, and the best paid one.
+**If you never notice:** it gets off at the kid's house. On the ticket you get the photograph: the badger family at dinner, and one of them has one eye. That is the picture people will share.
+The aliens in the box are not enemies. Their own school bus broke down in the storm. In the end somebody has to bring them home, too.
+
+## Trouble on the road
+The bus stops, the door opens, whoever wants goes out. The storm keeps coming, and the kids do not stop needing things. 15 to 25 s with two, at most 35 s alone.
+- **Tree across the road:** a long saw with two handles. Alone it is slower.
+- **Flat tyre:** jack up, old wheel off, new one rolls away if nobody holds it.
+- **Mud:** push while somebody drives. Alone: planks.
+- **Geese on the road:** lead them away with bread.
+- **Bridge with a hole:** planks from the roof rack.
+- **Steam from the bonnet:** a bucket of water from the pond.
+
+Sometimes a curious kid climbs out as well. Do not leave without it. A crew member who is still outside when the bus drives off is pulled in on a rope, screaming. Nobody can be left behind.
+
+## The storm wave, 60 to 120 s
+The radio crackles, the siren of the town starts, the light turns green-grey. All along the road kids stand under trees and umbrellas. **Drive close, open the door, pull them in**, and stay ahead of the wall of cloud. Gusts push the bus, a glow on the road shows where lightning will strike, washing and hay fly past. Jobs for everybody: wheel, door, windows that bang open, frightened kids. At the end the bus shoots into a covered bridge: silence, dripping, everybody breathes. Then you count.
+If the wall catches the bus: lamps flicker, windows burst open, everybody is scared, one umbrella folds, and it lets you go after 10 s.
+
+## Wheels, floats, submarine
+**The road goes into the lake and does not stop.** Pull the big lever: wheels fold up, floats swell, a funnel pops out of the roof, a kid cheers. Everybody sees it from inside and, for a moment, from outside.
+- **Boat:** waves tip the floor, kids and bags slide; plug leaks with corks; follow the lights in the fog. Homes: houses on stilts, a lighthouse, a houseboat.
+- **Submarine:** first **all windows have to be shut**, everybody runs. Then it sinks into the green. Lamps, a periscope, leaks that spray, a pump. Homes: a town in shells, a sunken ship with curtains. Fish kids leave through the back lock. Aliens turn into starfish here.
+- Later: wings. That is how the aliens get home.
+
+Routes: **Hill Town** (wheels), **The Lake** (floats), **The Deep** (submarine). One route has land and water in it, so the change happens in the middle of a trip.
+
+## The bus grows
+Coins buy parts everybody can see: more seats; **stairs and a second floor** (more kids, more to do, needs another pair of paws); a cocoa machine with two taps; a wider door; a winch; floats; the submarine glass; paint, curtains, horns.
+**Your bus is as good as the best parts anybody on board owns.** Playing with friends is never a loss, and what you bought stays yours.
+Never power for real money. No daily limits, no streaks.
+
+## Why again
+- The number: kids home in one trip. `Best 9`, and the next mark.
+- The photographs of what you missed.
+- The next part of the bus is a new place to go.
+- Every kind of kid you brought home three times gives you a drawing that hangs in the bus. Rare kids, with the odds shown.
+- No two trips are the same: kids, cards, aliens, trouble, route.
+
+## The first trip, without a word
+Bus in the garage, engine on, one button. 10 s later you stand at a **small shelter in the rain. A hare and a moth are waiting.** They hold up their cards. They missed the bus, and they live in **Lantern House**, a home for many kids with a light in every window and an old mole at the door. Then one stop at the school with five kids and one very bad fake. One fallen tree. A short storm wave. Lantern House, two more homes, ticket. First job within 10 s, first kid on board within 40 s, first alien caught in at least 80 % of first trips.
+
+## Look
+A handmade storybook. A small, warm, lit bus in a big world. It begins in golden evening light and the storm eats the colour, so you see how late it is. Yellow raincoats are the colour of the game. Round shapes, worn edges, stitched and painted surfaces.
+On screen: almost nothing. Words allowed: Again, Best 9, 6 home, names on cards and houses. A new word needs a reason here.
+
+## Measured with simulated crews (1, 2 and 3 players)
+- Two careful players: 80 to 90 % of trips end with at least one umbrella. One alone and three together within 10 points of that.
+- Two careless ones: at most 45 %.
+- Open jobs per player: between 0.7 and 2 for 85 % of the time. Nobody without a job for more than 8 s in a row.
+- A careful pair finds 70 to 85 % of the aliens, one who grabs at random at most 30 %.
+- Trip length 6 to 8 min, first trip 3.5 to 4.5 min.
+- Join, leave, and nobody at the wheel at any second: the trip always goes on.

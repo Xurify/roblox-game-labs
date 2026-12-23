@@ -5,8 +5,8 @@ You and up to three friends run the last bus: fetch odd passengers, look after t
 Roblox prototype. This folder is the source of truth (a Rojo project); the place file is built from it.
 
 ## Play it
-1. `bash scripts/check.sh` builds `build/nobody-got-on.rbxl` and runs every check.
-2. Double-click `build/nobody-got-on.rbxl` to open it in Roblox Studio, then press Play (F5).
+1. `bash scripts/check.sh` builds `build/the-bus-game.rbxl` and runs every check.
+2. Double-click `build/the-bus-game.rbxl` to open it in Roblox Studio, then press Play (F5).
 3. Multiplayer: Test tab > Clients and Servers. Phone: Test tab > Device emulator.
 
 ## Keys
@@ -19,7 +19,7 @@ Walk W A S D, steer A and D at the wheel. E or left click: use what you look at.
 
 ## Develop
 - `python scripts/fair.py 600` plays 600 nights for each kind of simulated player and prints the fairness table.
-- `python lab/playtest.py nobody-got-on --routes games/nobody-got-on/scripts/play --seconds 400` (from the root of the repository) plays with real keys in a hidden Studio and takes pictures.
+- `python lab/playtest.py the-bus-game --routes games/the-bus-game/scripts/play --seconds 400` (from the root of the repository) plays with real keys in a hidden Studio and takes pictures.
 - Tools come from rokit (`~/.rokit/bin`): rojo, lune, selene, stylua, luau-lsp.
 - Optional live sync: `rojo serve`, plus the Rojo Studio plugin (`rojo plugin install`).
 - `src/shared` maps to ReplicatedStorage.Shared, `src/server` to ServerScriptService.Server, `src/client` to StarterPlayerScripts.Client.
