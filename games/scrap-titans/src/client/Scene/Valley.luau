@@ -1256,6 +1256,7 @@ local function relic(draw: (B) -> (), moss: number, seed: number, scale: number,
 		end
 	end
 end
+Valley.relic, Valley.cushions, Valley.vine = relic, cushions, vine
 Valley.Recipes = {
 	casing = {
 		draw = relic(casing, 0.42, 3, 1.6, function(b: B)
@@ -1582,6 +1583,14 @@ for i, q in QUARTERS do
 end
 
 -- ---------------------------------------------------------------- where it all stands
+export type Set = (
+	name: string,
+	cf: CFrame,
+	into: Instance,
+	scale: number?,
+	tint: Color3?,
+	shadow: boolean?
+) -> MeshPart?
 export type Put = (name: string, cf: CFrame, scale: number?, tint: Color3?, shadow: boolean?) -> any
 
 Valley.Sleeper = at(-4, -1, -330) * rot(0, pi + 0.05, 0)

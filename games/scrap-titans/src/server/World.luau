@@ -265,12 +265,13 @@ World.HangarCenter = Vector3.new(0, 0, 5200)
 World.Bays = {} :: { CFrame } -- where a Mecha stands
 World.BaySpots = {} :: { CFrame } -- where its owner stands, looking at it
 World.BayParts = {} :: { BasePart }
+local GRASS = Color3.fromRGB(122, 164, 78) -- what shows between the stones the client lays
 local function buildHangar()
 	local f = folder("Hangar", World.MapFolder)
 	local mid = at(World.HangarCenter)
 	floorAndWalls(f, World.HangarCenter, 142)
 	local base = mid * at(0, 0, 44) -- the hall; in front of it lies the square
-	local deck = solid("Deck", Vector3.new(90, 1, 160), base * at(0, 0.5, 0), f, Color3.fromRGB(74, 72, 84))
+	local deck = solid("Deck", Vector3.new(90, 1, 160), base * at(0, 0.5, 0), f, GRASS)
 	CollectionService:AddTag(deck, "ScrapHangar")
 	for i, z in { 18, -18, 54, -54 } do
 		for s = -1, 1, 2 do
@@ -296,7 +297,7 @@ local function buildHangar()
 		prop(f, "Stack2", base, s * 14, 88, 90, 3 + s)
 	end
 	-- The square: where everybody meets. Two gates to walk through, the board, and the pole with the foes' heights.
-	local square = solid("Square", Vector3.new(104, 1, 84), mid * at(0, 0.5, -78), f, Color3.fromRGB(84, 82, 92))
+	local square = solid("Square", Vector3.new(104, 1, 84), mid * at(0, 0.5, -78), f, GRASS)
 	CollectionService:AddTag(square, "ScrapSquare")
 	local function gate(name: string, x: number, z: number, deg: number, label: string, line: string)
 		local p = solid("Gate_" .. name, Vector3.new(14, 0.2, 10), mid * at(x, 1, z) * rot(0, rad(deg), 0), f)

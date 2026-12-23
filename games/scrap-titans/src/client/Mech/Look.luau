@@ -171,7 +171,7 @@ local KIN: { [string]: Kin } = {
 	},
 	gold = {
 		ending = "King",
-		coat = rgb(188, 124, 48),
+		coat = rgb(134, 74, 42), -- old, dark bronze: your yellow is the only bright gold in the valley
 		second = rgb(66, 128, 106),
 		eye = rgb(255, 120, 60),
 		legs = "K",

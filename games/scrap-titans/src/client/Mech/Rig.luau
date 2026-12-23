@@ -614,11 +614,16 @@ local function build(model: Model, root: BasePart, id: number)
 		sit = CFrame.identity,
 	}
 	dress(rig)
-	if side == "foe" or side == "ally" then
+	if side == "foe" or side == "ally" or side == "own" then
 		local hl = Instance.new("Highlight")
+		hl.Name = "Line"
 		hl.FillTransparency = 1
-		hl.OutlineColor = if side == "foe" then Color3.fromRGB(255, 92, 40) else Color3.fromRGB(80, 200, 255)
-		hl.OutlineTransparency = if side == "foe" then 0.25 else 0.6
+		-- Foes glow orange, friends blue. Your own line is cream, the colour of nobody else.
+		hl.OutlineColor = if side == "foe"
+			then Color3.fromRGB(255, 92, 40)
+			elseif side == "own" then Color3.fromRGB(255, 248, 224)
+			else Color3.fromRGB(80, 200, 255)
+		hl.OutlineTransparency = if side == "foe" then 0.25 elseif side == "own" then 0.1 else 0.6
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.Adornee = folder
 		hl.Parent = folder
@@ -1131,6 +1136,10 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		local hung = rig.inside
 		if hung ~= rig.wasInside then
 			rig.wasInside = hung
+			local line = rig.folder:FindFirstChild("Line")
+			if line and rig.side == "own" then
+				(line :: Highlight).Enabled = not hung
+			end
 			for _, s in rig.shells do
 				if not s.free then
 					s.mesh.LocalTransparencyModifier = if hung and s.fp == nil and not limbOf(s) then 1 else 0

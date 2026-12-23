@@ -10,81 +10,17 @@ local Rules = require(ReplicatedStorage.Shared.Sim.Climb)
 
 local Art = require(script.Parent.Parent.Art)
 local Dress = require(script.Parent.Parent.Kit.Dress)
-local Mesh = require(script.Parent.Parent.Kit.Mesh)
-local Shapes = require(script.Parent.Shapes)
+local Home = require(script.Parent.Home)
+local Valley = require(script.Parent.Valley)
 
-type B = Mesh.Builder
-local V, V2, at, rot = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
-local slab, beam = Shapes.slab, Shapes.beam
+local V, at, rot = Vector3.new, CFrame.new, CFrame.Angles
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
-local STEEL, DARK, INK = rgb(118, 118, 134), rgb(58, 56, 68), rgb(28, 27, 36)
-local BONE = rgb(232, 220, 196)
 local WHITE = Color3.new(1, 1, 1)
 
 local Lobby = {}
 Lobby.OnGate = nil :: ((string) -> ())?
-
-local function paving(): B
-	local b = Mesh.new()
-	for ix = -3, 3 do
-		for iz = -3, 3 do
-			local far = math.max(math.abs(ix), math.abs(iz))
-			local c = if (ix + iz) % 2 == 0 then rgb(104, 101, 112) else rgb(95, 92, 104)
-			b:box(V(14.6, 0.5, 11.8), 0.14, at(ix * 14.8, 0.8, iz * 12), if far == 3 then rgb(80, 78, 92) else c)
-		end
-	end
-	-- a round plate in the middle, where people gather
-	b:lathe({ V2(15, 1.02), V2(15, 1.2), V2(14.4, 1.28), V2(0, 1.28) }, 40, at(0, 0, 0), rgb(72, 70, 84))
-	for i = 0, 39 do
-		if i % 2 == 0 then
-			slab(b, V(1.5, 0.05, 0.6), rot(0, i / 40 * math.pi * 2, 0) * at(0, 1.3, -13.6), Art.Yellow)
-		end
-	end
-	for i = 0, 7 do
-		slab(b, V(0.35, 0.05, 6), rot(0, i / 8 * math.pi * 2, 0) * at(0, 1.3, -7.6), BONE)
-	end
-	return b
-end
-
-local function arch(): B
-	local b = Mesh.new()
-	for s = -1, 1, 2 do
-		b:box(V(3, 15, 4), 0.4, at(s * 8.6, 7.6, 0), DARK)
-		b:box(V(3.4, 1.4, 4.6), 0.3, at(s * 8.6, 0.8, 0), STEEL)
-		b:box(V(1.2, 10, 4.3), 0.2, at(s * 8.6, 7.4, 0), rgb(226, 168, 34))
-		for i = 0, 5 do
-			slab(b, V(1.24, 0.8, 4.34), at(s * 8.6, 3.4 + i * 1.6, 0) * rot(0.5, 0, 0), INK)
-		end
-		beam(b, V(s * 8.6, 14, 0), V(s * 4, 17.6, 0), 1.4, STEEL, 3)
-	end
-	b:box(V(20.4, 4.8, 2.6), 0.5, at(0, 18, 0), INK)
-	b:box(V(21, 0.9, 3.2), 0.24, at(0, 15.4, 0), STEEL)
-	b:box(V(21, 0.7, 3.2), 0.24, at(0, 20.7, 0), STEEL)
-	return b
-end
-
-local function boardFrame(): B
-	local b = Mesh.new()
-	b:box(V(27, 19, 1.4), 0.4, at(0, 0, 0.5), DARK)
-	for s = -1, 1, 2 do
-		b:box(V(1.6, 21, 2.4), 0.3, at(s * 13.4, 0, 0), rgb(226, 168, 34))
-		beam(b, V(s * 10, -9, 1), V(s * 10, 6, 1.6), 1, STEEL)
-	end
-	b:box(V(28.6, 1.4, 2.6), 0.3, at(0, 9.6, 0), STEEL)
-	return b
-end
-
-local function polePiece(): B
-	local b = Mesh.new()
-	b:box(V(1.5, 44, 1.5), 0.2, at(0, 0, 0), BONE)
-	for m = 0, 43 do
-		slab(b, V(if m % 5 == 0 then 1.4 else 0.8, 0.14, 1.56), at(if m % 5 == 0 then 0 else -0.3, -22 + m, 0), INK)
-	end
-	b:box(V(5, 1.4, 5), 0.3, at(0, -21.6, 0), DARK)
-	return b
-end
 
 local function sign(face: BasePart, side: Enum.NormalId, ppu: number): SurfaceGui
 	local g = Instance.new("SurfaceGui")
@@ -116,36 +52,10 @@ end
 
 local gates: { [BasePart]: string } = {}
 
-function Lobby.start(root: Instance)
+function Lobby.start(root: Instance, place: Valley.Set)
 	local folder = Instance.new("Folder")
 	folder.Name = "Lobby"
 	folder.Parent = root
-	local T: { [string]: MeshPart } = {}
-	local ready = Instance.new("BindableEvent")
-	local isReady = false
-	task.spawn(function()
-		local draws: { [string]: () -> B } = { paving = paving, arch = arch, board = boardFrame, pole = polePiece }
-		local jobs: { [string]: () -> MeshPart? } = {}
-		for name, draw in draws do
-			jobs[name] = function()
-				local b = draw()
-				b:shade({ low = 0.82, high = 1.05, under = 0.7, grain = 0.05 })
-				return b:build({ smooth = 24, material = Enum.Material.SmoothPlastic })
-			end
-		end
-		T = Mesh.all(jobs)
-		isReady = true
-		ready:Fire()
-	end)
-	local function put(name: string, cf: CFrame, into: Instance)
-		if not isReady then
-			ready.Event:Wait()
-		end
-		local t = T[name]
-		if t then
-			Mesh.place(t, cf, into, 1)
-		end
-	end
 	local function bag(keep: Dress.Keep): Folder
 		local f = Instance.new("Folder")
 		f.Parent = folder
@@ -154,7 +64,20 @@ function Lobby.start(root: Instance)
 	end
 
 	Dress.on("ScrapSquare", function(inst, keep)
-		put("paving", (inst :: BasePart).CFrame * at(0, -0.5, 0), bag(keep))
+		local base, f = (inst :: BasePart).CFrame * at(0, -0.5, 0), bag(keep)
+		place("homePaving", base, f)
+		for _, c in { { -30, 34 }, { 30, 34 }, { -47, 6 }, { 47, 6 } } do
+			place("homeLight", base * at(c[1], 0.9, c[2]) * rot(0, math.atan2(c[1], c[2]), 0), f)
+		end
+		local r = Random.new(5)
+		for i = 0, 27 do
+			local s = if i % 2 == 0 then 1 else -1
+			local spot = if i < 16
+				then at(s * r:NextNumber(48, 52), 0.8, -38 + i * 5)
+				else at(-40 + (i - 16) * 7.2, 0.8, s * r:NextNumber(38, 41))
+			local name = if i % 3 == 0 then "tuft" elseif i % 3 == 1 then "blooms" else "blooms2"
+			place(name, base * spot * rot(0, i * 1.7, 0), f, 0.85, nil, false)
+		end
 	end)
 
 	Dress.on("ScrapGate", function(inst, keep)
@@ -163,7 +86,9 @@ function Lobby.start(root: Instance)
 		local f = bag(keep)
 		gates[pad] = tostring(pad:GetAttribute("Go"))
 		local base = pad.CFrame
-		put("arch", base, f)
+		for _, name in { "homeGate", "homeGateWood", "homeGateGreen" } do
+			place(name, base, f)
+		end
 		local tone = if gates[pad] == "test" then rgb(70, 214, 190) else Art.Red
 		local glow = pane(base * at(0, 0.2, 0), V(14, 0.12, 3), tone, f)
 		glow.Material = Enum.Material.Neon
@@ -171,13 +96,13 @@ function Lobby.start(root: Instance)
 		veil.Material = Enum.Material.Neon
 		veil.Transparency = 0.82
 		for _, s in { -1, 1 } do
-			local face = pane(base * at(0, 18, s * 1.36), V(19, 4.2, 0.06), INK, f)
+			local face = pane(base * at(0, 18, s * 1.36), V(19, 4.2, 0.06), Home.Wood, f)
 			local g = sign(face, if s > 0 then Enum.NormalId.Back else Enum.NormalId.Front, 30)
 			text(
 				g,
 				tostring(pad:GetAttribute("Label")),
 				Art.DisplayItalic,
-				Art.Yellow,
+				Home.Gold,
 				UDim2.fromScale(0.04, 0.04),
 				UDim2.fromScale(0.92, 0.6)
 			)
@@ -196,18 +121,25 @@ function Lobby.start(root: Instance)
 		local wall = inst :: BasePart
 		Dress.hide(wall)
 		local f = bag(keep)
-		put("board", wall.CFrame * rot(0, math.pi, 0), f)
-		local face = pane(wall.CFrame * at(0, 0, 0.3), V(24.6, 17, 0.1), rgb(20, 34, 74), f)
+		place("homeBoard", wall.CFrame * rot(0, math.pi, 0), f)
+		place("homeBoardGreen", wall.CFrame * rot(0, math.pi, 0), f)
+		local face = pane(wall.CFrame * at(0, 0, 0.3), V(24.6, 17, 0.1), Home.Slate, f)
 		local g = sign(face, Enum.NormalId.Back, 26)
-		text(g, "TALLEST MECHA", Art.DisplayItalic, Art.Yellow, UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.15))
+		text(g, "TALLEST MECHA", Art.DisplayItalic, Home.Gold, UDim2.fromScale(0.05, 0.02), UDim2.fromScale(0.9, 0.15))
 		local rows: { { TextLabel } } = {}
 		for i = 1, 8 do
 			local y = 0.19 + (i - 1) * 0.098
 			local size = UDim2.fromScale(0.1, 0.08)
-			local n =
-				text(g, tostring(i), Art.Display, if i <= 3 then Art.Yellow else BONE, UDim2.fromScale(0.04, y), size)
+			local n = text(
+				g,
+				tostring(i),
+				Art.Display,
+				if i <= 3 then Home.Gold else Home.Cream,
+				UDim2.fromScale(0.04, y),
+				size
+			)
 			local who = text(g, "", Art.Display, WHITE, UDim2.fromScale(0.16, y), UDim2.fromScale(0.54, 0.08))
-			local tall = text(g, "", Art.Display, Art.Yellow, UDim2.fromScale(0.72, y), UDim2.fromScale(0.24, 0.08))
+			local tall = text(g, "", Art.Display, Home.Gold, UDim2.fromScale(0.72, y), UDim2.fromScale(0.24, 0.08))
 			who.TextXAlignment, tall.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 			rows[i] = { n, who, tall }
 		end
@@ -215,7 +147,7 @@ function Lobby.start(root: Instance)
 			g,
 			"Nobody yet. Be the first!",
 			Art.Display,
-			BONE,
+			Home.Cream,
 			UDim2.fromScale(0.1, 0.45),
 			UDim2.fromScale(0.8, 0.1)
 		)
@@ -228,7 +160,7 @@ function Lobby.start(root: Instance)
 				local cells = string.split(lines[i] or "|", "|")
 				row[1].Visible = lines[i] ~= nil
 				row[2].Text, row[3].Text = cells[1] or "", cells[2] or ""
-				row[2].TextColor3 = if cells[1] == Players.LocalPlayer.DisplayName then Art.Yellow else WHITE
+				row[2].TextColor3 = if cells[1] == Players.LocalPlayer.DisplayName then Home.Gold else WHITE
 			end
 		end
 		write()
@@ -241,12 +173,12 @@ function Lobby.start(root: Instance)
 		local p = inst :: BasePart
 		Dress.hide(p)
 		local f = bag(keep)
-		put("pole", p.CFrame, f)
+		place("homePole", p.CFrame, f)
 		local foot = p.CFrame * at(0, -p.Size.Y / 2, 0)
 		local function mark(height: number, label: string, tone: Color3)
 			local flag = pane(foot * at(6.4, height, 0) * rot(0, 0.5, 0), V(10.4, 1.9, 0.3), tone, f)
 			local g = sign(flag, Enum.NormalId.Back, 40)
-			text(g, label, Art.DisplayItalic, INK, UDim2.fromScale(0.04, 0.08), UDim2.fromScale(0.92, 0.84))
+			text(g, label, Art.DisplayItalic, Home.Ink, UDim2.fromScale(0.04, 0.08), UDim2.fromScale(0.92, 0.84))
 		end
 		mark(Rules.Start, `YOU  {Rules.Start} m`, Art.Yellow)
 		for rung = 1, Rules.Rungs do

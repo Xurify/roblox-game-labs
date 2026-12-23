@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Art = require(script.Parent.Parent.Art)
 local Box = require(script.Parent.Box)
+local Clear = require(script.Parent.Clear)
 local CameraDrive = require(script.Parent.Parent.CameraDrive)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Doll = require(script.Parent.Doll)
@@ -527,12 +528,75 @@ end
 -- ---------------------------------------------------------------- stamps
 local stampHost: Frame
 local lastStamp = 0
+local hushed = false -- nothing is said while you climb out of your wreck
 -- mute: the event has a sound of its own, so the word lands silently.
+-- In the climb the words look for a free place themselves: beside your feet first, a high corner next.
+local function sizeOf(o: GuiObject?, scaled: GuiObject?): Vector2?
+	if o == nil or scaled == nil or o.Parent == nil then
+		return nil
+	end
+	local ui = scaled:FindFirstChild("AutoScale") :: UIScale?
+	return Vector2.new(o.Size.X.Offset, o.Size.Y.Offset) * (if ui then ui.Scale else 1)
+end
+local function above(o: Frame): Frame
+	return o.Parent :: Frame
+end
+local spoken: Clear.Words
+local hinted: Clear.Words
+local coach: Frame
+local raised = false -- in the cockpit
+local function places()
+	local high = { Vector2.new(0.76, 0.22), Vector2.new(0.24, 0.22), Vector2.new(0.5, 0.24) }
+	local function list(first: Vector2, ...: Vector2): { Vector2 }
+		local out = { first, ... }
+		return table.move(high, 1, #high, #out + 1, out)
+	end
+	spoken = {
+		host = above(stampHost),
+		size = function(): Vector2?
+			local t = onShow
+			local box = sizeOf(t, above(stampHost))
+			if t == nil or box == nil then
+				return nil
+			end
+			-- the strip is as long as its words, and it hangs at an angle
+			local w = t.TextBounds.X + box.Y * 1.1
+			return Vector2.new(w, box.Y + w * 0.07)
+		end,
+		spots = function(): { Vector2 }
+			return if Screen.compact()
+				then { Vector2.new(0.7, 0.3), Vector2.new(0.34, 0.3), Vector2.new(0.52, 0.82) }
+				else list(Vector2.new(0.75, 0.79))
+		end,
+	}
+	hinted = {
+		host = above(above(coach)),
+		size = function(): Vector2?
+			local f = coach:FindFirstChildWhichIsA("Frame")
+			return sizeOf(f, above(above(coach)))
+		end,
+		spots = function(): { Vector2 }
+			if raised then
+				return list(Vector2.new(0.5, 0.63))
+			elseif Screen.compact() then
+				return { Vector2.new(0.55, 0.93), Vector2.new(0.7, 0.24), Vector2.new(0.34, 0.24) }
+			end
+			return list(Vector2.new(0.75, 0.92))
+		end,
+	}
+end
+
 function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?, hold: number?)
+	if hushed then
+		return
+	end
 	local wait = math.max(0, lastStamp + 0.5 - os.clock())
 	lastStamp = os.clock() + wait
 	task.delay(wait, function()
 		-- One word at a time: the next stamp knocks the last one off the glass.
+		if hushed then
+			return
+		end
 		if onShow then
 			onShow:Destroy()
 		end
@@ -549,6 +613,10 @@ function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?, h
 			rot = -4,
 		})
 		onShow = t
+		if mode == "climb" then
+			spoken.now = nil
+			Clear.step(spoken, hinted)
+		end
 		local s = Motion.scaleOf(t)
 		s.Scale = 2.1
 		t.TextTransparency = 0
@@ -571,7 +639,6 @@ function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?, h
 end
 
 -- ---------------------------------------------------------------- coach: one short line with real keys
-local coach: Frame
 local coachText = ""
 local coached: { [string]: boolean } = {} -- a hint makes a sound the first time only
 local function setCoach(keys: { string }, words: string)
@@ -580,6 +647,7 @@ local function setCoach(keys: { string }, words: string)
 		return
 	end
 	coachText = id
+	hinted.now = nil
 	Box.clear(coach)
 	if words == "" then
 		return
@@ -616,6 +684,11 @@ local function setCoach(keys: { string }, words: string)
 		pos = UDim2.fromOffset(x + 4, 0),
 		size = UDim2.new(1, -x - 24, 1, 0),
 	})
+	if mode == "climb" then
+		Clear.step(hinted, spoken)
+	else
+		hinted.host.Position = UDim2.new(0.5, 0, 1, -34)
+	end
 	Motion.enter(f, 0.7, 5, 0.55)
 	if not coached[id] then
 		coached[id] = true
@@ -946,6 +1019,9 @@ local function buildTouch()
 		name = "TouchView",
 		click = CameraDrive.switchView,
 	})
+	for _, o in { base, fire.root, dash.root, parts.touchGrab.root, parts.touchView.root } do
+		table.insert(Clear.Fixed, o)
+	end
 	-- On a phone the doll hangs top left and the stick has the corner; elsewhere the stick sits beside the doll, above the gun card, whatever size those are drawn at.
 	Screen.onLayout(function()
 		local k = Screen.scale() * (if Screen.compact() then 0.62 else 1)
@@ -1366,6 +1442,7 @@ function Hud.setMode(m: string, answer: string?)
 	end
 	gui.Enabled = fight
 	overlay.Enabled = fight
+	hushed = false
 	local team = fight and m ~= "climb"
 	if stampHost.Parent then
 		-- Below the foe's name and the pips.
@@ -1430,8 +1507,23 @@ end
 
 -- In the cockpit the hint stands on top of the dashboard instead of in front of it.
 function Hud.raise(on: boolean)
-	local host = (coach.Parent :: Frame).Parent :: Frame
-	host.Position = if on then UDim2.fromScale(0.5, 0.665) else UDim2.new(0.5, 0, 1, -34)
+	raised = on
+	hinted.now = nil
+end
+
+-- You lost and climb out: no words, no buttons, nothing over the person.
+function Hud.hush(on: boolean)
+	hushed = on
+	if on then
+		setCoach({}, "")
+		if onShow then
+			onShow:Destroy()
+			onShow = nil
+		end
+	end
+	if touchHost and on then
+		touchHost.Visible = false
+	end
 end
 
 function Hud.setRookie(on: boolean)
@@ -1466,6 +1558,16 @@ function Hud.init()
 	Screen.autoScale(sh, 0.55)
 	stampHost = Box.frame(sh, {})
 	coach = Box.frame(Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -34), 900, 70, 0.6), {})
+	places()
+	local since = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		since += dt
+		if mode == "climb" and since > 0.12 then
+			since = 0
+			Clear.step(hinted, spoken)
+			Clear.step(spoken, hinted)
+		end
+	end)
 
 	Fx.OnHit = function(_: number, broke: boolean)
 		hitAt = os.clock()

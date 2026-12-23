@@ -498,8 +498,8 @@ local function dressFloor(inst: Instance, keep: Dress.Keep)
 	end
 	Dress.hide(inst)
 	inst.CastShadow = false
-	if inst.Position.Z > 4000 then
-		return -- the garage has a floor of its own; no grass grows in there
+	if inst.Position.Z > 4000 and inst.Position.X < 800 then
+		return -- the garage and its square have a floor of their own
 	end
 	local f = Instance.new("Folder")
 	f.Name = "FloorPaint"
@@ -597,8 +597,11 @@ function Scene.start()
 			trample(inst :: BasePart, f)
 		end
 	end)
-	Hangar.start(root)
-	Lobby.start(root)
+	local function place(name: string, cf: CFrame, into: Instance, scale: number?, tint: Color3?, shadow: boolean?)
+		return put(name, cf, into, scale, tint, shadow)
+	end
+	Hangar.start(root, place)
+	Lobby.start(root, place)
 	weather()
 	local clock = 0
 	RunService.Heartbeat:Connect(function(dt)

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Art = require(script.Parent.Parent.Art)
 local Box = require(script.Parent.Box)
+local Clear = require(script.Parent.Clear)
 local Cab = require(ReplicatedStorage.Shared.Sim.Cab)
 local CameraDrive = require(script.Parent.Parent.CameraDrive)
 local Doll = require(script.Parent.Doll)
@@ -32,6 +33,7 @@ local pips: { Frame } = {}
 local state = { height = Rules.Start, rung = 0, wrecks = 0, best = 0, first = false, foe = 0, torn = false, bolts = 0 }
 local fired, walked = false, false
 local test = false -- in the test area: no ladder, no prizes, no hints
+local away = false -- you lost and climb out: the screen is empty but for you
 local told, telling, foeAt = false, false, 0
 local prize: Highlight
 
@@ -146,6 +148,9 @@ local function build()
 	end
 	-- the way home, asked twice because the parts of this climb stay behind
 	local out = Box.cluster(gui, Vector2.zero, UDim2.fromOffset(112, 10), 250, 50, 0.8)
+	parts.out = out
+	table.insert(Clear.Fixed, me)
+	table.insert(Clear.Fixed, foe)
 	leave = Box.button(out, {
 		text = "GARAGE",
 		px = 22,
@@ -252,6 +257,10 @@ local function step(dt: number)
 	local own = Rig.get(if m then m:GetAttribute("Id") :: number? else nil)
 	-- The dashboard has your hull and your height on it, so the card with both stays out of that view.
 	local inside = own ~= nil and own.inside
+	if away then
+		mark(nil)
+		return
+	end
 	if parts.me.Visible == inside then
 		parts.me.Visible = not inside
 		Hud.raise(inside)
@@ -363,6 +372,12 @@ function ClimbHud.update(p: { [string]: any })
 		Hud.stamp(if p.back then "BACK ON" else metres(state.height), Art.Yellow, not p.back, true)
 	elseif event == "shrunk" then
 		setHeight(state.height)
+	elseif event == "lost" then
+		away = true
+		for _, name in { "me", "foe", "pips", "out" } do
+			parts[name].Visible = false
+		end
+		Hud.hush(true)
 	elseif event == "wreck" then
 		parts.bar.set(0)
 		task.delay(0.5, function()
@@ -382,6 +397,10 @@ function ClimbHud.show(v: boolean)
 	gui.Enabled = v
 	if v then
 		fired, walked = false, false
+		if away then
+			away = false
+			parts.me.Visible, parts.out.Visible, parts.pips.Visible = true, true, not test
+		end
 	else
 		mark(nil)
 		doll.watch(nil)

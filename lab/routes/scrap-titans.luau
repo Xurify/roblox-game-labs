@@ -52,6 +52,42 @@ return function(Lab)
 		if on and not down[k] or on and os.clock() - (last[k] or 0) > 0.8 then down[k] = true last[k] = os.clock() print("LAB_CMD keydown " .. k)
 		elseif not on and down[k] then down[k] = nil print("LAB_CMD keyup " .. k) end
 	end
+	-- Do words, cards or buttons cover a head, a driver or the arm to shoot? Compares what is really drawn, four times a second.
+	local cover = { n = 0, bad = {}, shots = 0 }
+	task.spawn(function()
+		local ui = plr.PlayerScripts:WaitForChild("Client", 20):WaitForChild("Ui", 20)
+		local ok, clear = pcall(function() return require(ui.Clear) end)
+		if not ok then Lab.log("COVER no Clear module") return end
+		local function texts()
+			local out = {}
+			for _, layer in { "BattleTop", "Battle", "Climb" } do
+				local g = Lab.gui:FindFirstChild(layer)
+				for _, d in if g and g.Enabled then g:GetDescendants() else {} do
+					if d:IsA("TextLabel") and d.ContentText ~= "" and d.TextTransparency < 0.5 and Lab.shown(d) then table.insert(out, d) end
+				end
+			end
+			return out
+		end
+		local room = workspace.CurrentCamera.ViewportSize.Y * 0.02 -- Clear adds this much around a face; do not count it
+		local inset = game:GetService("GuiService"):GetGuiInset()
+		while not Lab.over do
+			task.wait(0.25)
+			if #workspace.Mechs:GetChildren() == 0 then continue end
+			local keep = clear.keep()
+			cover.n += 1
+			if cover.n % 80 == 0 then local sum = 0 for _, n in cover.bad do sum += n end Lab.log("COVER samples", cover.n, "covered", sum) end
+			for _, d in texts() do
+				local p, s = d.AbsolutePosition + inset, d.AbsoluteSize
+				for _, k in keep do
+					if k.weight >= 10 and k.live and k.x + room < p.X + s.X and p.X < k.x + k.w - room and k.y + room < p.Y + s.Y and p.Y < k.y + k.h - room then
+						local what = k.live .. " under " .. string.sub(d.Name .. ":" .. d.ContentText, 1, 28)
+						cover.bad[what] = (cover.bad[what] or 0) + 1
+						if cover.bad[what] == 2 and cover.shots < 8 then cover.shots += 1 Lab.shot("cover" .. cover.shots) Lab.log("COVER shot", cover.shots, what) end
+					end
+				end
+			end
+		end
+	end)
 	local function letGo() for k in pairs(table.clone(down)) do hold(k, false) end end
 	local function texts(tag)
 		local o = {}
@@ -192,6 +228,9 @@ return function(Lab)
 		mark("pieces of the last climb in the new yard", left)
 		Lab.wait(0.8) once("next" .. run)
 	end
+	Lab.over = true
+	Lab.log("COVER samples", cover.n)
+	for what, n in cover.bad do Lab.log("COVER", n, what) end
 	pcall(function() local a, b = require(plr.PlayerScripts.Client.Kit.Sfx).report() Lab.log("SFX " .. tostring(a)) end)
 	Lab.finish()
 end

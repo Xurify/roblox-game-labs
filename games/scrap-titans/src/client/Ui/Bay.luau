@@ -140,7 +140,8 @@ function Bay.init(action: (string, { [string]: any }?) -> ())
 	end
 	gui = Screen.layer("Bay", 11)
 	gui.Enabled = false
-	local foot = Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -30), 460, 112, 0.7)
+	local foot =
+		Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.77, 0, 1, -30), 460, 112, 0.7, UDim2.new(0.5, 0, 1, -30))
 	local go = Box.button(foot, {
 		text = "CLIMB IN",
 		px = 56,
