@@ -18,6 +18,10 @@ Everything new is in `src/client/Ui`, `src/client/Moments` and `src/first`. The 
 | Wool in front of the lens; you under a fold | `Moments/Flaps`, `Moments/Under` |
 | Blanket, sheet and ropes, feathers, eyelids | `Moments/Quilt`, `Net`, `Down`, `Lids`, `src/first/Shut.client.luau` |
 
+**Two rules that cost a bug each:**
+- Whatever moves the body or the camera at once (held, let go, put somewhere) has to count up `leaps` in the main script. `Evening.join` then turns it into one move.
+- Nothing called from the frame may wait. Painting (`Sew.*`) and measuring letters both wait. Paint the piece when the module loads.
+
 **Hooks in shared files, keep them when you merge:**
 - `Look/Ground`: `Ground.raw()` and `Ground.taken` (Gather and Turn move or copy its cloth).
 - `Session.hurry` and `Config.Skip`: any key hurries the way.
