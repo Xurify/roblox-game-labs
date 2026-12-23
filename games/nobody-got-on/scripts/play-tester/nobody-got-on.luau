@@ -56,6 +56,12 @@ return function(Lab)
 	test("16-parts", "parts", nil, 2, Vector3.new(0, 5, 20))
 	test("17-coins", "coins", 500, 1, Vector3.new(6, 4, -10))
 	test("18-forget", "forget", nil, 3, aisle)
+	RS.Remotes.Tell.OnClientEvent:Connect(function(what)
+		if what == "lost" then
+			look = BusPlan.DRIVER.Position + Vector3.new(0, 2.5, 0)
+			for i = 1, 5 do task.wait(0.45) task.spawn(Lab.shot, "19-lost" .. i) end
+		end
+	end)
 	test("19-lose", "lose", nil, 6, aisle)
 	task.wait(1)
 	look = BusPlan.DRIVER.Position + Vector3.new(0, 2, 0)

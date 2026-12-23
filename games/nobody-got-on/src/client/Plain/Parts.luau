@@ -22,7 +22,7 @@ local TAGS: { [string]: CFrame } = {
 	stove = cf(4.4, 3.6, -20.4),
 	radio = cf(-0.9, 4.6, -20.6),
 	lights = cf(0, 7.4, -6),
-	rug = cf(0, 1.6, 0),
+	flags = cf(0, 7.6, 0.8),
 	plants = cf(-5.2, 6.6, 0.8),
 	curtains = cf(5.2, 6.6, 7.2),
 	red = cf(-5.4, 5, -13),
@@ -34,7 +34,7 @@ Parts.TAGS = TAGS
 local PAINT: { [string]: string } = { red = "B4473F", green = "4F7A5B", plum = "6A4A7C", gold = "D9A441" }
 
 -- parts the real bus has itself, by its own names
-local BUILT_IN: { [string]: string } = { curtains = "curtains", plants = "plant" }
+local BUILT_IN: { [string]: string } = { curtains = "curtains", plants = "plant", flags = "bunting" }
 local BUILD: { [string]: (Model) -> () } = {}
 function BUILD.stove(m)
 	local at = cf(4.4, 0, -20.4)
@@ -70,10 +70,20 @@ function BUILD.lights(m)
 		end
 	end
 end
-function BUILD.rug(m)
-	Make.part(m, v3(3.4, 0.08, 32), cf(0, 0.05, 4), "A8433C", cloth)
-	for i = 0, 7 do
-		Make.part(m, v3(3.4, 0.1, 0.5), cf(0, 0.05, -10 + i * 4), "E9C46A", cloth)
+function BUILD.flags(m)
+	local colours = { "D3574A", "E9B44C", "3F6FA8", "4F7A5B" }
+	for k, z in { -6, 2, 10 } do
+		for i = 0, 8 do
+			local x = -4.4 + i * 1.1
+			local sag = (1 - (x / 4.4) ^ 2) * 0.8
+			Make.part(
+				m,
+				v3(0.62, 0.62, 0.05),
+				cf(x, 9.7 - sag, z) * CFrame.Angles(0, 0, 0.785),
+				colours[(i + k) % 4 + 1],
+				cloth
+			)
+		end
 	end
 end
 function BUILD.plants(m)

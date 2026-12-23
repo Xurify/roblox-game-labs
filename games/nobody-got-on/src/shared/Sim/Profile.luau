@@ -55,7 +55,7 @@ Profile.PARTS = {
 	{ id = "radio", price = 180 },
 	{ id = "lights", price = 300 },
 	{ id = "green", price = 420, paint = true },
-	{ id = "rug", price = 600 },
+	{ id = "flags", price = 600 },
 	{ id = "plants", price = 850 },
 	{ id = "plum", price = 1200, paint = true },
 	{ id = "curtains", price = 2000 },
