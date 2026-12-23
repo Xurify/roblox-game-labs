@@ -75,13 +75,18 @@ function UI.start(scenery: any)
 			Bus.act("Saw", id)
 		end
 	end
+	local warmed = false
 	task.spawn(function()
 		Title.run(function()
 			return scenery.progress * 0.6 + baked * 0.4
 		end, function()
 			return baked >= 1 and Bus.snap ~= nil
 		end, function()
-			return scenery.ready == true
+			if scenery.ready == true and not warmed then
+				warmed = true
+				Scenes.warm()
+			end
+			return scenery.ready == true and warmed
 		end, function()
 			setPlaying(true)
 			if Bus.snap then

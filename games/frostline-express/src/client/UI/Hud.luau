@@ -750,24 +750,32 @@ function Hud.banner(text: string, sub: string, plate: string?, hold: number?)
 end
 
 ------------------------------------------------------------------ floating results over a job
-function Hud.float(at: Vector3, text: string, icon: string?)
+type FloatSlot = {
+	part: Attachment,
+	gui: BillboardGui,
+	row: Frame,
+	icon: TextLabel,
+	label: TextLabel,
+}
+local floatPool: { FloatSlot } = {}
+
+local function acquireFloat(): FloatSlot
+	local slot = table.remove(floatPool)
+	if slot then
+		return slot
+	end
 	local part = Instance.new("Attachment")
-	part.WorldPosition = at
-	part.Parent = Workspace.Terrain
 	local g = Instance.new("BillboardGui")
 	g.Size = UDim2.fromOffset(260, 50)
 	g.AlwaysOnTop = true
 	g.LightInfluence = 0
-	g.StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0)
 	g.ResetOnSpawn = false
 	g.Adornee = part
-	g.Parent = hudGui.Parent
 	local row = Look.frame(g, { Size = UDim2.fromScale(1, 1) })
 	Look.list(row, 6, true, true)
-	if icon then
-		Look.ink(Look.icon(row, icon, 30, P.Amber), P.Ink, 2.5)
-	end
-	local l = Look.text(row, text, 26, P.Cream, {
+	local ic = Look.icon(row, "flame", 30, P.Amber)
+	Look.ink(ic, P.Ink, 2.5)
+	local l = Look.text(row, "", 26, P.Cream, {
 		FontFace = Look.Display,
 		Size = UDim2.fromOffset(0, 36),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -775,17 +783,41 @@ function Hud.float(at: Vector3, text: string, icon: string?)
 		LayoutOrder = 2,
 	})
 	Look.ink(l, P.Ink, 3)
-	Motion.pop(row, 0.4)
+	return { part = part, gui = g, row = row, icon = ic, label = l }
+end
+
+function Hud.float(at: Vector3, text: string, icon: string?)
+	local slot = acquireFloat()
+	slot.part.WorldPosition = at
+	slot.part.Parent = Workspace.Terrain
+	slot.gui.StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0)
+	slot.gui.Enabled = true
+	slot.gui.Parent = hudGui.Parent
+	if icon then
+		Icons.set(slot.icon, icon)
+		slot.icon.Visible = true
+	else
+		slot.icon.Visible = false
+	end
+	slot.label.Text = text
+	Motion.pop(slot.row, 0.4)
 	Motion.tween(
-		g,
+		slot.gui,
 		1.3,
 		{ StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0) },
 		Enum.EasingStyle.Quad,
 		Enum.EasingDirection.Out
 	)
 	task.delay(1.3, function()
-		g:Destroy()
-		part:Destroy()
+		slot.gui.Enabled = false
+		slot.gui.Parent = nil
+		slot.part.Parent = nil
+		if #floatPool < 6 then
+			table.insert(floatPool, slot)
+		else
+			slot.gui:Destroy()
+			slot.part:Destroy()
+		end
 	end)
 end
 

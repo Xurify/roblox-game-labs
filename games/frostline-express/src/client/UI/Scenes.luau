@@ -198,9 +198,137 @@ local function disguise(parts: any, hat: string?)
 			p.Material = Enum.Material.SmoothPlastic
 		elseif not hat then
 			p.Transparency = 1
+		else
+			p.Transparency = 0
 		end
 		p.CastShadow = false
 	end
+end
+
+type ScrapPiece = { part: BasePart, at: CFrame }
+type EyeRig = { part: BasePart, halo: ImageLabel? }
+type Pool = {
+	saboteur: Crew.Figure?,
+	hats: { [string]: BasePart },
+	hatOffs: { [string]: CFrame },
+	ownArm: BasePart?,
+	ownArmOff: CFrame,
+	scrap: { ScrapPiece },
+	eyes: { EyeRig },
+}
+local pool: Pool? = nil
+local ROLES = { "Engineer", "Cook", "Doctor", "Conductor", "Hunter" }
+
+local function buildPool(): Pool
+	local templates = if Scenes.scenery then Scenes.scenery.templates else nil
+	local hats: { [string]: BasePart } = {}
+	local hatOffs: { [string]: CFrame } = {}
+	local fig = Crew.figure({ name = "Nobody", coat = 1, role = "Conductor", tool = "toolSpanner" } :: any, nil)
+	if fig then
+		disguise(fig.parts, "Conductor")
+		if fig.parts.hat then
+			hats.Conductor = fig.parts.hat
+			hatOffs.Conductor = fig.off.hat
+		end
+		if templates then
+			for _, role in ROLES do
+				if not hats[role] then
+					local tmpl = templates["hat" .. role]
+					if tmpl then
+						local h = tmpl:Clone()
+						h.CastShadow = false
+						hats[role] = h
+						hatOffs[role] = CF((tmpl:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+					end
+				end
+			end
+		end
+	end
+	local ownArm: BasePart? = nil
+	local ownArmOff = CF()
+	if templates and templates.crewArm then
+		local arm = templates.crewArm:Clone()
+		arm.CastShadow = false
+		ownArm = arm
+		ownArmOff = CF((templates.crewArm:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+	end
+	local scrap: { ScrapPiece } = {}
+	local function cloth(size: Vector3, at: CFrame, wedge: boolean?): BasePart
+		local p: BasePart
+		if wedge then
+			local w = Instance.new("WedgePart")
+			w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch = true, false, false, false
+			w.Size = size
+			p = w
+		else
+			p = Train.plain(size, CF(), P.Cream, Enum.Material.SmoothPlastic, 0)
+		end
+		p.CastShadow = false
+		p.Transparency = 1
+		p.Parent = nil
+		local piece: ScrapPiece = { part = p, at = at }
+		table.insert(scrap, piece)
+		return p
+	end
+	for i = -1, 1 do
+		local tilt = ANG(0.1 * i, 0.32 * i, 0.09 * i)
+		cloth(V(0.27, 0.62 - 0.06 * math.abs(i), 0.05), CF(0.24 * i, -0.36, 0.03 * math.abs(i)) * tilt)
+		cloth(
+			V(0.05, 0.2 + 0.07 * (i + 1), 0.26),
+			CF(0.24 * i, -0.76 - 0.03 * i, 0.03 * math.abs(i)) * tilt * ANG(math.pi, math.pi / 2, 0),
+			true
+		)
+	end
+	local button = Train.plain(V(0.05, 0.17, 0.17), CF(), P.Brass, Enum.Material.Metal, 1)
+	button.Shape = Enum.PartType.Cylinder
+	button.Parent = nil
+	local buttonPiece: ScrapPiece = { part = button, at = CF(0.02, -0.5, 0.07) * ANG(0, math.pi / 2, 0) }
+	table.insert(scrap, buttonPiece)
+	local eyes: { EyeRig } = {}
+	for i = 1, 2 do
+		local e = Train.plain(V(0.05, 0.05, 0.05), CF(), P.Cream, Enum.Material.Neon, 1)
+		e.Parent = nil
+		eyes[i] = { part = e, halo = Train.halo(e, 0.42, Color3.fromRGB(255, 236, 200), 1) }
+	end
+	return {
+		saboteur = fig,
+		hats = hats,
+		hatOffs = hatOffs,
+		ownArm = ownArm,
+		ownArmOff = ownArmOff,
+		scrap = scrap,
+		eyes = eyes,
+	}
+end
+
+local function ensurePool(): Pool
+	if not pool then
+		pool = buildPool()
+	end
+	return pool :: Pool
+end
+
+local function equipSaboteur(p: Pool, hat: string?, stage: Instance): Crew.Figure?
+	local fig = p.saboteur
+	if not fig then
+		return nil
+	end
+	local wantRole = if hat and p.hats[hat] then hat else "Conductor"
+	local activeHat = p.hats[wantRole]
+	for role, h in p.hats do
+		h.Parent = if role == wantRole then fig.model else nil
+	end
+	if activeHat then
+		fig.parts.hat = activeHat
+		fig.off.hat = p.hatOffs[wantRole]
+		activeHat.Transparency = if hat then 0 else 1
+	end
+	fig.model.Parent = stage
+	return fig
+end
+
+function Scenes.warm()
+	ensurePool()
 end
 
 function Scenes.glimpse(hat: string?, dark: number, after: () -> ())
@@ -215,11 +343,8 @@ function Scenes.glimpse(hat: string?, dark: number, after: () -> ())
 	local stage = Instance.new("Folder")
 	stage.Name = "Glimpse"
 	stage.Parent = Workspace
-	local fig =
-		Crew.figure({ name = "Nobody", coat = 1, role = hat or "Conductor", tool = "toolSpanner" } :: any, stage)
-	if fig then
-		disguise(fig.parts, hat)
-	end
+	local p = ensurePool()
+	local fig = equipSaboteur(p, hat, stage)
 	-- lit like a film shot: the lamp that still sparks hangs behind, a low ember key rakes across the face and
 	-- moonlight from the balcony door edges the far shoulder
 	local function aimed(at: Vector3, to: Vector3, color: Color3, angle: number): SpotLight
@@ -250,14 +375,13 @@ function Scenes.glimpse(hat: string?, dark: number, after: () -> ())
 	light.Parent = bulb
 	local eyes: { ImageLabel } = {}
 	local eyeParts: { BasePart } = {}
-	for i = 1, 2 do
-		local e = Train.plain(V(0.05, 0.05, 0.05), CF(), P.Cream, Enum.Material.Neon, 1)
-		e.Parent = stage
-		local h = Train.halo(e, 0.42, Color3.fromRGB(255, 236, 200), 1)
-		if h then
-			table.insert(eyes, h)
+	for i, e in p.eyes do
+		e.part.Parent = stage
+		if e.halo then
+			e.halo.ImageTransparency = 1
+			table.insert(eyes, e.halo)
 		end
-		eyeParts[i] = e
+		eyeParts[i] = e.part
 	end
 	local eyeFrom = V(feet.X - 10.4, F + 4.6, 3.1)
 	local toCam = CFrame.lookAt(feet, V(eyeFrom.X, F, eyeFrom.Z))
@@ -320,14 +444,14 @@ function Scenes.glimpse(hat: string?, dark: number, after: () -> ())
 					Crew.pose(fig, toCam, 0, 0, 0, nil, 0, 0)
 					local head = toCam * V(0, 4.15, -0.62)
 					local gaze = if t > 2.6 and t < 3.62 then 0.1 else 1
-					for i, p in eyeParts do
-						p.CFrame = CF(head + toCam.RightVector * (if i == 1 then -0.21 else 0.21))
+					for i, part in eyeParts do
+						part.CFrame = CF(head + toCam.RightVector * (if i == 1 then -0.21 else 0.21))
 					end
 					for _, e in eyes do
 						e.ImageTransparency = gaze
 					end
 				elseif fig.model.Parent then
-					fig.model:Destroy()
+					fig.model.Parent = nil
 					for _, e in eyes do
 						e.ImageTransparency = 1
 					end
@@ -341,6 +465,12 @@ function Scenes.glimpse(hat: string?, dark: number, after: () -> ())
 		end,
 		4.6,
 		function()
+			if fig then
+				fig.model.Parent = nil
+			end
+			for _, e in p.eyes do
+				e.part.Parent = nil
+			end
 			stage:Destroy()
 			Crew.clearFrom = math.huge
 			Sounds.force(nil)
@@ -479,29 +609,27 @@ function Scenes.chase(hat: string?, after: (coat: string?) -> ())
 	local stage = Instance.new("Folder")
 	stage.Name = "Chase"
 	stage.Parent = Workspace
-	local fig =
-		Crew.figure({ name = "Nobody", coat = 1, role = hat or "Conductor", tool = "toolSpanner" } :: any, stage)
-	if fig then
-		disguise(fig.parts, hat)
-	end
+	local p = ensurePool()
+	local fig = equipSaboteur(p, hat, stage)
 	local function lampOf(color: Color3, range: number): (Part, PointLight)
-		local p = Train.plain(V(0.1, 0.1, 0.1), CF(eye), color, Enum.Material.Neon, 1)
-		p.Parent = stage
+		local mount = Train.plain(V(0.1, 0.1, 0.1), CF(eye), color, Enum.Material.Neon, 1)
+		mount.Parent = stage
 		local l = Instance.new("PointLight")
 		l.Color = color
 		l.Range = range
 		l.Brightness = 0
-		l.Parent = p
-		return p, l
+		l.Parent = mount
+		return mount, l
 	end
 	-- one cold light runs behind them and draws the outline; one warm one is the lantern in your other hand
 	local rim, rimLight = lampOf(Color3.fromRGB(140, 175, 255), 11)
 	local own, ownLight = lampOf(Color3.fromRGB(255, 196, 128), 9)
-	local eyes: { any } = {}
-	for i = 1, 2 do
-		local e = Train.plain(V(0.05, 0.05, 0.05), CF(), P.Cream, Enum.Material.Neon, 1)
-		e.Parent = stage
-		eyes[i] = { part = e, halo = Train.halo(e, 0.42, Color3.fromRGB(255, 236, 200), 1) }
+	local eyes = p.eyes
+	for _, e in eyes do
+		e.part.Parent = stage
+		if e.halo then
+			e.halo.ImageTransparency = 1
+		end
 	end
 	-- your own sleeve and mitten
 	local me = Bus.me()
@@ -511,43 +639,18 @@ function Scenes.chase(hat: string?, after: (coat: string?) -> ())
 			myCoat = i
 		end
 	end
-	local own2 = Crew.figure({ name = "Me", coat = myCoat, role = "Conductor", tool = "" }, nil)
-	local arm = if own2 then own2.parts.armR else nil
-	local armOff = if own2 then own2.off.armR else CF()
+	local arm = p.ownArm
+	local armOff = p.ownArmOff
 	if arm then
+		arm.Color = Crew.coatColor(myCoat)
 		arm.Parent = stage
 	end
 	-- the scrap: a few ragged pleats of cloth, one brass button
-	local scrap: { { part: BasePart, at: CFrame } } = {}
-	local function cloth(size: Vector3, at: CFrame, wedge: boolean?): BasePart
-		local p: BasePart
-		if wedge then
-			local w = Instance.new("WedgePart")
-			w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch = true, false, false, false
-			w.Size = size
-			p = w
-		else
-			p = Train.plain(size, CF(), P.Cream, Enum.Material.SmoothPlastic, 0)
-		end
-		p.CastShadow = false
-		p.Transparency = 1
-		p.Parent = stage
-		table.insert(scrap, { part = p, at = at })
-		return p
+	local scrap = p.scrap
+	for _, s in scrap do
+		s.part.Transparency = 1
+		s.part.Parent = stage
 	end
-	for i = -1, 1 do
-		local tilt = ANG(0.1 * i, 0.32 * i, 0.09 * i)
-		cloth(V(0.27, 0.62 - 0.06 * math.abs(i), 0.05), CF(0.24 * i, -0.36, 0.03 * math.abs(i)) * tilt)
-		cloth(
-			V(0.05, 0.2 + 0.07 * (i + 1), 0.26),
-			CF(0.24 * i, -0.76 - 0.03 * i, 0.03 * math.abs(i)) * tilt * ANG(math.pi, math.pi / 2, 0),
-			true
-		)
-	end
-	local button = Train.plain(V(0.05, 0.17, 0.17), CF(), P.Brass, Enum.Material.Metal, 1)
-	button.Shape = Enum.PartType.Cylinder
-	button.Parent = stage
-	table.insert(scrap, { part = button, at = CF(0.02, -0.5, 0.07) * ANG(0, math.pi / 2, 0) })
 
 	local gap, phase, clock = 19, 0, 0
 	local stepAt, heartAt, notYet = 0, 0, -1
@@ -734,10 +837,19 @@ function Scenes.chase(hat: string?, after: (coat: string?) -> ())
 		function()
 			pressed = nil
 			grabUI.Visible = false
-			stage:Destroy()
-			if own2 then
-				own2.model:Destroy()
+			if fig then
+				fig.model.Parent = nil
 			end
+			if arm then
+				arm.Parent = nil
+			end
+			for _, e in eyes do
+				e.part.Parent = nil
+			end
+			for _, s in scrap do
+				s.part.Parent = nil
+			end
+			stage:Destroy()
 			Crew.clearFrom = math.huge
 			Sounds.force(nil)
 			if mine == token then
