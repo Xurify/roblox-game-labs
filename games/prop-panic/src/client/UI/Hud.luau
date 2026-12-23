@@ -1011,6 +1011,8 @@ function Hud.layout()
 	-- a slide that is still under way must end at the new place, not the old one
 	Motion.spring(strip, { Position = stripSpot() }, 6, 1)
 	Motion.scaleOf(purse).Scale = if compact then 0.68 else 1
+	-- the desk size would lie across the middle of a phone
+	Motion.scaleOf(slips).Scale = if compact then 0.7 else 1
 	Motion.spring(purse, { Position = purseSpot() }, 6, 1)
 	bookHold.Size = if compact then off(58, 58) else off(74, 74)
 	bookHold.Position = UDim2.new(1, if compact then -2 else -20, 0, if compact then 2 else 8)
