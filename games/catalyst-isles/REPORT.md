@@ -55,7 +55,7 @@ Measured by drivers on a hidden Studio at 1600 x 900, with other work on the mac
 | First goal on screen | 5.4 to 8.7 s after the client starts |
 | First urn chain and knockouts | 19.9 to 21.7 s |
 | One Spark: a run of 6 courts with real clicks, a miss, Again, a second run | works at 1600 x 900 and on an iPhone XR profile; courts 11 to 15 too |
-| One Spark: from the throw to the next goal on the wall | 1.6 to 3.3 s, depending on the chain; the new urns stand 1 s after that |
+| One Spark: from the throw to the next goal on the wall | 1.6 to 4.1 s, depending on the chain; the new urns stand 1 s after that |
 | One Spark: from a missed throw to the card | about 5 s, or at once with a click |
 | One Spark: from Again to the next goal | 0.3 s |
 | One Spark with two clients | same courts for both, each sees where the other is, and after a miss you watch the other play. No errors |
