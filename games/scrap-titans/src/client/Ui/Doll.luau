@@ -2,6 +2,7 @@
 -- The paper doll: a small 3D copy of a mech in bare grey plastic whose parts turn yellow, then red,
 -- then drop off as the real one is shot to bits. Also makes the painted portraits on cards.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Art = require(script.Parent.Parent.Art)
@@ -76,13 +77,14 @@ local function drawBack(cam: Camera, seat: CFrame, scale: number, o: Options, ya
 	cam.CFrame = face:Lerp(full, math.clamp((gone - near) / math.max(1, far - near), 0, 1))
 end
 
--- Puts a player into the open cockpit of a still model.
+-- Puts a player into the open cockpit of a still model: you, unless someone else is named.
 local function crew(model: Model, scheme: Look.Scheme, userId: number?)
 	local seat = model:GetAttribute("Seat")
-	if scheme.pod and userId and typeof(seat) == "CFrame" then
-		Pilot.statue(userId, scheme.pod.scale, seat, model)
+	if scheme.pod and typeof(seat) == "CFrame" then
+		Pilot.statue(userId or Players.LocalPlayer.UserId, scheme.pod.scale, seat, model)
 	end
 end
+Doll.crew = crew
 
 -- Fronts face -Z, so yaw 180 looks a mech in the eye.
 function Doll.portrait(parent: Instance, blocks: { Look.Block }, scheme: Look.Scheme, options: Options?): ViewportFrame
