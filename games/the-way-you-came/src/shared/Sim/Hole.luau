@@ -34,7 +34,8 @@ local FULL, FADE = 4.2, 9.5 -- so far before and after it they are all the way a
 local TURN, TURNED = 6.5, 4 -- where they begin to turn their chest to it, and where they have
 local PAST = 3.4 -- farther beside it than this somebody just walks by
 local BODY = 0.7 -- of a doll with its back to the wall
-local SOFT = 6 -- steps over which a move aside is spread
+local DOOR = 3.2 -- from the middle of the front door to where its post is in the way
+local SOFT = 0.3 -- seconds before and after over which a move aside is spread
 Hole.Late = 14 -- steps that are written again
 
 local boxes: { [any]: { Walk.Box } } = setmetatable({}, { __mode = "k" }) :: any
@@ -161,7 +162,12 @@ local function room(night: any, x: number, z: number, nx: number, nz: number, wa
 	local s = want
 	while s > 0.05 do
 		local q = { x = x + nx * (s + BODY), z = z + nz * (s + BODY) }
-		if q.z > 0.4 and House.between(night, x, z, q.x, q.z) == 0 then
+		if math.min(z, q.z) < 0.7 then
+			-- on the doorstep
+			if q.z < -0.7 or math.abs(q.x - night.start.x) < DOOR then
+				return s
+			end
+		elseif House.between(night, x, z, q.x, q.z) == 0 then
 			local ok = true
 			for _, b in solid(night) do
 				if Walk.hits({ x = x, z = z }, q, b, 0) then
@@ -173,7 +179,7 @@ local function room(night: any, x: number, z: number, nx: number, nz: number, wa
 				return s
 			end
 		end
-		s -= 0.2
+		s -= 0.15
 	end
 	return 0
 end
@@ -182,7 +188,7 @@ end
 local function aside(night: any, h: Hole, list: { Sample }, i: number): (number, number, number, number)
 	local s = list[i]
 	local dx, dz = Hole.heading(list, i)
-	if (dx == 0 and dz == 0) or s[3] < 1 then
+	if dx == 0 and dz == 0 then
 		return 0, 0, 0, 0
 	end
 	local along = math.abs((s[2] - h.x) * dx + (s[3] - h.z) * dz)
@@ -191,7 +197,7 @@ local function aside(night: any, h: Hole, list: { Sample }, i: number): (number,
 		return 0, 0, 0, 0
 	end
 	local nx, nz = -dz * h.hand, dx * h.hand
-	local k = smooth((FADE - along) / (FADE - FULL)) * math.clamp((s[3] - 1) / 2, 0, 1)
+	local k = smooth((FADE - along) / (FADE - FULL)) * math.clamp((s[3] + 2.5) / 1.5, 0, 1)
 	local want = math.max(0, SIDE - lat) * k
 	local got = if want > 0.05 then room(night, s[2], s[3], nx, nz, want) else 0
 	-- chest to the hole: a quarter turn away from the side they take
@@ -203,13 +209,20 @@ function Hole.bend(night: any, holes: { Hole }, samples: { Sample }, path: { Sam
 	local memo: { [number]: { number } } = {}
 	for i = done + 1, n do
 		local s = samples[i]
-		local h = if #holes > 0 and s[3] > 0 then Hole.at(holes, s[2], s[3], FADE + PAST) else nil
+		local h = if #holes > 0 and s[3] > -2.5 then Hole.at(holes, s[2], s[3], FADE + PAST) else nil
 		if not h then
 			path[i] = s
 			continue
 		end
 		local mx, mz, turn, sin, cos, count = 0, 0, 0, 0, 0, 0
-		for j = math.max(1, i - SOFT), math.min(n, i + SOFT) do
+		local from, to = i, i
+		while from > 1 and s[1] - samples[from - 1][1] <= SOFT do
+			from -= 1
+		end
+		while to < n and samples[to + 1][1] - s[1] <= SOFT do
+			to += 1
+		end
+		for j = from, to do
 			local a = memo[j]
 			if not a then
 				a = { aside(night, h, samples, j) }
@@ -229,8 +242,7 @@ function Hole.bend(night: any, holes: { Hole }, samples: { Sample }, path: { Sam
 		end
 		local yaw = s[4]
 		if turn > 0.01 then
-			local to = math.atan2(sin, cos)
-			yaw += ((to - yaw + math.pi) % (math.pi * 2) - math.pi) * turn
+			yaw += ((math.atan2(sin, cos) - yaw + math.pi) % (math.pi * 2) - math.pi) * turn
 		end
 		path[i] = { s[1], s[2] + mx, s[3] + mz, yaw }
 	end

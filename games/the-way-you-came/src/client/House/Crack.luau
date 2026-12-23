@@ -429,6 +429,7 @@ function Crack.step(self: Crack, now: number)
 			local still = self.glow == 0 and t > 2
 			if not still or not self.still then
 				show(self, 1, self.glow * 0.5, self.glow * 0.7)
+				self.light.Brightness *= 0.45 -- less than a crack that grows: this one is no warning
 				self.light.Enabled = not still
 				self.light.Range = 16
 			end
