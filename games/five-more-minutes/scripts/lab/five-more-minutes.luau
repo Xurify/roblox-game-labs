@@ -128,6 +128,11 @@ return function(Lab)
 		while Watch.phase == "dream" do
 			local at = me()
 			local dist, list = near()
+			local chased = false
+			for _, k in Tuckers.list do
+				chased = chased or k.mode == 1
+			end
+			hold("LeftShift", dist < 45 and not chased and Watch.t > 6)
 			if Watch.caught then
 				free()
 				task.wait(1.3)
@@ -241,6 +246,20 @@ return function(Lab)
 	for _, alarm in ROUNDS do
 		round(alarm)
 	end
+	-- the tester list, and a room full of things
+	Lab.key("F2", 0.08)
+	task.wait(0.8)
+	shot("tester")
+	task.wait(0.5)
+	Lab.key("F2", 0.08)
+	local ask = game.ReplicatedStorage.Remotes.Ask
+	ask:FireServer("test", "guest", true)
+	ask:FireServer("test", "all")
+	task.wait(2.5)
+	shot("all")
+	task.wait(3)
+	shot("all-2")
+	task.wait(0.5)
 	local a, b = require(client.Sound).report()
 	Lab.log("SOUNDS", a)
 	Lab.log("SILENT", b)

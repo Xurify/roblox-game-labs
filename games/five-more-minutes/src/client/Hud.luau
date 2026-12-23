@@ -156,7 +156,7 @@ local function buildRow()
 		n.Position = D(1, -6, 1, -2)
 		local odds: TextLabel? = nil
 		if kind.rare then
-			local o = label(f, 16, Hud.gold)
+			local o = label(f, 20, Hud.gold)
 			o.AnchorPoint = Vector2.new(0.5, 1)
 			o.Position = D(0.5, 0, 0, -2)
 			o.Text = "1 in " .. tostring(kind.rare)

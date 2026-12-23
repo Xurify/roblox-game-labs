@@ -39,9 +39,11 @@ Every thing does something: the sheep jumps over the bed, the cloud rains on the
 | | 0:30 | 1:30 | 3:00 |
 |---|---|---|---|
 | Wanted: careful | 95 % | 75 to 85 % | 35 to 50 % |
+| Now: careful, 300 dreams each | 97 % | 80 % | 46 % |
 | Wanted: only runs about | | 40 % at most | |
+| Now: only runs about | 40 % | 0 % | 0 % |
 
-The numbers of the current rules are in [decisions.md](decisions.md); `tests/odds.spec.luau` fails when they leave the range.
+`tests/odds.spec.luau` fails when they leave the range.
 
 ## Look (for the next builder)
 Warm small bedroom, one lamp. The dream is your own bed, enormous: blankets, pillows, seams, all cloth, moonlit blue and cream. The moon is the lamp of your room, seen through the hole you sank through; it gets smaller with every layer. Falling asleep and waking up are the two most beautiful moments, without a cut.

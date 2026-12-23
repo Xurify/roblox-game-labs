@@ -2,6 +2,7 @@
 --[[ The ones who tuck in: huge, soft, slow. The server says where they are ten times a second; this makes one smooth walk of it.
   Tuckers.push(flat)              Contract "tuckers"
   Tuckers.step(t, dt, origin, parent)       t = seconds since the dream began
+  Tuckers.veil(eye, you, dt)      whoever stands between the camera and you gets thin; you = nil: nobody
   Tuckers.list[i]                 { x, z, yaw, mode, who, alert, near }   alert 0..1 = arms up, has heard somebody
   Tuckers.arms(i) -> CFrame?      where somebody in its arms lies
   Tuckers.hands(i) -> CFrame?     where a thing it carries hangs
@@ -21,6 +22,7 @@ export type One = {
 	who: number,
 	alert: number,
 	hug: number,
+	thin: number,
 	from: { number },
 	to: { number },
 	t0: number,
@@ -110,6 +112,7 @@ local function make(i: number): One
 		who = 0,
 		alert = 0,
 		hug = 0,
+		thin = 0,
 		from = {},
 		to = {},
 		t0 = 0,
@@ -187,6 +190,32 @@ function Tuckers.step(t: number, dt: number, origin: Vector3, parent: Instance)
 			k.right,
 			k.at * CFrame.new(3, 8.6, -0.6) * CFrame.Angles(0, -close, 0) * CFrame.Angles(up - swing, 0, 0)
 		)
+	end
+end
+
+function Tuckers.veil(eye: Vector3, you: Vector3?, dt: number)
+	for _, k in Tuckers.list do
+		local want = 0
+		if you then
+			local way = (you - eye) * V(1, 0, 1)
+			local rel = (k.at.Position - eye) * V(1, 0, 1)
+			local along = rel:Dot(way.Unit)
+			local side = (rel - way.Unit * along).Magnitude
+			if side < 6.5 and along > -6 and along < way.Magnitude - 1 then
+				want = 0.75
+			end
+		end
+		local thin = k.thin + math.clamp(want - k.thin, -dt * 4, dt * 4)
+		if math.abs(thin - k.thin) > 1e-3 then
+			k.thin = thin
+			for _, m in { k.body, k.left, k.right } do
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.LocalTransparencyModifier = thin
+					end
+				end
+			end
+		end
 	end
 end
 
