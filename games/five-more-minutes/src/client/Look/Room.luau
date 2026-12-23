@@ -108,8 +108,28 @@ local function cushion(b: B, piping: Color3, ears: number, round: number)
 	b:tube(rim, 0.03, 6, piping)
 end
 
+-- turned on a lathe: no corners
+local function turned(points: { Vector2 }): { Vector2 }
+	local flat = {}
+	for _, p in points do
+		table.insert(flat, V(p.X, p.Y, 0))
+	end
+	local out = {}
+	for _, p in Mesh.curve(flat, 4) do
+		table.insert(out, V2(math.max(p.X, 0), p.Y))
+	end
+	return out
+end
+
 -- the blanket: the same squares as the land, a fortieth of the size
 Room.QUILT = V(0, 2.72, 2) -- from the middle of the bed: the corner where squares (0, 0), (-1, -1) meet
+local WAIST = -0.75 -- up to here you are under it, sitting and lying
+local function legs(x: number, z: number): number
+	local side = math.clamp(1 - (abs(x) / 2.15) ^ 2.6, 0, 1)
+	local foot = math.clamp((3.15 - z) / 1.0, 0, 1)
+	local between = 1 - 0.12 * math.exp(-(x * x) / 0.05) * math.clamp(z + 0.3, 0, 1)
+	return 1.42 * side ^ 0.8 * (foot * foot * (3 - 2 * foot)) * between * (0.94 + 0.06 * sin(z * 3.1 + x))
+end
 local function blanket(b: B)
 	local n = 8 -- cells in one square
 	for j = -4, 3 do
@@ -126,6 +146,9 @@ local function blanket(b: B)
 						local puff = 0.13 * sqrt(abs(sin(u * pi) * sin(w * pi)))
 						local x, z = u, w + 2
 						local y = 2.6 + puff + math.noise(u * 0.7, w * 0.7, 3) * 0.12
+						if j + cz / n + 2 >= WAIST then
+							y += legs(x, z)
+						end
 						local over = math.max(abs(u) - 2.9, 0)
 						if over > 0 then -- hangs down at the sides, in slow folds
 							local drop = over * over / (over + 0.16)
@@ -148,6 +171,12 @@ local function blanket(b: B)
 			end
 		end
 	end
+	local hem = {}
+	for i = 0, 24 do
+		local x = -2.3 + i / 24 * 4.6
+		table.insert(hem, V(x, 2.7 + legs(x, WAIST), WAIST - 0.02))
+	end
+	b:tube(hem, 0.085, 7, rgb(255, 188, 146))
 end
 
 local function clockShapes()
@@ -259,6 +288,12 @@ local jobs: { () -> () } = {
 		end, 80, 0.9)
 	end,
 	function()
+		shape("mountain", "linen", function(b)
+			cushion(b, rgb(255, 206, 150), 0.045, 0.1)
+		end, 80, 0.2)
+		shape("mountainstripe", "ticking", function(b)
+			cushion(b, rgb(255, 160, 130), 0.045, 0.1)
+		end, 80, 0.34)
 		shape("blanket", "quilt", blanket, 80)
 	end,
 	function()
@@ -277,27 +312,29 @@ local jobs: { () -> () } = {
 			end
 			table.insert(inner, V2(-2.7, 4.15))
 			b:extrude(inner, 0.2, 0.08, C(0, 0, -4.9), HONEY:Lerp(CREAM, 0.25))
+			local post = turned({
+				V2(0.3, 0),
+				V2(0.34, 0.3),
+				V2(0.26, 0.55),
+				V2(0.3, 2.6),
+				V2(0.3, 4.55),
+				V2(0.4, 4.78),
+				V2(0.25, 4.98),
+				V2(0.36, 5.1),
+				V2(0.5, 5.42),
+				V2(0.4, 5.76),
+				V2(0.02, 5.92),
+			})
 			for _, x in { -3.35, 3.35 } do
-				b:lathe({
-					V2(0, 0),
-					V2(0.3, 0),
-					V2(0.34, 0.3),
-					V2(0.26, 0.5),
-					V2(0.3, 4.6),
-					V2(0.4, 4.75),
-					V2(0.24, 4.95),
-					V2(0.46, 5.3),
-					V2(0.36, 5.7),
-					V2(0, 5.85),
-				}, 16, C(x, 0, -5.15), HONEY)
+				b:lathe(post, 22, C(x, 0, -5.15), HONEY)
 			end
 			b:shade({ low = 0.75, high = 1.05, grain = 0.03 })
 		end, 40, 4)
 		shape("bedframe", "wood", function(b)
 			for _, x in { -2.88, 2.88 } do
 				b:lathe(
-					{ V2(0, 0), V2(0.2, 0), V2(0.34, 0.5), V2(0.28, 1.1), V2(0.34, 2.1), V2(0, 2.2) },
-					14,
+					turned({ V2(0.2, 0), V2(0.34, 0.5), V2(0.26, 1.1), V2(0.34, 2.0), V2(0.02, 2.25) }),
+					16,
 					C(x, 0, 4.7),
 					HONEY
 				)
@@ -347,15 +384,18 @@ local jobs: { () -> () } = {
 			b:lathe({
 				V2(0, 0),
 				V2(0.72, 0),
-				V2(0.76, 0.14),
-				V2(0.5, 0.26),
-				V2(0.62, 0.62),
-				V2(0.7, 1.0),
-				V2(0.48, 1.42),
-				V2(0.17, 1.62),
+				V2(0.78, 0.1),
+				V2(0.52, 0.24),
+				V2(0.56, 0.4),
+				V2(0.68, 0.66),
+				V2(0.74, 0.94),
+				V2(0.68, 1.2),
+				V2(0.48, 1.45),
+				V2(0.24, 1.6),
+				V2(0.16, 1.75),
 				V2(0.15, 2.1),
 				V2(0, 2.1),
-			}, 28, nil, { HONEY, HONEY, HONEY, c, c, c, c, GOLD, GOLD, GOLD })
+			}, 32, nil, { HONEY, HONEY, HONEY, c, c, c, c, c, c, c, GOLD, GOLD, GOLD })
 			b:tube({ V(0.5, 2.0, 0.6), V(0.52, 1.35, 0.62) }, 0.025, 5, GOLD)
 			b:blob(V(0.16, 0.2, 0.16), 1, C(0.52, 1.28, 0.62), GOLD)
 		end, 60, 4)
@@ -468,6 +508,11 @@ local jobs: { () -> () } = {
 			b:box(V(30, 0.5, 0.45), 0.08, C(0, 0.25, 0.12), c)
 			b:shade({ low = 0.72, high = 1.03, grain = 0.02 })
 		end, 30, 6)
+		shape("lid", "paint", function(b)
+			for i = 0, 11 do
+				b:box(V(1.45, 0.3, 28), 0.06, C(-8.25 + i * 1.5, 0, 0), CREAM:Lerp(rgb(236, 214, 190), (i * 5 % 7) / 7))
+			end
+		end, 30, 7)
 		shape("beam", "wood", function(b)
 			b:box(V(0.8, 0.9, 27), 0.12, nil, WALNUT)
 		end, 30, 5)
@@ -868,54 +913,59 @@ end
 -- ---------------------------------------------------------------- everything else
 local flags: { { part: Model, at: CFrame, seed: number } } = {}
 local function garland()
-	local words = "SET THE ALARM"
-	local a, b = V(-11.9, 12.05, -11.7), V(4.4, 12.05, -11.7)
 	local FLAG = { rgb(226, 98, 78), rgb(92, 138, 186), rgb(238, 182, 88), rgb(108, 160, 128) }
-	local function hang(k: number): Vector3
-		return a:Lerp(b, k) - V(0, sin(k * pi) * 1.0, 0)
-	end
-	Make.shape("string", nil, function(q)
-		local line = {}
-		for i = 0, 30 do
-			table.insert(line, hang(i / 30))
-		end
-		q:tube(line, 0.05, 6, CREAM)
-	end)
-	Make.copy("string", Room.at(0, 0, 0), folder)
 	local n = 0
-	for i = 1, #words do
-		local ch = words:sub(i, i)
-		if ch ~= " " then
-			n += 1
-			local k = (i - 0.5) / #words
-			local m = Make.figure("Flag")
-			local p = sew(m, "flag", C(0, -0.72, 0))
-			if p then
-				p.Color = FLAG[n % #FLAG + 1]
+	for row, words in { "SET THE", "ALARM" } do
+		local a = if row == 1 then V(-7.1, 12.6, -11.7) else V(-5.6, 10.35, -11.7)
+		local b = if row == 1 then V(3.7, 12.6, -11.7) else V(2.2, 10.35, -11.7)
+		local function hang(k: number): Vector3
+			return a:Lerp(b, k) - V(0, sin(k * pi) * 0.6, 0)
+		end
+		Make.shape("string" .. row, nil, function(q)
+			local line = {}
+			for i = 0, 24 do
+				table.insert(line, hang(i / 24))
 			end
-			local plate = Instance.new("Part")
-			plate.Size = V(1.1, 1.2, 0.02)
-			plate.Transparency = 1
-			Make.quiet(plate)
-			plate.CastShadow = false
-			Make.weld(m, plate, C(0, -0.64, 0.07) * A(0, pi, 0))
-			local gui = Instance.new("SurfaceGui")
-			gui.Face = Enum.NormalId.Front
-			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-			gui.PixelsPerStud = 90
-			gui.LightInfluence = 0.75
-			gui.Parent = plate
-			local l = Instance.new("TextLabel")
-			l.BackgroundTransparency = 1
-			l.Size = UDim2.fromScale(1, 1)
-			l.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
-			l.TextSize = 84
-			l.TextColor3 = CREAM
-			l.Text = ch
-			l.Parent = gui
-			local at = CFrame.new(hang(k)) * A(0, 0, (0.5 - k) * -0.36)
-			m.Parent = folder
-			table.insert(flags, { part = m, at = Room.at(0, 0, 0) * at, seed = i * 0.9 })
+			q:tube(line, 0.05, 6, CREAM)
+			for _, p in { a, b } do
+				q:blob(V(0.2, 0.2, 0.2), 1, C(p), GOLD)
+			end
+		end)
+		Make.copy("string" .. row, Room.at(0, 0, 0), folder)
+		for i = 1, #words do
+			local ch = words:sub(i, i)
+			if ch ~= " " then
+				n += 1
+				local k = (i - 0.5) / #words
+				local m = Make.figure("Flag")
+				local p = sew(m, "flag", C(0, -0.8, 0), V(1.14, 1.14, 1.14))
+				if p then
+					p.Color = FLAG[n % #FLAG + 1]
+				end
+				local plate = Instance.new("Part")
+				plate.Size = V(1.3, 1.4, 0.02)
+				plate.Transparency = 1
+				Make.quiet(plate)
+				plate.CastShadow = false
+				Make.weld(m, plate, C(0, -0.72, 0.08) * A(0, pi, 0))
+				local gui = Instance.new("SurfaceGui")
+				gui.Face = Enum.NormalId.Front
+				gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				gui.PixelsPerStud = 90
+				gui.LightInfluence = 0.75
+				gui.Parent = plate
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Size = UDim2.fromScale(1, 1)
+				l.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+				l.TextSize = 98
+				l.TextColor3 = CREAM
+				l.Text = ch
+				l.Parent = gui
+				local at = CFrame.new(hang(k)) * A(0, 0, (0.5 - k) * -0.3)
+				m.Parent = folder
+				table.insert(flags, { part = m, at = Room.at(0, 0, 0) * at, seed = (i + row * 3) * 0.9 })
+			end
 		end
 	end
 end
@@ -928,13 +978,13 @@ function Room.lamp(k: number)
 	if k ~= lampK then
 		lampK = k
 		if lampLight then
-			lampLight.Brightness = 2.5 * k
+			lampLight.Brightness = 1.55 * k
 		end
 		if fillLight then
-			fillLight.Brightness = 0.7 * k
+			fillLight.Brightness = 0.42 * k
 		end
 		if lampSkin then
-			(lampSkin :: any).EmissiveStrength = 0.02 + 1.25 * k
+			(lampSkin :: any).EmissiveStrength = 0.02 + 0.8 * k
 		end
 	end
 end
@@ -950,16 +1000,12 @@ function Room.build(origin: Vector3)
 		stand("panels", x * (s.X / 2 - 0.35), 0, 1.4, -x * pi / 2)
 	end
 	-- an attic: the ceiling comes down at both sides, on beams
-	local lid = Instance.new("Part")
-	for i, q in { { 0, s.Y, 17.6, 0 }, { -11.8, 11.35, 8.6, 0.69 }, { 11.8, 11.35, 8.6, -0.69 } } do
-		local p = if i == 1 then lid else lid:Clone()
-		p.Size = V(q[3], 0.3, 28)
-		p.CFrame = Room.at(q[1], q[2], 1.4) * A(0, 0, q[4])
-		p.Color = rgb(214, 176, 146)
-		p.Material = Enum.Material.SmoothPlastic
-		p.Anchored = true
-		Make.quiet(p)
-		p.Parent = folder
+	for _, q in { { 0, s.Y, 17.6, 0 }, { -11.8, 11.35, 8.6, 0.69 }, { 11.8, 11.35, 8.6, -0.69 } } do
+		local p = Make.copy("lid", Room.at(q[1], q[2], 1.4) * A(0, 0, q[4]), folder)
+		if p then
+			p.Size *= V(q[3] / 17.6, 1, 1)
+			p.Color = rgb(226, 200, 176)
+		end
 	end
 	for _, x in { -8.5, 8.5 } do
 		stand("beam", x, s.Y - 0.35, 1.4)
@@ -1037,7 +1083,7 @@ function Room.build(origin: Vector3)
 		shade.CastShadow = false
 		shade.DoubleSided = true
 		lampSkin = shade:FindFirstChildOfClass("SurfaceAppearance")
-		lampLight = Make.light(shade, rgb(255, 188, 118), 2.5, 36, true)
+		lampLight = Make.light(shade, rgb(255, 196, 136), 1.55, 40, true)
 	end
 	local fill = Instance.new("Part")
 	fill.Size = V(0.2, 0.2, 0.2)
@@ -1046,7 +1092,7 @@ function Room.build(origin: Vector3)
 	Make.quiet(fill)
 	fill.CFrame = Room.at(-1, 11, 10)
 	fill.Parent = folder
-	fillLight = Make.light(fill, rgb(255, 200, 160), 0.7, 34)
+	fillLight = Make.light(fill, rgb(255, 214, 186), 0.42, 36)
 	-- the plant that is always thirsty
 	stand("pot", 12.4, 0, -9.6)
 	local plant = Make.figure("Plant")

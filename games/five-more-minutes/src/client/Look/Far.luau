@@ -88,7 +88,7 @@ function Far.prepare()
 		end)
 	end, 180, 50)
 	Make.shape("toystar", "glow", function(b)
-		Room.star(1, CFrame.identity, b, rgb(255, 226, 150), 0.42)
+		Room.star(1, CFrame.identity, b, rgb(255, 206, 110), 0.42)
 	end, 30, 1.2)
 	Make.shape("thread", nil, function(b)
 		b:tube({ V(0, 0, 0), V(0, 60, 0) }, 0.12, 5, rgb(220, 220, 250))
@@ -122,13 +122,13 @@ function Far.prepare()
 	place(head, CFrame.new(big(0, 0, -3)), 14)
 	for i, q in
 		{
-			{ -0.9, 3.0, -6.7, 2.2, 1.5, 1.3, -0.5, 0.1 },
-			{ 1.7, 3.3, -7.0, 1.6, 1.4, 1.2, -0.85, -0.18 },
-			{ -2.9, 3.4, -7.2, 1.3, 1.2, 1.1, -0.95, 0.3 },
+			{ -0.7, 3.2, -6.7, 2.1, 1.9, 1.5, -0.42, 0.1 },
+			{ 1.9, 3.5, -7.1, 1.6, 1.8, 1.4, -0.8, -0.2 },
+			{ -2.8, 3.6, -7.2, 1.4, 1.6, 1.3, -0.9, 0.32 },
 		}
 	do
 		local m = Make.figure("Mountain")
-		Make.sew(m, if i == 2 then "cushionstripe" else "cushion", nil, V(q[4], q[5], q[6]) * BIG)
+		Make.sew(m, if i == 2 then "mountainstripe" else "mountain", nil, V(q[4], q[5], q[6]) * BIG)
 		place(m, CFrame.new(big(q[1], q[2] - 0.7, q[3])) * A(q[7], q[8], 0), 0)
 	end
 
@@ -151,9 +151,9 @@ function Far.prepare()
 	local win = Make.figure("Window")
 	for _, k in { "nightsky", "roofs", "nightlights", "windowframe", "curtain", "curtain2", "rod" } do
 		local at = if k == "curtain"
-			then C(-3.4, 0.1, 0.1)
-			elseif k == "curtain2" then C(3.4, 0.1, 0.1)
-			elseif k == "rod" then C(0, 3.95, 0.6)
+			then C(-3.4 * BIG, 0.1 * BIG, 0.1 * BIG)
+			elseif k == "curtain2" then C(3.4 * BIG, 0.1 * BIG, 0.1 * BIG)
+			elseif k == "rod" then C(0, 3.95 * BIG, 0.6 * BIG)
 			else CFrame.identity
 		local p = Make.sew(win, k, at, scale)
 		if p and (k == "nightsky" or k == "roofs" or k == "nightlights") then
@@ -205,9 +205,9 @@ function Far.prepare()
 	for i, q in
 		{ { 262, 40, 60 }, { 300, -120, 78 }, { 214, 190, 46 }, { -286, 40, 70 }, { 40, 300, 66 }, { 170, 330, 84 } }
 	do
-		local p = Make.copy(if i % 2 == 0 then "cushionstripe" else "cushion", CFrame.identity, folder)
+		local p = Make.copy(if i % 2 == 0 then "mountainstripe" else "mountain", CFrame.identity, folder)
 		if p then
-			p.Size *= V(q[3], q[3] * 0.72, q[3] * 0.86)
+			p.Size *= V(q[3], q[3] * 0.95, q[3] * 0.86)
 			p.CastShadow = false
 			table.insert(islands, { part = p, home = CFrame.new(q[1], -30, q[2]) * A(0.12, i * 1.3, 0.1), seed = i })
 		end
