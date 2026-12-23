@@ -1,6 +1,6 @@
 # Scrap Titans: where it is going
 
-Written 2026-12-23 from the owner's ideas. Status: step 1 is being built, the rest is a plan. The reasons and sources are in [decisions.md](decisions.md).
+Written 2026-12-23 from the owner's ideas. Status: step 1 is built and waits for the owner to play it, the rest is a plan. The reasons and sources are in [decisions.md](decisions.md).
 
 **In one sentence:** build a Mecha, climb in, rip theirs apart, wear the pieces.
 
@@ -44,7 +44,7 @@ Cockpit in a fight, outside in the garage and for a moment at each bolt-on. A ke
 - **Shoulder rider.** A friend without a Mecha rides on yours and repairs it.
 
 ## Steps
-1. The climb: one arm, five enemies, bolt on, grow, keep one part. Cockpit view on a key. *In progress.*
+1. The climb: one arm, five enemies, bolt on, grow, keep one part. Cockpit view on a key. *Built, waiting to be played.*
 2. Garage, credits, climbing in.
 3. Frames and duels.
 4. Fuse and the dead titan.

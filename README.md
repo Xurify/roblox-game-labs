@@ -14,7 +14,7 @@ Eleven playable Roblox prototypes. Everything you see is built from code: no ass
 | [Cloudwright](#cloudwright) | Fly a wooden airship and bring the wrecks home | 8.5 |
 | [Prop Panic](#prop-panic) | You are a toy. Hold still | 8.5 |
 | [Frostline Express](#frostline-express) | Eight people keep a train running. Two of them are lying | 8.3 |
-| [Scrap Titans](#scrap-titans) | Rip a part off, bolt it on, fight something bigger | being rebuilt (was 8.9) |
+| [Scrap Titans](#scrap-titans) | Rip a part off, bolt it on, fight something bigger | new version, not scored yet |
 
 Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played two of the games so far (Scrap Titans and Catalyst Isles) and found both too busy. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
 
@@ -224,18 +224,22 @@ Shovel coal, cook, wind the clocks and search the stops for supplies. Someone cu
 
 **Rip a part off, bolt it on, fight something bigger.**
 
-<img src="docs/pictures/scrap-titans/2-club.jpg" width="100%" alt="An enemy's torn-off arm in your fist, with the dead titan behind.">
+<img src="docs/pictures/scrap-titans/4-monster.jpg" width="100%" alt="Your Mecha after four fights, wearing blue, orange, purple and green parts.">
 
 <p>
-<img src="docs/pictures/scrap-titans/1-kits.jpg" width="49%" alt="Three machines to start with.">
-<img src="docs/pictures/scrap-titans/3-autopsy.jpg" width="49%" alt="The autopsy page shows what broke first.">
+<img src="docs/pictures/scrap-titans/1-start.jpg" width="49%" alt="The start: a small Mecha with one arm, and the first enemy.">
+<img src="docs/pictures/scrap-titans/5-old-brass.jpg" width="49%" alt="Old Brass, 42 metres tall, seen from the cockpit.">
 </p>
 
-**Being rebuilt right now.** The pictures show the version on `main`: two teams of scrap-built Mecha tear each other's arms off, pick them up and swing them. The first person to play it said there was too much going on and nothing to come back for.
+**What you do.** You start as a small Mecha with one arm. One enemy drops in, bigger than you, with one huge arm. Shoot it off, press `E`, and it is yours: it keeps his colour, fires with your own gun and makes you taller. Five enemies later you are 24 m tall. Win or lose, you keep one part for the next climb.
 
-**The new version** has one idea. You start with one arm. You fight one enemy at a time, tear off the part you want and bolt it onto your own machine. Your score is how tall you get.
+**What makes it its own.** Your machine is the story of who you beat, and your score is how tall you got.
 
-[More pictures, controls and code](games/scrap-titans/README.md) · [Sources and inspiration](games/scrap-titans/INSPIRATION.md) · [60-second test](games/scrap-titans/REPORT.md)
+**Next idea.** Start on foot in your own garage, buy a frame with the credits you earned, climb in, and fight a friend. See [the plan](games/scrap-titans/docs/vision.md).
+
+This is a new version. The first one was a team fight with so much going on that the first person to play it lost interest.
+
+[More pictures, controls and code](games/scrap-titans/README.md) · [Why it works this way](games/scrap-titans/docs/decisions.md) · [Sources and inspiration](games/scrap-titans/INSPIRATION.md) · [60-second test](games/scrap-titans/REPORT.md)
 
 ## Play
 

@@ -15,6 +15,25 @@ The only number is your height in metres.
 
 Behind the house button on the end screen is the yard, with the older modes: a build bench, 5 v 5 fights, a Colossus raid, a trader and a smelter.
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/1-start.jpg" alt=""><br>You start with one arm. He has a big one.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/2-tear.jpg" alt=""><br>Shoot his arm until it comes off, then press E.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/3-cockpit.jpg" alt=""><br>Press V to look out of the cockpit, with one blue arm and one yellow.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/4-monster.jpg" alt=""><br>Four fights later you are twice as tall and made of other machines.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/5-old-brass.jpg" alt=""><br>Old Brass, 42 m, owns this yard.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/6-keep-one.jpg" alt=""><br>Win or lose, you keep one part for the next climb.</td>
+</tr>
+</table>
+
+Why it works this way, with sources: [docs/decisions.md](docs/decisions.md). Where it is going: [docs/vision.md](docs/vision.md).
+
 ## Controls
 | | Keyboard and mouse | Gamepad | Touch |
 |---|---|---|---|
