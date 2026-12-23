@@ -5,7 +5,7 @@
 | Choice | Why | Based on |
 |---|---|---|
 | The title stays | No game called "The Other Family" turned up on Roblox, Steam, itch or as a board game (web search, 2026-12-23) | Measured by us. A search is no trademark check |
-| Quiet decides: a fright in a room where your family just made noise is worth 15 %, after 16 s 100 % | It turns the player from a rattler into a director | Plan. Measured by us: families that wait beat families that rattle in 40 of 40 rounds |
+| Quiet decides: a fright in a room where your family just made noise is worth 15 %, after 16 s 100 % | It turns the player from a rattler into a director | Plan. Measured by us: families that wait beat families that rattle in 100 of 100 rounds |
 | **Hand lanterns**, the one big thing we added | Without them nobody knew where the others were or where they looked, so waiting for the right moment was luck. A floating lantern is a moved thing, so it does not break the one rule | Guess, then seen in the test plays: the light tells you whom to scare and when |
 | Putting the lantern out hides you, but dark makes frights on you up to 1.35 times as strong | Hiding must cost something | Guess |
 | The thing and its key turn gold when it would be a strong fright for a lantern you see | In the first full test play only 4 of 13 strikes were strong, because you could not judge how far is too far | Seen in our test play, then changed |
@@ -19,9 +19,11 @@
 | Nobody can be frightened again for 4 s, fully only after 14 s | No chains of frights on one person | Guess |
 | Three strong frights: outside for 10 s | From the plan. Often enough to matter: 7 to 8 times a round among bots | Plan, measured by us |
 | The first visit: one of the others comes into your room and looks at the rocking chair in front of you, and stays up to 38 s | You learn the game by doing it once, without a text | Guess. Measured by us: in the lab the first strike came 5 to 9 s after the start |
-| The director: when nobody was properly frightened for a while, bots walk into rooms where somebody waits | Calm is good, dead time is not | Measured by us: the longest wait for a strong fright went from 60 s or more to at most 43 s in 9 of 10 rounds |
+| The director: when nobody was properly frightened for a while, bots walk into rooms where somebody waits | Calm is good, dead time is not | Measured by us, 900 rounds among bots: the longest wait for a strong fright on either side is at most 45 s in 9 of 10 rounds, 83 s in the worst one |
+| A real player who was not frightened for 34 s, or who stands at a thing for 3 s and waits, gets company from one of the others | In the third test play nobody ever frightened the player. The one rule only works if it happens to you too | Seen in our test play, then changed. Measured by us, 100 rounds with one played by a middling bot in the player's seat: 3 to 4 strong frights given and taken a round, but still a stretch of 2 minutes without one of your own in half of the rounds |
+| The two families are equal | No side may be the lucky one | Measured by us: 432 to 468 in 900 rounds |
 | Bots get lanterns and noises only, never your place | They should be beaten by hiding | Plan |
-| The bots' strength is a level on the screen | LOOPS.md: never tilt a match in secret | Repo rule |
+| The bots' strength is a level on the screen, one up after a win, one down after a loss | LOOPS.md: never tilt a match in secret | Repo rule. Measured by us, 60 rounds each, for a middling family: level 2 is won in 67 %, level 5 in 47 %, level 8 in 28 % |
 | Friends play against each other | Only a friend you can laugh at makes the end worth watching | Guess |
 | Sides change every round | Two houses for the price of one, and you learn what the others see | Guess |
 | No Roblox characters | They would tell every client where everybody is | Roblox replicates characters to all clients |

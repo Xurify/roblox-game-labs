@@ -20,7 +20,7 @@ local top = Ui.make(
 local ours = Ui.text(top, "0", 62, { Name = "Ours", FontFace = Ui.Number, Position = UDim2.new(0.5, -100, 0, 34) })
 local theirs = Ui.text(top, "0", 62, { Name = "Theirs", FontFace = Ui.Number, Position = UDim2.new(0.5, 100, 0, 34) })
 local clock = Ui.text(top, "4:30", 30, { Name = "Clock", Position = UDim2.new(0.5, 0, 0, 34) })
-local level = Ui.text(top, "", 19, { Name = "Level", Position = UDim2.new(0.5, 0, 0, 62), TextTransparency = 0.2 })
+local level = Ui.text(top, "", 25, { Name = "Level", Position = UDim2.new(0.5, 0, 0, 65), TextTransparency = 0.1 })
 function Hud.level(n: number)
 	level.Text = "Level " .. n
 end

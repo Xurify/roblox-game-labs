@@ -94,9 +94,16 @@ function End.show(world: World.World, data: any, again: () -> ())
 				end
 			end
 		end
+		-- names of people who stand close together go on top of each other
+		local pile = 0
+		for _, q in all do
+			if math.abs(q.at.X - at.X) < 6 and math.abs(q.at.Y - at.Y) < 5 then
+				pile += 1
+			end
+		end
 		local tag = Instance.new("BillboardGui")
 		tag.Size = UDim2.fromOffset(200, 60)
-		tag.StudsOffsetWorldSpace = Vector3.new(0, 7.4, 0)
+		tag.StudsOffsetWorldSpace = Vector3.new(0, 7.4 + pile * 2.1, 0)
 		tag.AlwaysOnTop = true
 		tag.LightInfluence = 0
 		tag.Adornee = person.rig.groups.body.parts[1].part
@@ -109,7 +116,7 @@ function End.show(world: World.World, data: any, again: () -> ())
 			{ Position = UDim2.fromScale(0.5, 0.35), TextColor3 = Ui.side(p.family) }
 		)
 		if p.bot then
-			Ui.text(tag, "bot", 15, { Position = UDim2.fromScale(0.5, 0.75) })
+			Ui.text(tag, "bot", 18, { Position = UDim2.fromScale(0.5, 0.78) })
 		end
 		if p.family ~= from then
 			person:fade(0)
