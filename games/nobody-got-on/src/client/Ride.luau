@@ -316,6 +316,9 @@ local function setPhase(to: string)
 	if to ~= "fork" then
 		Hud.fork(nil)
 	end
+	if to ~= "lost" then
+		Hands.look, taker = nil, nil
+	end
 end
 
 -- Not out of the game, only out of sight: a depot without a parent counts as gone and the road builds a second one
@@ -360,7 +363,6 @@ local on: { [string]: (any) -> () } = {}
 
 function on.night(d)
 	HudEnd.hide()
-	Hands.look, taker = nil, nil
 	for _, f in figures do
 		drop(f)
 	end
