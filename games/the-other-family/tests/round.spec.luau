@@ -114,6 +114,26 @@ return function(t)
 		t.eq(r.clips[1].spots[1][8], "hall")
 		t.eq(r.clips[1].spots[2][8], "hall")
 	end)
+	t.test("two people frightened by the same thing: the replay shows the stronger one", function()
+		for _, far in { 2, 3 } do -- in whichever order they are counted
+			local r, a, b = duel()
+			r.people[3] = table.clone(b)
+			r.people[3].id = 3
+			run(r, Config.Quiet + 1)
+			scene(r, a, b)
+			put(r.people[3], "hall", rock.x - 9, rock.z + 4, rock.x, rock.z)
+			put(r.people[far], "hall", rock.x - 14, rock.z + 5, rock.x, rock.z)
+			t.ok(Round.use(r, 1, "rocking"), "used")
+			run(r, 3)
+			t.eq(#r.scares, 2)
+			t.ok(
+				r.scares[1].strong and r.scares[2].strong and r.scares[1].strength ~= r.scares[2].strength,
+				"two strong"
+			)
+			t.eq(r.clips[1].scare.strength, a.best)
+			t.eq(r.clips[0].scare.strength, a.best)
+		end
+	end)
 	t.test("all of them outside at once: won at once", function()
 		local r, a = duel()
 		Round.force(r, a, false, 100, true)

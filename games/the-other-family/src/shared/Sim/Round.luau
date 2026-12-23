@@ -885,6 +885,10 @@ local function frame(r: Round)
 end
 
 local function clip(r: Round, key: number, scare: Scare)
+	local old = r.clips[key]
+	if old and old.scare.strength > scare.strength then
+		return -- two people frightened by the same thing: the stronger one stays
+	end
 	local frames = table.clone(r.frames)
 	while #frames > 1 and frames[1].t < scare.t - 3.6 do
 		table.remove(frames, 1)
