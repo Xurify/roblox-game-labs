@@ -84,6 +84,17 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 	},
 }
 
+-- the line on the map wanders up the board, 20 places
+Shelf.LINE = {} :: { Vector2 }
+for i = 0, 19 do
+	local row, col = i // 4, i % 4
+	local x = if row % 2 == 1 then 3 - col else col
+	table.insert(
+		Shelf.LINE,
+		Vector2.new(50 + x * 60 + math.sin(i * 2.1) * 9, 372 - row * 74 - col * 9 + math.cos(i * 1.7) * 8)
+	)
+end
+
 -- fine lines like on banknotes and old tickets
 local function guilloche(c: Canvas, s: Shape, colour: Color3, k: number, gap: number, wave: number, seed: number)
 	c:fill(s, function(x, y)
@@ -266,6 +277,56 @@ end
 
 function Shelf.fill()
 	-- ---------------------------------------------------- what is needed in the first minute
+	-- the wet windscreen comes first of all
+	paint("drop", 40, 46, 1.6, function(c)
+		-- upside down in it: the light of the road below, the dark sky above
+		local s = both(circle(20, 25, 14), poly({ 20, 5, 28, 18, 12, 18 }, 3))
+		c:fill(s, function(x, y, d)
+			local v = math.clamp((y - 8) / 32, 0, 1)
+			local rim = smooth(-7, 0, d)
+			local spec = smooth(16, 5, (x - 15) ^ 2 + (y - 18) ^ 2)
+			local low = smooth(0.55, 1, v) * 0.6
+			return 0.42 + low * 0.7 + spec,
+				0.52 + low * 0.42 + spec,
+				0.86 + spec,
+				0.16 + rim * 0.34 + low * 0.35 + spec * 0.8
+		end)
+	end)
+	paint("bokeh", 64, 64, 1.5, function(c)
+		c:fill(circle(32, 32, 30), function(x, y, d)
+			local n = noise(x * 0.1, y * 0.1, 2) * 0.1
+			return 1, 1, 1, 0.55 + n + smooth(-5, -1, d) * 0.4
+		end, nil, 2.5)
+	end)
+	paint("wiper", 30, 366, 1.2, function(c)
+		c:fill(pen({ 15, 364, 15, 120 }, 5), hex("0A0C16"))
+		c:fill(pen({ 14, 364, 14, 120 }, 1), hex("3C4668"))
+		c:fill(pen({ 15, 8, 15, 236 }, 7), hex("06070E"))
+		c:fill(pen({ 12.4, 8, 12.4, 236 }, 1.4), hex("4A5680"))
+		c:fill(box(15, 122, 6, 9, 3), hex("11131F"))
+	end)
+	paint("dash", 640, 72, 1, function(c)
+		-- the board under the windscreen, dark, with the light of two dials on it
+		local s = function(x: number, y: number): number
+			return 16 + ((x - 320) / 320) ^ 2 * 13 - y
+		end
+		c:fill(s, function(x, y, d)
+			local k = noise(x * 0.01, y * 0.3, 3) * 0.02
+			local glow = math.exp(-(((x - 170) / 60) ^ 2 + ((y - 40) / 26) ^ 2))
+				+ math.exp(-(((x - 238) / 50) ^ 2 + ((y - 40) / 26) ^ 2))
+			local lip = smooth(-5, -1, d) * 0.12
+			return 0.045 + k + glow * 0.2 + lip,
+				0.035 + k + glow * 0.11 + lip * 1.1,
+				0.07 + k + glow * 0.03 + lip * 1.9,
+				1
+		end)
+		for _, x in { 170, 238 } do
+			c:fill(ring(x, 46, 15, 2), function()
+				return 1, 0.75, 0.4, 0.8
+			end)
+			c:fill(pen({ x, 46, x + 7, 38 }, 1.8), hex("FFC277"))
+		end
+	end)
 	paint("badge", 104, 112, 1.6, function(c)
 		local s = box(52, 54, 41, 41, 13)
 		Goods.shadow(c, s, 10, 0.55)
@@ -292,6 +353,23 @@ function Shelf.fill()
 			Goods.pictoEnamel(c, name, 32, 32, 28)
 		end)
 	end
+	paint("eye", 20, 20, 2, function(c)
+		-- a small brass eye the string is tied to
+		c:fill(circle(10.6, 11.4, 7), function()
+			return 0.05, 0.03, 0.08, 0.5
+		end, nil, 4)
+		c:fill(circle(10, 10, 6), Goods.brass(circle(10, 10, 6), 3, 17, 2, 2))
+		c:fill(circle(10, 10, 2.2), hex("2B1A12"))
+	end)
+	paint("rope", 11, 22, 3, function(c)
+		-- red cord, twisted; the picture repeats downwards
+		c:fill(box(5.5, 11, 4.6, 40), function(x, y)
+			local u = (x - 5.5) / 4.6
+			local twist = math.sin((y / 11 + u * 0.32) * math.pi * 2)
+			local k = (1 - u * u * 0.55 - u * 0.12) * (0.88 + twist * 0.2)
+			return 0.84 * k, 0.2 * k, 0.15 * k, 1
+		end)
+	end)
 	paint("round", 128, 134, 1.4, function(c)
 		-- big round buttons for thumbs, and the bell
 		local s = circle(64, 64, 53)
@@ -316,7 +394,39 @@ function Shelf.fill()
 			Goods.pictoFelt(c, want, 80, 79, 42, col)
 		end)
 	end
+	paint("stitch", 30, 13, 2, function(c)
+		-- one thick stitch in white wool, coloured by the label
+		Goods.stitch(c, { { 6, 5.5, 24, 5.5 } }, Color3.new(1, 1, 1), 5)
+	end)
+	paint("blind", 450, 95, 1, function(c)
+		-- the cloth of the roll: soft folds, bent away above and below, a little glass in front
+		c:fill(function()
+			return -9
+		end, function(x, y)
+			local v = y / 95
+			local round = smooth(0.62, 1, math.abs(v - 0.5) * 2)
+			local fold = noise(x * 0.012, y * 0.06, 3) * 0.16 + noise(x * 0.05, y * 0.01, 7) * 0.08
+			local a = math.clamp(round * 0.75 + math.max(0, fold), 0, 0.9)
+			return 0.03, 0.02, 0.06, a
+		end)
+		c:fill(function(x, y)
+			local u = (x + (95 - y) * 0.7 - 250) / 60
+			return math.abs(u) * 60 - 34
+		end, function(_, y)
+			return 1, 0.96, 0.88, 0.05 * (1 - y / 95)
+		end)
+	end)
 	-- ---------------------------------------------------- depot, fork, pay
+	paint("tag_up", 214, 116, 1.5, function(c)
+		-- the same tag, hung by the middle of its upper edge
+		local s = poly({ 40, 10, 174, 9, 200, 34, 201, 100, 13, 102, 14, 34 }, 3)
+		Goods.shadow(c, s, 9, 0.5)
+		c:fill(s, Goods.paper(s, hex("DDB57A"), 6, 1.2))
+		Goods.fibres(c, s, 214, 116, 60, 8)
+		c:fill(minus(grow(s, -5.5), grow(s, -6.8)), Goods.ink(hex("8A3B2A"), 2))
+		c:fill(circle(107, 23, 9.5), Goods.ink(hex("B4472F"), 5, 0.6))
+		c:cut(circle(107, 23, 4.4))
+	end)
 	paint("tag", 214, 116, 1.5, function(c)
 		local s = poly({ 40, 18, 196, 16, 199, 90, 40, 92, 17, 72, 17, 38 }, 3)
 		Goods.shadow(c, s, 9, 0.5)
@@ -347,6 +457,10 @@ function Shelf.fill()
 	end)
 	ticket("fare", 236, 104, Look.PAPER, Look.CORAL, hex("E08A5C"), 2)
 	ticket("fare_home", 236, 104, hex("EFE8C9"), hex("2C6E57"), hex("7DB08C"), 5)
+	paint("one", 60, 60, 1.8, function(c)
+		-- somebody, printed
+		Goods.pictoInk(c, "one", 30, 30, 25, Look.CORAL, 0.8)
+	end)
 	ticket("pay", 132, 64, Look.PAPER, Look.TEAL, hex("6FB0A8"), 3)
 	paint("pay_gold", 156, 92, 1.5, function(c)
 		local s = biteTicket(78, 42, 66, 32, 9)
@@ -617,6 +731,102 @@ function Shelf.fill()
 			)
 		end
 	end)
+	paint("rail_short", 140, 40, 1.4, function(c)
+		local s = box(70, 19, 60, 10, 10)
+		c:fill(grow(s, 1.6), function()
+			return 1, 0.98, 0.9, 0.7
+		end)
+		c:fill(s, function(x, y)
+			-- the far end is green: on
+			local k = 0.75 + smooth(9, 26, y) * 0.5
+			local g = smooth(60, 90, x)
+			return (0.2 + g * 0.05) * k, (0.13 + g * 0.35) * k, (0.17 + g * 0.2) * k, 1
+		end)
+	end)
+	for _, name in { "sound", "mouse", "calm" } do
+		paint("sign_" .. name, 82, 87, 1.5, function(c)
+			local s = box(41, 40, 32, 32, 10)
+			Goods.shadow(c, s, 7, 0.5)
+			c:fill(s, Goods.enamel(s, Look.TEAL, 80, 3.4))
+			Goods.gloss(c, s, 41, 40, 46, 64, 0.9)
+			local over = Canvas.new(82, 87, 1.5)
+			Goods.pictoEnamel(over, name, 41, 41, 22)
+			c:lay(over)
+		end)
+	end
+	paint("cog", 60, 63, 1.6, function(c)
+		local teeth: { Shape } = { circle(30, 29, 17) }
+		for i = 0, 7 do
+			local a = i / 8 * math.pi * 2
+			table.insert(
+				teeth,
+				pen({ 30 + math.cos(a) * 14, 29 + math.sin(a) * 14, 30 + math.cos(a) * 20, 29 + math.sin(a) * 20 }, 7)
+			)
+		end
+		local s = minus(both(table.unpack(teeth)), circle(30, 29, 6.4))
+		Goods.shadow(c, s, 7, 0.55)
+		c:fill(s, Goods.brass(s, 6, 52, 6, 2.6))
+	end)
+	paint("map", 280, 420, 1.3, function(c)
+		-- white enamel, a blue rim, the coast, and the line with its twenty holes for lamps
+		local s = box(140, 210, 139, 209, 10)
+		c:fill(s, Goods.enamel(s, hex("F1E6CC"), 420, 0.01))
+		local rim = minus(s, grow(s, -13))
+		c:fill(rim, Goods.enamel(rim, Look.BLUE, 420, 0.01))
+		c:fill(minus(grow(s, -16), grow(s, -17.4)), Look.BLUE)
+		local inner = grow(s, -18)
+		local coast = function(x: number, y: number): number
+			return math.max(inner(x, y), 196 + math.sin(y * 0.024) * 30 + noise(y * 0.03, 2, 1) * 26 - x)
+		end
+		c:fill(coast, function(_, y, d)
+			local wave = smooth(1.6, 0.6, math.abs((d + math.sin(y * 0.12) * 2) % 13 - 6.5))
+			return 0.46 + wave * 0.2, 0.72 + wave * 0.12, 0.76 + wave * 0.08, 1
+		end)
+		for i = 0, 5 do
+			local hx, hy = 40 + (i * 71 % 150), 70 + i * 58
+			c:fill(function(x, y)
+				return math.max(math.sqrt((x - hx) ^ 2 + ((y - hy) * 1.25) ^ 2) - 25 - i % 3 * 6, y - hy, inner(x, y))
+			end, function(_, y)
+				return 0.66, 0.76, 0.56, 0.55 - (hy - y) * 0.004
+			end)
+		end
+		local line = {}
+		for _, p in Shelf.LINE do
+			table.insert(line, p.X)
+			table.insert(line, p.Y)
+		end
+		local soft = Canvas.curve(line, 7)
+		c:fill(pen(soft, 13), hex("FFF7E4"))
+		c:fill(pen(soft, 8), Look.CORAL)
+		for _, p in Shelf.LINE do
+			c:fill(circle(p.X, p.Y, 12), Look.INK, { p.X - 14, p.Y - 14, p.X + 14, p.Y + 14 })
+			c:fill(
+				circle(p.X, p.Y, 10.4),
+				Goods.brass(circle(p.X, p.Y, 10.4), p.Y - 11, p.Y + 11, 2, 1.8),
+				{ p.X - 14, p.Y - 14, p.X + 14, p.Y + 14 }
+			)
+		end
+		Goods.gloss(c, s, 140, 210, 260, 420, 0.55)
+		Goods.chip(c, 268, 330, 6, 3)
+		Goods.chip(c, 10, 120, 4, 8)
+		Goods.chip(c, 226, 409, 5, 5)
+		for _, p in { { 20, 20 }, { 260, 20 }, { 20, 400 }, { 260, 400 } } do
+			Goods.screw(c, p[1], p[2], 6, p[1] + p[2])
+		end
+	end)
+	for _, on in { true, false } do
+		paint(if on then "bulb_on" else "bulb_off", 20, 20, 2.4, function(c)
+			c:fill(circle(10, 10, 7), function(x, y)
+				local d = math.sqrt((x - 10) ^ 2 + (y - 10) ^ 2) / 7
+				local spec = smooth(3, 0.6, (x - 7.6) ^ 2 + (y - 7) ^ 2)
+				if on then
+					return 1, 0.93 - d * 0.35 + spec, 0.62 - d * 0.42 + spec, 1
+				end
+				local k = 0.3 + (1 - d) * 0.12
+				return k + spec * 0.6, k * 0.96 + spec * 0.6, k * 1.1 + spec * 0.6, 1
+			end)
+		end)
+	end
 	paint("knob", 60, 64, 1.6, function(c)
 		local s = circle(30, 29, 20)
 		Goods.shadow(c, s, 9, 0.6)

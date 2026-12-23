@@ -1,17 +1,20 @@
 --!strict
 --[[ Hands: walking, looking and doing. Roblox's own controls move you, so touch and gamepad work as players know them.
-  Hands.add(spec) -> Usable      something you can use: { at = Vector3 or function, range, icon, act, ok = function? }
+  Hands.add(spec) -> Usable      something you can use: { at = Vector3 or function, range, icon, act, ok = function?,
+                                 rim = the thing itself or function? }
   Hands.target                   the one you look at now
   Hands.free(on)                 may you walk, look and use things. Hands.isFree()
   Hands.steer() -> -1 to 1       A and D, the stick, or the two thumb buttons
   Hands.onCord, Hands.onLeave    set once: Q, and E or Space at the wheel
   Hands.driving                  true at the wheel
-  Hands.carry(item)              what you hold in front of you: "tea", "blanket", "lamp" or nil
+  Hands.carry(item, spilt?)      what you hold in front of you: "tea", "blanket", "lamp" or nil (Ui/Held draws it)
+  Hands.onUse                    set by Hud: the sign answers in the same frame
   Hands.step(dt)                 once per frame, before the picture ]]
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
+local Held = require(script.Parent.Ui.Held)
 local Make = require(script.Parent.Plain.Make)
 
 local Hands = {}
@@ -19,6 +22,8 @@ Hands.FOV = 70
 Hands.driving = false
 Hands.onCord = function() end
 Hands.onLeave = function() end
+Hands.onUse = function() end
+Hands.prepare = Held.load
 Hands.shake = 0
 Hands.look = nil :: Vector3? -- turns my head there, whatever I want
 Hands.pad = 0 -- the thumb buttons write here
@@ -29,6 +34,7 @@ export type Spec = {
 	icon: string | () -> string,
 	act: () -> (),
 	ok: (() -> boolean)?,
+	rim: (Instance | () -> Instance?)?,
 }
 export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), remove: () -> () }
 type Entry = { spec: Spec, on: boolean, at: Vector3 }
@@ -105,6 +111,7 @@ function Hands.use()
 	if Hands.driving then
 		Hands.onLeave()
 	elseif Hands.target then
+		Hands.onUse();
 		(Hands.target :: Entry).spec.act()
 	end
 end
@@ -145,13 +152,11 @@ function Hands.steer(): number
 end
 
 -- ---------------------------------------------------------------- what you hold
-local holding: Model? = nil
 local item: string? = nil
-local swing = 0
 -- the cup and the lamp of the real passengers, when they are there (set by Main)
 Hands.real = nil :: ((string) -> Model?)?
 function Hands.model(what: string): Model
-	local real = Hands.real and Hands.real(what)
+	local real = if what == "blanket" then Held.blanket() else Hands.real and Hands.real(what)
 	if real then
 		return real
 	end
@@ -173,15 +178,8 @@ function Hands.model(what: string): Model
 		steam.Transparency = NumberSequence.new(0.75, 1)
 		steam.Parent = cup
 	elseif what == "blanket" then
-		-- a rolled one with two yellow bands. post(parent, length, diameter)
+		-- only until the real one is carved
 		m.PrimaryPart = Make.post(m, 1.35, 0.62, cf(), "E2604E")
-		for _, y in { -0.42, 0.42 } do
-			Make.post(m, 0.17, 0.65, cf(0, y, 0), "F2C25B")
-		end
-		for _, y in { -0.68, 0.68 } do
-			Make.post(m, 0.02, 0.44, cf(0, y, 0), "FFE3B0")
-			Make.post(m, 0.03, 0.26, cf(0, y, 0), "E2604E")
-		end
 	else
 		local glow = Make.ball(m, v3(0.5, 0.66, 0.5), cf(), "FFD27A", { Material = Enum.Material.Neon })
 		m.PrimaryPart = glow
@@ -191,18 +189,9 @@ function Hands.model(what: string): Model
 	end
 	return m
 end
-function Hands.carry(what: string?)
+function Hands.carry(what: string?, spilt: boolean?)
 	item = what
-	if holding then
-		holding:Destroy()
-		holding = nil
-	end
-	if what then
-		local m = Hands.model(what)
-		m.Parent = workspace.CurrentCamera
-		holding = m
-		swing = 1
-	end
+	Held.set(what, Hands.model, spilt)
 end
 function Hands.item(): string?
 	return item
@@ -274,16 +263,7 @@ function Hands.step(dt: number)
 	end
 	Hands.target = best
 
-	if holding then
-		swing = math.max(0, swing - dt * 4)
-		local x = math.cos(walkT) * 0.05 * k
-		local base = cam.CFrame
-			* CFrame.new(0.95 + x, -0.95 - swing * 0.6 - math.abs(math.sin(walkT)) * 0.05 * k, -1.9)
-			* CFrame.Angles(0.1, -0.25, 0)
-		-- the stand-in cup is a lying cylinder
-		local lying = item == "tea" and not holding:GetAttribute("Upright")
-		holding:PivotTo(base * (if lying then CFrame.Angles(0, 0, math.pi / 2) else CFrame.identity))
-	end
+	Held.step(cam, dt, walkT, k)
 end
 
 return Hands

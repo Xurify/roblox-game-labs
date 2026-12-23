@@ -116,6 +116,18 @@ function Canvas.cut(self: Canvas, shape: Shape, area: Box?, strength: number?)
 	end
 end
 
+-- another canvas of the same size on top of this one
+function Canvas.lay(self: Canvas, over: Canvas)
+	local a, b = self.buf, over.buf
+	for i = 0, self.pw * self.ph - 1 do
+		local o = i * 16
+		local rest = 1 - readf32(b, o + 12)
+		for k = 0, 12, 4 do
+			writef32(a, o + k, readf32(a, o + k) * rest + readf32(b, o + k))
+		end
+	end
+end
+
 -- goes over every pixel: fn(x, y, r, g, b, a) -> r, g, b, a, colours not multiplied with a
 function Canvas.each(
 	self: Canvas,

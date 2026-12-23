@@ -219,6 +219,18 @@ function DRAW.open(add)
 	add("x", pen({ -0.6, 0.14, 0.6, 0.14 }, 0.045))
 	add("b", box(0, 0.24, 0.1, 0.13, 0.04))
 end
+-- somebody with a hat and a bag
+function DRAW.one(add)
+	add("a", oval(0, -0.34, 0.5, 0.09))
+	add("a", box(0, -0.56, 0.27, 0.22, 0.1))
+	add("a", oval(0, -0.16, 0.27, 0.28))
+	add("a", poly({ -0.34, 0.2, 0.34, 0.2, 0.5, 0.82, -0.5, 0.82 }, 0.09))
+	add("x", pen({ 0, 0.3, 0, 0.8 }, 0.045))
+	add("x", circle(-0.09, -0.18, 0.04))
+	add("x", circle(0.09, -0.18, 0.04))
+	add("a", box(0.72, 0.68, 0.17, 0.18, 0.05))
+	add("a", pen(bow(0.72, 0.5, 0.09, 180, 360), 0.05))
+end
 -- the settings
 function DRAW.sound(add)
 	add("a", poly({ -0.7, -0.2, -0.4, -0.2, -0.02, -0.52, -0.02, 0.52, -0.4, 0.2, -0.7, 0.2 }, 0.05))
@@ -230,6 +242,14 @@ function DRAW.mouse(add)
 	add("x", pen({ -0.4, -0.06, 0.4, -0.06 }, 0.05))
 	add("x", pen({ 0, -0.6, 0, -0.06 }, 0.05))
 	add("b", box(0, -0.3, 0.07, 0.13, 0.07))
+end
+function DRAW.gear(add)
+	add("a", circle(0, 0, 0.5))
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		add("a", pen({ math.cos(a) * 0.4, math.sin(a) * 0.4, math.cos(a) * 0.7, math.sin(a) * 0.7 }, 0.24))
+	end
+	add("x", circle(0, 0, 0.21))
 end
 function DRAW.calm(add)
 	add("a", pen(curve({ -0.75, 0.1, -0.5, -0.45, -0.25, 0.45, 0, -0.1, 0.25, 0.12, 0.5, 0, 0.75, 0 }, 8), 0.14))

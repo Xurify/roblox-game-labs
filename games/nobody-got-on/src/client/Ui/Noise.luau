@@ -1,0 +1,30 @@
+--!strict
+--[[ Noise: one small sound for every piece of the interface. `name` is looked for in Sound.luau first; until it stands there the
+second one is used, a recording the game already has. What each should sound like is in docs/decisions-ui.md. ]]
+return {
+	ui_badge = { "put", 0.3 },
+	ui_press = { "put", 0.8 },
+	ui_touch = { "put", 0.18 },
+	ui_tick = { "put", 0.35 },
+	ui_stitch = { "take_blanket", 0.35 },
+	ui_undo = { "take_blanket", 0.6 },
+	ui_rope = { "take_blanket", 0.3 },
+	ui_fare = { "give_blanket", 0.5 },
+	ui_paid = { "take_blanket", 0.5 },
+	ui_gold = { "content", 1 },
+	ui_count = { "coin", 0.8 },
+	ui_machine = { "way", 0.5 },
+	ui_print = { "way", 0.8 },
+	ui_stamp = { "put", 0.9 },
+	ui_best = { "bump", 0.8 },
+	ui_done = { "coin", 0.4 },
+	ui_ink = { "spill", 0.7 },
+	ui_eyes = { "near", 0.6 },
+	ui_tear = { "take_blanket", 1 },
+	ui_sold = { "buy", 0.5 },
+	ui_roll = { "put", 0.5 },
+	ui_rolled = { "way", 0.6 },
+	ui_card = { "take_blanket", 0.6 },
+	ui_away = { "take_blanket", 0.4 },
+	ui_wiper = { "take_blanket", 0.4 },
+} :: { [string]: { any } }

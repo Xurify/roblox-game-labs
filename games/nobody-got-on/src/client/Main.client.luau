@@ -103,6 +103,7 @@ task.spawn(function()
 	seen = true
 	load("sea", road.load, road, { "SEA" })
 	load("passengers", Folk.load)
+	load("hands", Hands.prepare)
 	StopKit.wait = false
 	Players.LocalPlayer:SetAttribute("Loaded", table.concat(marks, ", "))
 end)
@@ -167,6 +168,7 @@ local function sound(name: string, at: Vector3?, volume: number?)
 	end
 end
 
+Hud.sound(sound, Sound and Sound.has)
 Ride.start({
 	parent = world,
 	bus = bus,

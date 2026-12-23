@@ -96,6 +96,15 @@ function Goods.show(label: any, name: string)
 		Goods.hurry(name)
 	end
 end
+-- waits for a picture, for those who need the content itself
+function Goods.wait(name: string): Content?
+	Goods.hurry(name)
+	local t = os.clock()
+	while not ready[name] and todo[name] and os.clock() - t < 40 do
+		task.wait()
+	end
+	return ready[name]
+end
 function Goods.has(name: string): boolean
 	return ready[name] ~= nil
 end
