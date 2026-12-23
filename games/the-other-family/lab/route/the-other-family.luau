@@ -6,7 +6,7 @@ return function(Lab)
 	local House, Config = require(Shared.Sim.House), require(Shared.Config)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
-	local ROUNDS = 2 -- autumn, then winter
+	local ROUNDS = _G.__rounds or 2 -- autumn, then winter
 	local down = {}
 	local function hold(k, on)
 		if (down[k] or false) ~= on then down[k] = on print("LAB_CMD " .. (on and "keydown " or "keyup ") .. k) end

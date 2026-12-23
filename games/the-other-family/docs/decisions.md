@@ -8,7 +8,11 @@
 | Quiet decides: a fright in a room where your family just made noise is worth 15 %, after 16 s 100 % | It turns the player from a rattler into a director | Plan. Measured by us: families that wait beat families that rattle in 40 of 40 rounds |
 | **Hand lanterns**, the one big thing we added | Without them nobody knew where the others were or where they looked, so waiting for the right moment was luck. A floating lantern is a moved thing, so it does not break the one rule | Guess, then seen in the test plays: the light tells you whom to scare and when |
 | Putting the lantern out hides you, but dark makes frights on you up to 1.35 times as strong | Hiding must cost something | Guess |
-| The thing turns gold when one of the others looks at it | In the first full test play good strikes were missed because you could not judge the look | Measured by us (2 of 8 strikes strong), then changed |
+| The thing and its key turn gold when it would be a strong fright for a lantern you see | In the first full test play only 4 of 13 strikes were strong, because you could not judge how far is too far | Seen in our test play, then changed |
+| Your hand stays on a thing while you turn round | You stood with your nose at the clock and could not watch the room behind you | Seen in our test play |
+| Short strokes round the middle show where a noise of the others came from | You find them by listening; without good speakers you could not play | Guess |
+| The replay shows your own best fright if you gave a strong one, or else the best of the round | In a test play two bots were the heroes of the picture you are meant to share | Seen in our test play, then changed |
+| The bell at the parlour door rings when one of the others walks through | A trap that finds them, from the plan. Flour is the other one; the thread is not built | Plan |
 | A fright counts fully up to 12 studs, a quarter from 38 | With 9 and 32 nearly every weak fright was "too far", and rounds had calm stretches of 60 s and more | Measured by us |
 | A thing that hangs still in the air frightens nobody | Somebody who waited with a chair in the hands spoiled the quiet for the family all the time | Measured by us |
 | A glimpse under 25 does not use a thing up | Otherwise a door seen from two rooms away was weak for 40 s | Measured by us |

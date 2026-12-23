@@ -32,6 +32,7 @@ export type Mind = {
 	patience: number,
 	stuck: number,
 	sly: boolean, -- puts its light out for this plan
+	prey: number?, -- the real player it was sent to
 	seen: number, -- when it last saw the light it waits for
 	nextCheck: number,
 	mine: { [string]: number }, -- when it used what
@@ -98,6 +99,7 @@ local function new(r: Round): Mind
 		stuck = 0,
 		seen = 0,
 		sly = false,
+		prey = nil,
 		nextCheck = 0,
 		mine = {},
 		saw = nil,
@@ -212,14 +214,39 @@ local function bold(r: Round): number
 	return math.clamp((r.t - last - 12) / 22, 0, 1)
 end
 
+-- The director gives one of them a tip where such a player is, as long as the player's lantern burns. Whoever hides is
+-- left alone. The rest is the same as always: walk there, wait for the quiet, wait for the look.
+local function tip(r: Round, p: Person, m: Mind): Light?
+	for _, q in r.people do
+		if q.family ~= p.family and q.lantern and calm(r, q) and (House.steps[p.cell][q.cell] or 9) <= 3 then
+			local busy = false
+			for _, o in r.people do
+				local other = o.mind
+				if o ~= p and other and other.prey == q.id and (other.mode == "hunt" or other.mode == "wait") then
+					busy = true
+				end
+			end
+			if not busy then
+				local l: Light = { t = r.t, cell = q.cell, x = q.x, z = q.z, yaw = q.yaw, shaken = q.strong }
+				m.lights[q.id] = l
+				m.prey = q.id
+				return l
+			end
+		end
+	end
+	return nil
+end
+
 local function plan(r: Round, p: Person, m: Mind): boolean
+	m.prey = nil
 	-- who do I know about?
-	local target: Light? = nil
-	local latest = 0
-	for id, l in m.lights do
-		local v = l.t + (if calm(r, r.people[id]) then 5 else 0)
-		if r.t - l.t < 3 and v > latest then
-			target, latest = l, v
+	local target: Light? = tip(r, p, m)
+	if not target then
+		local latest = r.t - 3
+		for _, l in m.lights do
+			if l.t > latest then
+				target, latest = l, l.t
+			end
 		end
 	end
 	local seen = target ~= nil
@@ -296,45 +323,17 @@ local function plan(r: Round, p: Person, m: Mind): boolean
 	return true
 end
 
--- walks into a room where one of the others is busy and looks at the thing there. It does not know that; the director does.
-local function visit(r: Round, p: Person, m: Mind): boolean
-	local best, pick = 0, nil :: string?
-	for _, q in r.people do
-		local far = House.steps[p.cell][q.cell] or 9
-		if q.family ~= p.family and not q.out and far <= 2 and not House.cells[q.cell].stairs then
-			local busy = false
-			for _, o in r.people do
-				if o.family == p.family and o ~= p and o.mind and o.mind.mode == "visit" then
-					busy = true
-				end
-			end
-			local waits = q.mind and q.mind.mode == "wait" and q.mind.thing
-			local v = r.rng:next() + (if waits then 1.5 elseif q.bot then 0 else 1)
-			if not busy and v > best then
-				best = v
-				pick = waits or nil
-				if not pick then
-					local list = {}
-					for _, id in r.order do
-						local t = House.thing[id]
-						if
-							r.things[id].cell == q.cell
-							and t.kind ~= "carry"
-							and t.kind ~= "bell"
-							and t.kind ~= "flour"
-						then
-							table.insert(list, id)
-						end
-					end
-					pick = if #list > 0 then r.rng:pick(list) else nil
-				end
-			end
+-- Visiting: walks into a room where one of the others is busy and looks at the thing there. The bot does not know that; the
+-- director does. Never more than one of a family at a time.
+local function visiting(r: Round, p: Person): boolean
+	for _, o in r.people do
+		if o.family == p.family and o ~= p and o.mind and o.mind.mode == "visit" then
+			return true
 		end
 	end
-	if not pick then
-		return false
-	end
-	local id = pick :: string
+	return false
+end
+local function visit(r: Round, p: Person, m: Mind, id: string)
 	local s = r.things[id]
 	local k = House.cells[s.cell]
 	local a = r.rng:next() * 6.28
@@ -346,7 +345,62 @@ local function visit(r: Round, p: Person, m: Mind): boolean
 	m.mode, m.thing, m.ready = "visit", id, nil
 	go(p, m, s.cell, x, z, 0.65)
 	lit(r, p, true)
-	return true
+end
+
+-- a real player who stands at a thing and waits: the thing. Patience has to pay, so somebody comes by
+local function bait(r: Round, p: Person): string?
+	for _, q in r.people do
+		if
+			q.family ~= p.family
+			and not q.bot
+			and not q.out
+			and q.stood > 3
+			and r.t - q.gave > 12
+			and (House.steps[p.cell][q.cell] or 9) <= 3
+		then
+			local best, pick = 9, nil :: string?
+			for _, id in r.order do
+				local s, kind = r.things[id], House.thing[id].kind
+				if s.cell == q.cell and kind ~= "carry" and kind ~= "bell" and Round.power(r, id) >= 50 then
+					local d = math.sqrt((s.x - q.x) ^ 2 + (s.z - q.z) ^ 2)
+					if d < best then
+						best, pick = d, id
+					end
+				end
+			end
+			if pick then
+				return pick
+			end
+		end
+	end
+	return nil
+end
+
+-- when nobody was properly frightened for a while: somebody of the others who waits, or anybody near
+local function company(r: Round, p: Person): string?
+	local best, pick = 0, nil :: string?
+	for _, q in r.people do
+		local far = House.steps[p.cell][q.cell] or 9
+		if q.family ~= p.family and not q.out and far <= 2 and not House.cells[q.cell].stairs then
+			local waits = q.mind and q.mind.mode == "wait" and q.mind.thing
+			local v = r.rng:next() + (if waits then 1.5 elseif q.bot then 0 else 1)
+			if v > best then
+				best = v
+				pick = waits or nil
+				if not pick then
+					local list = {}
+					for _, id in r.order do
+						local kind = House.thing[id].kind
+						if r.things[id].cell == q.cell and kind ~= "carry" and kind ~= "bell" and kind ~= "flour" then
+							table.insert(list, id)
+						end
+					end
+					pick = if #list > 0 then r.rng:pick(list) else nil
+				end
+			end
+		end
+	end
+	return pick
 end
 
 local function roam(r: Round, p: Person, m: Mind)
@@ -364,8 +418,15 @@ local function roam(r: Round, p: Person, m: Mind)
 		end
 	end
 	-- and when nobody was properly frightened for a while, the families drift towards each other
-	if not toward and rng:chance(bold(r) * 1.4) and visit(r, p, m) then
-		return
+	if not visiting(r, p) then
+		local id = bait(r, p)
+		if not id and not toward and rng:chance(bold(r) * 1.4) then
+			id = company(r, p)
+		end
+		if id then
+			visit(r, p, m, id)
+			return
+		end
 	end
 	-- hang up the bell, so that the family hears who goes through the door
 	local bell = r.things.bell

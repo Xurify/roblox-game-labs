@@ -45,6 +45,7 @@ export type Person = {
 	gap: number, -- longest time without
 	firstSign: number?,
 	stood: number, -- seconds without moving
+	gave: number, -- when it last gave a strong fright
 	board: number?,
 	was: string, -- the cell of the last step
 	printX: number,
@@ -263,6 +264,7 @@ function Round.new(o: Options): Round
 			gap = 0,
 			firstSign = nil,
 			stood = 0,
+			gave = -99,
 			board = nil,
 			was = s.cell,
 			printX = 0,
@@ -478,6 +480,7 @@ local function frighten(r: Round, m: Moment, p: Person, strength: number, why: s
 		p.nerve -= 1
 		p.taken += 1
 		by.given += 1
+		by.gave = r.t
 		r.score[m.family] += 1
 		if p.lantern then
 			p.lantern = false
