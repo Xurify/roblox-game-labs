@@ -410,7 +410,7 @@ function Meta.openStarter(player: Player)
 	player:SetAttribute("StarterOpened", true)
 	Meta.recordItem(player, inv, "Starter Crate")
 	Meta.dress(player)
-	Meta.toast(player, "Outfit equipped! +50 coins. The episode starts soon.", "good")
+	Meta.toast(player, "Outfit equipped! +50 coins", "good")
 	Meta.push(player)
 end
 

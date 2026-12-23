@@ -113,6 +113,8 @@ function Camera2.start(first: Model?, busy: () -> boolean, settle: () -> ())
 	local seenAt, clearAt, handsOff = os.clock(), 0, false
 	local function name(m: Model)
 		title.Text = "CAMERA 2  " .. string.upper((m.Name:gsub("^Co%-Star ", "")))
+		-- the longest names still fit the card
+		title.TextSize = math.clamp(math.floor(335 / #title.Text), 16, 21)
 	end
 	name(star)
 	while not leave and not busy() and Hud.match().phase == "live" and player:GetAttribute("Eliminated") == true do

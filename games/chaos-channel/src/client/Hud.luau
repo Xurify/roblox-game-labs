@@ -743,9 +743,11 @@ local function refresh()
 	-- a phone has room for the trailer cards or the plate, not both
 	plate.root.Visible = not role.director and not ((vote.root.Visible or watching) and Screen.compact())
 	shelf.Visible = fight
-	if watching ~= booking.root.Visible then
-		booking.root.Visible = watching
-		if watching then
+	-- nor for the trailer cards beside an open vote; the vote is the one that runs out
+	local cards = watching and not (vote.root.Visible and Screen.compact())
+	if cards ~= booking.root.Visible then
+		booking.root.Visible = cards
+		if cards then
 			Motion.enter(booking.root, 0.7, 3, 0.6)
 		end
 	end
@@ -810,8 +812,7 @@ function Hud.updateMatch(d: any)
 	local show = ballot ~= nil and d.phase == "live" and not fighting() and not role.director
 	if show ~= vote.root.Visible then
 		vote.root.Visible = show
-		-- a phone has room for the trailer cards or the purse, not both
-		plate.root.Visible = not role.director and not ((show or booking.root.Visible) and Screen.compact())
+		refresh()
 		if show then
 			vote.mine = nil
 			Sfx.play("whoosh")
