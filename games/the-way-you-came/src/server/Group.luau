@@ -329,7 +329,7 @@ local function things(self: Group, room: number?): { Verdict.Thing }
 		add(w.x, 5.5, w.z, "the window")
 	end
 	for _, p in h.pictures do
-		add(p.x, p.y, p.z, "a picture of yourself")
+		add(p.x, p.y, p.z, "a picture")
 	end
 	for i, f in h.finds do
 		if not self.found[i] then

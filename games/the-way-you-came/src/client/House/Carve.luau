@@ -933,26 +933,33 @@ R.console = function(k: Set)
 	end
 end
 local function pawn(b: B, x: number, y: number, z: number, h: number, c: Color3)
+	local r = {
+		0.001,
+		0.3,
+		0.32,
+		0.32,
+		0.22,
+		0.15,
+		0.12,
+		0.13,
+		0.17,
+		0.21,
+		0.2,
+		0.11,
+		0.09,
+		0.13,
+		0.16,
+		0.165,
+		0.145,
+		0.09,
+		0.001,
+	}
+	local at = { 0, 0, 0.03, 0.06, 0.1, 0.18, 0.3, 0.42, 0.55, 0.65, 0.67, 0.7, 0.73, 0.77, 0.82, 0.87, 0.93, 0.98, 1 }
 	local prof = {}
-	for _, p in
-		{
-			{ 0.001, 0 },
-			{ 0.3, 0 },
-			{ 0.32, 0.06 },
-			{ 0.2, 0.12 },
-			{ 0.12, 0.3 },
-			{ 0.17, 0.52 },
-			{ 0.21, 0.66 },
-			{ 0.1, 0.72 },
-			{ 0.15, 0.8 },
-			{ 0.16, 0.88 },
-			{ 0.11, 0.96 },
-			{ 0.001, 1 },
-		}
-	do
-		table.insert(prof, v2(p[1] * h, p[2] * h))
+	for i, k in r do
+		table.insert(prof, v2(k * h, at[i] * h))
 	end
-	b:lathe(prof, 14, cf(x, y, z), c)
+	b:lathe(prof, 26, cf(x, y, z), c)
 end
 R.statue = function(k: Set)
 	box(k.paint, 1.9, 0.4, 1.9, 0, 0.2, 0, 0.08)

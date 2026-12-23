@@ -175,7 +175,7 @@ function Furniture.shade(look: string, at: CFrame, model: Instance, done: (BaseP
 end
 
 local function flame(into: Instance, at: Vector3, m: Moods.Mood, reach: number)
-	local f = part(into, v3(0.13, 0.34, 0.13), cf(at), Color3.fromRGB(255, 206, 120), Mat.Neon)
+	local f = part(into, v3(0.13, 0.34, 0.13), cf(at), Color3.fromRGB(255, 176, 92), Mat.Neon)
 	f.Shape = Enum.PartType.Ball
 	f.CastShadow = false
 	f.Name = "Flame"
@@ -206,7 +206,14 @@ function Furniture.find(index: number, at: CFrame, m: Moods.Mood): Model
 end
 
 -- The key. On most floors it hangs beside a clock and a candle. On floor 1 a little lift has to bring it up first.
-function Furniture.key(house: any, at: CFrame, m: Moods.Mood, into: Instance): (Model, any)
+function Furniture.key(house: any, spotAt: CFrame, m: Moods.Mood, into: Instance): (Model, any)
+	-- the clock looks at the door you come in by
+	local home = house.rooms[house.key.room]
+	local door = house.doors[home.doors[1]]
+	local at = spotAt
+	if house.plan ~= "first" then
+		at *= CFrame.lookAt(Vector3.zero, v3(door.x - house.key.x, 0, door.z - house.key.z + 1e-3)).Rotation
+	end
 	local model = Instance.new("Model")
 	model.Name = "Key"
 	local colours = paints(m, "key")
@@ -227,12 +234,11 @@ function Furniture.key(house: any, at: CFrame, m: Moods.Mood, into: Instance): (
 	if not first then
 		put("keystand", at, into, colours)
 		put("key", at * cf(0, 3.86, -0.1), model, {}, smaller(at * cf(0, 3.86, -0.1), 0.62))
-		flame(into, (at * cf(0.82, 3.98, 0.1)).Position, m, 22)
+		flame(into, (at * cf(0.82, 3.93, 0.1)).Position, m, 22)
 		return model, nil
 	end
 	-- its front faces the middle of the room
-	local room = house.rooms[house.key.room]
-	local side = (room.x + room.w / 2) * 10 - house.key.x
+	local side = (home.x + home.w / 2) * 10 - house.key.x
 	local base = at * CFrame.lookAlong(Vector3.zero, v3(if side < 0 then -1 else 1, 0, 0))
 	put("shaft", base, into, colours)
 	flame(into, (base * cf(0, 7.2, 0)).Position, m, 24)
