@@ -28,7 +28,7 @@ F2 or the small T opens the tester list (Studio only).
 |---|---|
 | A new thing every night: line of dolls, trap, lever and gate, darkness, yourself | Night 1 to Night 5 |
 | Something to wear from everybody you save, also on your dolls | Win; or All gifts |
-| A new paint for your dolls every 60 buttons | 60 buttons, then leave to the title |
+| A new paint for your dolls at 60, 160, 320 and 560 buttons | 60 buttons, then leave to the title |
 | Three stars a night, older nights can be played again | Nights 1 to 4 won, then the arrows on the title |
 | Endless nights after the fifth | Night 6, 7, 8 |
 | Friends in the same house | Test > Clients and Servers |
@@ -69,11 +69,11 @@ The checks (`scripts/check.sh`): format, lint, types, build and 45 tests pass.
 ## 6. Known faults, worst first
 
 1. When you stand aside in a doorway or a narrow piece, walls fill a large part of the view, just when the doll passes (the lab counts 53 to 60% of the time).
-2. Some endless nights catch even the careful test player.
+2. Endless nights after night 45 were not tried with the careful test player one by one. Up to night 45 it was never caught.
 3. Night 4 is only just hard enough: keeping right without looking is caught 46% of the time, the target is 45%.
-4. The third star of night 2 needs a crash, and nothing shows you how to cause one on purpose.
+4. Nothing shows you how to cause a crash on purpose. The third star of night 2 is easier now: one broken doll, your trap counts too.
 5. With friends, a caught player waits 15 s and only sees the house from above.
-6. A doll broken by a trap pays nothing. You hear it and its bead splits, but no tape comes.
+6. When a trap breaks a doll you hear it, its bead splits and you get 5 buttons, but no tape comes.
 7. One to three hitches of 100 to 140 ms in a run, mostly while a house is built.
 8. Each run has one gap of 7 to 12 s in which no new sound starts, at different moments.
 9. Roblox logs "Wrap-deformer fetching meshes resulted in error" when a doll appears. In the pictures its hair and clothes are there, but layered clothes from the shop were not tried.
