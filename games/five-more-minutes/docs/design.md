@@ -46,7 +46,7 @@ Every thing does something: the sheep jumps over the bed, the cloud rains on the
 `tests/odds.spec.luau` fails when they leave the range.
 
 ## Look (for the next builder)
-Warm small bedroom, one lamp. The dream is your own bed, enormous: blankets, pillows, seams, all cloth, moonlit blue and cream. The moon is the lamp of your room, seen through the hole you sank through; it gets smaller with every layer. Falling asleep and waking up are the two most beautiful moments, without a cut.
+Warm small attic, one lamp. The dream is your own bed, enormous: a quilt as wide as a country, every piece another cloth, under a canopy with sewn stars. The moon is the lamp beside your bed; it stands behind the headboard and gets darker with every layer. Layer 1 is blue linen, corduroy and velvet with feathers and felt flowers, 2 is knitted, 3 is dark velvet with coats on hangers, 4 and deeper is the wrong side of the quilt: sacking, stuffing, spools, lost bricks and one red thread that glows. Falling asleep and waking up are the two most beautiful moments, without a cut.
 
 ## Not in this version
 Shop, passes, trading, daily or timed things, other dream places, alarms over 3:00.
