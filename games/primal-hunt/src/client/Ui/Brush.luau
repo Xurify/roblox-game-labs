@@ -172,11 +172,11 @@ function Brush.key(
 			dot.Rotation = 20
 			return
 		end
-		local w = h * math.max(1.12, 0.62 + #name * 0.4)
+		local w = h * math.max(1.12, 0.66 + #name * 0.42)
 		root.Size = UDim2.fromOffset(w, h)
 		Brush.art(root, "tile", {})
 		Brush.text(root, name, { size = UDim2.fromScale(1, 0.9), z = 2 }, {
-			size = math.max(18, h * 0.58),
+			size = math.max(22, h * 0.68),
 			face = Brush.Strong,
 			color = Brush.Ink,
 			align = "center",

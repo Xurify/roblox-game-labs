@@ -50,7 +50,7 @@ local ORDER = { "Harpoon", "Dome", "Heal", "Shield", "Orbital", "Guard", "Pounce
 
 local function rarity(name: string): Color3
 	return ({
-		Common = Color3.fromHex("7C6A55"),
+		Common = Color3.fromHex("5B4A38"),
 		Rare = Color3.fromHex("2C6E7D"),
 		Epic = Color3.fromHex("7A3B74"),
 		Legendary = Color3.fromHex("C2701B"),
@@ -102,8 +102,8 @@ local function lock(parent: Instance, at: UDim2, size: number, words: string?)
 		Brush.text(
 			parent,
 			words,
-			{ size = O(300, 32), pos = at + O(0, size * 1.1), anchor = MID, z = 8 },
-			{ size = 26, face = Brush.Display, align = "center", outline = 2 }
+			{ size = O(300, 38), pos = at + O(0, size * 1.1), anchor = MID, z = 8 },
+			{ size = 30, face = Brush.Display, align = "center", outline = 2 }
 		)
 	end
 end
@@ -298,7 +298,7 @@ local function huntPage(page: Frame, p: any, _ticks: Ticks, fresh: boolean)
 		Brush.button(
 			page,
 			{ size = O(280, 58), pos = O(1186, 588), anchor = MID, z = 4 },
-			{ text = "Chaos, two beasts", kind = "bone", size = 26 },
+			{ text = "Chaos, two beasts", kind = "bone", size = 30 },
 			function()
 				Pages.hunt({
 					side = p.preferredSide,
@@ -362,7 +362,7 @@ local function trophyPage(page: Frame, p: any, _ticks: Ticks, fresh: boolean)
 			b,
 			"Every hunt you finish brings one home",
 			{ size = O(700, 40), pos = U(0.5, 0, 0, 294), anchor = MID, z = 2 },
-			{ size = 26, face = Brush.Body, color = Brush.Ink, align = "center" }
+			{ size = 30, face = Brush.Body, color = Brush.Ink, align = "center" }
 		)
 		Brush.button(
 			page,
@@ -389,8 +389,8 @@ local function trophyPage(page: Frame, p: any, _ticks: Ticks, fresh: boolean)
 	Brush.text(
 		page,
 		string.format("%d of %d places on the wall are filled", #(p.displayed or {}), p.displaySlots or 3),
-		{ size = O(860, 34), pos = O(6, 0) },
-		{ size = 26, face = Brush.Strong, outline = 2 }
+		{ size = O(860, 40), pos = O(6, 0) },
+		{ size = 30, face = Brush.Strong, outline = 2 }
 	)
 	local wall = Instance.new("ScrollingFrame")
 	wall.Name = "Wall"
@@ -446,9 +446,9 @@ local function trophyPage(page: Frame, p: any, _ticks: Ticks, fresh: boolean)
 	Brush.text(
 		side,
 		if chosen.Mutation then "Mutated in the wild" else "Plain hide. Infuse it and it may change",
-		{ size = O(400, 34), pos = U(0.5, 0, 0, 398), anchor = MID, z = 3 },
+		{ size = O(400, 40), pos = U(0.5, 0, 0, 398), anchor = MID, z = 3 },
 		{
-			size = 23,
+			size = 28,
 			face = Brush.Body,
 			color = if chosen.Mutation
 				then (Cast.mutationColor(chosen.Mutation) or Brush.Blood):Lerp(Brush.Ink, 0.45)
@@ -471,7 +471,7 @@ local function trophyPage(page: Frame, p: any, _ticks: Ticks, fresh: boolean)
 		text = "Infuse " .. Config.Economy.InfuseCost,
 		icon = "bone",
 		kind = "bone",
-		size = 26,
+		size = 30,
 		off = p.bones < Config.Economy.InfuseCost or busy,
 	}, function()
 		State.send("infuse", { uid = chosen.Uid })
@@ -481,7 +481,7 @@ local function trophyPage(page: Frame, p: any, _ticks: Ticks, fresh: boolean)
 		text = if trade then "Trade" else "Rank " .. Config.Economy.TradeRank,
 		icon = if trade then "people" else "lock",
 		kind = "bone",
-		size = 26,
+		size = 30,
 		off = not trade or busy,
 	}, function()
 		State.send("lodgeTrade", { uid = chosen.Uid })
@@ -520,8 +520,8 @@ local function workshopPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 			Brush.text(
 				b,
 				if i == 2 then "Cure two skins at once" else "Time only. Never stronger in the hunt",
-				{ size = O(700, 34), pos = O(242, 102), z = 3 },
-				{ size = 24, face = Brush.Body, outline = 2 }
+				{ size = O(700, 40), pos = O(242, 102), z = 3 },
+				{ size = 29, face = Brush.Body, outline = 2 }
 			)
 			if i == 3 or (p.features and p.features.Bench2) then
 				local pass = Catalog.Passes[1]
@@ -563,8 +563,8 @@ local function workshopPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 			local left = Brush.text(
 				b,
 				"",
-				{ size = O(620, 34), pos = O(250, 122), z = 3 },
-				{ size = 26, face = Brush.Strong, color = Brush.Ink }
+				{ size = O(620, 40), pos = O(250, 122), z = 3 },
+				{ size = 30, face = Brush.Strong, color = Brush.Ink }
 			)
 			price(b, { size = O(160, 40), pos = U(1, -390, 0.5, -4), anchor = MID, z = 3 }, recipe.Bones)
 			local take = Brush.button(
@@ -609,8 +609,8 @@ local function workshopPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 			Brush.text(
 				b,
 				"Bring a trophy home and it can cure overnight",
-				{ size = O(700, 34), pos = O(242, 102), z = 3 },
-				{ size = 24, face = Brush.Body, color = Brush.Ink }
+				{ size = O(700, 40), pos = O(242, 102), z = 3 },
+				{ size = 29, face = Brush.Body, color = Brush.Ink }
 			)
 		else
 			local idx = ((choice[i] or 1) - 1) % #free + 1
@@ -627,7 +627,7 @@ local function workshopPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 				Brush.button(
 					b,
 					{ size = O(210, 56), pos = O(246, 98), z = 4 },
-					{ text = string.format("Next, %d of %d", idx, #free), kind = "bone", size = 24 },
+					{ text = string.format("Next, %d of %d", idx, #free), kind = "bone", size = 29 },
 					function()
 						choice[i] = idx + 1
 						Pages.redraw()
@@ -637,8 +637,8 @@ local function workshopPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 				Brush.text(
 					b,
 					"Waiting for salt and smoke",
-					{ size = O(420, 34), pos = O(252, 98), z = 3 },
-					{ size = 24, face = Brush.Body, color = Brush.Ink }
+					{ size = O(420, 40), pos = O(252, 98), z = 3 },
+					{ size = 29, face = Brush.Body, color = Brush.Ink }
 				)
 			end
 			for n, r in Config.Economy.Workshop do
@@ -659,8 +659,8 @@ local function workshopPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 						r.Bones,
 						math.floor(r.MutationChance * 100 + 0.5)
 					),
-					{ size = O(300, 32), pos = O(x - 4, 116), z = 4 },
-					{ size = 22, face = Brush.Strong, color = Brush.Ink, align = "center" }
+					{ size = O(300, 38), pos = O(x - 4, 116), z = 4 },
+					{ size = 27, face = Brush.Strong, color = Brush.Ink, align = "center" }
 				)
 			end
 		end
@@ -675,8 +675,8 @@ local function traderPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 	local clock = Brush.text(
 		page,
 		"",
-		{ size = O(900, 34), pos = O(6, 0) },
-		{ size = 26, face = Brush.Strong, outline = 2 }
+		{ size = O(900, 40), pos = O(6, 0) },
+		{ size = 30, face = Brush.Strong, outline = 2 }
 	)
 	local function tick()
 		clock.Text = "The cart moves on in "
@@ -705,8 +705,8 @@ local function traderPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 		Brush.text(
 			b,
 			it.Rarity,
-			{ size = O(296, 30), pos = U(0.5, 0, 0, 304), anchor = MID, z = 3 },
-			{ size = 24, face = Brush.Strong, color = rarity(it.Rarity), align = "center" }
+			{ size = O(296, 36), pos = U(0.5, 0, 0, 304), anchor = MID, z = 3 },
+			{ size = 29, face = Brush.Strong, color = rarity(it.Rarity), align = "center" }
 		)
 		if mine then
 			Brush.text(
@@ -759,14 +759,14 @@ local function traderPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 		Brush.text(
 			b,
 			({ "Cure three at once", "12 more wall places", "Looks only" })[n] or "",
-			{ size = O(230, 30), pos = O(110, 64), z = 2 },
-			{ size = 22, face = Brush.Body, color = Brush.Ink }
+			{ size = O(230, 36), pos = O(110, 64), z = 2 },
+			{ size = 27, face = Brush.Body, color = Brush.Ink }
 		)
 		Brush.text(
 			b,
 			if got then "Yours" else pass.Robux .. " Robux",
-			{ size = O(130, 40), pos = U(1, -26, 0.5, -4), anchor = V(1, 0.5), z = 2 },
-			{ size = 24, face = Brush.Strong, color = Brush.Blood:Lerp(Brush.Ink, 0.25), align = "right" }
+			{ size = O(130, 40), pos = U(1, -40, 0.5, -4), anchor = V(1, 0.5), z = 2 },
+			{ size = 29, face = Brush.Strong, color = Brush.Blood:Lerp(Brush.Ink, 0.25), align = "right" }
 		)
 		table.insert(come, b)
 	end
@@ -872,9 +872,9 @@ local function wardrobePage(page: Frame, p: any, _ticks: Ticks, fresh: boolean)
 			Brush.text(
 				b,
 				(string.match(it.Id, ":(.+)$") or it.Display),
-				{ size = O(150, 34), pos = U(0.5, 0, 0, 152), anchor = MID, z = 3 },
+				{ size = O(150, 40), pos = U(0.5, 0, 0, 152), anchor = MID, z = 3 },
 				{
-					size = 26,
+					size = 30,
 					face = Brush.Display,
 					color = if mine or on then Brush.Ink else Brush.Bone,
 					align = "center",
@@ -902,8 +902,8 @@ local function wardrobePage(page: Frame, p: any, _ticks: Ticks, fresh: boolean)
 	Brush.text(
 		side,
 		focus.Rarity,
-		{ size = O(390, 32), pos = U(0.5, 0, 0, 416), anchor = MID, z = 3 },
-		{ size = 24, face = Brush.Strong, color = rarity(focus.Rarity), align = "center" }
+		{ size = O(390, 38), pos = U(0.5, 0, 0, 416), anchor = MID, z = 3 },
+		{ size = 29, face = Brush.Strong, color = rarity(focus.Rarity), align = "center" }
 	)
 	table.insert(come, side)
 	local mine = have[focus.Id] == true
@@ -975,8 +975,8 @@ local function recordsPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 	Brush.text(
 		me,
 		if p.nextLabel and p.nextLabel ~= "" then "Next: " .. p.nextLabel else "Nothing left to prove",
-		{ size = O(350, 32), pos = U(0.5, 0, 0, 330), anchor = MID, z = 2 },
-		{ size = 24, face = Brush.Strong, color = Brush.Ink, align = "center" }
+		{ size = O(350, 38), pos = U(0.5, 0, 0, 330), anchor = MID, z = 2 },
+		{ size = 29, face = Brush.Strong, color = Brush.Ink, align = "center" }
 	)
 	for i, r in
 		{
@@ -986,7 +986,7 @@ local function recordsPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 			{ "Trophies", #(p.trophies or {}) },
 		}
 	do
-		local y = 322 + i * 45
+		local y = 318 + i * 41
 		Brush.text(
 			me,
 			r[1] :: string,
@@ -1015,7 +1015,7 @@ local function recordsPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 		w,
 		"",
 		{ size = O(360, 40), pos = U(1, -56, 0, 38), anchor = V(1, 0), z = 2 },
-		{ size = 24, face = Brush.Strong, color = Brush.Ink, align = "right" }
+		{ size = 29, face = Brush.Strong, color = Brush.Ink, align = "right" }
 	)
 	table.insert(come, w)
 	local got = (p.weeklyProgress and p.weeklyProgress.Progress) or {}
@@ -1053,8 +1053,8 @@ local function recordsPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 		if p.weeklyProgress and p.weeklyProgress.Claimed
 			then "All done. The crest is yours"
 			else string.format("All three pay %d bones and this week's crest", p.weekly.CrestBones or 400),
-		{ size = O(780, 36), pos = O(60, 290), z = 2 },
-		{ size = 25, face = Brush.Body, color = Brush.Ink }
+		{ size = O(780, 42), pos = O(60, 280), z = 2 },
+		{ size = 29, face = Brush.Body, color = Brush.Ink }
 	)
 
 	local e = hide(page, { size = O(890, 220), pos = O(890, 496), anchor = MID }, "banner", "Sky")
@@ -1084,8 +1084,8 @@ local function recordsPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 	Brush.text(
 		e,
 		ev[3],
-		{ size = O(440, 34), pos = O(224, 102), z = 2 },
-		{ size = 24, face = Brush.Body, color = Brush.Ink }
+		{ size = O(440, 40), pos = O(224, 102), z = 2 },
+		{ size = 29, face = Brush.Body, color = Brush.Ink }
 	)
 	local when = Brush.text(
 		e,

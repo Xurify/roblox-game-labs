@@ -304,7 +304,7 @@ function Menu.start()
 	leave = Brush.button(
 		head,
 		{ size = O(230, 62), pos = U(1, -412, 0, 5), anchor = V(1, 0) },
-		{ text = "Leave the hunt", kind = "blood", size = 28 },
+		{ text = "Leave the hunt", kind = "blood", size = 32 },
 		function()
 			Menu.close()
 			Menu.home()
