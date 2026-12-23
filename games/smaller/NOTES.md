@@ -35,6 +35,6 @@ First version, one whole evening, 1 to 4 players. Shapes are plain on purpose; t
 
 ## Measuring
 - `bash scripts/check.sh` before every commit.
-- `lune run scripts/play 100 1 [kind]`, `lune run scripts/lost 200 1`, `lune run scripts/trace <kind> <seed>`.
+- `lune run scripts/play 100 1 [kind]`, `lune run scripts/lost 200 1`, `lune run scripts/heavy 60 clock`, `lune run scripts/trace <kind> <seed>`.
 - `bash lab/go.sh <name> "<plans>" <seconds>` plays with real keys in a hidden Studio. The lab cannot move the mouse, it turns with the arrow keys.
 - `bash lab/friends.sh` runs two real clients on one server.

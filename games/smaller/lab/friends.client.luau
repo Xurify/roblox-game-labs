@@ -19,7 +19,7 @@ local function say(...)
 end
 task.wait(6)
 Hud.play()
-while Watch.state ~= "play" do
+while Watch.state ~= "play" or not Watch.round or not Watch.body do
 	task.wait(0.1)
 end
 say("in the evening", Watch.round.t)
