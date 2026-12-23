@@ -6,6 +6,7 @@
 --   Hud.beads(list, fill)              one id per doll in the house, in the order they came in; fill 0 to 1 is the
 --                                      clock of the next one. Call it every frame if you like
 --   Hud.smash(a, b?)                   those dolls broke: their beads run into each other and burst. One alone just bursts
+--   Hud.ripple(position)               a red ring around a crash that is far away or behind walls
 --   Hud.goals(words or nil)            the three stars of the night under the tape, before the clock starts; nil folds them
 --   Hud.all(icon or nil)               everything is found: a small gold sign on the goal tape
 --   Hud.buttons(n, from?)              what you carry. from: a world position (Vector3), it flies up from there
@@ -563,6 +564,34 @@ function Hud.smash(a: any, b: any?)
 			end
 			lay(u)
 		end
+	end)
+end
+
+-- A red ring on the glass around a crash far away: at 100 studs a doll is only 30 pixels tall.
+function Hud.ripple(at: Vector3)
+	local u = ui
+	if not u or not on or calm() then
+		return
+	end
+	local ring = Sewing.hoop(u.root, Sewing.red)
+	ring.Name = "Ripple"
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.ZIndex = 0
+	local t0 = os.clock()
+	local c: RBXScriptConnection
+	c = RunService.RenderStepped:Connect(function()
+		local k = (os.clock() - t0) / 0.9
+		if k >= 1 or not ring.Parent then
+			c:Disconnect()
+			ring:Destroy()
+			return
+		end
+		local p, seen = workspace.CurrentCamera:WorldToViewportPoint(at)
+		local w = px(30, 60) + px(110, 220) * (1 - (1 - k) ^ 3)
+		ring.Visible = seen
+		ring.Size = UDim2.fromOffset(w, w)
+		ring.Position = UDim2.fromOffset(p.X - u.root.AbsolutePosition.X, p.Y - u.root.AbsolutePosition.Y)
+		ring.ImageTransparency = k * k
 	end)
 end
 

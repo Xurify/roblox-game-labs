@@ -26,7 +26,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Here = script.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Lighting = game:GetService("Lighting")
-local TweenService = game:GetService("TweenService")
 local Config = require(Shared.Config)
 local HouseSim = require(Shared.Sim.House)
 local Build = require(Here.House.Build)
@@ -409,36 +408,6 @@ local function takeUp(self: World)
 	self.ghosted = Trap.new(self.folder, cf(0, -500, 0), "ghost")
 end
 
--- A red ring on the glass around a place far away: at 100 studs a doll is only 30 pixels tall.
-local function ripple(self: World, spot: Vector3)
-	local p = Make.part(self.folder, v3(0.1, 0.1, 0.1), cf(spot + v3(0, 2, 0)), GOLD)
-	p.Transparency = 1
-	local b = Instance.new("BillboardGui")
-	b.AlwaysOnTop = true
-	b.LightInfluence = 0
-	b.Size = UDim2.fromOffset(300, 300)
-	local f = Instance.new("Frame")
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.fromScale(0.5, 0.5)
-	f.Size = UDim2.fromScale(0.12, 0.12)
-	f.BackgroundTransparency = 1
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0.5, 0)
-	c.Parent = f
-	local s = Instance.new("UIStroke")
-	s.Color = Color3.fromRGB(255, 62, 40)
-	s.Thickness = 7
-	s.Parent = f
-	f.Parent = b
-	b.Parent = p
-	local how = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(f, how, { Size = UDim2.fromScale(0.62, 0.62) }):Play()
-	TweenService:Create(s, how, { Thickness = 1, Transparency = 1 }):Play()
-	task.delay(1, function()
-		p:Destroy()
-	end)
-end
-
 -- Two dolls hit each other, or one steps into a trap. Every lamp dips, they glow through the walls, and close by the
 -- picture stands still for a moment before the wood flies.
 local function impact(self: World, spot: Vector3): number?
@@ -449,7 +418,6 @@ local function impact(self: World, spot: Vector3): number?
 	self.dipAt = os.clock()
 	if not me or far > 45 or HouseSim.between(self.plan, me.X, me.Z, p.X, p.Z, nil) > 0 then
 		self.kick, self.kickAt = 0.12, os.clock() -- you feel it through the floor
-		ripple(self, spot)
 		return nil
 	end
 	self.kick, self.kickAt = 0.35 + 0.65 * (1 - far / 45), os.clock() + 0.08

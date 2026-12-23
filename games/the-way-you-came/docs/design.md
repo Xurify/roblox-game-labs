@@ -70,7 +70,7 @@ The full direction with sizes, colours and motion is in the art report (path in 
 - Prints light up red 3 s ahead of a doll (about 36 studs of walking), brightest at its feet.
 - Dolls have a big brass wind-up key in the back, turning.
 - A doll's eyes are carved shut. Within 6.5 studs and in plain sight, again at the close pass, and in the caught moment they are open for 0.3 s: black glass, head turned to you. In the caught moment the house also goes dark for that time and one light comes from below (not on the gentle setting). Nothing explains it.
-- Two dolls break, or one in a trap: heard in the whole house, every lamp dips for 0.25 s, the pieces glow red through the walls for 1 s, the beads run into each other and burst. Close by the picture stands still for 0.08 s, then splinters, limbs and a rolling head, and a small kick. The map after the night shows the same burst and holds for 0.4 s.
+- Two dolls break, or one in a trap: heard in the whole house, every lamp dips for 0.25 s, the pieces glow red through the walls for 1 s with a red ring round the spot, the beads run into each other and burst. Close by the picture stands still for 0.08 s, then splinters, limbs and a rolling head, and a small kick. The map after the night shows the same burst and holds for 0.4 s.
 - The first doll of night 1 walks in its own warm light for its first 10 s inside.
 - On the way back the yarn fades within about 4 studs of red prints.
 - You carry the person on your back: knitted arms round your neck and mittens at the bottom of the screen. They squeeze and shiver when a doll is close.

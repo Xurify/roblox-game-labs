@@ -116,6 +116,7 @@ Made while building step 1. Almost all of these are guesses: they follow from th
 |---|---|
 | A crash is heard in the whole house, all lamps dip, the pieces glow red through the walls, and the beads at the top run into each other and burst | Measured: in five nights with real keys all 7 breaks happened out of sight, 29 to 156 studs away, and the sound only reached 90 to 120. The most original thing in the game went unnoticed. That this makes people try for crashes is a guess |
 | Close by, the picture stands still for 0.08 s and the pieces keep their own colours under a thin red edge | Our first version painted everything flat red. In the pictures you could not see that it was wood |
+| A red ring round a crash that is far away | In our pictures two dolls 45 studs away behind a wall were a red spot 40 pixels tall. Easy to miss |
 | "Snap!" on the same yellow tape when a trap breaks a doll | Measured: a trap broke a doll and the only thing that changed on screen was one bead fewer |
 | The result map stops for 0.4 s at each crash | It is the one place where you see how you made it. How long is a guess |
 | Shut eyes that open for 0.3 s when a doll notices you | A reviewer found the doll that catches you asleep and blushing, so the one scare was sweet. That open eyes frighten more is a guess |

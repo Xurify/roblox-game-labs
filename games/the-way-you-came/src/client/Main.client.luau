@@ -537,6 +537,10 @@ handlers.broken = function(d: any)
 	local w = world :: World.World
 	local at = w.origin + v3(d.x, 2, d.z)
 	from(if d.by == "crash" then "crash" else "break", at)
+	local r = Hands.root()
+	if r and Watch.state == "in" and ((at - r.Position).Magnitude > 45 or walls(at) > 0) then
+		Hud.ripple(at + v3(0, 1, 0))
+	end
 	Hud.smash(d.owner .. ":" .. d.k, if d.other then d.owner .. ":" .. d.other else nil)
 	if d.owner == me.UserId then
 		-- the tape comes when the beads burst: first you see the wood fly
