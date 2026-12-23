@@ -6,6 +6,7 @@ moon here), the same headboard, pillows, window and clock, in the same places. B
   Far.step(t, dt, c)                 c = { deep = 0..6, left = seconds, ring = 0..1, at = Vector3 (you), lamp = 0..1 }
 ]]
 local Look = script.Parent
+local Ground = require(Look.Ground)
 local Make = require(Look.Make)
 local Paint = require(Look.Parent.Kit.Paint)
 local Room = require(Look.Room)
@@ -75,6 +76,10 @@ local function anchor(at: CFrame, parent: Instance): Part
 	return p
 end
 
+-- the hem of the world: tassels that lie out over the sheets
+local EDGE, TASSELS = 151, 60
+local fringe: { MeshPart } = {}
+local turnOf = 0
 local ready = false
 function Far.prepare()
 	if ready then
@@ -87,6 +92,25 @@ function Far.prepare()
 			return y, rgb(96, 122, 214):Lerp(rgb(206, 216, 255), math.clamp((y + 9) / 24, 0, 1))
 		end)
 	end, 180, 50)
+	Make.shape("fringe", "knit", function(b)
+		local wool, knot = rgb(255, 232, 190), rgb(240, 150, 110)
+		b:tube({ V(-8, 0.4, 0), V(0, 0.6, 0), V(8, 0.4, 0) }, 0.7, 8, knot)
+		for i = -2, 2 do
+			local x = i * 3.2
+			b:tube({ V(x, 0.4, 0), V(x, 0.3, 2), V(x, 0, 3.4) }, 0.42, 7, wool)
+			b:blob(V(1.7, 1.5, 1.7), 1, C(x, 0, 3.6), knot)
+			for j = -2, 2 do
+				b:tube(
+					{ V(x + j * 0.2, 0, 4), V(x + j * 0.42, -0.5, 7), V(x + j * 0.66, -1.6, 10.5 + (i * j) % 3 * 0.5) },
+					function(t)
+						return 0.3 + t * 0.12
+					end,
+					5,
+					wool
+				)
+			end
+		end
+	end, 70, 2)
 	Make.shape("toystar", "glow", function(b)
 		Room.star(1, CFrame.identity, b, rgb(255, 206, 110), 0.42)
 	end, 30, 1.2)
@@ -202,6 +226,14 @@ function Far.prepare()
 		sea.CastShadow = false
 	end
 
+	for i = 1, TASSELS do
+		local p = Make.copy("fringe", CFrame.identity, folder)
+		if p then
+			p.CastShadow = false
+			fringe[i] = p
+		end
+	end
+
 	-- dust in the lamp light
 	local box = anchor(CFrame.identity, folder)
 	box.Size = V(70, 34, 70)
@@ -250,6 +282,18 @@ function Far.step(t: number, _dt: number, c: { deep: number, left: number, ring:
 		-- the same waves for ever: after one period the cloth is back where it was
 		local x, z = (WIND.X * t) % PERIOD, (WIND.Z * t) % PERIOD
 		sea.CFrame = CFrame.new(origin + V(x, -36 + sin(t * 0.4) * 1.2, z))
+	end
+	for _ = 1, 8 do
+		turnOf = turnOf % TASSELS + 1
+		local p = fringe[turnOf]
+		if p then
+			local a = turnOf / TASSELS * 2 * pi
+			local out = V(cos(a), 0, sin(a))
+			local x, z = out.X * EDGE, out.Z * EDGE
+			local y, y2 = Ground.y(x, z, t), Ground.y(x * 1.05, z * 1.05, t)
+			p.CFrame = CFrame.lookAt(origin + V(x, y + 0.6, z), origin + V(x * 0.95, y + 0.6 + (y - y2), z * 0.95))
+				* C(p:GetAttribute("Offset") :: Vector3)
+		end
 	end
 	for _, i in islands do
 		i.part.CFrame = CFrame.new(origin + V(0, sin(t * 0.5 + i.seed) * 3, 0))

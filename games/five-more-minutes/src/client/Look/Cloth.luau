@@ -326,15 +326,16 @@ local function stuff(
 		end
 		local red, green, blue, cover, glow = k, k, k, 0, 0
 		-- what the needle left behind on the wrong side
-		for q = 1, 3 do
-			local c, round = loose(a, b, if q == 1 then 3 else 2, if q == 1 then 0.13 else 0.1, 50 + q * 7 + p)
+		-- (they end before the rim, because the next piece may be turned another way)
+		local inner = min(min(a, 1 - a), min(b, 1 - b))
+		for q = 1, 2 do
+			local c, round = loose(a, b, if q == 1 then 1 else 2, if q == 1 then 0.12 else 0.07, 50 + q * 7 + p)
+			c *= edge(0.05, 0.07, inner)
 			if c > 0 then
 				local s = 0.55 + 0.45 * round
 				local cr, cg, cb = 0.9, 0.24, 0.2
 				if q == 2 then
-					cr, cg, cb = 0.94, 0.86, 0.68
-				elseif q == 3 then
-					cr, cg, cb = 0.36, 0.56, 0.78
+					cr, cg, cb = 0.9, 0.84, 0.72
 				end
 				red, green, blue = red * (1 - c) + cr * s * c, green * (1 - c) + cg * s * c, blue * (1 - c) + cb * s * c
 				cover = max(cover, c)
