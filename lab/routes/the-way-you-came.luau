@@ -101,7 +101,7 @@ return function(Lab)
 				local d = h.doors[id]
 				if d.style == "door" and math.abs(d.x - w.x) < 0.1 and math.abs(d.z - w.z) < 0.1 then open(id) n += 1 end
 			end
-			if opt and opt.each then opt.each(i, w) end
+			if opt and opt.each then opt.each(i, w, #route.ways) end
 			-- the last spot is the thing itself: stop in front of it
 			local o = { near = if i == #route.ways then 3.2 else nil, dark = opt and opt.dark }
 			if not to(w, o) then return false, route end
@@ -208,11 +208,16 @@ return function(Lab)
 	task.wait(1.2) Lab.shot("start")
 	local b = Watch.built
 	-- the stairs are seen first
-	local ok, route = follow(b.house.key.room, b.house.key, nil, { each = function(i)
+	local ok, route = follow(b.house.key.room, b.house.key, nil, { each = function(i, _, n)
 		if i == 4 or i == 6 then Lab.shot("hall_" .. i) end
+		-- the key's room, from its door
+		if i == n then
+			hold("W", false)
+			face(b.origin + Vector3.new(b.house.key.x, 0, b.house.key.z), 0.08)
+			Lab.shot("keyroom")
+		end
 	end })
 	mark("at the key", ok, "clock", workspace:GetServerTimeNow() - Watch.began)
-	Lab.shot("keyroom")
 	R.key()
 	R.finish(route)
 	R.signs()
