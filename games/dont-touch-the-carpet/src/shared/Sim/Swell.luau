@@ -104,8 +104,8 @@ function Swell.at(body: Body, path: Path, x: number, z: number): (number, number
 		local h = H * Swell.back(u)
 		y = h * Swell.drape(q)
 		if body.knuckles > 0 and u > 0.12 and u < 0.86 then
-			local k = sin(s * 1.72)
-			y += body.knuckles * 0.13 * H * k * k * exp(-(q * 3.4) ^ 2) * sin((u - 0.12) / 0.74 * math.pi)
+			local k = sin(s * 0.92)
+			y += body.knuckles * 0.11 * H * k * k * exp(-(q * 2.3) ^ 2) * sin((u - 0.12) / 0.74 * math.pi)
 		end
 		-- folds where the cloth is pulled tight between the body and the floor
 		local skirt = exp(-((q - 1.55) / 0.55) ^ 2)
@@ -152,11 +152,12 @@ function Swell.at(body: Body, path: Path, x: number, z: number): (number, number
 end
 
 -- True when the swimmer or its wake can lift the carpet within r studs of a spot.
-function Swell.stirs(path: Path, x: number, z: number, r: number): boolean
-	local far = (r + 19) ^ 2
-	for k = 1, path.n, 5 do
+function Swell.stirs(body: Body, path: Path, x: number, z: number, r: number): boolean
+	local near, w = body.width * 2.6, body.width * 0.95 + 5
+	for k = 1, path.n, 4 do
 		local ex, ez = x - path.x[k], z - path.z[k]
-		if ex * ex + ez * ez < far then
+		local far = r + 2 * path.step + max(near, w + 0.4 * ((k - 1) * path.step - body.length * 0.42))
+		if ex * ex + ez * ez < far * far then
 			return true
 		end
 	end

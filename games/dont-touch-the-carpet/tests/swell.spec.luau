@@ -53,6 +53,16 @@ return function(t, _ctx)
 			end
 		end
 	end)
+	t.test("where nothing stirs, the carpet lies flat", function()
+		for x = -36, 36, 3 do
+			for z = -30, 60, 3 do
+				if not Swell.stirs(body, straight, x, z, 0) then
+					local y, dx, dz = Swell.at(body, straight, x, z)
+					t.ok(math.abs(y) + math.abs(dx) + math.abs(dz) < 0.12, string.format("%.2f at %d, %d", y, x, z))
+				end
+			end
+		end
+	end)
 	t.test("there is a wake behind the tail", function()
 		local high = 0
 		for x = 4, 16, 0.5 do

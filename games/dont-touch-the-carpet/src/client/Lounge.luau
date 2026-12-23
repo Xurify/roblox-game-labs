@@ -178,20 +178,22 @@ function Lounge.build(parent: Instance, look: Looks.Look, titled: boolean?): Roo
 		p("floor"):box(v3(W + 4, 1, D + 4), 0.02, cf(0, -0.5, 0))
 	end)
 	floor.Parent = folder
-	-- light from outside
-	if not look.day then
-		for _, l in
-			{
-				{ v3(-60, 27, -26), v3(-9, 0, -4) },
-				{ v3(-60, 27, 4), v3(-10, 0, 16) },
-				{ v3(-37, 28, -54), v3(-16, 0, -8) },
-				{ v3(37, 28, -54), v3(17, 0, -8) },
-			}
-		do
-			Make.spot(folder, l[1], l[2], look.window, 3.6 * look.windowPower, 60, 46, true)
-			local d = (l[2] - l[1]).Unit
-			Hall.shaft(folder, l[1] + d * 13, l[1] + d * 50, 8, 14, look.window, 1)
-		end
+	-- light from outside: the moon through every window, or the low sun through the left ones
+	local beams = if look.day
+		then {
+			{ v3(-66, 29, -21), v3(-14, 0, -13) },
+			{ v3(-66, 29, 7), v3(-14, 0, 15) },
+		}
+		else {
+			{ v3(-60, 27, -26), v3(-9, 0, -4) },
+			{ v3(-60, 27, 4), v3(-10, 0, 16) },
+			{ v3(-37, 28, -54), v3(-16, 0, -8) },
+			{ v3(37, 28, -54), v3(17, 0, -8) },
+		}
+	for _, l in beams do
+		Make.spot(folder, l[1], l[2], look.window, (if look.day then 26 else 3.6) * look.windowPower, 60, 46, true)
+		local d = (l[2] - l[1]).Unit
+		Hall.shaft(folder, l[1] + d * 13, l[1] + d * 50, 8, 14, look.window, 1)
 	end
 	local c = props:put("chandelier", cf(0, H - 0.6, -4), folder)
 	for _, p in c:GetDescendants() do
@@ -251,7 +253,7 @@ function Lounge.swim(room: Room, body: Swell.Body, at: (behind: number) -> (numb
 	return room.rug:shape(function(x, z)
 		return Swell.at(body, path, x, z)
 	end, function(x, z, r)
-		return Swell.stirs(path, x, z, r)
+		return Swell.stirs(body, path, x, z, r)
 	end)
 end
 

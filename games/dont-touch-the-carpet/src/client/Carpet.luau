@@ -32,6 +32,11 @@ type Sheet = {
 	nid: { number },
 	flip: number,
 	low: { boolean }, -- the outer lip, always on the floor
+	rest: { number }, -- how high it lies with nothing under it
+	px: { number },
+	py: { number },
+	pz: { number },
+	done: { number }, -- the frame in which a corner was worked out last
 }
 export type Rug = typeof(setmetatable(
 	{} :: {
@@ -49,6 +54,7 @@ export type Rug = typeof(setmetatable(
 		origin: CFrame,
 		triangles: number,
 		cost: number,
+		frame: number,
 		parts: { MeshPart },
 		meshes: { EditableMesh },
 	},
@@ -126,7 +132,26 @@ local function sheet(
 	local fid = any:BatchAdd(Enum.MeshAttribute.Face, faces)
 	any:BatchSetFaceAttributes(fid, fn)
 	any:BatchSetFaceAttributes(fid, fu)
-	return { mesh = em, nx = nx, nz = nz, x = xs, z = zs, vid = vid, nid = nid, flip = flip, low = low }
+	local rest = table.create(#xs, BASE)
+	for k, x in xs do
+		rest[k] = BASE + noise(x * 0.17, zs[k] * 0.17, 3.3) * 0.07
+	end
+	return {
+		mesh = em,
+		nx = nx,
+		nz = nz,
+		x = xs,
+		z = zs,
+		vid = vid,
+		nid = nid,
+		flip = flip,
+		low = low,
+		rest = rest,
+		px = table.create(#xs, 0),
+		py = table.create(#xs, 0),
+		pz = table.create(#xs, 0),
+		done = table.create(#xs, 0),
+	}
 end
 
 function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
@@ -152,7 +177,7 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 				sheets,
 				sheet(fields[h + 1], n, nz, function(i, j)
 					local a, b = i / n, j / nz
-					return (a + h - 1) * ix, (b * 2 - 1) * iz, a, b
+					return (a + h - 1) * ix, (b * 2 - 1) * iz, 0.0008 + a * 0.9984, b -- off the rim, or a line shows
 				end, 1, false)
 			)
 		end
@@ -268,6 +293,7 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 		origin = origin,
 		triangles = triangles,
 		cost = 0,
+		frame = 0,
 		patches = {},
 		parts = parts,
 		meshes = meshes,
@@ -326,27 +352,30 @@ local function cut(s: Sheet): { Patch }
 	return out
 end
 
-local function bend(s: Sheet, p: Patch, fn: Shape)
-	local W, H = p.i1 - p.i0 + 3, p.j1 - p.j0 + 3
-	local px, py, pz = table.create(W * H, 0), table.create(W * H, 0), table.create(W * H, 0)
-	for j = 0, H - 1 do
-		local from = (p.j0 + j) * (s.nx + 3) + p.i0
-		for i = 1, W do
-			local k = from + i
-			local x, z = s.x[k], s.z[k]
-			local y, dx, dz = fn(x, z)
-			local n = j * W + i
-			px[n], pz[n] = x + dx, z + dz
-			py[n] = BASE + y + noise(x * 0.17, z * 0.17, 3.3) * 0.07
+Carpet.sent = 0 -- seconds spent handing corners to the engine, for measuring
+Carpet.lazy = true -- false: work everything out every frame, to measure what sleeping patches save
+
+-- Neighbouring patches share corners, so every corner is worked out once per frame and kept in the sheet.
+local function bend(s: Sheet, p: Patch, fn: Shape, frame: number)
+	local px, py, pz, done = s.px, s.py, s.pz, s.done
+	local row = s.nx + 3
+	for j = p.j0, p.j1 + 2 do
+		for k = j * row + p.i0 + 1, j * row + p.i1 + 3 do
+			if done[k] ~= frame then
+				done[k] = frame
+				local x, z = s.x[k], s.z[k]
+				local y, dx, dz = fn(x, z)
+				px[k], pz[k] = x + dx, z + dz
+				py[k] = math.max(0.12, s.rest[k] + y) -- never through the floor
+			end
 		end
 	end
 	local pos, nor = table.create(#p.vid, Vector3.zero), table.create(#p.vid, Vector3.yAxis)
 	local c = 0
-	for j = 1, H - 2 do
-		for i = 2, W - 1 do
+	for j = p.j0 + 1, p.j1 + 1 do
+		for k = j * row + p.i0 + 2, j * row + p.i1 + 2 do
 			c += 1
-			local k = j * W + i
-			local l, r, u, d = k - 1, k + 1, k - W, k + W
+			local l, r, u, d = k - 1, k + 1, k - row, k + row
 			local ax, ay, az = px[r] - px[l], py[r] - py[l], pz[r] - pz[l]
 			local bx, by, bz = px[d] - px[u], py[d] - py[u], pz[d] - pz[u]
 			local nx, ny, nz = by * az - bz * ay, bz * ax - bx * az, bx * ay - by * ax
@@ -359,14 +388,17 @@ local function bend(s: Sheet, p: Patch, fn: Shape)
 		end
 	end
 	local any = s.mesh :: any
+	local t0 = os.clock()
 	any:BatchSetValues(p.vid, pos)
 	any:BatchSetValues(p.nid, nor)
+	Carpet.sent += os.clock() - t0
 end
 
 -- Bends the carpet. awake(x, z, r) says whether anything can move within r studs of a spot; without it everything is
 -- worked out again. Returns the seconds it took.
 function Carpet.shape(self: Rug, fn: Shape, awake: ((x: number, z: number, r: number) -> boolean)?): number
 	local t0 = os.clock()
+	self.frame += 1
 	for i, s in self.sheets do
 		local list = self.patches[i]
 		if not list then
@@ -374,9 +406,9 @@ function Carpet.shape(self: Rug, fn: Shape, awake: ((x: number, z: number, r: nu
 			self.patches[i] = list
 		end
 		for _, p in list do
-			local up = not awake or awake(p.x, p.z, p.r)
+			local up = not awake or not Carpet.lazy or awake(p.x, p.z, p.r)
 			if up or not p.flat then
-				bend(s, p, fn)
+				bend(s, p, fn, self.frame)
 				p.flat = not up
 			end
 		end

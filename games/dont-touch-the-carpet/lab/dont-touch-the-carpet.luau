@@ -1,47 +1,24 @@
 -- Takes the pictures named in PLAN. A line: scene, frozen second, picture name, optional other camera.
 local V = Vector3.new
+local EYES = { eye = V(-8.2, 8, 16.2), look = V(3, 1.5, -4), fov = 76, first = true }
 local PLAN = {
 	{ "title", 1, "1-title" },
-	{ "first", 1.5, "2-first-a" },
-	{ "first", 1.95, "2-first-b" },
-	{ "first", 2.3, "2-first-c" },
+	{ "first", 4.8, "2-first" },
+	{ "first", 4.4, "2-b" },
+	{ "first", 4.8, "2-eyes", EYES },
 	{ "throw", 0.2, "3-throw" },
 	{ "friends", 0.5, "4-friends" },
 	{ "bell", 0.8, "5-bell" },
 	{ "lift", 0.5, "6-lift" },
-	{ "firstday", 1.95, "7-day" },
-	{
-		"firstday",
-		1.95,
-		"7-day-nosky",
-		nil,
-		function()
-			for _, d in workspace:GetDescendants() do
-				if d.Name == "Sky" then
-					d:Destroy()
-				end
-			end
-		end,
-	},
-	{
-		"firstday",
-		1.95,
-		"7-day-high",
-		{ eye = Vector3.new(0, 60, 20), look = Vector3.new(0, 0, 0), fov = 60 },
-		function()
-			for _, d in workspace:GetDescendants() do
-				if d.Name == "ceiling" then
-					d:Destroy()
-				end
-			end
-			local L = game:GetService("Lighting")
-			print("LAB_LOG", tostring(L:GetSunDirection()), L.ClockTime, L.Brightness, L.GlobalShadows)
-		end,
-	},
+	{ "firstday", 4.8, "7-second-look" },
 }
+if game:GetService("UserInputService").TouchEnabled then
+	PLAN = { { "first", 4.8, "8-phone" } }
+end
 return function(Lab)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Stage = require(client:WaitForChild("Stage", 20))
+	local Carpet = require(client:WaitForChild("Carpet", 20))
 	local last = nil
 	for _, p in PLAN do
 		if last ~= p[1] then
@@ -53,12 +30,27 @@ return function(Lab)
 			end
 			task.wait(1.2)
 			Stage.frozen = nil
-			local sum = 0
-			for _ = 1, 20 do
-				task.wait()
-				sum += Stage.cost
+			-- what the live carpet costs, first with sleeping patches, then working out every corner
+			local ms = {}
+			for k, lazy in { true, false } do
+				Carpet.lazy = lazy
+				local list = {}
+				for n = 1, 24 do
+					task.wait()
+					if n > 4 then
+						table.insert(list, Stage.cost * 1000)
+					end
+				end
+				table.sort(list)
+				ms[k] = list[10]
 			end
-			Lab.log(p[1], "carpet ms per frame", string.format("%.2f", sum / 20 * 1000), "triangles", Stage.triangles)
+			Carpet.lazy = true
+			Lab.log(
+				p[1],
+				Stage.triangles,
+				"triangles, middle ms per frame",
+				string.format("%.1f, all %.1f", ms[1], ms[2])
+			)
 		end
 		Stage.frozen, Stage.view = p[2], p[4]
 		task.wait(0.35)

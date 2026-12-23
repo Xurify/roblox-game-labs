@@ -100,7 +100,7 @@ day.kinds.curtain = { skin = "velvet", tint = c(70, 176, 168), uv = 3, smooth = 
 day.kinds.stone = { tint = c(250, 232, 220), material = M.Marble }
 day.lamp = c(255, 214, 160)
 day.lampPower = 0.35
-day.ambient = c(122, 104, 116)
+day.ambient = c(98, 84, 100)
 day.outdoor = c(122, 104, 116)
 day.exposure = 0.1
 day.window = c(255, 196, 120)

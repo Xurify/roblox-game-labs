@@ -111,16 +111,16 @@ end
 local function first(parent: Instance, look: Looks.Look): Scene
 	Cast.load({ "you", "ada" })
 	local room = Lounge.build(parent, look)
-	Lounge.furnish(room)
+	Lounge.furnish(room, { chair = { 21.8, 1.5, 68 } })
 	local you = person(room.folder, "you", cf(-8.2, 2.85, 16.9) * ang(0, rad(-14), 0), CROUCH)
-	person(room.folder, "ada", cf(18.6, 2.85, 3) * ang(0, rad(70), 0), SCARED)
+	person(room.folder, "ada", cf(21.4, 2.85, 1.5) * ang(0, rad(70), 0), SCARED)
 	Make.point(room.folder, v3(-4.5, 8.5, 20), Color3.fromRGB(255, 206, 150), 0.7, 11)
 	local body = beast()
 	return {
 		triangles = room.rug.triangles,
 		you = modelOf(you),
 		view = function()
-			return { eye = v3(-2, 11, 31), look = v3(1.5, 3, -4), fov = 62 }
+			return { eye = v3(-4.2, 9.8, 26.2), look = v3(1.2, 3.4, -4), fov = 68 }
 		end,
 		step = function(t)
 			Lounge.sway(room, t, 0.05, 4)
@@ -170,7 +170,7 @@ local function throw(parent: Instance): Scene
 		)
 		dot.Shape = Enum.PartType.Ball
 		dot.CastShadow = false
-		dot.Transparency = 0.65 - 0.6 * f
+		dot.Transparency = 0.25 - 0.2 * f
 	end
 	-- pieces in the air
 	local rng = Random.new(5)
@@ -207,7 +207,7 @@ local function throw(parent: Instance): Scene
 		triangles = room.rug.triangles,
 		you = modelOf(you),
 		view = function()
-			return { eye = v3(-11.5, 11.8, 30), look = v3(4.5, 2.2, -6), fov = 60 }
+			return { eye = v3(-5.2, 12, 30), look = v3(3.6, 2.4, -6), fov = 60 }
 		end,
 		step = function(t)
 			Lounge.sway(room, t, 0.05, 4)
@@ -265,7 +265,7 @@ local function friends(parent: Instance): Scene
 	person(room.folder, "ben", cf(X + 3.8, 0, EDGE + 1.7) * ang(0, rad(18), 0), grip)
 	person(room.folder, "cleo", cf(X + 0.1, 1.05, 20.6) * ang(rad(97), 0, 0) * ang(0, pi, 0), {
 		waist = { 14 },
-		neck = { 46 },
+		neck = { 62 },
 		lShoulder = { 168, 0, 10 },
 		rShoulder = { 152, 0, -12 },
 		lElbow = { 14 },
@@ -273,16 +273,16 @@ local function friends(parent: Instance): Scene
 		lHip = { -6, 0, -8 },
 		rHip = { 6, 0, 8 },
 	}, true)
-	Make.spot(room.folder, v3(X, 8, 37), v3(X, 1.2, 21), Color3.fromRGB(255, 214, 160), 2.4, 30, 44, true)
-	local body = beast(1.05)
-	local small: Swell.Body = { length = 12, width = 2, height = 2.5, wake = 0, knuckles = 0 }
+	Make.spot(room.folder, v3(X, 9, 37), v3(X, 1.2, 20), Color3.fromRGB(255, 214, 160), 1.3, 30, 40, true)
+	local body = beast(1.2)
+	local small: Swell.Body = { length = 13, width = 2.1, height = 2.8, wake = 0, knuckles = 0 }
 	local legs = Swell.path(function(s)
 		return X + 0.1 - s * 0.05, 19.6 - s
 	end, 14, 0.7)
 	return {
 		triangles = room.rug.triangles,
 		view = function()
-			return { eye = v3(1.6, 9.4, 37.2), look = v3(2, 2.6, 15), fov = 62 }
+			return { eye = v3(1.4, 8.2, 37), look = v3(2, 3, 15), fov = 62 }
 		end,
 		step = function(t)
 			Lounge.sway(room, t, 0.05, 4)
@@ -368,17 +368,17 @@ local function bell(parent: Instance): Scene
 	local glow = Make.point(folder, v3(), Color3.fromRGB(255, 206, 130), 1.6, 15)
 	Make.point(folder, v3(-3.6, 8.6, -3.4), Color3.fromRGB(255, 206, 150), 0.9, 12)
 	Make.spot(folder, v3(0, 13, -46), v3(0, 2, -24), Color3.fromRGB(255, 190, 110), 5, 40, 60, true)
-	local body = beast(0.9)
-	body.width = 4.1
+	local body = beast(0.95)
+	body.width, body.height = 4.3, 5.1
 	local mid = Corridor.mid
 	return {
 		triangles = rug.triangles,
 		you = modelOf(you),
 		view = function()
-			return { eye = v3(2.8, 7, 6), look = v3(-0.4, 4.1, -24), fov = 54 }
+			return { eye = v3(2.8, 5.6, 6), look = v3(-0.4, 4.5, -24), fov = 54 }
 		end,
 		step = function(t)
-			local nose = -19 + math.min(5, t * 3)
+			local nose = -21 + math.min(5, t * 3)
 			local at: Where = function(s)
 				return sin(s * 0.13 + 0.6) * 1.1 * math.min(1, s / 14), nose - s - mid
 			end
@@ -398,7 +398,7 @@ local function bell(parent: Instance): Scene
 			return rug:shape(function(x, z)
 				return Swell.at(body, path, x, z)
 			end, function(x, z, r)
-				return Swell.stirs(path, x, z, r)
+				return Swell.stirs(body, path, x, z, r)
 			end)
 		end,
 		hud = function(g)
@@ -457,7 +457,7 @@ local function lift(parent: Instance): Scene
 		triangles = room.rug.triangles,
 		you = modelOf(you),
 		view = function()
-			return { eye = v3(1.8, 8, -14), look = v3(0.2, 5.3, Z), fov = 57 }
+			return { eye = v3(3.6, 12, -3), look = v3(-0.4, 5.7, -26), fov = 57 }
 		end,
 		step = function(t)
 			Lounge.sway(room, t, 0.05, 4)
@@ -496,7 +496,7 @@ local function title(parent: Instance): Scene
 	local ben = Cast.new(f, "ben")
 	Make.point(f, v3(-6, 25, 20), Color3.fromRGB(255, 214, 150), 1.15, 60, true)
 	local body = beast(1)
-	body.height = 3.7
+	body.height = 4.2
 	return {
 		triangles = room.rug.triangles,
 		you = modelOf(you),
@@ -575,7 +575,7 @@ local function pass(parent: Instance): Scene
 			return room.rug:shape(function(x, z)
 				return Swell.at(body, path, x, z)
 			end, function(x, z, r)
-				return Swell.stirs(path, x, z, r)
+				return Swell.stirs(body, path, x, z, r)
 			end)
 		end,
 		hud = function(_g) end,
