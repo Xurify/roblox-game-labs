@@ -7,12 +7,17 @@
 local process = require("@lune/process")
 local Night = require("../src/shared/Sim/Night")
 local Bots = require("../src/shared/Sim/Bots")
+local Trips = require("../src/shared/Sim/Trips")
 local g = require("./gauge")
 local RUNS = tonumber(process.args[1]) or 20
 local n = tonumber(process.args[2]) or 1
 local PEOPLE = tonumber(process.args[3]) or 3
 local HOW = process.args[4] or "wait"
 
+-- to try other rooms: ... wait x <room of person 2> <room of person 3>
+if process.args[7] then
+	Trips.pinned[n] = { tonumber(process.args[6]), tonumber(process.args[7]) }
+end
 local house = Night.make(n)
 local lane = Bots.lane(house)
 local out, secs = {}, 0
