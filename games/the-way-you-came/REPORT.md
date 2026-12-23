@@ -47,8 +47,10 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | Night 2, running at the front door the moment it opens | Caught there three times out of three, 8 to 10 studs inside |
 | Night 3, with lever and gate | 62 s, first try, 21 buttons, two stars, June's lantern |
 | Front door, standing 7 studs to the side | Opened 1.0 s before the doll, which stood on the porch. It went past 7 studs away, out 2.6 s after its step |
-| Night 4, dark, with two traps | 89 s, first try, 30 buttons, one star, Pip's wings, two dolls broken by traps |
-| Night 5 | 133 s, first try, 45 buttons, two stars, wooden hands, two dolls broken by traps and two by a crash. It stood still for a moment once, then went on |
+| Night 4, dark, with two traps | 92 s, first try, 32 buttons, one star, Pip's wings, two dolls broken by traps (the star needs three) |
+| Night 5 | 122 s, first try, 42 buttons, one star, wooden hands, two dolls broken by traps and two by a crash |
+| Night 17, new house | Caught once before a narrow piece near the door. The second try ran out of test time in the entrance hall |
+| Night 25, new house | 182 s, first try, 59 buttons, two stars, eight dolls broken, the first three breaks paid 5 each, the others nothing |
 | Caught, back on the porch | 2.24 s, on a phone screen 2.21 s |
 | Turning and standing in the front door while it shuts | Moved 0.00 studs |
 | Walking against the shut door | It holds |
