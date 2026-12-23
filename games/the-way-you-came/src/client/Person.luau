@@ -58,7 +58,7 @@ local function sleeve(side: number): MeshPart?
 		14,
 		WHITE
 	)
-	return Wear.knit(b, "Sleeve", 0.42)
+	return Wear.knit(b, "Sleeve", 0.24)
 end
 local function mitten(side: number, trim: boolean): MeshPart?
 	local b = Mesh.new()
@@ -74,7 +74,7 @@ local function mitten(side: number, trim: boolean): MeshPart?
 		b:blob(v3(0.16, 0.165, 0.27), 2, at * cf(0, 0, -0.15), WHITE)
 		b:blob(v3(0.075, 0.13, 0.09), 2, at * cf(0, 0.075, -0.13) * ang(-0.8, 0, 0), WHITE)
 	end
-	return Wear.knit(b, "Mitten", 0.36)
+	return Wear.knit(b, "Mitten", 0.2)
 end
 
 function Person.load()
@@ -400,6 +400,7 @@ export type Ride = typeof(setmetatable(
 		in_: number,
 		calm: boolean,
 		id: string,
+		glow: Attachment?,
 	},
 	Ride
 ))
@@ -435,7 +436,9 @@ function Person.ride(who: Who): Ride
 			local t = made[name .. (if side == 1 then "R" else "L")]
 			if t then
 				local p = t:Clone()
-				Wear.dye(p, if name == "rideArm" then cloth elseif name == "rideHand" then hand else CUFF)
+				-- the night is blue: a warmer dye keeps the wool the colour it has under a lamp
+				local c = if name == "rideArm" then cloth elseif name == "rideHand" then hand else CUFF
+				Wear.dye(p, Color3.new(math.min(1, c.R * 1.12), c.G, c.B * 0.84))
 				p.Size *= NEAR
 				p.CastShadow = false
 				p.Parent = folder
@@ -443,12 +446,23 @@ function Person.ride(who: Who): Ride
 			end
 		end
 	end
+	-- a light of their own, so small that it only reaches the wool: dark rooms do not swallow them
+	local own = Instance.new("PointLight")
+	own.Range = 1.6
+	own.Brightness = 0.55
+	own.Color = rgb(255, 236, 208)
+	own.Shadows = false
+	local spot = Instance.new("Attachment")
+	own.Parent = spot
+	spot.Parent = workspace.Terrain
+	self.glow = spot
 	RunService:BindToRenderStep(self.id, Enum.RenderPriority.Camera.Value + 5, function(dt)
 		local cam = workspace.CurrentCamera
 		local want = math.clamp((14 - self.d) / 11, 0, 1)
 		self.tight += (want - self.tight) * math.min(1, dt * 7)
 		self.in_ = math.min(1, self.in_ + dt / 0.35)
 		local t = os.clock()
+		spot.WorldPosition = cam.CFrame * v3(0, -0.28, -0.42)
 		local shake = if self.calm then 0 else self.tight * 0.011 * math.sin(t * 2 * pi * 9)
 		local rise = -0.5 * (1 - self.in_) ^ 3 + self.tight * 0.035 + math.sin(t * 1.7) * 0.004
 		-- narrow screens show less at the sides, the field of view decides how far down the edge is
@@ -469,6 +483,9 @@ function Ride.reduced(self: Ride, on: boolean)
 end
 function Ride.destroy(self: Ride)
 	RunService:UnbindFromRenderStep(self.id)
+	if self.glow then
+		self.glow:Destroy()
+	end
 	self.folder:Destroy()
 end
 

@@ -22,7 +22,7 @@ Prints.Ahead = 3 -- seconds
 local MOST = 760
 
 local CREAM = Color3.fromRGB(232, 212, 170) -- lamps lift it to #F6E8C8
-local RED, HOT = Color3.fromRGB(255, 58, 38), Color3.fromRGB(255, 122, 76)
+local RED, HOT = Color3.fromRGB(255, 52, 34), Color3.fromRGB(255, 84, 52)
 local CHALK = Color3.fromRGB(172, 186, 222)
 local v3, cf = Vector3.new, CFrame.new
 local Mat = Enum.Material

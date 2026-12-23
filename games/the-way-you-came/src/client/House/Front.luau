@@ -4,7 +4,9 @@
 --   Front.load()                                 carve (yields)
 --   local f = Front.new(parent, origin, doorX, opts)
 --       opts = { saved = { Who, ... }, jar = 24, coat = "pine", mood = built.mood, lit = 2 }   (Who: see Person.luau)
---     f:door(open)                               swings inward in 0.35 s, never pushes you, waits while you stand in it
+--       turn: 1 if the way goes on to the right (+x), -1 to the left: the door folds away on the other side.
+--       rooms = plan.rooms, so that rooms beside the front get an outside too
+--     f:door(open)                               swings inward in 0.4 s, never pushes you, waits while you stand in it
 --     f:warn(k)                                  lantern: 0 gold, 1 red. Raise it over the 2.5 s before a doll comes in
 --     f:knock()                                  the door shakes twice
 --     f:gold(on)                                 the way out shines: call after the pickup
@@ -30,6 +32,7 @@ local WHITE = Color3.new(1, 1, 1)
 local GOLD, WARM, RED = rgb(255, 201, 74), rgb(255, 215, 138), rgb(255, 62, 40)
 local BOARD, TRIM, ROOF = rgb(84, 104, 158), rgb(206, 214, 232), rgb(58, 56, 92)
 local LOW = -1.6 -- the garden lies this much under the porch
+local WIDE = math.rad(158) -- open means flat against the wall, out of everybody's way
 
 local made: { [string]: MeshPart } = {}
 function Front.load()
@@ -125,7 +128,15 @@ function Front.load()
 	})
 end
 
-export type Opts = { saved: { Person.Who }?, jar: number?, coat: string?, mood: any?, lit: number? }
+export type Opts = {
+	saved: { Person.Who }?,
+	jar: number?,
+	coat: string?,
+	mood: any?,
+	lit: number?,
+	turn: number?,
+	rooms: { any }?,
+}
 export type Front = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -136,6 +147,7 @@ export type Front = typeof(setmetatable(
 		shake: number,
 		leaf: Model,
 		hinge: CFrame,
+		hand: number,
 		block: BasePart,
 		glass: { BasePart },
 		lamps: { Light },
@@ -212,6 +224,36 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 			ROOF,
 			Mat.WoodPlanks
 		)
+	end
+	-- rooms that lie further along the street get the same boards outside
+	for _, r in o.rooms or {} do
+		if r.z == 0 and not r.closed then
+			for s = -1, 1, 2 do
+				local x0, x1 = r.x * 10 - doorX, (r.x + r.w) * 10 - doorX
+				x0, x1 = if s > 0 then math.max(x0, W / 2) else x0, if s > 0 then x1 else math.min(x1, -W / 2)
+				if x1 - x0 > 0.5 then
+					local mid, wide = (x0 + x1) / 2, x1 - x0
+					part(
+						into,
+						v3(wide, 13.6, 0.5),
+						base * cf(mid, LOW + 6.8, -0.3),
+						BOARD:Lerp(Color3.new(), 0.12),
+						Mat.Wood
+					)
+					part(into, v3(wide, 0.5, 0.9), base * cf(mid, 12.2, -0.5), TRIM, Mat.Wood)
+					part(into, v3(wide, 0.5, 9), base * cf(mid, 13.6, 3.4) * ang(-0.35, 0, 0), ROOF, Mat.WoodPlanks)
+					for i = 0, 7 do
+						part(
+							into,
+							v3(wide, 0.14, 0.2),
+							base * cf(mid, LOW + 0.8 + i * 1.7, -0.6),
+							BOARD:Lerp(WHITE, 0.1),
+							Mat.Wood
+						)
+					end
+				end
+			end
+		end
 	end
 	-- windows: one is lit for everybody you have saved
 	local lit, n = o.lit or #(o.saved or {}), 0
@@ -297,29 +339,31 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 	local leaf = Instance.new("Model")
 	leaf.Name = "FrontDoor"
 	local DW, DH = 4.3, 7.6
-	local hinge = base * cf(-DW / 2, 0, 0.1)
+	local hand = if (o.turn or 1) < 0 then -1 else 1 -- the hinge is on the far side of the way in
+	local hinge = base * cf(-hand * DW / 2, 0, 0.1)
 	local paint = rgb(214, 158, 56)
-	local sheet = part(leaf, v3(DW, DH, 0.36), hinge * cf(DW / 2, DH / 2 + 0.06, 0), paint, Mat.Wood)
+	local sheet = part(leaf, v3(DW, DH, 0.36), hinge * cf(hand * DW / 2, DH / 2 + 0.06, 0), paint, Mat.Wood)
 	leaf.PrimaryPart = sheet
-	sheet.PivotOffset = cf(-DW / 2, -DH / 2 - 0.06, 0)
+	sheet.PivotOffset = cf(-hand * DW / 2, -DH / 2 - 0.06, 0)
 	for s = -1, 1, 2 do
 		for _, p in { { -1, 5.3, 3.4 }, { 1, 5.3, 3.4 }, { -1, 1.9, 2.4 }, { 1, 1.9, 2.4 } } do
 			part(
 				leaf,
 				v3(1.55, p[3], 0.06),
-				hinge * cf(DW / 2 + p[1], p[2], s * 0.2),
+				hinge * cf(hand * DW / 2 + p[1], p[2], s * 0.2),
 				paint:Lerp(rgb(110, 60, 20), 0.5),
 				Mat.Wood
 			)
 			part(
 				leaf,
 				v3(1.2, p[3] - 0.35, 0.1),
-				hinge * cf(DW / 2 + p[1], p[2], s * 0.22),
+				hinge * cf(hand * DW / 2 + p[1], p[2], s * 0.22),
 				paint:Lerp(WHITE, 0.08),
 				Mat.Wood
 			)
 		end
-		local knob = part(leaf, Vector3.one * 0.5, hinge * cf(DW - 0.45, 3.7, s * 0.45), rgb(240, 200, 110), Mat.Metal)
+		local knob =
+			part(leaf, Vector3.one * 0.5, hinge * cf(hand * (DW - 0.45), 3.7, s * 0.45), rgb(240, 200, 110), Mat.Metal)
 		knob.Shape = Enum.PartType.Ball
 	end
 	leaf.Parent = into
@@ -430,7 +474,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 		p.CastShadow = false
 	end
 	-- ------------------------------------------------ the fire
-	local fireAt = (base * cf(-14.5, LOW, -21)).Position
+	local fireAt = (base * cf(-13.5, LOW, -20)).Position
 	for i = 0, 9 do
 		local a = i / 10 * 2 * pi
 		local s = part(
@@ -469,7 +513,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 	end
 	local fire = Instance.new("PointLight")
 	fire.Color = rgb(255, 160, 84)
-	fire.Range = 30
+	fire.Range = 36
 	fire.Brightness = 2
 	fire.Shadows = true
 	local hearth = part(into, v3(0.2, 0.2, 0.2), cf(fireAt + v3(0, 2.4, 0)), GOLD)
@@ -523,6 +567,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 		shake = 0,
 		leaf = leaf,
 		hinge = hinge,
+		hand = hand,
 		block = block,
 		glass = glass,
 		lamps = lights,
@@ -544,7 +589,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 	self:fill(o.jar or 0)
 	self:coat(o.coat or "pine")
 	self:door(true)
-	self.angle = math.rad(104)
+	self.angle = WIDE
 	self:step(0, 0, nil)
 	return self
 end
@@ -639,24 +684,26 @@ function Front.knock(self: Front)
 end
 
 function Front.step(self: Front, now: number, dt: number, me: Vector3?)
-	local goal = if self.open then math.rad(104) else 0
+	local goal = if self.open then WIDE else 0
 	local inWay = false
 	if me then
 		local p = self.hinge:PointToObjectSpace(me)
-		inWay = p.X > -1.2 and p.X < 5.6 and p.Z > -1.7 and p.Z < 5.4 and math.abs(p.Y) < 10
-		-- shutting waits until nobody stands where the door swings
-		if goal < self.angle and inWay and p.Z < 5.2 then
+		-- where the door swings: a circle round its hinge, on the inside
+		local far = math.sqrt(p.X * p.X + p.Z * p.Z)
+		inWay = far < 5.6 and p.Z > -1.7 and math.abs(p.Y) < 10
+		-- shutting waits until nobody stands there
+		if goal < self.angle and inWay then
 			goal = self.angle
 		end
 	end
 	local left = goal - self.angle
-	local by = math.rad(104) / 0.35 * dt
+	local by = WIDE / 0.4 * dt
 	self.angle = if math.abs(left) <= by then goal else self.angle + math.sign(left) * by
 	self.shake = math.max(0, self.shake - dt)
 	local rattle = if self.shake > 0
 		then math.sin(self.shake * 70) * 0.012 * (if self.shake % 0.3 > 0.14 then 1 else 0)
 		else 0
-	self.leaf:PivotTo(self.hinge * ang(0, -self.angle - rattle, 0))
+	self.leaf:PivotTo(self.hinge * ang(0, self.hand * (-self.angle - rattle), 0))
 	local shut = self.angle < 0.05 and not self.open
 	if self.block.CanCollide ~= shut then
 		self.block.CanCollide = shut
@@ -666,10 +713,10 @@ function Front.step(self: Front, now: number, dt: number, me: Vector3?)
 	for i, g in self.glass do
 		g.Color = color:Lerp(Color3.new(), 0.25 * (1 - pulse))
 		self.lamps[i].Color = color
-		self.lamps[i].Brightness = (1.2 + self.red * 1.4 + (if self.shine then 0.9 else 0)) * pulse
+		self.lamps[i].Brightness = (0.85 + self.red * 1.1 + (if self.shine then 0.25 else 0)) * pulse
 	end
-	local wide = self.angle / math.rad(104)
-	self.pool.Brightness = wide * (if self.shine then 3.2 else 1.7)
+	local wide = self.angle / WIDE
+	self.pool.Brightness = wide * (if self.shine then 2.1 else 1.3)
 	-- fire
 	local f = math.noise(now * 3.1, 2) * 0.5
 	self.fire.Brightness = 2 + f

@@ -7,6 +7,8 @@
 --   w:hear(topic, data)                       give it every Tell message; it takes what it can draw:
 --       go line leave broken close pick drop trap lever gate again back door pause (pause holds every clock in here)
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
+--   w:ending(done)                            night 5, about 6 s, seen from the garden: they walk to the fire, a wooden you
+--                                             stands in the doorway, the door shuts. Takes the camera, gives it back
 --   w:destroy()
 -- What the rest of the game may read:
 --   w.near      studs to the closest doll in the house (99 if none), w.nearest = { owner, k, pos } or nil
@@ -86,13 +88,14 @@ export type World = typeof(setmetatable(
 		knocked: number,
 		doorTill: number,
 		frozen: number?,
+		staged: boolean,
 		gateWas: boolean,
 		on: (string, Vector3?, number?) -> (),
 	},
 	World
 ))
 
-local cone: MeshPart? = nil
+local cone: MeshPart?, shade: MeshPart? = nil, nil
 function World.load()
 	if World.loaded then
 		return
@@ -100,8 +103,17 @@ function World.load()
 	local jobs = { Doll.load, Wear.load, Prints.load, Trap.load, Things.load, Person.load, Front.load }
 	table.insert(jobs, function()
 		local b = Mesh.new()
-		b:lathe({ Vector2.new(0.5, 0), Vector2.new(4.2, -10.4) }, 28)
+		b:lathe({ Vector2.new(1.1, 0), Vector2.new(4.2, -9.3) }, 28)
 		cone = b:build({ smooth = 60, material = Enum.Material.Neon, name = "LightCone" })
+	end)
+	table.insert(jobs, function()
+		local b = Mesh.new()
+		b:lathe({ Vector2.new(1.25, -0.3), Vector2.new(1.2, -0.2), Vector2.new(0.5, 0.62), Vector2.new(0.16, 0.8) }, 24)
+		b:lathe(
+			{ Vector2.new(0.16, 0.74), Vector2.new(0.46, 0.56), Vector2.new(1.14, -0.24), Vector2.new(1.25, -0.3) },
+			24
+		)
+		shade = b:build({ smooth = 50, material = Enum.Material.SmoothPlastic, name = "Shade" })
 	end)
 	local left = #jobs
 	for _, job in jobs do
@@ -153,7 +165,9 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 	local into: Instance = opts.parent or workspace
 	folder.Parent = into
 	local built = Build.new({ house = plan, origin = origin, finds = {} }, folder)
-	for id in built.lamps do
+	for id, l in built.lamps do
+		local bright = l.light :: PointLight
+		bright.Range += 6 -- long halls, few lamps
 		built:setLamp(id, not plan.dark)
 	end
 	local function height(x: number, z: number): number
@@ -173,7 +187,13 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 	local seat = CFrame.lookAt(at, v3(origin.X + last.x, at.Y, origin.Z + last.z + 0.01))
 	local spot = Instance.new("Model")
 	spot.Name = "Spot"
-	local bulb = Make.part(spot, v3(0.8, 0.3, 0.8), cf(at + v3(0, 10.7, 0)), Things.gold, Enum.Material.Neon)
+	local bulb =
+		Make.part(spot, v3(0.9, 0.9, 0.9), cf(at + v3(0, 9.55, 0)), Color3.fromRGB(255, 206, 120), Enum.Material.Neon)
+	bulb.Shape = Enum.PartType.Ball
+	Make.part(spot, v3(0.09, 1.2, 0.09), cf(at + v3(0, 10.5, 0)), Color3.fromRGB(56, 52, 74), Enum.Material.Metal)
+	if shade then
+		Mesh.place(shade, cf(at + v3(0, 9.4, 0)), spot).Color = Color3.fromRGB(52, 62, 140)
+	end
 	local s = Instance.new("SpotLight")
 	s.Face = Enum.NormalId.Bottom
 	s.Angle = 62
@@ -183,13 +203,20 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 	s.Shadows = true
 	s.Parent = bulb
 	if cone then
-		local c = Mesh.place(cone, cf(at + v3(0, 10.6, 0)), spot)
-		c.Color = Color3.fromRGB(255, 206, 110)
+		local c = Mesh.place(cone, cf(at + v3(0, 9.4, 0)), spot)
+		c.Color = Color3.fromRGB(255, 186, 96)
 		c.Transparency = 0.93
 		c.CastShadow = false
 	end
 	spot.Parent = folder
 	local gate = Things.gate(folder, origin, plan, height)
+	local turn = 1
+	for _, r in plan.route do
+		if math.abs(r.x - plan.start.x) > 3 then
+			turn = math.sign(r.x - plan.start.x)
+			break
+		end
+	end
 	local lines: { [number]: Behind.Line } = {}
 	local self: World = setmetatable({
 		plan = plan,
@@ -202,6 +229,8 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 			jar = opts.jar,
 			coat = opts.coat,
 			mood = built.mood,
+			turn = turn,
+			rooms = plan.rooms,
 		}),
 		gate = gate,
 		loot = Things.loot(folder, origin, plan, height),
@@ -231,6 +260,7 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		knocked = 0,
 		doorTill = 0,
 		frozen = nil :: number?,
+		staged = false,
 		gateWas = false,
 		on = function() end,
 	}, World) :: any
@@ -311,7 +341,7 @@ local function takeUp(self: World)
 	letGo(self)
 	self.holding = true
 	self.held = Trap.new(self.folder, cf(), "held");
-	(self.held :: Trap.Trap):scale(0.2)
+	(self.held :: Trap.Trap):scale(0.155)
 	local c = Players.LocalPlayer.Character
 	local b = c and c:FindFirstChildOfClass("BodyColors")
 	local wooden = table.find(self.opts.gifts or {}, "hands") ~= nil
@@ -563,13 +593,13 @@ function World.step(self: World, now: number, dt: number)
 			end
 		end
 	end
-	if open ~= self.open then
+	if open ~= self.open and not self.staged then
 		self.open = open
 		self.front:door(open)
 		self.on(if open then "door" else "shut", self.front.lampAt)
 	end
 	self.next = soon
-	self.front:warn(warn_)
+	self.front:warn(if self.staged then 0 else warn_)
 	local meWorld = if me then self.origin + me else nil
 	self.front:step(now, dt, meWorld)
 	self.loot:step(now)
@@ -603,24 +633,25 @@ function World.step(self: World, now: number, dt: number)
 	local held = self.held
 	if held then
 		local sway = math.sin(now * 1.6) * 0.006
-		held:place(cam.CFrame * cf(0.44 * wide, -0.36 * low + sway, -0.92) * ang(0.62, -0.5, 0.1))
+		held:place(cam.CFrame * cf(0.52 * wide, -0.4 * low + sway, -0.95) * ang(0.75, -0.35, 0.08))
 		if self.hand then
 			local o = self.hand:GetAttribute("Offset") :: Vector3
+			-- fingers up behind the board, the thumb on top of it
 			self.hand.CFrame = cam.CFrame
-				* cf(0.56 * wide, -0.53 * low + sway, -0.78)
-				* ang(2.2, 0.3, 0.5)
+				* cf(0.6 * wide, -0.66 * low + sway, -0.86)
+				* ang(2.5, 0.25, 0.35)
 				* cf(o * 0.62)
 		end
 		self.ghost = nil
 		local near = if me then self.prints:nearest(me.X, me.Z, 7, self.opts.me) else nil
-		local shade = self.ghosted
-		if near and shade then
+		local pale = self.ghosted
+		if near and pale then
 			self.ghost = { x = near.x, z = near.z, yaw = near.yaw }
-			shade:place(
+			pale:place(
 				cf(self.origin + v3(near.x, self.built:height(near.x, near.z) + 0.04, near.z)) * ang(0, near.yaw, 0)
 			)
-		elseif shade then
-			shade:place(cf(0, -500, 0))
+		elseif pale then
+			pale:place(cf(0, -500, 0))
 		end
 	end
 	local lamp = self.lamp
@@ -634,6 +665,54 @@ function World.step(self: World, now: number, dt: number)
 			end
 		end
 	end
+end
+
+-- Nothing is said: you see who came out and who stayed.
+function World.ending(self: World, done: (() -> ())?)
+	local cam = workspace.CurrentCamera
+	local was = cam.CameraType
+	drop(self)
+	self.person:hide(true)
+	local step = self.origin + v3(self.plan.start.x, 0, 0)
+	local from, to = step + v3(7, 1.6, -27), step + v3(4.5, 2.4, -23)
+	self.staged = true
+	self.front:door(true)
+	self.front:arrive(self.who, nil)
+	task.spawn(function()
+		local twin = Behind.copy(self.opts.me, true)
+		if twin and self.folder.Parent then
+			Doll.paint(twin, self.opts.coat or "pine")
+			Wear.put(twin, self.opts.gifts or {}, false)
+			local root = twin:FindFirstChild("HumanoidRootPart")
+			local hum = twin:FindFirstChildOfClass("Humanoid")
+			if root and root:IsA("BasePart") and hum then
+				root.CFrame = cf(step + v3(0, hum.HipHeight + root.Size.Y / 2, 1.4))
+			end
+			twin.Parent = self.folder
+		end
+	end)
+	task.spawn(function()
+		local t0 = os.clock()
+		while self.folder.Parent do
+			local t = os.clock() - t0
+			if t > 6 then
+				break
+			end
+			if t > 4.3 then
+				self.front:door(false)
+			end
+			local k = math.min(1, t / 6)
+			k = k * k * (3 - 2 * k)
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.FieldOfView = 58
+			cam.CFrame = CFrame.lookAt(from:Lerp(to, k), step + v3(-3.2 + 2.6 * k, 3.2, -3))
+			game:GetService("RunService").RenderStepped:Wait()
+		end
+		cam.CameraType = was
+		if done then
+			done()
+		end
+	end)
 end
 
 function World.destroy(self: World)

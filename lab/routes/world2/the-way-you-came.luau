@@ -1,6 +1,6 @@
 -- Walks real nights without a server: the route plays the server's part. Which nights: NIGHTS below.
 return function(Lab)
-	local NIGHTS = { 1, 3 }
+	local NIGHTS = { 5, 2 }
 	local RS = game:GetService("ReplicatedStorage")
 	local RunService = game:GetService("RunService")
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
@@ -15,9 +15,16 @@ return function(Lab)
 	local t = os.clock()
 	World.load()
 	Lab.log("carved in", os.clock() - t)
-	while not Lab.root() do task.wait() end
-	local root = Lab.root()
-	root.Anchored = true
+	-- no server, no body: a copy of the player stands in for it, unseen
+	local body = need("Behind").copy(id, false)
+	for _, d in body:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then d.Transparency = 1 end
+		if d:IsA("BasePart") then d.CastShadow = false end
+	end
+	body.Name = "Me" body.Parent = workspace
+	Lab.player.Character = body
+	local root = body:WaitForChild("HumanoidRootPart", 5)
+	Lab.log("body", root ~= nil, Lab.player.Character ~= nil)
 	local cam = workspace.CurrentCamera
 	for _, n in NIGHTS do
 		local plan = Plan.make(n)
@@ -37,7 +44,7 @@ return function(Lab)
 			dt = math.min(dt, 0.1) * speed
 			now += dt
 			root.CFrame = C(O + pos + V(0, 3, 0)) * CFrame.Angles(0, yaw, 0)
-			if not free then
+			if not free and live ~= "end" then
 				cam.CameraType = Enum.CameraType.Scriptable
 				cam.FieldOfView = 66
 				cam.CFrame = C(O + pos + V(0, 4.6, 0)) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
@@ -67,10 +74,9 @@ return function(Lab)
 			speed = 1 pitch = 0
 		end
 		task.wait(1)
-		shot("door", plan.start.x, 4)
-		shot("jar", plan.start.x + 6, -3, -0.25)
+		if n < 4 then shot("door", plan.start.x, 4) end
 		pos = V(plan.start.x, 0, -9) shot("fire", plan.start.x - 14.5, -21, -0.12)
-		pos = V(plan.start.x - 8, -1.6, -26) shot("house", plan.start.x + 1, 0, 0.18)
+		if n < 4 then pos = V(plan.start.x - 8, -1.6, -26) shot("house", plan.start.x + 1, 0, 0.18) end
 		pos = V(plan.start.x, 0, -8) yaw = math.pi
 		go(plan.start.x, 0)
 		began = now w:hear("go", { owner = id, began = now })
@@ -90,10 +96,14 @@ return function(Lab)
 				end
 				if plan.gate and not plan.seen and (V(plan.gate.x, 0, plan.gate.z) - pos).Magnitude < 17 then
 					plan.seen = true
-					w:hear("gate", { till = now + 5 }) task.wait(1.4)
-					shot("gate", plan.gate.x, plan.gate.z)
+					local keep = pos
+					local g, back = V(plan.gate.x, 0, plan.gate.z), V(plan.gate.nx, 0, plan.gate.nz)
+					w.gate.till = 0
+					pos = g - back * 13 task.wait(0.3) shot("gate_shut", g.X, g.Z)
+					w:hear("gate", { till = now + 5 }) task.wait(1.6) shot("gate_half", g.X, g.Z)
+					w:hear("gate", { till = now + 5 }) pos = keep
 				end
-				if s > shots * 38 + 12 then shots += 1 shot("in_" .. shots) end
+				if s > shots * (n > 3 and 90 or 50) + 12 then shots += 1 shot("in_" .. shots) end
 			end)
 			walked = from + (pos - before).Magnitude
 			if i == #r - 1 then shot("person", plan.person.x, plan.person.z, -0.05) end
@@ -102,6 +112,11 @@ return function(Lab)
 		w:hear("pick", { by = id, what = "person", id = 1 })
 		task.wait(0.8)
 		local met = 0
+		if w.holding then
+			task.wait(0.3) shot("holding", r[#r - 2].x, r[#r - 2].z, -0.35)
+			local g = w.ghost
+			if g then w:hear("trap", { id = 1, x = g.x, z = g.z, yaw = g.yaw, by = id, snapped = false }) shot("set", g.x, g.z, -0.5) end
+		end
 		for i = #r - 1, 1, -1 do
 			go(r[i].x, r[i].z, function()
 				if w.near < 13 and met < 4 and w.nearest then
@@ -110,7 +125,7 @@ return function(Lab)
 					shot("meet_" .. met, q.pos.X, q.pos.Z, -0.08)
 					if met == 2 then
 						w:hear("broken", { owner = id, k = q.k, x = q.pos.X, z = q.pos.Z, by = "crash", pay = 5 })
-						for b = 1, 3 do shot("burst_" .. b, q.pos.X, q.pos.Z, -0.3) task.wait(0.1) end
+						for b = 1, 1 do shot("burst_" .. b, q.pos.X, q.pos.Z, -0.3) task.wait(0.1) end
 					end
 				end
 			end)
@@ -120,6 +135,15 @@ return function(Lab)
 		while w.next > 0.1 and now - t1 < 20 do task.wait() end
 		task.wait(1) shot("lantern", plan.start.x, 0, 0.12)
 		task.wait(1.6) shot("way_out", plan.start.x, 0, 0)
+		if n == 5 then
+			live = "end"
+			local over = false
+			w:ending(function() over = true end)
+			task.wait(2.2) Lab.shot("n5_end_1") task.wait(2.6) Lab.shot("n5_end_2")
+			local t2 = os.clock()
+			while not over and os.clock() - t2 < 6 do task.wait() end
+			live = true
+		end
 		w:hear("again", {})
 		pos = V(plan.start.x, 0, 4) task.wait(0.3) shot("again", r[3] and r[3].x or 0, 30, -0.2)
 		live = false

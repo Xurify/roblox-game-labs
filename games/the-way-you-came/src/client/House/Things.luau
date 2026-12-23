@@ -205,7 +205,7 @@ function Things.yarn(
 		if d.Magnitude < 0.02 then
 			continue
 		end
-		local n = math.max(1, math.round(d.Magnitude / 2.2))
+		local n = math.max(1, math.round(d.Magnitude / 1.5))
 		local side = v3(-d.Z, 0, d.X).Unit
 		for k = 0, n - 1 do
 			local s = walked + d.Magnitude * k / n
@@ -219,12 +219,15 @@ function Things.yarn(
 		local a, b = origin + fine[i], origin + fine[i + 1]
 		local d = b - a
 		if d.Magnitude > 0.05 then
+			-- glows a little, so that it leads the way through dark rooms too; light and deep pieces look twisted
+			local top = math.max(color.R, color.G, color.B, 0.1)
+			local k = (if dark then 0.5 else 0.66) * (if i % 2 == 0 then 0.86 else 1) / top
 			local p = part(
 				into,
-				v3(d.Magnitude + 0.12, 0.24, 0.24),
+				v3(d.Magnitude + 0.12, 0.27, 0.27),
 				CFrame.lookAt((a + b) / 2, b) * ang(0, pi / 2, 0),
-				if dark then color:Lerp(Color3.new(), 0.45) else color,
-				if dark then Mat.Neon else Mat.Fabric
+				Color3.new(color.R * k, color.G * k, color.B * k),
+				Mat.Neon
 			)
 			p.Shape = Enum.PartType.Cylinder
 			p.CastShadow = false

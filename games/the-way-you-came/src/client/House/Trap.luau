@@ -145,6 +145,11 @@ function Trap.scale(self: Trap, k: number)
 		e.part.Size *= k / self.size
 	end
 	self.base.Size *= k / self.size
+	for _, e in self.parts do
+		-- wood grain does not shrink with the board
+		e.part.Material = Enum.Material.SmoothPlastic
+		e.part.CastShadow = false
+	end
 	self.size = k
 	show(self)
 end
