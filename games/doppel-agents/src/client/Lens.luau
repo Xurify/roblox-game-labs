@@ -26,6 +26,7 @@ local aside, asideTo = 0, 0 -- studs to the right of where Roblox puts the camer
 local close, closeTo = 1, 1 -- share of its distance to you
 local fading: { [BasePart]: number } = {} -- posts on their way to this transparency
 local columns: { BasePart } = {}
+local arches: { BasePart } = {}
 local lastFeelEye: Vector3? = nil
 local lastFeelLook: Vector3? = nil
 local lastFeelFocus: Vector3? = nil
@@ -211,6 +212,18 @@ local function posts(eye: Vector3, me: Vector3)
 			end
 		end
 	end
+	-- A door frame the lens is passing through would fill the picture.
+	for _, a in arches do
+		if a.Parent then
+			local at = a.CFrame:PointToObjectSpace(eye)
+			local off =
+				math.max(math.abs(at.X) - a.Size.X / 2, math.abs(at.Y) - a.Size.Y / 2, math.abs(at.Z) - a.Size.Z / 2)
+			local want = math.clamp((5 - off) / 2.5, 0, 1)
+			if want > 0 or a.LocalTransparencyModifier > 0 then
+				fading[a] = want * 0.9
+			end
+		end
+	end
 end
 
 local function fade(dt: number)
@@ -231,6 +244,12 @@ end
 function Lens.install(world: Instance)
 	local function rebuildColumns()
 		table.clear(columns)
+		table.clear(arches)
+		for _, a in CollectionService:GetTagged("Arch") do
+			if a:IsA("BasePart") then
+				table.insert(arches, a)
+			end
+		end
 		for _, c in CollectionService:GetTagged("Column") do
 			if c:IsA("BasePart") then
 				table.insert(columns, c)
@@ -240,6 +259,8 @@ function Lens.install(world: Instance)
 	rebuildColumns()
 	CollectionService:GetInstanceAddedSignal("Column"):Connect(rebuildColumns)
 	CollectionService:GetInstanceRemovedSignal("Column"):Connect(rebuildColumns)
+	CollectionService:GetInstanceAddedSignal("Arch"):Connect(rebuildColumns)
+	CollectionService:GetInstanceRemovedSignal("Arch"):Connect(rebuildColumns)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { world }

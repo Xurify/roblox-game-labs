@@ -975,7 +975,14 @@ function Play.create(cb: Callbacks): any
 		elseif kind == "rankup" then
 			Sfx.play("reward")
 			local parts = string.split(text, "|")
-			band(parts[1], "New for you: " .. (parts[2] or ""), P.ivory, { P.burgundy, P.teal, P.ink }, 2.8)
+			task.spawn(function()
+				-- Good news waits until nobody is after you.
+				local till = os.clock() + 25
+				while state and (state.exposed > 0 or state.chase) and os.clock() < till do
+					task.wait(0.4)
+				end
+				band(parts[1], "New for you: " .. (parts[2] or ""), P.ivory, { P.burgundy, P.teal, P.ink }, 2.8)
+			end)
 		elseif kind == "file" then
 			-- What you know about tonight's rival: a banner for the name, the habit under it.
 			local parts = string.split(text, "|")

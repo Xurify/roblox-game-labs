@@ -147,6 +147,9 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 	local before = spy.desk
 	spy.desk = nil
 	local detour = if hs.rookie then 400 else 45
+	if before and (heist.terminals[before] or 0) > 0 then
+		spy.lastDesk = before
+	end
 	for _, term in ctx.handles.terminals do
 		if (heist.terminals[term.index] or 0) <= 0 then
 			local room = Maps.room(ctx.def, term.room)
@@ -154,6 +157,10 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 			local d = trip(pos, term.position) + (if Crowd.zoneAllowed(role, zone) then 0 else detour)
 			if term.index == before then
 				d -= 30
+			end
+			-- Orders send you somewhere new while anywhere else will do.
+			if term.index == spy.lastDesk then
+				d += 90
 			end
 			if d < bestD then
 				best, bestD, bestZone = term.position, d, zone

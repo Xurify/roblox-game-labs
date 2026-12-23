@@ -325,6 +325,7 @@ function Shell.install()
 			local p = keep(Mesh.place(arch, part.CFrame * CF(0, -part.Size.Y / 2, -0.35), root)) :: MeshPart
 			p.Size = V3(p.Size.X * part.Size.X / 10, p.Size.Y, p.Size.Z)
 			p.Color = theme.trim:Lerp(theme.wall, 0.2)
+			p:AddTag("Arch")
 		end
 		-- The room beyond, on a brass plate over the door.
 		local to = part:GetAttribute("To")

@@ -88,6 +88,7 @@ type SpyEntity = {
 	changed: boolean?, -- copied a look since the last chase tick
 	lessonAt: number?, -- first heist: when the slow guard shows up
 	desk: number?, -- the desk on this spy's orders
+	lastDesk: number?, -- the one searched before it
 	caughtUntil: number?, -- he moved in the photograph: hands up, and anybody can take his mask
 	maskBy: string?, -- who is taking it, while the takedown goes through
 	safeUntil: number?, -- nobody can hurt a spy who has just come back
@@ -960,11 +961,17 @@ local function processHeistEvents(events: { Heist.Event })
 		elseif ev.kind == "cracked" and ev.spy then
 			local spy = spies[ev.spy]
 			activeHandles.vault.packagePart.Transparency = 1
-			broadcastEvent(
-				"vault",
-				(if spy then spy.name else "A spy") .. " has the case. Stop them!",
-				Color3.fromRGB(255, 130, 80)
-			)
+			for _, player in Players:GetPlayers() do
+				local mine = spy ~= nil and spy.player == player
+				sendEvent(
+					player,
+					"vault",
+					if mine
+						then "You have the case. Get out!"
+						else (if spy then spy.name else "A spy") .. " has the case. Stop them!",
+					if mine then Color3.fromRGB(255, 220, 75) else Color3.fromRGB(255, 130, 80)
+				)
+			end
 			if spy and spy.player then
 				local profile = Store.get(spy.player)
 				profile.stats.cracks += 1
