@@ -346,7 +346,12 @@ function Fx.disaster(d: any)
 	local by = if d.free then "The audience voted for it" else `Courtesy of {d.by}`
 	-- a knockout word keeps the screen to itself; the alarm does not wait
 	local hold = math.max(0, wordUntil - now)
-	task.delay(hold, Fx.wipe, string.upper(d.name) .. "!", by, icon, 1.35)
+	task.delay(hold, function()
+		-- nor does a banner cross a replay; the timer chip is there when the show comes back
+		if not hushed then
+			Fx.wipe(string.upper(d.name) .. "!", by, icon, 1.35)
+		end
+	end)
 	Sfx.play("alarm")
 	Show.flash(icon, d.name)
 	Show.talk(2.4, "evil")
