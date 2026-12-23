@@ -60,7 +60,7 @@ Steering -1 to 1, and what this player's picture shows. The server takes the cam
 | `cord` | `on, who?` | stands on the road, door open / drives on |
 | `off` | `id, right, seconds` | this one walks out. `right`: it was the wrong one |
 | `home` | | at the depot |
-| `lost` | `id` | it took the wheel |
+| `lost` | `id` | it took the wheel. Comes before `wheel`, so the driver still knows that they drove |
 | `end` | `won, people, coins, best, isBest, mark, regular, opened, riders = {{id, kind, version, pay}}, trail = {{t, id, row, side}}, lost?, right, wrong` | right after `home` or `lost`. `trail` = where the ones who never got on sat |
 | `no` | | that does not work |
 

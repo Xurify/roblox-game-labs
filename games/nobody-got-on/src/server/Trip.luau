@@ -871,8 +871,8 @@ local function carryNews(news: { Ride.News })
 			tellAll("home", {})
 			finish(true)
 		elseif what == "lost" then
+			tellAll("lost", { id = n.id }) -- first, so that whoever drives still knows it
 			setDriver(nil)
-			tellAll("lost", { id = n.id })
 			finish(false, night.lostTo)
 		elseif what == "fork" then
 			tellAll("fork", forkCard())

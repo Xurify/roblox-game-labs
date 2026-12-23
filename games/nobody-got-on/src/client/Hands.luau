@@ -20,6 +20,7 @@ Hands.driving = false
 Hands.onCord = function() end
 Hands.onLeave = function() end
 Hands.shake = 0
+Hands.look = nil :: Vector3? -- turns my head there, whatever I want
 Hands.pad = 0 -- the thumb buttons write here
 
 export type Spec = {
@@ -221,7 +222,10 @@ function Hands.step(dt: number)
 		Hands.target = nil
 		return
 	end
-	if free then
+	if Hands.look then
+		local at = cam.CFrame.Position
+		cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(at, Hands.look), 1 - math.exp(-dt * 7))
+	elseif free then
 		-- arrow keys turn your head, for people without a mouse at hand
 		local want = (if UserInputService:IsKeyDown(LEFT) then 1 else 0)
 			- (if UserInputService:IsKeyDown(RIGHT) then 1 else 0)

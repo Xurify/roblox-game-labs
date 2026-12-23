@@ -55,6 +55,7 @@ local driver: number? = nil
 local stand: StopKit.Stand? = nil
 local old: { stand: StopKit.Stand?, depot: Model?, z: number }? = nil -- what rolls away behind us
 local depot: Depot.Depot? = nil
+local taker: Figure? = nil -- the one that has the wheel now
 local brought, doneHere = 0, false
 local cordOn = false
 local profile: Profile.Data? = nil
@@ -317,6 +318,10 @@ local function setPhase(to: string)
 	end
 end
 
+-- Not out of the game, only out of sight: a depot without a parent counts as gone and the road builds a second one
+local function hideDepot(m: Model)
+	m.Parent = ReplicatedStorage
+end
 local function showDepot()
 	if not depot then
 		depot = Depot.new(deps.parent, deps.road.depot)
@@ -333,7 +338,7 @@ local function rollAway()
 			StopKit.destroy(old.stand)
 		end
 		if old.depot then
-			old.depot.Parent = nil
+			hideDepot(old.depot)
 		end
 	end
 	local s = stand
@@ -355,6 +360,7 @@ local on: { [string]: (any) -> () } = {}
 
 function on.night(d)
 	HudEnd.hide()
+	Hands.look, taker = nil, nil
 	for _, f in figures do
 		drop(f)
 	end
@@ -397,13 +403,13 @@ function on.night(d)
 		local g = showDepot()
 		if phase ~= "depot" then
 			-- building it took so long that the bus is gone
-			g.model.Parent = nil
+			hideDepot(g.model)
 			return
 		end
 		Depot.at(g, 0)
 		deps.road:arrive(StopKit.area("depot"))
 	elseif depot then
-		depot.model.Parent = nil
+		hideDepot(depot.model)
 	end
 	if d.stop then
 		stand = StopKit.prepare(deps, d.stop)
@@ -672,6 +678,7 @@ end
 function on.home()
 	setPhase("home")
 	speed, visual = 0, 0
+	Depot.at(showDepot(), 0)
 	deps.road:arrive(StopKit.area("depot"))
 	deps.sound("brake", BusPlan.DRIVER.Position)
 	deps.music("depot")
@@ -682,24 +689,30 @@ function on.lost(d)
 	deps.sound("lost")
 	Hands.shake = 0.6
 	local f = figures[d.id]
+	taker = f
+	if f and not call(f.folk, "take", BusPlan.DRIVER) then
+		f.folk:reveal()
+		f.folk:sit(BusPlan.DRIVER)
+	end
+	-- whoever drives sees it in the mirror, everybody else over the wheel
+	Hands.look = if driver == me.UserId
+		then BusPlan.MIRROR.Position
+		else BusPlan.DRIVER.Position + Vector3.new(1, 3.2, 1.6)
 	task.spawn(function()
+		-- the lamps go out from the back; the one over the wheel lasts longest, so that you see who is there
 		for row = 5, 0, -1 do
 			if phase ~= "lost" then
 				return
 			end
-			call(deps.bus, "setLamp", row, 0)
+			call(deps.bus, "setLamp", row, if row == 0 then 0.6 else 0)
 			lampTime[row] = nil :: any
 			deps.sound("lampout")
-			if row == 1 and f then
-				if not call(f.folk, "take", BusPlan.DRIVER) then
-					f.folk:reveal()
-					f.folk:sit(BusPlan.DRIVER)
-				end
-				call(deps.bus, "setSteer", 1)
-			end
-			task.wait(0.3)
+			task.wait(if row == 0 then 0.8 else 0.28)
 		end
 		if phase == "lost" then
+			call(deps.bus, "setSteer", 1)
+			call(deps.bus, "setLamp", 0, 0)
+			deps.sound("lampout")
 			Hud.dark(1, 0.35)
 		end
 	end)
@@ -766,7 +779,7 @@ on["end"] = function(d: any)
 			end
 			task.wait(0.9)
 		else
-			task.wait(2.3)
+			task.wait(2.9)
 		end
 		if phase == "home" or phase == "lost" then
 			Hands.free(false)
@@ -911,7 +924,7 @@ function Ride.step(dt: number)
 				StopKit.destroy(o.stand)
 			end
 			if o.depot and not (leg.ending == "depot" and rest < 9) then
-				o.depot.Parent = nil
+				hideDepot(o.depot)
 			end
 			old = nil
 		end
@@ -939,7 +952,11 @@ function Ride.step(dt: number)
 
 	-- passengers
 	for _, f in figures do
-		if f.seated or f.drift or f.stood then
+		if f == taker then
+			-- it unfolds in two seconds here, not in four
+			f.folk:step(dt)
+			f.folk:step(dt)
+		elseif f.seated or f.drift or f.stood then
 			f.folk:step(dt)
 		else
 			StopKit.hurry(f.folk, dt, 9)
