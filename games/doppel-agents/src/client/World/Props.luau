@@ -1068,22 +1068,35 @@ function Props.install()
 	end)
 
 	RunService.RenderStepped:Connect(function()
+		if #spinning == 0 and #swaying == 0 then
+			return
+		end
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
 		local t = os.clock()
-		local eye = workspace.CurrentCamera.CFrame.Position
+		local eye = cam.CFrame.Position
 		for i = #spinning, 1, -1 do
 			local s = spinning[i]
 			if not s.part.Parent then
 				table.remove(spinning, i)
-			elseif (s.base.Position - eye).Magnitude < 70 then
-				s.part.CFrame = s.base * CFrame.fromAxisAngle(s.axis, t * s.speed)
+			else
+				local d = s.base.Position - eye
+				if d.X * d.X + d.Y * d.Y + d.Z * d.Z < 4900 then
+					s.part.CFrame = s.base * CFrame.fromAxisAngle(s.axis, t * s.speed)
+				end
 			end
 		end
 		for i = #swaying, 1, -1 do
 			local s = swaying[i]
 			if not s.part.Parent then
 				table.remove(swaying, i)
-			elseif (s.base.Position - eye).Magnitude < 60 then
-				s.part.CFrame = s.base * Ang(sin(t * 0.9 + s.seed) * 0.035, 0, sin(t * 0.7 + s.seed * 2) * 0.04)
+			else
+				local d = s.base.Position - eye
+				if d.X * d.X + d.Y * d.Y + d.Z * d.Z < 3600 then
+					s.part.CFrame = s.base * Ang(sin(t * 0.9 + s.seed) * 0.035, 0, sin(t * 0.7 + s.seed * 2) * 0.04)
+				end
 			end
 		end
 	end)

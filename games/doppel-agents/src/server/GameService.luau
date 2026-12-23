@@ -93,6 +93,9 @@ type SpyEntity = {
 	watch: Dossier.Night?, -- who stood beside them, and how long they fooled a rival (humans only)
 	downedBy: string?, -- the last rival to knock them out tonight
 	ready: boolean?, -- pressed the button on the morning paper
+	cachedZone: Maps.Zone?,
+	cachedWatchers: number?,
+	senseAt: number?,
 }
 
 type DecoyEntity = {
@@ -1768,27 +1771,64 @@ local function turretSight(turret: WorldBuilder.TurretHandle, spy: SpyEntity): T
 	}
 end
 
+local turretFilterAt = 0
+local turretFilterCount = -1
+
+local function hideTurretLaser(laser: BasePart)
+	if laser.Transparency ~= 1 then
+		laser.Transparency = 1
+	end
+end
+
 local function updateTurrets(dt: number)
 	-- Nobody shoots in the dark, at a photograph, or once the night is decided.
 	local blackout = activeHeist.blackoutLeft > 0 or photo.phase == "open" or not Heist.active(activeHeist)
-	local people: { Instance } = {}
-	for _, spy in spies do
-		if spy.model then
-			table.insert(people, spy.model)
+	local anyTarget = false
+	if not blackout then
+		for _, spy in spies do
+			if not spy.disguised or spy.suspicion.exposed > 0 then
+				anyTarget = true
+				break
+			end
 		end
 	end
-	for _, npc in npcs do
-		table.insert(people, npc.model)
-	end
+	local anyActive = false
 	for _, turret in activeHandles.turrets do
-		table.insert(people, turret.head)
-		table.insert(people, turret.laser)
+		if turret.state ~= "idle" then
+			anyActive = true
+			break
+		end
 	end
-	turretRay.FilterDescendantsInstances = people
+	if not anyTarget and not anyActive then
+		for _, turret in activeHandles.turrets do
+			hideTurretLaser(turret.laser)
+		end
+		return
+	end
+	local now = os.clock()
+	local totalCount = #npcs + #activeHandles.turrets
+	if now - turretFilterAt >= 0.5 or totalCount ~= turretFilterCount then
+		turretFilterAt = now
+		turretFilterCount = totalCount
+		local people: { Instance } = {}
+		for _, spy in spies do
+			if spy.model then
+				table.insert(people, spy.model)
+			end
+		end
+		for _, npc in npcs do
+			table.insert(people, npc.model)
+		end
+		for _, turret in activeHandles.turrets do
+			table.insert(people, turret.head)
+			table.insert(people, turret.laser)
+		end
+		turretRay.FilterDescendantsInstances = people
+	end
 	for _, turret in activeHandles.turrets do
 		if turret.state == "jammed" then
 			turret.timer -= dt
-			turret.laser.Transparency = 1
+			hideTurretLaser(turret.laser)
 			if turret.timer <= 0 then
 				turret.state = "idle"
 			end
@@ -1796,21 +1836,23 @@ local function updateTurrets(dt: number)
 			turret.state = "idle"
 			turret.targetId = nil
 			turret.aimed = 0
-			turret.laser.Transparency = 1
+			hideTurretLaser(turret.laser)
 		elseif turret.state == "idle" then
-			turret.laser.Transparency = 1
-			for _, spy in spies do
-				if not spy.disguised or spy.suspicion.exposed > 0 then
-					local sight = turretSight(turret, spy)
-					if sight and Turret.sees(sight, Config.Combat) then
-						turret.state = "spinup"
-						turret.timer = Config.Combat.TurretSpinUp
-						turret.targetId = spy.id
-						turret.aimed = 0
-						if spy.player then
-							sendEvent(spy.player, "aimed", "")
+			hideTurretLaser(turret.laser)
+			if anyTarget then
+				for _, spy in spies do
+					if not spy.disguised or spy.suspicion.exposed > 0 then
+						local sight = turretSight(turret, spy)
+						if sight and Turret.sees(sight, Config.Combat) then
+							turret.state = "spinup"
+							turret.timer = Config.Combat.TurretSpinUp
+							turret.targetId = spy.id
+							turret.aimed = 0
+							if spy.player then
+								sendEvent(spy.player, "aimed", "")
+							end
+							break
 						end
-						break
 					end
 				end
 			end
@@ -1823,7 +1865,7 @@ local function updateTurrets(dt: number)
 				turret.state = if order == "rest" then "jammed" else "idle"
 				turret.timer = Config.Combat.TurretRestSeconds
 				turret.targetId = nil
-				turret.laser.Transparency = 1
+				hideTurretLaser(turret.laser)
 			else
 				turret.aimed = (turret.aimed or 0) + dt
 				turret.head.CFrame = CFrame.lookAt(turret.position, targetPos)
@@ -3034,10 +3076,21 @@ function GameService.init()
 						speed = Vector3.new(delta.X, 0, delta.Z).Magnitude / math.max(clampedDt, 1e-3)
 					end
 					spy.lastPosition = pos
-					local room = Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z)
-					local zone = if room then room.zone else "public"
-					local watchers =
-						Crowd.countNear(activeCrowd, pos.X, pos.Y - 3, pos.Z, Config.Suspicion.WatchRadius, "security")
+					if not spy.senseAt or nowClock - spy.senseAt >= 0.1 then
+						spy.senseAt = nowClock
+						local room = Maps.roomAt(activeHandles.def, pos.X, pos.Y - 3, pos.Z)
+						spy.cachedZone = if room then room.zone else "public"
+						spy.cachedWatchers = Crowd.countNear(
+							activeCrowd,
+							pos.X,
+							pos.Y - 3,
+							pos.Z,
+							Config.Suspicion.WatchRadius,
+							"security"
+						)
+					end
+					local zone = spy.cachedZone or "public"
+					local watchers = spy.cachedWatchers or 0
 					local def = agentDef(spy.agentId)
 					local outcome = Suspicion.step(spy.suspicion, {
 						sprinting = speed > Config.Suspicion.CalmSpeed,

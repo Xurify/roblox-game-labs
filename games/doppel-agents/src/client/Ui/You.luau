@@ -73,35 +73,65 @@ function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, sho
 	fill.Parent = lamp
 
 	local still, size = 0, 0
+	local lastOn: boolean? = nil
+	local lastTagVis = false
+	local lastTurn = -999
+	local lastTone: Color3? = nil
+	local lastPadPos: Vector3? = nil
 	return function(dt: number, tone: Color3, turn: number, shown: boolean)
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local on = shown and root ~= nil and humanoid ~= nil
-		face.Enabled = on
-		fill.Enabled = on
+		if lastOn ~= on then
+			lastOn = on
+			face.Enabled = on
+			fill.Enabled = on
+		end
 		if not (on and root and root:IsA("BasePart") and humanoid) then
-			tag.Visible = false
+			if lastTagVis then
+				lastTagVis = false
+				tag.Visible = false
+			end
 			return nil, 0
 		end
-		pad.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.82, 0))
-		ring.Rotation = turn
-		ring.ImageColor3 = tone
+		local pos = root.Position
+		if not lastPadPos or (pos - lastPadPos).Magnitude > 0.01 then
+			lastPadPos = pos
+			pad.CFrame = CFrame.new(pos - Vector3.new(0, 2.82, 0))
+		end
+		if turn ~= lastTurn then
+			lastTurn = turn
+			ring.Rotation = turn
+		end
+		if tone ~= lastTone then
+			lastTone = tone
+			ring.ImageColor3 = tone
+		end
 		still = if humanoid.MoveDirection.Magnitude > 0.05 then 0 else still + dt
 		size += ((if still > 0.7 then 1 else 0) - size) * (1 - math.exp(-dt * 9))
 		local cam = workspace.CurrentCamera
-		local at, front = cam:WorldToViewportPoint(root.Position + Vector3.new(0, 3.1, 0))
-		local toCam = cam.CFrame.Position - root.Position
-		if toCam.Magnitude < 7 then
+		local at, front = cam:WorldToViewportPoint(pos + Vector3.new(0, 3.1, 0))
+		local toCam = cam.CFrame.Position - pos
+		local toCamMag = toCam.Magnitude
+		if toCamMag < 7 then
 			still = 0 -- you fill the picture: nobody has to point at you
 		end
-		if toCam.Magnitude > 0.5 then
-			lamp.WorldPosition = root.Position + toCam.Unit * math.min(5, toCam.Magnitude) + Vector3.new(0, 1.5, 0)
+		if toCamMag > 0.5 then
+			lamp.WorldPosition = pos + (toCam / toCamMag) * math.min(5, toCamMag) + Vector3.new(0, 1.5, 0)
 		end
-		tag.Visible = front and size > 0.03
-		tag.Position = UDim2.fromOffset(at.X, at.Y + math.sin(os.clock() * 3.4) * 4)
-		fit.Scale = math.max(0.01, size * math.clamp(cam.ViewportSize.Y / 900, 0.6, 1.4))
-		return if front then at else nil, at.Y - 6 - (if tag.Visible then 74 * fit.Scale else 0)
+		local showTag = front and size > 0.03
+		if showTag ~= lastTagVis then
+			lastTagVis = showTag
+			tag.Visible = showTag
+		end
+		local tagScale = 0
+		if showTag then
+			tag.Position = UDim2.fromOffset(at.X, at.Y + math.sin(os.clock() * 3.4) * 4)
+			tagScale = math.max(0.01, size * math.clamp(cam.ViewportSize.Y / 900, 0.6, 1.4))
+			fit.Scale = tagScale
+		end
+		return if front then at else nil, at.Y - 6 - (if showTag then 74 * tagScale else 0)
 	end
 end
 
@@ -140,11 +170,25 @@ function You.pool(gui: Instance): (at: Vector3?, dt: number) -> ()
 	light.Shadows = false
 	light.Parent = lamp
 	local power = 0
+	local lastOn = false
+	local lastAt: Vector3? = nil
 	return function(at: Vector3?, dt: number)
+		if not at and power <= 0.001 then
+			if lastOn then
+				lastOn = false
+				power = 0
+				face.Enabled, light.Enabled = false, false
+			end
+			return
+		end
 		power += ((if at then 1 else 0) - power) * (1 - math.exp(-dt * 6))
 		local on = power > 0.02
-		face.Enabled, light.Enabled = on, on
-		if at then
+		if on ~= lastOn then
+			lastOn = on
+			face.Enabled, light.Enabled = on, on
+		end
+		if at and (not lastAt or (at - lastAt).Magnitude > 0.05) then
+			lastAt = at
 			pad.CFrame = CFrame.new(at.X, at.Y - 2.84, at.Z)
 			lamp.WorldPosition = at + Vector3.new(0, 11, 0)
 		end

@@ -25,6 +25,10 @@ local owed, tipping = 0, 0 -- how far the view has been tipped up to clear a sta
 local aside, asideTo = 0, 0 -- studs to the right of where Roblox puts the camera
 local close, closeTo = 1, 1 -- share of its distance to you
 local fading: { [BasePart]: number } = {} -- posts on their way to this transparency
+local columns: { BasePart } = {}
+local lastFeelEye: Vector3? = nil
+local lastFeelLook: Vector3? = nil
+local lastFeelFocus: Vector3? = nil
 
 UserInputService.InputChanged:Connect(function(input)
 	local kind = input.UserInputType
@@ -106,6 +110,19 @@ end
 -- third of the picture: the lens steps aside, up to SIDE studs, or comes through the door behind you.
 -- Turning the camera by hand keeps whatever tilt the player chose.
 local function feel(look: CFrame, focus: Vector3, out: Vector3, eye: Vector3, params: RaycastParams)
+	local lookVec = look.LookVector
+	if
+		lastFeelEye
+		and lastFeelLook
+		and lastFeelFocus
+		and (eye - lastFeelEye).Magnitude < 0.15
+		and (focus - lastFeelFocus).Magnitude < 0.15
+		and (lookVec - lastFeelLook).Magnitude < 0.01
+		and tipping == 0
+	then
+		return
+	end
+	lastFeelEye, lastFeelLook, lastFeelFocus = eye, lookVec, focus
 	local function steps(v: Vector3): boolean
 		local hit = workspace:Spherecast(focus, 1.3, v, params)
 		return hit ~= nil
@@ -158,6 +175,9 @@ local function feel(look: CFrame, focus: Vector3, out: Vector3, eye: Vector3, pa
 					end
 				end
 			end
+			if near == 1 and score < 0.5 then
+				break
+			end
 		end
 	end
 	asideTo, closeTo = bestSide, bestNear
@@ -168,18 +188,20 @@ end
 local function posts(eye: Vector3, me: Vector3)
 	local line = (me - eye) * Vector3.new(1, 0, 1)
 	local long = math.max(line.Magnitude, 0.1)
-	for _, c in CollectionService:GetTagged("Column") do
-		if c:IsA("BasePart") then
-			local to = (c.Position - eye) * Vector3.new(1, 0, 1)
+	local invLongSq = 1 / (long * long)
+	for _, c in columns do
+		if c.Parent then
+			local cPos = c.Position
+			local to = (cPos - eye) * Vector3.new(1, 0, 1)
 			local r, tall = c.Size.X * 0.4, c.Size.Y / 2
 			local want = 0
-			if math.abs(eye.Y - c.Position.Y) < tall + 2 then
+			if math.abs(eye.Y - cPos.Y) < tall + 2 then
 				local reach = 2 + 4 * r
 				want = math.clamp((reach - to.Magnitude) / 3, 0, 1)
 			end
-			local t = to:Dot(line) / (long * long)
+			local t = to:Dot(line) * invLongSq
 			if t > 0 and t < 0.94 and (to - line * t).Magnitude < r + 0.9 then
-				local y = eye.Y + (me.Y - eye.Y) * t - c.Position.Y
+				local y = eye.Y + (me.Y - eye.Y) * t - cPos.Y
 				if y < tall + 1 and y > -tall - 3 then
 					want = 1
 				end
@@ -192,6 +214,9 @@ local function posts(eye: Vector3, me: Vector3)
 end
 
 local function fade(dt: number)
+	if next(fading) == nil then
+		return
+	end
 	for c, want in fading do
 		local now = c.LocalTransparencyModifier
 		now += (want - now) * (1 - math.exp(-dt * 9))
@@ -204,6 +229,17 @@ local function fade(dt: number)
 end
 
 function Lens.install(world: Instance)
+	local function rebuildColumns()
+		table.clear(columns)
+		for _, c in CollectionService:GetTagged("Column") do
+			if c:IsA("BasePart") then
+				table.insert(columns, c)
+			end
+		end
+	end
+	rebuildColumns()
+	CollectionService:GetInstanceAddedSignal("Column"):Connect(rebuildColumns)
+	CollectionService:GetInstanceRemovedSignal("Column"):Connect(rebuildColumns)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { world }

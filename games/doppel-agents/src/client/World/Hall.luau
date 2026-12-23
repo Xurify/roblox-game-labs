@@ -519,6 +519,13 @@ function Hall.install()
 		end
 
 		keep(RunService.Heartbeat:Connect(function()
+			local cam = workspace.CurrentCamera
+			if cam then
+				local delta = cam.CFrame.Position - origin.Position
+				if delta.X * delta.X + delta.Y * delta.Y + delta.Z * delta.Z > 19600 then
+					return
+				end
+			end
 			local t = os.clock()
 			for _, s in spin do
 				local part, home, speed = s[1] :: MeshPart, s[2] :: CFrame, s[3] :: number

@@ -119,6 +119,10 @@ function Trail.create(gui: Instance): (path: { { number } }?, me: Vector3?, dt: 
 	end
 
 	local clock = 0
+	local shown = false
+	local lastLit = -1
+	local cachedCrowd: Instance? = nil
+	local people: { Instance } = { folder }
 	return function(path: { { number } }?, me: Vector3?, dt: number)
 		clock += dt
 		if path and #path > 1 then
@@ -128,13 +132,18 @@ function Trail.create(gui: Instance): (path: { { number } }?, me: Vector3?, dt: 
 			held -= dt -- half way up the stairs no room claims you
 		end
 		if held <= 0 or not me or #points < 2 then
-			for _, p in prints do
-				p.face.Enabled = false
-				p.at = -1
+			if shown then
+				shown = false
+				lastLit = -1
+				for _, p in prints do
+					p.face.Enabled = false
+					p.at = -1
+				end
+				key = ""
 			end
-			key = ""
 			return
 		end
+		shown = true
 		-- Where on the route am I?
 		local feet = me - Vector3.new(0, 3, 0)
 		local best, bestLeft = math.huge, 0
@@ -149,27 +158,35 @@ function Trail.create(gui: Instance): (path: { { number } }?, me: Vector3?, dt: 
 		end
 		local first = math.floor((bestLeft - 2) / STEP)
 		local lit = math.floor(clock * 9) % (COUNT + 5)
-		local people: { Instance } = { folder }
-		local crowd = workspace:FindFirstChild("Crowd")
-		if crowd then
-			table.insert(people, crowd)
+		local litChanged = lit ~= lastLit
+		lastLit = lit
+		if not (cachedCrowd and cachedCrowd.Parent) then
+			cachedCrowd = workspace:FindFirstChild("Crowd")
+			table.clear(people)
+			table.insert(people, folder)
+			if cachedCrowd then
+				table.insert(people, cachedCrowd)
+			end
+			ray.FilterDescendantsInstances = people
 		end
 		for n = 0, COUNT - 1 do
 			local number = first - n
 			local p = prints[number % COUNT + 1]
 			if number < 1 then
-				p.face.Enabled = false
+				if p.face.Enabled then
+					p.face.Enabled = false
+				end
 				p.at = -1
 				continue
 			end
-			if p.at ~= number then
+			local moved = p.at ~= number
+			if moved then
 				p.at = number
 				local at, way = sample(number * STEP)
 				local flat = Vector3.new(way.X, 0, way.Z)
 				flat = if flat.Magnitude > 0.05 then flat.Unit else Vector3.zAxis
 				local right = flat:Cross(Vector3.yAxis)
 				local spot = at + right * (if number % 2 == 0 then -0.85 else 0.85)
-				ray.FilterDescendantsInstances = people
 				local hit = workspace:Raycast(spot + Vector3.new(0, 4, 0), Vector3.new(0, -9, 0), ray)
 				local steep = math.abs(way.Y) > 0.1
 				local good = hit ~= nil
@@ -182,10 +199,12 @@ function Trail.create(gui: Instance): (path: { { number } }?, me: Vector3?, dt: 
 					p.pad.CFrame = CFrame.fromMatrix(hit.Position + up * 0.06, up:Cross(z), up, z)
 				end
 			end
-			local ahead = lit - n
-			p.sole.ImageTransparency = if ahead == 0 then 0 elseif ahead == 1 then 0.12 else 0.32
-			p.sole.Size = if ahead == 0 then UDim2.fromScale(1, 1) else UDim2.fromScale(0.86, 0.86)
-			p.sole.Position = if ahead == 0 then UDim2.fromScale(0, 0) else UDim2.fromScale(0.07, 0.07)
+			if litChanged or moved then
+				local ahead = lit - n
+				p.sole.ImageTransparency = if ahead == 0 then 0 elseif ahead == 1 then 0.12 else 0.32
+				p.sole.Size = if ahead == 0 then UDim2.fromScale(1, 1) else UDim2.fromScale(0.86, 0.86)
+				p.sole.Position = if ahead == 0 then UDim2.fromScale(0, 0) else UDim2.fromScale(0.07, 0.07)
+			end
 		end
 	end
 end

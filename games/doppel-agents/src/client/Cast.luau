@@ -30,6 +30,8 @@ type Actor = {
 	turn: number,
 	joints: { [string]: Motor6D },
 	parts: { Instance },
+	fadeParts: { BasePart },
+	pose: string?,
 	flipping: boolean,
 	ghost: number?,
 	place: string?,
@@ -39,6 +41,10 @@ type Actor = {
 	step: number,
 }
 local actors: { [Model]: Actor } = {}
+local pendingModels: { [Model]: boolean } = {}
+local poiCache: { { pos: Vector3, kind: string } } = {}
+local poiReady = false
+local watchedFolders = false
 Cast.actors = actors
 Cast.onFlip = nil :: ((Model, Vector3) -> ())?
 Cast.onStep = nil :: ((Model, Vector3, number) -> ())?
@@ -60,6 +66,7 @@ local function strip(actor: Actor)
 		p:Destroy()
 	end
 	table.clear(actor.parts)
+	table.clear(actor.fadeParts)
 	actor.flash = nil
 	for _, n in { "elbowL", "elbowR", "kneeL", "kneeR", "skirt" } do
 		actor.joints[n] = nil :: any
@@ -137,6 +144,7 @@ local function wear(actor: Actor, look: Looks.Look)
 		w.Parent = p
 		p.Parent = model
 		table.insert(actor.parts, p)
+		table.insert(actor.fadeParts, p)
 		return p
 	end
 	-- A jointed piece: pivots at `at` on the carrier.
@@ -154,6 +162,7 @@ local function wear(actor: Actor, look: Looks.Look)
 		m.Parent = p
 		p.Parent = model
 		table.insert(actor.parts, p)
+		table.insert(actor.fadeParts, p)
 		actor.joints[key] = m
 		return p
 	end
@@ -349,6 +358,8 @@ function Cast.portrait(look: Looks.Look, rare: string?): Model
 		turn = 0,
 		joints = {},
 		parts = {},
+		fadeParts = {},
+		pose = nil,
 		flipping = false,
 		place = nil,
 		partner = nil,
@@ -439,6 +450,8 @@ local function track(model: Model)
 		turn = 0,
 		joints = joints,
 		parts = {},
+		fadeParts = {},
+		pose = model:GetAttribute("Pose") :: string?,
 		flipping = false,
 		place = nil,
 		partner = nil,
@@ -447,6 +460,7 @@ local function track(model: Model)
 		step = 0,
 	}
 	actors[model] = actor
+	pendingModels[model] = nil
 	local function rarity(): string
 		local r = model:GetAttribute("Mutation")
 		return if type(r) == "string" then r else ""
@@ -463,6 +477,9 @@ local function track(model: Model)
 	model:GetAttributeChangedSignal("Mutation"):Connect(function()
 		task.defer(redress)
 	end)
+	model:GetAttributeChangedSignal("Pose"):Connect(function()
+		actor.pose = model:GetAttribute("Pose") :: string?
+	end)
 	-- The server repaints its hidden rig on every look change; keep it hidden.
 	model.DescendantAdded:Connect(function(d)
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
@@ -475,19 +492,89 @@ local function track(model: Model)
 	end)
 end
 
+local function enqueueModel(inst: Instance)
+	if inst:IsA("Model") and not actors[inst] then
+		pendingModels[inst] = true
+		if Tailor.ready then
+			track(inst)
+		end
+	end
+end
+
+local function watchFolder(name: string)
+	local function bind(folder: Instance)
+		for _, child in folder:GetChildren() do
+			enqueueModel(child)
+		end
+		folder.ChildAdded:Connect(enqueueModel)
+		folder.ChildRemoved:Connect(function(child)
+			if child:IsA("Model") then
+				pendingModels[child] = nil
+			end
+		end)
+	end
+	local existing = workspace:FindFirstChild(name)
+	if existing then
+		bind(existing)
+	else
+		task.spawn(function()
+			local found = workspace:WaitForChild(name, 30)
+			if found then
+				bind(found)
+			end
+		end)
+	end
+end
+
+local function ensureWatchers()
+	if watchedFolders then
+		return
+	end
+	watchedFolders = true
+	watchFolder("Crowd")
+	watchFolder("FX")
+	local function bindPlayer(player: Player)
+		if player.Character then
+			enqueueModel(player.Character)
+		end
+		player.CharacterAdded:Connect(enqueueModel)
+	end
+	for _, player in Players:GetPlayers() do
+		bindPlayer(player)
+	end
+	Players.PlayerAdded:Connect(bindPlayer)
+end
+
+local function ensurePois()
+	if poiReady then
+		return
+	end
+	poiReady = true
+	local function rebuild()
+		table.clear(poiCache)
+		for _, poi in CollectionService:GetTagged("DA_Poi") do
+			if poi:IsA("BasePart") then
+				table.insert(poiCache, { pos = poi.Position, kind = tostring(poi:GetAttribute("Kind") or "") })
+			end
+		end
+	end
+	rebuild()
+	CollectionService:GetInstanceAddedSignal("DA_Poi"):Connect(rebuild)
+	CollectionService:GetInstanceRemovedSignal("DA_Poi"):Connect(rebuild)
+end
+
 -- Where someone is standing decides what they do with their hands.
 local function think(actor: Actor)
 	actor.think = 1 + (actor.seed % 7) * 0.07
+	ensurePois()
 	local at = actor.root.Position
 	actor.place = nil
 	local best = 7
-	for _, poi in CollectionService:GetTagged("DA_Poi") do
-		if poi:IsA("BasePart") then
-			local d = poi.Position - at
-			if math.abs(d.Y) < 5 and d.Magnitude < best then
-				best = d.Magnitude
-				actor.place = poi:GetAttribute("Kind") :: string
-			end
+	for _, poi in poiCache do
+		local d = poi.pos - at
+		if math.abs(d.Y) < 5 and d.Magnitude < best then
+			best = d.Magnitude
+			actor.place = poi.kind
 		end
 	end
 	actor.partner = nil
@@ -527,7 +614,7 @@ local function animate(actor: Actor, dt: number, now: number)
 	local seed = actor.seed
 	local t = now + seed
 	local breathe = sin(t * 1.7)
-	local pose = actor.model:GetAttribute("Pose")
+	local pose = actor.pose
 
 	if pose == "stun" or pose == "down" then
 		-- Folded up asleep against nothing in particular: knees out, chin on chest.
@@ -669,26 +756,18 @@ local function animate(actor: Actor, dt: number, now: number)
 end
 
 function Cast.step(dt: number)
-	local folder = workspace:FindFirstChild("Crowd")
-	if folder then
-		for _, m in folder:GetChildren() do
-			if m:IsA("Model") then
-				track(m)
+	ensureWatchers()
+	if Tailor.ready and next(pendingModels) ~= nil then
+		for model in pendingModels do
+			if not model.Parent then
+				pendingModels[model] = nil
+			else
+				track(model)
 			end
 		end
 	end
-	local fx = workspace:FindFirstChild("FX")
-	if fx then
-		for _, m in fx:GetChildren() do
-			if m:IsA("Model") then
-				track(m)
-			end
-		end
-	end
-	for _, player in Players:GetPlayers() do
-		if player.Character then
-			track(player.Character)
-		end
+	if next(actors) == nil then
+		return
 	end
 	local camera = workspace.CurrentCamera
 	local eye = camera.CFrame
@@ -698,6 +777,8 @@ function Cast.step(dt: number)
 	local sight = if me and camera.CameraType == Enum.CameraType.Custom
 		then me.Position - eye.Position
 		else V3(0, 0, 0.01)
+	local sightLen = sight.Magnitude
+	local sightUnit = if sightLen > 1e-4 then sight / sightLen else V3(0, 0, 1)
 	for model, actor in actors do
 		if not model.Parent or not actor.root.Parent then
 			actors[model] = nil
@@ -714,15 +795,15 @@ function Cast.step(dt: number)
 		end
 		animate(actor, dt, now)
 		-- Nobody's head may fill the lens.
-		local mine = model == (Players.LocalPlayer.Character :: any)
+		local mine = model == (own :: any)
 		local near = (eye.Position - (actor.root.Position + V3(0, 1, 0))).Magnitude
 		local ghost = if mine or near > 7 then 0 else math.clamp((7 - near) / 2.6, 0, 1)
 		-- Whoever stands between the lens and you steps out of the picture.
 		if not mine and me and rel.Z < 0 then
 			local to = actor.root.Position - eye.Position
-			local along = to:Dot(sight.Unit)
-			if along < sight.Magnitude - 1.2 then
-				local off = (to - sight.Unit * along).Magnitude
+			local along = to:Dot(sightUnit)
+			if along < sightLen - 1.2 then
+				local off = (to - sightUnit * along).Magnitude
 				-- Only a guard stays faintly there: he is the one to know about.
 				local most = if actor.role == "security" then 0.72 else 1
 				ghost = math.max(ghost, math.clamp((3.4 - off) / 1.1, 0, most))
@@ -737,10 +818,8 @@ function Cast.step(dt: number)
 		ghost = was + math.clamp(goal - was, -dt * 5, dt * 5)
 		if ghost ~= was then
 			actor.ghost = ghost
-			for _, d in model:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.LocalTransparencyModifier = ghost
-				end
+			for _, d in actor.fadeParts do
+				d.LocalTransparencyModifier = ghost
 			end
 		end
 	end

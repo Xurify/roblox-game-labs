@@ -512,6 +512,7 @@ function Play.create(cb: Callbacks): any
 	noteHint.ZIndex = 3
 	local noteShown = false
 	local noteSoft = false
+	local lastNoteOffset: Vector2? = nil
 	local tail = Cut.picture(noteCard, "noteTail", 36, 30, {
 		{ poly = { 3, 0, 31, 0, 14, 26 }, color = P.ink, shadow = 2 },
 	})
@@ -1203,10 +1204,12 @@ function Play.create(cb: Callbacks): any
 				up = math.min(up, q.Y - 56 * k)
 			end
 			local offset = Vector2.new(0, up / note.Size.Y.Offset)
-			if noteShown then
-				Motion.tween(note, 0.14, { SizeOffset = offset })
-			else
+			if not noteShown then
 				note.SizeOffset = offset
+				lastNoteOffset = offset
+			elseif not lastNoteOffset or (offset - lastNoteOffset).Magnitude > 0.005 then
+				lastNoteOffset = offset
+				Motion.tween(note, 0.14, { SizeOffset = offset })
 			end
 			local bigText = if label ~= "" then label else string.upper(s.promptHint)
 			local hint = if label ~= "" then s.promptHint or "" else "Lift it from the desks"
@@ -1347,8 +1350,12 @@ function Play.create(cb: Callbacks): any
 		end
 	end
 
+	local cachedCrowd: Instance? = nil
 	local function markGuards()
-		local crowd = workspace:FindFirstChild("Crowd")
+		if not (cachedCrowd and cachedCrowd.Parent) then
+			cachedCrowd = workspace:FindFirstChild("Crowd")
+		end
+		local crowd = cachedCrowd
 		if not crowd then
 			return
 		end
@@ -1388,6 +1395,12 @@ function Play.create(cb: Callbacks): any
 
 	local blinkAt = os.clock() + 3
 	local slow = 0
+	local lastSunRot = -999
+	local lastFarText = ""
+	local lastFloorVis = false
+	local lastFloorWord = ""
+	local lastJawX = -999
+	local lastMarkVis = false
 	function self.step(dt: number)
 		if not visible then
 			headAt, crown = you(dt, P.teal, 0, false)
@@ -1415,7 +1428,9 @@ function Play.create(cb: Callbacks): any
 		ordersSize += ((if now < ordersAwake then 1 else small) - ordersSize) * (1 - math.exp(-dt * 7))
 		restEye(eyeSize)
 		restOrders(ordersSize)
-		shield.FillTransparency = 0.55 + 0.3 * math.sin(now * 14)
+		if shield.Enabled then
+			shield.FillTransparency = 0.55 + 0.3 * math.sin(now * 14)
+		end
 		-- Lids: the calmer the room, the sleepier the eye.
 		local lid = 1 + math.floor(1 + heat * (LIDS - 2) + 0.5)
 		if now > blinkAt then
@@ -1433,16 +1448,32 @@ function Play.create(cb: Callbacks): any
 		local tone = if heat < 0.3
 			then P.teal:Lerp(P.ochre, heat / 0.3)
 			else P.ochre:Lerp(P.red, math.clamp((heat - 0.3) / 0.4, 0, 1))
-		iris.ImageColor3 = iris.ImageColor3:Lerp(tone, math.min(1, dt * 6))
-		sun.ImageColor3 = sun.ImageColor3:Lerp(tone, math.min(1, dt * 5))
+		local nextIris = iris.ImageColor3:Lerp(tone, math.min(1, dt * 6))
+		if nextIris ~= iris.ImageColor3 then
+			iris.ImageColor3 = nextIris
+		end
+		local nextSun = sun.ImageColor3:Lerp(tone, math.min(1, dt * 5))
+		if nextSun ~= sun.ImageColor3 then
+			sun.ImageColor3 = nextSun
+		end
 		spin += dt * (6 + heat * 70)
 		-- Stop-motion turn, eight poses a second.
-		sun.Rotation = math.floor(spin / 5) * 5
-		headAt, crown = you(dt, sun.ImageColor3, sun.Rotation, true)
+		local sunRot = math.floor(spin / 5) * 5
+		if sunRot ~= lastSunRot then
+			lastSunRot = sunRot
+			sun.Rotation = sunRot
+		end
+		headAt, crown = you(dt, sun.ImageColor3, sunRot, true)
 		pool(if s.goal and s.goal.kind == "copy" then goalPos else nil, dt)
 		local pulse = 1 + heat * 0.07 * math.sin(now * (3 + heat * 9))
-		sun.Size = UDim2.fromOffset(230 * pulse, 230 * pulse)
-		pupil.Size = UDim2.fromOffset(40 - heat * 16, 40 - heat * 16)
+		local sunPx = math.floor(230 * pulse + 0.5)
+		if sun.Size.X.Offset ~= sunPx then
+			sun.Size = UDim2.fromOffset(sunPx, sunPx)
+		end
+		local pupilPx = math.floor(40 - heat * 16 + 0.5)
+		if pupil.Size.X.Offset ~= pupilPx then
+			pupil.Size = UDim2.fromOffset(pupilPx, pupilPx)
+		end
 
 		-- The eye looks at whoever is most likely to be looking at you.
 		local cam = workspace.CurrentCamera
@@ -1470,8 +1501,13 @@ function Play.create(cb: Callbacks): any
 				local left = math.max(0, c.left - (now - c.at))
 				if left > 0 then
 					c.shade.Size = UDim2.fromOffset(80, 78 * math.clamp(left / c.total, 0, 1))
-					c.number.Text = tostring(math.ceil(left))
-					c.icon.TextTransparency = 0.6
+					local numStr = tostring(math.ceil(left))
+					if c.number.Text ~= numStr then
+						c.number.Text = numStr
+					end
+					if c.icon.TextTransparency ~= 0.6 then
+						c.icon.TextTransparency = 0.6
+					end
 				elseif c.number.Text ~= "" then
 					c.number.Text = ""
 					c.shade.Size = UDim2.fromOffset(80, 0)
@@ -1494,8 +1530,11 @@ function Play.create(cb: Callbacks): any
 		end
 		local x = jawL.Position.X.Scale
 		x += (close - x) * math.min(1, dt * 7)
-		jawL.Position = UDim2.fromScale(x, 0.5)
-		jawR.Position = UDim2.fromScale(1 - x, 0.5)
+		if math.abs(x - lastJawX) > 0.0005 then
+			lastJawX = x
+			jawL.Position = UDim2.fromScale(x, 0.5)
+			jawR.Position = UDim2.fromScale(1 - x, 0.5)
+		end
 
 		-- The arrow: hangs over the goal, or slides along the edge of the frame pointing at it.
 		local goal = goalPos
@@ -1554,16 +1593,32 @@ function Play.create(cb: Callbacks): any
 				arrow.Position = UDim2.fromOffset(45 + math.sin(rad) * bob, 40 - math.cos(rad) * bob)
 				arrow.Rotation = rot
 				local to = UDim2.fromOffset(px, py)
-				mark.Position = if mark.Visible then mark.Position:Lerp(to, math.min(1, dt * 16)) else to
-				far.Text = math.floor(d * 0.28 + 0.5) .. " m"
-				floorTag.Visible = floors
-				floorWord.Text = if rise > 0 then "UPSTAIRS" else "DOWNSTAIRS"
+				mark.Position = if lastMarkVis then mark.Position:Lerp(to, math.min(1, dt * 16)) else to
+				local farStr = math.floor(d * 0.28 + 0.5) .. " m"
+				if farStr ~= lastFarText then
+					lastFarText = farStr
+					far.Text = farStr
+				end
+				if floors ~= lastFloorVis then
+					lastFloorVis = floors
+					floorTag.Visible = floors
+				end
+				if floors then
+					local word = if rise > 0 then "UPSTAIRS" else "DOWNSTAIRS"
+					if word ~= lastFloorWord then
+						lastFloorWord = word
+						floorWord.Text = word
+					end
+				end
 			end
 		end
-		if showMark and not mark.Visible then
+		if showMark and not lastMarkVis then
 			Motion.pop(mark, 0.4)
 		end
-		mark.Visible = showMark
+		if showMark ~= lastMarkVis then
+			lastMarkVis = showMark
+			mark.Visible = showMark
+		end
 	end
 
 	Motion.enter(orders, 0.7)

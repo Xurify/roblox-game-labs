@@ -52,6 +52,9 @@ local function unpackAxes(kind: string, a: { Axis }): any
 end
 
 RunService.RenderStepped:Connect(function(dtRaw)
+	if next(tracks) == nil then
+		return
+	end
 	local dt = math.min(dtRaw, 1 / 20)
 	for obj, props in tracks do
 		for prop, tr in props do
@@ -341,8 +344,15 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 		if not baseFov then
 			baseFov = base
 		end
-		cam.FieldOfView = math.clamp(base + fovKick, 20, 110)
-		fovKick *= math.exp(-dt * 9)
+		local want = math.clamp(base + fovKick, 20, 110)
+		if math.abs(cam.FieldOfView - want) > 0.005 then
+			cam.FieldOfView = want
+		end
+		if math.abs(fovKick) > 0.005 then
+			fovKick *= math.exp(-dt * 9)
+		else
+			fovKick = 0
+		end
 	end
 end)
 
