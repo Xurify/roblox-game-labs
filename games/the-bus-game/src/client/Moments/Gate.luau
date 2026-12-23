@@ -450,6 +450,13 @@ function Gate.step(depot: any?, dt: number)
 		-- that hall has a plain door of its own in the same gate: it stays up, the painted ones hang in front of it
 		(hall :: Model):SetAttribute("Doors", 1)
 	end
+	if doors[1] and (hall :: Model):GetAttribute("Z") ~= nil then
+		-- the signal beside the gate
+		local up = doors[1].open > 0.5
+		if (hall :: Model):GetAttribute("Go") ~= up then
+			(hall :: Model):SetAttribute("Go", up)
+		end
+	end
 	local z: number = depot.z
 	local pose: CFrame = depot.pose
 	for _, d in doors do

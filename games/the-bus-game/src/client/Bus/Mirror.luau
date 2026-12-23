@@ -181,7 +181,7 @@ function Mirror.new(parent: Instance, seats: { [string]: MeshPart }, scenery: { 
 	-- how far down the glass each row of seats is seen
 	local downs = {}
 	for row, z in BusPlan.ROW_Z :: { number } do
-		local q = cam.CFrame:PointToObjectSpace(v3(0, 3, -z))
+		local q = cam.CFrame:PointToObjectSpace(v3(0, 3, z))
 		downs[row] = math.clamp(0.5 - q.Y / -q.Z / math.tan(math.rad(27 / 2)) / 2, 0.02, 0.98)
 	end
 

@@ -162,7 +162,7 @@ local function lamps(odd: boolean): MeshPart?
 	local b = Mesh.new()
 	for i, at in bulbs() do
 		if (i % 4 < 2) == odd then
-			b:blob(Vector3.new(0.23, 0.23, 0.27), 3, CFrame.new(at - Vector3.new(0, 0, 0.07)), Color3.new(1, 1, 1))
+			b:blob(Vector3.new(0.23, 0.23, 0.27), 2, CFrame.new(at - Vector3.new(0, 0, 0.07)), Color3.new(1, 1, 1))
 		end
 	end
 	return b:build({ smooth = 60, name = "Bulbs", material = Enum.Material.Neon, color = Color3.fromHex("FFF1C9") })

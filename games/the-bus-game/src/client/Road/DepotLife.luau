@@ -5,6 +5,7 @@ Attributes of the depot model:
   Z       set by Plain/Depot: studs behind the bus (negative: still ahead)
   Pose    set by Plain/Depot: where the hall stands on the winding road
   Doors   0 to 1 opens the front doors now, whatever the bus does. nil: they open by themselves when the bus rolls
+  Go      the signal beside the gate: green or red. nil: as the front doors
   Lamps   0 to 1, how bright the hall is (default 1) ]]
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -467,8 +468,12 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		back += math.clamp(behind - back, -dt * 0.7, dt * 2)
 		roll("front", front * front * (3 - 2 * front), by)
 		roll("back", if z < -60 then 1 else back * back * (3 - 2 * back), by)
-		signal[1].Color = if front > 0.5 then c(46, 24, 26) else c(196, 52, 44)
-		signal[2].Color = if front > 0.5 then c(70, 176, 96) else c(24, 44, 34)
+		local go = model:GetAttribute("Go")
+		if go == nil then
+			go = front > 0.5
+		end
+		signal[1].Color = if go then c(46, 24, 26) else c(196, 52, 44)
+		signal[2].Color = if go then c(70, 176, 96) else c(24, 44, 34)
 
 		for _, g in glows do
 			local n = math.noise(time * (if g.wild > 0.1 then 5 else 1.3), g.seed) * 2

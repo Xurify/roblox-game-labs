@@ -478,6 +478,13 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	local source: EditableMesh? = nil
 	local ok, result = pcall(function(): MeshPart
 		local made: EditableMesh? = AssetService:CreateEditableMesh()
+		for _ = 1, 6 do
+			if made then
+				break
+			end
+			task.wait(0.4) -- the memory for open meshes and pictures is used up for the moment
+			made = AssetService:CreateEditableMesh()
+		end
 		assert(made, "engine returned no EditableMesh (memory budget, or Mesh APIs are off)")
 		source = made
 		local em = made
