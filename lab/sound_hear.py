@@ -2,6 +2,7 @@
 
 python lab/sound_hear.py nobody-got-on ladder           how loud is every name, bus and passengers on one scale? (loudest 80 ms)
 python lab/sound_hear.py nobody-got-on mask lab/out/RUN  can the important small sounds be heard over what played in that run?
+python lab/sound_hear.py nobody-got-on run lab/out/RUN   puts a whole run together again as lab/out/RUN/heard.wav and draws it (no echo, one ear)
 python lab/sound_hear.py nobody-got-on wav NAME ...     writes lab/out/hear/NAME.wav, to look at (or to listen to)
 
 Loudness is weighted like the ear hears it. 0 dB here = -20 dBFS = "1" in the recipes.
@@ -216,11 +217,125 @@ def mask(d, run):
             print("%-9s %-14s bed %.0f dB | %s" % (k, who, db(np.sqrt(np.mean(weigh(b) ** 2))) + 20, "  ".join(line)))
 
 
+MIX = 2.2  # Desk.luau
+
+
+def walls(cabin, door):
+    """what Night.luau does with the outside and the inside: (gain, Hz) of each"""
+    open_ = door * 0.7
+    out = (cabin * (0.4 + 0.5 * open_) + 1 - cabin, np.exp(cabin * np.log(700 + 7000 * open_ ** 1.5) + (1 - cabin) * np.log(20000)))
+    inside = (cabin + (1 - cabin) * (0.38 + 0.4 * open_), np.exp(cabin * np.log(20000) + (1 - cabin) * np.log(750 + 6000 * open_ ** 1.5)))
+    return {"out": out, "cabin": inside, "flat": (1, 20000), "music": (1, 20000), "roof": (cabin * 0.8 + 1 - cabin, np.exp(cabin * np.log(1500) + (1 - cabin) * np.log(20000)))}
+
+
+def heard(d, run, a=None, z=None):
+    """the run as sound: every bed with the level and the turns it had, every short sound where it started"""
+    import sound_chart
+    rows, shots, scenes, _ = sound_chart.read(run)
+    a, z = a or 0, z or rows[-1]["t"]
+    n = int((z - a) * R)
+    t = a + np.arange(n) / R
+    T = np.array([r["t"] for r in rows])
+    line = lambda f: np.interp(t, T, np.array([f(r) for r in rows], float))
+    duck = np.array([r.get("duck", 0) for r in rows])
+    step = int(R / 4)
+    cabin, door = [np.array([r.get(k, 0) for r in rows]) for k in ("cabin_ear", "door")]
+    total = np.zeros(n)
+    # channel by channel, so that a wall can move: the filter goes over from quarter second to quarter second
+    def through(w, where):
+        lo, hi = passes(w, 700), w
+        c, o = np.interp(t, T, cabin), np.interp(t, T, door)
+        g = {k: np.array([walls(x, y)[where][0] for x, y in zip(cabin, door)]) for k in [0]}[0]
+        hz = np.array([walls(x, y)[where][1] for x, y in zip(cabin, door)])
+        k = np.interp(t, T, np.clip((np.log(hz) - np.log(700)) / (np.log(9000) - np.log(700)), 0, 1))
+        return (lo * (1 - k) + hi * k) * np.interp(t, T, g)
+    sums = {}
+    names = {k for r in rows for k in r["beds"]}
+    for name in names:
+        i, s0, s1, over, level = d["bus"]["loops"][name]
+        at, reach, low, where = BEDS.get(name, (None, 0, None, "music" if name == "bed" else "out" if name == "radio" else "cabin"))
+        w = wave(int(i))
+        w = w[int(s0 * R):int(s1 * R)]
+        if len(w) < R:
+            continue
+        turn = line(lambda r: r.get("turn", 1))
+        k = turn if name == "motor" else turn * 0.97 if name == "exhaust" else line(lambda r: 0.7 + 0.34 * r.get("speed", 0)) if name == "wheels" else np.ones(n)
+        pos = np.mod(np.cumsum(k), len(w) - 2)
+        x = np.interp(pos, np.arange(len(w)), w)
+        g = line(lambda r: r["beds"].get(name, (0,))[0]) * level * np.interp(t, T, 1 - duck * (0.7 if name in ("bed", "radio") else 1))
+        if at:
+            far = lambda r: curve(np.linalg.norm(np.subtract((at[0], at[1], r.get("earz", 0) if at[2] is None else at[2]), (r.get("earx", 0), r.get("eary", 5), r.get("earz", 0)))), reach)
+            g = g * line(far)
+        if name == "radio":
+            g *= 0.6
+            x = passes(x, 3300, 330)
+        sums[where] = sums.get(where, 0) + passes(x, low) * g
+    missing = set()
+    for at, name, vol, ch in shots:
+        if not a <= at < z:
+            continue
+        b = d["bus"] if name in d["bus"]["recipes"] else d["folk"]
+        if name not in b["recipes"]:
+            missing.add(name)
+            continue
+        w = render(b, name) * vol
+        s = int((at - a) * R)
+        w = w[:n - s]
+        sums.setdefault(ch, np.zeros(n))[s:s + len(w)] += w
+    for ch, w in sums.items():
+        total += through(w, ch) if ch in ("cabin", "out", "roof") else w
+    return np.tanh(total * MIX / 0.9) * 0.9, scenes, missing
+
+
+def run_(d, run, a=None, z=None):
+    from scipy.io import wavfile
+    from PIL import Image, ImageDraw
+    w, scenes, missing = heard(d, run, a, z)
+    p = os.path.join(run, "heard.wav")
+    wavfile.write(p, R, (w * 32767).astype(np.int16))
+    long, rows_ = len(w) / R, []
+    per = 30
+    for k in range(int(np.ceil(long / per))):
+        part = w[int(k * per * R):int((k + 1) * per * R)]
+        part = np.concatenate([part, np.zeros(max(0, per * R - len(part)))])
+        s = draw.spectra(part.astype(np.float32), 1500, 2048)
+        f = np.geomspace(50, 11900, 150)
+        b = f / (R / 2) * (s.shape[1] - 1)
+        lo = b.astype(int)
+        m = s[:, lo]
+        v = np.clip((20 * np.log10(m + 1e-9) + 88) / 74, 0, 1).T[::-1]
+        idx = v * (len(draw.RAMP) - 1)
+        i = np.minimum(idx.astype(int), len(draw.RAMP) - 2)
+        rgb = draw.RAMP[i] + (draw.RAMP[i + 1] - draw.RAMP[i]) * (idx - i)[..., None]
+        im = Image.new("RGB", (1500, 176), (22, 22, 26))
+        im.paste(Image.fromarray(rgb.astype(np.uint8)), (0, 22))
+        q = ImageDraw.Draw(im)
+        base = (a or 0) + k * per
+        for x in range(0, per, 5):
+            q.text((x * 1500 / per + 2, 160), "%d s" % (base + x), font=draw.FONT, fill=(150, 150, 150))
+        for at, n in scenes:
+            if base <= at < base + per:
+                x = (at - base) * 1500 / per
+                q.line((x, 22, x, 172), fill=(255, 255, 255))
+                q.text((x + 3, 3), n, font=draw.FONT, fill=(255, 240, 200))
+        rows_.append(im)
+    im = Image.new("RGB", (1500, 176 * len(rows_)))
+    for k, x in enumerate(rows_):
+        im.paste(x, (0, 176 * k))
+    im.save(os.path.join(run, "heard.png"))
+    x = weigh(w)
+    e = draw.rms(x, 400) ** 2
+    e = e[e > 10 ** (-7)]
+    e = e[e > e.mean() * 0.1]
+    print(p, "%.0f s" % long, "| programme loudness about %.0f LUFS" % (10 * np.log10(e.mean()) - 0.7), "| peak %.1f dB" % db(np.abs(w).max()), "| not found:", missing or "none")
+
+
 def main():
     sys.path.insert(0, HERE)
     d = dump(sys.argv[1])
     what = sys.argv[2]
     ids = sorted({str(int(c[0])) for b in ("bus", "folk") for g in d[b]["cuts"].values() for c in g})
+    ids += [str(int(c[0])) for c in d["bus"]["loops"].values()]
     gone = [i for i in ids if not os.path.exists(os.path.join(draw.OUT, i + ".npy"))]
     if gone:
         subprocess.run([sys.executable, os.path.join(HERE, "sound_look.py"), "--seconds", "76", *gone])
@@ -228,6 +343,8 @@ def main():
         ladder(d)
     elif what == "mask":
         mask(d, sys.argv[3])
+    elif what == "run":
+        run_(d, sys.argv[3], *[float(x) for x in sys.argv[4:6]])
     else:
         from scipy.io import wavfile
         os.makedirs(os.path.join(HERE, "out", "hear"), exist_ok=True)

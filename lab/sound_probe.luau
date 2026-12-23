@@ -30,6 +30,8 @@ return function(Lab)
 			end
 			local st = {}
 			for k, v in Night.state() do table.insert(st, string.format("%s=%.2f", k, v)) end
+			local ear = workspace.CurrentCamera.CFrame.Position
+			for k, v in { earx = ear.X, eary = ear.Y, earz = ear.Z } do table.insert(st, string.format("%s=%.1f", k, v)) end
 			local now = Ride.now()
 			local live, top = Kit.count()
 			Lab.log("MET", string.format("%.2f", os.clock() - t0), "phase=" .. now.phase, "voices=" .. live, "top=" .. top, "duck=" .. string.format("%.2f", Kit.ducked()), table.concat(s, " "), table.concat(st, " "), "BEDS", table.concat(beds, " "))
