@@ -63,11 +63,26 @@ local function buildTemplates()
 	local made = Mesh.all({
 		puff = function()
 			local b = Mesh.new()
-			b:blob(V(1, 1, 1), 2, nil, W, function(d: Vector3): number
-				return 1 + math.noise(d.X * 2.3, d.Y * 2.3, d.Z * 2.3 + 5) * 0.5
+			-- round lobes round a middle, like a cloud in a picture book
+			local lobes = {}
+			for i = 0, 8 do
+				local y = 1 - (i + 0.5) / 9 * 2
+				local a, q = i * 2.4, math.sqrt(1 - y * y)
+				lobes[i + 1] = V(math.cos(a) * q, y * 0.8, math.sin(a) * q) * 0.5
+			end
+			b:blob(V(1, 1, 1), 3, nil, W, function(d: Vector3): number
+				local best = 0.7
+				for i, c in lobes do
+					local along, r = d:Dot(c), 0.44 + (i % 3) * 0.05
+					local k = along * along - c:Dot(c) + r * r
+					if k > 0 then
+						best = math.max(best, along + math.sqrt(k))
+					end
+				end
+				return best
 			end)
-			b:shade({ low = 0.74, high = 1.1, under = 0.85 })
-			return b:build({ smooth = 30 })
+			b:shade({ low = 0.86, high = 1.06, under = 0.9 })
+			return b:build({ smooth = 50 })
 		end,
 		shard = function()
 			local b = Mesh.new()
@@ -515,7 +530,7 @@ local function dust(pos: Vector3, n: number, power: number, size: number)
 			size = size * (0.35 + math.random() * 0.3),
 			to = size * (0.8 + math.random() * 0.6),
 			c0 = DUST,
-			c1 = rgb(196, 200, 160),
+			c1 = rgb(226, 226, 196),
 			life = 0.7 + math.random() * 0.4,
 			fade = 0.35,
 		})

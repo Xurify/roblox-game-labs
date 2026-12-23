@@ -18,8 +18,8 @@ end
 
 local Valley = {}
 
-local STONE, STONE2 = rgb(232, 222, 196), rgb(196, 186, 164)
-local ENAMEL, FADED = rgb(240, 234, 214), rgb(142, 190, 186)
+local STONE, STONE2 = rgb(244, 230, 196), rgb(214, 198, 164)
+local ENAMEL, FADED = rgb(250, 240, 212), rgb(128, 194, 190)
 local SHADE = rgb(66, 78, 84)
 local MOSS, MOSS2 = rgb(158, 196, 82), rgb(84, 140, 66)
 local LEAF, LEAF2 = rgb(168, 208, 84), rgb(52, 116, 74)
@@ -100,17 +100,34 @@ local function grown(b: B, much: number, seed: number, scale: number?)
 		b.c[i] = c:Lerp(Craft.mul(g, 0.45 + lum * 0.65), t * 0.96)
 	end
 end
--- Cushions of moss: {x, y, z, width, height, depth}
+-- Cushions of moss: {x, y, z, width, height, depth}. A soft dome with a lobed edge that droops.
+local PROFILE = { { 0.34, 0.97 }, { 0.62, 0.84 }, { 0.84, 0.58 }, { 0.97, 0.22 }, { 1, -0.12 }, { 0.9, -0.4 } }
 local function cushions(b: B, list: { { number } }, seed: number)
 	for i, c in list do
-		local base = #b.p
-		b:blob(V(c[4], c[5], c[6]), 2, at(c[1], c[2], c[3]) * rot(0, i * 0.9, 0), nil, Mesh.rough(0.12, 2.2, seed + i))
-		for k = base + 1, #b.p do
-			local p = b.p[k]
-			local t = (p.Y - c[2]) / c[5] + 0.5
-			b.c[k] = MOSS2
-				:Lerp(MOSS, math.clamp(t * 1.1 - 0.1 + math.noise(p.X * 0.9, p.Y, p.Z * 0.9 + seed) * 0.5, 0, 1))
-				:Lerp(LEAF, 0.15)
+		local mid, w, h, d = V(c[1], c[2] - c[5] * 0.12, c[3]), c[4] / 2, c[5] * 0.62, c[6] / 2
+		local n = 16
+		local top = b:vert(mid + V(0, h, 0), MOSS)
+		local last: { number } = {}
+		for row, q in PROFILE do
+			local ids = table.create(n, 0)
+			for k = 1, n do
+				local a = k / n * 2 * pi
+				local lobes = 1
+					+ (math.sin(a * 3 + seed + i) * 0.1 + math.sin(a * 5 + i * 2.3) * 0.08) * (0.3 + q[1] * 0.7)
+				local x, z = math.cos(a) * q[1] * lobes, math.sin(a) * q[1] * lobes
+				local bump = math.noise(x * 2.4 + seed, i * 3.1, z * 2.4) * 0.3
+				local t = math.clamp(q[2] + bump, 0, 1)
+				ids[k] = b:vert(mid + V(x * w, (q[2] + bump * q[2]) * h, z * d), MOSS2:Lerp(MOSS, 0.15 + t * 0.85))
+			end
+			for k = 1, n do
+				local j = k % n + 1
+				if row == 1 then
+					b:tri(top, ids[j], ids[k])
+				else
+					b:quad(last[k], last[j], ids[j], ids[k])
+				end
+			end
+			last = ids
 		end
 	end
 end
@@ -122,32 +139,30 @@ local function leaf(b: B, p: Vector3, along: Vector3, side: Vector3, size: numbe
 	b:tri(a, r, l)
 	b:tri(l, r, t)
 end
--- A vine that hangs down a face and curls at the end.
+-- Ivy that hangs down a face: one stem, leaves in pairs that get smaller towards the end.
 local function vine(b: B, from: Vector3, out: Vector3, len: number, seed: number)
 	local r = Random.new(seed)
 	local pts = {}
-	local side = out:Cross(Vector3.yAxis).Unit
-	local n = math.max(3, math.floor(len / 1.3))
+	local across = out:Cross(Vector3.yAxis).Unit
+	local n = math.max(4, math.floor(len / 0.8))
 	for i = 0, n do
+		local t = i / n
 		table.insert(
 			pts,
-			from
-				+ V(0, -len * i / n, 0)
-				+ side * math.sin(i * 1.3 + seed) * 0.35
-				+ out * (0.12 + 0.1 * math.sin(i * 2.1))
+			from + V(0, -len * t, 0) + across * math.sin(i * 0.8 + seed) * 0.3 + out * (0.3 + 0.08 * math.sin(i * 1.7))
 		)
 	end
-	b:tube(pts, 0.1, 4, MOSS2)
-	for i = 2, #pts do
+	b:tube(pts, 0.09, 4, MOSS2)
+	for i = 1, #pts do
+		local fall = 1 - (i - 1) / #pts * 0.45
 		for s = -1, 1, 2 do
-			local c = LEAF2:Lerp(LEAF, r:NextNumber(0.2, 0.9))
 			leaf(
 				b,
-				pts[i] + out * 0.1,
-				(side * s + V(0, -0.7, 0) + out * 0.5).Unit,
-				(out + side * -s * 0.5).Unit,
-				r:NextNumber(0.8, 1.3),
-				c
+				pts[i] + out * 0.08,
+				(across * s * r:NextNumber(0.6, 1.2) + V(0, r:NextNumber(-0.9, -0.2), 0) + out * 0.25).Unit,
+				(across * s * 0.5 + V(0, 0.9, 0) + out * 0.2).Unit,
+				r:NextNumber(1.0, 1.5) * fall,
+				LEAF2:Lerp(LEAF, r:NextNumber(0.25, 0.95))
 			)
 		end
 	end
@@ -394,7 +409,7 @@ local function finger(b: B)
 		turn(
 			b,
 			at(0, 3, z) * rot(0, 0, pi / 2),
-			{ { 2.3, -3.1, SHADE }, { 2.6, -2.9, SHADE }, { 2.6, 2.9, SHADE }, { 2.3, 3.1, SHADE } },
+			{ { 2.0, -2.74, SHADE }, { 2.3, -2.6, SHADE }, { 2.3, 2.6, SHADE }, { 2.0, 2.74, SHADE } },
 			14,
 			SHADE
 		)
@@ -461,7 +476,7 @@ local function hand(b: B)
 		at(0, 6, 35),
 		{ { 0, 13, 11 }, { 3, 15, 13 }, { 18, 17, 14 }, { 21, 15, 12 } },
 		ENAMEL,
-		{ r = 5, bevel = 1.4, seg = 3, cuts = { 5, 16 }, face = 0.93 }
+		{ r = 5, bevel = 1.4, seg = 2, cuts = { 5, 16 }, face = 0.93 }
 	)
 	turn(
 		b,
@@ -475,7 +490,7 @@ local function hand(b: B)
 		at(0, 4, 11),
 		{ { 0, 15, 8 }, { 4, 23, 9 }, { 17, 25, 9 }, { 21, 22, 7 } },
 		ENAMEL,
-		{ r = 3, bevel = 1.4, seg = 3, face = 0.93 }
+		{ r = 3, bevel = 1.4, seg = 2, face = 0.93 }
 	)
 	plate(b, at(0, 8.6, 1) * rot(pi / 2, 0, 0), oct(15, 11, 3), 1.2, FADED, { bevel = 0.4, line = 0.8, round = 1.4 })
 	for i = 0, 3 do
@@ -485,34 +500,34 @@ local function hand(b: B)
 		form(
 			b,
 			f,
-			{ { 0, 5, 5 }, { 2, 5.4, 5.4 }, { 9, 5.2, 5.2 }, { 10, 4.6, 4.6 } },
+			{ { 0, 5, 5 }, { 1.6, 5.4, 5.4 }, { 10, 4.9, 4.9 } },
 			ENAMEL,
-			{ r = 1.7, bevel = 0.7, seg = 2, face = 0.93 }
+			{ r = 1.7, bevel = 0.7, seg = 1, face = 0.93 }
 		)
 		local g = f * at(0, 0.4, -10.4) * rot(0.62, 0, 0)
 		form(
 			b,
 			g,
-			{ { 0, 4.6, 4.6 }, { 1, 5, 5 }, { 6, 4.8, 4.8 }, { 7, 4.2, 4.2 } },
+			{ { 0, 4.6, 4.6 }, { 1.2, 5, 5 }, { 7, 4.4, 4.4 } },
 			ENAMEL,
-			{ r = 1.6, bevel = 0.6, seg = 2, face = 0.93 }
+			{ r = 1.6, bevel = 0.6, seg = 1, face = 0.93 }
 		)
 		form(
 			b,
 			g * at(0, 0.3, -7.4) * rot(0.6, 0, 0),
 			{ { 0, 4.4, 4.4 }, { 1, 4.6, 4.6 }, { 5, 3.4, 3.4 } },
 			FADED,
-			{ r = 1.6, bevel = 0.8, seg = 2, face = 0.93 }
+			{ r = 1.6, bevel = 0.8, seg = 1, face = 0.93 }
 		)
 	end
 	local t = at(12, 5, 4) * rot(0.5, -0.8, 0)
-	form(b, t, { { 0, 6, 6 }, { 2, 6.4, 6.4 }, { 9, 5.6, 5.6 } }, ENAMEL, { r = 2, bevel = 0.8, seg = 2, face = 0.93 })
+	form(b, t, { { 0, 6, 6 }, { 2, 6.4, 6.4 }, { 9, 5.6, 5.6 } }, ENAMEL, { r = 2, bevel = 0.8, seg = 1, face = 0.93 })
 	form(
 		b,
 		t * at(0, 0.3, -9.6) * rot(0.5, 0.2, 0),
 		{ { 0, 5, 5 }, { 1.4, 5.4, 5.4 }, { 7, 3.8, 3.8 } },
 		FADED,
-		{ r = 1.8, bevel = 0.8, seg = 2, face = 0.93 }
+		{ r = 1.8, bevel = 0.8, seg = 1, face = 0.93 }
 	)
 end
 -- A pillar of cut stone, 8 x 44 x 10, and one arch of an old aqueduct (46 wide, 60 tall).
@@ -551,12 +566,12 @@ local function arch(b: B)
 			)
 		end
 	end
-	for i = 0, 8 do
-		local a = (i + 0.5) / 9 * pi
+	for i = 0, 6 do
+		local a = (i + 0.5) / 7 * pi
 		form(
 			b,
 			at(math.cos(a) * 18, 36 + math.sin(a) * 15, 4.8) * rot(0, 0, a - pi / 2),
-			{ { 0, 6.6, 6.4 }, { 9.6, 6.6, 6.4 } },
+			{ { 0, 8.4, 6.4 }, { 9.6, 8.4, 6.4 } },
 			STONE:Lerp(STONE2, (i * 0.31) % 1),
 			{
 				r = 0.8,
@@ -699,54 +714,50 @@ local function sleeperHead(b: B)
 		b:tube(lid, 0.13, 6, rgb(255, 236, 190))
 	end
 end
-local function sleeperArms(b: B)
-	for s = -1, 1, 2 do
-		local sh, el, wr = V(s * 6.0, 9.8, 0.4), V(s * 7.0, 5.4, -1.2), V(s * 2.9, 4.4, -5.6)
-		limb(b, sh, el, 2.6, 2.3, SHADE)
-		b:blob(V(2.9, 2.9, 2.9), 2, at(el), rgb(206, 166, 104))
-		limb(b, el:Lerp(wr, 0.1), wr, 3.0, 3.7, ENAMEL, 0.7)
-		-- one hand under the other, making a bowl
+local function sleeperArm(b: B, s: number)
+	local sh, el, wr = V(s * 6.0, 9.8, 0.4), V(s * 7.0, 5.4, -1.2), V(s * 2.9, 4.4, -5.6)
+	limb(b, sh, el, 2.6, 2.3, SHADE)
+	b:blob(V(2.9, 2.9, 2.9), 2, at(el), rgb(206, 166, 104))
+	limb(b, el:Lerp(wr, 0.1), wr, 3.0, 3.7, ENAMEL, 0.7)
+	-- one hand under the other, making a bowl
+	form(
+		b,
+		CFrame.lookAt(wr, V(-s * 0.6, 3.9, -6.4)),
+		{ { 0, 2.4, 1.6 }, { 1, 3.2, 1.7 }, { 2.8, 3.2, 1.4 }, { 3.4, 2.6, 1.0 } },
+		ENAMEL,
+		{ r = 0.5, bevel = 0.3, face = 0.93 }
+	)
+	for i = 0, 3 do
+		local p = V(s * (0.5 + i * 0.86), 4.3, -7.1 - (1.5 - math.abs(i - 1.2)) * 0.24)
 		form(
 			b,
-			CFrame.lookAt(wr, V(-s * 0.6, 3.9, -6.4)),
-			{ { 0, 2.4, 1.6 }, { 1, 3.2, 1.7 }, { 2.8, 3.2, 1.4 }, { 3.4, 2.6, 1.0 } },
-			ENAMEL,
-			{ r = 0.5, bevel = 0.3, face = 0.93 }
+			CFrame.lookAt(p + V(0, -0.5, 1.0), p + V(0, 0.3, -0.7)),
+			{ { 0, 0.8, 0.8 }, { 1.7, 0.8, 0.8 }, { 2.1, 0.6, 0.6 } },
+			FADED,
+			{ r = 0.26, bevel = 0.16, seg = 2, face = 0.93 }
 		)
-		for i = 0, 3 do
-			local p = V(s * (0.5 + i * 0.86), 4.3, -7.1 - (1.5 - math.abs(i - 1.2)) * 0.24)
-			form(
-				b,
-				CFrame.lookAt(p + V(0, -0.5, 1.0), p + V(0, 0.3, -0.7)),
-				{ { 0, 0.8, 0.8 }, { 1.7, 0.8, 0.8 }, { 2.1, 0.6, 0.6 } },
-				FADED,
-				{ r = 0.26, bevel = 0.16, seg = 2, face = 0.93 }
-			)
-		end
 	end
 end
-local function sleeperLegs(b: B)
-	for s = -1, 1, 2 do
-		local hip, knee, foot = V(s * 2.7, 1.9, -1.6), V(s * 5.2, 6.0, -8.0), V(s * 6.0, 1.2, -11.2)
-		limb(b, hip, knee, 3.4, 3.0, SHADE)
-		limb(b, hip:Lerp(knee, 0.18), hip:Lerp(knee, 0.8), 3.9, 3.7, ENAMEL, 0.3)
-		b:blob(V(3.5, 3.5, 3.5), 2, at(knee), rgb(206, 166, 104))
-		form(
-			b,
-			CFrame.lookAt(knee + V(0, 0.5, -0.4), knee + V(s * 0.1, 1.3, -2.2)),
-			{ { 0, 3.2, 3.2 }, { 1.0, 3.0, 3.0 }, { 1.7, 2.0, 2.0 } },
-			FADED,
-			{ r = 1.1, bevel = 0.5, seg = 3, face = 0.93 }
-		)
-		limb(b, knee:Lerp(foot, 0.14), foot, 3.3, 4.4, ENAMEL, 0.24)
-		form(b, at(s * 6.1, 0.9, -9.4) * rot(0, -s * 0.2, 0), {
-			{ 0, 4.0, 2.2 },
-			{ 1.4, 4.8, 2.7 },
-			{ 4.4, 5.4, 2.6, 0, -0.1 },
-			{ 6.4, 5.0, 1.9, 0, -0.36 },
-			{ 7.0, 4.2, 1.4, 0, -0.5 },
-		}, FADED, { r = 0.9, bevel = 0.5, seg = 3, cuts = { 4.2 }, face = 0.93 })
-	end
+local function sleeperLeg(b: B, s: number)
+	local hip, knee, foot = V(s * 2.7, 1.9, -1.6), V(s * 5.2, 6.0, -8.0), V(s * 6.0, 1.2, -11.2)
+	limb(b, hip, knee, 3.4, 3.0, SHADE)
+	limb(b, hip:Lerp(knee, 0.18), hip:Lerp(knee, 0.8), 3.9, 3.7, ENAMEL, 0.3)
+	b:blob(V(3.5, 3.5, 3.5), 2, at(knee), rgb(206, 166, 104))
+	form(
+		b,
+		CFrame.lookAt(knee + V(0, 0.5, -0.4), knee + V(s * 0.1, 1.3, -2.2)),
+		{ { 0, 3.2, 3.2 }, { 1.0, 3.0, 3.0 }, { 1.7, 2.0, 2.0 } },
+		FADED,
+		{ r = 1.1, bevel = 0.5, seg = 3, face = 0.93 }
+	)
+	limb(b, knee:Lerp(foot, 0.14), foot, 3.3, 4.4, ENAMEL, 0.24)
+	form(b, at(s * 6.1, 0.9, -9.4) * rot(0, -s * 0.2, 0), {
+		{ 0, 4.0, 2.2 },
+		{ 1.4, 4.8, 2.7 },
+		{ 4.4, 5.4, 2.6, 0, -0.1 },
+		{ 6.4, 5.0, 1.9, 0, -0.36 },
+		{ 7.0, 4.2, 1.4, 0, -0.5 },
+	}, FADED, { r = 0.9, bevel = 0.5, seg = 3, cuts = { 4.2 }, face = 0.93 })
 end
 local function sleeperGreen(b: B) -- bushes and hanging ivy on its shoulders, head and knees
 	local clumps = {}
@@ -862,6 +873,11 @@ export type Recipe = {
 local function up(_: Vector3, n: Vector3): Vector3
 	return (V(0, 1, 0) + n * 0.15).Unit
 end
+local function oneSide(draw: (B, number) -> (), s: number): (B) -> ()
+	return function(b: B)
+		draw(b, s)
+	end
+end
 local function relic(draw: (B) -> (), moss: number, seed: number, scale: number, more: ((B) -> ())?): (B) -> ()
 	return function(b: B)
 		draw(b)
@@ -873,36 +889,6 @@ local function relic(draw: (B) -> (), moss: number, seed: number, scale: number,
 	end
 end
 Valley.Recipes = {
-	yard = {
-		draw = function(b: B)
-			b:sheet(380, 380, 76, 76, function(x: number, z: number): (number, Color3?)
-				return math.noise(x * 0.05, z * 0.05, 2) * 0.12, Valley.ground(x, z)
-			end)
-		end,
-		smooth = 60,
-		uv = 11,
-		matt = true,
-		texture = "turf",
-	},
-	hills = {
-		draw = function(b: B)
-			b:sheet(2100, 2100, 84, 84, function(x: number, z: number): (number, Color3?)
-				local m = math.max(math.abs(x), math.abs(z))
-				if m < 168 then
-					return -3, GRASS2
-				end
-				local h = hill(x, z)
-				local c = Valley.ground(x, z)
-				local far = smooth(260, 900, math.sqrt(x * x + z * z))
-				c = c:Lerp(rgb(96, 158, 84), smooth(6, 60, h) * 0.55):Lerp(rgb(128, 178, 128), far * 0.6)
-				return h - 0.15, c
-			end)
-		end,
-		smooth = 180,
-		matt = true,
-		uv = 34,
-		texture = "turf",
-	},
 	casing = {
 		draw = relic(casing, 0.42, 3, 1.6, function(b: B)
 			cushions(b, {
@@ -1082,8 +1068,10 @@ Valley.Recipes = {
 	},
 	sleeperBody = { draw = relic(sleeperBody, 0.34, 2, 1), smooth = 50, texture = "stone", uv = 4 },
 	sleeperHead = { draw = relic(sleeperHead, 0.26, 6, 1), smooth = 50, texture = "stone", uv = 4 },
-	sleeperArms = { draw = relic(sleeperArms, 0.3, 4, 1), smooth = 50, texture = "stone", uv = 4 },
-	sleeperLegs = { draw = relic(sleeperLegs, 0.36, 8, 1), smooth = 50, texture = "stone", uv = 4 },
+	sleeperArm = { draw = relic(oneSide(sleeperArm, -1), 0.3, 4, 1), smooth = 50, texture = "stone", uv = 4 },
+	sleeperArm2 = { draw = relic(oneSide(sleeperArm, 1), 0.3, 4, 1), smooth = 50, texture = "stone", uv = 4 },
+	sleeperLeg = { draw = relic(oneSide(sleeperLeg, -1), 0.36, 8, 1), smooth = 50, texture = "stone", uv = 4 },
+	sleeperLeg2 = { draw = relic(oneSide(sleeperLeg, 1), 0.36, 8, 1), smooth = 50, texture = "stone", uv = 4 },
 	sleeperGreen = { draw = sleeperGreen, smooth = 60, double = true },
 	sleeperEye = { draw = sleeperEye, smooth = 40 },
 	water = { draw = water, smooth = 180, shine = 0.24 },
@@ -1102,6 +1090,52 @@ Valley.Recipes = {
 	},
 } :: { [string]: Recipe }
 
+-- The land itself, in quarters so that what lies behind the camera is not drawn.
+local QUARTERS = { V2(-1, -1), V2(1, -1), V2(-1, 1), V2(1, 1) }
+local YARD, LAND = 190, 1060
+for i, q in QUARTERS do
+	Valley.Recipes["yard" .. i] = {
+		draw = function(b: B)
+			local mid = q * YARD / 2
+			local s = Mesh.new()
+			s:sheet(YARD, YARD, 38, 38, function(x: number, z: number): (number, Color3?)
+				return 0, Valley.ground(x + mid.X, z + mid.Y)
+			end)
+			b:add(s, at(mid.X, 0, mid.Y))
+		end,
+		smooth = 60,
+		uv = 26,
+		matt = true,
+		texture = "turf",
+		normals = function(): Vector3
+			return Vector3.yAxis
+		end,
+	}
+	Valley.Recipes["hills" .. i] = {
+		draw = function(b: B)
+			local mid = q * LAND / 2
+			local s = Mesh.new()
+			s:sheet(LAND, LAND, 48, 48, function(x: number, z: number): (number, Color3?)
+				local wx, wz = x + mid.X, z + mid.Y
+				local h = hill(wx, wz)
+				local c = Valley.ground(wx, wz)
+				local far = smooth(260, 900, math.sqrt(wx * wx + wz * wz))
+				c = c:Lerp(rgb(104, 166, 82), smooth(6, 60, h) * 0.5):Lerp(rgb(136, 186, 138), far * 0.6)
+				return if math.max(math.abs(wx), math.abs(wz)) < 168 then -3 else h - 0.15, c
+			end)
+			b:add(s, at(mid.X, 0, mid.Y))
+		end,
+		smooth = 180,
+		matt = true,
+		uv = 60,
+		texture = "turf",
+		normals = function(p: Vector3): Vector3
+			local d = 6
+			return V(hill(p.X - d, p.Z) - hill(p.X + d, p.Z), 2 * d, hill(p.X, p.Z - d) - hill(p.X, p.Z + d)).Unit
+		end,
+	}
+end
+
 -- ---------------------------------------------------------------- where it all stands
 export type Put = (name: string, cf: CFrame, scale: number?, tint: Color3?, shadow: boolean?) -> any
 
@@ -1109,9 +1143,21 @@ Valley.Sleeper = at(-4, -1, -330) * rot(0, pi + 0.05, 0)
 Valley.GiantScale = GIANT
 
 function Valley.backdrop(put: Put, pause: () -> ())
-	put("yard", at(0, 0, 0), 1, nil, false)
-	put("hills", at(0, 0, 0), 1, nil, false)
-	for _, name in { "sleeperBody", "sleeperHead", "sleeperArms", "sleeperLegs", "sleeperGreen" } do
+	for i = 1, 4 do
+		put("yard" .. i, at(0, 0, 0), 1, nil, false)
+		put("hills" .. i, at(0, 0, 0), 1, nil, false)
+	end
+	for _, name in
+		{
+			"sleeperBody",
+			"sleeperHead",
+			"sleeperArm",
+			"sleeperArm2",
+			"sleeperLeg",
+			"sleeperLeg2",
+			"sleeperGreen",
+		}
+	do
 		put(name, Valley.Sleeper, GIANT)
 	end
 	pause()

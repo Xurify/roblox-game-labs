@@ -419,7 +419,7 @@ function Craft.glaze(b: B, glaze: Glaze?)
 		lo = math.min(lo, q.Y)
 		hi = math.max(hi, q.Y)
 	end
-	-- vertex normals, and one flat disc for each face
+	-- vertex normals, and flat discs for the faces; small faces that lie together and look the same way share one
 	local nor = table.create(n, Vector3.zero)
 	type Disc = { x: number, y: number, z: number, nx: number, ny: number, nz: number, a: number }
 	local grid: { [number]: { Disc } } = {}
@@ -429,6 +429,17 @@ function Craft.glaze(b: B, glaze: Glaze?)
 			+ math.floor(z / reach)
 			+ 500
 	end
+	-- one number for a small box in space and the way a face in it looks
+	local function spot(q: Vector3, m: Vector3, size: number): number
+		local ax, ay, az = math.abs(m.X), math.abs(m.Y), math.abs(m.Z)
+		local way = if ay >= ax and ay >= az
+			then (if m.Y > 0 then 0 else 1)
+			elseif ax >= az then (if m.X > 0 then 2 else 3)
+			else (if m.Z > 0 then 4 else 5)
+		local x, y, z = math.floor(q.X / size) + 2000, math.floor(q.Y / size) + 2000, math.floor(q.Z / size) + 2000
+		return ((x * 4000 + y) * 4000 + z) * 6 + way
+	end
+	local shared: { [number]: Disc } = {}
 	for i = 1, #f, 3 do
 		local a, q, s = p[f[i]], p[f[i + 1]], p[f[i + 2]]
 		local m = (q - a):Cross(s - a)
@@ -437,16 +448,38 @@ function Craft.glaze(b: B, glaze: Glaze?)
 			for k = 0, 2 do
 				nor[f[i + k]] += m
 			end
-			local u, mid = m / area, (a + q + s) / 3
-			local key = cell(mid.X, mid.Y, mid.Z)
-			local list = grid[key]
-			if not list then
-				list = {}
-				grid[key] = list
+			local mid = (a + q + s) / 3
+			local key = spot(mid, m, reach / 3)
+			local d = shared[key]
+			if not d then
+				d = { x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0, a = 0 }
+				shared[key] = d
 			end
-			table.insert(list, { x = mid.X, y = mid.Y, z = mid.Z, nx = u.X, ny = u.Y, nz = u.Z, a = area / 2 })
+			d.x += mid.X * area
+			d.y += mid.Y * area
+			d.z += mid.Z * area
+			d.nx += m.X
+			d.ny += m.Y
+			d.nz += m.Z
+			d.a += area
 		end
 	end
+	for _, d in shared do
+		local w, u = 1 / d.a, 1 / math.max(1e-6, math.sqrt(d.nx * d.nx + d.ny * d.ny + d.nz * d.nz))
+		d.x, d.y, d.z = d.x * w, d.y * w, d.z * w
+		d.nx, d.ny, d.nz = d.nx * u, d.ny * u, d.nz * u
+		d.a /= 2
+		local key = cell(d.x, d.y, d.z)
+		local list = grid[key]
+		if not list then
+			list = {}
+			grid[key] = list
+		end
+		table.insert(list, d)
+	end
+	local known: { [number]: number } = {}
+	local rounds: { [number]: { Disc } } = {}
+	local far = reach * reach
 	local span: number = math.max(0.01, hi - lo)
 	for i = 1, n do
 		local q = p[i]
@@ -454,26 +487,43 @@ function Craft.glaze(b: B, glaze: Glaze?)
 		m = if m.Magnitude > 1e-6 then m.Unit else Vector3.yAxis
 		local nx, ny, nz = m.X, m.Y, m.Z
 		local px, py, pz = q.X + nx * 0.03, q.Y + ny * 0.03, q.Z + nz * 0.03
-		local occ = 0
-		for ix = -1, 1 do
-			for iy = -1, 1 do
-				for iz = -1, 1 do
-					for _, d in grid[cell(px + ix * reach, py + iy * reach, pz + iz * reach)] or {} do
-						local dx, dy, dz = d.x - px, d.y - py, d.z - pz
-						local r2 = dx * dx + dy * dy + dz * dz
-						if r2 < reach * reach and r2 > 1e-4 then
-							local r = math.sqrt(r2)
-							local see = (dx * nx + dy * ny + dz * nz) / r
-							local back = -(dx * d.nx + dy * d.ny + dz * d.nz) / r
-							if see > 0.05 then
-								-- a face that looks away still blocks: the solid behind it does
-								local w = if back > 0 then back else -back * 0.7
-								occ += d.a * see * w / (r2 * 3.14 + d.a) * (1 - r / reach)
+		-- corners this close together that look the same way are equally dark
+		local here = spot(q, m, reach / 9)
+		local occ = known[here]
+		if not occ then
+			-- everything in the 27 cells round this one, gathered once for all the corners that share them
+			local home = cell(px, py, pz)
+			local round = rounds[home]
+			if not round then
+				round = {}
+				for ix = -1, 1 do
+					for iy = -1, 1 do
+						for iz = -1, 1 do
+							local list = grid[home + ix * 1000000 + iy * 1000 + iz]
+							if list then
+								for _, d in list do
+									table.insert(round, d)
+								end
 							end
 						end
 					end
 				end
+				rounds[home] = round
 			end
+			local sum = 0
+			for _, d in round do
+				local dx, dy, dz = d.x - px, d.y - py, d.z - pz
+				local r2, ahead = dx * dx + dy * dy + dz * dz, dx * nx + dy * ny + dz * nz
+				if ahead > 0 and r2 < far and r2 > 1e-4 and ahead * ahead > 0.0025 * r2 then
+					local r = math.sqrt(r2)
+					local back = -(dx * d.nx + dy * d.ny + dz * d.nz) / r
+					-- a face that looks away still blocks: the solid behind it does
+					local w = if back > 0 then back else -back * 0.7
+					sum += d.a * ahead / r * w / (r2 * 3.14 + d.a) * (1 - r / reach)
+				end
+			end
+			occ = sum
+			known[here] = sum
 		end
 		local ao = math.clamp(occ * 1.5 * strength, 0, 0.72)
 		local t = (q.Y - lo) / span

@@ -64,8 +64,8 @@ local function setLight()
 	end
 	Lighting.ClockTime = 15.1
 	Lighting.GeographicLatitude = 28
-	Lighting.Ambient = rgb(104, 118, 132)
-	Lighting.OutdoorAmbient = rgb(134, 150, 162)
+	Lighting.Ambient = rgb(122, 124, 126)
+	Lighting.OutdoorAmbient = rgb(160, 162, 158)
 	Lighting.Brightness = 2.7
 	Lighting.ColorShift_Top = rgb(58, 40, 10)
 	Lighting.ColorShift_Bottom = rgb(0, 0, 0)
@@ -149,8 +149,8 @@ local function paintTextures(): { [string]: Content? }
 	end)
 	local out: { [string]: Content? } = {}
 	out.turf = Paint.image(n, n, function(x: number, y: number): (number, number, number, number)
-		local s = strokes(n, 8, 16, x, y)
-		local k = 0.86 + soft(x, y) * 0.08 + s * 0.2
+		local s = strokes(n, 16, 32, x, y) + strokes(n, 32, 64, y, x) * 0.6
+		local k = 0.88 + soft(x, y) * 0.1 + s * 0.13
 		return k * 0.99, k, k * 0.92, 1
 	end)
 	local blot = tiled(n, function(x: number, y: number): number
@@ -162,8 +162,7 @@ local function paintTextures(): { [string]: Content? }
 	out.stone = Paint.image(n, n, function(x: number, y: number): (number, number, number, number)
 		local b, f = blot(x, y), fine(x, y)
 		local pit = if f > 0.34 then (f - 0.34) * 0.9 else 0
-		local edge = math.max(0, 0.05 - math.abs(b - 0.12)) * 1.6 -- the rim a drying wash leaves
-		local k = 0.95 + b * 0.06 - pit - edge
+		local k = 0.96 + b * 0.09 - pit * 0.7
 		return k, k * 0.995, k * 0.985, 1
 	end)
 	return out
@@ -535,11 +534,11 @@ local function weather()
 		local storm, rampage = map:GetAttribute("Storm") == true, map:GetAttribute("Rampage") == true
 		TweenService:Create(atmosphere, TweenInfo.new(3), {
 			Density = if storm then 0.36 elseif rampage then 0.3 else AIR.density,
-			Color = if rampage then rgb(250, 224, 188) elseif storm then rgb(150, 172, 192) else AIR.color,
+			Color = if rampage then rgb(250, 232, 206) elseif storm then rgb(150, 172, 192) else AIR.color,
 			Haze = if storm then 1.9 elseif rampage then 1.4 else AIR.haze,
 		}):Play()
 		TweenService:Create(correction, TweenInfo.new(3), {
-			TintColor = if rampage then rgb(255, 241, 222) elseif storm then rgb(226, 232, 255) else AIR.tint,
+			TintColor = if rampage then rgb(255, 247, 235) elseif storm then rgb(226, 232, 255) else AIR.tint,
 		}):Play()
 		if not stormGrit then
 			stormGrit = emitter(anchor(at(Scene.Center + V(-110, 40, 0)), backdrop, V(4, 90, 280)), {

@@ -524,6 +524,9 @@ local GLAZE: { [string]: Craft.Glaze } = {
 	shin = { low = 0.84, mud = 0.5 },
 }
 
+-- The right-hand piece is kept until its left-hand twin is made from it.
+local twins: { [string]: Mesh.Builder } = {}
+
 -- One sculpt with its light baked in, which angle still counts as one surface, and how much it shines.
 -- A name with an L at the end is the left-hand twin.
 local function sculpt(name: string): (Mesh.Builder?, number, number, Enum.Material)
@@ -532,23 +535,32 @@ local function sculpt(name: string): (Mesh.Builder?, number, number, Enum.Materi
 	if draw == nil then
 		return nil, 0, 0, Enum.Material.SmoothPlastic
 	end
-	local b = Mesh.new()
-	draw(b)
+	local b = twins[base]
 	local new = crafted[base] == true
-	if not glows(base) then
-		if new then
-			Craft.glaze(b, GLAZE[base])
-		else
-			b:shade({ low = 0.8, high = 1.06, under = 0.72, grain = 0.05 })
+	if not b then
+		b = Mesh.new()
+		draw(b)
+		if not glows(base) then
+			if new then
+				Craft.glaze(b, GLAZE[base] or if string.sub(base, -5) == "works" then { reach = 0.7 } else nil)
+			else
+				b:shade({ low = 0.8, high = 1.06, under = 0.72, grain = 0.05 })
+			end
+		end
+		if flip[base] then
+			twins[base] = b
 		end
 	end
 	if base ~= name then
+		local m = Mesh.new()
+		m.c = b.c
 		for i, p in b.p do
-			b.p[i] = V(-p.X, p.Y, p.Z)
+			m.p[i] = V(-p.X, p.Y, p.Z)
 		end
 		for i = 1, #b.f, 3 do
-			b.f[i + 1], b.f[i + 2] = b.f[i + 2], b.f[i + 1]
+			m.f[i], m.f[i + 1], m.f[i + 2] = b.f[i], b.f[i + 2], b.f[i + 1]
 		end
+		b = m
 	end
 	local metal = string.sub(base, -5) == "works" or base == "mast"
 	local soft = string.sub(base, -4) == "soft"
@@ -596,6 +608,7 @@ function Parts.build()
 	for k, v in Mesh.all(jobs) do
 		lib[k] = v
 	end
+	table.clear(twins)
 	print(string.format("BUILT parts %.2f", os.clock() - t0))
 	Parts.Ready = true
 end

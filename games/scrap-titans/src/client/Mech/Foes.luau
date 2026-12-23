@@ -282,7 +282,7 @@ S.bodyFuseworks = function(b: B)
 		-- insulators on the shoulders, like organ pipes
 		form(b, at(s * 2.5, 1.05, 0.1) * DOWN, { { 0, 1.3, 1.6 }, { 1.0, 1.1, 1.4 } }, DARK, { r = 0.2, bevel = 0.1 })
 		for i, z in { -0.62, 0.72 } do
-			local n = if i == 1 then 4 else 5
+			local n = if i == 1 then 3 else 5
 			local pts: { { any } } = { { 0.24, 0 } }
 			for k = 0, n - 1 do
 				local r = 0.68 - k * 0.05
@@ -295,7 +295,7 @@ S.bodyFuseworks = function(b: B)
 			table.insert(pts, { 0.34, n * 0.46 + 0.2, BRASS })
 			table.insert(pts, { 0.2, n * 0.46 + 0.4, BRASS })
 			table.insert(pts, { 0, n * 0.46 + 0.44, BRASS })
-			turn(b, at(s * 2.5, 1.0, z) * rot(0, 0, -s * 0.12), pts, 12, CHINA)
+			turn(b, at(s * 2.5, 1.0, z) * rot(0, 0, -s * 0.12), pts, 11, CHINA)
 		end
 		b:tube(Mesh.curve({ V(s * 1.7, -1.4, -1.5), V(s * 2.4, -2.2, -1.2), V(s * 1.6, -3.1, -0.9) }, 4), 0.16, 7, HIDE)
 	end
