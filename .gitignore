@@ -1,0 +1,24 @@
+# Built places: bash scripts/build-all.sh makes them again
+*.rbxl
+*.rbxl.lock
+play/
+build/
+sourcemap.json
+roblox.yml
+
+# What the play-test tools write
+lab/out/
+lab/work/
+lab/slots/
+lab/*.lock
+
+# Rendered sounds: python kit/foundry/build.py makes them again
+kit/foundry/out/
+kit/foundry/previews/
+
+__pycache__/
+*.pyc
+*.nbc
+*.nbi
+.claude/
+.env*
