@@ -45,8 +45,8 @@ local TAKES: { [string]: { Sfx.Take } } = {
 	},
 	rug = {
 		{ 9113315357, 0.55, 0.25, 5.51 },
-		{ 9113315380, 0.40, 0.25, 8.00 },
-		{ 9113314880, 0.67, 0.28, 8.00 },
+		{ 9113315380, 0.40, 0.25, 9.99 },
+		{ 9113314880, 0.67, 0.28, 13.00 },
 		{ 9113314711, 0.52, 0.28, 7.56 },
 		{ 9113314703, 0.57, 0.28, 6.36 },
 	},
@@ -109,8 +109,8 @@ local TAKES: { [string]: { Sfx.Take } } = {
 	},
 	windup = {
 		{ 9117044099, 0.45, 0.55, 5.69 },
-		{ 9117044349, 0.48, 0.60, 8.00 },
-		{ 9117044078, 0.37, 0.61, 8.00 },
+		{ 9117044349, 0.48, 0.60, 8.03 },
+		{ 9117044078, 0.37, 0.61, 8.03 },
 		{ 9114016851, 0.97, 0.98, 4.33 },
 		{ 9114016658, 0.74, 0.68, 3.64 },
 	},
@@ -323,7 +323,7 @@ local TAKES: { [string]: { Sfx.Take } } = {
 local LOOPS = {
 	porch = { 9044807803, 0.5 }, -- Wind-Up Birdsong
 	alone = { 9040115499, 0.42 }, -- Transparencies 3
-	carry = { 1839909393, 0.42 }, -- Nursery Crime
+	carry = { 1839909393, 0.38 }, -- Nursery Crime
 	out = { 1837383236, 0.55 }, -- Hear You Singing
 	night = { 9112764558, 3.6 }, -- Crickets Night 2
 	fire = { 9112780193, 5 }, -- Fireplace Constant Burning Flame 1
@@ -379,9 +379,9 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		duck = 0.8,
 		duckFor = 1.5,
 		layers = {
-			{ s = "crack", vol = 1.15 },
-			{ s = "deep", vol = 0.55, cut = 0.9 },
-			{ s = "crack", vol = 0.9, at = 0.07, pitch = 0.88 },
+			{ s = "crack", vol = 0.92 },
+			{ s = "deep", vol = 0.5, cut = 0.9 },
+			{ s = "crack", vol = 0.62, at = 0.07, pitch = 0.88 },
 			{ s = "scatter", vol = 0.85, at = 0.16 },
 			{ s = "bell", vol = 0.4, at = 0.26 },
 			{ s = "scatter", vol = 0.55, at = 0.42, pitch = 1.1 },
@@ -478,22 +478,22 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		duck = 1,
 		duckFor = 2,
 		layers = {
-			{ s = "strings", vol = 0.95, cut = 1 },
+			{ s = "strings", vol = 0.85, cut = 1 },
 			{ s = "deep", vol = 0.7, cut = 1.1 },
-			{ s = "wooden", vol = 0.8, at = 0.03 },
+			{ s = "wooden", vol = 0.5, at = 0.05 },
 		},
 	},
 	out = {
 		duck = 0.8,
 		duckFor = 1.6,
 		layers = {
-			{ s = "noteE5", vol = 0.35 },
-			{ s = "noteG5", vol = 0.33, at = 0.13 },
-			{ s = "noteB5", vol = 0.33, at = 0.26 },
-			{ s = "noteE6", vol = 0.36, at = 0.39 },
-			{ s = "noteG6", vol = 0.36, at = 0.52 },
-			{ s = "noteB6", vol = 0.4, at = 0.7 },
-			{ s = "noteE5", vol = 0.3, at = 0.7 },
+			{ s = "noteE5", vol = 0.52 },
+			{ s = "noteG5", vol = 0.49, at = 0.13 },
+			{ s = "noteB5", vol = 0.49, at = 0.26 },
+			{ s = "noteE6", vol = 0.54, at = 0.39 },
+			{ s = "noteG6", vol = 0.54, at = 0.52 },
+			{ s = "noteB6", vol = 0.60, at = 0.7 },
+			{ s = "noteE5", vol = 0.45, at = 0.7 },
 		},
 	},
 	star1 = { group = "ui", layers = { { s = "press", vol = 0.6 }, { s = "noteE6", vol = 0.38, at = 0.02 } } },
@@ -521,7 +521,7 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 	gust = { group = "amb", jitter = 0.08, reach = 90, layers = { { s = "gust", vol = 0.4 } } },
 	pane = { group = "amb", reach = 90, layers = { { s = "gust", vol = 0.35 }, { s = "pane", vol = 0.22, at = 1.1 } } },
 	owl = { group = "amb", reach = 200, layers = { { s = "owl", vol = 0.2 } } },
-	low = { group = "amb", layers = { { s = "low", vol = 1, dull = 30 } } },
+	low = { group = "amb", layers = { { s = "low", vol = 0.8, dull = 30 } } },
 }
 
 -- names the first version of the game used
@@ -575,7 +575,9 @@ function Sound.music(mood: Mood?, seconds: number?)
 	now = mood
 	for name, t in tracks do
 		if name == mood then
-			t.sound.TimePosition = 0
+			if t.sound.Volume < 0.02 then
+				t.sound.TimePosition = 0
+			end
 			t.level(1, (seconds or 2.4) * 0.6)
 		else
 			t.level(0, seconds or 2.4)
