@@ -27,9 +27,11 @@ export type Look = {
 	lantern: Color3?,
 	tool: string?, -- overrides the trade's tool; "" for empty hands
 }
-export type Figure = { parts: { [string]: BasePart }, off: { [string]: CFrame }, model: Model }
+export type Figure = { parts: { [string]: BasePart }, off: { [string]: CFrame }, model: Model, coinHidden: boolean? }
 type Body = {
 	model: Model,
+	root: BasePart?,
+	hum: Humanoid?,
 	fig: Figure,
 	key: string,
 	phase: number,
@@ -40,15 +42,20 @@ type Body = {
 	down: number,
 	seed: number,
 	light: PointLight?,
+	lightBright: number,
 	breath: ParticleEmitter?,
 	step: number,
 	hurt: number,
 	tell: string?,
 	show: number,
 	watched: number,
+	sightAt: number,
+	inSight: boolean,
 	aside: Vector3, -- how far this body is drawn from where it stands, to make way for you
 	fade: number,
 	faded: number, -- the step of it the parts were last given
+	hidden: boolean,
+	offscreenAt: number,
 }
 
 local Crew = {
@@ -306,13 +313,19 @@ function Crew.pose(
 	put(fig, "glasses", head * CF(0, slide * k, 0))
 	put(fig, "hat", head)
 	armR = body * CF(0.9, 1.34 + breathe, 0) * ANG(rA, 0, rOut)
-	armL = body * CF(-0.9, 1.34 + breathe, 0) * ANG(lA, 0, -lOut) * ANG(0, math.pi, 0) * ANG(0, math.pi, 0)
+	armL = body * CF(-0.9, 1.34 + breathe, 0) * ANG(lA, 0, -lOut)
 	put(fig, "armR", armR)
 	put(fig, "armL", armL)
 	local grip = armR * CF(0.02, -1.42, -0.12)
 	if fig.parts.coin then
-		local up = grip.Position + V(0, math.sin(math.max(0, toss) * math.pi) * 1.9, 0)
-		put(fig, "coin", if toss >= 0 and k > 0.3 then CF(up) * ANG(toss * 30, 0, 0) else CF(0, -300, 0))
+		if toss >= 0 and k > 0.3 then
+			local up = grip.Position + V(0, math.sin(math.max(0, toss) * math.pi) * 1.9, 0)
+			fig.coinHidden = false
+			put(fig, "coin", CF(up) * ANG(toss * 30, 0, 0))
+		elseif not fig.coinHidden then
+			fig.coinHidden = true
+			put(fig, "coin", CF(0, -300, 0))
+		end
 	end
 	local hang = grip * ANG(-rA * (1 - toolPitch) - lean, 0, -rOut)
 	put(fig, "tool", if toolPitch > 0 then grip * ANG(rad(70) * work, 0, 0) else hang)
@@ -356,6 +369,8 @@ local function dressUp(model: Model): Body?
 	end
 	local body: Body = {
 		model = model,
+		root = root,
+		hum = model:FindFirstChildOfClass("Humanoid"),
 		fig = fig,
 		key = keyOf(look),
 		phase = 0,
@@ -365,13 +380,18 @@ local function dressUp(model: Model): Body?
 		work = 0,
 		down = 0,
 		seed = hash(look.name) % 97,
+		lightBright = -1,
 		step = 0,
 		hurt = 0,
 		show = 0,
 		watched = 0,
+		sightAt = 0,
+		inSight = false,
 		aside = V(0, 0, 0),
 		fade = 0,
 		faded = 0,
+		hidden = false,
+		offscreenAt = 0,
 	}
 	local glass = fig.parts.glass
 	if glass then
@@ -436,11 +456,11 @@ Crew.onHabit = nil :: ((any) -> ())? -- a habit has been in plain view long enou
 -- Can the player see this person, near and unobstructed?
 local sight = RaycastParams.new()
 sight.RespectCanCollide = true
-local function inView(root: BasePart, eye: Vector3): boolean
+sight.FilterType = Enum.RaycastFilterType.Exclude
+local sightFilter: { Instance } = {}
+local function inView(root: BasePart, eye: Vector3, me: Model?, mine: BasePart?): boolean
 	local cam = Workspace.CurrentCamera
-	local me = Players.LocalPlayer.Character
-	local mine = if me then me:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
-	if not cam or not mine or (mine.Position - root.Position).Magnitude > Config.CaseFile.TellRange then
+	if not cam or not me or not mine or (mine.Position - root.Position).Magnitude > Config.CaseFile.TellRange then
 		return false
 	end
 	local head = root.Position + V(0, 1.4, 0)
@@ -448,8 +468,10 @@ local function inView(root: BasePart, eye: Vector3): boolean
 	if not on or at.X < 0 or at.Y < 0 or at.X > cam.ViewportSize.X or at.Y > cam.ViewportSize.Y then
 		return false
 	end
-	sight.FilterDescendantsInstances = { me :: Instance, root.Parent :: Instance, folder }
-	sight.FilterType = Enum.RaycastFilterType.Exclude
+	sightFilter[1] = me
+	sightFilter[2] = root.Parent :: Instance
+	sightFilter[3] = folder
+	sight.FilterDescendantsInstances = sightFilter
 	return Workspace:Raycast(eye, head - eye, sight) == nil
 end
 
@@ -469,6 +491,7 @@ function Crew.step(dt: number)
 	local me = Players.LocalPlayer.Character
 	local cam = Workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else V(0, 900, 0)
+	local vp = if cam then cam.ViewportSize else Vector2.zero
 	local meRoot = me and me:FindFirstChild("HumanoidRootPart") :: BasePart?
 	-- a scene has its own camera and its own staging
 	local mePos = if meRoot and cam and cam.CameraType ~= Enum.CameraType.Scriptable then meRoot.Position else nil
@@ -492,7 +515,12 @@ function Crew.step(dt: number)
 		end
 	end
 	for model, b in Crew.bodies do
-		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local root = b.root
+		if not root or root.Parent ~= model then
+			root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+			b.root = root
+			b.hum = model:FindFirstChildOfClass("Humanoid")
+		end
 		if root then
 			local pos = root.Position
 			local delta = (pos - b.last) * V(1, 0, 1)
@@ -515,7 +543,7 @@ function Crew.step(dt: number)
 			local down = status == "Down" or status == "KO"
 			b.down += ((if down then 1 else 0) - b.down) * math.min(1, dt * 7)
 			local half = 3
-			local hum = model:FindFirstChildOfClass("Humanoid")
+			local hum = b.hum
 			if mine and hum then
 				half = hum.HipHeight + root.Size.Y / 2
 			end
@@ -552,9 +580,7 @@ function Crew.step(dt: number)
 			feet += b.aside
 			local near = if mine then 2.2 else 4.2
 			local gap = (eye - pos - b.aside - V(0, 1.6, 0)).Magnitude
-			if pos.X > Crew.clearFrom or gap < near then
-				feet += V(0, -300, 0)
-			end
+			local shouldHide = pos.X > Crew.clearFrom or gap < near
 			local fogged = not mine and mePos ~= nil and gap < LENS and gap < (eye - mePos).Magnitude - 2
 			b.fade += math.clamp((if fogged then 1 else 0) - b.fade, -dt * 5, dt * 5)
 			local faded = math.round(b.fade * 5) / 5
@@ -565,25 +591,67 @@ function Crew.step(dt: number)
 				end
 			end
 			if b.light then
-				b.light.Brightness = (if mine then 0.28 else 0.12) + (if mine then 0.24 else 0.26) * Crew.dark
+				local bright = (if mine then 0.28 else 0.12) + (if mine then 0.24 else 0.26) * Crew.dark
+				if math.abs(bright - b.lightBright) > 0.002 then
+					b.lightBright = bright
+					b.light.Brightness = bright
+				end
 			end
 			local tell = model:GetAttribute("Tell") :: string?
 			b.show += ((if tell then 1 else 0) - b.show) * math.min(1, dt * 8)
 			if tell then
 				b.tell = tell
-				if b.watched >= 0 and not mine and b.fade < 0.5 and inView(root, eye) then
-					b.watched += dt
-					if b.watched > 0.6 then
-						b.watched = -1
-						if Crew.onHabit then
-							Crew.onHabit(model:GetAttribute("CrewId"))
+				if b.watched >= 0 and not mine and b.fade < 0.5 then
+					if clock >= b.sightAt then
+						b.sightAt = clock + 0.1
+						b.inSight = inView(root, eye, me, meRoot)
+					end
+					if b.inSight then
+						b.watched += dt
+						if b.watched > 0.6 then
+							b.watched = -1
+							if Crew.onHabit then
+								Crew.onHabit(model:GetAttribute("CrewId"))
+							end
 						end
 					end
 				end
 			else
 				b.watched = 0
+				b.inSight = false
 			end
-			Crew.pose(b.fig, feet, clock + b.seed, b.phase, b.pace, kind or "x", b.work, b.down, b.tell, b.show)
+			local shouldPose = true
+			if shouldHide then
+				if b.hidden then
+					shouldPose = false
+				else
+					b.hidden = true
+					feet += V(0, -300, 0)
+				end
+			elseif b.faded >= 1 then
+				b.hidden = false
+				shouldPose = false
+			else
+				b.hidden = false
+				if not mine and cam and gap > 25 then
+					local screen, on = cam:WorldToViewportPoint(pos + V(0, 2.5, 0))
+					local visible = on
+						and screen.X > -140
+						and screen.X < vp.X + 140
+						and screen.Y > -140
+						and screen.Y < vp.Y + 140
+					if not visible then
+						if clock < b.offscreenAt then
+							shouldPose = false
+						else
+							b.offscreenAt = clock + 0.16
+						end
+					end
+				end
+			end
+			if shouldPose then
+				Crew.pose(b.fig, feet, clock + b.seed, b.phase, b.pace, kind or "x", b.work, b.down, b.tell, b.show)
+			end
 			local n = math.floor(b.phase / math.pi + 0.5)
 			if n ~= b.step then
 				b.step = n
@@ -591,7 +659,7 @@ function Crew.step(dt: number)
 					Crew.onStep(pos, mine)
 				end
 			end
-			if b.breath and (clock + b.seed) % 3.4 < dt then
+			if b.breath and not shouldHide and (clock + b.seed) % 3.4 < dt then
 				b.breath:Emit(3)
 			end
 		end

@@ -146,6 +146,19 @@ local function targetSpeed(): number
 end
 
 local clock = 0
+local lastFogEnd = -1
+local lastFogStart = -1
+local lastBrightness = -1
+local lastAmbient: Color3? = nil
+local lastOutdoor: Color3? = nil
+
+local function approach(current: number, target: number, rate: number): number
+	if math.abs(target - current) < 1e-4 then
+		return target
+	end
+	return current + (target - current) * rate
+end
+
 function Scenery.step(dt: number)
 	if not Scenery.ready then
 		return
@@ -178,26 +191,51 @@ function Scenery.step(dt: number)
 			Station.set(true, Workspace:GetAttribute("Depot") == true, departOffset)
 		end
 	end
-	blizzard += ((if snap and snap.blizzard then 1 else 0) - blizzard) * math.min(1, dt)
+	blizzard = approach(blizzard, if snap and snap.blizzard then 1 else 0, math.min(1, dt))
 	Land.step(dt, Scenery.speed, blizzard)
 	local tunnel = if Land.inTunnel then 1 else 0
-	Train.lightsOut = math.clamp(Train.lightsOut + (Scenery.dark - Train.lightsOut) * math.min(1, dt * 14), 0, 1)
-	Train.tunnel += (tunnel - Train.tunnel) * math.min(1, dt * 6)
+	Train.lightsOut = math.clamp(approach(Train.lightsOut, Scenery.dark, math.min(1, dt * 14)), 0, 1)
+	Train.tunnel = approach(Train.tunnel, tunnel, math.min(1, dt * 6))
 	Train.step(dt, Scenery.speed)
 	Crew.dark = Train.lightsOut
 	Crew.step(dt)
-	Lighting.FogEnd = 1150 - 860 * blizzard
-	Lighting.FogStart = 40 - 30 * blizzard
+	local fogEnd = 1150 - 860 * blizzard
+	if math.abs(fogEnd - lastFogEnd) > 0.05 then
+		lastFogEnd = fogEnd
+		Lighting.FogEnd = fogEnd
+	end
+	local fogStart = 40 - 30 * blizzard
+	if math.abs(fogStart - lastFogStart) > 0.05 then
+		lastFogStart = fogStart
+		Lighting.FogStart = fogStart
+	end
 	local k = 1 - 0.75 * math.max(tunnel, 0) * (0.3 + 0.7 * Scenery.dark)
 	local dim = k * (1 - 0.8 * Scenery.dark)
 	-- indoors the lamps do the work: ambient falls away so corners go dark and pools read
 	local cam = Workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else Vector3.zero
 	local inside = eye.X > -70 and eye.X < 72 and math.abs(eye.Z) < 8.6 and eye.Y < 14
-	indoors += ((if inside then 1 else 0) - indoors) * math.min(1, dt * 5)
-	Lighting.Ambient = OUTSIDE:Lerp(INSIDE, indoors):Lerp(Color3.new(), 1 - dim)
-	Lighting.Brightness = (0.72 - 0.2 * indoors) * (1 - 0.85 * tunnel)
-	Lighting.OutdoorAmbient = Color3.fromRGB(math.floor(74 * k), math.floor(98 * k), math.floor(160 * k))
+	indoors = approach(indoors, if inside then 1 else 0, math.min(1, dt * 5))
+	local ambient = OUTSIDE:Lerp(INSIDE, indoors):Lerp(Color3.new(), 1 - dim)
+	if
+		not lastAmbient
+		or math.abs(ambient.R - lastAmbient.R) > 0.002
+		or math.abs(ambient.G - lastAmbient.G) > 0.002
+		or math.abs(ambient.B - lastAmbient.B) > 0.002
+	then
+		lastAmbient = ambient
+		Lighting.Ambient = ambient
+	end
+	local brightness = (0.72 - 0.2 * indoors) * (1 - 0.85 * tunnel)
+	if math.abs(brightness - lastBrightness) > 0.002 then
+		lastBrightness = brightness
+		Lighting.Brightness = brightness
+	end
+	local outdoor = Color3.fromRGB(math.floor(74 * k), math.floor(98 * k), math.floor(160 * k))
+	if outdoor ~= lastOutdoor then
+		lastOutdoor = outdoor
+		Lighting.OutdoorAmbient = outdoor
+	end
 end
 
 function Scenery.init()

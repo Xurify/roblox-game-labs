@@ -18,12 +18,15 @@ local W = Layout.HalfWidth
 
 export type Lamp = {
 	arm: Model?,
+	armParts: { BasePart }?,
+	armOffsets: { CFrame }?,
 	base: CFrame,
 	light: PointLight,
 	glass: BasePart,
 	phase: number,
 	car: number,
 	level: number,
+	lastBright: number,
 }
 
 local Train = {
@@ -172,19 +175,32 @@ local function lamp(car: number, x: number, z: number, height: number, bright: n
 	light.Brightness = bright
 	light.Shadows = false
 	light.Parent = holder
+	local armParts: { BasePart } = {}
+	local armOffsets: { CFrame } = {}
+	local baseInv = base:Inverse()
+	for _, child in arm:GetChildren() do
+		if child:IsA("BasePart") then
+			table.insert(armParts, child)
+			table.insert(armOffsets, baseInv * child.CFrame)
+		end
+	end
 	table.insert(Train.lamps, {
 		arm = arm,
+		armParts = armParts,
+		armOffsets = armOffsets,
 		base = base,
 		light = light,
 		glass = glass,
 		phase = #Train.lamps * 0.6,
 		car = car,
 		level = bright,
+		lastBright = bright,
 	})
 end
 
 -- what may dissolve when the view presses up against it, so nothing on a wall ever fills the glass
 local thin: { BasePart } = {}
+local thinAlpha: { number } = {}
 
 local function sconce(car: number, base: CFrame)
 	local bracket = place("sconceBrass", base)
@@ -194,7 +210,9 @@ local function sconce(car: number, base: CFrame)
 	end
 	glass.Material = Enum.Material.Neon
 	table.insert(thin, bracket)
+	table.insert(thinAlpha, 0)
 	table.insert(thin, glass)
+	table.insert(thinAlpha, 0)
 	local holder = plain(V(0.2, 0.2, 0.2), base * CF(0, 0.7, -1.9), P.Amber, Enum.Material.SmoothPlastic, 1)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 214, 172)
@@ -204,12 +222,15 @@ local function sconce(car: number, base: CFrame)
 	Train.halo(glass, 3.4, P.Amber, 0.42)
 	table.insert(Train.lamps, {
 		arm = nil :: Model?,
+		armParts = nil,
+		armOffsets = nil,
 		base = base,
 		light = light,
 		glass = glass,
 		phase = #Train.lamps * 0.9,
 		car = car,
 		level = if car == 1 then 0.3 else 0.5,
+		lastBright = -1,
 	})
 end
 
@@ -465,6 +486,7 @@ local function interiors()
 		local dial = place("watchClock", CF(Layout.carX(i) + 6, F + 5.4, W - 0.5), 0.9)
 		if dial then
 			table.insert(thin, dial)
+			table.insert(thinAlpha, 0)
 		end
 	end
 end
@@ -639,6 +661,18 @@ end
 -- Per-frame life. speed is in studs per second, state comes from workspace attributes the server keeps.
 local clock = 0
 local doorOpen = 1
+local GLASS_DARK = Color3.fromRGB(60, 44, 36)
+local GLASS_LIT = Color3.fromRGB(190, 160, 150)
+local lastLightsOut = -1
+local lastTunnel = -1
+local lastWarm = -1
+local lastHeat = -1
+local lastSmokeSpeed = -1
+local lastSteamSpeed = -1
+local lastSteamLow: boolean? = nil
+local lastLeak: boolean? = nil
+local stepParts: { BasePart } = {}
+local stepCfs: { CFrame } = {}
 local function attr(name: string, fallback: number): number
 	local v = workspace:GetAttribute(name)
 	return if type(v) == "number" then v else fallback
@@ -646,80 +680,144 @@ end
 
 function Train.step(dt: number, speed: number)
 	clock += dt
-	Train.roll += speed * dt
+	local rolled = speed * dt
+	Train.roll += rolled
+	table.clear(stepParts)
+	table.clear(stepCfs)
 	local sway = 0.35 + math.clamp(speed / 60, 0, 1)
+	local lightsChanged = math.abs(Train.lightsOut - lastLightsOut) > 0.002
+	local glassColor: Color3? = nil
+	if lightsChanged then
+		lastLightsOut = Train.lightsOut
+		glassColor = GLASS_DARK:Lerp(GLASS_LIT, 1 - Train.lightsOut)
+	end
 	for _, l in Train.lamps do
-		local a = math.sin(clock * 1.9 + l.phase) * 0.045 * sway + math.sin(clock * 4.7 + l.phase * 2) * 0.012 * sway
-		if l.arm then
-			l.arm:PivotTo(l.base * ANG(a, 0, a * 0.7))
+		if l.armParts and l.armOffsets then
+			local a = math.sin(clock * 1.9 + l.phase) * 0.045 * sway
+				+ math.sin(clock * 4.7 + l.phase * 2) * 0.012 * sway
+			local pivot = l.base * ANG(a, 0, a * 0.7)
+			for idx, part in l.armParts do
+				table.insert(stepParts, part)
+				table.insert(stepCfs, pivot * l.armOffsets[idx])
+			end
 		end
 		local target = l.level * (1 - Train.lightsOut)
-		local flick = 1 + 0.05 * math.sin(clock * 11 + l.phase * 5) + 0.03 * math.sin(clock * 23 + l.phase)
-		l.light.Brightness = target * flick
-		l.glass.Color = Color3.fromRGB(60, 44, 36):Lerp(Color3.fromRGB(190, 160, 150), 1 - Train.lightsOut)
+		local bright = if target > 0.001
+			then target * (1 + 0.05 * math.sin(clock * 11 + l.phase * 5) + 0.03 * math.sin(clock * 23 + l.phase))
+			else 0
+		if math.abs(bright - l.lastBright) > 0.001 then
+			l.lastBright = bright
+			l.light.Brightness = bright
+		end
+		if glassColor then
+			l.glass.Color = glassColor
+		end
 	end
 	local cam = workspace.CurrentCamera
 	if cam then
 		local eye = cam.CFrame.Position
-		for _, p in thin do
-			p.LocalTransparencyModifier = math.clamp((4.6 - (p.Position - eye).Magnitude) / 1.8, 0, 0.92)
+		for i, p in thin do
+			local want = math.clamp((4.6 - (p.Position - eye).Magnitude) / 1.8, 0, 0.92)
+			if math.abs(want - thinAlpha[i]) > 0.002 then
+				thinAlpha[i] = want
+				p.LocalTransparencyModifier = want
+			end
 		end
 	end
-	for _, w in Train.wheels do
-		w.part.CFrame = w.base * ANG(0, 0, (Train.roll / w.r) % (2 * math.pi))
+	if rolled ~= 0 then
+		for _, w in Train.wheels do
+			table.insert(stepParts, w.part)
+			table.insert(stepCfs, w.base * ANG(0, 0, (Train.roll / w.r) % (2 * math.pi)))
+		end
+		local a = (Train.roll / 2.86) % (2 * math.pi) + math.pi / 2
+		local rodOffset = V(math.cos(a) * 1.35, math.sin(a) * 1.35, 0)
+		for _, r in Train.rods do
+			table.insert(stepParts, r.part)
+			table.insert(stepCfs, r.base + rodOffset)
+		end
 	end
-	local a = (Train.roll / 2.86) % (2 * math.pi) + math.pi / 2
-	for _, r in Train.rods do
-		r.part.CFrame = r.base + V(math.cos(a) * 1.35, math.sin(a) * 1.35, 0)
-	end
-	for _, l in Train.moon do
-		l.Brightness = 0.7 * (1 - Train.tunnel)
+	if math.abs(Train.tunnel - lastTunnel) > 0.002 then
+		lastTunnel = Train.tunnel
+		local moonBright = 0.7 * (1 - Train.tunnel)
+		for _, l in Train.moon do
+			l.Brightness = moonBright
+		end
 	end
 	local open = if workspace:GetAttribute("Platform") then 1 else 0
 	if math.abs(open - doorOpen) > 0.001 then
 		doorOpen += math.clamp(open - doorOpen, -dt * 1.6, dt * 1.6)
 		local e = doorOpen * doorOpen * (3 - 2 * doorOpen)
+		local shift = V(-4.6 * e, 0, 0.75 * math.min(1, e * 4))
 		for _, d in Train.doors do
-			local shift = V(-4.6 * e, 0, 0.75 * math.min(1, e * 4))
-			d.part.CFrame = d.base + shift
-			d.glass.CFrame = CF(d.base.Position + shift) * CF(0, 5.2, 0)
+			table.insert(stepParts, d.part)
+			table.insert(stepCfs, d.base + shift)
+			table.insert(stepParts, d.glass)
+			table.insert(stepCfs, CF(d.base.Position + shift) * CF(0, 5.2, 0))
 		end
 	end
 	local heat = attr("Firebox", 50) / 100
 	if Train.fire then
 		Train.fire.Brightness = (0.16 + 0.3 * heat) * (1 + 0.14 * math.noise(clock * 5, 1))
 	end
-	if Train.flames then
-		Train.flames.Rate = 4 + 14 * heat
+	local heatChanged = math.abs(heat - lastHeat) > 0.005
+	if heatChanged then
+		lastHeat = heat
+		if Train.flames then
+			Train.flames.Rate = 4 + 14 * heat
+		end
+		if Train.smoke then
+			Train.smoke.Rate = 12 + 16 * heat
+		end
 	end
+	local warmth = attr("Warmth", 60) / 100
 	for _, n in Train.needles do
 		local v = if n.kind == "firebox"
 			then heat
-			elseif n.kind == "warmth" then attr("Warmth", 60) / 100
+			elseif n.kind == "warmth" then warmth
 			else math.clamp(speed / 70, 0, 1)
 		n.shown += (v - n.shown) * math.min(1, dt * 4)
 		local tremble = math.noise(clock * 9, #n.kind) * 0.05
-		n.part.CFrame = n.base * ANG(rad(135 - 270 * (n.shown + tremble * 0.3)), 0, 0)
+		table.insert(stepParts, n.part)
+		table.insert(stepCfs, n.base * ANG(rad(135 - 270 * (n.shown + tremble * 0.3)), 0, 0))
 	end
-	for _, e in Train.leak do
-		e.Enabled = workspace:GetAttribute("EngineBroken") == true
+	local engineBroken = workspace:GetAttribute("EngineBroken") == true
+	if engineBroken ~= lastLeak then
+		lastLeak = engineBroken
+		for _, e in Train.leak do
+			e.Enabled = engineBroken
+		end
 	end
 	if Train.brake then
 		local cut = workspace:GetAttribute("BrakesCut") == true
 		local spin = if cut then clock * 2.4 else math.sin(clock * 0.8) * 0.02
-		Train.brake.CFrame = Train.brakeBase * ANG(spin, 0, 0)
+		table.insert(stepParts, Train.brake)
+		table.insert(stepCfs, Train.brakeBase * ANG(spin, 0, 0))
 	end
-	local warm = math.clamp(attr("Warmth", 60) / 100, 0, 1)
-	for _, d in Train.frost do
-		d.Transparency = 0.3 + 0.62 * warm
+	if #stepParts > 0 then
+		Workspace:BulkMoveTo(stepParts, stepCfs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
-	if Train.smoke then
-		Train.smoke.Rate = 12 + 16 * heat
+	local warm = math.clamp(warmth, 0, 1)
+	if math.abs(warm - lastWarm) > 0.002 then
+		lastWarm = warm
+		local alpha = 0.3 + 0.62 * warm
+		for _, d in Train.frost do
+			d.Transparency = alpha
+		end
+	end
+	if Train.smoke and math.abs(speed - lastSmokeSpeed) > 0.05 then
+		lastSmokeSpeed = speed
 		Train.smoke.Acceleration = V(speed * 1.1, 1.5, 0)
 	end
-	for _, e in Train.steam do
-		e.Acceleration = V(speed * 0.8, 3, 0)
-		e.Rate = if speed < 3 then 9 else 4
+	local steamLow = speed < 3
+	if math.abs(speed - lastSteamSpeed) > 0.05 or steamLow ~= lastSteamLow then
+		lastSteamSpeed = speed
+		lastSteamLow = steamLow
+		local accel = V(speed * 0.8, 3, 0)
+		local rate = if steamLow then 9 else 4
+		for _, e in Train.steam do
+			e.Acceleration = accel
+			e.Rate = rate
+		end
 	end
 end
 

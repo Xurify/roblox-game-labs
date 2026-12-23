@@ -84,12 +84,17 @@ local function keep(cf: CFrame, focus: Vector3, dt: number): CFrame
 	lo, hi = lo:Lerp(a, k), hi:Lerp(b, k)
 	local d = cf.Position - focus
 	local reach = 1
-	for _, axis in { "X", "Y", "Z" } do
-		local from, step = (focus :: any)[axis] :: number, (d :: any)[axis] :: number
-		local edge = if step > 0 then (hi :: any)[axis] :: number else (lo :: any)[axis] :: number
-		if math.abs(step) > 0.001 then
-			reach = math.min(reach, math.max(0.12, (edge - from) / step))
-		end
+	if math.abs(d.X) > 0.001 then
+		local edgeX = if d.X > 0 then hi.X else lo.X
+		reach = math.min(reach, math.max(0.12, (edgeX - focus.X) / d.X))
+	end
+	if math.abs(d.Y) > 0.001 then
+		local edgeY = if d.Y > 0 then hi.Y else lo.Y
+		reach = math.min(reach, math.max(0.12, (edgeY - focus.Y) / d.Y))
+	end
+	if math.abs(d.Z) > 0.001 then
+		local edgeZ = if d.Z > 0 then hi.Z else lo.Z
+		reach = math.min(reach, math.max(0.12, (edgeZ - focus.Z) / d.Z))
 	end
 	-- indoors the view also keeps an arm's length off the side walls, so a clock or a door never fills it
 	local lane = if focus.Z < Layout.HalfWidth + 0.8 then Layout.HalfWidth - 2.7 else 1e4

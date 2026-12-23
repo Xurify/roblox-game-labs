@@ -218,9 +218,24 @@ function Prompts.init()
 	local _ = UserInputService
 	-- A job is offered on its own side of the carriage wall: from the platform you see the door, not the firebox.
 	local reach: { [ProximityPrompt]: number } = {}
+	local lastOut: boolean? = nil
+	local function applyWall(prompt: ProximityPrompt, defaultReach: number, out: boolean)
+		local host = prompt.Parent
+		if host and host:IsA("BasePart") then
+			local inside = math.abs(host.Position.Z) < Layout.HalfWidth
+			local want = if out and inside then 0 else defaultReach
+			if prompt.MaxActivationDistance ~= want then
+				prompt.MaxActivationDistance = want
+			end
+		end
+	end
 	local function add(d: Instance)
 		if d:IsA("ProximityPrompt") and not reach[d] then
-			reach[d] = d.MaxActivationDistance
+			local defaultReach = d.MaxActivationDistance
+			reach[d] = defaultReach
+			if lastOut ~= nil then
+				applyWall(d, defaultReach, lastOut)
+			end
 			d.Destroying:Once(function()
 				reach[d] = nil
 			end)
@@ -237,14 +252,10 @@ function Prompts.init()
 			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
 				local out = math.abs(root.Position.Z) > Layout.HalfWidth + 0.2
-				for p, r in reach do
-					local host = p.Parent
-					if host and host:IsA("BasePart") then
-						local inside = math.abs(host.Position.Z) < Layout.HalfWidth
-						local want = if out and inside then 0 else r
-						if p.MaxActivationDistance ~= want then
-							p.MaxActivationDistance = want
-						end
+				if out ~= lastOut then
+					lastOut = out
+					for p, r in reach do
+						applyWall(p, r, out)
 					end
 				end
 			end

@@ -414,6 +414,7 @@ local pips: Frame
 local tagNow = ""
 local marker: Frame
 local markerArrow: Frame
+local markerGem: Frame
 local markerPart: Part
 local goalPos = Vector3.new(0, -500, 0)
 local markerText: TextLabel
@@ -477,6 +478,7 @@ local function buildTag()
 		Rotation = 45,
 	})
 	gem.Name = "Gem"
+	markerGem = gem
 	Look.round(gem, 5)
 	Look.line(gem, P.Ink, 3)
 	Look.fade(gem, Color3.new(1, 1, 1), Color3.fromRGB(230, 150, 80), 45)
@@ -927,31 +929,66 @@ end
 ------------------------------------------------------------------ every frame
 local function cooldown(b: { b: TextButton, shade: Frame, time: TextLabel }, left: number)
 	local on = left > 0
-	b.shade.Visible = on
+	if b.shade.Visible ~= on then
+		b.shade.Visible = on
+	end
 	if on then
-		b.time.Text = tostring(math.ceil(left))
+		local text = tostring(math.ceil(left))
+		if b.time.Text ~= text then
+			b.time.Text = text
+		end
 	end
 end
+local FLAME_COLD = Color3.fromRGB(110, 96, 90)
 local longest = 1
 local clockText = ""
+local lastNeedleRot = -999
+local lastHeat = -1
+local lastFlameSize = -1
+local lastEngineX = -1
+local lastEngineY = -1
+local lastAbilityReady: boolean? = nil
+local lastAbilityText = ""
+local lastFrostAlpha = 1
+local lastMarkerText = ""
+local lastMarkerArrowVis: boolean? = nil
 local function step(dt: number)
+	if Bus.title then
+		return
+	end
 	local s = Bus.snap
 	if not s then
 		return
 	end
+	local now = os.clock()
 	local age = Bus.age()
 	-- needle with a little overshoot, trembling when the train runs
+	local speed = s.speed or 0
 	local goal = -120 + 240 * math.clamp((s.warmth or 0) / 100, 0, 1)
-	needleSpeed += ((goal - needleNow) * 40 - needleSpeed * 7) * math.min(dt, 0.05)
-	needleNow += needleSpeed * math.min(dt, 0.05)
-	needle.Rotation = needleNow + math.sin(os.clock() * 23) * 0.6 * math.clamp((s.speed or 0) / 40, 0, 1)
+	if math.abs(goal - needleNow) > 0.05 or math.abs(needleSpeed) > 0.05 or speed > 0 then
+		local stepDt = math.min(dt, 0.05)
+		needleSpeed += ((goal - needleNow) * 40 - needleSpeed * 7) * stepDt
+		needleNow += needleSpeed * stepDt
+		local rot = needleNow + math.sin(now * 23) * 0.6 * math.clamp(speed / 40, 0, 1)
+		if math.abs(rot - lastNeedleRot) > 0.02 then
+			lastNeedleRot = rot
+			needle.Rotation = rot
+		end
+	end
 	local heat = math.clamp((s.firebox or 0) / 100, 0, 1)
-	flame.TextColor3 = Color3.fromRGB(110, 96, 90):Lerp(P.Flame, math.min(1, heat * 1.6))
-	flame.TextSize = 20 + 8 * heat + math.sin(os.clock() * 7) * heat
+	if math.abs(heat - lastHeat) > 0.005 then
+		lastHeat = heat
+		flame.TextColor3 = FLAME_COLD:Lerp(P.Flame, math.min(1, heat * 1.6))
+	end
+	local flameSize = math.floor(20 + 8 * heat + math.sin(now * 7) * heat + 0.5)
+	if flameSize ~= lastFlameSize then
+		lastFlameSize = flameSize
+		flame.TextSize = flameSize
+	end
 	-- clock
 	local left: number? = nil
 	if s.phase == "Travel" then
-		local v = math.max(s.speed or 0, 1)
+		local v = math.max(speed, 1)
 		left = if s.engineBroken
 			then nil
 			else (1 - (s.legProgress or 0)) * Config.Match.LegSeconds * (if v > 1
@@ -975,22 +1012,34 @@ local function step(dt: number)
 		then 0
 		elseif s.phase == "Stop" then leg + 1
 		else leg + math.clamp(s.legProgress or 0, 0, 1)
-	engine.Position = engine.Position:Lerp(
-		UDim2.fromOffset(
-			30 + math.clamp(along / Config.Match.Legs, 0, 1) * ROUTE_W,
-			25 - math.abs(math.sin(os.clock() * 6)) * math.clamp((s.speed or 0) / 60, 0, 1) * 1.5
-		),
-		math.min(1, dt * 4)
-	)
+	local targetX = 30 + math.clamp(along / Config.Match.Legs, 0, 1) * ROUTE_W
+	local targetY = 25 - math.abs(math.sin(now * 6)) * math.clamp(speed / 60, 0, 1) * 1.5
+	if math.abs(targetX - lastEngineX) > 0.1 or math.abs(targetY - lastEngineY) > 0.05 or speed > 0 then
+		local lerpAlpha = math.min(1, dt * 4)
+		local nextPos = engine.Position:Lerp(UDim2.fromOffset(targetX, targetY), lerpAlpha)
+		engine.Position = nextPos
+		lastEngineX = nextPos.X.Offset
+		lastEngineY = nextPos.Y.Offset
+	end
 	-- ability
 	local me = s.me
 	if me then
 		local wait = math.max(0, (me.abilityLeft or 0) - (if me.abilityLeft > 0 then age else 0))
-		longest = if wait <= 0 then 1 else math.max(longest, wait)
-		abilityBar.Size = UDim2.new(1 - wait / longest, if wait > 0 then 0 else -8, 1, -8)
-		abilityBar.BackgroundColor3 = if wait > 0 then P.BrassDark else P.Brass
-		abilityName.Text = if wait > 0 then "Ready in " .. math.ceil(wait) else tostring(me.roleAbility)
-		abilityName.TextColor3 = if wait > 0 then P.CreamDark else P.Ink
+		local ready = wait <= 0
+		if not ready or lastAbilityReady ~= true then
+			longest = if ready then 1 else math.max(longest, wait)
+			abilityBar.Size = UDim2.new(1 - wait / longest, if ready then -8 else 0, 1, -8)
+		end
+		if ready ~= lastAbilityReady then
+			lastAbilityReady = ready
+			abilityBar.BackgroundColor3 = if ready then P.Brass else P.BrassDark
+			abilityName.TextColor3 = if ready then P.Ink else P.CreamDark
+		end
+		local nextAbilityText = if ready then tostring(me.roleAbility) else "Ready in " .. math.ceil(wait)
+		if nextAbilityText ~= lastAbilityText then
+			lastAbilityText = nextAbilityText
+			abilityName.Text = nextAbilityText
+		end
 		if kit.Visible then
 			local sab = math.max(0, (me.sabotageLeft or 0) - age)
 			for _, k in { "Engine", "Brakes", "Poison" } do
@@ -1003,40 +1052,54 @@ local function step(dt: number)
 	local cold = math.clamp((s.freeze or 0) / (s.freezeLimit or 40), 0, 1)
 	local chill = math.clamp((30 - (s.warmth or 100)) / 30, 0, 1) * 0.45
 	local want = 1 - math.max(cold, chill)
-	frost.ImageTransparency += (want - frost.ImageTransparency) * math.min(1, dt * 2)
+	if math.abs(want - lastFrostAlpha) > 0.002 then
+		local nextAlpha = lastFrostAlpha + (want - lastFrostAlpha) * math.min(1, dt * 2)
+		if math.abs(want - nextAlpha) < 0.002 then
+			nextAlpha = want
+		end
+		lastFrostAlpha = nextAlpha
+		frost.ImageTransparency = nextAlpha
+	end
 	local cam = Workspace.CurrentCamera
-	marker.Visible = markerPart.Position.Y > -400 and Bus.open == nil and not Bus.title and tag.Visible
-	if marker.Visible and cam then
-		local char = game:GetService("Players").LocalPlayer.Character
+	local showMarker = goalPos.Y > -400 and Bus.open == nil and tag.Visible and not Prompts.any()
+	if marker.Visible ~= showMarker then
+		marker.Visible = showMarker
+	end
+	if showMarker and cam then
+		local char = Players.LocalPlayer.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local from = if hrp then hrp.Position else cam.CFrame.Position
-		local via = if hrp and goalPos.Y > -400 then wayTo(goalPos, from) else goalPos
-		markerPart.Position = via
+		local via = if hrp then wayTo(goalPos, from) else goalPos
+		if (markerPart.Position - via).Magnitude > 0.01 then
+			markerPart.Position = via
+		end
 		local d = (from - via).Magnitude + (goalPos - via).Magnitude
-		local spot, angle = Track.place(markerPart.Position + Vector3.new(0, 2.2, 0), Vector2.new(60, 40), false)
+		local spot, angle = Track.place(via + Vector3.new(0, 2.2, 0), Vector2.new(60, 40), false)
 		local marks = marker.Parent :: ScreenGui -- its corner is not 0, 0 on a notched phone
 		-- never on top of the job tag (or the ticket, which sits under it on a phone)
 		for _, block in { tag, ticket } do
-			local a, z = block.AbsolutePosition - marks.AbsolutePosition, block.AbsoluteSize
-			if
-				block.Visible
-				and spot.X - 60 < a.X + z.X
-				and spot.X + 60 > a.X
-				and spot.Y - 40 < a.Y + z.Y
-				and spot.Y + 48 > a.Y
-			then
-				spot = Vector2.new(a.X + z.X + 66, spot.Y)
+			if block.Visible then
+				local a, z = block.AbsolutePosition - marks.AbsolutePosition, block.AbsoluteSize
+				if spot.X - 60 < a.X + z.X and spot.X + 60 > a.X and spot.Y - 40 < a.Y + z.Y and spot.Y + 48 > a.Y then
+					spot = Vector2.new(a.X + z.X + 66, spot.Y)
+				end
 			end
 		end
 		marker.Position = UDim2.fromOffset(spot.X, spot.Y)
-		markerArrow.Visible = angle ~= nil
-		markerArrow.Rotation = angle or 0
-		if Prompts.any() then
-			marker.Visible = false
+		local arrowVis = angle ~= nil
+		if arrowVis ~= lastMarkerArrowVis then
+			lastMarkerArrowVis = arrowVis
+			markerArrow.Visible = arrowVis
 		end
-		markerText.Text = if d > 9 then math.floor(d) .. " paces" else ""
-		local gem = marker:FindFirstChild("Gem") :: Frame
-		gem.Position = UDim2.new(0.5, 0, 0, 24 + (if angle then 0 else math.sin(os.clock() * 3.4) * 5))
+		if arrowVis then
+			markerArrow.Rotation = angle :: number
+		end
+		local nextMarkerText = if d > 9 then math.floor(d) .. " paces" else ""
+		if nextMarkerText ~= lastMarkerText then
+			lastMarkerText = nextMarkerText
+			markerText.Text = nextMarkerText
+		end
+		markerGem.Position = UDim2.new(0.5, 0, 0, 24 + (if angle then 0 else math.sin(now * 3.4) * 5))
 	end
 end
 

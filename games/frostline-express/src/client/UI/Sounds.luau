@@ -720,13 +720,15 @@ function Sounds.step(dt: number, speed: number, blizzard: boolean)
 	end
 	blast = math.max(0, blast - dt * (if inside then 0.7 else 0.45))
 
-	travelled += speed * dt
-	if travelled > CRUISE * BEAT then
-		travelled = 0
-		Sfx.play(
-			"clack",
-			{ vol = (if inside then 0.8 else 1) * math.clamp(speed / 40, 0.4, 1), pitch = 0.94 + speed / 700 }
-		)
+	if speed > 0 then
+		travelled += speed * dt
+		if travelled > CRUISE * BEAT then
+			travelled = 0
+			Sfx.play(
+				"clack",
+				{ vol = (if inside then 0.8 else 1) * math.clamp(speed / 40, 0.4, 1), pitch = 0.94 + speed / 700 }
+			)
+		end
 	end
 	slow += dt
 	if slow > 0.12 then

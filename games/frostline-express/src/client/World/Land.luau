@@ -26,6 +26,10 @@ local track: { BasePart } = {}
 local range: { BasePart } = {}
 local snow: { ParticleEmitter } = {}
 local rng = Random.new(11)
+local dirty = true
+local lastSnowSpeed = -1
+local lastSnowBlizzard = -1
+local lastSnowEnabled: boolean? = nil
 
 local function place(name: string, cf: CFrame, list: { BasePart }, scale: number?): BasePart?
 	local t = T[name]
@@ -217,6 +221,7 @@ function Land.home()
 	table.clear(line)
 	Land.tunnelQueued = 0
 	opening()
+	dirty = true
 	Land.step(0, 0, 0)
 end
 
@@ -291,6 +296,7 @@ function Land.build(templates: { [string]: MeshPart })
 		p.Parent = root
 		table.insert(snow, e)
 	end
+	dirty = true
 	Land.step(0, 0, 0)
 	root.Parent = Workspace
 end
@@ -320,56 +326,70 @@ function Land.enclose(rear: number)
 	table.sort(line, function(a: Chunk, b: Chunk)
 		return a.x < b.x
 	end)
+	dirty = true
 end
 
 function Land.step(dt: number, speed: number, blizzard: number)
 	Land.speed = speed
-	Land.distance += speed * dt
-	table.clear(moveParts)
-	table.clear(moveTo)
 	local d = speed * dt
-	for _, c in line do
-		c.x += d
-	end
-	local last = line[#line]
-	if last and last.x > (AHEAD + 0.5) * LENGTH then
-		table.remove(line, #line)
-		last.live = false
-		move(last, nil)
-		local fresh
-		if Land.tunnelQueued > 0 then
-			Land.tunnelQueued -= 1
-			fresh = take("tunnel")
-		else
-			fresh = take(nil)
+	if d ~= 0 or dirty then
+		dirty = false
+		Land.distance += d
+		table.clear(moveParts)
+		table.clear(moveTo)
+		for _, c in line do
+			c.x += d
 		end
-		fresh.x = line[1].x - LENGTH
-		table.insert(line, 1, fresh)
-	end
-	Land.inTunnel = false
-	for _, c in line do
-		move(c, c.x)
-		if c.kind == "tunnel" and math.abs(c.x) < 60 then
-			Land.inTunnel = true
+		local last = line[#line]
+		if last and last.x > (AHEAD + 0.5) * LENGTH then
+			table.remove(line, #line)
+			last.live = false
+			move(last, nil)
+			local fresh
+			if Land.tunnelQueued > 0 then
+				Land.tunnelQueued -= 1
+				fresh = take("tunnel")
+			else
+				fresh = take(nil)
+			end
+			fresh.x = line[1].x - LENGTH
+			table.insert(line, 1, fresh)
 		end
+		Land.inTunnel = false
+		for _, c in line do
+			move(c, c.x)
+			if c.kind == "tunnel" and math.abs(c.x) < 60 then
+				Land.inTunnel = true
+			end
+		end
+		for i, t in track do
+			table.insert(moveParts, t)
+			table.insert(moveTo, CF((i - 8) * 60 + Land.distance % 60, 0, 0))
+		end
+		for i, r in range do
+			local s = if i == 1 then -1 else 1
+			table.insert(moveParts, r)
+			table.insert(
+				moveTo,
+				CF(math.sin(Land.distance * 0.00016) * 220, 0, s * 560) * ANG(0, if s > 0 then 0 else math.pi, 0)
+			)
+		end
+		Workspace:BulkMoveTo(moveParts, moveTo, Enum.BulkMoveMode.FireCFrameChanged)
 	end
-	for i, t in track do
-		table.insert(moveParts, t)
-		table.insert(moveTo, CF((i - 8) * 60 + Land.distance % 60, 0, 0))
-	end
-	for i, r in range do
-		local s = if i == 1 then -1 else 1
-		table.insert(moveParts, r)
-		table.insert(
-			moveTo,
-			CF(math.sin(Land.distance * 0.00016) * 220, 0, s * 560) * ANG(0, if s > 0 then 0 else math.pi, 0)
-		)
-	end
-	Workspace:BulkMoveTo(moveParts, moveTo, Enum.BulkMoveMode.FireCFrameChanged)
-	for _, e in snow do
-		e.Acceleration = V(speed * 1.3 + blizzard * 26, -2, 0)
-		e.Rate = 190 + blizzard * 320
-		e.Enabled = not Land.inTunnel
+	local snowEnabled = not Land.inTunnel
+	local speedChanged = math.abs(speed - lastSnowSpeed) > 0.05
+	local blizzardChanged = math.abs(blizzard - lastSnowBlizzard) > 0.005
+	if speedChanged or blizzardChanged or snowEnabled ~= lastSnowEnabled then
+		lastSnowSpeed = speed
+		lastSnowBlizzard = blizzard
+		lastSnowEnabled = snowEnabled
+		local accel = V(speed * 1.3 + blizzard * 26, -2, 0)
+		local rate = 190 + blizzard * 320
+		for _, e in snow do
+			e.Acceleration = accel
+			e.Rate = rate
+			e.Enabled = snowEnabled
+		end
 	end
 end
 

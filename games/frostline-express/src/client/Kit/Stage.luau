@@ -61,11 +61,17 @@ function Stage.show(parent: Instance, subject: Instance, options: Options?): Vie
 	view.Parent = parent
 	local rate = o.spin
 	if rate then
+		local gui: ScreenGui? = view:FindFirstAncestorOfClass("ScreenGui")
 		local link: RBXScriptConnection
 		link = RunService.RenderStepped:Connect(function(dt)
 			if not view:IsDescendantOf(game) then
 				link:Disconnect()
-			elseif view.AbsoluteSize.X > 0 and view.Visible then
+				return
+			end
+			if not gui then
+				gui = view:FindFirstAncestorOfClass("ScreenGui")
+			end
+			if (not gui or gui.Enabled) and view.AbsoluteSize.X > 0 and view.Visible then
 				yaw += math.rad(rate) * dt
 				aim(yaw)
 			end
