@@ -42,6 +42,7 @@ All of them: Play, Stay off the carpet, Jump, Throw, Pull, Home, Keep $640, Deep
 | Patches where nothing moves are left alone | See the numbers below | **Measured** |
 | Never lower than 0.12 studs | The wake dipped through the floor and wood showed | **Measured**, seen in our pictures |
 | Light beams are drawn with Roblox beams | A see-through painted mesh showed dots | **Compared** |
+| The old carpet is thrown away before the next scene is built | In one play-test the fifth scene never appeared: the old carpets still held the memory | **Measured**, `lab/round.luau` goes through all scenes twice |
 | Two carpet meshes, only the patterns a scene needs, two builds at a time | Roblox allows live pictures and live meshes 80 MB together on a player's machine | **Measured** |
 
 ### Numbers

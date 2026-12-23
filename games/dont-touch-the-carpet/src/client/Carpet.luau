@@ -8,6 +8,7 @@ local Weave = require(script.Parent.Weave)
 
 local Carpet = {}
 Carpet.__index = Carpet
+Carpet.all = {} :: { any }
 
 export type Shape = (x: number, z: number) -> (number, number, number)
 export type Options = {
@@ -287,7 +288,7 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 		end
 		part.DoubleSided = true
 	end
-	return setmetatable({
+	local rug: any = setmetatable({
 		sheets = sheets,
 		tassels = t,
 		origin = origin,
@@ -298,6 +299,8 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 		parts = parts,
 		meshes = meshes,
 	}, Carpet)
+	table.insert(Carpet.all, rug)
+	return rug
 end
 
 -- Splits the work into patches of about 10 by 10 corners. A patch that lies flat and stays flat costs nothing.
@@ -450,6 +453,14 @@ function Carpet.shape(self: Rug, fn: Shape, awake: ((x: number, z: number, r: nu
 	end
 	self.cost = os.clock() - t0
 	return self.cost
+end
+
+-- Live meshes hold on to 10 MB each until somebody says so. Without this the next scene has no room to be built.
+function Carpet.clear()
+	for _, rug in Carpet.all do
+		Carpet.destroy(rug)
+	end
+	table.clear(Carpet.all)
 end
 
 function Carpet.destroy(self: Rug)

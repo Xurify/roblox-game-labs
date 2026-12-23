@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(Shared:WaitForChild("Config", 10))
 local Stage = require(script.Parent:WaitForChild("Stage", 10))
 local Scenes = require(script.Parent:WaitForChild("Scenes", 10))
+local Carpet = require(script.Parent:WaitForChild("Carpet", 10))
 local Hud = require(script.Parent:WaitForChild("Hud", 10))
 
 pcall(function()
@@ -22,9 +23,11 @@ local t0 = os.clock()
 local function open(name: string)
 	Stage.ready = false
 	scene = nil
+	Carpet.clear()
 	if folder then
 		folder:Destroy()
 	end
+	task.wait()
 	local f = Instance.new("Folder")
 	f.Name = "Scene"
 	f.Parent = workspace
