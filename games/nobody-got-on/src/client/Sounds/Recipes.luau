@@ -2,8 +2,9 @@
 --[[ Recipes: what you hear, and what it is made of. Loudness 1 = as loud as the door slamming, 0.1 = a step.
 
 The ladder (nothing may be louder than the thing you must hear):
-  beds and engine 0.05 to 0.2   steps 0.13   things in the hand 0.2 to 0.4   signs (somebody moved, the bus lets go) 0.4 to 0.5
-  signs on the screen 0.15 to 0.4   door, brake, bell 0.5   big moments 0.6 to 0.8
+  beds and engine 0.05 to 0.2   steps 0.13   things in the hand 0.2 to 0.4   signs (somebody moved, a cup rings) 0.4 to 0.5
+  what a passenger wants 0.3   signs on the screen 0.15 to 0.4   door, brake, bell 0.5   big moments 0.6 to 0.8
+`python lab/sound_hear.py nobody-got-on ladder` works out what really comes out, passengers included.
 
 `once`: several names that mean the same moment. Only the first one is heard, so two scripts may both ask for it. ]]
 local Kit = require(script.Parent.Parent.SoundKit)
@@ -224,13 +225,24 @@ local Recipes: { [string]: Recipe } = {
 		reach = 40,
 		layers = { { s = "cloth", vol = 0.2 }, { s = "bench", vol = 0.12, at = 0.08, cut = 0.45, fall = 0.15 } },
 	},
-	cup_ring = { group = "sign", jitter = 0.07, reach = 36, gap = 0.12, layers = { { s = "cup", vol = 0.2 } } },
+	-- the two sounds that tell who is real. Measured against engine and rain: clear next to you, still there from the wheel
+	cup_ring = {
+		group = "sign",
+		jitter = 0.07,
+		reach = 80,
+		gap = 0.12,
+		duck = 0.25,
+		duckFor = 0.35,
+		layers = { { s = "cup", vol = 0.5 } },
+	},
 	breath = {
 		group = "sign",
 		jitter = 0.05,
-		reach = 20,
+		reach = 26,
 		gap = 0.3,
-		layers = { { s = "breath", vol = 0.12, low = 6000, fall = 0.12 } },
+		duck = 0.3,
+		duckFor = 0.7,
+		layers = { { s = "breath", vol = 0.36, low = 6000, fall = 0.12 } },
 	},
 	content = { reach = 36, jitter = 0.06, layers = { { s = "cloth", vol = 0.12, pitch = 0.85 } } },
 	reveal = {
@@ -318,7 +330,7 @@ local Recipes: { [string]: Recipe } = {
 		group = "ui",
 		jitter = 0.06,
 		gap = 0.08,
-		layers = { { s = "chain", vol = 0.04, low = 6500 }, { s = "enamel", vol = 0.1, at = 0.05, pitch = 1.35 } },
+		layers = { { s = "chain", vol = 0.04, low = 6500 }, { s = "enamel", vol = 0.13, at = 0.05, pitch = 1.35 } },
 	},
 	badge_out = {
 		group = "ui",
@@ -614,40 +626,39 @@ Recipes.hall_doors.place = AHEAD
 Recipes.fork.place = Vector3.new(0, 7, -50)
 
 -- names that mean the same: everybody may use the word that fits
-for name, same in
-	{
-		door_fold = "dooropen",
-		door_fold_shut = "doorshut",
-		engine_run = "engine_start",
-		shutter = "hall_doors",
-		lampon = "headlamps",
-		ui_badge = "badge_in",
-		ui_press = "badge_press",
-		ui_touch = "badge_touch",
-		ui_tick = "badge_touch",
-		ui_stitch = "stitch",
-		ui_undo = "patch_undo",
-		ui_rope = "rope_down",
-		ui_fare = "tag",
-		ui_paid = "ticket_give",
-		ui_gold = "ticket_gold",
-		ui_count = "counter_turn",
-		ui_machine = "machine",
-		ui_print = "ticket_print",
-		ui_stamp = "stamp",
-		ui_best = "stamp_best",
-		ui_done = "ticket_done",
-		ui_ink = "ink",
-		ui_eyes = "eyes",
-		ui_tear = "ticket_tear",
-		ui_sold = "sold",
-		ui_roll = "roll_turn",
-		ui_rolled = "roll_stop",
-		ui_card = "card_up",
-		ui_away = "card_away",
-		ui_wiper = "wiper",
-	}
-do
+local SAME: { [string]: string } = {
+	door_fold = "dooropen",
+	door_fold_shut = "doorshut",
+	engine_run = "engine_start",
+	shutter = "hall_doors",
+	lampon = "headlamps",
+	ui_badge = "badge_in",
+	ui_press = "badge_press",
+	ui_touch = "badge_touch",
+	ui_tick = "badge_touch",
+	ui_stitch = "stitch",
+	ui_undo = "patch_undo",
+	ui_rope = "rope_down",
+	ui_fare = "tag",
+	ui_paid = "ticket_give",
+	ui_gold = "ticket_gold",
+	ui_count = "counter_turn",
+	ui_machine = "machine",
+	ui_print = "ticket_print",
+	ui_stamp = "stamp",
+	ui_best = "stamp_best",
+	ui_done = "ticket_done",
+	ui_ink = "ink",
+	ui_eyes = "eyes",
+	ui_tear = "ticket_tear",
+	ui_sold = "sold",
+	ui_roll = "roll_turn",
+	ui_rolled = "roll_stop",
+	ui_card = "card_up",
+	ui_away = "card_away",
+	ui_wiper = "wiper",
+}
+for name, same in SAME do
 	Recipes[name] = Recipes[same]
 end
 for name, r in Places do

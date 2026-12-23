@@ -44,6 +44,7 @@ export type Recipe = {
 	once: string?, -- all recipes with the same word share the gap: two scripts may ask for the same thing
 	jitter: number?, -- random pitch, 0.05 = 5% up or down
 	reach: number?, -- studs until it is silent (default 60)
+	tire: number?, -- heard again and again it gets quieter, down to this much; after ten quiet seconds it is new again
 	place: Vector3?, -- it always comes from here, whatever is asked
 	duck: number?,
 	duckFor: number?,
@@ -281,6 +282,7 @@ function SoundKit.book(title: string): any
 	local lastPlay: { [string]: number } = {}
 	local lastLoud: { [string]: number } = {}
 	local played: { [string]: number } = {}
+	local worn: { [string]: number } = {}
 
 	function Sfx.setup(allTakes: { [string]: { Take } }, allRecipes: { [string]: Recipe })
 		takes, recipes = allTakes, allRecipes
@@ -390,6 +392,11 @@ function SoundKit.book(title: string): any
 		local key = r.once or name
 		if t - (lastPlay[key] or -9) < (r.gap or 0.03) and (r.once or vol * heard < (lastLoud[key] or 0) * 1.25) then
 			return
+		end
+		local floor = r.tire
+		if floor then
+			worn[key] = if t - (lastPlay[key] or -99) > 10 then 1 else math.max((worn[key] or 1) * 0.8, floor)
+			vol *= worn[key]
 		end
 		lastPlay[key], lastLoud[key] = t, vol * heard
 		played[name] = (played[name] or 0) + 1
@@ -544,7 +551,7 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 	end
 	return {
 		level = function(want: number, seconds: number?)
-			aim = want
+			aim = if want < 0.002 then 0 else want
 			rate = 3 / math.max(seconds or 1.5, 0.05)
 		end,
 		pitch = function(k: number)

@@ -63,7 +63,7 @@ Night.beds = {
 	radio = radio,
 	bed = bed,
 } :: { [string]: Kit.Stream }
-Night.MOST = 9 -- beds at once, planned
+Night.MOST = 10 -- beds at once, planned; two more for the seconds in which one place goes over into the next
 
 -- how a landscape sounds: rain, breeze, whistle at the seams, water, field, insects, and what the ground is
 local LANDS: { [string]: { [string]: any } } = {
@@ -105,6 +105,7 @@ local box = Gearbox.new()
 local ear = { cabin = 1, roof = 0, out = 0, door = 0, hall = 1 }
 local mix: { [string]: number } = {} -- the landscape, going over slowly into the next one
 local visual, lean, shake = 0, 0, 0
+local drive = 0 -- how fast the engine believes it goes
 local phase = ""
 local since = 0 -- seconds in this phase
 local engine = 0 -- 0 off, 1 runs
@@ -323,7 +324,11 @@ function Night.step(say: Say, dt: number, now: any, road: any, door: number)
 		engine = 0
 		say("engine_off")
 	end
-	Gearbox.step(box, visual, dt)
+	-- The bus is at its speed after two seconds, but an old engine is not: three gears in two seconds sound like a toy.
+	-- It pulls for six, works a little harder in bends, and up and down the hills nobody sees
+	local hill = math.noise(clock * 0.09, 7.3) * 0.16 * visual - math.abs(lean) * 0.1
+	drive = if visual < 0.02 then 0 elseif visual < drive then visual else math.min(visual, drive + dt * 0.15)
+	Gearbox.step(box, math.clamp(drive + hill * drive, 0, 1.1), dt)
 	if box.shift then
 		say("gear")
 	end

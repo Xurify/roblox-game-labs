@@ -50,7 +50,11 @@ return function(t)
 	end)
 
 	local library = fs.readFile("src/client/Sounds/Library.luau")
-	local recipes = fs.readFile("src/client/Sounds/Recipes.luau")
+	local recipes = fs.readFile("src/client/Sounds/Recipes.luau") .. fs.readFile("src/client/Sounds/Places.luau")
+	local function has(name)
+		return string.find(recipes, "\n\t" .. name .. " = {", 1, true) ~= nil
+			or string.find(recipes, "\n\t" .. name .. ' = "', 1, true) ~= nil
+	end
 	local night = fs.readFile("src/client/Sounds/Night.luau")
 
 	t.test("every recipe finds its recordings, and every recording is used", function()
@@ -82,11 +86,18 @@ return function(t)
 		local need = "badge_in badge_press patch_sew patch_undo ticket_print ticket_tear stamp counter_turn roll_wind tag map_lamp "
 			.. "arrive_brake arrive_silence door_fold match hall_doors dooropen doorshut bell horn engine brake gear "
 			.. "sit seat aboard take_tea take_blanket take_lamp put spill fork way coin buy no blink near lost lampout reveal "
-			.. "step_wood step_tin step_wet step_stone step_grass step_dirt step_paper"
+			.. "step_wood step_tin step_wet step_stone step_grass step_dirt step_paper "
+			-- the interface
+			.. "ui_badge ui_press ui_touch ui_tick ui_stitch ui_undo ui_rope ui_fare ui_paid ui_gold ui_count ui_machine "
+			.. "ui_print ui_stamp ui_best ui_done ui_ink ui_eyes ui_tear ui_sold ui_roll ui_rolled ui_card ui_away ui_wiper "
+			-- the scenes between two places
+			.. "lampon wiper shutter clink hiss creak lampout "
+			-- the stops
+			.. "count_hop count_patter count_run count_twig count_birch count_chalk count_hands count_lamp count_here count_take "
+			.. "count_ran count_tag count_owl count_swing page_slide page_cut page_flat page_pop page_fold page_turn page_pull "
+			.. "page_home page_wake page_crush page_tick page_rise page_lift page_stand page_snip"
 		for name in string.gmatch(need, "[%w_]+") do
-			local found = string.find(recipes, "\n\t" .. name .. " = {", 1, true)
-				or string.find(recipes, "\nRecipes." .. name .. " = ", 1, true)
-			t.ok(found, name)
+			t.ok(has(name), name)
 		end
 		t.ok(string.find(recipes, 'Recipes["lamps_out_" .. i]', 1, true), "lamps_out_1 to 5")
 	end)
@@ -100,9 +111,7 @@ return function(t)
 			local text = fs.readFile(file)
 			for name in string.gmatch(text, '[%.%s%(]sound%(%s*"([%w_]+)"%s*[,%)]') do
 				if not theirs[name] then
-					local found = string.find(recipes, "\n\t" .. name .. " = {", 1, true)
-						or string.find(recipes, "\nRecipes." .. name .. " = ", 1, true)
-					t.ok(found, file .. " asks for " .. name)
+					t.ok(has(name), file .. " asks for " .. name)
 				end
 			end
 		end

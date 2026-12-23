@@ -50,6 +50,7 @@ end
 
 -- ---------------------------------------------------------------- the way out
 local mix = make("AudioFader", "Mix") :: AudioFader
+mix.Volume = 2.2 -- measured: without it a drive is 10 dB quieter than other games. The limiter catches the two or three loudest things
 local limit = make("AudioLimiter", "Limit") :: AudioLimiter
 limit.MaxLevel = -2
 local speaker = make("AudioDeviceOutput", "Speaker") :: AudioDeviceOutput

@@ -78,11 +78,18 @@ end
 
 function Sound.music(_where: string?) end
 
+local waited = 0
 function Sound.step(dt: number, now: any, road: any, bus: any)
-	if now.leg then
-		Night.step(say, dt, now, road, if bus and type(bus.door) == "number" then bus.door else 0)
+	-- sixty times a second is enough for the ears, whatever the picture does
+	waited += dt
+	if waited < 1 / 62 then
+		return
 	end
-	Kit.step(dt)
+	if now.leg then
+		Night.step(say, waited, now, road, if bus and type(bus.door) == "number" then bus.door else 0)
+	end
+	Kit.step(waited)
+	waited = 0
 end
 
 Sound.hush = Kit.duck
