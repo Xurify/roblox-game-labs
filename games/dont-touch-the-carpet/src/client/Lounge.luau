@@ -10,7 +10,6 @@ local Props = require(script.Parent.Props)
 local Looks = require(script.Parent.Looks)
 local Hall = require(script.Parent.Hall)
 local Make = require(script.Parent.Make)
-local Mesh = require(script.Parent.Kit.Mesh)
 
 local Lounge = {}
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
@@ -50,26 +49,52 @@ export type Room = {
 	put: (name: string, x: number, y: number, z: number, turn: number?, scale: number?) -> Model,
 }
 
-function Lounge.furnish(room: Room)
+type Spot = { number } -- x, z, turn
+local SPOTS: { [string]: Spot } = {
+	sofa = { -9, 17, 0 },
+	table = { 7, 14.5, 0 },
+	chair = { 19, 3, 68 },
+	low = { -20, 0, 84 },
+	trolley = { -27, -15, 24 },
+	wardrobe = { 29, -18, 128 },
+	plinth = { 11, -18, 0 },
+}
+-- other: spots that differ in this scene; an empty table leaves the piece out
+function Lounge.furnish(room: Room, other: { [string]: Spot }?): { [string]: Model }
 	local put, f, look = room.put, room.folder, room.look
-	put("sofa", -9, 0.2, 17, 0)
-	put("table", 7, 0.2, 14.5, 0)
-	put("lamp", 7, 3.3, 14.5, 0)
-	Make.point(f, v3(7, 5.9, 14.5), look.lamp, 1.7 * look.lampPower, 30, true)
-	put("chair", 19, 0.2, 3, 68)
-	put("low", -20, 0.2, 0, 84)
-	put("crown", -20, 2.25, -1.8, 0)
-	put("candle", -20, 2.25, 1.6, 20)
-	put("trolley", -27, 0.2, -15, 24)
-	put("cases", -27, 1.4, -15, 24)
-	put("wardrobe", 29, 0.2, -18, 128)
-	put("plinth", 11, 0.2, -18, 0)
-	put("vase", 11, 4, -18, 0, 1.15)
+	local out: { [string]: Model } = {}
+	for name, spot in SPOTS do
+		local s = if other and other[name] then other[name] else spot
+		if #s >= 2 then
+			local x, z, turn = s[1], s[2], s[3] or 0
+			out[name] = put(name, x, 0.2, z, turn)
+			if name == "table" then
+				put("lamp", x, 3.3, z, 0)
+				Make.point(f, v3(x, 5.9, z), look.lamp, 1.7 * look.lampPower, 30, true)
+			elseif name == "low" then
+				put("crown", x, 2.25, z - 1.8, 0)
+				put("candle", x, 2.25, z + 1.6, 20)
+				Make.point(f, v3(x, 5.6, z + 1.6), look.lamp, 0.8 * look.lampPower, 14)
+			elseif name == "trolley" then
+				put("cases", x, 1.4, z, turn)
+			elseif name == "plinth" and not s[4] then
+				put("vase", x, 4, z, 0, 1.15)
+			end
+		end
+	end
+	return out
 end
 
-function Lounge.build(parent: Instance, look: Looks.Look, bare: boolean?): Room
+function Lounge.build(parent: Instance, look: Looks.Look, titled: boolean?): Room
 	Lounge.light(look)
-	Weave.load(look.skins)
+	local skins = table.clone(look.skins)
+	if titled then
+		table.remove(skins, table.find(skins, look.carpet))
+		table.insert(skins, "title0")
+		table.insert(skins, "title1")
+	end
+	Weave.keep(skins)
+	Weave.load(skins)
 	local folder = Instance.new("Folder")
 	folder.Name = "Lounge"
 	folder.Parent = parent
@@ -139,11 +164,11 @@ function Lounge.build(parent: Instance, look: Looks.Look, bare: boolean?): Room
 		end
 	end
 	local lift = props:sculpt("lift", function(p: Props.Drawing)
-		Hall.lift(p, 2.2)
+		Hall.lift(p, 1.6)
 	end)
 	lift:PivotTo(cf(0, 0, -D / 2) * ang(0, pi, 0))
 	lift.Parent = folder
-	Make.point(folder, v3(0, 10.5, -D / 2 - 5), Color3.fromRGB(255, 210, 140), 1.6, 18, false)
+	Make.point(folder, v3(0, 10.5, -D / 2 - 5), Color3.fromRGB(255, 210, 140), 0.9, 18, false)
 	Make.spot(folder, v3(0, 9.6, -D / 2 - 7), v3(0, 0, 2), Color3.fromRGB(255, 190, 108), 7, 60, 62, true)
 	local ceiling = props:sculpt("ceiling", function(p: Props.Drawing)
 		Hall.ceiling(p, W, D, H)
@@ -168,19 +193,16 @@ function Lounge.build(parent: Instance, look: Looks.Look, bare: boolean?): Room
 			Hall.shaft(folder, l[1] + d * 13, l[1] + d * 50, 8, 14, look.window, 1)
 		end
 	end
-	local chandelier: Model? = nil
-	if not bare then
-		local c = props:put("chandelier", cf(0, H - 0.6, -4), folder)
-		for _, p in c:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.CastShadow = false
-			end
+	local c = props:put("chandelier", cf(0, H - 0.6, -4), folder)
+	for _, p in c:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CastShadow = false
 		end
-		chandelier = c
-		Make.point(folder, v3(0, 20, -4), look.lamp, 0.5 * look.lampPower, 60, true)
-		-- a weak, cool light from behind the camera keeps dark backs readable
-		Make.point(folder, v3(-6, 16, 34), Color3.fromRGB(130, 150, 220), 0.35, 40)
 	end
+	local chandelier: Model? = c
+	Make.point(folder, v3(0, 20, -4), look.lamp, 0.5 * look.lampPower, 60, true)
+	-- a weak, cool light from behind the camera keeps dark backs readable
+	Make.point(folder, v3(-6, 16, 34), Color3.fromRGB(130, 150, 220), 0.35, 40)
 	for x = -1, 1, 2 do
 		props:put("palm", cf(x * 43, 0, -33) * ang(0, x, 0), folder)
 		props:put("console", cf(x * 10.6, 0, -36.2) * ang(0, pi, 0), folder)
@@ -189,6 +211,8 @@ function Lounge.build(parent: Instance, look: Looks.Look, bare: boolean?): Room
 	end
 	props:put("clock", cf(46.6, 0, -13) * ang(0, pi / 2, 0), folder)
 	Hall.picture(folder, props, cf(47.3, 15.5, 13) * ang(0, pi / 2, 0), 11, 9, 1)
+	local left, right = Weave.get("title0"), Weave.get("title1")
+	local halves = if titled and left and right then { left, right } else nil
 	local rug = Carpet.new(folder, cf(), {
 		width = Config.Carpet.width,
 		depth = Config.Carpet.depth,
@@ -196,6 +220,7 @@ function Lounge.build(parent: Instance, look: Looks.Look, bare: boolean?): Room
 		cell = Config.Carpet.cell,
 		field = Weave.get(look.carpet),
 		edge = Weave.get(look.border),
+		halves = halves,
 	})
 	local room: Room = {
 		folder = folder,
@@ -220,15 +245,14 @@ end
 
 export type Route = (t: number) -> (behind: number) -> (number, number)
 -- Bends the carpet over one swimmer.
-function Lounge.swim(room: Room, body: Swell.Body, at: (behind: number) -> (number, number)): number
-	local path = Swell.path(at, body.length + 46, 0.7)
-	return room.rug:shape(function(x, z, near)
-		return Swell.at(body, path, x, z, near)
+-- trail: how much wake to follow, in studs; on a circle it must stay shorter than the way round
+function Lounge.swim(room: Room, body: Swell.Body, at: (behind: number) -> (number, number), trail: number?): number
+	local path = Swell.path(at, body.length + (trail or 46), 0.7)
+	return room.rug:shape(function(x, z)
+		return Swell.at(body, path, x, z)
+	end, function(x, z, r)
+		return Swell.stirs(path, x, z, r)
 	end)
-end
-
-function Lounge.mesh(): typeof(Mesh)
-	return Mesh
 end
 
 return Lounge

@@ -35,17 +35,23 @@ return function(t, _ctx)
 			end
 		end
 	end)
-	t.test("the short search finds the same height as the full one", function()
-		local worst = 0
-		for x = -12, 12, 0.6 do
-			local near
-			for z = -10, 40, 0.6 do
-				local y, _, _, k = Swell.at(body, straight, x, z, near)
-				near = k
-				worst = math.max(worst, math.abs(y - (Swell.at(body, straight, x, z))))
+	t.test("on a circle the body is where the nose is, from every side", function()
+		local r = 11
+		local round = Swell.path(function(s)
+			return math.cos(-s / r) * r, math.sin(-s / r) * r
+		end, 50, 0.7)
+		for s = 3, 16 do
+			local a = -s / r
+			t.ok((Swell.at(body, round, math.cos(a) * r, math.sin(a) * r)) > body.height * 0.7, "back at " .. s)
+		end
+		for x = -20, 20, 0.5 do
+			local last
+			for z = -20, 20, 0.5 do
+				local y = Swell.at(body, round, x, z)
+				t.ok(not last or math.abs(y - last) < 3, string.format("jump at %.1f, %.1f", x, z))
+				last = y
 			end
 		end
-		t.ok(worst < 0.05, "worst difference " .. worst)
 	end)
 	t.test("there is a wake behind the tail", function()
 		local high = 0

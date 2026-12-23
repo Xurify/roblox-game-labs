@@ -2,14 +2,14 @@
 --!native
 -- The live carpet: field, border and fringe as editable meshes that are bent again every frame.
 --   local c = Carpet.new(parent, origin, { width, depth, border, cell, field = skin, edge = skin, fringe = colour })
---   c:shape(function(x, z, near) return y, dx, dz, near end)    -- x, z in studs from the middle of the carpet
+--   c:shape(function(x, z) return y, dx, dz end)    -- x, z in studs from the middle of the carpet
 local AssetService = game:GetService("AssetService")
 local Weave = require(script.Parent.Weave)
 
 local Carpet = {}
 Carpet.__index = Carpet
 
-export type Shape = (x: number, z: number, near: number?) -> (number, number, number, number?)
+export type Shape = (x: number, z: number) -> (number, number, number)
 export type Options = {
 	width: number,
 	depth: number,
@@ -17,6 +17,7 @@ export type Options = {
 	cell: number,
 	field: SurfaceAppearance?,
 	edge: SurfaceAppearance?,
+	halves: { SurfaceAppearance }?, -- two pictures side by side instead of a repeating field
 	turn: boolean?, -- pattern runs along x instead of z
 	fringeEnds: boolean?, -- tassels on the short ends only
 }
@@ -35,7 +36,16 @@ type Sheet = {
 export type Rug = typeof(setmetatable(
 	{} :: {
 		sheets: { Sheet },
-		tassels: { x: { number }, z: { number }, ox: { number }, oz: { number }, vid: { number }, mesh: EditableMesh }?,
+		tassels: {
+			x: { number },
+			z: { number },
+			ox: { number },
+			oz: { number },
+			vid: { number },
+			mesh: EditableMesh,
+			runs: { [number]: { number } },
+		}?,
+		patches: { [number]: { Patch } },
 		origin: CFrame,
 		triangles: number,
 		cost: number,
@@ -45,6 +55,7 @@ export type Rug = typeof(setmetatable(
 	Carpet
 ))
 local BASE, DEEP = 0.2, 14
+local TASSEL = { 0.05, 0.13, 0.06, 0.13, 0.17, 0.12 } -- half widths: cord, knot, neck, strands
 local v3, noise = Vector3.new, math.noise
 
 local function finish(em: EditableMesh, half: Vector3, name: string, parent: Instance, origin: CFrame): MeshPart
@@ -132,17 +143,32 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 	local across, along = if o.turn then iz * 2 else ix * 2, if o.turn then ix * 2 else iz * 2
 	local ru: number = math.max(1, math.round(across / tu))
 	local rv: number = math.max(1, math.round(along / tv))
-	table.insert(
-		sheets,
-		sheet(field, nx, nz, function(i, j)
-			local a, b = i / nx, j / nz
-			local x, z = (a * 2 - 1) * ix, (b * 2 - 1) * iz
-			if o.turn then
-				return x, z, b * ru, a * rv
-			end
-			return x, z, a * ru, b * rv
-		end, 1, false)
-	)
+	local fields = { field }
+	if o.halves then
+		table.insert(fields, AssetService:CreateEditableMesh())
+		local n = nx // 2
+		for h = 0, 1 do
+			table.insert(
+				sheets,
+				sheet(fields[h + 1], n, nz, function(i, j)
+					local a, b = i / n, j / nz
+					return (a + h - 1) * ix, (b * 2 - 1) * iz, a, b
+				end, 1, false)
+			)
+		end
+	else
+		table.insert(
+			sheets,
+			sheet(field, nx, nz, function(i, j)
+				local a, b = i / nx, j / nz
+				local x, z = (a * 2 - 1) * ix, (b * 2 - 1) * iz
+				if o.turn then
+					return x, z, b * ru, a * rv
+				end
+				return x, z, a * ru, b * rv
+			end, 1, false)
+		)
+	end
 	triangles += nx * nz * 2
 	if bw > 0 then
 		local rows = math.max(4, math.round(bw / 0.62))
@@ -174,8 +200,9 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 	end
 	-- fringe: takes its colour from the pale cord in the border's picture
 	local em = trim
-	local t = { x = {}, z = {}, ox = {}, oz = {}, vid = {} :: { number }, mesh = em }
-	local pitch = 0.62
+	local t =
+		{ x = {}, z = {}, ox = {}, oz = {}, vid = {} :: { number }, mesh = em, runs = {} :: { [number]: { number } } }
+	local pitch = 0.44
 	local up = em:AddNormal(Vector3.yAxis)
 	local cord =
 		{ em:AddUV(Vector2.new(0.1, 0.985)), em:AddUV(Vector2.new(0.14, 0.985)), em:AddUV(Vector2.new(0.12, 0.98)) }
@@ -185,21 +212,20 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 		table.insert(t.ox, ox)
 		table.insert(t.oz, oz)
 		local ids = {}
-		for _ = 1, 8 do
-			table.insert(ids, em:AddVertex(v3(x, 0.1, z)))
-		end
-		for _, id in ids do
+		for _ = 1, #TASSEL * 2 do
+			local id = em:AddVertex(v3(x, 0.1, z))
+			table.insert(ids, id)
 			table.insert(t.vid, id)
 		end
-		for row = 0, 2 do
-			local a, b, c, d = ids[row * 2 + 1], ids[row * 2 + 2], ids[row * 2 + 4], ids[row * 2 + 3]
-			for _, f in { { a, b, c }, { a, c, d }, { a, c, b }, { a, d, c } } do
+		for row = 0, #TASSEL - 2 do
+			local p, q, r, s = ids[row * 2 + 1], ids[row * 2 + 2], ids[row * 2 + 4], ids[row * 2 + 3]
+			for _, f in { { p, q, r }, { p, r, s } } do
 				local face = em:AddTriangle(f[1], f[2], f[3])
 				em:SetFaceUVs(face, cord)
 				em:SetFaceNormals(face, { up, up, up })
 			end
+			triangles += 2
 		end
-		triangles += 12
 	end
 	local function run(len: number, put: (a: number) -> ())
 		local n = math.round(len * 2 / pitch)
@@ -219,11 +245,22 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 			end)
 		end
 	end
-	local parts = { finish(field, half, "Field", parent, origin), finish(trim, half, "Trim", parent, origin) }
-	for i, skin in { o.field or false, o.edge or false } :: { any } do
+	local parts, meshes = {}, {}
+	local skins: { SurfaceAppearance? } = {}
+	for i, m in fields do
+		table.insert(parts, finish(m, half, "Field", parent, origin))
+		table.insert(meshes, m)
+		skins[i] = if o.halves then o.halves[i] else o.field
+	end
+	table.insert(parts, finish(trim, half, "Trim", parent, origin))
+	table.insert(meshes, trim)
+	skins[#parts] = o.edge
+	for i, part in parts do
+		local skin = skins[i]
 		if skin then
-			skin:Clone().Parent = parts[i]
+			skin:Clone().Parent = part
 		end
+		part.DoubleSided = true
 	end
 	return setmetatable({
 		sheets = sheets,
@@ -231,82 +268,153 @@ function Carpet.new(parent: Instance, origin: CFrame, o: Options): Rug
 		origin = origin,
 		triangles = triangles,
 		cost = 0,
+		patches = {},
 		parts = parts,
-		meshes = { field, trim },
+		meshes = meshes,
 	}, Carpet)
 end
 
--- Bends everything. Returns the seconds it took.
-function Carpet.shape(self: Rug, fn: Shape): number
+-- Splits the work into patches of about 10 by 10 corners. A patch that lies flat and stays flat costs nothing.
+local PATCH = 10
+type Patch = {
+	i0: number,
+	i1: number,
+	j0: number,
+	j1: number,
+	vid: { number },
+	nid: { number },
+	low: { boolean },
+	x: number,
+	z: number,
+	r: number,
+	flat: boolean,
+}
+local function cut(s: Sheet): { Patch }
+	local out = {}
+	for cj = 0, s.nz, PATCH do
+		for ci = 0, s.nx, PATCH do
+			local i1, j1 = math.min(s.nx, ci + PATCH - 1), math.min(s.nz, cj + PATCH - 1)
+			local vid, nid, low = {}, {}, {}
+			local lo: Vector3, hi: Vector3 = Vector3.one * math.huge, Vector3.one * -math.huge
+			for j = cj, j1 do
+				for i = ci, i1 do
+					local c = j * (s.nx + 1) + i + 1
+					table.insert(vid, s.vid[c])
+					table.insert(nid, s.nid[c])
+					table.insert(low, s.low[c])
+					local k = (j + 1) * (s.nx + 3) + i + 2
+					local q = v3(s.x[k], 0, s.z[k])
+					lo, hi = lo:Min(q) :: Vector3, hi:Max(q) :: Vector3
+				end
+			end
+			local mid = (lo + hi) / 2
+			table.insert(out, {
+				i0 = ci,
+				i1 = i1,
+				j0 = cj,
+				j1 = j1,
+				vid = vid,
+				nid = nid,
+				low = low,
+				x = mid.X,
+				z = mid.Z,
+				r = (hi - lo).Magnitude / 2,
+				flat = false,
+			})
+		end
+	end
+	return out
+end
+
+local function bend(s: Sheet, p: Patch, fn: Shape)
+	local W, H = p.i1 - p.i0 + 3, p.j1 - p.j0 + 3
+	local px, py, pz = table.create(W * H, 0), table.create(W * H, 0), table.create(W * H, 0)
+	for j = 0, H - 1 do
+		local from = (p.j0 + j) * (s.nx + 3) + p.i0
+		for i = 1, W do
+			local k = from + i
+			local x, z = s.x[k], s.z[k]
+			local y, dx, dz = fn(x, z)
+			local n = j * W + i
+			px[n], pz[n] = x + dx, z + dz
+			py[n] = BASE + y + noise(x * 0.17, z * 0.17, 3.3) * 0.07
+		end
+	end
+	local pos, nor = table.create(#p.vid, Vector3.zero), table.create(#p.vid, Vector3.yAxis)
+	local c = 0
+	for j = 1, H - 2 do
+		for i = 2, W - 1 do
+			c += 1
+			local k = j * W + i
+			local l, r, u, d = k - 1, k + 1, k - W, k + W
+			local ax, ay, az = px[r] - px[l], py[r] - py[l], pz[r] - pz[l]
+			local bx, by, bz = px[d] - px[u], py[d] - py[u], pz[d] - pz[u]
+			local nx, ny, nz = by * az - bz * ay, bz * ax - bx * az, bx * ay - by * ax
+			local m = math.sqrt(nx * nx + ny * ny + nz * nz)
+			if m > 1e-9 then
+				m = s.flip / m
+				nor[c] = v3(nx * m, ny * m, nz * m)
+			end
+			pos[c] = v3(px[k], if p.low[c] then math.max(0, py[k] - 0.24) else py[k], pz[k])
+		end
+	end
+	local any = s.mesh :: any
+	any:BatchSetValues(p.vid, pos)
+	any:BatchSetValues(p.nid, nor)
+end
+
+-- Bends the carpet. awake(x, z, r) says whether anything can move within r studs of a spot; without it everything is
+-- worked out again. Returns the seconds it took.
+function Carpet.shape(self: Rug, fn: Shape, awake: ((x: number, z: number, r: number) -> boolean)?): number
 	local t0 = os.clock()
-	for _, s in self.sheets do
-		local W, N = s.nx + 3, #s.x
-		local px, py, pz = table.create(N, 0), table.create(N, 0), table.create(N, 0)
-		local rowNear: number? = nil
-		for j = 0, s.nz + 2 do
-			local near = rowNear
-			for i = 1, W do
-				local k = j * W + i
-				local x, z = s.x[k], s.z[k]
-				local y, dx, dz, n = fn(x, z, near)
-				near = n
-				if i == 1 then
-					rowNear = n
-				end
-				px[k], pz[k] = x + dx, z + dz
-				py[k] = BASE + y + noise(x * 0.17, z * 0.17, 3.3) * 0.07
+	for i, s in self.sheets do
+		local list = self.patches[i]
+		if not list then
+			list = cut(s)
+			self.patches[i] = list
+		end
+		for _, p in list do
+			local up = not awake or awake(p.x, p.z, p.r)
+			if up or not p.flat then
+				bend(s, p, fn)
+				p.flat = not up
 			end
 		end
-		local pos, nor = table.create(#s.vid, Vector3.zero), table.create(#s.vid, Vector3.yAxis)
-		local c = 0
-		local flip = s.flip
-		for j = 1, s.nz + 1 do
-			for i = 2, s.nx + 2 do
-				c += 1
-				local k = j * W + i
-				local l, r, u, d = k - 1, k + 1, k - W, k + W
-				local ax, ay, az = px[r] - px[l], py[r] - py[l], pz[r] - pz[l]
-				local bx, by, bz = px[d] - px[u], py[d] - py[u], pz[d] - pz[u]
-				local nx, ny, nz = by * az - bz * ay, bz * ax - bx * az, bx * ay - by * ax
-				local m = math.sqrt(nx * nx + ny * ny + nz * nz)
-				if m > 1e-9 then
-					m = flip / m
-					nor[c] = v3(nx * m, ny * m, nz * m)
-				end
-				if s.low[c] then
-					pos[c] = v3(px[k], math.max(0, py[k] - 0.24), pz[k])
-				else
-					pos[c] = v3(px[k], py[k], pz[k])
-				end
-			end
-		end
-		local any = s.mesh :: any
-		any:BatchSetValues(s.vid, pos)
-		any:BatchSetValues(s.nid, nor)
 	end
 	local t = self.tassels
 	if t then
-		local pos = table.create(#t.vid, Vector3.zero)
-		local near: number? = nil
-		for i = 1, #t.x do
-			local x, z, ox, oz = t.x[i], t.z[i], t.ox[i], t.oz[i]
-			local y0, dx0, dz0, n = fn(x, z, near)
-			near = n
-			local y1, dx1, dz1 = fn(x + ox * 1.5, z + oz * 1.5, near)
-			local a = v3(x + dx0, y0 + BASE - 0.04, z + dz0)
-			local lean = noise(i * 0.7, 2.2) * 0.35
-			local b = v3(x + ox * 1.45 + dx1 - oz * lean, y1 * 0.8 + 0.06, z + oz * 1.45 + dz1 + ox * lean)
-			local across = v3(-oz, 0, ox)
-			local hang = math.min(0.35, y0 * 0.12)
-			local base = (i - 1) * 8
-			for row, w in { 0.2, 0.12, 0.2, 0.26 } do
-				local f = (row - 1) / 3
-				local p = a:Lerp(b, f) + v3(0, 0.1 * math.sin(f * 3.1) - hang * f * f, 0)
-				pos[base + row * 2 - 1] = p - across * w
-				pos[base + row * 2] = p + across * w
+		local rows = #TASSEL
+		for from = 1, #t.x, 24 do
+			local to = math.min(#t.x, from + 23)
+			local up = not awake or awake((t.x[from] + t.x[to]) / 2, (t.z[from] + t.z[to]) / 2, 8)
+			local ids = t.runs[from]
+			if up or not ids then
+				local pos = table.create((to - from + 1) * rows * 2, Vector3.zero)
+				for i = from, to do
+					local x, z, ox, oz = t.x[i], t.z[i], t.ox[i], t.oz[i]
+					local y0, dx0, dz0 = fn(x, z)
+					local y1, dx1, dz1 = fn(x + ox * 1.5, z + oz * 1.5)
+					local a = v3(x + dx0, y0 + BASE - 0.04, z + dz0)
+					local lean = noise(i * 0.7, 2.2) * 0.35
+					local b = v3(x + ox * 1.45 + dx1 - oz * lean, y1 * 0.8 + 0.06, z + oz * 1.45 + dz1 + ox * lean)
+					local across = v3(-oz, 0, ox)
+					local hang = math.min(0.35, y0 * 0.12)
+					local base = (i - from) * rows * 2
+					for row, w in TASSEL do
+						local f = (row - 1) / (rows - 1)
+						local p = a:Lerp(b, f) + v3(0, 0.1 * math.sin(f * 3.1) - hang * f * f, 0)
+						pos[base + row * 2 - 1] = p - across * w
+						pos[base + row * 2] = p + across * w
+					end
+				end
+				if not ids then
+					ids = table.move(t.vid, (from - 1) * rows * 2 + 1, to * rows * 2, 1, {})
+				end
+				-- a run that has settled keeps its ids only while it is flat
+				t.runs[from] = if up then nil else ids;
+				(t.mesh :: any):BatchSetValues(ids, pos)
 			end
 		end
-		(t.mesh :: any):BatchSetValues(t.vid, pos)
 	end
 	self.cost = os.clock() - t0
 	return self.cost

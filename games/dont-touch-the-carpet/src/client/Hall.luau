@@ -209,7 +209,7 @@ function Hall.lift(p: Pen, open: number)
 	local gate = Mesh.new()
 	Props.gate(function(): Mesh.Builder
 		return gate
-	end, open, H - 0.5, 8)
+	end, open, H - 0.5, 5)
 	b:add(gate, cf(W / 2 - open, 0.1, 0.35))
 end
 

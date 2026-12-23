@@ -34,7 +34,7 @@ function Swell.back(u: number): number
 	end
 	local rise = min(1, 0.62 + u * 1.9)
 	rise = rise * rise * (3 - 2 * rise) * 0.5 + rise * 0.5
-	local fall = 1 - max(0, (u - 0.3) / 0.7) ^ 1.5
+	local fall = 1 - max(0, (u - 0.36) / 0.64) ^ 1.9
 	return rise * fall
 end
 
@@ -47,38 +47,31 @@ end
 
 -- Cloth laid over a back: round on top, then it swings out to the floor. q = 1 is the side of the body.
 function Swell.drape(q: number): number
-	return 0.84 * exp(-0.95 * q ^ 2.7) + 0.16 * exp(-1.5 * sqrt(q * q + 0.03))
+	return 0.86 * exp(-0.9 * q ^ 2.9) + 0.14 * exp(-1.4 * sqrt(q * q + 0.06))
 end
 
--- Height of the carpet at x, z, how far the cloth is pulled sideways there, and the nearest path point (pass it back in
--- as `near` for the next vertex: neighbours share it, so the search stays short).
-function Swell.at(body: Body, path: Path, x: number, z: number, near: number?): (number, number, number, number)
+-- Height of the carpet at x, z and how far the cloth is pulled sideways there. The path may bend back on itself, so this
+-- looks at every sixth point first and then closer around the best of them.
+local REACH = 26
+function Swell.at(body: Body, path: Path, x: number, z: number): (number, number, number)
 	local xs, zs, n = path.x, path.z, path.n
 	local best, bestD = 1, math.huge
-	if near then
-		best = near
-		local ex, ez = x - xs[best], z - zs[best]
-		bestD = ex * ex + ez * ez
-		for dir = -1, 1, 2 do
-			local miss, k = 0, best + dir
-			while k >= 1 and k <= n and miss < 3 do
-				ex, ez = x - xs[k], z - zs[k]
-				local d = ex * ex + ez * ez
-				if d < bestD then
-					best, bestD, miss = k, d, 0
-				else
-					miss += 1
-				end
-				k += dir
-			end
+	for k = 1, n, 6 do
+		local ex, ez = x - xs[k], z - zs[k]
+		local d = ex * ex + ez * ez
+		if d < bestD then
+			best, bestD = k, d
 		end
-	else
-		for k = 1, n do
-			local ex, ez = x - xs[k], z - zs[k]
-			local d = ex * ex + ez * ez
-			if d < bestD then
-				best, bestD = k, d
-			end
+	end
+	if bestD > (REACH + 4 * path.step) ^ 2 then
+		return 0, 0, 0
+	end
+	local mid = best
+	for k = max(1, mid - 5), min(n, mid + 5) do
+		local ex, ez = x - xs[k], z - zs[k]
+		local d = ex * ex + ez * ez
+		if d < bestD then
+			best, bestD = k, d
 		end
 	end
 	-- between the points, so the ridge has no steps
@@ -86,7 +79,7 @@ function Swell.at(body: Body, path: Path, x: number, z: number, near: number?): 
 	local tx, tz = xs[fore] - xs[aft], zs[fore] - zs[aft] -- towards the nose
 	local tl = sqrt(tx * tx + tz * tz)
 	if tl < 1e-6 then
-		return 0, 0, 0, best
+		return 0, 0, 0
 	end
 	tx, tz = tx / tl, tz / tl
 	local ex, ez = x - xs[best], z - zs[best]
@@ -99,8 +92,8 @@ function Swell.at(body: Body, path: Path, x: number, z: number, near: number?): 
 		s = 0
 	end
 	local d = sqrt(side * side + ahead * ahead)
-	if d > 26 then
-		return 0, 0, 0, best
+	if d > REACH then
+		return 0, 0, 0
 	end
 	local L, H = body.length, body.height
 	local u = s / L
@@ -116,7 +109,7 @@ function Swell.at(body: Body, path: Path, x: number, z: number, near: number?): 
 		end
 		-- folds where the cloth is pulled tight between the body and the floor
 		local skirt = exp(-((q - 1.55) / 0.55) ^ 2)
-		y += h * 0.075 * skirt * (sin(s * 1.9 + side * 0.35) + 0.6 * sin(s * 3.1 - side * 0.5 + 1.3)) * (if ahead
+		y += h * 0.05 * skirt * (sin(s * 1.9 + side * 0.35) + 0.6 * sin(s * 3.1 - side * 0.5 + 1.3)) * (if ahead
 				> 0
 			then 0.3
 			else 1)
@@ -125,7 +118,7 @@ function Swell.at(body: Body, path: Path, x: number, z: number, near: number?): 
 		-- the cloth bunches up in front of the head
 		local f = d - w * 1.05
 		if f > 0 then
-			y += H * 0.16 * sin(f * 1.75 + 0.5) * exp(-f / 3.2) * min(1, ahead / 2)
+			y += H * 0.1 * sin(f * 1.5 + 0.5) * exp(-f / 3.2) * min(1, ahead / 2)
 		end
 	end
 	if body.wake > 0 then
@@ -146,16 +139,28 @@ function Swell.at(body: Body, path: Path, x: number, z: number, near: number?): 
 	local px, pz = 0, 0
 	if u < 1.3 then
 		local fade = if u > 0.7 then max(0, 1 - (u - 0.7) / 0.6) else 1
-		local pull = H * 0.42 * q * exp(-0.5 * q * q) * fade
+		local pull = H * 0.34 * q * exp(-0.5 * q * q) * fade
 		local ox, oz = tz, -tx
 		local inward = if d > 1e-4 then side / d else 0
 		px -= ox * inward * pull
 		pz -= oz * inward * pull
-		local push = H * 0.4 * exp(-0.45 * q * q) * fade
+		local push = H * 0.3 * exp(-0.35 * q * q) * fade
 		px += tx * push
 		pz += tz * push
 	end
-	return y, px, pz, best
+	return y, px, pz
+end
+
+-- True when the swimmer or its wake can lift the carpet within r studs of a spot.
+function Swell.stirs(path: Path, x: number, z: number, r: number): boolean
+	local far = (r + 19) ^ 2
+	for k = 1, path.n, 5 do
+		local ex, ez = x - path.x[k], z - path.z[k]
+		if ex * ex + ez * ez < far then
+			return true
+		end
+	end
+	return false
 end
 
 return Swell

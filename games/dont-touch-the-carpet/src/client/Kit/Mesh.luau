@@ -457,13 +457,19 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	local limit = cos(math.rad(o.smooth or 35))
 	local tile = o.uv or 4
 	-- Each live editable mesh takes 10 of the client's 80 MB, so builds queue here and each one is baked and freed.
-	while live >= 3 do
+	while live >= 2 do
 		task.wait()
 	end
 	live += 1
 	local source: EditableMesh? = nil
 	local ok, result = pcall(function(): MeshPart
 		local made: EditableMesh? = AssetService:CreateEditableMesh()
+		local tries = 0
+		while not made and tries < 40 do -- the budget is full for the moment; freed memory comes back a little later
+			task.wait(0.05)
+			tries += 1
+			made = AssetService:CreateEditableMesh()
+		end
 		assert(made, "engine returned no EditableMesh (memory budget, or Mesh APIs are off)")
 		source = made
 		local em = made

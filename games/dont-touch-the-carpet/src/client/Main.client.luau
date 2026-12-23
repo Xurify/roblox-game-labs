@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(Shared:WaitForChild("Config", 10))
 local Stage = require(script.Parent:WaitForChild("Stage", 10))
 local Scenes = require(script.Parent:WaitForChild("Scenes", 10))
+local Hud = require(script.Parent:WaitForChild("Hud", 10))
 
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
@@ -29,7 +30,9 @@ local function open(name: string)
 	f.Parent = workspace
 	folder = f
 	local start = os.clock()
+	Hud.clear()
 	local made = Scenes.build(name, f)
+	made.hud(Hud.open())
 	t0 = os.clock()
 	scene = made
 	Stage.scene = name
@@ -58,6 +61,9 @@ RunService:BindToRenderStep("Stage", Enum.RenderPriority.Camera.Value + 1, funct
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.lookAt(v.eye, v.look)
 	camera.FieldOfView = v.fov
+	if s.you then
+		s.you.Parent = if v.first then nil else folder
+	end
 end)
 
 UserInputService.InputBegan:Connect(function(input, used)
@@ -68,12 +74,17 @@ UserInputService.InputBegan:Connect(function(input, used)
 end)
 
 print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))
+task.wait(0.3)
 Stage.ask = Stage.ask or Scenes.list[1]
 while true do
 	local want = Stage.ask
 	if want then
-		Stage.ask = nil
-		open(want)
+		if want ~= Stage.scene then
+			open(want)
+		end
+		if Stage.ask == want then
+			Stage.ask = nil
+		end
 	end
 	task.wait(0.05)
 end

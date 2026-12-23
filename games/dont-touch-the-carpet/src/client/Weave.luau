@@ -35,9 +35,13 @@ end
 -- The engine wants live EditableImages for these maps (baked content is refused), so they stay alive and count against
 -- the client's budget. Measured 2026-12-23: 80 MB in all, 4 bytes per pixel, 10 MB for every growing EditableMesh.
 -- So: full size for colour only, small maps for the rest.
-local function bake(n: number, buf: buffer): Content?
+local pictures: { [string]: { EditableImage } } = {}
+local function bake(name: string, n: number, buf: buffer): Content?
 	local ok, result = pcall(function(): Content
 		local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
+		local own = pictures[name] or {}
+		pictures[name] = own
+		table.insert(own, img)
 		img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
 		return Content.fromObject(img)
 	end)
@@ -129,11 +133,11 @@ local function make(name: string, n: number, nm: number, gm: number, relief: num
 		for i = 0, gm * gm - 1 do
 			buffer.writeu32(out, i * 4, 0xFF000000 + floor(clamp(buffer.readf32(small, i * 4), 0, 1) * 255) * 0x010101)
 		end
-		return bake(gm, out)
+		return bake(name, gm, out)
 	end
 	local maps: { [string]: Content? } = {
-		ColorMap = bake(n, colour),
-		NormalMap = bake(nm, normal),
+		ColorMap = bake(name, n, colour),
+		NormalMap = bake(name, nm, normal),
 		RoughnessMap = grey(rough),
 		MetalnessMap = if metallic then grey(metal) else nil,
 	}
@@ -165,6 +169,64 @@ local function pile(x: number, y: number, w: number, h: number, nx: number, ny: 
 	u += (row % 2) * 0.5
 	local fu, fv = u - floor(u) - 0.5, v - row - 0.5
 	return max(0, 1 - (fu * fu + fv * fv) * 3.4) * (0.75 + 0.25 * hash(floor(u) % nx, row % ny))
+end
+
+-- Letters as strokes in a box 1 high. "A" starts an arc: middle x y, radius x y, from and to in degrees (0 = right,
+-- 90 = up). O is left out: every O is an eye.
+local GLYPHS: { [string]: { w: number, s: { { number } }, a: { { number } }? } } = {
+	D = {
+		w = 0.64,
+		s = { { 0, 0, 0, 1 }, { 0, 1, 0.2, 1 }, { 0, 0, 0.2, 0 } },
+		a = { { 0.2, 0.5, 0.44, 0.5, -90, 90 } },
+	},
+	O = { w = 0.84, s = {} },
+	N = { w = 0.66, s = { { 0, 0, 0, 1 }, { 0, 1, 0.66, 0 }, { 0.66, 0, 0.66, 1 } } },
+	["'"] = { w = 0.06, s = { { 0.06, 1, 0, 0.8 } } },
+	T = { w = 0.66, s = { { 0, 1, 0.66, 1 }, { 0.33, 1, 0.33, 0 } } },
+	U = { w = 0.62, s = { { 0, 1, 0, 0.36 }, { 0.62, 1, 0.62, 0.36 } }, a = { { 0.31, 0.36, 0.31, 0.36, 180, 360 } } },
+	C = { w = 0.6, s = {}, a = { { 0.38, 0.5, 0.38, 0.5, 52, 308 } } },
+	H = { w = 0.62, s = { { 0, 0, 0, 1 }, { 0.62, 0, 0.62, 1 }, { 0, 0.5, 0.62, 0.5 } } },
+	E = { w = 0.5, s = { { 0, 0, 0, 1 }, { 0, 1, 0.5, 1 }, { 0, 0.5, 0.42, 0.5 }, { 0, 0, 0.5, 0 } } },
+	A = { w = 0.72, s = { { 0, 0, 0.36, 1 }, { 0.36, 1, 0.72, 0 }, { 0.14, 0.3, 0.58, 0.3 } } },
+	R = {
+		w = 0.58,
+		s = { { 0, 0, 0, 1 }, { 0, 1, 0.3, 1 }, { 0, 0.46, 0.3, 0.46 }, { 0.28, 0.46, 0.58, 0 } },
+		a = { { 0.3, 0.73, 0.26, 0.27, -90, 90 } },
+	},
+	P = {
+		w = 0.56,
+		s = { { 0, 0, 0, 1 }, { 0, 1, 0.3, 1 }, { 0, 0.44, 0.3, 0.44 } },
+		a = { { 0.3, 0.72, 0.26, 0.28, -90, 90 } },
+	},
+	[" "] = { w = 0.3, s = {} },
+}
+type Letter = { x: number, w: number, s: { number }, eye: boolean }
+-- Places a line of text in studs: strokes scaled by sx and sy, left edge at 0. Returns the width too.
+local function lay(text: string, sx: number, sy: number): ({ Letter }, number)
+	local out: { Letter }, x = {}, 0
+	for i = 1, #text do
+		local ch = string.sub(text, i, i)
+		local g = GLYPHS[ch]
+		local s: { number } = {}
+		local function add(ax: number, ay: number, bx: number, by: number)
+			for _, v in { ax * sx, ay * sy, bx * sx, by * sy } do
+				table.insert(s, v)
+			end
+		end
+		for _, l in g.s do
+			add(l[1], l[2], l[3], l[4])
+		end
+		for _, c in g.a or {} do
+			local n = 12
+			for k = 0, n - 1 do
+				local p, q = math.rad(c[5] + (c[6] - c[5]) * k / n), math.rad(c[5] + (c[6] - c[5]) * (k + 1) / n)
+				add(c[1] + cos(p) * c[3], c[2] + sin(p) * c[4], c[1] + cos(q) * c[3], c[2] + sin(q) * c[4])
+			end
+		end
+		table.insert(out, { x = x, w = g.w * sx, s = s, eye = ch == "O" })
+		x += (g.w + 0.3) * sx
+	end
+	return out, x - 0.3 * sx
 end
 
 export type Dyes = { ground: RGB, line: RGB, ink: RGB, eye: RGB, iris: RGB, gold: RGB }
@@ -222,6 +284,74 @@ local function scales(d: Dyes, tw: number, th: number): Pixel
 		put(c, d.ink, (1 - edge(0.52, 0.57, ring)) * inside)
 		local wear = 1 + loop(px / 128, py / 128, 8, 8, 3) * 0.22
 		local k = (0.72 + 0.34 * tuft) * wear
+		return c[1] * k, c[2] * k, c[3] * k, tuft, 0.94, 0
+	end
+end
+
+-- The title, woven into the field. The picture shows half `side` (0 left, 1 right) of a field w x d studs.
+-- y: middle of the letters in studs from the far edge, h: their height, w: how wide, fat: half a stroke
+export type Row = { text: string, y: number, h: number, w: number, fat: number }
+local function title(d: Dyes, w: number, depth: number, side: number, rows: { Row }): Pixel
+	local W, H = 1024, 1024
+	local c: RGB = { 0, 0, 0 }
+	local laid = {}
+	for i, r in rows do
+		local letters, width = lay(r.text, r.w, r.h)
+		laid[i] = { letters = letters, left = (w - width) / 2, foot = r.y + r.h / 2, h = r.h, w = r.w, fat = r.fat }
+	end
+	local nu, nv = floor(w / 2 * 8), floor(depth * 8)
+	return function(px, py)
+		local tuft = pile(px, py, W, H, nu, nv)
+		local x, y = (px / W + side) * w / 2, py / H * depth
+		c[1], c[2], c[3] = d.ground[1], d.ground[2], d.ground[3]
+		-- pointed scales in the ground, dark on red
+		local su, sv = x / 5.5, y / 8
+		local du, dv = (su % 1) - 0.5, (sv % 1) - 0.5
+		local reach = 0.25 + 0.25 * cos(2 * pi * dv)
+		if abs(du) > reach then
+			du = if du > 0 then du - 0.5 else du + 0.5
+			dv = if dv > 0 then dv - 0.5 else dv + 0.5
+			reach = 0.25 + 0.25 * cos(2 * pi * dv)
+		end
+		local e = (reach - abs(du)) * 5.5
+		put(c, d.ink, (1 - edge(0.1, 0.18, e)) * 0.75)
+		put(c, d.ink, edge(0.85, 0.93, e) * (1 - edge(1, 1.08, e)) * 0.45)
+		for _, r in laid do
+			local v = r.foot - y -- studs above the foot of the letters
+			if v > -2.2 and v < r.h + 2.2 then
+				local u = x - r.left
+				for _, g in r.letters do
+					local lx = u - g.x
+					if lx > -2.2 and lx < g.w + 2.2 then
+						if g.eye then
+							local ex, ey =
+								(lx - g.w / 2) / (g.w * 0.5 + r.fat * 0.6), (v - r.h / 2) / (r.h * 0.5 + r.fat)
+							local q = sqrt(ex * ex + ey * ey)
+							put(c, d.ink, 1 - edge(1.1, 1.13, q))
+							put(c, d.line, 1 - edge(0.97, 1, q))
+							put(c, d.ink, 1 - edge(0.66, 0.69, q))
+							put(c, d.iris, 1 - edge(0.58, 0.61, q))
+							put(c, d.gold, (1 - edge(0.58, 0.61, q)) * edge(0.47, 0.5, q))
+							put(c, d.ink, 1 - edge(0.27, 0.3, q))
+						else
+							local best = math.huge
+							local s = g.s
+							for k = 1, #s, 4 do
+								local ax, ay = s[k], s[k + 1]
+								local vx, vy = s[k + 2] - ax, s[k + 3] - ay
+								local t = clamp(((lx - ax) * vx + (v - ay) * vy) / (vx * vx + vy * vy), 0, 1)
+								local ox, oy = lx - ax - vx * t, v - ay - vy * t
+								best = min(best, ox * ox + oy * oy)
+							end
+							best = sqrt(best) + (tuft - 0.5) * 0.06
+							put(c, d.ink, 1 - edge(r.fat + 0.42, r.fat + 0.5, best))
+							put(c, d.line, 1 - edge(r.fat - 0.04, r.fat + 0.04, best))
+						end
+					end
+				end
+			end
+		end
+		local k = (0.72 + 0.34 * tuft) * (1 + loop(px / 128, py / 128, 8, 8, 3) * 0.2)
 		return c[1] * k, c[2] * k, c[3] * k, tuft, 0.94, 0
 	end
 end
@@ -393,13 +523,13 @@ local function wood(): Pixel
 		return k, k, k, fine * 0.25, 0.3 + fine * 0.12, 0
 	end
 end
-local function brass(c: RGB, rough: number): Pixel
+local function brass(c: RGB, rough: number, wear: number?): Pixel
 	local S = 256
 	return function(px, py)
-		local n = loop(px / 24, py / 24, S / 24 // 1, S / 24 // 1, 9)
+		local n = loop(px / 24, py / 24, S / 24 // 1, S / 24 // 1, 9) * (wear or 1)
 		local s = loop(px / 2, py / 60, 128, 4, 2)
 		local k = 0.96 + n * 0.12
-		return c[1] * k, c[2] * k, c[3] * k, s * 0.12, rough + n * 0.14 + s * 0.05, 1
+		return c[1] * k, c[2] * k, c[3] * k, s * 0.12, rough + n * 0.14 + s * 0.05 * (wear or 1), 1
 	end
 end
 local function velvet(): Pixel
@@ -416,16 +546,16 @@ local skins: { [string]: SurfaceAppearance } = {}
 Weave.skins = skins
 local jobs: { [string]: () -> SurfaceAppearance? } = {
 	carpetNight = function()
-		return make("carpetNight", 1024, 512, 16, 1.3, scales(Weave.night, 8.25, 14))
+		return make("carpetNight", 1024, 512, 16, 0.75, scales(Weave.night, 8.25, 14))
 	end,
 	borderNight = function()
-		return make("borderNight", 512, 256, 16, 1.2, waves(Weave.night))
+		return make("borderNight", 512, 256, 16, 0.8, waves(Weave.night))
 	end,
 	carpetDay = function()
-		return make("carpetDay", 1024, 512, 16, 1.3, ribbons(Weave.day))
+		return make("carpetDay", 1024, 512, 16, 0.75, ribbons(Weave.day))
 	end,
 	borderDay = function()
-		return make("borderDay", 512, 256, 16, 1.2, checks(Weave.day))
+		return make("borderDay", 512, 256, 16, 0.8, checks(Weave.day))
 	end,
 	wallNight = function()
 		return make("wallNight", 512, 512, 512, 2, fans(rgb(24, 74, 60), rgb(8, 34, 32), rgb(150, 112, 58), 0.7))
@@ -446,12 +576,29 @@ local jobs: { [string]: () -> SurfaceAppearance? } = {
 		return make("brass", 256, 128, 128, 0.6, brass(rgb(236, 170, 74), 0.26))
 	end,
 	silver = function()
-		return make("silver", 256, 128, 128, 0.5, brass(rgb(214, 222, 230), 0.22))
+		return make("silver", 256, 128, 128, 0.5, brass(rgb(214, 222, 230), 0.22, 0))
 	end,
 	velvet = function()
 		return make("velvet", 256, 128, 16, 1, velvet())
 	end,
 }
+local TITLE: { Row } = {
+	{ text = "DON'T TOUCH", y = 7.4, h = 8.8, w = 6, fat = 0.74 },
+	{ text = "THE CARPET", y = 26.6, h = 12.2, w = 6.5, fat = 0.86 },
+}
+for side = 0, 1 do
+	jobs["title" .. side] = function()
+		return make("title" .. side, 1024, 512, 16, 1.2, title(Weave.bright, 66, 42, side, TITLE))
+	end
+end
+Weave.bright = {
+	ground = rgb(158, 14, 28),
+	line = rgb(255, 230, 178),
+	ink = rgb(20, 14, 30),
+	eye = rgb(250, 232, 196),
+	iris = rgb(16, 122, 112),
+	gold = rgb(226, 150, 46),
+} :: Dyes
 Weave.day = {
 	ground = rgb(238, 96, 78),
 	line = rgb(255, 238, 208),
@@ -460,6 +607,22 @@ Weave.day = {
 	iris = rgb(12, 122, 130),
 	gold = rgb(250, 186, 66),
 } :: Dyes
+
+-- Frees every painted surface that is not in `names`, so two looks never sit in memory together.
+function Weave.keep(names: { string })
+	for name, own in pictures do
+		if not table.find(names, name) then
+			if skins[name] then
+				skins[name]:Destroy()
+				skins[name] = nil
+			end
+			for _, img in own do
+				img:Destroy()
+			end
+			pictures[name] = nil
+		end
+	end
+end
 
 function Weave.load(names: { string })
 	for _, name in names do
