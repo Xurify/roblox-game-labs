@@ -51,7 +51,7 @@ The server side is finished and tested. **On screen it is a placeholder.** What 
 
 What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
 
-1. You step out with somebody: `saved { by, night, name, colour, out, pay, have, stars, seconds, gift?, profile }`, `buttons { have }`, `door { till }` (far away: it stays open), `wait { ask }`, `pause { on = true, at, over = 1.2, porch = true }`. The server puts you on the porch and holds you. In 1.2 s the night runs on by 7.5 s (your dolls come out and stand beside the door), then it stands still. World.luau does that already.
+1. You step out with somebody: `saved { by, night, name, colour, out, pay, have, stars, seconds, gift?, profile }`, `buttons { have }`, `door { till }` (far away: it stays open), `wait { ask }`, `pause { on = true, at, over = 1.2, porch = true }`. The server puts you on the porch and holds you. In 1.2 s the night runs on by 7.5 s, then it stands still. World.luau does that already. Your dolls do the same after you, 15 s and 30 s later: out, 7.5 s beside the door, in again.
 2. 1.2 s later, at `ask`: `choose { out, have, lose, next = { name, colour, pay }, same, till? }`.
 3. You answer once: `Ask("choose", "more")` or `Ask("choose", "stop")`. Everybody hears `vote { who, more }`.
 4. More: `trip { trip, out, have, person = { name, colour, pay, room, x, z, route, length }, traps = { { id, x, z } }, most }`. You can walk. The clock still stands.
@@ -61,7 +61,7 @@ What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
 8. Night 5: `saved` and right after it `out` with `how = "home"`. No `wait`, no `choose`.
 9. Out of the door without the person on trip 2 or later: `wait` without `saved`, then `choose` with `same = true`.
 10. Any time after that: `knock { owner, k, at }`, 2.5 s before a doll that waited outside steps in again. World.luau already knocks and lights the red lantern.
-11. At any time in the house: `crack { owner, k, other, x, z, at }` about 6 s before two dolls break each other. Then either `broken` with the same `owner`, `k` and `other` (burst), or `heal { owner, k, other }` (close it). `at` is server time: add `shift` when the pause ends.
+11. At any time in the house: `crack { owner, k, other, x, z, at }` about 6 s before two dolls break each other. Then either `broken` with the same `owner`, `k` and `other` (burst), or `heal { owner, k, other }` (close it). `at` is server time: add `shift` when the pause ends. `again` and `out` end every crack without a `heal`.
 
 Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip 3" puts you on the porch before the third trip with a house full of dolls, "Crash soon" makes two dolls break each other 24 studs from you in 7 s. Everything only works once you are over the doorstep, "Trip 3" also on the porch.
 

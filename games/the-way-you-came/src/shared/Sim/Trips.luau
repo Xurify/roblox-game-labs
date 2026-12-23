@@ -167,7 +167,32 @@ local DEEP = { 0, 0.65, 0.8, 0.95 }
 
 -- Rooms for person 2 and 3 that a test has picked (scripts/pin.luau): whoever looks gets them out, whoever never looks
 -- does not. The rule above is only right most of the time, because meetings fall on the same spots of the yarn every time.
-local pinned: { [number]: { number } } = {}
+Trips.pinned = {
+	[1] = { 4, 5 },
+	[2] = { 7, 9 },
+	[3] = { 9, 13 },
+	[4] = { 21, 13 },
+	[6] = { 18, 10 },
+	[7] = { 18, 10 },
+	[8] = { 19, 10 },
+	[9] = { 9, 13 },
+	[10] = { 10, 13 },
+	[11] = { 9, 13 },
+	[12] = { 13, 14 },
+	[13] = { 11, 14 },
+	[14] = { 22, 15 },
+	[15] = { 12, 15 },
+	[16] = { 10, 14 },
+	[17] = { 13, 16 },
+	[18] = { 12, 16 },
+	[19] = { 11, 16 },
+	[20] = { 13, 16 },
+	[21] = { 13, 18 },
+	[22] = { 15, 19 },
+	[23] = { 15, 19 },
+	[24] = { 15, 19 },
+	[25] = { 13, 18 },
+}
 
 function Trips.next(night: Contract.Night, trip: number, used: { number }): Contract.Person
 	local list = table.clone(Trips.places(night))
@@ -184,7 +209,7 @@ function Trips.next(night: Contract.Night, trip: number, used: { number }): Cont
 	table.insert(list, own)
 	local deep = DEEP[math.min(trip, #DEEP)]
 	local last = used[#used]
-	local pin = pinned[night.night]
+	local pin = Trips.pinned[night.night]
 	local best: Place?, worth = nil, math.huge
 	for _, p in list do
 		-- far enough in, and with narrow pieces on the way: without them nobody has to look (scripts/places)

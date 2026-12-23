@@ -5,7 +5,7 @@
 this is no guess: it plays the rule of Sim/Run ahead, crashes and set traps in the order they come. What it cannot know is
 who the limit takes out, or that you set a trap in the meantime. Then the next look no longer finds that crash.
 
-Crack.ahead(line, traps, t, clear) -> { { a, b, x, z, at } }     a < b; at = the same clock as t
+Crack.ahead(line, traps, t, clear, walk) -> { { a, b, x, z, at } }     a < b; at = the same clock as t; walk = Run.at
 ]]
 local Config = require("../Config")
 

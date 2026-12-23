@@ -209,6 +209,10 @@ local function toPorch(self: Group, m: Member, hold: boolean?)
 	m.spot = { x = x + side, z = -8, t = now(), room = 0 }
 	m.refused = 0
 	stand(m, self.home + Vector3.new(side, 0, -8), math.pi, hold == true or not m.built)
+	local run = self.run
+	if hold and m.built and run and (run.state == "enter" or run.state == "run") then
+		letGo(m) -- a new body took a while, and meanwhile the choice was made
+	end
 end
 
 function Group.join(self: Group, player: Player, profile: Profile.Data, canSave: boolean): Member
@@ -585,7 +589,7 @@ local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Membe
 			Run.caught(run, m.id, m.id, 0, p.x, p.z, t)
 		elseif p and p.where == "porch" and t - m.revived > 5 then
 			m.revived = t
-			task.spawn(toPorch, self, m, false)
+			task.spawn(toPorch, self, m, run.state == "choose")
 		end
 		return
 	end

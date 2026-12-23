@@ -2,6 +2,8 @@
 
 Second design, five nights and endless ones after that, one to four players. Written 2026-12-23.
 
+New since then: **One more**. When somebody is out, the night can go on. The rules, the saving and the choice work. On screen the choice is a plain placeholder, and the result does not show the number of people yet. NOTES.md says what is missing.
+
 ## 1. Open it
 
 - Place: `games/the-way-you-came/build/the-way-you-came.rbxl` (in the shared play folder: `play/the-way-you-came.rbxl`). Double-click it, wait for Studio, press Play (F5). Wear headphones.
@@ -16,7 +18,7 @@ Second design, five nights and endless ones after that, one to four players. Wri
 4. **20 s.** Nell sits under the lamp. Walk into her. Her mittens are round your neck.
 5. **On the way back.** Your own white footprints turn red just before the doll comes. Step aside. "Close!"
 6. **At the front door.** It is shut, the number on it counts down. Wait beside your footprints, let the doll in, then slip out. It stays open for about four seconds.
-7. **Outside.** You wear Nell's scarf, she runs to the fire, then the whole run from above with three stars. Press Next. Your dolls wear the scarf too.
+7. **Outside.** You wear Nell's scarf and she runs to the fire. The night stands still. "One more" sends you back in for somebody else, with more dolls; "Stop" puts your buttons into the jar and shows the whole run from above.
 
 To be caught on purpose: stand still on your own footprints.
 
@@ -27,7 +29,9 @@ F2 or the small T opens the tester list (Studio only).
 | What | How to see it |
 |---|---|
 | A new thing every night: line of dolls, trap, lever and gate, darkness, yourself | Night 1 to Night 5 |
-| Something to wear from everybody you save, also on your dolls | Win; or All gifts |
+| One more person in the same night: more dolls, more buttons, everything to lose | "Out, choose"; or "Trip 3" |
+| The most people in one night, saved | Get two people out in a night, then a third |
+| Something to wear from everybody you save, also on your dolls | "Out, choose"; or All gifts |
 | A new paint for your dolls at 60, 160, 320 and 560 buttons | 60 buttons, then leave to the title |
 | Three stars a night, older nights can be played again | Nights 1 to 4 won, then the arrows on the title |
 | Endless nights after the fifth | Night 6, 7, 8 |
@@ -66,6 +70,7 @@ The checks (`scripts/check.sh`): format, lint, types, build and 55 tests pass.
 - A real phone (only its screen size, played with keys, so nobody has tried the thumb stick and the round button), a gamepad, three or four players, saving on Roblox's own servers.
 - What two players see. That test only has logs, its pictures were empty.
 - Any night by a person. The scripted player knows the way and always sees the dolls.
+- "One more" on a real phone or with a gamepad, and with three or four players. Whether people want to go back in at all: only people can say.
 
 ## 6. Known faults, worst first
 

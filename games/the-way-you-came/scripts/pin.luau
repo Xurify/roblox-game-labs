@@ -49,7 +49,15 @@ for trip = 2, 3 do
 		v += math.max(0, b - 0.3) * 300 + math.max(0, r - 0.3) * 300 + (if p == own then 20 else 0)
 		if not best or v < worth then
 			best, worth = p, v
-			note = string.format("%s %d: careful %d, clumsy %d, bold %d, right %d", h.rooms[p.room].kind, p.length, a * 100, c * 100, b * 100, r * 100)
+			note = string.format(
+				"%s %d: careful %d, clumsy %d, bold %d, right %d",
+				h.rooms[p.room].kind,
+				p.length,
+				a * 100,
+				c * 100,
+				b * 100,
+				r * 100
+			)
 		end
 	end
 	chosen[trip] = best

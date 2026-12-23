@@ -388,6 +388,9 @@ return function(t)
 				local p = Trips.next(night, trip, used)
 				local at = `night {n}, trip {trip}`
 				t.ok(p.room ~= used[#used], at .. ": never the room just used")
+				if trip <= 3 then
+					t.eq(p.room, Trips.pinned[n][trip - 1], at .. ": the room the test picked")
+				end
 				local room = House.roomAt(night, p.x, p.z)
 				t.eq(room and room.id, p.room, at .. ": in the room")
 				t.ok(room.id ~= 1 and not room.narrow and not room.closed, at .. ": a place to sit")

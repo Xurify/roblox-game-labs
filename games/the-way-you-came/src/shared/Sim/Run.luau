@@ -33,7 +33,7 @@ Run.rhythm(began, t) -> boolean      is the front door open because of a line th
 Run.star(goal, have) -> boolean      is the third star earned
 
 The states of a night: "run" -> somebody is out: "choose" (after Config.Ask seconds the question) -> "One more": "enter" ->
-the first step over the doorstep: "run" again, the same lines go on. On the porch the clock runs for at most Config.Porch
+the first step over the doorstep: "run" again, the same lines go on. Before the question the clock runs on by Config.Porch
 seconds, then it stands until that step.
 "over" = everybody caught, for the length of the caught view. "out" = the night is done and `result` is there.
 ]]

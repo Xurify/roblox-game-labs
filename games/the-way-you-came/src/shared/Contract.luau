@@ -138,7 +138,7 @@ Tell(topic, data)
   "crack"    { owner, k, other, x, z, at }        dolls k and other of this owner break each other at x, z at server time `at`,
                                                   usually 6 s from now. Then "broken" with the same k and other comes. The same
                                                   crack again = it moved a little
-  "heal"     { owner, k, other }                  that crash will not happen: shut the crack
+  "heal"     { owner, k, other }                  that crash will not happen: shut the crack. "again" and "out" end them all
 
 THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "trip": the server holds the characters.
   "saved"    { by, night, name, colour, out, pay, have, stars, seconds, gift: string?, profile }
@@ -149,10 +149,10 @@ THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "
                                                   "choose" comes at server time `ask`, 1.2 s from now. Also comes alone, without
                                                   "saved": you stepped out without the person on trip 2 or later
   "pause"    on = true, at, over = 1.2, porch = true
-                                                  in these 1.2 s the night runs on by 7.5 s: your dolls come out and stand
-                                                  beside the door (they catch nobody out here), the others scurry about in
-                                                  there. Then everything stands still. Always the same 7.5 s, however fast you
-                                                  answer: that is why no doll of yours comes in again just when you go out
+                                                  in these 1.2 s the night runs on by 7.5 s: dolls scurry about in there. Then
+                                                  everything stands still. Always the same 7.5 s, however fast you answer. Your
+                                                  dolls do it after you: each comes out, stands beside the door for 7.5 s and
+                                                  goes in again. Out here they catch nobody
   "choose"   { out, have, lose, next = { name, colour, pay }, same: boolean, till: number? }
                                                   show "One more" (+next.pay, "Caught: lose <lose>") and "Stop". lose is 0 when
                                                   nothing is at risk. same = it is about the person you left in there. till =
@@ -163,8 +163,8 @@ THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "
                                                   person on the chair at person.x, person.z, lay the new mousetraps, let go of
                                                   the hands. The clock still stands and the front door stays open
   "pause"    on = false, shift                    the first step over the doorstep. No new "go": the same lines go on, their
-                                                  next "line" holds the wait beside the door. Whoever had no walk that goes on (a friend who was still inside)
-                                                  gets a "go" as always
+                                                  next "line" holds the wait beside the door. Whoever had no walk that goes on
+                                                  (a friend who was still inside) gets a "go" as always
   "door"     { till }                             and the door works by the rhythm again. It also opens for a doll of yours
                                                   that goes out and comes in again, told by "door" each time
 ]]

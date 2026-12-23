@@ -662,6 +662,9 @@ handlers.trip = function(d: any)
 	Settings.inside(true)
 	Hands.free(true)
 end
+handlers.vote = function(d: any)
+	Watch.log("vote", d)
+end
 handlers.crack = function(d: any)
 	Watch.log("crack", d)
 end

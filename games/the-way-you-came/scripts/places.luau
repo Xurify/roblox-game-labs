@@ -17,7 +17,10 @@ local real = Trips.next
 print(`night {n}, trip {trip}, {h.length // 1} studs`)
 local all = table.clone(Trips.places(h))
 if trip > 2 then
-	table.insert(all, { room = h.person.room, x = h.person.x, z = h.person.z, route = h.route, length = h.length, narrow = 0 })
+	table.insert(
+		all,
+		{ room = h.person.room, x = h.person.x, z = h.person.z, route = h.route, length = h.length, narrow = 0 }
+	)
 end
 for _, p in all do
 	if p.room == before[trip - 1] then
@@ -43,7 +46,8 @@ for _, p in all do
 			had += if o.saved >= trip - 1 then 1 else 0
 			got += if o.saved >= trip then 1 else 0
 		end
-		return if had > runs / 20 then string.format("%3d%%", got / had * 100) else "   -", if had > 0 then got / had else -1
+		return if had > runs / 20 then string.format("%3d%%", got / had * 100) else "   -",
+			if had > 0 then got / had else -1
 	end
 	local a, av = rate("wait", RUNS)
 	local c, cv = rate("clumsy", RUNS)
@@ -53,6 +57,18 @@ for _, p in all do
 		r, rv = rate("right", RUNS)
 	end
 	local good = av >= 0.9 and bv <= 0.4 and rv <= 0.4
-	print(string.format("%s room %2d %-10s %3d studs, narrow %3d: careful %s, clumsy %s | gets it without looking: bold %s, right %s",
-		if good then "*" else " ", p.room, h.rooms[p.room].kind, p.length, p.narrow, a, c, b, r))
+	print(
+		string.format(
+			"%s room %2d %-10s %3d studs, narrow %3d: careful %s, clumsy %s | gets it without looking: bold %s, right %s",
+			if good then "*" else " ",
+			p.room,
+			h.rooms[p.room].kind,
+			p.length,
+			p.narrow,
+			a,
+			c,
+			b,
+			r
+		)
+	)
 end

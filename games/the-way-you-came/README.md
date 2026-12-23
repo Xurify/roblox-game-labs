@@ -1,6 +1,6 @@
 # The Way You Came
 
-Sneak into a giant dollhouse, carry a lost person out, and get past the dolls that copy everything you did 15 seconds ago.
+Sneak into a giant dollhouse, carry a lost person out, get past the dolls that copy everything you did 15 seconds ago, and decide whether you go back in for one more.
 
 The dolls are you. They wear your clothes and walk your exact steps. How hard a night gets depends on how you walked in.
 
@@ -39,10 +39,12 @@ Wear headphones.
 - 15 seconds after you went in, your first doll comes in and walks where you walked. Then one more every 15 seconds.
 - Red footprints: a doll is about to step there. White footprints: you walked there, so a doll will too.
 - The front door is locked. It only opens when a doll comes in. Listen for the knock, step aside, let the doll in, then slip out. You have about four seconds.
-- Two of your dolls that meet break each other. That pays buttons, three times a night, and so does passing one closely.
+- Two of your dolls that meet break each other. That pays buttons, three times a trip, and so does passing one closely.
 - A mousetrap goes on your own footprints. The next doll that steps there breaks, and that pays too.
 - A lever opens the gate for 6 seconds. Your dolls pull it again when they get there, and that is how you get back out.
-- Caught: you are back on the porch in about two seconds, and the house is the same.
+- Out with somebody: they are safe for good. Now choose. "Stop" puts your buttons into the jar. "One more" sends you back into the same house for the next person, who pays more. Your dolls keep walking, and there are more of them.
+- Caught on the first trip: you are back on the porch in about two seconds, and the house is the same. Caught later: the people you saved stay saved, the buttons of this night are gone.
+- The number to beat is how many people you get out in one night.
 
 Every person you save gives you something to wear. Your dolls wear it too.
 
@@ -53,13 +55,14 @@ Every person you save gives you something to wear. Your dolls wear it too.
 | Walk | WASD | Left stick | Left thumb |
 | Look | Mouse, or left and right arrow | Right stick | Drag on the right |
 | Set the trap, pull the lever | E | X or A | The round button |
+| One more, Stop | E, Q | A on the button | The buttons |
 | Pause and settings | Tab or P | Select | The pause button |
 
 Settings: sound, how scary it is (1 to 3), look speed, captions for sounds. Alone, the pause really stops the night.
 
 ## In Studio
 
-F2, or the small T at the top, opens a tester list: go to any night, get the person, the treasure or a trap, bring the next doll, get caught, win, fill the jar, get all gifts, leave and come back, forget the save. It only exists in Studio.
+F2, or the small T at the top, opens a tester list: go to any night, get the person, the treasure or a trap, bring the next doll, get caught, out with the person and choose, straight to the third trip, two dolls about to crash, fill the jar, get all gifts, leave and come back, forget the save. It only exists in Studio.
 
 ## Files
 
