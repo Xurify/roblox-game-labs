@@ -47,8 +47,16 @@ function Trail.new(parent: Instance): Trail
 	return setmetatable({ lines = lines, size = 0, clock = 0, folder = folder }, Trail)
 end
 
--- done = what is prepared; show = 0..1; h = your size. Returns the way that has just become whole, if any.
-function Trail.step(self: Trail, dt: number, done: { [string]: boolean }, h: number, show: number, me: Vector3): string?
+-- done = what is prepared; show = 0..1; h = your size; gone = a tool that is not there tonight. Returns the way that has just become whole, if any.
+function Trail.step(
+	self: Trail,
+	dt: number,
+	done: { [string]: boolean },
+	h: number,
+	show: number,
+	me: Vector3,
+	gone: string?
+): string?
 	self.clock += dt
 	local new: string? = nil
 	local size = math.clamp(h * 0.022, 0.16, 0.9)
@@ -66,6 +74,7 @@ function Trail.step(self: Trail, dt: number, done: { [string]: boolean }, h: num
 			l.since = self.clock
 		end
 		l.whole = whole
+		local shut = gone ~= nil and not whole and table.find(l.need, gone) ~= nil
 		local run = (self.clock - l.since) * 220
 		for i, d in l.dots do
 			if resize then
@@ -75,7 +84,7 @@ function Trail.step(self: Trail, dt: number, done: { [string]: boolean }, h: num
 			if (i + math.floor(self.clock * 60)) % 3 == 0 or resize then
 				local clear: number
 				local broken = d.piece ~= nil and not done[d.piece]
-				if show <= 0 or broken then
+				if show <= 0 or broken or shut then
 					clear = 1
 				elseif whole then
 					local wave = (d.s - self.clock * 40) % 60

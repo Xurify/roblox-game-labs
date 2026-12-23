@@ -10,6 +10,7 @@ export type Data = {
 	bulbs: number,
 	rounds: number,
 	kept: string?, -- the one preparation that is already done next evening
+	tired: string?, -- the tool of the way they came home last time: it is not there next evening, unless it was kept
 }
 
 function Profile.new(): Data
@@ -39,7 +40,23 @@ function Profile.read(raw: any): Data
 	if type(raw.kept) == "string" and Room.PrepOf[raw.kept] and raw.kept ~= "cat" then
 		d.kept = raw.kept
 	end
+	for _, tool in Room.ToolOf do
+		if raw.tired == tool then
+			d.tired = tool
+		end
+	end
 	return d
+end
+
+-- the end of an evening: did = what they prepared, via = the way they came
+function Profile.evening(d: Data, got: string?, bulbs: number, did: { string }, via: string?)
+	if got then
+		d.things[got] = (d.things[got] or 0) + 1
+	end
+	d.bulbs += bulbs
+	d.rounds += 1
+	d.kept = did[#did] -- until they choose another one
+	d.tired = if got and via then Room.ToolOf[via] else nil
 end
 
 function Profile.count(d: Data): number

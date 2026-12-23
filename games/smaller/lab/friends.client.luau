@@ -70,9 +70,21 @@ while true do
 	if not other then
 		continue
 	end
-	if not p.hold and r.t > 2 and r.t < 20 then
-		Ask:FireServer("act", "take", p.late > 0 and 1 or 2)
-		task.wait(0.5)
+	if not p.first then
+		-- to the shelf: the late one takes the first thing, the other the third
+		local it = r.items[p.late > 0 and 1 or 3]
+		local dx, dz = 34 - b.x, it.z - b.z
+		Eye.yaw = math.atan2(-dx, -dz)
+		if dx * dx + dz * dz < 16 then
+			walk = Vector2.zero
+			Ask:FireServer("act", "take", it.uid)
+			task.wait(0.5)
+		else
+			walk = Vector2.new(0, 1)
+		end
+		continue
+	elseif p.late <= 0 or r.t < 60 then
+		walk = Vector2.zero
 	end
 	-- the late one is the big one
 	if p.late > 0 and r.t > 60 then

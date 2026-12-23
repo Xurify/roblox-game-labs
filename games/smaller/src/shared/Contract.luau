@@ -14,6 +14,7 @@ export type Hello = {
 	tools: { [string]: { x: number, y: number, z: number, by: number?, used: boolean } },
 	done: { string },
 	kept: { string },
+	gone: string?, -- the tool that is not there tonight
 	bulbs: { number },
 	vacStart: number,
 	town: Town, -- your own town

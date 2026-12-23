@@ -352,6 +352,7 @@ return function(Lab)
 			end
 			awayX, awayZ, px, pz = 0, 0, b.x, b.z
 			if not p.hold then
+				onTrain = false
 				local it = r.items[2]
 				for _, q in r.items do
 					if q.state == "basket" or q.state == "ground" or q.state == "cat" then

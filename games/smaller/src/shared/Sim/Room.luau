@@ -265,6 +265,8 @@ Room.Preps = {
 	},
 	{ id = "cat", verb = "Pet", x = 146, y = 16, z = 147, hold = 2.6, minH = 20 },
 } :: { Prep }
+-- without this tool the way cannot be whole
+Room.ToolOf = { high = "ruler", train = "wagon", wall = "biscuit" } :: { [string]: string }
 Room.PrepOf = {} :: { [string]: Prep }
 for _, p in Room.Preps do
 	Room.PrepOf[p.id] = p

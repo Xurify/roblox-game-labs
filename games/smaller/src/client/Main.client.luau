@@ -159,7 +159,7 @@ local function begin(h: Contract.Hello)
 	for _, it in h.items do
 		shelf[it.uid] = it.what
 	end
-	local r = Round.new(h.seed, shelf, h.kept)
+	local r = Round.new(h.seed, shelf, h.kept, h.gone)
 	r.t, r.close, r.vacStart = h.t, h.close, h.vacStart
 	for id, f in figures do
 		f:destroy()
@@ -245,7 +245,11 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 			if e.id == me then
 				Watch.beat("take", it.what)
 				Hud.line(nil)
-				hint("ready", Words.ready, 7)
+				if r.gone then
+					hint("gone", Words.gone[r.gone], 6, true)
+				else
+					hint("ready", Words.ready, 7)
+				end
 			end
 		end
 	end,
@@ -787,7 +791,7 @@ local function guide(r: Round.Round, p: Round.Player)
 		if s.id ~= "cat" then
 			local at: Vector3? = nil
 			local strong = false
-			if first and not r.done[s.id] and p.h > s.minH then
+			if first and not r.done[s.id] and p.h > s.minH and Round.may(r, s.id) then
 				local t = s.tool and r.tools[s.tool]
 				if t and p.tool ~= s.tool then
 					at = if t.by then nil else v3(t.x, t.y + 3, t.z)
@@ -1073,12 +1077,17 @@ local function frame(dt: number)
 		end
 		for id, m in home.marks do
 			local s = Room.PrepOf[id]
-			local on = p.first ~= nil and not r.done[id] and h > s.minH and (not s.tool or p.tool == s.tool)
+			local on = p.first ~= nil
+				and not r.done[id]
+				and Round.may(r, id)
+				and h > s.minH
+				and (not s.tool or p.tool == s.tool)
 			glow("m" .. id, if on then m else nil, found ~= nil and found.verb == "prep" and found.arg == id)
 		end
 		glow("cup", if cup.Parent and found and found.verb == "drink" then cup else nil, true)
 		Hud.size(h, r.close - r.t)
-		local new = trail:step(dt, r.done, h, if p.first then math.clamp(0.55 + Size.down(h) * 0.6, 0, 1) else 0, focus)
+		local new =
+			trail:step(dt, r.done, h, if p.first then math.clamp(0.55 + Size.down(h) * 0.6, 0, 1) else 0, focus, r.gone)
 		if new then
 			Sound.play("whole")
 			Watch.beat("way", new)
@@ -1097,7 +1106,7 @@ local function frame(dt: number)
 		Hud.prompt(nil, nil, 0)
 		townCamera(dt, state == "over")
 		if r then
-			trail:step(dt, r.done, 2, 0, focus)
+			trail:step(dt, r.done, 2, 0, focus, r.gone)
 			walks = 0
 		end
 		for _, g in glows do

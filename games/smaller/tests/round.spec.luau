@@ -110,6 +110,19 @@ return function(t)
 		t.eq(leap({ 0, 1 }, 0.45), 0, "turns after 0.45 s")
 		t.eq(leap({ -1, 0 }, 0.45), 0, "turns back after 0.45 s")
 	end)
+	t.test("in the little door the cat does not get you any more", function()
+		local r = Round.new(5, { "lamp" }, {})
+		local p = Round.join(r, 1, 0)
+		Round.moved(r, 1, 34, 0, 65, 0, 0, false)
+		Round.act(r, 1, "take", 1)
+		run(r, 100)
+		local c = r.cat
+		c.state, c.left, c.target = "leap", 0.2, 1
+		c.x, c.y, c.z, c.fx, c.fz, c.ax, c.az = 430, 0, 150, 430, 150, 447, 150
+		Round.moved(r, 1, 447, 0, 150, 0, 0, false)
+		run(r, 1)
+		t.eq(p.caught, 0)
+	end)
 	t.test("a big one can lift a small one and put them on the table", function()
 		local r = Round.new(5, { "lamp" }, {})
 		local a, b = Round.join(r, 1, 0), Round.join(r, 2, Round.Late)
@@ -173,6 +186,44 @@ return function(t)
 		run(r, 5)
 		Round.leave(r, 2)
 		run(r, 1)
+	end)
+	t.test(
+		"the way that brought you home is closed next evening, unless you kept it, and then the evening after",
+		function()
+			-- somebody who always wants the train, then the wall, then the high way
+			local d, last, before = Profile.new(), nil, nil
+			for i = 1, 40 do
+				local r = Round.new(i, { "lamp" }, d.kept and { d.kept } or {}, d.tired)
+				local way
+				for _, w in { "train", "wall", "high" } do
+					local tool = Room.ToolOf[w]
+					if not way and (r.done[tool] or not r.tools[tool].used) then
+						way = w
+					end
+				end
+				t.ok(way ~= nil, "a way in evening " .. i)
+				t.ok(not (way == last and way == before), "three times the same way, evening " .. i)
+				before, last = last, way
+				local did = {}
+				for _, p in Room.Preps do
+					if p.way == way and not r.done[p.id] then
+						table.insert(did, p.id)
+					end
+				end
+				Profile.evening(d, "lamp", 0, did, way)
+			end
+			t.eq(d.rounds, 40)
+			t.eq(d.things.lamp, 40)
+		end
+	)
+	t.test("a tool that is gone cannot be taken, and nothing asks for it", function()
+		local r = Round.new(5, { "lamp" }, {}, "wagon")
+		Round.join(r, 1, 0)
+		local w = r.tools.wagon
+		Round.moved(r, 1, w.x, 0, w.z, 0, 0, false)
+		t.ok(not Round.act(r, 1, "tool", "wagon"))
+		t.ok(not Round.may(r, "points") and not Round.may(r, "wagon") and Round.may(r, "ruler") and Round.may(r, "cat"))
+		t.eq(Round.new(5, { "lamp" }, { "wagon" }, "wagon").gone, nil, "kept is kept")
 	end)
 	t.test("the town keeps everything, also what a store hands back broken", function()
 		local d = Profile.read({

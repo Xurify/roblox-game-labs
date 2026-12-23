@@ -51,6 +51,7 @@ export type Player = {
 	caught: number,
 	inHand: number?, -- of this friend
 	carries: number?,
+	via: string?, -- the way they came through to the hall
 	drunk: boolean, -- drank the cup: the way down goes five times as fast
 	bad: number, -- impossible moves in a row, see the server
 }
@@ -60,6 +61,7 @@ export type Round = {
 	seed: number,
 	done: { [string]: boolean },
 	kept: { [string]: boolean },
+	gone: string?, -- this tool is not there tonight, so its way stays closed
 	world: Room.World,
 	items: { Item },
 	tools: { [string]: { x: number, y: number, z: number, by: number?, used: boolean } },
@@ -77,7 +79,8 @@ export type Round = {
 	close: number, -- the second at which the little door shuts
 }
 
-function Round.new(seed: number, shelf: { string }, kept: { string }): Round
+-- gone = a tool that is not there tonight
+function Round.new(seed: number, shelf: { string }, kept: { string }, gone: string?): Round
 	local rng = Rng.new(seed)
 	for _ = 1, 3 do
 		rng:next()
@@ -91,7 +94,7 @@ function Round.new(seed: number, shelf: { string }, kept: { string }): Round
 	for _, id in { "ruler", "wagon", "biscuit" } do
 		local places = Room.Tools[id]
 		local p = places[rng:int(1, #places)]
-		tools[id] = { x = p.x, y = p.y, z = p.z, by = nil, used = done[id] == true }
+		tools[id] = { x = p.x, y = p.y, z = p.z, by = nil, used = done[id] == true or id == gone }
 	end
 	local items: { Item } = {}
 	for i, what in shelf do
@@ -122,6 +125,7 @@ function Round.new(seed: number, shelf: { string }, kept: { string }): Round
 		seed = seed,
 		done = done,
 		kept = keep,
+		gone = if gone and not done[gone] then gone else nil,
 		world = Room.world(done, Town.solids()),
 		items = items,
 		tools = tools,
@@ -451,6 +455,12 @@ function Round.empty(r: Round): boolean
 	return true
 end
 
+-- can this preparation still lead anywhere tonight?
+function Round.may(r: Round, id: string): boolean
+	local way = Room.PrepOf[id].way
+	return r.gone == nil or way == nil or Room.ToolOf[way] ~= r.gone
+end
+
 -- is one of the three ways whole?
 function Round.open(r: Round): boolean
 	for _, way in Room.Ways do
@@ -506,6 +516,15 @@ function Round.tick(r: Round, dt: number)
 				t.by, t.x, t.y, t.z = nil, p.x, 0.3, p.z
 				p.tool = nil
 			end
+			if p.x > 252 then
+				if p.ride then
+					p.via = "train"
+				elseif p.y > 20 then
+					p.via = "high"
+				elseif p.z < 45 then
+					p.via = "wall"
+				end
+			end
 			if p.h < 9 then
 				for i in r.bulbs do
 					local b = Room.Bulbs[i]
@@ -542,7 +561,9 @@ function Round.tick(r: Round, dt: number)
 			h = p.h,
 			holds = hold ~= nil,
 			loud = if hold then Town.Of[hold.what].loud else 1,
-			safe = p.town or p.inHand ~= nil or (p.ride and r.train.v > 6),
+			safe = p.town or p.inHand ~= nil or (p.ride and r.train.v > 6) or (p.x > Room.Door.x - 3 and math.abs(
+				p.z - Room.Door.z
+			) < 3), -- in the little door
 		})
 	end
 	local was = r.cat.state

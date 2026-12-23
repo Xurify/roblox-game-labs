@@ -102,6 +102,7 @@ local function hello(s: Seat)
 		tools = r.tools,
 		done = done,
 		kept = kept,
+		gone = r.gone,
 		bulbs = bulbs,
 		vacStart = r.vacStart,
 		town = townOf(s),
@@ -143,7 +144,8 @@ local function start()
 	if soft == 1 and not table.find(kept, "wagon") then
 		table.insert(kept, "wagon")
 	end
-	local r = Round.new(seed, shelf, kept)
+	-- the way that brought them home last time is closed tonight, or every evening would be the same
+	local r = Round.new(seed, shelf, kept, first.tired)
 	Round.kind(r, soft)
 	round = r
 	waitAgain = 0
@@ -172,20 +174,13 @@ local function finish(r: Round.Round, id: number)
 	end
 	s.told = true
 	local d = s.data
-	if p.got then
-		d.things[p.got] = (d.things[p.got] or 0) + 1
-	end
-	d.bulbs += p.bulbs
-	d.rounds += 1
 	local did = {}
 	for _, k in p.did do
 		if k ~= "cat" then
 			table.insert(did, k)
 		end
 	end
-	if #did > 0 then
-		d.kept = did[#did] -- until the player chooses another one
-	end
+	Profile.evening(d, p.got, p.bulbs, did, p.via)
 	local lost, far = nil, 0
 	if not p.got then
 		lost, far = Round.missing(r, id)
