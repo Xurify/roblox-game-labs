@@ -28,7 +28,7 @@ local covers: { [BasePart]: Cover } = {}
 -- An irregular pool with a raised, rounded lip.
 local function pool(seed: number, r: number, h: number, color: Color3, lip: Color3): Mesh.Builder
 	local b = Mesh.new()
-	local n = 44
+	local n = 24
 	local function outline(k: number, y: number): { Vector3 }
 		local out = {}
 		for i = 1, n do
@@ -42,8 +42,8 @@ local function pool(seed: number, r: number, h: number, color: Color3, lip: Colo
 		return out
 	end
 	b:loft(
-		{ outline(1, 0), outline(0.985, h * 0.8), outline(0.94, h), outline(0.88, h * 0.75), outline(0.5, h * 0.7) },
-		{ lip, lip, lip, color, color },
+		{ outline(1, 0), outline(0.96, h), outline(0.86, h * 0.75), outline(0.5, h * 0.7) },
+		{ lip, lip, color, color },
 		false,
 		true
 	)
@@ -51,13 +51,13 @@ local function pool(seed: number, r: number, h: number, color: Color3, lip: Colo
 end
 
 -- A thin wet film: no lip, a feathered edge, and enough rings to carry painted detail.
-local function film(seed: number, r: number, h: number, rings: number): Mesh.Builder
+local function film(seed: number, r: number, h: number, rings: number, sides: number?): Mesh.Builder
 	local b = Mesh.new()
-	local n = 52
+	local n = sides or 24
 	local loops: { { Vector3 } } = {}
 	for k = 1, rings do
 		local q0 = 1 - (k - 1) / (rings - 0.6)
-		local y = h * math.min(1, (k - 1) / 3)
+		local y = h * math.min(1, (k - 1) / 2)
 		local loop = {}
 		for i = 1, n do
 			local a = -i / n * 2 * pi
@@ -65,7 +65,7 @@ local function film(seed: number, r: number, h: number, rings: number): Mesh.Bui
 			local sq = 1 / math.max(math.abs(cos(a)), math.abs(sin(a))) ^ 0.3
 			local q = r * q0 * (1 + (w * sq - 1) * q0)
 			local x, z = cos(a) * q, sin(a) * q
-			loop[i] = V3(x, y + (if k > 3 then 0.025 * sin(x * 1.7) * cos(z * 1.5) else 0), z)
+			loop[i] = V3(x, y + (if k > 2 then 0.025 * sin(x * 1.7) * cos(z * 1.5) else 0), z)
 		end
 		loops[k] = loop
 	end
@@ -79,7 +79,7 @@ local function build()
 		Water = function()
 			-- Foam at the rim, then the glaze deepens towards the middle, so it never reads as a hole.
 			-- Bright shallow sea water with ripples of light, so it can never be taken for a stain.
-			local b = film(1, 4, 0.13, 17)
+			local b = film(1, 4, 0.13, 8, 28)
 			b:paint(function(p)
 				local d = V3(p.X, 0, p.Z).Magnitude
 				local a = math.atan2(p.Z, p.X)
@@ -88,22 +88,22 @@ local function build()
 				c = c:Lerp(C(244, 255, 252), ripple * 0.75)
 				return c:Lerp(C(248, 255, 253), math.clamp((d - 3.35) / 0.5, 0, 1))
 			end)
-			return b:build({ smooth = 60, material = S, reflectance = 0.1 })
+			return b:build({ smooth = 60, material = S, reflectance = 0.1, shadow = false })
 		end,
 		Oil = function()
 			-- Olive oil, not tar: a thin gold film, brighter where it pools, with one pale gleam.
-			local b = film(4, 4, 0.1, 13)
+			local b = film(4, 4, 0.1, 6, 24)
 			b:paint(function(p)
 				local d = V3(p.X, 0, p.Z).Magnitude
 				local band = d * 1.5 + sin(p.X * 0.9 + p.Z * 0.5) * 1.3 + cos(p.Z * 1.2) * 0.7
 				local c = C(214, 170, 58):Lerp(C(236, 204, 104), math.clamp((d - 1.2) / 2.6, 0, 1))
 				return c:Lerp(C(255, 246, 200), 0.55 * math.max(0, sin(band * 0.9)) ^ 6)
 			end)
-			return b:build({ smooth = 60, material = S, reflectance = 0.1 })
+			return b:build({ smooth = 60, material = S, reflectance = 0.1, shadow = false })
 		end,
 		Mud = function()
 			-- Wet river clay: pale where it thins out over the tiles, puddles in the low spots, reeds at the rim.
-			local b = film(7, 4, 0.1, 13)
+			local b = film(7, 4, 0.1, 6, 24)
 			b:paint(function(p)
 				local d = V3(p.X, 0, p.Z).Magnitude
 				local n = sin(p.X * 1.7 + 0.6) * cos(p.Z * 1.5 - 0.9) + 0.35 * sin(p.X * 3.1 + p.Z * 2.3)
@@ -117,7 +117,7 @@ local function build()
 			for i = 1, 4 do
 				local a = i * 1.75
 				local at = V3(cos(a) * 3.1, 0.05, sin(a) * 3.1)
-				for _ = 1, 9 do
+				for _ = 1, 6 do
 					local q = r:NextNumber(0, 6.28)
 					local foot = at + V3(cos(q), 0, sin(q)) * r:NextNumber(0.05, 0.5)
 					local lean = V3(cos(q), 0, sin(q)) * r:NextNumber(0.15, 0.55)
@@ -129,7 +129,7 @@ local function build()
 					b:tri(v1, v0, v2)
 				end
 			end
-			return b:build({ smooth = 60, material = S, reflectance = 0.1 })
+			return b:build({ smooth = 60, material = S, reflectance = 0.1, shadow = false })
 		end,
 		Miasma = function()
 			local b = pool(9, 4, 0.2, C(120, 188, 62), C(196, 236, 118))
@@ -137,12 +137,12 @@ local function build()
 				local a = i * 2.1
 				b:blob(
 					V3(0.8, 0.8, 0.8) * (0.5 + (i % 3) * 0.25),
-					1,
+					0,
 					CFrame.new(cos(a) * (0.8 + i * 0.4), 0.18, sin(a) * (0.8 + i * 0.4)),
 					C(206, 244, 130)
 				)
 			end
-			return b:build({ smooth = 60, material = S, reflectance = 0.08 })
+			return b:build({ smooth = 60, material = S, reflectance = 0.08, shadow = false })
 		end,
 		Ice = function()
 			local b = pool(12, 4.1, 0.24, C(188, 232, 248), C(240, 252, 255))
@@ -155,19 +155,19 @@ local function build()
 					C(204, 240, 255)
 				)
 			end
-			return b:build({ smooth = 24, material = S, reflectance = 0.2 })
+			return b:build({ smooth = 24, material = S, reflectance = 0.2, shadow = false })
 		end,
 		Burning = function()
 			-- Live coals on a glowing floor: charred on top, white-hot underneath, the heat fading out to the tile.
-			local b = film(15, 3.9, 0.06, 13)
+			local b = film(15, 3.9, 0.06, 5, 20)
 			local r = Random.new(23)
-			for i = 1, 19 do
+			for i = 1, 14 do
 				local a = i * 2.4
-				local d = 0.45 + math.sqrt(i / 19) * 2.75
-				local big = r:NextNumber(0.34, 0.62) * (1.15 - d * 0.1)
+				local d = 0.45 + math.sqrt(i / 14) * 2.75
+				local big = r:NextNumber(0.36, 0.66) * (1.15 - d * 0.1)
 				b:blob(
 					V3(big * r:NextNumber(0.9, 1.35), big * 0.8, big),
-					1,
+					0,
 					CFrame.new(cos(a) * d, big * 0.3, sin(a) * d) * CFrame.Angles(0, a * 3, r:NextNumber(-0.3, 0.3)),
 					Color3.new(1, 1, 1)
 				)
@@ -183,44 +183,35 @@ local function build()
 				local c = C(255, 224, 120):Lerp(C(255, 128, 52), math.clamp(d / 2.6, 0, 1))
 				return c:Lerp(C(250, 222, 184), math.clamp((d - 2.5) / 1.3, 0, 1))
 			end)
-			return b:build({ smooth = 40, material = S })
+			return b:build({ smooth = 40, material = S, shadow = false })
 		end,
 		Grass = function()
 			local b = Mesh.new()
 			local r = Random.new(5)
-			for _ = 1, 74 do
+			for _ = 1, 56 do
 				local x, z = r:NextNumber(-4.3, 4.3), r:NextNumber(-4.3, 4.3)
-				local h = r:NextNumber(0.7, 1.7)
+				local h = r:NextNumber(0.75, 1.75)
 				local a = r:NextNumber(0, 6.28)
 				local lean = V3(cos(a), 0, sin(a)) * h * 0.4
-				local side = V3(-sin(a), 0, cos(a)) * 0.14
+				local side = V3(-sin(a), 0, cos(a)) * 0.16
 				local lo, hi = C(58, 122, 66), C(150, 204, 86):Lerp(C(222, 226, 120), r:NextNumber(0, 0.5))
 				local p0, p1 = V3(x, 0, z) - side, V3(x, 0, z) + side
-				local m0, m1 =
-					V3(x, h * 0.6, z) + lean * 0.35 - side * 0.8, V3(x, h * 0.6, z) + lean * 0.35 + side * 0.8
 				local tip = V3(x, h, z) + lean
-				local v0, v1, v2, v3, v4 =
-					b:vert(p0, lo),
-					b:vert(p1, lo),
-					b:vert(m0, lo:Lerp(hi, 0.6)),
-					b:vert(m1, lo:Lerp(hi, 0.6)),
-					b:vert(tip, hi)
-				b:quad(v0, v1, v3, v2)
-				b:tri(v2, v3, v4)
-				b:quad(v1, v0, v2, v3)
-				b:tri(v3, v2, v4)
+				local v0, v1, v2 = b:vert(p0, lo), b:vert(p1, lo), b:vert(tip, hi)
+				b:tri(v0, v1, v2)
+				b:tri(v1, v0, v2)
 			end
 			for i = 1, 5 do
 				local x, z = r:NextNumber(-3.6, 3.6), r:NextNumber(-3.6, 3.6)
 				b:blob(
 					V3(0.42, 0.3, 0.42),
-					1,
+					0,
 					CFrame.new(x, 1.25, z),
 					if i % 2 == 0 then C(255, 248, 230) else C(240, 110, 160)
 				)
-				b:tube({ V3(x, 0, z), V3(x, 1.2, z) }, 0.04, 4, C(80, 140, 70))
+				b:tube({ V3(x, 0, z), V3(x, 1.2, z) }, 0.04, 3, C(80, 140, 70))
 			end
-			return b:build({ smooth = 0, material = S })
+			return b:build({ smooth = 0, material = S, shadow = false })
 		end,
 	}
 	for k, v in Mesh.all(list) do

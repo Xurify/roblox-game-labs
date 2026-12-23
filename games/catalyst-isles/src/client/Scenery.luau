@@ -714,22 +714,22 @@ local function buildCoreTemplates(progress: (number) -> ())
 	end)
 	-- Orrery isle (needed for the title reveal)
 	simple("oIsle", { smooth = 40, shadow = false }, nil, function(b)
-		local o = Shapes.circle(0, 0, 40, 60, 9, 0.22)
-		Shapes.cliff(b, o, { top = 10, bottom = SEA - 5, seed = 9, amp = 4 })
+		local o = Shapes.circle(0, 0, 40, 36, 9, 0.22)
+		Shapes.cliff(b, o, { top = 10, bottom = SEA - 5, seed = 9, amp = 4, coarse = true })
 		Shapes.cap(b, o, 9.8, C(206, 196, 168), C(132, 156, 96), 0)
 	end)
 	simple("oBase", { smooth = 40, reflectance = 0.02, shadow = false }, { low = 0.82 }, function(b)
 		for k, r in { 27, 24.5, 22 } do
 			b:lathe(
 				{ V2(r, 0), V2(r, 1.5), V2(r - 0.4, 1.7), V2(0, 1.7) },
-				40,
+				24,
 				CFrame.new(0, 8.2 + k * 1.7, 0),
 				if k == 2 then Art.Cobalt else Art.Porcelain
 			)
 		end
 		b:lathe(
 			{ V2(18.5, 0), V2(19.4, 0.4), V2(19.4, 2.2), V2(20.2, 2.7), V2(20.2, 3.3), V2(18, 3.4) },
-			40,
+			24,
 			CFrame.new(0, 29.5, 0),
 			{
 				Art.Porcelain,
@@ -746,23 +746,23 @@ local function buildCoreTemplates(progress: (number) -> ())
 			local a = k / 10 * pi * 2
 			Shapes.column(b, CFrame.new(math.cos(a) * 17.5, 14.6, math.sin(a) * 17.5), 15.4, 1.5)
 		end
-		b:lathe({ V2(11, 0), V2(11, 15) }, 24, CFrame.new(0, 14.6, 0), C(126, 150, 190))
+		b:lathe({ V2(11, 0), V2(11, 15) }, 16, CFrame.new(0, 14.6, 0), C(126, 150, 190))
 	end)
 	simple("oDome", { smooth = 40, reflectance = 0.1, shadow = false }, { low = 0.72, high = 1.1 }, function(b)
-		Shapes.dome(b, 17.5, CFrame.new(0, 32.6, 0), Art.Cobalt, 40)
+		Shapes.dome(b, 17.5, CFrame.new(0, 32.6, 0), Art.Cobalt, 24)
 		for k = 1, 10 do
 			local pts = {}
-			for s = 0, 8 do
-				local e = s / 8 * pi / 2
+			for s = 0, 6 do
+				local e = s / 6 * pi / 2
 				table.insert(pts, V3(math.cos(e) * 17.4, 35 + math.sin(e) * 18, 0))
 			end
 			local rib = Mesh.new()
-			rib:tube(pts, 0.42, 6, Art.Gold)
+			rib:tube(pts, 0.42, 5, Art.Gold)
 			b:add(rib, CFrame.Angles(0, k / 10 * pi * 2, 0))
 		end
 		b:tube({ V3(0, 54, 0), V3(0, 80, 0) }, function(t)
 			return 1.5 - t
-		end, 10, Art.Gold)
+		end, 8, Art.Gold)
 	end)
 	for i, r in { 42, 33, 25, 17 } do
 		simple(`ring{i}`, { smooth = 40, reflectance = 0.16, shadow = false }, nil, function(b)
@@ -770,12 +770,12 @@ local function buildCoreTemplates(progress: (number) -> ())
 		end)
 	end
 	simple("sun", { smooth = 40, reflectance = 0.1 }, nil, function(b)
-		b:blob(V3(12, 12, 12), 3, nil, C(255, 208, 96))
+		b:blob(V3(12, 12, 12), 2, nil, C(255, 208, 96))
 		for k = 1, 12 do
 			local a = k / 12 * pi * 2
 			b:lathe(
 				{ V2(1.1, 0), V2(0, if k % 2 == 0 then 5 else 3.2) },
-				6,
+				5,
 				CFrame.Angles(0, 0, a) * CFrame.new(0, 5.6, 0),
 				Art.Gold
 			)
@@ -994,21 +994,31 @@ local function buildExtraTemplates(progress: (number) -> ())
 	end)
 	simple("cBoard", { smooth = 20, shadow = false }, nil, function(b)
 		local W, H, t = 11, 7, 4
-		b:box(V3(W * t + 3.4, 0.24, H * t + 3.4), 0.08, CFrame.new(0, 0.1, 0), C(30, 74, 152))
-		b:box(V3(W * t + 1.5, 0.24, H * t + 1.5), 0.06, CFrame.new(0, 0.16, 0), Art.Gold)
+		b:plainBox(V3(W * t + 3.4, 0.24, H * t + 3.4), CFrame.new(0, 0.1, 0), C(30, 74, 152))
+		b:plainBox(V3(W * t + 1.5, 0.24, H * t + 1.5), CFrame.new(0, 0.16, 0), Art.Gold)
+		local function quadAt(x: number, y: number, z: number, hs: number, col: Color3, diag: boolean)
+			local v1, v2, v3, v4
+			if diag then
+				v1 = b:vert(V3(x, y, z - hs), col)
+				v2 = b:vert(V3(x - hs, y, z), col)
+				v3 = b:vert(V3(x, y, z + hs), col)
+				v4 = b:vert(V3(x + hs, y, z), col)
+			else
+				v1 = b:vert(V3(x - hs, y, z - hs), col)
+				v2 = b:vert(V3(x - hs, y, z + hs), col)
+				v3 = b:vert(V3(x + hs, y, z + hs), col)
+				v4 = b:vert(V3(x + hs, y, z - hs), col)
+			end
+			b:quad(v1, v2, v3, v4)
+		end
 		for i = 1, W do
 			for j = 1, H do
 				local x, z = (i - (W + 1) / 2) * t, (j - (H + 1) / 2) * t
 				local dark = (i + j) % 2 == 0
 				local base = if dark then C(196, 222, 226) else C(248, 243, 230)
-				b:box(V3(t - 0.16, 0.3, t - 0.16), 0.08, CFrame.new(x, 0.22, z), base)
-				local s = if dark then 0.62 else 0.42
-				b:box(
-					V3(s, 0.3, s),
-					0.04,
-					CFrame.new(x, 0.25, z) * CFrame.Angles(0, pi / 4, 0),
-					if dark then C(38, 88, 170) else C(66, 178, 182)
-				)
+				quadAt(x, 0.37, z, (t - 0.16) / 2, base, false)
+				local s = if dark then 0.44 else 0.3
+				quadAt(x, 0.4, z, s, if dark then C(38, 88, 170) else C(66, 178, 182), true)
 			end
 		end
 	end)
@@ -1062,13 +1072,14 @@ local function buildExtraTemplates(progress: (number) -> ())
 	-- Hill town
 	simple("tIsle", { smooth = 40, shadow = false }, nil, function(b)
 		for k, d in { { 60, 6 }, { 43, 20 }, { 25, 34 } } :: { { number } } do
-			local o = Shapes.circle(0, 0, d[1], 64, k * 3 + 1, 0.16)
+			local o = Shapes.circle(0, 0, d[1], 36, k * 3 + 1, 0.16)
 			Shapes.cliff(b, o, {
 				top = d[2],
 				bottom = if k == 1 then SEA - 5 else d[2] - 16,
 				seed = k * 3,
 				flare = 2,
 				amp = if k == 1 then 4 else 1.2,
+				coarse = true,
 			})
 			Shapes.cap(b, o, d[2] - 0.2, C(214, 204, 178), C(150, 166, 110), 0)
 		end
@@ -1083,15 +1094,19 @@ local function buildExtraTemplates(progress: (number) -> ())
 		townRing(b, 17, 33, 6, pi * 0.8, pi * 2.2, 6)
 		Shapes.tower(b, CFrame.new(0, 33, 0), 34)
 	end)
-	-- Far isles
+	-- Far isles (with summit village baked into the same coarse mesh)
 	for v = 1, 2 do
 		simple(`far{v}`, { smooth = 45, shadow = false }, nil, function(b)
-			local o = Shapes.circle(0, 0, 60, 48, v * 5 + 1, 0.8)
-			Shapes.cliff(b, o, { top = 6 + v * 5, bottom = SEA - 4, seed = v * 9, amp = 8, flare = 16 })
+			local o = Shapes.circle(0, 0, 60, 28, v * 5 + 1, 0.8)
+			Shapes.cliff(b, o, { top = 6 + v * 5, bottom = SEA - 4, seed = v * 9, amp = 8, flare = 16, coarse = true })
 			Shapes.cap(b, o, 5.6 + v * 5, C(158, 190, 96), C(112, 164, 88), 16)
 			for k, q in { { -6, 8, 34, 62 }, { 20, 14, 26, 44 }, { -30, 16, 24, 38 } } do
-				local ring = Shapes.circle(q[1], q[2], q[3] * 0.72, 26, k * 3 + v, 0.6)
-				Shapes.cliff(b, ring, { top = q[4] + v * 6, bottom = 4, seed = k + v * 4, amp = 6, flare = 9 })
+				local ring = Shapes.circle(q[1], q[2], q[3] * 0.72, 16, k * 3 + v, 0.6)
+				Shapes.cliff(
+					b,
+					ring,
+					{ top = q[4] + v * 6, bottom = 4, seed = k + v * 4, amp = 6, flare = 9, coarse = true }
+				)
 				Shapes.cap(b, ring, q[4] + v * 6 - 0.3, C(150, 188, 94), C(106, 160, 86), 7)
 			end
 			for k = 1, 5 do
@@ -1101,6 +1116,7 @@ local function buildExtraTemplates(progress: (number) -> ())
 			b:paint(function(p, c)
 				return c:Lerp(C(255, 222, 180), 0.36 + math.clamp(p.Y / 90, 0, 1) * 0.12)
 			end)
+			Shapes.farVillage(b, CFrame.new(-6, 60 + v * 6 - 30, 8), 6 + v)
 		end)
 	end
 	for name, tpl in Mesh.all(jobs) do
@@ -1258,11 +1274,6 @@ local function farIsles()
 		local p = place(`far{d[5]}`, cf, d[3])
 		if p then
 			p.CastShadow = false
-		end
-		-- A blue-domed village on each summit, so the horizon looks lived in.
-		local village = place("town3", cf * CFrame.new(-6 * d[3], (60 + d[5] * 6 - 30) * d[3], 8 * d[3]), d[3] * 0.95)
-		if village then
-			village.CastShadow = false
 		end
 		if i <= 4 then
 			-- waterfall facing the plaza

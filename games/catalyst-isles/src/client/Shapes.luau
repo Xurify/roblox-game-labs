@@ -57,7 +57,15 @@ local function normals(pts: { Vector2 }): { Vector2 }
 	return out
 end
 
-export type Cliff = { top: number, bottom: number, seed: number, lip: Color3?, flare: number?, amp: number? }
+export type Cliff = {
+	top: number,
+	bottom: number,
+	seed: number,
+	lip: Color3?,
+	flare: number?,
+	amp: number?,
+	coarse: boolean?,
+}
 
 -- A chalk cliff hanging from a closed outline (x, z): cut-stone lip, strata, sea-stained foot.
 function Shapes.cliff(b: Builder, pts: { Vector2 }, o: Cliff)
@@ -65,26 +73,40 @@ function Shapes.cliff(b: Builder, pts: { Vector2 }, o: Cliff)
 	local flip = clockwise(pts)
 	local h = o.top - o.bottom
 	local flare, amp = o.flare or 5, o.amp or 2.6
-	local rows = {
-		{ 0.4, -1.7, 0 },
-		{ 0, -1.5, 0 },
-		{ 0, 1.5, 0 },
-		{ 0.3, 1.5, 0 },
-		{ 0.3, 1.5, 0 }, -- a band of cobalt tile runs under every lip
-		{ 1.3, 1.5, 0 },
-		{ 1.3, 1.5, 0 },
-		{ 1.6, 1.5, 0 },
-		{ 1.8, 0.6, 0.1 },
-		{ h * 0.14, 0.2, 0.7 },
-		{ h * 0.2, 1.3, 0.8 },
-		{ h * 0.36, 0.6, 1 },
-		{ h * 0.42, 1.9, 1 },
-		{ h * 0.58, 1.2, 1.1 },
-		{ h * 0.65, 2.6, 1.1 },
-		{ h * 0.82, flare * 0.6, 1.2 },
-		{ h * 0.88, flare * 0.8, 1.2 },
-		{ h, flare, 1.3 },
-	}
+	local rows = if o.coarse
+		then {
+			{ 0, -1.5, 0 },
+			{ 0, 1.5, 0 },
+			{ 0.3, 1.5, 0 },
+			{ 1.4, 1.5, 0 },
+			{ 1.8, 0.6, 0.1 },
+			{ h * 0.22, 1.1, 0.8 },
+			{ h * 0.45, 1.7, 1 },
+			{ h * 0.7, 2.5, 1.1 },
+			{ h * 0.88, flare * 0.8, 1.2 },
+			{ h, flare, 1.3 },
+		}
+		else {
+			{ 0.4, -1.7, 0 },
+			{ 0, -1.5, 0 },
+			{ 0, 1.5, 0 },
+			{ 0.3, 1.5, 0 },
+			{ 0.3, 1.5, 0 }, -- a band of cobalt tile runs under every lip
+			{ 1.3, 1.5, 0 },
+			{ 1.3, 1.5, 0 },
+			{ 1.6, 1.5, 0 },
+			{ 1.8, 0.6, 0.1 },
+			{ h * 0.14, 0.2, 0.7 },
+			{ h * 0.2, 1.3, 0.8 },
+			{ h * 0.36, 0.6, 1 },
+			{ h * 0.42, 1.9, 1 },
+			{ h * 0.58, 1.2, 1.1 },
+			{ h * 0.65, 2.6, 1.1 },
+			{ h * 0.82, flare * 0.6, 1.2 },
+			{ h * 0.88, flare * 0.8, 1.2 },
+			{ h, flare, 1.3 },
+		}
+	local lipStart, lipEnd, footRow = if o.coarse then 3 else 5, if o.coarse then 4 else 6, if o.coarse then 5 else 9
 	local prev: { number }? = nil
 	for r, row in rows do
 		local y = o.top - row[1]
@@ -97,17 +119,17 @@ function Shapes.cliff(b: Builder, pts: { Vector2 }, o: Cliff)
 			) * amp
 			-- Fissures: narrow clefts that wander as they fall.
 			local cleft = 0
-			if r > 9 then
+			if r > footRow then
 				local run = math.noise(p.X * 0.31 + o.seed, y * 0.03, p.Y * 0.31)
 				cleft = math.clamp((run - 0.2) * 5, 0, 1) * (1 - t * 0.5)
 			end
 			local q = p + nrm[i] * (row[2] + bump * row[3] - cleft * 2.4)
 			local col: Color3
-			if r == 5 or r == 6 then
+			if r == lipStart or r == lipEnd then
 				col = if o.lip then o.lip:Lerp(Art.Cobalt, 0.85) else Art.Cobalt
-			elseif r <= 8 then
+			elseif r < footRow then
 				col = o.lip or Art.Chalk
-			elseif r == 9 then
+			elseif r == footRow then
 				col = Art.Stone:Lerp(Art.Ink, 0.35)
 			else
 				local strata = 0.5 + 0.5 * math.noise(o.seed, y * 0.34 + math.noise(p.X * 0.03, p.Y * 0.03) * 2, 7)
@@ -195,45 +217,35 @@ end
 -- Town
 ---------------------------------------------------------------------------
 
-local function arch(w: number, h: number): { Vector2 }
-	local out = { V2(-w / 2, 0), V2(w / 2, 0) }
-	for i = 0, 8 do
-		local a = i / 8 * pi
-		table.insert(out, V2(math.cos(a) * w / 2, h - w / 2 + math.sin(a) * w / 2))
-	end
-	return out
-end
-
 local function dome(b: Builder, r: number, cf: CFrame, color: Color3, sides: number?)
 	local prof = { V2(r * 1.06, 0), V2(r * 1.06, r * 0.1), V2(r * 0.98, r * 0.14) }
-	for i = 1, 7 do
-		local a = i / 8 * pi / 2
+	for i = 1, 5 do
+		local a = i / 6 * pi / 2
 		table.insert(prof, V2(math.cos(a) * r * 0.98, r * 0.14 + math.sin(a) * r * 1.02))
 	end
 	table.insert(prof, V2(r * 0.09, r * 1.18))
-	table.insert(prof, V2(r * 0.07, r * 1.35))
 	table.insert(prof, V2(r * 0.13, r * 1.42))
 	table.insert(prof, V2(0, r * 1.62))
 	local cols = {}
 	for i = 1, #prof do
-		cols[i] = if i <= 2 then TRIM elseif i > 10 then Art.Gold else color
+		cols[i] = if i <= 2 then TRIM elseif i > 8 then Art.Gold else color
 	end
-	b:lathe(prof, sides or 16, cf, cols)
+	b:lathe(prof, sides or 12, cf, cols)
 end
 Shapes.dome = dome
 
 local function window(b: Builder, cf: CFrame, w: number, h: number)
-	b:extrude(arch(w + 0.5, h + 0.4), 0.3, 0.05, cf, TRIM)
-	b:extrude(arch(w, h), 0.5, 0.04, cf * CFrame.new(0, 0.15, 0), DARK)
+	b:plainBox(V3(w + 0.45, h + 0.35, 0.22), cf * CFrame.new(0, h / 2, 0), TRIM)
+	b:plainBox(V3(w, h, 0.36), cf * CFrame.new(0, h / 2 + 0.05, 0), DARK)
 end
 
 -- One house facing -Z. kind 1 flat roof, 2 cobalt dome, 3 tall with awning.
 function Shapes.house(b: Builder, cf: CFrame, kind: number, w: number, h: number, d: number)
 	local wall = if kind == 2 then WALL3 elseif kind == 3 then WALL2 else WALL
-	b:box(V3(w, h, d), 0.3, cf * CFrame.new(0, h / 2, 0), wall)
-	b:box(V3(w + 0.7, 0.7, d + 0.7), 0.15, cf * CFrame.new(0, h, 0), TRIM)
+	b:plainBox(V3(w, h, d), cf * CFrame.new(0, h / 2, 0), wall)
+	b:plainBox(V3(w + 0.7, 0.7, d + 0.7), cf * CFrame.new(0, h, 0), TRIM)
 	local front = cf * CFrame.new(0, 0, -d / 2 - 0.05)
-	window(b, front * CFrame.new(0, 0, 0), 1.8, 3.4)
+	window(b, front, 1.8, 3.4)
 	for _, s in { -1, 1 } do
 		if w > 7 then
 			window(b, front * CFrame.new(s * w * 0.32, h * 0.52, 0), 1.1, 1.9)
@@ -241,34 +253,55 @@ function Shapes.house(b: Builder, cf: CFrame, kind: number, w: number, h: number
 		window(b, cf * CFrame.new(s * (w / 2 + 0.05), h * 0.45, 0) * CFrame.Angles(0, pi / 2, 0), 1.2, 2.2)
 	end
 	if kind == 2 then
-		b:lathe({ V2(w * 0.42, 0), V2(w * 0.42, 1.6) }, 14, cf * CFrame.new(0, h, 0), wall)
-		dome(b, w * 0.42, cf * CFrame.new(0, h + 1.6, 0), Art.Cobalt, 14)
+		b:lathe({ V2(w * 0.42, 0), V2(w * 0.42, 1.6) }, 10, cf * CFrame.new(0, h, 0), wall)
+		dome(b, w * 0.42, cf * CFrame.new(0, h + 1.6, 0), Art.Cobalt, 10)
 	elseif kind == 3 then
-		b:box(V3(w * 0.62, h * 0.42, d * 0.62), 0.25, cf * CFrame.new(w * 0.1, h * 1.2, d * 0.1), WALL)
-		b:box(V3(w * 0.7, 0.5, d * 0.7), 0.12, cf * CFrame.new(w * 0.1, h * 1.42, d * 0.1), C(206, 116, 84))
-		b:box(
+		b:plainBox(V3(w * 0.62, h * 0.42, d * 0.62), cf * CFrame.new(w * 0.1, h * 1.2, d * 0.1), WALL)
+		b:plainBox(V3(w * 0.7, 0.5, d * 0.7), cf * CFrame.new(w * 0.1, h * 1.42, d * 0.1), C(206, 116, 84))
+		b:plainBox(
 			V3(w * 0.8, 0.25, 2.4),
-			0.08,
 			front * CFrame.new(0, 4.3, -1) * CFrame.Angles(math.rad(-20), 0, 0),
 			Art.Pink
 		)
 	else
-		b:box(V3(w - 1.2, 0.5, d - 1.2), 0.1, cf * CFrame.new(0, h + 0.35, 0), C(214, 128, 96))
+		b:plainBox(V3(w - 1.2, 0.5, d - 1.2), cf * CFrame.new(0, h + 0.35, 0), C(214, 128, 96))
 	end
 end
 
 function Shapes.tower(b: Builder, cf: CFrame, h: number)
-	b:box(V3(8, h, 8), 0.4, cf * CFrame.new(0, h / 2, 0), WALL)
+	b:plainBox(V3(8, h, 8), cf * CFrame.new(0, h / 2, 0), WALL)
 	for i = 1, 3 do
-		b:box(V3(8.8, 0.6, 8.8), 0.15, cf * CFrame.new(0, h * i / 3, 0), TRIM)
+		b:plainBox(V3(8.8, 0.6, 8.8), cf * CFrame.new(0, h * i / 3, 0), TRIM)
 	end
 	for s = 0, 3 do
 		local face = cf * CFrame.Angles(0, s * pi / 2, 0) * CFrame.new(0, 0, -4.05)
 		window(b, face * CFrame.new(0, h * 0.72, 0), 2.6, 5.4)
 		window(b, face * CFrame.new(0, h * 0.38, 0), 1.4, 3)
 	end
-	b:lathe({ V2(3.6, 0), V2(3.6, 3) }, 12, cf * CFrame.new(0, h, 0), WALL3)
-	dome(b, 3.8, cf * CFrame.new(0, h + 3, 0), Art.Cobalt, 14)
+	b:lathe({ V2(3.6, 0), V2(3.6, 3) }, 10, cf * CFrame.new(0, h, 0), WALL3)
+	dome(b, 3.8, cf * CFrame.new(0, h + 3, 0), Art.Cobalt, 10)
+end
+
+-- Low-poly hilltop village for distant horizon isles (700-1300 studs away): same cobalt-dome silhouette.
+function Shapes.farVillage(b: Builder, cf: CFrame, seed: number)
+	local rng = Random.new(seed)
+	for k = 1, 6 do
+		local a = pi * 0.8 + pi * 1.4 * (k - 0.5) / 6 + rng:NextNumber(-0.05, 0.05)
+		local at = cf * CFrame.new(math.cos(a) * 17, 33, math.sin(a) * 17) * CFrame.Angles(0, -a, 0)
+		local w, h, d = rng:NextNumber(8, 12), rng:NextNumber(8, 15), rng:NextNumber(8, 10)
+		local kind = (k + seed) % 3 + 1
+		local wall = if kind == 2 then WALL3 elseif kind == 3 then WALL2 else WALL
+		b:plainBox(V3(w, h, d), at * CFrame.new(0, h / 2, 0), wall)
+		if kind == 2 then
+			dome(b, w * 0.42, at * CFrame.new(0, h + 0.5, 0), Art.Cobalt, 8)
+		elseif kind == 3 then
+			b:plainBox(V3(w * 0.62, h * 0.42, d * 0.62), at * CFrame.new(w * 0.1, h * 1.2, d * 0.1), WALL)
+		end
+	end
+	b:plainBox(V3(8, 34, 8), cf * CFrame.new(0, 50, 0), WALL)
+	b:plainBox(V3(8.8, 0.8, 8.8), cf * CFrame.new(0, 67, 0), TRIM)
+	b:lathe({ V2(3.6, 0), V2(3.6, 3) }, 8, cf * CFrame.new(0, 67, 0), WALL3)
+	dome(b, 3.8, cf * CFrame.new(0, 70, 0), Art.Cobalt, 8)
 end
 
 function Shapes.cypress(b: Builder, cf: CFrame, h: number)
@@ -303,13 +336,13 @@ function Shapes.blossom(b: Builder, cf: CFrame, s: number, seed: number)
 		)
 	end
 	for i, l in lumps do
-		b:blob(Vector3.one * l.r * 1.86, 1, cf * CFrame.new(l.at), C(48, 92, 58), Mesh.rough(0.2, 2.2, seed + i))
+		b:blob(Vector3.one * l.r * 1.86, 0, cf * CFrame.new(l.at), C(48, 92, 58), Mesh.rough(0.2, 2.2, seed + i))
 	end
 	local tones = { C(236, 44, 130), C(250, 82, 156), C(255, 122, 180), C(255, 168, 206), C(244, 60, 146) }
 	for i, l in lumps do
-		for k = 1, 58 do
+		for k = 1, 34 do
 			-- Even spread over the lump, leaving gaps of green near the ground.
-			local y = 1 - (k - 0.5) / 58 * 1.62
+			local y = 1 - (k - 0.5) / 34 * 1.62
 			local a = k * 2.39996 + i
 			local ring = math.sqrt(math.max(0, 1 - y * y))
 			local dir = V3(math.cos(a) * ring, y, math.sin(a) * ring)
@@ -324,20 +357,17 @@ function Shapes.blossom(b: Builder, cf: CFrame, s: number, seed: number)
 				local at = cf
 					* CFrame.lookAt(l.at + dir * l.r * (0.94 + rng:NextNumber() * 0.16), l.at + dir * l.r * 2)
 					* CFrame.Angles(0, 0, rng:NextNumber() * 6)
-				local w = s * (0.085 + rng:NextNumber() * 0.05)
+				local w = s * (0.105 + rng:NextNumber() * 0.06)
 				for q = 0, 2 do
 					local leaf = at * CFrame.Angles(0, 0, q * 2.094) * CFrame.Angles(0.5 + rng:NextNumber() * 0.4, 0, 0)
 					local deep, tip =
 						col:Lerp(if leafy then C(30, 70, 40) else C(170, 16, 104), 0.35),
 						col:Lerp(C(255, 235, 240), 0.14)
-					local p1 = b:vert(leaf.Position, deep)
-					local p2 = b:vert(leaf * V3(w * 0.62, w * 0.72, -w * 0.2), col)
-					local p3 = b:vert(leaf * V3(0, w * 1.55, 0), tip)
-					local p4 = b:vert(leaf * V3(-w * 0.62, w * 0.72, -w * 0.2), col)
+					local p1 = b:vert(leaf * V3(-w * 0.68, w * 0.35, -w * 0.16), deep)
+					local p2 = b:vert(leaf * V3(w * 0.68, w * 0.35, -w * 0.16), col)
+					local p3 = b:vert(leaf * V3(0, w * 1.62, 0), tip)
 					b:tri(p1, p2, p3)
-					b:tri(p1, p3, p4)
 					b:tri(p1, p3, p2)
-					b:tri(p1, p4, p3)
 				end
 			end
 		end
@@ -422,19 +452,21 @@ end
 -- Fluted column with a scrolled capital. cut < 1 leaves it broken.
 function Shapes.column(b: Builder, cf: CFrame, h: number, r: number, cut: number?)
 	local k = cut or 1
-	b:box(V3(r * 2.7, r * 0.5, r * 2.7), 0.12, cf * CFrame.new(0, r * 0.25, 0), Art.Chalk)
-	b:lathe({ V2(r * 1.25, r * 0.5), V2(r * 1.3, r * 0.7), V2(r * 1.05, r * 0.95) }, 20, cf, Art.Porcelain)
+	b:plainBox(V3(r * 2.7, r * 0.5, r * 2.7), cf * CFrame.new(0, r * 0.25, 0), Art.Chalk)
+	b:lathe({ V2(r * 1.25, r * 0.5), V2(r * 1.3, r * 0.7), V2(r * 1.05, r * 0.95) }, 14, cf, Art.Porcelain)
 	local rings, cols = {}, {}
-	for i = 0, 7 do
-		local t = i / 7 * k
+	local steps = if k < 1 then 4 else 4
+	local flutes = 24
+	for i = 0, steps do
+		local t = i / steps * k
 		local y = r * 0.95 + (h - r * 1.8) * t
 		local rr = r * (1 - t * 0.16)
 		local ring = {}
-		for s = 1, 32 do
-			local a = s / 32 * pi * 2
+		for s = 1, flutes do
+			local a = s / flutes * pi * 2
 			local fl = rr * (if s % 2 == 0 then 1 else 0.9)
-			local dy = if k < 1 and i == 7 then math.noise(math.cos(a) * 1.4, math.sin(a) * 1.4, h) * r * 1.8 else 0
-			ring[33 - s] = cf * V3(math.cos(a) * fl, y + dy, math.sin(a) * fl)
+			local dy = if k < 1 and i == steps then math.noise(math.cos(a) * 1.4, math.sin(a) * 1.4, h) * r * 1.8 else 0
+			ring[flutes + 1 - s] = cf * V3(math.cos(a) * fl, y + dy, math.sin(a) * fl)
 		end
 		rings[i + 1] = ring
 		cols[i + 1] = WALL:Lerp(C(214, 205, 196), (i % 2) * 0.35)
@@ -443,31 +475,31 @@ function Shapes.column(b: Builder, cf: CFrame, h: number, r: number, cut: number
 	b:loft(rings, cols, false, true)
 	b:lathe(
 		{ V2(r * 1.02, 0), V2(r * 1.08, 0.1), V2(r * 1.08, 0.9), V2(r * 1.02, 1) },
-		24,
+		16,
 		cf * CFrame.new(0, h * 0.24, 0),
 		Art.Cobalt
 	)
 	if k >= 1 then
 		b:lathe(
 			{ V2(r * 0.86, 0), V2(r * 1.25, r * 0.5), V2(r * 1.25, r * 0.6) },
-			20,
+			14,
 			cf * CFrame.new(0, h - r * 0.95, 0),
 			Art.Gold
 		)
-		b:box(V3(r * 2.8, r * 0.45, r * 2.8), 0.12, cf * CFrame.new(0, h - r * 0.15, 0), Art.Porcelain)
+		b:plainBox(V3(r * 2.8, r * 0.45, r * 2.8), cf * CFrame.new(0, h - r * 0.15, 0), Art.Porcelain)
 	end
 end
 
 -- Ten studs of balustrade along X.
 function Shapes.rail(b: Builder)
-	b:box(V3(10, 0.55, 1.5), 0.12, CFrame.new(0, 0.28, 0), Art.Chalk)
+	b:plainBox(V3(10, 0.55, 1.5), CFrame.new(0, 0.28, 0), Art.Chalk)
 	b:box(V3(10, 0.5, 1.5), 0.14, CFrame.new(0, 2.95, 0), Art.Porcelain)
-	b:box(V3(1.5, 3.6, 1.7), 0.14, CFrame.new(-4.4, 1.8, 0), Art.Chalk)
-	b:blob(V3(1.5, 1.5, 1.5), 2, CFrame.new(-4.4, 4.1, 0), Art.Cobalt)
+	b:plainBox(V3(1.5, 3.6, 1.7), CFrame.new(-4.4, 1.8, 0), Art.Chalk)
+	b:blob(V3(1.5, 1.5, 1.5), 1, CFrame.new(-4.4, 4.1, 0), Art.Cobalt)
 	for i = 0, 4 do
 		b:lathe(
-			{ V2(0.32, 0.5), V2(0.42, 0.7), V2(0.22, 0.95), V2(0.46, 1.6), V2(0.2, 2.35), V2(0.4, 2.7) },
-			9,
+			{ V2(0.36, 0.5), V2(0.22, 0.95), V2(0.46, 1.6), V2(0.22, 2.35), V2(0.38, 2.7) },
+			6,
 			CFrame.new(-2.6 + i * 1.75, 0, 0),
 			WALL
 		)
@@ -478,15 +510,13 @@ end
 function Shapes.urn(b: Builder, tint: Color3)
 	local prof = {
 		V2(0, 0),
-		V2(1.1, 0),
-		V2(1.2, 0.3),
+		V2(1.15, 0),
 		V2(0.95, 0.6),
 		V2(1.7, 1.6),
 		V2(2.05, 2.6),
 		V2(1.95, 3.4),
 		V2(1.35, 4.2),
 		V2(1.05, 4.6),
-		V2(1.25, 4.9),
 		V2(1.35, 5.05),
 		V2(0.9, 5.5),
 		V2(0.28, 5.7),
@@ -496,31 +526,29 @@ function Shapes.urn(b: Builder, tint: Color3)
 	local cols = {
 		Art.Gold,
 		Art.Gold,
-		Art.Gold,
 		Art.Porcelain,
 		Art.Porcelain,
 		tint,
 		tint,
 		Art.Porcelain,
 		Art.Porcelain,
-		Art.Gold,
 		Art.Cobalt,
 		Art.Cobalt,
 		Art.Gold,
 		Art.Gold,
 		Art.Gold,
 	}
-	b:lathe(prof, 24, nil, cols)
+	b:lathe(prof, 16, nil, cols)
 	for _, s in { -1, 1 } do
 		local path =
-			Mesh.curve({ V3(s * 1.2, 4.5, 0), V3(s * 2.3, 4.6, 0), V3(s * 2.6, 3.7, 0), V3(s * 1.95, 3, 0) }, 4)
-		b:tube(path, 0.2, 7, Art.Cobalt)
+			Mesh.curve({ V3(s * 1.2, 4.5, 0), V3(s * 2.3, 4.6, 0), V3(s * 2.6, 3.7, 0), V3(s * 1.95, 3, 0) }, 3)
+		b:tube(path, 0.2, 5, Art.Cobalt)
 	end
 	for i = 0, 5 do
 		local a = i / 6 * pi * 2
 		b:blob(
 			V3(0.62, 0.62, 0.3),
-			1,
+			0,
 			CFrame.new(math.cos(a) * 1.98, 2.98, math.sin(a) * 1.98) * CFrame.Angles(0, -a + pi / 2, 0),
 			Art.Porcelain
 		)
@@ -735,7 +763,7 @@ end
 -- One orrery ring: a flat gold band with cobalt teeth, standing in the XY plane.
 function Shapes.orbit(b: Builder, r: number, w: number, color: Color3, teeth: number)
 	local rings = {}
-	local seg = 72
+	local seg = 48
 	for i = 0, seg do
 		local a = i / seg * pi * 2
 		local dir = V3(math.cos(a), math.sin(a), 0)
@@ -751,9 +779,9 @@ function Shapes.orbit(b: Builder, r: number, w: number, color: Color3, teeth: nu
 		local a = i / teeth * pi * 2
 		local cf = CFrame.Angles(0, 0, a) * CFrame.new(r, 0, 0)
 		if i % 6 == 0 then
-			b:blob(V3(w * 1.7, w * 1.7, w * 1.2), 1, cf, Art.Cobalt)
+			b:blob(V3(w * 1.7, w * 1.7, w * 1.2), 0, cf, Art.Cobalt)
 		else
-			b:box(V3(w * 1.5, w * 0.22, w * 0.9), 0.05, cf, Art.Gold)
+			b:plainBox(V3(w * 1.5, w * 0.22, w * 0.9), cf, Art.Gold)
 		end
 	end
 end

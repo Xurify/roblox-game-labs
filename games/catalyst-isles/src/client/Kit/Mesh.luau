@@ -168,6 +168,32 @@ function Mesh.box(self: Builder, size: Vector3, bevel: number, cf: CFrame?, colo
 	self:loft({ octagon(-h.Y, b * 0.9), octagon(-h.Y + b, 0), octagon(h.Y - b, 0), octagon(h.Y, b * 0.9) }, color)
 end
 
+-- Plain 12-triangle box for distant, flat or tiny parts where bevels are invisible.
+function Mesh.plainBox(self: Builder, size: Vector3, cf: CFrame?, color: Color3?)
+	local at = cf or CFrame.identity
+	local h = size / 2
+	local function rect(y: number): { Vector3 }
+		return {
+			at:PointToWorldSpace(Vector3.new(h.X, y, h.Z)),
+			at:PointToWorldSpace(Vector3.new(h.X, y, -h.Z)),
+			at:PointToWorldSpace(Vector3.new(-h.X, y, -h.Z)),
+			at:PointToWorldSpace(Vector3.new(-h.X, y, h.Z)),
+		}
+	end
+	local b, t = rect(-h.Y), rect(h.Y)
+	local bi, ti = {}, {}
+	for i = 1, 4 do
+		bi[i] = self:vert(b[i], color)
+		ti[i] = self:vert(t[i], color)
+	end
+	for i = 1, 4 do
+		local j = i % 4 + 1
+		self:quad(bi[i], bi[j], ti[j], ti[i])
+	end
+	self:quad(bi[1], bi[4], bi[3], bi[2])
+	self:quad(ti[1], ti[2], ti[3], ti[4])
+end
+
 -- Extrudes a 2D outline (counter-clockwise in XY) along Z with a bevel. Star-convex outlines only
 -- (every point visible from the centroid): gears, shields, blades, signs, arrows, crests.
 function Mesh.extrude(self: Builder, outline: { Vector2 }, depth: number, bevel: number, cf: CFrame?, color: Color3?)
