@@ -78,6 +78,9 @@ studio rigs) and, from account day 4, **Glowshroom Marsh** (bounce caps, toxic p
 - A click before the client scripts load is lost, so `src/first/Curtain` listens for it and `Title` honours it.
 - Prizes never open full screen over the wrap, the replay or camera 2. `Main.openTrunks` holds them and `Results` shows
   them as a card beside the trailers.
+- News, the disaster timer and big words share one lane under the score bug (`Fx.luau`, `LANE`). News has it, the timer waits a
+  row lower and starts when its banner has gone. Nothing leaves by sliding up: it would cross the score bug.
+- On a phone the trailer cards give way to the audience vote while a ballot is open (`Hud.refresh`).
 - `Camera2` owns the lens after a knockout until the show ends, a menu opens or the player walks off.
 - Roblox resets CameraType to Custom on respawn. The crane takes it back every frame while it is active; `Replay` hands it back at the end.
 - ViewportFrame portraits take about a second to appear when the machine is busy.
