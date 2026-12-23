@@ -87,6 +87,29 @@ return function(Lab)
 	for _, s in all() do if s.IsPlaying then back += 1 end end
 	Lab.log("SND pause leaves", on, "after pause", back)
 	near(0)
+	-- eight dolls step in the same frame, the nearest one last: it must still be heard
+	music(nil, 0.1)
+	Lab.wait(1)
+	for i = 8, 1, -1 do Sound.at("doll", cam.CFrame.Position + Vector3.new(0, 0, i * 4), 1, 0) end
+	local close = math.huge
+	for _, s in all() do
+		if s.IsPlaying and not s.Looped and s.Parent and s.Parent:IsA("Attachment") then
+			close = math.min(close, ((s.Parent :: any).WorldPosition - cam.CFrame.Position).Magnitude)
+		end
+	end
+	Lab.log("SND nearest of eight dolls heard at", string.format("%.1f", close), "studs, it stands at 4")
+	Lab.wait(1)
+	-- files that do not load: the other layer still plays, and a sound with nothing left is silent without an error
+	for _, s in all() do
+		if table.find({ "9114001863", "9114001801", "9114001273", "9114001365", "9120880067", "9120880314", "9120880810", "9120880071" }, string.match(s.SoundId, "%d+")) then s.SoundId = "" end
+	end
+	for _, name in { "snap", "press" } do
+		local n = 0
+		Sound.play(name)
+		for _, s in all() do if s.IsPlaying and not s.Looped then n += 1 end end
+		Lab.log("SND", name, "with missing files, voices", n)
+		Lab.wait(0.8)
+	end
 	-- forty at once: the limit holds
 	for i = 1, 60 do Sound.at(Sound.names[i % #Sound.names + 1], cam.CFrame.Position + Vector3.new(i, 0, 0), 1, 0, 1) end
 	Lab.wait(0.4)
