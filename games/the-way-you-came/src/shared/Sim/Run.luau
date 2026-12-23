@@ -15,10 +15,15 @@ Run.skip(run, id, t)                 "again" pressed while the caught view runs
 Run.pause(run, on, t)                only alone. Every time in here moves on by the length of the break
 Run.take(run) -> { Event }           what happened since the last call; to = nil means everybody
 Run.front(run, t) -> boolean         is the front door open
+Run.door(run, t) -> boolean          the same, a moment longer: for the check of a step
 Run.gateOpen(run, t) -> boolean
 Run.passes(run, door, t) -> boolean  may somebody walk through this doorway (Check)
 Run.doll(line, k, t) -> { x, z, yaw }?   where doll k is; nil before it comes in
+Run.catchUp(run, id)                 for somebody who comes in late: everything that has happened so far, as events
+Run.fresh(run) -> { { owner, list } }  new steps of every line since the last call ("line")
 Run.nextDoll(run, t)                 tester: the next doll comes now
+Run.give(run, id, what, t)           tester: "person", "treasure", "trap", "gate"
+Run.win(run, id, t)                  tester: out with the person at once
 For the client too:
 Run.reached(dx, dz, yaw) -> boolean  dx, dz = player minus doll: has it got you
 Run.rhythm(began, t) -> boolean      is the front door open because of a line that began then
@@ -331,6 +336,11 @@ function Run.front(run: Run, t: number): boolean
 	return false
 end
 
+-- The same, with a moment of patience for somebody who was in the doorway when it shut.
+function Run.door(run: Run, t: number): boolean
+	return Run.front(run, t) or Run.front(run, t - 0.6)
+end
+
 function Run.gateOpen(run: Run, t: number): boolean
 	return t < run.gateTill
 end
@@ -345,10 +355,6 @@ local function openGate(run: Run, till: number)
 		run.gateTill = till
 		say(run, "gate", { till = till })
 	end
-end
-
-function Run.gate(run: Run, till: number)
-	openGate(run, till)
 end
 
 local function dist(ax: number, az: number, bx: number, bz: number): number
@@ -478,6 +484,15 @@ local function finish(run: Run, t: number, p: Player)
 	say(run, "out", run.result)
 end
 
+-- Tester: out of the door with the person, from wherever you are.
+function Run.win(run: Run, id: number, t: number)
+	local p = Run.player(run, id)
+	if p and p.where == "in" and run.state == "run" then
+		run.person.by = id
+		finish(run, t, p)
+	end
+end
+
 local function begin(run: Run, p: Player, t: number)
 	local samples: { Sample } = {}
 	for _, s in p.before do
@@ -551,7 +566,7 @@ function Run.step(run: Run, id: number, x: number, z: number, yaw: number, t: nu
 		if #p.before > 60 then
 			table.remove(p.before, 1)
 		end
-		if z < 0 or not Run.front(run, t) then
+		if z < 0 or not Run.door(run, t) then
 			return
 		end
 		-- the moment itself, between two looks
@@ -960,26 +975,94 @@ function Run.tick(run: Run, t: number)
 	end
 end
 
+local function whole(list: { Sample }, from: number): { Sample }
+	local out = {}
+	for i = from, #list do
+		local s = list[i]
+		table.insert(out, {
+			math.floor(s[1] * 1000) / 1000,
+			math.floor(s[2] * 100) / 100,
+			math.floor(s[3] * 100) / 100,
+			math.floor(s[4] * 1000) / 1000,
+		})
+	end
+	return out
+end
+
 -- The own walks since the last call, ready to send: { owner, list = { { t, x, z, yaw } } }, t since began.
 function Run.fresh(run: Run): { any }
 	local out = {}
 	for _, l in run.lines do
 		if #l.samples > l.sent then
-			local list = {}
-			for i = l.sent + 1, #l.samples do
-				local s = l.samples[i]
-				table.insert(list, {
-					math.floor(s[1] * 1000) / 1000,
-					math.floor(s[2] * 100) / 100,
-					math.floor(s[3] * 100) / 100,
-					math.floor(s[4] * 1000) / 1000,
-				})
-			end
+			local list = whole(l.samples, l.sent + 1)
 			l.sent = #l.samples
 			table.insert(out, { owner = l.owner, list = list })
 		end
 	end
 	return out
+end
+
+function Run.catchUp(run: Run, id: number)
+	for _, l in run.lines do
+		say(run, "go", { owner = l.owner, began = l.began }, id)
+		say(run, "line", { owner = l.owner, list = whole(l.samples, 1) }, id)
+		for k, doll in l.dolls do
+			if doll.state ~= "in" then
+				say(run, "leave", { owner = l.owner, k = k }, id)
+			end
+		end
+	end
+	for b in run.taken do
+		say(run, "pick", { by = 0, what = "button", id = b }, id)
+	end
+	for tr, who in run.found do
+		say(run, "pick", { by = who, what = "treasure", id = tr }, id)
+	end
+	for _, tr in run.traps do
+		if tr.state ~= "lies" then
+			say(run, "pick", { by = tr.by, what = "trap", id = tr.id }, id)
+		end
+		if tr.state == "set" then
+			say(run, "trap", { id = tr.id, x = tr.x, z = tr.z, yaw = tr.yaw, by = tr.by, snapped = false }, id)
+		end
+	end
+	if run.person.by then
+		say(run, "pick", { by = run.person.by, what = "person", id = 0 }, id)
+	elseif run.person.x ~= run.night.person.x or run.person.z ~= run.night.person.z then
+		say(run, "drop", { x = run.person.x, z = run.person.z }, id)
+	end
+	if run.gateTill > 0 then
+		say(run, "gate", { till = run.gateTill }, id)
+	end
+	if run.doorTill > 0 then
+		say(run, "door", { till = run.doorTill }, id)
+	end
+end
+
+function Run.give(run: Run, id: number, what: string, t: number)
+	local p = Run.player(run, id)
+	if not p or p.where ~= "in" or run.state ~= "run" then
+		return
+	end
+	if what == "person" and not run.person.by then
+		run.person.by = id
+		say(run, "pick", { by = id, what = "person", id = 0 })
+	elseif what == "treasure" then
+		for _, tr in run.night.treasures do
+			if not run.found[tr.id] then
+				run.found[tr.id] = id
+				say(run, "pick", { by = id, what = "treasure", id = tr.id })
+				pay(run, id, Config.TreasurePay)
+			end
+		end
+	elseif what == "trap" and not p.trap then
+		local n = #run.traps + 1
+		table.insert(run.traps, { id = n, x = p.x, z = p.z, yaw = 0, by = id, state = "held" })
+		p.trap = n
+		say(run, "pick", { by = id, what = "trap", id = n })
+	elseif what == "gate" then
+		openGate(run, t + Config.GateOpen)
+	end
 end
 
 function Run.take(run: Run): { Event }
