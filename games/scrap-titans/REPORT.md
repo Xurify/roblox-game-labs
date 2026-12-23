@@ -49,6 +49,8 @@ The full loop has been played by a driver with real key and mouse input in a hid
 Every run figure below comes from builds before 22 Dec 13:26. Throwing a limb, rivals taking your arm, the lower camera and the larger labels came later and have passed `check.sh` but not a run.
 
 ## 5. Scores
+
+Independent tester, 2026-12-23: **8.9 / 10**, given before the last round of fixes. The table below is the builder's own view.
 - **First-minute clarity, 8.** One choice, then a fight. GRAB still has to be noticed.
 - **Game feel, 7.** Limbs fall, land with weight, can be picked up and swung. On a test machine running about ten Studios at 100% CPU, the yard ran at 21 to 52 frames per second, the raid at 6 to 15, and the worst 2 seconds of a fight fell to 4, and in the last run below 1 (a freeze).
 - **Mobile comfort, 7.** Thumb buttons and its own layout. All 14 screens of a tour on an iPhone XR profile (896 x 414) ran with 0 errors, no overlaps and no cut words. No human thumb has tried it.
