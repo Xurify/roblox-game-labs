@@ -43,6 +43,8 @@
 - Desktop, whole loop on the final code (commit `abc1a5a`, 124 s): 0 script errors, 0 warnings. Turned back with 120, wrecked with 420 lying, reclaimed it, beat the rival (1:1), home with 477. Every page matched the server.
 
 ## 5. Self-scores
+
+Independent tester, 2026-12-23: **8.8 / 10**, given before the last round of fixes. The table below is the builder's own view.
 | Area | Score | Evidence |
 | --- | --- | --- |
 | First-minute clarity | 8 | One button on the title; one prompt on the first screen |
