@@ -85,7 +85,14 @@ function Green.moonlit(b: Mesh.Builder, low: Color3, high: Color3, from: Vector3
 		local n = if normal[i].Magnitude > 1e-4 then normal[i].Unit else Vector3.yAxis
 		local k = math.clamp(n:Dot(dir) * 0.62 + 0.38, 0, 1) ^ 1.3
 		local l = low:Lerp(high, k)
-		b.c[i] = Color3.new(col.R * l.R, col.G * l.G, col.B * l.B)
+		-- Neon makes every colour louder: it gets half of the colour and three quarters of the light
+		local red, green, blue = col.R * l.R, col.G * l.G, col.B * l.B
+		local grey = red * 0.3 + green * 0.55 + blue * 0.15
+		b.c[i] = Color3.new(
+			(grey + (red - grey) * 0.52) * 0.8,
+			(grey + (green - grey) * 0.52) * 0.8,
+			(grey + (blue - grey) * 0.52) * 0.8
+		)
 	end
 end
 
@@ -196,15 +203,15 @@ function Green.mat(kind: number): Mesh.Builder
 	local rng = Random.new(kind * 7 + 3)
 	local ROOT = c(38, 80, 82)
 	local TIPS = { c(118, 176, 130), c(92, 152, 124), c(146, 192, 138), c(80, 138, 128) }
-	for i = 1, 300 do
+	for i = 1, 420 do
 		local a, r = rng:NextNumber(0, 2 * pi), rng:NextNumber() ^ 0.62 * 3.6
 		local foot = v3(cos(a) * r, 0, sin(a) * r)
 		-- in small tufts, higher in the middle of each
 		local tuft = math.noise(foot.X * 0.9, foot.Z * 0.9, kind * 3.3)
-		local tall = (0.42 + math.max(tuft, -0.3) * 0.9) * rng:NextNumber(0.7, 1.25)
+		local tall = (0.4 + math.max(tuft, -0.3) * 0.8) * rng:NextNumber(0.7, 1.25)
 		local q = rng:NextNumber(0, 2 * pi)
 		local out, side = v3(cos(q), 0, sin(q)), v3(-sin(q), 0, cos(q))
-		local wide = rng:NextNumber(0.05, 0.1)
+		local wide = rng:NextNumber(0.03, 0.062)
 		local tip = TIPS[i % 4 + 1]
 		Carve.tri(
 			b,
@@ -229,12 +236,12 @@ function Green.pebbles(kind: number): Mesh.Builder
 	local b = Mesh.new()
 	local rng = Random.new(kind * 5)
 	for i = 1, 6 do
-		local r = rng:NextNumber(0.24, 0.72)
+		local r = rng:NextNumber(0.2, 0.66)
 		b:blob(
-			v3(r * 1.2, r * 0.6, r),
+			v3(r * 1.3, r * 0.4, r),
 			1,
 			cf(rng:NextNumber(-1.3, 1.3), r * 0.08, rng:NextNumber(-0.5, 0.5)) * CFrame.Angles(0, i, 0),
-			({ c(150, 154, 186), c(182, 168, 172), c(118, 126, 164) })[i % 3 + 1],
+			({ c(104, 104, 128), c(136, 120, 122), c(78, 84, 114) })[i % 3 + 1],
 			Mesh.rough(0.1, 1.6, i + kind)
 		)
 	end
@@ -275,7 +282,7 @@ function Green.cloud(): Mesh.Builder
 	Carve.warp(b, function(p)
 		return if p.Y < 0 then v3(p.X, p.Y * 0.35 + sin(p.X * 0.35) * cos(p.Z * 0.3) * 0.5, p.Z) else p
 	end)
-	Green.moonlit(b, Color3.new(0.2, 0.21, 0.46), Color3.new(0.74, 0.78, 1))
+	Green.moonlit(b, Color3.new(0.3, 0.31, 0.5), Color3.new(0.72, 0.76, 0.98))
 	return b
 end
 

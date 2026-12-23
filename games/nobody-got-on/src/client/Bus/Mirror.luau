@@ -18,7 +18,7 @@ Mirror.__index = Mirror
 
 local v3, cf, v2 = Vector3.new, CFrame.new, Vector2.new
 local C = Paints.colour
-local WIDE, TALL = 5.8, 2.7
+local WIDE, TALL = 4.9, 2.3
 local SPREAD = 1.72 -- how much wider the bus is on the stage; nobody gets fatter, they only sit further apart
 local LOW = 0.8 -- the seats are this much lower, so that they do not hide the row behind
 local EVERY = 1 / 24 -- the picture is renewed this often, not with every frame

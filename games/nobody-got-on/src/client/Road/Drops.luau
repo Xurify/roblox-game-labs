@@ -123,7 +123,7 @@ function Drops.fall(parent: Instance, at: CFrame, size: Vector3, rate: number, l
 	e.Rate = rate
 	e.Size = NumberSequence.new(1.1)
 	e.Squash = NumberSequence.new(-1.6)
-	e.Transparency = NumberSequence.new(0.3)
+	e.Transparency = NumberSequence.new(0.42)
 	e.LightEmission = 0.4
 	e.LightInfluence = 0.85 -- it shines in the lamps and is hardly there in the dark
 	return e
@@ -198,11 +198,11 @@ function Drops.rings(parent: Instance, at: CFrame, size: Vector3, rate: number, 
 		NumberSequenceKeypoint.new(1, 1.7 * k),
 	})
 	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.2),
-		NumberSequenceKeypoint.new(0.4, 0.5),
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(0.4, 0.66),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	e.LightEmission = 0.35
+	e.LightEmission = 0.25
 	e.LightInfluence = 0.8
 	return e
 end

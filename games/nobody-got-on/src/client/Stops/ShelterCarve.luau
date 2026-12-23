@@ -416,7 +416,9 @@ function Make.tree(): Mesh.Builder
 			BARK
 		)
 	end
-	local LEAF = { c(66, 128, 116), c(84, 148, 122), c(54, 110, 112), c(102, 160, 126) }
+	-- a dark heart, and over it leaves that lie like tiles: they make the edge and catch the light
+	local HEART, LEAF = c(50, 104, 112), { c(96, 172, 142), c(126, 196, 148), c(76, 146, 138), c(160, 214, 150) }
+	local rng = Random.new(3)
 	for i, q in
 		{
 			{ -1.4, 15.4, -0.4, 9 },
@@ -430,15 +432,26 @@ function Make.tree(): Mesh.Builder
 			{ 1.6, 17.6, -0.6, 5.4 },
 		}
 	do
-		b:blob(
-			v3(q[4] * 1.15, q[4] * 0.8, q[4]),
-			3,
-			cf(q[1], q[2], q[3]),
-			LEAF[i % 4 + 1],
-			Mesh.rough(0.13, 3.2, i * 3)
-		)
+		local mid, size = v3(q[1], q[2], q[3]), v3(q[4] * 1.15, q[4] * 0.8, q[4]) / 2
+		b:blob(size * 1.86, 2, cf(mid), HEART, Mesh.rough(0.08, 2, i * 3))
+		for k = 1, math.floor(q[4] * q[4] * 3.4) do
+			local dir = rng:NextUnitVector()
+			if dir.Y > -0.55 then
+				local p = mid + dir * size * rng:NextNumber(0.94, 1.08)
+				-- hangs a little, points outwards
+				local out = (dir * v3(1, 0.5, 1) - v3(0, 0.35, 0)).Unit
+				local side = out:Cross(Vector3.yAxis).Unit * rng:NextNumber(0.34, 0.6)
+				local long = out * rng:NextNumber(0.9, 1.5)
+				local face = (dir + v3(0, 0.6, 0)).Unit
+				local col = LEAF[k % 4 + 1]:Lerp(HEART, math.clamp(0.3 - dir.Y * 0.5, 0, 0.7))
+				local foot, tip = b:vert(p - long * 0.5, col:Lerp(HEART, 0.4)), b:vert(p + long * 0.6 - face * 0.1, col)
+				local l, r = b:vert(p - side + face * 0.05, col), b:vert(p + side + face * 0.05, col)
+				Carve.tri(b, foot, l, tip, face)
+				Carve.tri(b, foot, r, tip, face)
+			end
+		end
 	end
-	b:shade({ low = 0.5, high = 1.16, under = 0.34, grain = 0.12, tint = c(20, 34, 96) })
+	b:shade({ low = 0.8, high = 1.1, under = 0.1, grain = 0.12, tint = c(20, 34, 96) })
 	return b
 end
 
@@ -590,7 +603,7 @@ Make.RECIPES = {
 	lamp = { make = Make.lamp, o = { smooth = 60, material = Mat.SmoothPlastic } },
 	pole = { make = Make.pole, o = { smooth = 50, material = Mat.SmoothPlastic } },
 	plate = { make = Make.plate, o = { smooth = 40, material = Mat.SmoothPlastic } },
-	tree = { make = Make.tree, o = { smooth = 65, material = Mat.SmoothPlastic, uv = 5 }, dress = true },
+	tree = { make = Make.tree, o = { smooth = 50, material = Mat.SmoothPlastic } },
 	rock = { make = Make.rock, o = { smooth = 45, material = Mat.Slate, uv = 6 } },
 	lantern = { make = Make.lantern, o = { smooth = 50, material = Mat.Metal } },
 	box = { make = Make.box, o = { smooth = 35, material = Mat.Wood, uv = 6 } },
@@ -614,7 +627,7 @@ for i = 1, 3 do
 		make = function()
 			return Green.pebbles(i)
 		end,
-		o = { smooth = 60, material = Mat.SmoothPlastic },
+		o = { smooth = 40, material = Mat.Slate, uv = 3 },
 	}
 	Make.RECIPES["stone" .. i] = {
 		make = function()

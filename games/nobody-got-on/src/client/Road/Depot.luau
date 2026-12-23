@@ -13,8 +13,9 @@ local Types = require(script.Parent.Types)
 local Depot = {}
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local FLOOR = Hall.FLOOR
-Depot.TITLE = CFrame.lookAt(v3(6.4, 2.6, -47), v3(-0.6, 7.4, -20))
-Depot.TITLE_VIEW = 58
+-- the same numbers as Sim/Shots.TITLE of the transitions
+Depot.TITLE = CFrame.lookAt(v3(6.4, 2.3, -40.5), v3(0.9, 5.7, -22))
+Depot.TITLE_VIEW = 56
 
 local made: Model? = nil
 function Depot.build(): Model

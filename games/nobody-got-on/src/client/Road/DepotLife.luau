@@ -3,6 +3,7 @@
 covers, clocks, the rolling doors, a drop that falls into a puddle. Runs only while the depot stands in the workspace.
 Attributes of the depot model:
   Z       set by Plain/Depot: studs behind the bus (negative: still ahead)
+  Pose    set by Plain/Depot: where the hall stands on the winding road
   Doors   0 to 1 opens the front doors now, whatever the bus does. nil: they open by themselves when the bus rolls
   Lamps   0 to 1, how bright the hall is (default 1) ]]
 local Lighting = game:GetService("Lighting")
@@ -205,6 +206,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 	local MOON = Life.MOON
 	local moon, moonImage = Heaven.moon(model, 300)
 	moon.CFrame = cf(MOON * 700)
+	moon.Name = "HallMoon" -- "Moon" is the one of the landscape, which has to go while we are in here
 	for i, q in { v3(-22, 0, -20), v3(-4, 0, -34), v3(13, 0, -6), v3(-10, 0, -50), v3(25, 0, -28) } do
 		local foot = q + v3(0, F, 0)
 		local far = 44 + i * 2
@@ -227,6 +229,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 	end
 	local low, lowImage = Heaven.moon(model, 300)
 	low.CFrame = cf(v3(MOON.X, -MOON.Y, MOON.Z) * 700 + v3(0, 2 * F, 0))
+	low.Name = "HallMoonUnder"
 	local bus = Pools.bus(F)
 
 	-- a leaky roof
@@ -423,7 +426,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		dt = math.min(dt, 0.1)
 		time += dt
 		local z: number = model:GetAttribute("Z") :: number? or 0
-		local by = cf(0, 0, z)
+		local by: CFrame = model:GetAttribute("Pose") :: CFrame? or cf(0, 0, z)
 		local lamps: number = model:GetAttribute("Lamps") :: number? or 1
 
 		-- inside or out: the light, and which moon

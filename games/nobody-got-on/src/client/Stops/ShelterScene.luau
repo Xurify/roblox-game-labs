@@ -26,7 +26,7 @@ local Mat = Enum.Material
 local G, HOME = BusPlan.GROUND, Make.HOME
 local WARM = c(255, 184, 104)
 local CLEAR = Color3.new(1, 1, 1)
-local CLOUD = cf(50, 47, -20)
+local CLOUD = cf(50, 46, -20)
 
 -- ---------------------------------------------------------------- shapes, carved once and kept
 local made: { [string]: MeshPart | false } = {}
@@ -328,7 +328,7 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 	for _ = 1, 700 do
 		local x, z = a.x0 + 4 + rng:next() * 46, a.z0 + 4 + rng:next() * 70
 		local w = wet(x, z)
-		if w > -0.12 and w < 0.02 and noise(x * 0.4, z * 0.4, 2) > 0 then
+		if w > -0.12 and w < 0.02 and noise(x * 0.4, z * 0.4, 2) > 0.16 then
 			local p = put(
 				"pebbles" .. rng:int(1, 3),
 				cf(x, G - 0.02, z) * ang(0, rng:next() * 6.28, 0),
@@ -371,7 +371,9 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 	local lean = v3(0.05, 0, 0.13)
 	for _, r in
 		{
-			{ 15.4, -21, 9.4, 32, 620 }, -- between the bus and the roof
+			-- between the bus and the roof. Not right on the path: a drop before the eye is as wide as a door
+			{ 15.4, -30.5, 9.4, 15, 300 },
+			{ 15.4, -11.5, 9.4, 11, 230 },
 			{ 28.6, 0, 15, 17, 240 },
 			{ 28.6, -43, 15, 20, 240 },
 			{ 48, -21, 24, 70, 420 },
@@ -403,7 +405,7 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 	for i = 1, 3 do
 		local wings = {}
 		for w = 1, 2 do
-			wings[w] = Carve.part(place, v3(0.2, 0.02, 0.26), cf(0, -80, 0), c(250, 232, 200))
+			wings[w] = Carve.part(place, v3(0.2, 0.02, 0.26), cf(0, -80, 0), c(126, 92, 82))
 			wings[w].CastShadow = false
 		end
 		table.insert(s.flies, { wings[1], wings[2], i * 2.1 })
