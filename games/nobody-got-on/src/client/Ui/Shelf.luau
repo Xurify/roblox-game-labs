@@ -375,43 +375,43 @@ function Shelf.fill()
 		end
 	end
 	-- ---------------------------------------------------- the machine
-	paint("machine", 480, 184, 1.4, function(c)
+	paint("machine", 512, 184, 1.4, function(c)
 		local body = function(x: number, y: number): number
-			return box(240, 60, 206, 86, 30)(x, y)
+			return box(256, 60, 222, 86, 30)(x, y)
 		end
-		local lip = box(240, 146, 226, 13, 9)
+		local lip = box(256, 146, 240, 13, 9)
 		Goods.shadow(c, both(body, lip), 16, 0.6)
 		c:fill(body, Goods.enamel(body, Look.TEAL, 170, 0.01))
 		c:fill(minus(body, grow(body, -6)), Goods.brass(body, -20, 150, 2, 3))
-		Goods.gloss(c, grow(body, -5), 240, 66, 330, 150, 0.8)
+		Goods.gloss(c, grow(body, -5), 256, 66, 350, 150, 0.8)
 		-- a brass frame with the numbers behind it
-		local frame = box(240, 78, 122, 43, 14)
+		local frame = box(256, 78, 122, 43, 14)
 		Goods.shadow(c, frame, 7, 0.6)
 		c:fill(frame, Goods.brass(frame, 34, 122, 4, 4))
-		local window = box(240, 78, 106, 29, 6)
+		local window = box(256, 78, 106, 29, 6)
 		c:fill(grow(window, 2), hex("4A2C18"))
 		c:fill(window, hex("15111C"))
-		for _, x in { 132, 348 } do
-			Goods.screw(c, x - (if x < 240 then 7 else -7), 78, 5.5, x)
+		for _, x in { 148, 364 } do
+			Goods.screw(c, x - (if x < 256 then 7 else -7), 78, 5.5, x)
 		end
-		for _, x in { 62, 418 } do
+		for _, x in { 58, 454 } do
 			Goods.screw(c, x, 40, 7, x * 1.7)
 			Goods.screw(c, x, 112, 7, x * 0.9)
 		end
 		-- a small star on both sides
-		for _, x in { 92, 388 } do
+		for _, x in { 98, 414 } do
 			c:fill(star(x, 77, 15, 6.6, 5), function()
 				return 0.96, 0.72, 0.3, 0.95
 			end)
 		end
-		Goods.chip(c, 52, 84, 4, 3)
-		Goods.chip(c, 401, 26, 3, 5)
+		Goods.chip(c, 48, 80, 4, 3)
+		Goods.chip(c, 432, 24, 3, 5)
 		-- the mouth: teeth to tear the paper on
 		c:fill(lip, Goods.brass(lip, 130, 162, 8, 3.4))
-		c:fill(box(240, 150, 218, 3.6, 3), hex("20130E"))
+		c:fill(box(256, 150, 232, 3.6, 3), hex("20130E"))
 		c:fill(function(x, y)
 			local t = math.abs(x % 9 - 4.5)
-			return math.max(math.abs(x - 240) - 216, y - 161 + t * 0.9, 155 - y)
+			return math.max(math.abs(x - 256) - 230, y - 161 + t * 0.9, 155 - y)
 		end, function(_, y)
 			local k = 1.1 - (y - 155) * 0.07
 			return 0.95 * k, 0.76 * k, 0.45 * k, 1
@@ -454,8 +454,8 @@ function Shelf.fill()
 	paint("stamp", 236, 236, 1.3, function(c)
 		-- what the big stamp leaves behind. White, coloured by the label
 		local white = Color3.new(1, 1, 1)
-		c:fill(ring(118, 118, 102, 7), white)
-		c:fill(ring(118, 118, 90, 2.4), white)
+		c:fill(ring(118, 118, 100, 10), white)
+		c:fill(ring(118, 118, 87, 3), white)
 		for i = 0, 1 do
 			for k = -1, 1 do
 				local a = math.rad(90 + i * 180 + k * 21)
@@ -490,6 +490,15 @@ function Shelf.fill()
 		local collar = box(110, 205, 30, 6, 3)
 		c:fill(collar, Goods.brass(collar, 198, 212, 2, 2))
 	end)
+	paint("strand", 24, 10, 3, function(c)
+		-- a short piece of twisted black wool thread
+		local s = pen({ 5, 5, 19, 5 }, 7)
+		c:fill(s, function(x, y, d)
+			local twist = math.sin((x * 0.9 + (y - 5) * 1.1) * 1.75)
+			local k = 0.07 + smooth(0.2, 1, twist) * 0.07 + math.max(0, 5 - y) * 0.025 - smooth(-1.4, 0, d) * 0.05
+			return k * 1.05, k * 0.92, k * 1.3, 1
+		end)
+	end)
 	paint("hole", 34, 34, 1.8, function(c)
 		-- punched out: you look through the paper into the dark, its cut edge catches the light below
 		c:fill(circle(17, 17.8, 12.6), function()
@@ -516,15 +525,16 @@ function Shelf.fill()
 	stub("stub_best", hex("F7D27C"), hex("B8322A"), 5)
 	long("long_lost", hex("AEB4C4"), hex("6D7898"), false, 7)
 	stub("stub_lost", hex("AEB4C4"), hex("2A3157"), 7)
-	paint("flood", 430, 330, 1, function(c)
+	paint("flood", 520, 330, 1, function(c)
 		-- ink that ran out from the wheel over the whole front of the bus. Middle = the wheel
 		local function blot(x: number, y: number): number
 			local dx, dy = x - 350, y - 118
 			local a = Canvas.angle(dy, dx)
 			local r = math.sqrt(dx * dx + dy * dy * 1.25)
-			local reach = 74
-				+ noise(math.cos(a) * 1.7, math.sin(a) * 1.7, 4) * 44
-				+ noise(math.cos(a) * 6, math.sin(a) * 6, 9) * 17
+			local u, v = math.cos(a), math.sin(a)
+			-- hair, not water: this is somebody
+			local hair = math.abs((a / math.pi * 17 + noise(u * 2, v * 2, 6) * 2.5) % 1 - 0.5) * 2
+			local reach = 66 + noise(u * 1.3, v * 1.3, 4) * 26 + hair * (13 + noise(a * 3, 2, 8) * 14)
 			return (r - reach) * 0.7
 		end
 		local drops = both(
