@@ -1,6 +1,6 @@
 # Scrap Titans: where it is going
 
-Written 2026-12-23 from the owner's ideas. Status: step 1 is being built, the rest is a plan.
+Written 2026-12-23 from the owner's ideas. Status: step 1 is being built, the rest is a plan. The reasons and sources are in [decisions.md](decisions.md).
 
 **In one sentence:** build a Mecha, climb in, rip theirs apart, wear the pieces.
 

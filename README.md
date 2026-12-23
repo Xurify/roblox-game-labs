@@ -18,7 +18,7 @@ Eleven playable Roblox prototypes. Everything you see is built from code: no ass
 
 Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played two of the games so far (Scrap Titans and Catalyst Isles) and found both too busy. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
 
-[Play](#play) · [Where things are](#where-things-are) · [Work on a game](#work-on-a-game)
+[Why it works this way](docs/DECISIONS.md) · [Play](#play) · [Where things are](#where-things-are) · [Work on a game](#work-on-a-game)
 
 ## Dodgeblitz Arena
 
@@ -252,6 +252,7 @@ Shovel coal, cook, wind the clocks and search the stops for supplies. Someone cu
 | `kit/` | Shared interface, icon and sound code (`client/Kit`), its demo, and the sound generator (`foundry`) |
 | `lab/` | Tools that play the games in a hidden Studio and measure them; play routes in `routes` |
 | `template/` | Starting point for a new game |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Why we do things this way, with sources worth reading |
 | `docs/design/` | Loops, sound, performance and monetization notes for all games |
 | `docs/process/` | Briefs for building, repairing and scoring a game |
 | `scripts/` | Build or check every game at once |
