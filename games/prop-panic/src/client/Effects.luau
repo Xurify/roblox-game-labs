@@ -143,24 +143,52 @@ local function burst(look: string, at: Vector3, count: number, color: Color3?, s
 end
 Effects.burst = burst
 
--- little solid things: buttons, stars and tufts that tumble out and vanish
-type Bit = { part: MeshPart, v: Vector3, w: Vector3, born: number, life: number, floor: number, size: Vector3 }
+-- little solid things: buttons, stars and tufts that tumble out and vanish (pooled + BulkMoveTo)
+type Bit = {
+	kind: string,
+	part: MeshPart,
+	pos: Vector3,
+	rot: CFrame,
+	v: Vector3,
+	w: Vector3,
+	born: number,
+	life: number,
+	floor: number,
+	size: Vector3,
+}
 local bits: { Bit } = {}
+local bitPool: { [string]: { MeshPart } } = {}
+local bitMoveParts: { BasePart } = {}
+local bitMoveCfs: { CFrame } = {}
+local HIDE_CF = CF(0, -5000, 0)
+local MAX_BIT_POOL = 20
+
 function Effects.toss(at: Vector3, names: { string }, count: number, power: number)
 	for i = 1, count do
-		local t = Critters.part(names[(i - 1) % #names + 1])
+		local kind = names[(i - 1) % #names + 1]
+		local t = Critters.part(kind)
 		if t and #bits < 60 then
-			local p = t:Clone()
+			local bucket = bitPool[kind]
+			local p: MeshPart
+			if bucket and #bucket > 0 then
+				p = bucket[#bucket]
+				bucket[#bucket] = nil
+			else
+				p = t:Clone()
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.Parent = home
+			end
 			p.Transparency = 0
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 			local full = t:GetAttribute("Full") :: Vector3
 			local size = full * rng:NextNumber(0.7, 1.25)
 			p.Size = size
 			p.CFrame = CF(at)
-			p.Parent = home
 			local a = rng:NextNumber(0, math.pi * 2)
 			table.insert(bits, {
+				kind = kind,
 				part = p,
+				pos = at,
+				rot = CFrame.identity,
 				v = V3(
 					math.cos(a) * power * rng:NextNumber(0.4, 1),
 					power * rng:NextNumber(0.8, 1.7),
@@ -177,24 +205,49 @@ function Effects.toss(at: Vector3, names: { string }, count: number, power: numb
 end
 
 function Effects.step(dt: number)
+	if #bits == 0 then
+		return
+	end
 	local now = os.clock()
+	table.clear(bitMoveParts)
+	table.clear(bitMoveCfs)
 	for i = #bits, 1, -1 do
 		local b = bits[i]
 		local age = (now - b.born) / b.life
 		if age >= 1 then
-			b.part:Destroy()
+			local bucket = bitPool[b.kind]
+			if not bucket then
+				bucket = {}
+				bitPool[b.kind] = bucket
+			end
+			if #bucket < MAX_BIT_POOL then
+				local n = #bitMoveParts + 1
+				bitMoveParts[n] = b.part
+				bitMoveCfs[n] = HIDE_CF
+				table.insert(bucket, b.part)
+			else
+				b.part:Destroy()
+			end
 			table.remove(bits, i)
 			continue
 		end
 		b.v -= V3(0, 62 * dt, 0)
-		local pos = b.part.Position + b.v * dt
+		local pos = b.pos + b.v * dt
 		if pos.Y < b.floor and b.v.Y < 0 then
 			pos = V3(pos.X, b.floor, pos.Z)
 			b.v = V3(b.v.X * 0.6, -b.v.Y * 0.45, b.v.Z * 0.6)
 		end
-		b.part.CFrame = CF(pos) * b.part.CFrame.Rotation * CFrame.Angles(b.w.X * dt, b.w.Y * dt, b.w.Z * dt)
-		local s = if age > 0.7 then (1 - age) / 0.3 else 1
-		b.part.Size = b.size * math.max(0.05, s)
+		b.pos = pos
+		b.rot *= CFrame.Angles(b.w.X * dt, b.w.Y * dt, b.w.Z * dt)
+		local n = #bitMoveParts + 1
+		bitMoveParts[n] = b.part
+		bitMoveCfs[n] = b.rot + pos
+		if age > 0.7 then
+			b.part.Size = b.size * math.max(0.05, (1 - age) / 0.3)
+		end
+	end
+	if #bitMoveParts > 0 then
+		workspace:BulkMoveTo(bitMoveParts, bitMoveCfs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

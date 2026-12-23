@@ -402,8 +402,7 @@ task.spawn(function()
 		function()
 			begun = true
 			send("curtain")
-			Paint.budget = 0.005
-			task.delay(3, Panels.warm)
+			Paint.budget = 0.003
 			Hud.show(true)
 			Signs.show(true)
 		end
@@ -539,7 +538,6 @@ Net.Notify.OnClientEvent:Connect(function(kind: string, payload: any)
 			local hunter = mine.role == "hunter"
 			Sfx.play("ready")
 			Hud.announce(if hunter then "You carry the lantern" else "Quick, become something!", Felt.Mint)
-			task.delay(4, Results.warm)
 		elseif ph == "Hunt" then
 			Sfx.play("chime")
 			task.delay(0.9, Sfx.play, "door", nil)
