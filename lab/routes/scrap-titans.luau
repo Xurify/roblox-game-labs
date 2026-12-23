@@ -59,10 +59,18 @@ return function(Lab)
 		end
 		Lab.log("TEXTS " .. tag .. ": " .. string.sub(table.concat(o, " | "), 1, 900))
 	end
-	-- The camera stands 70 studs in front of the feet both times.
+	-- The camera stands 60 studs from the feet both times, on the first side with a clear view.
 	function sizeShot(c, name)
-		local feet = Vector3.new(c.Position.X, 0, c.Position.Z)
-		Lab.cam(feet + c.CFrame.LookVector * 60 + c.CFrame.RightVector * 36 + Vector3.new(0, 16, 0), feet + Vector3.new(0, 14, 0), 50) Lab.shot(name) Lab.wait(0.15) Lab.cam()
+		local feet = Vector3.new(c.Position.X, 1, c.Position.Z)
+		local eye
+		for i = 0, 11 do
+			local a = math.rad(200 + i * 30)
+			local at = feet + (c.CFrame * CFrame.Angles(0, a, 0)).LookVector * Vector3.new(60, 0, 60) + Vector3.new(0, 14, 0)
+			local from = feet + Vector3.new(0, 5, 0)
+			local p = RaycastParams.new() p.FilterType = Enum.RaycastFilterType.Include p.FilterDescendantsInstances = { workspace:FindFirstChild("Map"), workspace:FindFirstChild("Scenery") }
+			if not workspace:Raycast(from, at - from, p) then eye = at break end
+		end
+		Lab.cam(eye or feet + Vector3.new(0, 40, 45), feet + Vector3.new(0, 11, 0), 44) Lab.shot(name) Lab.wait(0.15) Lab.cam()
 	end
 	Lab.shot("title")
 	local e = os.clock() + 14

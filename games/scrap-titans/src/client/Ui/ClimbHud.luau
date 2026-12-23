@@ -256,14 +256,17 @@ local function step(dt: number)
 		Hud.coach(if touch then {} else { "E" }, "BOLT IT ON")
 	elseif state.first and state.bolts == 0 and not state.torn and foe then
 		if not fired then
-			Hud.coach(if touch then {} else { "CLICK" }, "HOLD TO SHOOT HIS BIG ARM")
+			Hud.coach(
+				if touch then {} else { "CLICK" },
+				if touch then "HOLD FIRE ON HIS BIG ARM" else "HOLD TO SHOOT HIS BIG ARM"
+			)
 		elseif limbLeft < 0.6 then
 			Hud.coach({}, "KEEP GOING, IT'S COMING OFF")
 		else
 			Hud.coach({}, "SHOOT THE BLUE ARM")
 		end
-	elseif state.first and not walked then
-		Hud.coach(if touch then {} else { "W", "A", "S", "D" }, "WALK")
+	elseif state.first and not walked and state.bolts == 0 then
+		Hud.coach(if touch then {} else { "W", "A", "S", "D" }, if touch then "PUSH THE STICK TO WALK" else "WALK")
 	else
 		Hud.coach({}, "")
 	end
