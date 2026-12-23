@@ -659,6 +659,32 @@ local function disco(): B
 	return b
 end
 
+-- A film-leader card, painted on both sides. The board is white so the client can tint it.
+local function countBoard(): B
+	local b = Mesh.new()
+	b:extrude(rounded(7.4, 9.8, 1.1), 0.7, 0.12, CF(0, 4.95, 0), Color3.new(1, 1, 1))
+	for _, x in { -2.6, 2.6 } do
+		b:box(V3(0.7, 0.35, 2.2), 0.08, CF(x, 0.18, 0), PLY_DARK)
+	end
+	return b
+end
+local function countDisc(): B
+	local b = Mesh.new()
+	local at = CF(0, 5.1, 0)
+	b:extrude(rounded(6.4, 8.6, 0.7), 0.84, 0.05, CF(0, 4.95, 0), P.Cream)
+	b:box(V3(6.2, 0.16, 0.9), 0.02, at, P.ChocolateDark)
+	b:box(V3(0.16, 8.4, 0.9), 0.02, at, P.ChocolateDark)
+	for i, r in { 2.9, 2.62, 2.35, 2.1 } do
+		b:lathe(
+			{ V2(0, -0.46 - i * 0.015), V2(r, -0.46 - i * 0.015), V2(r, 0.46 + i * 0.015), V2(0, 0.46 + i * 0.015) },
+			30,
+			at * ANG(pi / 2, 0, 0),
+			if i % 2 == 1 then P.ChocolateDark else P.Cream
+		)
+	end
+	return b
+end
+
 local function face(fn: () -> B): () -> B
 	return function()
 		bare = true
@@ -688,6 +714,8 @@ PropMeshes.jobs = {
 	MoonFace = shaded(face(moon), 0.85),
 	Reeds = shaded(reeds, 0.7),
 	ReedsFace = shaded(face(reeds), 0.7),
+	CountFace = shaded(countBoard, 0.85),
+	CountDisc = shaded(countDisc, 0.9),
 	Crate = shaded(crate, 0.7),
 	Barrel = shaded(barrel, 0.75),
 	CarBody = shaded(carBody, 0.8),

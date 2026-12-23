@@ -462,6 +462,26 @@ function Fx.timber(hits: number)
 		Fx.announce(`One wall, {hits} contestants`, "gold")
 	end
 end
+-- You set off a countdown and it went all the way.
+function Fx.run(count: number)
+	local w = Ui.lettering(
+		root,
+		"ALL FALL DOWN!",
+		74,
+		{ size = off(1000, 110), pos = UDim2.fromScale(0.5, 0.42), anchor = V2(0.5, 0.5), z = 7 }
+	)
+	w.root.Rotation = 3
+	Motion.enter(w.root, 0.3, 4.2, 0.38)
+	Motion.kickFov(-5)
+	Sound.applause(2.4, 1)
+	Sfx.play("fanfare")
+	Fx.announce(`{count} pieces of scenery, one bonk`, "gold")
+	task.delay(1.6, function()
+		Motion.spring(w.root, { Position = UDim2.new(0.5, 0, 0.42, -700) }, 2.6, 1, function()
+			w.root:Destroy()
+		end)
+	end)
+end
 function Fx.knockout(n: number)
 	wordAt = wordAt % #WORDS + 1
 	local y = if os.clock() - lastDisaster < 1.8 then 0.48 else 0.3

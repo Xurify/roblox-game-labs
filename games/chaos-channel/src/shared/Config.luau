@@ -87,6 +87,7 @@ local Config = {
 			Record = true,
 			Moon = true,
 			Reeds = true,
+			Count = true,
 		} :: { [string]: boolean },
 		Damage = 44,
 		StunSeconds = 1.1, -- bots stay where they are
@@ -96,6 +97,8 @@ local Config = {
 		DownSeconds = 11,
 		RaiseSeconds = 1.4,
 		BotCooldown = 9,
+		-- the countdown cards: light, quick, and each one takes the next with it
+		Card = { Damage = 24, WarnSeconds = 0.26, DropSeconds = 0.4, Lean = 0.17 },
 	},
 
 	Recipes = {

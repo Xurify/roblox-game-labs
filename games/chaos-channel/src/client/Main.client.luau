@@ -337,6 +337,11 @@ local on: { [string]: (any) -> () } = {
 	end,
 	previously = previously,
 	timber = function(d)
+		if d.run then
+			Fx.run(d.run)
+			Hud.cheer(250 * d.run)
+			return
+		end
 		Fx.timber(d.hits or 1)
 		Hud.cheer(300 * (d.hits or 1))
 	end,

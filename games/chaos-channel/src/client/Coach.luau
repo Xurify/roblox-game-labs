@@ -72,6 +72,7 @@ local function say(line: Line?)
 	card = c
 end
 
+local wallUntil, wallKind = 0, "wall"
 local function pick(): Line?
 	if player:GetAttribute("IsDirector") == true then
 		return nil
@@ -100,10 +101,16 @@ local function pick(): Line?
 			return { id = "trunk", text = "Run into a prize trunk", icon = "gift-box" }
 		elseif not done.make and (m.wood or 0) >= 3 then
 			return { id = "make", text = "Make the plunger launcher", key = "2", pad = "xbox-y", icon = "crosshairs" }
-		elseif not Timber.dropped and Timber.near() then
+		end
+		local near = if Timber.dropped then nil else Timber.near()
+		if near then
+			wallUntil, wallKind = os.clock() + 4, near
+		end
+		-- stays up while you walk around the thing
+		if os.clock() < wallUntil and not Timber.dropped then
 			return {
 				id = "wall",
-				text = "Knock the wall down on them",
+				text = if wallKind == "card" then "Bonk a card, start the countdown" else "Knock the wall down on them",
 				key = "LMB",
 				pad = "xbox-rt",
 				icon = "hammer-code",

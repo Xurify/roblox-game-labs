@@ -27,6 +27,9 @@ type Wall = {
 	home: CFrame,
 	size: Vector3,
 	pieces: { Piece },
+	card: boolean,
+	link: number,
+	cfg: Fall.Cfg,
 	side: number,
 	at: number,
 	dropped: boolean,
@@ -34,6 +37,7 @@ type Wall = {
 	raised: boolean,
 	shadow: { BasePart },
 }
+local SCALE = { 0, 2, 4, 5, 7, 9, 11, 12, 14 }
 local active: { [Wall]: boolean } = {}
 
 local function pose(w: Wall, tip: number)
@@ -83,7 +87,22 @@ local function distance(pos: Vector3): number
 	return if cam then (cam.Focus.Position - pos).Magnitude else 999
 end
 
+-- a countdown card: a light clap and a puff at its top edge
+local function clap(w: Wall)
+	local edge = w.home * CF(0, 0.8, w.side * w.size.Y * 0.95)
+	local d = distance(edge.Position)
+	if d < 130 then
+		Sfx.play("impact", { at = edge.Position, range = 110, power = 0.35 })
+		Burst.dust(edge.Position, 1.1, 5)
+		Motion.shake(math.clamp(0.3 - d / 200, 0, 0.25))
+	end
+end
+
 local function crash(w: Wall)
+	if w.card then
+		clap(w)
+		return
+	end
 	local mid = w.home * CF(0, 1, w.side * w.size.Y / 2)
 	local d = distance(mid.Position)
 	if d > 150 then
@@ -108,18 +127,20 @@ end
 
 local function step()
 	local now = Workspace:GetServerTimeNow()
-	local land = Fall.landsAt(CFG)
 	for w in active do
 		local t = now - w.at
-		pose(w, Fall.tip(CFG, t))
+		local land = Fall.landsAt(w.cfg)
+		pose(w, Fall.tip(w.cfg, t))
 		if t < land then
 			local u = math.clamp(t / land, 0, 1)
 			for i, s in w.shadow do
 				s.Transparency = if i == 1 then 0.8 - u * 0.4 else 0.15 + math.abs(math.sin(t * 9)) * 0.35
 			end
-			if not w.dropped and t >= CFG.WarnSeconds then
+			if not w.dropped and t >= w.cfg.WarnSeconds then
 				w.dropped = true
-				Sfx.play("whoosh", { at = w.home.Position, range = 120 })
+				if not w.card then
+					Sfx.play("whoosh", { at = w.home.Position, range = 120 })
+				end
 			end
 		elseif not w.landed then
 			w.landed = true
@@ -129,7 +150,9 @@ local function step()
 			end
 		elseif not w.raised and t >= land + CFG.DownSeconds then
 			w.raised = true
-			Sfx.play("clunk", { at = w.home.Position, range = 70, power = 0.4 })
+			if not w.card or w.link == 0 then
+				Sfx.play("clunk", { at = w.home.Position, range = 70, power = 0.4 })
+			end
 		end
 	end
 end
@@ -146,6 +169,9 @@ function Timber.register(part: BasePart, foot: CFrame, dressing: { Instance })
 		home = foot,
 		size = part.Size,
 		pieces = {},
+		card = part:GetAttribute("Kind") == "Count",
+		link = 0,
+		cfg = Fall.timing(CFG, false, 0),
 		side = 1,
 		at = 0,
 		dropped = false,
@@ -173,14 +199,24 @@ function Timber.register(part: BasePart, foot: CFrame, dressing: { Instance })
 		end
 		unmark(w)
 		w.at, w.side = at, (part:GetAttribute("FallSide") :: number?) or 1
+		w.link = (part:GetAttribute("Link") :: number?) or 0
+		w.cfg = Fall.timing(CFG, w.card, w.link)
 		w.dropped, w.landed, w.raised = false, false, false
 		active[w] = true
-		if Workspace:GetServerTimeNow() - at < CFG.WarnSeconds then
-			mark(w)
+		if Workspace:GetServerTimeNow() - at < Fall.landsAt(w.cfg) then
+			-- a card gives itself away; the shadow is for the big ones
+			if not w.card or w.link == 0 then
+				mark(w)
+			end
 			local top = (foot * CF(0, part.Size.Y * 0.8, 0)).Position
-			Sfx.play("knock", { at = foot.Position, range = 120 })
-			Sfx.play("flutter", { at = foot.Position, range = 90 })
-			if Timber.shout and distance(top) < 95 then
+			if w.card then
+				-- the run plays its way up a scale
+				Sfx.play("knock", { at = foot.Position, range = 140, pitch = 2 ^ (SCALE[w.link % #SCALE + 1] / 12) })
+			else
+				Sfx.play("knock", { at = foot.Position, range = 120 })
+				Sfx.play("flutter", { at = foot.Position, range = 90 })
+			end
+			if Timber.shout and w.link == 0 and distance(top) < 95 then
 				Timber.shout(top)
 			end
 			if distance(top) < 30 then
@@ -192,22 +228,22 @@ function Timber.register(part: BasePart, foot: CFrame, dressing: { Instance })
 	read()
 end
 
--- Is there a standing wall in mallet reach?
-function Timber.near(): boolean
+-- The standing wall in mallet reach, if there is one: "card" for a countdown card.
+function Timber.near(): string?
 	local ch = Players.LocalPlayer.Character
 	local me = ch and ch:FindFirstChild("HumanoidRootPart")
 	if not (me and me:IsA("BasePart")) then
-		return false
+		return nil
 	end
 	for _, w in known do
 		if not active[w] and (w.home.Position - me.Position).Magnitude < 26 then
 			local p = w.home:PointToObjectSpace(me.Position)
 			if Fall.push(p.X, p.Z, w.size.X / 2, CFG.Reach) then
-				return true
+				return if w.card then "card" else "wall"
 			end
 		end
 	end
-	return false
+	return nil
 end
 
 function Timber.init()

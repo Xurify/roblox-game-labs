@@ -646,6 +646,13 @@ local function performMelee(c: Contestant, dirOverride: Vector3?)
 			Timber.push(wall, side, c)
 			return
 		end
+		if best and c.player then
+			-- the same swing carries through to a countdown card behind them
+			local card, way = Timber.find(origin, forward, nil, true)
+			if card then
+				Timber.push(card, way, c)
+			end
+		end
 	end
 	if best then
 		damageContestant(best, weapon.damage, c, if c.sharpAxe then "a golden mallet" else "a foam mallet")
@@ -657,8 +664,9 @@ local function wallLands(d: Timber.Drop)
 	local hit: { Contestant } = {}
 	local by = d.by :: Contestant
 	for _, c in contestants do
-		local p = if c.alive and c.faction ~= by.faction then cPos(c) else nil
+		local p = if c.alive and c.faction ~= by.faction and not d.chain.struck[c.id] then cPos(c) else nil
 		if p and p.Y < currentArena.center.Y + 9 and Timber.under(d, p) then
+			d.chain.struck[c.id] = true
 			table.insert(hit, c)
 		end
 	end
@@ -669,7 +677,19 @@ local function wallLands(d: Timber.Drop)
 		if not c.player then
 			c.rootedUntil = math.max(c.rootedUntil, nowSec() + Config.Timber.StunSeconds)
 		end
-		damageContestant(c, Config.Timber.Damage, by, "a falling set wall")
+		if d.wall.card then
+			damageContestant(c, Config.Timber.Card.Damage, by, "a countdown card")
+		else
+			damageContestant(c, Config.Timber.Damage, by, "a falling set wall")
+		end
+	end
+end
+
+-- A whole countdown run has gone over, wall and all.
+local function runEnds(chain: Timber.Chain)
+	local by = chain.by :: Contestant
+	if chain.count >= 6 and by.player then
+		Net.send(by.player, "timber", { run = chain.count, hits = 0 })
 	end
 end
 
@@ -1091,6 +1111,9 @@ local function humanSpawnCF(slotIndex: number, total: number): CFrame
 	slotIndex = -math.pi / 2 / step + (slotIndex - 1) * 0.6 / step
 	local base = spawnRingCF(slotIndex, total)
 	local best, bestScore = base, -1
+	-- the countdown cards are the view, not something in its way
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = Timber.cards()
 	for k = 0, 24 do
 		local cf = if k == 0 then base else spawnRingCF(slotIndex + (if k % 2 == 0 then k else -k) * 0.09, total)
 		-- seen from where the lens will sit, since a flat beside the camera fills the frame as surely as one ahead
@@ -1099,7 +1122,7 @@ local function humanSpawnCF(slotIndex: number, total: number): CFrame
 		for _, a in { 0, 0.2, -0.2, 0.4, -0.4, 0.62, -0.62 } do
 			local dir = (cf.Rotation * CFrame.Angles(0, a, 0)).LookVector
 			local reach = if math.abs(a) > 0.5 then 34 else 62
-			local hit = Workspace:Raycast(lens, dir * reach - Vector3.new(0, 4, 0))
+			local hit = Workspace:Raycast(lens, dir * reach - Vector3.new(0, 4, 0), params)
 			score += if hit then hit.Distance / reach else 1
 		end
 		if Workspace:Raycast(cf.Position, lens - cf.Position) then
@@ -1938,7 +1961,7 @@ function Match.step(dt: number)
 		end
 
 		stepBots(dt)
-		Timber.step(wallLands)
+		Timber.step(wallLands, runEnds)
 		stepProjectiles(dt)
 	end
 	stepBroadcast()

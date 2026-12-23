@@ -100,6 +100,7 @@ end
 
 -- ------------------------------------------------------------------ props
 local CAR_COLORS = { P.Tomato, P.Mustard, P.Teal, P.CreamDark, P.Orange }
+local COUNT_COLORS = { P.Tomato, P.Orange, P.Mustard, P.Teal }
 local spinners: { { part: MeshPart, base: CFrame, speed: number } } = {}
 
 local function dressProp(inst: Instance)
@@ -127,6 +128,16 @@ local function dressProp(inst: Instance)
 		if top then
 			table.insert(extra, top)
 			table.insert(spinners, { part = top, base = foot * CF(0, 16.4, 0), speed = 0.5 })
+		end
+	elseif kind == "Count" then
+		made = put("CountFace", foot, 1, true)
+		if made then
+			made.Color = COUNT_COLORS[(9 - seed) % #COUNT_COLORS + 1]
+		end
+		table.insert(extra, put("CountDisc", foot) :: any)
+		for _, turn in { 0, math.pi } do
+			local at = foot * ANG(0, turn, 0) * CF(0, 5.1, -0.55)
+			table.insert(extra, Sets.sign(tostring(seed), at, 4, 4.4, P.TomatoDark))
 		end
 	elseif kind == "Shroom" then
 		made = put(({ "ShroomA", "ShroomB", "ShroomC" })[seed % 3 + 1], foot, scale, true)
