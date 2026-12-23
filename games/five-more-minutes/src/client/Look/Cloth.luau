@@ -3,8 +3,8 @@
 --[[ Everything in this game is sewn, knitted or painted by hand. The surfaces are made here, once, pixel by pixel.
   Cloth.get(name) -> SurfaceAppearance?      yields the first time; names: quilt linen ticking knit felt glow silk paper wood paint
   Cloth.wear(part, name, colour?)            puts a copy on a MeshPart; the colours of the mesh come through
-  Cloth.square(i, j) -> colour, stuff, star, seams    one square of the quilt; the land and the blanket on your bed ask the
-                                             same; seams = on which sides it ends (some patches are 2 squares wide)
+  Cloth.square(i, j, layer?) -> colour, stuff, star, seams    one square of the quilt; the land and the blanket on your bed
+                                             ask the same; seams = where it ends (some patches are 2 squares wide)
   Cloth.cell(stuff, star, cx, cz, seams?) -> (a, b) -> Vector2     where a sixteenth of that square lies in the picture
   Cloth.stitch(k, colour)                    0..n: the thread of the quilt glows, on everything given to Cloth.glows(part)
 The engine keeps these pictures live (about 14 MB of the 80 MB a client has). ]]
@@ -158,10 +158,11 @@ local function make(n: number, nm: number, relief: number, fn: Pixel, glows: boo
 end
 
 -- ---------------------------------------------------------------- the quilt
--- A patch is made of 4 x 4 pieces for each 40 studs. Five stuffs, each as a middle, an edge (seam at b = 0) and a corner
--- (seams at a = 0 and b = 0), and one quarter of a big star (its middle at a = b = 1). A quarter turn of a piece fits its
--- neighbours: everything runs along the nearest seam, as in a log cabin quilt.
-local PIECE = 256
+-- A patch is made of 4 x 4 pieces for each 40 studs. Eight stuffs, each as a middle, an edge (seam at b = 0) and a corner
+-- (seams at a = 0 and b = 0), and one quarter of a big star (its middle at a = b = 1): 25 pieces in one picture. A quarter
+-- turn of a piece fits its neighbours: everything runs along the nearest seam, as in a log cabin quilt.
+local ACROSS, PIECE = 5, 204
+local STUFFS, STAR = 8, 24
 local STUDS = 10 -- of the land in one piece
 local TAPE = 1.35 -- half as wide as the ribbon that is sewn over a seam
 
@@ -177,7 +178,25 @@ local function diamonds(a: number, b: number): (number, number, number) -- puffe
 	return sqrt(edge(0, 0.34, du) * edge(0, 0.34, dv)), line, thread
 end
 
--- 0 linen 1 corduroy 2 knitted 3 velvet 4 calico; d, t = across and along, in pieces
+local function weave(x: number, y: number, thread: number): number
+	local u, v = x / thread, y / thread
+	local over = (floor(u) + floor(v)) % 2
+	local a, b = sin(u % 1 * pi), sin(v % 1 * pi)
+	return if over == 0 then a * 0.75 + b * 0.25 else b * 0.75 + a * 0.25
+end
+
+-- a loose thread that lies about in slow loops; returns cover and how round it is there
+local function loose(a: number, b: number, scale: number, wide: number, seed: number): (number, number)
+	local h = loop(a * scale, b * scale, scale, scale, seed)
+	local e = 0.02
+	local hx = loop((a + e) * scale, b * scale, scale, scale, seed) - h
+	local hy = loop(a * scale, (b + e) * scale, scale, scale, seed) - h
+	local far = abs(h) / max(sqrt(hx * hx + hy * hy) / e, 0.4) * STUDS
+	return 1 - edge(wide * 0.8, wide, far), 1 - min(far / wide, 1) ^ 2
+end
+
+-- 0 linen 1 corduroy 2 knitted 3 velvet 4 calico, and what lies under them: 5 wadding 6 the back of knitting 7 sacking
+-- d, t = across and along, in pieces
 local function stuff(
 	p: number,
 	a: number,
@@ -185,11 +204,11 @@ local function stuff(
 	d: number,
 	t: number
 ): (number, number, number, number, number, number, number)
-	local weave = loop(a * 128, b * 5, 128, 5, 1) * 0.05 + loop(a * 5, b * 128, 5, 128, 2) * 0.05
+	local cloth = loop(a * 128, b * 5, 128, 5, 1) * 0.05 + loop(a * 5, b * 128, 5, 128, 2) * 0.05
 	local soft = loop(a * 3, b * 3, 3, 3, 3)
 	if p == 0 then
 		local puff, line, thread = diamonds(a, b)
-		local k = 0.8 + weave + soft * 0.08
+		local k = 0.8 + cloth + soft * 0.08
 		k *= 0.84 + 0.16 * edge(0, 0.8, line)
 		local z = 0.3 + 0.55 * puff
 		-- one small star in every other diamond
@@ -201,7 +220,7 @@ local function stuff(
 			local slant = abs(ax - ay) * 0.7071 * 5 + (ax + ay) * 0.7071
 			best = max(best, 1 - edge(0.15, 0.17, arm), 1 - edge(0.1, 0.12, slant))
 		end
-		k = k * (1 - best) + (0.98 + weave) * best
+		k = k * (1 - best) + (0.98 + cloth) * best
 		z += best * 0.1
 		k = k * (1 - thread) + 0.98 * thread
 		return k, k * (1 - best * 0.05), k * (1 - best * 0.16), z + thread * 0.05, 0.88, best * 0.16 + thread * 0.3, 0
@@ -252,10 +271,55 @@ local function stuff(
 			z = z * (1 - button) + (0.45 + 0.3 * sqrt(max(0, 1 - (hollow / 0.62) ^ 2))) * button
 		end
 		return k, k, k, z, 0.62 + 0.3 * puff, 0, 0
+	elseif p >= 5 then
+		local k, z = 0.0, 0.0
+		if p == 5 then
+			-- flocks of wool, combed
+			local x, y = a * 10 + loop(a * 4, b * 4, 4, 4, 31) * 2.4, b * 10 + loop(a * 4, b * 4, 4, 4, 32) * 2.4
+			local lump = loop(a * 6, b * 6, 6, 6, 33) + loop(x, y, 10, 10, 34) * 0.6
+			local hair = abs(loop(x * 1.0, y * 6.0, 10, 60, 35)) + abs(loop(x * 6.0, y * 1.0, 60, 10, 36))
+			k = 0.84 + lump * 0.2 - hair * 0.22
+			z = 0.45 + lump * 0.7 - hair * 0.2
+		elseif p == 6 then
+			-- rows of small bumps
+			local u, v = t * 9, d * 13
+			local r = floor(v)
+			local x, y = (u + (r % 2) * 0.5) % 1 - 0.5, v % 1 - 0.5 + 0.16 * cos((u + (r % 2) * 0.5) * 2 * pi)
+			local bump = max(1 - sqrt((x / 0.52) ^ 2 + (y / 0.44) ^ 2), 0) ^ 0.5
+			k = 0.42 + bump * 0.46 + soft * 0.1 + loop(a * 60, b * 60, 60, 60, 2) * 0.1
+			z = 0.2 + bump * 0.4 + soft * 0.3
+		else
+			-- sacking: thick threads, uneven
+			local u, v = a * 26 + loop(a * 5, b * 5, 5, 5, 41) * 0.5, b * 26 + loop(a * 5, b * 5, 5, 5, 42) * 0.5
+			local over = (floor(u) + floor(v)) % 2 == 0
+			local x, y = sin(u % 1 * pi), sin(v % 1 * pi)
+			local w = if over then x ^ 0.6 * (0.7 + 0.3 * y) else y ^ 0.6 * (0.7 + 0.3 * x)
+			k = 0.4 + w * 0.42 + loop(a * 26, b * 4, 26, 4, 43) * 0.12 + loop(a * 4, b * 26, 4, 26, 44) * 0.12
+			z = 0.2 + w * 0.32 + soft * 0.35
+		end
+		local red, green, blue, cover, glow = k, k, k, 0, 0
+		-- what the needle left behind on the wrong side
+		for q = 1, 3 do
+			local c, round = loose(a, b, if q == 1 then 3 else 2, if q == 1 then 0.13 else 0.1, 50 + q * 7 + p)
+			if c > 0 then
+				local s = 0.55 + 0.45 * round
+				local cr, cg, cb = 0.9, 0.24, 0.2
+				if q == 2 then
+					cr, cg, cb = 0.94, 0.86, 0.68
+				elseif q == 3 then
+					cr, cg, cb = 0.36, 0.56, 0.78
+				end
+				red, green, blue = red * (1 - c) + cr * s * c, green * (1 - c) + cg * s * c, blue * (1 - c) + cb * s * c
+				cover = max(cover, c)
+				z += c * 0.22 * round
+				glow = max(glow, if q == 1 then c * 0.9 else 0)
+			end
+		end
+		return red, green, blue, z, 0.96, glow, cover
 	end
 	-- calico: embroidered flowers, quilted round them
 	local puff, line, thread = diamonds(a, b)
-	local k = 0.86 + weave + soft * 0.06
+	local k = 0.86 + cloth + soft * 0.06
 	k *= 0.86 + 0.14 * edge(0, 0.7, line)
 	local z = 0.3 + 0.5 * puff
 	k = k * (1 - thread) + 0.98 * thread
@@ -304,10 +368,10 @@ local function stuff(
 end
 
 local function quilt(px: number, py: number): (number, number, number, number, number, number, number)
-	local n = floor(py / PIECE) * 4 + floor(px / PIECE)
+	local n = min(floor(py / PIECE), ACROSS - 1) * ACROSS + min(floor(px / PIECE), ACROSS - 1)
 	local a, b = (px % PIECE) / PIECE, (py % PIECE) / PIECE
-	local print, kind = n % 5, n // 5
-	if n == 15 then
+	local print, kind = n % STUFFS, n // STUFFS
+	if n == STAR then
 		-- a star of eight long diamonds, light and dark halves, sewn on plain cloth
 		local puff, line, thread = diamonds(a, b)
 		local k = 0.78 + loop(a * 128, b * 5, 128, 5, 1) * 0.05 + loop(a * 5, b * 128, 5, 128, 2) * 0.05
@@ -342,7 +406,32 @@ local function quilt(px: number, py: number): (number, number, number, number, n
 	end
 	local red, green, blue, z, rough, glow, own = stuff(print, a, b, d, t)
 	local cover = own
-	if kind > 0 then
+	if kind > 0 and print >= 5 then
+		-- raw edges folded open, frayed, held by one long red thread
+		local far, along = d * STUDS, t * STUDS
+		local fray = 1.7 + loop(t * 30, 3.5, 30, 7, 61) * 1.1 + loop(t * 7, 1.5, 7, 7, 62) * 0.5
+		local flap = 1 - edge(fray - 0.1, fray + 0.06, far)
+		local dark = 0.55 + 0.45 * edge(0, 1.0, abs(far - fray))
+		local fold = edge(0, 0.5, far)
+		red, green, blue = red * dark, green * dark, blue * dark
+		local s = (0.6 + 0.24 * fold + 0.08 * weave(px, py, 5)) * flap
+		red, green, blue = red * (1 - flap) + 0.94 * s, green * (1 - flap) + 0.84 * s, blue * (1 - flap) + 0.7 * s
+		cover = cover * (1 - flap) + flap * 0.8
+		z = z * (1 - flap) + (0.2 + 0.4 * fold) * flap
+		local u = (along * 0.4) % 1
+		local w = abs(far - 0.8 - 0.14 * sin(u * pi))
+		local yarn = (1 - edge(0.15, 0.22, w)) * edge(0.1, 0.13, u) * (1 - edge(0.78, 0.82, u))
+		if yarn > 0 then
+			local lit = 0.75 + 0.25 * (1 - (w / 0.22) ^ 2) + 0.1 * sin((u * 14 + w * 8) * pi)
+			red, green, blue =
+				red * (1 - yarn) + 0.95 * lit * yarn,
+				green * (1 - yarn) + 0.2 * lit * yarn,
+				blue * (1 - yarn) + 0.17 * lit * yarn
+			cover = max(cover, yarn)
+			z += yarn * 0.35
+			glow = max(glow, yarn)
+		end
+	elseif kind > 0 then
 		local far, along = d * STUDS, t * STUDS
 		-- the cloth swells up beside the ribbon and is pulled down under it
 		z *= 0.2 + 0.8 * sqrt(edge(TAPE - 0.2, TAPE + 2.4, far))
@@ -386,12 +475,6 @@ local function quilt(px: number, py: number): (number, number, number, number, n
 end
 
 -- ---------------------------------------------------------------- the rest
-local function weave(x: number, y: number, thread: number): number
-	local u, v = x / thread, y / thread
-	local over = (floor(u) + floor(v)) % 2
-	local a, b = sin(u % 1 * pi), sin(v % 1 * pi)
-	return if over == 0 then a * 0.75 + b * 0.25 else b * 0.75 + a * 0.25
-end
 
 local paints: { [string]: () -> SurfaceAppearance? } = {
 	quilt = function()
@@ -588,13 +671,37 @@ end
 -- ---------------------------------------------------------------- which square is which
 local rgb = Color3.fromRGB
 Cloth.CREAM = rgb(255, 244, 222)
--- every stuff has its own colours
-local TINTS = {
-	{ rgb(214, 226, 255), rgb(150, 178, 238), rgb(255, 240, 214) }, -- linen
-	{ rgb(74, 108, 190), rgb(232, 172, 96), rgb(70, 142, 168) }, -- corduroy
-	{ rgb(196, 176, 240), rgb(222, 130, 134), rgb(120, 156, 226) }, -- knitted
-	{ rgb(82, 78, 168), rgb(134, 84, 166), rgb(48, 112, 140) }, -- velvet
-	{ rgb(255, 242, 220), rgb(222, 230, 255), rgb(255, 232, 214) }, -- calico
+-- the cloth of every layer: { stuff, its colours... }
+type Cut = { number | Color3 }
+local LAYERS: { { Cut } } = {
+	{ -- linen and calico, quiet
+		{ 0, rgb(214, 226, 255), rgb(150, 178, 238), rgb(255, 240, 214) },
+		{ 1, rgb(74, 108, 190), rgb(232, 172, 96), rgb(70, 142, 168) },
+		{ 2, rgb(196, 176, 240), rgb(222, 130, 134), rgb(120, 156, 226) },
+		{ 3, rgb(82, 78, 168), rgb(134, 84, 166), rgb(48, 112, 140) },
+		{ 4, rgb(255, 242, 220), rgb(222, 230, 255), rgb(255, 232, 214) },
+	},
+	{ -- everything knitted
+		{ 2, rgb(150, 104, 206), rgb(214, 120, 164), rgb(112, 96, 196) },
+		{ 2, rgb(232, 190, 226), rgb(98, 72, 160), rgb(188, 140, 232) },
+		{ 1, rgb(120, 70, 150), rgb(206, 116, 130), rgb(86, 76, 170) },
+		{ 2, rgb(196, 92, 132), rgb(130, 120, 220), rgb(226, 168, 200) },
+		{ 2, rgb(116, 82, 178), rgb(240, 214, 232), rgb(168, 98, 176) },
+	},
+	{ -- velvet and the linings of coats
+		{ 3, rgb(38, 96, 84), rgb(24, 74, 78), rgb(52, 116, 92) },
+		{ 3, rgb(30, 84, 72), rgb(112, 36, 62), rgb(40, 104, 104) },
+		{ 1, rgb(176, 124, 62), rgb(34, 80, 74), rgb(96, 40, 66) },
+		{ 3, rgb(46, 110, 86), rgb(28, 66, 88), rgb(38, 92, 70) },
+		{ 0, rgb(150, 56, 70), rgb(64, 120, 104), rgb(186, 142, 84) },
+	},
+	{ -- the wrong side of it all
+		{ 5, rgb(214, 206, 226), rgb(176, 180, 214), rgb(196, 190, 220) },
+		{ 7, rgb(196, 176, 160), rgb(150, 146, 176), rgb(172, 158, 170) },
+		{ 6, rgb(126, 122, 172), rgb(166, 150, 186), rgb(110, 128, 164) },
+		{ 5, rgb(200, 200, 224), rgb(168, 160, 200), rgb(220, 210, 220) },
+		{ 7, rgb(150, 134, 150), rgb(182, 166, 158), rgb(128, 128, 166) },
+	},
 }
 -- some squares are cut from one piece with their neighbours: no seam in between
 local function whose(i: number, j: number): (number, number)
@@ -609,15 +716,15 @@ local function whose(i: number, j: number): (number, number)
 	end
 	return i, j
 end
-local function dye(i: number, j: number): (Color3, number)
+local function dye(i: number, j: number, layer: number): (Color3, number)
 	local h = hash(i * 1.7 + 3, j * 2.3 + 5)
-	local print = (i * 2 + j * 3 + floor(h * 2.99)) % 5
-	return TINTS[print + 1][floor(hash(j * 2.9 + 4, i * 1.3 + 7) * 2.999) + 1], print
+	local cut: any = LAYERS[layer][(i * 2 + j * 3 + floor(h * 2.99)) % 5 + 1]
+	return cut[floor(hash(j * 2.9 + 4, i * 1.3 + 7) * 2.999) + 2], cut[1]
 end
--- the last number says where its seams are: 1 left (-x) 2 right 4 top (-z) 8 bottom
-function Cloth.square(i: number, j: number): (Color3, number, boolean, number)
+-- layer: 1 (also your blanket) to 4; the last number says where its seams are: 1 left (-x) 2 right 4 top (-z) 8 bottom
+function Cloth.square(i: number, j: number, layer: number?): (Color3, number, boolean, number)
 	local mi, mj = whose(i, j)
-	local tint, print = dye(mi, mj)
+	local tint, print = dye(mi, mj, layer or 1)
 	local seams = 0
 	for n, q in { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } } do
 		local oi, oj = whose(i + q[1], j + q[2])
@@ -634,7 +741,7 @@ function Cloth.cell(print: number, star: boolean, cx: number, cz: number, seams:
 	local left, right = cx == 0 and s0 % 2 >= 1, cx == 3 and s0 % 4 >= 2
 	local top, bottom = cz == 0 and s0 % 8 >= 4, cz == 3 and s0 >= 8
 	local kind = if (left or right) and (top or bottom) then 2 elseif left or right or top or bottom then 1 else 0
-	local n = kind * 5 + print
+	local n = kind * STUFFS + print
 	local turn: number
 	if kind == 1 then
 		turn = if top then 0 elseif right then 1 elseif bottom then 2 else 3
@@ -643,11 +750,11 @@ function Cloth.cell(print: number, star: boolean, cx: number, cz: number, seams:
 	else
 		turn = if cx % 2 == 1 then (if cz % 2 == 1 then 0 else 3) else (if cz % 2 == 1 then 1 else 2)
 		if star and cx % 3 > 0 and cz % 3 > 0 then
-			n = 15
+			n = STAR
 		end
 	end
-	local ox, oy = (n % 4) / 4 + IN, (n // 4) / 4 + IN
-	local s = 0.25 - 2 * IN
+	local ox, oy = (n % ACROSS) * PIECE / 1024 + IN, (n // ACROSS) * PIECE / 1024 + IN
+	local s = PIECE / 1024 - 2 * IN
 	return function(a: number, b: number): Vector2
 		if turn == 1 then
 			a, b = b, 1 - a

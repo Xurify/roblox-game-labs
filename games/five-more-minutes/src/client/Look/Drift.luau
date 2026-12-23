@@ -34,7 +34,7 @@ function Drift.prepare()
 		local p = Make.copy(if cloud then "cloud" else "feather", CFrame.identity, folder)
 		if p then
 			p.CastShadow = false
-			local k = if cloud then 3 + (i * 0.618 % 1) * 6 else 0.7 + (i * 0.38 % 1) * 0.9
+			local k = if cloud then 2 + (i * 0.618 % 1) * 2 else 0.7 + (i * 0.38 % 1) * 0.9
 			table.insert(bits, {
 				part = p,
 				size = p.Size * k,

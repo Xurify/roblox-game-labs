@@ -82,7 +82,7 @@ for i = 1, 32 do
 end
 
 local function templates()
-	-- a fold: half a tunnel of blanket, open to the front; warm inside, so that you see where to creep in
+	-- a fold: half a tunnel of blanket, open to the front; red outside, the only red thing that lies on the land
 	Make.shape("fold", "linen", function(f)
 		local V = Vector3.new
 		local function high(k: number): number
@@ -121,8 +121,8 @@ local function templates()
 				end
 			end
 		end
-		sheet(5.4, Color3.fromRGB(150, 112, 206), false)
-		sheet(5.05, Color3.fromRGB(255, 168, 104), true)
+		sheet(5.4, Color3.fromRGB(196, 92, 108), false)
+		sheet(5.05, Color3.fromRGB(126, 158, 232), true)
 		local hem: { Vector3 } = {}
 		for i = 0, 24 do
 			local a = math.pi * i / 24
@@ -171,6 +171,16 @@ function Dreamland.prepare()
 	Layers.prepare()
 end
 
+local CASES: { { any } } = {
+	{ "mount", Color3.fromRGB(255, 248, 236) },
+	{ "mountvelvet", Color3.fromRGB(96, 112, 214) },
+	{ "mountcalico", Color3.fromRGB(255, 244, 228) },
+	{ "mountstripe", Color3.fromRGB(255, 250, 244) },
+	{ "mountknit", Color3.fromRGB(236, 150, 150) },
+	{ "mount", Color3.fromRGB(206, 218, 255) },
+	{ "mountcalico", Color3.fromRGB(206, 218, 255) },
+	{ "mountvelvet", Color3.fromRGB(232, 168, 92) },
+}
 function Dreamland.show(l: Land.Land, o: Vector3)
 	Dreamland.clear()
 	origin = o
@@ -179,11 +189,12 @@ function Dreamland.show(l: Land.Land, o: Vector3)
 		local stack: { { part: BasePart, at: CFrame } } = {}
 		local up, wide = p.r * 0.34, 1.02
 		for i = 1, if p.r > 14 then 3 elseif p.r > 11 then 2 else 1 do
-			local body = Make.copy(if (i + n) % 2 == 0 then "mount" else "mountstripe", CFrame.identity, folder)
+			local case = CASES[(n * 2 + i * 3) % #CASES + 1]
+			local body = Make.copy(case[1], CFrame.identity, folder)
 			if body then
 				body.Size *= Vector3.new(p.r * wide, p.r * 0.92 * wide, p.r * wide)
 				solid(body, false)
-				body.Color = if (i + n) % 3 == 0 then Color3.fromRGB(214, 222, 255) else Color3.new(1, 1, 1)
+				body.Color = case[2]
 				table.insert(stack, {
 					part = body,
 					at = CFrame.new(0, up, 0)
@@ -424,7 +435,7 @@ local function drawFold(f: Fold, t: number, dt: number)
 			if foldSize == Vector3.zero then
 				foldSize = q.Size
 			end
-			local l = Make.light(q, Color3.fromRGB(255, 164, 96), 1.7, 11)
+			local l = Make.light(q, Color3.fromRGB(150, 176, 255), 0.9, 10)
 			l.Name = "Warm"
 			f.part = q
 		end
@@ -441,7 +452,7 @@ local function drawFold(f: Fold, t: number, dt: number)
 	p.Transparency = if f.open < 0.05 and (f.flat or f.old) then 1 else 0
 	local warm = p:FindFirstChild("Warm") :: PointLight?
 	if warm then
-		warm.Brightness = 1.7 * k
+		warm.Brightness = 0.9 * k
 	end
 end
 
@@ -473,7 +484,10 @@ function Dreamland.veil(eye: Vector3, you: Vector3?, dt: number)
 end
 
 function Dreamland.step(t: number, dt: number, c: any)
-	Ground.step(math.max(t, 0), dt)
+	Ground.step(math.max(t, 0), dt, c.up ~= nil)
+	if c.up then
+		Ground.home(c.up * 1.6)
+	end
 	local wave = math.max(t, 0)
 	for _, p in pillows do
 		local spot = stand(p.x, p.z, wave, 0)

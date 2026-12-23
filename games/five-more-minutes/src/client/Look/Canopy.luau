@@ -95,10 +95,10 @@ end
 type Dye = { zenith: Color3, mid: Color3, low: Color3, under: Color3, glow: Color3, thread: Color3, warmth: number }
 local rgb = Color3.fromRGB
 local BLUE: Dye = {
-	zenith = rgb(22, 22, 74),
-	mid = rgb(40, 42, 120),
-	low = rgb(108, 92, 176),
-	under = rgb(70, 70, 140),
+	zenith = rgb(30, 32, 104),
+	mid = rgb(58, 62, 168),
+	low = rgb(150, 124, 214),
+	under = rgb(96, 92, 180),
 	glow = rgb(255, 176, 120),
 	thread = rgb(255, 230, 178),
 	warmth = 0.62,

@@ -39,11 +39,30 @@ return function(Lab)
 	look("south", 3.14, -0.12)
 	look("east", -1.4, -0.12)
 	look("near", 0.4, -0.8, 12)
-	local tries: { () -> () } = {}
-	for i, fn in tries do
-		fn()
-		task.wait(0.2)
+	local L = game:GetService("Lighting")
+	local air, grade = L:FindFirstChildOfClass("Atmosphere"), L:FindFirstChildOfClass("ColorCorrectionEffect")
+	local rgb = Color3.fromRGB
+	local tries = {
+		{ L, "Brightness", 2 },
+		{ L, "Brightness", 5 },
+		{ L, "OutdoorAmbient", rgb(110, 116, 200) },
+		{ air, "Density", 0.1 },
+		{ air, "Density", 0.3 },
+		{ grade, "TintColor", rgb(230, 236, 255) },
+	}
+	game:GetService("RunService").RenderStepped:Wait()
+	for i, q in tries do
+		local was = q[1][q[2]]
+		local c = q[1]:GetPropertyChangedSignal(q[2]):Connect(function()
+			if q[1][q[2]] ~= q[3] then
+				q[1][q[2]] = q[3]
+			end
+		end)
+		q[1][q[2]] = q[3]
+		Lab.log("try", i, q[2], tostring(q[3]))
 		look("try-" .. i, 0.35, -0.1)
+		c:Disconnect()
+		q[1][q[2]] = was
 	end
 	Lab.log("fps", Lab.fps(3))
 end

@@ -147,22 +147,6 @@ function Far.prepare()
 	Make.weld(lamp, glow, C(0, 2.7 * BIG, 0))
 	lampGlow = halo(glow, 620, rgb(255, 206, 140), soft)
 
-	-- the window
-	local win = Make.figure("Window")
-	for _, k in { "nightsky", "roofs", "nightlights", "windowframe", "curtain", "curtain2", "rod" } do
-		local at = if k == "curtain"
-			then C(-3.4 * BIG, 0.1 * BIG, 0.1 * BIG)
-			elseif k == "curtain2" then C(3.4 * BIG, 0.1 * BIG, 0.1 * BIG)
-			elseif k == "rod" then C(0, 3.95 * BIG, 0.6 * BIG)
-			else CFrame.identity
-		local p = Make.sew(win, k, at, scale)
-		if p and (k == "nightsky" or k == "roofs" or k == "nightlights") then
-			p.Material = Enum.Material.Neon
-			p.DoubleSided = true
-		end
-	end
-	place(win, CFrame.new(big(8.4, 7.2, -10.4)) * A(0, -0.42, 0), 24)
-
 	-- the clock at your feet: its hand runs back to zero
 	local body, hand = Room.alarmClock(BIG)
 	for _, m in { body, hand } do

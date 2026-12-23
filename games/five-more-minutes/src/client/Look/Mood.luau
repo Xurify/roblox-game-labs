@@ -160,7 +160,7 @@ local DYE = {
 	rgb(150, 170, 224),
 	rgb(140, 116, 190),
 }
-local THREAD = { 0.1, 0.35, 0.7, 1.3, 2.4, 3.6 }
+local THREAD = { 0, 0.1, 0.25, 0.6, 1.4, 2.4 }
 local GLOW = {
 	rgb(255, 236, 200),
 	rgb(255, 226, 190),
@@ -169,6 +169,8 @@ local GLOW = {
 	rgb(255, 214, 120),
 	rgb(255, 176, 90),
 }
+
+local KEY = math.rad(36) -- how high the light stands
 
 local air = Instance.new("Atmosphere")
 air.Parent = Lighting
@@ -192,16 +194,18 @@ sky.Parent = Lighting
 Lighting.ClockTime = 0
 Lighting.GeographicLatitude = 10
 
--- painted once; the light comes from the lamp
+-- painted once; the light comes from the lamp's side, only higher, so that it reaches into the folds
 function Mood.prepare(way: Vector3)
-	local best, clock, north = -2, 0, 10
-	for c = 18.4, 29.4, 0.4 do
-		Lighting.ClockTime = c % 24
-		for lat = -80, 80, 8 do
+	local flat = Vector3.new(way.X, 0, way.Z).Unit
+	local key = (flat * math.cos(KEY) + Vector3.yAxis * math.sin(KEY)).Unit
+	local best, clock, north = -2, 12, 10
+	for c = 6, 18, 0.2 do
+		Lighting.ClockTime = c
+		for lat = -80, 80, 4 do
 			Lighting.GeographicLatitude = lat
-			local d = Lighting:GetMoonDirection():Dot(way)
+			local d = Lighting:GetSunDirection():Dot(key)
 			if d > best then
-				best, clock, north = d, c % 24, lat
+				best, clock, north = d, c, lat
 			end
 		end
 	end

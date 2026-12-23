@@ -1,6 +1,6 @@
 --!strict
 --[[ What makes each layer another place: it comes out of the ground with the big wave and goes under with the next one.
-  1 yarn (Dreamland)   2 wool grass and buttons   3 coats that hang from nowhere   4 loose threads, spools
+  1 feathers that stand like trees, felt flowers, balls of wool on the edge   2 wool grass and buttons   3 coats that hang from nowhere   4 loose threads, spools
   5 pins with a light in their heads   6 pins and one red thread
 Only to look at: nothing in here stops or hides anybody.
   Layers.prepare()                 makes the shapes, once (yields)
@@ -16,7 +16,8 @@ local Mesh = require(Look.Parent.Kit.Mesh)
 
 local Layers = {}
 local rgb, V, V2, C, A = Color3.fromRGB, Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
-local pi, sin, cos = math.pi, math.sin, math.cos
+local pi, sin, cos, sqrt, abs = math.pi, math.sin, math.cos, math.sqrt, math.abs
+local WHITE = Color3.new(1, 1, 1)
 
 type Bit = {
 	x: number,
@@ -35,6 +36,74 @@ local places: { CFrame } = {}
 local origin = Vector3.zero
 
 function Layers.prepare()
+	Make.shape("plume", "felt", function(b)
+		-- a down feather, its quill stuck in the cloth
+		local line = Mesh.curve({ V(0, -1.4, 0), V(0.1, 2, 0), V(0.35, 6, 0), V(1.3, 10, 0), V(3.4, 12.6, 0) }, 7)
+		local rings, tones = {}, {}
+		for i = 6, #line do
+			local k = (i - 6) / (#line - 6)
+			local wide = (sin(math.clamp(k * 0.94 + 0.05, 0, 1) * pi) ^ 0.62) * 1.75 * (1 + 0.1 * (i % 2)) + 0.03
+			local up = (line[math.min(i + 1, #line)] - line[math.max(i - 1, 1)]).Unit
+			local side = V(0, 0, 1)
+			local ring = {}
+			for j = 1, 12 do
+				local a = -(j - 0.5) / 12 * 2 * pi
+				-- the two halves of the vane bend towards you a little
+				local x = cos(a) * wide
+				table.insert(
+					ring,
+					line[i] + side * x + up:Cross(side) * (sin(a) * 0.07 + 0.16 * x * x / 1.75) - up * abs(x) * 0.42
+				)
+			end
+			table.insert(rings, ring)
+			table.insert(tones, rgb(178, 196, 246):Lerp(rgb(255, 252, 244), math.clamp(k * 1.5, 0, 1)))
+		end
+		b:loft(rings, tones)
+		b:tube(line, function(t)
+			return 0.17 * (1 - t * 0.8)
+		end, 6, rgb(255, 232, 196))
+	end, 70, 2.6)
+	Make.shape("daisies", "felt", function(b)
+		for i = 0, 4 do
+			local a, r = i * 2.4 + 0.5, 0.5 + (i * 0.618 % 1) * 1.7
+			local x, z, high = cos(a) * r, sin(a) * r, 1.5 + (i * 0.38 % 1) * 1.5
+			b:tube(
+				Mesh.curve({ V(x * 0.8, -0.4, z * 0.8), V(x * 0.9, high * 0.6, z), V(x * 1.1, high, z * 1.1) }, 4),
+				0.075,
+				5,
+				rgb(96, 150, 128)
+			)
+			local at = C(x * 1.1, high, z * 1.1) * A(0.5 * sin(a), a, 0.35)
+			local tone = if i % 3 == 0
+				then rgb(255, 168, 160)
+				elseif i % 3 == 1 then rgb(255, 246, 230)
+				else rgb(186, 196, 255)
+			for p = 0, 6 do
+				local w = p / 7 * 2 * pi
+				b:blob(V(0.52, 0.14, 0.82), 1, at * A(0, w, 0) * C(0, 0.02, -0.52) * A(0.18, 0, 0), tone)
+			end
+			b:blob(V(0.5, 0.36, 0.5), 1, at * C(0, 0.07, 0), rgb(240, 176, 84))
+		end
+	end, 80, 1.2)
+	Make.shape("yarn", "knit", function(b)
+		b:blob(V(1.9, 1.9, 1.9), 2, nil, rgb(190, 190, 200))
+		for i = 0, 17 do
+			local turn = A(i * 1.13, i * 2.4, i * 0.7)
+			local bend = 0.28 * sin(i * 1.9)
+			local ring = {}
+			for j = 0, 22 do
+				local a = j / 22 * 2 * pi
+				table.insert(ring, turn * V(cos(a) * sqrt(1 - bend * bend), bend, sin(a) * sqrt(1 - bend * bend)))
+			end
+			b:tube(ring, 0.085, 6, WHITE:Lerp(rgb(214, 208, 232), (i % 3) / 2))
+		end
+	end, 80, 0.5)
+	Make.shape("needle", "wood", function(b)
+		b:tube({ V(0, -2.4, 0), V(0, -2.1, 0), V(0, 2.2, 0) }, function(t)
+			return if t < 0.1 then 0.01 else 0.07
+		end, 9, rgb(238, 190, 128))
+		b:blob(V(0.34, 0.34, 0.34), 2, C(0, 2.3, 0), rgb(214, 82, 92))
+	end, 60, 2)
 	Make.shape("grass", "knit", function(b)
 		for i = 0, 10 do
 			local a, r = i * 2.4, 0.25 + (i * 0.618 % 1) * 1.5
@@ -146,6 +215,7 @@ function Layers.prepare()
 	end, 80, 1)
 end
 
+local BALLS = { rgb(255, 176, 160), rgb(255, 240, 214), rgb(150, 178, 246), rgb(236, 178, 98), rgb(202, 176, 244) }
 function Layers.hide()
 	for _, p in parts do
 		p:Destroy()
@@ -208,6 +278,42 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 			})
 		end
 		return p
+	end
+	-- groves of feathers
+	for g = 1, 5 do
+		local gx, gz = spot(44, 112, 4)
+		for i = 1, 4 do
+			local a, r = i * 1.9 + g, 3 + i * 2.1
+			local x, z = Land.pushed(land, gx + cos(a) * r, gz + sin(a) * r, 2)
+			local size = 0.75 + ((i * 0.618 + g * 0.38) % 1) * 0.75
+			n += 1
+			add("plume", 1, if g > 3 then 2 else 1, x, z, size, 22, -0.3, 0.06, A(0, i * 1.7 + g, 0.12 * sin(n)))
+		end
+	end
+	for i = 1, 30 do
+		local x, z = spot(17, 126, 2)
+		add("daisies", 1, 1, x, z, 0.9 + (n * 0.27 % 1) * 0.8, 7, 0, 0.07)
+		if i % 2 == 0 then
+			local px, pz = spot(20, 130, 3)
+			local size = 0.62 + (n * 0.38 % 1) * 0.85
+			add("pompom", 1, 2, px, pz, size, 9, size * 1.5, 0.03, nil, BALLS[i // 2 % #BALLS + 1])
+		end
+	end
+	for i = 1, 5 do
+		local x, z = spot(28, 118, 7)
+		add("button", 1, 1, x, z, 3.4 + i % 3 * 0.7, 6, 0.5, 0, A(-pi / 2 + 0.05, 0, i), BALLS[i % #BALLS + 1])
+	end
+	-- balls of wool behind the hem, each with its needles
+	for i = 1, 7 do
+		local a = i / 7 * 2 * pi + land.b
+		local x, z = cos(a) * 158, sin(a) * 158
+		local size = 11 + (i * 0.618 % 1) * 9
+		local turn = A(0.3, i * 1.3, 0.2)
+		add("yarn", 1, 3, x, z, size, 70, 6, 0, turn, BALLS[i % #BALLS + 1])
+		if i % 2 == 0 then
+			add("needle", 1, 3, x, z, size, 70, 6, 0, turn * A(0.5, 0, 0.5))
+			add("needle", 1, 3, x, z, size, 70, 6, 0, turn * A(-0.3, 0.4, -0.6))
+		end
 	end
 	for _ = 1, 34 do
 		local x, z = spot(14, 126, 3)
@@ -287,7 +393,7 @@ end
 function Layers.step(t: number, deep: number)
 	for i, b in bits do
 		-- up with the wave of its layer, under with the first wave after its last
-		local k = math.clamp((deep - (b.layer - 1)) * 9, 0, 1)
+		local k = if b.layer == 1 then 1 else math.clamp((deep - (b.layer - 1)) * 9, 0, 1)
 		local gone = math.clamp((deep - b.last) * 12, 0, 1)
 		k = k * k * (3 - 2 * k) * (1 - gone * gone)
 		local p = parts[i]

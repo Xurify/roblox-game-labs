@@ -8,8 +8,10 @@
   Ground.feet(root, t, sunk)            something solid under this body, `sunk` studs deep in the cloth (only on your own screen)
   Ground.y(x, z, t)                     height, for everything that stands on it
   Ground.tint(colour)                   the dye of the whole quilt (deeper = darker)
+  Ground.cut(r, c, layer) -> places, colours     what one cell shows; the cloth of a layer rolls out under its first wave
+  Ground.home(k)                        back to the cloth of your blanket, 0..1
 One editable mesh of 65 x 65 points. Only a part of its rows is moved each frame, so a pass takes about 1/30 s.
-Which square has which colour and print: Cloth.square; keep heights out of here. ]]
+Which square has which colour and stuff in which layer: Cloth.square; keep heights out of here. ]]
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -40,6 +42,29 @@ floor.CastShadow = false
 floor.CustomPhysicalProperties = PhysicalProperties.new(1, 1, 0)
 
 local HEM, DARK = Color3.fromRGB(255, 226, 170), Color3.fromRGB(70, 84, 150)
+local STEP = Land.QUILT // GAP -- mesh cells in one square
+-- what one cell of the mesh looks like in this layer: four places in the picture, four colours
+local function cut(r: number, c: number, layer: number): ({ Vector2 }, { Color3 })
+	local x, z = (c + 0.5) * GAP - HALF, (r + 0.5) * GAP - HALF
+	local tint, stuff, star, seams = Cloth.square(x // Land.QUILT, z // Land.QUILT, layer)
+	local qx, qz = ((x % Land.QUILT) // GAP), ((z % Land.QUILT) // GAP)
+	local cell = Cloth.cell(stuff, star, qx * 4 // STEP, qz * 4 // STEP, seams)
+	local a0, b0 = (qx % 2) / 2, (qz % 2) / 2
+	local uv, col = {}, {}
+	for k = 1, 4 do
+		local dx, dz = (k - 1) % 2, (k - 1) // 2
+		uv[k] = cell(a0 + dx * 0.5, b0 + dz * 0.5)
+		local far = math.sqrt(((c + dx) * GAP - HALF) ^ 2 + ((r + dz) * GAP - HALF) ^ 2)
+		local hem = math.clamp((far - 124) / 9, 0, 1)
+		local down = math.clamp((far - 148) / 12, 0, 1)
+		col[k] = tint:Lerp(HEM, hem):Lerp(DARK, down)
+	end
+	return uv, col
+end
+Ground.cut = cut
+type Cell = { r: number, c: number, far: number, uv: { number }, col: { number } }
+local cells: { Cell } = {} -- from the middle outwards
+
 local function sew()
 	local ok, em = pcall(function()
 		return AssetService:CreateEditableMesh()
@@ -63,26 +88,19 @@ local function sew()
 		local c = m:AddVertex(Vector3.new(s * (HALF - 0.01), s * 60, s * HALF))
 		m:AddTriangle(a, b, c)
 	end
-	local STEP = Land.QUILT // GAP -- mesh cells in one square
 	for r = 0, N - 2 do
 		for c = 0, N - 2 do
 			local x, z = (c + 0.5) * GAP - HALF, (r + 0.5) * GAP - HALF
 			if x * x + z * z < 168 * 168 then
 				local i = r * N + c + 1
-				local tint, print, star, seams = Cloth.square(x // Land.QUILT, z // Land.QUILT)
-				local qx, qz = ((x % Land.QUILT) // GAP), ((z % Land.QUILT) // GAP)
-				local cell = Cloth.cell(print, star, qx * 4 // STEP, qz * 4 // STEP, seams)
-				local a0, b0 = (qx % 2) / 2, (qz % 2) / 2
 				local corners = { i, i + 1, i + N, i + N + 1 }
+				local places, dyes = cut(r, c, 1)
 				local uv, col = {}, {}
-				for k, v in corners do
-					local dx, dz = (k - 1) % 2, (k - 1) // 2
-					uv[k] = m:AddUV(cell(a0 + dx * 0.5, b0 + dz * 0.5))
-					local far = math.sqrt(((v - 1) % N * GAP - HALF) ^ 2 + ((v - 1) // N * GAP - HALF) ^ 2)
-					local hem = math.clamp((far - 124) / 9, 0, 1)
-					local down = math.clamp((far - 148) / 12, 0, 1)
-					col[k] = m:AddColor(tint:Lerp(HEM, hem):Lerp(DARK, down), 1)
+				for k = 1, 4 do
+					uv[k] = m:AddUV(places[k])
+					col[k] = m:AddColor(dyes[k], 1)
 				end
+				table.insert(cells, { r = r, c = c, far = math.sqrt(x * x + z * z), uv = uv, col = col })
 				for _, t in { { 1, 3, 2 }, { 2, 3, 4 } } do
 					local f = m:AddTriangle(verts[corners[t[1]]], verts[corners[t[2]]], verts[corners[t[3]]])
 					if f then
@@ -97,6 +115,9 @@ local function sew()
 			task.wait()
 		end
 	end
+	table.sort(cells, function(a: Cell, b: Cell)
+		return a.far < b.far
+	end)
 	mesh = m
 	local done, p = pcall(function()
 		return AssetService:CreateMeshPartAsync(
@@ -158,6 +179,32 @@ local function row(r: number, t: number)
 	end
 end
 
+-- new cloth rolls out from the middle, under the big wave of a new layer
+local wears, dressed = 1, 0 -- which layer, how many cells have it already
+local function dress(layer: number, front: number)
+	local m = mesh
+	if not m then
+		return
+	end
+	if layer ~= wears then
+		wears, dressed = layer, 0
+	end
+	while dressed < #cells and cells[dressed + 1].far < front do
+		dressed += 1
+		local q = cells[dressed]
+		local places, dyes = cut(q.r, q.c, layer)
+		for k = 1, 4 do
+			m:SetUV(q.uv[k], places[k])
+			m:SetColor(q.col[k], dyes[k])
+		end
+	end
+end
+Ground.LAYERS = 4 -- so many different cloths; deeper ones only get darker
+-- on the way up it turns into the blanket on your bed again; k 0..1
+function Ground.home(k: number)
+	dress(1, k * 200)
+end
+
 local busy = false
 function Ground.prepare()
 	if mesh or busy then
@@ -177,6 +224,7 @@ function Ground.show(l: Land.Land, o: Vector3, parent: Instance)
 		end
 		task.wait(0.05)
 	end
+	dress(1, math.huge)
 	for _ = 1, 2 do
 		for r = 0, N - 1 do
 			row(r, 0)
@@ -197,9 +245,18 @@ function Ground.hide()
 	floor.Parent = nil
 end
 
-function Ground.step(t: number, dt: number)
-	if not part or not part.Parent then
+-- for whoever moves the cloth himself for a moment: while `Ground.taken` nobody else touches it
+Ground.taken = false
+function Ground.raw(): (MeshPart?, EditableMesh?, { number }, { number })
+	return part, mesh, verts, normals
+end
+
+function Ground.step(t: number, dt: number, home: boolean?)
+	if not part or not part.Parent or Ground.taken then
 		return
+	end
+	if not home then
+		dress(math.min(t // 30 + 1, Ground.LAYERS), if t < 30 then math.huge else (t % 30) * 46 - 3)
 	end
 	owed = math.min(owed + dt * PASS * N, N)
 	for _ = 1, math.floor(owed) do

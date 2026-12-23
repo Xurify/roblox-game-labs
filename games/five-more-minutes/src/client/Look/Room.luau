@@ -60,31 +60,65 @@ end
 Room.star = star
 
 -- a cushion, 2 x 2 wide: plump in the middle, thin at the seam, with ears. Used on the bed and as the mountains of the dream.
-local function cushion(b: B, piping: Color3, ears: number, round: number)
-	local n = 16
+-- stuff: cut from this cloth of the quilt (Cloth.cell); otherwise the picture is laid over it from the sides
+local function cushion(b: B, piping: Color3, ears: number, round: number, stuff: number?)
+	local n = if stuff then 24 else 20
+	local function spot(i: number, j: number, side: number): (Vector3, Color3)
+		local s, t = i / n * 2 - 1, j / n * 2 - 1
+		local h = ((1 - abs(s) ^ 2.6) * (1 - abs(t) ^ 2.6)) ^ 0.44
+		local tip = 1 - round * s * s * t * t
+		local x = s * (1 - ears * (1 - t * t) * abs(s) ^ 3) * tip
+		local z = t * (1 - ears * (1 - s * s) * abs(t) ^ 3) * tip
+		-- pulled together along the seam, a hollow where a head lay
+		local edge = math.max(abs(s), abs(t))
+		local along = if abs(s) > abs(t) then t else s
+		local pucker = sin(along * 17 + side * 2 + sin(along * 5) * 2)
+			* 0.05
+			* math.clamp((edge - 0.45) * 2.4, 0, 1)
+			* h
+		local crease = math.noise(s * 2.2 + side, t * 2.2, 4) * 0.13 * h
+			+ math.noise(s * 4.6, t * 4.6, side * 3) * 0.05 * h
+		local hollow = if side == 1 then 0.1 * math.exp(-((s - 0.1) ^ 2 + (t + 0.12) ^ 2) * 5) else 0
+		local k = 0.68 + 0.32 * h ^ 0.6 + pucker * 1.4
+		return V(x, side * (h * (0.52 + crease - hollow) + pucker), z), Color3.new(k * 0.97, k * 0.98, k)
+	end
 	for side = -1, 1, 2 do
-		local base = #b.p
-		for j = 0, n do
-			for i = 0, n do
-				local s, t = i / n * 2 - 1, j / n * 2 - 1
-				local h = ((1 - abs(s) ^ 2.4) * (1 - abs(t) ^ 2.4)) ^ 0.46
-				local tip = 1 - round * s * s * t * t
-				local x = s * (1 - ears * (1 - t * t) * abs(s) ^ 3) * tip
-				local z = t * (1 - ears * (1 - s * s) * abs(t) ^ 3) * tip
-				local crease = math.noise(s * 2.6 + side, t * 2.6, 4) * 0.1 * h
-					+ math.noise(s * 5, t * 5, side * 3) * 0.045 * h
-				local y = side * (h * (0.5 + crease))
-				local k = 0.74 + 0.26 * h ^ 0.7
-				b:vert(V(x, y, z), Color3.new(k * 0.97, k * 0.98, k))
+		if stuff then
+			local m = n // 4
+			for j = 0, n - 1 do
+				for i = 0, n - 1 do
+					local cell = Cloth.cell(stuff, false, i // m, j // m, 0)
+					local ids = {}
+					for q = 0, 3 do
+						local dx, dz = q % 2, q // 2
+						local p, c = spot(i + dx, j + dz, side)
+						local id = b:vert(p, c)
+						b.u[id] = cell((i % m + dx) / m, (j % m + dz) / m)
+						ids[q + 1] = id
+					end
+					if side == 1 then
+						b:quad(ids[1], ids[3], ids[4], ids[2])
+					else
+						b:quad(ids[1], ids[2], ids[4], ids[3])
+					end
+				end
 			end
-		end
-		for j = 0, n - 1 do
-			for i = 0, n - 1 do
-				local q = base + j * (n + 1) + i + 1
-				if side == 1 then
-					b:quad(q, q + n + 1, q + n + 2, q + 1)
-				else
-					b:quad(q, q + 1, q + n + 2, q + n + 1)
+		else
+			local base = #b.p
+			for j = 0, n do
+				for i = 0, n do
+					local p, c = spot(i, j, side)
+					b:vert(p, c)
+				end
+			end
+			for j = 0, n - 1 do
+				for i = 0, n - 1 do
+					local q = base + j * (n + 1) + i + 1
+					if side == 1 then
+						b:quad(q, q + n + 1, q + n + 2, q + 1)
+					else
+						b:quad(q, q + 1, q + n + 2, q + n + 1)
+					end
 				end
 			end
 		end
@@ -286,6 +320,15 @@ local jobs: { () -> () } = {
 		shape("mountstripe", "ticking", function(b)
 			cushion(b, rgb(255, 160, 130), 0.03, 0.15)
 		end, 80, 0.9)
+		shape("mountcalico", "quilt", function(b)
+			cushion(b, rgb(216, 92, 96), 0.03, 0.15, 4)
+		end, 80)
+		shape("mountvelvet", "quilt", function(b)
+			cushion(b, rgb(255, 220, 160), 0.03, 0.15, 3)
+		end, 80)
+		shape("mountknit", "quilt", function(b)
+			cushion(b, rgb(255, 240, 220), 0.03, 0.15, 2)
+		end, 80)
 	end,
 	function()
 		shape("mountain", "linen", function(b)
