@@ -77,4 +77,4 @@ What I am not sure about:
 - Gamepad: built, never pressed.
 - Four players: the rules are tested with simulated ones, windows only with two.
 - Saving on Roblox: an unpublished place has no store, it falls back to memory. "Leave and come back" in the tester list goes through the same save code.
-- Two of the sixteen takes were never heard by the test: a blanket going flat, the train.
+- Three sounds never came up in the plays: a blanket going flat, a friend pulled out, the train.
