@@ -305,9 +305,9 @@ function Haul.show(data: any)
 	)
 	-- type stops at 100, so the number sits in a frame that is scaled up
 	local bigger =
-		Theme.frame(page, { Position = UDim2.fromOffset(474, 143), Size = UDim2.fromOffset(350, 96), ZIndex = 23 })
+		Theme.frame(page, { Position = UDim2.fromOffset(474, 145), Size = UDim2.fromOffset(350, 96), ZIndex = 23 })
 	local blow = Instance.new("UIScale")
-	blow.Scale = 1.5
+	blow.Scale = 1.42 -- as big as fits between the heading and the next mark
 	blow.Parent = bigger
 	local number = Theme.letter(bigger, "0", 98, if lost then C.coral else C.saffron, {
 		Name = "HaulNumber",
