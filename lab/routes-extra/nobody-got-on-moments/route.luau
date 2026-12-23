@@ -18,6 +18,8 @@ return function(Lab)
 	Run:BindToRenderStep("watch", 5000, function(dt)
 		local at = cam.CFrame
 		mine = math.max(0, mine - 1)
+		-- when nothing at all can be seen the picture may be somewhere else
+		if moments and moments.mood.now("tint") < 0.06 then mine = 2 end
 		if last and watching and mine == 0 then
 			local step = (at.Position - last.Position).Magnitude
 			local turn = math.acos(math.clamp(at.LookVector:Dot(last.LookVector), -1, 1))
@@ -41,7 +43,8 @@ return function(Lab)
 		local t0 = os.clock()
 		for i = 1, count do
 			while os.clock() - t0 < (i - 1) * gap do task.wait() end
-			task.spawn(Lab.shot, string.format("%s-%02d", name, i))
+			-- one after the other, so that the pictures are in the right order
+			Lab.shot(string.format("%s-%02d", name, i))
 		end
 		task.wait(0.4)
 		Lab.log("FILM", name, string.format("fastest %.0f studs/s, %.1f rad/s", top, topTurn))
@@ -87,6 +90,7 @@ return function(Lab)
 	local hand = client:FindFirstChild("Hands") and require(client.Hands)
 	hand.steer = function()
 		local s = Ride.now()
+		if s.phase == "fork" then return 1 end -- right is home
 		if s.phase ~= "road" then return 0 end
 		return math.clamp(-(s.x * 1.6 + Rules.bend(s.leg.seed, s.dist) * 0.42 * s.speed) / Rules.STEER, -1, 1)
 	end
@@ -119,8 +123,8 @@ return function(Lab)
 		if has("leave") then film("leave", 12, 0.42) end
 	end
 	if has("arrive") then
-		wait_(function() local s = Ride.now() return s.leg.length - s.dist < 3.9 end, 20)
-		film("arrive", 16, 0.42)
+		wait_(function() local s = Ride.now() return s.leg.length - s.dist < 6 end, 20)
+		film("arrive", 20, 0.45)
 	end
 	for _, kind in { "town", "sea", "paper", "wires" } do
 		if has(kind) then
@@ -186,8 +190,7 @@ return function(Lab)
 		test("fork")
 		wait_(function() return phase() == "fork" end, 10)
 		task.wait(0.5)
-		print("LAB_CMD keydown D") task.wait(1) print("LAB_CMD keyup D")
-		wait_(function() return phase() == "road" end, 5)
+		wait_(function() return phase() == "road" end, 8)
 		if has("home") then
 			wait_(function() local s = Ride.now() return s.leg.length - s.dist < 5.2 end, 20)
 			film("home", 20, 0.5)

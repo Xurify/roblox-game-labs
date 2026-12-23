@@ -90,7 +90,7 @@ spill.Anchored, spill.CanCollide, spill.CanTouch, spill.CanQuery = true, false, 
 spill.Transparency = 1
 spill.Size = v3(0.2, 0.2, 0.2)
 -- so far out that the shine of it on the boards lies in front of the door, and what falls in is a long shape of light
-spill.CFrame = CFrame.lookAt(DOOR + v3(17, 10.5, -2.5), DOOR + v3(-4, 1, 0.6))
+spill.CFrame = CFrame.lookAt(DOOR + v3(19, 7, -2.5), DOOR + v3(-4, 1.5, 0.6))
 local beam = Instance.new("SpotLight")
 beam.Face = Enum.NormalId.Front
 beam.Angle = 44
@@ -198,6 +198,23 @@ red.Shadows = false
 red.Parent = tail
 local redTo = 0
 
+-- ---------------------------------------------------------------- a lamp at the front corner that looks for the stop
+-- The moon goes in and this one takes over: the place comes out of the dark, and its shadows run over the ground.
+local seek = Instance.new("Part")
+seek.Name = "SeekLight"
+seek.Anchored, seek.CanCollide, seek.CanTouch, seek.CanQuery = true, false, false, false
+seek.Transparency = 1
+seek.Size = v3(0.2, 0.2, 0.2)
+local seekLight = Instance.new("SpotLight")
+seekLight.Face = Enum.NormalId.Front
+seekLight.Color = Color3.fromRGB(255, 226, 176)
+seekLight.Angle, seekLight.Range, seekLight.Brightness, seekLight.Shadows = 78, 60, 0, true
+seekLight.Enabled = false
+seekLight.Parent = seek
+local seekK = { x = 0, v = 0 }
+local seekTo = 0
+local SEEK = v3(31, 2, -14) -- where a stop has its middle, seen from the bus that stands there
+
 -- ---------------------------------------------------------------- state
 local waitingKey = false
 local ground = { x = 1, v = 0 } -- Look.hall: 1 in the depot
@@ -213,6 +230,7 @@ function Scenes.start(deps: any)
 	spill.Parent = parent
 	porch.Parent = parent
 	tail.Parent = parent
+	seek.Parent = parent
 	Mood.set("outside", 0)
 	local seat = BusPlan.DRIVER.Position
 	Rig.way = function(from: Vector3, to: Vector3): Vector3?
@@ -405,6 +423,9 @@ function Scenes.arrived(stand: any?, drove: boolean)
 	beam.Color = colourOf(stand and stand.place)
 	dim(stand, 1)
 	stage = "there"
+	-- the eye gets used to it, the lamp has done its work
+	Mood.to({ world = 1 }, 2.4)
+	seekTo = 0
 	getUp(drove)
 end
 
@@ -611,6 +632,13 @@ function Scenes.tail(f: any, right: boolean)
 		leave = Shots.TAIL.leave,
 		cues = {
 			{
+				0.9,
+				function()
+					-- my own head looks down the aisle meanwhile, so that the way back is one straight pull
+					Rig.turn(v3(0, 4.7, 24), 0.5)
+				end,
+			},
+			{
 				Shots.TAIL.gone - 0.08,
 				function()
 					if right then
@@ -732,14 +760,14 @@ local function burn(dt: number)
 		flare *= math.max(0, 1 - (t - f.outAt) / 0.12)
 	end
 	local flick = 1 + math.noise(t * 9, 3) * 0.22
-	local h = 0.34 * flare * flick
-	f.outer.Size = v3(0.15 * math.min(flare, 1.7), math.max(h, 0.01), 0.15 * math.min(flare, 1.7))
+	local h = 0.27 * flare * flick
+	f.outer.Size = v3(0.13 * math.min(flare, 1.5), math.max(h, 0.01), 0.13 * math.min(flare, 1.5))
 	f.inner.Size = f.outer.Size * 0.5
 	f.outer.CFrame = CFrame.new(top + v3(math.noise(t * 5, 8) * 0.03, h * 0.42, 0))
 	f.inner.CFrame = CFrame.new(top + v3(0, h * 0.25, 0))
 	f.outer.Transparency = if flare > 0.02 then 0.25 else 1
 	f.inner.Transparency = if flare > 0.02 then 0 else 1
-	f.light.Brightness = 0.62 * math.min(flare, 1.9) * flick
+	f.light.Brightness = 0.45 * math.min(flare, 1.9) * flick
 	if f.out and t - f.outAt > 1.6 then
 		f.model:Destroy()
 		flame = nil
@@ -778,6 +806,8 @@ function Scenes.lost(drove: boolean, dark: () -> ())
 			T.first + i * T.gap,
 			function()
 				call(bus, "setLamp", row, 0)
+				-- and the night comes in, a bit more with every lamp
+				Mood.to({ world = 0.8 - i * 0.15 }, 0.35)
 			end,
 			true,
 		})
@@ -907,6 +937,10 @@ function Scenes.step(dt: number, i: Info)
 	if i.phase == "road" and i.ending ~= "fork" and i.studs > 60 then
 		if i.rest < 235 and stage == "" then
 			stage = "near"
+			if i.ending == "stop" then
+				Mood.to({ world = if Rig.calm then 0.8 else 0.42 }, 2.2)
+				seekTo = 1
+			end
 			if i.ending == "depot" then
 				hear("shutter", v3(0, 14, 0), 0.5)
 				Gate.back(true)
@@ -949,6 +983,20 @@ function Scenes.step(dt: number, i: Info)
 	porchLight.Brightness = 2.6 * math.clamp(door.x, 0, 1)
 	porchLight.Enabled = door.x > 0.01
 
+	if seekTo > 0 and i.phase ~= "road" and i.phase ~= "cord" then
+		seekTo = 0
+		Mood.to({ world = 1 }, 1)
+	end
+	if seekK.x ~= seekTo then
+		spring(seekK, seekTo, if seekTo > 0 then 1.6 else 2.2, dt)
+		seekLight.Enabled = seekK.x > 0.01
+		seekLight.Brightness = 3.4 * math.max(seekK.x, 0)
+	end
+	if seekK.x > 0.01 then
+		local from = v3(5.4, 3.4, -24.4)
+		local to = SEEK - v3(0, 0, if i.phase == "road" then math.clamp(i.rest, 0, 170) else 0)
+		seek.CFrame = CFrame.lookAt(from, to)
+	end
 	spring(head, headTo, 0.35, dt)
 	if head.v ~= 0 or head.x ~= headTo then
 		call(bus, "setHeadlights", math.clamp(head.x, 0, 1.3))
@@ -960,7 +1008,7 @@ function Scenes.step(dt: number, i: Info)
 		local o = back
 		local at: Vector3? = if o then (o.folk.root :: CFrame).Position else nil
 		local from = v3(0, 4.5, 25)
-		if at and (at - from).Magnitude > 32 then
+		if at and at.Z > 34 and (at - from).Magnitude > 32 then
 			from = at + (from - at).Unit * 32 + v3(0, 3, 0)
 			tail.CFrame = CFrame.lookAt(from, at + v3(0, 3, 0))
 		else
