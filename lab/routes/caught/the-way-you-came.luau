@@ -349,7 +349,7 @@ return function(Lab)
 	for _, d in Lab.gui:GetDescendants() do if d:IsA("GuiButton") and d.Modal then modal += 1 end end
 	Lab.log("AFTER PAUSE modal buttons", modal, "icon", game:GetService("UserInputService").MouseIconEnabled, "state", Watch.state)
 	-- 6. the tester list takes the mouse and gives it back
-	press("F2") task.wait(0.8) shot("tester") press("F2") task.wait(0.8)
+	press("F2") task.wait(0.8) shot("tester") task.wait(1.2) press("F2") task.wait(0.8)
 	modal = 0
 	for _, d in Lab.gui:GetDescendants() do if d:IsA("GuiButton") and d.Modal then modal += 1 end end
 	Lab.log("AFTER TESTER modal buttons", modal, "icon", game:GetService("UserInputService").MouseIconEnabled)

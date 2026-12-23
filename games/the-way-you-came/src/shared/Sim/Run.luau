@@ -977,7 +977,7 @@ function Run.tick(run: Run, t: number)
 		for _, p in run.players do
 			if p.where == "in" and dist(p.x, p.z, g.x, g.z) < 5.5 then
 				if math.abs((p.x - g.x) * g.nx + (p.z - g.z) * g.nz) < 2.4 then
-					openGate(run, t + 0.6)
+					openGate(run, t + 1.6)
 				end
 			end
 		end

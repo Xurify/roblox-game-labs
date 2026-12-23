@@ -456,6 +456,8 @@ local function measure(word: string, pay: number)
 	u.tape = f
 	local clip = Sewing.frame(f, "Clip", UDim2.fromOffset(w, h))
 	clip.ClipsDescendants = true
+	clip.BackgroundColor3 = Color3.fromHex("FBD25A") -- the painted cloth arrives a few frames late the first time
+	clip.BackgroundTransparency = 0
 	local cloth = Sewing.measure(clip, w, h)
 	local t = Sewing.text(cloth, word, math.round(h * 0.68), Sewing.ink)
 	t.TextXAlignment = Enum.TextXAlignment.Left

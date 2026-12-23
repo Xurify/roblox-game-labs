@@ -15,5 +15,12 @@ An original game. No names, characters, maps, art, sound or text from the works 
 | [Playing With Fear, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7734554) | There is such a thing as too scary |
 | [Film soundtracks, 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC3001365/) | Horror films use rough, scream-like sounds |
 | [Roblox content maturity](https://create.roblox.com/docs/production/promotion/content-maturity) | What we may show, and to whom |
+| [Echoplex](https://www.pcgamer.com/au/echoplex-is-a-creepy-puzzler-that-pits-you-against-a-stalking-doppelganger) | A copy of you is both danger and key. Show what opens the door |
+| [Pac-Man Championship Edition DX](https://en.wikipedia.org/wiki/Pac-Man_Championship_Edition_DX) | A long line behind you should also be the jackpot |
+| [Cosmic Clones in Super Mario Galaxy 2](https://www.mariowiki.com/Cosmic_Clone) | A line of copies on one path is easy to read |
+| [Escape Tsunami for Brainrots](https://beebom.com/escape-tsunami-for-brainrots-walkthrough-beginners-guide/) | Run in, carry one thing back, lose only what you carry |
+| [DOORS](https://www.roblox.com/games/6516141723/DOORS) | Every death teaches one thing |
+| [Quantum League](https://www.pcgamer.com/quantum-league-review/) | Mistakes of your copies are funny with friends |
+| [Roblox on onboarding](https://create.roblox.com/docs/production/game-design/onboarding-techniques) | Show it in the room, don't write it down |
 
 Links read on 23 December 2026.

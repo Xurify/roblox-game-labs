@@ -702,8 +702,9 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			Hud.edge(0, 0)
 		end
 		local g = w.gate
-		if g and g.till - w.now < 1.2 and g.till > w.now and g.till ~= gateWarned then
-			gateWarned = g.till
+		-- once each time it sinks, not again and again while it waits for somebody who stands in it
+		if g and g.till - w.now < 1.2 and g.till > w.now and w.now - gateWarned > 3 then
+			gateWarned = w.now
 			from("gatedown", g.at)
 		end
 		if t > pictureAt then
