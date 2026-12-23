@@ -10,7 +10,9 @@ local Players = game:GetService("Players")
 local Above = require(script.Parent.Above)
 local Caught = require(script.Parent.Caught)
 local Ending = require(script.Parent.Ending)
+local Figure = require(script.Parent.Figure)
 local Hud = require(script.Parent.Hud)
+local Night = require(script.Parent.Night)
 local Result = require(script.Parent.Result)
 local Settings = require(script.Parent.Settings)
 local Title = require(script.Parent.Title)
@@ -18,8 +20,12 @@ local Words = require(script.Parent.Words)
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local NightSim = require(Shared.Sim.Night)
+local HouseSim = require(Shared.Sim.House)
+local Build = require(script.Parent.House.Build)
+local Furniture = require(script.Parent.House.Furniture)
 
 local Gallery = {}
+Gallery.ready = false -- the screen that was asked for is really up
 Gallery.names = {
 	"title",
 	"porch",
@@ -53,8 +59,9 @@ local function info(wins: number, newest: boolean?): Title.Info
 		saved = saved,
 		newest = if newest then saved[wins] else nil,
 		buttons = wins * 38,
-		paint = if wins > 2 then "gold" else "",
-		paints = if wins > 1 then { "china", "gold" } else {},
+		paint = if wins > 2 then "gold" else "wood",
+		paints = if wins > 1 then { "wood", "china", "gold" } else { "wood" },
+		gifts = ({ {}, { "scarf" }, { "scarf", "hat" }, { "scarf", "hat", "lantern" } } :: { { string } })[wins + 1],
 	}
 end
 
@@ -189,6 +196,31 @@ local shows: { [string]: () -> () } = {
 	end,
 }
 
+-- A room of the old generator to hold the HUD against.
+local room: any = nil
+function Gallery.backdrop()
+	if not room then
+		local origin = Vector3.new(0, 0, 1200)
+		room = Build.new(
+			{
+				house = HouseSim.generate({ seed = 7, floor = 1, speed = 12, delay = 15, touch = 2.2 } :: any),
+				origin = origin,
+			},
+			workspace
+		)
+		for id in room.lamps do
+			room:setLamp(id, true)
+		end
+	end
+	Night.mood(room.mood, 2)
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Scriptable
+	local s = room.house.start
+	local eye = room.origin + Vector3.new(s.x, 5, s.z)
+	cam.CFrame = CFrame.lookAt(eye, eye + Vector3.new(0, -0.5, 10))
+	cam.FieldOfView = 66
+end
+
 local function result(n: number)
 	return function()
 		local plan, r = pretend(n)
@@ -206,6 +238,13 @@ shows.caught = function()
 	local cut = table.move(path, 1, n, 1, {})
 	local last = cut[n]
 	local cam = workspace.CurrentCamera
+	local ahead = cam.CFrame * CFrame.new(1.2, 0, -5)
+	local floor = Vector3.new(ahead.X, (if me.Character then me.Character:GetPivot().Y - 3 else ahead.Y - 4.6), ahead.Z)
+	local doll = Figure.new(workspace, me.UserId, true)
+	if doll then
+		doll:walk(CFrame.lookAt(floor, Vector3.new(cam.CFrame.X, floor.Y, cam.CFrame.Z)), 1, 0.6)
+	end
+	Gallery.ready = true
 	Caught.play({
 		plan = plan,
 		path = cut,
@@ -213,20 +252,27 @@ shows.caught = function()
 		k = 1,
 		x = last[2],
 		z = last[3],
-		face = (cam.CFrame * CFrame.new(3, 0, -5)).Position,
+		face = if doll then doll.model:FindFirstChild("Head") :: BasePart else ahead.Position,
 	})
+	if doll then
+		doll:destroy()
+	end
 end
 shows.ending = function()
 	Hud.cut(1)
+	Title.load()
+	Title.stage()
+	Night.title()
+	Gallery.ready = true
 	Ending.play()
 	Hud.fade(0, 0.3)
 end
 -- for the lab: name, seconds until the picture, its name, more pictures, seconds between them
 Gallery.above = {
+	{ "caught", 0.35, "caught", 2, 0.65 },
 	{ "result1", 9, "result1" },
 	{ "result", 4.5, "result", 1, 4.4 },
 	{ "result5", 9, "result5" },
-	{ "caught", 0.45, "caught", 2, 0.75 },
 	{ "ending", 2.2, "ending", 2, 1.7 },
 } :: { { any } }
 
@@ -247,8 +293,21 @@ function Gallery.show(name: string)
 	Gallery.hide()
 	Hud.cut(0)
 	local f = shows[name]
+	local inside = table.find({ "find", "hud", "many", "crash", "pause", "caught" }, name) ~= nil
+	Gallery.ready = false
 	if f then
-		task.spawn(f)
+		task.spawn(function()
+			if inside then
+				while not Furniture.loaded do
+					task.wait()
+				end
+				Gallery.backdrop()
+			else
+				Night.title()
+			end
+			f()
+			Gallery.ready = true
+		end)
 	end
 end
 

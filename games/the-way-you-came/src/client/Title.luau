@@ -6,6 +6,9 @@
 --   Title.close()              takes the words and the camera away, the set stays
 --   Title.pack()               throws the set away (while you are inside)
 --   Title.isOpen()
+--   Title.from(profile, newest?): Info    from what the server remembers (Sim/Profile)
+--   Title.load()               carves the people and pegs; yields; open() does it if nobody has. Title.ready = true if
+--                              Wear.load() and Person.load() ran elsewhere
 -- You walk the button path to the door, and wooden copies of you follow on the same steps, red prints ahead of them.
 -- A lit window for everybody who is out; they sit at the fire. Uses Person.luau for them if it is there, else Pegs.
 local GuiService = game:GetService("GuiService")
@@ -17,6 +20,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Hud = require(script.Parent.Hud)
 local Doll = require(script.Parent.Doll)
+local Person = require(script.Parent.Person)
+local Wear = require(script.Parent.Wear)
 local Figure = require(script.Parent.Figure)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Motion = require(script.Parent.Kit.Motion)
@@ -34,8 +39,9 @@ export type Info = {
 	saved: { string }, -- who sits at the fire, in order; "" = you
 	newest: string?, -- just came out: walks to the fire, a window lights up
 	buttons: number, -- in the jar
-	paint: string, -- "" or one of paints
+	paint: string, -- one of paints
 	paints: { string }, -- what you own
+	gifts: { string }, -- what you wear, and so do your dolls
 }
 export type Acts = { play: (number) -> (), paint: (string) -> () }
 
@@ -54,12 +60,13 @@ do
 end
 local WIDE, DEEP, STOREY = 34, 20, 9
 local ACROSS = 5
-local LIT = { rgb(255, 196, 112), rgb(255, 178, 92), rgb(255, 210, 140), rgb(250, 166, 88) }
+local LIT = { rgb(196, 126, 58), rgb(202, 118, 50), rgb(196, 134, 74), rgb(190, 112, 50) }
 local BLIND = rgb(24, 34, 66)
 local JAR = 60 -- buttons for the next paint
 -- which window belongs to the first, second ... person
 local WINDOWS = { 8, 6, 12, 10, 14, 5, 11, 9, 13, 7 }
 Title.paints = {
+	wood = rgb(214, 164, 110),
 	china = rgb(214, 228, 250),
 	gold = rgb(255, 201, 74),
 	moss = rgb(112, 160, 92),
@@ -75,7 +82,10 @@ local inputs: { RBXScriptConnection } = {}
 local hinge: Model? = nil
 local hingeAt = CFrame.identity
 local people: { any } = {}
-local figures: { Figure.Figure } = {}
+local figures: { [number]: Figure.Figure } = {} -- 1 you, 2 and 3 wooden
+local current: Info? = nil
+local acts: Acts? = nil
+local walkFrom = 0 -- when the first of them was there
 local glowing: { BasePart } = {}
 local fireAt = AT * cf(10.5, 0, -DEEP / 2 - 11)
 local fireParts: { BasePart } = {}
@@ -231,7 +241,7 @@ local function build()
 		part(into, v3(9 - i, 0.6, 5.4 - i * 1.3), d * cf(0, 0.3 + i * 0.6, -3), trim:Lerp(wood, 0.4), Mat.Wood)
 	end
 	-- a warm hall behind the door, and the door on a hinge
-	local hall = part(into, v3(4, 7, 0.1), d * cf(0, 5, -0.36), rgb(255, 196, 112), Mat.Neon)
+	local hall = part(into, v3(4, 7, 0.1), d * cf(0, 5, -0.36), rgb(150, 92, 44), Mat.Neon)
 	hall.CastShadow = false
 	local leaf = Instance.new("Model")
 	leaf.Name = "Door"
@@ -370,7 +380,7 @@ dress = function(into: Instance)
 	end
 	table.clear(fireParts)
 	for i, f in
-		{ { 1.5, 3.2, rgb(255, 122, 40) }, { 1.05, 2.4, rgb(255, 176, 66) }, { 0.6, 1.5, rgb(255, 232, 150) } } :: { any }
+		{ { 1.9, 3.7, rgb(214, 74, 16) }, { 1.3, 2.7, rgb(236, 122, 24) }, { 0.8, 1.7, rgb(250, 190, 84) } } :: { any }
 	do
 		local b = Mesh.new()
 		b:lathe({
@@ -385,6 +395,7 @@ dress = function(into: Instance)
 			if t and into.Parent then
 				local p = Mesh.place(t, fireAt * cf(0, 0.6, -i * 0.12), into)
 				p.CastShadow = false
+				p.Transparency = ({ 0.55, 0.3, 0 })[i]
 				p:SetAttribute("Rest", p.CFrame)
 				p:SetAttribute("Tall", p.Size)
 				table.insert(fireParts, p)
@@ -519,67 +530,28 @@ end
 -- One of them: { place(cframe, sitting, phase), step(), go() }
 local function person(name: string): any
 	local into = world :: Folder
-	local own = script.Parent:FindFirstChild("Person")
-	if own and own:IsA("ModuleScript") then
-		local ok, p = pcall(function()
-			local Person = (require :: any)(own)
-			local c = Sewing.people[name]
-			return Person.new(into, cf(0, -400, 0), {
-				name = name,
-				colour = if c then "#" .. c:ToHex() else nil,
-				owner = if name == "" then Players.LocalPlayer.UserId else nil,
-			})
-		end)
-		if ok and p then
-			return {
-				place = function(at: CFrame, sitting: boolean, _phase: number)
-					if sitting then
-						p:sit()
-					else
-						p:stand()
-					end
-					p:place(at * cf(0, if sitting then 0.75 else 0, 0))
-				end,
-				step = function()
-					p:step(os.clock(), nil)
-				end,
-				go = function()
-					p:destroy()
-				end,
-			}
-		end
-	end
-	if name == "" then
-		local f = Figure.new(into, Players.LocalPlayer.UserId, false)
-		if f then
-			return {
-				place = function(at: CFrame, sitting: boolean, phase: number)
-					if sitting then
-						f:sit(at)
-					else
-						f:walk(at, phase, 1)
-					end
-				end,
-				step = function() end,
-				go = function()
-					f:destroy()
-				end,
-			}
-		end
-	end
-	local peg = Pegs.new(into, name, Sewing.people[name] or Sewing.gold, 4.4)
+	local c = Sewing.people[name]
+	local p = Person.new(into, cf(0, -400, 0), {
+		name = name,
+		colour = if c then "#" .. c:ToHex() else "#FFC94A",
+		owner = if name == "" then Players.LocalPlayer.UserId else nil,
+	})
 	return {
 		place = function(at: CFrame, sitting: boolean, phase: number)
-			Pegs.put(
-				peg,
-				at
-					* cf(0, if sitting then 0.55 else math.abs(math.sin(phase)) * 0.35, 0)
-					* CFrame.Angles(0, 0, if sitting then 0 else math.sin(phase) * 0.07)
-			)
+			if sitting then
+				p:sit()
+			else
+				p:stand()
+			end
+			local hop = if sitting then 0.75 else math.abs(math.sin(phase)) * 0.3
+			p:place(at * cf(0, hop, 0) * CFrame.Angles(0, 0, if sitting then 0 else math.sin(phase) * 0.06))
 		end,
-		step = function() end,
+		step = function()
+			-- they wave at whoever looks
+			p:step(os.clock(), if os.clock() % 9 < 3 then (fireAt * cf(0, 0, -12)).Position else nil)
+		end,
 		go = function()
-			peg:Destroy()
+			p:destroy()
 		end,
 	}
 end
@@ -600,11 +572,12 @@ end
 local LONG = 70
 local PACE = 5
 local EVERY = 6 -- a copy every six seconds
-local function stepFigures(t: number)
+local function stepFigures()
+	local t = os.clock() - walkFrom
 	local open = 0
 	local used = 0
 	for n, f in figures do
-		local mine = t + 7.5 - (n - 1) * EVERY
+		local mine = t + 2.6 - (n - 1) * EVERY
 		local u = LONG - (mine % (EVERY * 3)) * PACE
 		if mine < 0 or u < 0.4 then
 			f:hide()
@@ -646,26 +619,32 @@ local function stepFigures(t: number)
 end
 
 local cast = 0
+local function clothe(gifts: { string }, paint: string)
+	for n, f in figures do
+		pcall(function()
+			Wear.put(f.model, gifts, false)
+			if n > 1 then
+				Doll.paint(f.model, paint)
+			end
+		end)
+	end
+end
 local function hire()
 	cast += 1
 	local mine = cast
-	task.spawn(function()
-		local t0 = os.clock()
-		while not Doll.loaded and os.clock() - t0 < 8 do
-			task.wait()
-		end
-		local me = Players.LocalPlayer
-		while not me.Character and os.clock() - t0 < 8 do
-			task.wait()
-		end
-		for n = 1, 3 do
-			local into = world
-			if cast ~= mine or not into or #figures >= 3 then
-				return
-			end
-			local f = Figure.new(into, me.UserId, n > 1)
-			if f then
-				if cast ~= mine then
+	local into = world
+	for n = 1, 3 do
+		if not figures[n] then
+			task.spawn(function()
+				local t0 = os.clock()
+				while n > 1 and not Doll.loaded and os.clock() - t0 < 10 do
+					task.wait()
+				end
+				local f = if into then Figure.new(into, Players.LocalPlayer.UserId, n > 1) else nil
+				if not f then
+					return
+				end
+				if cast ~= mine or figures[n] or world ~= into then
 					f:destroy()
 					return
 				end
@@ -675,10 +654,16 @@ local function hire()
 				l.Range = 9
 				l.Brightness = if n > 1 then 1.1 else 1.4
 				l.Parent = f.root
-				table.insert(figures, f)
-			end
+				if next(figures) == nil then
+					walkFrom = os.clock()
+				end
+				figures[n] = f
+				if current then
+					clothe(current.gifts, current.paint)
+				end
+			end)
 		end
-	end)
+	end
 end
 
 -- ---------------------------------------------------------------- words
@@ -765,8 +750,6 @@ local function starts(k: Enum.KeyCode): boolean
 		or k == Enum.KeyCode.ButtonR2
 end
 
-local current: Info? = nil
-local acts: Acts? = nil
 local onPorch = false
 local begun = false
 local words: () -> () = function() end
@@ -789,7 +772,7 @@ local function nightTape(f: Frame, info: Info)
 	if old then
 		old:Destroy()
 	end
-	local h = Sewing.frame(f, "Night", UDim2.new(1, 0, 0, px(160, 330)), UDim2.fromOffset(0, px(7, 24)))
+	local h = Sewing.frame(f, "Night", UDim2.new(1, 0, 0, px(160, 330)), UDim2.fromOffset(0, px(6, 22)))
 	local tape =
 		Sewing.tape(h, { text = "Night " .. info.night, h = px(46, 96), size = px(28, 58), width = px(170, 350) })
 	tape.root.AnchorPoint = Vector2.new(0.5, 0)
@@ -812,16 +795,26 @@ local function nightTape(f: Frame, info: Info)
 	end
 	local who, goal = Words.person(info.night)
 	local got = info.stars[info.night] or {}
-	local star, step = px(52, 100), px(118, 236)
+	local star, step = px(52, 104), px(116, 230)
+	local sheet = Sewing.felt(h, step * 3 + px(16, 30), px(104, 216))
+	sheet.AnchorPoint = Vector2.new(0.5, 0)
+	sheet.Position = UDim2.new(0.5, 0, 0, px(38, 78))
+	sheet.ZIndex = 0
+	sheet.ImageTransparency = 0.08
+	tape.root.ZIndex = 3
 	for i, w in Words.goals(info.night, who, goal) do
 		local x = (i - 2) * step
 		local s = Sewing.star(h, star, got[i] == true)
 		s.AnchorPoint = Vector2.new(0.5, 0)
-		s.Position = UDim2.new(0.5, x, 0, px(56, 118))
-		local t = Sewing.text(h, w, px(18, 32), Sewing.cotton, true)
+		s.Position = UDim2.new(0.5, x, 0, px(50, 104))
+		s.ZIndex = 2
+		local t = Sewing.text(h, w, px(16, 30), Sewing.cotton)
+		t.ZIndex = 2
+		t.TextWrapped = true
+		t.LineHeight = 0.84
 		t.AnchorPoint = Vector2.new(0.5, 0)
-		t.Position = UDim2.new(0.5, x, 0, px(108, 222))
-		t.Size = UDim2.fromOffset(step, px(24, 44))
+		t.Position = UDim2.new(0.5, x, 0, px(101, 208))
+		t.Size = UDim2.fromOffset(step - px(8, 14), px(36, 72))
 		Motion.enter(s, 0.7, 6, 0.55)
 	end
 end
@@ -847,10 +840,11 @@ local function paintButton(f: Frame, info: Info)
 	end
 	show()
 	b.Activated:Connect(function()
-		-- round the ones you own, and back to plain wood
+		-- round the ones you own
 		local i = table.find(info.paints, info.paint) or 0
-		info.paint = info.paints[i + 1] or ""
+		info.paint = info.paints[i % #info.paints + 1]
 		show()
+		clothe(info.gifts, info.paint)
 		Motion.pop(dab, 1.4)
 		if acts then
 			acts.paint(info.paint)
@@ -876,7 +870,7 @@ words = function()
 		play.AnchorPoint = Vector2.new(0.5, 1)
 		play.Position = UDim2.new(0.5, 0, 1, -px(20, 54))
 		nightTape(f, info)
-		if #info.paints > 0 then
+		if #info.paints > 1 then
 			paintButton(f, info)
 		end
 		local coin = Sewing.button(f, px(34, 66))
@@ -938,15 +932,54 @@ local function eyes(porch: boolean, t: number): (Vector3, Vector3, number)
 		46
 end
 
+Title.ready = false
+local carving = false
+function Title.load()
+	while carving do
+		task.wait()
+	end
+	if not Title.ready then
+		carving = true
+		pcall(Wear.load)
+		pcall(Person.load)
+		carving = false
+		Title.ready = true
+	end
+	if not Pegs.loaded then
+		Pegs.load()
+	end
+end
+
+-- profile: Sim/Profile.Data. newest: the night that was just won, or nil
+function Title.from(profile: any, newest: number?): Info
+	local saved: { string }, stars: { [number]: { boolean } } = {}, {}
+	local won = profile.nights or 0
+	for i = 1, math.min(won, 5) do
+		saved[i] = (Words.person(i))
+	end
+	for i, n in profile.stars or {} do
+		stars[i] = { bit32.band(n, 1) > 0, bit32.band(n, 2) > 0, bit32.band(n, 4) > 0 }
+	end
+	return {
+		night = won + 1,
+		most = won + 1,
+		stars = stars,
+		saved = saved,
+		newest = if newest and newest == won and won <= 5 then saved[won] else nil,
+		buttons = profile.jar or 0,
+		paint = profile.paint or "wood",
+		paints = profile.paints or { "wood" },
+		gifts = profile.gifts or {},
+	}
+end
+
 local opened, building = 0, false
 -- show the name first, then go to the porch; a night that was just won goes there at once
 function Title.open(info: Info, does: Acts)
 	Title.close()
 	opened += 1
 	local token = opened
-	if not Pegs.loaded then
-		Pegs.load()
-	end
+	Title.load()
 	while building do
 		task.wait()
 	end
@@ -1008,6 +1041,7 @@ function Title.open(info: Info, does: Acts)
 	end
 	words()
 	hire()
+	clothe(info.gifts, info.paint)
 	local mine = ui
 	UserInputService.MouseIconEnabled = true
 	table.insert(
@@ -1065,7 +1099,7 @@ function Title.open(info: Info, does: Acts)
 		local e1, l1, f1 = eyes(true, t)
 		cam.CFrame = CFrame.lookAt(AT * e0:Lerp(e1, k), AT * l0:Lerp(l1, k))
 		cam.FieldOfView = f0 + (f1 - f0) * k
-		stepFigures(t)
+		stepFigures()
 		for _, p in people do
 			p.step()
 		end

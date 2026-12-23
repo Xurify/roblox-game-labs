@@ -71,10 +71,11 @@ function Above.prepare(plan: any)
 		)
 	end
 	local bulb = part(f, Vector3.one * 0.2, AT * cf(0, 21, -3) * CFrame.Angles(-math.pi / 2, 0, 0), Sewing.gold)
+	bulb.Name = "Bulb"
 	bulb.Transparency = 1
 	local l = Instance.new("SpotLight")
 	l.Face = Enum.NormalId.Front
-	l.Angle = 74
+	l.Angle = 62
 	l.Range = 60
 	l.Brightness = 3.4
 	l.Color = Color3.fromRGB(255, 222, 176)
@@ -147,6 +148,11 @@ local function frame(x0: number, x1: number, y0: number, y1: number): CFrame
 	end
 	right = cam.RightVector
 	facing = CFrame.lookAt(Vector3.zero, -flat)
+	-- the lamp hangs on our side, so that everybody's front is lit
+	local bulb = s.folder:FindFirstChild("Bulb") :: BasePart?
+	if bulb then
+		bulb.CFrame = CFrame.lookAt(AT.Position - flat * 13 + v3(0, 19, 0), AT.Position)
+	end
 	return cam
 end
 
@@ -191,6 +197,7 @@ function Above.open(plan: any, x0: number, x1: number, y0: number, y1: number)
 			at = frame(area[1], area[2], area[3], area[4])
 		end
 		cam.CFrame = at
+		cam.FieldOfView = FOV
 	end)
 	cam.CFrame = at
 end
@@ -311,7 +318,7 @@ function Above.play(o: Play): () -> ()
 	for _, st in sewn do
 		local p = part(f, v3(0.1, 0.05, SIZE), cf(0, -300, 0), if st.gold then Sewing.gold else Sewing.cream, Mat.Neon)
 		p.CastShadow = false
-		p.Color = if st.gold then Color3.fromRGB(246, 178, 44) else Color3.fromRGB(226, 212, 180)
+		p.Color = if st.gold then Color3.fromRGB(226, 124, 10) else Color3.fromRGB(190, 176, 146)
 		st.part = p
 	end
 	local tall = math.clamp(house.scale * 17, 0.95, 1.5)
@@ -353,7 +360,7 @@ function Above.play(o: Play): () -> ()
 					f,
 					v3(0.14, 0.06, 0.78),
 					cf(at) * facing.Rotation * CFrame.Angles(0, i * math.pi / 4, 0),
-					Sewing.red,
+					Color3.fromRGB(226, 34, 18),
 					Mat.Neon
 				)
 				c.CastShadow = false

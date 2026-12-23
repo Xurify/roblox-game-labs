@@ -743,6 +743,9 @@ function Sewing.load()
 	for _, k in { "pause", "settings", "again", "trap", "lever", "hand", "ring", "thimble", "locket" } do
 		Sewing.need(k)
 	end
+	for name, colour in Sewing.people do
+		Sewing.setFace(Instance.new("ImageLabel"), name, colour)
+	end
 end
 function Sewing.need(icon: string)
 	local key = "icon_" .. icon

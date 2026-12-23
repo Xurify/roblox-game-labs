@@ -27,7 +27,6 @@ local Night = require(Here.Night)
 local Pictures = require(Here.Pictures)
 local Settings = require(Here.Settings)
 local Sewing = require(Here.Kit.Sewing)
-local Words = require(Here.Words)
 local Tester = require(Here.Tester)
 
 local me = Players.LocalPlayer
@@ -151,13 +150,13 @@ local function camera(at: Vector3, to: Vector3)
 	cam.CFrame = CFrame.lookAt(at, to)
 end
 
-local function begin()
+local function begin(night: number)
 	Sound.play("latch", 0.8)
 	Hud.fade(1, 0.8, true)
-	ask:FireServer("begin")
+	ask:FireServer("begin", night)
 end
 
-local function toTitle(climbed: number, lit: boolean?)
+local function toTitle(profile: any, newest: number?)
 	Settings.inside(false)
 	Hands.free(false)
 	Hud.show(false)
@@ -175,21 +174,12 @@ local function toTitle(climbed: number, lit: boolean?)
 	Watch.state = "title"
 	Furniture.slice = 0.012
 	Night.title()
-	-- old rules: floors stand in for nights until the new server says who is out
-	local saved = {}
-	for i = 1, math.min(climbed, 5) do
-		saved[i] = (Words.person(i))
-	end
-	Title.open({
-		night = math.min(climbed + 1, 6),
-		most = math.min(climbed + 1, 6),
-		stars = {},
-		saved = saved,
-		newest = if lit then saved[#saved] else nil,
-		buttons = 0,
-		paint = "",
-		paints = {},
-	}, { play = begin, paint = function() end })
+	Title.open(Title.from(profile, newest), {
+		play = begin,
+		paint = function(name)
+			ask:FireServer("paint", name)
+		end,
+	})
 	Hud.fade(0, 1.6)
 end
 
@@ -532,16 +522,12 @@ end
 
 local handlers: { [string]: (any) -> () } = {}
 handlers.hello = function(d)
-	strength = d.strength
-	Hud.captions = d.captions
-	Settings.set({ captions = d.captions, scary = d.strength })
+	Settings.set(d.profile.settings)
+	strength = Settings.values.scary
 	Watch.title = d
 	if Watch.state == "title" and not built then
-		toTitle(d.climbed)
+		toTitle(d.profile)
 	end
-end
-handlers.title = function(d)
-	toTitle(d.climbed, true)
 end
 handlers.floor = function(pack)
 	Watch.state = "building"
@@ -891,7 +877,7 @@ Settings.changed = function()
 		b.strength = if strength == 1 then 1.2 else 1
 		Night.mood(b.mood, strength)
 	end
-	ask:FireServer("settings", { captions = Settings.values.captions, strength = strength })
+	ask:FireServer("settings", Settings.values)
 end
 Settings.onLeave = function()
 	ask:FireServer("title")
