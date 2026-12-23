@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Art = require(script.Parent.Parent.Art)
 local Look = require(script.Parent.Parent.Mech.Look)
+local Pilot = require(script.Parent.Parent.Mech.Pilot)
 local Rig = require(script.Parent.Parent.Mech.Rig)
 
 local Doll = {}
@@ -14,7 +15,8 @@ export type Options = {
 	yaw: number?,
 	pitch: number?,
 	zoom: number?,
-	spin: number?,
+	spin: number?, -- degrees a second, round and round
+	turn: number?, -- or this many degrees to either side, so the front stays in view
 	ambient: Color3?,
 	light: Color3?,
 	dir: Vector3?,
@@ -24,6 +26,7 @@ export type Options = {
 	z: number?,
 	pose: number?,
 	real: boolean?, -- a live doll in the machine's own paint instead of grey plastic
+	pilot: number?, -- user id of whoever sits in it
 	lift: number?, -- shifts the picture up by this share of the mech's height
 }
 
@@ -57,16 +60,25 @@ local function aim(cam: Camera, model: Model, o: Options, yaw: number)
 		* CFrame.new(0, 0, far + size.Z / 2)
 end
 
+-- Puts a player into the open cockpit of a still model.
+local function crew(model: Model, scheme: Look.Scheme, userId: number?)
+	local seat = model:GetAttribute("Seat")
+	if scheme.pod and userId and typeof(seat) == "CFrame" then
+		Pilot.statue(userId, scheme.pod.scale, seat, model)
+	end
+end
+
 -- Fronts face -Z, so yaw 180 looks a mech in the eye.
 function Doll.portrait(parent: Instance, blocks: { Look.Block }, scheme: Look.Scheme, options: Options?): ViewportFrame
 	local o: Options = options or {}
 	local v, w, cam = stage(parent, o)
 	local model = Look.statue(blocks, scheme, o.pose)
+	crew(model, scheme, o.pilot)
 	model.Parent = w
 	local yaw = o.yaw or 205
 	aim(cam, model, o, yaw)
-	if o.spin then
-		local rate = o.spin
+	if o.spin or o.turn then
+		local rate, wide, t = o.spin or 0, o.turn or 0, 0
 		local gui: ScreenGui? = v:FindFirstAncestorOfClass("ScreenGui")
 		local c: RBXScriptConnection
 		c = RunService.RenderStepped:Connect(function(dt: number)
@@ -79,7 +91,8 @@ function Doll.portrait(parent: Instance, blocks: { Look.Block }, scheme: Look.Sc
 			end
 			if (not gui or gui.Enabled) and v.AbsoluteSize.X > 0 and v.Visible then
 				yaw += rate * dt
-				aim(cam, model, o, yaw)
+				t += dt
+				aim(cam, model, o, yaw + math.sin(t * 0.55) * wide)
 			end
 		end)
 	end
@@ -121,13 +134,16 @@ function Doll.live(parent: Instance, options: Options?): Live
 	local meshes: { { part: BasePart, src: BasePart, last: number, glow: boolean, base: Color3 } } = {}
 	local flash: { [BasePart]: number } = {}
 	local drawn: any = nil
+	local known = false -- the pilot's own avatar was there when it was drawn
 	local function watch(id: number?)
 		local r = if id then Rig.get(id) else nil
 		-- `parts` is a new table whenever the machine has been refitted.
-		if r == rig and (r == nil or r.parts == drawn) then
+		local owner = if r then r.model:GetAttribute("Owner") else nil
+		local real = type(owner) == "number" and Pilot.source(owner) ~= nil
+		if r == rig and (r == nil or r.parts == drawn and real == known) then
 			return
 		end
-		rig = r
+		rig, known = r, real
 		drawn = if r then r.parts else nil
 		if model then
 			model:Destroy()
@@ -153,6 +169,7 @@ function Doll.live(parent: Instance, options: Options?): Live
 				})
 			end
 		end
+		crew(m, r.scheme, if type(owner) == "number" then owner else nil)
 		m.Parent = w
 		model = m
 		aim(cam, m, o, o.yaw or 205)

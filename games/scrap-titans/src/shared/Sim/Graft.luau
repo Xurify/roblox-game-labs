@@ -128,8 +128,8 @@ function Graft.part(socket: string, part: Part): { Block }
 			power = if gun then part.power else nil,
 		})
 	end
-	local function joint(x: number, y: number, z: number)
-		table.insert(out, { x = x, y = y, z = z, id = "frame", paint = "hazard", limb = socket, joint = true })
+	local function joint(x: number, y: number, z: number, px: number?)
+		table.insert(out, { x = x, y = y, z = z, id = "frame", paint = "hazard", limb = socket, joint = true, px = px })
 	end
 	local b = part.big
 	if socket == "armR" or socket == "armL" then
@@ -145,18 +145,20 @@ function Graft.part(socket: string, part: Part): { Block }
 			hang(TWIN)
 		end
 	elseif socket == "back" then
+		-- The pack hangs low and the gun stands high, so the pilot between them stays in view from behind.
 		joint(0, 2, 1)
-		add(0, 2, 2, "frame", 0, 3.2, 1.5, math.min(b, 1.2))
+		add(0, 2, 2, "frame", 0, 1.9, 1.7, math.min(b, 1.1))
 		add(0, 3, 2, "gun", 0, 3.9 + 0.55 * b, 0.9)
 		if part.gun == "blaster" and part.rung > 0 then
 			add(0, 4, 2, "gun", 0, 3.9 + 1.4 * b, 0.9)
 		end
 	else
-		joint(1 * side, 3, 0)
-		add(1, 4, 0, "gun", 1.35 + 0.4 * b, 3.15 + 0.5 * b, -0.2 * b)
-		add(1, 4, 1, "frame", 1.35 + 0.4 * b, 3.1 + 0.45 * b, 0.75 * b, math.min(b, 1.1))
+		-- Far enough out to leave room for the cockpit.
+		joint(1 * side, 3, 0, 1.5 * side)
+		add(1, 4, 0, "gun", 1.7 + 0.4 * b, 3.15 + 0.5 * b, -0.2 * b)
+		add(1, 4, 1, "frame", 1.7 + 0.4 * b, 3.1 + 0.45 * b, 0.75 * b, math.min(b, 1.1))
 		if part.gun == "blaster" and part.rung > 0 then
-			add(1, 5, 0, "gun", 1.35 + 0.4 * b, 3.15 + 1.35 * b, -0.2 * b)
+			add(1, 5, 0, "gun", 1.7 + 0.4 * b, 3.15 + 1.35 * b, -0.2 * b)
 		end
 	end
 	return out

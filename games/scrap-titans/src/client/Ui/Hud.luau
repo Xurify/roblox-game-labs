@@ -933,9 +933,7 @@ local function buildTouch()
 		size = UDim2.fromOffset(104, 66),
 		name = "TouchGrab",
 		click = function()
-			if CameraDrive.OnGrab then
-				CameraDrive.OnGrab()
-			end
+			CameraDrive.grab()
 		end,
 	})
 	parts.touchView = Box.button(createdTouch, {
@@ -1428,6 +1426,12 @@ function Hud.bolt(on: boolean)
 		b.text("BOLT ON")
 		b.color("yellow")
 	end
+end
+
+-- In the cockpit the hint stands on top of the dashboard instead of in front of it.
+function Hud.raise(on: boolean)
+	local host = (coach.Parent :: Frame).Parent :: Frame
+	host.Position = if on then UDim2.fromScale(0.5, 0.665) else UDim2.new(0.5, 0, 1, -34)
 end
 
 function Hud.setRookie(on: boolean)

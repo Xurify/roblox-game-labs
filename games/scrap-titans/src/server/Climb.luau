@@ -253,7 +253,7 @@ function Climb.start(player: Player): boolean
 		m.wear.floor = 0.2
 	end
 	Session.sendMode(st)
-	tell(run, "start")
+	tell(run, "start", { view = prof.climb.view, told = prof.climb.told })
 	return true
 end
 

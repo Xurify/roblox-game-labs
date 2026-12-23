@@ -129,6 +129,21 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 			Climb.keep(player, math.floor(arg.i))
 		end
 		return
+	elseif action == "view" then
+		-- Whichever view you chose is still there tomorrow. Whoever has found the key needs no hint about it.
+		local prof = Data.get(player)
+		if prof and type(arg.inside) == "boolean" then
+			prof.climb.view, prof.climb.told = if arg.inside then "in" else "out", true
+			Data.markDirty(player)
+		end
+		return
+	elseif action == "told" then
+		local prof = Data.get(player)
+		if prof then
+			prof.climb.told = true
+			Data.markDirty(player)
+		end
+		return
 	elseif action == "requestSync" then
 		Progression.sync(player, now)
 		return

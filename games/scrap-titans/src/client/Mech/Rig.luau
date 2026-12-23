@@ -11,8 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Art = require(script.Parent.Parent.Art)
 local Graft = require(ReplicatedStorage.Shared.Sim.Graft)
 local Rules = require(ReplicatedStorage.Shared.Sim.Climb)
+local Cab = require(ReplicatedStorage.Shared.Sim.Cab)
 local Look = require(script.Parent.Look)
 local Parts = require(script.Parent.Parts)
+local Pilot = require(script.Parent.Pilot)
 
 export type Shell = {
 	mesh: MeshPart,
@@ -97,6 +99,8 @@ export type Rig = {
 	socket: string, -- where the last limb went on
 	inside: boolean, -- the pilot looks out of its head: only the limbs are drawn, hung on the view
 	wasInside: boolean,
+	seat: Pilot.Seat?, -- the player who drives it
+	sit: CFrame, -- where the pilot's hips are, from the torso, at the size of `goal`
 }
 
 local Rig = {}
@@ -108,6 +112,9 @@ Rig.OnLift = nil :: ((rig: Rig) -> ())?
 Rig.OnLand = nil :: ((rig: Rig) -> ())?
 Rig.OnGrow = nil :: ((rig: Rig, grew: boolean) -> ())?
 Rig.OnSpark = nil :: ((pos: Vector3) -> ())?
+Rig.OnFired = nil :: ((rig: Rig, key: number) -> ())?
+-- What your own hands do, from the keys and the mouse: walking, turning the view, and where it points.
+Rig.Drive = { walk = Vector2.zero, turn = Vector2.zero, fire = false }
 Rig.OnBare = nil :: ((pos: Vector3, tint: Color3, size: Vector3) -> ())?
 
 local me = Players.LocalPlayer
@@ -131,6 +138,10 @@ local function pieceMesh(piece: Look.Piece, parent: Instance): (MeshPart?, CFram
 	m.CanQuery = false
 	m.CanTouch = false
 	m.CastShadow = not piece.glow
+	if piece.name == "podglass" then
+		m.Transparency = 0.72
+		m.CastShadow = false
+	end
 	if piece.glow then
 		m.Material = Enum.Material.Neon
 	end
@@ -277,6 +288,15 @@ local function dress(rig: Rig)
 	rig.goal = if type(cell) == "number" and not rig.boss then cell / 2 else 1
 	local still, k = rig.still, rig.goal
 	rig.k = k
+	-- A player's machine has an open cockpit where the others have a head.
+	local owner = model:GetAttribute("Owner")
+	local crewed = type(owner) == "number" and owner ~= 0 and not rig.boss and not still
+	local person = Cab.pilot(k)
+	if crewed then
+		Look.crew(rig.scheme, k)
+	else
+		rig.scheme.pod = nil
+	end
 	table.clear(rig.legs)
 	local rootCf = root.CFrame
 	local legByPart: { [BasePart]: Leg } = {}
@@ -305,7 +325,9 @@ local function dress(rig: Rig)
 			legByPart[parts[i]] = leg
 		end
 	end
+	local podded = false
 	for _, piece in Look.pieces(blocks, rig.scheme) do
+		podded = podded or piece.name == "pod"
 		local part = parts[piece.key]
 		local mesh, offset = pieceMesh(piece, folder)
 		if mesh then
@@ -354,6 +376,15 @@ local function dress(rig: Rig)
 				refresh(rig, part)
 			end
 		end
+	end
+	if podded and type(owner) == "number" then
+		local seat = rig.seat or Pilot.seat(owner, folder)
+		rig.seat = seat
+		rig.sit = CFrame.new(0, k - Look.PodSink * person, Look.PodBack * k)
+		Pilot.resize(seat, person)
+	elseif rig.seat then
+		Pilot.drop(rig.seat)
+		rig.seat = nil
 	end
 	-- The arm that is not there: a see-through one in the empty socket, asking to be filled.
 	if model:GetAttribute("Climb") and rig.side == "own" then
@@ -500,6 +531,8 @@ local function build(model: Model, root: BasePart, id: number)
 		socket = "armL",
 		inside = false,
 		wasInside = false,
+		seat = nil,
+		sit = CFrame.identity,
 	}
 	dress(rig)
 	if side == "foe" or side == "ally" then
@@ -559,6 +592,10 @@ function Rig.fired(id: number, key: number, target: Vector3?, force: number)
 		if not s.free and s.part:GetAttribute("Key") == key then
 			s.kick = math.min(1.6, s.kick + force)
 		end
+	end
+	local fired = Rig.OnFired
+	if fired then
+		fired(rig, key)
 	end
 	rig.pitchVel += force * 1.1
 	if target then
@@ -844,10 +881,7 @@ local seatedAt = -1
 local function limbOf(s: Shell): boolean
 	-- The mounts would point at the crosshair, so they stay out of the pilot's view. A part on the back is behind him.
 	local socket = s.part:GetAttribute("Socket")
-	return s.piece.name ~= "joint"
-		and s.piece.name ~= "collar"
-		and socket ~= "back"
-		and (s.hollow == true or socket ~= nil)
+	return s.piece.name ~= "joint" and s.piece.name ~= "collar" and socket ~= "back" and socket ~= nil
 end
 local mine: Vector3? = nil -- where my own machine stood last frame
 
@@ -1060,8 +1094,32 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 				table.insert(moveTo, cf)
 			end
 		end
+		local seat = rig.seat
+		if seat then
+			Pilot.hide(seat, hung)
+			local own = rig.side == "own"
+			local cam = workspace.CurrentCamera
+			local view = if own and cam
+				then torso:VectorToObjectSpace(cam.CFrame.LookVector)
+				else Vector3.new(0, math.sin(rig.aim), -math.cos(rig.aim))
+			local top = 30 * k ^ 0.5
+			local walkTo = if own then Rig.Drive.walk else Vector2.new(rig.vel:Dot(right), rig.vel:Dot(rig.look)) / top
+			local turnTo = if own then Rig.Drive.turn else Vector2.new(-rig.yawRate * 0.4, 0)
+			local sit = CFrame.new(rig.sit.Position * (k / rig.goal))
+			Pilot.step(seat, torso * sit, {
+				push = Vector3.new(
+					math.clamp(acc:Dot(right) * 0.004 + rig.vel:Dot(right) / top * 0.12, -0.3, 0.3),
+					0,
+					math.clamp(acc:Dot(rig.look) * 0.004, -0.3, 0.3)
+				),
+				look = Vector2.new(math.asin(math.clamp(view.Y, -1, 1)), math.atan2(-view.X, -view.Z)),
+				left = walkTo,
+				right = turnTo,
+				jolt = rig.flinch * dt * -6,
+			}, dt, moveParts, moveTo)
+		end
 		-- The empty socket spits sparks now and then.
-		if rig.side == "own" and now > rig.sparkAt then
+		if rig.side == "own" and not hung and now > rig.sparkAt then
 			rig.sparkAt = now + 0.35 + math.random() * 0.7
 			local cb = Rig.OnSpark
 			for _, s in rig.shells do
@@ -1198,15 +1256,16 @@ function Rig.seated(view: CFrame)
 	for _, rig in Rig.All do
 		if rig.side == "own" and rig.inside and not rig.still then
 			local k = rig.k
-			local arms = view * CFrame.new(0, -2.3 * k, -6.4 * k)
+			-- Beside the window, pointing in. Far enough out that a big arm leaves the middle free.
+			local arms = view * CFrame.new(0, 0.6 * k, -9.5 * k)
 			for _, s in rig.shells do
 				local at = s.fp
 				if at and not s.free and limbOf(s) then
-					local base = arms * CFrame.new(1.7 * k * s.piece.side, 0, 0)
+					local base = arms * CFrame.new(5.4 * k * s.piece.side, 0, 0)
 					local socket = s.part:GetAttribute("Socket")
 					if socket == "shoulderR" or socket == "shoulderL" then
 						-- Shoulder guns lie in the upper corners, clear of the crosshair.
-						base = view * CFrame.new((if socket == "shoulderR" then 5.6 else -5.6) * k, 0.9 * k, -6.6 * k)
+						base = view * CFrame.new((if socket == "shoulderR" then 8.2 else -8.2) * k, 1.6 * k, -9.5 * k)
 					end
 					table.insert(fpParts, s.mesh)
 					table.insert(fpTo, base * at)
@@ -1227,6 +1286,7 @@ end
 
 function Rig.start()
 	bin.Parent = workspace
+	Pilot.start()
 	task.spawn(Parts.build)
 	local mechs = workspace:WaitForChild("Mechs", 20)
 	local map = workspace:WaitForChild("Map", 20)

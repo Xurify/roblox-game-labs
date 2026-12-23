@@ -4,6 +4,7 @@
 -- forward is -Z, and sided parts are drawn for the right side (+X) and mirrored for the left.
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Shapes = require(script.Parent.Parent.Scene.Shapes)
+local CabParts = require(script.Parent.CabParts)
 
 type B = Mesh.Builder
 local at = CFrame.new
@@ -712,6 +713,9 @@ function Parts.build()
 		flip[n] = true
 	end
 	local jobs: { [string]: () -> MeshPart? } = {}
+	for name, draw in CabParts.Draw do
+		S[name] = draw
+	end
 	for name, draw in S do
 		local glow = string.find(name, "glow") ~= nil or string.find(name, "eye") ~= nil or name == "reactor"
 		local function make(mirror: boolean): () -> MeshPart?

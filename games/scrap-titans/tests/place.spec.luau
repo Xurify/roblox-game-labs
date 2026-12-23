@@ -39,6 +39,7 @@ return function(t, ctx)
 		t.ok(sim, "Shared.Sim")
 		for _, name in
 			{
+				"Cab",
 				"Climb",
 				"Graft",
 				"MechGraph",

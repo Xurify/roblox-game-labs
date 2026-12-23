@@ -21,6 +21,8 @@ export type Weekly = { week: number, wins: number, claimed: boolean }
 
 export type Climb = {
 	runs: number, -- finished climbs
+	view: string, -- "out" over the shoulder, "in" from the seat
+	told: boolean, -- has seen the hint about the other view
 	best: number, -- tallest ever, in metres
 	clears: number,
 	shelf: { any }, -- Graft.Part, newest first; the first one is your second arm next time
@@ -98,7 +100,7 @@ function Profile.new(now: number, startCoins: number, startScrap: number): Profi
 		best = { wrecks = 0, limb = 0 },
 		rivals = {},
 		lastCut = { zone = "", share = 0, fixed = false },
-		climb = { runs = 0, best = 0, clears = 0, shelf = {} },
+		climb = { runs = 0, best = 0, clears = 0, shelf = {}, view = "out", told = false },
 	}
 end
 

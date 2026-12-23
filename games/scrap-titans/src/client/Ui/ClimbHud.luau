@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Art = require(script.Parent.Parent.Art)
 local Box = require(script.Parent.Box)
+local Cab = require(ReplicatedStorage.Shared.Sim.Cab)
 local CameraDrive = require(script.Parent.Parent.CameraDrive)
 local Doll = require(script.Parent.Doll)
 local Fx = require(script.Parent.Parent.Fx)
@@ -18,6 +19,7 @@ local Defs = require(ReplicatedStorage.Shared.Defs)
 local Screen = require(script.Parent.Parent.Kit.Screen)
 
 local ClimbHud = {}
+ClimbHud.OnTold = nil :: (() -> ())?
 local rgb = Color3.fromRGB
 local C = Enum.TextXAlignment.Center
 
@@ -28,6 +30,7 @@ local parts: { [string]: any } = {}
 local pips: { Frame } = {}
 local state = { height = Rules.Start, rung = 0, wrecks = 0, best = 0, first = false, foe = 0, torn = false, bolts = 0 }
 local fired, walked = false, false
+local told, telling, foeAt = false, false, 0
 local prize: Highlight
 
 local function metres(n: number): string
@@ -45,6 +48,7 @@ local function build()
 		Box.cluster(gui, Vector2.new(0, 1), UDim2.new(0, 22, 1, -20), 300, 330, 0.5, UDim2.fromOffset(22, 62 + 165))
 	local me = Box.frame(c, { name = "Me" })
 	Box.panel(me, "blueprint", { pos = UDim2.fromOffset(0, 34), size = UDim2.fromOffset(250, 296), rot = -1.5 })
+	parts.me = me
 	local sheet = Box.frame(me, { pos = UDim2.fromOffset(0, 34), size = UDim2.fromOffset(250, 296), rot = -1.5 })
 	Box.texture(sheet, "grid", 16)
 	doll = Doll.live(me, {
@@ -114,20 +118,6 @@ local function build()
 		Box.outline(p, 3)
 		pips[i] = p
 	end
-	-- Seen from the cockpit the window has a thin rim. It is scenery, not a gauge.
-	local rim = Box.frame(Screen.layer("Cockpit", 5, true), {
-		name = "Rim",
-		anchor = Vector2.new(0.5, 0.5),
-		pos = UDim2.fromScale(0.5, 0.5),
-		size = UDim2.new(1, -28, 1, -28),
-	})
-	Box.corner(rim, 70)
-	Box.outline(rim, 44, rgb(38, 40, 52))
-	local lip = Box.frame(rim, {})
-	Box.corner(lip, 70)
-	Box.outline(lip, 5, Art.Yellow)
-	rim.Visible = false
-	parts.rim = rim
 	prize = Instance.new("Highlight")
 	prize.FillColor = Art.Yellow
 	prize.FillTransparency = 0.7
@@ -223,11 +213,18 @@ local function step(dt: number)
 	slow = 0
 	local m = CameraDrive.myMech()
 	local own = Rig.get(if m then m:GetAttribute("Id") :: number? else nil)
-	parts.rim.Visible = own ~= nil and own.inside
+	-- The dashboard has your hull and your height on it, so the card with both stays out of that view.
+	local inside = own ~= nil and own.inside
+	if parts.me.Visible == inside then
+		parts.me.Visible = not inside
+		Hud.raise(inside)
+	end
 	local id = if m then m:GetAttribute("Id") :: number? else nil
 	local rig = Rig.get(id)
 	doll.watch(id)
-	doll.step(nil)
+	if not inside then
+		doll.step(nil)
+	end
 	local hull = if m then (m:GetAttribute("Health") :: number?) or 1 else 0
 	parts.hull.set(hull)
 	parts.hull.color(if hull < 0.35 then Art.Red else Art.Yellow)
@@ -267,7 +264,17 @@ local function step(dt: number)
 		end
 	elseif state.first and not walked and state.bolts == 0 then
 		Hud.coach(if touch then {} else { "W", "A", "S", "D" }, if touch then "PUSH THE STICK TO WALK" else "WALK")
+	elseif Cab.hint(told, state.rung, os.clock() - foeAt - Rules.Drop, inside, foe == nil) then
+		telling = true
+		Hud.coach(if touch then {} else { "V" }, if touch then "TAP VIEW TO SIT INSIDE" else "SIT IN THE COCKPIT")
 	else
+		if telling then
+			-- Said once, ever.
+			telling, told = false, true
+			if ClimbHud.OnTold then
+				ClimbHud.OnTold()
+			end
+		end
 		Hud.coach({}, "")
 	end
 end
@@ -284,10 +291,13 @@ function ClimbHud.update(p: { [string]: any })
 	showPips()
 	if event == "start" then
 		state.bolts = 0
+		told = p.told == true
+		CameraDrive.setView(p.view == "in")
 		setHeight(state.height, true)
 		shownHeight = state.height
 		parts.foe.Visible = false
 	elseif event == "foe" then
+		foeAt = os.clock()
 		parts.name.Text = `{p.name}  {math.floor((tonumber(p.tall) or 0) + 0.5)} m`
 		parts.name.TextColor3 = paintOf(state.rung):Lerp(Art.White, 0.35)
 		parts.bar.color(paintOf(state.rung))
@@ -330,7 +340,6 @@ function ClimbHud.show(v: boolean)
 	else
 		mark(nil)
 		doll.watch(nil)
-		parts.rim.Visible = false
 	end
 end
 

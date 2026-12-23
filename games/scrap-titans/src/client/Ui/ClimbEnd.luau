@@ -1,6 +1,7 @@
 --!strict
 -- The end of a climb, won or lost: your finished monster on the box, one number, and one choice.
 -- KEEP ONE PART: that click puts it on your shelf and starts the next climb with it on.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -13,6 +14,7 @@ local Graft = require(ReplicatedStorage.Shared.Sim.Graft)
 local Icons = require(script.Parent.Parent.Kit.Icons)
 local Look = require(script.Parent.Parent.Mech.Look)
 local Motion = require(script.Parent.Parent.Kit.Motion)
+local Rules = require(ReplicatedStorage.Shared.Sim.Climb)
 local Screen = require(script.Parent.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Parent.Kit.Sfx)
 
@@ -65,13 +67,16 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 	local box =
 		Box.panel(page, "blueprint", { pos = UDim2.fromOffset(20, 30), size = UDim2.fromOffset(640, 770), rot = -1 })
 	Box.texture(Box.frame(box, {}), "grid", 20)
-	Doll.portrait(box, drawable(p.blocks or {}), scheme, {
+	-- You are in the picture too, as large as you are next to a machine of that height.
+	local crewed = Look.crew(Look.scheme("Climber", "own"), Rules.cell(tonumber(p.height) or Rules.Start) / 2)
+	Doll.portrait(box, drawable(p.blocks or {}), crewed, {
+		pilot = Players.LocalPlayer.UserId,
 		size = UDim2.fromScale(1.02, 0.86),
 		pos = UDim2.fromScale(-0.01, 0.0),
-		yaw = 204,
-		pitch = 4,
-		zoom = 0.98,
-		spin = 14,
+		yaw = 186,
+		pitch = 9,
+		zoom = 1.04,
+		turn = 34, -- never far from the front, where your face is
 		z = 3,
 	})
 	local height = tonumber(p.height) or 0

@@ -31,6 +31,7 @@ local ClimbHud = require(script.Parent.Ui.ClimbHud)
 local Pick = require(script.Parent.Ui.Pick)
 local Results = require(script.Parent.Ui.Results)
 local Hero = require(script.Parent.Mech.Hero)
+local Cockpit = require(script.Parent.Mech.Cockpit)
 local Rig = require(script.Parent.Mech.Rig)
 local Scene = require(script.Parent.Scene)
 local Screen = require(script.Parent.Kit.Screen)
@@ -55,6 +56,12 @@ Fx.init()
 CameraDrive.init(driveRemote)
 CameraDrive.OnGrab = function()
 	sendAction("grab")
+end
+CameraDrive.OnView = function(inside: boolean)
+	sendAction("view", { inside = inside })
+end
+ClimbHud.OnTold = function()
+	sendAction("told")
 end
 News.init()
 News.quiet(true)
@@ -150,6 +157,7 @@ local function enter(payload: { [string]: any })
 		task.spawn(Title.wipe, function()
 			local from = os.clock()
 			local folder = workspace:FindFirstChild("Mechs")
+			task.spawn(Cockpit.prepare)
 			while os.clock() - from < 1.5 and not (Rig.get(mechId) and folder) do
 				task.wait()
 			end

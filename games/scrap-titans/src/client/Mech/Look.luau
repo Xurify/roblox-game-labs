@@ -1,6 +1,7 @@
 --!strict
 -- Decides which sculpted parts dress each build block, and in which paint.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Cab = require(ReplicatedStorage.Shared.Sim.Cab)
 local Defs = require(ReplicatedStorage.Shared.Defs)
 local Art = require(script.Parent.Parent.Art)
 local Parts = require(script.Parent.Parts)
@@ -15,7 +16,14 @@ export type Block = {
 	big: number?, -- drawn this many times larger
 	seat: Vector3?, -- where it really sits, in cells
 }
-export type Scheme = { main: Color3, second: Color3, gun: Color3, eye: Color3, head: string }
+export type Scheme = {
+	main: Color3,
+	second: Color3,
+	gun: Color3,
+	eye: Color3,
+	head: string,
+	pod: { scale: number, sink: number }?, -- an open cockpit instead of a head, for machines with a pilot
+}
 export type Piece = {
 	key: number, -- index of the block in the list handed in
 	name: string,
@@ -31,6 +39,15 @@ export type Piece = {
 type Extra = { scale: number?, group: string?, tint: Color3?, glow: boolean?, shell: boolean? }
 
 local Look = {}
+Look.PodBack = 0.1 -- the pilot sits a little behind the middle of the chest
+Look.PodSink = 0.55 -- how deep the pilot's hips sit under the top of the chest, in pilot units
+
+-- Gives a machine an open cockpit where the others have a head. `k` is its size, 1 is a cell of 2 studs.
+function Look.crew(scheme: Scheme, k: number): Scheme
+	local person = Cab.pilot(k)
+	scheme.pod = { scale = person / k, sink = Look.PodSink * person / k }
+	return scheme
+end
 
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -235,7 +252,14 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 		if kind == "cockpit" then
 			put("core")
 			put("reactor", nil, { glow = true, tint = scheme.eye })
-			if not has(b.x, b.y + 1, b.z) then
+			local pod = scheme.pod
+			if pod and not has(b.x, b.y + 1, b.z) then
+				local sit = CFrame.new(0, 1 - pod.sink, Look.PodBack)
+				put("pod", sit, { scale = pod.scale, tint = tintOver or scheme.main })
+				put("podhoop", sit, { scale = pod.scale, tint = scheme.second })
+				put("podglass", sit, { scale = pod.scale, tint = Color3.new(1, 1, 1) })
+				put("podglow", sit, { scale = pod.scale, glow = true, tint = scheme.eye })
+			elseif not has(b.x, b.y + 1, b.z) then
 				local lift = CFrame.new(0, 1.85, -0.1)
 				put("head" .. scheme.head, lift, { group = "head", tint = tintOver or scheme.main })
 				put("eye" .. scheme.head, lift, { group = "head", glow = true, tint = scheme.eye })
@@ -319,6 +343,9 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 		elseif kind == "weapon" then
 			local lift = CFrame.new(0, if dy == 1 then 0.25 elseif ax >= 3 then -0.1 else 0, 0)
 			put(b.id, lift, { tint = tintOver or LIGHTGUN })
+			if b.big and ax == 0 and dy == 1 then
+				put("mast")
+			end
 			if b.id == "rail" then
 				put("railglow", lift, { glow = true, tint = tintOver or rgb(90, 220, 255) })
 			elseif b.id == "arc" then
@@ -384,6 +411,10 @@ function Look.statue(blocks: { any }, scheme: Scheme, pose: number?): Model
 	end
 	local floor = minY * 2 - (if legs then 5.9 else 2.2)
 	local base = CFrame.new(0, -floor, 0)
+	local pod = scheme.pod
+	if pod then
+		model:SetAttribute("Seat", base * CFrame.new(core + Vector3.new(0, 1 - pod.sink, Look.PodBack)))
+	end
 	for _, p in Look.pieces(blocks, scheme) do
 		local t = Parts.get(p.name)
 		if t then

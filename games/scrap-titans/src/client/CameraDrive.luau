@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Motion = require(script.Parent.Kit.Motion)
+local Cockpit = require(script.Parent.Mech.Cockpit)
 local Rig = require(script.Parent.Mech.Rig)
 local Scene = require(script.Parent.Scene)
 
@@ -40,7 +41,7 @@ local lastTouch = Vector2.zero
 local settle = Vector3.zero
 local size = 1 -- of the machine you drive; the view follows it with a short swell
 
--- Two views of the same fight: over the shoulder, or out of the head. The choice lasts for the session.
+-- Two views of the same fight: over the shoulder, or from the pilot's seat. The server remembers the choice.
 local inside = false
 local seat = 0 -- 0 outside, 1 in the cockpit, and the swing between them
 local outUntil = 0 -- a part just went on: look at yourself for a moment
@@ -102,10 +103,18 @@ function CameraDrive.cockpit(): boolean
 	return inside and CameraDrive.canSwitch()
 end
 
+-- The view you left the game with.
+function CameraDrive.setView(seated: boolean)
+	inside = seated
+end
+
 function CameraDrive.switchView()
 	if CameraDrive.canSwitch() then
 		inside = not inside
 		outUntil = 0
+		if inside then
+			Cockpit.boot()
+		end
 		if CameraDrive.OnView then
 			CameraDrive.OnView(inside)
 		end
@@ -166,6 +175,10 @@ function CameraDrive.setMode(newMode: string, newMechId: number?)
 	end
 	if fresh and driving() then
 		yawGoal = 1
+		if CameraDrive.cockpit() then
+			seat = 1
+			Cockpit.boot()
+		end
 	end
 	mouseFire, touchFire, padFire = false, false, false
 end
@@ -374,6 +387,14 @@ local PAD: { [Enum.KeyCode]: Enum.KeyCode } = {
 	[Enum.KeyCode.KeypadTwo] = Enum.KeyCode.Down,
 }
 
+local function grab()
+	Cockpit.pull()
+	if CameraDrive.OnGrab then
+		CameraDrive.OnGrab()
+	end
+end
+CameraDrive.grab = grab
+
 local function onBegan(input: InputObject, taken: boolean)
 	local t = input.UserInputType
 	if t == Enum.UserInputType.Keyboard then
@@ -383,8 +404,8 @@ local function onBegan(input: InputObject, taken: boolean)
 		keys[PAD[input.KeyCode] or input.KeyCode] = true
 		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.Space then
 			pendingBoost = driving()
-		elseif input.KeyCode == Enum.KeyCode.E and driving() and CameraDrive.OnGrab then
-			CameraDrive.OnGrab()
+		elseif input.KeyCode == Enum.KeyCode.E and driving() then
+			grab()
 		elseif input.KeyCode == Enum.KeyCode.V then
 			CameraDrive.switchView()
 		end
@@ -404,8 +425,8 @@ local function onBegan(input: InputObject, taken: boolean)
 			padFire = true
 		elseif input.KeyCode == Enum.KeyCode.ButtonL2 or input.KeyCode == Enum.KeyCode.ButtonA then
 			pendingBoost = driving() and GuiService.SelectedObject == nil
-		elseif input.KeyCode == Enum.KeyCode.ButtonX and driving() and CameraDrive.OnGrab then
-			CameraDrive.OnGrab()
+		elseif input.KeyCode == Enum.KeyCode.ButtonX and driving() then
+			grab()
 		elseif input.KeyCode == Enum.KeyCode.ButtonR3 then
 			CameraDrive.switchView()
 		end
@@ -481,8 +502,12 @@ local function sendDrive(cam: Camera, mine: Model)
 		end
 	end
 	local world = CFrame.fromOrientation(0, yaw, 0):VectorToWorldSpace(Vector3.new(x, 0, z))
+	Rig.Drive.walk = Vector2.new(x, -z)
 	local boost = pendingBoost
 	pendingBoost = false
+	if boost then
+		Cockpit.dash()
+	end
 	local r = driveRemote
 	if r then
 		r:FireServer(world.X, world.Z, aim, firing, boost)
@@ -490,6 +515,7 @@ local function sendDrive(cam: Camera, mine: Model)
 end
 
 local lastFov = 0
+local lastYaw, lastPitch = 0, 0
 local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	local cell = mine:GetAttribute("Cell")
 	local want1 = if type(cell) == "number" then cell / 2 else 1
@@ -510,6 +536,12 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	if padLook.Magnitude > 0 then
 		look(padLook.X, -padLook.Y, dt * 2.6)
 	end
+	-- How fast the view turns moves the right stick.
+	local fast = 1 / math.max(dt, 1 / 240) / 2.4
+	Rig.Drive.turn =
+		Vector2.new((lastYaw - yaw) * fast, (pitch - lastPitch) * fast * 1.6):Min(Vector2.one):Max(-Vector2.one)
+	Rig.Drive.fire = CameraDrive.Firing
+	lastYaw, lastPitch = yaw, pitch
 	local boss = mode == "raid"
 	local rot = CFrame.fromOrientation(pitch, yaw, 0)
 	local pivot = core.Position + Vector3.new(0, 4.4 * size, 0)
@@ -559,20 +591,23 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 			eye += Vector3.new(0, math.clamp(rig.bob * 0.12, -0.18, 0.18) * size, 0)
 		end
 		local inCf = CFrame.new(eye) * rot
+		if rig and rig.inside and rig.wasInside then -- a frame later, when the outside of the machine is hidden
+			Rig.seated(inCf)
+			Cockpit.seated(eye, yaw, pitch, rig, dt)
+		else
+			Cockpit.leave()
+		end
 		if seat >= 1 then
 			blend = 1
 			cam.CFrame = inCf
-			Rig.seated(cam.CFrame)
 			return
 		end
 		goal = goal:Lerp(inCf, deep)
 		blend = 1
 		cam.CFrame = goal
-		if rig and rig.inside then
-			Rig.seated(goal)
-		end
 		return
 	end
+	Cockpit.leave()
 	if blend < 1 then
 		blend = math.min(1, blend + dt / 0.7)
 		local e = 1 - (1 - blend) ^ 3
@@ -587,6 +622,7 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 end
 
 function CameraDrive.init(remote: UnreliableRemoteEvent)
+	Rig.OnFired = Cockpit.fired
 	driveRemote = remote
 	UserInputService.InputBegan:Connect(onBegan)
 	UserInputService.InputEnded:Connect(onEnded)
@@ -622,6 +658,7 @@ function CameraDrive.init(remote: UnreliableRemoteEvent)
 		end
 		if shot then
 			lastFov, seat = 0, 0
+			Cockpit.leave()
 			Motion.level, Motion.shakeScale = false, 1
 			local cf, fov = shot(os.clock() - shotStart)
 			cam.CFrame = cf
@@ -643,6 +680,7 @@ function CameraDrive.init(remote: UnreliableRemoteEvent)
 		local mine = myMech()
 		local core = mine and coreOf(mine)
 		if not mine or not core then
+			Cockpit.leave()
 			CameraDrive.Target = nil
 			CameraDrive.Firing = false
 			-- Destroyed or between bodies: drift around the last place we stood.
