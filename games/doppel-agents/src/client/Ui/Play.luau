@@ -535,6 +535,10 @@ function Play.create(cb: Callbacks): any
 	local farTag = Cut.scrap(mark, { w = 156, h = 50, color = P.ivory, seed = 31, jag = 5, shadow = 4 })
 	farTag.Position = UDim2.fromOffset(-33, 76)
 	local far = Cut.head(farTag, "", 32, P.ink, { align = CENTER, h = 45 })
+	local floorTag = Cut.scrap(mark, { w = 156, h = 44, color = P.ochre, seed = 32, jag = 5, shadow = 4 })
+	floorTag.Position = UDim2.fromOffset(-33, 121)
+	floorTag.Visible = false
+	local floorWord = Cut.head(floorTag, "", 26, P.ink, { align = CENTER, h = 39 })
 
 	----------------------------------------------------------------- jaws: the frame closes in when hunted
 	local function teeth(flip: boolean, color: Color3, key: string): ImageLabel
@@ -640,6 +644,8 @@ function Play.create(cb: Callbacks): any
 	local function band(big: string, small: string, back: Color3, inkColors: { Color3 }, hold: number)
 		bandBusy += 1
 		local mine = bandBusy
+		-- The dossier tab steps aside for the headline.
+		Motion.tween(menuTab, 0.15, { Position = UDim2.new(1, 300, 0, 18) })
 		for _, c in splash:GetChildren() do
 			c:Destroy()
 		end
@@ -711,6 +717,7 @@ function Play.create(cb: Callbacks): any
 			if bandBusy ~= mine or not f.Parent then
 				return
 			end
+			Motion.tween(menuTab, 0.3, { Position = UDim2.new(1, 10, 0, 18) })
 			Motion.tween(over, 0.22, { Position = UDim2.new(1.1, 0, 0, 34) })
 			Motion.tween(under, 0.28, { Position = UDim2.new(1.1, 0, 0, 18) })
 			Motion.tween(f, 0.24, { Position = UDim2.fromScale(1.9, 0.2) })
@@ -813,6 +820,7 @@ function Play.create(cb: Callbacks): any
 	function self.quiet()
 		photo.close()
 		bandBusy += 1
+		menuTab.Position = UDim2.new(1, 10, 0, 18)
 		for _, c in splash:GetChildren() do
 			c:Destroy()
 		end
@@ -1374,7 +1382,12 @@ function Play.create(cb: Callbacks): any
 					rot = math.deg(math.atan2(dy, dx)) - 90
 					-- Stay off the folder and the eye.
 					if px < 520 * k then
-						py = math.clamp(py, 340 * k, v.Y - 350 * k)
+						local high, low = 340 * k, v.Y - 350 * k
+						if high < low then
+							py = math.clamp(py, high, low)
+						else
+							px = 520 * k -- a phone has no room between them
+						end
 					end
 				end
 				local bob = math.abs(math.sin(now * 3.2)) * 9
@@ -1384,9 +1397,9 @@ function Play.create(cb: Callbacks): any
 				local to = UDim2.fromOffset(px, py)
 				mark.Position = if mark.Visible then mark.Position:Lerp(to, math.min(1, dt * 16)) else to
 				local rise = if goalPos then goalPos.Y - me.Position.Y else 0
-				far.Text = (if rise > 6 then "UPSTAIRS  " elseif rise < -6 then "DOWNSTAIRS  " else "")
-					.. math.floor(d * 0.28 + 0.5)
-					.. " m"
+				far.Text = math.floor(d * 0.28 + 0.5) .. " m"
+				floorTag.Visible = math.abs(rise) > 6
+				floorWord.Text = if rise > 0 then "UPSTAIRS" else "DOWNSTAIRS"
 			end
 		end
 		if showMark and not mark.Visible then

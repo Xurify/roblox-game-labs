@@ -244,7 +244,7 @@ function Results.show(r: any, onNext: () -> ())
 	-- Right: the number. How long you stood next to an enemy and nobody knew.
 	local x = 604
 	Cut.head(paper, "LONGEST COVER", 40, P.ink, { x = x, y = 178, w = 460, h = 52 })
-	Cut.typed(paper, "in one go beside a rival, unseen", 21, P.ink, { x = x, y = 226, w = 470, h = 30 })
+	Cut.typed(paper, "beside your rivals, never noticed", 21, P.ink, { x = x, y = 226, w = 470, h = 30 })
 	local cover = tonumber(r.cover) or 0
 	local best = tonumber(r.best) or cover
 	local mark = math.max(1, tonumber(r.mark) or 10)
