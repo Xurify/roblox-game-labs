@@ -291,6 +291,7 @@ function Hud.start()
 	Look.prepare()
 	Flight.start()
 	Prompts.start()
+	Input.aim = Prompts.aim
 	Notes.start()
 	Table.add("yard", "Shipyard", "hammer-code", Shipyard.make)
 	Table.add("chart", "Chart", "compass", Chart.make)

@@ -78,12 +78,52 @@ end
 type Box = { x0: number, y0: number, x1: number, y1: number }
 local solid: { Box } = {}
 local solidAt = -math.huge
+-- The crate the winch will take: the nearest in reach that your own hull does not hide.
+local aimed: Things.Crate? = nil
 
-local function survey(cam: Camera)
+function Prompts.aim(): string?
+	local id = if aimed then aimed.part:GetAttribute("CrateId") else nil
+	return if type(id) == "string" then id else nil
+end
+
+-- Does the hull, taken as a plain box, stand between the eye and a point?
+local function behind(hull: CFrame, half: Vector3, eye: Vector3, at: Vector3): boolean
+	local a, b = hull:PointToObjectSpace(eye), hull:PointToObjectSpace(at)
+	local d = b - a
+	local enter, leave = 0, 1
+	for _, axis in { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis } do
+		local from, by, r = a:Dot(axis), d:Dot(axis), half:Dot(axis)
+		if math.abs(by) < 1e-4 then
+			if math.abs(from) > r then
+				return false
+			end
+		else
+			local p, q = (-r - from) / by, (r - from) / by
+			enter = math.max(enter, math.min(p, q))
+			leave = math.min(leave, math.max(p, q))
+		end
+	end
+	return enter < leave
+end
+
+-- A few times a second is plenty: what tags must avoid and which crate the winch is on.
+local function survey(cam: Camera, here: Vector3, range: number)
 	solidAt = os.clock()
 	table.clear(solid)
 	local own = if ShipCarry.isPiloting() then Fleet.own() else nil
 	local rig = own and own.rig
+	local covered: ((Vector3) -> boolean)? = nil
+	if rig then
+		local eye = cam.CFrame.Position
+		-- Keel to rail, transom to stem.
+		local deep = rig.beam * 0.42 + 0.6
+		local hull = rig.root.CFrame * CFrame.new(0, (3 - deep) / 2, -4)
+		local half = Vector3.new(rig.beam / 2, (3 + deep) / 2, rig.length / 2 + 5)
+		covered = function(at: Vector3): boolean
+			return behind(hull, half, eye, at)
+		end
+	end
+	aimed = Things.nearest(here, range, covered) or Things.nearest(here, range + 70, covered)
 	local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
 	for _, part in if rig then rig.balloon else {} do
 		local cf, half = part.CFrame, part.Size * 0.46
@@ -113,13 +153,13 @@ local function survey(cam: Camera)
 end
 
 -- The shortest step up or sideways that brings a tag clear.
-local function aside(at: Vector2, w: number, h: number, ceiling: number, view: Vector2): Vector2
+local function aside(at: Vector2, w: number, h: number, ceiling: number, x0: number, x1: number): Vector2
 	for _, b in solid do
 		if at.X + w / 2 > b.x0 and at.X - w / 2 < b.x1 and at.Y > b.y0 and at.Y - h < b.y1 then
 			local right, left = b.x1 + 8 + w / 2, b.x0 - 8 - w / 2
 			local up = if b.y0 - 6 >= ceiling then at.Y - b.y0 + 6 else math.huge
-			local over = if right + w / 2 < view.X * 0.98 then right - at.X else math.huge
-			local back = if left - w / 2 > view.X * 0.02 then at.X - left else math.huge
+			local over = if right + w / 2 < x1 then right - at.X else math.huge
+			local back = if left - w / 2 > x0 then at.X - left else math.huge
 			if up < math.huge and up <= over and up <= back then
 				at = Vector2.new(at.X, b.y0 - 6)
 			elseif over < math.huge and over <= back then
@@ -130,6 +170,11 @@ local function aside(at: Vector2, w: number, h: number, ceiling: number, view: V
 		end
 	end
 	return at
+end
+
+-- Tags are smaller on a phone, where the button beside them already says the same word.
+local function size(): number
+	return Screen.scale() * (if UserInputService.TouchEnabled then 0.8 else 1)
 end
 
 local function set(name: string, at: Vector3?, lift: number)
@@ -146,7 +191,7 @@ local function set(name: string, at: Vector3?, lift: number)
 			t.frame.Visible = true
 			local s = Motion.scaleOf(t.frame)
 			s.Scale = 0.5
-			Motion.spring(s, { Scale = Screen.scale() }, 5, 0.55)
+			Motion.spring(s, { Scale = size() }, 5, 0.55)
 		else
 			Motion.tween(Motion.scaleOf(t.frame), 0.12, { Scale = 0.01 })
 			task.delay(0.13, function()
@@ -164,18 +209,31 @@ local function set(name: string, at: Vector3?, lift: number)
 			x, y = view.X - x, view.Y
 		end
 		-- Keep clear of the HUD pieces on the edges.
-		if os.clock() - solidAt > 0.1 then
-			survey(cam)
-		end
-		local w, h = t.frame.Size.X.Offset * Screen.scale(), t.frame.Size.Y.Offset * Screen.scale()
+		local w, h = t.frame.Size.X.Offset * size(), t.frame.Size.Y.Offset * size()
 		local ceiling = math.max(view.Y * 0.2, Notes.floor() + h + 8)
-		local goal = aside(
-			Vector2.new(math.clamp(x, view.X * 0.2, view.X * 0.8), math.clamp(y, ceiling, view.Y * 0.76)),
-			w,
-			h,
-			ceiling,
-			view
-		)
+		local goal: Vector2
+		if UserInputService.TouchEnabled then
+			-- The thumbs own both lower corners: a tag hangs between the purse and the right-hand buttons.
+			local x0, x1 = view.X * 0.275, view.X * 0.83
+			local mid = math.clamp(x, x0 + w / 2, math.max(x0 + w / 2, x1 - w / 2))
+			goal = aside(
+				Vector2.new(mid, math.clamp(y, ceiling, math.max(ceiling, view.Y * 0.57))),
+				w,
+				h,
+				ceiling,
+				x0,
+				x1 + 2
+			)
+		else
+			goal = aside(
+				Vector2.new(math.clamp(x, view.X * 0.2, view.X * 0.8), math.clamp(y, ceiling, view.Y * 0.76)),
+				w,
+				h,
+				ceiling,
+				view.X * 0.02,
+				view.X * 0.98
+			)
+		end
 		local pos = if t.pos then t.pos:Lerp(goal, 0.35) else goal
 		t.pos = pos
 		t.frame.Position = UDim2.fromOffset(pos.X, pos.Y + math.sin(os.clock() * 3) * 3)
@@ -297,7 +355,11 @@ function Prompts.start()
 		local piloting = ShipCarry.isPiloting()
 		local range = (tonumber(state.winchRange) or 70) + 14
 		local full = (tonumber(state.holdCount) or 0) >= (tonumber(state.cargoMax) or 8)
-		local crate = Things.nearest(here, range + 70)
+		local cam = Workspace.CurrentCamera
+		if cam and os.clock() - solidAt > 0.1 then
+			survey(cam, here, range)
+		end
+		local crate = if aimed and not aimed.hidden and aimed.part.Parent then aimed else nil
 		local inRange = crate ~= nil and (crate.part.Position - here).Magnitude <= range
 		local dockAt: Vector3? = nil
 		if state.canDock and (tonumber(state.holdCount) or 0) > 0 then
@@ -344,7 +406,6 @@ function Prompts.start()
 			teach = false
 		end
 		-- A tag with nothing under it reads as a mistake: it goes when the crate leaves the picture.
-		local cam = Workspace.CurrentCamera
 		if teach and target and cam then
 			local p, front = cam:WorldToViewportPoint(target)
 			local v = cam.ViewportSize

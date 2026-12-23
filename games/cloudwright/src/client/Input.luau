@@ -28,6 +28,10 @@ local Input = {
 	onToggleBazaar = function() end,
 	onClose = function() end,
 	onSwing = function() end,
+	-- Which crate the rope corners are closed on, so the winch takes the one the captain sees.
+	aim = function(): string?
+		return nil
+	end,
 	-- Enter or A on an open page. Returns true when the page took it.
 	onConfirm = nil :: (() -> boolean)?,
 	-- The wheel is holding a course by itself (a page cast the ship off).
@@ -232,7 +236,11 @@ local function buildTouch()
 	actions.Patch = round(right, "Patch", "hammer-code", 60, 92, 64, "Patch")
 	actions.Recall = round(right, "Recall", "arrow-large-up", 72, 40, 72, "Board")
 	actions.Lantern = round(right, "Lantern", "flame", 62, 100, 96, "Lantern")
-	press(actions.Grapple, intent("grapple"))
+	press(actions.Grapple, function()
+		if not Input.blocked then
+			IntentRemote:FireServer("grapple", { crateId = Input.aim() })
+		end
+	end)
 	press(actions.Mode, Input.togglePiloting)
 	press(actions.Fire, intent("fire"))
 	press(actions.Bank, intent("bank"))
@@ -298,7 +306,7 @@ function Input.start()
 			return
 		end
 		if code == K.F or code == K.ButtonX or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			IntentRemote:FireServer("grapple", {})
+			IntentRemote:FireServer("grapple", { crateId = Input.aim() })
 		elseif code == K.X or code == K.ButtonR2 then
 			IntentRemote:FireServer("fire", {})
 		elseif code == K.E or code == K.ButtonY then

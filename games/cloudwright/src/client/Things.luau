@@ -113,19 +113,25 @@ local function addWreck(part: BasePart, index: number)
 	end)
 end
 
--- Nearest crate that is still floating, for prompts and auto-aim.
-function Things.nearest(pos: Vector3, range: number): Crate?
-	local best: Crate? = nil
-	local bestD = range
+-- Nearest crate that is still floating, for prompts and auto-aim. One that `covered` says cannot be seen
+-- only counts when there is no other.
+function Things.nearest(pos: Vector3, range: number, covered: ((Vector3) -> boolean)?): Crate?
+	local best: Crate?, bestD = nil, range
+	local spare: Crate?, spareD = nil, range
 	for _, c in crates do
 		if not c.hidden then
-			local d = (c.part.Position - pos).Magnitude
+			local at = c.part.Position
+			local d = (at - pos).Magnitude
 			if d < bestD then
-				best, bestD = c, d
+				if not (covered and covered(at)) then
+					best, bestD = c, d
+				elseif d < spareD then
+					spare, spareD = c, d
+				end
 			end
 		end
 	end
-	return best
+	return best or spare
 end
 
 function Things.each(fn: (Crate) -> ())
