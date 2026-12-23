@@ -155,6 +155,7 @@ THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "
                                                   dolls do it after you: each comes out, stands beside the door for 7.5 s and
                                                   goes in again. Out here they catch nobody
   "choose"   { out, have, lose, next = { name, colour, pay }, same: boolean, till: number? }
+                                                  comes again when a friend joins or leaves meanwhile: only `till` is new
                                                   show "One more" (+next.pay, "Caught: lose <lose>") and "Stop". lose is 0 when
                                                   nothing is at risk. same = it is about the person you left in there. till =
                                                   with friends: until then all must have said "One more", otherwise it is a stop

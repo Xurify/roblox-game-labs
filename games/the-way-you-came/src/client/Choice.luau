@@ -4,6 +4,7 @@
 --   Choice.open(o)      o = { d = the server's "choose", text = "Nell is out!" or "", face, colour, ids = who is here,
 --                             act = fn("more" | "stop") }   act is called once
 --   Choice.vote(id, more)     with friends: who has pressed
+--   Choice.change(till, ids)  a friend came or left while you are asked: until when (nil = no hurry), and who is here now
 --   Choice.close(quick?)      the patches leave the way they came
 --   Choice.isOpen()     Choice.coin(): where the button beside the number is on the glass (Vector2) or nil
 -- Keys: E, Enter or Space = One more, Q = Stop. Gamepad: A on the chosen patch, left and right to change.
@@ -319,23 +320,19 @@ function Choice.close(quick: boolean?)
 	end)
 end
 
-function Choice.open(o: Options)
-	Choice.close(true)
-	now = {
-		o = o,
-		at = os.clock(),
-		till = if o.d.till then os.clock() + (o.d.till - workspace:GetServerTimeNow()) else nil,
-		done = false,
-		votes = {},
-	}
-	UserInputService.MouseIconEnabled = true
-	build(true)
+-- the thread round "One more" runs out
+local function clock(till: number?)
 	local mine = now
-	if mine and mine.till then
+	if not mine then
+		return
+	end
+	mine.till = if till then os.clock() + (till - workspace:GetServerTimeNow()) else nil
+	local ends = mine.till
+	if ends then
 		task.spawn(function()
 			local from = os.clock()
-			local all = math.max(0.5, (mine.till :: number) - from)
-			while now == mine do
+			local all = math.max(0.5, ends - from)
+			while now == mine and mine.till == ends do
 				local fill = timer
 				if fill then
 					fill((os.clock() - from) / all)
@@ -343,6 +340,25 @@ function Choice.open(o: Options)
 				task.wait()
 			end
 		end)
+	end
+end
+
+function Choice.open(o: Options)
+	Choice.close(true)
+	now = { o = o, at = os.clock(), till = nil, done = false, votes = {} }
+	clock(o.d.till)
+	UserInputService.MouseIconEnabled = true
+	build(true)
+end
+
+function Choice.change(till: number?, ids: { number })
+	local n = now
+	if n then
+		n.o.ids = ids
+		clock(till)
+		if not n.done then
+			build(false)
+		end
 	end
 end
 

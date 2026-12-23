@@ -238,13 +238,19 @@ function Group.join(self: Group, player: Player, profile: Profile.Data, canSave:
 	return m
 end
 
-local function out(self: Group, m: Member)
-	local run = self.run
+-- Gone in the middle of a night, or it starts over. From the porch it is a "Stop", from inside the buttons are lost.
+local function unfinished(m: Member, run: Run.Run?): boolean
 	if run and m.playing and run.state ~= "out" and #run.saved > 0 then
-		-- gone in the middle of a night. From the porch it is a "Stop", from inside the buttons are lost
 		local kept = if run.state == "choose" or run.state == "enter" then run.hold else 0
 		Profile.done(m.profile, { out = #run.saved, buttons = kept } :: any, m.was)
+		return true
 	end
+	return false
+end
+
+local function out(self: Group, m: Member)
+	local run = self.run
+	unfinished(m, run)
 	m.playing = false
 	m.built = false
 	if run then
@@ -408,6 +414,10 @@ function Group.restart(self: Group, m: Member)
 		end
 		start(self, who, n)
 	elseif #run.players == 1 then
+		if unfinished(m, run) then
+			store(m)
+			self:hello(m) -- the jar may be fuller
+		end
 		Run.pause(run, false, now())
 		run.catches = 0
 		Run.again(run, now())

@@ -738,14 +738,18 @@ end
 handlers.choose = function(d: any)
 	Watch.log("choose", d)
 	local w = world :: World.World
-	Porch.door()
-	Porch.listen()
 	local ids = {}
 	for _, p in people do
 		if p.playing then
 			table.insert(ids, p.id)
 		end
 	end
+	if Choice.isOpen() then
+		Choice.change(d.till, ids)
+		return
+	end
+	Porch.door()
+	Porch.listen()
 	Choice.open({
 		d = d,
 		text = if fresh then Words.out(fresh.name) else "",

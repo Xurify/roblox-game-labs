@@ -301,6 +301,10 @@ function Run.most(run: Run): number
 	return math.max(1, most - (if run.catches >= 3 then 1 else 0))
 end
 
+local votes: (Run) -> ()
+local hurry: (Run, number, number?) -> ()
+local move: (Run, number) -> ()
+
 function Run.join(run: Run, id: number, t: number)
 	if Run.player(run, id) then
 		return
@@ -326,6 +330,7 @@ function Run.join(run: Run, id: number, t: number)
 	-- whoever comes while the others choose has just pressed Play: that is a yes
 	p.vote = if run.state == "choose" then true else nil
 	table.insert(run.players, p)
+	hurry(run, t, id)
 	if #run.lines > 0 and run.state == "run" then
 		run.doorTill = t + 6
 		say(run, "door", { till = run.doorTill })
@@ -372,9 +377,6 @@ local function close(run: Run, id: number)
 	end
 end
 
-local votes: (Run) -> ()
-local move: (Run, number) -> ()
-
 local function putDown(run: Run, p: Player)
 	if run.person.by == p.id then
 		run.person.by = nil
@@ -383,7 +385,7 @@ local function putDown(run: Run, p: Player)
 	end
 end
 
-function Run.quit(run: Run, id: number, _t: number)
+function Run.quit(run: Run, id: number, t: number)
 	for i, p in run.players do
 		if p.id == id then
 			putDown(run, p)
@@ -391,6 +393,7 @@ function Run.quit(run: Run, id: number, _t: number)
 			close(run, id)
 			table.remove(run.players, i)
 			votes(run) -- the others may all have said yes
+			hurry(run, t)
 			return
 		end
 	end
@@ -694,14 +697,8 @@ local function saved(run: Run, t: number, p: Player)
 	halt(run, t)
 end
 
--- What will it be?
-local function question(run: Run, t: number)
+local function ask(run: Run, to: number?)
 	local who = run.next or run.who
-	-- dolls that broke while you turned round: they paid, and may have earned a star
-	bank(run)
-	count(run)
-	run.asked = true
-	run.till = if #run.players > 1 then t + Config.ChooseFriends else nil
 	say(run, "choose", {
 		out = #run.saved,
 		have = run.hold,
@@ -709,7 +706,33 @@ local function question(run: Run, t: number)
 		next = { name = who.name, colour = who.colour, pay = who.pay },
 		same = run.next == nil,
 		till = run.till,
-	})
+	}, to)
+end
+
+-- What will it be?
+local function question(run: Run, t: number)
+	-- dolls that broke while you turned round: they paid, and may have earned a star
+	bank(run)
+	count(run)
+	run.asked = true
+	run.till = if #run.players > 1 then t + Config.ChooseFriends else nil
+	ask(run)
+end
+
+-- Somebody came or left while the others are asked. Alone there is no hurry, but nobody waits for ever for a friend.
+function hurry(run: Run, t: number, new: number?)
+	local friends = #run.players > 1
+	if run.state == "choose" and run.asked and friends ~= (run.till ~= nil) then
+		run.till = if friends then t + Config.ChooseFriends else nil
+		for _, p in run.players do
+			if p.id ~= new then
+				ask(run, p.id)
+				if new then
+					say(run, "vote", { who = new, more = true }, p.id)
+				end
+			end
+		end
+	end
 end
 
 -- What a client needs to build a trip. new = traps that were not there before.

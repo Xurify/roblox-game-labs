@@ -377,6 +377,36 @@ return function(t)
 		t.ok(w.find("trip"), "is counted as a yes")
 	end)
 
+	t.test(
+		"friends: whoever joins during the question waits 10 s at most, whoever is left alone has no hurry",
+		function()
+			local w = porch(2)
+			w.go(1, 0, 20)
+			t.eq(w.run.state, "choose", "alone there is no hurry")
+			w.log = {}
+			w.join(2)
+			w.tick()
+			t.near(w.find("choose").data.till, w.t, Config.ChooseFriends + 0.1)
+			t.eq(w.find("choose").to, 1)
+			t.eq(w.find("vote").data.who, 2)
+			w.go(1, 0, Config.ChooseFriends)
+			t.eq(w.run.state, "out")
+			t.eq(w.find("out").data.how, "stop")
+
+			w = porch(2)
+			w.go(1, 0, 2)
+			w.join(2)
+			w.go(1, 0, 3)
+			w.log = {}
+			Run.quit(w.run, 2, w.t)
+			w.go(1, 0, 20)
+			t.eq(w.run.state, "choose")
+			t.eq(w.find("choose").data.till, nil)
+			t.ok(Run.choose(w.run, 1, true, w.t))
+			t.eq(w.run.trip, 2)
+		end
+	)
+
 	t.test("friends: whoever was dropped on the way sits on the chair again after the question", function()
 		local w = bed(2)
 		w.join(1)
