@@ -12,6 +12,7 @@
 | Your hand stays on a thing while you turn round | You stood with your nose at the clock and could not watch the room behind you | Seen in our test play |
 | Short strokes round the middle show where a noise of the others came from | You find them by listening; without good speakers you could not play | Guess |
 | The replay shows your own best fright if you gave a strong one, or else the best of the round | In a test play two bots were the heroes of the picture you are meant to share | Seen in our test play, then changed |
+| In the replay the frightened person drops the light, jumps and runs out of the picture if that fright drove them outside | Before, there was no replay at all after such a fright, in 12 of 60 simulated rounds, and those are often the best ones | Seen in our test play and measured by us, then changed: a replay in 120 of 120 rounds |
 | The bell at the parlour door rings when one of the others walks through, at most every 25 s and only for ears near by | A trap that finds them, from the plan. Flour is the other one; the thread is not built | Plan |
 | A fright counts fully up to 12 studs, a quarter from 38 | With 9 and 32 nearly every weak fright was "too far", and rounds had calm stretches of 60 s and more | Measured by us |
 | A thing that hangs still in the air frightens nobody | Somebody who waited with a chair in the hands spoiled the quiet for the family all the time | Measured by us |
