@@ -227,16 +227,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 	end
 	local low, lowImage = Heaven.moon(model, 300)
 	low.CFrame = cf(v3(MOON.X, -MOON.Y, MOON.Z) * 700 + v3(0, 2 * F, 0))
-	local bus = Instance.new("Model")
-	bus.Name = "BusUnder"
-	local shell = workspace:FindFirstChild("Shell", true)
-	if shell then
-		for _, p in shell:GetDescendants() do
-			if p:IsA("BasePart") and p.Transparency < 0.5 and p.Size.Magnitude > 1.6 then
-				Pools.under(p, F).Parent = bus
-			end
-		end
-	end
+	local bus = Pools.bus(F)
 
 	-- a leaky roof
 	local drips = {}

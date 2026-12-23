@@ -44,15 +44,6 @@ return function(Lab)
 			look("d0-title", at.Position, at.Position + at.LookVector, d:GetAttribute("TitleView"))
 			Lab.log("FPS title", string.format("%.0f", Lab.fps(1)))
 		end
-		if WHAT == "depot" then
-			for _, d in workspace:GetDescendants() do
-				if d:IsA("BasePart") and d.Transparency < 1 and d.Name ~= "Under" then
-					local o = d.CFrame:PointToObjectSpace(v3(9, -2, -37))
-					local h = d.Size / 2
-					if math.abs(o.X) < h.X and math.abs(o.Y) < h.Y + 1 and math.abs(o.Z) < h.Z then Lab.log("AT", d:GetFullName(), d.Size, d.Position) end
-				end
-			end
-		end
 		look("d1-side", v3(21, 3.4, -46), v3(-2, 7, -8), 62)
 		look("d2-driver", v3(-3.6, 6.2, -17.2), v3(-2.4, 5.4, -40), 70)
 		look("d3-door", v3(5.2, 4.4, -16), v3(30, 4.5, -18), 70)
@@ -63,7 +54,7 @@ return function(Lab)
 	end
 	if WHAT == "all" or WHAT == "shelter" or WHAT == "walk" then
 		ask:FireServer("test", "leg", "sea")
-		task.wait(2)
+		task.wait(9)
 		ask:FireServer("test", "stop", { id = "Shelter" })
 		local t = os.clock()
 		while os.clock() - t < 25 do
@@ -82,6 +73,9 @@ return function(Lab)
 		look("s6-left", v3(20, 3.2, -16), v3(60, 7, -70), 70)
 		look("s7-right", v3(20, 3.2, -16), v3(70, 7, 40), 70)
 		look("s8-wide", v3(6, 14, 8), v3(50, 4, -30), 70)
+		look("s10-pool", v3(17, 3.2, -21), v3(29, -2.6, -15), 70)
+		look("s11-far", v3(24, 3.2, -30), v3(200, 46, -92), 70)
+		look("s12-lamp", v3(26, 2.4, -20), v3(33, 6.5, -15), 60)
 		look("s9-front", v3(-3.6, 6.2, -17.2), v3(4, 4.4, -40), 70)
 	end
 	Lab.log("DONE")

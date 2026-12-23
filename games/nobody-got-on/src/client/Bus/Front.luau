@@ -65,7 +65,8 @@ local function painting(): Content?
 				+ math.sin(px * 0.019 + i * 2.2) * 14
 				- math.abs(math.sin(px * 0.034 + i * 1.3)) * 26
 			local a = smooth(-1, 1, py - edge)
-			local cr, cg, cb = if i == 0 then 0.36 else 0.55, if i == 0 then 0.55 else 0.7, if i == 0 then 0.74 else 0.78
+			local cr, cg, cb =
+				if i == 0 then 0.36 else 0.55, if i == 0 then 0.55 else 0.7, if i == 0 then 0.74 else 0.78
 			r, g, b = r + (cr - r) * a, g + (cg - g) * a, b + (cb - b) * a
 			local rim = math.exp(-((py - edge - 3) / 1.7) ^ 2) * 0.8
 			r, g, b = r + (0.93 - r) * rim, g + (0.74 - g) * rim, b + (0.38 - b) * rim

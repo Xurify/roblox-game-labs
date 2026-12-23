@@ -9,7 +9,15 @@ One puddle: { x, z, long, wide, turn } ]]
 local Mesh = require(script.Parent.Kit.Mesh)
 
 local Pools = {}
-export type Area = { x0: number, x1: number, z0: number, z1: number }
+-- big: size of the dry pieces. paint: a colour for each corner
+export type Area = {
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	big: number?,
+	paint: ((x: number, z: number) -> Color3)?,
+}
 type Spot = { x: number, z: number, f: number }
 
 local BIG, FINE = 8, 0.5 -- cells without and with water
@@ -52,13 +60,13 @@ local function clip(poly: { Spot }, level: number, side: number): { Spot }
 	return out
 end
 
-local function fan(b: Mesh.Builder, poly: { Spot }, y: number)
+local function fan(b: Mesh.Builder, poly: { Spot }, y: number, paint: ((number, number) -> Color3)?)
 	if #poly < 3 then
 		return
 	end
 	local ids = {}
 	for i, p in poly do
-		ids[i] = b:vert(Vector3.new(p.x, y, p.z))
+		ids[i] = b:vert(Vector3.new(p.x, y, p.z), if paint then paint(p.x, p.z) else nil)
 	end
 	for i = 2, #ids - 1 do
 		b:tri(ids[1], ids[i], ids[i + 1])
@@ -77,12 +85,14 @@ function Pools.floor(area: Area, y: number, list: { { number } }): (Mesh.Builder
 			{ x = x1, z = z0, f = f(x1, z0) },
 		}
 	end
-	local nx, nz = math.ceil((area.x1 - area.x0) / BIG), math.ceil((area.z1 - area.z0) / BIG)
+	local size = area.big or BIG
+	local paint = area.paint
+	local nx, nz = math.ceil((area.x1 - area.x0) / size), math.ceil((area.z1 - area.z0) / size)
 	local sx, sz = (area.x1 - area.x0) / nx, (area.z1 - area.z0) / nz
 	-- big pieces where it is dry, small ones along the edge of the water
 	local function piece(x0: number, z0: number, x1: number, z1: number)
 		local e = 0.015 -- a hair too big, so that no light comes through the seams
-		if x1 - x0 > FINE * 1.01 then
+		if x1 - x0 > FINE * 1.01 or z1 - z0 > FINE * 1.01 then
 			local low: number, high: number = 9, -9
 			for u = 0, 6 do
 				for v = 0, 6 do
@@ -92,7 +102,7 @@ function Pools.floor(area: Area, y: number, list: { { number } }): (Mesh.Builder
 				end
 			end
 			if high < -0.45 then
-				fan(floor, cell(x0 - e, z0 - e, x1 + e, z1 + e), y)
+				fan(floor, cell(x0 - e, z0 - e, x1 + e, z1 + e), y, paint)
 			elseif low > 0.15 then
 				fan(film, cell(x0, z0, x1, z1), y - 0.05)
 			else
@@ -105,7 +115,7 @@ function Pools.floor(area: Area, y: number, list: { { number } }): (Mesh.Builder
 			return
 		end
 		local poly = cell(x0, z0, x1, z1)
-		fan(floor, clip(poly, 0, -1), y)
+		fan(floor, clip(poly, 0, -1), y, paint)
 		fan(film, clip(poly, -0.03, 1), y - 0.05)
 		fan(damp, clip(clip(poly, 0, -1), -0.3, 1), y + 0.012)
 	end
@@ -146,6 +156,21 @@ function Pools.flip(b: Mesh.Builder, y: number): Mesh.Builder
 	end
 	for i = 1, #b.f, 3 do
 		out:tri(b.f[i], b.f[i + 2], b.f[i + 1])
+	end
+	return out
+end
+
+-- the parts of our own bus that a puddle can show, upside down under y
+function Pools.bus(y: number): Model
+	local out = Instance.new("Model")
+	out.Name = "BusUnder"
+	local shell = workspace:FindFirstChild("Shell", true)
+	if shell then
+		for _, p in shell:GetDescendants() do
+			if p:IsA("BasePart") and p.Transparency < 0.5 and p.Size.Magnitude > 1.6 then
+				Pools.under(p, y).Parent = out
+			end
+		end
 	end
 	return out
 end
