@@ -11,6 +11,7 @@ local Defs = require(ReplicatedStorage.Shared.Defs)
 local MechGraph = require(ReplicatedStorage.Shared.Sim.MechGraph)
 local Drive = require(ReplicatedStorage.Shared.Sim.Drive)
 local Graft = require(ReplicatedStorage.Shared.Sim.Graft)
+local Muzzle = require(ReplicatedStorage.Shared.Sim.Muzzle)
 local World = require(script.Parent.World)
 local FxBus = require(script.Parent.FxBus)
 
@@ -1074,7 +1075,42 @@ function Mechs.snipe(m: Mech, victim: Mech, key: number, amount: number)
 	report(m, victim, pos, amount, broke, origin)
 end
 
-local function hitscan(m: Mech, key: number, origin: Vector3, target: Vector3, def: Config.BlockDef, mutDmg: number)
+-- Where a worn gun is drawn: the end of its barrel, and the point on the same line where the barrel starts.
+local function barrel(m: Mech, key: number, part: BasePart, aim: Vector3?): (Vector3, Vector3?)
+	local b = m.blocks[key]
+	if b == nil or b.limb == nil then
+		return (part.CFrame * CFrame.new(0, 0, -m.cell * 0.9)).Position, nil
+	end
+	local k = m.cell / 2
+	local arm = b.limb == "armR" or b.limb == "armL"
+	local tip = Muzzle.tip(b.id, b.paint, b.big, b.x, b.y - 2, b.z, arm, m.owner ~= nil)
+	local rest: Vector3 = (m.root.CFrame:PointToObjectSpace(part.Position)) / k
+	if b.limb == "back" and b.y == 4 and m.owner then
+		rest -= Vector3.new(0, 1.7 * (b.big or 1), 0) -- the second pair on your back is drawn as part of the first
+	end
+	local from: Muzzle.Spot = { x = rest.X + tip.x, y = rest.Y + tip.y, z = rest.Z }
+	local to: Muzzle.Spot = { x = from.x, y = from.y, z = rest.Z + tip.z }
+	if arm and aim then
+		local d = aim - m.root.Position
+		local pitch = math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude)
+		from = Muzzle.swing(from, pitch)
+		to = Muzzle.swing(to, pitch)
+	end
+	local function world(p: Muzzle.Spot): Vector3
+		return (m.root.CFrame:PointToWorldSpace(Vector3.new(p.x, p.y, p.z) * k))
+	end
+	return world(to), world(from)
+end
+
+local function hitscan(
+	m: Mech,
+	key: number,
+	origin: Vector3,
+	target: Vector3,
+	def: Config.BlockDef,
+	mutDmg: number,
+	breech: Vector3?
+)
 	local range = def.range or 200
 	local dir = target - origin
 	if dir.Magnitude < 0.1 then
@@ -1087,7 +1123,9 @@ local function hitscan(m: Mech, key: number, origin: Vector3, target: Vector3, d
 			* CFrame.Angles(rng:NextNumber(-spread, spread), rng:NextNumber(-spread, spread), 0)
 		dir = cf.LookVector
 	end
-	local result = workspace:Raycast(origin, dir * range, m.rayParams)
+	-- Somebody who stands closer than the end of the barrel is hit as well.
+	local result = if breech then workspace:Raycast(breech, origin - breech, m.rayParams) else nil
+	result = result or workspace:Raycast(origin, dir * range, m.rayParams)
 	local hitPos = if result then result.Position else origin + dir * range
 	local isRail = def.id == "rail"
 	FxBus.emit({
@@ -1241,7 +1279,7 @@ local function fireWeapons(m: Mech, now: number)
 					local mut = if node.mut then Config.Mutations[node.mut] else nil
 					local rate = (if mut then mut.fireRate else 1) * (m.logicMult[k] or 1)
 					local mutDmg = (if mut then mut.dmg else 1) * (m.blocks[k].power or 1)
-					local origin = (part.CFrame * CFrame.new(0, 0, -m.cell * 0.9)).Position
+					local origin, breech = barrel(m, k, part, aim)
 					local fired = false
 					if def.id == "arc" then
 						fired = arc(m, k, origin, def, mutDmg)
@@ -1250,7 +1288,7 @@ local function fireWeapons(m: Mech, now: number)
 						if def.id == "mortar" then
 							lob(m, k, origin, aim, def, mutDmg)
 						else
-							hitscan(m, k, origin, aim, def, mutDmg)
+							hitscan(m, k, origin, aim, def, mutDmg, breech)
 						end
 					end
 					if fired then

@@ -59,11 +59,12 @@ local function raise(t: Target, now: number)
 end
 
 -- The parts that are switched on, on top of the arm you always have.
-local function outfit(g: Guest): Graft.Worn
+-- They are as large as the foes would drop them to you now.
+local function outfit(g: Guest, clears: number): Graft.Worn
 	local worn = Rules.startWorn()
 	for rung = 1, Rules.Rungs do
 		if g.on[rung] then
-			worn = (Graft.bolt(worn, Rules.foe(rung, 0, 0.5).part))
+			worn = (Graft.bolt(worn, Rules.foe(rung, clears, 0.5).part))
 		end
 	end
 	return worn
@@ -99,7 +100,7 @@ function Proving.enter(player: Player)
 	local g: Guest = { on = {}, dealt = {}, sent = 0 }
 	guests[player] = g
 	st.mode, st.matchId, st.raidId = "test", nil, nil
-	local worn = outfit(g)
+	local worn = outfit(g, prof.climb.clears)
 	local m = Mechs.spawn({
 		blocks = Graft.blocks(worn, ""),
 		name = "Climber",
@@ -145,7 +146,8 @@ function Proving.fit(player: Player, rung: number)
 	else
 		g.on[rung] = not g.on[rung]
 	end
-	local worn, now = outfit(g), Clock.now()
+	local prof = Data.get(player)
+	local worn, now = outfit(g, if prof then prof.climb.clears else 0), Clock.now()
 	Mechs.regraft(m, Graft.blocks(worn, ""), Climb.fitFor(worn), true, now)
 	table.clear(g.dealt)
 	tell(player, g, Rules.height(worn), now)

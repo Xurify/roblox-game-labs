@@ -496,6 +496,7 @@ local function sendDrive(cam: Camera, mine: Model)
 	end
 	nextSend = now + 0.05
 	local aim = aimPoint(cam, mine)
+	Rig.Drive.aim = aim
 	local x = math.clamp(axis(Enum.KeyCode.D, Enum.KeyCode.A) + touchMove.X + padMove.X, -1, 1)
 	local z = math.clamp(axis(Enum.KeyCode.S, Enum.KeyCode.W) + touchMove.Y + padMove.Y, -1, 1)
 	if UserInputService:GetFocusedTextBox() or menuOpen then

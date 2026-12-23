@@ -2,6 +2,7 @@
 -- Decides which sculpted parts dress each build block, and in which paint.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Cab = require(ReplicatedStorage.Shared.Sim.Cab)
+local Muzzle = require(ReplicatedStorage.Shared.Sim.Muzzle)
 local Defs = require(ReplicatedStorage.Shared.Defs)
 local Art = require(script.Parent.Parent.Art)
 local Parts = require(script.Parent.Parts)
@@ -179,10 +180,6 @@ local KIN: { [string]: Kin } = {
 		hips = "hipballK",
 	},
 }
-local PULL = 0.7 -- arms are drawn this much closer to the body than their colliders
--- The guns on your shoulders and back are drawn smaller than the one big arm, and the one on your back stands
--- beside your head instead of over it.
-local MOUNT = 0.68
 
 local MAIN: { [string]: boolean } = {
 	intake = true,
@@ -313,20 +310,11 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			end
 		end
 		local big = b.big or 1
-		-- What is worn on a shoulder or the back, seen from the block it belongs to.
-		local worn = CFrame.identity
-		if b.big and ax <= 1 and dy >= 1 and scheme.pod then
-			big *= MOUNT
-			if ax == 0 then
-				worn = CFrame.new(0, 4.86 + 1.36 * big - (3.8 + 1.1 * (b.big :: number)), -1.7) -- down on the roof
-			else
-				worn = CFrame.new(1.1 * side, -0.4, if kind == "weapon" then 0 else -0.62 * (b.big :: number))
-			end
-		elseif b.big and ax == 0 and dz == 2 and scheme.pod then
-			worn = CFrame.new(0, -0.8, -0.3) -- the pack hangs low, under the window
-		elseif group ~= "torso" and ax >= 3 then
-			worn = CFrame.new(-PULL * side, 0, 0)
-		end
+		-- What is worn on a shoulder or the back sits a little beside its block; the server's shots know where.
+		local wx, wy, wz, drawn =
+			Muzzle.worn(dx, dy, dz, b.big, kind == "weapon", group == "armR" or group == "armL", scheme.pod ~= nil)
+		local worn = CFrame.new(wx, wy, wz)
+		big = drawn
 		if ax == 0 and dy >= 2 and b.big and scheme.pod then
 			continue -- the second pair of guns is part of the first
 		end
@@ -558,23 +546,14 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 		elseif kind == "booster" then
 			put("booster")
 		elseif kind == "weapon" then
-			local lift = CFrame.new(0, if dy == 1 then 0.25 elseif ax >= 3 then -0.1 else 0, 0)
-			-- the king's rail gun is a cannon, and a big blaster is a pair of guns instead of a fist
-			local name = b.id
-			if b.big and name == "rail" and b.paint == "gold" then
-				name = "railKing"
-			elseif name == "blaster" and (b.big and b.big > 1.2 or ax <= 1 and b.big) then
-				name = "twin"
-			end
+			local lift = CFrame.new(0, Muzzle.lift(dx, dy, b.big), 0)
+			local name = Muzzle.sculpt(b.id, b.big, b.paint :: string?, ax)
 			local tint = tintOver or (if name == "blaster" then scheme.second else LIGHTGUN)
 			if name == "blaster" and whole then
 				name = "hand" .. whole.ending
 				tint = if whole.ending == "Pot" then rgb(206, 74, 58) else whole.second
 			end
 			local spark = if name == "arc" then rgb(190, 140, 255) else rgb(90, 220, 255)
-			if b.big and ax <= 1 then
-				lift = CFrame.identity
-			end
 			put(name, lift, { tint = tint })
 			if Parts.has(name .. "works") then
 				put(name .. "works", lift, { tint = WHITE })

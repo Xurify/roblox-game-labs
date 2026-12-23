@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Art = require(script.Parent.Parent.Art)
 local Graft = require(ReplicatedStorage.Shared.Sim.Graft)
 local Rules = require(ReplicatedStorage.Shared.Sim.Climb)
+local Muzzle = require(ReplicatedStorage.Shared.Sim.Muzzle)
 local Look = require(script.Parent.Look)
 local Parts = require(script.Parent.Parts)
 local Pilot = require(script.Parent.Pilot)
@@ -120,7 +121,7 @@ Rig.OnGrow = nil :: ((rig: Rig, grew: boolean) -> ())?
 Rig.OnSpark = nil :: ((pos: Vector3) -> ())?
 Rig.OnFired = nil :: ((rig: Rig, key: number) -> ())?
 -- What your own hands do, from the keys and the mouse: walking, turning the view, and where it points.
-Rig.Drive = { walk = Vector2.zero, turn = Vector2.zero, fire = false }
+Rig.Drive = { walk = Vector2.zero, turn = Vector2.zero, fire = false, aim = nil :: Vector3? }
 Rig.OnBare = nil :: ((pos: Vector3, tint: Color3, size: Vector3) -> ())?
 
 local me = Players.LocalPlayer
@@ -689,14 +690,24 @@ function Rig.fired(id: number, key: number, target: Vector3?, force: number)
 	end
 end
 
--- World position of a weapon's muzzle as drawn, for tracers.
+-- The hole a shot leaves from, as drawn right now. Guns with two barrels take turns.
+local turnOf: { [number]: number } = {}
 function Rig.muzzle(id: number, key: number, reach: number): Vector3?
 	local rig = Rig.All[id]
 	if rig then
 		for _, s in rig.shells do
-			if not s.free and not s.piece.glow and s.part:GetAttribute("Key") == key then
-				return (s.mesh.CFrame * CFrame.new(0, 0, -s.mesh.Size.Z * reach)).Position
+			if s.free or s.piece.glow or s.part:GetAttribute("Key") ~= key then
+				continue
 			end
+			local holes = Muzzle.Holes[(string.gsub(s.piece.name, "L$", ""))]
+			local mid = s.mesh:GetAttribute("Offset")
+			if holes and typeof(mid) == "Vector3" then
+				turnOf[key] = (turnOf[key] or 0) % #holes + 1
+				local h = holes[turnOf[key]]
+				local scale = s.piece.scale * s.mesh.Size.X / math.max(0.01, s.size1.X)
+				return (s.mesh.CFrame * CFrame.new((Vector3.new(h.x, h.y, h.z) - mid) * scale)).Position
+			end
+			return (s.mesh.CFrame * CFrame.new(0, 0, -s.mesh.Size.Z * reach)).Position
 		end
 	end
 	return nil
@@ -1080,6 +1091,12 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		local up = rig.power * rig.power * (3 - 2 * rig.power)
 		local breathe = math.sin(rig.phase) * (if speed < 2 then 0.05 else 0.02) * up
 		rig.aimHold -= dt
+		if rig.side == "own" and Rig.Drive.fire and Rig.Drive.aim then
+			-- your arms come up as you pull the trigger, before the first shot is back from the server
+			local d = Rig.Drive.aim - rig.pos
+			rig.aimGoal = math.atan2(d.Y, Vector3.new(d.X, 0, d.Z).Magnitude)
+			rig.aimHold = 1.6
+		end
 		local goal = if rig.aimHold > 0 then rig.aimGoal else 0
 		rig.aim += (math.clamp(goal, -0.7, 0.9) - rig.aim) * math.min(1, dt * 12)
 		rig.spin -= rig.vel:Dot(rig.look) * dt / 1.66
