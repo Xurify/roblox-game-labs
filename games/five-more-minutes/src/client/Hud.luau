@@ -70,6 +70,9 @@ stage.AnchorPoint = Vector2.new(0.5, 0)
 stage.Size = UDim2.fromOffset(320, 260)
 stage.Parent = menu
 Screen.autoScale(stage)
+Screen.onLayout(function()
+	stage.Position = UDim2.fromScale(0.83, if Screen.compact() then 0.27 else 0.42)
+end)
 
 local time = label(stage, 76)
 time.Name = "Time"
@@ -119,8 +122,10 @@ shelf.Position = D(0.5, 0, 1, -16)
 shelf.Size = UDim2.fromOffset(#Kinds.list * 84 - 8, 96)
 shelf.BackgroundTransparency = 1
 shelf.Parent = menu
-Screen.autoScale(shelf)
+local fit = Instance.new("UIScale") -- all of them in one row, on a phone too
+fit.Parent = shelf
 
+local oddsSize = 20
 type Tile = { frame: Frame, view: ViewportFrame, count: TextLabel, odds: TextLabel?, from: number }
 local tiles: { [string]: Tile } = {}
 local built = false
@@ -162,9 +167,25 @@ local function buildRow()
 			o.Text = "1 in " .. tostring(kind.rare)
 			odds = o
 		end
+		if odds then
+			odds.TextSize = oddsSize
+		end
 		tiles[kind.id] = { frame = f, view = v, count = n, odds = odds, from = kind.from }
 	end
 end
+
+local function fitRow()
+	local wide = if menu.AbsoluteSize.X > 0 then menu.AbsoluteSize.X else Screen.viewport().X
+	fit.Scale = math.min(Screen.scale(), (wide - 24) / shelf.Size.X.Offset)
+	oddsSize = if fit.Scale < 0.75 then 28 else 20
+	for _, t in tiles do
+		if t.odds then
+			t.odds.TextSize = oddsSize
+		end
+	end
+end
+Screen.onLayout(fitRow)
+menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitRow)
 
 function Hud.row(counts: { [string]: number }, layers: number, guest: boolean)
 	if not built then
@@ -211,7 +232,7 @@ result.Position = UDim2.fromScale(0.62, 0.09)
 result.Size = UDim2.fromOffset(700, 150)
 result.BackgroundTransparency = 1
 result.Parent = menu
-Screen.autoScale(result)
+Screen.autoScale(result, 0.7)
 local big = label(result, 58)
 big.AnchorPoint = Vector2.new(0.5, 0)
 big.Position = UDim2.fromScale(0.5, 0)

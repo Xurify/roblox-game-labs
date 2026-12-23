@@ -14,7 +14,6 @@ return function(Lab)
 		end
 	end)
 	local ask = game.ReplicatedStorage:WaitForChild("Remotes", 20):WaitForChild("Ask", 20)
-	local inset = game:GetService("GuiService"):GetGuiInset()
 	local function wait(phase, max)
 		for _ = 1, max * 10 do
 			if Watch.phase == phase then
@@ -26,8 +25,7 @@ return function(Lab)
 		return false
 	end
 	local function tap(b)
-		local p = b.AbsolutePosition + b.AbsoluteSize / 2 + inset
-		Lab.clickAt(p.X, p.Y, 0.12)
+		Lab.click(b, 0.12)
 		task.wait(0.6)
 	end
 	local function size(b)
