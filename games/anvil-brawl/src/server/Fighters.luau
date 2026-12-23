@@ -198,13 +198,57 @@ local function smith(f: Fighter): boolean
 	return f.kind == "player" or f.kind == "duelist"
 end
 
+-- Everything one blow sets in motion: how many foes it has reached so far, by hand or by cannonball.
+type Blow = { n: number }
+
+-- The finished foe leaves along the blow, bent onto whoever stands behind it, and bursts on the first one it
+-- meets. If that one falls too, it flies on in turn.
+local function cannon(ball: Fighter, by: Fighter, dir: Vector3, blow: Blow)
+	local cfg = Config.Cannon
+	local from = ball.root.Position
+	local ahead = {}
+	for _, o in all do
+		if o ~= ball and Fighters.hostile(by, o) then
+			table.insert(ahead, { x = o.root.Position.X - from.X, z = o.root.Position.Z - from.Z })
+		end
+	end
+	local x, z = Combat.bowl(dir.X, dir.Z, ahead, Config)
+	local way = Vector3.new(x, 0, z)
+	ball.model:SetAttribute("Cannon", way * cfg.Speed)
+	task.spawn(function()
+		local start = os.clock()
+		while os.clock() - start < cfg.Secs and not by.dead do
+			task.wait()
+			local at = from + way * cfg.Speed * (os.clock() - start)
+			for _, o in all do
+				if o ~= ball and Fighters.hostile(by, o) then
+					local off = o.root.Position - at
+					if
+						Vector3.new(off.X, 0, off.Z).Magnitude <= cfg.Radius + o.root.Size.X / 2
+						and math.abs(off.Y) < 7
+					then
+						blow.n += 1
+						ball.model:SetAttribute("Burst", at)
+						if by.player then
+							Ctx.Net.push(by.player, "bowl", { n = blow.n, p = o.root.Position })
+						end
+						Fighters.damage(o, by.stats.damage * by.dmgMult * cfg.Share, by, way, cfg.Knock, false, blow)
+						return
+					end
+				end
+			end
+		end
+	end)
+end
+
 function Fighters.damage(
 	target: Fighter,
 	amount: number,
 	attacker: Fighter?,
 	dir: Vector3?,
 	knock: number?,
-	crit: boolean?
+	crit: boolean?,
+	blow: Blow?
 )
 	if target.dead or amount <= 0 then
 		return
@@ -226,6 +270,9 @@ function Fighters.damage(
 	end
 	if target.player then -- only the health it really took: the plaque must not count overkill
 		Ctx.Arenas.hurt(target.player, attacker, math.min(amount, target.hum.Health))
+	end
+	if blow and attacker and dir and target.kind == "mob" and amount >= target.hum.Health then
+		cannon(target, attacker, dir, blow)
 	end
 	target.hum:TakeDamage(amount)
 	local pos = target.root.Position + Vector3.new(rng:NextNumber(-1, 1), 3.2, rng:NextNumber(-1, 1))
@@ -269,10 +316,23 @@ local function strike(f: Fighter, dir: Vector3, mult: number, whirl: boolean)
 		end
 	end
 	local anyCrit = false
+	local blow: Blow? = if f.player then { n = #hits } else nil
 	for _, o in hits do
 		local amount, crit = Combat.hit(st.damage * f.dmgMult * mult, st.crit or 0, rng:NextNumber(), Config)
 		anyCrit = anyCrit or crit
-		Fighters.damage(o, amount, f, flat(o.root.Position - origin), st.knock * mult, crit)
+		local now = os.clock()
+		local clang = f.player ~= nil and Combat.breaks(now, o.data.landsAt, o.data.windUp, Config)
+		if clang then
+			o.data.swingId = (o.data.swingId or 0) + 1
+			o.data.landsAt = nil
+			amount *= Config.Clang.Mult
+			Ctx.Net.pushAll("clang", { p = o.root.Position + Vector3.new(0, 1.5, 0), m = o.model, by = f.model })
+		end
+		local knock = st.knock * mult + (if clang then Config.Clang.Knock else 0)
+		Fighters.damage(o, amount, f, flat(o.root.Position - origin), knock, crit, blow)
+		if clang then
+			o.stunUntil = math.max(o.stunUntil, now + Config.Clang.Stun)
+		end
 		if (st.burn or 0) > 0 then
 			o.burnUntil = os.clock() + 3
 			o.burnDps = st.burn
@@ -320,14 +380,22 @@ function Fighters.swing(f: Fighter): boolean
 		return false
 	end
 	f.lastSwing = now
+	local wind = f.data.windUp or Config.Swing.WindUp
+	local id = (f.data.swingId or 0) + 1
+	f.data.swingId = id
+	f.data.landsAt = now + wind
 	local dir, found = aimDir(f)
 	Ctx.Net.pushAll("swing", {
 		m = f.model,
 		cd = f.stats.cooldown,
-		w = f.data.windUp or Config.Swing.WindUp,
+		w = wind,
 		d = if found and f.player then dir else nil,
 	})
-	task.delay(f.data.windUp or Config.Swing.WindUp, strike, f, dir, 1, false)
+	task.delay(wind, function()
+		if f.data.swingId == id then -- a broken blow never lands
+			strike(f, dir, 1, false)
+		end
+	end)
 	return true
 end
 
@@ -338,6 +406,7 @@ local function flight(f: Fighter, charge: number)
 	local struck: { [Fighter]: boolean } = {}
 	local count = 0
 	local st = f.stats
+	local blow: Blow = { n = 0 }
 	local function clip(radius: number, mult: number)
 		for _, o in all do
 			if Fighters.hostile(f, o) and not struck[o] and not o.dead then
@@ -345,9 +414,10 @@ local function flight(f: Fighter, charge: number)
 				if Vector3.new(off.X, 0, off.Z).Magnitude - o.root.Size.X / 2 <= radius and math.abs(off.Y) < 12 then
 					struck[o] = true
 					count += 1
+					blow.n += 1
 					local amount, crit =
 						Combat.hit(st.damage * f.dmgMult * mult, st.crit or 0, rng:NextNumber(), Config)
-					Fighters.damage(o, amount, f, flat(off), 26 + 26 * charge, crit)
+					Fighters.damage(o, amount, f, flat(off), 26 + 26 * charge, crit, if f.player then blow else nil)
 				end
 			end
 		end
@@ -368,7 +438,7 @@ local function flight(f: Fighter, charge: number)
 	local radius = Config.Swing.SlamRadius + 4 * charge
 	clip(radius, 1 + charge)
 	local ground = f.root.Position - Vector3.new(0, f.hum.HipHeight + f.root.Size.Y / 2 - 0.2, 0)
-	Ctx.Net.pushAll("shock", { p = ground, r = radius, k = "rocket", m = f.model, n = count })
+	Ctx.Net.pushAll("shock", { p = ground, r = radius, k = "rocket", m = f.model, n = blow.n })
 	if f.player and count > 0 then
 		Ctx.Net.push(f.player, "hit", { n = count, c = count >= 3 })
 	end

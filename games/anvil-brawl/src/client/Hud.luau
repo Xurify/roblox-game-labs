@@ -1030,7 +1030,18 @@ function Hud.start()
 	end)
 	Net.on("wave", function(d)
 		if d.cleared then
-			Hud.splash("Wave " .. tostring(d.wave) .. " cleared", if d.best then "Your best yet" else nil, C.good, true)
+			task.spawn(function() -- the count of the last blow gets the stage first
+				task.wait(0.35)
+				if blow then
+					task.wait(1.35)
+				end
+				Hud.splash(
+					"Wave " .. tostring(d.wave) .. " cleared",
+					if d.best then "Your best yet" else nil,
+					C.good,
+					true
+				)
+			end)
 			Sound.fanfare(d.best == true)
 			waveCap.Text = "NEXT IN"
 			waveLabel.TextColor3 = P.BoneDim

@@ -5,8 +5,11 @@
 -- Creature space: ground at y = -2.6, facing -Z, the root's centre at the origin.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.Layout) :: any
 local Kit = script.Parent.Parent.Kit
 local Dress = require(Kit.Dress)
 local Mesh = require(Kit.Mesh)
@@ -26,6 +29,7 @@ local Creatures = {}
 local T: { [string]: MeshPart } = {}
 Creatures.templates = T
 Creatures.ready = false
+Creatures.onRingOut = function(_: Vector3) end
 Creatures.slow = 1 -- time scale for everyone's animation (slow motion on a big hit)
 
 local jobs: { [string]: () -> MeshPart? } = {}
@@ -499,6 +503,7 @@ type Body = {
 	tint: Color3,
 	clock: number,
 	veil: number,
+	flight: number?, -- seconds since it left as a cannonball
 }
 local bodies: { [Instance]: Body } = {}
 local crowd: Model
@@ -754,8 +759,8 @@ type Chunk = { part: MeshPart, v: Vector3, spin: Vector3, t: number, life: numbe
 local chunks: { Chunk } = {}
 local rng = Random.new()
 
-local function shatter(b: Body)
-	local at = b.root.Position
+local function shatter(b: Body, where: Vector3?)
+	local at = where or b.root.Position
 	for _, bit in b.bits do
 		local away = (bit.part.Position - at) * V3(1, 0.4, 1)
 		local dir = if away.Magnitude > 0.2 then away.Unit else rng:NextUnitVector()
@@ -774,6 +779,42 @@ local function shatter(b: Body)
 	Creatures.burst(at, if b.look == "furnace" then 90 else 26, b.k * 1.4)
 	Sfx.play(if b.look == "imp" then "impPop" else "golemPop", { at = at })
 	b.bits = {}
+end
+
+-- The foe you finished flies on, white-hot and tumbling, until it hits another one, leaves the ring or cools off.
+local function fly(b: Body, dt: number, place: (frame: CFrame) -> ()): boolean
+	local v = b.model:GetAttribute("Cannon") :: Vector3?
+	if not v or not next(b.bits) then
+		return false
+	end
+	local burst = b.model:GetAttribute("Burst") :: Vector3?
+	if not b.flight then
+		b.flight = 0
+		for name, bit in b.bits do
+			bit.part.Material = Neon
+			bit.part.Color = if string.find(name, "glow") then P.White else P.Ember
+			bit.part.CastShadow = false
+		end
+	end
+	local t = (b.flight or 0) + dt
+	b.flight = t
+	local at = b.root.Position + v * t + V3(0, 15 * t - 26 * t * t, 0)
+	local ring = Layout.Arenas.pit
+	local outside = ((at - ring.center) * V3(1, 0, 1)).Magnitude > ring.radius
+	local over = t >= Config.Cannon.Secs and not (outside and at.Y > Layout.LakeY and t < 1.5)
+	if burst or over then
+		shatter(b, burst or at)
+		if outside and not burst then -- over the rail: the stands love it
+			Creatures.burst(at, 60, 2.4)
+			Creatures.onRingOut(at)
+		end
+		return true
+	end
+	fxPart.CFrame = CF(at)
+	puffs.spark:Emit(3)
+	local side = V3(0, 1, 0):Cross(v.Unit)
+	place(CF(at) * CFrame.fromAxisAngle(side, t * 15) * b.root.CFrame.Rotation)
+	return true
 end
 
 ---------------------------------------------------------------------------------------------------- lifecycle
@@ -889,6 +930,7 @@ local function adopt(inst: Instance, keep: (any) -> any)
 		tint = tint,
 		clock = os.clock(),
 		veil = 0,
+		flight = nil,
 	}
 	bodies[model] = b
 	if look ~= "furnace" then
@@ -1034,11 +1076,20 @@ function Creatures.start()
 			b.clock += step
 			local t = b.clock
 			if b.model:GetAttribute("Dead") or (b.hum.Health <= 0 and os.clock() - b.born > 0.5) then
-				if next(b.bits) then
+				if b.bar then
+					b.bar.Enabled = false
+				end
+				local flying = fly(b, dt, function(frame)
+					poses[b.look](b, function(name, cf)
+						local bit = b.bits[name]
+						if bit then
+							table.insert(parts, bit.part)
+							table.insert(cfs, frame * (cf.Rotation + cf.Position * b.k) * CF(bit.off * b.k))
+						end
+					end, t, 0, 0)
+				end)
+				if not flying and next(b.bits) then
 					shatter(b)
-					if b.bar then
-						b.bar.Enabled = false
-					end
 				end
 				continue
 			end

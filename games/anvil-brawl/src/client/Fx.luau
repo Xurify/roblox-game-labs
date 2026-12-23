@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 ReplicatedStorage:WaitForChild("Shared", 10)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Creatures = require(script.Parent.Art.Creatures)
 local Crater = require(script.Parent.Art.Crater)
@@ -284,6 +285,36 @@ function Fx.swing(m: Instance?, windUp: number)
 			{ t = 0.24, cf = REST, ease = "back" },
 		})
 	end
+end
+
+local function rootOf(m: any): BasePart?
+	if typeof(m) ~= "Instance" then
+		return nil
+	end
+	local r = (m :: Instance):FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+-- a hammer lifted against you glows for as long as it can be broken
+local function raised(m: Instance?, secs: number)
+	local r = rootOf(m)
+	if not m or not r then
+		return
+	end
+	local glow = Instance.new("Highlight")
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.FillColor = P.Molten
+	glow.OutlineColor = P.Bone
+	glow.FillTransparency = 0.8
+	glow.Adornee = m
+	glow.Parent = m
+	TweenService:Create(glow, TweenInfo.new(secs, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		FillTransparency = 0.15,
+	}):Play()
+	Sfx.play("warn", { at = r.Position, vol = 0.6, pitch = 1.5 })
+	task.delay(secs, function()
+		glow:Destroy()
+	end)
 end
 
 function Fx.whirl(m: Instance?, windUp: number)
@@ -768,14 +799,6 @@ end
 local chain, chainAt = 0, 0 -- blows landed in a row
 local heatOfBlow = 1 -- how hot the rocket was at launch: the slam is as loud as the charge
 
-local function rootOf(m: any): BasePart?
-	if typeof(m) ~= "Instance" then
-		return nil
-	end
-	local r = (m :: Instance):FindFirstChild("HumanoidRootPart")
-	return if r and r:IsA("BasePart") then r else nil
-end
-
 -- The way into the Pit: thrown over the rail in a high arc, landing with a crater's worth of noise.
 local function fling(to: Vector3, secs: number)
 	local char = lp.Character
@@ -895,6 +918,9 @@ function Fx.start()
 
 	Net.on("swing", function(d)
 		Fx.swing(d.m, d.w or 0.12)
+		if d.m ~= lp.Character and (d.w or 0) >= Config.Clang.WindUp then
+			raised(d.m, d.w)
+		end
 		local root = if d.d and d.m == lp.Character then rootOf(d.m) else nil
 		if root then -- turn into the blow
 			root.CFrame = root.CFrame.Rotation:Lerp(CFrame.lookAt(Vector3.zero, d.d), 0.9) + root.Position
@@ -903,6 +929,26 @@ function Fx.start()
 			task.delay(d.w or 0.1, function()
 				Sfx.play("swingAir")
 			end)
+		end
+	end)
+	Net.on("clang", function(d)
+		local mine = d.by == lp.Character
+		Sfx.play("clang", { at = if mine then nil else d.p, vol = 1.2 })
+		Sfx.play("heavyHit", { at = if mine then nil else d.p })
+		ring(groundAt(d.p), 11, P.Bone, 0.45)
+		puff("spark", d.p, 44)
+		puff("star", d.p, 3)
+		flashLight(d.p, 30)
+		Fx.float(d.p + V3(0, 8, 0), "Clang!", P.Bone, 54, 1)
+		Crater.cheer(0.7)
+		act(d.m, { -- its own hammer throws it back
+			{ t = 0.06, cf = pose(1.5, 1.5, 1.1, -120, 30), twist = -46, ease = "linear" },
+			{ t = 0.5, cf = pose(1.4, 0.4, 0.9, -80, 40), twist = -34 },
+			{ t = 0.3, cf = REST, ease = "back" },
+		})
+		if mine then
+			Fx.hitStop(0.11)
+			Motion.shake(0.55)
 		end
 	end)
 	Net.on("special", function(d)
@@ -960,6 +1006,30 @@ function Fx.start()
 		local n = d.n or 1
 		Sfx.play(if d.c then "strikeBig" else "strike", { step = chain, power = math.min(1, 0.5 + 0.17 * n) })
 	end)
+	-- the foe you finished has just hit the next one: each link of the chain rings a step higher
+	local bowled = 0
+	Net.on("bowl", function(d)
+		bowled += 1
+		local my = bowled
+		Sfx.play("strikeBig", { step = d.n, power = math.min(1, 0.5 + 0.15 * d.n) })
+		ring(groundAt(d.p), 7, P.Molten, 0.35)
+		puff("star", d.p, 2)
+		puff("spark", d.p, 30)
+		flashLight(d.p, 22)
+		Fx.hitStop(0.05)
+		Motion.shake(0.3)
+		Crater.cheer(0.2)
+		task.delay(0.24, function() -- one stamp for the whole chain, once it has stopped growing
+			if bowled == my and d.n >= 3 then
+				Hud.blow(d.n)
+			end
+		end)
+	end)
+	Creatures.onRingOut = function(at: Vector3)
+		Crater.cheer(0.8)
+		Sfx.play("explosion", { at = at, vol = 0.6 })
+		Fx.float(at + V3(0, 4, 0), "Out!", P.Molten, 54, 1.1)
+	end
 	Net.on("knock", function(d)
 		impulse(d.v, 0.15)
 		Motion.shake(0.4)

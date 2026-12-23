@@ -11,6 +11,7 @@ export type Sense = {
 	hasBoost: boolean,
 	danger: boolean, -- standing inside a telegraph
 	role: "ally" | "enemy" | "duelist",
+	hold: boolean?, -- a duelist in reach that is waiting for its opening
 	roll: number, -- [0,1) randomness from caller
 }
 export type Action = "idle" | "chase" | "swing" | "boost" | "retreat" | "dodge" | "strafe"
@@ -33,7 +34,7 @@ function BotBrain.decide(s: Sense): Action
 		if s.ready then
 			return "swing"
 		end
-		if s.role == "duelist" and s.roll < 0.35 then
+		if s.role == "duelist" and s.roll < (if s.hold then 0.8 else 0.35) then
 			return "strafe"
 		end
 		return "chase"

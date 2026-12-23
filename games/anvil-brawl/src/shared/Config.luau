@@ -231,6 +231,18 @@ local Config = {
 		brute = { name = "Bulwark", hp = 55, dmg = 9, speed = 8, scrap = 3, xp = 14, size = 1.4 },
 		dummy = { name = "Training Dummy", hp = 10, dmg = 0, speed = 0, scrap = 4, xp = 5, size = 1.0 },
 	} :: { [string]: any },
+	-- A foe with a long wind-up holds its weapon up before it lands. Strike it while the weapon is up: the blow breaks.
+	Clang = {
+		WindUp = 0.5,
+		DuelWindUp = 0.55,
+		Mult = 1.8,
+		Knock = 26,
+		Stun = 1.1,
+		Punish = 0.35,
+		Patience = { 1, 2.1 },
+	},
+	-- the foe you finish off flies on and hits like a share of your own blow
+	Cannon = { Speed = 56, Secs = 0.6, Range = 28, Cone = 40, Radius = 2.6, Share = 0.8, Knock = 30 },
 	Waves = {
 		HpGrowth = 0.22,
 		BossEvery = 5,

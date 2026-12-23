@@ -113,9 +113,33 @@ function Combat.hit(damage: number, crit: number, roll: number, cfg: any): (numb
 	return damage, false
 end
 
+-- A foe you finish off flies on as a cannonball. Its path bends (never more than the cone allows) onto the
+-- nearest foe ahead, so lining up two of them is all the aim it takes. Flat, unit in and out.
+function Combat.bowl(dx: number, dz: number, foes: { { x: number, z: number } }, cfg: any): (number, number)
+	local cosMax = math.cos(math.rad(cfg.Cannon.Cone))
+	local best, bx, bz = math.huge, dx, dz
+	for _, o in foes do
+		local d = math.sqrt(o.x * o.x + o.z * o.z)
+		if d > 0.1 and d < cfg.Cannon.Range and d < best and (o.x * dx + o.z * dz) / d >= cosMax then
+			best, bx, bz = d, o.x / d, o.z / d
+		end
+	end
+	return bx, bz
+end
+
 -- Run loot lost on death: only the unbanked part, never gear.
 function Combat.deathLoss(unbanked: number, cfg: any): number
 	return math.floor(unbanked * cfg.Waves.DeathLoss)
+end
+
+-- Is this foe's weapon still up, and big enough a lift to be broken?
+function Combat.breaks(now: number, landsAt: number?, windUp: number?, cfg: any): boolean
+	return landsAt ~= nil and now < landsAt and (windUp or 0) >= cfg.Clang.WindUp
+end
+
+-- When a rival lifts its hammer: right behind a swing you wasted, or once it has waited long enough.
+function Combat.opens(sinceTheirSwing: number, waited: number, patience: number, cfg: any): boolean
+	return sinceTheirSwing <= cfg.Clang.Punish or waited >= patience
 end
 
 return Combat

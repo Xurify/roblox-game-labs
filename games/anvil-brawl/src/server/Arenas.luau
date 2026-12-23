@@ -395,12 +395,23 @@ local function think(b: Brain, now: number)
 			end
 		end
 	end
+	local ready = now - f.lastSwing >= f.stats.cooldown * (f.data.rest or 1)
+	local hold = false
+	if b.role == "duelist" and target and ready and dist <= f.stats.reach + target.root.Size.X then
+		-- a rival does not flail: it waits for you to waste a swing, then lifts its hammer
+		f.data.eyes = f.data.eyes or now
+		f.data.patience = f.data.patience
+			or rng:NextNumber(Config.Clang.Patience[1], Config.Clang.Patience[2]) * (f.data.rest or 1)
+		hold = not Combat.opens(now - target.lastSwing, now - f.data.eyes, f.data.patience, Config)
+		ready = not hold
+	end
 	local action = BotBrain.decide({
+		hold = hold,
 		hp = f.hum.Health,
 		maxHp = f.hum.MaxHealth,
 		dist = if target then dist - (target.root.Size.X / 2) else nil,
 		reach = f.stats.reach,
-		ready = now - f.lastSwing >= f.stats.cooldown * (f.data.rest or 1),
+		ready = ready,
 		boostReady = now - f.lastBoost >= Config.Swing.BoostCooldown,
 		hasBoost = (f.stats.thrust or 0) > 0,
 		danger = tele ~= nil,
@@ -428,6 +439,7 @@ local function think(b: Brain, now: number)
 		local tpos = target.root.Position
 		if action == "swing" then
 			face(f, tpos)
+			f.data.eyes, f.data.patience = nil, nil
 			Ctx.Fighters.swing(f)
 		elseif action == "boost" then
 			face(f, tpos)
@@ -1193,6 +1205,7 @@ local function startDuel()
 		)
 		duel.card = bot.data.card
 		bot.stunUntil = now + Config.Duel.Countdown
+		bot.data.windUp = Config.Clang.DuelWindUp
 		if rookie then
 			-- first duels are a fair fight: a rookie rival never swings much harder than your own weapon does
 			local mine = if fa then fa.stats.damage * fa.dmgMult else 6
