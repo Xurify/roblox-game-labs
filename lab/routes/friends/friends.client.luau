@@ -1,6 +1,7 @@
 -- Two real clients with the real screens in one house. Not a route but a LocalScript: lab/routes/friends/run.sh puts it into a
 -- copy of the place and starts lab/mp.py. Player 1 fetches the person, player 2 joins late, stands in the way of a doll, comes
--- back and is inside when player 1 gets out. Then both go on to the next night.
+-- back and is inside when player 1 gets out. Both say "One more", go in and get the next one out (tester). The second time
+-- player 2 says nothing: after 10 s that is a stop. Then both go on to the next night.
 local Players, RS, RunService = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local me = Players.LocalPlayer
 local Shared = RS:WaitForChild("Shared", 20)
@@ -17,7 +18,7 @@ task.spawn(function()
 			local b = Watch.beats[seen]
 			local s = ""
 			if type(b.detail) == "table" then
-				for _, k in { "night", "how", "who", "k", "by", "pay", "buttons", "gift" } do if b.detail[k] ~= nil then s ..= " " .. k .. "=" .. tostring(b.detail[k]) end end
+				for _, k in { "night", "how", "who", "k", "by", "pay", "buttons", "gift", "out", "have", "lose", "lost", "more", "trip", "most", "same", "till", "shift", "top", "mark" } do if b.detail[k] ~= nil then s ..= " " .. k .. "=" .. tostring(b.detail[k]) end end
 			else s = tostring(b.detail) end
 			say("BEAT", b.what, s)
 		end
@@ -81,7 +82,25 @@ else
 	walk(6, 3)
 	say("inside again, dolls", dolls())
 end
-until_(function() return Watch.state == "out" end, 90)
+until_(function() return Watch.state == "choose" end, 90)
+until_(function() return Watch.beats[#Watch.beats].what == "choose" or Watch.beats[#Watch.beats].what == "vote" end, 5)
+say("choose?", Watch.state)
+task.wait(if me.Name:find("1") then 1 else 3)
+ask:FireServer("choose", "more")
+until_(function() return Watch.state == "in" end, 12)
+s = -8
+say("trip", Watch.trip and Watch.trip.trip, Watch.trip and Watch.trip.person.name, Watch.state)
+walk(8, if me.Name:find("1") then 2 else -2)
+local r = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+say("inside for the second time", Watch.state, "z", r and math.floor(r.Position.Z - Watch.world.origin.Z), "dolls", dolls())
+if me.Name:find("1") then
+	task.wait(1)
+	ask:FireServer("test", "win")
+end
+until_(function() return Watch.state == "choose" end, 20)
+task.wait(2)
+if me.Name:find("1") then ask:FireServer("choose", "more") end
+until_(function() return Watch.state == "out" end, 20)
 say("out?", Watch.state)
 task.wait(8)
 if me.Name:find("1") then ask:FireServer("next") end
