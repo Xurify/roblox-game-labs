@@ -509,6 +509,14 @@ local function begin(run: Run, p: Player, t: number)
 		run.began = t
 	end
 	say(run, "go", { owner = p.id, began = t })
+	for _, o in run.players do
+		if o.where == "porch" and run.doorTill < t + 5 then
+			-- friends are still outside: it waits for them
+			run.doorTill = t + 5
+			say(run, "door", { till = run.doorTill })
+			break
+		end
+	end
 end
 
 local function pickUp(run: Run, p: Player, t: number)
@@ -919,7 +927,7 @@ function Run.tick(run: Run, t: number)
 				local fx, fz = at(l.samples, rel + 0.6, i)
 				local a = (x - g.x) * g.nx + (z - g.z) * g.nz
 				local b = (fx - g.x) * g.nx + (fz - g.z) * g.nz
-				if a * b <= 0 and a ~= b and run.gateTill < t + 0.3 then
+				if (math.abs(a) < 1.5 or a * b <= 0) and run.gateTill < t + 0.3 then
 					openGate(run, t + 1.2)
 				end
 			end

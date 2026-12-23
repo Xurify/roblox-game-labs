@@ -11,7 +11,7 @@ for seed = from, to do
 		continue
 	end
 	local lane = Bots.lane(h)
-	local line = `{night} seed {seed} try {try} len {h.length // 1}`
+	local line = `{night} seed {seed} try {try} len {h.length // 1} score {Night.lastScore // 0.1 / 10}`
 	for _, how in { "right", "wait", "clumsy", "slow" } do
 		local c, w, gw, dw, sec, cl, cr, stuck, gap = 0, 0, 0, 0, 0, 0, 0, 0, 0
 		for i = 1, RUNS do

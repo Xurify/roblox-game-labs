@@ -851,14 +851,30 @@ local function dress(d: Draft, house: House, extra: Extra?)
 			end
 		end
 		if not lit then
-			-- every wall is a door or a window: stand a lamp in a corner
-			for _, c in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
-				local m = centre(room)
-				local x, z = m.x + c[1] * (room.w * CELL / 2 - 1.9), m.z + c[2] * (room.d * CELL / 2 - 1.9)
-				if clear({ x0 = x - 0.9, z0 = z - 0.9, x1 = x + 0.9, z1 = z + 0.9 }) then
-					lamp(x, 5.6, z, "floor", 0)
-					table.insert(solid, { x0 = x - 1, z0 = z - 1, x1 = x + 1, z1 = z + 1 })
-					break
+			-- every wall is a door or a window: stand a lamp in a corner, at worst on the edge of a walk
+			for _, near in { 1.5, 0 } do
+				for _, c in { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } } do
+					local m = centre(room)
+					local x, z = m.x + c[1] * (room.w * CELL / 2 - 1.9), m.z + c[2] * (room.d * CELL / 2 - 1.9)
+					local box = { x0 = x - 0.9, z0 = z - 0.9, x1 = x + 0.9, z1 = z + 0.9 }
+					local ok = near > 0 and clear(box)
+					if near == 0 then
+						ok = true
+						for _, o in solid do
+							if box.x0 < o.x1 and box.x1 > o.x0 and box.z0 < o.z1 and box.z1 > o.z0 then
+								ok = false
+							end
+						end
+						for _, l in lanes do
+							if Walk.hits(l.a, l.b, box, 1.2) then
+								ok = false
+							end
+						end
+					end
+					if ok and not lit then
+						lamp(x, 5.6, z, "floor", 0)
+						table.insert(solid, { x0 = x - 1, z0 = z - 1, x1 = x + 1, z1 = z + 1 })
+					end
 				end
 			end
 		end

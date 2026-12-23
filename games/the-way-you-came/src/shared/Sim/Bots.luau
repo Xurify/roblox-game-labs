@@ -21,6 +21,7 @@ local Run = require("./Run")
 
 local Bots = {}
 local STEP = 0.5
+Bots.watch = nil :: { string }? -- scripts/dbg3.luau: a line for every tick
 
 export type Lane = {
 	n: number,
@@ -216,10 +217,13 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 		end
 		local ax, az, bx, bz = lane.x[idx(a)], lane.z[idx(a)], lane.x[idx(b)], lane.z[idx(b)]
 		local mx, mz = lane.x[idx((a + b) / 2)], lane.z[idx((a + b) / 2)]
-		for k, doll in line.dolls do
-			if doll.state == "in" then
+		for k = 1, line.entered + 1 do
+			-- the next one too: you hear it knock
+			local doll = line.dolls[k]
+			if not doll or doll.state == "in" then
 				for ahead = 0, within, 0.25 do
-					local x, z = Run.at(line.samples, t + ahead - line.began - k * Config.Delay, doll.cursor)
+					local x, z =
+						Run.at(line.samples, t + ahead - line.began - k * Config.Delay, if doll then doll.cursor else 1)
 					if
 						(x - mx) ^ 2 + (z - mz) ^ 2 < 90
 						or (x - ax) ^ 2 + (z - az) ^ 2 < 9
@@ -369,7 +373,7 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 			end
 		end
 		if plan and plan[3] < 9 then
-			if go and plan[1] <= 0 then
+			if plan[1] <= 0 then
 				go = false
 				if plan[1] < 0 and not lane.narrow[idx(me.s - 4 * dir)] then
 					me.s -= v * DT * dir
@@ -407,7 +411,17 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 			me.x, me.z = night.start.x, me.s
 			me.off = 0
 		else
-			me.x, me.z = lane.x[j] + lane.nx[j] * me.off, math.max(lane.z[j] + lane.nz[j] * me.off, -1)
+			-- round a corner a step to the side can be a long one: never faster than legs
+			local tx, tz = lane.x[j] + lane.nx[j] * me.off, math.max(lane.z[j] + lane.nz[j] * me.off, -1)
+			local far = math.sqrt((tx - me.x) ^ 2 + (tz - me.z) ^ 2)
+			local most = 14 * DT
+			if far > most then
+				if far > 3 and go then
+					me.s -= v * DT * dir -- wait for the body
+				end
+				tx, tz = me.x + (tx - me.x) / far * most, me.z + (tz - me.z) / far * most
+			end
+			me.x, me.z = tx, tz
 		end
 		if dir == -1 and me.s <= 0.5 and Run.front(run, t) then
 			me.z = -0.6
@@ -417,6 +431,31 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 		Run.step(run, 1, me.x, me.z, me.yaw, t)
 		Run.tick(run, t)
 		local owner, k = Run.touching(run, 1, t)
+		local watch = Bots.watch
+		if watch then
+			local text = string.format(
+				"%.2f s %.1f off %.1f want %.1f at %.1f,%.1f go %s hide %d",
+				t,
+				me.s,
+				me.off,
+				want,
+				me.x,
+				me.z,
+				tostring(go),
+				hide
+			)
+			if plan then
+				text ..= string.format(" plan %d %d %.1f", plan[1], plan[2], plan[3])
+			end
+			if line then
+				for q, doll in line.dolls do
+					if doll.state == "in" and (doll.x - me.x) ^ 2 + (doll.z - me.z) ^ 2 < 900 then
+						text ..= string.format(" | %d %.1f,%.1f", q, doll.x, doll.z)
+					end
+				end
+			end
+			table.insert(watch, text)
+		end
 		local events = Run.take(run)
 		for _, e in events do
 			table.insert(out.events, e)
