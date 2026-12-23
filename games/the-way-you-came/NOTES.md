@@ -76,6 +76,7 @@ Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip
 - A Beam with `Segments = 1` was never drawn in the hidden test Studio, with 12 it was. Look at the picture, not at `Enabled`.
 - A forecast that looks every 0.05 s misses two dolls that see each other round a corner for a moment. All dolls walk the same walk, so one miss is a miss all night (`Sim/Crack`, `FINE`).
 - After "Stop" the character turns to the camera's side as soon as nobody holds it. `World.ending` holds it until the screen is dark.
+- All dolls walk the same walk, so where one pair breaks, every later pair breaks, too. Standing about for 16 s makes a spot that no doll ever gets past. Everything that needs a doll (the gate, the front door, a fuller house) has to work without one. See "The house does not fill up" in docs/decisions.md.
 - A trap set under your own feet is hidden by the person's mittens. It goes on the footprint nearest to 4 studs in front of you.
 - Hidden test windows on this PC draw about 15 frames a second. Judge milliseconds (`lab/perf.py`), not frames.
 
@@ -92,4 +93,4 @@ From the top of the worktree:
 
 ## State and next steps
 
-What works, what was not tested and the known faults are sections 4 to 6 of REPORT.md. Next: somebody plays nights 4 and 5 and listens, then the list of faults from the top.
+What works, what was not tested and the known faults are sections 4 to 6 of REPORT.md. Next: decide whether a spot may break dolls only once a night (docs/decisions.md), then somebody plays nights 4 and 5 and listens, then the list of faults from the top.

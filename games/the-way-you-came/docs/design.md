@@ -18,7 +18,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | Close pass | Within 4.5 studs without being caught, once per doll and meeting: +3 buttons, in a row +5, +8 |
 | Crash | Two dolls of the same owner within 4.5 studs of each other break. So a close pass today is a crash 15 s later on the same spot. Pays +5. At most 3 paid breaks a trip, crashes and traps together |
 | Mousetrap | Lies in the house. Touch it to pick it up, press the button to set it on your footprint nearest to 4 studs in front of you, where you can see it. The next doll that steps there breaks and pays +5 like a crash. It never hurts you |
-| Lever and gate | A pull opens the gate for 6 s. Every doll pulls again when it gets there. The gate also lifts for a doll whose path goes through it. The gate is 8 studs wide, so two fit |
+| Lever and gate | A pull opens the gate for 6 s. Every doll pulls again when it gets there. The gate also lifts for a doll whose path goes through it. When nobody has pulled for 17 s, no doll will come any more: then it lifts for whoever stands at it, on both sides. The gate is 8 studs wide, so two fit |
 | Speed | 12 studs per second, 10.5 while carrying. No run button |
 | Pickups | By touch: person, treasure, buttons, trap |
 | Verbs | Walk, look, one button (set the trap or pull the lever). Nothing else |
@@ -39,7 +39,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | What a person pays | The first 0, then +10, +20, +40, +40 ... |
 | New on every trip | 2 more dolls at once (up to 8), 3 paid breaks again, and from night 2 on one more mousetrap on the new way |
 | Out of the door without the person, later trip | You are asked again about the same person, and lose nothing. On the first trip the night starts over, as before |
-| Leaving the game | From the porch it counts as "Stop". From inside the buttons are gone, the people are not |
+| Leaving the game | From the porch it counts as "Stop". From inside the buttons are gone, the people are not. "Start over" counts the same |
 | The number | People out in one night. The result shows it big. "Best 3" from the second finished night on; a new best names the next mark: 4. It stands on the title under the house |
 | Night 5 | You carry yourself out. It has no "One more" |
 | The crack | Where two dolls of one line are going to break each other, the floor cracks from 6 s before, growing, with a quiet creaking. It bursts when they crash. It closes when the crash will not happen (one was trapped or has left). No text |
@@ -76,11 +76,12 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 
 ## 4. Friends (2 to 4)
 - One server, one porch, one house. Pressing Play while a night is running puts you on the same doorstep with your own line. No lobby, no codes.
+- A friend who joins while you have stopped the night starts it again. Nobody stands in a frozen house.
 - 4 dolls each for two players, 2 each for three or four. Every doll catches everybody. Prints have the owner's shirt colour under the cream.
 - Dolls crash only with dolls of the same owner. Players walk through each other.
 - Caught with friends: you drop the person where you stood, anybody can pick them up. After 15 s you come in at the front door again with a new line. The night starts over only if everybody is caught at the same time.
 - Everybody wins when the person is out. Carrying, pulling the lever, setting traps can be split.
-- Then everybody is put on the porch and sees the same choice. It goes on only if everybody says "One more" within 10 s. One "Stop", or no answer, is a stop. Whoever joins meanwhile is counted as a yes, whoever leaves is not counted.
+- Then everybody is put on the porch and sees the same choice. It goes on only if everybody says "One more" within 10 s. One "Stop", or no answer, is a stop. Whoever joins meanwhile is counted as a yes, whoever leaves is not counted. If somebody was asked alone, the 10 s start when a friend joins. Whoever is left alone has no hurry again.
 - The buttons are everybody's. The walk of the one who walked out goes on. Whoever was still inside starts a new one: dolls only ever do steps somebody really did.
 - Caught with friends stays as it is. If everybody is caught on the second trip or later, the night ends as it does alone.
 

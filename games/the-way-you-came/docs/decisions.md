@@ -166,6 +166,23 @@ After a win the night was over and nothing asked you to stay. Now the door stays
 | The crack | The server knows every step the dolls will take, so it can promise a crash. A reason to go somewhere dangerous, and something to watch | **Brief**. **Measured by us**: 708 crashes in 132 nights of test players: 707 had a crack, 5.6 s before on average, at most 0.4 studs off. 740 opened, 5 closed again. The warning was shorter than 5 s in 92 cases, every time with a turn on the porch in between, where the night runs on | A crack that closes for no visible reason would look like a mistake |
 | 6 s before, not 15 | About 70 studs of walking: far enough to go and look, too short to forget it | **Brief**, how it feels is a **Guess** | |
 
+| The gate lifts by itself for whoever stands at it when nobody has pulled the lever for 17 s | Whoever stood about for 16 s before the lever made every two dolls break on that spot, for the rest of the night. No doll got to the lever, and alone the gate is 6.4 to 7.8 s of walking away but open for 6 | **Measured by us**, nights 3, 5, 7, 9 and 11: before, shut for 300 s and more, now open after 17 s. The numbers of the careful and the careless player on nights 1 to 12 stayed the same | Somebody could break all dolls on purpose and open the gate alone. It counts as an opening for the star |
+| "Start over" on a later trip counts like leaving: from the porch the buttons go into the jar | It threw them away without a word | **Design rule**: the same as leaving | |
+| A friend who joins during the question starts the 10 s | Alone there is no hurry, so the friend stood on the porch for as long as the other one liked | **Measured by us** in the rules: 30 s and no end | |
+| The pause sheet holds you on the porch before a trip | Sliding over the doorstep behind the sheet would have started the clock | **Guess**, we never saw it happen | |
+
+**The house does not fill up. Open, and the most important thing left.** Dolls all walk the same walk, so every two of them break on the same spot, every 30 s, for the rest of the night. Measured with `lune run scripts/fill`, careful player, 15 runs a night, dolls in the house on average:
+
+| Night | Trip 1 | Trip 2 | Trip 3 | Trip 4 | Dolls that ever walk out and in again |
+|---|---|---|---|---|---|
+| 1 | 1.0 | 2.9 | 2.7 | 2.8 | 40% |
+| 2 | 1.2 | 1.5 | 1.4 | 1.4 | 1% |
+| 3 | 1.2 | 1.6 | 1.6 | 1.5 | 0% |
+| 4 | 1.9 | 1.9 | 2.4 | 2.5 | 0% |
+| 6 to 12 | 1.5 to 2.2 | 1.9 to 3.4 | 2.1 to 3.0 | 1.7 to 3.9 | 0 to 9% |
+
+So the limit of 8 is never reached, the second trip has about as many dolls as the first, and "One more" is hardly a risk for somebody who looks. Tried outside the game: **each spot breaks dolls only once a night**. Then night 2 goes 1.2, 3.0, 4.3, 4.6 and night 12 goes 2.0, 4.0, 5.8, 7.3, and the careful player (40 runs) still gets the second person out in 95 to 100% and the third in 82 to 100%, except on night 8 (30%), which would need another room. It is a change of a rule that says "never change", moves the tested rooms of all 25 nights and the crack, so it was not built. Somebody has to decide.
+
 ### What you see and hear
 
 | Choice | Why | How strong | What speaks against it |
