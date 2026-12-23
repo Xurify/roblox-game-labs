@@ -24,9 +24,20 @@ Profile.KINDS = { "moth", "hare", "lantern", "matchbox", "paper", "snowman" }
 Profile.ODDS = { 1, 12, 60 } -- version 2 is 1 in 12, version 3 is 1 in 60
 Profile.REGULAR = 3
 
-function Profile.guest(rng: any): Guest
+-- beside: the others at the same bench. They all look different, on the bus two may be alike
+function Profile.guest(rng: any, beside: { Guest }?): Guest
 	local version = if rng:chance(1 / Profile.ODDS[3]) then 3 elseif rng:chance(1 / Profile.ODDS[2]) then 2 else 1
-	return { kind = rng:pick(Profile.KINDS), seed = rng:int(1, 99999), version = version }
+	local free = {}
+	for _, kind in Profile.KINDS do
+		local taken = false
+		for _, g in beside or {} do
+			taken = taken or g.kind == kind
+		end
+		if not taken then
+			table.insert(free, kind)
+		end
+	end
+	return { kind = rng:pick(free), seed = rng:int(1, 99999), version = version }
 end
 
 function Profile.count(data: Data, kind: string): number

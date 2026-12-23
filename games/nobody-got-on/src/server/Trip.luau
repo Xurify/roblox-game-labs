@@ -357,18 +357,18 @@ local function order(id: string, hard: number?, most: number?): Stop
 		hard = hard or (if h then Profile.hard(h.data, id, index) else 0),
 		most = n,
 	}
-	local guests = {}
-	for i = 1, n do
-		guests[i] = Profile.guest(guestRng)
-	end
+	local guests: { Profile.Guest } = {}
 	if night.setup.night == 1 and index == 1 then
 		guests[1] = { kind = "hare", seed = 7, version = 1 }
-		if guests[2] then
+		if n > 1 then
 			guests[2] = { kind = "moth", seed = 11, version = 1 }
 		end
 	elseif index == 1 and h and h.data.waiting then
 		guests[1] = h.data.waiting :: Profile.Guest
 		h.data.waiting = nil
+	end
+	while #guests < n do
+		table.insert(guests, Profile.guest(guestRng, guests))
 	end
 	return {
 		rule = rule,

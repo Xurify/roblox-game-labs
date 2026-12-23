@@ -69,4 +69,17 @@ return function(t)
 			t.ok(Ride.PAY[i] > Ride.PAY[i - 1])
 		end
 	end)
+	t.test("nobody at a bench has a double beside them", function()
+		local rng = Rng.new(3)
+		for _ = 1, 300 do
+			local bench, seen = {}, {}
+			while #bench < 3 do
+				table.insert(bench, Profile.guest(rng, bench))
+			end
+			for _, g in bench do
+				t.ok(not seen[g.kind], g.kind .. " twice")
+				seen[g.kind] = true
+			end
+		end
+	end)
 end
