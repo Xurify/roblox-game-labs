@@ -71,17 +71,20 @@ Bronze, canvas and sand. `Audio.luau` defines every recipe; `Kit/Sfx.luau` and `
 - In a fight the camera stands on the far side so both hulls share the frame. When a walker goes down it turns side-on to the pair.
 
 - Raiders wear one of three hulls (skiff, barge, three-master), chosen per ship. The hull is looks only; strength comes from the plan.
-- Landmarks fill the ring 60 to 250 m around the walker on every heading. Everything large is built in slices across frames.
+- Landmarks fill the ring 60 to 250 m around the walker on every heading. Scenery is built one job per pass: near landmarks first, then the next voyage's start (`Desert.hold`), far rocks last. Everything large is built in slices across frames.
 - The signal tower is drawn on the rim of the hold ring (`Side` on the pillar), so it never hides the ship. The ring's centre is still what counts.
 - The walker rides on the average sand, or 4 studs over the highest sand under it, whichever is higher.
 - Leg sound: one thud per full stride and a creak halfway, five pitches, quieter the longer you march.
 - Rock that stands between the camera and the walker turns glassy (`veil`/`unveil` in `Look/Desert.luau`); it never blocks the view.
-- One big word at a time: the duel card steps aside while MINE AGAIN! is up (`Caption.hush`).
+- Big words (CRASH, CRUNCH, DODGED, BOARDERS, MINE AGAIN) are shouts: `Caption.shout` puts them in the upper corner further from every walker, one at a time. World-pinned words are for small hits only, and wait while a shout is up. Pinning a big word above a hull failed twice: it covers the mast or the health bar.
+- The bottom edge belongs to the guide line. Prompts step up while it is there (`Caption.onGuide`).
+- Compass marks have no easing of their own: a mark still on its way slides across the others.
+- A raider on its last legs crawls and can be walked over for double plunder (`Config.Combat.Trample`).
 
 ## Status
 Build 0.3.0. The full loop was played in Studio by a driver: tower, page, sail again, sunk, sail back, reclaim, home. Two players in one server ran with no script errors.
 Next steps, in order:
-1. Play the marked volleys, lost legs, sail sound and relic pictures: written while Studio was signed out, so not played yet.
+1. Look at the relic pictures in the trading post: written while Studio was signed out, so not checked yet.
 2. Measure frame rate on a real phone; numbers from the shared build machine say nothing about one.
 3. Tune raider health with people: a driver needed 22 to 41 s per raider.
 4. Play ten voyages by hand and adjust `TowerAt` if five minutes feels long.
