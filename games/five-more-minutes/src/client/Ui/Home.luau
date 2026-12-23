@@ -223,7 +223,7 @@ function Home.result(line: string?, second: string?)
 	-- the needle goes round it: four crosses, one at each corner
 	task.spawn(function()
 		task.wait(0.32)
-		local w, h = big.wide / 2 - 27, 24
+		local w, h = big.wide / 2 - 19, 29
 		local spots = { Vector2.new(-w, -h), Vector2.new(-w, h), Vector2.new(w, h), Vector2.new(w, -h) }
 		needle.Position = D(0.5, -w - 260, 0, 20)
 		needle.Rotation = 200
