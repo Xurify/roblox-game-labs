@@ -19,7 +19,7 @@ return function(t)
 			t.eq(#again.rooms, #h.rooms, "same every time")
 			t.eq(again.person.x, h.person.x, "same every time")
 		end)
-		t.test(`night {n}: never looking gets you caught, looking never does`, function()
+		t.big(`night {n}: never looking gets you caught, looking never does`, function()
 			local caught = { right = 0, wait = 0, clumsy = 0, slow = 0 }
 			local waited, seconds = 0, 0
 			for how in caught do

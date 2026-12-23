@@ -48,7 +48,7 @@ return function(t)
 		end
 	end)
 
-	t.test("too many dolls: one leaves unseen, never the first or the newest, and the next always comes", function()
+	t.big("too many dolls: one leaves unseen, never the first or the newest, and the next always comes", function()
 		for n = 1, 5 do
 			local w = bed(n)
 			w.join(1)
@@ -215,7 +215,7 @@ return function(t)
 		end
 		return w, first
 	end
-	t.test("front door: whoever steps aside and leaves behind the doll always makes it", function()
+	t.big("front door: whoever steps aside and leaves behind the doll always makes it", function()
 		for n = 1, 5 do
 			for s = 5, 15, 2 do
 				for _, slow in { 0, 0.5 } do
@@ -244,7 +244,7 @@ return function(t)
 			end
 		end
 	end)
-	t.test("front door: whoever runs at it the moment it opens meets the doll", function()
+	t.big("front door: whoever runs at it the moment it opens meets the doll", function()
 		for n = 1, 5 do
 			for s = 3, 17, 2 do
 				local w, first = hall(n, s, false)

@@ -81,7 +81,6 @@ Run.take = function(run)
 	return list
 end
 
-
 function g.clear()
 	g.trips, g.broke, g.passed, g.holes, g.again, g.least, g.where, g.runs = {}, 0, 0, 0, 0, 99, {}, 0
 	close = {}

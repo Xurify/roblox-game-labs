@@ -4,8 +4,9 @@
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
--- `run <slug> <part> <parts>` runs one part of the endless nights and of the fairness runs, so check.sh can run them side by side.
--- Part 0 is everything else.
+-- `run <slug> <part> <parts>` runs one part: check.sh runs them side by side. Part 0 is every t.test, the parts 1 to <parts>
+-- share the big ones (t.big: the same as t.test, but it plays many nights). Without a part: everything.
+-- `run <slug> <part> <parts> time` also prints how long each took.
 local ctx =
 	{ slug = process.args[1] or "game", part = tonumber(process.args[2]), parts = tonumber(process.args[3]) or 1 }
 ctx.place = "build/" .. ctx.slug .. ".rbxl"
@@ -13,12 +14,30 @@ ctx.place = "build/" .. ctx.slug .. ".rbxl"
 local passed, failed = 0, {}
 local t = { current = "" }
 
-function t.test(name, fn)
+local function run(name, fn)
+	local t0 = os.clock()
 	local ok, err = pcall(fn)
+	if process.args[4] then
+		print(string.format("%6.2f s  %s > %s", os.clock() - t0, t.current, name))
+	end
 	if ok then
 		passed += 1
 	else
 		table.insert(failed, `{t.current} > {name}: {err}`)
+	end
+end
+
+function t.test(name, fn)
+	if not ctx.part or ctx.part == 0 then
+		run(name, fn)
+	end
+end
+
+local bigs = 0
+function t.big(name, fn)
+	bigs += 1
+	if not ctx.part or (bigs - 1) % ctx.parts + 1 == ctx.part then
+		run(name, fn)
 	end
 end
 
@@ -43,8 +62,7 @@ end
 local files = fs.readDir("tests")
 table.sort(files)
 for _, file in files do
-	local big = file == "endless.spec.luau" or file == "fair.spec.luau"
-	if string.match(file, "%.spec%.luau$") and (ctx.part == nil or (ctx.part > 0) == big) then
+	if string.match(file, "%.spec%.luau$") then
 		t.current = file
 		local path = "./" .. string.gsub(file, "%.luau$", "")
 		local ok, spec = pcall(require, path)

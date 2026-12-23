@@ -446,43 +446,48 @@ return function(t)
 		t.eq(#w.find("trip").data.traps, 1)
 	end)
 
-	t.test("where the next one sits: nights 1 to 25, trips 2 to 8", function()
-		for n = 1, 25 do
-			if n == 5 then
-				continue
-			end
-			local night = Night.make(n)
-			local used = { night.person.room }
-			local names = { [night.name] = true }
-			for trip = 2, 8 do
-				local p = Trips.next(night, trip, used)
-				local at = `night {n}, trip {trip}`
-				t.ok(p.room ~= used[#used], at .. ": never the room just used")
-				if trip <= 3 then
-					t.eq(p.room, Trips.pinned[n][trip - 1], at .. ": the room the test picked")
+	for from = 1, 25, 5 do
+		t.big(`where the next one sits: nights {from} to {from + 4}, trips 2 to 8`, function()
+			for n = from, from + 4 do
+				if n == 5 then
+					continue
 				end
-				local room = House.roomAt(night, p.x, p.z)
-				t.eq(room and room.id, p.room, at .. ": in the room")
-				t.ok(room.id ~= 1 and not room.narrow and not room.closed, at .. ": a place to sit")
-				t.ok(p.length > 95, at .. ": far from the door, not " .. p.length)
-				t.near(p.route[#p.route].x, p.x, 0.01)
-				t.near(p.route[1].z, 0, 0.01)
-				for _, it in room.items do
-					local size = Rooms.items[it.what]
-					local a, b = size.w / 2, size.d / 2
-					if it.face % 2 == 1 then
-						a, b = b, a
+				local night = Night.make(n)
+				local used = { night.person.room }
+				local names = { [night.name] = true }
+				for trip = 2, 8 do
+					local p = Trips.next(night, trip, used)
+					local at = `night {n}, trip {trip}`
+					t.ok(p.room ~= used[#used], at .. ": never the room just used")
+					if trip <= 3 then
+						t.eq(p.room, Trips.pinned[n][trip - 1], at .. ": the room the test picked")
 					end
-					t.ok(math.abs(it.x - p.x) > a + 1 or math.abs(it.z - p.z) > b + 1, at .. ": not in the " .. it.what)
+					local room = House.roomAt(night, p.x, p.z)
+					t.eq(room and room.id, p.room, at .. ": in the room")
+					t.ok(room.id ~= 1 and not room.narrow and not room.closed, at .. ": a place to sit")
+					t.ok(p.length > 95, at .. ": far from the door, not " .. p.length)
+					t.near(p.route[#p.route].x, p.x, 0.01)
+					t.near(p.route[1].z, 0, 0.01)
+					for _, it in room.items do
+						local size = Rooms.items[it.what]
+						local a, b = size.w / 2, size.d / 2
+						if it.face % 2 == 1 then
+							a, b = b, a
+						end
+						t.ok(
+							math.abs(it.x - p.x) > a + 1 or math.abs(it.z - p.z) > b + 1,
+							at .. ": not in the " .. it.what
+						)
+					end
+					if trip < 8 then
+						t.ok(not names[p.name], at .. ": a new name, not " .. p.name)
+					end
+					names[p.name] = true
+					table.insert(used, p.room)
 				end
-				if trip < 8 then
-					t.ok(not names[p.name], at .. ": a new name, not " .. p.name)
-				end
-				names[p.name] = true
-				table.insert(used, p.room)
 			end
-		end
-	end)
+		end)
+	end
 
 	t.test("crack: opens about 6 s before two dolls break each other, on that spot", function()
 		local w = bed(1)

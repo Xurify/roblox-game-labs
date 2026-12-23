@@ -86,6 +86,18 @@ function Bots.lane(night: Contract.Night): Lane
 			table.insert(boxes, { it.x - w / 2, it.z - d / 2, it.x + w / 2, it.z + d / 2 })
 		end
 	end
+	-- by squares of ten studs: a point only has to look at what is in its own
+	local near: { [number]: { { number } } } = {}
+	for _, b in boxes do
+		for cx = b[1] // 10, b[3] // 10 do
+			for cz = b[2] // 10, b[4] // 10 do
+				local key = cx * 4096 + cz
+				local list = near[key] or {}
+				near[key] = list
+				table.insert(list, b)
+			end
+		end
+	end
 	local function free(x: number, z: number): boolean
 		if z < 0 then
 			return math.abs(x - night.start.x) < 3.5
@@ -118,7 +130,7 @@ function Bots.lane(night: Contract.Night): Lane
 		if not inside then
 			return false
 		end
-		for _, b in boxes do
+		for _, b in near[x // 10 * 4096 + z // 10] or {} do
 			if x > b[1] and x < b[3] and z > b[2] and z < b[4] then
 				return false
 			end
