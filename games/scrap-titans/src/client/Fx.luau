@@ -213,12 +213,12 @@ local nextCrash, nextBusy = 0, 0
 local lanes: { [string]: number } = {}
 local hushUntil = 0
 local REST: { [string]: { number } } = { -- mine, theirs
-	burst = { 0.95, 1.3 },
-	arcs = { 1, 1.1 },
-	stomp = { 1.5, 1.7 },
+	burst = { 1, 2.1 },
+	arcs = { 1.3, 1.6 },
+	stomp = { 2.6, 2.6 },
 	explosion = { 1.4, 0.9 },
-	["break"] = { 2.4, 2.4 },
-	hurt = { 1.6, 1.6 },
+	["break"] = { 3.5, 3.5 },
+	hurt = { 2.8, 2.8 },
 }
 local SOLO: { [string]: string } = { blaster = "burst", arc = "arcs" }
 local function solo(name: string, mine: boolean): string?
@@ -1393,7 +1393,9 @@ function Fx.init()
 		dust(pos, if rig.side == "own" then 4 else 2, 6 + force * 4, 1.5)
 		local mine = rig.side == "own"
 		if mine then
-			CameraDrive.shake(0.035 * force)
+			if not CameraDrive.cockpit() then
+				CameraDrive.shake(0.035 * force)
+			end
 			-- At a run only every second footfall sounds: a walking beat, not a drum roll.
 			heavy = not heavy or force < 0.6
 			if not heavy then
@@ -1451,8 +1453,8 @@ function Fx.init()
 		Rig.hold(0.1)
 		glow(at, rgb(255, 236, 170), 26, 60, 46)
 		bit("star", at, {
-			size = 6 * rig.goal,
-			to = 13 * rig.goal,
+			size = 3.4 * rig.goal,
+			to = 7.5 * rig.goal,
 			c0 = Color3.new(1, 1, 1),
 			c1 = Art.Yellow,
 			life = 0.2,
@@ -1473,6 +1475,7 @@ function Fx.init()
 		})
 		CameraDrive.shake(0.65)
 		Motion.kickFov(-9)
+		CameraDrive.lookAtMe(1.5)
 	end
 	Rig.OnSwing = function(rig)
 		Sfx.play("swing", { at = rig.pos, range = 220 })

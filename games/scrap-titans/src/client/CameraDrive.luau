@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Motion = require(script.Parent.Kit.Motion)
+local Rig = require(script.Parent.Mech.Rig)
 
 local CameraDrive = {}
 
@@ -37,6 +38,13 @@ local orbitTouch: InputObject? = nil
 local lastTouch = Vector2.zero
 local settle = Vector3.zero
 local size = 1 -- of the machine you drive; the view follows it with a short swell
+
+-- Two views of the same fight: over the shoulder, or out of the head. The choice lasts for the session.
+local inside = false
+local seat = 0 -- 0 outside, 1 in the cockpit, and the swing between them
+local outUntil = 0 -- a part just went on: look at yourself for a moment
+local FOV_OUT, FOV_IN = 58, 80
+CameraDrive.OnView = nil :: ((inside: boolean) -> ())?
 
 CameraDrive.Target = nil :: Target?
 CameraDrive.Firing = false
@@ -84,6 +92,29 @@ local function locked(): boolean
 		and UserInputService.MouseEnabled
 end
 CameraDrive.locked = locked
+
+function CameraDrive.canSwitch(): boolean
+	return mode == "climb"
+end
+
+function CameraDrive.cockpit(): boolean
+	return inside and CameraDrive.canSwitch()
+end
+
+function CameraDrive.switchView()
+	if CameraDrive.canSwitch() then
+		inside = not inside
+		outUntil = 0
+		if CameraDrive.OnView then
+			CameraDrive.OnView(inside)
+		end
+	end
+end
+
+-- The view leaves the cockpit so you see the part go on and yourself grow.
+function CameraDrive.lookAtMe(time: number)
+	outUntil = os.clock() + time
+end
 
 function CameraDrive.shake(amount: number)
 	Motion.shake(math.clamp(amount * 0.45, 0, 0.8))
@@ -181,6 +212,31 @@ local function isFoe(m: Model, mine: Model): boolean
 	return a ~= b or a == 0
 end
 
+-- The big arm is the point of the climb: a crosshair that is nearly on it is on it.
+local function prizeNear(ray: Ray, mine: Model): Target?
+	local mechs = getMechsFolder()
+	if mode ~= "climb" or not mechs then
+		return nil
+	end
+	local best: Target? = nil
+	local bestDot = math.cos(math.rad(if assisted() then 9 else 3.2))
+	for _, m in mechs:GetChildren() do
+		if m:IsA("Model") and m ~= mine and m:GetAttribute("Climb") and isFoe(m, mine) then
+			for _, p in m:GetChildren() do
+				if p:IsA("BasePart") and p:GetAttribute("Socket") == "armR" then
+					local d = p.Position - ray.Origin
+					local dot = ray.Direction.Unit:Dot(d.Unit)
+					if dot > bestDot then
+						bestDot = dot
+						best = { model = m, part = p, point = p.Position, dist = d.Magnitude }
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
 -- The limb closest to the crosshair, so aim assist never steals the choice of what to shoot off.
 local function limbNear(ray: Ray, mine: Model): Target?
 	local mechs = getMechsFolder()
@@ -237,6 +293,11 @@ local function aimPoint(cam: Camera, mine: Model): Vector3
 	local skipped = if core then math.max(0, (core.Position - ray.Origin):Dot(dir)) else 0
 	local hit = workspace:Raycast(ray.Origin + dir * skipped, dir * 500, aimParams)
 	local reach = if hit then hit.Distance + skipped else math.huge
+	local prize = prizeNear(ray, mine)
+	if prize and reach > prize.dist - 14 * size then
+		CameraDrive.Target = prize
+		return prize.point
+	end
 	if hit and hit.Instance:GetAttribute("Key") then
 		local m = hit.Instance:FindFirstAncestorOfClass("Model")
 		if m and isFoe(m, mine) then
@@ -272,7 +333,8 @@ local function look(dx: number, dy: number, k: number)
 		garagePitch = math.clamp(garagePitch - dy * k, -1.2, 0.05)
 	else
 		yaw -= dx * k * CameraDrive.Sensitivity
-		pitch = math.clamp(pitch - dy * k * 0.85 * CameraDrive.Sensitivity, LOWEST, 0.42)
+		local low, high = if seat > 0.5 then -0.7 else LOWEST, if seat > 0.5 then 0.8 else 0.42
+		pitch = math.clamp(pitch - dy * k * 0.85 * CameraDrive.Sensitivity, low, high)
 	end
 end
 
@@ -295,6 +357,8 @@ local function onBegan(input: InputObject, taken: boolean)
 			pendingBoost = driving()
 		elseif input.KeyCode == Enum.KeyCode.E and driving() and CameraDrive.OnGrab then
 			CameraDrive.OnGrab()
+		elseif input.KeyCode == Enum.KeyCode.V then
+			CameraDrive.switchView()
 		end
 	elseif t == Enum.UserInputType.MouseButton1 then
 		if (not taken or locked()) and driving() and shot == nil and not menuOpen then
@@ -314,6 +378,8 @@ local function onBegan(input: InputObject, taken: boolean)
 			pendingBoost = driving() and GuiService.SelectedObject == nil
 		elseif input.KeyCode == Enum.KeyCode.ButtonX and driving() and CameraDrive.OnGrab then
 			CameraDrive.OnGrab()
+		elseif input.KeyCode == Enum.KeyCode.ButtonR3 then
+			CameraDrive.switchView()
 		end
 	end
 end
@@ -395,6 +461,7 @@ local function sendDrive(cam: Camera, mine: Model)
 	end
 end
 
+local lastFov = 0
 local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	local cell = mine:GetAttribute("Cell")
 	local want1 = if type(cell) == "number" then cell / 2 else 1
@@ -410,7 +477,8 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 		CameraDrive.face(f)
 	end
 	yaw += axis(Enum.KeyCode.Left, Enum.KeyCode.Right) * dt * 1.7
-	pitch = math.clamp(pitch + axis(Enum.KeyCode.Up, Enum.KeyCode.Down) * dt * 0.9, LOWEST, 0.42)
+	local low, high = if seat > 0.5 then -0.7 else LOWEST, if seat > 0.5 then 0.8 else 0.42
+	pitch = math.clamp(pitch + axis(Enum.KeyCode.Up, Enum.KeyCode.Down) * dt * 0.9, low, high)
 	if padLook.Magnitude > 0 then
 		look(padLook.X, -padLook.Y, dt * 2.6)
 	end
@@ -436,6 +504,43 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	pos = Vector3.new(pos.X, math.max(pos.Y, 1.6), pos.Z)
 	settle = settle:Lerp(Vector3.zero, math.clamp(dt * 9, 0, 1))
 	local goal = CFrame.new(pos + settle) * rot
+	local goIn = CameraDrive.cockpit() and os.clock() > outUntil
+	if goIn or seat > 0 then
+		seat = math.clamp(seat + (if goIn then dt else -dt) / 0.28, 0, 1)
+	end
+	local deep = seat * seat * (3 - 2 * seat)
+	local rig = Rig.get(mechId)
+	if rig then
+		rig.inside = seat > 0.8
+	end
+	Motion.level = seat > 0.5
+	Motion.shakeScale = if seat > 0.5 then 0.3 else 1
+	local fov = FOV_OUT + (FOV_IN - FOV_OUT) * deep
+	if math.abs(fov - lastFov) > 0.01 then
+		lastFov = fov
+		Motion.setFov(fov)
+	end
+	if seat > 0 then
+		-- Eyes in the head: they rise as you grow. A slight sway with the step, never a roll.
+		local eye = core.Position + Vector3.new(0, 2.7 * size + math.sin(os.clock() * 1.9) * 0.05 * size, 0)
+		if rig then
+			eye += Vector3.new(0, math.clamp(rig.bob * 0.12, -0.18, 0.18) * size, 0)
+		end
+		local inCf = CFrame.new(eye) * rot
+		if seat >= 1 then
+			blend = 1
+			cam.CFrame = inCf
+			Rig.seated(cam.CFrame)
+			return
+		end
+		goal = goal:Lerp(inCf, deep)
+		blend = 1
+		cam.CFrame = goal
+		if rig and rig.inside then
+			Rig.seated(goal)
+		end
+		return
+	end
 	if blend < 1 then
 		blend = math.min(1, blend + dt / 0.7)
 		local e = 1 - (1 - blend) ^ 3
@@ -484,6 +589,8 @@ function CameraDrive.init(remote: UnreliableRemoteEvent)
 			UserInputService.MouseIconEnabled = icon
 		end
 		if shot then
+			lastFov, seat = 0, 0
+			Motion.level, Motion.shakeScale = false, 1
 			local cf, fov = shot(os.clock() - shotStart)
 			cam.CFrame = cf
 			if fov then

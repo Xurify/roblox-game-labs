@@ -385,6 +385,11 @@ function Bots.step(now: number)
 				local d = (targetPos - pos).Magnitude
 				local err = Brain.aimError(a.diff.accuracy, d, rng)
 				aimVec = targetPos + Vector3.new(err.x, err.y, err.z)
+				local prey = if a.diff.lag and a.mem.targetId then Mechs.byId[a.mem.targetId] else nil
+				if prey and aimVec then
+					local v = prey.root.AssemblyLinearVelocity
+					aimVec -= Vector3.new(v.X, 0, v.Z) * (a.diff.lag or 0)
+				end
 			end
 			Mechs.setInput(m, intent.moveX, intent.moveZ, aimVec, intent.fire, intent.boost)
 		end

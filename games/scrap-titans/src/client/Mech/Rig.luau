@@ -23,6 +23,7 @@ export type Shell = {
 	size1: Vector3, -- the same three at size 1, so a growing robot can be redrawn at any size
 	rest1: CFrame,
 	offset1: CFrame,
+	fp: CFrame?, -- place in the view from the cockpit
 	hollow: boolean?, -- outline of an arm that is not there yet
 	free: boolean,
 	held: number?, -- 0 to 1 while the magnet pulls it into a fist
@@ -94,6 +95,8 @@ export type Rig = {
 	dropAt: number?, -- falling out of the sky since
 	sparkAt: number,
 	socket: string, -- where the last limb went on
+	inside: boolean, -- the pilot looks out of its head: only the limbs are drawn, hung on the view
+	wasInside: boolean,
 }
 
 local Rig = {}
@@ -381,7 +384,7 @@ local function dress(rig: Rig)
 				if mesh and b.seat and not piece.glow then
 					mesh.Material = Enum.Material.Neon
 					mesh.Color = Art.Yellow
-					mesh.Transparency = 0.6
+					mesh.Transparency = 0.8
 					mesh.CastShadow = false
 					local at = CFrame.new((b.seat - Vector3.new(0, 2, 0)) * 2)
 					local s: Shell = {
@@ -432,6 +435,7 @@ local function redress(rig: Rig)
 		end
 	end
 	rig.stale = false
+	rig.wasInside = false
 	dress(rig)
 	rig.growFrom, rig.growAt = from, os.clock()
 	rescale(rig, from)
@@ -494,6 +498,8 @@ local function build(model: Model, root: BasePart, id: number)
 		dropAt = if model:GetAttribute("Drop") then os.clock() else nil,
 		sparkAt = 0,
 		socket = "armL",
+		inside = false,
+		wasInside = false,
 	}
 	dress(rig)
 	if side == "foe" or side == "ally" then
@@ -834,6 +840,10 @@ end
 
 local moveParts: { BasePart } = {}
 local moveTo: { CFrame } = {}
+local seatedAt = -1
+local function limbOf(s: Shell): boolean
+	return s.hollow == true or s.part:GetAttribute("Socket") ~= nil
+end
 local mine: Vector3? = nil -- where my own machine stood last frame
 
 local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
@@ -891,6 +901,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		if rig.side ~= "own" and not rig.still and now >= rig.ghostAt then
 			rig.ghostAt = now + 0.1
 			local ghost = (rig.pos - eye).Magnitude < (if rig.ghost then 20 else 18)
+				and not (rig.side == "foe" and seatedAt > now - 0.2)
 			-- so does a squadmate standing in the line from the camera to you
 			if not ghost and rig.side ~= "foe" and mine then
 				local line = mine - eye
@@ -988,10 +999,32 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			armR *= CFrame.new(4, 0, 0) * CFrame.Angles(0.35, 0, 0) * CFrame.new(-4, 0, 0)
 		end
 		rig.hand = armR * CFrame.new(6, -3, -2.6)
+		local hung = rig.inside
+		if hung ~= rig.wasInside then
+			rig.wasInside = hung
+			for _, s in rig.shells do
+				if not s.free then
+					s.mesh.LocalTransparencyModifier = if hung and s.fp == nil and not limbOf(s) then 1 else 0
+				end
+			end
+		end
 		for _, s in rig.shells do
 			if s.free then
 				table.insert(moveParts, s.mesh)
 				table.insert(moveTo, freeCf(s, dt))
+			elseif hung and limbOf(s) then
+				local g = s.piece.group
+				local spot = if s.kick > 0.01
+					then s.rest * CFrame.new(0, 0, s.kick * k) * s.offset
+					else s.rest * s.offset
+				s.kick *= math.exp(-dt * 13)
+				-- The aim is the view's already, so the arms only keep their recoil and a little of the swing.
+				local own = if g == "armR" or g == "armL"
+					then CFrame.new(4 * k * s.piece.side, 0, 0)
+						* CFrame.Angles(swing * 0.25 * s.piece.side, 0, 0)
+						* CFrame.new(-4 * k * s.piece.side, 0, 0)
+					else CFrame.identity
+				s.fp = own * spot
 			else
 				local g = s.piece.group
 				local cf: CFrame
@@ -1028,8 +1061,8 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			local cb = Rig.OnSpark
 			for _, s in rig.shells do
 				if s.hollow then
-					s.mesh.Transparency = 0.35
-					TweenService:Create(s.mesh, TweenInfo.new(0.3), { Transparency = 0.66 }):Play()
+					s.mesh.Transparency = 0.55
+					TweenService:Create(s.mesh, TweenInfo.new(0.3), { Transparency = 0.84 }):Play()
 					if cb then
 						cb((torso * CFrame.new(4 * k * s.piece.side, 0, 0)).Position)
 						cb = nil
@@ -1147,6 +1180,39 @@ local function stepBench(now: number)
 				end
 			end
 		end
+	end
+end
+
+-- Hangs your own arms and guns on the camera, at the left and right edge, after the camera has moved.
+local fpParts: { BasePart } = {}
+local fpTo: { CFrame } = {}
+function Rig.seated(view: CFrame)
+	seatedAt = os.clock()
+	table.clear(fpParts)
+	table.clear(fpTo)
+	for _, rig in Rig.All do
+		if rig.side == "own" and rig.inside and not rig.still then
+			local k = rig.k
+			local arms = view * CFrame.new(0, -1.5 * k, -4.6 * k)
+			for _, s in rig.shells do
+				local at = s.fp
+				if at and not s.free and limbOf(s) then
+					local base = arms
+					local socket = s.part:GetAttribute("Socket")
+					if socket == "shoulderR" or socket == "shoulderL" then
+						-- Shoulder guns lie in the upper corners, clear of the crosshair.
+						base = view * CFrame.new((if socket == "shoulderR" then 3.4 else -3.4) * k, 0.2 * k, -5.6 * k)
+					elseif socket == "back" then
+						base = view * CFrame.new(0, 0.9 * k, -4.4 * k)
+					end
+					table.insert(fpParts, s.mesh)
+					table.insert(fpTo, base * at)
+				end
+			end
+		end
+	end
+	if #fpParts > 0 then
+		workspace:BulkMoveTo(fpParts, fpTo, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

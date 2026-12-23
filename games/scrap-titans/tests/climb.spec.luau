@@ -17,9 +17,9 @@ local function node(id)
 	return { kind = d.kind, mass = d.mass, hp = d.hp, cpu = d.cpu, thrust = d.thrust or 0 }
 end
 
-local ROOKIE = { aim = 0.3, hit = 0.55, walk = 3.5, grab = 4, seeks = false }
-local AVERAGE = { aim = 0.42, hit = 0.5, walk = 2.5, grab = 2.2, seeks = true }
-local GOOD = { aim = 0.62, hit = 0.28, walk = 1.5, grab = 1.2, seeks = true }
+local ROOKIE = { aim = 0.33, hit = 0.6, walk = 3.5, grab = 4, seeks = false }
+local AVERAGE = { aim = 0.45, hit = 0.55, walk = 2.5, grab = 2.2, seeks = true }
+local GOOD = { aim = 0.64, hit = 0.38, walk = 1.5, grab = 1.2, seeks = true }
 
 local function many(skill, kept, clears)
 	local rungs, wins, secs, first, peak, lost = {}, 0, 0, 0, 0, 0

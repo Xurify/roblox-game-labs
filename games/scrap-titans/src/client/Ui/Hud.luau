@@ -938,6 +938,16 @@ local function buildTouch()
 			end
 		end,
 	})
+	parts.touchView = Box.button(createdTouch, {
+		text = "VIEW",
+		px = 16,
+		color = "cream",
+		anchor = Vector2.new(1, 0),
+		pos = UDim2.new(1, -26, 0, 62),
+		size = UDim2.fromOffset(72, 56),
+		name = "TouchView",
+		click = CameraDrive.switchView,
+	})
 	-- On a phone the doll hangs top left and the stick has the corner; elsewhere the stick sits beside the doll, above the gun card, whatever size those are drawn at.
 	Screen.onLayout(function()
 		local k = Screen.scale() * (if Screen.compact() then 0.62 else 1)
@@ -1380,6 +1390,7 @@ function Hud.setMode(m: string, answer: string?)
 	end
 	if touchHost then
 		touchHost.Visible = wantTouch
+		parts.touchView.root.Visible = m == "climb"
 	end
 	if fight and m ~= was then
 		if m == "match" then

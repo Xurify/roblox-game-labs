@@ -20,6 +20,7 @@ export type Foe = {
 	range: number,
 	accuracy: number,
 	reaction: number,
+	lag: number, -- seconds its aim trails you
 }
 
 local Climb = {}
@@ -62,6 +63,7 @@ type Row = {
 	range: number,
 	accuracy: number,
 	reaction: number,
+	lag: number, -- seconds its aim trails you
 }
 local ROWS: { Row } = {
 	{
@@ -70,17 +72,18 @@ local ROWS: { Row } = {
 		loot = "RAIL ARM",
 		paint = "cobalt",
 		gun = "rail",
-		big = 1.35,
+		big = 1.45,
 		size = 1.6,
 		power = 1.3,
-		height = 11,
+		height = 12,
 		hull = 520,
-		limb = 300,
-		dps = 26,
+		limb = 260,
+		dps = 18,
 		speed = 17,
-		range = 40,
+		range = 34,
 		accuracy = 0.45,
 		reaction = 0.9,
+		lag = 0.22,
 	},
 	{
 		name = "FUSEBOX",
@@ -91,14 +94,15 @@ local ROWS: { Row } = {
 		big = 1.4,
 		size = 2.2,
 		power = 0.9,
-		height = 14,
+		height = 16,
 		hull = 2200,
 		limb = 800,
-		dps = 60,
+		dps = 55,
 		speed = 23,
-		range = 40,
+		range = 36,
 		accuracy = 0.6,
 		reaction = 0.6,
+		lag = 0.19,
 	},
 	{
 		name = "POTSHOT",
@@ -109,14 +113,15 @@ local ROWS: { Row } = {
 		big = 1.45,
 		size = 2.8,
 		power = 2,
-		height = 18,
-		hull = 3600,
+		height = 22,
+		hull = 4000,
 		limb = 1300,
-		dps = 110,
+		dps = 90,
 		speed = 19,
-		range = 60,
+		range = 46,
 		accuracy = 0.65,
 		reaction = 0.5,
+		lag = 0.16,
 	},
 	{
 		name = "HAILSTONE",
@@ -127,14 +132,15 @@ local ROWS: { Row } = {
 		big = 1.5,
 		size = 3.4,
 		power = 0.62,
-		height = 23,
-		hull = 5000,
+		height = 30,
+		hull = 5700,
 		limb = 1800,
-		dps = 170,
+		dps = 125,
 		speed = 24,
-		range = 56,
+		range = 46,
 		accuracy = 0.7,
 		reaction = 0.4,
+		lag = 0.14,
 	},
 	{
 		name = "OLD BRASS",
@@ -145,14 +151,15 @@ local ROWS: { Row } = {
 		big = 1.6,
 		size = 4,
 		power = 2.3,
-		height = 31,
-		hull = 8000,
+		height = 42,
+		hull = 9000,
 		limb = 2600,
-		dps = 220,
+		dps = 160,
 		speed = 21,
-		range = 64,
+		range = 52,
 		accuracy = 0.75,
 		reaction = 0.35,
+		lag = 0.12,
 	},
 }
 
@@ -186,6 +193,7 @@ function Climb.foe(rung: number, clears: number, roll: number): Foe
 		range = r.range,
 		accuracy = r.accuracy,
 		reaction = r.reaction,
+		lag = r.lag,
 	}
 end
 

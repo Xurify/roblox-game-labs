@@ -114,6 +114,20 @@ local function build()
 		Box.outline(p, 3)
 		pips[i] = p
 	end
+	-- Seen from the cockpit the window has a thin rim. It is scenery, not a gauge.
+	local rim = Box.frame(Screen.layer("Cockpit", 5, true), {
+		name = "Rim",
+		anchor = Vector2.new(0.5, 0.5),
+		pos = UDim2.fromScale(0.5, 0.5),
+		size = UDim2.new(1, -28, 1, -28),
+	})
+	Box.corner(rim, 70)
+	Box.outline(rim, 44, rgb(38, 40, 52))
+	local lip = Box.frame(rim, {})
+	Box.corner(lip, 70)
+	Box.outline(lip, 5, Art.Yellow)
+	rim.Visible = false
+	parts.rim = rim
 	prize = Instance.new("Highlight")
 	prize.FillColor = Art.Yellow
 	prize.FillTransparency = 0.7
@@ -208,6 +222,8 @@ local function step(dt: number)
 	end
 	slow = 0
 	local m = CameraDrive.myMech()
+	local own = Rig.get(if m then m:GetAttribute("Id") :: number? else nil)
+	parts.rim.Visible = own ~= nil and own.inside
 	local id = if m then m:GetAttribute("Id") :: number? else nil
 	local rig = Rig.get(id)
 	doll.watch(id)
@@ -311,6 +327,7 @@ function ClimbHud.show(v: boolean)
 	else
 		mark(nil)
 		doll.watch(nil)
+		parts.rim.Visible = false
 	end
 end
 

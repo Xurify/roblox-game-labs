@@ -173,6 +173,7 @@ local function dropFoe(run: Run, now: number)
 		preferRange = f.range,
 		aggression = 0.7,
 		brave = true,
+		lag = f.lag,
 	}, run.arena.center, run.arena.radius - 14, now)
 	Bots.hold(run.zone, true)
 	tell(run, "foe", { name = f.name, line = f.line, tall = f.height, total = Rules.Rungs })

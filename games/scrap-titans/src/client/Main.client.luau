@@ -145,7 +145,17 @@ local function enter(payload: { [string]: any })
 			welcome = nil
 		end
 	end
-	if was == new or was == "none" or new == "results" or new == "climbend" then
+	if new == "climb" then
+		-- The wipe stays shut until your Mecha stands in the yard, so the view never opens on nothing.
+		task.spawn(Title.wipe, function()
+			local from = os.clock()
+			local folder = workspace:FindFirstChild("Mechs")
+			while os.clock() - from < 1.5 and not (Rig.get(mechId) and folder) do
+				task.wait()
+			end
+			swap()
+		end)
+	elseif was == new or was == "none" or new == "results" or new == "climbend" then
 		swap()
 	else
 		task.spawn(Title.wipe, swap)
