@@ -34,6 +34,7 @@ local set: Folder
 local dof: DepthOfFieldEffect
 local ram: MeshPart? = nil
 local coalLight: PointLight? = nil
+local coals: MeshPart? = nil
 
 local jobs: { [string]: () -> MeshPart? } = {}
 
@@ -300,7 +301,7 @@ local function raise()
 		grid.CastShadow = false
 	end
 	put("brazier", CF(-9.3, 0, -1.2))
-	local coals = put("embers", CF(-9.3, 0, -1.2))
+	coals = put("embers", CF(-9.3, 0, -1.2))
 	put("tools", CF())
 	put("rail", CF(0, 9.2, -2.4))
 	local ln = put("lantern", CF(-6.9, 9, -2.2), 0.8)
@@ -350,17 +351,6 @@ local function raise()
 	dof.NearIntensity = 0
 	dof.Enabled = false
 	dof.Parent = Lighting
-	RunService.RenderStepped:Connect(function()
-		if set.Parent then
-			local t = os.clock()
-			if coalLight then
-				coalLight.Brightness = 1.9 + sin(t * 7) * 0.25 + sin(t * 17) * 0.15
-			end
-			if coals then
-				coals.Color = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(200, 170, 160), 0.5 + 0.5 * sin(t * 2.6))
-			end
-		end
-	end)
 end
 
 ---------------------------------------------------------------------------------------------------- weapon
@@ -505,7 +495,7 @@ function Bench.point(at: Vector2) -- cursor, -1..1 from the middle of the screen
 	mouse = at
 end
 
-local link: RBXScriptConnection? = nil
+local active = false
 local camCF = CFrame.identity
 local camFrom = CFrame.identity
 local camT0 = 0
@@ -513,6 +503,12 @@ local camT0 = 0
 local function step(dt: number)
 	local cam = Workspace.CurrentCamera
 	local t = os.clock()
+	if coalLight then
+		coalLight.Brightness = 1.9 + sin(t * 7) * 0.25 + sin(t * 17) * 0.15
+	end
+	if coals then
+		coals.Color = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(200, 170, 160), 0.5 + 0.5 * sin(t * 2.6))
+	end
 	sway += ((mouse.X * 0.22 + sin(t * 0.7) * 0.05) - sway) * math.min(1, dt * 5)
 	offset = offset:Lerp(V3(0, sin(t * 1.3) * 0.05, 0), math.min(1, dt * 6))
 	local f = frame()
@@ -575,16 +571,15 @@ function Bench.enter()
 	end
 	mouse = V2(0, 0)
 	Motion.setFov(FOV, 0.5)
-	if not link then
+	if not active then
+		active = true
 		RunService:BindToRenderStep("ForgeBench", Enum.RenderPriority.Camera.Value + 1, step)
-		link = RunService.Heartbeat:Connect(function() end)
 	end
 end
 
 function Bench.leave()
-	if link then
-		link:Disconnect()
-		link = nil
+	if active then
+		active = false
 		RunService:UnbindFromRenderStep("ForgeBench")
 	end
 	Bench.hover(nil)

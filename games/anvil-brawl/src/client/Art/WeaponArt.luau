@@ -503,6 +503,9 @@ function WeaponArt.start()
 		end
 	end)
 	RunService.RenderStepped:Connect(function()
+		if next(spinners) == nil then
+			return
+		end
 		local t = os.clock()
 		for _, s in spinners do
 			s.weld.C0 = s.base * ANG(sin(t * 2) * 0.5, t * 9, 0)

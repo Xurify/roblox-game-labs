@@ -516,11 +516,32 @@ type Body = {
 	flight: number?, -- seconds since it left as a cannonball
 	lit: boolean?, -- winding up a blow at you
 	ally: boolean,
+	barShown: boolean,
+	lastHpFrac: number,
+	weaponGrip: BasePart?,
 }
 local bodies: { [Instance]: Body } = {}
 local crowd: Model
 
 type Set = (name: string, cf: CFrame) -> ()
+
+local poseParts: { BasePart } = {}
+local poseCfs: { CFrame } = {}
+local poseBody: Body? = nil
+local poseFrame = CFrame.identity
+
+local function emitPose(name: string, cf: CFrame)
+	local b = poseBody
+	if not b then
+		return
+	end
+	local bit = b.bits[name]
+	if bit then
+		local n = #poseParts + 1
+		poseParts[n] = bit.part
+		poseCfs[n] = poseFrame * (cf.Rotation + cf.Position * b.k) * CF(bit.off * b.k)
+	end
+end
 
 local function out(t: number): number
 	return 1 - (1 - math.clamp(t, 0, 1)) ^ 3
@@ -646,8 +667,12 @@ poses.smith = function(b: any, set: any, t: number, wind: number, hit: number)
 		)
 	end
 	-- both gloves hold the haft
-	local weapon = b.model:FindFirstChild("Weapon")
-	local grip = weapon and weapon:IsA("Model") and weapon.PrimaryPart
+	local grip = b.weaponGrip
+	if not (grip and grip.Parent) then
+		local weapon = b.model:FindFirstChild("Weapon")
+		grip = if weapon and weapon:IsA("Model") then weapon.PrimaryPart else nil
+		b.weaponGrip = grip
+	end
 	if grip then
 		local rel = b.root.CFrame:ToObjectSpace(grip.CFrame)
 		set("smith_glove1", rel * CF(0, 0.42, 0) * ANG(0, 0, 0.6))
@@ -794,7 +819,7 @@ local function shatter(b: Body, where: Vector3?)
 end
 
 -- The foe you finished flies on, white-hot and tumbling, until it hits another one, leaves the ring or cools off.
-local function fly(b: Body, dt: number, place: (frame: CFrame) -> ()): boolean
+local function fly(b: Body, dt: number, tClock: number): boolean
 	local v = b.model:GetAttribute("Cannon") :: Vector3?
 	if not v or not next(b.bits) then
 		return false
@@ -825,7 +850,9 @@ local function fly(b: Body, dt: number, place: (frame: CFrame) -> ()): boolean
 	fxPart.CFrame = CF(at)
 	puffs.spark:Emit(3)
 	local side = V3(0, 1, 0):Cross(v.Unit)
-	place(CF(at) * CFrame.fromAxisAngle(side, t * 15) * b.root.CFrame.Rotation)
+	poseBody = b
+	poseFrame = CF(at) * CFrame.fromAxisAngle(side, t * 15) * b.root.CFrame.Rotation
+	poses[b.look](b, emitPose, tClock, 0, 0)
 	return true
 end
 
@@ -949,6 +976,9 @@ local function adopt(inst: Instance, keep: (any) -> any)
 		flight = nil,
 		lit = false,
 		ally = model:GetAttribute("Side") == "hero",
+		barShown = false,
+		lastHpFrac = -1,
+		weaponGrip = nil,
 	}
 	bodies[model] = b
 	if look ~= "furnace" then
@@ -1098,29 +1128,34 @@ function Creatures.start()
 		end
 	end)
 
+	local lastChar: Model? = nil
+	local cachedMe: BasePart? = nil
 	RunService.RenderStepped:Connect(function(dt)
-		local parts: { BasePart } = {}
-		local cfs: { CFrame } = {}
+		table.clear(poseParts)
+		table.clear(poseCfs)
 		local cam = Workspace.CurrentCamera
+		local camPos = if cam then cam.CFrame.Position else nil
 		local step = dt * Creatures.slow
+		local nowClock = os.clock()
 		local mine = Players.LocalPlayer.Character
-		local me = mine and mine:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if mine ~= lastChar then
+			lastChar = mine
+			local r = mine and mine:FindFirstChild("HumanoidRootPart")
+			cachedMe = if r and r:IsA("BasePart") then r else nil
+		elseif mine and not (cachedMe and cachedMe.Parent == mine) then
+			local r = mine:FindFirstChild("HumanoidRootPart")
+			cachedMe = if r and r:IsA("BasePart") then r else nil
+		end
+		local me = cachedMe
 		for _, b in bodies do
 			b.clock += step
 			local t = b.clock
-			if b.model:GetAttribute("Dead") or (b.hum.Health <= 0 and os.clock() - b.born > 0.5) then
-				if b.bar then
+			if b.model:GetAttribute("Dead") or (b.hum.Health <= 0 and nowClock - b.born > 0.5) then
+				if b.bar and b.barShown then
 					b.bar.Enabled = false
+					b.barShown = false
 				end
-				local flying = fly(b, dt, function(frame)
-					poses[b.look](b, function(name, cf)
-						local bit = b.bits[name]
-						if bit then
-							table.insert(parts, bit.part)
-							table.insert(cfs, frame * (cf.Rotation + cf.Position * b.k) * CF(bit.off * b.k))
-						end
-					end, t, 0, 0)
-				end)
+				local flying = fly(b, dt, t)
 				if not flying and next(b.bits) then
 					shatter(b)
 				end
@@ -1129,31 +1164,38 @@ function Creatures.start()
 			if not b.root.Parent then
 				continue
 			end
-			if me and cam and (b.root.Position - me.Position).Magnitude < 24 then
+			local rootPos = b.root.Position
+			if me and camPos and (rootPos - me.Position).Magnitude < 24 then
 				if b.look == "dummy" then
 					-- a dummy between the camera and the hero turns to glass
-					local eye, to = cam.CFrame.Position, me.Position
+					local eye, to = camPos, me.Position
 					local ray = to - eye
-					local along = (b.root.Position - eye):Dot(ray) / ray:Dot(ray)
-					local gap = (eye + ray * math.clamp(along, 0, 1) - b.root.Position) * V3(1, 0.3, 1)
+					local along = (rootPos - eye):Dot(ray) / ray:Dot(ray)
+					local gap = (eye + ray * math.clamp(along, 0, 1) - rootPos) * V3(1, 0.3, 1)
 					local veil = if along > 0.05 and along < 0.93 and gap.Magnitude < 3.4 then 0.78 else 0
-					b.veil += (veil - b.veil) * math.min(1, dt * 12)
-					for _, bit in b.bits do
-						bit.part.LocalTransparencyModifier = b.veil
+					if math.abs(veil - b.veil) > 0.002 then
+						b.veil += (veil - b.veil) * math.min(1, dt * 12)
+						if math.abs(veil - b.veil) <= 0.002 then
+							b.veil = veil
+						end
+						for _, bit in b.bits do
+							bit.part.LocalTransparencyModifier = b.veil
+						end
 					end
 				elseif b.look == "furnace" then
 					-- nobody stands inside a furnace
-					local d = (me.Position - b.root.Position) * V3(1, 0, 1)
+					local d = (me.Position - rootPos) * V3(1, 0, 1)
 					local r = 1.9 * b.k + 1
 					if d.Magnitude < r and d.Magnitude > 0.05 then
 						me.CFrame += d.Unit * (r - d.Magnitude) * math.min(1, dt * 14)
 					end
 				end
+			elseif b.look == "dummy" and b.veil > 0 then
+				b.veil = 0
+				for _, bit in b.bits do
+					bit.part.LocalTransparencyModifier = 0
+				end
 			end
-			local v = b.root.AssemblyLinearVelocity
-			local speed = V3(v.X, 0, v.Z).Magnitude / b.k
-			b.stride += speed * step
-			b.walk += (math.clamp(speed / 9, 0, 1) - b.walk) * math.min(1, step * 9)
 			if b.hum.Health < b.hp - 0.01 then
 				b.hurtAt = t
 				b.flash = true
@@ -1178,32 +1220,36 @@ function Creatures.start()
 			end
 			if b.bar and b.fill then
 				local f = b.hum.Health / math.max(1, b.hum.MaxHealth)
-				b.bar.Enabled = f < 0.995 and f > 0
-				b.fill.Size = UDim2.fromScale(0.94 * f, 0.6)
+				local wantBar = f < 0.995 and f > 0
+				if wantBar ~= b.barShown then
+					b.bar.Enabled = wantBar
+					b.barShown = wantBar
+				end
+				if wantBar and math.abs(f - b.lastHpFrac) > 0.002 then
+					b.lastHpFrac = f
+					b.fill.Size = UDim2.fromScale(0.94 * f, 0.6)
+				end
 			end
+			if camPos and (rootPos - camPos).Magnitude > 260 then
+				continue
+			end
+			local v = b.root.AssemblyLinearVelocity
+			local speed = math.sqrt(v.X * v.X + v.Z * v.Z) / b.k
+			b.stride += speed * step
+			b.walk += (math.clamp(speed / 9, 0, 1) - b.walk) * math.min(1, step * 9)
 			local a = t - b.attackAt
 			local wind = if a < b.windUp then out(a / b.windUp) else 0
 			local hit = if a >= b.windUp and a < b.windUp + 0.35 then 1 - ((a - b.windUp) / 0.35) ^ 2 else 0
-			local grow = math.clamp((os.clock() - b.born) / 0.4, 0, 1)
+			local grow = math.clamp((nowClock - b.born) / 0.4, 0, 1)
 			local rise = if grow < 1 and b.look ~= "dummy" then (grow - 1) * 3.2 * b.k + sin(grow * pi) * 1.4 else 0
 			local flinch = math.max(0, 1 - (t - b.hurtAt) / 0.22)
-			local frame = b.root.CFrame
+			poseBody = b
+			poseFrame = b.root.CFrame
 				* CF(0, rise, flinch * 0.4)
 				* ANG(flinch * 0.34, 0, flinch * sin(b.seed * 40 + b.hurtAt) * 0.2)
-			if cam and (b.root.Position - cam.CFrame.Position).Magnitude > 260 then
-				continue
-			end
-			poses[b.look](b, function(name, cf)
-				local bit = b.bits[name]
-				if bit then
-					table.insert(parts, bit.part)
-					table.insert(cfs, frame * (cf.Rotation + cf.Position * b.k) * CF(bit.off * b.k))
-				end
-			end, t, wind, hit)
+			poses[b.look](b, emitPose, t, wind, hit)
 		end
-		if #parts > 0 then
-			Workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
-		end
+		poseBody = nil
 		for i = #chunks, 1, -1 do
 			local c = chunks[i]
 			c.t += step
@@ -1213,13 +1259,18 @@ function Creatures.start()
 			else
 				c.v += V3(0, -95 * step, 0)
 				local f = c.t / c.life
-				c.part.CFrame = (c.part.CFrame.Rotation * ANG(c.spin.X * step, c.spin.Y * step, c.spin.Z * step))
+				local n = #poseParts + 1
+				poseParts[n] = c.part
+				poseCfs[n] = (c.part.CFrame.Rotation * ANG(c.spin.X * step, c.spin.Y * step, c.spin.Z * step))
 					+ c.part.Position
 					+ c.v * step
 				if f > 0.55 then
 					c.part.Size = c.size * math.max(0.05, 1 - (f - 0.55) / 0.45)
 				end
 			end
+		end
+		if #poseParts > 0 then
+			Workspace:BulkMoveTo(poseParts, poseCfs, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end)
 end

@@ -321,6 +321,7 @@ function Motion.setFov(fov: number, time: number?)
 	end)
 end
 
+local lastWrittenFov: number? = nil
 RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, function(dt)
 	local cam = workspace.CurrentCamera
 	if not cam then
@@ -341,8 +342,17 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 		if not baseFov then
 			baseFov = base
 		end
-		cam.FieldOfView = math.clamp(base + fovKick, 20, 110)
-		fovKick *= math.exp(-dt * 9)
+		if math.abs(fovKick) <= 0.05 then
+			fovKick = 0
+		end
+		local target = math.clamp(base + fovKick, 20, 110)
+		if lastWrittenFov == nil or math.abs(target - lastWrittenFov) > 0.005 then
+			cam.FieldOfView = target
+			lastWrittenFov = target
+		end
+		if fovKick ~= 0 then
+			fovKick *= math.exp(-dt * 9)
+		end
 	end
 end)
 

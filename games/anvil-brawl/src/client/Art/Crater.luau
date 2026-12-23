@@ -33,22 +33,30 @@ local ANVIL_TOP = Layout.Landmark.Y - 2 + 35
 local REST = ANVIL_TOP + 21
 local BEAM_Y = REST + 52
 
-type Mover = { part: BasePart, base: CFrame, fn: (number) -> CFrame }
+type Mover = { part: BasePart, base: CFrame, fn: (number) -> CFrame, wide: boolean? }
 local movers: { Mover } = {}
 -- posts and lamps on the rim: the camera backs into them, so they clear out of its way
 local rim: { { part: BasePart, hidden: boolean? } } = {}
 local crowd: { { part: BasePart, base: CFrame, phase: number, kind: number, hidden: boolean? } } = {}
 local cheer = 0
 local hammer: MeshPart? = nil
-local hammerChain: { { part: BasePart, y: number } } = {}
+local hammerOff = CFrame.identity
+local hammerChain: { { part: BasePart, y: number, vis: boolean } } = {}
 local hammerY = REST
 local hammerBusy = false
 local moats: { [string]: BasePart } = {}
 local calm = false
 local furnaceLights: { PointLight } = {}
+local furnaceBase: { number } = {}
+local furnacePos: { Vector3 } = {}
+local furnaceAcc = 0
 local sparks: { ParticleEmitter } = {}
+local crowdParts: { BasePart } = {}
+local crowdCfs: { CFrame } = {}
 
-local tall: { BasePart } = {} -- poles and cloth: they turn to glass when the camera backs into them
+type TallEntry = { part: BasePart, roof: boolean, half: Vector3, want: number }
+local tall: { TallEntry } = {} -- poles and cloth: they turn to glass when the camera backs into them
+local fadingTall: { [TallEntry]: boolean } = {}
 local function put(name: string, cf: CFrame, scale: number?): MeshPart?
 	local t = T[name]
 	if not t then
@@ -65,16 +73,21 @@ local function put(name: string, cf: CFrame, scale: number?): MeshPart?
 		or string.sub(name, 1, 4) == "flag"
 		or string.sub(name, 1, 6) == "canopy"
 	then
-		table.insert(tall, p)
+		table.insert(tall, {
+			part = p,
+			roof = p.Size.X > 9 and p.Size.Z > 6,
+			half = p.Size / 2,
+			want = 0,
+		})
 	end
 	return p
 end
 
 Crater.put = put
 
-local function move(p: BasePart?, fn: (number) -> CFrame)
+local function move(p: BasePart?, fn: (number) -> CFrame, wide: boolean?)
 	if p then
-		table.insert(movers, { part = p, base = p.CFrame, fn = fn })
+		table.insert(movers, { part = p, base = p.CFrame, fn = fn, wide = wide })
 	end
 end
 
@@ -328,6 +341,9 @@ local function landmark()
 	local L = Layout.Landmark :: Vector3
 	put("anvil", CF(L + V3(0, -2, 0)))
 	hammer = put("hammer", CF(L.X, REST, L.Z))
+	if hammer then
+		hammerOff = CF((hammer:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+	end
 	for s = -1, 1, 2 do
 		put("pillar", CF(L.X + s * 52, Layout.LakeY, L.Z) * ANG(0, s, 0))
 	end
@@ -335,18 +351,18 @@ local function landmark()
 	for i = 0, 9 do
 		local p = put("linkBig", CF(L.X, REST + 52 + i * 5.6, L.Z) * ANG(0, if i % 2 == 0 then pi / 2 else 0, 0))
 		if p then
-			table.insert(hammerChain, { part = p, y = 52 + i * 5.6 })
+			table.insert(hammerChain, { part = p, y = 52 + i * 5.6, vis = true })
 		end
 	end
 	for s = -1, 1, 2 do
 		local cog = put("cogBig", CF(L.X + s * 17, BEAM_Y + 9, L.Z + 6.6), 1)
 		move(cog, function(t)
 			return CF(L.X + s * 17, BEAM_Y + 9, L.Z + 6.6) * ANG(0, 0, s * (t * 0.35 + (REST - hammerY) * 0.2))
-		end)
+		end, true)
 		local small = put("cogTeal", CF(L.X + s * 31.5, BEAM_Y + 5, L.Z + 6.6))
 		move(small, function(t)
 			return CF(L.X + s * 31.5, BEAM_Y + 5, L.Z + 6.6) * ANG(0, 0, -s * (t * 0.6 + (REST - hammerY) * 0.33))
-		end)
+		end, true)
 		-- swagged tether chains from the pillars down to the anvil isle
 		smoke(L + V3(s * 52, 80, -4), 9, 1.6, Color3.fromRGB(150, 96, 92))
 	end
@@ -446,8 +462,9 @@ local function hub()
 			put("pad", cf)
 			local chev = put("chevrons", cf)
 			if chev then
+				local chevOff = CF((chev:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
 				move(chev, function(t)
-					return cf * CF(0, 0.12 + sin(t * 3) * 0.08, 0) * CF(chev:GetAttribute("Offset") :: any)
+					return cf * CF(0, 0.12 + sin(t * 3) * 0.08, 0) * chevOff
 				end)
 			end
 			glow(pos + V3(0, 2, 0), if id == "boss" then P.Red else P.Teal, 12, 1.6)
@@ -560,7 +577,7 @@ local function lake()
 				local base = c.CFrame
 				move(c, function(t)
 					return base + V3(0, sin(t * 0.35 + ix * 2 + iz) * 0.28, 0)
-				end)
+				end, true)
 			end
 		end
 	end
@@ -617,30 +634,66 @@ local function clearLens()
 			c.part.LocalTransparencyModifier = if near then 1 else 0
 		end
 	end
+	for _, entry in tall do
+		local p = entry.part
+		local near
+		if entry.roof then -- a stand roof: measure to its cloth, not to its middle
+			local at = p.CFrame:PointToObjectSpace(eye)
+			near = (at - at:Max(-entry.half):Min(entry.half)).Magnitude < 12
+		else
+			local d = p.Position - eye
+			near = (d.X * d.X + d.Y * d.Y * 0.16 + d.Z * d.Z) < 169
+		end
+		local want = if near then 0.88 else 0
+		if want ~= entry.want or p.LocalTransparencyModifier ~= want then
+			entry.want = want
+			fadingTall[entry] = true
+		end
+	end
 end
 
 local function step(t: number, dt: number)
+	local cam = Workspace.CurrentCamera
+	local eye = if cam then cam.CFrame.Position else nil
+	local look = if cam then cam.CFrame.LookVector else nil
+	table.clear(crowdParts)
+	table.clear(crowdCfs)
 	for _, m in movers do
-		m.part.CFrame = m.fn(t)
+		if eye and look and not m.wide then
+			local off = m.base.Position - eye
+			local distSq = off:Dot(off)
+			if distSq > 48400 or (distSq > 1600 and off:Dot(look) < -16) then
+				continue
+			end
+		end
+		local n = #crowdParts + 1
+		crowdParts[n] = m.part
+		crowdCfs[n] = m.fn(t)
 	end
 	-- crowd: a lazy sway that turns into jumping when they cheer
 	cheer = math.max(0, cheer - dt * 0.28)
-	local list: { BasePart }, cfs: { CFrame } = {}, {}
-	for i, c in crowd do
-		local beat = t * (2.1 + cheer * 4.5) + c.phase * (1 - cheer * 0.6)
-		local hop = math.abs(sin(beat)) * (0.1 + cheer * 1.7)
-		list[i] = c.part
-		cfs[i] = c.base
+	local crowdRate = 2.1 + cheer * 4.5
+	local phaseScale = 1 - cheer * 0.6
+	local hopScale = 0.1 + cheer * 1.7
+	local tiltScale = 0.05 + cheer * 0.07
+	for _, c in crowd do
+		if c.hidden then
+			continue
+		end
+		if eye and look then
+			local off = c.base.Position - eye
+			local distSq = off:Dot(off)
+			if distSq > 67600 or (distSq > 1200 and off:Dot(look) < -18) then
+				continue
+			end
+		end
+		local beat = t * crowdRate + c.phase * phaseScale
+		local hop = math.abs(sin(beat)) * hopScale
+		local n = #crowdParts + 1
+		crowdParts[n] = c.part
+		crowdCfs[n] = c.base
 			* CF(0, hop, 0)
-			* ANG(sin(beat) * 0.05, sin(t * 0.7 + c.phase) * 0.2, sin(beat) * (0.05 + cheer * 0.07))
-	end
-	if #list > 0 then
-		Workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
-	end
-	Crater.heat = math.max(0, Crater.heat - dt * 0.3)
-	for i, l in furnaceLights do
-		l.Brightness = (l:GetAttribute("Base") or l.Brightness) :: number
-			* (1 + sin(t * 9 + i * 3) * 0.08 + math.noise(t * 3, i) * 0.25 + Crater.heat * 0.6)
+			* ANG(sin(beat) * 0.05, sin(t * 0.7 + c.phase) * 0.2, sin(beat) * tiltScale)
 	end
 	-- the hammer hangs, breathing slightly
 	if hammer then
@@ -650,12 +703,36 @@ local function step(t: number, dt: number)
 		local L = Layout.Landmark
 		local sway = if hammerBusy then 0 else sin(t * 0.45) * 0.018
 		local pivot = CF(L.X, BEAM_Y + 6, L.Z) * ANG(0, 0, sway) * CF(0, hammerY - BEAM_Y - 6, 0)
-		hammer.CFrame = pivot * CF(hammer:GetAttribute("Offset") :: any)
+		local n = #crowdParts + 1
+		crowdParts[n] = hammer
+		crowdCfs[n] = pivot * hammerOff
 		for i, c in hammerChain do
 			local y = hammerY + c.y
 			local vis = y < BEAM_Y + 8
-			c.part.Transparency = if vis then 0 else 1
-			c.part.CFrame = pivot * CF(0, c.y, 0) * ANG(0, if i % 2 == 0 then pi / 2 else 0, 0)
+			if vis ~= c.vis then
+				c.vis = vis
+				c.part.Transparency = if vis then 0 else 1
+			end
+			if vis then
+				n += 1
+				crowdParts[n] = c.part
+				crowdCfs[n] = pivot * CF(0, c.y, 0) * ANG(0, if i % 2 == 0 then pi / 2 else 0, 0)
+			end
+		end
+	end
+	if #crowdParts > 0 then
+		Workspace:BulkMoveTo(crowdParts, crowdCfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	Crater.heat = math.max(0, Crater.heat - dt * 0.3)
+	furnaceAcc += dt
+	if furnaceAcc >= 0.05 then
+		furnaceAcc = 0
+		for i, l in furnaceLights do
+			if eye and (furnacePos[i] - eye).Magnitude > 140 then
+				continue
+			end
+			l.Brightness = furnaceBase[i]
+				* (1 + sin(t * 9 + i * 3) * 0.08 + math.noise(t * 3, i) * 0.25 + Crater.heat * 0.6)
 		end
 	end
 end
@@ -767,8 +844,10 @@ function Crater.build(progress: ((number) -> ())?)
 	stands()
 	hub()
 	arenas()
-	for _, l in furnaceLights do
-		l:SetAttribute("Base", l.Brightness)
+	for i, l in furnaceLights do
+		furnaceBase[i] = l.Brightness
+		local parent = l.Parent
+		furnacePos[i] = if parent and parent:IsA("BasePart") then parent.Position else Vector3.zero
 	end
 	if T.hubFloor and T.pitFloor then
 		for _, inst in CollectionService:GetTagged("Shell") do
@@ -787,23 +866,17 @@ function Crater.build(progress: ((number) -> ())?)
 	end)
 	RunService.RenderStepped:Connect(function(dt)
 		step(os.clock(), dt)
-		local cam = Workspace.CurrentCamera
-		if cam then
-			local eye = cam.CFrame.Position
-			for _, p in tall do
-				local near
-				if p.Size.X > 9 and p.Size.Z > 6 then -- a stand roof: measure to its cloth, not to its middle
-					local at, half = p.CFrame:PointToObjectSpace(eye), p.Size / 2
-					near = (at - at:Max(-half):Min(half)).Magnitude < 12
-				else
-					near = ((p.Position - eye) * V3(1, 0.4, 1)).Magnitude < 13
-				end
-				local want = if near then 0.88 else 0
+		if next(fadingTall) ~= nil then
+			local alpha = math.min(1, dt * 10)
+			for entry in fadingTall do
+				local p = entry.part
+				local want = entry.want
 				local now = p.LocalTransparencyModifier
-				if now ~= want then
-					p.LocalTransparencyModifier = if math.abs(want - now) < 0.02
-						then want
-						else now + (want - now) * math.min(1, dt * 10)
+				if math.abs(want - now) < 0.02 then
+					p.LocalTransparencyModifier = want
+					fadingTall[entry] = nil
+				else
+					p.LocalTransparencyModifier = now + (want - now) * alpha
 				end
 			end
 		end

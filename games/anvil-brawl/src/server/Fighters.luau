@@ -200,6 +200,8 @@ end
 
 -- Everything one blow sets in motion: how many foes it has reached so far, by hand or by cannonball.
 type Blow = { n: number }
+type Cannon = { ball: Fighter, by: Fighter, from: Vector3, way: Vector3, start: number, blow: Blow }
+local activeCannons: { Cannon } = {}
 
 -- The finished foe leaves along the blow, bent onto whoever stands behind it, and bursts on the first one it
 -- meets. If that one falls too, it flies on in turn.
@@ -215,30 +217,14 @@ local function cannon(ball: Fighter, by: Fighter, dir: Vector3, blow: Blow)
 	local x, z = Combat.bowl(dir.X, dir.Z, ahead, Config)
 	local way = Vector3.new(x, 0, z)
 	ball.model:SetAttribute("Cannon", way * cfg.Speed)
-	task.spawn(function()
-		local start = os.clock()
-		while os.clock() - start < cfg.Secs and not by.dead do
-			task.wait()
-			local at = from + way * cfg.Speed * (os.clock() - start)
-			for _, o in all do
-				if o ~= ball and Fighters.hostile(by, o) then
-					local off = o.root.Position - at
-					if
-						Vector3.new(off.X, 0, off.Z).Magnitude <= cfg.Radius + o.root.Size.X / 2
-						and math.abs(off.Y) < 7
-					then
-						blow.n += 1
-						ball.model:SetAttribute("Burst", at)
-						if by.player then
-							Ctx.Net.push(by.player, "bowl", { n = blow.n, p = o.root.Position })
-						end
-						Fighters.damage(o, by.stats.damage * by.dmgMult * cfg.Share, by, way, cfg.Knock, false, blow)
-						return
-					end
-				end
-			end
-		end
-	end)
+	table.insert(activeCannons, {
+		ball = ball,
+		by = by,
+		from = from,
+		way = way,
+		start = os.clock(),
+		blow = blow,
+	})
 end
 
 function Fighters.damage(
@@ -541,15 +527,60 @@ function Fighters.start()
 	for _, p in Players:GetPlayers() do
 		hook(p)
 	end
-	-- Burn ticks + stun movement lock.
+	-- Cannonball collision checks + burn ticks.
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
+		local now = os.clock()
+		if #activeCannons > 0 then
+			local cfg = Config.Cannon
+			for i = #activeCannons, 1, -1 do
+				local c = activeCannons[i]
+				local elapsed = now - c.start
+				if elapsed >= cfg.Secs or c.by.dead then
+					table.remove(activeCannons, i)
+					continue
+				end
+				local at = c.from + c.way * (cfg.Speed * elapsed)
+				local hit = false
+				for _, o in all do
+					if o ~= c.ball and Fighters.hostile(c.by, o) then
+						local p = o.root.Position
+						local dy = p.Y - at.Y
+						if dy > -7 and dy < 7 then
+							local dx, dz = p.X - at.X, p.Z - at.Z
+							local r = cfg.Radius + o.root.Size.X * 0.5
+							if dx * dx + dz * dz <= r * r then
+								c.blow.n += 1
+								c.ball.model:SetAttribute("Burst", at)
+								if c.by.player then
+									Ctx.Net.push(c.by.player, "bowl", { n = c.blow.n, p = p })
+								end
+								table.remove(activeCannons, i)
+								Fighters.damage(
+									o,
+									c.by.stats.damage * c.by.dmgMult * cfg.Share,
+									c.by,
+									c.way,
+									cfg.Knock,
+									false,
+									c.blow
+								)
+								hit = true
+								break
+							end
+						end
+					end
+				end
+				if hit then
+					continue
+				end
+			end
+		end
 		acc += dt
 		if acc < 0.5 then
 			return
 		end
 		acc = 0
-		local now = os.clock()
 		for _, f in all do
 			if not f.dead and f.burnUntil > now then
 				Fighters.damage(f, f.burnDps * 0.5, f.data.burnBy, nil, nil, false)

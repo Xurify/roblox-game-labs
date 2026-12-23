@@ -911,17 +911,25 @@ function Hud.start()
 	-- per frame -------------------------------------------------------------------------------
 	local guideAt = 0
 	local lastHp = -1
+	local lastChar: Model? = nil
+	local cachedHum: Humanoid? = nil
+	local lastBossModel: Instance? = nil
+	local bossHum: Humanoid? = nil
+	local lastBossHp = -1
 	RunService.RenderStepped:Connect(function()
 		local now = os.clock()
-		tip.Position = UDim2.new(0.5, 0, 0.5, math.sin(now * 5) * 5)
+		if arrow.Enabled then
+			tip.Position = UDim2.new(0.5, 0, 0.5, math.sin(now * 5) * 5)
+		end
 		for name, m in moves do
 			local k = math.clamp((now - m.at) / m.len, 0, 1)
 			if name == "boost" and not m.on then
 				k = 0
 			end
-			if m.mask then
+			local done = k >= 1
+			if m.mask and (not done or not m.was) then
 				m.mask.Size = UDim2.new(1, 20, k, if k > 0 then 20 else 0)
-				if k >= 1 and not m.was and m.tile then
+				if done and not m.was and m.tile then
 					if name ~= "swing" then
 						Motion.pop(m.tile, 0.2)
 						UI.sparks(UI.center(m.tile), 8, 0.6)
@@ -929,13 +937,19 @@ function Hud.start()
 					end
 				end
 			end
-			m.was = k >= 1
+			m.was = done
 		end
 		if chargeAt then
 			Hud.onCharge(true, Hud.charge())
 		end
 		local char = lp.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if char ~= lastChar then
+			lastChar = char
+			cachedHum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+		elseif char and not (cachedHum and cachedHum.Parent == char) then
+			cachedHum = char:FindFirstChildOfClass("Humanoid")
+		end
+		local hum = cachedHum
 		if hum and hum.Health ~= lastHp then
 			lastHp = hum.Health
 			local f = hum.Health / math.max(1, hum.MaxHealth)
@@ -949,14 +963,27 @@ function Hud.start()
 			bossBox.Visible = true
 			waveTag.Visible = false
 			bossBar.set(1, true)
+			lastBossModel = nil
+			bossHum = nil
+			lastBossHp = -1
 			Motion.enter(bossBox, 0.5, 3, 0.55)
 		end
 		if bossModel then
-			local bh = (bossModel :: any):FindFirstChildOfClass("Humanoid") :: Humanoid?
+			if bossModel ~= lastBossModel or not (bossHum and bossHum.Parent == bossModel) then
+				lastBossModel = bossModel
+				bossHum = (bossModel :: any):FindFirstChildOfClass("Humanoid") :: Humanoid?
+				lastBossHp = -1
+			end
+			local bh = bossHum
 			if bh and bossModel.Parent and bh.Health > 0 then
-				bossBar.set(bh.Health / math.max(1, bh.MaxHealth))
+				if bh.Health ~= lastBossHp then
+					lastBossHp = bh.Health
+					bossBar.set(bh.Health / math.max(1, bh.MaxHealth))
+				end
 			else
 				bossModel = nil
+				lastBossModel = nil
+				bossHum = nil
 				bossBox.Visible = false
 				waveTag.Visible = ctx == "pit"
 			end

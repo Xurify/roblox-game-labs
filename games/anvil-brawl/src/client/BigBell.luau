@@ -44,6 +44,17 @@ local bell: BasePart? = nil
 local lampArm: BasePart? = nil
 local lampGlow: BasePart? = nil
 local lampLight: PointLight? = nil
+local lampArmOff = CFrame.identity
+local lampGlowOff = CFrame.identity
+local bellOff = CFrame.identity
+local lastSweet: boolean? = nil
+local lastPuckY = -1
+local troughShown = false
+local hintShown = true
+local nearAcc = 0
+local lastChar: Model? = nil
+local cachedRoot: BasePart? = nil
+local cachedHum: Humanoid? = nil
 local puckY = 0
 local puckToken = 0
 local bellSwing = 0
@@ -294,10 +305,23 @@ end
 
 local function near(): boolean
 	local char = lp.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if char ~= lastChar then
+		lastChar = char
+		local r = char and char:FindFirstChild("HumanoidRootPart")
+		cachedRoot = if r and r:IsA("BasePart") then r else nil
+		cachedHum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+	elseif char then
+		if not (cachedRoot and cachedRoot.Parent == char) then
+			local r = char:FindFirstChild("HumanoidRootPart")
+			cachedRoot = if r and r:IsA("BasePart") then r else nil
+		end
+		if not (cachedHum and cachedHum.Parent == char) then
+			cachedHum = char:FindFirstChildOfClass("Humanoid")
+		end
+	end
+	local root, hum = cachedRoot, cachedHum
 	local s = Net.state
-	if not (root and root:IsA("BasePart") and hum and hum.Health > 0 and s and s.arena and s.arena.ctx == "hub") then
+	if not (root and hum and hum.Health > 0 and s and s.arena and s.arena.ctx == "hub") then
 		return false
 	end
 	local gap = ((root.Position - Layout.BellPad) * V3(1, 0, 1)).Magnitude
@@ -319,6 +343,10 @@ end
 
 local wasSweet = false
 local function step(dt: number)
+	local s = Net.state
+	local inHub = s ~= nil and s.arena ~= nil and s.arena.ctx == "hub"
+	local cam = Workspace.CurrentCamera
+	local nearTower = inHub or (cam ~= nil and (cam.CFrame.Position - Layout.Bell).Magnitude < 180)
 	local t = now()
 	local k = BellSim.lamp(t, Config)
 	local sweet = math.abs(k) <= Config.Bell.Sweet
@@ -328,29 +356,39 @@ local function step(dt: number)
 		k = BellSim.lamp(pressedAt, Config)
 		sweet = math.abs(k) <= Config.Bell.Sweet
 	end
-	local cf = PIVOT * ANG(0, 0, k * 0.85)
-	if lampArm and lampGlow then
-		lampArm.CFrame = cf * CF((lampArm:GetAttribute("Offset") or Vector3.zero) :: any)
-		lampGlow.CFrame = cf * CF((lampGlow:GetAttribute("Offset") or Vector3.zero) :: any)
-		lampGlow.Color = if sweet then Color3.fromRGB(150, 255, 236) else P.EmberDeep
+	if nearTower then
+		local cf = PIVOT * ANG(0, 0, k * 0.85)
+		if lampArm and lampGlow then
+			lampArm.CFrame = cf * lampArmOff
+			lampGlow.CFrame = cf * lampGlowOff
+			if sweet ~= lastSweet then
+				lampGlow.Color = if sweet then Color3.fromRGB(150, 255, 236) else P.EmberDeep
+			end
+		end
+		if lampLight and lampLight.Parent then
+			(lampLight.Parent :: BasePart).CFrame = cf * CF(0, -7.5, 1)
+			if sweet ~= lastSweet then
+				lampLight.Color = if sweet then Color3.fromRGB(120, 255, 230) else P.Ember
+				lampLight.Brightness = if sweet then 3 else 1.2
+			end
+		end
+		lastSweet = sweet
 	end
-	if lampLight and lampLight.Parent then
-		(lampLight.Parent :: BasePart).CFrame = cf * CF(0, -7.5, 1)
-		lampLight.Color = if sweet then Color3.fromRGB(120, 255, 230) else P.Ember
-		lampLight.Brightness = if sweet then 3 else 1.2
-	end
-	if puck then
+	if puck and puckY ~= lastPuckY then
+		lastPuckY = puckY
 		puck.CFrame = TOWER * CF(0, FOOT + puckY * PER, 1.25)
 	end
 	if bell and bellSwing > 0.001 then
 		bellSwing = math.max(0, bellSwing - dt * 0.28)
-		bell.CFrame = BELL
-			* ANG(0, 0, math.sin(os.clock() * 6.5) * bellSwing * 0.5)
-			* CF((bell:GetAttribute("Offset") or Vector3.zero) :: any)
+		bell.CFrame = BELL * ANG(0, 0, math.sin(os.clock() * 6.5) * bellSwing * 0.5) * bellOff
 	end
-	local at = near()
-	if at ~= onPad then
-		setPad(at)
+	nearAcc += dt
+	if onPad or nearAcc >= 0.1 then
+		nearAcc = 0
+		local at = near()
+		if at ~= onPad then
+			setPad(at)
+		end
 	end
 	local busy = BigBell.blocked()
 	if onPad and sweet and not wasSweet and not busy and not Result.isOpen() then
@@ -358,14 +396,21 @@ local function step(dt: number)
 	end
 	wasSweet = sweet
 	if trough and dot then
-		trough.Visible = onPad and not busy
-		dot.Position = UDim2.fromScale(0.5 + k * 0.46, 0.5)
-		if hint then
-			hint.Visible = not held
+		local showTrough = onPad and not busy
+		if showTrough ~= troughShown then
+			troughShown = showTrough
+			trough.Visible = showTrough
+		end
+		if showTrough then
+			dot.Position = UDim2.fromScale(0.5 + k * 0.46, 0.5)
+			local showHint = not held
+			if hint and showHint ~= hintShown then
+				hintShown = showHint
+				hint.Visible = showHint
+			end
 		end
 	end
 	-- the camera steps back to frame the tower and leans up after the puck
-	local cam = Workspace.CurrentCamera
 	if not cam then
 		return
 	end
@@ -401,6 +446,15 @@ local function build()
 	bell = Crater.put("bigBell", BELL)
 	lampArm = Crater.put("bellLampArm", PIVOT)
 	lampGlow = Crater.put("bellLampGlow", PIVOT)
+	if bell then
+		bellOff = CF((bell:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+	end
+	if lampArm then
+		lampArmOff = CF((lampArm:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+	end
+	if lampGlow then
+		lampGlowOff = CF((lampGlow:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+	end
 	local folder = if puck then puck.Parent else Workspace
 	local board = Instance.new("Part")
 	board.Name = "BellSlate"

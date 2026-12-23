@@ -38,6 +38,10 @@ local function steering(): boolean
 	return os.clock() - steeredAt < 1.6
 end
 
+local lastChar: Model? = nil
+local cachedRoot: BasePart? = nil
+local clearAcc = 0
+
 local function step(dt: number)
 	local s = Net.state
 	local ctx = if s and s.arena then tostring(s.arena.ctx) else "hub"
@@ -50,12 +54,24 @@ local function step(dt: number)
 	end
 	local cam = Workspace.CurrentCamera
 	local char = lp.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not (cam and root and root:IsA("BasePart")) or cam.CameraType ~= Enum.CameraType.Custom then
+	if char ~= lastChar then
+		lastChar = char
+		local r = char and char:FindFirstChild("HumanoidRootPart")
+		cachedRoot = if r and r:IsA("BasePart") then r else nil
+	elseif char and not (cachedRoot and cachedRoot.Parent == char) then
+		local r = char:FindFirstChild("HumanoidRootPart")
+		cachedRoot = if r and r:IsA("BasePart") then r else nil
+	end
+	local root = cachedRoot
+	if not (cam and root) or cam.CameraType ~= Enum.CameraType.Custom then
 		return
 	end
 	if ctx ~= "hub" then
-		Creatures.clear(cam.CFrame.Position, 10)
+		clearAcc += dt
+		if clearAcc >= 0.1 then
+			clearAcc = 0
+			Creatures.clear(cam.CFrame.Position, 10)
+		end
 	end
 	if bossUp ~= calmed then
 		calmed = bossUp

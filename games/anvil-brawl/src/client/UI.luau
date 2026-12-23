@@ -520,6 +520,9 @@ function UI.sparks(at: Vector2, count: number, power: number?, color: Color3?)
 end
 
 RunService.RenderStepped:Connect(function(dt)
+	if #sparks == 0 then
+		return
+	end
 	for i = #sparks, 1, -1 do
 		local s = sparks[i]
 		s.t += dt
