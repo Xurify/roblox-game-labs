@@ -29,6 +29,8 @@ local Config = {
 	AgainLeast = 0.6,
 
 	Strong = 55, -- counts for the score
+	Settle = 0.3, -- seconds after the first glimpse until a strong fright counts
+	SettleWeak = 0.8, -- and a weak one: time to turn round to it
 	Nerve = 3, -- strong frights until somebody runs out of the house
 	Out = 10, -- seconds outside
 	Shaken = 3.5, -- seconds until a dropped lantern can be lit again

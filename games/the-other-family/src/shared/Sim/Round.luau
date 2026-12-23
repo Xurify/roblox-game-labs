@@ -538,7 +538,12 @@ local function open(r: Round, p: Person, id: string, power: number, seconds: num
 	table.insert(r.moments, m)
 end
 
--- everybody of the other family who has it in view; the best look within a third of a second counts
+-- how long a look may still get better: a strong one counts at once, from the corner of the eye you have time to turn round
+local function settle(g: Glimpse): number
+	return if g.best >= Config.Strong then Config.Settle else Config.SettleWeak
+end
+
+-- everybody of the other family who has it in view; the best look counts
 local function look(r: Round, m: Moment, quiet: number): boolean
 	local any = false
 	for _, p in r.people do
@@ -553,7 +558,7 @@ local function look(r: Round, m: Moment, quiet: number): boolean
 					g.best, g.why = s, why
 				end
 			end
-			if g and r.t - g.t >= 0.3 then
+			if g and r.t - g.t >= settle(g) then
 				m.done[p.id] = true
 				sign(r, p)
 				any = true
@@ -998,7 +1003,7 @@ function Round.step(r: Round, dt: number)
 		look(r, m, m.quiet)
 		local waiting = false
 		for q, g in m.seen do
-			if not m.done[q] and r.t - g.t < 0.3 then
+			if not m.done[q] and r.t - g.t < settle(g) then
 				waiting = true
 			end
 		end
