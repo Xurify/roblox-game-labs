@@ -55,11 +55,29 @@ end
 local queue: { { text: string, kind: string } } = {}
 local talking = false
 local lastDisaster = 0
+-- One lane under the score bug. News has it while it speaks and the disaster timer waits a row lower.
+local LANE, ROW = 88, 62
+local chip: Frame? = nil
+local function chipAt(): UDim2
+	return UDim2.new(0.5, 0, 0, if talking then LANE + ROW else LANE)
+end
+local function moveChip()
+	if chip then
+		Motion.spring(chip, { Position = chipAt() }, 5, 1)
+	end
+end
 local function speak()
 	if talking then
 		return
 	end
 	talking = true
+	while hushed or covered() do
+		task.wait(0.2)
+	end
+	if chip then
+		moveChip()
+		task.wait(0.16)
+	end
 	while #queue > 0 do
 		while hushed or covered() do
 			task.wait(0.2)
@@ -69,7 +87,7 @@ local function speak()
 		local slab: Frame = new("Frame", root, {
 			Name = "Slab",
 			AnchorPoint = V2(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 40),
+			Position = UDim2.new(0.5, 0, 0, LANE),
 			Size = off(0, 52),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = P.Cream,
@@ -90,14 +108,16 @@ local function speak()
 		i.Size = scale(1, 1)
 		local t = label(slab, item.text, 27, P.ChocolateDark, { font = Ui.Strong, auto = true })
 		t.LayoutOrder = 2
-		Motion.spring(slab, { Position = UDim2.new(0.5, 0, 0, 88) }, 3.4, 0.62)
+		Motion.enter(slab, 0.5, 4.4, 0.6)
 		Sfx.play("slab")
 		task.wait(if #queue > 1 then 1.3 else 2.5)
-		Motion.tween(slab, 0.18, { Position = UDim2.new(0.5, 0, 0, 36) })
-		task.wait(0.2)
+		-- goes where it stands: sliding away would cross the score bug
+		Motion.spring(Motion.scaleOf(slab), { Scale = 0 }, 5, 1)
+		task.wait(0.15)
 		slab:Destroy()
 	end
 	talking = false
+	moveChip()
 end
 function Fx.announce(text: string, kind: string?)
 	local k = kind or "info"
@@ -285,14 +305,48 @@ Fx.wipe = function(title: string, sub: string?, icon: string?, hold: number?)
 end
 
 -- ------------------------------------------------------------ live-event chip under the score bug
-local chip: any = nil
 local wordUntil = 0
+local WIPE_SECONDS = 2
+local function timer(name: string, icon: string, life: number, left: number)
+	local c: Frame = new("Frame", root, {
+		Name = "Chip",
+		AnchorPoint = V2(0.5, 0),
+		Position = chipAt(),
+		Size = off(math.max(230, #name * 16 + 84), 42),
+		BackgroundColor3 = P.ChocolateDark,
+		Corner = 21,
+		Stroke = { P.Cream, 3 },
+		ClipsDescendants = false,
+		ZIndex = 0,
+	})
+	chip = c
+	local fill: Frame = new("Frame", c, { Size = scale(left / life, 1), BackgroundColor3 = P.TomatoDark, Corner = 21 })
+	local ic = Icons.make(c, icon, 26, P.Mustard)
+	ic.Position = off(14, 8)
+	ic.ZIndex = 3
+	label(
+		c,
+		string.upper(name),
+		23,
+		P.Cream,
+		{ font = Ui.Display, pos = off(48, 2), size = UDim2.new(1, -60, 1, 0), z = 3 }
+	)
+	Motion.tween(fill, left, { Size = scale(0, 1) }, Enum.EasingStyle.Linear)
+	task.delay(left, function()
+		if chip == c then
+			chip = nil
+		end
+		c:Destroy()
+	end)
+end
 function Fx.disaster(d: any)
-	lastDisaster = os.clock()
+	local now = os.clock()
+	lastDisaster = now
 	local icon = Show.EVENT_ICON[d.id] or "circle-star"
 	local by = if d.free then "The audience voted for it" else `Courtesy of {d.by}`
-	-- a knockout word keeps the screen to itself; the alarm and the timer chip do not wait
-	task.delay(math.max(0, wordUntil - lastDisaster), Fx.wipe, string.upper(d.name) .. "!", by, icon, 1.35)
+	-- a knockout word keeps the screen to itself; the alarm does not wait
+	local hold = math.max(0, wordUntil - now)
+	task.delay(hold, Fx.wipe, string.upper(d.name) .. "!", by, icon, 1.35)
 	Sfx.play("alarm")
 	Show.flash(icon, d.name)
 	Show.talk(2.4, "evil")
@@ -301,37 +355,14 @@ function Fx.disaster(d: any)
 		chip:Destroy()
 		chip = nil
 	end
+	-- the timer takes over when the banner with the same name has gone
 	local life = d.duration or 0
-	if life > 3 then
-		local c: Frame = new("Frame", root, {
-			Name = "Chip",
-			AnchorPoint = V2(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 86),
-			Size = off(math.max(230, #d.name * 15 + 74), 42),
-			BackgroundColor3 = P.ChocolateDark,
-			Corner = 21,
-			Stroke = { P.Cream, 3 },
-			ClipsDescendants = false,
-			ZIndex = 0,
-		})
-		chip = c
-		local fill: Frame = new("Frame", c, { Size = scale(1, 1), BackgroundColor3 = P.TomatoDark, Corner = 21 })
-		local ic = Icons.make(c, icon, 26, P.Mustard)
-		ic.Position = off(14, 8)
-		ic.ZIndex = 3
-		label(
-			c,
-			string.upper(d.name),
-			23,
-			P.Cream,
-			{ font = Ui.Display, pos = off(46, 2), size = UDim2.new(1, -60, 1, 0), z = 3 }
-		)
-		Motion.tween(fill, life, { Size = scale(0, 1) }, Enum.EasingStyle.Linear)
-		task.delay(life, function()
-			if chip == c then
-				chip = nil
+	local left = life - hold - WIPE_SECONDS
+	if left > 1 then
+		task.delay(life - left, function()
+			if lastDisaster == now then
+				timer(d.name, icon, life, left)
 			end
-			c:Destroy()
 		end)
 	end
 end
@@ -450,6 +481,13 @@ function Fx.hit(d: any)
 	Sfx.play("bonk", { at = d.pos, power = math.clamp((d.amount or 0) / 30, 0.3, 1) })
 end
 
+-- A big word leaves where it stands, so it never crosses the score bug or the news on its way out.
+local function strike(obj: GuiObject)
+	Motion.spring(Motion.scaleOf(obj), { Scale = 0 }, 4, 1)
+	task.delay(0.3, function()
+		obj:Destroy()
+	end)
+end
 local WORDS = { "CANCELLED!", "WRITTEN OUT!", "OFF AIR!", "BONKED!", "NO ENCORE!" }
 local wordAt = 0
 -- A wall came down on somebody and it was you who dropped it.
@@ -477,9 +515,7 @@ function Fx.run(count: number)
 	Sfx.play("fanfare")
 	Fx.announce(`{count} pieces of scenery, one bonk`, "gold")
 	task.delay(1.6, function()
-		Motion.spring(w.root, { Position = UDim2.new(0.5, 0, 0.27, -500) }, 2.6, 1, function()
-			w.root:Destroy()
-		end)
+		strike(w.root)
 	end)
 end
 function Fx.knockout(n: number)
@@ -503,9 +539,7 @@ function Fx.knockout(n: number)
 	Sfx.play("ko")
 	Sound.applause(1.8, 1)
 	task.delay(1.15, function()
-		Motion.spring(w.root, { Position = UDim2.new(0.5, 0, y, -600) }, 2.6, 1, function()
-			w.root:Destroy()
-		end)
+		strike(w.root)
 	end)
 end
 
