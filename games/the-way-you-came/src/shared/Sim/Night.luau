@@ -4,7 +4,9 @@
 --[[ The house of one night: one way in, the same way back, dead ends with treasure, narrow pieces where you meet yourself.
 Pure (no Roblox). Same night + seed = same house everywhere.
 
-Night.make(night, seed?) -> Contract.Night     nights 1 to 5 have a fixed seed, 6 and later take any
+Night.make(night, seed?, rest?, only?) -> Contract.Night, try
+    nights 1 to 5 have a fixed seed and are made at once; 6 and later search (about half a second), rest() is
+    called between tries so that a server can take a breath: function() task.wait() end
 Night.plans[night]                             what is asked of a night (length, treasure, dolls ...)
 Night.name(night), Night.colour(night), Night.goal(night) -> string
 Night.need(goal) -> number                     how many the third star needs
@@ -96,7 +98,8 @@ Night.plans = {
 	},
 } :: { Plan }
 
-local seeds = { 1, 2, 3, 4, 5 }
+-- Which try of which seed. Found with scripts/seeds.luau, held by tests/night.spec.luau.
+local seeds: { { number } } = { { 1, 1 }, { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 } }
 Night.seeds = seeds
 
 local names = { "Nell", "Otis", "June", "Pip", "" }
@@ -510,23 +513,28 @@ local function courts(d: Draft, way: Way)
 	for i, id in d.chain do
 		when[id] = if i == 1 then 0 else way.doorAt[doorBetween(d, d.chain[i - 1], id).id]
 	end
-	local x0: number, x1: number, z1: number = 99, -99, 0
+	local x0: number = 99
+	local x1: number = -99
+	local z1: number = 0
 	for _, r in d.rooms do
-		x0, x1, z1 = math.min(x0, r.x), math.max(x1, r.x + r.w), math.max(z1, r.z + r.d)
+		x0 = math.min(x0, r.x)
+		x1 = math.max(x1, r.x + r.w)
+		z1 = math.max(z1, r.z + r.d)
 	end
 	local function at(x: number, z: number): number?
 		return d.grid[x * 1000 + z]
 	end
+	local top: number = z1
 	for _ = 1, 3 do
 		local best, bx, bz, bw, bh = 0, 0, 0, 0, 0
 		for x = x0, x1 - 2 do
-			for z = 1, z1 - 2 do
+			for z = 1, top - 2 do
 				if at(x, z) then
 					continue
 				end
 				for w = 2, 6 do
 					for h = 2, 6 do
-						if x + w > x1 or z + h > z1 or not House.free(d :: any, x, z, w, h) then
+						if x + w > x1 or z + h > top or not House.free(d :: any, x, z, w, h) then
 							break
 						end
 						local low, high, walls = math.huge, -1, 0
@@ -636,11 +644,62 @@ local function squeeze(rng: Rng.Rng, r: Contract.Room, out: { Contract.Block })
 	end
 end
 
-function Night.make(night: number, seed: number?): N
+type Hook = { x: number, z: number, face: number, room: number }
+
+-- The lever: on a wall you pass within reach, about 85 studs before the gate, best where you can see it from there.
+local function hangLever(d: Draft, way: Way, g: number): (Hook?, number)
+	local best: number = 9
+	local lever: Hook? = nil
+	local gx, gz = along(way, g - 5)
+	for s = g - 100, g - 74, 2 do
+		local x, z = along(way, s)
+		local r: Contract.Room? = House.roomAt(d, x, z)
+		if not r or r.narrow then
+			continue
+		end
+		for i = 0, r.w + r.d - 1 do
+			for _, far in { false, true } do
+				local lx, lz, face
+				if i < r.w then
+					lx, lz = (r.x + i + 0.5) * CELL, (if far then r.z + r.d else r.z) * CELL
+					face = if far then 2 else 0
+				else
+					lx, lz = (if far then r.x + r.w else r.x) * CELL, (r.z + i - r.w + 0.5) * CELL
+					face = if far then 3 else 1
+				end
+				local ok = true
+				for _, id in r.doors do
+					if math.abs(d.doors[id].x - lx) + math.abs(d.doors[id].z - lz) < 9 then
+						ok = false
+					end
+				end
+				local gap = math.sqrt((lx - x) ^ 2 + (lz - z) ^ 2)
+				local f = House.face[face]
+				if ok and gap < 8.5 then
+					-- facing the courtyard you look at from the gate
+					if f[1] * (gx - lx) + f[2] * (gz - lz) > 20 then
+						gap -= 3
+					end
+					gap += math.abs(s - (g - 85)) / 4
+					if gap < best then
+						best = gap
+						lever = { x = lx + f[1] * 0.6, z = lz + f[2] * 0.6, face = face, room = r.id }
+					end
+				end
+			end
+		end
+	end
+	return lever, best
+end
+
+function Night.make(night: number, seed: number?, rest: (() -> ())?, only: number?): (N, number)
 	night = math.max(1, math.floor(night))
 	local plan = Night.plan(night)
-	local use = seed or seeds[night] or night * 7919
-	local rng = Rng.new(use)
+	local fixed = if seed == nil then seeds[night] else nil
+	local use: number = seed or (if fixed then fixed[1] else night * 7919)
+	local pick: number = only or (if fixed then fixed[2] else 0) -- 0: look for the best one
+	local rng = Rng.new(use * 7 + 3)
+	local bestTry = 1
 	local best: Draft?, bestWay: Way?, bestScore = nil, nil, math.huge
 	local bestGate: Contract.Door? = nil
 	local function personIn(d: Draft): Contract.Spot
@@ -675,9 +734,12 @@ function Night.make(night: number, seed: number?): N
 		if plan.gate and plan.gate > plan.length * 0.7 then
 			table.insert(targets, 1, -999) -- the first meeting is at the gate itself
 		end
-		local tries = if night <= 5 then 1500 else 400
-		for _ = 1, tries do
-			local d = grow(rng, plan, targets)
+		local tries = if night <= 5 then 1500 else 300
+		for try = if pick > 0 then pick else 1, if pick > 0 then pick else tries do
+			if rest and try % 12 == 0 then
+				rest()
+			end
+			local d = grow(Rng.new(use * 100003 + try * 7919), plan, targets)
 			if not d then
 				continue
 			end
@@ -687,10 +749,13 @@ function Night.make(night: number, seed: number?): N
 			if g then
 				way.lever = g - 85
 			end
+			if g and not hangLever(d, way, g) then
+				continue
+			end
 			courts(d, way)
 			local v = score(d, plan, way)
 			if v < bestScore then
-				best, bestWay, bestScore, bestGate = d, way, v, gd
+				best, bestWay, bestScore, bestGate, bestTry = d, way, v, gd, try
 				if v <= 0 then
 					break
 				end
@@ -699,6 +764,7 @@ function Night.make(night: number, seed: number?): N
 	end
 	local d = assert(best, "no house for night " .. night .. " seed " .. use)
 	local way = bestWay :: Way
+	d.rng = rng
 	local start = { room = 1, x = if night == 1 then 45 else 15, z = 4 }
 	local person = personIn(d)
 	local dead = sides(d, plan.treasure, nil)
@@ -743,43 +809,7 @@ function Night.make(night: number, seed: number?): N
 		local r = House.roomAt(d, x, z)
 		return if r then r.id else 0
 	end
-	-- the lever: on a wall you pass, about 85 studs before the gate
-	local lever: any = nil
-	if gateAt then
-		local g: number = gateAt
-		local bestGap: number = math.huge
-		for s = g - 100, g - 74, 2 do
-			local x, z = along(way, s)
-			local r = d.rooms[roomAt(x, z)]
-			if not r or r.narrow then
-				continue
-			end
-			for i = 0, r.w + r.d - 1 do
-				for _, far in { false, true } do
-					local lx, lz, face
-					if i < r.w then
-						lx, lz = (r.x + i + 0.5) * CELL, (if far then r.z + r.d else r.z) * CELL
-						face = if far then 2 else 0
-					else
-						lx, lz = (if far then r.x + r.w else r.x) * CELL, (r.z + i - r.w + 0.5) * CELL
-						face = if far then 3 else 1
-					end
-					local clear = true
-					for _, id in r.doors do
-						if math.abs(d.doors[id].x - lx) + math.abs(d.doors[id].z - lz) < 9 then
-							clear = false
-						end
-					end
-					local gap = math.sqrt((lx - x) ^ 2 + (lz - z) ^ 2) + math.abs(s - (g - 85)) / 3
-					if clear and gap < bestGap then
-						bestGap = gap
-						local f = House.face[face]
-						lever = { x = lx + f[1] * 0.6, z = lz + f[2] * 0.6, face = face, room = r.id }
-					end
-				end
-			end
-		end
-	end
+	local lever: any = if gateAt then hangLever(d, way, gateAt) else nil
 	if lever then
 		local f = House.face[lever.face]
 		table.insert(extra.keep, { x = lever.x, z = lever.z })
@@ -847,7 +877,7 @@ function Night.make(night: number, seed: number?): N
 	House.dress(d :: any, house, extra)
 	house.floor = nil
 	start.z = -8
-	return house
+	return house, bestTry
 end
 
 -- The way, measured again: narrow pieces, gate and lever in studs from the doorstep. For bots, maps and tests.
