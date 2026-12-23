@@ -203,6 +203,40 @@ local function eye(): Vector3
 	return if cam then cam.CFrame.Position else Vector3.zero
 end
 
+-- Ten machines fight at once. What you do, and what is done to you, is always heard. Everyone else shares two
+-- narrow lanes, one for crashes and one for steps, shots and scraps, so the yard is a background and not a wall.
+-- Which machine is mine, or was last: the number outlives the wreck.
+local myId: number? = nil
+local nextCrash, nextBusy = 0, 0
+local function hear(name: string, pos: Vector3, mine: boolean, o: Sfx.PlayOpts, crash: boolean?)
+	local now = os.clock()
+	if not mine then
+		if crash then
+			if now < nextCrash then
+				return
+			end
+			nextCrash = now + 0.5
+		else
+			local d = (eye() - pos).Magnitude
+			if d > 170 or now < nextBusy then
+				return
+			end
+			-- Steps are the commonest and say the least: they only fill a quiet moment, close by.
+			if name == "stomp" and (d > 70 or now < nextBusy + 0.6) then
+				return
+			end
+			nextBusy = now + (if d < 80 then 0.6 else 1.1)
+		end
+	end
+	o.at = pos
+	Sfx.play(name, o)
+end
+-- Close enough to rattle your own plates.
+local function near(pos: Vector3, reach: number): boolean
+	local r = if myId then Rig.get(myId) else nil
+	return r ~= nil and (r.pos - pos).Magnitude < reach
+end
+
 local moveParts: { BasePart } = {}
 local moveTo: { CFrame } = {}
 local function stepBits(dt: number)
@@ -455,7 +489,7 @@ local function impact(pos: Vector3, color: Color3, force: number)
 	})
 end
 
-local function blast(pos: Vector3, radius: number)
+local function blast(pos: Vector3, radius: number, silent: boolean?)
 	local k = math.clamp(radius / 10, 0.6, 3)
 	glow(pos, FIRE, 14, radius * 4, 24)
 	bit(
@@ -499,7 +533,9 @@ local function blast(pos: Vector3, radius: number)
 			delay = 0.08,
 		})
 	end
-	Sfx.play("explosion", { at = pos, range = 420, power = math.clamp(k / 4, 0.3, 1) })
+	if not silent then
+		Sfx.play("explosion", { at = pos, range = 420, power = math.clamp(k / 4, 0.3, 1) })
+	end
 	local d = (eye() - pos).Magnitude
 	if d < 170 then
 		CameraDrive.shake((1 - d / 170) * math.min(1, 0.28 * k + 0.2))
@@ -582,9 +618,13 @@ local function tracer(item: { any })
 		end
 	end
 	impact(hit, color, if weapon == "rail" then 1.4 else 0.75)
-	Sfx.play(look.sound, { at = from, range = 380, vol = if mine then 1 else 0.6, pitch = 0.92 + math.random() * 0.16 })
+	hear(look.sound, from, mine, {
+		range = 380,
+		vol = if mine then 1 else 0.6,
+		pitch = 0.92 + math.random() * 0.16,
+	})
 	-- A ricochet now and then reads as metal; one per shot is only noise.
-	if os.clock() - pinged > (if mine then 0.35 else 0.6) then
+	if mine and os.clock() - pinged > 1.2 then
 		pinged = os.clock()
 		Sfx.play("ping", { at = hit, range = 180 })
 	end
@@ -741,7 +781,7 @@ function handlers.pop(i)
 		local color = if typeof(i[3]) == "Color3" then i[3] :: Color3 else Art.Yellow
 		shards(i[2] :: Vector3, if cell > 3 then 7 else 4, color, 16, cell * 0.55)
 		impact(i[2] :: Vector3, FIRE, 1)
-		Sfx.play("break", { at = i[2] :: Vector3, range = 220 })
+		hear("break", i[2] :: Vector3, false, { range = 220 })
 	end
 end
 function handlers.spark(i)
@@ -777,7 +817,7 @@ local function landing(from: Vector3)
 		local v = part.AssemblyLinearVelocity.Y
 		if fall < -8 and v > fall * 0.4 then
 			dust(part.Position - V(0, 1.5, 0), 6, 10, 2.4)
-			Sfx.play("land", { at = part.Position, range = 260 })
+			hear("land", part.Position, near(part.Position, 30), { range = 260 })
 			return
 		end
 		fall = math.min(fall, v)
@@ -797,7 +837,7 @@ function handlers.shed(i)
 		)
 		shards(pos, 9, tint, 26, 1.1)
 		dust(pos, 5, 8, 2)
-		Sfx.play("shear", { at = pos, range = 380 })
+		hear("shear", pos, own(i[4]), { range = 380 }, true)
 		task.spawn(landing, pos)
 		if rig then
 			Rig.hurt(rig.id, 1)
@@ -818,7 +858,7 @@ function handlers.crush(i)
 		if not rubber then
 			glow(pos, FIRE, 5, 14, 8)
 		end
-		Sfx.play("break", { at = pos, range = 240 })
+		hear("break", pos, near(pos, 14), { range = 240 })
 		local d = (eye() - pos).Magnitude
 		if d < 60 then
 			CameraDrive.shake(0.3 * (1 - d / 60))
@@ -842,20 +882,18 @@ function handlers.dash(i)
 			})
 		end
 		glow(pos, rgb(120, 230, 255), 8, 24)
-		Sfx.play("dash", { at = pos, range = 260 })
+		hear("dash", pos, own(i[3]), { range = 260 })
 		if own(i[3]) then
 			Motion.kickFov(9)
 			CameraDrive.shake(0.12)
 		end
 	end
 end
--- Which machine was mine when it lost that arm: the number outlives the wreck.
-local myId: number? = nil
 function handlers.magnet(i)
 	if type(i[2]) == "number" and isV(i[3]) then
 		local rig = Rig.get(i[2])
 		local pos = i[3] :: Vector3
-		Sfx.play("magnet", { at = pos, range = 260 })
+		hear("magnet", pos, own(i[2]) or (myId ~= nil and i[4] == myId), { range = 260 })
 		if rig then
 			for k = 0, 5 do
 				task.delay(k * 0.05, function()
@@ -886,7 +924,7 @@ end
 function handlers.clubhit(i)
 	if isV(i[2]) then
 		local pos = i[2] :: Vector3
-		blast(pos, 7)
+		blast(pos, 7, true)
 		shards(pos, 10, rgb(210, 210, 220), 32, 1.2)
 		bit("ring", pos, {
 			size = 4,
@@ -898,7 +936,7 @@ function handlers.clubhit(i)
 			rot = CFrame.lookAt(pos, eye()).Rotation * CFrame.Angles(math.pi / 2, 0, 0),
 			still = true,
 		})
-		Sfx.play("clubhit", { at = pos, range = 400 })
+		hear("clubhit", pos, own(i[3]) or own(i[4]), { range = 400 }, true)
 		if own(i[3]) then
 			CameraDrive.shake(0.9)
 			Motion.kickFov(-8)
@@ -932,14 +970,17 @@ function handlers.clubwarn(i)
 			rot = CFrame.lookAt(rig.pos, eye()).Rotation * CFrame.Angles(math.pi / 2, 0, 0),
 			still = true,
 		})
-		Sfx.play("servo", { at = rig.pos, range = 160 })
+		-- A wind-up only matters to whoever stands under it.
+		if near(rig.pos, 50) then
+			Sfx.play("servo", { at = rig.pos, range = 160 })
+		end
 	end
 end
 function handlers.clubthrow(i)
 	if isV(i[3]) then
 		local pos = i[3] :: Vector3
 		dust(pos, 4, 5, 1.8)
-		Sfx.play("dash", { at = pos, range = 260 })
+		hear("dash", pos, own(i[2]), { range = 260 })
 		if own(i[2]) then
 			CameraDrive.shake(0.35)
 			Motion.kickFov(7)
@@ -1001,7 +1042,7 @@ function handlers.clubcatch(i)
 			still = true,
 		})
 	end
-	Sfx.play("magnet", { at = pos, range = 300 })
+	hear("magnet", pos, mine, { range = 300 })
 	if mine then
 		CameraDrive.shake(0.7)
 		Motion.kickFov(-10)
@@ -1014,7 +1055,7 @@ end
 function handlers.throwhit(i)
 	if isV(i[2]) then
 		local pos = i[2] :: Vector3
-		blast(pos, 11)
+		blast(pos, 11, true)
 		shards(pos, 18, rgb(210, 210, 220), 44, 1.5)
 		impact(pos, rgb(255, 214, 120), 3)
 		for k = 0, 1 do
@@ -1029,7 +1070,7 @@ function handlers.throwhit(i)
 				still = true,
 			})
 		end
-		Sfx.play("clubhit", { at = pos, range = 500 })
+		hear("clubhit", pos, own(i[3]) or own(i[4]), { range = 500 }, true)
 		if own(i[3]) then
 			CameraDrive.shake(1)
 			Motion.kickFov(-12)
@@ -1048,7 +1089,7 @@ function handlers.clubbreak(i)
 	if isV(i[2]) then
 		shards(i[2] :: Vector3, 14, rgb(200, 60, 50), 24, 1.2)
 		dust(i[2] :: Vector3, 5, 8, 2.4)
-		Sfx.play("break", { at = i[2] :: Vector3, range = 220 })
+		hear("break", i[2] :: Vector3, false, { range = 220 })
 	end
 end
 function handlers.hm(i)
@@ -1163,33 +1204,38 @@ function Fx.init()
 			return 1, 1, 1, a
 		end)
 	end)
+	local heavy = false
 	Rig.OnStomp = function(rig, pos: Vector3, force: number)
 		local d = (eye() - pos).Magnitude
 		if d > 190 then
 			return
 		end
 		dust(pos, if rig.side == "own" then 4 else 2, 6 + force * 4, 1.5)
-		Sfx.play("stomp", {
-			at = pos,
+		local mine = rig.side == "own"
+		if mine then
+			CameraDrive.shake(0.035 * force)
+			-- At a run only every second footfall sounds: a walking beat, not a drum roll.
+			heavy = not heavy or force < 0.6
+			if not heavy then
+				return
+			end
+		end
+		hear("stomp", pos, mine or rig.boss, {
 			range = 190,
 			power = if rig.boss then 1 else 0.45 + math.min(1, force) * 0.35,
-			vol = if rig.side == "own" then 0.6 else 0.42,
+			vol = if mine then 0.6 else 0.42,
 		})
-		if rig.side == "own" then
-			CameraDrive.shake(0.035 * force)
-		end
 	end
 	Rig.OnLift = function(rig)
-		local at: Vector3 = rig.pos
-		if (eye() - at).Magnitude < (if rig.side == "own" then 90 else 45) and os.clock() - whirred > 0.4 then
+		if rig.side == "own" and os.clock() - whirred > 2.4 then
 			whirred = os.clock()
-			Sfx.play("servo", { at = rig.pos, range = 110, vol = if rig.side == "own" then 0.5 else 0.3 })
+			Sfx.play("servo", { at = rig.pos, range = 110, vol = 0.5 })
 		end
 	end
 	Rig.OnBare = function(pos: Vector3, tint: Color3, size: Vector3)
 		shards(pos, 4, tint, 15, size.X * 0.45)
 		glow(pos, FIRE, 5, 14, 8)
-		Sfx.play("break", { at = pos, range = 200 })
+		hear("break", pos, false, { range = 200 })
 	end
 	RunService.Heartbeat:Connect(function()
 		for _, r in Rig.All do

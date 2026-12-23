@@ -521,7 +521,8 @@ end
 -- ---------------------------------------------------------------- stamps
 local stampHost: Frame
 local lastStamp = 0
-function Hud.stamp(text: string, color: Color3, big: boolean?)
+-- mute: the event has a sound of its own, so the word lands silently.
+function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?)
 	local wait = math.max(0, lastStamp + 0.5 - os.clock())
 	lastStamp = os.clock() + wait
 	task.delay(wait, function()
@@ -546,7 +547,9 @@ function Hud.stamp(text: string, color: Color3, big: boolean?)
 		s.Scale = 2.1
 		t.TextTransparency = 0
 		Motion.spring(s, { Scale = 1 }, 7, 0.55)
-		Sfx.play("stamp")
+		if not mute then
+			Sfx.play("stamp")
+		end
 		task.delay(if big then 1.5 else 0.95, function()
 			if onShow ~= t then
 				return
@@ -564,6 +567,7 @@ end
 -- ---------------------------------------------------------------- coach: one short line with real keys
 local coach: Frame
 local coachText = ""
+local coached: { [string]: boolean } = {} -- a hint makes a sound the first time only
 local function setCoach(keys: { string }, words: string)
 	local id = table.concat(keys, "+") .. words
 	if id == coachText then
@@ -607,7 +611,10 @@ local function setCoach(keys: { string }, words: string)
 		size = UDim2.new(1, -x - 24, 1, 0),
 	})
 	Motion.enter(f, 0.7, 5, 0.55)
-	Sfx.play("open")
+	if not coached[id] then
+		coached[id] = true
+		Sfx.play("open")
+	end
 end
 
 -- ---------------------------------------------------------------- plates over other mechs
@@ -1271,7 +1278,7 @@ function Hud.init()
 			learned.grab = true
 			Hud.stamp("GOT YOUR ARM BACK", Art.Cyan)
 		elseif event == "robbed" then
-			Hud.stamp(name .. " HAS YOUR ARM!", Art.Red)
+			Hud.stamp(name .. " HAS YOUR ARM!", Art.Red, false, true)
 			Sfx.play("rivalhorn")
 		elseif event == "selfhit" then
 			Hud.stamp("HIT WITH YOUR OWN ARM", Art.Red)
@@ -1285,19 +1292,19 @@ function Hud.init()
 		elseif event == "return" then
 			learned.throw = true
 			clubbed = os.clock()
-			Hud.stamp("RETURN TO SENDER!", Art.Yellow, true)
+			Hud.stamp("RETURN TO SENDER!", Art.Yellow, true, true)
 			Sfx.play("heavyHit")
 		elseif event == "throw" then
 			learned.throw = true
 		elseif event == "bullseye" then
 			learned.throw = true
 			clubbed = os.clock()
-			Hud.stamp("BULLSEYE!", Art.Yellow, true)
+			Hud.stamp("BULLSEYE!", Art.Yellow, true, true)
 			Sfx.play("heavyHit")
 		elseif event == "hit" then
 			learned.swing = true
 			clubbed = os.clock()
-			Hud.stamp("CLUBBED!", Art.Red)
+			Hud.stamp("CLUBBED!", Art.Red, false, true)
 			Sfx.play("heavyHit")
 		end
 	end

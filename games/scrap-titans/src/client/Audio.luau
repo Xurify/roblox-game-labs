@@ -331,7 +331,7 @@ def("hurt", {
 		{ s = "rumble", pitch = 1.2, hold = 0.2, a = 0.01, r = 0.16, vol = 0.3, min = 0.5 },
 	},
 	jitter = 0.1,
-	gap = 0.08,
+	gap = 0.2,
 })
 def("alarm", {
 	layers = {
