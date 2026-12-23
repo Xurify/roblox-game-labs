@@ -298,6 +298,10 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 			end
 			t.used, t.by = true, nil
 		end
+		local by = r.players[e.id]
+		if by then
+			table.insert(by.did, e.prep)
+		end
 		home:prepared(e.prep)
 		Sound.play(e.prep, { at = v3(s.x, s.y, s.z), reach = 300 })
 		if e.id == me then
@@ -827,7 +831,7 @@ local function guide(r: Round.Round, p: Round.Player)
 		Words.verbs.drink,
 		false
 	)
-	if early and #p.did > 0 then
+	if early and (#p.did > 0 or r.t - (p.first or 0) > 8) then
 		hint("early", Words.early, 7)
 	end
 	Hud.mark("door", if first then v3(Room.Door.x, 1.6, Room.Door.z) else nil, "", true, "door")
