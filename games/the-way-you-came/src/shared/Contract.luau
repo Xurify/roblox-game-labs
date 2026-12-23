@@ -12,6 +12,8 @@
 -- 5. "One more": somebody is out -> "saved", "wait", then "choose". See THE PORCH below. "out" now comes at the end of the
 --    night, not with the first person. Result has new fields from `lost` to `mark`.
 -- 6. "crack" and "heal": where two dolls are about to break each other.
+-- 7. While you turn round on the porch the night runs on by 7.5 s, then it stands still: "pause" has `over` and `porch`.
+--    "knock" is new.
 local House = require("./Sim/House")
 export type Room = House.Room
 export type Door = House.Door -- style: "arch" (6 wide) or "open" (9 wide), nothing opens or shuts
@@ -73,7 +75,7 @@ export type Result = {
 	showTop: boolean, -- from the second finished night on. false: say nothing about a best
 	newTop: boolean, -- this night is the best. Only when showTop
 	mark: number, -- the next one to reach: top + 1
-	seconds: number, -- night time without the choosing
+	seconds: number, -- night time without the choosing (with the 7.5 s of every turn on the porch)
 	best: boolean, -- fastest first person of this night
 	gift: string?, -- scarf, hat, lantern, wings, hands: only the first time
 	-- for the view from above: every line's own walk, and what happened on it
@@ -124,8 +126,15 @@ Tell(topic, data)
   "porch"    { who }                              a caught friend stands on the porch again
   "buttons"  { have }                             yours, with everything that is already out of the house tonight
   "out"      Result, plus paint: string? (a new one), jar: number, profile (after this night)
-  "pause"    { on, at: number?, shift: number? }  on = true: every clock stands at server time `at`. on = false: add shift to
-                                                  every server time you keep (began, till, back, a crack's at)
+  "knock"    { owner, k, at }                     a doll that waited outside steps in again at `at`, 2.5 s from now: the same
+                                                  knock and red lantern as for a doll that comes in for the first time (those
+                                                  you work out yourself from `began`)
+  "pause"    { on, at: number?, shift: number?, over: number?, porch: boolean? }
+                                                  on = true: every clock stands at server time `at`. on = false: add shift to
+                                                  every server time you keep (began, till, back, a crack's at); it can be below
+                                                  0. over: `at` lies ahead, run the clocks there within so many seconds (or
+                                                  jump). porch = true: not the pause sheet, you stand on the porch: leave the
+                                                  sound on
   "crack"    { owner, k, other, x, z, at }        dolls k and other of this owner break each other at x, z at server time `at`,
                                                   usually 6 s from now. Then "broken" with the same k and other comes. The same
                                                   crack again = it moved a little
@@ -136,11 +145,14 @@ THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "
                                                   the first moment outside. The person is safe for good, the night is won and
                                                   written down. pay = buttons for this person (0 for the first), have = all
                                                   buttons that hang on tonight, gift = something new to wear. "Nell is out!"
-  "wait"     { at }                               everybody stands on the porch now, looking in. For 1.2 s, until `at`, the
-                                                  dolls walk on (yours come out, turn round and go in again); the front door
-                                                  stays open. Also comes alone, without "saved": you stepped out without the
-                                                  person on trip 2 or later
-  "pause"    on = true, at                        the clock stands
+  "wait"     { ask }                              everybody stands on the porch now, looking in, and the front door stays open.
+                                                  "choose" comes at server time `ask`, 1.2 s from now. Also comes alone, without
+                                                  "saved": you stepped out without the person on trip 2 or later
+  "pause"    on = true, at, over = 1.2, porch = true
+                                                  in these 1.2 s the night runs on by 7.5 s: your dolls come out and stand
+                                                  beside the door (they catch nobody out here), the others scurry about in
+                                                  there. Then everything stands still. Always the same 7.5 s, however fast you
+                                                  answer: that is why no doll of yours comes in again just when you go out
   "choose"   { out, have, lose, next = { name, colour, pay }, same: boolean, till: number? }
                                                   show "One more" (+next.pay, "Caught: lose <lose>") and "Stop". lose is 0 when
                                                   nothing is at risk. same = it is about the person you left in there. till =
@@ -151,8 +163,8 @@ THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "
                                                   person on the chair at person.x, person.z, lay the new mousetraps, let go of
                                                   the hands. The clock still stands and the front door stays open
   "pause"    on = false, shift                    the first step over the doorstep. No new "go": the same lines go on, their
-                                                  next "line" holds the turn on the porch. Whoever had no walk that goes on
-                                                  (a friend who was still inside) gets a "go" as always
+                                                  next "line" holds the wait beside the door. Whoever had no walk that goes on (a friend who was still inside)
+                                                  gets a "go" as always
   "door"     { till }                             and the door works by the rhythm again. It also opens for a doll of yours
                                                   that goes out and comes in again, told by "door" each time
 ]]

@@ -15,7 +15,7 @@ The design is docs/design.md. The rules in code are docs/rules.md. What server a
 - **Greed**: everything you carry only counts outside.
 - **Trip**: once in and out again with somebody. A night has as many as you dare.
 - **Hold**: the buttons of tonight that are out of the house but not in the jar. "Stop" keeps them, being caught loses them.
-- **The turn**: the second in which your dolls walk out, turn round on the porch and go in again.
+- **The turn**: your dolls walk out, stand beside the door for 7.5 s, and go in again.
 - **Crack**: the floor opens where two dolls are about to break each other.
 - **Fast retry**: at most 2.4 s from the touch to walking again.
 
@@ -51,16 +51,17 @@ The server side is finished and tested. **On screen it is a placeholder.** What 
 
 What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
 
-1. You step out with somebody: `saved { by, night, name, colour, out, pay, have, stars, seconds, gift?, profile }`, `buttons { have }`, `door { till }` (far away: it stays open), `wait { at }`. The server puts you on the porch and holds you.
-2. 1.2 s later: `pause { on = true, at }`, `choose { out, have, lose, next = { name, colour, pay }, same, till? }`.
+1. You step out with somebody: `saved { by, night, name, colour, out, pay, have, stars, seconds, gift?, profile }`, `buttons { have }`, `door { till }` (far away: it stays open), `wait { ask }`, `pause { on = true, at, over = 1.2, porch = true }`. The server puts you on the porch and holds you. In 1.2 s the night runs on by 7.5 s (your dolls come out and stand beside the door), then it stands still. World.luau does that already.
+2. 1.2 s later, at `ask`: `choose { out, have, lose, next = { name, colour, pay }, same, till? }`.
 3. You answer once: `Ask("choose", "more")` or `Ask("choose", "stop")`. Everybody hears `vote { who, more }`.
 4. More: `trip { trip, out, have, person = { name, colour, pay, room, x, z, route, length }, traps = { { id, x, z } }, most }`. You can walk. The clock still stands.
-5. First step over the doorstep: `pause { on = false, shift }`, `door { till }`, then `line` with the turn on the porch. **No `go`**: the same line goes on. A friend who was still inside gets a new `go`.
+5. First step over the doorstep: `pause { on = false, shift }` (shift can be below 0), `door { till }`, then `line` with the wait beside the door. **No `go`**: the same line goes on. A friend who was still inside gets a new `go`.
 6. Stop: `out` (Result) with `how = "stop"`, `buttons` = what went into the jar, `lost = 0`.
 7. Caught on trip 2 or later: `caught { ..., last = true }`, after 2.3 s or `Ask("again")` comes `out` with `how = "caught"`, `buttons = 0`, `lost` = what is gone. Never `again`.
 8. Night 5: `saved` and right after it `out` with `how = "home"`. No `wait`, no `choose`.
 9. Out of the door without the person on trip 2 or later: `wait` without `saved`, then `choose` with `same = true`.
-10. At any time in the house: `crack { owner, k, other, x, z, at }` about 6 s before two dolls break each other. Then either `broken` with the same `owner`, `k` and `other` (burst), or `heal { owner, k, other }` (close it). `at` is server time: add `shift` when the pause ends.
+10. Any time after that: `knock { owner, k, at }`, 2.5 s before a doll that waited outside steps in again. World.luau already knocks and lights the red lantern.
+11. At any time in the house: `crack { owner, k, other, x, z, at }` about 6 s before two dolls break each other. Then either `broken` with the same `owner`, `k` and `other` (burst), or `heal { owner, k, other }` (close it). `at` is server time: add `shift` when the pause ends.
 
 Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip 3" puts you on the porch before the third trip with a house full of dolls, "Crash soon" makes two dolls break each other 24 studs from you in 7 s. Everything only works once you are over the doorstep, "Trip 3" also on the porch.
 

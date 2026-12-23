@@ -33,8 +33,8 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | Rule | Value |
 |---|---|
 | Out with the person | Saved for good: the night is won, the gift is yours, the next night is open, the stars are kept. The person runs to the fire |
-| The porch | The night goes on for 1.2 s, then it stands still. You look in at the open door. On screen: "Nell is out!", the buttons you are holding for this night, a big patch "One more" with "+10" and "Caught: lose 18", a smaller patch "Stop". Alone there is no hurry |
-| One more | New yarn, another person in another room of the same house. The clock goes on with your first step over the doorstep. It is the same recorded walk: 15 s later your dolls walk out, turn round on the porch and go in again. The front door opens for them |
+| The porch | You look in at the open door. The question comes after 1.2 s. While you turn round, the night runs on by 7.5 s in those 1.2 s, then it stands still. Your dolls need that while outside: with less they come back in just when you want to come out (measured, see decisions.md). On screen: "Nell is out!", the buttons you are holding for this night, a big patch "One more" with "+10" and "Caught: lose 18", a smaller patch "Stop". Alone there is no hurry |
+| One more | New yarn, another person in another room of the same house. The clock goes on with your first step over the doorstep. It is the same recorded walk: 15 s later your dolls walk out, wait beside the door for 7.5 s and go in again. The front door opens for them, and a knock 2.5 s before says so |
 | Stop | The buttons go into the jar, then the result |
 | What a person pays | The first 0, then +10, +20, +40, +40 ... |
 | New on every trip | 2 more dolls at once (up to 8), 3 paid breaks again, and from night 2 on one more mousetrap on the new way |

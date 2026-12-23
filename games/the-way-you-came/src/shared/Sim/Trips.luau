@@ -165,6 +165,10 @@ end
 -- How deep in the house: a part of the way of the night itself. Person 2, 3, 4, and every later one.
 local DEEP = { 0, 0.65, 0.8, 0.95 }
 
+-- Rooms for person 2 and 3 that a test has picked (scripts/pin.luau): whoever looks gets them out, whoever never looks
+-- does not. The rule above is only right most of the time, because meetings fall on the same spots of the yarn every time.
+local pinned: { [number]: { number } } = {}
+
 function Trips.next(night: Contract.Night, trip: number, used: { number }): Contract.Person
 	local list = table.clone(Trips.places(night))
 	-- the chair of the night itself is free again, too
@@ -180,6 +184,7 @@ function Trips.next(night: Contract.Night, trip: number, used: { number }): Cont
 	table.insert(list, own)
 	local deep = DEEP[math.min(trip, #DEEP)]
 	local last = used[#used]
+	local pin = pinned[night.night]
 	local best: Place?, worth = nil, math.huge
 	for _, p in list do
 		-- far enough in, and with narrow pieces on the way: without them nobody has to look (scripts/places)
@@ -192,6 +197,8 @@ function Trips.next(night: Contract.Night, trip: number, used: { number }): Cont
 		end
 		if p.room == last then
 			v += 1e6
+		elseif pin and p.room == pin[trip - 1] then
+			v = -1
 		end
 		if v < worth then
 			best, worth = p, v

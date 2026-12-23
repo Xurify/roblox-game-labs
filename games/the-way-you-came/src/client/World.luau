@@ -5,7 +5,7 @@
 --   local w = World.build(plan, origin, opts) the house of a Contract.Night. Yields while building
 --       opts = { me = userId, saved = { Who }, jar = 0, coat = "pine", gifts = {}, strength = 2, reduced = false }
 --   w:hear(topic, data)                       give it every Tell message; it takes what it can draw:
---       go line leave broken close pick drop trap lever gate again back door pause (pause holds every clock in here)
+--       go line leave broken close pick drop trap lever gate again back door knock pause (pause holds every clock)
 --       saved (the person runs to the fire) trip (the next one, their yarn, a new mousetrap)
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
 --   w:ending(done, last)                      you are out, seen from the garden: they walk to the fire. Takes the camera and
@@ -100,6 +100,7 @@ export type World = typeof(setmetatable(
 		knocked: number,
 		doorTill: number,
 		frozen: number?,
+		rush: { from: number, at: number, t: number, over: number }?, -- the clock runs to where it will stand
 		staged: boolean,
 		gateWas: boolean,
 		doorTag: Tag.Tag,
@@ -287,6 +288,7 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		knocked = 0,
 		doorTill = 0,
 		frozen = nil :: number?,
+		rush = nil :: any,
 		staged = false,
 		gateWas = false,
 		doorTag = Tag.new(folder, 2.3),
@@ -631,6 +633,11 @@ function World.hear(self: World, topic: string, d: any)
 		end
 	elseif topic == "door" then
 		self.doorTill = d.till
+	elseif topic == "knock" then
+		-- a doll that waited outside comes in again
+		self.knocked = d.at
+		self.front:knock()
+		self.on("knock", self.front.lampAt)
 	elseif topic == "saved" then
 		drop(self)
 		self.person:hide(true)
@@ -641,8 +648,14 @@ function World.hear(self: World, topic: string, d: any)
 	elseif topic == "pause" then
 		if d.on then
 			self.frozen = d.at or self.now
+			self.rush = if d.over
+					and d.over > 0
+					and d.at > self.now
+				then { from = self.now, at = d.at, t = os.clock(), over = d.over }
+				else nil
 		else
 			self.frozen = nil
+			self.rush = nil
 			local shift = d.shift or 0
 			for id, began in self.began do
 				self.began[id] = began + shift
@@ -740,6 +753,16 @@ end
 function World.step(self: World, now: number, dt: number)
 	if self.frozen then
 		now, dt = self.frozen, 0
+		local r = self.rush
+		if r then
+			local k = (os.clock() - r.t) / r.over
+			if k < 1 then
+				now = r.from + (r.at - r.from) * k
+				dt = math.max(0, now - self.now)
+			else
+				self.rush = nil
+			end
+		end
 	end
 	-- a crash close by holds the picture for a moment, then it catches up
 	local clock = os.clock()

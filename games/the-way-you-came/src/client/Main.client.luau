@@ -688,8 +688,8 @@ handlers.gate = function(d: any)
 	Watch.log("gate", d.till - now())
 end
 handlers.pause = function(d: any)
-	if Watch.state ~= "choose" then
-		Sound.pause(d.on)
+	if not d.porch then
+		Sound.pause(d.on) -- on the porch the clock stands, but you still hear the house
 	end
 	if not d.on and Watch.began then
 		Watch.began += d.shift or 0

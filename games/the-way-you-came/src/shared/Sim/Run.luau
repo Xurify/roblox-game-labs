@@ -120,9 +120,9 @@ export type Run = {
 	hold: number, -- buttons that are out of the house, but not in the jar
 	stars: { boolean },
 	goalHave: number,
-	askAt: number, -- choose: when the question comes
+	outAt: number, -- choose: when somebody stepped out
 	asked: boolean,
-	standAt: number, -- choose and enter: from here on the clock stands
+	rush: number, -- choose: night time while it runs on to outAt + Config.Porch
 	till: number?, -- choose, with friends: so long you have
 	cracks: { [string]: Crack.Hit },
 	crackAt: number,
@@ -255,9 +255,9 @@ function Run.new(night: Contract.Night): Run
 		hold = 0,
 		stars = {},
 		goalHave = 0,
-		askAt = 0,
 		asked = false,
-		standAt = 0,
+		rush = 0,
+		outAt = 0,
 		till = nil,
 		cracks = {},
 		crackAt = 0,
@@ -549,7 +549,7 @@ end
 -- The night is done. how: "stop" (you had enough), "caught" (on a later trip), "home" (the last night: it was you).
 local function done(run: Run, t: number, how: string)
 	local n = run.night
-	local clock = run.pausedAt or t
+	local clock = if run.state == "choose" then run.outAt else run.pausedAt or t
 	local held = run.hold
 	for _, o in run.players do
 		held += o.have
@@ -608,9 +608,10 @@ local ASIDE = 0.45 -- seconds from the doorstep to there
 -- Everybody stands on the porch in front of the open door and says whether it goes on.
 local function halt(run: Run, t: number)
 	run.state = "choose"
-	run.askAt = t + Config.Ask
+	run.outAt = t
 	run.asked = false
-	run.standAt = t + Config.Porch
+	run.rush = t
+	run.pausedAt = nil
 	run.till = nil
 	for _, p in run.players do
 		local line = lineOf(run, p.id)
@@ -633,7 +634,20 @@ local function halt(run: Run, t: number)
 	end
 	run.sure = {}
 	openDoor(run, t + FAR)
-	say(run, "wait", { ask = run.askAt, stand = run.standAt })
+	say(run, "wait", { ask = t + Config.Ask })
+	say(run, "pause", { on = true, at = t + Config.Porch, over = Config.Ask, porch = true })
+end
+
+-- The night runs on while you turn round: Config.Porch seconds of it in Config.Ask. Then every clock stands.
+local function rush(run: Run, share: number)
+	local till = run.outAt + Config.Porch * math.min(share, 1)
+	while run.rush < till do
+		run.rush = math.min(till, run.rush + 0.05)
+		move(run, run.rush)
+	end
+	if share >= 1 then
+		run.pausedAt = till
+	end
 end
 
 -- What everybody carries is out of the house: only being caught on a later trip can take it now.
@@ -793,6 +807,9 @@ local function resume(run: Run, t: number)
 	end
 	for _, l in run.lines do
 		l.began += shift
+		for _, doll in l.dolls do
+			doll.knocked = if doll.knocked then doll.knocked + shift else nil
+		end
 	end
 	for _, p in run.players do
 		p.pulled += shift
@@ -1331,6 +1348,7 @@ function Run.trip(run: Run, id: number, n: number, t: number)
 			return
 		elseif run.state == "choose" then
 			if not run.asked then
+				rush(run, 1)
 				question(run, t)
 			end
 			goIn(run)
@@ -1433,8 +1451,11 @@ end
 
 function Run.tick(run: Run, t: number)
 	if run.state == "choose" then
-		if not run.asked and t >= run.askAt then
-			question(run, t)
+		if not run.asked then
+			rush(run, (t - run.outAt) / Config.Ask)
+			if run.pausedAt then
+				question(run, t)
+			end
 		elseif run.till and t >= run.till then
 			done(run, t, "stop") -- somebody did not want to, or was not there
 			return
@@ -1450,13 +1471,6 @@ function Run.tick(run: Run, t: number)
 			done(run, run.ended, "caught")
 		else
 			Run.again(run, t)
-		end
-		return
-	elseif run.state == "choose" or run.state == "enter" then
-		move(run, math.min(t, run.standAt))
-		if t >= run.standAt then
-			run.pausedAt = run.standAt
-			say(run, "pause", { on = true, at = run.standAt })
 		end
 		return
 	elseif run.state ~= "run" then
@@ -1644,7 +1658,9 @@ function Run.catchUp(run: Run, id: number)
 		local owner = tonumber(key:match("^(%-?%d+):"))
 		say(run, "crack", { owner = owner, k = h.a, other = h.b, x = h.x, z = h.z, at = h.at }, id)
 	end
-	if run.pausedAt then
+	if run.state == "choose" or run.state == "enter" then
+		say(run, "pause", { on = true, at = run.outAt + Config.Porch, over = 0, porch = true }, id)
+	elseif run.pausedAt then
 		say(run, "pause", { on = true, at = run.pausedAt }, id)
 	end
 end

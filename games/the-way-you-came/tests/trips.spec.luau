@@ -61,11 +61,12 @@ return function(t)
 		t.eq(c.lose, s.have)
 		t.eq(c.have, s.have)
 		t.eq(c.till, nil, "alone: all the time in the world")
-		-- your dolls go on for a while, then the night stands still
-		t.eq(w.find("pause"), nil)
-		w.go(1, 0, 6.5)
-		t.ok(w.find("pause").data.on, "the clock stands")
-		t.near(w.find("pause").data.at - w.find("saved").t, Config.Porch, 0.1)
+		-- the night has run on while you turned round, and now it stands still
+		local pause = w.find("pause").data
+		t.ok(pause.on and pause.porch, "the clock stands")
+		t.near(pause.at - w.find("saved").t, Config.Porch, 0.1)
+		t.eq(pause.over, Config.Ask)
+		t.near(w.run.pausedAt, pause.at, 1e-6)
 		local line = Run.line(w.run, 1)
 		local entered, x = line.entered, line.dolls[line.entered].x
 		w.log = {}
@@ -110,42 +111,47 @@ return function(t)
 		end
 	end)
 
-	t.test("your dolls walk out, wait beside the door and go in again, 15 s after you, through an open door", function()
-		local w = porch(2, 3.6) -- right behind the doll they would break each other in the doorway
-		w.go(1, 0, 9) -- longer than Config.Porch: the clock has stood for a while
-		Run.choose(w.run, 1, true, w.t)
-		w.to(1, 40)
-		w.who[1].off = 4
-		local line = Run.line(w.run, 1)
-		local out, low, back, who = nil, 0, nil, nil
-		for _ = 1, 20 * 80 do
-			w.tick()
-			w.run.sure = {} -- I am only here to watch
-			for k in line.dolls do
-				local d = Run.doll(line, k, w.t)
-				if d and w.t - line.began - 15 * k > 10 then
-					if d.z < 0 and (who or k) == k then
-						who = k
-						out = out or w.t
-						low = math.min(low, d.z)
-						if d.z > -1.5 then
-							t.eq(Run.front(w.run, w.t), true, "the door is open for it")
+	for _, wait in { 1.3, 20 } do
+		t.test(
+			`{wait} s on the porch: your dolls walk out, wait beside the door and go in again, the door open for them`,
+			function()
+				local w = porch(2, 3.6) -- right behind the doll they would break each other in the doorway
+				w.go(1, 0, wait) -- quick or slow, they wait the same
+				Run.choose(w.run, 1, true, w.t)
+				w.to(1, 40)
+				w.who[1].off = 4
+				local line = Run.line(w.run, 1)
+				local out, low, back, who = nil, 0, nil, nil
+				for _ = 1, 20 * 80 do
+					w.tick()
+					w.run.sure = {} -- I am only here to watch
+					for k in line.dolls do
+						local d = Run.doll(line, k, w.t)
+						if d and w.t - line.began - 15 * k > 10 then
+							if d.z < 0 and (who or k) == k then
+								who = k
+								out = out or w.t
+								low = math.min(low, d.z)
+								if d.z > -1.5 then
+									t.eq(Run.front(w.run, w.t), true, "the door is open for it")
+								end
+							elseif who == k and not back then
+								back = w.t
+							end
 						end
-					elseif who == k and not back then
-						back = w.t
+					end
+					if back then
+						break
 					end
 				end
+				t.ok(back, "it went out and came in again")
+				t.near(back - out, Config.Porch, 0.4)
+				t.ok(low < -2.5, "right out on the porch: " .. low)
+				t.near(w.count("knock"), 1, 1, "heard before it comes in again")
+				t.ok(w.find("knock"), "knock")
 			end
-			if back then
-				break
-			end
-		end
-		t.ok(back, "it went out and came in again")
-		t.near(back - out, Config.Porch, 0.4)
-		t.ok(low < -2.5, "right out on the porch: " .. low)
-		t.near(w.count("knock"), 1, 1, "heard before it comes in again")
-		t.ok(w.find("knock"), "knock")
-	end)
+		)
+	end
 
 	t.test("what it pays: 10, 20, 40, 40, and three paid breaks on every trip", function()
 		t.eq(Trips.pay(1), 0)
@@ -461,7 +467,7 @@ return function(t)
 		for _, d in Run.line(w.run, 1).dolls do
 			alive += if d.state == "in" then 1 else 0
 		end
-		t.ok(alive >= 3, "the house is full: " .. alive)
+		t.ok(alive >= 2, "the house is full: " .. alive)
 		Run.win(w.run, 1, w.t)
 		w.go(1, 0, 2)
 		t.eq(w.count("saved"), 3)

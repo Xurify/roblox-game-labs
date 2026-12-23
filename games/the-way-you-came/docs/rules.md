@@ -29,8 +29,8 @@
 `run` -> somebody steps out with the person -> `choose` -> "One more" -> `enter` -> first step over the doorstep -> `run`.
 `run` -> everybody caught -> `over` -> on the first trip the same house again, on a later one `out`. "Stop" -> `out`.
 
-- On the porch the clock runs on for at most `Config.Porch` (7.5 s). Then `pausedAt` is set and every clock stands until the first step over the doorstep. `resume` moves every start time by the length of the break, exactly like the pause button.
-- In the recorded walk you stand beside the door for as long as the clock ran, another place on every trip (`BESIDE`). Where you really stand is in front of the door, and there a doll would stand in your face.
+- On the porch the night runs on by `Config.Porch` (7.5 s) within `Config.Ask` (1.2 s). Then `pausedAt` is set and every clock stands until the first step over the doorstep. `resume` moves every start time by the difference, exactly like the pause button. For somebody who goes in again within 7.5 s that difference is below 0.
+- In the recorded walk you stand beside the door for these 7.5 s, another place on every trip (`BESIDE`). Where you really stand is in front of the door, and there a doll would stand in your face.
 - Everything a trip earns goes to `run.hold` when somebody is out. What a player carries is `have`. "buttons" tells the sum.
 
 ## Choices the design left open

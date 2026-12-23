@@ -29,8 +29,8 @@ local Config = {
 	TripDolls = 2, -- so many more at once on every trip
 	MostDolls = 8,
 	Ask = 1.2, -- you are out: so long you see it before you are asked
-	-- The night goes on while you stand on the porch, but at most this long. Your dolls come out and wait as long as you did.
-	-- Half the rhythm of the door: they come in again when nobody else goes out. At 1.2 s they came back at you in the doorway
+	-- While you turn round the night runs on by this much, then it stands still until your first step inside. Your dolls wait
+	-- that long beside the door. Half the rhythm of the door, so they come in again when nobody is going out
 	Porch = 7.5,
 	ChooseFriends = 10, -- seconds in which everybody has to say "One more"
 	CrackAhead = 6, -- the floor opens this long before two dolls break each other

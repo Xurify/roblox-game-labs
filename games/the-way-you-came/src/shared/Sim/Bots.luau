@@ -411,6 +411,19 @@ function Bots.play(
 						table.insert(paths, list)
 					end
 				end
+				-- after the knock everybody knows who stands behind the front door. Only on later trips: the houses of
+				-- the nights were picked with players who find out when it opens
+				local soon = line.began + (line.entered + 1) * Config.Delay - t
+				if run.trip > 1 and dir == -1 and me.s < 16 and soon < Config.DoorKnock then
+					local list = {}
+					for q = 0, 13 do
+						local x, z, yaw = Run.at(line.samples, q * 0.2 - soon, 1)
+						table.insert(list, x)
+						table.insert(list, z)
+						table.insert(list, yaw)
+					end
+					table.insert(paths, list)
+				end
 				if #paths > 0 then
 					local value = -math.huge
 					for _, move in { 1, 0, -1 } do
