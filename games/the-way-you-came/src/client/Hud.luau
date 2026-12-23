@@ -5,11 +5,15 @@
 --   Hud.goal(face, text, colour?)      face: "Nell" ... or "" for the player. A new text turns the tape over
 --   Hud.beads(list, fill)              one id per doll in the house, in the order they came in; fill 0 to 1 is the
 --                                      clock of the next one. Call it every frame if you like
---   Hud.split(id)                      that doll broke: its bead falls apart. Take it out of the list after this
+--   Hud.smash(a, b?)                   those dolls broke: their beads run into each other and burst. One alone just bursts
+--   Hud.ripple(position)               a red ring around a crash that is far away or behind walls
+--   Hud.goals(words or nil)            the three stars of the night under the tape, before the clock starts; nil folds them
+--   Hud.all(icon or nil)               everything is found: a small gold sign on the goal tape
 --   Hud.buttons(n, from?)              what you carry. from: a world position (Vector3), it flies up from there
 --   Hud.treasure({ { what, got } }, from?)   ring, thimble, locket
---   Hud.close(pay, row) / Hud.crash(pay)     the yellow tape measure. pay 0 shows no number
---   Hud.marker(position or nil, icon?) the gold button in the world, with E, X or, on touch, the icon
+--   Hud.close(pay, row) / Hud.crash(pay) / Hud.snap(pay)   the yellow tape measure. pay 0 shows no number
+--   Hud.marker(position or nil, icon?, held?)   the gold button in the world, with E, X or, on touch, the icon. held: the
+--                                      position is in front of the camera, on what you hold (keys only)
 --   Hud.use(icon or nil)               the thumb button, touch only: "hand", "trap", "lever". nil = nothing in reach
 --   Hud.edge(angle, strength)          a doll you cannot see: 0 ahead, math.pi / 2 right, math.pi behind. 0 to 1
 --   Hud.caption(text)                  "[footsteps] left"; only when Hud.captions is on
@@ -64,6 +68,9 @@ local function calm(): boolean
 	return GuiService.ReducedMotionEnabled
 end
 local IN, OUT = Enum.EasingDirection.In, Enum.EasingDirection.Out
+-- A picture of a doll's head for the beads: fn(id) gives a fresh one, id nil = your own. Without it they show a plain
+-- wooden face.
+Hud.head = nil :: ((any?) -> ViewportFrame?)?
 local QUAD, BACK = Enum.EasingStyle.Quad, Enum.EasingStyle.Back
 
 -- ---------------------------------------------------------------- light and dark
@@ -109,7 +116,9 @@ local ids: { any } = {}
 local fill = 0
 local have = 0
 local loot: { { what: string, got: boolean } } = {}
-local markAt: Vector3?, markIcon = nil, "hand"
+local markAt: Vector3?, markIcon, markHeld = nil, "hand", false
+local goals: { string }? = nil
+local allIcon: string? = nil
 local useIcon: string? = nil
 
 -- ---------------------------------------------------------------- and what it shows
@@ -121,7 +130,10 @@ local ui: {
 	thread: ImageLabel,
 	beads: { [any]: Bead },
 	next: Frame,
+	nextRing: ImageLabel,
+	nextBead: ImageLabel?,
 	nextClip: Frame,
+	goals: Frame?,
 	more: TextLabel,
 	count: TextLabel,
 	purse: ImageLabel,
@@ -155,6 +167,105 @@ local function goalTape(u: any)
 	t.root.Position = UDim2.new(0.5, 0, 0, px(7, 18))
 	t.root.ZIndex = 3
 	u.goal = t
+	if allIcon then
+		local size = px(34, 62)
+		local s = if allIcon == "button"
+			then Sewing.button(t.root, size)
+			else Sewing.icon(t.root, allIcon, size, Sewing.gold)
+		s.Name = "All"
+		s.AnchorPoint = Vector2.new(0, 0.5)
+		s.Position = UDim2.new(1, px(5, 10), 0.5, 0)
+	end
+end
+function Hud.all(icon: string?)
+	if icon == allIcon then
+		return
+	end
+	allIcon = icon
+	local u = ui
+	if not u then
+		return
+	end
+	goalTape(u)
+	local t = u.goal
+	local s = t and t.root:FindFirstChild("All")
+	if s then
+		Motion.pop(s :: GuiObject, 1.8)
+	end
+end
+
+-- star outlines with a few plain words, side by side
+local function goalRow(u: any, fresh: boolean)
+	if u.goals then
+		u.goals:Destroy()
+		u.goals = nil
+	end
+	u.line.Visible = goals == nil
+	local list = goals
+	if not list then
+		return
+	end
+	local star, step = px(34, 74), px(128, 250)
+	local tall = false
+	for _, word in list do
+		tall = tall or #word > 14
+	end
+	local f = Sewing.frame(
+		u.root,
+		"Goals",
+		UDim2.fromOffset(step * #list + px(8, 20), px(if tall then 92 else 66, if tall then 186 else 138)),
+		UDim2.new(0.5, 0, 0, px(54, 108)),
+		Vector2.new(0.5, 0)
+	)
+	u.goals = f
+	local cloth = Sewing.frame(f, "Cloth", UDim2.fromScale(1, 1), UDim2.new())
+	cloth.BackgroundColor3 = Sewing.night
+	cloth.BackgroundTransparency = 0.28
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, px(10, 20))
+	corner.Parent = cloth
+	for i, word in list do
+		local x = (i - 0.5) * step + px(4, 10)
+		local s = Sewing.star(f, star, false)
+		s.AnchorPoint = Vector2.new(0.5, 0)
+		s.Position = UDim2.fromOffset(x, px(3, 8))
+		local t = Sewing.text(f, word, px(18, 34), Sewing.cotton, true)
+		t.TextWrapped = true
+		t.TextYAlignment = Enum.TextYAlignment.Top
+		t.LineHeight = 0.88
+		t.AnchorPoint = Vector2.new(0.5, 0)
+		t.Size = UDim2.fromOffset(step - px(8, 16), px(50, 96))
+		t.Position = UDim2.fromOffset(x, star + px(4, 13))
+		if fresh and not calm() then
+			Motion.enter(s, 0.4 + i * 0.05, 5, 0.5)
+		end
+	end
+end
+function Hud.goals(list: { string }?)
+	local was = goals
+	goals = list
+	local u = ui
+	if not u then
+		return
+	end
+	local f = u.goals
+	if list or not was or not f or calm() then
+		goalRow(u, true)
+		return
+	end
+	-- folded up under the tape
+	u.goals = nil
+	f.ClipsDescendants = true
+	tween(f, 0.22, QUAD, IN, {
+		Size = UDim2.fromOffset(f.Size.X.Offset, 0),
+		Position = f.Position - UDim2.fromOffset(0, px(14, 30)),
+	}).Completed:Once(function()
+		f:Destroy()
+		if ui == u and not goals then
+			u.line.Visible = true
+			Motion.enter(u.line, 0.7, 6, 0.6)
+		end
+	end)
 end
 
 function Hud.goal(face: string?, text: string, colour: Color3?)
@@ -212,6 +323,26 @@ function Hud.goal(face: string?, text: string, colour: Color3?)
 	end)
 end
 
+-- a bead with the head of the doll it stands for: your hair, your collar
+local function face(pic: ImageLabel, size: number, id: any?)
+	local own = Hud.head
+	local bust = own and own(id)
+	if not bust then
+		return
+	end
+	Sewing.asBack(pic)
+	-- as wide as the disc, standing on its lower edge; the hair may reach over the top
+	bust.AnchorPoint = Vector2.new(0.5, 1)
+	bust.Position = UDim2.fromScale(0.5, 0.93)
+	bust.Size = UDim2.fromOffset(size, size * 2.4 / 2.05)
+	bust.ZIndex = pic.ZIndex + 1
+	bust.Parent = pic
+	local lids = Sewing.lids(pic, size * 0.76)
+	lids.AnchorPoint = Vector2.new(0.5, 0.5)
+	lids.Position = UDim2.fromScale(0.5, 0.375)
+	lids.ZIndex = pic.ZIndex + 2
+end
+
 -- the thread is as long as it has to be, and the beads sit on it
 local function lay(u: any, now: boolean?)
 	local size, gap = px(32, 64), px(37, 75)
@@ -240,10 +371,7 @@ local function lay(u: any, now: boolean?)
 				Sewing.frame(u.line, "Doll", UDim2.fromOffset(size, size), place(shown + 1), Vector2.new(0.5, 0.5))
 			local pic = Sewing.bead(f, size)
 			pic.ZIndex = 2
-			local own = Hud.head
-			if own then
-				own(f, size)
-			end
+			face(pic, size, id)
 			b = { frame = f, x = 0 }
 			u.beads[id] = b
 			if not now then
@@ -267,8 +395,6 @@ local function lay(u: any, now: boolean?)
 	u.more.Position = place(shown + 1)
 	u.next.Position = place(slots)
 end
--- A picture of your own doll's head for the beads: fn(frame, size). Without it they show a plain wooden face.
-Hud.head = nil :: ((Frame, number) -> ())?
 
 function Hud.beads(list: { any }, full: number)
 	local u = ui
@@ -292,39 +418,181 @@ function Hud.beads(list: { any }, full: number)
 		fill = full
 		if u then
 			u.nextClip.Size = UDim2.fromScale(1, full)
+			-- red: the next one is about to come in
+			local soon = full > 1 - 2.5 / 15
+			u.nextRing.ImageColor3 = if soon then Sewing.red else Color3.new(1, 1, 1)
+			local b = u.nextBead
+			if b and full > 0.02 and Hud.head then
+				u.nextBead = nil
+				face(b, b.Size.X.Offset, nil)
+			end
 		end
 	end
 end
 
-function Hud.split(id: any)
-	local u = ui
-	local b = u and u.beads[id]
-	if u and b then
-		u.beads[id] = nil
-		local size = px(32, 64)
-		for i, half in { Sewing.halves(u.root, size) } do
-			local p = b.frame.AbsolutePosition - u.root.AbsolutePosition
-			half.Position = UDim2.fromOffset(p.X, p.Y)
-			half.ZIndex = 6
-			local out = if i == 1 then -1 else 1
-			local t = tween(half, 0.5, QUAD, IN, {
-				Position = UDim2.fromOffset(p.X + out * size * 0.55, p.Y + px(60, 135)),
-				Rotation = out * 70,
-				ImageTransparency = 1,
-			})
-			t.Completed:Once(function()
-				half:Destroy()
-			end)
-		end
-		b.frame:Destroy()
+-- Wood flying across the glass: splinters and halves of beads, each with its own speed.
+type Bit = { g: GuiObject, x: number, y: number, vx: number, vy: number, spin: number, life: number }
+local bits: { Bit } = {}
+local function burst(u: any, x: number, y: number, size: number, beads: number)
+	local rng = Random.new()
+	local function fling(g: GuiObject, vx: number, vy: number, spin: number, life: number)
+		g.AnchorPoint = Vector2.new(0.5, 0.5)
+		g.Position = UDim2.fromOffset(x, y)
+		g.ZIndex = 7
+		table.insert(bits, { g = g, x = x, y = y, vx = vx, vy = vy, spin = spin, life = life })
 	end
-	local i = table.find(ids, id)
-	if i then
-		table.remove(ids, i)
-		if u then
+	for n = 1, beads do
+		local l, r = Sewing.halves(u.root, size * 1.1)
+		local out = if n == 1 then 1 else 0.55
+		fling(l, -size * rng:NextNumber(5, 7) * out, -size * rng:NextNumber(3, 6), -rng:NextNumber(200, 420), 0.8)
+		fling(r, size * rng:NextNumber(5, 7) * out, -size * rng:NextNumber(3, 6), rng:NextNumber(200, 420), 0.8)
+	end
+	for i = 1, 9 * beads do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local fast = size * rng:NextNumber(5, 13)
+		local g = Sewing.frame(
+			u.root,
+			"Splinter",
+			UDim2.fromOffset(math.max(2, size * rng:NextNumber(0.06, 0.12)), size * rng:NextNumber(0.25, 0.6))
+		)
+		g.BackgroundTransparency = 0
+		g.BackgroundColor3 = Color3.fromHex(if i % 3 == 0 then "F6D9A4" elseif i % 3 == 1 then "D9A56C" else "8E5A31")
+		g.Rotation = math.deg(a) + 90
+		fling(
+			g,
+			math.cos(a) * fast,
+			math.sin(a) * fast - size * 3,
+			rng:NextNumber(-500, 500),
+			rng:NextNumber(0.5, 0.85)
+		)
+	end
+	-- the ring of the hit
+	local ring = Sewing.hoop(u.root, Sewing.red)
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromOffset(x, y)
+	ring.Size = UDim2.fromOffset(size * 0.8, size * 0.8)
+	ring.ZIndex = 6
+	tween(ring, 0.3, QUAD, OUT, { Size = UDim2.fromOffset(size * 3.4, size * 3.4), ImageTransparency = 1 }).Completed:Once(
+		function()
+			ring:Destroy()
+		end
+	)
+end
+local function flying(dt: number)
+	for i = #bits, 1, -1 do
+		local b = bits[i]
+		b.life -= dt
+		if b.life <= 0 or not b.g.Parent then
+			b.g:Destroy()
+			table.remove(bits, i)
+			continue
+		end
+		b.vy += px(700, 1400) * dt
+		b.x += b.vx * dt
+		b.y += b.vy * dt
+		b.g.Position = UDim2.fromOffset(b.x, b.y)
+		b.g.Rotation += b.spin * dt
+		local fade = math.clamp(1 - b.life / 0.25, 0, 1)
+		if b.g:IsA("ImageLabel") then
+			b.g.ImageTransparency = fade
+		else
+			b.g.BackgroundTransparency = fade
+		end
+	end
+end
+
+function Hud.smash(a: any, b: any?)
+	local u = ui
+	local run: { Frame } = {}
+	for _, id in { a, b } do
+		local i = table.find(ids, id)
+		if i then
+			table.remove(ids, i)
+		end
+		local bead = u and u.beads[id]
+		if u and bead then
+			u.beads[id] = nil
+			local f = bead.frame
+			local p = f.AbsolutePosition - u.root.AbsolutePosition + f.AbsoluteSize / 2
+			f.Parent = u.root
+			f.Position = UDim2.fromOffset(p.X, p.Y)
+			f.ZIndex = 5
+			table.insert(run, f)
+		end
+	end
+	if not u then
+		return
+	end
+	if #run == 0 then
+		lay(u)
+		return
+	end
+	local size = px(32, 64)
+	local x, y = 0, 0
+	for _, f in run do
+		x += f.Position.X.Offset / #run
+		y += f.Position.Y.Offset / #run
+	end
+	if calm() then
+		for _, f in run do
+			f:Destroy()
+		end
+		lay(u)
+		return
+	end
+	local shown = on
+	-- a step back, then into each other
+	for _, f in run do
+		local s = Motion.scaleOf(f)
+		s.Scale = 1
+		tween(s, 0.28, QUAD, OUT, { Scale = 1.4 })
+		local away = math.sign(f.Position.X.Offset - x) * size * 0.35
+		tween(f, 0.12, QUAD, OUT, { Position = UDim2.fromOffset(f.Position.X.Offset + away, y) })
+		task.delay(0.12, function()
+			if f.Parent then
+				tween(f, 0.16, QUAD, IN, { Position = UDim2.fromOffset(x + math.sign(away) * size * 0.4, y) })
+			end
+		end)
+	end
+	task.delay(0.28, function()
+		for _, f in run do
+			f:Destroy()
+		end
+		if ui == u then
+			if shown and on then
+				burst(u, x, y, size * 1.3, #run)
+			end
 			lay(u)
 		end
+	end)
+end
+
+-- A red ring on the glass around a crash far away: at 100 studs a doll is only 30 pixels tall.
+function Hud.ripple(at: Vector3)
+	local u = ui
+	if not u or not on or calm() then
+		return
 	end
+	local ring = Sewing.hoop(u.root, Sewing.red)
+	ring.Name = "Ripple"
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.ZIndex = 0
+	local t0 = os.clock()
+	local c: RBXScriptConnection
+	c = RunService.RenderStepped:Connect(function()
+		local k = (os.clock() - t0) / 0.9
+		if k >= 1 or not ring.Parent then
+			c:Disconnect()
+			ring:Destroy()
+			return
+		end
+		local p, seen = workspace.CurrentCamera:WorldToViewportPoint(at)
+		local w = px(30, 60) + px(110, 220) * (1 - (1 - k) ^ 3)
+		ring.Visible = seen
+		ring.Size = UDim2.fromOffset(w, w)
+		ring.Position = UDim2.fromOffset(p.X - u.root.AbsolutePosition.X, p.Y - u.root.AbsolutePosition.Y)
+		ring.ImageTransparency = k * k
+	end)
 end
 
 -- from the thing on the floor to its place in the corner
@@ -508,12 +776,19 @@ end
 function Hud.crash(pay: number)
 	measure("Crash!", pay)
 end
+function Hud.snap(pay: number)
+	measure("Snap!", pay)
+end
 
 local function marked(u: any)
 	local key = Sewing.key()
 	Sewing.setCoat(u.marker, if key ~= "" then key else markIcon, true)
 end
-function Hud.marker(at: Vector3?, icon: string?)
+function Hud.marker(at: Vector3?, icon: string?, held: boolean?)
+	if held and Sewing.touch() then
+		at = nil -- the thumb button says it
+	end
+	markHeld = held == true
 	local new = icon or "hand"
 	local changed = new ~= markIcon
 	if at and not markAt and ui then
@@ -595,7 +870,7 @@ local function build()
 		root,
 		"Line",
 		UDim2.fromOffset(100, px(34, 77)),
-		UDim2.new(0.5, 0, 0, px(37, 70)),
+		UDim2.new(0.5, 0, 0, px(41, 82)),
 		Vector2.new(0.5, 0)
 	)
 	local thread = Sewing.thread(line)
@@ -603,7 +878,9 @@ local function build()
 	local size = px(32, 64)
 	local nextOne = Sewing.frame(line, "Next", UDim2.fromOffset(size, size), nil, Vector2.new(0.5, 0.5))
 	nextOne.ZIndex = 2
-	local empty = Sewing.dashes(nextOne, size)
+	local empty = Sewing.dashes(nextOne, size * 1.08)
+	empty.AnchorPoint = Vector2.new(0.5, 0.5)
+	empty.Position = UDim2.fromScale(0.5, 0.5)
 	empty.ZIndex = 1
 	local clip = Sewing.frame(nextOne, "Clip", UDim2.fromScale(1, fill), UDim2.fromScale(0, 1), Vector2.new(0, 1))
 	clip.ClipsDescendants = true
@@ -624,6 +901,13 @@ local function build()
 	pause.Activated:Connect(function()
 		Hud.onPause()
 	end)
+	if Sewing.key() == "E" then
+		local key = Sewing.text(root, "P", px(20, 36), Sewing.cotton, true)
+		key.Name = "PauseKey"
+		key.AnchorPoint = Vector2.new(0.5, 0)
+		key.Size = UDim2.fromOffset(px(30, 50), px(24, 42))
+		key.Position = UDim2.new(1, -edge - px(28, 45), 0, px(62, 108))
+	end
 	local count = Sewing.text(root, tostring(have), px(27, 51), Sewing.cotton, true)
 	count.Name = "Count"
 	count.AnchorPoint = Vector2.new(1, 0)
@@ -683,6 +967,9 @@ local function build()
 		thread = thread,
 		beads = {},
 		next = nextOne,
+		nextRing = empty,
+		nextBead = inner,
+		goals = nil,
 		nextClip = clip,
 		more = more,
 		count = count,
@@ -699,6 +986,7 @@ local function build()
 	lay(u, true)
 	lootRow(u)
 	marked(u)
+	goalRow(u, false)
 end
 
 function Hud.show(yes: boolean)
@@ -716,6 +1004,7 @@ function Hud.reset()
 	goalText, goalFace, goalColour = "", nil, nil
 	markAt = nil
 	useIcon = nil
+	goals, allIcon = nil, nil
 	build()
 end
 
@@ -738,10 +1027,11 @@ RunService.RenderStepped:Connect(function(dt)
 	if not u then
 		return
 	end
+	flying(dt)
 	local mark = u.marker
 	if on and markAt then
 		local cam = workspace.CurrentCamera
-		local p, seen = cam:WorldToViewportPoint(markAt)
+		local p, seen = cam:WorldToViewportPoint(if markHeld then cam.CFrame * markAt else markAt)
 		mark.Visible = seen
 		if seen then
 			-- never under the tape or the thumbs
@@ -749,7 +1039,7 @@ RunService.RenderStepped:Connect(function(dt)
 			local o = u.root.AbsolutePosition
 			mark.Position = UDim2.fromOffset(
 				math.clamp(p.X - o.X, px(40, 60), v.X - px(40, 60)),
-				math.clamp(p.Y - o.Y, px(130, 200), v.Y * 0.8)
+				math.clamp(p.Y - o.Y, px(130, 200), if markHeld then v.Y - o.Y - px(40, 60) else v.Y * 0.8)
 			)
 		end
 	elseif mark.Visible then

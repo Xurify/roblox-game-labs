@@ -41,6 +41,7 @@ export type Options = {
 	canSkip: boolean?,
 	skip: (() -> ())?,
 	above: (() -> ())?,
+	eyes: (() -> ())?, -- the moment its eyes open
 }
 
 function Caught.stop()
@@ -100,7 +101,7 @@ function Caught.play(o: Options)
 	local was = cam.CameraType
 	cam.CameraType = Enum.CameraType.Scriptable
 	local from, fov = cam.CFrame, cam.FieldOfView
-	local above = false
+	local above, stared = false, false
 	local c = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
 		fill(t / total)
@@ -109,6 +110,12 @@ function Caught.play(o: Options)
 		end
 		if above or not o.face then
 			return
+		end
+		if t > 0.2 and not stared then
+			stared = true -- you are in front of it, and only now it looks at you
+			if o.eyes then
+				o.eyes()
+			end
 		end
 		local spot = if typeof(o.face) == "Instance" then (o.face :: BasePart).Position else o.face :: Vector3
 		local k = 1 - (1 - math.clamp(t / 0.25, 0, 1)) ^ 3

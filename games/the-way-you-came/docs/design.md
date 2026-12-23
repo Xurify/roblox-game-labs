@@ -64,17 +64,22 @@ The full direction with sizes, colours and motion is in the art report (path in 
 - No shop, no run button, no marbles, no chandelier. Porch and title are one set.
 - Title: "Play" and the settings button. After the first win: a tape "Night 2" with arrows to replay older nights, three star outlines with their goals, the jar.
 - Play goes straight to first person on the porch in front of the open door. No loading screen: a short iris or fade.
-- In the house: goal tape with a face ("Find Nell", after pickup "Get Nell out"), the thread with one bead per doll and a filling bead that is the 15 s clock, buttons and treasure top right, pause. Close pass tape. Nothing else. No captions unless switched on.
+- On the porch, until you cross the step: the three star goals under the goal tape. When everything the second star asks for is found, a small gold ring (night 1: a button) hangs on the goal tape.
+- In the house: goal tape with a face ("Find Nell", after pickup "Get Nell out"), the thread with one bead per doll and a filling bead that is the 15 s clock (each bead has its player's own hair and shirt; the ring of the next one is red for its last 2.5 s), buttons and treasure top right, pause. Close pass tape. Nothing else. No captions unless switched on.
 - Colour law: gold = take, use, go. Red = a doll is or will be here. Cream = you walked here. Nothing else may be red or gold.
 - Prints light up red 3 s ahead of a doll (about 36 studs of walking), brightest at its feet.
 - Dolls have a big brass wind-up key in the back, turning.
+- A doll's eyes are carved shut. Within 6.5 studs and in plain sight, again at the close pass, and in the caught moment they are open for 0.3 s: black glass, head turned to you. In the caught moment the house also goes dark for that time and one light comes from below (not on the gentle setting). Nothing explains it.
+- Two dolls break, or one in a trap: heard in the whole house, every lamp dips for 0.25 s, the pieces glow red through the walls for 1 s with a red ring round the spot, the beads run into each other and burst. Close by the picture stands still for 0.08 s, then splinters, limbs and a rolling head, and a small kick. The map after the night shows the same burst and holds for 0.4 s.
+- The first doll of night 1 walks in its own warm light for its first 10 s inside.
+- On the way back the yarn fades within about 4 studs of red prints.
 - You carry the person on your back: knitted arms round your neck and mittens at the bottom of the screen. They squeeze and shiver when a doll is close.
 - Caught: its face for 0.5 s, view from above 1.6 s showing your last 6 s, red tape "Caught!", gold patch "Again". Any press skips.
 - Result: the whole run from above in 8 s as running stitches, stars, buttons, "Next".
 - Pause really stops the night when you are alone.
 
 ## 6. Words
-Every word in the game: Play, Night 2, Find Nell, Get Nell out, Close!, Crash!, Caught!, Again, Nell is out!, All buttons, All treasure, Not caught, Break a doll, Break 3 dolls, Out by the 2nd gate, 3 close in a row, Next, Back, Start over, Leave, Sound, Scary, Look speed, Captions, On, Off. The owner hates text that sounds like AI. No mood lines, no jokes, no explanations. If a line is not in this list, it needs a very good reason.
+Every word in the game: Play, Night 2, Find Nell, Get Nell out, Close!, Crash!, Snap!, Caught!, Again, Nell is out!, All buttons, All treasure, Not caught, Break a doll, Break 3 dolls, Out by the 2nd gate, 3 close in a row, Next, Back, Start over, Leave, Sound, Scary, Look speed, Captions, On, Off. The owner hates text that sounds like AI. No mood lines, no jokes, no explanations. If a line is not in this list, it needs a very good reason.
 
 ## 7. Sound
 Real recordings from creator "ProSoundEffects" in Roblox's library (exception to "no asset IDs", audio only). Never the pitched built-in plastic sounds. What you hear is information: a knock 1.5 s before the front door opens, footsteps within 12 studs also through walls, always from where the doll is. A quiet music box while you walk; when you pick up the person it changes; near a doll it thins out. Breaking dolls sounds great.

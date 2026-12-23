@@ -131,7 +131,7 @@ return function(Lab)
 					go, hide = false, dir == -1
 				end
 			end
-			if dir == -1 and s < 11 and not w.open then go, hide = false, true end
+			if dir == -1 and s < 11 then local phase = now % 15 if not w.open or phase > 10 or phase < 0.25 then go, hide = false, true end end
 			if not o.blind and dir == -1 then
 				-- in front of a narrow piece: is somebody in it, or about to be?
 				local a

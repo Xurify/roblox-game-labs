@@ -169,6 +169,38 @@ local function moveTo(p: BasePart, at: CFrame, k: number?)
 end
 
 -- ---------------------------------------------------------------- yarn
+type Bitten = { part: BasePart, x: number, z: number, k: number }
+local Yarn = {}
+Yarn.__index = Yarn
+export type Yarn = typeof(setmetatable({} :: { folder: Folder, bits: { Bitten } }, Yarn))
+
+-- Fades the yarn within about 4 studs of the red prints (lit = Prints.lit), so that it never leads you into a doll.
+-- on = false brings all of it back. Call it about ten times a second.
+function Yarn.shy(self: Yarn, lit: { [any]: boolean }, on: boolean)
+	local red: { [number]: boolean } = {}
+	if on then
+		-- squares of 2 studs around every red print
+		for p in lit do
+			local cx, cz = p.x // 2, p.z // 2
+			for i = -2, 2 do
+				for j = -2, 2 do
+					if i * i + j * j < 7 then
+						red[(cx + i) * 4096 + cz + j] = true
+					end
+				end
+			end
+		end
+	end
+	for _, b in self.bits do
+		local want = if red[(b.x // 2) * 4096 + b.z // 2] then 1 else 0
+		if b.k ~= want then
+			-- gone in a fifth of a second, back in half a second
+			b.k = if want == 1 then math.min(1, b.k + 0.5) else math.max(0, b.k - 0.2)
+			b.part.Transparency = b.k
+		end
+	end
+end
+
 function Things.yarn(
 	parent: Instance,
 	origin: Vector3,
@@ -176,9 +208,10 @@ function Things.yarn(
 	color: Color3,
 	height: Height,
 	dark: boolean
-): Folder
+): Yarn
 	local into = Instance.new("Folder")
 	into.Name = "Yarn"
+	local bits: { Bitten } = {}
 	-- round the corners first, then let it wander a little, the way a dropped thread does
 	local pts: { Vector3 } = {}
 	for i, p in route do
@@ -231,13 +264,15 @@ function Things.yarn(
 			)
 			p.Shape = Enum.PartType.Cylinder
 			p.CastShadow = false
+			local mid = (fine[i] + fine[i + 1]) / 2
+			table.insert(bits, { part = p, x = mid.X, z = mid.Z, k = 0 })
 		end
 		if i % 60 == 0 then
 			Make.pace()
 		end
 	end
 	into.Parent = parent
-	return into
+	return setmetatable({ folder = into, bits = bits }, Yarn)
 end
 
 -- ---------------------------------------------------------------- buttons and treasure

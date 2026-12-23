@@ -113,6 +113,29 @@ Made while building step 1. Almost all of these are guesses: they follow from th
 | The key simply lying there on floor 1 | The test player had it after 26 seconds and never saw what was coming |
 | Glass in the courtyard windows | It mirrored the candles and hid who was walking on the other side |
 
+## What you see when dolls break, and their eyes (2026-12-23, evening)
+
+"Measured" means measured by us in our own test runs. "Guess" means nobody has tested it on players yet.
+
+| Decision | Why |
+|---|---|
+| A crash is heard in the whole house, all lamps dip, the pieces glow red through the walls, and the beads at the top run into each other and burst | Measured: in five nights with real keys all 7 breaks happened out of sight, 29 to 156 studs away, and the sound only reached 90 to 120. The most original thing in the game went unnoticed. That this makes people try for crashes is a guess |
+| Close by, the picture stands still for 0.08 s and the pieces keep their own colours under a thin red edge | Our first version painted everything flat red. In the pictures you could not see that it was wood |
+| A red ring round a crash that is far away | In our pictures two dolls 45 studs away behind a wall were a red spot 40 pixels tall. Easy to miss |
+| "Snap!" on the same yellow tape when a trap breaks a doll | Measured: a trap broke a doll and the only thing that changed on screen was one bead fewer |
+| The result map stops for 0.4 s at each crash | It is the one place where you see how you made it. How long is a guess |
+| Shut eyes that open for 0.3 s when a doll notices you | A reviewer found the doll that catches you asleep and blushing, so the one scare was sweet. That open eyes frighten more is a guess |
+| The eyes are plain black without any grey, with one white point | The first pair had reflections and two points of light and looked cute in the pictures |
+| They open at 6.5 studs, not only at the close pass | The server knows about a close pass only when the doll is already half a stud past its nearest point. By then it is behind your shoulder |
+| In the caught moment the house goes dark and the light comes from below | A face lit from below is the oldest trick there is. A guess for this game. Off on the gentle setting |
+| Night 1's first doll has its own light | Measured: a test player who never looked round finished night 1 without once seeing a doll |
+| Star goals on the porch | Measured: pressing "Next" skipped the title, the only place that showed them. Night 2's goals were first seen on its result, already failed |
+| The yarn fades near red prints while you carry somebody | Measured: walking on the yarn both ways was caught at the first meeting in 2 of 2 tries. The line said "walk here" where the red said "do not" |
+| The key for the trap sits on the trap in your hand | Measured: it was on screen in 2 of 15 pictures, because the footprint it sat on is below the edge of the picture |
+| Beads with your own hair and shirt | A reviewer took the plain faces for progress towards something. That hair makes them read as "yours" is a guess |
+| The lantern in dark nights is a third smaller and further out | In the pictures it hung exactly over the footprints you have to read |
+| Windows and boards on the back of the house, sleeping wooden faces in the portraits | Both looked unfinished in the pictures. You see the back from nearly every courtyard |
+
 ## Close relatives
 
 - [Echo](https://en.wikipedia.org/wiki/Echo_(2017_video_game)) (2017): copies of you learn what you did while the lights were on. The page doesn't mention them walking your exact route.

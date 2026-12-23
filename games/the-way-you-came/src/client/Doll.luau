@@ -5,8 +5,11 @@
 --   Doll.load()                    carve everything once (yields); Doll.loaded says when it is there
 --   Doll.dress(model): boolean     model: a copy of an R15 character with Motor6Ds named after its joints
 --   Doll.paint(model, name)        "pine", "china", "gold", "moss", "lacquer"; again later to change it
+--   Doll.eyes(model, open)         black glass eyes over the shut lids, or the lids again
 --   Doll.turn(model, t)            turns the brass key in the back; t = seconds
---   Doll.burst(model, into, push, floor)   the doll falls apart into its own pieces (they clean up after themselves)
+--   Doll.burst(model, into, push, floor): Model   the doll falls apart into its own pieces (they clean up after
+--                                  themselves). They glow red through the walls for the first second
+--   Doll.glow(model, seconds, edge?)   red through every wall; edge = only its outline
 --   Doll.hand(color): MeshPart?    one loose wooden hand, for gifts and for the hand that holds the trap
 local Mesh = require(script.Parent.Kit.Mesh)
 
@@ -289,6 +292,36 @@ local function head(): MeshPart?
 	return b:build({ smooth = 50, material = Enum.Material.Wood, name = "WoodenHead", uv = 3 })
 end
 
+-- The eyes nobody sees until it notices you: two black glass beads that stand out over the shut lids, each in a dark
+-- ring of wood, with a hard point of light on them. what: "glass", "ring", "glint"
+local function eyes(what: string): MeshPart?
+	local b = Mesh.new()
+	for side = -1, 1, 2 do
+		local x, y = side * 0.222, if side == 1 then -0.015 else -0.05
+		local z = -0.56 * math.sqrt(1 - (x / 0.57) ^ 2 - (y / 0.66) ^ 2)
+		local at = CFrame.lookAt(v3(x, y, z * 0.985), v3(x * 1.25, y * 1.1, z * 2))
+		if what == "glass" then
+			b:blob(v3(0.28, 0.3, 0.2), 3, at, Color3.fromRGB(4, 3, 7))
+		elseif what == "ring" then
+			local ring = {}
+			for i = 0, 24 do
+				local a = i / 24 * 2 * math.pi
+				table.insert(ring, at * v3(math.cos(a) * 0.155, math.sin(a) * 0.165, -0.012))
+			end
+			b:tube(ring, 0.03, 6, Color3.fromRGB(44, 26, 22))
+		else
+			-- one hard point, on the same side in both
+			b:blob(v3(0.032, 0.036, 0.02), 2, at * cf(-0.036, 0.05, -0.091), PINE)
+		end
+	end
+	return b:build({
+		smooth = 60,
+		-- the glass is Neon in black: no lamp ever makes it grey
+		material = if what == "ring" then Enum.Material.Wood else Enum.Material.Neon,
+		name = "Eye",
+	})
+end
+
 -- Hangs from the wrist: a flat palm, four stiff fingers a little bent, a thumb towards the front.
 local function hand(): MeshPart?
 	local b = Mesh.new()
@@ -380,6 +413,15 @@ function Doll.load()
 		hand = hand,
 		shoe = shoe,
 		key = key,
+		eyeGlass = function()
+			return eyes("glass")
+		end,
+		eyeRing = function()
+			return eyes("ring")
+		end,
+		eyeGlint = function()
+			return eyes("glint")
+		end,
 		chest = wood("Chest", CHEST),
 		hips = wood("Hips", HIPS),
 		upperArm = wood("UpperArm", UPPER_ARM),
@@ -582,6 +624,14 @@ function Doll.dress(model: Model): boolean
 
 	local s = own.Size.Y / 1.2
 	hang(made.head, own, CFrame.identity, Vector3.one * s)
+	for _, name in { "eyeGlass", "eyeRing", "eyeGlint" } do
+		local e = hang(made[name], own, CFrame.identity, Vector3.one * s)
+		if e then
+			e:SetAttribute("Eye", true)
+			e.CastShadow = false
+			e.Transparency = 1
+		end
+	end
 	ball(own, neck.C1.Position + v3(0, 0.02 * s, 0), 0.4 * s)
 	local back = hang(made.key, chest, at * cf(0, 0.12 * k, 0.42 * k), one)
 	if back then
@@ -627,6 +677,31 @@ function Doll.paint(model: Instance, name: string)
 	end
 end
 
+function Doll.eyes(model: Instance, open: boolean)
+	local h = model:FindFirstChild("Head")
+	for _, d in if h then h:GetChildren() else {} do
+		if d:IsA("BasePart") and d:GetAttribute("Eye") then
+			d.Transparency = if open then 0 else 1
+		end
+	end
+end
+
+function Doll.glow(model: Instance, seconds: number, edge: boolean?)
+	local h = Instance.new("Highlight")
+	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	h.FillColor = Color3.fromRGB(255, 52, 34)
+	h.OutlineColor = Color3.fromRGB(255, 84, 52)
+	h.FillTransparency = if edge then 1 else 0.25
+	h.OutlineTransparency = 0
+	h.Adornee = model
+	h.Parent = model
+	local slow = TweenInfo.new(seconds * 0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 0, false, seconds * 0.5)
+	game:GetService("TweenService"):Create(h, slow, { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+	task.delay(seconds, function()
+		h:Destroy()
+	end)
+end
+
 function Doll.turn(model: Model, t: number)
 	local chest = model:FindFirstChild("UpperTorso")
 	local p: Instance? = chest and chest:FindFirstChild("WindUpKey")
@@ -653,9 +728,18 @@ function Doll.hand(color: Color3?): MeshPart?
 end
 
 local GOLDEN = Color3.fromRGB(255, 201, 74)
+-- near: you see it happen, so it keeps its own colours under a red edge; otherwise it glows red through the walls.
 -- into: a folder in the world. push: the way the parts fly (studs per second). floor: height of the floor there.
-function Doll.burst(model: Model, into: Instance, push: Vector3, floor: number)
+function Doll.burst(model: Model, parent: Instance, push: Vector3, floor: number, near: boolean?): Model
 	local rng = Random.new()
+	local into = Instance.new("Model")
+	into.Name = "Wreck"
+	into.Parent = parent
+	Doll.glow(into, if near then 0.5 else 1, near)
+	task.delay(7, function()
+		into:Destroy()
+	end)
+	local wood = WOOD
 	local middle = model:GetPivot().Position
 	local parts: { BasePart } = {}
 	local function free(p: BasePart, speed: number, spin: number)
@@ -682,7 +766,7 @@ function Doll.burst(model: Model, into: Instance, push: Vector3, floor: number)
 		local lead: BasePart? = nil
 		local rest: { BasePart } = {}
 		for _, d in rig:GetChildren() do
-			if d:IsA("BasePart") and d.Name ~= "WindUpKey" then
+			if d:IsA("BasePart") and d.Name ~= "WindUpKey" and not d:GetAttribute("Eye") then
 				if d:GetAttribute("Wood") or d.Name == "WoodenShoe" then
 					lead = d
 				else
@@ -727,8 +811,36 @@ function Doll.burst(model: Model, into: Instance, push: Vector3, floor: number)
 					end
 				end
 			end
-			free(copy, if rig.Name == "Head" then 7 else 15, 14)
+			if rig.Name == "Head" then
+				wood = l.Color
+				-- an egg does not roll by itself: there is a ball in it that does
+				local round = Instance.new("Part")
+				round.Shape = Enum.PartType.Ball
+				round.Size = Vector3.one * math.min(l.Size.X, l.Size.Y, l.Size.Z)
+				round.Transparency = 1
+				round:SetAttribute("Hidden", true)
+				round.CFrame = copy.CFrame
+				copy.CanCollide, copy.CanTouch, copy.CanQuery = false, false, false
+				copy.Massless, copy.Anchored = true, false
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = round, copy
+				w.Parent = copy
+				copy.Parent = round
+				free(round, 11, 18)
+			else
+				free(copy, 15, 14)
+			end
 		end
+	end
+	-- long splinters, pale where the wood broke
+	for _ = 1, 16 do
+		local p = Instance.new("WedgePart")
+		p.Size = v3(rng:NextNumber(0.05, 0.11), rng:NextNumber(0.35, 1.05), rng:NextNumber(0.07, 0.16))
+		p.Color = wood:Lerp(Color3.fromRGB(246, 214, 160), rng:NextNumber(0.3, 1))
+		p.Material = Enum.Material.Wood
+		p.CFrame = cf(middle + rng:NextUnitVector() * v3(0.7, 1.4, 0.7))
+			* CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
+		free(p, 24, 40)
 	end
 	for _ = 1, 6 do
 		local p = Instance.new("Part")
@@ -776,6 +888,23 @@ function Doll.burst(model: Model, into: Instance, push: Vector3, floor: number)
 			spin:Destroy()
 		end)
 	end
+	-- one hard flash, so that the pieces are lit while they fly
+	local bang = Instance.new("Part")
+	bang.Size = Vector3.one * 0.1
+	bang.Transparency = 1
+	bang.Anchored = true
+	bang.CanCollide, bang.CanQuery, bang.CanTouch = false, false, false
+	bang.Position = middle + v3(0, 1, 0)
+	local flash = Instance.new("PointLight")
+	flash.Color = Color3.fromRGB(255, 170, 96)
+	flash.Range = 24
+	flash.Brightness = 5
+	flash.Parent = bang
+	bang.Parent = parent
+	game:GetService("TweenService"):Create(flash, TweenInfo.new(0.45), { Brightness = 0 }):Play()
+	task.delay(0.5, function()
+		bang:Destroy()
+	end)
 	local dust = Instance.new("Attachment")
 	dust.WorldPosition = middle
 	dust.Parent = workspace.Terrain
@@ -808,7 +937,9 @@ function Doll.burst(model: Model, into: Instance, push: Vector3, floor: number)
 	task.delay(4.5, function()
 		for i = 1, 20 do
 			for _, p in parts do
-				p.Transparency = i / 20
+				if not p:GetAttribute("Hidden") then
+					p.Transparency = i / 20
+				end
 				for _, d in p:GetDescendants() do
 					if d:IsA("BasePart") then
 						d.Transparency = i / 20
@@ -821,6 +952,7 @@ function Doll.burst(model: Model, into: Instance, push: Vector3, floor: number)
 			p:Destroy()
 		end
 	end)
+	return into
 end
 
 return Doll
