@@ -8,6 +8,7 @@ return {
 	-- one line at a time, at the bottom
 	take = "Take one thing.",
 	ready = "You are shrinking. Open a way to the little door.",
+	early = "Drink the cup to shrink now.",
 	go = "Follow the lights to the little door.",
 	flap = "Too heavy. It opens for the cat.",
 	cat = "The cat wants it. Hide.",
@@ -32,4 +33,5 @@ return {
 	new = "New on the shelf",
 	far = "%s: %s from the door",
 	brought = "%s brought",
+	lights = "Lights found: %d",
 }

@@ -143,7 +143,7 @@ function Round.join(r: Round, id: number, late: number): Player
 		late = late,
 		x = Room.Spawn.x + (n % 2) * 14,
 		y = 0,
-		z = Room.Spawn.z + (n % 4) * 16 - (if n > 0 then 8 else 0),
+		z = Room.Spawn.z - (n % 4) * 15,
 		vx = 0,
 		vz = 0,
 		h = Size.Big,

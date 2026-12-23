@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Real play-test in a hidden Studio:  bash games/smaller/lab/go.sh <name> "<plan plan ...>" [seconds] [more playtest.py options]
-# plans: wall train high all cat none drink. Pictures and log: lab/out/smaller-<name>/smaller/
+# plans: wall train high all cat none, and with +cup behind it they drink the cup. Pictures and log: lab/out/smaller-<name>/smaller/
 set -u
 cd "$(dirname "$0")/../../.." || exit 1
 export LAB_STUDIOS=3

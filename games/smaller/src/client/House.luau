@@ -186,6 +186,11 @@ function House.new(parent: Instance): House
 	add("box", v3(5, 0.12, 5), cf(444.6, 0.06, 150), rgb(196, 96, 92), M.Fabric)
 	local _ = door
 
+	-- inside the walls: light falls in through the cracks
+	for _, at in { v3(262, 3.4, 26.8), v3(296, 3.4, 26.8), v3(330, 3.4, 26.8), v3(353.8, 3.4, 40), v3(464, 2.6, 152.8) } do
+		Look.light(add("ball", v3(0.5, 0.5, 0.5), cf(at), WARM, M.Neon), rgb(255, 176, 96), 1.5, 34)
+	end
+
 	-- carpet
 	local wool = Room.Wool
 	add(
@@ -221,9 +226,9 @@ function House.new(parent: Instance): House
 	end
 	local star = add("ball", v3(5, 5, 5), cf(46, 73, 140), rgb(255, 226, 140), M.Neon)
 	for _, at in { v3(68, 24, 124), v3(30, 34, 118), v3(60, 50, 152) } do
-		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), rgb(255, 196, 130), 1.6, 58)
+		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), rgb(255, 196, 130), 1.1, 90)
 	end
-	Look.light(star, WARM, 1, 40)
+	Look.light(star, WARM, 0.8, 70)
 
 	-- fire
 	add("box", v3(32, 24, 9), cf(120, 13, 9.2), rgb(28, 20, 20), M.Slate)
@@ -245,7 +250,7 @@ function House.new(parent: Instance): House
 	for _, at in { v3(120, 12, 20), v3(120, 26, 44), v3(150, 14, 34) } do
 		table.insert(
 			self.fires,
-			Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), FIRE, 2.4, 60, #self.fires == 0)
+			Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), FIRE, 2.4, 105, #self.fires == 0)
 		)
 	end
 
@@ -253,7 +258,7 @@ function House.new(parent: Instance): House
 	add("box", v3(31.4, 14.6, 9.4), cf(180, 31, 7), rgb(70, 170, 200), M.Glass, 0.6)
 	add("box", v3(31.6, 1.6, 9.6), cf(180, 24, 7), rgb(226, 196, 140), M.Sand)
 	add("box", v3(33, 1, 11), cf(180, 40.4, 7), rgb(50, 52, 60), M.Metal)
-	Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(180, 34, 16), WARM, nil, 1), rgb(120, 210, 230), 1.4, 46)
+	Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(180, 34, 16), WARM, nil, 1), rgb(120, 210, 230), 1, 70)
 	for i = 1, 5 do
 		local c = Color3.fromHSV((0.02 + i * 0.13) % 1, 0.75, 1)
 		table.insert(self.fish, {
@@ -287,7 +292,7 @@ function House.new(parent: Instance): House
 		add("box", v3(1.2, 36, 1), cf(x, 57, 179.3), SK, M.Wood)
 		add("box", v3(w[2] - w[1], 1.2, 1), cf(x, 57, 179.3), SK, M.Wood)
 		local l = add("box", v3(w[2] - w[1], 1, 1), cf(x, 56, 172), MOON, nil, 1)
-		Look.light(l, MOON, if x > 240 then 1.6 else 0.7, 60)
+		Look.light(l, MOON, if x > 240 then 1.3 else 0.6, 110)
 		local snow = Instance.new("ParticleEmitter")
 		snow.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		snow.Color = ColorSequence.new(rgb(230, 238, 255))
@@ -304,7 +309,7 @@ function House.new(parent: Instance): House
 	for _, at in
 		{ v3(290, 60, 110), v3(350, 60, 110), v3(410, 60, 120), v3(270, 24, 90), v3(330, 22, 150), v3(420, 20, 96) }
 	do
-		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), MOON, nil, 1), MOON, 0.9, 60)
+		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), MOON, nil, 1), MOON, 0.55, 110)
 	end
 	for i, x in { 268, 290, 316, 336, 362, 382, 406, 428 } do
 		local c = Color3.fromHSV((i * 0.23) % 1, 0.35, 0.4)
@@ -313,10 +318,10 @@ function House.new(parent: Instance): House
 	add("box", v3(0.6, 62, 34), cf(447.8, 31, 96), rgb(70, 96, 104), M.Wood)
 	add("ball", v3(2.4, 2.4, 2.4), cf(446.6, 32, 84), rgb(222, 172, 84), M.Metal)
 	-- warm air in the living room
-	for _, at in { v3(40, 60, 60), v3(120, 70, 90), v3(200, 56, 70), v3(200, 40, 130), v3(120, 40, 150) } do
-		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), WARM, 0.75, 60)
+	for _, at in { v3(44, 52, 56), v3(120, 56, 96), v3(200, 52, 66), v3(204, 44, 134), v3(120, 44, 150) } do
+		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), WARM, nil, 1), WARM, 0.5, 120)
 	end
-	Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(20, 42, 85), WARM, nil, 1), WARM, 1.3, 40)
+	Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(20, 42, 85), WARM, nil, 1), WARM, 0.8, 60)
 	Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(300, 3, 24), WARM, nil, 1), rgb(255, 170, 90), 0.7, 40)
 
 	-- the front of the chest, the lever by the track, the plate of the biscuit
@@ -486,7 +491,7 @@ function House.step(self: House, dt: number, t: number, close: number, focus: Ve
 	self.clock += dt
 	local c = self.clock
 	for i, l in self.fires do
-		l.Brightness = 2.3 + 0.35 * math.sin(c * 9 + i * 2) + 0.3 * math.sin(c * 23 + i) * math.sin(c * 5.3)
+		l.Brightness = 1.7 + 0.25 * math.sin(c * 9 + i * 2) + 0.3 * math.sin(c * 23 + i) * math.sin(c * 5.3)
 	end
 	-- the smaller you are, the slower everything seems
 	local slow = math.clamp(size / 20, 0.35, 1)

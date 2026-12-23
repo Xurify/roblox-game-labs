@@ -83,6 +83,7 @@ local bulbModels: { [number]: Model } = {}
 local catPath = Smooth.new({ 4 })
 local catState, catLeft, catAt, catV = "sleep", 0, v3(Room.Bed.x, Room.Bed.y, Room.Bed.z), 0
 local snapTrain: { number }? = nil
+local fresh = false
 local clockTo: number? = nil -- where the server's clock was when we heard of it last
 local ready = false
 local hinted: { [string]: boolean } = {}
@@ -459,8 +460,14 @@ State.OnClientEvent:Connect(function(s: Contract.Snap)
 	catState, catLeft = Contract.CatStates[c[5]] or "sit", c[7]
 	r.cat.state = catState :: any
 	r.cat.target = if s.target ~= 0 then s.target else nil
-	snapTrain = s.train
+	if s.flap and not r.done.flap then
+		Sound.play("flap", { at = v3(244, 3, 70), reach = 200 })
+	end
 	r.done.flap = s.flap
+	if snapTrain and snapTrain[3] > 0 and s.train[3] <= 0 then
+		Sound.play("whistle", { at = v3(body.x, body.y, body.z):Lerp(v3(80, 4, 140), 0.4) })
+	end
+	snapTrain, fresh = s.train, true
 	local here = {}
 	for _, q in s.people do
 		here[q[1]] = true
@@ -610,6 +617,7 @@ end
 
 local bumped, sent, stride, bellAt = 0, 0, 0, 0
 local wagonYaw: number? = nil
+local looked = 0 -- when you turned the view last
 
 -- everybody's size, what they carry, the clock and the train, between two messages of the server
 local function follow(r: Round.Round, dt: number)
@@ -621,7 +629,7 @@ local function follow(r: Round.Round, dt: number)
 	end
 	Train.step(r.train, r.done.points == true, dt)
 	local s = snapTrain
-	if s then
+	if s and fresh then
 		local goal: number? = if s[4] < 0 then nil else s[4]
 		local ds = s[1] - r.train.s
 		if goal ~= r.train.goal or math.abs(ds) > 8 then
@@ -630,7 +638,7 @@ local function follow(r: Round.Round, dt: number)
 			r.train.s += ds * math.min(1, dt * 1.2)
 			r.train.v, r.train.wait = s[2], s[3]
 		end
-		snapTrain = nil
+		fresh = false
 	end
 	for _, id in r.order do
 		local p = r.players[id]
@@ -692,6 +700,12 @@ local function mine(r: Round.Round, p: Round.Player, dt: number)
 				facing += d
 			end
 			wagonYaw = yaw
+			-- if you do not look around yourself, you look past the engine to where it goes
+			if r.train.v > 4 and os.clock() - looked > 1.5 then
+				local off = (yaw + 0.55 - Eye.yaw + math.pi) % (2 * math.pi) - math.pi
+				Eye.yaw += off * (1 - math.exp(-1.1 * dt))
+				Eye.pitch += (-0.16 - Eye.pitch) * (1 - math.exp(-1.1 * dt))
+			end
 		else
 			wagonYaw = nil
 		end
@@ -768,7 +782,26 @@ local function guide(r: Round.Round, p: Round.Player)
 			Hud.mark(s.id, at, Words.preps[s.id], strong)
 		end
 	end
-	Hud.mark("door", if small then v3(Room.Door.x, 1.6, Room.Door.z) else nil, "", true)
+	-- a way is open and there is nothing left to wait for: the cup
+	local open = false
+	for _, way in Room.Ways do
+		local whole = true
+		for _, n in way.need do
+			whole = whole and r.done[n] == true
+		end
+		open = open or whole
+	end
+	local early = open and first and not p.drunk and p.h > 12
+	Hud.mark(
+		"cup",
+		if early and not (target and target.verb == "drink") then v3(Room.Cup.x, Room.Cup.y + 4, Room.Cup.z) else nil,
+		Words.verbs.drink,
+		false
+	)
+	if early and #p.did > 0 then
+		hint("early", Words.early, 7)
+	end
+	Hud.mark("door", if small then v3(Room.Door.x, 1.6, Room.Door.z) else nil, "", true, "door")
 	local lost: Vector3?, name = nil, ""
 	if first and not p.hold then
 		for _, it in r.items do
@@ -779,7 +812,7 @@ local function guide(r: Round.Round, p: Round.Player)
 	end
 	Hud.mark("lost", lost, name, true)
 	local hunted = r.cat.target == me and (catState == "run" or catState == "crouch")
-	Hud.mark("cat", if hunted then catAt + v3(0, 7, 0) else nil, "Cat", true)
+	Hud.mark("cat", if hunted then catAt + v3(0, 7, 0) else nil, "Cat", true, "cat")
 	for id, q in r.players do
 		if id ~= me then
 			Hud.mark("p" .. id, if q.town then nil else v3(q.x, q.y + q.h * 1.12, q.z), names[id] or "", false)
@@ -788,7 +821,16 @@ local function guide(r: Round.Round, p: Round.Player)
 	if p.h < 14 and first then
 		hint("go", Words.go, 6)
 	end
-	if small and body.x > 236 and body.x < 244 and body.z > 60 and body.z < 80 and body.y < 2 then
+	if
+		small
+		and not body.ride
+		and not r.done.flap
+		and body.x > 236
+		and body.x < 243.6
+		and body.z > 60
+		and body.z < 80
+		and body.y < 2
+	then
 		hint("flap", Words.flap, 4)
 	end
 	if r.close - r.t < 45 then
@@ -852,9 +894,11 @@ local clock = 0
 local function townCamera(dt: number, card: boolean)
 	clock += dt
 	local cam = Workspace.CurrentCamera
-	local a = math.pi + math.sin(clock * 0.09) * 0.5
-	local mid = v3(526, 6, 150)
-	local at = mid + v3(math.cos(a) * 42, 13 + math.sin(clock * 0.13) * 2, math.sin(a) * 42)
+	-- closer while the town is small
+	local wide = 30 + math.min(12, town.count * 1.6)
+	local a = math.pi + math.sin(clock * 0.09) * 0.45
+	local mid = v3(530, 4.5, 150)
+	local at = mid + v3(math.cos(a) * wide, wide * 0.32 + math.sin(clock * 0.13), math.sin(a) * wide)
 	local want = CFrame.lookAt(at, mid) * ang(0, if card then -0.24 else 0, 0)
 	cam.CFrame = if (cam.CFrame.Position - want.Position).Magnitude > 80
 		then want
@@ -915,6 +959,9 @@ local function frame(dt: number)
 	if state == "play" and r and p then
 		local dx, dy = Controls.look(dt)
 		Eye.turn(dx, dy)
+		if math.abs(dx) + math.abs(dy) > 0.004 then
+			looked = os.clock()
+		end
 		walks = mine(r, p, dt)
 		h = p.h
 		focus = v3(body.x, body.y, body.z)

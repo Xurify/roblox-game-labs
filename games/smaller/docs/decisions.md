@@ -1,0 +1,26 @@
+# Decisions
+
+Every choice with its reason. **Measured** = we measured it, with the command or the picture. **Guess** = nobody has checked it yet.
+
+| Choice | Why | How sure |
+|---|---|---|
+| The name is Thimble Town, not Smaller | A Roblox game with the same first idea in its name exists: [Roblox but you get SMALLER every second](https://www.roblox.com/games/10786650832). A web search on 2026-12-23 found no game called Thimble Town on Roblox or Steam. The folder stays `smaller`. | Looked up. Not a legal check |
+| 32 studs are one metre: a person is 50 studs, a thumb 2 | The small one is where you spend most of the time, so the world is built big and the small one is close to normal Roblox sizes. | Guess that works in the lab |
+| No Roblox character. An own body: one upright cylinder against boxes, the same code for players, simulated players and tests | A character that is scaled 25 times shakes and falls through floors. Here the size can change every frame, and 200 evenings can be played in a minute. | Measured: never below the floor in the lab evenings |
+| Your own body is moved on your machine, the server checks steps and decides everything else | It answers at once. Impossible steps are sent back. A determined cheater could still walk a bit faster. | Guess that this is enough for a first version |
+| The hall is closed by a cat flap that opens for the cat and the train only | In the first simulation, walking there while still big and waiting at the little door won almost always. Preparing meant nothing. | Measured: before the flap 98 to 100 % without preparing |
+| Three ways, and two of them need two steps | One step for the slowest way, two for the quick ride and the way the cat cannot reach. | Guess |
+| The cat naps 14 s after a theft, 7 s longer each time | Before, one evening had up to 15 thefts in a row. The longer nap keeps a bad evening winnable. | Measured: high way 70 to 81 %, nothing prepared 26 % |
+| The cat walks home after its nap without hunting | You always get one free walk after you fetched the thing. | Measured with the same runs |
+| Caught costs the thing, not the evening | Asked for in the task. The basket is in the living room, about 25 s from the flap. | Task |
+| The door closes after 4 minutes, not 5 or 6 | Prepared players arrive after 110 to 160 s. A longer evening only made the wait longer. | Measured with simulated players. People will be slower |
+| The cup: drink and shrink five times as fast | Who prepares one way in 6 s had up to 60 s to wait. | Measured: longest quiet stretch 55 s without, 8 s with the cup (high way) |
+| Marks with one word at each thing to prepare, a line of lights for each way | A new player has to find five things in a room 7.5 m long. The line has a gap until the way is whole. | Seen in the lab. Not tried by a new player |
+| Your size in centimetres on top | It is the clock of the game, and everybody understands it. The seconds only show in the last minute. | Guess |
+| You keep the last thing you prepared; at the end you can choose another | One key (1 to 5), no menu. | Guess |
+| A new thing on the shelf after 1, 2, 3, 4 and 5 things | Every one of the first evenings ends with a picture of something new. | Guess |
+| Little bulbs on the way hang in the town for good | A reason to look around when you wait. | Guess |
+| With friends one stays big 55 s longer, drawn by lot | So somebody can lift the others, as asked in the task. | Not tried with people |
+| Sounds get deeper as you shrink, your steps lighter | Asked for in the task. | Not listened to yet |
+| Dust falls slower and the air gets hazy as you shrink | The far wall has to become far away. | Seen in the lab pictures |
+| No eating, no blood, no lost child: the cat only wants the thing | Fine from 9 years on. | Task |

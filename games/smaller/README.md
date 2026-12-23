@@ -1,14 +1,27 @@
-# __TITLE__
+# Thimble Town
 
-Roblox prototype. This folder is the source of truth (a Rojo project); the place file is built from it.
+You are shrinking. Grab something while you are big and carry it to the tiny town behind the wall.
 
 ## Play it
 1. `bash scripts/check.sh` builds `build/smaller.rbxl` and runs every check.
-2. Double-click `build/smaller.rbxl` to open it in Roblox Studio, then press Play (F5).
-3. Multiplayer: Test tab > Clients and Servers. Phone: Test tab > Device emulator.
+2. Double-click `build/smaller.rbxl`, wait for Roblox Studio, press Play (F5).
+3. With friends: Test tab, Clients and Servers, 2 to 4 players. On a phone: Test tab, Device Emulator.
 
-## Develop
-- Tools come from rokit (`~/.rokit/bin`): rojo, lune, selene, stylua, luau-lsp.
-- Optional live sync: `rojo serve`, plus the Rojo Studio plugin (`rojo plugin install`).
-- `src/shared` maps to ReplicatedStorage.Shared, `src/server` to ServerScriptService.Server, `src/client` to StarterPlayerScripts.Client.
-- Pure game logic lives in `src/shared/Sim`; Lune specs in `tests/` cover it.
+| | Keys | Gamepad | Phone |
+|---|---|---|---|
+| Walk | W A S D | left stick | left thumb |
+| Look | mouse or arrows | right stick | drag on the right |
+| Jump | Space | A | Jump |
+| Use | E or left mouse button (hold for some) | X | Use |
+| Put the thing down | Q | B | Drop |
+| Keep something at the end | 1 to 5 or click | left, up, right | tap |
+
+**F2** or the small **T** opens the tester panel (only in Studio): any size, every preparation, wake the cat, 8 seconds left, a town of 0, 4 or 12 things, leave and come back, delete the save.
+
+## Look into it
+- `docs/design.md`: the game on one page, and which file is what.
+- `docs/decisions.md`: every choice with its reason and how sure we are.
+- `docs/sounds.md`: every sound with its number.
+- `lune run scripts/play 100 1`: how simulated players do with each way.
+- `lune run scripts/lost 200 1`: press anything, does it ever get stuck?
+- `bash lab/go.sh a "train+cup" 200`: a real play-test in a hidden Studio, pictures in `lab/out/smaller-a`.

@@ -123,6 +123,7 @@ do
 	local l = Instance.new("UIListLayout")
 	l.FillDirection = Enum.FillDirection.Horizontal
 	l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	l.Padding = UDim.new(0, 36)
 	l.Parent = keys
@@ -217,6 +218,7 @@ do
 	p.Parent = prompt
 	local l = Instance.new("UIListLayout")
 	l.FillDirection = Enum.FillDirection.Horizontal
+	l.SortOrder = Enum.SortOrder.LayoutOrder
 	l.VerticalAlignment = Enum.VerticalAlignment.Center
 	l.Padding = UDim.new(0, 12)
 	l.Parent = prompt
@@ -260,7 +262,8 @@ end
 -- marks for places: what to prepare, the door, the thing in the basket. Always at the edge if they are not in view.
 type Mark = { frame: Frame, text: TextLabel, dot: Frame, arrow: Frame }
 local marks: { [string]: Mark } = {}
-function Hud.mark(id: string, at: Vector3?, text: string, strong: boolean?)
+local taken: { Vector2 } = {} -- places at the edge that already have a mark in this frame
+function Hud.mark(id: string, at: Vector3?, text: string, strong: boolean?, kind: string?)
 	local m = marks[id]
 	if not at then
 		if m then
@@ -276,9 +279,19 @@ function Hud.mark(id: string, at: Vector3?, text: string, strong: boolean?)
 		dot.AnchorPoint = Vector2.new(0.5, 0.5)
 		round(dot, 9)
 		line(dot, INK, 3, 0.3)
-		local arrow = frame(f, "Arrow", px(26, 26), d2(0.5, 0, 0.5, 0))
+		if kind == "door" then -- a little door instead of the dot
+			dot.BackgroundTransparency = 1
+			dot:ClearAllChildren()
+			local top = frame(dot, "Top", px(30, 30), d2(0.5, -15, 0.5, -24), GOLD, 0)
+			round(top, 15)
+			frame(dot, "Leaf", px(30, 26), d2(0.5, -15, 0.5, -9), GOLD, 0)
+			round(frame(dot, "Knob", px(6, 6), d2(0.5, 4, 0.5, 0), INK, 0), 3)
+		elseif kind == "cat" then
+			dot.BackgroundColor3 = rgb(255, 104, 78)
+		end
+		local arrow = frame(f, "Arrow", px(if kind == "door" then 48 else 26, 26), d2(0.5, 0, 0.5, 0))
 		arrow.AnchorPoint = Vector2.new(0.5, 0.5)
-		local tip = frame(arrow, "Tip", px(8, 8), d2(1, 0, 0.5, 0), GOLD, 0)
+		local tip = frame(arrow, "Tip", px(9, 9), d2(1, 0, 0.5, 0), dot.BackgroundColor3, 0)
 		tip.AnchorPoint = Vector2.new(0, 0.5)
 		round(tip, 4)
 		local t = label(f, "Text", text, 24, d2(0.5, 0, 0.5, -40), px(240, 28), CREAM, Enum.Font.GothamBold)
@@ -303,6 +316,12 @@ function Hud.mark(id: string, at: Vector3?, text: string, strong: boolean?)
 		local k = math.min((x1 - x0) / 2 / math.max(1e-3, math.abs(d.X)), (y1 - y0) / 2 / math.max(1e-3, math.abs(d.Y)))
 		p = mid + d * k
 		m.arrow.Rotation = math.deg(math.atan2(d.Y, d.X))
+		for _, q in taken do
+			if math.abs(q.X - p.X) < 130 and math.abs(q.Y - p.Y) < 60 then
+				p = Vector2.new(p.X, if q.Y > (y0 + y1) / 2 then q.Y - 60 else q.Y + 60)
+			end
+		end
+		table.insert(taken, p)
 	end
 	m.arrow.Visible = out
 	m.frame.Position = px(p.X, p.Y)
@@ -332,7 +351,6 @@ round(over, 30)
 local truth = label(over, "Truth", "", 34, px(0, 34), d2(1, 0, 0, 42))
 local number = label(over, "Number", "", 132, px(0, 82), d2(1, 0, 0, 132), GOLD, TITLE)
 local under = label(over, "Under", Words.town, 26, px(0, 214), d2(1, 0, 0, 30), SOFT)
-under.Text = Words.town
 local new = frame(over, "New", px(540, 92), px(40, 262), CREAM, 0.9)
 round(new, 18)
 local view = Instance.new("ViewportFrame")
@@ -390,6 +408,7 @@ function Hud.over(r: Contract.Result?)
 			TweenService:Create(number, TweenInfo.new(0.5, Enum.EasingStyle.Back), { TextSize = 132 }):Play()
 		end)
 	end
+	under.Text = if r.bulbs > 0 then Words.town .. "     " .. string.format(Words.lights, r.bulbs) else Words.town
 	view:ClearAllChildren()
 	new.Visible = r.next ~= nil
 	local y = 262
@@ -485,6 +504,7 @@ function Hud.step(state: string, holds: boolean)
 	if math.abs(scale.Scale - s) > 0.001 then
 		scale.Scale = s
 	end
+	table.clear(taken)
 	if say.Visible and os.clock() > sayUntil then
 		say.Visible = false
 	end

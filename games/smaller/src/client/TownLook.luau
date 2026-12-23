@@ -31,20 +31,20 @@ local TALL = {
 } :: { [string]: number }
 -- where houses stand, in the order in which they are built: x, z, which way they look, kind
 local PLOTS = {
-	{ 500, 116, 0, "match" },
-	{ 512, 200, math.pi, "book" },
-	{ 560, 172, 2.4, "thimble" },
-	{ 538, 112, 0, "book" },
-	{ 490, 184, 1.4, "thimble" },
-	{ 580, 134, -1.6, "match" },
-	{ 550, 196, math.pi, "match" },
-	{ 488, 128, 1.2, "book" },
-	{ 582, 162, -1.8, "thimble" },
-	{ 524, 102, 0, "thimble" },
-	{ 532, 200, math.pi, "match" },
-	{ 572, 108, -0.7, "book" },
-	{ 494, 200, 2.4, "match" },
-	{ 584, 190, -2.4, "book" },
+	{ 556, 133, -math.pi / 2, "match" },
+	{ 556, 168, -math.pi / 2, "thimble" },
+	{ 537, 190, math.pi, "book" },
+	{ 537, 110, 0, "thimble" },
+	{ 502, 114, 0, "book" },
+	{ 502, 187, math.pi, "match" },
+	{ 574, 178, -2.2, "book" },
+	{ 580, 140, -math.pi / 2, "book" },
+	{ 486, 126, 0.6, "thimble" },
+	{ 486, 178, 2.4, "thimble" },
+	{ 558, 108, -0.5, "match" },
+	{ 556, 194, -2.6, "match" },
+	{ 582, 160, -math.pi / 2, "thimble" },
+	{ 486, 196, 2.4, "book" },
 }
 
 type Folk = { f: Figure.Figure, home: Vector3, at: Vector3, yaw: number, h: number, hop: number, k: number }
@@ -132,9 +132,9 @@ function TownLook.new(parent: Instance): TownLook
 	end
 	add("tube", v3(3, 4, 3), cf(520, 33.6, 150), wire)
 	local sun = add("egg", v3(7, 10, 7), cf(520, 27, 150), rgb(255, 214, 130), M.Neon, 0.05)
-	Look.light(sun, rgb(255, 204, 130), 3, 60, true)
+	Look.light(sun, rgb(255, 204, 130), 2.2, 110, true)
 	for _, at in { v3(560, 24, 120), v3(560, 24, 180), v3(490, 20, 120), v3(490, 20, 180) } do
-		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), WINDOW, nil, 1), rgb(255, 184, 120), 0.9, 50)
+		Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(at), WINDOW, nil, 1), rgb(255, 184, 120), 0.6, 80)
 	end
 	-- a gate of two pencils
 	for _, z in { 145, 155 } do
@@ -185,6 +185,25 @@ function TownLook.show(self: TownLook, data: any, except: string?)
 				n += 1
 			end
 		end
+	end
+	-- every little bulb you ever picked up hangs here, up to 48
+	local a = Town.Area
+	for i = 1, math.min(48, data.bulbs or 0) do
+		local k = (i * 7 - 1) % 48 -- spread over the whole string from the start
+		local u = (k % 16) / 15
+		local at = if k < 16
+			then v3(a.x0 + 8 + u * (a.x1 - a.x0 - 16), 0, a.z0 + 1.4)
+			elseif k < 32 then v3(a.x0 + 8 + u * (a.x1 - a.x0 - 16), 0, a.z1 - 1.4)
+			else v3(a.x1 - 1.4, 0, a.z0 + 6 + u * (a.z1 - a.z0 - 12))
+		local hue = ({ 0.12, 0.98, 0.55, 0.36 })[i % 4 + 1]
+		Look.part(
+			self.live,
+			"egg",
+			v3(1.1, 1.6, 1.1),
+			cf(at + v3(0, 15 - 2.6 * math.sin(u * math.pi * 4) ^ 2, 0)),
+			Color3.fromHSV(hue, 0.55, 1),
+			M.Neon
+		)
 	end
 	self.houses = math.min(#PLOTS, 3 + n)
 	for i = 1, self.houses do

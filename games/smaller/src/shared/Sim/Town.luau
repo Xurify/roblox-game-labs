@@ -22,7 +22,7 @@ Town.Things = {
 	{ id = "clock", name = "Clock", weight = 3, loud = 1.35, from = 2, x = 548, z = 150, folk = 3 },
 	{ id = "boat", name = "Toy boat", weight = 2, loud = 1, from = 3, x = 520, z = 184, folk = 2 },
 	{ id = "plant", name = "Plant", weight = 2, loud = 1, from = 4, x = 520, z = 116, folk = 2 },
-	{ id = "drum", name = "Drum", weight = 2, loud = 1.5, from = 5, x = 556, z = 118, folk = 3 },
+	{ id = "drum", name = "Drum", weight = 2, loud = 1.5, from = 5, x = 576, z = 122, folk = 3 },
 } :: { Thing }
 Town.Of = {} :: { [string]: Thing }
 for _, t in Town.Things do

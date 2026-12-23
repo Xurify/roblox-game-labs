@@ -113,7 +113,7 @@ return function(Lab)
 	local fields = {}
 	local function field(r, h, goal, gx, gy, gz)
 		local d = r.done
-		local size = if h > 6 then 9 elseif h > 3.2 then 4.4 else 2.4
+		local size = if h > 28 then 38 elseif h > 6 then 9 elseif h > 3.2 then 4.4 else 2.4
 		local key = `{size}{goal}{d.drawers and 1 or 0}{d.ruler and 1 or 0}{d.biscuit and 1 or 0}{d.flap and 1 or 0}`
 		if not fields[key] then
 			fields[key] = Nav.build(r.world, size, gx, gy, gz, 3)
@@ -192,11 +192,17 @@ return function(Lab)
 		all = { "drawers", "ruler", "biscuit", "wagon", "points" },
 		cat = { "cat" },
 		none = {},
-		drink = { "biscuit" },
 	}
 	task.wait(2.5)
 	Lab.log("fps on the title", string.format("%.0f", Lab.fps(1)))
 	shot("title")
+	do
+		local part = Instance.new("Part")
+		local l = Instance.new("PointLight")
+		l.Range = 200
+		l.Parent = part
+		Lab.log("a point light may reach", l.Range)
+	end
 	Lab.audit("title")
 	task.wait(0.6)
 	print("LAB_CMD key Enter 0.07")
@@ -207,6 +213,8 @@ return function(Lab)
 	for e, plan in PLAN do
 		evening = e
 		Lab.log("EVENING", e, plan)
+		local cup = string.find(plan, "+cup", 1, true) ~= nil
+		plan = string.gsub(plan, "%+cup", "")
 		local todo = table.clone(SETS[plan] or {})
 		local r, b = Watch.round, Watch.body
 		local t0 = os.clock()
@@ -313,8 +321,10 @@ return function(Lab)
 					if look and look.verb == "tool" and look.arg == s.tool then
 						steer(0, 0)
 						press("E", 0.8)
-					else
-						toward(b, q.x, q.z, 1)
+					elseif not follow(r, b, `t{s.tool}`, q.x, 0, q.z) then
+						if Nav.at(field(r, b.h, `t{s.tool}`, q.x, 0, q.z), b.x, b.y, b.z) == nil then
+							toward(b, q.x, q.z, 1)
+						end
 					end
 				else
 					if look and look.verb == "prep" and look.arg == s.id then
@@ -329,7 +339,7 @@ return function(Lab)
 			else
 				shot("ready")
 				local d, door = r.done, Room.Door
-				if plan == "drink" and not p.drunk and h > 9 then
+				if cup and not p.drunk and h > 9 then
 					if look and look.verb == "drink" then
 						press("E", 0.8)
 					else

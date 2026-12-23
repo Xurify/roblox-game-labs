@@ -47,6 +47,7 @@ four(move, K.W, K.S, K.A, K.D)
 key(move, K.Thumbstick1)
 local turn = action("Turn", Enum.InputActionType.Direction2D)
 four(turn, K.Up, K.Down, K.Left, K.Right)
+four(turn, K.KeypadEight, K.KeypadTwo, K.KeypadFour, K.KeypadSix)
 key(turn, K.Thumbstick2)
 local jump = action("Jump", Enum.InputActionType.Bool)
 key(jump, K.Space)
@@ -59,7 +60,9 @@ key(use, K.MouseLeftButton)
 local put = action("Put", Enum.InputActionType.Bool)
 key(put, K.Q)
 key(put, K.ButtonB)
-for i, codes in { { K.One, K.DPadLeft }, { K.Two, K.DPadUp }, { K.Three, K.DPadRight } } do
+for i, codes in
+	{ { K.One, K.DPadLeft }, { K.Two, K.DPadUp }, { K.Three, K.DPadRight }, { K.Four, K.DPadDown }, { K.Five } } :: { { Enum.KeyCode } }
+do
 	local a = action("Choose" .. i, Enum.InputActionType.Bool)
 	for _, c in codes do
 		key(a, c)

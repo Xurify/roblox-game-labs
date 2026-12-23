@@ -36,6 +36,7 @@ export type Cat = {
 	lost: number,
 	wakeAt: number?,
 	rest: number, -- seconds without hunting after it caught or missed something
+	caught: number, -- how often it got something this evening: every time it naps longer
 }
 
 -- places it walks between: { x, z, neighbours }
@@ -59,6 +60,7 @@ Cat.Home = 5
 Cat.Wake = 10 -- it wakes when somebody is smaller than this
 Cat.Small = 7 -- and hunts whoever is smaller than this
 Cat.Nap = 14
+Cat.Tired = 7 -- so much longer after every theft, so nobody loses the same thing for ever
 Cat.Sees = 115
 Cat.Hears = 26
 Cat.Leap = 34 -- it leaps from this far
@@ -84,6 +86,7 @@ function Cat.new(): Cat
 		lost = 0,
 		wakeAt = nil,
 		rest = 0,
+		caught = 0,
 	}
 end
 
@@ -222,7 +225,8 @@ function Cat.step(c: Cat, w: Room.World, prey: { Prey }, t: number, dt: number, 
 				c.node = n
 			end
 		elseif go(c, Room.Basket.x + 15, Room.Basket.z + 5, 30, dt) then
-			c.state, c.left, c.rest = "nap", Cat.Nap, 3
+			c.state, c.left, c.rest = "nap", Cat.Nap + Cat.Tired * c.caught, 3
+			c.caught += 1
 			c.yaw = math.pi / 2
 		end
 		return nil

@@ -41,8 +41,8 @@
 				"ClockTime": 0,
 				"Brightness": 0,
 				"GlobalShadows": true,
-				"Ambient": [0.2, 0.15, 0.13],
-				"OutdoorAmbient": [0.2, 0.15, 0.13]
+				"Ambient": [0.44, 0.33, 0.29],
+				"OutdoorAmbient": [0.44, 0.33, 0.29]
 			}
 		},
 		"Workspace": {

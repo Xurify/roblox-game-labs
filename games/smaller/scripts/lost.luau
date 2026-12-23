@@ -6,6 +6,8 @@ local worst, bad = 0, {}
 for i = s0, s0 + n - 1 do
 	local r = Bots.play(i, { preps = {}, hurry = 1, dodge = 0, random = 15 + (i * 37) % 120 })
 	worst = math.max(worst, r.t)
-	if not r.inTown then table.insert(bad, `{i}: {r.at[1]},{r.at[2]},{r.at[3]} h{r.at[4]}`) end
+	if not r.inTown then
+		table.insert(bad, `{i}: {r.at[1]},{r.at[2]},{r.at[3]} h{r.at[4]}`)
+	end
 end
 print("worst", worst, "stuck", #bad, table.concat(bad, "  "))

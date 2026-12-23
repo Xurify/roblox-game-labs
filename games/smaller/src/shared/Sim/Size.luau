@@ -94,7 +94,7 @@ function Size.reach(h: number): number
 end
 -- the camera: how far behind, how high above the feet, how far to the side
 function Size.camera(h: number): (number, number, number)
-	return h * mix(h, 0.85, 4.6), h * mix(h, 0.98, 1.25), h * mix(h, 0.24, 0)
+	return h * mix(h, 1, 4.6), h * mix(h, 1.02, 1.25), h * mix(h, 0.44, 0)
 end
 
 return Size

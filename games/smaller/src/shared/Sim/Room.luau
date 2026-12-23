@@ -26,7 +26,7 @@ Room.High = 84
 Room.Living = { x0 = 0, x1 = 240, z0 = 0, z1 = 180 }
 Room.Hall = { x0 = 248, x1 = 448, z0 = 50, z1 = 180 }
 Room.Wool = { x0 = 88, x1 = 200, z0 = 30, z1 = 98 } -- the carpet: slow, and the cat does not see you in it
-Room.Spawn = { x = 58, z = 85, yaw = math.pi / 2 } -- in front of the shelves
+Room.Spawn = { x = 62, z = 100, yaw = math.pi / 2 } -- in front of the shelves, a little to the side so that you see all four things
 Room.Shelf = { x = 7, y = 31.5, z = { 65, 78, 91, 104 } }
 Room.Door = { x = 449, z = 150, tall = 2.7, inside = 456 } -- the little door; past `inside` you are in the town
 Room.Basket = { x = 176, y = 0.9, z = 32 } -- the cat's basket, at the edge of the carpet
