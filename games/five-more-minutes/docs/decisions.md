@@ -17,6 +17,12 @@
 | A fold lasts 10 s and then lies flat | Otherwise you could lie under one for three minutes | Guess, effect measured |
 | When a layer comes up, they stand still for 1.8 s and hidden people are safe for 3.3 s | Simulated players were caught at the very moment their fold vanished; that is unfair | Measured |
 | When one finds nobody at a fold it walks away | Before, it stood around until the fold was flat: hiding did not work | Measured |
+| She walks 9.6 studs a second and only 0.38 faster each layer, not 9 and 0.6 | Starting at 9, no step put both long alarms in range: 0.6 gave 84 % at 1:30 and 32 % at 3:00, 0.58 gave 88 and 37, 0.5 gave 52 at 3:00. Now 80 and 46 | Measured, 100 to 300 dreams each |
+| Pillows and figures between the camera and you get thin; the camera itself never jumps in | Third play: at the worst moment the whole screen was her blue back, and beside a pillow the camera sat on your neck | Seen in our pictures |
+| Folds are open in front and warm inside | They looked like boulders; a wrong lid in the mesh had shut them | Seen in our pictures |
+| On the way up you look down | Looking up there was two seconds of black sky. Looking down the whole land shrinks to a blanket under you | Seen in our pictures |
+| A click of the mouse takes, only E lets go | With one button for both, a second click would drop what you just took | Guess |
+| The button does only what it said when you pressed it | On a slow line the thing may be gone by then, and you would drop your own instead | Tested |
 | The very first dream is kinder: it is slower and hears less (0.6), and a sheep stands straight ahead | The first round should end with something in your room | Measured: even one who only runs about brings something home in 80 % or more |
 | A second one of a kind makes the first bigger | Shows "twice" without points or money | Guess |
 | Caught early shows "0:12 too early" | The true distance, never faked, see [LOOPS.md](../../../docs/design/LOOPS.md) | House rule |

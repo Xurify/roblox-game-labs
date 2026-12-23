@@ -23,5 +23,28 @@
 - The bedroom hangs 320 studs above the middle of the dream (`Shared/Place`). Light and fog run on the height of the camera, so there is nothing to switch.
 - The ground is one editable mesh of 65 x 65 points; rows are moved in turn, about 30 whole passes a second.
 
+- `Mesh.loft` closes both ends unless you say `false, false`. A lid on a half tunnel shuts the way in, and from outside it looks like a boulder.
+- Pictures from the test window leave out signs that float above everything. Both robot routes switch that off for the word on a thing (`Offer`).
+- A tester skip moves the time of the dream. Whoever lies in somebody's arms is moved with it, or they would wake at once.
+- A test Studio can hang while it starts: nothing but `_wrap.luau` in the folder after three minutes while your own Studio process is running. Stop only that one (its path has your worktree in it) and start again.
+
+## Test it
+```
+bash scripts/check.sh                                   # everything without a window, about 8 s
+lune run scripts/odds 300                               # how often simulated players come home, 25 s
+# from the root of the worktree, hidden window, one at a time:
+export LAB_STUDIOS=3
+python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab --seconds 330 --out lab/out/<name>
+python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab/phone --device iphone_14 --seconds 80 --out lab/out/<name>
+# from the game's folder: two players in one night
+python scripts/lab/friends.py ../../lab/out/<name>      # then: grep -h FRIENDS ../../lab/out/<name>/*.log
+```
+
+## Next, in this order
+1. **Look:** bedroom and dream in real cloth; the two journeys (`Eye.fall`, `Eye.rise`, `Mood`, `floorOf`). The way up already turns the land into a blanket seen from above; it could end as the very blanket on your bed. Now a cream light covers the last step.
+2. **Ears:** nobody has listened to a single sound. Start with the hum and the bell (docs/sounds.md).
+3. **A person has to play it.** The robots say it works and that 0:30 is safe and 3:00 is a gamble. They cannot say whether it is fun.
+4. After the best is 3:00 and the row is full there is nothing left to do. That is fine for this version.
+
 ## Craft words we design with
 bet, telegraph (hum before sight), last known position, line of retreat, push your luck, swap or keep, mercy at the layer change, honest near miss, trophy that lives, last-second grab.
