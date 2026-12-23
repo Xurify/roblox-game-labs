@@ -291,7 +291,7 @@ local function drawShelf(f: Frame, p: Payload)
 		})
 	end
 	local pub = Box.button(mine, {
-		text = if listing then "UPDATE" else "SELL IT",
+		text = if listing then "UPDATE" else "RENT OUT",
 		px = 22,
 		color = "cream",
 		pos = UDim2.fromOffset(18, 204),
@@ -642,7 +642,7 @@ local function drawSmelter(f: Frame, p: Payload)
 		for i, job in Config.Refinery.Jobs do
 			local card = mould(f, 34 + (i - 1) * 376, job)
 			Box.button(card, {
-				text = Calendar.fmt(job.seconds),
+				text = "START",
 				px = 34,
 				color = if job.mutationRoll then "yellow" else "red",
 				pos = UDim2.fromOffset(24, 372),
@@ -745,7 +745,7 @@ local function drawOrders(f: Frame, p: Payload)
 		})
 		local extra = if u.feature == "paint"
 			then "+ sprays"
-			elseif u.feature == "publish" then "+ sell kits"
+			elseif u.feature == "publish" then "+ rent out"
 			elseif u.feature == "raids" then "+ the titan"
 			else ""
 		Box.text(cell, {
@@ -863,7 +863,7 @@ local function drawOrders(f: Frame, p: Payload)
 	local lab = Box.frame(f, { pos = UDim2.fromOffset(614, 626), size = UDim2.fromOffset(PW - 648, 106), z = 4 })
 	Box.panel(lab, "blueprint", { size = UDim2.new(1, 6, 1, 8) })
 	Box.title(lab, {
-		text = "NIGHT LAB",
+		text = "LAB",
 		px = 32,
 		color = Art.White,
 		pos = UDim2.fromOffset(24, 8),

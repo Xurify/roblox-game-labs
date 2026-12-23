@@ -1619,7 +1619,7 @@ function Hud.init()
 		elseif event == "hit" then
 			learned.swing = true
 			clubbed = os.clock()
-			Hud.stamp("YOU GOT HIT", Art.Red, false, true)
+			Hud.stamp("HIT", Art.Yellow, false, true)
 			Sfx.play("hurt")
 		end
 	end
