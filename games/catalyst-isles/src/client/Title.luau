@@ -277,7 +277,7 @@ function Title.open(landmark: boolean)
 				l.tile,
 				0.26,
 				{ Position = l.tile.Position - UDim2.fromOffset(0, 1300), Rotation = (math.random() - 0.5) * 50 },
-				Enum.EasingStyle.Back,
+				Enum.EasingStyle.Cubic,
 				Enum.EasingDirection.In
 			)
 		end)

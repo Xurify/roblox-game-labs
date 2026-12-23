@@ -269,11 +269,13 @@ end
 
 -- The first lesson: burn the green urn (three rivals fly off the cliff), then freeze and burn someone.
 local LESSON_SECONDS = 150
+local taughtAt: { [Player]: number } = {}
 local function teach(player: Player, now: number)
 	if lessons[player] then
 		return
 	end
 	lessons[player] = { step = 1, untilT = now + LESSON_SECONDS }
+	taughtAt[player] = now
 	Bots.sheltered[player] = true
 	World.kettleKept = now + LESSON_SECONDS
 	Net.coach(player, "Burn the green urn", LESSON_SECONDS, { "Fire" }, World.Kettle)
@@ -1102,11 +1104,12 @@ local function endWeather(defeated: boolean, _now: number)
 	end)
 end
 
--- The hourly boss never lands on a first lesson: it waits until someone out there has finished theirs.
-local function bossWelcome(): boolean
+-- The hourly boss never lands on a first lesson: it waits until someone out there has finished theirs,
+-- or has at least had time for it. A player who never knocks anyone out still meets the boss.
+local function bossWelcome(now: number): boolean
 	for _, c in humansInBattle() do
 		local player = c.player
-		if player and not Bots.sheltered[player] and not rookieWanted(player) then
+		if player and not Bots.sheltered[player] and (not rookieWanted(player) or now - (taughtAt[player] or now) > LESSON_SECONDS + 60) then
 			return true
 		end
 	end
@@ -1119,7 +1122,7 @@ local function weatherTick(now: number)
 	if not w then
 		local _, slot, endsIn = Schedule.weatherBoss(Config.WeatherBosses, Config.WeatherBoss.PeriodSeconds, wnow)
 		local elapsed = Config.WeatherBoss.PeriodSeconds - endsIn
-		if elapsed < Config.WeatherBoss.Minutes * 60 and not Modes.weatherDone[slot] and bossWelcome() then
+		if elapsed < Config.WeatherBoss.Minutes * 60 and not Modes.weatherDone[slot] and bossWelcome(now) then
 			Modes.startWeather(nil, now)
 		end
 		return
