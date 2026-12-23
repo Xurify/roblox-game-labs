@@ -26,6 +26,7 @@ local FX = require(script.Parent.FX)
 local Ground = require(script.Parent.Ground)
 local HUD = require(script.Parent.HUD)
 local Mages = require(script.Parent.Mages)
+local Mesh = require(script.Parent.Kit.Mesh)
 local OneSpark = require(script.Parent.OneSpark)
 local Sfx = require(script.Parent.Kit.Sfx)
 local Screen = require(script.Parent.Kit.Screen)
@@ -246,7 +247,12 @@ Slates.init()
 Panels.init(RequestRemote)
 TesterPanel.init(TesterRemote)
 Prompts.start()
-while (parts[1] < 1 or parts[3] < 1 or parts[4] < 1) and os.clock() - began < 28 do
+-- Never hand over control until the battle ground, nearby scenery, ground covers and UI plates exist.
+while (not Scenery.groundReady or parts[3] < 1 or parts[4] < 1) and os.clock() - began < 90 do
+	task.wait()
+end
+-- Wait briefly for far islands too when loading is quick; on slow machines they finish in sliced chunks.
+while parts[1] < 1 and os.clock() - began < 28 do
 	task.wait()
 end
 OneSpark.start(RequestRemote)
@@ -258,11 +264,13 @@ if match then
 	HUD.setMatch(match)
 end
 Paint.pace = 0.004
+Mesh.pace = 0.003
 Controls.start(CastRemote, DashRemote)
 Audio.start()
 RequestRemote:FireServer("sync", {})
 print(`[{Config.Title}] client ready {Config.Build}`)
-Title.open(parts[1] >= 0.88)
+Title.open(Scenery.groundReady)
+Scenery.live = true
 -- The first lesson is on the goal plate before the HUD slides in.
 for _, n in notes do
 	if n.kind == "hint" then
