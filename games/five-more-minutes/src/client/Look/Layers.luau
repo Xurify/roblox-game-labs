@@ -183,6 +183,41 @@ function Layers.prepare()
 		end
 		b:tube(line, 0.16, 6, rgb(160, 240, 226))
 	end)
+	-- stuffing that came out, and the bricks somebody lost years ago
+	Make.shape("tuft", "felt", function(b)
+		for i = 0, 6 do
+			local a, r = i * 2.4, 0.34 * i ^ 0.7
+			local s = 1.5 - i * 0.11
+			b:blob(
+				V(s, s * 0.8, s),
+				2,
+				C(cos(a) * r, 0.42 + (i % 3) * 0.28, sin(a) * r),
+				rgb(255, 250, 240):Lerp(rgb(214, 204, 224), (i % 3) * 0.3),
+				Mesh.rough(0.1, 2.2, i)
+			)
+		end
+		b:shade({ low = 0.7, high = 1.04, grain = 0.05, tint = rgb(120, 100, 160) })
+	end, 80, 1)
+	Make.shape("brick", "wood", function(b)
+		b:box(V(2, 2, 2), 0.14, nil, rgb(244, 226, 196))
+		for i, face in { A(0, 0, 0), A(0, pi / 2, 0), A(0, pi, 0), A(0, -pi / 2, 0), A(-pi / 2, 0, 0) } do
+			for q = -1, 1, 2 do
+				b:box(V(1.72, 0.12, 0.06), 0.02, face * C(0, q * 0.8, 1), rgb(236, 128, 104))
+				b:box(V(0.12, 1.72, 0.06), 0.02, face * C(q * 0.8, 0, 1), rgb(236, 128, 104))
+			end
+			if i % 2 == 1 then
+				b:blob(V(0.95, 0.95, 0.16), 2, face * C(0, 0, 1), rgb(96, 146, 190))
+			else
+				b:extrude(
+					{ V2(-0.55, -0.45), V2(0.55, -0.45), V2(0, 0.55) },
+					0.16,
+					0.04,
+					face * C(0, 0, 1),
+					rgb(238, 182, 88)
+				)
+			end
+		end
+	end, 40, 1.6)
 	Make.shape("spool", "wood", function(b)
 		local w = rgb(224, 160, 110)
 		b:lathe({
@@ -353,6 +388,15 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 			p.Material = Enum.Material.Neon
 			p.Transparency = 0.25
 			p.CastShadow = false
+		end
+	end
+	for i = 1, 16 do
+		local x, z = spot(15, 128, 3)
+		add("tuft", 4, 6, x, z, 1.7 + (n * 0.38 % 1) * 2, 14, -0.3, 0.02)
+		if i % 2 == 0 then
+			local bx, bz = spot(30, 126, 7)
+			local size = 2 + (i % 4) * 0.45
+			add("brick", 4, 6, bx, bz, size, 24, size * 0.62, 0, A(0.24 * sin(i), i * 1.3, 0.3 * cos(i * 1.9)))
 		end
 	end
 	local REELS = { rgb(226, 98, 78), rgb(238, 182, 88), rgb(92, 160, 150), rgb(150, 112, 206) }

@@ -32,5 +32,19 @@
 | The best mark stops at 3:00 | First version. After that the collection is the goal | Known gap |
 | Hills are one function (`Sim/Land.height`) for picture, feet and server | Everybody stands on the same moving wave without sending any of it | Works in the hidden test window |
 
+## The world (second look, after `look.md`)
+| What | Why | How sure |
+|---|---|---|
+| The land is a quilt cut from 8 stuffs (linen, corduroy, knitting, velvet, calico; below that wadding, the back of knitting, sacking), painted in code, one picture for all | "Everything is bedding, and you can see how it was sewn" (`look.md`) | Seen in our pictures |
+| Far cloth wears a smaller copy of the same picture | Pictures made in code have no smaller copies of their own, wool far away flickered. A picture that is baked first was refused by the engine | Measured in the test window |
+| A piece of the quilt changes its picture as a whole | Otherwise you see a line across the cloth where sharp becomes soft | Seen in our pictures |
+| Each layer has its own cloth, and it rolls out under the big wave | "Never just the same land in another colour" (`look.md`) | Seen in our pictures |
+| The sky is the canopy of a bed: hanging cloth with sewn stars and dashed threads | Same place | Seen in our pictures |
+| Cool light from the side of the lamp; only what you can take is warm | Same place. From straight above the cloth had no shape | Seen in our pictures |
+| She stands 3.6 studs behind the point the rules move | Her hands are where the danger is, so the hands are on that point. The rules did not change | Checked against the catching distance in `Config` |
+| 21 studs tall instead of 15, blanket held out in front | "As tall as a house, its hands are what frightens you" | Seen in our pictures, nobody has said whether it frightens |
+| Everybody wears a night shirt, a cap and red slippers. Shirt and trousers of the avatar are not shown | Dark avatars were a black hole in the middle of every picture | Guess. Against it: players like to see their own clothes |
+| One of her steps can be heard | You hear where she is before you see her | Guess, nobody has listened |
+
 ## The bus game has the same idea as a one-minute stop
 We took nothing from its code. Ours differs: you set the time yourself, the dream gets deeper, and what you bring stays in your room.

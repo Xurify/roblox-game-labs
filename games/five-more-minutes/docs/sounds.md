@@ -6,10 +6,10 @@ All recordings are from Roblox's own library: effects by **ProSoundEffects**, mu
 |---|---|---|---|
 | notch | 9117044346, 9117044083, 9117043852 | Music Box Winding Up 6, 2, 1 | the hand of the clock, its tick |
 | spring | 9113389530, 9113389718, 9113389774 | Bed Squeak Constant Spring Movement 1, 6, 7 | lying down |
-| blanket | 9117373366, 9117373365 | Pillow Blanket 1, 2 | lying down, landing, hiding, being tucked in |
+| blanket | 9117373366, 9117373365 | Pillow Blanket 1, 2 | lying down, landing, hiding, being tucked in, her steps |
 | flap | 9113819586, 9113820124, 9113819689, 9113819607 | Cloth Flap 11, 20, 12, 9 | steps, taking |
 | rustle | 9113823418, 9113824230, 9113823112 | Cloth Movement 13, 24, 6 | steps |
-| pat | 9113534108 | Body Pats Cloth Hits 24 | putting down, being tucked in |
+| pat | 9113534108 | Body Pats Cloth Hits 24 | putting down, being tucked in, her steps (much lower and duller) |
 | swish | 9113842150, 9113842305, 9113842459 | Cloth Whooshes Soft Whooshing Pass Bys 1, 4, 7 | falling, rising |
 | deep | 9119377608, 9119377637 | Soft Suck Explosion Med Whoosh 1, 2 | a new layer |
 | noteLow, noteMid, noteHigh | 9117043643, 9117043866, 9117042974 | Music Box Swan Lake Single Notes 18, 20, 8 | taking, coming home |

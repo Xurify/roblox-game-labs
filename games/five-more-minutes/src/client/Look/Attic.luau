@@ -180,7 +180,7 @@ function Attic.prepare()
 			rgb(176, 206, 236)
 		)
 	end, 50, 1.2)
-	Make.shape("thread", nil, function(b)
+	Make.shape("mobilethread", nil, function(b)
 		b:tube({ V(0, 0, 0), V(0, -1, 0) }, 0.018, 4, CREAM)
 	end)
 end
@@ -207,7 +207,7 @@ function Attic.build(at: (number, number, number) -> CFrame, parent: Instance)
 		local p = Make.copy(k, middle, parent)
 		if p then
 			local long = ({ 1.15, 0.8, 1.3, 0.9, 1.75 })[i]
-			local thread = Make.copy("thread", middle, parent)
+			local thread = Make.copy("mobilethread", middle, parent)
 			if thread then
 				thread.Size = V(thread.Size.X, long, thread.Size.Z)
 				thread.CastShadow = false
