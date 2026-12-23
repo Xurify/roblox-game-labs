@@ -45,8 +45,11 @@ return function(Lab)
 		end
 		hold("Left", false) hold("Right", false)
 	end
+	Lab.shot("title_first")
+	task.wait(4)
+	Lab.shot("title")
 	for _ = 1, 6 do
-		task.wait(1.5)
+		task.wait(0.5)
 		if Watch.state ~= "title" then break end
 		print("LAB_CMD key Return 0.1")
 		if state("floor", 4) then break end
@@ -72,6 +75,7 @@ return function(Lab)
 		task.wait()
 	end
 	mark("state", Watch.state, "clock", workspace:GetServerTimeNow() - Watch.began)
+	Lab.shot("caught_now")
 	task.wait(0.3) Lab.shot("caught")
 	if state("replay", 12) then task.wait(3) Lab.shot("caught_replay") end
 	state("line", 14) task.wait(1.4) Lab.shot("caught_line")
