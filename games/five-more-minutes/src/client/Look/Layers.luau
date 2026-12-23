@@ -173,7 +173,7 @@ function Layers.prepare()
 		end
 		b:tube(hook, 0.09, 6, rgb(220, 220, 236))
 	end, 60, 3)
-	Make.shape("curl", nil, function(b)
+	Make.shape("curl", "knit", function(b)
 		local line = {}
 		for i = 0, 70 do
 			local k = i / 70
@@ -181,7 +181,7 @@ function Layers.prepare()
 			local a = k * k * 26
 			table.insert(line, V(sin(a) * w + sin(k * 5) * 1.5, 110 * (1 - k), cos(a) * w))
 		end
-		b:tube(line, 0.16, 6, rgb(160, 240, 226))
+		b:tube(line, 0.3, 7, WHITE)
 	end)
 	-- stuffing that came out, and the bricks somebody lost years ago
 	Make.shape("tuft", "felt", function(b)
@@ -381,12 +381,12 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 			end
 		end
 	end
+	local LOOSE = { rgb(250, 236, 214), rgb(196, 170, 226), rgb(240, 160, 140), rgb(150, 180, 226) }
 	for _ = 1, 22 do
 		local x, z = spot(12, 128, 3)
 		local p = add("curl", 4, 5, x, z, 0.8 + (n * 0.27 % 1) * 0.5, -120, 5 + (n * 0.38 % 1) * 9, 0.02)
 		if p then
-			p.Material = Enum.Material.Neon
-			p.Transparency = 0.25
+			p.Color = LOOSE[n % #LOOSE + 1]
 			p.CastShadow = false
 		end
 	end

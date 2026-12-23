@@ -2,7 +2,7 @@
 
 > **Read `docs/who-builds-what.md` and `docs/look.md` first (new, 2026-12-23, 17:25, from the lead). They win over your prompt.**
 
-**State (2026-12-23):** the whole round is playable alone and with friends, in plain shapes. Rules, world and look are apart.
+**State (2026-12-23, evening):** the whole round is playable alone and with friends. The world has its second look (`docs/look.md`): everything is bedding. The interface and the transitions are made in the worktree `five-more-minutes-ui`, branch `wip/five-more-minutes-ui`, and are **not merged yet**.
 
 ## Where is what
 | Part | File | May the look builder touch it? |
@@ -18,6 +18,27 @@
 | Words and buttons | `src/client/Hud.luau` | yes, no new words |
 | Sounds | `src/client/Sound.luau` + `docs/sounds.md` | yes |
 
+## The world: what sits where (`src/client/Look`)
+| File | What |
+|---|---|
+| `Cloth.luau` | Every surface, painted in code. `Cloth.square(i, j, layer?)` -> colour, stuff, star, seams of one piece of the quilt; `Cloth.cell(stuff, star, cx, cz, seams?, size?)` -> where that piece is in the one big picture (size 1 near, 2 from about 60 studs, 3 on the horizon). `Cloth.took` = seconds each picture took |
+| `Canopy.luau` | The sky: hanging cloth, sewn stars. Six faces, painted once |
+| `Ground.luau` | The quilt. `Ground.cut(r, c, layer, size?)` = places and colours of one cell, `Ground.home(k)` = back to the cloth of your blanket on the way up, `Ground.raw()` and `Ground.taken` for the transitions |
+| `Mood.luau` | Light for each of the six layers, `THREAD` and `GLOW` = how much the thread glows |
+| `Layers.luau` | What stands on the quilt in each layer (feathers and flowers, wool grass, coats, spools, bricks, pins) |
+| `Far.luau` | Headboard, lamp, big clock, sheets around the world, tassels at the hem |
+| `Tuckers.luau` | The one who tucks in. Drawn 3.6 studs behind the point of the rules (`BACK`), so that her hands are on it. `drag` = the rope of her cap |
+| `Things.luau` | `Things.life(model, id, t, k)` makes a thing move in your hands |
+| `Room.luau`, `Attic.luau` | Bedroom; chair, clothes, books, paper mobile. `Room.garland.Parent = nil` takes the name of the game off the wall |
+| `../Bodies.luau` | Night cap, night shirt, slippers |
+
+## When the interface branch is merged
+- `Ground.raw` and `Ground.taken` are in both branches, the same way. Keep this branch's `Ground.luau`.
+- `Moments/Turn` copies the old land at a layer change. The land now has another cloth in each layer: take the places and colours for the copy from `Ground.cut(r, c, oldLayer)`.
+- `Eye.hug` changed here (she is taller, and the camera stays above the blankets); `Eye.dream` changed there. Different lines.
+- `Sound.luau`: here only the recipe `tread` is new.
+- `Ui/Patterns` sews shapes on the back wall: take the garland down (`Room.garland.Parent = nil`).
+
 ## Things that cost time
 - A `BillboardGui` inside a `ScreenGui` is not drawn. It has to sit in PlayerGui itself.
 - The hidden test window sends arrow keys as number keys (KeypadFour, KeypadSix), and loses keys pressed in the first two or three seconds.
@@ -27,6 +48,8 @@
 - `Mesh.loft` closes both ends unless you say `false, false`. A lid on a half tunnel shuts the way in, and from outside it looks like a boulder.
 - Pictures from the test window leave out signs that float above everything. Both robot routes switch that off for the word on a thing (`Offer`).
 - The camera never moves in when something is in the way. Pillows and figures get thin instead (`Dreamland.veil`, `Tuckers.veil`); new big things need the same.
+- `CreateSurfaceAppearanceAsync` takes only live `EditableImage` pictures, a baked one is refused. Live pictures have no smaller copies, so wool flickers far away. `Cloth.copies` paints them into the same picture.
+- `Make.shape` keeps the first shape of a name. Two files with a shape "thread" get the same one.
 - A tester skip moves the time of the dream. Whoever lies in somebody's arms is moved with it, or they would wake at once.
 - A test Studio can hang while it starts: nothing but `_wrap.luau` in the folder after three minutes while your own Studio process is running. Stop only that one (its path has your worktree in it) and start again.
 
@@ -39,12 +62,13 @@ export LAB_STUDIOS=6
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab --seconds 330 --out lab/out/<name>
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab/phone --device iphone_14 --seconds 80 --out lab/out/<name>
 # short ones: scripts/lab/hide (creeps under a fold, one of them comes by), scripts/lab/again (from her arms back to walking), both with --seconds 45
+# pictures only, from the game's folder: bash scripts/look.sh <name> stage 200 (first look, all four sides, she comes) or deep 300 (every layer, alarm)
 # from the game's folder: two players in two nights
 python scripts/lab/friends.py ../../lab/out/<name>      # then: grep -h FRIENDS ../../lab/out/<name>/*.log
 ```
 
 ## Next, in this order
-1. **Look:** bedroom and dream in real cloth; the two journeys (`Eye.fall`, `Eye.rise`, `Mood`, `floorOf`). The way up already turns the land into a blanket seen from above; it could end as the very blanket on your bed. Now a cream light covers the last step.
+1. **Merge the interface branch** (see above), then play every transition once more.
 2. **Ears:** nobody has listened to a single sound. Start with the hum and the bell (docs/sounds.md).
 3. **A person has to play it.** The robots say it works and that 0:30 is safe and 3:00 is a gamble. They cannot say whether it is fun.
 4. After the best is 3:00 and the row is full there is nothing left to do. That is fine for this version.

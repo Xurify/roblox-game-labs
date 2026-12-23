@@ -545,6 +545,9 @@ function Tuckers.veil(eye: Vector3, you: Vector3?, dt: number, never: number?)
 			if side < 10 and along > -8 and along < way.Magnitude - 1 then
 				want = 0.75
 			end
+			if rel.Magnitude < 13 then -- the lens is in her wool
+				want = 0.9
+			end
 		end
 		local thin = k.thin + math.clamp(want - k.thin, -dt * 4, dt * 4)
 		if math.abs(thin - k.thin) > 1e-3 then

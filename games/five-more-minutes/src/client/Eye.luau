@@ -42,7 +42,9 @@ function Eye.orbit(t: Vector3, dist: number): CFrame
 	return CFrame.new(t) * CFrame.fromOrientation(Eye.pitch, Eye.yaw, 0) * CFrame.new(0, 0, dist)
 end
 
+local blankets: ((Vector3) -> number)? = nil
 function Eye.dream(t: Vector3, dt: number, ground: (Vector3) -> number, low: number): CFrame
+	blankets = ground
 	target = if fresh then t else target:Lerp(t, 1 - math.exp(-dt * 14))
 	fresh = false
 	far += (Eye.far * (1 - 0.35 * low) - far) * math.min(1, dt * 4)
@@ -85,8 +87,11 @@ end
 -- In its arms: seen from the front, a little from the side.
 -- `side` 1 or -1: from its right or its left, wherever no pillow stands
 function Eye.hug(from: CFrame, it: CFrame, k: number, side: number): CFrame
-	local at = it * CFrame.new(11 * side, 13, -25)
-	return from:Lerp(CFrame.lookAt(at.Position, (it * CFrame.new(0, 10, -4)).Position), k)
+	local at = (it * CFrame.new(11 * side, 13, -25)).Position
+	if blankets then -- never under the blankets
+		at = Vector3.new(at.X, math.max(at.Y, blankets(at) + 5), at.Z)
+	end
+	return from:Lerp(CFrame.lookAt(at, (it * CFrame.new(0, 10, -4)).Position), k)
 end
 
 -- Up with you, looking down: the land gets smaller until it is the blanket on your bed; then back to the clock.
