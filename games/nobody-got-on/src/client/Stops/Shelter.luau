@@ -56,7 +56,7 @@ function Shelter.new(kit: StopTypes.Kit, plan: Rule.Plan): StopTypes.ClientPart
 				local root = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if root then
 					local at = Vector3.new(root.Position.X, BusPlan.GROUND, root.Position.Z)
-					figures[i].walk({ at + root.CFrame.LookVector * -4 })
+					figures[i]:walk({ at + root.CFrame.LookVector * -4 })
 				end
 			end
 		end,

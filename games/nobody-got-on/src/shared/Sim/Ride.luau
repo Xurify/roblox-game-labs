@@ -18,9 +18,9 @@ local Rng = require("./Rng")
 local Ride = {}
 
 export type Item = "blanket" | "tea" | "lamp"
-export type Want = "warm" | "thirst" | "dark"
-Ride.BRINGS = { warm = "blanket", thirst = "tea", dark = "lamp" } :: { [string]: Item }
-local WANTS: { Want } = { "warm", "thirst", "dark" }
+export type Want = "cold" | "thirst" | "dark"
+Ride.BRINGS = { cold = "blanket", thirst = "tea", dark = "lamp" } :: { [string]: Item }
+local WANTS: { Want } = { "cold", "thirst", "dark" }
 
 -- ---------------------------------------------------------------- numbers
 Ride.HOLD = 12 -- seconds the bus holds its lane alone
@@ -38,7 +38,7 @@ Ride.LEG = 52 -- from a stop to the fork
 Ride.LAST = 9 -- from the fork to the next stop or the depot
 Ride.FORK_WAIT = 25 -- then it drives to the depot by itself
 Ride.CORD_WAIT = 18
-Ride.WALK_OFF = 5 -- the one you chose walks out, nobody else can be chosen
+Ride.WALK_OFF = 6.5 -- the one you chose walks out, nobody else can be chosen
 
 Ride.PAY = { 5, 8, 12, 18, 25 } -- for a passenger from stop 1, 2, ...
 Ride.SEATS = 8 -- real passengers at most, two seats stay for the others

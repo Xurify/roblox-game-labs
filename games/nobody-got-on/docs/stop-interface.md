@@ -29,7 +29,7 @@ Bigger stops may have more files; name them `<Id>Something.luau` next to the fir
 
 ## Who comes along
 - `host.guests` are the `order.most` passengers (1 to 3) this stop may give. You decide how many are won and how. `guest = { kind, seed, version }`.
-- `kit.figure(i, cframe)` puts guest i in the world, sitting on that cframe (feet about 2 studs lower), looking along its -Z. You may call `walk`, `mood`, `lean` on it. After `host.bring(i)` leave it alone.
+- `kit.figure(i, cframe)` puts guest i in the world, sitting on that cframe (feet about 2 studs lower), looking along its -Z. You may call `figure:walk(points, done)`, `figure:mood(k)`, `figure:lean(x)` on it (with a colon). After `host.bring(i)` leave it alone.
 - You never have to show a guest before it is won: without a figure the game makes one at `from`.
 - Never fewer than one guest for somebody who tried at all. A failed stop costs passengers, never the night.
 - The wrong one has nothing to do with stops. Do not hint at it.
