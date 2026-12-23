@@ -131,7 +131,7 @@ function Bodies.prepare()
 			local ring = Mesh.ring(
 				CFrame.new(0, 0.1 - k, 0) * down,
 				1.1 + k * 0.42 + (if i > 8 then 0.04 else 0),
-				1.14 + k * 0.72 + (if i > 8 then 0.04 else 0),
+				1.18 + k * 0.95 + (if i > 8 then 0.04 else 0),
 				44,
 				2.6
 			)
@@ -191,6 +191,27 @@ local function shirt(c: Model, slot: number)
 			if handle and handle:FindFirstChildOfClass("WrapLayer") then
 				(handle :: BasePart).LocalTransparencyModifier = 1
 				handle:SetAttribute("Hung", true)
+			end
+		end
+	end
+	for _, q in c:GetChildren() do
+		if q:IsA("Shirt") then
+			q.ShirtTemplate = ""
+		elseif q:IsA("Pants") then
+			q.PantsTemplate = ""
+		elseif q:IsA("ShirtGraphic") then
+			q.Graphic = ""
+		elseif q:IsA("BodyColors") then
+			-- under it a suit of thin wool, and red slippers
+			local wool, felt = Color3.fromRGB(196, 206, 238), Color3.fromRGB(214, 84, 70)
+			q.TorsoColor3, q.LeftLegColor3, q.RightLegColor3 = wool, wool, wool
+			for _, side in { "Left", "Right" } do
+				local foot = c:FindFirstChild(side .. "Foot") :: BasePart?
+				if foot then
+					task.delay(0.2, function()
+						foot.Color = felt
+					end)
+				end
 			end
 		end
 	end

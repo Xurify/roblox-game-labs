@@ -22,6 +22,7 @@ local Far = require(Look.Far)
 local Ground = require(Look.Ground)
 local Layers = require(Look.Layers)
 local Make = require(Look.Make)
+local Mesh = require(Look.Parent.Kit.Mesh)
 local Things = require(Look.Things)
 
 local Dreamland = {}
@@ -85,7 +86,7 @@ end
 
 local function templates()
 	-- a fold: the blanket stands up in half a tunnel, open to the front; the only red thing that lies on the land
-	Make.shape("fold", "quilt", function(f)
+	local function fold(f: Mesh.Builder, size: number)
 		local V = Vector3.new
 		local ROUND, DEEP = 24, 12
 		local function at(i: number, k: number, r0: number): Vector3
@@ -106,7 +107,7 @@ local function templates()
 		local function sheet(r0: number, tint: Color3, stuff: number, inside: boolean)
 			for k = 0, DEEP - 1 do
 				for i = 0, ROUND - 1 do
-					local cell = Cloth.cell(stuff, false, i // 4 % 4, k // 4 % 4, 0)
+					local cell = Cloth.cell(stuff, false, i // 4 % 4, k // 4 % 4, 0, size)
 					local ids = {}
 					for q = 0, 3 do
 						local dx, dz = q % 2, q // 2
@@ -133,6 +134,12 @@ local function templates()
 		end
 		f:tube(hem, 0.46, 9, Color3.fromRGB(255, 240, 214))
 		Make.dashes(f, back, Color3.fromRGB(255, 226, 170), 0.1, 0.7, 0.45)
+	end
+	Make.shape("fold", "quilt", function(f)
+		fold(f, 1)
+	end, 80)
+	Make.shape("foldfar", "quilt", function(f) -- a small picture on it, so that the wool does not flicker far away
+		fold(f, 2)
 	end, 80)
 	-- the quilt is tied with yarn where four squares meet
 	Make.shape("knot", "knit", function(b)
@@ -453,6 +460,12 @@ local function drawFold(f: Fold, t: number, dt: number)
 			local l = Make.light(q, Color3.fromRGB(150, 176, 255), 0.9, 10)
 			l.Name = "Warm"
 			f.part = q
+			local far = Make.copy("foldfar", CFrame.identity, q)
+			if far then
+				solid(far, false)
+				far.Name = "Far"
+				far.DoubleSided = true
+			end
 		end
 	end
 	local p = f.part
@@ -464,7 +477,18 @@ local function drawFold(f: Fold, t: number, dt: number)
 	local k = math.max(f.open, 0.03)
 	p.Size = Vector3.new(foldSize.X * (1.12 - 0.12 * k), foldSize.Y * k, foldSize.Z)
 	p.CFrame = CFrame.new(stand(f.x, f.z, t, p.Size.Y / 2 - 0.7)) * CFrame.Angles(0, f.yaw, 0)
-	p.Transparency = if f.open < 0.05 and (f.flat or f.old) then 1 else 0
+	local gone = f.open < 0.05 and (f.flat or f.old)
+	local far = p:FindFirstChild("Far") :: BasePart?
+	local away = far ~= nil and (workspace.CurrentCamera.CFrame.Position - p.Position).Magnitude > 48
+	p.Transparency = if gone or away then 1 else 0
+	p.CastShadow = not away
+	if far then
+		far.Transparency = if gone or not away then 1 else 0
+		far.CastShadow = away
+		if away then
+			far.Size, far.CFrame = p.Size, p.CFrame
+		end
+	end
 	local warm = p:FindFirstChild("Warm") :: PointLight?
 	if warm then
 		warm.Brightness = 0.9 * k

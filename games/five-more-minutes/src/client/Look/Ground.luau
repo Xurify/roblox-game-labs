@@ -44,7 +44,7 @@ floor.CustomPhysicalProperties = PhysicalProperties.new(1, 1, 0)
 local HEM, DARK = Color3.fromRGB(255, 226, 170), Color3.fromRGB(70, 84, 150)
 local STEP = Land.QUILT // GAP -- mesh cells in one square
 -- what one cell of the mesh looks like in this layer: four places in the picture, four colours
-local function cut(r: number, c: number, layer: number, size: number?): ({ Vector2 }, { Color3 })
+local function cut(r: number, c: number, layer: number, size: number?): ({ Vector2 }, { Color3 }, number)
 	local x, z = (c + 0.5) * GAP - HALF, (r + 0.5) * GAP - HALF
 	local tint, stuff, star, seams = Cloth.square(x // Land.QUILT, z // Land.QUILT, layer)
 	local qx, qz = ((x % Land.QUILT) // GAP), ((z % Land.QUILT) // GAP)
@@ -59,10 +59,19 @@ local function cut(r: number, c: number, layer: number, size: number?): ({ Vecto
 		local down = math.clamp((far - 148) / 12, 0, 1)
 		col[k] = tint:Lerp(HEM, hem):Lerp(DARK, down)
 	end
-	return uv, col
+	return uv, col, stuff
 end
 Ground.cut = cut
-type Cell = { r: number, c: number, far: number, uv: { number }, col: { number }, layer: number, size: number }
+type Cell = {
+	r: number,
+	c: number,
+	far: number,
+	uv: { number },
+	col: { number },
+	layer: number,
+	size: number,
+	stuff: number,
+}
 local cells: { Cell } = {} -- from the middle outwards
 
 local function sew()
@@ -94,16 +103,22 @@ local function sew()
 			if x * x + z * z < 168 * 168 then
 				local i = r * N + c + 1
 				local corners = { i, i + 1, i + N, i + N + 1 }
-				local places, dyes = cut(r, c, 1)
+				local places, dyes, stuff = cut(r, c, 1)
 				local uv, col = {}, {}
 				for k = 1, 4 do
 					uv[k] = m:AddUV(places[k])
 					col[k] = m:AddColor(dyes[k], 1)
 				end
-				table.insert(
-					cells,
-					{ r = r, c = c, far = math.sqrt(x * x + z * z), uv = uv, col = col, layer = 1, size = 1 }
-				)
+				table.insert(cells, {
+					r = r,
+					c = c,
+					far = math.sqrt(x * x + z * z),
+					uv = uv,
+					col = col,
+					layer = 1,
+					size = 1,
+					stuff = stuff,
+				})
 				for _, t in { { 1, 3, 2 }, { 2, 3, 4 } } do
 					local f = m:AddTriangle(verts[corners[t[1]]], verts[corners[t[2]]], verts[corners[t[3]]])
 					if f then
@@ -196,7 +211,8 @@ local function dress(layer: number, front: number)
 		dressed += 1
 		local q = cells[dressed]
 		q.layer = layer
-		local places, dyes = cut(q.r, q.c, layer, q.size)
+		local places, dyes, stuff = cut(q.r, q.c, layer, q.size)
+		q.stuff = stuff
 		for k = 1, 4 do
 			m:SetUV(q.uv[k], places[k])
 			m:SetColor(q.col[k], dyes[k])
@@ -217,10 +233,11 @@ local function focus(eye: Vector3)
 		local x, z = (q.c // STEP + 0.5) * STEP * GAP - HALF - eye.X, (q.r // STEP + 0.5) * STEP * GAP - HALF - eye.Z
 		local far = math.sqrt(x * x + z * z + eye.Y * eye.Y)
 		local size = q.size
-		if size == 1 and far > 84 or size == 3 and far < 176 then
+		local near = if q.stuff == 1 or q.stuff == 2 or q.stuff == 6 then 60 else 84 -- fine ribs flicker sooner
+		if size == 1 and far > near or size == 3 and far < 176 then
 			size = 2
 		elseif size == 2 then
-			size = if far < 76 then 1 elseif far > 190 then 3 else 2
+			size = if far < near - 8 then 1 elseif far > 190 then 3 else 2
 		end
 		if size ~= q.size then
 			q.size = size

@@ -11,7 +11,7 @@ The engine keeps these pictures live (about 14 MB of the 80 MB a client has). ]]
 local AssetService = game:GetService("AssetService")
 
 local Cloth = {}
-Cloth.slice = 0.03 -- seconds of painting in one frame
+Cloth.slice = 0.05 -- seconds of painting in one frame; your eyes are still shut
 
 -- r g b, height 0..1, roughness, glow, cover (1 = this colour hides the one of the mesh)
 type Pixel = (x: number, y: number) -> (number, number, number, number, number, ...number)
