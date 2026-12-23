@@ -131,15 +131,18 @@ end
 
 -- Sprites and particles -----------------------------------------------------------------------------
 
--- A flat comic shape that pops in the world and always faces the camera.
--- An impact may never cover the player it happened to: nothing solid grows past this share of the screen.
-local FLASH = 0.16
-local function capped(pos: Vector3, size: number, share: number): number
+-- An impact may never hide the player it happened to. Fully grown, a star or ring stays under this share of
+-- the screen height; a blast or a well may be larger, because it shows the area to stay out of.
+local FLASH, RING, AREA = 0.16, 0.2, 0.3
+local BEHIND = -3.5 -- studs: a star opens behind the body, never on top of it
+-- In pixels, measured once, so the camera's zoom punch cannot blow it up afterwards.
+local function pixels(pos: Vector3, size: number, share: number): number
 	local cam = workspace.CurrentCamera
-	local away = math.max(2, (cam.CFrame.Position - pos).Magnitude - 1.4)
-	return math.min(size, away * 2 * math.tan(math.rad(cam.FieldOfView / 2)) * share)
+	local away = math.max(2, (cam.CFrame.Position - pos).Magnitude)
+	return math.min(size / (away * 2 * math.tan(math.rad(cam.FieldOfView / 2))), share) * cam.ViewportSize.Y
 end
 
+-- A flat comic shape that pops in the world and always faces the camera.
 local function sprite(
 	pos: Vector3,
 	image: string,
@@ -147,18 +150,20 @@ local function sprite(
 	size: number,
 	seconds: number,
 	grow: number?,
-	spin: number?
+	share: number?
 )
-	size = capped(pos, size, if image == "ring" then 0.3 else FLASH)
+	local g = grow or 1.1
+	local most = math.max(g, 1.1) -- 1.1 is how far the pop overshoots
+	local px = pixels(pos, size * most, share or (if image == "ring" then RING else FLASH)) / most
 	local holder = Instance.new("Attachment")
 	holder.WorldPosition = pos
 	holder.Parent = workspace.Terrain
 	local gui = Theme.make("BillboardGui", {
-		Size = UDim2.fromScale(size, size),
+		Size = UDim2.fromOffset(px, px),
 		AlwaysOnTop = false,
 		LightInfluence = 0,
 		Brightness = 1.4,
-		StudsOffset = Vector3.new(0, 0, 1.4),
+		StudsOffset = Vector3.new(0, 0, if image == "star" then BEHIND else 1.4),
 		Adornee = holder,
 		ResetOnSpawn = false,
 		Parent = player:FindFirstChild("PlayerGui"),
@@ -175,11 +180,10 @@ local function sprite(
 	Images.apply(img, image)
 	Motion.tween(img, seconds * 0.35, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
 	task.delay(seconds * 0.45, function()
-		local g = grow or 1.1
 		Motion.tween(img, seconds * 0.55, {
 			ImageTransparency = 1,
 			Size = UDim2.fromScale(g, g),
-			Rotation = img.Rotation + (spin or 20),
+			Rotation = img.Rotation + 20,
 		})
 	end)
 	task.delay(seconds + 0.1, function()
@@ -201,7 +205,7 @@ local TRICKS: { [string]: string } = {
 }
 local WORDS = { "BONK!", "POW!", "SMACK!", "BOP!", "WHAM!" }
 local wordAt = 0
-local function comic(pos: Vector3, color: Color3, size: number, word: string?)
+local function comic(pos: Vector3, color: Color3, size: number, word: string?, above: boolean?)
 	wordAt += 1
 	local holder = Instance.new("Attachment")
 	holder.WorldPosition = pos
@@ -213,6 +217,7 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?)
 	px = math.clamp(px, cam.ViewportSize.Y * 0.14, cam.ViewportSize.Y * FLASH)
 	local gui = Theme.make("BillboardGui", {
 		Size = UDim2.fromOffset(px, px),
+		SizeOffset = Vector2.new(0, if above then 0.5 else 0), -- stands on the point instead of over it
 		AlwaysOnTop = true,
 		LightInfluence = 0,
 		Adornee = holder,
@@ -624,10 +629,13 @@ function ON.ko(d)
 		Fx.hitstop(0.09)
 		Fx.slowmo(0.4)
 		World.Stands.startWave()
-		comic(pos + Vector3.new(0, 5, 0), Theme.coral, 9)
+		comic(pos + Vector3.new(0, 4, 0), Theme.coral, 9, nil, true)
 		Motion.shake(0.5)
 		Motion.kickFov(-14)
-		Fx.confetti(pos + Vector3.new(0, 3, 0), { Theme.coral, Theme.gold, Theme.teal, Theme.paper }, 50, 3)
+		-- thrown from over their head, and less of it up close, so the fall stays in view
+		local far = (workspace.CurrentCamera.CFrame.Position - pos).Magnitude / 40
+		local paper = math.floor(50 * math.clamp(far, 0.3, 1))
+		Fx.confetti(pos + Vector3.new(0, 7, 0), { Theme.coral, Theme.gold, Theme.teal, Theme.paper }, paper, 3)
 		local name = nameOf(d.id):upper()
 		local word = if d.kind == "heated"
 			then "RETURNED!"
@@ -735,8 +743,8 @@ function ON.explode(d)
 	local pos = v3(d.pos)
 	local r = tonumber(d.radius) or 10
 	local color = if typeof(d.color) == "Color3" then d.color else Theme.coral
-	sprite(pos + Vector3.new(0, 2, 0), "star", color, r * 2, 0.6, 1.2)
-	sprite(pos + Vector3.new(0, 1, 0), "ring", Theme.paper, r * 2.2, 0.45, 1.3)
+	sprite(pos + Vector3.new(0, 2, 0), "star", color, r * 2, 0.6, 1.2, AREA)
+	sprite(pos + Vector3.new(0, 1, 0), "ring", Theme.paper, r * 2.2, 0.45, 1.3, AREA)
 	burst(pos, Color3.fromRGB(255, 140, 50), 40, r * 5, 2.4, 0.8)
 	dust(pos, 14, 6)
 	Sound.play("explode", { at = pos })
@@ -749,7 +757,7 @@ function ON.well(d)
 	Sound.play("well", { at = pos })
 	for i = 0, 3 do
 		task.delay(i * 0.14, function()
-			sprite(pos, "ring", Color3.fromRGB(176, 120, 255), r * (2 - i * 0.4), 0.5, 0.2)
+			sprite(pos, "ring", Color3.fromRGB(176, 120, 255), r * (2 - i * 0.4), 0.5, 0.2, AREA)
 		end)
 	end
 	burst(pos, Color3.fromRGB(150, 90, 255), 30, 26, 1.6, 0.7, 0)
