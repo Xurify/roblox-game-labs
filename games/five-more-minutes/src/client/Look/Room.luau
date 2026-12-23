@@ -1,24 +1,35 @@
 --!strict
 --[[ The bedroom, and the big alarm clock in it. Studs from the middle of the floor; the camera looks towards -z.
+  Room.prepare()                    makes the shapes, once (yields)
   Room.build(origin)
-  Room.show(on)                     Room.hole(k)      0 = floor, 1 = open where the beds go through
+  Room.show(on)                     Room.floor(k, bed)   0 = boards in place, 1 = all of them have floated away, nearest first
+  Room.lamp(k)                      0 dark .. 1 on
   Room.beds(slots)                  { [slot] = true }: a bed for each
   Room.bed(slot, floor?)            moves a bed: height of what it stands on, nil = back in the room
+  Room.see(slot, k)                 1 = the bed is there, 0 = not yet (the way up)
   Room.guest(on)                    somebody lives under your bed
-  Room.clock                        { face: CFrame (front = -z towards you), radius, hand(seconds), marks(best, next), ring(k) }
+  Room.clock                        { face: CFrame (front = +z towards you), radius, hand(seconds), marks(best, next), ring(k) }
+  Room.alarmClock(k) -> Model, Model      a clock k times as big, and its hand (the one at the end of the dream)
   Room.at(x, y, z) -> CFrame ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Look = script.Parent
 local Config = require(ReplicatedStorage.Shared.Config)
 local Place = require(ReplicatedStorage.Shared.Place)
+local Cloth = require(Look.Cloth)
 local Make = require(Look.Make)
+local Mesh = require(Look.Parent.Kit.Mesh)
 
 local Room = {}
 
-local rgb, V, C, A = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
-local FABRIC, WOOD, NEON = Enum.Material.SmoothPlastic, Enum.Material.WoodPlanks, Enum.Material.Neon
-local pi = math.pi
+type B = Mesh.Builder
+local rgb, V, V2, C, A = Color3.fromRGB, Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
+local pi, sin, cos, abs, sqrt = math.pi, math.sin, math.cos, math.abs, math.sqrt
+local shape, sew = Make.shape, Make.sew
+
+local CREAM, INK, GOLD, RED = rgb(255, 243, 220), rgb(64, 48, 62), rgb(250, 200, 96), rgb(214, 74, 66)
+local HONEY, WALNUT = rgb(224, 156, 104), rgb(150, 98, 72)
+local WALL = rgb(232, 172, 118)
 
 local folder = Instance.new("Folder")
 folder.Name = "Room"
@@ -28,51 +39,687 @@ Room.origin = Vector3.zero
 function Room.at(x: number, y: number, z: number): CFrame
 	return CFrame.new(Room.origin + V(x, y, z))
 end
-
-local function wall(size: Vector3, x: number, y: number, z: number, c: Color3, m: Enum.Material): Part
-	local p = Instance.new("Part")
-	p.Size = size
-	p.CFrame = Room.at(x, y, z)
-	p.Color = c
-	p.Material = m
-	p.Anchored = true
-	Make.quiet(p)
-	p.Parent = folder
+local function stand(key: string, x: number, y: number, z: number, turn: number?, colour: Color3?): MeshPart?
+	local p = Make.copy(key, Room.at(x, y, z) * A(0, turn or 0, 0), folder)
+	if p and colour then
+		p.Color = colour
+	end
 	return p
 end
 
-local floors: { BasePart } = {}
-local beds: { [number]: { model: Model, floor: number } } = {}
-local guest = Make.figure("Guest")
+-- ---------------------------------------------------------------- shapes
+local function star(r: number, cf: CFrame, b: B, c: Color3, deep: number?)
+	local out = {}
+	for i = 0, 9 do
+		local a = pi / 2 + i * pi / 5
+		local q = if i % 2 == 0 then r else r * 0.46
+		table.insert(out, V2(cos(a) * q, sin(a) * q))
+	end
+	b:extrude(out, deep or 0.12, 0.03, cf, c)
+end
+Room.star = star
 
-local function bed(slot: number): Model
-	local m = Make.figure("Bed")
-	local w = rgb(150, 104, 74)
-	local quilt = ({ rgb(120, 146, 206), rgb(204, 128, 118), rgb(126, 172, 142), rgb(206, 172, 110) })[slot]
-	local top = Place.Mattress
-	Make.part(m, "block", V(6, 1, 10), C(0, 0.9, 0), w, Enum.Material.Wood)
-	Make.part(m, "block", V(5.7, 0.9, 9.7), C(0, 1.8, 0), rgb(244, 238, 226), FABRIC)
-	Make.part(m, "block", V(6.4, 4.6, 0.5), C(0, 2.3, -5.1), w, Enum.Material.Wood)
-	Make.part(m, "rod", V(6.4, 1, 1), C(0, 4.6, -5.1), w, Enum.Material.Wood)
-	Make.part(m, "block", V(6.3, 2.2, 0.5), C(0, 1.1, 5.1), w, Enum.Material.Wood)
-	Make.part(m, "ball", V(4, 1.2, 2.2), C(0, top + 0.35, -3.5) * A(-0.35, 0, 0), rgb(250, 246, 238), FABRIC)
-	-- the quilt, in squares, over your legs
-	for i = 0, 2 do
-		for j = 0, 3 do
-			Make.part(
-				m,
-				"block",
-				V(2.06, 0.75, 1.62),
-				C(-2.05 + i * 2.05, top + 0.32, -0.6 + j * 1.6),
-				if (i + j) % 2 == 0 then quilt else quilt:Lerp(rgb(250, 244, 232), 0.55),
-				FABRIC
-			)
+-- a cushion, 2 x 2 wide: plump in the middle, thin at the seam, with ears. Used on the bed and as the mountains of the dream.
+local function cushion(b: B, piping: Color3, ears: number, round: number)
+	local n = 16
+	for side = -1, 1, 2 do
+		local base = #b.p
+		for j = 0, n do
+			for i = 0, n do
+				local s, t = i / n * 2 - 1, j / n * 2 - 1
+				local h = ((1 - abs(s) ^ 2.4) * (1 - abs(t) ^ 2.4)) ^ 0.46
+				local tip = 1 - round * s * s * t * t
+				local x = s * (1 - ears * (1 - t * t) * abs(s) ^ 3) * tip
+				local z = t * (1 - ears * (1 - s * s) * abs(t) ^ 3) * tip
+				local crease = math.noise(s * 2.6 + side, t * 2.6, 4) * 0.1 * h
+					+ math.noise(s * 5, t * 5, side * 3) * 0.045 * h
+				local y = side * (h * (0.5 + crease))
+				local k = 0.74 + 0.26 * h ^ 0.7
+				b:vert(V(x, y, z), Color3.new(k * 0.97, k * 0.98, k))
+			end
+		end
+		for j = 0, n - 1 do
+			for i = 0, n - 1 do
+				local q = base + j * (n + 1) + i + 1
+				if side == 1 then
+					b:quad(q, q + n + 1, q + n + 2, q + 1)
+				else
+					b:quad(q, q + 1, q + n + 2, q + n + 1)
+				end
+			end
 		end
 	end
-	for _, s in { -1, 1 } do
-		Make.part(m, "block", V(0.35, 1.3, 6.5), C(s * 3.05, top - 0.35, 1.9), quilt, FABRIC)
+	local rim = {}
+	for side = 0, 3 do
+		for i = 0, 11 do
+			local t = i / 12 * 2 - 1
+			local tip = 1 - round * t * t
+			local e = (1 - ears * (1 - t * t)) * tip
+			t *= tip
+			local p = if side == 0
+				then V(t, 0, -e)
+				elseif side == 1 then V(e, 0, t)
+				elseif side == 2 then V(-t, 0, e)
+				else V(-e, 0, -t)
+			table.insert(rim, p)
+		end
 	end
-	return m
+	table.insert(rim, rim[1])
+	b:tube(rim, 0.03, 6, piping)
+end
+
+-- the blanket: the same squares as the land, a fortieth of the size
+Room.QUILT = V(0, 2.72, 2) -- from the middle of the bed: the corner where squares (0, 0), (-1, -1) meet
+local function blanket(b: B)
+	local n = 8 -- cells in one square
+	for j = -4, 3 do
+		for i = -4, 3 do
+			local tint, print, big = Cloth.square(i, j)
+			for cz = 0, n - 1 do
+				for cx = 0, n - 1 do
+					local cell = Cloth.cell(print, big, cx * 4 // n, cz * 4 // n)
+					local a0, b0 = (cx * 4 / n) % 1, (cz * 4 / n) % 1
+					local ids = {}
+					for k = 0, 3 do
+						local dx, dz = k % 2, k // 2
+						local u, w = i + (cx + dx) / n, j + (cz + dz) / n
+						local puff = 0.13 * sqrt(abs(sin(u * pi) * sin(w * pi)))
+						local x, z = u, w + 2
+						local y = 2.6 + puff + math.noise(u * 0.7, w * 0.7, 3) * 0.12
+						local over = math.max(abs(u) - 2.9, 0)
+						if over > 0 then -- hangs down at the sides, in slow folds
+							local drop = over * over / (over + 0.16)
+							y -= drop * 1.18
+							x = math.sign(u) * (3.0 + 0.16 * sqrt(over) + sin(w * 2.7 + i) * 0.1 * over)
+						end
+						local foot = math.max(z - 4.95, 0)
+						if foot > 0 then
+							local drop = foot * foot / (foot + 0.16)
+							y -= drop * 1.18
+							z = 5.05 + 0.16 * sqrt(foot) + sin(u * 2.9) * 0.11 * foot
+						end
+						local id = b:vert(V(x, y, z), tint)
+						b.u[id] = cell(a0 + dx * 4 / n, b0 + dz * 4 / n)
+						ids[k + 1] = id
+					end
+					b:tri(ids[1], ids[3], ids[2])
+					b:tri(ids[2], ids[3], ids[4])
+				end
+			end
+		end
+	end
+end
+
+local function clockShapes()
+	shape("clockbody", "paint", function(b)
+		local z = A(pi / 2, 0, 0)
+		b:lathe({
+			V2(0, -1.6),
+			V2(1.1, -1.55),
+			V2(1.75, -1.35),
+			V2(2.12, -0.95),
+			V2(2.24, -0.45),
+			V2(2.2, 0),
+			V2(2.2, 0),
+			V2(2.28, 0.08),
+			V2(2.24, 0.24),
+			V2(2.08, 0.3),
+			V2(1.94, 0.2),
+			V2(1.94, 0.02),
+			V2(1.94, 0.02),
+			V2(0, 0.05),
+		}, 64, z, { RED, RED, RED, RED, RED, RED, GOLD, GOLD, GOLD, GOLD, GOLD, GOLD, CREAM, CREAM })
+		for _, s in { -1, 1 } do
+			local at = C(s * 1.2, 2.28, -0.7) * A(0, 0, s * -0.5)
+			b:lathe({ V2(0.09, -0.3), V2(0.09, 0.3) }, 10, at, GOLD)
+			b:lathe({
+				V2(0, 0.34),
+				V2(0.72, 0.28),
+				V2(0.92, 0.24),
+				V2(0.94, 0.34),
+				V2(0.84, 0.68),
+				V2(0.52, 0.98),
+				V2(0.16, 1.1),
+				V2(0.12, 1.12),
+				V2(0.16, 1.2),
+				V2(0, 1.3),
+			}, 28, at, GOLD)
+			b:lathe(
+				{ V2(0, 0), V2(0.2, 0.02), V2(0.16, 0.2), V2(0.24, 0.95), V2(0, 1) },
+				14,
+				C(s * 1.35, -2.55, -0.7) * A(0, 0, s * 0.5),
+				GOLD
+			)
+		end
+		b:tube(
+			Mesh.curve(
+				{ V(-1.6, 3.1, -0.7), V(-1.0, 3.95, -0.7), V(0, 4.2, -0.7), V(1.0, 3.95, -0.7), V(1.6, 3.1, -0.7) },
+				6
+			),
+			0.1,
+			9,
+			GOLD
+		)
+		b:tube({ V(0, 2.1, -0.7), V(0, 2.95, -0.7) }, 0.07, 8, GOLD)
+		b:lathe(
+			{ V2(0, -0.28), V2(0.17, -0.26), V2(0.2, 0), V2(0.17, 0.26), V2(0, 0.28) },
+			14,
+			C(0, 3, -0.7) * A(0, 0, pi / 2),
+			RED
+		)
+		-- the minutes
+		for s = Config.AlarmMin, Config.AlarmMax, Config.AlarmStep do
+			local a = Room.angle(s)
+			local big = s % 30 == 0
+			b:box(
+				V(if big then 0.13 else 0.07, if big then 0.34 else 0.2, 0.04),
+				0.015,
+				C(sin(a) * 1.68, cos(a) * 1.68, 0.05) * A(0, 0, -a),
+				INK
+			)
+		end
+	end, 40, 6)
+	shape("clockhandle", "paint", function(b)
+		b:extrude(
+			{ V2(0.09, -0.32), V2(0.14, 0.2), V2(0.08, 1.05), V2(-0.08, 1.05), V2(-0.14, 0.2), V2(-0.09, -0.32) },
+			0.1,
+			0.03,
+			C(0, 0, 0.17),
+			RED
+		)
+		b:lathe({ V2(0, 0.12), V2(0.27, 0.12), V2(0.24, 0.24), V2(0.1, 0.3), V2(0, 0.3) }, 20, A(pi / 2, 0, 0), INK)
+	end, 40, 6)
+	shape("clockknob", "glow", function(b)
+		b:blob(V(0.66, 0.66, 0.4), 2, C(0, 1.38, 0.24), rgb(255, 122, 78))
+	end, 80, 3)
+end
+
+local function tied(k: number): number
+	local q = (k - 0.62) / 0.16
+	return math.exp(-q * q)
+end
+local function curl(u: number, tie: number): number
+	return cos(u * pi * 11) * (0.2 - tie * 0.08)
+end
+local jobs: { () -> () } = {
+	clockShapes,
+	function()
+		shape("cushion", "linen", function(b)
+			cushion(b, rgb(226, 230, 250), 0.085, 0)
+		end, 80, 1.1)
+		shape("cushionstripe", "ticking", function(b)
+			cushion(b, rgb(255, 150, 120), 0.085, 0)
+		end, 80, 1.1)
+		-- the same, rounder: you can walk close to them
+		shape("mount", "linen", function(b)
+			cushion(b, rgb(255, 206, 150), 0.03, 0.15)
+		end, 80, 0.9)
+		shape("mountstripe", "ticking", function(b)
+			cushion(b, rgb(255, 160, 130), 0.03, 0.15)
+		end, 80, 0.9)
+	end,
+	function()
+		shape("blanket", "quilt", blanket, 80)
+	end,
+	function()
+		shape("headboard", "wood", function(b)
+			local top = { V2(-3.35, 1), V2(3.35, 1), V2(3.35, 4.3) }
+			for i = 1, 13 do
+				local a = pi * i / 14
+				table.insert(top, V2(cos(a) * 3.35, 4.3 + sin(a) * 1.75))
+			end
+			table.insert(top, V2(-3.35, 4.3))
+			b:extrude(top, 0.45, 0.1, C(0, 0, -5.15), HONEY)
+			local inner = { V2(-2.7, 2), V2(2.7, 2), V2(2.7, 4.15) }
+			for i = 1, 11 do
+				local a = pi * i / 12
+				table.insert(inner, V2(cos(a) * 2.7, 4.15 + sin(a) * 1.35))
+			end
+			table.insert(inner, V2(-2.7, 4.15))
+			b:extrude(inner, 0.2, 0.08, C(0, 0, -4.9), HONEY:Lerp(CREAM, 0.25))
+			for _, x in { -3.35, 3.35 } do
+				b:lathe({
+					V2(0, 0),
+					V2(0.3, 0),
+					V2(0.34, 0.3),
+					V2(0.26, 0.5),
+					V2(0.3, 4.6),
+					V2(0.4, 4.75),
+					V2(0.24, 4.95),
+					V2(0.46, 5.3),
+					V2(0.36, 5.7),
+					V2(0, 5.85),
+				}, 16, C(x, 0, -5.15), HONEY)
+			end
+			b:shade({ low = 0.75, high = 1.05, grain = 0.03 })
+		end, 40, 4)
+		shape("bedframe", "wood", function(b)
+			for _, x in { -2.88, 2.88 } do
+				b:lathe(
+					{ V2(0, 0), V2(0.2, 0), V2(0.34, 0.5), V2(0.28, 1.1), V2(0.34, 2.1), V2(0, 2.2) },
+					14,
+					C(x, 0, 4.7),
+					HONEY
+				)
+			end
+			b:box(V(6.2, 0.9, 9.9), 0.1, C(0, 1.35, 0), HONEY)
+			b:shade({ low = 0.75, high = 1.05, grain = 0.03 })
+		end, 40, 4)
+		shape("bedstar", "paint", function(b)
+			star(0.62, C(0, 4.55, -4.78), b, GOLD, 0.16)
+		end)
+	end,
+	function()
+		shape("sheet", "linen", function(b)
+			-- the mattress, and the sheet folded back over the blanket
+			local rings = {}
+			for i = 0, 8 do
+				local k = i / 8
+				local z = 4.75 - k * 9.6
+				table.insert(rings, Mesh.ring(C(0, 2.1, z), 5.9, 0.95, 28, 6))
+			end
+			b:loft(rings, CREAM)
+			local fold = {}
+			for i = 0, 30 do
+				local u = -3.95 + i / 30 * 7.9
+				local over = math.max(abs(u) - 2.9, 0)
+				local drop = over * over / (over + 0.16)
+				local x = if over > 0 then math.sign(u) * (3.05 + 0.18 * sqrt(over)) else u
+				local y = 2.78 - drop * 1.18 + math.noise(u, 7, 1) * 0.06
+				local ring = {}
+				for j = 1, 8 do
+					local a = -j / 8 * 2 * pi
+					local out = V(
+						if over > 0.1 then math.sign(u) * sin(a) * 0.09 else 0,
+						if over > 0.1 then 0 else sin(a) * 0.11,
+						cos(a) * 0.62
+					)
+					table.insert(ring, 1, V(x, y, -2.05 + sin(u * 1.9) * 0.05) + out)
+				end
+				table.insert(fold, ring)
+			end
+			b:loft(fold, CREAM)
+		end, 70, 3)
+	end,
+	function()
+		shape("lampbase", "paint", function(b)
+			local c = rgb(92, 150, 156)
+			b:lathe({
+				V2(0, 0),
+				V2(0.72, 0),
+				V2(0.76, 0.14),
+				V2(0.5, 0.26),
+				V2(0.62, 0.62),
+				V2(0.7, 1.0),
+				V2(0.48, 1.42),
+				V2(0.17, 1.62),
+				V2(0.15, 2.1),
+				V2(0, 2.1),
+			}, 28, nil, { HONEY, HONEY, HONEY, c, c, c, c, GOLD, GOLD, GOLD })
+			b:tube({ V(0.5, 2.0, 0.6), V(0.52, 1.35, 0.62) }, 0.025, 5, GOLD)
+			b:blob(V(0.16, 0.2, 0.16), 1, C(0.52, 1.28, 0.62), GOLD)
+		end, 60, 4)
+		shape("lampshade", "glow", function(b)
+			local rings, cols = {}, {}
+			for i = 0, 6 do
+				local k = i / 6
+				local ring = {}
+				for j = 1, 72 do
+					local a = -j / 72 * 2 * pi
+					local r = (1.72 - k * 0.72 - sin(k * pi) * 0.1) * (1 + 0.022 * cos(a * 24))
+					table.insert(ring, V(cos(a) * r, 1.75 + k * 1.9, sin(a) * r))
+				end
+				table.insert(rings, ring)
+				table.insert(cols, rgb(255, 206, 132):Lerp(rgb(255, 170, 96), abs(k - 0.4)))
+			end
+			b:loft(rings, cols, false, false)
+			local band = {}
+			for j = 0, 40 do
+				local a = j / 40 * 2 * pi
+				table.insert(band, V(cos(a) * 1.74, 1.77, sin(a) * 1.74))
+			end
+			b:tube(band, 0.07, 6, rgb(226, 104, 80))
+			for i, p in band do
+				if i % 2 == 0 then
+					b:blob(V(0.15, 0.24, 0.15), 1, C(p - V(0, 0.18, 0)), rgb(226, 104, 80))
+				end
+				band[i] = V(p.X * 0.575, 3.66, p.Z * 0.575)
+			end
+			b:tube(band, 0.05, 6, rgb(226, 104, 80))
+		end, 60, 2)
+	end,
+	function()
+		shape("bedside", "wood", function(b)
+			local c = HONEY:Lerp(CREAM, 0.12)
+			b:box(V(2.7, 0.24, 2.6), 0.08, C(0, 2.5, 0), c)
+			b:box(V(2.3, 1.0, 2.2), 0.06, C(0, 1.9, 0), HONEY)
+			b:box(V(1.8, 0.62, 0.1), 0.04, C(0, 1.9, 1.12), c)
+			b:blob(V(0.24, 0.24, 0.24), 1, C(0, 1.9, 1.24), GOLD)
+			b:box(V(2.2, 0.16, 2.1), 0.05, C(0, 0.6, 0), HONEY)
+			for _, x in { -1, 1 } do
+				for _, z in { -0.95, 0.95 } do
+					b:lathe({ V2(0, 0), V2(0.11, 0), V2(0.19, 0.7), V2(0.17, 1.5), V2(0, 1.5) }, 10, C(x, 0, z), HONEY)
+				end
+			end
+			-- books below
+			b:box(V(1.5, 0.26, 1.2), 0.04, C(-0.1, 0.82, 0.2) * A(0, 0.12, 0), rgb(196, 92, 84))
+			b:box(V(1.3, 0.24, 1.1), 0.04, C(0, 1.08, 0.25) * A(0, -0.16, 0), rgb(92, 140, 150))
+			b:shade({ low = 0.75, high = 1.05 })
+		end, 40, 3)
+		shape("stool", "wood", function(b)
+			b:lathe(
+				{ V2(0, 1.84), V2(1.86, 1.84), V2(1.98, 1.96), V2(1.96, 2.12), V2(1.84, 2.2), V2(0, 2.2) },
+				32,
+				nil,
+				HONEY
+			)
+			for i = 0, 3 do
+				local a = pi / 4 + i * pi / 2
+				b:tube({ V(cos(a) * 1.2, 1.9, sin(a) * 1.2), V(cos(a) * 1.6, 0, sin(a) * 1.6) }, 0.17, 10, HONEY)
+			end
+			b:tube({ V(-1, 0.8, -1), V(1, 0.8, 1) }, 0.1, 8, HONEY)
+			b:tube({ V(1, 0.8, -1), V(-1, 0.8, 1) }, 0.1, 8, HONEY)
+			b:shade({ low = 0.7, high = 1.05 })
+		end, 40, 3)
+	end,
+	function()
+		shape("board", "wood", function(b)
+			b:box(V(2.95, 0.5, 6.1), 0.07, C(0, -0.25, 0), rgb(255, 255, 255))
+		end, 30, 5)
+		shape("rug", "knit", function(b)
+			local cols = {
+				rgb(226, 104, 80),
+				CREAM,
+				rgb(104, 142, 190),
+				CREAM,
+				GOLD,
+				CREAM,
+				rgb(226, 104, 80),
+				CREAM,
+				rgb(104, 142, 190),
+				CREAM,
+				GOLD,
+				CREAM,
+			}
+			local prof, c = { V2(0, 0.1) }, { cols[1] }
+			for i = 1, #cols do
+				local r0 = (i - 1) * 0.48
+				for _, q in { { 0.03, 0.07 }, { 0.14, 0.19 }, { 0.34, 0.19 }, { 0.45, 0.07 } } do
+					table.insert(prof, 1, V2(r0 + q[1], q[2]))
+					table.insert(c, 1, cols[i])
+				end
+			end
+			table.insert(prof, 1, V2(#cols * 0.48 + 0.04, 0))
+			table.insert(c, 1, CREAM)
+			b:lathe(prof, 48, nil, c)
+		end, 60, 1.6)
+	end,
+	function()
+		shape("wall", "paper", function(b)
+			b:box(V(30, 14, 0.5), 0.02, nil, rgb(255, 255, 255))
+		end, 20, 8)
+		shape("panels", "paint", function(b)
+			local c = rgb(255, 236, 208)
+			b:box(V(30, 3.4, 0.3), 0.04, C(0, 1.7, 0), c)
+			for i = 0, 9 do
+				b:box(V(2.3, 2, 0.14), 0.09, C(-13.5 + i * 3, 1.85, 0.19), c:Lerp(rgb(236, 206, 176), 0.5))
+			end
+			b:box(V(30, 0.3, 0.6), 0.1, C(0, 3.45, 0.12), c)
+			b:box(V(30, 0.5, 0.45), 0.08, C(0, 0.25, 0.12), c)
+			b:shade({ low = 0.72, high = 1.03, grain = 0.02 })
+		end, 30, 6)
+		shape("beam", "wood", function(b)
+			b:box(V(0.8, 0.9, 27), 0.12, nil, WALNUT)
+		end, 30, 5)
+	end,
+	function()
+		-- a round window: the night outside, roofs, a thin moon
+		shape("nightsky", nil, function(b)
+			local mid = b:vert(V(0, 0, 0), rgb(46, 62, 150))
+			local last
+			for i = 0, 40 do
+				local a = -i / 40 * 2 * pi
+				local y = sin(a) * 2.8
+				local id = b:vert(V(cos(a) * 2.8, y, 0), rgb(112, 108, 196):Lerp(rgb(18, 26, 92), (y + 2.8) / 5.6))
+				if last then
+					b:tri(mid, id, last)
+				end
+				last = id
+			end
+		end)
+		shape("roofs", nil, function(b)
+			local dark = rgb(22, 26, 66)
+			for _, h in { { -1.9, 1.2, -1.35 }, { -0.7, 1.4, -1.05 }, { 0.7, 1.2, -1.45 }, { 1.8, 1.1, -1.15 } } do
+				local x, w, y = h[1], h[2], h[3]
+				local low = -sqrt(math.max(0.1, 7.5 - (abs(x) + w / 2) ^ 2))
+				b:extrude(
+					{ V2(x - w / 2, low), V2(x + w / 2, low), V2(x + w / 2, y), V2(x, y + 0.5), V2(x - w / 2, y) },
+					0.05,
+					0.01,
+					C(0, 0, 0.05),
+					dark
+				)
+			end
+		end)
+		shape("nightlights", nil, function(b)
+			for i = 0, 16 do
+				local a, r = i * 2.4, 0.5 + (i * 0.618 % 1) * 2
+				local y: number = sin(a) * r + 0.7
+				if y > -0.3 and y * y + (cos(a) * r) ^ 2 < 6.2 then
+					star(0.05 + (i % 3) * 0.03, C(cos(a) * r, y, 0.06), b, rgb(255, 246, 214), 0.02)
+				end
+			end
+			local out: { Vector2 } = {}
+			for i = 0, 12 do
+				local a = -pi * 0.62 + i / 12 * pi * 1.24
+				table.insert(out, V2(cos(a) * 0.62, sin(a) * 0.62))
+			end
+			-- crescent: two half rings, joined in pieces, because it is not star-shaped
+			for i = 1, #out - 1 do
+				local p, q = out[i], out[i + 1]
+				local corners: { Vector2 } =
+					{ p, q, V2(q.X * 0.62 + 0.03, q.Y * 0.98), V2(p.X * 0.62 + 0.03, p.Y * 0.98) }
+				local ids = {}
+				for _, w in corners do
+					table.insert(ids, b:vert(V(w.X * 0.9 - 0.9, w.Y * 0.9 + 1.0, 0.07), rgb(255, 240, 200)))
+				end
+				b:quad(ids[1], ids[2], ids[3], ids[4])
+			end
+			for _, w in { { -1.75, -1.55 }, { -0.55, -1.3 }, { 0.8, -1.65 }, { -0.85, -1.75 } } do
+				b:box(V(0.16, 0.2, 0.02), 0.005, C(w[1], w[2], 0.09), rgb(255, 196, 96))
+			end
+		end)
+		shape("windowframe", "paint", function(b)
+			local ringed = {}
+			for i = 0, 48 do
+				local a = i / 48 * 2 * pi
+				table.insert(ringed, V(cos(a) * 2.95, sin(a) * 2.95, 0.1))
+			end
+			b:tube(ringed, 0.3, 8, CREAM)
+			b:box(V(0.18, 5.8, 0.18), 0.05, C(0, 0, 0.16), CREAM)
+			b:box(V(5.8, 0.18, 0.18), 0.05, C(0, 0, 0.16), CREAM)
+			b:box(V(4.4, 0.3, 1.1), 0.1, C(0, -3.15, 0.4), CREAM)
+		end, 50, 6)
+		shape("curtain", "linen", function(b)
+			-- gathered at the top, tied at the side, falls again
+			local rings = {}
+			for i = 0, 18 do
+				local k = i / 18
+				local tie: number = tied(k)
+				local wide = 2.5 * (1 - tie * 0.72) * (0.86 + k * 0.2)
+				local shift = tie * 0.75 + k * 0.1
+				local ring = {}
+				for j = 0, 23 do
+					local u = j / 23
+					local fold = curl(u, tie)
+					table.insert(ring, V(-shift + (u - 0.5) * wide, 3.9 - k * 8.2, 0.45 + fold))
+				end
+				for j = 23, 0, -1 do
+					local u = j / 23
+					local fold = curl(u, tie)
+					table.insert(ring, V(-shift + (u - 0.5) * wide, 3.9 - k * 8.2, 0.37 + fold))
+				end
+				table.insert(rings, ring)
+			end
+			b:loft(rings, rgb(236, 112, 88), false, false)
+			b:shade({ low = 0.72, high = 1.04, grain = 0.04, tint = rgb(90, 40, 80) })
+			local tie = {}
+			for i = 0, 18 do
+				local a = i / 18 * 2 * pi
+				table.insert(tie, V(-0.8 + cos(a) * 0.48, -1.18 + cos(a) * 0.14, 0.42 + sin(a) * 0.36))
+			end
+			b:tube(tie, 0.09, 6, GOLD)
+		end, 60, 3)
+		shape("rod", "paint", function(b)
+			b:tube({ V(-4.7, 0, 0), V(4.7, 0, 0) }, 0.11, 10, HONEY)
+			for _, s in { -1, 1 } do
+				b:blob(V(0.46, 0.46, 0.46), 2, C(s * 4.8, 0, 0), GOLD)
+			end
+		end)
+	end,
+	function()
+		shape("flag", "felt", function(b)
+			b:extrude(
+				{ V2(0.56, 0.72), V2(-0.56, 0.72), V2(-0.52, -0.3), V2(0, -0.78), V2(0.52, -0.3) },
+				0.07,
+				0.03,
+				nil,
+				rgb(255, 255, 255)
+			)
+			Make.dashes(b, {
+				V(-0.46, 0.6, 0.05),
+				V(-0.43, -0.24, 0.05),
+				V(0, -0.64, 0.05),
+				V(0.43, -0.24, 0.05),
+				V(0.46, 0.6, 0.05),
+			}, CREAM, 0.018, 0.1, 0.07)
+		end, 40, 1.6)
+		shape("slipper", "felt", function(b)
+			local c = rgb(226, 104, 80)
+			b:lathe(
+				{ V2(0, 0), V2(0.42, 0), V2(0.45, 0.1), V2(0.42, 0.16), V2(0, 0.16) },
+				18,
+				C(0, 0, 0) * CFrame.fromMatrix(Vector3.zero, V(1, 0, 0), V(0, 1, 0), V(0, 0, 1.9)),
+				rgb(250, 226, 190)
+			)
+			b:blob(V(0.92, 0.72, 1.05), 2, C(0, 0.24, 0.32), c, function(d)
+				return if d.Y < -0.2 then 0.7 else 1
+			end)
+			b:blob(V(0.34, 0.34, 0.34), 1, C(0, 0.62, 0.4), CREAM)
+		end, 70, 1.6)
+		shape("stickers", "glow", function(b)
+			for i = 0, 11 do
+				local u, v = -11 + (i * 0.618 % 1) * 22, (i * 0.38 % 1) * 5.6
+				star(0.2 + (i % 3) * 0.1, C(u, 0, v) * A(pi / 2, 0, i), b, rgb(222, 240, 190), 0.05)
+			end
+		end)
+	end,
+	function()
+		shape("pot", "paint", function(b)
+			local c = rgb(222, 116, 84)
+			b:lathe({
+				V2(0, 0),
+				V2(0.72, 0),
+				V2(0.92, 1.1),
+				V2(1.06, 1.12),
+				V2(1.08, 1.45),
+				V2(0.94, 1.46),
+				V2(0.9, 1.25),
+				V2(0, 1.25),
+			}, 26, nil, { c, c, c, CREAM, CREAM, CREAM, rgb(84, 58, 50), rgb(84, 58, 50) })
+		end, 40, 5)
+		shape("leaves", "felt", function(b)
+			for i = 0, 9 do
+				local a = i * 2.4
+				local long = 1.7 + (i % 4) * 0.4
+				local lean = 0.35 + (i % 3) * 0.28
+				local rings = {}
+				for k = 0, 9 do
+					local t = k / 9
+					local out = lean * t * t * long * 0.9 + t * 0.2
+					local at = C(cos(a) * out, t * long * (1 - lean * 0.35 * t), sin(a) * out)
+						* A(0, -a, 0)
+						* A(0, 0, -lean * t * 1.3)
+					table.insert(
+						rings,
+						Mesh.ring(
+							at * A(pi / 2, 0, 0),
+							0.13,
+							0.72 * sin(math.clamp(t * 0.92 + 0.08, 0, 1) * pi) + 0.05,
+							8
+						)
+					)
+				end
+				b:loft(rings, rgb(120, 178, 108):Lerp(rgb(70, 146, 120), (i % 5) / 5))
+			end
+			b:shade({ low = 0.65, high = 1.1, grain = 0.04 })
+		end, 70, 2)
+	end,
+	function()
+		shape("guesthand", "felt", function(b)
+			b:blob(V(1.35, 0.75, 1.3), 2, nil, rgb(255, 240, 226))
+			b:blob(V(0.5, 0.5, 0.75), 2, C(0.62, 0.1, 0.05) * A(0, 0.5, 0), rgb(255, 240, 226))
+		end, 80, 1.6)
+		shape("guesteye", "glow", function(b)
+			b:blob(V(0.5, 0.26, 0.12), 2, nil, rgb(255, 228, 160), function(d)
+				return if d.Y > 0.1 then 0.55 else 1
+			end)
+		end, 60, 1.6)
+	end,
+}
+function Room.angle(seconds: number): number
+	return seconds / 210 * 2 * pi
+end
+
+function Room.prepare(step: (() -> ())?)
+	for _, fn in jobs do
+		fn()
+		if step then
+			step()
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- the clock
+function Room.alarmClock(k: number): (Model, Model)
+	local m, h = Make.figure("AlarmClock"), Make.figure("Hand")
+	local size = V(k, k, k)
+	sew(m, "clockbody", nil, size)
+	sew(h, "clockhandle", nil, size)
+	local knob = sew(h, "clockknob", nil, size)
+	if knob then
+		knob.Name = "Knob"
+		knob.CastShadow = false
+	end
+	local r = 1.9 * k
+	local plate = Instance.new("Part")
+	plate.Name = "Numbers"
+	plate.Size = V(r * 2, r * 2, 0.05)
+	plate.Transparency = 1
+	Make.quiet(plate)
+	plate.CastShadow = false
+	Make.weld(m, plate, C(0, 0, 0.09 * k) * A(0, pi, 0))
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 100 / k
+	gui.LightInfluence = 0.8
+	gui.MaxDistance = 2000
+	gui.Parent = plate
+	for s = 30, 180, 30 do
+		local a = Room.angle(s)
+		local l = Instance.new("TextLabel")
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.Position = UDim2.fromScale(0.5 + sin(a) * 0.29, 0.5 - cos(a) * 0.29)
+		l.Size = UDim2.fromOffset(100, 50)
+		l.BackgroundTransparency = 1
+		l.FontFace = Font.new("rbxasset://fonts/families/ComicNeueAngular.json", Enum.FontWeight.Bold)
+		l.TextSize = 50
+		l.TextColor3 = INK
+		l.Text = Config.clock(s)
+		l.Parent = gui
+	end
+	return m, h
 end
 
 local clock = {
@@ -84,82 +731,6 @@ local clock = {
 	next = Make.figure("Next"),
 }
 Room.clock = clock
-
-function Room.angle(seconds: number): number
-	return seconds / 210 * 2 * pi
-end
-
-local function buildClock()
-	local stool = rgb(170, 118, 80)
-	wall(V(3.4, 0.4, 3), -5.2, 2, 6.2, stool, Enum.Material.Wood)
-	for _, x in { -1.3, 1.3 } do
-		for _, z in { -1.1, 1.1 } do
-			wall(V(0.35, 1.9, 0.35), -5.2 + x, 0.95, 6.2 + z, stool, Enum.Material.Wood)
-		end
-	end
-	-- its front looks at you: +z, a little to the middle and up
-	clock.face = Room.at(-5.2, 4.75, 6.6) * A(0, 0.32, 0) * A(-0.1, 0, 0)
-	local m = clock.body
-	local red, gold = rgb(200, 74, 66), rgb(246, 206, 118)
-	local r = clock.radius
-	local flat = A(0, pi / 2, 0)
-	Make.part(m, "rod", V(1.3, r * 2 + 0.55, r * 2 + 0.55), C(0, 0, -0.7) * flat, red)
-	Make.part(m, "rod", V(0.12, r * 2 + 0.1, r * 2 + 0.1), C(0, 0, 0) * flat, rgb(252, 244, 224))
-	for _, s in { -1, 1 } do
-		Make.part(m, "ball", V(1.5, 1.2, 1.3), C(s * 1.15, 2.45, -0.7) * A(0, 0, s * -0.5), gold)
-		Make.part(m, "rod", V(0.9, 0.35, 0.35), C(s * 1.2, -2.2, -0.7) * A(0, 0, pi / 2 + s * 0.5), gold)
-	end
-	Make.part(m, "ball", V(0.55, 0.9, 0.55), C(0, 2.6, -0.7), gold)
-	for s = Config.AlarmMin, Config.AlarmMax, Config.AlarmStep do
-		local a = Room.angle(s)
-		local big = s % 30 == 0
-		Make.part(
-			m,
-			"block",
-			V(if big then 0.13 else 0.08, if big then 0.4 else 0.22, 0.05),
-			C(math.sin(a) * (r - 0.3), math.cos(a) * (r - 0.3), 0.09) * A(0, 0, -a),
-			rgb(80, 60, 70)
-		)
-	end
-	-- numbers
-	local plate = Instance.new("Part")
-	plate.Size = V(r * 2, r * 2, 0.05)
-	plate.Transparency = 1
-	Make.quiet(plate)
-	plate.CastShadow = false
-	Make.weld(m, plate, C(0, 0, 0.09) * A(0, pi, 0))
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 100
-	gui.LightInfluence = 0.4
-	gui.Parent = plate
-	for s = 30, 180, 30 do
-		local a = Room.angle(s)
-		local l = Instance.new("TextLabel")
-		l.AnchorPoint = Vector2.new(0.5, 0.5)
-		l.Position = UDim2.fromScale(0.5 + math.sin(a) * 0.27, 0.5 - math.cos(a) * 0.27)
-		l.Size = UDim2.fromOffset(90, 44)
-		l.BackgroundTransparency = 1
-		l.Font = Enum.Font.FredokaOne
-		l.TextSize = 40
-		l.TextColor3 = rgb(80, 60, 70)
-		l.Text = Config.clock(s)
-		l.Parent = gui
-	end
-	Make.move(m, clock.face)
-	m.Parent = folder
-	local h = clock.pivot
-	Make.part(h, "block", V(0.2, 1.7, 0.12), C(0, 0.72, 0.2), rgb(200, 74, 66))
-	local knob = Make.part(h, "ball", V(0.62, 0.62, 0.3), C(0, 1.66, 0.24), rgb(255, 120, 90), NEON)
-	knob.Name = "Knob"
-	Make.part(h, "rod", V(0.22, 0.5, 0.5), C(0, 0, 0.2) * flat, rgb(80, 60, 70))
-	h.Parent = folder
-	Make.part(clock.best, "ball", V(0.34, 0.34, 0.3), C(0, r + 0.12, 0.1), rgb(80, 60, 70))
-	Make.part(clock.next, "ball", V(0.42, 0.42, 0.34), C(0, r + 0.12, 0.1), rgb(255, 214, 110), NEON)
-	Room.hand(Config.AlarmMin)
-	Room.marks(0, 0)
-end
 
 local shake = 0
 function Room.hand(seconds: number)
@@ -176,110 +747,93 @@ function Room.ring(k: number)
 	shake = k
 end
 
-function Room.build(origin: Vector3)
-	Room.origin = origin + V(0, Place.RoomY, 0)
-	local s = Place.Room
-	local paper, dark = rgb(112, 92, 128), rgb(128, 86, 62)
-	-- the floor is made of rows, the ones under the beds can open
-	for i = 0, 9 do
-		local p = wall(
-			V(3.05, 0.6, s.Z + 6),
-			-s.X / 2 + 1.5 + i * 3,
-			-0.3,
-			1.5,
-			if i % 2 == 0 then dark else dark:Lerp(rgb(90, 60, 46), 0.35),
-			WOOD
-		)
-		table.insert(floors, p)
+-- ---------------------------------------------------------------- the floor
+type Board = { part: BasePart, home: CFrame, spin: Vector3, away: Vector3, far: number }
+local boards: { Board } = {}
+local moving: { BasePart } = {}
+local places: { CFrame } = {}
+local function layFloor()
+	local n = 0
+	for row = 0, 9 do
+		local x = -13.5 + row * 3
+		local z = -14 - (row * 2.6 % 5)
+		while z < 17 do
+			n += 1
+			local p = stand("board", x, 0, z + 3.05)
+			if p then
+				p.Color = WALNUT:Lerp(HONEY, 0.15 + (n * 0.618 % 1) * 0.5)
+				local a = n * 2.4
+				table.insert(boards, {
+					part = p,
+					home = p.CFrame,
+					spin = V(sin(a) * 1.5, cos(a * 1.7) * 0.8, sin(a * 2.3) * 1.5),
+					away = V(x * 0.7, -1, (z + 3) * 0.7),
+					far = 0,
+				})
+			end
+			z += 6.15
+		end
 	end
-	wall(V(s.X, s.Y, 0.5), 0, s.Y / 2, -s.Z / 2, paper, FABRIC)
-	for _, x in { -1, 1 } do
-		wall(V(0.5, s.Y, s.Z + 8), x * s.X / 2, s.Y / 2, 2, paper:Lerp(rgb(60, 50, 80), 0.15), FABRIC)
+	local rug = stand("rug", 0, 0, 7)
+	if rug then
+		table.insert(boards, { part = rug, home = rug.CFrame, spin = V(0.5, 0.6, -0.3), away = V(0, -1.4, 6), far = 0 })
 	end
-	wall(V(s.X, 0.5, s.Z + 8), 0, s.Y, 2, rgb(96, 82, 110), FABRIC)
-	wall(V(s.X, 1.1, 0.7), 0, 0.55, -s.Z / 2 + 0.3, rgb(226, 214, 196), Enum.Material.Wood)
-	-- the window
-	wall(V(6.4, 5.4, 0.2), 7.5, 8, -s.Z / 2 + 0.3, rgb(28, 36, 84), NEON)
-	for _, f in
-		{
-			{ 6.8, 0.4, 0, 2.7 },
-			{ 6.8, 0.4, 0, -2.7 },
-			{ 0.4, 5.8, 3.2, 0 },
-			{ 0.4, 5.8, -3.2, 0 },
-			{ 0.2, 5.4, 0, 0 },
-			{ 6.4, 0.2, 0, 0 },
-		}
-	do
-		wall(V(f[1], f[2], 0.4), 7.5 + f[3], 8 + f[4], -s.Z / 2 + 0.45, rgb(226, 214, 196), Enum.Material.Wood)
-	end
-	for i = 0, 8 do
-		local star = wall(
-			V(0.14, 0.14, 0.1),
-			5 + (i * 0.71) % 5.2,
-			5.8 + (i * 1.37) % 4.4,
-			-s.Z / 2 + 0.42,
-			rgb(255, 246, 214),
-			NEON
-		)
-		star.CastShadow = false
-	end
-	-- the lamp, on its own little table, and the plant that is always thirsty
-	wall(V(2.4, 2.6, 2.4), -4.7, 1.3, -10, rgb(150, 104, 74), Enum.Material.Wood)
-	local shade = Make.figure("Lamp")
-	Make.part(shade, "rod", V(1.4, 0.4, 0.4), C(0, 0.7, 0) * A(0, 0, pi / 2), rgb(200, 150, 100))
-	local bulb = Make.part(shade, "ball", V(2.6, 1.9, 2.6), C(0, 2.1, 0), rgb(255, 214, 150), NEON)
-	bulb.CastShadow = false
-	Make.light(bulb, rgb(255, 196, 128), 2.3, 34, true)
-	Make.move(shade, Room.at(-4.7, 2.6, -10))
-	shade.Parent = folder
-	local fill = wall(V(0.2, 0.2, 0.2), 0, 11, 9, paper, FABRIC)
-	fill.Transparency = 1
-	Make.light(fill, rgb(255, 206, 160), 0.75, 34)
-	wall(V(1.7, 1.5, 1.7), 12.6, 0.75, -9.8, rgb(196, 112, 84), Enum.Material.Brick)
-	local plant = Make.figure("Plant")
-	for i = 0, 6 do
-		local a = i / 7 * 2 * pi
-		Make.part(
-			plant,
-			"ball",
-			V(0.7, 2.6, 0.25),
-			C(math.cos(a) * 0.5, 1.3, math.sin(a) * 0.5) * A(math.sin(a) * 0.45, 0, -math.cos(a) * 0.45),
-			rgb(104, 164, 104),
-			FABRIC
-		)
-	end
-	Make.move(plant, Room.at(12.6, 1.4, -9.8))
-	plant.Parent = folder
-	Room.plant = plant
-	-- a rug
-	local rug = wall(V(0.12, 13, 13), 0, 0.05, 6.5, rgb(206, 172, 130), FABRIC)
-	rug.Shape = Enum.PartType.Cylinder
-	rug.CFrame = Room.at(0, 0.05, 6.5) * A(0, 0, pi / 2)
-	table.insert(floors, rug)
-	buildClock()
-	-- two eyes and a pair of mittens under the first bed
-	for _, x in { -0.7, 0.7 } do
-		Make.part(guest, "ball", V(0.5, 0.16, 0.1), C(x, 0.75, 0), rgb(255, 236, 190), NEON)
-		Make.part(guest, "ball", V(1.3, 0.7, 1.2), C(x * 2.4, 0.35, 0.9), rgb(236, 224, 214), FABRIC)
+	for i, b in boards do
+		moving[i], places[i] = b.part, b.home
 	end
 end
-Room.plant = nil :: Model?
-
-function Room.show(on: boolean)
-	folder.Parent = if on then workspace else nil
+local apart = 0
+function Room.floor(k: number, bed: Vector3)
+	if k == apart then
+		return
+	end
+	apart = k
+	for i, b in boards do
+		local rel = b.home.Position - (Room.origin + bed)
+		local wait = math.min(math.sqrt(rel.X * rel.X + rel.Z * rel.Z) / 26, 0.62)
+		local q = math.clamp((k * 1.62 - wait), 0, 1)
+		local drop = q * q
+		places[i] = CFrame.new(b.away * V(0.5, 46, 0.5) * drop)
+			* b.home
+			* A(b.spin.X * q * 1.6, b.spin.Y * q * 1.6, b.spin.Z * q * 1.6)
+		b.part.Transparency = math.clamp((q - 0.72) / 0.28, 0, 1)
+	end
+	workspace:BulkMoveTo(moving, places, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
-function Room.hole(k: number)
-	for _, p in floors do
-		p.Transparency = k
+-- ---------------------------------------------------------------- beds
+local beds: { [number]: { model: Model, floor: number, seen: number } } = {}
+local guest = Make.figure("Guest")
+local function bed(slot: number): Model
+	local m = Make.figure("Bed")
+	sew(m, "headboard")
+	sew(m, "bedframe")
+	sew(m, "bedstar")
+	sew(m, "sheet")
+	local q = sew(m, "blanket")
+	if q then
+		q.Name = "Blanket"
+		q.DoubleSided = true
 	end
+	local a = sew(
+		m,
+		if slot % 2 == 1 then "cushion" else "cushionstripe",
+		C(-0.2, 3.0, -3.55) * A(-0.42, 0.06, 0),
+		V(2.15, 1.35, 1.25)
+	)
+	local b = sew(m, "cushionstripe", C(0.5, 3.55, -4.3) * A(-0.95, -0.16, 0.06), V(1.7, 1.2, 1.15))
+	for _, p in { a, b } do
+		if p then
+			p.Color = CREAM
+		end
+	end
+	return m
 end
 
 function Room.beds(slots: { [number]: boolean })
 	for slot = 1, Config.Players do
 		if slots[slot] and not beds[slot] then
-			local m = bed(slot)
-			beds[slot] = { model = m, floor = Place.RoomY }
+			beds[slot] = { model = bed(slot), floor = Place.RoomY, seen = 1 }
 			Room.bed(slot)
 		elseif not slots[slot] and beds[slot] then
 			beds[slot].model:Destroy()
@@ -287,7 +841,6 @@ function Room.beds(slots: { [number]: boolean })
 		end
 	end
 end
-
 function Room.bed(slot: number, floor: number?)
 	local b = beds[slot]
 	if b then
@@ -296,22 +849,259 @@ function Room.bed(slot: number, floor: number?)
 		Make.move(b.model, CFrame.new(Room.origin - V(0, Place.RoomY, 0) + Place.Beds[slot] + V(0, b.floor, 0)))
 	end
 end
-
+function Room.see(slot: number, k: number)
+	local b = beds[slot]
+	if b and b.seen ~= k then
+		b.seen = k
+		for _, p in b.model:GetChildren() do
+			if p:IsA("BasePart") and p.Name ~= "Root" then
+				p.Transparency = 1 - (if p.Name == "Blanket" then k else math.clamp(k * 2 - 1, 0, 1))
+			end
+		end
+	end
+end
 function Room.guest(on: boolean, slot: number)
 	guest.Parent = if on then folder else nil
 	Make.move(guest, Room.at(Place.Beds[slot].X, 0, Place.Beds[slot].Z + 5.6))
 end
 
--- the clock trembles when it rings, the eyes under the bed blink
+-- ---------------------------------------------------------------- everything else
+local flags: { { part: Model, at: CFrame, seed: number } } = {}
+local function garland()
+	local words = "SET THE ALARM"
+	local a, b = V(-11.9, 12.05, -11.7), V(4.4, 12.05, -11.7)
+	local FLAG = { rgb(226, 98, 78), rgb(92, 138, 186), rgb(238, 182, 88), rgb(108, 160, 128) }
+	local function hang(k: number): Vector3
+		return a:Lerp(b, k) - V(0, sin(k * pi) * 1.0, 0)
+	end
+	Make.shape("string", nil, function(q)
+		local line = {}
+		for i = 0, 30 do
+			table.insert(line, hang(i / 30))
+		end
+		q:tube(line, 0.05, 6, CREAM)
+	end)
+	Make.copy("string", Room.at(0, 0, 0), folder)
+	local n = 0
+	for i = 1, #words do
+		local ch = words:sub(i, i)
+		if ch ~= " " then
+			n += 1
+			local k = (i - 0.5) / #words
+			local m = Make.figure("Flag")
+			local p = sew(m, "flag", C(0, -0.72, 0))
+			if p then
+				p.Color = FLAG[n % #FLAG + 1]
+			end
+			local plate = Instance.new("Part")
+			plate.Size = V(1.1, 1.2, 0.02)
+			plate.Transparency = 1
+			Make.quiet(plate)
+			plate.CastShadow = false
+			Make.weld(m, plate, C(0, -0.64, 0.07) * A(0, pi, 0))
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Front
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 90
+			gui.LightInfluence = 0.75
+			gui.Parent = plate
+			local l = Instance.new("TextLabel")
+			l.BackgroundTransparency = 1
+			l.Size = UDim2.fromScale(1, 1)
+			l.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+			l.TextSize = 84
+			l.TextColor3 = CREAM
+			l.Text = ch
+			l.Parent = gui
+			local at = CFrame.new(hang(k)) * A(0, 0, (0.5 - k) * -0.36)
+			m.Parent = folder
+			table.insert(flags, { part = m, at = Room.at(0, 0, 0) * at, seed = i * 0.9 })
+		end
+	end
+end
+
+local lampLight: PointLight? = nil
+local lampSkin: SurfaceAppearance? = nil
+local fillLight: PointLight? = nil
+local lampK = 1
+function Room.lamp(k: number)
+	if k ~= lampK then
+		lampK = k
+		if lampLight then
+			lampLight.Brightness = 2.5 * k
+		end
+		if fillLight then
+			fillLight.Brightness = 0.7 * k
+		end
+		if lampSkin then
+			(lampSkin :: any).EmissiveStrength = 0.02 + 1.25 * k
+		end
+	end
+end
+
+function Room.build(origin: Vector3)
+	Room.origin = origin + V(0, Place.RoomY, 0)
+	local s = Place.Room
+	layFloor()
+	stand("wall", 0, s.Y / 2, -s.Z / 2, 0, WALL)
+	stand("panels", 0, 0, -s.Z / 2 + 0.35)
+	for _, x in { -1, 1 } do
+		stand("wall", x * s.X / 2, s.Y / 2, 1.4, -x * pi / 2, WALL:Lerp(rgb(190, 120, 96), 0.35))
+		stand("panels", x * (s.X / 2 - 0.35), 0, 1.4, -x * pi / 2)
+	end
+	-- an attic: the ceiling comes down at both sides, on beams
+	local lid = Instance.new("Part")
+	for i, q in { { 0, s.Y, 17.6, 0 }, { -11.8, 11.35, 8.6, 0.69 }, { 11.8, 11.35, 8.6, -0.69 } } do
+		local p = if i == 1 then lid else lid:Clone()
+		p.Size = V(q[3], 0.3, 28)
+		p.CFrame = Room.at(q[1], q[2], 1.4) * A(0, 0, q[4])
+		p.Color = rgb(214, 176, 146)
+		p.Material = Enum.Material.SmoothPlastic
+		p.Anchored = true
+		Make.quiet(p)
+		p.Parent = folder
+	end
+	for _, x in { -8.5, 8.5 } do
+		stand("beam", x, s.Y - 0.35, 1.4)
+	end
+	local cross = Make.copy("beam", Room.at(0, s.Y - 0.5, -10.2) * A(0, pi / 2, 0), folder)
+	if cross then
+		cross.Size *= V(1, 1, 0.64)
+	end
+	local st = stand("stickers", 0, s.Y - 0.2, -7)
+	if st then
+		st.CastShadow = false
+	end
+	-- the window
+	local wx, wy, wz = 8.2, 7.9, -s.Z / 2 + 0.3
+	for _, k in { "nightsky", "roofs", "nightlights" } do
+		local p = stand(k, wx, wy, wz)
+		if p then
+			p.Material = Enum.Material.Neon
+			p.CastShadow = false
+			if k == "nightlights" then
+				p.DoubleSided = true
+			end
+		end
+	end
+	stand("windowframe", wx, wy, wz)
+	stand("rod", wx, wy + 3.95, wz + 0.6)
+	stand("curtain", wx - 3.4, wy + 0.1, wz + 0.1)
+	local other = Make.shape("curtain2", "linen", function(b)
+		-- the same, the other way round
+		local rings = {}
+		for i = 0, 18 do
+			local k = i / 18
+			local tie: number = tied(k)
+			local wide = 2.5 * (1 - tie * 0.72) * (0.86 + k * 0.2)
+			local shift = tie * 0.75 + k * 0.1
+			local ring = {}
+			for j = 0, 47 do
+				local front = j < 24
+				local u: number = if front then j / 23 else (47 - j) / 23
+				local fold = curl(u, tie)
+				table.insert(ring, V(shift + (u - 0.5) * wide, 3.9 - k * 8.2, (if front then 0.45 else 0.37) + fold))
+			end
+			table.insert(rings, ring)
+		end
+		b:loft(rings, rgb(236, 112, 88), false, false)
+		b:shade({ low = 0.72, high = 1.04, grain = 0.04, tint = rgb(90, 40, 80) })
+		local tie = {}
+		for i = 0, 18 do
+			local a = i / 18 * 2 * pi
+			table.insert(tie, V(0.8 + cos(a) * 0.48, -1.18 + cos(a) * 0.14, 0.42 + sin(a) * 0.36))
+		end
+		b:tube(tie, 0.09, 6, GOLD)
+	end, 60, 3)
+	if other then
+		stand("curtain2", wx + 3.4, wy + 0.1, wz + 0.1)
+	end
+	local beam = Instance.new("Part")
+	beam.Size = V(0.2, 0.2, 0.2)
+	beam.Transparency = 1
+	beam.Anchored = true
+	Make.quiet(beam)
+	beam.CFrame = CFrame.lookAt(Room.at(wx, wy, wz + 1).Position, Room.at(3, 0, 4).Position)
+	beam.Parent = folder
+	local moonlight = Instance.new("SpotLight")
+	moonlight.Color = rgb(130, 160, 255)
+	moonlight.Brightness = 2.2
+	moonlight.Range = 30
+	moonlight.Angle = 62
+	moonlight.Parent = beam
+	-- the lamp on its little table
+	stand("bedside", -5.2, 0, -9.6)
+	stand("lampbase", -5.2, 2.62, -9.8)
+	local shade = stand("lampshade", -5.2, 2.62, -9.8)
+	if shade then
+		shade.CastShadow = false
+		shade.DoubleSided = true
+		lampSkin = shade:FindFirstChildOfClass("SurfaceAppearance")
+		lampLight = Make.light(shade, rgb(255, 188, 118), 2.5, 36, true)
+	end
+	local fill = Instance.new("Part")
+	fill.Size = V(0.2, 0.2, 0.2)
+	fill.Anchored = true
+	fill.Transparency = 1
+	Make.quiet(fill)
+	fill.CFrame = Room.at(-1, 11, 10)
+	fill.Parent = folder
+	fillLight = Make.light(fill, rgb(255, 200, 160), 0.7, 34)
+	-- the plant that is always thirsty
+	stand("pot", 12.4, 0, -9.6)
+	local plant = Make.figure("Plant")
+	sew(plant, "leaves")
+	Make.move(plant, Room.at(12.4, 1.2, -9.6))
+	plant.Parent = folder
+	Room.plant = plant
+	stand("slipper", 4.1, 0, 0.6, pi + 0.3)
+	stand("slipper", 5.1, 0, 0.2, pi - 0.1)
+	garland()
+	-- the clock, on its stool, looks at you
+	stand("stool", -5.2, 0, 6.2, 0.4)
+	clock.face = Room.at(-5.2, 4.98, 6.6) * A(0, 0.32, 0) * A(-0.1, 0, 0)
+	clock.body, clock.pivot = Room.alarmClock(1)
+	clock.body.Parent = folder
+	clock.pivot.Parent = folder
+	Make.move(clock.body, clock.face)
+	Make.shape("pinbest", "paint", function(b)
+		b:blob(V(0.36, 0.36, 0.3), 2, C(0, 2.2, 0.32), INK)
+	end)
+	Make.shape("pinnext", "glow", function(b)
+		star(0.34, C(0, 2.2, 0.36), b, rgb(255, 214, 110), 0.16)
+	end)
+	sew(clock.best, "pinbest")
+	sew(clock.next, "pinnext")
+	Room.hand(Config.AlarmMin)
+	Room.marks(0, 0)
+	-- somebody lives under your bed
+	for _, x in { -1, 1 } do
+		sew(guest, "guesteye", C(x * 0.62, 0.95, -0.1))
+		sew(guest, "guesthand", C(x * 1.7, 0.4, 0.75), V(x, 1, 1):Abs())
+	end
+	for _, b in boards do
+		b.part.CastShadow = false
+	end
+end
+Room.plant = nil :: Model?
+
+function Room.show(on: boolean)
+	folder.Parent = if on then workspace else nil
+end
+
+-- the clock trembles when it rings, the eyes under the bed blink, the little flags move in the draught
 function Room.step(t: number)
-	if clock.body.Parent then
-		local w = shake * math.sin(t * 60) * 0.05
+	if clock.body.Parent and shake > 0 then
+		local w = shake * sin(t * 60) * 0.05
 		Make.move(clock.body, clock.face * CFrame.new(w, 0, 0) * A(0, 0, w))
+	end
+	for _, f in flags do
+		Make.move(f.part, f.at * A(sin(t * 1.1 + f.seed) * 0.05 + 0.04, 0, sin(t * 0.8 + f.seed * 1.3) * 0.03))
 	end
 	if guest.Parent then
 		local blink = if (t % 4.7) < 0.14 then 1 else 0
 		for _, p in guest:GetChildren() do
-			if p:IsA("BasePart") and p.Material == NEON then
+			if p:IsA("BasePart") and p.Name == "guesteye" then
 				p.LocalTransparencyModifier = blink
 			end
 		end

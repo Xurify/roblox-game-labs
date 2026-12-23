@@ -5,7 +5,7 @@
   Cloth.wear(part, name, colour?)            puts a copy on a MeshPart; the colours of the mesh come through
   Cloth.square(i, j) -> colour, print, star  one square of the quilt; the land and the blanket on your bed ask the same
   Cloth.cell(print, star, cx, cz) -> (a, b) -> Vector2     where a quarter-of-a-quarter of that square lies in the picture
-  Cloth.stitch(k, colour)                    0..n: the thread of the land glows
+  Cloth.stitch(k, colour)                    0..n: the thread of the quilt glows, on everything given to Cloth.glows(part)
 The engine keeps these pictures live (about 14 MB of the 80 MB a client has). ]]
 local AssetService = game:GetService("AssetService")
 
@@ -433,7 +433,6 @@ function Cloth.get(name: string): SurfaceAppearance?
 	return made[name] or nil
 end
 
-local lit: { SurfaceAppearance } = {}
 function Cloth.wear(part: MeshPart?, name: string, colour: Color3?): MeshPart?
 	local skin = part and Cloth.get(name)
 	if part and skin then
@@ -442,15 +441,19 @@ function Cloth.wear(part: MeshPart?, name: string, colour: Color3?): MeshPart?
 			s.Color = colour
 		end
 		s.Parent = part
-		if name == "quilt" and part:GetAttribute("Glows") then
-			table.insert(lit, s)
-		end
 	end
 	return part
 end
 
+local lit: { [SurfaceAppearance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+function Cloth.glows(part: BasePart?)
+	local s = part and part:FindFirstChildOfClass("SurfaceAppearance")
+	if s then
+		lit[s] = true
+	end
+end
 function Cloth.stitch(k: number, colour: Color3)
-	for _, s: any in lit do
+	for s: any in lit do
 		s.EmissiveStrength = k
 		s.EmissiveTint = colour
 	end

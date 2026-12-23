@@ -6,9 +6,13 @@
   Bodies.crouch(id, k)                0 upright, 1 flat under a fold
   Bodies.arms(things)                 hands on both sides of what somebody holds
   Bodies.loose(id)                    free again after somebody's arms
-  Bodies.under[id] = fold ]]
+  Bodies.under[id] = fold
+  Bodies.prepare()                    the night caps
+  Bodies.cap(id, slot)                everybody wears one, in the colour of their bed ]]
 local Players = game:GetService("Players")
 
+local Mesh = require(script.Parent.Kit.Mesh)
+local Make = require(script.Parent.Look.Make)
 local Things = require(script.Parent.Look.Things)
 
 local Bodies = {}
@@ -49,6 +53,64 @@ function Bodies.loose(id: number)
 		held[id] = nil
 		r.CFrame = CFrame.new(r.Position) * CFrame.Angles(0, 0, 0)
 		r.Anchored = false
+	end
+end
+
+local CAPS = {
+	Color3.fromRGB(240, 112, 88),
+	Color3.fromRGB(96, 146, 214),
+	Color3.fromRGB(110, 176, 130),
+	Color3.fromRGB(240, 184, 90),
+}
+function Bodies.prepare()
+	Make.shape("yourcap", "knit", function(b)
+		local V = Vector3.new
+		local white, pale = Color3.new(1, 1, 1), Color3.fromRGB(255, 250, 240)
+		local path = Mesh.curve({
+			V(0, 0, 0),
+			V(0, 0.5, 0.05),
+			V(0.05, 0.95, 0.25),
+			V(0.25, 1.05, 0.7),
+			V(0.45, 0.6, 1.05),
+			V(0.5, 0.05, 1.12),
+		}, 5)
+		local cols = {}
+		for i = 1, #path do
+			table.insert(cols, if i % 6 < 3 then white else Color3.fromRGB(255, 214, 200))
+		end
+		b:tube(path, function(t)
+			return 0.7 * (1 - t) ^ 0.75 + 0.07
+		end, 18, cols)
+		local rim = {}
+		for i = 0, 28 do
+			local a = i / 28 * 2 * math.pi
+			table.insert(rim, V(math.cos(a) * 0.69, 0.02, math.sin(a) * 0.69))
+		end
+		b:tube(rim, 0.16, 9, pale)
+		b:blob(V(0.44, 0.44, 0.44), 2, CFrame.new(0.52, -0.12, 1.14), pale)
+	end, 80, 0.8)
+end
+local capped: { [Model]: BasePart } = setmetatable({}, { __mode = "k" }) :: any
+function Bodies.cap(id: number, slot: number)
+	local c = character(id)
+	if not c or (capped[c] and capped[c].Parent) then
+		return
+	end
+	local head = c:FindFirstChild("Head") :: BasePart?
+	local p = head and Make.copy("yourcap", CFrame.identity, nil)
+	if head and p then
+		local k = math.clamp(head.Size.X / 1.2, 0.7, 1.6) * 1.06
+		local off = p:GetAttribute("Offset") :: Vector3
+		p.Size *= k
+		p.Color = CAPS[slot] or CAPS[1]
+		p.Anchored = false
+		p.Massless = true
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1 = head, p
+		w.C0 = CFrame.new(0, head.Size.Y * 0.34, 0.02) * CFrame.Angles(0.16, 0, 0) * CFrame.new(off * k)
+		w.Parent = p
+		p.Parent = c
+		capped[c] = p
 	end
 end
 

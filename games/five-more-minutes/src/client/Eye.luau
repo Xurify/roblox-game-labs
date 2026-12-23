@@ -3,7 +3,8 @@
   Eye.home(roomOrigin)                    the pose in the bedroom
   Eye.look(dx, dy)  Eye.turn(x, y, dt)    mouse or thumb in points; stick or arrow keys -1..1
   Eye.dream(target, dt, ground, low) -> CFrame     behind you; low 0..1 = under a fold
-  Eye.fall(from, bed, k, land) -> CFrame  Eye.rise(from, lift, body, home, k) -> CFrame
+  Eye.over(land, blanket) -> CFrame       from here the blanket on your bed covers the land below square by square
+  Eye.fall(from, over, bed, k) -> CFrame  Eye.rise(from, lift, over, home, k) -> CFrame
   Eye.hug(from, tucker, k, side) -> CFrame      in its arms
   Eye.set(cframe, fov, shake) ]]
 local Eye = {}
@@ -20,8 +21,8 @@ local fresh = true
 local far = 15
 
 function Eye.home(room: Vector3): CFrame
-	local at = room + Vector3.new(-0.4, 7.2, 16.4)
-	return CFrame.lookAt(at, room + Vector3.new(-0.4, 5.1, 0))
+	local at = room + Vector3.new(-0.4, 7.4, 16.6)
+	return CFrame.lookAt(at, room + Vector3.new(-0.4, 5.5, 0))
 end
 
 function Eye.look(dx: number, dy: number)
@@ -60,16 +61,25 @@ local function smooth(k: number): number
 	return k * k * (3 - 2 * k)
 end
 
--- From the clock over the bed, down with it, and out to where you walk from.
-function Eye.fall(from: CFrame, bed: Vector3, k: number): CFrame
-	local turn = math.sin(smooth(k) * math.pi) * 0.7
-	local wide = 15 + 13 * math.sin(math.clamp((k - 0.15) / 0.85, 0, 1) * math.pi)
-	-- first straight down on you, then out over the land, then behind you
-	local pitch = -1.0 + 0.8 * smooth((k - 0.12) / 0.6)
-	local cf = CFrame.new(bed + Vector3.new(0, 2.5, 0))
+-- The squares of the blanket are 1 stud, those of the land 40. Forty times as far away they look the same: from this one
+-- place the bed disappears in the land, or the land in the bed.
+function Eye.over(land: Vector3, blanket: Vector3): CFrame
+	local way = blanket - land
+	local at = blanket + way.Unit * (way.Magnitude / 39)
+	return CFrame.lookAt(at, blanket + Vector3.new(0, 0, -1.4), Vector3.new(0, 0, -1))
+end
+
+-- From the clock over the bed; the floor goes; then down with it and out over the land.
+-- `over` has come down as far as the bed has.
+function Eye.fall(from: CFrame, over: CFrame, bed: Vector3, k: number): CFrame
+	local out = smooth((k - 0.3) / 0.36)
+	local wide = 9 + 17 * math.sin(math.clamp((k - 0.3) / 0.7, 0, 1) ^ 0.8 * math.pi) + 6 * smooth((k - 0.6) / 0.4)
+	local pitch = -1.5 + 1.34 * smooth((k - 0.3) / 0.5)
+	local turn = math.sin(smooth((k - 0.26) / 0.74) * math.pi) * 0.62
+	local round = CFrame.new(bed + Vector3.new(0, 1 + 2 * out, 0))
 		* CFrame.fromOrientation(pitch, turn, 0)
 		* CFrame.new(0, 0, wide)
-	return from:Lerp(cf, smooth(k / 0.24))
+	return from:Lerp(over, smooth(k / 0.2)):Lerp(round, out)
 end
 
 -- In its arms: seen from the front, a little from the side.
@@ -79,14 +89,11 @@ function Eye.hug(from: CFrame, it: CFrame, k: number, side: number): CFrame
 	return from:Lerp(CFrame.lookAt(at.Position, (it * CFrame.new(0, 7.5, -3)).Position), k)
 end
 
--- Up with you towards the light, and back to the clock.
--- goes up with you and looks down: the whole land gets as small as the blanket on your bed. `lift` = how far you have come
-function Eye.rise(from: CFrame, lift: Vector3, body: Vector3, home: CFrame, k: number): CFrame
-	local look = CFrame.new(body + Vector3.new(0, 1.5, 0))
-		* CFrame.fromOrientation(-0.2 - 0.8 * smooth(k / 0.4), Eye.yaw * (1 - smooth(k / 0.5)), 0)
-		* CFrame.new(0, 0, 15 + 7 * math.sin(math.clamp(k / 0.58, 0, 1) * math.pi))
-	local cf = (from + lift):Lerp(look, smooth(k / 0.3))
-	return cf:Lerp(home, smooth((k - 0.56) / 0.4))
+-- Up with you, looking down: the land gets smaller until it is the blanket on your bed; then back to the clock.
+-- `lift` = how far you have come, `over` as in Eye.fall
+function Eye.rise(from: CFrame, lift: Vector3, over: CFrame, home: CFrame, k: number): CFrame
+	local cf = (from + lift):Lerp(over, smooth((k - 0.02) / 0.46))
+	return cf:Lerp(home, smooth((k - 0.7) / 0.3))
 end
 
 function Eye.set(cf: CFrame, fov: number, shake: number)

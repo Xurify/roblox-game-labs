@@ -1,0 +1,308 @@
+--!strict
+--[[ What makes each layer another place: it comes out of the ground with the big wave and goes under with the next one.
+  1 yarn (Dreamland)   2 wool grass and buttons   3 coats that hang from nowhere   4 loose threads, spools
+  5 pins with a light in their heads   6 pins and one red thread
+Only to look at: nothing in here stops or hides anybody.
+  Layers.prepare()                 makes the shapes, once (yields)
+  Layers.show(land, origin, parent)    Layers.hide()
+  Layers.step(t, deep)             t = seconds since the dream began, deep = layers (may be broken) ]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Look = script.Parent
+local Land = require(ReplicatedStorage.Shared.Sim.Land)
+local Ground = require(Look.Ground)
+local Make = require(Look.Make)
+local Mesh = require(Look.Parent.Kit.Mesh)
+
+local Layers = {}
+local rgb, V, V2, C, A = Color3.fromRGB, Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
+local pi, sin, cos = math.pi, math.sin, math.cos
+
+type Bit = {
+	x: number,
+	z: number,
+	layer: number,
+	last: number,
+	deep: number,
+	up: number,
+	sway: number,
+	seed: number,
+	turn: CFrame,
+}
+local bits: { Bit } = {}
+local parts: { BasePart } = {}
+local places: { CFrame } = {}
+local origin = Vector3.zero
+
+function Layers.prepare()
+	Make.shape("grass", "knit", function(b)
+		for i = 0, 10 do
+			local a, r = i * 2.4, 0.25 + (i * 0.618 % 1) * 1.5
+			local x, z = cos(a) * r, sin(a) * r
+			local high = 2.4 + (i * 0.38 % 1) * 2.6
+			local c = rgb(176, 132, 226):Lerp(rgb(110, 84, 190), (i * 0.27) % 1)
+			b:tube(
+				Mesh.curve({
+					V(x, -0.5, z),
+					V(x * 1.15, high * 0.5, z * 1.15),
+					V(x * 1.7, high, z * 1.7),
+					V(x * 2.4, high * 0.96, z * 2.4),
+				}, 4),
+				function(t)
+					return 0.24 * (1 - t * 0.55)
+				end,
+				7,
+				c
+			)
+			b:blob(V(0.6, 0.6, 0.6), 1, C(x * 2.4, high * 0.96, z * 2.4), rgb(236, 206, 255))
+		end
+	end, 80, 1.4)
+	Make.shape("coat", "felt", function(b)
+		local dark, lining = rgb(92, 48, 96), rgb(222, 120, 96)
+		local rings = {}
+		for i = 0, 12 do
+			local k = i / 12
+			local w = if k < 0.12 then 1.2 + k / 0.12 * 3.6 else 4.8 + k * 2.4
+			local d = if k < 0.12 then 1.1 + k * 6 else 2.1 + k * 1.6
+			local ring = {}
+			for j = 1, 28 do
+				local a = -j / 28 * 2 * pi
+				local f = 1 + 0.07 * k * cos(a * 9)
+				table.insert(ring, V(cos(a) * w * 0.5 * f, -k * 15, sin(a) * d * 0.5 * f))
+			end
+			table.insert(rings, ring)
+		end
+		b:loft(rings, dark, true, true)
+		for _, s in { -1, 1 } do
+			b:tube(
+				Mesh.curve(
+					{ V(s * 2.0, -1.4, 0), V(s * 3.4, -3.4, 0.1), V(s * 3.9, -6.4, 0.2), V(s * 4.0, -9.2, 0.1) },
+					4
+				),
+				function(t)
+					return 0.95 + t * 0.35
+				end,
+				14,
+				dark:Lerp(rgb(70, 40, 90), 0.4)
+			)
+			b:tube({ V(s * 0.25, -1, -1.0), V(s * 0.75, -3.4, -1.35), V(s * 0.3, -6.2, -1.5) }, 0.32, 8, lining)
+		end
+		for i = 0, 3 do
+			b:lathe(
+				{ V2(0, 0), V2(0.3, 0), V2(0.32, 0.1), V2(0, 0.14) },
+				12,
+				C(0, -6.6 - i * 2, -1.62 - i * 0.12) * A(-pi / 2, 0, 0),
+				rgb(250, 200, 96)
+			)
+		end
+		-- the hanger, and its hook
+		b:tube({ V(-2.6, -1.0, 0), V(0, 0.5, 0), V(2.6, -1.0, 0) }, 0.2, 8, rgb(196, 130, 90))
+		local hook = { V(0, 0.4, 0), V(0, 1.4, 0) }
+		for i = 0, 8 do
+			local a = -pi / 2 + i / 8 * pi * 1.4
+			table.insert(hook, V(cos(a) * 0.62, 2.0 + sin(a) * 0.62, 0))
+		end
+		b:tube(hook, 0.09, 6, rgb(220, 220, 236))
+	end, 60, 3)
+	Make.shape("curl", nil, function(b)
+		local line = {}
+		for i = 0, 70 do
+			local k = i / 70
+			local w = k ^ 3 * 2.6
+			local a = k * k * 26
+			table.insert(line, V(sin(a) * w + sin(k * 5) * 1.5, 110 * (1 - k), cos(a) * w))
+		end
+		b:tube(line, 0.16, 6, rgb(160, 240, 226))
+	end)
+	Make.shape("spool", "wood", function(b)
+		local w = rgb(224, 160, 110)
+		b:lathe({
+			V2(0, 0),
+			V2(1, 0),
+			V2(1.02, 0.16),
+			V2(0.62, 0.3),
+			V2(0.6, 1.7),
+			V2(1.02, 1.84),
+			V2(1, 2),
+			V2(0.22, 2),
+			V2(0.2, 1.86),
+			V2(0, 1.86),
+		}, 28, nil, w)
+	end, 40, 1)
+	Make.shape("reel", "knit", function(b)
+		local prof = {}
+		for i = 0, 20 do
+			table.insert(prof, V2(0.86 + 0.035 * (i % 2) - ((i / 10 - 1) ^ 6) * 0.1, 0.28 + i / 20 * 1.44))
+		end
+		b:lathe(prof, 28, nil, rgb(255, 255, 255))
+	end, 80, 0.5)
+	Make.shape("pin", "paint", function(b)
+		b:tube({ V(0, -4, 0), V(0, 10, 0), V(0, 24, 0) }, function(t)
+			return 0.1 + t * 0.12
+		end, 9, rgb(214, 220, 240))
+	end)
+	Make.shape("pinhead", "glow", function(b)
+		b:blob(V(2.3, 2.3, 2.3), 2, C(0, 24.6, 0), rgb(255, 255, 255))
+	end, 80, 1)
+end
+
+function Layers.hide()
+	for _, p in parts do
+		p:Destroy()
+	end
+	bits, parts, places = {}, {}, {}
+end
+
+function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
+	Layers.hide()
+	origin = o
+	local n = 0
+	local function spot(near: number, far: number, room: number): (number, number)
+		for _ = 1, 30 do
+			n += 1
+			local a = n * 2.39996 + land.a
+			local r = near + (n * 0.618034 + land.b) % 1 * (far - near)
+			local x, z = cos(a) * r, sin(a) * r
+			local free = true
+			for _, p in land.pillows do
+				free = free and (p.x - x) ^ 2 + (p.z - z) ^ 2 > (p.r + room) ^ 2
+			end
+			if free then
+				return x, z
+			end
+		end
+		return near, 0
+	end
+	local function add(
+		key: string,
+		layer: number,
+		last: number,
+		x: number,
+		z: number,
+		size: number,
+		deep: number,
+		up: number,
+		sway: number,
+		turn: CFrame?,
+		colour: Color3?
+	): BasePart?
+		local p = Make.copy(key, CFrame.identity, parent)
+		if p then
+			p.Size *= size
+			if colour then
+				p.Color = colour
+			end
+			local off = (p:GetAttribute("Offset") :: Vector3) * size
+			table.insert(parts, p)
+			table.insert(places, CFrame.new(0, -500, 0))
+			table.insert(bits, {
+				x = x,
+				z = z,
+				layer = layer,
+				last = last,
+				deep = deep,
+				up = up,
+				sway = sway,
+				seed = n,
+				turn = (turn or A(0, n, 0)) * CFrame.new(off),
+			})
+		end
+		return p
+	end
+	for _ = 1, 34 do
+		local x, z = spot(14, 126, 3)
+		add("grass", 2, 3, x, z, 0.8 + (n * 0.27 % 1) * 0.7, 9, 0, 0.09)
+	end
+	for i = 1, 6 do
+		local x, z = spot(24, 118, 7)
+		add(
+			"button",
+			2,
+			4,
+			x,
+			z,
+			3.2,
+			6,
+			0.5,
+			0,
+			A(-pi / 2 + 0.06, 0, i),
+			if i % 2 == 0 then rgb(255, 170, 170) else nil
+		)
+	end
+	for i = 1, 9 do
+		local x, z = spot(26, 124, 8)
+		local p = add("coat", 3, 4, x, z, 1.15 + (i % 3) * 0.3, -90, 27 + (i % 3) * 6, 0.06, A(0, i * 1.1, 0))
+		if p then
+			local q = add("thread", 3, 4, x, z, 1, -90, 30 + (i % 3) * 6, 0, A(0, 0, 0))
+			if q then
+				q.CastShadow = false
+			end
+		end
+	end
+	for _ = 1, 22 do
+		local x, z = spot(12, 128, 3)
+		local p = add("curl", 4, 5, x, z, 0.8 + (n * 0.27 % 1) * 0.5, -120, 5 + (n * 0.38 % 1) * 9, 0.02)
+		if p then
+			p.Material = Enum.Material.Neon
+			p.Transparency = 0.25
+			p.CastShadow = false
+		end
+	end
+	local REELS = { rgb(226, 98, 78), rgb(238, 182, 88), rgb(92, 160, 150), rgb(150, 112, 206) }
+	for i = 1, 7 do
+		local a = i / 7 * 2 * pi + land.c
+		local x, z = cos(a) * 146, sin(a) * 146
+		local turn = A(0.12 * (i % 3 - 1), i * 2, 0.16 * (i % 2))
+		add("spool", 4, 6, x, z, 11 + i % 3 * 3, 60, -2, 0, turn)
+		add("reel", 4, 6, x, z, 11 + i % 3 * 3, 60, -2, 0, turn, REELS[i % 4 + 1])
+	end
+	for i = 1, 26 do
+		local x, z = spot(16, 128, 3)
+		local size = 0.55 + (n * 0.27 % 1) * 0.6
+		local last = if i % 2 == 0 then 5 else 6
+		local turn = A(0.16 * sin(n), n, 0.2 * cos(n * 1.7))
+		add("pin", 5, last, x, z, size, 34, 0, 0, turn)
+		local h = add(
+			"pinhead",
+			5,
+			last,
+			x,
+			z,
+			size,
+			34,
+			0,
+			0,
+			turn,
+			if last == 6 then rgb(255, 120, 86) else rgb(255, 210, 120)
+		)
+		if h then
+			h.CastShadow = false
+			if i % 3 == 0 then
+				Make.light(h, if last == 6 then rgb(255, 110, 80) else rgb(255, 200, 110), 1.4, 22)
+			end
+		end
+	end
+end
+
+function Layers.step(t: number, deep: number)
+	for i, b in bits do
+		-- up with the wave of its layer, under with the first wave after its last
+		local k = math.clamp((deep - (b.layer - 1)) * 9, 0, 1)
+		local gone = math.clamp((deep - b.last) * 12, 0, 1)
+		k = k * k * (3 - 2 * k) * (1 - gone * gone)
+		local p = parts[i]
+		if k <= 0 then
+			if p.Transparency < 1 and places[i].Y > -400 then
+				places[i] = CFrame.new(0, -500, 0)
+			end
+		else
+			local w = sin(t * 0.8 + b.seed) * b.sway
+			places[i] = CFrame.new(origin + V(b.x, Ground.y(b.x, b.z, t) + b.up - b.deep * (1 - k), b.z))
+				* A(w, 0, w * 0.7)
+				* b.turn
+		end
+	end
+	workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+return Layers

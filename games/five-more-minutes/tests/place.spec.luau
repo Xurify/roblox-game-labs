@@ -47,6 +47,10 @@ return function(t, ctx)
 				"Look/Tuckers",
 				"Look/Things",
 				"Look/Mood",
+				"Look/Far",
+				"Look/Layers",
+				"Look/Drift",
+				"Look/Cloth",
 			}
 		do
 			t.ok(find(scripts, "Client/" .. n), n)

@@ -1,6 +1,7 @@
 --!strict
 --[[ What every thing does in your room. One small function each: where it is at time t (from the middle of the floor), and
 what it does besides. More than one of a kind makes it bigger.
+  AtHome.prepare()            the shelves
   AtHome.set(counts)          { [id] = how many }, everybody's who is here
   AtHome.step(t, dt)
   AtHome.bring(id, from, seconds)     the new one flies in from a place in the world to its own
@@ -78,10 +79,11 @@ local where: { [string]: (number, number) -> CFrame } = {
 		return C(11.4 + sin(t * 0.4) * 0.5, 7.4 + sin(t * 0.9) * 0.25, -9.4)
 	end,
 	teapot = function(t)
-		return C(-13.4, 10, -6) * A(0, 0, -0.25 - math.max(0, sin(t * 0.7)) * 0.5)
+		return C(-12.7, 7.95, -6.4) * A(0, 0, -0.25 - math.max(0, sin(t * 0.7)) * 0.5)
 	end,
 	moon = function(t)
-		return C(4.6 + sin(t * 0.23) * 1.2, 11 + sin(t * 0.6) * 0.3, -5) * A(0, sin(t * 0.3) * 0.4, sin(t * 0.7) * 0.08)
+		return C(3.4 + sin(t * 0.23) * 1.2, 10.4 + sin(t * 0.6) * 0.3, -6)
+			* A(0, sin(t * 0.3) * 0.4, sin(t * 0.7) * 0.08)
 	end,
 	door = function()
 		return C(-10.6, 3.6, -10.6) * A(0, pi + 0.25, 0)
@@ -96,10 +98,10 @@ local where: { [string]: (number, number) -> CFrame } = {
 		return track(t * 4.2) + V(0, 1.1, 0)
 	end,
 	sun = function(t)
-		return C(7.5, 8 + sin(t * 0.3) * 0.5, -10.4) * A(0, pi, sin(t * 0.5) * 0.06)
+		return C(8.2, 7.6 + sin(t * 0.3) * 0.5, -9.6) * A(0, pi, sin(t * 0.5) * 0.06)
 	end,
 	tree = function(t)
-		return C(-6.6, 10.4, -8) * A(sin(t * 0.7) * 0.03, t * 0.05, cos(t * 0.6) * 0.03)
+		return C(-9.9, 9.3, -5.2) * A(sin(t * 0.7) * 0.03, t * 0.05, cos(t * 0.6) * 0.03)
 	end,
 	rainbow = function()
 		return C(12.6, 1.5, -10.6) * A(0, 0, 0) -- along the wall behind the bed
@@ -207,16 +209,21 @@ local moveIn: { [string]: (Model, BasePart) -> () } = {
 	end,
 }
 
+function AtHome.prepare()
+	Make.shape("shelf", "wood", function(b)
+		b:box(V(2.9, 0.26, 3.6), 0.08, C(0, 0, 0), rgb(224, 156, 104))
+		for _, q in { -1.3, 1.3 } do
+			b:tube({ V(-1.3, -1.2, q), V(-0.4, -0.7, q), V(0.9, -0.1, q) }, 0.13, 8, rgb(224, 156, 104))
+		end
+	end, 40, 3)
+end
+
 local shelves: { Instance } = {}
 local function shelf(x: number, y: number, z: number)
-	local p = Instance.new("Part")
-	p.Size = V(2.6, 0.25, 3.4)
-	p.CFrame = Room.at(x, y, z)
-	p.Color = rgb(150, 104, 74)
-	p.Material = Enum.Material.Wood
-	p.Anchored = true
-	Make.quiet(p)
-	p.Parent = Room.folder
+	local p = Make.copy("shelf", Room.at(x, y, z), Room.folder)
+	if not p then
+		return
+	end
 	table.insert(shelves, p)
 end
 
@@ -235,7 +242,7 @@ end
 function AtHome.set(new: { [string]: number })
 	if #shelves == 0 then
 		shelf(-13.6, 5.5, -1)
-		shelf(-13.4, 8.4, -6)
+		shelf(-13.2, 6.3, -6.4)
 	end
 	counts = new
 	for id, h in here do
@@ -300,7 +307,8 @@ function AtHome.step(_: number, dt: number)
 			local hand = h.model:FindFirstChild("Hand")
 			local w = hand and hand:FindFirstChildOfClass("Weld")
 			if w then
-				w.C0 = C(0, 2.1, -0.92) * A(0, 0, t * 0.9) * C(0, 0.3, 0)
+				local off, k = (hand :: BasePart):GetAttribute("Offset") :: Vector3, h.model:GetScale()
+				w.C0 = C(0, 2.1 * k, -0.98 * k) * A(0, 0, t * 0.9) * CFrame.new(off * k)
 			end
 		elseif id == "sea" then
 			local l = (h.model.PrimaryPart :: BasePart):FindFirstChild("Ripple") :: PointLight?

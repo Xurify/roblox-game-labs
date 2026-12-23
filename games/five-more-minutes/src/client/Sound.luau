@@ -36,6 +36,7 @@ local TAKES: { [string]: { Sfx.Take } } = {
 local RECIPES: { [string]: Sfx.Recipe } = {
 	notch = { layers = { { s = "notch", vol = 0.8 } }, group = "ui", jitter = 0.05 },
 	tick = { layers = { { s = "notch", vol = 0.14, dull = -8 } }, group = "ui", jitter = 0.03 },
+	lamp = { layers = { { s = "notch", vol = 0.7, pitch = 1.3 } }, group = "ui" },
 	lie = { layers = { { s = "spring", vol = 0.5 }, { s = "blanket", vol = 0.8, at = 0.15 } } },
 	fall = { layers = { { s = "swish", vol = 0.6, pitch = 0.6 }, { s = "harp", vol = 0.5, at = 0.6 } }, group = "big" },
 	land = { layers = { { s = "blanket", vol = 0.9, pitch = 0.8 }, { s = "pat", vol = 0.7, pitch = 0.6 } } },

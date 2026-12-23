@@ -114,8 +114,8 @@ local function sew()
 		mp.Material = Enum.Material.SmoothPlastic
 		mp.Color = Color3.new(1, 1, 1)
 		mp.DoubleSided = true
-		mp:SetAttribute("Glows", true)
 		Cloth.wear(mp, "quilt")
+		Cloth.glows(mp)
 		part = mp
 	else
 		warn("no cloth: " .. tostring(p))

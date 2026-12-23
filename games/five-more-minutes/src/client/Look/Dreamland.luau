@@ -5,9 +5,9 @@
   Dreamland.layer(data, t)              new things and folds come up, the old ones go under (Contract "layer")
   Dreamland.thing(data)                 taken, put down, carried off (Contract "thing")
   Dreamland.gone(iid)                   goes under again
+  Dreamland.off(id) -> CFrame?          what this person holds is not here any more; where it was
   Dreamland.flat(fold)                  this fold is used up
-  Dreamland.step(t, dt, c)              c = { alarm, me, near: iid?, body(id) -> CFrame?, tucker(i) -> CFrame?, dim }
-  Dreamland.lamp(0..1)                  how bright the moon is
+  Dreamland.step(t, dt, c)              c = { body(id) -> CFrame?, tucker(i) -> CFrame?, under, up: 0..1 on the way up }
   Dreamland.veil(eye, you, dt)          pillows between the camera and you get thin; you = nil: none
   Dreamland.folds, Dreamland.things, Dreamland.walls
 ]]
@@ -17,10 +17,9 @@ local Look = script.Parent
 local Config = require(ReplicatedStorage.Shared.Config)
 local Kinds = require(ReplicatedStorage.Shared.Sim.Things)
 local Land = require(ReplicatedStorage.Shared.Sim.Land)
-local Place = require(ReplicatedStorage.Shared.Place)
 local Ground = require(Look.Ground)
+local Layers = require(Look.Layers)
 local Make = require(Look.Make)
-local Mesh = require(Look.Parent.Kit.Mesh)
 local Things = require(Look.Things)
 
 local Dreamland = {}
@@ -38,8 +37,9 @@ export type Lying = {
 	gone: boolean,
 	at: CFrame?,
 	till: number?,
-	beam: BasePart?,
+	beam: Beacon?,
 }
+type Beacon = { foot: Part, beams: { Beam }, sparks: ParticleEmitter, k: number }
 export type Fold = {
 	x: number,
 	z: number,
@@ -57,31 +57,18 @@ Dreamland.folds = {} :: { Fold }
 local folder = Instance.new("Folder")
 folder.Name = "Dream"
 local origin = Vector3.zero
-local pillows: { { part: BasePart, wall: BasePart, x: number, z: number, r: number, yaw: number, thin: number } } = {}
+local pillows: { { stack: { { part: BasePart, at: CFrame } }, wall: BasePart, x: number, z: number, r: number, thin: number } } =
+	{}
+local knots: { { part: BasePart, x: number, z: number, turn: number } } = {}
+local knotParts: { BasePart } = {}
+local knotAt: { CFrame } = {}
 local oldFolds: { Fold } = {}
-local cloth: { [string]: MeshPart } = {}
-
--- the lamp of your room, seen from below
-local moon = Make.figure("Moon")
-local disc = Make.part(
-	moon,
-	"rod",
-	Vector3.new(0.6, 26, 26),
-	CFrame.Angles(0, 0, math.pi / 2),
-	Color3.fromRGB(255, 238, 200),
-	Enum.Material.Neon
-)
-disc.CastShadow = false
-Dreamland.moon = moon
 
 Dreamland.walls = Instance.new("Folder") -- what the camera may not go through
 Dreamland.walls.Parent = folder
-function Dreamland.lamp(k: number)
-	disc.Transparency = 1 - k
-end
 
-local ring = Instance.new("Folder")
-ring.Name = "Edge"
+local border = Instance.new("Folder")
+border.Name = "Edge"
 for i = 1, 32 do
 	local a = i / 32 * 2 * math.pi
 	local p = Instance.new("Part")
@@ -91,69 +78,83 @@ for i = 1, 32 do
 	p.Anchored = true
 	p.CanQuery = false
 	p.CastShadow = false
-	p.Parent = ring
+	p.Parent = border
 end
 
 local function templates()
-	if cloth.pillow then
-		return
-	end
-	local white = Color3.fromRGB(240, 240, 250)
-	local b = Mesh.new()
-	-- a cushion: a rounded square, thin at the seam, with tips
-	b:blob(Vector3.new(2, 1.05, 1.6), 3, nil, white, function(d)
-		local flat = math.max(math.abs(d.X), math.abs(d.Z))
-		local len = math.sqrt(d.X * d.X + d.Z * d.Z)
-		return 1 + 0.3 * (len / math.max(flat, 0.01) - 1) * len
-	end)
-	b:shade({ low = 0.75, high = 1.05, grain = 0.03, tint = Color3.fromRGB(120, 140, 200) })
-	local pillow = b:build({ smooth = 80, material = Enum.Material.SmoothPlastic })
 	-- a fold: half a tunnel of blanket, open to the front; warm inside, so that you see where to creep in
-	local f = Mesh.new()
-	local function sheet(out: number, inn: number, colour: Color3)
-		local rings: { { Vector3 } } = {}
-		for k = 0, 8 do
-			local z = -4.6 + k * 1.15
-			local high = 1 - (k / 8) ^ 3 * 0.75
-			local points: { Vector3 } = {}
-			for i = 0, 12 do
-				local a = math.pi * i / 12
-				local r = out * (1 + 0.05 * math.sin(i * 2.4 + k))
-				table.insert(points, Vector3.new(math.cos(a) * r, math.sin(a) * r * 0.95 * high, z))
-			end
-			for i = 12, 0, -1 do
-				local a = math.pi * i / 12
-				local r = inn * (1 + 0.05 * math.sin(i * 2.4 + k))
-				table.insert(points, Vector3.new(math.cos(a) * r, math.sin(a) * r * 0.93 * high, z))
-			end
-			table.insert(rings, 1, points)
+	Make.shape("fold", "linen", function(f)
+		local V = Vector3.new
+		local function high(k: number): number
+			return 1 - (k / 12) ^ 2.6 * 0.86
 		end
-		f:loft(rings, colour, false, false) -- a lid here would shut the way in
-	end
-	sheet(5.4, 5, Color3.fromRGB(150, 160, 214))
-	sheet(5, 4.6, Color3.fromRGB(255, 196, 150))
-	local hem: { { Vector3 } } = {}
-	for i = 0, 12 do
-		local a = math.pi * i / 12
-		local r = 5 * (1 + 0.05 * math.sin(i * 2.4))
-		local points: { Vector3 } = {}
-		for j = 0, 6 do
-			local e = 2 * math.pi * j / 7
-			local w = r + math.cos(e) * 0.55
-			table.insert(points, Vector3.new(math.cos(a) * w, math.sin(a) * w * 0.95, -4.6 + math.sin(e) * 0.5))
+		local function wob(i: number, k: number): number
+			return 1 + 0.045 * math.sin(i * 1.7 + k * 0.8) + 0.03 * math.sin(i * 3.1 - k * 0.5)
 		end
-		table.insert(hem, points)
-	end
-	f:loft(hem, Color3.fromRGB(255, 240, 214))
-	f:shade({ low = 0.6, high = 1.1, grain = 0.03 })
-	local fold = f:build({ smooth = 70, material = Enum.Material.SmoothPlastic })
-	if pillow then
-		cloth.pillow = pillow
-	end
-	if fold then
-		fold.DoubleSided = true
-		cloth.fold = fold
-	end
+		local function sheet(r0: number, colour: Color3, inside: boolean)
+			local rings: { { Vector3 } } = {}
+			for k = 0, 12 do
+				local z = -4.8 + k * 0.82
+				local points: { Vector3 } = {}
+				for i = 0, 24 do
+					local a = math.pi * i / 24
+					local r = r0 * wob(i / 2, k)
+					local skirt = if i < 3 or i > 21 then 1.1 else 1 -- it lies on the ground in a wide hem
+					table.insert(points, V(math.cos(a) * r * skirt, math.sin(a) * r * 0.95 * high(k), z))
+				end
+				table.insert(rings, points)
+			end
+			for k = 1, #rings - 1 do
+				local ids: { number } = {}
+				for _, ring in { rings[k], rings[k + 1] } do
+					for _, p in ring do
+						table.insert(ids, f:vert(p, colour))
+					end
+				end
+				for i = 1, 24 do
+					local q = { ids[i], ids[i + 1], ids[i + 26], ids[i + 25] }
+					if inside then
+						f:quad(q[1], q[2], q[3], q[4])
+					else
+						f:quad(q[1], q[4], q[3], q[2])
+					end
+				end
+			end
+		end
+		sheet(5.4, Color3.fromRGB(150, 112, 206), false)
+		sheet(5.05, Color3.fromRGB(255, 168, 104), true)
+		local hem: { Vector3 } = {}
+		for i = 0, 24 do
+			local a = math.pi * i / 24
+			local r = 5.24 * wob(i / 2, 0)
+			local skirt = if i < 3 or i > 21 then 1.1 else 1
+			table.insert(hem, V(math.cos(a) * r * skirt, math.sin(a) * r * 0.95, -4.85))
+		end
+		f:tube(hem, 0.36, 8, Color3.fromRGB(255, 240, 214))
+		local back: { Vector3 } = {}
+		for i, p in hem do
+			back[i] = V(p.X * 1.0, p.Y * 1.02 + 0.06, p.Z + 0.9)
+		end
+		Make.dashes(f, back, Color3.fromRGB(255, 226, 150), 0.07, 0.5, 0.34)
+	end, 70, 6)
+	-- the quilt is tied with yarn where four squares meet
+	Make.shape("knot", "knit", function(b)
+		local V = Vector3.new
+		for i = 0, 6 do
+			local a = i / 7 * 2 * math.pi
+			local x, z = math.cos(a), math.sin(a)
+			local long = 1.1 + (i % 3) * 0.45
+			b:tube({
+				V(0, 0.2, 0),
+				V(x * 0.5 * long, 1.0 + (i % 2) * 0.5, z * 0.5 * long),
+				V(x * 1.15 * long, 1.15 + (i % 2) * 0.4, z * 1.15 * long),
+				V(x * 1.6 * long, 0.5, z * 1.6 * long),
+			}, function(t)
+				return 0.2 - t * 0.08
+			end, 6, Color3.fromRGB(255, 214, 132))
+		end
+		b:blob(V(1, 0.7, 1), 1, CFrame.new(0, 0.35, 0), Color3.fromRGB(255, 180, 96))
+	end, 70, 1.2)
 end
 
 local function solid(p: BasePart, on: boolean)
@@ -167,23 +168,31 @@ end
 function Dreamland.prepare()
 	templates()
 	Ground.prepare()
+	Layers.prepare()
 end
 
 function Dreamland.show(l: Land.Land, o: Vector3)
 	Dreamland.clear()
 	origin = o
 	templates()
-	for _, p in l.pillows do
-		local body: BasePart
-		if cloth.pillow then
-			body = cloth.pillow:Clone()
-		else
-			body = Instance.new("Part");
-			(body :: Part).Shape = Enum.PartType.Ball
+	for n, p in l.pillows do
+		local stack: { { part: BasePart, at: CFrame } } = {}
+		local up, wide = p.r * 0.34, 1.02
+		for i = 1, if p.r > 14 then 3 elseif p.r > 11 then 2 else 1 do
+			local body = Make.copy(if (i + n) % 2 == 0 then "mount" else "mountstripe", CFrame.identity, folder)
+			if body then
+				body.Size *= Vector3.new(p.r * wide, p.r * 0.92 * wide, p.r * wide)
+				solid(body, false)
+				body.Color = if (i + n) % 3 == 0 then Color3.fromRGB(214, 222, 255) else Color3.new(1, 1, 1)
+				table.insert(stack, {
+					part = body,
+					at = CFrame.new(0, up, 0)
+						* CFrame.Angles(0.07 * (-1) ^ i, p.yaw + i * 0.55, 0.09 * math.cos(p.yaw + i)),
+				})
+			end
+			up += p.r * 0.72 * wide
+			wide *= 0.78
 		end
-		body.Size = Vector3.new(p.r * 2.1, p.r * 1.5, p.r * 1.95)
-		solid(body, false)
-		body.Parent = folder
 		local wall = Instance.new("Part") -- keeps you out; round
 		wall.Shape = Enum.PartType.Cylinder
 		wall.Size = Vector3.new(60, p.r * 2.1, p.r * 2.1)
@@ -192,31 +201,52 @@ function Dreamland.show(l: Land.Land, o: Vector3)
 		solid(wall, true)
 		wall.CanQuery = true
 		wall.Parent = Dreamland.walls
-		table.insert(pillows, { part = body, wall = wall, x = p.x, z = p.z, r = p.r, yaw = p.yaw, thin = 0 })
+		table.insert(pillows, { stack = stack, wall = wall, x = p.x, z = p.z, r = p.r, thin = 0 })
 	end
-	for _, w in ring:GetChildren() do
+	for i = -3, 3 do
+		for j = -3, 3 do
+			local x, z = i * Land.QUILT, j * Land.QUILT
+			local free = x * x + z * z < 126 * 126 and (i ~= 0 or j ~= 0)
+			for _, p in l.pillows do
+				free = free and (p.x - x) ^ 2 + (p.z - z) ^ 2 > (p.r + 3) ^ 2
+			end
+			local k = free and Make.copy("knot", CFrame.identity, folder)
+			if k then
+				table.insert(knots, { part = k, x = x, z = z, turn = i * 1.3 + j })
+				table.insert(knotParts, k)
+				table.insert(knotAt, CFrame.identity)
+			end
+		end
+	end
+	for _, w in border:GetChildren() do
 		if w:IsA("BasePart") then
 			local was: number = (w:GetAttribute("O") :: number?) or 0
 			w.Position = Vector3.new(o.X + w.Position.X - was, 0, w.Position.Z)
 			w:SetAttribute("O", o.X)
 		end
 	end
-	ring.Parent = folder
-	moon.Parent = folder
+	border.Parent = folder
 	folder.Parent = workspace
 	Ground.show(l, o, folder)
+	Layers.show(l, o, folder)
 end
 
 function Dreamland.clear()
 	for _, p in pillows do
-		p.part:Destroy()
+		for _, q in p.stack do
+			q.part:Destroy()
+		end
 		p.wall:Destroy()
 	end
 	pillows = {}
+	for _, k in knots do
+		k.part:Destroy()
+	end
+	knots, knotParts, knotAt = {}, {}, {}
 	for _, t in Dreamland.things do
 		t.model:Destroy()
 		if t.beam then
-			t.beam:Destroy()
+			t.beam.foot:Destroy()
 		end
 	end
 	Dreamland.things = {}
@@ -233,6 +263,7 @@ end
 function Dreamland.hide()
 	Dreamland.clear()
 	Ground.hide()
+	Layers.hide()
 	folder.Parent = nil
 end
 
@@ -276,34 +307,77 @@ function Dreamland.gone(iid: number)
 	end
 end
 
--- a pillar of light over what came up early
-local function beacon(x: Lying, dt: number)
-	local b = x.beam
-	if x.till and not x.gone and #x.by == 0 then
-		if not b then
-			local p = Instance.new("Part")
-			p.Shape = Enum.PartType.Cylinder
-			p.Material = Enum.Material.Neon
-			p.Color = Color3.fromRGB(255, 232, 170)
-			p.Transparency = 1
-			p.CastShadow = false
-			solid(p, false)
-			p.Parent = folder
-			x.beam = p
-			b = p
+function Dreamland.off(id: number): CFrame?
+	for iid, t in Dreamland.things do
+		if table.find(t.by, id) then
+			local at = t.at
+			t.model:Destroy()
+			Dreamland.things[iid] = nil
+			return at
 		end
 	end
+	return nil
+end
+
+-- a pillar of light over what came up early: three soft beams, one inside the other, and sparks
+local function beacon(x: Lying, dt: number)
+	local b = x.beam
+	local on = x.till ~= nil and not x.gone and #x.by == 0
+	if on and not b then
+		local foot = Instance.new("Part")
+		foot.Size = Vector3.new(3, 0.2, 3)
+		foot.Transparency = 1
+		foot.CastShadow = false
+		solid(foot, false)
+		foot.Parent = folder
+		local low, high = Instance.new("Attachment"), Instance.new("Attachment")
+		high.Position = Vector3.new(0, 120, 0)
+		low.Parent, high.Parent = foot, foot
+		local beams = {}
+		for i, w in { 1.2, 4, 9 } do
+			local q = Instance.new("Beam")
+			q.Attachment0, q.Attachment1 = low, high
+			q.FaceCamera = true
+			q.Width0, q.Width1 = w, w * 1.6
+			q.Segments = 1
+			q.Color = ColorSequence.new(Color3.fromRGB(255, 226, 160):Lerp(Color3.fromRGB(255, 170, 110), i / 4))
+			q.LightEmission = 1
+			q.LightInfluence = 0
+			q.Transparency = NumberSequence.new(1)
+			q.Parent = foot
+			beams[i] = q
+		end
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(Color3.fromRGB(255, 230, 170))
+		e.Size = NumberSequence.new(0.7, 0)
+		e.Lifetime = NumberRange.new(2, 4)
+		e.Rate = 14
+		e.Speed = NumberRange.new(4, 9)
+		e.LightEmission = 1
+		e.EmissionDirection = Enum.NormalId.Top
+		e.SpreadAngle = Vector2.new(8, 8)
+		e.Parent = foot
+		b = { foot = foot, beams = beams, sparks = e, k = 0 }
+		x.beam = b
+	end
 	if b then
-		local want = if x.till and not x.gone and #x.by == 0 then 0.55 else 1
-		b.Transparency += math.clamp(want - b.Transparency, -dt * 0.6, dt * 1.2)
-		if want == 1 and b.Transparency > 0.98 then
-			b:Destroy()
+		b.k += math.clamp((if on then 1 else 0) - b.k, -dt * 1.2, dt * 0.8)
+		if not on and b.k <= 0.02 then
+			b.foot:Destroy()
 			x.beam = nil
 			return
 		end
-		local root = x.model.PrimaryPart :: BasePart
-		b.Size = Vector3.new(90, 1.1, 1.1)
-		b.CFrame = CFrame.new(root.Position + Vector3.new(0, 48, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		b.sparks.Enabled = on
+		for i, q in b.beams do
+			local clear = 1 - b.k * (if i == 1 then 0.5 elseif i == 2 then 0.26 else 0.14)
+			q.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, clear),
+				NumberSequenceKeypoint.new(0.5, 1 - (1 - clear) * 0.7),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		end
+		b.foot.CFrame = CFrame.new((x.model.PrimaryPart :: BasePart).Position)
 	end
 end
 
@@ -342,18 +416,22 @@ end
 
 local foldSize = Vector3.zero
 local function drawFold(f: Fold, t: number, dt: number)
-	if not f.part and cloth.fold then
-		local q = (cloth.fold :: BasePart):Clone()
-		solid(q, false)
-		q.Parent = folder
-		f.part = q
+	if not f.part then
+		local q = Make.copy("fold", CFrame.identity, folder)
+		if q then
+			solid(q, false)
+			q.DoubleSided = true
+			if foldSize == Vector3.zero then
+				foldSize = q.Size
+			end
+			local l = Make.light(q, Color3.fromRGB(255, 164, 96), 1.7, 11)
+			l.Name = "Warm"
+			f.part = q
+		end
 	end
 	local p = f.part
 	if not p then
 		return
-	end
-	if foldSize == Vector3.zero then
-		foldSize = cloth.fold.Size
 	end
 	local want = if f.flat or f.old then 0 else 1 - 0.62 * math.clamp(f.used / Config.FoldLasts, 0, 1)
 	f.open += math.clamp(want - f.open, -dt * 1.6, dt * 1.2)
@@ -361,6 +439,10 @@ local function drawFold(f: Fold, t: number, dt: number)
 	p.Size = Vector3.new(foldSize.X * (1.12 - 0.12 * k), foldSize.Y * k, foldSize.Z)
 	p.CFrame = CFrame.new(stand(f.x, f.z, t, p.Size.Y / 2 - 0.7)) * CFrame.Angles(0, f.yaw, 0)
 	p.Transparency = if f.open < 0.05 and (f.flat or f.old) then 1 else 0
+	local warm = p:FindFirstChild("Warm") :: PointLight?
+	if warm then
+		warm.Brightness = 1.7 * k
+	end
 end
 
 function Dreamland.veil(eye: Vector3, you: Vector3?, dt: number)
@@ -371,10 +453,10 @@ function Dreamland.veil(eye: Vector3, you: Vector3?, dt: number)
 			local way = (you - eye) * flat
 			local rel = (p.wall.Position - eye) * flat
 			local along = math.clamp(rel:Dot(way.Unit), 0, way.Magnitude)
-			local top = p.wall.Position.Y + p.r * 1.3
+			local top = p.wall.Position.Y + p.r * (if #p.stack > 1 then 1.9 else 1.1)
 			if
 				along < way.Magnitude - 2.5
-				and (rel - way.Unit * along).Magnitude < p.r * 1.05 + 1
+				and (rel - way.Unit * along).Magnitude < p.r * 1.15 + 1
 				and math.min(eye.Y, you.Y + 3) < top
 			then
 				want = 0.8
@@ -383,7 +465,9 @@ function Dreamland.veil(eye: Vector3, you: Vector3?, dt: number)
 		local thin = p.thin + math.clamp(want - p.thin, -dt * 5, dt * 5)
 		if thin ~= p.thin then
 			p.thin = thin
-			p.part.LocalTransparencyModifier = thin
+			for _, q in p.stack do
+				q.part.LocalTransparencyModifier = thin
+			end
 		end
 	end
 end
@@ -393,9 +477,17 @@ function Dreamland.step(t: number, dt: number, c: any)
 	local wave = math.max(t, 0)
 	for _, p in pillows do
 		local spot = stand(p.x, p.z, wave, 0)
-		p.part.CFrame = CFrame.new(spot + Vector3.new(0, p.r * 0.42, 0)) * CFrame.Angles(0.1, p.yaw, 0.12)
+		local sway = math.sin(t * 0.5 + p.x) * 0.012
+		for i, q in p.stack do
+			q.part.CFrame = CFrame.new(spot) * CFrame.Angles(sway * i, 0, sway * i) * q.at
+		end
 		p.wall.CFrame = CFrame.new(spot) * CFrame.Angles(0, 0, math.pi / 2)
 	end
+	Layers.step(wave, wave / Config.Layer)
+	for i, k in knots do
+		knotAt[i] = CFrame.new(stand(k.x, k.z, wave, 0.1)) * CFrame.Angles(0, k.turn, 0)
+	end
+	workspace:BulkMoveTo(knotParts, knotAt, Enum.BulkMoveMode.FireCFrameChanged)
 	for _, f in Dreamland.folds do
 		drawFold(f, wave, dt)
 	end
@@ -417,7 +509,7 @@ function Dreamland.step(t: number, dt: number, c: any)
 			x.up -= dt / 1.4
 			if x.up <= 0 then
 				if x.beam then
-					x.beam:Destroy()
+					x.beam.foot:Destroy()
 				end
 				x.model:Destroy()
 				Dreamland.things[iid] = nil
@@ -441,6 +533,10 @@ function Dreamland.step(t: number, dt: number, c: any)
 					held = CFrame.lookAt(a.Position:Lerp(b.Position, 0.5), b.Position) + Vector3.new(0, lift, 0)
 				else
 					held = a * CFrame.new(0, lift, -0.3 - 1.6 * x.low)
+					if c.up then -- on the way up it floats beside you, so that both can be seen
+						local side = a.Position + Vector3.new(1.4 + size * 0.7, 0.6, -0.4)
+						held = held:Lerp(CFrame.new(side) * CFrame.Angles(-0.7, 0.5, 0), c.up)
+					end
 				end
 			end
 		end
@@ -462,10 +558,6 @@ function Dreamland.step(t: number, dt: number, c: any)
 			Make.move(x.model, CFrame.new(stand(x.x, x.z, wave, y)) * CFrame.Angles(0, t * 0.35 + iid, 0))
 		end
 	end
-	-- deeper: your lamp is further away
-	local deep = math.max(0, math.min(t, c.alarm)) / Config.Layer
-	local high = Place.RoomY - 3 + 34 * deep
-	Make.move(moon, CFrame.new(origin + Vector3.new(0, high, 0)))
 end
 
 return Dreamland
