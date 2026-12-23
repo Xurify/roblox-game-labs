@@ -573,7 +573,7 @@ local paints: { [string]: () -> SurfaceAppearance? } = {
 	-- mattress stripes
 	ticking = function()
 		local S = 512
-		return make(S, 256, 14, function(x, y)
+		return make(S, 256, 7, function(x, y)
 			local u = (x / S * 4) % 1
 			local wide = edge(0.28, 0.3, u) * (1 - edge(0.52, 0.54, u))
 			local thin = edge(0.66, 0.675, u) * (1 - edge(0.7, 0.715, u))

@@ -97,22 +97,22 @@ function Bodies.prepare()
 		local rings = {}
 		for _, q in
 			{
-				{ 0.56, 0.46, 0.5 },
-				{ 0.52, 0.82, 0.72 },
-				{ 0.42, 1.08, 0.98 },
-				{ 0.2, 1.12, 1.14 },
-				{ -0.2, 1.1, 1.14 },
-				{ -0.58, 1.12, 1.16 },
+				{ 0.6, 0.44, 0.52 },
+				{ 0.57, 0.9, 0.96 },
+				{ 0.5, 1.1, 1.14 },
+				{ 0.2, 1.14, 1.2 },
+				{ -0.2, 1.12, 1.18 },
+				{ -0.58, 1.12, 1.18 },
 			}
 		do
-			table.insert(rings, Mesh.ring(CFrame.new(0, q[1], 0) * down, q[2], q[3], 28, 3))
+			table.insert(rings, Mesh.ring(CFrame.new(0, q[1], 0) * down, q[2], q[3], 32, 7))
 		end
 		b:loft(rings, white, false, false)
 		-- a round collar in two halves, three buttons
 		for _, x in { -1, 1 } do
 			b:tube(
 				Mesh.curve(
-					{ V(x * 0.03, 0.42, -0.53), V(x * 0.22, 0.5, -0.44), V(x * 0.3, 0.56, 0), V(0, 0.56, 0.3) },
+					{ V(x * 0.03, 0.5, -0.6), V(x * 0.24, 0.58, -0.46), V(x * 0.3, 0.61, 0), V(0, 0.61, 0.32) },
 					4
 				),
 				0.055,
@@ -121,7 +121,7 @@ function Bodies.prepare()
 			)
 		end
 		for i = 0, 2 do
-			b:blob(V(0.09, 0.09, 0.07), 1, CFrame.new(0, 0.24 - i * 0.28, -0.585), pearl)
+			b:blob(V(0.09, 0.09, 0.07), 1, CFrame.new(0, 0.24 - i * 0.28, -0.605), pearl)
 		end
 	end, 70, 0.62)
 	Make.shape("nightskirt", "ticking", function(b)
