@@ -57,13 +57,22 @@ After chapter 5 the house has no top. There is also one house a night that is th
 - No blood, no wounds. When it reaches you, it stands exactly where you stand, and the lamp goes out.
 - A setting for how strong it gets, and captions for sounds ("a door, two rooms behind you").
 
-## With friends, later
-Two to four players in one house, and each of you has one behind you. It looks like your friend. Is that your friend?
+## With friends
+Two to four players in one house. It works just as well alone.
+
+1. **Each of you has one behind you**, and it looks like that player.
+2. **Every one of them can catch every one of you.** Your friend's route is as dangerous as your own.
+3. **Is that your friend?** Someone stands at the end of the hall. You wave, and they wave back. But your friend waved a minute ago as well. Only a real friend can answer something new.
+4. **You have to split up.** With friends there are two keys, far apart.
+5. **Being caught is not the end of your evening.** You stand on the landing, bent over the dollhouse, and see the whole floor live from above. You see two of every friend and can't tell which one is real. You can knock on a room, and everybody in the house hears that knock. You are back on the next floor. If everybody is caught, you get a new floor together.
+6. **Afterwards the dollhouse tells the truth:** *"You followed Sam for 20 seconds. That was not Sam."*
+
+No talking needed: a few fixed calls such as "Come here", "Wait" and "Mine is close to you" do the job, and voice chat is an extra. We never record anybody's voice.
 
 ## Steps
-1. Chapter 1, playable without end: generator, the one behind you, lamps and doors, key and stairs, dollhouse, title house.
-2. The director, the strange rooms, pictures that know you, chapters 2 and 3.
-3. Friends.
+1. Chapter 1, playable without end: generator, the one behind you, lamps and doors, key and stairs, dollhouse, title house. First alone, then two to four players in one house (rules 1 and 2 above).
+2. Everything else with friends: two keys, the live dollhouse with knocking, the fixed calls, the truth afterwards.
+3. The director, the strange rooms, pictures that know you, chapters 2 and 3.
 4. Chapters 4 and 5, the ending, the nightly house.
 
 The owner plays each step before the next one starts. Only a person can say whether it is scary.

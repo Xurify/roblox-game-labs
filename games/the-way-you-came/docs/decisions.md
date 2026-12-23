@@ -18,6 +18,16 @@
 | Progress shows as lit windows on the title house | You see it before you read anything | **Example**: Slopwater, see below | | Plan |
 | Everything looks like a handmade model | Simple shapes look like a choice, and "nothing here is real" becomes part of the story | **Guess** | Toys can look cute | Plan |
 
+## With friends
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| Two to four friends in one house, moved forward from step 3 | Asked for | **Owner**, 2026-12-23: "I also would love to make a multiplayer horror game". **Platform**: Roblox counts "[co-play](https://create.roblox.com/docs/videos/recommended-for-you-algorithm-q-a)" when it recommends games | Company makes people braver, so it may be less scary | Plan |
+| One game instead of a second horror game | The rule gets better with every player: now you can't trust your friends either | **Guess** | It has to be good alone and together | Plan |
+| It works without talking | Many players can't use voice | **Platform**: voice chat is for "13+ age-verified users in a specific set of countries" and needs a published place ([Roblox](https://create.roblox.com/docs/chat/voice-chat)). Fixed messages are allowed for playing together, not for chatting ([Roblox, March 2026](https://devforum.roblox.com/t/march-26-2026-an-update-on-our-age-check-to-chat-fast-follow-roadmap/4539685)) | Friends who can talk have it easier | Plan |
+| If you are caught, you watch the dollhouse and can knock on rooms | Nobody should sit and wait, and your friends can't be sure the knock helps them | **Guess** | A good watcher could make it too easy, so both figures of a friend look the same | Plan |
+| We never record voices | Copying a friend's voice would be scary, but it is private | **Guess**. [Mimesis](https://www.dexerto.com/gaming/new-horror-game-uses-ai-to-copy-you-and-your-teammates-movements-and-voices-3200757/) has monsters that copy players' voices | We give up a strong scare | Rule |
+
 ## What we learned from Slopwater
 
 [Slopwater (Opus 5.6 Edition)](https://games.tslop.org/slopwater-opus/) is a browser game about a tiny submarine in a dark sea. We read its code on 2026-12-23; we did not copy any of it.
@@ -41,6 +51,7 @@
 ## Close relatives
 
 - [Echo](https://en.wikipedia.org/wiki/Echo_(2017_video_game)) (2017): copies of you learn what you did while the lights were on. The page doesn't mention them walking your exact route.
+- [Mimesis](https://www.dexerto.com/gaming/new-horror-game-uses-ai-to-copy-you-and-your-teammates-movements-and-voices-3200757/): its monsters copy the movements and voices of your team, using AI. The article doesn't say how, and mentions no fixed route or delay. It is the closest one to our version with friends.
 - We searched for a horror game where the monster repeats your own route with a delay, and for this title, and found neither. That is no proof that they don't exist.
 
 ## Not used as a source
