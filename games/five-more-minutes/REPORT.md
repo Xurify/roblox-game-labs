@@ -64,6 +64,8 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | Hiding, with a teapot in the hands | | she came as near as 8 studs and went on; the blanket was flat after 10 s |
 | Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 240x64, Take 92x92, Quiet 76x76; clock, bed, take and drop work with a tap |
 | Frames, play 4 (the test window stops at 60) | 240 on the owner's PC | 58 a second, one stall of 155 ms in three rounds; six more while the list put all things into the room at once. In the other plays the PC was full of other tests: 14 to 15 a second. **240 is not measured** |
+| What is drawn in the dream | | 10 draw calls and 25,000 triangles, shadows 120,000 more. Our scripts take 4.1 ms in a middling frame at 15 frames a second beside another test. The ground moves a fixed number of rows a second, so a frame at 240 carries a sixteenth of that work. Measure again on a quiet PC: `python lab/perf.py five-more-minutes --routes games/five-more-minutes/scripts/lab` |
+| `bash scripts/check.sh` | passes | CHECK PASSED, 29 tests, 7 to 10 s (the house target is 5: the simulated players need the rest) |
 
 ## 6. Does the idea carry?
 As far as a robot, numbers and pictures can say: yes. The bet is clear, it works in both directions, and the picture of a bed in a land made of the same bed explains the game without a word. What had to change on the way: a second offer half way through every layer, because holding a sock and waiting was dull; figures that forget you, because hiding did nothing before; a wake-up that shows how close you were.
