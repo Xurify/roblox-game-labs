@@ -61,9 +61,14 @@ local function windows(cell: string): { Make.Hole }
 	return list
 end
 
--- one room with its own half of every wall. front = where the front wall goes
-function World.room(id: string, parent: Instance, front: Instance, origin: Vector3)
-	local k = House.cells[id]
+-- one room with its own half of every wall. front = where the front wall goes; clip = only this piece of it (for the stage)
+function World.room(id: string, parent: Instance, front: Instance, origin: Vector3, clip: { x0: number, x1: number }?)
+	local whole = House.cells[id]
+	local k = whole
+	if clip then
+		k = table.clone(whole)
+		k.x0, k.x1 = clip.x0, clip.x1
+	end
 	local paint = Paint.Rooms[id]
 	local y0, y1 = k.y, k.y + TALL
 	Make.part(
@@ -100,8 +105,14 @@ function World.room(id: string, parent: Instance, front: Instance, origin: Vecto
 			a0, a1 = k.z0 - 0.5, k.z1 + 0.5
 		end
 		local holes: { Make.Hole } = if axis == "z" and s < 0 then windows(id) else {}
+		local cut = clip and axis == "x" and (if s < 0 then k.x0 > whole.x0 + 0.1 else k.x1 < whole.x1 - 0.1)
 		for _, w in k.ways do
-			if w.axis == axis and w.side == s then
+			if
+				w.axis == axis
+				and w.side == s
+				and not cut
+				and (axis == "x" or (w.lo > k.x0 - 1 and w.hi < k.x1 + 1))
+			then
 				local tall = if w.walk then 9 else TALL
 				local low = if not w.walk and id == "landing" then 3 else 0
 				table.insert(holes, { a0 = w.lo, a1 = w.hi, y0 = y0 + low, y1 = y0 + tall })
@@ -144,7 +155,7 @@ function World.room(id: string, parent: Instance, front: Instance, origin: Vecto
 		end
 	end
 	for _, f in House.furniture do
-		if f.cell == id then
+		if f.cell == id and f.x > k.x0 and f.x < k.x1 then
 			local base = C(origin + V(f.x, y0, f.z)) * A(0, f.yaw, 0)
 			local w, d = f.w, f.d
 			if math.abs(math.sin(f.yaw)) > 0.5 then
@@ -195,6 +206,24 @@ function World.room(id: string, parent: Instance, front: Instance, origin: Vecto
 			)
 		end
 	end
+end
+
+-- a set for the stage: a piece of a room, open at the front
+function World.set(id: string, parent: Instance, origin: Vector3, x0: number, x1: number)
+	local gone = Instance.new("Folder")
+	if House.cells[id].stairs then
+		local k = House.cells[id]
+		Make.part(
+			parent,
+			V(x1 - x0, 0.5, 8),
+			C(origin + V((x0 + x1) / 2, k.y - 0.25, 26)),
+			Paint.WoodDark,
+			M.WoodPlanks
+		)
+	else
+		World.room(id, parent, gone, origin, { x0 = x0, x1 = x1 })
+	end
+	gone:Destroy()
 end
 
 local function stairs(parent: Instance, origin: Vector3)

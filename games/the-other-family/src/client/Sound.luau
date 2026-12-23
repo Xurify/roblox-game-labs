@@ -404,7 +404,7 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 Sfx.setup(TAKES, RECIPES)
 Sfx.room(0.5)
 
-local music = {
+local music: { [string]: Sfx.Stream } = {
 	title = Sfx.stream(LOOPS.title[1], "music", LOOPS.title[2]),
 	house = Sfx.stream(LOOPS.house[1], "music", LOOPS.house[2]),
 	["end"] = Sfx.stream(LOOPS.last[1], "music", LOOPS.last[2]),

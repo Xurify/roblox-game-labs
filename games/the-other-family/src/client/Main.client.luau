@@ -1,7 +1,747 @@
--- Client entry point: input, camera, UI and effects. The server stays authoritative.
+--!strict
+--[[ Client entry point: listens to the server, moves the picture, sends what you want to do.
+World, things, people and light are in Look/ (the next builder replaces that folder); the rules are in Shared/Sim. ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 
-local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
+local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
 local Config = require(Shared:WaitForChild("Config", 10))
+local House = require(Shared.Sim.House)
+local End = require(script.Parent.End)
+local Folk = require(script.Parent.Look.Folk)
+local Hud = require(script.Parent.Hud)
+local Input = require(script.Parent.Input)
+local Lantern = require(script.Parent.Look.Lantern)
+local Paint = require(script.Parent.Look.Paint)
+local Season = require(script.Parent.Look.Season)
+local Sound = require(script.Parent.Sound)
+local Tester = require(script.Parent.Tester)
+local Things = require(script.Parent.Look.Things)
+local Ui = require(script.Parent.Ui)
+local Walk = require(script.Parent.Walk)
+local Watch = require(script.Parent.Watch)
+local World = require(script.Parent.Look.World)
 
+local remotes = ReplicatedStorage:WaitForChild("Remotes", 20) :: Instance
+local ask = remotes:WaitForChild("Ask", 10) :: RemoteEvent
+local tell = remotes:WaitForChild("Tell", 10) :: RemoteEvent
+local pose = remotes:WaitForChild("Pose", 10) :: UnreliableRemoteEvent
+local flow = remotes:WaitForChild("Flow", 10) :: UnreliableRemoteEvent
+
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+end)
+local cam = workspace.CurrentCamera
+cam.CameraType = Enum.CameraType.Scriptable
+
+-- ---------------------------------------------------------------- what this client knows
+type Slide = {
+	p0: Vector3,
+	p1: Vector3,
+	a0: number,
+	a1: number,
+	b0: number,
+	b1: number,
+	t0: number,
+	t1: number,
+	speed: number,
+}
+type Relative = { slide: Slide?, person: Folk.Person, on: boolean, name: string }
+type Light = { slide: Slide, lantern: Lantern.Lantern, seen: number }
+
+local world = World.new(1)
+Watch.world = world
+local state = "title"
+local family = 1
+local you = 0
+local ends = 0
+local rounds = 0
+local lantern = true
+local shaken = 0
+local carry: string? = nil
+local relatives: { [number]: Relative } = {}
+local lights: { [number]: Light } = {}
+local flying: { [string]: Slide } = {}
+local held: { [string]: boolean } = {}
+local quietAt: { [string]: number } = {} -- room -> when my family last moved something there, as far as I know
+local clock = 0 -- seconds of this round on this client
+local lookOn = false -- the title camera
+local people = Instance.new("Folder")
+people.Name = "People"
+people.Parent = workspace
+local own = Lantern.new(1, people, true)
+own:on(false)
+
+local function slide(s: Slide?, p: Vector3, a: number, b: number, speed: number): Slide
+	local t = os.clock()
+	if not s or (s.p1 - p).Magnitude > 14 then
+		return { p0 = p, p1 = p, a0 = a, a1 = a, b0 = b, b1 = b, t0 = t, t1 = t + 0.09, speed = speed }
+	end
+	local w = math.clamp((t - s.t0) / math.max(s.t1 - s.t0, 0.001), 0, 1.2)
+	local now = s.p0:Lerp(s.p1, w)
+	local turn = (s.a1 - s.a0 + math.pi) % (2 * math.pi) - math.pi
+	return {
+		p0 = now,
+		p1 = p,
+		a0 = s.a0 + turn * math.min(w, 1),
+		a1 = a,
+		b0 = s.b0 + (s.b1 - s.b0) * math.min(w, 1),
+		b1 = b,
+		t0 = t,
+		t1 = t + 0.095,
+		speed = speed,
+	}
+end
+local function read(s: Slide): (Vector3, number, number)
+	local w = math.clamp((os.clock() - s.t0) / math.max(s.t1 - s.t0, 0.001), 0, 1.15)
+	local turn = (s.a1 - s.a0 + math.pi) % (2 * math.pi) - math.pi
+	return s.p0:Lerp(s.p1, w), s.a0 + turn * math.min(w, 1), s.b0 + (s.b1 - s.b0) * math.min(w, 1)
+end
+
+local function walls(at: Vector3): number
+	-- roughly how many rooms away a sound is: every floor and every wall counts
+	local d = at - Walk.eye
+	return math.min(4, math.floor(math.abs(d.X) / 29 + 0.35) + math.floor(math.abs(d.Y) / 11 + 0.2))
+end
+local function hear(name: string, at: Vector3, vol: number?, pitch: number?)
+	Sound.at(name, at, vol, walls(at), pitch)
+end
+
+local function shut(door: string): boolean
+	local p = world.props[door]
+	return not p or not p.on
+end
+Walk.shut = shut
+Walk.bump = function(door: string)
+	if door ~= "front" then
+		ask:FireServer("bump", door)
+	end
+end
+Walk.foot = function(cell: string)
+	local soft = cell ~= "kitchen" and cell ~= "attic" and not House.cells[cell].stairs
+	local k = House.cells[cell]
+	local rug = soft and math.abs(Walk.x - (k.x0 + k.x1) / 2) < 6.5 and math.abs(Walk.z - 12) < 4.5
+	Sound.play(if rug then "rug" else "foot", 0.9)
+end
+
+local function clear()
+	for _, r in relatives do
+		r.person:destroy()
+	end
+	for _, l in lights do
+		l.lantern:destroy()
+	end
+	relatives, lights, flying, held = {}, {}, {}, {}
+	carry = nil
+end
+
+-- ---------------------------------------------------------------- the title
+local title = Ui.screen("Title", 10)
+title.Enabled = false
+Ui.text(title, Config.Title, 104, { Name = "Name", Position = UDim2.new(0.5, 0, 0, 150) })
+Ui.text(title, "Scare them out before they scare you out.", 34, { Name = "Line", Position = UDim2.new(0.5, 0, 0, 238) })
+local bestLine = Ui.text(title, "", 28, { Name = "Best", TextColor3 = Ui.Gold, Position = UDim2.new(0.5, 0, 1, -218) })
+local function play()
+	ask:FireServer("play")
+end
+Ui.button(title, "Play", UDim2.fromOffset(320, 92), UDim2.new(0.5, 0, 1, -130), play)
+
+local function showTitle(profile: any)
+	state = "title"
+	Watch.state = "title"
+	rounds = profile.rounds
+	lookOn = true
+	title.Enabled = true
+	Hud.show(false)
+	bestLine.Text = if profile.best > 0 then "Strongest fright: " .. profile.best else ""
+	Input.play(false)
+	Sound.music("title", 2)
+	local s = 1 + rounds % 2
+	Season.set(s)
+	world:paint(s)
+	Sound.place("title", s)
+	world:front(0)
+end
+Input.start.Event:Connect(function()
+	if state == "title" and title.Enabled then
+		play()
+	elseif state == "end" and Watch.beats[#Watch.beats] then
+		ask:FireServer("play")
+	end
+end)
+
+-- ---------------------------------------------------------------- things that happen
+local SOUND: { [string]: { string } } = { -- kind -> sound when it goes on, off
+	lamp = { "light", "blow" },
+	fire = { "light", "douse" },
+	door = { "open", "slam" },
+	cupboard = { "doors", "shut" },
+	trunk = { "lid", "shut" },
+	blanket = { "sheet", "sheet" },
+	picture = { "turn", "turn" },
+	books = { "books", "lift" },
+	flour = { "flour", "flour" },
+	bell = { "bell", "bell" },
+	jack = { "jack", "shut" },
+	rocker = { "rock", "rock" },
+	piano = { "piano", "piano" },
+	clock = { "clock", "clock" },
+	music = { "musicbox", "musicbox" },
+}
+
+local function stir(cell: string, loud: boolean)
+	quietAt[cell] = clock
+	if loud then
+		for _, w in House.cells[cell].ways do
+			quietAt[w.to] = math.max(quietAt[w.to] or -99, clock - Config.Quiet * 0.6)
+		end
+	end
+end
+
+local on: { [string]: (any) -> () } = {}
+
+on.hello = function(d: any)
+	if state == "title" or state == "end" then
+		if state == "end" then
+			End.hide()
+		end
+		showTitle(d.profile)
+	end
+	rounds = d.profile.rounds
+end
+
+on.wait = function()
+	Hud.big("Waiting for the others")
+end
+
+on.round = function(d: any)
+	End.hide()
+	clear()
+	title.Enabled = false
+	lookOn = false
+	state = "play"
+	Watch.state = "play"
+	Watch.beats = {}
+	family = d.family
+	Watch.family = family
+	you = d.you
+	ends = d.ends
+	rounds = d.rounds
+	clock = 0
+	quietAt = {}
+	lantern = true
+	shaken = 0
+	Season.set(family)
+	Season.fright(0)
+	world:reset(d.things, d.moved, family)
+	Sound.music("house", 3)
+	Sound.place("house", family)
+	own:destroy()
+	own = Lantern.new(family, people, true)
+	for _, p in d.people do
+		if p.id ~= you then
+			relatives[p.id] =
+				{ slide = nil, person = Folk.new(p.name, p.family, people), on = true, name = tostring(p.name) }
+		end
+	end
+	Walk.put(d.start.cell, d.start.x, d.start.z, d.start.yaw)
+	Hud.show(true, family)
+	Hud.big(nil)
+	Hud.score(d.a, d.b)
+	Hud.nerve(Config.Nerve)
+	Hud.lantern(true, true)
+	Hud.goal("Scare the other family. They only see what you move.", if rounds < 2 then 9 else 4)
+	Input.play(true)
+	Watch.beat("round", d.family)
+end
+
+on.clock = function(d: any)
+	ends = d.ends
+end
+
+on.thing = function(d: any)
+	local prop = world.props[d.thing]
+	local t = House.thing[d.thing]
+	if not prop then
+		return
+	end
+	if d.pulse then
+		prop.pulse()
+	else
+		prop.set(d.on)
+	end
+	world:wake(d.thing)
+	local at = prop.middle() + Vector3.new(0, 3, 0)
+	local names = SOUND[t.kind]
+	if names and d.by ~= you then
+		hear(if d.pulse or d.on then names[1] else names[2], at)
+	end
+	if d.family == family then
+		stir(t.cell, Config.Moments[t.kind][6])
+		if t.kind == "door" then
+			for _, o in House.openings do
+				if o.door == d.thing then
+					stir(o.a, not d.on)
+					stir(o.b, not d.on)
+				end
+			end
+		end
+	else
+		prop.shed(d.family)
+		Watch.beat("they", d.thing)
+	end
+end
+
+on.lift = function(d: any)
+	held[d.thing] = true
+	if d.by == you then
+		carry = d.thing
+	end
+	local at = world.props[d.thing].middle()
+	hear("lift", at)
+	if d.family ~= family then
+		world.props[d.thing].shed(d.family)
+		Watch.beat("they lift", d.thing)
+	end
+end
+on.throw = function(d: any)
+	held[d.thing] = nil
+	if d.by == you then
+		carry = nil
+		stir(Walk.cell, true)
+	end
+	hear("throw", world.props[d.thing].middle())
+end
+on.land = function(d: any)
+	local t = House.thing[d.thing]
+	hear(
+		if t.model == "ball" then "bounce" elseif t.model == "doll" then "soft" else "crash",
+		world.props[d.thing].middle()
+	)
+end
+on.rest = function(d: any)
+	flying[d.thing] = nil
+	held[d.thing] = nil
+	if carry == d.thing then
+		carry = nil
+	end
+	local t = House.thing[d.thing]
+	world.props[d.thing].place(CFrame.new(World.Origin + Vector3.new(d.x, d.y - t.y, d.z)) * CFrame.Angles(0, d.yaw, 0))
+end
+
+local WHY = {
+	noisy = "Too soon. Let it be quiet first.",
+	far = "Too far away",
+	aside = "They hardly looked",
+	tired = "Still shaken",
+}
+local shock = 0
+on.fright = function(d: any)
+	local prop = world.props[d.thing]
+	local at = prop.middle() + Vector3.new(0, 4.4, 0)
+	if d.you then
+		if d.strong then
+			shock = 1
+			Walk.kick(d.strength, prop.middle() + Vector3.new(0, 2, 0))
+			Sound.play("boo", 0.55 + d.strength / 200)
+			Sound.play("gasp", 0.8)
+			Sound.heart(d.strength)
+			Hud.nerve(d.nerve)
+			shaken = os.clock() + Config.Shaken
+			if d.fell then
+				lantern = false
+				own:fall((World.Origin.Y + House.floor(Walk.cell, Walk.x)), function() end)
+				Sound.play("lantern", 0.8)
+				local l = own
+				task.delay(1.5, function()
+					l:destroy()
+				end)
+				own = Lantern.new(family, people, true)
+				own:on(false)
+			end
+		elseif d.strength >= 12 then
+			shock = math.max(shock, d.strength / 130)
+			Walk.kick(d.strength * 0.6)
+			Sound.play("uneasy", d.strength / 60)
+		end
+		Watch.beat(if d.strong then "scared" else "uneasy", d.strength)
+	else
+		if d.strong then
+			Hud.number(at, tostring(d.strength), Ui.Gold, 74)
+			Sound.play("got")
+			hear("gasp", prop.middle(), 0.9, 1.1)
+		else
+			Hud.number(at, tostring(d.strength), Ui.Cream, 40)
+			Sound.play("weak")
+			if WHY[d.why] then
+				Hud.note(WHY[d.why])
+			end
+		end
+		Watch.beat(if d.strong then "got" else "weak", d.strength)
+	end
+end
+on.missed = function(d: any)
+	Hud.note("Nobody saw it")
+	Watch.beat("missed", d.thing)
+end
+on.score = function(d: any)
+	Hud.score(d.a, d.b, d.family)
+end
+on.relative = function(d: any)
+	local r = relatives[d.id]
+	if r then
+		if d.jump then
+			r.person:jump()
+			hear("gasp", r.person.pos + Vector3.new(0, 4, 0), 0.8)
+		end
+	end
+end
+on.fell = function(d: any)
+	if d.light then
+		local l = lights[d.light]
+		if l then
+			-- the one thing you really see of a frightened person
+			lights[d.light] = nil
+			local floor = l.lantern.cf.Y - 3.3
+			hear("lantern", l.lantern.cf.Position)
+			l.lantern:fall(floor, function()
+				l.lantern:destroy()
+			end)
+		end
+	end
+end
+local function front(open: boolean)
+	hear("run", World.Origin + Vector3.new(43, 4, 0), if open then 1 else 0.6)
+end
+on.gone = function(d: any)
+	front(not d.back)
+	if not d.back then
+		Watch.beat("one of them ran out")
+		Hud.note("One of them ran outside")
+	end
+end
+on.place = function(d: any)
+	if d.out then
+		state = "out"
+		Watch.state = "out"
+		Watch.beat("out")
+		lantern = false
+		own:on(false)
+		front(true)
+		Walk.put("porch", d.x, d.z, math.pi)
+		Hud.lantern(false, false)
+		local till = os.clock() + d.seconds
+		task.spawn(function()
+			while state == "out" and os.clock() < till do
+				Hud.big("You ran outside. Back in " .. math.ceil(till - os.clock()))
+				task.wait(0.1)
+			end
+			Hud.big(nil)
+		end)
+	elseif state == "out" then
+		state = "play"
+		Watch.state = "play"
+		Walk.put(d.cell, d.x, d.z, d.yaw)
+		Hud.nerve(Config.Nerve)
+		Watch.beat("back")
+	else
+		Walk.correct(d.cell, d.x, d.z)
+		Watch.beat("corrected")
+	end
+end
+on.creak = function(d: any)
+	local b = House.boards[d.board]
+	local at = World.Origin + Vector3.new(b.x, House.floor(b.cell, b.x), b.z)
+	hear("creak", at, if d.family == family then 0.6 else 1)
+	if d.family ~= family then
+		Watch.beat("creak", b.cell)
+	end
+end
+on.print = function(d: any)
+	world:print(d.x, d.z, d.yaw, d.left, d.family)
+	if d.family ~= family then
+		hear("print", World.Origin + Vector3.new(d.x, 0, d.z))
+	end
+end
+on.breath = function(d: any)
+	world:breath(d.window, d.family)
+end
+
+local lastEnd: any = nil
+on.over = function(d: any)
+	lastEnd = d
+	state = "end"
+	Input.play(false)
+	Hud.show(false)
+	clear()
+	own:on(false)
+	Season.fright(0)
+	shock = 0
+	rounds = d.profile.rounds
+	Watch.beat("over", d.winner == family)
+	End.show(world, d, play)
+end
+
+tell.OnClientEvent:Connect(function(topic: string, data: any)
+	local f = on[topic]
+	if f then
+		f(data)
+	end
+end)
+
+flow.OnClientEvent:Connect(function(d: any)
+	if state ~= "play" and state ~= "out" then
+		return
+	end
+	local o = World.Origin
+	for _, q in d.own do
+		local r = relatives[q[1]]
+		if r then
+			r.slide = slide(r.slide, o + Vector3.new(q[2], q[3], q[4]), q[5], 0, q[6])
+			local want = q[7] == 1
+			if r.on ~= want then
+				r.on = want
+				r.person:light(want)
+			end
+		end
+	end
+	local t = os.clock()
+	for _, q in d.lights do
+		local l = lights[q[1]]
+		local p = o + Vector3.new(q[2], q[3], q[4])
+		if not l then
+			l = { slide = slide(nil, p, q[5], q[6], 0), lantern = Lantern.new(3 - family, people), seen = t }
+			lights[q[1]] = l
+		else
+			l.slide = slide(l.slide, p, q[5], q[6], 0)
+		end
+		l.seen = t
+		Watch.lights[q[1]] = p - o
+		Watch.lightYaw[q[1]] = q[5]
+	end
+	for id, l in lights do
+		if l.seen ~= t then
+			l.lantern:destroy()
+			lights[id] = nil
+			Watch.lights[id] = nil
+		end
+	end
+	for _, q in d.things do
+		if q[6] ~= 1 then
+			flying[q[1]] = slide(flying[q[1]], o + Vector3.new(q[2], q[3], q[4]), q[5], 0, 0)
+		end
+	end
+end)
+
+-- ---------------------------------------------------------------- your hands
+local focus: string? = nil
+local mark = Instance.new("Highlight")
+mark.FillTransparency = 1
+mark.OutlineColor = Paint.Gold
+mark.OutlineTransparency = 0.15
+mark.DepthMode = Enum.HighlightDepthMode.Occluded
+mark.Enabled = false
+mark.Parent = people
+
+local function find(): string?
+	if state ~= "play" then
+		return nil
+	end
+	if carry then
+		return carry
+	end
+	local look = Walk.cf.LookVector
+	local eye = House.floor(Walk.cell, Walk.x) + Config.Eye
+	local best, pick = 0.72, nil :: string?
+	for id, prop in world.props do
+		local t = House.thing[id]
+		local usable = prop.model.Parent ~= nil
+			and not held[id]
+			and not flying[id]
+			and not (t.kind == "flour" and prop.on)
+		if usable then
+			local at = prop.middle()
+				+ Vector3.new(
+					0,
+					if t.kind == "carry" or t.kind == "picture" or t.kind == "bell" then 0.6 else math.min(t.y, 4),
+					0
+				)
+			local d = at - Walk.eye
+			local flat = math.sqrt(d.X * d.X + d.Z * d.Z)
+			if flat <= Config.Reach - 0.2 and math.abs(d.Y) < 6.5 then
+				local score = d.Unit:Dot(look) - flat * 0.012
+				if t.kind == "carry" then
+					score += 0.02
+				end
+				if score > best then
+					local p = at - World.Origin
+					local cellY = eye
+					local ok
+					if t.kind == "door" then
+						ok = true
+					else
+						ok = House.sight(Walk.cell, Walk.x, Walk.z, cellY, t.cell, p.X, p.Z, p.Y, shut)
+							or t.kind == "carry"
+					end
+					if ok then
+						best, pick = score, id
+					end
+				end
+			end
+		end
+	end
+	return pick
+end
+
+local lastUse = 0
+Input.use.Event:Connect(function()
+	if state ~= "play" or not focus or os.clock() - lastUse < Config.UseEvery then
+		return
+	end
+	lastUse = os.clock()
+	local id = focus :: string
+	local t = House.thing[id]
+	ask:FireServer("use", id)
+	Watch.beat("use", id)
+	-- your own sound at once
+	local names = SOUND[t.kind]
+	if names then
+		local prop = world.props[id]
+		Sound.at(
+			if Things.isPulse(t.kind) or not prop.on then names[1] else names[2],
+			prop.middle() + Vector3.new(0, 3, 0)
+		)
+	end
+end)
+Input.light.Event:Connect(function()
+	if state ~= "play" or os.clock() < shaken then
+		return
+	end
+	lantern = not lantern
+	own:on(lantern)
+	Season.dark(not lantern)
+	Sound.play(if lantern then "light" else "blow", 0.7)
+	ask:FireServer("lantern", lantern)
+end)
+
+-- ---------------------------------------------------------------- every frame
+local sent = 0
+local sway = Vector2.zero
+local index: { [string]: number } = {}
+for i, c in House.list do
+	index[c.id] = i
+end
+local titleT = 0
+local wasLit = true
+
+RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(dt)
+	world:step(dt)
+	if lookOn then
+		titleT += dt
+		cam.FieldOfView = 38
+		cam.CFrame = CFrame.lookAt(world:at(43 + math.sin(titleT * 0.13) * 9 - 6, -78, 9), world:at(43, 0, 21))
+		return
+	end
+	if state ~= "play" and state ~= "out" then
+		return
+	end
+	clock += dt
+	Walk.step(dt, state == "out")
+	Hud.time(ends - workspace:GetServerTimeNow())
+
+	-- the others and my relatives
+	for _, r in relatives do
+		if r.slide then
+			local p, a = read(r.slide)
+			local s = r.slide.speed
+			r.person:place(p, a, s, dt)
+		end
+	end
+	for _, l in lights do
+		local p, a, b = read(l.slide)
+		l.lantern:place(CFrame.new(p) * CFrame.Angles(0, a, 0) * CFrame.Angles(b, 0, 0))
+	end
+	for id, s in flying do
+		local p, a = read(s)
+		local t = House.thing[id]
+		world.props[id].place(CFrame.new(p - Vector3.new(0, t.y, 0)) * CFrame.Angles(0, a, 0))
+		if os.clock() - s.t0 > 0.6 then
+			flying[id] = nil
+		end
+	end
+	if carry then
+		local t = House.thing[carry]
+		local bob = math.sin(os.clock() * 7) * 0.04 * math.clamp(Walk.speed / 8, 0, 1)
+		world.props[carry].place(
+			Walk.cf * CFrame.new(0, -1.5 - t.y * 0.75 + bob, -3.4) * CFrame.Angles(0.1, math.pi, 0)
+		)
+	end
+
+	-- my lantern hangs low on the right and follows a little late
+	local yawD = Walk.speed * 0.004
+	sway = sway:Lerp(
+		Vector2.new(math.sin(os.clock() * 7) * yawD, math.abs(math.cos(os.clock() * 7)) * yawD),
+		math.min(1, dt * 8)
+	)
+	if lantern then
+		own:place(Walk.cf * CFrame.new(1.15 + sway.X, -0.95 - sway.Y, -1.9) * CFrame.Angles(-0.02, 0.06, 0))
+	end
+	if wasLit ~= lantern then
+		wasLit = lantern
+		Season.dark(not lantern)
+	end
+	Hud.lantern(lantern, os.clock() >= shaken)
+
+	-- what the hand can reach
+	local f = find()
+	if f ~= focus then
+		focus = f
+		Watch.focus = f
+		mark.Adornee = if f and not carry then world.props[f].model else nil
+		mark.Enabled = f ~= nil and not carry
+	end
+	if f then
+		local t = House.thing[f]
+		if carry then
+			Hud.focus("Throw")
+		else
+			Hud.focus(Hud.verb(t.kind, world.props[f].on, Config.Moments))
+		end
+	else
+		Hud.focus(nil)
+	end
+	local cell = if f and not carry then House.thing[f].cell else Walk.cell
+	local q = math.clamp((clock - (quietAt[cell] or -99)) / Config.Quiet, 0, 1)
+	if f and House.thing[f].kind == "door" then
+		q = math.min(q, math.clamp((clock - (quietAt[Walk.cell] or -99)) / Config.Quiet, 0, 1))
+	end
+	Hud.quiet(q, rounds < 2)
+
+	-- fear fades
+	shock = math.max(0, shock - dt * 0.42)
+	Season.fright(math.max(0, shock - 0.25) * 0.9)
+	Hud.edge(shock)
+
+	Watch.cell, Watch.x, Watch.z, Watch.yaw, Watch.pitch = Walk.cell, Walk.x, Walk.z, Walk.yaw, Walk.pitch
+	Watch.carry, Watch.quiet, Watch.lantern = carry, q, lantern
+	Watch.left = ends - workspace:GetServerTimeNow()
+
+	sent += dt
+	if sent > 0.05 and state == "play" then
+		sent = 0
+		pose:FireServer(index[Walk.cell], Walk.x, Walk.z, Walk.yaw, Walk.pitch)
+	end
+end)
+
+if RunService:IsStudio() then
+	Tester.start(ask, function()
+		if lastEnd and state == "end" then
+			End.show(world, lastEnd, play)
+		end
+	end)
+end
+Players.LocalPlayer:SetAttribute("Ready", true)
+task.spawn(Sound.preload, 20)
 print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))
