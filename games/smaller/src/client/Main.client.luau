@@ -530,7 +530,9 @@ local function search(r: Round.Round, p: Round.Player): Do?
 	for _, s in Room.Preps do
 		offer("prep", s.id, v3(s.x, s.y, s.z), if s.id == "cat" then Words.verbs.pet else s.verb, s.hold, -0.4)
 	end
-	offer("drink", nil, v3(Room.Cup.x, Room.Cup.y + 3, Room.Cup.z), Words.verbs.drink, 0, 0.4)
+	-- it stands on the drawers: once a way is whole the cup is what you came for
+	local early = if Round.open(r) then -1.6 else 0.4
+	offer("drink", nil, v3(Room.Cup.x, Room.Cup.y + 3, Room.Cup.z), Words.verbs.drink, 0, early)
 	offer("pet", nil, catAt + v3(0, 8, 0), Words.verbs.pet, 0, 0.2)
 	for id, q in r.players do
 		if id ~= me then
@@ -833,6 +835,7 @@ local function guide(r: Round.Round, p: Round.Player)
 		small
 		and not body.ride
 		and not r.done.flap
+		and look().X > 0.3
 		and body.x > 236
 		and body.x < 243.6
 		and body.z > 60

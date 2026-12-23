@@ -13,7 +13,7 @@ local pieces: { [string]: { Piece } } = {
 	lamp = {
 		{ "tube", v3(6, 1, 6), cf(0, 0.5, 0), GOLD, M.Metal },
 		{ "tube", v3(1, 9, 1), cf(0, 5, 0), GOLD, M.Metal },
-		{ "tube", v3(8, 5, 8), cf(0, 11.5, 0), rgb(255, 224, 160), M.Neon, 0.1, WARM },
+		{ "tube", v3(8, 5, 8), cf(0, 11.5, 0), rgb(236, 164, 92), M.Neon, 0.1, WARM },
 		{ "tube", v3(8.6, 0.5, 8.6), cf(0, 9, 0), rgb(196, 80, 66), M.Fabric },
 		{ "tube", v3(8.6, 0.5, 8.6), cf(0, 14, 0), rgb(196, 80, 66), M.Fabric },
 	},
