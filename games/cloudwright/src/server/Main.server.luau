@@ -579,7 +579,8 @@ Net.on("grapple", function(player: Player, payload: any)
 				mutInfo.mult,
 				crateData.value
 			),
-			Build.rgb(mutInfo.color)
+			-- Gold for every find: a note as red as a Volcanic crate would read as a warning.
+			Color3.fromRGB(255, 214, 120)
 		)
 	end
 
