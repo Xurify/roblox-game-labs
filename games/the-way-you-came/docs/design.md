@@ -12,11 +12,12 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | Rule | Value |
 |---|---|
 | Delay | The first doll comes in 15.0 s after you crossed the doorstep, then one more every 15.0 s. Doll k is always exactly k x 15 s behind you |
-| What a doll does | Your exact steps, stops and lever pulls. It never looks for you, never leaves the path, never copies pickups or traps |
+| What a doll does | Your exact steps, stops and lever pulls. It never looks for you, never leaves the path (only round a hole, up to 2 studs), never copies pickups or traps |
 | Front door | Shut and locked. A knock and a red lantern 2.5 s before a doll crosses the step. It opens 1 s before the step, with the doll standing on the porch, and shuts 4 s after it. That is the only moment you can leave: step aside, let the doll in, go out behind it. A cloth tag on the inside counts the seconds until it opens; the gate has one too, for the next doll at the lever |
 | Caught | A doll closer than 2.2 studs in front of it, or 1.5 behind its back. The client decides for its own player, the server checks that it is plausible |
 | Close pass | Within 4.5 studs without being caught, once per doll and meeting: +3 buttons, in a row +5, +8 |
-| Crash | Two dolls of the same owner within 4.5 studs of each other break. So a close pass today is a crash 15 s later on the same spot. Pays +5. At most 3 paid breaks a trip, crashes and traps together |
+| Crash | Two dolls of the same owner within 4.5 studs of each other break. So a close pass today is a crash 15 s later on the same spot, once: then there is a hole. Pays +5. At most 3 paid breaks a trip, crashes and traps together |
+| Hole | Where two dolls broke, the floor stays open for the rest of the night and breaks nobody again. Every doll goes round it on the same side of it, so two that meet there pass each other: back to the wall, arms out, their faces on each other. Within 5 studs of a hole they only break when they would stand in one another (1.4 studs). Your footprints there move to where the dolls walk. A trap makes no hole. You can walk over it |
 | Mousetrap | Lies in the house. Touch it to pick it up, press the button to set it on your footprint nearest to 4 studs in front of you, where you can see it. The next doll that steps there breaks and pays +5 like a crash. It never hurts you |
 | Lever and gate | A pull opens the gate for 6 s. Every doll pulls again when it gets there. The gate also lifts for a doll whose path goes through it. When nobody has pulled for 17 s, no doll will come any more: then it lifts for whoever stands at it, on both sides. The gate is 8 studs wide, so two fit |
 | Speed | 12 studs per second, 10.5 while carrying. No run button |
@@ -42,7 +43,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | Leaving the game | From the porch it counts as "Stop". From inside the buttons are gone, the people are not. "Start over" counts the same |
 | The number | People out in one night. The result shows it big. "Best 3" from the second finished night on; a new best names the next mark: 4. It stands on the title under the house |
 | Night 5 | You carry yourself out. It has no "One more" |
-| The crack | Where two dolls of one line are going to break each other, the floor cracks from 6 s before, growing, with a quiet creaking. It bursts when they crash. It closes when the crash will not happen (one was trapped or has left). No text |
+| The crack | Where two dolls of one line are going to break each other, the floor cracks from 6 s before, growing, with a quiet creaking. It bursts when they crash. It closes when the crash will not happen (one was trapped or has left). After a crash the hole stays: dark, and it glows a little while a doll goes past. No text |
 
 ## 2. The house of a night
 - **One way in and the same way back.** No loops. Side rooms are dead ends with treasure.

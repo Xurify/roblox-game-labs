@@ -17,6 +17,7 @@ The design is docs/design.md. The rules in code are docs/rules.md. What server a
 - **Hold**: the buttons of tonight that are out of the house but not in the jar. "Stop" keeps them, being caught loses them.
 - **The turn**: your dolls walk out, stand beside the door for 7.5 s, and go in again.
 - **Crack**: the floor opens where two dolls are about to break each other.
+- **Hole**: what stays of it. The other dolls edge past it for the rest of the night.
 - **Fast retry**: at most 2.4 s from the touch to walking again.
 
 ## How it is put together
@@ -44,7 +45,9 @@ Trigger: somebody is out, the night is won, and the door is still open. Question
 - `src/client/Choice`: only the patches. The names `OneMore` and `Stop` and `Choice.key` are what the test routes look for. E, Enter, Space or gamepad A = one more, Q = stop.
 - `World.lure(who, trip)`: house dark, ball of yarn rolls in (`House/Ball`), waits in the hall. "trip" brings the lamps back and the ball runs on to the person. `World.lay` is the same yarn without the ball.
 - `World.ending(done, final)`: `final = false` is the short look from the garden at what you just got, only when it is new. `final = true` is night 5.
-- `House/Crack`: one crack. World opens it on `crack`, `broken` bursts it, `heal`, `again` and `out` close it. It grows from the moment it hears of it until `at`, and it closes by itself 1.5 s after `at`.
+- `House/Crack`: one crack. World opens it on `crack`, `broken` bursts it, `heal`, `again` and `out` close it. After a crash a new one is made at the server's `hole` and stays in `World.scars`: dark, some boards, `wake(k)` lets it glow while a doll goes past.
+- Dolls at a hole: `Behind.Line.round(plan, holes)` bends the walk, `Behind.step` turns the arms, legs and head (`edge`, `look`), `Prints.round` moves the footprints.
+- About a crack: It grows from the moment it hears of it until `at`, and it closes by itself 1.5 s after `at`.
 - `Above.play{ trips }` draws all trips, `Above.row` the people on the table, `Above.spill` the jar that falls over. `Result` puts them in order and counts: every person that lands calls back.
 - The best: `Title` shows it when `profile.ended >= 2`, `Result` when `showTop` is set. Both take `profile.top` and `mark` from the server.
 
@@ -76,7 +79,10 @@ Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip
 - A Beam with `Segments = 1` was never drawn in the hidden test Studio, with 12 it was. Look at the picture, not at `Enabled`.
 - A forecast that looks every 0.05 s misses two dolls that see each other round a corner for a moment. All dolls walk the same walk, so one miss is a miss all night (`Sim/Crack`, `FINE`).
 - After "Stop" the character turns to the camera's side as soon as nobody holds it. `World.ending` holds it until the screen is dark.
-- All dolls walk the same walk, so where one pair breaks, every later pair breaks, too. Standing about for 16 s makes a spot that no doll ever gets past. Everything that needs a doll (the gate, the front door, a fuller house) has to work without one. See "The house does not fill up" in docs/decisions.md.
+- All dolls walk the same walk, so where one pair breaks, every later pair would break, too. That kept the house empty until holes stayed open (`Sim/Hole`). Only one case is left: whoever stands about for 15 s makes dolls that stand in one another, and those still break every time. So the gate and the front door still have to work without a doll.
+- Whatever moves a doll off its walk belongs into `line.path` (`Sim/Hole.bend`), never into the drawing alone: server, prints, touches and the forecast have to see the same place. And which way somebody walks is only known a moment later, so a step is final after 74 more steps. Before that rule server and client were 0.4 studs apart where somebody had stood still.
+- Pictures of something fast: stop `world.frozen` in the route and hold back what the server says meanwhile (`lab/routes/hole`), otherwise the dolls in the picture break too early.
+- The hidden lab can lose a single click when the PC is full. Click "Play" until the state changes.
 - A trap set under your own feet is hidden by the person's mittens. It goes on the footprint nearest to 4 studs in front of you.
 - Hidden test windows on this PC draw about 15 frames a second. Judge milliseconds (`lab/perf.py`), not frames.
 
@@ -87,10 +93,11 @@ From the top of the worktree:
 - `python lab/playtest.py the-way-you-came --seconds 420 --out lab/out/play` plays with real keys what `PLAN` at the top of `lab/routes/the-way-you-came.luau` says: night 1 with two people, night 2 with two people, night 2 again and caught on the second trip.
 - `python lab/playtest.py the-way-you-came --routes lab/routes/caught --seconds 240 --out lab/out/caught` does the awkward moments: caught, turning in the front door, standing in a sinking gate, pause, nights 4 and 5.
 - `--routes lab/routes/porch --seconds 130` and `--routes lab/routes/crack --seconds 70` only take pictures: the whole moment on the porch with both results, and a crack from 13 and 24 studs away.
+- `bash lab/routes/hole/run.sh 2` (night, then trip, how many, how near, seconds) takes pictures of dolls that pass an old hole, frame by frame, into `lab/out/hole2`.
 - `bash lab/routes/friends/run.sh 110` plays night 1 with two real clients. It only gives logs, the pictures stay empty.
 - Add `--device iphone_14` to the first two for a phone screen.
 - What happened: `grep -a "LAB_LOG\|DRIVER_ERR\|rror" lab/out/<name>/the-way-you-came/output.log`
 
 ## State and next steps
 
-What works, what was not tested and the known faults are sections 4 to 6 of REPORT.md. Next: decide whether a spot may break dolls only once a night (docs/decisions.md), then somebody plays nights 4 and 5 and listens, then the list of faults from the top.
+What works, what was not tested and the known faults are sections 4 to 6 of REPORT.md. Next: somebody plays nights 4 and 5 and listens, then the list of faults from the top.

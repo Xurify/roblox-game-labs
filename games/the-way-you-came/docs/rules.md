@@ -8,6 +8,7 @@
 | `Sim/Run.luau` | Everything that happens in a night: doorstep, dolls, limit, front door, traps, crashes, gate, carrying, stars, friends |
 | `Sim/Trips.luau` | "One more": who sits where next, what it pays, where the new mousetrap lies. `pinned` = tested rooms |
 | `Sim/Crack.luau` | Where two dolls will break each other in the next 6 s: plays the rule ahead on the recorded walk |
+| `Sim/Hole.luau` | Where two dolls broke: the hole, and the way round it. `line.samples` is what somebody walked, `line.path` the same round the holes. Dolls, red prints, touches, traps, cracks and test players all read `path`; server and client make it with the same function |
 | `Sim/Bots.luau` | Players for the tests: `right`, `wait`, `clumsy`, `slow`, `bold` (looks on the first trip only) |
 | `Sim/Check.luau` | Which steps the server believes |
 | `Sim/Profile.luau` | What is saved. Old saves keep only their settings |
@@ -18,10 +19,11 @@
 - `lune run scripts/map out.json 1 2 3 4 5 && python scripts/map.py out.json out.png` draws nights from above. Red rings: where a calm player meets doll 1, 2, 3 ... North is up, so left and right are swapped against the view in the game. `4:17` draws night 4 with seed 17.
 - `python scripts/seeds.py 3 1 120` looks for fixed seeds that pass the gates of design section 2. Put the seed and the try into `seeds` in `Night.luau`. **Every change to `grow` in `Night.luau` changes the pinned houses**: run this again. The houses are planned with `PLANNED` seconds of open gate, so `Config.GateOpen` moves no wall.
 - `lune run scripts/fare` prints how four kinds of players fare on nights 1 to 5.
+- `bash scripts/side.sh <script> "<nights>" [runs] [more]` runs a script for many nights, four at a time.
+- `bash scripts/side.sh fill "1 2 3 4 6 7 8 9 10 11 12" 40` is the one to look at first: for every trip who gets out, dolls in the house, the longest quiet stretch, buttons; then holes and dolls that got past each other. About a minute.
 - `bash scripts/trips.sh 60` measures "One more" on nights 1 to 12: how often each kind of player gets person 1, 2, 3, 4 out.
-- `lune run scripts/places 40 7 2` measures every place where person 2 of night 7 could sit. `lune run scripts/pin 40 7` picks the best for persons 2 and 3 and prints the line for `pinned` in `Sim/Trips.luau`. **Run it again after a change to the houses, to the bots or to `Config.Porch`.**
-- `lune run scripts/fill` counts the dolls in the house on every trip.
-- `lune run scripts/cracks 10` compares every crack with the crash that came: how early, how far off.
+- `lune run scripts/places 40 7 2` measures every place where person 2 of night 7 could sit. `bash scripts/side.sh pin "7 8" 40` picks the best for persons 2 and 3 and prints the line for `pinned` in `Sim/Trips.luau`. **Run it again after a change to the houses, to the bots, to `Sim/Hole` or to `Config.Porch`.** All 24 nights take about 20 minutes.
+- `bash scripts/side.sh cracks "1 2 3 4 6 7 8 9 10 11 12" 10` compares every crack with the crash that came: how early, how far off.
 - `bash scripts/quick.sh` formats, lints and checks types only.
 - `lab/routes/the-way-you-came.luau` plays with real keys: night 1 and night 2 with two people each, then night 2 again, caught on the second trip (`PLAN` at the top), `lab/routes/caught` the awkward moments.
 
@@ -46,5 +48,10 @@
 - A client that never reports a touch is caught anyway after 0.7 s inside a doll.
 - Dolls outside on the porch catch nobody and break nobody.
 - The front door opens for a doll of yours that goes out or comes in again. Mostly the rhythm has opened it already.
+- A hole has one side on which everybody passes it: the right, or the left when the two that broke there had both kept left. So two that meet are always on its two sides, whoever they are.
+- Two dolls that would stand in the same place still break beside a hole: you stood about for 15 s, or two trips fall on the same second. That is what you would see, too.
+- A second crash within 2.5 studs of a hole makes no new hole.
+- A mousetrap that nobody took jumps aside when the floor breaks under it.
+- Which way somebody walks shows only later, so the last 74 steps of `path` are written again each time (`Hole.Late`). No doll is nearer than 7.5 s to the end of the walk.
 - "Fastest" (`best`) is the time to the first person. Later persons do not count for it.
 - A doll that is about to crash is kept by the limit if another one can go instead, so a crack rarely closes for nothing.
