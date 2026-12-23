@@ -17,7 +17,7 @@
 | A fold lasts 10 s and then lies flat | Otherwise you could lie under one for three minutes | Guess, effect measured |
 | When a layer comes up, they stand still for 1.8 s and hidden people are safe for 3.3 s | Simulated players were caught at the very moment their fold vanished; that is unfair | Measured |
 | When one finds nobody at a fold it walks away | Before, it stood around until the fold was flat: hiding did not work | Measured |
-| The very first dream is kinder: it is slower and hears less (0.65), and a sheep stands straight ahead | The first round should end with something in your room | Measured: even one who only runs about brings something home in 80 % or more |
+| The very first dream is kinder: it is slower and hears less (0.6), and a sheep stands straight ahead | The first round should end with something in your room | Measured: even one who only runs about brings something home in 80 % or more |
 | A second one of a kind makes the first bigger | Shows "twice" without points or money | Guess |
 | Caught early shows "0:12 too early" | The true distance, never faked, see [LOOPS.md](../../../docs/design/LOOPS.md) | House rule |
 | The best mark stops at 3:00 | First version. After that the collection is the goal | Known gap |

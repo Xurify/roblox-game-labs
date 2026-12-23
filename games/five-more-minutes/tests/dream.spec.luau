@@ -65,7 +65,28 @@ return function(t)
 		t.ok(d:fastest(d.people[1]) < Config.Speed.small, "slower with a cloud")
 		b.x, b.z = 500, 500
 		a.x = 400
-		t.eq(d:use(1), "put", "put down")
+		t.eq(d:use(1, 0, "take"), nil, "the button said take, but there is nothing any more: keep what you have")
+		t.eq(d.people[1].hold, b, "still the cloud")
+		t.eq(d:use(1, 0, "put"), "put", "put down")
+	end)
+	t.test("half way through a layer something better comes up far away, and goes under again", function()
+		local d = new(90)
+		only(d, 500, 500)
+		d.people[1].safe = 1e9
+		local seen, came = {}, nil
+		for _ = 1, 28 * 20 do
+			d:move(1, 0, 0, false, 0.05)
+			for _, e in d:step(0.05) do
+				seen[e.what] = e
+				if e.what == "early" then
+					came = { t = d.t, thing = e.thing }
+				end
+			end
+		end
+		t.ok(came and came.t > 12 and came.t < 14, "comes")
+		t.eq(Things.by[came.thing.id].from, 2, "from the next layer")
+		t.ok(math.sqrt(came.thing.x ^ 2 + came.thing.z ^ 2) > 45, "far away")
+		t.ok(seen.gone and seen.gone.iid == came.thing.iid, "goes")
 	end)
 	t.test("it hears you walk, not stand, and hardly hears you on your toes", function()
 		local d = new(90)
