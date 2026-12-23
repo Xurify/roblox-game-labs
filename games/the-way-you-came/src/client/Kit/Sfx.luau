@@ -70,6 +70,7 @@ local voices: { [number]: { Voice } } = {}
 local live: { Voice } = {}
 local last: { [string]: number } = {}
 local lastPlay: { [string]: number } = {}
+local lastLoud: { [string]: number } = {}
 local played: { [string]: number } = {}
 local serial = 0
 local paused = false
@@ -299,10 +300,6 @@ function Sfx.play(name: string, options: Options?)
 	if paused and group ~= "ui" then
 		return
 	end
-	local t = os.clock()
-	if t - (lastPlay[name] or -9) < (r.gap or 0.03) then
-		return
-	end
 	local o: Options = options or {}
 	local loud = o.vol or 1
 	if o.at then
@@ -312,7 +309,12 @@ function Sfx.play(name: string, options: Options?)
 	if loud < 0.02 then
 		return
 	end
-	lastPlay[name] = t
+	-- too soon after the same sound, unless this one is clearly closer (eight dolls step at once)
+	local t = os.clock()
+	if t - (lastPlay[name] or -9) < (r.gap or 0.03) and loud < (lastLoud[name] or 0) * 1.25 then
+		return
+	end
+	lastPlay[name], lastLoud[name] = t, loud
 	played[name] = (played[name] or 0) + 1
 	if r.duck then
 		Sfx.duck(r.duck * math.min(loud, 1), r.duckFor or 0.6)

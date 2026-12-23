@@ -33,6 +33,7 @@ Made while building step 1. Almost all of these are guesses: they follow from th
 | It closes a door you opened, once it is through. A shut door in its way opens and shuts again | You can shut doors on purpose and hear where it is | **Guess** | Shutting doors slows you down, and few will think of it | Built |
 | You hear it come in, everywhere in the house | You always know when the minute is over | **Guess** | It takes away some doubt | Built |
 | The longer you have heard nothing, the further its steps carry. They always come from where it really is | Never more than 45 seconds without a sign, and still no lie | **Measured** in 3,000 simulated floors and in the test plays, see REPORT.md | You can't judge its distance by loudness alone | Built |
+| The colours fade when it is near | A warning without a warning sign | **Guess** | Hard to notice in a dark room | Built |
 | A clock ticks beside the key | You can find it by ear, so getting lost stays short | **Guess** | It makes the search easier | Built |
 | Every door has a pane above it that holds a little moonlight, and the stair door has a lamp that never goes out | Dark, but you always see the next way out | **Guess** | Less dark than horror fans may want. The setting "strong" is darker | Built |
 | Running costs nothing | One minute later it runs too, and that is price enough | **Guess** | Players may run all the time | Built |

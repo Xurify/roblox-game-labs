@@ -772,7 +772,7 @@ RunService.RenderStepped:Connect(function(dt)
 			stride -= 3.4
 			local rel = here()
 			local kind = if b and rel and Watch.state == "floor" then surface(b.house, rel.X, rel.Z) else "boards"
-			local loud = if Hands.running then 0.85 else 0.5
+			local loud = if Hands.running then 1 else 0.75
 			Sound.play(kind, loud)
 			if kind == "boards" and math.random() < 0.12 then
 				Sound.play("creak", loud)
