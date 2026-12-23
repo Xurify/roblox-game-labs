@@ -70,6 +70,8 @@ Not proven on the final build: the last fix (an old results timer closed a new r
 played again. The final phone run and the two-player run did not start, because the shared PC was too busy.
 
 ## 5. Self-score
+
+Independent tester, 2026-12-23: **8.8 / 10**, given before the last round of fixes. The table below is the builder's own view.
 - **First-minute clarity 8/10:** one lit arch, one button. In the driver run the first hit came 1.2 s and the first kill 2.1 s after
   the hunt began. No person who had never seen it has tried it yet.
 - **Game feel 7/10:** the shot, harpoon, wound hits and evolution all have their own picture and sound. Nobody has judged them by hand
