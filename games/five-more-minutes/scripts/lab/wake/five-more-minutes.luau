@@ -8,6 +8,13 @@ return function(Lab)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
 	local Lids = require(client.Moments.Lids)
+	-- the pictures leave out signs that float above everything
+	task.spawn(function()
+		local tag = Lab.player.PlayerGui:WaitForChild("Offer", 60)
+		if tag then
+			tag.AlwaysOnTop = false
+		end
+	end)
 	local ask = game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask")
 	local cam = workspace.CurrentCamera
 	local last, at, start = cam.CFrame, os.clock(), os.clock()

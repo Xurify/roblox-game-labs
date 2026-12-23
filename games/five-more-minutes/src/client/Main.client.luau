@@ -834,7 +834,10 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 			spot
 		)
 	elseif w.phase == "dream" then
-		cf = Eye.dream(at + Vector3.new(0, 2.4, 0), dt, function(p: Vector3): number
+		-- you get up from the bed: the camera waits where your head will be, and does not nod with you
+		local stand = origin.Y + Ground.y(at.X - origin.X, at.Z - origin.Z, Watch.t) + 3 - 3 * low
+		local head = Vector3.new(at.X, if m.caught then at.Y else math.max(at.Y, stand), at.Z)
+		cf = Eye.dream(head + Vector3.new(0, 2.4, 0), dt, function(p: Vector3): number
 			return origin.Y + Ground.y(p.X - origin.X, p.Z - origin.Z, Watch.t)
 		end, low)
 		local held = m.caught
@@ -853,6 +856,16 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 				hugSide = if room[1] >= room[2] then 1 else -1
 			end
 			cf = Eye.hug(cf, k0.at, smooth(hugged), hugSide)
+			-- over the hills, not through them
+			local g = origin.Y + Ground.y(cf.X - origin.X, cf.Z - origin.Z, Watch.t) + 3
+			if cf.Y < g then
+				local up = cf.Position + Vector3.new(0, g - cf.Y, 0)
+				cf = CFrame.new(up)
+					* cf.Rotation:Lerp(
+						CFrame.lookAt(up, (k0.at * CFrame.new(0, 7.5, -3)).Position).Rotation,
+						smooth(hugged)
+					)
+			end
 		else
 			hugSide = 0
 		end
