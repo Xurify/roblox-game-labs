@@ -12,13 +12,13 @@ This file is the plan everybody builds from. Change a number when you measured t
 ## One night, 5 to 8 minutes
 1. **Stop** (45 to 90 s). A strange place with one rule. You bring back 1 to 3 passengers.
 2. **Road** (about 60 s). You drive through a huge, beautiful landscape. Passengers want things. One of them is not a passenger.
-3. **Choice** at the fork: *Next stop* (more passengers, more pay) or *Depot* (keep what you have).
+3. **Choice** at the fork: *Next stop* (more passengers, more pay) or *Depot* (keep what you have). Steered, no menu: left goes on, right goes home.
 4. **Depot.** They get off one by one and pay. One number: how many people you brought home tonight.
 
 First action within 10 s of spawning, first passenger on board within 60 s, no text to read first. Night 1 is always the same, has two short stops, and its wrong passenger is easy.
 
 ## The bus
-- One seat left and one seat right, five rows. Row 5 is at the back, row 1 is right behind the driver. Ten seats.
+- One seat left and one seat right, five rows. Row 5 is at the back, row 1 is right behind the driver. Ten seats, at most eight passengers: two seats stay free for the ones who never got on.
 - **The bus never moves. The world moves past it** (client side). So walking inside is always smooth, and the landscape can be as big as we like. A stop is a real place the server knows, standing next to the bus when you arrive.
 - Steering is light: the bus drifts to one side, more on bends and in wind. Off the road it bumps, passengers get upset, tea spills. The old bus holds its lane alone for about 12 s, so one person can drive AND look after people, running back to the wheel. With friends, one drives.
 - Big mirror above the driver: you see every seat in it. It is the most important thing in the bus.
@@ -26,7 +26,7 @@ First action within 10 s of spawning, first passenger on board within 60 s, no t
 - A ladder to the roof: you can sit up there while a friend drives. Only because it is beautiful.
 
 ## Looking after people
-Each passenger asks for one thing at a time, shown by what they do (shivering, dry coughing, staring at the dark window) and a small drawn picture above the head. Never a sentence.
+Each passenger asks for one thing at a time, shown by what they do (shivering, dry coughing, staring at the dark window) and a small drawn picture above the head. Never a sentence. A sign needs a moment before you can see it: 1.5 s on the first night, up to 6 s late in a long one.
 
 | They want | You bring | A real passenger | The wrong one |
 |---|---|---|---|
@@ -41,6 +41,7 @@ A happy passenger pays more. Nobody dies of being ignored: they only pay less.
 - **When nobody looks at it, it moves one row closer to the driver.** You never see it move. At least one row per leg. Looking means: somebody's camera or the mirror shows it.
 - When it sits in row 1 and nobody looks, it takes the wheel. The lights go out one by one from the back. Night over: what you had not brought to the depot is gone. Your passengers still get home, you just are not paid. Back in the bus within 3 s, same night again.
 - **Put it off:** pull the cord, the bus brakes, the door opens, choose a seat. Right: it stands up, and you see what it really is as it walks past you and out. Then it stands on the road behind you and gets smaller. Wrong: a real passenger gets off, sad, with their bag. They wait at the first stop of your next night. Every braking also gives the wrong one a free row, so you cannot just try everybody.
+- From stop 3 on the light in the bus goes out for half a second now and then. Nobody can look then.
 - From stop 4 on there can be two.
 - Always fair: at least two honest signs before it can reach row 1. No loud jump scare without a warning.
 

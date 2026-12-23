@@ -68,8 +68,18 @@ Steering -1 to 1, and what this player's picture shows. The server takes the cam
 `night` `profile` … `wheel` `left` (12 s) `soon` `door` `arrived` … `board` … `wheel` `horn` `door` `left` … `sit` `want` `care` `seat` … `fork` `way` … `soon` `arrived` … `way` `door` `home` `end` `profile`, then `again` gives `night`.
 
 ## Where the real parts plug in
-`src/client/Main.client.luau` takes `src/client/Bus`, `Road`, `Folk` and `Sound` as soon as a module with that name stands there, otherwise `src/client/Plain/<Name>`. Nothing else to change. All are called with a colon. Calls that are not in the first agreement are only made when the method exists:
-- Bus: `setSpeed(studs)`, `lean(-1..1)`, `setLantern(here)`, `setMap(open, now)`, `setPaint(hex, name)`, `hang[i]` (places where regulars hang something).
-- Road: `setBend(-1..1)`.
-- Folk: `receive(item, honest, slow)`: the third value says after how many seconds the sign may be seen. A Folk module that ignores it shows the sign too early, and later nights get too easy. `model` is needed for the mirror and for standing on the road behind the bus.
-- Sound: `play(name, volume?)`, `at(name, position, volume?)`, `music(name?)`, `has(name)`.
+`src/client/Main.client.luau` (`pick`) takes `src/client/Bus`, `Road` and `Folk` as soon as a module with that name stands there (a file or a folder with `init.luau`), otherwise `src/client/Plain/<Name>`. Nothing else to change. `road:load()` and `Folk.load()` are called behind the dark screen when they exist; it waits for them at most 25 s.
+
+What `src/client/Ride.luau` calls. Everything in the second column is only called when the method exists:
+
+| Part | Always | When it exists |
+|---|---|---|
+| Bus | `new(parent)`, `step(dt)`, `hang[i]` | `setDoor`, `setLamp(row, k)` (row 0 = driver), `setSteer`, `setSpeed(studs a second)`, `lean(-1..1)`, `ringCord()`, `fogWindow(row, side, k)`, `setMirror(models)`, `setLantern(here)`, `setMap(open, now)`, `setPaint(hex)`, `setPart(name, on)` |
+| Road | `new(parent)`, `setLeg(kind, seed, studs)`, `setTravel(studs, speed)`, `setSway(x)`, `step(dt)` | `load()`, `setFork(true)` right after `setLeg` for a leg that ends at a fork, `take("L" or "R")` (L = Next stop), `bump(1)`, `drop(model, gone)`, `pull`, `Road.depot()` |
+| Folk | `new(parent, kind, seed, version)`, `place`, `walk(points, done)`, `sit(seat, now)`, `want`, `receive(item, honest, slow)`, `clear`, `mood`, `leave(style, done)`, `step(dt)`, `destroy`, `model` | `load()`, `board(row, side, done)`, `take(driver)` |
+| Sound | `play(name, volume?)`, `at(name, position, volume?)`, `music("depot", "road", "stop" or nil)` | `has(name)` |
+
+- The rules count the road in seconds, the road wants studs. `Ride.luau` turns one into the other (46 studs a second, softly braking over the last 5 s), so a leg starts at 0 and ends exactly at its length.
+- **`receive` has a third value, `slow`**: only so many seconds after the cup is in the hand may you see whether it helps (1.5 s in night 1, up to 6 s late in a long night). A Folk that ignores it shows the sign too early, and long nights get easier than we measured.
+- Steering left (-1, key A) at the fork is Next stop, right (+1, key D) is Depot. The signs must stand on those sides.
+- `setPart` gets the names of `Profile.PARTS`: stove, red, radio, lights, green, rug, plants, plum, curtains, gold. What the bus does not know is built by `Plain/Parts.luau`. The bus of the road builder has "curtains", "plant", "bunting" and "luggage"; "curtains" and "plant" stay hidden until they are bought.

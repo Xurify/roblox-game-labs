@@ -11,7 +11,7 @@ local Shelter = {
 	seconds = 60,
 }
 
-Shelter.PACE = 9 -- studs a second with you
+Shelter.PACE = 13 -- studs a second with you. You walk 14: whoever just walks back never loses anybody
 Shelter.LOSE = 24 -- farther ahead than this and they sit down where they are
 Shelter.ASK = 9
 Shelter.HOME = { x = 13, z = -16 } -- near enough to the door: they get on by themselves

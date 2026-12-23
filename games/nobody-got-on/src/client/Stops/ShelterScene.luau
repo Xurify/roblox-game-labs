@@ -220,14 +220,14 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 	local lamps: { PointLight } = {}
 
 	-- the ground: a knitted meadow with a stone path, puddles between them
-	local meadow = plain(place, v3(220, 2, 220), cf(120, G - 1.02, -20), "33605C", Enum.Material.Fabric)
+	local meadow = plain(place, v3(220, 2, 220), cf(120, G - 0.97, -20), "33605C", Enum.Material.Fabric)
 	meadow.Name = "Meadow"
 	for i = 0, 7 do
 		local x = 13.5 + i * 2.1
 		put("stone", cf(x, G - 0.05, -16.4 + math.sin(i * 1.7) * 1.1) * ang(0, i * 1.3, 0), 0.8 + rng:next() * 0.25)
 	end
 	for i = 1, 7 do
-		local at = v3(14 + rng:next() * 16, G + 0.03, -40 + rng:next() * 50)
+		local at = v3(14 + rng:next() * 16, G + 0.07, -40 + rng:next() * 50)
 		if math.abs(at.Z + 16.5) > 3 then
 			local p = plain(
 				place,

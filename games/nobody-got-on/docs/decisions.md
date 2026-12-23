@@ -25,6 +25,7 @@
 | At most 8 passengers | Ten seats, and two must stay free for the wrong ones. More seats as a thing to buy are dropped for now | our bus plan | design.md wanted more seats; that needs the second floor |
 | Each stop gives 2 passengers at first, 1 or 2 later, 3 at the first stop with three or more players | The eight seats have to last for five stops, or going on makes no sense | measured: before, the bus was full after four stops | |
 | Pay belongs to the stop where somebody got on: 5, 8, 12, 18, 25 | You see at the fork what the next one is worth | guess | |
+| Whoever you fetch at the shelter walks nearly as fast as you (13 against 14 studs/s) | At 9 studs/s everybody who simply walked back to the bus lost them after five seconds and saw it only at the door | measured in the lab: the test player stood at the door for 46 s | |
 | The fork is steered: left goes on, right goes home, and the bus waits up to 25 s | No menu, and the same as the signs on the road | guess | a passenger at the back may miss it, so it goes home alone |
 | Steering counts after 0.8 s, then the bus holds its lane for 12 s again | One person can drive and look after people: 12 s away, 1 s back at the wheel | guess, played in the lab | |
 | Two stops of night 1 always come without a fork | design.md | | |

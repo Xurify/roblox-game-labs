@@ -58,6 +58,27 @@ world.Parent = workspace
 local Folk = pick("Folk")
 local road = pick("Road").new(world)
 local bus = pick("Bus").new(world)
+-- the real ones carve their shapes here, behind the dark screen
+local left = 0
+local function load(f: any, self: any?)
+	if type(f) ~= "function" then
+		return
+	end
+	left += 1
+	task.spawn(function()
+		local ok, why = pcall(f, self)
+		if not ok then
+			warn("load: " .. tostring(why))
+		end
+		left -= 1
+	end)
+end
+load(road.load, road)
+load(Folk.load)
+local since = os.clock()
+while left > 0 and os.clock() - since < 25 do
+	task.wait()
+end
 if not bus.setDoor then
 	warn("the bus has no doors")
 end
