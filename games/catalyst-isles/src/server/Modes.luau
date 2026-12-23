@@ -1399,6 +1399,10 @@ function Modes.request(player: Player, kind: string, args: { [string]: any }, no
 		if not c.matchId then
 			Combat.teleport(c, OneSpark.Door, -Vector3.zAxis)
 		end
+	elseif kind == "spark_enter" then
+		if not c.matchId then
+			OneSpark.enter(player)
+		end
 	elseif kind == "spark_throw" then
 		OneSpark.throw(player, c, args, now)
 	elseif kind == "to_battle" then
