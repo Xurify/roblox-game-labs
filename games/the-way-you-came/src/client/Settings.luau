@@ -5,7 +5,8 @@
 --   Settings.close()                  also gives the mouse back to looking
 --   Settings.isOpen(): boolean
 --   Settings.set({ sound, scary, look, captions })   what the server remembered; any of them
---   Settings.values                   sound: boolean, scary: 1 to 3, look: 1 to 3, captions: boolean
+--   Settings.values                   sound: boolean, scary: 1 to 3, look: 0.6, 1 or 1.6 (times the
+--                                     normal speed, 1 = normal, as in the contract), captions: boolean
 --   Settings.changed(values)  Settings.onPause(on)  Settings.onRestart()  Settings.onLeave()    set these once
 --   Settings.inside(on)               you are walking in the house: Tab, P and the gamepad's select button pause
 -- The sheet is built when it opens and destroyed when it closes. Its one Modal button (it frees the mouse) never
@@ -22,7 +23,7 @@ local Sewing = require(script.Parent.Kit.Sewing)
 export type Values = { sound: boolean, scary: number, look: number, captions: boolean }
 
 local Settings = {}
-Settings.values = { sound = true, scary = 2, look = 2, captions = false } :: Values
+Settings.values = { sound = true, scary = 2, look = 1, captions = false } :: Values
 Settings.changed = function(_v: Values) end
 Settings.onPause = function(_on: boolean) end
 Settings.covered = function(_on: boolean) end -- the title hides its words behind the sheet
@@ -30,6 +31,10 @@ Settings.onRestart = function() end
 Settings.onLeave = function() end
 
 local px = Sewing.px
+local SPEEDS = { 0.6, 1, 1.6 }
+local function step(look: number): number
+	return if look < 0.8 then 1 elseif look < 1.3 then 2 else 3
+end
 local MID = Vector2.new(0.5, 0.5)
 
 function Settings.set(v: any)
@@ -47,7 +52,7 @@ function Settings.set(v: any)
 		mine.scary = math.clamp(math.round(v.scary), 1, 3)
 	end
 	if type(v.look) == "number" then
-		mine.look = math.clamp(math.round(v.look), 1, 3)
+		mine.look = SPEEDS[step(v.look)]
 	end
 	Hud.captions = mine.captions
 end
@@ -221,9 +226,9 @@ build = function()
 		v.scary = n
 	end)
 	three(row(3, "Look speed"), w, px(50, 88), false, function()
-		return v.look
+		return step(v.look)
 	end, function(n)
-		v.look = n
+		v.look = SPEEDS[n]
 	end)
 	switch(row(4, "Captions"), w, h, function()
 		return v.captions
