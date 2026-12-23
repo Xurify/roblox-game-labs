@@ -415,60 +415,6 @@ S.booster = function(b: B)
 	slab(b, V(0.16, 1.5, 1.4), at(0.75, 0.7, 0.4) * rot(0.3, 0, -0.2), W, 0.5)
 end
 
-S.rail = function(b: B)
-	hull(b, at(0, 0, 1.3), { { 0, 0.8, 1.1 }, { 0.5, 1.2, 1.5 }, { 2, 1.2, 1.4 }, { 2.7, 0.8, 0.9 } }, W, 6)
-	for _, s in { -1, 1 } do
-		b:box(V(0.5, 0.26, 4.6), 0.06, at(0, s * 0.36, -3.3), MID)
-	end
-	for i = 0, 3 do
-		b:box(V(0.74, 1.1, 0.3), 0.08, at(0, 0, -1.7 - i * 1.1), DARK)
-	end
-	drum(b, at(0, 1.05, 0.2) * ZFW, 0.3, 1.5, DARK, 10)
-	slab(b, V(0.14, 0.4, 0.2), at(0, 0.75, 0.2), DARK)
-end
-S.railglow = function(b: B)
-	slab(b, V(0.26, 0.26, 4.4), at(0, 0, -3.2), W)
-end
-S.mortar = function(b: B)
-	b:box(V(1.6, 1, 1.7), 0.2, at(0, -0.4, 0.1), W)
-	local cf = at(0, 0.1, 0.2) * rot(0.62, 0, 0) * ZFW
-	b:lathe({
-		Vector2.new(0.6, -0.8),
-		Vector2.new(0.86, -0.4),
-		Vector2.new(0.76, 0.2),
-		Vector2.new(0.76, 1.7),
-		Vector2.new(0.96, 1.75),
-		Vector2.new(0.96, 2.2),
-		Vector2.new(0.7, 2.2),
-		Vector2.new(0.64, 1.6),
-		Vector2.new(0, 1.6),
-	}, 14, cf, { DARK, DARK, W, W, MID, MID, INK, INK, INK })
-	b:lathe({ Vector2.new(0.9, 0.7), Vector2.new(0.9, 0.95) }, 14, cf, HAZ)
-	for _, s in { -1, 1 } do
-		b:box(V(0.24, 1.2, 0.8), 0.08, at(s * 0.9, 0, 0), DARK)
-	end
-end
-S.arc = function(b: B)
-	b:box(V(1.5, 1.5, 1.4), 0.24, at(0, 0, 0.3), W)
-	b:lathe({ Vector2.new(0.4, 0), Vector2.new(0.4, 1.7) }, 10, at(0, 0, -0.4) * ZFW, DARK)
-	for i = 0, 3 do
-		b:lathe(
-			{ Vector2.new(0.4, -0.1), Vector2.new(0.86 - i * 0.12, 0), Vector2.new(0.4, 0.1) },
-			14,
-			at(0, 0, -0.65 - i * 0.36) * ZFW,
-			HAZ
-		)
-	end
-end
-S.arcglow = function(b: B)
-	b:lathe({
-		Vector2.new(0, -0.5),
-		Vector2.new(0.36, -0.36),
-		Vector2.new(0.5, 0),
-		Vector2.new(0.36, 0.36),
-		Vector2.new(0, 0.5),
-	}, 12, at(0, 0, -2.4), W)
-end
 S.timer = function(b: B)
 	b:box(V(1.5, 1.5, 1.2), 0.2, at(0, 0, 0.1), W)
 	drum(b, at(0, 0, -0.6) * ZFW, 0.6, 0.3, DARK, 16)
@@ -604,7 +550,7 @@ local function sculpt(name: string): (Mesh.Builder?, number, number, Enum.Materi
 			b.f[i + 1], b.f[i + 2] = b.f[i + 2], b.f[i + 1]
 		end
 	end
-	local metal = string.sub(base, -5) == "works"
+	local metal = string.sub(base, -5) == "works" or base == "mast"
 	local soft = string.sub(base, -4) == "soft"
 	local shine = if glows(base) or soft then 0 elseif metal then 0.14 elseif new then 0.05 else 0.04
 	return b, if new then 50 else 24, shine, Enum.Material.SmoothPlastic
@@ -617,6 +563,10 @@ local lib: { [string]: MeshPart } = {}
 
 function Parts.get(name: string): MeshPart?
 	return lib[name]
+end
+-- Has a left-hand twin.
+function Parts.sided(name: string): boolean
+	return flip[name] == true
 end
 function Parts.has(name: string): boolean
 	return S[name] ~= nil

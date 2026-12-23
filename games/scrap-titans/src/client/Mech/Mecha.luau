@@ -375,9 +375,7 @@ S.canopy = function(b: B)
 	for _, p in Craft.round(oct(WIDE * 2, TALL, 0.2), 0.4, 2) do
 		table.insert(path, TILT * V(p.X, p.Y, -0.02))
 	end
-	hoop(b, path, 0.17, 6, W, 0.24)
-end
-S.canopybars = function(b: B)
+	hoop(b, path, 0.17, 6, CREAM, 0.24)
 	for _, x in { -1.0, 1.0 } do
 		b:box(V(0.12, TALL, 0.2), 0.04, TILT * at(x, 0, 0), DARK)
 	end
@@ -454,8 +452,8 @@ S.joint = function(b: B) -- the ball the arm hangs on; the orange rings say: sho
 	for _, x in { -0.46, 0.46 } do
 		turn(b, at(x, 0, 0) * XAX, {
 			{ 0.72, -0.2 },
-			{ 0.92, -0.16, W },
-			{ 0.92, 0.16, W },
+			{ 0.92, -0.16 },
+			{ 0.92, 0.16 },
 			{ 0.72, 0.2 },
 		}, 18, Color3.fromRGB(255, 142, 44))
 	end
@@ -596,6 +594,11 @@ S.pelvis = function(b: B)
 		V2(-0.34, -0.86),
 	}, 0.3, W, { bevel = 0.1, line = 0.1, round = 0.2 })
 end
+S.pelvisworks = function(b: B) -- the axle the legs turn on
+	for _, s in { -1, 1 } do
+		drum(b, at(s * 1.7, 0, 0) * rot(0, 0, -s * pi / 2), 0.72, 2.0, STEEL, BRASS)
+	end
+end
 S.hipball = function(b: B) -- the hip plate, hung outside the joint
 	form(b, at(0.72, 0.78, -0.05) * rot(0, 0, 0.2) * DOWN, {
 		{ 0, 0.7, 1.5 },
@@ -603,9 +606,6 @@ S.hipball = function(b: B) -- the hip plate, hung outside the joint
 		{ 1.5, 0.8, 2.2 },
 		{ 2.1, 0.6, 1.5 },
 	}, W, { r = 0.32, bevel = 0.18, cuts = { 1.62 } })
-end
-S.hipworks = function(b: B)
-	drum(b, at(-0.3, 0, 0) * XAX, 0.72, 2.0, STEEL, BRASS)
 end
 S.thigh = function(b: B)
 	form(
@@ -684,4 +684,4 @@ S.footworks = function(b: B)
 	end
 end
 
-return { Draw = S, Mirror = { "yoke", "sideplate", "pauldron", "armworks", "hipball", "hipworks" } }
+return { Draw = S, Mirror = { "yoke", "sideplate", "pauldron", "armworks", "hipball" } }
