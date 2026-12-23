@@ -455,7 +455,8 @@ function Scenes.chase(hat: string?, after: (coat: string?) -> ())
 	local char = Players.LocalPlayer.Character
 	local body = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local car = math.clamp(math.floor((if body then body.Position.X else 0) / Layout.CarPitch + 3.5), 1, 4)
-	local eye = V(Layout.carX(car) - 7, F + 4.7, 0)
+	-- in the cab, well clear of the firebox: its glow bleaches whatever is held up beside it
+	local eye = V(Layout.carX(car) - (if car == 1 then 1 else 7), F + 4.7, 0)
 	Crew.clearFrom = eye.X - 3
 	local stage = Instance.new("Folder")
 	stage.Name = "Chase"
@@ -684,7 +685,7 @@ function Scenes.chase(hat: string?, after: (coat: string?) -> ())
 			local sway = V(0, math.sin(t * 9) * 0.03, math.sin(t * 5.3) * 0.04)
 			local cam = CFrame.lookAt(eye + sway, eye + V(10, -0.8, 0)) * ANG(-0.06 * lift, turn, 0)
 			own.CFrame = cam * CF(-0.9, 0.35, -0.3 - 0.9 * lift)
-			ownLight.Brightness = if torn then 0.45 else 0.25 + 0.5 * math.clamp((9 - gap) / 7, 0, 1)
+			ownLight.Brightness = if torn then 0.7 else 0.25 + 0.5 * math.clamp((9 - gap) / 7, 0, 1)
 
 			-- the arm: braced low, out at the grab, then the fist comes up with the cloth hanging from it
 			pull = math.max(0, pull - dt * 2.4)
