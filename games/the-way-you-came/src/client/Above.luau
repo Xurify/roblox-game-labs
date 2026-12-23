@@ -337,7 +337,8 @@ function Above.play(o: Play): () -> ()
 	end
 	-- which dolls broke when: the nearest ones to the spot
 	local dead: { [number]: number } = {}
-	type Mark = { t: number, parts: { BasePart }, gui: GuiObject? }
+	type Chip = { part: BasePart, v: Vector3, spin: Vector3 }
+	type Mark = { t: number, parts: { BasePart }, gui: GuiObject?, at: Vector3?, chips: { Chip }?, on: number? }
 	local marks: { Mark } = {}
 	for _, e in events do
 		if e.what == "crash" or e.what == "snap" then
@@ -369,7 +370,27 @@ function Above.play(o: Play): () -> ()
 				c.CastShadow = false
 				table.insert(cross, c)
 			end
-			table.insert(marks, { t = e.t, parts = cross, gui = nil } :: Mark)
+			-- the same burst as in the house: splinters, a flash, and the picture holds for a moment
+			local chips: { Chip } = {}
+			local rng = Random.new(math.floor(e.t * 100))
+			for i = 1, if e.what == "crash" then 22 else 13 do
+				local chip = part(
+					f,
+					v3(rng:NextNumber(0.07, 0.13), 0.06, rng:NextNumber(0.25, 0.62)),
+					cf(0, -300, 0),
+					if i % 3 == 0 then Color3.fromRGB(255, 92, 40) else Color3.fromRGB(236, 178, 108),
+					Mat.Neon
+				)
+				chip.CastShadow = false
+				local a = rng:NextNumber(0, math.pi * 2)
+				local out = rng:NextNumber(1.6, 5.2)
+				table.insert(chips, {
+					part = chip,
+					v = v3(math.cos(a) * out, rng:NextNumber(3, 8), math.sin(a) * out),
+					spin = rng:NextUnitVector() * rng:NextNumber(6, 16),
+				})
+			end
+			table.insert(marks, { t = e.t, parts = cross, gui = nil, at = at, chips = chips } :: Mark)
 		elseif e.what == "close" then
 			local pay = (e :: any).pay or 3
 			local g = sign(house.place(e.x, e.z), "+" .. pay)
@@ -377,6 +398,16 @@ function Above.play(o: Play): () -> ()
 		end
 	end
 	local HIDE = cf(0, -300, 0)
+	-- every crash holds the walk for a moment
+	local HOLD = 0.4
+	local rate = (o.to - o.from) / o.seconds
+	local holds: { number } = {}
+	for _, m in marks do
+		if m.chips and m.t > o.from and m.t < o.to then
+			table.insert(holds, (m.t - o.from) / rate + #holds * HOLD)
+		end
+	end
+	local total = o.seconds + #holds * HOLD
 	local shown = 0
 	local t0 = os.clock()
 	local c: RBXScriptConnection
@@ -398,6 +429,26 @@ function Above.play(o: Play): () -> ()
 			end
 			if m.gui then
 				m.gui.Visible = on
+			end
+			local at = m.at
+			if m.chips and at then
+				if not on then
+					m.on = nil
+				elseif not m.on then
+					m.on = os.clock()
+				end
+				local first = m.on
+				local age = if first then os.clock() - first else 9
+				for _, chip in m.chips do
+					chip.part.CFrame = if age < 1
+						then cf(at + chip.v * age + v3(0, 0.2 - 9 * age * age, 0)) * CFrame.Angles(
+							chip.spin.X * age,
+							chip.spin.Y * age,
+							chip.spin.Z * age
+						)
+						else HIDE
+					chip.part.Transparency = math.clamp((age - 0.6) / 0.4, 0, 1)
+				end
 			end
 		end
 		local bob = tall * 0.05
@@ -430,14 +481,22 @@ function Above.play(o: Play): () -> ()
 		end
 	end
 	c = RunService.RenderStepped:Connect(function()
-		local k = (os.clock() - t0) / o.seconds
-		if k > 1.22 and o.loop then
+		local real = os.clock() - t0
+		local k = real / o.seconds
+		if real > total + o.seconds * 0.22 and o.loop then
 			t0 = os.clock()
 			k = 0
 			shown = 0
 			for _, st in sewn do
 				if st.part then
 					st.part.CFrame = HIDE
+				end
+			end
+		end
+		if k > 0 then
+			for _, at in holds do
+				if real > at then
+					k -= math.min(HOLD, real - at) / o.seconds
 				end
 			end
 		end

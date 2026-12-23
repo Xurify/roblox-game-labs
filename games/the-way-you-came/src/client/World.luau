@@ -9,6 +9,7 @@
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
 --   w:ending(done, last)                      you are out, seen from the garden: they walk to the fire. Takes the camera and
 --                                             gives it back. last = night 5: a wooden you stays in the doorway, the door shuts
+--   w:rattle()                                the shut front door shakes in its lock
 --   w:destroy()
 -- What the rest of the game may read:
 --   w.near      studs to the closest doll in the house (99 if none), w.nearest = { owner, k, pos } or nil
@@ -22,7 +23,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Here = script.Parent
-local Config = require(ReplicatedStorage:WaitForChild("Shared", 10).Config)
+local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
+local Lighting = game:GetService("Lighting")
+local Config = require(Shared.Config)
+local HouseSim = require(Shared.Sim.House)
 local Build = require(Here.House.Build)
 local Front = require(Here.House.Front)
 local Furniture = require(Here.House.Furniture)
@@ -44,6 +48,7 @@ World.__index = World
 World.loaded = false
 World.EARLY, World.LATE = 2.5, 2.5 -- the front door, seconds before and after a doll's step
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
+local LAMP = 0.22 -- your lantern in dark nights: it lights the way, it must not hide it
 
 export type Opts = {
 	me: number,
@@ -97,6 +102,16 @@ export type World = typeof(setmetatable(
 		gateTag: Tag.Tag?,
 		pulls: { [number]: { number } },
 		lampOff: boolean,
+		yarn: Things.Yarn,
+		yarnAt: number,
+		met: { [string]: boolean },
+		first: Model?,
+		dipAt: number?,
+		lag: number,
+		stopTill: number,
+		kick: number,
+		kickAt: number,
+		handAt: Vector3, -- the trap in your hand, measured from the camera
 		on: (string, Vector3?, number?) -> (),
 	},
 	World
@@ -182,7 +197,7 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 	end
 	Night.mood(built.mood, opts.strength or 2, plan.dark)
 	local color = Color3.fromHex(plan.colour)
-	Things.yarn(folder, origin, plan.route, color, height, plan.dark)
+	local yarn = Things.yarn(folder, origin, plan.route, color, height, plan.dark)
 	local prints = Prints.new(folder, origin)
 	prints.height = height
 	prints.dark = plan.dark
@@ -273,6 +288,16 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		gateTag = if gate then Tag.new(folder, 1.7, true) else nil,
 		pulls = {},
 		lampOff = false,
+		yarn = yarn,
+		yarnAt = 0,
+		met = {},
+		first = nil :: Model?,
+		dipAt = nil :: number?,
+		lag = 0,
+		stopTill = 0,
+		kick = 0,
+		kickAt = 0,
+		handAt = v3(0.46, -0.37, -0.98),
 		on = function() end,
 	}, World) :: any
 	layTraps(self)
@@ -281,10 +306,10 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		-- your own lantern, low on the left, and the light it throws
 		local lamp = Instance.new("Model")
 		lamp.Name = "MyLantern"
-		local core = Make.part(lamp, v3(0.09, 0.12, 0.09), cf(), Color3.fromRGB(255, 214, 140), Enum.Material.Neon)
+		local core = Make.part(lamp, v3(0.06, 0.08, 0.06), cf(), Color3.fromRGB(255, 214, 140), Enum.Material.Neon)
 		core.CastShadow = false
 		lamp.PrimaryPart = core
-		local body = Wear.piece("lantern", 0.34)
+		local body = Wear.piece("lantern", LAMP)
 		if body then
 			body.CastShadow = false
 			body.Parent = lamp
@@ -376,6 +401,52 @@ local function takeUp(self: World)
 	self.ghosted = Trap.new(self.folder, cf(0, -500, 0), "ghost")
 end
 
+-- Two dolls hit each other, or one steps into a trap. Every lamp dips, they glow through the walls, and close by the
+-- picture stands still for a moment before the wood flies.
+local function impact(self: World, spot: Vector3): number?
+	local cam = workspace.CurrentCamera.CFrame
+	local far = (spot - cam.Position).Magnitude
+	local me = here(self, self.opts.me)
+	local p = spot - self.origin
+	self.dipAt = os.clock()
+	if not me or far > 45 or HouseSim.between(self.plan, me.X, me.Z, p.X, p.Z, nil) > 0 then
+		self.kick, self.kickAt = 0.12, os.clock() -- you feel it through the floor
+		return nil
+	end
+	self.kick, self.kickAt = 0.35 + 0.65 * (1 - far / 45), os.clock() + 0.08
+	self.stopTill = os.clock() + 0.08
+	return 0.08
+end
+
+local function dip(self: World)
+	local at = self.dipAt
+	if not at then
+		return
+	end
+	local t = (os.clock() - at) / 0.25
+	-- out at once, a flicker, and back
+	local k = if t >= 1 then 0 elseif t < 0.6 then 1 - 0.3 * math.max(0, math.sin(t * 16)) else (1 - t) / 0.4
+	if t >= 1 then
+		self.dipAt = nil
+	end
+	for _, l in self.built.lamps do
+		if l.on then
+			l.light.Brightness = l.base * self.built.strength * (1 - 0.92 * k)
+		end
+	end
+	local lamp = self.lamp
+	local glow = lamp and lamp.PrimaryPart and lamp.PrimaryPart:FindFirstChildOfClass("PointLight")
+	if glow then
+		glow.Brightness = 1.7 * (1 - 0.7 * k)
+	end
+	Lighting.ExposureCompensation = 0.3 - 0.75 * k
+end
+
+function World.rattle(self: World)
+	self.front.shake = 0.28
+	self.on("lock", self.front.lampAt)
+end
+
 function World.hear(self: World, topic: string, d: any)
 	local me = self.opts.me
 	if topic == "go" then
@@ -409,9 +480,10 @@ function World.hear(self: World, topic: string, d: any)
 				self.on("snap", spot)
 			end
 		end
-		l:burst(d.k)
+		local hold = impact(self, spot)
+		l:burst(d.k, hold, d.other ~= nil)
 		if d.other then
-			l:burst(d.other)
+			l:burst(d.other, hold, true)
 		end
 		self.on("burst", spot, d.k)
 	elseif topic == "close" then
@@ -546,7 +618,9 @@ function World.reset(self: World)
 	end
 	self.began = {}
 	self.pulls = {}
+	self.met = {}
 	self.lampOff = false
+	self.yarn:shy({}, false)
 	self.loot:reset()
 	layTraps(self)
 	if self.gate then
@@ -565,9 +639,27 @@ function World.step(self: World, now: number, dt: number)
 	if self.frozen then
 		now, dt = self.frozen, 0
 	end
+	-- a crash close by holds the picture for a moment, then it catches up
+	local clock = os.clock()
+	if clock < self.stopTill then
+		self.lag = math.min(0.1, self.lag + dt)
+	else
+		self.lag = math.max(0, self.lag - dt * 0.35)
+	end
+	now -= self.lag
 	self.now = now
+	dip(self)
 	local me = here(self, self.opts.me)
 	local cam = workspace.CurrentCamera
+	local since = clock - self.kickAt
+	if self.kick > 0 and since >= 0 and since < 0.5 and not self.opts.reduced then
+		local a = self.kick * math.exp(-since * 9)
+		cam.CFrame *= cf(math.sin(since * 58) * 0.16 * a, math.cos(since * 47) * 0.2 * a, 0.25 * a) * ang(
+			0,
+			0,
+			math.sin(since * 40) * 0.05 * a
+		)
+	end
 	-- the walks: everybody in the house leaves prints, their dolls light them up
 	local times: { [number]: { number } } = {}
 	for owner, began in self.began do
@@ -586,6 +678,16 @@ function World.step(self: World, now: number, dt: number)
 				table.insert(list, now - (l.began or now) - Behind.Gap * k)
 				if flat then
 					local far = (d.pos - flat).Magnitude
+					-- as you brush past, it notices you
+					local id = owner .. ":" .. k
+					if far > 11 then
+						self.met[id] = nil
+					elseif far < 6.5 and not self.met[id] and flat.Z > 0 then
+						if HouseSim.between(self.plan, flat.X, flat.Z, d.pos.X, d.pos.Z, nil) == 0 then
+							self.met[id] = true
+							l:snap(k)
+						end
+					end
 					if far < self.near then
 						self.near = far
 						self.nearest = { owner = owner, k = k, pos = d.pos }
@@ -604,6 +706,12 @@ function World.step(self: World, now: number, dt: number)
 		times[owner] = list
 	end
 	self.prints:step(times)
+	-- with somebody on your back the yarn lets go of you where a doll is about to walk
+	if clock > self.yarnAt then
+		self.yarnAt = clock + 0.1
+		self.yarn:shy(self.prints.lit, self.carrying)
+	end
+	self:spotlight(now)
 	-- the front door keeps the rhythm of the lines
 	local open, soon, warn_ = next(self.began) == nil or now < self.doorTill, 99, 0
 	for _, began in self.began do
@@ -689,6 +797,7 @@ function World.step(self: World, now: number, dt: number)
 	local held = self.held
 	if held then
 		local sway = math.sin(now * 1.6) * 0.006
+		self.handAt = v3(0.4 * wide, -0.26 * low, -0.98)
 		held:place(cam.CFrame * cf(0.46 * wide, -0.37 * low + sway, -0.98) * ang(0.72, -0.3, 0.08))
 		if self.hand then
 			local o = self.hand:GetAttribute("Offset") :: Vector3
@@ -718,12 +827,61 @@ function World.step(self: World, now: number, dt: number)
 		local swing = math.sin(now * 2.3) * 0.05
 		local at = if self.lampOff
 			then cf(0, -500, 0)
-			else cam.CFrame * cf(-0.6 * wide, -0.33 * low, -0.95) * ang(0, 0, swing)
+			else cam.CFrame * cf(-0.93 * wide, -0.5 * low, -1.2) * ang(0, 0, swing)
 		for _, q in lamp:GetChildren() do
 			if q:IsA("BasePart") then
 				local o = q:GetAttribute("Offset") :: Vector3?
-				q.CFrame = at * (if o then cf(o * 0.34) else cf(0, -0.07, 0))
+				q.CFrame = at * (if o then cf(o * LAMP) else cf(0, -0.045, 0))
 			end
+		end
+	end
+end
+
+-- The very first doll of night 1 walks in under a warm light of its own for 10 s: you see your own clothes on it.
+function World.spotlight(self: World, now: number)
+	if self.plan.night ~= 1 then
+		return
+	end
+	local l = self.lines[self.opts.me]
+	local d = l and l.dolls[1]
+	local age = if l and l.began then now - l.began - Behind.Gap else -1
+	local m = self.first
+	if not d or not d.here or age < 0 or age > 10 then
+		if m then
+			m:Destroy()
+			self.first = nil
+		end
+		return
+	end
+	if not m then
+		local n = Instance.new("Model")
+		n.Name = "FirstLight"
+		for i, a in { { 78, 20, 4 }, { 60, 16, 1.5 } } do
+			local p = Make.part(n, v3(0.1, 0.1, 0.1), cf(), Color3.new(1, 1, 1))
+			p.Name = if i == 1 then "Top" else "Front"
+			p.Transparency = 1
+			local s = Instance.new("SpotLight")
+			s.Face = Enum.NormalId.Front
+			s.Angle, s.Range = a[1], a[2]
+			s.Color = Color3.fromRGB(255, 214, 150)
+			s.Shadows = i == 1
+			s:SetAttribute("Full", a[3])
+			s.Parent = p
+		end
+		n.Parent = self.folder
+		self.first = n
+		m = n
+	end
+	local at = self.origin + d.pos
+	local ahead = CFrame.Angles(0, d.yaw, 0).LookVector
+	local full = math.min(1, age / 0.3, (10 - age) / 1.5)
+	for _, name in { "Top", "Front" } do
+		local from = at + (if name == "Top" then ahead * 3.5 + v3(0, 9.4, 0) else ahead * 6 + v3(0, 3.4, 0))
+		local p = (m :: Model):FindFirstChild(name) :: BasePart?
+		local s = p and p:FindFirstChildOfClass("SpotLight")
+		if p and s then
+			p.CFrame = CFrame.lookAt(from, at + v3(0, 2.6, 0))
+			s.Brightness = (s:GetAttribute("Full") :: number) * full
 		end
 	end
 end

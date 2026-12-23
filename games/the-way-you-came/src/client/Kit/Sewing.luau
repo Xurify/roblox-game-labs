@@ -590,6 +590,24 @@ local jobs: { [string]: () -> Content? } = {
 	bead = function()
 		return draw(40, 42, 3.4, woodFace())
 	end,
+	beadBack = function() -- behind a picture of your own doll's head
+		return draw(40, 42, 3.4, {
+			{ d = disc(20, 22.5, 17.5), c = BLACK, a = 0.55, soft = 2.5 },
+			{ d = disc(20, 20, 19), c = hex("5E3719") },
+			{ d = disc(20, 19.6, 17), c = shine(14, 11, 34, hex("F6E3BE"), hex("DDB98A"), hex("B08455"), 0.55) },
+		})
+	end,
+	beadLids = function() -- the shut eyes and the mouth, strong enough to be read when they are tiny
+		local lids, lids2, mouth = {}, {}, {}
+		curve(lids, 10, 19, 11.5, 23.5, 16, 23.5, 17.5, 19)
+		curve(lids2, 22.5, 19, 24, 23.5, 28.5, 23.5, 30, 19)
+		curve(mouth, 16.5, 29.5, 18.5, 31.4, 21.5, 31.4, 23.5, 29.5)
+		return draw(40, 42, 3.4, {
+			{ d = line(lids, 2.3), c = hex("2A1712") },
+			{ d = line(lids2, 2.3), c = hex("2A1712") },
+			{ d = line(mouth, 1.9), c = hex("6B2A1C") },
+		})
+	end,
 	ringed = function() -- the empty place for the next doll
 		return draw(40, 40, 3.2, {
 			{ d = disc(20, 20, 17), c = Sewing.outline, a = 0.6 },
@@ -899,6 +917,15 @@ end
 function Sewing.bead(parent: Instance?, size: number): ImageLabel
 	local i = image(parent, "Bead", size, size * 42 / 40)
 	skin(i, "bead", { c = hex("C08A53"), edge = hex("5E3719") })
+	return i
+end
+-- The plain disc behind a picture of a real head, and the shut eyes that go over it.
+function Sewing.asBack(i: ImageLabel)
+	skin(i, "beadBack", { c = Color3.fromHex("DDB98A") })
+end
+function Sewing.lids(parent: Instance?, size: number): ImageLabel
+	local i = image(parent, "Lids", size, size * 1.05)
+	skin(i, "beadLids")
 	return i
 end
 function Sewing.halves(parent: Instance?, size: number): (ImageLabel, ImageLabel)

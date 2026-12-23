@@ -16,6 +16,7 @@ local RoomsSim = require(Shared.Sim.Rooms)
 local Rules = require(Shared.Sim.Run)
 local Here = script.Parent
 local Above = require(Here.Above)
+local Bust = require(Here.Bust)
 local Caught = require(Here.Caught)
 local Hands = require(Here.Hands)
 local Hud = require(Here.Hud)
@@ -41,6 +42,7 @@ local world: World.World? = nil
 local plan: any = nil
 local people: { any } = {} -- everybody on this porch: id, name, gifts, paint, playing
 local got: { [number]: boolean } = {} -- treasure in your pocket
+local found: { [string]: boolean } = {} -- buttons and treasure anybody has taken
 local back = false -- the server has put you on the porch again
 local stillTill = 0 -- caught: the dolls stand still until then
 local v3 = Vector3.new
@@ -104,9 +106,9 @@ local function from(name: string, at: Vector3?, pitch: number?)
 		return
 	end
 	local n = walls(at)
-	if (name == "snap" or name == "break" or name == "crash") and (far > 30 or n > 0) then
-		-- one doll fewer, wherever it was: that you have to hear
-		Sound.play(name, 0.5)
+	if name == "snap" or name == "break" or name == "crash" then
+		-- one doll fewer, wherever it was: that you have to hear, and from where
+		Sound.at(name, at, 1, math.min(n, 2), pitch)
 	else
 		Sound.at(name, at, 1, n, pitch)
 	end
@@ -117,6 +119,7 @@ end
 -- what the world does, and what that sounds like
 local HEARD: { [string]: string } = {
 	knock = "knock",
+	lock = "lock",
 	door = "open",
 	shut = "shut",
 	step = "doll",
@@ -217,6 +220,39 @@ local function loot(at: Vector3?)
 	Hud.treasure(list, at)
 end
 
+-- the second star: all buttons in night 1, all treasure after that
+local function allFound()
+	local what = if plan.night == 1 then "button" else "treasure"
+	local list = if plan.night == 1 then plan.buttons else plan.treasures
+	local n = 0
+	for _, t in list do
+		if found[what .. t.id] then
+			n += 1
+		end
+	end
+	Hud.all(if #list > 0 and n == #list then (if plan.night == 1 then "button" else "ring") else nil)
+end
+
+local busts: { [number]: { of: Model, view: ViewportFrame } } = {}
+Hud.head = function(id: any?): ViewportFrame?
+	local owner = if id then tonumber((tostring(id):gsub(":.*", ""))) else me.UserId
+	local player = owner and Players:GetPlayerByUserId(owner)
+	local body = player and player.Character
+	if not owner or not player or not body or not player:HasAppearanceLoaded() then
+		return nil
+	end
+	local b = busts[owner]
+	if not b or b.of ~= body then
+		local view = Bust.of(body)
+		if not view then
+			return nil
+		end
+		b = { of = body, view = view }
+		busts[owner] = b
+	end
+	return b.view:Clone()
+end
+
 local function onPorch(fade: number)
 	local w = world
 	if not w then
@@ -234,13 +270,16 @@ local function onPorch(fade: number)
 	local r = Hands.root()
 	local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
 	Hands.face(at + v3(0, 1.5, 0), v3(at.X, at.Y + 1.2, at.Z + 10))
-	got = {}
+	got, found = {}, {}
 	back = false
 	Watch.path = {}
 	Watch.state = "in"
 	Hud.reset()
 	Hud.show(true)
 	Hud.goal(plan.name, Words.find(plan.name), Color3.fromHex(plan.colour))
+	if not Watch.began then
+		Hud.goals(Words.goals(plan.night, plan.name, plan.goal or NightSim.goal(plan.night)))
+	end
 	Hud.buttons(0)
 	loot()
 	Settings.inside(true)
@@ -299,6 +338,11 @@ local function onCaught(d: any)
 		face = if head and head:IsA("BasePart") then head else nil,
 		above = function()
 			w:bare() -- nothing in your arms hangs over the little house
+		end,
+		eyes = function()
+			if line then
+				line:stare(d.k)
+			end
 		end,
 		seconds = if alone then 2 else math.max(2.4, d.back - now() - 0.1),
 		canSkip = alone,
@@ -457,6 +501,7 @@ handlers.go = function(d: any)
 	if d.owner == me.UserId then
 		Watch.began = d.began
 		Watch.path = {}
+		Hud.goals(nil)
 	else
 		dress()
 	end
@@ -488,12 +533,13 @@ handlers.broken = function(d: any)
 	local w = world :: World.World
 	local at = w.origin + v3(d.x, 2, d.z)
 	from(if d.by == "crash" then "crash" else "break", at)
-	Hud.split(d.owner .. ":" .. d.k)
-	if d.other then
-		Hud.split(d.owner .. ":" .. d.other)
-	end
-	if d.by == "crash" and d.owner == me.UserId then
-		Hud.crash(d.pay)
+	Hud.smash(d.owner .. ":" .. d.k, if d.other then d.owner .. ":" .. d.other else nil)
+	if d.owner == me.UserId then
+		if d.by == "crash" then
+			Hud.crash(d.pay)
+		else
+			Hud.snap(d.pay)
+		end
 	end
 	Watch.log("broken", d)
 end
@@ -517,9 +563,19 @@ handlers.pick = function(d: any)
 			end
 		end
 	end
+	if d.id and (d.what == "treasure" or d.what == "button") then
+		found[d.what .. d.id] = true
+		allFound()
+	end
 end
 handlers.drop = function()
 	Hud.goal(plan.name, Words.find(plan.name), Color3.fromHex(plan.colour))
+end
+handlers.back = function(d: any)
+	if d.id then
+		found[tostring(d.what) .. d.id] = nil
+		allFound()
+	end
 end
 handlers.buttons = function(d: any)
 	local r = Hands.root()
@@ -584,7 +640,7 @@ Hud.onUse = function()
 end
 
 local function aim(w: World.World, p: Vector3)
-	local at: Vector3?, what: string? = nil, nil
+	local at: Vector3?, what: string?, held = nil, nil, false
 	local lever, on = w.lever, plan.lever
 	-- plan.lever stands just in front of the wall, w.lever is in it
 	if
@@ -595,17 +651,18 @@ local function aim(w: World.World, p: Vector3)
 	then
 		at, what = lever, "lever"
 	elseif w.holding and w.ghost then
-		at, what = w.origin + v3(w.ghost.x, w.built:height(w.ghost.x, w.ghost.z) + 0.8, w.ghost.z), "trap"
+		-- on the trap in your hand: the footprint it goes to is often below the picture
+		at, what, held = w.handAt, "trap", true
 	end
 	Watch.target = what
-	Hud.marker(at, what)
+	Hud.marker(at, what, held)
 	Hud.use(what)
 end
 
 -- ---------------------------------------------------------------- every frame
 local lastPos: Vector3? = nil
 local stride, pictureAt, touchedAt, dressAt = 0, 0, 0, 0
-local gateWarned = 0
+local gateWarned, rattled = 0, 0
 RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local w = world
 	local r = Hands.root()
@@ -704,6 +761,20 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			Hud.edge(a, if math.abs(a) > 0.75 and open then 1 - w.near / 16 else 0)
 		else
 			Hud.edge(0, 0)
+		end
+		-- against the shut front door: it gives a little in its lock
+		local body = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+		if
+			not w.open
+			and p.Z > 0
+			and p.Z < 2.8
+			and math.abs(p.X - plan.start.x) < 2.6
+			and t - rattled > 1.2
+			and body
+			and body.MoveDirection.Z < -0.4
+		then
+			rattled = t
+			w:rattle()
 		end
 		local g = w.gate
 		-- once each time it sinks, not again and again while it waits for somebody who stands in it

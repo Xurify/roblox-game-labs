@@ -262,36 +262,70 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 	for i, k in order do
 		rank[k] = i
 	end
+	local function window(at: CFrame, on: boolean)
+		local pane = part(
+			into,
+			v3(3.4, 4.8, 0.16),
+			at,
+			if on then rgb(255, 196, 112) else rgb(26, 36, 78),
+			if on then Mat.Neon else Mat.SmoothPlastic
+		)
+		pane.CastShadow = false
+		if not on then
+			pane.Reflectance = 0.12
+		end
+		for s = -1, 1, 2 do
+			part(into, v3(0.45, 5.4, 0.5), at * cf(s * 1.9, 0, -0.12), TRIM, Mat.Wood)
+			part(into, v3(1.2, 5.2, 0.2), at * cf(s * 2.75, 0, 0), BOARD:Lerp(rgb(24, 30, 70), 0.6), Mat.WoodPlanks)
+		end
+		part(into, v3(4.6, 0.45, 0.7), at * cf(0, 2.6, -0.16), TRIM, Mat.Wood)
+		part(into, v3(4.8, 0.35, 1), at * cf(0, -2.55, -0.3), TRIM, Mat.Wood)
+		part(into, v3(0.16, 4.8, 0.24), at * cf(0, 0, -0.04), TRIM, Mat.Wood)
+		part(into, v3(3.4, 0.16, 0.24), at * cf(0, 0.5, -0.04), TRIM, Mat.Wood)
+		Make.pace()
+	end
 	for row = 0, 2 do
 		for col = -2, 2 do
 			if row == 0 and math.abs(col) < 1 then
 				continue
 			end
-			local at = base * cf(col * 8.4, 4.9 + row * 8.9, -0.62)
 			n += 1
 			local on = if row == 0 then false else (rank[(row - 1) * 5 + col + 3] or 99) <= lit
-			local pane = part(
-				into,
-				v3(3.4, 4.8, 0.16),
-				at,
-				if on then rgb(255, 196, 112) else rgb(26, 36, 78),
-				if on then Mat.Neon else Mat.SmoothPlastic
-			)
-			pane.CastShadow = false
-			if not on then
-				pane.Reflectance = 0.12
-			end
-			for s = -1, 1, 2 do
-				part(into, v3(0.45, 5.4, 0.5), at * cf(s * 1.9, 0, -0.12), TRIM, Mat.Wood)
-				part(into, v3(1.2, 5.2, 0.2), at * cf(s * 2.75, 0, 0), BOARD:Lerp(rgb(24, 30, 70), 0.6), Mat.WoodPlanks)
-			end
-			part(into, v3(4.6, 0.45, 0.7), at * cf(0, 2.6, -0.16), TRIM, Mat.Wood)
-			part(into, v3(4.8, 0.35, 1), at * cf(0, -2.55, -0.3), TRIM, Mat.Wood)
-			part(into, v3(0.16, 4.8, 0.24), at * cf(0, 0, -0.04), TRIM, Mat.Wood)
-			part(into, v3(3.4, 0.16, 0.24), at * cf(0, 0.5, -0.04), TRIM, Mat.Wood)
-			Make.pace()
+			window(base * cf(col * 8.4, 4.9 + row * 8.9, -0.62), on)
 		end
 	end
+	-- the back, which you see from every courtyard: the same boards and windows. In the lit one somebody stands
+	local back = base * cf(0, 0, 16.28) * ang(0, pi, 0)
+	for i = 0, 8 do
+		part(
+			into,
+			v3(W, 0.14, 0.2),
+			back * cf(0, 13.4 + i * 1.6, 0) * ang(0.2, 0, 0),
+			BOARD:Lerp(WHITE, 0.02),
+			Mat.Wood
+		)
+	end
+	for _, y in { 12.7, 19.9, H3 } do
+		part(into, v3(W + 0.6, 0.5, 0.7), back * cf(0, y, -0.05), TRIM, Mat.Wood)
+	end
+	for s = -1, 1, 2 do
+		part(into, v3(1.1, H3 - 12.6, 0.7), back * cf(s * W / 2, (H3 + 12.6) / 2, 0), TRIM, Mat.Wood)
+	end
+	for row = 0, 1 do
+		for col = -2, 2 do
+			window(back * cf(col * 8.4, 16.3 + row * 7.1, -0.06), row == 1 and col == -1)
+		end
+	end
+	local who = back * cf(-8.4 + 0.3, 16.3 + 7.1, -0.16)
+	local dark = rgb(46, 30, 34)
+	local skull = part(into, v3(1.15, 1.35, 0.06), who * cf(0, 0.1, 0), dark, Mat.SmoothPlastic)
+	local egg = Instance.new("SpecialMesh")
+	egg.MeshType = Enum.MeshType.Sphere
+	egg.Parent = skull
+	local trunk = part(into, v3(1.7, 2.4, 0.05), who * cf(0, -1.6, 0), dark, Mat.SmoothPlastic)
+	local soft = Instance.new("SpecialMesh")
+	soft.MeshType = Enum.MeshType.Sphere
+	soft.Parent = trunk
 	-- ------------------------------------------------ porch: deck, posts, a little roof, steps
 	local plank = rgb(150, 128, 128)
 	local deck = part(into, v3(18, 1, 11), base * cf(0, -0.5, -6), plank, Mat.Wood, true)

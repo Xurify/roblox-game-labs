@@ -361,7 +361,7 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 	["break"] = {
 		group = "big",
 		jitter = 0.05,
-		reach = 90,
+		reach = 400, -- the whole house has to hear it
 		duck = 0.5,
 		duckFor = 0.8,
 		layers = {
@@ -375,7 +375,7 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 	crash = {
 		group = "big",
 		jitter = 0.04,
-		reach = 120,
+		reach = 400,
 		duck = 0.8,
 		duckFor = 1.5,
 		layers = {
@@ -437,7 +437,7 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 	},
 	snap = {
 		group = "big",
-		reach = 110,
+		reach = 400,
 		duck = 0.4,
 		duckFor = 0.4,
 		layers = { { s = "snap", vol = 0.9 }, { s = "jaw", vol = 0.8 } },

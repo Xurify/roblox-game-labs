@@ -7,7 +7,9 @@
 --     line:step(now, dt, me)          me = your place in the house, or nil. Call once per frame
 --     line.dolls[k]                   { k, here, pos, yaw, speed, walker }; only the ones in the house have here = true
 --     line:leave(k) / line:burst(k)   gone quietly / falls apart
---     line:lever(k) / line:snap(k)    reaches for the lever / its head turns to you for 0.3 s
+--                                     burst(k, hold, back): stands frozen for `hold` seconds first; back = thrown back
+--     line:lever(k) / line:snap(k)    reaches for the lever / its head turns to you and its eyes are open for 0.3 s
+--     line:stare(k)                   it stands in front of you with open eyes
 --     line:clear() / line:destroy()
 --     line.onStep(k, pos)  line.onEnter(k)      a foot came down, a doll crossed the doorstep (set them yourself)
 --     line.count = 8                  how many bodies are kept ready
@@ -43,6 +45,7 @@ export type Behind = typeof(setmetatable(
 		phase: number,
 		reach: number,
 		snap: number,
+		awake: boolean,
 		spin: number,
 		delay: number,
 		list: { Row },
@@ -244,6 +247,7 @@ function Behind.new(owner: number, origin: Vector3, parent: Instance, late: numb
 		phase = 0,
 		reach = 0,
 		snap = 0,
+		awake = false,
 		spin = math.random() * 6,
 		delay = late or Config.Delay,
 		origin = origin,
@@ -328,6 +332,10 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 			head = CFrame.Angles(0, math.clamp(want, -2.3, 2.3) * math.min(1, self.snap / 0.06), 0)
 		end
 		pose(self, "Neck", head)
+		if self.awake ~= (self.snap > 0) then
+			self.awake = self.snap > 0
+			Doll.eyes(model, self.awake)
+		end
 		Doll.turn(model, self.spin)
 	end
 	return foot
@@ -523,13 +531,14 @@ function Line.leave(self: Line, k: number)
 			for _, j in d.walker.joints do
 				j.motor.C0 = j.rest
 			end
+			Doll.eyes(m, false)
 			m.Parent = nil
 			table.insert(self.spare, m)
 		end
 	end
 end
 
-function Line.burst(self: Line, k: number)
+function Line.burst(self: Line, k: number, hold: number?, back: boolean?)
 	self.gone[k] = true
 	local d = self.dolls[k]
 	if not d then
@@ -538,12 +547,21 @@ function Line.burst(self: Line, k: number)
 	self.dolls[k] = nil
 	d.gone, d.here = true, false
 	local w = d.walker
-	if w.model then
-		local ahead = CFrame.Angles(0, w.yaw, 0).LookVector
-		Doll.burst(w.model, self.parent, ahead * w.speed * 0.8, self.origin.Y + 0.1)
+	local model = w.model
+	local function go()
+		if model and model.Parent then
+			local ahead = CFrame.Angles(0, w.yaw, 0).LookVector * math.max(w.speed, 5)
+			Doll.burst(model, self.parent, ahead * (if back then -0.5 else 0.8), self.origin.Y + 0.1, hold ~= nil)
+		end
+		w:destroy()
+		stock(self)
 	end
-	w:destroy()
-	stock(self)
+	if hold and model then
+		Doll.glow(model, 1) -- one red frame, then the wood flies
+		task.delay(hold, go)
+	else
+		go()
+	end
 end
 
 function Line.lever(self: Line, k: number)
@@ -557,6 +575,16 @@ function Line.snap(self: Line, k: number)
 	local d = self.dolls[k]
 	if d then
 		d.walker.snap = 0.3
+	end
+end
+
+function Line.stare(self: Line, k: number)
+	local d = self.dolls[k]
+	local w = d and d.walker
+	if w and w.model then
+		w.awake = true
+		Doll.eyes(w.model, true)
+		pose(w, "Neck", CFrame.Angles(-0.04, 0, 0.14))
 	end
 end
 
