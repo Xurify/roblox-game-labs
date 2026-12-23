@@ -2,6 +2,7 @@
 --[[ Every thing, as a small figure: the same one lies in the dream, is in your hands, stands in your room and is on the row
 of pictures. All of them are toys somebody made by hand: wool, felt, cloth, painted wood.
   Things.prepare(step?)            makes the shapes once (yields); before that, build gives an empty figure
+  Things.life(model, id, t, k) -> CFrame     moves its parts; the answer is how the whole of it moves
   Things.build(id) -> Model        about 2 to 7 studs, its middle at the root, front towards -z
   Things.size[id]                  studs from the middle to the floor
 ]]
@@ -937,6 +938,101 @@ function Things.build(id: string): Model
 	local m = Make.figure(id)
 	all[id][3](m)
 	return m
+end
+
+-- each of them is alive: parts that swing, nod or rock, and the way the whole thing moves. `k` 1 in your hands, 0.5 at rest
+local swings: { [string]: { [string]: (number) -> CFrame } } = {
+	sheep = {
+		sheepface = function(t)
+			return C(0, sin(t * 2.6) * 0.05, 0) * A(sin(t * 1.3) * 0.12, sin(t * 0.7) * 0.22, 0)
+		end,
+		sheepbell = function(t)
+			return A(sin(t * 5) * 0.1, 0, sin(t * 4.1) * 0.1)
+		end,
+	},
+	sea = {
+		jarsea = function(t)
+			return A(sin(t * 1.7) * 0.07, 0, cos(t * 1.3) * 0.07)
+		end,
+		jarboat = function(t)
+			return C(0, sin(t * 1.9) * 0.06, 0) * A(sin(t * 1.7 + 0.6) * 0.17, sin(t * 0.4) * 0.5, cos(t * 1.3) * 0.2)
+		end,
+	},
+	door = {
+		doorleaf = function(t)
+			return A(0, sin(t * 0.8) * 0.16, 0)
+		end,
+	},
+	clock = {
+		pendulum = function(t)
+			return A(0, 0, sin(t * pi) * 0.22)
+		end,
+	},
+	sun = {
+		suncap = function(t)
+			return A(sin(t * 1.4) * 0.05, 0, sin(t * 1.1) * 0.06)
+		end,
+	},
+	moon = {
+		moonstring = function(t)
+			return A(sin(t * 1.6) * 0.16, 0, cos(t * 1.2) * 0.16)
+		end,
+	},
+	tree = {
+		tree = function(t)
+			return A(sin(t * 1.1) * 0.03, 0, cos(t * 0.9) * 0.03)
+		end,
+	},
+}
+local bodies: { [string]: (number) -> CFrame } = {
+	sock = function(t) -- creeps like a caterpillar
+		return A(0, sin(t * 2.4) * 0.12, sin(t * 4.8) * 0.06)
+	end,
+	sheep = function(t)
+		return C(0, math.abs(sin(t * 3)) * 0.1, 0) * A(sin(t * 3) * 0.05, 0, 0)
+	end,
+	whale = function(t)
+		return C(0, sin(t * 1.6) * 0.14, 0) * A(sin(t * 1.6 + 1) * 0.12, sin(t * 2.3) * 0.13, sin(t * 0.9) * 0.06)
+	end,
+	cloud = function(t)
+		return C(0, sin(t * 1.1) * 0.12, 0) * A(0, 0, sin(t * 0.8) * 0.05)
+	end,
+	teapot = function(t) -- the lid rattles, it wants to pour
+		return A(0, 0, sin(t * 1.4) * 0.09 + (if t % 4 < 0.5 then sin(t * 44) * 0.03 else 0))
+	end,
+	train = function(t)
+		return C(0, math.abs(sin(t * 9)) * 0.035, 0) * A(0, sin(t * 1.2) * 0.07, 0)
+	end,
+	sun = function(t)
+		return A(sin(t * 1.2) * 0.05, 0, sin(t * 0.8) * 0.07)
+	end,
+}
+local calm = function(t: number): CFrame
+	return A(sin(t * 1.1) * 0.035, 0, sin(t * 1.4) * 0.045)
+end
+type Joint = { weld: Weld, base: CFrame, fn: (number) -> CFrame }
+local joints: { [Model]: { Joint } } = setmetatable({}, { __mode = "k" }) :: any
+function Things.life(m: Model, id: string, t: number, k: number): CFrame
+	local list = swings[id]
+	if list then
+		local mine = joints[m]
+		if not mine then
+			mine = {}
+			for _, w in m:GetDescendants() do
+				local p = if w:IsA("Weld") then w.Part1 else nil
+				local fn = p and list[p.Name]
+				if fn then
+					table.insert(mine, { weld = w :: Weld, base = (w :: Weld).C0, fn = fn })
+				end
+			end
+			joints[m] = mine
+		end
+		for _, j in mine do
+			-- its place in the mesh is its middle; it turns about the middle of the whole thing
+			j.weld.C0 = CFrame.identity:Lerp(j.fn(t), k) * j.base
+		end
+	end
+	return CFrame.identity:Lerp((bodies[id] or calm)(t), k)
 end
 
 return Things

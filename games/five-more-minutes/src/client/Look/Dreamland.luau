@@ -582,13 +582,18 @@ function Dreamland.step(t: number, dt: number, c: any)
 			local k = 1 - math.exp(-dt * 16)
 			local new = CFrame.new(held.Position) * now.Rotation:Lerp(held.Rotation, k)
 			x.at = new
-			Make.move(x.model, new * CFrame.new(0, math.sin(t * 2 + iid) * 0.08, 0))
+			Make.move(x.model, new * Things.life(x.model, x.id, t + iid, 1))
 		else
 			x.at = nil
 			local rise = 1 - (1 - x.up) ^ 3
 			local bob = if x.id == "moon" or x.id == "cloud" or x.id == "whale" or x.id == "sun" then 1.6 else 0
 			local y = size - 0.35 + bob + math.sin(t * 1.3 + iid) * 0.25 - (1 - rise) * (size * 2 + 2 + bob)
-			Make.move(x.model, CFrame.new(stand(x.x, x.z, wave, y)) * CFrame.Angles(0, t * 0.35 + iid, 0))
+			Make.move(
+				x.model,
+				CFrame.new(stand(x.x, x.z, wave, y))
+					* CFrame.Angles(0, t * 0.35 + iid, 0)
+					* Things.life(x.model, x.id, t + iid, 0.6)
+			)
 		end
 	end
 end
