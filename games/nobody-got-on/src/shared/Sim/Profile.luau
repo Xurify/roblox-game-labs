@@ -102,7 +102,7 @@ end
 
 -- ---------------------------------------------------------------- the line map
 -- stop n is open when you have brought so many people home
-Profile.OPEN = { 0, 0, 3, 8, 16, 28, 45, 70, 100, 140, 190, 250, 320, 400, 500, 620, 760, 920, 1100, 1350 }
+Profile.OPEN = { 0, 0, 3, 8, 16, 28, 45, 70, 100, 140, 190, 250, 330, 430, 560, 720, 920, 1180, 1500, 1900 }
 
 function Profile.open(data: Data): number
 	local n = 0

@@ -8,6 +8,19 @@ return function(t, ctx)
 		t.ok(game:GetService("ServerScriptService"):FindFirstChild("Server"), "ServerScriptService.Server")
 		t.ok(game:GetService("ReplicatedStorage"):FindFirstChild("Shared"), "ReplicatedStorage.Shared")
 		local playerScripts = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
-		t.ok(playerScripts and playerScripts:FindFirstChild("Client"), "StarterPlayerScripts.Client")
+		local client = playerScripts and playerScripts:FindFirstChild("Client")
+		t.ok(client, "StarterPlayerScripts.Client")
+		for _, name in { "Main", "Ride", "StopKit", "Hands", "Hud", "HudEnd", "HudIcons", "Tester", "Plain", "Stops" } do
+			t.ok(client:FindFirstChild(name), "Client." .. name)
+		end
+		local server = game:GetService("ServerScriptService").Server
+		for _, name in { "Main", "Trip", "Body", "Save", "Stops" } do
+			t.ok(server:FindFirstChild(name), "Server." .. name)
+		end
+		-- the remotes are made by the server's Main, never by hand
+		local source = fs.readFile("src/server/Main.server.luau")
+		for _, name in { "Ask", "Tell", "Feel", "Drive" } do
+			t.ok(string.find(source, '.Name = "' .. name .. '"', 1, true), "remote " .. name)
+		end
 	end)
 end

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Rule = require(ReplicatedStorage.Shared.Sim.Stops.Shelter)
 local StopTypes = require(ReplicatedStorage.Shared.StopTypes)
+local Scene = require(script.Parent.ShelterScene)
 
 local Shelter = {}
 
@@ -14,6 +15,7 @@ function Shelter.new(kit: StopTypes.Kit, plan: Rule.Plan): StopTypes.ClientPart
 	local uses: { StopTypes.Usable } = {}
 	local with: { [number]: number } = {}
 	local asked = 0
+	local scene = Scene.build(kit.place, plan.spots, kit.order.seed, plan.rain)
 
 	for i, s in plan.spots do
 		local at = CFrame.new(s.x, BusPlan.GROUND + 2, s.z) * CFrame.Angles(0, math.pi / 2 + s.face, 0)
@@ -48,6 +50,7 @@ function Shelter.new(kit: StopTypes.Kit, plan: Rule.Plan): StopTypes.ClientPart
 			end
 		end,
 		step = function(dt)
+			Scene.step(scene, dt)
 			asked += dt
 			if asked < 0.25 then
 				return

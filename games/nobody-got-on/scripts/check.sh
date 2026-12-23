@@ -14,6 +14,7 @@ step() {
 	shift
 	if out=$("$@" 2>&1); then
 		echo "ok   $name"
+		[ "$name" = tests ] && echo "$out"
 	else
 		echo "FAIL $name"
 		echo "$out" | tail -40
@@ -27,7 +28,20 @@ step sourcemap rojo sourcemap default.project.json -o sourcemap.json
 step types luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=@roblox="$DEFS" --no-strict-dm-types src
 mkdir -p build
 step build rojo build default.project.json -o "build/$SLUG.rbxl"
-step tests lune run tests/run "$SLUG"
+# the slow specs play hundreds of nights, split over six processes
+tests() {
+	local pids=() bad=0 dir
+	dir=$(mktemp -d)
+	for i in 0 1 2 3 4 5; do
+		lune run tests/run "$SLUG" "$i" 6 >"$dir/$i" 2>&1 &
+		pids+=($!)
+	done
+	for p in "${pids[@]}"; do wait "$p" || bad=1; done
+	cat "$dir"/*
+	rm -r "$dir"
+	return $bad
+}
+step tests tests
 
 echo "elapsed $(($(date +%s%3N) - start))ms (target < 5000ms)"
 [ "$fail" -eq 0 ] && echo "CHECK PASSED" || echo "CHECK FAILED"

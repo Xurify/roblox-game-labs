@@ -1,11 +1,14 @@
 --!nocheck
--- Lune test runner: `lune run tests/run <slug>` runs every tests/*.spec.luau.
+-- Lune test runner: `lune run tests/run <slug> [part parts]` runs every tests/*.spec.luau.
+-- Slow specs use ctx.part and ctx.parts to do only their share; scripts/check.sh runs all parts at the same time.
 -- A spec returns function(t, ctx). Use t.test(name, fn), t.eq, t.ok, t.near.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local ctx = { slug = process.args[1] or "game" }
 ctx.place = "build/" .. ctx.slug .. ".rbxl"
+
+ctx.part, ctx.parts = tonumber(process.args[2]) or 0, tonumber(process.args[3]) or 1
 
 local passed, failed = 0, {}
 local t = { current = "" }
@@ -42,6 +45,9 @@ table.sort(files)
 for _, file in files do
 	if string.match(file, "%.spec%.luau$") then
 		t.current = file
+		if ctx.part > 0 and not string.match(file, "^slow") then
+			continue -- the quick ones run once
+		end
 		local path = "./" .. string.gsub(file, "%.luau$", "")
 		local ok, spec = pcall(require, path)
 		if ok then
