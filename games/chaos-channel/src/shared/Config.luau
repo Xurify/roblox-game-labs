@@ -15,6 +15,8 @@ local Config = {
 
 	Match = {
 		Contestants = 10,
+		FirstContestants = 6, -- a newcomer's very first episode: few faces to learn
+		FirstCalmSeconds = 60, -- and no disasters until their first win, or this long
 		FirstIntermissionSeconds = 12,
 		TitleSeconds = 11, -- the first show leaves the title at least this long
 		HoldForTitleSeconds = 40, -- and waits this long for a slow computer to finish loading
@@ -67,6 +69,7 @@ local Config = {
 		StagehandDamageMult = 1.0, -- the practice opponent ignores show heat: three good bonks
 		NoHumansDamageMult = 3.5, -- once every human is out, the cast wraps the episode up
 		StagehandHealth = 45,
+		StagehandReserved = 75, -- until then only the newcomer can bonk their practice opponent
 		StagehandBonkMult = 0.4, -- what a rookie takes from their practice opponent
 		GiantDamageMult = 1.5,
 		GiantBonusHealth = 50,

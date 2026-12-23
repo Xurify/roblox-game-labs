@@ -162,6 +162,8 @@ local lastResults: { [string]: any }? = nil
 local primeMatch = false
 local matchHumans = 0
 local extraBots = 0
+-- A very first episode opens quietly: a small cast and no disasters until the newcomer has won a bonk.
+local opening = { calm = false, total = Config.Match.Contestants }
 
 -- Next time on...: tonight's card, the three on offer and who pressed Roll it!
 local loop = {
@@ -545,6 +547,13 @@ local function damageContestant(victim: Contestant, rawAmount: number, attacker:
 	if attacker then
 		if attacker.faction == victim.faction then
 			return
+		end
+		if
+			victim.role == "stagehand"
+			and attacker.id ~= victim.allyId
+			and matchTime() < Config.Combat.StagehandReserved
+		then
+			return -- the first bonk belongs to the newcomer
 		end
 		local heat = Zone.heat(Config.Combat.Heat, matchTime())
 		if victim.role == "stagehand" then
@@ -1216,7 +1225,10 @@ function Match.start()
 	matchHumans = #roster
 	primeMatch = Meta.isPrimeTime()
 
-	local targetTotal = math.max(Config.Match.Contestants + extraBots, #roster)
+	local solo = if #roster == 1 then Data.get(roster[1]) else nil
+	opening.calm = solo ~= nil and solo.matches == 0
+	opening.total = (if opening.calm then Config.Match.FirstContestants else Config.Match.Contestants) + extraBots
+	local targetTotal = math.max(opening.total, #roster)
 	local factionCounter = 1
 	local rookies: { Contestant } = {}
 	for i, pl in roster do
@@ -1657,7 +1669,7 @@ local function stepBroadcast()
 		timeLeft = math.max(0, math.ceil(phaseEndsAt - t)),
 		matchSeconds = if phase == "live" then math.floor(matchTime()) else 0,
 		alive = #alive,
-		total = Config.Match.Contestants,
+		total = opening.total,
 		arena = if currentArena then currentArena.name else "Sunset Backlot",
 		arenaCenter = if currentArena then currentArena.center else Vector3.zero,
 		zoneRadius = math.floor(zoneRadius),
@@ -1721,7 +1733,7 @@ local function stepCard(mt: number)
 			loop.ruleRead = true
 			announceMatch(`House rule: {rule.line}`, "prime")
 		end
-		if not loop.opened and mt >= T.OpenerAt then
+		if not loop.opened and mt >= T.OpenerAt and not opening.calm then
 			loop.opened = true
 			Match.fireEvent(card.opener, true, "TONIGHT'S OPENER")
 		end
@@ -1946,8 +1958,20 @@ function Match.step(dt: number)
 			end
 		end
 
+		if opening.calm then
+			local won = false
+			for _, c in contestants do
+				won = won or (c.player ~= nil and c.kills > 0)
+			end
+			if won or mt >= Config.Match.FirstCalmSeconds then
+				opening.calm = false
+				directorState.lastEventAt = t - DIRECTOR_CFG.GlobalCooldown + 8
+			end
+			nextBallotAt = math.max(nextBallotAt, t + 20)
+		end
+
 		-- Bot Director
-		if not directorPlayer then
+		if not directorPlayer and not opening.calm then
 			local pick = DirectorAI.choose(Director, DIRECTOR_CFG, directorState, {
 				now = t,
 				alive = #alive,
