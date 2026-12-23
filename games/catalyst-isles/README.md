@@ -2,7 +2,7 @@
 
 An original Roblox elemental-gauntlet battlegrounds and co-op raid prototype built around a data-driven Elemental Chemistry Engine.
 
-Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
+Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md). Why it works this way: [docs/decisions.md](docs/decisions.md).
 
 ## In pictures
 
@@ -28,7 +28,7 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 2. **Chain reactions.** Six elements (`Fire`, `Frost`, `Storm`, `Toxic`, `Wind`, `Stone`) react with auras on rivals and with the ground (`Water`, `Oil`, `Grass`, `Ice`, `Burning`, `Mud`, `Miasma`). Every link rings one note higher.
 3. **Pour both.** Every reaction drops a gold bead into the dish between your flasks. Eight beads fill it. Then `C` (or a tap on the lit dish) sends both flasks up at once: they circle, drag the crowd in and land as one blast that throws everyone near it. Rivals can do it too, and a pink circle shows where to get out of.
 4. **Bank.** Take your shards to a shrine. A porcelain slate shows your longest chain, your best and the next mark, and its button leads on to One Spark. Only unbanked shards are ever at risk.
-5. **One Spark.** A courtyard of urns, new each UTC day and the same for everyone. One throw: how many break? Three counted tries, then practice. The board is small enough that the game knows how every opening would have gone.
+5. **One Spark.** A courtyard with twelve urns and a goal on the wall, like "Break 5". You get one throw. Reach the goal and new urns rise for the next court; miss it and you see the best throw there was, and start again. How many courts can you reach? Every run is different, and every goal can be reached: the game plays out all 24 throws first.
 6. **Raids and ranked duels.** Bots fill empty places. Boss armor breaks through reactions; raw damage does 10%.
 
 ## Controls
@@ -38,7 +38,7 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 
 ## Architecture
 - `src/shared/Config.luau` — Single source of truth for gauntlets, islands, rewards, raids, weather bosses, mutations, merchant, forge, and monetization stubs.
-- `src/shared/Sim/` — Pure Luau simulation modules (zero Roblox globals): `ReactionData` (60 data-driven reactions), `Chemistry` (deterministic terminating chain resolver), `Progression`, `Profile`, `Session`, `Pacing`, `Merchant`, `Mutations`, `BotBrain`, `Matchmaking`, `Trading`, `Schedule`, `Raid`, `Catalyst` (how the dish fills), `Spark` (the daily court and its solver).
+- `src/shared/Sim/` — Pure Luau simulation modules (zero Roblox globals): `ReactionData` (60 data-driven reactions), `Chemistry` (deterministic terminating chain resolver), `Progression`, `Profile`, `Session`, `Pacing`, `Merchant`, `Mutations`, `BotBrain`, `Matchmaking`, `Trading`, `Schedule`, `Raid`, `Catalyst` (how the dish fills), `Spark` (the row of courts, its goals and its solver).
 - `src/server/` — Authoritative server runtime: `World` (destructible arena tiles/props, Haven hub, terrain ocean), `Combat`, `Bots`, `Modes` (Battlegrounds FFA, 1v1/2v2/3v3 Ranked, Co-op Raids, Awakening Trial, Hourly Weather Boss), `Economy`, `PlayerData` (`pcall`-wrapped DataStore with in-memory fallback), `Clock`, `Net`, `Tester`.
 - `src/client/` — `Title`, `OneSpark`, `Slates`, `Audio`, `Scenery`, `Theme`, `FX` (primitives-only spell visuals, reaction bursts, hit-stop camera kick, telegraphs, overhead HP/aura/armor bars, soft-lock highlight), `Controls`, `HUD`, `Panels`, `TesterPanel` (Studio-only).
 

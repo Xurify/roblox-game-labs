@@ -48,9 +48,23 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
   one step of the scale; the end of a chain is a chord. One Spark holds its breath before the throw.
 
 ## The two loops
-- **One Spark** (`Sim/Spark.luau`, `OneSpark.luau`): one throw, twelve urns, one court a day for everyone. The Sim plays
-  all 24 openings, so "beat 13 of 24" is a fact. Three counted tries, then practice.
+- **One Spark** (`Sim/Spark.luau`, server and client `OneSpark.luau`): a row of courts, one throw each. Below is how it runs.
 - **The isles:** burn the green urn, chain rivals off the cliff, bank at a shrine, read the slate, go again.
+
+## One Spark: a row of courts
+- **Loop:** walk in (or press Again) → goal on the wall, "Break 5" → one throw → the chain → goal reached: the next court rises
+  → goal missed: the best throw as a pale ghost, the court you reached, "Again". Truth: the ghost. Number: the court. Next: Again.
+- **Goals** (`Spark.Stages`): each line says the goal and how many of the 24 throws may reach it. `Spark.court` rolls boards until
+  one fits (about 10, never more than 1,500), so a goal is always reachable. After the last line it stays at "Break 12".
+- **Tuning:** `tests/spark.spec.luau` plays a random and a thoughtful thrower. `SPARK_FULL=1 lune run tests/run catalyst-isles`
+  checks all 40,000 courts instead of 8,000.
+- **Rows:** the server rolls a seed. Everyone who starts gets the newest row, and only somebody who has already played it opens
+  another (`Spark.nextRow`). A run lives in server memory: walking out and back keeps it, leaving the game does not.
+- **Friends:** the player attribute `SparkRun` ("seed:court") says where somebody is. It feeds the tag over their hat and the
+  board you see after your own miss (`watch` in the client).
+- **Pay:** `Config.Rewards.SparkCourtShards` for each new court, `SparkHourShards` an hour at most. No co-play or relic bonus.
+- **Saves:** `spark = { top, runs, paid, since }`. The names from the daily court (`best`, `courts`, `day`) are never read again.
+- Sizes: Roblox stops text at 100, so the goal on the wall sits in a frame with a UIScale.
 
 ## The Catalyst (both flasks at once)
 - `Sim/Catalyst.luau` counts reactions (0.25 s apart at least, rivals at half rate); numbers in `Config.Catalyst`.
@@ -75,7 +89,7 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
   saturated. Oil is a gold film, burning ground is live coals with flames, puddles differ in size and turn. The plaza has 7 oil tiles, down from 16 (`World.baseSurface`).
 - **Figures:** the display serif draws 1 like a capital I, so `Theme.figures` swaps any display label with a digit to the bold sans. `Theme.measure` follows the same rule.
 - **Ceremonies:** a chip while you fight, the big card after 3 s without damage, one at a time, never inside a duel or raid.
-- **Bank card:** one gold button, "One Spark" while tries are left, else "Sail on" (E, or D-pad up). A smaller bank a moment later does not replace the card.
+- **Bank card:** one gold button, "One Spark" until you have had a run there this visit, else "Sail on" (E, or D-pad up). A smaller bank a moment later does not replace the card.
 - **Calm start** (`Modes.lessonTick`, from the first human play: "what is all this chaos?"): steps 1 to 5, ends with the first bank or after `CALM_SECONDS`. `Combat.sheltered` blocks damage from passing rivals and other players, both ways. First visit: `Config.Bots.FirstVisitRivals`. Lesson lines use the big goal plate and nothing may replace them.
 - **Lab pictures leave out AlwaysOnTop billboards** (marker sign, damage numbers). They do show in the game.
 - **Newcomer shelter** counts only in the town (`mode == "battle"`). It used to make duel rivals ignore new players.

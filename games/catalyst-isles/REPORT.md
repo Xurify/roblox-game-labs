@@ -11,7 +11,7 @@
 2. **Left click** (or tap the fire flask) at the green urn. *Dragonfire*: the urns go up together, two rivals fly off, bells climb with each link of the chain.
 3. **Right click, then left click** near a rival: freeze, then melt.
 4. **Walk to a shrine** when the goal says "Bank your shards". A porcelain slate shows shards banked, longest chain, your best and the next mark. Its gold button (**E**) takes you to **One Spark**.
-5. **F2 > One Spark > Open the court.** Pick a flask and an urn: one throw. The slate says how many of 12 broke, how many of the 24 openings you beat, and the best possible today. **Throw again** is one press.
+5. **F2 > One Spark > Open the court.** The wall says "Break 3" and one urn blinks. Left click it: a big chain, then new urns rise and the wall says "Break 4". Go on until you miss a goal. The best throw plays as a pale chain, then a card says the court you reached. **Again** (or Space) starts a new run.
 6. **F2 > Events > Duel 1v1.** Fight a mage. The rival lands its first hit within about 5 to 8 s, even on a new player. The result card names the rival and shows the score, the rating change and your longest chain. **Again** goes straight to the next arena.
 
 ## 3. Retention hooks and how to trigger them
@@ -23,8 +23,9 @@ Open the Tester Panel with **F2** or the small tab on the right edge (Studio onl
 | H1 | Live arena | **Remove bots**, **Add bots** | Rivals leave and return |
 | H2 | Visible next unlock | Give > **Renown** | The tally fills; the next isle opens with a ceremony |
 | H2 | Rare mutations, told to the server | Give > **Mutation**, **Rare news** | Ceremony for you, an announcement tile for everyone |
-| H2 | One Spark, new each UTC day | One Spark > **Open the court**, **Tries back**, **Next court** | Three counted tries, then practice; the next court has a new layout |
-| H3 | Coming back | One Spark > **Next court** after playing | Yesterday's court is drawn on the wall with its best opening |
+| H2 | One Spark, one more run | One Spark > **Open the court** | A goal on the wall, one throw, the next court; after a miss the best throw, your court and **Again** |
+| H2 | One Spark, harder courts | One Spark > **Skip 5 courts** | "Break 6" and more. A new best of 10 or more is told to the others on the server |
+| Safety | One Spark, saves from the daily court | One Spark > **Old save** | No "Best" on the wall or in the menu: the old number meant something else |
 | H3 | Kiln, 8 h | Menu > Market, start the kiln; Time > **Kiln ready** or **+1 day** | The relic is ready to collect |
 | H3 | Merchant, every 2 h | Time > **+2 hours** | A new set of offers |
 | H3 | Co-play bonus, 20% | Players and saving > **Co-op bonus** | Shards, renown and mastery are 1.2 times higher |
@@ -45,7 +46,7 @@ ok   build
 ok   tests
 CHECK PASSED
 ```
-Lune: **92 passed, 0 failed**. `chemistry` (every reaction, all 46,656 six-element sequences end), `spark` (731 daily courts: same day same court, the best opening is reachable, three tries), `pacing`, `economy` (28 days, casual and heavy), `sims`, `place`.
+Lune: **98 passed, 0 failed**. `chemistry` (every reaction, all 46,656 six-element sequences end), `spark` (2,000 rows of courts: every goal can be reached; a random thrower gets to court 3.6, a thoughtful one to 8.6), `pacing`, `economy` (28 days, casual and heavy; One Spark never pays better than a duel), `sims`, `place`.
 
 Measured by drivers on a hidden Studio at 1600 x 900, with other work on the machine:
 
@@ -73,9 +74,9 @@ Independent tester, 2026-12-23: **8.7 / 10**, given before the last round of fix
 - **First-minute clarity: 8.** One goal, one urn, one beam; a driver had its first knockouts at about 20 s.
 - **Game feel: 8.** Urns, launched rivals, climbing bells, kintsugi threads that show the chain's path.
 - **Mobile comfort: 6.** Built for thumbs and scaled for phones, but this build was not run on a phone profile.
-- **D1 hook: 8.** Pacing spec holds, and One Spark gives a result, a record and an "again".
-- **D7 hook: 7.** A new court each day, kiln, merchant, day 4 awakening. Nobody has lived with it for a week.
-- **Originality: 9.** A daily one-throw puzzle that runs on the same chemistry as the brawl.
+- **D1 hook: 8.** Pacing spec holds, and One Spark has a next court after every throw.
+- **D7 hook: 7.** Kiln, merchant, day 4 awakening. Nobody has lived with it for a week.
+- **Originality: 9.** A one-throw puzzle that runs on the same chemistry as the brawl.
 
 ### Top 3 known gaps
 1. **Not run on this build:** a phone profile and two real clients.

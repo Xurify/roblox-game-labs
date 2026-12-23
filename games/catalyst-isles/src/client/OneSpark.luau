@@ -277,6 +277,7 @@ local function buildWall()
 		pips = {},
 		goal = 0,
 	}
+	wall.right.TextTruncate = Enum.TextTruncate.AtEnd -- a friend's name can be long
 	for i = 1, Spark.Urns do
 		local p = Instance.new("ImageLabel")
 		p.BackgroundTransparency = 1
@@ -328,10 +329,19 @@ local function buildSign()
 		s.Parent = face
 		Theme.text(s, {
 			text = "One Spark",
-			size = 92,
+			size = 76,
 			font = Theme.Display,
 			color = Theme.Porcelain,
-			box = UDim2.fromScale(1, 1),
+			box = UDim2.new(1, 0, 0, 70),
+			align = CENTER,
+		})
+		Theme.text(s, {
+			text = "One throw. Break the urns.",
+			size = 34,
+			font = Theme.Bold,
+			color = Theme.Porcelain,
+			box = UDim2.new(1, 0, 0, 40),
+			pos = px(0, 68),
 			align = CENTER,
 		})
 	end
@@ -390,7 +400,7 @@ local function buildDock()
 			box = px(130, 50),
 			pos = px(116, 22),
 		})
-		if UserInputService.MouseEnabled then
+		if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
 			Theme.keycap(b, if slot == 1 then "LMB" else "RMB", UDim2.new(1, -14, 0, -12), Vector2.new(1, 0))
 		end
 		vials[slot] = { flask = f, button = b }
@@ -533,7 +543,7 @@ local function showCard(newBest: boolean)
 	end
 	phase = "over"
 	overAt = os.clock()
-	shiftGoal = 7
+	shiftGoal = if Screen.compact() then 11 else 9 -- the card must not cover the best throw
 	tally.Visible = false
 	local old = card:FindFirstChild("panel")
 	if old then
@@ -580,7 +590,7 @@ local function showCard(newBest: boolean)
 		GuiService.SelectedObject = b
 	end
 	card.Position = UDim2.new(1, 460, 0.5, 40)
-	Motion.spring(card, { Position = UDim2.new(1, -28, 0.5, 40) }, 3, 0.8)
+	Motion.spring(card, { Position = UDim2.new(1, -20, 0.5, if Screen.compact() then 0 else 40) }, 3, 0.8)
 	Sfx.play(if newBest and many then "trophy" else "page")
 end
 
@@ -663,11 +673,28 @@ local function runChain(r: Throw, c: Spark.Court): boolean
 	return token == mine
 end
 
+-- A wait that a click or a key cuts short, for those who have seen enough of the ghost.
+local skip = false
+local function hold(seconds: number)
+	local stop = os.clock() + seconds
+	while not skip and os.clock() < stop do
+		task.wait()
+	end
+end
+
 -- The truth after a miss: the same court, whole again but pale, and the best throw there was.
 local function runGhost(c: Spark.Court): boolean
 	local mine = token
 	phase = "ghost"
+	skip = false
 	dock.Visible = false
+	-- First the miss itself: the goal that was not reached.
+	wall.title.TextColor3 = Theme.Bad
+	Motion.pop(wall.title, 0.4)
+	hold(0.6)
+	if token ~= mine then
+		return false
+	end
 	threads:ClearAllChildren()
 	tally.Visible = false
 	wall.goal = 0
@@ -688,19 +715,19 @@ local function runGhost(c: Spark.Court): boolean
 	local first = pots[c.best.urn]
 	first.tag.Enabled = false
 	flaskOver(first, c.best.element)
-	task.wait(0.55)
+	hold(0.55)
 	local chain = Spark.play(RULES, c.urns, c.best.urn, c.best.element)
 	local count, depth = 0, -1
 	for _, b in chain.breaks do
 		if b.depth > depth then
 			if depth >= 0 then
-				task.wait(GHOST_BEAT)
+				hold(GHOST_BEAT)
 			end
 			depth = b.depth
 			Sfx.note(depth * 2, 0.3)
 		end
-		if token ~= mine or phase ~= "ghost" then
-			return token == mine
+		if token ~= mine then
+			return false
 		end
 		count += 1
 		fillWall(count, Art.Pink)
@@ -714,7 +741,7 @@ local function runGhost(c: Spark.Court): boolean
 			end
 		end
 	end
-	task.wait(0.6)
+	hold(0.6)
 	return token == mine
 end
 
@@ -777,6 +804,14 @@ local function onThrow(r: any)
 	info = r.spark
 	local c = board
 	if not OneSpark.active or phase ~= "thrown" or not c or c.seed ~= r.seed or c.n ~= r.court then
+		-- The answer came late or the player has walked out: no chain, only the new state.
+		if phase == "aim" and not watching then
+			if OneSpark.active and r.spark.over then
+				showCard(r.newBest)
+			else
+				toAim(not OneSpark.active)
+			end
+		end
 		return
 	end
 	-- Let the flask land first.
@@ -858,7 +893,7 @@ end
 
 -- With nothing to throw (after a miss, or standing outside) the board shows whoever is still playing.
 local function watch()
-	local free = not OneSpark.active or (phase == "over" and os.clock() - overAt > 2.5)
+	local free = not OneSpark.active or (phase == "over" and os.clock() - overAt > 4)
 	if not free or busy then
 		return
 	end
@@ -1082,6 +1117,10 @@ local function onInput(input: InputObject, processed: boolean)
 		again()
 		return
 	end
+	if phase == "ghost" and (mouse or kind == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.Space) then
+		skip = true
+		return
+	end
 	if processed or phase ~= "aim" or os.clock() - entered < 0.5 then
 		return
 	end
@@ -1169,11 +1208,13 @@ local function frame(dt: number)
 			end
 		end
 	end
+	-- Below 40 frames a second the spring in the cork would throw it off the flask for good.
+	local calm = math.min(dt, 1 / 40)
 	for _, f in floating do
-		Flask.step(f, dt, 0, math.sin(t * 2.6) * 2)
+		Flask.step(f, calm, 0, math.sin(t * 2.6) * 2)
 	end
 	for slot, v in vials do
-		Flask.step(v.flask, dt, math.clamp((flaskCool - t) / 1.5, 0, 1), math.sin(t * 1.3 + slot) * 1.5)
+		Flask.step(v.flask, calm, math.clamp((flaskCool - t) / 1.5, 0, 1), math.sin(t * 1.3 + slot) * 1.5)
 	end
 end
 
@@ -1182,7 +1223,10 @@ function OneSpark.setState(s: any)
 		return
 	end
 	-- During a throw the answer to that throw leads; the state only says the same thing sooner.
-	if phase == "aim" and folder then
+	if folder and phase == "wait" and not s.spark.over then
+		info = s.spark
+		toAim()
+	elseif folder and phase == "aim" then
 		local was = info
 		info = s.spark
 		local now = info :: Info
@@ -1217,7 +1261,7 @@ function OneSpark.start(remote: RemoteEvent)
 	card = Theme.frame(gui, px(400, 324), UDim2.new(1, 460, 0.5, 40), Vector2.new(1, 0.5))
 	card.Name = "Card"
 	card.Visible = false
-	Screen.autoScale(card, 0.72)
+	Screen.autoScale(card, 0.6)
 	ensureRings()
 	task.spawn(function()
 		for _ = 1, 40 do

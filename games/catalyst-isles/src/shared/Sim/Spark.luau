@@ -113,33 +113,28 @@ local function pairsOf(reactions: { Reaction }): Pairs
 	return index
 end
 
-local function gap(a: Urn, b: Urn): number
-	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
-end
-
-type Near = { urn: number, gap: number }
--- Everyone's neighbours, nearest first.
-local function neighbours(urns: { Urn }): { { Near } }
-	local out: { { Near } } = {}
+-- Everyone's neighbours, nearest first. Each is one number, distance squared times 16 plus the urn, so a
+-- plain sort is enough and a tie goes to the lower urn. Thousands of boards are weighed, so this has to be quick.
+local function neighbours(urns: { Urn }): { { number } }
+	local out: { { number } } = {}
 	for i, u in urns do
-		local list: { Near } = {}
+		local list: { number } = {}
 		for j, o in urns do
 			if j ~= i then
-				-- Sorted in while it is built: twelve urns are too few to call table.sort for.
-				local d = gap(u, o)
-				local at = #list + 1
-				while at > 1 and list[at - 1].gap > d do
-					at -= 1
-				end
-				table.insert(list, at, { urn = j, gap = d })
+				table.insert(list, ((u.x - o.x) ^ 2 + (u.z - o.z) ^ 2) * 16 + j)
 			end
 		end
+		table.sort(list)
 		out[i] = list
 	end
 	return out
 end
+-- The first number that is out of reach for a blast this wide.
+local function beyond(reach: number): number
+	return math.floor(reach * reach) * 16 + 16
+end
 
-local function play(index: Pairs, urns: { Urn }, near: { { Near } }, first: number, element: string): { Break }
+local function play(index: Pairs, urns: { Urn }, near: { { number } }, first: number, element: string): { Break }
 	local broken: { [number]: boolean } = {}
 	local breaks: { Break } = {}
 	local queue = { { urn = first, from = 0, depth = 0, element = element } }
@@ -164,11 +159,12 @@ local function play(index: Pairs, urns: { Urn }, near: { { Near } }, first: numb
 			reach = r.radius,
 			pass = pass,
 		})
+		local stop = beyond(r.radius)
 		for _, o in near[q.urn] do
-			if o.gap > r.radius then
+			if o >= stop then
 				break
-			elseif not broken[o.urn] then
-				table.insert(queue, { urn = o.urn, from = q.urn, depth = q.depth + 1, element = pass })
+			elseif not broken[o % 16] then
+				table.insert(queue, { urn = o % 16, from = q.urn, depth = q.depth + 1, element = pass })
 			end
 		end
 	end
@@ -226,7 +222,7 @@ end
 -- The same chain without the story: only how many break. A court is picked from many boards, so this one
 -- keeps no tables but a queue it uses again and again.
 local QUEUE: { number }, BY: { string } = table.create(128, 0), table.create(128, "")
-local function count(index: Pairs, urns: { Urn }, near: { { Near } }, first: number, element: string): number
+local function count(index: Pairs, urns: { Urn }, near: { { number } }, first: number, element: string): number
 	local broken, n = 0, 0
 	local head, tail = 1, 1
 	QUEUE[1], BY[1] = first, element
@@ -239,13 +235,13 @@ local function count(index: Pairs, urns: { Urn }, near: { { Near } }, first: num
 			n += 1
 			local paint = urns[i].element
 			local r = index[e][paint]
-			local reach, pass = r.radius, r.emit or paint
+			local stop, pass = beyond(r.radius), r.emit or paint
 			for _, o in near[i] do
-				if o.gap > reach then
+				if o >= stop then
 					break
 				end
 				tail += 1
-				QUEUE[tail], BY[tail] = o.urn, pass
+				QUEUE[tail], BY[tail] = o % 16, pass
 			end
 		end
 	end

@@ -741,6 +741,16 @@ local function drawIsles(root: Frame)
 	})
 	local spark = S.spark
 	local top = if type(spark) == "table" and num(spark.runs) > 0 then num(spark.top) else 0
+	if top == 0 then
+		Theme.text(strip, {
+			text = "One throw. Break the urns.",
+			size = 20,
+			box = px(300, 32),
+			pos = px(W - 284, 14),
+			anchor = Vector2.new(1, 0),
+			align = Enum.TextXAlignment.Right,
+		})
+	end
 	Theme.button(strip, {
 		label = if top > 0 then `One Spark: best {top}` else "One Spark",
 		name = "GoSpark",
