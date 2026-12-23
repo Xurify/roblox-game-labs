@@ -241,7 +241,10 @@ function Result.open(result: any, plan: any, acts: Acts)
 		end
 		local events = {}
 		for _, e in result.events do
-			table.insert(events, { t = e.t - ((mine.began or 0) - first), what = e.what, x = e.x, z = e.z })
+			table.insert(
+				events,
+				{ t = e.t - ((mine.began or 0) - first), what = e.what, x = e.x, z = e.z, pay = e.pay }
+			)
 		end
 		Above.play({
 			path = mine.path,

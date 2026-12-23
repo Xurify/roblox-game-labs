@@ -55,7 +55,7 @@ export type Result = {
 	gift: string?, -- scarf, hat, lantern, wings, hands: only the first time
 	-- for the view from above: every line's own walk, and what happened on it
 	routes: { { owner: number, began: number, path: { { number } } } }, -- t (since began), x, z
-	events: { { t: number, what: string, x: number, z: number } }, -- pickup, close, crash, snap, gate, out
+	events: { { t: number, what: string, x: number, z: number, pay: number? } }, -- pickup, close, crash, snap, gate, out
 }
 
 --[[ Remotes (folder Remotes in ReplicatedStorage): Ask (client to server), Tell (server to client).

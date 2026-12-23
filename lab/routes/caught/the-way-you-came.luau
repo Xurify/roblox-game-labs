@@ -95,7 +95,7 @@ return function(Lab)
 			end
 			if p0.Z < -1 then s = p0.Z end
 		end
-		local blocked, off, plan2, think, waited = false, 0, nil, 0, 0
+		local blocked, off, plan2, think, waited, pulled = false, 0, nil, 0, 0, -99
 		while true do
 			local dt = task.wait()
 			if Watch.state ~= "in" or Watch.world ~= w then free() return Watch.state end
@@ -122,12 +122,13 @@ return function(Lab)
 				end
 			end
 			local go, hide = true, false
+			-- the lever once in passing; after that the dolls pull it
+			if dir == 1 and Watch.target == "lever" and os.clock() - pulled > 12 and press() then pulled = os.clock() end
 			local g = lane.gate
 			if g and w.gate and w.gate.up < 0.8 then
 				local ahead = (g - s) * dir
 				if ahead > -0.5 and ahead < 4 then
 					go, hide = false, dir == -1
-					if dir == 1 and Watch.target == "lever" then press() end
 				end
 			end
 			if dir == -1 and s < 11 and not w.open then go, hide = false, true end

@@ -41,6 +41,7 @@ local plan: any = nil
 local people: { any } = {} -- everybody on this porch: id, name, gifts, paint, playing
 local got: { [number]: boolean } = {} -- treasure in your pocket
 local back = false -- the server has put you on the porch again
+local stillTill = 0 -- caught: the dolls stand still until then
 local v3 = Vector3.new
 
 local function now(): number
@@ -249,6 +250,7 @@ local function onCaught(d: any)
 		return
 	end
 	Watch.state = "caught"
+	stillTill = os.clock() + (if Settings.solo then 10 else 0.6)
 	Watch.log("caught", d)
 	Settings.inside(false)
 	Hands.free(false)
@@ -263,6 +265,19 @@ local function onCaught(d: any)
 	local doll = line and line.dolls[d.k]
 	local model = doll and doll.walker.model
 	local head = model and model:FindFirstChild("Head")
+	local body = doll and doll.walker.root
+	if body then
+		-- whichever way it was going: it has turned round to you
+		task.spawn(function()
+			local a = body.CFrame
+			local to = workspace.CurrentCamera.CFrame.Position
+			local b = CFrame.lookAt(a.Position, v3(to.X, a.Y, to.Z))
+			for i = 1, 6 do
+				RunService.RenderStepped:Wait()
+				body.CFrame = a:Lerp(b, i / 6)
+			end
+		end)
+	end
 	local path = table.clone(Watch.path)
 	local t = if Watch.began then w.now - Watch.began else 0
 	if #path == 0 then
@@ -581,6 +596,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 		if Watch.testing then
 			UserInputService.MouseIconEnabled = true
+		elseif
+			want
+			and UserInputService.MouseEnabled
+			and UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter
+		then
+			-- the camera does this too, but not after every screen that had the mouse
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 		end
 	end
 	local walked = 0
@@ -598,7 +620,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	end
 	Hands.step(dt, walked)
 	-- while you look at the doll that has you, it stands still
-	if w and (Watch.state ~= "caught" or not Settings.solo) then
+	if w and (Watch.state ~= "caught" or t > stillTill) then
 		w:step(now(), dt)
 	end
 	local p = here()

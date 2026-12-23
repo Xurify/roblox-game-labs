@@ -659,7 +659,7 @@ function Front.fill(self: Front, count: number)
 				* cf(math.cos(a) * r, 0.16 + layer * 0.155, math.sin(a) * r)
 				* ang(rng:NextNumber(-0.3, 0.3), a, rng:NextNumber(-0.3, 0.3)),
 			0.58,
-			GOLD
+			GOLD:Lerp(Color3.new(), 0.42 + (i % 3) * 0.05)
 		)
 		p.CastShadow = false
 	end

@@ -413,9 +413,9 @@ function Things.gate(parent: Instance, origin: Vector3, plan: any, height: Heigh
 			local s = if (i + row) % 2 == 0 then 1 else -1
 			local p = part(
 				into,
-				v3(g.width / 5 + 0.5, 0.42, 0.42),
+				v3(g.width / 5 + 0.5, 0.3, 0.3),
 				frame,
-				GOLD:Lerp(Color3.new(), 0.3 + (i + row) % 2 * 0.1),
+				GOLD:Lerp(Color3.new(), 0.5 + (i + row) % 2 * 0.1),
 				Mat.Neon
 			)
 			p.Shape = Enum.PartType.Cylinder
@@ -450,9 +450,9 @@ function Things.gate(parent: Instance, origin: Vector3, plan: any, height: Heigh
 				for k = 1, n do
 					local r = part(
 						into,
-						v3(d / n + 0.1, 0.28, 0.28),
+						v3(d / n + 0.1, 0.2, 0.2),
 						CFrame.lookAt(p:Lerp(q, (k - 0.5) / n), q) * ang(0, pi / 2, 0),
-						GOLD:Lerp(Color3.new(), 0.34),
+						GOLD:Lerp(Color3.new(), 0.5),
 						Mat.Neon
 					)
 					r.Shape = Enum.PartType.Cylinder

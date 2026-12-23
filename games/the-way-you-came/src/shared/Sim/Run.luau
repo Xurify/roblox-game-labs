@@ -91,7 +91,7 @@ export type Run = {
 	crashes: number,
 	bestRow: number,
 	began: number?, -- first step of this try
-	marks: { { t: number, what: string, x: number, z: number } },
+	marks: { { t: number, what: string, x: number, z: number, pay: number? } },
 	events: { Event },
 	pausedAt: number?,
 	looked: number,
@@ -103,8 +103,8 @@ local function say(run: Run, topic: string, data: any, to: number?)
 	table.insert(run.events, { topic = topic, data = data, to = to })
 end
 
-local function mark(run: Run, t: number, what: string, x: number, z: number)
-	table.insert(run.marks, { t = t - (run.began or t), what = what, x = x, z = z })
+local function mark(run: Run, t: number, what: string, x: number, z: number, pay: number?)
+	table.insert(run.marks, { t = t - (run.began or t), what = what, x = x, z = z, pay = pay })
 end
 
 function Run.reached(dx: number, dz: number, yaw: number): boolean
@@ -848,7 +848,7 @@ local function meet(run: Run, p: Player, doll: Doll, owner: number, t: number)
 			run.bestRow = math.max(run.bestRow, p.row)
 			local n = Config.ClosePay[math.min(p.row, #Config.ClosePay)]
 			say(run, "close", { owner = owner, k = doll.k, pay = n, row = p.row }, p.id)
-			mark(run, t, "close", p.x, p.z)
+			mark(run, t, "close", p.x, p.z, n)
 			pay(run, p.id, n)
 		end
 	end
