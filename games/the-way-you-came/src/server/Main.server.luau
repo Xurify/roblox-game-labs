@@ -24,9 +24,6 @@ ask.Parent = folder
 local say = Instance.new("RemoteEvent") -- server: what happened
 say.Name = "Tell"
 say.Parent = folder
-local look = Instance.new("UnreliableRemoteEvent") -- client: how far up or down I look
-look.Name = "Look"
-look.Parent = folder
 folder.Parent = ReplicatedStorage
 
 local groups: { Group.Group } = {}

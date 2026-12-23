@@ -3,6 +3,7 @@
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Hands = require(script.Parent.Hands)
 local Hud = require(script.Parent.Hud)
 local Watch = require(script.Parent.Watch)
 
@@ -59,50 +60,35 @@ function Tester.open(send: (string, any?) -> ())
 			act()
 		end)
 	end
-	for _, n in { 1, 2, 3, 5, 8, 12, 20, 30 } do
-		button("Go to floor " .. n, function()
-			send("floor", n)
+	for n = 1, 8 do
+		button("Night " .. n, function()
+			send("night", n)
 		end)
 	end
-	button("Give me the key", function()
-		send("key")
-	end)
-	button("Finish this floor", function()
-		send("finish")
-	end)
-	button("Let it catch me", function()
-		send("caught")
-	end)
-	local mark: { Highlight } = {}
-	button("Show it through walls", function()
-		if #mark > 0 then
-			for _, h in mark do
-				h:Destroy()
-			end
-			table.clear(mark)
-			return
-		end
-		for _, b in Watch.behind do
-			local h = Instance.new("Highlight")
-			h.FillTransparency = 0.6
-			h.Adornee = b.model
-			h.Parent = Hud.menu
-			table.insert(mark, h)
-		end
-	end)
-	for _, n in { 0, 1, 7, 18, 40 } do
-		button("Title with " .. n .. " windows", function()
-			send("windows", n)
+	for _, a in
+		{
+			{ "Person", "person" },
+			{ "Treasure", "treasure" },
+			{ "Trap", "trap" },
+			{ "Open the gate", "gate" },
+			{ "Next doll now", "doll" },
+			{ "Catch me", "caught" },
+			{ "Win", "win" },
+			{ "60 buttons", "jar", 60 },
+			{ "All gifts", "gifts" },
+			{ "Nights 1 to 4 won", "nights", 4 },
+			{ "Leave and come back", "rejoin" },
+			{ "Forget everything", "forget" },
+		} :: { any }
+	do
+		button(a[1], function()
+			send(a[2], a[3])
 		end)
 	end
-	button("Leave and come back", function()
-		send("rejoin")
-	end)
-	button("Forget everything", function()
-		send("forget")
-	end)
 	local function toggle()
 		panel.Visible = not panel.Visible
+		Watch.testing = panel.Visible
+		UserInputService.MouseIconEnabled = panel.Visible or not Hands.isFree()
 		-- frees the mouse; Roblox also counts Modal buttons inside a hidden list, so it has to be taken back
 		for _, b in buttons do
 			b.Modal = panel.Visible

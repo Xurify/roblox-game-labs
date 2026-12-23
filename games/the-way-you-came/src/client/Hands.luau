@@ -1,20 +1,24 @@
 --!strict
--- Looking, walking, running, using. Roblox's own controls move you, so touch and gamepad work the way players know.
+-- Looking, walking and the one button. Roblox's own controls move you, so touch and gamepad work the way players know.
+--   Hands.free(on)      you may walk and look, or not. Hands.isFree()
+--   Hands.onUse         set once: E, X, or the thumb button
+--   Hands.speed         look speed, 1 = Roblox's own
+--   Hands.face(eye, to) looks from one place to another, in first person again
+--   Hands.step(dt, walked)   once per frame before the picture: look speed, arrow keys, the head's small movement
+--   Hands.root(), Hands.humanoid()
 local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
-local Config = require(Shared.Config)
-
 local Hands = {}
-Hands.running = false
+Hands.speed = 1
 Hands.onUse = function() end
+Hands.FOV = 66
 
 local player = Players.LocalPlayer
 local controls: any = nil
+local free = false
 task.spawn(function()
 	local scripts = player:WaitForChild("PlayerScripts", 20)
 	local module = scripts and scripts:WaitForChild("PlayerModule", 20)
@@ -24,11 +28,13 @@ task.spawn(function()
 		end)
 		if ok then
 			controls = c
+			if not free then
+				controls:Disable()
+			end
 		end
 	end
 end)
 
-local free = false
 function Hands.free(on: boolean)
 	free = on
 	if controls then
@@ -44,27 +50,13 @@ function Hands.isFree(): boolean
 	return free
 end
 
-local function use(_: string, state: Enum.UserInputState): Enum.ContextActionResult
+ContextActionService:BindAction("Use", function(_, state)
 	if state == Enum.UserInputState.Begin and free then
 		Hands.onUse()
 		return Enum.ContextActionResult.Sink
 	end
 	return Enum.ContextActionResult.Pass
-end
-local function run(_: string, state: Enum.UserInputState): Enum.ContextActionResult
-	Hands.running = state == Enum.UserInputState.Begin
-	return Enum.ContextActionResult.Pass
-end
-ContextActionService:BindAction("Use", use, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonA)
-ContextActionService:BindAction(
-	"Run",
-	run,
-	false,
-	Enum.KeyCode.LeftShift,
-	Enum.KeyCode.RightShift,
-	Enum.KeyCode.ButtonL3,
-	Enum.KeyCode.ButtonL2
-)
+end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonA)
 
 function Hands.root(): BasePart?
 	local c = player.Character
@@ -75,8 +67,19 @@ function Hands.humanoid(): Humanoid?
 	return c and c:FindFirstChildOfClass("Humanoid")
 end
 
--- Arrow keys turn your head, for people without a mouse at hand.
-local turning = 0
+local last: CFrame? = nil -- where the head pointed after the last frame
+function Hands.face(eye: Vector3, to: Vector3)
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Custom
+	cam.FieldOfView = Hands.FOV
+	local hum = Hands.humanoid()
+	if hum then
+		cam.CameraSubject = hum
+	end
+	cam.CFrame = CFrame.lookAt(eye, to)
+	last = nil
+end
+
 local LEFT, RIGHT = { Enum.KeyCode.Left, Enum.KeyCode.KeypadFour }, { Enum.KeyCode.Right, Enum.KeyCode.KeypadSix }
 local function held(keys: { Enum.KeyCode }): boolean
 	for _, k in keys do
@@ -86,36 +89,42 @@ local function held(keys: { Enum.KeyCode }): boolean
 	end
 	return false
 end
-RunService:BindToRenderStep("Head", Enum.RenderPriority.Camera.Value - 1, function(dt)
-	local want = (if held(LEFT) then 1 else 0) - (if held(RIGHT) then 1 else 0)
-	turning += (want * 2.4 - turning) * math.min(1, dt * 14)
-	if free and math.abs(turning) > 0.01 then
-		local cam = workspace.CurrentCamera
-		cam.CFrame = CFrame.new(cam.CFrame.Position) * CFrame.Angles(0, turning * dt, 0) * cam.CFrame.Rotation
-	end
-end)
 
+local turning = 0
 local bob, sway = 0, 0
--- Walking pace, and a head that moves a little with every step. walked: studs since the last frame.
 function Hands.step(dt: number, walked: number)
+	local cam = workspace.CurrentCamera
 	local hum = Hands.humanoid()
-	if not hum then
+	if not free or not hum or cam.CameraType ~= Enum.CameraType.Custom then
+		last = nil
 		return
 	end
-	local want = if Hands.running then Config.Run else Config.Walk
-	if hum.WalkSpeed ~= want then
-		hum.WalkSpeed = want
+	-- arrow keys turn your head, for people without a mouse at hand
+	local want = (if held(LEFT) then 1 else 0) - (if held(RIGHT) then 1 else 0)
+	turning += (want * 2.4 - turning) * math.min(1, dt * 14)
+	local at = cam.CFrame
+	local pitch, yaw = at:ToOrientation()
+	local was = last
+	if was and Hands.speed ~= 1 then
+		-- mouse, thumb and stick alike: a little more or less of what the camera just turned
+		local p0, y0 = was:ToOrientation()
+		local dy = (yaw - y0 + math.pi) % (2 * math.pi) - math.pi
+		if math.abs(dy) < 1.2 then
+			yaw = y0 + dy * Hands.speed
+			pitch = math.clamp(p0 + (pitch - p0) * Hands.speed, -1.35, 1.35)
+		end
 	end
-	local speed = walked / math.max(dt, 1e-3)
-	local go = math.clamp(speed / Config.Walk, 0, 1.5)
+	yaw += turning * dt
+	local new = CFrame.new(at.Position) * CFrame.fromOrientation(pitch, yaw, 0)
+	cam.CFrame = new
+	last = new
+	-- a head that moves a little with every step
+	local go = math.clamp(walked / math.max(dt, 1e-3) / 12, 0, 1.2)
 	bob += walked / 3.4 * math.pi
 	sway += (go - sway) * math.min(1, dt * 8)
-	hum.CameraOffset = Vector3.new(math.cos(bob) * 0.05 * sway, math.abs(math.sin(bob)) * 0.14 * sway - 0.07 * sway, 0)
-	local cam = workspace.CurrentCamera
-	local fov = if Hands.running and speed > 10 then 71 else 66
-	if math.abs(cam.FieldOfView - fov) > 0.05 then
-		cam.FieldOfView += (fov - cam.FieldOfView) * math.min(1, dt * 5)
-	end
+	local k = if GuiService.ReducedMotionEnabled then 0 else sway
+	hum.CameraOffset = Vector3.new(math.cos(bob) * 0.05 * k, math.abs(math.sin(bob)) * 0.14 * k - 0.07 * k, 0)
+	cam.FieldOfView = Hands.FOV
 end
 
 return Hands

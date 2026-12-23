@@ -23,19 +23,31 @@ return function(t, ctx)
 		end
 		for _, n in
 			{
+				"Above",
 				"Behind",
+				"Caught",
+				"Doll",
 				"Dollhouse",
 				"Hands",
 				"Hud",
-				"Landing",
 				"Night",
+				"Person",
 				"Pictures",
+				"Prints",
+				"Result",
 				"Settings",
 				"Sound",
 				"Title",
+				"Watch",
+				"Wear",
+				"Words",
+				"World",
 				"House/Build",
 				"House/Carve",
+				"House/Front",
 				"House/Furniture",
+				"House/Things",
+				"House/Trap",
 			}
 		do
 			t.ok(find(scripts, "Client/" .. n), "client module " .. n)
@@ -48,7 +60,7 @@ return function(t, ctx)
 	t.test("remotes are made by the server script and used by the client under the same names", function()
 		local server = fs.readFile("src/server/Main.server.luau")
 		local client = fs.readFile("src/client/Main.client.luau")
-		for _, n in { "Ask", "Tell", "Look" } do
+		for _, n in { "Ask", "Tell" } do
 			t.ok(server:find('"' .. n .. '"', 1, true), "server makes " .. n)
 			t.ok(client:find('"' .. n .. '"', 1, true), "client waits for " .. n)
 		end

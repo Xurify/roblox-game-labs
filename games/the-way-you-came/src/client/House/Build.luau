@@ -21,16 +21,6 @@ local Mat = Enum.Material
 local part, pace = Make.part, Make.pace
 local v3, cf = Vector3.new, CFrame.new
 
-export type Leaf = {
-	hinge: CFrame,
-	model: Model,
-	open: boolean,
-	angle: number,
-	goal: number,
-	solid: BasePart,
-	at: Vector3,
-	turn: number,
-}
 export type Lamp = {
 	at: Vector3,
 	light: Light,
@@ -48,16 +38,10 @@ export type Built = typeof(setmetatable(
 		house: any,
 		origin: Vector3,
 		mood: Moods.Mood,
-		doors: { [number]: Leaf },
 		lamps: { [number]: Lamp },
-		moving: { [number]: Leaf },
 		rooms: { [number]: Folder },
-		finds: { [number]: Model },
-		key: Model?,
-		lift: any,
 		frames: { { room: number, part: BasePart, size: number } },
 		strength: number,
-		sealed: boolean, -- the way in is closed for good
 		rugs: { { x: number, z: number, w: number, d: number } }, -- 0.1 higher than the floor
 	},
 	Build
@@ -195,77 +179,6 @@ local function wall(
 	end
 end
 Build.wall = wall
-
--- A door you can open. at: middle of the doorway on the floor, n: the way it swings.
-local function leaf(b: Built, into: Instance, at: CFrame, look: string): Leaf
-	local m = b.mood
-	local model = Instance.new("Model")
-	model.Name = "Door"
-	local W, D = 4.16, 0.34
-	local tall = 7.5
-	local hinge = at * cf(-W / 2 - 0.02, 0, 0)
-	local paint = if look == "stairs" then m.rugA else m.trim:Lerp(m.wall, 0.22)
-	local slab = part(model, v3(W, tall, D), hinge * cf(W / 2, tall / 2 + 0.05, 0), paint, Mat.Wood, true)
-	model.PrimaryPart = slab
-	slab.PivotOffset = cf(-W / 2, -tall / 2 - 0.05, 0)
-	local edge = paint:Lerp(Color3.new(0, 0, 0), 0.22)
-	for s = -1, 1, 2 do
-		for _, p in { { -0.98, 5.4, 3.2 }, { 0.98, 5.4, 3.2 }, { -0.98, 1.9, 2.4 }, { 0.98, 1.9, 2.4 } } do
-			part(model, v3(1.5, p[3], 0.06), hinge * cf(W / 2 + p[1], p[2], s * (D / 2 + 0.02)), edge, Mat.Wood)
-			part(model, v3(1.2, p[3] - 0.3, 0.08), hinge * cf(W / 2 + p[1], p[2], s * (D / 2 + 0.05)), paint, Mat.Wood)
-		end
-		local brass = Color3.fromRGB(196, 150, 74)
-		part(model, v3(0.34, 0.9, 0.06), hinge * cf(W - 0.4, 3.6, s * (D / 2 + 0.03)), brass, Mat.Metal)
-		local knob = part(model, v3(0.42, 0.42, 0.42), hinge * cf(W - 0.4, 3.75, s * (D / 2 + 0.3)), brass, Mat.Metal)
-		knob.Shape = Enum.PartType.Ball
-		if look == "stairs" then
-			local plate = part(
-				model,
-				v3(0.1, 1.3, 1.3),
-				hinge * cf(W - 1.15, 3.6, s * (D / 2 + 0.05)) * CFrame.Angles(0, math.pi / 2, 0),
-				brass,
-				Mat.Metal
-			)
-			plate.Shape = Enum.PartType.Cylinder
-			part(
-				model,
-				v3(0.18, 0.5, 0.05),
-				hinge * cf(W - 1.15, 3.5, s * (D / 2 + 0.1)),
-				Color3.new(0, 0, 0),
-				Mat.SmoothPlastic
-			)
-			local hole = part(
-				model,
-				v3(0.06, 0.34, 0.34),
-				hinge * cf(W - 1.15, 3.78, s * (D / 2 + 0.1)) * CFrame.Angles(0, math.pi / 2, 0),
-				Color3.new(0, 0, 0),
-				Mat.SmoothPlastic
-			)
-			hole.Shape = Enum.PartType.Cylinder
-		elseif look == "bolt" and s == 1 then
-			part(
-				model,
-				v3(1.6, 0.24, 0.24),
-				hinge * cf(W - 0.7, 4.7, s * (D / 2 + 0.12)),
-				Color3.fromRGB(70, 66, 64),
-				Mat.Metal
-			)
-		end
-	end
-	model.Parent = into
-	return { hinge = hinge, model = model, open = false, angle = 0, goal = 0, solid = slab, at = at.Position, turn = 1 }
-end
-Build.leaf = leaf
-
--- Above every door a small pane that holds the last of the moonlight, so that you can always see where to go next.
-local function transom(b: Built, into: Instance, at: CFrame)
-	local pane = part(into, v3(4.1, 1.35, 0.1), at * cf(0, 8.55, 0), Color3.fromRGB(74, 84, 104), Mat.Neon)
-	pane.CastShadow = false
-	for i = -1, 1 do
-		part(into, v3(0.12, 1.4, 0.2), at * cf(i * 1.05, 8.55, 0), b.mood.trim, Mat.Wood)
-	end
-	part(into, v3(4.4, 0.3, 0.7), at * cf(0, 7.75, 0), b.mood.trim, Mat.Wood)
-end
 
 local function dress(l: Lamp)
 	l.shade.Material = if l.on then Mat.Neon else Mat.SmoothPlastic
@@ -516,20 +429,13 @@ function Build.new(pack: any, parent: Instance): Built
 		house = house,
 		origin = pack.origin,
 		mood = Moods[house.mood] or Moods.moss,
-		doors = {},
 		lamps = {},
-		moving = {},
 		rooms = {},
-		finds = {},
-		key = nil :: Model?,
-		lift = nil :: any,
 		frames = {},
 		strength = 1,
-		sealed = false,
 		rugs = {},
 	}, Build) :: any
 	folder.Parent = parent
-	local o = cf(b.origin)
 	-- the rooms nearest the way in first
 	local order = {}
 	for _, r in house.rooms do
@@ -545,65 +451,16 @@ function Build.new(pack: any, parent: Instance): Built
 			room(b, r)
 		end
 	end
-	for _, d in house.doors do
-		if d.style == "door" then
-			local at = o * cf(d.x, 0, d.z) * CFrame.lookAt(Vector3.zero, v3(-d.nx, 0, -d.nz)).Rotation
-			b.doors[d.id] = leaf(b, folder, at, d.lock or "door")
-			transom(b, folder, at)
-			if d.lock == "stairs" then
-				-- a light over the way up: the one thing in the house that is always on
-				local n = v3(d.nx, 0, d.nz)
-				local side = o * v3(d.x, 0, d.z) - n * 1.1
-				local bulb = part(folder, v3(0.5, 0.5, 0.5), cf(side + v3(0, 10.1, 0)), b.mood.shade, Mat.Neon)
-				bulb.Shape = Enum.PartType.Ball
-				local spot = Instance.new("SpotLight")
-				spot.Color = b.mood.light
-				spot.Angle = 80
-				spot.Range = 16
-				spot.Brightness = 0.9
-				spot.Face = Enum.NormalId.Bottom
-				spot.Shadows = true
-				spot.Parent = bulb
-			end
-		end
-	end
 	for _, k in house.blocks or {} do
 		tall(b, k)
 	end
-	local s = house.start
-	if house.night then
-		-- a night has its own front door (Front.luau) and its own things to find (Things.luau)
-		for _, l in house.lamps do
-			b.lamps[l.id] = lamp(b, folder, l)
-			pace()
-		end
-		frames(b)
-		return b
-	end
-	b.doors[0] = leaf(b, folder, o * cf(s.x, 0, 0) * CFrame.Angles(0, math.pi, 0), "door")
+	-- the front door is Front.luau's, the things to find are Things.luau's
 	for _, l in house.lamps do
 		b.lamps[l.id] = lamp(b, folder, l)
 		pace()
 	end
-	for i, f in house.finds do
-		b.finds[i] = Furniture.find(pack.finds[i] or 1, o * cf(f.x, 0, f.z), b.mood)
-		b.finds[i].Parent = folder
-	end
-	local key, lift = Furniture.key(house, o * cf(house.key.x, 0, house.key.z), b.mood, folder)
-	b.key = key
-	b.lift = lift
 	frames(b)
 	return b
-end
-
-function Build.setDoor(self: Built, id: number, open: boolean)
-	local d = self.doors[id]
-	if d then
-		d.open = open
-		d.goal = if open then math.rad(112) else 0
-		d.solid.CanCollide = false
-		self.moving[id] = d
-	end
 end
 
 function Build.setLamp(self: Built, id: number, on: boolean)
@@ -615,42 +472,6 @@ function Build.setLamp(self: Built, id: number, on: boolean)
 	l.light.Enabled = on
 	l.light.Brightness = l.base * self.strength
 	dress(l)
-end
-
--- Closes the way in for good, with or without a door in it: there is nothing on the other side any more.
-function Build.shut(self: Built)
-	if self.sealed or not self.folder.Parent then
-		return
-	end
-	self.sealed = true
-	local s = self.house.start
-	local block =
-		part(self.folder, v3(6, 10, 0.5), cf(self.origin) * cf(s.x, 5, -0.4), self.mood.dark, Mat.SmoothPlastic, true)
-	block.Name = "WayIn"
-	block.Transparency = 1
-	block.CanQuery = false
-end
-
--- me: where you stand. A door never shuts on somebody: it waits until they are out of the way.
-function Build.step(self: Built, dt: number, me: Vector3?)
-	for id, d in self.moving do
-		if not d.open and me then
-			local p = d.hinge:PointToObjectSpace(me)
-			if p.X > -1 and p.X < 5.2 and math.abs(p.Z) < 1.6 and math.abs(p.Y) < 9 then
-				continue
-			end
-		end
-		local left = d.goal - d.angle
-		local by = math.clamp(math.abs(left) * 6, 0.5, 4.2) * dt
-		if math.abs(left) <= by then
-			d.angle = d.goal
-			self.moving[id] = nil
-			d.solid.CanCollide = not d.open
-		else
-			d.angle += math.sign(left) * by
-		end
-		d.model:PivotTo(d.hinge * CFrame.Angles(0, d.angle * d.turn, 0))
-	end
 end
 
 -- How high you stand at a place in the house: rugs lie on top of the floor.

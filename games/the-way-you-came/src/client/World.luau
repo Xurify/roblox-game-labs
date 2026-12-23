@@ -7,8 +7,8 @@
 --   w:hear(topic, data)                       give it every Tell message; it takes what it can draw:
 --       go line leave broken close pick drop trap lever gate again back door pause (pause holds every clock in here)
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
---   w:ending(done)                            night 5, about 6 s, seen from the garden: they walk to the fire, a wooden you
---                                             stands in the doorway, the door shuts. Takes the camera, gives it back
+--   w:ending(done, last)                      you are out, seen from the garden: they walk to the fire. Takes the camera and
+--                                             gives it back. last = night 5: a wooden you stays in the doorway, the door shuts
 --   w:destroy()
 -- What the rest of the game may read:
 --   w.near      studs to the closest doll in the house (99 if none), w.nearest = { owner, k, pos } or nil
@@ -164,7 +164,7 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 	folder.Name = "Night"
 	local into: Instance = opts.parent or workspace
 	folder.Parent = into
-	local built = Build.new({ house = plan, origin = origin, finds = {} }, folder)
+	local built = Build.new({ house = plan, origin = origin }, folder)
 	for id, l in built.lamps do
 		local bright = l.light :: PointLight
 		bright.Range += 6 -- long halls, few lamps
@@ -667,8 +667,9 @@ function World.step(self: World, now: number, dt: number)
 	end
 end
 
--- Nothing is said: you see who came out and who stayed.
-function World.ending(self: World, done: (() -> ())?)
+-- Nothing is said: you see who came out, and on the last night who stayed.
+function World.ending(self: World, done: (() -> ())?, final: boolean?)
+	local long = if final then 6 else 2.6
 	local cam = workspace.CurrentCamera
 	local was = cam.CameraType
 	drop(self)
@@ -684,6 +685,9 @@ function World.ending(self: World, done: (() -> ())?)
 	self.front:door(true)
 	self.front:arrive(self.who, nil)
 	task.spawn(function()
+		if not final then
+			return
+		end
 		local twin = Behind.copy(self.opts.me, true)
 		if twin and self.folder.Parent then
 			Doll.paint(twin, self.opts.coat or "pine")
@@ -700,13 +704,13 @@ function World.ending(self: World, done: (() -> ())?)
 		local t0 = os.clock()
 		while self.folder.Parent do
 			local t = os.clock() - t0
-			if t > 6 then
+			if t > long then
 				break
 			end
-			if t > 4.3 then
+			if final and t > 4.3 then
 				self.front:door(false)
 			end
-			local k = math.min(1, t / 6)
+			local k = math.min(1, t / long)
 			k = k * k * (3 - 2 * k)
 			cam.CameraType = Enum.CameraType.Scriptable
 			cam.FieldOfView = 58

@@ -28,13 +28,6 @@ local Config = {
 	Cell = 10,
 	Height = 11,
 	StudsPerMetre = 1 / 0.28,
-	-- used by the old client only, until its files are replaced
-	Run = 12,
-	Touch = 2.2,
-	Rise = 12,
-	CarryAfter = 18,
-	LiftAfter = 9,
-	LiftMin = 5,
 }
 
 return Config

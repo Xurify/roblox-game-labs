@@ -255,12 +255,6 @@ function Behind.new(owner: number, origin: Vector3, parent: Instance, late: numb
 	return self
 end
 
-function Behind.feed(self: Behind, list: { Row })
-	for _, p in list do
-		table.insert(self.list, p)
-	end
-end
-
 local function pose(self: Behind, name: string, r: CFrame)
 	local j = self.joints[name]
 	if j then
@@ -337,10 +331,6 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 		Doll.turn(model, self.spin)
 	end
 	return foot
-end
-
-function Behind.gesture(self: Behind)
-	self.reach = 1
 end
 
 function Behind.destroy(self: Behind)
@@ -559,7 +549,7 @@ end
 function Line.lever(self: Line, k: number)
 	local d = self.dolls[k]
 	if d then
-		d.walker:gesture()
+		d.walker.reach = 1
 	end
 end
 

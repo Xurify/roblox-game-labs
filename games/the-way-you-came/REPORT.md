@@ -55,7 +55,7 @@ F2 (Studio only) jumps to any floor, hands you the key, finishes a floor, lets i
 ## 4. Not done, not proven
 
 - **Whether it is scary.** No test can say. A person has to play it, alone, with headphones. Ask them where they looked back, and whether they wanted one more floor.
-- **How it sounds.** Every sound is made in code and plays without errors, but nobody has listened to the mix yet. Loudness, the muffling through walls and the steps behind you need ears.
+- **How it sounds.** Every sound is a real recording and all of them load and play (docs/sounds.md), but they were chosen by name and measurement. Nobody has listened to them yet.
 - **A quick player can miss it.** On floor 1 the lift makes you wait at the window until it comes, up to about 40 seconds. From floor 2 on, someone who finds the key fast is gone before it walks in, and the replay says so. Whether that feels like a win or like nothing happened is a question for a person.
 - **60 frames per second on a real screen, and on a real phone.** See the table above. Studio's Stats view shows the number while you play.
 - **A gamepad.** The buttons are bound, and nobody has pressed them.

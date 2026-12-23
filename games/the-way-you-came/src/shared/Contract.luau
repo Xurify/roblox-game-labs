@@ -58,8 +58,7 @@ export type Result = {
 	events: { { t: number, what: string, x: number, z: number } }, -- pickup, close, crash, snap, gate, out
 }
 
---[[ Remotes (folder Remotes in ReplicatedStorage): Ask (client to server), Tell (server to client), Look (unreliable, pitch;
-nobody listens to it yet).
+--[[ Remotes (folder Remotes in ReplicatedStorage): Ask (client to server), Tell (server to client).
 
 Ask(topic, ...)
   "begin", night      Play. Joins the running night if there is one. nil = the next night
