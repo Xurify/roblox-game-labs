@@ -1,0 +1,27 @@
+# Why it works this way
+
+**Measured by us** = counted in simulated rounds or seen in a test play in the hidden lab. **Plan** = came with the task. **Guess** = our idea, nobody has proved it. No person has played this yet; one person playing beats everything here.
+
+| Choice | Why | Based on |
+|---|---|---|
+| The title stays | No game called "The Other Family" turned up on Roblox, Steam, itch or as a board game (web search, 2026-12-23) | Measured by us. A search is no trademark check |
+| Quiet decides: a fright in a room where your family just made noise is worth 15 %, after 16 s 100 % | It turns the player from a rattler into a director | Plan. Measured by us: families that wait beat families that rattle in 40 of 40 rounds |
+| **Hand lanterns**, the one big thing we added | Without them nobody knew where the others were or where they looked, so waiting for the right moment was luck. A floating lantern is a moved thing, so it does not break the one rule | Guess, then seen in the test plays: the light tells you whom to scare and when |
+| Putting the lantern out hides you, but dark makes frights on you up to 1.35 times as strong | Hiding must cost something | Guess |
+| The thing turns gold when one of the others looks at it | In the first full test play good strikes were missed because you could not judge the look | Measured by us (2 of 8 strikes strong), then changed |
+| A fright counts fully up to 12 studs, a quarter from 38 | With 9 and 32 nearly every weak fright was "too far", and rounds had calm stretches of 60 s and more | Measured by us |
+| A thing that hangs still in the air frightens nobody | Somebody who waited with a chair in the hands spoiled the quiet for the family all the time | Measured by us |
+| A glimpse under 25 does not use a thing up | Otherwise a door seen from two rooms away was weak for 40 s | Measured by us |
+| Nobody can be frightened again for 4 s, fully only after 14 s | No chains of frights on one person | Guess |
+| Three strong frights: outside for 10 s | From the plan. Often enough to matter: 7 to 8 times a round among bots | Plan, measured by us |
+| The first visit: one of the others comes into your room and looks at the rocking chair in front of you, and stays up to 38 s | You learn the game by doing it once, without a text | Guess. Measured by us: in the lab the first strike came 5 to 9 s after the start |
+| The director: when nobody was properly frightened for a while, bots walk into rooms where somebody waits | Calm is good, dead time is not | Measured by us: the longest wait for a strong fright went from 60 s or more to at most 43 s in 9 of 10 rounds |
+| Bots get lanterns and noises only, never your place | They should be beaten by hiding | Plan |
+| The bots' strength is a level on the screen | LOOPS.md: never tilt a match in secret | Repo rule |
+| Friends play against each other | Only a friend you can laugh at makes the end worth watching | Guess |
+| Sides change every round | Two houses for the price of one, and you learn what the others see | Guess |
+| No Roblox characters | They would tell every client where everybody is | Roblox replicates characters to all clients |
+| The client walks by itself, the server checks speed, walls and doors | Walking must feel instant | Guess that nobody cheats much in a scare game; a cheater gains only a few studs |
+| Three short lines when a fright was weak ("Too soon. Let it be quiet first.") | Without a reason the number is luck | Guess |
+| 4:30 a round | Five minutes in the plan; the last half minute was more of the same | Guess |
+| Recorded sounds, partly from our horror game | House rule. The new ones are picked by name and waveform, nobody listened | docs/sounds.md |

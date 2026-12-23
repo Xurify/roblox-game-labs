@@ -1,11 +1,13 @@
 --!nocheck
--- Lune test runner: `lune run tests/run <slug>` runs every tests/*.spec.luau.
+-- Lune test runner: `lune run tests/run <slug>` runs every tests/*.spec.luau, `... <slug> 2 3` only the second of three parts.
 -- A spec returns function(t, ctx). Use t.test(name, fn), t.eq, t.ok, t.near.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local ctx = { slug = process.args[1] or "game" }
 ctx.place = "build/" .. ctx.slug .. ".rbxl"
+
+local part, parts = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 1
 
 local passed, failed = 0, {}
 local t = { current = "" }
@@ -39,8 +41,13 @@ end
 
 local files = fs.readDir("tests")
 table.sort(files)
+local n = 0
 for _, file in files do
 	if string.match(file, "%.spec%.luau$") then
+		n += 1
+		if n % parts ~= part % parts then
+			continue
+		end
 		t.current = file
 		local path = "./" .. string.gsub(file, "%.luau$", "")
 		local ok, spec = pcall(require, path)

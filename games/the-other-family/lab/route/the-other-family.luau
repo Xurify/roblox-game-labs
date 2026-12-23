@@ -6,7 +6,7 @@ return function(Lab)
 	local House, Config = require(Shared.Sim.House), require(Shared.Config)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
-	local ROUNDS = _G.__rounds or 1
+	local ROUNDS = 2 -- autumn, then winter
 	local down = {}
 	local function hold(k, on)
 		if (down[k] or false) ~= on then down[k] = on print("LAB_CMD " .. (on and "keydown " or "keyup ") .. k) end
@@ -32,9 +32,9 @@ return function(Lab)
 				seen += 1
 				local b = list[seen]
 				Lab.log("BEAT", b.what, b.detail == nil and "" or tostring(b.detail), string.format("in %s %.0f,%.0f yaw %.2f quiet %.2f left %.0f", Watch.cell, Watch.x, Watch.z, Watch.yaw, Watch.quiet, Watch.left))
-				if b.what == "scared" then task.delay(0.12, shot, "scared") end
-				if b.what == "got" then task.delay(0.15, shot, "got") end
-				if b.what == "stage" then task.delay(1.2, shot, "stage1") task.delay(3.4, shot, "stage2") task.delay(4.4, shot, "stage3") end
+				if b.what == "scared" then task.delay(0.12, shot, "scared" .. Watch.family) end
+				if b.what == "got" then task.delay(0.3, shot, "got" .. Watch.family) end
+				if b.what == "stage" then task.delay(1.2, shot, "stage1" .. Watch.family) task.delay(3.4, shot, "stage2" .. Watch.family) task.delay(4.4, shot, "stage3" .. Watch.family) end
 			end
 			task.wait(0.05)
 		end
@@ -84,20 +84,15 @@ return function(Lab)
 		local t = os.clock()
 		while alive() and os.clock() - t < patience do
 			turn(def.x, def.z, 0.12)
-			if Watch.focus == id and Watch.quiet > 0.85 then
-				for k, p in Watch.lights do
-					local dx, dz = def.x - p.X, def.z - p.Z
-					local dist = math.sqrt(dx * dx + dz * dz)
-					local yaw = Watch.lightYaw[k]
-					local dot = (-math.sin(yaw) * dx - math.cos(yaw) * dz) / math.max(dist, 0.1)
-					if dist < 22 and math.abs(p.Y - 3.3 - House.cells[def.cell].y) < 2 and dot > 0.88 then
-						hold("Left", false) hold("Right", false)
-						Lab.log("STRIKE", id, "distance", dist // 1, "dot", dot)
-						press("E")
-						task.wait(0.8)
-						return true
-					end
-				end
+			-- like a person: the ring is full (or I lose patience) and the outline is gold
+			if Watch.focus == id and Watch.now and Watch.quiet > (if os.clock() - t > patience * 0.6 then 0.5 else 0.85) then
+				hold("Left", false) hold("Right", false)
+				if Watch.quiet > 0.95 then shot("gold" .. Watch.family) end
+				task.wait(0.15)
+				Lab.log("STRIKE", id, "after", (os.clock() - t) // 0.1 / 10, "s")
+				press("E")
+				task.wait(0.8)
+				return true
 			end
 			task.wait()
 		end
@@ -141,7 +136,7 @@ return function(Lab)
 					local c, x, z = House.stand(pick, Watch.cell)
 					Lab.log("PLAN", pick.id, "for light in", cell)
 					if walk(c, x, z, 12) then
-						if not strike(pick.id, 13) then Lab.log("GAVE UP", pick.id) end
+						if not strike(pick.id, 11) then Lab.log("GAVE UP", pick.id) end
 					end
 				else task.wait(0.5) end
 			else
@@ -152,7 +147,7 @@ return function(Lab)
 				Lab.log("SEARCH", c)
 				walk(c, (k.x0 + k.x1) / 2, 15, 9)
 			end
-			if os.clock() - t0 > 60 then shot("mid" .. n) end
+			if Watch.left < 200 then shot("mid" .. n) end if Watch.left < 100 then shot("late" .. n) end
 			task.wait()
 		end
 		free()

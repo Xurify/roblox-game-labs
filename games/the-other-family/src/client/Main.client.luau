@@ -629,10 +629,10 @@ local function peek()
 		local p = q.CFrame:PointToObjectSpace(Walk.eye)
 		local s = q.Size / 2
 		local gap = Vector3.new(math.max(math.abs(p.X) - s.X, 0), 0, math.max(math.abs(p.Z) - s.Z, 0)).Magnitude
-		local clear = if math.abs(p.Y) < 8 and gap < 1.7 then 0.8 else 0
-		if q.LocalTransparencyModifier ~= clear then
+		local glass = if math.abs(p.Y) < 8 and gap < 1.7 then 0.8 else 0
+		if q.LocalTransparencyModifier ~= glass then
 			for _, o in parts do
-				o.LocalTransparencyModifier = clear
+				o.LocalTransparencyModifier = glass
 			end
 		end
 	end

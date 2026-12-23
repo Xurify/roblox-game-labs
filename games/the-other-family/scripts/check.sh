@@ -27,7 +27,11 @@ step sourcemap rojo sourcemap default.project.json -o sourcemap.json
 step types luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=@roblox="$DEFS" --no-strict-dm-types src
 mkdir -p build
 step build rojo build default.project.json -o "build/$SLUG.rbxl"
-step tests lune run tests/run "$SLUG"
+# the specs in three parts at the same time
+for i in 1 2 3; do lune run tests/run "$SLUG" $i 3 >"build/tests$i.txt" 2>&1 & pids[i]=$!; done
+for i in 1 2 3; do
+	if wait "${pids[i]}"; then echo "ok   $(tail -1 "build/tests$i.txt")"; else echo "FAIL tests, part $i"; tail -40 "build/tests$i.txt"; fail=1; fi
+done
 
 echo "elapsed $(($(date +%s%3N) - start))ms (target < 5000ms)"
 [ "$fail" -eq 0 ] && echo "CHECK PASSED" || echo "CHECK FAILED"
