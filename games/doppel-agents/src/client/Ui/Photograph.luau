@@ -228,7 +228,13 @@ function Photograph.create(onHud: (shown: boolean) -> ()): any
 			{ poly = { 5, 9, 216, 4, 212, 50, 9, 54 }, color = P.ochre, shadow = 4 },
 		}, 1.4)
 		tag.Size = UDim2.fromScale(1, 0.2)
-		tag.Position = UDim2.fromScale(0, 0.78)
+		tag.AnchorPoint = Vector2.new(0.5, 0)
+		tag.Position = UDim2.fromScale(0.5, 0.78)
+		-- Across the hall the ring gets small, but the words must still be readable.
+		local least = Instance.new("UISizeConstraint")
+		least.MinSize = Vector2.new(128, 30)
+		least.Parent = tag
+		b.ClipsDescendants = false
 		tag.Rotation = -4
 		local word = Cut.head(tag, if me then "YOU MOVED" else "NOT A GUEST", 34, P.ink, { align = CENTER })
 		word.Size = UDim2.fromScale(0.9, 0.74)

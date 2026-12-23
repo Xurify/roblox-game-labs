@@ -267,19 +267,20 @@ function Play.create(cb: Callbacks): any
 	clip.Rotation = 4
 	local clockIcon = Cut.icon(folderHold, "clock", 20, P.wine, 276, 9)
 	clockIcon.ZIndex = 4
-	local clockText = Cut.head(folderHold, "6:00", 23, P.wine, { x = 302, y = 4, w = 70, h = 32 })
+	local clockText = Cut.head(folderHold, "6:00", 26, P.wine, { x = 302, y = 3, w = 74, h = 34 })
 	clockText.ZIndex = 4
 	local page = Cut.box(folderHold, 360, 140, 26, 40)
 	page.ZIndex = 3
-	local orderWord = Cut.typed(page, "YOUR ORDERS", 18, P.burgundy, { x = 52, y = 0, h = 24 })
-	local orderTitle = Cut.head(page, "", 37, P.ink, { x = 0, y = 25, h = 46 })
-	local orderLine = Cut.typed(page, "", 20, Color3.fromRGB(70, 44, 32), { x = 1, y = 71, h = 26 })
+	-- Sizes hold for the card at rest, when it is a third smaller: 17 px on a laptop, 13 on a phone.
+	local orderWord = Cut.typed(page, "YOUR ORDERS", 22, P.burgundy, { x = 52, y = -1, h = 27 })
+	local orderTitle = Cut.head(page, "", 38, P.ink, { x = 0, y = 25, h = 46 })
+	local orderLine = Cut.typed(page, "", 23, Color3.fromRGB(56, 34, 24), { x = 1, y = 70, h = 29 })
 	local pips: { TextLabel } = {}
 	for i = 1, 3 do
 		local d = Cut.icon(page, "document", 28, P.burgundy, 1 + (i - 1) * 31, 102)
 		table.insert(pips, d)
 	end
-	local pipText = Cut.typed(page, "", 18, P.burgundy, { x = 100, y = 104, h = 26 })
+	local pipText = Cut.typed(page, "", 22, P.burgundy, { x = 100, y = 103, h = 28 })
 	local done = Cut.stamp(folderHold, "DONE", 34, P.red, 130, -9)
 	done.Position = UDim2.fromOffset(290, 42)
 	done.ZIndex = 6
@@ -837,7 +838,8 @@ function Play.create(cb: Callbacks): any
 	local function setOrders(g: any)
 		orderTitle.Text = g.title
 		orderLine.Text = g.detail
-		orderTitle.TextSize = if #g.title > 18 then 31 else 37
+		orderTitle.TextSize = if #g.title > 18 then 32 else 38
+		orderLine.TextSize = if #g.detail > 29 then 20 else 23
 	end
 
 	local self = {}
