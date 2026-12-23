@@ -58,7 +58,7 @@ Night.plans = {
 		traps = 1,
 		buttons = 10,
 		most = 4,
-		goal = "crash1",
+		goal = "break1",
 		dark = false,
 		narrow = 0.3,
 		mood = "plum",
@@ -81,7 +81,7 @@ Night.plans = {
 		traps = 2,
 		buttons = 14,
 		most = 8,
-		goal = "crash3",
+		goal = "break3",
 		dark = true,
 		narrow = 0.33,
 		mood = "ink",
@@ -101,7 +101,18 @@ Night.plans = {
 } :: { Plan }
 
 -- Which try of which seed. Found with scripts/seeds.luau, held by tests/night.spec.luau.
-local seeds: { { number } } = { { 1, 1 }, { 32, 296 }, { 399, 292 }, { 5, 655 }, { 20, 424 } }
+local seeds: { [number]: { number } } = {
+	[1] = { 1, 1 },
+	[2] = { 32, 296 },
+	[3] = { 399, 292 },
+	[4] = { 5, 655 },
+	[5] = { 20, 424 },
+	-- the houses these nights would get by themselves catch a careful player now and then, or are no trouble at all (25)
+	[17] = { 134624, 22 },
+	[21] = { 166300, 24 },
+	[23] = { 182138, 264 },
+	[25] = { 197982, 13 },
+}
 Night.seeds = seeds
 Night.lastScore = 0 -- for scripts/seeds.luau
 
@@ -109,21 +120,22 @@ local names = { "Nell", "Otis", "June", "Pip", "" }
 local colours = { "#7FD6C2", "#B79BE8", "#F2EEE2", "#7FB6F2", "#E79AB5" }
 local more = { "Ada", "Tom", "Ivy", "Max", "Wren", "Sam", "Rose", "Bo" }
 local moods = { "moss", "plum", "petrol", "ink", "ochre" }
-local goals = { "crash1", "crash3", "close3" }
+local goals = { "break1", "break3", "close3" }
 
 function Night.name(night: number): string
 	return names[night] or more[(night - 6) % #more + 1]
 end
 
 function Night.colour(night: number): string
-	return colours[(night - 1) % #colours + 1]
+	return colours[(night - 1 + (if night > 5 then 2 else 0)) % #colours + 1]
 end
 
 function Night.plan(night: number): Plan
 	if night <= 5 then
 		return Night.plans[night]
 	end
-	-- endless: slowly longer, the gate every second night, dark every third
+	-- endless: slowly longer, the gate every second night, dark every third.
+	-- Colours and wallpaper are two further on, so that night 6 is not night 1 again.
 	local n = night - 6
 	local length = math.min(570, 300 + n * 15)
 	local gate = if n % 2 == 1 then length * (if n % 4 == 1 then 0.8 else 0.6) else nil :: number?
@@ -134,10 +146,10 @@ function Night.plan(night: number): Plan
 		buttons = 14,
 		most = 8,
 		goal = if gate and n % 4 == 1 then "gate2" else goals[n % #goals + 1],
-		dark = n % 3 == 2,
+		dark = n % 3 == 0,
 		narrow = 0.32,
 		gate = gate,
-		mood = moods[n % #moods + 1],
+		mood = moods[(n + 2) % #moods + 1],
 		early = 18,
 	}
 end
@@ -147,7 +159,7 @@ function Night.goal(night: number): string
 end
 
 function Night.need(goal: string): number
-	return if goal == "clean" then 0 elseif goal == "crash1" then 1 elseif goal == "gate2" then 2 else 3
+	return if goal == "clean" then 0 elseif goal == "break1" then 1 elseif goal == "gate2" then 2 else 3
 end
 
 type Draft = {
@@ -415,13 +427,15 @@ end
 export type Meet = { s: number, k: number, t: number }
 
 -- Somebody who never stops except at the person (dwell) and at the shut gate: where do they meet their dolls?
-local function meets(length: number, gate: number?, lever: number?, dwell: number): { Meet }
+-- hold: how long a pull holds the gate. The houses are planned with PLANNED, so that a new Config.GateOpen moves no wall.
+local PLANNED = 5
+local function meets(length: number, gate: number?, lever: number?, dwell: number, hold: number): { Meet }
 	local DT = 0.1
 	local me: { number } = {}
 	local t, s = 0, 0
 	local pulled = math.huge
 	local function open(at: number): boolean
-		return at >= pulled and (at - pulled) % Config.Delay < Config.GateOpen
+		return at >= pulled and (at - pulled) % Config.Delay < hold
 	end
 	while s < length do
 		local n = s + Config.Walk * DT
@@ -513,7 +527,7 @@ local function score(d: Draft, plan: Plan, way: Way): number
 		bad += math.max(0, math.abs(sum / way.length - plan.narrow) - 0.05) * 70
 		local hit, wait, firstWide = 0, 0, 0
 		for _, dwell in DWELLS do
-			local list = meets(way.length, way.gate, way.lever, dwell)
+			local list = meets(way.length, way.gate, way.lever, dwell, PLANNED)
 			local caught = false
 			local lost = 0
 			for i, m in list do
@@ -765,7 +779,7 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 		-- where the calm walker will meet themself, in studs from the doorstep
 		local lever = if plan.gate then plan.gate - 85 else nil :: number?
 		local targets: { number } = {}
-		for _, m in meets(plan.length, plan.gate, lever, 1.5) do
+		for _, m in meets(plan.length, plan.gate, lever, 1.5, PLANNED) do
 			table.insert(targets, m.s)
 		end
 		if plan.gate and plan.gate > plan.length * 0.7 then
@@ -892,7 +906,7 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 	-- traps: the first lies where you will meet yourself for the first time
 	local traps = {}
 	if plan.traps > 0 then
-		local list = meets(way.length, gateAt, if gateAt then gateAt - 85 else nil, 1.5)
+		local list = meets(way.length, gateAt, if gateAt then gateAt - 85 else nil, 1.5, PLANNED)
 		for i = 1, plan.traps do
 			local m = list[if i == 1 then 1 else math.min(#list, 3)]
 			if m then
@@ -997,7 +1011,7 @@ end
 
 function Night.meets(n: N, dwell: number): { Meet }
 	local way = Night.way(n)
-	return meets(way.length, way.gate, way.lever, dwell)
+	return meets(way.length, way.gate, way.lever, dwell, Config.GateOpen)
 end
 
 Night.along = along

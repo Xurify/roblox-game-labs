@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local HouseSim = require(Shared.Sim.House)
 local NightSim = require(Shared.Sim.Night)
 local RoomsSim = require(Shared.Sim.Rooms)
+local Profile = require(Shared.Sim.Profile)
 local Rules = require(Shared.Sim.Run)
 local Here = script.Parent
 local Above = require(Here.Above)
@@ -353,7 +354,7 @@ local function onOut(d: any)
 		task.wait(0.25)
 		Hud.fade(0, 0.2)
 	end
-	w.front:fill(math.min(60, d.jar or 0))
+	w.front:fill(math.ceil(60 * Profile.glass(d.jar or 0)))
 	local over = false
 	w:ending(function()
 		over = true
@@ -415,7 +416,7 @@ handlers.night = function(d: any)
 	Watch.result = nil
 	local p = Watch.profile
 	local saved: { any } = {}
-	for i = 1, math.min(p.nights, 5) do
+	for i = math.max(1, p.nights - 4), p.nights do
 		local name = Words.person(i)
 		if name ~= plan.name then
 			table.insert(saved, { name = name, colour = NightSim.colour(i), owner = me.UserId })
@@ -424,7 +425,7 @@ handlers.night = function(d: any)
 	local w = World.build(plan, d.origin, {
 		me = me.UserId,
 		saved = saved,
-		jar = math.min(60, p.jar),
+		jar = math.ceil(60 * Profile.glass(p.jar)),
 		coat = coat(p.paint),
 		gifts = p.gifts,
 		strength = Settings.values.scary,
@@ -672,7 +673,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		local ids: { any } = {}
 		for owner, l in w.lines do
 			for k, d in l.dolls do
-				if d.here then
+				if d.inside then
 					table.insert(ids, { id = owner .. ":" .. k, n = k })
 					if
 						p.Z > 0

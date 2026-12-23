@@ -6,6 +6,7 @@ Profile.win(p, result) -> gift?, paint?, best   a night is done; also fills resu
 Profile.pour(p, buttons) -> paint?   into the jar
 Profile.set(p, settings)         sound, scary, look, captions: booleans or numbers
 Profile.setPaint(p, name) -> boolean
+Profile.glass(jar) -> 0..1       how full the jar looks: the way from the last paint to the next, 1 when you have them all
 Profile.merge(p, other)          two servers at once: nobody loses anything
 ]]
 local Config = require("../Config")
@@ -15,7 +16,7 @@ local Profile = {}
 
 -- By night: what the rescued person gives you.
 Profile.gifts = { "scarf", "hat", "lantern", "wings", "hands" }
--- One more for every Config.JarStep buttons; the first is there from the start.
+-- The first is there from the start, the others at Config.Jar buttons.
 Profile.paints = { "wood", "china", "gold", "moss", "lacquer" }
 
 export type Data = {
@@ -71,7 +72,7 @@ end
 local function fill(p: Data): string?
 	local new: string? = nil
 	for i, name in Profile.paints do
-		if p.jar >= (i - 1) * Config.JarStep and not table.find(p.paints, name) then
+		if p.jar >= (Config.Jar[i - 1] or 0) and not table.find(p.paints, name) then
 			table.insert(p.paints, name)
 			new = name
 		end
@@ -80,6 +81,17 @@ local function fill(p: Data): string?
 		p.paint = new
 	end
 	return new
+end
+
+function Profile.glass(jar: number): number
+	local from = 0
+	for _, to in Config.Jar do
+		if jar <= to then
+			return math.max(0, jar - from) / (to - from)
+		end
+		from = to
+	end
+	return 1
 end
 
 function Profile.pour(p: Data, buttons: number): string?

@@ -42,7 +42,8 @@ local Wear = require(Here.Wear)
 local World = {}
 World.__index = World
 World.loaded = false
-World.EARLY, World.LATE = 2.5, 2.5 -- the front door, seconds before and after a doll's step
+-- the front door: seconds before and after a doll's step, and the knock with the red lantern before it opens
+World.EARLY, World.LATE, World.KNOCK = Config.DoorBefore, Config.DoorAfter, Config.DoorKnock
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 
 export type Opts = {
@@ -614,9 +615,9 @@ function World.step(self: World, now: number, dt: number)
 			open = true
 		end
 		soon = math.min(soon, math.max(0, wait - World.EARLY))
-		if wait > 0 and wait < World.EARLY + 0.4 then
-			warn_ = math.max(warn_, 1 - math.max(0, wait - World.EARLY) / 0.4)
-			if wait <= World.EARLY and now - self.knocked > 6 then
+		if wait > 0 and wait < World.KNOCK + 0.4 then
+			warn_ = math.max(warn_, 1 - math.max(0, wait - World.KNOCK) / 0.4)
+			if wait <= World.KNOCK and now - self.knocked > 6 then
 				self.knocked = now
 				self.front:knock()
 				self.on("knock", self.front.lampAt)
