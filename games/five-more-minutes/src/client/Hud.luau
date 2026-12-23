@@ -228,7 +228,7 @@ end
 local result = Instance.new("Frame")
 result.Name = "Result"
 result.AnchorPoint = Vector2.new(0.5, 0)
-result.Position = UDim2.fromScale(0.62, 0.09)
+result.Position = UDim2.fromScale(0.5, 0.07)
 result.Size = UDim2.fromOffset(700, 150)
 result.BackgroundTransparency = 1
 result.Parent = menu

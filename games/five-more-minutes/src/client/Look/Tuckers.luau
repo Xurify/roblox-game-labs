@@ -201,7 +201,7 @@ function Tuckers.veil(eye: Vector3, you: Vector3?, dt: number, never: number?)
 			local rel = (k.at.Position - eye) * V(1, 0, 1)
 			local along = rel:Dot(way.Unit)
 			local side = (rel - way.Unit * along).Magnitude
-			if side < 6.5 and along > -6 and along < way.Magnitude - 1 then
+			if side < 8.5 and along > -6 and along < way.Magnitude - 1 then
 				want = 0.75
 			end
 		end

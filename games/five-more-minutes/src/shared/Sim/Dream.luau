@@ -367,9 +367,12 @@ function Dream.move(self: Dream, id: number, x: number, z: number, noisy: boolea
 		return
 	end
 	local v = gap(x, z, p.x, p.z) / math.max(dt, 1e-3)
+	-- creeping further in under your fold is still hiding
+	local f = p.hidden and self.folds[p.hidden]
+	local creeps = f and not noisy and v < 9 and gap(x, z, f.x, f.z) <= gap(p.x, p.z, f.x, f.z)
 	p.pace += (math.min(v, 40) - p.pace) * math.min(1, dt * 9)
 	p.x, p.z, p.noisy = x, z, noisy
-	p.still = if p.pace < 1.4 and not noisy then p.still + dt else 0
+	p.still = if creeps or p.pace < 1.4 and not noisy then p.still + dt else 0
 	local t = p.hold
 	if t then
 		if #t.by > 1 then

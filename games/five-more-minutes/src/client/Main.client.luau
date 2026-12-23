@@ -148,10 +148,10 @@ Hands.on.drag = function(x, y, began): boolean
 	return true
 end
 local awake = false -- the last part of the way up: the keys of the bedroom work already
-local again = false -- E was pressed on the way up: straight back to sleep
+local again = false -- E was pressed on the way up, or before the server knew you: asleep as soon as it can be
 Hands.on.sleep = function()
 	local m = mine()
-	if m and m.way.phase == "wake" then
+	if not m or m.way.phase == "wake" then
 		again = true
 	end
 	if m and m.way.phase == "home" then
@@ -258,6 +258,11 @@ hear.people = function(d)
 	end
 	showHome()
 	sleepButton()
+	local m = mine()
+	if again and m and m.way.phase == "home" then
+		again = false
+		Hands.on.sleep()
+	end
 end
 
 hear.phase = function(d)
@@ -613,6 +618,14 @@ local function dreamStep(dt: number, t: number, root: BasePart?)
 			hidden = false
 			Bodies.under[me] = nil
 		end
+		-- creeps in all the way by itself
+		local fold = if hidden then Dreamland.folds[Bodies.under[me] or 0] else nil
+		if fold and hum and hum.MoveDirection.Magnitude < 0.1 then
+			local to = Vector3.new(origin.X + fold.x - root.Position.X, 0, origin.Z + fold.z - root.Position.Z)
+			if to.Magnitude > 0.4 then
+				root.CFrame += to.Unit * math.min(to.Magnitude, dt * 6)
+			end
+		end
 	end
 	low += ((if hidden then 1 else 0) - low) * math.min(1, dt * 5)
 	Watch.hidden = hidden
@@ -664,6 +677,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 				return r and r.CFrame
 			end,
 			tucker = Tuckers.hands,
+			under = Bodies.under,
 		})
 		Tuckers.step(dreamT, dt, origin, workspace)
 	elseif w.phase == "wake" then

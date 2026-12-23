@@ -41,6 +41,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | 2 | Sheep, teapot and one of them under the bed, caught at 0:47 of 1:30 | 23 s in which nothing happened while you hold something. The camera went into pillows. The moment in its arms could not be seen | The early thing under a pillar of light, camera from the front in its arms |
 | 3 | Sheep, "0:02 too early", "0:19 too early" | On the way up two seconds of black. She stood between you and the camera, all blue. The blankets to hide under looked like boulders | You look down at the shrinking land, whoever is in the way gets thin, blankets are open and warm inside |
 | 4 | Sheep, "0:47 too early", moon in the hands and "0:19 too early" | A second one stood in front of the camera while the first held you. The room with all things was much too bright. The row of things did not fit on a phone | Figures in front get thin there too, one lamp stays the light of the room, the rainbow stands behind the bed, the row fits |
+| 5 | At 1:00 a sheep, swapped for a small sea, hid under a blanket, and eight seconds before the end swapped again for the moon with two of them behind it: home with the moon | E in the very first seconds was lost while the PC was busy. Hidden, you stood half beside the blanket and what you carried stuck out. She still blocked the view from close by | E counts as soon as the server knows you, you creep in by yourself and hold your thing against you, wider thinning |
 
 **The three questions, answered as well as somebody can who only sees pictures and a log:**
 - *Do I know within 10 seconds what to do?* I think so. One clock, one yellow button, and the first thing lies straight ahead: the robot holds the sheep 1.8 s after landing. In the dream only the word on a thing and "Shift Quiet" are written.
@@ -62,7 +63,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 As far as a robot, numbers and pictures can say: yes. The bet is clear, it works in both directions, and the picture of a bed in a land made of the same bed explains the game without a word. What had to change on the way: a second offer half way through every layer, because holding a sock and waiting was dull; figures that forget you, because hiding did nothing before; a wake-up that shows how close you were.
 
 What I am not sure about:
-- **Waiting between two tries.** From her arms to walking again takes about 11 s (2.6 in her arms, 3.2 up, 5.5 down). Beautiful the first ten times, maybe long the thirtieth.
+- **Waiting between two tries.** From her arms to walking again takes about 11 s (2.6 in her arms, 3.2 up, 5.5 down), and E on the way up already counts. Beautiful the first ten times, maybe long the thirtieth.
 - **Turning the clock down.** Nothing stops you from playing 0:30 for ever. It is safe and brings socks. Only the dark shapes and the next mark pull you deeper.
 - **After 3:00.** The mark ends there. Then only the row of things is left.
 

@@ -34,6 +34,7 @@ export type Lying = {
 	tucker: number?,
 	model: Model,
 	up: number, -- 0 under the blanket, 1 out
+	low: number, -- 1 = its bearer lies under a fold
 	gone: boolean,
 	at: CFrame?,
 	till: number?,
@@ -250,6 +251,7 @@ function Dreamland.thing(d: any)
 			tucker = d.tucker,
 			model = Things.build(d.id),
 			up = 0,
+			low = 0,
 			gone = false,
 			at = nil,
 			till = d.till,
@@ -432,11 +434,13 @@ function Dreamland.step(t: number, dt: number, c: any)
 			local b = x.by[2] and c.body(x.by[2])
 			if a then
 				local weight = Kinds.by[x.id].weight
+				x.low += ((if c.under and c.under[x.by[1]] then 1 else 0) - x.low) * math.min(1, dt * 5)
 				local lift = size * (if weight == "great" then 0.9 else 1) + 2.5 -- above the head, so you always see it
+				lift *= 1 - 0.8 * x.low -- under a fold you hold it against you
 				if b then
 					held = CFrame.lookAt(a.Position:Lerp(b.Position, 0.5), b.Position) + Vector3.new(0, lift, 0)
 				else
-					held = a * CFrame.new(0, lift, -0.3)
+					held = a * CFrame.new(0, lift, -0.3 - 1.6 * x.low)
 				end
 			end
 		end

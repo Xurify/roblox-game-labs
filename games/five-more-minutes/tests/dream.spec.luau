@@ -171,6 +171,25 @@ return function(t)
 		local s = run(e, 3, still(e, 1, g.x, g.z))
 		t.ok(s.caught, "it saw you")
 	end)
+	t.test("you may creep further in under your fold, but not out of it", function()
+		local d = new(90)
+		d.t = 5
+		local f = d.folds[1]
+		only(d, f.x + 300, f.z)
+		run(d, 2, still(d, 1, f.x + 4, f.z))
+		t.eq(d.people[1].hidden, 1, "hidden at the edge")
+		local x = f.x + 4
+		run(d, 0.6, function()
+			x -= 0.3
+			d:move(1, x, f.z, false, 1 / 20)
+		end)
+		t.eq(d.people[1].hidden, 1, "creeping in")
+		run(d, 0.6, function()
+			x += 0.3
+			d:move(1, x, f.z, false, 1 / 20)
+		end)
+		t.eq(d.people[1].hidden, nil, "creeping out")
+	end)
 	t.test("a layer every 30 seconds: new things, new folds, more of them, the thing in your hands stays", function()
 		local d = new(180)
 		local a = d:lay("sock", 0, 0)
