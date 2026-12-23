@@ -14,8 +14,16 @@ local PI = math.pi
 local STREET = -170
 City.street = STREET
 
+local moveParts: { BasePart } = {}
+local moveFrames: { CFrame } = {}
 local movers: { (number, number) -> () } = {}
 local now = 0
+
+local function trackMover(p: BasePart): number
+	table.insert(moveParts, p)
+	table.insert(moveFrames, p.CFrame)
+	return #moveParts
+end
 
 type Look = {
 	wall: Color3,
@@ -325,39 +333,42 @@ function City.build(parent: Instance)
 		end
 	end
 	if m.train then
-		local cars = {}
+		local carIdx: { number } = {}
 		for i = 1, 5 do
 			local p = Mesh.place(m.train, CFrame.new(track, 24, 900), folder)
 			p.CastShadow = false
-			cars[i] = p
+			carIdx[i] = trackMover(p)
 		end
 		local off = (m.train:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+		local offCf = CFrame.new(off)
 		table.insert(movers, function(t: number)
 			local z = ((t * 62) % 1900) - 950
-			for i, p in cars do
-				p.CFrame = CFrame.new(track, 24, z - i * 35.5) * CFrame.new(off)
+			for i, idx in carIdx do
+				moveFrames[idx] = CFrame.new(track, 24, z - i * 35.5) * offCf
 			end
 		end)
 	end
 	if m.blimp then
 		local p = Mesh.place(m.blimp, CFrame.new(420, 170, 150), folder)
 		p.CastShadow = false
-		local off = (m.blimp:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+		local idx = trackMover(p)
+		local offCf = CFrame.new((m.blimp:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
 		table.insert(movers, function(t: number)
 			local a = t * 0.012 - 0.42
 			local pos = V3(math.cos(a) * 400, 165 + math.sin(t * 0.3) * 4, math.sin(a) * 400)
-			p.CFrame = CFrame.new(pos) * CFrame.Angles(0, -a + PI, math.sin(t * 0.4) * 0.03) * CFrame.new(off)
+			moveFrames[idx] = CFrame.new(pos) * CFrame.Angles(0, -a + PI, math.sin(t * 0.4) * 0.03) * offCf
 		end)
 	end
 	if m.flyer then
 		for i = 1, 11 do
 			local p = Mesh.place(m.flyer, CFrame.identity, folder, 1.1)
 			p.CastShadow = false
+			local idx = trackMover(p)
 			local rowX, rowZ = (i % 2 * 2 - 1) * (i // 2) * 5, (i // 2) * 5
 			table.insert(movers, function(t: number)
 				local a = t * 0.09 + 0.6
 				local c = V3(60 + math.cos(a) * 150, 66 + math.sin(t * 0.23) * 10, math.sin(a) * 150)
-				p.CFrame = CFrame.new(c)
+				moveFrames[idx] = CFrame.new(c)
 					* CFrame.Angles(0, -a + PI, 0)
 					* CFrame.new(rowX, math.sin(t * 5 + i) * 0.5, rowZ)
 					* CFrame.Angles(0, 0, math.sin(t * 5 + i) * 0.3)
@@ -377,14 +388,16 @@ function City.build(parent: Instance)
 		for i, s in spots do
 			local p = Mesh.place(m.pigeon, CFrame.new(s), folder, 1.2)
 			p.CastShadow = false
-			local off = ((m.pigeon:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * 1.2
+			local idx = trackMover(p)
+			local offCf = CFrame.new(((m.pigeon:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * 1.2)
+			local baseCf = CFrame.new(s)
 			table.insert(movers, function(t: number)
 				local peck = math.max(0, math.sin(t * 1.3 + i * 2.1)) ^ 6
 				local turn = math.floor(t * 0.4 + i * 0.37) * 1.7 + i
-				p.CFrame = CFrame.new(s)
+				moveFrames[idx] = baseCf
 					* CFrame.Angles(0, PI / 2 + math.sin(turn) * 1.1, 0)
 					* CFrame.Angles(-peck * 0.7, 0, 0)
-					* CFrame.new(off)
+					* offCf
 			end)
 		end
 	end
@@ -394,6 +407,9 @@ function City.step(dt: number)
 	now += dt
 	for _, f in movers do
 		f(now, dt)
+	end
+	if #moveParts > 0 then
+		workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

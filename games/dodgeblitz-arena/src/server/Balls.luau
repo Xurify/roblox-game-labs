@@ -981,21 +981,30 @@ function Balls.step(now: number, dt: number)
 		end
 	end
 	-- Cannonball pickups: an empty-handed ally scoops a curled teammate.
-	for _, rider in Ctx.fighters do
-		if rider.curled and not rider.carriedBy and rider.inMatch then
-			for _, c in Ctx.fighters do
-				if
-					c ~= rider
-					and c.team == rider.team
-					and c.inMatch
-					and not c.ko
-					and not c.curled
-					and not c.holding
-					and not c.carrying
-					and touching(rider.root.Position, c, F.PickupRadius + 1)
-				then
-					Fighters.carry(c, rider)
-					break
+	local anyCurled = false
+	for _, f in Ctx.fighters do
+		if f.curled and not f.carriedBy and f.inMatch then
+			anyCurled = true
+			break
+		end
+	end
+	if anyCurled then
+		for _, rider in Ctx.fighters do
+			if rider.curled and not rider.carriedBy and rider.inMatch then
+				for _, c in Ctx.fighters do
+					if
+						c ~= rider
+						and c.team == rider.team
+						and c.inMatch
+						and not c.ko
+						and not c.curled
+						and not c.holding
+						and not c.carrying
+						and touching(rider.root.Position, c, F.PickupRadius + 1)
+					then
+						Fighters.carry(c, rider)
+						break
+					end
 				end
 			end
 		end

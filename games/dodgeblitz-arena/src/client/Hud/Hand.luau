@@ -38,6 +38,8 @@ local shown = false
 local ballKey = "?"
 local hp = -1
 local dashFull = true
+local lastFillH = -1
+local splatFlat = false
 
 function Hand.init(layer: ScreenGui)
 	root = Theme.make("Frame", {
@@ -184,7 +186,11 @@ function Hand.step()
 	end
 	local left = Controls.dashReadyAt - os.clock()
 	local k = 1 - math.clamp(left / Controls.dashLength, 0, 1)
-	shoeFill.Size = UDim2.fromOffset(32, math.floor(32 * k + 0.5))
+	local fillH = math.floor(32 * k + 0.5)
+	if fillH ~= lastFillH then
+		lastFillH = fillH
+		shoeFill.Size = UDim2.fromOffset(32, fillH)
+	end
 	if (k >= 1) ~= dashFull then
 		dashFull = k >= 1
 		if dashFull then
@@ -192,8 +198,12 @@ function Hand.step()
 		end
 	end
 	if kind == "" then
-		splat.Rotation = 0
+		if not splatFlat then
+			splatFlat = true
+			splat.Rotation = 0
+		end
 	else
+		splatFlat = false
 		splat.Rotation = os.clock() * (if heated then 90 else 14) % 360
 	end
 end

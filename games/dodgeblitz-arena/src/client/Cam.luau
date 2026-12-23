@@ -62,23 +62,45 @@ end
 
 local wasActive = false
 local lens = 52
+local cachedChar: Model? = nil
+local cachedRoot: BasePart? = nil
+local cachedHum: Humanoid? = nil
+local athletesFolder: Instance? = nil
+local filterList: { Instance } = {}
 
 function Cam.step(dt: number)
 	local camera = workspace.CurrentCamera
 	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if char ~= cachedChar then
+		cachedChar = char
+		cachedRoot = nil
+		cachedHum = nil
+	end
+	if char then
+		if not cachedRoot or cachedRoot.Parent ~= char then
+			cachedRoot = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		end
+		if not cachedHum or cachedHum.Parent ~= char then
+			cachedHum = char:FindFirstChildOfClass("Humanoid")
+		end
+	end
+	local root = cachedRoot
+	local hum = cachedHum
 	local inMatch = char ~= nil and char:GetAttribute("InMatch") == true
 	Cam.active = Cam.owner == "play" and inMatch and root ~= nil
-	if hum then
+	if hum and hum.AutoRotate ~= not inMatch then
 		hum.AutoRotate = not inMatch
 	end
 	if Cam.owner ~= "play" then
 		if camera.CameraType ~= Enum.CameraType.Scriptable then
 			camera.CameraType = Enum.CameraType.Scriptable
 		end
-		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-		UserInputService.MouseIconEnabled = true
+		if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end
+		if not UserInputService.MouseIconEnabled then
+			UserInputService.MouseIconEnabled = true
+		end
 		wasActive = false
 		return
 	end
@@ -112,16 +134,22 @@ function Cam.step(dt: number)
 	end
 	local mouse = UserInputService.MouseEnabled and not UserInputService.TouchEnabled
 	if mouse and not GuiService.MenuIsOpen then
-		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-		UserInputService.MouseIconEnabled = false
+		if UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		end
+		if UserInputService.MouseIconEnabled then
+			UserInputService.MouseIconEnabled = false
+		end
 		local d = UserInputService:GetMouseDelta()
 		turn(d.X * 0.0042 * Cam.sensitivity, d.Y * 0.0036 * Cam.sensitivity)
 	end
-	for _, s in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
-		if s.KeyCode == Enum.KeyCode.Thumbstick2 then
-			local p = s.Position
-			if p.Magnitude > 0.16 then
-				turn(p.X * math.abs(p.X) * 3.4 * dt, -p.Y * math.abs(p.Y) * 2.2 * dt)
+	if UserInputService.GamepadEnabled then
+		for _, s in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+			if s.KeyCode == Enum.KeyCode.Thumbstick2 then
+				local p = s.Position
+				if p.Magnitude > 0.16 then
+					turn(p.X * math.abs(p.X) * 3.4 * dt, -p.Y * math.abs(p.Y) * 2.2 * dt)
+				end
 			end
 		end
 	end
@@ -169,7 +197,14 @@ function Cam.step(dt: number)
 	local pivot = CFrame.new(focus + Vector3.new(0, if ko then 4 else 2.5, 0)) * rot
 	local wantDistance = (if ko then 19 else 13.6) * (1 + (52 - math.min(lens, 52)) * 0.014)
 	local open = wantDistance
-	params.FilterDescendantsInstances = { char :: Instance, workspace:FindFirstChild("Athletes") :: Instance }
+	if not athletesFolder or not athletesFolder.Parent then
+		athletesFolder = workspace:FindFirstChild("Athletes")
+	end
+	if filterList[1] ~= char or filterList[2] ~= athletesFolder then
+		filterList[1] = char :: Instance
+		filterList[2] = athletesFolder :: Instance
+		params.FilterDescendantsInstances = filterList
+	end
 	local eye = (pivot * CFrame.new(3.3, 1.5, wantDistance)).Position
 	local from = pivot.Position
 	local hit = workspace:Raycast(from, eye - from, params)

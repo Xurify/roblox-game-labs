@@ -40,10 +40,16 @@ export type Puppet = {
 	id: string,
 	model: Model?,
 	root: BasePart?,
+	hum: Humanoid?,
+	filter: { Instance },
 	folder: Model,
 	parts: { [string]: BasePart },
 	offsets: { [string]: Vector3 },
 	look: string,
+	drawTeam: string,
+	teamColor: Color3?,
+	outfit: Color3?,
+	isRival: boolean,
 	big: number,
 	building: boolean,
 	head: number,
@@ -66,10 +72,21 @@ export type Puppet = {
 	pips: { Frame },
 	tagName: TextLabel?,
 	crown: any,
+	tagEnabled: boolean,
+	tagAdornee: Instance?,
+	tagCrown: boolean,
+	tagNameVis: boolean,
+	tagNameText: string,
+	tagNameColor: Color3?,
+	tagHp: number,
+	tagPipVis: boolean,
+	tagPipTeam: string,
 	shield: BasePart?,
 	flame: ParticleEmitter?,
+	flameOn: boolean,
 	plates: { TextLabel },
 	flash: number,
+	flashOn: boolean,
 	team: string,
 	cheerUntil: number,
 }
@@ -267,10 +284,16 @@ local function newPuppet(id: string, parent: Instance): Puppet
 		id = id,
 		model = nil,
 		root = nil,
+		hum = nil,
+		filter = {},
 		folder = folder,
 		parts = {},
 		offsets = {},
 		look = "",
+		drawTeam = "",
+		teamColor = nil,
+		outfit = nil,
+		isRival = false,
 		building = false,
 		head = h % Art.headCount + 1,
 		skin = Art.skins[math.floor(h / 8) % #Art.skins + 1],
@@ -292,10 +315,21 @@ local function newPuppet(id: string, parent: Instance): Puppet
 		pips = {},
 		tagName = nil,
 		crown = nil,
+		tagEnabled = true,
+		tagAdornee = nil,
+		tagCrown = false,
+		tagNameVis = true,
+		tagNameText = "",
+		tagNameColor = nil,
+		tagHp = -1,
+		tagPipVis = true,
+		tagPipTeam = "",
 		shield = nil,
 		flame = nil,
+		flameOn = false,
 		plates = {},
 		flash = 0,
+		flashOn = false,
 		big = 1,
 		team = "",
 		cheerUntil = 0,
@@ -595,7 +629,7 @@ local function pose(
 	put("head", head)
 	put("back", torso * CFrame.new(0, 1.0, 0.475) * CFrame.Angles(0.06, 0, 0))
 	put("front", torso * CFrame.new(0, 1.0, -0.475) * CFrame.Angles(-0.06, 0, 0))
-	for _, side in { -1, 1 } do
+	for side = -1, 1, 2 do
 		local k = if side < 0 then "L" else "R"
 		local sh = torso * V3(side * 0.84, 1.48, 0)
 		local target = torso * (V3(0, 1.48, 0) + (S["hand" .. k] :: Spring).p)
@@ -630,6 +664,8 @@ end
 
 local function hide(p: Puppet, inst: Instance)
 	if inst:IsA("BasePart") and inst.Name ~= "CurlShell" then
+		inst.LocalTransparencyModifier = 1
+		inst.CastShadow = false
 		table.insert(p.hidden, inst)
 	elseif inst:IsA("Decal") then
 		inst.Transparency = 1
@@ -646,6 +682,7 @@ local function add(inst: Instance)
 	local id = tostring(inst:GetAttribute("FighterId") or inst.Name)
 	local p = newPuppet(id, friends)
 	p.model = inst
+	p.filter = { inst, stage }
 	local seedName = tostring(inst:GetAttribute("DisplayName") or id)
 	local h = hash(seedName)
 	p.head = h % Art.headCount + 1
@@ -750,19 +787,31 @@ function Athlete.cage(id: string, seconds: number)
 	caged[id] = os.clock() + seconds
 end
 
+local stepMoves: { BasePart } = {}
+local stepCfs: { CFrame } = {}
+local stepFlags: { [string]: any } = {}
+local RIVAL_NAME_COLOR = Color3.fromRGB(170, 255, 248)
+
 function Athlete.step(dt: number, clock: number)
 	local me = Players.LocalPlayer.Character
 	local myTeam = me and me:GetAttribute("Team")
 	if me and me:GetAttribute("InMatch") and myTeam then
 		Theme.mine = tostring(myTeam)
 	end
-	local moves: { BasePart }, cfs: { CFrame } = {}, {}
+	table.clear(stepMoves)
+	table.clear(stepCfs)
 	local sdt = math.min(dt, 0.05) * Athlete.speed
 	local now = workspace:GetServerTimeNow()
 	local cam = workspace.CurrentCamera
+	local camPos = cam.CFrame.Position
+	local solo = Athlete.solo
 	for inst, p in puppets do
 		local model = inst :: Model
-		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local root = p.root
+		if not root or root.Parent ~= model then
+			root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+			p.root = root
+		end
 		if not root or not model:IsDescendantOf(workspace) then
 			if not model.Parent then
 				remove(inst)
@@ -772,39 +821,62 @@ function Athlete.step(dt: number, clock: number)
 		for i = #p.hidden, 1, -1 do
 			local h = p.hidden[i]
 			if h.Parent then
-				h.LocalTransparencyModifier = 1
+				if h.LocalTransparencyModifier ~= 1 then
+					h.LocalTransparencyModifier = 1
+				end
 			else
 				table.remove(p.hidden, i)
 			end
 		end
-		local get = function(k: string): any
-			return model:GetAttribute(k)
-		end
-		local inMatch = get("InMatch") == true
-		local team = tostring(get("Team") or "")
+		local inMatch = model:GetAttribute("InMatch") == true
+		local teamAttr = model:GetAttribute("Team")
+		local team = tostring(teamAttr or "")
 		local drawTeam = if inMatch then team else "hub"
-		local outfit = get("Outfit") :: Color3?
+		local outfit = model:GetAttribute("Outfit") :: Color3?
 		local rival = inMatch and model ~= me and myTeam ~= nil and team ~= myTeam
-		local look = drawTeam
-			.. Theme.team(drawTeam):ToHex()
-			.. (if outfit then outfit:ToHex() else "")
-			.. (if rival then "+" else "")
-		if look ~= p.look and not p.building then
-			p.look = look
+		local teamColor = Theme.team(drawTeam)
+		if
+			not p.building
+			and (drawTeam ~= p.drawTeam or teamColor ~= p.teamColor or outfit ~= p.outfit or rival ~= p.isRival)
+		then
+			p.drawTeam = drawTeam
+			p.teamColor = teamColor
+			p.outfit = outfit
+			p.isRival = rival
+			p.look = drawTeam
+				.. teamColor:ToHex()
+				.. (if outfit then outfit:ToHex() else "")
+				.. (if rival then "+" else "")
 			p.team = drawTeam
 			-- rivals are drawn a quarter larger so a throw across the court still has a face to aim at
 			p.big = if rival then RIVAL else 1
 			dress(p, drawTeam, outfit)
 		end
-		local solo = Athlete.solo
 		local hiddenNow = solo ~= nil and p.id ~= solo
 		local want: Instance = if hiddenNow then limbo elseif rival then rivals else friends
 		if p.folder.Parent ~= want then
 			p.folder.Parent = want
 		end
+		if hiddenNow then
+			local tag = p.tag
+			if tag and p.tagEnabled then
+				p.tagEnabled = false
+				tag.Enabled = false
+			end
+			if p.flame and p.flameOn then
+				p.flameOn = false
+				p.flame.Enabled = false
+			end
+			continue
+		end
 
-		local ko, curled = get("KO") == true, get("Curled") == true
-		local hum = model:FindFirstChildOfClass("Humanoid")
+		local ko = model:GetAttribute("KO") == true
+		local curled = model:GetAttribute("Curled") == true
+		local hum = p.hum
+		if not hum or hum.Parent ~= model then
+			hum = model:FindFirstChildOfClass("Humanoid")
+			p.hum = hum
+		end
 		local foot = if hum and hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight + root.Size.Y / 2 else 3
 		local pos = root.Position
 		local vel = root.AssemblyLinearVelocity
@@ -817,18 +889,19 @@ function Athlete.step(dt: number, clock: number)
 				if
 					o ~= p
 					and other:GetAttribute("InMatch")
-					and other:GetAttribute("Team") ~= get("Team")
+					and other:GetAttribute("Team") ~= teamAttr
 					and not other:GetAttribute("KO")
 				then
 					local d = o.lastPos - pos
-					if d.Magnitude < best then
-						best, face = d.Magnitude, d
+					local mag = d.Magnitude
+					if mag < best then
+						best, face = mag, d
 					end
 				end
 			end
 		end
 		if solo == p.id then
-			face = cam.CFrame.Position - pos
+			face = camPos - pos
 		end
 		p.lastPos = pos
 		local goal = math.atan2(-face.X, -face.Z)
@@ -840,58 +913,96 @@ function Athlete.step(dt: number, clock: number)
 		else
 			base = CFrame.new(pos - Vector3.new(0, foot, 0)) * CFrame.Angles(0, p.yaw, 0)
 		end
-		rayParams.FilterDescendantsInstances = { model, stage }
-		local ground = workspace:Raycast(pos, Vector3.new(0, -foot - 0.9, 0), rayParams)
+		local air = false
+		if not curled then
+			rayParams.FilterDescendantsInstances = p.filter
+			air = workspace:Raycast(pos, Vector3.new(0, -foot - 0.9, 0), rayParams) == nil
+		end
 		local until_ = caged[p.id]
-		local flags = {
-			match = inMatch,
-			holding = (get("Holding") or "") ~= "",
-			air = ground == nil,
-			ko = ko,
-			curled = curled,
-			caged = until_ ~= nil and until_ > os.clock(),
-			windup = if model == me and Athlete.charging then 0.25 + Athlete.charge * 0.75 else nil,
-		}
+		local holding = (model:GetAttribute("Holding") or "") ~= ""
+		stepFlags.match = inMatch
+		stepFlags.holding = holding
+		stepFlags.air = air
+		stepFlags.ko = ko
+		stepFlags.curled = curled
+		stepFlags.caged = until_ ~= nil and until_ > clock
+		stepFlags.windup = if model == me and Athlete.charging then 0.25 + Athlete.charge * 0.75 else nil
 		if curled and inMatch then
 			base = CFrame.new(pos - Vector3.new(0, 1.9, 0)) * CFrame.Angles(0, p.yaw, 0)
 		end
-		pose(p, base, if ko then ZERO else p.speed, sdt, clock, flags, moves, cfs)
+		pose(p, base, if ko then ZERO else p.speed, sdt, clock, stepFlags, stepMoves, stepCfs)
 
 		-- white-hot flash when struck
-		if p.flash > 0 then
+		if p.flash > 0 or p.flashOn then
 			p.flash = math.max(p.flash - dt * 7, 0)
 			local on = p.flash > 0.6
-			for _, slot in PIECES do
-				local part = p.parts[slot] :: any
-				if part and part:IsA("MeshPart") then
-					part.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			if on ~= p.flashOn then
+				p.flashOn = on
+				local mat = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				for _, slot in PIECES do
+					local part = p.parts[slot] :: any
+					if part and part:IsA("MeshPart") then
+						part.Material = mat
+					end
 				end
 			end
 		end
 
 		local tag = p.tag
 		if tag then
-			local d = (cam.CFrame.Position - pos).Magnitude
-			tag.Enabled = not solo and model ~= me and not ko and not curled and d > 6 and (inMatch or d < 60)
-			tag.Adornee = root
-			if p.tagName then
-				local called = rival and p.id == Athlete.rival
-				p.crown.Visible = called
-				p.tagName.Visible = called or not rival or not inMatch
-				p.tagName.Text = tostring(get("DisplayName") or "")
-				p.tagName.TextColor3 = if called
-					then Theme.gold
-					elseif rival then Color3.fromRGB(170, 255, 248)
-					else Theme.paper
+			local d = (camPos - pos).Magnitude
+			local wantEnabled = not solo and model ~= me and not ko and not curled and d > 6 and (inMatch or d < 60)
+			if wantEnabled ~= p.tagEnabled then
+				p.tagEnabled = wantEnabled
+				tag.Enabled = wantEnabled
 			end
-			local hp = (get("Hp") or 0) :: number
-			for i, pip in p.pips do
-				pip.Visible = inMatch and not rival
-				pip.BackgroundColor3 = if i <= hp then Theme.team(team) else Theme.inkSoft
+			if wantEnabled then
+				if p.tagAdornee ~= root then
+					p.tagAdornee = root
+					tag.Adornee = root
+				end
+				if p.tagName then
+					local called = rival and p.id == Athlete.rival
+					if called ~= p.tagCrown then
+						p.tagCrown = called
+						p.crown.Visible = called
+					end
+					local nameVis = called or not rival or not inMatch
+					if nameVis ~= p.tagNameVis then
+						p.tagNameVis = nameVis
+						p.tagName.Visible = nameVis
+					end
+					if nameVis then
+						local disp = tostring(model:GetAttribute("DisplayName") or "")
+						if disp ~= p.tagNameText then
+							p.tagNameText = disp
+							p.tagName.Text = disp
+						end
+						local col = if called then Theme.gold elseif rival then RIVAL_NAME_COLOR else Theme.paper
+						if col ~= p.tagNameColor then
+							p.tagNameColor = col
+							p.tagName.TextColor3 = col
+						end
+					end
+				end
+				local pipVis = inMatch and not rival
+				local hp = (model:GetAttribute("Hp") or 0) :: number
+				if pipVis ~= p.tagPipVis or (pipVis and (hp ~= p.tagHp or team ~= p.tagPipTeam)) then
+					p.tagPipVis = pipVis
+					p.tagHp = hp
+					p.tagPipTeam = team
+					local tc = if pipVis then Theme.team(team) else Theme.inkSoft
+					for i, pip in p.pips do
+						pip.Visible = pipVis
+						if pipVis then
+							pip.BackgroundColor3 = if i <= hp then tc else Theme.inkSoft
+						end
+					end
+				end
 			end
 		end
 
-		local shielded = (get("ShieldUntil") or 0) :: number > now and inMatch
+		local shielded = (model:GetAttribute("ShieldUntil") or 0) :: number > now and inMatch
 		if shielded and not p.shield then
 			p.shield = Theme.make("Part", {
 				Shape = Enum.PartType.Ball,
@@ -914,7 +1025,7 @@ function Athlete.step(dt: number, clock: number)
 			p.shield.CFrame = CFrame.new(pos)
 		end
 
-		local hot = get("Heated") == true and flags.holding
+		local hot = model:GetAttribute("Heated") == true and holding
 		local hand = p.parts.foreR
 		if hot and hand and (not p.flame or p.flame.Parent == nil) then
 			p.flame = BallArt.emitter(hand, {
@@ -929,12 +1040,16 @@ function Athlete.step(dt: number, clock: number)
 				Transparency = NumberSequence.new(0.3, 1),
 				Acceleration = Vector3.new(0, 9, 0),
 			})
+			p.flameOn = true
 		end
-		if p.flame then
+		if p.flame and hot ~= p.flameOn then
+			p.flameOn = hot
 			p.flame.Enabled = hot
 		end
 	end
-	workspace:BulkMoveTo(moves, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	if #stepMoves > 0 then
+		workspace:BulkMoveTo(stepMoves, stepCfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 end
 
 function Athlete.preload()

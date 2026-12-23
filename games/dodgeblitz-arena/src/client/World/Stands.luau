@@ -238,9 +238,8 @@ end
 
 function Stands.step(dt: number, speed: number)
 	clock += dt * speed
-	for _, s in { -1, 1 } do
-		Stands.cheer[s] = math.max(0, Stands.cheer[s] - dt * 0.42)
-	end
+	Stands.cheer[-1] = math.max(0, Stands.cheer[-1] - dt * 0.42)
+	Stands.cheer[1] = math.max(0, Stands.cheer[1] - dt * 0.42)
 	nextStep -= dt
 	if nextStep > 0 or #parts == 0 then
 		return

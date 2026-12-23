@@ -247,6 +247,9 @@ function Club.count(seconds: number, phase: string)
 end
 
 function Club.step()
+	if not shown then
+		return
+	end
 	star.Rotation = os.clock() * 9 % 360
 end
 

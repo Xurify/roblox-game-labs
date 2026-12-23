@@ -13,15 +13,28 @@ local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
 
 local Hints = {}
 
-type Hint = { id: string, key: string, pad: string, text: string, need: string, uses: number, row: Frame?, on: boolean }
+type Hint = {
+	id: string,
+	key: string,
+	pad: string,
+	text: string,
+	need: string,
+	uses: number,
+	row: Frame?,
+	keyLabel: TextLabel?,
+	on: boolean,
+	lastY: number,
+}
 local LIST: { Hint } = {
-	{ id = "dash", key = "Shift", pad = "B", text = "Dash", need = "any", uses = 3, on = false },
-	{ id = "pass", key = "G", pad = "RB", text = "Pass", need = "ball", uses = 2, on = false },
-	{ id = "fake", key = "R", pad = "X", text = "Fake", need = "ball", uses = 2, on = false },
-	{ id = "curl", key = "C", pad = "Y", text = "Ball up", need = "empty", uses = 1, on = false },
+	{ id = "dash", key = "Shift", pad = "B", text = "Dash", need = "any", uses = 3, on = false, lastY = -1 },
+	{ id = "pass", key = "G", pad = "RB", text = "Pass", need = "ball", uses = 2, on = false, lastY = -1 },
+	{ id = "fake", key = "R", pad = "X", text = "Fake", need = "ball", uses = 2, on = false, lastY = -1 },
+	{ id = "curl", key = "C", pad = "Y", text = "Ball up", need = "empty", uses = 1, on = false, lastY = -1 },
 }
 local root: Frame
 local shown = false
+local anyVisible = false
+local lastPad: boolean? = nil
 
 function Hints.init(layer: ScreenGui)
 	root = Theme.make("Frame", {
@@ -51,6 +64,7 @@ function Hints.init(layer: ScreenGui)
 		})
 		Theme.stroke(label, Theme.ink, 3, true)
 		h.row = row
+		h.keyLabel = cap:FindFirstChildWhichIsA("TextLabel", true)
 	end
 end
 
@@ -70,10 +84,17 @@ function Hints.used(id: string)
 end
 
 function Hints.step(quiet: boolean)
+	local allowed = shown and not quiet and Controls.live() and not UserInputService.TouchEnabled
+	if not allowed and not anyVisible then
+		return
+	end
 	local c = Players.LocalPlayer.Character
 	local holding = c ~= nil and (c:GetAttribute("Holding") or "") ~= ""
 	local pad = UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1
-	local allowed = shown and not quiet and Controls.live() and not UserInputService.TouchEnabled
+	local padChanged = pad ~= lastPad
+	if padChanged then
+		lastPad = pad
+	end
 	local y, n = 0, 0
 	for i = #LIST, 1, -1 do
 		local h = LIST[i]
@@ -90,25 +111,26 @@ function Hints.step(quiet: boolean)
 		if h.row then
 			if on ~= h.on then
 				h.on = on
+				h.lastY = y
 				Motion.spring(
 					h.row,
 					{ Position = UDim2.new(1, if on then 0 else 340, 1, -y) },
 					if on then 4 else 6,
 					if on then 0.7 else 1
 				)
-			elseif on then
+			elseif on and y ~= h.lastY then
+				h.lastY = y
 				Motion.spring(h.row, { Position = UDim2.new(1, 0, 1, -y) }, 4, 0.8)
 			end
 			if on then
 				y += 48
 			end
-			local cap = h.row:FindFirstChild("Key")
-			local text = cap and cap:FindFirstChildWhichIsA("TextLabel", true)
-			if text then
-				text.Text = if pad then h.pad else h.key
+			if padChanged and h.keyLabel then
+				h.keyLabel.Text = if pad then h.pad else h.key
 			end
 		end
 	end
+	anyVisible = n > 0
 end
 
 return Hints

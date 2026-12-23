@@ -49,6 +49,7 @@ local ZERO = Vector3.zero
 type Ghost = {
 	id: string,
 	art: any,
+	base: Vector3,
 	plan: any,
 	startAt: number,
 	endVel: Vector3,
@@ -61,6 +62,7 @@ type Ghost = {
 	spin: number,
 	whizzed: boolean,
 	thrower: string?,
+	rally: number?,
 }
 
 local ghosts: { [string]: Ghost } = {}
@@ -86,15 +88,37 @@ local function say(s: string)
 	end
 end
 
-local function character(): (Model?, BasePart?)
+local cachedChar: Model? = nil
+local cachedRoot: BasePart? = nil
+local cachedHum: Humanoid? = nil
+
+local function character(): (Model?, BasePart?, Humanoid?)
 	local c = player.Character
-	local r = c and c:FindFirstChild("HumanoidRootPart")
-	return c, if r and r:IsA("BasePart") then r else nil
+	if c ~= cachedChar then
+		cachedChar = c
+		cachedRoot = nil
+		cachedHum = nil
+	end
+	if not c then
+		return nil, nil, nil
+	end
+	if not cachedRoot or cachedRoot.Parent ~= c then
+		local r = c:FindFirstChild("HumanoidRootPart")
+		cachedRoot = if r and r:IsA("BasePart") then r else nil
+	end
+	if not cachedHum or cachedHum.Parent ~= c then
+		cachedHum = c:FindFirstChildOfClass("Humanoid")
+	end
+	return c, cachedRoot, cachedHum
 end
 
 function Fx.fighter(id: string?): Model?
 	if not id then
 		return nil
+	end
+	local p = Athlete.byId[id]
+	if p and p.model then
+		return p.model
 	end
 	for _, m in CollectionService:GetTagged("Fighter") do
 		if m:IsA("Model") and m:GetAttribute("FighterId") == id then
@@ -464,6 +488,7 @@ function ON.throw(d)
 	ghosts[d.id] = {
 		id = d.id,
 		art = art,
+		base = art.part.Size,
 		plan = { p0 = d.p0, p1 = d.p1, p2 = d.p2, duration = d.duration },
 		startAt = d.startAt,
 		endVel = v3(d.endVel),
@@ -845,21 +870,35 @@ end
 
 -- Lock-on -------------------------------------------------------------------------------------------
 
-local function updateLock(dt: number)
-	local char, root = character()
+local MARKER_HIDE = CFrame.new(0, -400, 0)
+local lockShown = false
+local lockTrans = -1
+local lockColor: Color3? = nil
+local lockSize = -1
+local warnShown = false
+local warnColor: Color3? = nil
+
+local function updateLock(dt: number, char: Model?, root: BasePart?)
 	local cam = workspace.CurrentCamera
 	if not char or not root or not Cam.active then
 		Fx.targetId, Fx.targetModel = nil, nil
 		Cam.aimPoint = nil
-		lockPart.CFrame = CFrame.new(0, -400, 0)
+		if lockShown then
+			lockShown = false
+			lockPart.CFrame = MARKER_HIDE
+		end
 		return
 	end
 	local team = char:GetAttribute("Team")
 	local look = Cam.look()
 	local bestId, bestModel, bestScore, bestRoot = nil :: string?, nil :: Model?, math.huge, nil :: BasePart?
-	for _, m in CollectionService:GetTagged("Fighter") do
+	local myPos = root.Position
+	for id, p in Athlete.byId do
+		local m = p.model :: Model?
+		local r = p.root :: BasePart?
 		if
-			not m:IsA("Model")
+			not m
+			or not r
 			or m == char
 			or m:GetAttribute("InMatch") ~= true
 			or m:GetAttribute("KO") == true
@@ -868,21 +907,18 @@ local function updateLock(dt: number)
 		then
 			continue
 		end
-		local r = m:FindFirstChild("HumanoidRootPart")
-		if r and r:IsA("BasePart") then
-			local to = r.Position - root.Position
-			local d = to.Magnitude
-			if d <= Config.Fighter.LockRange and d > 0.1 then
-				local flat = Vector3.new(to.X, 0, to.Z)
-				local cos = if flat.Magnitude > 0 then flat.Unit:Dot(look) else 1
-				-- the closer to the crosshair the better; distance only breaks ties
-				local score = (1 - cos) * 900 + d * 0.35 + (if cos < 0.4 then 1000 else 0)
-				if m == Fx.targetModel then
-					score *= 0.8
-				end
-				if score < bestScore then
-					bestScore, bestId, bestModel, bestRoot = score, tostring(m:GetAttribute("FighterId") or ""), m, r
-				end
+		local to = r.Position - myPos
+		local d = to.Magnitude
+		if d <= Config.Fighter.LockRange and d > 0.1 then
+			local flat = Vector3.new(to.X, 0, to.Z)
+			local cos = if flat.Magnitude > 0 then flat.Unit:Dot(look) else 1
+			-- the closer to the crosshair the better; distance only breaks ties
+			local score = (1 - cos) * 900 + d * 0.35 + (if cos < 0.4 then 1000 else 0)
+			if m == Fx.targetModel then
+				score *= 0.8
+			end
+			if score < bestScore then
+				bestScore, bestId, bestModel, bestRoot = score, id, m, r
 			end
 		end
 	end
@@ -891,19 +927,34 @@ local function updateLock(dt: number)
 	end
 	Fx.targetId, Fx.targetModel = bestId, bestModel
 	if bestRoot and bestModel then
+		lockShown = true
 		Cam.aimPoint = bestRoot.Position
 		local _, y = lockPart.CFrame:ToOrientation()
 		local ground = bestRoot.Position.Y - 2.85
 		lockPart.CFrame = CFrame.new(bestRoot.Position.X, ground, bestRoot.Position.Z)
 			* CFrame.Angles(0, y + dt * 1.6, 0)
 		local held = (char:GetAttribute("Holding") or "") ~= ""
-		lockDecal.Transparency = if held then 0 else 0.55
-		lockDecal.Color3 = if char:GetAttribute("Heated") then Theme.coral else Theme.gold
+		local wantTrans = if held then 0 else 0.55
+		if wantTrans ~= lockTrans then
+			lockTrans = wantTrans
+			lockDecal.Transparency = wantTrans
+		end
+		local wantColor = if char:GetAttribute("Heated") then Theme.coral else Theme.gold
+		if wantColor ~= lockColor then
+			lockColor = wantColor
+			lockDecal.Color3 = wantColor
+		end
 		local s = if held then 6.2 - Athlete.charge * 1.6 else 5.4
-		lockPart.Size = Vector3.new(s, 0.05, s)
+		if math.abs(s - lockSize) > 0.005 then
+			lockSize = s
+			lockPart.Size = Vector3.new(s, 0.05, s)
+		end
 	else
 		Cam.aimPoint = nil
-		lockPart.CFrame = CFrame.new(0, -400, 0)
+		if lockShown then
+			lockShown = false
+			lockPart.CFrame = MARKER_HIDE
+		end
 	end
 	if cam and Fx.targetId then
 		Athlete.aim = Cam.aimPoint
@@ -913,9 +964,7 @@ end
 -- Per frame -----------------------------------------------------------------------------------------
 
 local stepAt, lastDir = 0, ZERO
-local function footsteps(dt: number)
-	local char, root = character()
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
+local function footsteps(dt: number, char: Model?, root: BasePart?, hum: Humanoid?)
 	if not char or not root or not hum or char:GetAttribute("KO") then
 		return
 	end
@@ -941,21 +990,31 @@ local function footsteps(dt: number)
 end
 
 local beatClock = 0
+local gradeProps = { Saturation = 0.04, Contrast = 0.1 }
+local lastGradeSat, lastGradeCon = 0.04, 0.1
 function Fx.step(dt: number)
 	local now = workspace:GetServerTimeNow()
 	local clock = os.clock()
 
 	-- slow motion is only for the eyes: the server keeps its own time
 	local goal = if clock < stopUntil then 0.02 elseif clock < slowUntil then 0.22 else 1
-	slowness += (goal - slowness) * math.min(dt * (if goal < slowness then 60 else 7), 1)
+	if math.abs(goal - slowness) > 1e-4 then
+		slowness += (goal - slowness) * math.min(dt * (if goal < slowness then 60 else 7), 1)
+	else
+		slowness = goal
+	end
 	Athlete.speed = slowness
 	World.speed = slowness
-	World.setGrade({
-		Saturation = 0.04 + (1 - slowness) * (if clock < slowUntil then -0.35 else 0),
-		Contrast = 0.1 + (1 - slowness) * 0.12,
-	})
+	local wantSat = 0.04 + (1 - slowness) * (if clock < slowUntil then -0.35 else 0)
+	local wantCon = 0.1 + (1 - slowness) * 0.12
+	if math.abs(wantSat - lastGradeSat) > 1e-4 or math.abs(wantCon - lastGradeCon) > 1e-4 then
+		lastGradeSat, lastGradeCon = wantSat, wantCon
+		gradeProps.Saturation = wantSat
+		gradeProps.Contrast = wantCon
+		World.setGrade(gradeProps)
+	end
 
-	local _, root = character()
+	local char, root, hum = character()
 	local fastest = 0
 	local danger: Ghost? = nil
 	for id, g in ghosts do
@@ -986,12 +1045,8 @@ function Fx.step(dt: number)
 		g.pos = pos
 		g.spin += dt * 22
 		local art = g.art
-		local base = art.part:GetAttribute("Base") :: Vector3?
-		if not base then
-			base = art.part.Size
-			art.part:SetAttribute("Base", base)
-		end
-		if vel.Magnitude > 0.05 and base then
+		local base = g.base
+		if vel.Magnitude > 0.05 then
 			-- stretch along the flight, roll around the side axis
 			local along = CFrame.lookAt(pos, pos + vel)
 			local speed = math.clamp(vel.Magnitude / math.max(dt, 1 / 240) / 110, 0, 1)
@@ -1015,23 +1070,30 @@ function Fx.step(dt: number)
 
 	-- the ring on the floor closes on your feet as the ball arrives
 	if danger and root and now < Fx.incomingAt + 0.15 then
+		warnShown = true
 		Cam.ballPoint = danger.pos
 		local left = math.max(Fx.incomingAt - now, 0)
 		local s = 5 + left * 16
 		warnPart.Size = Vector3.new(s, 0.05, s)
 		warnPart.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.8, 0))
-		warnDecal.Color3 = if left < 0.3 then Theme.gold else Theme.paper
+		local wc = if left < 0.3 then Theme.gold else Theme.paper
+		if wc ~= warnColor then
+			warnColor = wc
+			warnDecal.Color3 = wc
+		end
 	else
 		Cam.ballPoint = nil
-		warnPart.CFrame = CFrame.new(0, -400, 0)
+		if warnShown then
+			warnShown = false
+			warnPart.CFrame = MARKER_HIDE
+		end
 	end
 
-	updateLock(dt)
-	footsteps(dt)
+	updateLock(dt, char, root)
+	footsteps(dt, char, root, hum)
 
 	Fx.heat = math.max(0, Fx.heat - dt * 0.028)
 	World.Stands.heat = Fx.heat
-	local char = player.Character
 	local playing = Cam.owner == "play" and char ~= nil and char:GetAttribute("InMatch") == true
 	Sound.place(if Cam.owner == "play" and not playing then "plaza" else "court")
 	Sound.crowd(dt, playing, fastest, Fx.heat)

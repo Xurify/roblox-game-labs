@@ -490,8 +490,21 @@ function BallArt.trail(ball: Ball, color: Color3, power: number, heated: boolean
 	})
 end
 
-type Shown = { server: BasePart, art: Ball?, spin: number, seed: number, lastHeld: Vector3?, key: string }
+type Shown = {
+	server: BasePart,
+	art: Ball?,
+	spin: number,
+	seed: number,
+	lastKind: string,
+	lastMutation: string?,
+	lastSkin: Color3?,
+	skinReady: boolean,
+	lastSticker: string?,
+	stickerInit: boolean,
+	hidden: boolean,
+}
 local shown: { [Instance]: Shown } = {}
+local BALL_HIDE = CFrame.new(0, -500, 0)
 
 -- Set by the Athlete module: where a fighter's ball hand is right now.
 BallArt.handOf = nil :: ((id: string) -> CFrame?)?
@@ -500,7 +513,21 @@ local function track(inst: Instance)
 	if not inst:IsA("BasePart") or shown[inst] then
 		return
 	end
-	local s: Shown = { server = inst, art = nil, spin = 0, seed = math.random() * 6, lastHeld = nil, key = "" }
+	inst.LocalTransparencyModifier = 1
+	inst.CastShadow = false
+	local s: Shown = {
+		server = inst,
+		art = nil,
+		spin = 0,
+		seed = math.random() * 6,
+		lastKind = "",
+		lastMutation = nil,
+		lastSkin = nil,
+		skinReady = false,
+		lastSticker = nil,
+		stickerInit = false,
+		hidden = false,
+	}
 	shown[inst] = s
 end
 
@@ -523,27 +550,41 @@ function BallArt.watch()
 end
 
 function BallArt.step(dt: number, clock: number)
+	if templates.standard == nil then
+		return
+	end
 	for inst, s in shown do
 		local p = s.server
-		p.LocalTransparencyModifier = 1
+		if not inst.Parent then
+			untrack(inst)
+			continue
+		end
+		if p.LocalTransparencyModifier ~= 1 then
+			p.LocalTransparencyModifier = 1
+		end
 		local kind = tostring(p:GetAttribute("Kind") or "standard")
 		local mutation = p:GetAttribute("Mutation") :: string?
 		if mutation == "" then
 			mutation = nil
 		end
 		local skin = p:GetAttribute("Skin") :: Color3?
-		local key = kind .. (mutation or "")
-		if skin then
-			key ..= skin:ToHex() .. tostring(BallArt.skin(skin) ~= nil)
-		end
-		if templates.standard == nil then
-			continue
-		end
-		if s.key ~= key then
+		local skinReady = if skin then BallArt.skin(skin) ~= nil else false
+		if
+			not s.art
+			or kind ~= s.lastKind
+			or mutation ~= s.lastMutation
+			or skin ~= s.lastSkin
+			or skinReady ~= s.skinReady
+		then
 			if s.art then
 				s.art.part:Destroy()
 			end
-			s.key = key
+			s.lastKind = kind
+			s.lastMutation = mutation
+			s.lastSkin = skin
+			s.skinReady = skinReady
+			s.stickerInit = false
+			s.hidden = false
 			s.art = BallArt.make(kind, mutation, p.Size.X, nil, skin)
 		end
 		local art = s.art :: Ball
@@ -551,23 +592,33 @@ function BallArt.step(dt: number, clock: number)
 		local cf: CFrame? = nil
 		if state == "loose" then
 			s.spin += dt * 1.4
-			BallArt.sticker(art, nil)
+			if not s.stickerInit or s.lastSticker ~= nil then
+				s.stickerInit = true
+				s.lastSticker = nil
+				BallArt.sticker(art, nil)
+			end
 			local bob = math.sin(clock * 2.6 + s.seed) * 0.16
 			cf = CFrame.new(p.Position + Vector3.new(0, bob, 0)) * CFrame.Angles(0.35, s.spin, 0)
 		elseif state == "held" then
 			local id = p:GetAttribute("Holder") :: any
 			local hand = if BallArt.handOf and type(id) == "string" then BallArt.handOf(id) else nil
 			cf = hand or p.CFrame
-			BallArt.sticker(art, BallArt.stickerOf(id))
+			local wantSticker = BallArt.stickerOf(id)
+			if not s.stickerInit or wantSticker ~= s.lastSticker then
+				s.stickerInit = true
+				s.lastSticker = wantSticker
+				BallArt.sticker(art, wantSticker)
+			end
 		end
 		if cf then
+			s.hidden = false
 			art.part.CFrame = cf
-			art.part.LocalTransparencyModifier = 0
-		else
-			art.part.CFrame = CFrame.new(0, -500, 0)
-		end
-		if not inst.Parent then
-			untrack(inst)
+			if art.part.LocalTransparencyModifier ~= 0 then
+				art.part.LocalTransparencyModifier = 0
+			end
+		elseif not s.hidden then
+			s.hidden = true
+			art.part.CFrame = BALL_HIDE
 		end
 	end
 end

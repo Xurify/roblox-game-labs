@@ -171,23 +171,38 @@ function Callout.edge(color: Color3, strength: number, seconds: number)
 end
 
 -- A steady glow round the edges while you hold the one-hit ball.
+local heatColored = false
 function Callout.heat(on: boolean)
-	vignette.ImageColor3 = Theme.gold
+	if not on and vignette.ImageTransparency >= 0.999 then
+		return
+	end
+	if not heatColored then
+		heatColored = true
+		vignette.ImageColor3 = Theme.gold
+	end
 	local goal = if on then 0.45 + math.sin(os.clock() * 7) * 0.14 else 1
-	vignette.ImageTransparency += (goal - vignette.ImageTransparency) * 0.2
+	local nextAlpha = vignette.ImageTransparency + (goal - vignette.ImageTransparency) * 0.2
+	if not on and nextAlpha >= 0.995 then
+		nextAlpha = 1
+	end
+	vignette.ImageTransparency = nextAlpha
 end
 
 local koAt: number? = nil
 function Callout.ko(on: boolean, seconds: number)
 	if not on then
-		koAt = nil
-		backLabel.Visible = false
+		if koAt ~= nil or backLabel.Visible then
+			koAt = nil
+			backLabel.Visible = false
+		end
 		return
 	end
 	koAt = koAt or os.clock() + seconds
 	local left = math.max(1, math.ceil((koAt :: number) - os.clock()))
 	local text = "BACK IN " .. left
-	backLabel.Visible = true
+	if not backLabel.Visible then
+		backLabel.Visible = true
+	end
 	if backLabel.Text ~= text then
 		backLabel.Text = text
 		Motion.pop(backLabel, 1.6)

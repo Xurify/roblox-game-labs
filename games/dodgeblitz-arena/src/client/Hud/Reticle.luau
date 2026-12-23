@@ -19,6 +19,7 @@ local Reticle = {}
 local TICKS = 16
 local root: Frame
 local ticks: { Frame } = {}
+local tickStrokes: { UIStroke } = {}
 local arms: { Frame } = {}
 local lit = 0
 local ring: ImageLabel -- closing ring
@@ -29,11 +30,17 @@ local promptText: TextLabel
 local lobLabel: TextLabel
 local catches = 0
 local lock: Frame -- brackets round the rival you are locked on
-local corners: { Frame } = {}
+local lockFills: { Frame } = {}
+local lockInks: { Frame } = {}
 local lockName: TextLabel
 local pips: { Frame } = {}
 local lockPos, lockSize = Vector2.zero, 90
 local lockId = ""
+local lastLockColor: Color3? = nil
+local lastLockHolding: boolean? = nil
+local lastLockName = ""
+local lastLockHp = -1
+local lastLockTeam = ""
 
 local CORNERS = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }
 
@@ -47,7 +54,7 @@ local function buildLock(layer: ScreenGui)
 		Parent = layer,
 	})
 	Theme.make("UIScale", { Parent = lock })
-	for i, c in CORNERS do
+	for _, c in CORNERS do
 		local x, y = c[1], c[2]
 		local arm = Theme.make("Frame", {
 			BackgroundTransparency = 1,
@@ -60,7 +67,7 @@ local function buildLock(layer: ScreenGui)
 			local w = if pass == 1 then 11 else 6
 			local pad = if pass == 1 then 0 else 2.5
 			for turn = 0, 1 do
-				Theme.make("Frame", {
+				local bar = Theme.make("Frame", {
 					Name = if pass == 1 then "Ink" else "Fill",
 					AnchorPoint = Vector2.new(x, y),
 					Position = UDim2.new(x, if x == 0 then pad else -pad, y, if y == 0 then pad else -pad),
@@ -70,9 +77,13 @@ local function buildLock(layer: ScreenGui)
 					ZIndex = pass,
 					Parent = arm,
 				})
+				if pass == 1 then
+					table.insert(lockInks, bar)
+				else
+					table.insert(lockFills, bar)
+				end
 			end
 		end
-		corners[i] = arm
 	end
 	local plate = Theme.make("Frame", {
 		Name = "Who",
@@ -103,12 +114,16 @@ local function stepLock(live: boolean, holding: boolean, hot: boolean)
 	local model = Fx.targetModel :: Model?
 	local at = if model and Fx.targetId then Athlete.chestOf(Fx.targetId) else nil
 	if not live or not cam or not model or not at then
-		lock.Visible = false
+		if lock.Visible then
+			lock.Visible = false
+		end
 		lockId = ""
 		return
 	end
 	local p, on = cam:WorldToViewportPoint(at.Position - Vector3.new(0, 0.3, 0))
-	lock.Visible = on
+	if lock.Visible ~= on then
+		lock.Visible = on
+	end
 	if not on then
 		return
 	end
@@ -127,23 +142,35 @@ local function stepLock(live: boolean, holding: boolean, hot: boolean)
 	lock.Size = UDim2.fromOffset(lockSize * 0.8, lockSize)
 	local full = Controls.charging and Controls.charge >= 1
 	local color = if hot or full then Theme.coral elseif holding then Theme.gold else Theme.paper
-	for _, arm in corners do
-		for _, f in arm:GetChildren() do
-			if f:IsA("Frame") then
-				if f.Name == "Fill" then
-					f.BackgroundColor3 = color
-				end
-				f.BackgroundTransparency = if holding then 0 else 0.45
-			end
+	if color ~= lastLockColor or holding ~= lastLockHolding then
+		lastLockColor = color
+		lastLockHolding = holding
+		local trans = if holding then 0 else 0.45
+		for _, f in lockFills do
+			f.BackgroundColor3 = color
+			f.BackgroundTransparency = trans
+		end
+		for _, f in lockInks do
+			f.BackgroundTransparency = trans
 		end
 	end
 	-- the rival you called out already wears their name under a crown
-	lockName.Text = if Fx.targetId == Athlete.rival
+	local wantName = if Fx.targetId == Athlete.rival
 		then ""
 		else tostring(model:GetAttribute("DisplayName") or ""):upper()
+	if wantName ~= lastLockName then
+		lastLockName = wantName
+		lockName.Text = wantName
+	end
 	local hp = (model:GetAttribute("Hp") or 0) :: number
-	for i, pip in pips do
-		pip.BackgroundColor3 = if i <= hp then Theme.team(tostring(model:GetAttribute("Team") or "")) else Theme.inkSoft
+	local team = tostring(model:GetAttribute("Team") or "")
+	if hp ~= lastLockHp or team ~= lastLockTeam then
+		lastLockHp = hp
+		lastLockTeam = team
+		local tc = Theme.team(team)
+		for i, pip in pips do
+			pip.BackgroundColor3 = if i <= hp then tc else Theme.inkSoft
+		end
 	end
 end
 
@@ -206,18 +233,36 @@ local function nearestBall(from: Vector3): BasePart?
 	return if bestCost < 90 then best else nil
 end
 
+local nextBallScan = 0
+local BALL_SCAN_INTERVAL = 1 / 15
+
 local function stepGrab(live: boolean, holding: boolean, ko: boolean)
 	local cam = workspace.CurrentCamera
-	local chest = Athlete.chestOf(Fx.me)
-	local ball = if live and not holding and not ko and chest then nearestBall(chest.Position) else nil
+	local chest = if live and not holding and not ko then Athlete.chestOf(Fx.me) else nil
+	local ball: BasePart? = nil
+	if chest then
+		local clock = os.clock()
+		local stillLoose = grabBall ~= nil and grabBall.Parent ~= nil and grabBall:GetAttribute("State") == "loose"
+		if not stillLoose or clock >= nextBallScan then
+			nextBallScan = clock + BALL_SCAN_INTERVAL
+			ball = nearestBall(chest.Position)
+		else
+			ball = grabBall
+		end
+	else
+		nextBallScan = 0
+	end
 	if ball ~= grabBall then
 		grabBall = ball
 		grabSize = 220
 	end
 
 	-- a ball on its way to you matters more than one on the floor
-	grab.Visible = ball ~= nil and cam ~= nil and Fx.incomingId == nil
-	if not ball or not cam or not grab.Visible then
+	local wantVisible = ball ~= nil and cam ~= nil and Fx.incomingId == nil
+	if grab.Visible ~= wantVisible then
+		grab.Visible = wantVisible
+	end
+	if not ball or not cam or not wantVisible then
 		return
 	end
 	local view = cam.ViewportSize
@@ -273,6 +318,7 @@ function Reticle.init(layer: ScreenGui)
 		local s = Theme.stroke(t, Theme.ink, 2)
 		s.Transparency = 1
 		ticks[i] = t
+		tickStrokes[i] = s
 	end
 	for i = 0, 3 do
 		local a = math.rad(i * 90)
@@ -339,11 +385,24 @@ function Reticle.caught()
 	catches += 1
 end
 
+local lastTickCharging: boolean? = nil
+local lastTickN = -1
+local lastTickHot: boolean? = nil
+local lastTickFull: boolean? = nil
+local lastArmSpread = -1
+local lastArmColor: Color3? = nil
+local lastArmHolding: boolean? = nil
+local lastLob: boolean? = nil
+local lastPromptVis: boolean? = nil
+local lastPromptUrgent: boolean? = nil
+
 function Reticle.step()
 	local c = Players.LocalPlayer.Character
 	local live: boolean = Controls.live() == true
 	local holding = c ~= nil and (c:GetAttribute("Holding") or "") ~= ""
-	root.Visible = live == true
+	if root.Visible ~= live then
+		root.Visible = live
+	end
 	stepLock(live, holding, c ~= nil and c:GetAttribute("Heated") == true)
 	stepGrab(live, holding, c ~= nil and c:GetAttribute("KO") == true)
 	if grab.Visible and lock.Visible then
@@ -357,19 +416,24 @@ function Reticle.step()
 	if live then
 		local k = Controls.charge
 		local hot = c ~= nil and c:GetAttribute("Heated") == true
-		local n = if Controls.charging then math.max(1, math.floor(k * TICKS + 0.001)) else 0
-		for i, t in ticks do
-			local on = i <= n
-			t.BackgroundTransparency = if on then 0 elseif Controls.charging then 0.6 else 1
-			local s = t:FindFirstChildOfClass("UIStroke")
-			if s then
-				s.Transparency = if on then 0 else 1
+		local charging = Controls.charging
+		local n = if charging then math.max(1, math.floor(k * TICKS + 0.001)) else 0
+		local full = k >= 1
+		if charging ~= lastTickCharging or n ~= lastTickN or hot ~= lastTickHot or full ~= lastTickFull then
+			lastTickCharging = charging
+			lastTickN = n
+			lastTickHot = hot
+			lastTickFull = full
+			for i, t in ticks do
+				local on = i <= n
+				t.BackgroundTransparency = if on then 0 elseif charging then 0.6 else 1
+				tickStrokes[i].Transparency = if on then 0 else 1
+				t.BackgroundColor3 = if not on
+					then Theme.paper
+					elseif full or hot then Theme.coral
+					else Theme.paper:Lerp(Theme.gold, i / TICKS)
+				t.Size = UDim2.fromOffset(if on then 18 else 12, 7)
 			end
-			t.BackgroundColor3 = if not on
-				then Theme.paper
-				elseif k >= 1 or hot then Theme.coral
-				else Theme.paper:Lerp(Theme.gold, i / TICKS)
-			t.Size = UDim2.fromOffset(if on then 18 else 12, 7)
 		end
 		if n ~= lit then
 			if n == TICKS then
@@ -377,14 +441,24 @@ function Reticle.step()
 			end
 			lit = n
 		end
-		local spread = if Controls.charging then 13 - k * 5 elseif holding then 13 else 10
-		for i, arm in arms do
-			local a = math.rad((i - 1) * 90)
-			arm.Position = UDim2.fromOffset(60 + math.cos(a) * spread, 60 + math.sin(a) * spread)
-			arm.BackgroundColor3 = if hot then Theme.gold elseif Fx.targetId then Theme.paper else Theme.paperDark
-			arm.BackgroundTransparency = if holding then 0 else 0.35
+		local spread = if charging then 13 - k * 5 elseif holding then 13 else 10
+		local armColor = if hot then Theme.gold elseif Fx.targetId then Theme.paper else Theme.paperDark
+		if math.abs(spread - lastArmSpread) > 0.05 or armColor ~= lastArmColor or holding ~= lastArmHolding then
+			lastArmSpread = spread
+			lastArmColor = armColor
+			lastArmHolding = holding
+			local trans = if holding then 0 else 0.35
+			for i, arm in arms do
+				local a = math.rad((i - 1) * 90)
+				arm.Position = UDim2.fromOffset(60 + math.cos(a) * spread, 60 + math.sin(a) * spread)
+				arm.BackgroundColor3 = armColor
+				arm.BackgroundTransparency = trans
+			end
 		end
-		lobLabel.Visible = Controls.lob
+		if Controls.lob ~= lastLob then
+			lastLob = Controls.lob
+			lobLabel.Visible = Controls.lob
+		end
 	end
 
 	-- the closing ring sits on your own athlete, where your eyes already are
@@ -392,24 +466,38 @@ function Reticle.step()
 	local left = Fx.incomingAt - now
 	local threat = live and Fx.incomingId ~= nil and left > -0.12
 	local cam = workspace.CurrentCamera
-	local chest = Athlete.chestOf(Fx.me)
+	local chest = if threat then Athlete.chestOf(Fx.me) else nil
 	if threat and chest and cam then
 		local p, on = cam:WorldToViewportPoint(chest.Position)
-		ringRoot.Visible = on
-		ringRoot.Position = UDim2.fromOffset(p.X, p.Y)
-		local h = cam.ViewportSize.Y / 900
-		local base = 118 * h
-		goal.Size = UDim2.fromOffset(base, base)
-		local s = base + math.max(left, 0) * 560 * h
-		ring.Size = UDim2.fromOffset(s, s)
-		local sweet = math.abs(left) < 0.09
-		ring.ImageColor3 = if sweet then Theme.gold else Theme.paper:Lerp(Theme.coral, math.clamp(left * 1.6, 0, 1))
-		ring.ImageTransparency = math.clamp((left - 0.5) * 0.9, 0, 0.75)
-		goal.ImageColor3 = if left < 0.28 then Theme.gold else Theme.paper
-		prompt.Visible = catches < 4 and not UserInputService.TouchEnabled
-		promptText.Text = if left < 0.2 then "NOW!" else "CATCH"
-		promptText.TextColor3 = if left < 0.2 then Theme.gold else Theme.paper
-	else
+		if ringRoot.Visible ~= on then
+			ringRoot.Visible = on
+		end
+		if on then
+			ringRoot.Position = UDim2.fromOffset(p.X, p.Y)
+			local h = cam.ViewportSize.Y / 900
+			local base = 118 * h
+			goal.Size = UDim2.fromOffset(base, base)
+			local s = base + math.max(left, 0) * 560 * h
+			ring.Size = UDim2.fromOffset(s, s)
+			local sweet = math.abs(left) < 0.09
+			ring.ImageColor3 = if sweet then Theme.gold else Theme.paper:Lerp(Theme.coral, math.clamp(left * 1.6, 0, 1))
+			ring.ImageTransparency = math.clamp((left - 0.5) * 0.9, 0, 0.75)
+			goal.ImageColor3 = if left < 0.28 then Theme.gold else Theme.paper
+			local wantPrompt = catches < 4 and not UserInputService.TouchEnabled
+			if wantPrompt ~= lastPromptVis then
+				lastPromptVis = wantPrompt
+				prompt.Visible = wantPrompt
+			end
+			if wantPrompt then
+				local urgent = left < 0.2
+				if urgent ~= lastPromptUrgent then
+					lastPromptUrgent = urgent
+					promptText.Text = if urgent then "NOW!" else "CATCH"
+					promptText.TextColor3 = if urgent then Theme.gold else Theme.paper
+				end
+			end
+		end
+	elseif ringRoot.Visible then
 		ringRoot.Visible = false
 	end
 	Reticle.threat = threat

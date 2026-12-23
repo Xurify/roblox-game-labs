@@ -417,9 +417,16 @@ end
 
 -- Drives the sliding platforms back and forth (servo targets on a sine schedule).
 function Arena.step(now: number)
+	local arena = Ctx.arena
+	if not arena or arena.id ~= "skyway" then
+		return
+	end
 	for _, p in platforms do
 		local s = math.sin((now / p.period + p.phase) * math.pi * 2)
-		p.cons.TargetPosition = if s > 0 then p.b else p.a
+		local target = if s > 0 then p.b else p.a
+		if p.cons.TargetPosition ~= target then
+			p.cons.TargetPosition = target
+		end
 	end
 end
 

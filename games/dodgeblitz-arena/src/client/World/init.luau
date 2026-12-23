@@ -109,7 +109,9 @@ end
 
 function World.setGrade(props: { [string]: any })
 	for k, v in props do
-		(grade :: any)[k] = v
+		if (grade :: any)[k] ~= v then
+			(grade :: any)[k] = v
+		end
 	end
 end
 
@@ -118,24 +120,38 @@ function World.bloom(): BloomEffect
 end
 
 local spin = 0
+local speakerBases: { [MeshPart]: Vector3 } = {}
+local lastPump = -1
 function World.step(dt: number)
 	local d = dt * World.speed
-	City.step(d)
-	Stands.step(d, 1)
-	Hub.step(d)
-	spin += d * 0.5
-	local board = Rooftop.board
-	if board and board.ball then
-		board.ball.CFrame = CFrame.new(96, 80, 0) * CFrame.Angles(0.35, spin, 0.2)
+	local cam = workspace.CurrentCamera
+	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	if camPos.Y < -120 then
+		return
 	end
-	local pump = 1 + World.beat * 0.05
-	for _, s in Rooftop.speakers do
-		local base = s:GetAttribute("BaseSize") :: Vector3?
-		if not base then
-			s:SetAttribute("BaseSize", s.Size)
-		else
-			s.Size = base * pump
+	City.step(d)
+	local onCourt = camPos.Z > -95
+	if onCourt then
+		Stands.step(d, 1)
+		spin += d * 0.5
+		local board = Rooftop.board
+		if board and board.ball then
+			board.ball.CFrame = CFrame.new(96, 80, 0) * CFrame.Angles(0.35, spin, 0.2)
 		end
+		local pump = 1 + World.beat * 0.05
+		if math.abs(pump - lastPump) > 0.001 then
+			lastPump = pump
+			for _, s in Rooftop.speakers do
+				local base = speakerBases[s]
+				if not base then
+					base = s.Size
+					speakerBases[s] = base
+				end
+				s.Size = base * pump
+			end
+		end
+	else
+		Hub.step(d)
 	end
 end
 
