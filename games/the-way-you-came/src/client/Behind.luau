@@ -98,6 +98,15 @@ end
 function Behind.copy(owner: number, wooden: boolean): Model?
 	local player = Players:GetPlayerByUserId(owner)
 	local model: Model? = nil
+	-- somebody who has just arrived gets three seconds to appear
+	local t0 = os.clock()
+	while player and player.Parent and os.clock() - t0 < 3 do
+		local c = player.Character
+		if c and c:FindFirstChildOfClass("Humanoid") and player:HasAppearanceLoaded() then
+			break
+		end
+		task.wait(0.1)
+	end
 	local c = player and player.Character
 	local human = c and c:FindFirstChildOfClass("Humanoid")
 	if c and human and human.RigType == Enum.HumanoidRigType.R15 and c:FindFirstChild("UpperTorso") then
@@ -111,10 +120,27 @@ function Behind.copy(owner: number, wooden: boolean): Model?
 	end
 	if not model then
 		-- a doll needs elbows and knees: anybody without them gets a jointed copy in the same clothes
-		local worn = human and human:FindFirstChildOfClass("HumanoidDescription")
-		for _, d in { worn or Instance.new("HumanoidDescription"), Instance.new("HumanoidDescription") } do
+		local tries: { () -> HumanoidDescription? } = {
+			function()
+				return if human then human:FindFirstChildOfClass("HumanoidDescription") else nil
+			end,
+			function()
+				return if owner > 0 then Players:GetHumanoidDescriptionFromUserIdAsync(owner) else nil
+			end,
+			function()
+				-- nobody we know: a plain figure in blue
+				local d = Instance.new("HumanoidDescription")
+				local skin = Color3.fromRGB(226, 178, 140)
+				d.HeadColor, d.LeftArmColor, d.RightArmColor = skin, skin, skin
+				d.TorsoColor = Color3.fromRGB(58, 104, 176)
+				d.LeftLegColor, d.RightLegColor = Color3.fromRGB(44, 58, 104), Color3.fromRGB(44, 58, 104)
+				return d
+			end,
+		}
+		for _, try in tries do
 			local ok, m = pcall(function()
-				return Players:CreateHumanoidModelFromDescriptionAsync(d, Enum.HumanoidRigType.R15)
+				local d = try()
+				return if d then Players:CreateHumanoidModelFromDescriptionAsync(d, Enum.HumanoidRigType.R15) else nil
 			end)
 			if ok and m then
 				model = m
@@ -153,6 +179,7 @@ function Behind.copy(owner: number, wooden: boolean): Model?
 		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 		hum.EvaluateStateMachine = false
 		hum.RequiresNeck = false
+		hum.AutomaticScalingEnabled = false
 	end
 	rejoint(model)
 	if wooden then

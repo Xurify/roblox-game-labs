@@ -114,8 +114,8 @@ end
 local function dress(self: Trap)
 	local ghost = self.what == "ghost"
 	for _, e in self.parts do
-		e.part.Transparency = if ghost then 0.45 else 0
-		e.part.Color = if ghost then CREAM else e.color
+		e.part.Transparency = if ghost then 0.62 else 0
+		e.part.Color = if ghost then CREAM:Lerp(Color3.new(), 0.3) else e.color
 		e.part.Material = if ghost then Enum.Material.Neon else e.material
 		e.part.CastShadow = self.what == "lying" or self.what == "set"
 	end
@@ -182,7 +182,7 @@ function Trap.new(parent: Instance, at: CFrame, what: string): Trap
 	local line = Instance.new("SelectionBox")
 	line.Adornee = base
 	line.Color3 = GOLD
-	line.LineThickness = 0.045
+	line.LineThickness = 0.03
 	line.SurfaceTransparency = 1
 	line.Visible = false
 	line.Parent = model

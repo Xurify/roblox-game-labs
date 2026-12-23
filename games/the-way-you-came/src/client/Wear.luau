@@ -4,7 +4,7 @@
 --   Wear.load()                        carve once (yields)
 --   Wear.put(model, gifts, lights)     gifts: { "scarf", "hat", "lantern", "wings", "hands" }; replaces what was worn.
 --                                      lights false: the lantern shines without lighting the room (for dolls)
---   Wear.knit(b, name): MeshPart?      builds a mesh with the knitted picture on it (used by Person too)
+--   Wear.knit(b, name, uv): MeshPart?  builds a woollen mesh; Wear.dye(part, color) gives it its colour and stitches
 --   Wear.wool                          the people's yarn colours by name
 local Mesh = require(script.Parent.Kit.Mesh)
 local Patterns = require(script.Parent.House.Patterns)
@@ -28,11 +28,18 @@ function Wear.knit(b: Mesh.Builder, name: string, uv: number?): MeshPart?
 	b:shade({ low = 0.82, high = 1.05, grain = 0.03, under = 0.25 })
 	local p = b:build({ smooth = 60, material = Enum.Material.Fabric, name = name, uv = uv or 0.9 })
 	if p then
-		pcall(function()
-			(p :: any).TextureContent = Patterns.knit()
-		end)
+		p:SetAttribute("Wool", true)
 	end
 	return p
+end
+
+function Wear.dye(p: BasePart, color: Color3)
+	p.Color = color
+	if p:GetAttribute("Wool") then
+		pcall(function()
+			(p :: any).TextureContent = Patterns.knit(color)
+		end)
+	end
 end
 
 -- A ring of wool round y, r wide, thick as given.
@@ -174,7 +181,7 @@ local function weld(template: MeshPart?, to: BasePart, at: CFrame, k: number, co
 	end
 	local p = Mesh.attach(template, to, at, k)
 	p.Name = "Gift"
-	p.Color = color
+	Wear.dye(p, color)
 	return p
 end
 

@@ -253,16 +253,16 @@ function Patterns.rug(name: string, a: Color3, b: Color3, long: boolean): Conten
 	end)
 end
 
--- Knitting: rows of little vs. Only the shadows between the stitches are painted; the wool's own colour shows
--- through the rest, so the same picture goes on every colour.
-function Patterns.knit(): Content?
-	return paint("knit", 128, 128, function(x, y)
+-- Knitting in one colour: rows of little vs. A mesh with a picture ignores its own colour, so every wool has its own.
+function Patterns.knit(c: Color3): Content?
+	return paint("knit_" .. c:ToHex(), 64, 64, function(x, y)
 		local u = (x / 16) % 1 - 0.5
 		local v = (y / 16 + abs(u) * 1.1) % 1
 		local g = 0.35 + 0.65 * (1 - smooth(0.2, 0.48, abs(v - 0.5)))
 		g *= 0.6 + 0.4 * smooth(0, 0.1, abs(u)) * (1 - smooth(0.42, 0.5, abs(u)) * 0.6)
-		g += math.noise(x * 0.35, y * 0.35, 8) * 0.1
-		return 0.12, 0.09, 0.22, math.clamp((1 - g) * 0.72, 0, 0.62)
+		local k = math.clamp(0.42 + g * 0.62, 0, 1.02)
+		-- shadows between the stitches lean to blue
+		return c.R * k, c.G * (k * 0.97 + 0.03), c.B * (k * 0.86 + 0.14), 1
 	end)
 end
 

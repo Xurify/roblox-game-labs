@@ -320,7 +320,7 @@ function Person.new(parent: Instance, at: CFrame, who: Who): Person
 		if t then
 			local p = t:Clone()
 			p.Size *= S
-			p.Color = color
+			Wear.dye(p, color)
 			p.Parent = model
 			self.bits[name] = p
 		end
@@ -435,7 +435,7 @@ function Person.ride(who: Who): Ride
 			local t = made[name .. (if side == 1 then "R" else "L")]
 			if t then
 				local p = t:Clone()
-				p.Color = if name == "rideArm" then cloth else hand
+				Wear.dye(p, if name == "rideArm" then cloth elseif name == "rideHand" then hand else CUFF)
 				p.Size *= NEAR
 				p.CastShadow = false
 				p.Parent = folder

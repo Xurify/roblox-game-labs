@@ -26,7 +26,7 @@ export type Coat = { wood: Color3, ball: Color3, material: Enum.Material, shine:
 Doll.paints = {
 	pine = { wood = WOOD, ball = Color3.fromRGB(160, 111, 70), material = Enum.Material.Wood, shine = 0 },
 	china = {
-		wood = Color3.fromRGB(236, 242, 252),
+		wood = Color3.fromRGB(212, 222, 238),
 		ball = Color3.fromRGB(52, 92, 186),
 		material = Enum.Material.SmoothPlastic,
 		shine = 0.06,
@@ -600,6 +600,17 @@ function Doll.dress(model: Model): boolean
 		end
 	end
 	Doll.paint(model, "pine")
+	-- Roblox puts a rig together again from its attachments when it enters the world: move those along with the joints
+	for _, j in model:GetDescendants() do
+		if j:IsA("Motor6D") then
+			for p, c in { [j.Part0 :: any] = j.C0, [j.Part1 :: any] = j.C1 } do
+				local a = p:FindFirstChild(j.Name .. "RigAttachment")
+				if a and a:IsA("Attachment") then
+					a.CFrame = c
+				end
+			end
+		end
+	end
 	return true
 end
 

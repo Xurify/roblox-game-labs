@@ -21,7 +21,7 @@ Prints.Apart = 1.75
 Prints.Ahead = 3 -- seconds
 local MOST = 760
 
-local CREAM = Color3.fromRGB(246, 232, 200)
+local CREAM = Color3.fromRGB(232, 212, 170) -- lamps lift it to #F6E8C8
 local RED, HOT = Color3.fromRGB(255, 58, 38), Color3.fromRGB(255, 122, 76)
 local CHALK = Color3.fromRGB(172, 186, 222)
 local v3, cf = Vector3.new, CFrame.new
@@ -58,12 +58,12 @@ function Prints.load()
 	local b = Mesh.new()
 	local rim = Color3.fromRGB(22, 26, 56)
 	-- two flat pieces, ball and heel, each with a dark edge that keeps it readable on any floor. Toes at -z
-	local function pad(cx: number, cz: number, w: number, d: number, toe: number)
+	local function pad(cx: number, cz: number, w: number, d: number, toe: number, flat: number)
 		local function ring(k: number, y: number, c: Color3): { number }
 			local out = {}
 			for i = 0, 17 do
 				local a = i / 18 * 2 * math.pi
-				local x, z = math.cos(a), math.sin(a)
+				local x, z = math.cos(a), math.max(math.sin(a), -flat)
 				local wide = w / 2 * (1 - toe * z * 0.5) + k
 				out[i + 1] = b:vert(v3(cx + x * wide, y, cz + z * (d / 2 + k)), c)
 			end
@@ -79,8 +79,8 @@ function Prints.load()
 			b:quad(out[i], out[j], foot[j], foot[i])
 		end
 	end
-	pad(0, -0.32, 0.7, 1.04, 0.22)
-	pad(0, 0.6, 0.56, 0.54, -0.1)
+	pad(0, -0.3, 0.68, 1.16, 0.3, 1)
+	pad(0, 0.6, 0.56, 0.62, -0.05, 0.45)
 	sole = b:build({ smooth = 20, material = Mat.SmoothPlastic, name = "Print" })
 end
 
