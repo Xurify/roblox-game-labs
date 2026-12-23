@@ -400,6 +400,13 @@ local function recipes()
 		},
 		group = "ui",
 	})
+	-- The winch pawl on an empty rope: barely there, however fast the key is pressed.
+	Sfx.define("slack", {
+		layers = { { s = "step2", pitch = 1.7, vol = 0.14 } },
+		jitter = 0.08,
+		gap = 0.8,
+		group = "ui",
+	})
 	Sfx.define("brush", {
 		layers = {
 			{ s = "splash", pitch = 2.6, vol = 0.24, len = 0.4 },

@@ -236,17 +236,20 @@ function Hud.isOpen(): boolean
 	return Table.isOpen() or Page.isOpen()
 end
 
-local toldEmpty = -math.huge
+-- When the winch last came back empty.
+local emptyAt = -math.huge
 
 function Hud.announce(text: string, color: Color3?)
 	if text:sub(1, 16) == "Nothing in reach" then
-		-- Said once; after that a soft knock and a shake of the rope corners is enough.
+		-- Said once. A captain who keeps pulling gets a soft click and a shake of the rope corners, and the
+		-- words only come back after ten seconds without an empty pull.
 		Prompts.miss()
-		if os.clock() - toldEmpty < 10 then
-			Sfx.play("deny", { vol = 0.6 })
+		local again = os.clock() - emptyAt < 10
+		emptyAt = os.clock()
+		if again then
+			Sfx.play("slack")
 			return
 		end
-		toldEmpty = os.clock()
 	end
 	Notes.say(text, color)
 end
