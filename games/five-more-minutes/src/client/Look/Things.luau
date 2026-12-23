@@ -940,6 +940,8 @@ function Things.build(id: string): Model
 	return m
 end
 
+local STILL = CFrame.new()
+
 -- each of them is alive: parts that swing, nod or rock, and the way the whole thing moves. `k` 1 in your hands, 0.5 at rest
 local swings: { [string]: { [string]: (number) -> CFrame } } = {
 	sheep = {
@@ -1029,10 +1031,10 @@ function Things.life(m: Model, id: string, t: number, k: number): CFrame
 		end
 		for _, j in mine do
 			-- its place in the mesh is its middle; it turns about the middle of the whole thing
-			j.weld.C0 = CFrame.identity:Lerp(j.fn(t), k) * j.base
+			j.weld.C0 = STILL:Lerp(j.fn(t), k) * j.base
 		end
 	end
-	return CFrame.identity:Lerp((bodies[id] or calm)(t), k)
+	return STILL:Lerp((bodies[id] or calm)(t), k)
 end
 
 return Things
