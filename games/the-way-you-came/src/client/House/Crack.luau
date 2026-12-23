@@ -334,7 +334,7 @@ local function show(self: Crack, k: number, glow: number, shake: number)
 				end
 			end
 		else
-			local w = b.wide * own * (1 + (1 - self.flat) * 2.4)
+			local w = b.wide * own * (1 + (1 - self.flat) * 1.8)
 			b.hole.Size = v3(b.long + 0.3, 0.03, w + 0.34)
 			b.hole.CFrame = b.at * cf(0, 0.012, 0)
 			b.ember.Size = v3(b.long + 0.08, 0.03, math.max(0.05, w * 0.62))
@@ -419,7 +419,7 @@ function Crack.step(self: Crack, now: number)
 				show(self, 1, flash, 0)
 				return
 			end
-			self.flat = 1 - 0.6 * quick((t - 0.85) / 0.6)
+			self.flat = 1 - 0.8 * quick((t - 0.85) / 0.6)
 			local dt = math.min(0.1, os.clock() - self.last)
 			self.last = os.clock()
 			self.glow += (self.want - self.glow) * math.min(1, dt * 5)

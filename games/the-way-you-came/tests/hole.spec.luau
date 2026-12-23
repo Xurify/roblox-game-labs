@@ -15,6 +15,17 @@ local function night(n, seed, people)
 	local close = {}
 	Run.tick = function(run, t)
 		tick(run, t)
+		for _, e in run.events do
+			local d = e.data
+			if e.topic == "broken" and d.other and not d.hole then
+				-- which way did the two go?
+				local l = run.lines[1]
+				local a, b = l.dolls[d.k], l.dolls[d.other]
+				local ax, az = Hole.heading(l.samples, a.cursor)
+				local bx, bz = Hole.heading(l.samples, b.cursor)
+				assert(ax * bx + az * bz > -0.5, "two that met face to face broke at an old hole")
+			end
+		end
 		seen.run = run
 		for i, a in run.lines[1] and run.lines[1].dolls or {} do
 			for j, b in run.lines[1].dolls do
@@ -71,7 +82,8 @@ return function(t)
 			end
 		end
 		t.ok(passes >= 40, "only " .. passes .. " passes")
-		t.ok(again <= breaks * 0.05, `{again} of {breaks} broke at an old hole`)
+		-- only two that walk the same way in the same second
+		t.ok(again <= breaks * 0.1, `{again} of {breaks} broke at an old hole`)
 	end)
 
 	t.test("the way round: only near a hole, never through a wall, never faster than somebody can walk", function()

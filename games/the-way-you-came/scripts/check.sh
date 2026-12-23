@@ -6,8 +6,8 @@ export PATH="$HOME/.rokit/bin:$PATH"
 cd "$(dirname "$0")/.." || exit 1
 SLUG="$(basename "$PWD")"
 DEFS="$HOME/.roblox-tools/globalTypes.None.d.luau"
-PARTS=24 # of the big tests
-SIDE=12  # so many at once
+PARTS=56 # of the big tests: about one each, so nobody waits for a long one
+SIDE=16  # so many at once
 export SLUG PARTS
 start=$(date +%s%3N)
 dir=$(mktemp -d)
