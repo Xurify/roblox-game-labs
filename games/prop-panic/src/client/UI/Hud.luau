@@ -39,6 +39,7 @@ export type View = {
 	locked: boolean,
 	hidden: boolean,
 	danger: number,
+	pulse: number, -- how loud your heart is; under 0.45 nobody hears it
 	sneeze: number,
 	ability: string,
 	abilityIcon: string,
@@ -825,12 +826,12 @@ function Hud.step(v: View, dt: number)
 	setFriends(v.friends, v.hunter)
 
 	-- heart
-	bpmClock += dt * (0.75 + v.danger * 2.4)
+	bpmClock += dt * (0.75 + v.danger * 1.7)
 	if bpmClock >= 1 then
 		bpmClock = 0
 		beat = 1
-		if v.danger > 0.12 and v.playing then
-			Sfx.play("heart", { vol = 0.25 + v.danger * 0.9, pitch = 1 + v.danger * 0.2 })
+		if v.pulse > 0.45 and v.playing then
+			Sfx.play("heart", { vol = 0.25 + v.pulse * 0.9, pitch = 1 + v.pulse * 0.2 })
 		end
 	end
 	beat = math.max(0, beat - dt * 5.5)

@@ -410,7 +410,7 @@ local function furnitureTags()
 				keep(Lamps.add(l, at, false, if name == "OldRadio" then 0.05 else 0.35))
 				local fire = name == "Fireplace" or name == "Boiler"
 				if fire or name == "Stove" then
-					keep(Sound.fire(at))
+					keep(Sound.fire(holder))
 				end
 				if fire then
 					local e = Instance.new("ParticleEmitter")

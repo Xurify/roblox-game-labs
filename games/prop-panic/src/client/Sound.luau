@@ -643,48 +643,61 @@ function Sound.near(name: string, at: Vector3, reach: number, vol: number?)
 	end
 end
 
--- Something that keeps making small sounds in one place. Returns the way to stop it.
-local function every(at: Vector3, reach: () -> number, low: number, high: number, name: () -> string): () -> ()
+-- A fire is one low, steady breath you hear beside it, with a pop now and then. `where` is the part it burns on.
+function Sound.fire(where: BasePart): () -> ()
+	local roar = Sfx.loop({ s = "air", pitch = 0.62, vol = 0.07, high = -14 }, where, "world")
+	roar.sound.RollOffMinDistance = 5
+	roar.sound.RollOffMaxDistance = 34
 	local alive = true
 	task.spawn(function()
 		while alive do
-			Sound.near(name(), at, reach())
-			task.wait(low + math.random() ^ 2 * (high - low))
+			task.wait(5 + math.random() * 8)
+			if alive then
+				Sound.near("crackle", where.Position, 20)
+			end
 		end
 	end)
 	return function()
 		alive = false
+		roar.stop()
 	end
 end
-Sound.late = false
-function Sound.fire(at: Vector3): () -> ()
-	return every(
-		at,
-		function()
-			return 24
-		end,
-		0.7,
-		3.2,
-		function()
-			return "crackle"
-		end
-	)
-end
+
+-- Ticking means one thing: the last half minute. Then the clock nearest to you is heard, and only that one.
+local clocks: { [Vector3]: boolean } = {}
+local ticking = false
 function Sound.clock(at: Vector3): () -> ()
-	local n = 0
-	-- a clock is a warning: you hear it when you stand beside it, and all over the house when time runs out
-	return every(
-		at,
-		function()
-			return if Sound.late then 70 else 12
-		end,
-		1,
-		1,
-		function()
+	clocks[at] = true
+	return function()
+		clocks[at] = nil
+	end
+end
+function Sound.last(on: boolean)
+	if on == ticking then
+		return
+	end
+	ticking = on
+	if not on then
+		return
+	end
+	task.spawn(function()
+		local n = 0
+		while ticking do
+			local camera = workspace.CurrentCamera
+			local best, near = 70, nil :: Vector3?
+			for at in clocks do
+				local d = (camera.CFrame.Position - at).Magnitude
+				if d < best then
+					best, near = d, at
+				end
+			end
 			n += 1
-			return if n % 2 == 0 then "clockTick" else "clockTock"
+			if near then
+				Sound.near(if n % 2 == 0 then "clockTick" else "clockTock", near, 70)
+			end
+			task.wait(1)
 		end
-	)
+	end)
 end
 
 -- The air of the place: soft in the hall, thinner in the hunt, close and low when he leans in.

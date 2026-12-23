@@ -210,6 +210,13 @@ local function window()
 	e:Emit(60)
 end
 
+-- The hall's own clock and train stay in the hall: in the rooms, ticking means the last half minute.
+local function murmur(name: string, at: Vector3, reach: number)
+	if Hall.contains(workspace.CurrentCamera.CFrame.Position) then
+		Sound.near(name, at, reach)
+	end
+end
+
 -- The clock really runs: during a hunt the long hand sweeps the time that is left.
 local function clock()
 	local base = CF(0, 0, 74)
@@ -240,7 +247,7 @@ local function clock()
 			pose(pend, base * CF(0, 27, -1) * ANG(0, 0, math.sin(t * math.pi) * 0.2))
 			if math.floor(t + 0.5) ~= beat then
 				beat = math.floor(t + 0.5)
-				Sound.near(if beat % 2 == 0 then "clockTick" else "clockTock", V3(0, 30, 70), 95)
+				murmur(if beat % 2 == 0 then "clockTick" else "clockTock", V3(0, 30, 70), 95)
 			end
 		end
 	end)
@@ -278,7 +285,7 @@ local function train()
 	Alive.add(V3(0, 2, -4), 200, function(t)
 		if engine and math.floor(t * 2.9) ~= chuff then
 			chuff = math.floor(t * 2.9)
-			Sound.near(if chuff % 4 == 0 then "chuffHard" else "chuff", engine.Position, 62)
+			murmur(if chuff % 4 == 0 then "chuffHard" else "chuff", engine.Position, 62)
 		end
 		for i, car in cars do
 			local a = t * 0.32 - (i - 1) * 0.285 - (if i > 1 then 0.02 else 0)

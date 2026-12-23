@@ -620,11 +620,16 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local pos = if root then root.Position else Vector3.zero
 	local danger = if playing and not hunter then Critters.danger(pos, 62) else 0
 	Sound.intensity(if hunt then math.clamp(0.25 + danger, 0, 1) else 0)
-	Sound.late = hunt and left <= 30
+	Sound.last(hunt and left > 0 and left <= 30)
+	-- the heart is a warning, not a clock: it speaks when he looks your way from nearby, or stands over you
+	local pulse = danger
 	if hunt and not hunter then
 		local away, him = Collector.nearest(workspace.CurrentCamera.CFrame.Position)
 		if him then
 			Sound.breathe(him.at.Position + Vector3.new(0, 9, 0), away)
+			if away < 20 then
+				pulse = math.max(pulse, 0.5)
+			end
 		end
 	end
 	if channel.on and root and os.clock() > nextClick then
@@ -699,6 +704,7 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		locked = mine.locked,
 		hidden = mine.kind ~= "" and danger < 0.4,
 		danger = danger,
+		pulse = pulse,
 		sneeze = if playing and not hunter and mine.state == "free" then mine.sneeze else 0,
 		ability = TRICK[if hunter then mine.hunterType else mine.class] or "Trick",
 		abilityIcon = if hunter

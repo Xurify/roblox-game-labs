@@ -252,6 +252,16 @@ local function nearestKey(pos: Vector3): any?
 	return best
 end
 
+-- Friends tease him too, once or twice a night: far from him, out of his sight, and he hears it like any taunt.
+local teaseAt = 0
+local function tease(a: Actor, now: number, seen: boolean, hunterDist: number)
+	if now > teaseAt + 60 then
+		teaseAt = now + rng:NextNumber(20, 40) -- a new round
+	elseif now >= teaseAt and not seen and hunterDist > 45 and Ctx.Round.taunt(a) then
+		teaseAt = now + rng:NextNumber(50, 80)
+	end
+end
+
 local function thinkProp(a: Actor, now: number)
 	local round = Ctx.Round
 	local m = a.model
@@ -285,6 +295,9 @@ local function thinkProp(a: Actor, now: number)
 				return
 			end
 		end
+	end
+	if a.channel == nil and #brain.path == 0 then
+		tease(a, now, seen, hunterDist)
 	end
 	local keysAvailable = nearestKey(pos) ~= nil
 	-- Channelling: abort only when a hunter gets close.
