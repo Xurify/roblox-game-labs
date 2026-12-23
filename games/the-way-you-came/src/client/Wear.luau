@@ -185,6 +185,17 @@ local function weld(template: MeshPart?, to: BasePart, at: CFrame, k: number, co
 	return p
 end
 
+-- One gift on its own, k times its size, not placed anywhere yet. Its "Offset" is still the full-size one.
+function Wear.piece(name: string, k: number): MeshPart?
+	local t = made[name]
+	if not t then
+		return nil
+	end
+	local p = t:Clone()
+	p.Size *= k
+	return p
+end
+
 function Wear.put(model: Model, gifts: { string }, lights: boolean?)
 	for _, d in model:GetDescendants() do
 		if d.Name == "Gift" then

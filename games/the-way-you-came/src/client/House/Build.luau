@@ -58,6 +58,7 @@ export type Built = typeof(setmetatable(
 		frames: { { room: number, part: BasePart, size: number } },
 		strength: number,
 		sealed: boolean, -- the way in is closed for good
+		rugs: { { x: number, z: number, w: number, d: number } }, -- 0.1 higher than the floor
 	},
 	Build
 ))
@@ -375,6 +376,7 @@ local function room(b: Built, r: any)
 		Make.texture(f, Enum.NormalId.Top, Patterns.boards(), 7, m.floor)
 	end
 	part(into, v3(W, 1, D), mid * cf(0, H + 0.5, 0), m.ceiling, Mat.Plaster, true)
+	local cx, cz = r.x * 10 + W / 2, r.z * 10 + D / 2
 	if r.kind == "hall" then
 		local along = W >= D
 		local long = math.max(W, D)
@@ -385,6 +387,8 @@ local function room(b: Built, r: any)
 			m.rugA,
 			Mat.Fabric
 		)
+		local far, wide = math.max(W, D) - 1.4, 5
+		table.insert(b.rugs, { x = cx, z = cz, w = if along then far else wide, d = if along then wide else far })
 		local t = Make.texture(
 			rug,
 			Enum.NormalId.Top,
@@ -406,6 +410,7 @@ local function room(b: Built, r: any)
 			m.rugA,
 			Mat.Fabric
 		)
+		table.insert(b.rugs, { x = cx, z = cz, w = rw, d = rd })
 		Make.decal(rug, Enum.NormalId.Top, Patterns.rug("mat_" .. house.mood, m.rugA, m.rugB, false))
 	end
 	for _, it in r.items do
@@ -415,6 +420,60 @@ local function room(b: Built, r: any)
 		pace()
 	end
 	into.Parent = b.folder
+end
+
+-- The tall furniture that makes a hall narrow: pieces side by side, their fronts to the aisle.
+local function tall(b: Built, k: any)
+	local m = b.mood
+	local r = b.house.rooms[k.room]
+	local into: Instance = if r then b.rooms[r.id] or b.folder else b.folder
+	local at = b.origin + v3(k.x, 0, k.z)
+	local alongX = if r then r.w > r.d else k.w > k.d
+	local front = if alongX then v3(0, 0, 1) else v3(1, 0, 0)
+	if r then
+		local mid = b.origin + v3((r.x + r.w / 2) * 10, 0, (r.z + r.d / 2) * 10)
+		front *= if (mid - at):Dot(front) < 0 then -1 else 1
+	end
+	local long, deep = if alongX then k.w else k.d, if alongX then k.d else k.w
+	local face = CFrame.lookAt(at, at + front)
+	local solid = part(into, v3(long, k.h, deep), face * cf(0, k.h / 2, 0), m.dark, Mat.Wood, true)
+	solid.Transparency = 1
+	solid.CastShadow = false
+	solid.Name = "Tall"
+	local seed = math.floor(k.x * 3 + k.z * 5)
+	local coats = {
+		m.dark:Lerp(m.wall, 0.62):Lerp(m.trim, 0.08),
+		m.trim:Lerp(m.wall, 0.12),
+		m.rugA:Lerp(Color3.new(1, 1, 1), 0.22),
+		m.floor:Lerp(m.dark, 0.25),
+	}
+	local n = math.max(1, math.round(long / 5))
+	for i = 1, n do
+		local x = (i - 0.5 - n / 2) * long / n
+		local paint = coats[(seed + i * 7) % #coats + 1]
+		if k.what == "crates" then
+			-- trunks on trunks, the top ones smaller and not quite straight
+			local y, layer = 0, 0
+			while y < k.h - 1.2 do
+				local h = math.min(k.h - y, 2.5)
+				local slim = 1 - layer * 0.07
+				local turn = ((seed + i * 3 + layer * 5) % 7 - 3) * 0.02 * math.min(layer, 1)
+				Furniture.fit(
+					"trunk",
+					m,
+					face * cf(x, y, 0) * CFrame.Angles(0, turn, 0),
+					into,
+					v3(long / n * slim, h, deep * slim),
+					coats[(seed + i + layer * 3) % #coats + 1]
+				)
+				y += h
+				layer += 1
+			end
+		else
+			Furniture.fit(k.what, m, face * cf(x, 0, 0), into, v3(long / n - 0.04, k.h, deep), paint)
+		end
+	end
+	pace()
 end
 
 local function court(b: Built, r: any)
@@ -436,6 +495,18 @@ local function court(b: Built, r: any)
 	into.Parent = b.folder
 end
 
+local function frames(b: Built)
+	local house, o = b.house, cf(b.origin)
+	for _, p in house.pictures do
+		local at = o * cf(p.x, p.y, p.z) * CFrame.lookAt(Vector3.zero, OUT[p.face]).Rotation
+		local canvas = Furniture.frame(at, p.size, b.mood)
+		local model = canvas.Parent :: Model
+		model.Parent = b.rooms[p.room]
+		table.insert(b.frames, { room = p.room, part = canvas, size = p.size })
+		pace()
+	end
+end
+
 function Build.new(pack: any, parent: Instance): Built
 	local house = pack.house
 	local folder = Instance.new("Folder")
@@ -455,6 +526,7 @@ function Build.new(pack: any, parent: Instance): Built
 		frames = {},
 		strength = 1,
 		sealed = false,
+		rugs = {},
 	}, Build) :: any
 	folder.Parent = parent
 	local o = cf(b.origin)
@@ -495,7 +567,19 @@ function Build.new(pack: any, parent: Instance): Built
 			end
 		end
 	end
+	for _, k in house.blocks or {} do
+		tall(b, k)
+	end
 	local s = house.start
+	if house.night then
+		-- a night has its own front door (Front.luau) and its own things to find (Things.luau)
+		for _, l in house.lamps do
+			b.lamps[l.id] = lamp(b, folder, l)
+			pace()
+		end
+		frames(b)
+		return b
+	end
 	b.doors[0] = leaf(b, folder, o * cf(s.x, 0, 0) * CFrame.Angles(0, math.pi, 0), "door")
 	for _, l in house.lamps do
 		b.lamps[l.id] = lamp(b, folder, l)
@@ -508,14 +592,7 @@ function Build.new(pack: any, parent: Instance): Built
 	local key, lift = Furniture.key(house, o * cf(house.key.x, 0, house.key.z), b.mood, folder)
 	b.key = key
 	b.lift = lift
-	for _, p in house.pictures do
-		local at = o * cf(p.x, p.y, p.z) * CFrame.lookAt(Vector3.zero, OUT[p.face]).Rotation
-		local canvas = Furniture.frame(at, p.size, b.mood)
-		local model = canvas.Parent :: Model
-		model.Parent = b.rooms[p.room]
-		table.insert(b.frames, { room = p.room, part = canvas, size = p.size })
-		pace()
-	end
+	frames(b)
 	return b
 end
 
@@ -574,6 +651,16 @@ function Build.step(self: Built, dt: number, me: Vector3?)
 		end
 		d.model:PivotTo(d.hinge * CFrame.Angles(0, d.angle * d.turn, 0))
 	end
+end
+
+-- How high you stand at a place in the house: rugs lie on top of the floor.
+function Build.height(self: Built, x: number, z: number): number
+	for _, r in self.rugs do
+		if math.abs(x - r.x) < r.w / 2 and math.abs(z - r.z) < r.d / 2 then
+			return 0.1
+		end
+	end
+	return 0
 end
 
 function Build.destroy(self: Built)

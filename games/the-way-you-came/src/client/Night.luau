@@ -54,9 +54,13 @@ function Night.load()
 end
 
 local deep = 0 -- how hard the house holds its breath, 0 to 1
-function Night.mood(_m: any, strength: number)
+-- dark: the lamps are out and you carry a lantern
+function Night.mood(_m: any, strength: number, dark: boolean?)
 	-- gentle is brighter, strong is darker; both still show the next door
 	local k = if strength == 1 then 1.3 elseif strength == 3 then 0.84 else 1
+	if dark then
+		k *= 0.5
+	end
 	Lighting.ClockTime = MOON
 	Lighting.Brightness = 1.3
 	Lighting.ColorShift_Top = Color3.fromRGB(90, 130, 230)

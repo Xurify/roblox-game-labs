@@ -1,0 +1,728 @@
+--!strict
+-- Everything you see in a night, behind one door. It listens to the server's messages (Contract.luau) and draws them;
+-- it decides nothing and sends nothing.
+--   World.load()                              carves everything (yields a few seconds); World.loaded
+--   local w = World.build(plan, origin, opts) the house of a Contract.Night. Yields while building
+--       opts = { me = userId, saved = { Who }, jar = 0, coat = "pine", gifts = {}, strength = 2, reduced = false }
+--   w:hear(topic, data)                       give it every Tell message; it takes what it can draw:
+--       go line leave broken close pick drop trap lever gate again back door pause (pause holds every clock in here)
+--   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
+--   w:ending(done)                            night 5, about 6 s, seen from the garden: they walk to the fire, a wooden you
+--                                             stands in the doorway, the door shuts. Takes the camera, gives it back
+--   w:destroy()
+-- What the rest of the game may read:
+--   w.near      studs to the closest doll in the house (99 if none), w.nearest = { owner, k, pos } or nil
+--   w.lines     [userId] = Behind.Line, w.lines[id].dolls
+--   w.ghost     { x, z, yaw } where a held trap would go, or nil. w.holding = trap in hand, w.carrying = person on back
+--   w.lever     Vector3 in the world, or nil
+--   w.next      seconds until the front door opens again, w.open = the front door is open
+--   w.front, w.gate, w.loot, w.prints, w.person, w.built: the parts, each with its own functions
+--   w.on = function(what, pos, k)             for sounds: "knock" "door" "shut" "enter" "step" "burst" "snap" "lever"
+--                                             "gate" "gateshut" "button" "treasure" "person" "trap" "set" "drop"
+local Players = game:GetService("Players")
+local Here = script.Parent
+local Build = require(Here.House.Build)
+local Front = require(Here.House.Front)
+local Furniture = require(Here.House.Furniture)
+local Make = require(Here.House.Make)
+local Mesh = require(Here.Kit.Mesh)
+local Things = require(Here.House.Things)
+local Trap = require(Here.House.Trap)
+local Behind = require(Here.Behind)
+local Doll = require(Here.Doll)
+local Night = require(Here.Night)
+local Person = require(Here.Person)
+local Pictures = require(Here.Pictures)
+local Prints = require(Here.Prints)
+local Wear = require(Here.Wear)
+
+local World = {}
+World.__index = World
+World.loaded = false
+World.EARLY, World.LATE = 2.5, 2.5 -- the front door, seconds before and after a doll's step
+local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
+
+export type Opts = {
+	me: number,
+	saved: { Person.Who }?,
+	jar: number?,
+	coat: string?,
+	gifts: { string }?,
+	strength: number?,
+	reduced: boolean?,
+	parent: Instance?,
+}
+export type World = typeof(setmetatable(
+	{} :: {
+		plan: any,
+		origin: Vector3,
+		folder: Folder,
+		opts: Opts,
+		built: Build.Built,
+		front: Front.Front,
+		gate: Things.Gate?,
+		loot: Things.Loot,
+		prints: Prints.Prints,
+		person: Person.Person,
+		seat: CFrame,
+		cone: Model,
+		who: Person.Who,
+		ride: Person.Ride?,
+		lines: { [number]: Behind.Line },
+		began: { [number]: number },
+		traps: { [number]: Trap.Trap },
+		held: Trap.Trap?,
+		hand: BasePart?,
+		ghosted: Trap.Trap?,
+		lamp: Model?,
+		carrier: number?,
+		near: number,
+		nearest: { owner: number, k: number, pos: Vector3 }?,
+		ghost: { x: number, z: number, yaw: number }?,
+		holding: boolean,
+		carrying: boolean,
+		lever: Vector3?,
+		next: number,
+		open: boolean,
+		now: number,
+		knocked: number,
+		doorTill: number,
+		frozen: number?,
+		staged: boolean,
+		gateWas: boolean,
+		on: (string, Vector3?, number?) -> (),
+	},
+	World
+))
+
+local cone: MeshPart?, shade: MeshPart? = nil, nil
+function World.load()
+	if World.loaded then
+		return
+	end
+	local jobs = { Doll.load, Wear.load, Prints.load, Trap.load, Things.load, Person.load, Front.load }
+	table.insert(jobs, function()
+		local b = Mesh.new()
+		b:lathe({ Vector2.new(1.1, 0), Vector2.new(4.2, -9.3) }, 28)
+		cone = b:build({ smooth = 60, material = Enum.Material.Neon, name = "LightCone" })
+	end)
+	table.insert(jobs, function()
+		local b = Mesh.new()
+		b:lathe({ Vector2.new(1.25, -0.3), Vector2.new(1.2, -0.2), Vector2.new(0.5, 0.62), Vector2.new(0.16, 0.8) }, 24)
+		b:lathe(
+			{ Vector2.new(0.16, 0.74), Vector2.new(0.46, 0.56), Vector2.new(1.14, -0.24), Vector2.new(1.25, -0.3) },
+			24
+		)
+		shade = b:build({ smooth = 50, material = Enum.Material.SmoothPlastic, name = "Shade" })
+	end)
+	local left = #jobs
+	for _, job in jobs do
+		task.spawn(function()
+			local ok, e = pcall(job :: any)
+			if not ok then
+				warn("[World] " .. tostring(e))
+			end
+			left -= 1
+		end)
+	end
+	Furniture.load()
+	while left > 0 do
+		task.wait()
+	end
+	World.loaded = true
+end
+
+local function here(self: World, id: number): Vector3?
+	local p = Players:GetPlayerByUserId(id)
+	local r = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r.Position - self.origin else nil
+end
+
+local function shirt(id: number): Color3
+	local p = Players:GetPlayerByUserId(id)
+	local b = p and p.Character and p.Character:FindFirstChildOfClass("BodyColors")
+	return if b then b.TorsoColor3 else Color3.fromHSV((id * 0.37) % 1, 0.6, 0.9)
+end
+
+local function layTrap(self: World, t: any)
+	local y = self.built:height(t.x, t.z)
+	self.traps[t.id] = Trap.new(self.folder, cf(self.origin + v3(t.x, y, t.z)) * ang(0, t.id * 2.1 + 0.5, 0), "lying")
+end
+local function layTraps(self: World)
+	for id, t in self.traps do
+		t:destroy()
+		self.traps[id] = nil
+	end
+	for _, t in self.plan.traps do
+		layTrap(self, t)
+	end
+end
+
+function World.build(plan: any, origin: Vector3, opts: Opts): World
+	World.load()
+	local folder = Instance.new("Folder")
+	folder.Name = "Night"
+	local into: Instance = opts.parent or workspace
+	folder.Parent = into
+	local built = Build.new({ house = plan, origin = origin, finds = {} }, folder)
+	for id, l in built.lamps do
+		local bright = l.light :: PointLight
+		bright.Range += 6 -- long halls, few lamps
+		built:setLamp(id, not plan.dark)
+	end
+	local function height(x: number, z: number): number
+		return built:height(x, z)
+	end
+	Night.mood(built.mood, opts.strength or 2, plan.dark)
+	local color = Color3.fromHex(plan.colour)
+	Things.yarn(folder, origin, plan.route, color, height, plan.dark)
+	local prints = Prints.new(folder, origin)
+	prints.height = height
+	prints.dark = plan.dark
+	-- the person waits at the end of the yarn, under the one gold light in the house, facing the way you come
+	local who: Person.Who = { name = plan.name, colour = plan.colour, owner = opts.me }
+	local p = plan.person
+	local last = plan.route[#plan.route - 1] or plan.start
+	local at = origin + v3(p.x, height(p.x, p.z), p.z)
+	local seat = CFrame.lookAt(at, v3(origin.X + last.x, at.Y, origin.Z + last.z + 0.01))
+	local spot = Instance.new("Model")
+	spot.Name = "Spot"
+	local bulb =
+		Make.part(spot, v3(0.9, 0.9, 0.9), cf(at + v3(0, 9.55, 0)), Color3.fromRGB(255, 206, 120), Enum.Material.Neon)
+	bulb.Shape = Enum.PartType.Ball
+	Make.part(spot, v3(0.09, 1.2, 0.09), cf(at + v3(0, 10.5, 0)), Color3.fromRGB(56, 52, 74), Enum.Material.Metal)
+	if shade then
+		Mesh.place(shade, cf(at + v3(0, 9.4, 0)), spot).Color = Color3.fromRGB(52, 62, 140)
+	end
+	local s = Instance.new("SpotLight")
+	s.Face = Enum.NormalId.Bottom
+	s.Angle = 62
+	s.Range = 20
+	s.Brightness = 3.4
+	s.Color = Color3.fromRGB(255, 214, 130)
+	s.Shadows = true
+	s.Parent = bulb
+	if cone then
+		local c = Mesh.place(cone, cf(at + v3(0, 9.4, 0)), spot)
+		c.Color = Color3.fromRGB(255, 186, 96)
+		c.Transparency = 0.93
+		c.CastShadow = false
+	end
+	spot.Parent = folder
+	local gate = Things.gate(folder, origin, plan, height)
+	local turn = 1
+	for _, r in plan.route do
+		if math.abs(r.x - plan.start.x) > 3 then
+			turn = math.sign(r.x - plan.start.x)
+			break
+		end
+	end
+	local lines: { [number]: Behind.Line } = {}
+	local self: World = setmetatable({
+		plan = plan,
+		origin = origin,
+		folder = folder,
+		opts = opts,
+		built = built,
+		front = Front.new(folder, origin, plan.start.x, {
+			saved = opts.saved,
+			jar = opts.jar,
+			coat = opts.coat,
+			mood = built.mood,
+			turn = turn,
+			rooms = plan.rooms,
+		}),
+		gate = gate,
+		loot = Things.loot(folder, origin, plan, height),
+		prints = prints,
+		person = Person.new(folder, seat, who),
+		seat = seat,
+		cone = spot,
+		who = who,
+		ride = nil :: Person.Ride?,
+		lines = lines,
+		began = {},
+		traps = {},
+		held = nil :: Trap.Trap?,
+		hand = nil :: BasePart?,
+		ghosted = nil :: Trap.Trap?,
+		lamp = nil :: Model?,
+		carrier = nil :: number?,
+		near = 99,
+		nearest = nil,
+		ghost = nil,
+		holding = false,
+		carrying = false,
+		lever = if gate and gate.leverAt then gate.leverAt.Position else nil,
+		next = 99,
+		open = true,
+		now = 0,
+		knocked = 0,
+		doorTill = 0,
+		frozen = nil :: number?,
+		staged = false,
+		gateWas = false,
+		on = function() end,
+	}, World) :: any
+	layTraps(self)
+	pcall(Pictures.enter, built)
+	if plan.dark then
+		-- your own lantern, low on the left, and the light it throws
+		local lamp = Instance.new("Model")
+		lamp.Name = "MyLantern"
+		local core = Make.part(lamp, v3(0.09, 0.12, 0.09), cf(), Color3.fromRGB(255, 214, 140), Enum.Material.Neon)
+		core.CastShadow = false
+		lamp.PrimaryPart = core
+		local body = Wear.piece("lantern", 0.34)
+		if body then
+			body.CastShadow = false
+			body.Parent = lamp
+		end
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 200, 122)
+		l.Range = 34
+		l.Brightness = 1.7
+		l.Shadows = true
+		l.Parent = core
+		lamp.Parent = folder
+		self.lamp = lamp
+	end
+	-- your own dolls are dressed before the first one is due
+	self:lineOf(opts.me)
+	return self
+end
+
+function World.lineOf(self: World, owner: number): Behind.Line
+	local l = self.lines[owner]
+	if not l then
+		l = Behind.line(owner, self.folder, self.origin)
+		local mine = owner == self.opts.me
+		l.count = math.clamp((self.plan.most or 8) + 1, 2, 9)
+		l:dress(if mine then self.opts.coat or "pine" else "pine", if mine then self.opts.gifts or {} else {})
+		l.onEnter = function(k: number)
+			self.on("enter", self.origin + v3(self.plan.start.x, 0, 0), k)
+		end
+		l.onStep = function(k: number, pos: Vector3)
+			self.on("step", self.origin + pos, k)
+		end
+		self.lines[owner] = l
+	end
+	return l
+end
+
+local function drop(self: World)
+	local r = self.ride
+	if r then
+		r:destroy()
+		self.ride = nil
+	end
+	self.carrying = false
+	self.carrier = nil
+end
+
+local function letGo(self: World)
+	self.holding = false
+	self.ghost = nil
+	if self.held then
+		self.held:destroy()
+		self.held = nil
+	end
+	if self.hand then
+		self.hand:Destroy()
+		self.hand = nil
+	end
+	if self.ghosted then
+		self.ghosted:destroy()
+		self.ghosted = nil
+	end
+end
+
+local function takeUp(self: World)
+	letGo(self)
+	self.holding = true
+	self.held = Trap.new(self.folder, cf(), "held");
+	(self.held :: Trap.Trap):scale(0.155)
+	local c = Players.LocalPlayer.Character
+	local b = c and c:FindFirstChildOfClass("BodyColors")
+	local wooden = table.find(self.opts.gifts or {}, "hands") ~= nil
+	local h = Doll.hand(if wooden then nil else (if b then b.RightArmColor3 else Color3.fromRGB(226, 178, 140)))
+	if h then
+		h.Size *= 0.62
+		h.CastShadow = false
+		if not wooden then
+			h.Material = Enum.Material.SmoothPlastic
+		end
+		h.Parent = self.folder
+		self.hand = h
+	end
+	self.ghosted = Trap.new(self.folder, cf(0, -500, 0), "ghost")
+end
+
+function World.hear(self: World, topic: string, d: any)
+	local me = self.opts.me
+	if topic == "go" then
+		self.began[d.owner] = d.began
+		self.prints:chalk(d.owner)
+		self:lineOf(d.owner):go(d.began)
+	elseif topic == "line" then
+		self:lineOf(d.owner):feed(d.list)
+	elseif topic == "leave" then
+		self:lineOf(d.owner):leave(d.k)
+	elseif topic == "broken" then
+		local l = self:lineOf(d.owner)
+		local spot = self.origin + v3(d.x, 1, d.z)
+		if d.by == "trap" then
+			local best: number?, far = nil, 6
+			for id: number, t: Trap.Trap in self.traps do
+				local dist = (t.at.Position - spot).Magnitude
+				if t.what == "set" and dist < far then
+					best, far = id, dist
+				end
+			end
+			if best then
+				self.traps[best]:snap()
+				self.traps[best] = nil
+				self.on("snap", spot)
+			end
+		end
+		l:burst(d.k)
+		if d.other then
+			l:burst(d.other)
+		end
+		self.on("burst", spot, d.k)
+	elseif topic == "close" then
+		self:lineOf(d.owner):snap(d.k)
+	elseif topic == "pick" then
+		if d.what == "person" then
+			self.carrier = d.by
+			self.front:gold(true)
+			self.cone.Parent = nil
+			if d.by == me then
+				self.carrying = true
+				self.person:hide(true)
+				if self.ride then
+					self.ride:destroy()
+				end
+				local r = Person.ride(self.who)
+				r:reduced(self.opts.reduced == true)
+				self.ride = r
+			else
+				self.person:stand()
+			end
+			self.on("person", self.person.at.Position)
+		elseif d.what == "trap" then
+			local t = self.traps[d.id]
+			if t then
+				self.on("trap", t.at.Position)
+				t:destroy()
+				self.traps[d.id] = nil
+			end
+			if d.by == me then
+				takeUp(self)
+			end
+		else
+			self.loot:take(d.what, d.id, function()
+				if d.by == me then
+					return workspace.CurrentCamera.CFrame * v3(0.9, 0.7, -1.6)
+				end
+				local p = here(self, d.by)
+				return if p then self.origin + p else self.origin
+			end)
+			self.on(d.what, nil, d.id)
+		end
+	elseif topic == "drop" then
+		drop(self)
+		self.person:hide(false)
+		self.person:place(cf(self.origin + v3(d.x, self.built:height(d.x, d.z), d.z)))
+		self.person:sit()
+		self.on("drop", self.person.at.Position)
+	elseif topic == "trap" then
+		local old = self.traps[d.id]
+		if d.snapped then
+			if old then
+				old:snap()
+				self.traps[d.id] = nil
+				self.on("snap", old.at.Position)
+			end
+			return
+		end
+		if old then
+			old:destroy()
+		end
+		local at = cf(self.origin + v3(d.x, self.built:height(d.x, d.z) + 0.03, d.z)) * ang(0, d.yaw or 0, 0)
+		self.traps[d.id] = Trap.new(self.folder, at, "set")
+		if d.by == me then
+			letGo(self)
+		end
+		self.on("set", at.Position)
+	elseif topic == "lever" then
+		if self.gate then
+			self.gate:pull()
+		end
+		if d.k and d.k > 0 then
+			self:lineOf(d.by):lever(d.k)
+		end
+		self.on("lever", self.lever, d.k)
+	elseif topic == "gate" then
+		if self.gate then
+			self.gate:open(d.till, self.now)
+		end
+	elseif topic == "again" then
+		self:reset()
+	elseif topic == "back" then
+		-- something a caught player lost lies in its place again
+		if d.what == "trap" then
+			for _, t in self.plan.traps do
+				if t.id == d.id and not self.traps[t.id] then
+					layTrap(self, t)
+				end
+			end
+			if self.holding then
+				letGo(self)
+			end
+		else
+			self.loot:back(d.what, d.id)
+		end
+	elseif topic == "door" then
+		self.doorTill = d.till
+	elseif topic == "pause" then
+		if d.on then
+			self.frozen = self.now
+		else
+			self.frozen = nil
+			local shift = d.shift or 0
+			for id, began in self.began do
+				self.began[id] = began + shift
+			end
+			for _, l in self.lines do
+				if l.began then
+					l.began += shift
+				end
+			end
+			if self.gate then
+				self.gate.from += shift
+				self.gate.till += shift
+			end
+			self.doorTill += shift
+		end
+	end
+end
+
+-- Same house from the start: lines gone, your last walk in chalk, everything back in its place.
+function World.reset(self: World)
+	drop(self)
+	letGo(self)
+	self.prints:chalk()
+	for _, l in self.lines do
+		l:clear()
+	end
+	self.began = {}
+	self.loot:reset()
+	layTraps(self)
+	if self.gate then
+		self.gate:reset()
+	end
+	self.person:hide(false)
+	self.person:place(self.seat)
+	self.person:sit()
+	self.cone.Parent = self.folder
+	self.front:gold(false)
+	self.front:warn(0)
+	self.front:door(true)
+end
+
+function World.step(self: World, now: number, dt: number)
+	if self.frozen then
+		now, dt = self.frozen, 0
+	end
+	self.now = now
+	local me = here(self, self.opts.me)
+	local cam = workspace.CurrentCamera
+	-- the walks: everybody in the house leaves prints, their dolls light them up
+	local times: { [number]: { number } } = {}
+	for owner, began in self.began do
+		local p = here(self, owner)
+		if p and p.Z > -0.5 then
+			self.prints:walk(owner, now - began, p.X, p.Z, 0, if owner ~= self.opts.me then shirt(owner) else nil)
+		end
+	end
+	self.near, self.nearest = 99, nil
+	local flat = if me then v3(me.X, 0, me.Z) else nil
+	for owner, l in self.lines do
+		l:step(now, dt, flat)
+		local list = {}
+		for k, d in l.dolls do
+			if d.here then
+				table.insert(list, now - (l.began or now) - Behind.Gap * k)
+				if flat then
+					local far = (d.pos - flat).Magnitude
+					if far < self.near then
+						self.near = far
+						self.nearest = { owner = owner, k = k, pos = d.pos }
+					end
+				end
+			end
+		end
+		-- the one behind the door already warns
+		local began = l.began
+		if began then
+			local k = math.floor((now - began) / Behind.Gap) + 1
+			if not l.gone[k] then
+				table.insert(list, now - began - Behind.Gap * k)
+			end
+		end
+		times[owner] = list
+	end
+	self.prints:step(times)
+	-- the front door keeps the rhythm of the lines
+	local open, soon, warn_ = next(self.began) == nil or now < self.doorTill, 99, 0
+	for _, began in self.began do
+		local t = now - began
+		local k = math.max(1, math.ceil((t - World.LATE) / Behind.Gap))
+		local wait = k * Behind.Gap - t -- until that doll is on the step
+		if wait <= World.EARLY then
+			open = true
+		end
+		soon = math.min(soon, math.max(0, wait - World.EARLY))
+		if wait > 0 and wait < World.EARLY + 0.4 then
+			warn_ = math.max(warn_, 1 - math.max(0, wait - World.EARLY) / 0.4)
+			if wait <= World.EARLY and now - self.knocked > 6 then
+				self.knocked = now
+				self.front:knock()
+				self.on("knock", self.front.lampAt)
+			end
+		end
+	end
+	if open ~= self.open and not self.staged then
+		self.open = open
+		self.front:door(open)
+		self.on(if open then "door" else "shut", self.front.lampAt)
+	end
+	self.next = soon
+	self.front:warn(if self.staged then 0 else warn_)
+	local meWorld = if me then self.origin + me else nil
+	self.front:step(now, dt, meWorld)
+	self.loot:step(now)
+	for _, t in self.traps do
+		t:step(now)
+	end
+	local g = self.gate
+	if g then
+		g:step(now, meWorld)
+		local up = g.up > 0.1
+		if up ~= self.gateWas then
+			self.gateWas = up
+			self.on(if up then "gate" else "gateshut", g.at)
+		end
+	end
+	-- the person: waving, on your back, or on a friend's
+	if self.ride then
+		self.ride:near(self.near)
+	elseif self.carrier then
+		local p = Players:GetPlayerByUserId(self.carrier)
+		local r = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") then
+			self.person:place(r.CFrame * cf(0, -1.7, 1.05))
+		end
+	else
+		self.person:step(now, meWorld)
+	end
+	-- what you hold
+	local low = math.tan(math.rad(cam.FieldOfView / 2)) / math.tan(math.rad(33))
+	local wide = low * math.min(1.5, cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)) / 1.5
+	local held = self.held
+	if held then
+		local sway = math.sin(now * 1.6) * 0.006
+		held:place(cam.CFrame * cf(0.52 * wide, -0.4 * low + sway, -0.95) * ang(0.75, -0.35, 0.08))
+		if self.hand then
+			local o = self.hand:GetAttribute("Offset") :: Vector3
+			-- fingers up behind the board, the thumb on top of it
+			self.hand.CFrame = cam.CFrame
+				* cf(0.6 * wide, -0.66 * low + sway, -0.86)
+				* ang(2.5, 0.25, 0.35)
+				* cf(o * 0.62)
+		end
+		self.ghost = nil
+		local near = if me then self.prints:nearest(me.X, me.Z, 7, self.opts.me) else nil
+		local pale = self.ghosted
+		if near and pale then
+			self.ghost = { x = near.x, z = near.z, yaw = near.yaw }
+			pale:place(
+				cf(self.origin + v3(near.x, self.built:height(near.x, near.z) + 0.04, near.z)) * ang(0, near.yaw, 0)
+			)
+		elseif pale then
+			pale:place(cf(0, -500, 0))
+		end
+	end
+	local lamp = self.lamp
+	if lamp then
+		local swing = math.sin(now * 2.3) * 0.05
+		local at = cam.CFrame * cf(-0.56 * wide, -0.3 * low, -0.9) * ang(0, 0, swing)
+		for _, q in lamp:GetChildren() do
+			if q:IsA("BasePart") then
+				local o = q:GetAttribute("Offset") :: Vector3?
+				q.CFrame = at * (if o then cf(o * 0.34) else cf(0, -0.07, 0))
+			end
+		end
+	end
+end
+
+-- Nothing is said: you see who came out and who stayed.
+function World.ending(self: World, done: (() -> ())?)
+	local cam = workspace.CurrentCamera
+	local was = cam.CameraType
+	drop(self)
+	self.person:hide(true)
+	local step = self.origin + v3(self.plan.start.x, 0, 0)
+	local from, to = step + v3(7, 1.6, -27), step + v3(4.5, 2.4, -23)
+	self.staged = true
+	self.front:door(true)
+	self.front:arrive(self.who, nil)
+	task.spawn(function()
+		local twin = Behind.copy(self.opts.me, true)
+		if twin and self.folder.Parent then
+			Doll.paint(twin, self.opts.coat or "pine")
+			Wear.put(twin, self.opts.gifts or {}, false)
+			local root = twin:FindFirstChild("HumanoidRootPart")
+			local hum = twin:FindFirstChildOfClass("Humanoid")
+			if root and root:IsA("BasePart") and hum then
+				root.CFrame = cf(step + v3(0, hum.HipHeight + root.Size.Y / 2, 1.4))
+			end
+			twin.Parent = self.folder
+		end
+	end)
+	task.spawn(function()
+		local t0 = os.clock()
+		while self.folder.Parent do
+			local t = os.clock() - t0
+			if t > 6 then
+				break
+			end
+			if t > 4.3 then
+				self.front:door(false)
+			end
+			local k = math.min(1, t / 6)
+			k = k * k * (3 - 2 * k)
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.FieldOfView = 58
+			cam.CFrame = CFrame.lookAt(from:Lerp(to, k), step + v3(-3.2 + 2.6 * k, 3.2, -3))
+			game:GetService("RunService").RenderStepped:Wait()
+		end
+		cam.CameraType = was
+		if done then
+			done()
+		end
+	end)
+end
+
+function World.destroy(self: World)
+	drop(self)
+	letGo(self)
+	for _, l in self.lines do
+		l:destroy()
+	end
+	self.prints:destroy()
+	self.folder:Destroy()
+end
+
+return World
