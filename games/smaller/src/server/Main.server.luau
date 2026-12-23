@@ -46,6 +46,7 @@ local seats: { [number]: Seat } = {}
 local round: Round.Round? = nil
 local seed = math.floor(os.clock() * 1000) % 100000 + 1
 local waitAgain = 0 -- seconds since the first player pressed Again
+local AGAIN = 20 -- so long the others may look at what they brought
 
 local function townOf(s: Seat): Contract.Town
 	return {
@@ -74,6 +75,9 @@ local function hello(s: Seat)
 			first = p.first,
 			x = p.x,
 			z = p.z,
+			drunk = p.drunk,
+			town = p.town,
+			inHand = p.inHand,
 		})
 	end
 	for _, it in r.items do
@@ -339,6 +343,10 @@ Ask.OnServerEvent:Connect(function(player, what: any, a: any, b: any)
 			for _, other in r.order do
 				hello(seats[other])
 			end
+		elseif r and #r.order > 0 then
+			-- the others are looking at what they brought: nobody is torn out of that
+			s.again = true
+			waitAgain = math.max(waitAgain, AGAIN - 8)
 		else
 			start()
 		end
@@ -467,12 +475,11 @@ RunService.Heartbeat:Connect(function(dt)
 		}
 		State:FireAllClients(snap)
 	end
-	-- the next evening begins when everybody wants it, or 20 seconds after the first one does
+	-- the next evening begins when everybody wants it, or 20 seconds after the first one does (8 for somebody new)
 	if r.over then
 		local want, all = false, true
-		for _, id in r.order do
-			local s = seats[id]
-			if s then
+		for _, s in seats do
+			if s.ready then
 				want = want or s.again
 				all = all and s.again
 			end
@@ -480,7 +487,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if want then
 			waitAgain += dt
 		end
-		if want and (all or waitAgain > 20) or #r.order == 0 then
+		if want and (all or waitAgain > AGAIN) or #r.order == 0 then
 			start()
 		end
 	end

@@ -142,6 +142,7 @@ end
 
 function Hud.title(on: boolean, town: Contract.Town?)
 	title.Visible = on
+	play.Text = Words.play
 	count.Text = if town and town.count > 0 then `{Words.town}: {town.count}` else ""
 end
 
@@ -465,10 +466,10 @@ function Hud.over(r: Contract.Result?)
 	over.Visible = true
 	TweenService:Create(over, TweenInfo.new(0.45, Enum.EasingStyle.Quint), { Position = d2(1, -60, 0.5, 0) }):Play()
 end
--- pressed Again, but friends are still looking
+-- pressed Again or Play, but friends are still looking at what they brought
 function Hud.wait()
 	waiting = true
-	again.Text = "..."
+	again.Text, play.Text = "...", "..."
 end
 
 function Hud.playing(on: boolean)

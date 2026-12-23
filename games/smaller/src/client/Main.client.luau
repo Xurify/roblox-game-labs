@@ -147,7 +147,7 @@ local function begin(h: Contract.Hello)
 		for _, p in h.players do
 			if not old.players[p.id] then
 				local q = Round.join(old, p.id, p.late)
-				q.born, q.first = p.born, p.first
+				q.born, q.first, q.x, q.z = p.born, p.first, p.x, p.z
 				names[p.id] = p.name
 				person(p.id, #old.order)
 			end
@@ -168,8 +168,15 @@ local function begin(h: Contract.Hello)
 	for i, p in h.players do
 		local q = Round.join(r, p.id, p.late)
 		q.born, q.first, q.x, q.z = p.born, p.first, p.x, p.z
+		q.drunk, q.town, q.inHand = p.drunk, p.town, p.inHand
 		names[p.id] = p.name
 		person(p.id, i)
+	end
+	for id, q in r.players do
+		local by = q.inHand and r.players[q.inHand]
+		if by then
+			by.carries = id
+		end
 	end
 	for _, it in h.items do
 		local x = r.items[it.uid]
@@ -426,6 +433,18 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 			Sound.music("town")
 		end
 	end,
+	-- never told by a snapshot that lacks somebody: an old one may arrive after the message that they came
+	left = function(r, e)
+		if e.id ~= me and r.players[e.id] then
+			Round.leave(r, e.id)
+			Hud.mark("p" .. e.id, nil, "", false)
+			local f = figures[e.id]
+			if f then
+				f:destroy()
+			end
+			figures[e.id], paths[e.id] = nil, nil
+		end
+	end,
 	born = function(r, e)
 		local p = r.players[e.id]
 		if p then
@@ -452,7 +471,9 @@ Tell.OnClientEvent:Connect(function(e: any)
 		town = e.town
 		if state == "title" or state == "play" then
 			village:show(town)
-			Hud.title(state == "title", town)
+			if not ready then
+				Hud.title(true, town)
+			end
 		end
 	else
 		local r, f = round, ON[e.kind]
@@ -485,21 +506,10 @@ State.OnClientEvent:Connect(function(s: Contract.Snap)
 		Sound.play("whistle", { at = v3(body.x, body.y, body.z):Lerp(v3(80, 4, 140), 0.4) })
 	end
 	snapTrain, fresh = s.train, true
-	local here = {}
 	for _, q in s.people do
-		here[q[1]] = true
 		local path = paths[q[1]]
 		if path then
 			path:push(s.t, { q[2], q[3], q[4], 0, q[5], q[6], q[7] })
-		end
-	end
-	for _, id in table.clone(r.order) do
-		if not here[id] then
-			Round.leave(r, id)
-			if figures[id] then
-				figures[id]:destroy()
-				figures[id], paths[id] = nil, nil
-			end
 		end
 	end
 end)
@@ -566,6 +576,7 @@ local function go()
 	if state == "title" and not ready then
 		ready = true
 		Sound.play("click")
+		Hud.wait()
 		Ask:FireServer("ready")
 	elseif state == "over" and not Hud.waiting() then
 		Sound.play("click")

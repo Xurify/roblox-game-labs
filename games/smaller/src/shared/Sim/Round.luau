@@ -15,6 +15,7 @@ local Round = {}
 
 Round.Close = 240 -- the little door is shut for the night
 Round.Wait = 75 -- once the first of several friends is in the town, the others have this long
+Round.Way = 133 -- from the first thing in the hand to the little door: 98 s to be small enough, 35 s to walk
 Round.Flap = 2.2 -- seconds the flap still swings after the cat or the train
 Round.Bulbs = 9 -- lit every evening
 Round.Late = 55 -- with friends one of you stays big this much longer
@@ -32,6 +33,7 @@ export type Item = {
 }
 export type Player = {
 	id: number,
+	came: number, -- the second they joined this evening
 	born: number,
 	late: number,
 	x: number,
@@ -148,6 +150,7 @@ function Round.join(r: Round, id: number, late: number): Player
 	local n = #r.order
 	local p: Player = {
 		id = id,
+		came = r.t,
 		born = r.t,
 		late = late,
 		x = Room.Spawn.x + (n % 2) * 14,
@@ -175,11 +178,30 @@ function Round.join(r: Round, id: number, late: number): Player
 	return p
 end
 
--- somebody comes in when the evening is already running: they still get a whole way down
+-- Somebody comes in when the evening is already running. They get a whole way down, and they are the big one: friends
+-- hardly ever press Play in the same second. The two sizes are never further apart than Round.Late.
 function Round.late(r: Round, id: number): Player
-	local p = Round.join(r, id, 0)
-	r.close = math.max(r.close, r.t + 200)
+	local late = if #r.order > 0 then Round.Late else 0
+	for _, other in r.order do
+		local q = r.players[other]
+		late = math.min(late, if q.late > 0 then 0 else math.max(0, Round.Late - (r.t - q.born)))
+	end
+	local p = Round.join(r, id, late)
+	r.close = math.max(r.close, r.t + 200 + late)
 	return p
+end
+
+-- how long the others still have when the first of several friends is in the town. Nobody loses the way down they
+-- have begun; who has done nothing since they came does not hold the others up
+local function rest(r: Round): number
+	local t = r.t + Round.Wait
+	for _, id in r.order do
+		local q = r.players[id]
+		if not q.town then
+			t = math.max(t, (if q.first then q.born else q.came) + q.late + Round.Way)
+		end
+	end
+	return t
 end
 
 -- the first thing is in the hand: from now on you shrink, and the door closes so long after that
@@ -227,6 +249,7 @@ function Round.leave(r: Round, id: number)
 	end
 	r.players[id] = nil
 	table.remove(r.order, table.find(r.order, id) or 0)
+	table.insert(r.out, { kind = "left", id = id })
 end
 
 function Round.height(r: Round, p: Player): number
@@ -543,8 +566,9 @@ function Round.tick(r: Round, dt: number)
 					p.hold.state = "town"
 				end
 				table.insert(r.out, { kind = "town", id = id, got = p.got, t = r.t })
-				if #r.order > 1 and r.close > r.t + Round.Wait then
-					r.close = r.t + Round.Wait
+				local last = rest(r)
+				if #r.order > 1 and r.close > last then
+					r.close = last
 					table.insert(r.out, { kind = "close", close = r.close })
 				end
 			end

@@ -2,14 +2,28 @@
 -- What server and client say to each other. Times are seconds of the evening (Round.t) unless noted.
 --   Ask (client -> server, sure):  "ready"  "act", verb, arg  "hop"  "bump"  "keep", prep id or ""  "again"  "tester", what, arg
 --   Move (client -> server, quick): x, y, z, vx, vz, yaw, flags (1 = in the wagon, 2 = in the air, 4 = climbing)
---   Tell (server -> client, sure): Hello, and { kind = ... } events from Round.out, "result", "room"
+--   Tell (server -> client, sure): Hello, and { kind = ... } events from Round.out ("left" when somebody has gone),
+--     "result", "townnow"
 --   State (server -> client, 15 a second, quick): Snap
 export type Hello = {
 	kind: string, -- "hello"
 	seed: number,
 	t: number,
 	close: number,
-	players: { { id: number, name: string, born: number, late: number, first: number?, x: number, z: number } },
+	players: {
+		{
+			id: number,
+			name: string,
+			born: number,
+			late: number,
+			first: number?,
+			x: number,
+			z: number,
+			drunk: boolean,
+			town: boolean,
+			inHand: number?,
+		}
+	},
 	items: { { uid: number, what: string, state: string, x: number, y: number, z: number, size: number, by: number? } },
 	tools: { [string]: { x: number, y: number, z: number, by: number?, used: boolean } },
 	done: { string },
