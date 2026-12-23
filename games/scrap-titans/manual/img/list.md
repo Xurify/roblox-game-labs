@@ -144,3 +144,17 @@ To draw figures at their true sizes next to each other, make each picture `pixel
 - `scene_home_with_part.jpg`, 1612 x 832. Back in the garage. Your Mecha wears the part you kept. Points: Brass Cannon on the left arm 1400,340; YOUR PARTS 1490,360; card with ON 1490,450; you 810,560; CLIMB IN button (E) 1240,750.
 - `scene_test_area.jpg`, 1612 x 832. The test area with all arms on. Points: you 620,620; buttons on the right: Rail 1460,145; Lightning 1460,208; Mortar 1460,272; Twin Gun 1460,336; Brass Cannon 1460,400; ALL 1394,465; NONE 1527,465; damage meter 1461,60; targets: Potshot 715,410; Hailstone 955,410; Tinpot 870,500; Fusebox 1140,465; Tinpot 1240,470; your height 145,768; GARAGE button (G) 203,28.
 - `scene_yard.jpg`, 1612 x 832. The yard with the older modes. Points: yard robot 640,640; BATTLE (B) 1380,750; BUILD (G) 1467,607; SHOP (Tab) 1222,607; GARAGE (H) 1105,750; card with your rank 280,725; scrap 1275,48; coins 1487,48.
+
+## Pictures made for the page
+
+Shot in the running game with `lab/routes-extra/manual-pages/scrap-titans.luau`. `scene.py` next to it joins the tiles of the posed scenes.
+
+- `foe1_tinpot_body.webp` and `foe1_tinpot_arm.webp`, and the same pair for `foe2_fusebox`, `foe3_potshot`, `foe4_hailstone` and `foe5_old_brass`. One foe in two layers through one lens, so that the page can lift the big arm off. The body goes over the arm. The places of the two layers are in the style of each picture in `index.html`.
+- `top_fusebox.webp`, `top_you.webp`. Fusebox without his big arm and your Mecha with two arms taken, straight from above. Used on the page about the red strip.
+- `scene_cover.jpg`, 2481 x 1373, and `scene_cover_tall.jpg`, 837 x 1395, for phones. You at the start and you at the end next to each other in front of the sleeping giant. Posed at true size.
+- `scene_from_behind.jpg`, 1743 x 1395. You on foot, your first Mecha and your finished one, from behind. Posed at true size.
+- `scene_king.jpg`, 2479 x 1365. Old Brass and your Mecha with four arms taken. Posed at true size.
+- `scene_potshot_side.jpg`, 2479 x 1389. Potshot and your Mecha with two arms taken. Posed at true size. The shell, its path and the ring are drawn on the page.
+- `scene_meadow.jpg`, 2560 x 1225. The empty meadow behind the size chart.
+- `scene_garage_large.jpg`, 2482 x 1340. The garage from the door.
+- `scene_shoot_arm.jpg`, 1612 x 832. A frame of a played climb: you stand opposite Tinpot.

@@ -4,6 +4,10 @@
 
 Where the idea and the look come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+The illustrated manual, with every foe, arm, button and size: open [manual/index.html](manual/index.html) with a double-click. It needs no internet.
+
+[![A page of the manual: your avatar, your Mecha and the five foes next to each other on one scale](manual/preview-2.jpg)](manual/index.html)
+
 ## The loop: THE CLIMB
 0. **You start in your garage, on foot, as yourself.** Your Mecha stands in its bay with the window open. Press E and you run up, jump in, and the window shuts.
 1. **One foe drops from the sky.** Never two. He is bigger than you, and one of his arms is far too big for him.

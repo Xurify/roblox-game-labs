@@ -1282,6 +1282,30 @@
     "src/shared/Config.luau:521",
     "src/shared/Config.luau:522"
    ]
+  },
+  "strip_width_m": {
+   "value": 8.3,
+   "note": "For Fusebox, 16 m tall: 2 x 0.26 x 16. The strip is wider for a taller foe. The manual says 8 m.",
+   "from": [
+    "src/shared/Sim/Climb.luau:61",
+    "src/server/Climb.luau:541"
+   ]
+  },
+  "far_enough_to_the_side_m": {
+   "value": 6.7,
+   "note": "For Fusebox when you are 12.8 m tall, from your middle to his: 0.26 x 16 + 0.2 x 12.8. The manual says 7 m.",
+   "from": [
+    "src/shared/Sim/Climb.luau:62",
+    "src/server/Climb.luau:557"
+   ]
+  },
+  "the_run_takes_seconds": {
+   "value": 0.7,
+   "note": "Worked out for Fusebox, who starts about 36 m away: (36 + 26) / 95 = 0.65.",
+   "from": [
+    "src/shared/Sim/Climb.luau:49",
+    "src/shared/Sim/Climb.luau:50"
+   ]
   }
  },
  "arms": [
@@ -2058,6 +2082,16 @@
    "src/client/Mech/Look.luau:136",
    "src/client/Mech/Look.luau:164",
    "src/client/Mech/Foes.luau:1594"
+  ]
+ },
+ "rounded_on_the_page": {
+  "note": "Where the manual shows a rounded number.",
+  "list": [
+   "84 for one shell of Potshot is 83.6",
+   "185 for one shot of Old Brass is 184.8",
+   "8.3 shots a second of the Lightning Arm is 8.33, 3.3 is 3.33",
+   "89, 83, 71, 99 and 157 damage a second are 88.6, 82.5, 70.6, 99.2 and 156.8",
+   "36 m a second for your walk against Hailstone is 35.6"
   ]
  }
 }
