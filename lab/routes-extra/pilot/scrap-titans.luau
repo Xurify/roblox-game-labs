@@ -63,6 +63,6 @@ return function(Lab)
 	end
 	e = os.clock() + 8
 	repeat task.wait(0.1) until over or os.clock() > e
-	Lab.wait(1.8) Lab.shot("end")
+	Lab.wait(0.35) Lab.shot("end_face") Lab.wait(0.5) Lab.shot("end_mid") Lab.wait(1.6) Lab.shot("end")
 	Lab.finish()
 end
