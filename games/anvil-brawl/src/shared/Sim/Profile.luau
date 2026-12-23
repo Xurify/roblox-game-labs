@@ -115,7 +115,11 @@ function Profile.sanitize(raw: any, now: number, cfg: any): Data
 		last = if type(bell.last) == "number" then math.max(0, bell.last) else 0,
 		swings = if type(bell.swings) == "number" then math.max(0, bell.swings) else 0,
 	}
-	d.pitBest = math.max(0, d.pitBest, d.bestWave)
+	if type(raw.pitBest) ~= "number" then -- a save from before runs were counted
+		d.pitBest = d.bestWave
+	end
+	-- otherwise a wave cleared on the guided visit is not a run, however often you rejoin
+	d.pitBest = math.max(0, d.pitBest)
 	local rivals: { [string]: { w: number, l: number } } = {}
 	for name, r in d.rivals :: any do
 		if type(name) == "string" and type(r) == "table" then

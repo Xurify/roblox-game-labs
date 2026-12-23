@@ -18,6 +18,13 @@ return function(t, _ctx)
 		t.ok(not Rounds.pit(d, 5).isBest, "level with your best is not a new best")
 	end)
 
+	t.test("the guided visit is still not a record after a rejoin", function()
+		local d = Profile.sanitize({ bestWave = 1, pitBest = 0 }, 0, Config)
+		t.eq(d.pitBest, 0, "no run yet")
+		local r = Rounds.pit(d, 3)
+		t.ok(r.first and not r.isBest, "the first real run is the first mark, not a new best")
+	end)
+
 	t.test("old saves: the best cleared wave becomes the furthest wave", function()
 		local d = Profile.sanitize({ bestWave = 7, rivals = { Rivet = { w = 2, l = "x" }, Bad = 4 } }, 0, Config)
 		t.eq(d.pitBest, 7, "carried over")
