@@ -112,7 +112,7 @@ end
 local TALL, WIDE = 2.5, 10.4
 local function bulbs(): { Vector3 }
 	local list = {}
-	local w, h = WIDE / 2 + 0.56, TALL / 2 + 0.5
+	local w, h = WIDE / 2 + 0.49, TALL / 2 + 0.45
 	for i = 0, 13 do
 		for _, s in { -1, 1 } do
 			table.insert(list, Vector3.new((i / 13 * 2 - 1) * w, s * h, -0.52))
@@ -167,6 +167,8 @@ local function lamps(odd: boolean): MeshPart?
 	end
 	return b:build({ smooth = 60, name = "Bulbs", material = Enum.Material.Neon, color = Color3.fromHex("FFC36A") })
 end
+
+Roll.shapes = { case = case, lamps = lamps } -- for the preview without the game
 
 local made: { [Instance]: Roll } = {}
 function Roll.sign(bus: Instance?): Roll?

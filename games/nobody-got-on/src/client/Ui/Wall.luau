@@ -4,6 +4,7 @@ Go close and look, and the picture leans towards you.
   Wall.photos(kinds, folk)      folk = the passenger module, it sits for the picture
   Wall.map(open, now)
   Wall.step(dt) ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
@@ -44,7 +45,14 @@ local function card(
 	gui.LightInfluence = 0.75
 	gui.Brightness = 1.15
 	gui.MaxDistance = 60
-	gui.Parent = p
+	gui.Name = name
+	-- the engine draws a stage on a wall only when it hangs under PlayerGui
+	gui.ResetOnSpawn = false
+	gui.Adornee = p
+	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui", 20)
+	p.Destroying:Once(function()
+		gui:Destroy()
+	end)
 	p.Parent = place()
 	local c: Card =
 		{ part = p, home = at, size = size, k = Move.spring(0, 9, 0.72), out = out, big = big, moved = false }

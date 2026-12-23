@@ -35,13 +35,19 @@
 | Wants are felt patches with big stitches that sew themselves on. They come undone when you helped | look.md. Felt belongs to the passengers, enamel to the bus, so you can tell "somebody wants this" from "you can do this" | seen by us | |
 | At the fork a ticket is pinned to each of the two real signs: what you keep, what the next ones pay | The choice is made where you look anyway | guess | on a phone the signs are small, so the tickets keep a smallest size |
 | The end is one long ticket. It is printed in three jerks, then the seats are stamped, then your best | A row that is filled in slowly makes you count along | guess | it takes about 3 s, but "Again" works from the first second |
+| The name of the game stands on a big sign with small warm bulbs over the windscreen, 10.4 studs wide | At 8.7 studs the name was a tenth of the picture; it has to be the title. The bulbs take turns only when somebody stands outside | seen by us, before and after | it is bigger than a real bus would carry |
+| One kind of button in the whole game: coral enamel in a brass frame, cream word. Play and Again look alike | A plain brass plate with a brown word disappeared in the warm picture | seen by us, before and after | look.md says brass; the frame still is |
+| The ticket is wide (560 of 900 units high) and everybody you brought gets a stamp of 78 units on their seat | On the first, narrow ticket the passengers were the smallest thing, and they are what you want to show | seen by us, before and after | it covers more of the bus behind it |
+| The big round "Best" stamp comes down beside the number, not at the bottom | At the bottom it covered the next mark, the reason to play again | seen by us | with two digits the number gets a little smaller |
 | "Again" is the stub, and it tears off | Playing on is the most fun thing on the whole screen | guess | |
 | A lost night gets cold paper, and the black passenger sits on the picture of your bus | You laugh or shiver, and you see how it came closer: the black thread goes from row to row | seen by us | |
 | A mark shows the next number after your best | The next goal is always in sight and one step away | guess | |
+| The photographs show the real passenger, not a drawing | The regular sits for the picture once, then it is a still copy | seen by us | six small stages to draw when you stand next to them |
 | A regular gets a photograph on the wall. It leans towards you when you look at it | A collection in the bus, not in a menu | guess | you have to find it yourself |
 | The line map has 20 lamps, the open ones shine | How much is still to come, without a word | guess | it stands behind the driver, many will not see it early |
 | Price tags hang from a string, the thing itself is a chalk drawing that trembles a little | Chalk says "not here yet" at once. Four lines a second as in a drawn film | guess | |
-| What you hold is small, low and at the right, in the same knitted gloves as on the wheel | Before, the cup covered the passenger | seen by us, before and after | |
+| What you hold is small, low and at the right, in red knitted gloves with a blue sleeve | Before, the cup covered the passenger | seen by us, before and after | |
+| The wool is our own picture, not the engine's cloth | So close to the eye the engine's cloth turned into dark spots, gloves and blanket looked like rags | seen by us | |
 | The settings are a card with three brass rails: sound, mouse, calm | look.md | guess | not kept between two visits yet, that needs a place in the save |
 | "Calm" also follows the setting for less movement in Roblox itself | People who get sick have already set it there | [Roblox: ReducedMotionEnabled](https://create.roblox.com/docs/reference/engine/classes/GuiService#ReducedMotionEnabled) | |
 

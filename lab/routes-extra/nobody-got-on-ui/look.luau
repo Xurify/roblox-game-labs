@@ -37,18 +37,20 @@ return function(Lab)
 	-- photographs
 	ask:FireServer("test", "kinds") task.wait(1)
 	eye, at = Vector3.new(-1.8, y, 0.8), Vector3.new(-6.3, 5.6, 0.8) task.wait(3) Lab.shot("5-photo")
-	local p = workspace.World:FindFirstChild("Photo_hare")
-	local v = p and p:FindFirstChild("Picture", true)
-	if v then
-		Lab.log("view", tostring(v.AbsoluteSize), "trans", v.BackgroundTransparency, "vis", tostring(v.Visible), "cam", tostring(v.CurrentCamera and v.CurrentCamera.CFrame.Position), "stage", tostring(v:FindFirstChildOfClass("WorldModel")))
-		local m = v:FindFirstChildWhichIsA("Model", true)
-		for _, d in m:GetDescendants() do if d:IsA("BasePart") then Lab.log(d.Name, d.ClassName, tostring(d.Position), tostring(d.Size), "tr", d.Transparency) end end
-		local g = Instance.new("ScreenGui") g.Parent = Lab.gui
-		local c = v:Clone() c.Position = UDim2.fromOffset(300, 300) c.Size = UDim2.fromOffset(300, 300) c.Parent = g
-		c.CurrentCamera = c:FindFirstChildOfClass("Camera")
-		task.wait(0.5) Lab.shot("6-view")
-		local w = v:Clone() w.CurrentCamera = w:FindFirstChildOfClass("Camera") w.Parent = v.Parent v:Destroy()
-		task.wait(0.5) Lab.shot("7-again")
+	at = Vector3.new(-6.3, 5.3, -13.25) eye = Vector3.new(-1.6, y, -13.2) task.wait(1.5) Lab.shot("6-map")
+	-- the ticket: won, best, lost
+	eye, at = Vector3.new(0, y, -9), Vector3.new(0, 5, 10)
+	local HudEnd = require(client.HudEnd)
+	local KINDS = { "hare", "moth", "lantern", "matchbox", "paper", "snowman" }
+	local function riders(n) local l = {} for i = 1, n do l[i] = { id = i, kind = KINDS[(i - 1) % 6 + 1], version = if i == 3 then 2 else 1, pay = 5, row = 5 - (i - 1) // 2, side = if i % 2 == 0 then "L" else "R" } end return l end
+	local trail = { { id = 99, row = 5, side = "R" }, { id = 99, row = 4, side = "L" }, { id = 99, row = 3, side = "L" }, { id = 99, row = 2, side = "R" } }
+	Hud.coins(382, true)
+	for i, c in {
+		{ "won", { won = true, people = 4, coins = 36, best = 6, isBest = false, mark = 7, riders = riders(4), trail = trail, right = 1 } },
+		{ "best", { won = true, people = 7, coins = 118, best = 6, isBest = true, mark = 8, riders = riders(7), trail = trail, right = 1 } },
+		{ "lost", { won = false, people = 0, coins = 0, best = 7, isBest = false, mark = 8, riders = {}, right = 0, lost = { id = 99 }, trail = trail } },
+	} do
+		HudEnd.show(c[2], function() end) task.wait(6) Lab.shot("7-" .. c[1]) HudEnd.hide() task.wait(0.4)
 	end
 	Lab.finish()
 end

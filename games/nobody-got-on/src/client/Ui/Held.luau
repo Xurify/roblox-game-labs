@@ -67,9 +67,11 @@ local function fist(s: number, r: number, d: Vector3, long: number): MeshPart?
 	)
 	b:blob(v3(0.205, 0.205, 0.205), 2, cf(-0.16 * s, 0.4, -0.12), RED)
 	-- a knitted star on the back of the hand
-	local back = cf(0.33 * s, 0.02, 0.33) * ang(0, 0.72 * s, 0)
+	local n = v3(0.3 * s, 0.22, 0.9).Unit
+	local spot = v3(0.2 * s, -0.01, 0.12) + n * 0.272
+	local back = CFrame.lookAt(spot, spot + n)
 	for i = 0, 5 do
-		b:box(v3(0.17, 0.034, 0.03), 0.01, back * ang(0, 0, i * pi / 3) * cf(0.085, 0, 0.035), CREAM)
+		b:box(v3(0.13, 0.032, 0.04), 0.012, back * ang(0, 0, i * pi / 3 + 0.3) * cf(0.075, 0, 0), CREAM)
 	end
 	arm(b, wrist, d, long)
 	b:shade({ low = 0.88, high = 1.08, under = 0.16, grain = 0.02 })
@@ -79,7 +81,7 @@ end
 local function pinch(s: number, thick: number, d: Vector3, long: number): MeshPart?
 	local b = Mesh.new()
 	local wrist = v3(0.04 * s, -0.12, 0.2) + d * 0.22
-	b:blob(v3(0.56, thick + 0.3, 0.46), 3, cf(0, -0.03, 0.14) * ang(0.25, 0, 0), RED)
+	b:blob(v3(0.66, thick * 0.6 + 0.24, 0.5), 3, cf(0, -0.1, 0.12) * ang(0.3, 0, 0), RED)
 	b:blob(v3(0.44, 0.44, 0.44), 3, cf(wrist - d * 0.06), RED)
 	local y = thick / 2 + 0.085
 	b:tube({
@@ -88,7 +90,7 @@ local function pinch(s: number, thick: number, d: Vector3, long: number): MeshPa
 		v3(-0.17 * s, y + 0.01, -0.12),
 		v3(-0.18 * s, y - 0.005, -0.27),
 	}, 0.1, 9, RED)
-	b:blob(v3(0.2, 0.2, 0.2), 2, cf(-0.18 * s, y - 0.005, -0.27), RED)
+	b:blob(v3(0.24, 0.23, 0.24), 2, cf(-0.23 * s, y + 0.01, -0.13), RED)
 	for i = 0, 3 do
 		local x = (i - 1.5) * 0.15 * s
 		b:tube(
@@ -151,9 +153,9 @@ end
 -- where the arm goes from each grip, seen in front of the eyes
 local ARM = {
 	tea = v3(0.62, -0.7, 0.36).Unit,
-	lamp = v3(0.74, -0.58, 0.34).Unit,
+	lamp = v3(0.68, -0.68, 0.3).Unit,
 	right = v3(0.34, -0.78, 0.52).Unit,
-	left = v3(-0.1, -0.84, 0.54).Unit,
+	left = v3(0.05, -0.84, 0.54).Unit,
 }
 type Bit = { part: BasePart, off: CFrame }
 local templates: { [string]: Bit } = {}
@@ -204,17 +206,21 @@ local old: Thing? = nil
 local GRIPS: { [string]: { { any } } } = {
 	-- the handle of the cup is on the right, upright
 	tea = { { "cup", cf(0.67, -0.02, 0.02) } },
-	blanket = { { "edgeR", cf(0.56, -0.04, 0.14) }, { "edgeL", cf(-0.56, -0.04, 0.14) } },
+	blanket = {
+		{ "edgeR", cf(0.72, -0.06, 0.02) * ang(0, 0.35, 0.08) },
+		{ "edgeL", cf(-0.72, -0.06, 0.02) * ang(0, -0.35, -0.08) },
+	},
 	-- hangs from the ring in the fist
 	lamp = { { "ring", cf(0, 1.1, 0) * ang(0, 0, 0.12) } },
 }
 -- where it is in front of the eyes, and how big
 local AT: { [string]: { any } } = {
 	tea = { cf(1.02, -0.9, -1.95) * ang(0.1, 0.2, 0.03), 0.42 },
-	blanket = { cf(0.78, -1.0, -2.0) * ang(0.5, 0.16, 0.03), 0.46 },
+	blanket = { cf(0.95, -0.98, -2.0) * ang(0.62, 0.12, 0.02), 0.52 },
 	lamp = { cf(1.16, -0.86, -2.05) * ang(0, 0.15, 0), 0.44 },
 }
 
+Held.plan = { grips = GRIPS, at = AT } -- for the preview without the game
 function Held.set(item: string?, make: (string) -> Model, spilt: boolean?)
 	if old then
 		old.model:Destroy()

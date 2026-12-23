@@ -55,7 +55,7 @@ return function(Lab)
 	stand(Vector3.new(-1.6, Y, -13.2), Vector3.new(-6.3, 5.3, -13.25)) task.wait(2) Lab.shot("15-map")
 	stand(Vector3.new(-1.8, Y, 0.8), Vector3.new(-6.3, 5.6, 0.8)) task.wait(2) Lab.shot("16-photos")
 	-- settings
-	for _, p in workspace.World:GetChildren() do
+	for _, p in Lab.gui:GetChildren() do
 		if string.sub(p.Name, 1, 6) == "Photo_" then
 			local v = p:FindFirstChild("Picture", true)
 			Lab.log(p.Name, "picture", tostring(v ~= nil), "parts", v and tostring(#v:GetDescendants()) or "-")
