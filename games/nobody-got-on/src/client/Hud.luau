@@ -287,8 +287,25 @@ Icons.sticker(leave, "off")
 leave.Activated:Connect(function()
 	Hands.onLeave()
 end)
+local atWheel = false
+local laid = ""
+-- where a thumb finds things: at the wheel our arrows instead of Roblox's stick, and the cord always above the right thumb
+local function lay()
+	local thumb = touch()
+	local v = (workspace.CurrentCamera :: Camera).ViewportSize
+	local small = math.min(v.X, v.Y) <= 500
+	local now = `{thumb} {atWheel} {small}`
+	if now == laid then
+		return
+	end
+	laid = now
+	thumbs.Visible = atWheel and thumb
+	GuiService.TouchControlsEnabled = not (atWheel and thumb)
+	bell.Position = UDim2.new(1, -28, 1, if not thumb then -28 elseif small then -142 else -226)
+end
 function Hud.wheel(on: boolean)
-	thumbs.Visible = on and touch()
+	atWheel = on
+	lay()
 	if not on then
 		Hands.pad = 0
 	end
@@ -302,6 +319,12 @@ function Hud.pop(text: string, at: Vector3, colour: Color3?)
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Size = UDim2.fromOffset(420, 50)
 	outline(l, 3)
+	for _, o in pops do
+		-- the ones before make room
+		if (o.at - at).Magnitude < 4 then
+			o.at += Vector3.new(0, 0.85, 0)
+		end
+	end
 	table.insert(pops, { label = l, at = at, t = 0 })
 end
 
@@ -340,6 +363,7 @@ function Hud.step(dt: number)
 		prompt.Visible = false
 		shown = 0
 	end
+	lay()
 	bellKey.Visible = not touch()
 	home.key.Visible = not touch()
 	onward.key.Visible = not touch()

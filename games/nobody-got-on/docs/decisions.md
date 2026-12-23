@@ -37,6 +37,7 @@
 | Rare passengers: 1 in 12 and 1 in 60, they pay double | Same odds as the passenger builder uses for version 2 | guess | "1 in 12" stands beside the coins when such a passenger pays, nowhere else |
 | 20 places on the line map open at 0, 0, 3, 8, 16 ... 1,900 people home | 20 minutes a day opens about 14 in 28 days; two hours a day is not through on day 14 | measured, `tests/economy.spec.luau` | only four stops exist so far |
 | Everybody at one bench looks different, on the bus two may be alike | Two paper ladies side by side looked like a mistake. If the whole bus had no doubles, a double would give the wrong one away, because it copies one of the riders | seen in the lab | |
+| On a phone the cord stands above the right thumb, and Roblox's own stick and jump button go away at the wheel | The right arrow lay on top of the cord and the stick shone through | seen on a phone screen in the lab | nobody has played it with thumbs |
 | When the night is lost your head turns to it: to the mirror if you drive, else to the wheel. It unfolds in 2 s, the lamp over the wheel goes out last, then black | You should see why you lost. Before, the screen was black 0.6 s after it began to move | guess, looked at in the lab | 2.9 s until "Again" |
 
 ### What did not work
