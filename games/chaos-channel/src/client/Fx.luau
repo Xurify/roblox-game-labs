@@ -459,7 +459,7 @@ function Fx.timber(hits: number)
 	Sound.applause(1.4, 0.8)
 	Sfx.play("laugh")
 	if hits > 1 then
-		Fx.announce(`One wall, {hits} contestants`, "gold")
+		Fx.announce(`{hits} contestants under the scenery`, "gold")
 	end
 end
 -- You set off a countdown and it went all the way.
@@ -468,7 +468,7 @@ function Fx.run(count: number)
 		root,
 		"ALL FALL DOWN!",
 		74,
-		{ size = off(1000, 110), pos = UDim2.fromScale(0.5, 0.42), anchor = V2(0.5, 0.5), z = 7 }
+		{ size = off(1000, 110), pos = UDim2.fromScale(0.5, 0.27), anchor = V2(0.5, 0.5), z = 7 }
 	)
 	w.root.Rotation = 3
 	Motion.enter(w.root, 0.3, 4.2, 0.38)
@@ -477,7 +477,7 @@ function Fx.run(count: number)
 	Sfx.play("fanfare")
 	Fx.announce(`{count} pieces of scenery, one bonk`, "gold")
 	task.delay(1.6, function()
-		Motion.spring(w.root, { Position = UDim2.new(0.5, 0, 0.42, -700) }, 2.6, 1, function()
+		Motion.spring(w.root, { Position = UDim2.new(0.5, 0, 0.27, -500) }, 2.6, 1, function()
 			w.root:Destroy()
 		end)
 	end)
