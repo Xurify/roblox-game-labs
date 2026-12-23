@@ -4,6 +4,36 @@
 
 **State (2026-12-23):** the whole round is playable alone and with friends, in plain shapes. Rules, world and look are apart.
 
+## Interface and transitions (branch wip/five-more-minutes-ui)
+Everything new is in `src/client/Ui`, `src/client/Moments` and `src/first`. The main script only calls it.
+
+| Part | File |
+|---|---|
+| Materials: cloth, buttons, labels, thread, painted in code | `Ui/Sew`, `Ui/Letters` (embroidered letters), `Ui/Woven` (labels), `Moments/Skin` (cloth for the world) |
+| Signs | `Ui/Title`, `Ui/Home` (time, Sleep, result), `Ui/Night` (alarm clock, labels, thumbs), `Ui/Pause` (settings, key P), `Ui/Patterns` + `Ui/Shapes` (outlines on the wall), `Ui/Dial` |
+| Camera of the title, falling asleep, waking; `Evening.join` keeps place and speed at every change | `Moments/Evening` |
+| Waking, frame by frame | `Moments/Morning` |
+| The land goes through your hands | `Moments/Gather` |
+| The seam opens, one layer deeper | `Moments/Turn` |
+| Wool in front of the lens; you under a fold | `Moments/Flaps`, `Moments/Under` |
+| Blanket, sheet and ropes, feathers, eyelids | `Moments/Quilt`, `Net`, `Down`, `Lids`, `src/first/Shut.client.luau` |
+
+**Hooks in shared files, keep them when you merge:**
+- `Look/Ground`: `Ground.raw()` and `Ground.taken` (Gather and Turn move or copy its cloth).
+- `Session.hurry` and `Config.Skip`: any key hurries the way.
+- `Sim/Land.height`: the wave of a new layer swells over 0.7 s. Before, it jumped up 5.5 studs in one frame.
+- `Eye.dream`: goes to your own eyes under a fold.
+- `Watch.phase` begins with "title".
+
+**When the world of branch wip/five-more-minutes comes in:**
+- Its own journeys (`Eye.over`, `Eye.fall`, `Eye.rise`, the boards of the floor, `Hud.light`) are replaced by `Moments/Evening` and `Moments/Morning`.
+- Things in folders other than `workspace.Dream` (for example `Look/Far`) are not pulled along by Gather yet. Hand them over in `away`, or let them fade.
+- The blanket is sewn for a bed 6.6 wide, its foot 5.45 from the middle, its top 3.2 above the floor.
+
+**EditableMeshes that stay open:** Ground, Quilt, Turn. Everything else goes through the queue of `Kit/Mesh`.
+
+**Look at it:** `bash games/five-more-minutes/scripts/lab/moments.sh <name> 125 "layer tuck alarm"` from the root of the worktree plays the changes, puts twelve pictures of each on a sheet and says whether the camera jumped. Names: open fall hide layer tuck alarm.
+
 ## Where is what
 | Part | File | May the look builder touch it? |
 |---|---|---|
@@ -35,7 +65,7 @@
 bash scripts/check.sh                                   # everything without a window, about 8 s
 lune run scripts/odds 300                               # how often simulated players come home, 25 s
 # from the root of the worktree, hidden window, one at a time:
-export LAB_STUDIOS=3
+export LAB_STUDIOS=6
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab --seconds 330 --out lab/out/<name>
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab/phone --device iphone_14 --seconds 80 --out lab/out/<name>
 # short ones: scripts/lab/hide (creeps under a fold, one of them comes by), scripts/lab/again (from her arms back to walking), both with --seconds 45

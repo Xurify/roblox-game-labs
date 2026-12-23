@@ -31,6 +31,11 @@
 | Caught early shows "0:12 too early" | The true distance, never faked, see [LOOPS.md](../../../docs/design/LOOPS.md) | House rule |
 | The best mark stops at 3:00 | First version. After that the collection is the goal | Known gap |
 | Hills are one function (`Sim/Land.height`) for picture, feet and server | Everybody stands on the same moving wave without sending any of it | Works in the hidden test window |
+| Letters: Josefin Sans on labels and small text, our own embroidered letters for big words | Twelve of Roblox's fonts on the same label, see pictures/fonts.jpg. Fredoka and Nunito look like any other game; Fondamento, Kalam and Amatic get thin; Grenze Gotisch is hard to read. Josefin has the round o and pointed A of an old name tape and stays clear at 22 px | Seen in our pictures |
+| The label with the name is sewn on the front of the blanket on your bed | At the top it hid the outlines on the wall, and those are the next goal | Seen in our pictures |
+| Under a fold you look out with your own eyes | Before, you watched the fold from behind. Now there is wool around you, a slit, and one of them walks past it | Seen in our pictures; a guess that it is more fun |
+| One layer deeper: the seam under your feet opens and both halves roll away to the sides | A roll from the horizon would run you over and hide the way. This way your feet are free at once | Seen in our pictures |
+| Any key hurries the way down and up (0.9 s for the rest), but not the keys you walk with | [look.md](look.md) wants it. Whoever still runs when the bell rings should not miss the best moment by accident | Guess |
 
 ## The bus game has the same idea as a one-minute stop
 We took nothing from its code. Ours differs: you set the time yourself, the dream gets deeper, and what you bring stays in your room.
