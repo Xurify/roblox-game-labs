@@ -87,17 +87,17 @@ end
 
 -- from the clock down under the blanket until the sheet is all you see, and on through it
 local function down(home: CFrame, t: number): CFrame
-	local k = smoother(t / (DIVE + 0.1))
+	local k, low = smoother(t / 1.34), smoother(t / (DIVE + 0.08))
 	local a = home.Position
 	local b = (bed * CFrame.new(Net.GAP.X, Net.SHEET + Net.CLOSE, Net.GAP.Y)).Position
 	local fall = math.max(0, t - DIVE + 0.1)
 	local pos = Vector3.new(
 		mix(a.X, b.X, k),
-		mix(a.Y, b.Y, k ^ 1.25) - 0.5 * PULL * fall * fall * smooth(fall / 0.35),
+		mix(a.Y, b.Y, low) - 0.5 * PULL * fall * fall * smooth(fall / 0.35),
 		mix(a.Z, b.Z, k)
 	)
 	-- first into the tunnel under the blanket, then down onto the sheet
-	local pitch = mix(rad(-7.3), rad(-24), smooth(t / 0.9)) + (PITCH - rad(-24)) * smoother((t - 0.62) / (DIVE - 0.6))
+	local pitch = mix(rad(-7.3), rad(-24), smooth(t / 0.9)) + (PITCH - rad(-24)) * smoother((t - 0.78) / (DIVE - 0.74))
 	return CFrame.new(pos) * CFrame.Angles(pitch, 0, 0)
 end
 
@@ -106,7 +106,7 @@ local function under(q: number, light: number, cam: CFrame, t: number, wide: num
 	lantern.Parent = if light > 0.01 then workspace else nil
 	lantern.CFrame = cam * CFrame.new(-1.2, 0.9, -0.2)
 	-- close to the cloth it is a small light; over the ropes it is a lamp high above them
-	glow.Brightness = mix(0.55, 4, wide) * light
+	glow.Brightness = mix(0.4, 1.7, wide) * light
 	glow.Range = mix(9, 60, wide)
 end
 
@@ -139,6 +139,75 @@ function Evening.fall(from: CFrame, t: number, long: number, body: Vector3, spot
 		* CFrame.new(0, 0, mix(46, Eye.far, far))
 	local cf = path:Lerp(orbit, smoother((s - 1.95) / 1.9))
 	return cf, mix(Eye.HOME, Eye.FOV, smooth((k - 0.1) / 0.5))
+end
+
+-- ---------------------------------------------------------------- waking
+-- With something in your hands (5 s): the land is pulled through your hands, you go up through the sheet, the blanket is thrown
+-- back, and you sit there holding it. Without: the corners of her blanket are over your eyes; they open on your own room.
+Evening.GATHER = 1.55 -- all of the land is in your hands
+Evening.SEAT = 2.75 -- from here on your body sits in bed, unseen until the blanket goes
+Evening.LIVE = 4.35 -- the thing begins to live
+Evening.SHUT = { 0.3, 1.35 } -- without: covered from, until
+
+function Evening.pull(s: number): number -- how much of the land has gone through
+	return smooth(s / Evening.GATHER) ^ 1.7
+end
+-- where you hang while the land goes: a little up, then after the camera
+function Evening.body(s: number, start: Vector3): Vector3
+	local up = start + Vector3.new(0, 7 * smooth(s / 1.4), 0)
+	local gap = (bed * CFrame.new(Net.GAP.X, Net.SHEET + Net.CLOSE, Net.GAP.Y)).Position
+	local back = math.max(0, 3 - s)
+	local along = Vector3.new(gap.X, gap.Y - 0.5 * PULL * back * back - 15 - 40 * math.max(0, s - 2.1) ^ 2, gap.Z)
+	return up:Lerp(along, smoother((s - 1) / 1.25))
+end
+
+function Evening.wake(from: CFrame, s: number, start: Vector3, room: Vector3, held: boolean): (CFrame, number)
+	local home = Eye.home(room)
+	if not held then
+		local k = smoother((s - 0.2) / 1.1)
+		Evening.height = k
+		return from:Lerp(home, k), mix(Eye.FOV, Eye.HOME, k)
+	end
+	local now = os.clock()
+	-- behind you, going up and looking down
+	local body = Evening.body(s, start)
+	local turn = smoother(s / 1.6)
+	local _, yaw = from:ToOrientation()
+	local orbit = CFrame.new(body + Vector3.new(0, 2, 0))
+		* CFrame.fromOrientation(mix(-0.2, -1.05, turn), yaw * (1 - turn), 0)
+		* CFrame.new(0, 0, Eye.far + 11 * smooth(s / 1.2))
+	local first = (from + (body - start)):Lerp(orbit, smoother(s / 0.9))
+	-- up through the ropes, until they are the sheet again
+	local gap = (bed * CFrame.new(Net.GAP.X, Net.SHEET + Net.CLOSE, Net.GAP.Y)).Position
+	local back = math.max(0, 3 - s)
+	local through = CFrame.new(gap - Vector3.new(0, 0.5 * PULL * back * back * smooth(back / 0.35), 0))
+		* CFrame.Angles(PITCH, 0, 0)
+	local cf = first:Lerp(through, smoother((s - 0.95) / 1.15))
+	-- and out from under the blanket, back to the clock
+	local out = smoother((s - 2.98) / 1.36)
+	if out > 0 then
+		local a, b = gap, home.Position
+		local pos = Vector3.new(mix(a.X, b.X, out), mix(a.Y, b.Y, smoother((s - 2.98) / 1.1)), mix(a.Z, b.Z, out))
+		local pitch = mix(PITCH, rad(-20), smoother((s - 2.98) / 0.72))
+			+ (rad(-7.3) + rad(20)) * smoother((s - 3.4) / 0.95)
+		cf = CFrame.new(pos) * CFrame.Angles(pitch, 0, 0)
+	end
+	local inside = s > 2.96
+	Room.show(inside)
+	Net.sheet(smooth((s - 2.7) / 0.24), workspace)
+	Net.ropes(s > 1.2 and s < 3)
+	local light = smooth((s - 1.6) / 0.5) * (1 - smooth((s - 3.3) / 0.5))
+	under(if inside then 1 - smooth((s - 3.04) / 1.15) else 1, light, cf, now, 1 - smooth((s - 2.72) / 0.22))
+	Evening.height = if s < 2.8 then 0.55 * smooth((s - 0.6) / 1.5) else mix(0.55, 1, smooth((s - 2.8) / 0.2))
+	return cf, mix(Eye.FOV, Eye.HOME, smooth((s - 2.6) / 1.4))
+end
+
+-- back at the clock: everything of the journey is put away
+function Evening.rest(legs: number)
+	Quilt.set(0, os.clock(), legs)
+	Net.ropes(false)
+	Net.sheet(1, Room.folder)
+	lantern.Parent = nil
 end
 
 return Evening

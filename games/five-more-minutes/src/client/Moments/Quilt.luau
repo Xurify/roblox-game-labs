@@ -80,17 +80,17 @@ end
 local function drawn(u: number, v: number, q: number, t: number): (number, number, number)
 	local x = (u - 0.5) * SIDE
 	-- a curve from the pillow over the camera to the hem
-	local hz = 5.8 + 6.4 * smooth(q * 1.15) -- hem: forward ...
-	local hy = 0.6 + 8.2 * sin(math.min(1, q * 1.12) * math.pi * 0.62) - 4.4 * smooth((q - 0.62) / 0.38) -- ... up, and down again
-	local bz, by = 2.2 + 2.6 * q, 3.2 + 5.6 * smooth(q * 1.4) - 2.4 * smooth((q - 0.6) / 0.4)
+	local hz = 5.8 + 7.4 * smooth(q * 1.15) -- hem: forward ...
+	local hy = 0.6 + 7.6 * sin(math.min(1, q * 1.12) * math.pi * 0.62) - 5.6 * smooth((q - 0.6) / 0.4) -- ... up, and down again
+	local bz, by = 2.6 + 2.8 * q, 3.2 + 5.2 * smooth(q * 1.4) - 2.2 * smooth((q - 0.55) / 0.45)
 	local a, b = (1 - v) * (1 - v), 2 * v * (1 - v)
 	local c = v * v
 	local z = a * BEGIN + b * bz + c * hz
 	local y = a * TOP + b * by + c * hy
-	-- a tent: lower at the sides, wider towards the hem, with slow folds
-	local wide = 1 + 0.34 * v * q
+	-- a tent: its sides hang down to the floor, so that it is dark inside
+	local wide = 1 + 0.1 * v * q
 	local e = abs(u - 0.5) * 2
-	y -= (e * e * 1.5 + e ^ 5 * 1.6) * (0.4 + 0.6 * v)
+	y -= (e * e * 1.7 + e ^ 4 * 3.6 * smooth(q * 1.6)) * (0.35 + 0.65 * smooth(v * 1.8))
 	local wave = sin(u * 15 + t * 2.4 + v * 3) * 0.16 + sin(u * 7 - t * 1.7 + v * 6) * 0.12
 	y += wave * v * (0.4 + q)
 	return x * wide, max(y, 0.12), z
