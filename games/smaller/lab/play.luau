@@ -71,6 +71,21 @@ return function(Lab)
 			task.spawn(Lab.shot, name)
 		end
 	end
+	-- twelve pictures in a row, sheets.py puts them on one page. Only for plans with +film
+	local filming = false
+	local filmed = {}
+	local function film(name, gap)
+		if not filming or filmed[name] then
+			return
+		end
+		filmed[name] = true
+		task.spawn(function()
+			for i = 1, 12 do
+				task.spawn(Lab.shot, string.format("film-%s-%02d", name, i))
+				task.wait(gap)
+			end
+		end)
+	end
 	local function wait(want, max)
 		local t = os.clock()
 		while Watch.state ~= want and os.clock() - t < max do
@@ -256,7 +271,8 @@ return function(Lab)
 		evening = e
 		Lab.log("EVENING", e, plan)
 		local cup = string.find(plan, "+cup", 1, true) ~= nil
-		plan = string.gsub(plan, "%+cup", "")
+		filming = string.find(plan, "+film", 1, true) ~= nil
+		plan = string.gsub(string.gsub(plan, "%+cup", ""), "%+film", "")
 		local todo = table.clone(SETS[plan] or {})
 		local r, b = Watch.round, Watch.body
 		local t0 = os.clock()
@@ -282,9 +298,16 @@ return function(Lab)
 			end
 			if r.cat.state == "crouch" then
 				shot("crouch")
+				film("cat", 0.18)
+			end
+			if p.drunk then
+				film("shrink", 1.3)
 			end
 			if b.ride then
 				shot("ride")
+				if r.train.v > 4 and b.x > 150 then
+					film("ride", 0.9)
+				end
 				if b.x > 120 then
 					shot("ride2")
 				end
@@ -463,6 +486,7 @@ return function(Lab)
 			)
 		)
 		jerk, frames, worst, slow = 0, 0, 0, 0
+		film("home", 0.35)
 		task.wait(1.1)
 		shot("town")
 		if wait("over", 12) then

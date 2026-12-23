@@ -82,6 +82,7 @@ Rules that keep it playable:
 | `lune run scripts/heavy 60 clock` | how often the heaviest thing gets home | 2 to 3 min |
 | `lune run scripts/trace <kind> <seed>` | one simulated evening, second by second | 1 s |
 | `bash lab/go.sh <name> "<plans>" <seconds>` | real evenings with real keys in a hidden Studio, with pictures | 1 min to start, then 50 to 120 s for each evening |
+| `bash lab/go.sh film "train+cup+film" 120` | the same evening with sheets of twelve pictures in order: shrinking, the ride, the cat's jump, coming home. Add `film("name", seconds between)` in `lab/play.luau` for a transition of yours | 3 min |
 | `bash lab/friends.sh 125` | two real clients on one server, with pictures of both | 4 min |
 | `ROUTE=smooth bash lab/go.sh smooth x 70` | how evenly the camera moves at five sizes | 2 min |
 
