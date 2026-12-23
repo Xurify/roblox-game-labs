@@ -111,6 +111,15 @@ local function chartNearby(player: Player, profile: any, pos: Vector3)
 	end
 end
 
+local function hunterFor(ship: Ships.Ship): any
+	local hunter = Bots.hunterOf(ship)
+	if not hunter then
+		return nil
+	end
+	local at = Ships.worldPosition(hunter.ship)
+	return { name = hunter.name, x = at.X, y = at.Y, z = at.Z, near = hunter.hunt ~= nil and hunter.hunt.near }
+end
+
 local function sendPlayerState(player: Player)
 	local profile = profiles[player]
 	local ship = Ships.getByPlayer(player)
@@ -176,6 +185,7 @@ local function sendPlayerState(player: Player)
 		surgeTimer = math.floor(surgeTimer),
 		coplayCount = #otherPlayers,
 		botCount = Bots.count(),
+		hunter = hunterFor(ship),
 		tutorial = profile.tutorial,
 		shoals = (profile.stats :: any).shoals or 0,
 		seen = profile.seen,
@@ -188,7 +198,7 @@ local function sendPlayerState(player: Player)
 			y = lantern.y,
 			z = lantern.z,
 			crates = Lantern.crates(Config.Lantern, lantern, now),
-			flames = #lantern.flames,
+			flames = #(lantern.flames or {}),
 			who = Lantern.who(lantern),
 			nextIn = Lantern.nextIn(Config.Lantern, lantern, now),
 			clear = dockDist > Config.Lantern.Clear,
@@ -285,6 +295,13 @@ Ships.onCrewFire = function(ship: Ships.Ship, mountWorld: Vector3, targetPos: Ve
 	if creature then
 		Creatures.damage(creature, math.max(8, ship.stats.damage), now)
 		Net.fx({ kind = "cannon", from = mountWorld, to = creature.position })
+		return
+	end
+	-- A rival on this ship's tail is fair game anywhere
+	local hunter = Bots.hunterOf(ship)
+	if hunter and (Ships.worldPosition(hunter.ship) - targetPos).Magnitude < 45 then
+		Ships.damage(hunter.ship, ship.stats.damage * 0.6, now, false, shooterName(ship))
+		Net.fx({ kind = "cannon", from = mountWorld, to = Ships.worldPosition(hunter.ship) })
 		return
 	end
 	-- Contested Storm Zone PvP crew fire
@@ -765,6 +782,14 @@ Net.on("fire", function(player: Player, _payload: any)
 		return
 	end
 
+	local hunter = Bots.hunterOf(ship)
+	if hunter and (Ships.worldPosition(hunter.ship) - origin).Magnitude < 260 then
+		local at = Ships.worldPosition(hunter.ship)
+		Ships.damage(hunter.ship, volleyDamage, now, false, player.DisplayName)
+		Net.fx({ kind = "cannon", from = origin, to = at, shooterId = player.UserId })
+		return
+	end
+
 	-- Priority 2: Contested Storm Zone PvP ships (respects rookie bracket < rank 5)
 	local zone = World.zoneAt(origin.X, origin.Z)
 	if zone.pvp then
@@ -988,6 +1013,10 @@ Lights.onFlame = function(light: Lights.Light, name: string, by: Player?)
 	end
 end
 Bots.onRivalBanked = Rounds.rang
+Bots.banksOf = function(ship: Ships.Ship): number
+	local profile = ship.ownerPlayer and profiles[ship.ownerPlayer]
+	return if profile then profile.stats.banks else 0
+end
 
 Net.on("buyModule", function(player: Player, payload: any)
 	local profile = profiles[player]
@@ -1460,6 +1489,8 @@ if RunService:IsStudio() then
 			Creatures.spawnWhalePod(Clock.now(), Ships.worldPosition(ship) + Vector3.new(0, 18, -110))
 		elseif action == "spawnLeviathan" then
 			Creatures.spawnLeviathan(Clock.now(), Ships.worldPosition(ship) + Vector3.new(0, 24, -145))
+		elseif action == "pirate" then
+			Bots.hunt(ship, Clock.now(), math.huge)
 		elseif action == "leap" then
 			leap(player, nil)
 		elseif action == "shoal" then
@@ -1626,6 +1657,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local creature = Creatures.nearestTo(shipPos, 230)
 		if creature then
 			return creature.position, creature.velocity
+		end
+		local hunter = Bots.hunterOf(ship)
+		if hunter and (Ships.worldPosition(hunter.ship) - shipPos).Magnitude < 210 then
+			return Ships.worldPosition(hunter.ship), Vector3.zero
 		end
 		local zone = World.zoneAt(shipPos.X, shipPos.Z)
 		if zone.pvp then

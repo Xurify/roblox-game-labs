@@ -256,6 +256,18 @@ local function scanCompass(at: Vector3)
 			stick = angry,
 		}
 	end
+	local hunter = latest.hunter
+	if hunter then
+		local from = Vector3.new(hunter.x, hunter.y, hunter.z)
+		compassTargets.hunter = {
+			id = "hunter",
+			icon = "flame",
+			color = Art.Red,
+			pos = from,
+			dist = math.floor((from - at).Magnitude / 5) * 5,
+			stick = true,
+		}
+	end
 	local shoal = Shoals.near(at, 700)
 	if shoal then
 		local flat = Vector3.new(shoal.X, at.Y, shoal.Z)

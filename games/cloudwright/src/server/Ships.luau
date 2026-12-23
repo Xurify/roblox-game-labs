@@ -670,6 +670,10 @@ function Ships.step(
 			)
 			ship.env = env
 			ShipMotion.step(ship.state, ship.controls, ship.stats, env, dt)
+			for _, site in World.getSites() do
+				local at = site.position
+				ShipMotion.clear(ship.state, at.X, at.Y - 3, at.Z, 20, 17, dt)
+			end
 
 			-- Soft Storm Wall gate with 1.5s telegraph
 			local radial = math.sqrt(ship.state.x * ship.state.x + ship.state.z * ship.state.z)

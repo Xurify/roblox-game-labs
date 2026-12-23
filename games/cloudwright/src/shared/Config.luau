@@ -365,6 +365,21 @@ local Config = {
 		Scales = 3,
 		ScaleValue = 1.25, -- times a plain crate of that zone
 	},
+	-- A full hold is worth stealing: past the first sale, a rival gives chase until the bell is rung.
+	Hunter = {
+		HoldShare = 0.6, -- of the hold, before anyone bothers
+		Reach = 900, -- studs a rival will come from
+		Stand = 90, -- studs it keeps behind its prey
+		Range = 210, -- studs its gun carries
+		Aim = 1.3, -- seconds between the warning and the shot
+		Reload = 4.6,
+		Damage = 11, -- below BreachDamage: a hit hurts, it never holes the hull
+		Miss = 8, -- studs the prey must have left its line by
+		Mercy = 0.3, -- of the hull: below this it stops shooting
+		BreakAt = 0.5, -- of its own hull: beaten off, and it drops a crate
+		Seconds = 45,
+		Rest = 80,
+	},
 	-- Silver cloud-fish at the cloud tops: the reason to dive.
 	Shoal = {
 		Fish = 10,

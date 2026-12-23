@@ -166,4 +166,27 @@ function ShipMotion.steerToward(s: State, tx: number, ty: number, tz: number, st
 	return { throttle = throttle, steer = steer, lift = lift }
 end
 
+-- A wreck is solid: a ship that sails into it slides round its side and loses way.
+-- The hulk is a line along z, `half` studs each way, and nothing comes nearer to it than `room`.
+function ShipMotion.clear(s: State, x: number, y: number, z: number, half: number, room: number, dt: number): boolean
+	if math.abs(s.y - y) > 12 then
+		return false
+	end
+	local dx = s.x - x
+	local dz = s.z - math.clamp(s.z, z - half, z + half)
+	local flat = math.sqrt(dx * dx + dz * dz)
+	if flat >= room then
+		return false
+	end
+	local nx, nz = 1, 0
+	if flat > 0.1 then
+		nx, nz = dx / flat, dz / flat
+	end
+	local out = math.min(room - flat, 60 * dt)
+	s.x += nx * out
+	s.z += nz * out
+	s.speed *= math.max(0, 1 - 1.6 * dt)
+	return true
+end
+
 return ShipMotion

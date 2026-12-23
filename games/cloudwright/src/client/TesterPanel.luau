@@ -44,6 +44,7 @@ local ROWS: { Row } = {
 			{ "Storm surge", "triggerSurge", {} },
 			{ "Whale pod", "spawnWhale", {} },
 			{ "Leviathan", "spawnLeviathan", {} },
+			{ "Pirate chase", "pirate", {} },
 			{ "Great breach", "greatBreach", {} },
 		},
 	},

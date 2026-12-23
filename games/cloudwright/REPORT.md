@@ -25,6 +25,7 @@ Open the Tester Panel with **F2** or the small tab on the left edge. Button name
 | H2 | Rare crates | **Rare next**, then haul one | A rare card, and a line to the whole server |
 | H2 | Safe sinking | **Sink** with crates aboard | The desk closes, the ship goes down, and the page offers "Go back for N crates" |
 | H2 | The leviathan passes over your deck | **Leviathan leap** | It rises beside the boat and drops gold scales |
+| H2 | A pirate wants your cargo | Sell one haul, then **Pirate chase** (or fill 60% of the hold) | A rival chases you. Red balls show where shots will land; ring the bell, or shoot it down to half hull and it drops a crate |
 | H3 | Lantern while you are away | `L`, **Rival flame**, **Away 3 hours** | The "While you were away" card |
 | H3 | Crew errand | Logbook, 4 or 8 hours, then **Skip time** | A reward to collect |
 | H3 | Merchant every 2 hours | **Skip time**, then Market | New crates at the stall |

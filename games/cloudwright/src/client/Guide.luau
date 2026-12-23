@@ -38,6 +38,13 @@ local function choose(): Line?
 	if (tonumber(state.breaches) or 0) > 0 then
 		return { text = "Hull holed! Hammer in a patch", key = "P", pad = "◀", icon = "hammer-code", wait = 0.6 }
 	end
+	local hunter = state.hunter
+	if hunter and not state.canDock then
+		if (tonumber(state.mounts) or 0) > 0 and hunter.near then
+			return { text = "Shoot back at " .. hunter.name, key = "X", pad = "RT", icon = "flame", wait = 0.1 }
+		end
+		return { text = "Pirate on your tail! Follow the bell", icon = "bell", wait = 0.1 }
+	end
 	if held > 0 and state.canDock then
 		return { text = "Ring the bell to sell your haul", key = "B", pad = "▲", icon = "bell", wait = 0.4 }
 	end
@@ -46,7 +53,7 @@ local function choose(): Line?
 		local shoal = Shoals.near(ship.Position, 420)
 		if shoal then
 			if ship.Position.Y > Config.Ship.MinAltitude + 16 then
-				return { text = "Dive to the silver shoal", key = "Shift", pad = "B", icon = "fish", wait = 0.2 }
+				return { text = "Dive to the silver shoal", key = "Z", pad = "B", icon = "fish", wait = 0.2 }
 			end
 			return { text = "Stay low and fast through the shoal", key = "W", icon = "fish", wait = 0.2 }
 		end

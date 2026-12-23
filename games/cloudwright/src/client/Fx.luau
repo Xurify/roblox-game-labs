@@ -1,6 +1,7 @@
 --!strict
 -- Action effects: hook and line, flying cargo, cannon fire, coin fountains, splashes.
 local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -490,6 +491,23 @@ function Fx.start()
 			Fx.onShoalEnd(payload)
 		elseif kind == "leap" then
 			Fx.onLeap(payload)
+		elseif kind == "aimed" and pos then
+			-- Where the shot will land: the ball closes as it comes. Sail anywhere else.
+			local ball = Instance.new("Part")
+			ball.Shape = Enum.PartType.Ball
+			ball.Anchored = true
+			ball.CanCollide = false
+			ball.CanQuery = false
+			ball.CanTouch = false
+			ball.CastShadow = false
+			ball.Material = Enum.Material.ForceField
+			ball.Color = C(255, 70, 50)
+			ball.Size = Vector3.one * 44
+			ball.CFrame = CFrame.new(pos)
+			ball.Parent = workspace
+			local life = tonumber(payload.seconds) or 1.3
+			TweenService:Create(ball, TweenInfo.new(life, Enum.EasingStyle.Linear), { Size = Vector3.one * 16 }):Play()
+			Debris:AddItem(ball, life)
 		elseif kind == "telegraph" then
 			Sfx.play("warn")
 			Motion.shake(0.2)

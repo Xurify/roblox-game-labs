@@ -99,4 +99,15 @@ function BotBrain.giveWay(dx: number, dy: number, dz: number, room: number): (nu
 	return nx * push, (if dy < 0 then -0.35 else 0.35) * push, nz * push
 end
 
+-- Is this ship worth chasing? Only a captain who has already sold a haul, with a hold well filled.
+function BotBrain.worthHunting(rules: any, hold: number, cargo: number, banks: number): boolean
+	return banks >= 1 and cargo > 0 and hold / cargo >= rules.HoldShare
+end
+
+-- Where the prey will be when the shot lands, if it does nothing. Turning, climbing or braking is the dodge.
+function BotBrain.shotHits(rules: any, ax: number, ay: number, az: number, x: number, y: number, z: number): boolean
+	local dx, dy, dz = x - ax, y - ay, z - az
+	return math.sqrt(dx * dx + dy * dy + dz * dz) <= rules.Miss
+end
+
 return BotBrain
