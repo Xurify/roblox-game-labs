@@ -141,6 +141,8 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 			local g = card.guests[i]
 			local f = deps.folk.new(place, g.kind, g.seed, g.version)
 			f:sit(at, true)
+			-- whoever is not looked at skips steps; without the first one it stands nowhere and rides through the bus
+			f.debt = 0.1
 			f:step(0)
 			obey(f)
 			s.figures[i] = f

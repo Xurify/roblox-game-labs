@@ -50,7 +50,7 @@ local real = false -- the real road, not the stand-in
 local figures: { [number]: Figure } = {}
 local payAtDoor: ((Figure) -> ())? = nil
 local left: { Figure } = {} -- those who stand on the road behind us
-local held: { [number]: { item: string, model: Model } } = {} -- what the others carry
+local carried: { [number]: { item: string, model: Model } } = {} -- what the others carry
 local phase = "wait"
 local leg = { kind = "town", seed = 1, length = 1, dist = 0, ending = "stop" }
 local dist, speed, x, hold = 0, 0, 0, 12
@@ -60,6 +60,9 @@ local late = 0 -- the last word of the server about dist, not yet shown
 local away = 0 -- studs driven after a night was lost
 local visual = 0 -- studs a second
 local first: string? = nil -- the landscape behind the gate of the depot
+local building = 0 -- landscapes that are being put up behind it
+local laid = true -- the road of this leg is there
+local held = false -- the bus waits for its road, or for the gate
 local driver: number? = nil
 local stand: StopKit.Stand? = nil
 local old: { stand: StopKit.Stand?, depot: Model?, z: number, mark: any }? = nil -- what rolls away behind us
@@ -252,12 +255,31 @@ local function setLeg(l: any, start: number?)
 	if l.dist > (start or 0) then
 		travel:step(l.dist, 1, true)
 	end
-	-- the depot stands wherever we are: what lies behind it changes while its gates are down
-	local kind = if l.ending == "depot" and deps.road.kind ~= "" then deps.road.kind else l.kind
-	deps.road:setLeg(kind, l.seed, travel.total)
-	if l.ending == "fork" then
-		call(deps.road, "setFork", true)
+	local function lay()
+		-- the depot stands wherever we are: what lies behind it changes while its gates are down
+		local kind = if l.ending == "depot" and deps.road.kind ~= "" then deps.road.kind else l.kind
+		deps.road:setLeg(kind, l.seed, travel.total)
+		if l.ending == "fork" then
+			call(deps.road, "setFork", true)
+		end
 	end
+	held = phase == "depot"
+	if building == 0 and deps.road.kind ~= "" then
+		lay()
+		laid = true
+		return
+	end
+	-- somebody was quicker than the landscape: the bus waits behind its gate, and makes up for it afterwards
+	held, laid = true, false
+	task.spawn(function()
+		while building > 0 do
+			task.wait()
+		end
+		if leg == l then
+			lay()
+			laid = true
+		end
+	end)
 end
 
 local function clearTags()
@@ -373,7 +395,9 @@ end
 local function outside(kind: string, seed: number)
 	first = kind
 	if real and string.lower(deps.road.kind) ~= string.lower(kind) then
+		building += 1
 		deps.road:jump(kind, seed, 1, 1)
+		building -= 1
 	end
 	if first == kind and (phase == "depot" or phase == "home" or phase == "lost") then
 		deps.road:arrive(StopKit.area("depot"))
@@ -423,6 +447,9 @@ function on.night(d)
 	setPhase(d.phase)
 	if d.phase ~= "depot" then
 		setLeg(d.leg)
+		while not laid do
+			task.wait()
+		end
 	else
 		leg, dist, late = d.leg, 0, 0
 		travel:leg(0, 1, "depot")
@@ -435,9 +462,9 @@ function on.night(d)
 		want(f, c.want)
 		f.folk:mood(c.mood)
 	end
-	for id, h in held do
+	for id, h in carried do
 		h.model:Destroy()
-		held[id] = nil
+		carried[id] = nil
 	end
 	Hands.carry(nil)
 	setBus(d.bus)
@@ -527,7 +554,7 @@ function on.left(d)
 	if from == "depot" and not d.soon then
 		Scenes.leave()
 	end
-	lampRest = 0.7
+	lampRest = Scenes.STEP
 	allIn()
 	brought, doneHere, cordOn = 0, false, false
 	Hud.coins(0, false)
@@ -642,19 +669,19 @@ function on.carry(d)
 		Hands.carry(d.item)
 		deps.sound(if d.spilt then "spill" elseif d.item then "take_" .. d.item else "put")
 	else
-		local h = held[d.who]
+		local h = carried[d.who]
 		if h then
 			h.model:Destroy()
-			held[d.who] = nil
+			carried[d.who] = nil
 		end
 		if d.item then
 			local m = Hands.model(d.item)
 			m.Parent = deps.parent
-			held[d.who] = { item = d.item, model = m }
+			carried[d.who] = { item = d.item, model = m }
 		end
 	end
 	local gone = Hands.item() == "lamp"
-	for _, h in held do
+	for _, h in carried do
 		gone = gone or h.item == "lamp"
 	end
 	call(deps.bus, "setLantern", not gone)
@@ -978,7 +1005,15 @@ function Ride.step(dt: number)
 	local rest = leg.length - dist
 	local pull = Rules.bend(leg.seed, dist)
 	local before = travel.studs
-	if phase == "road" or phase == "cord" then
+	if held and phase == "road" then
+		travel:hold(dist, dt)
+		if laid and Scenes.free() then
+			held = false
+			if old and real then
+				old.mark = deps.road:mark()
+			end
+		end
+	elseif phase == "road" or phase == "cord" then
 		travel:step(dist, dt, phase == "road")
 	elseif phase == "lost" then
 		travel.speed = if away < 0 then 0 else travel.speed
@@ -1045,6 +1080,7 @@ function Ride.step(dt: number)
 		speed = visual,
 		pull = deps.road.pull or 0,
 		ending = leg.ending,
+		laid = laid,
 		depot = depot,
 		stand = stand,
 		mine = mine,
@@ -1065,7 +1101,7 @@ function Ride.step(dt: number)
 		if t - dt <= 0 then
 			lampTime[row] = nil
 			if phase ~= "lost" then
-				call(deps.bus, "setLamp", row, lampRest)
+				call(deps.bus, "setLamp", row, if row == 0 then 1 else lampRest)
 			end
 		end
 	end
@@ -1134,7 +1170,7 @@ function Ride.step(dt: number)
 			end
 		end
 	end
-	for id, h in held do
+	for id, h in carried do
 		local p = Players:GetPlayerByUserId(id)
 		local c = p and p.Character
 		local hand = c and (c:FindFirstChild("RightHand") or c:FindFirstChild("Right Arm")) :: BasePart?
@@ -1145,7 +1181,7 @@ function Ride.step(dt: number)
 			)
 		else
 			h.model:Destroy()
-			held[id] = nil
+			carried[id] = nil
 		end
 	end
 	mirrorAt += dt

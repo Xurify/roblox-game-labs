@@ -125,7 +125,7 @@ task.spawn(function()
 	load("gloves", Gloves.load)
 	load("passengers", Folk.load)
 	StopKit.wait = false
-	while Scenes.waiting() and road.kind == "" do
+	while road.kind == "" and os.clock() - began < 90 do
 		task.wait(0.1)
 	end
 	Players.LocalPlayer:SetAttribute("Loaded", table.concat(marks, ", "))

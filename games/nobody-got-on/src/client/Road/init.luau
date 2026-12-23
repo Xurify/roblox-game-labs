@@ -733,7 +733,7 @@ function Road.ending(self: Road): CFrame?
 end
 -- Remembers the spot where the bus is, and says later where it has got to. nil: another landscape came
 function Road.mark(self: Road): any
-	return { scene = self.scene, s = self.from + self.distance }
+	return if self.scene == nil then nil else { scene = self.scene, s = self.from + self.distance }
 end
 function Road.spot(self: Road, mark: any): CFrame?
 	local scene = self.scene
@@ -796,6 +796,7 @@ end
 function Road.step(self: Road, dt: number)
 	dt = math.min(dt, 0.1)
 	self.time += dt
+	Look.step(dt)
 	self.weather:step(dt, self.speed)
 	-- run on between two messages and slide towards the truth
 	if self.speed ~= 0 or self.target ~= self.distance then
@@ -831,6 +832,7 @@ function Road.step(self: Road, dt: number)
 			for _, q in gate:zones(0) do
 				table.insert(self.zones, q)
 			end
+			Look.cross(0.75)
 		end
 		open(self, waiting.kind, waiting.seed, waiting.length)
 		local new = self.scene

@@ -13,10 +13,10 @@ return function(Lab)
 	local MOVE, TURN = 75, 9 -- studs and radians a second; a cut would be hundreds
 	local last, lastAt, jumps, n = nil, nil, 0, 0
 	local mark, top, topTurn, frames = "", 0, 0, {}
-	local moments
+	local moments, watching
 	Run:BindToRenderStep("watch", 5000, function(dt)
 		local at = cam.CFrame
-		if last and moments then
+		if last and watching then
 			local step = (at.Position - last.Position).Magnitude
 			local turn = math.acos(math.clamp(at.LookVector:Dot(last.LookVector), -1, 1))
 			n += 1
@@ -56,11 +56,18 @@ return function(Lab)
 		while not Lab.player:GetAttribute("Ready") do task.wait() end
 		ready = true
 	end)
-	if has("glass") then task.wait(1.5) Lab.shot("load-1") wait_(function() return ready end, 60) film("glass", 12, 0.22) end
+	if has("glass") then
+		require(client:WaitForChild("Moments", 20):WaitForChild("Glass", 20)).speed = 0.24
+		task.wait(1.5)
+		Lab.shot("load-1")
+		wait_(function() return ready end, 60)
+		film("glass", 12, 0.45)
+	end
 	wait_(function() return ready end, 90)
 	moments = require(client.Moments)
 	local Ride, Rig, Scenes = require(client.Ride), require(client.Moments.Rig), require(client.Moments.Scenes)
 	wait_(function() return moments.any ~= nil end, 10)
+	watching = true -- before that the camera was put in place behind the wet glass
 	task.wait(1.2)
 	if has("title") then Lab.shot("title") end
 	if has("enter") then
@@ -73,6 +80,14 @@ return function(Lab)
 		moments.skip()
 	end
 	task.wait(1)
+	-- a driver who keeps to the lane
+	local Rules = require(RS.Shared.Sim.Ride)
+	local hand = client:FindFirstChild("Hands") and require(client.Hands)
+	hand.steer = function()
+		local s = Ride.now()
+		if s.phase ~= "road" then return 0 end
+		return math.clamp(-(s.x * 1.6 + Rules.bend(s.leg.seed, s.dist) * 0.42 * s.speed) / Rules.STEER, -1, 1)
+	end
 	local function phase() return Ride.now().phase end
 	local function face(at) cam.CFrame = CFrame.lookAt(cam.CFrame.Position, at) end
 	if has("leave") or has("arrive") then
@@ -99,6 +114,30 @@ return function(Lab)
 			face(Vector3.new(-2, 6, -60))
 			task.wait(1.4)
 			film(kind, 16, 0.4)
+		end
+	end
+	for _, kind in { "town", "sea", "paper", "wires" } do
+		if has("fronts") then
+			-- what the bus is going to drive through, seen without the bus
+			test("leg", kind == "sea" and "town" or "sea")
+			task.wait(0.4)
+			if string.lower(require(client.Moments).kindOf()) ~= (kind == "sea" and "town" or "sea") then task.wait(9) end
+			test("leg", kind)
+			task.wait(0.3)
+			ask("wheel", true)
+			local road = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("Road")
+			local gate = nil
+			wait_(function() gate = road and road:FindFirstChild("Portal") local f = gate and gate:FindFirstChild("Front") return f and math.abs(f.Position.X) < 60 and f.Position.Z > -118 end, 8)
+			watching = false
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.CFrame = CFrame.lookAt(Vector3.new(-9, 7, -34), Vector3.new(0, 19, -110))
+			cam.FieldOfView = 70
+			task.wait(0.12)
+			Lab.shot("front-" .. kind)
+			cam.CameraType = Enum.CameraType.Custom
+			task.wait(1.2)
+			watching = true
+			task.wait(6)
 		end
 	end
 	if has("off") or has("offwrong") then

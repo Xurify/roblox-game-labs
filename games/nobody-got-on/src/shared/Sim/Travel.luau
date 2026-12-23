@@ -7,6 +7,8 @@ Pure numbers, no Roblox globals.
   local t = Travel.new(speed)
   t:leg(from, length, ending, studs?)   a leg from `from` to `length` seconds. It begins at 0 studs
   t:step(seconds, dt, rolling)          seconds = what the rules say now. rolling = false: somebody pulled the cord
+  t:hold(seconds, dt)                   instead of step: it stands although the rules go on (the gate is not open yet). The next
+                                        step starts softly and makes up what is missing
   t.studs, t.speed                      where the bus is on this leg, and how fast
   t.total                               studs of the whole leg; t.total - t.studs is what is left ]]
 local Travel = {}
@@ -14,7 +16,7 @@ Travel.__index = Travel
 
 Travel.START = 0.9 -- seconds of road that the heavy start costs
 Travel.BRAKE = 5 -- it gets slower over so many seconds of road
-Travel.BREATH = 1.1 -- and stands so long before the rules say that it is there
+Travel.BREATH = 0.9 -- and stands so long before the rules say that it is there
 Travel.CORD = 1.25 -- seconds from full speed to standing when somebody pulls the cord
 
 export type Travel = typeof(setmetatable(
@@ -32,6 +34,11 @@ export type Travel = typeof(setmetatable(
 		slipIn: number,
 		cord: number, -- seconds since the cord, or -1
 		cordSpeed: number,
+		held: boolean,
+		pace: number, -- studs a second of the rules while it was held
+		gap: number, -- studs it is behind the rules
+		gapV: number,
+		gapW: number,
 	},
 	Travel
 ))
@@ -51,6 +58,11 @@ function Travel.new(v: number): Travel
 		slipIn = 1,
 		cord = -1,
 		cordSpeed = 0,
+		held = false,
+		pace = 0,
+		gap = 0,
+		gapV = 0,
+		gapW = 1,
 	}, Travel) :: Travel
 end
 
@@ -79,12 +91,26 @@ function Travel.leg(self: Travel, from: number, length: number, ending: string?)
 	self.total = plain(self, length)
 	self.studs, self.speed, self.last = 0, 0, from
 	self.slip, self.cord = 0, -1
+	self.held, self.pace, self.gap, self.gapV = false, 0, 0, 0
+end
+
+function Travel.hold(self: Travel, seconds: number, dt: number)
+	self.pace = math.max(0, plain(self, seconds) - plain(self, self.last)) / math.max(dt, 1e-4)
+	self.held, self.last, self.speed = true, seconds, 0
 end
 
 function Travel.step(self: Travel, seconds: number, dt: number, rolling: boolean): number
 	dt = math.max(dt, 1e-4)
 	local before = self.studs
+	if self.held then
+		self.held = false
+		self.gap, self.gapV = plain(self, seconds) - before, self.pace
+		-- never much more than half as fast again, and done before the brake
+		local left = math.max(1, self.length - seconds - Travel.BRAKE - self.breath)
+		self.gapW = math.max(math.clamp(1.5 * self.v / math.max(self.gap, 1), 0.3, 1.5), 7 / left)
+	end
 	if not rolling then
+		self.gap = 0
 		if self.cord < 0 then
 			self.cord, self.cordSpeed = 0, self.speed
 			self.slipAt = seconds
@@ -116,6 +142,15 @@ function Travel.step(self: Travel, seconds: number, dt: number, rolling: boolean
 			self.slip = 0
 		end
 		at += self.slip * k
+	end
+	if self.gap ~= 0 then
+		local w = self.gapW
+		local k, e = self.gapV + w * self.gap, math.exp(-w * dt)
+		self.gap, self.gapV = (self.gap + k * dt) * e, (self.gapV - k * w * dt) * e
+		if self.gap < 0.01 or seconds >= self.length then
+			self.gap = 0
+		end
+		at -= self.gap
 	end
 	at = math.clamp(at, before, math.max(before, self.total))
 	self.studs = at

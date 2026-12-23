@@ -38,6 +38,7 @@ export type Info = {
 	speed: number,
 	pull: number, -- the bend, -1 to 1
 	ending: string,
+	laid: boolean, -- the landscape of this leg is there
 	depot: any?, -- Plain/Depot's table while the hall stands somewhere
 	stand: any?, -- the stop that comes or is here
 	mine: boolean, -- I drive
@@ -62,12 +63,14 @@ local function hear(name: string, at: Vector3?, volume: number?)
 end
 
 -- ---------------------------------------------------------------- lamps of the bus
-local STEP = 0.7 -- driving at night: one step down, so that the windows win
+local STEP = 0.8 -- driving at night: one step down, so that the windows win. The driver's own lamp stays as it is
+Scenes.STEP = STEP
 local function lamps(k: number, from: number, gap: number, down: boolean?)
 	-- a wave through the bus: from = 0 begins at the front, 5 at the back
 	task.spawn(function()
 		for i = 0, 5 do
-			call(bus, "setLamp", if from == 0 then i else 5 - i, k)
+			local row = if from == 0 then i else 5 - i
+			call(bus, "setLamp", row, if row == 0 and k > 0 then 1 else k)
 			if not down or gap > 0 then
 				task.wait(gap)
 			end
@@ -85,8 +88,8 @@ spill.Size = v3(0.2, 0.2, 0.2)
 spill.CFrame = CFrame.lookAt(DOOR + v3(9.5, 9.5, 1.5), DOOR + v3(-5, 0, 0.5))
 local beam = Instance.new("SpotLight")
 beam.Face = Enum.NormalId.Front
-beam.Angle = 42
-beam.Range = 32
+beam.Angle = 52
+beam.Range = 34
 beam.Brightness = 0
 beam.Shadows = true
 beam.Parent = spill
@@ -334,6 +337,10 @@ function Scenes.enter()
 end
 
 -- ---------------------------------------------------------------- leaving the depot
+local leaving = 0 -- seconds since the lever went down, 0 = not leaving
+function Scenes.free(): boolean
+	return leaving == 0 or Gate.clear()
+end
 function Scenes.leave()
 	Scenes.door(false)
 	if waitingKey then
@@ -341,14 +348,11 @@ function Scenes.leave()
 		Scenes.enter()
 	end
 	stage = ""
+	leaving = 1e-3
 	Rig.nod(0.09)
-	hear("shutter", v3(0, 14, -58))
 	task.delay(0.15, function()
 		lamps(STEP, 0, 0.07)
 		Gate.light(0.62, 0.7)
-	end)
-	task.delay(0.3, function()
-		Gate.front(true)
 	end)
 end
 
@@ -682,6 +686,21 @@ function Scenes.step(dt: number, i: Info)
 	lastSpeed = i.speed
 	Rig.push(math.clamp(a, -70, 40), i.pull)
 
+	-- the painted night goes up as soon as there is a real one behind it
+	if leaving > 0 then
+		local was = leaving
+		leaving += dt
+		if not i.laid then
+			leaving = math.min(leaving, 0.12)
+		elseif was <= 0.13 and leaving > 0.13 then
+			hear("shutter", v3(0, 14, -58))
+		elseif was <= 0.3 and leaving > 0.3 then
+			Gate.front(true)
+		elseif i.phase ~= "road" or i.studs > 90 then
+			leaving = 0
+		end
+	end
+
 	-- the last seconds before something
 	if i.phase == "road" and i.ending ~= "fork" and i.studs > 60 then
 		if i.rest < 235 and stage == "" then
@@ -723,7 +742,7 @@ function Scenes.step(dt: number, i: Info)
 	end
 	spillK += (spillTo * door.x - spillK) * (1 - math.exp(-dt * 9))
 	local k = if spillK < 0.01 then 0 else spillK
-	beam.Brightness = 4.2 * k
+	beam.Brightness = 1.9 * k
 	beam.Enabled = k > 0
 
 	spring(head, headTo, 0.35, dt)

@@ -5,7 +5,7 @@ A key is { seconds, camera x y z, what it looks at x y z, field of view }. ]]
 local Shots = {}
 
 -- the title: low in front of the bus, the sign over the windscreen above the middle
-Shots.TITLE = { 7.6, 2.5, -46, 0.5, 6.1, -22, 54 }
+Shots.TITLE = { 6.4, 2.3, -40.5, 0.9, 5.7, -22, 56 }
 
 local T = Shots.TITLE
 Shots.ENTER = {
@@ -15,8 +15,8 @@ Shots.ENTER = {
 	step = 3.75,
 	keys = {
 		{ 0, T[1], T[2], T[3], T[4], T[5], T[6], T[7] },
-		{ 1.05, 7.4, 7.4, -37, 0.9, 8.5, -23.8, 54 },
-		{ 2.05, 14.4, 6.6, -28.4, 5.6, 6, -17.2, 62 },
+		{ 1.05, 7.4, 7.4, -34.5, 0.9, 8.4, -23.8, 57 },
+		{ 2.05, 14.4, 6.6, -27.6, 5.6, 6, -17.2, 62 },
 		{ 2.95, 15.6, 4.7, -18.6, 5.6, 4.7, -15.9, 66 },
 		{ 3.7, 11, 4.4, -16.2, 1, 5, -15.9, 68 },
 		{ 4.35, 5, 5.3, -15.9, -3, 5, -15.8, 70 },

@@ -77,7 +77,9 @@ local function finish(skipped: boolean)
 		end
 	end
 	if onTrack and not home then
-		Rig.track(nil, if skipped then 0.5 else 0.4)
+		-- a long way home takes longer, also for somebody in a hurry
+		local far = (Rig.head.Position - Rig.shown.Position).Magnitude
+		Rig.track(nil, if skipped then math.clamp(0.45 + far * 0.022, 0.5, 1.2) else 0.4)
 	end
 	onTrack = false
 	if m.big then

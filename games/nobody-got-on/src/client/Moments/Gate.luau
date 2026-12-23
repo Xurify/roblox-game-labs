@@ -371,6 +371,11 @@ function Gate.shut(): boolean
 	end
 	return #doors > 0
 end
+-- high enough for the roof of the bus
+function Gate.clear(): boolean
+	local d = doors[1]
+	return d == nil or d.open > 0.7
+end
 function Gate.ready(): boolean
 	return model ~= nil
 end

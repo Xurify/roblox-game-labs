@@ -155,7 +155,9 @@ function Rig.after(dt: number)
 	if before and not source then
 		local far = (at - before).Magnitude
 		if far > 1.1 + 45 * dt then
-			follow:switch(clamp(0.36 + far * 0.012, 0.42, 1.2))
+			-- a slower change that is still on its way keeps its time
+			local left = if follow.rest then 4.744 / follow.w else 0
+			follow:switch(math.max(clamp(0.36 + far * 0.012, 0.42, 1.2), left))
 		end
 	end
 	Rig.head = head

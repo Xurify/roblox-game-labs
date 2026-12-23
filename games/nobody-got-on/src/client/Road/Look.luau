@@ -58,7 +58,40 @@ Look.HALL = HALL
 local hall = 0
 local last: Light? = nil
 local lastVeil = 0
+-- a new landscape does not switch its light on: it comes out of the light of the one before
+local was: { [string]: any }? = nil
+local cross, crossFor = 1, 1
+local CROSS = {
+	"ambient",
+	"outdoor",
+	"air",
+	"decay",
+	"mist",
+	"moonColor",
+	"moon",
+	"exposure",
+	"haze",
+	"density",
+	"contrast",
+	"saturation",
+}
+local function crossed(l: Light): Light
+	local from = was
+	if not from then
+		return l
+	end
+	local k = cross * cross * (3 - 2 * cross)
+	local out = table.clone(l :: any)
+	for _, name in CROSS do
+		local here, there = from[name], (l :: any)[name]
+		if here ~= nil and there ~= nil then
+			out[name] = if typeof(there) == "Color3" then here:Lerp(there, k) else here + (there - here) * k
+		end
+	end
+	return out
+end
 local function mixed(l: Light): Light
+	l = crossed(l)
 	if hall <= 0 then
 		return l
 	end
@@ -83,6 +116,23 @@ function Look.hall(k: number)
 	end
 	hall = k
 	if last then
+		Look.apply(last, lastVeil)
+	end
+end
+
+-- the next Look.apply takes over from here, in so many seconds
+function Look.cross(seconds: number)
+	if last then
+		was = table.clone(crossed(last)) :: any
+		cross, crossFor = 0, seconds
+	end
+end
+function Look.step(dt: number)
+	if was and last then
+		cross = math.min(1, cross + dt / crossFor)
+		if cross >= 1 then
+			was = nil
+		end
 		Look.apply(last, lastVeil)
 	end
 end

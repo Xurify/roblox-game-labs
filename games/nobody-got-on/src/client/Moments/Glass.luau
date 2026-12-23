@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Glass = {}
+Glass.speed = 1 -- the stroke; tests slow it down to film it
 
 local W, H = 640, 360
 local BINS = 360 -- steps of the stroke
@@ -154,7 +155,7 @@ local function paint()
 				end
 			end
 			-- breath on the glass, and tracks where water ran
-			local mist = clamp(0.1 + n * 0.12 + (1 - v) * 0.03, 0, 1)
+			local mist = clamp(0.06 + n * 0.09 + (1 - v) * 0.03, 0, 1)
 			local run = noise(u * 26, v * 0.7, 9.2)
 			if run > 0.3 then
 				mist *= 1 - clamp((run - 0.3) * 6, 0, 1) * 0.85
@@ -331,7 +332,7 @@ local function frame(dt: number)
 		o.label.Size = UDim2.fromOffset(s, s)
 	end
 	if spin >= 0 then
-		spin = math.min(1, spin + dt / 0.82)
+		spin = math.min(1, spin + dt / 0.82 * Glass.speed)
 		-- a tired motor: slow to start, even, slow to stop
 		local k = spin * spin * (3 - 2 * spin) * 0.8 + spin * 0.2
 		local a = A0 + (A1 - A0) * (0.13 + 0.76 * k)
