@@ -35,7 +35,7 @@ local HOUSES: { House } = {
 -- Cloth that hangs in folds: a ring whose radius ripples more towards the hem.
 local function folds(y: number, r: number, depth: number, n: number, lean: number?): { Vector3 }
 	local out: { Vector3 } = {}
-	local sides = n * 3
+	local sides = n * 4
 	for i = 1, sides do
 		local t = -i / sides * 2 * pi
 		local k = r * (1 + depth * cos(t * n))
@@ -60,15 +60,15 @@ local function robe(h: House): Builder
 	-- Sash with a hanging tail and a gold clasp.
 	b:lathe(
 		{ Vector2.new(0.72, 1.9), Vector2.new(0.86, 1.98), Vector2.new(0.86, 2.2), Vector2.new(0.74, 2.28) },
-		14,
+		20,
 		nil,
 		h.trim
 	)
-	b:plainBox(V3(0.42, 1.15, 0.1), CFrame.new(0.42, 1.36, -0.94) * CFrame.Angles(rad(-14), 0, rad(-7)), h.trim)
-	b:plainBox(V3(0.42, 0.14, 0.12), CFrame.new(0.5, 0.86, -1.08) * CFrame.Angles(rad(-14), 0, rad(-7)), Art.Gold)
+	b:box(V3(0.42, 1.15, 0.1), 0.04, CFrame.new(0.42, 1.36, -0.94) * CFrame.Angles(rad(-14), 0, rad(-7)), h.trim)
+	b:box(V3(0.42, 0.14, 0.12), 0.03, CFrame.new(0.5, 0.86, -1.08) * CFrame.Angles(rad(-14), 0, rad(-7)), Art.Gold)
 	b:lathe(
 		{ Vector2.new(0, 0), Vector2.new(0.22, 0.02), Vector2.new(0.17, 0.12), Vector2.new(0, 0.15) },
-		8,
+		12,
 		CFrame.new(0.34, 2.08, -0.76) * CFrame.Angles(rad(-90), 0, 0),
 		Art.Gold
 	)
@@ -86,7 +86,7 @@ end
 -- A porcelain face: calm brows, big glazed eyes, one gold repair.
 local function mask(b: Builder, at: CFrame, w: number, stern: boolean)
 	local white = C(255, 251, 242)
-	b:blob(V3(1.12, 1.34, 0.56) * w, 2, at, white, function(d)
+	b:blob(V3(1.12, 1.34, 0.56) * w, 3, at, white, function(d)
 		return 1
 			+ (if d.Y < -0.4 then -0.12 * (-d.Y - 0.4) else 0)
 			+ (if d.Z < -0.7 and math.abs(d.X) < 0.18 then 0.06 else 0)
@@ -94,13 +94,13 @@ local function mask(b: Builder, at: CFrame, w: number, stern: boolean)
 	for _, s in { -1, 1 } do
 		b:blob(
 			V3(0.25, if stern then 0.2 else 0.36, 0.12) * w,
-			1,
+			2,
 			at * CFrame.new(0.24 * s * w, 0.06 * w, -0.245 * w),
 			C(18, 26, 52)
 		)
 		b:blob(
 			V3(0.08, 0.1, 0.06) * w,
-			0,
+			1,
 			at * CFrame.new((0.24 * s + 0.05) * w, 0.14 * w, -0.302 * w),
 			C(255, 255, 255)
 		)
@@ -109,43 +109,43 @@ local function mask(b: Builder, at: CFrame, w: number, stern: boolean)
 				at * V3(0.1 * s * w, (if stern then 0.2 else 0.32) * w, -0.27 * w),
 				at * V3(0.26 * s * w, (if stern then 0.36 else 0.39) * w, -0.25 * w),
 				at * V3(0.42 * s * w, (if stern then 0.44 else 0.32) * w, -0.18 * w),
-			}, 2),
+			}, 3),
 			0.03 * w,
-			4,
+			5,
 			C(31, 79, 168)
 		)
-		b:blob(V3(0.18, 0.12, 0.06) * w, 0, at * CFrame.new(0.36 * s * w, -0.2 * w, -0.215 * w), C(238, 120, 150))
+		b:blob(V3(0.18, 0.12, 0.06) * w, 1, at * CFrame.new(0.36 * s * w, -0.2 * w, -0.215 * w), C(238, 120, 150))
 	end
-	b:blob(V3(0.18, 0.06, 0.06) * w, 0, at * CFrame.new(0, -0.32 * w, -0.255 * w), C(190, 60, 90))
+	b:blob(V3(0.18, 0.06, 0.06) * w, 1, at * CFrame.new(0, -0.32 * w, -0.255 * w), C(190, 60, 90))
 	b:tube({
 		at * V3(-0.16 * w, 0.64 * w, -0.1 * w),
 		at * V3(-0.1 * w, 0.5 * w, -0.2 * w),
 		at * V3(-0.2 * w, 0.42 * w, -0.23 * w),
 		at * V3(-0.14 * w, 0.3 * w, -0.265 * w),
 		at * V3(-0.08 * w, 0.24 * w, -0.28 * w),
-	}, 0.022 * w, 3, Art.Gold)
+	}, 0.022 * w, 4, Art.Gold)
 end
 
 local HATS: { (Builder, House) -> () } = {
 	-- Astronomer: a tall bent cone with gold stars.
 	function(b, h)
-		local path = Mesh.curve({ V3(0, 0.36, 0.02), V3(0, 1.05, 0.1), V3(0.1, 1.75, 0.36), V3(0.34, 2.15, 0.86) }, 3)
+		local path = Mesh.curve({ V3(0, 0.36, 0.02), V3(0, 1.05, 0.1), V3(0.1, 1.75, 0.36), V3(0.34, 2.15, 0.86) }, 4)
 		b:tube(path, function(t)
 			return 0.78 * (1 - t) ^ 0.85 + 0.05
-		end, 12, h.cloth)
+		end, 16, h.cloth)
 		b:lathe(
 			{ Vector2.new(0.7, 0.28), Vector2.new(1.62, 0.12), Vector2.new(1.66, 0.2), Vector2.new(0.74, 0.46) },
-			18,
+			24,
 			CFrame.Angles(rad(-5), 0, 0),
 			h.cloth
 		)
 		b:lathe(
 			{ Vector2.new(0.76, 0.4), Vector2.new(0.84, 0.44), Vector2.new(0.78, 0.66), Vector2.new(0.68, 0.66) },
-			14,
+			20,
 			nil,
 			Art.Gold
 		)
-		b:blob(V3(0.26, 0.26, 0.26), 0, CFrame.new(0.36, 2.18, 0.92), Art.Gold)
+		b:blob(V3(0.26, 0.26, 0.26), 1, CFrame.new(0.36, 2.18, 0.92), Art.Gold)
 	end,
 	-- Gardener: a wide sun hat heaped with blossom.
 	function(b, h)
@@ -161,7 +161,7 @@ local HATS: { (Builder, House) -> () } = {
 				Vector2.new(0.42, 1.02),
 				Vector2.new(0, 1.06),
 			},
-			18,
+			26,
 			CFrame.Angles(rad(-7), 0, rad(3)),
 			{ h.trim, h.trim, Art.Gold, h.trim, h.trim, h.cloth, h.trim, h.trim, h.trim }
 		)
@@ -169,7 +169,7 @@ local HATS: { (Builder, House) -> () } = {
 			local a = i / 6 * 2 * pi + 0.4
 			b:blob(
 				V3(0.5, 0.4, 0.5),
-				0,
+				1,
 				CFrame.new(cos(a) * 0.9, 0.5, sin(a) * 0.9),
 				if i % 2 == 0 then h.cloth else C(255, 150, 190)
 			)
@@ -185,7 +185,7 @@ local HATS: { (Builder, House) -> () } = {
 			Vector2.new(0.66, 0.96),
 			Vector2.new(0.3, 1.14),
 			Vector2.new(0, 1.18),
-		}, 16, nil, { Art.Gold, Art.Gold, h.cloth, h.cloth, h.cloth, h.trim, h.trim })
+		}, 24, nil, { Art.Gold, Art.Gold, h.cloth, h.cloth, h.cloth, h.trim, h.trim })
 		local fin = {
 			Vector2.new(-0.9, -0.2),
 			Vector2.new(0.5, -0.3),
@@ -198,7 +198,7 @@ local HATS: { (Builder, House) -> () } = {
 		for _, s in { -1, 1 } do
 			b:lathe(
 				{ Vector2.new(0, 0), Vector2.new(0.36, 0.04), Vector2.new(0.24, 0.2), Vector2.new(0, 0.24) },
-				10,
+				14,
 				CFrame.new(0.98 * s, 0.24, 0) * CFrame.Angles(0, 0, rad(-90 * s)),
 				Art.Gold
 			)
@@ -219,7 +219,7 @@ local HATS: { (Builder, House) -> () } = {
 				Vector2.new(0.56, 1.1),
 				Vector2.new(0, 1.06),
 			},
-			14,
+			20,
 			nil,
 			{ h.dark, h.cloth, h.cloth, h.cloth, h.cloth, Art.Gold, Art.Gold, h.dark, C(255, 122, 50), C(255, 190, 90) }
 		)
@@ -227,12 +227,12 @@ local HATS: { (Builder, House) -> () } = {
 			b:tube(
 				Mesh.curve(
 					{ V3(0.9 * s, 0.2, 0), V3(1.5 * s, 0.3, 0.1), V3(1.72 * s, 0.86, 0), V3(1.4 * s, 1.3, -0.24) },
-					3
+					4
 				),
 				function(t)
 					return 0.26 * (1 - t) + 0.05
 				end,
-				6,
+				9,
 				h.trim
 			)
 		end
@@ -242,7 +242,7 @@ local HATS: { (Builder, House) -> () } = {
 local function head(i: number): Builder
 	local h = HOUSES[i]
 	local b = Mesh.new()
-	b:blob(V3(1.36, 1.36, 1.3), 1, CFrame.new(0, 0, 0.06), h.dark)
+	b:blob(V3(1.36, 1.36, 1.3), 2, CFrame.new(0, 0, 0.06), h.dark)
 	mask(b, CFrame.new(0, -0.06, -0.52), 1, false)
 	b:add(
 		(function()
@@ -267,18 +267,18 @@ local function gauntlet(trim: Color3): Builder
 		Vector2.new(0.46, -0.42),
 		Vector2.new(0.42, -0.1),
 		Vector2.new(0.3, 0.05),
-	}, 10, back, { Art.DeepCobalt, Art.Gold, Art.Gold, trim, trim, trim })
-	b:blob(V3(0.98, 0.84, 1), 1, CFrame.new(0, 0, -0.2), Art.Porcelain)
+	}, 16, back, { Art.DeepCobalt, Art.Gold, Art.Gold, trim, trim, trim })
+	b:blob(V3(0.98, 0.84, 1), 2, CFrame.new(0, 0, -0.2), Art.Porcelain)
 	for i = -1, 1 do
 		local x = i * 0.31
-		b:tube(Mesh.curve({ V3(x, 0.1, -0.42), V3(x * 1.15, 0.12, -0.86), V3(x * 1.2, -0.14, -1.08) }, 2), function(t)
+		b:tube(Mesh.curve({ V3(x, 0.1, -0.42), V3(x * 1.15, 0.12, -0.86), V3(x * 1.2, -0.14, -1.08) }, 3), function(t)
 			return 0.18 - t * 0.05
-		end, 6, Art.Porcelain)
+		end, 8, Art.Porcelain)
 	end
-	b:tube(Mesh.curve({ V3(-0.4, 0, -0.1), V3(-0.66, 0, -0.42), V3(-0.52, -0.06, -0.72) }, 2), 0.15, 6, Art.Porcelain)
+	b:tube(Mesh.curve({ V3(-0.4, 0, -0.1), V3(-0.66, 0, -0.42), V3(-0.52, -0.06, -0.72) }, 3), 0.15, 8, Art.Porcelain)
 	b:lathe(
 		{ Vector2.new(0.4, 0), Vector2.new(0.44, 0.08), Vector2.new(0.3, 0.16) },
-		10,
+		14,
 		CFrame.new(0, 0.34, -0.14),
 		Art.Gold
 	)
@@ -448,15 +448,14 @@ local function coat(h: House): Builder
 end
 local function cape(h: House): Builder
 	local b = Mesh.new()
-	local rows = 5
-	local cols = 6
+	local rows = 7
 	local grid: { { number } } = {}
 	for back = 0, 1 do
 		for r = 0, rows do
 			local t = r / rows
 			local row = {}
-			for c = 0, cols do
-				local u = c / cols * 2 - 1
+			for c = 0, 8 do
+				local u = c / 8 * 2 - 1
 				local w = 0.72 + t * 0.72
 				local z = cos(u * 9) * 0.12 * t + t * t * 0.5 + (1 - u * u) * 0.18 + back * -0.06
 				local y = -t * 3.1 - (if r == rows then (if c % 2 == 0 then 0.16 else -0.1) else 0)
@@ -471,7 +470,7 @@ local function cape(h: House): Builder
 		end
 		for r = 1, rows do
 			local a, d = grid[back * 10 + r], grid[back * 10 + r + 1]
-			for c = 1, cols do
+			for c = 1, 8 do
 				if back == 0 then
 					b:quad(a[c], d[c], d[c + 1], a[c + 1])
 				else
@@ -492,27 +491,27 @@ function Mages.build()
 			return robe(h):build({ smooth = 50, material = plastic })
 		end
 		jobs[`head{i}`] = function()
-			return head(i):build({ smooth = 46, material = plastic, reflectance = 0.03, shadow = false })
+			return head(i):build({ smooth = 46, material = plastic, reflectance = 0.03 })
 		end
 		jobs[`hand{i}`] = function()
-			return gauntlet(h.cloth):build({ smooth = 50, material = plastic, reflectance = 0.05, shadow = false })
+			return gauntlet(h.cloth):build({ smooth = 50, material = plastic, reflectance = 0.05 })
 		end
 	end
 	jobs.gem = function()
-		return gem():build({ smooth = 0, material = Enum.Material.Glass, reflectance = 0.15, shadow = false })
+		return gem():build({ smooth = 0, material = Enum.Material.Glass, reflectance = 0.15 })
 	end
 	jobs.giantBody = function()
 		return giantBody():build({ smooth = 48, material = plastic, reflectance = 0.04 })
 	end
 	jobs.giantHead = function()
-		return giantHead():build({ smooth = 46, material = plastic, reflectance = 0.04, shadow = false })
+		return giantHead():build({ smooth = 46, material = plastic, reflectance = 0.04 })
 	end
 	jobs.ice = function()
-		return iceBlock():build({ smooth = 0, material = Enum.Material.Glass, shadow = false })
+		return iceBlock():build({ smooth = 0, material = Enum.Material.Glass })
 	end
 	for i = 1, 4 do
 		jobs[`chip{i}`] = function()
-			return chip(i):build({ smooth = 20, material = plastic, reflectance = 0.08, shadow = false })
+			return chip(i):build({ smooth = 20, material = plastic, reflectance = 0.08 })
 		end
 	end
 	jobs.coat = function()
@@ -522,7 +521,6 @@ function Mages.build()
 		return cape({ cloth = C(214, 66, 132), trim = Art.Porcelain, dark = C(118, 26, 78) }):build({
 			smooth = 60,
 			material = plastic,
-			shadow = false,
 		})
 	end
 	jobs.hat = function()
@@ -695,7 +693,7 @@ type Hand = {
 	castAt: number,
 	aim: Vector3,
 	element: string,
-	glow: ParticleEmitter?,
+	glow: ParticleEmitter,
 }
 type Rig = {
 	model: Model,
@@ -823,15 +821,8 @@ local function addRig(model: Model)
 	for i, side in { -1, 1 } do
 		local h = put(`hand{if boss then 1 else house}`, tint, scale * (if boss then 1.35 else 1))
 		local g = put("gem", nil, scale * (if boss then 1.6 else 1.1))
-		rig.hands[i] = {
-			part = h,
-			gem = g,
-			side = side,
-			castAt = 0,
-			aim = Vector3.zAxis,
-			element = "",
-			glow = if boss then glow(g, scale) else nil,
-		}
+		rig.hands[i] =
+			{ part = h, gem = g, side = side, castAt = 0, aim = Vector3.zAxis, element = "", glow = glow(g, scale) }
 	end
 	if boss then
 		for i = 1, 10 do
@@ -896,9 +887,7 @@ local function showRig(rig: Rig, on: boolean)
 	for _, h in rig.hands do
 		table.insert(parts, h.part)
 		table.insert(parts, h.gem)
-		if h.glow then
-			h.glow.Enabled = on
-		end
+		h.glow.Enabled = on
 	end
 	for _, c in rig.chips do
 		table.insert(parts, c)
@@ -1038,9 +1027,7 @@ local function stepRig(rig: Rig, t: number, dt: number, eye: Vector3)
 		if el ~= h.element then
 			h.element = el
 			h.gem.Color = Art.element(el)
-			if h.glow then
-				h.glow.Color = ColorSequence.new(Art.element(el))
-			end
+			h.glow.Color = ColorSequence.new(Art.element(el))
 		end
 		local k = thrust(t - h.castAt)
 		local spread = if rig.boss then 2.75 else 1.55
@@ -1452,8 +1439,6 @@ function Mages.start()
 			task.spawn(addRig, m)
 		end
 	end
-	local nextPlates = 0
-	local plateDt = 0
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = Workspace.CurrentCamera
 		local eye = if cam then cam.CFrame.Position else Vector3.zero
@@ -1461,12 +1446,7 @@ function Mages.start()
 		for _, rig in rigs do
 			stepRig(rig, t, dt, eye)
 		end
-		plateDt += dt
-		if t >= nextPlates then
-			nextPlates = t + 0.05
-			sortPlates(eye, plateDt)
-			plateDt = 0
-		end
+		sortPlates(eye, dt)
 		stepBits(dt)
 	end)
 	RunService.PreSimulation:Connect(function()

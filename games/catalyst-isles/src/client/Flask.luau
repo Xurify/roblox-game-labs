@@ -282,7 +282,7 @@ function Flask.step(f: Flask, dt: number, cooldown: number, push: number): strin
 	f.glow.ImageTransparency += (rest - f.glow.ImageTransparency) * min(1, dt * (if called then 14 else 4))
 	f.glyph.ImageTransparency = cooldown * 0.55
 
-	if now - f.drawn > 1 / 20 then
+	if now - f.drawn > 1 / 32 then
 		f.drawn = now
 		draw(f)
 	end

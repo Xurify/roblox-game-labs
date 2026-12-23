@@ -203,7 +203,7 @@ local function buildEmitters()
 			emitters[name][i] = { at = at, e = e }
 		end
 	end
-	kind("spark", 6, function(e)
+	kind("spark", 12, function(e)
 		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		e.Size = seq(0.9, 0.5, 0)
 		e.Lifetime = NumberRange.new(0.3, 0.75)
@@ -212,7 +212,7 @@ local function buildEmitters()
 		e.LightEmission = 0.6
 		e.Transparency = seq(0, 0.1, 1)
 	end)
-	kind("smoke", 6, function(e)
+	kind("smoke", 12, function(e)
 		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		e.Size = seq(2, 5, 7)
 		e.Lifetime = NumberRange.new(0.6, 1.2)
@@ -222,7 +222,7 @@ local function buildEmitters()
 		e.Transparency = seq(0.55, 0.75, 1)
 		e.LightInfluence = 0.6
 	end)
-	kind("fire", 4, function(e)
+	kind("fire", 8, function(e)
 		e.Texture = "rbxasset://textures/particles/fire_main.dds"
 		e.Size = seq(1.4, 2.4, 0.4)
 		e.Lifetime = NumberRange.new(0.25, 0.5)

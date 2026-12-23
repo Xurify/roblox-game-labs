@@ -37,7 +37,7 @@ export type BuildOptions = {
 	name: string?,
 	uv: number?, -- studs per texture tile for box-projected UVs (default 4)
 	collision: Enum.CollisionFidelity?, -- default Box; decoration should stay CanCollide = false
-	shadow: boolean?, -- set false for small, flat, far, foliage or moving sculpts
+	shadow: boolean?, -- false only where nobody can see the shadow: birds, far islands
 }
 
 export type Builder = typeof(setmetatable({} :: { p: { Vector3 }, c: { Color3 }, f: { number } }, Mesh))
@@ -166,32 +166,6 @@ function Mesh.box(self: Builder, size: Vector3, bevel: number, cf: CFrame?, colo
 		return pts
 	end
 	self:loft({ octagon(-h.Y, b * 0.9), octagon(-h.Y + b, 0), octagon(h.Y - b, 0), octagon(h.Y, b * 0.9) }, color)
-end
-
--- Plain 12-triangle box for distant, flat or tiny parts where bevels are invisible.
-function Mesh.plainBox(self: Builder, size: Vector3, cf: CFrame?, color: Color3?)
-	local at = cf or CFrame.identity
-	local h = size / 2
-	local function rect(y: number): { Vector3 }
-		return {
-			at:PointToWorldSpace(Vector3.new(h.X, y, h.Z)),
-			at:PointToWorldSpace(Vector3.new(h.X, y, -h.Z)),
-			at:PointToWorldSpace(Vector3.new(-h.X, y, -h.Z)),
-			at:PointToWorldSpace(Vector3.new(-h.X, y, h.Z)),
-		}
-	end
-	local b, t = rect(-h.Y), rect(h.Y)
-	local bi, ti = {}, {}
-	for i = 1, 4 do
-		bi[i] = self:vert(b[i], color)
-		ti[i] = self:vert(t[i], color)
-	end
-	for i = 1, 4 do
-		local j = i % 4 + 1
-		self:quad(bi[i], bi[j], ti[j], ti[i])
-	end
-	self:quad(bi[1], bi[4], bi[3], bi[2])
-	self:quad(ti[1], ti[2], ti[3], ti[4])
 end
 
 -- Extrudes a 2D outline (counter-clockwise in XY) along Z with a bevel. Star-convex outlines only
@@ -570,9 +544,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	part.Name = o.name or "Sculpt"
 	part.Anchored = true
 	part.CanCollide = false
+	part.CastShadow = o.shadow ~= false
 	part.CanQuery = false
 	part.CanTouch = false
-	part.CastShadow = if o.shadow ~= nil then o.shadow else o.material ~= Enum.Material.Neon
 	part.Material = o.material or Enum.Material.SmoothPlastic
 	part.Color = o.color or WHITE
 	part.Reflectance = o.reflectance or 0

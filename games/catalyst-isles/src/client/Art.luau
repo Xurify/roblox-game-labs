@@ -82,24 +82,6 @@ function Art.shadow(): Content?
 	end)
 end
 
--- Tileable Aegean wave swells painted once for the open sea.
-function Art.sea(): Content?
-	local tau = math.pi * 2
-	local sin = math.sin
-	return paint(256, 256, function(x, y)
-		local u, v = x / 256 * tau, y / 256 * tau
-		local w1 = sin(u * 2 + v + sin(u - v * 2) * 0.65)
-		local w2 = sin(u * 3 - v * 2 + cos(u * 2 + v) * 0.55)
-		local w3 = cos(u * 5 + v * 3 - sin(u * 2 - v * 3) * 0.45)
-		local swell = 0.5 + 0.28 * w1 + 0.14 * w2 + 0.08 * w3
-		local crest = step(0.55, 0.92, swell)
-		local r = mix(0.11, 0.29, crest)
-		local g = mix(0.65, 0.81, crest)
-		local b = mix(0.69, 0.84, crest)
-		return r, g, b, 1
-	end)
-end
-
 -- Calm limestone flags with cobalt keystones: the ground you fight on. 512 px over 20 studs.
 function Art.flagstones(): Content?
 	return paint(512, 512, function(x, y)
