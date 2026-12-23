@@ -1,9 +1,10 @@
 # Roblox Game Labs
 
-Eleven playable Roblox prototypes. Everything you see is built from code: no asset IDs, no free models. Empty places are filled by bots, so every game can be played alone.
+Twelve playable Roblox prototypes. Everything you see is built from code: no asset IDs, no free models. Every game can be played alone: in eleven of them bots fill the empty places, and The Way You Came is made for one player so far.
 
 | Game | In one line | Score |
 |---|---|---|
+| [The Way You Came](#the-way-you-came) | Something walks exactly where you walked, one minute behind you | new, not scored |
 | [Dodgeblitz Arena](#dodgeblitz-arena) | Dodgeball where a perfect catch is the best attack | 8.9 |
 | [Chaos Channel](#chaos-channel) | A 1970s variety show that tries to knock you out | 8.8 |
 | [Primal Hunt](#primal-hunt) | Four hunters against one beast that grows | 8.8 |
@@ -19,6 +20,26 @@ Eleven playable Roblox prototypes. Everything you see is built from code: no ass
 Scores are out of 10, from independent AI testers on 2026-12-23. They are only a hint: a person has played two of the games so far (Scrap Titans and Catalyst Isles) and found both too busy. The pictures were taken by the test tools during real play. Details: [docs/SCORES.md](docs/SCORES.md).
 
 [Why it works this way](docs/DECISIONS.md) · [Play](#play) · [Where things are](#where-things-are) · [Work on a game](#work-on-a-game)
+
+## The Way You Came
+
+**Something walks exactly where you walked, one minute behind you.**
+
+<img src="docs/pictures/the-way-you-came/2-far-away.jpg" width="100%" alt="One minute behind you, in the hall you just walked through.">
+
+<p>
+<img src="docs/pictures/the-way-you-came/1-title.jpg" width="32.6%" alt="The house at night. One more window lights up for every floor you climb.">
+<img src="docs/pictures/the-way-you-came/4-close.jpg" width="32.6%" alt="Your hair, your clothes, a wooden face.">
+<img src="docs/pictures/the-way-you-came/6-dollhouse.jpg" width="32.6%" alt="The landing: a model of the floor plays both walks and stops where you were closest.">
+</p>
+
+A psychological horror game in a house that is different on every floor. Find the key, find the stairs, and don't go back the way you came. Every lamp you switched on goes out when it gets there.
+
+**What makes it its own:** the thing behind you never cheats. It is your own walk, step for step. After each floor, a dollhouse plays both walks again and stops where you were closest.
+
+**Next:** find out if it is scary, then let friends into the same house. Nobody has played it with headphones yet.
+
+[More pictures, controls and code](games/the-way-you-came/README.md) · [Sources and inspiration](games/the-way-you-came/INSPIRATION.md) · [One-minute test](games/the-way-you-came/REPORT.md)
 
 ## Dodgeblitz Arena
 
