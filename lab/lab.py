@@ -127,7 +127,7 @@ LOGS = os.path.expandvars(r"%LOCALAPPDATA%\Roblox\logs")
 LUNE = os.path.expanduser(r"~\.rokit\bin\lune.exe")
 VK = {"Space": 0x20, "LeftShift": 0x10, "LeftControl": 0x11, "Return": 0x0D, "Tab": 0x09, "Escape": 0x1B, "F2": 0x71,
       "Up": 0x26, "Down": 0x28, "Left": 0x25, "Right": 0x27, "BackSlash": 0xDC}
-MAX_PARALLEL = 8
+MAX_PARALLEL = int(os.environ.get("LAB_STUDIOS", "8"))  # LAB_STUDIOS=3 keeps the PC usable when many builders work
 
 
 def vk(name):
