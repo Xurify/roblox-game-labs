@@ -54,7 +54,7 @@ In a hidden Studio on this PC with real key presses (the two players are walked 
 `bash scripts/check.sh` passes: format, lint, types, build, 36 tests of the rules and 108 simulated evenings.
 
 ## 5. Do I want to press Again?
-Yes, for three reasons that were seen in play: each thing stands in the town afterwards and the next one is already shown; the way of last time is closed, so the second evening is a different game; and the whole evening is short enough to do one more. What does not carry yet: the town itself is three toy houses on an empty yard. The reward is there, but it is not beautiful. That is the first job of the look.
+Judged from pictures and logs, no person has played it: I think yes, for three reasons. Each thing stands in the town afterwards and the next one is already shown. The way of last time is closed, so the second evening is a different game. And an evening is short enough to do one more. What does not carry yet: the town itself is three toy houses on an empty yard. The reward is there, but it is not beautiful. That is the first job of the look.
 
 ## 6. Known gaps
 1. **Shorter than planned.** Somebody who knows the game needs 45 to 110 s for an evening, a slow newcomer 2 to 4 minutes (simulated). The plan said 5 to 6. More waiting would not make it better; more rooms or a second thing to fetch would.

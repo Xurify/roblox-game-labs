@@ -14,7 +14,7 @@
 5. **The little door** only lets a thumb through. Whoever stands in it is safe. The town comes running and puts your thing up for good.
 6. **End:** what you brought, the number of things in the town, what is new on the shelf, one preparation to keep for next time, **Again**.
 
-Without any preparation you can still slip through the flap behind the cat. That works in about one evening of seven.
+Without any preparation you can still slip through the flap behind the cat. That works in about one evening of six.
 
 ## The first evenings
 In the very first one the wagon is already on the train: one pull of the red lever is a whole way, and it is the ride. The cat ducks longer before it jumps and naps a minute longer after a theft, the door stays open a minute longer. The second evening gets half of that, the third nothing.
