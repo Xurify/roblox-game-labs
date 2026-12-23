@@ -246,7 +246,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 				Watch.beat("take", it.what)
 				Hud.line(nil)
 				if r.gone then
-					hint("gone", Words.gone[r.gone], 6, true)
+					hint("gone", Words.gone[r.gone], 6)
 				else
 					hint("ready", Words.ready, 7)
 				end
