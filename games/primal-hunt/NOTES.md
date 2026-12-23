@@ -50,6 +50,11 @@ the file, with a default for old saves. Pictures: `Ui/Results`, `Ui/Den`, `Actor
 - Cocoon: the heart speeds up for 5 s, the shell cracks, 300 ms of nothing, then the roar, the impact and the drums.
 - Blood Moon: a choir, and the forest bed goes silent. Drums follow the hunt's heat.
 - `Sfx.report()` lists what played and what never did.
+- Budget: under 450 cues a minute besides my own shots and hits. The pack takes turns with one shot sound, the beast's
+  tread is one step in two or three, my bolts land as one beat every 0.32 s (`Effects.shoot`). Measured on the fixed
+  route: 932 cues a minute before, 433 after, of which 169 are not mine.
+- `hit` is a claw landing on me, `heavyHit` a big number or a leap, `reward` the pay on the results card, `open` a lodge
+  page. `hit`, `reward` and `open` have no recording in `SoundSheet` yet, so they stay on their recipes.
 
 ## Map of the code
 - `src/shared/Sim`: pure rules. `src/server/MatchHost`: the hunt. `LodgeService`: profile, shop, trades, tester.
@@ -63,6 +68,8 @@ the file, with a default for old saves. Pictures: `Ui/Results`, `Ui/Den`, `Actor
   `Cast.solid` was always false, so trunks never faded and the film camera never saw them. Wait for `Scene.ready`.
 - Trunks are not camera obstacles. `Cast.unveil` fades what stands between lens and hunter; rock and ground still push
   the lens, up rather than in. In a fight the lens steps back with the beast's stage and looks down 36 degrees at most.
+- Whatever stands round the player stands before the lens too. The cage fades within 28 studs of its wall and the ward
+  keeps only a rim. A ring's band grows with its radius, so rings that run past 14 studs use a thinner hoop.
 - Building a beast mesh in one go stalls the game. `BeastMesh.get(species, stage, true)` builds it quietly over many
   frames; `Cast` asks for all stages when a hunt starts, and for the next species while the results are up.
 - A leap has two events: `coil` (ring on the ground, `Config.Leap.Coil` seconds) and `pounce` (it lands). A person's
