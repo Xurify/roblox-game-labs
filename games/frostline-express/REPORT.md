@@ -48,6 +48,8 @@ CHECK PASSED        tests: 26 passed, 0 failed
 - **Not played in the rig:** the last balance change, a 9 s head start on every repair, was proven by specs. The full voyage above ran on an earlier build.
 
 ## 5. Self-score
+
+Independent tester, 2026-12-23: **8.3 / 10**, given before the last round of fixes. The table below is the builder's own view.
 - First-minute clarity 8: one lit marker and one line, no wall of text.
 - Game feel 8: actions answer with a sound, a stamp and a movement, but several jobs share an animation and about ten sound cues were never triggered in a test run.
 - Mobile comfort 6: a 76 s run at iPhone XR size had zero errors at 45 fps. The layout check on the last screen listed only the HUD hidden behind the paper. But small print is tiny, the job tag covers the distance marker and the Casebook tabs touch the top edge. No real thumb has tried it.
