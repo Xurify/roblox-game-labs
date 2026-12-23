@@ -81,7 +81,23 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | A fault this found | On night 3 three crashes came without a crack: two dolls saw each other round a corner for less than a twentieth of a second. The forecast looks closer now (before: 18 of 3588 missed, now 3) and has a test |
 | How far you see a crack | In pictures from 11, 24 and 41 studs away: boards up to about 25, from 41 the light on the ceiling, the glow over the doll's head and the sparks |
 
-The checks (`scripts/check.sh`): format, lint, types, build and 88 tests pass in 32 s.
+**A second tester tried to break it**, same day, hidden Studio, real keys and two scripted clients:
+
+| What | Result |
+|---|---|
+| Standing about for 16 s before the lever (nights 3, 5, 7, 9, 11) | Before: no doll ever got to the lever and the gate stayed shut for good. Now it lifts after 17 s for whoever stands at it. Has a test |
+| Everybody on nights 1 to 12, ten trips each, and every trap, treasure and button | All can be reached by a body 2.1 studs wide (own search, not the game's), never the room just used |
+| Keys mashed while you turn round and while you are asked | One answer counts, the first one a third of a second after the patches appear. E, Enter and Space say "One more" |
+| P, Tab and Escape while asked | The question stays, you stay on the porch, E works afterwards |
+| Pause between "One more" and the doorstep, also on the doorstep | The night stands still, you are held |
+| Leaving while asked, and from inside on trip 2 | Buttons kept, buttons lost. People and best kept every time |
+| Night 1 with three people, then night 2 with three | Both first try, 79 and 71 buttons, 152 and 182 s. Eight crashes of two dolls, each after a crack; a ninth crack was still open at "Stop" |
+| One friend says "One more", the other "Stop" | The night stops for both, both get the buttons |
+| A friend joins while the night is paused, or while somebody is asked alone | Before: stood still without end. Now the night goes on, or both see 10 s |
+| 160 nights of random walks, joins, leaves, pauses and choices in the rules | No error, no dead end, 326 crashes, all with a crack |
+| Script errors and falls in these runs | 0 and 0 |
+
+The checks (`scripts/check.sh`): format, lint, types, build and 93 tests pass in 30 s.
 
 ## 5. Not tested
 
@@ -95,6 +111,8 @@ The checks (`scripts/check.sh`): format, lint, types, build and 88 tests pass in
 
 ## 6. Known faults, worst first
 
+0. **The house does not fill up.** On nights 2 to 12 the second trip has about as many dolls as the first (1.4 to 3.4 on average, never 8), because all of them break on the same spot. On most nights no doll ever walks out and in again. So going back in is hardly a risk for somebody who looks. The numbers and a rule that would fix it are in docs/decisions.md. It needs a decision.
+0. Between two things that happen there can be long quiet stretches on later trips: in the simulation over 20 s without a doll near you, a pickup or a touch on nights 4, 6, 10 and 12, on night 10 in most runs of the third trip.
 1. When you stand aside in a doorway or a narrow piece, walls fill a large part of the view, just when the doll passes (the lab counts 37 to 54% of the time).
 2. Most crashes still happen where you can't see them. The crack is there 6 seconds before and lights up walls and ceiling, but only in the same room or hall. The scripted player had the first one 78 studs away with walls in between.
 3. A newcomer who stands on their own footprints right in front of the front door is caught at the very end of night 1. The red prints, the knock and the red lantern warn them. Whether that is fair or annoying is for a person to say.
