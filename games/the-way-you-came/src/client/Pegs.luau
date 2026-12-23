@@ -70,9 +70,9 @@ function Pegs.load()
 		end,
 		doll = function()
 			local b = Mesh.new()
-			body(b, JACKET)
+			body(b, WOODLOW)
 			b:lathe({ v2(0.15, 0.5), v2(0.16, 0.53), v2(0.08, 0.58) }, 16, nil, WOODLOW)
-			head(b, WOOD, true, Color3.fromHex("8A3F22"))
+			head(b, WOOD, true, nil) -- bare wood, so nobody takes it for you
 			return done(b, "Doll")
 		end,
 		shirt = function() -- the coloured front between the jacket's halves

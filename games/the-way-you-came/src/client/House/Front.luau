@@ -688,11 +688,11 @@ function Front.step(self: Front, now: number, dt: number, me: Vector3?)
 	local inWay = false
 	if me then
 		local p = self.hinge:PointToObjectSpace(me)
-		-- where the door swings: a circle round its hinge, on the inside
-		local far = math.sqrt(p.X * p.X + p.Z * p.Z)
-		inWay = far < 5.6 and p.Z > -1.7 and math.abs(p.Y) < 10
+		-- on the doorstep itself. Nearer than anybody can get to the shut door, so leaning on it never opens it.
+		-- The server lets exactly these people finish their step (Group.follow), nobody else
+		inWay = math.abs(p.Z) < 0.9 and math.abs(p.X - self.hand * 2.15) < 2.9 and math.abs(p.Y) < 10
 		-- shutting waits until nobody stands there
-		if goal < self.angle and inWay then
+		if goal < self.angle and inWay and not self.block.CanCollide then
 			goal = self.angle
 		end
 	end
@@ -704,7 +704,7 @@ function Front.step(self: Front, now: number, dt: number, me: Vector3?)
 		then math.sin(self.shake * 70) * 0.012 * (if self.shake % 0.3 > 0.14 then 1 else 0)
 		else 0
 	self.leaf:PivotTo(self.hinge * ang(0, self.hand * (-self.angle - rattle), 0))
-	local shut = self.angle < 0.05 and not self.open
+	local shut = not self.open and (self.block.CanCollide or not inWay)
 	if self.block.CanCollide ~= shut then
 		self.block.CanCollide = shut
 	end

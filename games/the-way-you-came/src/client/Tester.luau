@@ -45,6 +45,7 @@ function Tester.open(send: (string, any?) -> ())
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.Parent = panel
 	local buttons: { TextButton } = {}
+	local toggle: () -> ()
 	local function button(text: string, act: () -> ())
 		local b = Instance.new("TextButton")
 		b.Name = text
@@ -62,6 +63,7 @@ function Tester.open(send: (string, any?) -> ())
 	end
 	for n = 1, 8 do
 		button("Night " .. n, function()
+			toggle() -- the list keeps the mouse while it is open
 			send("night", n)
 		end)
 	end
@@ -82,10 +84,11 @@ function Tester.open(send: (string, any?) -> ())
 		} :: { any }
 	do
 		button(a[1], function()
+			toggle()
 			send(a[2], a[3])
 		end)
 	end
-	local function toggle()
+	function toggle()
 		panel.Visible = not panel.Visible
 		Watch.testing = panel.Visible
 		UserInputService.MouseIconEnabled = panel.Visible or not Hands.isFree()

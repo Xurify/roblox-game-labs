@@ -5,6 +5,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
@@ -296,6 +297,9 @@ local function onCaught(d: any)
 		x = d.x,
 		z = d.z,
 		face = if head and head:IsA("BasePart") then head else nil,
+		above = function()
+			w:bare() -- nothing in your arms hangs over the little house
+		end,
 		seconds = if alone then 2 else math.max(2.4, d.back - now() - 0.1),
 		canSkip = alone,
 	})
@@ -752,6 +756,28 @@ end
 Settings.onPause = function(on)
 	ask:FireServer("pause", on)
 end
+-- Roblox's own menu, or another window: alone, the night waits
+GuiService.MenuOpened:Connect(function()
+	if Watch.state == "in" and not Settings.isOpen() then
+		Hud.onPause()
+	end
+end)
+UserInputService.WindowFocusReleased:Connect(function()
+	if Watch.state == "in" and Settings.solo and not Settings.isOpen() then
+		Hud.onPause()
+	end
+end)
+task.spawn(function()
+	-- "Start over" does the same without a dead body. Roblox needs a moment before it listens
+	for _ = 1, 20 do
+		if pcall(function()
+			StarterGui:SetCore("ResetButtonCallback", false)
+		end) then
+			break
+		end
+		task.wait(0.5)
+	end
+end)
 Settings.onRestart = function()
 	ask:FireServer("restart")
 end

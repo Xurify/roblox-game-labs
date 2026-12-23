@@ -96,6 +96,7 @@ export type World = typeof(setmetatable(
 		doorTag: Tag.Tag,
 		gateTag: Tag.Tag?,
 		pulls: { [number]: { number } },
+		lampOff: boolean,
 		on: (string, Vector3?, number?) -> (),
 	},
 	World
@@ -271,6 +272,7 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		doorTag = Tag.new(folder, 2.3),
 		gateTag = if gate then Tag.new(folder, 1.7, true) else nil,
 		pulls = {},
+		lampOff = false,
 		on = function() end,
 	}, World) :: any
 	layTraps(self)
@@ -346,6 +348,13 @@ local function letGo(self: World)
 	end
 end
 
+-- Nothing in front of the camera any more: for the view from above. The next try or night brings the lantern back.
+function World.bare(self: World)
+	drop(self)
+	letGo(self)
+	self.lampOff = true
+end
+
 local function takeUp(self: World)
 	letGo(self)
 	self.holding = true
@@ -372,6 +381,9 @@ function World.hear(self: World, topic: string, d: any)
 	if topic == "go" then
 		if self.began[d.owner] ~= d.began and not self.frozen and self.now - d.began < 2 then
 			self.pulls[d.owner] = nil -- a new walk; after a pause it is the same one, moved in time
+			if d.owner == me then
+				self.lampOff = false
+			end
 		end
 		self.began[d.owner] = d.began
 		self.prints:chalk(d.owner)
@@ -534,6 +546,7 @@ function World.reset(self: World)
 	end
 	self.began = {}
 	self.pulls = {}
+	self.lampOff = false
 	self.loot:reset()
 	layTraps(self)
 	if self.gate then
@@ -703,7 +716,9 @@ function World.step(self: World, now: number, dt: number)
 	local lamp = self.lamp
 	if lamp then
 		local swing = math.sin(now * 2.3) * 0.05
-		local at = cam.CFrame * cf(-0.6 * wide, -0.33 * low, -0.95) * ang(0, 0, swing)
+		local at = if self.lampOff
+			then cf(0, -500, 0)
+			else cam.CFrame * cf(-0.6 * wide, -0.33 * low, -0.95) * ang(0, 0, swing)
 		for _, q in lamp:GetChildren() do
 			if q:IsA("BasePart") then
 				local o = q:GetAttribute("Offset") :: Vector3?
@@ -741,7 +756,14 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 			return
 		end
 		h.AutoRotate = false
-		local go = (step + v3(1.8, 0, -8.4) - r.Position) * v3(1, 0, 1)
+		-- friends stand side by side
+		local ids = {}
+		for id in self.began do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		local side = ((table.find(ids, self.opts.me) or 1) - 1) * 2.6
+		local go = (step + v3(1.8 - side, 0, -8.4) - r.Position) * v3(1, 0, 1)
 		local far = go.Magnitude > 0.7
 		h:Move(if far then go.Unit else Vector3.zero, false)
 		local look = if far then go else (cam.CFrame.Position - r.Position) * v3(1, 0, 1)

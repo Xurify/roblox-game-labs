@@ -10,6 +10,7 @@
 --       seconds?,       2.4; with friends the time until you may come in again
 --       canSkip?,       default true
 --       skip?,          called once if somebody pressed something
+--       above?,         called when the view from above starts
 --   }
 --   Caught.stop()       takes it away at once
 local GuiService = game:GetService("GuiService")
@@ -39,6 +40,7 @@ export type Options = {
 	seconds: number?,
 	canSkip: boolean?,
 	skip: (() -> ())?,
+	above: (() -> ())?,
 }
 
 function Caught.stop()
@@ -70,8 +72,11 @@ function Caught.play(o: Options)
 		tape.root.Position = at - UDim2.fromOffset(0, px(90, 190))
 		Motion.tween(tape.root, 0.28, { Position = at }, Enum.EasingStyle.Back)
 	end
-	local patch = Sewing.patch(f, "Again", px(190, 375), px(64, 126))
+	-- with friends you wait for the door, so it is a clock and not a button
+	local patch = Sewing.patch(f, if canSkip then "Again" else tostring(math.ceil(total)), px(190, 375), px(64, 126))
 	patch.Name = "Again"
+	patch.Active = canSkip
+	local number = if canSkip then nil else patch:FindFirstChildWhichIsA("TextLabel", true)
 	patch.AnchorPoint = Vector2.new(0.5, 1)
 	patch.Position = UDim2.new(0.5, 0, 1, -px(16, 50))
 	patch.Selectable = false
@@ -99,6 +104,9 @@ function Caught.play(o: Options)
 	local c = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
 		fill(t / total)
+		if number then
+			number.Text = tostring(math.max(1, math.ceil(total - t)))
+		end
 		if above or not o.face then
 			return
 		end
@@ -122,6 +130,9 @@ function Caught.play(o: Options)
 		above = true
 		local ok = pcall(function()
 			cam.CameraType = was
+			if o.above then
+				o.above()
+			end
 			Above.open(o.plan, 0.08, 0.92, 0.14, 0.86)
 			Result.shade(back, 0, 0)
 			Above.play({

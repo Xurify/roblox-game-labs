@@ -243,12 +243,12 @@ build = function()
 		local x = -wide / 2 - px(12, 40)
 		back.AnchorPoint = Vector2.new(1, 0)
 		back.Position = UDim2.new(0.5, x + side / 2 - px(12, 20), 0.5, -tall / 2 + px(14, 0) + px(4, 8))
-		for i, a in
-			{
-				{ "again", "Start over", Settings.onRestart },
-				{ "door", "Leave", Settings.onLeave },
-			} :: { any }
-		do
+		local actions = { { "door", "Leave", Settings.onLeave } } :: { any }
+		if Settings.solo then
+			-- with friends the night belongs to everybody
+			table.insert(actions, 1, { "again", "Start over", Settings.onRestart })
+		end
+		for i, a in actions do
 			local size = px(60, 116)
 			local y = -tall / 2 + px(14, 0) + px(92, 184) + (i - 1) * (size + px(12, 26))
 			local line = Instance.new("ImageButton")

@@ -35,6 +35,7 @@ export type Member = {
 	built: boolean, -- their client has a floor to stand on
 	spot: Check.Spot,
 	refused: number,
+	revived: number, -- when a dead body on the porch was last replaced
 	paint: string?,
 }
 
@@ -206,6 +207,7 @@ function Group.join(self: Group, player: Player, profile: Profile.Data, canSave:
 		built = false,
 		spot = { x = 0, z = -8, t = 0, room = 0 },
 		refused = 0,
+		revived = -99,
 		paint = nil,
 	}
 	table.insert(self.members, m)
@@ -515,6 +517,9 @@ local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Membe
 		local p = Run.player(run, m.id)
 		if p and p.where == "in" then
 			Run.caught(run, m.id, m.id, 0, p.x, p.z, t)
+		elseif p and p.where == "porch" and t - m.revived > 5 then
+			m.revived = t
+			task.spawn(toPorch, self, m)
 		end
 		return
 	end
@@ -536,7 +541,7 @@ local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Membe
 	local spot = m.spot
 	local room = Check.step(house, spot, p.X, p.Z, t, Config.Walk, function(d)
 		return Run.passes(run, d, t)
-	end, Run.door(run, t))
+	end, Run.door(run, t) or (spot.room == 1 and spot.z < 2.2) or (spot.room == 0 and spot.z > -1.6))
 	if not room then
 		m.refused += 1
 		if m.refused > 12 then
