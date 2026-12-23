@@ -31,6 +31,9 @@ Step 1 is chapter 1, endless floors, one player. Plan: docs/vision.md. Choices a
 - The lab's arrow keys arrive as KeypadFour and KeypadSix.
 - Smooth plastic walls show a hard white spot beside every lamp; plaster does not.
 - Furniture is carved while the title is open; a floor never waits for a piece, it is put in place when it is done.
+- Coroutines that each watch their own clock add up: sixteen pieces at 5 ms each is 80 ms in one frame. They share one budget now.
+- A ViewportFrame on a wall stays blank unless its SurfaceGui hangs under PlayerGui (Adornee points at the wall).
+- Hidden test windows on this PC draw 15 frames a second while a Studio window is open on the desktop. Judge milliseconds (`lab/perf.py`), not frames.
 
 ## State and next steps
 

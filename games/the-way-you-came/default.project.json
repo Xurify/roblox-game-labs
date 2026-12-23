@@ -12,6 +12,23 @@
 				"$path": "src/server"
 			}
 		},
+		"TextChatService": {
+			"$properties": {
+				"ChatVersion": "TextChatService"
+			},
+			"ChatWindowConfiguration": {
+				"$className": "ChatWindowConfiguration",
+				"$properties": {
+					"Enabled": false
+				}
+			},
+			"ChatInputBarConfiguration": {
+				"$className": "ChatInputBarConfiguration",
+				"$properties": {
+					"Enabled": false
+				}
+			}
+		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
 				"Client": {
