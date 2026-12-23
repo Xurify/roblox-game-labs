@@ -176,6 +176,15 @@ function Session.join(self: Session, player: Player, data: Profile.Data, canSave
 	table.sort(self.members, bySlot)
 	player.CharacterAdded:Connect(function(c)
 		local r = c:WaitForChild("HumanoidRootPart", 10)
+		local h = c:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.Died:Once(function()
+				task.wait(0.5)
+				if self:member(player) == m then
+					player:LoadCharacterAsync()
+				end
+			end)
+		end
 		if r and self:member(player) == m then
 			if m.phase == "dream" then
 				self:put(m, CFrame.new(m.x, self:ground(m.x, m.z) + 3, m.z), 0, true)
@@ -307,7 +316,7 @@ end
 
 -- ---------------------------------------------------------------- the dream
 local function wire(t: Dream.Lying)
-	return { iid = t.iid, id = t.id, x = t.x, z = t.z, by = t.by, tucker = t.tucker }
+	return { iid = t.iid, id = t.id, x = t.x, z = t.z, by = t.by, tucker = t.tucker, till = t.till }
 end
 
 function Session.layer(self: Session, only: Player?)
@@ -330,10 +339,11 @@ function Session.layer(self: Session, only: Player?)
 	end
 end
 
-function Session.use(self: Session, m: Member)
+function Session.use(self: Session, m: Member, want: any)
 	local d = self.dream
 	if d and m.phase == "dream" then
-		d:use(m.id, Config.ReachSlack)
+		-- no slack for putting down: with it, a thing just out of reach would be taken instead
+		d:use(m.id, if want == "put" then 0 else Config.ReachSlack, if type(want) == "string" then want else nil)
 		self:hear(d)
 	end
 end
@@ -348,8 +358,8 @@ function Session.report(self: Session, d: Dream.Dream, log: { Dream.Event })
 	for _, e in log do
 		if e.what == "layer" then
 			self:layer()
-		elseif e.what == "thing" then
-			self:all("thing", wire(e.thing))
+		elseif e.what == "thing" or e.what == "early" then
+			self:all(e.what, wire(e.thing))
 		elseif e.what == "caught" then
 			local length = if #d:free() == 0 then Config.TuckTime else Config.Rescue
 			self:all("caught", { id = e.id, tucker = e.tucker, till = now() + length })
@@ -460,6 +470,9 @@ function Session.skip(self: Session, d: Dream.Dream, to: number)
 		self:all("dream", { seed = d.land.seed, began = self.began, alarm = d.alarm, guests = d.guests })
 		for _, p in d.people do
 			p.safe = math.max(p.safe, d.t + 2)
+			if p.caught then
+				p.caught.at += by
+			end
 		end
 	end
 end

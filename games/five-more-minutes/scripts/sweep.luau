@@ -13,8 +13,17 @@ local function run(name, change)
 		deps.Config[k] = v
 	end
 	local line = {}
-	for _, c in { { "careful", 30 }, { "careful", 90 }, { "careful", 180 }, { "runner", 30 }, { "runner", 90 }, { "statue", 90 } } do
-		local home, ring, n = 0, 0, 120
+	for _, c in
+		{
+			{ "careful", 30 },
+			{ "careful", 90 },
+			{ "careful", 180 },
+			{ "runner", 30 },
+			{ "runner", 90 },
+			{ "statue", 90 },
+		}
+	do
+		local home, ring, n = 0, 0, 240
 		for seed = 1, n do
 			local r = Bots.play(deps, { seed = seed, alarm = c[2], kind = c[1] })
 			home += if r.home then 1 else 0
@@ -28,8 +37,8 @@ local function run(name, change)
 	end
 end
 run("now", {})
-run("drift 0.85", { TuckDrift = 0.85 })
-run("drift 0.85, hear 58", { TuckDrift = 0.85, Hear = 58 })
-run("drift 1", { TuckDrift = 1 })
-run("walk 16, small 15", { Walk = 16, Speed = { small = 15, medium = 11.5, great = 7.5, pair = 12.5 } })
-run("walk 16, drift 0.85", { Walk = 16, TuckDrift = 0.85, Speed = { small = 15, medium = 11.5, great = 7.5, pair = 12.5 } })
+run("3 in layer 2, faster 0.5", { Tuckers = { 1, 3, 4, 4, 5, 6 }, TuckFaster = 0.5 })
+run("3 in layer 2, faster 0.4", { Tuckers = { 1, 3, 4, 4, 5, 6 }, TuckFaster = 0.4 })
+run("5 in layer 3, faster 0.5", { Tuckers = { 1, 2, 5, 5, 5, 6 }, TuckFaster = 0.5 })
+run("speed 9.4, faster 0.45", { TuckSpeed = 9.4, TuckFaster = 0.45 })
+run("speed 9.6, faster 0.35", { TuckSpeed = 9.6, TuckFaster = 0.35 })

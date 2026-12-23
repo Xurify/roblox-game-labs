@@ -11,6 +11,7 @@
 | At home you do not walk about | A round starts two seconds after the last one. Walking to the clock would cost that | Guess. Against it: a sleepover with friends may want walking |
 | Steps of 15 s | Every step is a next mark that feels near | Guess |
 | New things only every 30 s, old ones go under | Gives a look around, a choice and a scare twice a minute | Guess |
+| Half way through a layer something better comes up far away and goes under again | First play in the test window: 23 to 26 s in which nothing happened once you held something. Now there is a "go or stay safe" every 15 s | Measured before and after, see the log in REPORT.md |
 | It goes to the place where it last heard you, never knows where you are | Then you can lead it away, and hiding makes sense | Guess |
 | Standing still in the open does not save you: within 12 studs it finds you, and it wanders near people | Otherwise the best plan is to stand still with a sock. Simulated: one who only stands comes home in 0 % of 90 s dreams | Measured |
 | A fold lasts 10 s and then lies flat | Otherwise you could lie under one for three minutes | Guess, effect measured |

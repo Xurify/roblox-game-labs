@@ -20,6 +20,7 @@ export type Lying = {
 	by: { number }, -- who holds it
 	last: number?, -- who put it down
 	tucker: number?, -- which of them carries it
+	till: number?, -- came up early and goes under again at this time, unless somebody takes it
 }
 export type Person = {
 	id: number,
@@ -66,6 +67,7 @@ type Fields = {
 	folds: { Fold },
 	rares: { [number]: { any } },
 	nextId: number,
+	early: number, -- the last layer that had its early thing
 	log: { Event },
 }
 export type Dream = typeof(setmetatable({} :: Fields, Dream))
@@ -94,6 +96,7 @@ function Dream.new(deps: Deps, o: Options): Dream
 			folds = {} :: { Fold },
 			rares = {},
 			nextId = 0,
+			early = 0,
 			log = {} :: { Event },
 		} :: Fields,
 		Dream
@@ -217,7 +220,7 @@ end
 
 function Dream.lay(self: Dream, id: string, x: number, z: number): Lying
 	self.nextId += 1
-	local t: Lying = { iid = self.nextId, id = id, x = x, z = z, by = {}, last = nil, tucker = nil }
+	local t: Lying = { iid = self.nextId, id = id, x = x, z = z, by = {}, last = nil, tucker = nil, till = nil }
 	table.insert(self.things, t)
 	return t
 end
@@ -315,6 +318,35 @@ function Dream.sink(self: Dream)
 	self:say({ what = "layer", layer = self.layer })
 end
 
+-- Half way through a layer something better comes up for a moment, far away: go, or stay safe?
+function Dream.tempt(self: Dream)
+	local Config, rng = self.deps.Config, self.rng
+	local since = self.t - (self.layer - 1) * Config.Layer
+	if self.early < self.layer and since >= Config.EarlyAt then
+		self.early = self.layer
+		if self.alarm - self.t > 7 then
+			local list = {}
+			for _, k in self.deps.Things.pool(self.layer + 1) do
+				if k.from == math.min(self.layer + 1, 6) then
+					table.insert(list, k)
+				end
+			end
+			local kind = rng:pick(list)
+			local x, z = self:place(62, 100, 15)
+			local t = self:lay(kind.id, x, z)
+			t.till = self.t + Config.EarlyStays
+			self:say({ what = "early", thing = t })
+		end
+	end
+	for i = #self.things, 1, -1 do
+		local t = self.things[i]
+		if t.till and self.t > t.till and #t.by == 0 then
+			table.remove(self.things, i)
+			self:say({ what = "gone", iid = t.iid })
+		end
+	end
+end
+
 -- ---------------------------------------------------------------- you
 function Dream.fastest(self: Dream, p: Person): number
 	local Config = self.deps.Config
@@ -395,8 +427,12 @@ function Dream.offer(self: Dream, id: number, slack: number?): (string?, any)
 	return nil, nil
 end
 
-function Dream.use(self: Dream, id: number, slack: number?): string?
+-- `want`: what the player saw on the button; if that is no longer so, nothing happens
+function Dream.use(self: Dream, id: number, slack: number?, want: string?): string?
 	local what, target = self:offer(id, slack)
+	if want and want ~= what then
+		return nil
+	end
 	local p = self.people[id]
 	if what == "pull" then
 		local o: Person = target
@@ -412,7 +448,7 @@ function Dream.use(self: Dream, id: number, slack: number?): string?
 		self:drop(p)
 		local t: Lying = target
 		table.insert(t.by, id)
-		t.last = nil
+		t.last, t.till = nil, nil
 		p.hold = t
 		self:say({ what = "thing", thing = t })
 	elseif what == "put" then
@@ -560,6 +596,7 @@ function Dream.step(self: Dream, dt: number): { Event }
 		self.ringing = true
 		self:say({ what = "ring" })
 	end
+	self:tempt()
 	for i, k in self.tuckers do
 		if k.mode ~= "tuck" and self.t >= k.rest then
 			self:walk(i, k, dt)
@@ -639,6 +676,6 @@ function Dream.results(self: Dream): { [number]: { kind: string?, guest: boolean
 	return out
 end
 
---[[ Events: layer { layer }   thing { thing } (taken, put down, carried off)   heard { tucker, id }   ring
+--[[ Events: layer { layer }   early { thing }   gone { iid }   thing { thing } (taken, put down, carried off)   heard { tucker, id }   ring
 hide { id, fold }   flat { fold }   caught { id, tucker }   free { id, by }   out { id, left }   over ]]
 return Dream

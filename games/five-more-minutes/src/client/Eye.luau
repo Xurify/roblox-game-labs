@@ -4,6 +4,7 @@
   Eye.look(dx, dy)  Eye.turn(x, y, dt)    mouse or thumb in points; stick or arrow keys -1..1
   Eye.dream(target, dt, ground, low) -> CFrame     behind you; low 0..1 = under a fold
   Eye.fall(from, bed, k, land) -> CFrame  Eye.rise(from, body, home, k) -> CFrame
+  Eye.hug(from, tucker, k) -> CFrame      in its arms
   Eye.set(cframe, fov, shake) ]]
 local Eye = {}
 
@@ -76,6 +77,12 @@ function Eye.fall(from: CFrame, bed: Vector3, k: number): CFrame
 		* CFrame.fromOrientation(pitch, turn, 0)
 		* CFrame.new(0, 0, wide)
 	return from:Lerp(cf, smooth(k / 0.24))
+end
+
+-- In its arms: seen from the front, a little from the side.
+function Eye.hug(from: CFrame, it: CFrame, k: number): CFrame
+	local at = it * CFrame.new(9, 11, -20)
+	return from:Lerp(CFrame.lookAt(at.Position, (it * CFrame.new(0, 7.5, -3)).Position), k)
 end
 
 -- Up with you towards the light, and back to the clock.

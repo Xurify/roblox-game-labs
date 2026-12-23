@@ -14,7 +14,7 @@ local Watch = require(script.Parent.Watch)
 
 local Hands = {}
 Hands.on = {
-	use = function() end,
+	use = function(_: boolean) end, -- true = a click of the mouse
 	sleep = function() end,
 	turn = function(_: number) end,
 	drag = function(_: number, _: number, _: boolean): boolean
@@ -48,7 +48,8 @@ end
 
 local K = Enum.KeyCode
 local dream, home = context("DreamKeys"), context("HomeKeys")
-local use = action(dream, "Use", { K.E, K.ButtonX, K.MouseLeftButton })
+local use = action(dream, "Use", { K.E, K.ButtonX })
+local click = action(dream, "Click", { K.MouseLeftButton })
 local sneak = action(dream, "Sneak", { K.LeftShift, K.LeftControl, K.ButtonL2 })
 local sleep = action(home, "Sleep", { K.E, K.Return, K.ButtonA })
 local less = action(home, "Less", { K.A, K.Left, K.Down, K.DPadLeft })
@@ -63,7 +64,12 @@ end
 
 use.Pressed:Connect(function()
 	if not Watch.testing then
-		Hands.on.use()
+		Hands.on.use(false)
+	end
+end)
+click.Pressed:Connect(function()
+	if not Watch.testing then
+		Hands.on.use(true)
 	end
 end)
 sleep.Pressed:Connect(function()

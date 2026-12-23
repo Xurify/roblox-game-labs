@@ -27,13 +27,13 @@ local Config = {
 
 	-- the one who tucks in
 	Tuckers = { 1, 2, 4, 4, 5, 6 }, -- in each layer
-	TuckSpeed = 9, -- in the first layer
-	TuckFaster = 0.6, -- more in each layer below
+	TuckSpeed = 9.6, -- in the first layer
+	TuckFaster = 0.38, -- more in each layer below
 	TuckDrift = 0.85, -- of that when it has heard nothing
 	TuckTurn = 1.7, -- radians a second
 	Hear = 58, -- hears you walk
 	HearSneak = 17,
-	FirstKind = 0.65, -- the very first dream: hears less and is slower
+	FirstKind = 0.6, -- the very first dream: hears less and is slower
 	Catch = 4.5,
 	Lull = 1.8, -- they stand still while a new layer comes up
 	TuckTime = 2.6, -- from its arms to your own bed
@@ -42,6 +42,8 @@ local Config = {
 	-- the dream
 	Radius = 150,
 	Things = 7, -- lie in each layer
+	EarlyAt = 13, -- this long after a layer began, one thing of the next layer comes up, far away
+	EarlyStays = 12, -- and goes under again
 	Folds = 8, -- to hide under, in each layer
 	FoldReach = 4.6,
 	FoldLasts = 10, -- seconds of hiding, then it lies flat

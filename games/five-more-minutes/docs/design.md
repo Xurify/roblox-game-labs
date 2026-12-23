@@ -13,8 +13,9 @@ If code and this page disagree, this page wins until somebody measures better.
 | The way down | The bed sinks through the floor onto the blankets below | 7.5 s the first time, then 5.5 s |
 | Layers | The dream sinks. Old things go under, new ones come up, all folds are new | every 30 s, six at most |
 | Things | One in your hands. Taking another puts the first one down | 7 lie in each layer, 15 kinds |
+| The early one | Half way through a layer one thing of the next layer comes up, far away, under a pillar of light, and goes under again | after 13 s, for 12 s, 62 to 100 studs away |
 | Weight | small, medium, great | 16, 12.5, 8 studs a second (empty 17) |
-| The one who tucks in | Goes to where it last heard you. Never runs, never stops | 9 studs a second, 0.6 faster each layer |
+| The one who tucks in | Goes to where it last heard you. Never runs, never stops | 9.6 studs a second, 0.38 faster each layer |
 | How many | by layer | 1, 2, 4, 4, 5, 6 |
 | Hearing | walking, on your toes, standing | 58, 17, 0 studs; within 12 it finds you anyway |
 | Folds | Crawl under, keep still: it passes. Not if it is closer than 11 studs. The fold gets flat | 10 s each, 8 in each layer |

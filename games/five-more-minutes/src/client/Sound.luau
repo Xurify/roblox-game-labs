@@ -55,6 +55,9 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		duck = 0.4,
 		duckFor = 1.2,
 	},
+	early = {
+		layers = { { s = "shine", vol = 0.55 }, { s = "noteHigh", vol = 0.5 }, { s = "noteMid", vol = 0.4, at = 0.2 } },
+	},
 	heard = { layers = { { s = "noteLow", vol = 0.35, pitch = 0.5 } }, gap = 2.5 },
 	hide = { layers = { { s = "blanket", vol = 0.8 } } },
 	flat = { layers = { { s = "blanket", vol = 0.6, pitch = 0.8 } } },

@@ -92,13 +92,25 @@ task.spawn(function()
 	if leader() then
 		ask:FireServer("test", "caught")
 	end
-	task.wait(1.5)
-	if not leader() then
-		log("reached", reach(other(), 6, 9))
-		ask:FireServer("use")
+	local t0 = os.clock()
+	repeat -- whoever stands nearer is the one that gets tucked in
+		task.wait(0.1)
+	until next(caught) or os.clock() - t0 > 6
+	local friend = other().UserId
+	if caught[friend] and not caught[me.UserId] then
+		task.wait(0.8)
+		log("reached my tucked friend", reach(other(), 6, 9))
+		ask:FireServer("use", "pull")
 	end
 	task.wait(3)
-	log("still in the dream", phase == "dream", "friend free", other() and caught[other().UserId] ~= true)
+	log(
+		"still in the dream",
+		phase == "dream",
+		"I am free",
+		caught[me.UserId] ~= true,
+		"friend free",
+		caught[friend] ~= true
+	)
 	if leader() then
 		ask:FireServer("test", "ring")
 	end

@@ -1,8 +1,10 @@
 --!strict
 --[[ Everything that lies in the dream: pillows, folds, the lamp of your room as the moon, and the things.
+  Dreamland.prepare()                   sews everything once, early
   Dreamland.show(land, origin)          Dreamland.hide()
   Dreamland.layer(data, t)              new things and folds come up, the old ones go under (Contract "layer")
   Dreamland.thing(data)                 taken, put down, carried off (Contract "thing")
+  Dreamland.gone(iid)                   goes under again
   Dreamland.flat(fold)                  this fold is used up
   Dreamland.step(t, dt, c)              c = { alarm, me, near: iid?, body(id) -> CFrame?, tucker(i) -> CFrame?, dim }
   Dreamland.lamp(0..1)                  how bright the moon is
@@ -33,6 +35,8 @@ export type Lying = {
 	up: number, -- 0 under the blanket, 1 out
 	gone: boolean,
 	at: CFrame?,
+	till: number?,
+	beam: BasePart?,
 }
 export type Fold = {
 	x: number,
@@ -140,6 +144,12 @@ local function solid(p: BasePart, on: boolean)
 	p.CanTouch = false
 end
 
+-- behind the first look at your room, so that nothing stops when you fall asleep
+function Dreamland.prepare()
+	templates()
+	Ground.prepare()
+end
+
 function Dreamland.show(l: Land.Land, o: Vector3)
 	Dreamland.clear()
 	origin = o
@@ -152,12 +162,12 @@ function Dreamland.show(l: Land.Land, o: Vector3)
 			body = Instance.new("Part");
 			(body :: Part).Shape = Enum.PartType.Ball
 		end
-		body.Size = Vector3.new(p.r * 2.35, p.r * 1.5, p.r * 2)
+		body.Size = Vector3.new(p.r * 2.1, p.r * 1.5, p.r * 1.95)
 		solid(body, false)
 		body.Parent = folder
 		local wall = Instance.new("Part") -- keeps you out; round
 		wall.Shape = Enum.PartType.Cylinder
-		wall.Size = Vector3.new(60, p.r * 2 - 1, p.r * 2 - 1)
+		wall.Size = Vector3.new(60, p.r * 2.1, p.r * 2.1)
 		wall.Transparency = 1
 		wall.CastShadow = false
 		solid(wall, true)
@@ -186,6 +196,9 @@ function Dreamland.clear()
 	pillows = {}
 	for _, t in Dreamland.things do
 		t.model:Destroy()
+		if t.beam then
+			t.beam:Destroy()
+		end
 	end
 	Dreamland.things = {}
 	for _, list in { Dreamland.folds, oldFolds } do
@@ -221,6 +234,8 @@ function Dreamland.thing(d: any)
 			up = 0,
 			gone = false,
 			at = nil,
+			till = d.till,
+			beam = nil,
 		} :: Lying
 		t.model.Parent = folder
 		local halo = Instance.new("PointLight")
@@ -231,7 +246,45 @@ function Dreamland.thing(d: any)
 		halo.Parent = t.model.PrimaryPart
 	end
 	Dreamland.things[d.iid] = t
-	t.x, t.z, t.by, t.tucker = d.x, d.z, d.by, d.tucker
+	t.x, t.z, t.by, t.tucker, t.till = d.x, d.z, d.by, d.tucker, d.till
+end
+
+function Dreamland.gone(iid: number)
+	local t = Dreamland.things[iid]
+	if t then
+		t.gone = true
+	end
+end
+
+-- a pillar of light over what came up early
+local function beacon(x: Lying, dt: number)
+	local b = x.beam
+	if x.till and not x.gone and #x.by == 0 then
+		if not b then
+			local p = Instance.new("Part")
+			p.Shape = Enum.PartType.Cylinder
+			p.Material = Enum.Material.Neon
+			p.Color = Color3.fromRGB(255, 232, 170)
+			p.Transparency = 1
+			p.CastShadow = false
+			solid(p, false)
+			p.Parent = folder
+			x.beam = p
+			b = p
+		end
+	end
+	if b then
+		local want = if x.till and not x.gone and #x.by == 0 then 0.55 else 1
+		b.Transparency += math.clamp(want - b.Transparency, -dt * 0.6, dt * 1.2)
+		if want == 1 and b.Transparency > 0.98 then
+			b:Destroy()
+			x.beam = nil
+			return
+		end
+		local root = x.model.PrimaryPart :: BasePart
+		b.Size = Vector3.new(90, 1.1, 1.1)
+		b.CFrame = CFrame.new(root.Position + Vector3.new(0, 48, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	end
 end
 
 function Dreamland.layer(d: any)
@@ -251,14 +304,8 @@ function Dreamland.layer(d: any)
 	end
 	Dreamland.folds = {}
 	for i, f in d.folds do
-		local p: MeshPart? = nil
-		if cloth.fold then
-			local q = cloth.fold:Clone()
-			solid(q, false)
-			q.Parent = folder
-			p = q
-		end
-		Dreamland.folds[i] = { x = f.x, z = f.z, yaw = f.yaw, flat = f.flat, used = 0, open = 0, part = p, old = false }
+		Dreamland.folds[i] =
+			{ x = f.x, z = f.z, yaw = f.yaw, flat = f.flat, used = 0, open = 0, part = nil, old = false }
 	end
 end
 
@@ -275,6 +322,12 @@ end
 
 local foldSize = Vector3.zero
 local function drawFold(f: Fold, t: number, dt: number)
+	if not f.part and cloth.fold then
+		local q = (cloth.fold :: BasePart):Clone()
+		solid(q, false)
+		q.Parent = folder
+		f.part = q
+	end
 	local p = f.part
 	if not p then
 		return
@@ -312,11 +365,15 @@ function Dreamland.step(t: number, dt: number, c: any)
 		end
 	end
 	for iid, x in Dreamland.things do
+		beacon(x, dt)
 		local size = Things.size[x.id]
 		local halo: Instance? = (x.model.PrimaryPart :: BasePart):FindFirstChild("Halo")
 		if x.gone then
 			x.up -= dt / 1.4
 			if x.up <= 0 then
+				if x.beam then
+					x.beam:Destroy()
+				end
 				x.model:Destroy()
 				Dreamland.things[iid] = nil
 				continue

@@ -83,8 +83,8 @@ local actions: { [string]: (Session.Session, Session.Member, any, any) -> () } =
 	sleep = function(g, m)
 		g:sleep(m)
 	end,
-	use = function(g, m)
-		g:use(m)
+	use = function(g, m, want)
+		g:use(m, want)
 	end,
 	test = function(g, m, what, value)
 		if RunService:IsStudio() then

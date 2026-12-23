@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
 local Config = require(Shared.Config)
@@ -58,6 +59,7 @@ local dream: { began: number, alarm: number, land: Land.Land }? = nil
 local ringing = false
 local hidden = false
 local low = 0
+local hugged = 0
 local arriving = nil :: { kind: string, sent: boolean }?
 local bedDown: { [number]: number } = {} -- a bed that goes under in the dream: since when
 local turnedAt = 0
@@ -76,8 +78,15 @@ end
 
 local everyones: { [string]: number } = {}
 local function showHome()
-	-- a sleepover: the room shows what all of you have
-	AtHome.set(everyones)
+	-- a sleepover: the room shows what all of you have; what you still carry is not there yet
+	local a, r = arriving, Watch.result
+	local list = everyones
+	if a and not a.sent and r then
+		list = table.clone(everyones)
+		local n = (list[a.kind] or 0) - r.count
+		list[a.kind] = if n > 0 then n else nil
+	end
+	AtHome.set(list)
 	local p = Watch.profile
 	if p then
 		local best = p.best
@@ -146,9 +155,11 @@ Hands.on.sleep = function()
 		ask:FireServer("sleep")
 	end
 end
-Hands.on.use = function()
-	if Watch.phase == "dream" and Watch.offer then
-		ask:FireServer("use")
+Hands.on.use = function(click: boolean)
+	local want = Watch.offer
+	-- a click takes, but never lets go by mistake
+	if Watch.phase == "dream" and want and not (click and want == "put") then
+		ask:FireServer("use", want)
 	end
 end
 Hud.buttons.sleep.Activated:Connect(function()
@@ -179,6 +190,15 @@ hear.hello = function(d)
 	Watch.phase = "home"
 	Sound.place("room")
 	showHome()
+	task.spawn(Dreamland.prepare)
+	task.spawn(function() -- there is nothing to reset, and it would only cost you the night
+		for _ = 1, 8 do
+			if pcall(StarterGui.SetCore, StarterGui, "ResetButtonCallback", false) then
+				break
+			end
+			task.wait(1)
+		end
+	end)
 	if d.tester then
 		Tester.open(function(what, value)
 			ask:FireServer("test", what, value)
@@ -246,7 +266,7 @@ hear.phase = function(d)
 	Watch.phase = d.phase
 	Watch.log(d.phase, d.result)
 	if d.phase == "fall" then
-		ringing, hidden, low = false, false, 0
+		ringing, hidden, low, hugged = false, false, 0, 0
 		Hud.home(false)
 		Hud.result(nil)
 		Hands.mode("none")
@@ -344,6 +364,14 @@ hear.thing = function(d)
 		Watch.hold = nil
 		Watch.log("put")
 	end
+end
+hear.early = function(d)
+	Dreamland.thing(d)
+	Sound.play("early")
+	Watch.log("early", d.id)
+end
+hear.gone = function(d)
+	Dreamland.gone(d.iid)
 end
 hear.tuckers = function(d)
 	Tuckers.push(d)
@@ -653,6 +681,12 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		cf = Eye.dream(at + Vector3.new(0, 2.4, 0), dt, function(p: Vector3): number
 			return origin.Y + Ground.y(p.X - origin.X, p.Z - origin.Z, Watch.t)
 		end, low, Dreamland.walls)
+		local held = m.caught
+		hugged = if held then math.min(1, hugged + dt / 0.9) else math.max(0, hugged - dt / 0.6)
+		local k0 = Tuckers.list[if held then held.tucker else 1]
+		if hugged > 0 and k0 then
+			cf = Eye.hug(cf, k0.at, smooth(hugged))
+		end
 		fov = Eye.FOV
 	elseif w.phase == "wake" then
 		cf = Eye.rise(w.eye, at, home, k)

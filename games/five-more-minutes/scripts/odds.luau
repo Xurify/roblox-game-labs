@@ -31,7 +31,19 @@ for _, kind in { "careful", "runner", "statue" } do
 			table.insert(list, `{id} {math.round(c / math.max(home, 1) * 100)}`)
 		end
 		table.sort(list)
-		print(string.format("%-8s %3d s  home %3d%%  caught %3d%%  hides %.1f  takes %.1f  first %4.1f s  quiet %4.1f s   %s",
-			kind, alarm, home / n * 100, caught / n * 100, hides / n, takes / n, first / n, quiet / n, table.concat(list, ", ")))
+		print(
+			string.format(
+				"%-8s %3d s  home %3d%%  caught %3d%%  hides %.1f  takes %.1f  first %4.1f s  quiet %4.1f s   %s",
+				kind,
+				alarm,
+				home / n * 100,
+				caught / n * 100,
+				hides / n,
+				takes / n,
+				first / n,
+				quiet / n,
+				table.concat(list, ", ")
+			)
+		)
 	end
 end

@@ -89,8 +89,19 @@ return function(Lab)
 		end
 		task.wait(1.2)
 		shot("home-" .. alarm)
-		while Watch.alarm < alarm do
-			Lab.key("D", 0.06)
+		if alarm == 90 then -- with the mouse on the dial, as people will
+			local Room = require(client.Look.Room)
+			local a = Room.angle(90)
+			local at = Room.clock.face * CFrame.new(math.sin(a) * 1.6, math.cos(a) * 1.6, 0.2)
+			local p = cam:WorldToViewportPoint(at.Position)
+			Lab.clickAt(p.X, p.Y)
+			task.wait(0.3)
+			Lab.log("MOUSE on 1:30 gives", Watch.alarm)
+		end
+		for _ = 1, 12 do
+			if Watch.alarm < alarm then
+				Lab.key("D", 0.06)
+			end
 		end
 		task.wait(0.6)
 		if alarm > 30 then
@@ -119,7 +130,7 @@ return function(Lab)
 			local dist, list = near()
 			if Watch.caught then
 				free()
-				task.wait(0.5)
+				task.wait(1.3)
 				shot("caught-" .. alarm)
 			elseif Watch.hidden and dist < 34 then
 				free()
@@ -160,7 +171,13 @@ return function(Lab)
 				local mine = Watch.hold and Kinds.by[Watch.hold].from or -1
 				for _, t in Dreamland.things do
 					local k = Kinds.by[t.id]
-					if #t.by == 0 and not t.gone and not t.tucker and k.from > mine and (k.weight ~= "great" or Watch.alarm - Watch.t < 14) then
+					if
+						#t.by == 0
+						and not t.gone
+						and not t.tucker
+						and k.from > mine
+						and (k.weight ~= "great" or Watch.alarm - Watch.t < 14)
+					then
 						local s = k.from * 14 - flat(Vector3.new(t.x, 0, t.z), at)
 						if s > score then
 							want, score = t, s
@@ -187,6 +204,11 @@ return function(Lab)
 					else
 						free()
 					end
+				end
+			end
+			for _, b in Dreamland.things do
+				if b.beam and Watch.t > 14 then
+					shot("early-" .. alarm)
 				end
 			end
 			if Watch.t > Watch.alarm - 4 then

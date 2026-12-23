@@ -1,6 +1,7 @@
 --!strict
 --!native
 --[[ The blankets under your feet. The picture and the feet both ask Sim/Land.height, so they always agree.
+  Ground.prepare()                      sews the cloth, once
   Ground.show(land, origin, parent)     sews the cloth of this dream (yields a moment)
   Ground.hide()
   Ground.step(t, eye, dt)               moves the waves; t = seconds since the dream began, eye = where the camera is
@@ -152,10 +153,24 @@ local function row(r: number, t: number)
 	end
 end
 
+local busy = false
+function Ground.prepare()
+	if mesh or busy then
+		return
+	end
+	busy = true
+	sew()
+	busy = false
+end
+
 function Ground.show(l: Land.Land, o: Vector3, parent: Instance)
 	land, origin = l, o
-	if not mesh then
-		sew()
+	Ground.prepare()
+	for _ = 1, 100 do -- still being sewn
+		if not busy then
+			break
+		end
+		task.wait(0.05)
 	end
 	for _ = 1, 2 do
 		for r = 0, N - 1 do
