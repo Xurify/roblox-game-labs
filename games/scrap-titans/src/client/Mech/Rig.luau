@@ -1046,10 +1046,12 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		end
 		if rig.side ~= "own" and not rig.still and now >= rig.ghostAt then
 			rig.ghostAt = now + 0.1
-			local ghost = (rig.pos - eye).Magnitude < (if rig.ghost then 20 else 18)
+			-- An empty one you walk up to stays solid until the camera is inside it.
+			local close = if rig.vacant then 10 else 18
+			local ghost = (rig.pos - eye).Magnitude < (if rig.ghost then close + 2 else close)
 				and not (rig.side == "foe" and seatedAt > now - 0.2)
 			-- so does a squadmate standing in the line from the camera to you
-			if not ghost and rig.side ~= "foe" and mine then
+			if not ghost and rig.side ~= "foe" and mine and not rig.vacant then
 				local line = mine - eye
 				local t = (rig.pos - eye):Dot(line) / math.max(1, line:Dot(line))
 				ghost = t > 0 and t < 0.95 and (rig.pos - eye - line * t).Magnitude < (if rig.ghost then 9 else 7.5)
