@@ -170,6 +170,25 @@ function Hud.focus(what: string?)
 	end
 end
 
+-- where a noise of the others came from: a short stroke round the hand, angle clockwise from ahead
+function Hud.sign(angle: number, near: boolean)
+	local r = 118
+	local f = Ui.make("Frame", {
+		Name = "Sign",
+		Size = if near then UDim2.fromOffset(62, 9) else UDim2.fromOffset(34, 6),
+		AnchorPoint = V2(0.5, 0.5),
+		Position = UDim2.new(0.5, math.sin(angle) * r, 0.5, -math.cos(angle) * r),
+		Rotation = math.deg(angle),
+		BackgroundColor3 = Ui.side(3 - family),
+		BackgroundTransparency = if near then 0.1 else 0.35,
+	}, gui) :: Frame
+	Ui.round(f, 5)
+	Ui.tween(f, 1.5, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(1.6, function()
+		f:Destroy()
+	end)
+end
+
 -- a short plain line under the hand: why a fright was weak
 local note = Ui.text(hand, "", 26, { Name = "Note", Position = UDim2.new(0.5, 0, 0, 176), TextTransparency = 1 })
 local noteStroke = note:FindFirstChildOfClass("UIStroke") :: UIStroke

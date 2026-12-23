@@ -82,7 +82,8 @@ function Stage.new(clip: any): Stage
 		local season = if i == 1 then scare.family else 3 - scare.family
 		local mid = (p[1] + math.clamp(tx, p[1] - 9, p[1] + 9)) / 2
 		local x0 = math.clamp(mid - WIDE / 2, k.x0, math.max(k.x0, k.x1 - WIDE))
-		local left = (if i == 1 then -WIDE - GAP / 2 else GAP / 2)
+		-- the camera looks to the back of the house, so larger x is on the left of the screen
+		local left = (if i == 1 then GAP / 2 else -WIDE - GAP / 2)
 		local origin = CENTRE + V(left - x0, -k.y, 0)
 		World.set(cell, folder, origin, x0, x0 + WIDE)
 		local half: Half = {

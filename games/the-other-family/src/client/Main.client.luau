@@ -208,6 +208,29 @@ local function stir(cell: string, loud: boolean)
 	end
 end
 
+-- the room of a lantern or a carried thing, house studs
+local function cellAt(p: Vector3): string?
+	for _, c in House.list do
+		if House.inside(c.id, p.X, p.Z, 0.6) and math.abs(p.Y - 3.3 - House.floor(c.id, p.X)) < 2.5 then
+			return c.id
+		end
+	end
+	return nil
+end
+
+-- something of the others that you hear but do not see: show the direction
+local function sign(cell: string, at: Vector3, loud: boolean)
+	local steps = House.steps[Walk.cell][cell] or 9
+	if state ~= "play" or steps > (if loud then 3 else 1) then
+		return
+	end
+	local d = at - Walk.eye
+	local rel = (math.atan2(-d.X, -d.Z) - Walk.yaw + math.pi) % (2 * math.pi) - math.pi
+	if steps > 0 or math.abs(rel) > 0.75 then
+		Hud.sign(-rel, steps <= 1)
+	end
+end
+
 local on: { [string]: (any) -> () } = {}
 
 on.hello = function(d: any)
@@ -299,6 +322,7 @@ on.thing = function(d: any)
 		end
 	else
 		prop.shed(d.family)
+		sign(t.cell, at, Config.Moments[t.kind][6])
 		Watch.beat("they", d.thing)
 	end
 end
@@ -321,7 +345,11 @@ on.throw = function(d: any)
 		carry = nil
 		stir(Walk.cell, true)
 	end
-	hear("throw", world.props[d.thing].middle())
+	local at = world.props[d.thing].middle()
+	hear("throw", at)
+	if d.family ~= family then
+		sign(cellAt(at - World.Origin) or Walk.cell, at, true)
+	end
 end
 on.land = function(d: any)
 	local t = House.thing[d.thing]
@@ -490,6 +518,7 @@ on.creak = function(d: any)
 	local at = World.Origin + Vector3.new(b.x, House.floor(b.cell, b.x), b.z)
 	hear("creak", at, if d.family == family then 0.6 else 1)
 	if d.family ~= family then
+		sign(b.cell, at, false)
 		Watch.beat("creak", b.cell)
 	end
 end
@@ -499,6 +528,7 @@ on.ring = function(d: any)
 	world:wake("bell")
 	hear("bell", prop.middle() + Vector3.new(0, 5, 0))
 	if d.family ~= family then
+		sign("hall", prop.middle(), true)
 		Watch.beat("bell")
 	end
 end
@@ -582,14 +612,6 @@ end)
 
 -- ---------------------------------------------------------------- your hands
 -- would it be a strong fright for one of the lights I see, once the ring is full? Then outline and key turn gold.
-local function cellAt(p: Vector3): string?
-	for _, c in House.list do
-		if House.inside(c.id, p.X, p.Z, 0.6) and math.abs(p.Y - 3.3 - House.floor(c.id, p.X)) < 2.5 then
-			return c.id
-		end
-	end
-	return nil
-end
 local function watched(id: string): boolean
 	local t = House.thing[id]
 	local prop = world.props[id]
