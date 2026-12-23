@@ -212,6 +212,22 @@ return function(t)
 				end
 				Profile.evening(d, "lamp", 0, did, way)
 			end
+			local e = Profile.new()
+			t.eq(
+				table.concat(Profile.evening(e, "lamp", 0, { "points", "cat" }, "train"), ","),
+				"",
+				"a lever without a wagon"
+			)
+			t.eq(e.kept, nil)
+			t.eq(
+				table.concat(Profile.evening(e, "lamp", 0, { "drawers", "biscuit", "ruler" }, "high"), ","),
+				"biscuit,ruler"
+			)
+			t.eq(
+				table.concat(Profile.evening(e, nil, 0, { "points" }, "train"), ","),
+				"points",
+				"nothing brought: all stays open"
+			)
 			t.eq(d.rounds, 40)
 			t.eq(d.things.lamp, 40)
 		end

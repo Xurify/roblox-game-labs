@@ -48,15 +48,24 @@ function Profile.read(raw: any): Data
 	return d
 end
 
--- the end of an evening: did = what they prepared, via = the way they came
-function Profile.evening(d: Data, got: string?, bulbs: number, did: { string }, via: string?)
+-- the end of an evening: did = what they prepared, via = the way they came. Returns what is worth keeping: a lever for
+-- a wagon that will not be there is not
+function Profile.evening(d: Data, got: string?, bulbs: number, did: { string }, via: string?): { string }
 	if got then
 		d.things[got] = (d.things[got] or 0) + 1
 	end
 	d.bulbs += bulbs
 	d.rounds += 1
-	d.kept = did[#did] -- until they choose another one
 	d.tired = if got and via then Room.ToolOf[via] else nil
+	local worth = {}
+	for _, id in did do
+		local way = Room.PrepOf[id].way
+		if way and (Room.ToolOf[way] ~= d.tired or id == d.tired) then
+			table.insert(worth, id)
+		end
+	end
+	d.kept = worth[#worth] -- until they choose another one
+	return worth
 end
 
 function Profile.count(d: Data): number

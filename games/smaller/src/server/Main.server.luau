@@ -30,6 +30,7 @@ local State: UnreliableRemoteEvent = remote("UnreliableRemoteEvent", "State")
 type Seat = {
 	player: Player,
 	data: Profile.Data,
+	worth: { string }, -- what they may keep for next time
 	safe: boolean, -- the profile was read, so it may be written
 	ready: boolean,
 	again: boolean,
@@ -174,13 +175,8 @@ local function finish(r: Round.Round, id: number)
 	end
 	s.told = true
 	local d = s.data
-	local did = {}
-	for _, k in p.did do
-		if k ~= "cat" then
-			table.insert(did, k)
-		end
-	end
-	Profile.evening(d, p.got, p.bulbs, did, p.via)
+	local worth = Profile.evening(d, p.got, p.bulbs, p.did, p.via)
+	s.worth = worth
 	local lost, far = nil, 0
 	if not p.got then
 		lost, far = Round.missing(r, id)
@@ -203,7 +199,7 @@ local function finish(r: Round.Round, id: number)
 		got = p.got,
 		count = n,
 		bulbs = p.bulbs,
-		did = did,
+		did = worth,
 		kept = d.kept,
 		lost = lost,
 		far = math.floor(far / 32 * 100 + 0.5),
@@ -225,6 +221,7 @@ local function join(player: Player)
 	seats[player.UserId] = {
 		player = player,
 		data = data,
+		worth = {},
 		safe = ok,
 		ready = false,
 		again = false,
@@ -377,8 +374,7 @@ Ask.OnServerEvent:Connect(function(player, what: any, a: any, b: any)
 	elseif what == "bump" then
 		Round.bump(r, id)
 	elseif what == "keep" and s.told and type(a) == "string" then
-		local p = r.players[id]
-		if table.find(p.did, a) and a ~= "cat" then
+		if table.find(s.worth, a) then
 			s.data.kept = a
 			store(s)
 		end

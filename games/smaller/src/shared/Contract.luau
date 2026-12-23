@@ -34,7 +34,7 @@ export type Result = {
 	got: string?, -- what you brought
 	count: number, -- things in the town now
 	bulbs: number, -- lit by you this evening
-	did: { string }, -- what you prepared and can keep
+	did: { string }, -- what you prepared and is worth keeping
 	kept: string?,
 	lost: string?, -- the thing that did not make it
 	far: number, -- and how many centimetres it was from the door
