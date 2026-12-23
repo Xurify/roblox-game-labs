@@ -59,5 +59,9 @@ Trigger: the whistle, one lit thing (your job's marker) and a voyage that starts
 - The firebox is fenced off (World.buildCab): a player who walks backwards into it used to put the camera inside the engine mesh, and a prompt never shows off screen.
 - Bots keep 5 studs from a player and off each other's spots (MatchService `roomFor`): a crowded bot takes the next free spot of its carriage from Layout.Spots, never a made-up point, so it cannot end up inside furniture.
 - `lastEventIndex = 0` must be set in the same step as the new state. Profiles.load can yield, and the old voyage's news leaked into the next one.
+- The marker (`Hud.wayTo`) leads through the car door. "Outside" starts at the wall, not at the platform: a player leaning on the train stands 1 stud off it, and once got sent through the wall.
+- `Cine.keep` turns a pinned view right round once the player has stayed inside a 1.2 stud circle for 0.35 s. Speed is useless for this test, a body pressed on a wall jitters. The turn must be finished once begun.
+- `Match.remove` is the only way off the crew. It records the leg and the habit counts at that moment, and `CaseFile` reads that, never the ballots, to know what the reader was aboard for.
+- `Crew.step` only moves the drawing: a figure is drawn up to 6 studs from its body near you, and fades within 7.5 studs of the lens. Server distances still use the real body.
 - Portraits are built one every 0.05 s: seven in one frame stalled the hearing.
 - Next: author work animations for more jobs, tune the leg length with real players, record how often people read the habit line, more station silhouettes.
