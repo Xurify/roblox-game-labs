@@ -1,10 +1,10 @@
 # Roblox Game Labs
 
-Twelve playable Roblox prototypes. Everything you see is built from code: no asset IDs, no free models. Every game can be played alone: in eleven of them bots fill the empty places, and The Way You Came is made for one player so far.
+Twelve playable Roblox prototypes. Everything you see is built from code: no free models, no bought art. The Way You Came uses recorded sounds from Roblox's own library, the others still use the simple sounds built into Roblox. Every game can be played alone: in eleven of them bots fill the empty places, and in The Way You Came your own dolls do.
 
 | Game | In one line | Score |
 |---|---|---|
-| [The Way You Came](#the-way-you-came) | Something walks exactly where you walked, one minute behind you | new, not scored |
+| [The Way You Came](#the-way-you-came) | Carry somebody out of a dollhouse, past dolls that repeat your every step | new, not scored |
 | [Dodgeblitz Arena](#dodgeblitz-arena) | Dodgeball where a perfect catch is the best attack | 8.9 |
 | [Chaos Channel](#chaos-channel) | A 1970s variety show that tries to knock you out | 8.8 |
 | [Primal Hunt](#primal-hunt) | Four hunters against one beast that grows | 8.8 |
@@ -23,21 +23,21 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 
 ## The Way You Came
 
-**Something walks exactly where you walked, one minute behind you.**
+**Carry somebody out of a dollhouse, past dolls that repeat your every step.**
 
-<img src="docs/pictures/the-way-you-came/2-far-away.jpg" width="100%" alt="One minute behind you, in the hall you just walked through.">
+<img src="docs/pictures/the-way-you-came/2-dolls.jpg" width="100%" alt="Two dolls in your clothes come down the corridor, on your own footprints.">
 
 <p>
-<img src="docs/pictures/the-way-you-came/1-title.jpg" width="32.6%" alt="The house at night. One more window lights up for every floor you climb.">
-<img src="docs/pictures/the-way-you-came/4-close.jpg" width="32.6%" alt="Your hair, your clothes, a wooden face.">
-<img src="docs/pictures/the-way-you-came/6-dollhouse.jpg" width="32.6%" alt="The landing: a model of the floor plays both walks and stops where you were closest.">
+<img src="docs/pictures/the-way-you-came/1-title.jpg" width="32.6%" alt="The dollhouse at night. The people you saved sit at the fire.">
+<img src="docs/pictures/the-way-you-came/3-find.jpg" width="32.6%" alt="Follow the yarn to the lost person and carry them.">
+<img src="docs/pictures/the-way-you-came/4-result.jpg" width="32.6%" alt="After the night you see the whole run from above.">
 </p>
 
-A psychological horror game in a house that is different on every floor. Find the key, find the stairs, and don't go back the way you came. Every lamp you switched on goes out when it gets there.
+You sneak in at night and the house is empty. Fifteen seconds behind you, a wooden doll in your clothes comes in and walks exactly where you walked. Then one more every fifteen seconds. On the way out, the corridors are full of you.
 
-**What makes it its own:** the thing behind you never cheats. It is your own walk, step for step. After each floor, a dollhouse plays both walks again and stops where you were closest.
+**What makes it its own:** how hard a night gets depends on how you walked in. You can put a mousetrap on your own footprints, or let two of your dolls run into each other. You also need them: the front door only opens when a doll comes in. Up to four friends can be in the same house, and everybody's dolls catch everybody.
 
-**Next:** find out if it is scary, then let friends into the same house. Nobody has played it with headphones yet.
+**Next:** find out if it is scary. No person has played this version with headphones yet.
 
 [More pictures, controls and code](games/the-way-you-came/README.md) · [Sources and inspiration](games/the-way-you-came/INSPIRATION.md) · [One-minute test](games/the-way-you-came/REPORT.md)
 
