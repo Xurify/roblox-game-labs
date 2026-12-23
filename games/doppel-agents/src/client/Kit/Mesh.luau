@@ -18,6 +18,9 @@ local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi = math.cos, math.sin, math.pi
 local live = 0
 
+-- Seconds of CPU work per frame before yielding while baking a mesh. Higher behind a loading screen.
+Mesh.pace = 0.012
+
 export type Shade = {
 	low: number?, -- brightness at the bottom of the mesh (default 0.6)
 	high: number?, -- brightness at the top (default 1.08)
@@ -435,6 +438,7 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		keyOf[i] = (v * 100 + Vector3.one * 0.5):Floor()
 	end
 	local fn: { Vector3 } = {}
+	local slice = os.clock()
 	for i = 1, nf do
 		local a, b, d = p[f[i * 3 - 2]], p[f[i * 3 - 1]], p[f[i * 3]]
 		fn[i] = (b - a):Cross(d - a)
@@ -446,6 +450,10 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				groups[key] = g
 			end
 			table.insert(g, i)
+		end
+		if i % 256 == 0 and os.clock() - slice > Mesh.pace then
+			task.wait()
+			slice = os.clock()
 		end
 	end
 	local limit = cos(math.rad(o.smooth or 35))
@@ -464,9 +472,14 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		local em = made
 		local vid: { number } = {}
 		local cid: { number } = {}
+		slice = os.clock()
 		for i, v in p do
 			vid[i] = em:AddVertex(v - mid)
 			cid[i] = em:AddColor(c[i], 1)
+			if i % 512 == 0 and os.clock() - slice > Mesh.pace then
+				task.wait()
+				slice = os.clock()
+			end
 		end
 		for i = 1, nf do
 			local n = fn[i]
@@ -497,6 +510,10 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				em:SetFaceNormals(face, ns)
 				em:SetFaceUVs(face, uvs)
 				em:SetFaceColors(face, cs)
+			end
+			if i % 128 == 0 and os.clock() - slice > Mesh.pace then
+				task.wait()
+				slice = os.clock()
 			end
 		end
 		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(em))

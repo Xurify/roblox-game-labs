@@ -5,6 +5,7 @@ local Hall = require(script.Hall)
 local Atmos = require(script.Atmos)
 local Props = require(script.Props)
 local Gear = require(script.Gear)
+local Mesh = require(script.Parent.Kit.Mesh)
 
 local Tailor = require(script.Parent.Tailor)
 
@@ -46,6 +47,7 @@ function World.start()
 		end
 	end
 	task.wait(World.SETTLE)
+	Mesh.pace = 0.003
 	World.ready = true
 end
 

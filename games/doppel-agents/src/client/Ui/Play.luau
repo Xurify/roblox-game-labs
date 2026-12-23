@@ -809,7 +809,6 @@ function Play.create(cb: Callbacks): any
 	local goalPos: Vector3? = nil
 	local viaPos: Vector3? = nil -- the doorway on the way there
 	local visible = true
-	local alerts: { [Model]: BillboardGui } = {}
 	local spin = 0
 	local eyeAwake, ordersAwake = os.clock() + 8, os.clock() + 8 -- until when each corner stays full size
 	local eyeSize, ordersSize = 1, 1
@@ -1268,54 +1267,121 @@ function Play.create(cb: Callbacks): any
 		fooled = { "?", P.ivory, P.burgundy },
 		lost = { "...", P.ivory, P.ink },
 	}
+	-- Pre-warm headline letters, band sheets, and guard alert bursts behind the title so vault open and
+	-- big reveals never stall or drop missing letters during play.
+	Cut.ready("GHOSTEDUNMASKEDHOLDSTILLEXPOSEDCAUGHTVAULTOPENCLEANAWAYTOOLATERANK")
+	Cut.picture(nil, "bandB", 800, 172, {
+		{ poly = Cut.outline(10, 6, 830, 152, 14, 14, 5), color = WHITE, shadow = 5 },
+	}, 1):Destroy()
+	Cut.picture(nil, "bandA", 800, 144, {
+		{ poly = Cut.outline(10, 6, 830, 124, 15, 14, 5), color = WHITE, shadow = 5 },
+	}, 1):Destroy()
+	do
+		local phone = Screen.compact()
+		Cut.scrap(nil, {
+			w = if phone then 760 else 600,
+			h = if phone then 56 else 44,
+			color = P.ivory,
+			seed = 77,
+			jag = 6,
+			cuts = 2,
+		}):Destroy()
+	end
+	local alertLayers: { [string]: { Cut.Layer } } = {}
+	for key, spec in AlertLook do
+		local layers: { Cut.Layer } = {
+			{ poly = burst(48, 48, 32, 46, 11, 6), color = spec[2], shadow = 4 },
+		}
+		alertLayers[key] = layers
+		Cut.picture(nil, "alert" .. key, 100, 100, layers):Destroy()
+	end
+
+	type AlertMark = { gui: BillboardGui, image: ImageLabel, label: TextLabel, kind: string }
+	local alertMarks: { [Model]: AlertMark } = {}
+	local alertPool: { AlertMark } = {}
+
+	local function acquireAlert(): AlertMark
+		local pooled = table.remove(alertPool)
+		if pooled then
+			return pooled
+		end
+		local b = Instance.new("BillboardGui")
+		b.Name = "GuardAlert"
+		b.Size = UDim2.fromScale(2.6, 2.6)
+		b.StudsOffsetWorldSpace = Vector3.new(0, 2.9, 0)
+		b.AlwaysOnTop = true
+		b.LightInfluence = 0
+		b.ResetOnSpawn = false
+		b.Enabled = false
+		local i = Instance.new("ImageLabel")
+		i.Name = "Cut"
+		i.BackgroundTransparency = 1
+		i.Size = UDim2.fromScale(1, 1)
+		i.AnchorPoint = Vector2.new(0.5, 0.5)
+		i.Position = UDim2.fromScale(0.5, 0.5)
+		i.Parent = b
+		-- It stops growing when he stands right beside the lens.
+		local most = Instance.new("UISizeConstraint")
+		most.MaxSize = Vector2.new(150, 150)
+		most.Parent = i
+		local l = Cut.head(i, "!", 60, P.ink, { align = CENTER })
+		l.Size = UDim2.fromScale(0.96, 0.92)
+		l.TextScaled = true
+		b.Parent = gui
+		return { gui = b, image = i, label = l, kind = "" }
+	end
+
+	local function releaseAlert(model: Model)
+		local markObj = alertMarks[model]
+		if not markObj then
+			return
+		end
+		alertMarks[model] = nil
+		markObj.gui.Enabled = false
+		markObj.gui.Adornee = nil :: any
+		markObj.kind = ""
+		if #alertPool < 12 then
+			table.insert(alertPool, markObj)
+		else
+			markObj.gui:Destroy()
+		end
+	end
+
 	local function markGuards()
 		local crowd = workspace:FindFirstChild("Crowd")
 		if not crowd then
 			return
 		end
+		for model in alertMarks do
+			if not model.Parent then
+				releaseAlert(model)
+			end
+		end
 		for _, m in crowd:GetChildren() do
 			local a = m:GetAttribute("Alert")
 			local model = m :: Model
-			local have = alerts[model]
+			local have = alertMarks[model]
 			if type(a) == "string" and AlertLook[a] then
-				if have and have.Name ~= a then
-					have:Destroy()
-					alerts[model] = nil
-					have = nil :: any
-				end
-				local head = m:FindFirstChild("Head")
-				if not have and head and head:IsA("BasePart") then
-					local spec = AlertLook[a]
-					local b = Instance.new("BillboardGui")
-					b.Name = a
-					b.Size = UDim2.fromScale(2.6, 2.6)
-					b.StudsOffsetWorldSpace = Vector3.new(0, 2.9, 0)
-					b.AlwaysOnTop = true
-					b.LightInfluence = 0
-					b.ResetOnSpawn = false
-					b.Adornee = head
-					local i = Cut.picture(b, "alert" .. a, 100, 100, {
-						{ poly = burst(48, 48, 32, 46, 11, 6), color = spec[2], shadow = 4 },
-					})
-					i.Size = UDim2.fromScale(1, 1)
-					i.AnchorPoint = Vector2.new(0.5, 0.5)
-					i.Position = UDim2.fromScale(0.5, 0.5)
-					-- It stops growing when he stands right beside the lens.
-					local most = Instance.new("UISizeConstraint")
-					most.MaxSize = Vector2.new(150, 150)
-					most.Parent = i
-					local l = Cut.head(i, spec[1], 60, spec[3], { align = CENTER })
-					l.Size = UDim2.fromScale(0.96, 0.92)
-					l.TextScaled = true
-					b.Parent = gui
-					alerts[model] = b
-					local s = Motion.scaleOf(i)
-					s.Scale = 0.2
-					Motion.spring(s, { Scale = 1 }, 7, 0.45)
+				if not have or have.kind ~= a then
+					local head = m:FindFirstChild("Head")
+					if head and head:IsA("BasePart") then
+						local spec = AlertLook[a]
+						local entry = have or acquireAlert()
+						entry.kind = a
+						entry.gui.Name = a
+						entry.gui.Adornee = head
+						entry.gui.Enabled = true
+						Cut.fill(entry.image, "alert" .. a, 100, 100, alertLayers[a])
+						entry.label.Text = spec[1]
+						entry.label.TextColor3 = spec[3]
+						alertMarks[model] = entry
+						local s = Motion.scaleOf(entry.image)
+						s.Scale = 0.2
+						Motion.spring(s, { Scale = 1 }, 7, 0.45)
+					end
 				end
 			elseif have then
-				have:Destroy()
-				alerts[model] = nil
+				releaseAlert(model)
 			end
 		end
 	end

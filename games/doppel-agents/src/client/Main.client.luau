@@ -40,13 +40,8 @@ Title.run(function(): number
 end, function()
 	opened = true
 end)
-task.spawn(World.start)
 
 local localPlayer = Players.LocalPlayer
-local worldFolder = workspace:WaitForChild("World", 20)
-if worldFolder then
-	Lens.install(worldFolder)
-end
 local playerGui = localPlayer:WaitForChild("PlayerGui", 10) :: PlayerGui
 
 local remoteAction = Remotes.get(ReplicatedStorage, "Action")
@@ -65,6 +60,7 @@ local remoteTradeState = Remotes.get(ReplicatedStorage, "TradeState")
 local remotePing = Remotes.get(ReplicatedStorage, "Ping")
 local remoteResults = Remotes.get(ReplicatedStorage, "Results")
 
+-- Build the play HUD before World.start so HUD papers and headline glyphs queue ahead of room textures.
 local hud = Hud.create(playerGui, {
 	onAction = function()
 		remoteAction:FireServer()
@@ -88,6 +84,12 @@ local hud = Hud.create(playerGui, {
 		remoteTester:FireServer(payload)
 	end,
 })
+
+task.spawn(World.start)
+local worldFolder = workspace:WaitForChild("World", 20)
+if worldFolder then
+	Lens.install(worldFolder)
+end
 
 -- Nobody is walked off before their own first step.
 local acted = false
