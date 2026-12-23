@@ -450,10 +450,10 @@ function Hub.build(parent: Instance)
 	local m = Mesh.all(jobs :: any)
 	local base = CFrame.new(CENTER)
 	if m.podium then
-		Mesh.place(m.podium, base, folder).CastShadow = false
+		Mesh.place(m.podium, base, folder)
 	end
 	if m.hall then
-		Mesh.place(m.hall, CFrame.new(5, 0, 0), folder).CastShadow = false
+		Mesh.place(m.hall, CFrame.new(5, 0, 0), folder)
 	end
 	if m.deck then
 		Mesh.place(m.deck, base, folder).CastShadow = false
