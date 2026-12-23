@@ -120,6 +120,7 @@ end
 local HEARD: { [string]: string } = {
 	knock = "knock",
 	lock = "lock",
+	eyes = "tick",
 	door = "open",
 	shut = "shut",
 	step = "doll",
