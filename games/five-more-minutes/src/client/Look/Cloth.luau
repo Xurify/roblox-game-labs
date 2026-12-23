@@ -591,6 +591,19 @@ local paints: { [string]: () -> SurfaceAppearance? } = {
 				0.9
 		end)
 	end,
+	-- the night shirts: thin brushed cotton, pressed flat
+	flannel = function()
+		local S = 128
+		return make(S, 128, 3, function(x, y)
+			local u = (x / S * 2) % 1
+			local wide = edge(0.2, 0.23, u) * (1 - edge(0.45, 0.48, u))
+			local thin = edge(0.66, 0.69, u) * (1 - edge(0.75, 0.78, u))
+			local ink = min(1, wide + thin * 0.8) * (0.88 + hash(x, y) * 0.12)
+			local w = weave(x, y, 4)
+			local k = 0.95 + w * 0.04 + loop(x / 32, y / 32, 4, 4, 5) * 0.05
+			return k * (1 - ink * 0.5), k * (1 - ink * 0.42), k * (1 - ink * 0.16), 0.5 + w * 0.12 + ink * 0.05, 0.95
+		end)
+	end,
 	-- wool, in rows of small hearts
 	knit = function()
 		local S = 256

@@ -98,7 +98,7 @@ local BLUE: Dye = {
 	zenith = rgb(16, 18, 66),
 	mid = rgb(34, 38, 120),
 	low = rgb(92, 80, 172),
-	under = rgb(60, 58, 140),
+	under = rgb(84, 74, 164),
 	glow = rgb(255, 176, 120),
 	thread = rgb(255, 230, 178),
 	warmth = 0.8,
@@ -129,7 +129,7 @@ local function cloth(f: Face, dye: Dye, way: Vector3): buffer
 			dx, dy, dz = dx * len, dy * len, dz * len
 			local i = (py * n + px) * 4
 			local r, g, b
-			if dy < -0.16 then
+			if dy < -0.5 then
 				r, g, b = und.R, und.G, und.B
 			else
 				local t1, t2 = edge(-0.02, 0.36, dy), edge(0.3, 0.95, dy)
@@ -137,6 +137,7 @@ local function cloth(f: Face, dye: Dye, way: Vector3): buffer
 				g = low.G + (mid.G - low.G) * t1
 				b = low.B + (mid.B - low.B) * t1
 				r, g, b = r + (zen.R - r) * t2, g + (zen.G - g) * t2, b + (zen.B - b) * t2
+				local t0 = 1 - edge(-0.5, -0.06, dy) -- the cloth goes on behind the sheets, there is no line
 				-- long folds, gathered in the middle over your head
 				local h = max(sqrt(dx * dx + dz * dz), 0.001)
 				local a = math.atan2(dz, dx)
@@ -161,6 +162,7 @@ local function cloth(f: Face, dye: Dye, way: Vector3): buffer
 				s += facing ^ 3 * (1 - edge(0, 0.3, dy)) * 0.2 * dye.warmth
 				s *= clamp(0.66 + 0.5 * z, 0.2, 1.3)
 				r, g, b = r + glow.R * s, g + glow.G * s, b + glow.B * s
+				r, g, b = r + (und.R - r) * t0, g + (und.G - g) * t0, b + (und.B - b) * t0
 				-- gathered into a ring, and a warm light behind it: the way you came
 				if dy > 0.93 then
 					local c = edge(0.982, 0.997, dy)

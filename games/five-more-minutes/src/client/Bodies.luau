@@ -93,7 +93,7 @@ function Bodies.prepare()
 	local V = Vector3.new
 	local down = CFrame.Angles(-math.pi / 2, 0, 0)
 	local white, hem, pearl = Color3.new(1, 1, 1), Color3.fromRGB(120, 112, 176), Color3.fromRGB(255, 226, 170)
-	Make.shape("nightchest", "ticking", function(b)
+	Make.shape("nightchest", "flannel", function(b)
 		local rings = {}
 		for _, q in
 			{
@@ -123,8 +123,8 @@ function Bodies.prepare()
 		for i = 0, 2 do
 			b:blob(V(0.09, 0.09, 0.07), 1, CFrame.new(0, 0.24 - i * 0.28, -0.605), pearl)
 		end
-	end, 70, 0.62)
-	Make.shape("nightskirt", "ticking", function(b)
+	end, 70, 0.4)
+	Make.shape("nightskirt", "flannel", function(b)
 		local rings, dyes = {}, {}
 		for i = 0, 10 do
 			local k = i / 10
@@ -145,15 +145,15 @@ function Bodies.prepare()
 		end
 		b:loft(rings, dyes, false, false)
 		b:shade({ low = 0.8, high = 1.02, grain = 0, tint = Color3.fromRGB(90, 80, 160) })
-	end, 70, 0.62)
-	Make.shape("nightsleeve", "ticking", function(b)
+	end, 70, 0.4)
+	Make.shape("nightsleeve", "flannel", function(b)
 		local rings, dyes = {}, {}
 		for i, q in { { 0.56, 0.7 }, { 0.5, 1.08 }, { 0.1, 1.2 }, { -0.4, 1.36 }, { -0.62, 1.5 }, { -0.72, 1.54 } } do
 			table.insert(rings, Mesh.ring(CFrame.new(0, q[1], 0) * down, q[2], q[2], 20, 2.4))
 			table.insert(dyes, if i > 4 then hem else white)
 		end
 		b:loft(rings, dyes, true, false)
-	end, 70, 0.62)
+	end, 70, 0.4)
 end
 type Skirt = { weld: Weld, base: CFrame, hip: BasePart, last: Vector3, lean: Vector3, speed: Vector3 }
 local skirts: { [Model]: Skirt } = setmetatable({}, { __mode = "k" }) :: any

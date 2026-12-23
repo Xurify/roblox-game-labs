@@ -562,7 +562,7 @@ end
 
 function Tuckers.arms(i: number): CFrame?
 	local k = Tuckers.list[i]
-	return k and k.at * CFrame.new(0, 9.4, -11.4) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+	return k and k.at * CFrame.new(0, 10.3, -12) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0)
 end
 function Tuckers.hands(i: number): CFrame?
 	local k = Tuckers.list[i]
