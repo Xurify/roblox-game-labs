@@ -1,12 +1,10 @@
 --!strict
 -- Game feel: weapon poses with wind-up and follow-through, trails, impacts, the rocket launch,
 -- telegraphs, shock rings, damage numbers and the slow beat on a big blow.
-local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -199,7 +197,11 @@ local function act(m: Instance?, keys: { Key }, hold: boolean?): Act?
 	return a
 end
 
+local HIDE_CF = CF(0, -5000, 0)
+local stepPools: (dt: number) -> ()
+
 local function stepActs(dt: number)
+	stepPools(dt)
 	for motor, a in acts do
 		if not motor.Parent then
 			acts[motor] = nil
@@ -360,13 +362,28 @@ function Fx.beat(secs: number, depth: number)
 	end)
 end
 
----------------------------------------------------------------------------------------------------- world text
+---------------------------------------------------------------------------------------------------- world text (pooled)
 
 local FACE: Font = Palette.Display
-function Fx.float(pos: Vector3, text: string, color: Color3, size: number, life: number?)
-	local l = life or 0.8
+local MAX_FLOATS = 24
+type FloatItem = {
+	anchor: Attachment,
+	bb: BillboardGui,
+	label: TextLabel,
+	stroke: UIStroke,
+	scale: UIScale,
+	t: number,
+	life: number,
+	from: Vector3,
+	drift: Vector3,
+	active: boolean,
+}
+local floatPool: { FloatItem } = {}
+local activeFloats: { FloatItem } = {}
+
+local function newFloat(): FloatItem
 	local anchor = Instance.new("Attachment")
-	anchor.WorldPosition = pos
+	anchor.WorldPosition = V3(0, -5000, 0)
 	anchor.Parent = Workspace.Terrain
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(320, 90)
@@ -374,35 +391,74 @@ function Fx.float(pos: Vector3, text: string, color: Color3, size: number, life:
 	bb.LightInfluence = 0
 	bb.Adornee = anchor
 	bb.ResetOnSpawn = false
+	bb.Enabled = false
 	bb.Parent = lp:FindFirstChildOfClass("PlayerGui")
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.fromScale(1, 1)
-	t.Text = text
-	t.TextColor3 = color
 	t.FontFace = FACE
-	t.TextSize = size
-	t.Rotation = rng:NextNumber(-9, 9)
 	t.Parent = bb
 	local s = Instance.new("UIStroke")
-	s.Thickness = math.max(2, size / 11)
 	s.Color = Color3.fromRGB(44, 20, 30)
 	s.LineJoinMode = Enum.LineJoinMode.Round
 	s.Parent = t
 	local k = Instance.new("UIScale")
-	k.Scale = 1.7
+	k.Scale = 1
 	k.Parent = t
-	TweenService:Create(k, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	local drift = V3(rng:NextNumber(-1.6, 1.6), 3.4, rng:NextNumber(-1.6, 1.6))
-	TweenService:Create(anchor, TweenInfo.new(l, Enum.EasingStyle.Quint), { WorldPosition = pos + drift }):Play()
-	local fade = TweenInfo.new(l * 0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, l * 0.65)
-	TweenService:Create(t, fade, { TextTransparency = 1 }):Play()
-	TweenService:Create(s, fade, { Transparency = 1 }):Play()
-	Debris:AddItem(anchor, l + 0.1)
-	Debris:AddItem(bb, l + 0.1)
+	return {
+		anchor = anchor,
+		bb = bb,
+		label = t,
+		stroke = s,
+		scale = k,
+		t = 0,
+		life = 0.8,
+		from = Vector3.zero,
+		drift = Vector3.zero,
+		active = false,
+	}
 end
 
----------------------------------------------------------------------------------------------------- ground marks
+local function acquireFloat(): FloatItem
+	local n = #floatPool
+	if n > 0 then
+		local item = floatPool[n]
+		floatPool[n] = nil
+		return item
+	end
+	if #activeFloats >= MAX_FLOATS then
+		local oldest = table.remove(activeFloats, 1) :: FloatItem
+		oldest.active = false
+		return oldest
+	end
+	return newFloat()
+end
+
+function Fx.float(pos: Vector3, text: string, color: Color3, size: number, life: number?)
+	local l = life or 0.8
+	local item = acquireFloat()
+	if not item.bb.Parent then
+		item.bb.Parent = lp:FindFirstChildOfClass("PlayerGui")
+	end
+	item.anchor.WorldPosition = pos
+	item.label.Text = text
+	item.label.TextColor3 = color
+	item.label.TextSize = size
+	item.label.Rotation = rng:NextNumber(-9, 9)
+	item.label.TextTransparency = 0
+	item.stroke.Thickness = math.max(2, size / 11)
+	item.stroke.Transparency = 0
+	item.scale.Scale = 1.7
+	item.bb.Enabled = true
+	item.t = 0
+	item.life = l
+	item.from = pos
+	item.drift = V3(rng:NextNumber(-1.6, 1.6), 3.4, rng:NextNumber(-1.6, 1.6))
+	item.active = true
+	table.insert(activeFloats, item)
+end
+
+---------------------------------------------------------------------------------------------------- ground marks (pooled)
 
 local art: { [string]: Content? } = {}
 local function paintMarks()
@@ -448,7 +504,23 @@ local function paintMarks()
 	end)
 end
 
-local function mark(pos: Vector3, radius: number, image: string, color: Color3): (Part, ImageLabel)
+local MAX_MARKS = 16
+type MarkItem = {
+	part: Part,
+	gui: SurfaceGui,
+	img: ImageLabel,
+	fill: ImageLabel,
+	closing: ImageLabel,
+	kind: string, -- "ring" | "telegraph" | "crack"
+	t: number,
+	life: number,
+	fromScale: number,
+	color: Color3,
+}
+local markPool: { MarkItem } = {}
+local activeMarks: { MarkItem } = {}
+
+local function newMark(): MarkItem
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -456,8 +528,8 @@ local function mark(pos: Vector3, radius: number, image: string, color: Color3):
 	p.CanTouch = false
 	p.CastShadow = false
 	p.Transparency = 1
-	p.Size = V3(radius * 2, 0.1, radius * 2)
-	p.CFrame = CF(pos + V3(0, 0.16, 0)) * ANG(0, rng:NextNumber(0, 6), 0)
+	p.Size = V3(2, 0.1, 2)
+	p.CFrame = HIDE_CF
 	p.Parent = folder
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Top
@@ -465,62 +537,118 @@ local function mark(pos: Vector3, radius: number, image: string, color: Color3):
 	gui.CanvasSize = V2(256, 256)
 	gui.LightInfluence = 0
 	gui.Brightness = 2.4
+	gui.Enabled = false
 	gui.Parent = p
-	local img = Instance.new("ImageLabel")
-	img.BackgroundTransparency = 1
-	img.AnchorPoint = V2(0.5, 0.5)
-	img.Position = UDim2.fromScale(0.5, 0.5)
-	img.Size = UDim2.fromScale(1, 1)
-	img.ImageColor3 = color
-	local c = art[image]
-	if c then
-		img.ImageContent = c
+	local function makeImg(z: number): ImageLabel
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.AnchorPoint = V2(0.5, 0.5)
+		img.Position = UDim2.fromScale(0.5, 0.5)
+		img.Size = UDim2.fromScale(1, 1)
+		img.ZIndex = z
+		img.Visible = false
+		img.Parent = gui
+		return img
 	end
-	img.Parent = gui
-	return p, img
+	return {
+		part = p,
+		gui = gui,
+		img = makeImg(1),
+		fill = makeImg(2),
+		closing = makeImg(3),
+		kind = "ring",
+		t = 0,
+		life = 0.5,
+		fromScale = 0.15,
+		color = P.Molten,
+	}
 end
 
+local function acquireMark(pos: Vector3, radius: number, image: string, color: Color3): MarkItem
+	local item: MarkItem
+	local n = #markPool
+	if n > 0 then
+		item = markPool[n]
+		markPool[n] = nil
+	elseif #activeMarks >= MAX_MARKS then
+		item = table.remove(activeMarks, 1) :: MarkItem
+	else
+		item = newMark()
+	end
+	item.part.Size = V3(radius * 2, 0.1, radius * 2)
+	item.part.CFrame = CF(pos + V3(0, 0.16, 0)) * ANG(0, rng:NextNumber(0, 6), 0)
+	item.img.Visible = true
+	item.img.Size = UDim2.fromScale(1, 1)
+	item.img.ImageColor3 = color
+	item.img.ImageTransparency = 0
+	local c = art[image]
+	if c then
+		item.img.ImageContent = c
+	end
+	item.fill.Visible = false
+	item.closing.Visible = false
+	item.gui.Enabled = true
+	item.t = 0
+	item.color = color
+	return item
+end
+
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.RespectCanCollide = true
+local groundIgnore: { Instance } = {}
+
 local function groundAt(pos: Vector3): Vector3
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local ignore: { Instance } = { folder }
+	table.clear(groundIgnore)
+	groundIgnore[1] = folder
 	for _, p in Players:GetPlayers() do
 		if p.Character then
-			table.insert(ignore, p.Character)
+			table.insert(groundIgnore, p.Character)
 		end
 	end
-	params.FilterDescendantsInstances = ignore
-	params.RespectCanCollide = true
-	local hit = Workspace:Raycast(pos + V3(0, 3, 0), V3(0, -14, 0), params)
+	groundParams.FilterDescendantsInstances = groundIgnore
+	local hit = Workspace:Raycast(pos + V3(0, 3, 0), V3(0, -14, 0), groundParams)
 	return if hit and hit.Normal.Y > 0.5 then hit.Position else pos
 end
 
 local function ring(pos: Vector3, radius: number, color: Color3, life: number, from: number?)
-	local p, img = mark(pos, radius, "ring", color)
-	img.Size = UDim2.fromScale(from or 0.15, from or 0.15)
-	Motion.tween(img, life, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Quint)
-	Motion.tween(img, life, { ImageTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	Debris:AddItem(p, life + 0.05)
+	local item = acquireMark(pos, radius, "ring", color)
+	local f = from or 0.15
+	item.kind = "ring"
+	item.life = life
+	item.fromScale = f
+	item.img.Size = UDim2.fromScale(f, f)
+	table.insert(activeMarks, item)
+end
+
+local function crackMark(pos: Vector3, radius: number)
+	local item = acquireMark(pos, radius, "crack", P.Molten)
+	item.kind = "crack"
+	item.life = 2.3
+	table.insert(activeMarks, item)
 end
 
 local function telegraph(d: any)
 	local pos = groundAt(d.p)
-	local p, rim = mark(pos, d.r, "rim", P.Danger)
-	local fill = rim:Clone()
-	fill.ImageTransparency = 0.5
-	Motion.tween(fill, d.t, { ImageTransparency = 0.1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local item = acquireMark(pos, d.r, "rim", P.Danger)
+	item.kind = "telegraph"
+	item.life = d.t
+	item.fill.Visible = true
+	item.fill.ImageColor3 = P.Danger
+	item.fill.ImageTransparency = 0.5
+	item.fill.Size = UDim2.fromScale(0.97, 0.97)
 	if art.disc then
-		fill.ImageContent = art.disc
+		item.fill.ImageContent = art.disc
 	end
-	fill.Size = UDim2.fromScale(0.97, 0.97)
-	fill.Parent = rim.Parent
-	local closing = rim:Clone() -- a pale ring closes on the middle: the blow lands when it gets there
-	closing.ImageColor3 = P.White
-	closing.ZIndex = 3
-	closing.Parent = rim.Parent
-	Motion.tween(closing, d.t, { Size = UDim2.fromScale(0.05, 0.05) }, Enum.EasingStyle.Linear)
+	item.closing.Visible = true
+	item.closing.ImageColor3 = P.White
+	item.closing.ImageTransparency = 0
+	item.closing.Size = UDim2.fromScale(1, 1)
+	if art.rim then
+		item.closing.ImageContent = art.rim
+	end
+	table.insert(activeMarks, item)
 	Sfx.play("warn", { at = pos })
-	Debris:AddItem(p, d.t + 0.05)
 end
 
 local puffs: { [string]: ParticleEmitter } = {}
@@ -597,40 +725,215 @@ function Fx.burst(pos: Vector3, _color: Color3?, count: number, _speed: number?)
 	puff("spark", pos, count)
 end
 
-local function flashLight(at: Vector3, range: number)
+local MAX_FLASHES = 6
+type FlashItem = { anchor: Attachment, light: PointLight, t: number, life: number }
+local flashPool: { FlashItem } = {}
+local activeFlashes: { FlashItem } = {}
+
+local function newFlash(): FlashItem
 	local a = Instance.new("Attachment")
-	a.WorldPosition = at
+	a.WorldPosition = V3(0, -5000, 0)
 	a.Parent = Workspace.Terrain
 	local l = Instance.new("PointLight")
 	l.Color = P.Ember
-	l.Range = range
-	l.Brightness = 7
+	l.Range = 24
+	l.Brightness = 0
 	l.Shadows = false
+	l.Enabled = false
 	l.Parent = a
-	Motion.tween(l, 0.4, { Brightness = 0 })
-	Debris:AddItem(a, 0.5)
+	return { anchor = a, light = l, t = 0, life = 0.4 }
 end
 
--- stone chips thrown out of a crater
+local function flashLight(at: Vector3, range: number)
+	local item: FlashItem
+	local n = #flashPool
+	if n > 0 then
+		item = flashPool[n]
+		flashPool[n] = nil
+	elseif #activeFlashes >= MAX_FLASHES then
+		item = table.remove(activeFlashes, 1) :: FlashItem
+	else
+		item = newFlash()
+	end
+	item.anchor.WorldPosition = at
+	item.light.Range = range
+	item.light.Brightness = 7
+	item.light.Enabled = true
+	item.t = 0
+	item.life = 0.4
+	table.insert(activeFlashes, item)
+end
+
+-- stone chips thrown out of a crater (pooled, anchored, moved in BulkMoveTo)
+local MAX_CHIPS = 28
+type ChipItem = {
+	part: Part,
+	pos: Vector3,
+	vel: Vector3,
+	rot: CFrame,
+	spin: Vector3,
+	baseSize: Vector3,
+	t: number,
+	life: number,
+}
+local chipPool: { ChipItem } = {}
+local activeChips: { ChipItem } = {}
+local chipParts: { BasePart } = {}
+local chipCfs: { CFrame } = {}
+
+local function newChip(): ChipItem
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = Vector3.one
+	p.CFrame = HIDE_CF
+	p.Parent = folder
+	return {
+		part = p,
+		pos = V3(0, -5000, 0),
+		vel = Vector3.zero,
+		rot = CFrame.identity,
+		spin = Vector3.zero,
+		baseSize = Vector3.one,
+		t = 0,
+		life = 0.9,
+	}
+end
+
 local function chips(at: Vector3, radius: number, count: number)
 	for _ = 1, count do
-		local a = rng:NextNumber(0, pi * 2)
-		local p = Instance.new("Part")
-		p.Size = V3(1, 1, 1) * rng:NextNumber(0.5, 1.3)
-		p.Material = Enum.Material.Basalt
-		p.Color = if rng:NextNumber() < 0.3 then P.Ember else P.BasaltDark
-		if p.Color == P.Ember then
-			p.Material = Enum.Material.Neon
+		local item: ChipItem
+		local n = #chipPool
+		if n > 0 then
+			item = chipPool[n]
+			chipPool[n] = nil
+		elseif #activeChips >= MAX_CHIPS then
+			item = table.remove(activeChips, 1) :: ChipItem
+		else
+			item = newChip()
 		end
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CFrame = CF(at + V3(cos(a), 0.2, sin(a)) * radius * 0.35) * ANG(a, a * 2, a * 3)
-		p.AssemblyLinearVelocity = V3(cos(a) * radius * 2.4, rng:NextNumber(34, 62), sin(a) * radius * 2.4)
-		p.AssemblyAngularVelocity = rng:NextUnitVector() * 14
-		p.Parent = folder
-		Motion.tween(p, 0.9, { Size = V3(0.1, 0.1, 0.1) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-		Debris:AddItem(p, 0.95)
+		local a = rng:NextNumber(0, pi * 2)
+		local sz = V3(1, 1, 1) * rng:NextNumber(0.5, 1.3)
+		local p = item.part
+		p.Size = sz
+		local hot = rng:NextNumber() < 0.3
+		p.Color = if hot then P.Ember else P.BasaltDark
+		p.Material = if hot then Enum.Material.Neon else Enum.Material.Basalt
+		item.baseSize = sz
+		item.pos = at + V3(cos(a), 0.2, sin(a)) * (radius * 0.35)
+		item.rot = ANG(a, a * 2, a * 3)
+		item.vel = V3(cos(a) * radius * 2.4, rng:NextNumber(34, 62), sin(a) * radius * 2.4)
+		item.spin = rng:NextUnitVector() * 14
+		item.t = 0
+		item.life = 0.9
+		p.CFrame = item.rot + item.pos
+		table.insert(activeChips, item)
+	end
+end
+
+local CRACK_COOL = Color3.fromRGB(40, 20, 30)
+stepPools = function(dt: number)
+	-- floats
+	for i = #activeFloats, 1, -1 do
+		local f = activeFloats[i]
+		f.t += dt
+		if f.t >= f.life then
+			f.bb.Enabled = false
+			f.active = false
+			table.remove(activeFloats, i)
+			table.insert(floatPool, f)
+		else
+			local u = f.t / f.life
+			local driftK = 1 - (1 - u) ^ 5
+			f.anchor.WorldPosition = f.from + f.drift * driftK
+			if f.t < 0.16 then
+				local s = f.t / 0.16 - 1
+				local back = 1 + 2.7 * s ^ 3 + 1.7 * s ^ 2
+				f.scale.Scale = 1.7 + (1 - 1.7) * back
+			elseif f.scale.Scale ~= 1 then
+				f.scale.Scale = 1
+			end
+			if u > 0.65 then
+				local fadeK = ((u - 0.65) / 0.35) ^ 2
+				f.label.TextTransparency = fadeK
+				f.stroke.Transparency = fadeK
+			end
+		end
+	end
+	-- ground marks
+	for i = #activeMarks, 1, -1 do
+		local m = activeMarks[i]
+		m.t += dt
+		if m.t >= m.life then
+			m.gui.Enabled = false
+			m.part.CFrame = HIDE_CF
+			table.remove(activeMarks, i)
+			table.insert(markPool, m)
+		elseif m.kind == "ring" then
+			local u = m.t / m.life
+			local sz = m.fromScale + (1 - m.fromScale) * (1 - (1 - u) ^ 5)
+			m.img.Size = UDim2.fromScale(sz, sz)
+			m.img.ImageTransparency = u * u
+		elseif m.kind == "telegraph" then
+			local u = m.t / m.life
+			local sz = 1 - 0.95 * u
+			m.closing.Size = UDim2.fromScale(sz, sz)
+			m.fill.ImageTransparency = 0.5 - 0.4 * (u * u)
+		else -- crack
+			if m.t <= 1.4 then
+				local u = m.t / 1.4
+				m.img.ImageColor3 = P.Molten:Lerp(CRACK_COOL, 1 - (1 - u) * (1 - u))
+			else
+				local u = math.clamp((m.t - 1.4) / 0.9, 0, 1)
+				m.img.ImageTransparency = 1 - (1 - u) ^ 5
+			end
+		end
+	end
+	-- flash lights
+	for i = #activeFlashes, 1, -1 do
+		local fl = activeFlashes[i]
+		fl.t += dt
+		if fl.t >= fl.life then
+			fl.light.Enabled = false
+			table.remove(activeFlashes, i)
+			table.insert(flashPool, fl)
+		else
+			local u = fl.t / fl.life
+			fl.light.Brightness = 7 * (1 - u) ^ 5
+		end
+	end
+	-- stone chips
+	if #activeChips > 0 then
+		table.clear(chipParts)
+		table.clear(chipCfs)
+		local g = Workspace.Gravity
+		for i = #activeChips, 1, -1 do
+			local c = activeChips[i]
+			c.t += dt
+			if c.t >= c.life then
+				local n = #chipParts + 1
+				chipParts[n] = c.part
+				chipCfs[n] = HIDE_CF
+				table.remove(activeChips, i)
+				table.insert(chipPool, c)
+			else
+				c.vel += V3(0, -g * dt, 0)
+				c.pos += c.vel * dt
+				c.rot *= ANG(c.spin.X * dt, c.spin.Y * dt, c.spin.Z * dt)
+				local u = c.t / c.life
+				local k = 1 - u ^ 4
+				c.part.Size = c.baseSize * math.max(0.1, k)
+				local n = #chipParts + 1
+				chipParts[n] = c.part
+				chipCfs[n] = c.rot + c.pos
+			end
+		end
+		if #chipParts > 0 then
+			Workspace:BulkMoveTo(chipParts, chipCfs, Enum.BulkMoveMode.FireCFrameChanged)
+		end
 	end
 end
 
@@ -848,6 +1151,18 @@ end
 function Fx.start()
 	grade.Parent = Lighting
 	makePuffs()
+	for _ = 1, 8 do
+		table.insert(floatPool, newFloat())
+	end
+	for _ = 1, 6 do
+		table.insert(markPool, newMark())
+	end
+	for _ = 1, 3 do
+		table.insert(flashPool, newFlash())
+	end
+	for _ = 1, 14 do
+		table.insert(chipPool, newChip())
+	end
 	task.spawn(paintMarks)
 	RunService.PreSimulation:Connect(stepActs)
 
@@ -1094,12 +1409,7 @@ function Fx.start()
 		puff("star", pos + V3(0, 1.4, 0), 2)
 		chips(pos, d.r, if mine or d.k == "boss" then 14 else 6)
 		flashLight(pos + V3(0, 3, 0), 34)
-		local p, img = mark(pos, d.r * 0.8, "crack", P.Molten)
-		Motion.tween(img, 1.4, { ImageColor3 = Color3.fromRGB(40, 20, 30) }, Enum.EasingStyle.Quad)
-		task.delay(1.4, function()
-			Motion.tween(img, 0.9, { ImageTransparency = 1 })
-		end)
-		Debris:AddItem(p, 2.4)
+		crackMark(pos, d.r * 0.8)
 		local root = rootOf(lp.Character)
 		if mine then
 			Sfx.play("greatSlam", { power = if d.k == "rocket" then 0.45 + 0.55 * heatOfBlow else 1 })

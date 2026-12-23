@@ -881,7 +881,6 @@ function Crater.build(progress: ((number) -> ())?)
 			end
 		end
 	end)
-	task.spawn(Crater.sky)
 end
 
 return Crater

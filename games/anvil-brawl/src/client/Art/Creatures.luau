@@ -481,16 +481,38 @@ jobs.dummy_head = function()
 	return b:build({ smooth = 40, material = Smooth })
 end
 
+local prewarmPools: () -> ()
+
 function Creatures.load()
 	for name, part in Mesh.all(jobs) do
 		T[name] = part
 	end
+	prewarmPools()
 	Creatures.ready = true
 end
 
 ---------------------------------------------------------------------------------------------------- posing
 
-type Bit = { part: MeshPart, off: Vector3, k: number, color: Color3, material: Enum.Material, scale: number }
+type Bit = {
+	part: MeshPart,
+	tplSize: Vector3,
+	off: Vector3,
+	k: number,
+	color: Color3,
+	material: Enum.Material,
+	baseColor: Color3,
+	baseMaterial: Enum.Material,
+	castShadow: boolean,
+	scale: number,
+}
+type RigPool = {
+	look: string,
+	folder: Model,
+	bits: { [string]: Bit },
+	bar: BillboardGui?,
+	fill: Frame?,
+	pendingChunks: number,
+}
 type Body = {
 	model: Model,
 	root: BasePart,
@@ -519,9 +541,13 @@ type Body = {
 	barShown: boolean,
 	lastHpFrac: number,
 	weaponGrip: BasePart?,
+	pooled: RigPool?,
 }
 local bodies: { [Instance]: Body } = {}
 local crowd: Model
+local rigPools: { [string]: { RigPool } } = {}
+local MAX_RIG_POOL = 6
+local POOLABLE: { [string]: boolean } = { imp = true, golem = true, brute = true }
 
 type Set = (name: string, cf: CFrame) -> ()
 
@@ -792,18 +818,66 @@ function Creatures.burst(at: Vector3, count: number, size: number?)
 	puffs.smoke:Emit(math.ceil(count / 4))
 end
 
-type Chunk = { part: MeshPart, v: Vector3, spin: Vector3, t: number, life: number, size: Vector3 }
+type Chunk = {
+	part: MeshPart,
+	v: Vector3,
+	spin: Vector3,
+	t: number,
+	life: number,
+	size: Vector3,
+	owner: RigPool?,
+	bit: Bit?,
+}
 local chunks: { Chunk } = {}
 local rng = Random.new()
 
+local function returnRig(entry: RigPool)
+	entry.folder.Parent = nil
+	if entry.bar then
+		entry.bar.Enabled = false
+		(entry.bar :: any).Adornee = nil
+	end
+	local bucket = rigPools[entry.look]
+	if not bucket then
+		bucket = {}
+		rigPools[entry.look] = bucket
+	end
+	if #bucket >= MAX_RIG_POOL then
+		entry.folder:Destroy()
+		return
+	end
+	for _, bit in entry.bits do
+		bit.part.Parent = entry.folder
+		bit.part.Size = bit.tplSize
+		bit.part.Color = bit.baseColor
+		bit.part.Material = bit.baseMaterial
+		bit.part.CastShadow = bit.castShadow
+		bit.part.LocalTransparencyModifier = 0
+	end
+	table.insert(bucket, entry)
+end
+
 local function shatter(b: Body, where: Vector3?)
 	local at = where or b.root.Position
+	local entry = b.pooled
+	if entry then
+		entry.pendingChunks = 0
+		b.pooled = nil
+		if entry.bar then
+			entry.bar.Enabled = false
+			(entry.bar :: any).Adornee = nil
+		end
+		entry.folder.Parent = nil
+	end
 	for _, bit in b.bits do
 		local away = (bit.part.Position - at) * V3(1, 0.4, 1)
 		local dir = if away.Magnitude > 0.2 then away.Unit else rng:NextUnitVector()
 		bit.part.Color = bit.color
 		bit.part.Material = bit.material
 		bit.part.Parent = crowd.Parent
+		if entry then
+			entry.pendingChunks += 1
+		end
 		table.insert(chunks, {
 			part = bit.part,
 			v = dir * rng:NextNumber(12, 26) + V3(0, rng:NextNumber(24, 40), 0),
@@ -811,6 +885,8 @@ local function shatter(b: Body, where: Vector3?)
 			t = 0,
 			life = rng:NextNumber(0.7, 1.05) * (if b.look == "furnace" then 1.7 else 1),
 			size = bit.part.Size,
+			owner = entry,
+			bit = bit,
 		})
 	end
 	Creatures.burst(at, if b.look == "furnace" then 90 else 26, b.k * 1.4)
@@ -860,22 +936,25 @@ end
 
 local function remove(b: Body)
 	bodies[b.model] = nil
+	if b.pooled then
+		local entry = b.pooled
+		b.pooled = nil
+		returnRig(entry)
+		return
+	end
 	b.folder:Destroy()
 	if b.bar then
 		b.bar:Destroy()
 	end
 end
 
-local function nameplate(b: Body)
+local function makeNameplate(parent: Instance, isHero: boolean): (BillboardGui, Frame)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Plate"
-	gui.Size = UDim2.fromScale(3.4 * math.sqrt(b.k), 0.42)
-	gui.StudsOffsetWorldSpace =
-		V3(0, (if b.look == "smith" then 3.6 elseif b.look == "imp" then 2.4 else 3) * b.k + 0.7, 0)
+	gui.Size = UDim2.fromScale(3.4, 0.42)
 	gui.AlwaysOnTop = false
 	gui.LightInfluence = 0
 	gui.MaxDistance = 90
-	gui.Adornee = b.root
 	gui.Enabled = false
 	local back = Instance.new("Frame")
 	back.Size = UDim2.fromScale(1, 1)
@@ -890,11 +969,66 @@ local function nameplate(b: Body)
 	fill.Position = UDim2.fromScale(0.03, 0.5)
 	fill.Size = UDim2.fromScale(0.94, 0.6)
 	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = if b.model:GetAttribute("Side") == "hero" then P.Teal else P.Ember
+	fill.BackgroundColor3 = if isHero then P.Teal else P.Ember
 	fill.Parent = back
 	c:Clone().Parent = fill
-	gui.Parent = b.folder
-	b.bar, b.fill = gui, fill
+	gui.Parent = parent
+	return gui, fill
+end
+
+local function buildPooledRig(look: string): RigPool
+	local folder = Instance.new("Model")
+	folder.Name = look
+	local bits: { [string]: Bit } = {}
+	for _, e in PARTS[look] do
+		local name = e[1]
+		local tpl = templateOf(name)
+		if tpl then
+			local part = tpl:Clone()
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			local castShadow = not string.find(name, "glow")
+			part.CastShadow = castShadow
+			part.Parent = folder
+			bits[name] = {
+				part = part,
+				tplSize = tpl.Size,
+				off = (tpl:GetAttribute("Offset") :: Vector3?) or Vector3.zero,
+				k = 1,
+				color = part.Color,
+				material = part.Material,
+				baseColor = part.Color,
+				baseMaterial = part.Material,
+				castShadow = castShadow,
+				scale = 1,
+			}
+		end
+	end
+	local bar, fill = makeNameplate(folder, false)
+	return {
+		look = look,
+		folder = folder,
+		bits = bits,
+		bar = bar,
+		fill = fill,
+		pendingChunks = 0,
+	}
+end
+
+prewarmPools = function()
+	for _, spec in { { "imp", 4 }, { "golem", 3 }, { "brute", 2 } } do
+		local look, count = spec[1] :: string, spec[2] :: number
+		local bucket = rigPools[look]
+		if not bucket then
+			bucket = {}
+			rigPools[look] = bucket
+		end
+		for _ = 1, count do
+			table.insert(bucket, buildPooledRig(look))
+		end
+	end
 end
 
 local function adopt(inst: Instance, keep: (any) -> any)
@@ -915,39 +1049,93 @@ local function adopt(inst: Instance, keep: (any) -> any)
 	end
 	local k = (model:GetAttribute("Scale") :: number?) or 1
 	local tint = (model:GetAttribute("Tint") :: Color3?) or W
-	local folder = Instance.new("Model")
-	folder.Name = look
-	local bits: { [string]: Bit } = {}
-	for _, e in PARTS[look] do
-		local name = e[1]
-		local ally = model:GetAttribute("Side") == "hero"
-		local tpl = if ally or name ~= "smith_sash" then templateOf(name) else nil
-		if ally then
-			tpl = templateOf((string.gsub(name, "^smith_", "ally_"))) or tpl
+	local ally = model:GetAttribute("Side") == "hero"
+	local folder: Model
+	local bits: { [string]: Bit }
+	local bar: BillboardGui? = nil
+	local fill: Frame? = nil
+	local pooled: RigPool? = nil
+	if POOLABLE[look] and not ally then
+		local bucket = rigPools[look]
+		local entry: RigPool
+		if bucket and #bucket > 0 then
+			entry = bucket[#bucket]
+			bucket[#bucket] = nil
+		else
+			entry = buildPooledRig(look)
 		end
-		if tpl then
-			local part = tpl:Clone()
-			part.Anchored = true
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-			part.CastShadow = not string.find(name, "glow")
-			part.Size = tpl.Size * k
-			if name == "smith_body" then
-				part.Color = if ally then ALLY_SHIRT else tint
-			elseif name == "furnace_body" then
-				part.Color = W:Lerp(tint, 0.4)
+		pooled = entry
+		folder = entry.folder
+		bits = entry.bits
+		bar = entry.bar
+		fill = entry.fill
+		for _, bit in bits do
+			bit.k = k
+			bit.part.Size = bit.tplSize * k
+			bit.part.CFrame = root.CFrame
+			bit.part.Color = bit.baseColor
+			bit.part.Material = bit.baseMaterial
+			bit.part.CastShadow = bit.castShadow
+			bit.part.LocalTransparencyModifier = 0
+			bit.color = bit.baseColor
+			bit.material = bit.baseMaterial
+			bit.part.Parent = folder
+		end
+		if bar then
+			bar.Size = UDim2.fromScale(3.4 * math.sqrt(k), 0.42)
+			bar.StudsOffsetWorldSpace = V3(0, (if look == "imp" then 2.4 else 3) * k + 0.7, 0)
+			bar.Adornee = root
+			bar.Enabled = false
+		end
+		if fill then
+			fill.Size = UDim2.fromScale(0.94, 0.6)
+		end
+	else
+		folder = Instance.new("Model")
+		folder.Name = look
+		bits = {}
+		for _, e in PARTS[look] do
+			local name = e[1]
+			local tpl = if ally or name ~= "smith_sash" then templateOf(name) else nil
+			if ally then
+				tpl = templateOf((string.gsub(name, "^smith_", "ally_"))) or tpl
 			end
-			part.CFrame = root.CFrame
-			part.Parent = folder
-			bits[name] = {
-				part = part,
-				off = (tpl:GetAttribute("Offset") :: Vector3?) or Vector3.zero,
-				k = k,
-				color = part.Color,
-				material = part.Material,
-				scale = 1,
-			}
+			if tpl then
+				local part = tpl:Clone()
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+				local castShadow = not string.find(name, "glow")
+				part.CastShadow = castShadow
+				part.Size = tpl.Size * k
+				if name == "smith_body" then
+					part.Color = if ally then ALLY_SHIRT else tint
+				elseif name == "furnace_body" then
+					part.Color = W:Lerp(tint, 0.4)
+				end
+				part.CFrame = root.CFrame
+				part.Parent = folder
+				bits[name] = {
+					part = part,
+					tplSize = tpl.Size,
+					off = (tpl:GetAttribute("Offset") :: Vector3?) or Vector3.zero,
+					k = k,
+					color = part.Color,
+					material = part.Material,
+					baseColor = part.Color,
+					baseMaterial = part.Material,
+					castShadow = castShadow,
+					scale = 1,
+				}
+			end
+		end
+		if look ~= "furnace" then
+			bar, fill = makeNameplate(folder, ally)
+			bar.Size = UDim2.fromScale(3.4 * math.sqrt(k), 0.42)
+			bar.StudsOffsetWorldSpace =
+				V3(0, (if look == "smith" then 3.6 elseif look == "imp" then 2.4 else 3) * k + 0.7, 0)
+			bar.Adornee = root
 		end
 	end
 	folder.Parent = crowd
@@ -967,23 +1155,21 @@ local function adopt(inst: Instance, keep: (any) -> any)
 		hurtAt = -10,
 		hp = hum.Health,
 		seed = rng:NextNumber(0, 9),
-		bar = nil,
-		fill = nil,
+		bar = bar,
+		fill = fill,
 		flash = false,
 		tint = tint,
 		clock = os.clock(),
 		veil = 0,
 		flight = nil,
 		lit = false,
-		ally = model:GetAttribute("Side") == "hero",
+		ally = ally,
 		barShown = false,
 		lastHpFrac = -1,
 		weaponGrip = nil,
+		pooled = pooled,
 	}
 	bodies[model] = b
-	if look ~= "furnace" then
-		nameplate(b)
-	end
 	if look ~= "dummy" and look ~= "smith" then
 		Creatures.burst(root.Position - V3(0, 2 * k, 0), 14, k)
 	end
@@ -1254,8 +1440,17 @@ function Creatures.start()
 			local c = chunks[i]
 			c.t += step
 			if c.t >= c.life then
-				c.part:Destroy()
 				table.remove(chunks, i)
+				local owner = c.owner
+				if owner then
+					c.part.Parent = owner.folder
+					owner.pendingChunks -= 1
+					if owner.pendingChunks <= 0 then
+						returnRig(owner)
+					end
+				else
+					c.part:Destroy()
+				end
 			else
 				c.v += V3(0, -95 * step, 0)
 				local f = c.t / c.life

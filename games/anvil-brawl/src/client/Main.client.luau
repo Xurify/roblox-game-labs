@@ -122,7 +122,7 @@ end
 
 task.spawn(function()
 	local t0 = os.clock()
-	local pending = 3
+	local pending = 4
 	local function done()
 		pending -= 1
 	end
@@ -132,6 +132,10 @@ task.spawn(function()
 				Title.progress(p * 0.9)
 			end)
 		end)
+		done()
+	end)
+	task.spawn(function()
+		try("Sky", Crater.sky)
 		done()
 	end)
 	task.spawn(function()
