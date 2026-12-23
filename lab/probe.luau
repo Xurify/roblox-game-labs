@@ -570,8 +570,10 @@ return function(Lab: any)
 			end
 		end
 		local lens = {}
+		-- A cockpit is meant to be around the lens: a game says so by naming its folder in workspace "Cab".
+		local cab = workspace:FindFirstChild("Cab")
 		for _, p in close do
-			if (p.Position - eye).Magnitude - p.Size.Magnitude / 2 < NEAR then
+			if not (cab and p:IsDescendantOf(cab)) and (p.Position - eye).Magnitude - p.Size.Magnitude / 2 < NEAR then
 				table.insert(lens, p)
 			end
 		end
