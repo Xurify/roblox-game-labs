@@ -945,6 +945,9 @@ end
 
 function Props.prepare()
 	for name, part in Mesh.all(J) do
+		if name == "frame" or name == "sconce" or name == "pendant" then
+			part.CastShadow = false
+		end
 		kinds[name] = part
 	end
 end

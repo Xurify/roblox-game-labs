@@ -509,7 +509,7 @@ function Hall.install()
 		local flight = Shell.flight(16, 8, 14, C(206, 188, 156), if night then P.night else P.burgundy, false)
 		for _, p in flight do
 			local q = keep(Mesh.place(p, origin * CF(0, 0, -6), root)) :: MeshPart
-			q.CastShadow = true
+			q.CastShadow = p.Name == "steps"
 		end
 		local upper = Shell.flight(16, 8, 7.4, C(206, 188, 156), if night then P.night else P.burgundy, true)
 		for s = -1, 1, 2 do

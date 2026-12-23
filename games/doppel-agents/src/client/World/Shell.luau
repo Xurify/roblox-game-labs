@@ -199,6 +199,16 @@ function Shell.prepare()
 		end,
 	}
 	for name, part in Mesh.all(jobs) do
+		if
+			name == "cornice"
+			or name == "chair"
+			or name == "skirting"
+			or name == "arch"
+			or name == "mullion"
+			or name == "baluster"
+		then
+			part.CastShadow = false
+		end
 		meshes[name] = part
 	end
 	root.Parent = workspace
@@ -358,7 +368,7 @@ function Shell.install()
 		local cf = frame * CF(-run / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
 		for _, p in Shell.flight(run, rise, width, C(116, 70, 44), P.burgundy, true) do
 			local q = keep(Mesh.place(p, cf, root)) :: MeshPart
-			q.CastShadow = true
+			q.CastShadow = p.Name == "steps"
 		end
 	end)
 end
@@ -412,6 +422,7 @@ function Shell.flight(
 	end
 	if r then
 		r.Material = Enum.Material.SmoothPlastic
+		r.CastShadow = false
 		table.insert(made, r)
 	end
 	flights[key] = made
