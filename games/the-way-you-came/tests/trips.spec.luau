@@ -218,6 +218,19 @@ return function(t)
 		t.eq(w.find("again"), nil)
 	end)
 
+	t.test("a crash while you turn round pays, and the question knows it", function()
+		local w = porch(2)
+		local had = w.find("saved").data.have
+		Run.player(w.run, 1).have += 5 -- what a crash does
+		w.go(1, 0, 2)
+		local c = w.find("choose").data
+		t.ok(c.have >= had + 5, "counted")
+		t.eq(c.lose, c.have)
+		Run.choose(w.run, 1, false, w.t)
+		w.tick()
+		t.eq(w.find("out").data.buttons, c.have, "what it said is what you get")
+	end)
+
 	t.test("caught on the second trip: the people stay out, the buttons are gone, the night is over", function()
 		local w = porch(2)
 		w.go(1, 0, 2)

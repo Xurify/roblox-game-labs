@@ -693,6 +693,9 @@ end
 -- What will it be?
 local function question(run: Run, t: number)
 	local who = run.next or run.who
+	-- dolls that broke while you turned round: they paid, and may have earned a star
+	bank(run)
+	count(run)
 	run.asked = true
 	run.till = if #run.players > 1 then t + Config.ChooseFriends else nil
 	say(run, "choose", {
