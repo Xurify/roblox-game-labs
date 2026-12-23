@@ -1,0 +1,527 @@
+--!strict
+-- One evening: who is how big, who holds what, what is prepared, what the cat has, who is through the little door.
+-- The server runs it. Players report where they are (Round.moved) and ask for things (Round.act). Everything that
+-- happens is put into r.out as { kind, ... }; the server passes it on and the client shows it.
+local Body = require("./Body")
+local Cat = require("./Cat")
+local Rng = require("./Rng")
+local Room = require("./Room")
+local Size = require("./Size")
+local Town = require("./Town")
+local Train = require("./Train")
+local Vacuum = require("./Vacuum")
+
+local Round = {}
+
+Round.Close = 240 -- the little door is shut for the night
+Round.Flap = 2.2 -- seconds the flap still swings after the cat or the train
+Round.Bulbs = 9 -- lit every evening
+Round.Late = 55 -- with friends one of you stays big this much longer
+
+export type Item = {
+	uid: number,
+	what: string,
+	state: string, -- shelf, held, ground, cat, basket, town
+	x: number,
+	y: number,
+	z: number,
+	size: number, -- the body height it fits to; it shrinks with whoever holds it
+	by: number?,
+	free: number, -- not to be taken by the vacuum again before this second
+}
+export type Player = {
+	id: number,
+	born: number,
+	late: number,
+	x: number,
+	y: number,
+	z: number,
+	vx: number,
+	vz: number,
+	h: number,
+	ride: boolean,
+	hold: Item?,
+	tool: string?,
+	town: boolean,
+	got: string?,
+	bulbs: number,
+	did: { string },
+	first: number?, -- when the first thing was in the hand
+	caught: number,
+	inHand: number?, -- of this friend
+	carries: number?,
+	drunk: boolean, -- drank the cup: the way down goes five times as fast
+	bad: number, -- impossible moves in a row, see the server
+}
+export type Round = {
+	t: number,
+	rng: Rng.Rng,
+	seed: number,
+	done: { [string]: boolean },
+	kept: { [string]: boolean },
+	world: Room.World,
+	items: { Item },
+	tools: { [string]: { x: number, y: number, z: number, by: number?, used: boolean } },
+	bulbs: { [number]: boolean },
+	cat: Cat.Cat,
+	train: Train.Train,
+	vacStart: number,
+	flap: number, -- the flap in the door is open until this second
+	players: { [number]: Player },
+	order: { number },
+	out: { any },
+	over: boolean,
+	close: number, -- the second at which the little door shuts
+}
+
+function Round.new(seed: number, shelf: { string }, kept: { string }): Round
+	local rng = Rng.new(seed)
+	for _ = 1, 3 do
+		rng:next()
+	end
+	local done: { [string]: boolean } = {}
+	local keep = {}
+	for _, k in kept do
+		done[k], keep[k] = true, true
+	end
+	local tools = {}
+	for _, id in { "ruler", "wagon", "biscuit" } do
+		local places = Room.Tools[id]
+		local p = places[rng:int(1, #places)]
+		tools[id] = { x = p.x, y = p.y, z = p.z, by = nil, used = done[id] == true }
+	end
+	local items: { Item } = {}
+	for i, what in shelf do
+		table.insert(items, {
+			uid = i,
+			what = what,
+			state = "shelf",
+			x = Room.Shelf.x,
+			y = Room.Shelf.y,
+			z = Room.Shelf.z[(i - 1) % 4 + 1],
+			size = Size.Big,
+			by = nil,
+			free = 0,
+		})
+	end
+	local bulbs = {}
+	local n = 0
+	while n < Round.Bulbs do
+		local i = rng:int(1, #Room.Bulbs)
+		if not bulbs[i] then
+			bulbs[i] = true
+			n += 1
+		end
+	end
+	return {
+		t = 0,
+		rng = rng,
+		seed = seed,
+		done = done,
+		kept = keep,
+		world = Room.world(done, Town.solids()),
+		items = items,
+		tools = tools,
+		bulbs = bulbs,
+		cat = Cat.new(),
+		train = Train.new(),
+		vacStart = rng:next(),
+		flap = 0,
+		players = {},
+		order = {},
+		out = {},
+		over = false,
+		close = Round.Close,
+	}
+end
+
+function Round.join(r: Round, id: number, late: number): Player
+	local n = #r.order
+	local p: Player = {
+		id = id,
+		born = r.t,
+		late = late,
+		x = Room.Spawn.x + (n % 2) * 14,
+		y = 0,
+		z = Room.Spawn.z + (n % 4) * 16 - (if n > 0 then 8 else 0),
+		vx = 0,
+		vz = 0,
+		h = Size.Big,
+		ride = false,
+		hold = nil,
+		tool = nil,
+		town = false,
+		got = nil,
+		bulbs = 0,
+		did = {},
+		first = nil,
+		caught = 0,
+		inHand = nil,
+		carries = nil,
+		drunk = false,
+		bad = 0,
+	}
+	r.players[id] = p
+	table.insert(r.order, id)
+	return p
+end
+
+local function drop(r: Round, p: Player, x: number, y: number, z: number)
+	local it = p.hold
+	if it then
+		it.state, it.by, it.x, it.y, it.z = "ground", nil, x, y, z
+		it.free = r.t + 2
+		p.hold = nil
+		table.insert(r.out, { kind = "drop", id = p.id, uid = it.uid, x = x, y = y, z = z })
+	end
+end
+
+function Round.leave(r: Round, id: number)
+	local p = r.players[id]
+	if not p then
+		return
+	end
+	if p.hold and not p.town then
+		drop(r, p, p.x, p.y, p.z)
+	end
+	if p.tool then
+		r.tools[p.tool].by = nil
+	end
+	if p.inHand then
+		local q = r.players[p.inHand]
+		if q then
+			q.carries = nil
+		end
+	end
+	if p.carries then
+		local q = r.players[p.carries]
+		if q then
+			q.inHand = nil
+		end
+	end
+	r.players[id] = nil
+	table.remove(r.order, table.find(r.order, id) or 0)
+end
+
+function Round.height(r: Round, p: Player): number
+	return Size.at(r.t - p.born, p.late)
+end
+
+-- how heavy the thing in your hands is for you right now
+function Round.weight(p: Player): number
+	local it = p.hold
+	if not it then
+		return 0
+	end
+	return Town.Of[it.what].weight + math.clamp((it.size / p.h - 1.08) * 2.4, 0, 2.6)
+end
+
+function Round.env(r: Round, p: Player): Body.Env
+	local v = r.train.v * Train.dir(r.train)
+	return {
+		t = r.t,
+		weight = Round.weight(p),
+		loco = Train.pose(r.train.s, v),
+		wagon = if r.done.wagon then Train.pose(r.train.s - Train.Gap, v) else nil,
+		vac = Vacuum.pose(r.t, r.vacStart),
+	}
+end
+
+local function dist(p: Player, x: number, z: number): number
+	return math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2)
+end
+
+-- can this player do it from here? The client asks the same question to know what to show.
+function Round.can(r: Round, p: Player, verb: string, arg: any): boolean
+	if p.town or r.over or p.inHand then
+		return false
+	end
+	local reach = Size.reach(p.h)
+	local function high(y: number): boolean
+		return y > p.y - p.h * 0.6 - 1.5 and y < p.y + p.h * 1.25 + 1
+	end
+	if verb == "take" then
+		local it = r.items[arg]
+		if not it or not (it.state == "shelf" or it.state == "ground" or it.state == "basket") then
+			return false
+		end
+		if p.hold and not (p.hold.state == "held" and it.state == "shelf" and p.h > 20) then
+			return false
+		end
+		local slack = if it.state == "shelf" then 6 else it.size * 0.3
+		return dist(p, it.x, it.z) < reach + slack and high(it.y)
+	elseif verb == "tool" then
+		local t = r.tools[arg]
+		return t ~= nil
+			and not t.used
+			and not t.by
+			and p.tool ~= arg
+			and p.h >= Room.PrepOf[arg].minH
+			and dist(p, t.x, t.z) < reach + 5
+			and high(t.y)
+	elseif verb == "prep" then
+		local s = Room.PrepOf[arg]
+		if not s or r.done[arg] or p.h < s.minH or (s.tool and p.tool ~= s.tool) then
+			return false
+		end
+		if arg == "cat" and r.cat.state ~= "sleep" then
+			return false
+		end
+		return dist(p, s.x, s.z) < reach + 8 and (high(s.y) or p.h > 16)
+	elseif verb == "pet" then
+		local c = r.cat
+		return p.h > 16
+			and dist(p, c.x, c.z) < reach + 6
+			and (c.state == "walk" or c.state == "sit" or c.state == "run" or c.state == "nap")
+	elseif verb == "drink" then
+		return not p.drunk and p.h > 4 and dist(p, Room.Cup.x, Room.Cup.z) < reach + 10 and high(Room.Cup.y)
+	elseif verb == "lift" then
+		local q = r.players[arg]
+		return q ~= nil
+			and q.id ~= p.id
+			and not p.carries
+			and not q.inHand
+			and not q.town
+			and p.h > 12
+			and q.h < p.h * 0.3
+			and dist(p, q.x, q.z) < reach + 3
+			and q.y < p.h * 1.2
+	elseif verb == "set" then
+		return p.carries ~= nil
+	elseif verb == "put" then
+		return p.hold ~= nil
+	end
+	return false
+end
+
+-- the highest free surface under a point that somebody can put a friend on
+local surface: { Room.Solid } = {}
+function Round.top(r: Round, x: number, z: number, below: number): number
+	r.world:near(x, z, 1, surface)
+	local y = 0
+	for _, s in surface do
+		if s.y1 > y and s.y1 <= below and x > s.x0 and x < s.x1 and z > s.z0 and z < s.z1 and not s.minH then
+			y = s.y1
+		end
+	end
+	return y
+end
+
+function Round.act(r: Round, id: number, verb: string, arg: any): boolean
+	local p = r.players[id]
+	if not p or not Round.can(r, p, verb, arg) then
+		return false
+	end
+	if verb == "take" then
+		local it = r.items[arg]
+		local old = p.hold
+		if old then -- back on the shelf where the new one stood
+			old.state, old.by, old.x, old.y, old.z, old.size = "shelf", nil, it.x, it.y, it.z, Size.Big
+			table.insert(
+				r.out,
+				{ kind = "drop", id = id, uid = old.uid, x = old.x, y = old.y, z = old.z, shelf = true }
+			)
+		end
+		it.state, it.by = "held", id
+		p.hold = it
+		p.first = p.first or r.t
+		table.insert(r.out, { kind = "take", id = id, uid = it.uid })
+	elseif verb == "tool" then
+		local t = r.tools[arg]
+		if p.tool then
+			local o = r.tools[p.tool]
+			o.by, o.x, o.y, o.z = nil, t.x, t.y, t.z
+		end
+		t.by, p.tool = id, arg
+		table.insert(r.out, { kind = "tool", id = id, tool = arg })
+	elseif verb == "prep" then
+		r.done[arg] = true
+		table.insert(p.did, arg)
+		local s = Room.PrepOf[arg]
+		if s.tool then
+			r.tools[s.tool].used, r.tools[s.tool].by, p.tool = true, nil, nil
+		end
+		if arg == "cat" then
+			Cat.pet(r.cat, r.t)
+		end
+		table.insert(r.out, { kind = "prep", id = id, prep = arg })
+	elseif verb == "pet" then
+		Cat.pet(r.cat, r.t)
+		table.insert(r.out, { kind = "pet", id = id })
+	elseif verb == "drink" then
+		p.drunk = true
+		table.insert(r.out, { kind = "drink", id = id })
+	elseif verb == "lift" then
+		local q = r.players[arg]
+		p.carries, q.inHand = q.id, id
+		table.insert(r.out, { kind = "lift", id = id, other = arg })
+	elseif verb == "set" then
+		local q = r.players[p.carries :: number]
+		p.carries = nil
+		if q then
+			q.inHand = nil
+			local yaw = if type(arg) == "number" then arg else 0
+			local f = Size.radius(p.h) + p.h * 0.32
+			local x, z = p.x + math.cos(yaw) * f, p.z + math.sin(yaw) * f
+			q.x, q.y, q.z = x, Round.top(r, x, z, p.h * 0.95), z
+			table.insert(r.out, { kind = "set", id = id, other = q.id, x = q.x, y = q.y, z = q.z })
+		end
+	elseif verb == "put" then
+		drop(r, p, p.x, p.y, p.z)
+	end
+	return true
+end
+
+-- a friend jumps out of the hand
+function Round.hop(r: Round, id: number)
+	local p = r.players[id]
+	local q = p and p.inHand and r.players[p.inHand]
+	if p and q then
+		p.inHand, q.carries = nil, nil
+		table.insert(r.out, { kind = "set", id = q.id, other = id, x = p.x, y = p.y, z = p.z, hop = true })
+	end
+end
+
+function Round.moved(r: Round, id: number, x: number, y: number, z: number, vx: number, vz: number, ride: boolean)
+	local p = r.players[id]
+	if p then
+		p.x, p.y, p.z, p.vx, p.vz, p.ride = x, y, z, vx, vz, ride
+	end
+end
+
+-- the vacuum ran into a player: what they carried is on the floor
+function Round.bump(r: Round, id: number)
+	local p = r.players[id]
+	local v = Vacuum.pose(r.t, r.vacStart)
+	if p and p.hold and not p.town and r.t > p.hold.free and p.h < 9 and dist(p, v.x, v.z) < Body.VacR + 4 then
+		local dx, dz = p.x - v.x, p.z - v.z
+		local d = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+		local hall = Room.Hall
+		drop(
+			r,
+			p,
+			math.clamp(p.x + dx / d * 5, hall.x0 + 3, hall.x1 - 3),
+			0,
+			math.clamp(p.z + dz / d * 5, hall.z0 + 18, hall.z1 - 3)
+		)
+		table.insert(r.out, { kind = "vacuum", id = id })
+	end
+end
+
+local prey: { Cat.Prey } = {}
+function Round.tick(r: Round, dt: number)
+	if r.over then
+		return
+	end
+	r.t += dt
+	Train.step(r.train, r.done.points == true, dt)
+	local engine = Train.at(r.train.s)
+	local c = r.cat
+	if (math.abs(c.x - 244) < 10 and math.abs(c.z - 70) < 8) or (r.train.goal and math.abs(engine - 5 - 244) < 13) then
+		r.flap = r.t + Round.Flap
+	end
+	r.done.flap = r.t < r.flap
+	table.clear(prey)
+	local allIn = #r.order > 0
+	for _, id in r.order do
+		local p = r.players[id]
+		if p.drunk and Round.height(r, p) > 2.4 then
+			p.born -= dt * 5
+		end
+		p.h = Round.height(r, p)
+		if not p.town then
+			local it = p.hold
+			if it then
+				it.x, it.y, it.z = p.x, p.y, p.z
+				it.size = if it.size <= p.h * 1.04 then p.h else math.max(p.h, it.size * math.exp(-0.42 * dt))
+			end
+			local q = p.inHand and r.players[p.inHand]
+			if q then
+				p.x, p.y, p.z = q.x, q.y + q.h * 0.62, q.z
+			end
+			if p.tool and p.h < Room.PrepOf[p.tool].minH then
+				local t = r.tools[p.tool]
+				t.by, t.x, t.y, t.z = nil, p.x, 0.3, p.z
+				p.tool = nil
+			end
+			if p.h < 9 then
+				for i in r.bulbs do
+					local b = Room.Bulbs[i]
+					if math.abs(p.y - b.y) < p.h + 1 and dist(p, b.x, b.z) < p.h * 0.5 + 1.4 then
+						r.bulbs[i] = nil
+						p.bulbs += 1
+						table.insert(r.out, { kind = "bulb", id = id, bulb = i })
+						break
+					end
+				end
+			end
+			if p.x > Room.Door.inside and math.abs(p.z - Room.Door.z) < 4 and p.y < 5 then
+				p.town = true
+				if p.hold then
+					p.got = p.hold.what
+					p.hold.state = "town"
+				end
+				table.insert(r.out, { kind = "town", id = id, got = p.got, t = r.t })
+			end
+		end
+		allIn = allIn and p.town
+		local hold = p.hold
+		table.insert(prey, {
+			id = id,
+			x = p.x,
+			y = p.y,
+			z = p.z,
+			vx = p.vx,
+			vz = p.vz,
+			h = p.h,
+			holds = hold ~= nil,
+			loud = if hold then Town.Of[hold.what].loud else 1,
+			safe = p.town or p.inHand ~= nil or (p.ride and r.train.v > 6),
+		})
+	end
+	local was = r.cat.state
+	local caught = Cat.step(r.cat, r.world, prey, r.t, dt, function()
+		return r.rng:next()
+	end)
+	if caught then
+		local p = r.players[caught]
+		local it = p.hold
+		if it then
+			it.state, it.by, p.hold = "cat", nil, nil
+			p.caught += 1
+			table.insert(r.out, { kind = "caught", id = caught, uid = it.uid })
+		end
+	end
+	if was ~= r.cat.state then
+		table.insert(r.out, { kind = "cat", state = r.cat.state, id = r.cat.target })
+	end
+	for _, it in r.items do
+		if it.state == "cat" then
+			it.x, it.y, it.z = r.cat.x, 4, r.cat.z
+			if r.cat.state == "nap" then
+				it.state, it.x, it.y, it.z = "basket", Room.Basket.x, Room.Basket.y, Room.Basket.z
+				table.insert(r.out, { kind = "basket", uid = it.uid })
+			end
+		end
+	end
+	if allIn or r.t >= r.close then
+		r.over = true
+		table.insert(r.out, { kind = "over" })
+	end
+end
+
+-- how far the thing still was from the little door, in studs; nil if this player never held one
+function Round.missing(r: Round, id: number): (string?, number)
+	local best: Item?, bd = nil, math.huge
+	for _, it in r.items do
+		if it.state ~= "shelf" and it.state ~= "town" then
+			local d = math.sqrt((it.x - Room.Door.x) ^ 2 + (it.z - Room.Door.z) ^ 2)
+			if (it.by == id or it.by == nil) and d < bd then
+				best, bd = it, d
+			end
+		end
+	end
+	return best and best.what, bd
+end
+
+return Round
