@@ -67,7 +67,7 @@ for b in bad:
     print("LOOK AT", b)
 known = draw.names(ids)
 # which name uses which group
-rec = open(os.path.join(GAME, "src/client/Sounds/Recipes.luau"), encoding="utf8").read() if os.path.exists(os.path.join(GAME, "src/client/Sounds/Recipes.luau")) else ""
+rec = "".join(open(os.path.join(GAME, "src/client/Sounds", f), encoding="utf8").read() for f in ("Recipes.luau", "Places.luau") if os.path.exists(os.path.join(GAME, "src/client/Sounds", f)))
 used = {}
 for m in re.finditer(r"\n\t([\w]+) = \{(.*?)\n\t\}|\n\t([\w]+) = \{(.*)\},?\n", rec, re.S):
     name, body = (m[1], m[2]) if m[1] else (m[3], m[4])

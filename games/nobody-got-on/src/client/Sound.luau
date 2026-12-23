@@ -31,18 +31,30 @@ end
 table.sort(Sound.names)
 
 local bellAt, rowOut, rowAt = -9, 0, -9
--- names the game has used so far for something we now know better
-local function known(name: string): string
+-- a few names mean different things in different moments
+local function known(name: string, at: Vector3?): string
 	local t = os.clock()
 	if name == "bell" then
 		bellAt = t
-	elseif name == "brake" and t - bellAt < 0.5 then
-		return "cord_brake"
+	elseif name == "brake" then
+		return if t - bellAt < 0.5 then "cord_brake" elseif Night.coming() then "arrive_brake" else name
+	elseif name == "shutter" and at and at.Z > 20 then
+		return "hall_shut"
 	elseif name == "lampout" then
-		-- one after the other from the back: give each its place
+		if at then
+			-- the row it hangs over: 1 = the last one, 5 = right behind you. The tail light and the lamp over the wheel have no row
+			local row = math.round((17 - at.Z) / 6.5) + 1
+			if at.Z < -13 then
+				Night.black()
+			end
+			return if row >= 1 and row <= 5 then "lamps_out_" .. row else name
+		end
 		rowOut = if t - rowAt < 1.5 then rowOut + 1 else 1
 		rowAt = t
-		return "lamps_out_" .. math.min(rowOut, 5)
+		if rowOut == 7 then
+			Night.black()
+		end
+		return if rowOut <= 5 then "lamps_out_" .. rowOut else name
 	elseif name == "bump" then
 		Night.shake(1)
 	elseif name == "rattle" then
@@ -58,7 +70,7 @@ function Sound.play(name: string, volume: number?)
 	Sfx.play(known(name), { vol = volume })
 end
 function Sound.at(name: string, position: Vector3, volume: number?)
-	Sfx.play(known(name), { at = position, vol = volume })
+	Sfx.play(known(name, position), { at = position, vol = volume })
 end
 local function say(name: string, at: Vector3?, volume: number?, pitch: number?)
 	Sfx.play(name, { at = at, vol = volume, pitch = pitch })

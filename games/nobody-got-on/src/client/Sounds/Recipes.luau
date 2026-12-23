@@ -7,6 +7,7 @@ The ladder (nothing may be louder than the thing you must hear):
 
 `once`: several names that mean the same moment. Only the first one is heard, so two scripts may both ask for it. ]]
 local Kit = require(script.Parent.Parent.SoundKit)
+local Places = require(script.Parent.Places)
 type Recipe = Kit.Recipe
 
 local FRONT = Vector3.new(0, 0.5, -26) -- outside, in front of the radiator
@@ -58,16 +59,33 @@ local Recipes: { [string]: Recipe } = {
 			{ s = "bench", vol = 0.2, at = 0.35, pitch = 0.9 },
 		},
 	},
+	-- the last seconds before a place: iron on iron, everything leans forward. No air yet, that comes when it stands
 	arrive_brake = {
 		on = "cabin",
 		once = "brake",
-		gap = 4,
+		gap = 5,
 		layers = {
-			{ s = "brakesqueak", vol = 0.15, pitch = 0.92, low = 5000 },
-			{ s = "windowshake", vol = 0.18, at = 0.35 },
-			{ s = "bench", vol = 0.16, at = 0.6, pitch = 0.85 },
-			{ s = "airbrake", vol = 0.42, at = 1.1, low = 7000 },
+			{ s = "brakesqueak", vol = 0.1, pitch = 0.86, low = 4200 },
+			{ s = "bench", vol = 0.12, at = 0.5, pitch = 0.9 },
+			{ s = "brakesqueak", vol = 0.15, at = 1.35, pitch = 0.94, low = 5000 },
+			{ s = "windowshake", vol = 0.16, at = 1.7 },
 		},
+	},
+	-- it stands: the bus lets go of its air and sinks back
+	hiss = {
+		on = "cabin",
+		once = "hiss",
+		gap = 3,
+		layers = {
+			{ s = "airbrake", vol = 0.4, low = 7000, fall = 0.25 },
+			{ s = "bench", vol = 0.13, at = 0.45, pitch = 0.82 },
+		},
+	},
+	clink = {
+		on = "cabin",
+		gap = 1.2,
+		jitter = 0.05,
+		layers = { { s = "cups", vol = 0.17, cut = 0.8, fall = 0.3 }, { s = "cup", vol = 0.1, at = 0.45 } },
 	},
 	arrive_silence = {
 		on = "cabin",
@@ -358,6 +376,13 @@ local Recipes: { [string]: Recipe } = {
 	counter_turn = { group = "ui", jitter = 0.05, gap = 0.03, layers = { { s = "knob", vol = 0.16, pitch = 1.3 } } },
 	counter_stop = { group = "ui", layers = { { s = "register", vol = 0.26, fall = 0.7 } } },
 	roll_wind = { group = "ui", gap = 0.3, layers = { { s = "shade", vol = 0.26, fall = 0.15 } } },
+	-- one line of the roll goes by; roll_wind is the whole way
+	roll_turn = {
+		group = "ui",
+		jitter = 0.05,
+		gap = 0.045,
+		layers = { { s = "clack", vol = 0.12, pitch = 1.2, cut = 0.12 }, { s = "cloth", vol = 0.08, cut = 0.16 } },
+	},
 	roll_stop = {
 		group = "ui",
 		layers = { { s = "thud", vol = 0.2, low = 4000 }, { s = "knob", vol = 0.12, at = 0.02 } },
@@ -378,6 +403,81 @@ local Recipes: { [string]: Recipe } = {
 		group = "ui",
 		jitter = 0.05,
 		layers = { { s = "paper", vol = 0.18 }, { s = "thud", vol = 0.1, at = 0.14, pitch = 1.3 } },
+	},
+	-- a finger goes over it: a fingernail on brass
+	badge_touch = { group = "ui", jitter = 0.08, gap = 0.04, layers = { { s = "knob", vol = 0.055, pitch = 1.6 } } },
+	-- one stitch; patch_sew is the whole seam
+	stitch = {
+		group = "ui",
+		jitter = 0.09,
+		gap = 0.035,
+		layers = { { s = "stitch", vol = 0.14, high = 500 }, { s = "cloth", vol = 0.05, cut = 0.14 } },
+	},
+	rope_down = {
+		group = "ui",
+		layers = {
+			{ s = "chain", vol = 0.05, low = 5000 },
+			{ s = "cloth", vol = 0.12, pitch = 0.9 },
+			{ s = "pullchain", vol = 0.12, at = 0.16, cut = 0.25, pitch = 0.9 },
+		},
+	},
+	ticket_gold = {
+		group = "ui",
+		layers = { { s = "paper", vol = 0.2 }, { s = "doorbell", vol = 0.2, at = 0.1, fall = 1.4 } },
+	},
+	ticket_done = {
+		group = "ui",
+		jitter = 0.05,
+		layers = { { s = "paper", vol = 0.14, pitch = 0.9 }, { s = "cloth", vol = 0.06, at = 0.1 } },
+	},
+	machine = { group = "ui", layers = { { s = "crank", vol = 0.26 }, { s = "clack", vol = 0.12, at = 0.24 } } },
+	stamp_best = {
+		group = "ui",
+		gap = 0.3,
+		duck = 0.4,
+		duckFor = 0.8,
+		layers = {
+			{ s = "thud", vol = 0.72, pitch = 0.86 },
+			{ s = "giant", vol = 0.2, low = 320, cut = 0.6, fall = 0.3 },
+			{ s = "clack", vol = 0.18, at = 0.01, pitch = 0.7 },
+			{ s = "enamel", vol = 0.05, at = 0.05, pitch = 1.4 },
+		},
+	},
+	-- the one who never got on, on the ticket: ink runs along the seats, then somebody breathes
+	ink = {
+		group = "ui",
+		jitter = 0.08,
+		layers = {
+			{ s = "drip", vol = 0.18, pitch = 0.5, low = 2200 },
+			{ s = "cloth", vol = 0.06, at = 0.04, pitch = 0.6 },
+		},
+	},
+	eyes = {
+		group = "ui",
+		duck = 0.5,
+		duckFor = 1,
+		layers = { { s = "breath", vol = 0.16, pitch = 0.72, low = 4000 } },
+	},
+	sold = {
+		group = "ui",
+		layers = {
+			{ s = "scissors", vol = 0.2 },
+			{ s = "paper", vol = 0.1, at = 0.06 },
+			{ s = "coin", vol = 0.22, at = 0.2 },
+		},
+	},
+	card_up = {
+		group = "ui",
+		jitter = 0.04,
+		layers = {
+			{ s = "chain", vol = 0.05, low = 5500 },
+			{ s = "thud", vol = 0.15, at = 0.03, pitch = 1.1, low = 3500 },
+		},
+	},
+	card_away = {
+		group = "ui",
+		jitter = 0.04,
+		layers = { { s = "cloth", vol = 0.1 }, { s = "chain", vol = 0.03, low = 5000 } },
 	},
 	-- ------------------------------------------------------------ steps
 	step_wood = {
@@ -441,6 +541,17 @@ local Recipes: { [string]: Recipe } = {
 			{ s = "bang", vol = 0.45, at = 5.4 },
 		},
 	},
+	-- the same doors come down behind you when you are home
+	hall_shut = {
+		on = "out",
+		gap = 6,
+		reach = 170,
+		place = Vector3.new(0, 10, 56),
+		layers = {
+			{ s = "halldoor", vol = 0.34, pitch = 0.92, rise = 0.2, cut = 3.2, fall = 0.5 },
+			{ s = "bang", vol = 0.5, at = 3.3, pitch = 0.85 },
+		},
+	},
 	drip = { group = "amb", jitter = 0.1, reach = 80, layers = { { s = "drip", vol = 0.09, high = 500 } } },
 	hall_bang = { group = "amb", jitter = 0.12, reach = 200, layers = { { s = "bang", vol = 0.16, fall = 0.3 } } },
 	paper_rise = {
@@ -502,10 +613,46 @@ Recipes.horn.place = FRONT
 Recipes.hall_doors.place = AHEAD
 Recipes.fork.place = Vector3.new(0, 7, -50)
 
--- names that mean the same: the scenes may use either
-Recipes.door_fold = Recipes.dooropen
-Recipes.door_fold_shut = Recipes.doorshut
-Recipes.engine_run = Recipes.engine_start
+-- names that mean the same: everybody may use the word that fits
+for name, same in
+	{
+		door_fold = "dooropen",
+		door_fold_shut = "doorshut",
+		engine_run = "engine_start",
+		shutter = "hall_doors",
+		lampon = "headlamps",
+		ui_badge = "badge_in",
+		ui_press = "badge_press",
+		ui_touch = "badge_touch",
+		ui_tick = "badge_touch",
+		ui_stitch = "stitch",
+		ui_undo = "patch_undo",
+		ui_rope = "rope_down",
+		ui_fare = "tag",
+		ui_paid = "ticket_give",
+		ui_gold = "ticket_gold",
+		ui_count = "counter_turn",
+		ui_machine = "machine",
+		ui_print = "ticket_print",
+		ui_stamp = "stamp",
+		ui_best = "stamp_best",
+		ui_done = "ticket_done",
+		ui_ink = "ink",
+		ui_eyes = "eyes",
+		ui_tear = "ticket_tear",
+		ui_sold = "sold",
+		ui_roll = "roll_turn",
+		ui_rolled = "roll_stop",
+		ui_card = "card_up",
+		ui_away = "card_away",
+		ui_wiper = "wiper",
+	}
+do
+	Recipes[name] = Recipes[same]
+end
+for name, r in Places do
+	Recipes[name] = r
+end
 
 -- the lamps go out from the back, row by row: 1 = the last row, 5 = right behind you. Each one is nearer, deeper and drier
 for i = 1, 5 do

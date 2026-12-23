@@ -74,7 +74,12 @@ local LANDS: { [string]: { [string]: any } } = {
 }
 local NONE: { [string]: any } = { ground = "stone" }
 -- stops with weather of their own. The place of a stop also hears its landscape
-local STOPS: { [string]: { [string]: any } } = { Shelter = { rain = 1.15, ground = "wet" } }
+local STOPS: { [string]: { [string]: any } } = {
+	Shelter = { rain = 1.15, ground = "wet" },
+	Count = { gusts = 0.09, fields = 0.1, ground = "stone" },
+	Page = { gusts = 0.08, ground = "paper", paper = 1 },
+	Small = { ground = "none" }, -- the kitchen makes the steps itself, they change with your size
+}
 
 local GROUND: { [Enum.Material]: string } = {
 	[Enum.Material.Wood] = "wood",
@@ -112,6 +117,7 @@ local radioZ = 0 -- the hall stays behind when the bus leaves
 local cups: { [number]: number } = {}
 local lungs: { [number]: number } = {}
 local arriving = false
+local blackAt: number? = nil -- when the last lamp went out
 local calm = 1 -- everything steps back while something big and quiet goes by
 Night.ground = nil :: string?
 Night.wipers = false -- the title may switch them on
@@ -130,6 +136,9 @@ local function ground(pos: Vector3, human: Humanoid, kind: { [string]: any }, ha
 		return "tin"
 	elseif zone == "cabin" then
 		return "wood"
+	end
+	if kind.ground == "none" then
+		return "none"
 	end
 	return Night.ground or GROUND[human.FloorMaterial] or (if hall then "stone" else kind.ground or "stone")
 end
@@ -164,12 +173,11 @@ local function walk(say: Say, dt: number, kind: { [string]: any }, hall: boolean
 				if f.way > 5.2 then
 					f.way = 0
 					f.left = not f.left
-					say(
-						"step_" .. ground(at, human, kind, hall),
-						at - v3(0, 2.6, 0),
-						if p == me then 1 else 0.8,
-						if f.left then 1.03 else 0.97
-					)
+					local under = ground(at, human, kind, hall)
+					if under ~= "none" then
+						local loud, pitch = if p == me then 1 else 0.8, if f.left then 1.03 else 0.97
+						say("step_" .. under, at - v3(0, 2.6, 0), loud, pitch)
+					end
 				end
 			end
 		end
@@ -241,6 +249,11 @@ function Night.step(say: Say, dt: number, now: any, road: any, door: number)
 		if (was == "depot" or was == "home") and phase == "road" then
 			say("hall_doors")
 		end
+		if was == "road" and (phase == "stop" or phase == "home") then
+			-- it stands. The air goes out, then a second of nothing before the door
+			say("hiss")
+			say("arrive_silence")
+		end
 	end
 	since += dt
 	local leg = now.leg
@@ -274,8 +287,13 @@ function Night.step(say: Say, dt: number, now: any, road: any, door: number)
 	local hall = math.clamp(1 - fromHall / 55, 0, 1)
 	ear.hall = toward(ear.hall, hall, dt, 0.4)
 	local lost = phase == "lost"
-	-- lost: the lamps go out, then there is nothing at all until the match
-	local alive = if lost then math.clamp(1 - (since - 1.9) / 0.35, 0, 1) else 1
+	-- lost: when the last lamp is out there is nothing at all until the match
+	if not lost then
+		blackAt = nil
+	elseif not blackAt and since > 4 then
+		blackAt = clock
+	end
+	local alive = if blackAt then math.clamp(1 - (clock - blackAt) / 0.25, 0, 1) else 1
 
 	local c, r, o = ear.cabin, ear.roof, ear.out
 	Desk.set(
@@ -393,7 +411,7 @@ function Night.step(say: Say, dt: number, now: any, road: any, door: number)
 		if leg.ending == "depot" and rest < 6 then
 			say("hall_doors")
 		end
-		if leg.ending ~= "fork" and rest < 1.9 then
+		if leg.ending ~= "fork" and rest < 3.4 then
 			arriving = true
 			say("arrive_brake")
 		end
@@ -464,6 +482,16 @@ function Night.step(say: Say, dt: number, now: any, road: any, door: number)
 	end
 
 	walk(say, dt, if phase == "stop" and stop.ground then stop else land, ear.hall > 0.5)
+end
+
+-- the last lamp is out
+function Night.black()
+	blackAt = blackAt or clock
+end
+
+-- in the last seconds before a place, where a brake is a soft one
+function Night.coming(): boolean
+	return arriving
 end
 
 -- the bus hits something: windows and cups feel it
