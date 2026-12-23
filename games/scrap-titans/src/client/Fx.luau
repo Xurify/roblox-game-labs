@@ -4,6 +4,9 @@
 -- The server says what happened; this decides how it looks, sounds and shakes.
 local RunService = game:GetService("RunService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Weight = require(ReplicatedStorage.Shared.Sim.Weight)
 local Art = require(script.Parent.Art)
 local CameraDrive = require(script.Parent.CameraDrive)
 local Mesh = require(script.Parent.Kit.Mesh)
@@ -1407,11 +1410,12 @@ function Fx.init()
 		if d > 190 then
 			return
 		end
-		dust(pos, if rig.side == "own" then 4 else 2, 6 + force * 4, 1.5)
 		local mine = rig.side == "own"
+		local w = Weight.stomp(if rig.boss then 3.2 else rig.k, force, mine)
+		dust(pos, w.puffs, w.push, w.size)
 		if mine then
 			if not CameraDrive.cockpit() then
-				CameraDrive.shake(0.035 * force)
+				CameraDrive.shake(w.shake)
 			end
 			-- At a run only every second footfall sounds: a walking beat, not a drum roll.
 			heavy = not heavy or force < 0.6
@@ -1422,7 +1426,8 @@ function Fx.init()
 		hear("stomp", pos, mine or rig.boss, {
 			range = 190,
 			power = if rig.boss then 1 else 0.45 + math.min(1, force) * 0.35,
-			vol = if mine then 0.6 else 0.42,
+			vol = w.vol,
+			pitch = w.pitch,
 		})
 	end
 	Rig.OnLift = function(rig)
