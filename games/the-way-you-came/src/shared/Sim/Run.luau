@@ -88,7 +88,8 @@ export type Run = {
 	openings: number, -- gate openings by dolls
 	leftGate: number?, -- the opening on which the person came out
 	catches: number,
-	crashes: number,
+	breaks: number, -- paid or not: a crash or a trap that snapped
+	broke: number, -- dolls: a crash is two
 	bestRow: number,
 	began: number?, -- first step of this try
 	marks: { { t: number, what: string, x: number, z: number, pay: number? } },
@@ -129,7 +130,7 @@ function Run.star(goal: string, have: number): boolean
 end
 
 function Run.need(goal: string): number
-	return if goal == "clean" then 0 elseif goal == "crash1" then 1 elseif goal == "gate2" then 2 else 3
+	return if goal == "clean" then 0 elseif goal == "break1" then 1 elseif goal == "gate2" then 2 else 3
 end
 
 local function fresh(run: Run)
@@ -147,7 +148,8 @@ local function fresh(run: Run)
 	run.doorTill = 0
 	run.openings = 0
 	run.leftGate = nil
-	run.crashes = 0
+	run.breaks = 0
+	run.broke = 0
 	run.bestRow = 0
 	run.began = nil
 	run.marks = {}
@@ -183,7 +185,8 @@ function Run.new(night: Contract.Night): Run
 		openings = 0,
 		leftGate = nil,
 		catches = 0,
-		crashes = 0,
+		breaks = 0,
+		broke = 0,
 		bestRow = 0,
 		began = nil,
 		marks = {},
@@ -399,7 +402,19 @@ function Run.doll(line: Line, k: number, t: number): { x: number, z: number, yaw
 	return { x = x, z = z, yaw = yaw }
 end
 
-local function broken(run: Run, line: Line, doll: Doll, by: string, other: Doll?, pay: number, t: number)
+local function pay(run: Run, id: number, n: number)
+	local p = Run.player(run, id)
+	if p and n > 0 then
+		p.have += n
+		say(run, "buttons", { have = p.have }, id)
+	end
+end
+
+-- who: whose trap or whose dolls. The first few of a night pay, whichever way they broke.
+local function broken(run: Run, line: Line, doll: Doll, by: string, other: Doll?, who: number, t: number)
+	run.breaks += 1
+	run.broke += if other then 2 else 1
+	local n = if run.breaks <= Config.BreakPaid then Config.BreakPay else 0
 	doll.state = "gone"
 	local x, z = doll.x, doll.z
 	if other then
@@ -413,17 +428,11 @@ local function broken(run: Run, line: Line, doll: Doll, by: string, other: Doll?
 		z = z,
 		by = by,
 		other = if other then other.k else nil,
-		pay = pay,
+		pay = n,
+		who = who,
 	})
 	mark(run, t, if by == "trap" then "snap" else "crash", x, z)
-end
-
-local function pay(run: Run, id: number, n: number)
-	local p = Run.player(run, id)
-	if p and n > 0 then
-		p.have += n
-		say(run, "buttons", { have = p.have }, id)
-	end
+	pay(run, who, n)
 end
 
 local function finish(run: Run, t: number, p: Player)
@@ -448,7 +457,7 @@ local function finish(run: Run, t: number, p: Player)
 		then run.catches
 		elseif goal == "gate2" then run.leftGate or 9
 		elseif goal == "close3" then run.bestRow
-		else run.crashes
+		else run.broke
 	local routes = {}
 	local first = run.began or t
 	for _, list in { run.old, run.lines } do
@@ -871,7 +880,7 @@ function Run.nextDoll(run: Run, t: number)
 	if line then
 		-- the whole line moves up: the walk so far counts as if it were longer ago
 		local due = line.began + (line.entered + 1) * Config.Delay
-		line.began -= math.max(0, due - t - Config.DoorBefore)
+		line.began -= math.max(0, due - t - Config.DoorKnock)
 		say(run, "go", { owner = line.owner, began = line.began })
 	end
 end
@@ -936,7 +945,7 @@ function Run.tick(run: Run, t: number)
 				if tr.state == "set" and doll.state == "in" and dist(x, z, tr.x, tr.z) < Config.SnapRange then
 					tr.state = "gone"
 					say(run, "trap", { id = tr.id, x = tr.x, z = tr.z, yaw = tr.yaw, by = tr.by, snapped = true })
-					broken(run, l, doll, "trap", nil, 0, t)
+					broken(run, l, doll, "trap", nil, tr.by, t)
 				end
 			end
 		end
@@ -954,10 +963,7 @@ function Run.tick(run: Run, t: number)
 					and dist(a.x, a.z, b.x, b.z) < Config.Close
 					and clear(run, a.x, a.z, b.x, b.z)
 				then
-					run.crashes += 1
-					local n = if run.crashes <= Config.CrashPaid then Config.CrashPay else 0
-					broken(run, l, a, "crash", b, n, t)
-					pay(run, l.owner, n)
+					broken(run, l, a, "crash", b, l.owner, t)
 				end
 			end
 		end

@@ -628,7 +628,7 @@ local tests: { [string]: (Group, Member, any) -> () } = {
 		end
 	end,
 	jar = function(self, m, n)
-		Profile.pour(m.profile, if type(n) == "number" and n == n then n else Config.JarStep)
+		Profile.pour(m.profile, if type(n) == "number" and n == n then n else 60)
 		self:hello(m)
 		tellPeople(self)
 	end,

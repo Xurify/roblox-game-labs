@@ -469,7 +469,7 @@ function Bots.play(night: Contract.Night, how: string, seed: number, lane_: Lane
 		local began = run.began
 		if began then
 			local since = t - began
-			if since >= Config.Delay - Config.DoorBefore and (since + Config.DoorBefore) % Config.Delay < DT then
+			if since >= Config.Delay - Config.DoorKnock and (since + Config.DoorKnock) % Config.Delay < DT then
 				lastThing = t -- a knock
 			end
 			if out.first == 0 and line and line.entered > 0 then

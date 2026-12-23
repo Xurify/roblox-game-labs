@@ -5,7 +5,8 @@
 --     line:go(began)                  the owner crossed the doorstep at this server time. Clears the old walk
 --     line:feed(list)                 { { t, x, z, yaw } }: t = seconds since `began`, or server time; both work
 --     line:step(now, dt, me)          me = your place in the house, or nil. Call once per frame
---     line.dolls[k]                   { k, here, pos, yaw, speed, walker }; only the ones in the house have here = true
+--     line.dolls[k]                   { k, here, inside, pos, yaw, speed, walker }; here = it has a place in the world,
+--                                     inside = it crossed the doorstep: only now it counts and can catch
 --     line:leave(k) / line:burst(k)   gone quietly / falls apart
 --     line:lever(k) / line:snap(k)    reaches for the lever / its head turns to you for 0.3 s
 --     line:clear() / line:destroy()
@@ -24,6 +25,7 @@ local Wear = require(script.Parent.Wear)
 local Behind = {}
 Behind.__index = Behind
 Behind.Gap = 15
+Behind.Early = 1.2 -- a doll stands on the porch this long before its step, so it is there when the door opens
 
 type Row = { number }
 
@@ -342,7 +344,16 @@ end
 -- ---------------------------------------------------------------- a whole line
 local Line = {}
 Line.__index = Line
-export type One = { k: number, here: boolean, pos: Vector3, yaw: number, speed: number, walker: Behind, gone: boolean }
+export type One = {
+	k: number,
+	here: boolean,
+	inside: boolean,
+	pos: Vector3,
+	yaw: number,
+	speed: number,
+	walker: Behind,
+	gone: boolean,
+}
 export type Line = typeof(setmetatable(
 	{} :: {
 		owner: number,
@@ -462,7 +473,7 @@ function Line.step(self: Line, now: number, dt: number, me: Vector3?)
 		return
 	end
 	local t = now - began
-	local newest = math.floor(t / Behind.Gap)
+	local newest = math.floor((t + Behind.Early) / Behind.Gap)
 	for k = math.max(1, newest - 40), newest do
 		if not self.dolls[k] and not self.gone[k] and #self.walk > 1 then
 			local body = table.remove(self.spare)
@@ -471,8 +482,16 @@ function Line.step(self: Line, now: number, dt: number, me: Vector3?)
 			end
 			local w = Behind.new(self.owner, self.origin, self.parent, Behind.Gap * k, body or Instance.new("Model"))
 			w.list = self.walk
-			self.dolls[k] = { k = k, here = false, pos = Vector3.zero, yaw = 0, speed = 0, walker = w, gone = false }
-			self.onEnter(k)
+			self.dolls[k] = {
+				k = k,
+				here = false,
+				inside = false,
+				pos = Vector3.zero,
+				yaw = 0,
+				speed = 0,
+				walker = w,
+				gone = false,
+			}
 			stock(self)
 		end
 	end
@@ -490,6 +509,10 @@ function Line.step(self: Line, now: number, dt: number, me: Vector3?)
 			self.onStep(k, w.pos)
 		end
 		d.here, d.pos, d.yaw, d.speed = w.here, w.pos, w.yaw, w.speed
+		if not d.inside and t >= Behind.Gap * k then
+			d.inside = true
+			self.onEnter(k)
+		end
 		if d.here then
 			table.insert(near, d)
 		end
@@ -514,7 +537,7 @@ function Line.leave(self: Line, k: number)
 	self.gone[k] = true
 	local d = self.dolls[k]
 	if d then
-		d.gone, d.here = true, false
+		d.gone, d.here, d.inside = true, false, false
 		self.dolls[k] = nil
 		local m = d.walker.model
 		if m and d.walker.root then
@@ -536,7 +559,7 @@ function Line.burst(self: Line, k: number)
 		return
 	end
 	self.dolls[k] = nil
-	d.gone, d.here = true, false
+	d.gone, d.here, d.inside = true, false, false
 	local w = d.walker
 	if w.model then
 		local ahead = CFrame.Angles(0, w.yaw, 0).LookVector

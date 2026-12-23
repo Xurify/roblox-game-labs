@@ -15,9 +15,9 @@ local Words = {}
 
 local GOALS: { [string]: string } = {
 	clean = "Not caught",
-	crash1 = "Crash 2 dolls",
+	break1 = "Break a doll",
 	gate2 = "Out by the 2nd gate",
-	crash3 = "3 crashes",
+	break3 = "Break 3 dolls",
 	close3 = "3 close in a row",
 }
 

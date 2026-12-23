@@ -87,7 +87,7 @@ return function(t)
 		return w
 	end
 
-	t.test("the doorstep starts the line, the door shuts, and opens 2.5 s around every doll", function()
+	t.test("the doorstep starts the line, the door shuts, and opens from 1 s before to 4 s after every doll", function()
 		local w = bed(1)
 		w.join(1)
 		t.ok(Run.front(w.run, w.t), "open before anybody is in")
@@ -97,10 +97,10 @@ return function(t)
 		t.near(go.data.began, 100 + 8 / 12, 0.06, "began at the step")
 		local b = go.data.began
 		for _, k in { 1, 2, 3, 7 } do
-			t.eq(Run.front(w.run, b + 15 * k - 2.6), false, "shut before")
-			t.eq(Run.front(w.run, b + 15 * k - 2.4), true, "open before the doll")
-			t.eq(Run.front(w.run, b + 15 * k + 2.4), true, "open after the doll")
-			t.eq(Run.front(w.run, b + 15 * k + 2.6), false, "shut after")
+			t.eq(Run.front(w.run, b + 15 * k - 1.1), false, "shut before")
+			t.eq(Run.front(w.run, b + 15 * k - 0.9), true, "open before the doll")
+			t.eq(Run.front(w.run, b + 15 * k + 3.9), true, "open after the doll")
+			t.eq(Run.front(w.run, b + 15 * k + 4.1), false, "shut after")
 		end
 	end)
 
@@ -239,6 +239,108 @@ return function(t)
 		t.near(b.t - at, 15, 0.8, "15 s later")
 		t.eq(line.dolls[1].state, "gone")
 		t.eq(line.dolls[2].state, "gone")
+		t.eq(w.run.broke, 2, "two dolls")
+	end)
+
+	t.test("three breaks a night pay, traps and crashes together; the fourth counts but pays nothing", function()
+		local w = bed(1)
+		w.join(1)
+		w.to(1, w.lane.length)
+		local want = { 5, 5, 5, 0 }
+		for i = 1, 4 do
+			-- a trap on the spot where the next doll walks
+			local line = Run.line(w.run, 1)
+			local d = nil
+			while not d do
+				w.tick({ [1] = if i % 2 == 0 then 0.6 else -0.6 })
+				for k in line.dolls do
+					d = d or Run.doll(line, k, w.t)
+				end
+			end
+			local had = Run.player(w.run, 1).have
+			table.insert(w.run.traps, { id = 90 + i, x = d.x, z = d.z, yaw = 0, by = 1, state = "set" })
+			local _, was = w.find("broken")
+			w.log = {}
+			w.tick()
+			local b = w.find("broken")
+			t.ok(b, "snap " .. i .. tostring(was))
+			t.eq(b.data.pay, want[i], "pay " .. i)
+			t.eq(Run.player(w.run, 1).have - had, want[i], "in your pocket " .. i)
+		end
+		t.eq(w.run.broke, 4)
+	end)
+
+	-- the hall behind the front door with somebody on your back; the first doll is due
+	local function hall(n, s, aside)
+		local w = bed(n)
+		w.join(1)
+		w.to(1, 34)
+		Run.give(w.run, 1, "person", w.t)
+		w.to(1, s, Config.Carry)
+		local i = math.floor(s * 2) + 1
+		w.who[1].off = if not aside
+			then 0
+			elseif w.lane.right[i] > w.lane.left[i] then math.min(w.lane.right[i], 6)
+			else -math.min(w.lane.left[i], 6)
+		local line = Run.line(w.run, 1)
+		local first = {} -- where the first doll is, also while it is still outside
+		function first.at()
+			local x, z = Run.at(line.samples, w.t - line.began - 15, 1)
+			return x, z
+		end
+		while not Run.front(w.run, w.t) do
+			w.tick()
+		end
+		return w, first
+	end
+	t.test("front door: whoever steps aside and leaves behind the doll always makes it", function()
+		for n = 1, 5 do
+			for s = 5, 15, 2 do
+				for _, slow in { 0, 0.5 } do
+					local w, first = hall(n, s, true)
+					local line = Run.line(w.run, 1)
+					local late, nearest = 0, 99
+					while not w.find("out") and w.t - line.began < 25 do
+						-- past me and going away
+						local x, z = first.at()
+						local mx, mz = w.place(1)
+						local d = math.sqrt((x - mx) ^ 2 + (z - mz) ^ 2)
+						nearest = math.min(nearest, d)
+						if late > 0 or (d > nearest + 1.5 and w.t > line.began + 15) then
+							late += DT
+						end
+						local go = late > slow
+						if go then
+							local off = w.who[1].off
+							w.who[1].off -= math.sign(off) * math.min(math.abs(off), 8 * DT)
+						end
+						w.tick({ [1] = if go then -Config.Carry else 0 })
+						t.eq(Run.touching(w.run, 1, w.t), nil, `night {n}, waiting at {s}: touched`)
+					end
+					t.ok(w.find("out"), `night {n}, waiting at {s}: shut again`)
+				end
+			end
+		end
+	end)
+	t.test("front door: whoever runs at it the moment it opens meets the doll", function()
+		for n = 1, 5 do
+			for s = 3, 17, 2 do
+				local w, first = hall(n, s, false)
+				local near, got = 99, nil
+				while not w.find("out") and not got and w.t - Run.line(w.run, 1).began < 22 do
+					w.tick({ [1] = -Config.Carry })
+					local x, z = first.at()
+					local mx, mz = w.place(1)
+					near = math.min(near, math.sqrt((x - mx) ^ 2 + (z - mz) ^ 2))
+					got = Run.touching(w.run, 1, w.t)
+				end
+				if s >= 11 then
+					t.ok(got, `night {n}, from {s}: got past it`)
+				else
+					t.ok(near < 9, `night {n}, from {s}: never closer than {near}`)
+				end
+			end
+		end
 	end)
 
 	t.test("mousetrap: picked up by touch, set on your own footprint, breaks the next doll, never you", function()
@@ -269,6 +371,10 @@ return function(t)
 		local b = w.find("broken")
 		t.ok(b and b.data.by == "trap", "snap")
 		t.eq(b.data.k, 1)
+		t.eq(b.data.pay, 5, "pays like a crash")
+		t.eq(b.data.who, 1, "to whose trap it was")
+		t.eq(w.run.broke, 1, "one doll")
+		t.ok(Run.star(w.night.goal, w.run.broke), "enough for the star of night 2")
 		t.eq(
 			w.count("trap", function(d)
 				return d.snapped
@@ -277,18 +383,18 @@ return function(t)
 		)
 	end)
 
-	t.test("lever and gate: open for 5 s, too far to run, and your first doll opens it again", function()
+	t.test("lever and gate: open for 6 s, too far to run, and your first doll opens it again", function()
 		local w = bed(3)
 		w.join(1)
 		w.to(1, w.lane.lever)
 		w.who[1].off = 0
 		t.ok(Run.use(w.run, 1, "lever", w.t), "within reach of the yarn")
 		local at = w.t
-		t.ok(Run.gateOpen(w.run, at + 4.9))
-		t.eq(Run.gateOpen(w.run, at + 5.1), false)
+		t.ok(Run.gateOpen(w.run, at + 5.9))
+		t.eq(Run.gateOpen(w.run, at + 6.1), false)
 		w.to(1, w.lane.gate - 3)
 		t.eq(Run.gateOpen(w.run, w.t), false, "shut in your face")
-		t.ok(w.t - at > 5 and w.t - at < 10, "you wait a few seconds: " .. w.t - at)
+		t.ok(w.t - at > 6 and w.t - at < 10, "you wait a few seconds: " .. w.t - at)
 		w.go(1, 0, at + 15.2 - w.t)
 		t.ok(Run.gateOpen(w.run, w.t), "doll 1 pulled")
 		local l = w.count("lever", function(d)
@@ -333,7 +439,7 @@ return function(t)
 		local w = bed(1)
 		w.join(1)
 		w.to(1, 20)
-		w.go(1, 0, 13.2 - (w.t - Run.line(w.run, 1).began))
+		w.go(1, 0, 14.2 - (w.t - Run.line(w.run, 1).began))
 		t.ok(Run.front(w.run, w.t), "door open")
 		w.to(1, -2.4)
 		t.eq(w.find("out"), nil, "nobody with you: no way out")

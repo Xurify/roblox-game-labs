@@ -14,10 +14,13 @@
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Night = require(RS.Shared.Sim.Night)
+local Profile = require(RS.Shared.Sim.Profile)
 local Hud = require(script.Parent.Hud)
 local Doll = require(script.Parent.Doll)
 local Person = require(script.Parent.Person)
@@ -37,6 +40,7 @@ export type Info = {
 	most: number, -- the highest you may play
 	stars: { [number]: { boolean } }, -- per night: person, treasure, goal
 	saved: { string }, -- who sits at the fire, in order; "" = you
+	first: number, -- the night of the first of them
 	newest: string?, -- just came out: walks to the fire, a window lights up
 	buttons: number, -- in the jar
 	paint: string, -- one of paints
@@ -62,7 +66,6 @@ local WIDE, DEEP, STOREY = 34, 20, 9
 local ACROSS = 5
 local LIT = { rgb(196, 126, 58), rgb(202, 118, 50), rgb(196, 134, 74), rgb(190, 112, 50) }
 local BLIND = rgb(24, 34, 66)
-local JAR = 60 -- buttons for the next paint
 -- which window belongs to the first, second ... person
 local WINDOWS = { 8, 6, 12, 10, 14, 5, 11, 9, 13, 7 }
 Title.paints = {
@@ -481,10 +484,7 @@ local function fillJar(n: number)
 		return
 	end
 	pile:ClearAllChildren()
-	local k = (n % JAR) / JAR
-	if n > 0 and k == 0 then
-		k = 1
-	end
+	local k = Profile.glass(n)
 	local foot = pile:GetAttribute("Foot") :: CFrame
 	local h = math.max(0.05, 2.9 * k)
 	pile.Size = v3(h, 2.2, 2.2)
@@ -528,12 +528,11 @@ local function clearPeople()
 end
 
 -- One of them: { place(cframe, sitting, phase), step(), go() }
-local function person(name: string): any
+local function person(name: string, night: number): any
 	local into = world :: Folder
-	local c = Sewing.people[name]
 	local p = Person.new(into, cf(0, -400, 0), {
 		name = name,
-		colour = if c then "#" .. c:ToHex() else "#FFC94A",
+		colour = Night.colour(night),
 		owner = if name == "" then Players.LocalPlayer.UserId else nil,
 	})
 	return {
@@ -957,8 +956,9 @@ end
 function Title.from(profile: any, newest: number?): Info
 	local saved: { string }, stars: { [number]: { boolean } } = {}, {}
 	local won = profile.nights or 0
-	for i = 1, math.min(won, 5) do
-		saved[i] = (Words.person(i))
+	-- the last five: everybody you get out sits here for a while
+	for i = math.max(1, won - 4), won do
+		table.insert(saved, (Words.person(i)))
 	end
 	for i, n in profile.stars or {} do
 		stars[i] = { bit32.band(n, 1) > 0, bit32.band(n, 2) > 0, bit32.band(n, 4) > 0 }
@@ -968,7 +968,8 @@ function Title.from(profile: any, newest: number?): Info
 		most = won + 1,
 		stars = stars,
 		saved = saved,
-		newest = if newest and newest == won and won <= 5 then saved[won] else nil,
+		first = math.max(1, won - 4),
+		newest = if newest and newest == won then saved[#saved] else nil,
 		buttons = profile.jar or 0,
 		paint = profile.paint or "wood",
 		paints = profile.paints or { "wood" },
@@ -994,9 +995,11 @@ function Title.open(info: Info, does: Acts)
 	end
 	current, acts = info, does
 	begun = false
-	local lit = #info.saved
+	-- one window for each night, while there are windows
+	local lit, sits = info.most - 1, #info.saved
 	if info.newest then
 		lit -= 1
+		sits -= 1
 	end
 	for i = 1, #panes do
 		light(i, false)
@@ -1009,9 +1012,9 @@ function Title.open(info: Info, does: Acts)
 	local won = #info.saved > 0
 	onPorch = won and info.newest ~= nil
 	for i, who in info.saved do
-		local p = person(who)
+		local p = person(who, info.first + i - 1)
 		table.insert(people, p)
-		if i > lit then
+		if i > sits then
 			-- comes out of the door and sits down
 			task.spawn(function()
 				local from, to = AT * cf(0, 1.8, DOOR), Title.seat(i)
@@ -1032,8 +1035,8 @@ function Title.open(info: Info, does: Acts)
 				end
 				if people[i] == p then
 					p.place(to, true, 0)
-					if WINDOWS[i] then
-						light(WINDOWS[i], true)
+					if WINDOWS[lit + 1] then
+						light(WINDOWS[lit + 1], true)
 						Sewing.sound("star")
 					end
 				end

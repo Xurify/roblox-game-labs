@@ -39,7 +39,7 @@ export type Night = {
 	gate: { x: number, z: number, nx: number, nz: number, width: number, room: number, door: number }?, -- room = behind it, n points there
 	dark: boolean,
 	most: number, -- dolls alive at once
-	goal: string, -- the third star: "clean", "crash1", "gate2", "crash3", "close3"
+	goal: string, -- the third star: "clean", "break1", "gate2", "break3", "close3"
 }
 
 export type Result = {
@@ -81,7 +81,8 @@ Tell(topic, data)
                                                   = that line has moved in time (tester)
   "line"     { owner, list = { { t, x, z, yaw } } } the owner's own walk as it happens, t since began (a little below 0: porch)
   "leave"    { owner, k }                         doll k is taken out quietly (limit, or its owner was caught)
-  "broken"   { owner, k, x, z, by: "trap" | "crash", other: number?, pay: number }   other = the second doll of a crash
+  "broken"   { owner, k, x, z, by: "trap" | "crash", other: number?, pay: number, who }   other = the second doll of a crash,
+                                                  who = whose trap or whose dolls: they get the pay
   "close"    { owner, k, pay, row }               only to the player who did it
   "pick"     { by, what: "person" | "treasure" | "button" | "trap", id }
   "back"     { what: "treasure" | "trap", id }    lies in its old place again (its owner was caught, friends play on)
@@ -90,7 +91,7 @@ Tell(topic, data)
   "lever"    { by: owner, k: number }             k 0 = the player, otherwise the doll
   "gate"     { till: number }                     open until then
   "door"     { till: number }                     front door: open until then for friends who still come in. Besides that it is
-                                                  open while nobody is inside, and from 2.5 s before to 2.5 s after every doll:
+                                                  open while nobody is inside, and from 1 s before to 4 s after every doll:
                                                   Sim/Run.rhythm(began, t) for any line
   "caught"   { who, owner, k, x, z, back: number } back = server time when you are on the porch again
   "porch"    { who }                              a caught friend stands on the porch again
