@@ -164,6 +164,7 @@ function Caption.news(text: string, tone: string?)
 	nextNews()
 end
 
+Caption.onGuide = nil :: ((up: boolean) -> ())? -- whoever shares the bottom edge makes room
 -- The one line that tells a new player what to do next, with its key drawn. Pass nil to clear it.
 function Caption.guide(text: string?, keys: { string }?)
 	if Caption.quiet then
@@ -178,6 +179,9 @@ function Caption.guide(text: string?, keys: { string }?)
 		return
 	end
 	guideText = want
+	if Caption.onGuide then
+		Caption.onGuide(text ~= nil)
+	end
 	local old = guideBox
 	guideBox = nil
 	if old then
@@ -218,7 +222,7 @@ end
 
 -- The running score with a named captain: his face, his name, two numbers.
 function Caption.dueling(): boolean
-	return canvas:FindFirstChild("Duel") ~= nil
+	return canvas:FindFirstChild("Duel") ~= nil or canvas:FindFirstChild("DuelGone") ~= nil
 end
 
 local function putAway(box: Instance?)

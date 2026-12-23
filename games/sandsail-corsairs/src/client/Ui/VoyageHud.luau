@@ -29,10 +29,10 @@ type Mark = {
 	dist: TextLabel,
 	icon: ImageLabel,
 	x: number, -- true bearing across the strip, -1 to 1
-	at: number, -- where it may stand
-	shown: number, -- where it is drawn, easing to `at`
+	at: number, -- where it stands, clear of every other mark
 	half: number,
 	minor: boolean,
+	fresh: boolean, -- not placed yet: it starts on its bearing, not in the middle
 }
 local markers: { [string]: Mark } = {}
 local timer: Frame
@@ -301,6 +301,10 @@ local function buildActions()
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 12)
 	list.Parent = actionRow
+	-- the guide line has the bottom edge; prompts step up onto it
+	Caption.onGuide = function(up: boolean)
+		Motion.tween(actionRow, 0.16, { Position = UDim2.new(0.5, 0, 1, if up then -118 else -30) })
+	end
 end
 
 local function action(id: string, order: number, key: string, text: string, color: Color3, fn: () -> ())
@@ -641,9 +645,9 @@ local function marker(id: string, icon: string): Mark
 			}),
 			x = 0,
 			at = 0,
-			shown = 0,
 			half = 25,
 			minor = false,
+			fresh = true,
 		}
 		markers[id] = new
 		Motion.enter(f, 0.2, 5, 0.5)
@@ -666,7 +670,11 @@ local function place(
 	rel = (rel + math.pi) % (math.pi * 2) - math.pi
 	local m = marker(id, icon)
 	local goal = math.clamp(-rel / math.rad(105), -1, 1)
-	m.x += (goal - m.x) * 0.25
+	m.x = if m.fresh then goal else m.x + (goal - m.x) * 0.25
+	if m.fresh then
+		m.fresh = false
+		m.at = goal
+	end
 	m.dist.Text = tostring(math.floor(math.sqrt(d.X * d.X + d.Z * d.Z) / 5) * 5)
 	m.minor = minor == true
 	seen[id] = true
@@ -689,7 +697,12 @@ local function untangle(seen: { [string]: boolean })
 	end
 	table.sort(list, function(a: { id: string, m: Mark }, b: { id: string, m: Mark }): boolean
 		local ra, rb = rank(a.id), rank(b.id)
-		return if ra == rb then a.id < b.id else ra < rb
+		if ra ~= rb then
+			return ra < rb
+		elseif a.m.minor ~= b.m.minor then
+			return b.m.minor
+		end
+		return a.id < b.id
 	end)
 	local unit = STRIP * 0.445
 	local set: { Mark } = {}
@@ -729,8 +742,8 @@ local function untangle(seen: { [string]: boolean })
 		m.frame.Visible = best ~= nil
 		if best then
 			m.at = best
-			m.shown += (best - m.shown) * 0.3
-			m.frame.Position = UDim2.new(0.5 + m.shown * 0.445, -3, 0, 2)
+			-- no easing here: a mark still on its way would slide across the others
+			m.frame.Position = UDim2.new(0.5 + best * 0.445, -3, 0, 2)
 			-- a number needs more room than its icon
 			local clear = not m.minor and (not pinned or rank(it.id) <= 2)
 			for _, o in set do
@@ -742,6 +755,19 @@ local function untangle(seen: { [string]: boolean })
 			table.insert(set, m)
 		end
 	end
+end
+
+-- A crate keeps its own mark while the nearest three change places.
+local crateIds: { [BasePart]: string } = setmetatable({}, { __mode = "k" }) :: any
+local crateCount = 0
+local function crateId(p: BasePart): string
+	local id = crateIds[p]
+	if not id then
+		crateCount += 1
+		id = "crate" .. crateCount
+		crateIds[p] = id
+	end
+	return id
 end
 
 local lastTarget: Model? = nil
@@ -793,7 +819,7 @@ function VoyageHud.step(s: Sense)
 		return a.d < b.d
 	end)
 	for i = 1, math.min(3, #crates) do
-		place("crate" .. i, "crate", s.pos, s.yaw, crates[i].p.Position, seen, i > 1)
+		place(crateId(crates[i].p), "crate", s.pos, s.yaw, crates[i].p.Position, seen, i > 1)
 	end
 	for _, b in CollectionService:GetTagged("Beacon") do
 		if b:IsA("BasePart") and (b.Position - s.pos).Magnitude < 4000 then
