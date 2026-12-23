@@ -130,7 +130,7 @@ type Kin = {
 local KIN: { [string]: Kin } = {
 	cobalt = {
 		ending = "Pot",
-		coat = rgb(56, 104, 190),
+		coat = rgb(66, 108, 172),
 		second = rgb(240, 240, 232),
 		eye = rgb(255, 176, 60),
 		legs = "P",
@@ -139,7 +139,7 @@ local KIN: { [string]: Kin } = {
 	},
 	plum = {
 		ending = "Fuse",
-		coat = rgb(128, 84, 160),
+		coat = rgb(130, 92, 152),
 		second = rgb(196, 190, 206),
 		eye = rgb(214, 150, 255),
 		legs = "F",
@@ -178,7 +178,7 @@ local KIN: { [string]: Kin } = {
 local PULL = 0.7 -- arms are drawn this much closer to the body than their colliders
 -- The guns on your shoulders and back are drawn smaller than the one big arm, and the one on your back stands
 -- beside your head instead of over it.
-local MOUNT = 0.72
+local MOUNT = 0.68
 
 local MAIN: { [string]: boolean } = {
 	intake = true,

@@ -24,11 +24,12 @@ local SHADE = rgb(66, 78, 84)
 local MOSS, MOSS2 = rgb(158, 196, 82), rgb(84, 140, 66)
 local LEAF, LEAF2 = rgb(176, 214, 86), rgb(62, 132, 78)
 local BARK, BARK2 = rgb(146, 108, 78), rgb(92, 70, 58)
-local GRASS, GRASS2, PATH = rgb(178, 212, 98), rgb(120, 176, 80), rgb(226, 208, 158)
+local GRASS, GRASS2, PATH = rgb(154, 192, 84), rgb(98, 150, 72), rgb(222, 204, 156)
 
 local DOWN = rot(-pi / 2, 0, 0)
 local OUT = rot(0, -pi / 2, 0)
 local ZFW = rot(-pi / 2, 0, 0)
+local XAX = rot(0, 0, -pi / 2)
 
 local function smooth(a: number, b: number, x: number): number
 	local t = math.clamp((x - a) / (b - a), 0, 1)
@@ -63,7 +64,10 @@ end
 function Valley.ground(x: number, z: number): Color3
 	local n = math.noise(x * 0.012, z * 0.012, 1.7) + math.noise(x * 0.045, z * 0.045, 4.4) * 0.45
 	local c = GRASS:Lerp(GRASS2, math.clamp(n * 0.9 + 0.42, 0, 1))
-	c = c:Lerp(PATH, worn(x, z) * 0.78)
+	-- broad patches with an edge you can see: sunny moss, and cool clover where the shade was
+	c = c:Lerp(rgb(176, 200, 92), smooth(0.16, 0.3, math.noise(x * 0.021, z * 0.021, 6.2)) * 0.6)
+	c = c:Lerp(rgb(80, 134, 72), smooth(0.14, 0.26, math.noise(x * 0.026 + 9, z * 0.026, 2.8)) * 0.65)
+	c = c:Lerp(PATH, worn(x, z) * 0.8)
 	-- damp and darker round the pool
 	local pool = math.sqrt((x + 4) ^ 2 + ((z + 205) * 1.2) ^ 2)
 	return c:Lerp(rgb(104, 156, 92), (1 - smooth(48, 90, pool)) * 0.7)
@@ -102,15 +106,19 @@ local function grown(b: B, much: number, seed: number, scale: number?)
 end
 -- `out` is the way its good side should look
 local function leaf(b: B, p: Vector3, along: Vector3, side: Vector3, size: number, c: Color3, out: Vector3?)
-	local a = b:vert(p, mul(c, 0.8))
+	-- an ivy leaf: broad shoulders, a long point and a fold down the middle
+	local fold = (out or V(0, 1, 0)) * size * 0.1
+	local a, m = b:vert(p, mul(c, 0.7)), b:vert(p + along * size * 0.45 - fold, mul(c, 0.86))
 	local l, r =
-		b:vert(p + along * size * 0.5 + side * size * 0.32, c), b:vert(p + along * size * 0.5 - side * size * 0.32, c)
-	local t = b:vert(p + along * size, mul(c, 1.12))
+		b:vert(p + along * size * 0.26 + side * size * 0.42, c), b:vert(p + along * size * 0.26 - side * size * 0.42, c)
+	local t = b:vert(p + along * size * 1.15, mul(c, 1.14))
 	if out and side:Cross(along):Dot(out) > 0 then
 		l, r = r, l
 	end
-	b:tri(a, r, l)
-	b:tri(l, r, t)
+	b:tri(a, r, m)
+	b:tri(r, t, m)
+	b:tri(t, l, m)
+	b:tri(l, a, m)
 end
 -- Cushions of moss: {x, y, z, width, height, depth}. A soft dome with a lobed edge that droops.
 local PROFILE = { { 0.34, 0.97 }, { 0.62, 0.84 }, { 0.84, 0.58 }, { 0.98, 0.18 }, { 1, -0.3 }, { 0.86, -0.75 } }
@@ -161,7 +169,7 @@ local function cushions(b: B, list: { { number } }, seed: number)
 	end
 end
 -- Ivy that hangs down a face: one stem, leaves in pairs that get smaller towards the end.
-local function vine(b: B, from: Vector3, out: Vector3, len: number, seed: number)
+local function strand(b: B, from: Vector3, out: Vector3, len: number, seed: number, fat: number)
 	local r = Random.new(seed)
 	local pts = {}
 	local across = out:Cross(Vector3.yAxis).Unit
@@ -170,7 +178,10 @@ local function vine(b: B, from: Vector3, out: Vector3, len: number, seed: number
 		local t = i / n
 		table.insert(
 			pts,
-			from + V(0, -len * t, 0) + across * math.sin(i * 0.8 + seed) * 0.3 + out * (0.3 + 0.08 * math.sin(i * 1.7))
+			from
+				+ V(0, -len * t, 0)
+				+ across * (math.sin(i * 0.8 + seed) * 0.35 + t * math.sin(seed * 2.3) * 1.2)
+				+ out * (0.3 + 0.08 * math.sin(i * 1.7))
 		)
 	end
 	b:tube(pts, 0.09, 4, MOSS2)
@@ -182,12 +193,19 @@ local function vine(b: B, from: Vector3, out: Vector3, len: number, seed: number
 				pts[i] + out * 0.08,
 				(across * s * r:NextNumber(0.6, 1.2) + V(0, r:NextNumber(-0.9, -0.2), 0) + out * 0.25).Unit,
 				(across * s * 0.5 + V(0, 0.9, 0) + out * 0.2).Unit,
-				r:NextNumber(1.0, 1.5) * fall,
+				r:NextNumber(0.75, 1.5) * fall * fat,
 				LEAF2:Lerp(LEAF, r:NextNumber(0.25, 0.95)),
 				out
 			)
 		end
 	end
+end
+-- Three strands of different length that cross each other.
+local function vine(b: B, from: Vector3, out: Vector3, len: number, seed: number)
+	local across = out:Cross(Vector3.yAxis).Unit
+	strand(b, from, out, len, seed, 1.1)
+	strand(b, from + across * 0.9, out, len * 0.62, seed + 31, 0.95)
+	strand(b, from - across * 1.1 + V(0, 0.1, 0), out, len * 0.42, seed + 57, 0.85)
 end
 -- A flower: petals around a button, facing up and a little to one side.
 local function flower(b: B, foot: Vector3, h: number, size: number, c: Color3, r: Random)
@@ -226,8 +244,8 @@ local function tuft(seed: number, blades: number, blooms: number, reach: number)
 		flower(
 			b,
 			V(math.cos(a) * d, 0, math.sin(a) * d),
-			r:NextNumber(1.1, 1.9),
-			r:NextNumber(0.3, 0.46),
+			r:NextNumber(1.2, 2.1),
+			r:NextNumber(0.16, 0.26),
 			tones[(seed + i // 3) % 4 + 1],
 			r
 		)
@@ -447,6 +465,294 @@ local function shield(b: B)
 		FADED,
 		{ bevel = 0.16, line = 0.24, round = 0.4 }
 	)
+end
+local BRONZE = rgb(206, 160, 92)
+-- A half-buried hand, palm down, 10 x 10 x 24: the giant let go of something here.
+local function grasp(b: B)
+	form(
+		b,
+		at(0, 4.3, 12.4),
+		{ { 0, 6.6, 7.4 }, { 1, 7.4, 8.2 }, { 3.4, 7.4, 8.2 } },
+		SHADE,
+		{ r = 3, bevel = 0.4, seg = 3 }
+	)
+	form(b, at(0, 4.5, 11.4), { { 0, 8.2, 8.8 }, { 1.6, 8.4, 9 } }, BRONZE, { r = 3, bevel = 0.4, seg = 3 })
+	form(b, at(0, 4.4, 9.6), {
+		{ 0, 8.6, 8.8 },
+		{ 2.4, 10, 10.2, 0, 0.2 },
+		{ 7.6, 10.4, 10.6, 0, 0.3 },
+		{ 10, 9.6, 9.2, 0, 0.1 },
+	}, ENAMEL, { r = 3, bevel = 1.0, seg = 3, face = 0.93, cuts = { 1.8 } })
+	plate(
+		b,
+		at(0, 9.7, 4.8) * rot(pi / 2, 0, 0),
+		oct(5.6, 5, 1.4),
+		0.7,
+		FADED,
+		{ bevel = 0.24, line = 0.4, round = 0.8 }
+	)
+	b:blob(V(9, 7, 12), 2, at(0, 0.6, -4), rgb(96, 108, 74)) -- the earth it closed on
+	for i = 0, 3 do
+		local x = -3.9 + i * 2.6
+		local lift = if i == 0 then -0.5 elseif i == 3 then -0.9 else 0
+		Craft.hinge(b, at(x, 7.6 + lift, -0.6) * XAX, 1.75, 2.5)
+		form(
+			b,
+			at(x, 7.8 + lift, -0.6) * rot(0.1, 0, 0),
+			{ { 0, 2.3, 3.0 }, { 1, 2.5, 3.3 }, { 5, 2.5, 3.1 }, { 6, 2.2, 2.7 } },
+			ENAMEL,
+			{
+				r = 1.1,
+				bevel = 0.5,
+				seg = 3,
+				face = 0.93,
+			}
+		)
+		Craft.hinge(b, at(x, 8.2 + lift, -6.9) * XAX, 1.4, 2.5)
+		form(
+			b,
+			at(x, 8.0 + lift, -7.0) * rot(-0.95, 0, 0),
+			{ { 0, 2.2, 2.6 }, { 1, 2.45, 2.9 }, { 4.6, 2.3, 2.6 } },
+			ENAMEL,
+			{
+				r = 1.0,
+				bevel = 0.5,
+				seg = 3,
+				face = 0.93,
+			}
+		)
+		form(
+			b,
+			at(x, 4.2 + lift, -9.6) * rot(-1.35, 0, 0),
+			{ { 0, 2.1, 2.4 }, { 1, 2.4, 2.7 }, { 3, 2.2, 2.4 }, { 4.8, 1.2, 1.4 } },
+			FADED,
+			{
+				r = 1.0,
+				bevel = 0.5,
+				seg = 3,
+				face = 0.93,
+			}
+		)
+	end
+	-- the thumb lies along its side
+	for s = -1, 1, 2 do
+		if s < 0 then
+			form(b, at(-5.0, 3.6, 6) * rot(-0.12, 0.3, 0), { { 0, 3, 3.6 }, { 1, 3.4, 4 }, { 5, 3.2, 3.6 } }, ENAMEL, {
+				r = 1.4,
+				bevel = 0.6,
+				seg = 3,
+				face = 0.93,
+			})
+			form(
+				b,
+				at(-6.4, 2.9, 0.8) * rot(-0.16, -0.12, 0),
+				{ { 0, 2.8, 3.2 }, { 1, 3.1, 3.5 }, { 3, 2.8, 3 }, { 5, 1.6, 1.8 } },
+				FADED,
+				{
+					r = 1.3,
+					bevel = 0.6,
+					seg = 3,
+					face = 0.93,
+				}
+			)
+		end
+	end
+end
+-- A bent knee, 10 x 10 x 24, with room on top for the tree that grows out of it.
+local function bentKnee(b: B)
+	form(b, at(0, 3.6, 13) * rot(0.16, 0, 0), {
+		{ 0, 7.4, 7 },
+		{ 1.4, 8.8, 8.2 },
+		{ 7.4, 9.4, 8.6 },
+		{ 9.4, 8.4, 7.8 },
+	}, ENAMEL, { r = 3, bevel = 0.9, seg = 3, face = 0.93, cuts = { 6.6 } })
+	form(b, at(0, 5.2, -3) * rot(-0.22, 0, 0), {
+		{ 0, 8.4, 7.8 },
+		{ 2, 9.4, 8.6 },
+		{ 7, 8.6, 7.6 },
+		{ 9.4, 6.6, 5.4 },
+	}, FADED, { r = 3, bevel = 0.9, seg = 3, face = 0.93, cuts = { 2.4 } })
+	Craft.hinge(b, at(0, 5, 0) * XAX, 4.8, 10.4)
+	for s = -1, 1, 2 do
+		for i = 0, 5 do
+			local a = i / 6 * 2 * pi
+			Craft.rivet(b, at(s * 5.2, 5 + math.sin(a) * 3.3, math.cos(a) * 3.3) * rot(0, 0, -s * pi / 2), 0.4, BRONZE)
+		end
+	end
+	-- the cap, split where the roots came through
+	form(
+		b,
+		at(0, 8.2, 3.6) * rot(0.1, 0.06, 0.05),
+		{ { 0, 6.4, 2.4 }, { 1, 7.4, 3 }, { 3, 7.4, 3 }, { 3.6, 6.8, 2.6 } },
+		ENAMEL,
+		{
+			r = 1.2,
+			bevel = 0.5,
+			face = 0.93,
+		}
+	)
+	form(
+		b,
+		at(0, 8.0, -1.2) * rot(-0.24, -0.08, 0),
+		{ { 0, 6.8, 2.6 }, { 0.6, 7.4, 3 }, { 2.6, 7, 2.8 }, { 3.6, 5.6, 2 } },
+		ENAMEL,
+		{
+			r = 1.2,
+			bevel = 0.5,
+			face = 0.93,
+		}
+	)
+	for i = 0, 6 do
+		local a = i / 7 * 2 * pi + 0.3
+		b:tube(
+			Mesh.curve({
+				V(0, 11, 0.6),
+				V(math.cos(a) * 2, 10, 0.6 + math.sin(a) * 2.2),
+				V(math.cos(a) * 4.6, 7.4 + (i % 2), math.sin(a) * 5),
+				V(math.cos(a) * 5.7, 2.4, math.sin(a) * 6.4),
+			}, 3),
+			function(t: number): number
+				return 0.75 - t * 0.5
+			end,
+			6,
+			BARK
+		)
+	end
+end
+-- A head sunk to the chin in the grass, asleep. 10 deep, 20 tall, 24 wide; it looks to -X.
+local function dreamer(b: B)
+	local f = at(0.2, 0, 0) * rot(0, pi / 2, 0) * rot(-0.06, 0, 0.1)
+	form(b, f * at(0, 7.4, 4.8), {
+		{ 0, 15, 17 },
+		{ 2, 20.5, 22 },
+		{ 6, 22.4, 23.6 },
+		{ 8.6, 21, 22 },
+		{ 9.8, 18, 19 },
+	}, ENAMEL, { r = 8, bevel = 1.4, seg = 4, face = 0.93, cuts = { 2.6 } })
+	form(b, f * at(0, 9.6, -3.9), { { 0, 17.6, 7 }, { 1.3, 16.6, 6.2 } }, SHADE, { r = 2.8, bevel = 0.5, seg = 3 })
+	form(b, f * at(0, 14.4, -2.6) * rot(-0.14, 0, 0), {
+		{ 0, 20.4, 3.4 },
+		{ 1.4, 20, 4 },
+		{ 3, 18, 3 },
+	}, FADED, { r = 1.6, bevel = 0.8, seg = 3, face = 0.93 })
+	form(b, f * at(0, 3.6, -3.4), { { 0, 15, 5 }, { 1.4, 14.6, 5 }, { 2.4, 12.6, 3.8 } }, ENAMEL, {
+		r = 1.8,
+		bevel = 0.7,
+		seg = 3,
+		face = 0.93,
+	})
+	for i = -2, 2 do
+		b:box(V(0.7, 2.6, 0.6), 0.2, f * at(i * 2, 3.6, -5.7), SHADE)
+	end
+	for s = -1, 1, 2 do
+		Craft.drum(b, f * at(s * 11.2, 9, 0) * rot(0, 0, -s * pi / 2), 4, 2.4, BRONZE, FADED, 24)
+		local lid = {}
+		for i = 0, 10 do
+			local t = i / 10 * 2 - 1
+			table.insert(lid, f * V(s * 4.3 + t * 2.9, 8.5 + t * t * 1.5, -5.35))
+		end
+		b:tube(lid, 0.42, 8, rgb(255, 236, 190))
+	end
+	turn(
+		b,
+		f * at(0, 18.2, 0.4),
+		{ { 2.6, 0 }, { 2.7, 0.5 }, { 1.6, 1.2 }, { 0.7, 1.5 }, { 0.7, 2.4 }, { 0, 2.6 } },
+		18,
+		BRONZE
+	)
+end
+-- One boot of a giant, 10 x 20 x 24, its toe to the south.
+local function boot(b: B)
+	form(
+		b,
+		at(0, 1.1, 12),
+		{ { 0, 8, 2.4 }, { 2, 10.2, 2.6 }, { 21, 10.8, 2.6 }, { 24, 7.4, 2.2 } },
+		SHADE,
+		{ r = 0.8, bevel = 0.4 }
+	)
+	form(b, at(0, 5.2, 11.4), {
+		{ 0, 7.6, 7 },
+		{ 2, 9.6, 8.8 },
+		{ 9, 10, 9.4, 0, 0.2 },
+		{ 14, 10, 7.6, 0, -0.5 },
+		{ 17, 10, 6.4, 0, -1 },
+	}, ENAMEL, { r = 2.8, bevel = 1, seg = 3, face = 0.93 })
+	form(b, at(0, 4.4, -4.6), {
+		{ 0, 10.2, 6.6 },
+		{ 2, 10.6, 6.8 },
+		{ 5, 9.6, 5.6, 0, -0.4 },
+		{ 7.2, 6.6, 3.8, 0, -1.1 },
+	}, FADED, { r = 2.6, bevel = 1.1, seg = 3, face = 0.93 })
+	form(b, at(0, 4.6, -4.2), { { 0, 10.6, 7.2 }, { 1.2, 10.7, 7.1 } }, BRONZE, { r = 2.7, bevel = 0.3, seg = 3 })
+	Craft.hinge(b, at(0, 9.2, 5) * XAX, 2.9, 10.6)
+	form(b, at(0, 19.6, 5.2) * rot(0.05, 0, 0.03) * DOWN, {
+		{ 0, 8.2, 9 },
+		{ 1.2, 9.6, 10.4 },
+		{ 6, 9.2, 10 },
+		{ 9.4, 7.8, 8.4 },
+	}, ENAMEL, { r = 3.4, bevel = 0.9, seg = 3, face = 0.93, cuts = { 7.6 } })
+	turn(b, at(0, 19.2, 5.2) * rot(0.05, 0, 0.03), {
+		{ 3.4, 0 },
+		{ 4.1, 0.2 },
+		{ 4.1, 0.9 },
+		{ 3.5, 1.1 },
+		{ 3.2, 0.4, SHADE },
+		{ 0, 0.3, SHADE },
+	}, 24, BRONZE)
+end
+-- Earth and grass heaped against something that lies there, around a foot of 10 x 24.
+local function mound(b: B)
+	local n = 44
+	local rows: { { number } } = {}
+	for i, q in { { 0.86, 2.6 }, { 1.0, 2.1 }, { 1.22, 1.1 }, { 1.5, 0.36 }, { 1.86, -0.12 } } do
+		local row = {}
+		for k = 1, n do
+			local a = k / n * 2 * pi
+			local x, z = math.cos(a), math.sin(a)
+			local e = 1 / (math.abs(x) ^ 4 + math.abs(z) ^ 4) ^ 0.25
+			local wild = 0.62 + math.noise(x * 1.9, z * 1.9, 4.4) * 1.1
+			local grow = (q[1] - 1) * 5.4
+			local c =
+				rgb(122, 116, 72):Lerp(GRASS2, math.clamp((i - 1) / 1.6 + wild * 0.4, 0, 1)):Lerp(GRASS, (i - 1) / 5)
+			row[k] = b:vert(V(x * e * (5 + grow), q[2] * wild, z * e * (12 + grow)), c)
+		end
+		rows[i] = row
+	end
+	for i = 1, #rows - 1 do
+		for k = 1, n do
+			local j = k % n + 1
+			b:quad(rows[i][j], rows[i + 1][j], rows[i + 1][k], rows[i][k])
+		end
+	end
+end
+-- What people built here, so that you see how big you are: a fence as high as a child, 12 long.
+local function fence(b: B)
+	local r = Random.new(3)
+	for i = 0, 4 do
+		local x = -6 + i * 3
+		b:box(V(0.26, 2.2, 0.26), 0.05, at(x, 0.9, 0) * rot(0, 0, r:NextNumber(-0.08, 0.08)), BARK)
+	end
+	for y = 0, 1 do
+		for i = 0, 3 do
+			b:box(
+				V(3.1, 0.24, 0.12),
+				0.03,
+				at(-4.5 + i * 3, 0.9 + y * 0.72, -0.16) * rot(0, 0, r:NextNumber(-0.07, 0.07)),
+				BARK:Lerp(PATH, 0.5)
+			)
+		end
+	end
+end
+-- Small white birds that sit in the grass.
+local function flock(b: B)
+	local r = Random.new(12)
+	for _ = 1, 6 do
+		local f = at(r:NextNumber(-3.4, 3.4), 0.42, r:NextNumber(-3, 3)) * rot(0, r:NextNumber(-3, 3), 0)
+		b:blob(V(0.46, 0.44, 0.8), 1, f, rgb(255, 252, 244))
+		b:blob(V(0.32, 0.32, 0.32), 1, f * at(0, 0.32, -0.34), rgb(255, 252, 244))
+		b:box(V(0.08, 0.08, 0.2), 0.01, f * at(0, 0.3, -0.56), rgb(240, 160, 70))
+		b:box(V(0.3, 0.06, 0.4), 0.02, f * at(0, 0.06, 0.48) * rot(0.3, 0, 0), rgb(150, 170, 196))
+	end
 end
 local function boulder(b: B, seed: number, size: Vector3)
 	b:blob(size, 3, at(0, size.Y * 0.42, 0), STONE, function(d: Vector3): number
@@ -723,24 +1029,40 @@ local function sleeperArm(b: B, s: number)
 	limb(b, sh, el, 2.6, 2.3, SHADE)
 	b:blob(V(2.9, 2.9, 2.9), 2, at(el), rgb(206, 166, 104))
 	limb(b, el:Lerp(wr, 0.1), wr, 3.0, 3.7, ENAMEL, 0.7)
-	-- one hand under the other, making a bowl
-	form(
-		b,
-		CFrame.lookAt(wr, V(-s * 0.6, 3.9, -6.4)),
-		{ { 0, 2.4, 1.6 }, { 1, 3.2, 1.7 }, { 2.8, 3.2, 1.4 }, { 3.4, 2.6, 1.0 } },
-		ENAMEL,
-		{ r = 0.5, bevel = 0.3, face = 0.93 }
-	)
+	-- a palm turned up, and four thick fingers that curl to hold the water in
+	form(b, CFrame.lookAt(wr + V(0, 0, 0.2), V(s * 2.5, 3.7, -8)) * rot(0, 0, s * 0.3), {
+		{ 0, 2.6, 1.8 },
+		{ 0.6, 3.4, 1.9 },
+		{ 1.8, 3.6, 1.6 },
+		{ 2.4, 3.3, 1.2 },
+	}, ENAMEL, { r = 0.6, bevel = 0.3, seg = 3, face = 0.93 })
 	for i = 0, 3 do
-		local p = V(s * (0.5 + i * 0.86), 4.3, -7.1 - (1.5 - math.abs(i - 1.2)) * 0.24)
-		form(
-			b,
-			CFrame.lookAt(p + V(0, -0.5, 1.0), p + V(0, 0.3, -0.7)),
-			{ { 0, 0.8, 0.8 }, { 1.7, 0.8, 0.8 }, { 2.1, 0.6, 0.6 } },
-			FADED,
-			{ r = 0.26, bevel = 0.16, seg = 2, face = 0.93 }
-		)
+		local x = 1.5 + i * 0.94
+		local long = 1 - math.abs(i - 1.3) * 0.1
+		local root = V(s * x, 3.55 + i * 0.16, -7.1 + i * 0.12)
+		local bend = root + V(s * (i - 1.2) * 0.14, -0.05, -1.5 * long)
+		local tip = bend + V(-s * 0.06, 1.05 * long, -0.5)
+		form(b, CFrame.lookAt(root + V(0, 0, 0.5), bend), {
+			{ 0, 0.86, 0.9 },
+			{ 0.4, 1.0, 1.04 },
+			{ 1.6, 0.98, 1.0 },
+			{ 2.05 * long, 0.86, 0.86 },
+		}, ENAMEL, { r = 0.42, bevel = 0.18, seg = 3, face = 0.93 })
+		b:blob(V(0.92, 0.92, 0.92), 2, at(bend), SHADE)
+		form(b, CFrame.lookAt(bend, tip), {
+			{ 0, 0.8, 0.8 },
+			{ 0.3, 0.96, 0.96 },
+			{ 0.9, 0.9, 0.86 },
+			{ 1.35 * long, 0.56, 0.54 },
+		}, FADED, { r = 0.42, bevel = 0.2, seg = 3, face = 0.93 })
 	end
+	-- the thumb lies over the edge
+	form(b, CFrame.lookAt(V(s * 4.6, 4.7, -6.2), V(s * 3.6, 5.1, -8.0)), {
+		{ 0, 0.9, 1.0 },
+		{ 0.5, 1.1, 1.14 },
+		{ 1.6, 0.98, 0.98 },
+		{ 2.1, 0.6, 0.6 },
+	}, FADED, { r = 0.44, bevel = 0.2, seg = 3, face = 0.93 })
 end
 local function sleeperLeg(b: B, s: number)
 	local hip, knee, foot = V(s * 2.7, 1.9, -1.6), V(s * 5.2, 6.0, -8.0), V(s * 6.0, 1.2, -11.2)
@@ -802,62 +1124,93 @@ end
 
 -- ---------------------------------------------------------------- water, clouds
 local function water(b: B)
-	b:sheet(130, 120, 26, 24, function(x: number, z: number): (number, Color3?)
+	b:sheet(130, 120, 60, 56, function(x: number, z: number): (number, Color3?)
 		local r = math.sqrt((x / 1.08) ^ 2 + z * z) + math.noise(x * 0.04, z * 0.04, 4) * 16
 		local deep = 1 - smooth(18, 52, r)
 		local c = rgb(150, 224, 212):Lerp(rgb(58, 158, 184), deep)
 		c = c:Lerp(rgb(238, 252, 246), smooth(47, 52, r) * 0.8)
+		-- rings that run out from under the fall, and foam where it lands
+		local fall = math.sqrt((x + 4) ^ 2 + (z + 27) ^ 2 * 1.6)
+		c = c:Lerp(rgb(240, 253, 250), (1 - smooth(9, 21, fall + math.noise(x * 0.2, z * 0.2, 1) * 7)) * 0.95)
+		c = c:Lerp(rgb(214, 246, 240), math.max(0, math.sin(fall * 0.72)) ^ 3 * (1 - smooth(20, 62, fall)) * 0.6)
 		return if r > 54 then -1.5 else 0.3 - smooth(50, 54, r) * 0.6, c
 	end)
 end
 local function falls(b: B) -- from the hands to the pool, in the sleeper's units
-	local drop = Mesh.curve({ V(0, 4.3, -6.9), V(0, 4.36, -7.7), V(0, 3.4, -8.3), V(0, 1.6, -8.55), V(0, 0, -8.6) }, 4)
-	local r = Random.new(3)
-	local n = 13
-	local rows: { { number } } = {}
-	local tone = {}
-	for k = 0, n do
-		tone[k] = r:NextNumber()
-	end
-	for i, p in drop do
-		local row = {}
-		local t = (i - 1) / (#drop - 1)
-		for k = 0, n do
-			local x = (k / n - 0.5) * (2.5 + t * 0.7)
-			local c = rgb(156, 220, 232):Lerp(rgb(255, 255, 255), math.clamp(tone[k] * 0.9 + t * 0.35, 0, 1))
-			row[k + 1] = b:vert(p + V(x, 0, -math.cos(x * 0.9) * 0.3 + tone[k] * 0.16), c)
+	-- three strips, one in front of the other, that start and end at different heights
+	for k, s in { { 0, 2.0, 0, 0.0 }, { -0.62, 1.1, -0.24, 0.22 }, { 0.72, 0.9, -0.42, 0.12 } } do
+		local r = Random.new(3 + k)
+		local z0 = s[3]
+		local drop = Mesh.curve({
+			V(s[1], 4.0 + s[4], -5.6),
+			V(s[1], 4.02 + s[4], -7.4 + z0),
+			V(s[1], 3.2, -8.3 + z0),
+			V(s[1], 1.6, -8.6 + z0),
+			V(s[1], -0.1, -8.7 + z0),
+		}, 5)
+		local n = 11
+		local tone: { [number]: number }, lip: { [number]: number } = {}, {}
+		for q = 0, n do
+			tone[q], lip[q] = r:NextNumber(), r:NextNumber(-0.14, 0.14)
 		end
-		rows[i] = row
-	end
-	for i = 1, #rows - 1 do
-		for k = 1, n do
-			b:quad(rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k])
+		local rows: { { number } } = {}
+		for i, p in drop do
+			local row = {}
+			local t = (i - 1) / (#drop - 1)
+			for q = 0, n do
+				local x = (q / n - 0.5) * s[2] * (1 + t * 0.55) * (1 + math.sin(t * 9 + k) * 0.05)
+				local foam = math.clamp(tone[q] * 0.8 + smooth(0.6, 1, t) * 0.8 + (1 - smooth(0, 0.22, t)) * 0.3, 0, 1)
+				local c = rgb(112, 196, 220):Lerp(rgb(255, 255, 255), foam)
+				local round = -math.cos((q / n - 0.5) * pi) * 0.34
+				row[q + 1] = b:vert(p + V(x, lip[q] * (1 - t), round + tone[q] * 0.14), c)
+			end
+			rows[i] = row
 		end
+		for i = 1, #rows - 1 do
+			for q = 1, n do
+				b:quad(rows[i][q], rows[i][q + 1], rows[i + 1][q + 1], rows[i + 1][q])
+			end
+		end
+	end
+	-- the splash
+	local r = Random.new(8)
+	for i = 0, 10 do
+		local a = i / 10 * pi
+		local k = r:NextNumber(0.5, 0.95)
+		b:blob(V(k * 1.3, k * 0.8, k), 2, at(math.cos(a) * 1.7, 0.1, -8.8 - math.sin(a) * 0.75), rgb(250, 255, 254))
 	end
 end
+local PUFFS: { [number]: { { number } } } = {} -- {x, y, z, size} of every puff, by seed
 local function cloud(b: B, seed: number)
 	local r = Random.new(seed)
-	for i = 1, 11 do
-		local x = (i - 6) * 9 + r:NextNumber(-3, 3)
-		local big = (1 - math.abs(i - 6) / 7) * 17 + r:NextNumber(3, 7)
-		b:blob(
-			V(big * 1.9, big * 1.6, big * 1.7),
-			2,
-			at(x, big * 0.42, r:NextNumber(-6, 6)),
-			nil,
-			Mesh.rough(0.09, 1.6, seed + i)
-		)
+	local list: { { number } } = {}
+	for i = 1, 9 do
+		local x = (i - 5) * 11 + r:NextNumber(-3, 3)
+		local big = (1 - math.abs(i - 5) / 5.6) * 19 + r:NextNumber(3, 7)
+		local z = r:NextNumber(-5, 5)
+		table.insert(list, { x, big * 0.5, z, big })
+		b:blob(V(big * 1.9, big * 1.7, big * 1.8), 3, at(x, big * 0.5, z), nil)
+	end
+	PUFFS[seed] = list
+	for i, p in b.p do -- a flat bottom
+		if p.Y < 0 then
+			b.p[i] = V(p.X, p.Y * 0.12, p.Z)
+		end
 	end
 	b:paint(function(p: Vector3): Color3
-		return rgb(196, 214, 232):Lerp(
-			rgb(255, 253, 246),
-			smooth(-5, 15, p.Y + math.noise(p.X * 0.1, p.Y * 0.1, p.Z * 0.1) * 8)
-		)
+		return rgb(178, 208, 238):Lerp(rgb(255, 250, 238), smooth(-2, 17, p.Y))
 	end)
-	for i, p in b.p do -- a flat bottom
-		if p.Y < -2 then
-			b.p[i] = V(p.X, -2 + (p.Y + 2) * 0.15, p.Z)
+end
+-- One soft light over the whole cloud, so the creases between its puffs melt away.
+local function airy(seed: number): (Vector3, Vector3) -> Vector3
+	return function(p: Vector3, n: Vector3): Vector3
+		local sum = Vector3.zero
+		for _, c in PUFFS[seed] or {} do
+			local d = p - V(c[1], c[2], c[3])
+			sum += d.Unit / math.max(0.2, d.Magnitude / c[4]) ^ 5
 		end
+		local m = if sum.Magnitude > 1e-4 then sum.Unit else n
+		return (m + V(0, 0.5, 0)).Unit
 	end
 end
 
@@ -882,7 +1235,9 @@ local function oneSide(draw: (B, number) -> (), s: number): (B) -> ()
 end
 local function relic(draw: (B) -> (), moss: number, seed: number, scale: number, more: ((B) -> ())?): (B) -> ()
 	return function(b: B)
+		Craft.unit = math.max(3, scale * 2.4)
 		draw(b)
+		Craft.unit = 1
 		Craft.glaze(b, { low = 0.84, reach = 1.6 * scale, ao = 1.1 })
 		grown(b, moss, seed, scale)
 		if more then
@@ -939,6 +1294,81 @@ Valley.Recipes = {
 		texture = "stone",
 		uv = 14,
 	},
+	grasp = {
+		draw = relic(grasp, 0.4, 12, 1.6, function(b: B)
+			cushions(b, {
+				{ 1.6, 9.9, 7, 6, 1.4, 5 },
+				{ -3.4, 9.2, 5.6, 3, 1.8, 4.4 },
+				{ 3.6, 8.6, -4.4, 2.2, 1.4, 3.4 },
+				{ -1.2, 9.3, -3, 2.2, 1.0, 3 },
+			}, 13)
+			vine(b, V(5.4, 9, 5), V(1, 0, 0), 6.5, 14)
+			vine(b, V(-5.4, 9.2, 4.4), V(-1, 0, 0), 4, 15)
+		end),
+		smooth = 50,
+		double = true,
+		texture = "stone",
+		uv = 14,
+	},
+	knee = {
+		draw = relic(bentKnee, 0.44, 15, 1.6, function(b: B)
+			cushions(b, {
+				{ 0, 10.0, 1.2, 6.4, 1.6, 5 },
+				{ 2.2, 8.2, 8, 4, 1.4, 5 },
+				{ -2, 7.6, -7, 4.4, 1.5, 4.4 },
+			}, 16)
+			vine(b, V(5.6, 8.6, 2), V(1, 0, 0), 6, 17)
+			vine(b, V(-5.6, 8.8, -2), V(-1, 0, 0), 7, 18)
+		end),
+		smooth = 50,
+		double = true,
+		texture = "stone",
+		uv = 14,
+	},
+	dreamer = {
+		draw = relic(dreamer, 0.36, 18, 1.8, function(b: B)
+			cushions(b, {
+				{ 1, 18.2, 4, 6, 1.8, 7 },
+				{ 0.4, 17.4, -6, 5.4, 1.8, 5 },
+				{ -1.6, 16.6, 7.6, 3, 2, 3.6 },
+			}, 19)
+			vine(b, V(-3.4, 17, 9), V(-1, 0, 0), 9, 20)
+			vine(b, V(-3.0, 16.6, -9.4), V(-1, 0, 0), 6, 21)
+			vine(b, V(5, 17, 2), V(1, 0, 0), 11, 22)
+		end),
+		smooth = 50,
+		double = true,
+		texture = "stone",
+		uv = 18,
+	},
+	boot = {
+		draw = relic(boot, 0.4, 21, 1.8, function(b: B)
+			cushions(b, {
+				{ 0, 19.6, 5.2, 6.6, 1.8, 7 },
+				{ 1.6, 8.8, -1.4, 4.6, 1.5, 4.4 },
+				{ -2, 7.4, -7, 3.4, 1.2, 4 },
+			}, 23)
+			vine(b, V(5, 18.8, 5), V(1, 0, 0), 10, 24)
+			vine(b, V(-5, 18.8, 7), V(-1, 0, 0), 13, 25)
+			vine(b, V(1.4, 18.8, 0.1), V(0, 0, -1), 7, 26)
+		end),
+		smooth = 50,
+		double = true,
+		texture = "stone",
+		uv = 18,
+	},
+	mound = {
+		draw = mound,
+		smooth = 180,
+		matt = true,
+		texture = "turf",
+		uv = 26,
+		normals = function(_: Vector3, n: Vector3): Vector3
+			return (V(0, 1, 0) + n * 0.5).Unit
+		end,
+	},
+	fence = { draw = fence, smooth = 30, matt = true },
+	flock = { draw = flock, smooth = 60, matt = true },
 	shield = { draw = relic(shield, 0.3, 9, 1.4), smooth = 50, texture = "stone", uv = 14 },
 	boulder = {
 		draw = relic(function(b: B)
@@ -1046,7 +1476,7 @@ Valley.Recipes = {
 	},
 	tuft = {
 		draw = function(b: B)
-			b:add(tuft(3, 70, 0, 4.5))
+			b:add(tuft(3, 110, 0, 4.5))
 		end,
 		smooth = 0,
 		normals = up,
@@ -1054,7 +1484,7 @@ Valley.Recipes = {
 	},
 	blooms = {
 		draw = function(b: B)
-			b:add(tuft(6, 46, 14, 4))
+			b:add(tuft(6, 80, 22, 4))
 		end,
 		smooth = 0,
 		normals = up,
@@ -1062,7 +1492,7 @@ Valley.Recipes = {
 	},
 	blooms2 = {
 		draw = function(b: B)
-			b:add(tuft(9, 40, 16, 4.6))
+			b:add(tuft(9, 76, 24, 4.6))
 		end,
 		smooth = 0,
 		normals = up,
@@ -1083,12 +1513,14 @@ Valley.Recipes = {
 			cloud(b, 3)
 		end,
 		smooth = 180,
+		normals = airy(3),
 	},
 	cloud2 = {
 		draw = function(b: B)
 			cloud(b, 11)
 		end,
 		smooth = 180,
+		normals = airy(11),
 	},
 } :: { [string]: Recipe }
 
@@ -1100,7 +1532,7 @@ for i, q in QUARTERS do
 		draw = function(b: B)
 			local mid = q * YARD / 2
 			local s = Mesh.new()
-			s:sheet(YARD, YARD, 38, 38, function(x: number, z: number): (number, Color3?)
+			s:sheet(YARD, YARD, 46, 46, function(x: number, z: number): (number, Color3?)
 				return 0, Valley.ground(x + mid.X, z + mid.Y)
 			end)
 			b:add(s, at(mid.X, 0, mid.Y))
@@ -1170,7 +1602,7 @@ function Valley.backdrop(put: Put, pause: () -> ())
 	-- other giants: a hand out of the hill to the east, another by the pool
 	put("hand", at(206, hill(206, -150) - 14, -150) * rot(1.15, -0.5, 0.12), 1.25)
 	put("finger", at(74, -1, -176) * rot(0.1, 0.7, 0.06), 1.7)
-	put("casing", at(-78, -2.4, -168) * rot(0.05, 0.9, 0.1), 1.35)
+	put("grasp", at(-78, -2.4, -168) * rot(0.05, 0.9, 0.1), 1.35)
 	put("shield", at(52, -0.6, -150) * rot(0, 0.4, 0), 1.6)
 	put("hand", at(-300, hill(-300, 130) - 10, 130) * rot(0.9, 1.9, 0), 1.5)
 	pause()
@@ -1277,16 +1709,28 @@ end
 function Valley.prop(kind: string, base: CFrame, size: Vector3, seed: number, put: Put)
 	local r = Random.new(seed + 1)
 	local flip = if seed % 2 == 0 then rot(0, pi, 0) else CFrame.identity
+	-- which side of its yard it lies on; every yard has its own middle
+	local west = (base.X + 800) % 1600 < 800
+	local south = (base.Z + 6000) % 400 < 200
 	if kind == "Container" then
-		put("casing", base * flip)
+		if west and south then
+			put("grasp", base * at(0, -0.5, 0) * rot(0, 0, 0.05))
+		elseif west then
+			put("knee", base * at(0, -0.4, 0) * flip)
+			put("tree", base * at(0.2, 6.6, 0.4) * rot(0.05, seed, -0.06), 0.62, nil, true)
+		else
+			put("casing", base * at(0, -0.8, 0) * rot(0.045, 0, if south then 0.09 else -0.09) * flip, 1.07)
+		end
+		put("mound", base * flip, 1, nil, false)
 	elseif kind == "Stack2" then
-		put("plinth", base * flip)
-		put("casing", base * at(0.2, 9.8, 0) * rot(0, 0.03, 0) * flip)
+		put(if west then "dreamer" else "boot", base * at(0, -0.5, 0))
+		put("mound", base * flip, 1.04, nil, false)
 	elseif kind == "Bales" then
 		put("boulder", base * flip, 1)
 		put("rock", base * at(3.4, -0.6, 5) * rot(0, seed, 0), 0.42)
 	elseif kind == "Tyres" then
-		put("finger", base * flip)
+		put("finger", base * at(0, -0.4, 0) * rot(0.05, 0, 0.08) * flip, 1.05)
+		put("mound", base * flip, 0.64, nil, false)
 	elseif kind == "Barrier" then
 		put("wall", base * flip)
 	elseif kind == "Car" then
@@ -1319,7 +1763,7 @@ function Valley.prop(kind: string, base: CFrame, size: Vector3, seed: number, pu
 		put("pillar", base, size.Y / 46)
 	end
 	-- flowers and long grass at its foot
-	local n = math.clamp(math.floor((size.X + size.Z) / 6), 2, 7)
+	local n = math.clamp(math.floor((size.X + size.Z) / 3.4), 3, 11)
 	for i = 1, n do
 		local side = if i % 2 == 0 then 1 else -1
 		local z = r:NextNumber(-0.5, 0.5) * size.Z
@@ -1328,9 +1772,9 @@ function Valley.prop(kind: string, base: CFrame, size: Vector3, seed: number, pu
 			x, z = r:NextNumber(-0.4, 0.4) * size.X, side * (size.Z / 2 + 0.4)
 		end
 		local name = if i % 3 == 1 then "tuft" elseif (seed + i) % 2 == 0 then "blooms" else "blooms2"
-		put(name, base * at(x, 0, z) * rot(0, i * 2.1, 0), r:NextNumber(0.55, 0.95), nil, false)
+		put(name, base * at(x, 0, z) * rot(0, i * 2.1, 0), r:NextNumber(0.65, 1.15), nil, false)
 	end
-	if kind == "Container" or kind == "Stack2" or kind == "Bales" then
+	if kind == "Bales" then
 		put("bush", base * at(-size.X / 2 - 0.6, 0, size.Z * 0.36) * rot(0, seed, 0), 0.8, nil, false)
 	end
 end
@@ -1342,18 +1786,51 @@ function Valley.floor(put: Put, seed: number, half: number)
 		local x = math.sin(z * 0.022) * 15 + (if i % 2 == 0 then 2.2 else -2.2)
 		put("pavers", at(x, 0, z) * rot(0, i * 1.9, 0), 1, nil, false)
 	end
+	-- grass and flowers grow in drifts along the way and at the edge; the ground you fight on stays calm
 	local r = Random.new(seed)
-	for i = 1, 54 do
-		local x, z = r:NextNumber(-half, half), r:NextNumber(-half, half)
-		if worn(x, z) < 0.12 then
-			put(
-				if i % 6 == 0 then "blooms" elseif i % 6 == 1 then "blooms2" else "tuft",
-				at(x, 0, z) * rot(0, i, 0),
-				r:NextNumber(0.6, 1),
-				nil,
-				false
-			)
+	local drifts = {
+		{ -26, 88, 1.3 },
+		{ 24, 72, 1.2 },
+		{ -20, 34, 0.8 },
+		{ 52, 8, 1.1 },
+		{ -62, 8, 1.3 },
+		{ -96, 84, 1.6 },
+		{ 98, 78, 1.6 },
+		{ 104, 4, 1.4 },
+		{ -104, -6, 1.4 },
+		{ -28, -92, 1.3 },
+		{ 30, -106, 1.1 },
+		{ 100, -96, 1.6 },
+		{ -98, -98, 1.6 },
+	}
+	for k, d in drifts do
+		for i = 1, 6 do
+			local a, far = r:NextNumber(0, 2 * pi), r:NextNumber(1, 7) * d[3]
+			local x, z = d[1] + math.cos(a) * far * 1.5, d[2] + math.sin(a) * far
+			if math.max(math.abs(x), math.abs(z)) < half + 6 and worn(x, z) < 0.3 then
+				put(
+					if (i + k) % 3 == 0 then "blooms" elseif (i + k) % 3 == 1 then "blooms2" else "tuft",
+					at(x, 0, z) * rot(0, i * 1.7, 0),
+					r:NextNumber(0.7, 1.15),
+					nil,
+					false
+				)
+			end
 		end
+	end
+	-- things that are the size of people
+	local small: { { any } } = {
+		{ "fence", -27, 74, 1.36 },
+		{ "fence", -25, 61.6, 1.5 },
+		{ "fence", 27, 22, 1.9 },
+		{ "fence", 22.6, 10.6, 2.0 },
+		{ "fence", -30, -78, 1.2 },
+		{ "flock", 16, 84, 0 },
+		{ "flock", -40, 60, 1 },
+		{ "flock", 44, -34, 2 },
+	}
+	for _, p in small do
+		put(p[1], at(p[2], 0, p[3]) * rot(0, p[4], 0), 1, nil, false)
 	end
 end
 

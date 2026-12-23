@@ -103,7 +103,7 @@ local function paintSky()
 		sunColor = rgb(255, 244, 214),
 		glow = 0.4,
 		disc = 0.3,
-		clouds = 0.42,
+		clouds = 0, -- the clouds are real ones
 		cloudLight = rgb(255, 254, 248),
 		cloudDark = rgb(178, 206, 230),
 		cloudScale = 1.3,
@@ -123,24 +123,23 @@ local function tiled(n: number, at2: (x: number, y: number) -> number): (number,
 	end
 end
 local SEED = 7919
--- Brush marks that all lean a little to one side, like grass that was painted and not modelled.
-local function strokes(n: number, wide: number, tall: number, x: number, y: number): number
-	local best = 0
-	local nx, ny = n // wide, n // tall
+-- Soft dabs of a round brush, some light and some dark, with no direction.
+local function dabs(n: number, size: number, x: number, y: number): number
+	local sum = 0
+	local nx = n // size
 	for ix = -1, 1 do
 		for iy = -1, 1 do
-			local cx, cy = x // wide + ix, y // tall + iy
-			local h = ((cx % nx) * 73 + (cy % ny) * 151 + SEED) * 0.6180339
+			local cx, cy = x // size + ix, y // size + iy
+			local h = ((cx % nx) * 73 + (cy % nx) * 151 + SEED) * 0.6180339
 			local a, c, e = h % 1, h * 7.31 % 1, h * 3.77 % 1
-			local dx, dy = x - (cx + a) * wide, y - (cy + c) * tall
-			dx += dy * (e - 0.5) * 0.7
-			local d = math.abs(dx) / (wide * 0.2) + math.abs(dy) / (tall * 0.62)
+			local dx, dy = x - (cx + a) * size, y - (cy + c) * size
+			local d = math.sqrt(dx * dx + dy * dy) / (size * (0.5 + e * 0.4))
 			if d < 1 then
-				best = math.max(best, (1 - d) * (0.4 + e * 0.6))
+				sum += (1 - d) ^ 0.6 * (e - 0.45)
 			end
 		end
 	end
-	return best
+	return sum
 end
 local function paintTextures(): { [string]: Content? }
 	local n = 256
@@ -149,8 +148,8 @@ local function paintTextures(): { [string]: Content? }
 	end)
 	local out: { [string]: Content? } = {}
 	out.turf = Paint.image(n, n, function(x: number, y: number): (number, number, number, number)
-		local s = strokes(n, 16, 32, x, y) + strokes(n, 32, 64, y, x) * 0.6
-		local k = 0.88 + soft(x, y) * 0.1 + s * 0.13
+		local s = dabs(n, 16, x, y) * 0.6 + dabs(n, 32, y, x)
+		local k = 0.94 + soft(x, y) * 0.08 + s * 0.1
 		return k * 0.99, k, k * 0.92, 1
 	end)
 	local blot = tiled(n, function(x: number, y: number): number
@@ -390,21 +389,28 @@ local function paintMarks()
 		local tone = 0.9 + math.noise(math.floor(turn * 1) + n * a, d * 9, 2) * 0.1
 		return 0.92 * tone, 0.88 * tone, 0.76 * tone, alpha * 0.92
 	end)
-	-- small painted clover and daisies, for the grass between the tufts
+	-- a patch of clover: a darker, cooler green with a torn edge, little leaves and a few pinpricks of white
 	marks.clover = Paint.image(256, 256, function(x: number, y: number): (number, number, number, number)
-		local cx, cy = x // 32, y // 32
-		local h = (cx * 73 + cy * 151 + 11) * 0.6180339
-		local dx, dy = x - (cx + 0.3 + (h % 1) * 0.4) * 32, y - (cy + 0.3 + (h * 7.3 % 1) * 0.4) * 32
-		local d, a = math.sqrt(dx * dx + dy * dy), math.atan2(dy, dx)
-		local far = math.sqrt((x - 128) ^ 2 + (y - 128) ^ 2)
-		if far > 122 or h * 3.7 % 1 > 0.62 then
-			return 0, 0, 0, 0
-		elseif d < 1.9 then
-			return 1, 0.82, 0.3, 1
-		elseif d < 5.4 * (0.72 + 0.28 * math.abs(math.cos(a * 2.5))) then
-			return 1, 0.99, 0.95, 1
+		local dx, dy = (x - 128) / 128, (y - 128) / 128
+		local far = math.sqrt(dx * dx + dy * dy)
+		local edge = far + (Paint.fbm(x * 0.03, y * 0.03, 4, 3) - 0.5) * 0.7 * (1 - far * far)
+		if edge > 0.86 or far > 0.97 then
+			return 0.3, 0.5, 0.26, 0
 		end
-		return 0, 0, 0, 0
+		local alpha = math.clamp((0.86 - edge) * 5, 0, 1)
+		-- little leaves of three, thrown down without rows
+		local best = 9
+		for ix = -1, 1 do
+			for iy = -1, 1 do
+				local cx, cy = x // 14 + ix, y // 14 + iy
+				local h = math.sin(cx * 127.1 + cy * 311.7) * 43758.5
+				local px, py = x - (cx + h % 1) * 14, y - (cy + h * 7.3 % 1) * 14
+				local d, a = math.sqrt(px * px + py * py), math.atan2(py, px) + h % 6
+				best = math.min(best, d / (0.5 + 0.5 * math.abs(math.cos(a * 1.5))))
+			end
+		end
+		local leafy = math.clamp((6 - best) * 0.5, 0, 1)
+		return 0.3 + leafy * 0.08, 0.5 + leafy * 0.1, 0.24 + leafy * 0.04, alpha * (0.34 + leafy * 0.2)
 	end)
 end
 Scene.marks = marks
@@ -502,8 +508,8 @@ local function dressFloor(inst: Instance, keep: Dress.Keep)
 	end, seed, 108)
 	floorMark(f, c * at(0, 0.15, -6), 62, 62, marks.cog)
 	local r = Random.new(seed)
-	for i = 1, 26 do
-		local w = r:NextNumber(16, 26)
+	for i = 1, 14 do
+		local w = r:NextNumber(20, 46)
 		floorMark(
 			f,
 			c * at(r:NextNumber(-105, 105), 0.16 + i * 0.002, r:NextNumber(-105, 105)) * rot(0, r:NextNumber(-3, 3), 0),
@@ -533,12 +539,12 @@ local function weather()
 	local function apply()
 		local storm, rampage = map:GetAttribute("Storm") == true, map:GetAttribute("Rampage") == true
 		TweenService:Create(atmosphere, TweenInfo.new(3), {
-			Density = if storm then 0.36 elseif rampage then 0.3 else AIR.density,
-			Color = if rampage then rgb(250, 232, 206) elseif storm then rgb(150, 172, 192) else AIR.color,
-			Haze = if storm then 1.9 elseif rampage then 1.4 else AIR.haze,
+			Density = if storm then 0.3 elseif rampage then 0.3 else AIR.density,
+			Color = if rampage then rgb(250, 232, 206) elseif storm then rgb(180, 204, 216) else AIR.color,
+			Haze = if storm then 1.5 elseif rampage then 1.4 else AIR.haze,
 		}):Play()
 		TweenService:Create(correction, TweenInfo.new(3), {
-			TintColor = if rampage then rgb(255, 247, 235) elseif storm then rgb(226, 232, 255) else AIR.tint,
+			TintColor = if rampage then rgb(255, 247, 235) elseif storm then rgb(240, 244, 255) else AIR.tint,
 		}):Play()
 		if not stormGrit then
 			stormGrit = emitter(anchor(at(Scene.Center + V(-110, 40, 0)), backdrop, V(4, 90, 280)), {
@@ -554,7 +560,7 @@ local function weather()
 			})
 		end
 		if stormGrit then
-			stormGrit.Rate = if storm then 170 elseif rampage then 50 else 0
+			stormGrit.Rate = if storm then 90 elseif rampage then 50 else 0
 		end
 	end
 	map:GetAttributeChangedSignal("Storm"):Connect(apply)

@@ -495,6 +495,31 @@ S.armworks = function(b: B)
 	}, 22, STEEL)
 	drum(b, at(1.5, 0.62, 0) * XAX, 0.56, 0.3, BRASS, STEEL)
 end
+-- The arm that is not there yet: one single skin from the shoulder to the fist, so nothing shows through it.
+S.hollowarm = function(b: B)
+	local way = Mesh.curve({
+		V(0, 2.1, 0),
+		V(0, 0.8, 0.05),
+		V(0, -0.5, 0.25),
+		V(0, -1.7, 0.2),
+		V(0, -2.3, -0.7),
+		V(0, -2.4, -2.1),
+		V(0, -2.4, -3.3),
+		V(0, -2.4, -3.8),
+	}, 5)
+	local fat = { 0.2, 1.62, 1.16, 1.22, 1.3, 1.12, 1.0, 0.2 }
+	b:tube(way, function(t: number): number
+		local q = t * 7
+		local i = math.min(6, math.floor(q))
+		local e = q - i
+		if i == 0 or i == 6 then -- round ends
+			e = if i == 0 then math.sqrt(1 - (1 - e) ^ 2) else 1 - math.sqrt(1 - e * e)
+		else
+			e = e * e * (3 - 2 * e)
+		end
+		return fat[i + 1] + (fat[i + 2] - fat[i + 1]) * e
+	end, 22, W)
+end
 S.pauldron = function(b: B)
 	-- the cap: it sits on the arm, moves with it, and reaches in over the joint
 	form(b, at(-1.72, 0.72, 0) * OUT, {
@@ -652,7 +677,7 @@ S.thighworks = function(b: B)
 	form(b, at(0, -0.1, 0.05) * DOWN, { { 0, 1.0, 1.0 }, { 3.0, 0.9, 0.96 } }, DARK, { r = 0.26, bevel = 0.1 })
 	bellows(b, V(0, -2.3, 0), V(0, -2.95, 0), 0.84, 0.84, 2, HIDE, 16)
 	-- one thick piston behind the leg
-	turn(b, at(0, 0, 1.2), {
+	turn(b, at(0, 0, 1.0), {
 		{ 0.2, -3.2 },
 		{ 0.22, -3.16 },
 		{ 0.22, -2.1 },

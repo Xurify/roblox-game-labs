@@ -531,9 +531,43 @@ local function dust(pos: Vector3, n: number, power: number, size: number)
 			to = size * (0.8 + math.random() * 0.6),
 			c0 = DUST,
 			c1 = rgb(208, 212, 164),
-			life = 0.7 + math.random() * 0.4,
+			life = 0.45 + math.random() * 0.25,
 			fade = 0.35,
 		})
+	end
+end
+
+-- Soft smoke that hugs the ground and thins out at once.
+local mist: ParticleEmitter? = nil
+local function haze(pos: Vector3, k: number)
+	local e = mist
+	if not e then
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Transparency = 1
+		p.Size = V(1, 0.2, 1)
+		p.Parent = workspace
+		local made = Instance.new("ParticleEmitter")
+		made.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		made.Rate = 0
+		made.Drag = 5
+		made.Lifetime = NumberRange.new(0.35, 0.6)
+		made.SpreadAngle = Vector2.new(180, 6)
+		made.EmissionDirection = Enum.NormalId.Front
+		made.Color = ColorSequence.new(DUST)
+		made.LightInfluence = 1
+		made.Parent = p
+		mist, e = made, made
+	end
+	if e then
+		(e.Parent :: Part).Position = pos + V(0, 0.8, 0)
+		e.Speed = NumberRange.new(20 * k, 40 * k)
+		e.Size = NumberSequence.new(2.4 * k, 5 * k)
+		e.Transparency = NumberSequence.new(0.6, 1)
+		e:Emit(26)
 	end
 end
 
@@ -1462,8 +1496,8 @@ function Fx.init()
 	Rig.OnLand = function(rig: Rig.Rig)
 		local at = rig.pos - V(0, 9.5 * rig.k, 0)
 		Sfx.play("dropin", { at = rig.pos, range = 420, pitch = 1.15 - rig.k * 0.14 })
-		dust(at, 14, 28 * rig.k, 3.6 * rig.k)
-		dust(at, 7, 14 * rig.k, 4.2 * rig.k)
+		-- low, light and gone in half a second: you must see who has landed
+		haze(at, rig.k)
 		bit("ring", at + V(0, 0.6, 0), {
 			size = 8 * rig.k,
 			to = 58 * rig.k,

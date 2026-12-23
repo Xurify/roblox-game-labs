@@ -15,6 +15,7 @@ local at = CFrame.new
 local rot = CFrame.Angles
 local pi = math.pi
 local FACE, CREASE = 0.87, 0.4
+Craft.unit = 1 -- how many units a robot unit is in what is being drawn; bigger things need no finer mesh
 
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -132,11 +133,11 @@ function Craft.form(b: B, cf: CFrame, st: { { number } }, color: Color3, form: F
 	end
 	local r0 = o.r or size * 0.33
 	local seg = o.seg or 2
-	if r0 >= 0.3 then
+	if r0 >= 0.3 and Craft.unit == 1 then
 		seg += 1
 	end
 	if #st >= 4 and not o.hard then
-		st = flow(st, math.max(0.24, (last[1] - first[1]) / 14))
+		st = flow(st, math.max(0.24, (last[1] - first[1]) / (if Craft.unit > 1 then 7 else 14)))
 	end
 	local bevel = math.min(o.bevel or 0.2, (last[1] - first[1]) * 0.45, size * 0.45)
 	local lit, face, dark = color, mul(color, o.face or FACE), mul(color, CREASE)
@@ -356,7 +357,7 @@ function Craft.turn(b: B, cf: CFrame, profile: { { any } }, sides: number, color
 		wide = math.max(wide, p[1])
 	end
 	if sides > 8 then -- big rims are seen from close by and need more corners
-		sides = math.max(sides, math.min(40, 2 * math.floor(6 + wide * 10)))
+		sides = math.max(sides, math.min(40, 2 * math.floor(6 + wide / Craft.unit * 10)))
 	end
 	for i, p in profile do
 		pts[i] = V2(p[1], p[2])
@@ -661,7 +662,7 @@ function Craft.glaze(b: B, glaze: Glaze?)
 			-- what polished metal mirrors in this valley: pale sky above, a dark tree line, warm grass below
 			local up = ny + nx * 0.12
 			local shine = if up > 0.15
-				then 0.98 + 0.5 * math.exp(-((up - 0.62) / 0.24) ^ 2)
+				then 0.98 + 0.34 * math.exp(-((up - 0.62) / 0.24) ^ 2)
 				elseif up > -0.3 then 0.98 - 0.42 * math.sin((0.15 - up) / 0.45 * pi / 2)
 				else 0.56 + 0.3 * math.clamp((-0.3 - up) / 0.5, 0, 1)
 			col = if metal == 1

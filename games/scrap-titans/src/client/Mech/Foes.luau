@@ -1208,6 +1208,13 @@ S.shinP = function(b: B)
 		{ 1.1, -0.5 },
 		{ 0.9, -0.36 },
 	}, 26, W)
+	turn(
+		b,
+		at(0, 0.05, -0.5) * ZFW,
+		{ { 1.0, -0.2 }, { 1.14, 0 }, { 1.1, 0.3 }, { 0.8, 0.62 }, { 0.4, 0.76 }, { 0, 0.8 } },
+		24,
+		W
+	)
 end
 S.shinPworks = function(b: B)
 	Craft.hinge(b, XAX, 0.8, 2.2)
@@ -1262,6 +1269,13 @@ S.shinF = function(b: B)
 	for i = -2, 2 do -- cooling fins, back and front
 		b:box(V(0.2, 1.5, 3.0), 0.07, at(i * 0.42, -2.1, 0), W)
 	end
+	form(
+		b,
+		at(0, 0.05, -0.4),
+		{ { 0, 1.8, 2.1 }, { 0.7, 1.8, 2.0 }, { 0.95, 1.4, 1.6 } },
+		W,
+		{ r = 0.26, bevel = 0.16 }
+	)
 end
 S.shinFworks = function(b: B)
 	Craft.hinge(b, XAX, 0.8, 2.3)
@@ -1311,6 +1325,12 @@ S.shinK = function(b: B)
 		{ 1.8, 2.2, 2.6, 0, 0.1 },
 		{ 3.1, 1.9, 2.1 },
 	}, W, { r = 0.9, bevel = 0.2, seg = 3 })
+	form(b, at(0, 0.1, -0.5), {
+		{ 0, 2.0, 2.2 },
+		{ 0.4, 2.0, 2.16 },
+		{ 0.8, 1.6, 1.7 },
+		{ 1.0, 1.1, 1.2 },
+	}, W, { r = 0.8, bevel = 0.24, seg = 3 })
 end
 S.shinKworks = function(b: B)
 	Craft.hinge(b, XAX, 0.8, 2.5)
