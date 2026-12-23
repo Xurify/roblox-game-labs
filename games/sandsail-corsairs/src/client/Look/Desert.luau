@@ -613,6 +613,7 @@ end
 local MARK = 300
 local MARKS = { "signal", "hulk", "palms", "ribs", "signal", "arch", "hulk", "stones" }
 local marks: { [string]: Model } = {}
+local OPENING_Z = -950 -- voyages start at z -1320 and walk north
 
 local function buildMark(gx: number, gz: number)
 	local rng = Random.new(gx * 92821 + gz * 68917 + 5)
@@ -622,6 +623,12 @@ local function buildMark(gx: number, gz: number)
 	local x = (gx + 0.5) * MARK + rng:NextNumber(-65, 65)
 	local z = (gz + 0.5) * MARK + rng:NextNumber(-65, 65)
 	local kind = MARKS[(gx * 3 + gz * 5) % #MARKS + 1]
+	-- the one square every first course runs into: an arch just beside the way, not wherever the dice fall
+	for _, c in CENTERS do
+		if c.id ~= "port" and gx == math.floor((c.x - 80) / MARK) and gz == math.floor(OPENING_Z / MARK) then
+			x, z, kind = c.x - 80, OPENING_Z, "arch"
+		end
+	end
 	if not clear(x, z) then
 		return
 	end
