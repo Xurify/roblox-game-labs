@@ -57,7 +57,7 @@ A happy passenger pays more. Nobody dies of being ignored: they only pay less.
 
 ## Look
 A handmade storybook. A small, warm, lit bus in a huge blue night. Warm inside, cold outside, one bright accent per place. Round shapes, worn edges, stitched and painted surfaces. The passengers are charming odd creatures, not people and not children. Each leg has one moment that makes you stop: something enormous and quiet seen through the windows for about 10 s.
-On screen: almost nothing. No bars, no lists. Words allowed so far: Next stop, Depot, Off, Best 9, 6 home, Again. A new word needs a reason here.
+On screen: almost nothing. No bars, no lists. Words allowed so far: Next stop, Depot, Off, Best 9, 6 home, Again, and "1 in 12" when a rare passenger pays (the odds have to be shown). A new word needs a reason here.
 
 ## Fairness, measured with the simulated players
 - Careful player (watches the mirror, looks after everybody, puts one off when two signs agree): brings home night 1 in at least 95 %, a three-stop night in at least 85 %, a five-stop night in 45 to 65 %.

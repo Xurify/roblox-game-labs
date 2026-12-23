@@ -173,8 +173,12 @@ local function board(card: any)
 		folk = s.figures[card.guest]
 		s.figures[card.guest] = nil
 		StopKit.hear(s, "aboard", card.guest)
-		if folk and folk.model then
-			folk.model.Parent = deps.parent
+		if folk then
+			folk.walk = nil -- StopKit's own one
+			StopKit.halt(folk)
+			if folk.model then
+				folk.model.Parent = deps.parent
+			end
 		end
 	end
 	local f = add(card, folk)
@@ -430,6 +434,24 @@ function on.wheel(d)
 	end
 end
 
+-- whoever is still on the step when the bus drives off is inside
+local function allIn()
+	for _, f in figures do
+		local at: CFrame? = f.folk.root or f.folk.cf
+		if not f.seated and at and at.X > 4 then
+			local z = BusPlan.ROW_Z[f.card.row] - 1.75
+			local door = CFrame.new(0.4, 0, BusPlan.DOOR.Position.Z)
+			if not call(f.folk, "place", door) then
+				f.folk:sit(door, true)
+			end
+			f.folk:walk({ Vector3.new(0, 0, z), Vector3.new(seatOf(f.card).X * 0.8, 0, z) }, function()
+				if figures[f.id] == f then
+					sit(f)
+				end
+			end)
+		end
+	end
+end
 function on.left(d)
 	if d.soon then
 		-- the tester jumps about
@@ -442,6 +464,7 @@ function on.left(d)
 	setLeg(d.leg)
 	speed, visual = 0, 0
 	setPhase("road")
+	allIn()
 	brought, doneHere, cordOn = 0, false, false
 	Hud.coins(0, false)
 	deps.sound("engine", BusPlan.DRIVER.Position)
@@ -703,7 +726,9 @@ on["end"] = function(d: any)
 					end
 					task.wait(0.35)
 					total += r.pay
-					Hud.pop("+" .. r.pay, BusPlan.DOOR.Position + Vector3.new(-1, 6.4, 0))
+					local odds = r.version > 1 and Profile.ODDS[r.version]
+					local rare = if odds then "    1 in " .. odds else ""
+					Hud.pop("+" .. r.pay .. rare, BusPlan.DOOR.Position + Vector3.new(-1, 6.4, 0))
 					Hud.coins(total, true)
 					deps.sound("coin", nil, 1)
 					task.wait(0.35)
@@ -884,7 +909,11 @@ function Ride.step(dt: number)
 
 	-- passengers
 	for _, f in figures do
-		f.folk:step(dt)
+		if f.seated or f.drift or f.stood then
+			f.folk:step(dt)
+		else
+			StopKit.hurry(f.folk, dt, 9)
+		end
 		local c = f.care
 		if c and not c.done then
 			c.t += dt

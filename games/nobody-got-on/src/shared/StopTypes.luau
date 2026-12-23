@@ -56,6 +56,8 @@ export type Kit = {
 	ask: (what: string, data: any?) -> (),
 	-- figure of guest i, sitting there. After host.bring(i) the game walks this same figure to its seat; do not touch it then
 	figure: (i: number, at: CFrame) -> Figure,
+	-- how fast guest i walks, studs a second. nil = its own pace, which is slow (4 to 6)
+	pace: (i: number, studs: number?) -> (),
 	-- something you can do with E, X or a tap when you stand near and look at it. icon: a picture name of Hud.icon
 	use: (at: Vector3, range: number, icon: string, act: () -> ()) -> Usable,
 	light: (goal: { [string]: any }?, seconds: number) -> (), -- Lighting properties while the stop is here. nil = as before

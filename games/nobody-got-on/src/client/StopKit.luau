@@ -23,6 +23,7 @@ export type Stand = {
 	place: Model,
 	part: StopTypes.ClientPart?,
 	figures: { [number]: any },
+	paces: { [number]: number },
 	moving: { BasePart },
 	rest: { CFrame },
 	goals: { CFrame },
@@ -42,6 +43,37 @@ local function guard(id: string, what: string, f: () -> ())
 	local ok, err = pcall(f)
 	if not ok then
 		warn(string.format("stop %s, %s: %s", id, what, tostring(err)))
+	end
+end
+
+-- The real passengers put every new walk behind the one before. In a stop the newest one counts, so a figure can follow
+-- somebody: the stop may call walk as often as it likes.
+local function obey(f: any)
+	local walk = f.walk
+	f.walk = function(self: any, points: { Vector3 }, done: (() -> ())?)
+		StopKit.halt(self)
+		walk(self, points, done)
+	end
+end
+-- forgets what it was about to do, but lets it finish getting up
+function StopKit.halt(f: any)
+	local todo = f.todo
+	if todo then
+		local first = todo[1]
+		if first and first.kind == "stand" then
+			f.todo = { first }
+		else
+			f.todo, f.at, f.index = {}, 0, 1
+		end
+	end
+end
+-- one frame of a figure that should walk about so many studs a second instead of its own pace
+function StopKit.hurry(f: any, dt: number, pace: number)
+	local rig = f.rig
+	local k = pace / (if rig then rig.speed else 8.5)
+	local n = math.clamp(math.ceil(k), 1, 4)
+	for _ = 1, n do
+		f:step(dt * k / n)
 	end
 end
 
@@ -74,6 +106,7 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 		place = place,
 		part = nil,
 		figures = {},
+		paces = {},
 		moving = {},
 		rest = {},
 		goals = {},
@@ -108,8 +141,12 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 			local f = deps.folk.new(place, g.kind, g.seed, g.version)
 			f:sit(at, true)
 			f:step(0)
+			obey(f)
 			s.figures[i] = f
 			return f
+		end,
+		pace = function(i, studs)
+			s.paces[i] = studs
 		end,
 		use = function(at, range, icon, act)
 			local u = Hands.add({
@@ -262,8 +299,13 @@ function StopKit.step(s: Stand, dt: number)
 		end
 	end
 	if s.opened and not s.gone then
-		for _, f in s.figures do
-			f:step(dt)
+		for i, f in s.figures do
+			local pace = s.paces[i]
+			if pace then
+				StopKit.hurry(f, dt, pace)
+			else
+				f:step(dt)
+			end
 		end
 	end
 end

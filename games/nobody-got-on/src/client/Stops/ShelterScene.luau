@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Rng = require(ReplicatedStorage.Shared.Sim.Rng)
 local Icons = require(script.Parent.Parent.HudIcons)
-local Mesh = require(script.Parent.ShelterMesh)
+local Mesh = require(script.Parent.Parent.Kit.Mesh)
 
 local Scene = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles

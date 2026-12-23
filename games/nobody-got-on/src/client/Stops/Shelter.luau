@@ -28,6 +28,7 @@ function Shelter.new(kit: StopTypes.Kit, plan: Rule.Plan): StopTypes.ClientPart
 	local function come(i: number, who: number)
 		with[i] = who
 		uses[i].on(false)
+		kit.pace(i, Rule.PACE)
 	end
 	return {
 		hear = function(what, data)
@@ -37,6 +38,7 @@ function Shelter.new(kit: StopTypes.Kit, plan: Rule.Plan): StopTypes.ClientPart
 				with[data] = nil
 			elseif what == "lost" then
 				with[data.i] = nil
+				kit.pace(data.i, nil)
 				uses[data.i].move(Vector3.new(data.x, BusPlan.GROUND + 2, data.z))
 				uses[data.i].on(true)
 			elseif what == "state" then

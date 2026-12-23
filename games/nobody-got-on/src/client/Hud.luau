@@ -266,7 +266,7 @@ local pops: { Pop } = {}
 function Hud.pop(text: string, at: Vector3, colour: Color3?)
 	local l = Hud.text(gui, "Pop", text, 40, colour or Color3.fromHex("FFD978"))
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
-	l.Size = UDim2.fromOffset(160, 50)
+	l.Size = UDim2.fromOffset(420, 50)
 	outline(l, 3)
 	table.insert(pops, { label = l, at = at, t = 0 })
 end

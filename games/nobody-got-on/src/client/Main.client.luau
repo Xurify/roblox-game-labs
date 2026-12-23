@@ -58,29 +58,23 @@ world.Parent = workspace
 local Folk = pick("Folk")
 local road = pick("Road").new(world)
 local bus = pick("Bus").new(world)
--- the real ones carve their shapes here, behind the dark screen
-local left = 0
-local function load(f: any, self: any?)
-	if type(f) ~= "function" then
-		return
-	end
-	left += 1
-	task.spawn(function()
-		local ok, why = pcall(f, self)
-		if not ok then
-			warn("load: " .. tostring(why))
+-- the real ones carve their shapes here, behind the dark screen. One after the other: the engine allows eight open meshes
+-- at a time, and each part has its own queue of six
+local loaded = false
+task.spawn(function()
+	for _, f in { { road.load, road }, { Folk.load } } :: { { any } } do
+		if f[1] then
+			local ok, why = pcall(f[1], f[2])
+			if not ok then
+				warn("load: " .. tostring(why))
+			end
 		end
-		left -= 1
-	end)
-end
-load(road.load, road)
-load(Folk.load)
+	end
+	loaded = true
+end)
 local since = os.clock()
-while left > 0 and os.clock() - since < 25 do
+while not loaded and os.clock() - since < 25 do
 	task.wait()
-end
-if not bus.setDoor then
-	warn("the bus has no doors")
 end
 -- nothing that is only looked at may stand in the way
 for _, d in world:GetDescendants() do

@@ -32,7 +32,7 @@
 | The person put off by mistake stands at the first stop of the next night | design.md | | |
 | Coins buy things you see in the bus, two at a time have a price tag, only at the depot | No shop screen, no list | guess | with friends only the one who has been there longest can buy, it is their bus |
 | A stove and a radio make passengers ask 8 % less often each | They should be worth more than a picture, but not needed to win | guess | |
-| Rare passengers: 1 in 12 and 1 in 60, they pay double | Same odds as the passenger builder uses for version 2 | guess | the odds are not shown in the game yet |
+| Rare passengers: 1 in 12 and 1 in 60, they pay double | Same odds as the passenger builder uses for version 2 | guess | "1 in 12" stands beside the coins when such a passenger pays, nowhere else |
 | 20 places on the line map open at 0, 0, 3, 8, 16 ... 1,900 people home | 20 minutes a day opens about 14 in 28 days; two hours a day is not through on day 14 | measured, `tests/economy.spec.luau` | only four stops exist so far |
 
 ### What did not work
