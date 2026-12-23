@@ -28,7 +28,7 @@ THE CLIMB is the main mode since 2026-12-23: rip a part off, bolt it on, fight s
 | The older modes | House button on the end screen | The yard, with BATTLE, BUILD and THE BOX |
 
 ## 4. Measured
-Played with real key presses in a hidden Studio on commit `acda6d1`. Runs marked * are from the two commits before it, which differ only in camera, view and save details.
+Played with real key presses in a hidden Studio on commit `acda6d1`. Frame times come from a run with no other Studio open, in the shoulder view.
 
 | | Target | Result |
 |---|---|---|
@@ -39,13 +39,13 @@ Played with real key presses in a hidden Studio on commit `acda6d1`. Runs marked
 | Full climb | 2.5 to 4 min | 162 s desktop, 153 s phone |
 | Click a part, walking again | 6 s at most | 1.0 s |
 | Script errors | 0 | 0 on desktop, on a phone screen, with two players |
-| Main work in a frame (median) | not worse than before | 1.02 ms, was 2.27 ms* |
-| Graphics card in a frame (median) | not worse than before | 4.28 ms, was 5.50 ms* |
+| Main work in a frame (median) | not worse than before | 0.91 ms, was 2.27 ms |
+| Graphics card in a frame (median) | not worse than before | 4.60 ms, was 5.50 ms |
 
 How far players get:
-- **Fight model, 400 climbs each:** a beginner ends on foe 2, an average player on foe 3, a good player clears it in 90% of climbs. Nobody loses before the first part is on.
+- **Fight model, 400 climbs each:** a beginner ends on foe 2, an average player on foe 3, a good player clears it in 90% of climbs. Nobody loses before the first part is on; the slowest beginner has it on after 38 s.
 - **Clumsy scripted player** (aim on the arm 22% of the time, stands still half the time): lost to foe 4, then to foe 4 again but taller (15.9 m, then 18.1 m). In a second test it lost to foe 3, then to foe 5 (12.5 m, then 21.2 m). The kept part carried it further both times.
-- **Good scripted player:** cleared 8 of the last 9 climbs.
+- **Good scripted player:** cleared 10 of the 11 climbs played since the last change to the foes' strength.
 
 The older modes still work from the yard: a 5 v 5 was won 6 to 1, through the results page and into a rematch, and the raid starts and can be fought.
 
