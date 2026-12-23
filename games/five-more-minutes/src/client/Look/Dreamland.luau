@@ -8,6 +8,7 @@
   Dreamland.flat(fold)                  this fold is used up
   Dreamland.step(t, dt, c)              c = { alarm, me, near: iid?, body(id) -> CFrame?, tucker(i) -> CFrame?, dim }
   Dreamland.lamp(0..1)                  how bright the moon is
+  Dreamland.veil(eye, you, dt)          pillows between the camera and you get thin; you = nil: none
   Dreamland.folds, Dreamland.things, Dreamland.walls
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -55,7 +56,7 @@ Dreamland.folds = {} :: { Fold }
 local folder = Instance.new("Folder")
 folder.Name = "Dream"
 local origin = Vector3.zero
-local pillows: { { part: BasePart, wall: BasePart, x: number, z: number, r: number, yaw: number } } = {}
+local pillows: { { part: BasePart, wall: BasePart, x: number, z: number, r: number, yaw: number, thin: number } } = {}
 local oldFolds: { Fold } = {}
 local cloth: { [string]: MeshPart } = {}
 
@@ -190,7 +191,7 @@ function Dreamland.show(l: Land.Land, o: Vector3)
 		solid(wall, true)
 		wall.CanQuery = true
 		wall.Parent = Dreamland.walls
-		table.insert(pillows, { part = body, wall = wall, x = p.x, z = p.z, r = p.r, yaw = p.yaw })
+		table.insert(pillows, { part = body, wall = wall, x = p.x, z = p.z, r = p.r, yaw = p.yaw, thin = 0 })
 	end
 	for _, w in ring:GetChildren() do
 		if w:IsA("BasePart") then
@@ -358,6 +359,31 @@ local function drawFold(f: Fold, t: number, dt: number)
 	p.Size = Vector3.new(foldSize.X * (1.12 - 0.12 * k), foldSize.Y * k, foldSize.Z)
 	p.CFrame = CFrame.new(stand(f.x, f.z, t, p.Size.Y / 2 - 0.7)) * CFrame.Angles(0, f.yaw, 0)
 	p.Transparency = if f.open < 0.05 and (f.flat or f.old) then 1 else 0
+end
+
+function Dreamland.veil(eye: Vector3, you: Vector3?, dt: number)
+	local flat = Vector3.new(1, 0, 1)
+	for _, p in pillows do
+		local want = 0
+		if you then
+			local way = (you - eye) * flat
+			local rel = (p.wall.Position - eye) * flat
+			local along = math.clamp(rel:Dot(way.Unit), 0, way.Magnitude)
+			local top = p.wall.Position.Y + p.r * 1.3
+			if
+				along < way.Magnitude - 2.5
+				and (rel - way.Unit * along).Magnitude < p.r * 1.05 + 1
+				and math.min(eye.Y, you.Y + 3) < top
+			then
+				want = 0.8
+			end
+		end
+		local thin = p.thin + math.clamp(want - p.thin, -dt * 5, dt * 5)
+		if thin ~= p.thin then
+			p.thin = thin
+			p.part.LocalTransparencyModifier = thin
+		end
+	end
 end
 
 function Dreamland.step(t: number, dt: number, c: any)

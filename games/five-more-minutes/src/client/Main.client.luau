@@ -681,7 +681,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	elseif w.phase == "dream" then
 		cf = Eye.dream(at + Vector3.new(0, 2.4, 0), dt, function(p: Vector3): number
 			return origin.Y + Ground.y(p.X - origin.X, p.Z - origin.Z, Watch.t)
-		end, low, Dreamland.walls)
+		end, low)
 		local held = m.caught
 		hugged = if held then math.min(1, hugged + dt / 0.9) else math.max(0, hugged - dt / 0.6)
 		local k0 = Tuckers.list[if held then held.tucker else 1]
@@ -710,7 +710,9 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	local left = if d then d.alarm - dreamT else 0
 	local ring = if ringing and w.phase == "dream" then math.clamp((Config.Ring - left) / Config.Ring, 0, 1) else 0
 	Eye.set(cf, fov, ring * ring)
-	Tuckers.veil(cf.Position, if w.phase == "dream" and not m.caught then at else nil, dt)
+	local clear = if w.phase == "dream" and not m.caught then at else nil
+	Tuckers.veil(cf.Position, clear, dt)
+	Dreamland.veil(cf.Position, clear, dt)
 
 	-- up through the light of your lamp
 	local shine = 0

@@ -118,4 +118,33 @@ task.spawn(function()
 		task.wait(0.2)
 	until phase == "home"
 	log("both woke")
+	-- second night: one is tucked in and nobody helps; lies down again and falls back into the same dream
+	local function into(want)
+		for _ = 1, 400 do
+			if phase == want then
+				return true
+			end
+			task.wait(0.1)
+		end
+		log("never", want)
+		return false
+	end
+	task.wait(6)
+	if leader() then
+		ask:FireServer("sleep")
+	end
+	into("dream")
+	task.wait(3)
+	if leader() then
+		return
+	end
+	local first = began
+	ask:FireServer("test", "caught")
+	into("wake")
+	into("home")
+	log("woke alone")
+	task.wait(0.5)
+	ask:FireServer("sleep")
+	into("dream")
+	log("back in the same dream", phase == "dream" and began == first)
 end)

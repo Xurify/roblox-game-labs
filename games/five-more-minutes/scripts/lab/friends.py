@@ -15,4 +15,4 @@ try:
 finally:
     os.remove(tmp)
 lab = os.path.join(game, "..", "..", "lab", "mp.py")
-sys.exit(subprocess.run([sys.executable, lab, os.path.join(game, "build", "friends.rbxl"), sys.argv[1], "--players", sys.argv[2] if len(sys.argv) > 2 else "2", "--seconds", "110"]).returncode)
+sys.exit(subprocess.run([sys.executable, lab, os.path.join(game, "build", "friends.rbxl"), sys.argv[1], "--players", sys.argv[2] if len(sys.argv) > 2 else "2", "--seconds", "150"]).returncode)

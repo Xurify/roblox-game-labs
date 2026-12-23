@@ -31,3 +31,12 @@ F2 or the small T opens a list to jump about with (Studio only).
 | Woken too early: how many seconds were missing | Tuck me in |
 | One of them under your bed: hums at night, one more in each dream, everything counts twice, until a night light comes home | One under the bed |
 | Your save | Leave and come back; Forget everything |
+
+## 4. The plays in the hidden test window
+A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after the other (`scripts/lab/five-more-minutes.luau`). It walks loudly and is not clever. I looked at the pictures of every play and changed at most three things after each.
+
+| Play | What happened | What was wrong | What I changed |
+|---|---|---|---|
+| 1 | 0:30 with the sheep, then caught twice | The robot could not turn: arrow keys arrive as number keys there. Things were hidden behind your own back. The button was off the screen | Both kinds of keys, things over the head, a fixed place for the button |
+| 2 | Sheep, teapot and one of them under the bed, caught at 0:47 of 1:30 | 23 s in which nothing happened while you hold something. The camera went into pillows. The moment in its arms could not be seen | The early thing under a pillar of light, camera from the front in its arms |
+| 3 | Sheep, "0:02 too early", "0:19 too early" | On the way up two seconds of black. She stood between you and the camera, all blue. The blankets to hide under looked like boulders | You look down at the shrinking land, whoever is in the way gets thin, blankets are open and warm inside |

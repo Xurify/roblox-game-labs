@@ -158,7 +158,7 @@ warm.Parent = spot
 function Mood.glow(at: Vector3, k: number)
 	spot.Parent = if k > 0.01 then workspace else nil
 	spot.CFrame = CFrame.new(at + Vector3.new(0, 9, 5))
-	warm.Brightness = 2.4 * k
+	warm.Brightness = 1.5 * k
 end
 
 local last = ""

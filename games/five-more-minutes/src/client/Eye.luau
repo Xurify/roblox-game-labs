@@ -3,8 +3,8 @@
   Eye.home(roomOrigin)                    the pose in the bedroom
   Eye.look(dx, dy)  Eye.turn(x, y, dt)    mouse or thumb in points; stick or arrow keys -1..1
   Eye.dream(target, dt, ground, low) -> CFrame     behind you; low 0..1 = under a fold
-  Eye.fall(from, bed, k, land) -> CFrame  Eye.rise(from, body, home, k) -> CFrame
-  Eye.hug(from, tucker, k) -> CFrame      in its arms
+  Eye.fall(from, bed, k, land) -> CFrame  Eye.rise(from, lift, body, home, k) -> CFrame
+  Eye.hug(from, tucker, k, side) -> CFrame      in its arms
   Eye.set(cframe, fov, shake) ]]
 local Eye = {}
 
@@ -18,9 +18,6 @@ Eye.HOME = 50
 local target = Vector3.zero
 local fresh = true
 local far = 15
-local near = 15
-local filter = RaycastParams.new()
-filter.FilterType = Enum.RaycastFilterType.Include
 
 function Eye.home(room: Vector3): CFrame
 	local at = room + Vector3.new(-0.4, 7.2, 16.4)
@@ -44,16 +41,12 @@ function Eye.orbit(t: Vector3, dist: number): CFrame
 	return CFrame.new(t) * CFrame.fromOrientation(Eye.pitch, Eye.yaw, 0) * CFrame.new(0, 0, dist)
 end
 
-function Eye.dream(t: Vector3, dt: number, ground: (Vector3) -> number, low: number, walls: Instance): CFrame
+function Eye.dream(t: Vector3, dt: number, ground: (Vector3) -> number, low: number): CFrame
 	target = if fresh then t else target:Lerp(t, 1 - math.exp(-dt * 14))
 	fresh = false
 	far += (Eye.far * (1 - 0.35 * low) - far) * math.min(1, dt * 4)
 	local from = target - Vector3.new(0, 1.2 * low, 0)
-	local cf = Eye.orbit(from, far)
-	filter.FilterDescendantsInstances = { walls }
-	local hit = workspace:Spherecast(from, 0.8, cf.Position - from, filter)
-	near = if hit then math.min(near, math.max(hit.Distance, 7)) else near + (far - near) * math.min(1, dt * 3)
-	cf = Eye.orbit(from, math.min(near, far))
+	local cf = Eye.orbit(from, far) -- pillows in the way get thin instead (Dreamland.veil), so the picture never jumps
 	local y = ground(cf.Position) + 1.6
 	if cf.Y < y then -- over the blankets, not through them
 		cf += Vector3.new(0, y - cf.Y, 0)
