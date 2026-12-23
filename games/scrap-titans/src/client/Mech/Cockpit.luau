@@ -404,7 +404,7 @@ local function rewire(rig: Rig.Rig, now: number)
 		if m and c.what == "plug" then
 			plug(m, m.slot, now, first)
 			if not first then
-				Sfx.play("snap", { volume = 0.7 })
+				Sfx.play("snap", { vol = 0.7 })
 			end
 		elseif m and m.body then
 			if m.falling then
@@ -425,14 +425,27 @@ end
 function Cockpit.boot()
 	bootAt = os.clock()
 	hullShown = 0
+	local mine = bootAt
+	for i = 0, 3 do
+		task.delay(0.1 + i * 0.33, function()
+			if bootAt == mine and up then
+				Sfx.play("lamp", { step = i, vol = 0.8 })
+			end
+		end)
+	end
 end
 
 function Cockpit.pull()
-	pullAt = os.clock()
+	if up and os.clock() - pullAt > 0.4 then
+		pullAt = os.clock()
+		Sfx.play("lever", { vol = 0.7 })
+	end
 end
 
 function Cockpit.dash()
-	dashAt = os.clock()
+	if up then
+		dashAt = os.clock()
+	end
 end
 
 function Cockpit.leave()
@@ -545,7 +558,7 @@ function Cockpit.seated(eye: Vector3, yaw: number, pitch: number, rig: Rig.Rig, 
 		end
 	end
 	if hull < Cab.Warn and hullSeen >= Cab.Warn then
-		Sfx.play("alarm", { volume = 0.5 })
+		Sfx.play("alarm", { vol = 0.6 })
 	end
 	hullSeen = hull
 	hullShown += (hull * lit(2) - hullShown) * (1 - math.exp(-dt * 9))

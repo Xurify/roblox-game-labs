@@ -105,10 +105,10 @@ function Cab.lit(i: number, t: number): number
 end
 
 -- The pilot is you, near your own size while the machine grows around you. A 24 m machine would shrink you to a
--- dot in the picture, so you grow a little too: 2.7 times the machine is 1.4 times the pilot.
+-- dot in the picture, so you grow a little too: 2.7 times the machine is 1.5 times the pilot.
 Cab.Smallest = 0.687 -- half a cell of a 9 m machine
 function Cab.pilot(k: number): number
-	return 0.92 * (math.max(k, 0.3) / Cab.Smallest) ^ 0.35
+	return 0.92 * (math.max(k, 0.3) / Cab.Smallest) ^ 0.42
 end
 
 -- One short line about the other view: once ever, during the second foe, once you have had a moment to fight.

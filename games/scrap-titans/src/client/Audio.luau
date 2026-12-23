@@ -60,6 +60,24 @@ def("unsnap", {
 	},
 	jitter = 0.1,
 })
+-- The cockpit: a bakelite switch with a filament behind it, and a long lever over a ratchet.
+def("lamp", {
+	layers = {
+		{ s = "step", pitch = 2.3, vol = 0.4 },
+		{ s = "tone", semi = 9, hold = 0.02, a = 0.004, r = 0.05, vol = 0.02 },
+	},
+	jitter = 0.06,
+})
+def("lever", {
+	layers = {
+		{ s = "step", pitch = 1.7, vol = 0.4 },
+		{ s = "step", pitch = 1.5, vol = 0.4, at = 0.05 },
+		{ s = "step2", pitch = 0.7, vol = 0.7, at = 0.11 },
+		{ s = "thud", pitch = 1.1, vol = 0.4, at = 0.12 },
+	},
+	jitter = 0.08,
+	gap = 0.3,
+})
 def("spray", {
 	layers = {
 		{ s = "step", pitch = 1.9, vol = 0.3 },

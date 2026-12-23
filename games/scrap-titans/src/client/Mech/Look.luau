@@ -40,7 +40,7 @@ type Extra = { scale: number?, group: string?, tint: Color3?, glow: boolean?, sh
 
 local Look = {}
 Look.PodBack = 0.1 -- the pilot sits a little behind the middle of the chest
-Look.PodSink = 0.55 -- how deep the pilot's hips sit under the top of the chest, in pilot units
+Look.PodSink = 0.36 -- how deep the pilot's hips sit under the top of the chest, in pilot units
 
 -- Gives a machine an open cockpit where the others have a head. `k` is its size, 1 is a cell of 2 studs.
 function Look.crew(scheme: Scheme, k: number): Scheme

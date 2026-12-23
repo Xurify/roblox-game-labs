@@ -1,6 +1,7 @@
 --!strict
 -- The paper doll: a small 3D copy of a mech in bare grey plastic whose parts turn yellow, then red,
 -- then drop off as the real one is shot to bits. Also makes the painted portraits on cards.
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 
 local Art = require(script.Parent.Parent.Art)
@@ -27,6 +28,7 @@ export type Options = {
 	pose: number?,
 	real: boolean?, -- a live doll in the machine's own paint instead of grey plastic
 	pilot: number?, -- user id of whoever sits in it
+	reveal: number?, -- seconds: starts on the pilot's face and draws back until the whole machine is in the picture
 	lift: number?, -- shifts the picture up by this share of the mech's height
 }
 
@@ -60,6 +62,20 @@ local function aim(cam: Camera, model: Model, o: Options, yaw: number)
 		* CFrame.new(0, 0, far + size.Z / 2)
 end
 
+-- `t` runs from 0, close to the pilot, to 1, the whole machine.
+local function drawBack(cam: Camera, seat: CFrame, scale: number, o: Options, yaw: number, t: number)
+	local full = cam.CFrame
+	local face = CFrame.new(seat.Position + Vector3.new(0, 2.1 * scale, 0))
+		* CFrame.Angles(0, math.rad(yaw), 0)
+		* CFrame.Angles(-math.rad(o.pitch or 8), 0, 0)
+		* CFrame.new(0, 0, 15 * scale)
+	local near, far = 15 * scale, (full.Position - seat.Position).Magnitude
+	local e = 1 - (1 - t) ^ 3
+	-- Even steps of size, not of distance, or everything would happen in the first few frames.
+	local gone = near * (far / near) ^ e
+	cam.CFrame = face:Lerp(full, math.clamp((gone - near) / math.max(1, far - near), 0, 1))
+end
+
 -- Puts a player into the open cockpit of a still model.
 local function crew(model: Model, scheme: Look.Scheme, userId: number?)
 	local seat = model:GetAttribute("Seat")
@@ -77,6 +93,8 @@ function Doll.portrait(parent: Instance, blocks: { Look.Block }, scheme: Look.Sc
 	model.Parent = w
 	local yaw = o.yaw or 205
 	aim(cam, model, o, yaw)
+	local pod, seat = scheme.pod, model:GetAttribute("Seat")
+	local reveal = if pod and typeof(seat) == "CFrame" and not GuiService.ReducedMotionEnabled then o.reveal or 0 else 0
 	if o.spin or o.turn then
 		local rate, wide, t = o.spin or 0, o.turn or 0, 0
 		local gui: ScreenGui? = v:FindFirstAncestorOfClass("ScreenGui")
@@ -92,7 +110,11 @@ function Doll.portrait(parent: Instance, blocks: { Look.Block }, scheme: Look.Sc
 			if (not gui or gui.Enabled) and v.AbsoluteSize.X > 0 and v.Visible then
 				yaw += rate * dt
 				t += dt
-				aim(cam, model, o, yaw + math.sin(t * 0.55) * wide)
+				local now = yaw + math.sin(math.max(0, t - reveal * 0.6) * 0.55) * wide
+				aim(cam, model, o, now)
+				if pod and typeof(seat) == "CFrame" and t < reveal then
+					drawBack(cam, seat, pod.scale, o, now, t / reveal)
+				end
 			end
 		end)
 	end

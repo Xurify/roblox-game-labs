@@ -76,6 +76,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 		yaw = 186,
 		pitch = 9,
 		zoom = 1.04,
+		reveal = 1.7,
 		turn = 34, -- never far from the front, where your face is
 		z = 3,
 	})
@@ -94,7 +95,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 	local function metres(n: number): string
 		return string.format("%.1f m", n)
 	end
-	Motion.count(tall, 0, height, 0.8, metres)
+	Motion.count(tall, 0, height, 1.5, metres)
 	Box.title(box, {
 		text = if p.newBest then "NEW BEST" else `BEST {metres(tonumber(p.best) or height)}`,
 		px = 38,
