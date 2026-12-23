@@ -151,6 +151,16 @@ local function launch()
 	end)
 end
 
+-- Where the next SET SAIL puts you down.
+local function landfall(n: any): Vector3?
+	local sector = (Config.Sectors :: { [string]: any })[tostring(n.sector)]
+	if not sector then
+		return nil
+	end
+	local x, z = tonumber(n.x) or 0, tonumber(n.z) or 180 - sector.size / 2
+	return Vector3.new(sector.center.x + x, 0, sector.center.z + z)
+end
+
 State.OnClientEvent:Connect(function(s: any)
 	if typeof(s) ~= "table" then
 		return
@@ -158,6 +168,7 @@ State.OnClientEvent:Connect(function(s: any)
 	latest = s
 	Chalk.write(s.loop)
 	local v = s.voyage
+	Desert.hold = if v then nil else landfall(s.loop.next)
 	Walkers.ownId = tonumber(v and v.shipId or s.shipId) or 0
 	Helm.level = tonumber(s.renown and s.renown.level) or 1
 	Helm.breachLevel = Config.Renown.BreachLevel

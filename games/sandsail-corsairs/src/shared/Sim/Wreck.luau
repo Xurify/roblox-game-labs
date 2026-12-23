@@ -209,6 +209,8 @@ function Wreck.next(loop: Loop, best: number, sector: string): Next
 			away = math.floor(away / 10 + 0.5) * 10,
 			bearing = bearing,
 			sector = r.sector,
+			x = x,
+			z = z,
 		}
 	end
 	return { kind = "mark", value = Wreck.nextMark(best), sector = sector }

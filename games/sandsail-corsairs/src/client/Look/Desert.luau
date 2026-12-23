@@ -511,7 +511,7 @@ function Desert.put(
 		p.Color = tint
 	end
 	p.CastShadow = scale * p.Size.Y > 6
-	if string.sub(name, 1, 4) == "mesa" or name == "spire" or name == "arch" then
+	if string.sub(name, 1, 4) == "mesa" or name == "spire" or name == "arch" or name == "ribs" then
 		veil(p, name, scale)
 	end
 	if string.sub(name, 1, 4) == "mesa" or name == "spire" then
@@ -677,7 +677,8 @@ local function buildMark(gx: number, gz: number)
 	model.Parent = folder
 end
 
-local function sweepMarks(pos: Vector3, limit: number)
+-- Both sweeps report whether they built or dropped anything, so that once the game runs each frame does one such job.
+local function sweepMarks(pos: Vector3, limit: number): boolean
 	local x0, z0 = math.floor(pos.X / MARK), math.floor(pos.Z / MARK)
 	local made = 0
 	for ring = 0, 3 do
@@ -694,27 +695,36 @@ local function sweepMarks(pos: Vector3, limit: number)
 			end
 		end
 	end
+	if made > 0 and Mesh.calm then
+		return true
+	end
 	for key, model in marks do
 		local at = string.split(key, ",")
 		if math.max(math.abs(tonumber(at[1]) :: number - x0), math.abs(tonumber(at[2]) :: number - z0)) > 5 then
 			model:Destroy()
 			marks[key] = nil
-			break
+			return true
 		end
 	end
+	return made > 0
 end
 
 -- Streaming ----------------------------------------------------------------------------------------
 local TILE_R, CELL_R = 1500, 2300
 local pending = 0
 
-local function sweep(pos: Vector3, limit: number)
+-- Where the next voyage starts: its ground is laid while you are still ashore.
+Desert.hold = nil :: Vector3?
+local HOLD_R = 1000
+
+-- Ask for the missing tiles round a place, nearest first. True when some close by are not there yet.
+local function lay(pos: Vector3, radius: number, limit: number): (boolean, number)
 	local c, w = Dunes.toCrest(pos.X, pos.Z)
 	local span = ROWS * Dunes.SPACING
 	local ci0, ki0 = math.floor(c / LEN), math.floor(w / span)
 	local want: { { number } } = {}
 	local bare = false
-	local r = math.ceil(TILE_R / LEN)
+	local r = math.ceil(radius / LEN)
 	for i = -r, r do
 		for j = -r, r do
 			local ci, ki = ci0 + i, ki0 + j
@@ -723,7 +733,7 @@ local function sweep(pos: Vector3, limit: number)
 			if d < 620 and typeof(have) ~= "Instance" then
 				bare = true
 			end
-			if d < TILE_R and have == nil then
+			if d < radius and have == nil then
 				table.insert(want, { d, ci, ki })
 			end
 		end
@@ -731,8 +741,6 @@ local function sweep(pos: Vector3, limit: number)
 	table.sort(want, function(a: { number }, b: { number }): boolean
 		return a[1] < b[1]
 	end)
-	-- ground missing right under the camera (a jump to another sea) outranks a smooth frame
-	Mesh.budget = if bare then 0.022 else 0.004
 	for i = 1, math.min(limit - pending, #want) do
 		local ci, ki = want[i][2], want[i][3]
 		local key = ci .. "," .. ki
@@ -754,12 +762,28 @@ local function sweep(pos: Vector3, limit: number)
 			end
 		end)
 	end
+	return bare, #want
+end
+
+local function sweep(pos: Vector3, limit: number): boolean
+	local bare, missing = lay(pos, TILE_R, limit)
+	-- ground missing right under the camera (a jump to another sea) outranks a smooth frame
+	Mesh.budget = if bare then 0.022 else 0.004
+	local hold = Desert.hold
+	if hold and missing == 0 then
+		lay(hold, HOLD_R, 2)
+	end
+	local c, w = Dunes.toCrest(pos.X, pos.Z)
+	local hc, hw = 0, 0
+	if hold then
+		hc, hw = Dunes.toCrest(hold.X, hold.Z)
+	end
 	local dropped = 0
 	for key, part in tiles do
 		if typeof(part) == "Instance" then
-			local d =
-				math.sqrt(((part:GetAttribute("C") :: number) - c) ^ 2 + ((part:GetAttribute("W") :: number) - w) ^ 2)
-			if d > TILE_R + 900 and dropped < 2 then
+			local pc, pw = part:GetAttribute("C") :: number, part:GetAttribute("W") :: number
+			local held = hold ~= nil and math.sqrt((pc - hc) ^ 2 + (pw - hw) ^ 2) < HOLD_R + 300
+			if not held and math.sqrt((pc - c) ^ 2 + (pw - w) ^ 2) > TILE_R + 900 and dropped < 2 then
 				dropped += 1
 				part:Destroy()
 				tiles[key] = nil
@@ -784,6 +808,9 @@ local function sweep(pos: Vector3, limit: number)
 			end
 		end
 	end
+	if made > 0 and Mesh.calm then
+		return true
+	end
 	local swept = 0
 	for key, model in cells do
 		local parts = string.split(key, ",")
@@ -794,6 +821,7 @@ local function sweep(pos: Vector3, limit: number)
 			cells[key] = nil
 		end
 	end
+	return made + swept > 0
 end
 
 function Desert.start(templates: { [string]: MeshPart })
@@ -814,21 +842,12 @@ function Desert.start(templates: { [string]: MeshPart })
 		acc = 0
 		local cam = workspace.CurrentCamera
 		if cam then
-			sweep(cam.CFrame.Position, 5)
-			sweepMarks(cam.CFrame.Position, 2)
+			local at = cam.CFrame.Position
+			if not sweep(at, 5) or not Mesh.calm then
+				sweepMarks(at, if Mesh.calm then 1 else 2)
+			end
 		end
 	end)
-end
-
--- Build the ground around a place before the camera gets there.
-function Desert.warm(pos: Vector3)
-	sweep(pos, 16)
-end
-
-function Desert.ready(pos: Vector3): boolean
-	local c, w = Dunes.toCrest(pos.X, pos.Z)
-	local t = tiles[math.floor(c / LEN) .. "," .. math.floor(w / (ROWS * Dunes.SPACING))]
-	return typeof(t) == "Instance"
 end
 
 return Desert
