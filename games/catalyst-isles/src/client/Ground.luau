@@ -24,6 +24,7 @@ type Cover = {
 	wide: number,
 }
 local covers: { [BasePart]: Cover } = {}
+local activeCovers: { [BasePart]: Cover } = {}
 
 -- An irregular pool with a raised, rounded lip.
 local function pool(seed: number, r: number, h: number, color: Color3, lip: Color3): Mesh.Builder
@@ -247,6 +248,7 @@ local function clear(tile: BasePart)
 	local c = covers[tile]
 	if c then
 		covers[tile] = nil
+		activeCovers[tile] = nil
 		for _, p in c.parts do
 			p.CFrame = AWAY
 			local embers = p:FindFirstChildOfClass("ParticleEmitter")
@@ -324,6 +326,7 @@ local function refresh(tile: BasePart)
 	end
 	put(p, surface, c.spin, 0.2, 0.2)
 	covers[tile] = c
+	activeCovers[tile] = c
 end
 
 function Ground.start()
@@ -349,8 +352,11 @@ function Ground.start()
 		watch(t)
 	end
 	RunService.RenderStepped:Connect(function()
+		if next(activeCovers) == nil then
+			return
+		end
 		local t = os.clock()
-		for _, c in covers do
+		for tile, c in activeCovers do
 			if not c.settled then
 				-- Spreads with a small overshoot.
 				local k = math.clamp((t - c.born) / 0.45, 0, 1)
@@ -358,9 +364,13 @@ function Ground.start()
 				put(c.parts[1], c.surface, c.spin, math.max(0.05, e * c.wide), math.max(0.05, e))
 				c.settled = k >= 1
 			end
-			local grow = math.min(1, (t - c.born) / 0.3)
-			for _, g in c.tongues do
-				Blaze.poseFlame(g.s, g.at, g.size * grow, t + g.seed)
+			if #c.tongues > 0 then
+				local grow = math.min(1, (t - c.born) / 0.3)
+				for _, g in c.tongues do
+					Blaze.poseFlame(g.s, g.at, g.size * grow, t + g.seed)
+				end
+			elseif c.settled then
+				activeCovers[tile] = nil
 			end
 		end
 	end)

@@ -1414,6 +1414,7 @@ end
 
 local lock: Model? = nil
 local lockMark: Part? = nil
+local lockHidden = true
 function FX.setLockTarget(model: Model?)
 	if model ~= lock then
 		lock = model
@@ -1435,13 +1436,16 @@ local function stepLock(t: number)
 		d.Color3 = Art.Pink
 		d.Parent = m
 		lockMark = m
+		lockHidden = false
 	end
 	local target = if lock and lock.Parent then Mages.freeAt(lock) else nil
 	if target and m then
+		lockHidden = false
 		local s = (if lock and lock:GetAttribute("Boss") then 13 else 6.4) + sin(t * 6) * 0.25
 		m.Size = V3(s, 0.05, s)
 		m.CFrame = CFrame.new(target.X, 0.2, target.Z) * CFrame.Angles(0, t * 1.2, 0)
-	elseif m then
+	elseif m and not lockHidden then
+		lockHidden = true
 		m.CFrame = HIDE
 	end
 end
@@ -1498,24 +1502,33 @@ function FX.guide(at: Vector3?, bank: boolean?)
 	arrow.Position = UDim2.new(0.5, 0, 0, 88)
 	guide = { root = p, gui = g, flame = flame, shard = shard, decal = d, shafts = shafts }
 end
+local guideHidden = false
 local function stepGuide(t: number)
 	local g = guide
 	if not g then
 		return
 	end
 	local at = guideAt
-	g.gui.Enabled = at ~= nil
-	for _, b in g.shafts do
-		b.Enabled = at ~= nil
-	end
 	if at then
+		if guideHidden then
+			guideHidden = false
+			g.gui.Enabled = true
+			for _, b in g.shafts do
+				b.Enabled = true
+			end
+		end
 		g.flame.Visible, g.shard.Visible = not guideBank, guideBank
 		g.decal.Color3 = if guideBank then Theme.Sea else Art.Element.Fire
 		local s = 11 + sin(t * 4) * 0.7
 		g.root.Size = V3(s, 0.05, s)
 		g.root.CFrame = CFrame.new(at.X, 0.2, at.Z) * CFrame.Angles(0, t * 0.7, 0)
 		g.gui.StudsOffsetWorldSpace = V3(0, 9.5 + math.abs(sin(t * 3.2)) * 1.1, 0)
-	else
+	elseif not guideHidden then
+		guideHidden = true
+		g.gui.Enabled = false
+		for _, b in g.shafts do
+			b.Enabled = false
+		end
 		g.root.CFrame = HIDE
 	end
 end

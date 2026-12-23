@@ -336,13 +336,19 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 		)
 		trauma = math.max(0, trauma - dt * 1.7)
 	end
-	if baseFov or math.abs(fovKick) > 0.05 then
+	if baseFov or math.abs(fovKick) > 0.01 then
 		local base = baseFov or cam.FieldOfView
 		if not baseFov then
 			baseFov = base
 		end
-		cam.FieldOfView = math.clamp(base + fovKick, 20, 110)
+		local want = math.clamp(base + fovKick, 20, 110)
+		if math.abs(cam.FieldOfView - want) > 0.01 then
+			cam.FieldOfView = want
+		end
 		fovKick *= math.exp(-dt * 9)
+		if math.abs(fovKick) <= 0.01 then
+			fovKick = 0
+		end
 	end
 end)
 

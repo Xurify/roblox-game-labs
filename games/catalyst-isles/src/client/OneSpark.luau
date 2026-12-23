@@ -958,7 +958,15 @@ local function onInput(input: InputObject, processed: boolean)
 	end
 end
 
+local nextZoneCheck = 0
 local function frame(dt: number)
+	if not OneSpark.active then
+		local now = os.clock()
+		if now < nextZoneCheck then
+			return
+		end
+		nextZoneCheck = now + 0.1
+	end
 	local char = LocalPlayer.Character
 	local root = if char then char.PrimaryPart else nil
 	local at = if root then root.Position else nil

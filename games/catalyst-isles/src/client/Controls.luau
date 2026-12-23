@@ -326,7 +326,13 @@ function Controls.start(cast: RemoteEvent, dash: RemoteEvent)
 	castRemote = cast
 	dashRemote = dash
 
+	local nextLock = 0
 	RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		if now < nextLock then
+			return
+		end
+		nextLock = now + 0.05
 		local mode = tostring(LocalPlayer:GetAttribute("Mode") or "battle")
 		if mode == "hub" then
 			lockedModel = nil

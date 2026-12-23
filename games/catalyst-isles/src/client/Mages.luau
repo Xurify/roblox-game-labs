@@ -707,6 +707,7 @@ type Rig = {
 	head: MeshPart,
 	hands: { Hand },
 	shadow: Part?,
+	shadowDecal: Decal?,
 	chips: { MeshPart },
 	pos: Vector3,
 	vel: Vector3,
@@ -790,6 +791,7 @@ local function addRig(model: Model)
 	if boss then
 		tint = Art.Porcelain:Lerp(Art.element(tostring(model:GetAttribute("Left") or "")), 0.42)
 	end
+	local shadow = Scenery.shadow(root.CFrame, 3.6 * scale, 3.6 * scale, folder)
 	local rig: Rig = {
 		model = model,
 		root = root,
@@ -799,7 +801,8 @@ local function addRig(model: Model)
 		body = put(if boss then "giantBody" else `robe{house}`, tint, scale),
 		head = put(if boss then "giantHead" else `head{house}`, tint, scale),
 		hands = {},
-		shadow = Scenery.shadow(root.CFrame, 3.6 * scale, 3.6 * scale, folder),
+		shadow = shadow,
+		shadowDecal = if shadow then shadow:FindFirstChildOfClass("Decal") else nil,
 		chips = {},
 		pos = root.Position,
 		vel = Vector3.zero,
@@ -960,6 +963,12 @@ local function stepRig(rig: Rig, t: number, dt: number, eye: Vector3)
 		end
 		return
 	end
+	if (rig.pos - eye).Magnitude > 280 then
+		if rig.plate then
+			rig.plate.want = 0
+		end
+		return
+	end
 	local v = if far > 30 then Vector3.zero else (rig.pos - before) / math.max(dt, 0.004)
 	rig.vel = rig.vel:Lerp(v, 1 - math.exp(-dt * 8))
 	local look = rig.root.CFrame.LookVector
@@ -1073,7 +1082,7 @@ local function stepRig(rig: Rig, t: number, dt: number, eye: Vector3)
 	if sh then
 		local ground = rig.pos.Y - 3 * s
 		sh.CFrame = CFrame.new(rig.pos.X, 0.09 + (if ground > 20 then ground else 0), rig.pos.Z)
-		local decal = sh:FindFirstChildOfClass("Decal")
+		local decal = rig.shadowDecal
 		if decal then
 			decal.Transparency = math.clamp((rig.pos.Y - 3 * s) / 22, 0, 1)
 		end
@@ -1234,6 +1243,7 @@ end
 
 type Costume = {
 	char: Model,
+	root: BasePart?,
 	player: Player,
 	hands: { [string]: { gem: MeshPart, glow: ParticleEmitter, trail: Trail } },
 	castAt: { [string]: number },
@@ -1281,8 +1291,10 @@ local function dressPlayer(player: Player, char: Model)
 		end
 	end
 	local k = torso.Size.X / 2
+	local hrp = char:FindFirstChild("HumanoidRootPart")
 	local c: Costume = {
 		char = char,
+		root = if hrp and hrp:IsA("BasePart") then hrp else nil,
 		player = player,
 		hands = {},
 		castAt = { Left = 0, Right = 0 },
@@ -1340,8 +1352,8 @@ local function stepCostumes(t: number)
 			costumes[player] = nil
 			continue
 		end
-		local root = c.char:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") and c.cape then
+		local root = c.root
+		if root and root.Parent and c.cape then
 			local v = root.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity)
 			local lift = math.clamp(-v.Z / 18, -0.2, 1) * rad(38)
 				+ math.clamp(-v.Y / 60, -0.4, 0.6)
@@ -1440,6 +1452,8 @@ function Mages.start()
 			task.spawn(addRig, m)
 		end
 	end
+	local nextPlates = 0
+	local plateDt = 0
 	RunService.RenderStepped:Connect(function(dt)
 		local cam = Workspace.CurrentCamera
 		local eye = if cam then cam.CFrame.Position else Vector3.zero
@@ -1447,7 +1461,12 @@ function Mages.start()
 		for _, rig in rigs do
 			stepRig(rig, t, dt, eye)
 		end
-		sortPlates(eye, dt)
+		plateDt += dt
+		if t >= nextPlates then
+			nextPlates = t + 0.05
+			sortPlates(eye, plateDt)
+			plateDt = 0
+		end
 		stepBits(dt)
 	end)
 	RunService.PreSimulation:Connect(function()

@@ -120,7 +120,13 @@ end)
 do
 	local was: Vector3? = nil
 	local jumped = 0
+	local nextCheck = 0
 	RunService.RenderStepped:Connect(function()
+		local now = os.clock()
+		if now < nextCheck then
+			return
+		end
+		nextCheck = now + 0.1
 		local character = Players.LocalPlayer.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		if not (root and root:IsA("BasePart")) then
@@ -131,11 +137,11 @@ do
 		local kind = if match then match.kind else "none"
 		local cam = Workspace.CurrentCamera
 		if was and (p - was).Magnitude > 60 then
-			jumped = os.clock()
+			jumped = now
 		end
 		-- The news of the match can arrive just after the jump.
 		if
-			os.clock() - jumped < 1.5
+			now - jumped < 1.5
 			and (kind == "ranked" or kind == "raid")
 			and cam
 			and cam.CameraType == Enum.CameraType.Custom

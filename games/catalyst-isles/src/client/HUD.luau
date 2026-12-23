@@ -1256,7 +1256,13 @@ end
 local lastYaw = 0
 local lastVel = Vector3.zero
 local push = 0
+local lastWeatherText = ""
+local nextGoalCheck = 0
 local function frame(dt: number)
+	if not gui.Enabled then
+		return
+	end
+	local now = os.clock()
 	-- The flasks hang from your hands: turning, starting and stopping all rock the liquid.
 	local cam = workspace.CurrentCamera
 	local character = LocalPlayer.Character
@@ -1272,21 +1278,21 @@ local function frame(dt: number)
 		local raw = math.clamp(turn / dt * 7 - side / dt * 0.12, -50, 50)
 		push += (raw - push) * math.min(1, dt * 12)
 	end
-	for g, group in { vials, touchVials } do
-		for i, v in group do
-			local cd = Controls.slotCooldownFraction(v.slot)
-			local event = Flask.step(v, dt, cd, push)
-			if event == "cast" and i <= 2 then
-				-- One half is in the air: call for the other.
-				group[3 - i].callUntil = os.clock() + 2.6
-				v.callUntil = 0
-			end
-			if g == 1 and tubes[i] then
-				local t = tubes[i]
-				t.flow.Size = UDim2.fromScale(v.level, 1)
-				local x = (os.clock() * 0.7) % 2 - 1
-				t.shine.Offset = Vector2.new(if i == 1 then x else -x, 0)
-			end
+	local touch = touchDock.Visible
+	local group = if touch then touchVials else vials
+	for i, v in group do
+		local cd = Controls.slotCooldownFraction(v.slot)
+		local event = Flask.step(v, dt, cd, push)
+		if event == "cast" and i <= 2 then
+			-- One half is in the air: call for the other.
+			group[3 - i].callUntil = now + 2.6
+			v.callUntil = 0
+		end
+		if not touch and tubes[i] then
+			local t = tubes[i]
+			t.flow.Size = UDim2.fromScale(v.level, 1)
+			local x = (now * 0.7) % 2 - 1
+			t.shine.Offset = Vector2.new(if i == 1 then x else -x, 0)
 		end
 	end
 	dishGlow.ImageTransparency = math.min(1, dishGlow.ImageTransparency + dt * 1.6)
@@ -1294,12 +1300,12 @@ local function frame(dt: number)
 	dishRay.Rotation += dt * 50
 	if dishFull() then
 		-- A full dish keeps burning until it is poured.
-		local beat = 0.5 + 0.5 * math.sin(os.clock() * 6)
+		local beat = 0.5 + 0.5 * math.sin(now * 6)
 		dishGlow.ImageColor3 = Theme.Gold
 		dishGlow.ImageTransparency = math.min(dishGlow.ImageTransparency, 0.42 - beat * 0.3)
 		dishRay.ImageColor3 = Theme.Gold
 		dishRay.ImageTransparency = math.min(dishRay.ImageTransparency, 0.55 - beat * 0.15)
-		touchPour.Rotation = math.sin(os.clock() * 6) * 3
+		touchPour.Rotation = math.sin(now * 6) * 3
 	end
 	if tubes[2] then
 		local mixed = tubes[1].flow.BackgroundColor3:Lerp(tubes[2].flow.BackgroundColor3, 0.5)
@@ -1309,15 +1315,25 @@ local function frame(dt: number)
 	local dcd = Controls.dashCooldownFraction()
 	dashIcon.TextTransparency = dcd * 0.75
 	dashDisc.Rotation = dcd * -40
-	local hurt = math.clamp(1 - (os.clock() - hurtAt) / 0.7, 0, 1)
-	local low = if lastHp < 0.3 and lastHp > 0 then 0.35 + math.sin(os.clock() * 5) * 0.12 else 0
+	local hurt = math.clamp(1 - (now - hurtAt) / 0.7, 0, 1)
+	local low = if lastHp < 0.3 and lastHp > 0 then 0.35 + math.sin(now * 5) * 0.12 else 0
 	vignette.ImageTransparency = 1 - math.max(hurt * 0.5, low)
 	-- The next weather boss only earns screen space in its last few minutes.
-	local left = lastWeather - os.clock()
-	weatherChip.Visible = lastWeather > 0 and left < 300 and match.kind == "none" and not Screen.compact()
-	weatherLabel.Text = if left > 0 then Theme.clock(left) else "Now"
-	if os.clock() > hintUntil and match.kind ~= "queue" and state.nextGoal then
-		setGoal(goalText(), "star")
+	local left = lastWeather - now
+	local showWeather = lastWeather > 0 and left < 300 and match.kind == "none" and not Screen.compact()
+	weatherChip.Visible = showWeather
+	if showWeather then
+		local wt = if left > 0 then Theme.clock(left) else "Now"
+		if wt ~= lastWeatherText then
+			lastWeatherText = wt
+			weatherLabel.Text = wt
+		end
+	end
+	if now >= nextGoalCheck then
+		nextGoalCheck = now + 0.25
+		if now > hintUntil and match.kind ~= "queue" and state.nextGoal then
+			setGoal(goalText(), "star")
+		end
 	end
 end
 

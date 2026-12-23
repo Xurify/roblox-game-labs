@@ -1673,14 +1673,22 @@ function Scenery.start(progress: (number) -> ())
 	air()
 	sea()
 	applyMood("", 0.01)
+	local nextFoam = 0
 	RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock()
 		for _, m in movers do
 			m(t, dt)
 		end
-		for _, f in foamParts do
-			local k = 1 + math.sin(t * 0.8 + f.seed) * 0.006
-			f.part.Size = V3(f.size.X * k, f.size.Y, f.size.Z * k)
+		if t >= nextFoam then
+			nextFoam = t + 0.05
+			local cam = Workspace.CurrentCamera
+			local eye = if cam then cam.CFrame.Position else nil
+			for _, f in foamParts do
+				if not eye or (f.base.Position - eye).Magnitude < 320 then
+					local k = 1 + math.sin(t * 0.8 + f.seed) * 0.006
+					f.part.Size = V3(f.size.X * k, f.size.Y, f.size.Z * k)
+				end
+			end
 		end
 	end)
 	Workspace:GetAttributeChangedSignal("Weather"):Connect(function()
