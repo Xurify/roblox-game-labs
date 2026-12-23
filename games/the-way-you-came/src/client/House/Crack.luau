@@ -334,7 +334,7 @@ local function show(self: Crack, k: number, glow: number, shake: number)
 				end
 			end
 		else
-			local w = b.wide * own * (1 + (1 - self.flat) * 0.9)
+			local w = b.wide * own * (1 + (1 - self.flat) * 2.4)
 			b.hole.Size = v3(b.long + 0.3, 0.03, w + 0.34)
 			b.hole.CFrame = b.at * cf(0, 0.012, 0)
 			b.ember.Size = v3(b.long + 0.08, 0.03, math.max(0.05, w * 0.62))
@@ -468,7 +468,7 @@ function Crack.burst(self: Crack, stays: boolean?, quiet: boolean?)
 		for i, b in self.bits do
 			-- some boards are gone
 			for j, o in b.boards do
-				if (i * 3 + j * 5) % 9 < 5 then
+				if (i * 3 + j * 5) % 9 < 6 then
 					o.free = true
 					o.part:Destroy()
 				end
@@ -483,7 +483,7 @@ function Crack.burst(self: Crack, stays: boolean?, quiet: boolean?)
 	local rng = Random.new()
 	for _, b in self.bits do
 		for _, o in b.boards do
-			if rng:NextNumber() < 0.55 then
+			if rng:NextNumber() < (if self.stays then 0.7 else 0.55) then
 				o.free = true
 				local p = o.part
 				p.Anchored = false

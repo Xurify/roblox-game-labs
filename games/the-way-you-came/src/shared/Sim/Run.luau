@@ -530,6 +530,12 @@ local function dig(run: Run, line: Line, a: Doll, b: Doll): Hole.Hole?
 	end
 	local h = Hole.make(run.night, on(a), on(b))
 	table.insert(run.holes, h)
+	for _, tr in run.traps do
+		if tr.state == "lies" and dist(tr.x, tr.z, h.x, h.z) < 3 then
+			tr.x, tr.z = Hole.clear(run.night, h)
+			say(run, "back", { what = "trap", id = tr.id, x = tr.x, z = tr.z, by = 0 })
+		end
+	end
 	for _, l in run.lines do
 		l.bent = 0
 		table.clear(l.path)

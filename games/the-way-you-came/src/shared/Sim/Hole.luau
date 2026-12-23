@@ -14,6 +14,7 @@ Hole.make(night, a, b) -> Hole                a, b = where the two stood and whi
 Hole.at(holes, x, z, r) -> Hole?              the nearest one within r
 Hole.breaks(holes, ax, az, bx, bz) -> boolean  do two dolls that stand there break each other (walls not looked at)
 Hole.heading(list, i) -> (dx, dz)             which way somebody walks at that step; 0, 0 = nowhere
+Hole.clear(night, hole) -> x, z               beside it, where there is room: a mousetrap that lay there jumps aside
 Hole.bend(night, holes, samples, path, done) -> number   writes path[done + 1 ...]; the last steps are written again next
                                               time, because which way somebody goes shows only a moment later
 ]]
@@ -182,6 +183,16 @@ local function room(night: any, x: number, z: number, nx: number, nz: number, wa
 		s -= 0.15
 	end
 	return 0
+end
+
+function Hole.clear(night: any, h: Hole): (number, number)
+	local nx, nz = math.sin(h.yaw), math.cos(h.yaw) -- across it
+	local a, b = room(night, h.x, h.z, nx, nz, 4.5), room(night, h.x, h.z, -nx, -nz, 4.5)
+	if math.max(a, b) < 3 then
+		return h.x, h.z
+	end
+	local s = if a >= b then a else -b
+	return h.x + nx * s, h.z + nz * s
 end
 
 -- Where this step goes instead: how far to move, how much of the turn, and to which side
