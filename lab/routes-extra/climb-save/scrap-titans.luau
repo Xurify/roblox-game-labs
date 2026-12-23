@@ -17,6 +17,7 @@ return function(Lab)
 	local e = os.clock() + 14
 	repeat task.wait(0.05) until Lab.find("OpenBox") or os.clock() > e
 	Lab.wait(0.6) Lab.key("Return")
+	local inBay = os.clock() + 14 repeat task.wait(0.1) until Lab.find("ClimbIn") or os.clock() > inBay Lab.wait(1) Lab.key("E") -- through the garage: climb in
 	e = os.clock() + 10
 	repeat task.wait(0.05) until rung >= 1 or os.clock() > e
 	Lab.key("V") Lab.wait(0.8) state("after V")

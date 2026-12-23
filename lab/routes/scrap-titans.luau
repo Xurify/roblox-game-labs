@@ -77,6 +77,7 @@ return function(Lab)
 	local e = os.clock() + 14
 	repeat task.wait(0.05) until Lab.find("OpenBox") or os.clock() > e
 	Lab.wait(0.6) Lab.shot("title2") Lab.key("Return") mark("pressed the big button")
+	local inBay = os.clock() + 14 repeat task.wait(0.1) until Lab.find("ClimbIn") or os.clock() > inBay Lab.wait(1) Lab.key("E") -- through the garage: climb in
 	local function me() return mech(function(m) return m:GetAttribute("Owner") == plr.UserId end) end
 	local function foe() return mech(function(m) return m:GetAttribute("Owner") == 0 end) end
 	for run = 1, OPT.runs do
@@ -171,14 +172,18 @@ return function(Lab)
 		end
 		Lab.wait(1.6) once("end" .. run) texts("END" .. run)
 		local clicked = os.clock()
+		again = nil
 		Lab.key("One") mark("kept part 1")
+		local home = os.clock() + 8 repeat task.wait(0.1) until Lab.find("ClimbIn") or os.clock() > home
+		mark("home after", string.format("%.1f", os.clock() - clicked)) Lab.wait(1.4) once("home" .. run) Lab.key("E")
+		repeat task.wait(0.05) until again or os.clock() - clicked > 16
 		local mm
-		repeat task.wait(0.05) mm = me() until mm or os.clock() - clicked > 12
+		repeat task.wait(0.05) mm = me() until mm or os.clock() - clicked > 20
 		local c = core(mm)
 		if c then
 			local from = c.Position
 			Lab.keyDown("W")
-			repeat task.wait(0.05) until (c.Position - from).Magnitude > 3 or os.clock() - clicked > 12
+			repeat task.wait(0.05) until (c.Position - from).Magnitude > 3 or os.clock() - clicked > 20
 			Lab.keyUp("W")
 			mark("moving again after", string.format("%.1f", os.clock() - clicked))
 		end
