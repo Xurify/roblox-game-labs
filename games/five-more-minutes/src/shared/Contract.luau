@@ -1,0 +1,28 @@
+--!strict
+--[[ What server and client say to each other. Remotes (folder Remotes in ReplicatedStorage):
+Ask (client to server), Tell (server to client). Times are workspace:GetServerTimeNow(). Places are studs from `origin`.
+
+Ask(topic, value)
+  "turn", seconds    the hand of the clock (one clock for the room)
+  "sleep"            lies down; again = gets up. While friends dream already: down to them
+  "use"              the one button in the dream: pull a friend out, take, swap, put down
+  "test", what, v    Studio only: layer, ring, hold id, caught, come, guest bool, give id, all, rejoin, forget, best n, odds
+
+Tell(topic, data)
+  "hello"    { origin, slot, profile, alarm, tester }
+  "people"   { alarm, till: number?, list = { { id, name, slot, phase, ready, nights, things, guest } } }
+             whenever something changes; till = when everybody falls asleep (friends)
+  "phase"    { id, phase: "fall" | "dream" | "wake" | "home", from, till, first: boolean?, result: Profile.Result? }
+             fall: on the way down until `till`.  wake: on the way up until `till`; result and profile only to yourself
+  "dream"    { seed, began, alarm, guests }     the dream everybody lies in; again after a tester skip
+  "layer"    { layer, things = { Thing }, folds = { { x, z, yaw, flat } } }
+  "thing"    Thing = { iid, id, x, z, by = { userId }, tucker: number? }      taken, put down, carried off
+  "tuckers"  { t, { x, z, yaw, mode, who } * n }     flat list, ten times a second; mode 0 drift, 1 comes, 2 tucks, 3 dazed
+  "heard"    { tucker, id }                     it has just heard this person
+  "hide"     { id, fold }    "flat" { fold }    under a fold; a fold is used up
+  "ring"     {}                                 the last ten seconds
+  "caught"   { id, tucker, till }   "free" { id, by }    in its arms; pulled out by a friend
+  "back"     { x, z }                           you moved faster than you can: stand here
+  "profile"  Data                               tester only
+]]
+return {}
