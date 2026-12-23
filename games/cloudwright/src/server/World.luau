@@ -319,8 +319,13 @@ function World.nearestCrate(origin: Vector3, maxRange: number): CrateRecord?
 	return best
 end
 
--- Updates crate bobbing, respawns, and loot expiration.
+-- Updates crate bobbing, respawns, and loot expiration at 10 Hz.
+local lastStepAt = 0
 function World.step(now: number, elapsedSeconds: number)
+	if elapsedSeconds - lastStepAt < 0.1 then
+		return
+	end
+	lastStepAt = elapsedSeconds
 	for _, box in boxes do
 		if box.readyAt > 0 and now >= box.readyAt then
 			box.readyAt = 0

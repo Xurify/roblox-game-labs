@@ -35,6 +35,7 @@ local bells: { [string]: { swing: number, vel: number } } = {}
 ------------------------------------------------------------------ light
 
 local mood = { storm = 0, surge = 0, flash = 0 }
+local weatherDirty = true
 local atmosphere: Atmosphere
 local grade: ColorCorrectionEffect
 local bloom: BloomEffect
@@ -126,8 +127,12 @@ end
 
 -- Weather follows the ship: 0 calm .. 1 deep in the gale; surge greens and darkens everything.
 function Env.setMood(storm: number, surge: boolean)
-	mood.storm = storm
-	mood.surge = if surge then 1 else 0
+	local s = if surge then 1 else 0
+	if mood.storm ~= storm or mood.surge ~= s then
+		mood.storm = storm
+		mood.surge = s
+		weatherDirty = true
+	end
 end
 
 local shown = { storm = 0, surge = 0 }
@@ -135,10 +140,18 @@ function Env.storm(): number
 	return math.clamp(shown.storm, 0, 1)
 end
 local function weather(dt: number)
+	if not weatherDirty and mood.flash <= 0 then
+		return
+	end
 	local k = math.min(1, dt * 0.7)
 	shown.storm += (mood.storm - shown.storm) * k
 	shown.surge += (mood.surge - shown.surge) * k
 	mood.flash = math.max(0, mood.flash - dt * 4)
+	if math.abs(mood.storm - shown.storm) < 1e-4 and math.abs(mood.surge - shown.surge) < 1e-4 and mood.flash <= 0 then
+		shown.storm = mood.storm
+		shown.surge = mood.surge
+		weatherDirty = false
+	end
 	-- A surge turns the morning to rose and violet; only the Storm Wall itself goes slate blue.
 	local s, r = math.clamp(shown.storm, 0, 1), math.clamp(shown.surge, 0, 1)
 	atmosphere.Density = 0.27 + s * 0.1 + r * 0.02
@@ -273,7 +286,10 @@ local function flag(pos: Vector3, color: Color3, long: number, phase: number)
 	b.Segments = 12
 	b.FaceCamera = true
 	b.Parent = a
-	table.insert(movers, function(t: number)
+	table.insert(movers, function(t: number, _: number, eye: Vector3)
+		if (eye - pos).Magnitude > 900 then
+			return
+		end
 		local s = t * 2.6 + phase
 		a1.Position = V(-long * 0.9 + sin(s) * 0.6, sin(s * 1.3) * long * 0.12 - long * 0.06, cos(s * 0.8) * long * 0.2)
 		b.CurveSize0 = sin(s * 1.7) * long * 0.3
@@ -368,10 +384,13 @@ local function clouds()
 			end
 		end
 	end
-	local clear: { Vector3 } = { V(30, 95, 330) }
+	local clear: { { x: number, r: number, z: number, outerSq: number } } = {
+		{ x = 30, r = 95, z = 330, outerSq = (95 + 90) ^ 2 },
+	}
 	for _, dock in Config.World.Docks :: { any } do
 		local lay = WorldGen.dockLayout(dock)
-		table.insert(clear, V(lay.isleX, lay.isleR + 20, lay.isleZ + 40 * lay.scale))
+		local cr = lay.isleR + 20
+		table.insert(clear, { x = lay.isleX, r = cr, z = lay.isleZ + 40 * lay.scale, outerSq = (cr + 90) ^ 2 })
 	end
 	local frame = 0
 	table.insert(movers, function(t: number, _: number, eye: Vector3)
@@ -379,26 +398,36 @@ local function clouds()
 		local ox, oz = (drift.X * t) % size, (drift.Z * t) % size
 		local cx = math.round((eye.X - ox) / size) * size + ox
 		local cz = math.round((eye.Z - oz) / size) * size + oz
+		local seaY = Env.SeaLevel + sin(t * 0.2) * 2
 		for i, tile in tiles do
-			if (i + frame) % 3 == 0 or t < 1 or math.max(math.abs(tile.dx), math.abs(tile.dz)) <= 1 then
-				tile.part.CFrame = CFrame.new(cx + tile.dx * size, Env.SeaLevel + sin(t * 0.2) * 2, cz + tile.dz * size)
-					* CFrame.new(offset)
+			local nearTile = math.max(math.abs(tile.dx), math.abs(tile.dz)) <= 1
+			if nearTile or t < 1 or (i + frame) % 6 == 0 then
+				tile.part.CFrame = CFrame.new(cx + tile.dx * size, seaY, cz + tile.dz * size) * CFrame.new(offset)
 			end
 		end
 		local span = reach * 2
+		local oddCycle = (frame // 3) % 2 == 1
 		for i = 1 + frame % 3, #puffs, 3 do
 			local p = puffs[i]
 			local x = (p.home.X + drift.X * 1.6 * t - eye.X + reach) % span - reach
 			local z = (p.home.Z + drift.Z * 1.6 * t - eye.Z + reach) % span - reach
+			local dNearSq = x * x + z * z
+			if oddCycle and t >= 1 and dNearSq > 900 * 900 then
+				continue
+			end
 			local edge = math.clamp((reach - math.max(math.abs(x), math.abs(z))) / 260, 0.02, 1)
 			local wx, wz = x + eye.X, z + eye.Z
 			local sink = 0
 			for _, c in clear do
-				local d = math.sqrt((wx - c.X) ^ 2 + (wz - c.Z) ^ 2)
-				sink = math.max(sink, 1 - math.clamp((d - c.Y) / 90, 0, 1))
+				local dx, dz = wx - c.x, wz - c.z
+				local dSq = dx * dx + dz * dz
+				if dSq < c.outerSq then
+					local d = math.sqrt(dSq)
+					sink = math.max(sink, 1 - math.clamp((d - c.r) / 90, 0, 1))
+				end
 			end
 			-- Bow to the hull that sails through.
-			local dNear = math.sqrt(x * x + z * z)
+			local dNear = math.sqrt(dNearSq)
 			local low = math.clamp((Env.SeaLevel + 150 * p.k - eye.Y) / (55 * p.k), 0, 1)
 			if low > 0 then
 				-- All the way under before the eye could be inside one.
@@ -461,7 +490,10 @@ local function turningBell(id: string, at: Vector3, scale: number)
 	bells[id] = state
 	if part then
 		local off = ((Scenery.bell() :: MeshPart):GetAttribute("Offset") :: Vector3) * scale
-		table.insert(movers, function(t: number, dt: number)
+		table.insert(movers, function(t: number, dt: number, eye: Vector3)
+			if (eye - at).Magnitude > 700 and math.abs(state.swing) < 0.001 and math.abs(state.vel) < 0.001 then
+				return
+			end
 			state.vel += (-state.swing * 26 - state.vel * 0.9) * dt
 			state.swing += state.vel * dt
 			part.CFrame = CFrame.new(at) * CFrame.Angles(state.swing + sin(t * 0.9) * 0.03, 0, 0) * CFrame.new(off)
@@ -481,7 +513,10 @@ local function moored(loadout: any, hull: number, sail: number, at: CFrame, phas
 	root.CFrame = at
 	local rig = ShipArt.sculpt(loadout, hull, sail, root, false)
 	table.insert(Env.anchored, { rig = rig, ghost = 0 })
-	table.insert(movers, function(t: number, dt: number)
+	table.insert(movers, function(t: number, dt: number, eye: Vector3)
+		if (eye - at.Position).Magnitude > 900 then
+			return
+		end
 		root.CFrame = at
 			* CFrame.new(0, sin(t * 0.7 + phase) * 1.1, 0)
 			* CFrame.Angles(sin(t * 0.5 + phase) * 0.012, 0, sin(t * 0.62 + phase) * 0.03)
@@ -506,7 +541,10 @@ local function dock(def: any, index: number)
 	if mill and sails then
 		local off = (mill:GetAttribute("Offset") :: Vector3) * s
 		local hub = base * CFrame.new(0, 92 * s, 18.5 * s)
-		table.insert(movers, function(t: number)
+		table.insert(movers, function(t: number, _: number, eye: Vector3)
+			if (eye - hub.Position).Magnitude > 1400 then
+				return
+			end
 			sails.CFrame = hub * CFrame.Angles(0, 0, t * 0.32 + index) * CFrame.new(off)
 		end)
 	end
@@ -542,7 +580,10 @@ local function dock(def: any, index: number)
 		})
 		ray.Segments = 12
 		ray.Parent = heart
-		table.insert(movers, function(t: number)
+		table.insert(movers, function(t: number, _: number, eye: Vector3)
+			if (eye - base.Position).Magnitude > 2200 then
+				return
+			end
 			local a = t * 0.35 + i * pi + index
 			a1.Position = V(cos(a), -0.05, sin(a)) * 270 * s
 		end)
@@ -610,7 +651,10 @@ local function haven()
 	local part = put(wheel, at, 1, true)
 	if wheel and part then
 		local off = wheel:GetAttribute("Offset") :: Vector3
-		table.insert(movers, function(t: number)
+		table.insert(movers, function(t: number, _: number, eye: Vector3)
+			if (eye - at.Position).Magnitude > 900 then
+				return
+			end
 			part.CFrame = at * CFrame.Angles(0, 0, -t * 0.5) * CFrame.new(off)
 		end)
 	end
@@ -667,7 +711,10 @@ local function haven()
 			line.CurveSize0 = 10
 			line.Parent = kite
 			local off = (tpl:GetAttribute("Offset") :: Vector3) * 1.5
-			table.insert(movers, function(t: number)
+			table.insert(movers, function(t: number, _: number, eye: Vector3)
+				if (eye - p).Magnitude > 1100 then
+					return
+				end
 				local s = t * 0.6 + i * 2
 				local q = p + V(sin(s) * 16, sin(s * 1.7) * 6, cos(s * 0.8) * 8)
 				kite.CFrame = CFrame.new(q) * CFrame.Angles(-0.5, cos(s) * 0.4, sin(s) * -0.5) * CFrame.new(off)
@@ -753,6 +800,7 @@ local function stormWall()
 			local d = (b.part.Position - eye).Magnitude
 			if d < 900 then
 				mood.flash = 1 - d / 900
+				weatherDirty = true
 			end
 			if Env.onThunder then
 				Env.onThunder(b.part.Position, d)
@@ -797,10 +845,7 @@ local function birds()
 				local cf = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, 0, if f % 2 == 0 then -0.25 else 0.25)
 				local beat = sin(t * 7 + i * 1.4) * (0.35 + 0.35 * sin(t * 0.7 + i))
 				pair[1].CFrame = cf * CFrame.Angles(0, 0, beat) * CFrame.new(off)
-				pair[2].CFrame = cf
-					* CFrame.Angles(0, 0, pi - beat)
-					* CFrame.Angles(pi, 0, 0)
-					* CFrame.new(off * V(1, 1, 1))
+				pair[2].CFrame = cf * CFrame.Angles(0, 0, pi - beat) * CFrame.Angles(pi, 0, 0) * CFrame.new(off)
 			end
 		end)
 	end

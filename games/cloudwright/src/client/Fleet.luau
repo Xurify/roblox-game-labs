@@ -21,26 +21,33 @@ local Fleet = {
 	onOwnBuilt = nil :: ((any, boolean) -> ())?,
 }
 
-type Mate = { person: ThingArt.Person, model: Model }
+type Mate = { person: ThingArt.Person, model: Model, task: string?, conn: RBXScriptConnection }
 type Vessel = {
 	id: string,
 	model: Model,
 	root: BasePart,
 	key: string,
+	dirty: boolean,
+	cheer: boolean,
 	building: boolean,
 	rig: ShipArt.Rig?,
 	mates: { Mate },
 	wakes: { Trail },
+	wakesOn: boolean?,
 	mist: ParticleEmitter?,
+	mistRate: number,
 	spray: { ParticleEmitter },
+	sprayRate: number,
 	steer: number,
 	drive: number,
 	last: CFrame,
 	extras: { Instance },
+	conns: { RBXScriptConnection },
 	ghost: number,
 }
 
 local vessels: { [Model]: Vessel } = {}
+local ownVessel: Vessel? = nil
 local clock = 0
 
 local function wake(v: Vessel, rig: ShipArt.Rig)
@@ -135,12 +142,14 @@ local function strip(v: Vessel)
 		v.rig = nil
 	end
 	for _, m in v.mates do
+		m.conn:Disconnect()
 		m.person.destroy()
 	end
 	for _, e in v.extras do
 		e:Destroy()
 	end
 	v.mates, v.wakes, v.extras, v.mist = {}, {}, {}, nil
+	v.wakesOn, v.mistRate, v.sprayRate = nil, -1, -1
 	v.spray = {}
 	v.ghost = 0
 end
@@ -178,8 +187,16 @@ end
 
 -- Your own balloon turns to gauze while the crate you are after hangs behind it.
 local veil = 0
+local gauzeCrate: Things.Crate? = nil
+local gauzeAt = -math.huge
 local function gauze(rig: ShipArt.Rig, eye: Vector3, dt: number)
-	local crate = if ShipCarry.isPiloting() then Things.nearest(rig.root.Position, 170) else nil
+	if not ShipCarry.isPiloting() then
+		gauzeCrate = nil
+	elseif clock - gauzeAt >= 0.1 then
+		gauzeAt = clock
+		gauzeCrate = Things.nearest(rig.root.Position, 170)
+	end
+	local crate = if gauzeCrate and not gauzeCrate.hidden and gauzeCrate.part.Parent then gauzeCrate else nil
 	local goal = 0
 	if crate then
 		for _, p in rig.balloon do
@@ -214,6 +231,7 @@ end
 
 local function dress(v: Vessel)
 	v.building = true
+	v.dirty = false
 	local key = keyOf(v.model)
 	v.key = key
 	local ok, err = pcall(function()
@@ -237,10 +255,16 @@ local function dress(v: Vessel)
 				for _, weld in m:GetDescendants() do
 					local body = if weld.Name == "ShipDeckWeld" and weld:IsA("Weld") then weld.Part1 else nil
 					if body then
-						table.insert(v.mates, {
+						local mate: Mate = {
 							person = ThingArt.person(body, index + #v.id % 3, 3, 0.94),
 							model = m,
-						})
+							task = m:GetAttribute("Task") :: string?,
+							conn = nil :: any,
+						}
+						mate.conn = m:GetAttributeChangedSignal("Task"):Connect(function()
+							mate.task = m:GetAttribute("Task") :: string?
+						end)
+						table.insert(v.mates, mate)
 					end
 				end
 			end
@@ -254,11 +278,19 @@ end
 
 function Fleet.own(): Vessel?
 	local id = ShipCarry.ownId()
+	if not id then
+		return nil
+	end
+	if ownVessel and ownVessel.id == id and vessels[ownVessel.model] == ownVessel then
+		return ownVessel
+	end
 	for _, v in vessels do
 		if v.id == id then
+			ownVessel = v
 			return v
 		end
 	end
+	ownVessel = nil
 	return nil
 end
 
@@ -266,37 +298,94 @@ function Fleet.all(): { [Model]: Vessel }
 	return vessels
 end
 
+local function registerShip(model: Instance)
+	if not model:IsA("Model") or vessels[model] then
+		return
+	end
+	local root = model:FindFirstChild("Root")
+	local id = model:GetAttribute("ShipId")
+	if not (root and root:IsA("BasePart") and type(id) == "string") then
+		task.spawn(function()
+			local waited = model:WaitForChild("Root", 5)
+			local waitedId = model:GetAttribute("ShipId")
+			if model.Parent and waited and waited:IsA("BasePart") and type(waitedId) == "string" then
+				registerShip(model)
+			end
+		end)
+		return
+	end
+	local v: Vessel = {
+		id = id,
+		model = model,
+		root = root,
+		key = "",
+		dirty = true,
+		cheer = model:GetAttribute("Cheer") == true,
+		building = false,
+		rig = nil,
+		mates = {},
+		wakes = {},
+		wakesOn = nil,
+		mist = nil,
+		mistRate = -1,
+		spray = {},
+		sprayRate = -1,
+		steer = 0,
+		drive = 0,
+		last = root.CFrame,
+		extras = {},
+		conns = {},
+		ghost = 0,
+	}
+	local function markDirty()
+		v.dirty = true
+	end
+	table.insert(v.conns, model:GetAttributeChangedSignal("Built"):Connect(markDirty))
+	table.insert(v.conns, model:GetAttributeChangedSignal("Loadout"):Connect(markDirty))
+	table.insert(v.conns, model:GetAttributeChangedSignal("Style"):Connect(markDirty))
+	table.insert(
+		v.conns,
+		model:GetAttributeChangedSignal("Cheer"):Connect(function()
+			v.cheer = model:GetAttribute("Cheer") == true
+		end)
+	)
+	vessels[model] = v
+	if id == ShipCarry.ownId() then
+		ownVessel = v
+	end
+end
+
+local function unregisterShip(model: Instance)
+	local v = vessels[model :: Model]
+	if not v then
+		return
+	end
+	for _, conn in v.conns do
+		conn:Disconnect()
+	end
+	strip(v)
+	vessels[model :: Model] = nil
+	if ownVessel == v then
+		ownVessel = nil
+	end
+end
+
 function Fleet.start()
-	RunService.PreRender:Connect(function(dt)
-		clock += dt
-		local folder = workspace:FindFirstChild("Ships")
+	task.spawn(function()
+		local folder = workspace:WaitForChild("Ships", 30)
 		if not folder then
 			return
 		end
-		for _, model in folder:GetChildren() do
-			if model:IsA("Model") and not vessels[model] then
-				local root = model:FindFirstChild("Root")
-				local id = model:GetAttribute("ShipId")
-				if root and root:IsA("BasePart") and type(id) == "string" then
-					vessels[model] = {
-						id = id,
-						model = model,
-						root = root,
-						key = "",
-						building = false,
-						rig = nil,
-						mates = {},
-						wakes = {},
-						mist = nil,
-						spray = {},
-						steer = 0,
-						drive = 0,
-						last = root.CFrame,
-						extras = {},
-						ghost = 0,
-					}
-				end
-			end
+		for _, child in folder:GetChildren() do
+			registerShip(child)
+		end
+		folder.ChildAdded:Connect(registerShip)
+		folder.ChildRemoved:Connect(unregisterShip)
+	end)
+	RunService.PreRender:Connect(function(dt)
+		clock += dt
+		if next(vessels) == nil then
+			return
 		end
 		local camera = workspace.CurrentCamera
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
@@ -314,14 +403,18 @@ function Fleet.start()
 				if model.Parent and root and root:IsA("BasePart") then
 					v.root = root
 					v.key = ""
+					v.dirty = true
 				else
-					strip(v)
-					vessels[model] = nil
+					unregisterShip(model)
 				end
 				continue
 			end
-			if not v.building and v.key ~= keyOf(model) then
-				task.spawn(dress, v)
+			if v.dirty and not v.building then
+				if v.key ~= keyOf(model) then
+					task.spawn(dress, v)
+				else
+					v.dirty = false
+				end
 			end
 			local rig = v.rig
 			if not rig then
@@ -346,26 +439,38 @@ function Fleet.start()
 				fade(v, rig, eye, mine, dt)
 			end
 			local fast = v.drive > 0.28 and d < 700
-			for _, t in v.wakes do
-				t.Enabled = fast
+			if v.wakesOn ~= fast then
+				v.wakesOn = fast
+				for _, t in v.wakes do
+					t.Enabled = fast
+				end
 			end
 			if v.mist then
 				local low = math.clamp(1 - (cf.Position.Y - Env.SeaLevel) / 90, 0, 1)
-				v.mist.Rate = if fast then 3 + low * 22 else 0
+				local wantMist = if fast then 3 + low * 22 else 0
+				if math.abs(wantMist - v.mistRate) > 0.1 then
+					v.mistRate = wantMist
+					v.mist.Rate = wantMist
+				end
 			end
 			local skim = if fast then ShipMotion.skim(cf.Position.Y, Config.Ship.MinAltitude) else 0
-			for _, s in v.spray do
-				s.Rate = skim * 46
+			local wantSpray = skim * 46
+			if math.abs(wantSpray - v.sprayRate) > 0.1 then
+				v.sprayRate = wantSpray
+				for _, s in v.spray do
+					s.Rate = wantSpray
+				end
 			end
 			if d < 260 then
+				local ownId = ShipCarry.ownId()
 				for i, m in v.mates do
-					local task_ = m.model:GetAttribute("Task")
-					local act = if v.model:GetAttribute("Cheer") == true
+					local task_ = m.task
+					local act = if v.cheer
 						then "cheer"
 						elseif task_ == "patch" or task_ == "cannon" then "haul"
 						elseif Fleet.cheerUntil > clock then "cheer"
 						elseif Fleet.haulUntil > clock and i == 1 then "haul"
-						elseif (clock * 0.11 + i * 0.37) % 1 < 0.12 and v.id ~= ShipCarry.ownId() then "wave"
+						elseif (clock * 0.11 + i * 0.37) % 1 < 0.12 and v.id ~= ownId then "wave"
 						else "idle"
 					m.person.step(clock, act, 1)
 				end

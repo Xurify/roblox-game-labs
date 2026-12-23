@@ -36,7 +36,17 @@ type Fish = {
 	gone: boolean,
 }
 type PooledFish = { part: MeshPart, meshOff: Vector3, baseSize: Vector3 }
-type School = { home: Part, at: CFrame, fish: { Fish }, t: number, seen: boolean, glint: ParticleEmitter }
+type School = {
+	home: Part,
+	at: CFrame,
+	fish: { Fish },
+	t: number,
+	seen: boolean,
+	glint: ParticleEmitter,
+	glintOn: boolean,
+	shipId: string?,
+	shipConn: RBXScriptConnection,
+}
 local schools: { [Instance]: School } = {}
 local fishPool: { PooledFish } = {}
 local HIDE_CF = CFrame.new(0, -500, 0)
@@ -176,7 +186,21 @@ local function add(home: Instance)
 		e.Shape = Enum.ParticleEmitterShape.Box
 		e.Parent = home
 		home.Size = V(56, 2, 56)
-		local s: School = { home = home, at = home.CFrame, fish = {}, t = 0, seen = false, glint = e }
+		local s: School = {
+			home = home,
+			at = home.CFrame,
+			fish = {},
+			t = 0,
+			seen = false,
+			glint = e,
+			glintOn = true,
+			shipId = home:GetAttribute("Ship") :: string?,
+			shipConn = nil :: any,
+		}
+		s.shipConn = home:GetAttributeChangedSignal("Ship"):Connect(function()
+			local v = home:GetAttribute("Ship")
+			s.shipId = if type(v) == "string" then v else nil
+		end)
 		for i = 1, FISH do
 			local size = 1.45 + (i * 0.37 % 1) * 0.6
 			local angle, r = i * 2.4, 6 + (i * 0.61 % 1) * 24
@@ -210,6 +234,7 @@ local function drop(home: Instance)
 		return
 	end
 	schools[home] = nil
+	s.shipConn:Disconnect()
 	-- What is left dives back under.
 	for _, f in s.fish do
 		if not f.gone then
@@ -221,8 +246,8 @@ end
 
 local function step(s: School, dt: number)
 	s.t += dt
-	local id = s.home:GetAttribute("Ship")
-	local pose = if type(id) == "string" then (ShipCarry.read(id)) else nil
+	local id = s.shipId
+	local pose = if id then (ShipCarry.read(id)) else nil
 	for i, f in s.fish do
 		if f.gone then
 			continue
@@ -259,7 +284,7 @@ function Shoals.near(at: Vector3, range: number): Vector3?
 	for _, s in schools do
 		local d = s.at.Position - at
 		local flat = V(d.X, 0, d.Z).Magnitude
-		if flat < best and s.home:GetAttribute("Ship") == nil then
+		if flat < best and s.shipId == nil then
 			best, found = flat, s.at.Position
 		end
 	end
@@ -392,15 +417,23 @@ function Shoals.start()
 		end
 	end)
 	RunService.PreRender:Connect(function(dt)
+		if next(schools) == nil then
+			return
+		end
 		local camera = Workspace.CurrentCamera
 		if not camera then
 			return
 		end
+		local eye = camera.CFrame.Position
 		for _, s in schools do
-			if (s.at.Position - camera.CFrame.Position).Magnitude < 1100 or s.home:GetAttribute("Ship") then
+			if s.shipId or (s.at.Position - eye).Magnitude < 1100 then
 				step(s, dt)
 			end
-			s.glint.Enabled = s.home:GetAttribute("Ship") == nil
+			local wantGlint = s.shipId == nil
+			if s.glintOn ~= wantGlint then
+				s.glintOn = wantGlint
+				s.glint.Enabled = wantGlint
+			end
 		end
 	end)
 end

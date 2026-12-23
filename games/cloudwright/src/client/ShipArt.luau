@@ -27,8 +27,10 @@ export type Rig = {
 	spins: { Spin },
 	flag: Attachment?,
 	flagBeam: Beam?,
+	flagBase: Vector3?,
 	winch: Spin?,
 	smoke: ParticleEmitter?,
+	smokeRate: number,
 	length: number,
 	beam: number,
 	deckCargo: CFrame,
@@ -793,10 +795,12 @@ function ShipArt.sculpt(
 	-- A long pennant from the tail that streams with speed.
 	local flag: Attachment? = nil
 	local flagBeam: Beam? = nil
+	local flagBase: Vector3? = nil
 	if not plain and not dead then
 		local a0 = Instance.new("Attachment")
 		a0.CFrame = CFrame.new(0, envY + half * 1.12, envZ - long * 0.12)
 		a0.Parent = root
+		flagBase = a0.Position
 		local a1 = Instance.new("Attachment")
 		a1.CFrame = CFrame.new(0, envY + half * 1.12, envZ - long * 0.12 + 6)
 		a1.Parent = root
@@ -821,8 +825,10 @@ function ShipArt.sculpt(
 		spins = spins,
 		flag = flag,
 		flagBeam = flagBeam,
+		flagBase = flagBase,
 		winch = winch,
 		smoke = smoke,
+		smokeRate = -1,
 		length = length,
 		beam = beam,
 		balloon = balloon,
@@ -861,9 +867,8 @@ function ShipArt.animate(rig: Rig, t: number, dt: number, drive: number, steer: 
 			end
 		end
 	end
-	local flag, beam = rig.flag, rig.flagBeam
-	if flag and beam then
-		local base = (beam.Attachment0 :: Attachment).Position
+	local flag, beam, base = rig.flag, rig.flagBeam, rig.flagBase
+	if flag and beam and base then
 		local wave = sin(t * 4.2)
 		flag.Position = base
 			+ V(cos(t * 2.7) * (1.8 - drive) - steer * 3, 0.6 + wave * 0.8 - 1.2 * (1 - drive), 6 + drive * 2.5)
@@ -871,7 +876,11 @@ function ShipArt.animate(rig: Rig, t: number, dt: number, drive: number, steer: 
 		beam.CurveSize1 = 2 + cos(t * 5.3) * 1.4
 	end
 	if rig.smoke then
-		rig.smoke.Rate = 4 + drive * 14
+		local wantRate = 4 + drive * 14
+		if math.abs(wantRate - rig.smokeRate) > 0.15 then
+			rig.smokeRate = wantRate
+			rig.smoke.Rate = wantRate
+		end
 	end
 end
 

@@ -52,9 +52,21 @@ local function poseStateToCFrame(state: ShipMotion.State): CFrame
 	return CFrame.new(ShipFrame.components(xform))
 end
 
+local cachedShipsFolder: Folder? = nil
+local shipRayParams = RaycastParams.new()
+shipRayParams.FilterType = Enum.RaycastFilterType.Include
+local oldPoses: { [string]: CFrame } = {}
+local oldYaws: { [string]: number } = {}
+local remotePlayers: { [Player]: boolean } = {}
+
 local function getShipsFolder(): Folder?
+	if cachedShipsFolder and cachedShipsFolder.Parent then
+		return cachedShipsFolder
+	end
 	local found = workspace:FindFirstChild("Ships")
 	if found and found:IsA("Folder") then
+		cachedShipsFolder = found
+		shipRayParams.FilterDescendantsInstances = { found }
 		return found
 	end
 	return nil
@@ -215,8 +227,8 @@ function ShipCarry.start()
 	-- PreSimulation: step every ship smoothly and carry the local player rigidly in ship-local space
 	RunService.PreSimulation:Connect(function(dt: number)
 		local clampedDt = math.min(dt, 0.05)
-		local oldPoses: { [string]: CFrame } = {}
-		local oldYaws: { [string]: number } = {}
+		table.clear(oldPoses)
+		table.clear(oldYaws)
 
 		for shipId, entry in tracked do
 			if not entry.root.Parent then
@@ -256,10 +268,7 @@ function ShipCarry.start()
 		local groundedShipId: string? = nil
 		local shipsFolder = getShipsFolder()
 		if shipsFolder then
-			local params = RaycastParams.new()
-			params.FilterType = Enum.RaycastFilterType.Include
-			params.FilterDescendantsInstances = { shipsFolder }
-			local result = workspace:Raycast(hrp.Position, Vector3.new(0, -7.5, 0), params)
+			local result = workspace:Raycast(hrp.Position, Vector3.new(0, -7.5, 0), shipRayParams)
 			if result and result.Instance:IsA("BasePart") then
 				groundedShipId = findShipIdFromPart(result.Instance)
 			end
@@ -322,9 +331,13 @@ function ShipCarry.start()
 					local targetPos = entry.pose:PointToWorldSpace(helmOffset)
 					hrp.CFrame = CFrame.new(targetPos) * CFrame.Angles(0, entry.yaw, 0)
 					hrp.AssemblyLinearVelocity = Vector3.zero
-					humanoid.WalkSpeed = 0
+					if humanoid.WalkSpeed ~= 0 then
+						humanoid.WalkSpeed = 0
+					end
 				else
-					humanoid.WalkSpeed = 16
+					if humanoid.WalkSpeed ~= 16 then
+						humanoid.WalkSpeed = 16
+					end
 					local localPos = oldPose:PointToObjectSpace(hrp.Position)
 					local carriedPos = entry.pose:PointToWorldSpace(localPos)
 					local _, curYaw, _ = hrp.CFrame:ToOrientation()
@@ -345,7 +358,9 @@ function ShipCarry.start()
 				end
 			end
 		else
-			humanoid.WalkSpeed = 16
+			if humanoid.WalkSpeed ~= 16 then
+				humanoid.WalkSpeed = 16
+			end
 			poseSendAccumulator += clampedDt
 			if poseSendAccumulator >= 0.25 then
 				poseSendAccumulator = 0
@@ -354,12 +369,26 @@ function ShipCarry.start()
 		end
 	end)
 
+	for _, other in Players:GetPlayers() do
+		if other ~= localPlayer then
+			remotePlayers[other] = true
+		end
+	end
+	Players.PlayerAdded:Connect(function(other)
+		if other ~= localPlayer then
+			remotePlayers[other] = true
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(other)
+		remotePlayers[other] = nil
+	end)
+
 	-- PreRender: draw remote passengers in ship-local space so they never lag off decks
 	RunService.PreRender:Connect(function()
-		for _, other in Players:GetPlayers() do
-			if other == localPlayer then
-				continue
-			end
+		if next(remotePlayers) == nil then
+			return
+		end
+		for other in remotePlayers do
 			local character = other.Character
 			if not character then
 				continue

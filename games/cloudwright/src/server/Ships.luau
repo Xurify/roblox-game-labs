@@ -724,7 +724,11 @@ function Ships.step(
 			stepCrew(ship, dt, hostilePos, hostileVel)
 
 			if ship.hpLabel then
-				ship.hpLabel.Text = string.format("%s [%d/%d HP]", ship.ownerName, math.ceil(ship.hp), ship.maxHp)
+				local hpShown = math.ceil(ship.hp)
+				local wantLabel = string.format("%s [%d/%d HP]", ship.ownerName, hpShown, ship.maxHp)
+				if ship.hpLabel.Text ~= wantLabel then
+					ship.hpLabel.Text = wantLabel
+				end
 			end
 		end
 

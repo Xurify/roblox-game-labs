@@ -53,7 +53,29 @@ local compassClip: Frame
 local ticks: { Mark } = {}
 local zoneTag: TextLabel
 local zonePlate: ImageLabel
-local pins: { [string]: { frame: Frame, icon: TextLabel, label: TextLabel, near: number } } = {}
+type Pin = {
+	frame: Frame,
+	icon: TextLabel,
+	label: TextLabel,
+	near: number,
+	dist: number,
+	text: string,
+	visible: boolean,
+	crowded: boolean?,
+}
+local pins: { [string]: Pin } = {}
+
+type CompassTarget = {
+	id: string,
+	icon: string,
+	color: Color3,
+	pos: Vector3,
+	dist: number,
+	stick: boolean,
+}
+local compassTargets: { [string]: CompassTarget } = {}
+local compassScanAt = -math.huge
+local compassRow: { Frame } = {}
 
 local NAMES = { [0] = "N", [45] = "NE", [90] = "E", [135] = "SE", [180] = "S", [225] = "SW", [270] = "W", [315] = "NW" }
 
@@ -124,8 +146,18 @@ local function pin(id: string, icon: string, color: Color3): any
 		Look.at(l, 0, 27, 80, 22)
 		Look.centre(l)
 		Look.rim(l, Art.Cream, 2.5)
-		p = { frame = f, icon = i, label = l, near = 0 }
-		pins[id] = p
+		local made: Pin = {
+			frame = f,
+			icon = i,
+			label = l,
+			near = 0,
+			dist = 0,
+			text = "",
+			visible = true,
+			crowded = nil,
+		}
+		p = made
+		pins[id] = made
 	end
 	return p
 end
@@ -137,21 +169,21 @@ local function placeMark(f: Frame, bearing: number, heading: number, stick: bool
 	if stick then
 		x = math.clamp(x, -half + 18, half - 18)
 	end
-	f.Visible = math.abs(x) < half + 30
-	f.Position = UDim2.fromOffset(half + x, 0)
+	local vis = math.abs(x) < half + 30
+	if f.Visible ~= vis then
+		f.Visible = vis
+	end
+	if vis then
+		f.Position = UDim2.fromOffset(half + x, 0)
+	end
 end
 
 local function bearingTo(from: Vector3, to: Vector3): number
 	return math.deg(math.atan2(to.X - from.X, -(to.Z - from.Z))) % 360
 end
 
-local function stepCompass(eye: CFrame, at: Vector3)
-	local look = eye.LookVector
-	local heading = math.deg(math.atan2(look.X, -look.Z)) % 360
-	for _, m in ticks do
-		placeMark(m.frame, m.bearing, heading)
-	end
-	local seen: { [string]: boolean } = {}
+local function scanCompass(at: Vector3)
+	table.clear(compassTargets)
 	local home, homeD = nil, math.huge
 	for _, dock in Config.World.Docks :: { any } do
 		local d = (Vector3.new(dock.pos[1], dock.pos[2], dock.pos[3]) - at).Magnitude
@@ -160,10 +192,15 @@ local function stepCompass(eye: CFrame, at: Vector3)
 		end
 	end
 	if home then
-		local p = pin("dock", "bell", Art.Teal)
-		seen.dock = true
-		p.label.Text = string.format("%d", math.floor(homeD / 5) * 5)
-		placeMark(p.frame, bearingTo(at, Vector3.new(home.pos[1], 0, home.pos[3])), heading, true)
+		local dist = math.floor(homeD / 5) * 5
+		compassTargets.dock = {
+			id = "dock",
+			icon = "bell",
+			color = Art.Teal,
+			pos = Vector3.new(home.pos[1], 0, home.pos[3]),
+			dist = dist,
+			stick = true,
+		}
 	end
 	local course = Flight.course
 	if course then
@@ -173,116 +210,176 @@ local function stepCompass(eye: CFrame, at: Vector3)
 			Flight.course = nil
 			Sfx.play("reward", { vol = 0.6 })
 		else
-			local p = pin("course", if course.id == "lantern" then "flame" else "flag", Art.Red)
-			seen.course = true
-			p.label.Text = string.format("%d", math.floor(away / 5) * 5)
-			placeMark(p.frame, bearingTo(at, to), heading, true)
+			compassTargets.course = {
+				id = "course",
+				icon = if course.id == "lantern" then "flame" else "flag",
+				color = Art.Red,
+				pos = to,
+				dist = math.floor(away / 5) * 5,
+				stick = true,
+			}
 		end
 	end
 	local l = latest.lantern
 	if l and l.lit and not (course and course.id == "lantern") then
 		local to = Vector3.new(l.x, l.y, l.z)
-		local p = pin("lantern", "flame", Art.Copper)
-		seen.lantern = true
-		p.label.Text = string.format("%d", math.floor((to - at).Magnitude / 5) * 5)
-		placeMark(p.frame, bearingTo(at, to), heading, false)
+		compassTargets.lantern = {
+			id = "lantern",
+			icon = "flame",
+			color = Art.Copper,
+			pos = to,
+			dist = math.floor((to - at).Magnitude / 5) * 5,
+			stick = false,
+		}
 	end
 	local c = Things.nearest(at, 1400)
 	if c then
-		local p = pin("crate", "gift-box", Art.Copper)
-		seen.crate = true
-		p.label.Text = string.format("%d", math.floor((c.part.Position - at).Magnitude / 5) * 5)
-		placeMark(p.frame, bearingTo(at, c.part.Position), heading, false)
+		compassTargets.crate = {
+			id = "crate",
+			icon = "gift-box",
+			color = Art.Copper,
+			pos = c.part.Position,
+			dist = math.floor((c.part.Position - at).Magnitude / 5) * 5,
+			stick = false,
+		}
 	end
 	local beastAt, kind = Beasts.near(at, 900)
 	if beastAt then
 		local angry = kind ~= "whale"
-		local p = pin(
-			if angry then "levi" else "whale",
-			if angry then "eye" else "fish",
-			if angry then Art.Red else Art.Indigo
-		)
-		seen[if angry then "levi" else "whale"] = true
-		p.label.Text = string.format("%d", math.floor((beastAt - at).Magnitude / 5) * 5)
-		placeMark(p.frame, bearingTo(at, beastAt), heading, angry)
+		local id = if angry then "levi" else "whale"
+		compassTargets[id] = {
+			id = id,
+			icon = if angry then "eye" else "fish",
+			color = if angry then Art.Red else Art.Indigo,
+			pos = beastAt,
+			dist = math.floor((beastAt - at).Magnitude / 5) * 5,
+			stick = angry,
+		}
 	end
 	local shoal = Shoals.near(at, 700)
 	if shoal then
 		local flat = Vector3.new(shoal.X, at.Y, shoal.Z)
 		-- Brighter than the whale's mark, which is the same fish in indigo.
-		local p = pin("shoal", "fish", Color3.fromRGB(44, 128, 204))
-		seen.shoal = true
-		p.label.Text = string.format("%d", math.floor((flat - at).Magnitude / 5) * 5)
-		placeMark(p.frame, bearingTo(at, flat), heading, false)
+		compassTargets.shoal = {
+			id = "shoal",
+			icon = "fish",
+			color = Color3.fromRGB(44, 128, 204),
+			pos = flat,
+			dist = math.floor((flat - at).Magnitude / 5) * 5,
+			stick = false,
+		}
+	end
+	for id, target in compassTargets do
+		local p = pin(id, target.icon, target.color)
+		p.dist = target.dist
+		local txt = tostring(target.dist)
+		if p.text ~= txt then
+			p.text = txt
+			p.label.Text = txt
+		end
+	end
+end
+
+local function stepCompass(eye: CFrame, at: Vector3)
+	local now = os.clock()
+	if now - compassScanAt >= 0.1 then
+		compassScanAt = now
+		scanCompass(at)
+	end
+	local look = eye.LookVector
+	local heading = math.deg(math.atan2(look.X, -look.Z)) % 360
+	for _, m in ticks do
+		placeMark(m.frame, m.bearing, heading)
+	end
+	for id, target in compassTargets do
+		local p = pins[id]
+		if p then
+			placeMark(p.frame, bearingTo(at, target.pos), heading, target.stick)
+		end
 	end
 	-- Two marks that touch: the nearer one keeps its number and stands in front, the other dims.
+	table.clear(compassRow)
 	for id, p in pins do
-		if not seen[id] then
-			p.frame.Visible = false
+		if not compassTargets[id] then
+			if p.frame.Visible then
+				p.frame.Visible = false
+			end
 			continue
 		end
-		local x, away = p.frame.Position.X.Offset, tonumber(p.label.Text) or 0
+		if not p.frame.Visible then
+			continue
+		end
+		table.insert(compassRow, p.frame)
+		local x, away = p.frame.Position.X.Offset, p.dist
 		local crowded = false
 		for other, q in pins do
-			if other ~= id and seen[other] and q.frame.Visible and math.abs(q.frame.Position.X.Offset - x) < 44 then
-				local far = tonumber(q.label.Text) or 0
+			if
+				other ~= id
+				and compassTargets[other]
+				and q.frame.Visible
+				and math.abs(q.frame.Position.X.Offset - x) < 44
+			then
+				local far = q.dist
 				crowded = crowded or far < away or (far == away and other < id)
 			end
 		end
-		p.label.Visible = not crowded
-		p.icon.TextTransparency = if crowded then 0.6 else 0
-		p.frame.ZIndex = if crowded then 2 else 3
-	end
-	-- Nor do the letters print through a number.
-	for _, m in ticks do
-		if m.label and m.frame.Visible then
-			local clear = true
-			for id in seen do
-				local q = pins[id]
-				if q and q.frame.Visible then
-					clear = clear and math.abs(q.frame.Position.X.Offset - m.frame.Position.X.Offset) > 34
-				end
-			end
-			m.label.Visible = clear
+		if p.crowded ~= crowded then
+			p.crowded = crowded
+			p.label.Visible = not crowded
+			p.icon.TextTransparency = if crowded then 0.6 else 0
+			p.frame.ZIndex = if crowded then 2 else 3
 		end
 	end
 	-- Pins that would sit on each other slide apart, nearest thing to the needle first.
-	local row: { Frame } = {}
-	for _, p in pins do
-		if p.frame.Visible then
-			table.insert(row, p.frame)
+	if #compassRow > 1 then
+		table.sort(compassRow, function(a: Frame, b: Frame)
+			return a.Position.X.Offset < b.Position.X.Offset
+		end)
+		for i = 2, #compassRow do
+			local prev, cur = compassRow[i - 1].Position.X.Offset, compassRow[i].Position.X.Offset
+			local push = (52 - (cur - prev)) / 2
+			if push > 0 then
+				compassRow[i - 1].Position = UDim2.fromOffset(prev - push, 0)
+				compassRow[i].Position = UDim2.fromOffset(cur + push, 0)
+			end
 		end
 	end
-	table.sort(row, function(a: Frame, b: Frame)
-		return a.Position.X.Offset < b.Position.X.Offset
-	end)
-	for i = 2, #row do
-		local prev, cur = row[i - 1].Position.X.Offset, row[i].Position.X.Offset
-		local push = (52 - (cur - prev)) / 2
-		if push > 0 then
-			row[i - 1].Position = UDim2.fromOffset(prev - push, 0)
-			row[i].Position = UDim2.fromOffset(cur + push, 0)
-		end
-	end
-	-- A letter steps aside when a pin sits on it.
+	-- A letter steps aside when a pin sits on it, and never prints through a number.
 	for _, m in ticks do
 		local word = m.label
 		if word and m.frame.Visible then
+			local mx = m.frame.Position.X.Offset
 			local gap = math.huge
-			for _, p in pins do
-				if p.frame.Visible then
-					gap = math.min(gap, math.abs(p.frame.Position.X.Offset - m.frame.Position.X.Offset))
+			for _, f in compassRow do
+				gap = math.min(gap, math.abs(f.Position.X.Offset - mx))
+			end
+			local clear = gap > 34
+			if word.Visible ~= clear then
+				word.Visible = clear
+			end
+			if clear then
+				local alpha = 1 - smooth(20, 40, gap)
+				if math.abs(word.TextTransparency - alpha) > 0.01 then
+					word.TextTransparency = alpha
 				end
 			end
-			word.TextTransparency = 1 - smooth(20, 40, gap)
 		end
 	end
 end
 
 ------------------------------------------------------------------ brass dials
 
-type Dial =
-	{ frame: Frame, needle: ImageLabel, value: TextLabel, angle: number, vel: number, goal: number, max: number }
+type Dial = {
+	frame: Frame,
+	needle: ImageLabel,
+	value: TextLabel,
+	angle: number,
+	vel: number,
+	goal: number,
+	max: number,
+	lastNum: number?,
+	lastRed: boolean?,
+}
 local SWEEP = 132
 local faces: { [string]: Content } = {}
 local needleArt: Content? = nil
@@ -407,7 +504,17 @@ local function dial(
 	value.Position = UDim2.fromScale(0.5, 0.74)
 	value.ZIndex = 4
 	Look.centre(value)
-	dials[id] = { frame = f, needle = needle, value = value, angle = 0, vel = 0, goal = 0, max = max }
+	dials[id] = {
+		frame = f,
+		needle = needle,
+		value = value,
+		angle = 0,
+		vel = 0,
+		goal = 0,
+		max = max,
+		lastNum = nil,
+		lastRed = nil,
+	}
 end
 
 local function buildDials()
@@ -438,15 +545,30 @@ local function stepDials(dt: number)
 		local maxSpeed = (stats and stats.maxSpeed) or 46
 		local speed = math.abs(motion.speed)
 		dials.speed.goal = speed / (maxSpeed * 1.55)
-		dials.speed.value.Text = tostring(math.floor(speed + 0.5))
+		local speedInt = math.floor(speed + 0.5)
+		if dials.speed.lastNum ~= speedInt then
+			dials.speed.lastNum = speedInt
+			dials.speed.value.Text = tostring(speedInt)
+		end
 		local maxAlt = (stats and stats.maxAlt) or 300
 		dials.height.goal = (cf.Position.Y - 40) / math.max(60, maxAlt - 40)
-		dials.height.value.Text = tostring(math.floor(cf.Position.Y + 0.5))
+		local heightInt = math.floor(cf.Position.Y + 0.5)
+		if dials.height.lastNum ~= heightInt then
+			dials.height.lastNum = heightInt
+			dials.height.value.Text = tostring(heightInt)
+		end
 	end
 	local hp, maxHp = tonumber(latest.hp) or 100, tonumber(latest.maxHp) or 100
 	dials.hull.goal = hp / math.max(1, maxHp)
-	dials.hull.value.Text = tostring(hp)
-	dials.hull.value.TextColor3 = if dials.hull.goal < 0.35 then Art.Red else Art.Ink
+	if dials.hull.lastNum ~= hp then
+		dials.hull.lastNum = hp
+		dials.hull.value.Text = tostring(hp)
+	end
+	local lowHull = dials.hull.goal < 0.35
+	if dials.hull.lastRed ~= lowHull then
+		dials.hull.lastRed = lowHull
+		dials.hull.value.TextColor3 = if lowHull then Art.Red else Art.Ink
+	end
 	local wob = os.clock()
 	for id, d in dials do
 		-- Heavy brass needles: they overshoot and settle, and tremble with speed.

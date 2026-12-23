@@ -45,6 +45,8 @@ export type Light = {
 	mine: boolean,
 	tag: BillboardGui?,
 	words: TextLabel?,
+	dirty: boolean,
+	conns: { RBXScriptConnection },
 }
 
 local Lanterns = {
@@ -203,7 +205,15 @@ local function add(mark: BasePart)
 		mine = mine,
 		tag = shell.tag,
 		words = shell.words,
+		dirty = true,
+		conns = {},
 	}
+	local function markDirty()
+		light.dirty = true
+	end
+	table.insert(light.conns, mark:GetAttributeChangedSignal("Crates"):Connect(markDirty))
+	table.insert(light.conns, mark:GetAttributeChangedSignal("Flames"):Connect(markDirty))
+	table.insert(light.conns, mark:GetAttributeChangedSignal("Owner"):Connect(markDirty))
 	lights[mark] = light
 end
 
@@ -222,6 +232,9 @@ local function remove(mark: BasePart)
 		return
 	end
 	lights[mark] = nil
+	for _, conn in l.conns do
+		conn:Disconnect()
+	end
 	clear(l.crates, 0)
 	clear(l.flames, 0)
 	local shell = l.shell
@@ -277,6 +290,9 @@ end
 
 local function step(dt: number)
 	clock += dt
+	if next(lights) == nil then
+		return
+	end
 	local cam = Workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else Vector3.zero
 	for mark, l in lights do
@@ -284,7 +300,10 @@ local function step(dt: number)
 		if d > 1800 then
 			continue
 		end
-		fill(l)
+		if l.dirty then
+			l.dirty = false
+			fill(l)
+		end
 		local t = clock + l.seed
 		-- A new lantern climbs the last few studs and swells as its flame catches.
 		local k = math.min(1, (clock - l.born) / 1.2)

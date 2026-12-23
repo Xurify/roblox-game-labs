@@ -23,6 +23,8 @@ type Animal = {
 	chain: Env.Beast?,
 	trail: { Vector3 },
 	angry: number,
+	isAngry: boolean,
+	lastTint: Color3?,
 	hurt: number,
 	seed: number,
 	spout: number,
@@ -50,6 +52,8 @@ local function add(model: Instance)
 			chain = nil,
 			trail = {},
 			angry = 0,
+			isAngry = model:GetAttribute("Angry") == true,
+			lastTint = nil,
 			hurt = 0,
 			seed = (root.Position.X * 0.13) % 6,
 			spout = 3,
@@ -88,6 +92,9 @@ local function add(model: Instance)
 				a.hurt = 1
 			end
 			hp = now
+		end)
+		model:GetAttributeChangedSignal("Angry"):Connect(function()
+			a.isAngry = model:GetAttribute("Angry") == true
 		end)
 	end)
 end
@@ -130,12 +137,20 @@ end
 local clock = 0
 local function step(dt: number)
 	clock += dt
+	if next(animals) == nil then
+		return
+	end
 	local camera = Workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	for _, a in animals do
 		a.at = a.at:Lerp(a.root.CFrame, 1 - math.exp(-dt * 3))
 		a.hurt = math.max(0, a.hurt - dt * 2.2)
-		a.angry += ((if a.model:GetAttribute("Angry") then 1 else 0) - a.angry) * (1 - math.exp(-dt * 5))
+		local goalAngry = if a.isAngry then 1 else 0
+		if math.abs(goalAngry - a.angry) > 0.001 then
+			a.angry += (goalAngry - a.angry) * (1 - math.exp(-dt * 5))
+		else
+			a.angry = goalAngry
+		end
 		local t = clock + a.seed
 		local far = (a.at.Position - eye).Magnitude
 		if a.kind == "whale" then
@@ -186,10 +201,16 @@ local function step(dt: number)
 				local i = math.min(#trail - 1, 1 + k // 1)
 				return trail[i]:Lerp(trail[i + 1], math.min(1, k % 1)) + V(0, w, 0)
 			end, 0, 1)
-			local tint = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 120, 96), math.max(a.angry, a.hurt))
-			for _, p in a.chain.parts do
-				if p:IsA("MeshPart") then
-					p.Color = tint
+			local heat = math.max(a.angry, a.hurt)
+			local tint = if heat > 0.005
+				then Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 120, 96), heat)
+				else Color3.new(1, 1, 1)
+			if tint ~= a.lastTint then
+				a.lastTint = tint
+				for _, p in a.chain.parts do
+					if p:IsA("MeshPart") then
+						p.Color = tint
+					end
 				end
 			end
 		end

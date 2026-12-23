@@ -271,6 +271,9 @@ end
 
 local reticleSize = 120
 local missed = -math.huge
+local reticleShown = false
+local reticleInRange: boolean? = nil
+local reticleColor: Color3? = nil
 
 -- The rope corners shake their head: nothing the winch can take from here.
 function Prompts.miss()
@@ -280,25 +283,40 @@ end
 local function stepReticle(at: Vector3?, color: Color3, inRange: boolean, dt: number)
 	local cam = Workspace.CurrentCamera
 	if not at or not cam or not shown or Prompts.busy then
-		reticle.Visible = false
+		if reticleShown then
+			reticleShown = false
+			reticle.Visible = false
+		end
 		reticleSize = 130
 		return
 	end
 	local p, front = cam:WorldToViewportPoint(at)
 	if not front then
-		reticle.Visible = false
+		if reticleShown then
+			reticleShown = false
+			reticle.Visible = false
+		end
 		return
 	end
-	reticle.Visible = true
+	if not reticleShown then
+		reticleShown = true
+		reticle.Visible = true
+	end
 	local goal = math.clamp(4200 / p.Z, 34, 130) * (if inRange then 1 else 1.5)
 	reticleSize += (goal - reticleSize) * math.min(1, dt * 12)
 	local s = reticleSize + math.sin(os.clock() * 6) * 2
 	reticle.Size = UDim2.fromOffset(s, s)
 	local shake = math.max(0, 1 - (os.clock() - missed) / 0.35)
 	reticle.Position = UDim2.fromOffset(p.X + math.sin(shake * 22) * 12 * shake, p.Y)
-	for _, bar in reticleArms do
-		bar.BackgroundColor3 = if inRange then color:Lerp(Art.Cream, 0.25) else Art.Cream
-		bar.BackgroundTransparency = if inRange then 0 else 0.45
+	if inRange ~= reticleInRange or (inRange and color ~= reticleColor) then
+		reticleInRange = inRange
+		reticleColor = color
+		local barColor = if inRange then color:Lerp(Art.Cream, 0.25) else Art.Cream
+		local barAlpha = if inRange then 0 else 0.45
+		for _, bar in reticleArms do
+			bar.BackgroundColor3 = barColor
+			bar.BackgroundTransparency = barAlpha
+		end
 	end
 end
 
@@ -337,11 +355,23 @@ function Prompts.start()
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(recap)
 	recap()
+	local touch = UserInputService.TouchEnabled
+	for _, t in tags do
+		t.key.Visible = not touch
+	end
+	local wasHidden = false
 	RunService.PreRender:Connect(function(dt)
-		local touch = UserInputService.TouchEnabled
-		for _, t in tags do
-			t.key.Visible = not touch
+		if not shown or Prompts.busy then
+			if not wasHidden then
+				wasHidden = true
+				for name in tags do
+					set(name, nil, 0)
+				end
+				stepReticle(nil, Art.Cream, false, dt)
+			end
+			return
 		end
+		wasHidden = false
 		local ship = ShipCarry.read()
 		local root = ShipCarry.getOwnShipRoot()
 		if not ship or not root then

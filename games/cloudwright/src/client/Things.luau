@@ -23,6 +23,9 @@ export type Crate = {
 	color: Color3,
 	rare: boolean,
 	hidden: boolean,
+	taken: boolean,
+	pos: Vector3,
+	takenConn: RBXScriptConnection?,
 	tutorial: boolean,
 }
 
@@ -74,8 +77,18 @@ local function addCrate(part: BasePart)
 		color = color,
 		rare = rare,
 		hidden = false,
+		taken = part:GetAttribute("Taken") == true,
+		pos = part.Position,
+		takenConn = nil,
 		tutorial = part:GetAttribute("Tutorial") == true,
 	}
+	crate.takenConn = part:GetAttributeChangedSignal("Taken"):Connect(function()
+		local isTaken = part:GetAttribute("Taken") == true
+		crate.taken = isTaken
+		if not isTaken then
+			crate.pos = part.Position
+		end
+	end)
 	crates[part] = crate
 	task.spawn(function()
 		local body, float = ThingArt.crate(rare), ThingArt.crateFloat()
@@ -161,6 +174,9 @@ function Things.start()
 	CollectionService:GetInstanceRemovedSignal("Crate"):Connect(function(inst)
 		local c = crates[inst :: BasePart]
 		if c then
+			if c.takenConn then
+				c.takenConn:Disconnect()
+			end
 			if c.body then
 				c.body:Destroy()
 			end
@@ -194,8 +210,10 @@ function Things.start()
 		clock += dt
 		local camera = workspace.CurrentCamera
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
+		local crateRangeSq = 420 * 420
+		local wreckRangeSq = 500 * 500
 		for part, c in crates do
-			local gone = part:GetAttribute("Taken") == true
+			local gone = c.taken
 			local b, f = c.body, c.float
 			if not b or not f then
 				c.hidden = gone
@@ -208,12 +226,16 @@ function Things.start()
 				if c.light then
 					c.light.Enabled = not gone
 				end
+				if not gone then
+					c.pos = part.Position
+				end
 			end
 			if not gone then
-				local d = (part.Position - eye).Magnitude
-				if d < 420 then
+				local pos = c.pos
+				local dx, dy, dz = pos.X - eye.X, pos.Y - eye.Y, pos.Z - eye.Z
+				if dx * dx + dy * dy + dz * dz < crateRangeSq then
 					local t = clock + c.seed
-					local at = CFrame.new(part.Position + V(0, sin(t * 1.1) * 0.9, 0))
+					local at = CFrame.new(pos + V(0, sin(t * 1.1) * 0.9, 0))
 						* CFrame.Angles(sin(t * 0.9) * 0.1, t * 0.35, cos(t * 0.7) * 0.1)
 					b.CFrame = at * CFrame.new(c.off)
 					f.CFrame = at * CFrame.new(c.floatOff)
@@ -221,7 +243,9 @@ function Things.start()
 			end
 		end
 		for _, w in wrecks do
-			if (w.at.Position - eye).Magnitude < 500 then
+			local wp = w.at.Position
+			local dx, dy, dz = wp.X - eye.X, wp.Y - eye.Y, wp.Z - eye.Z
+			if dx * dx + dy * dy + dz * dz < wreckRangeSq then
 				local t = clock * 0.5 + w.seed
 				w.part.CFrame = w.at
 					* CFrame.new(0, sin(t) * 0.8, 0)

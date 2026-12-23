@@ -47,6 +47,9 @@ type Box = {
 	floatOff: Vector3,
 	glow: ParticleEmitter?,
 	held: boolean, -- somebody is swinging home with it
+	here: boolean,
+	lastShow: boolean?,
+	lastHere: boolean?,
 	rise: number,
 	seed: number,
 }
@@ -79,9 +82,15 @@ local function addBox(part: BasePart)
 		floatOff = Vector3.zero,
 		glow = nil,
 		held = false,
+		here = part:GetAttribute("Strongbox") == true,
+		lastShow = nil,
+		lastHere = nil,
 		rise = 1,
 		seed = #site * 1.7 + part.Position.X * 0.1,
 	}
+	part:GetAttributeChangedSignal("Strongbox"):Connect(function()
+		box.here = part:GetAttribute("Strongbox") == true
+	end)
 	boxes[site] = box
 	local bodyT, floatT = ThingArt.strongbox(), ThingArt.crateFloat()
 	if not bodyT or not floatT then
@@ -114,26 +123,36 @@ end
 local function stepBoxes(dt: number)
 	local camera = Workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
+	local rangeSq = 700 * 700
 	for _, box in boxes do
 		local b, f = box.body, box.float
 		if not b or not f then
 			continue
 		end
-		local here = box.part:GetAttribute("Strongbox") == true
+		local here = box.here
 		box.rise = if here then math.min(1, box.rise + dt / 1.4) else 0
 		local show = here or box.held
-		b.Transparency = if show then 0 else 1
-		f.Transparency = if here then 0 else 1
-		if box.glow then
-			box.glow.Enabled = here
+		if box.lastShow ~= show then
+			box.lastShow = show
+			b.Transparency = if show then 0 else 1
 		end
-		if here and (box.at - eye).Magnitude < 700 then
-			local t = clock + box.seed
-			local e = 1 - (1 - box.rise) ^ 3
-			local at = CFrame.new(box.at + V(0, sin(t * 0.9) * 0.8 - (1 - e) * 26, 0))
-				* CFrame.Angles(sin(t * 0.8) * 0.08, t * 0.25, cos(t * 0.6) * 0.08)
-			b.CFrame = at * CFrame.new(box.bodyOff)
-			f.CFrame = at * CFrame.new(0, -4.5, 0) * CFrame.new(box.floatOff)
+		if box.lastHere ~= here then
+			box.lastHere = here
+			f.Transparency = if here then 0 else 1
+			if box.glow then
+				box.glow.Enabled = here
+			end
+		end
+		if here then
+			local dx, dy, dz = box.at.X - eye.X, box.at.Y - eye.Y, box.at.Z - eye.Z
+			if dx * dx + dy * dy + dz * dz < rangeSq then
+				local t = clock + box.seed
+				local e = 1 - (1 - box.rise) ^ 3
+				local at = CFrame.new(box.at + V(0, sin(t * 0.9) * 0.8 - (1 - e) * 26, 0))
+					* CFrame.Angles(sin(t * 0.8) * 0.08, t * 0.25, cos(t * 0.6) * 0.08)
+				b.CFrame = at * CFrame.new(box.bodyOff)
+				f.CFrame = at * CFrame.new(0, -4.5, 0) * CFrame.new(box.floatOff)
+			end
 		end
 	end
 end
@@ -144,12 +163,14 @@ local function reachable(): Box?
 	if not cf or not stats or not ShipCarry.isPiloting() then
 		return nil
 	end
-	local best, bestD = nil :: Box?, R.Reach
+	local best, bestDSq = nil :: Box?, R.Reach * R.Reach
+	local pos = cf.Position
 	for _, box in boxes do
-		if box.part:GetAttribute("Strongbox") == true and not box.held then
-			local d = (box.at - cf.Position).Magnitude
-			if d < bestD then
-				best, bestD = box, d
+		if box.here and not box.held then
+			local dx, dy, dz = box.at.X - pos.X, box.at.Y - pos.Y, box.at.Z - pos.Z
+			local dSq = dx * dx + dy * dy + dz * dz
+			if dSq < bestDSq then
+				best, bestDSq = box, dSq
 			end
 		end
 	end
