@@ -158,6 +158,11 @@ function Score.init(layer: ScreenGui)
 	Theme.stroke(underLabel, Theme.ink, 3, true)
 end
 
+-- The small line under the clock makes room while a callout is on screen.
+function Score.stepAside(up: boolean)
+	underLabel.Visible = not up
+end
+
 function Score.show(on: boolean)
 	if on == shown then
 		return

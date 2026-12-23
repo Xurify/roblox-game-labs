@@ -52,7 +52,10 @@ function Hud.init()
 	Club.onMenu = function(tab)
 		Hud.onMenu(tab)
 	end
-	Callout.changed = Feed.stepAside
+	Callout.changed = function(up: boolean)
+		Feed.stepAside(up)
+		Score.stepAside(up)
+	end
 	Fx.callout = function(text: string, color: Color3, sub: string?, size: number?)
 		Callout.say(text, color, sub, size)
 		local board = World.Rooftop.board
