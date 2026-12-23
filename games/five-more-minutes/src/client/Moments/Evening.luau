@@ -17,6 +17,7 @@ local Room = require(Client.Look.Room)
 local Evening = {}
 Evening.titled = true
 Evening.built = false
+Evening.height = nil :: number? -- 0 dream .. 1 room, when light and air must not follow the height of the camera
 
 local clamp, rad = math.clamp, math.rad
 local function smooth(k: number): number
@@ -51,7 +52,7 @@ function Evening.build(origin: Vector3, at: Vector3, floor: number)
 end
 
 -- ---------------------------------------------------------------- the title and the clock
-local TITLE = CFrame.lookAt(Vector3.new(0.5, 9.4, 7), Vector3.new(0, 2.7, 2.3))
+local TITLE = CFrame.lookAt(Vector3.new(0.7, 10.4, 7.9), Vector3.new(0, 3, 1.25))
 local left = 0
 function Evening.begin()
 	if Evening.titled then
@@ -61,6 +62,7 @@ function Evening.begin()
 end
 function Evening.home(dt: number, room: Vector3): (CFrame, number)
 	left += dt
+	Evening.height = nil
 	local home = Eye.home(room)
 	local k = if Evening.titled then 0 else smoother(left / 1.25)
 	local cf = home
@@ -94,16 +96,18 @@ local function down(home: CFrame, t: number): CFrame
 		mix(a.Y, b.Y, k ^ 1.25) - 0.5 * PULL * fall * fall * smooth(fall / 0.35),
 		mix(a.Z, b.Z, k)
 	)
-	local pitch = mix(rad(-7.3), PITCH, smoother((t - 0.12) / (DIVE - 0.12)))
+	-- first into the tunnel under the blanket, then down onto the sheet
+	local pitch = mix(rad(-7.3), rad(-24), smooth(t / 0.9)) + (PITCH - rad(-24)) * smoother((t - 0.62) / (DIVE - 0.6))
 	return CFrame.new(pos) * CFrame.Angles(pitch, 0, 0)
 end
 
-local function under(q: number, light: number, cam: CFrame, t: number)
+local function under(q: number, light: number, cam: CFrame, t: number, wide: number)
 	Quilt.set(q, t, 1)
 	lantern.Parent = if light > 0.01 then workspace else nil
 	lantern.CFrame = cam * CFrame.new(-1.2, 0.9, -0.2)
-	glow.Brightness = 1.5 * light
-	glow.Range = 14
+	-- close to the cloth it is a small light; over the ropes it is a lamp high above them
+	glow.Brightness = mix(0.55, 4, wide) * light
+	glow.Range = mix(9, 60, wide)
 end
 
 function Evening.fall(from: CFrame, t: number, long: number, body: Vector3, spot: Vector3): (CFrame, number)
@@ -116,7 +120,16 @@ function Evening.fall(from: CFrame, t: number, long: number, body: Vector3, spot
 	Room.show(inside)
 	Net.sheet(1 - smooth((s - DIVE + 0.02) / 0.26), workspace)
 	Net.ropes(s > DIVE - 0.1 and s < 3.2)
-	under(if inside then q else 1, smooth((s - 0.45) / 0.5) * (1 - smooth((s - 2.3) / 0.6)), path, now)
+	under(
+		if inside then q else 1,
+		smooth((s - 0.45) / 0.5) * (1 - smooth((s - 2.3) / 0.6)),
+		path,
+		now,
+		smooth((s - DIVE + 0.05) / 0.2)
+	)
+	Evening.height = if s < DIVE - 0.2
+		then 1
+		else 1 - 0.45 * smooth((s - DIVE + 0.2) / 0.5) - 0.55 * smooth((s - 2.2) / 2)
 	-- out of the sky, round behind your bed, to where you walk from
 	local k = clamp(s / LONG, 0, 1)
 	local far = smoother((s - 2) / (LONG - 2.1))

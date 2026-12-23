@@ -751,7 +751,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	Tuckers.veil(cf.Position, clear, dt, if m.caught then m.caught.tucker else nil)
 	Dreamland.veil(cf.Position, clear, dt)
 
-	local height = smooth((cf.Y - origin.Y - 170) / (Place.RoomY - 180))
+	local height = Evening.height or smooth((cf.Y - origin.Y - 170) / (Place.RoomY - 180))
 	local deep = math.max(dreamT, 0) / Config.Layer
 	Mood.step(height, math.min(deep, 5.99), if w.phase == "wake" then 1 - smooth(k / 0.6) else ring, dt)
 	-- some of the light of your lamp goes with you on the way
