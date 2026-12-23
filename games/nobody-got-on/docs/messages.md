@@ -79,6 +79,13 @@ We tried this with the bus, the road and the passengers as they were on 2026-12-
 5. When the road has a real fork (`setFork`), the driver gets no signs on the screen, only the coins and the key.
 6. `Plain/Depot.luau` and `Plain/Parts.luau` stay: Depot is only used without `Road.depot()`, Parts builds the things you can buy.
 
+Seen with the parts of the others and not ours to change (newest look: 2026-12-23, road `b47e83d`, passengers `adc5d69`):
+- `Folk.receive(item, honest)` ignores the third value `slow`, see below.
+- The mirror stays bright when all lamps are out, although `Mirror.lamp` darkens the colours of its copies. Why was not looked into; the losing scene would gain most from it.
+- The mirror shows the curtains even when they are not bought: its copy does not know `setPart`.
+- A thirsty passenger coughs twice every 3 s. In one minute of play one of them coughed 13 times.
+- `Road.depot()` builds a second depot when the first one has no parent. We park it in ReplicatedStorage, never at `nil`.
+
 What `src/client/Ride.luau` calls. Everything in the second column is only called when the method exists:
 
 | Part | Always | When it exists |
