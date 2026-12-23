@@ -519,7 +519,7 @@ end
 local FIRE = rgb(255, 176, 60)
 local EMBER = rgb(255, 92, 30)
 local SOOT = rgb(150, 146, 150)
-local DUST = rgb(240, 232, 204)
+local DUST = rgb(226, 214, 174)
 
 local function dust(pos: Vector3, n: number, power: number, size: number)
 	for i = 1, n do
@@ -530,7 +530,7 @@ local function dust(pos: Vector3, n: number, power: number, size: number)
 			size = size * (0.35 + math.random() * 0.3),
 			to = size * (0.8 + math.random() * 0.6),
 			c0 = DUST,
-			c1 = rgb(226, 226, 196),
+			c1 = rgb(208, 212, 164),
 			life = 0.7 + math.random() * 0.4,
 			fade = 0.35,
 		})

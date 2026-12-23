@@ -1005,8 +1005,8 @@ Valley.Recipes = {
 		matt = true,
 		normals = softly(OAK, 26),
 		double = true,
-		texture = "stone",
-		uv = 18,
+		texture = "turf",
+		uv = 24,
 	},
 	tree = {
 		draw = function(b: B)
@@ -1017,8 +1017,8 @@ Valley.Recipes = {
 		matt = true,
 		normals = softly(TREE, 11),
 		double = true,
-		texture = "stone",
-		uv = 18,
+		texture = "turf",
+		uv = 24,
 	},
 	far = {
 		draw = function(b: B)

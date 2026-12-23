@@ -271,9 +271,11 @@ S.bodyFuseworks = function(b: B)
 			round = 0.2,
 		}
 	)
-	b:box(V(0.16, 0.5, 0.06), 0.02, at(-0.05, -0.28, -2.28) * rot(0, 0, 0.35), INK)
-	b:box(V(0.42, 0.13, 0.06), 0.02, at(0, -0.46, -2.28) * rot(0, 0, 0.2), INK)
-	b:box(V(0.16, 0.5, 0.06), 0.02, at(0.06, -0.66, -2.28) * rot(0, 0, 0.35), INK)
+	for _, half in
+		{ { V2(0.12, 0.4), V2(-0.24, -0.1), V2(0.06, -0.1) }, { V2(0.24, 0.06), V2(-0.06, 0.06), V2(-0.12, -0.44) } }
+	do
+		plate(b, at(0, -0.76, -2.36), half, 0.1, INK, { bevel = 0.02 })
+	end
 	drum(b, at(1.36, -0.2, -2.24), 0.12, 0.9, BRASS)
 	for _, y in { 1.4, -1.5 } do
 		drum(b, at(-1.68, y, -2.12), 0.16, 0.5, STEEL)
@@ -297,7 +299,12 @@ S.bodyFuseworks = function(b: B)
 			table.insert(pts, { 0, n * 0.46 + 0.44, BRASS })
 			turn(b, at(s * 2.5, 1.0, z) * rot(0, 0, -s * 0.12), pts, 11, CHINA)
 		end
-		b:tube(Mesh.curve({ V(s * 1.7, -1.4, -1.5), V(s * 2.4, -2.2, -1.2), V(s * 1.6, -3.1, -0.9) }, 4), 0.16, 7, HIDE)
+		b:tube(
+			Mesh.curve({ V(s * 1.7, -1.4, -1.5), V(s * 2.4, -2.2, -1.2), V(s * 1.15, -3.0, -0.6) }, 4),
+			0.16,
+			7,
+			HIDE
+		)
 	end
 end
 S.headFuse = function(b: B) -- the lamp hood on top of the cabinet
@@ -420,6 +427,16 @@ S.bodyStoveworks = function(b: B)
 	for _, y in { 0.0, -1.5 } do
 		drum(b, at(-1.74, y, -2.76), 0.18, 0.44, BRASS)
 	end
+	-- the ash door at the back
+	plate(
+		b,
+		at(0.7, -0.8, 2.52) * rot(-0.08, pi, 0),
+		oct(1.7, 1.3, 0.3),
+		0.3,
+		IRON,
+		{ bevel = 0.1, line = 0.16, round = 0.2 }
+	)
+	drum(b, at(0.2, -0.8, 2.82), 0.09, 0.6, BRASS)
 	-- hot plate, chimney, and bolts along the belt
 	turn(b, at(0, 2.0, 0.3), { { 1.7, 0 }, { 1.8, 0.1 }, { 1.7, 0.24 }, { 0, 0.26 } }, 18, IRON)
 	turn(b, at(-1.3, 1.4, 1.5) * rot(-0.06, 0, 0.1), {

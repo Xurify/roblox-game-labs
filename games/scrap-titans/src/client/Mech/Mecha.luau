@@ -680,7 +680,7 @@ S.footworks = function(b: B)
 	)
 	drum(b, XAX, 0.52, 1.7, STEEL, BRASS)
 	for _, s in { -1, 1 } do
-		rivet(b, at(s * 0.78, 0.02, -1.6) * rot(-0.16, 0, 0), 0.12, BRASS)
+		rivet(b, at(s * 0.78, 0.17, -1.62) * rot(-0.16, 0, 0), 0.12, BRASS)
 	end
 end
 
