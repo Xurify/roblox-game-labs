@@ -43,6 +43,10 @@ Leave a climb at any time with G, pressed twice: you are back in the garage, wit
 <td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/5-old-brass.jpg" alt=""><br>Old Brass, 42 m. Every part you took has its own light on the dashboard.</td>
 <td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/6-keep-one.jpg" alt=""><br>Win or lose, you keep one part for the next climb.</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/7-charge.jpg" alt=""><br>A foe without his big arm runs at you. Get off the red strip.</td>
+<td width="50%" valign="top"></td>
+</tr>
 </table>
 
 Why it works this way, with sources: [docs/decisions.md](docs/decisions.md). Where it is going: [docs/vision.md](docs/vision.md).
