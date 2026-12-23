@@ -181,6 +181,21 @@ S.armPotworks = function(b: B) -- rims and the knob, in white enamel
 end
 S.cuffPotworks = function(b: B)
 	drum(b, at(0, 0.8, 0.1) * XAX, 0.62, 1.6, STEEL, BRASS)
+	turn( -- a drain plug at the back
+		b,
+		at(0, -0.3, 1.28) * rot(pi / 2, 0, 0),
+		{
+			{ 0.56, -0.06 },
+			{ 0.58, 0.08 },
+			{ 0.42, 0.14 },
+			{ 0.36, 0.06, INK },
+			{ 0.24, 0.06, BRASS },
+			{ 0.2, 0.3, BRASS },
+			{ 0, 0.34, BRASS },
+		},
+		16,
+		CHINA
+	)
 	turn(
 		b,
 		at(0, -0.3, -1.14) * ZFW,
@@ -779,6 +794,8 @@ S.twinworks = function(b: B)
 			b:box(V(0.16, 0.12, 0.26), 0.04, at(s * 0.56, 0.52, -1.5 - i * 0.34), INK)
 		end
 	end
+	-- a grille at the back that lets the heat out
+	vents(b, at(0, -0.02, 1.4) * BACK, 1.3, 0.62, 3, BRASS)
 	b:box(V(1.5, 0.3, 0.34), 0.08, at(0, 0.05, -2.9), BRASS)
 	drum(b, at(0, -0.95, 0.2) * XAX, 0.82, 1.2, BRASS, STEEL, 18)
 end
@@ -1186,6 +1203,13 @@ S.mast = function(b: B) -- two braced posts from the pack to the gun above it
 	end
 	form(b, at(0, -0.72, 1.0), { { 0, 1.5, 0.5 }, { 1.6, 1.5, 0.5 } }, DARK, { r = 0.18, bevel = 0.12 })
 	b:tube({ V(-1.3, -2.6, 1.3), V(1.3, -2.6, 1.3) }, 0.14, 7, BRASS)
+	for _, s in { -1, 1 } do -- shoes that grip the pack
+		form(b, at(s * 1.3, -3.42, 1.86), { { 0, 0.6, 0.6 }, { 0.2, 0.84, 0.8 }, { 0.8, 0.84, 0.8 } }, DARK, {
+			r = 0.2,
+			bevel = 0.1,
+		})
+		rivet(b, at(s * 1.3, -3.42, 1.84) * rot(pi / 2, 0, 0), 0.16, BRASS)
+	end
 end
 S.saddleworks = function(b: B) -- the bracket on the back
 	plate(b, at(0, 0.1, 0.15) * BACK, oct(2.4, 2.6, 0.5), 0.5, DARK, { bevel = 0.14, line = 0.16, round = 0.24 })

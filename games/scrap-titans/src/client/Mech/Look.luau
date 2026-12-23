@@ -519,7 +519,7 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 				)
 			end
 			if b.big and ax == 0 and dy == 1 then
-				put("mast")
+				put("mast", nil, { tint = WHITE })
 			end
 		elseif kind == "logic" then
 			put(b.id)

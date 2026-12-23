@@ -82,4 +82,4 @@ Each foe's big arm belongs to the same idea, so a torn-off arm still tells you w
 - `DoubleSided` shows both faces of leaf cards ([Roblox: MeshPart](https://create.roblox.com/docs/reference/engine/classes/MeshPart)).
 - Seen in our own test runs: a texture set by script hides the part's `Color` but still multiplies the painted corner colours. So only the world has textures (grass strokes, stone); a robot's paint must stay changeable and has none.
 - Seen in our own test runs: one mesh may be at most 2048 studs wide, and very large meshes fail on their number of normals. The land is therefore made in quarters.
-- No sculpt is above about 6,000 triangles.
+- No robot part is above 6,000 triangles. In the world only the giant's open hand is (6,300).
