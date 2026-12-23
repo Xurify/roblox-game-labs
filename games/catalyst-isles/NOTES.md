@@ -52,6 +52,14 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
   all 24 openings, so "beat 13 of 24" is a fact. Three counted tries, then practice.
 - **The isles:** burn the green urn, chain rivals off the cliff, bank at a shrine, read the slate, go again.
 
+## The Catalyst (both flasks at once)
+- `Sim/Catalyst.luau` counts reactions (0.25 s apart at least, rivals at half rate); numbers in `Config.Catalyst`.
+- Server: `Combat.pour`, `runPours`, `land`. It pulls for the last 0.3 s, then hits, throws and runs the real chemistry of
+  both elements. A pour never fills the dish that made it (`pouring`). Cast remote, slot 0.
+- Client: `FX` "pour" and "grand", `Scenery.impact` for the bleached frame, `HUD.grand` owns the callout for 1.6 s.
+- Rivals in matches pour at you with a pink circle, and step out of yours (`Bots.warn`). Rookie matches never get one.
+- A driver filled the dish in about 19 s of steady fighting in a duel.
+
 ## Decisions worth keeping
 - The first urns (the Kettle) ignore rivals until the newcomer has thrown. They stand 25 studs ahead of the landing.
 - `Modes.toWorld` repeats its teleport for a second: under load the engine can drop a fresh character on its default
@@ -63,8 +71,8 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
 - **Title:** the letters stand clear of the orrery, and the first goal waits until the last tile is gone.
 - **Plates:** full plate only for the rival you aim at or hit last; the rest get a thin bar, and plates push apart.
 - **Ground:** inlay strips, rings and star rays are laid from small cut tiles (`Scenery.inlay`). No big flat triangles. Puddles are bright turquoise.
-- **Pale floor, bright magic** (not played): plaza inlay, mosaic and floor textures use washed-out glazes, so only spells and puddles are
-  saturated. Oil is a gold film, burning ground is embers. The plaza has 7 oil tiles, down from 16 (`World.baseSurface`).
+- **Pale floor, bright magic:** plaza inlay, mosaic and floor textures use washed-out glazes, so only spells and puddles are
+  saturated. Oil is a gold film, burning ground is live coals with flames, puddles differ in size and turn. The plaza has 7 oil tiles, down from 16 (`World.baseSurface`).
 - **Figures:** the display serif draws 1 like a capital I, so `Theme.figures` swaps any display label with a digit to the bold sans. `Theme.measure` follows the same rule.
 - **Ceremonies:** a chip while you fight, the big card after 3 s without damage, one at a time, never inside a duel or raid.
 - **Bank card:** one gold button, "One Spark" while tries are left, else "Sail on" (E, or D-pad up). A smaller bank a moment later does not replace the card.
@@ -72,7 +80,7 @@ are a safety net, and the spec asserts they are never hit for all 6^6 = 46,656 s
 - **Again** after a solo duel goes straight to the next arena (`Modes.request`, `queue_ranked` on a finished match). With another person in the match it goes through the queue.
 - **Roblox chat** lies invisible over the top left and eats mouse clicks. `Screen.chat(false)` while a menu or One Spark is open, on again (and folded) after.
 - **Phone menus:** the page shrinks to the slab through `bodyScale`, a UIScale inside `page`. Redraw must never destroy it. The tabs start below Roblox's round buttons.
-- **Hourly boss** waits while everyone in the town is still in the first lesson (`bossWelcome`).
+- **Hourly boss** waits while everyone in the town is still in the first lesson (`bossWelcome`). Someone who never knocks anyone out still meets it after 210 s.
 - **Touch dock** sits 50 px up so Roblox's jump button stays free.
 - **Load:** ground covers and debris chips are parked and reused; at most about 44 flame tongues and 48 chips live at once.
 

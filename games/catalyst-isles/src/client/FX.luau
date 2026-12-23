@@ -970,6 +970,7 @@ local function pour(p: { [string]: any })
 		end)
 	end
 	Mages.cast(p.by, tostring(p.b), at)
+	Mages.panic(at, r, wait, p.by, tonumber(p.team))
 	Sfx.play("vortex", { at = pos, vol = if mine then 1 else 0.7 })
 	if foe then
 		Sfx.play("warn", { at = pos })
@@ -1200,6 +1201,9 @@ function FX.handle(p: any)
 		local pos = p.pos
 		if typeof(pos) == "Vector3" then
 			Mages.shatter(p.id, pos)
+			if p.by ~= p.id then
+				Mages.cheer(p.by)
+			end
 			ring(groundOf(pos), 7, Art.Porcelain)
 			emit("smoke", pos, Art.Porcelain, 6, 10)
 			Sfx.play("shatter", { at = pos } :: any)

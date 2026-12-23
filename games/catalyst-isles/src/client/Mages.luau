@@ -715,6 +715,8 @@ type Rig = {
 	tumble: number,
 	shown: boolean,
 	bornAt: number,
+	cheerAt: number,
+	panicTill: number,
 	plate: Plate?,
 	trail: Trail?,
 	ice: MeshPart?,
@@ -806,6 +808,8 @@ local function addRig(model: Model)
 		tumble = 0,
 		shown = true,
 		bornAt = os.clock(),
+		cheerAt = -10,
+		panicTill = 0,
 		plate = nil,
 		trail = nil,
 		ice = nil,
@@ -898,6 +902,10 @@ local function showRig(rig: Rig, on: boolean)
 end
 
 -- The cast curve: a short draw back, a hard thrust, then a loose recoil.
+local function outCubic(k: number): number
+	return 1 - (1 - k) ^ 3
+end
+
 local function thrust(age: number): number
 	if age < 0 or age > 0.5 then
 		return 0
@@ -977,8 +985,15 @@ local function stepRig(rig: Rig, t: number, dt: number, eye: Vector3)
 		bob = 0
 		tt = rig.seed
 	end
+	-- A rival who lands a knockout spins and hops; one standing under a falling Catalyst throws its hands up.
+	local since = t - rig.cheerAt
+	local cheer = if since > 0 and since < 1.5 and not frozen then sin(since / 1.5 * pi) else 0
+	local panic = if t < rig.panicTill and not frozen then 1 else 0
+	local hop = math.abs(sin(since * 8)) * cheer * 1.5
+	local twirl = if cheer > 0 then outCubic(math.min(1, since / 0.9)) * 2 * pi else 0
 	local body = base
-		* CFrame.new(0, bob * s + (grow - 1) * 2.4 * s, 0)
+		* CFrame.new(sin(t * 46) * 0.09 * panic * s, (bob + hop) * s + (grow - 1) * 2.4 * s, 0)
+		* CFrame.Angles(0, twirl, 0)
 		* CFrame.new(0, 2.4 * s, 0)
 		* CFrame.Angles(rig.tumble, 0, rig.tumble * 0.4)
 		* CFrame.new(0, -2.4 * s, 0)
@@ -1021,6 +1036,14 @@ local function stepRig(rig: Rig, t: number, dt: number, eye: Vector3)
 			local d = if flat.Magnitude > 0.1 then flat.Unit else rig.root.CFrame.LookVector
 			local reach = CFrame.lookAt(from + d * (2.1 * k * s) + V3(0, 0.7 * k * s, 0), from + d * 40 + V3(0, 4, 0))
 			rest = rest:Lerp(reach, math.clamp(math.abs(k) * 1.4, 0, 1))
+		end
+		local up = math.max(math.min(1, cheer * 2.2), panic)
+		if up > 0 then
+			local wave = sin(t * (if panic > 0 then 30 else 13) + i * pi * panic) * (if panic > 0 then 0.35 else 0.2)
+			local high = body
+				* CFrame.new((1.75 + wave) * h.side * s, (5.4 + wave * 0.5) * s, -0.3 * s)
+				* CFrame.Angles(0, 0, rad(-16) * h.side)
+			rest = rest:Lerp(high, up * (1 - math.clamp(math.abs(k), 0, 1)))
 		end
 		local hs = s * (if rig.boss then 1.35 else 1)
 		place(h.part, rest, hs)
@@ -1158,6 +1181,25 @@ function Mages.hurt(id: string?, from: Vector3?)
 		r.hurtDir = if d.Magnitude > 0.1 then d.Unit else Vector3.zAxis
 		if r.plate then
 			r.plate.shownUntil = os.clock() + 4
+		end
+	end
+end
+
+function Mages.cheer(id: string?)
+	local r = if id then byId[id] else nil
+	if r and not r.boss then
+		r.cheerAt = os.clock() + 0.25
+	end
+end
+
+-- Everyone who stands under a falling Catalyst and is not on the caster's side.
+function Mages.panic(at: Vector3, radius: number, seconds: number, by: string?, team: number?)
+	for m, r in rigs do
+		local own = tonumber(m:GetAttribute("Team")) or 0
+		local away = V3(r.pos.X - at.X, 0, r.pos.Z - at.Z).Magnitude
+		local friend = m:GetAttribute("Combatant") == by or (team ~= nil and team ~= 0 and own == team)
+		if not r.boss and away < radius and not friend then
+			r.panicTill = os.clock() + seconds
 		end
 	end
 end
