@@ -6,7 +6,7 @@
   Evening.fall(from, t, long, bed, spot) -> CFrame, fov       falling asleep: under the blanket, through the sheet, out of the sky
   Evening.floor(t, long) -> 0..1            how far down the bed is on that way
   Evening.wake(from, t, long, spot, room, thing) -> CFrame, fov
-  Evening.join(phase, cf, dt) -> CFrame     no jump of place or speed when the phase changes; the last thing before the lens
+  Evening.join(phase, leap, cf, dt) -> CFrame     no jump of place or speed when the phase or `leap` changes; the last thing before the lens
   Evening.titled: boolean                   the title is still up
 Times inside are written for a way of 5.5 s and stretch with the real one. ]]
 local Client = script.Parent.Parent
@@ -221,16 +221,17 @@ function Evening.rest(legs: number, dt: number)
 end
 
 -- Every change goes through here: whatever pose comes next, the camera leaves with the place and the speed it had.
-local lastPhase, last, before, speed = "", CFrame.identity, CFrame.identity, Vector3.zero
+local lastPhase, lastLeap, last, before, speed = "", 0, CFrame.identity, CFrame.identity, Vector3.zero
 local gapPos, gapRot, since = Vector3.zero, CFrame.identity, 9
 local run = Vector3.zero
-function Evening.join(phase: string, cf: CFrame, dt: number): CFrame
-	if phase ~= lastPhase then
+-- `leap` counts whatever else moves you at once: being held, let go, put somewhere
+function Evening.join(phase: string, leap: number, cf: CFrame, dt: number): CFrame
+	if phase ~= lastPhase or leap ~= lastLeap then
 		if lastPhase ~= "" then
 			gapPos, gapRot = last.Position - cf.Position, cf.Rotation:Inverse() * last.Rotation
 			run, since = speed, 0
 		end
-		lastPhase = phase
+		lastPhase, lastLeap = phase, leap
 	end
 	if since < 1 then
 		since += dt

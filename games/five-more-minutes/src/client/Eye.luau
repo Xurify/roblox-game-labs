@@ -41,6 +41,10 @@ function Eye.orbit(t: Vector3, dist: number): CFrame
 	return CFrame.new(t) * CFrame.fromOrientation(Eye.pitch, Eye.yaw, 0) * CFrame.new(0, 0, dist)
 end
 
+-- your body was put somewhere else: look there at once (Evening.join makes it one move)
+function Eye.snap()
+	fresh = true
+end
 function Eye.dream(t: Vector3, dt: number, ground: (Vector3) -> number, low: number): CFrame
 	target = if fresh then t else target:Lerp(t, 1 - math.exp(-dt * 14))
 	fresh = false

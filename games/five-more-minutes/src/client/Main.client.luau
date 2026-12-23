@@ -82,6 +82,8 @@ local hidden = false
 local low, lowSpeed = 0, 0
 local hugged = 0
 local hugSide = 0
+local hugBy = 1
+local leaps, heldWas, wasAt = 0, false, Vector3.zero
 local arriving = nil :: { kind: string, sent: boolean }?
 local bedDown: { [number]: number } = {} -- a bed that goes under in the dream: since when
 local turnedAt = 0
@@ -853,12 +855,23 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		-- you get up from the bed: the camera waits where your head will be, and does not nod with you
 		local stand = origin.Y + Ground.y(at.X - origin.X, at.Z - origin.Z, Watch.t) + 3 - 3 * low
 		local head = Vector3.new(at.X, if m.caught then at.Y else math.max(at.Y, stand), at.Z)
+		if (at - wasAt).Magnitude > 4 + 30 * dt then
+			leaps += 1
+			Eye.snap()
+		end
 		cf = Eye.dream(head + Vector3.new(0, 2.4, 0), dt, function(p: Vector3): number
 			return origin.Y + Ground.y(p.X - origin.X, p.Z - origin.Z, Watch.t)
 		end, low)
 		local held = m.caught
+		if held then
+			hugBy = held.tucker
+		end
+		if (held ~= nil) ~= heldWas then
+			leaps += 1
+		end
+		heldWas = held ~= nil
 		hugged = if held then math.min(1, hugged + dt / 0.9) else math.max(0, hugged - dt / 0.6)
-		local k0 = Tuckers.list[if held then held.tucker else 1]
+		local k0 = Tuckers.list[hugBy]
 		if hugged > 0 and k0 then
 			if hugSide == 0 then
 				local room = { 1e9, 1e9 }
@@ -926,7 +939,8 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	end
 	local lid = Dreamland.folds[Bodies.under[me] or 0]
 	Under.step(if w.phase == "dream" then low else 0, lid and lid.part, holding)
-	cf = Evening.join(w.phase, cf, dt)
+	wasAt = at
+	cf = Evening.join(w.phase, leaps, cf, dt)
 	Flaps.room(Evening.height or 0)
 	Flaps.step(dt, cf, fov)
 	local left = if d then d.alarm - dreamT else 0
