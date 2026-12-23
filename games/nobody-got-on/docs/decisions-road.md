@@ -1,13 +1,13 @@
 # Decisions: the bus and the road
 
-"Measured by us" means: seen in a picture or a number from the hidden test Studio on 2026-12-23. That Studio runs at 15 pictures a second at most, so it says nothing about 240 FPS.
+"Measured by us" means: seen in a picture or a number from the hidden test Studio on 2026-12-23. For pictures that Studio runs at 15 frames a second, for the frame numbers at 60 at most, with 4 to 9 other Studios running on the same PC. So nothing here proves 240 FPS.
 
 ## How it works
 
 | What | Why | How sure | Against it |
 |---|---|---|---|
 | The bus stands still at 0,0,0 and all road parts move past it in one call per frame (`BulkMoveTo`) | Nobody slides around while walking, and the place of everything follows from a seed and a distance, so nothing is sent over the network | guess, runs in the test without errors | hundreds of parts move every frame |
-| Road parts are kept and used again, never destroyed | Making parts while driving causes stutter | measured by us: 0 to 1 stalls while driving in the four landscapes, against 10 to 18 while loading | they stay in memory for the whole night |
+| Road parts are kept and used again, never destroyed | Making parts while driving causes stutter | measured by us: 0 to 4 stalls while driving in the four landscapes on a quiet PC, against 10 to 18 while loading. On a busy PC there were more, and we cannot tell which were ours | they stay in memory for the whole night |
 | Everything is carved in code (EditableMesh), no parts from the toolbox | One hand for everything, round and worn shapes, no Roblox bricks | measured by us: the bus is ready in 3 to 7 s, a landscape in 1.3 to 2.2 s | this must be hidden behind the title |
 | A landscape changes inside a bank of mist 90 studs after a stop | Two landscapes at once would double the work, and a cut would be seen | measured by us: pictures at 40, 110, 200 and 330 studs | you see little for about 4 s after each stop |
 | The mirror is a second small copy of the bus with the passengers in it, drawn 24 times a second and only when somebody can see it | Roblox has no real mirrors. The copy shows all ten seats, also in the dark | measured by us: it only draws when its screen lives in PlayerGui | passengers with many parts are paid for twice |
@@ -20,7 +20,10 @@
 | The sea gives back the painted sky by itself (Reflectance 0.9), plus one picture of stars that lies still | The engine leaves the lower half of a sky dark, so a mirrored picture under the water stayed black | measured by us, nine ways side by side | things under the water are hard to see |
 | Only three real lights for all street lamps, they hop along with the nearest ones | Lights are the dearest thing on a phone | guess | far lamps light nothing around them |
 | The breath on a window is a picture that hardly needs light, and grows over 2 seconds | It is one of the signs that somebody is honest. As a lit decal it was invisible in a dark bus | measured by us, lit and dark | |
-| Five row lights in the bus, every second one with shadows | One light per row can go out alone, which is the end of a night | guess | |
+| Five row lights in the bus, only those of rows 2 and 4 with shadows | One light per row can go out alone, which is the end of a night. Two with shadows reach the whole bus | measured by us together with the next row: shadow drawing went from about 720 to 540 calls a frame, and from 2.7 to 1.8 million triangles | when the lamps of rows 2 and 4 are out, the bus has no lamp shadows |
+| Edges rounded by 0.05 studs or less are left sharp, 12 triangles a box instead of 64 | Nobody can see so small a curve | measured by us: no difference seen in the pictures | a camera right against a thin board would show it |
+| The road looks for parts it left behind every 5 studs, not every frame | Such a part is 30 studs or more past the point where it goes anyway | measured by us that it runs; the saving is a guess, the two runs were not equally busy | |
+| Not done: far parts moved only every second frame | It would save work in the fields and the town, but it could tremble | guess | our own code for the road takes 0.9 to 2.7 ms a frame, and 240 FPS leaves 4.2 ms for everything |
 
 ## The look
 

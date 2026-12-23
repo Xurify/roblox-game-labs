@@ -11,7 +11,7 @@ BusPlan.ROW_Z = { -9, -2.5, 4, 10.5, 17 }
 BusPlan.SEAT_X = 4.1 -- left seats at -x, right seats at +x
 BusPlan.SEAT_Y = 2.1 -- top of the cushion
 
-BusPlan.DRIVER = CFrame.new(-3.6, 2.1, -17.5)
+BusPlan.DRIVER = CFrame.new(-3.6, 2.9, -17.1)
 BusPlan.MIRROR = CFrame.new(-1.2, 8.6, -21.5) -- looks back along the bus
 BusPlan.DOOR = CFrame.new(6.5, 0, -16) -- middle of the doorway, floor height, on the right side
 BusPlan.DOOR_WIDTH = 5
