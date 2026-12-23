@@ -204,6 +204,7 @@ local YARD = 144
 local blocking: { [Instance]: boolean } = {}
 local function clearView(from: Vector3, to: Vector3, dt: number)
 	table.clear(blocking)
+	local start = from
 	if seat < 1 and getMapFolder() then
 		local way = to - from
 		-- From your machine outwards, so a prop that holds the camera itself is found too.
@@ -224,6 +225,7 @@ local function clearView(from: Vector3, to: Vector3, dt: number)
 		end
 	end
 	Scene.seeThrough(blocking, dt)
+	Scene.seeTrees(start, if seat < 1 then to else start, dt)
 end
 
 local function coreOf(m: Model): BasePart?

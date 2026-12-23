@@ -51,7 +51,6 @@ end
 Screen.hideCore()
 Screen.chat(false)
 Audio.start()
-Audio.intensity(0.2)
 Title.init()
 CameraDrive.cine(Title.view)
 task.spawn(Scene.start)
@@ -154,13 +153,6 @@ local function enter(payload: { [string]: any })
 			end
 		end
 		Audio.mode(new == "match" or new == "raid" or new == "climb")
-		Audio.intensity(
-			if new == "climb"
-				then 0.4
-				elseif new == "match" or new == "raid" then 0.55
-				elseif new == "results" then 0.3
-				else 0.2
-		)
 		if new == "hub" and welcome then
 			News.welcome(welcome, sendAction)
 			welcome = nil
@@ -321,7 +313,7 @@ UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
 	end
 end)
 
--- The music leans in with the fight; the machine you fought in is remembered for the results card.
+-- The engine follows your own machine; the machine you fought in is remembered for the results card.
 local acc, engineAt = 0, 0
 RunService.Heartbeat:Connect(function(dt: number)
 	acc += dt
@@ -332,14 +324,18 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local id = if m then m:GetAttribute("Id") :: number? else nil
 		local rig = if id then Rig.get(id) else nil
 		local hp = if m then m:GetAttribute("Health") :: number? else nil
-		Audio.engine(if rig then rig.vel.Magnitude else 0, if m then hp or 1 else 0)
+		Audio.engine(
+			if rig then rig.vel.Magnitude else 0,
+			if m then hp or 1 else 0,
+			if rig then rig.k else 1,
+			if rig then rig.yawRate else 0
+		)
 	end
 	if acc < 0.5 then
 		return
 	end
 	acc = 0
 	if mode == "match" or mode == "raid" then
-		Audio.intensity(math.clamp(0.42 + Fx.Heat * 0.58, 0, 1))
 		local m = CameraDrive.myMech()
 		Results.remember(if m then m:GetAttribute("Id") :: number? else nil)
 	end
@@ -353,7 +349,7 @@ task.spawn(function()
 	-- The yard gets the machine first; panels are painted while the title holds.
 	task.spawn(function()
 		local from = os.clock()
-		while not Scene.Ready and os.clock() - from < 9 do
+		while not Scene.Ready and os.clock() - from < 30 do
 			task.wait()
 		end
 		Box.preload()

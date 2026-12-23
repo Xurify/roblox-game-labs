@@ -203,7 +203,7 @@ local function dropFoe(run: Run, now: number)
 		lag = f.lag,
 	}, run.arena.center, run.arena.radius - 14, now)
 	Bots.hold(run.zone, true)
-	tell(run, "foe", { name = f.name, line = f.line, tall = f.height, total = Rules.Rungs })
+	tell(run, "foe", { name = f.name, tall = f.height, total = Rules.Rungs })
 end
 
 function Climb.start(player: Player): boolean

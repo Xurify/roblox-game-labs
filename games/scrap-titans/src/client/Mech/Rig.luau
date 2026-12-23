@@ -690,6 +690,17 @@ function Rig.fired(id: number, key: number, target: Vector3?, force: number)
 	end
 end
 
+-- Which gun is drawn there: "twin", "railKing" and so on.
+function Rig.gun(id: number, key: number): string?
+	local rig = Rig.All[id]
+	for _, s in if rig then rig.shells else {} do
+		if not s.free and not s.piece.glow and s.part:GetAttribute("Key") == key then
+			return (string.gsub(s.piece.name, "L$", ""))
+		end
+	end
+	return nil
+end
+
 -- The hole a shot leaves from, as drawn right now. Guns with two barrels take turns.
 local turnOf: { [number]: number } = {}
 function Rig.muzzle(id: number, key: number, reach: number): Vector3?

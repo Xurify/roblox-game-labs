@@ -121,14 +121,13 @@ function Board.run(rig: Rig.Rig)
 		task.wait(RUN)
 	end
 	Rig.board(rig)
-	Sfx.play("tap")
+	Sfx.play("seat")
 	task.wait(0.12)
-	Sfx.play("servo")
 	task.wait(SHUT)
-	Sfx.play("clang")
+	Sfx.play("hatch")
 	CameraDrive.shake(0.5)
 	Rig.wake(rig, true)
-	Sfx.play("lamp")
+	Sfx.play("ignite")
 	task.wait(HOLD)
 	Board.Busy = false
 end

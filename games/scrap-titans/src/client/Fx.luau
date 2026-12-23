@@ -227,34 +227,38 @@ end
 -- Which machine is mine, or was last: the number outlives the wreck.
 local myId: number? = nil
 local nextCrash, nextBusy = 0, 0
--- In the climb each kind of sound has a lane of its own with a rest between two cues.
+-- In the climb sounds share a few lanes, each with a rest between two cues, so ten guns never become a wall of
+-- noise. A gun that fires faster than its rest sounds on some of its shots, always together with one you see.
+type Lane = { lane: string, mine: number, theirs: number }
 local lanes: { [string]: number } = {}
 local hushUntil = 0
-local REST: { [string]: { number } } = { -- mine, theirs
-	burst = { 1.4, 2.6 },
-	arcs = { 2, 2.2 },
-	stomp = { 3.2, 3.2 },
-	explosion = { 1.6, 1 },
-	rail = { 1.6, 0 },
-	["break"] = { 3.5, 3.5 },
-	hurt = { 2.8, 2.8 },
+local LANES: { [string]: Lane } = {
+	blaster = { lane = "small", mine = 0.9, theirs = 2.2 },
+	twin = { lane = "small", mine = 0.9, theirs = 2.2 },
+	arc = { lane = "small", mine = 1.1, theirs = 2.2 },
+	rail = { lane = "big", mine = 1.4, theirs = 1.4 },
+	cannon = { lane = "big", mine = 1.4, theirs = 1.4 },
+	mortar = { lane = "big", mine = 1.4, theirs = 1.4 },
+	stomp = { lane = "stomp", mine = 0.85, theirs = 1.3 },
+	explosion = { lane = "explosion", mine = 2, theirs = 1.8 },
+	["break"] = { lane = "break", mine = 3, theirs = 3 },
+	hitmark = { lane = "hit", mine = 2, theirs = 2 },
+	hurt = { lane = "hurt", mine = 2, theirs = 2 },
 }
-local SOLO: { [string]: string } = { blaster = "burst", arc = "arcs" }
 local function solo(name: string, mine: boolean): string?
 	local now = os.clock()
-	local as = SOLO[name] or name
-	if now < hushUntil or as == "servo" or as == "ping" or as == "hitmark" then
+	if now < hushUntil then
 		return nil
 	end
-	local rest = REST[as]
-	if rest then
-		local lane = as .. (if mine then "1" else "2")
+	local l = LANES[name]
+	if l then
+		local lane = l.lane .. (if mine then "1" else "2")
 		if now < (lanes[lane] or 0) then
 			return nil
 		end
-		lanes[lane] = now + (if mine then rest[1] else rest[2])
+		lanes[lane] = now + (if mine then l.mine else l.theirs)
 	end
-	return as
+	return name
 end
 -- Everything that is not the moment itself holds its breath.
 local function hush(time: number)
@@ -674,7 +678,7 @@ end
 local LOOKS: { [string]: { color: Color3, width: number, life: number, sound: string, force: number } } = {
 	blaster = { color = rgb(255, 196, 70), width = 0.9, life = 0.1, sound = "blaster", force = 0.55 },
 	rail = { color = rgb(110, 226, 255), width = 1.7, life = 0.34, sound = "rail", force = 1.3 },
-	boss_cannon = { color = rgb(255, 110, 50), width = 3, life = 0.3, sound = "rail", force = 1.5 },
+	boss_cannon = { color = rgb(255, 110, 50), width = 3, life = 0.3, sound = "cannon", force = 1.5 },
 }
 
 local function own(id: any): boolean
@@ -682,7 +686,8 @@ local function own(id: any): boolean
 	return r ~= nil and r.side == "own"
 end
 
-local pinged, whirred = 0, 0
+local whirred = 0
+local DRAWN: { [string]: string } = { twin = "twin", railKing = "cannon" }
 local function tracer(item: { any })
 	local origin, hit = item[2] :: Vector3, item[3] :: Vector3
 	local id, key, weapon = item[6], item[7], item[8]
@@ -744,16 +749,12 @@ local function tracer(item: { any })
 		end
 	end
 	impact(hit, color, if weapon == "rail" then 1.4 else 0.75)
-	hear(look.sound, from, mine, {
+	local gun = if type(id) == "number" and type(key) == "number" then Rig.gun(id, key) else nil
+	hear(DRAWN[gun or ""] or look.sound, from, mine, {
 		range = 380,
 		vol = if mine then 1 else 0.6,
 		pitch = 0.92 + math.random() * 0.16,
 	})
-	-- A ricochet now and then reads as metal; one per shot is only noise.
-	if mine and not Fx.Solo and os.clock() - pinged > 1.2 then
-		pinged = os.clock()
-		Sfx.play("ping", { at = hit, range = 180 })
-	end
 	if mine then
 		CameraDrive.shake(0.05 * look.force)
 	end
@@ -1292,9 +1293,7 @@ function handlers.hm(i)
 		if not Fx.Solo then
 			say(i[2] :: Vector3, tostring(math.floor(i[3] + 0.5)), if broke then Art.Yellow else Art.White, false)
 		end
-		if not Fx.Solo then
-			Sfx.play("hitmark", { power = if broke then 1 else 0.5 })
-		end
+		cue("hitmark", true, { at = i[2] :: Vector3, range = 380, power = if broke then 1 else 0.5 })
 		if type(i[5]) == "number" then
 			Rig.hurt(i[5], if broke then 0.6 else 0.25)
 		end
@@ -1459,7 +1458,8 @@ function Fx.init()
 		end
 		hear("stomp", pos, mine or rig.boss, {
 			range = 190,
-			power = if rig.boss then 1 else 0.45 + math.min(1, force) * 0.35,
+			-- the taller it is, the more there is under the step: first rubble, then the ground itself
+			power = if rig.boss then 1 else math.clamp(0.3 + math.min(1, force) * 0.15 + rig.k * 0.26, 0.3, 1),
 			vol = w.vol,
 			pitch = w.pitch,
 		})

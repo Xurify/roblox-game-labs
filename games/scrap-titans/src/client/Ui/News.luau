@@ -90,7 +90,7 @@ function News.push(kind: string, text: string)
 			return
 		end
 	end
-	-- "You can't do that" answers a press, so it never queues behind other news.
+	-- "Not possible" answers a press, so it never queues behind other news.
 	if kind == "warn" and not News.Quiet then
 		for _, f in table.clone(live) do
 			drop(f)
@@ -349,16 +349,16 @@ function News.welcome(p: { [string]: any }, send: (string, { [string]: any }?) -
 		Diagram.case(
 			leaf(
 				if worst == nil
-					then "NOT A SCRATCH ON IT"
-					elseif worst.first then `{worst.label} WENT FIRST`
-					else `{worst.label} TOOK {worst.share}%`
+					then "NO DAMAGE"
+					elseif worst.first then `{worst.label} BROKE FIRST`
+					else `{worst.label}: {worst.share}% OF THE DAMAGE`
 			),
 			own,
 			PW,
 			PH
 		)
 		local pilot = string.upper(tostring(fight.pilot))
-		say(`WHILE YOU WERE OUT FOR {gone(tonumber(p.away) or 0)}`, 20, 26, nil, rgb(48, 38, 34))
+		say(`YOU WERE AWAY {gone(tonumber(p.away) or 0)}`, 20, 26, nil, rgb(48, 38, 34))
 		say(
 			`{string.upper(tostring(own.name))} {if fight.draw
 				then "TIED WITH"
@@ -368,20 +368,10 @@ function News.welcome(p: { [string]: any }, send: (string, { [string]: any }?) -
 			70,
 			Art.Display
 		)
-		say(
-			`{math.max(1, math.floor((tonumber(fight.secs) or 0) + 0.5))} s of sparring against {fight.mech}, worked out from both blueprints. Nothing at stake.`,
-			18,
-			48,
-			nil,
-			rgb(48, 38, 34)
-		)
+		say(`Practice fight against {fight.mech}`, 18, 48, nil, rgb(48, 38, 34))
 		y += 6
 		local function challenge()
-			button(
-				`FIGHT {pilot}`,
-				if p.doubleWin then "First win today pays double" else "The same mech, for real",
-				"red"
-			)
+			button(`FIGHT {pilot}`, if p.doubleWin then "First win today pays double" else "", "red")
 			press = function()
 				send("rematch")
 				close()
@@ -389,10 +379,13 @@ function News.welcome(p: { [string]: any }, send: (string, { [string]: any }?) -
 		end
 		local refit = fight.refit
 		if refit then
-			local why = "Weakest joint."
+			local why = "Weakest part."
 			for _, q in own.report.parts do
 				if q.zone == refit.zone then
-					why = if q.first then "It fell first." elseif q.lost then "It came off." else `It took {q.share}%.`
+					why = if q.first
+						then "It broke first."
+						elseif q.lost then "It came off."
+						else `{q.share}% of the damage.`
 				end
 			end
 			button(

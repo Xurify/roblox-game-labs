@@ -33,7 +33,7 @@ local KITS: { Kit } = {
 	{
 		id = "Scrapper",
 		name = "SCRAPPER",
-		line = "Four blasters. Gets close.",
+		line = "4 blasters, short range",
 		button = "red",
 		a = Art.RedDeep,
 		b = Art.Red,
@@ -43,7 +43,7 @@ local KITS: { Kit } = {
 	{
 		id = "Longshot",
 		name = "LONGSHOT",
-		line = "Two rail guns. Stays far.",
+		line = "2 rail guns, long range",
 		button = "blue",
 		a = Art.BlueDeep,
 		b = Art.Blue,
@@ -53,7 +53,7 @@ local KITS: { Kit } = {
 	{
 		id = "Bruiser",
 		name = "BRUISER",
-		line = "Thick armour. Never backs off.",
+		line = "Thick armour, slow",
 		button = "yellow",
 		a = rgb(148, 88, 6),
 		b = Art.Yellow,
@@ -174,9 +174,6 @@ local function card(parent: Instance, kit: Kit, x: number, i: number)
 	local function hover(on: boolean)
 		if over ~= on and not chosen then
 			over = on
-			if on then
-				Sfx.play("hover")
-			end
 			Motion.spring(root, {
 				Position = UDim2.fromOffset(0, if on then -18 else 0),
 				Rotation = if on then (if i == 1 then -1.5 elseif i == 3 then 1.5 else 0) else 0,

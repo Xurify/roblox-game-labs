@@ -41,7 +41,7 @@ export type Unlock = { rank: number, label: string, blocks: { string }, feature:
 local Blocks: { [string]: BlockDef } = {
 	cockpit = {
 		id = "cockpit",
-		name = "Pilot Core",
+		name = "Cockpit",
 		kind = "cockpit",
 		cpu = 4,
 		mass = 4,
@@ -49,7 +49,7 @@ local Blocks: { [string]: BlockDef } = {
 		rank = 1,
 		color = { 255, 196, 48 },
 		material = "Neon",
-		desc = "Your mech lives while the core lives. Everything must connect back to it.",
+		desc = "Lose this and you lose. All parts connect to it.",
 	},
 	frame = {
 		id = "frame",
@@ -61,7 +61,7 @@ local Blocks: { [string]: BlockDef } = {
 		rank = 1,
 		color = { 120, 124, 132 },
 		material = "DiamondPlate",
-		desc = "Cheap, light structure.",
+		desc = "Cheap and light.",
 	},
 	plate = {
 		id = "plate",
@@ -73,7 +73,7 @@ local Blocks: { [string]: BlockDef } = {
 		rank = 2,
 		color = { 92, 110, 140 },
 		material = "Metal",
-		desc = "Armor. Soaks hits before your joints shear.",
+		desc = "Light armour.",
 	},
 	bulwark = {
 		id = "bulwark",
@@ -85,7 +85,7 @@ local Blocks: { [string]: BlockDef } = {
 		rank = 6,
 		color = { 60, 66, 78 },
 		material = "CorrodedMetal",
-		desc = "Heavy armor. Slows you down.",
+		desc = "Heavy armour.",
 	},
 	wheel = {
 		id = "wheel",
@@ -100,7 +100,7 @@ local Blocks: { [string]: BlockDef } = {
 		speed = 46,
 		color = { 36, 36, 40 },
 		material = "Rubber",
-		desc = "Fast drive on flat ground. Lose a side and you drag.",
+		desc = "Fast on flat ground.",
 	},
 	tread = {
 		id = "tread",
@@ -115,7 +115,7 @@ local Blocks: { [string]: BlockDef } = {
 		speed = 36,
 		color = { 54, 50, 44 },
 		material = "Slate",
-		desc = "Tough, torquey drive for heavy builds.",
+		desc = "Slow and strong.",
 	},
 	hover = {
 		id = "hover",
@@ -131,7 +131,7 @@ local Blocks: { [string]: BlockDef } = {
 		speed = 52,
 		color = { 70, 220, 255 },
 		material = "Neon",
-		desc = "Floats high and strafes freely. Fragile.",
+		desc = "Floats. Breaks easily.",
 	},
 	leg = {
 		id = "leg",
@@ -146,7 +146,7 @@ local Blocks: { [string]: BlockDef } = {
 		speed = 31,
 		color = { 150, 140, 120 },
 		material = "Metal",
-		desc = "Steps over cover and climbs steep ramps.",
+		desc = "Climbs over things.",
 	},
 	booster = {
 		id = "booster",
@@ -159,7 +159,7 @@ local Blocks: { [string]: BlockDef } = {
 		thrust = 40,
 		color = { 255, 120, 60 },
 		material = "Neon",
-		desc = "Adds dash charge. More boosters, longer dash.",
+		desc = "Longer dash.",
 	},
 	blaster = {
 		id = "blaster",
@@ -175,7 +175,7 @@ local Blocks: { [string]: BlockDef } = {
 		spread = 1.4,
 		color = { 90, 255, 160 },
 		material = "Neon",
-		desc = "Rapid bolts. Strips armor fast up close.",
+		desc = "Fast. Short range.",
 	},
 	rail = {
 		id = "rail",
@@ -191,7 +191,7 @@ local Blocks: { [string]: BlockDef } = {
 		spread = 0.15,
 		color = { 120, 170, 255 },
 		material = "Neon",
-		desc = "Slow, precise, long range. Great for cutting joints.",
+		desc = "Slow. Long range.",
 	},
 	mortar = {
 		id = "mortar",
@@ -208,7 +208,7 @@ local Blocks: { [string]: BlockDef } = {
 		spread = 2.5,
 		color = { 255, 170, 60 },
 		material = "Neon",
-		desc = "Lobbed shells that splash across several blocks.",
+		desc = "Shells that hit a wide area.",
 	},
 	arc = {
 		id = "arc",
@@ -224,7 +224,7 @@ local Blocks: { [string]: BlockDef } = {
 		spread = 0,
 		color = { 200, 120, 255 },
 		material = "Neon",
-		desc = "Short-range lightning that never misses.",
+		desc = "Lightning. Short range, never misses.",
 	},
 	timer = {
 		id = "timer",
@@ -237,7 +237,7 @@ local Blocks: { [string]: BlockDef } = {
 		gate = "lab",
 		color = { 255, 240, 120 },
 		material = "Neon",
-		desc = "Logic: every 6 s, weapons within 3 cells overdrive (+60% fire rate) for 2 s.",
+		desc = "Guns next to it shoot faster for 2 of every 6 seconds.",
 	},
 	sensor = {
 		id = "sensor",
@@ -250,7 +250,7 @@ local Blocks: { [string]: BlockDef } = {
 		gate = "lab",
 		color = { 255, 80, 120 },
 		material = "Neon",
-		desc = "Logic: weapons within 3 cells auto-fire at enemies inside 90 studs.",
+		desc = "Guns next to it shoot by themselves.",
 	},
 	-- Colossus-only blocks (4-stud cells).
 	boss_armor = {
@@ -491,9 +491,9 @@ local Config = {
 	},
 	Refinery = {
 		Jobs = {
-			{ id = "short", label = "Quick smelt", seconds = 1800, scrap = 140, mutationRoll = false },
-			{ id = "shift", label = "Work shift", seconds = 4 * 3600, scrap = 900, mutationRoll = false },
-			{ id = "overnight", label = "Overnight run", seconds = 8 * 3600, scrap = 2200, mutationRoll = true },
+			{ id = "short", label = "Half an hour", seconds = 1800, scrap = 140, mutationRoll = false },
+			{ id = "shift", label = "4 hours", seconds = 4 * 3600, scrap = 900, mutationRoll = false },
+			{ id = "overnight", label = "8 hours", seconds = 8 * 3600, scrap = 2200, mutationRoll = true },
 		},
 	},
 	Events = {

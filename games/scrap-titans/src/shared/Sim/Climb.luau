@@ -6,8 +6,7 @@ export type Part = { gun: string, paint: string, big: number, size: number, rung
 export type Worn = { [string]: Part }
 export type Foe = {
 	rung: number,
-	name: string,
-	line: string, -- the one thing said about it
+	name: string, -- the one thing said about it
 	loot: string, -- what its part is called
 	paint: string,
 	height: number, -- metres, and studs
@@ -49,7 +48,6 @@ end
 
 type Row = {
 	name: string,
-	line: string,
 	loot: string,
 	paint: string,
 	gun: string,
@@ -69,7 +67,6 @@ type Row = {
 local ROWS: { Row } = {
 	{
 		name = "TINPOT",
-		line = "HE HAS A RAIL ARM. TAKE IT.",
 		loot = "RAIL ARM",
 		paint = "cobalt",
 		gun = "rail",
@@ -88,7 +85,6 @@ local ROWS: { Row } = {
 	},
 	{
 		name = "FUSEBOX",
-		line = "THAT ARM THROWS LIGHTNING. TAKE IT.",
 		loot = "LIGHTNING ARM",
 		paint = "plum",
 		gun = "arc",
@@ -107,7 +103,6 @@ local ROWS: { Row } = {
 	},
 	{
 		name = "POTSHOT",
-		line = "HIS SHELLS FALL FROM ABOVE. TAKE THE MORTAR.",
 		loot = "MORTAR ARM",
 		paint = "ember",
 		gun = "mortar",
@@ -126,7 +121,6 @@ local ROWS: { Row } = {
 	},
 	{
 		name = "HAILSTONE",
-		line = "TWIN GUNS, ONE ARM. RIP IT OFF.",
 		loot = "TWIN GUN ARM",
 		paint = "mint",
 		gun = "blaster",
@@ -145,7 +139,6 @@ local ROWS: { Row } = {
 	},
 	{
 		name = "OLD BRASS",
-		line = "HE OWNS THIS YARD. TAKE HIS CANNON.",
 		loot = "BRASS CANNON",
 		paint = "gold",
 		gun = "rail",
@@ -174,7 +167,6 @@ function Climb.foe(rung: number, clears: number, roll: number): Foe
 	return {
 		rung = rung,
 		name = r.name,
-		line = r.line,
 		loot = r.loot,
 		paint = r.paint,
 		height = math.floor(r.height * tall * (0.98 + 0.04 * roll) * 10 + 0.5) / 10,

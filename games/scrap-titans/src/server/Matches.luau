@@ -162,13 +162,13 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 
 	local bp, usedRental = Session.deployBlueprint(st)
 	if #bp.blocks == 0 then
-		Net.notify(player, "warn", "Your blueprint is empty!")
+		Net.notify(player, "warn", "Your mech has no parts")
 		return false
 	end
 	local ctx = Progression.blueprintCtx(prof, t, bp)
 	local report = Blueprint.validate(bp, ctx)
 	if not usedRental and not report.ok then
-		Net.notify(player, "warn", `Fix your mech in BUILD first: {report.reason}`)
+		Net.notify(player, "warn", `Fix your mech first: {report.reason}`)
 		return false
 	end
 
@@ -226,13 +226,13 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 			mech.tag = { kind = "match", matchId = m.id }
 		end
 		Session.sendMode(st, { tier = m.tier, team = team })
-		Net.notify(player, "good", `Joined Tier {m.tier} match! Co-op bonus active!`)
+		Net.notify(player, "good", "You joined a match")
 		return true
 	end
 
 	local arena = pickFreeArena()
 	if arena == nil then
-		Net.notify(player, "warn", "All arenas busy — try again in a moment")
+		Net.notify(player, "warn", "No free arena. Try again soon")
 		return false
 	end
 
@@ -343,9 +343,9 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 	Session.sendMode(st, { tier = tier, team = 1, rival = if rival then rival.pilot else nil })
 	-- The cockpit coaches a first fight by itself.
 	if rival then
-		Net.notify(player, "big", `REMATCH: {rival.pilot} is waiting across the road`)
+		Net.notify(player, "big", `Rematch against {rival.pilot}`)
 	elseif not firstMatch then
-		Net.notify(player, "info", `Tier {tier} 4v4 Battle — First to {killTarget} kills!`)
+		Net.notify(player, "info", `First to {killTarget} kills wins`)
 	end
 	return true
 end
@@ -403,7 +403,7 @@ function Matches.onDeath(victim: Mechs.Mech, killedBy: Mechs.Mech?, now: number)
 			Story.life(vh.book, victim)
 			Story.wreckedBy(vh.book, foeOf(killedBy or victim.lastAttacker))
 			vh.respawnAt = now + Config.Match.RespawnSeconds
-			Net.notify(victim.owner, "warn", `Mech destroyed! Respawning in {Config.Match.RespawnSeconds}s...`)
+			Net.notify(victim.owner, "warn", `Back in {Config.Match.RespawnSeconds} seconds`)
 		end
 	elseif tag.botSlot then
 		local slot = tag.botSlot :: BotSlot

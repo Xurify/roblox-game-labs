@@ -92,7 +92,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 
 	-- what happened, in one line
 	Box.title(page, {
-		text = if p.won then "THE YARD IS YOURS" else `{tostring(p.foe or "HE")} IS STILL STANDING`,
+		text = if p.won then "YOU WON" else "YOU LOST",
 		px = 54,
 		color = if p.won then Art.Yellow else Art.White,
 		pos = UDim2.fromOffset(706, 48),
@@ -103,7 +103,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 	})
 	local cards = (p.cards or {}) :: { any }
 	Box.title(page, {
-		text = if #cards > 0 then "KEEP ONE PART" else "TRY AGAIN",
+		text = if #cards > 0 then "PICK A PART TO KEEP" else "TRY AGAIN",
 		px = 74,
 		color = Art.Yellow,
 		pos = UDim2.fromOffset(706, 156),

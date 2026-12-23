@@ -243,10 +243,15 @@ Scene.anchor = anchor
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 
+local woods: { BasePart } = {}
 local function buildBackdrop()
 	local b = backdrop
 	Valley.backdrop(function(name: string, cf: CFrame, scale: number?, tint: Color3?, shadow: boolean?)
-		return put(name, cf, b, scale, tint, shadow)
+		local p = put(name, cf, b, scale, tint, shadow)
+		if p and name == "tree" then
+			table.insert(woods, p)
+		end
+		return p
 	end, function()
 		task.wait()
 	end)
@@ -451,6 +456,29 @@ end
 -- A prop between the camera and your machine turns to glass while it is there, and only then.
 local dressOf: { [Instance]: Folder } = {}
 local glass: { [Instance]: number } = {}
+-- Trees at the edge of the clearing have no colliders, so they are looked up here: one that stands on the line from
+-- you to the camera, or round the camera itself, goes almost clear.
+local thinned: { [BasePart]: number } = {}
+function Scene.seeTrees(from: Vector3, to: Vector3, dt: number)
+	local way = to - from
+	local long = math.max(1, way:Dot(way))
+	for _, p in woods do
+		local s = p.Size
+		local mid = p.Position + p.CFrame.UpVector * s.Y * 0.12
+		local on = math.clamp((mid - from):Dot(way) / long, 0, 1)
+		local gap = (from + way * on - mid) * Vector3.new(1, 0.8, 1)
+		local was = thinned[p] or 0
+		local hides = gap.Magnitude < math.max(s.X, s.Z) * 0.5 + 3
+		if hides or was > 0 then
+			local now = math.clamp(was + (if hides then dt else -dt) * 7, 0, 0.92)
+			if now ~= was then
+				p.LocalTransparencyModifier = now
+			end
+			thinned[p] = if now > 0 then now else nil
+		end
+	end
+end
+
 function Scene.seeThrough(blocking: { [Instance]: boolean }, dt: number)
 	for inst in blocking do
 		if glass[inst] == nil and dressOf[inst] then

@@ -93,7 +93,7 @@ return function(t)
 			t.near(r.total, dealt, 0.001, id)
 			t.eq(r.worst, "armL", id)
 			t.eq(r.first, "armL", id)
-			t.eq(Autopsy.line(r), "LEFT ARM TOOK 100%. IT WENT FIRST.", id)
+			t.eq(Autopsy.line(r), "LEFT ARM TOOK 100%. IT BROKE FIRST.", id)
 			local sum = 0
 			for _, p in r.parts do
 				sum += p.share
@@ -107,7 +107,7 @@ return function(t)
 		local r = Autopsy.report(bp.blocks, {}, kindOf)
 		t.eq(r.worst, nil)
 		t.eq(r.first, nil)
-		t.eq(Autopsy.line(r), "NOT A SCRATCH ON IT.")
+		t.eq(Autopsy.line(r), "NO DAMAGE.")
 	end)
 
 	t.test("joint strength is the cheapest way through", function()

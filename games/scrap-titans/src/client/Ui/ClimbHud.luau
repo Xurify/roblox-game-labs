@@ -61,7 +61,7 @@ local function askLeave()
 		return
 	end
 	askedAt = os.clock()
-	leave.label.Text = "LEAVE? PRESS AGAIN"
+	leave.label.Text = "PRESS AGAIN TO LEAVE"
 	leave.root.Size = UDim2.fromOffset(250, 46)
 	task.delay(3, function()
 		leave.label.Text = "GARAGE"
@@ -147,7 +147,7 @@ local function build()
 		pips[i] = p
 	end
 	-- the way home, asked twice because the parts of this climb stay behind
-	local out = Box.cluster(gui, Vector2.zero, UDim2.fromOffset(112, 10), 250, 50, 0.8)
+	local out = Box.topLeft(gui, 250)
 	parts.out = out
 	table.insert(Clear.Fixed, me)
 	table.insert(Clear.Fixed, foe)
@@ -299,20 +299,15 @@ local function step(dt: number)
 		Hud.coach(if touch then {} else { "E" }, "BOLT IT ON")
 	elseif state.first and state.bolts == 0 and not state.torn and foe then
 		if not fired then
-			Hud.coach(
-				if touch then {} else { "CLICK" },
-				if touch then "HOLD FIRE ON HIS BIG ARM" else "HOLD TO SHOOT HIS BIG ARM"
-			)
-		elseif limbLeft < 0.6 then
-			Hud.coach({}, "KEEP GOING, IT'S COMING OFF")
+			Hud.coach(if touch then {} else { "CLICK" }, if touch then "SHOOT HIS BIG ARM" else "SHOOT HIS BIG ARM")
 		else
-			Hud.coach({}, "SHOOT THE BLUE ARM")
+			Hud.coach({}, if limbLeft < 0.6 then "" else "SHOOT HIS BIG ARM")
 		end
 	elseif state.first and not walked and state.bolts == 0 then
 		Hud.coach(if touch then {} else { "W", "A", "S", "D" }, if touch then "PUSH THE STICK TO WALK" else "WALK")
 	elseif Cab.hint(told, state.rung, os.clock() - foeAt - Rules.Drop, inside, foe == nil) then
 		telling = true
-		Hud.coach(if touch then {} else { "V" }, if touch then "TAP VIEW TO SIT INSIDE" else "SIT IN THE COCKPIT")
+		Hud.coach(if touch then {} else { "V" }, if touch then "TAP VIEW TO LOOK FROM INSIDE" else "LOOK FROM INSIDE")
 	else
 		if telling then
 			-- Said once, ever.
@@ -352,24 +347,17 @@ function ClimbHud.update(p: { [string]: any })
 		parts.bar.set(1, true)
 		parts.foe.Visible = true
 		Motion.enter(parts.foe, 0.6, 4, 0.6)
-		local line = tostring(p.line)
-		task.delay(Rules.Drop + 0.15, function()
-			if on and state.foe == tonumber(p.foe) then
-				Hud.stamp(line, Art.White, false, true, 2.4)
-			end
-		end)
 	elseif event == "torn" then
 		if p.own then
-			Hud.stamp(`YOUR {p.loot} IS OFF`, Art.Red, false, true)
+			Hud.stamp(`YOU LOST YOUR {p.loot}`, Art.Red, false, true)
 		else
-			Hud.stamp("RIPPED IT OFF!", Art.Yellow, true, true)
 			state.torn = true
 		end
 		Fx.tear(p.own == true)
 	elseif event == "bolt" then
 		state.bolts += 1
 		setHeight(state.height)
-		Hud.stamp(if p.back then "BACK ON" else metres(state.height), Art.Yellow, not p.back, true)
+		Hud.stamp(metres(state.height), Art.Yellow, not p.back, true)
 	elseif event == "shrunk" then
 		setHeight(state.height)
 	elseif event == "lost" then

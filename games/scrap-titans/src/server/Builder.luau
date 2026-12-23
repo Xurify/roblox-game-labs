@@ -248,11 +248,11 @@ function Builder.paint(player: Player, x: number, y: number, z: number, paintId:
 	end
 	local rank = Progression.rank(prof)
 	if rank < 2 then
-		Net.notify(player, "warn", "Paint tool unlocks at Rank 2!")
+		Net.notify(player, "warn", "Paint opens at rank 2")
 		return
 	end
 	if not prof.paints[paintId] then
-		Net.notify(player, "warn", "Paint not owned yet")
+		Net.notify(player, "warn", "You don't have that paint")
 		return
 	end
 	local gx, gy, gz = math.floor(x + 0.5), math.floor(y + 0.5), math.floor(z + 0.5)

@@ -1296,24 +1296,22 @@ local function step(dt: number)
 		learned.grab = true
 		clubSince = clubSince or os.clock()
 		local range = if t then (t.part.Position - rig.pos).Magnitude else 0
-		if rig.model:GetAttribute("Hot") then
-			setCoach({ "E" }, "THROW IT BACK")
-		elseif t and not learned.throw and (learned.swing or range > 34) then
-			setCoach({ "E" }, "THROW IT")
+		if rig.model:GetAttribute("Hot") or t and not learned.throw and (learned.swing or range > 34) then
+			setCoach({ "E" }, "THROW")
 		elseif learned.swing then
 			setCoach({}, "")
 		elseif t or os.clock() - (clubSince or 0) < 4 then
-			setCoach({ "CLICK" }, "SWING IT")
+			setCoach({ "CLICK" }, "SWING")
 		else
 			setCoach({}, if finder.root.Visible then "FOLLOW THE ARROW" else "GET CLOSE")
 		end
 	elseif inbound then
-		setCoach({ "E" }, "CATCH IT")
+		setCoach({ "E" }, "CATCH")
 	elseif rig.model:GetAttribute("Melt") then
 		if limb then
-			setCoach({ "E" }, "GRAB AN ARM, QUICK")
+			setCoach({ "E" }, "GRAB AN ARM")
 		else
-			setCoach({}, "NO GUNS LEFT. CORE IS GOING")
+			setCoach({}, "NO GUNS LEFT")
 		end
 	elseif rookie and not learned.move then
 		setCoach({ "W", "A", "S", "D" }, "WALK")
@@ -1323,15 +1321,15 @@ local function step(dt: number)
 		setCoach(
 			{},
 			if t and math.abs((t.part:GetAttribute("GridX") :: number?) or 0) >= 2
-				then "KEEP GOING, IT'S COMING OFF"
-				elseif t then "SHOOT THE ARM, NOT THE BODY"
+				then ""
+				elseif t then "SHOOT THE ARM"
 				elseif finder.root.Visible then "FOLLOW THE ARROW"
 				else ""
 		)
 	elseif rookie and limb and not learned.grab then
 		setCoach({ "E" }, "PICK UP THE ARM")
 	elseif rookie and limb == nil and not learned.grab and now - fightStart > 8 and (now - fightStart) % 20 < 12 then
-		setCoach({}, "SHOOT OFF ANOTHER ARM")
+		setCoach({}, "SHOOT AN ARM OFF")
 	else
 		setCoach({}, "")
 	end
@@ -1362,7 +1360,7 @@ local function common(p: { [string]: any })
 		Sfx.play("count")
 	end
 	if r == 0 and (state.respawn or 0) > 0 then
-		Hud.stamp("BACK IN!", Art.Yellow)
+		Hud.stamp("GO!", Art.Yellow)
 		Sfx.play("go")
 	end
 	state.hp = hp
@@ -1398,7 +1396,7 @@ function Hud.updateMatch(p: { [string]: any })
 		end
 	end
 	if (tonumber(p.kills) or 0) > (state.kills or 0) then
-		Hud.stamp("FOE WRECKED!", Art.Yellow, true)
+		Hud.stamp("KILL!", Art.Yellow, true)
 		Sfx.play("kill", { step = math.min(7, (tonumber(p.kills) or 1) - 1) })
 	end
 	if them > (state.them or 0) then
@@ -1475,7 +1473,6 @@ function Hud.setMode(m: string, answer: string?)
 			Audio.boot(climb)
 			task.delay(climb + 0.2, function()
 				if mode == "match" then
-					Hud.stamp("TEAR THEM APART", Art.Yellow, true)
 					Sfx.play("horn")
 				end
 			end)
@@ -1489,7 +1486,6 @@ function Hud.setMode(m: string, answer: string?)
 			end
 		elseif m == "raid" then
 			Audio.boot(1.5)
-			Hud.stamp("BRING IT DOWN", Art.Orange, true)
 			Sfx.play("horn")
 		end
 	end
@@ -1593,49 +1589,38 @@ function Hud.init()
 		learned.shear = true
 		-- A club hit that takes a limb is one event, and the club gets the credit.
 		if os.clock() - clubbed > 1.2 then
-			Hud.stamp("LIMB OFF!", Art.Yellow)
+			Hud.stamp("ARM OFF!", Art.Yellow)
 		end
 	end
 	Fx.OnClub = function(event: string, _, who: Rig.Rig?)
 		local name = if who then string.upper((who.model:GetAttribute("Pilot") :: string?) or who.name) else ""
 		if event == "grab" then
-			local first = not learned.grab
 			learned.grab = true
-			if first then
-				Hud.stamp("NOW HIT THEM WITH IT", Art.Cyan)
-			end
 		elseif event == "back" then
 			learned.grab = true
-			Hud.stamp("GOT YOUR ARM BACK", Art.Cyan)
+			Hud.stamp("ARM BACK", Art.Cyan)
 		elseif event == "robbed" then
-			Hud.stamp(name .. " HAS YOUR ARM!", Art.Red, false, true)
+			Hud.stamp(name .. " TOOK YOUR ARM", Art.Red, false, true)
 			Sfx.play("rivalhorn")
-		elseif event == "selfhit" then
-			Hud.stamp("HIT WITH YOUR OWN ARM", Art.Red)
+		elseif event == "selfhit" or event == "hurled" then
+			Hud.stamp("YOU GOT HIT", Art.Red)
 		elseif event == "incoming" then
-			Hud.stamp("INCOMING!", Art.Red)
-		elseif event == "hurled" then
-			Hud.stamp("CATCH THE NEXT ONE", Art.Red)
+			Hud.stamp("LOOK OUT!", Art.Red)
 		elseif event == "catch" then
 			learned.grab = true
-			Hud.stamp("CAUGHT IT!", Art.Cyan, true)
-		elseif event == "return" then
+			Hud.stamp("CAUGHT!", Art.Cyan, true)
+		elseif event == "return" or event == "bullseye" then
 			learned.throw = true
 			clubbed = os.clock()
-			Hud.stamp("RETURN TO SENDER!", Art.Yellow, true, true)
-			Sfx.play("heavyHit")
+			Hud.stamp("BIG HIT!", Art.Yellow, true, true)
+			Sfx.play("hurt")
 		elseif event == "throw" then
 			learned.throw = true
-		elseif event == "bullseye" then
-			learned.throw = true
-			clubbed = os.clock()
-			Hud.stamp("BULLSEYE!", Art.Yellow, true, true)
-			Sfx.play("heavyHit")
 		elseif event == "hit" then
 			learned.swing = true
 			clubbed = os.clock()
-			Hud.stamp("CLUBBED!", Art.Red, false, true)
-			Sfx.play("heavyHit")
+			Hud.stamp("YOU GOT HIT", Art.Red, false, true)
+			Sfx.play("hurt")
 		end
 	end
 	Fx.OnShot = function(id: number, weapon: string)

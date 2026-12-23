@@ -17,7 +17,7 @@ local World = require(script.Parent.World)
 local Proving = {}
 Proving.Zone = "test"
 
-type Guest = { on: { [number]: boolean }, dealt: { { number } }, sent: number }
+type Guest = { ride: Graft.Worn?, on: { [number]: boolean }, dealt: { { number } }, sent: number }
 type Target = { rung: number, at: CFrame, walks: number, mech: Mechs.Mech?, back: number }
 
 local guests: { [Player]: Guest } = {}
@@ -61,6 +61,9 @@ end
 -- The parts that are switched on, on top of the arm you always have.
 -- They are as large as the foes would drop them to you now.
 local function outfit(g: Guest, clears: number): Graft.Worn
+	if g.ride then
+		return g.ride
+	end
 	local worn = Rules.startWorn()
 	for rung = 1, Rules.Rungs do
 		if g.on[rung] then
@@ -90,20 +93,24 @@ local function tell(player: Player, g: Guest, height: number, now: number)
 	Net.sync(player, "proving", { on = on, height = height, dps = sum(g, now) })
 end
 
-function Proving.enter(player: Player)
+-- `kit`, `ride` and `rungs`: a parked machine from the garage, to try as it stands. Without them it is your own.
+function Proving.enter(player: Player, kit: string?, ride: Graft.Worn?, rungs: { number }?)
 	local st, prof = Session.get(player), Data.get(player)
 	if st == nil or prof == nil then
 		return
 	end
 	local now = Clock.now()
 	Session.despawn(st)
-	local g: Guest = { on = {}, dealt = {}, sent = 0 }
+	local g: Guest = { ride = ride, on = {}, dealt = {}, sent = 0 }
+	for _, rung in rungs or {} do
+		g.on[rung] = true
+	end
 	guests[player] = g
 	st.mode, st.matchId, st.raidId = "test", nil, nil
 	local worn = outfit(g, prof.climb.clears)
 	local m = Mechs.spawn({
 		blocks = Graft.blocks(worn, ""),
-		name = "Climber",
+		name = kit or "Climber",
 		pilot = player.DisplayName,
 		team = 1,
 		zone = Proving.Zone,
@@ -139,6 +146,7 @@ function Proving.fit(player: Player, rung: number)
 	if g == nil or m == nil or not m.alive or rung < 0 or rung > Rules.Rungs + 1 then
 		return
 	end
+	g.ride = nil
 	if rung == 0 or rung > Rules.Rungs then
 		for i = 1, Rules.Rungs do
 			g.on[i] = rung > 0

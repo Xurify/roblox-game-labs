@@ -28,6 +28,7 @@ local PARKED: { [number]: { kit: string, worn: { [string]: number } } } = {
 	[4] = { kit = "Bulwark", worn = { armL = 2, shoulderR = 3, shoulderL = 1, back = 4 } },
 	[6] = { kit = "Stormcoil", worn = { armL = 3 } },
 }
+local REACH = 70 -- studs from a parked machine to the body that climbs in, with room for a slow connection
 local parked: { [number]: Mechs.Mech } = {}
 
 local function sign(bay: number, who: string, best: number)
@@ -38,15 +39,20 @@ local function sign(bay: number, who: string, best: number)
 	end
 end
 
+local function wornOf(rungs: { [string]: number }): Graft.Worn
+	local worn = Rules.startWorn()
+	for socket, rung in rungs do
+		worn[socket] = Rules.foe(rung, 0, 0.5).part
+	end
+	return worn
+end
+
 local function park(bay: number)
 	local row = PARKED[bay]
 	if row == nil or parked[bay] then
 		return
 	end
-	local worn = Rules.startWorn()
-	for socket, rung in row.worn do
-		worn[socket] = Rules.foe(rung, 0, 0.5).part
-	end
+	local worn = wornOf(row.worn)
 	local m = Mechs.spawn({
 		blocks = Graft.blocks(worn, ""),
 		name = row.kit,
@@ -61,6 +67,7 @@ local function park(bay: number)
 	})
 	if m then
 		m.model:SetAttribute("Empty", true)
+		m.model:SetAttribute("Parked", bay) -- anybody may climb in and take it to the test area
 		parked[bay] = m
 	end
 end
@@ -192,6 +199,35 @@ function Hangar.wear(player: Player, index: number)
 		Mechs.regraft(m, Graft.blocks(worn, ""), Climb.fitFor(worn), true, Clock.now())
 		sync(player)
 	end
+end
+
+-- You climbed into a parked machine: what it is made of, for the test area. A fresh one stands there a moment later.
+function Hangar.borrow(player: Player, bay: number): (string?, Graft.Worn?, { number }?)
+	local row, m = PARKED[bay], parked[bay]
+	local char = player.Character
+	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	if row == nil or m == nil or not inBay(player) then
+		return nil, nil, nil
+	end
+	if root and root:IsA("BasePart") and (root.Position - World.Bays[bay].Position).Magnitude > REACH then
+		return nil, nil, nil
+	end
+	parked[bay] = nil
+	Mechs.remove(m)
+	task.delay(2, function()
+		for _, p in Players:GetPlayers() do
+			local st = Session.get(p)
+			if st and st.mode == "bay" and (st.bay - 1) % #World.Bays + 1 == bay then
+				return
+			end
+		end
+		park(bay)
+	end)
+	local rungs = {}
+	for _, rung in row.worn do
+		table.insert(rungs, rung)
+	end
+	return row.kit, wornOf(row.worn), rungs
 end
 
 -- The bay stays yours until you leave the game; then somebody's old machine stands there again.

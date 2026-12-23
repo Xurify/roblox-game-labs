@@ -143,14 +143,8 @@ function Lobby.start(root: Instance, place: Valley.Set)
 			who.TextXAlignment, tall.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 			rows[i] = { n, who, tall }
 		end
-		local none = text(
-			g,
-			"Nobody yet. Be the first!",
-			Art.Display,
-			Home.Cream,
-			UDim2.fromScale(0.1, 0.45),
-			UDim2.fromScale(0.8, 0.1)
-		)
+		local none =
+			text(g, "Nobody yet", Art.Display, Home.Cream, UDim2.fromScale(0.1, 0.45), UDim2.fromScale(0.8, 0.1))
 		local map = workspace:WaitForChild("Map", 10)
 		local function write()
 			local raw = if map then tostring(map:GetAttribute("Tallest") or "") else ""

@@ -150,8 +150,12 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		return
 	elseif action == "test" then
 		if st.mode ~= "test" then
+			local kit, ride, rungs = nil, nil, nil
+			if type(arg.bay) == "number" then
+				kit, ride, rungs = Hangar.borrow(player, math.floor(arg.bay))
+			end
 			leaveCurrentActivity(player)
-			Proving.enter(player)
+			Proving.enter(player, kit, ride, rungs)
 		end
 		return
 	elseif action == "fit" then
@@ -221,7 +225,7 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 	elseif action == "range" then
 		leaveCurrentActivity(player)
 		Session.toRange(st)
-		Net.notify(player, "info", "TEST RANGE: Shoot the yellow shoulder joint on a dummy to shear its arm!")
+		Net.notify(player, "info", "Shoot the yellow joints")
 	elseif action == "upgradeCpu" then
 		if Progression.upgradeCpu(player, now) then
 			Builder.refresh(player, now)

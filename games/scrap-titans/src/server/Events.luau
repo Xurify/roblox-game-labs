@@ -45,7 +45,7 @@ function Events.forceStorm(seconds: number)
 	if not lastStorm then
 		lastStorm = true
 		World.setStorm(true)
-		Net.broadcast("big", "SCRAPSTORM ACTIVE! 2x Scrap & 2x Mutation Drops for " .. Calendar.fmt(seconds))
+		Net.broadcast("big", "Double scrap for " .. Calendar.fmt(seconds))
 	end
 end
 
@@ -55,7 +55,7 @@ function Events.forceRampage(seconds: number)
 	if not lastRampage then
 		lastRampage = true
 		World.setRampage(true)
-		Net.broadcast("big", "COLOSSUS RAMPAGE ACTIVE! 1.5x Raid Rewards for " .. Calendar.fmt(seconds))
+		Net.broadcast("big", "Bigger titan rewards for " .. Calendar.fmt(seconds))
 	end
 end
 
@@ -102,9 +102,9 @@ function Events.step(now: number, topListingLine: string, activePilots: number)
 		lastStorm = storm
 		World.setStorm(storm)
 		if storm then
-			Net.broadcast("big", "SCRAPSTORM BEGAN! 2x Scrap & 2x Mutation Drops!")
+			Net.broadcast("big", "Double scrap has started")
 		else
-			Net.broadcast("info", "Scrapstorm cleared. Next storm in " .. Calendar.fmt(stormLeft))
+			Net.broadcast("info", "Double scrap is over. Next one in " .. Calendar.fmt(stormLeft))
 		end
 	end
 
@@ -113,9 +113,9 @@ function Events.step(now: number, topListingLine: string, activePilots: number)
 		lastRampage = rampage
 		World.setRampage(rampage)
 		if rampage then
-			Net.broadcast("big", "COLOSSUS RAMPAGE! Raid rewards +50%!")
+			Net.broadcast("big", "Bigger titan rewards have started")
 		else
-			Net.broadcast("info", "Colossus Rampage is over. Raid rewards are back to normal.")
+			Net.broadcast("info", "Bigger titan rewards are over")
 		end
 	end
 
@@ -124,19 +124,19 @@ function Events.step(now: number, topListingLine: string, activePilots: number)
 		local snap = Events.snapshot(now)
 		local stormText = if snap.storm
 			then "SCRAPSTORM: ACTIVE (" .. Calendar.fmt(snap.stormLeft) .. ")"
-			else "NEXT SCRAPSTORM: " .. Calendar.fmt(snap.stormLeft)
+			else "DOUBLE SCRAP IN " .. Calendar.fmt(snap.stormLeft)
 		local rampText = if snap.rampage
-			then "COLOSSUS RAMPAGE: ACTIVE (" .. Calendar.fmt(snap.rampageLeft) .. ")"
-			else "NEXT RAMPAGE: " .. Calendar.fmt(snap.rampageLeft)
+			then "BIGGER TITAN REWARDS (" .. Calendar.fmt(snap.rampageLeft) .. ")"
+			else "BIGGER TITAN REWARDS IN " .. Calendar.fmt(snap.rampageLeft)
 		local lines = {
-			"  SCRAP TITANS // LIVE FEED",
+			"  SCRAP TITANS",
 			"  ----------------------------------------",
 			"  " .. stormText,
 			"  " .. rampText,
 			"  WEEKLY: " .. snap.weeklyTitle,
-			"  MERCHANT ROTATES IN: " .. Calendar.fmt(snap.merchantLeft),
-			"  TOP BLUEPRINT: " .. topListingLine,
-			"  ACTIVE PILOTS IN SECTOR: " .. tostring(activePilots),
+			"  NEW SHOP ITEMS IN " .. Calendar.fmt(snap.merchantLeft),
+			"  MOST RENTED: " .. topListingLine,
+			"  PLAYERS: " .. tostring(activePilots),
 		}
 		World.setBoard(table.concat(lines, "\n"))
 	end

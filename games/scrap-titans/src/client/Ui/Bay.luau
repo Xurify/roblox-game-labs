@@ -1,6 +1,8 @@
 --!strict
 -- What the screen shows in the garage: one big button to climb in, the parts on your wall, and the way to the yard.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Defs = require(ReplicatedStorage.Shared.Defs)
@@ -25,23 +27,48 @@ local wall: Frame
 local send: (string, { [string]: any }?) -> ()
 local on = false
 
-local function board(goal: string)
+-- The machine you stand next to: your own, or one that is parked and anybody may try.
+local NEXT = 24 -- studs over the floor
+local beside: Rig.Rig? = nil
+local function look(): Rig.Rig?
+	local char = Players.LocalPlayer.Character
+	local root = if char then char:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return nil
+	end
+	local best: Rig.Rig?, gap = nil, NEXT
+	for _, rig in Rig.All do
+		if rig.side == "own" or rig.model:GetAttribute("Parked") then
+			local off = (rig.root.Position - root.Position) * Vector3.new(1, 0, 1)
+			if off.Magnitude < gap then
+				best, gap = rig, off.Magnitude
+			end
+		end
+	end
+	return best
+end
+
+local function board(goal: string, into: Rig.Rig?)
 	if not on or Board.Busy then
 		return
 	end
 	local m = CameraDrive.myMech()
 	local id = if m then m:GetAttribute("Id") :: number? else nil
-	local rig = Rig.get(id)
+	local rig = into or Rig.get(id)
+	local bay = if into then into.model:GetAttribute("Parked") else nil
 	gui.Enabled = false
 	if rig then
 		Board.run(rig)
 	end
 	if on then
-		send(goal)
+		send(goal, if bay then { bay = bay } else nil)
 	end
 end
 local function climb()
-	board("climb")
+	local rig = look()
+	if rig then
+		board(if rig.side == "own" then "climb" else "test", rig)
+	end
 end
 
 local function toYard()
@@ -154,9 +181,25 @@ function Bay.init(action: (string, { [string]: any }?) -> ())
 		sound = "stamp",
 		click = climb,
 	})
-	Motion.enter(go.root, 0.4, 4, 0.5)
-	-- Top left, next to Roblox's own buttons: the top right belongs to its player list.
-	local ways = Box.cluster(gui, Vector2.zero, UDim2.fromOffset(112, 10), 370, 50, 0.8)
+	go.root.Visible = false
+	local since = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		since += dt
+		if since < 0.15 or not on then
+			return
+		end
+		since = 0
+		local now = look()
+		if (now ~= nil) ~= (beside ~= nil) then
+			go.root.Visible = now ~= nil
+			if now then
+				Motion.enter(go.root, 0, 4, 0.3)
+			end
+		end
+		beside = now
+	end)
+	-- The top right belongs to Roblox's player list.
+	local ways = Box.topLeft(gui, 370)
 	Box.button(ways, {
 		text = "YARD",
 		px = 22,

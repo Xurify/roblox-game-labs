@@ -108,7 +108,7 @@ function Bail.run()
 		else
 			if not landed then
 				landed = true
-				Sfx.play("tap")
+				Sfx.play("seat")
 			end
 			local x = t - RISE - LEAP
 			bend = math.max(0, 1 - x / (LAND * 2)) * 0.45

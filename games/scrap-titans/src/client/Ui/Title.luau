@@ -46,7 +46,7 @@ end
 function Title.play(onDone: () -> ())
 	CameraDrive.cine(Title.view)
 	local waited = os.clock()
-	while not Scene.Ready and os.clock() - waited < 9 do
+	while not Scene.Ready and os.clock() - waited < 30 do -- a slow phone waits a little longer rather than see bare blocks
 		Title.progress(0.55 + math.min(0.4, (os.clock() - waited) * 0.12))
 		task.wait()
 	end

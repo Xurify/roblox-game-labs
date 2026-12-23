@@ -110,14 +110,14 @@ function Raids.join(player: Player, now: number?): boolean
 	end
 	local rank = Progression.rank(prof)
 	if rank < Config.Raid.UnlockRank then
-		Net.notify(player, "warn", `Colossus Raids unlock at Rank {Config.Raid.UnlockRank} (you are Rank {rank})`)
+		Net.notify(player, "warn", `Opens at rank {Config.Raid.UnlockRank}. You are rank {rank}`)
 		return false
 	end
 	local bp, usedRental = Session.deployBlueprint(st)
 	local ctx = Progression.blueprintCtx(prof, t, bp)
 	local report = Blueprint.validate(bp, ctx)
 	if not usedRental and not report.ok then
-		Net.notify(player, "warn", `Fix your mech in BUILD first: {report.reason}`)
+		Net.notify(player, "warn", `Fix your mech first: {report.reason}`)
 		return false
 	end
 
@@ -140,7 +140,7 @@ function Raids.join(player: Player, now: number?): boolean
 			mech.tag = { kind = "raid", raidId = raid.id }
 		end
 		Session.sendMode(st, { raid = true })
-		Net.notify(player, "big", "Joined the 8-Mech Colossus Raid! Shoot glowing orange joints to shear its limbs!")
+		Net.notify(player, "big", "Shoot the orange joints")
 		return true
 	end
 
@@ -162,7 +162,7 @@ function Raids.join(player: Player, now: number?): boolean
 		now = t,
 	})
 	if boss == nil then
-		Net.notify(player, "warn", "Could not spawn Colossus")
+		Net.notify(player, "warn", "The hunt did not start. Try again")
 		return false
 	end
 	boss.tag = { kind = "raid_boss", raidId = id }
@@ -204,7 +204,7 @@ function Raids.join(player: Player, now: number?): boolean
 		mech.tag = { kind = "raid", raidId = id }
 	end
 	Session.sendMode(st, { raid = true })
-	Net.notify(player, "big", "8-MECH COLOSSUS RAID! Sever the orange joints to tear off its arms & legs!")
+	Net.notify(player, "big", "Shoot the orange joints")
 	return true
 end
 
@@ -262,7 +262,7 @@ function Raids.onDeath(victim: Mechs.Mech, now: number)
 			if h then
 				h.respawnAt = now + 4
 				Story.life(h.book, victim)
-				Net.notify(victim.owner, "warn", "Knocked out by Colossus! Redeploying in 4s...")
+				Net.notify(victim.owner, "warn", "Back in 4 seconds")
 			end
 		elseif tag.ally then
 			local ally = tag.ally :: BotAlly
@@ -421,7 +421,7 @@ function Raids.step(now: number)
 		raid.phase = newPhase
 		for p in raid.humans do
 			if p.Parent == Players then
-				Net.notify(p, "big", "COLOSSUS CORE EXPOSED! Phase 2 — Dodge the Sweeping Beam!")
+				Net.notify(p, "big", "Shoot the core. Watch out for the beam")
 			end
 		end
 	end

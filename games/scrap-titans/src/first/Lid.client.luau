@@ -84,8 +84,6 @@ mark.root.Position = UDim2.fromOffset(800, 330)
 mark.root.ZIndex = 5
 
 local white = rgb(241, 237, 226)
-text(sheet, "FIGHTING MODEL SERIES", 30, white, UDim2.fromOffset(400, 44), UDim2.fromOffset(600, 40), "Michroma")
-text(sheet, "No. 01", 30, white, UDim2.fromOffset(1090, 44), UDim2.fromOffset(300, 40), "Michroma")
 -- parts come off the runner as loading goes on
 local cells: { Frame } = {}
 local rail = frame(sheet, white, UDim2.fromOffset(480, 662), UDim2.fromOffset(640, 8), 5)

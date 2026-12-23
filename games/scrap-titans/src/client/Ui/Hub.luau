@@ -145,7 +145,7 @@ function Hub.init(send: (string, { [string]: any }?) -> ())
 		end,
 	})
 	parts.menu = Box.button(act, {
-		text = "THE BOX",
+		text = "SHOP",
 		px = 30,
 		color = "cream",
 		key = "TAB",
@@ -217,7 +217,7 @@ function Hub.clock()
 	local on = s > 0 or r > 0
 	parts.event.Visible = on and open and not tucked
 	if on then
-		parts.eventText.Text = if s > 0 then `SCRAPSTORM  {Box.clock(s)}` else `COLOSSUS LOOSE  {Box.clock(r)}`
+		parts.eventText.Text = if s > 0 then `DOUBLE SCRAP  {Box.clock(s)}` else `DOUBLE TITAN HUNT  {Box.clock(r)}`
 	end
 end
 

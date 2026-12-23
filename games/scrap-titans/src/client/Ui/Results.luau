@@ -357,7 +357,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 			end
 			headline(
 				f,
-				if part and shot ~= "core" then `YOUR SHOT TOOK THE {part.label}` else "YOUR SHOT CRACKED THE CORE",
+				if part and shot ~= "core" then `YOU SHOT OFF THE {part.label}` else "YOU BROKE THE CORE",
 				nil,
 				"tag-red"
 			)
@@ -374,17 +374,17 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 			if worst then
 				headline(
 					f,
-					if worst.first then `{worst.label} WENT FIRST` else `{worst.label} TOOK {worst.share}%`,
+					if worst.first then `{worst.label} BROKE FIRST` else `{worst.label} WAS HIT MOST`,
 					if worst.first
-						then `IT TOOK {worst.share}% OF THE DAMAGE`
+						then `{worst.share}% OF THE DAMAGE`
 						elseif worst.lost then (if worst.zone == "chest" or worst.zone == "core"
-							then "IT CAVED IN"
-							else "IT CAME OFF")
-						else "BUT IT HELD",
+							then "DESTROYED"
+							else "TORN OFF")
+						else "STILL ON",
 					if worst.first or worst.lost then "tag-red" else "tag-blue"
 				)
 			else
-				headline(f, "NOT A SCRATCH ON IT", nil, "tag-blue")
+				headline(f, "NO DAMAGE", nil, "tag-blue")
 			end
 			own.shot = nil
 			Diagram.case(f, own, PW, PH)
@@ -438,10 +438,10 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 	-- The stamp.
 	local x0 = 842
 	local word = if raid
-		then (if won then "TITAN DOWN" else "IT GOT AWAY")
+		then (if won then "TITAN DESTROYED" else "TITAN ESCAPED")
 		elseif p.draw or p.scoreBlue == p.scoreRed then "DRAW"
 		elseif won then "VICTORY"
-		else "SCRAPPED"
+		else "DEFEAT"
 	local stamp = Box.frame(card, {
 		pos = UDim2.fromOffset(x0 + 238, 58),
 		size = UDim2.fromOffset(496, 112),
@@ -508,7 +508,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 	Box.text(well, {
 		text = if raid
 			then "OF ITS HULL"
-			elseif mark and mark.kind == "limb" then "BLOCKS OFF IN ONE CUT"
+			elseif mark and mark.kind == "limb" then "BLOCKS IN ONE SHOT"
 			elseif value == 1 then "WRECK"
 			else "WRECKS",
 		px = 34,
@@ -530,7 +530,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 		})
 	elseif mark and value > 0 then
 		Box.text(well, {
-			text = "BEAT IT NEXT TIME",
+			text = "YOUR BEST",
 			px = 20,
 			fit = true,
 			pos = UDim2.fromOffset(tx, 72),
@@ -632,7 +632,7 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 			skip = nil
 		end
 		if raid then
-			big("BATTLE", "The Titan is back later", "red")
+			big("BATTLE", "", "red")
 			press = function()
 				leave("battle")
 			end
@@ -650,10 +650,13 @@ function Results.show(p: { [string]: any }, send: (string, { [string]: any }?) -
 	end
 	if refit then
 		local fit = refit.kind == "fit"
-		local why = "Weakest joint."
+		local why = "Weakest part."
 		for _, q in if own then own.report.parts else {} do
 			if q.zone == refit.zone then
-				why = if q.first then "It fell first." elseif q.lost then "It came off." else `Yours took {q.share}%.`
+				why = if q.first
+					then "It broke first."
+					elseif q.lost then "It came off."
+					else `{q.share}% of the damage.`
 			end
 		end
 		big(
