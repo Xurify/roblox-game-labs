@@ -166,7 +166,8 @@ function Title.play()
 	ChaseCam.settle()
 	ChaseCam.paused = false
 	Input.blocked = false
-	Hud.present()
+	-- The name has the top of the screen until it is gone; the compass comes after it.
+	task.delay(0.6, Hud.present)
 	task.delay(0.6, function()
 		layer:Destroy()
 	end)
