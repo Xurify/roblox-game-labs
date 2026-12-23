@@ -656,10 +656,7 @@ function Shelf.fill()
 			circle(323, 266, 6.6),
 			pen(Canvas.curve({ 372, 160, 374, 196, 372, 226 }, 5), 5),
 			circle(372, 229, 5),
-			circle(226, 96, 7),
-			circle(207, 118, 3.4),
 			circle(238, 150, 4.4),
-			circle(268, 40, 3.6),
 			circle(252, 204, 3)
 		)
 		local all = both(blot, drops)

@@ -64,7 +64,7 @@ function Wall.photos(kinds: { string }, folk: any?)
 		local at = CFrame.new(s[2] * 5.72, 5.9, s[1])
 			* CFrame.Angles(0, s[2] * math.pi / 2, 0)
 			* CFrame.Angles(0, 0, math.rad(tilt))
-		local c, gui = card("Photo_" .. kind, at, Vector3.new(1.32, 1.51, 0.05), Vector2.new(196, 224), 1.5, 1.9)
+		local c, gui = card("Photo_" .. kind, at, Vector3.new(1.32, 1.51, 0.05), Vector2.new(196, 224), 1.3, 1.6)
 		photos[kind] = c
 		Goods.image(gui, "photo", 98, 112).ZIndex = 1
 		local pin = Goods.image(gui, "pin", 100, 20, Vector2.new(34, 38))

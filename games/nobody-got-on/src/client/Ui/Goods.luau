@@ -38,31 +38,101 @@ local todo: { [string]: Job } = {}
 local ready: { [string]: Content } = {}
 local waiting: { [string]: { any } } = {}
 Goods.size = {} :: { [string]: Vector2 }
-local working = false
 Goods.took = {} :: { [string]: number }
+Goods.slice = 0.05 -- seconds of a frame for painting. 0 = while somebody plays: a small share of the frame
+Goods.keep = false -- a Painter only knows the pictures and waits to be told
 
+local function done(name: string, content: Content?, took: number)
+	Goods.took[name] = took
+	todo[name] = nil
+	if content then
+		ready[name] = content
+		for _, l in waiting[name] or {} do
+			l.ImageContent = content
+		end
+	end
+	waiting[name] = nil
+end
+-- paints one right here
+function Goods.make(name: string): (Content?, number)
+	local job = todo[name]
+	if not job then
+		return nil, 0
+	end
+	local t = os.clock()
+	local c = Canvas.new(job.w, job.h, job.k)
+	job.fn(c)
+	local content = c:bake()
+	return content, os.clock() - t
+end
+
+-- a few painters, each on its own core. When they do not answer we paint here
+local HANDS = 4
+local busy = 0
+local free: { Actor } = {}
+local hired = false
+local working = false
 local function work()
 	if working then
 		return
 	end
 	working = true
 	task.spawn(function()
-		while #jobs > 0 do
-			local job = table.remove(jobs, 1) :: Job
-			local t = os.clock()
-			local c = Canvas.new(job.w, job.h, job.k)
-			job.fn(c)
-			local content = c:bake()
-			Goods.took[job.name] = os.clock() - t
-			todo[job.name] = nil
-			if content then
-				ready[job.name] = content
-				for _, l in waiting[job.name] or {} do
-					l.ImageContent = content
+		if not hired then
+			hired = true
+			local plan = script.Parent:FindFirstChild("Painter")
+			if plan and plan:IsA("LocalScript") then
+				for i = 1, HANDS do
+					local a = Instance.new("Actor")
+					a.Name = "Painter" .. i
+					local s = plan:Clone()
+					s.Parent = a
+					s.Enabled = true
+					a.ChildAdded:Connect(function(o)
+						if o:IsA("ImageLabel") then
+							local content: Content? = o.ImageContent
+							if (content :: Content).SourceType == Enum.ContentSourceType.None then
+								content = nil
+							end
+							done(o.Name, content, (o:GetAttribute("Took") :: number?) or 0)
+							task.defer(o.Destroy, o)
+							busy -= 1
+							table.insert(free, a)
+						end
+					end)
+					a.Parent = script.Parent
+					task.spawn(function()
+						local t = os.clock()
+						while not a:GetAttribute("Ready") and os.clock() - t < 20 do
+							task.wait()
+						end
+						if a:GetAttribute("Ready") then
+							table.insert(free, a)
+						end
+					end)
 				end
 			end
-			waiting[job.name] = nil
-			Canvas.breathe()
+		end
+		local since = os.clock()
+		local frame = 1 / 60
+		while #jobs > 0 do
+			local a = table.remove(free)
+			if a then
+				local job = table.remove(jobs, 1) :: Job
+				busy += 1
+				a:SendMessage(
+					"paint",
+					job.name,
+					if Goods.slice > 0 then Goods.slice else math.clamp(frame * 0.22, 0.0018, 0.012)
+				)
+			elseif busy == 0 and os.clock() - since > 6 then
+				-- nobody came
+				local job = table.remove(jobs, 1) :: Job
+				Canvas.slice = if Goods.slice > 0 then math.min(Goods.slice, 0.02) else 0.003
+				done(job.name, Goods.make(job.name))
+			else
+				frame += (task.wait() - frame) * 0.1
+			end
 		end
 		working = false
 	end)
@@ -74,6 +144,9 @@ function Goods.paint(name: string, w: number, h: number, k: number, fn: (Canvas)
 	local job = { name = name, w = w, h = h, k = k, fn = fn }
 	Goods.size[name] = Vector2.new(w, h)
 	todo[name] = job
+	if Goods.keep then
+		return
+	end
 	table.insert(jobs, job)
 	task.defer(work)
 end
@@ -112,7 +185,7 @@ function Goods.content(name: string): Content?
 	return ready[name]
 end
 function Goods.left(): number
-	return #jobs + (if working then 1 else 0)
+	return #jobs + busy + (if working then 1 else 0)
 end
 function Goods.image(parent: Instance, name: string, x: number, y: number, size: Vector2?): ImageLabel
 	local l = Instance.new("ImageLabel")

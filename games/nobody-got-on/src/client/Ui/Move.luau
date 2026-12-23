@@ -16,10 +16,12 @@ Move.still = false -- "calm" in the settings
 Move.sound = function(_: string, _: number?) end
 Move.fitted = 1
 
+Move.slow = 1 -- above 1 everything runs slower: to take pictures of a movement
+
 local running: { [(number) -> boolean?]: boolean } = {}
 local link: RBXScriptConnection? = nil
 local function beat(dt: number)
-	dt = math.min(dt, 0.1)
+	dt = math.min(dt, 0.1) / Move.slow
 	for fn in running do
 		if fn(dt) == false then
 			running[fn] = nil
@@ -69,11 +71,18 @@ function Move.to(
 ): Tween
 	local t = TweenService:Create(
 		o,
-		TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out),
+		TweenInfo.new(seconds * Move.slow, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out),
 		props
 	)
 	t:Play()
 	return t
+end
+
+function Move.wait(seconds: number)
+	task.wait(seconds * Move.slow)
+end
+function Move.delay(seconds: number, fn: (...any) -> (), ...: any)
+	task.delay(seconds * Move.slow, fn, ...)
 end
 
 function Move.calm(): boolean

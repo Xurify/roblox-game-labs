@@ -19,7 +19,7 @@ function Tags.new(id: string, at: Vector3, price: number, can: boolean): Tag
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Tag"
 	gui.Size = UDim2.fromScale(W, H)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 0, 0)
+	gui.StudsOffset = Vector3.new(0, 0, 1.3) -- towards me, so that it does not stick in the dashboard
 	gui.LightInfluence = 0.15
 	gui.Brightness = 1.1
 	gui.MaxDistance = 46

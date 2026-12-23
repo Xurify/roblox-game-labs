@@ -216,13 +216,15 @@ function Settings.plate(b: GuiButton, text: string, size: number)
 	local clip = Instance.new("Frame")
 	clip.Name = "Glint"
 	clip.BackgroundTransparency = 1
-	clip.ClipsDescendants = true
 	clip.AnchorPoint = Vector2.new(0.5, 0.5)
 	clip.Position = UDim2.fromScale(0.5, 0.5)
 	clip.Size = UDim2.new(1, -22, 1, -14)
 	clip.ZIndex = 2
 	clip.Parent = b
-	local g = Goods.image(clip, "glint", -100, 40, Vector2.new(120, 120))
+	-- it stays inside the plate: what is turned is not cut off by Roblox
+	local g = Goods.image(clip, "glint", 0, 0)
+	g.Size = UDim2.new(0, size * 1.5, 1, 0)
+	g.ImageTransparency = 1
 	for i, o in { { 1.6, "FFEFC0", 0.25 }, { 0, "45230E", 0 } } :: { any } do
 		local l = Instance.new("TextLabel")
 		l.Name = if i == 2 then "Word" else "Edge"
@@ -242,8 +244,11 @@ function Settings.plate(b: GuiButton, text: string, size: number)
 	task.spawn(function()
 		task.wait(0.25)
 		while b.Parent do
-			g.Position = UDim2.fromOffset(-100, 40)
-			Move.to(g, 0.75, { Position = UDim2.new(1, 100, 0, 40) }, Enum.EasingStyle.Sine)
+			g.Position = UDim2.fromScale(0.16, 0.5)
+			Move.to(g, 0.8, { Position = UDim2.fromScale(0.84, 0.5) }, Enum.EasingStyle.Sine)
+			Move.to(g, 0.35, { ImageTransparency = 0.15 })
+			task.wait(0.45)
+			Move.to(g, 0.35, { ImageTransparency = 1 })
 			task.wait(5)
 		end
 	end)
@@ -271,6 +276,11 @@ function Settings.toggle(to: boolean?)
 		if not p or open ~= on then
 			return false
 		end
+		if on and not (Goods.has("card") and Goods.has("plate") and Goods.has("knob")) then
+			p.Visible = false
+			return true
+		end
+		p.Visible = true
 		local f = Move.fit()
 		local s = p:FindFirstChildOfClass("UIScale") :: UIScale
 		s.Scale = f

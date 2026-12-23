@@ -1,6 +1,6 @@
 {
   "name": "ngo-ui-gallery",
-  "globIgnorePaths": ["**/*.client.luau"],
+  "globIgnorePaths": ["**/Main.client.luau"],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": { "Shared": { "$path": "../../../games/nobody-got-on/src/shared" } },

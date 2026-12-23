@@ -279,7 +279,7 @@ local function showTags()
 			id = id,
 			tag = Tags.new(id, at, p.price, can),
 			use = Hands.add({
-				at = at + Vector3.new(0, 0.2, 0),
+				at = at + Vector3.new(0, -0.7, 0),
 				range = 10,
 				icon = "coin",
 				act = function()

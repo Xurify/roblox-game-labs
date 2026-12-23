@@ -7,6 +7,7 @@ cord, a ticket on each sign at the fork, the ticket machine for your money, tick
   Hud.coins(n, show)          the number on the machine
   Hud.pay(pay, odds?, at)     somebody pays: a ticket flies from a place in the world into the machine
   Hud.title()                 the wet windscreen while the bus is being built
+  Hud.opening(play?)          the title: the roll on the bus winds to the name, one brass button. nil = away
   Hud.dark(k, seconds)        0 = see everything, 1 = black
   Hud.wheel(on)               thumb buttons for steering (touch only)
   Hud.sound(play)             play(name, at?, volume?) and has(name) from the game
@@ -31,11 +32,16 @@ local Look = require(Ui.Look)
 local Machine = require(Ui.Machine)
 local Move = require(Ui.Move)
 local Noise = require(Ui.Noise)
+local Roll = require(Ui.Roll)
 local Rope = require(Ui.Rope)
 local Settings = require(Ui.Settings)
 local Shelf = require(Ui.Shelf)
 local Ticket = require(Ui.Ticket)
+local Title = require(Ui.Title)
 local Wall = require(Ui.Wall)
+
+-- the pictures, before anybody asks how big they are
+Shelf.fill()
 
 local Hud = {}
 Hud.icon = Icons
@@ -115,12 +121,19 @@ end
 
 -- ---------------------------------------------------------------- loading and dark
 function Hud.title()
-	Shelf.fill()
 	Loading.show(cover, Config.Title)
+end
+function Hud.opening(act: (() -> ())?)
+	if act then
+		Title.show(gui, Config.Title, act)
+	else
+		Title.hide()
+	end
 end
 function Hud.dark(k: number, seconds: number)
 	if k <= 0 then
 		Loading.clear()
+		Goods.slice = 0
 	end
 	if seconds <= 0 then
 		black.BackgroundTransparency = 1 - k
@@ -187,7 +200,15 @@ function Hud.fork(info: Fork?)
 		else nil
 end
 
+local named = false
 function Hud.wall(kinds: { string }, open: number, now: number, folk: any?)
+	if not named then
+		named = true
+		local sign = Roll.sign()
+		if sign and not Title.isOpen() then
+			sign.wind({ Config.Title })
+		end
+	end
 	Wall.map(open, now)
 	Wall.photos(kinds, folk)
 end
@@ -311,8 +332,8 @@ function Hud.step(dt: number)
 	lay()
 	local t = Hands.target
 	local free = Hands.isFree() and not Hands.driving and not Settings.isOpen()
-	local on = t ~= nil and free
-	dot.Visible = free and not on
+	local on = t ~= nil and free and not Title.isOpen()
+	dot.Visible = free and not on and not Title.isOpen()
 	if t and on then
 		local icon = t.spec.icon
 		local rim = t.spec.rim

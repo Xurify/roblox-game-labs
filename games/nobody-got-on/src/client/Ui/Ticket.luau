@@ -212,6 +212,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 	end
 	local lost = not result.won
 	local look = if lost then "_lost" elseif result.isBest then "_best" else ""
+	Goods.hurry("bus")
 	for _, n in { "stub", "long" } do
 		Goods.hurry(n .. look)
 	end
@@ -464,15 +465,27 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 		for i = 1, 7 do
 			chad(paper, EDGE + i * W / 8 + math.random(-20, 20), Shelf.LONG.Y, sheet.ImageColor3:Lerp(Look.PAPER, 1))
 		end
-		task.delay(0.3, Machine.show, nil)
+		Move.delay(0.3, Machine.show, nil)
 		again()
 	end
 	Move.button(press, { act = tear, hover = 1.018, press = 0.985, lean = 0.7, sound = "ui_press" })
 
 	task.spawn(function()
-		task.wait(0.1)
+		Move.wait(0.1)
 		local since = os.clock()
 		while not Machine.ready() and os.clock() - since < 1 do
+			task.wait()
+		end
+		-- never print without paper
+		local need = { "long" .. look, "stub" .. look, "bus", "strand" }
+		while os.clock() - since < 9 do
+			local all_ = true
+			for _, n in need do
+				all_ = all_ and Goods.has(n)
+			end
+			if all_ then
+				break
+			end
 			task.wait()
 		end
 		if not alive() then
@@ -480,23 +493,23 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 		end
 		paper.Visible = true
 		feed(238, 0.24)
-		task.wait(0.16)
+		Move.wait(0.16)
 		strike(number, 1.12, 0.07)
 		push(3)
-		task.wait(0.22)
+		Move.wait(0.22)
 		if not alive() then
 			return
 		end
 		feed(446, 0.24)
 		bus.Visible = true
-		task.wait(0.26)
+		Move.wait(0.26)
 		if not alive() then
 			return
 		end
 		row.Visible = true
 		foot.Visible = true
 		feed(H - 1, 0.32)
-		task.wait(0.22)
+		Move.wait(0.22)
 		go = tear
 		Move.sound("ui_done")
 		-- who sat where
@@ -547,10 +560,10 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				end
 				Machine.jolt(0.12)
 				push(if i % 2 == 0 then 0.7 else -0.7)
-				task.wait(math.min(0.12, 0.8 / #riders))
+				Move.wait(math.min(0.12, 0.8 / #riders))
 			end
 		end
-		task.wait(0.18)
+		Move.wait(0.18)
 
 		-- where the ones who never got on sat
 		local trail: { any } = result.trail or {}
@@ -631,7 +644,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				flood.Position = UDim2.fromOffset(home.X + wheel.X * (1 - s), home.Y + wheel.Y * (1 - s))
 				return not Move.rests(at)
 			end)
-			task.wait(0.75)
+			Move.wait(0.75)
 			if not alive() then
 				return
 			end
@@ -654,13 +667,13 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				end
 			end
 			lids(0, 0)
-			task.wait(0.03)
+			Move.wait(0.03)
 			lids(1, 0.18)
 			Move.sound("ui_eyes")
 			while alive() do
-				task.wait(2 + math.random() * 2.4)
+				Move.wait(2 + math.random() * 2.4)
 				lids(0.06, 0.07)
-				task.wait(0.11)
+				Move.wait(0.11)
 				lids(1, 0.12)
 			end
 		elseif result.isBest then
@@ -680,7 +693,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				Enum.EasingStyle.Quad,
 				Enum.EasingDirection.Out
 			)
-			task.wait(0.34)
+			Move.wait(0.34)
 			Move.to(
 				tool,
 				0.09,
@@ -688,7 +701,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				Enum.EasingStyle.Quad,
 				Enum.EasingDirection.In
 			)
-			task.wait(0.09)
+			Move.wait(0.09)
 			if not alive() then
 				return
 			end
@@ -703,7 +716,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 			word(seal, "Word", "Best", Look.BIG, 48, hex("B8322A"), 118, 78, 180, 2)
 			local n = word(seal, "N", tostring(people), Look.BIG, 100, hex("B8322A"), 118, 146, 180, 2)
 			n.TextTransparency = 0.08
-			task.wait(0.1)
+			Move.wait(0.1)
 			Move.to(
 				tool,
 				0.3,
@@ -711,7 +724,9 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				Enum.EasingStyle.Quad,
 				Enum.EasingDirection.In
 			)
-			task.delay(0.35, tool.Destroy, tool)
+			Move.delay(0.35, function()
+				tool:Destroy()
+			end)
 		end
 	end)
 end

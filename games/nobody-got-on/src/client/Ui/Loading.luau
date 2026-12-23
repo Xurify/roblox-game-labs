@@ -31,7 +31,14 @@ function Loading.show(parent: Instance, name: string)
 		ColorSequenceKeypoint.new(0.72, Color3.fromHex("28366E")),
 		ColorSequenceKeypoint.new(1, Color3.fromHex("070914")),
 	})
-	sky.Parent = p
+	local far = Instance.new("Frame")
+	far.Name = "Far"
+	far.Size = UDim2.fromScale(1, 1)
+	far.BackgroundColor3 = Color3.new(1, 1, 1)
+	far.BorderSizePixel = 0
+	far.ZIndex = 1
+	far.Parent = p
+	sky.Parent = far
 	local rng = Random.new(5)
 	-- lamps of the town, out of focus
 	local lights = {}
@@ -41,8 +48,8 @@ function Loading.show(parent: Instance, name: string)
 		local o = Goods.image(p, "bokeh", 0, 0)
 		o.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		o.Size = UDim2.fromScale(s, s)
-		o.ImageColor3 = Color3.fromHex(if warm then "FFB25A" elseif i % 8 == 0 then "FF6A55" else "7FA8FF")
-		o.ImageTransparency = rng:NextNumber(0.45, 0.82)
+		o.ImageColor3 = Color3.fromHex(if warm then "FFC988" elseif i % 8 == 0 then "FF8470" else "A9C4FF")
+		o.ImageTransparency = rng:NextNumber(0.12, 0.6)
 		o.Position = UDim2.fromScale(rng:NextNumber(0, 1), rng:NextNumber(0.42, 0.7))
 		o.ZIndex = 2
 		table.insert(

@@ -78,19 +78,19 @@ local function one(parent: Instance): One
 	local shine = Instance.new("Frame")
 	shine.Name = "Glass"
 	shine.BackgroundTransparency = 1
-	shine.ClipsDescendants = true
 	shine.AnchorPoint = Vector2.new(0.5, 0.5)
 	shine.Position = UDim2.fromOffset(52, 92 + 34)
 	shine.Size = UDim2.fromOffset(66, 66)
 	shine.ZIndex = 3
 	shine.Parent = frame
-	local glint = Goods.image(shine, "glint", -80, 33, Vector2.new(90, 90))
+	local glint = Goods.image(shine, "glint", 0, 33, Vector2.new(54, 60))
 	local tag = Instance.new("Frame")
 	tag.Name = "Key"
 	tag.AnchorPoint = Vector2.new(0.5, 0.5)
 	tag.BackgroundTransparency = 1
-	tag.Position = UDim2.fromOffset(88, 92 + 70)
+	tag.Position = UDim2.fromOffset(90, 92 + 72)
 	tag.Size = UDim2.fromOffset(56, 92)
+	Move.scale(tag, 1.22)
 	tag.ZIndex = 4
 	tag.Parent = frame
 	local metal = Goods.image(tag, "key", 28, 46 + 18)
@@ -249,7 +249,9 @@ local function step(b: One, dt: number, on: boolean, cam: Camera, f: number, thu
 	-- the light that moves over the glass
 	if b.shine < 1 then
 		b.shine = math.min(1, b.shine + dt * 1.7)
-		b.glint.Position = UDim2.fromOffset(-55 + b.shine * 180, 33)
+		-- it stays inside: what is turned is not cut off by Roblox
+		b.glint.Position = UDim2.fromOffset(10 + b.shine * 46, 33)
+		b.glint.ImageTransparency = 1 - math.sin(b.shine * math.pi) * 0.9
 	end
 	b.glint.Visible = b.shine < 1
 end

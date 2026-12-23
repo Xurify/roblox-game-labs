@@ -60,53 +60,53 @@ local function glove(s: number, grip: number): MeshPart?
 	end
 	b:lathe({ v2(0.36, 0.2), v2(0.42, 0.28), v2(0.46, 1.1), v2(0.56, 3.4), v2(0.3, 3.4) }, 20, arm, COAT)
 	b:lathe({ v2(0.435, 0.34), v2(0.45, 0.4), v2(0.45, 0.46), v2(0.44, 0.5) }, 20, arm, BRASS)
-	b:shade({ low = 0.8, high = 1.06, under = 0.24, grain = 0.14 })
-	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.Fabric })
+	b:shade({ low = 0.86, high = 1.08, under = 0.2, grain = 0.03 })
+	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.Fabric, uv = 1.2 })
 end
 
--- a rolled patchwork blanket with two straps, along X
+-- a folded patchwork blanket: three soft layers, the folds towards me, patches on top
 local function blanket(): MeshPart?
 	local b = Mesh.new()
-	local lie = cf(0, 0, 0) * ang(0, 0, pi / 2)
 	local cloth =
-		{ c(226, 85, 63), c(242, 186, 74), c(63, 134, 168), c(246, 231, 198), c(123, 160, 91), c(201, 111, 146) }
-	-- patches: rings of short pieces, each a little puffed
-	for ring = 0, 5 do
-		for i = 0, 11 do
-			local a = i / 12 * 2 * pi
-			local colour = cloth[(ring * 2 + i * 5 + ring * i) % 6 + 1]
-			local x = (ring - 2.5) * 0.27
-			b:box(
-				v3(0.262, 0.2, 0.06),
-				0.028,
-				cf(x, 0, 0) * ang(a + ring * 0.05, 0, 0) * cf(0, 0, 0.36) * ang(0, 0, 0),
-				colour
-			)
+		{ c(226, 85, 63), c(250, 200, 92), c(74, 150, 186), c(250, 236, 206), c(138, 178, 104), c(222, 130, 166) }
+	local under = { c(86, 128, 160), c(244, 226, 190), c(214, 92, 72) }
+	for i = 0, 2 do
+		local y = -0.27 + i * 0.235
+		local w = 1.72 - i * 0.05
+		-- the fold: a thick soft roll along the front, the layer behind it
+		b:box(v3(w, 0.22, 0.98), 0.1, cf(0, y, -0.42), under[i + 1])
+		local fold = {}
+		for k = 0, 8 do
+			local x = (k / 8 - 0.5) * (w - 0.16)
+			fold[k + 1] = v3(x, y + sin(k * 1.9 + i) * 0.012, 0.03 + cos(k * 2.3 + i * 2) * 0.014)
+		end
+		b:tube(fold, 0.122, 10, under[i + 1])
+	end
+	-- the patches, a little puffed, with a seam of light thread between them
+	for row = 0, 1 do
+		for col = 0, 3 do
+			local colour = cloth[(col * 2 + row * 3) % 6 + 1]
+			local at = cf((col - 1.5) * 0.405, 0.315, -0.66 + row * 0.47)
+			b:box(v3(0.396, 0.1, 0.46), 0.042, at, colour)
+			if (col + row) % 2 == 0 then
+				for k = 0, 3 do
+					local a = k * pi / 2 + pi / 4
+					b:box(
+						v3(0.03, 0.02, 0.09),
+						0.006,
+						at * cf(cos(a) * 0.07, 0.052, sin(a) * 0.07) * ang(0, -a + pi / 2, 0),
+						CREAM
+					)
+				end
+			end
 		end
 	end
-	b:lathe(
-		{ v2(0, -0.78), v2(0.3, -0.8), v2(0.36, -0.74), v2(0.36, 0.74), v2(0.3, 0.8), v2(0, 0.78) },
-		20,
-		lie,
-		c(226, 196, 150)
-	)
-	for _, s in { -1, 1 } do
-		local spiral = {}
-		for i = 0, 22 do
-			local t = i / 22
-			spiral[i + 1] = v3(s * 0.8, sin(t * 13) * (0.05 + t * 0.28), cos(t * 13) * (0.05 + t * 0.28))
-		end
-		b:tube(spiral, 0.03, 5, c(196, 78, 58))
-		b:lathe(
-			{ v2(0.415, -0.07), v2(0.43, -0.05), v2(0.43, 0.05), v2(0.415, 0.07) },
-			20,
-			cf(s * 0.42, 0, 0) * lie,
-			c(120, 72, 44)
-		)
-		b:box(v3(0.17, 0.05, 0.16), 0.02, cf(s * 0.42, 0.3, 0.32) * ang(-0.82, 0, 0), BRASS)
+	-- red edge with big stitches
+	for i = 0, 10 do
+		b:box(v3(0.08, 0.05, 0.018), 0.006, cf((i - 5) * 0.15, 0.2, 0.152) * ang(0, 0, 0.12), CREAM)
 	end
-	b:shade({ low = 0.82, high = 1.05, under = 0.22, grain = 0.12 })
-	return b:build({ smooth = 40, name = "Blanket", material = Enum.Material.Fabric })
+	b:shade({ low = 0.86, high = 1.06, under = 0.16, grain = 0.03 })
+	return b:build({ smooth = 46, name = "Blanket", material = Enum.Material.Fabric, uv = 1.4 })
 end
 
 type Bit = { part: BasePart, off: CFrame }
@@ -153,15 +153,18 @@ local old: Thing? = nil
 local GRIPS: { [string]: { { any } } } = {
 	-- the handle of the cup is on the right, upright
 	tea = { { "right", cf(0.66, -0.02, 0) * ang(0, 0, -pi / 2) * ang(0.25, 0, 0) } },
-	blanket = { { "wideR", cf(0.42, 0, 0) * ang(0.5, 0, 0) }, { "wideL", cf(-0.42, 0, 0) * ang(0.5, 0, 0) } },
+	blanket = {
+		{ "wideR", cf(0.52, 0, -0.06) * ang(0.35, -0.15, 0) },
+		{ "wideL", cf(-0.52, 0, -0.06) * ang(0.35, 0.15, 0) },
+	},
 	-- hangs from the ring in the fist
-	lamp = { { "right", cf(0, 0.92, 0) * ang(0.1, 0, 0) } },
+	lamp = { { "right", cf(0, 1.06, 0) * ang(-0.35, -0.35, 0) } },
 }
 -- where it is in front of the eyes, and how big
 local AT: { [string]: { any } } = {
 	tea = { cf(1.12, -0.98, -1.95) * ang(0.04, 0.35, 0), 0.4 },
-	blanket = { cf(0.98, -1.06, -1.9) * ang(0.1, 0.3, 0.04), 0.5 },
-	lamp = { cf(1.3, -0.98, -2.05) * ang(0, 0.2, 0), 0.42 },
+	blanket = { cf(0.98, -1.02, -1.95) * ang(0.42, 0.3, 0.05), 0.5 },
+	lamp = { cf(1.2, -0.95, -2.05) * ang(0, 0.2, 0), 0.52 },
 }
 
 function Held.set(item: string?, make: (string) -> Model, spilt: boolean?)
@@ -199,6 +202,18 @@ function Held.set(item: string?, make: (string) -> Model, spilt: boolean?)
 			p.CFrame = g[2] * t.off
 			p.Parent = m
 		end
+	end
+	-- a little of the warm light in here for my own hands, whatever is behind me
+	local near = Instance.new("PointLight")
+	near.Name = "Near"
+	near.Color, near.Range, near.Brightness, near.Shadows = Color3.fromHex("FFD9A8"), 3.6, 0.55, false
+	local spot = Instance.new("Attachment")
+	spot.Name = "Near"
+	near.Parent = spot
+	local first = m:FindFirstChildWhichIsA("BasePart")
+	if first then
+		spot.Parent = first
+		spot.WorldPosition = v3(-1, 2.6, 1.2)
 	end
 	m.WorldPivot = CFrame.identity
 	local at = AT[item] or AT.tea
@@ -251,7 +266,7 @@ function Held.step(cam: Camera, dt: number, walk: number, k: number)
 			* ang((1 - u) * -0.7 - ly * 0.4, lx * 0.5, (1 - u) * 0.35)
 		if a.item == "lamp" then
 			-- it hangs from the hand and swings around the ring
-			local s = 0.92 * AT.lamp[2]
+			local s = 1.06 * AT.lamp[2]
 			base = base * cf(0, s, 0) * ang(0, 0, h * 0.8 + sin(t * 1.9) * 0.03) * cf(0, -s, 0)
 		elseif a.item == "tea" then
 			-- the cup stays level, the tea does not like quick turns

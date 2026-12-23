@@ -11,6 +11,7 @@ local AssetService = game:GetService("AssetService")
 local Canvas = {}
 Canvas.__index = Canvas
 Canvas.slice = 0.004 -- seconds of every frame that may go into painting
+Canvas.apart = false -- in a Painter: on another core
 
 export type Shape = (x: number, y: number) -> number
 export type Shader = (x: number, y: number, d: number) -> (number, number, number, number?)
@@ -38,6 +39,9 @@ local since = 0
 local function breathe()
 	if os.clock() - since > Canvas.slice then
 		task.wait()
+		if Canvas.apart then
+			task.desynchronize()
+		end
 		since = os.clock()
 	end
 end
@@ -187,6 +191,9 @@ function Canvas.bake(self: Canvas): Content?
 			end
 		end
 		breathe()
+	end
+	if Canvas.apart then
+		task.synchronize()
 	end
 	local ok, result = pcall(function(): Content
 		local img = AssetService:CreateEditableImage({ Size = Vector2.new(pw, ph) })

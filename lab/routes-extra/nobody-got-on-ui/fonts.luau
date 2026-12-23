@@ -4,7 +4,7 @@ return function(Lab)
 	local Canvas = require(client.Ui.Canvas)
 	local Goods = require(client.Ui.Goods)
 	local Shelf = require(client.Ui.Shelf)
-	Canvas.slice = 0.2
+	Goods.slice = 0.2
 	pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end)
 	local gui = Instance.new("ScreenGui") gui.IgnoreGuiInset = true gui.DisplayOrder = 50 gui.Parent = Lab.gui
 	local bg = Instance.new("Frame") bg.Size = UDim2.fromScale(1, 1) bg.BackgroundColor3 = Color3.fromHex("8A5A3C") bg.Parent = gui
