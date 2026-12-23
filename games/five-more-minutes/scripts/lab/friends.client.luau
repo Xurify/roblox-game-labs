@@ -182,7 +182,7 @@ game:GetService("RunService").PreRender:Connect(function()
 				phase
 			)
 		)
-		if #lines >= 60 then
+		if #lines >= 8 then -- more in one go is cut off in the log
 			print(table.concat(lines, "\n"))
 			table.clear(lines)
 		end
