@@ -1,0 +1,350 @@
+--!strict
+-- THE CLIMB in numbers: five foes, how tall everyone is, what it takes to tear an arm off, and a fight
+-- without an arena that shows how far a player of a given skill gets. Pure: Graft and gun data are passed in.
+
+export type Part = { gun: string, paint: string, big: number, size: number, rung: number, power: number }
+export type Worn = { [string]: Part }
+export type Foe = {
+	rung: number,
+	name: string,
+	line: string, -- the one thing said about it
+	loot: string, -- what its part is called
+	paint: string,
+	height: number, -- metres, and studs
+	hull: number,
+	limb: number, -- what its big part takes before it tears off
+	dps: number, -- everything it throws at you in a second, if it all lands
+	part: Part,
+	side: Part, -- the small gun it keeps when the big one is gone
+	speed: number,
+	range: number,
+	accuracy: number,
+	reaction: number,
+}
+
+local Climb = {}
+
+Climb.Rungs = 5
+Climb.Start = 9 -- metres you stand at with one arm
+Climb.HeadCells = 6.55 -- how many cells tall a robot is, sole to crown
+Climb.YardRuns = 3 -- finished runs before the yard opens
+Climb.ShelfSize = 12
+
+-- Seconds.
+Climb.Drop = 1.0 -- fall of a foe from the sky
+Climb.FirstDrop = 1.2 -- after you can move
+Climb.Wake = 0.9 -- it stands there a moment after landing
+Climb.LearnWait = 7 -- the first foe of a first run waits this long for your first shot
+Climb.Gap = 2.6 -- shortest pause after a wreck
+Climb.LootWait = 9 -- longest pause while the part still lies there
+Climb.Fly = 0.32 -- a limb on its way to your shoulder
+Climb.Reach = 75 -- studs a torn limb can be from you when you press the key
+
+Climb.StartArm = { gun = "blaster", paint = "", big = 0.95, size = 0, rung = 0, power = 0.85 } :: Part
+
+type Row = {
+	name: string,
+	line: string,
+	loot: string,
+	paint: string,
+	gun: string,
+	big: number,
+	size: number,
+	power: number,
+	height: number,
+	hull: number,
+	limb: number,
+	dps: number,
+	speed: number,
+	range: number,
+	accuracy: number,
+	reaction: number,
+}
+local ROWS: { Row } = {
+	{
+		name = "TINPOT",
+		line = "HE HAS A RAIL ARM. TAKE IT.",
+		loot = "RAIL ARM",
+		paint = "cobalt",
+		gun = "rail",
+		big = 1.35,
+		size = 1.6,
+		power = 1.3,
+		height = 11,
+		hull = 520,
+		limb = 300,
+		dps = 26,
+		speed = 17,
+		range = 62,
+		accuracy = 0.45,
+		reaction = 0.9,
+	},
+	{
+		name = "FUSEBOX",
+		line = "THAT ARM THROWS LIGHTNING. TAKE IT.",
+		loot = "LIGHTNING ARM",
+		paint = "plum",
+		gun = "arc",
+		big = 1.4,
+		size = 2.2,
+		power = 0.9,
+		height = 14,
+		hull = 2200,
+		limb = 800,
+		dps = 60,
+		speed = 23,
+		range = 52,
+		accuracy = 0.6,
+		reaction = 0.6,
+	},
+	{
+		name = "POTSHOT",
+		line = "HIS SHELLS FALL FROM ABOVE. TAKE THE MORTAR.",
+		loot = "MORTAR ARM",
+		paint = "ember",
+		gun = "mortar",
+		big = 1.45,
+		size = 2.8,
+		power = 2,
+		height = 18,
+		hull = 3600,
+		limb = 1300,
+		dps = 110,
+		speed = 19,
+		range = 85,
+		accuracy = 0.65,
+		reaction = 0.5,
+	},
+	{
+		name = "HAILSTONE",
+		line = "TWIN GUNS, ONE ARM. RIP IT OFF.",
+		loot = "TWIN GUN ARM",
+		paint = "mint",
+		gun = "blaster",
+		big = 1.5,
+		size = 3.4,
+		power = 0.62,
+		height = 23,
+		hull = 5000,
+		limb = 1800,
+		dps = 170,
+		speed = 24,
+		range = 80,
+		accuracy = 0.7,
+		reaction = 0.4,
+	},
+	{
+		name = "OLD BRASS",
+		line = "HE OWNS THIS YARD. TAKE HIS CANNON.",
+		loot = "BRASS CANNON",
+		paint = "gold",
+		gun = "rail",
+		big = 1.6,
+		size = 4,
+		power = 2.3,
+		height = 31,
+		hull = 8000,
+		limb = 2600,
+		dps = 220,
+		speed = 21,
+		range = 95,
+		accuracy = 0.75,
+		reaction = 0.35,
+	},
+}
+
+-- One foe. Every full climb makes the next set 8% taller and 14% tougher, so there is always a taller you.
+-- `roll` (0 to 1) decides how big a specimen it is: its part is worth up to 12% more or less.
+function Climb.foe(rung: number, clears: number, roll: number): Foe
+	local r = ROWS[math.clamp(rung, 1, Climb.Rungs)]
+	local up = math.min(clears, 12)
+	local tall, tough = 1 + 0.08 * up, 1 + 0.14 * up
+	local spread = 0.88 + 0.24 * roll
+	return {
+		rung = rung,
+		name = r.name,
+		line = r.line,
+		loot = r.loot,
+		paint = r.paint,
+		height = math.floor(r.height * tall * (0.98 + 0.04 * roll) * 10 + 0.5) / 10,
+		hull = r.hull * tough,
+		limb = r.limb * tough,
+		dps = r.dps * tough,
+		part = {
+			gun = r.gun,
+			paint = r.paint,
+			big = r.big,
+			size = math.floor(r.size * tall * spread * 10 + 0.5) / 10,
+			rung = rung,
+			power = r.power * (1 + 0.05 * up),
+		},
+		side = { gun = "blaster", paint = r.paint, big = 0.9, size = 0, rung = 0, power = 0.5 },
+		speed = r.speed,
+		range = r.range,
+		accuracy = r.accuracy,
+		reaction = r.reaction,
+	}
+end
+
+function Climb.loot(rung: number): string
+	local r = ROWS[rung]
+	return if r then r.loot else "FIRST ARM"
+end
+
+function Climb.height(worn: Worn): number
+	local h = Climb.Start
+	for _, p in worn do
+		h += p.size
+	end
+	return math.floor(h * 10 + 0.5) / 10
+end
+
+function Climb.cell(height: number): number
+	return height / Climb.HeadCells
+end
+
+-- Your own numbers follow your height: a taller robot takes more and strides further.
+function Climb.hull(height: number): number
+	return 50 * height
+end
+function Climb.limb(height: number): number
+	return 15 * height
+end
+function Climb.speed(height: number): number
+	return 27 + 0.55 * height
+end
+
+export type Gun = { dmg: number?, cooldown: number? }
+
+-- Damage per second of one part if every shot lands.
+function Climb.partDps(part: Part, gun: Gun): number
+	local shots = if part.gun == "blaster" and part.rung > 0 then 2 else 1
+	return (gun.dmg or 0) / (gun.cooldown or 1) * part.power * shots
+end
+
+function Climb.dps(worn: Worn, guns: { [string]: Gun }): number
+	local sum = 0
+	for _, p in worn do
+		sum += Climb.partDps(p, guns[p.gun] or {})
+	end
+	return sum
+end
+
+-- How hard a foe's guns have to hit so that everything together is its `dps`. 60% of it leaves with the big part.
+function Climb.foeMults(f: Foe, guns: { [string]: Gun }): (number, number)
+	local main = Climb.partDps(f.part, guns[f.part.gun] or {})
+	local side = Climb.partDps(f.side, guns[f.side.gun] or {})
+	return f.dps * 0.6 / math.max(1, main), f.dps * 0.4 / math.max(1, side)
+end
+
+-- ---------------------------------------------------------------- the fight model
+export type Skill = {
+	aim: number, -- share of your shots that land
+	hit: number, -- share of theirs that land on you
+	walk: number, -- seconds to get going after each drop
+	grab: number, -- seconds from a torn arm to the key
+	seeks: boolean, -- shoots the big arm first
+}
+export type Outcome = {
+	rung: number, -- the foe it ended on
+	won: boolean,
+	seconds: number,
+	firstTear: number,
+	firstBolt: number,
+	peak: number,
+	lost: number, -- parts of yours that were torn off
+}
+type GraftLib = {
+	bolt: (Worn, Part) -> (Worn, string, Part?),
+	lose: (Worn, string) -> Worn,
+}
+
+function Climb.play(
+	skill: Skill,
+	guns: { [string]: Gun },
+	graft: GraftLib,
+	kept: Part?,
+	clears: number,
+	rng: () -> number
+): Outcome
+	local worn: Worn = { armR = Climb.StartArm }
+	if kept then
+		worn.armL = kept
+	end
+	local out: Outcome = {
+		rung = 1,
+		won = false,
+		seconds = Climb.FirstDrop + Climb.Drop,
+		firstTear = math.huge,
+		firstBolt = math.huge,
+		peak = Climb.height(worn),
+		lost = 0,
+	}
+	local dt = 0.1
+	local hull = Climb.hull(out.peak)
+	for rung = 1, Climb.Rungs do
+		out.rung = rung
+		local f = Climb.foe(rung, clears, rng())
+		local arm, body = f.limb, f.hull
+		local torn, bolted, wait = false, false, 0
+		local form = 0.85 + 0.3 * rng() -- some fights go better than others
+		out.seconds += skill.walk + Climb.Wake
+		local limb = Climb.limb(Climb.height(worn))
+		local function boltOn()
+			worn = graft.bolt(worn, f.part)
+			bolted = true
+			local h = Climb.height(worn)
+			hull, limb = Climb.hull(h), Climb.limb(h)
+			out.peak = math.max(out.peak, h)
+			out.firstBolt = math.min(out.firstBolt, out.seconds)
+		end
+		while body > 0 do
+			out.seconds += dt
+			local mine = Climb.dps(worn, guns) * skill.aim * form * dt
+			if not torn and skill.seeks then
+				arm -= mine
+			else
+				body -= mine
+				if not torn then
+					arm -= mine * 0.25
+				end
+			end
+			if not torn and arm <= 0 then
+				torn = true
+				wait = skill.grab
+				out.firstTear = math.min(out.firstTear, out.seconds)
+			end
+			if torn and not bolted then
+				wait -= dt
+				if wait <= 0 then
+					boltOn()
+				end
+			end
+			local theirs = f.dps * (if torn then 0.4 else 1) * skill.hit * (2 - form) * dt
+			hull -= theirs * 0.8
+			limb -= theirs * 0.2
+			if limb <= 0 then
+				-- One of yours comes off; it is picked up again a moment later, so it costs a second or two of guns.
+				out.lost += 1
+				limb = Climb.limb(Climb.height(worn))
+			end
+			-- Nobody loses before the first part is on.
+			if out.firstBolt == math.huge then
+				hull = math.max(hull, Climb.hull(Climb.height(worn)) * 0.2)
+			end
+			if hull <= 0 then
+				return out
+			end
+		end
+		if not bolted then
+			out.seconds += skill.grab
+			out.firstTear = math.min(out.firstTear, out.seconds)
+			boltOn()
+		end
+		out.seconds += Climb.Gap + Climb.Drop
+	end
+	out.won = true
+	return out
+end
+
+return Climb

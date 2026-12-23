@@ -58,3 +58,16 @@
 - Sound in a fight goes through `hear` in `Fx.luau`. Pass `mine` for what the player does or suffers. Everyone else shares one lane for crashes and one for small noises. A new effect that calls `Sfx.play` directly plays for all ten mechs.
 - `News` shows one strip at a time. The rest wait, a strip about the same event replaces the old one, and a `warn` jumps the queue because it answers a press. `News.lift` moves the strips above THE BOX while it is open.
 - In a rematch the server sets `Rival` on the rival's model. `plateFor` in `Hud.luau` draws that name on a red tag seen from 600 studs.
+
+## THE CLIMB (the main mode since 2026-12-23)
+**Rip a part off. Bolt it on. Fight something bigger.** One robot, one foe at a time, five foes, one number: your height.
+
+Craft words for it: *trophy* (the one oversized part a foe carries), *socket* (armL, armR, shoulderL, shoulderR, back), *limb pool* (one health number per limb), *hull* (the core's health), *rung* (foe 1 to 5), *ghost arm* (outline in the empty socket), *drop-in*, *hit-stop*, *patchwork*, *shelf part* (the one you keep).
+
+Design:
+- `Sim/Climb.luau` holds every number (foes, sizes, hulls, height) and a pure fight model for the difficulty curve. `Sim/Graft.luau` turns a list of worn parts into blocks. A part is a small record `{gun, paint, big, size, rung}`, never a pile of leftover blocks, so a torn arm is always whole.
+- A climb robot has one health pool for the hull and one for each limb (`route` on the mech in `Mechs.luau`). A hit anywhere on an arm wears its shoulder; at zero the whole arm comes off. Torso and legs feed the hull.
+- Growth: height in metres is height in studs. `cell = height / 6.5`. `Mechs.regraft` changes the live robot in place (same id, speed, aim); the client rebuilds its shell on the `Rev` attribute and plays the growth from the old size.
+- `server/Climb.luau` runs it: one arena per player, one foe alive, mercy floor on the hull until the first bolt-on.
+- Client: `Ui/ClimbHud.luau` (doll with height, foe with health, five pips, one hint), `Ui/ClimbEnd.luau` (KEEP ONE PART).
+- Saves: `profile.climb = {runs, best, clears, shelf}`. The yard opens after 3 finished runs.
