@@ -158,3 +158,33 @@ task.spawn(function()
 	into("dream")
 	log("back in the same dream", phase == "dream" and began == first)
 end)
+-- the way of the camera, for path.py: no change may jump with friends either
+local cam = workspace.CurrentCamera
+local last, at, first, lines = cam.CFrame, os.clock(), os.clock(), {}
+game:GetService("RunService").PreRender:Connect(function()
+	local now = os.clock()
+	local dt = now - at
+	if dt > 0 then
+		at = now
+		local p = cam.CFrame.Position
+		local _, ang = (last.Rotation:Inverse() * cam.CFrame.Rotation):ToAxisAngle()
+		last = cam.CFrame
+		table.insert(
+			lines,
+			string.format(
+				"CAM %.4f %.2f %.2f %.2f x turn=%.0f fov=%.1f %s",
+				now - first,
+				p.X,
+				p.Y,
+				p.Z,
+				math.deg(math.abs(ang)) / dt,
+				cam.FieldOfView,
+				phase
+			)
+		)
+		if #lines >= 60 then
+			print(table.concat(lines, "\n"))
+			table.clear(lines)
+		end
+	end
+end)

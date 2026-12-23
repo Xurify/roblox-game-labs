@@ -241,7 +241,11 @@ hear.hello = function(d)
 	Turn.build()
 	Sound.place("room")
 	task.delay(0.15, Lids.open)
-	task.delay(1.1, Title.show, true)
+	task.delay(1.1, function()
+		if Watch.phase == "title" then
+			Title.show(true)
+		end
+	end)
 	task.spawn(function() -- there is nothing to reset, and it would only cost you the night
 		for _ = 1, 8 do
 			if pcall(StarterGui.SetCore, StarterGui, "ResetButtonCallback", false) then
@@ -323,6 +327,10 @@ hear.phase = function(d)
 	Watch.log(d.phase, d.result)
 	if d.phase == "fall" then
 		ringing, hidden, low, lowSpeed, hugged = false, false, 0, 0, 0
+		if Evening.titled then -- a friend went to sleep while you were still on the title
+			Title.show(false)
+			Evening.titled = false
+		end
 		Hud.home(false)
 		Hud.result(nil)
 		Hands.mode("none")

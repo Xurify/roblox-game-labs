@@ -49,17 +49,18 @@ local knob = image(Sew.button("sleep", 37, Color3.fromRGB(200, 56, 50), Sew.crea
 image(Letters.glyph("Play", 48), 44, 6).ImageColor3 = Color3.fromRGB(62, 50, 104)
 Motion.button(strap, { down = 0.96, hover = 1.03 })
 
+local function away()
+	Motion.spring(strap, { Position = UDim2.new(0.5, 0, 1, 90) }, 5, 1, function()
+		strap.Visible = open
+	end)
+end
 local function play()
 	if open then
 		open = false
 		Motion.scaleOf(knob).Scale = 0.8
 		Motion.spring(Motion.scaleOf(knob), { Scale = 1 }, 5, 0.4)
 		Sound.play("press")
-		task.delay(0.09, function()
-			Motion.spring(strap, { Position = UDim2.new(0.5, 0, 1, 90) }, 5, 1, function()
-				strap.Visible = open
-			end)
-		end)
+		task.delay(0.09, away)
 		Title.on.play()
 	end
 end
@@ -85,6 +86,8 @@ function Title.show(on: boolean)
 	if on then
 		strap.Visible = true
 		Motion.spring(strap, { Position = UDim2.new(0.5, 0, 1, -86) }, 3.2, 0.6)
+	elseif strap.Visible then
+		away()
 	end
 end
 
