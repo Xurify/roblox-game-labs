@@ -262,7 +262,9 @@ local Config = {
 		MaxAlive = 13,
 		WalkSeconds = 2.0,
 		Hunters = { 1, 2, 2, 3 }, -- foes per player that go past the squad, by wave
-		HunterBite = { 1, 1, 1, 1.75 }, -- how hard they hit, by wave: gentle at first, standing still is fatal from wave 4
+		HunterBite = { 1, 1, 1, 2.1 }, -- how hard they hit, by wave: gentle at first, standing still is fatal from wave 4
+		HunterWindUp = 0.6, -- they lift their weapon long enough to be read, dodged or broken
+		FirstBite = 0.6, -- the share of its blow any foe lands until you have one run behind you
 		AllyLeaves = 0.3, -- share of a foe's health squadmates leave for you once they have half the kills
 	},
 	Bosses = {

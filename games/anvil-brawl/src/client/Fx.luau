@@ -295,26 +295,14 @@ local function rootOf(m: any): BasePart?
 	return if r and r:IsA("BasePart") then r else nil
 end
 
--- a hammer lifted against you glows for as long as it can be broken
-local function raised(m: Instance?, secs: number)
-	local r = rootOf(m)
-	if not m or not r then
-		return
+-- a weapon lifted against you breathes in; Creatures paints the body that lifts it
+local warnedAt = 0
+local function raised(m: Instance?)
+	local r, me = rootOf(m), rootOf(lp.Character)
+	if r and me and (r.Position - me.Position).Magnitude < 16 and os.clock() - warnedAt > 1.1 then
+		warnedAt = os.clock()
+		Sfx.play("warn", { at = r.Position, vol = 0.5, pitch = rng:NextNumber(1.35, 1.7) })
 	end
-	local glow = Instance.new("Highlight")
-	glow.DepthMode = Enum.HighlightDepthMode.Occluded
-	glow.FillColor = P.Molten
-	glow.OutlineColor = P.Bone
-	glow.FillTransparency = 0.8
-	glow.Adornee = m
-	glow.Parent = m
-	TweenService:Create(glow, TweenInfo.new(secs, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-		FillTransparency = 0.15,
-	}):Play()
-	Sfx.play("warn", { at = r.Position, vol = 0.6, pitch = 1.5 })
-	task.delay(secs, function()
-		glow:Destroy()
-	end)
 end
 
 function Fx.whirl(m: Instance?, windUp: number)
@@ -515,11 +503,9 @@ local function ring(pos: Vector3, radius: number, color: Color3, life: number, f
 	Debris:AddItem(p, life + 0.05)
 end
 
-local DANGER = Color3.fromRGB(255, 34, 132)
 local function telegraph(d: any)
 	local pos = groundAt(d.p)
-	-- One colour means "get out", and nothing else in the game wears it.
-	local p, rim = mark(pos, d.r, "rim", DANGER)
+	local p, rim = mark(pos, d.r, "rim", P.Danger)
 	local fill = rim:Clone()
 	fill.ImageTransparency = 0.5
 	Motion.tween(fill, d.t, { ImageTransparency = 0.1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -919,7 +905,7 @@ function Fx.start()
 	Net.on("swing", function(d)
 		Fx.swing(d.m, d.w or 0.12)
 		if d.m ~= lp.Character and (d.w or 0) >= Config.Clang.WindUp then
-			raised(d.m, d.w)
+			raised(d.m)
 		end
 		local root = if d.d and d.m == lp.Character then rootOf(d.m) else nil
 		if root then -- turn into the blow

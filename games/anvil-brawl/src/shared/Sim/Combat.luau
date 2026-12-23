@@ -41,9 +41,10 @@ function Combat.hunters(wave: number, cfg: any): number
 	local h = cfg.Waves.Hunters
 	return h[math.clamp(wave, 1, #h)]
 end
-function Combat.hunterBite(wave: number, cfg: any): number
+function Combat.hunterBite(wave: number, firstRun: boolean, cfg: any): number
 	local h = cfg.Waves.HunterBite
-	return h[math.clamp(wave, 1, #h)]
+	local bite = h[math.clamp(wave, 1, #h)]
+	return if firstRun then math.min(bite, cfg.Waves.FirstBite) else bite
 end
 
 function Combat.isBossWave(wave: number, cfg: any): boolean

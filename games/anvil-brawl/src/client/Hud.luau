@@ -336,6 +336,14 @@ function Hud.blow(n: number)
 	end)
 end
 
+-- The count of the last blow gets the stage first; banners about it wait their turn.
+local function afterBlow()
+	task.wait(0.35)
+	if blow then
+		task.wait(1.35)
+	end
+end
+
 -- The goal chip steps aside while something else is telling you what to do.
 function Hud.quiet(on: boolean)
 	if goalBox then
@@ -1007,12 +1015,15 @@ function Hud.start()
 		Hud.announce(d.text, d.tone)
 		Sfx.play("bellows")
 	end)
+	local wonAt = -10
 	Net.on("win", function(d)
 		-- the bench has its own fanfare: keep the news for when the player looks up from it
 		local t0 = os.clock()
 		while layer:GetAttribute("Forge") and os.clock() - t0 < 8 do
 			task.wait(0.1)
 		end
+		wonAt = os.clock()
+		afterBlow()
 		Hud.splash(d.text, d.sub, P.Molten)
 		Sound.fanfare(true)
 		UI.fly(layer.AbsoluteSize / 2, scrapTag, 9, function()
@@ -1030,17 +1041,16 @@ function Hud.start()
 	end)
 	Net.on("wave", function(d)
 		if d.cleared then
-			task.spawn(function() -- the count of the last blow gets the stage first
-				task.wait(0.35)
-				if blow then
-					task.wait(1.35)
+			task.spawn(function()
+				afterBlow()
+				if os.clock() - wonAt > 3 then -- a bigger banner already says it
+					Hud.splash(
+						"Wave " .. tostring(d.wave) .. " cleared",
+						if d.best then "Your best yet" else nil,
+						C.good,
+						true
+					)
 				end
-				Hud.splash(
-					"Wave " .. tostring(d.wave) .. " cleared",
-					if d.best then "Your best yet" else nil,
-					C.good,
-					true
-				)
 			end)
 			Sound.fanfare(d.best == true)
 			waveCap.Text = "NEXT IN"

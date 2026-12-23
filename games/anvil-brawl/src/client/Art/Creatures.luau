@@ -514,6 +514,8 @@ type Body = {
 	clock: number,
 	veil: number,
 	flight: number?, -- seconds since it left as a cannonball
+	lit: boolean?, -- winding up a blow at you
+	ally: boolean,
 }
 local bodies: { [Instance]: Body } = {}
 local crowd: Model
@@ -945,6 +947,8 @@ local function adopt(inst: Instance, keep: (any) -> any)
 		clock = os.clock(),
 		veil = 0,
 		flight = nil,
+		lit = false,
+		ally = model:GetAttribute("Side") == "hero",
 	}
 	bodies[model] = b
 	if look ~= "furnace" then
@@ -1069,6 +1073,21 @@ function Creatures.start()
 		if b then
 			b.attackAt = b.clock
 			b.windUp = d.w or 0.3
+			local mine = Players.LocalPlayer.Character
+			local me = mine and mine:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if me and not b.ally and (me.Position - b.root.Position).Magnitude < 9 + 3 * b.k then
+				b.lit = true -- about to hit you: it wears the danger colour until the blow lands
+				for _, bit in b.bits do
+					bit.part.Color = P.Danger
+					bit.part.Material = Neon
+				end
+			end
+		end
+	end)
+	Net.on("clang", function(d) -- a broken blow is never followed through
+		local b = d.m and bodies[d.m]
+		if b then
+			b.attackAt = -10
 		end
 	end)
 	Net.on("telegraph", function(d)
@@ -1148,11 +1167,13 @@ function Creatures.start()
 				end
 			end
 			b.hp = b.hum.Health
-			if b.flash and t - b.hurtAt > 0.07 then
+			local over = b.lit and t - b.attackAt >= b.windUp
+			if over or (b.flash and t - b.hurtAt > 0.07) then
 				b.flash = false
+				b.lit = b.lit and not over
 				for _, bit in b.bits do
-					bit.part.Color = bit.color
-					bit.part.Material = bit.material
+					bit.part.Color = if b.lit then P.Danger else bit.color
+					bit.part.Material = if b.lit then Neon else bit.material
 				end
 			end
 			if b.bar and b.fill then

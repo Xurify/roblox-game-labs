@@ -26,6 +26,7 @@ local Palette = {
 	Brass = C(222, 164, 74),
 	Red = C(214, 58, 44),
 	Violet = C(150, 96, 210),
+	Danger = C(255, 34, 132), -- "this is about to hurt you", and nothing else in the game wears it
 }
 
 local display = Font.new("rbxasset://fonts/families/DenkOne.json", Enum.FontWeight.Regular)

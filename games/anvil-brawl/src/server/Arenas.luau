@@ -604,6 +604,17 @@ local function fillSquad()
 	end
 end
 
+-- Nobody in the ring has a finished run yet.
+local function firstRun(): boolean
+	for _, p in members(pit.members) do
+		local d = Ctx.Store.get(p)
+		if d and d.pitBest > 0 then
+			return false
+		end
+	end
+	return true
+end
+
 local chute = 1
 local function spawnMob(kind: string)
 	local humans = #members(pit.members)
@@ -638,6 +649,7 @@ local function spawnMob(kind: string)
 		knockTaken = 1 / e.size,
 		role = "enemy",
 		data = { windUp = 0.45 },
+		dmgMult = Combat.hunterBite(1, firstRun(), Config),
 		onDeath = function(dead, killer)
 			if killer and killer.kind == "ally" then
 				pit.allyKills += 1
@@ -698,7 +710,7 @@ local function spawnPitBoss()
 		knockTaken = 0.12,
 		role = "enemy",
 		data = { windUp = 0.6, nextSlam = os.clock() + 3, slamScale = 0.8, tier = 1, hunter = true },
-		dmgMult = Combat.hunterBite(pit.wave, Config),
+		dmgMult = Combat.hunterBite(pit.wave, firstRun(), Config),
 		onDeath = function(dead)
 			local sc, xp = Combat.pitBossReward(pit.wave, Config)
 			pitReward(sc, xp, dead.root.Position + Vector3.new(0, 6, 0))
@@ -757,7 +769,8 @@ local function assignHunters()
 	end)
 	for i = 1, math.min(want, #spare) do
 		spare[i].data.hunter = true
-		spare[i].dmgMult = Combat.hunterBite(pit.wave, Config)
+		spare[i].data.windUp = Config.Waves.HunterWindUp
+		spare[i].dmgMult = Combat.hunterBite(pit.wave, firstRun(), Config)
 	end
 end
 
