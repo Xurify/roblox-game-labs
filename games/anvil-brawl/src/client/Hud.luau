@@ -462,13 +462,13 @@ local function setGoal(text: string, icon: string)
 	shownGoal, shownIcon = text, icon
 	goalLabel.Text = text
 	UI.clear(goalIcon)
-	UI.icon(goalIcon, if icon == "fire" then "flame" else icon, 28, P.EmberDeep)
+	UI.icon(goalIcon, if icon == "fire" then "flame" else icon, 34, P.EmberDeep)
 	local w = math.clamp(
-		game:GetService("TextService"):GetTextSize(text, 24, Enum.Font.DenkOne, V2(1000, 40)).X + 92,
-		210,
-		480
+		game:GetService("TextService"):GetTextSize(text, 32, Enum.Font.DenkOne, V2(1000, 40)).X + 108,
+		240,
+		600
 	)
-	Motion.spring(goalTag, { Size = UDim2.fromOffset(w, 54) }, 3, 0.7)
+	Motion.spring(goalTag, { Size = UDim2.fromOffset(w, 66) }, 3, 0.7)
 	Motion.pop(goalTag, 0.12)
 end
 
@@ -706,17 +706,17 @@ function Hud.start()
 	layer = UI.screen("Hud", 5)
 
 	-- what to do next -------------------------------------------------------------------------
-	goalBox = UI.group(layer, UDim2.fromOffset(480, 54), UDim2.fromOffset(18, 72))
+	goalBox = UI.group(layer, UDim2.fromOffset(600, 66), UDim2.fromOffset(18, 72))
 	Screen.autoScale(goalBox, 0.72)
-	goalTag = UI.plate(goalBox, "bone", UDim2.fromOffset(300, 54))
-	goalIcon = UI.group(goalTag, UDim2.fromOffset(56, 52))
-	goalLabel = UI.label(goalTag, "", 24, Color3.fromRGB(84, 34, 26), {
+	goalTag = UI.plate(goalBox, "bone", UDim2.fromOffset(300, 66))
+	goalIcon = UI.group(goalTag, UDim2.fromOffset(62, 64))
+	goalLabel = UI.label(goalTag, "", 32, Color3.fromRGB(84, 34, 26), {
 		face = "display",
 		x = "left",
-		size = UDim2.new(1, -58, 1, -2),
-		pos = UDim2.fromOffset(54, 0),
+		size = UDim2.new(1, -66, 1, -2),
+		pos = UDim2.fromOffset(62, 0),
 	})
-	cluster(goalBox, UDim2.fromOffset(-480, 0))
+	cluster(goalBox, UDim2.fromOffset(-600, 0))
 
 	-- purse and doors -------------------------------------------------------------------------
 	local right = UI.group(layer, UDim2.fromOffset(520, 46), UDim2.new(1, -16, 0, 10), V2(1, 0))
