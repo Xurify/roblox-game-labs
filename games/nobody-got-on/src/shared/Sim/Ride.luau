@@ -712,10 +712,11 @@ function Ride.step(night: Night, dt: number, input: Input): { News }
 		else
 			night.picking = 0
 		end
-		if night.picking > 0.6 then
+		-- left goes on, right goes home: as the two signs stand on the road
+		if night.picking < -0.6 then
 			Ride.choose(night, "next")
 			table.insert(news, { what = "way", way = "next" } :: News)
-		elseif night.picking < -0.6 or night.t - night.since > Ride.FORK_WAIT then
+		elseif night.picking > 0.6 or night.t - night.since > Ride.FORK_WAIT then
 			Ride.choose(night, "depot")
 			table.insert(news, { what = "way", way = "depot" } :: News)
 		end

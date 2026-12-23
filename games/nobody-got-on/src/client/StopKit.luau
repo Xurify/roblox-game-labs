@@ -30,6 +30,7 @@ export type Stand = {
 	opened: number?,
 	seconds: number,
 	built: boolean,
+	took: number, -- seconds it took to build
 	shown: boolean,
 	offset: number,
 	gone: boolean,
@@ -80,6 +81,7 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 		opened = nil,
 		seconds = rule.seconds,
 		built = false,
+		took = 0,
 		shown = false,
 		offset = -1e4,
 		gone = false,
@@ -104,7 +106,7 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 		figure = function(i, at)
 			local g = card.guests[i]
 			local f = deps.folk.new(place, g.kind, g.seed, g.version)
-			f:sit(at)
+			f:sit(at, true)
 			f:step(0)
 			s.figures[i] = f
 			return f
@@ -143,6 +145,7 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 		view = view,
 		hold = Hands.hold,
 	}
+	local began = os.clock()
 	task.spawn(function()
 		guard(card.id, "new", function()
 			local part = (require :: any)(partModule).new(kit, rule.plan(card.order))
@@ -159,6 +162,7 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 			end
 		end
 		s.goals = table.clone(s.rest)
+		s.took = os.clock() - began
 		s.built = true
 	end)
 	return s

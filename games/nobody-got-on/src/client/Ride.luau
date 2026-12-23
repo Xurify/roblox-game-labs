@@ -48,7 +48,7 @@ local phase = "wait"
 local leg = { kind = "town", seed = 1, length = 1, dist = 0, ending = "stop" }
 local dist, speed, x, hold = 0, 0, 0, 12
 local xServer = 0
-local travel, visual = 0, 0 -- studs since the start, studs a second
+local visual = 0 -- studs a second
 local driver: number? = nil
 local stand: StopKit.Stand? = nil
 local old: { stand: StopKit.Stand?, depot: Model?, z: number }? = nil -- what rolls away behind us
@@ -96,10 +96,13 @@ tint.Name = "Blink"
 tint.Parent = Lighting
 local dark = 0 -- seconds the light is out
 
-local function call(o: any, name: string, ...: any)
-	if o[name] then
-		o[name](o, ...)
+-- the stand-ins know fewer words than the real bus, road and passengers
+local function call(o: any, name: string, ...: any): boolean
+	if o[name] == nil then
+		return false
 	end
+	o[name](o, ...)
+	return true
 end
 
 -- ---------------------------------------------------------------- passengers
@@ -150,7 +153,7 @@ end
 
 local function sit(f: Figure)
 	f.seated = true
-	f.folk:sit(seatOf(f.card))
+	f.folk:sit(seatOf(f.card), true)
 end
 
 local function want(f: Figure, what: string?)
@@ -178,7 +181,16 @@ local function board(card: any)
 	brought += 1
 	if from then
 		if not folk then
-			f.folk:sit(CFrame.new(from + Vector3.new(0, 1.5, 0)))
+			f.folk:sit(CFrame.new(from + Vector3.new(0, 1.5, 0)), true)
+		end
+		deps.sound("aboard", from)
+		local function there()
+			f.seated = true
+			deps.sound("sit", seatOf(card).Position)
+		end
+		-- the real passengers know the way themselves
+		if call(f.folk, "board", card.row, card.side, there) then
+			return
 		end
 		local z = BusPlan.ROW_Z[card.row]
 		local sx = if card.side == "L" then -1 else 1
@@ -192,7 +204,6 @@ local function board(card: any)
 			sit(f)
 			deps.sound("sit", seatOf(card).Position)
 		end)
-		deps.sound("aboard", from)
 	else
 		sit(f)
 	end
@@ -218,18 +229,21 @@ local function wayOut(f: Figure): { Vector3 }
 end
 
 -- ---------------------------------------------------------------- the road
-local function setLeg(l: any, fresh: boolean)
-	leg = l
-	dist = l.dist
-	if fresh then
-		deps.road:setLeg(l.kind, l.seed, l.length)
-	end
-end
-
 -- studs until the bus stands, with the soft brake at the end
 local function ahead(rest: number): number
 	local v = Rules.SPEED
 	return if rest <= 0 then 0 elseif rest < BRAKE then v * rest * rest / (2 * BRAKE) else v * (rest - BRAKE / 2)
+end
+
+local before = 0 -- seconds of the leg that belong to the road before the fork
+local function setLeg(l: any, start: number?)
+	leg = l
+	dist = l.dist
+	before = start or 0
+	deps.road:setLeg(l.kind, l.seed, ahead(l.length - before))
+	if l.ending == "fork" then
+		call(deps.road, "setFork", true)
+	end
 end
 
 local function clearTags()
@@ -298,7 +312,7 @@ end
 
 local function showDepot()
 	if not depot then
-		depot = Depot.new(deps.parent)
+		depot = Depot.new(deps.parent, deps.road.depot)
 	end
 	local d = depot :: Depot.Depot
 	d.model.Parent = deps.parent
@@ -355,7 +369,7 @@ function on.night(d)
 	for row = 0, 5 do
 		call(deps.bus, "setLamp", row, 1)
 	end
-	setLeg(d.leg, true)
+	setLeg(d.leg)
 	speed, visual, x, xServer, hold = 0, 0, d.x, d.x, 12
 	setPhase(d.phase)
 	driver = d.driver
@@ -425,7 +439,7 @@ function on.left(d)
 		end
 	end
 	rollAway()
-	setLeg(d.leg, true)
+	setLeg(d.leg)
 	speed, visual = 0, 0
 	setPhase("road")
 	brought, doneHere, cordOn = 0, false, false
@@ -550,7 +564,8 @@ function on.fork(d)
 	deps.sound("fork")
 end
 function on.way(d)
-	setLeg(d.leg, d.way == "depot")
+	call(deps.road, "take", if d.way == "next" then "L" else "R")
+	setLeg(d.leg, d.leg.dist)
 	setPhase("road")
 	deps.sound("way")
 end
@@ -578,14 +593,15 @@ function on.off(d)
 	figures[d.id] = nil
 	table.insert(left, f)
 	f.folk:leave(if d.right then "wrong" else "sad")
-	local path = wayOut(f)
-	table.insert(path, Vector3.new(15, BusPlan.GROUND, -10))
-	f.folk:walk(path, function()
-		-- it stays there and looks after the bus
-		f.folk:walk({ Vector3.new(15, BusPlan.GROUND, -10.2) })
-	end)
+	if not f.folk.board then
+		local path = wayOut(f)
+		table.insert(path, Vector3.new(15, BusPlan.GROUND, -10))
+		f.folk:walk(path)
+		if d.right then
+			f.folk:reveal()
+		end
+	end
 	if d.right then
-		f.folk:reveal()
 		deps.sound("reveal", seatOf(f.card).Position)
 	else
 		deps.sound("sad", seatOf(f.card).Position)
@@ -598,6 +614,7 @@ function on.rattle()
 	Hands.shake = math.max(Hands.shake, 0.35)
 end
 function on.bump()
+	call(deps.road, "bump", 1)
 	deps.sound("bump")
 	Hands.shake = 1
 end
@@ -639,8 +656,10 @@ function on.lost(d)
 			lampTime[row] = nil :: any
 			deps.sound("lampout")
 			if row == 1 and f then
-				f.folk:reveal()
-				f.folk:sit(BusPlan.DRIVER)
+				if not call(f.folk, "take", BusPlan.DRIVER) then
+					f.folk:reveal()
+					f.folk:sit(BusPlan.DRIVER)
+				end
 				call(deps.bus, "setSteer", 1)
 			end
 			task.wait(0.3)
@@ -674,9 +693,14 @@ on["end"] = function(d: any)
 						f.use = nil
 					end
 					f.folk:leave("home")
-					local path = wayOut(f)
-					table.insert(path, Vector3.new(26 + math.random() * 10, BusPlan.GROUND, -30 + math.random() * 24))
-					f.folk:walk(path)
+					if not f.folk.board then
+						local path = wayOut(f)
+						table.insert(
+							path,
+							Vector3.new(26 + math.random() * 10, BusPlan.GROUND, -30 + math.random() * 24)
+						)
+						f.folk:walk(path)
+					end
 					task.wait(0.35)
 					total += r.pay
 					Hud.pop("+" .. r.pay, BusPlan.DOOR.Position + Vector3.new(-1, 6.4, 0))
@@ -800,13 +824,12 @@ function Ride.step(dt: number)
 	local v = if phase == "road" or phase == "cord" then Rules.SPEED * speed * math.clamp(rest / BRAKE, 0, 1) else 0
 	visual += (v - visual) * math.min(1, dt * 6)
 	local go = visual * dt
-	travel += go
+	local studs = ahead(leg.length - before) - ahead(rest)
 	local pull = Rules.bend(leg.seed, dist)
-	deps.road:setTravel(travel, visual)
+	deps.road:setTravel(studs, visual)
 	deps.road:setSway(x)
-	call(deps.road, "setBend", pull)
 	call(deps.bus, "setSpeed", visual)
-	call(deps.bus, "lean", pull * speed + steer * 0.4)
+	call(deps.bus, "lean", deps.road.pull or pull * speed + steer * 0.4)
 	call(deps.bus, "setSteer", if mine then steer else -x * 0.6 - pull * 0.3)
 
 	-- places roll in and out
@@ -888,6 +911,13 @@ function Ride.step(dt: number)
 		else
 			-- it stands on the road behind us and gets smaller
 			local m = f.folk.model
+			local function gone()
+				f.folk:destroy()
+			end
+			if m and not f.stood and call(deps.road, "drop", m, gone) then
+				table.remove(left, i)
+				continue
+			end
 			f.stood = f.stood or (if m then m:GetPivot() else CFrame.identity)
 			f.drift = (f.drift or 0) + go
 			if m then

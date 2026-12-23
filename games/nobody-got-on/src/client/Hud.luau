@@ -2,7 +2,7 @@
 --[[ Hud: almost nothing. A sticker on the thing you can use, the bell, two road signs at the fork, your coins.
   Hud.step(dt, camera)
   Hud.cord(on)                show the bell with its key
-  Hud.fork(info?)             { home = coins you keep, next = coins for each new passenger, pick = -1 to 1, can = boolean }
+  Hud.fork(info?)             { home = coins you keep, next = coins for each new passenger, pick = -1 left to 1 right, can = boolean }
   Hud.coins(n, show)          the purse
   Hud.pop(text, at, colour?)  a small number that flies up from a place in the world
   Hud.dark(k, seconds)        0 = see everything, 1 = black
@@ -202,8 +202,8 @@ local function sign(name: string, words: string, x: number, colour: string, lett
 	end)
 	return { frame = f, money = money, scale = scale, key = k }
 end
-local home = sign("Depot", "Depot", 0.24, "4F7A5B", "A")
-local onward = sign("NextStop", "Next stop", 0.76, "3F6FA8", "D")
+local home = sign("Depot", "Depot", 0.76, "4F7A5B", "D")
+local onward = sign("NextStop", "Next stop", 0.24, "3F6FA8", "A")
 export type Fork = { home: number, next: number, pick: number, can: boolean }
 function Hud.fork(info: Fork?)
 	fork.Visible = info ~= nil
@@ -211,10 +211,10 @@ function Hud.fork(info: Fork?)
 		home.money.Text = tostring(info.home)
 		onward.money.Text = tostring(info.next)
 		onward.frame.Visible = info.can
-		home.scale.Scale = 1 + math.max(0, -info.pick) * 0.25
-		onward.scale.Scale = 1 + math.max(0, info.pick) * 0.25
-		home.frame.Rotation = -2 - math.max(0, -info.pick) * 4
-		onward.frame.Rotation = 2 + math.max(0, info.pick) * 4
+		home.scale.Scale = 1 + math.max(0, info.pick) * 0.25
+		onward.scale.Scale = 1 + math.max(0, -info.pick) * 0.25
+		home.frame.Rotation = 2 + math.max(0, info.pick) * 4
+		onward.frame.Rotation = -2 - math.max(0, -info.pick) * 4
 	end
 end
 

@@ -8,3 +8,32 @@
 | It moves a row when nobody looks | One rule, visible without words, and it makes the mirror matter | guess | "do not look away" is a known trick |
 | The bus stands still, the world moves | People can walk in the bus without sliding, and the landscape is only drawn on each player's own computer | guess, to be measured | everybody must see the same road |
 | No once-a-day content | The owner doubts it fits Roblox | the owner's words, 2026-12-23 | |
+
+## The rules (2026-12-23)
+
+"Measured" here means measured by us with simulated players: 300 or more nights for each number, `python scripts/fair.py`. A simulated player walks at 13 studs/s, overlooks a sign 1 time in 10 and notices a changed seat 1 time in 2. Real people will differ; these numbers are a start, not proof.
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| Its patience runs on while you look at it; it moves in the moment you look away | With a pause while watched, a player who only stares at the mirror never loses, and four players never lose either | measured: careful players with four won five-stop nights 100 % of the time before, 58 % now | somebody may feel cheated when it moves right after a look |
+| From stop 3 on the light in the bus goes out for half a second now and then. Then nobody sees anything | Otherwise four people always see every seat and it can never move. It is also a warning everyone understands | measured (99 % to about 80 % with four); the picture itself is a guess | not in design.md, new |
+| It asks for its first thing by its own clock: 5 s after it sat down, later 8, 11 to 15 | So there is always a fair test, and it does not depend on how many others ask | measured: no unfair night in 2,700 | |
+| The sign needs time: 1.5 s on the first night, up to 6 s at stop 5 | A full cup looks the same in both hands at first. Late nights cost attention, not reflexes | guess, tuned by measuring | waiting six seconds beside a cup may be dull |
+| It always comes in through the back row. A second one waits until the first has moved up | Starting in row 3 it was in row 1 after 16 s, which nobody could answer | measured: that was the main reason careful players lost | |
+| Row 1 only after it asked for something and moved once, and at least 5 s there before it takes the wheel | "At least two honest signs", from design.md | measured, spec `tests/ride.spec.luau` | |
+| If both seats in front of it are taken it changes places with a passenger | It must be able to come closer in a full bus. It also makes "somebody sits elsewhere" a hint and no proof | guess | |
+| At most 8 passengers | Ten seats, and two must stay free for the wrong ones. More seats as a thing to buy are dropped for now | our bus plan | design.md wanted more seats; that needs the second floor |
+| Each stop gives 2 passengers at first, 1 or 2 later, 3 at the first stop with three or more players | The eight seats have to last for five stops, or going on makes no sense | measured: before, the bus was full after four stops | |
+| Pay belongs to the stop where somebody got on: 5, 8, 12, 18, 25 | You see at the fork what the next one is worth | guess | |
+| The fork is steered: left goes on, right goes home, and the bus waits up to 25 s | No menu, and the same as the signs on the road | guess | a passenger at the back may miss it, so it goes home alone |
+| Steering counts after 0.8 s, then the bus holds its lane for 12 s again | One person can drive and look after people: 12 s away, 1 s back at the wheel | guess, played in the lab | |
+| Two stops of night 1 always come without a fork | design.md | | |
+| The person put off by mistake stands at the first stop of the next night | design.md | | |
+| Coins buy things you see in the bus, two at a time have a price tag, only at the depot | No shop screen, no list | guess | with friends only the one who has been there longest can buy, it is their bus |
+| A stove and a radio make passengers ask 8 % less often each | They should be worth more than a picture, but not needed to win | guess | |
+| Rare passengers: 1 in 12 and 1 in 60, they pay double | Same odds as the passenger builder uses for version 2 | guess | the odds are not shown in the game yet |
+| 20 places on the line map open at 0, 0, 3, 8, 16 ... 1,900 people home | 20 minutes a day opens about 14 in 28 days; two hours a day is not through on day 14 | measured, `tests/economy.spec.luau` | only four stops exist so far |
+
+### What did not work
+- A wrong one that shares its wishes with everybody else: with four players it was asked after 27 s, alone after a minute, so the two could not be balanced.
+- A longer wait before the sign as the only way to make nights harder: it hurts one player far more than four.

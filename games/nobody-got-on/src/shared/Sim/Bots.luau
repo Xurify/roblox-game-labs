@@ -226,7 +226,7 @@ function Bots.night(setup: Ride.Setup, how: { style: Style, players: number, sto
 				if go(b, BusPlan.WHEEL) then
 					b.face = -1
 					steer = if phase == "fork"
-						then (if night.stops < how.stops then 1 else -1)
+						then (if night.stops < how.stops then -1 else 1)
 						else math.clamp(-night.x * 3, -1, 1)
 					-- a look in the mirror, then the road again, never quite the same length
 					b.glance -= DT

@@ -158,8 +158,8 @@ return function(t)
 		t.eq(n.phase, "road")
 		t.eq(n.putOff.wrong, 1)
 	end)
-	t.test("the fork: right goes on, left goes home, nobody at the wheel goes home", function()
-		for _, c in { { 1, "stop" }, { -1, "home" } } do
+	t.test("the fork: left goes on, right goes home, nobody at the wheel goes home", function()
+		for _, c in { { -1, "stop" }, { 1, "home" } } do
 			local n = riding(3)
 			while n.phase == "road" do
 				Ride.step(n, 0.1, {

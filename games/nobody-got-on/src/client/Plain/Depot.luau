@@ -11,7 +11,27 @@ local cf, v3 = CFrame.new, Vector3.new
 
 export type Depot = { model: Model, parts: { BasePart }, rest: { CFrame }, goals: { CFrame }, z: number }
 
-function Depot.new(parent: Instance): Depot
+local function wrap(m: Model, parent: Instance): Depot
+	local d: Depot = { model = m, parts = {}, rest = {}, goals = {}, z = 0 }
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			table.insert(d.parts, p)
+			table.insert(d.rest, p.CFrame)
+		end
+	end
+	d.goals = table.clone(d.rest)
+	m.Parent = parent
+	return d
+end
+
+-- made = the road's own depot, when it has one
+function Depot.new(parent: Instance, made: (() -> Model)?): Depot
+	if made then
+		local ok, m = pcall(made)
+		if ok and m then
+			return wrap(m, parent)
+		end
+	end
 	local m = Instance.new("Model")
 	m.Name = "Depot"
 	local G = BusPlan.GROUND
@@ -80,16 +100,7 @@ function Depot.new(parent: Instance): Depot
 		Make.part(m, v3(2, 2, 0.6), cf(33.2, G + 1, -38 + s * 4), "5A3B2B")
 	end
 	Make.ball(m, v3(2.4, 2.4, 3.4), cf(33, G + 1.2, -30), "8A4B32", { Material = Enum.Material.Leather })
-	local d: Depot = { model = m, parts = {}, rest = {}, goals = {}, z = 0 }
-	for _, p in m:GetDescendants() do
-		if p:IsA("BasePart") then
-			table.insert(d.parts, p)
-			table.insert(d.rest, p.CFrame)
-		end
-	end
-	d.goals = table.clone(d.rest)
-	m.Parent = parent
-	return d
+	return wrap(m, parent)
 end
 
 function Depot.at(d: Depot, z: number)

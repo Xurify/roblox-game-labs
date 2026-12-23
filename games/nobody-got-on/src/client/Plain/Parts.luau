@@ -33,6 +33,8 @@ local TAGS: { [string]: CFrame } = {
 Parts.TAGS = TAGS
 local PAINT: { [string]: string } = { red = "B4473F", green = "4F7A5B", plum = "6A4A7C", gold = "D9A441" }
 
+-- parts the real bus has itself, by its own names
+local BUILT_IN: { [string]: string } = { curtains = "curtains", plants = "plant" }
 local BUILD: { [string]: (Model) -> () } = {}
 function BUILD.stove(m)
 	local at = cf(4.4, 0, -20.4)
@@ -135,6 +137,11 @@ end
 
 function Parts.show(self: Parts, owned: { [string]: boolean }, paint: string, regulars: { string })
 	for id, build in BUILD do
+		-- the real bus has some of these built in
+		local own = BUILT_IN[id]
+		if own and pcall(self.bus.setPart, self.bus, own, owned[id] == true) then
+			continue
+		end
 		if owned[id] and not self.made[id] then
 			local m = Instance.new("Model")
 			m.Name = id

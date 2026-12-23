@@ -199,8 +199,19 @@ end
 
 export type Scene = { lamps: { PointLight }, t: number }
 
+-- carved once; the next visit only copies
+local made: { [string]: MeshPart } = {}
+
 function Scene.build(place: Model, spots: { any }, seed: number, rain: number): Scene
-	local made = Mesh.all(CARVE :: any)
+	local missing: { [string]: Shaper } = {}
+	for name, make in CARVE do
+		if not made[name] then
+			missing[name] = make
+		end
+	end
+	for name, part in Mesh.all(missing :: any) do
+		made[name] = part
+	end
 	local rng = Rng.new(seed + 3)
 	local function put(name: string, at: CFrame, scale: number?): MeshPart?
 		local t = made[name]
