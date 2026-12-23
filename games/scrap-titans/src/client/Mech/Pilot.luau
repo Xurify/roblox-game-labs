@@ -547,12 +547,18 @@ function Pilot.better(arms: Arms, userId: number): boolean
 	return not arms.real and source[userId] ~= nil
 end
 
--- Hands on two points; the shoulders sit left and right of `chest`.
+-- Hands on two points; the shoulders sit left and right of `chest`, and lean over to what is out of reach.
 function Pilot.poseArms(arms: Arms, chest: CFrame, wide: number, hands: Hands, parts: { BasePart }, to: { CFrame })
 	local body = arms.body
 	for side, goal in hands do
 		local s = if side == "Right" then 1 else -1
-		reach(body, side, (chest * CFrame.new(wide * s, 0, 0)).Position, goal, chest)
+		local shoulder = (chest * CFrame.new(wide * s, 0, 0)).Position
+		local arm, away = body.arms[side], goal - shoulder
+		local short = away.Magnitude - (arm.upper + arm.lower + arm.hand) * body.scale * 0.94
+		if short > 0 then
+			shoulder += away.Unit * short
+		end
+		reach(body, side, shoulder, goal, chest)
 	end
 	for _, p in body.all do
 		local cf = body.cf[p]
