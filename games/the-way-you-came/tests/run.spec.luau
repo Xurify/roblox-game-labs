@@ -207,7 +207,7 @@ return function(t)
 		local line = Run.line(w.run, 1)
 		local first = {} -- where the first doll is, also while it is still outside
 		function first.at()
-			local x, z = Run.at(line.samples, w.t - line.began - 15, 1)
+			local x, z = Run.at(line.path, w.t - line.began - 15, 1)
 			return x, z
 		end
 		while not Run.front(w.run, w.t) do

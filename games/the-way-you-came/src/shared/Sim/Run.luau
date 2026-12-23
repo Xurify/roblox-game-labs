@@ -40,6 +40,7 @@ seconds, then it stands until that step.
 local Config = require("../Config")
 local Contract = require("../Contract")
 local Crack = require("./Crack")
+local Hole = require("./Hole")
 local House = require("./House")
 local Trips = require("./Trips")
 local Walk = require("./Walk")
@@ -62,7 +63,9 @@ export type Doll = {
 export type Line = {
 	owner: number,
 	began: number,
-	samples: { Sample },
+	samples: { Sample }, -- every step the owner made
+	path: { Sample }, -- the same, but round the holes: where the dolls walk (Sim/Hole)
+	bent: number, -- so many of them are written for good
 	pulls: { number }, -- since began
 	dolls: { [number]: Doll },
 	entered: number, -- the newest doll that came in
@@ -127,6 +130,7 @@ export type Run = {
 	till: number?, -- choose, with friends: so long you have
 	cracks: { [string]: Crack.Hit },
 	crackAt: number,
+	holes: { Hole.Hole }, -- where two dolls broke tonight
 }
 
 local function say(run: Run, topic: string, data: any, to: number?)
@@ -186,6 +190,7 @@ local function fresh(run: Run)
 	run.till = nil
 	run.cracks = {}
 	run.crackAt = 0
+	run.holes = {}
 	run.lines = {}
 	run.old = {}
 	run.traps = {}
@@ -264,6 +269,7 @@ function Run.new(night: Contract.Night): Run
 		till = nil,
 		cracks = {},
 		crackAt = 0,
+		holes = {},
 	}
 	fresh(run)
 	return run
@@ -481,7 +487,7 @@ function Run.doll(line: Line, k: number, t: number): { x: number, z: number, yaw
 	if not doll or doll.state ~= "in" then
 		return nil
 	end
-	local x, z, yaw, i = at(line.samples, t - line.began - k * Config.Delay, doll.cursor)
+	local x, z, yaw, i = at(line.path, t - line.began - k * Config.Delay, doll.cursor)
 	doll.cursor = i
 	return { x = x, z = z, yaw = yaw }
 end
@@ -505,6 +511,30 @@ local function people(run: Run): { any }
 	return table.clone(run.saved)
 end
 
+-- The way round the holes for everything this line has walked since the last look.
+local function bend(run: Run, line: Line)
+	line.bent = Hole.bend(run.night, run.holes, line.samples, line.path, line.bent)
+end
+
+-- Two dolls broke here: from now on the others go round it. nil when there is a hole already.
+local function dig(run: Run, line: Line, a: Doll, b: Doll): Hole.Hole?
+	local x, z = (a.x + b.x) / 2, (a.z + b.z) / 2
+	if Hole.at(run.holes, x, z, 2.5) then
+		return nil
+	end
+	local function on(d: Doll): Hole.Mark
+		local dx, dz = Hole.heading(line.samples, math.min(d.cursor, #line.samples))
+		return { x = d.x, z = d.z, dx = dx, dz = dz }
+	end
+	local h = Hole.make(on(a), on(b))
+	table.insert(run.holes, h)
+	for _, l in run.lines do
+		l.bent = 0
+		bend(run, l)
+	end
+	return h
+end
+
 -- who: whose trap or whose dolls. The first few of a night pay, whichever way they broke.
 local function broken(run: Run, line: Line, doll: Doll, by: string, other: Doll?, who: number, t: number)
 	run.breaks += 1
@@ -512,10 +542,12 @@ local function broken(run: Run, line: Line, doll: Doll, by: string, other: Doll?
 	local n = if run.breaks <= Config.BreakPaid then Config.BreakPay else 0
 	doll.state = "gone"
 	local x, z = doll.x, doll.z
+	local hole: Hole.Hole? = nil
 	if other then
 		run.cracks[`{line.owner}:{doll.k}:{other.k}`] = nil -- it bursts with them
 		other.state = "gone"
 		x, z = (x + other.x) / 2, (z + other.z) / 2
+		hole = dig(run, line, doll, other)
 	end
 	say(run, "broken", {
 		owner = line.owner,
@@ -526,6 +558,7 @@ local function broken(run: Run, line: Line, doll: Doll, by: string, other: Doll?
 		other = if other then other.k else nil,
 		pay = n,
 		who = who,
+		hole = hole,
 	})
 	mark(run, t, if by == "trap" then "snap" else "crash", x, z)
 	pay(run, who, n)
@@ -812,7 +845,17 @@ local function begin(run: Run, p: Player, t: number)
 	p.before = {}
 	p.where = "in"
 	p.row = 0
-	local line: Line = { owner = p.id, began = t, samples = samples, pulls = {}, dolls = {}, entered = 0, sent = 0 }
+	local line: Line = {
+		owner = p.id,
+		began = t,
+		samples = samples,
+		path = {},
+		bent = 0,
+		pulls = {},
+		dolls = {},
+		entered = 0,
+		sent = 0,
+	}
 	table.insert(run.lines, line)
 	if not run.began then
 		run.began = t
@@ -1111,7 +1154,7 @@ function Run.touch(run: Run, id: number, owner: number, k: number, t: number): b
 	-- the client saw both a moment ago: any nearness within the last half second will do
 	local best = math.huge
 	for i = -5, 1 do
-		local x, z = at(line.samples, t + i * 0.1 - line.began - k * Config.Delay, doll.cursor)
+		local x, z = at(line.path, t + i * 0.1 - line.began - k * Config.Delay, doll.cursor)
 		if z > -1 then
 			best = math.min(best, dist(x, z, p.x, p.z))
 		end
@@ -1198,7 +1241,7 @@ end
 local function enter(run: Run, line: Line, t: number)
 	line.entered += 1
 	local k = line.entered
-	local x, z, yaw, i = at(line.samples, t - line.began - k * Config.Delay, 1)
+	local x, z, yaw, i = at(line.path, t - line.began - k * Config.Delay, 1)
 	line.dolls[k] = { k = k, state = "in", cursor = i, pulls = 0, x = x, z = z, yaw = yaw, near = {} }
 	thin(run, line)
 end
@@ -1258,7 +1301,7 @@ local function cracks(run: Run, t: number)
 		local function free(ax: number, az: number, bx: number, bz: number): boolean
 			return clear(run, ax, az, bx, bz)
 		end
-		for _, h in Crack.ahead(l, run.traps, t, free, at) do
+		for _, h in Crack.ahead(l, run.traps, t, free, at, run.holes) do
 			local key = `{l.owner}:{h.a}:{h.b}`
 			still[key] = true
 			local was = run.cracks[key]
@@ -1326,6 +1369,7 @@ local function imagine(run: Run, line: Line, t: number, pts: { Walk.Pt }, speed:
 		table.insert(list, { rel, x, z, yaw })
 	end
 	line.began = t - rel
+	bend(run, line)
 	if run.began then
 		run.began -= rel - from
 	end
@@ -1464,6 +1508,7 @@ function Run.crashSoon(run: Run, id: number, t: number)
 		table.insert(list, { rel + u, a.x, a.z, yaw })
 	end
 	table.insert(list, { rel + 30, p.x, p.z, p.yaw })
+	bend(run, line)
 	line.began -= 30
 	if run.began then
 		run.began -= 30
@@ -1529,6 +1574,7 @@ function move(run: Run, t: number)
 		run.looked = t
 	end
 	for _, l in run.lines do
+		bend(run, l)
 		while t >= l.began + (l.entered + 1) * Config.Delay do
 			enter(run, l, t)
 		end
@@ -1541,7 +1587,7 @@ function move(run: Run, t: number)
 				continue
 			end
 			local rel = t - l.began - k * Config.Delay
-			local x, z, yaw, i = at(l.samples, rel, doll.cursor)
+			local x, z, yaw, i = at(l.path, rel, doll.cursor)
 			doll.x, doll.z, doll.yaw, doll.cursor = x, z, yaw, i
 			table.insert(list, doll)
 			while l.pulls[doll.pulls + 1] and l.pulls[doll.pulls + 1] <= rel do
@@ -1553,13 +1599,13 @@ function move(run: Run, t: number)
 			end
 			if z < 14 then
 				-- a doll that goes out, or comes in once more, opens the front door like you did
-				local _, fz = at(l.samples, rel + Config.DoorBefore, i)
+				local _, fz = at(l.path, rel + Config.DoorBefore, i)
 				if ((z < 0) ~= (fz < 0) or (z < 0 and z > -1.5 and rel > 2)) and not Run.front(run, t + 0.3) then
 					openDoor(run, t + 1.4)
 				end
 				if z < 0 and rel > 2 and t - (doll.knocked or -99) > 5 then
 					-- and like every doll that comes in it is heard before
-					local _, kz = at(l.samples, rel + Config.DoorKnock, i)
+					local _, kz = at(l.path, rel + Config.DoorKnock, i)
 					if kz >= 0 then
 						doll.knocked = t
 						say(run, "knock", { owner = l.owner, k = k, at = t + Config.DoorKnock })
@@ -1568,7 +1614,7 @@ function move(run: Run, t: number)
 			end
 			if g and dist(x, z, g.x, g.z) < 9 then
 				-- the gate lets everybody through who walked through it
-				local fx, fz = at(l.samples, rel + 0.6, i)
+				local fx, fz = at(l.path, rel + 0.6, i)
 				local a = (x - g.x) * g.nx + (z - g.z) * g.nz
 				local b = (fx - g.x) * g.nx + (fz - g.z) * g.nz
 				if (math.abs(a) < 1.5 or a * b <= 0) and run.gateTill < t + 0.3 then
@@ -1594,10 +1640,11 @@ function move(run: Run, t: number)
 					and b.state == "in"
 					and a.z > 0
 					and b.z > 0
-					and dist(a.x, a.z, b.x, b.z) < Config.Close
+					and Hole.breaks(run.holes, a.x, a.z, b.x, b.z)
 					and clear(run, a.x, a.z, b.x, b.z)
 				then
 					broken(run, l, a, "crash", b, l.owner, t)
+					break
 				end
 			end
 		end

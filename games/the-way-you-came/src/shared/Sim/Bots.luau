@@ -248,7 +248,7 @@ function Bots.play(
 			if not doll or doll.state == "in" then
 				for ahead = 0, within, 0.25 do
 					local x, z =
-						Run.at(line.samples, t + ahead - line.began - k * Config.Delay, if doll then doll.cursor else 1)
+						Run.at(line.path, t + ahead - line.began - k * Config.Delay, if doll then doll.cursor else 1)
 					if
 						(x - mx) ^ 2 + (z - mz) ^ 2 < 90
 						or (x - ax) ^ 2 + (z - az) ^ 2 < 9
@@ -274,7 +274,7 @@ function Bots.play(
 				for ahead = 0, 3, 0.15 do
 					local j = idx(from + v * ahead * dir_)
 					local x, z =
-						Run.at(line.samples, t + ahead - line.began - k * Config.Delay, if doll then doll.cursor else 1)
+						Run.at(line.path, t + ahead - line.began - k * Config.Delay, if doll then doll.cursor else 1)
 					if (x - lane.x[j]) ^ 2 + (z - lane.z[j]) ^ 2 < 3.2 ^ 2 then
 						return false
 					end
@@ -403,7 +403,7 @@ function Bots.play(
 						local list = {}
 						for q = 0, 13 do
 							local x, z, yaw =
-								Run.at(line.samples, t + q * 0.2 - line.began - k * Config.Delay, doll.cursor)
+								Run.at(line.path, t + q * 0.2 - line.began - k * Config.Delay, doll.cursor)
 							table.insert(list, x)
 							table.insert(list, z)
 							table.insert(list, yaw)
@@ -417,7 +417,7 @@ function Bots.play(
 				if run.trip > 1 and dir == -1 and me.s < 16 and soon < Config.DoorKnock then
 					local list = {}
 					for q = 0, 13 do
-						local x, z, yaw = Run.at(line.samples, q * 0.2 - soon, 1)
+						local x, z, yaw = Run.at(line.path, q * 0.2 - soon, 1)
 						table.insert(list, x)
 						table.insert(list, z)
 						table.insert(list, yaw)

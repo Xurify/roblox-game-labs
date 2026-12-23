@@ -5,9 +5,10 @@
 this is no guess: it plays the rule of Sim/Run ahead, crashes and set traps in the order they come. What it cannot know is
 who the limit takes out, or that you set a trap in the meantime. Then the next look no longer finds that crash.
 
-Crack.ahead(line, traps, t, clear, walk) -> { { a, b, x, z, at } }     a < b; at = the same clock as t; walk = Run.at
+Crack.ahead(line, traps, t, clear, walk, holes) -> { { a, b, x, z, at } }   a < b; at = the same clock as t; walk = Run.at
 ]]
 local Config = require("../Config")
+local Hole = require("./Hole")
 
 local Crack = {}
 
@@ -23,7 +24,8 @@ function Crack.ahead(
 	traps: { any },
 	t: number,
 	clear: (number, number, number, number) -> boolean,
-	walk: (any, number, number) -> (number, number, number, number)
+	walk: (any, number, number) -> (number, number, number, number),
+	holes: { Hole.Hole }
 ): { Hit }
 	-- the ones in the house, and the ones that come in meanwhile
 	local ks: { number } = {}
@@ -40,15 +42,16 @@ function Crack.ahead(
 		cursor[k] = 1
 	end
 	table.sort(ks)
+	local known = table.clone(holes) -- and the ones that will be there by then
 	-- where a and b are at `rel`, if they break each other there
 	local function meet(a: number, b: number, rel: number): (number?, number)
 		local oa, ob = rel - a * Config.Delay, rel - b * Config.Delay
 		if oa < 0 or ob < 0 then
 			return nil, 0
 		end
-		local ax, az = walk(line.samples, oa, cursor[a])
-		local bx, bz = walk(line.samples, ob, cursor[b])
-		if az <= 0 or bz <= 0 or (ax - bx) ^ 2 + (az - bz) ^ 2 >= Config.Close ^ 2 or not clear(ax, az, bx, bz) then
+		local ax, az = walk(line.path, oa, cursor[a])
+		local bx, bz = walk(line.path, ob, cursor[b])
+		if az <= 0 or bz <= 0 or not Hole.breaks(known, ax, az, bx, bz) or not clear(ax, az, bx, bz) then
 			return nil, 0
 		end
 		return (ax + bx) / 2, (az + bz) / 2
@@ -70,7 +73,7 @@ function Crack.ahead(
 				if own < 0 then
 					zs[j] = -99
 				else
-					local x, z, _, c = walk(line.samples, own, cursor[k])
+					local x, z, _, c = walk(line.path, own, cursor[k])
 					xs[j], zs[j], cursor[k] = x, z, c
 					for _, tr in traps do
 						if
@@ -100,6 +103,7 @@ function Crack.ahead(
 						local x, z = meet(ks[j], ks[m], at)
 						if x then
 							there[j], there[m] = false, false
+							table.insert(known, { x = x, z = z, hand = 1 })
 							table.insert(out, { a = ks[j], b = ks[m], x = x, z = z, at = line.began + at })
 							break
 						end

@@ -2,7 +2,7 @@
 -- Every number of the rules. Shared by server, client and Lune sims. No Roblox globals in here.
 local Config = {
 	Title = "The Way You Came",
-	Build = "onemore1",
+	Build = "holes1",
 	-- The one rule. Never vary these by night, setting or player: people learn them by feel.
 	Delay = 15, -- doll k is k x 15 s behind you
 	Walk = 12,
@@ -10,6 +10,8 @@ local Config = {
 	Front = 2.2, -- caught: this close in front of a doll
 	Back = 1.5, -- or this close behind it
 	Close = 4.5, -- a close pass, and the distance at which two dolls of one owner break
+	Bump = 1.7, -- beside an old hole two dolls only break when they would stand in one another
+	HoleNear = 5, -- so far round the hole that holds
 	DoorKnock = 2.5, -- front door: the knock and the red lantern, this long before a doll crosses the step
 	DoorBefore = 1, -- it opens this long before: the doll stands on the porch and comes at you
 	DoorAfter = 4, -- and shuts this long after: time for everybody who let the doll in first

@@ -507,7 +507,7 @@ return function(t)
 	t.test("crack: also when the two see each other round a corner for one moment only", function()
 		-- in for 5 s, stands there, and back from second 20 on. Doll 1 meets doll 2 at the far end
 		local walk = { { 0, 0, 1, 0 }, { 5, 0, 81, 0 }, { 20, 0, 81, 0 }, { 25, 0, 1, 0 } }
-		local line = { samples = walk, began = 0, entered = 2, dolls = {} }
+		local line = { samples = walk, path = walk, began = 0, entered = 2, dolls = {} }
 		for k = 1, 2 do
 			line.dolls[k] = { k = k, state = "in", cursor = 1 }
 		end
@@ -516,7 +516,7 @@ return function(t)
 			tries += 1
 			local far = math.abs(az - bz)
 			return far > 2.65 and far < 2.95 -- 0.02 s, between two steps
-		end, Run.at)
+		end, Run.at, {})
 		t.eq(#hits, 1)
 		t.eq(hits[1].a, 1)
 		t.eq(hits[1].b, 2)
