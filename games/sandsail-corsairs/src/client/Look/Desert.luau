@@ -677,44 +677,60 @@ local function buildMark(gx: number, gz: number)
 	model.Parent = folder
 end
 
--- Both sweeps report whether they built or dropped anything, so that once the game runs each frame does one such job.
-local function sweepMarks(pos: Vector3, limit: number): boolean
-	local x0, z0 = math.floor(pos.X / MARK), math.floor(pos.Z / MARK)
+-- Where the next voyage starts: its ground and its landmarks are laid while you are still ashore.
+Desert.hold = nil :: Vector3?
+
+local function within(key: string, pos: Vector3, size: number, reach: number): boolean
+	local at = string.split(key, ",")
+	local dx = tonumber(at[1]) :: number - math.floor(pos.X / size)
+	local dz = tonumber(at[2]) :: number - math.floor(pos.Z / size)
+	return math.max(math.abs(dx), math.abs(dz)) <= reach
+end
+
+-- Builds the missing squares round a place, nearest first, at most `limit`. True when it built any.
+local function fill(
+	have: { [string]: Model },
+	build: (number, number) -> (),
+	pos: Vector3,
+	size: number,
+	rings: number,
+	limit: number
+): boolean
+	local x0, z0 = math.floor(pos.X / size), math.floor(pos.Z / size)
 	local made = 0
-	for ring = 0, 3 do
+	for ring = 0, rings do
 		for i = -ring, ring do
 			for j = -ring, ring do
-				if
-					made < limit
-					and math.max(math.abs(i), math.abs(j)) == ring
-					and not marks[(x0 + i) .. "," .. (z0 + j)]
-				then
+				if math.max(math.abs(i), math.abs(j)) == ring and not have[(x0 + i) .. "," .. (z0 + j)] then
+					build(x0 + i, z0 + j)
 					made += 1
-					buildMark(x0 + i, z0 + j)
+					if made >= limit then
+						return true
+					end
 				end
 			end
 		end
 	end
-	if made > 0 and Mesh.calm then
-		return true
-	end
-	for key, model in marks do
-		local at = string.split(key, ",")
-		if math.max(math.abs(tonumber(at[1]) :: number - x0), math.abs(tonumber(at[2]) :: number - z0)) > 5 then
+	return made > 0
+end
+
+-- Clears one square that is far from the camera and from the next start. True when it did.
+local function clearFar(have: { [string]: Model }, pos: Vector3, size: number, reach: number): boolean
+	local hold = Desert.hold
+	for key, model in have do
+		if not within(key, pos, size, reach) and not (hold and within(key, hold, size, reach)) then
 			model:Destroy()
-			marks[key] = nil
+			have[key] = nil
 			return true
 		end
 	end
-	return made > 0
+	return false
 end
 
 -- Streaming ----------------------------------------------------------------------------------------
 local TILE_R, CELL_R = 1500, 2300
 local pending = 0
 
--- Where the next voyage starts: its ground is laid while you are still ashore.
-Desert.hold = nil :: Vector3?
 local HOLD_R = 1000
 
 -- Ask for the missing tiles round a place, nearest first. True when some close by are not there yet.
@@ -765,6 +781,7 @@ local function lay(pos: Vector3, radius: number, limit: number): (boolean, numbe
 	return bare, #want
 end
 
+-- The sand itself. True when the ground round the camera is complete.
 local function sweep(pos: Vector3, limit: number): boolean
 	local bare, missing = lay(pos, TILE_R, limit)
 	-- ground missing right under the camera (a jump to another sea) outranks a smooth frame
@@ -790,38 +807,23 @@ local function sweep(pos: Vector3, limit: number): boolean
 			end
 		end
 	end
-	local x0, z0 = math.floor(pos.X / CELL), math.floor(pos.Z / CELL)
-	local cr = math.ceil(CELL_R / CELL)
-	-- nearest first, one per pass once the game runs: a cell is about fifteen clones
-	local made = 0
-	for ring = 0, cr do
-		for i = -ring, ring do
-			for j = -ring, ring do
-				if math.max(math.abs(i), math.abs(j)) ~= ring then
-					continue
-				end
-				local key = (x0 + i) .. "," .. (z0 + j)
-				if made < (if Mesh.calm then 1 else limit) and not cells[key] then
-					buildCell(x0 + i, z0 + j)
-					made += 1
-				end
-			end
-		end
-	end
-	if made > 0 and Mesh.calm then
-		return true
-	end
-	local swept = 0
-	for key, model in cells do
-		local parts = string.split(key, ",")
-		local dx, dz = tonumber(parts[1]) :: number - x0, tonumber(parts[2]) :: number - z0
-		if swept < 1 and math.max(math.abs(dx), math.abs(dz)) > cr + 1 then
-			swept += 1
-			model:Destroy()
-			cells[key] = nil
-		end
-	end
-	return made + swept > 0
+	return missing == 0
+end
+
+-- What stands on the sand. Once the game runs a pass does one job and stops: first the landmarks you are about
+-- to walk past, then the far rocks, then the next start, and only then the clearing up.
+local FAR = math.ceil(CELL_R / CELL)
+local function dressSand(pos: Vector3, limit: number, laid: boolean)
+	local hold = Desert.hold
+	local n = if Mesh.calm then 1 else limit
+	local _ = fill(marks, buildMark, pos, MARK, 1, n)
+		or fill(cells, buildCell, pos, CELL, 1, n)
+		or fill(marks, buildMark, pos, MARK, 3, n)
+		or (laid and hold ~= nil and fill(marks, buildMark, hold, MARK, 2, n))
+		or (laid and hold ~= nil and fill(cells, buildCell, hold, CELL, 1, n))
+		or fill(cells, buildCell, pos, CELL, FAR, n)
+		or clearFar(marks, pos, MARK, 5)
+		or clearFar(cells, pos, CELL, FAR + 1)
 end
 
 function Desert.start(templates: { [string]: MeshPart })
@@ -831,7 +833,8 @@ function Desert.start(templates: { [string]: MeshPart })
 	folder.Parent = workspace
 	local focus = V(150, 0, 0)
 	sweep(focus, 14)
-	sweepMarks(focus, 49)
+	fill(marks, buildMark, focus, MARK, 3, 49)
+	fill(cells, buildCell, focus, CELL, FAR, 14)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		unveil(dt)
@@ -843,9 +846,7 @@ function Desert.start(templates: { [string]: MeshPart })
 		local cam = workspace.CurrentCamera
 		if cam then
 			local at = cam.CFrame.Position
-			if not sweep(at, 5) or not Mesh.calm then
-				sweepMarks(at, if Mesh.calm then 1 else 2)
-			end
+			dressSand(at, 5, sweep(at, 5))
 		end
 	end)
 end
