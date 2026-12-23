@@ -213,10 +213,11 @@ local nextCrash, nextBusy = 0, 0
 local lanes: { [string]: number } = {}
 local hushUntil = 0
 local REST: { [string]: { number } } = { -- mine, theirs
-	burst = { 1, 2.1 },
-	arcs = { 1.3, 1.6 },
-	stomp = { 2.6, 2.6 },
-	explosion = { 1.4, 0.9 },
+	burst = { 1.25, 2.6 },
+	arcs = { 2, 2.2 },
+	stomp = { 3.2, 3.2 },
+	explosion = { 1.6, 1 },
+	rail = { 1.6, 0 },
 	["break"] = { 3.5, 3.5 },
 	hurt = { 2.8, 2.8 },
 }
@@ -289,6 +290,8 @@ local function stepBits(dt: number)
 	table.clear(moveParts)
 	table.clear(moveTo)
 	local lens = eye()
+	-- Out of the cockpit your own guns flash an arm's length away.
+	local room = if Motion.level then 0.13 else 0.42
 	local i = 1
 	while i <= #live do
 		local b = live[i]
@@ -328,9 +331,9 @@ local function stepBits(dt: number)
 		end
 		-- Solid bursts right in front of the lens would wall off the view, so they stay small up close.
 		local wide = math.max(size.X, size.Y, size.Z)
-		local room = (b.pos - lens).Magnitude * 0.42
-		if wide > room then
-			size *= math.max(room, 0.05) / wide
+		local most = (b.pos - lens).Magnitude * room
+		if wide > most then
+			size *= math.max(most, 0.05) / wide
 		end
 		b.part.Size = size
 		b.part.Color = b.c0:Lerp(b.c1, math.min(1, t * 1.6))
@@ -550,6 +553,11 @@ end
 local function blast(pos: Vector3, radius: number, silent: boolean?, mine: boolean?)
 	if Fx.Solo then
 		radius = math.min(radius, 9)
+		-- A shell that lands on you must not hide you.
+		local me = Rig.get(myId)
+		if me and (me.pos - pos).Magnitude < 9 * me.k then
+			radius = math.min(radius, 4.5 * me.k)
+		end
 	end
 	local k = math.clamp(radius / 10, 0.6, 3)
 	glow(pos, FIRE, 14, radius * 4, 24)

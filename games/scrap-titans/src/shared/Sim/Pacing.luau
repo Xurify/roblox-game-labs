@@ -2,7 +2,7 @@
 -- Pure pacing model, testable in Lune: no Roblox globals, every input passed in.
 -- `summarize` reports first action, first reward and the longest empty stretch.
 -- `firstSession` lays out a new player's first session beat by beat from the
--- real config: pick a starter, rookie match, results, hub, more matches.
+-- real config, in the older team mode: first step, rookie match, results, hub, more matches.
 
 export type BeatKind = "action" | "reward" | "unlock"
 export type Beat = { at: number, kind: BeatKind, what: string? }
@@ -31,7 +31,7 @@ function Pacing.summarize(beats: { Beat }): Summary
 end
 
 export type SessionCfg = {
-	pickSeconds: number,
+	firstSeconds: number,
 	countdown: number,
 	rookieSeconds: number,
 	matchSeconds: number,
@@ -50,8 +50,8 @@ export type Outcome = { beats: { Beat }, xp: number, matches: number, wins: numb
 -- reward(matchIndex, won, kills, durationScale) -> xp gained, supplied by Economy.
 function Pacing.firstSession(cfg: SessionCfg, reward: (number, boolean, number, number) -> number): Outcome
 	local beats: { Beat } = {}
-	local t = cfg.pickSeconds
-	push(beats, t, "action", "pick starter")
+	local t = cfg.firstSeconds
+	push(beats, t, "action", "first step")
 	local xp, matches, wins, kills = 0, 0, 0, 0
 	while true do
 		local rookie = matches < cfg.rookieMatches

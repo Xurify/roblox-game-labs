@@ -124,12 +124,28 @@ local function dropFoe(run: Run, now: number)
 	local worn: Graft.Worn = { armR = f.part, armL = f.side }
 	local bigMult, smallMult = Rules.foeMults(f, GUNS)
 	local hero = mine(run)
-	-- It lands in the open, a few of its own lengths from you and facing you.
-	local from = if hero then hero.root.Position else run.arena.center
-	local toMid = run.arena.center - from
-	toMid = Vector3.new(toMid.X, 0, toMid.Z)
-	local way = if toMid.Magnitude > 4 then toMid.Unit else Vector3.new(0, 0, -1)
-	local spot = Vector3.new(from.X, run.arena.center.Y + 0.2, from.Z) + way * (34 + f.height)
+	-- It lands where you are looking, facing you, or as near to that as the walls allow.
+	local mid = run.arena.center
+	local from = if hero then hero.root.Position else mid
+	local gap = 34 + f.height
+	local look = if hero then hero.root.CFrame.LookVector else Vector3.zAxis
+	local base = math.atan2(look.X, look.Z)
+	local spot = Vector3.new(from.X, mid.Y + 0.2, from.Z)
+	for i = 0, 8 do
+		-- 0, then 20 degrees further out each time
+		local turned = false
+		for _, side in if i == 0 then { 0 } else { 1, -1 } do
+			local yaw = base + side * math.rad(20 * i)
+			local at = Vector3.new(from.X + math.sin(yaw) * gap, mid.Y + 0.2, from.Z + math.cos(yaw) * gap)
+			if math.max(math.abs(at.X - mid.X), math.abs(at.Z - mid.Z)) < run.arena.radius - 12 then
+				spot, turned = at, true
+				break
+			end
+		end
+		if turned then
+			break
+		end
+	end
 	local blocks = Graft.blocks(worn, f.paint)
 	for _, b in blocks do
 		if b.power then

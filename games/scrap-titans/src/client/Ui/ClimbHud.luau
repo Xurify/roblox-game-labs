@@ -254,7 +254,7 @@ local function step(dt: number)
 	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	if limb then
 		Hud.coach(if touch then {} else { "E" }, "BOLT IT ON")
-	elseif state.first and state.bolts == 0 and foe then
+	elseif state.first and state.bolts == 0 and not state.torn and foe then
 		if not fired then
 			Hud.coach(if touch then {} else { "CLICK" }, "HOLD TO SHOOT HIS BIG ARM")
 		elseif limbLeft < 0.6 then

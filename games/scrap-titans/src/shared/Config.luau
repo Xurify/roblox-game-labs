@@ -409,8 +409,7 @@ local Config = {
 	BuildBounds = { x = 7, yMin = 0, yMax = 9, z = 9 },
 	MaxBlocks = 300,
 	Pacing = {
-		FirstActionSeconds = 4, -- starter cards appear on spawn; one tap deploys
-		PickSeconds = 4,
+		FirstActionSeconds = 4, -- one press on the title and you walk
 		CountdownSeconds = 3,
 		FirstRewardSeconds = 96,
 		-- Expected combat rhythm for a new player, used by the pacing spec and tuning.

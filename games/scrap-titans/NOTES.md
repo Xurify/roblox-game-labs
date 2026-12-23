@@ -66,9 +66,9 @@ Craft words for it: *trophy* (the one oversized part a foe carries), *socket* (a
 
 Design:
 - `Sim/Climb.luau` holds every number (foes, sizes, hulls, height) and a pure fight model for the difficulty curve. `Sim/Graft.luau` turns a list of worn parts into blocks. A part is a small record `{gun, paint, big, size, rung}`, never a pile of leftover blocks, so a torn arm is always whole.
-- A climb robot has one health pool for the hull and one for each limb (`route` on the mech in `Mechs.luau`). A hit anywhere on an arm wears its shoulder; at zero the whole arm comes off. Torso and legs feed the hull.
+- A climb robot has one health pool for the hull and one for each limb (`Wear` in `Mechs.luau`). A hit anywhere on an arm wears its shoulder; at zero the whole arm comes off. Torso and legs feed the hull.
 - Growth: height in metres is height in studs. `cell = height / 6.5`. `Mechs.regraft` changes the live robot in place (same id, speed, aim); the client rebuilds its shell on the `Rev` attribute and plays the growth from the old size.
 - `server/Climb.luau` runs it: one arena per player, one foe alive, mercy floor on the hull until the first bolt-on.
 - Client: `Ui/ClimbHud.luau` (doll with height, foe with health, five pips, one hint), `Ui/ClimbEnd.luau` (KEEP ONE PART).
-- Saves: `profile.climb = {runs, best, clears, shelf}`. The title button starts the climb; the yard is behind the house button on the end screen. A garage opening comes in the next pass, so the starting robot is one record (`Climb.StartWorn` in `Sim/Climb.luau`) that a garage can replace.
+- Saves: `profile.climb = {runs, best, clears, shelf}`. The title button starts the climb; the yard is behind the house button on the end screen. A garage opening comes in the next pass, so the starting robot is one record (`Climb.startWorn` and `Graft.Body` in `Sim/Climb.luau`) that a garage can replace.
 - Two views, V switches: over the shoulder (default) and a cockpit. Player text calls the robots "Mecha".

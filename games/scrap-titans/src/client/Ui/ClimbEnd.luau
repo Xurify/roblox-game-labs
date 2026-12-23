@@ -166,7 +166,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 			Box.outline(band, 3)
 			local list = Graft.part("armR", part)
 			table.remove(list, 1)
-			Doll.portrait(band, drawable(list), scheme, { yaw = 128, pitch = 10, zoom = 0.86, z = 4, pose = 0 })
+			Doll.portrait(band, drawable(list), scheme, { yaw = 128, pitch = 10, zoom = 1.3, z = 4, pose = 0 })
 			Box.text(b.face, {
 				text = tostring(c.loot),
 				px = 30,
