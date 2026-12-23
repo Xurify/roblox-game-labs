@@ -5,7 +5,15 @@ root moves all of it.
   Make.part(m, "ball", size, cframe, colour, material?) -> Part      cframe from the root; shapes: block ball rod wedge
   Make.light(part, colour, brightness, range, shadows?)
   Make.move(m, cframe)                     Make.scale(m, k)          Make.see(m, 0..1)
+Sculpted shapes are made once and copied from then on. Making one yields, copying does not:
+  Make.shape(key, skin?, fn, smooth?, uv?) -> MeshPart?      fn(b) fills a Kit/Mesh builder; skin = a name from Cloth
+  Make.sew(m, key, cframe?, size?) -> MeshPart?              a copy on a figure
+  Make.copy(key, cframe, parent) -> MeshPart?                a copy that stands alone, anchored
+  Make.dashes(b, points, colour, r?, on?, off?)              thread along a line
 ]]
+local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Cloth = require(script.Parent.Cloth)
+
 local Make = {}
 
 export type Shape = "block" | "ball" | "rod" | "wedge"
@@ -84,6 +92,68 @@ function Make.light(p: BasePart, colour: Color3, brightness: number, range: numb
 	l.Shadows = shadows == true
 	l.Parent = p
 	return l
+end
+
+local shapes: { [string]: MeshPart | false } = {}
+function Make.shape(key: string, skin: string?, fn: (Mesh.Builder) -> (), smooth: number?, uv: number?): MeshPart?
+	if shapes[key] == nil then
+		local b = Mesh.new()
+		fn(b)
+		local p = b:build({ smooth = smooth or 50, uv = uv or 4, name = key })
+		if p then
+			p.CastShadow = true
+			if skin then
+				Cloth.wear(p, skin)
+			end
+		end
+		shapes[key] = p or false
+	end
+	return shapes[key] or nil
+end
+function Make.copy(key: string, cf: CFrame, parent: Instance?): MeshPart?
+	local t = shapes[key]
+	if not t then
+		return nil
+	end
+	local p = t:Clone()
+	p.CFrame = cf * CFrame.new(t:GetAttribute("Offset") :: Vector3)
+	p.Parent = parent
+	return p
+end
+function Make.sew(m: Model, key: string, cf: CFrame?, size: Vector3?): MeshPart?
+	local t = shapes[key]
+	if not t then
+		return nil
+	end
+	local p = t:Clone()
+	local off = t:GetAttribute("Offset") :: Vector3
+	if size then
+		p.Size *= size
+		off *= size
+	end
+	Make.weld(m, p, (cf or CFrame.identity) * CFrame.new(off))
+	return p
+end
+function Make.dashes(b: Mesh.Builder, points: { Vector3 }, colour: Color3, r: number?, on: number?, off: number?)
+	local long, gap, thick = on or 0.22, off or 0.16, r or 0.035
+	local far, start, from = 0, 0, nil :: Vector3?
+	for i = 1, #points - 1 do
+		local a, d = points[i], points[i + 1] - points[i]
+		local len = d.Magnitude
+		local steps = math.max(1, math.ceil(len / 0.05))
+		for k = 1, steps do
+			local p = a + d * (k / steps)
+			far += len / steps
+			if not from then
+				if far - start > gap then
+					from, start = p, far
+				end
+			elseif far - start > long then
+				b:tube({ from, from:Lerp(p, 0.5), p }, thick, 5, colour)
+				from, start = nil, far
+			end
+		end
+	end
 end
 
 function Make.move(m: Model, cf: CFrame)

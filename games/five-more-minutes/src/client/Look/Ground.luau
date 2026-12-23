@@ -7,12 +7,14 @@
   Ground.step(t, eye, dt)               moves the waves; t = seconds since the dream began, eye = where the camera is
   Ground.feet(root, t, sunk)            something solid under this body, `sunk` studs deep in the cloth (only on your own screen)
   Ground.y(x, z, t)                     height, for everything that stands on it
+  Ground.tint(colour)                   the dye of the whole quilt (deeper = darker)
 One editable mesh of 65 x 65 points. Only a part of its rows is moved each frame, so a pass takes about 1/30 s.
-For another look change `patch` (colour of a square) and the material; keep heights out of here. ]]
+Which square has which colour and print: Cloth.square; keep heights out of here. ]]
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Land = require(ReplicatedStorage.Shared.Sim.Land)
+local Cloth = require(script.Parent.Cloth)
 
 local Ground = {}
 
@@ -27,8 +29,6 @@ local part: MeshPart? = nil
 local verts: { number } = {}
 local normals: { number } = {}
 local ys: { number } = table.create(N * N, 0)
-local colours: { [string]: number } = {}
-
 local floor = Instance.new("Part")
 floor.Name = "Feet"
 floor.Size = Vector3.new(16, 1, 16)
@@ -39,18 +39,7 @@ floor.CanTouch = false
 floor.CastShadow = false
 floor.CustomPhysicalProperties = PhysicalProperties.new(1, 1, 0)
 
--- colour of one square of the quilt
-local PALE = {
-	Color3.fromRGB(214, 222, 240),
-	Color3.fromRGB(186, 200, 230),
-	Color3.fromRGB(232, 228, 232),
-	Color3.fromRGB(164, 182, 220),
-	Color3.fromRGB(200, 208, 236),
-}
-local function patch(i: number, j: number): number
-	return (i * 3 + j * 5 + (i * j) % 3) % #PALE + 1
-end
-
+local HEM, DARK = Color3.fromRGB(255, 226, 170), Color3.fromRGB(70, 84, 150)
 local function sew()
 	local ok, em = pcall(function()
 		return AssetService:CreateEditableMesh()
@@ -60,10 +49,6 @@ local function sew()
 		return
 	end
 	local m: EditableMesh = em
-	for k, c in PALE do
-		colours["a" .. k] = m:AddColor(c, 1)
-		colours["b" .. k] = m:AddColor(c:Lerp(Color3.fromRGB(70, 82, 130), 0.45), 1)
-	end
 	for r = 0, N - 1 do
 		for c = 0, N - 1 do
 			local i = r * N + c + 1
@@ -78,23 +63,34 @@ local function sew()
 		local c = m:AddVertex(Vector3.new(s * (HALF - 0.01), s * 60, s * HALF))
 		m:AddTriangle(a, b, c)
 	end
-	local function face(a: number, b: number, c: number, colour: number)
-		local f = m:AddTriangle(verts[a], verts[b], verts[c])
-		if f then
-			m:SetFaceNormals(f, { normals[a], normals[b], normals[c] })
-			m:SetFaceColors(f, { colour, colour, colour })
-		end
-	end
+	local STEP = Land.QUILT // GAP -- mesh cells in one square
 	for r = 0, N - 2 do
 		for c = 0, N - 2 do
 			local x, z = (c + 0.5) * GAP - HALF, (r + 0.5) * GAP - HALF
 			if x * x + z * z < 168 * 168 then
 				local i = r * N + c + 1
-				local qi, qj = x // Land.QUILT, z // Land.QUILT
-				local seam = (x % Land.QUILT) < GAP * 0.6 or (z % Land.QUILT) < GAP * 0.6
-				local colour = colours[(if seam then "b" else "a") .. patch(qi, qj)]
-				face(i, i + N, i + 1, colour)
-				face(i + 1, i + N, i + N + 1, colour)
+				local tint, print, star = Cloth.square(x // Land.QUILT, z // Land.QUILT)
+				local qx, qz = ((x % Land.QUILT) // GAP), ((z % Land.QUILT) // GAP)
+				local cell = Cloth.cell(print, star, qx * 4 // STEP, qz * 4 // STEP)
+				local a0, b0 = (qx % 2) / 2, (qz % 2) / 2
+				local corners = { i, i + 1, i + N, i + N + 1 }
+				local uv, col = {}, {}
+				for k, v in corners do
+					local dx, dz = (k - 1) % 2, (k - 1) // 2
+					uv[k] = m:AddUV(cell(a0 + dx * 0.5, b0 + dz * 0.5))
+					local far = math.sqrt(((v - 1) % N * GAP - HALF) ^ 2 + ((v - 1) // N * GAP - HALF) ^ 2)
+					local hem = math.clamp((far - 124) / 9, 0, 1)
+					local down = math.clamp((far - 148) / 12, 0, 1)
+					col[k] = m:AddColor(tint:Lerp(HEM, hem):Lerp(DARK, down), 1)
+				end
+				for _, t in { { 1, 3, 2 }, { 2, 3, 4 } } do
+					local f = m:AddTriangle(verts[corners[t[1]]], verts[corners[t[2]]], verts[corners[t[3]]])
+					if f then
+						m:SetFaceNormals(f, { normals[corners[t[1]]], normals[corners[t[2]]], normals[corners[t[3]]] })
+						m:SetFaceUVs(f, { uv[t[1]], uv[t[2]], uv[t[3]] })
+						m:SetFaceColors(f, { col[t[1]], col[t[2]], col[t[3]] })
+					end
+				end
 			end
 		end
 		if r % 8 == 0 then
@@ -118,6 +114,8 @@ local function sew()
 		mp.Material = Enum.Material.SmoothPlastic
 		mp.Color = Color3.new(1, 1, 1)
 		mp.DoubleSided = true
+		mp:SetAttribute("Glows", true)
+		Cloth.wear(mp, "quilt")
 		part = mp
 	else
 		warn("no cloth: " .. tostring(p))
@@ -126,6 +124,13 @@ end
 
 function Ground.y(x: number, z: number, t: number): number
 	return if land then Land.height(land, x, z, t) else 0
+end
+
+function Ground.tint(c: Color3)
+	local s = part and part:FindFirstChildOfClass("SurfaceAppearance")
+	if s then
+		s.Color = c
+	end
 end
 
 local at = 0 -- the next row
