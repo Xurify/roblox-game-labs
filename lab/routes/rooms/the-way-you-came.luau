@@ -77,7 +77,7 @@ return function(Lab)
 				end
 			end
 			task.wait(0.5)
-			local photo = f.part:FindFirstChild("Photograph")
+			local photo = Lab.player.PlayerGui:FindFirstChild("Photograph")
 			Lab.log("T", "photograph", photo ~= nil, from.kind, "seen from", room.kind)
 			cam.CameraType = Enum.CameraType.Scriptable
 			cam.FieldOfView = 50

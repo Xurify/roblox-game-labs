@@ -205,6 +205,11 @@ return function(Lab)
 	if not state("floor", 25) then print("LAB_CMD key E 0.1") state("floor", 20) end
 	local started = os.clock()
 	mark("in the house after", started - t0, "load s", Watch.loads[1])
+	task.spawn(function()
+		local Furniture = require(client:WaitForChild("House", 5):WaitForChild("Furniture", 5))
+		while not Furniture.loaded do task.wait(0.2) end
+		mark("all furniture carved, longest slice ms", Furniture.longest * 1000)
+	end)
 	task.wait(1.2) Lab.shot("start")
 	local b = Watch.built
 	-- the stairs are seen first
