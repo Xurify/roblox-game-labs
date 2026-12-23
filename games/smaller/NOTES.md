@@ -1,40 +1,93 @@
 # Notes for the next builder
 
-Working title in the code: `Config.title`. Read `docs/design.md` first (one page), then this.
+Read in this order: `docs/design.md` (the game on one page), `docs/who-builds-what.md` (what is your part), `docs/look.md` (how it has to look), this page. The title stands once in the code: `Config.title`.
 
-## State
-First version, one whole evening, 1 to 4 players. Shapes are plain on purpose; the look is the next job.
+**State:** first version, one whole evening, 1 to 4 players, from the title to Again. The rules are done and tested. The shapes and the screen are plain on purpose: the world is the next job, the interface and the transitions the one after.
+
+## Where is what
+
+| You want to change | File | Who uses it |
+|---|---|---|
+| What is solid, where things, tools, lights and marks are | `src/shared/Sim/Room` | everything |
+| Sizes, speed, jump, camera distance at every size | `Sim/Size` | body, camera |
+| Walking, climbing, riding | `Sim/Body` | you and the simulated players |
+| The evening: take, prepare, drink, lift, caught, home | `Sim/Round` | server, and a mirror of it on the client |
+| Cat, train, vacuum | `Sim/Cat`, `Train`, `Vacuum` | `Round` |
+| What can be brought, where it stands in the town, how heavy it is | `Sim/Town` | shelf, town |
+| What stays from evening to evening | `Sim/Profile`, `server/Save` | server |
+| Simulated players | `Sim/Bots`, `Sim/Nav` | tests and `scripts/` only |
+| Messages between server and client | `shared/Contract` | both |
+| Colours, materials, basic shapes | `client/Look` | all look files |
+| Room and hall | `client/House` | `Main.client` |
+| The tiny town | `client/TownLook` | `Main.client` |
+| Things to carry, tools, cup, bulbs | `client/Things` | house, town, hands, result card |
+| People | `client/Figure` | players and townspeople |
+| Train, vacuum, cat, red circle | `client/Toys` | `Main.client` |
+| Lines of lights, dust and haze | `client/Trail`, `client/Air` | `Main.client` |
+| Screen, words | `client/Hud`, `client/Words` | `Main.client` |
+| Camera behind you, keys and touch | `client/Eye`, `client/Controls` | `Main.client` |
+| Sounds | `client/Sound`, with every number in `docs/sounds.md` | `Main.client` |
+| Puts all of it together | `client/Main.client`, `server/Main.server` | |
+
+## For the look: what you may change, and what must stay
+
+You may rewrite everything inside these files. The rest of the game only calls what is listed here.
+
+| File | Must keep |
+|---|---|
+| `Look` | `part` (nothing hits it), `box` (the camera stops at it), `light`, `model`, `kinds` |
+| `House` | `new(parent)`, `:prepared(id, now)`, `:reset()`, `:step(dt, t, close, focus, size, flap)`, `.folder`, `.marks` (one model for each preparation, it lights up when it can be used) |
+| `TownLook` | `new(parent)`, `:show(town, except)`, `:bring(what, k, from, scale, done)`, `:welcome(on)`, `:step(dt, me)`, `place(what, k)`, `.folder` |
+| `Things` | `make(id, parent)`, `scale(model, s)`, `tall[id]`. Built as large as beside a person of 50 studs, the foot at the origin |
+| `Figure` | `new(parent, 1 to 4)`, `:pose(feet, h, dt, state)`, `:clear(x)`, `:destroy()`, `hands(feet, h, u)`, `tool(feet, h)` |
+| `Toys` | `train`, `vacuum`, `cat` (with `.head`: it carries the thing in its mouth), `circle` |
+| `Trail`, `Air` | `new`, `:step` / `.step` |
+
+Rules that keep it playable:
+- **Solid is only what stands in `Room.Solids`.** Parts never collide. If you put something on the floor that people must walk around, give it a box there, and `Body`, `Cat`, `Nav`, the camera and the tests follow. Something you only see and may walk through needs no box: flat, or out of the way.
+- **Keep the outline of the solid boxes.** Round them, carve them, lay cloth over them, but a small person stands exactly on `y1` and stops exactly at the sides. A `hidden` solid is drawn by `House` itself.
+- **The camera only sees `Look.box` parts** inside `House.folder` and `TownLook.folder`. Fine detail goes through `Look.part`, or the camera jumps at every twig.
+- **Keep readable at 6 cm:** the red circle on every floor (it makes the cat fair), the lines of lights, the little door from the far end of the hall, the wool to climb, the wagon.
+- The four things on the shelf must be seen from the first second, without turning (`Room.Spawn`).
+- Point lights reach 120 studs (measured in the lab). Highlights: Roblox draws 31 at once, we use up to 11.
+
+## For the interface and the transitions
+- `Hud` is only called by `Main.client`: `title`, `size`, `line`, `prompt`, `mark`, `over`, `wait`, `playing`, `blink`, `step`, and it calls back `Hud.play`, `Hud.again`, `Hud.keep(id)`.
+- `state` in `Main.client` is `title`, `play`, `town`, `over`. The moments to replace: `begin()` (title to playing, and Again: today a cut with a short dark blink), `ON.caught`, `ON.town` (the thing flies to its place), `townCamera()` (title and end), `Hud.over` (the card, 2.9 s after you are home).
+- The server has already started the evening when `begin()` runs, but nobody shrinks and the door does not close before something is taken. So the way from the town up to the shelf costs the player nothing.
+- `Hud.over` shows a large 0 to somebody who brings nothing home in their first evening. `docs/look.md` says what should be there instead.
+- Marks at the edge never cover each other (`taken` in `Hud`). On phones everything is drawn at no less than 0.6 of its size.
 
 ## Words we use
 - **evening**: one round. **thing**: what you carry. **preparation**: what you do while big (`Room.Preps`).
-- **way**: a line of lights that is whole when its preparations are done (`Room.Ways`, `Room.Broken`).
-- **flap**: the one-way cat flap. It only opens for the cat and the train.
-- **kept**: the one preparation that is already done next evening. **tired** (saved) and **gone** (tonight): the tool of the way that brought you home last time; it is not in the room, so that way stays closed (`Profile.evening`, `Round.may`).
-- **via**: the way somebody came through to the hall. **worth**: what the end screen offers to keep.
-- **the red circle**: where the cat lands (`Cat.Lead`, `Cat.Lock`, `Cat.Paw`; drawn by `spot` in `Main.client`). Keep it visible on every floor: it is what makes the cat fair.
+- **way**: whole when its preparations are done (`Room.Ways`; `Room.Broken` is the gap in its line of lights).
+- **flap**: the one-way cat flap. It opens for the cat and the train.
+- **kept**: the preparation that is already done next evening. **tired** (saved) and **gone** (tonight): the tool of the way that brought you home last time. It is not in the room, so that way is closed (`Profile.evening`, `Round.may`).
+- **via**: the way somebody came through to the hall. **worth**: what the end offers to keep.
+- **late**: how many seconds longer a friend stays big. Whoever presses Play second is the big one (`Round.late`).
 
-## How it hangs together
-- `Room.Solids` is the only description of what is solid. `House` draws it, `Body` walks on it, `Cat` looks past it, `Nav` finds ways in it. Change a box there and everything follows. Do not add collisions anywhere else: parts have `CanCollide = false`.
-- `Body.step` is the only movement code. It runs on your machine for you and in the simulation for the simulated players.
-- `Round` runs on the server. The client keeps a mirror of it (`Main.client`, table `ON`) so that `Round.can` answers there too.
-- Angles: the camera and people use `CFrame.Angles(0, yaw, 0)` (0 looks to -z). The cat and the angle of "put down" are `atan2(dz, dx)` (0 looks to +x).
-- Point lights may reach 120 studs now (tried in the lab). The lights in `House` use that.
-- Highlights: at most 31 at once in Roblox. We use up to 11.
+## Traps we fell into
+- Snapshots (`State`) may arrive late or in the wrong order. Whether somebody came or left is only told by `Tell` (`hello`, `left`). Before, a friend who came a moment later was invisible for the whole evening.
+- Angles: camera and people use `CFrame.Angles(0, yaw, 0)` (0 looks to -z). The cat and "put down" use `atan2(dz, dx)` (0 looks to +x).
+- The client keeps a mirror of `Round`, so `Round.can` answers there without asking the server. A new event in `Round.out` needs a function in the table `ON` in `Main.client`.
+- `Things.scale` changes the model only in steps of 0.6 %. Do not call `ScaleTo` every frame.
 
-## If you change the look
-- Keep the bones: every part from `Look.box` is asked by the camera (`CanQuery`), everything from `Look.part` is not.
-- Things are built at the size beside a person of 50 studs and scaled with `Things.scale`.
-- `House.marks` are the models that light up when they can be used.
-- Nothing may stand on the floor that is not in `Room.Solids`, or people walk through it.
+## Testing, and what it costs
 
-## What is still open
-- Nobody has played it with a mouse, a gamepad or a real finger, and nobody has listened to the sounds.
-- An evening of somebody who knows the game lasts 45 to 110 s, of a slow newcomer 2 to 4 minutes. The task asked for 5 to 6.
-- With nothing left to do and without the cup you wait up to 65 s to be small. The cup is the answer; look whether people find it.
-- The town is sparse: three houses at the start, one more per thing. It should become the prettiest place in the game.
+| Command | What it tells | Time |
+|---|---|---|
+| `bash scripts/check.sh` (in this folder) | format, lint, types, build, 33 tests of the rules and 108 simulated evenings | 25 to 55 s |
+| `lune run scripts/play 100 1 [kind]` | how often each kind of player gets home | 3 to 4 min for all 14 kinds, 20 s for one |
+| `lune run scripts/lost 200 1` | random keys: does anybody get stuck | 2 to 3 min |
+| `lune run scripts/heavy 60 clock` | how often the heaviest thing gets home | 2 to 3 min |
+| `lune run scripts/trace <kind> <seed>` | one simulated evening, second by second | 1 s |
+| `bash lab/go.sh <name> "<plans>" <seconds>` | real evenings with real keys in a hidden Studio, with pictures | 1 min to start, then 50 to 120 s for each evening |
+| `bash lab/friends.sh 125` | two real clients on one server, with pictures of both | 4 min |
+| `ROUTE=smooth bash lab/go.sh smooth x 70` | how evenly the camera moves at five sizes | 2 min |
 
-## Measuring
-- `bash scripts/check.sh` before every commit.
-- `lune run scripts/play 100 1 [kind]`, `lune run scripts/lost 200 1`, `lune run scripts/heavy 60 clock`, `lune run scripts/trace <kind> <seed>`.
-- `bash lab/go.sh <name> "<plans>" <seconds>` plays with real keys in a hidden Studio. The lab cannot move the mouse, it turns with the arrow keys.
-- `bash lab/friends.sh` runs two real clients on one server.
+- Plans: `train high wall all cat none`, with `+cup` behind it they drink the cup. Several in a row are several evenings of one player: `"train high+cup wall"`.
+- Pictures and the log are in `lab/out/smaller-<name>/smaller`. `grep LAB_LOG` in the log reads like a diary.
+- Only changed the look? `check.sh`, then one evening with `lab/go.sh look "train+cup" 90`. The simulated evenings do not see the look.
+- Changed a box in `Room`? Then `scripts/play` and `scripts/lost` too: one box in the wrong place closed a way before.
+- What costs time: waiting for a free hidden Studio when others build (up to 5 min), and real time in the evenings. To see one size only, use the tester panel (F2) or `Ask:FireServer("tester", "size", 2)` in a lab route.
+- In the lab the mouse is free and cannot turn the view, the route turns with the arrow keys. It runs at 12 to 15 frames a second. That says nothing about the owner's PC.

@@ -6,9 +6,9 @@ return function(Lab)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
 	task.wait(2.5)
-	print("LAB_CMD key Enter 0.07")
-	while Watch.state ~= "play" or not Watch.body do
-		task.wait(0.05)
+	while Watch.state ~= "play" or not Watch.round do
+		print("LAB_CMD key Enter 0.07") -- a busy PC may swallow the first one
+		task.wait(3)
 	end
 	local list, on, lastAt = {}, false, nil
 	Run:BindToRenderStep("LabSmooth", Enum.RenderPriority.Last.Value, function(dt)

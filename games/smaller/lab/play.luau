@@ -246,7 +246,7 @@ return function(Lab)
 	else
 		print("LAB_CMD key Enter 0.07")
 	end
-	if not wait("play", 10) then
+	if not wait("play", 10) then -- a busy PC may swallow the first key
 		print("LAB_CMD key E 0.07")
 		wait("play", 10)
 	end
