@@ -2,22 +2,36 @@
 -- What server and client say to each other, and what a night is made of. Both sides and all tests build on this file.
 -- Studs are measured from the house's own corner. The doorstep is z = 0, the porch is z < 0, the house is z > 0.
 -- Time is always workspace:GetServerTimeNow().
-export type Block = { x: number, z: number, w: number, d: number, h: number, what: string } -- solid; x, z = middle
+-- CHANGES (rules builder): Night is now one complete type (rooms, doors ... included). A room with narrow = true is
+-- filled with `blocks`, only the middle is free, and no lamp stands in it. gate.door = the doorway it hangs in.
+local House = require("./Sim/House")
+export type Room = House.Room
+export type Door = House.Door -- style: "arch" (6 wide) or "open" (9 wide), nothing opens or shuts
+export type Block = { x: number, z: number, w: number, d: number, h: number, what: string, room: number } -- solid; x, z = middle; what: bookcase, wardrobe, dresser, crates
 export type Spot = { room: number, x: number, z: number }
 export type Treasure = { id: number, room: number, x: number, z: number, what: string } -- ring, thimble, locket
 export type Night = {
-	-- everything the old House type has (rooms, doors, lamps, windows, pictures, start, mood, papers ...), plus:
 	night: number,
+	seed: number,
 	name: string, -- "Nell"; "" = the player themself
 	colour: string, -- hex of the person's yarn
+	mood: string,
+	papers: { string },
+	rooms: { Room }, -- cells of 10 studs; room 1 is the entrance hall; kind "court" = open air, closed = nobody walks there
+	doors: { Door },
+	lamps: { House.Lamp },
+	windows: { House.Window }, -- court = true: looks into a courtyard
+	pictures: { House.Picture },
+	start: Spot, -- on the porch, z = -8. The front door is at (start.x, 0), 7 wide
 	person: Spot,
 	route: { { x: number, z: number } }, -- the yarn, from the doorstep to the person
+	length: number, -- studs of yarn
 	blocks: { Block }, -- tall furniture that makes the narrow pieces
 	buttons: { { id: number, x: number, z: number } },
 	treasures: { Treasure },
 	traps: { { id: number, x: number, z: number } },
-	lever: { x: number, z: number, face: number, room: number }?,
-	gate: { x: number, z: number, nx: number, nz: number, width: number, room: number }?, -- room = behind it
+	lever: { x: number, z: number, face: number, room: number }?, -- on a wall; face = where its front looks
+	gate: { x: number, z: number, nx: number, nz: number, width: number, room: number, door: number }?, -- room = behind it, n points there
 	dark: boolean,
 	most: number, -- dolls alive at once
 	goal: string, -- the third star: "clean", "crash1", "gate2", "crash3", "close3"
