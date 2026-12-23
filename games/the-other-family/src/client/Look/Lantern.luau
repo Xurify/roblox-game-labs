@@ -28,16 +28,29 @@ export type Lantern = typeof(setmetatable(
 
 function Lantern.new(season: number, parent: Instance, mine: boolean?): Lantern
 	local rig = Make.rig("Lantern", C(0, -500, 0), parent)
-	rig.add(nil, V(0.75, 0.1, 0.75), C(0, -0.45, 0), Paint.Iron, M.Metal)
-	rig.add(nil, V(0.75, 0.12, 0.75), C(0, 0.42, 0), Paint.Iron, M.Metal)
-	rig.add(nil, V(0.35, 0.3, 0.35), C(0, 0.6, 0), Paint.Iron, M.Metal)
-	rig.add(nil, V(0.75, 0.85, 0.08), C(0, 0, 0.36), Paint.Brass, M.Metal)
-	for _, x in { -0.34, 0.34 } do
-		rig.add(nil, V(0.07, 0.85, 0.07), C(x, 0, -0.34), Paint.Iron, M.Metal)
-		rig.add(nil, V(0.07, 0.6, 0.07), C(x * 0.8, 0.98, 0), Paint.Iron, M.Metal)
+	local k = if mine then 0.5 else 1 -- your own is close to your eyes
+	local function add(
+		size: Vector3,
+		at: Vector3,
+		color: Color3,
+		material: Enum.Material,
+		shape: Enum.PartType?
+	): BasePart
+		return rig.add(nil, size * k, C(at * k), color, material, shape)
 	end
-	rig.add(nil, V(0.6, 0.07, 0.07), C(0, 1.28, 0), Paint.Iron, M.Metal)
-	local flame = rig.add(nil, V(0.32, 0.5, 0.32), C(0, -0.05, 0), Paint.Flame[season], M.Neon, Enum.PartType.Ball)
+	add(V(0.75, 0.1, 0.75), V(0, -0.45, 0), Paint.Iron, M.Metal)
+	add(V(0.75, 0.12, 0.75), V(0, 0.42, 0), Paint.Iron, M.Metal)
+	add(V(0.35, 0.3, 0.35), V(0, 0.6, 0), Paint.Iron, M.Metal)
+	if not mine then
+		add(V(0.75, 0.85, 0.08), V(0, 0, 0.36), Paint.Brass, M.Metal)
+	end
+	for _, x in { -0.34, 0.34 } do
+		add(V(0.07, 0.85, 0.07), V(x, 0, -0.34), Paint.Iron, M.Metal)
+		add(V(0.07, 0.85, 0.07), V(x, 0, 0.34), Paint.Iron, M.Metal)
+		add(V(0.07, 0.6, 0.07), V(x * 0.8, 0.98, 0), Paint.Iron, M.Metal)
+	end
+	add(V(0.6, 0.07, 0.07), V(0, 1.28, 0), Paint.Iron, M.Metal)
+	local flame = add(V(0.32, 0.5, 0.32), V(0, -0.05, 0), Paint.Flame[season], M.Neon, Enum.PartType.Ball)
 	for _, d in rig.model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CastShadow = false

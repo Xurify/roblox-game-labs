@@ -20,6 +20,10 @@ local top = Ui.make(
 local ours = Ui.text(top, "0", 62, { Name = "Ours", FontFace = Ui.Number, Position = UDim2.new(0.5, -100, 0, 34) })
 local theirs = Ui.text(top, "0", 62, { Name = "Theirs", FontFace = Ui.Number, Position = UDim2.new(0.5, 100, 0, 34) })
 local clock = Ui.text(top, "4:30", 30, { Name = "Clock", Position = UDim2.new(0.5, 0, 0, 34) })
+local level = Ui.text(top, "", 19, { Name = "Level", Position = UDim2.new(0.5, 0, 0, 62), TextTransparency = 0.2 })
+function Hud.level(n: number)
+	level.Text = "Level " .. n
+end
 local goal = Ui.text(top, "", 27, { Name = "Goal", Position = UDim2.new(0.5, 0, 0, 100), TextTransparency = 1 })
 local goalStroke = goal:FindFirstChildOfClass("UIStroke") :: UIStroke
 goalStroke.Transparency = 1
@@ -93,7 +97,7 @@ for i = 1, TICKS do
 	ticks[i] = f
 end
 local quietWord =
-	Ui.text(hand, "Quiet", 20, { Name = "Quiet", Position = UDim2.new(0.5, 0, 0, -8), TextTransparency = 0.15 })
+	Ui.text(hand, "Quiet", 25, { Name = "Quiet", Position = UDim2.new(0.5, 0, 0, -11), TextTransparency = 0.15 })
 local prompt = Ui.make("Frame", {
 	Name = "Prompt",
 	AutomaticSize = Enum.AutomaticSize.X,
@@ -120,7 +124,8 @@ Ui.round(cap, 9)
 local verb = Ui.text(prompt, "Rock", 32, { AnchorPoint = V2(0, 0) })
 
 local lit = -1
-function Hud.quiet(q: number, word: boolean) -- 0 to 1
+function Hud.quiet(q: number, word: boolean, on: boolean) -- 0 to 1; on = false: you are outside
+	hand.Visible = on
 	local n = math.floor(q * TICKS + 0.001)
 	quietWord.Visible = word
 	if n == lit then

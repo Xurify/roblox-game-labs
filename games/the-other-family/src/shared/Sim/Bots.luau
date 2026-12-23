@@ -11,7 +11,7 @@ local Round = require("./Round")
 
 type Round = Round.Round
 type Person = Round.Person
-type Light = { t: number, cell: string, x: number, z: number, yaw: number }
+type Light = { t: number, cell: string, x: number, z: number, yaw: number, shaken: number }
 export type Mind = {
 	mode: string, -- roam, stand, hunt, wait, carry, flee, scared
 	path: { House.Point },
@@ -106,7 +106,7 @@ local function new(r: Round): Mind
 		hit = nil,
 	}
 	m.saw = function(r2: Round, _: Person, q: Person)
-		m.lights[q.id] = { t = r2.t, cell = q.cell, x = q.x, z = q.z, yaw = q.yaw }
+		m.lights[q.id] = { t = r2.t, cell = q.cell, x = q.x, z = q.z, yaw = q.yaw, shaken = q.strong }
 	end
 	m.heard = function(r2: Round, me: Person, cell: string, x: number, z: number, what: string)
 		m.noise = { t = r2.t, cell = cell, x = x, z = z }
@@ -172,7 +172,8 @@ local function taken(r: Round, p: Person, id: string): boolean
 end
 
 -- how strong it would be if I used this thing now and the light stands like that
-local function guess(r: Round, id: string, l: Light, wobble: number, power: number, quiet: number): number
+local function guess(r: Round, id: string, l: Light, skill: number, power: number, quiet: number): number
+	local wobble = (r.rng:next() - 0.5) * 60 * (1 - skill)
 	local s = r.things[id]
 	local dx, dz = s.x - l.x, s.z - l.z
 	local d = math.sqrt(dx * dx + dz * dz)
@@ -182,6 +183,8 @@ local function guess(r: Round, id: string, l: Light, wobble: number, power: numb
 		* Fright.middle(math.abs(a))
 		* Fright.quiet(quiet)
 		* Fright.dark(Round.light(r, l.cell), true)
+		-- whoever just screamed needs a moment; only the good ones think of that
+		* (if skill > 0.45 then Fright.rested(r.t - l.shaken) else 1)
 end
 
 -- both families get bolder when nobody was properly frightened for a while: 0 = calm, 1 = very bold
@@ -207,7 +210,7 @@ local function plan(r: Round, p: Person, m: Mind): boolean
 	local seen = target ~= nil
 	local n = m.noise
 	if not target and n and r.t - n.t < 6 then
-		target = { t = n.t, cell = n.cell, x = n.x, z = n.z, yaw = 0 }
+		target = { t = n.t, cell = n.cell, x = n.x, z = n.z, yaw = 0, shaken = -99 }
 	end
 	local l = target
 	if not l or House.cells[l.cell].stairs or (House.steps[p.cell][l.cell] or 9) > 3 then
@@ -261,7 +264,7 @@ local function plan(r: Round, p: Person, m: Mind): boolean
 	m.since = r.t
 	m.ready = nil
 	m.mode = "hunt"
-	m.sly = r.rng:chance(0.4)
+	m.sly = r.rng:chance(0.4 * (1 - bold(r)))
 	local def, s = House.thing[id], r.things[id]
 	local cell, x, z
 	if def.kind == "door" then
@@ -278,6 +281,59 @@ local function plan(r: Round, p: Person, m: Mind): boolean
 	return true
 end
 
+-- walks into a room where one of the others is busy and looks at the thing there. It does not know that; the director does.
+local function visit(r: Round, p: Person, m: Mind): boolean
+	local best, pick = 0, nil :: string?
+	for _, q in r.people do
+		local far = House.steps[p.cell][q.cell] or 9
+		if q.family ~= p.family and not q.out and far <= 2 and not House.cells[q.cell].stairs then
+			local busy = false
+			for _, o in r.people do
+				if o.family == p.family and o ~= p and o.mind and o.mind.mode == "visit" then
+					busy = true
+				end
+			end
+			local waits = q.mind and q.mind.mode == "wait" and q.mind.thing
+			local v = r.rng:next() + (if waits then 1.5 elseif q.bot then 0 else 1)
+			if not busy and v > best then
+				best = v
+				pick = waits or nil
+				if not pick then
+					local list = {}
+					for _, id in r.order do
+						local t = House.thing[id]
+						if
+							r.things[id].cell == q.cell
+							and t.kind ~= "carry"
+							and t.kind ~= "bell"
+							and t.kind ~= "flour"
+						then
+							table.insert(list, id)
+						end
+					end
+					pick = if #list > 0 then r.rng:pick(list) else nil
+				end
+			end
+		end
+	end
+	if not pick then
+		return false
+	end
+	local id = pick :: string
+	local s = r.things[id]
+	local k = House.cells[s.cell]
+	local a = r.rng:next() * 6.28
+	local x, z = House.free(
+		s.cell,
+		math.clamp(s.x + math.sin(a) * 9, k.x0 + 2, k.x1 - 2),
+		math.clamp(s.z + math.cos(a) * 9, k.z0 + 2, k.z1 - 2)
+	)
+	m.mode, m.thing, m.ready = "visit", id, nil
+	go(p, m, s.cell, x, z, 0.65)
+	lit(r, p, true)
+	return true
+end
+
 local function roam(r: Round, p: Person, m: Mind)
 	m.mode = "roam"
 	m.thing, m.ready = nil, nil
@@ -291,6 +347,10 @@ local function roam(r: Round, p: Person, m: Mind)
 				toward = q.cell
 			end
 		end
+	end
+	-- and when nobody was properly frightened for a while, the families drift towards each other
+	if not toward and rng:chance(bold(r) * 1.4) and visit(r, p, m) then
+		return
 	end
 	-- a lamp that went out in this room
 	if not toward and rng:chance(0.5) then
@@ -403,7 +463,7 @@ local function leave(r: Round, p: Person, m: Mind)
 	m.thing, m.ready = nil, nil
 	m.till = r.t + 5
 	m.relight = r.t + 0.8 + r.rng:next() * 2
-	m.rest = r.t + (2 + r.rng:next() * 7) * (1.9 - 1.5 * p.skill)
+	m.rest = r.t + (2 + r.rng:next() * 7) * (3 - 2.7 * p.skill)
 	local options = {}
 	for _, id in ROOMS do
 		local s = House.steps[p.cell][id]
@@ -439,7 +499,7 @@ local function wait(r: Round, p: Person, m: Mind)
 	local power = if t.kind == "carry" then Config.Float[t.model] else Round.power(r, id)
 	for _, l in m.lights do
 		if r.t - l.t < 0.7 then
-			local g = guess(r, id, l, (r.rng:next() - 0.5) * 60 * (1 - p.skill), power, quiet)
+			local g = guess(r, id, l, p.skill, power, quiet)
 			if g > best or not near then
 				best, near = math.max(best, g), l
 			end
@@ -478,7 +538,8 @@ local function wait(r: Round, p: Person, m: Mind)
 		return
 	end
 	-- the longer it waits, the less it asks for
-	local want = 52 + 22 * p.skill - (44 - 24 * p.skill) * math.clamp((waited - 4) / m.patience, 0, 1) - 6 * bold(r)
+	-- a good one takes exactly what counts, a clumsy one strikes at anything
+	local want = 26 + 34 * p.skill - (18 - 14 * p.skill) * math.clamp((waited - 4) / m.patience, 0, 1) - 5 * bold(r)
 	if best >= want then
 		m.ready = m.ready or r.t + 0.1 + r.rng:next() * 0.5 * (1.2 - p.skill)
 		if r.t >= (m.ready :: number) then
@@ -586,7 +647,7 @@ function Bots.think(r: Round, p: Person, dt: number)
 		m.nextCheck = r.t + 0.5
 		if
 			(m.mode == "roam" or m.mode == "stand")
-			and r.t > m.rest - 6 * bold(r)
+			and r.t > m.rest - 9 * bold(r)
 			and r.rng:chance(0.3 + 0.6 * p.skill)
 		then
 			plan(r, p, m)
@@ -653,7 +714,22 @@ function Bots.think(r: Round, p: Person, dt: number)
 				m.thing = nil
 				m.till = r.t + 7
 			elseif r.t > m.till then
-				roam(r, p, m)
+				-- stays a while in this room and comes back to the thing: nobody misses the first chance
+				local o = r.opening[p.id]
+				if o and r.t < 38 then
+					local back = m.sly
+					m.sly = not back
+					if back then
+						m.thing = o.thing
+						go(p, m, o.cell, o.x, o.z, 0.5)
+					else
+						local x, z = somewhere(r, o.cell)
+						go(p, m, o.cell, x, z, 0.5)
+						m.till = r.t + 5
+					end
+				else
+					roam(r, p, m)
+				end
 			end
 		elseif there then
 			m.mode = "stand"

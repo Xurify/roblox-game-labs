@@ -84,6 +84,7 @@ local function welcome(m: Member, r: Round.Round)
 	data.ends = workspace:GetServerTimeNow() + data.left
 	data.best = m.data.best
 	data.rounds = m.data.rounds
+	data.level = m.data.level
 	local extras = {}
 	for _, id in { "music", "jack" } do
 		if r.things[id] then
@@ -126,12 +127,12 @@ local function begin()
 		f = 3 - lastFamily[first.player]
 	end
 	local extras: { [string]: boolean } = {}
-	local skill = 0
+	local level = 1
 	for _, m in list do
 		for _, id in Profile.extras(m.data.rounds) do
 			extras[id] = true
 		end
-		skill = math.max(skill, Profile.skill(m.data))
+		level = math.max(level, m.data.level)
 	end
 	local people: { Round.Seat } = {}
 	local place: { [number]: Member } = {}
@@ -141,8 +142,8 @@ local function begin()
 				name = Bots.Names[side][i],
 				family = side,
 				bot = true,
-				-- your own relatives are decent, the others are as good as you
-				skill = if #list > 1 then 0.6 elseif side == f then 0.5 else testSkill or skill,
+				-- your own relatives are decent, the others are as good as the level on the screen
+				skill = if #list > 1 then 0.6 elseif side == f then 0.5 else testSkill or Profile.skill(level),
 			})
 		end
 	end
@@ -178,11 +179,15 @@ end
 
 local function finish(r: Round.Round)
 	local base = Post.over(r)
+	local friends = false
+	for _, seat in seats do
+		friends = friends or seat.family ~= seats[1].family
+	end
 	for _, seat in seats do
 		local m = who(seat)
 		if m then
 			local p = r.people[seat.id]
-			local after = Profile.finish(m.data, r.winner == p.family, p.best)
+			local after = Profile.finish(m.data, r.winner == p.family, p.best, friends)
 			if m.saves then
 				Save.store(m.player.UserId, m.data)
 			end

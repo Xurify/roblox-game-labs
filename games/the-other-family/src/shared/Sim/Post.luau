@@ -57,8 +57,14 @@ function Post.start(r: Round, me: number): any
 	}
 end
 
+-- could somebody in this cell notice something small in that one? Two openings away is the farthest anybody can look.
+local function near(me: Person, cell: string, most: number): boolean
+	return (House.steps[me.cell][cell] or 9) <= most
+end
+
 function Post.flow(r: Round, seat: Seat): any
 	local own, lights, things = {}, {}, {}
+	local me = r.people[seat.id]
 	for _, q in r.people do
 		if q.out then
 			if q.family == seat.family and q.id ~= seat.id then
@@ -77,8 +83,8 @@ function Post.flow(r: Round, seat: Seat): any
 					round(q.pitch, 50),
 				})
 			end
-		elseif q.lantern then
-			-- only the lantern itself, where the hand holds it
+		elseif q.lantern and near(me, q.cell, 2) then
+			-- only the lantern itself, where the hand holds it, and only if it can be in sight
 			local fx, fz = -math.sin(q.yaw), -math.cos(q.yaw)
 			table.insert(lights, {
 				q.id,
@@ -170,7 +176,9 @@ function Post.events(r: Round, events: { Round.Event }, seats: { Seat }, send: S
 					send(seat, "missed", { thing = e.thing })
 				end
 			elseif k == "creak" then
-				send(seat, "creak", { board = e.board, family = e.family })
+				if ours or near(r.people[seat.id], House.boards[e.board].cell, 1) then
+					send(seat, "creak", { board = e.board, family = e.family })
+				end
 			elseif k == "print" then
 				send(seat, "print", { x = e.x, z = e.z, yaw = e.yaw, left = e.left, family = e.family })
 			elseif k == "breath" then

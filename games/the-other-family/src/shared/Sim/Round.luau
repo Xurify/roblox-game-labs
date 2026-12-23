@@ -455,7 +455,9 @@ local function frighten(r: Round, m: Moment, p: Person, strength: number, why: s
 	local s = r.things[m.thing]
 	local by = r.people[m.by]
 	local strong = strength >= Config.Strong
-	s.last[p.id] = r.t
+	if strength >= 25 then
+		s.last[p.id] = r.t -- a glimpse from far away does not use it up
+	end
 	local scare: Scare = {
 		t = r.t,
 		family = m.family,
@@ -746,10 +748,10 @@ local function roll(r: Round, s: State, dt: number)
 	local rest = t.y
 	if s.h <= rest then
 		s.h = rest
-		if s.vh < -7 then
+		if s.vh < -12 then
 			tell(r, { k = "land", thing = s.id, family = s.by })
 		end
-		s.vh = if ball and s.vh < -7 then -s.vh * 0.45 else 0
+		s.vh = if ball and s.vh < -12 then -s.vh * 0.45 else 0
 		local f = math.exp(-(if ball then 0.8 else 7) * dt)
 		s.vx *= f
 		s.vz *= f
@@ -931,7 +933,7 @@ function Round.step(r: Round, dt: number)
 			s.h = 3
 			s.yaw = p.yaw
 			local f = r.floats[id]
-			if f then
+			if f and p.speed > 1.5 then -- hanging still in the air it frightens nobody
 				if look(r, f, Round.quiet(r, f.family, s.cell)) then
 					stir(r, f.family, s.cell, false)
 				end

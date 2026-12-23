@@ -208,16 +208,16 @@ House.things = {
 	th("toybox", "trunk", "toybox", "nursery", 13, 20.5, 1.8, 0, false, 5, 2.8),
 	th("ncandle", "lamp", "stand", "nursery", 26, 3, 4.6, 0, true, 1.4, 1.4),
 	-- landing
-	th("books", "books", "books", "landing", 43, 1.3, 5, B, false, 9, 2.2),
+	th("books", "books", "books", "landing", 30.3, 3.8, 5, R, false, 2.2, 7),
 	th("vase", "carry", "vase", "landing", 48, 20.4, 1.4, 0, false, 0, 0),
-	th("lpicture", "picture", "picture", "landing", 29.3, 4, 6, R, false, 0, 0),
+	th("lpicture", "picture", "picture", "landing", 43, 0.3, 6, B, false, 0, 0),
 	th("lcandle", "lamp", "stand", "landing", 55, 3, 4.6, 0, true, 1.4, 1.4),
 	th("lcandle2", "lamp", "stand", "landing", 37, 20.6, 4.6, 0, true, 1.4, 1.4),
 	-- bedroom
-	th("bed", "blanket", "bed", "bedroom", 72, 4.8, 2.4, B, false, 6.5, 9),
+	th("bed", "blanket", "bed", "bedroom", 81.2, 7, 2.4, L, false, 9, 6.5),
 	th("wardrobe", "cupboard", "wardrobe", "bedroom", 73, 20.6, 4.8, 0, false, 6, 2.6),
-	th("bcandle", "lamp", "candle", "bedroom", 77.4, 1.8, 3.4, 0, true, 0, 0),
-	th("bchair", "carry", "chair", "bedroom", 82, 13, 1.8, L, false, 0, 0),
+	th("bcandle", "lamp", "candle", "bedroom", 84.4, 1.8, 3.4, 0, true, 0, 0),
+	th("bchair", "carry", "chair", "bedroom", 82, 15, 1.8, L, false, 0, 0),
 	th("bcandle2", "lamp", "stand", "bedroom", 60, 3, 4.6, 0, true, 1.4, 1.4),
 	-- attic
 	th("sheet", "blanket", "sheet", "attic", 34, 13, 3.4, R, false, 2.6, 2.6),
@@ -233,7 +233,7 @@ House.thing = {} :: { [string]: Thing }
 House.furniture = {
 	{ model = "table", cell = "kitchen", x = 13, z = 11, w = 8, d = 4.4, h = 3.2, yaw = 0 },
 	{ model = "sofa", cell = "parlour", x = 66, z = 13, w = 3, d = 7, h = 3, yaw = R },
-	{ model = "night", cell = "bedroom", x = 77.4, z = 1.8, w = 2.6, d = 2.4, h = 2.7, yaw = B },
+	{ model = "night", cell = "bedroom", x = 84.4, z = 1.8, w = 2.6, d = 2.4, h = 2.7, yaw = B },
 	{ model = "crate", cell = "attic", x = 48, z = 2.6, w = 3, d = 3, h = 2.7, yaw = B },
 	{ model = "crate", cell = "attic", x = 53.5, z = 9, w = 3, d = 4, h = 4, yaw = L },
 }
@@ -266,7 +266,7 @@ House.windows = {
 	{ id = "w9", cell = "landing", x = 34 },
 	{ id = "w10", cell = "landing", x = 52 },
 	{ id = "w11", cell = "bedroom", x = 64 },
-	{ id = "w12", cell = "bedroom", x = 81 },
+	{ id = "w12", cell = "bedroom", x = 78 },
 	{ id = "w13", cell = "attic", x = 43 },
 }
 -- boards that creak
@@ -681,10 +681,13 @@ function House.stand(t: Thing, c: string?, dist: number?): (string, number, numb
 		end
 		cx = if c == o.b then o.b else o.a
 		local s = if cx == o.b then 1 else -1
+		local dx, dz
 		if o.axis == "x" then
-			return cx, t.x + s * 3.2, t.z + 4
+			dx, dz = House.free(cx, t.x + s * 3.2, t.z + 4)
+		else
+			dx, dz = House.free(cx, t.x + 4, t.z + s * 3.2)
 		end
-		return cx, t.x + 4, t.z + s * 3.2
+		return cx, dx, dz
 	end
 	local x, z =
 		t.x - math.sin(t.yaw) * (if t.w > 0 then d else 1.8), t.z - math.cos(t.yaw) * (if t.w > 0 then d else 1.8)

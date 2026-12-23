@@ -314,28 +314,28 @@ local BUILD: { [string]: Builder } = {
 		end
 	end,
 	books = function(rig)
-		rig.add(nil, V(9, 9, 0.3), C(0, 4.5, 0.95), Paint.WoodDark, M.Wood)
-		rig.add(nil, V(0.4, 9, 2.2), C(-4.3, 4.5, 0), Paint.Wood, M.Wood)
-		rig.add(nil, V(0.4, 9, 2.2), C(4.3, 4.5, 0), Paint.Wood, M.Wood)
+		rig.add(nil, V(7, 9, 0.3), C(0, 4.5, 0.95), Paint.WoodDark, M.Wood)
+		rig.add(nil, V(0.4, 9, 2.2), C(-3.3, 4.5, 0), Paint.Wood, M.Wood)
+		rig.add(nil, V(0.4, 9, 2.2), C(3.3, 4.5, 0), Paint.Wood, M.Wood)
 		local colors = { Paint.Red, Paint.Blue, Paint.Green, Paint.Cream, Paint.Brass, Paint.WoodLight }
 		for shelf = 0, 3 do
-			rig.add(nil, V(8.4, 0.3, 2), C(0, 0.3 + shelf * 2.3, 0), Paint.Wood, M.Wood)
-			for i = 0, 10 do
-				if shelf ~= 2 or i < 4 or i > 6 then
+			rig.add(nil, V(6.4, 0.3, 2), C(0, 0.3 + shelf * 2.3, 0), Paint.Wood, M.Wood)
+			for i = 0, 7 do
+				if shelf ~= 2 or i < 3 or i > 5 then
 					local h = 1.4 + ((i * 7 + shelf * 5) % 5) * 0.1
 					rig.add(
 						nil,
 						V(0.62, h, 1.4),
-						C(-3.8 + i * 0.76, 0.45 + shelf * 2.3 + h / 2, 0),
+						C(-2.66 + i * 0.76, 0.45 + shelf * 2.3 + h / 2, 0),
 						colors[(i * 5 + shelf * 3) % 6 + 1],
 						M.Fabric
 					)
 				end
 			end
 		end
-		rig.add(nil, V(9.2, 0.4, 2.4), C(0, 9.1, 0), Paint.Wood, M.Wood)
+		rig.add(nil, V(7.2, 0.4, 2.4), C(0, 9.1, 0), Paint.Wood, M.Wood)
 		for i = 1, 3 do
-			local x = -1.6 + i * 0.76
+			local x = -1.14 + i * 0.76
 			rig.joint("b" .. i, C(x, 5.8, 0))
 			rig.add("b" .. i, V(0.62, 1.6, 1.4), C(x, 5.85, 0), colors[i], M.Fabric)
 		end

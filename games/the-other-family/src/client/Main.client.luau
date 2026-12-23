@@ -72,6 +72,13 @@ local people = Instance.new("Folder")
 people.Name = "People"
 people.Parent = workspace
 local own = Lantern.new(1, people, true)
+local focus: string? = nil -- what the hand can reach
+local mark = Instance.new("Highlight")
+mark.FillTransparency = 1
+mark.OutlineTransparency = 0.15
+mark.DepthMode = Enum.HighlightDepthMode.Occluded
+mark.Enabled = false
+mark.Parent = people
 own:on(false)
 
 local function slide(s: Slide?, p: Vector3, a: number, b: number, speed: number): Slide
@@ -155,7 +162,7 @@ local function showTitle(profile: any)
 	lookOn = true
 	title.Enabled = true
 	Hud.show(false)
-	bestLine.Text = if profile.best > 0 then "Strongest fright: " .. profile.best else ""
+	bestLine.Text = if profile.rounds > 0 then "Level " .. profile.level .. "    Best fright: " .. profile.best else ""
 	Input.play(false)
 	Sound.music("title", 2)
 	local s = 1 + rounds % 2
@@ -248,6 +255,7 @@ on.round = function(d: any)
 	end
 	Walk.put(d.start.cell, d.start.x, d.start.z, d.start.yaw)
 	Hud.show(true, family)
+	Hud.level(d.level)
 	Hud.big(nil)
 	Hud.score(d.a, d.b)
 	Hud.nerve(Config.Nerve)
@@ -338,6 +346,41 @@ local WHY = {
 	tired = "Still shaken",
 }
 local shock = 0
+-- several of them may see the same thing: show every strong number, or else only the best weak one
+local tally: { [string]: { any } } = {}
+local function count(d: any, at: Vector3)
+	local open = tally[d.thing]
+	if open then
+		table.insert(open, d)
+		return
+	end
+	local list: { any } = { d }
+	tally[d.thing] = list
+	task.delay(0.08, function()
+		tally[d.thing] = nil
+		table.sort(list, function(a: any, b: any): boolean
+			return a.strength > b.strength
+		end)
+		local n = 0
+		for _, q in list do
+			if q.strong then
+				Hud.number(at + Walk.cf.RightVector * n * 3.2, tostring(q.strength), Ui.Gold, 74)
+				n += 1
+			end
+		end
+		if n > 0 then
+			Sound.play("got")
+			hear("gasp", at, 0.9, 1.1)
+		else
+			local q = list[1]
+			Hud.number(at, tostring(q.strength), Ui.Cream, 40)
+			Sound.play("weak")
+			if WHY[q.why] then
+				Hud.note(WHY[q.why])
+			end
+		end
+	end)
+end
 on.fright = function(d: any)
 	local prop = world.props[d.thing]
 	local at = prop.middle() + Vector3.new(0, 4.4, 0)
@@ -368,17 +411,7 @@ on.fright = function(d: any)
 		end
 		Watch.beat(if d.strong then "scared" else "uneasy", d.strength)
 	else
-		if d.strong then
-			Hud.number(at, tostring(d.strength), Ui.Gold, 74)
-			Sound.play("got")
-			hear("gasp", prop.middle(), 0.9, 1.1)
-		else
-			Hud.number(at, tostring(d.strength), Ui.Cream, 40)
-			Sound.play("weak")
-			if WHY[d.why] then
-				Hud.note(WHY[d.why])
-			end
-		end
+		count(d, at)
 		Watch.beat(if d.strong then "got" else "weak", d.strength)
 	end
 end
@@ -479,6 +512,8 @@ on.over = function(d: any)
 	own:on(false)
 	Season.fright(0)
 	shock = 0
+	mark.Enabled = false
+	focus = nil
 	rounds = d.profile.rounds
 	Watch.beat("over", d.winner == family)
 	End.show(world, d, play)
@@ -536,14 +571,72 @@ flow.OnClientEvent:Connect(function(d: any)
 end)
 
 -- ---------------------------------------------------------------- your hands
-local focus: string? = nil
-local mark = Instance.new("Highlight")
-mark.FillTransparency = 1
-mark.OutlineColor = Paint.Gold
-mark.OutlineTransparency = 0.15
-mark.DepthMode = Enum.HighlightDepthMode.Occluded
-mark.Enabled = false
-mark.Parent = people
+-- does one of the lights look at it? Then its outline turns gold: now.
+local function cellAt(p: Vector3): string?
+	for _, c in House.list do
+		if House.inside(c.id, p.X, p.Z, 0.6) and math.abs(p.Y - 3.3 - House.floor(c.id, p.X)) < 2.5 then
+			return c.id
+		end
+	end
+	return nil
+end
+local function watched(id: string): boolean
+	local t = House.thing[id]
+	local at = world.props[id].middle() - World.Origin + Vector3.new(0, t.y, 0)
+	for _, l in lights do
+		local p = l.lantern.cf.Position - World.Origin
+		local d = at - p
+		local look = l.lantern.cf.LookVector
+		local flat = Vector3.new(d.X, 0, d.Z)
+		if flat.Magnitude < 26 and math.abs(d.Y) < 7 then
+			local dot = if flat.Magnitude < 1 then 1 else flat.Unit:Dot(Vector3.new(look.X, 0, look.Z).Unit)
+			local cell = cellAt(p)
+			if dot > 0.85 and cell then
+				local y = p.Y + 1.3
+				if t.kind == "door" then
+					for _, o in House.openings do
+						if o.door == id and (o.a == cell or o.b == cell) then
+							return true
+						end
+					end
+				elseif House.sight(cell, p.X, p.Z, y, t.cell, at.X, at.Z, at.Y, shut) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+-- a door leaf right in front of your eyes turns to glass
+local doors: { { BasePart } } = {}
+local function peek()
+	if #doors == 0 then
+		for _, d in House.things do
+			local prop = world.props[d.id]
+			if d.kind == "door" and prop then
+				local parts: { BasePart } = {}
+				for _, q in prop.model:GetDescendants() do
+					if q:IsA("BasePart") then
+						table.insert(parts, q)
+					end
+				end
+				table.insert(doors, parts)
+			end
+		end
+	end
+	for _, parts in doors do
+		local q = parts[1]
+		local p = q.CFrame:PointToObjectSpace(Walk.eye)
+		local s = q.Size / 2
+		local gap = Vector3.new(math.max(math.abs(p.X) - s.X, 0), 0, math.max(math.abs(p.Z) - s.Z, 0)).Magnitude
+		local clear = if math.abs(p.Y) < 8 and gap < 1.7 then 0.8 else 0
+		if q.LocalTransparencyModifier ~= clear then
+			for _, o in parts do
+				o.LocalTransparencyModifier = clear
+			end
+		end
+	end
+end
 
 local function find(): string?
 	if state ~= "play" then
@@ -686,7 +779,7 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 		math.min(1, dt * 8)
 	)
 	if lantern then
-		own:place(Walk.cf * CFrame.new(1.15 + sway.X, -0.95 - sway.Y, -1.9) * CFrame.Angles(-0.02, 0.06, 0))
+		own:place(Walk.cf * CFrame.new(1.3 + sway.X, -1.02 - sway.Y, -2.1) * CFrame.Angles(-0.02, 0.06, 0))
 	end
 	if wasLit ~= lantern then
 		wasLit = lantern
@@ -701,6 +794,16 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 		Watch.focus = f
 		mark.Adornee = if f and not carry then world.props[f].model else nil
 		mark.Enabled = f ~= nil and not carry
+	end
+	peek()
+	if f and not carry then
+		local now = watched(f)
+		mark.OutlineColor = if now then Paint.Gold else Paint.White
+		mark.FillColor = Paint.Gold
+		mark.FillTransparency = if now then 0.86 else 1
+		Watch.now = now
+	else
+		Watch.now = false
 	end
 	if f then
 		local t = House.thing[f]
@@ -717,7 +820,7 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 	if f and House.thing[f].kind == "door" then
 		q = math.min(q, math.clamp((clock - (quietAt[Walk.cell] or -99)) / Config.Quiet, 0, 1))
 	end
-	Hud.quiet(q, rounds < 2)
+	Hud.quiet(q, rounds < 2, state == "play")
 
 	-- fear fades
 	shock = math.max(0, shock - dt * 0.42)

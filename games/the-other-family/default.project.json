@@ -19,6 +19,12 @@
 				},
 				"RbxCharacterSounds": {
 					"$className": "LocalScript"
+				},
+				"PlayerScriptsLoader": {
+					"$className": "LocalScript"
+				},
+				"PlayerModule": {
+					"$className": "ModuleScript"
 				}
 			}
 		},

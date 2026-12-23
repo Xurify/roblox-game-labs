@@ -15,8 +15,8 @@ local Config = {
 	-- How strong a fright is, 1 to 100: power x near x middle x dark x quiet x rested. See Sim/Fright.
 	Quiet = 16, -- seconds of quiet in a room until a fright is at full strength
 	QuietLeast = 0.15,
-	Near = 9, -- full strength up to here
-	Far = 32, -- a quarter at this distance and beyond
+	Near = 12, -- full strength up to here
+	Far = 38, -- a quarter at this distance and beyond
 	FarLeast = 0.25,
 	Middle = 14, -- degrees from the middle of the view that still count as straight ahead
 	Edge = 52, -- not seen beyond
@@ -53,6 +53,7 @@ local Config = {
 	Float = { chair = 80, doll = 86, vase = 68, ball = 64 } :: { [string]: number }, -- carried past somebody
 
 	Extras = { music = 3, jack = 6 } :: { [string]: number }, -- rounds played until it stands in the house
+	Levels = 8, -- how good the other family is: one up after a round won, one down after a round lost
 	Marks = { 60, 70, 80, 88, 94, 98, 100 }, -- the next mark for the strongest fright
 }
 

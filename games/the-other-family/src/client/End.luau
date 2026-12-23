@@ -157,20 +157,11 @@ function End.show(world: World.World, data: any, again: () -> ())
 		line = "Best: " .. data.profile.best .. "   Next: " .. after.mark
 	end
 	local second = hidden(Ui.text(gui, line, 27, { TextColor3 = Ui.Gold, Position = UDim2.new(0.5, 0, 1, -176) }))
-	local third: TextLabel? = nil
+	local third = hidden(Ui.text(gui, "", 27, { TextColor3 = Ui.Gold, Position = UDim2.new(0.5, 0, 1, -260) }))
 	if after.unlocked then
-		third = hidden(
-			Ui.text(gui, NEW[after.unlocked] or "", 27, { TextColor3 = Ui.Gold, Position = UDim2.new(0.5, 0, 1, -258) })
-		)
-	elseif after.nextIn then
-		third = hidden(
-			Ui.text(
-				gui,
-				"New thing in " .. after.nextIn .. (if after.nextIn == 1 then " round" else " rounds"),
-				24,
-				{ Position = UDim2.new(0.5, 0, 1, -256) }
-			)
-		)
+		third.Text = NEW[after.unlocked] or ""
+	elseif after.up ~= 0 then
+		third.Text = "Next: level " .. after.level
 	end
 	local pressed = false
 	local button: TextButton
@@ -210,6 +201,7 @@ function End.show(world: World.World, data: any, again: () -> ())
 							c:Destroy()
 						end
 						headline.Visible, a.Visible, b.Visible, dash.Visible = true, true, true, true
+						number.Visible, second.Visible, third.Visible = true, true, true
 						Watch.beat("stage over")
 					end
 				end
@@ -244,9 +236,7 @@ function End.show(world: World.World, data: any, again: () -> ())
 				number:SetAttribute("On", true)
 				fade(number, true, 0.4)
 				fade(second, true, 0.6)
-				if third then
-					fade(third, true, 0.6)
-				end
+				fade(third, true, 0.6)
 				Ui.tween(button, 0.5, { Position = UDim2.new(0.5, 0, 1, -92) }, Enum.EasingStyle.Back)
 				Watch.beat("again ready")
 				if after.record and data.best > 0 then
@@ -266,6 +256,7 @@ function End.show(world: World.World, data: any, again: () -> ())
 					stage = made
 					step = 0
 					headline.Visible, a.Visible, b.Visible, dash.Visible = false, false, false, false
+					number.Visible, second.Visible, third.Visible = false, false, false
 					local function name(p: any): string
 						return if p.id == data.you then "You" else p.name
 					end

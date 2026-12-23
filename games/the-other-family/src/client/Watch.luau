@@ -15,6 +15,7 @@ local Watch = {
 	lantern = true,
 	lights = {} :: { [number]: Vector3 }, -- burning lanterns of the others, house studs (x, floor height + 3.3, z)
 	lightYaw = {} :: { [number]: number },
+	now = false, -- one of them looks at the thing I could use
 	left = 0,
 	world = nil :: any,
 }
