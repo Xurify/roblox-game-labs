@@ -17,6 +17,7 @@
 | Every new thing is shown by a place, not by text | People don't read | **Platform**: Roblox says players generally don't like to read instructions ([Roblox](https://create.roblox.com/docs/production/game-design/onboarding-techniques)). **Example**: floor 4 of Cursor\*10 teaches that one cursor is not enough ([Critical-Gaming](https://critical-gaming.squarespace.com/blog/2009/1/4/cursor10-ftw-give-yourself-a-hand.html)), and each world of Braid shows its rule first ([Wikipedia](https://en.wikipedia.org/wiki/Braid_(video_game))) | Nobody has played it without being told yet | Built |
 | Friends' dolls catch everybody | Mistakes of your copies are funny together | **Example**: in Quantum League they are "frustrating and hilarious in equal measure" ([PC Gamer](https://www.pcgamer.com/quantum-league-review/)) | Four players with dolls each fill a hall quickly, so there are two dolls each from three players on | Built, tested with two players on the server only |
 | The doll turns its head to you when you pass closely | Cheap and creepy | **Example**: Doppel, a Roblox monster that copies you, always faces you ([Japanese Pressure wiki](https://wikiwiki.jp/presjp/Doppel)) | | Built |
+| A cloth tag on the shut front door and on the gate counts the seconds until it opens | Otherwise you stand before a locked door and don't know why. A number needs no words | **Owner**, about the first version: "how do you complete it?" The tag itself is a **Guess** | You look at the number instead of listening for the knock | Built, seen in a test play of night 3 |
 | Never more than eight dolls | More copies are only a mess | **Example**: GRIMLOOP adds an echo every 30 s and reaches 40 by minute 20 ([Steam](https://store.steampowered.com/app/4709620)) | | Built: 2, 4, 6, then 8 at once |
 
 **Is it new?** Partly. A deadly delayed copy that you also need for doors exists: Echoplex did both in first person. We found no game where you break your copies with traps on your own path, and none where your way in becomes the timetable of your way out. That is no proof that none exists. Other games about recording yourself are on the way: [Echoed](https://store.steampowered.com/app/4749380/Echoed/), [Echoes](https://store.steampowered.com/app/5453960), [Echo Shift](https://store.steampowered.com/app/4199420).
@@ -111,7 +112,7 @@ Made while building step 1. Almost all of these are guesses: they follow from th
 
 - [Echo](https://en.wikipedia.org/wiki/Echo_(2017_video_game)) (2017): copies of you learn what you did while the lights were on. The page doesn't mention them walking your exact route.
 - [Mimesis](https://www.dexerto.com/gaming/new-horror-game-uses-ai-to-copy-you-and-your-teammates-movements-and-voices-3200757/): its monsters copy the movements and voices of your team, using AI. The article doesn't say how, and mentions no fixed route or delay. It is the closest one to our version with friends.
-- We searched for a horror game where the monster repeats your own route with a delay, and for this title, and found neither. That is no proof that they don't exist.
+- When we made the first version we searched for a horror game where the monster repeats your own route with a delay and found none. We later did find one that is close: Echoplex, see the table at the top.
 
 ## Not used as a source
 

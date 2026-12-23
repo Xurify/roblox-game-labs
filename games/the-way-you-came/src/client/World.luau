@@ -27,6 +27,7 @@ local Build = require(Here.House.Build)
 local Front = require(Here.House.Front)
 local Furniture = require(Here.House.Furniture)
 local Make = require(Here.House.Make)
+local Tag = require(Here.House.Tag)
 local Mesh = require(Here.Kit.Mesh)
 local Things = require(Here.House.Things)
 local Trap = require(Here.House.Trap)
@@ -92,6 +93,9 @@ export type World = typeof(setmetatable(
 		frozen: number?,
 		staged: boolean,
 		gateWas: boolean,
+		doorTag: Tag.Tag,
+		gateTag: Tag.Tag?,
+		pulls: { [number]: { number } },
 		on: (string, Vector3?, number?) -> (),
 	},
 	World
@@ -264,6 +268,9 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		frozen = nil :: number?,
 		staged = false,
 		gateWas = false,
+		doorTag = Tag.new(folder, 2.3),
+		gateTag = if gate then Tag.new(folder, 1.7, true) else nil,
+		pulls = {},
 		on = function() end,
 	}, World) :: any
 	layTraps(self)
@@ -363,6 +370,9 @@ end
 function World.hear(self: World, topic: string, d: any)
 	local me = self.opts.me
 	if topic == "go" then
+		if self.began[d.owner] ~= d.began and not self.frozen and self.now - d.began < 2 then
+			self.pulls[d.owner] = nil -- a new walk; after a pause it is the same one, moved in time
+		end
 		self.began[d.owner] = d.began
 		self.prints:chalk(d.owner)
 		self:lineOf(d.owner):go(d.began)
@@ -463,6 +473,10 @@ function World.hear(self: World, topic: string, d: any)
 		end
 		if d.k and d.k > 0 then
 			self:lineOf(d.by):lever(d.k)
+		elseif self.began[d.by] then
+			local list = self.pulls[d.by] or {}
+			self.pulls[d.by] = list
+			table.insert(list, self.now - self.began[d.by])
 		end
 		self.on("lever", self.lever, d.k)
 	elseif topic == "gate" then
@@ -519,6 +533,7 @@ function World.reset(self: World)
 		l:clear()
 	end
 	self.began = {}
+	self.pulls = {}
 	self.loot:reset()
 	layTraps(self)
 	if self.gate then
@@ -604,6 +619,12 @@ function World.step(self: World, now: number, dt: number)
 	self.front:warn(if self.staged then 0 else warn_)
 	local meWorld = if me then self.origin + me else nil
 	self.front:step(now, dt, meWorld)
+	-- the seconds on the shut door, seen from inside
+	local inside = me ~= nil and me.Z > 0
+	self.doorTag:show(
+		cf(self.origin + v3(self.plan.start.x, 5.9, 0.62)) * ang(0, math.pi, 0),
+		if inside and not self.staged and self.front.angle < 0.05 and soon < 60 then soon else nil
+	)
 	self.loot:step(now)
 	for _, t in self.traps do
 		t:step(now)
@@ -615,6 +636,26 @@ function World.step(self: World, now: number, dt: number)
 		if up ~= self.gateWas then
 			self.gateWas = up
 			self.on(if up then "gate" else "gateshut", g.at)
+		end
+		-- and on the gate: until the next doll pulls the lever
+		local tag = self.gateTag
+		if tag then
+			local wait = 99
+			for owner, list in self.pulls do
+				local began, l = self.began[owner], self.lines[owner]
+				if began and l then
+					for _, t in list do
+						local k = math.max(1, math.ceil((now - began - t) / Behind.Gap))
+						for more = k, k + 8 do
+							if not l.gone[more] then
+								wait = math.min(wait, began + t + more * Behind.Gap - now)
+								break
+							end
+						end
+					end
+				end
+			end
+			tag:show(g.frame * cf(0, 6.1, -0.7), if g.up < 0.03 and wait < 60 then wait else nil)
 		end
 	end
 	-- the person: waving, on your back, or on a friend's

@@ -11,7 +11,7 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 |---|---|
 | Delay | The first doll comes in 15.0 s after you crossed the doorstep, then one more every 15.0 s. Doll k is always exactly k x 15 s behind you |
 | What a doll does | Your exact steps, stops and lever pulls. It never looks for you, never leaves the path, never copies pickups or traps |
-| Front door | Shut and locked. It opens only when a doll comes in, from 2.5 s before (a knock, lantern turns red) until 2.5 s after it crossed the step. That is the only moment you can leave |
+| Front door | Shut and locked. It opens only when a doll comes in, from 2.5 s before (a knock, lantern turns red) until 2.5 s after it crossed the step. That is the only moment you can leave. A cloth tag on the inside counts the seconds until it opens; the gate has one too, for the next doll at the lever |
 | Caught | A doll closer than 2.2 studs in front of it, or 1.5 behind its back. The client decides for its own player, the server checks that it is plausible |
 | Close pass | Within 4.5 studs without being caught, once per doll and meeting: +3 buttons, in a row +5, +8 |
 | Crash | Two dolls of the same owner within 4.5 studs of each other break. So a close pass today is a crash 15 s later on the same spot. First 3 crashes per night pay +5 |
