@@ -1097,7 +1097,11 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		rig.roll += (tilt - rig.roll) * math.min(1, dt * 7)
 		rig.flinch = math.max(0, rig.flinch - dt * 3)
 		local shiver = math.sin(now * 61) * rig.flinch * 0.06
-		if rig.model:GetAttribute("Dizzy") then
+		local tell = rig.model:GetAttribute("Lean")
+		if type(tell) == "number" then
+			-- back on his heels, then head first; a lean forward is negative here
+			rig.pitch += (-tell - rig.pitch) * math.min(1, dt * 9)
+		elseif rig.model:GetAttribute("Dizzy") then
 			-- ran past you: he sways round on his feet
 			rig.pitch += (0.2 * math.sin(now * 5) - rig.pitch) * math.min(1, dt * 8)
 			rig.roll += (0.26 * math.cos(now * 5) - rig.roll) * math.min(1, dt * 14)

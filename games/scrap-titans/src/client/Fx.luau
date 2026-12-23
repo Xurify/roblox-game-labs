@@ -940,10 +940,12 @@ type Path = {
 	wide: number,
 	start: number,
 	dur: number,
+	flash: Highlight?, -- on him, until he runs
+	warn: number,
 }
 local paths: { Path } = {}
 local STEP = 1.1 -- arrows are this many widths apart
-local function path(a: Vector3, b: Vector3, warn: number, wide: number)
+local function path(a: Vector3, b: Vector3, warn: number, wide: number, who: Model?)
 	local from = V(a.X, 0.4, a.Z)
 	local to = V(b.X, 0.4, b.Z)
 	local long = math.max(4, (to - from).Magnitude)
@@ -959,6 +961,16 @@ local function path(a: Vector3, b: Vector3, warn: number, wide: number)
 	for _ = 1, math.min(10, math.ceil(long / (wide * STEP))) * 2 do
 		table.insert(arrows, piece(rgb(255, 236, 210), 0.1))
 	end
+	local flash: Highlight? = nil
+	if who then
+		local h = Instance.new("Highlight")
+		h.FillColor = rgb(255, 60, 36)
+		h.OutlineColor = rgb(255, 236, 210)
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Adornee = who
+		h.Parent = folder
+		flash = h
+	end
 	table.insert(paths, {
 		strip = piece(rgb(236, 44, 34), 0.35),
 		arrows = arrows,
@@ -967,6 +979,8 @@ local function path(a: Vector3, b: Vector3, warn: number, wide: number)
 		wide = wide,
 		start = os.clock(),
 		dur = warn + 0.75,
+		flash = flash,
+		warn = warn,
 	})
 	Sfx.play("alarm", { at = a, range = 300 })
 end
@@ -974,6 +988,14 @@ local function stepPaths(now: number)
 	for i = #paths, 1, -1 do
 		local g = paths[i]
 		local age = now - g.start
+		local h = g.flash
+		if h then
+			h.FillTransparency = 0.65 - 0.35 * math.cos(age * 22)
+			if age > g.warn then
+				h:Destroy()
+				g.flash = nil
+			end
+		end
 		if age > g.dur then
 			g.strip:Destroy()
 			for _, p in g.arrows do
@@ -1428,8 +1450,9 @@ function handlers.ram(i)
 	end
 end
 function handlers.path(i)
+	local rig = if type(i[6]) == "number" then Rig.get(i[6]) else nil
 	if isV(i[2]) and isV(i[3]) then
-		path(i[2] :: Vector3, i[3] :: Vector3, tonumber(i[4]) or 1, tonumber(i[5]) or 9)
+		path(i[2] :: Vector3, i[3] :: Vector3, tonumber(i[4]) or 1, tonumber(i[5]) or 9, rig and rig.folder)
 	end
 end
 function handlers.telegraph(i)

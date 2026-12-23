@@ -503,6 +503,7 @@ local function endRush(run: Run, foe: Mechs.Mech, now: number)
 	run.rush, run.rushAt = nil, now + C.Rest
 	foe.rush, foe.soft = nil, nil
 	foe.model:SetAttribute("Dizzy", nil)
+	foe.model:SetAttribute("Lean", nil)
 	Bots.hold(run.zone, false)
 end
 local function charge(run: Run, m: Mechs.Mech, foe: Mechs.Mech, now: number)
@@ -537,7 +538,8 @@ local function charge(run: Run, m: Mechs.Mech, foe: Mechs.Mech, now: number)
 		Bots.hold(run.zone, true)
 		Mechs.setInput(foe, 0, 0, to, false, false)
 		local tall = (foe.model:GetAttribute("Cell") :: number? or 1) * Rules.HeadCells
-		FxBus.emit({ "path", at, to, C.Warn, 2 * Rules.chargeReach(tall, 0) })
+		FxBus.emit({ "path", at, to, C.Warn, 2 * Rules.chargeReach(tall, 0), foe.id })
+		foe.model:SetAttribute("Lean", -0.3)
 		tell(run, "charge")
 		return
 	end
@@ -545,6 +547,7 @@ local function charge(run: Run, m: Mechs.Mech, foe: Mechs.Mech, now: number)
 		if now - r.at >= C.Warn then
 			r.step, r.at = "run", now
 			foe.rush = C.Speed
+			foe.model:SetAttribute("Lean", 0.4)
 			FxBus.emit({ "dash", at, foe.id })
 		end
 	elseif r.step == "run" then
@@ -571,6 +574,7 @@ local function charge(run: Run, m: Mechs.Mech, foe: Mechs.Mech, now: number)
 			r.step, r.at = "dizzy", now
 			foe.rush, foe.soft = nil, C.Soft
 			Mechs.setInput(foe, 0, 0, nil, false, false)
+			foe.model:SetAttribute("Lean", nil)
 			foe.model:SetAttribute("Dizzy", true)
 			FxBus.emit({ "dizzy", foe.id, C.Dizzy })
 			tell(run, "dizzy")
