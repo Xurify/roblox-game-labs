@@ -178,7 +178,13 @@ return function(Lab)
 	task.wait(1)
 	for n = 1, ROUNDS do
 		if n == 1 then
-			Lab.click("Play")
+			for _ = 1, 5 do -- the lab's window may still change its size
+				Lab.click("Play")
+				task.wait(1.5)
+				if Watch.state == "play" then
+					break
+				end
+			end
 		else
 			print("LAB_CMD key Return 0.1")
 		end
