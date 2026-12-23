@@ -58,6 +58,13 @@
 - `Sounds.hush(true)` silences everything for the unmasking (hall), `Sounds.reveal(rival, step)` plays the big-band chord or the sad slide.
 - Check in Studio: set the LocalPlayer attribute `SoundAsk` to a new value, read `SoundReport`.
 
+## What may stand in front of the player (22 Dec)
+- One lane for callouts: headlines (`band`) hang above the middle of the picture; telegrams wait in the queue while one is up.
+- `You.create` returns `headAt` and `crown`, the free height above your head. The prompt note and the goal marker never hang lower than `crown` when they would lie on you.
+- `Lens.feel` probes five times a second: tilt over stairs, step aside from walls, come through doors. `Lens.posts` fades everything tagged `Column` that is beside the lens or between it and you. Per frame there is only easing.
+- The lab's pictures (CaptureService) leave out every AlwaysOnTop billboard: the prompt note, the guard's "!", the photograph rings. Turn AlwaysOnTop off in the route to see them. They do draw inside a ScreenGui.
+- The play-test card counts YouRing and MarkPool, pictures lying on the floor, as cover. They hide nothing.
+
 ## Status / next
 - `bash scripts/check.sh` is the gate. The rig (`../_lab/lab.py`) plays the place and takes shots.
 - Next: a human listen to the mix, a real phone, and more than two real players.
