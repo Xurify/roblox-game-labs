@@ -55,4 +55,5 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | One who only stands still, 1:30 | | fails 100 % |
 | First thing at home after the very first start | 90 s | 46 s in the test window, with E pressed after 3 s |
 | Very first dream: careful / only runs about | | 98 % and more / 80 % and more, a test fails otherwise |
+| Two players in one window test, walked by a script | | one room, one alarm, a door carried together, one tucked in and pulled out 1.0 s later, both home, the door for the one who still held it |
 | Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 240x64, Take 92x92, Quiet 76x76; clock, bed, take and drop work with a tap |

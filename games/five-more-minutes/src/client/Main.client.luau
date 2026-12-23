@@ -149,7 +149,7 @@ Hands.on.drag = function(x, y, began): boolean
 end
 Hands.on.sleep = function()
 	local m = mine()
-	if m and m.way.phase == "home" and not Watch.testing then
+	if m and m.way.phase == "home" then
 		if turnedAt > 0 then
 			ask:FireServer("turn", alarm)
 		end
