@@ -2,8 +2,13 @@
 -- What server and client say to each other, and what a night is made of. Both sides and all tests build on this file.
 -- Studs are measured from the house's own corner. The doorstep is z = 0, the porch is z < 0, the house is z > 0.
 -- Time is always workspace:GetServerTimeNow().
--- CHANGES (rules builder): Night is now one complete type (rooms, doors ... included). A room with narrow = true is
--- filled with `blocks`, only the middle is free, and no lamp stands in it. gate.door = the doorway it hangs in.
+-- CHANGES (rules builder), newest last:
+-- 1. Night is one complete type (rooms, doors ... included). A room with narrow = true is filled with `blocks`, only the
+--    middle is free, and no lamp stands in it. gate.door = the doorway it hangs in.
+-- 2. The front door of every night stands at the same place in the world, `home` in "hello" (z = 0 there). So the porch
+--    never moves; origin = home - (start.x, 0, 0) and differs from night to night.
+-- 3. New words from the server: "players", "door", "back", "porch". More in "hello", "night", "again", "pause", "out".
+-- 4. Times inside "line" and Result.routes are seconds since that line's `began`; everything else is server time.
 local House = require("./Sim/House")
 export type Room = House.Room
 export type Door = House.Door -- style: "arch" (6 wide) or "open" (9 wide), nothing opens or shuts
@@ -53,34 +58,45 @@ export type Result = {
 	events: { { t: number, what: string, x: number, z: number } }, -- pickup, close, crash, snap, gate, out
 }
 
---[[ Remotes (folder Remotes in ReplicatedStorage): Ask (client to server), Tell (server to client), Look (unreliable, pitch).
+--[[ Remotes (folder Remotes in ReplicatedStorage): Ask (client to server), Tell (server to client), Look (unreliable, pitch;
+nobody listens to it yet).
 
 Ask(topic, ...)
-  "begin", night      Play. Joins the running night if there is one
-  "built"             the client's house stands, let me go
+  "begin", night      Play. Joins the running night if there is one. nil = the next night
+  "built"             the client's house stands, let me go (until then the character is anchored on the porch)
   "use", what         "trap" (set the one you hold) or "lever". The server checks distance
-  "touch", owner, k   my client says doll k of that owner has reached me
+  "touch", owner, k   my client says doll k of that owner has reached me. Rule: Sim/Run.reached(dx, dz, yaw)
   "again"             skip the caught view
-  "next" / "title" / "restart"
-  "settings", table   "pause", on (solo only)   "paint", name   "test", what, value (Studio only)
+  "next" / "title" / "restart"    restart = the same night from the porch, also after "out"
+  "settings", table   any of { sound = boolean, scary = 1..3, look = 0..10 (1 = normal), captions = boolean }
+  "pause", on (solo only)   "paint", name (wood, china, gold, moss, lacquer)
+  "test", what, value (Studio only): night n, nights n (won so far), person, treasure, trap, gate, doll (the next one comes
+                      now), caught, win, jar n, gifts, forget, rejoin
 
 Tell(topic, data)
-  "hello"    { profile, players }
-  "night"    { plan: Night, origin: Vector3, how: "start" | "again" | "join", most: number }
-  "again"    { }                                  same house, everybody back on the porch, clear lines, reset pickups
-  "go"       { owner, began }                     crossed the doorstep: doll k comes in at began + 15 k
-  "line"     { owner, list = { { t, x, z, yaw } } } the owner's own walk, sent early enough to be smooth at doll 1
-  "leave"    { owner, k }                         doll k is taken out quietly (limit)
-  "broken"   { owner, k, x, z, by: "trap" | "crash", other: number?, pay: number }
-  "close"    { owner, k, pay, row }
+  "hello"    { profile = Sim/Profile.Data, players, home: Vector3, night: number? (friends are in it), tester: boolean }
+  "players"  { { id, name, gifts, paint, playing } }     whenever it changes: what everybody's dolls wear
+  "night"    { plan: Night, origin: Vector3, how: "start" | "again" | "join", most: number, players }
+  "again"    { most }                             same house, everybody back on the porch, clear lines, reset pickups
+  "go"       { owner, began }                     crossed the doorstep: doll k comes in at began + 15 k. The same owner again
+                                                  = that line has moved in time (tester)
+  "line"     { owner, list = { { t, x, z, yaw } } } the owner's own walk as it happens, t since began (a little below 0: porch)
+  "leave"    { owner, k }                         doll k is taken out quietly (limit, or its owner was caught)
+  "broken"   { owner, k, x, z, by: "trap" | "crash", other: number?, pay: number }   other = the second doll of a crash
+  "close"    { owner, k, pay, row }               only to the player who did it
   "pick"     { by, what: "person" | "treasure" | "button" | "trap", id }
+  "back"     { what: "treasure" | "trap", id }    lies in its old place again (its owner was caught, friends play on)
   "drop"     { x, z }                             the person was put down here (caught with friends)
   "trap"     { id, x, z, yaw, by, snapped: boolean }
   "lever"    { by: owner, k: number }             k 0 = the player, otherwise the doll
   "gate"     { till: number }                     open until then
+  "door"     { till: number }                     front door: open until then for friends who still come in. Besides that it is
+                                                  open while nobody is inside, and from 2.5 s before to 2.5 s after every doll:
+                                                  Sim/Run.rhythm(began, t) for any line
   "caught"   { who, owner, k, x, z, back: number } back = server time when you are on the porch again
-  "buttons"  { have }
-  "out"      Result
-  "pause"    { on }
+  "porch"    { who }                              a caught friend stands on the porch again
+  "buttons"  { have }                             yours
+  "out"      Result, plus paint: string? (a new one), jar: number, profile (after this night)
+  "pause"    { on, shift: number? }               on = false: add shift to every server time you keep (began, till, back)
 ]]
 return {}

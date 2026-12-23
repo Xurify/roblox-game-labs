@@ -509,6 +509,14 @@ local function begin(run: Run, p: Player, t: number)
 		run.began = t
 	end
 	say(run, "go", { owner = p.id, began = t })
+	for _, o in run.players do
+		if o.where == "porch" and run.doorTill < t + 5 then
+			-- friends are still outside: it waits for them
+			run.doorTill = t + 5
+			say(run, "door", { till = run.doorTill })
+			break
+		end
+	end
 end
 
 local function pickUp(run: Run, p: Player, t: number)
@@ -919,7 +927,7 @@ function Run.tick(run: Run, t: number)
 				local fx, fz = at(l.samples, rel + 0.6, i)
 				local a = (x - g.x) * g.nx + (z - g.z) * g.nz
 				local b = (fx - g.x) * g.nx + (fz - g.z) * g.nz
-				if a * b <= 0 and a ~= b and run.gateTill < t + 0.3 then
+				if (math.abs(a) < 1.5 or a * b <= 0) and run.gateTill < t + 0.3 then
 					openGate(run, t + 1.2)
 				end
 			end
@@ -975,9 +983,9 @@ function Run.tick(run: Run, t: number)
 	end
 end
 
-local function whole(list: { Sample }, from: number): { Sample }
+local function whole(list: { Sample }, from: number, to: number): { Sample }
 	local out = {}
-	for i = from, #list do
+	for i = from, to do
 		local s = list[i]
 		table.insert(out, {
 			math.floor(s[1] * 1000) / 1000,
@@ -994,7 +1002,7 @@ function Run.fresh(run: Run): { any }
 	local out = {}
 	for _, l in run.lines do
 		if #l.samples > l.sent then
-			local list = whole(l.samples, l.sent + 1)
+			local list = whole(l.samples, l.sent + 1, #l.samples)
 			l.sent = #l.samples
 			table.insert(out, { owner = l.owner, list = list })
 		end
@@ -1005,7 +1013,7 @@ end
 function Run.catchUp(run: Run, id: number)
 	for _, l in run.lines do
 		say(run, "go", { owner = l.owner, began = l.began }, id)
-		say(run, "line", { owner = l.owner, list = whole(l.samples, 1) }, id)
+		say(run, "line", { owner = l.owner, list = whole(l.samples, 1, l.sent) }, id)
 		for k, doll in l.dolls do
 			if doll.state ~= "in" then
 				say(run, "leave", { owner = l.owner, k = k }, id)

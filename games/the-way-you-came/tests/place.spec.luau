@@ -17,9 +17,8 @@ return function(t, ctx)
 		for _, n in { "Group", "Save" } do
 			t.ok(find(game:GetService("ServerScriptService"), "Server/" .. n), "server module " .. n)
 		end
-		for _, n in
-			{ "House", "Rooms", "Trace", "Walk", "Verdict", "Signs", "Check", "Finds", "Profile", "Pacing", "Rng" }
-		do
+		t.ok(find(game:GetService("ReplicatedStorage"), "Shared/Contract"), "the contract")
+		for _, n in { "Night", "Run", "Bots", "House", "Rooms", "Walk", "Check", "Profile", "Pacing", "Rng" } do
 			t.ok(find(game:GetService("ReplicatedStorage"), "Shared/Sim/" .. n), "sim module " .. n)
 		end
 		for _, n in
