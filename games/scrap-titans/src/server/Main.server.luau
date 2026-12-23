@@ -17,6 +17,7 @@ local Data = require(script.Parent.Data)
 local Events = require(script.Parent.Events)
 local FxBus = require(script.Parent.FxBus)
 local Matches = require(script.Parent.Matches)
+local Hangar = require(script.Parent.Hangar)
 local Mechs = require(script.Parent.Mechs)
 local Net = require(script.Parent.Net)
 local Progression = require(script.Parent.Progression)
@@ -28,6 +29,7 @@ local World = require(script.Parent.World)
 
 -- Build world and seed hub bots, test-range dummies and marketplace catalog.
 World.build()
+Hangar.init()
 Crush.init()
 local bootNow = Clock.now()
 Progression.initCatalog(bootNow)
@@ -62,6 +64,7 @@ Mechs.onDeath = function(victim: Mechs.Mech, killer: Mechs.Mech?)
 end
 
 local function leaveCurrentActivity(player: Player)
+	Hangar.leave(player)
 	Climb.leave(player)
 	Matches.leave(player)
 	Raids.leave(player)
@@ -88,7 +91,7 @@ Net.Drive.OnServerEvent:Connect(function(player: Player, moveX: any, moveZ: any,
 		return
 	end
 	local m = st.mech
-	if m == nil or not m.alive then
+	if m == nil or not m.alive or st.mode == "bay" then
 		return
 	end
 	local mx = if type(moveX) == "number" and moveX == moveX then math.clamp(moveX, -1, 1) else 0
@@ -126,7 +129,21 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		return
 	elseif action == "keep" then
 		if type(arg.i) == "number" then
-			Climb.keep(player, math.floor(arg.i))
+			if Climb.keep(player, math.floor(arg.i)) then
+				leaveCurrentActivity(player)
+				Hangar.enter(player)
+			end
+		end
+		return
+	elseif action == "bay" then
+		if st.mode ~= "bay" then
+			leaveCurrentActivity(player)
+			Hangar.enter(player)
+		end
+		return
+	elseif action == "wear" then
+		if type(arg.i) == "number" then
+			Hangar.wear(player, math.floor(arg.i))
 		end
 		return
 	elseif action == "view" then
@@ -292,7 +309,11 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	leaveCurrentActivity(player)
 	Data.save(player, now)
 	Data.release(player)
+	local st = Session.get(player)
 	Session.remove(player)
+	if st then
+		Hangar.forget((st.bay - 1) % #World.Bays + 1)
+	end
 	Net.forget(player)
 	Story.forget(player)
 end)

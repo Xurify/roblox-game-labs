@@ -100,6 +100,8 @@ export type Rig = {
 	wasInside: boolean,
 	near: boolean, -- the view is on its way in or out, close behind the pilot's head
 	seat: Pilot.Seat?, -- the player who drives it
+	vacant: boolean, -- nobody in it: the window stands open and its eyes are off
+	hatch: number, -- the window: 0 shut, 1 open
 	sit: CFrame, -- where the pilot's hips are, from the torso, at the size of `goal`
 }
 
@@ -280,6 +282,16 @@ local function rescale(rig: Rig, k: number)
 	end
 end
 
+-- Eyes and lamps on or off.
+function Rig.wake(rig: Rig, on: boolean)
+	for _, s in rig.shells do
+		if s.piece.glow and not s.hollow then
+			s.mesh.Color = if on then s.piece.tint else Color3.fromRGB(44, 48, 60)
+			s.mesh.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		end
+	end
+end
+
 -- Hangs the sculpted parts on the server's blocks. Runs again whenever the set of blocks changes.
 local function dress(rig: Rig)
 	local model, root, folder = rig.model, rig.root, rig.folder
@@ -291,7 +303,7 @@ local function dress(rig: Rig)
 	rig.k = k
 	-- A player's machine has an open cockpit where the others have a head.
 	local owner = model:GetAttribute("Owner")
-	local crewed = type(owner) == "number" and owner ~= 0 and not rig.boss and not still
+	local crewed = (type(owner) == "number" and owner ~= 0 or rig.vacant) and not rig.boss and not still
 	if crewed then
 		Look.crew(rig.scheme, k)
 	else
@@ -377,7 +389,7 @@ local function dress(rig: Rig)
 			end
 		end
 	end
-	if podded and type(owner) == "number" then
+	if podded and type(owner) == "number" and owner ~= 0 then
 		local seat = rig.seat or Pilot.seat(owner, folder)
 		rig.seat = seat
 		local pod = rig.scheme.pod :: Look.Pod
@@ -443,6 +455,9 @@ local function dress(rig: Rig)
 		end
 	end
 	rescale(rig, k)
+	if rig.vacant then
+		Rig.wake(rig, false)
+	end
 end
 
 -- New parts on a machine that stays where it is.
@@ -534,6 +549,8 @@ local function build(model: Model, root: BasePart, id: number)
 		wasInside = false,
 		near = false,
 		seat = nil,
+		vacant = model:GetAttribute("Empty") == true,
+		hatch = if model:GetAttribute("Empty") then 1 else 0,
 		sit = CFrame.identity,
 	}
 	dress(rig)
@@ -1039,6 +1056,10 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		if (rig.model:GetAttribute("Club") :: number?) ~= nil and rig.model.Parent then
 			armR *= CFrame.new(4, 0, 0) * CFrame.Angles(0.35, 0, 0) * CFrame.new(-4, 0, 0)
 		end
+		local wide = if rig.vacant then 1 else 0
+		rig.hatch += math.clamp(wide - rig.hatch, -dt * 3.6, dt * 1.6)
+		local hinge = CFrame.new(Look.Hinge * k)
+		local hatch = torso * hinge * CFrame.Angles(rig.hatch * rig.hatch * 1.5, 0, 0) * hinge:Inverse()
 		rig.hand = armR * CFrame.new(6, -3, -2.6)
 		local hung = rig.inside
 		if hung ~= rig.wasInside then
@@ -1082,6 +1103,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 						elseif g == "armR" then armR
 						elseif g == "armL" then armL
 						elseif g == "head" then head
+						elseif g == "hatch" then hatch
 						else hips
 					if g == "spin" then
 						cf = b * s.rest * s.piece.cf * CFrame.Angles(rig.spin, 0, 0) * s.piece.cf:Inverse() * s.offset
@@ -1098,7 +1120,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		end
 		local seat = rig.seat
 		if seat then
-			Pilot.fade(seat, if hung or rig.near then 1 elseif rig.ghost then GHOST else 0)
+			Pilot.fade(seat, if hung or rig.near or rig.vacant then 1 elseif rig.ghost then GHOST else 0)
 			local own = rig.side == "own"
 			local cam = workspace.CurrentCamera
 			local view = if own and cam
@@ -1279,6 +1301,11 @@ function Rig.seated(view: CFrame)
 	if #fpParts > 0 then
 		workspace:BulkMoveTo(fpParts, fpTo, Enum.BulkMoveMode.FireCFrameChanged)
 	end
+end
+
+-- The pilot is in: the window closes.
+function Rig.board(rig: Rig)
+	rig.vacant = false
 end
 
 -- Hit-stop: every machine freezes in its pose for a moment.

@@ -18,6 +18,7 @@ local fxRemote = Remotes:WaitForChild("Fx", 10) :: RemoteEvent
 local noticeRemote = Remotes:WaitForChild("Notice", 10) :: RemoteEvent
 
 local Audio = require(script.Parent.Audio)
+local Bay = require(script.Parent.Ui.Bay)
 local Box = require(script.Parent.Ui.Box)
 local CameraDrive = require(script.Parent.CameraDrive)
 local Fx = require(script.Parent.Fx)
@@ -60,6 +61,9 @@ end
 CameraDrive.OnView = function(inside: boolean)
 	sendAction("view", { inside = inside })
 end
+ClimbHud.OnLeave = function()
+	sendAction("bay")
+end
 ClimbHud.OnTold = function()
 	sendAction("told")
 end
@@ -71,6 +75,7 @@ Hub.init(sendAction)
 Hero.start()
 Menu.init(sendAction)
 Garage.init(sendAction)
+Bay.init(sendAction)
 Tester.init(testerRemote)
 
 local mode = "none"
@@ -110,6 +115,7 @@ local function enter(payload: { [string]: any })
 		Screen.chat(new == "hub")
 		Fx.Solo = new == "climb"
 		ClimbHud.show(new == "climb")
+		Bay.show(new == "bay")
 		CameraDrive.cine(nil)
 		CameraDrive.setMode(new, mechId)
 		player:SetAttribute("Team", payload.team)
@@ -153,12 +159,14 @@ local function enter(payload: { [string]: any })
 			welcome = nil
 		end
 	end
-	if new == "climb" then
+	if new == "climb" or new == "bay" then
 		-- The wipe stays shut until your Mecha stands in the yard, so the view never opens on nothing.
 		task.spawn(Title.wipe, function()
 			local from = os.clock()
 			local folder = workspace:FindFirstChild("Mechs")
-			task.spawn(Cockpit.prepare)
+			if new == "climb" then
+				task.spawn(Cockpit.prepare)
+			end
 			while os.clock() - from < 1.5 and not (Rig.get(mechId) and folder) do
 				task.wait()
 			end
@@ -204,6 +212,8 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 			CameraDrive.setGarageFocus(payload.padPos :: Vector3)
 			Scene.moveBench(payload.padPos :: Vector3)
 		end
+	elseif topic == "bay" then
+		Bay.update(payload)
 	elseif topic == "climb" then
 		ClimbHud.update(payload)
 	elseif topic == "climbend" then
@@ -286,6 +296,8 @@ UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
 	elseif k == Enum.KeyCode.H then
 		if mode == "garage" or mode == "range" then
 			sendAction("hub")
+		elseif mode == "hub" then
+			sendAction("bay")
 		end
 	end
 end)
@@ -333,7 +345,7 @@ task.spawn(function()
 		if p then
 			enter(p)
 		else
-			sendAction("climb")
+			sendAction("bay")
 		end
 	end)
 end)

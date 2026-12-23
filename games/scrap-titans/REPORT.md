@@ -9,13 +9,14 @@ THE CLIMB is the main mode since 2026-12-23: rip a part off, bolt it on, fight s
 - Phone: turn on the Device Emulator (landscape) before Play.
 
 ## 2. 60-second test
-1. **Press Play (F5) in Studio, then the yellow PLAY button.** Your avatar sits in a small yellow Mecha with one arm. The other shoulder shows a see-through arm. Output prints `[Scrap Titans] server ready` and `client ready`.
+1. **Press Play (F5) in Studio, then the yellow PLAY button.** You stand in a hall under the ribs of a dead titan, as your own avatar, next to a small yellow Mecha with one arm and an open window. Walk about with W A S D. Output prints `[Scrap Titans] server ready` and `client ready`.
+   **Press E.** You run up and jump in, the window shuts, the eyes light up, and the yard opens.
 2. **About 1 s later** Tinpot drops from the sky in front of you, 12 m tall, blue, with one huge arm. One line says: HE HAS A RAIL ARM. TAKE IT.
 3. **Hold the left mouse button on the blue arm.** It comes off. RIPPED IT OFF!
 4. **Press E.** The arm flies to your empty shoulder and stays blue. The number under your picture counts from 9 m to about 10.6 m, your Mecha swells and the camera pulls back. Both guns fire now.
 5. **Finish Tinpot.** Fusebox, 16 m, drops in. A short hint says you can sit in the cockpit.
 6. **Press V.** The lamps come on one after another. A blue module sits in the dashboard: the arm you took. Walk, aim and shoot, and watch the sticks and your hands. Tear off Fusebox's arm and press E: a hand pulls the striped lever, and a purple module drops into the empty slot. V goes back outside.
-7. **Lose or win.** The picture starts on your face and draws back to the Mecha you built, its height and your best. Click one of its parts. You are walking again in about a second, wearing it.
+7. **Lose or win.** The picture starts on your face and draws back to the Mecha you built, its height and your best. Click one of its parts. You are back in the garage, and your Mecha wears it.
 
 ## 3. Check every hook quickly (F2 opens the Tester Panel)
 | Hook | Button | You should see |

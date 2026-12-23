@@ -12,6 +12,11 @@ export type Slot = {
 
 local Cab = {}
 
+-- The person behind the window in the chest, against life size. Never taller than the cabin is.
+function Cab.inside(k: number): number
+	return math.min(Cab.pilot(k), 0.9 * k)
+end
+
 -- Left to right as they sit on the dashboard: the same order as on your body.
 Cab.Order = { "shoulderL", "armL", "back", "armR", "shoulderR" }
 

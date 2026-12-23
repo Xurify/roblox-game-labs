@@ -259,6 +259,45 @@ local function buildHub()
 	end
 end
 
+-- The garage: a hall with an aisle down the middle, open to the yard at the -Z end. Your bay is where the
+-- number on your session says; the first two are half way down, so there is something to see on both sides.
+World.HangarCenter = Vector3.new(0, 0, 5200)
+World.Bays = {} :: { CFrame } -- where a Mecha stands
+World.BaySpots = {} :: { CFrame } -- where its owner stands, looking at it
+World.BayParts = {} :: { BasePart }
+local function buildHangar()
+	local f = folder("Hangar", World.MapFolder)
+	local base = at(World.HangarCenter)
+	floorAndWalls(f, World.HangarCenter, 128)
+	local deck = solid("Deck", Vector3.new(90, 1, 160), base * at(0, 0.5, 0), f, Color3.fromRGB(74, 72, 84))
+	CollectionService:AddTag(deck, "ScrapHangar")
+	for i, z in { 18, -18, 54, -54 } do
+		for s = -1, 1, 2 do
+			-- turned a little towards the closed end, so that whoever looks at it sees the way out behind it
+			local pad = base * at(s * 25, 1, z) * rot(0, -s * rad(56), 0) * rot(0, math.pi, 0)
+			local n = i * 2 - (if s < 0 then 1 else 0)
+			World.Bays[n] = pad
+			-- at the foot of the steps, looking past the Mecha's side, so that you never stand in front of it
+			World.BaySpots[n] = pad * at(5.5, 0, -9) * rot(0, math.pi, 0)
+			local part = solid("Bay" .. n, Vector3.new(16, 0.2, 16), pad * at(0, -0.09, 0), f)
+			part:SetAttribute("Bay", n)
+			part.CanCollide = false
+			CollectionService:AddTag(part, "ScrapBay")
+			World.BayParts[n] = part
+		end
+	end
+	for s = -1, 1, 2 do
+		prop(f, "Container", base, s * 53, 62, 0, 1 + (s + 1) / 2)
+		prop(f, "Stack2", base, s * 54, 34, 0, 4)
+		prop(f, "Container", base, s * 53, 4, 4 * s, 3 + s)
+		prop(f, "Stack2", base, s * 55, -30, -3 * s, 2 - (s + 1) / 2)
+		prop(f, "Tyres", base, s * 50, -58, 0, 5)
+		prop(f, "Stack2", base, s * 14, 88, 90, 3 + s)
+	end
+	prop(f, "Gate", base, -27, -108, 0, 3)
+	prop(f, "Gate", base, 27, -108, 0, 3)
+end
+
 function World.setBoard(text: string)
 	World.MapFolder:SetAttribute("Board", text)
 end
@@ -274,6 +313,7 @@ end
 function World.build()
 	Lighting.GlobalShadows = true
 	buildHub()
+	buildHangar()
 	local centers = { Vector3.new(1600, 0, 0), Vector3.new(3200, 0, 0), Vector3.new(-1600, 0, 0) }
 	for i, c in centers do
 		table.insert(World.Arenas, buildArena(i, c))

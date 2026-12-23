@@ -5,21 +5,22 @@
 Where the idea and the look come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
 ## The loop: THE CLIMB
+0. **You start in your garage, on foot, as yourself.** Your Mecha stands in its bay with the window open. Press E and you run up, jump in, and the window shuts.
 1. **One foe drops from the sky.** Never two. He is bigger than you, and one of his arms is far too big for him.
 2. **Shoot that arm until it comes off.**
 3. **Press E.** It bolts onto you. You are repaired, you grow, and its gun is yours. Lose a part and you shrink; pick it up again with the same key.
 4. **The next foe is bigger.** Five in a row: Tinpot 12 m, Fusebox 16 m, Potshot 22 m, Hailstone 30 m, Old Brass 42 m. You start at 9 m.
-5. **Keep one part.** Win or lose, you see the Mecha you built, its height and your best. Pick one part to keep. That click starts the next climb with it on.
+5. **Keep one part.** Win or lose, you see the Mecha you built, its height and your best. Pick one part to keep. It is on your Mecha when you are back in the garage.
 
 The only number is your height in metres.
 
 ## Two views
-- **From outside** (you start here). You sit in an open seat where a robot would have its head: roll bar, two sticks, your own face and clothes. You lean when the Mecha runs and look where you aim. You stay close to your own size while the machine grows around you.
+- **From outside** (you start here). You sit in the chest of the Mecha, behind thick glass, bars and armour plates, with your own face and clothes. You lean when the Mecha runs and look where you aim. You stay close to your own size while the machine grows around you.
 - **From the seat** (press V). Your hands move the sticks, a finger squeezes when you fire, a dash pushes the throttle, and E pulls the big striped lever. The gauges are real: hull, height, and a scope that shows where the foe is. The dashboard starts with an empty slot. Every part you bolt on plugs a module into it, in the colour of the foe who lost it, and that module kicks when its gun fires. Lose the part and the module falls out.
 
 The game remembers which view you chose.
 
-Behind the house button on the end screen is the yard, with the older modes: a build bench, 5 v 5 fights, a Colossus raid, a trader and a smelter.
+Leave a climb at any time with G, pressed twice: you are back in the garage, without the parts from that climb. From the garage, H leads to the yard, with the older modes: a build bench, 5 v 5 fights, a Colossus raid, a trader and a smelter.
 
 ## In pictures
 

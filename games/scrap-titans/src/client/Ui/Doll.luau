@@ -3,7 +3,10 @@
 -- then drop off as the real one is shot to bits. Also makes the painted portraits on cards.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Graft = require(ReplicatedStorage.Shared.Sim.Graft)
 
 local Art = require(script.Parent.Parent.Art)
 local Look = require(script.Parent.Parent.Mech.Look)
@@ -32,6 +35,25 @@ export type Options = {
 	reveal: number?, -- seconds: starts on the pilot's face and draws back until the whole machine is in the picture
 	lift: number?, -- shifts the picture up by this share of the mech's height
 }
+
+-- Blocks of a climbing Mecha, or of one part, with the places they really sit in.
+function Doll.drawable(blocks: { any }): { any }
+	local out = {}
+	for _, b in blocks do
+		if not (b.joint and b.alone) then
+			table.insert(out, {
+				x = b.x,
+				y = b.y,
+				z = b.z,
+				id = b.id,
+				paint = b.paint,
+				big = b.big,
+				seat = Vector3.new(Graft.at(b)),
+			})
+		end
+	end
+	return out
+end
 
 local function stage(parent: Instance, o: Options): (ViewportFrame, WorldModel, Camera)
 	local v = Instance.new("ViewportFrame")

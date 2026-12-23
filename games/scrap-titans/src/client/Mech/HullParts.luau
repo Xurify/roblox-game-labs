@@ -105,22 +105,16 @@ end
 -- ---------------------------------------------------------------- second colour
 S.hulltrim = function(b: B)
 	for _, s in { -1, 1 } do
-		b:box(V(0.34, TALL - 0.5, 0.56), 0.1, TILT * at(s * (WIDE + 0.06), 0, 0), W) -- the bezel, bolted on
-		for _, y in { -0.26, 0.26 } do
-			bolt(b, TILT * at(s * (WIDE + 0.06), y * TALL, -0.28) * ZFW, 0.1, DARK)
-		end
 		b:box(V(0.26, 1.7, 0.36), 0.08, at(s * 1.32, 0.5, 1.62), W) -- rear window frame
 	end
-	b:box(V(WIDE * 2 - 0.5, 0.34, 0.56), 0.1, TILT * at(0, -TALL / 2 - 0.02, 0), W)
 	b:box(V(2.9, 0.28, 0.36), 0.08, at(0, -0.32, 1.62), W)
 	b:box(V(2.9, 0.28, 0.36), 0.08, at(0, 1.3, 1.62), W)
 	b:box(V(2.5, 0.7, 2.3), 0.22, at(0, 2.2, 0.0), W) -- the collar the head sinks into
 end
 -- ---------------------------------------------------------------- gunmetal: bars, seat, works
 S.hulldark = function(b: B)
-	for _, x in { -0.98, 0.98 } do
-		b:box(V(0.17, TALL, 0.34), 0.04, TILT * at(x, 0, 0), DARK)
-		b:box(V(0.14, 1.5, 0.24), 0.04, at(x * 0.55, 0.5, 1.6), DARK)
+	for _, x in { -0.54, 0.54 } do
+		b:box(V(0.14, 1.5, 0.24), 0.04, at(x, 0.5, 1.6), DARK)
 	end
 	b:box(V(2.9, 1.3, 2.3), 0.22, at(0, -2.75, -0.1), DARK) -- waist
 	for i = -1, 1 do
@@ -147,8 +141,6 @@ S.hulldark = function(b: B)
 	end
 end
 S.hullglass = function(b: B)
-	local x, y = WIDE, TALL / 2
-	pane(b, TILT * V(-x, -y, 0), TILT * V(x, -y, 0), TILT * V(x, y, 0), TILT * V(-x, y, 0))
 	pane(b, V(1.25, -0.2, 1.5), V(-1.25, -0.2, 1.5), V(-1.25, 1.2, 1.5), V(1.25, 1.2, 1.5))
 end
 S.hullglow = function(b: B) -- cabin lamps under the brow, and two running lights
@@ -156,6 +148,28 @@ S.hullglow = function(b: B) -- cabin lamps under the brow, and two running light
 	for _, s in { -1, 1 } do
 		b:box(V(0.7, 0.16, 0.12), 0.04, at(s * 1.35, -1.05, -2.78) * rot(0.24, -s * 0.38, s * 0.1), W)
 	end
+end
+
+-- ---------------------------------------------------------------- the window: one heavy frame that swings up
+S.canopy = function(b: B)
+	for _, s in { -1, 1 } do
+		b:box(V(0.34, TALL - 0.5, 0.56), 0.1, TILT * at(s * (WIDE + 0.06), 0, 0), W)
+		for _, y in { -0.26, 0.26 } do
+			bolt(b, TILT * at(s * (WIDE + 0.06), y * TALL, -0.28) * ZFW, 0.1, DARK)
+		end
+	end
+	b:box(V(WIDE * 2 - 0.5, 0.34, 0.56), 0.1, TILT * at(0, -TALL / 2 - 0.02, 0), W)
+	b:box(V(WIDE * 2 - 0.3, 0.26, 0.5), 0.08, TILT * at(0, TALL / 2 - 0.1, 0), W)
+end
+S.canopybars = function(b: B)
+	for _, x in { -0.98, 0.98 } do
+		b:box(V(0.17, TALL, 0.34), 0.04, TILT * at(x, 0, 0), DARK)
+	end
+	b:box(V(0.9, 0.16, 0.2), 0.04, TILT * at(0, -TALL / 2 + 0.3, -0.24), HAZ) -- the handle
+end
+S.canopyglass = function(b: B)
+	local x, y = WIDE, TALL / 2
+	pane(b, TILT * V(-x, -y, 0), TILT * V(x, -y, 0), TILT * V(x, y, 0), TILT * V(-x, y, 0))
 end
 
 -- ---------------------------------------------------------------- blast doors over the window, hinges at the origin

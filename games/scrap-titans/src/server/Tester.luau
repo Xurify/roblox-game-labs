@@ -15,6 +15,7 @@ local Climb = require(script.Parent.Climb)
 local Clock = require(script.Parent.Clock)
 local Data = require(script.Parent.Data)
 local Events = require(script.Parent.Events)
+local Hangar = require(script.Parent.Hangar)
 local Matches = require(script.Parent.Matches)
 local Net = require(script.Parent.Net)
 local Progression = require(script.Parent.Progression)
@@ -24,6 +25,7 @@ local Session = require(script.Parent.Session)
 local Tester = {}
 
 local function leaveCombat(player: Player)
+	Hangar.leave(player)
 	Climb.leave(player)
 	Matches.leave(player)
 	Raids.leave(player)
@@ -156,7 +158,7 @@ function Tester.handle(player: Player, cmd: string, arg: any)
 			Data.wipe(player, now)
 			st.useRental = false
 			Progression.sync(player, now)
-			Climb.start(player)
+			Hangar.enter(player)
 			Net.notify(player, "warn", "[Tester] Profile wiped — simulating brand-new first join!")
 		else
 			-- Save, release live copy, skip +8h, reload & run welcome-back settle!
@@ -166,11 +168,7 @@ function Tester.handle(player: Player, cmd: string, arg: any)
 			Clock.skip(8 * 3600)
 			local later = Clock.now()
 			Progression.onJoin(player, later)
-			if prof.starter then
-				Session.toHub(st)
-			else
-				Climb.start(player)
-			end
+			Hangar.enter(player)
 			Progression.sync(player, later)
 			Net.notify(player, "good", "[Tester] Simulated Save → Leave → +8h Overnight → Rejoin!")
 		end

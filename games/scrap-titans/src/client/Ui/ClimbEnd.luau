@@ -25,24 +25,6 @@ local C = Enum.TextXAlignment.Center
 local gui: ScreenGui? = nil
 local links: { RBXScriptConnection } = {}
 
-local function drawable(blocks: { any }): { any }
-	local out = {}
-	for _, b in blocks do
-		if not (b.joint and b.alone) then
-			table.insert(out, {
-				x = b.x,
-				y = b.y,
-				z = b.z,
-				id = b.id,
-				paint = b.paint,
-				big = b.big,
-				seat = Vector3.new(Graft.at(b)),
-			})
-		end
-	end
-	return out
-end
-
 function ClimbEnd.hide()
 	for _, c in links do
 		c:Disconnect()
@@ -69,7 +51,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 	Box.texture(Box.frame(box, {}), "grid", 20)
 	-- You are in the picture too, as large as you are next to a machine of that height.
 	local crewed = Look.crew(Look.scheme("Climber", "own"), Rules.cell(tonumber(p.height) or Rules.Start) / 2)
-	Doll.portrait(box, drawable(p.blocks or {}), crewed, {
+	Doll.portrait(box, Doll.drawable(p.blocks or {}), crewed, {
 		pilot = Players.LocalPlayer.UserId,
 		size = UDim2.fromScale(1.02, 0.86),
 		pos = UDim2.fromScale(-0.01, 0.0),
@@ -130,7 +112,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 		name = "Ask",
 	})
 	Box.text(page, {
-		text = "You start the next climb wearing it.",
+		text = "It goes home with you, onto your Mecha.",
 		px = 28,
 		color = Art.White,
 		stroke = 2,
@@ -172,7 +154,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 			Box.outline(band, 3)
 			local list = Graft.part("armR", part)
 			table.remove(list, 1)
-			Doll.portrait(band, drawable(list), scheme, { yaw = 128, pitch = 10, zoom = 1.3, z = 4, pose = 0 })
+			Doll.portrait(band, Doll.drawable(list), scheme, { yaw = 128, pitch = 10, zoom = 1.3, z = 4, pose = 0 })
 			Box.text(b.face, {
 				text = tostring(c.loot),
 				px = 30,
@@ -208,8 +190,8 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 	end
 	if #cards == 0 then
 		Box.button(page, {
-			text = "CLIMB AGAIN",
-			px = 48,
+			text = "BACK TO THE GARAGE",
+			px = 40,
 			color = "yellow",
 			pos = UDim2.fromOffset(706, 330),
 			size = UDim2.fromOffset(500, 120),
@@ -219,7 +201,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 			end,
 		})
 	end
-	-- the way back to the yard
+	-- the way home without choosing
 	local home = Box.button(page, {
 		text = "",
 		color = "cream",
@@ -229,7 +211,7 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 		click = function()
 			if not gone then
 				gone = true
-				send("hub")
+				send("bay")
 			end
 		end,
 	})

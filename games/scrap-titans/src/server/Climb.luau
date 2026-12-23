@@ -70,13 +70,24 @@ local function wornOf(m: Mechs.Mech): Graft.Worn
 	return if m.wear then m.wear.worn else {}
 end
 
-local function fitFor(worn: Graft.Worn): Mechs.Fit
+function Climb.fitFor(worn: Graft.Worn): Mechs.Fit
 	local h = Rules.height(worn)
 	local limb: { [string]: number } = {}
 	for s in worn do
 		limb[s] = Rules.limb(h)
 	end
 	return { cell = Rules.cell(h), speed = Rules.speed(h), hull = Rules.hull(h), limb = limb, worn = worn }
+end
+
+-- What you climb with: your own arm, and the first part on your wall.
+function Climb.outfit(player: Player): Graft.Worn
+	local prof = Data.get(player)
+	local worn: Graft.Worn = Rules.startWorn()
+	local shelf = if prof then Graft.read(prof.climb.shelf[1]) else nil
+	if shelf then
+		worn.armL = shelf
+	end
+	return worn
 end
 
 -- One message with everything the screen shows; sent when something changes, never on a timer.
@@ -108,7 +119,7 @@ end
 
 -- The new size and set of parts on the live robot.
 local function refit(run: Run, m: Mechs.Mech, worn: Graft.Worn, repair: boolean, now: number)
-	local fit = fitFor(worn)
+	local fit = Climb.fitFor(worn)
 	Mechs.regraft(m, Graft.blocks(worn, ""), fit, repair, now)
 	run.height = Rules.height(worn)
 	if run.height > run.peak then
@@ -204,11 +215,7 @@ function Climb.start(player: Player): boolean
 	Climb.leave(player)
 	local now = Clock.now()
 	local arena = freeYard()
-	local worn: Graft.Worn = Rules.startWorn()
-	local shelf = Graft.read(prof.climb.shelf[1])
-	if shelf then
-		worn.armL = shelf
-	end
+	local worn = Climb.outfit(player)
 	local height = Rules.height(worn)
 	local run: Run = {
 		player = player,
@@ -226,7 +233,7 @@ function Climb.start(player: Player): boolean
 		height = height,
 		peak = height,
 		peakWorn = Graft.copy(worn),
-		kept = if shelf then { shelf } else {},
+		kept = if worn.armL then { worn.armL :: Graft.Part } else {},
 		clears = prof.climb.clears,
 		won = false,
 		cards = {},
@@ -245,7 +252,7 @@ function Climb.start(player: Player): boolean
 		owner = player,
 		isBot = false,
 		cf = arena.spawns[1][1],
-		fit = fitFor(worn),
+		fit = Climb.fitFor(worn),
 		now = now,
 	})
 	st.mech = m
@@ -417,11 +424,11 @@ local function finish(run: Run)
 	Session.sendMode(st, { at = run.arena.center })
 end
 
--- The choice at the end: that part goes on the shelf, and the next climb starts at once.
-function Climb.keep(player: Player, index: number)
+-- The choice at the end: that part goes on your wall. False if there is nothing to choose now.
+function Climb.keep(player: Player, index: number): boolean
 	local run, prof = runs[player], Data.get(player)
 	if run == nil or prof == nil or run.phase ~= "end" then
-		return
+		return false
 	end
 	local part = run.cards[index]
 	if part then
@@ -431,7 +438,7 @@ function Climb.keep(player: Player, index: number)
 		end
 		Data.markDirty(player)
 	end
-	Climb.start(player)
+	return true
 end
 
 function Climb.onDeath(victim: Mechs.Mech, now: number)

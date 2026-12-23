@@ -28,6 +28,7 @@ local TINT = { rgb(226, 74, 58), rgb(52, 98, 206), rgb(255, 196, 40), rgb(238, 2
 Scene.Tint = TINT
 
 local Bench = require(script.Bench)
+local Hangar = require(script.Hangar)
 
 local root = Instance.new("Folder")
 root.Name = "Scenery"
@@ -1044,6 +1045,7 @@ function Scene.start()
 			trample(inst :: BasePart, f)
 		end
 	end)
+	Hangar.start(root)
 	weather()
 	local clock = 0
 	RunService.Heartbeat:Connect(function(dt)

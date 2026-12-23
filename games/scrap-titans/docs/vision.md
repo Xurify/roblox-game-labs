@@ -1,6 +1,6 @@
 # Scrap Titans: where it is going
 
-Written 2026-12-23 from the owner's ideas. Status: step 1 is built and waits for the owner to play it, the rest is a plan. The reasons and sources are in [decisions.md](decisions.md).
+Written 2026-12-23 from the owner's ideas. Status: step 1 is built, step 2 is half built (the garage and climbing in are there, credits are not), and the rest is a plan. The reasons and sources are in [decisions.md](decisions.md).
 
 **In one sentence:** build a Mecha, climb in, rip theirs apart, wear the pieces.
 
@@ -38,7 +38,7 @@ A class is where you can bolt things on, so you can see it at a glance.
 The plan was: cockpit in a fight, outside in the garage and for a moment at each bolt-on. A key switches between them. The risk is that you see less of what you built, and that fast movement feels uncomfortable. Both views get played before one becomes the default.
 
 **Now, 2026-12-23:** the outside view is the default, V switches, and the game remembers your choice. The owner asked for two things, and both are built:
-- **From outside you see yourself.** Your own avatar sits in an open seat on the chest. The same figure can later walk through the garage, climb in and be thrown out, because it is loaded whole, legs included.
+- **From outside you see yourself, inside the machine.** Your avatar sits in the chest behind glass, bars and armour. The first version was an open seat on top; the owner turned it down because nothing protected you.
 - **From the seat it feels like a machine.** Sticks, throttle, lever, gauges, and a dashboard that starts nearly empty and fills with the parts you took.
 
 ## More ideas, not planned yet
@@ -49,7 +49,7 @@ The plan was: cockpit in a fight, outside in the garage and for a moment at each
 
 ## Steps
 1. The climb: one arm, five enemies, bolt on, grow, keep one part. Your avatar in the seat, and a cockpit with working controls on a key. *Built, waiting to be played.*
-2. Garage, credits, climbing in.
+2. Garage, credits, climbing in. *The garage and climbing in are built as a first version. Credits, buying a frame and more than one part at the start are not.*
 3. Frames and duels.
 4. Fuse and the dead titan.
 

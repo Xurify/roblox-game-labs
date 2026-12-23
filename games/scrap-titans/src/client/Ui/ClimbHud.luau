@@ -20,6 +20,7 @@ local Screen = require(script.Parent.Parent.Kit.Screen)
 
 local ClimbHud = {}
 ClimbHud.OnTold = nil :: (() -> ())?
+ClimbHud.OnLeave = nil :: (() -> ())?
 local rgb = Color3.fromRGB
 local C = Enum.TextXAlignment.Center
 
@@ -40,6 +41,29 @@ end
 local function paintOf(rung: number): Color3
 	local p = Defs.paint(Rules.foe(math.max(1, rung), 0, 0.5).paint)
 	return if p then Defs.color(p.color) else Art.Red
+end
+
+local leave: any
+local askedAt = -9
+local function askLeave()
+	if not on then
+		return
+	end
+	if os.clock() - askedAt < 3 then
+		askedAt = -9
+		local cb = ClimbHud.OnLeave
+		if cb then
+			cb()
+		end
+		return
+	end
+	askedAt = os.clock()
+	leave.label.Text = "LEAVE? PRESS AGAIN"
+	leave.root.Size = UDim2.fromOffset(250, 46)
+	task.delay(3, function()
+		leave.label.Text = "GARAGE"
+		leave.root.Size = UDim2.fromOffset(150, 46)
+	end)
 end
 
 local function build()
@@ -118,6 +142,17 @@ local function build()
 		Box.outline(p, 3)
 		pips[i] = p
 	end
+	-- the way home, asked twice because the parts of this climb stay behind
+	local out = Box.cluster(gui, Vector2.zero, UDim2.fromOffset(112, 10), 250, 50, 0.8)
+	leave = Box.button(out, {
+		text = "GARAGE",
+		px = 22,
+		color = "cream",
+		key = "G",
+		size = UDim2.fromOffset(150, 46),
+		name = "Leave",
+		click = askLeave,
+	})
 	prize = Instance.new("Highlight")
 	prize.FillColor = Art.Yellow
 	prize.FillTransparency = 0.7
@@ -348,6 +383,11 @@ function ClimbHud.init()
 	gui.Enabled = false
 	build()
 	RunService.RenderStepped:Connect(step)
+	UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
+		if not typed and io.KeyCode == Enum.KeyCode.G then
+			askLeave()
+		end
+	end)
 end
 
 return ClimbHud

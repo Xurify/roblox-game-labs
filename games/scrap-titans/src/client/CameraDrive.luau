@@ -2,6 +2,7 @@
 -- The pilot's eyes and hands: over-the-shoulder camera, garage orbit, scripted shots,
 -- aim assist that picks a limb rather than a whole mech, and every input device.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -658,6 +659,28 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	end
 end
 
+-- On foot in the garage: Roblox's own camera, which every player knows, starting low so the Mecha towers.
+local walker: Model? = nil
+local function afoot(cam: Camera)
+	local me = Players.LocalPlayer
+	local char = me.Character
+	local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+	local root = if hum then hum.RootPart else nil
+	if not (char and hum and root) then
+		return
+	end
+	if walker ~= char or cam.CameraType ~= Enum.CameraType.Custom then
+		walker = char
+		me.CameraMaxZoomDistance, me.CameraMinZoomDistance = 8, 4
+		local ahead = (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+		local eye = root.Position - ahead * 7
+		cam.CFrame = CFrame.lookAt(eye, eye + ahead * 10 + Vector3.new(0, 2.2, 0))
+		cam.CameraSubject = hum
+		cam.CameraType = Enum.CameraType.Custom
+		Motion.setFov(62, 0)
+	end
+end
+
 function CameraDrive.init(remote: UnreliableRemoteEvent)
 	Rig.OnFired = Cockpit.fired
 	driveRemote = remote
@@ -674,6 +697,11 @@ function CameraDrive.init(remote: UnreliableRemoteEvent)
 	RunService:BindToRenderStep("MechCamera", Enum.RenderPriority.Camera.Value, function(dt: number)
 		local cam = workspace.CurrentCamera
 		if not cam then
+			return
+		end
+		if mode == "bay" and shot == nil then
+			afoot(cam)
+			lastBehavior, lastIcon = nil, nil
 			return
 		end
 		if cam.CameraType ~= Enum.CameraType.Scriptable then

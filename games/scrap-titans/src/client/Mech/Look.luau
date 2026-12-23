@@ -35,7 +35,7 @@ export type Piece = {
 	cf: CFrame, -- from the block centre
 	tint: Color3,
 	scale: number,
-	group: string, -- torso | hips | armL | armR | head | thigh | shin | foot | spin
+	group: string, -- torso | hips | armL | armR | head | thigh | shin | foot | spin | hatch
 	side: number,
 	glow: boolean,
 	shell: boolean, -- swapped for bare frame when badly damaged
@@ -47,6 +47,7 @@ local Look = {}
 Look.PodBack = 0.1 -- the pilot sits a little behind the middle of the chest
 Look.Kind = "chest" -- which cabin: open | chest | doors | cage
 Look.Doors = 0 -- 0 shut, 1 open
+Look.Hinge = Vector3.new(0, 1.3, -1.86) -- where the window in the chest turns, from the middle of the chest
 Look.PodSink = 0.36 -- how deep the pilot's hips sit under the top of the chest, in pilot units
 
 -- Gives a machine an open cockpit where the others have a head. `k` is its size, 1 is a cell of 2 studs.
@@ -55,7 +56,7 @@ function Look.crew(scheme: Scheme, k: number): Scheme
 	if Look.Kind == "open" then
 		scheme.pod = { kind = "open", scale = s, seat = Vector3.new(0, 1 - Look.PodSink * s, Look.PodBack) }
 	else
-		s = math.min(s, 1.05)
+		s = Cab.inside(k) / k
 		scheme.pod = {
 			kind = Look.Kind,
 			scale = s,
@@ -287,9 +288,11 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			put("keel", nil, { tint = coat(0, -1, scheme.second) })
 			put("hulldark", nil, { tint = Color3.new(1, 1, 1) })
 			put("hullglow", nil, { glow = true, tint = scheme.eye })
-			if pod.kind == "chest" then
-				put("hullglass", nil, { tint = rgb(190, 226, 235) })
-			else
+			put("hullglass", nil, { tint = rgb(190, 226, 235) })
+			put("canopy", nil, { group = "hatch", tint = scheme.second })
+			put("canopybars", nil, { group = "hatch", tint = Color3.new(1, 1, 1) })
+			put("canopyglass", nil, { group = "hatch", tint = rgb(190, 226, 235) })
+			if pod.kind == "doors" then
 				local lean = CFrame.Angles(0.28, 0, 0)
 				local wide = Look.Doors
 				put(

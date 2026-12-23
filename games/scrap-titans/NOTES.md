@@ -94,4 +94,13 @@ Design:
 - A dead foe sheds the parts it still wore. They never expired, so they lay in the next climb. `Mechs.sweep(zone)` empties the yard when a climb ends or starts.
 - Lab: `routes-extra/pilot` (pictures and pixel height), `cab` (cockpit at every foe, and `green.py` counts how much of the view your machine covers), `cab-states` (hint, cracks, lamp, lost module), `climb-save` (view after rejoining).
 
-Next: your own character walks into a garage, buys a frame and parts with credits and climbs in. `Graft.Body` and `Climb.startWorn` are what the garage hands over.
+### The closed Mecha and the garage (first version, 2026-12-23)
+- **Hull** (`Mech/HullParts.luau`): drawn around the chest block. `Look.crew` picks the cabin (`Look.Kind`: chest, doors, cage), `Look.pieces` skips the chest blocks behind it and gives `yoke`, `sideplate` and `keel` the paint of the part's old owner. Waiting for the owner to choose; then delete the other two and the old open seat in `CabParts.luau`.
+- **Window**: `canopy`, `canopybars` and `canopyglass` are the group `hatch` and turn around `Look.Hinge`. The model attribute `Empty` means nobody is in it: window open, eyes off, no pilot. `Rig.board` closes it, `Rig.wake` switches the lights.
+- **Garage**: `server/Hangar.luau` (bays, avatar, wearing another part), `World.buildHangar`, `Scene/Hangar.luau` (ribs, sails, bays), `Ui/Bay.luau` (CLIMB IN, YOUR PARTS, YARD), `Mech/Board.luau` (the climbing-in moment). The mode is called `bay`; `garage` is still the old build bench in the yard.
+- On foot you are a normal Roblox character with Roblox's own controls and camera, scaled to `Cab.inside`. The controls are switched on only after the character exists, or Roblox warns about it.
+- `Climb.keep` only stores the part. `Main.server` then sends you to the garage.
+- **Steps**: `Sim/Weight.luau` holds every number for a footfall. Size sets pitch and dust, speed only adds to push and shake.
+- Lab: every climb route now presses E in the garage first. `routes-extra/hangar` plays the garage from start to finish, `weight` shows the dust at three sizes, `cabins` shows the three cabins.
+
+Next: credits, buying a frame and parts. `Climb.outfit` is what the garage hands over.

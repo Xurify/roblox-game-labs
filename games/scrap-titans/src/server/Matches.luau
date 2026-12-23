@@ -168,7 +168,7 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 	local ctx = Progression.blueprintCtx(prof, t, bp)
 	local report = Blueprint.validate(bp, ctx)
 	if not usedRental and not report.ok then
-		Net.notify(player, "warn", `Fix mech in Garage first: {report.reason}`)
+		Net.notify(player, "warn", `Fix your mech in BUILD first: {report.reason}`)
 		return false
 	end
 

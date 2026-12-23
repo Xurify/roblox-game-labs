@@ -40,7 +40,7 @@ Added 2026-12-23, after the owner said: "I think we should be able to see the ch
 
 | Choice | Why | Based on | Against it | Where it stands |
 |---|---|---|---|---|
-| Your own avatar sits in the Mecha, in an open seat where a robot has its head | You see yourself in it, and the seat shows how big the machine is | **Owner**. The open seat with a roll bar instead of a closed one is a **Guess**: glass would hide your face | The Mecha loses its own face. Foes keep theirs | Built. **Measured**: head and shoulders are 52 px tall at the start (1612 x 832) |
+| Dropped: your avatar sits in an open seat where a robot has its head | You see yourself in it | The open seat was a **Guess** | **Owner**, 2026-12-23: "The player is supposed to be contained in a big machine robot thingy. [...] There's no proper protection" | Replaced by the closed chest, see the next section |
 | The pilot grows a little with the Mecha, from 0.92 to about 1.4 times life size | On a big Mecha the camera is far away, and a life-size pilot becomes hard to find | **Measured**: head and shoulders are 52 px at the start, 44 to 45 px after foe 2 and 37 px after foe 4. Life size would be about 29 px there | The pilot is less honest as a ruler | Built |
 | A plain pilot in an orange suit sits there until your avatar has loaded | Nobody should wait for a face | **Measured**: the avatar takes about 1.3 s to load | A quick swap you may notice | Built |
 | Foes have no pilot | You can tell at a glance who is a person | **Guess** | Foes could feel less alive | Built |
@@ -75,3 +75,20 @@ Dropped on the way:
 ## Not used as a source
 
 Pages we could not open, so we don't lean on them: a Softpedia piece on Lost Planet 3, "Of Mechs and Men" on Medium, and a PC Gamer article on why mech games rarely let you leave the cockpit. Worth reading in a browser before we build Eject.
+
+## The closed Mecha, the garage and heavy steps
+
+Added 2026-12-23, after the owner said: "The player is supposed to be contained in a big machine robot thingy", "what happened to the whole garage that you are supposed to start off in? Can I get back to the garage?" and "Does it get heavier the more I put on or?"
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| You sit in the chest, behind a window with bars, and the Mecha has a head again | It has to look like a big machine that protects you | **Owner** asked for the protection. The chest is a **Guess**, chosen from three versions built in the game and compared in pictures | From behind you only see yourself through a small rear window | First version built. The owner has not chosen between the three yet |
+| Not chosen: steel doors over the window, and an armoured cage on top | The doors hide you completely. The cage looked like a crane cab, not a robot | **Measured**: seen in pictures | The doors protect best | Still in the code behind `Look.Kind`, to be removed once the owner has chosen |
+| The pilot is drawn at 0.62 of life size at the start | The Mecha then stands more than two and a half times as tall as you | **Guess** | Your face is smaller on the screen | Built. You are the same size on foot, so nothing jumps when you climb in |
+| The game starts in the garage, and every climb ends there | You see that the Mecha is yours before you fight in it | **Owner** | One more key before the first fight | Built. E works from anywhere in the garage, so nobody has to walk first |
+| The garage is one hall for everybody, inside the ribs of a dead titan | You see your friends and their Mecha in the bays next to yours | **Owner** asked to see other players. The ribs are a **Guess**: the sky lights the hall, and it belongs to this game only | Climbs are still private | Built, with eight bays |
+| Empty Mecha stand in some of the free bays | An empty hall feels dead, and they show how big you can get | **Guess** | Somebody could take them for other players, so their signs only show a bay number | Built |
+| G, pressed twice, takes you home from a fight | There was no way out | **Owner**. Asking twice is a **Guess**, because the parts of that climb are lost | A key more | Built |
+| The bigger the robot, the deeper and longer its steps, the more dust and the more the ground shakes | Size should be felt, also from a foe | **Owner** asked whether you get heavier and then agreed to this | Deep sounds are hard to hear on a phone | Built: pitch 1.17, 0.86 and 0.64 at 9, 15 and 24 m. Nobody has listened to it yet |
+| Growing does not slow you down | Growing is the reward | **Guess**, not researched | Weight has no price yet. That comes with the weight limits of the frames | Built |
+| No extra shake in the cockpit | Shaking views make some players feel sick | **Platform**: the Xbox guideline above | The steps are weaker from the seat | Built. The arms and the nut on the string move more on a big Mecha, as before |
