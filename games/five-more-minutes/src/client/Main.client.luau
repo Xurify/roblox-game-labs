@@ -61,6 +61,7 @@ local low = 0
 local arriving = nil :: { kind: string, sent: boolean }?
 local bedDown: { [number]: number } = {} -- a bed that goes under in the dream: since when
 local turnedAt = 0
+local hinted = 0 -- how often the quiet key was shown
 
 local function mine(): Someone?
 	return folk[me]
@@ -351,6 +352,10 @@ hear.heard = function(d)
 	if d.id == me then
 		Sound.play("heard")
 		Watch.log("heard", d.tucker)
+		if hinted < 3 then
+			hinted += 1
+			Hud.hint(if Hands.pad() then "LT" else "Shift", "Quiet", 4)
+		end
 	end
 end
 hear.hide = function(d)
@@ -501,7 +506,29 @@ local function offer()
 		Hud.offer(found.model.PrimaryPart, Kinds.by[found.id].name, 4)
 		Hud.useText("Take")
 	else
-		Hud.offer(nil)
+		-- one of them has heard somebody: the nearest fold says what it is good for
+		local fold: BasePart? = nil
+		local how = "Hide"
+		if not hidden then
+			local close = 38
+			for _, f in Dreamland.folds do
+				local far = Vector3.new(origin.X + f.x - at.X, 0, origin.Z + f.z - at.Z).Magnitude
+				if f.part and not f.flat and far < close then
+					close, fold = far, f.part
+				end
+			end
+			local danger = false
+			for _, o in Tuckers.list do
+				danger = danger
+					or o.mode == 1 and Vector3.new(origin.X + o.x - at.X, 0, origin.Z + o.z - at.Z).Magnitude < 60
+			end
+			if not danger then
+				fold = nil
+			elseif close < Config.FoldReach then
+				how = "Keep still"
+			end
+		end
+		Hud.offer(fold, how, 5, true)
 		if Watch.hold then
 			Watch.offer = "put"
 			Hud.useText("Drop")

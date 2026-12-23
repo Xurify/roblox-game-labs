@@ -93,6 +93,10 @@ function Hands.sneaking(): boolean
 	return d > 0.05 and d < 0.62
 end
 
+function Hands.pad(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+end
+
 -- the clock is turned by hand; in the dream a thumb on the free half looks round
 local dragging: InputObject? = nil
 local thumb: InputObject? = nil

@@ -150,8 +150,8 @@ local function buildClock()
 	Make.move(m, clock.face)
 	m.Parent = folder
 	local h = clock.pivot
-	Make.part(h, "block", V(0.2, 1.5, 0.12), C(0, 0.62, 0.2), rgb(200, 74, 66))
-	local knob = Make.part(h, "ball", V(0.62, 0.62, 0.3), C(0, 1.42, 0.24), rgb(255, 120, 90), NEON)
+	Make.part(h, "block", V(0.2, 1.7, 0.12), C(0, 0.72, 0.2), rgb(200, 74, 66))
+	local knob = Make.part(h, "ball", V(0.62, 0.62, 0.3), C(0, 1.66, 0.24), rgb(255, 120, 90), NEON)
 	knob.Name = "Knob"
 	Make.part(h, "rod", V(0.22, 0.5, 0.5), C(0, 0, 0.2) * flat, rgb(80, 60, 70))
 	h.Parent = folder

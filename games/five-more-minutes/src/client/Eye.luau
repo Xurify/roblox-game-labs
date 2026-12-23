@@ -51,7 +51,7 @@ function Eye.dream(t: Vector3, dt: number, ground: (Vector3) -> number, low: num
 	local cf = Eye.orbit(from, far)
 	filter.FilterDescendantsInstances = { walls }
 	local hit = workspace:Spherecast(from, 0.8, cf.Position - from, filter)
-	near = if hit then math.min(near, math.max(hit.Distance, 3)) else near + (far - near) * math.min(1, dt * 3)
+	near = if hit then math.min(near, math.max(hit.Distance, 7)) else near + (far - near) * math.min(1, dt * 3)
 	cf = Eye.orbit(from, math.min(near, far))
 	local y = ground(cf.Position) + 1.6
 	if cf.Y < y then -- over the blankets, not through them
@@ -82,7 +82,7 @@ end
 function Eye.rise(from: CFrame, body: Vector3, home: CFrame, k: number): CFrame
 	local look = CFrame.new(body + Vector3.new(0, 1.5, 0))
 		* CFrame.fromOrientation(
-			-0.2 + 1.0 * smooth(k / 0.4) - 1.1 * smooth((k - 0.42) / 0.2),
+			-0.2 + 1.45 * smooth(k / 0.3) - 1.55 * smooth((k - 0.46) / 0.14),
 			Eye.yaw * (1 - smooth(k / 0.5)),
 			0
 		)

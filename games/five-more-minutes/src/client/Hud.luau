@@ -6,7 +6,8 @@
   Hud.sleep(text, on)                     the one button at home
   Hud.result(lines?)                      { big, small?, gold? }
   Hud.left(seconds, ringing)              time left, in the dream
-  Hud.offer(model?, name?, key?)          what the button would do
+  Hud.offer(part?, text?, lift?, keyless?)     what the button would do, or a word on a thing
+  Hud.hint(key, word, seconds)            one key at the bottom
   Hud.near(list)                          { { x, y, k } } a soft arc at the edge for each one that comes and is out of view
   Hud.light(k, colour)                    the whole screen towards one colour
   Hud.people(list, me)                    friends: name and state
@@ -269,7 +270,8 @@ tag.Size = UDim2.fromOffset(420, 44)
 tag.AlwaysOnTop = true
 tag.LightInfluence = 0
 tag.Enabled = false
-tag.Parent = play
+tag.ResetOnSpawn = false
+tag.Parent = play.Parent -- inside a ScreenGui it would not be drawn
 local tagRow = Instance.new("UIListLayout")
 tagRow.FillDirection = Enum.FillDirection.Horizontal
 tagRow.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -280,15 +282,51 @@ local tagKey = cap:Clone()
 tagKey.Text = "E"
 tagKey.Parent = tag
 local tagText = label(tag, 30)
-function Hud.offer(on: Instance?, text: string?, lift: number?)
+function Hud.offer(on: Instance?, text: string?, lift: number?, keyless: boolean?)
 	tag.Enabled = on ~= nil
 	if on then
 		tag.Adornee = on :: any
 		tag.StudsOffsetWorldSpace = Vector3.new(0, lift or 3, 0)
 		tagText.Text = text or ""
-		tagKey.Visible = not touch()
+		tagKey.Visible = not touch() and not keyless
 		tagKey.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "X" else "E"
 	end
+end
+
+-- a key and a word at the bottom, for a few seconds
+local hint = Instance.new("Frame")
+hint.Name = "Hint"
+hint.AnchorPoint = Vector2.new(0.5, 1)
+hint.Position = D(0.5, 0, 1, -48)
+hint.Size = UDim2.fromOffset(300, 48)
+hint.BackgroundTransparency = 1
+hint.Visible = false
+hint.Parent = play
+Screen.autoScale(hint)
+tagRow:Clone().Parent = hint
+local hintKey = cap:Clone()
+hintKey.AutomaticSize = Enum.AutomaticSize.X
+hintKey.Parent = hint
+local pad = Instance.new("UIPadding")
+pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+pad.Parent = hintKey
+local hintText = label(hint, 30)
+local hints = 0
+function Hud.hint(key: string, text: string, seconds: number)
+	if touch() then
+		return -- the buttons say it themselves
+	end
+	hints += 1
+	local n = hints
+	hintKey.Text = key
+	hintText.Text = text
+	hint.Visible = true
+	Motion.enter(hint)
+	task.delay(seconds, function()
+		if hints == n then
+			hint.Visible = false
+		end
+	end)
 end
 
 local arcs: { ImageLabel } = {}
@@ -343,6 +381,7 @@ function Hud.dream(on: boolean)
 	thumbs.Visible = on and touch()
 	if not on then
 		tag.Enabled = false
+		hint.Visible = false
 		Hud.near({})
 	end
 end

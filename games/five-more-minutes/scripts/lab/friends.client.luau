@@ -1,0 +1,109 @@
+-- Test only (friends.py): plays one night with a friend, by itself, and says what happened.
+local Players = game:GetService("Players")
+local remotes = game.ReplicatedStorage:WaitForChild("Remotes", 30)
+local ask, say = remotes:WaitForChild("Ask"), remotes:WaitForChild("Tell")
+local me = Players.LocalPlayer
+local origin, phase, folk, hold = Vector3.zero, "home", {}, nil
+local began, caught = 0, {}
+local function log(...)
+	print("FRIENDS", me.Name, ...)
+end
+say.OnClientEvent:Connect(function(topic, d)
+	if topic == "hello" then
+		origin = d.origin
+	elseif topic == "people" then
+		folk = d.list
+	elseif topic == "dream" then
+		began = d.began
+	elseif topic == "phase" and d.id == me.UserId then
+		phase = d.phase
+		local r = d.result
+		log("phase", phase, r and tostring(r.kind) or "", r and "count " .. r.count or "")
+	elseif topic == "thing" then
+		if table.find(d.by, me.UserId) then
+			if hold ~= d.id or #d.by > 1 then
+				log("holds", d.id, "together with", #d.by - 1)
+			end
+			hold = d.id
+		end
+	elseif topic == "caught" or topic == "free" then
+		caught[d.id] = topic == "caught"
+		log(topic, d.id == me.UserId and "me" or "my friend")
+	elseif topic == "back" then
+		log("BACK")
+	end
+end)
+local function root(p)
+	return p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+end
+local function other()
+	for _, p in Players:GetPlayers() do
+		if p ~= me then
+			return p
+		end
+	end
+	return nil
+end
+local function leader()
+	local list = Players:GetPlayers()
+	table.sort(list, function(a, b)
+		return a.UserId > b.UserId
+	end)
+	return list[1] == me
+end
+local function reach(target, near, limit)
+	local t0 = os.clock()
+	repeat
+		local r, o = root(me), root(target)
+		if r and o then
+			me.Character.Humanoid:MoveTo(o.Position)
+			if (r.Position - o.Position).Magnitude < near then
+				return true
+			end
+		end
+		task.wait(0.1)
+	until os.clock() - t0 > limit
+	return false
+end
+task.spawn(function()
+	repeat
+		task.wait(0.5)
+	until #folk >= 2 and root(me)
+	task.wait(4)
+	log("in one room", #folk, "slot", folk[1].slot, folk[2].slot, "leader", leader())
+	if leader() then
+		ask:FireServer("turn", 60)
+		task.wait(0.5)
+		ask:FireServer("sleep") -- the other one falls asleep by the deadline
+	end
+	repeat
+		task.wait(0.1)
+	until phase == "dream"
+	task.wait(1)
+	log("lands at", tostring((root(me).Position - origin) // 1))
+	if leader() then
+		ask:FireServer("test", "hold", "door")
+	else
+		task.wait(1)
+		log("reached", reach(other(), 5, 15))
+		ask:FireServer("use")
+	end
+	task.wait(3)
+	if leader() then
+		ask:FireServer("test", "caught")
+	end
+	task.wait(1.5)
+	if not leader() then
+		log("reached", reach(other(), 6, 9))
+		ask:FireServer("use")
+	end
+	task.wait(3)
+	log("still in the dream", phase == "dream", "friend free", other() and caught[other().UserId] ~= true)
+	if leader() then
+		ask:FireServer("test", "ring")
+	end
+	repeat
+		task.wait(0.2)
+	until phase == "home"
+	log("both woke")
+end)
