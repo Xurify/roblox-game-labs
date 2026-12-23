@@ -221,7 +221,7 @@ function Things.yarn(
 		if d.Magnitude > 0.05 then
 			-- glows a little, so that it leads the way through dark rooms too; light and deep pieces look twisted
 			local top = math.max(color.R, color.G, color.B, 0.1)
-			local k = (if dark then 0.5 else 0.66) * (if i % 2 == 0 then 0.86 else 1) / top
+			local k = (if dark then 0.48 else 0.57) * (if i % 2 == 0 then 0.86 else 1) / top
 			local p = part(
 				into,
 				v3(d.Magnitude + 0.12, 0.27, 0.27),
