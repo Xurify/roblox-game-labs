@@ -45,8 +45,10 @@ function Under.step(low: number, fold: Instance?, thing: Instance?)
 	local far = if you then (workspace.CurrentCamera.CFrame.Position - you:GetPivot().Position).Magnitude else 99
 	local k = if low < 0.02 then 0 else math.clamp((5.5 - far) / 1.6, 0, 1)
 	thin("you", you, k)
-	if fold or k == 0 then
-		thin("fold", fold, k)
+	-- the cloth is wider than you: it has to be gone before the camera comes through it
+	local cloth = if low < 0.02 then 0 else math.clamp((9 - far) / 2, 0, 1)
+	if fold or cloth == 0 then
+		thin("fold", fold, cloth)
 	end
 	thin("thing", thing, k)
 end

@@ -79,7 +79,7 @@ local alarm: number = Config.AlarmMin
 local dream: { began: number, alarm: number, land: Land.Land }? = nil
 local ringing = false
 local hidden = false
-local low = 0
+local low, lowSpeed = 0, 0
 local hugged = 0
 local hugSide = 0
 local arriving = nil :: { kind: string, sent: boolean }?
@@ -322,7 +322,7 @@ hear.phase = function(d)
 	Watch.phase = d.phase
 	Watch.log(d.phase, d.result)
 	if d.phase == "fall" then
-		ringing, hidden, low, hugged = false, false, 0, 0
+		ringing, hidden, low, lowSpeed, hugged = false, false, 0, 0, 0
 		Hud.home(false)
 		Hud.result(nil)
 		Hands.mode("none")
@@ -747,7 +747,15 @@ local function dreamStep(dt: number, t: number, root: BasePart?)
 			end
 		end
 	end
-	low += ((if hidden then 1 else 0) - low) * math.min(1, dt * 5)
+	-- a soft spring: the camera hangs on this, and it should not start with a jerk
+	for _ = 1, 4 do
+		local h = math.min(dt, 0.1) / 4
+		lowSpeed += (90 * ((if hidden then 1 else 0) - low) - 19 * lowSpeed) * h
+		low = math.clamp(low + lowSpeed * h, 0, 1)
+	end
+	if not hidden and low < 0.003 then
+		low, lowSpeed = 0, 0
+	end
 	Watch.hidden = hidden
 	Bodies.crouch(me, math.max(low, if quiet and pace > 1 then 0.3 else 0))
 end
