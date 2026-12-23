@@ -697,6 +697,7 @@ local function shed(m: Mech, detached: { number }, fromPos: Vector3?)
 		local first: BasePart? = nil
 		local cm = Instance.new("Model")
 		cm.Name = "Chunk"
+		cm:SetAttribute("Zone", m.zone)
 		-- In the world before the parts move over: a trip through nil reaches clients as delete and recreate,
 		-- and the moulded shells they hang on these parts would vanish with them.
 		cm.Parent = World.DebrisFolder
@@ -880,6 +881,7 @@ function Mechs.kill(m: Mech, killer: Mech?)
 			end
 		end
 	end
+	m.model:SetAttribute("Zone", m.zone)
 	m.model.Parent = World.DebrisFolder
 	m.root.AssemblyLinearVelocity += Vector3.new(0, if m.isBoss then 10 else 30, 0)
 	m.root.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))
@@ -1518,6 +1520,15 @@ function Mechs.inZone(zone: string): { Mech }
 		end
 	end
 	return out
+end
+
+-- Clears everything that broke off in one yard, wrecks included.
+function Mechs.sweep(zone: string)
+	for _, c in World.DebrisFolder:GetChildren() do
+		if c:GetAttribute("Zone") == zone then
+			c:Destroy()
+		end
+	end
 end
 
 function Mechs.teleport(m: Mech, cf: CFrame)

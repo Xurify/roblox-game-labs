@@ -264,10 +264,8 @@ function Climb.leave(player: Player)
 	end
 	runs[player] = nil
 	Bots.removeInZone(run.zone)
-	clearLoose(run, 0)
-	if run.flight and run.flight.limb.Parent then
-		run.flight.limb:Destroy()
-	end
+	-- A machine that falls throws its parts without telling the run, so the yard is swept, not the run's list.
+	Mechs.sweep(run.zone)
 end
 
 function Climb.running(player: Player): boolean
@@ -402,7 +400,7 @@ local function finish(run: Run)
 	st.mode = "climbend"
 	Session.despawn(st)
 	Bots.removeInZone(run.zone)
-	clearLoose(run, 0)
+	Mechs.sweep(run.zone)
 	Net.sync(run.player, "climbend", {
 		won = run.won,
 		foe = Rules.foe(math.max(1, run.rung), 0, 0).name,
