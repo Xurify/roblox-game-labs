@@ -161,7 +161,7 @@ function Patterns.paper(name: string): Content?
 		local k = math.clamp(print(u, v), 0, 1)
 		local fibre = math.noise(x * 0.9, y * 0.12, 3) * 0.035
 			+ math.noise(x * 0.05, y * 0.05, 9) * 0.05 * sin(u * pi) * sin(v * pi)
-		local g = 0.6 + 0.4 * k * 0.92 + fibre
+		local g = 0.76 + 0.2 * k + fibre
 		return g, g * (0.985 + 0.015 * k), g * (0.95 + 0.05 * k), 1
 	end)
 end
@@ -228,12 +228,10 @@ function Patterns.rug(name: string, a: Color3, b: Color3, long: boolean): Conten
 			local along = if ex < ey then y else x
 			k = math.max(k, 1 - smooth(0.2, 0.3, abs((along / 8) % 1 - 0.5)))
 		end
-		if e > 0.17 then
+		-- halls stay plain in the middle: that is where the footprints go
+		if e > 0.17 and not long then
 			local u = (x - W / 2) / 40
-			local v = ((y - H / 2) / 40 + 100.5) % 1 - 0.5
-			if not long then
-				v = (y - H / 2) / 52
-			end
+			local v = (y - H / 2) / 52
 			local d = abs(u) + abs(v)
 			k = math.max(
 				k,
@@ -255,7 +253,19 @@ function Patterns.rug(name: string, a: Color3, b: Color3, long: boolean): Conten
 	end)
 end
 
--- A soft light patch: used where moonlight should fall but a real light would cost too much.
+-- Knitting in one colour: rows of little vs. A mesh with a picture ignores its own colour, so every wool has its own.
+function Patterns.knit(c: Color3): Content?
+	return paint("knit_" .. c:ToHex(), 64, 64, function(x, y)
+		local u = (x / 16) % 1 - 0.5
+		local v = (y / 16 + abs(u) * 1.1) % 1
+		local g = 0.35 + 0.65 * (1 - smooth(0.2, 0.48, abs(v - 0.5)))
+		g *= 0.6 + 0.4 * smooth(0, 0.1, abs(u)) * (1 - smooth(0.42, 0.5, abs(u)) * 0.6)
+		local k = math.clamp(0.42 + g * 0.62, 0, 1.02)
+		-- shadows between the stitches lean to blue
+		return c.R * k, c.G * (k * 0.97 + 0.03), c.B * (k * 0.86 + 0.14), 1
+	end)
+end
+
 function Patterns.names(): { string }
 	return { "damask", "stripe", "sprig", "trellis", "birds", "scallop" }
 end

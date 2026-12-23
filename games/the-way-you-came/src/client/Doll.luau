@@ -2,6 +2,12 @@
 -- Turns a copy of a player into a jointed wooden doll: a turned body with ball joints, carved hands and shoes, an
 -- egg of a head with its eyes painted shut. Your own shirt and trousers are painted round the wood, and your own
 -- hair sits on top. The rig underneath stays the player's, so a doll is exactly as tall as the person it copies.
+--   Doll.load()                    carve everything once (yields); Doll.loaded says when it is there
+--   Doll.dress(model): boolean     model: a copy of an R15 character with Motor6Ds named after its joints
+--   Doll.paint(model, name)        "pine", "china", "gold", "moss", "lacquer"; again later to change it
+--   Doll.turn(model, t)            turns the brass key in the back; t = seconds
+--   Doll.burst(model, into, push, floor)   the doll falls apart into its own pieces (they clean up after themselves)
+--   Doll.hand(color): MeshPart?    one loose wooden hand, for gifts and for the hand that holds the trap
 local Mesh = require(script.Parent.Kit.Mesh)
 
 local Doll = {}
@@ -9,9 +15,41 @@ Doll.loaded = false
 Doll.made = {} :: { [string]: MeshPart }
 
 local v2, v3, cf = Vector2.new, Vector3.new, CFrame.new
-local PINE = Color3.fromRGB(214, 164, 110)
-local STAIN = Color3.fromRGB(128, 80, 46) -- grooves, balls, the ends of every limb
-local INK = Color3.fromRGB(34, 24, 24)
+-- The wood is carved in greys and coloured by the part, so that one carving takes every paint.
+local WOOD = Color3.fromRGB(214, 164, 110)
+local PINE = Color3.new(1, 1, 1)
+local STAIN = Color3.fromRGB(142, 122, 106) -- grooves, balls, the ends of every limb
+local INK = Color3.fromRGB(38, 34, 48)
+local BRASS = Color3.fromRGB(226, 172, 70)
+
+export type Coat = { wood: Color3, ball: Color3, material: Enum.Material, shine: number }
+Doll.paints = {
+	pine = { wood = WOOD, ball = Color3.fromRGB(160, 111, 70), material = Enum.Material.Wood, shine = 0 },
+	china = {
+		wood = Color3.fromRGB(212, 222, 238),
+		ball = Color3.fromRGB(52, 92, 186),
+		material = Enum.Material.SmoothPlastic,
+		shine = 0.06,
+	},
+	gold = {
+		wood = Color3.fromRGB(226, 176, 78),
+		ball = Color3.fromRGB(150, 98, 34),
+		material = Enum.Material.Metal,
+		shine = 0.12,
+	},
+	moss = {
+		wood = Color3.fromRGB(126, 158, 84),
+		ball = Color3.fromRGB(84, 62, 44),
+		material = Enum.Material.Grass,
+		shine = 0,
+	},
+	lacquer = {
+		wood = Color3.fromRGB(46, 42, 54),
+		ball = Color3.fromRGB(214, 164, 72),
+		material = Enum.Material.SmoothPlastic,
+		shine = 0.16,
+	},
+} :: { [string]: Coat }
 local SHOE = Color3.fromRGB(46, 34, 32)
 
 -- One slice through a limb, top to bottom. round 2 is a circle, 3 and more goes towards a rounded box.
@@ -233,7 +271,7 @@ local function head(): MeshPart?
 			return ex + d, ey + 0.19 + (if side == 1 then 0.035 else 0) - 1.9 * d * d
 		end, 0.009, INK)
 		local cheek = on(side * 0.27, -0.24, 0.99)
-		b:blob(v3(0.2, 0.18, 0.05), 2, CFrame.lookAt(cheek, cheek * 2), Color3.fromRGB(190, 88, 70))
+		b:blob(v3(0.2, 0.18, 0.05), 2, CFrame.lookAt(cheek, cheek * 2), Color3.fromRGB(228, 138, 160))
 	end
 	-- a peg for a nose
 	local nose = on(0, -0.13, 0.96)
@@ -246,7 +284,7 @@ local function head(): MeshPart?
 	-- the wood has split from the crown down past one eye
 	stroke(0.6, -0.12, 14, function(y)
 		return -0.09 - 0.05 * math.sin(y * 11) - (0.6 - y) * 0.05, y
-	end, 0.007, Color3.fromRGB(84, 56, 40))
+	end, 0.007, Color3.fromRGB(100, 87, 92))
 	b:shade({ low = 0.8, high = 1.05, grain = 0.04, under = 0.3 })
 	return b:build({ smooth = 50, material = Enum.Material.Wood, name = "WoodenHead", uv = 3 })
 end
@@ -302,6 +340,31 @@ local function shoe(): MeshPart?
 	return b:build({ smooth = 40, material = Enum.Material.Wood, name = "WoodenShoe", uv = 2 })
 end
 
+-- The wind-up key, as big as its back. Turns about its own z, which points out of the back.
+local function key(): MeshPart?
+	local b = Mesh.new()
+	local along = CFrame.Angles(math.pi / 2, 0, 0)
+	b:lathe({
+		v2(0.17, -0.12),
+		v2(0.17, 0),
+		v2(0.09, 0.06),
+		v2(0.075, 0.42),
+		v2(0.13, 0.46),
+		v2(0.13, 0.56),
+		v2(0.0005, 0.6),
+	}, 14, along, BRASS)
+	for side = -1, 1, 2 do
+		local ring = {}
+		for i = 0, 22 do
+			local a = i / 22 * 2 * math.pi
+			table.insert(ring, v3(side * 0.5 + math.cos(a) * 0.4, math.sin(a) * 0.33, 0.52))
+		end
+		b:tube(ring, 0.105, 8, BRASS)
+	end
+	b:shade({ low = 0.86, high = 1.1, grain = 0.03, under = 0.25 })
+	return b:build({ smooth = 60, material = Enum.Material.Metal, reflectance = 0.12, name = "Key" })
+end
+
 local made: { [string]: MeshPart } = {}
 function Doll.load()
 	local function wood(name: string, list: { Slice }): () -> MeshPart?
@@ -316,6 +379,7 @@ function Doll.load()
 		head = head,
 		hand = hand,
 		shoe = shoe,
+		key = key,
 		chest = wood("Chest", CHEST),
 		hips = wood("Hips", HIPS),
 		upperArm = wood("UpperArm", UPPER_ARM),
@@ -369,9 +433,10 @@ end
 local function ball(on: BasePart, at: Vector3, across: number)
 	local p = Instance.new("Part")
 	p.Name = "Joint"
+	p:SetAttribute("Ball", true)
 	p.Shape = Enum.PartType.Ball
 	p.Size = Vector3.one * across
-	p.Color = PINE:Lerp(STAIN, 0.62)
+	p.Color = Doll.paints.pine.ball
 	p.Material = Enum.Material.Wood
 	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
 	p.Massless = true
@@ -381,6 +446,17 @@ local function ball(on: BasePart, at: Vector3, across: number)
 	w.Parent = p
 	p.Parent = on
 end
+
+local WOODEN = {
+	Chest = true,
+	Hips = true,
+	UpperArm = true,
+	LowerArm = true,
+	UpperLeg = true,
+	LowerLeg = true,
+	WoodenHead = true,
+	WoodenHand = true,
+}
 
 -- model: a copy of an R15 character with Motor6Ds named after its joints.
 function Doll.dress(model: Model): boolean
@@ -437,7 +513,7 @@ function Doll.dress(model: Model): boolean
 			c.Color = Color3.fromRGB(236, 226, 212) -- old varnish
 			c.Transparency = 0.02 -- a little above zero makes Roblox respect the holes
 		else
-			c.Color = (plain :: Color3):Lerp(PINE, 0.2)
+			c.Color = (plain :: Color3):Lerp(WOOD, 0.2)
 		end
 	end
 	local tops = if colors then colors.TorsoColor3 else nil
@@ -491,8 +567,10 @@ function Doll.dress(model: Model): boolean
 		piece("LowerLeg", "Knee", "Ankle", "lowerLeg", 0.38, art.legs, legs)
 		local palm, wrist = get(side .. "Hand"), joint(side .. "Wrist")
 		if palm and wrist then
-			hang(made.hand, palm, cf(wrist.C1.Position) * CFrame.Angles(0, -out * 0.25, 0), one * 0.88)
-			ball(palm, wrist.C1.Position, 0.2 * k)
+			-- the hidden hand can sit anywhere: only the joint counts, and that is straight below the arm
+			wrist.C1 = CFrame.identity
+			hang(made.hand, palm, cf(0, 0.045 * k, 0) * CFrame.Angles(0, -out * 0.25, 0), one * 0.92)
+			ball(palm, v3(0, 0.02 * k, 0), 0.25 * k)
 		end
 		local foot, ankle = get(side .. "Foot"), joint(side .. "Ankle")
 		if foot and ankle then
@@ -505,7 +583,244 @@ function Doll.dress(model: Model): boolean
 	local s = own.Size.Y / 1.2
 	hang(made.head, own, CFrame.identity, Vector3.one * s)
 	ball(own, neck.C1.Position + v3(0, 0.02 * s, 0), 0.4 * s)
+	local back = hang(made.key, chest, at * cf(0, 0.12 * k, 0.42 * k), one)
+	if back then
+		back.Name = "WindUpKey"
+	end
+	local glow = Instance.new("PointLight")
+	glow.Name = "Glow"
+	glow.Color = Color3.fromRGB(255, 122, 77)
+	glow.Range = 9
+	glow.Brightness = 0.6
+	glow.Enabled = false
+	glow.Parent = chest
+	for _, d in model:GetDescendants() do
+		if d:IsA("MeshPart") and WOODEN[d.Name] then
+			d:SetAttribute("Wood", true)
+		end
+	end
+	Doll.paint(model, "pine")
+	-- Roblox puts a rig together again from its attachments when it enters the world: move those along with the joints
+	for _, j in model:GetDescendants() do
+		if j:IsA("Motor6D") then
+			for p, c in { [j.Part0 :: any] = j.C0, [j.Part1 :: any] = j.C1 } do
+				local a = p:FindFirstChild(j.Name .. "RigAttachment")
+				if a and a:IsA("Attachment") then
+					a.CFrame = c
+				end
+			end
+		end
+	end
 	return true
+end
+
+function Doll.paint(model: Instance, name: string)
+	local c: Coat = Doll.paints[name] or Doll.paints.pine
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d:GetAttribute("Wood") then
+				d.Color, d.Material, d.Reflectance = c.wood, c.material, c.shine
+			elseif d:GetAttribute("Ball") then
+				d.Color, d.Material, d.Reflectance = c.ball, c.material, c.shine
+			end
+		end
+	end
+end
+
+function Doll.turn(model: Model, t: number)
+	local chest = model:FindFirstChild("UpperTorso")
+	local p: Instance? = chest and chest:FindFirstChild("WindUpKey")
+	local w = if p then p:FindFirstChildOfClass("Weld") else nil
+	if p and w then
+		local out = cf(0, 0, (p:GetAttribute("Offset") :: Vector3).Z)
+		local rest = p:GetAttribute("Rest") :: CFrame?
+		if not rest then
+			rest = w.C0 * out:Inverse()
+			p:SetAttribute("Rest", rest)
+		end
+		w.C0 = (rest :: CFrame) * CFrame.Angles(0, 0, t * math.pi) * out
+	end
+end
+
+function Doll.hand(color: Color3?): MeshPart?
+	local t = made.hand
+	if not t then
+		return nil
+	end
+	local p = t:Clone()
+	p.Color = color or WOOD
+	return p
+end
+
+local GOLDEN = Color3.fromRGB(255, 201, 74)
+-- into: a folder in the world. push: the way the parts fly (studs per second). floor: height of the floor there.
+function Doll.burst(model: Model, into: Instance, push: Vector3, floor: number)
+	local rng = Random.new()
+	local middle = model:GetPivot().Position
+	local parts: { BasePart } = {}
+	local function free(p: BasePart, speed: number, spin: number)
+		p.CanCollide = true
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Massless = false
+		p.Anchored = false
+		p.CustomPhysicalProperties = PhysicalProperties.new(1.1, 0.5, 0.42, 1, 1)
+		p.Parent = into
+		local out = (p.Position - middle) * v3(1, 0.4, 1)
+		out = if out.Magnitude > 0.05 then out.Unit else rng:NextUnitVector()
+		p.AssemblyLinearVelocity = push * rng:NextNumber(0.5, 1.1)
+			+ out * speed * rng:NextNumber(0.6, 1.3)
+			+ v3(0, rng:NextNumber(10, 24), 0)
+		p.AssemblyAngularVelocity = rng:NextUnitVector() * spin
+		table.insert(parts, p)
+	end
+	-- every carved piece flies on its own and takes its coat of paint and its ball along
+	for _, rig in model:GetChildren() do
+		if not rig:IsA("BasePart") then
+			continue
+		end
+		local lead: BasePart? = nil
+		local rest: { BasePart } = {}
+		for _, d in rig:GetChildren() do
+			if d:IsA("BasePart") and d.Name ~= "WindUpKey" then
+				if d:GetAttribute("Wood") or d.Name == "WoodenShoe" then
+					lead = d
+				else
+					table.insert(rest, d)
+				end
+			end
+		end
+		if lead then
+			local l = lead :: BasePart
+			local copy = l:Clone()
+			copy:ClearAllChildren()
+			copy.CFrame = l.CFrame
+			for _, d in rest do
+				local c = d:Clone()
+				c:ClearAllChildren()
+				c.CFrame = d.CFrame
+				c.CanCollide = false
+				c.Massless = true
+				c.Anchored = false
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = copy, c
+				w.Parent = c
+				c.Parent = copy
+			end
+			if rig.Name == "Head" then
+				-- the hair stays on the head
+				for _, a in model:GetChildren() do
+					local h = a:IsA("Accessory") and a:FindFirstChild("Handle")
+					if h and h:IsA("BasePart") and (h.Position - l.Position).Magnitude < 2.4 then
+						local c = h:Clone()
+						for _, x in c:GetChildren() do
+							if not x:IsA("SpecialMesh") and not x:IsA("SurfaceAppearance") then
+								x:Destroy()
+							end
+						end
+						c.CFrame = h.CFrame
+						c.CanCollide, c.Massless, c.Anchored = false, true, false
+						local w = Instance.new("WeldConstraint")
+						w.Part0, w.Part1 = copy, c
+						w.Parent = c
+						c.Parent = copy
+					end
+				end
+			end
+			free(copy, if rig.Name == "Head" then 7 else 15, 14)
+		end
+	end
+	for _ = 1, 6 do
+		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = v3(0.14, 0.62, 0.62)
+		p.Color = GOLDEN
+		p.Material = Enum.Material.SmoothPlastic
+		p.CFrame = cf(middle + rng:NextUnitVector() * 0.6)
+			* CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
+		free(p, 12, 30)
+	end
+	-- the key spins on the floor like a coin, slower and flatter, then drops
+	local t = made.key
+	if t then
+		local spin = t:Clone()
+		spin.Parent = into
+		local ahead = push * v3(1, 0, 1)
+		local from = middle
+		local goal = v3(middle.X, floor, middle.Z)
+			+ (if ahead.Magnitude > 1 then ahead.Unit else v3(1, 0, 0)) * -2.2
+			+ v3(rng:NextNumber(-0.6, 0.6), 0, rng:NextNumber(-0.6, 0.6))
+		task.spawn(function()
+			local clock, turn = 0, 0
+			while spin.Parent and clock < 2.4 do
+				local dt = game:GetService("RunService").Heartbeat:Wait()
+				clock += dt
+				if clock < 0.45 then
+					local k = clock / 0.45
+					spin.CFrame = cf(from:Lerp(goal + v3(0, 0.9, 0), k) + v3(0, math.sin(k * math.pi) * 3, 0))
+						* CFrame.Angles(clock * 16, clock * 9, 0)
+				else
+					-- 1.2 s upright, then it topples
+					local k = (clock - 0.45) / 1.6
+					local lean = if k < 1 then 0.06 + 0.5 * k ^ 3 else math.min(math.pi / 2, 0.56 + (k - 1) * 9)
+					turn += dt * (26 - 15 * math.min(k, 1)) * (if k > 1.12 then 0 else 1)
+					local up = math.max(0.12, 0.9 * math.cos(lean))
+					spin.CFrame = cf(goal + v3(0, up, 0))
+						* CFrame.Angles(0, turn, 0)
+						* CFrame.Angles(lean, 0, 0)
+						* CFrame.Angles(0, 0, math.pi / 2)
+				end
+			end
+		end)
+		task.delay(6.5, function()
+			spin:Destroy()
+		end)
+	end
+	local dust = Instance.new("Attachment")
+	dust.WorldPosition = middle
+	dust.Parent = workspace.Terrain
+	for _, set in
+		{
+			{ 26, 0.9, Color3.fromRGB(232, 210, 176), 9, 0.55 },
+			{ 18, 0.12, WOOD, 20, 0 },
+		}
+	do
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = if set[4] == 9
+			then "rbxasset://textures/particles/smoke_main.dds"
+			else "rbxasset://textures/whiteCircle.png"
+		e.Color = ColorSequence.new(set[3] :: Color3)
+		e.Size = NumberSequence.new(set[2] :: number, (set[2] :: number) * (if set[4] == 9 then 3 else 0.6))
+		e.Transparency = NumberSequence.new(set[5] :: number, 1)
+		e.Lifetime = NumberRange.new(0.35, 0.8)
+		e.Speed = NumberRange.new((set[4] :: number) * 0.4, set[4] :: number)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Drag = 4
+		e.Acceleration = v3(0, if set[4] == 9 then 2 else -40, 0)
+		e.Rate = 0
+		e.Rotation = NumberRange.new(0, 360)
+		e.Parent = dust
+		e:Emit(set[1] :: number)
+	end
+	task.delay(1.5, function()
+		dust:Destroy()
+	end)
+	task.delay(4.5, function()
+		for i = 1, 20 do
+			for _, p in parts do
+				p.Transparency = i / 20
+				for _, d in p:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.Transparency = i / 20
+					end
+				end
+			end
+			task.wait(0.04)
+		end
+		for _, p in parts do
+			p:Destroy()
+		end
+	end)
 end
 
 return Doll
