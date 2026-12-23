@@ -64,7 +64,7 @@ How far players get, in the fight model with 400 climbs each: a beginner ends on
 
 ### Sound
 [docs/sounds.md](docs/sounds.md) lists all 127 recordings with number, name, maker, length, time to the loudest moment and loudness. In the game all 127 load, 0 fail.
-The loudest five, as set in the mix: arm torn off 2.16, arm bolted on 1.80, foe drops in 1.56, foe lands 1.16, title 1.04.
+The loudest five, as set in the mix: arm torn off 2.16, arm bolted on 1.80, foe drops in 1.56, foe runs into you 1.52, foe lands 1.16.
 
 ```text
 ok   format, lint, sourcemap, types, build, tests
