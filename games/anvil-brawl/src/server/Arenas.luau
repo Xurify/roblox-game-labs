@@ -837,8 +837,14 @@ local function pitStep(now: number)
 		end
 	elseif pit.phase == "fight" then
 		local alive = 0
+		local ring = Ctx.World.Arenas.pit
 		for i = #pit.mobs, 1, -1 do
-			if pit.mobs[i].dead then
+			local f = pit.mobs[i]
+			local off = f.root.Position - ring.center
+			if not f.dead and (not f.root.Parent or Combat.astray(off.X, off.Y, off.Z, ring.radius)) then
+				Ctx.Fighters.remove(f) -- a foe nobody can reach must not hold up the wave
+			end
+			if f.dead then
 				table.remove(pit.mobs, i)
 			else
 				alive += 1
@@ -1553,6 +1559,17 @@ function Arenas.start()
 					if at.Z < -14 and at.Z > -40 and math.abs(at.X) < 8 then
 						debounce[p] = now + 1.5
 						Arenas.enter(p, "pit")
+					end
+				end
+			end
+			-- Whoever slips under an arena's floor is set back in the ring, not lost to the lake.
+			for _, p in Players:GetPlayers() do
+				local a = Ctx.World.Arenas[ps(p).ctx]
+				local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if a and root and root:IsA("BasePart") then
+					local y = root.Position.Y - a.center.Y
+					if Combat.astray(0, y, 0, a.radius) then
+						teleport(p, a.center + Vector3.new(0, 0, a.radius * 0.5), a.center)
 					end
 				end
 			end

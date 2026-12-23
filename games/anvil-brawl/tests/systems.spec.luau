@@ -115,6 +115,14 @@ return function(t, _ctx)
 		t.ok(Config.Waves.HunterWindUp >= Config.Clang.WindUp, "their blow can be read and broken")
 	end)
 
+	t.test("a body the ring has lost is noticed", function()
+		t.ok(not Combat.astray(45, 1, 0, 46), "at the rail is still in")
+		t.ok(not Combat.astray(0, 30, 40, 46), "in the air over the ring is still in")
+		t.ok(Combat.astray(0, -9, 0, 46), "under the floor")
+		t.ok(Combat.astray(52, 1, 0, 46), "past the rail")
+		t.ok(Combat.astray(0 / 0, 0 / 0, 0 / 0, 46), "nowhere at all")
+	end)
+
 	t.test("a lifted hammer can be broken, and a rival waits for its opening", function()
 		local c = Config.Clang
 		t.ok(Combat.breaks(1, 1.3, c.DuelWindUp, Config), "struck while it is up: broken")

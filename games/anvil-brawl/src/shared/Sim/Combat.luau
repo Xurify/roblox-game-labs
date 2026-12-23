@@ -128,6 +128,12 @@ function Combat.bowl(dx: number, dz: number, foes: { { x: number, z: number } },
 	return bx, bz
 end
 
+-- Has the ring lost this body? Offset from the ring's centre: under the floor, past the rail, or no real number.
+function Combat.astray(x: number, y: number, z: number, radius: number): boolean
+	local far = math.sqrt(x * x + z * z)
+	return not (y > -8 and far <= radius + 4)
+end
+
 -- Run loot lost on death: only the unbanked part, never gear.
 function Combat.deathLoss(unbanked: number, cfg: any): number
 	return math.floor(unbanked * cfg.Waves.DeathLoss)
