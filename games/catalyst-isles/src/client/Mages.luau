@@ -695,7 +695,7 @@ type Hand = {
 	castAt: number,
 	aim: Vector3,
 	element: string,
-	glow: ParticleEmitter,
+	glow: ParticleEmitter?,
 }
 type Rig = {
 	model: Model,
@@ -820,8 +820,15 @@ local function addRig(model: Model)
 	for i, side in { -1, 1 } do
 		local h = put(`hand{if boss then 1 else house}`, tint, scale * (if boss then 1.35 else 1))
 		local g = put("gem", nil, scale * (if boss then 1.6 else 1.1))
-		rig.hands[i] =
-			{ part = h, gem = g, side = side, castAt = 0, aim = Vector3.zAxis, element = "", glow = glow(g, scale) }
+		rig.hands[i] = {
+			part = h,
+			gem = g,
+			side = side,
+			castAt = 0,
+			aim = Vector3.zAxis,
+			element = "",
+			glow = if boss then glow(g, scale) else nil,
+		}
 	end
 	if boss then
 		for i = 1, 10 do
@@ -886,7 +893,9 @@ local function showRig(rig: Rig, on: boolean)
 	for _, h in rig.hands do
 		table.insert(parts, h.part)
 		table.insert(parts, h.gem)
-		h.glow.Enabled = on
+		if h.glow then
+			h.glow.Enabled = on
+		end
 	end
 	for _, c in rig.chips do
 		table.insert(parts, c)
@@ -1020,7 +1029,9 @@ local function stepRig(rig: Rig, t: number, dt: number, eye: Vector3)
 		if el ~= h.element then
 			h.element = el
 			h.gem.Color = Art.element(el)
-			h.glow.Color = ColorSequence.new(Art.element(el))
+			if h.glow then
+				h.glow.Color = ColorSequence.new(Art.element(el))
+			end
 		end
 		local k = thrust(t - h.castAt)
 		local spread = if rig.boss then 2.75 else 1.55

@@ -369,31 +369,24 @@ local function shore(outline: { Vector2 }, seed: number, flare: number, name: st
 	local made = Mesh.all({
 		foam = function()
 			local b = Mesh.new()
-			Shapes.skirt(b, outline, 0, flare - 1.5, flare + 2.2, C(244, 252, 250), seed, 3)
-			return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic })
-		end,
-		wash = function()
-			local b = Mesh.new()
+			Shapes.skirt(b, outline, 0.13, flare - 1.5, flare + 2.2, C(244, 252, 250), seed, 3)
 			Shapes.skirt(b, outline, 0, flare + 3.5, flare + 5, C(210, 244, 240), seed + 7, 5)
-			return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic })
+			return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic, shadow = false })
 		end,
 		shelf = function()
 			local b = Mesh.new()
 			Shapes.skirt(b, outline, 0, flare - 6, flare + 26, C(150, 238, 222), seed + 3, 8)
-			return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic })
+			return b:build({ smooth = 180, material = Enum.Material.SmoothPlastic, shadow = false })
 		end,
 	})
 	for key, tpl in made do
-		local y = if key == "foam" then SEA + 0.35 elseif key == "wash" then SEA + 0.22 else SEA + 0.08
+		local y = if key == "foam" then SEA + 0.22 else SEA + 0.08
 		local p = Mesh.place(tpl, CFrame.new(0, y, 0), root)
 		p.Name = `{name}_{key}`
 		p.CastShadow = false
-		p.Transparency = if key == "foam" then 0.15 elseif key == "wash" then 0.5 else 0.55
+		p.Transparency = if key == "foam" then 0.22 else 0.55
 		if key ~= "shelf" then
-			table.insert(
-				foamParts,
-				{ part = p, base = p.CFrame, seed = seed + (if key == "wash" then 2 else 0), size = p.Size }
-			)
+			table.insert(foamParts, { part = p, base = p.CFrame, seed = seed, size = p.Size })
 		end
 	end
 end
@@ -781,11 +774,9 @@ local function buildCoreTemplates(progress: (number) -> ())
 			)
 		end
 	end)
-	for name: string, col: Color3 in Art.Element :: { [string]: Color3 } do
-		simple(`orb_{name}`, { smooth = 60, material = Enum.Material.Neon, shadow = false }, nil, function(b)
-			b:blob(V3(6, 6, 6), 2, nil, col:Lerp(C(0, 0, 0), 0.16))
-		end)
-	end
+	simple("orb", { smooth = 60, material = Enum.Material.Neon, shadow = false }, nil, function(b)
+		b:blob(V3(6, 6, 6), 2, nil, C(255, 255, 255))
+	end)
 	-- Haven floor and bridge (visible right behind the landing)
 	local rect = {}
 	for _, e in
@@ -1185,8 +1176,9 @@ local function orrery()
 	end
 	local orbs = {}
 	for i, e in { "Fire", "Frost", "Storm", "Toxic", "Wind", "Stone" } do
-		local o = place(`orb_{e}`, mid)
+		local o = place("orb", mid)
 		if o then
+			o.Color = Art.element(e):Lerp(C(0, 0, 0), 0.16)
 			o.CastShadow = false
 			orbs[i] = o
 			local a0 = Instance.new("Attachment")
@@ -1535,7 +1527,7 @@ local function dressing()
 				stump.Parent = nil
 				keep(stump)
 			end
-		else
+		elseif inst.Parent and inst.Parent.Name == "Arena_battle1" then
 			-- a slow curl of its element rises from the lid
 			local puff = Instance.new("ParticleEmitter")
 			puff.Texture = "rbxasset://textures/particles/smoke_main.dds"

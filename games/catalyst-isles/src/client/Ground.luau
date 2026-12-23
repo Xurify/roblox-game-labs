@@ -228,8 +228,10 @@ end
 -- Covers are parked and used again: a long chain repaints dozens of tiles within a second.
 local parked: { [string]: { MeshPart } } = {}
 local AWAY = CFrame.new(0, -900, 0)
-local TONGUES = 44
+local TONGUES = 18
 local live = 0
+local MAX_EMBERS = 6
+local liveEmbers = 0
 local function spawn(name: string): MeshPart
 	local spare = parked[name] and table.remove(parked[name])
 	if spare then
@@ -248,8 +250,9 @@ local function clear(tile: BasePart)
 		for _, p in c.parts do
 			p.CFrame = AWAY
 			local embers = p:FindFirstChildOfClass("ParticleEmitter")
-			if embers then
+			if embers and embers.Enabled then
 				embers.Enabled = false
+				liveEmbers = math.max(0, liveEmbers - 1)
 			end
 			parked[c.surface] = parked[c.surface] or {}
 			table.insert(parked[c.surface], p)
@@ -273,9 +276,6 @@ local function refresh(tile: BasePart)
 		return
 	end
 	local p = spawn(surface)
-	if surface == "Water" then
-		p.Transparency = 0.18
-	end
 	local at = CFrame.new(tile.Position.X, 0.04, tile.Position.Z)
 	local c: Cover = {
 		surface = surface,
@@ -288,34 +288,39 @@ local function refresh(tile: BasePart)
 		wide = if LIQUID[surface] then 0.82 + rnd() * 0.24 else 1,
 	}
 	if surface == "Burning" then
-		-- One tall flame always; the small ones thin out when half the arena burns.
+		-- One tall flame while under budget; thin out companion flames when many tiles burn.
 		local room = TONGUES - live
-		for i = 0, if room >= 4 then 3 elseif room >= 2 then 1 else 0 do
-			local a = i / 3 * 2 * pi + rnd()
-			local q = if i == 0 then 0.3 else 2 + rnd() * 0.9
-			table.insert(c.tongues, {
-				s = Blaze.flame(),
-				at = at.Position + V3(cos(a) * q, 0, sin(a) * q),
-				seed = rnd() * 9,
-				size = if i == 0 then 4.4 + rnd() * 1.4 else 2.2 + rnd() * 1.4,
-			})
+		if room >= 1 then
+			for i = 0, if room >= 6 then 1 else 0 do
+				local a = i * pi + rnd()
+				local q = if i == 0 then 0.3 else 2 + rnd() * 0.9
+				table.insert(c.tongues, {
+					s = Blaze.flame(),
+					at = at.Position + V3(cos(a) * q, 0, sin(a) * q),
+					seed = rnd() * 9,
+					size = if i == 0 then 4.4 + rnd() * 1.4 else 2.4 + rnd() * 1.2,
+				})
+			end
+			live += #c.tongues
 		end
-		live += #c.tongues
-		local kept = p:FindFirstChildOfClass("ParticleEmitter")
-		local embers = kept or Instance.new("ParticleEmitter")
-		embers.Enabled = true
-		embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		embers.Color = ColorSequence.new(C(255, 226, 120), C(255, 92, 40))
-		embers.Size = NumberSequence.new(0.32, 0)
-		embers.Lifetime = NumberRange.new(0.8, 1.7)
-		embers.Rate = 5
-		embers.Speed = NumberRange.new(3, 7)
-		embers.SpreadAngle = Vector2.new(24, 24)
-		embers.Acceleration = V3(1.5, 3, 0)
-		embers.LightEmission = 0.7
-		embers.LightInfluence = 0
-		embers.Brightness = 2
-		embers.Parent = p
+		if liveEmbers < MAX_EMBERS then
+			local kept = p:FindFirstChildOfClass("ParticleEmitter")
+			local embers = kept or Instance.new("ParticleEmitter")
+			embers.Enabled = true
+			embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			embers.Color = ColorSequence.new(C(255, 226, 120), C(255, 92, 40))
+			embers.Size = NumberSequence.new(0.32, 0)
+			embers.Lifetime = NumberRange.new(0.8, 1.7)
+			embers.Rate = 5
+			embers.Speed = NumberRange.new(3, 7)
+			embers.SpreadAngle = Vector2.new(24, 24)
+			embers.Acceleration = V3(1.5, 3, 0)
+			embers.LightEmission = 0.7
+			embers.LightInfluence = 0
+			embers.Brightness = 2
+			embers.Parent = p
+			liveEmbers += 1
+		end
 	end
 	put(p, surface, c.spin, 0.2, 0.2)
 	covers[tile] = c
