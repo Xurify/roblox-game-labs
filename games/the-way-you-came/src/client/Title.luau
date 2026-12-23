@@ -262,7 +262,7 @@ local function build()
 	-- felt hill, a path of buttons
 	local hill = part(into, v3(700, 90, 700), AT * cf(0, -45, 0), rgb(52, 74, 82), Mat.Grass)
 	hill.CastShadow = false
-	for i = 0, 15 do
+	for i = 0, 18 do
 		local z = -DEEP / 2 - 7 - i * 3.4
 		local x = PATHX(i)
 		for s = -1, 1 do
@@ -597,14 +597,14 @@ local function spot(u: number): Vector3
 	end
 	return v3(PATHX(i), 0.15, -DEEP / 2 - 7 - i * 3.4)
 end
-local LONG = 66
+local LONG = 70
 local PACE = 5
 local EVERY = 6 -- a copy every six seconds
 local function stepFigures(t: number)
 	local open = 0
 	local used = 0
 	for n, f in figures do
-		local mine = t + 6.5 - (n - 1) * EVERY
+		local mine = t + 7.5 - (n - 1) * EVERY
 		local u = LONG - (mine % (EVERY * 3)) * PACE
 		if mine < 0 or u < 0.4 then
 			f:hide()
@@ -669,6 +669,12 @@ local function hire()
 					f:destroy()
 					return
 				end
+				-- seen by the moon; a doll glows a little from inside
+				local l = Instance.new("PointLight")
+				l.Color = if n > 1 then rgb(255, 150, 96) else rgb(176, 194, 255)
+				l.Range = 9
+				l.Brightness = if n > 1 then 1.1 else 1.4
+				l.Parent = f.root
 				table.insert(figures, f)
 			end
 		end
@@ -720,7 +726,7 @@ local function name(f: Instance)
 				local l = Sewing.text(
 					h,
 					w[1],
-					math.round(108 * k * Title.em),
+					108 * k,
 					if layer == 1 then rgb(5, 8, 24) elseif layer == 2 then rgb(141, 153, 201) else rgb(248, 240, 220)
 				)
 				l.TextTransparency = if layer == 1 then 0.62 else 0
@@ -729,6 +735,7 @@ local function name(f: Instance)
 				l.TextYAlignment = Enum.TextYAlignment.Bottom
 				l.Size = UDim2.fromOffset(300 * k, 130 * k)
 				local drop = if layer == 1 then 11 elseif layer == 2 then 5 else 0
+				Sewing.big(l, 108 * k)
 				l.Position = UDim2.fromOffset(
 					X(w[2]) + (if layer == 1 then 3 * k else 0),
 					(400 + w[3] - 130 + 108 * Title.base + drop) * k
@@ -748,7 +755,6 @@ local function name(f: Instance)
 		end
 	end
 end
-Title.em = 1.24 -- Roblox measures letters by the line, not by the em
 Title.base = 0.24 -- the line's foot below the letters' foot
 
 local function starts(k: Enum.KeyCode): boolean
@@ -932,15 +938,26 @@ local function eyes(porch: boolean, t: number): (Vector3, Vector3, number)
 		46
 end
 
+local opened, building = 0, false
 -- show the name first, then go to the porch; a night that was just won goes there at once
 function Title.open(info: Info, does: Acts)
 	Title.close()
-	current, acts = info, does
-	begun = false
+	opened += 1
+	local token = opened
 	if not Pegs.loaded then
 		Pegs.load()
 	end
+	while building do
+		task.wait()
+	end
+	building = true
 	build()
+	building = false
+	if opened ~= token then
+		return -- closed or opened again while the set was being built
+	end
+	current, acts = info, does
+	begun = false
 	local lit = #info.saved
 	if info.newest then
 		lit -= 1
@@ -1066,12 +1083,19 @@ function Title.open(info: Info, does: Acts)
 	end)
 end
 
+Settings.covered = function(on)
+	if ui then
+		ui.Visible = not on
+	end
+end
+
 function Title.close()
 	for _, c in inputs do
 		c:Disconnect()
 	end
 	table.clear(inputs)
 	current, acts = nil, nil
+	opened += 1
 	cast += 1
 	if conn then
 		conn:Disconnect()

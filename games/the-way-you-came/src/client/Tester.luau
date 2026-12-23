@@ -15,8 +15,7 @@ function Tester.open(send: (string, any?) -> ())
 	local small = workspace.CurrentCamera.ViewportSize.Y < 520
 	local tab = Instance.new("TextButton")
 	tab.Name = "TesterTab"
-	tab.AnchorPoint = Vector2.new(1, 0)
-	tab.Position = UDim2.new(1, -72, 0, 14)
+	tab.Position = UDim2.fromOffset(170, 8)
 	tab.Size = UDim2.fromOffset(44, 44)
 	tab.BackgroundTransparency = 0.8
 	tab.BackgroundColor3 = Hud.ink

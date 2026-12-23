@@ -219,7 +219,7 @@ local function lay(u: any, now: boolean?)
 	local extra = #ids - shown
 	local slots = shown + 1 + (if extra > 0 then 1 else 0)
 	local long = math.max(px(210, 486), slots * gap + px(74, 190))
-	local deep = px(28, 58)
+	local deep = px(34, 77)
 	if now or calm() then
 		u.line.Size = UDim2.fromOffset(long, deep)
 	else
@@ -592,8 +592,8 @@ local function build()
 	local line = Sewing.frame(
 		root,
 		"Line",
-		UDim2.fromOffset(100, px(28, 58)),
-		UDim2.new(0.5, 0, 0, px(43, 78)),
+		UDim2.fromOffset(100, px(34, 77)),
+		UDim2.new(0.5, 0, 0, px(37, 70)),
 		Vector2.new(0.5, 0)
 	)
 	local thread = Sewing.thread(line)

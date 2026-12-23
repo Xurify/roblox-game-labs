@@ -25,6 +25,7 @@ local Settings = {}
 Settings.values = { sound = true, scary = 2, look = 2, captions = false } :: Values
 Settings.changed = function(_v: Values) end
 Settings.onPause = function(_on: boolean) end
+Settings.covered = function(_on: boolean) end -- the title hides its words behind the sheet
 Settings.onRestart = function() end
 Settings.onLeave = function() end
 
@@ -163,6 +164,7 @@ function Settings.close()
 		(f :: Frame):Destroy()
 	end
 	sheet, dim = nil, nil
+	Settings.covered(false)
 	GuiService.SelectedObject = nil
 	Sewing.sound("close")
 	if stopped then
@@ -277,6 +279,7 @@ function Settings.open(what: string?, solo: boolean?)
 		return
 	end
 	kind = what or "title"
+	Settings.covered(true)
 	Sewing.sound("open")
 	build()
 	UserInputService.MouseIconEnabled = true

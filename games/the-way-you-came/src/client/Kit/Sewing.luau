@@ -823,7 +823,7 @@ function Sewing.text(parent: Instance?, text: string, size: number, colour: Colo
 	l.Name = "Text"
 	l.BackgroundTransparency = 1
 	l.FontFace = Sewing.font
-	l.TextSize = size
+	l.TextSize = min(100, size * 1.24) -- sizes are given by the letter, Roblox measures by the line
 	l.TextColor3 = colour or cotton
 	l.Text = text
 	l.TextWrapped = false
@@ -837,6 +837,17 @@ function Sewing.text(parent: Instance?, text: string, size: number, colour: Colo
 	end
 	l.Parent = parent
 	return l
+end
+
+-- Roblox stops at 100: above that the label is made smaller and scaled up. Call it after setting Size.
+function Sewing.big(l: TextLabel, size: number)
+	local k = size * 1.24 / 100
+	if k > 1 then
+		l.Size = UDim2.new(l.Size.X.Scale / k, l.Size.X.Offset / k, l.Size.Y.Scale / k, l.Size.Y.Offset / k)
+		local s = Instance.new("UIScale")
+		s.Scale = k
+		s.Parent = l
+	end
 end
 
 local SIGNS = { pause = "II", again = "R", next = ">", prev = "<", settings = "=", x = "x", back = "<" }
@@ -1121,6 +1132,7 @@ function Sewing.patch(parent: Instance?, text: string, w: number, h: number): Im
 	local l = Sewing.text(b, text, math.round(h * 0.595), ink)
 	l.Name = "Label"
 	l.Position = UDim2.fromScale(0, -0.015)
+	Sewing.big(l, h * 0.595)
 	press(b)
 	return b
 end
