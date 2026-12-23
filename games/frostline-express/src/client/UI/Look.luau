@@ -2,6 +2,7 @@
 -- Look: the railway's print shop and workshop. Fonts, sizes, painted plates and the small parts every
 -- screen is assembled from. Plates are painted once, behind the title, and shared.
 local Kit = script.Parent.Parent.Kit
+local UIS = game:GetService("UserInputService")
 local Paint = require(Kit.Paint)
 local Motion = require(Kit.Motion)
 local Screen = require(Kit.Screen)
@@ -709,6 +710,11 @@ function Look.icon(parent: Instance?, name: string, size: number, color: Color3,
 	return i
 end
 
+-- A phone or tablet: no key names, bigger round buttons.
+function Look.touch(): boolean
+	return UIS.TouchEnabled and not UIS.KeyboardEnabled
+end
+
 -- A bakelite key cap. Hidden on touch.
 function Look.key(parent: Instance?, text: string, props: Props?): Frame
 	local wide = math.max(28, 14 + #text * 11)
@@ -721,8 +727,17 @@ function Look.key(parent: Instance?, text: string, props: Props?): Frame
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.None,
 	})
-	local UIS = game:GetService("UserInputService")
-	k.Visible = UIS.KeyboardEnabled or not UIS.TouchEnabled
+	local shown = props == nil or props.Visible ~= false
+	local function hands()
+		k.Visible = shown and not Look.touch()
+	end
+	hands()
+	local a = UIS:GetPropertyChangedSignal("TouchEnabled"):Connect(hands)
+	local b = UIS:GetPropertyChangedSignal("KeyboardEnabled"):Connect(hands)
+	k.Destroying:Once(function()
+		a:Disconnect()
+		b:Disconnect()
+	end)
 	return k
 end
 

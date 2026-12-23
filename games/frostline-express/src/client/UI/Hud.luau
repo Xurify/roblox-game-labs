@@ -707,7 +707,7 @@ function Hud.banner(text: string, sub: string, plate: string?, hold: number?)
 	banner.Visible = true
 	banner.Rotation = 3
 	banner.Position = UDim2.new(0.5, 0, 0, -180)
-	Motion.spring(banner, { Position = UDim2.new(0.5, 0, 0, 176) }, 2.6, 0.62)
+	Motion.spring(banner, { Position = UDim2.new(0.5, 0, 0, if Screen.compact() then 212 else 176) }, 2.6, 0.62)
 	Motion.spring(banner, { Rotation = 0 }, 1.6, 0.25)
 	Sfx.play("signDrop")
 	task.delay(hold or 2.8, function()
@@ -1035,8 +1035,8 @@ function Hud.shown(on: boolean, now: boolean?)
 		end
 	end
 	local low = if on then 0 else 260
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	local a = if touch then UDim2.fromOffset(10, 170) else UDim2.new(0, 22, 1, -22 + low)
+	local touch = Look.touch()
+	local a = if touch then UDim2.fromOffset(10, 138) else UDim2.new(0, 22, 1, -22 + low)
 	local b = if touch then UDim2.new(1, -20 + low * 2, 1, -128) else UDim2.new(1, -26, 1, -44 + low)
 	if now then
 		ticket.Position = a
@@ -1070,7 +1070,17 @@ function Hud.init()
 	})
 	buildTag()
 	buildBanner()
-	bellAbility.Visible = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local function hands()
+		local touch = Look.touch()
+		bellAbility.Visible = touch
+		-- the ability has its own round button on a phone, so the ticket ends above it and clears the job tag
+		ability.Visible = not touch
+		ticket.Size = UDim2.fromOffset(404, if touch then 100 else 154)
+		portrait.Size = UDim2.fromOffset(104, if touch then 72 else 126)
+	end
+	hands()
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(hands)
+	UserInputService:GetPropertyChangedSignal("KeyboardEnabled"):Connect(hands)
 	Screen.onLayout(function()
 		if Screen.compact() then
 			local k = math.min(0.62, (Screen.viewport().X - 380) / 760)
