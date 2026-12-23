@@ -9,7 +9,8 @@ local Cut = require(script.Parent.Cut)
 local You = {}
 local RAYS = 20
 
-function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, shown: boolean) -> ()
+-- Each step returns where your head is on the screen, and the height that is free above it and its tag.
+function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, shown: boolean) -> (Vector3?, number)
 	local pad = Instance.new("Part")
 	pad.Name = "YouPad"
 	pad.Anchored = true
@@ -81,7 +82,7 @@ function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, sho
 		fill.Enabled = on
 		if not (on and root and root:IsA("BasePart") and humanoid) then
 			tag.Visible = false
-			return
+			return nil, 0
 		end
 		pad.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.82, 0))
 		ring.Rotation = turn
@@ -97,6 +98,7 @@ function You.create(gui: Instance): (dt: number, tone: Color3, turn: number, sho
 		tag.Visible = front and size > 0.03
 		tag.Position = UDim2.fromOffset(at.X, at.Y + math.sin(os.clock() * 3.4) * 4)
 		fit.Scale = math.max(0.01, size * math.clamp(cam.ViewportSize.Y / 900, 0.6, 1.4))
+		return if front then at else nil, at.Y - 6 - (if tag.Visible then 74 * fit.Scale else 0)
 	end
 end
 

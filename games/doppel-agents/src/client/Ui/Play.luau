@@ -585,8 +585,11 @@ function Play.create(cb: Callbacks): any
 	Screen.autoScale(wires, 0.66)
 	local wireQueue: { { text: string, icon: string, color: Color3 } } = {}
 	local wireBusy = false
+	-- Telegrams and headlines share one lane at the top: while a headline is up, telegrams wait.
+	local laneFree = 0
+	local wireNow: { item: any, strip: ImageLabel, at: number }? = nil
 	local function nextWire()
-		if wireBusy then
+		if wireBusy or os.clock() < laneFree then
 			return
 		end
 		local item = table.remove(wireQueue, 1)
@@ -607,6 +610,8 @@ function Play.create(cb: Callbacks): any
 		Cut.icon(block, item.icon, 26, P.ivory, 12, 8)
 		local text = Cut.typed(strip2, item.text, 21, P.ink, { x = 68, w = w - 80, h = 52 })
 		text.MaxVisibleGraphemes = 0
+		local mine = { item = item, strip = strip2, at = os.clock() }
+		wireNow = mine
 		Motion.spring(strip2, { Position = UDim2.fromOffset(310 - w / 2, 0), Rotation = -0.8 }, 4.5, 0.7)
 		Sfx.play("paper")
 		task.spawn(function()
@@ -616,9 +621,16 @@ function Play.create(cb: Callbacks): any
 					Sfx.play("typed")
 				end
 				task.wait(0.014)
+				if wireNow ~= mine then
+					return
+				end
 			end
 			text.MaxVisibleGraphemes = -1
 			task.wait(if #wireQueue > 0 then 1.1 else 2.6)
+			if wireNow ~= mine then
+				return
+			end
+			wireNow = nil
 			Motion.tween(strip2, 0.16, { Position = UDim2.fromOffset(310 - w / 2, -100), Rotation = 3 })
 			task.wait(0.18)
 			strip2:Destroy()
@@ -639,11 +651,29 @@ function Play.create(cb: Callbacks): any
 		nextWire()
 	end
 
+	local function clearLane(hold: number)
+		laneFree = os.clock() + hold
+		local now = wireNow
+		if now then
+			wireNow = nil
+			wireBusy = false
+			if os.clock() - now.at < 1.8 then
+				table.insert(wireQueue, 1, now.item) -- nobody has read it yet
+			end
+			Motion.tween(now.strip, 0.12, { Position = now.strip.Position - UDim2.fromOffset(0, 100) })
+			task.delay(0.14, function()
+				now.strip:Destroy()
+			end)
+		end
+		task.delay(hold + 0.05, nextWire)
+	end
+
 	----------------------------------------------------------------- title cards across the frame
 	local bandBusy = 0
 	local function band(big: string, small: string, back: Color3, inkColors: { Color3 }, hold: number)
 		bandBusy += 1
 		local mine = bandBusy
+		clearLane(hold + 0.3)
 		-- The dossier tab steps aside for the headline.
 		Motion.tween(menuTab, 0.15, { Position = UDim2.new(1, 300, 0, 18) })
 		for _, c in splash:GetChildren() do
@@ -651,12 +681,15 @@ function Play.create(cb: Callbacks): any
 		end
 		local f = Instance.new("Frame")
 		f.BackgroundTransparency = 1
-		-- It shoots in from the right and stops short of the orders, over your head and off your feet.
+		-- It shoots in from the right, stops short of the orders and stays above the middle of the picture,
+		-- where you and the next job are.
+		local phone = Screen.compact()
+		local k = Screen.scale() * (if phone then 0.46 else 1)
+		local lane = 120 * k
 		f.AnchorPoint = Vector2.new(1, 0.5)
-		f.Position = UDim2.fromScale(1.03, 0.24)
-		f.Rotation = -2.5
+		f.Position = UDim2.new(1.03, 0, 0, lane)
+		f.Rotation = -1.6
 		f.Parent = splash
-		local k = Screen.scale() * (if Screen.compact() then 0.55 else 1)
 		local s = Instance.new("UIScale")
 		s.Scale = k
 		s.Parent = f
@@ -696,16 +729,25 @@ function Play.create(cb: Callbacks): any
 			end
 		end
 		if small ~= "" then
-			local sub = Cut.scrap(
-				f,
-				{ w = 560, h = 44, color = if back == P.ivory then P.ink else P.ivory, seed = 77, jag = 6, cuts = 2 }
-			)
+			local sub = Cut.scrap(f, {
+				w = if phone then 760 else 600,
+				h = if phone then 56 else 44,
+				color = if back == P.ivory then P.ink else P.ivory,
+				seed = 77,
+				jag = 6,
+				cuts = 2,
+			})
 			sub.AnchorPoint = Vector2.new(0.5, 0)
-			sub.Position = UDim2.new(0.5, 0, 0, 178)
+			sub.Position = UDim2.new(0.5, 0, 0, if poster then 178 else 162)
 			sub.ZIndex = 4
-			sub.Rotation = 2
-			local line =
-				Cut.typed(sub, small, 21, if back == P.ivory then P.ivory else P.ink, { align = CENTER, h = 39 })
+			sub.Rotation = 1.4
+			local line = Cut.typed(
+				sub,
+				small,
+				if phone then 30 else 22,
+				if back == P.ivory then P.ivory else P.ink,
+				{ align = CENTER, h = if phone then 50 else 39 }
+			)
 			line.ZIndex = 5
 			local sc = Motion.scaleOf(sub)
 			sc.Scale = 0
@@ -720,7 +762,7 @@ function Play.create(cb: Callbacks): any
 			Motion.tween(menuTab, 0.3, { Position = UDim2.new(1, 10, 0, 18) })
 			Motion.tween(over, 0.22, { Position = UDim2.new(1.1, 0, 0, 34) })
 			Motion.tween(under, 0.28, { Position = UDim2.new(1.1, 0, 0, 18) })
-			Motion.tween(f, 0.24, { Position = UDim2.fromScale(1.9, 0.2) })
+			Motion.tween(f, 0.24, { Position = UDim2.new(1.9, 0, 0, lane) })
 			task.wait(0.32)
 			f:Destroy()
 		end)
@@ -755,6 +797,11 @@ function Play.create(cb: Callbacks): any
 
 	----------------------------------------------------------------- state
 	local state: any = nil
+	local headAt: Vector3? = nil -- your head on the screen
+	local crown = 0 -- the lowest a paper may hang without lying on your head or its tag
+	local function studPx(cam: Camera, depth: number): number
+		return cam.ViewportSize.Y / 2 / math.tan(math.rad(cam.FieldOfView / 2)) / math.max(depth, 1)
+	end
 	local rank = 1
 	local lastGoal = ""
 	local lastIntel = 0
@@ -1139,8 +1186,31 @@ function Play.create(cb: Callbacks): any
 		local label = s.prompt or ""
 		local show = s.promptPos ~= nil and (label ~= "" or (s.promptHint or "") ~= "") and not s.downed
 		if show then
-			local at = Vector3.new(s.promptPos[1], s.promptPos[2], s.promptPos[3])
+			local over = if label == "STEAL THIS LOOK" or label == "TAKE THE MASK" then 3.5 else 2
+			local at = Vector3.new(s.promptPos[1], s.promptPos[2] + over, s.promptPos[3])
 			anchor.WorldPosition = if noteShown then anchor.WorldPosition:Lerp(at, 0.6) else at
+			-- The note stands on the thing. When you are in between it moves up over your head, off your back.
+			local k = noteScale.Scale
+			local up = 48 * k
+			local cam = workspace.CurrentCamera
+			if cam and headAt then
+				local q = cam:WorldToViewportPoint(anchor.WorldPosition)
+				local stud = studPx(cam, headAt.Z)
+				if
+					math.abs(q.X - headAt.X) < 165 * k + 1.4 * stud
+					and q.Y > crown
+					and q.Y - 100 * k < headAt.Y + 6 * stud
+				then
+					up += q.Y - crown
+				end
+				up = math.min(up, q.Y - 56 * k)
+			end
+			local offset = Vector2.new(0, up / note.Size.Y.Offset)
+			if noteShown then
+				Motion.tween(note, 0.14, { SizeOffset = offset })
+			else
+				note.SizeOffset = offset
+			end
 			local bigText = if label ~= "" then label else string.upper(s.promptHint)
 			local hint = if label ~= "" then s.promptHint or "" else "Lift it from the desks"
 			if label == "STEAL THIS LOOK" then
@@ -1246,7 +1316,7 @@ function Play.create(cb: Callbacks): any
 	local slow = 0
 	function self.step(dt: number)
 		if not visible then
-			you(dt, P.teal, 0, false)
+			headAt, crown = you(dt, P.teal, 0, false)
 			pool(nil, dt)
 			trail(nil, nil, dt)
 			return
@@ -1294,7 +1364,7 @@ function Play.create(cb: Callbacks): any
 		spin += dt * (6 + heat * 70)
 		-- Stop-motion turn, eight poses a second.
 		sun.Rotation = math.floor(spin / 5) * 5
-		you(dt, sun.ImageColor3, sun.Rotation, true)
+		headAt, crown = you(dt, sun.ImageColor3, sun.Rotation, true)
 		pool(if s.goal and s.goal.kind == "copy" then goalPos else nil, dt)
 		local pulse = 1 + heat * 0.07 * math.sin(now * (3 + heat * 9))
 		sun.Size = UDim2.fromOffset(230 * pulse, 230 * pulse)
@@ -1390,15 +1460,29 @@ function Play.create(cb: Callbacks): any
 						end
 					end
 				end
+				local rise = if goalPos then goalPos.Y - me.Position.Y else 0
+				local floors = math.abs(rise) > 6
+				-- A goal straight ahead is behind your own head: the marker hangs above it, never on it.
+				if headAt then
+					local stud = studPx(cam, headAt.Z)
+					local size = if Screen.compact() then 0.7 * k else k
+					local low = (if floors then 110 else 70) * size
+					if
+						math.abs(px - headAt.X) < 78 * size + 1.3 * stud
+						and py + low > crown
+						and py - 60 * size < headAt.Y + 6 * stud
+					then
+						py = math.max(62 * size, crown - low)
+					end
+				end
 				local bob = math.abs(math.sin(now * 3.2)) * 9
 				local rad = math.rad(rot)
 				arrow.Position = UDim2.fromOffset(45 + math.sin(rad) * bob, 40 - math.cos(rad) * bob)
 				arrow.Rotation = rot
 				local to = UDim2.fromOffset(px, py)
 				mark.Position = if mark.Visible then mark.Position:Lerp(to, math.min(1, dt * 16)) else to
-				local rise = if goalPos then goalPos.Y - me.Position.Y else 0
 				far.Text = math.floor(d * 0.28 + 0.5) .. " m"
-				floorTag.Visible = math.abs(rise) > 6
+				floorTag.Visible = floors
 				floorWord.Text = if rise > 0 then "UPSTAIRS" else "DOWNSTAIRS"
 			end
 		end
