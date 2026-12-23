@@ -165,12 +165,16 @@ local function build(s: Sheet.Sheet)
 			end
 		end
 	)
-	local regulars = Notebook.build(body)
+	local regularsBuilt = false
 	-- two ribbons at the head of the book
 	local ribbons: { TextButton } = {}
 	function turn(to: number)
 		tab = to
 		train.Visible = to == 1
+		if to == 2 and not regularsBuilt then
+			regularsBuilt = true
+			Notebook.build(body)
+		end
 		Notebook.show(to == 2)
 		for i, r in ribbons do
 			Motion.spring(r, { Position = UDim2.fromOffset(60 + (i - 1) * 224, if i == to then -44 else -30) }, 4, 0.7)
@@ -186,7 +190,6 @@ local function build(s: Sheet.Sheet)
 			turn(i)
 		end)
 	end
-	local _ = regulars
 	turn(1)
 	refresh()
 end

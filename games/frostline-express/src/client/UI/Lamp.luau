@@ -18,10 +18,11 @@ local Lamp = {}
 local CENTER = Enum.TextXAlignment.Center
 local W, H, SLOT = 868, 206, 104
 local shift = 0
-local panel: Frame
-local row: Frame
-local lead: TextLabel
-local nextTrain: TextButton
+local lampGui: ScreenGui? = nil
+local panel: Frame? = nil
+local row: Frame? = nil
+local lead: TextLabel? = nil
+local nextTrain: TextButton? = nil
 local playing = false
 type Token = { b: TextButton, car: TextLabel, glow: Frame, lamp: Frame, x: number }
 local tokens: { [string]: Token } = {}
@@ -53,7 +54,51 @@ local function first(name: string): string
 	return string.match(name, "(%S+)$") or name
 end
 
+local function ensurePanel()
+	if panel then
+		return
+	end
+	local canvas, gui = Look.canvas("Lamp", 6)
+	lampGui = gui
+	gui.Enabled = false
+	local createdPanel = Look.plate(canvas, "wood", {
+		Name = "SignalLamp",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.fromOffset(W, H),
+		Visible = false,
+	})
+	panel = createdPanel
+	lead = Look.text(createdPanel, "", 22, P.Cream, {
+		FontFace = Look.Bold,
+		Position = UDim2.fromOffset(28, 14),
+		Size = UDim2.fromOffset(590, 52),
+		TextWrapped = true,
+	})
+	nextTrain = Look.sign(createdPanel, "signCream", "Next train now", "skip-end-large", P.Ink, {
+		Name = "NextTrain",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -22, 0, 12),
+		Size = UDim2.fromOffset(210, 56),
+	}, function()
+		Bus.act("NextTrain")
+		Sfx.play("stamp")
+	end)
+	row = Look.frame(createdPanel, { Position = UDim2.fromOffset(24, 76), Size = UDim2.fromOffset(820, 122) })
+	Screen.onLayout(function()
+		if Screen.compact() then
+			local u = createdPanel:FindFirstChild("Small") :: UIScale? or Instance.new("UIScale")
+			u.Name = "Small"
+			u.Scale = 0.68
+			shift = -36 -- clear of the Casebook bell
+			u.Parent = createdPanel
+		end
+	end)
+end
+
 local function deal(aboard: { any })
+	ensurePanel()
+	local currentRow = row :: Frame
 	for _, t in tokens do
 		t.b:Destroy()
 	end
@@ -62,7 +107,7 @@ local function deal(aboard: { any })
 	local gap = math.min(SLOT + 14, 820 / math.max(1, #aboard))
 	local x0 = 410 - gap * #aboard / 2
 	for i, c in aboard do
-		local b = Look.button(row, nil, {
+		local b = Look.button(currentRow, nil, {
 			Name = "Suspect" .. i,
 			Position = UDim2.fromOffset(x0 + (i - 0.5) * gap - SLOT / 2, 0),
 			Size = UDim2.fromOffset(SLOT, 122),
@@ -158,8 +203,14 @@ end
 
 function Lamp.shown(on: boolean)
 	playing = on
+	local show = on and out(Bus.snap) and Bus.open == nil
+	if show then
+		ensurePanel()
+	end
 	if panel then
-		local show = on and out(Bus.snap) and Bus.open == nil
+		if lampGui then
+			lampGui.Enabled = show
+		end
 		if show and not panel.Visible then
 			panel.Position = UDim2.new(0.5, shift, 1, 240)
 			Motion.spring(panel, { Position = UDim2.new(0.5, shift, 1, -14) }, 2.8, 0.78)
@@ -175,6 +226,7 @@ function Lamp.snapshot(s: any)
 	if not out(s) then
 		return
 	end
+	ensurePanel()
 	local aboard, ids = {}, ""
 	for _, c in s.crew do
 		if c.status == "Active" and c.id ~= s.me.id then
@@ -205,54 +257,23 @@ function Lamp.snapshot(s: any)
 		end
 	end
 	local target = if lit then Bus.crew(mine.target) else nil
-	lead.Text = if target
+	local currentLead = lead :: TextLabel
+	currentLead.Text = if target
 		then `Your lamp burns for {target.name}. Move it after the next hearing.`
 		elseif s.me.traitor then "Left behind, still scheming. Tap someone to hang a red lamp on them."
 		else "Left behind, not beaten. Who is the traitor? Tap to hang your red lamp."
-	nextTrain.Visible = s.canSkip == true
+	local currentNext = nextTrain :: TextButton
+	currentNext.Visible = s.canSkip == true
 end
 
 function Lamp.init()
-	local canvas = Look.canvas("Lamp", 6)
-	panel = Look.plate(canvas, "wood", {
-		Name = "SignalLamp",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -14),
-		Size = UDim2.fromOffset(W, H),
-		Visible = false,
-	})
-	lead = Look.text(panel, "", 22, P.Cream, {
-		FontFace = Look.Bold,
-		Position = UDim2.fromOffset(28, 14),
-		Size = UDim2.fromOffset(590, 52),
-		TextWrapped = true,
-	})
-	nextTrain = Look.sign(panel, "signCream", "Next train now", "skip-end-large", P.Ink, {
-		Name = "NextTrain",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -22, 0, 12),
-		Size = UDim2.fromOffset(210, 56),
-	}, function()
-		Bus.act("NextTrain")
-		Sfx.play("stamp")
-	end)
-	row = Look.frame(panel, { Position = UDim2.fromOffset(24, 76), Size = UDim2.fromOffset(820, 122) })
 	UserInputService.InputBegan:Connect(function(i, used)
 		local n = i.KeyCode.Value - Enum.KeyCode.One.Value + 1
-		if used or not panel.Visible or Bus.open ~= nil or not order[n] then
+		if used or not panel or not panel.Visible or Bus.open ~= nil or not order[n] then
 			return
 		end
 		Bus.act("Lamp", order[n])
 		Sfx.play("bell")
-	end)
-	Screen.onLayout(function()
-		if Screen.compact() then
-			local u = panel:FindFirstChild("Small") :: UIScale? or Instance.new("UIScale")
-			u.Name = "Small"
-			u.Scale = 0.68
-			shift = -36 -- clear of the Casebook bell
-			u.Parent = panel
-		end
 	end)
 end
 

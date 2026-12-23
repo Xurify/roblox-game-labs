@@ -10,13 +10,22 @@ local Hud = require(script.Parent.Hud)
 local P = Look.P
 
 local Reveal = { busy = false }
-local canvas: Frame
+local canvas: Frame? = nil
+local revealGui: ScreenGui? = nil
 local W, H = 660, 280
 local RED = Color3.fromRGB(176, 44, 40)
 
-function Reveal.init()
-	canvas = Look.canvas("Reveal", 35)
+local function ensureCanvas(): Frame
+	if not canvas then
+		local frame, gui = Look.canvas("Reveal", 35)
+		canvas = frame
+		revealGui = gui
+		gui.Enabled = false
+	end
+	return canvas :: Frame
 end
+
+function Reveal.init() end
 
 local function centred(parent: Instance, text: string, size: number, color: Color3, y: number, font: Font?): TextLabel
 	return Look.text(parent, text, size, color, {
@@ -31,15 +40,25 @@ end
 
 -- Something bigger is on screen: the ticket goes to the corner unseen.
 function Reveal.drop()
-	canvas.Visible = false
+	if canvas then
+		canvas.Visible = false
+	end
+	if revealGui then
+		revealGui.Enabled = false
+	end
 end
 
 -- after() runs once the ticket is in the corner.
 function Reveal.play(me: any, crew: any, line: string, after: () -> ())
 	Reveal.busy = true
-	canvas.Visible = Bus.open == nil
+	local host = ensureCanvas()
+	local show = Bus.open == nil
+	host.Visible = show
+	if revealGui then
+		revealGui.Enabled = show
+	end
 	local traitor = me.traitor == true
-	local rig = Look.frame(canvas, {
+	local rig = Look.frame(host, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0, -220),
 		Size = UDim2.fromOffset(W, H),
@@ -196,6 +215,9 @@ function Reveal.play(me: any, crew: any, line: string, after: () -> ())
 	task.wait(0.4)
 	rig:Destroy()
 	Reveal.busy = false
+	if revealGui then
+		revealGui.Enabled = false
+	end
 	Hud.deal()
 	after()
 end

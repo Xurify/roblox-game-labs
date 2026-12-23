@@ -35,6 +35,7 @@ local Scenes = {
 }
 
 ------------------------------------------------------------------- the frame around a scene
+local scenesGui: ScreenGui
 local root: Frame
 local topBar: Frame
 local lowBar: Frame
@@ -46,25 +47,15 @@ local boardHome = BELOW -- where the sign waits, off the screen
 local rowName: any
 local rowFate: any
 local token = 0
+local uiBuilt = false
 
-local function bars(on: boolean)
-	Motion.spring(topBar, { Size = UDim2.new(1, 0, if on then 0.1 else 0, if on then 60 else 0) }, 2.4, 1)
-	Motion.spring(lowBar, { Size = UDim2.fromScale(1, if on then 0.13 else 0) }, 2.4, 1)
-end
-local function say(text: string)
-	caption.Text = text
-	caption.TextTransparency = 1
-	Motion.tween(caption, 0.25, { TextTransparency = 0 })
-end
-
--- a line in the middle of the twenty flaps
-local function centred(text: string): string
-	text = string.upper(string.sub(text, 1, 20))
-	return string.rep(" ", math.floor((20 - #text) / 2)) .. text
-end
-
-function Scenes.init()
-	root = Look.canvas("Scenes", 40)
+local function ensureUi()
+	if uiBuilt then
+		return
+	end
+	uiBuilt = true
+	root, scenesGui = Look.canvas("Scenes", 40)
+	scenesGui.Enabled = false
 	local function bar(y: number): Frame
 		return Look.frame(root, {
 			AnchorPoint = Vector2.new(0, y),
@@ -90,6 +81,25 @@ function Scenes.init()
 	boardSize.Parent = board
 	rowName = Flaps.row(board, 20, 30, 50, P.Cream, { Position = UDim2.fromOffset(41, 30), ZIndex = 3 })
 	rowFate = Flaps.row(board, 20, 30, 50, P.Amber, { Position = UDim2.fromOffset(41, 92), ZIndex = 3 })
+end
+
+local function bars(on: boolean)
+	Motion.spring(topBar, { Size = UDim2.new(1, 0, if on then 0.1 else 0, if on then 60 else 0) }, 2.4, 1)
+	Motion.spring(lowBar, { Size = UDim2.fromScale(1, if on then 0.13 else 0) }, 2.4, 1)
+end
+local function say(text: string)
+	caption.Text = text
+	caption.TextTransparency = 1
+	Motion.tween(caption, 0.25, { TextTransparency = 0 })
+end
+
+-- a line in the middle of the twenty flaps
+local function centred(text: string): string
+	text = string.upper(string.sub(text, 1, 20))
+	return string.rep(" ", math.floor((20 - #text) / 2)) .. text
+end
+
+function Scenes.init()
 	UserInputService.InputBegan:Connect(function(input)
 		local t = input.UserInputType
 		if
@@ -111,7 +121,9 @@ Scenes.a = Words.a
 
 -- `held`: a scene with something to press; it says itself when it may be skipped
 local function begin(held: boolean?): number
+	ensureUi()
 	token += 1
+	scenesGui.Enabled = true
 	Scenes.busy = true
 	Scenes.skippable = false
 	Bus.close()
@@ -129,6 +141,7 @@ local function begin(held: boolean?): number
 	return mine
 end
 local function done()
+	local mine = token
 	Scenes.busy = false
 	bars(false)
 	caption.Text = ""
@@ -136,6 +149,11 @@ local function done()
 	if Scenes.hush then
 		Scenes.hush(true)
 	end
+	task.delay(0.7, function()
+		if mine == token and not Scenes.busy and scenesGui then
+			scenesGui.Enabled = false
+		end
+	end)
 end
 
 ------------------------------------------------------------------- the tunnel

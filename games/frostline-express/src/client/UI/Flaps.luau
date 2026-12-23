@@ -9,6 +9,9 @@ local P = require(script.Parent.Parent.Art.Palette)
 local Flaps = {}
 
 type Cell = {
+	full: TextLabel,
+	topClip: Frame,
+	lowClip: Frame,
 	top: TextLabel,
 	low: TextLabel,
 	leaf: Frame,
@@ -34,6 +37,13 @@ local function finish(c: Cell)
 	c.low.Text = c.now
 	c.leaf.Visible = false
 end
+local function settleCell(c: Cell)
+	c.full.Text = c.now
+	c.full.Visible = true
+	c.topClip.Visible = false
+	c.lowClip.Visible = false
+	c.leaf.Visible = false
+end
 local function start(c: Cell)
 	c.left -= 1
 	if c.left <= 0 then
@@ -43,6 +53,9 @@ local function start(c: Cell)
 		c.next = string.sub(LETTERS, i, i)
 	end
 	c.t = 0
+	c.full.Visible = false
+	c.topClip.Visible = true
+	c.lowClip.Visible = true
 	c.leafText.Text = c.now
 	c.top.Text = c.next
 	c.leaf.Visible = true
@@ -56,6 +69,9 @@ local function start(c: Cell)
 end
 
 RunService.Heartbeat:Connect(function(dt)
+	if next(busy) == nil then
+		return
+	end
 	for c in busy do
 		if c.wait > 0 then
 			c.wait -= dt
@@ -80,6 +96,7 @@ RunService.Heartbeat:Connect(function(dt)
 				if c.now ~= c.want then
 					start(c)
 				else
+					settleCell(c)
 					busy[c] = nil
 				end
 			end
@@ -92,6 +109,9 @@ function Flaps.row(parent: Instance, count: number, w: number, h: number, color:
 	row.Size = UDim2.fromOffset(count * (w + 2) - 2, h)
 	local cells: { Cell } = {}
 	local size = math.floor(h * 0.86)
+	local TOP_SHADE = Color3.fromRGB(52, 46, 50)
+	local LOW_SHADE = Color3.fromRGB(38, 33, 38)
+	local LEAF_SHADE = Color3.fromRGB(60, 53, 57)
 	for i = 1, count do
 		local box = Look.frame(row, {
 			Size = UDim2.fromOffset(w, h),
@@ -100,13 +120,39 @@ function Flaps.row(parent: Instance, count: number, w: number, h: number, color:
 			BackgroundColor3 = Color3.fromRGB(20, 17, 20),
 		})
 		Look.round(box, 3)
-		local function halfOf(y: number, shade: Color3): (Frame, TextLabel)
+		local topBg = Look.frame(box, {
+			Size = UDim2.fromOffset(w, h / 2),
+			Position = UDim2.fromOffset(0, 0),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = TOP_SHADE,
+			ZIndex = 1,
+		})
+		Look.round(topBg, 3)
+		local lowBg = Look.frame(box, {
+			Size = UDim2.fromOffset(w, h / 2),
+			Position = UDim2.fromOffset(0, h / 2),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = LOW_SHADE,
+			ZIndex = 1,
+		})
+		Look.round(lowBg, 3)
+		local full = Look.text(box, "", size, color, {
+			FontFace = Look.Flap,
+			Size = UDim2.fromOffset(w, h),
+			Position = UDim2.fromOffset(0, 0),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextTruncate = Enum.TextTruncate.None,
+			ZIndex = 2,
+		})
+		local function halfOf(y: number, shade: Color3, z: number): (Frame, TextLabel)
 			local clip = Look.frame(box, {
 				Size = UDim2.fromOffset(w, h / 2),
 				Position = UDim2.fromOffset(0, y),
 				ClipsDescendants = true,
 				BackgroundTransparency = 0,
 				BackgroundColor3 = shade,
+				Visible = false,
+				ZIndex = z,
 			})
 			Look.round(clip, 3)
 			local t = Look.text(clip, "", size, color, {
@@ -115,22 +161,25 @@ function Flaps.row(parent: Instance, count: number, w: number, h: number, color:
 				Position = UDim2.fromOffset(0, -y),
 				TextXAlignment = Enum.TextXAlignment.Center,
 				TextTruncate = Enum.TextTruncate.None,
+				ZIndex = z,
 			})
 			return clip, t
 		end
-		local _, top = halfOf(0, Color3.fromRGB(52, 46, 50))
-		local _, low = halfOf(h / 2, Color3.fromRGB(38, 33, 38))
-		local leaf, leafText = halfOf(0, Color3.fromRGB(60, 53, 57))
+		local topClip, top = halfOf(0, TOP_SHADE, 3)
+		local lowClip, low = halfOf(h / 2, LOW_SHADE, 3)
+		local leaf, leafText = halfOf(0, LEAF_SHADE, 4)
 		leaf.Position = UDim2.fromOffset(0, h / 2)
-		leaf.Visible = false
 		Look.frame(box, {
 			Size = UDim2.new(1, 0, 0, 1),
 			Position = UDim2.fromOffset(0, h / 2),
 			BackgroundTransparency = 0.2,
 			BackgroundColor3 = Color3.fromRGB(8, 6, 9),
-			ZIndex = 4,
+			ZIndex = 5,
 		})
 		cells[i] = {
+			full = full,
+			topClip = topClip,
+			lowClip = lowClip,
 			top = top,
 			low = low,
 			leaf = leaf,
@@ -145,6 +194,7 @@ function Flaps.row(parent: Instance, count: number, w: number, h: number, color:
 		}
 	end
 	local shown = ""
+	local currentColor = color
 	return {
 		frame = row,
 		set = function(text: string, quiet: boolean?)
@@ -168,7 +218,12 @@ function Flaps.row(parent: Instance, count: number, w: number, h: number, color:
 			end
 		end,
 		color = function(col: Color3)
+			if col == currentColor then
+				return
+			end
+			currentColor = col
 			for _, c in cells do
+				c.full.TextColor3 = col
 				c.top.TextColor3 = col
 				c.low.TextColor3 = col
 				c.leafText.TextColor3 = col
