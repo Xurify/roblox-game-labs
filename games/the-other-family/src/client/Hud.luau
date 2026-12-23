@@ -282,12 +282,12 @@ function Hud.number(text: string, color: Color3, size: number, slot: number)
 		Name = "Number",
 		FontFace = Ui.Number,
 		TextColor3 = color,
-		Position = UDim2.new(0.5, slot * 130, 0.5, -96),
+		Position = UDim2.new(0.5, slot * 130, 0.5, -124),
 	})
 	local s = Ui.make("UIScale", { Scale = 0.3 }, l)
 	Ui.tween(s, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(1.3, function()
-		Ui.tween(l, 0.5, { TextTransparency = 1, Position = UDim2.new(0.5, slot * 130, 0.5, -150) })
+		Ui.tween(l, 0.5, { TextTransparency = 1, Position = UDim2.new(0.5, slot * 130, 0.5, -178) })
 		Ui.tween(l:FindFirstChildOfClass("UIStroke") :: UIStroke, 0.5, { Transparency = 1 })
 		task.wait(0.6)
 		l:Destroy()

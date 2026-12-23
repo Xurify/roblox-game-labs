@@ -188,8 +188,8 @@ function End.show(world: World.World, data: any, again: () -> ())
 
 	local cam = workspace.CurrentCamera
 	local start, fov0 = cam.CFrame, cam.FieldOfView
-	-- on a phone the texts take more of the picture: the house moves up and back
-	local small = if cam.ViewportSize.Y < 600 then 1 else 0
+	-- room for the texts under the house; on a phone they take more of the picture
+	local small = if cam.ViewportSize.Y < 600 then 1 else 0.75
 	local home = CFrame.lookAt(world:at(43, -84 - 12 * small, 23), world:at(43, 10, 18 - 5 * small))
 	local stage: Stage.Stage? = nil
 	local shownStage = false
