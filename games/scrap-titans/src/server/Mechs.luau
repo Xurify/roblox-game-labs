@@ -92,6 +92,8 @@ export type Mech = {
 	initialWeapons: number,
 	wear: Wear?,
 	rev: number,
+	rush: number?, -- running at somebody at this speed
+	soft: number?, -- takes this many times the damage
 }
 
 export type SpawnSpec = {
@@ -920,6 +922,7 @@ function Mechs.damage(m: Mech, key: number, amount: number, attacker: Mech?, hit
 			m.humanHitAt = os.clock()
 		end
 	end
+	amount *= m.soft or 1
 	m.hits[key] = (m.hits[key] or 0) + math.clamp(amount, 0, math.max(0, node.hp))
 	m.lastKey = key
 	local broke, detached = MechGraph.damage(m.graph, key, amount)
@@ -1404,7 +1407,7 @@ local function physics(m: Mech, now: number)
 	local desiredYaw = m.yaw
 	local vdes = Vector3.zero
 	local boosting = now < m.boostUntil
-	local speed = p.maxSpeed * (if boosting then Config.Drive.BoostSpeed else 1)
+	local speed = m.rush or p.maxSpeed * (if boosting then Config.Drive.BoostSpeed else 1)
 	local aim = m.input.aim
 	if p.strafe then
 		if aim then
@@ -1464,7 +1467,7 @@ local function physics(m: Mech, now: number)
 		local gripFrac = if n > 0 then grounded / n else 0
 		if gripFrac > 0 and p.maxSpeed > 0 then
 			local a = (vdes - vh) * 6
-			local lim = p.accel * (if boosting then 2.2 else 1)
+			local lim = if m.rush then 420 else p.accel * (if boosting then 2.2 else 1)
 			if a.Magnitude > lim then
 				a = a.Unit * lim
 			end

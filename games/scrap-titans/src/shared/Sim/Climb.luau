@@ -40,6 +40,28 @@ Climb.LootWait = 9 -- longest pause while the part still lies there
 Climb.Fly = 0.32 -- a limb on its way to your shoulder
 Climb.Reach = 75 -- studs a torn limb can be from you when you press the key
 
+-- With his big arm gone he runs at you instead. A line on the ground shows where; miss and he is dizzy.
+Climb.Charge = {
+	At = { { 0.55 }, { 0.7, 0.35 } }, -- hull left when he does it: foe 2, then every later foe
+	Warn = 1.1, -- the line is on the ground before he moves
+	Lead = 0.6, -- seconds of your walk he aims ahead, so standing still and strolling on both get hit
+	LeadMax = 24,
+	Past = 26, -- studs he runs on behind you
+	Speed = 95,
+	Hit = 0.17, -- of your whole hull
+	Floor = 0.06, -- a charge alone never finishes you
+	Dizzy = 2.4,
+	Soft = 2, -- damage he takes while dizzy
+	Rest = 3.5, -- shortest time between two
+}
+function Climb.charges(rung: number): { number }
+	return if rung <= 1 then {} elseif rung == 2 then Climb.Charge.At[1] else Climb.Charge.At[2]
+end
+-- How near he has to pass to hit you, from his middle to yours.
+function Climb.chargeReach(his: number, yours: number): number
+	return 0.26 * his + 0.2 * yours
+end
+
 Climb.StartArm = { gun = "blaster", paint = "", big = 0.95, size = 0, rung = 0, power = 0.85 } :: Part
 -- What a run starts with: one arm. The empty shoulder next to it is the tutorial.
 function Climb.startWorn(): Worn
@@ -294,6 +316,8 @@ function Climb.play(
 		local form = 0.85 + 0.3 * rng() -- some fights go better than others
 		out.seconds += skill.walk + Climb.Wake
 		local limb = Climb.limb(Climb.height(worn))
+		local charges, next = Climb.charges(rung), 1
+		local busy, dizzy, rest = 0, 0, 0
 		local function boltOn()
 			worn = graft.bolt(worn, f.part)
 			bolted = true
@@ -305,6 +329,26 @@ function Climb.play(
 		while body > 0 do
 			out.seconds += dt
 			local mine = Climb.dps(worn, guns) * skill.aim * form * dt
+			rest -= dt
+			dizzy -= dt
+			if busy > 0 then
+				busy -= dt
+				if busy <= 0 then
+					rest = Climb.Charge.Rest
+					if rng() < skill.hit then
+						local all = Climb.hull(Climb.height(worn))
+						hull = math.max(math.min(hull, all * Climb.Charge.Floor), hull - all * Climb.Charge.Hit)
+					else
+						dizzy = Climb.Charge.Dizzy
+					end
+				end
+			elseif bolted and rest <= 0 and charges[next] and body <= f.hull * charges[next] then
+				next += 1
+				busy = Climb.Charge.Warn + 0.8
+			end
+			if dizzy > 0 then
+				mine *= Climb.Charge.Soft
+			end
 			if not torn and skill.seeks then
 				arm -= mine
 			else
@@ -324,7 +368,8 @@ function Climb.play(
 					boltOn()
 				end
 			end
-			local theirs = f.dps * (if torn then 0.4 else 1) * skill.hit * (2 - form) * dt
+			local still = busy > 0 or dizzy > 0
+			local theirs = if still then 0 else f.dps * (if torn then 0.4 else 1) * skill.hit * (2 - form) * dt
 			hull -= theirs * 0.8
 			limb -= theirs * 0.2
 			if limb <= 0 then

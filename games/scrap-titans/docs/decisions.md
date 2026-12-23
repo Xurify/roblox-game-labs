@@ -152,3 +152,21 @@ Added 2026-12-23, after the owner asked "How do I get in other robots in my gara
 | CLIMB IN shows only next to a robot, and puts you in that one | It showed everywhere and always put you in your own | **Owner** | From the far end of the hall you now have to walk | Built |
 | A parked robot takes you to the test area, never into a climb | You would start the climb with parts you did not win | Agreed with the orchestrator | You cannot fight in Bulwark until you have built him | Built. The buttons in the test area show what he wears |
 | Lines that describe the picture are gone | "RIPPED IT OFF!" when you see and hear the arm come off says nothing | **Owner** | A new player gets less help | Built. In a climb the game now only says which key or what to shoot, until you have done it once |
+
+## The three dullest stretches
+
+Added 2026-12-23. Three full climbs by the scripted player were timed. The longest stretches without anything new were all the same one: his big arm is on your shoulder, and he keeps shooting with the small gun until he falls.
+
+| Stretch, from "arm on" to "he falls" | Seconds in the climbs |
+|---|---|
+| Foe 5, Old Brass | 24.4 (the other two recordings stopped before he fell) |
+| Foe 4, Hailstone | 17.3, 20.1, 24.7 |
+| Foe 3, Potshot | 15.9, 20.9, 17.0 |
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| Without his big arm he runs at you, twice per foe from foe 3, once for foe 2 | He becomes dangerous in a new way at the moment he used to become harmless | **Measured** where nothing happens. The charge itself is a **Guess** | One more thing to learn | Built |
+| A red strip with arrows shows the path 1.1 s before he moves | You must be able to see it coming | **Guess** | It covers part of the ground | Built |
+| Miss, and he is dizzy for 2.4 s and takes double damage | Getting out of the way should pay, not only save you | **Guess** | Fights get a little shorter | Built |
+| A hit costs 17% of your hull and can never finish you | A mistake hurts, but a run at you should not end the climb | **Guess**, checked in the fight model: a good player still clears it more than 60% of the time | An empty threat when you are nearly wrecked | Built |
+| The dash has a use now | It was a button without a reason | **Guess** | Walking out of the way works too | Built. The key is shown until you have dodged once |

@@ -12,13 +12,17 @@ Where the idea and the look come from, with links: [INSPIRATION.md](INSPIRATION.
 4. **The next foe is bigger.** Five in a row: Tinpot 12 m, Fusebox 16 m, Potshot 22 m, Hailstone 30 m, Old Brass 42 m. You start at 9 m.
 5. **Keep one part.** Win or lose, you see the Mecha you built, its height and your best. Pick one part to keep. It is on your Mecha when you are back in the garage.
 
+From foe 2 on, a foe without his big arm runs at you. A red strip on the ground shows where. Get out of the way and he stands dizzy for 2.4 seconds and takes double damage.
+
 The only number is your height in metres.
 
 ## Two views
-- **From outside** (you start here). You sit in the chest of the Mecha, behind thick glass, bars and armour plates, with your own face and clothes. You lean when the Mecha runs and look where you aim. You stay close to your own size while the machine grows around you.
+- **From outside** (you start here). You sit where a robot would have its head, in a closed glass cabin with a roof and bars, with your own face and clothes. You lean when the Mecha runs and look where you aim. You stay close to your own size while the machine grows around you.
 - **From the seat** (press V). Your hands move the sticks, a finger squeezes when you fire, a dash pushes the throttle, and E pulls the big striped lever. The gauges are real: hull, height, and a scope that shows where the foe is. The dashboard starts with an empty slot. Every part you bolt on plugs a module into it, in the colour of the foe who lost it, and that module kicks when its gun fires. Lose the part and the module falls out.
 
 The game remembers which view you chose.
+
+**The other robots in your garage.** Walk up to one and a CLIMB IN button appears. It takes you to the test area in that robot. Your own robot, the one in the middle, starts a climb.
 
 Leave a climb at any time with G, pressed twice: you are back in the garage, without the parts from that climb. From the garage, H leads to the yard, with the older modes: a build bench, 5 v 5 fights, a Colossus raid, a trader and a smelter.
 
@@ -52,6 +56,7 @@ Why it works this way, with sources: [docs/decisions.md](docs/decisions.md). Whe
 | Dash | Shift or Space | A or left trigger | DASH |
 | Bolt it on | E | X | BOLT ON |
 | Switch view (shoulder or cockpit) | V | click the right stick | VIEW |
+| In the garage: get in the robot next to you | E | X | CLIMB IN |
 | In the garage: test area, yard | T, H | walk through a gate | buttons at the top |
 | Back to the garage | G | none yet | GARAGE |
 | Parts in the test area | 1 to 6, 0 | none yet | buttons at the side |
@@ -64,7 +69,7 @@ In a 5 v 5, E grabs, throws or catches a loose limb instead.
 - `src/client/Ui/ClimbHud.luau` and `ClimbEnd.luau`: the fight screen and the KEEP ONE PART screen. `src/client/CameraDrive.luau`: both views.
 - `src/client/Mech/Pilot.luau`: your avatar in the seat, or a plain kit figure until it has loaded. `Mech/Cockpit.luau`: the view from the seat. `Mech/CabParts.luau`: every shape of both. `src/shared/Sim/Cab.luau`: the rules behind the gauges, lamps and modules.
 - `src/client/Mech`: moulded shells and leg animation drawn over the server's blocks, at any size.
-- `src/shared/Sim`: all other rules, with no Roblox globals. `src/server`: the authority for the older modes. `src/client/Audio.luau`: every sound recipe and the music.
+- `src/shared/Sim`: all other rules, with no Roblox globals. `src/server`: the authority for the older modes. `src/client/Sounds.luau`: every sound and its numbers. `src/client/Audio.luau`: engine, birds and music. [docs/sounds.md](docs/sounds.md) lists every recording and who made it.
 
 ## Check
 ```bash

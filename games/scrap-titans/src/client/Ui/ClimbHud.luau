@@ -243,6 +243,8 @@ local function mark(limb: Model?)
 	prize.Adornee = box
 end
 
+-- Until you have got out of his way once, the key is shown.
+local chargeAt, dodged = 0, false
 local slow = 0
 local function step(dt: number)
 	if not on then
@@ -295,7 +297,9 @@ local function step(dt: number)
 	mark(limb)
 	Hud.bolt(limb ~= nil)
 	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
-	if limb then
+	if not dodged and os.clock() - chargeAt < Rules.Charge.Warn + 0.5 then
+		Hud.coach(if touch then {} else { "SHIFT" }, "DASH")
+	elseif limb then
 		Hud.coach(if touch then {} else { "E" }, "BOLT IT ON")
 	elseif state.first and state.bolts == 0 and not state.torn and foe then
 		if not fired then
@@ -347,6 +351,10 @@ function ClimbHud.update(p: { [string]: any })
 		parts.bar.set(1, true)
 		parts.foe.Visible = true
 		Motion.enter(parts.foe, 0.6, 4, 0.6)
+	elseif event == "charge" then
+		chargeAt = os.clock()
+	elseif event == "dizzy" then
+		dodged = true
 	elseif event == "torn" then
 		if p.own then
 			Hud.stamp(`YOU LOST YOUR {p.loot}`, Art.Red, false, true)

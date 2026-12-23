@@ -111,15 +111,6 @@ function ClimbEnd.show(p: { [string]: any }, send: (string, { [string]: any }?) 
 		z = 3,
 		name = "Ask",
 	})
-	Box.text(page, {
-		text = "It goes home with you, onto your Mecha.",
-		px = 28,
-		color = Art.White,
-		stroke = 2,
-		pos = UDim2.fromOffset(712, 258),
-		size = UDim2.fromOffset(740, 40),
-		z = 3,
-	})
 
 	local gone = false
 	local function pick(i: number)

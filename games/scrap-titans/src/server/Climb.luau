@@ -19,6 +19,13 @@ local World = require(script.Parent.World)
 
 type Flight = { limb: Model, part: Graft.Part, lands: number }
 
+type Rush = {
+	step: string, -- "warn" | "run" | "dizzy"
+	at: number,
+	dir: Vector3,
+	to: Vector3,
+}
+
 type Run = {
 	player: Player,
 	arena: World.Arena,
@@ -40,6 +47,9 @@ type Run = {
 	won: boolean,
 	cards: { Graft.Part },
 	startedAt: number,
+	rush: Rush?,
+	rushes: number, -- how often this foe has charged
+	rushAt: number, -- not again before this
 }
 
 local Climb = {}
@@ -131,6 +141,7 @@ end
 local function dropFoe(run: Run, now: number)
 	run.rung += 1
 	run.phase, run.at = "drop", now
+	run.rush, run.rushes, run.rushAt = nil, 0, 0
 	local f = Rules.foe(run.rung, run.clears, rng:NextNumber())
 	local worn: Graft.Worn = { armR = f.part, armL = f.side }
 	local bigMult, smallMult = Rules.foeMults(f, GUNS)
@@ -238,6 +249,9 @@ function Climb.start(player: Player): boolean
 		won = false,
 		cards = {},
 		startedAt = now,
+		rush = nil,
+		rushes = 0,
+		rushAt = 0,
 	}
 	runs[player] = run
 	st.mode = "climb"
@@ -448,6 +462,7 @@ function Climb.onDeath(victim: Mechs.Mech, now: number)
 		end
 		if victim == run.foe then
 			run.foe = nil
+			run.rush = nil
 			run.wrecks = run.rung
 			run.phase, run.at = "loot", now
 			-- The wreck has thrown its big part by now; it lies in Debris with the foe's number on it.
@@ -477,6 +492,92 @@ local function prizeLeft(run: Run): boolean
 		end
 	end
 	return run.flight ~= nil
+end
+
+-- He stops, a line shows where he will run, he runs. Out of the way: he is dizzy and takes double.
+local C = Rules.Charge
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+local function endRush(run: Run, foe: Mechs.Mech, now: number)
+	run.rush, run.rushAt = nil, now + C.Rest
+	foe.rush, foe.soft = nil, nil
+	foe.model:SetAttribute("Dizzy", nil)
+	Bots.hold(run.zone, false)
+end
+local function charge(run: Run, m: Mechs.Mech, foe: Mechs.Mech, now: number)
+	local r = run.rush
+	local at = foe.root.Position
+	if r == nil then
+		local left = Rules.charges(run.rung)[run.rushes + 1]
+		if left == nil or now < run.rushAt or Mechs.health(foe) > left then
+			return
+		end
+		if Mechs.limbLeft(foe, "armR") > 0 or prizeLeft(run) then
+			return
+		end
+		run.rushes += 1
+		local v = flat(m.root.AssemblyLinearVelocity) * C.Lead
+		local aim = m.root.Position + (if v.Magnitude > C.LeadMax then v.Unit * C.LeadMax else v)
+		local way = flat(aim - at)
+		if way.Magnitude < 1 then
+			way = flat(foe.root.CFrame.LookVector)
+		end
+		local dir = way.Unit
+		local to = at + way + dir * C.Past
+		local mid, half = run.arena.center, run.arena.radius - 14
+		to = Vector3.new(
+			math.clamp(to.X, mid.X - half, mid.X + half),
+			at.Y,
+			math.clamp(to.Z, mid.Z - half, mid.Z + half)
+		)
+		way = flat(to - at)
+		dir = if way.Magnitude > 1 then way.Unit else dir
+		run.rush = { step = "warn", at = now, dir = dir, to = to }
+		Bots.hold(run.zone, true)
+		Mechs.setInput(foe, 0, 0, to, false, false)
+		local tall = (foe.model:GetAttribute("Cell") :: number? or 1) * Rules.HeadCells
+		FxBus.emit({ "path", at, to, C.Warn, 2 * Rules.chargeReach(tall, 0) })
+		tell(run, "charge")
+		return
+	end
+	if r.step == "warn" then
+		if now - r.at >= C.Warn then
+			r.step, r.at = "run", now
+			foe.rush = C.Speed
+			FxBus.emit({ "dash", at, foe.id })
+		end
+	elseif r.step == "run" then
+		Mechs.setInput(foe, r.dir.X, r.dir.Z, r.to, false, false)
+		local gap = flat(m.root.Position - at)
+		local tall = (foe.model:GetAttribute("Cell") :: number? or 1) * Rules.HeadCells
+		if gap.Magnitude < Rules.chargeReach(tall, run.height) then
+			local key = m.graph.rootKey
+			local root = if key then m.graph.nodes[key] else nil
+			if key and root then
+				local amount = math.min(root.maxHp * C.Hit, math.max(0, root.hp - root.maxHp * C.Floor))
+				local side = if gap.Magnitude > 0.5 then gap.Unit else r.dir
+				m.root.AssemblyLinearVelocity = (r.dir + side) * 38 + Vector3.new(0, 16, 0)
+				Mechs.damage(m, key, amount, foe, at)
+				FxBus.to(run.player, { "hurt", at, math.floor(amount + 0.5) })
+				FxBus.emit({ "ram", m.root.Position, foe.id })
+			end
+			Mechs.setInput(foe, 0, 0, nil, false, false)
+			endRush(run, foe, now)
+			return
+		end
+		local togo = flat(r.to - at):Dot(r.dir)
+		if togo < 4 or now - r.at > 1.6 then
+			r.step, r.at = "dizzy", now
+			foe.rush, foe.soft = nil, C.Soft
+			Mechs.setInput(foe, 0, 0, nil, false, false)
+			foe.model:SetAttribute("Dizzy", true)
+			FxBus.emit({ "dizzy", foe.id, C.Dizzy })
+			tell(run, "dizzy")
+		end
+	elseif now - r.at >= C.Dizzy then
+		endRush(run, foe, now)
+	end
 end
 
 function Climb.step(now: number)
@@ -512,6 +613,10 @@ function Climb.step(now: number)
 			if age >= Rules.Drop + Rules.Wake and (not shy or shot) then
 				run.phase, run.at = "fight", now
 				Bots.hold(run.zone, false)
+			end
+		elseif run.phase == "fight" then
+			if m and run.foe and run.foe.alive then
+				charge(run, m, run.foe, now)
 			end
 		elseif run.phase == "loot" then
 			local last = run.rung >= Rules.Rungs
