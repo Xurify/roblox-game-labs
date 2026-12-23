@@ -149,6 +149,21 @@ function Mesh.box(self: Builder, size: Vector3, bevel: number, cf: CFrame?, colo
 	local at = cf or CFrame.identity
 	local h = size / 2
 	local b = math.min(bevel, h.X * 0.98, h.Y * 0.98, h.Z * 0.98)
+	if bevel <= 0.05 then
+		-- an edge this thin is never seen: 12 triangles instead of 64
+		local id = {}
+		for i = 0, 7 do
+			local x, y, z = i % 2 * 2 - 1, i // 2 % 2 * 2 - 1, i // 4 * 2 - 1
+			id[i] = self:vert(at:PointToWorldSpace(Vector3.new(h.X * x, h.Y * y, h.Z * z)), color)
+		end
+		self:quad(id[5], id[1], id[3], id[7])
+		self:quad(id[0], id[4], id[6], id[2])
+		self:quad(id[4], id[5], id[7], id[6])
+		self:quad(id[1], id[0], id[2], id[3])
+		self:quad(id[6], id[7], id[3], id[2])
+		self:quad(id[0], id[1], id[5], id[4])
+		return
+	end
 	local function octagon(y: number, inset: number): { Vector3 }
 		local x, z = h.X - inset, h.Z - inset
 		local pts = {
