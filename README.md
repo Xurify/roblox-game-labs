@@ -224,16 +224,16 @@ Shovel coal, cook, wind the clocks and search the stops for supplies. Someone cu
 
 **Rip a part off, bolt it on, fight something bigger.**
 
-<img src="docs/pictures/scrap-titans/4-monster.jpg" width="100%" alt="Your Mecha after four fights, wearing blue, orange, purple and green parts.">
+<img src="docs/pictures/scrap-titans/4-monster.jpg" width="100%" alt="You in the open seat of your Mecha, wearing blue, orange and purple parts, against a 30 metre enemy.">
 
 <p>
-<img src="docs/pictures/scrap-titans/1-start.jpg" width="49%" alt="The start: a small Mecha with one arm, and the first enemy.">
+<img src="docs/pictures/scrap-titans/1-start.jpg" width="49%" alt="The start: you in a small Mecha with one arm, and the first enemy.">
 <img src="docs/pictures/scrap-titans/5-old-brass.jpg" width="49%" alt="Old Brass, 42 metres tall, seen from the cockpit.">
 </p>
 
-**What you do.** You start as a small Mecha with one arm. One enemy drops in, bigger than you, with one huge arm. Shoot it off, press `E`, and it is yours: it keeps his colour, fires with your own gun and makes you taller. Five enemies later you are 24 m tall. Win or lose, you keep one part for the next climb.
+**What you do.** You sit in a small Mecha with one arm. One enemy drops in, bigger than you, with one huge arm. Shoot it off, press `E`, and it is yours: it keeps his colour, fires with your own gun and makes you taller. Five enemies later you are 24 m tall. Win or lose, you keep one part for the next climb.
 
-**What makes it its own.** Your machine is the story of who you beat, and your score is how tall you got.
+**What makes it its own.** Your machine is the story of who you beat, and your score is how tall you got. Press `V` to sit in the cockpit, where every part you took lights up on your dashboard.
 
 **Next idea.** Start on foot in your own garage, buy a frame with the credits you earned, climb in, and fight a friend. See [the plan](games/scrap-titans/docs/vision.md).
 

@@ -25,15 +25,15 @@ Behind the house button on the end screen is the yard, with the older modes: a b
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/1-start.jpg" alt=""><br>You start with one arm. He has a big one.</td>
-<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/2-tear.jpg" alt=""><br>Shoot his arm until it comes off, then press E.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/1-start.jpg" alt=""><br>That is you in the seat. You start with one arm, he has a big one.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/2-tear.jpg" alt=""><br>Shoot his arm until it comes off, then press E to pull the lever.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/3-cockpit.jpg" alt=""><br>Press V to look out of the cockpit, with one blue arm and one yellow.</td>
-<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/4-monster.jpg" alt=""><br>Four fights later you are twice as tall and made of other machines.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/3-cockpit.jpg" alt=""><br>Press V to sit in the cockpit. Your hands move the sticks, and the gauges are real.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/4-monster.jpg" alt=""><br>Hailstone, 30 m, against a Mecha made of three other machines.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/5-old-brass.jpg" alt=""><br>Old Brass, 42 m, owns this yard.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/5-old-brass.jpg" alt=""><br>Old Brass, 42 m. Every part you took has its own light on the dashboard.</td>
 <td width="50%" valign="top"><img src="../../docs/pictures/scrap-titans/6-keep-one.jpg" alt=""><br>Win or lose, you keep one part for the next climb.</td>
 </tr>
 </table>
