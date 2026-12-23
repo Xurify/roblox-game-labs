@@ -116,6 +116,7 @@ function Helm.sail(on: boolean)
 		Helm.set(false)
 		target = nil
 		Helm.foes = 0
+		Plate.step(nil, false)
 	end
 end
 
