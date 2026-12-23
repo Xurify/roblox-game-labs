@@ -287,7 +287,8 @@ local function stringOf(p0: Vector3, p1: Vector3, sag: number, n: number, parent
 	end
 	local gm = g:build({ smooth = 60, material = Enum.Material.Neon })
 	if gm then
-		Mesh.place(gm, CFrame.identity, parent)
+		local placed = Mesh.place(gm, CFrame.identity, parent)
+		placed.CastShadow = false
 	end
 end
 
@@ -608,9 +609,18 @@ local function horizon()
 			p.CastShadow = false
 		end
 	end
-	put("volcano", CF(-210, -60, -1150), 0.85)
-	put("volcano", CF(330, -70, -1500), 1.15)
-	put("volcano", CF(-620, -80, -1300), 0.7)
+	for _, v in
+		{
+			{ V3(-210, -60, -1150), 0.85 },
+			{ V3(330, -70, -1500), 1.15 },
+			{ V3(-620, -80, -1300), 0.7 },
+		}
+	do
+		local p = put("volcano", CF(v[1] :: Vector3), v[2] :: number)
+		if p then
+			p.CastShadow = false
+		end
+	end
 	smoke(V3(-210, 195, -1150), 60, 0.8, Color3.fromRGB(200, 110, 90))
 end
 
