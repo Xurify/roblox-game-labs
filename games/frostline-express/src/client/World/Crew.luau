@@ -10,11 +10,14 @@ local Kit = script.Parent.Parent.Kit
 local Dress = require(Kit.Dress)
 local P = require(script.Parent.Parent.Art.Palette)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Layout = require(ReplicatedStorage.Shared.Layout)
 
 local V = Vector3.new
 local CF = CFrame.new
 local ANG = CFrame.Angles
 local rad = math.rad
+local ROOM, CLEAR = 4.2, 2.6 -- studs kept around you, and beside the line from your camera to you
+local LENS = 7.5 -- anyone this near your camera, and nearer it than you are, fades out of the way
 
 export type Look = {
 	name: string,
@@ -43,6 +46,9 @@ type Body = {
 	tell: string?,
 	show: number,
 	watched: number,
+	aside: Vector3, -- how far this body is drawn from where it stands, to make way for you
+	fade: number,
+	faded: number, -- the step of it the parts were last given
 }
 
 local Crew = {
@@ -363,6 +369,9 @@ local function dressUp(model: Model): Body?
 		hurt = 0,
 		show = 0,
 		watched = 0,
+		aside = V(0, 0, 0),
+		fade = 0,
+		faded = 0,
 	}
 	local glass = fig.parts.glass
 	if glass then
@@ -460,6 +469,9 @@ function Crew.step(dt: number)
 	local me = Players.LocalPlayer.Character
 	local cam = Workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else V(0, 900, 0)
+	local meRoot = me and me:FindFirstChild("HumanoidRootPart") :: BasePart?
+	-- a scene has its own camera and its own staging
+	local mePos = if meRoot and cam and cam.CameraType ~= Enum.CameraType.Scriptable then meRoot.Position else nil
 	if clock > rebuildAt then
 		rebuildAt = clock + 0.5
 		for _, inst in CollectionService:GetTagged("Crew") do
@@ -508,9 +520,49 @@ function Crew.step(dt: number)
 				half = hum.HipHeight + root.Size.Y / 2
 			end
 			local feet = CF(pos - V(0, half, 0)) * ANG(0, b.yaw, 0)
+			-- people make way: nobody is drawn standing in you, or between you and your view
+			local want = V(0, 0, 0)
+			if not mine and mePos and b.down < 0.1 then
+				local off = (pos - mePos) * V(1, 0, 1)
+				if off.Magnitude < ROOM and off.Magnitude > 0.01 then
+					want = off.Unit * (ROOM - off.Magnitude)
+				end
+				local back = (eye - mePos) * V(1, 0, 1)
+				local len = back.Magnitude
+				if len > 1 and len < 30 then
+					local u = back.Unit
+					local along = (off + want):Dot(u)
+					local aside = off + want - u * along
+					if along > 0.5 and along < len + 1.5 and aside.Magnitude < CLEAR then
+						local dir = if aside.Magnitude > 0.05 then aside.Unit else V(-u.Z, 0, u.X)
+						want += dir * (CLEAR - aside.Magnitude)
+					end
+				end
+				if math.abs(pos.Z) < Layout.HalfWidth then
+					local lane = Layout.HalfWidth - 1.6
+					local z = pos.Z + want.Z
+					want = V(
+						want.X,
+						0,
+						if math.abs(z) > lane then math.sign(z) * math.max(lane, math.abs(pos.Z)) - pos.Z else want.Z
+					)
+				end
+			end
+			b.aside = b.aside:Lerp(want, math.min(1, dt * 6))
+			feet += b.aside
 			local near = if mine then 2.2 else 4.2
-			if pos.X > Crew.clearFrom or (eye - pos - V(0, 1.6, 0)).Magnitude < near then
+			local gap = (eye - pos - b.aside - V(0, 1.6, 0)).Magnitude
+			if pos.X > Crew.clearFrom or gap < near then
 				feet += V(0, -300, 0)
+			end
+			local fogged = not mine and mePos ~= nil and gap < LENS and gap < (eye - mePos).Magnitude - 2
+			b.fade += math.clamp((if fogged then 1 else 0) - b.fade, -dt * 5, dt * 5)
+			local faded = math.round(b.fade * 5) / 5
+			if faded ~= b.faded then
+				b.faded = faded
+				for _, p in b.fig.parts do
+					p.LocalTransparencyModifier = faded
+				end
 			end
 			if b.light then
 				b.light.Brightness = (if mine then 0.28 else 0.12) + (if mine then 0.24 else 0.26) * Crew.dark
@@ -519,7 +571,7 @@ function Crew.step(dt: number)
 			b.show += ((if tell then 1 else 0) - b.show) * math.min(1, dt * 8)
 			if tell then
 				b.tell = tell
-				if b.watched >= 0 and not mine and inView(root, eye) then
+				if b.watched >= 0 and not mine and b.fade < 0.5 and inView(root, eye) then
 					b.watched += dt
 					if b.watched > 0.6 then
 						b.watched = -1
