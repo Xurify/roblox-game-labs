@@ -37,6 +37,9 @@ export type BuildOptions = {
 	name: string?,
 	uv: number?, -- studs per texture tile for box-projected UVs (default 4)
 	collision: Enum.CollisionFidelity?, -- default Box; decoration should stay CanCollide = false
+	normals: ((pos: Vector3, normal: Vector3) -> Vector3)?, -- bends the light: grass lit from above, soft tree crowns
+	double: boolean?, -- show both faces: leaves, grass, cloth
+	texture: Content?, -- multiplies the vertex colours; the part's own Color no longer shows
 }
 
 export type Builder = typeof(setmetatable({} :: { p: { Vector3 }, c: { Color3 }, f: { number } }, Mesh))
@@ -458,6 +461,8 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	end
 	local limit = cos(math.rad(o.smooth or 35))
 	local tile = o.uv or 4
+	local bend: ((Vector3, Vector3) -> Vector3)? = o.normals
+	local plain = o.texture == nil and (o.material == nil or o.material == Enum.Material.SmoothPlastic)
 	-- The engine allows only 8 live editable meshes, so builds queue here and each one is baked and freed.
 	while live >= 6 do
 		task.wait()
@@ -480,30 +485,65 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				slice = os.clock()
 			end
 		end
+		-- Neighbouring faces mostly share their normals and texture spots, so each one is made only once.
+		local unit: { Vector3 } = table.create(nf, Vector3.zero)
 		for i = 1, nf do
 			local n = fn[i]
-			if n.Magnitude > 1e-7 then
-				local u = n.Unit
+			unit[i] = if n.Magnitude > 1e-7 then n.Unit else Vector3.zero
+		end
+		local normalOf: { [number]: { { v: Vector3, id: number } } } = {}
+		local spotOf: { [number]: number } = {}
+		local nowhere = if plain then em:AddUV(Vector2.zero) else 0
+		for i = 1, nf do
+			local u = unit[i]
+			if u ~= Vector3.zero then
 				local ids = { f[i * 3 - 2], f[i * 3 - 1], f[i * 3] }
 				local face = em:AddTriangle(vid[ids[1]], vid[ids[2]], vid[ids[3]])
 				local ns, uvs, cs = {}, {}, {}
 				local ax, ay, az = math.abs(u.X), math.abs(u.Y), math.abs(u.Z)
+				local axis = if ay >= ax and ay >= az then 0 elseif ax >= az then 1 else 2
 				for k, v in ids do
 					local sum = Vector3.zero
 					for _, g in groups[keyOf[v]] do
-						local m = fn[g]
-						if m.Magnitude > 1e-7 and m.Unit:Dot(u) >= limit then
-							sum += m
+						if unit[g]:Dot(u) >= limit then
+							sum += fn[g]
 						end
 					end
-					ns[k] = em:AddNormal(if sum.Magnitude > 1e-7 then sum.Unit else u)
-					local q = p[v] / tile
-					uvs[k] = em:AddUV(
-						if ay >= ax and ay >= az
-							then Vector2.new(q.X, q.Z)
-							elseif ax >= az then Vector2.new(q.Z, -q.Y)
-							else Vector2.new(q.X, -q.Y)
-					)
+					local normal = if sum.Magnitude > 1e-7 then sum.Unit else u
+					local known = normalOf[v]
+					if not known then
+						known = {}
+						normalOf[v] = known
+					end
+					local id: number? = nil
+					for _, e in known do
+						if (e.v - normal).Magnitude < 1e-3 then
+							id = e.id
+							break
+						end
+					end
+					if not id then
+						local made2 = em:AddNormal(if bend then (bend :: any)(p[v], normal) else normal)
+						table.insert(known, { v = normal, id = made2 })
+						id = made2
+					end
+					ns[k] = id :: number
+					if plain then
+						uvs[k] = nowhere
+					else
+						local spot = spotOf[v * 3 + axis]
+						if not spot then
+							local q = p[v] / tile
+							spot = em:AddUV(
+								if axis == 0
+									then Vector2.new(q.X, q.Z)
+									elseif axis == 1 then Vector2.new(q.Z, -q.Y)
+									else Vector2.new(q.X, -q.Y)
+							)
+							spotOf[v * 3 + axis] = spot
+						end
+						uvs[k] = spot
+					end
 					cs[k] = cid[v]
 				end
 				em:SetFaceNormals(face, ns)
@@ -540,6 +580,12 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	part.Color = o.color or WHITE
 	part.Reflectance = o.reflectance or 0
 	part:SetAttribute("Offset", mid)
+	if o.double then
+		part.DoubleSided = true
+	end
+	if o.texture then
+		part.TextureContent = o.texture :: Content
+	end
 	return part
 end
 

@@ -577,6 +577,7 @@ function Parts.build()
 	if Parts.Ready then
 		return
 	end
+	local t0 = os.clock()
 	local jobs: { [string]: () -> MeshPart? } = {}
 	local function job(name: string)
 		jobs[name] = function(): MeshPart?
@@ -595,6 +596,7 @@ function Parts.build()
 	for k, v in Mesh.all(jobs) do
 		lib[k] = v
 	end
+	print(string.format("BUILT parts %.2f", os.clock() - t0))
 	Parts.Ready = true
 end
 
