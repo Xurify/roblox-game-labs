@@ -303,7 +303,11 @@ function Hud.now(now: boolean)
 	end
 end
 
--- dark edges: always a little, much more when you are frightened
+-- dark edges: always a little, much more when you are frightened. In a layer of their own that also covers the strips
+-- beside a phone's camera
+local veil = Ui.screen("Veil", gui.DisplayOrder - 1)
+veil.ScreenInsets = Enum.ScreenInsets.None
+veil.Enabled = false
 local edges: { Frame } = {}
 for i, r in { 0, 90, 180, 270 } do
 	local side = i % 2 == 0
@@ -317,7 +321,7 @@ for i, r in { 0, 90, 180, 270 } do
 		Position = if side
 			then UDim2.fromScale(if r == 90 then 1 else 0, 0)
 			else UDim2.fromScale(0, if r == 180 then 1 else 0),
-	}, gui) :: Frame
+	}, veil) :: Frame
 	local g = Ui.make(
 		"UIGradient",
 		{ Name = "G", Rotation = if side then (if r == 90 then 180 else 0) else (if r == 180 then 270 else 90) },
@@ -407,6 +411,7 @@ device()
 
 function Hud.show(on: boolean, f: number?)
 	gui.Enabled = on
+	veil.Enabled = on
 	if f then
 		family = f
 		ours.TextColor3 = Ui.side(f)

@@ -291,9 +291,10 @@ function Game.pose(m: Member, ci: number, x: number, z: number, yaw: number, pit
 		return
 	end
 	local t = os.clock()
-	local dt = math.clamp(t - m.posed, 0.001, 1)
+	local dt = math.clamp(t - m.posed, 0.001, 1.5)
 	m.posed = t
-	m.budget = math.min(m.budget + Config.Walk * 1.3 * dt, 9)
+	-- up to a second and a half of walking may arrive at once: with less, one hiccup of the server threw everybody back
+	m.budget = math.min(m.budget + Config.Walk * 1.3 * dt, Config.Walk * 1.6)
 	local d = math.sqrt((x - p.x) ^ 2 + (z - p.z) ^ 2)
 	local fine = d <= m.budget and House.inside(c.id, x, z, 0.8)
 	if fine and c.id ~= p.cell then
