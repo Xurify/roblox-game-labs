@@ -212,14 +212,20 @@ end
 function World.set(id: string, parent: Instance, origin: Vector3, x0: number, x1: number)
 	local gone = Instance.new("Folder")
 	if House.cells[id].stairs then
+		-- a flight of stairs: floor, wall behind, the steps as solid blocks
 		local k = House.cells[id]
-		Make.part(
-			parent,
-			V(x1 - x0, 0.5, 8),
-			C(origin + V((x0 + x1) / 2, k.y - 0.25, 26)),
-			Paint.WoodDark,
-			M.WoodPlanks
-		)
+		local paint = Paint.Rooms.mainstairs
+		local wide, mid = x1 - x0, (x0 + x1) / 2
+		Make.part(parent, V(wide, 0.5, 9), C(origin + V(mid, k.y - 0.25, 25)), Paint.WoodDark, M.WoodPlanks)
+		Make.part(parent, V(wide, House.Up + TALL, 0.5), C(origin + V(mid, k.y + 12, 29.5)), paint.wall)
+		local x = x0 + 0.25
+		while x < x1 do
+			local h = House.floor(id, x) - k.y
+			if h > 0.05 then
+				Make.part(parent, V(0.5, h, 6), C(origin + V(x, k.y + h / 2, 26)), Paint.WoodLight, M.Wood)
+			end
+			x += 0.5
+		end
 	else
 		World.room(id, parent, gone, origin, { x0 = x0, x1 = x1 })
 		-- what one sees through the openings to the stairs: a floor and a wall, not a black hole

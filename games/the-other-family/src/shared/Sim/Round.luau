@@ -108,6 +108,7 @@ export type Clip = {
 	frames: { any },
 	before: { [string]: boolean }, -- on or off at the start
 	uses: { { t: number, id: string, on: boolean, family: number } },
+	spots: { any }, -- where the two stood at that moment, as in a frame: first who did it, then who saw it
 }
 export type Round = {
 	t: number,
@@ -905,7 +906,18 @@ local function clip(r: Round, key: number, scare: Scare)
 			before[u.id] = not u.on
 		end
 	end
-	r.clips[key] = { scare = scare, from = from, frames = frames, before = before, uses = uses }
+	-- never the porch: a third strong fright puts its victim out there in the same moment
+	local spots = {}
+	for i, id in { scare.by, scare.victim } do
+		for _, f in frames do
+			if (f.t <= scare.t or not spots[i]) and f.people[id][8] ~= "porch" then
+				spots[i] = f.people[id]
+			end
+		end
+	end
+	if #spots == 2 then
+		r.clips[key] = { scare = scare, from = from, frames = frames, before = before, uses = uses, spots = spots }
+	end
 end
 
 local function finish(r: Round)

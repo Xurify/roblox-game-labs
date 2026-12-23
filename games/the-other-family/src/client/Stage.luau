@@ -29,6 +29,11 @@ type Half = {
 	person: Folk.Person,
 	lights: { [number]: Lantern.Lantern },
 	props: { [string]: Things.Prop },
+	last: { any }, -- the last place inside the house
+	fled: number, -- seconds since this person ran out of the house
+	away: number, -- which way: away from the thing
+	fell: boolean, -- the lantern lies on the floor
+	level: number, -- height of the floor the camera looks at, over the floor of the cell
 }
 export type Stage = typeof(setmetatable(
 	{} :: {
@@ -51,18 +56,9 @@ function Stage.new(clip: any): Stage
 	folder.Name = "Stage"
 	folder.Parent = workspace
 	local scare = clip.scare
-	-- the frame of the fright itself decides what is shown
-	local key = clip.frames[1]
-	for _, f in clip.frames do
-		if f.t <= scare.t then
-			key = f
-		end
-	end
+	-- where the two stood at the fright itself decides what is shown
 	local thing = House.thing[scare.thing]
-	local tx = thing.x
-	if thing.kind == "carry" then
-		tx = key.people[scare.by][1]
-	end
+	local tx = if thing.kind == "carry" then clip.spots[1][1] else thing.x
 	local self = setmetatable({
 		folder = folder,
 		clip = clip,
@@ -76,7 +72,7 @@ function Stage.new(clip: any): Stage
 		middle = CENTRE,
 	}, Stage) :: Stage
 	for i, id in { scare.by, scare.victim } do
-		local p = key.people[id]
+		local p = clip.spots[i]
 		local cell: string = p[8]
 		local k = House.cells[cell]
 		local season = if i == 1 then scare.family else 3 - scare.family
@@ -84,7 +80,9 @@ function Stage.new(clip: any): Stage
 		local x0 = math.clamp(mid - WIDE / 2, k.x0, math.max(k.x0, k.x1 - WIDE))
 		-- the camera looks to the back of the house, so larger x is on the left of the screen
 		local left = (if i == 1 then GAP / 2 else -WIDE - GAP / 2)
-		local origin = CENTRE + V(left - x0, -k.y, 0)
+		-- high up on the stairs the picture goes up too
+		local level = math.max(0, p[2] - k.y - 3)
+		local origin = CENTRE + V(left - x0, -k.y - level, 0)
 		World.set(cell, folder, origin, x0, x0 + WIDE)
 		local half: Half = {
 			season = season,
@@ -95,6 +93,11 @@ function Stage.new(clip: any): Stage
 			person = Folk.new(clip.names[id], season, folder),
 			lights = {},
 			props = {},
+			last = p,
+			fled = 0,
+			away = if p[1] < tx then -1 else 1,
+			fell = false,
+			level = level,
 		}
 		for _, t in House.things do
 			if clip.before[t.id] ~= nil then
@@ -102,11 +105,11 @@ function Stage.new(clip: any): Stage
 				if inside then
 					local prop = Things.build(t, folder, World.foot(t, t.x, t.z, t.y, t.yaw, origin), season)
 					local near = t.x > x0 - 1.2 and t.x < x0 + WIDE + 1.2
-					local level = House.cells[t.cell].y == k.y
+					local same = House.cells[t.cell].y == k.y
 					if t.kind == "door" and (t.id == "door5" and cell ~= "landing") then
 						near = false
 					end
-					if t.kind ~= "carry" and not (near and level) then
+					if t.kind ~= "carry" and not (near and same) then
 						prop.model:Destroy()
 					else
 						prop.set(clip.before[t.id], true)
@@ -158,22 +161,41 @@ function Stage.step(self: Stage, dt: number): boolean
 		end
 		local speed = math.sqrt((pb[1] - pa[1]) ^ 2 + (pb[3] - pa[3]) ^ 2) / math.max(b.t - a.t, 0.05)
 		local lit = pa[6] == 1
+		if h.person.lantern.lit and not lit and i == 2 and self.t >= scare.t and not h.fell then
+			-- it falls out of the hand
+			h.fell = true
+			local l = Lantern.new(h.season, self.folder)
+			l:place(h.person.lantern.cf)
+			l:fall(h.origin.Y + h.last[2], function() end)
+		end
 		if h.person.lantern.lit ~= lit then
 			h.person:light(lit)
 		end
+		local where, yaw = spot(pa, pb), turn(pa[4], pb[4], w)
+		if pa[8] == "porch" then
+			-- a jump, and then out of the picture as fast as the legs go
+			h.fled += dt * slow
+			local run = math.max(0, h.fled - 0.35) * 15
+			where, speed = h.origin + V(h.last[1] + h.away * run, h.last[2], h.last[3]), if run > 0 then 15 else 0
+			yaw = if run > 0 then -h.away * math.pi / 2 else h.last[4]
+		elseif pb[8] == "porch" then
+			where, yaw, speed = spot(pa, pa), pa[4], 0
+			h.last = pa
+		else
+			h.last = pa
+		end
 		-- whoever runs out of the picture is gone, and does not walk on in the other half
-		local where = spot(pa, pb)
 		local across = where.X - h.origin.X
-		if across < h.x0 + 0.4 or across > h.x0 + WIDE - 0.4 or math.abs(pa[2] - House.cells[h.cell].y) > 6 then
+		if across < h.x0 + 0.4 or across > h.x0 + WIDE - 0.4 or math.abs(where.Y - CENTRE.Y) > 6 then
 			where = V(0, -900, 0)
 		end
-		h.person:place(where, turn(pa[4], pb[4], w), speed, dt)
+		h.person:place(where, yaw, speed, dt)
 		-- the others: only their lanterns
 		for id, qa in a.people do
 			if (id > 4) ~= (h.who > 4) then
 				local qb = b.people[id]
 				local inside = qa[6] == 1
-					and math.abs(qa[2] - House.cells[h.cell].y) < 3
+					and math.abs(qa[2] - House.cells[h.cell].y - h.level) < 6
 					and qa[1] > h.x0 + 0.3
 					and qa[1] < h.x0 + WIDE - 0.3
 					and qa[8] == h.cell
@@ -183,13 +205,19 @@ function Stage.step(self: Stage, dt: number): boolean
 						l = Lantern.new(3 - h.season, self.folder)
 						h.lights[id] = l
 					end
-					local yaw = turn(qa[4], qb[4], w)
-					l:place(C(spot(qa, qb)) * A(0, yaw, 0) * C(0.7, 3.3, -1.2))
+					local face = turn(qa[4], qb[4], w)
+					l:place(C(spot(qa, qb)) * A(0, face, 0) * C(0.7, 3.3, -1.2))
 				end
 				if l and l.lit ~= inside then
-					l:on(inside)
-					if not inside then
-						l:place(C(0, -900, 0))
+					if not inside and id == scare.victim and self.t >= scare.t then
+						-- the one thing you see of a frightened person: the light falls
+						l.lit = false
+						l:fall(h.origin.Y + clip.spots[2][2], function() end)
+					else
+						l:on(inside)
+						if not inside then
+							l:place(C(0, -900, 0))
+						end
 					end
 				end
 			end
