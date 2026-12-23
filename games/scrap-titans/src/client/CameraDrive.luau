@@ -13,7 +13,7 @@ export type Shot = (t: number) -> (CFrame, number?)
 export type Target = { model: Model, part: BasePart, point: Vector3, dist: number }
 
 local driveRemote: UnreliableRemoteEvent? = nil
-local mode = "pick"
+local mode = "title"
 local mechId: number? = nil
 local garageFocus = Vector3.new(0, 6, 150)
 local menuOpen = false
@@ -36,6 +36,7 @@ local orbitDrag = false
 local orbitTouch: InputObject? = nil
 local lastTouch = Vector2.zero
 local settle = Vector3.zero
+local size = 1 -- of the machine you drive; the view follows it with a short swell
 
 CameraDrive.Target = nil :: Target?
 CameraDrive.Firing = false
@@ -72,12 +73,12 @@ local function getMapFolder(): Instance?
 end
 
 local function driving(): boolean
-	return mode == "hub" or mode == "match" or mode == "raid" or mode == "range"
+	return mode == "hub" or mode == "match" or mode == "raid" or mode == "range" or mode == "climb"
 end
 CameraDrive.driving = driving
 
 local function locked(): boolean
-	return (mode == "match" or mode == "raid" or mode == "range")
+	return (mode == "match" or mode == "raid" or mode == "range" or mode == "climb")
 		and not menuOpen
 		and shot == nil
 		and UserInputService.MouseEnabled
@@ -394,7 +395,14 @@ local function sendDrive(cam: Camera, mine: Model)
 	end
 end
 
-local function chase(cam: Camera, _mine: Model, core: BasePart, dt: number)
+local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
+	local cell = mine:GetAttribute("Cell")
+	local want1 = if type(cell) == "number" then cell / 2 else 1
+	if yawGoal then
+		size = want1
+	else
+		size += (want1 - size) * (1 - math.exp(-dt * 4))
+	end
 	if yawGoal then
 		-- First frame with a new body: look the way it faces.
 		yawGoal = nil
@@ -408,13 +416,15 @@ local function chase(cam: Camera, _mine: Model, core: BasePart, dt: number)
 	end
 	local boss = mode == "raid"
 	local rot = CFrame.fromOrientation(pitch, yaw, 0)
-	local pivot = core.Position + Vector3.new(0, 4.4, 0)
+	local pivot = core.Position + Vector3.new(0, 4.4 * size, 0)
 	lastFocus = CFrame.new(pivot)
-	local back = dist + (if boss then 5 else 0)
-	local side = rot:VectorToWorldSpace(Vector3.new(7.4, 0, 0))
+	-- A little less than in step with your size, so a bigger you also fills more of the picture.
+	local pull = size ^ 0.86
+	local back = dist * pull + (if boss then 5 else 0)
+	local side = rot:VectorToWorldSpace(Vector3.new(7.4 * pull, 0, 0))
 	-- Looking down turns the head more than it lifts the camera, so the far side of the yard stays in the frame.
 	local lift = CFrame.fromOrientation(if pitch < -0.1 then -0.1 + (pitch + 0.1) * 0.2 else pitch, yaw, 0)
-	local want = lift:VectorToWorldSpace(Vector3.new(0, 1.6, back)) + side
+	local want = lift:VectorToWorldSpace(Vector3.new(0, 1.6 * pull, back)) + side
 	local map = getMapFolder()
 	if map then
 		local block = workspace:Raycast(pivot, want, wallParams)

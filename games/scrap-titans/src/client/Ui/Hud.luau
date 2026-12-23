@@ -24,7 +24,7 @@ local C = Enum.TextXAlignment.Center
 local gui: ScreenGui
 local overlay: ScreenGui
 local mode = "none"
-local FIGHT: { [string]: boolean } = { match = true, raid = true, range = true }
+local FIGHT: { [string]: boolean } = { match = true, raid = true, range = true, climb = true }
 
 local mine: Doll.Live
 local target: Doll.Live
@@ -431,6 +431,11 @@ local function stepFinder(on: boolean, now: number)
 	local me = myRig()
 	local best: Rig.Rig? = nil
 	local far = math.huge
+	if on and mode == "climb" then
+		for _, r in Rig.All do
+			on = on and r.dropAt == nil -- he is still in the sky
+		end
+	end
 	if on and cam and me then
 		for _, r in Rig.All do
 			if r.side == "foe" and r.model.Parent then
@@ -461,7 +466,8 @@ local function stepFinder(on: boolean, now: number)
 		if onShow and dir.Y < -0.6 then
 			finder.root.Visible = false
 		end
-		finder.dist.Text = `{math.floor(far * 0.28 + 0.5)} m`
+		finder.dist.Text = if mode == "climb" then "" else `{math.floor(far * 0.28 + 0.5)} m`
+		finder.dist.Visible = mode ~= "climb"
 	end
 end
 
@@ -522,7 +528,7 @@ end
 local stampHost: Frame
 local lastStamp = 0
 -- mute: the event has a sound of its own, so the word lands silently.
-function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?)
+function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?, hold: number?)
 	local wait = math.max(0, lastStamp + 0.5 - os.clock())
 	lastStamp = os.clock() + wait
 	task.delay(wait, function()
@@ -550,7 +556,7 @@ function Hud.stamp(text: string, color: Color3, big: boolean?, mute: boolean?)
 		if not mute then
 			Sfx.play("stamp")
 		end
-		task.delay(if big then 1.5 else 0.95, function()
+		task.delay(hold or (if big then 1.5 else 0.95), function()
 			if onShow ~= t then
 				return
 			end
@@ -616,6 +622,8 @@ local function setCoach(keys: { string }, words: string)
 		Sfx.play("open")
 	end
 end
+
+Hud.coach = setCoach
 
 -- ---------------------------------------------------------------- plates over other mechs
 type Plate = {
@@ -1097,6 +1105,10 @@ local function step(dt: number)
 		end
 	end
 	stepFinder(showCross, now)
+	if mode == "climb" then
+		-- ClimbHud draws the rest.
+		return
+	end
 	-- plates follow heads (skip hidden plates!)
 	for id, p in plates do
 		local r = Rig.All[id]
@@ -1346,8 +1358,16 @@ function Hud.setMode(m: string, answer: string?)
 	end
 	gui.Enabled = fight
 	overlay.Enabled = fight
-	show(parts.mineRoot, fight, UDim2.fromOffset(-340, 60), UDim2.new())
-	show(gunHost, fight, UDim2.fromOffset(440, 60), UDim2.new())
+	local team = fight and m ~= "climb"
+	if stampHost.Parent then
+		-- Below the foe's name and the pips.
+		(stampHost.Parent :: Frame).Position = UDim2.fromScale(0.5, if m == "climb" then 0.24 else 0.17)
+	end
+	if m == "climb" then
+		grabTag.Enabled = false
+	end
+	show(parts.mineRoot, team, UDim2.fromOffset(-340, 60), UDim2.new())
+	show(gunHost, team, UDim2.fromOffset(440, 60), UDim2.new())
 	show(parts.score, m == "match", UDim2.fromOffset(0, -150), UDim2.new())
 	show(parts.boss, m == "raid", UDim2.fromOffset(0, -150), UDim2.new())
 	if not fight then
@@ -1386,6 +1406,16 @@ function Hud.setMode(m: string, answer: string?)
 			Hud.stamp("BRING IT DOWN", Art.Orange, true)
 			Sfx.play("horn")
 		end
+	end
+end
+
+-- The climb's one key on a touch screen: there only while a part lies in reach.
+function Hud.bolt(on: boolean)
+	local b = parts.touchGrab :: Box.Button?
+	if touchHost and b then
+		b.root.Visible = on
+		b.text("BOLT ON")
+		b.color("yellow")
 	end
 end
 
@@ -1440,6 +1470,9 @@ function Hud.init()
 	end
 	local clubbed = -9
 	Fx.OnShear = function()
+		if mode == "climb" then
+			return
+		end
 		learned.shear = true
 		-- A club hit that takes a limb is one event, and the club gets the credit.
 		if os.clock() - clubbed > 1.2 then

@@ -4,6 +4,7 @@
 -- Broken parts keep their dress and ride the server's debris.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -92,6 +93,7 @@ export type Rig = {
 	stale: boolean, -- new parts are on their way; keep the old shell until they are here
 	dropAt: number?, -- falling out of the sky since
 	sparkAt: number,
+	socket: string, -- where the last limb went on
 }
 
 local Rig = {}
@@ -377,8 +379,9 @@ local function dress(rig: Rig)
 				local b = hollow[piece.key]
 				local mesh, offset = pieceMesh(piece, folder)
 				if mesh and b.seat and not piece.glow then
-					mesh.Material = Enum.Material.ForceField
+					mesh.Material = Enum.Material.Neon
 					mesh.Color = Art.Yellow
+					mesh.Transparency = 0.6
 					mesh.CastShadow = false
 					local at = CFrame.new((b.seat - Vector3.new(0, 2, 0)) * 2)
 					local s: Shell = {
@@ -424,6 +427,7 @@ local function redress(rig: Rig)
 			local chunk = s.part.Parent
 			if s.free and chunk and chunk:GetAttribute("BoltTo") == rig.id then
 				s.mesh.Transparency = 1
+				rig.socket = tostring(chunk:GetAttribute("BoltSocket"))
 			end
 		end
 	end
@@ -489,6 +493,7 @@ local function build(model: Model, root: BasePart, id: number)
 		stale = false,
 		dropAt = if model:GetAttribute("Drop") then os.clock() else nil,
 		sparkAt = 0,
+		socket = "armL",
 	}
 	dress(rig)
 	if side == "foe" or side == "ally" then
@@ -1020,13 +1025,15 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		-- The empty socket spits sparks now and then.
 		if rig.side == "own" and now > rig.sparkAt then
 			rig.sparkAt = now + 0.35 + math.random() * 0.7
+			local cb = Rig.OnSpark
 			for _, s in rig.shells do
 				if s.hollow then
-					local cb = Rig.OnSpark
+					s.mesh.Transparency = 0.35
+					TweenService:Create(s.mesh, TweenInfo.new(0.3), { Transparency = 0.66 }):Play()
 					if cb then
 						cb((torso * CFrame.new(4 * k * s.piece.side, 0, 0)).Position)
+						cb = nil
 					end
-					break
 				end
 			end
 		end
@@ -1143,6 +1150,12 @@ local function stepBench(now: number)
 	end
 end
 
+-- Hit-stop: every machine freezes in its pose for a moment.
+local heldUntil = 0
+function Rig.hold(time: number)
+	heldUntil = math.max(heldUntil, os.clock() + time)
+end
+
 function Rig.start()
 	bin.Parent = workspace
 	task.spawn(Parts.build)
@@ -1161,6 +1174,9 @@ function Rig.start()
 		local cam = workspace.CurrentCamera
 		local eye = if cam then cam.CFrame.Position else Vector3.zero
 		dt = math.min(dt, 0.05)
+		if now < heldUntil then
+			return
+		end
 		table.clear(moveParts)
 		table.clear(moveTo)
 		stepBench(now)

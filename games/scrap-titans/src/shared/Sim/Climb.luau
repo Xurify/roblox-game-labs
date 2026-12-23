@@ -78,7 +78,7 @@ local ROWS: { Row } = {
 		limb = 300,
 		dps = 26,
 		speed = 17,
-		range = 62,
+		range = 40,
 		accuracy = 0.45,
 		reaction = 0.9,
 	},
@@ -96,7 +96,7 @@ local ROWS: { Row } = {
 		limb = 800,
 		dps = 60,
 		speed = 23,
-		range = 52,
+		range = 40,
 		accuracy = 0.6,
 		reaction = 0.6,
 	},
@@ -114,7 +114,7 @@ local ROWS: { Row } = {
 		limb = 1300,
 		dps = 110,
 		speed = 19,
-		range = 85,
+		range = 60,
 		accuracy = 0.65,
 		reaction = 0.5,
 	},
@@ -132,7 +132,7 @@ local ROWS: { Row } = {
 		limb = 1800,
 		dps = 170,
 		speed = 24,
-		range = 80,
+		range = 56,
 		accuracy = 0.7,
 		reaction = 0.4,
 	},
@@ -150,7 +150,7 @@ local ROWS: { Row } = {
 		limb = 2600,
 		dps = 220,
 		speed = 21,
-		range = 95,
+		range = 64,
 		accuracy = 0.75,
 		reaction = 0.35,
 	},
@@ -191,7 +191,7 @@ end
 
 function Climb.loot(rung: number): string
 	local r = ROWS[rung]
-	return if r then r.loot else "FIRST ARM"
+	return if r then r.loot else "ARM"
 end
 
 function Climb.height(worn: Worn): number
@@ -211,7 +211,7 @@ function Climb.hull(height: number): number
 	return 50 * height
 end
 function Climb.limb(height: number): number
-	return 15 * height
+	return 38 * height
 end
 function Climb.speed(height: number): number
 	return 27 + 0.55 * height

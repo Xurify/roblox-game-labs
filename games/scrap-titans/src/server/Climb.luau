@@ -124,21 +124,26 @@ local function dropFoe(run: Run, now: number)
 	local worn: Graft.Worn = { armR = f.part, armL = f.side }
 	local bigMult, smallMult = Rules.foeMults(f, GUNS)
 	local hero = mine(run)
-	-- It lands in the open, 58 studs or more from you and facing you.
+	-- It lands in the open, a few of its own lengths from you and facing you.
 	local from = if hero then hero.root.Position else run.arena.center
 	local toMid = run.arena.center - from
 	toMid = Vector3.new(toMid.X, 0, toMid.Z)
 	local way = if toMid.Magnitude > 4 then toMid.Unit else Vector3.new(0, 0, -1)
-	local spot = Vector3.new(from.X, run.arena.center.Y + 0.2, from.Z) + way * (52 + f.height)
+	local spot = Vector3.new(from.X, run.arena.center.Y + 0.2, from.Z) + way * (34 + f.height)
 	local blocks = Graft.blocks(worn, f.paint)
 	for _, b in blocks do
 		if b.power then
 			b.power *= if b.limb == "armR" then bigMult else smallMult
 		end
+		-- Only the big part comes off. The plain arm belongs to the body and is shot down with it.
+		if b.limb == "armL" then
+			b.limb, b.joint = nil, nil
+		end
 	end
+	worn.armL = nil
 	local m = Mechs.spawn({
 		blocks = blocks,
-		name = "Climber",
+		name = f.name,
 		pilot = f.name,
 		team = 2,
 		zone = run.zone,
@@ -149,7 +154,7 @@ local function dropFoe(run: Run, now: number)
 			cell = Rules.cell(f.height),
 			speed = f.speed,
 			hull = f.hull,
-			limb = { armR = f.limb, armL = f.limb * 0.7 },
+			limb = { armR = f.limb },
 			worn = worn,
 		},
 		drop = true,
@@ -327,6 +332,7 @@ local function land(run: Run, m: Mechs.Mech, fl: Flight, now: number)
 		loot = Rules.loot(fl.part.rung),
 		from = before,
 		swapped = old ~= nil,
+		back = run.height <= run.peak - 0.05 or run.height <= before + 0.05,
 	})
 end
 
@@ -382,6 +388,7 @@ local function finish(run: Run)
 	clearLoose(run, 0)
 	Net.sync(run.player, "climbend", {
 		won = run.won,
+		foe = Rules.foe(math.max(1, run.rung), 0, 0).name,
 		wrecks = run.wrecks,
 		total = Rules.Rungs,
 		height = run.peak,

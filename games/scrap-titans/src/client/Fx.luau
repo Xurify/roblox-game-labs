@@ -20,6 +20,7 @@ Fx.OnHurt = nil :: ((from: Vector3?, amount: number) -> ())?
 Fx.OnShear = nil :: ((pos: Vector3, blocks: number, victim: number) -> ())?
 Fx.OnClub = nil :: ((event: string, pos: Vector3, rig: Rig.Rig?) -> ())?
 Fx.OnShot = nil :: ((mech: number, weapon: string) -> ())?
+Fx.Solo = false -- one against one: few, clear sounds, and silence around the two that matter
 Fx.Heat = 0 -- how loud the last few seconds were; music follows it
 
 local rgb = Color3.fromRGB
@@ -208,7 +209,52 @@ end
 -- Which machine is mine, or was last: the number outlives the wreck.
 local myId: number? = nil
 local nextCrash, nextBusy = 0, 0
+-- In the climb each kind of sound has a lane of its own with a rest between two cues.
+local lanes: { [string]: number } = {}
+local hushUntil = 0
+local REST: { [string]: { number } } = { -- mine, theirs
+	burst = { 0.95, 1.3 },
+	arcs = { 1, 1.1 },
+	stomp = { 1.5, 1.7 },
+	explosion = { 1.4, 0.9 },
+	["break"] = { 2.4, 2.4 },
+	hurt = { 1.6, 1.6 },
+}
+local SOLO: { [string]: string } = { blaster = "burst", arc = "arcs" }
+local function solo(name: string, mine: boolean): string?
+	local now = os.clock()
+	local as = SOLO[name] or name
+	if now < hushUntil or as == "servo" or as == "ping" or as == "hitmark" then
+		return nil
+	end
+	local rest = REST[as]
+	if rest then
+		local lane = as .. (if mine then "1" else "2")
+		if now < (lanes[lane] or 0) then
+			return nil
+		end
+		lanes[lane] = now + (if mine then rest[1] else rest[2])
+	end
+	return as
+end
+-- Everything that is not the moment itself holds its breath.
+local function hush(time: number)
+	if Fx.Solo then
+		hushUntil = math.max(hushUntil, os.clock() + time)
+	end
+end
+local function cue(name: string, mine: boolean, o: Sfx.PlayOpts)
+	local as: string? = if Fx.Solo then solo(name, mine) else name
+	if as then
+		Sfx.play(as, o)
+	end
+end
 local function hear(name: string, pos: Vector3, mine: boolean, o: Sfx.PlayOpts, crash: boolean?)
+	if Fx.Solo then
+		o.at = pos
+		cue(name, mine, o)
+		return
+	end
 	local now = os.clock()
 	if not mine then
 		if crash then
@@ -501,7 +547,10 @@ local function impact(pos: Vector3, color: Color3, force: number)
 	})
 end
 
-local function blast(pos: Vector3, radius: number, silent: boolean?)
+local function blast(pos: Vector3, radius: number, silent: boolean?, mine: boolean?)
+	if Fx.Solo then
+		radius = math.min(radius, 9)
+	end
 	local k = math.clamp(radius / 10, 0.6, 3)
 	glow(pos, FIRE, 14, radius * 4, 24)
 	bit(
@@ -532,7 +581,8 @@ local function blast(pos: Vector3, radius: number, silent: boolean?)
 			fade = 0.3,
 		})
 	end
-	for _ = 1, math.floor(3 * k) do
+	-- With one foe in view the smoke of a big shell would hide him.
+	for _ = 1, if Fx.Solo then 0 else math.floor(3 * k) do
 		bit("puff", pos + around(radius * 0.2), {
 			vel = V(math.random() - 0.5, 1.2, math.random() - 0.5) * 9,
 			drag = 0.8,
@@ -546,7 +596,7 @@ local function blast(pos: Vector3, radius: number, silent: boolean?)
 		})
 	end
 	if not silent then
-		Sfx.play("explosion", { at = pos, range = 420, power = math.clamp(k / 4, 0.3, 1) })
+		cue("explosion", mine == true, { at = pos, range = 420, power = math.clamp(k / 4, 0.3, 1) })
 	end
 	local d = (eye() - pos).Magnitude
 	if d < 170 then
@@ -555,7 +605,7 @@ local function blast(pos: Vector3, radius: number, silent: boolean?)
 	Fx.Heat = math.min(1, Fx.Heat + 0.12)
 end
 
-local function zap(from: Vector3, to: Vector3)
+local function zap(from: Vector3, to: Vector3, mine: boolean)
 	local last = from
 	local n = 5
 	for i = 1, n do
@@ -567,7 +617,7 @@ local function zap(from: Vector3, to: Vector3)
 		last = p
 	end
 	impact(to, rgb(170, 120, 255), 0.8)
-	Sfx.play("arc", { at = from, range = 260 })
+	cue("arc", mine, { at = from, range = 260 })
 end
 
 local LOOKS: { [string]: { color: Color3, width: number, life: number, sound: string, force: number } } = {
@@ -649,7 +699,7 @@ local function tracer(item: { any })
 		pitch = 0.92 + math.random() * 0.16,
 	})
 	-- A ricochet now and then reads as metal; one per shot is only noise.
-	if mine and os.clock() - pinged > 1.2 then
+	if mine and not Fx.Solo and os.clock() - pinged > 1.2 then
 		pinged = os.clock()
 		Sfx.play("ping", { at = hit, range = 180 })
 	end
@@ -682,7 +732,9 @@ local function lob(item: { any })
 			Fx.OnShot(item[5], "mortar")
 		end
 	end
-	Sfx.play("mortar", { at = from, range = 340 })
+	if not (Fx.Solo and own(item[5])) then
+		cue("mortar", false, { at = from, range = 340 })
+	end
 	bit("star", from, { size = 2.6, to = 4, c0 = rgb(255, 244, 210), c1 = FIRE, life = 0.1, fade = 0.4 })
 	dust(from, 4, 6, 1.6)
 	-- where it will land
@@ -852,12 +904,12 @@ function handlers.zap(i)
 				Fx.OnShot(i[4], "arc")
 			end
 		end
-		zap(from, i[3] :: Vector3)
+		zap(from, i[3] :: Vector3, own(i[4]))
 	end
 end
 function handlers.boom(i)
 	if isV(i[2]) then
-		blast(i[2] :: Vector3, if type(i[3]) == "number" then i[3] else 10)
+		blast(i[2] :: Vector3, if type(i[3]) == "number" then i[3] else 10, false, own(i[4]))
 	end
 end
 function handlers.pop(i)
@@ -922,7 +974,9 @@ function handlers.shed(i)
 		)
 		shards(pos, 9, tint, 26, 1.1)
 		dust(pos, 5, 8, 2)
-		hear("shear", pos, own(i[4]), { range = 380 }, true)
+		if not Fx.Solo then
+			hear("shear", pos, own(i[4]), { range = 380 }, true)
+		end
 		task.spawn(landing, pos)
 		if rig then
 			Rig.hurt(rig.id, 1)
@@ -1180,8 +1234,13 @@ end
 function handlers.hm(i)
 	if isV(i[2]) and type(i[3]) == "number" then
 		local broke = i[4] == true
-		say(i[2] :: Vector3, tostring(math.floor(i[3] + 0.5)), if broke then Art.Yellow else Art.White, false)
-		Sfx.play("hitmark", { power = if broke then 1 else 0.5 })
+		-- One against one the bar and the falling plates say enough.
+		if not Fx.Solo then
+			say(i[2] :: Vector3, tostring(math.floor(i[3] + 0.5)), if broke then Art.Yellow else Art.White, false)
+		end
+		if not Fx.Solo then
+			Sfx.play("hitmark", { power = if broke then 1 else 0.5 })
+		end
 		if type(i[5]) == "number" then
 			Rig.hurt(i[5], if broke then 0.6 else 0.25)
 		end
@@ -1201,7 +1260,7 @@ function handlers.shear(i)
 end
 function handlers.hurt(i)
 	local amount = if type(i[3]) == "number" then i[3] else 10
-	Sfx.play("hurt", { power = math.clamp(amount / 40, 0.3, 1) })
+	cue("hurt", true, { power = math.clamp(amount / 40, 0.3, 1) })
 	CameraDrive.shake(math.clamp(amount / 90, 0.12, 0.5))
 	if Fx.OnHurt then
 		Fx.OnHurt(if isV(i[2]) then i[2] :: Vector3 else nil, amount)
@@ -1226,6 +1285,31 @@ function Fx.handleBatch(batch: any)
 			end
 		end
 	end
+end
+
+-- A limb is pulled over to a shoulder: cables, a rising pull, and quiet for the slam.
+function handlers.boltfly(i)
+	local rig = if type(i[2]) == "number" then Rig.get(i[2]) else nil
+	if rig and isV(i[3]) then
+		local pos = i[3] :: Vector3
+		Sfx.play("reel")
+		hush(0.9)
+		for k = 0, 5 do
+			task.delay(k * 0.05, function()
+				local h = rig.root.Position + V(0, 3 * rig.k, 0)
+				streak(h, pos:Lerp(h, k / 6) + around(1.5), Art.Yellow, 1.1, 0.12)
+			end)
+		end
+	end
+end
+
+-- An arm comes off, theirs or yours.
+function Fx.tear(mine: boolean)
+	Sfx.play("tearoff", { pitch = if mine then 0.8 else 1 })
+	hush(0.75)
+	Rig.hold(0.07)
+	Motion.kickFov(if mine then 7 else -7)
+	CameraDrive.shake(0.6)
 end
 
 Fx.dust = dust
@@ -1323,7 +1407,7 @@ function Fx.init()
 		})
 	end
 	Rig.OnLift = function(rig)
-		if rig.side == "own" and os.clock() - whirred > 2.4 then
+		if rig.side == "own" and not Fx.Solo and os.clock() - whirred > 2.4 then
 			whirred = os.clock()
 			Sfx.play("servo", { at = rig.pos, range = 110, vol = 0.5 })
 		end
@@ -1332,6 +1416,63 @@ function Fx.init()
 		shards(pos, 4, tint, 15, size.X * 0.45)
 		glow(pos, FIRE, 5, 14, 8)
 		hear("break", pos, false, { range = 200 })
+	end
+	Rig.OnSpark = function(pos: Vector3)
+		glow(pos, FIRE, 4, 9, 9)
+	end
+	Rig.OnLand = function(rig: Rig.Rig)
+		local at = rig.pos - V(0, 9.5 * rig.k, 0)
+		Sfx.play("dropin", { at = rig.pos, range = 420, pitch = 1.15 - rig.k * 0.14 })
+		dust(at, 16, 26 * rig.k, 5 * rig.k)
+		dust(at, 9, 12 * rig.k, 7 * rig.k)
+		bit("ring", at + V(0, 0.6, 0), {
+			size = 8 * rig.k,
+			to = 58 * rig.k,
+			c0 = rgb(255, 226, 180),
+			c1 = DUST,
+			life = 0.5,
+			fade = 0.4,
+			rot = CFrame.identity,
+			still = true,
+		})
+		CameraDrive.shake(math.clamp(0.35 + rig.k * 0.3, 0, 1))
+	end
+	Rig.OnGrow = function(rig: Rig.Rig, grew: boolean)
+		if rig.side ~= "own" then
+			return
+		end
+		if not grew then
+			return
+		end
+		-- The slam: white flash at the socket, a ring over the ground, a beat of stillness.
+		local at = Rig.socket(rig, rig.socket)
+		Sfx.play("bolton", { pitch = 1.1 - rig.goal * 0.12 })
+		hush(0.7)
+		Rig.hold(0.1)
+		glow(at, rgb(255, 236, 170), 26, 60, 46)
+		bit("star", at, {
+			size = 6 * rig.goal,
+			to = 13 * rig.goal,
+			c0 = Color3.new(1, 1, 1),
+			c1 = Art.Yellow,
+			life = 0.2,
+			fade = 0.35,
+		})
+		shards(at, 10, Art.Yellow, 24, 0.8)
+		local foot = rig.pos - V(0, 9.5 * rig.goal, 0)
+		dust(foot, 12, 20 * rig.goal, 3.4 * rig.goal)
+		bit("ring", foot + V(0, 0.6, 0), {
+			size = 5 * rig.goal,
+			to = 34 * rig.goal,
+			c0 = Color3.new(1, 1, 1),
+			c1 = Art.Yellow,
+			life = 0.4,
+			fade = 0.4,
+			rot = CFrame.identity,
+			still = true,
+		})
+		CameraDrive.shake(0.65)
+		Motion.kickFov(-9)
 	end
 	Rig.OnSwing = function(rig)
 		Sfx.play("swing", { at = rig.pos, range = 220 })

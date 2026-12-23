@@ -26,6 +26,8 @@ local Hub = require(script.Parent.Ui.Hub)
 local Hud = require(script.Parent.Ui.Hud)
 local Menu = require(script.Parent.Ui.Menu)
 local News = require(script.Parent.Ui.News)
+local ClimbEnd = require(script.Parent.Ui.ClimbEnd)
+local ClimbHud = require(script.Parent.Ui.ClimbHud)
 local Pick = require(script.Parent.Ui.Pick)
 local Results = require(script.Parent.Ui.Results)
 local Hero = require(script.Parent.Mech.Hero)
@@ -57,6 +59,7 @@ end
 News.init()
 News.quiet(true)
 Hud.init()
+ClimbHud.init()
 Hub.init(sendAction)
 Hero.start()
 Menu.init(sendAction)
@@ -66,6 +69,7 @@ Tester.init(testerRemote)
 local mode = "none"
 local pending: { [string]: any }? = nil
 local results: { [string]: any }? = nil
+local ending: { [string]: any }? = nil
 local welcome: { [string]: any }? = nil
 local center = Vector3.zero
 
@@ -92,9 +96,12 @@ local function enter(payload: { [string]: any })
 		if new ~= "hub" then
 			News.put()
 		end
-		if new ~= "pick" then
-			Pick.hide()
+		if new ~= "climbend" then
+			ClimbEnd.hide()
 		end
+		Pick.hide()
+		Fx.Solo = new == "climb"
+		ClimbHud.show(new == "climb")
 		CameraDrive.cine(nil)
 		CameraDrive.setMode(new, mechId)
 		player:SetAttribute("Team", payload.team)
@@ -110,11 +117,14 @@ local function enter(payload: { [string]: any })
 		if new == "results" then
 			News.hush()
 		end
-		News.quiet(new == "match" or new == "raid" or new == "pick" or new == "results")
-		if new == "pick" then
-			Pick.show(function(id: string)
-				sendAction("pickStarter", { id = id })
-			end)
+		News.quiet(new ~= "hub" and new ~= "garage" and new ~= "range")
+		if new == "climbend" then
+			News.hush()
+			CameraDrive.cine(lap)
+			if ending then
+				ClimbEnd.show(ending, sendAction)
+				ending = nil
+			end
 		elseif new == "results" then
 			CameraDrive.cine(lap)
 			if results then
@@ -122,14 +132,20 @@ local function enter(payload: { [string]: any })
 				results = nil
 			end
 		end
-		Audio.mode(new == "match" or new == "raid")
-		Audio.intensity(if new == "match" or new == "raid" then 0.55 elseif new == "results" then 0.3 else 0.2)
+		Audio.mode(new == "match" or new == "raid" or new == "climb")
+		Audio.intensity(
+			if new == "climb"
+				then 0.4
+				elseif new == "match" or new == "raid" then 0.55
+				elseif new == "results" then 0.3
+				else 0.2
+		)
 		if new == "hub" and welcome then
 			News.welcome(welcome, sendAction)
 			welcome = nil
 		end
 	end
-	if was == new or was == "none" or new == "results" then
+	if was == new or was == "none" or new == "results" or new == "climbend" then
 		swap()
 	else
 		task.spawn(Title.wipe, swap)
@@ -169,6 +185,10 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 			CameraDrive.setGarageFocus(payload.padPos :: Vector3)
 			Scene.moveBench(payload.padPos :: Vector3)
 		end
+	elseif topic == "climb" then
+		ClimbHud.update(payload)
+	elseif topic == "climbend" then
+		ending = payload
 	elseif topic == "match" then
 		Hud.updateMatch(payload)
 	elseif topic == "raid" then
@@ -256,7 +276,7 @@ local acc, engineAt = 0, 0
 RunService.Heartbeat:Connect(function(dt: number)
 	acc += dt
 	engineAt += dt
-	if engineAt > 0.12 and (mode == "match" or mode == "raid") then
+	if engineAt > 0.12 and (mode == "match" or mode == "raid" or mode == "climb") then
 		engineAt = 0
 		local m = CameraDrive.myMech()
 		local id = if m then m:GetAttribute("Id") :: number? else nil
@@ -291,9 +311,10 @@ task.spawn(function()
 	Title.play(function()
 		local p = pending
 		pending = nil
-		News.quiet(false)
 		if p then
 			enter(p)
+		else
+			sendAction("climb")
 		end
 	end)
 end)

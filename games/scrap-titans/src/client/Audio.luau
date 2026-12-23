@@ -195,6 +195,121 @@ def("arc", {
 	gap = 0.06,
 	group = "world",
 })
+-- The climb: one robot against one, so a stream of fire is one phrase of three shots, not three cues.
+def("burst", {
+	layers = {
+		{ s = "bite", pitch = 2.3, vol = 0.16, len = 0.08, drive = 0.4 },
+		{ s = "boom", pitch = 2.5, vol = 0.4, len = 0.5 },
+		{ s = "boom", pitch = 2.7, vol = 0.32, len = 0.45, at = 0.3 },
+		{ s = "bite", pitch = 2.5, vol = 0.1, len = 0.08, drive = 0.4, at = 0.3 },
+		{ s = "boom", pitch = 2.4, vol = 0.36, len = 0.5, at = 0.6 },
+		{ s = "step2", pitch = 1.4, vol = 0.16, at = 0.66 },
+	},
+	jitter = 0.05,
+	group = "world",
+})
+def("arcs", {
+	layers = {
+		{ s = "bite", pitch = 3, vol = 0.18, drive = 0.8, low = -30 },
+		{ s = "tone", semi = -17, hold = 0.8, a = 0.02, r = 0.12, vol = 0.07, drive = 0.95, trem = 31 },
+		{ s = "bite", pitch = 2.4, vol = 0.13, at = 0.34, drive = 0.8, low = -30 },
+		{ s = "bite", pitch = 2.8, vol = 0.13, at = 0.62, drive = 0.8, low = -30 },
+	},
+	jitter = 0.1,
+	group = "world",
+})
+-- The two best moments of the game, louder than anything else in it. A shoulder tears: a strained groan, the
+-- crack, sheet steel ripping, and the weight letting go.
+def("tearoff", {
+	layers = {
+		{ s = "tone", semi = -9, to = 1.7, hold = 0.12, a = 0.01, r = 0.03, vol = 0.2, drive = 0.95, wide = 30 },
+		{ s = "bite", pitch = 1.2, vol = 0.8, len = 0.12, drive = 0.9, at = 0.1 },
+		{ s = "bite", pitch = 0.6, vol = 0.8, drive = 0.9, low = -8, at = 0.13 },
+		{ s = "tone", semi = 7, to = 0.3, hold = 0.6, r = 0.25, vol = 0.24, drive = 0.9, wide = 40, at = 0.13 },
+		{ s = "boom", pitch = 0.9, vol = 1, at = 0.13, wet = true },
+		{ s = "thud", pitch = 0.4, vol = 1, at = 0.14 },
+		{ s = "note", semi = 0, vol = 0.4, drive = 0.85, at = 0.16, echo = 0.6 },
+	},
+	gap = 0.3,
+	group = "big",
+	duck = 0.95,
+	duckTime = 0.8,
+})
+-- It flies in: a rising pull that ends in nothing, so the slam lands in silence.
+def("reel", {
+	layers = {
+		{ s = "tone", semi = -24, to = 3.4, hold = 0.27, a = 0.05, r = 0.02, vol = 0.16, drive = 0.8, trem = 30 },
+		{ s = "air", pitch = 0.8, to = 2.8, hold = 0.27, a = 0.2, r = 0.02, vol = 0.34 },
+	},
+	gap = 0.2,
+	group = "big",
+	duck = 0.95,
+	duckTime = 0.9,
+})
+-- Steel on steel, three bolts, and a horn chord: you are bigger now.
+def("bolton", {
+	layers = {
+		{ s = "thud", pitch = 0.42, vol = 1 },
+		{ s = "boom", pitch = 0.7, vol = 1, wet = true },
+		{ s = "note", semi = -5, vol = 0.5, drive = 0.7, echo = 0.5 },
+		{ s = "step", pitch = 1.7, vol = 0.5, at = 0.13 },
+		{ s = "step", pitch = 1.8, vol = 0.5, at = 0.2 },
+		{ s = "step", pitch = 1.9, vol = 0.5, at = 0.27 },
+		{
+			s = "tone",
+			semi = -24,
+			hold = 0.7,
+			a = 0.03,
+			r = 0.5,
+			vol = 0.26,
+			drive = 0.75,
+			chorus = 0.5,
+			at = 0.24,
+			wet = true,
+		},
+		{
+			s = "tone",
+			semi = -17,
+			hold = 0.7,
+			a = 0.03,
+			r = 0.5,
+			vol = 0.2,
+			drive = 0.75,
+			chorus = 0.5,
+			at = 0.24,
+			wet = true,
+		},
+		{
+			s = "tone",
+			semi = -12,
+			hold = 0.7,
+			a = 0.05,
+			r = 0.5,
+			vol = 0.14,
+			drive = 0.7,
+			wide = 14,
+			at = 0.3,
+			wet = true,
+		},
+	},
+	gap = 0.3,
+	group = "big",
+	duck = 0.95,
+	duckTime = 1.1,
+})
+-- Thirty tonnes out of the sky.
+def("dropin", {
+	layers = {
+		{ s = "boom", pitch = 0.5, vol = 1, wet = true },
+		{ s = "thud", pitch = 0.4, vol = 1 },
+		{ s = "rumble", pitch = 0.6, hold = 0.8, a = 0.01, r = 0.6, vol = 0.6 },
+		{ s = "note", semi = -10, vol = 0.24, drive = 0.8, at = 0.03, echo = 0.5 },
+	},
+	gap = 0.5,
+	group = "big",
+	duck = 0.6,
+	duckTime = 0.7,
+})
 def("ping", {
 	layers = {
 		{ s = "step", pitch = 1.9, vol = 0.5 },

@@ -40,6 +40,7 @@ local LIGHTGUN = rgb(150, 158, 170)
 
 local KITS: { [string]: { Color3 | string } } = {
 	Scrapper = { Art.Yellow, Art.White, "A" },
+	Climber = { Art.Yellow, Art.White, "A" },
 	Longshot = { rgb(48, 108, 222), Art.White, "B" },
 	Bruiser = { Art.Red, rgb(214, 204, 184), "C" },
 	Bulwark = { rgb(92, 150, 84), rgb(222, 214, 190), "C" },

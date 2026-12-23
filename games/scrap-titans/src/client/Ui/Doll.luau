@@ -23,6 +23,7 @@ export type Options = {
 	anchor: Vector2?,
 	z: number?,
 	pose: number?,
+	real: boolean?, -- a live doll in the machine's own paint instead of grey plastic
 	lift: number?, -- shifts the picture up by this share of the mech's height
 }
 
@@ -117,7 +118,7 @@ function Doll.live(parent: Instance, options: Options?): Live
 	local v, w, cam = stage(parent, o)
 	local model: Model? = nil
 	local rig: Rig.Rig? = nil
-	local meshes: { { part: BasePart, src: BasePart, last: number, glow: boolean } } = {}
+	local meshes: { { part: BasePart, src: BasePart, last: number, glow: boolean, base: Color3 } } = {}
 	local flash: { [BasePart]: number } = {}
 	local drawn: any = nil
 	local function watch(id: number?)
@@ -143,7 +144,13 @@ function Doll.live(parent: Instance, options: Options?): Live
 				local k = p:GetAttribute("K") :: number
 				local glow = p:GetAttribute("Glow") == true
 				p.Material = Enum.Material.SmoothPlastic
-				table.insert(meshes, { part = p, src = r.parts[k], last = -1, glow = glow })
+				table.insert(meshes, {
+					part = p,
+					src = r.parts[k],
+					last = -1,
+					glow = glow,
+					base = if o.real then p.Color else PLASTIC,
+				})
 			end
 		end
 		m.Parent = w
@@ -167,8 +174,8 @@ function Doll.live(parent: Instance, options: Options?): Live
 				e.last = hp
 			end
 			local color = if hp > 0.7
-				then PLASTIC
-				elseif hp > 0.35 then Art.Yellow
+				then e.base
+				elseif hp > 0.35 then (if o.real then e.base:Lerp(rgb(60, 20, 20), 0.45) else Art.Yellow)
 				elseif hp > 0 then Art.Red
 				else rgb(20, 24, 40)
 			if (flash[p] or 0) > now then
