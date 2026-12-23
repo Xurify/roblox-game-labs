@@ -103,7 +103,7 @@ local function enter(payload: { [string]: any })
 			Scene.setCenter(center)
 		end
 		Garage.show(new == "garage")
-		Hud.setMode(new, payload.rival ~= nil)
+		Hud.setMode(new, if type(payload.rival) == "string" then payload.rival else nil)
 		Hub.setMech(mechId)
 		Hub.show(new == "hub")
 		Hub.purse(new == "hub" or new == "results" or new == "garage")
@@ -194,6 +194,7 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 end)
 
 Menu.OnOpen = function(on: boolean)
+	News.lift(on)
 	if on then
 		News.put()
 	end

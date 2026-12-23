@@ -949,6 +949,68 @@ function handlers.clubthrow(i)
 		end
 	end
 end
+-- A rival winds up to throw a torn arm. The ring closes on the fist and shuts as the arm leaves it.
+function handlers.throwwarn(i)
+	local rig = if type(i[2]) == "number" then Rig.get(i[2]) else nil
+	if rig == nil then
+		return
+	end
+	local mine = own(i[3])
+	local len = if type(i[4]) == "number" then i[4] else 0.8
+	for k = 0, 5 do
+		task.delay(k * len / 6, function()
+			glow(rig.hand.Position, rgb(255, 60, 40), if mine then 14 else 8, 26)
+		end)
+	end
+	if mine then
+		for k = 0, 1 do
+			bit("ring", rig.hand.Position, {
+				size = 34 + k * 12,
+				to = 4,
+				c0 = Art.Yellow,
+				c1 = Art.Red,
+				life = len,
+				fade = 0.9,
+				rot = CFrame.lookAt(rig.pos, eye()).Rotation * CFrame.Angles(math.pi / 2, 0, 0),
+				still = true,
+			})
+		end
+		Sfx.play("servo", { at = rig.pos, range = 400 })
+		if Fx.OnClub then
+			Fx.OnClub("incoming", rig.pos, rig)
+		end
+	end
+end
+-- The magnet snatches a flying arm out of the air.
+function handlers.clubcatch(i)
+	if not isV(i[3]) then
+		return
+	end
+	local pos = i[3] :: Vector3
+	local mine = own(i[2])
+	impact(pos, rgb(120, 235, 255), if mine then 3 else 1.6)
+	for k = 0, 1 do
+		bit("ring", pos, {
+			size = 26 + k * 10,
+			to = 3,
+			c0 = Color3.new(1, 1, 1),
+			c1 = Art.Cyan,
+			life = 0.24 + k * 0.1,
+			fade = 0.6,
+			rot = CFrame.lookAt(pos, eye()).Rotation * CFrame.Angles(math.pi / 2, 0, 0),
+			still = true,
+		})
+	end
+	Sfx.play("magnet", { at = pos, range = 300 })
+	if mine then
+		CameraDrive.shake(0.7)
+		Motion.kickFov(-10)
+		Sfx.play("clubhit", { at = pos, range = 300 })
+		if Fx.OnClub then
+			Fx.OnClub("catch", pos)
+		end
+	end
+end
 function handlers.throwhit(i)
 	if isV(i[2]) then
 		local pos = i[2] :: Vector3
@@ -972,10 +1034,13 @@ function handlers.throwhit(i)
 			CameraDrive.shake(1)
 			Motion.kickFov(-12)
 			if Fx.OnClub then
-				Fx.OnClub("bullseye", pos)
+				Fx.OnClub(if i[6] == true then "return" else "bullseye", pos)
 			end
 		elseif own(i[4]) then
 			CameraDrive.shake(1)
+			if Fx.OnClub then
+				Fx.OnClub(if i[5] == myId then "selfhit" else "hurled", pos)
+			end
 		end
 	end
 end

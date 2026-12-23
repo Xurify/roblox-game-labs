@@ -567,6 +567,16 @@ Config.Club = {
 	ThrowCost = 2, -- a throw wears the limb as much as two swings
 	BotWarning = 0.5, -- seconds a bot holds the club up before it comes down
 	BotCooldown = 2.6,
+	HurlWarning = 0.8, -- a bot winds up in plain sight before it lets a limb go
+	HurlSpeed = 92, -- slower than a player's throw, so there is time to dash or catch
+	HurlTurn = 1.1, -- how hard it bends after you; a dash beats it
+	HurlMin = 24,
+	HurlMax = 105,
+	BotReach = 34, -- a bot's magnet, a little shorter than a player's
+	CatchHold = 0.45, -- an early press keeps the magnet open this long
+	CatchRest = 0.9,
+	HotTime = 4, -- a caught limb hits harder while the fist still glows
+	HotMult = 1.6,
 }
 
 return Config

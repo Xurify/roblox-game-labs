@@ -154,4 +154,13 @@ function Brain.wantsLimb(d: number, loose: number, weapons: number, eager: boole
 	return d < 45 and roll < 0.22
 end
 
+-- With a limb in its fist, does a bot throw it now or keep walking in to swing? A grudge (the limb is the
+-- target's own arm) is thrown as soon as there is room for the target to see it coming.
+function Brain.throwsLimb(d: number, heldFor: number, grudge: boolean, roll: number): boolean
+	if d < 24 or d > 105 or heldFor < 0.9 then
+		return false
+	end
+	return grudge or roll < 0.12
+end
+
 return Brain

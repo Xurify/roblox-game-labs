@@ -7,7 +7,7 @@ Where the idea, the look and the loop come from, with links: [INSPIRATION.md](IN
 ## The loop
 1. **Pick a machine** (Scrapper, Longshot or Bruiser). You are in a 5 v 5 with bots in seconds. First to 6 wrecks.
 2. **Tear parts off.** Damage is local. Cut a joint and everything past it drops as real debris, and the mech loses that weight, that gun and that leg.
-3. **Swing what fell.** A magnet hand pulls a loose limb into your fist (E, or the button). Fire near a foe to club them with it, or press E again to throw it. Rivals can pick up your lost arm and swing it at you.
+3. **Swing what fell.** A magnet hand pulls a loose limb into your fist (E, or the button). Fire near a foe to club them with it, or press E again to throw it. Rivals do the same with your lost arm: they step back, wind up and throw it at you. Press E as it arrives to catch it, then throw it back while it is still hot for 1.6 times the damage.
 4. **Read the wreck.** The server books every point of damage by zone. The page shows what went first and the share it took.
 5. **Brace it, rematch.** One yellow button fits a legal part where you broke, then turns into REMATCH with the score between you and that pilot.
 
@@ -20,7 +20,7 @@ Around it: a build bench on a snap grid, an 8-mech Colossus raid, blueprints oth
 | Aim | mouse or arrow keys | right stick | drag on the right half |
 | Fire, swing | left mouse or F | right trigger | FIRE |
 | Dash | Shift or Space | A or left trigger | DASH |
-| Grab a limb | E | X | GRAB |
+| Grab, throw or catch a limb | E | X | GRAB, THROW, CATCH |
 
 ## Code
 - `src/shared/Sim`: pure rules with no Roblox globals, run by the Lune specs. `MechGraph` (what falls off), `Autopsy` (what broke first, what to fit), `Duel` (the fight while you were away), `Economy`, `Matchmaking`, `Brain`, `Calendar` and others.
@@ -32,7 +32,7 @@ Around it: a build bench on a snap grid, an 8-mech Colossus raid, blueprints oth
 ```bash
 bash scripts/check.sh
 ```
-Format, lint, strict types, build to `build/scrap-titans.rbxl`, then 41 specs.
+Format, lint, strict types, build to `build/scrap-titans.rbxl`, then 43 specs.
 
 ## Play it
 Open `build/scrap-titans.rbxl` in Studio and press Play (F5). F2 opens the Tester Panel. See [REPORT.md](REPORT.md) for a 60-second test.

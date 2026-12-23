@@ -117,21 +117,23 @@ local function buildMine()
 	})
 	Box.text(root, {
 		text = "ARMOUR",
-		px = 25,
+		px = 34,
+		font = Art.Display,
 		color = Art.White,
-		stroke = 2.5,
-		pos = UDim2.fromOffset(20, 232),
-		size = UDim2.fromOffset(120, 28),
+		stroke = 3,
+		pos = UDim2.fromOffset(18, 222),
+		size = UDim2.fromOffset(150, 38),
 		z = 5,
 	})
 	local dash = Box.frame(root, { pos = UDim2.fromOffset(150, 262), size = UDim2.fromOffset(92, 54), z = 5 })
 	Box.text(dash, {
 		text = "DASH",
-		px = 25,
+		px = 34,
+		font = Art.Display,
 		color = Art.White,
-		stroke = 2.5,
-		pos = UDim2.fromOffset(0, -6),
-		size = UDim2.new(1, 0, 0, 28),
+		stroke = 3,
+		pos = UDim2.fromOffset(-6, -14),
+		size = UDim2.new(1, 12, 0, 38),
 		x = C,
 	})
 	parts.pips = {}
@@ -609,11 +611,13 @@ local function setCoach(keys: { string }, words: string)
 end
 
 -- ---------------------------------------------------------------- plates over other mechs
-type Plate = { gui: BillboardGui, bar: Frame?, host: Part }
+type Plate = { gui: BillboardGui, bar: Frame?, host: Part, reach: number }
 local plates: { [number]: Plate } = {}
 local anchorFolder: Folder
 local function plateFor(rig: Rig.Rig): Plate
 	local foe = rig.side == "foe"
+	-- The pilot you came back for wears a red tag that reads across the whole arena.
+	local rival = foe and rig.model:GetAttribute("Rival") == true
 	local host = Instance.new("Part")
 	host.Name = "Plate"
 	host.Anchored = true
@@ -624,17 +628,29 @@ local function plateFor(rig: Rig.Rig): Plate
 	host.Size = Vector3.one * 0.2
 	host.Parent = anchorFolder
 	local b = Instance.new("BillboardGui")
-	b.Size = UDim2.fromOffset(if foe then 190 else 170, 52)
-	b.AlwaysOnTop = true
-	b.MaxDistance = if foe then 260 else 150
+	b.Size = UDim2.fromOffset(if rival then 260 elseif foe then 190 else 170, 52)
+	b.AlwaysOnTop = rival or not foe
+	b.Enabled = false
 	b.LightInfluence = 0
 	b.Parent = host
 	local name = (rig.model:GetAttribute("Pilot") :: string?) or rig.name
+	if rival then
+		Box.panel(
+			Box.frame(b, {
+				pos = UDim2.fromScale(0.5, 0),
+				size = UDim2.fromOffset(#name * 13 + 44, 27),
+				anchor = Vector2.new(0.5, 0),
+			}),
+			"tag-red",
+			{}
+		)
+	end
 	Box.text(b, {
-		text = name,
-		px = 18,
+		text = if rival then string.upper(name) else name,
+		z = 3,
+		px = if rival then 19 else 18,
 		font = Art.Display,
-		color = if foe then rgb(255, 186, 170) else rgb(190, 218, 255),
+		color = if rival then Art.White elseif foe then rgb(255, 186, 170) else rgb(190, 218, 255),
 		stroke = 2.5,
 		x = C,
 		size = UDim2.new(1, 0, 0, 24),
@@ -657,13 +673,15 @@ local function plateFor(rig: Rig.Rig): Plate
 		}, rgb(70, 140, 255))
 		Box.outline(d, 2.5)
 	end
-	local p = { gui = b, bar = fill, host = host }
+	local p = { gui = b, bar = fill, host = host, reach = if rival then 600 elseif foe then 130 else 90 }
 	plates[rig.id] = p
 	return p
 end
 
 local grabTag: BillboardGui
 local grabPart: Part
+local grabWord: TextLabel
+local inbound: BasePart? = nil
 local function buildGrab()
 	local p = Instance.new("Part")
 	p.Name = "GrabTag"
@@ -684,10 +702,11 @@ local function buildGrab()
 	local f = Box.frame(b, {})
 	Box.panel(f, "tag-yellow", {})
 	Box.key(f, "E", { pos = UDim2.new(0, 28, 0.5, 0), anchor = Vector2.new(0, 0.5) }, 38)
-	Box.text(
+	local word = Box.text(
 		f,
 		{ text = "TAKE IT", px = 26, font = Art.Display, pos = UDim2.fromOffset(78, 0), size = UDim2.new(1, -90, 1, 0) }
 	)
+	grabWord = word
 	grabTag = b
 end
 
@@ -838,7 +857,12 @@ local function nearestLimb(pos: Vector3): BasePart?
 	local best, reach = nil :: BasePart?, Config.Club.Reach - 4
 	if debris then
 		for _, m in debris:GetChildren() do
-			if m:IsA("Model") and m:GetAttribute("Limb") and not m:GetAttribute("HeldBy") then
+			if
+				m:IsA("Model")
+				and m:GetAttribute("Limb")
+				and not m:GetAttribute("HeldBy")
+				and not m:GetAttribute("Flying")
+			then
 				local p = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
 				if p then
 					local d = (p.Position - pos).Magnitude
@@ -850,6 +874,19 @@ local function nearestLimb(pos: Vector3): BasePart?
 		end
 	end
 	return best
+end
+
+-- An arm in the air with your name on it.
+local function inboundLimb(id: number): BasePart?
+	local debris = workspace:FindFirstChild("Debris")
+	if debris then
+		for _, m in debris:GetChildren() do
+			if m:IsA("Model") and m:GetAttribute("At") == id and m:GetAttribute("Flying") then
+				return m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+			end
+		end
+	end
+	return nil
 end
 
 local slow = 0
@@ -897,7 +934,10 @@ local function step(dt: number)
 			p.host:Destroy()
 			plates[id] = nil
 		else
-			p.host.CFrame = CFrame.new(r.pos + Vector3.new(0, if r.boss then 26 else 8.6, 0))
+			local at = r.pos + Vector3.new(0, if r.boss then 26 else 8.6, 0)
+			p.host.CFrame = CFrame.new(at)
+			-- BillboardGui.MaxDistance hid every plate in the arena (there is no character to measure from).
+			p.gui.Enabled = cam ~= nil and (at - cam.CFrame.Position).Magnitude < p.reach
 			if p.bar then
 				p.bar.Size = UDim2.fromScale(math.clamp((r.model:GetAttribute("Health") :: number?) or 1, 0, 1), 1)
 			end
@@ -907,8 +947,11 @@ local function step(dt: number)
 		local cd = (Config.Blocks[s.id] and Config.Blocks[s.id].cooldown) or 1
 		s.fill.Size = UDim2.fromScale(math.clamp((now - s.last) / cd, 0, 1), 1)
 	end
+	if inbound and inbound.Parent then
+		grabPart.CFrame = CFrame.new(inbound.Position + Vector3.new(0, 3.4, 0))
+	end
 	slow += dt
-	if slow < 0.1 then
+	if slow < 0.05 then
 		return
 	end
 	slow = 0
@@ -927,6 +970,8 @@ local function step(dt: number)
 			and not plates[r.id]
 			and not r.boss
 			and not r.model:GetAttribute("Dummy")
+			-- Squad bots are blue already. Only a teammate who is a person gets a name.
+			and (r.side == "foe" or (r.model:GetAttribute("Owner") or 0) ~= 0)
 		then
 			plateFor(r)
 		end
@@ -957,11 +1002,13 @@ local function step(dt: number)
 	refreshGuns(rig)
 	-- what to do next, in at most four words
 	local club = rig.model:GetAttribute("Club") ~= nil
-	local limb = if club then nil else nearestLimb(rig.pos)
+	inbound = if club then nil else inboundLimb(rig.id)
+	local limb = if club then nil else inbound or nearestLimb(rig.pos)
 	grabTag.Enabled = limb ~= nil
+	grabWord.Text = if inbound then "CATCH" else "TAKE IT"
 	parts.touchGrab.root.Visible = limb ~= nil or club
-	parts.touchGrab.text(if club then "THROW" else "GRAB")
-	parts.touchGrab.color(if club then "red" else "yellow")
+	parts.touchGrab.text(if club then "THROW" elseif inbound then "CATCH" else "GRAB")
+	parts.touchGrab.color(if club then "red" elseif inbound then "blue" else "yellow")
 	if limb then
 		grabPart.CFrame = CFrame.new(limb.Position + Vector3.new(0, 3.4, 0))
 	end
@@ -975,7 +1022,9 @@ local function step(dt: number)
 		learned.grab = true
 		clubSince = clubSince or os.clock()
 		local range = if t then (t.part.Position - rig.pos).Magnitude else 0
-		if t and not learned.throw and (learned.swing or range > 34) then
+		if rig.model:GetAttribute("Hot") then
+			setCoach({ "E" }, "THROW IT BACK")
+		elseif t and not learned.throw and (learned.swing or range > 34) then
 			setCoach({ "E" }, "THROW IT")
 		elseif learned.swing then
 			setCoach({}, "")
@@ -984,6 +1033,8 @@ local function step(dt: number)
 		else
 			setCoach({}, if finder.root.Visible then "FOLLOW THE ARROW" else "GET CLOSE")
 		end
+	elseif inbound then
+		setCoach({ "E" }, "CATCH IT")
 	elseif rig.model:GetAttribute("Melt") then
 		if limb then
 			setCoach({ "E" }, "GRAB AN ARM, QUICK")
@@ -1103,7 +1154,7 @@ function Hud.updateTelemetry(p: { [string]: any })
 end
 
 local booted = false
-function Hud.setMode(m: string, answer: boolean?)
+function Hud.setMode(m: string, answer: string?)
 	local was = mode
 	mode = m
 	local fight = FIGHT[m] == true
@@ -1137,7 +1188,10 @@ function Hud.setMode(m: string, answer: boolean?)
 				end
 			end)
 			if answer then
-				task.delay(climb + 1.25, function()
+				task.delay(climb + 1.7, function()
+					if mode == "match" then
+						Hud.stamp(string.upper(answer) .. " IS BACK", Art.Red)
+					end
 					Sfx.play("rivalhorn")
 				end)
 			end
@@ -1221,6 +1275,18 @@ function Hud.init()
 			Sfx.play("rivalhorn")
 		elseif event == "selfhit" then
 			Hud.stamp("HIT WITH YOUR OWN ARM", Art.Red)
+		elseif event == "incoming" then
+			Hud.stamp("INCOMING!", Art.Red)
+		elseif event == "hurled" then
+			Hud.stamp("CATCH THE NEXT ONE", Art.Red)
+		elseif event == "catch" then
+			learned.grab = true
+			Hud.stamp("CAUGHT IT!", Art.Cyan, true)
+		elseif event == "return" then
+			learned.throw = true
+			clubbed = os.clock()
+			Hud.stamp("RETURN TO SENDER!", Art.Yellow, true)
+			Sfx.play("heavyHit")
 		elseif event == "throw" then
 			learned.throw = true
 		elseif event == "bullseye" then

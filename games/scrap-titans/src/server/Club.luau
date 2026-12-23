@@ -7,7 +7,7 @@ local FxBus = require(script.Parent.FxBus)
 local Mechs = require(script.Parent.Mechs)
 local World = require(script.Parent.World)
 
-type Held = { model: Model, uses: number, ready: number }
+type Held = { model: Model, uses: number, ready: number, since: number, hot: number }
 type Flying = {
 	model: Model,
 	first: BasePart,
@@ -18,11 +18,17 @@ type Flying = {
 	uses: number,
 	born: number,
 	at: number,
+	speed: number,
+	turn: number,
+	hot: boolean,
+	caught: boolean,
 }
 
 local Club = {}
 local held: { [number]: Held } = {}
 local flying: { Flying } = {}
+local open: { [number]: number } = {} -- empty hands held out for a limb in the air, and until when
+local rest: { [number]: number } = {}
 
 local C = Config.Club
 
@@ -74,7 +80,7 @@ local function shatter(limb: Model)
 	limb:Destroy()
 end
 
-local function grab(m: Mechs.Mech, now: number, wanted: Model?)
+local function grab(m: Mechs.Mech, now: number, wanted: Model?, quiet: boolean?)
 	local limb = wanted or limbNear(m, C.Reach)
 	local first = if limb then limb.PrimaryPart else nil
 	if limb == nil or first == nil or held[m.id] or limb:GetAttribute("HeldBy") or limb:GetAttribute("Flying") then
@@ -89,9 +95,11 @@ local function grab(m: Mechs.Mech, now: number, wanted: Model?)
 	w.Part1 = first
 	w.Parent = first
 	local uses = (limb:GetAttribute("Uses") :: number?) or C.Swings
-	held[m.id] = { model = limb, uses = uses, ready = now + (if m.owner then 0.35 else 1.4) }
+	held[m.id] = { model = limb, uses = uses, ready = now + (if m.owner then 0.35 else 1.4), since = now, hot = 0 }
 	m.model:SetAttribute("Club", uses)
-	FxBus.emit({ "magnet", m.id, limb:GetPivot().Position, limb:GetAttribute("Of") })
+	if not quiet then
+		FxBus.emit({ "magnet", m.id, limb:GetPivot().Position, limb:GetAttribute("Of") })
+	end
 end
 
 -- The shoulder is what a club is for: hit the joint if the arm still hangs on it.
@@ -212,36 +220,108 @@ local function lined(m: Mechs.Mech, from: Vector3, dir: Vector3): Mechs.Mech?
 	return best
 end
 
-function Club.throw(m: Mechs.Mech, now: number)
+-- Out of the fist and into the air. `at` is set when a bot has picked its victim.
+local function launch(m: Mechs.Mech, now: number, at: Mechs.Mech?)
 	local h = held[m.id]
 	local first = if h then h.model.PrimaryPart else nil
-	if h == nil or first == nil or now < h.ready then
+	if h == nil or first == nil then
 		return
 	end
 	held[m.id] = nil
 	m.model:SetAttribute("Club", nil)
+	m.model:SetAttribute("Hot", nil)
 	m.model:SetAttribute("Swing", ((m.model:GetAttribute("Swing") :: number?) or 0) + 1)
 	each(h.model, false)
 	h.model:SetAttribute("HeldBy", nil)
 	h.model:SetAttribute("Flying", m.id)
 	local from = (m.root.CFrame * CFrame.new(4, 4, -5)).Position
+	local speed = if at then C.HurlSpeed else C.ThrowSpeed
 	local aim = m.input.aim or (from + m.root.CFrame.LookVector * 60)
+	if at then
+		local far = (at.root.Position - from).Magnitude
+		aim = at.root.Position + at.root.AssemblyLinearVelocity * (far / speed * 0.6)
+	end
 	local dir = if (aim - from).Magnitude > 4 then (aim - from).Unit else m.root.CFrame.LookVector
 	h.model:PivotTo(CFrame.lookAt(from, from + dir) * CFrame.Angles(math.rad(90), 0, 0))
 	first:SetNetworkOwner(nil)
 	first.AssemblyAngularVelocity = CFrame.lookAt(Vector3.zero, dir).RightVector * -17
+	local target = at or lined(m, from, dir)
+	h.model:SetAttribute("At", if target then target.id else nil)
 	table.insert(flying, {
 		model = h.model,
 		first = first,
 		by = m,
-		target = lined(m, from, dir),
+		target = target,
 		pos = from,
-		vel = dir * C.ThrowSpeed,
+		vel = dir * speed,
 		uses = h.uses,
 		born = now,
 		at = now,
+		speed = speed,
+		turn = if at then C.HurlTurn else 7,
+		hot = now < h.hot,
+		caught = false,
 	})
 	FxBus.emit({ "clubthrow", m.id, from })
+end
+
+function Club.throw(m: Mechs.Mech, now: number)
+	local h = held[m.id]
+	if h and now >= h.ready then
+		launch(m, now)
+	end
+end
+
+-- How long this machine has had a limb in its fist.
+function Club.heldFor(m: Mechs.Mech, now: number): number
+	local h = held[m.id]
+	return if h then now - h.since else 0
+end
+
+-- A bot's throw: it winds up where everyone can see it, then lets go.
+function Club.hurl(m: Mechs.Mech, now: number, foe: Mechs.Mech)
+	local h = held[m.id]
+	if h == nil or now < h.ready then
+		return
+	end
+	h.ready = now + C.HurlWarning + 1
+	FxBus.emit({ "throwwarn", m.id, foe.id, C.HurlWarning })
+	task.delay(C.HurlWarning, function()
+		if m.alive and foe.alive and held[m.id] == h then
+			launch(m, now + C.HurlWarning, foe)
+		end
+	end)
+end
+
+-- The limb stops dead in the victim's own fist, and hits harder on the way back.
+local function catch(m: Mechs.Mech, f: Flying, now: number)
+	f.caught = true
+	open[m.id] = nil
+	local of = f.model:GetAttribute("Of")
+	f.model:SetAttribute("Flying", nil)
+	f.model:SetAttribute("At", nil)
+	f.model:SetAttribute("Uses", math.max(f.uses, C.ThrowCost + 1))
+	f.first.AssemblyLinearVelocity = Vector3.zero
+	f.first.AssemblyAngularVelocity = Vector3.zero
+	local pos = f.pos
+	grab(m, now, f.model, true)
+	local h = held[m.id]
+	if h then
+		h.ready = now + 0.2
+		h.hot = now + C.HotTime
+		m.model:SetAttribute("Hot", true)
+	end
+	FxBus.emit({ "clubcatch", m.id, pos, f.by.id, of })
+end
+
+-- The limb on its way to this machine, if there is one.
+local function inbound(m: Mechs.Mech): Flying?
+	for _, f in flying do
+		if f.target == m and not f.caught and (f.pos - m.root.Position):Dot(f.vel) < 0 then
+			return f
+		end
+	end
+	return nil
 end
 
 local function impact(f: Flying, v: Mechs.Mech)
@@ -251,7 +331,7 @@ local function impact(f: Flying, v: Mechs.Mech)
 	local pos = if part then part.Position else v.root.Position
 	local arm = false
 	if key then
-		arm = Mechs.damage(v, key, C.ThrowDamage * f.by.damageMult, f.by, f.pos)
+		arm = Mechs.damage(v, key, C.ThrowDamage * (if f.hot then C.HotMult else 1) * f.by.damageMult, f.by, f.pos)
 	end
 	if v.alive then
 		Mechs.splash(v, pos, 1, C.SplashDamage * f.by.damageMult, f.by)
@@ -259,16 +339,19 @@ local function impact(f: Flying, v: Mechs.Mech)
 	if v.alive and not v.root.Anchored then
 		v.root.AssemblyLinearVelocity += dir * C.ThrowKnock + Vector3.new(0, 26, 0)
 	end
-	FxBus.emit({ "throwhit", pos, f.by.id, v.id, f.model:GetAttribute("Of") })
+	FxBus.emit({ "throwhit", pos, f.by.id, v.id, f.model:GetAttribute("Of"), f.hot })
 	if f.by.owner then
-		FxBus.to(f.by.owner, { "hm", pos, C.ThrowDamage, arm, v.id })
+		FxBus.to(f.by.owner, { "hm", pos, C.ThrowDamage * (if f.hot then C.HotMult else 1), arm, v.id })
 	end
 	f.uses -= C.ThrowCost
 end
 
 -- One step of a thrown limb. Returns true while it is still in the air.
 local function fly(f: Flying, now: number): boolean
-	local dt = math.min(0.1, now - f.at)
+	if f.caught then
+		return false
+	end
+	local dt = math.clamp(now - f.at, 0, 0.1)
 	f.at = now
 	if f.model.Parent == nil or f.first.Parent == nil then
 		return false
@@ -276,7 +359,10 @@ local function fly(f: Flying, now: number): boolean
 	local t = f.target
 	if t and t.alive then
 		local to = t.root.Position - f.pos
-		f.vel = f.vel:Lerp(to.Unit * C.ThrowSpeed, math.clamp(dt * 7, 0, 1)).Unit * C.ThrowSpeed
+		-- A bot's throw does not turn round once it has gone past you.
+		if f.turn > 2 or to:Dot(f.vel) > 0 then
+			f.vel = f.vel:Lerp(to.Unit * f.speed, math.clamp(dt * f.turn, 0, 1)).Unit * f.speed
+		end
 	else
 		f.vel += Vector3.new(0, -70 * dt, 0)
 	end
@@ -292,6 +378,10 @@ local function fly(f: Flying, now: number): boolean
 			end
 		end
 	end
+	if victim and held[victim.id] == nil and (open[victim.id] or 0) > now then
+		catch(victim, f, now)
+		return false
+	end
 	local wall = if victim then nil else workspace:Raycast(f.pos, pos - f.pos, f.by.rayParams)
 	if wall and Mechs.fromPart(wall.Instance) then
 		wall = nil
@@ -305,10 +395,11 @@ local function fly(f: Flying, now: number): boolean
 		impact(f, victim)
 	end
 	f.model:SetAttribute("Flying", nil)
+	f.model:SetAttribute("At", nil)
 	if f.uses <= 0 then
 		shatter(f.model)
 	else
-		release({ model = f.model, uses = f.uses, ready = 0 })
+		release({ model = f.model, uses = f.uses, ready = 0, since = 0, hot = 0 })
 		-- It bounces back towards the thrower, near enough to run for.
 		local home = f.by.root.Position - f.pos
 		local flat = Vector3.new(home.X, 0, home.Z)
@@ -319,15 +410,25 @@ local function fly(f: Flying, now: number): boolean
 	return false
 end
 
--- The one magnet button: empty hand takes the limb, full hand throws it.
+-- The one magnet button: an empty hand catches or takes a limb, a full hand throws it.
 function Club.use(m: Mechs.Mech, now: number)
 	if not m.alive then
 		return
 	end
-	if held[m.id] == nil then
-		grab(m, now)
-	else
+	if held[m.id] then
 		Club.throw(m, now)
+		return
+	end
+	local f = inbound(m)
+	if f then
+		catch(m, f, now)
+		return
+	end
+	grab(m, now)
+	if held[m.id] == nil and now >= (rest[m.id] or 0) then
+		-- Nothing to take yet: the hand stays out a moment, so a press just before the throw still counts.
+		open[m.id] = now + C.CatchHold
+		rest[m.id] = now + C.CatchRest
 	end
 end
 
@@ -361,9 +462,18 @@ function Club.step(now: number)
 		elseif h.model.Parent == nil then
 			held[id] = nil
 			m.model:SetAttribute("Club", nil)
+		elseif h.hot > 0 and now >= h.hot then
+			h.hot = 0
+			m.model:SetAttribute("Hot", nil)
 		elseif m.input.fire and now >= h.ready and foeAhead(m) then
 			-- One button does it all: up close, the trigger swings the club.
 			Club.swing(m, now)
+		end
+	end
+	for id, t in rest do
+		if now > t then
+			rest[id] = nil
+			open[id] = nil
 		end
 	end
 	for i = #flying, 1, -1 do

@@ -54,6 +54,18 @@ return function(t, _ctx)
 		t.eq(Brain.wantsLimb(30, 2, 2, false, 0.9), false)
 	end)
 
+	t.test("a bot throws a held limb only with room to dodge, and throws your own arm at once", function()
+		t.eq(Brain.throwsLimb(60, 0.5, true, 0), false)
+		t.eq(Brain.throwsLimb(15, 2, true, 0), false)
+		t.eq(Brain.throwsLimb(140, 2, true, 0), false)
+		t.eq(Brain.throwsLimb(60, 1, true, 1), true)
+		t.eq(Brain.throwsLimb(60, 1, false, 0.5), false)
+		t.eq(Brain.throwsLimb(60, 1, false, 0.05), true)
+		local C = Config.Club
+		-- wind-up plus the shortest flight leaves a new player time to read it and press
+		t.ok(C.HurlWarning + C.HurlMin / C.HurlSpeed > 1, "a second to react at the closest range")
+	end)
+
 	t.test("starter mechs are valid at rank 1 within the base CPU", function()
 		for _, id in { "Scrapper", "Longshot", "Bruiser" } do
 			local bp = BotBuilds.starter(id, cpuOf)

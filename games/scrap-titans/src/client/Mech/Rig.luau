@@ -465,7 +465,9 @@ local function freeCf(s: Shell, dt: number): CFrame
 			if loose.trail then
 				loose.trail.Enabled = chunk:GetAttribute("Flying") ~= nil
 			end
-			loose.line.OutlineColor = Art.Yellow
+			local at = chunk:GetAttribute("At")
+			local prey = if type(at) == "number" then Rig.All[at] else nil
+			loose.line.OutlineColor = if prey and prey.side == "own" then Art.Red else Art.Yellow
 			local off = chunk:GetPivot():ToObjectSpace(flat)
 			return chunk:GetPivot() * CFrame.new(off.Position * HELD) * off.Rotation
 		end

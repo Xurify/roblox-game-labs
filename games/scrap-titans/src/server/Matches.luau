@@ -104,6 +104,9 @@ local function spawnBotInMatch(match: Match, slot: BotSlot, now: number, spot: C
 	slot.respawnAt = 0
 	if m then
 		m.tag = { kind = "match", matchId = match.id, botSlot = slot }
+		if slot.pilot == match.rival then
+			m.model:SetAttribute("Rival", true)
+		end
 		Bots.attach(m, "match", slot.diff, match.arena.center, match.arena.radius - 16, now)
 	end
 end

@@ -27,6 +27,8 @@ export type BotAgent = {
 	limbUntil: number,
 	limbCheck: number,
 	robs: number?, -- the machine whose arm it is after
+	robsUntil: number, -- os.clock; after this any limb will do
+	prey: number?, -- whose arm it is holding: that machine gets it back, at speed
 }
 
 type DummySlot = {
@@ -81,6 +83,8 @@ function Bots.attach(
 		limbUntil = 0,
 		limbCheck = now + 3,
 		robs = nil,
+		robsUntil = 0,
+		prey = nil,
 	}
 	agents[m.id] = agent
 	return agent
@@ -223,7 +227,14 @@ function Bots.rob(m: Mechs.Mech, victim: Mechs.Mech)
 	local a = agents[m.id]
 	if a then
 		a.robs = victim.id
+		a.robsUntil = os.clock() + 14
 	end
+end
+
+-- Nothing solid between a thrower and its mark.
+local function sees(m: Mechs.Mech, v: Mechs.Mech): boolean
+	local hit = workspace:Raycast(m.root.Position, v.root.Position - m.root.Position, m.rayParams)
+	return hit == nil or Mechs.fromPart(hit.Instance) ~= nil
 end
 
 -- Limbs change how a bot moves: it walks to one, picks it up, then comes at you with it.
@@ -231,17 +242,35 @@ local function arm(a: BotAgent, intent: Brain.Intent, now: number)
 	local m = a.mech
 	local pos = m.root.Position
 	if Club.holding(m) then
-		local foe = Mechs.nearestEnemy(m, 160)
+		local prey = if a.prey then Mechs.byId[a.prey] else nil
+		local foe = if prey
+				and prey.alive
+				and (prey.root.Position - pos).Magnitude < Config.Club.HurlMax
+			then prey
+			else Mechs.nearestEnemy(m, 160)
 		if foe then
 			local d = foe.root.Position - pos
 			local flat = Vector3.new(d.X, 0, d.Z)
+			flat = if flat.Magnitude > 0.1 then flat else Vector3.xAxis
 			local far = flat.Magnitude > 11
 			intent.moveX = if far then flat.Unit.X else 0
 			intent.moveZ = if far then flat.Unit.Z else 0
 			intent.aim = { x = foe.root.Position.X, y = foe.root.Position.Y, z = foe.root.Position.Z }
 			intent.fire = intent.fire or flat.Magnitude < Config.Club.Range
+			-- With your own arm in hand it steps back to make room for the throw.
+			if foe == prey and flat.Magnitude < 32 and Club.heldFor(m, now) < 3 then
+				intent.moveX, intent.moveZ = -flat.Unit.X, -flat.Unit.Z
+				intent.fire = false
+			end
+			if Brain.throwsLimb(flat.Magnitude, Club.heldFor(m, now), foe == prey, rng()) and sees(m, foe) then
+				intent.moveX, intent.moveZ = 0, 0
+				Club.hurl(m, now, foe)
+			end
 		end
 		return
+	end
+	if a.robs and os.clock() > a.robsUntil then
+		a.robs = nil
 	end
 	local limb = a.limb
 	local taken = limb and (limb:GetAttribute("HeldBy") ~= nil or limb:GetAttribute("Flying") ~= nil)
@@ -266,9 +295,10 @@ local function arm(a: BotAgent, intent: Brain.Intent, now: number)
 	if limb then
 		local d = limb:GetPivot().Position - pos
 		local flat = Vector3.new(d.X, 0, d.Z)
-		if flat.Magnitude < 13 then
+		if flat.Magnitude < Config.Club.BotReach then
 			a.limb = nil
 			a.robs = nil
+			a.prey = limb:GetAttribute("Of") :: number?
 			Club.grab(m, now, limb)
 		else
 			intent.moveX, intent.moveZ = flat.Unit.X, flat.Unit.Z

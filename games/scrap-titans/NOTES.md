@@ -50,9 +50,8 @@
 - Scenery: `Crush` tramples cars, barriers and tyres within 3.7 cells of a mech's middle. Everything else is a plain box; `wayRound` in `Mechs.luau` slides a mech along it after 1 s of pushing without headway.
 - `src/first/Lid.client.luau` draws the logo and the button before anything else has loaded. `Title.luau` takes over when the yard is ready.
 - The aim ray starts level with your own mech (`aimPoint`). Before, an ally between it and the camera could turn the mech round.
-
-## Not yet seen in a run (22 Dec, 13:32)
-
-- Studio was signed out of its Roblox account at about 13:26, so no run reached play after that. The owner has to sign in again.
-- Written and passing `check.sh`, but never played: throwing a limb with E (`Club.throw`, `Config.Club.Throw*`), bots taking a loose arm (`Bots.arm`, `Brain.wantsLimb`), the lower chase camera, the larger ARMOUR, DASH and raid labels, the smaller fight banners.
-- First thing to look at: a throw at 30 to 80 studs, a rival taking your arm after the first bite, and whether the lower camera lets an ally block the view.
+- Thrown limbs (`Club.throw`, `Club.hurl`, `Config.Club`): a bot winds up for 0.8 s (`throwwarn`) before it lets go, and only at 24 to 105 studs with a clear line. A bot that holds your own arm steps back for room and throws first (`Brain.throwsLimb`, `Bots.arm`). A catch opens 0.45 s before contact. A caught limb is `Hot` for 4 s and hits 1.6 times as hard.
+- A bot that shot your arm off looks only for that arm for 14 s, then takes any limb again.
+- The chase camera looks down 0.5 rad at most, so the skyline and the target stay in view.
+- `News` shows one strip at a time. The rest wait, a strip about the same event replaces the old one, and a `warn` jumps the queue because it answers a press. `News.lift` moves the strips above THE BOX while it is open.
+- In a rematch the server sets `Rival` on the rival's model. `plateFor` in `Hud.luau` draws that name on a red tag seen from 600 studs.
