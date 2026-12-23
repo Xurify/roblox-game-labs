@@ -4,6 +4,8 @@
 
 This is the second plan (2026-12-23, after the owner's new direction). It replaces "the one who never got on". Everybody builds from it. Change a number when you measured that it is wrong, and write that down in `decisions.md`.
 
+> **Newest, 18:45, for whoever writes the contract:** the owner wants it endless with stages that get harder, "some novel and fun things". The answer is in `story.md`: the same town sinks a little more after every storm. It wins over older sentences here. The three paper testers did not know this version. Use what they found: always two aliens in a trip (one with a card, one that jumps on in the storm), stopping one at the door starts the hunt instead of ending it, the mirror only shows the eye for a moment right after mischief, few needs and few troubles at first but great ones, wide floor so that two can pass, short legs, everybody gets out at the school, rates for one, two and three players. Umbrellas and lost trips are already gone.
+
 ## What the owner asked for
 A flawless co-op game for two or three friends (first asked for as many as Animal Hospital, up to 5 there; then: "I feel like 2-3 people for a bus is fine"). Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside and race the storm for a minute or two. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay.
 
@@ -92,7 +94,7 @@ If the wall catches the bus, you have one minute to break out together (`story.m
 - **Submarine:** first **all windows have to be shut**, everybody runs. Then it sinks into the green. Lamps, a periscope, leaks that spray, a pump. Homes: a town in shells, a sunken ship with curtains. Fish kids leave through the back lock. Aliens turn into starfish here.
 - Later: wings. That is how the aliens get home.
 
-Routes: **Hill Town** (wheels), **The Lake** (floats), **The Deep** (submarine). One route has land and water in it, so the change happens in the middle of a trip.
+One town, three heights of water: dry, up to the roofs, over the roofs. The change from wheels to boat happens in the middle of trip 2.
 
 ## It never ends
 Read `story.md`: trip after trip in the same small town, and after every storm the water stands higher. Wheels on trip 1, a boat from trip 2, a submarine from trip 5, the same houses each time. Harder and stranger without end, and you can start again from any stage you reached. Boat and submarine are part of the run and cost nothing. People talk in short lines while you work, and small stories run through it. All words are in `copy.md`.
