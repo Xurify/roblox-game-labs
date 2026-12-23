@@ -7,7 +7,7 @@ The design is docs/design.md. The rules in code are docs/rules.md. What server a
 - **Line**: your dolls, one every 15 s, all on your one recorded walk.
 - **Meeting**: where you and a doll cross on your way out. The spots follow from how you walked in.
 - **Pocket**: the wide spot before a narrow piece, where you stand aside and look.
-- **Telegraph**: red prints 3 s ahead of a doll, the knock 2.5 s before the front door opens.
+- **Telegraph**: red prints 3 s ahead of a doll, the knock 1.5 s before the front door opens.
 - **Slip out**: the 5 s in which a doll comes in and you go out: 1 s before its step until 4 s after.
 - **Close pass**: near a doll without touching it. Pays more in a row.
 - **Crash**: two dolls of one line meet. A close pass now is a crash 15 s later.
