@@ -17,6 +17,7 @@ A layout is grown piece by piece from the front door, many times over; the best 
 local Contract = require("../Contract")
 local House = require("./House")
 local Rng = require("./Rng")
+local Rooms = require("./Rooms")
 local Walk = require("./Walk")
 local Config = require("../Config")
 
@@ -36,6 +37,7 @@ type Plan = {
 	narrow: number, -- share of the way
 	gate: number?, -- studs from the doorstep to the gate
 	mood: string,
+	early: number?, -- stop growing this much sooner: the last rooms always add a little
 }
 
 Night.plans = {
@@ -99,7 +101,7 @@ Night.plans = {
 } :: { Plan }
 
 -- Which try of which seed. Found with scripts/seeds.luau, held by tests/night.spec.luau.
-local seeds: { { number } } = { { 1, 1 }, { 32, 296 }, { 399, 292 }, { 5, 655 }, { 41, 730 } }
+local seeds: { { number } } = { { 1, 1 }, { 32, 296 }, { 399, 292 }, { 5, 655 }, { 20, 424 } }
 Night.seeds = seeds
 Night.lastScore = 0 -- for scripts/seeds.luau
 
@@ -123,7 +125,7 @@ function Night.plan(night: number): Plan
 	end
 	-- endless: slowly longer, the gate every second night, dark every third
 	local n = night - 6
-	local length = math.min(600, 300 + n * 15)
+	local length = math.min(570, 300 + n * 15)
 	local gate = if n % 2 == 1 then length * (if n % 4 == 1 then 0.8 else 0.6) else nil :: number?
 	return {
 		length = length,
@@ -136,6 +138,7 @@ function Night.plan(night: number): Plan
 		narrow = 0.32,
 		gate = gate,
 		mood = moods[n % #moods + 1],
+		early = 18,
 	}
 end
 
@@ -196,8 +199,9 @@ local function grow(rng: Rng.Rng, plan: Plan, targets: { number }): Draft?
 	local gate = plan.gate
 	local gated = gate == nil
 	local x0, x1, z1 = 0, 3, 2
+	local stop = plan.length - 34 - (plan.early or 0)
 	for _ = 1, 60 do
-		if s > plan.length - 34 and kind == "wide" and gated and #d.chain > 2 then
+		if s > stop and kind == "wide" and gated and #d.chain > 2 then
 			break
 		end
 		local ok = false
@@ -305,7 +309,7 @@ local function grow(rng: Rng.Rng, plan: Plan, targets: { number }): Draft?
 			return nil
 		end
 	end
-	return if s > plan.length - 34 and kind == "wide" and gated then d else nil
+	return if s > stop and kind == "wide" and gated then d else nil
 end
 
 -- Night 1 is drawn by hand: round a courtyard into a glass room, from which you see the way you came.
@@ -500,13 +504,13 @@ local DWELLS = { 0.5, 1, 1.5, 2, 2.5, 3.5 }
 -- Lower is better. A good house: the right length, a third of it narrow, the first meeting in a wide room, a later one in
 -- a narrow piece, and a courtyard over which you see where you were.
 local function score(d: Draft, plan: Plan, way: Way): number
-	local bad = math.max(0, math.abs(way.length - plan.length) - 6) / 4
+	local bad = math.max(0, math.abs(way.length - plan.length) - 6) / 3
 	if plan.narrow > 0 then
 		local sum = 0
 		for _, n in way.narrow do
 			sum += n[2] - n[1]
 		end
-		bad += math.max(0, math.abs(sum / way.length - plan.narrow) - 0.05) * 40
+		bad += math.max(0, math.abs(sum / way.length - plan.narrow) - 0.05) * 70
 		local hit, wait, firstWide = 0, 0, 0
 		for _, dwell in DWELLS do
 			local list = meets(way.length, way.gate, way.lever, dwell)
@@ -734,6 +738,7 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 	local bestTry = 1
 	local best: Draft?, bestWay: Way?, bestScore = nil, nil, math.huge
 	local bestGate: Contract.Door? = nil
+	local bestHook: Hook? = nil
 	local function personIn(d: Draft): Contract.Spot
 		local r = d.rooms[d.chain[#d.chain]]
 		local door = doorBetween(d, d.chain[#d.chain - 1], r.id)
@@ -766,10 +771,13 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 		if plan.gate and plan.gate > plan.length * 0.7 then
 			table.insert(targets, 1, -999) -- the first meeting is at the gate itself
 		end
-		local tries = if night <= 5 then 1500 else 300
+		local tries = 1500
 		for try = if pick > 0 then pick else 1, if pick > 0 then pick else tries do
 			if rest and try % 12 == 0 then
 				rest()
+			end
+			if night > 5 and try > 300 and best then
+				break
 			end
 			local d = grow(Rng.new(use * 100003 + try * 7919), plan, targets)
 			if not d then
@@ -784,6 +792,16 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 			local lever0: Hook? = if g then (hangLever(d, way, g)) else nil
 			if g and not lever0 then
 				continue
+			end
+			if night > 5 then
+				-- too long, too short or too easy: not at any price
+				local sum = 0
+				for _, q in way.narrow do
+					sum += q[2] - q[1]
+				end
+				if math.abs(way.length - plan.length) > 24 or sum / way.length < 0.2 then
+					continue
+				end
 			end
 			courts(d, way)
 			local v = score(d, plan, way)
@@ -804,6 +822,7 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 			end
 			if v < bestScore then
 				best, bestWay, bestScore, bestGate, bestTry = d, way, v, gd, try
+				bestHook = lever0
 				if v <= 0 then
 					break
 				end
@@ -830,6 +849,13 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 		end
 	end
 	way = measure(d, start, person, if bestGate then bestGate.id else nil)
+	for _, r in d.rooms do
+		-- walking round things must not make the way longer than planned
+		if r.island and way.length > plan.length + 16 and night > 1 then
+			r.island, r.islandWhat, r.items = nil, nil, {}
+			way = measure(d, start, person, if bestGate then bestGate.id else nil)
+		end
+	end
 	local gateAt = way.gate
 	local extra: House.Extra = { points = {}, keep = {}, route = way.pts }
 	local function point(room: number, x: number, z: number)
@@ -857,7 +883,7 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 		local r = House.roomAt(d, x, z)
 		return if r then r.id else 0
 	end
-	local lever: any = if gateAt then hangLever(d, way, gateAt) else nil
+	local lever: Hook? = if gateAt then (hangLever(d, way, gateAt)) or bestHook else nil
 	if lever then
 		local f = House.face[lever.face]
 		table.insert(extra.keep, { x = lever.x, z = lever.z })
@@ -923,6 +949,21 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 		goal = plan.goal,
 	}
 	House.dress(d :: any, house, extra)
+	for _, b in buttons do
+		-- not inside the furniture: rather on the yarn
+		for _, r in d.rooms do
+			for _, it in r.items do
+				local size = Rooms.items[it.what]
+				local w, h = size.w / 2 + 0.6, size.d / 2 + 0.6
+				if it.face % 2 == 1 then
+					w, h = h, w
+				end
+				if math.abs(b.x - it.x) < w and math.abs(b.z - it.z) < h then
+					b.x, b.z = along(way, 26 + (way.length - 40) * (b.id - 0.5) / plan.buttons)
+				end
+			end
+		end
+	end
 	house.floor = nil
 	start.z = -8
 	Night.lastScore = bestScore

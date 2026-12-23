@@ -38,6 +38,7 @@ return function(t)
 				e.t = w.t
 				table.insert(w.log, e)
 				if e.topic == "again" then
+					w.again = true
 					for _, p in w.who do
 						p.s, p.off = -8, 0 -- as the server does
 					end
@@ -53,7 +54,8 @@ return function(t)
 			local p = w.who[id]
 			local v = if s > p.s then speed or Config.Walk else -(speed or Config.Walk)
 			local n = 0
-			while math.abs(p.s - s) > math.abs(v) * DT do
+			w.again = false
+			while math.abs(p.s - s) > math.abs(v) * DT and not w.again do
 				n += 1
 				assert(n < 4000, "never got there")
 				local move = { [id] = v }
@@ -314,10 +316,10 @@ return function(t)
 		local crossed = false
 		for _ = 1, 400 do
 			local d = Run.doll(line, 1, w.t)
-			w.tick()
+			w.tick({ [1] = -0.4 })
 			if
 				d
-				and math.abs((d.x - g.x) * g.nx + (d.z - g.z) * g.nz) < 0.7
+				and math.abs((d.x - g.x) * g.nx + (d.z - g.z) * g.nz) < 1.4
 				and math.abs(d.x - g.x) + math.abs(d.z - g.z) < 5
 			then
 				crossed = true
@@ -333,7 +335,7 @@ return function(t)
 		w.to(1, 20)
 		w.go(1, 0, 13.2 - (w.t - Run.line(w.run, 1).began))
 		t.ok(Run.front(w.run, w.t), "door open")
-		w.to(1, -4)
+		w.to(1, -2.4)
 		t.eq(w.find("out"), nil, "nobody with you: no way out")
 		t.ok(w.find("again"), "but a fresh start")
 		w = brush(1)

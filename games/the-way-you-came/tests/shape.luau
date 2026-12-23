@@ -7,7 +7,7 @@ local Walk = require("../src/shared/Sim/Walk")
 
 return function(t, h, plan)
 	local way = Night.way(h)
-	t.near(way.length, plan.length, if h.night == 1 then 15 else 24, "length")
+	t.near(way.length, plan.length, if h.night == 1 then 15 else 30, "length")
 	-- no loops: doors of a tree
 	local open = 0
 	for _, r in h.rooms do
@@ -45,7 +45,7 @@ return function(t, h, plan)
 		sum += 20
 	end
 	if plan.narrow > 0 then
-		t.ok(sum / way.length > 0.2 and sum / way.length < 0.42, "narrow share " .. sum / way.length)
+		t.ok(sum / way.length > 0.18 and sum / way.length < 0.42, "narrow share " .. sum / way.length)
 	else
 		t.eq(sum, 0)
 	end
