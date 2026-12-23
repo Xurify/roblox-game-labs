@@ -4,6 +4,7 @@ Everything a stop may use is explained in docs/stop-interface.md. ]]
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
@@ -141,6 +142,8 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 			local g = card.guests[i]
 			local f = deps.folk.new(place, g.kind, g.seed, g.version)
 			f:sit(at, true)
+			-- whoever is not looked at skips steps; without the first one it stands nowhere and rides through the bus
+			f.debt = 0.1
 			f:step(0)
 			obey(f)
 			s.figures[i] = f
@@ -209,8 +212,8 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 	return s
 end
 
--- z = how far it still is: negative = ahead of the bus, positive = behind it
-function StopKit.roll(s: Stand, z: number, parent: Instance)
+-- z = how far it still is: negative = ahead of the bus, positive = behind it. pose = where it stands on the winding road
+function StopKit.roll(s: Stand, z: number, parent: Instance, pose: CFrame?)
 	if not s.built then
 		return
 	end
@@ -220,14 +223,30 @@ function StopKit.roll(s: Stand, z: number, parent: Instance)
 		end
 		s.shown = true
 		s.place.Parent = parent
+		s.place:SetAttribute("ShownAt", z)
+		if z > -390 and z < -1 then
+			-- a slow computer: it was not ready in time. It comes out of the night instead of popping up
+			task.spawn(function()
+				local k = 0
+				while k < 1 and not s.gone do
+					k = math.min(1, k + RunService.PreRender:Wait() / 0.9)
+					for _, p in s.moving do
+						p.LocalTransparencyModifier = 1 - k * k
+					end
+				end
+			end)
+		end
 	end
 	if math.abs(z - s.offset) < 0.01 then
 		return
 	end
 	s.offset = z
-	local by = Vector3.new(0, 0, z)
+	local by = pose or CFrame.new(0, 0, z)
+	if z == 0 then
+		by = CFrame.identity
+	end
 	for i, c in s.rest do
-		s.goals[i] = c + by
+		s.goals[i] = by * c
 	end
 	workspace:BulkMoveTo(s.moving, s.goals, Enum.BulkMoveMode.FireCFrameChanged)
 end

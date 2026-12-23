@@ -38,7 +38,7 @@ Ride.LEG = 52 -- from a stop to the fork
 Ride.LAST = 9 -- from the fork to the next stop or the depot
 Ride.FORK_WAIT = 25 -- then it drives to the depot by itself
 Ride.CORD_WAIT = 18
-Ride.WALK_OFF = 6.5 -- the one you chose walks out, nobody else can be chosen
+Ride.WALK_OFF = 7.5 -- the one you chose walks past you, out, and unfolds on the step. Nobody else can be chosen meanwhile
 
 Ride.PAY = { 5, 8, 12, 18, 25 } -- for a passenger from stop 1, 2, ...
 Ride.SEATS = 8 -- real passengers at most, two seats stay for the others
@@ -727,6 +727,7 @@ function Ride.step(night: Night, dt: number, input: Input): { News }
 			if night.picking <= 0 then
 				night.picking = 0
 				Ride.go(night)
+				night.hold = Ride.HOLD -- everybody looks back at the one on the road
 				table.insert(news, { what = "on" } :: News)
 			end
 		elseif night.t - night.since > Ride.CORD_WAIT then

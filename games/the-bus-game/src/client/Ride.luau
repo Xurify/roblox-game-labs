@@ -1,18 +1,21 @@
 --!strict
 --[[ Ride: what one player sees and does on the bus. It hears the server (docs/messages.md), moves the bus, the road and
 the passengers, and offers what can be done. It decides nothing. ]]
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Profile = require(ReplicatedStorage.Shared.Sim.Profile)
 local Rules = require(ReplicatedStorage.Shared.Sim.Ride)
+local Travel = require(ReplicatedStorage.Shared.Sim.Travel)
 local Depot = require(script.Parent.Plain.Depot)
 local Hands = require(script.Parent.Hands)
 local Hud = require(script.Parent.Hud)
 local HudEnd = require(script.Parent.HudEnd)
+local Moments = require(script.Parent.Moments)
 local Parts = require(script.Parent.Plain.Parts)
+local Scenes = require(script.Parent.Moments.Scenes)
+local Portal = require(script.Parent.Moments.Portal)
 local StopKit = require(script.Parent.StopKit)
 
 local Ride = {}
@@ -25,6 +28,7 @@ export type Deps = {
 	ask: (string, any?, any?) -> (),
 	sound: (string, Vector3?, number?) -> (),
 	music: (string?) -> (),
+	hurry: any?, -- more of every frame may go into building the road
 }
 type Figure = {
 	id: number,
@@ -39,21 +43,30 @@ type Figure = {
 	drift: number?, -- left behind on the road: how far it is behind the bus
 }
 
+Ride.begun = false -- the first word of the server was heard and is built
 local me = Players.LocalPlayer
 local deps: Deps
 local parts: Parts.Parts
+local real = false -- the real road, not the stand-in
 local figures: { [number]: Figure } = {}
 local payAtDoor: ((Figure) -> ())? = nil
 local left: { Figure } = {} -- those who stand on the road behind us
-local held: { [number]: { item: string, model: Model } } = {} -- what the others carry
+local carried: { [number]: { item: string, model: Model } } = {} -- what the others carry
 local phase = "wait"
 local leg = { kind = "town", seed = 1, length = 1, dist = 0, ending = "stop" }
 local dist, speed, x, hold = 0, 0, 0, 12
 local xServer = 0
+local travel = Travel.new(Rules.SPEED) -- where the bus is seen, in studs of this leg
+local late = 0 -- the last word of the server about dist, not yet shown
+local away = 0 -- studs driven after a night was lost
 local visual = 0 -- studs a second
+local first: string? = nil -- the landscape behind the gate of the depot
+local building = 0 -- landscapes that are being put up behind it
+local laid = true -- the road of this leg is there
+local held = false -- the bus waits for its road, or for the gate
 local driver: number? = nil
 local stand: StopKit.Stand? = nil
-local old: { stand: StopKit.Stand?, depot: Model?, z: number }? = nil -- what rolls away behind us
+local old: { stand: StopKit.Stand?, depot: Model?, z: number, mark: any }? = nil -- what rolls away behind us
 local depot: Depot.Depot? = nil
 local taker: Figure? = nil -- the one that has the wheel now
 local brought, doneHere = 0, false
@@ -62,10 +75,12 @@ local profile: Profile.Data? = nil
 local sale: { Profile.Part } = {}
 local tags: { { model: Instance, use: any } } = {}
 local pick = 0
+local droveUntil = 0 -- I had the wheel a moment ago
+local walker: { figure: Figure, right: boolean }? = nil -- who gets off now
 local roof = false
 local choice: Hud.Fork? = nil
 local lampTime: { [number]: number } = {}
-local BRAKE = 5 -- the last seconds before a stop the bus gets slower
+local lampRest = 1 -- how bright the lamps of the bus are when nothing happens
 
 Ride.phase = function(): string
 	return phase
@@ -75,6 +90,7 @@ Ride.now = function(): any
 		phase = phase,
 		leg = leg,
 		dist = dist,
+		studs = travel.studs,
 		speed = speed,
 		x = x,
 		hold = hold,
@@ -94,9 +110,6 @@ Ride.stand = function(): StopKit.Stand?
 	return stand
 end
 
-local tint = Instance.new("ColorCorrectionEffect")
-tint.Name = "Blink"
-tint.Parent = Lighting
 local dark = 0 -- seconds the light is out
 
 -- the stand-ins know fewer words than the real bus, road and passengers
@@ -237,21 +250,44 @@ local function wayOut(f: Figure): { Vector3 }
 end
 
 -- ---------------------------------------------------------------- the road
--- studs until the bus stands, with the soft brake at the end
-local function ahead(rest: number): number
-	local v = Rules.SPEED
-	return if rest <= 0 then 0 elseif rest < BRAKE then v * rest * rest / (2 * BRAKE) else v * (rest - BRAKE / 2)
+-- the bus stands in the hall, whatever the night calls it
+local function inHall(): boolean
+	return phase == "depot" or phase == "home" or (phase == "lost" and away < 0)
 end
-
-local before = 0 -- seconds of the leg that belong to the road before the fork
 local function setLeg(l: any, start: number?)
 	leg = l
-	dist = l.dist
-	before = start or 0
-	deps.road:setLeg(l.kind, l.seed, ahead(l.length - before))
-	if l.ending == "fork" then
-		call(deps.road, "setFork", true)
+	dist, late = l.dist, 0
+	travel:leg(start or 0, l.length, l.ending)
+	if l.dist > (start or 0) then
+		travel:step(l.dist, 1, true)
 	end
+	local function lay()
+		-- the depot stands wherever we are: what lies behind it changes while its gates are down
+		local kind = if l.ending == "depot" and deps.road.kind ~= "" then deps.road.kind else l.kind
+		deps.road:setLeg(kind, l.seed, travel.total)
+		if l.ending == "fork" then
+			call(deps.road, "setFork", true)
+		end
+	end
+	held = inHall()
+	if building == 0 and deps.road.kind ~= "" then
+		lay()
+		laid = true
+		return
+	end
+	-- somebody was quicker than the landscape: the bus waits behind its gate, and makes up for it afterwards
+	held, laid = true, false
+	call(deps, "hurry", true)
+	task.spawn(function()
+		while building > 0 do
+			task.wait()
+		end
+		call(deps, "hurry", false)
+		if leg == l then
+			lay()
+			laid = true
+		end
+	end)
 end
 
 local function clearTags()
@@ -264,7 +300,7 @@ end
 
 local function showTags()
 	clearTags()
-	if phase ~= "depot" or not profile then
+	if phase ~= "depot" or not profile or not Scenes.inside then
 		return
 	end
 	for _, p in sale do
@@ -348,7 +384,12 @@ local function rollAway()
 	if s then
 		StopKit.leaving(s)
 	end
-	old = { stand = s, depot = if phase == "depot" or phase == "home" then depot and depot.model else nil, z = 0 }
+	old = {
+		stand = s,
+		depot = if inHall() then depot and depot.model else nil,
+		z = 0,
+		mark = if real then deps.road:mark() else nil,
+	}
 	stand = nil
 	deps.road:leave()
 end
@@ -358,8 +399,34 @@ local function setBus(b: any)
 	call(deps.bus, "setMap", b.open, b.stop or 0)
 end
 
+-- Behind the closed gates of the depot the next landscape is put up. Yields
+local function outside(kind: string, seed: number)
+	first = kind
+	if real and string.lower(deps.road.kind) ~= string.lower(kind) then
+		building += 1
+		deps.road:jump(kind, seed, 1, 1)
+		building -= 1
+	end
+	if first == kind and (phase == "depot" or phase == "home" or phase == "lost") then
+		deps.road:arrive(StopKit.area("depot"))
+	end
+end
+
 -- ---------------------------------------------------------------- what the server says
 local on: { [string]: (any) -> () } = {}
+local again = false -- I pressed Again: the next night begins at the wheel
+local shopping: () -> boolean
+
+-- is there something with a price that I could buy now
+function shopping(): boolean
+	local coins = if profile then profile.coins else 0
+	for _, p in sale do
+		if coins >= p.price then
+			return true
+		end
+	end
+	return false
+end
 
 function on.night(d)
 	HudEnd.hide()
@@ -384,9 +451,17 @@ function on.night(d)
 	for row = 0, 5 do
 		call(deps.bus, "setLamp", row, 1)
 	end
-	setLeg(d.leg)
-	speed, visual, x, xServer, hold = 0, 0, d.x, d.x, 12
+	speed, visual, x, xServer, hold, away = 0, 0, d.x, d.x, 12, 0
 	setPhase(d.phase)
+	if d.phase ~= "depot" then
+		setLeg(d.leg)
+		while not laid do
+			task.wait()
+		end
+	else
+		leg, dist, late = d.leg, 0, 0
+		travel:leg(0, 1, "depot")
+	end
 	driver = d.driver
 	Hands.driving = driver == me.UserId
 	for _, c in d.riders do
@@ -395,21 +470,15 @@ function on.night(d)
 		want(f, c.want)
 		f.folk:mood(c.mood)
 	end
-	for id, h in held do
+	for id, h in carried do
 		h.model:Destroy()
-		held[id] = nil
+		carried[id] = nil
 	end
 	Hands.carry(nil)
 	setBus(d.bus)
 	if d.phase == "depot" then
-		local g = showDepot()
-		if phase ~= "depot" then
-			-- building it took so long that the bus is gone
-			hideDepot(g.model)
-			return
-		end
-		Depot.at(g, 0)
-		deps.road:arrive(StopKit.area("depot"))
+		Depot.at(showDepot(), 0)
+		task.spawn(outside, d.leg.kind, d.leg.seed)
 	elseif depot then
 		hideDepot(depot.model)
 	end
@@ -420,8 +489,14 @@ function on.night(d)
 		end
 	end
 	Hands.free(true)
-	Hud.dark(0, 0.8)
 	deps.music(if d.phase == "depot" then "depot" else "road")
+	Ride.begun = true
+	if again then
+		again = false
+		if not shopping() then
+			deps.ask("wheel", true)
+		end
+	end
 end
 
 function on.profile(d)
@@ -441,6 +516,9 @@ function on.bought(d)
 end
 
 function on.wheel(d)
+	if driver == me.UserId and d.who ~= driver then
+		droveUntil = os.clock() + 0.5
+	end
 	driver = d.who
 	local mine = driver == me.UserId
 	Hands.driving = mine
@@ -476,10 +554,15 @@ function on.left(d)
 			stand = nil
 		end
 	end
+	local from = inHall()
 	rollAway()
 	setLeg(d.leg)
 	speed, visual = 0, 0
 	setPhase("road")
+	if from then
+		Scenes.leave()
+	end
+	lampRest = Scenes.STEP
 	allIn()
 	brought, doneHere, cordOn = 0, false, false
 	Hud.coins(0, false)
@@ -495,19 +578,31 @@ function on.soon(d)
 	stand = StopKit.prepare(deps, d)
 end
 
+-- what comes after this stop is carved while everybody is outside
+local function ahead(kind: string?)
+	if kind and real then
+		local name = string.upper(kind)
+		deps.road:load({ name })
+		if name ~= deps.road.kind then
+			Portal.load(name)
+		end
+	end
+end
 function on.arrived(d)
+	task.delay(3, ahead, d.after)
 	local s = stand
+	local drove = driver == me.UserId or droveUntil > os.clock()
 	setPhase("stop")
 	brought, doneHere = 0, false
 	speed, visual = 0, 0
 	xServer = 0
 	deps.road:arrive(StopKit.area(d.id))
-	deps.sound("brake", BusPlan.DRIVER.Position)
 	deps.music("stop")
 	if s then
 		s.seconds = d.seconds
 		StopKit.arrived(s, deps.parent, d.at)
 	end
+	Scenes.arrived(s, drove)
 end
 function on.stop(d)
 	if stand then
@@ -530,8 +625,7 @@ function on.honk()
 	deps.sound("horn", BusPlan.DRIVER.Position)
 end
 function on.door(d)
-	call(deps.bus, "setDoor", d.open)
-	deps.sound(if d.open then "dooropen" else "doorshut", BusPlan.DOOR.Position)
+	Scenes.door(d.open)
 end
 
 on.board = board
@@ -583,19 +677,19 @@ function on.carry(d)
 		Hands.carry(d.item)
 		deps.sound(if d.spilt then "spill" elseif d.item then "take_" .. d.item else "put")
 	else
-		local h = held[d.who]
+		local h = carried[d.who]
 		if h then
 			h.model:Destroy()
-			held[d.who] = nil
+			carried[d.who] = nil
 		end
 		if d.item then
 			local m = Hands.model(d.item)
 			m.Parent = deps.parent
-			held[d.who] = { item = d.item, model = m }
+			carried[d.who] = { item = d.item, model = m }
 		end
 	end
 	local gone = Hands.item() == "lamp"
-	for _, h in held do
+	for _, h in carried do
 		gone = gone or h.item == "lamp"
 	end
 	call(deps.bus, "setLantern", not gone)
@@ -619,7 +713,12 @@ function on.cord(d)
 		call(deps.bus, "ringCord")
 		deps.sound("bell", Vector3.new(0, BusPlan.CORD_Y, 0))
 		deps.sound("brake", BusPlan.DRIVER.Position)
-		Hands.shake = 0.8
+	end
+	Scenes.cord(d.on, figures)
+	local f = walker
+	walker = nil
+	if not d.on and f and driver ~= me.UserId and not roof then
+		Scenes.tail(f.figure, f.right)
 	end
 end
 function on.off(d)
@@ -635,7 +734,8 @@ function on.off(d)
 	end
 	figures[d.id] = nil
 	table.insert(left, f)
-	f.folk:leave(if d.right then "wrong" else "sad")
+	walker = { figure = f, right = d.right }
+	Scenes.off(f, d.right)
 	if not f.folk.board then
 		local path = wayOut(f)
 		table.insert(path, Vector3.new(15, BusPlan.GROUND, -10))
@@ -644,9 +744,7 @@ function on.off(d)
 			f.folk:reveal()
 		end
 	end
-	if d.right then
-		deps.sound("reveal", seatOf(f.card).Position)
-	else
+	if not d.right then
 		deps.sound("sad", seatOf(f.card).Position)
 	end
 	cordOn = false
@@ -662,12 +760,14 @@ function on.bump()
 	Hands.shake = 1
 end
 function on.blink()
+	-- every lamp in the bus is out, and for that moment there is only the night in the windows
 	dark = 0.5
 	for row = 0, 5 do
 		call(deps.bus, "setLamp", row, 0)
 		lampTime[row] = 0.35 + math.random() * 0.25
 	end
-	tint.Brightness = -0.75
+	Moments.mood.set("world", 0.08)
+	Moments.mood.to({ bright = -0.4, world = 0.08 }, 0.08)
 	deps.sound("blink")
 end
 function on.near()
@@ -678,45 +778,50 @@ function on.near()
 end
 
 function on.home()
+	local drove = driver == me.UserId or droveUntil > os.clock()
 	setPhase("home")
 	speed, visual = 0, 0
 	Depot.at(showDepot(), 0)
-	deps.road:arrive(StopKit.area("depot"))
-	deps.sound("brake", BusPlan.DRIVER.Position)
 	deps.music("depot")
+	lampRest = 1
+	Scenes.home(drove)
 end
 function on.lost(d)
 	setPhase("lost")
 	deps.music(nil)
 	deps.sound("lost")
 	Hands.shake = 0.6
+	away = 0
 	local f = figures[d.id]
 	taker = f
 	if f and not call(f.folk, "take", BusPlan.DRIVER) then
 		f.folk:reveal()
 		f.folk:sit(BusPlan.DRIVER)
 	end
-	-- whoever drives sees it in the mirror, everybody else over the wheel
-	Hands.look = if driver == me.UserId
-		then BusPlan.MIRROR.Position
-		else BusPlan.DRIVER.Position + Vector3.new(1, 3.2, 1.6)
-	task.spawn(function()
-		-- the lamps go out from the back; the one over the wheel lasts longest, so that you see who is there
-		for row = 5, 0, -1 do
-			if phase ~= "lost" then
-				return
-			end
-			call(deps.bus, "setLamp", row, if row == 0 then 0.6 else 0)
-			lampTime[row] = nil :: any
-			deps.sound("lampout")
-			task.wait(if row == 0 then 0.8 else 0.28)
+	table.clear(lampTime)
+	lampRest, dark = 1, 0
+	Scenes.lost(driver == me.UserId, function()
+		-- nothing can be seen now: everybody is home, the bus stands in the depot, it is the same night again
+		taker = nil
+		for _, o in figures do
+			drop(o)
 		end
-		if phase == "lost" then
-			call(deps.bus, "setSteer", 1)
-			call(deps.bus, "setLamp", 0, 0)
-			deps.sound("lampout")
-			Hud.dark(1, 0.35)
+		for _, o in left do
+			o.folk:destroy()
 		end
+		left = {}
+		if stand then
+			StopKit.destroy(stand)
+			stand = nil
+		end
+		if old and old.stand then
+			StopKit.destroy(old.stand)
+		end
+		old, away, speed, visual, x, xServer = nil, -1, 0, 0, 0, 0
+		travel:leg(0, 1, "depot")
+		Depot.at(showDepot(), 0)
+		call(deps.bus, "setSteer", 0)
+		task.spawn(outside, first or leg.kind, leg.seed)
 	end)
 end
 
@@ -781,13 +886,17 @@ on["end"] = function(d: any)
 			end
 			task.wait(0.9)
 		else
-			task.wait(2.9)
+			-- first the whole picture of it, then the ticket
+			repeat
+				task.wait()
+			until Moments.playing() ~= "lost"
+			task.wait(0.4)
 		end
 		if phase == "home" or phase == "lost" then
 			Hands.free(false)
 			HudEnd.show(d, function()
-				Hud.dark(1, 0.25)
-				task.wait(0.28)
+				again = true
+				Scenes.again()
 				deps.ask("again")
 			end)
 			if d.won and #d.regular > 0 then
@@ -809,13 +918,24 @@ function Ride.hear(topic: string, data: any)
 end
 
 function Ride.drive(t: { number })
-	dist, speed, xServer, hold, pick = t[1], t[2], t[3], t[4], t[5]
+	-- a small difference is made up softly, so that the road never jerks
+	late = t[1] - dist
+	if math.abs(late) > 0.6 then
+		dist, late = t[1], 0
+	end
+	speed, xServer, hold, pick = t[2], t[3], t[4], t[5]
 end
 
 -- ---------------------------------------------------------------- what can be done in the bus
 function Ride.start(d: Deps)
 	deps = d
 	parts = Parts.new(d.parent, d.bus)
+	real = d.road.mark ~= nil
+	Scenes.start(d)
+	Moments.kindOf = function()
+		return d.road.kind
+	end
+	Scenes.entered = showTags
 	local function busy(): boolean
 		return phase == "road" or phase == "fork" or phase == "cord"
 	end
@@ -864,7 +984,7 @@ function Ride.start(d: Deps)
 		end,
 	})
 	Hands.onCord = function()
-		if phase == "road" or phase == "cord" then
+		if (phase == "road" and not held) or phase == "cord" then
 			d.ask("cord")
 		end
 	end
@@ -879,7 +999,9 @@ function Ride.step(dt: number)
 	local steer = if mine then Hands.steer() else 0
 	-- the driver steers without waiting for the server, which has the last word
 	if phase == "road" then
-		dist = math.min(dist + speed * dt, leg.length)
+		local more = late * (1 - math.exp(-dt * 8))
+		late -= more
+		dist = math.min(dist + speed * dt + more, leg.length)
 		if mine then
 			x += (Rules.bend(leg.seed, dist) * 0.42 * speed + steer * Rules.STEER) * dt
 			x += (xServer - x) * math.min(1, dt * 2.5)
@@ -891,37 +1013,67 @@ function Ride.step(dt: number)
 		x += ((if phase == "fork" or phase == "cord" then xServer else 0) - x) * math.min(1, dt * 3)
 	end
 	local rest = leg.length - dist
-	local v = if phase == "road" or phase == "cord" then Rules.SPEED * speed * math.clamp(rest / BRAKE, 0, 1) else 0
-	visual += (v - visual) * math.min(1, dt * 6)
-	local go = visual * dt
-	local studs = ahead(leg.length - before) - ahead(rest)
 	local pull = Rules.bend(leg.seed, dist)
+	local before = travel.studs
+	if held and (phase == "road" or phase == "fork") then
+		travel:hold(dist, dt)
+		if laid and Scenes.free() then
+			held = false
+			if old and real then
+				old.mark = deps.road:mark()
+			end
+		end
+	elseif phase == "road" or phase == "cord" then
+		travel:step(dist, dt, phase == "road")
+	elseif phase == "lost" then
+		travel.speed = if away < 0 then 0 else travel.speed
+	else
+		travel:step(leg.length, dt, true)
+		travel.speed = 0
+	end
+	local studs, go = travel.studs, travel.studs - before
+	if phase == "lost" and away >= 0 then
+		-- it drives on without us, and turns off the road
+		away += travel.speed * dt
+		studs, go = travel.studs + away, travel.speed * dt
+		x += (1.3 - x) * math.min(1, dt * 0.8)
+	end
+	visual = travel.speed
 	deps.road:setTravel(studs, visual)
 	deps.road:setSway(x)
 	call(deps.bus, "setSpeed", visual)
 	call(deps.bus, "lean", deps.road.pull or pull * speed + steer * 0.4)
-	call(deps.bus, "setSteer", if mine then steer else -x * 0.6 - pull * 0.3)
+	if phase == "lost" and away >= 0 then
+		call(deps.bus, "setSteer", 1)
+	else
+		call(deps.bus, "setSteer", if mine then steer else -x * 0.6 - pull * 0.3)
+	end
 
-	-- places roll in and out
+	-- places roll in and out, on the same winding road
 	local s = stand
+	local far = travel.total - studs
+	local pose: CFrame? = if real then deps.road:ending() else nil
 	if s and not s.opened and leg.ending == "stop" then
-		StopKit.roll(s, -ahead(rest), deps.parent)
+		StopKit.roll(s, -far, deps.parent, pose)
 	end
 	if leg.ending == "depot" and phase == "road" and rest < 9 then
-		Depot.at(showDepot(), -ahead(rest))
+		Depot.at(showDepot(), -far, pose)
 	elseif phase == "home" and depot then
 		Depot.at(depot, 0)
 	end
 	local o = old
 	if o then
 		o.z += go
+		local spot: CFrame? = if o.mark then deps.road:spot(o.mark) else nil
+		-- another landscape has come: we are in the middle of the tunnel, and nobody sees what was before it
+		local passed = o.mark ~= nil and spot == nil
 		if o.stand then
-			StopKit.roll(o.stand, o.z, deps.parent)
+			StopKit.roll(o.stand, o.z, deps.parent, spot)
 		end
 		if o.depot and depot then
-			Depot.at(depot, o.z)
+			Depot.at(depot, o.z, spot)
 		end
-		if o.z > 420 then
+		if o.z > 520 or passed then
 			if o.stand then
 				StopKit.destroy(o.stand)
 			end
@@ -931,6 +1083,18 @@ function Ride.step(dt: number)
 			old = nil
 		end
 	end
+	Scenes.step(dt, {
+		phase = phase,
+		studs = studs,
+		rest = far,
+		speed = visual,
+		pull = deps.road.pull or 0,
+		ending = leg.ending,
+		laid = laid,
+		depot = depot,
+		stand = stand,
+		mine = mine,
+	})
 	if s then
 		StopKit.step(s, dt)
 	end
@@ -939,7 +1103,7 @@ function Ride.step(dt: number)
 	if dark > 0 then
 		dark -= dt
 		if dark <= 0 then
-			tint.Brightness = 0
+			Moments.mood.to({ bright = 0, world = 1 }, 0.3)
 		end
 	end
 	for row, t in lampTime do
@@ -947,7 +1111,7 @@ function Ride.step(dt: number)
 		if t - dt <= 0 then
 			lampTime[row] = nil
 			if phase ~= "lost" then
-				call(deps.bus, "setLamp", row, 1)
+				call(deps.bus, "setLamp", row, if row == 0 then 1 else lampRest)
 			end
 		end
 	end
@@ -982,7 +1146,13 @@ function Ride.step(dt: number)
 	end
 	for i = #left, 1, -1 do
 		local f = left[i]
-		if phase ~= "road" or visual < 1 then
+		local seen = if phase == "road" then Scenes.behind(f.folk, go) else nil
+		if seen then
+			if seen == "gone" then
+				f.folk:destroy()
+				table.remove(left, i)
+			end
+		elseif phase ~= "road" or visual < 1 then
 			if not f.drift then
 				if phase == "home" then
 					StopKit.hurry(f.folk, dt, 10)
@@ -991,7 +1161,7 @@ function Ride.step(dt: number)
 					if pay and f.owes and at and at.X > BusPlan.DOOR.Position.X - 1.5 then
 						pay(f)
 					end
-				else
+				elseif not Scenes.walk(f.folk) then
 					f.folk:step(dt)
 				end
 			end
@@ -1016,7 +1186,7 @@ function Ride.step(dt: number)
 			end
 		end
 	end
-	for id, h in held do
+	for id, h in carried do
 		local p = Players:GetPlayerByUserId(id)
 		local c = p and p.Character
 		local hand = c and (c:FindFirstChild("RightHand") or c:FindFirstChild("Right Arm")) :: BasePart?
@@ -1027,7 +1197,7 @@ function Ride.step(dt: number)
 			)
 		else
 			h.model:Destroy()
-			held[id] = nil
+			carried[id] = nil
 		end
 	end
 	mirrorAt += dt
@@ -1047,7 +1217,10 @@ function Ride.step(dt: number)
 		call(deps.bus, "setMirror", list)
 	end
 
-	Hud.cord((phase == "road" and next(figures) ~= nil and rest > 5 and dist > 3) or phase == "cord")
+	Hud.cord(
+		((phase == "road" and not held and next(figures) ~= nil and rest > 5 and dist > 3) or phase == "cord")
+			and not Moments.big()
+	)
 	if phase == "fork" and choice then
 		choice.pick = math.clamp(pick / 0.6, -1, 1)
 		choice.small = driver == me.UserId and deps.road.setFork ~= nil

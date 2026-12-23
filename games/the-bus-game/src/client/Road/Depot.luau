@@ -344,7 +344,7 @@ function Depot.build(): Model
 	glow.Range = 20
 	glow.Brightness = 1.6
 	glow.Parent = fire
-	model:SetAttribute("Free", Rect.new(-22, -74, 64, 70)) -- x and z of the ground that must be empty
+	model:SetAttribute("Free", Rect.new(-40, -86, 82, 82)) -- x and z of the ground that must be empty
 	model.Parent = workspace
 	made = model
 	return model

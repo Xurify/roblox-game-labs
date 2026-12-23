@@ -1,5 +1,5 @@
 --!strict
---[[ Client entry point: builds the bus and the road behind a dark screen, then connects everything.
+--[[ Client entry point: builds the bus and the depot behind a wet windscreen, then connects everything.
 The real Bus, Road, Folk and Sound are used as soon as their modules stand next to this script; until then the simple
 ones from Plain. ]]
 local ContentProvider = game:GetService("ContentProvider")
@@ -15,6 +15,14 @@ local Hands = require(script.Parent:WaitForChild("Hands", 20) :: any) :: any
 local Hud = require(script.Parent:WaitForChild("Hud", 20) :: any) :: any
 local Ride = require(script.Parent:WaitForChild("Ride", 20) :: any) :: any
 local StopKit = require(script.Parent:WaitForChild("StopKit", 20) :: any) :: any
+local moments = script.Parent:WaitForChild("Moments", 20)
+local Glass = require(moments:WaitForChild("Glass", 20) :: any) :: any
+Glass.show()
+local Moments = require(moments :: any) :: any
+local Scenes = require(moments:WaitForChild("Scenes", 20) :: any) :: any
+local Gate = require(moments:WaitForChild("Gate", 20) :: any) :: any
+local Gloves = require(moments:WaitForChild("Gloves", 20) :: any) :: any
+local Portal = require(moments:WaitForChild("Portal", 20) :: any) :: any
 local Tester = require(script.Parent:WaitForChild("Tester", 20) :: any) :: any
 local remotes = ReplicatedStorage:WaitForChild("Remotes", 30) :: Folder
 local ask = remotes:WaitForChild("Ask", 20) :: RemoteEvent
@@ -53,7 +61,7 @@ local function pick(name: string): any
 	return (require :: any)(plain:WaitForChild(name, 10))
 end
 
-Hud.title()
+Hud.dark(0, 0)
 local began = os.clock()
 local marks: { string } = {}
 local function mark(what: string)
@@ -76,40 +84,55 @@ local function hurry(on: boolean)
 end
 hurry(true)
 local road = Road.new(world)
-local bus = pick("Bus").new(world)
-mark("bus")
--- The real ones carve their shapes. Only what you see first is waited for; the sea and the passengers are made while you
--- walk to the wheel. Never two at once: the engine allows eight open meshes, each part has its own queue of six.
--- A landscape or a rare passenger that is missing later makes itself.
+Road.portal = Portal.open
 local seen = false
 StopKit.wait = true
-task.spawn(function()
-	local function load(what: string, f: any, a: any?, b: any?)
-		if f then
-			local ok, why = pcall(f, a, b)
-			if not ok then
-				warn("load: " .. tostring(why))
-			end
-			mark(what)
+local function load(what: string, f: any, a: any?, b: any?)
+	if f then
+		local ok, why = pcall(f, a, b)
+		if not ok then
+			warn("load: " .. tostring(why))
 		end
+		mark(what)
 	end
-	load("town", road.load, road, { "TOWN" })
-	if road.depot then
-		load("depot", function()
-			-- it is built once, as long as it lies somewhere
-			road.depot().Parent = ReplicatedStorage
-		end)
+end
+-- the bus, the depot and its gates at the same time: they share one queue for carving
+local building = 2
+task.spawn(function()
+	load("depot", function()
+		-- it is built once, as long as it lies somewhere
+		local build = road.depot
+		if build ~= nil then
+			(build :: any)().Parent = ReplicatedStorage
+		end
+	end)
+	building -= 1
+end)
+task.spawn(function()
+	load("gates", Gate.load)
+	building -= 1
+end)
+local bus = pick("Bus").new(world)
+mark("bus")
+-- The real ones carve their shapes. Only what you see first is waited for: the gates of the depot are down, so the first
+-- landscape and the passengers are made while you look at the title and walk to the wheel. A landscape or a rare passenger
+-- that is missing later makes itself.
+task.spawn(function()
+	while building > 0 do
+		task.wait()
 	end
 	seen = true
-	load("sea", road.load, road, { "SEA" })
+	load("gloves", Gloves.load)
 	load("passengers", Folk.load)
 	StopKit.wait = false
+	while road.kind == "" and os.clock() - began < 90 do
+		task.wait(0.1)
+	end
 	Players.LocalPlayer:SetAttribute("Loaded", table.concat(marks, ", "))
 end)
 while not seen and os.clock() - began < 25 do
 	task.wait()
 end
-hurry(false)
 -- nothing that is only looked at may stand in the way
 for _, d in world:GetDescendants() do
 	if d:IsA("BasePart") then
@@ -176,6 +199,11 @@ Ride.start({
 		ask:FireServer(topic, a, b)
 	end,
 	sound = sound,
+	hurry = function(_: any, on: boolean)
+		if Road.slice then
+			Road.slice = if on then 0.03 else 0.006
+		end
+	end,
 	music = function(which: string?)
 		local s = Sound
 		if s then
@@ -197,6 +225,7 @@ for _, w in waiting do
 		Ride.hear(w[1], w[2])
 	end
 end
+Hands.away(true)
 ask:FireServer("ready")
 
 drive.OnClientEvent:Connect(Ride.drive)
@@ -204,6 +233,7 @@ local sent = 0
 RunService:BindToRenderStep("Ride", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	dt = math.min(dt, 0.1)
 	Hands.step(dt)
+	Moments.step(dt)
 	Ride.step(dt)
 	road:step(dt)
 	bus:step(dt)
@@ -218,6 +248,14 @@ RunService:BindToRenderStep("Ride", Enum.RenderPriority.Camera.Value + 1, functi
 	end
 end)
 UserInputService.MouseIconEnabled = false
+
+-- the glass is wiped when the world of the server stands behind it
+local since = os.clock()
+while not Ride.begun and os.clock() - since < 15 do
+	task.wait()
+end
+hurry(false)
+Scenes.title()
 
 local me = Players.LocalPlayer
 me:SetAttribute("Ready", true)
