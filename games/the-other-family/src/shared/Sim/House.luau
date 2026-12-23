@@ -227,6 +227,7 @@ House.things = {
 	th("music", "music", "music", "hall", 55, 20.2, 3.6, L, false, 2.4, 2.4, true),
 	th("jack", "jack", "jack", "nursery", 15, 2.4, 1.6, B, false, 2.4, 2.4, true),
 } :: { Thing }
+House.belled = "door2" -- the door the bell hangs at
 House.thing = {} :: { [string]: Thing }
 
 -- furniture nobody can use: only in the way and to look at

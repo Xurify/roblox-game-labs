@@ -152,6 +152,19 @@ local function new(r: Round): Mind
 	return m
 end
 
+-- a real player whom nobody has properly frightened for a while: the director lets the others look there first
+local function calm(r: Round, q: Person): boolean
+	return not q.bot and not q.out and r.t > 20 and r.t - q.strong > 34
+end
+local function calmNear(r: Round, p: Person): boolean
+	for _, q in r.people do
+		if q.family ~= p.family and calm(r, q) and (House.steps[p.cell][q.cell] or 9) <= 2 then
+			return true
+		end
+	end
+	return false
+end
+
 -- a relative already stands there, or a real player of the family is busy in the room
 local function taken(r: Round, p: Person, id: string): boolean
 	local s = r.things[id]
@@ -160,7 +173,7 @@ local function taken(r: Round, p: Person, id: string): boolean
 			if q.bot then
 				-- one hunter per room, or nobody is ever quiet
 				local other = q.mind and q.mind.thing
-				if other and (other == id or r.things[other].cell == s.cell) then
+				if other and (other == id or (r.things[other].cell == s.cell and not calmNear(r, p))) then
 					return true
 				end
 			elseif q.cell == s.cell then
@@ -202,9 +215,11 @@ end
 local function plan(r: Round, p: Person, m: Mind): boolean
 	-- who do I know about?
 	local target: Light? = nil
-	for _, l in m.lights do
-		if r.t - l.t < 3 and (not target or l.t > (target :: Light).t) then
-			target = l
+	local latest = 0
+	for id, l in m.lights do
+		local v = l.t + (if calm(r, r.people[id]) then 5 else 0)
+		if r.t - l.t < 3 and v > latest then
+			target, latest = l, v
 		end
 	end
 	local seen = target ~= nil
@@ -341,7 +356,7 @@ local function roam(r: Round, p: Person, m: Mind)
 	-- the director: a real player of the others who noticed nothing for a while gets company next door. The bot is not told where.
 	local toward: string? = nil
 	for _, q in r.people do
-		if q.family ~= p.family and not q.bot and not q.out and r.t - q.sign > 9 then
+		if q.family ~= p.family and not q.bot and not q.out and (r.t - q.sign > 9 or calm(r, q)) then
 			local steps = House.steps[p.cell][q.cell] or 9
 			if steps <= 3 then
 				toward = q.cell
@@ -350,6 +365,14 @@ local function roam(r: Round, p: Person, m: Mind)
 	end
 	-- and when nobody was properly frightened for a while, the families drift towards each other
 	if not toward and rng:chance(bold(r) * 1.4) and visit(r, p, m) then
+		return
+	end
+	-- hang up the bell, so that the family hears who goes through the door
+	local bell = r.things.bell
+	if not bell.on and bell.cell == p.cell and rng:chance(0.3) and not taken(r, p, "bell") then
+		local cell, x, z = House.stand(House.thing.bell)
+		m.thing, m.mode = "bell", "lamp"
+		go(p, m, cell, x, z, 0.6)
 		return
 	end
 	-- a lamp that went out in this room
@@ -647,7 +670,7 @@ function Bots.think(r: Round, p: Person, dt: number)
 		m.nextCheck = r.t + 0.5
 		if
 			(m.mode == "roam" or m.mode == "stand")
-			and r.t > m.rest - 9 * bold(r)
+			and (r.t > m.rest - 9 * bold(r) or calmNear(r, p))
 			and r.rng:chance(0.3 + 0.6 * p.skill)
 		then
 			plan(r, p, m)

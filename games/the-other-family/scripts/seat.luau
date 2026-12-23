@@ -9,7 +9,7 @@ local Round = require("../src/shared/Sim/Round")
 
 local from, to = tonumber(process.args[1]) or 1, tonumber(process.args[2]) or 40
 local mine, level = tonumber(process.args[3]) or 0.4, tonumber(process.args[4]) or 1
-local first, gap, given, taken, wait, best, wins, outs = {}, {}, {}, {}, {}, {}, 0, 0
+local first, gap, given, taken, wait, best, scared, wins, outs = {}, {}, {}, {}, {}, {}, {}, 0, 0
 for seed = from, to do
 	local people = {}
 	local side = 1 + seed % 2
@@ -49,6 +49,14 @@ for seed = from, to do
 		end
 	end
 	table.insert(wait, math.max(w, r.t - last))
+	last, w = 0, 0
+	for _, s in r.scares do
+		if s.strong and s.victim == me.id then
+			w = math.max(w, s.t - last)
+			last = s.t
+		end
+	end
+	table.insert(scared, math.max(w, r.t - last))
 end
 local function q(list, name)
 	table.sort(list)
@@ -61,6 +69,7 @@ print(`rounds {to - from + 1}, player {mine}, level {level}: won {wins}, ran out
 q(first, "first sign after (s)")
 q(gap, "longest without a sign (s)")
 q(wait, "longest without a strong fright (s)")
+q(scared, "longest without being frightened (s)")
 q(given, "strong frights given")
 q(taken, "strong frights taken")
 q(best, "best fright given")

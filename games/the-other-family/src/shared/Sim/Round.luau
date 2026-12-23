@@ -46,6 +46,7 @@ export type Person = {
 	firstSign: number?,
 	stood: number, -- seconds without moving
 	board: number?,
+	was: string, -- the cell of the last step
 	printX: number,
 	printZ: number,
 	breath: number,
@@ -263,6 +264,7 @@ function Round.new(o: Options): Round
 			firstSign = nil,
 			stood = 0,
 			board = nil,
+			was = s.cell,
 			printX = 0,
 			printZ = 0,
 			breath = -99,
@@ -766,6 +768,19 @@ end
 
 local function feet(r: Round, p: Person, dt: number)
 	p.stood = if p.speed > 1 then 0 else p.stood + dt
+	-- the bell rings when somebody of the family that did not hang it up walks through that door
+	if p.cell ~= p.was then
+		local bell = r.things.bell
+		if bell.on and bell.by ~= p.family then
+			for _, w in House.cells[p.was].ways do
+				if w.to == p.cell and w.door == House.belled then
+					tell(r, { k = "ring", family = p.family })
+					noise(r, p.family, bell.cell, bell.x, bell.z, true, "bell")
+				end
+			end
+		end
+		p.was = p.cell
+	end
 	-- creaking boards
 	local on: number? = nil
 	for i, b in House.boards do

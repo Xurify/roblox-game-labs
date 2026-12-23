@@ -1,6 +1,6 @@
 --!strict
 --[[ What is on the screen while you play: score and time on top, the hand (dot, ring of quiet, what E does) in the middle,
-three flames for your nerves at the bottom. Numbers pop up at the thing that frightened somebody. ]]
+three flames for your nerves at the bottom. How strong a fright was pops up above the hand. ]]
 local House = require(game:GetService("ReplicatedStorage").Shared.Sim.House)
 local Input = require(script.Parent.Input)
 local Ui = require(script.Parent.Ui)
@@ -256,31 +256,32 @@ function Hud.big(text: string?)
 	big.Text = text or ""
 end
 
--- ---------------------------------------------------------------- numbers in the house
-function Hud.number(at: Vector3, text: string, color: Color3, size: number)
-	local holder = Instance.new("Part")
-	holder.Anchored = true
-	holder.CanCollide = false
-	holder.CanQuery = false
-	holder.Transparency = 1
-	holder.Size = Vector3.one * 0.1
-	holder.Position = at
-	holder.Parent = workspace
-	local b = Instance.new("BillboardGui")
-	b.Size = UDim2.fromOffset(260, 120)
-	b.AlwaysOnTop = true
-	b.LightInfluence = 0
-	b.Parent = holder
-	local l = Ui.text(b, text, size, { FontFace = Ui.Number, TextColor3 = color, Position = UDim2.fromScale(0.5, 0.5) })
+-- ---------------------------------------------------------------- how strong it was
+-- right above the hand, so you see it while you look at the falling lantern. slot 0, 1, 2 = several at once
+function Hud.number(text: string, color: Color3, size: number, slot: number)
+	local l = Ui.text(gui, text, size, {
+		Name = "Number",
+		FontFace = Ui.Number,
+		TextColor3 = color,
+		Position = UDim2.new(0.5, slot * 130, 0.5, -96),
+	})
 	local s = Ui.make("UIScale", { Scale = 0.3 }, l)
-	Ui.tween(s, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-	Ui.tween(holder, 1.7, { Position = at + Vector3.new(0, 2.6, 0) })
-	task.delay(1.2, function()
-		Ui.tween(l, 0.5, { TextTransparency = 1 })
+	Ui.tween(s, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(1.3, function()
+		Ui.tween(l, 0.5, { TextTransparency = 1, Position = UDim2.new(0.5, slot * 130, 0.5, -150) })
 		Ui.tween(l:FindFirstChildOfClass("UIStroke") :: UIStroke, 0.5, { Transparency = 1 })
 		task.wait(0.6)
-		holder:Destroy()
+		l:Destroy()
 	end)
+end
+-- now = one of them looks at the thing in reach: the key turns gold
+local wasNow = false
+function Hud.now(now: boolean)
+	if now ~= wasNow then
+		wasNow = now
+		cap.BackgroundColor3 = if now then Ui.Gold else Ui.Cream
+		verb.TextColor3 = if now then Ui.Gold else Ui.Cream
+	end
 end
 
 -- dark edges: always a little, much more when you are frightened

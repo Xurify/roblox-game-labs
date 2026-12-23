@@ -83,7 +83,9 @@ return function(Lab)
 		local def = House.thing[id]
 		local t = os.clock()
 		while alive() and os.clock() - t < patience do
-			turn(def.x, def.z, 0.12)
+			-- hand on the thing first, then turn round and watch the light
+			local _, p = light()
+			if Watch.focus ~= id or not p then turn(def.x, def.z, 0.12) else turn(p.X, p.Z, 0.2) end
 			-- like a person: the ring is full (or I lose patience) and the outline is gold
 			if Watch.focus == id and Watch.now and Watch.quiet > (if os.clock() - t > patience * 0.6 then 0.5 else 0.85) then
 				hold("Left", false) hold("Right", false)

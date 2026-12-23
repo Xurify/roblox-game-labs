@@ -8,6 +8,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
 local Config = require(Shared:WaitForChild("Config", 10))
+local Fright = require(Shared.Sim.Fright)
 local House = require(Shared.Sim.House)
 local End = require(script.Parent.End)
 local Folk = require(script.Parent.Look.Folk)
@@ -364,7 +365,7 @@ local function count(d: any, at: Vector3)
 		local n = 0
 		for _, q in list do
 			if q.strong then
-				Hud.number(at + Walk.cf.RightVector * n * 3.2, tostring(q.strength), Ui.Gold, 74)
+				Hud.number(tostring(q.strength), Ui.Gold, 92, n)
 				n += 1
 			end
 		end
@@ -373,7 +374,7 @@ local function count(d: any, at: Vector3)
 			hear("gasp", at, 0.9, 1.1)
 		else
 			local q = list[1]
-			Hud.number(at, tostring(q.strength), Ui.Cream, 40)
+			Hud.number(tostring(q.strength), Ui.Cream, 46, 0)
 			Sound.play("weak")
 			if WHY[q.why] then
 				Hud.note(WHY[q.why])
@@ -492,6 +493,15 @@ on.creak = function(d: any)
 		Watch.beat("creak", b.cell)
 	end
 end
+on.ring = function(d: any)
+	local prop = world.props.bell
+	prop.pulse()
+	world:wake("bell")
+	hear("bell", prop.middle() + Vector3.new(0, 5, 0))
+	if d.family ~= family then
+		Watch.beat("bell")
+	end
+end
 on.print = function(d: any)
 	world:print(d.x, d.z, d.yaw, d.left, d.family)
 	if d.family ~= family then
@@ -571,7 +581,7 @@ flow.OnClientEvent:Connect(function(d: any)
 end)
 
 -- ---------------------------------------------------------------- your hands
--- does one of the lights look at it? Then its outline turns gold: now.
+-- would it be a strong fright for one of the lights I see, once the ring is full? Then outline and key turn gold.
 local function cellAt(p: Vector3): string?
 	for _, c in House.list do
 		if House.inside(c.id, p.X, p.Z, 0.6) and math.abs(p.Y - 3.3 - House.floor(c.id, p.X)) < 2.5 then
@@ -582,24 +592,36 @@ local function cellAt(p: Vector3): string?
 end
 local function watched(id: string): boolean
 	local t = House.thing[id]
-	local at = world.props[id].middle() - World.Origin + Vector3.new(0, t.y, 0)
+	local prop = world.props[id]
+	local at = prop.middle() - World.Origin + Vector3.new(0, t.y, 0)
+	local m = Config.Moments[t.kind]
+	local power = if prop.on then m[5] else m[2]
 	for _, l in lights do
 		local p = l.lantern.cf.Position - World.Origin
-		local d = at - p
-		local look = l.lantern.cf.LookVector
-		local flat = Vector3.new(d.X, 0, d.Z)
-		if flat.Magnitude < 26 and math.abs(d.Y) < 7 then
-			local dot = if flat.Magnitude < 1 then 1 else flat.Unit:Dot(Vector3.new(look.X, 0, look.Z).Unit)
-			local cell = cellAt(p)
-			if dot > 0.85 and cell then
-				local y = p.Y + 1.3
+		local eye = p + Vector3.new(0, Config.Eye - 3.3, 0)
+		local d = at - eye
+		local far = d.Magnitude
+		local cell = if far < 40 then cellAt(p) else nil
+		if cell and far > 0.1 then
+			local deg = math.deg(math.acos(math.clamp(d.Unit:Dot(l.lantern.cf.LookVector), -1, 1)))
+			local s = Fright.strength({
+				power = power,
+				distance = far,
+				degrees = deg,
+				light = 1,
+				lantern = true,
+				quiet = 99,
+				rest = 99,
+				again = 99,
+			})
+			if s >= Config.Strong then
 				if t.kind == "door" then
 					for _, o in House.openings do
 						if o.door == id and (o.a == cell or o.b == cell) then
 							return true
 						end
 					end
-				elseif House.sight(cell, p.X, p.Z, y, t.cell, at.X, at.Z, at.Y, shut) then
+				elseif House.sight(cell, p.X, p.Z, eye.Y, t.cell, at.X, at.Z, at.Y, shut) then
 					return true
 				end
 			end
@@ -638,6 +660,29 @@ local function peek()
 	end
 end
 
+-- the thing in the middle of the view; and the last one stays in your hand while you turn round to watch the room
+local function reach(id: string): (Vector3?, number)
+	local prop = world.props[id]
+	local t = House.thing[id]
+	if not prop or not prop.model.Parent or held[id] or flying[id] or (t.kind == "flour" and prop.on) then
+		return nil, 0
+	end
+	local up = if t.kind == "carry" or t.kind == "picture" or t.kind == "bell" then 0.6 else math.min(t.y, 4)
+	local at = prop.middle() + Vector3.new(0, up, 0)
+	local d = at - Walk.eye
+	local flat = math.sqrt(d.X * d.X + d.Z * d.Z)
+	if flat > Config.Reach - 0.2 or math.abs(d.Y) > 6.5 then
+		return nil, 0
+	end
+	if t.kind ~= "door" and t.kind ~= "carry" then
+		local p = at - World.Origin
+		local eye = House.floor(Walk.cell, Walk.x) + Config.Eye
+		if not House.sight(Walk.cell, Walk.x, Walk.z, eye, t.cell, p.X, p.Z, p.Y, shut) then
+			return nil, 0
+		end
+	end
+	return d, flat
+end
 local function find(): string?
 	if state ~= "play" then
 		return nil
@@ -646,44 +691,24 @@ local function find(): string?
 		return carry
 	end
 	local look = Walk.cf.LookVector
-	local eye = House.floor(Walk.cell, Walk.x) + Config.Eye
 	local best, pick = 0.72, nil :: string?
-	for id, prop in world.props do
-		local t = House.thing[id]
-		local usable = prop.model.Parent ~= nil
-			and not held[id]
-			and not flying[id]
-			and not (t.kind == "flour" and prop.on)
-		if usable then
-			local at = prop.middle()
-				+ Vector3.new(
-					0,
-					if t.kind == "carry" or t.kind == "picture" or t.kind == "bell" then 0.6 else math.min(t.y, 4),
-					0
-				)
-			local d = at - Walk.eye
-			local flat = math.sqrt(d.X * d.X + d.Z * d.Z)
-			if flat <= Config.Reach - 0.2 and math.abs(d.Y) < 6.5 then
-				local score = d.Unit:Dot(look) - flat * 0.012
-				if t.kind == "carry" then
-					score += 0.02
-				end
-				if score > best then
-					local p = at - World.Origin
-					local cellY = eye
-					local ok
-					if t.kind == "door" then
-						ok = true
-					else
-						ok = House.sight(Walk.cell, Walk.x, Walk.z, cellY, t.cell, p.X, p.Z, p.Y, shut)
-							or t.kind == "carry"
-					end
-					if ok then
-						best, pick = score, id
-					end
-				end
+	for id in world.props do
+		local d, flat = reach(id)
+		if d then
+			local score = d.Unit:Dot(look) - flat * 0.012
+			if House.thing[id].kind == "carry" then
+				score += 0.02
+			end
+			if id == focus then
+				score += 0.04
+			end
+			if score > best then
+				best, pick = score, id
 			end
 		end
+	end
+	if not pick and focus and reach(focus) then
+		return focus
 	end
 	return pick
 end
@@ -800,10 +825,12 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 		local now = watched(f)
 		mark.OutlineColor = if now then Paint.Gold else Paint.White
 		mark.FillColor = Paint.Gold
-		mark.FillTransparency = if now then 0.86 else 1
+		mark.FillTransparency = if now then 0.78 else 1
 		Watch.now = now
+		Hud.now(now)
 	else
 		Watch.now = false
+		Hud.now(false)
 	end
 	if f then
 		local t = House.thing[f]
