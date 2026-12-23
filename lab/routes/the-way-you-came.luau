@@ -211,6 +211,10 @@ return function(Lab)
 		mark("all furniture carved, longest slice ms", Furniture.longest * 1000)
 	end)
 	task.wait(1.2) Lab.shot("start")
+	-- The lab keeps the mouse free, so it can't feel this one: a Modal button frees it even inside a hidden list.
+	for _, d in Lab.gui:GetDescendants() do
+		if d:IsA("GuiButton") and d.Modal and d.Visible then error("the mouse can't turn you: " .. d:GetFullName() .. " is Modal") end
+	end
 	local b = Watch.built
 	-- the stairs are seen first
 	local ok, route = follow(b.house.key.room, b.house.key, nil, { each = function(i, _, n)
