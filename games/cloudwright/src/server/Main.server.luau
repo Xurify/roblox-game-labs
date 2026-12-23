@@ -1446,7 +1446,7 @@ if RunService:IsStudio() then
 				string.format(
 					"Test: Skipped +%dh%s",
 					math.floor(seconds / 3600),
-					if bonus > 0 then string.format(" (Day %d streak +%d Gleam)", profile.streak, bonus) else ""
+					if bonus > 0 then string.format(" (Day %d at sea, +%d Gleam)", profile.streak, bonus) else ""
 				),
 				Color3.fromRGB(170, 230, 255),
 				player

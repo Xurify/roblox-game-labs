@@ -210,7 +210,7 @@ local Chapter: Page.Chapter = {
 		Page.icon(left.button, "flame", 36, Felt.Coral, 32, 34)
 		Page.words(
 			left.button,
-			if p.streak == 1 then "1 day in a row" else string.format("%d days in a row", p.streak),
+			if p.streak == 1 then "1 day in the house" else string.format("%d days in the house", p.streak),
 			22,
 			58,
 			8,

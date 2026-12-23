@@ -982,7 +982,7 @@ local function recordsPage(page: Frame, p: any, ticks: Ticks, fresh: boolean)
 		{
 			{ "Hunts", p.matches },
 			{ "Won", p.wins },
-			{ "Days in a row", p.streak },
+			{ "Days visited", p.streak },
 			{ "Trophies", #(p.trophies or {}) },
 		}
 	do
