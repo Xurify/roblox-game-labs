@@ -65,6 +65,7 @@ export type Round = {
 	tools: { [string]: { x: number, y: number, z: number, by: number?, used: boolean } },
 	bulbs: { [number]: boolean },
 	cat: Cat.Cat,
+	soft: number, -- how kind the cat is, see Cat
 	train: Train.Train,
 	vacStart: number,
 	flap: number, -- the flap in the door is open until this second
@@ -125,6 +126,7 @@ function Round.new(seed: number, shelf: { string }, kept: { string }): Round
 		tools = tools,
 		bulbs = bulbs,
 		cat = Cat.new(),
+		soft = 0,
 		train = Train.new(),
 		vacStart = rng:next(),
 		flap = 0,
@@ -416,6 +418,26 @@ function Round.bump(r: Round, id: number)
 	end
 end
 
+-- somebody's first evening (1) or second (0.5): a kinder cat and up to a minute more
+function Round.kind(r: Round, soft: number)
+	r.soft = soft
+	r.close = Round.Close + 60 * soft
+end
+
+-- is one of the three ways whole?
+function Round.open(r: Round): boolean
+	for _, way in Room.Ways do
+		local whole = true
+		for _, n in way.need do
+			whole = whole and r.done[n] == true
+		end
+		if whole then
+			return true
+		end
+	end
+	return false
+end
+
 local prey: { Cat.Prey } = {}
 function Round.tick(r: Round, dt: number)
 	if r.over then
@@ -425,6 +447,8 @@ function Round.tick(r: Round, dt: number)
 	Train.step(r.train, r.done.points == true, dt)
 	local engine = Train.at(r.train.s)
 	local c = r.cat
+	-- without a way you need the cat: then it may not sleep for long
+	c.soft = if r.soft > 0 and Round.open(r) then r.soft else 0
 	if (math.abs(c.x - 244) < 10 and math.abs(c.z - 70) < 8) or (r.train.goal and math.abs(engine - 5 - 244) < 13) then
 		r.flap = r.t + Round.Flap
 	end

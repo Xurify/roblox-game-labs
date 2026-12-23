@@ -20,6 +20,7 @@ export type Hello = {
 }
 export type Town = { things: { [string]: number }, count: number, bulbs: number, rounds: number, kept: string? }
 export type Snap = {
+	seed: number, -- of the evening it belongs to: these messages may come late or out of order
 	t: number,
 	cat: { number }, -- x, y, z, yaw, number of the state, notice, seconds left
 	target: number,

@@ -366,6 +366,12 @@ return function(Lab)
 					end
 				else
 					local small = h < door.tall / 0.98
+					local gust = Room.Winds[2]
+					if b.y > 20 and b.x > gust.x0 - 2 and b.x < gust.x1 + 2 and Room.blow(gust, r.t) > 0 then
+						shot("wind")
+						steer(0.25, 1)
+						continue
+					end
 					local ok = follow(r, b, small and "door" or "front", small and door.x + 10 or 441, 0, door.z)
 					if ok == nil then
 						if d.biscuit and h > 3 then

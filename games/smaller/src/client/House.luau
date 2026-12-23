@@ -37,6 +37,7 @@ export type House = typeof(setmetatable(
 		tuftSize: number,
 		bulbs: { { part: Part, light: PointLight?, a: number } },
 		marks: { [string]: Model }, -- what to light up for each preparation
+		winds: { ParticleEmitter },
 		clock: number,
 		done: { [string]: boolean },
 	},
@@ -70,6 +71,7 @@ function House.new(parent: Instance): House
 		tuftSize = 0,
 		bulbs = {},
 		marks = {},
+		winds = {},
 		clock = 0,
 		done = {},
 	}, House) :: House
@@ -324,6 +326,37 @@ function House.new(parent: Instance): House
 	Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(20, 42, 85), WARM, nil, 1), WARM, 0.8, 60)
 	Look.light(add("ball", v3(0.2, 0.2, 0.2), cf(300, 3, 24), WARM, nil, 1), rgb(255, 170, 90), 0.7, 40)
 
+	-- the draughts: streaks of snow dust, a moment before they push
+	for _, w in Room.Winds do
+		local size = v3(w.x1 - w.x0, math.min(6, w.y1 - w.y0), w.z1 - w.z0)
+		local low = if w.y0 > 1 then 26.4 else 0.3
+		local at = v3((w.x0 + w.x1) / 2, low + size.Y / 2, (w.z0 + w.z1) / 2)
+		-- the front of the part looks where it blows
+		local turned = CFrame.lookAt(at, at + v3(w.dx, 0, w.dz))
+		local across = if w.dx ~= 0 then v3(size.Z, size.Y, size.X) else size
+		local gust = Instance.new("ParticleEmitter")
+		gust.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		gust.Shape = Enum.ParticleEmitterShape.Box
+		gust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		gust.EmissionDirection = Enum.NormalId.Front
+		gust.Orientation = Enum.ParticleOrientation.VelocityParallel
+		gust.Speed = NumberRange.new(w.push * 1.4, w.push * 2)
+		gust.Lifetime = NumberRange.new(0.35, 0.6)
+		gust.Rate = size.X * size.Z / 7
+		gust.Size = NumberSequence.new(0.5)
+		gust.Squash = NumberSequence.new(2.6)
+		gust.Color = ColorSequence.new(rgb(214, 228, 255))
+		gust.LightEmission = 0.5
+		gust.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		gust.Enabled = false
+		gust.Parent = add("box", across, turned, MOON, nil, 1)
+		table.insert(self.winds, gust)
+	end
+
 	-- the front of the chest, the lever by the track, the plate of the biscuit
 	for _, y in { 5, 11.5, 18, 23.6 } do
 		add("box", v3(0.3, 0.5, 30), cf(213.9, y + 3, 113), rgb(110, 74, 48), M.Wood)
@@ -503,6 +536,10 @@ function House.step(self: House, dt: number, t: number, close: number, focus: Ve
 		local at = CFrame.lookAt(v3(x, f.y + math.sin(f.a * 3) * 0.6, z), v3(x, f.y, z) + face) * ang(0, math.pi / 2, 0)
 		f.parts[1].CFrame = at
 		f.parts[2].CFrame = at * cf(1.5, 0, 0) * ang(0, math.sin(c * 8 * slow) * 0.5, 0)
+	end
+	for i, w in Room.Winds do
+		local strength, soon = Room.blow(w, t)
+		self.winds[i].Enabled = size < 8 and (strength > 0 or soon < 0.5)
 	end
 	local left = math.clamp((close - t) / 300, 0, 1)
 	local a = left * math.pi * 2

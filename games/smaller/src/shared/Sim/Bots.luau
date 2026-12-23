@@ -15,6 +15,8 @@ export type Kind = {
 	preps: { string }, -- in this order, as far as the time goes
 	hurry: number, -- 1 = a brisk child, 2 = looks at everything twice
 	dodge: number, -- how often they notice the crouch and turn away in time
+	kept: { string }?, -- prepared the evening before
+	soft: number?, -- it is their first evening (1), or their second (0.5)
 	drinks: boolean?, -- knows the cup
 	random: number?, -- presses any key for so many seconds, then goes to the door with empty hands: is there a way?
 }
@@ -54,7 +56,8 @@ function Bots.play(
 	late: number?,
 	watch: ((Round.Round, Body.Body) -> ())?
 ): Result
-	local r = Round.new(seed, { thing or "lamp", "cake", "globe", "music" }, {})
+	local r = Round.new(seed, { thing or "lamp", "cake", "globe", "music" }, kind.kept or {})
+	Round.kind(r, kind.soft or 0)
 	local rng = Rng.new(seed * 7 + 3)
 	local p = Round.join(r, 1, late or 0)
 	if kind.random then

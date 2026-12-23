@@ -129,7 +129,17 @@ local function start()
 			table.insert(kept, k)
 		end
 	end
+	-- the cat is kind to beginners, as kind as the newest player needs it. In a first evening the wagon is already on
+	-- the train, so one switch is a whole way
+	local soft = 0
+	for _, id in ids do
+		soft = math.max(soft, 1 - 0.5 * math.min(2, seats[id].data.rounds))
+	end
+	if soft == 1 and not table.find(kept, "wagon") then
+		table.insert(kept, "wagon")
+	end
 	local r = Round.new(seed, shelf, kept)
+	Round.kind(r, soft)
 	round = r
 	waitAgain = 0
 	local slow = if #ids > 1 then rng:int(1, #ids) else 0
@@ -447,6 +457,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		local c, tr = r.cat, r.train
 		local snap: Contract.Snap = {
+			seed = r.seed,
 			t = r.t,
 			cat = { c.x, c.y, c.z, c.yaw, states[c.state], c.notice, c.left },
 			target = c.target or 0,

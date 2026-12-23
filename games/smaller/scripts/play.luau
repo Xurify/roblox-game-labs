@@ -11,6 +11,9 @@ local kinds = {
 	{ "wall+cat", { preps = { "biscuit", "cat" }, hurry = 1.4, dodge = 0.4 } },
 	{ "wall+cup", { preps = { "biscuit" }, hurry = 1.4, dodge = 0.4, drinks = true } },
 	{ "high+cup", { preps = { "drawers", "ruler" }, hurry = 1.4, dodge = 0.4, drinks = true } },
+	{ "first", { preps = { "points" }, kept = { "wagon" }, hurry = 2, dodge = 0.1, soft = 1 } },
+	{ "clumsy", { preps = { "biscuit" }, hurry = 2, dodge = 0.1 } },
+	{ "first-none", { preps = {}, kept = { "wagon" }, hurry = 2, dodge = 0.1, soft = 1 } },
 	{ "cat", { preps = { "cat" }, hurry = 1.4, dodge = 0.4 } },
 	{ "all", { preps = { "drawers", "ruler", "wagon", "points", "biscuit", "cat" }, hurry = 1.4, dodge = 0.4 } },
 }

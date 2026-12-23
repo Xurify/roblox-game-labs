@@ -452,7 +452,7 @@ end)
 
 State.OnClientEvent:Connect(function(s: Contract.Snap)
 	local r = round
-	if not r or s.t < r.t - 20 then
+	if not r or s.seed ~= r.seed then
 		return
 	end
 	clockTo = s.t
@@ -789,15 +789,10 @@ local function guide(r: Round.Round, p: Round.Player)
 		end
 	end
 	-- a way is open and there is nothing left to wait for: the cup
-	local open = false
-	for _, way in Room.Ways do
-		local whole = true
-		for _, n in way.need do
-			whole = whole and r.done[n] == true
-		end
-		open = open or whole
+	if town.rounds == 0 and first and r.t > 14 and not Round.open(r) and p.h > 8.5 then
+		hint("switch", Words.switch, 12)
 	end
-	local early = open and first and not p.drunk and p.h > 12
+	local early = Round.open(r) and first and not p.drunk and p.h > 12
 	Hud.mark(
 		"cup",
 		if early and not (target and target.verb == "drink") then v3(Room.Cup.x, Room.Cup.y + 4, Room.Cup.z) else nil,
@@ -1022,7 +1017,11 @@ local function frame(dt: number)
 		if h < 12 then
 			Sound.music("small")
 		end
-		Sound.tune("wind", v3(246, 2, 70), 1)
+		-- the draught that is nearer
+		local w = Room.Winds[if body.y > 20 or body.x > 300 then 2 else 1]
+		local blows, soon = Room.blow(w, r.t)
+		local near = v3(math.clamp(body.x, w.x0, w.x1), body.y, math.clamp(body.z, w.z0, w.z1))
+		Sound.tune("wind", near, if soon > 0 and soon < 0.5 then 0.5 else 0.1 + blows, 0.9 + 0.3 * blows)
 		figures[me]:clear(math.clamp((0.75 - Eye.gap) / 0.3, 0, 1))
 	else
 		target = nil

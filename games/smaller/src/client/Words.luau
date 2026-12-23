@@ -8,6 +8,7 @@ return {
 	-- one line at a time, at the bottom
 	take = "Take one thing.",
 	ready = "You are shrinking. Open a way to the little door.",
+	switch = "Pull the red lever by the tree.",
 	early = "Drink the cup to shrink now.",
 	go = "Follow the lights to the little door.",
 	flap = "Too heavy. It opens for the cat.",

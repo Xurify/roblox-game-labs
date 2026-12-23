@@ -13,9 +13,12 @@ local last = -9
 local function f(x)
 	return math.floor(x * 10 + 0.5) / 10
 end
+local first = process.args[1] == "first"
 local r = Bots.play(
 	tonumber(process.args[2]) or 1,
-	{ preps = P[process.args[1] or "high"], hurry = 1.4, dodge = 0.5 },
+	if first
+		then { preps = { "points" }, kept = { "wagon" }, hurry = 2, dodge = 0.1, soft = 1 }
+		else { preps = P[process.args[1] or "high"], hurry = 1.4, dodge = 0.5 },
 	process.args[3],
 	nil,
 	function(r, b)

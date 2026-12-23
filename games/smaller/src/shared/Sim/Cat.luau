@@ -36,6 +36,7 @@ export type Cat = {
 	lost: number,
 	wakeAt: number?,
 	rest: number, -- seconds without hunting after it caught or missed something
+	soft: number, -- 1 in somebody's first evening, 0 from the third: it ducks longer and naps longer
 	caught: number, -- how often it got something this evening: every time it naps longer
 }
 
@@ -60,6 +61,7 @@ Cat.Home = 5
 Cat.Wake = 10 -- it wakes when somebody is smaller than this
 Cat.Small = 7 -- and hunts whoever is smaller than this
 Cat.Nap = 14
+Cat.Soft = 60 -- and so much longer for beginners
 Cat.Tired = 7 -- so much longer after every theft, so nobody loses the same thing for ever
 Cat.Sees = 115
 Cat.Hears = 26
@@ -87,6 +89,7 @@ function Cat.new(): Cat
 		wakeAt = nil,
 		rest = 0,
 		caught = 0,
+		soft = 0,
 	}
 end
 
@@ -225,7 +228,7 @@ function Cat.step(c: Cat, w: Room.World, prey: { Prey }, t: number, dt: number, 
 				c.node = n
 			end
 		elseif go(c, Room.Basket.x + 15, Room.Basket.z + 5, 30, dt) then
-			c.state, c.left, c.rest = "nap", Cat.Nap + Cat.Tired * c.caught, 3
+			c.state, c.left, c.rest = "nap", Cat.Nap + Cat.Tired * c.caught + Cat.Soft * c.soft, 3
 			c.caught += 1
 			c.yaw = math.pi / 2
 		end
@@ -292,7 +295,7 @@ function Cat.step(c: Cat, w: Room.World, prey: { Prey }, t: number, dt: number, 
 			c.lost = 0
 			c.ax, c.az = p.x, p.z
 			if d < Cat.Leap then
-				c.state, c.left = "crouch", Cat.Wiggle
+				c.state, c.left = "crouch", Cat.Wiggle * (1 + 0.5 * c.soft)
 				c.fx, c.fz = c.x, c.z
 			end
 		else
