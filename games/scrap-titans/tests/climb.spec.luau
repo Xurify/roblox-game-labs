@@ -4,6 +4,7 @@ local Climb = require("../src/shared/Sim/Climb")
 local Config = require("../src/shared/Config")
 local Graft = require("../src/shared/Sim/Graft")
 local MechGraph = require("../src/shared/Sim/MechGraph")
+local Profile = require("../src/shared/Sim/Profile")
 
 local function rngFrom(seed)
 	local s = seed
@@ -105,6 +106,17 @@ return function(t)
 			Graft.read(part) ~= nil and Graft.read({ gun = "rail" }) == nil and Graft.read(5) == nil,
 			"saves are checked"
 		)
+	end)
+
+	t.test("climb: old saves load, and a save with half a climb is filled in", function()
+		local old = Profile.migrate({ xp = 900, starter = "Scrapper" }, 0, 0, 0)
+		t.eq(old.xp, 900)
+		t.eq(old.climb.best, 0)
+		t.eq(#old.climb.shelf, 0)
+		local half = Profile.migrate({ climb = { best = 19.3 } }, 0, 0, 0)
+		t.near(half.climb.best, 19.3, 0.001)
+		t.eq(half.climb.runs, 0)
+		t.eq(#half.climb.shelf, 0)
 	end)
 
 	t.test("climb: every foe is bigger than the last and bigger than you", function()

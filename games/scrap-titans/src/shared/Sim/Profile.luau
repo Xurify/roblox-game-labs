@@ -109,13 +109,14 @@ function Profile.migrate(raw: any, now: number, startCoins: number, startScrap: 
 		return fresh
 	end
 	local out: any = fresh
+	local climb = table.clone(fresh.climb)
 	for k, v in raw do
 		local optional = k == "starter" or k == "refine" or k == "listing" or k == "rental"
 		if type(k) == "string" and (optional or (out[k] ~= nil and type(out[k]) == type(v))) then
 			out[k] = v
 		end
 	end
-	for k, v in fresh.climb :: any do
+	for k, v in climb :: any do
 		if type(out.climb[k]) ~= type(v) then
 			out.climb[k] = v
 		end
