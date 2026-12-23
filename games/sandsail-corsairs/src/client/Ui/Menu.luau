@@ -4,6 +4,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
+local Screen = require(Client.Kit.Screen)
 local Sfx = require(Client.Kit.Sfx)
 local Theme = require(Client.Theme)
 local Page = require(script.Parent.Page)
@@ -52,8 +53,7 @@ local ctx: Page.Ctx = {
 		Menu.close()
 	end,
 	walker = function(): Instance?
-		local rig = Walkers.own()
-		return rig and rig.folder
+		return Walkers.picture()
 	end,
 	art = function(name: string): Instance?
 		return Port.templates[name]
@@ -78,6 +78,34 @@ function Menu.create(parent: Frame, fire: (string, any?) -> ())
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
 	})
+end
+
+-- A page is drawn once at full size, then shrunk to fit a phone or a small window. When there is no room to
+-- spare it slides up under the top edge and its title steps aside for Roblox's own buttons.
+local fit = 1
+local rest = 34
+local titleX = -16
+local function measure()
+	local s = 1
+	local own = canvas:FindFirstChildOfClass("UIScale")
+	if own then
+		s = own.Scale
+	end
+	local room = Vector2.new(canvas.AbsoluteSize.X, canvas.AbsoluteSize.Y) / s
+	fit, rest, titleX = 1, 34, -16
+	if room.X < 10 then
+		return
+	end
+	local k = math.min(1, room.X / (W + 40), room.Y / (H + 46))
+	if k < 1 then
+		fit = k
+		rest = (36 + H / 2) * k - room.Y / 2
+		local bar = Screen.topbar()
+		local left = canvas.AbsolutePosition.X + (room.X - W * k) / 2 * s
+		if rest + room.Y / 2 < bar.h / s + H / 2 * k then
+			titleX = math.max(-16, (bar.x - left) / (s * k) + 6)
+		end
+	end
 end
 
 local function fill(name: string)
@@ -128,14 +156,20 @@ function Menu.open(name: string)
 	end
 	dim.Visible = true
 	Motion.tween(dim, 0.18, { BackgroundTransparency = 0.35 })
+	measure()
 	local p = Theme.frame(canvas, {
 		Name = "Page_" .. name,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 34),
+		Position = UDim2.new(0.5, 0, 0.5, rest),
 		Size = UDim2.fromOffset(W, H),
 		ZIndex = 5,
 	})
 	page = p
+	if fit < 1 then
+		local shrink = Instance.new("UIScale")
+		shrink.Scale = fit
+		shrink.Parent = p
+	end
 	Theme.panel(p, "block", C.ink, { Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(12, 12), ZIndex = 0 })
 	Theme.panel(p, "box1", C.cream, { Name = "Paper", Size = UDim2.fromScale(1, 1), Active = true })
 	-- title
@@ -143,7 +177,7 @@ function Menu.open(name: string)
 	local head = Theme.panel(p, "card2", s.color, {
 		Name = "Head",
 		Size = UDim2.fromOffset(tw, 82),
-		Position = UDim2.fromOffset(-16, -34),
+		Position = UDim2.fromOffset(titleX, -34),
 		Rotation = -1.6,
 		ZIndex = 12,
 	})
@@ -208,9 +242,9 @@ function Menu.open(name: string)
 	fill(name)
 	ctx.fresh = false
 	-- the page is slapped down on the table
-	p.Position = UDim2.new(0.5, if was then 260 else 0, 0.5, if was then 34 else 520)
+	p.Position = UDim2.new(0.5, if was then 260 else 0, 0.5, if was then rest else 520)
 	p.Rotation = if was then 2 else -3
-	Motion.spring(p, { Position = UDim2.new(0.5, 0, 0.5, 34), Rotation = 0 }, 3.8, 0.72)
+	Motion.spring(p, { Position = UDim2.new(0.5, 0, 0.5, rest), Rotation = 0 }, 3.8, 0.72)
 	if not was then
 		Sfx.play("ui_page")
 	end

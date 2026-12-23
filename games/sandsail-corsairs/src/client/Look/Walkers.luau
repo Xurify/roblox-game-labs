@@ -58,6 +58,7 @@ export type Rig = {
 	sinkT: number,
 	fallSide: number,
 	hurt: number,
+	kneel: number,
 	body: CFrame,
 	key: string,
 	mine: boolean,
@@ -75,6 +76,7 @@ Walkers.rigs = rigs
 Walkers.ready = false
 -- hooks for sound and effects
 Walkers.onStep = nil :: ((pos: Vector3, rig: Rig) -> ())?
+Walkers.hold = 0 -- seconds everything stands still for the heaviest blow
 Walkers.onFall = nil :: ((rig: Rig) -> ())?
 Walkers.onLeg = nil :: ((rig: Rig, femur: BasePart, tibia: BasePart, out: Vector3) -> ())?
 
@@ -458,6 +460,7 @@ local function newRig(kind: string, model: Model?, attrs: { [string]: any }, pos
 		sinkT = -1,
 		fallSide = 1,
 		hurt = 0,
+		kneel = 0,
 		body = CFrame.identity,
 		key = "",
 		mine = false,
@@ -514,6 +517,28 @@ function Walkers.byId(id: number): Rig?
 	return nil
 end
 
+-- Where the two bones of a leg go for a foot planted at a point, knee up and out.
+local function legFrames(rig: Rig, leg: Leg, body: CFrame, foot: Vector3): (CFrame?, CFrame?)
+	local k = rig.scale
+	local A, B = FEMUR * k, TIBIA * k
+	local hip = body:PointToWorldSpace(V(leg.side * (rig.spec.w / 2 + 0.3), -3.2, leg.z))
+	local d = foot - hip
+	local dist = d.Magnitude
+	if dist < 1 then
+		return nil, nil
+	end
+	local dir = d / dist
+	local reach = math.clamp(dist, B - A + 0.6, A + B - 0.2)
+	local x = (reach * reach + A * A - B * B) / (2 * reach)
+	local h = math.sqrt(math.max(0, A * A - x * x))
+	local out = body.RightVector * leg.side
+	local pole = Vector3.yAxis + out * 0.35
+	pole = (pole - dir * pole:Dot(dir)).Unit
+	local knee = hip + dir * x + pole * h
+	return CFrame.lookAt(hip, knee, Vector3.yAxis),
+		CFrame.lookAt(knee, if dist > A + B then knee + (foot - knee).Unit * B else foot, pole)
+end
+
 -- The local player's own walker: at sea the one the server named, ashore the one in the berth.
 Walkers.ownId = 0
 function Walkers.own(): Rig?
@@ -527,6 +552,40 @@ function Walkers.own(): Rig?
 		end
 	end
 	return nil
+end
+
+-- Your own walker for a portrait: only the parts that stand with the hull. A leg still walking in from the last
+-- place would otherwise stretch the picture until the ship is a dot.
+function Walkers.picture(): Instance?
+	local rig = Walkers.own()
+	if not rig then
+		return nil
+	end
+	local out = Instance.new("Model")
+	local body = rig.body
+	local hull = rig.last.Position
+	local bones: { [Instance]: boolean } = {}
+	for _, leg in rig.legs do
+		bones[leg.femur.part], bones[leg.tibia.part] = true, true
+		-- squarely on all its legs, whatever the ground in the berth is doing
+		local reach = rig.spec.w / 2 + 9 * rig.scale
+		local foot = body:PointToWorldSpace(V(leg.side * reach, -21 * rig.scale, leg.z * 1.22))
+		local upper, lower = legFrames(rig, leg, body, foot)
+		if upper and lower then
+			for piece, cf in { [leg.femur] = upper, [leg.tibia] = lower } do
+				local p = piece.part:Clone()
+				p.Transparency = 0
+				p.CFrame = cf * piece.offset
+				p.Parent = out
+			end
+		end
+	end
+	for _, p in rig.folder:GetChildren() do
+		if p:IsA("BasePart") and not bones[p] and p.Transparency < 1 and (p.Position - hull).Magnitude < 60 then
+			p:Clone().Parent = out
+		end
+	end
+	return out
 end
 
 -- One gun of a broadside: the barrel jumps back and the hull rolls away from the blast.
@@ -710,24 +769,11 @@ local function stepLeg(rig: Rig, leg: Leg, cf: CFrame, dt: number, speed: number
 end
 
 local function poseLeg(rig: Rig, leg: Leg, body: CFrame)
-	local k = rig.scale
-	local A, B = FEMUR * k, TIBIA * k
-	local hip = body:PointToWorldSpace(V(leg.side * (rig.spec.w / 2 + 0.3), -3.2, leg.z))
-	local d = leg.foot - hip
-	local dist = d.Magnitude
-	if dist < 1 then
-		return
+	local upper, lower = legFrames(rig, leg, body, leg.foot)
+	if upper and lower then
+		put(leg.femur, upper)
+		put(leg.tibia, lower)
 	end
-	local dir = d / dist
-	local reach = math.clamp(dist, B - A + 0.6, A + B - 0.2)
-	local x = (reach * reach + A * A - B * B) / (2 * reach)
-	local h = math.sqrt(math.max(0, A * A - x * x))
-	local out = body.RightVector * leg.side
-	local pole = Vector3.yAxis + out * 0.35
-	pole = (pole - dir * pole:Dot(dir)).Unit
-	local knee = hip + dir * x + pole * h
-	put(leg.femur, CFrame.lookAt(hip, knee, Vector3.yAxis))
-	put(leg.tibia, CFrame.lookAt(knee, if dist > A + B then knee + (leg.foot - knee).Unit * B else leg.foot, pole))
 end
 
 local function step(rig: Rig, dt: number, now: number, focus: Vector3): boolean
@@ -785,10 +831,14 @@ local function step(rig: Rig, dt: number, now: number, focus: Vector3): boolean
 	rig.hurt = math.max(0, rig.hurt - dt * 4)
 	rig.phase += dt * (0.7 + speed * 0.05)
 	local bob = math.sin(rig.phase * math.pi * 2) * (0.1 + math.min(0.32, speed * 0.008))
+	-- on its last legs: down at the bow, heaving itself forward
+	local lame = rig.model ~= nil and rig.sinkT < 0 and rig.model:GetAttribute("Lame") == true
+	rig.kneel += ((if lame then 1 else 0) - rig.kneel) * math.min(1, dt * 2.5)
+	bob -= rig.kneel * (3 + math.sin(now * 3.4) * 0.7)
 	local body = cf
 		* CFrame.new(0, bob, 0)
 		* CFrame.Angles(
-			rig.pitch + math.sin(rig.phase * math.pi) * 0.006,
+			rig.pitch + math.sin(rig.phase * math.pi) * 0.006 - rig.kneel * (0.13 + math.sin(now * 3.4 + 1) * 0.03),
 			0,
 			rig.roll + math.sin(now * 0.9 + rig.phase * 0.2) * 0.008
 		)
@@ -856,6 +906,10 @@ function Walkers.start(t: { [string]: MeshPart })
 		end
 	end
 	RunService.PreRender:Connect(function(dt)
+		if Walkers.hold > 0 then
+			Walkers.hold -= dt
+			return
+		end
 		dt = math.min(dt, 0.1)
 		local now = os.clock()
 		local cam = workspace.CurrentCamera
