@@ -24,7 +24,7 @@
 | A click of the mouse takes, only E lets go | With one button for both, a second click would drop what you just took | Guess |
 | The button does only what it said when you pressed it | On a slow line the thing may be gone by then, and you would drop your own instead | Tested |
 | Under a fold you creep in all the way by yourself and hold your thing against you | Fifth play: hidden, you stood half beside the blanket with a teapot sticking out | Seen in our pictures |
-| E on the way up already counts | Shortens "again" for people who know what they want | Guess |
+| After empty hands everything goes quicker (up 2.8 s, down 4.2 s), and E on the way up already counts | From her arms to walking again took 11.5 s. Now about 9.6 s | First number measured, second one added up |
 | A friend on the way down keeps the dream open | In the test with two players the dream ended under somebody who had just lain down again | Tested |
 | The very first dream is kinder: it is slower and hears less (0.6), and a sheep stands straight ahead | The first round should end with something in your room | Measured: even one who only runs about brings something home in 80 % or more |
 | A second one of a kind makes the first bigger | Shows "twice" without points or money | Guess |

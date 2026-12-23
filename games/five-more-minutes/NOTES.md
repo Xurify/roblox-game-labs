@@ -36,7 +36,8 @@ lune run scripts/odds 300                               # how often simulated pl
 export LAB_STUDIOS=3
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab --seconds 330 --out lab/out/<name>
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab/phone --device iphone_14 --seconds 80 --out lab/out/<name>
-# from the game's folder: two players in one night
+# short ones: scripts/lab/hide (creeps under a fold, one of them comes by), scripts/lab/again (from her arms back to walking), both with --seconds 45
+# from the game's folder: two players in two nights
 python scripts/lab/friends.py ../../lab/out/<name>      # then: grep -h FRIENDS ../../lab/out/<name>/*.log
 ```
 

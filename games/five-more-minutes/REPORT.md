@@ -44,7 +44,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | 2 | Sheep, teapot and one of them under the bed, caught at 0:47 of 1:30 | 23 s in which nothing happened while you hold something. The camera went into pillows. The moment in its arms could not be seen | The early thing under a pillar of light, camera from the front in its arms |
 | 3 | Sheep, "0:02 too early", "0:19 too early" | On the way up two seconds of black. She stood between you and the camera, all blue. The blankets to hide under looked like boulders | You look down at the shrinking land, whoever is in the way gets thin, blankets are open and warm inside |
 | 4 | Sheep, "0:47 too early", moon in the hands and "0:19 too early" | A second one stood in front of the camera while the first held you. The room with all things was much too bright. The row of things did not fit on a phone | Figures in front get thin there too, one lamp stays the light of the room, the rainbow stands behind the bed, the row fits |
-| 5 | At 1:00 a sheep, swapped for a small sea, hid under a blanket, and eight seconds before the end swapped again for the moon with two of them behind it: home with the moon | E in the very first seconds was lost while the PC was busy. Hidden, you stood half beside the blanket and what you carried stuck out. She still blocked the view from close by | E counts as soon as the server knows you, you creep in by yourself and hold your thing against you, wider thinning |
+| 5 | At 1:00 a sheep, swapped for a small sea, hid under a blanket, and eight seconds before the end swapped again for the moon with two of them behind it: home with the moon | The very first E got lost; later traced to the test window, which was not ready yet, not to the game. Hidden, you stood half beside the blanket and what you carried stuck out. She still blocked the view from close by | E counts as soon as the server knows you, you creep in by yourself and hold your thing against you, wider thinning |
 | 6 | Sheep, "0:37 too early", then a button swapped for the teapot that came up early, "1:03 too early" | Nothing new. The view was blocked 7 % of the time, 20 % in play 3 | |
 
 **The three questions, answered as well as somebody can who only sees pictures and a log:**
@@ -60,7 +60,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | One who only stands still, 1:30 | | fails 100 % |
 | First thing at home after the very first start | 90 s | 46 s in the test window, with E pressed after 3 s |
 | Very first dream: careful / only runs about | | 98 % and more / 80 % and more, a test fails otherwise |
-| Two players in one window test, walked by a script | | one room, one alarm, a door carried together, one tucked in and pulled out 1.0 s later, both home, the door for the one who still held it |
+| Two players in one window test, walked by a script | | one room, one alarm, a door carried together, one tucked in and pulled out 1.0 s later, both home, the door for the one who still held it. Second night: left alone in her arms, home after 10 s, lay down again and fell back into the same dream |
 | Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 240x64, Take 92x92, Quiet 76x76; clock, bed, take and drop work with a tap |
 | Frames, play 4 (the test window stops at 60) | 240 on the owner's PC | 58 a second, one stall of 155 ms in three rounds; six more while the list put all things into the room at once. In the other plays the PC was full of other tests: 14 to 15 a second. **240 is not measured** |
 
@@ -68,7 +68,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 As far as a robot, numbers and pictures can say: yes. The bet is clear, it works in both directions, and the picture of a bed in a land made of the same bed explains the game without a word. What had to change on the way: a second offer half way through every layer, because holding a sock and waiting was dull; figures that forget you, because hiding did nothing before; a wake-up that shows how close you were.
 
 What I am not sure about:
-- **Waiting between two tries.** From her arms to walking again takes about 11 s (2.6 in her arms, 3.2 up, 5.5 down), and E on the way up already counts. Beautiful the first ten times, maybe long the thirtieth.
+- **Waiting between two tries.** From her arms to walking again took 11.5 s (measured). It is shorter now, 2.6 in her arms, 2.8 up and 4.2 down. Beautiful the first ten times, maybe long the thirtieth.
 - **Turning the clock down.** Nothing stops you from playing 0:30 for ever. It is safe and brings socks. Only the dark shapes and the next mark pull you deeper.
 - **After 3:00.** The mark ends there. Then only the row of things is left.
 

@@ -33,6 +33,7 @@ export type Member = {
 	z: number,
 	budget: number, -- studs this person may still move before we stop believing it
 	seat: number, -- counts up; an old promise to move the body is dropped
+	empty: boolean, -- the last night ended with empty hands
 }
 type Fields = {
 	origin: Vector3,
@@ -168,6 +169,7 @@ function Session.join(self: Session, player: Player, data: Profile.Data, canSave
 		z = 0,
 		budget = 0,
 		seat = 0,
+		empty = false,
 	}
 	if #self.members == 0 then
 		self.alarm = data.set
@@ -255,7 +257,7 @@ function Session.sleep(self: Session, m: Member)
 		return
 	end
 	if self.dream then
-		self:down(m, Config.Fall) -- the others dream already
+		self:down(m, Config.FallAgain) -- the others dream already
 		self:people()
 		return
 	end
@@ -274,16 +276,17 @@ end
 
 function Session.begin(self: Session)
 	self.deadline = nil
-	local guests, first = 0, true
+	local guests, first, empty = 0, true, true
 	for _, m in self.members do
 		guests += if m.data.guest then 1 else 0
 		first = first and m.data.nights == 0
+		empty = empty and m.empty
 	end
 	count += 1
 	local seed = (os.time() * 7 + count * 7919) % 1000003
 	local d = Dream.new(deps, { seed = seed, alarm = self.alarm, guests = guests, first = first })
 	self.dream = d
-	local length = if first then Config.FallFirst else Config.Fall
+	local length = if first then Config.FallFirst elseif empty then Config.FallAgain else Config.Fall
 	self.began = now() + length
 	self.owed = 0
 	self:all("dream", { seed = seed, began = self.began, alarm = self.alarm, guests = guests })
@@ -305,6 +308,7 @@ function Session.down(self: Session, m: Member, length: number, first: boolean?)
 end
 
 function Session.up(self: Session, m: Member, kind: string?, guest: boolean, left: number?)
+	m.empty = kind == nil
 	local d = self.dream
 	local r = Profile.wake(m.data, if d then d.alarm else self.alarm, kind, guest, Things.LIGHT, left)
 	if m.canSave then

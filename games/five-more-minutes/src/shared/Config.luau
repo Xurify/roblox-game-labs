@@ -14,8 +14,9 @@ local Config = {
 	-- the way down and up
 	FallFirst = 7.5, -- the very first time
 	Fall = 5.5,
+	FallAgain = 4.2, -- after a night with empty hands: another try should be quick
 	Wake = 5, -- with something in your hands
-	WakeEmpty = 3.2,
+	WakeEmpty = 2.8,
 	Wait = 8, -- with friends: this long after the first one lies down, everybody falls asleep
 
 	-- you

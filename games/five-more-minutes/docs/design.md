@@ -10,7 +10,7 @@ If code and this page disagree, this page wins until somebody measures better.
 | Part | Rule | Number |
 |---|---|---|
 | The bet | You turn the hand of the clock yourself. There is no other way out of the dream | 0:30 to 3:00, in steps of 0:15 |
-| The way down | The bed sinks through the floor onto the blankets below | 7.5 s the first time, then 5.5 s |
+| The way down | The bed sinks through the floor onto the blankets below | 7.5 s the first time, then 5.5 s, 4.2 s after a night with empty hands |
 | Layers | The dream sinks. Old things go under, new ones come up, all folds are new | every 30 s, six at most |
 | Things | One in your hands. Taking another puts the first one down | 7 lie in each layer, 15 kinds |
 | The early one | Half way through a layer one thing of the next layer comes up, far away, under a pillar of light, and goes under again | after 13 s, for 12 s, 62 to 100 studs away |
