@@ -1,7 +1,8 @@
 -- THE CLIMB, played with real keys: tear the big arm off, press E, wear it, next foe. Logs every step with its time.
--- OPT: skill = how well it plays, runs = how many climbs, view = "third" or "cockpit", both = same moment in both views.
+-- OPT: skill = how well it plays, runs = how many climbs, view = "third" or "cockpit", both = same moment in both views,
+-- wander = how far the aim drifts off the arm (radians), rest = share of the time it stands still. 0.13 and 0.5 play like a person new to it.
 return function(Lab)
-	local OPT = { skill = 0.75, runs = 1, maxRun = 270, view = "third", both = true }
+	local OPT = { skill = 0.75, runs = 1, maxRun = 270, view = "third", both = true, wander = 0, rest = 0 }
 	local t0 = os.clock()
 	local function T() return os.clock() - t0 end
 	local function mark(n, ...) Lab.log("T", string.format("%.1f", T()), n, ...) end
@@ -116,13 +117,20 @@ return function(Lab)
 				local yaw = math.atan2(rel.X, -rel.Z)
 				local pit = math.atan2(rel.Y, Vector2.new(rel.X, rel.Z).Magnitude)
 				local slack = 0.05 - 0.025 * OPT.skill
+				local trueYaw, truePit = yaw, pit
+				if OPT.wander > 0 then
+					local n = os.clock()
+					yaw += OPT.wander * (math.sin(n * 0.9) + 0.6 * math.sin(n * 2.3 + 1))
+					pit += OPT.wander * 0.5 * math.sin(n * 1.3 + 2)
+				end
 				hold("Right", yaw > slack) hold("Left", yaw < -slack) hold("Up", pit > slack) hold("Down", pit < -slack)
 				local d = (fc.Position - c.Position).Magnitude
 				-- keeps the whole foe in the picture, like a person would
 				local tall = f:GetExtentsSize().Y
 				hold("W", d > 44 + tall * 0.7) hold("S", d < 22 + tall * 0.7)
 				if os.clock() > strafe then strafe = os.clock() + 1.2 + math.random() * 1.6 side = side == "A" and "D" or "A" if math.random() < 0.3 * OPT.skill then Lab.key("LeftShift") end end
-				hold("A", side == "A") hold("D", side == "D")
+				local still = (os.clock() % 5) < 5 * OPT.rest
+				hold("A", side == "A" and not still) hold("D", side == "D" and not still)
 				hold("F", math.abs(yaw) < 0.16 and math.abs(pit) < 0.2)
 				if os.clock() > seeAt then
 					seeAt = os.clock() + 0.5
@@ -139,7 +147,7 @@ return function(Lab)
 					end
 					if high > low then
 						seen.n += 1 seen.tall += (high - low) / cam.ViewportSize.Y seen.on += on / n
-						if math.abs(yaw) < 0.05 and math.abs(pit) < 0.06 then seen.aimed += 1 end
+						if math.abs(trueYaw) < 0.05 and math.abs(truePit) < 0.06 then seen.aimed += 1 end
 					end
 				end
 				local r0 = st.rung
