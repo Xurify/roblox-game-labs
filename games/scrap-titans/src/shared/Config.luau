@@ -422,6 +422,7 @@ local Config = {
 	Match = {
 		TeamSize = 4,
 		RookieSeconds = 80,
+		LearnSeconds = 40, -- longest a first fight waits for the newcomer's first shot
 		Seconds = 150,
 		RookieKillTarget = 6,
 		KillTarget = 10,

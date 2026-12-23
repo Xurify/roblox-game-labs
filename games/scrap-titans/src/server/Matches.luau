@@ -46,6 +46,7 @@ export type Match = {
 	tier: number,
 	rookie: boolean,
 	firstMatch: boolean,
+	learning: boolean, -- a first fight waits: nobody moves or shoots until the newcomer opens fire
 	bitten: boolean, -- the first fight has already cost the newcomer an arm
 	startedAt: number,
 	endsAt: number,
@@ -248,6 +249,7 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 		tier = tier,
 		rookie = rookie,
 		firstMatch = firstMatch,
+		learning = firstMatch,
 		bitten = not firstMatch,
 		startedAt = t,
 		endsAt = t + duration,
@@ -309,6 +311,7 @@ function Matches.join(player: Player, now: number?, rival: Story.Foe?): boolean
 	end
 
 	active[id] = match
+	Bots.hold(zone, firstMatch)
 	st.matchId = id
 	st.raidId = nil
 	st.mode = "match"
@@ -593,6 +596,26 @@ function Matches.step(now: number)
 					end
 				end
 			end
+			if match.learning then
+				local waited = now - match.startedAt
+				local ready = waited > Config.Match.LearnSeconds
+				for player in match.humans do
+					local st = Session.get(player)
+					local m = if st then st.mech else nil
+					ready = ready or (m ~= nil and m.input.fire and waited > 1.5)
+				end
+				match.endsAt = now + match.duration
+				if ready then
+					match.learning = false
+					match.startedAt = now
+					Bots.hold(match.zone, false)
+					for _, slot in match.bots do
+						if slot.respawnAt > 0 then
+							slot.respawnAt += waited
+						end
+					end
+				end
+			end
 			if not match.bitten and now - match.startedAt > 20 then
 				for player in match.humans do
 					local st = Session.get(player)
@@ -604,7 +627,7 @@ function Matches.step(now: number)
 			end
 			-- Respawn bots.
 			for _, slot in match.bots do
-				if slot.respawnAt > 0 and now >= slot.respawnAt then
+				if slot.respawnAt > 0 and now >= slot.respawnAt and not match.learning then
 					spawnBotInMatch(match, slot, now)
 				end
 			end

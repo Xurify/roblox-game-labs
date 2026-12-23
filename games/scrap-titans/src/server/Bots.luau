@@ -90,7 +90,19 @@ function Bots.attach(
 	return agent
 end
 
+-- Machines in a held zone stand and wait.
+local held: { [string]: boolean } = {}
+function Bots.hold(zone: string, on: boolean)
+	held[zone] = if on then true else nil
+	for _, a in agents do
+		if on and a.mech.zone == zone then
+			Mechs.setInput(a.mech, 0, 0, nil, false, false)
+		end
+	end
+end
+
 function Bots.removeInZone(zone: string)
+	held[zone] = nil
 	for id, a in agents do
 		if a.mech.zone == zone then
 			agents[id] = nil
@@ -323,6 +335,8 @@ function Bots.step(now: number)
 		local m = a.mech
 		if not m.alive then
 			agents[id] = nil
+		elseif held[m.zone] then
+			continue
 		elseif now >= a.nextThink then
 			a.nextThink = now + 0.16
 			local targets: { Brain.Target } = {}
