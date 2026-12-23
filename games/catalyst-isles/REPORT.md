@@ -68,6 +68,8 @@ Every action has a voice of glazed ceramic, built from Roblox's own sounds. Each
 Original recordings wait in `assets/audio/sounds.ogg` and `assets/audio/music.ogg`. Until you upload them the game plays its built-in versions. To switch: upload both at create.roblox.com > Creations > Audio, then put the two numbers in `id` and `musicId` in `src/client/Kit/SoundSheet.luau`.
 
 ## 6. Self-score
+
+Independent tester, 2026-12-23: **8.7 / 10**, given before the last round of fixes. The table below is the builder's own view.
 - **First-minute clarity: 8.** One goal, one urn, one beam; a driver had its first knockouts at about 20 s.
 - **Game feel: 8.** Urns, launched rivals, climbing bells, kintsugi threads that show the chain's path.
 - **Mobile comfort: 6.** Built for thumbs and scaled for phones, but this build was not run on a phone profile.
