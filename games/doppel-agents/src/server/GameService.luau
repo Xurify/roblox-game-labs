@@ -8,6 +8,7 @@ local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local Shared = ReplicatedStorage.Shared
@@ -118,6 +119,7 @@ local Director = require(script.Parent.Director)
 local GameService = {}
 
 local worldRoot: Folder
+local mapStorage: Folder
 local crowdFolder: Folder
 local fxFolder: Folder
 local mapHandlesById: { [string]: MapHandles } = {}
@@ -708,6 +710,12 @@ local function startHeist(mapId: string?)
 
 	if mapId and (mapId == "glasshouse" or mapId == "observatory") then
 		activeMapId = mapId
+	end
+	for id, handles in mapHandlesById do
+		local wantParent: Instance = if id == activeMapId then worldRoot else mapStorage
+		if handles.model.Parent ~= wantParent then
+			handles.model.Parent = wantParent
+		end
 	end
 	activeHandles = mapHandlesById[activeMapId]
 	activeNav = navById[activeMapId]
@@ -2887,6 +2895,10 @@ function GameService.init()
 	worldRoot.Name = "World"
 	worldRoot.Parent = workspace
 
+	mapStorage = Instance.new("Folder")
+	mapStorage.Name = "InactiveMaps"
+	mapStorage.Parent = ServerStorage
+
 	crowdFolder = Instance.new("Folder")
 	crowdFolder.Name = "Crowd"
 	crowdFolder.Parent = workspace
@@ -2898,7 +2910,7 @@ function GameService.init()
 	safehouseSpawn = WorldBuilder.buildSafehouse(worldRoot)
 
 	for _, mapDef in Maps.List do
-		mapHandlesById[mapDef.id] = WorldBuilder.buildMap(worldRoot, mapDef)
+		mapHandlesById[mapDef.id] = WorldBuilder.buildMap(mapStorage, mapDef)
 		navById[mapDef.id] = Maps.buildNav(mapDef)
 	end
 
