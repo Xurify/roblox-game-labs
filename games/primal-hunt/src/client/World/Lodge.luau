@@ -459,7 +459,7 @@ function Lodge.place(parts: { [string]: MeshPart }, land: any, parent: Instance)
 		end
 		lamp(anchor(cf * CFrame.new(0, 1, 0), parent, "Lamp"), 20, 0.9, spec[3] == -3)
 	end
-	for i, spec in { { -12, 17, 0 }, { 13, 38, pi }, { -12.5, 60, 0 }, { 13, 80, pi } } do
+	for _, spec in { { -12, 17, 0 }, { 13, 38, pi }, { -12.5, 60, 0 }, { 13, 80, pi } } do
 		local y = land.height(spec[1], spec[2])
 		local cf = CFrame.new(spec[1], y, spec[2]) * CFrame.Angles(0, spec[3] + pi, 0)
 		if parts.post then
@@ -469,7 +469,7 @@ function Lodge.place(parts: { [string]: MeshPart }, land: any, parent: Instance)
 		if parts.lantern then
 			Mesh.place(parts.lantern, hang, parent, 1.2).CastShadow = false
 		end
-		lamp(anchor(hang * CFrame.new(0, 1, 0), parent, "Lamp"), 24, 1.6, i <= 2)
+		lamp(anchor(hang * CFrame.new(0, 1, 0), parent, "Lamp"), 24, 1.6, false)
 	end
 end
 
