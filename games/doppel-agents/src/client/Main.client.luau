@@ -26,6 +26,7 @@ local Lens = require(script.Parent.Lens)
 local Title = require(script.Parent.Ui.Title)
 local Shot = require(script.Parent.Shot)
 local World = require(script.Parent.World)
+local Doorway = require(script.Parent.World.Doorway)
 
 Screen.hideCore()
 Screen.closeChat()
@@ -245,6 +246,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if humanoid and humanoid.MoveDirection.Magnitude > 0.05 then
 		acted = true
 		markInput()
+		Doorway.step(humanoid, dt)
 	elseif
 		acted
 		and not autopilotOn
