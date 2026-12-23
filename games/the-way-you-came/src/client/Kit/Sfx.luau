@@ -88,6 +88,7 @@ export type Recipe = {
 -- at: a part, attachment or world position for 3D sound. Leave it out for flat UI sound.
 -- power: 0-1 strength of this hit. step: 0, 1, 2... climbs a scale for combos and chains. range: studs it carries.
 export type PlayOpts = {
+	dull: number?, -- dB taken off the top, for sounds behind walls
 	at: (BasePart | Attachment | Vector3)?,
 	pitch: number?,
 	vol: number?,
@@ -404,7 +405,7 @@ function Sfx.play(name: string, opts: PlayOpts?)
 		pitch *= 2 ^ ((COMBO[n % 5 + 1] + 12 * (n // 5)) / 12)
 	end
 	local vol = (o.vol or 1) * (0.35 + 0.65 * power)
-	local wait, dull = 0, 0
+	local wait, dull = 0, -(o.dull or 0)
 	local cam = workspace.CurrentCamera
 	if r.far and at and cam then
 		local pos = if typeof(at) == "Vector3"
@@ -431,6 +432,7 @@ function Sfx.play(name: string, opts: PlayOpts?)
 		if dull < 0 then
 			layer = table.clone(l)
 			layer.high = (l.high or 0) + dull
+			layer.mid = (l.mid or 0) + dull * 0.45
 		end
 		local after = (layer.at or 0) + wait
 		local function go()

@@ -3,43 +3,57 @@
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Shared": { "$path": "src/shared" }
+			"Shared": {
+				"$path": "src/shared"
+			}
 		},
 		"ServerScriptService": {
-			"Server": { "$path": "src/server" }
+			"Server": {
+				"$path": "src/server"
+			}
 		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
-				"Client": { "$path": "src/client" }
-			}
-		},
-		"Workspace": {
-			"Baseplate": {
-				"$className": "Part",
-				"$properties": {
-					"Anchored": true,
-					"Locked": true,
-					"Size": [512, 16, 512],
-					"Position": [0, -8, 0],
-					"Material": "Grass",
-					"Color": [0.36, 0.55, 0.3]
+				"Client": {
+					"$path": "src/client"
+				},
+				"RbxCharacterSounds": {
+					"$className": "LocalScript"
 				}
 			},
-			"SpawnLocation": {
-				"$className": "SpawnLocation",
-				"$properties": {
-					"Anchored": true,
-					"Size": [8, 1, 8],
-					"Position": [0, 0.5, 0],
-					"Neutral": true,
-					"Duration": 0
-				}
+			"$properties": {
+				"CameraMode": "LockFirstPerson",
+				"CharacterJumpHeight": 0,
+				"AutoJumpEnabled": false,
+				"CharacterWalkSpeed": 8.5,
+				"EnableMouseLockOption": false
 			}
 		},
 		"Lighting": {
 			"$properties": {
 				"Technology": "Future",
-				"ClockTime": 14
+				"LightingStyle": "Realistic",
+				"PrioritizeLightingQuality": true,
+				"ClockTime": 0,
+				"Brightness": 2,
+				"GlobalShadows": true,
+				"Ambient": [
+					0.09,
+					0.1,
+					0.16
+				],
+				"OutdoorAmbient": [
+					0.1,
+					0.12,
+					0.2
+				]
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": false,
+				"FallenPartsDestroyHeight": -5000,
+				"Gravity": 120
 			}
 		}
 	}

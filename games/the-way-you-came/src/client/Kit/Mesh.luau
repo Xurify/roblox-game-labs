@@ -13,6 +13,7 @@ local AssetService = game:GetService("AssetService")
 
 local Mesh = {}
 Mesh.__index = Mesh
+Mesh.pace = nil :: (() -> ())? -- called while building; may yield, so that carving does not hold up a frame
 
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi = math.cos, math.sin, math.pi
@@ -468,6 +469,10 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 			cid[i] = em:AddColor(c[i], 1)
 		end
 		for i = 1, nf do
+			local rest = Mesh.pace
+			if rest and i % 40 == 0 then
+				rest()
+			end
 			local n = fn[i]
 			if n.Magnitude > 1e-7 then
 				local u = n.Unit

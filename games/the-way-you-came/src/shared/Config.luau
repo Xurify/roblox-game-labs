@@ -12,7 +12,7 @@ local Config = {
 	StudsPerMetre = 1 / 0.28,
 	Cell = 10,
 	Height = 11,
-	Rise = 14,
+	Rise = 12,
 	UseRange = 8.5,
 	SampleRate = 20,
 	-- Seconds of play we accept without any sign of it before its sounds carry further.
