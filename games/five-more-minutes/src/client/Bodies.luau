@@ -130,8 +130,8 @@ function Bodies.prepare()
 			local k = i / 10
 			local ring = Mesh.ring(
 				CFrame.new(0, 0.1 - k, 0) * down,
-				1.1 + k * 0.42 + (if i > 8 then 0.04 else 0),
-				1.18 + k * 0.95 + (if i > 8 then 0.04 else 0),
+				1.1 + k * 0.34 + (if i > 8 then 0.04 else 0),
+				1.18 + k * 0.66 + (if i > 8 then 0.04 else 0),
 				44,
 				2.6
 			)
@@ -228,7 +228,7 @@ local function shirt(c: Model, slot: number)
 	local colour = Color3.new(1, 1, 1):Lerp(CAPS[slot] or CAPS[1], 0.1)
 	local s = chest.Size
 	sew(c, "UpperTorso", "nightchest", s, colour)
-	local long = hip.Size.Y + thigh.Size.Y * 1.05
+	local long = hip.Size.Y + thigh.Size.Y * 0.74 -- short enough to see the slippers run
 	local w =
 		sew(c, "LowerTorso", "nightskirt", Vector3.new(s.X, long, s.Z), colour, CFrame.new(0, hip.Size.Y * 0.5, 0))
 	for _, side in { "Left", "Right" } do
@@ -255,6 +255,7 @@ local function shirt(c: Model, slot: number)
 end
 -- the hem stays behind when you run and swings on when you stop
 local before = os.clock()
+local tucked: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function swing()
 	local now = os.clock()
 	local dt = math.min(now - before, 0.05)
@@ -275,6 +276,8 @@ local function swing()
 				k.flat = flat
 				k.part.Size = k.full * Vector3.new(1 - 0.24 * flat, 1, 1 - 0.46 * flat)
 			end
+			-- under the blanket of a bed nobody sees it, and it would come through
+			k.part.LocalTransparencyModifier = if flat > 0.4 and tucked[c] then 1 else 0
 			local top = CFrame.new(0, k.hip.Size.Y * 0.5, 0)
 			k.weld.C0 = top * CFrame.Angles(k.lean.Z, 0, -k.lean.X) * top:Inverse() * k.base
 		else
@@ -309,6 +312,10 @@ end
 
 local sits: { [number]: boolean } = {}
 function Bodies.pose(id: number, phase: string, ready: boolean)
+	local c = character(id)
+	if c then
+		tucked[c] = phase == "home" or phase == "fall"
+	end
 	if id ~= me.UserId then
 		return
 	end
