@@ -28,7 +28,7 @@ local cells: { ImageLabel } = {}
 local wordmark: Frame
 local letters: { { tile: ImageLabel, laid: boolean, scale: UIScale } } = {}
 local laid = 0
-local COLS, ROWS = 16, 9
+local COLS, ROWS = 10, 6
 
 -- One hand-painted wall tile: quarter arcs in the corners and a small star, tone on tone.
 local function wallTile(): Content?

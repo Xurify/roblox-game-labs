@@ -93,6 +93,8 @@ local GROUPS: { Group } = {
 local W = 470
 local drawer: Frame? = nil
 local status: TextLabel? = nil
+local remoteRef: RemoteEvent? = nil
+local built = false
 local open = false
 local last: any = nil
 
@@ -100,33 +102,8 @@ local function shut(): UDim2
 	return UDim2.fromScale(1, 0.5)
 end
 
-function TesterPanel.init(remote: RemoteEvent)
-	if not RunService:IsStudio() then
-		return
-	end
-	local gui = Screen.layer("Tester", 45)
-	local rail = Theme.frame(gui, UDim2.fromScale(1, 1))
-	rail.Name = "Rail"
-	local d = Theme.frame(rail, UDim2.fromOffset(W, 700), shut(), Vector2.new(0, 0.5))
-	d.Name = "Drawer"
-	drawer = d
-	local k = Instance.new("UIScale")
-	k.Parent = d
-	Screen.onLayout(function()
-		local v = Screen.viewport()
-		k.Scale = math.min(1, (v.Y - 16) / 700)
-	end)
-
-	local tab = Theme.press(d, "cobalt", UDim2.fromOffset(34, 60), UDim2.new(0, -20, 0.5, 60), nil, function()
-		TesterPanel.toggle()
-	end)
-	Theme.skin(tab, "cobalt", 0.36)
-	tab.Name = "TesterTab"
-	tab.ImageTransparency = 0.45
-	local dot =
-		Theme.image(tab, "disc", UDim2.fromOffset(9, 9), UDim2.fromOffset(12, 28), Theme.Gold, Vector2.new(0.5, 0.5))
-	dot.Name = "Dot"
-
+local function buildContents(d: Frame, remote: RemoteEvent)
+	built = true
 	local back = Theme.plate(d, "panel", UDim2.new(1, 60, 1, 0), nil, nil, 0.7)
 	back.Active = true
 	Theme.text(d, {
@@ -184,10 +161,42 @@ function TesterPanel.init(remote: RemoteEvent)
 	end
 end
 
+function TesterPanel.init(remote: RemoteEvent)
+	if not RunService:IsStudio() then
+		return
+	end
+	remoteRef = remote
+	local gui = Screen.layer("Tester", 45)
+	local rail = Theme.frame(gui, UDim2.fromScale(1, 1))
+	rail.Name = "Rail"
+	local d = Theme.frame(rail, UDim2.fromOffset(W, 700), shut(), Vector2.new(0, 0.5))
+	d.Name = "Drawer"
+	drawer = d
+	local k = Instance.new("UIScale")
+	k.Parent = d
+	Screen.onLayout(function()
+		local v = Screen.viewport()
+		k.Scale = math.min(1, (v.Y - 16) / 700)
+	end)
+
+	local tab = Theme.press(d, "cobalt", UDim2.fromOffset(34, 60), UDim2.new(0, -20, 0.5, 60), nil, function()
+		TesterPanel.toggle()
+	end)
+	Theme.skin(tab, "cobalt", 0.36)
+	tab.Name = "TesterTab"
+	tab.ImageTransparency = 0.45
+	local dot =
+		Theme.image(tab, "disc", UDim2.fromOffset(9, 9), UDim2.fromOffset(12, 28), Theme.Gold, Vector2.new(0.5, 0.5))
+	dot.Name = "Dot"
+end
+
 function TesterPanel.toggle()
 	local d = drawer
 	if not d then
 		return
+	end
+	if not built and remoteRef then
+		buildContents(d, remoteRef)
 	end
 	open = not open
 	Sfx.play(if open then "page" else "shut")

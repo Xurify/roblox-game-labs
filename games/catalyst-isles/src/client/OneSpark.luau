@@ -16,6 +16,7 @@ local FX = require(script.Parent.FX)
 local Flask = require(script.Parent.Flask)
 local Mages = require(script.Parent.Mages)
 local Motion = require(script.Parent.Kit.Motion)
+local Paint = require(script.Parent.Kit.Paint)
 local Scenery = require(script.Parent.Scenery)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
@@ -194,32 +195,52 @@ local function buildWall()
 	s.Parent = face
 	local W, H = 41 * 32, 7.4 * 32
 	local cell = 30
-	local board = Theme.frame(s, px(cell * Spark.Cols, cell * Spark.Rows), px(40, (H - cell * Spark.Rows) / 2))
+	local bw, bh = cell * Spark.Cols, cell * Spark.Rows
+	local board = Instance.new("ImageLabel")
+	board.Name = "Board"
 	board.BackgroundTransparency = 0
 	board.BackgroundColor3 = Theme.Cobalt
-	for i = 0, Spark.Cols - 1 do
-		for j = 0, Spark.Rows - 1 do
-			local t = Theme.frame(board, px(cell - 2, cell - 2), px(i * cell + 1, j * cell + 1))
-			t.BackgroundTransparency = 0
-			t.BackgroundColor3 = if (i + j) % 2 == 0 then Color3.fromRGB(206, 226, 232) else Theme.Porcelain
+	board.BorderSizePixel = 0
+	board.Size = px(bw, bh)
+	board.Position = px(40, (H - bh) / 2)
+	board.Parent = s
+	task.spawn(function()
+		local light, dark, cobalt, ink, pink =
+			Color3.fromRGB(206, 226, 232), Theme.Porcelain, Theme.Cobalt, Theme.Ink, Art.Pink
+		local dots: { { x: number, y: number, r: number, stroke: number, fill: Color3, rim: Color3 } } = {}
+		for i, u in c.urns do
+			local top = i == c.best.urn
+			table.insert(dots, {
+				x = (u.x / Spark.Tile + (Spark.Cols - 1) / 2 + 0.5) * cell,
+				y = (u.z / Spark.Tile + (Spark.Rows - 1) / 2 + 0.5) * cell,
+				r = if top then 20 else 12,
+				stroke = if top then 6 else 2,
+				fill = Art.element(u.element),
+				rim = if top then pink else ink,
+			})
 		end
-	end
-	for i, u in c.urns do
-		local x = (u.x / Spark.Tile + (Spark.Cols - 1) / 2 + 0.5) * cell
-		local z = (u.z / Spark.Tile + (Spark.Rows - 1) / 2 + 0.5) * cell
-		local top = i == c.best.urn
-		local d = Theme.frame(board, px(if top then 40 else 24, if top then 40 else 24), px(x, z), MID)
-		d.BackgroundTransparency = 0
-		d.BackgroundColor3 = Art.element(u.element)
-		d.ZIndex = if top then 4 else 2
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = d
-		local st = Instance.new("UIStroke")
-		st.Thickness = if top then 6 else 2
-		st.Color = if top then Art.Pink else Theme.Ink
-		st.Parent = d
-	end
+		local img = Paint.image(bw, bh, function(pxX, pxY)
+			local ci, cj = pxX // cell, pxY // cell
+			local lx, ly = pxX - ci * cell, pxY - cj * cell
+			local col = if lx < 1
+					or ly < 1
+					or lx >= cell - 1
+					or ly >= cell - 1
+				then cobalt
+				elseif (ci + cj) % 2 == 0 then light
+				else dark
+			for _, d in dots do
+				local dist = math.sqrt((pxX - d.x) ^ 2 + (pxY - d.y) ^ 2)
+				if dist <= d.r + d.stroke then
+					col = if dist <= d.r then d.fill else d.rim
+				end
+			end
+			return col.R, col.G, col.B, 1
+		end)
+		if img and board.Parent then
+			board.ImageContent = img
+		end
+	end)
 	local left = cell * Spark.Cols + 90
 	Theme.text(s, {
 		text = if y then `Yesterday: {y.best} of {Spark.Urns}` else "Yesterday's court",

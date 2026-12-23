@@ -204,8 +204,13 @@ local function take(): Sprite
 	return s
 end
 
+local MAX_FREE = 48
 function Blaze.give(s: Sprite)
 	s.gui.Enabled = false
+	if #free >= MAX_FREE then
+		s.at:Destroy()
+		return
+	end
 	table.insert(free, s)
 end
 
