@@ -412,7 +412,8 @@ end
 
 function Group.pause(self: Group, m: Member, on: boolean)
 	local run = self.run
-	if run and m.playing then
+	-- while somebody chooses, or stands on the porch before the next trip, the clock stands anyway
+	if run and m.playing and run.state == "run" then
 		Run.pause(run, on, now())
 		local r = root(m.player)
 		local p = Run.player(run, m.id)

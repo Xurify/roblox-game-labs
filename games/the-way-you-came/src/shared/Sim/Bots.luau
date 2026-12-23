@@ -290,6 +290,7 @@ function Bots.play(
 	end
 
 	local limit = 400 * want_
+	local decide: number? = nil -- on the porch: when they have made up their mind
 	while t < limit do
 		t += DT
 		if run.state == "choose" then
@@ -297,7 +298,11 @@ function Bots.play(
 			for _, e in Run.take(run) do
 				table.insert(out.events, e)
 			end
-			if run.pausedAt then
+			if run.asked and not decide then
+				decide = t + 0.4 + rng:next() * 6.6
+			end
+			if decide and t >= decide then
+				decide = nil
 				if #run.saved >= want_ then
 					out.out = true
 					break

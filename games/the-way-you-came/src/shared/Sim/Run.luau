@@ -32,8 +32,9 @@ Run.reached(dx, dz, yaw) -> boolean  dx, dz = player minus doll: has it got you
 Run.rhythm(began, t) -> boolean      is the front door open because of a line that began then
 Run.star(goal, have) -> boolean      is the third star earned
 
-The states of a night: "run" -> somebody is out: "choose" (your dolls walk on for Config.Turn seconds, then the clock stands)
--> "One more": "enter" (the clock still stands) -> the first step over the doorstep: "run" again, the same lines go on.
+The states of a night: "run" -> somebody is out: "choose" (after Config.Ask seconds the question) -> "One more": "enter" ->
+the first step over the doorstep: "run" again, the same lines go on. On the porch the clock runs for at most Config.Porch
+seconds, then it stands until that step.
 "over" = everybody caught, for the length of the caught view. "out" = the night is done and `result` is there.
 ]]
 local Config = require("../Config")
@@ -55,6 +56,7 @@ export type Doll = {
 	x: number,
 	z: number,
 	yaw: number,
+	knocked: number?, -- when it last knocked to come in again
 	near: { [number]: { min: number, paid: boolean, done: boolean, on: number } }, -- by player: this meeting
 }
 export type Line = {
@@ -118,7 +120,9 @@ export type Run = {
 	hold: number, -- buttons that are out of the house, but not in the jar
 	stars: { boolean },
 	goalHave: number,
-	standAt: number, -- choose: from here on the clock stands
+	askAt: number, -- choose: when the question comes
+	asked: boolean,
+	standAt: number, -- choose and enter: from here on the clock stands
 	till: number?, -- choose, with friends: so long you have
 	cracks: { [string]: Crack.Hit },
 	crackAt: number,
@@ -251,6 +255,8 @@ function Run.new(night: Contract.Night): Run
 		hold = 0,
 		stars = {},
 		goalHave = 0,
+		askAt = 0,
+		asked = false,
 		standAt = 0,
 		till = nil,
 		cracks = {},
@@ -595,17 +601,29 @@ local function done(run: Run, t: number, how: string)
 	say(run, "out", run.result)
 end
 
+-- Where your dolls stand while you are outside: beside the door, another place for every trip. From the doorstep.
+local BESIDE = { { -4.2, -3 }, { 4.4, -5.8 }, { -6.9, -4.6 }, { 6.9, -7.2 } }
+local ASIDE = 0.45 -- seconds from the doorstep to there
+
 -- Everybody stands on the porch in front of the open door and says whether it goes on.
 local function halt(run: Run, t: number)
 	run.state = "choose"
-	run.standAt = t + Config.Turn
+	run.askAt = t + Config.Ask
+	run.asked = false
+	run.standAt = t + Config.Porch
 	run.till = nil
 	for _, p in run.players do
 		local line = lineOf(run, p.id)
 		-- whoever walked out has a walk that goes on. A friend who was still inside gets a new one at the doorstep:
 		-- dolls only ever do steps somebody really did
-		if line and line.samples[#line.samples][3] >= 0 then
+		if line and p.where == "in" and p.z >= 0 then
 			close(run, p.id)
+		elseif line and p.where == "in" then
+			local at_ = BESIDE[(run.trip - 1) % #BESIDE + 1]
+			table.insert(
+				line.samples,
+				{ line.samples[#line.samples][1] + ASIDE, run.night.start.x + at_[1], at_[2], math.pi }
+			)
 		end
 		p.where = "porch"
 		p.x, p.z, p.yaw = run.night.start.x, run.night.start.z, math.pi
@@ -615,7 +633,19 @@ local function halt(run: Run, t: number)
 	end
 	run.sure = {}
 	openDoor(run, t + FAR)
-	say(run, "wait", { at = run.standAt })
+	say(run, "wait", { ask = run.askAt, stand = run.standAt })
+end
+
+-- What everybody carries is out of the house: only being caught on a later trip can take it now.
+local function bank(run: Run)
+	for _, o in run.players do
+		run.hold += o.have
+		o.have = 0
+		o.treasures = {}
+	end
+	for id in run.found do
+		run.found[id] = 0
+	end
 end
 
 -- Somebody stepped out with the person: saved for good.
@@ -624,15 +654,8 @@ local function saved(run: Run, t: number, p: Player)
 	local who = run.who
 	table.insert(run.saved, { name = who.name, colour = who.colour })
 	run.hold += who.pay
-	for _, o in run.players do
-		run.hold += o.have
-		o.have = 0
-		o.treasures = {}
-	end
+	bank(run)
 	count(run)
-	for id in run.found do
-		run.found[id] = 0 -- nobody can lose it any more
-	end
 	say(run, "saved", {
 		by = p.id,
 		night = run.night.night,
@@ -653,12 +676,11 @@ local function saved(run: Run, t: number, p: Player)
 	halt(run, t)
 end
 
--- The clock stands: what will it be?
-local function question(run: Run)
+-- What will it be?
+local function question(run: Run, t: number)
 	local who = run.next or run.who
-	run.pausedAt = run.standAt
-	run.till = if #run.players > 1 then run.standAt + Config.ChooseFriends else nil
-	say(run, "pause", { on = true, at = run.standAt })
+	run.asked = true
+	run.till = if #run.players > 1 then t + Config.ChooseFriends else nil
 	say(run, "choose", {
 		out = #run.saved,
 		have = run.hold,
@@ -685,7 +707,7 @@ local function tripOf(run: Run, new: { Trap }): any
 	}
 end
 
--- "One more": who sits where now. The clock goes on with the first step over the doorstep.
+-- "One more": who sits where now.
 local function goIn(run: Run)
 	local who = run.next
 	local new: { Trap } = {}
@@ -708,7 +730,7 @@ local function goIn(run: Run)
 end
 
 function votes(run: Run)
-	if run.state == "choose" and run.pausedAt and #run.players > 0 then
+	if run.state == "choose" and run.asked and #run.players > 0 then
 		for _, p in run.players do
 			if not p.vote then
 				return
@@ -720,7 +742,7 @@ end
 
 function Run.choose(run: Run, id: number, more: boolean, t: number): boolean
 	local p = Run.player(run, id)
-	if not p or run.state ~= "choose" or not run.pausedAt or p.vote ~= nil then
+	if not p or run.state ~= "choose" or not run.asked or p.vote ~= nil then
 		return false
 	end
 	p.vote = more
@@ -786,18 +808,13 @@ local function resume(run: Run, t: number)
 	say(run, "pause", { on = false, shift = shift })
 end
 
--- Back over the doorstep: the same walk goes on. The dolls will come out, turn round and go in again, so the second on the
--- porch is made of the last steps outside and the way to them.
+-- Back over the doorstep: the same walk goes on. Your doll stood beside the door; now it comes in where you do.
 local function goOn(p: Player, line: Line, t: number)
 	local list = line.samples
-	local last = list[#list][1]
+	local last = list[#list]
 	local rel = t - line.began
-	for _, s in p.before do
-		local own = rel - (t - s[1])
-		if t - s[1] <= Config.Turn / 2 and own > last + 0.1 and s[1] < t then
-			table.insert(list, { own, s[2], s[3], s[4] })
-			last = own
-		end
+	if rel - last[1] > ASIDE * 1.5 then
+		table.insert(list, { rel - ASIDE, last[2], last[3], math.atan2(last[2] - p.x, last[3]) })
 	end
 	p.before = {}
 	p.where = "in"
@@ -861,17 +878,15 @@ function Run.step(run: Run, id: number, x: number, z: number, yaw: number, t: nu
 		end
 		local own = lineOf(run, id)
 		if z < 0 or not Run.door(run, t) then
-			if own and run.state == "run" and t - own.began > own.samples[#own.samples][1] then
-				-- a friend went ahead: the clock runs, and what you do out here belongs to your walk
-				table.insert(own.samples, { t - own.began, x, z, yaw })
-			end
 			return
 		end
 		-- the moment itself, between two looks
 		local step = if lz < 0 then t - dt * z / math.max(z - lz, 1e-6) else t
 		if run.state == "enter" then
 			run.state = "run"
-			resume(run, step)
+			if run.pausedAt then
+				resume(run, step)
+			end
 			openDoor(run, step + 1)
 		end
 		if own then
@@ -916,10 +931,7 @@ function Run.step(run: Run, id: number, x: number, z: number, yaw: number, t: nu
 			end
 			if alone and run.trip > 1 then
 				-- on a later trip you may give up like this: what you brought out waits on the porch
-				for _, o in run.players do
-					run.hold += o.have
-					o.have = 0
-				end
+				bank(run)
 				halt(run, t)
 			elseif alone then
 				Run.again(run, t)
@@ -1318,20 +1330,20 @@ function Run.trip(run: Run, id: number, n: number, t: number)
 		elseif run.state == "choose" and run.trip >= n - 1 and not run.next then
 			return
 		elseif run.state == "choose" then
-			if not run.pausedAt then
-				-- the second on the porch
-				run.standAt = t
-				question(run)
+			if not run.asked then
+				question(run, t)
 			end
 			goIn(run)
 		elseif run.state == "enter" and run.trip < n then
 			run.state = "run"
-			resume(run, t)
+			if run.pausedAt then
+				resume(run, t)
+			end
 			p.where = "in"
 			p.x, p.z = run.night.start.x, 0.1
 			local l = lineOf(run, id)
 			if l then
-				imagine(run, l, t, { { x = p.x, z = -6 }, p }, Config.Walk, 0)
+				imagine(run, l, t, { p }, Config.Walk, 0)
 			end
 		else
 			return
@@ -1420,10 +1432,15 @@ function Run.crashSoon(run: Run, id: number, t: number)
 end
 
 function Run.tick(run: Run, t: number)
-	if run.pausedAt then
-		if run.state == "choose" and run.till and t >= run.till then
+	if run.state == "choose" then
+		if not run.asked and t >= run.askAt then
+			question(run, t)
+		elseif run.till and t >= run.till then
 			done(run, t, "stop") -- somebody did not want to, or was not there
+			return
 		end
+	end
+	if run.pausedAt then
 		return
 	end
 	if run.state == "over" then
@@ -1435,12 +1452,11 @@ function Run.tick(run: Run, t: number)
 			Run.again(run, t)
 		end
 		return
-	elseif run.state == "choose" then
+	elseif run.state == "choose" or run.state == "enter" then
+		move(run, math.min(t, run.standAt))
 		if t >= run.standAt then
-			move(run, run.standAt)
-			question(run)
-		else
-			move(run, t)
+			run.pausedAt = run.standAt
+			say(run, "pause", { on = true, at = run.standAt })
 		end
 		return
 	elseif run.state ~= "run" then
@@ -1488,8 +1504,16 @@ function move(run: Run, t: number)
 			if z < 14 then
 				-- a doll that goes out, or comes in once more, opens the front door like you did
 				local _, fz = at(l.samples, rel + Config.DoorBefore, i)
-				if ((z < 0) ~= (fz < 0) or (math.abs(z) < 1.5 and rel > 2)) and not Run.front(run, t + 0.3) then
+				if ((z < 0) ~= (fz < 0) or (z < 0 and z > -1.5 and rel > 2)) and not Run.front(run, t + 0.3) then
 					openDoor(run, t + 1.4)
+				end
+				if z < 0 and rel > 2 and t - (doll.knocked or -99) > 5 then
+					-- and like every doll that comes in it is heard before
+					local _, kz = at(l.samples, rel + Config.DoorKnock, i)
+					if kz >= 0 then
+						doll.knocked = t
+						say(run, "knock", { owner = l.owner, k = k, at = t + Config.DoorKnock })
+					end
 				end
 			end
 			if g and dist(x, z, g.x, g.z) < 9 then

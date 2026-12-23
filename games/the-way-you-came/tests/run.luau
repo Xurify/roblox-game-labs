@@ -4,7 +4,7 @@
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
--- `run <slug> <part> <parts>` runs one part of the endless nights, so check.sh can run them side by side.
+-- `run <slug> <part> <parts>` runs one part of the endless nights and of the fairness runs, so check.sh can run them side by side.
 -- Part 0 is everything else.
 local ctx =
 	{ slug = process.args[1] or "game", part = tonumber(process.args[2]), parts = tonumber(process.args[3]) or 1 }
@@ -43,7 +43,7 @@ end
 local files = fs.readDir("tests")
 table.sort(files)
 for _, file in files do
-	local big = file == "endless.spec.luau"
+	local big = file == "endless.spec.luau" or file == "fair.spec.luau"
 	if string.match(file, "%.spec%.luau$") and (ctx.part == nil or (ctx.part > 0) == big) then
 		t.current = file
 		local path = "./" .. string.gsub(file, "%.luau$", "")

@@ -28,7 +28,10 @@ local Config = {
 	TripPay = { 0, 10, 20, 40 }, -- for person 1, 2, 3, 4 of a night; every later one like the last
 	TripDolls = 2, -- so many more at once on every trip
 	MostDolls = 8,
-	Turn = 1.2, -- the night goes on this long after you are out: your dolls walk out, turn round and come in again
+	Ask = 1.2, -- you are out: so long you see it before you are asked
+	-- The night goes on while you stand on the porch, but at most this long. Your dolls come out and wait as long as you did.
+	-- Half the rhythm of the door: they come in again when nobody else goes out. At 1.2 s they came back at you in the doorway
+	Porch = 7.5,
 	ChooseFriends = 10, -- seconds in which everybody has to say "One more"
 	CrackAhead = 6, -- the floor opens this long before two dolls break each other
 	Jar = { 60, 160, 320, 560 }, -- buttons in the jar for each paint after the first

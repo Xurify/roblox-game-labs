@@ -13,6 +13,10 @@ The design is docs/design.md. The rules in code are docs/rules.md. What server a
 - **Crash**: two dolls of one line meet. A close pass now is a crash 15 s later.
 - **Chalk**: the prints of your last try, so you can plan the next one.
 - **Greed**: everything you carry only counts outside.
+- **Trip**: once in and out again with somebody. A night has as many as you dare.
+- **Hold**: the buttons of tonight that are out of the house but not in the jar. "Stop" keeps them, being caught loses them.
+- **The turn**: the second in which your dolls walk out, turn round on the porch and go in again.
+- **Crack**: the floor opens where two dolls are about to break each other.
 - **Fast retry**: at most 2.4 s from the touch to walking again.
 
 ## How it is put together
@@ -29,6 +33,37 @@ The design is docs/design.md. The rules in code are docs/rules.md. What server a
 - `Client/Bust` draws the head for the beads from the real character. Carved meshes stay invisible in a ViewportFrame, so the head there is a plain egg with the face painted over it.
 - One clock: `workspace:GetServerTimeNow()`. Pausing moves every start time by the length of the pause.
 
+## The loop, in the words of docs/design/LOOPS.md
+
+Trigger: somebody is out, the night is won, and the door is still open. Question: one more? Truth: the map of the whole night, every trip on it. Number: people out in one night, big; "Best 3" from the second finished night on, a new best at once names 4. Next thing: "Next" (or the same night). Exit: "Stop", always there, keeps everything.
+
+## For the next builder: One more
+
+The server side is finished and tested. **On screen it is a placeholder.** What to replace:
+
+- `src/client/Choice.luau`: plain patches so that a night can be played. Make it the porch scene of design.md. Keep the names `OneMore` and `Stop` (the test route looks for them), E / Enter / Space = one more, Q = stop, at least 56 px.
+- `Main.client.luau`, handlers `saved`, `wait`, `choose`, `trip`: work, but nothing is staged. The person already runs to the fire (`Front.arrive` in `World.hear "saved"`), behind your back.
+- `Main.client.luau`, `onOut`: shows the old result. New fields are there and unused: `out`, `people`, `top`, `showTop`, `newTop`, `mark`, `lost`, `how`.
+- `Main.client.luau`, handlers `crack` and `heal`: only write to `Watch.beats`. Nothing is drawn or heard yet.
+- `Title.luau`: the best is in `profile.top`, not shown yet. Show it when `profile.ended >= 2`.
+- `Above.luau` draws the yarn of the first person only. For later trips the yarn is `Watch.trip.person.route`.
+- `Caught.luau`: when `d.last` is true the patch still says "Again" although the result follows.
+
+What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
+
+1. You step out with somebody: `saved { by, night, name, colour, out, pay, have, stars, seconds, gift?, profile }`, `buttons { have }`, `door { till }` (far away: it stays open), `wait { at }`. The server puts you on the porch and holds you.
+2. 1.2 s later: `pause { on = true, at }`, `choose { out, have, lose, next = { name, colour, pay }, same, till? }`.
+3. You answer once: `Ask("choose", "more")` or `Ask("choose", "stop")`. Everybody hears `vote { who, more }`.
+4. More: `trip { trip, out, have, person = { name, colour, pay, room, x, z, route, length }, traps = { { id, x, z } }, most }`. You can walk. The clock still stands.
+5. First step over the doorstep: `pause { on = false, shift }`, `door { till }`, then `line` with the turn on the porch. **No `go`**: the same line goes on. A friend who was still inside gets a new `go`.
+6. Stop: `out` (Result) with `how = "stop"`, `buttons` = what went into the jar, `lost = 0`.
+7. Caught on trip 2 or later: `caught { ..., last = true }`, after 2.3 s or `Ask("again")` comes `out` with `how = "caught"`, `buttons = 0`, `lost` = what is gone. Never `again`.
+8. Night 5: `saved` and right after it `out` with `how = "home"`. No `wait`, no `choose`.
+9. Out of the door without the person on trip 2 or later: `wait` without `saved`, then `choose` with `same = true`.
+10. At any time in the house: `crack { owner, k, other, x, z, at }` about 6 s before two dolls break each other. Then either `broken` with the same `owner`, `k` and `other` (burst), or `heal { owner, k, other }` (close it). `at` is server time: add `shift` when the pause ends.
+
+Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip 3" puts you on the porch before the third trip with a house full of dolls, "Crash soon" makes two dolls break each other 24 studs from you in 7 s. Everything only works once you are over the doorstep, "Trip 3" also on the porch.
+
 ## Learned the hard way
 
 - Roblox draws any sky almost black at night, so the moon is the sun at 9.2 o'clock under a painted sky.
@@ -43,7 +78,7 @@ The design is docs/design.md. The rules in code are docs/rules.md. What server a
 
 From the top of the worktree:
 
-- `python lab/playtest.py the-way-you-came --seconds 330 --out lab/out/play` plays nights 1, 2 and 3 with real keys.
+- `python lab/playtest.py the-way-you-came --seconds 420 --out lab/out/play` plays with real keys what `PLAN` at the top of `lab/routes/the-way-you-came.luau` says: night 1 with two people, night 2 with two people, night 2 again and caught on the second trip.
 - `python lab/playtest.py the-way-you-came --routes lab/routes/caught --seconds 240 --out lab/out/caught` does the awkward moments: caught, turning in the front door, standing in a sinking gate, pause, nights 4 and 5.
 - `bash lab/routes/friends/run.sh 110` plays night 1 with two real clients. It only gives logs, the pictures stay empty.
 - Add `--device iphone_14` to the first two for a phone screen.

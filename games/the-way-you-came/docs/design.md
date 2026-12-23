@@ -2,9 +2,11 @@
 
 Decided 2026-12-23. If code and this file disagree, this file wins until somebody measures better.
 
-**One sentence:** Sneak into a giant dollhouse, carry a lost person out, and get past the dolls that copy everything you did 15 seconds ago.
+**One sentence:** Sneak into a giant dollhouse, carry a lost person out, get past the dolls that copy everything you did 15 seconds ago, and decide whether you go back in for one more.
 
-**What makes it new:** the dolls are you. How hard a night is comes from how you walked in. You can trap them on your own footprints, make them crash into each other, and you need them to open the gate.
+**What makes it new:** the dolls are you. How hard a night is comes from how you walked in. You can trap them on your own footprints, make them crash into each other, and you need them to open the gate. The longer you stay, the more of you there are.
+
+**The loop:** in, out with somebody, and then on the porch: **One more** or **Stop**. The number of the night is how many people you got out.
 
 ## 1. Rules (never change by night, setting or player)
 | Rule | Value |
@@ -14,17 +16,33 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 | Front door | Shut and locked. A knock and a red lantern 2.5 s before a doll crosses the step. It opens 1 s before the step, with the doll standing on the porch, and shuts 4 s after it. That is the only moment you can leave: step aside, let the doll in, go out behind it. A cloth tag on the inside counts the seconds until it opens; the gate has one too, for the next doll at the lever |
 | Caught | A doll closer than 2.2 studs in front of it, or 1.5 behind its back. The client decides for its own player, the server checks that it is plausible |
 | Close pass | Within 4.5 studs without being caught, once per doll and meeting: +3 buttons, in a row +5, +8 |
-| Crash | Two dolls of the same owner within 4.5 studs of each other break. So a close pass today is a crash 15 s later on the same spot. Pays +5. At most 3 paid breaks a night, crashes and traps together |
+| Crash | Two dolls of the same owner within 4.5 studs of each other break. So a close pass today is a crash 15 s later on the same spot. Pays +5. At most 3 paid breaks a trip, crashes and traps together |
 | Mousetrap | Lies in the house. Touch it to pick it up, press the button to set it on your footprint nearest to 4 studs in front of you, where you can see it. The next doll that steps there breaks and pays +5 like a crash. It never hurts you |
 | Lever and gate | A pull opens the gate for 6 s. Every doll pulls again when it gets there. The gate also lifts for a doll whose path goes through it. The gate is 8 studs wide, so two fit |
 | Speed | 12 studs per second, 10.5 while carrying. No run button |
 | Pickups | By touch: person, treasure, buttons, trap |
 | Verbs | Walk, look, one button (set the trap or pull the lever). Nothing else |
 | Doors inside the house | None that open and shut. Doorways are open arches. The front door and the gate are the only things that move |
-| Buttons and treasure | Count only when you get out with the person. Caught: you lose what you carry, nothing else |
-| Caught, solo | At most 2.4 s, then the same house again from the porch. The house is never rebuilt. Your last run's prints stay as faint chalk |
+| Buttons and treasure | Count only when you say "Stop" on the porch. Caught on the first trip: you lose what you carry, nothing else |
+| Caught, solo, first trip | At most 2.4 s, then the same house again from the porch. The house is never rebuilt. Your last run's prints stay as faint chalk |
+| Caught, solo, later trip | The same 2.4 s, then the result. The people you got out stay out, the buttons of this night are gone |
 | Third catch in one night | One doll fewer at the same time. Say nothing |
-| Most dolls at once, solo | Night 1: 2. Night 2: 4. Night 3: 6. Nights 4, 5 and later: 8. At the limit the unseen doll farthest from you leaves, never the first or newest, so the door keeps its rhythm |
+| Most dolls at once, solo | First trip: night 1: 2, night 2: 4, night 3: 6, nights 4, 5 and later: 8. Every further trip 2 more, never more than 8. At the limit the unseen doll farthest from you leaves, never the first or newest, so the door keeps its rhythm |
+
+### One more
+| Rule | Value |
+|---|---|
+| Out with the person | Saved for good: the night is won, the gift is yours, the next night is open, the stars are kept. The person runs to the fire |
+| The porch | The night goes on for 1.2 s, then it stands still. You look in at the open door. On screen: "Nell is out!", the buttons you are holding for this night, a big patch "One more" with "+10" and "Caught: lose 18", a smaller patch "Stop". Alone there is no hurry |
+| One more | New yarn, another person in another room of the same house. The clock goes on with your first step over the doorstep. It is the same recorded walk: 15 s later your dolls walk out, turn round on the porch and go in again. The front door opens for them |
+| Stop | The buttons go into the jar, then the result |
+| What a person pays | The first 0, then +10, +20, +40, +40 ... |
+| New on every trip | 2 more dolls at once (up to 8), 3 paid breaks again, and from night 2 on one more mousetrap on the new way |
+| Out of the door without the person, later trip | You are asked again about the same person, and lose nothing. On the first trip the night starts over, as before |
+| Leaving the game | From the porch it counts as "Stop". From inside the buttons are gone, the people are not |
+| The number | People out in one night. The result shows it big. "Best 3" from the second finished night on; a new best names the next mark: 4. It stands on the title under the house |
+| Night 5 | You carry yourself out. It has no "One more" |
+| The crack | Where two dolls of one line are going to break each other, the floor cracks from 6 s before, growing, with a quiet creaking. It bursts when they crash. It closes when the crash will not happen (one was trapped or has left). No text |
 
 ## 2. The house of a night
 - **One way in and the same way back.** No loops. Side rooms are dead ends with treasure.
@@ -35,6 +53,9 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 - The last 20 studs before the front door are the entrance hall: wide enough to step aside and let the doll in.
 - **Yarn** in the person's colour lies on the floor from the doorstep to the person. That is the only guide.
 - Every night has a fixed seed, chosen by a test: "keeps right without looking" is caught in at least 45% of runs from night 2 on, "looks and waits" never, waiting under 4 s in total (gate and front door excepted). The first two are tested for nights 1 to 25, the last for nights 1 to 5.
+
+- **The next person** sits in another room of the same house, never the one just used: a side room or a room of the way, at least 95 studs of yarn from the door, off the old yarn and with nothing standing round the chair. No wall changes. For nights 1 to 25 the rooms of the second and third person are chosen by a test (`scripts/pin.luau`): the careful player gets them out in at least 90%, whoever never looks does not. After that a rule: the further you go, the deeper they sit, with narrow pieces on the way.
+- Names and colours are those of the endless nights: Ada, Tom, Ivy, Max, Wren, Sam, Rose, Bo.
 
 | Night | Person | New | Way in | Treasure |
 |---|---|---|---|---|
@@ -50,7 +71,8 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 ## 3. Winning changes you
 - Each rescued person moves to the fire on the porch (the last five sit there) and gives you one thing to wear: Nell a scarf, Otis a hat, June a small lantern on your belt, Pip a pair of paper wings, the fifth wooden hands. **Your dolls wear it too.**
 - Buttons fill a jar on the porch. A new paint for your dolls at 60, 160, 320 and 560 buttons (blue-white china, gold, moss, black lacquer). The newest is put on by itself; a round button on the porch changes it.
-- Three stars per night: get the person out / all treasure (night 1: all buttons) / the third goal: night 1 not caught, 2 break a doll, 3 leave the gate on its second opening or earlier, 4 break three dolls, 5 three close passes in a row. A crash breaks two dolls, a trap one. The third goal is shown before the night starts.
+- People out in one night is the number you beat. It is saved with every person, so being caught never takes it away.
+- Three stars per night: get the person out / all treasure (night 1: all buttons) / the third goal: night 1 not caught, 2 break a doll, 3 leave the gate on its second opening or earlier, 4 break three dolls, 5 three close passes in a row. A crash breaks two dolls, a trap one. The third goal is shown before the night starts. Stars earned on a later trip count too, except "not caught" and "gate", which are about the first.
 
 ## 4. Friends (2 to 4)
 - One server, one porch, one house. Pressing Play while a night is running puts you on the same doorstep with your own line. No lobby, no codes.
@@ -58,6 +80,9 @@ Decided 2026-12-23. If code and this file disagree, this file wins until somebod
 - Dolls crash only with dolls of the same owner. Players walk through each other.
 - Caught with friends: you drop the person where you stood, anybody can pick them up. After 15 s you come in at the front door again with a new line. The night starts over only if everybody is caught at the same time.
 - Everybody wins when the person is out. Carrying, pulling the lever, setting traps can be split.
+- Then everybody is put on the porch and sees the same choice. It goes on only if everybody says "One more" within 10 s. One "Stop", or no answer, is a stop. Whoever joins meanwhile is counted as a yes, whoever leaves is not counted.
+- The buttons are everybody's. The walk of the one who walked out goes on. Whoever was still inside starts a new one: dolls only ever do steps somebody really did.
+- Caught with friends stays as it is. If everybody is caught on the second trip or later, the night ends as it does alone.
 
 ## 5. Look and interface
 The full direction with sizes, colours and motion is in the art report (path in your task). Mock-ups: title.png, hud.png, result.png, phone.png. **Match the mock-ups.** Decisions on top of it:
@@ -79,7 +104,7 @@ The full direction with sizes, colours and motion is in the art report (path in 
 - Pause really stops the night when you are alone.
 
 ## 6. Words
-Every word in the game: Play, Night 2, Find Nell, Get Nell out, Close!, Crash!, Snap!, Caught!, Again, Nell is out!, All buttons, All treasure, Not caught, Break a doll, Break 3 dolls, Out by the 2nd gate, 3 close in a row, Next, Back, Start over, Leave, Sound, Scary, Look speed, Captions, On, Off. The owner hates text that sounds like AI. No mood lines, no jokes, no explanations. If a line is not in this list, it needs a very good reason.
+Every word in the game: Play, Night 2, Find Nell, Get Nell out, Close!, Crash!, Snap!, Caught!, Again, Nell is out!, All buttons, All treasure, Not caught, Break a doll, Break 3 dolls, Out by the 2nd gate, 3 close in a row, One more, Stop, +10, Caught: lose 18, 2 out, Best 3, Next, Back, Start over, Leave, Sound, Scary, Look speed, Captions, On, Off. The owner hates text that sounds like AI. No mood lines, no jokes, no explanations. If a line is not in this list, it needs a very good reason.
 
 ## 7. Sound
 Real recordings from creator "ProSoundEffects" in Roblox's library (exception to "no asset IDs", audio only). Never the pitched built-in plastic sounds. What you hear is information: a knock 1.5 s before the front door opens, footsteps within 12 studs also through walls, always from where the doll is. A quiet music box while you walk; when you pick up the person it changes; near a doll it thins out. Breaking dolls sounds great.
