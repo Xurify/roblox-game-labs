@@ -10,7 +10,7 @@
 --     f:warn(k)                                  lantern: 0 gold, 1 red. Raise it over the 2.5 s before a doll comes in
 --     f:knock()                                  the door shakes twice
 --     f:gold(on)                                 the way out shines: call after the pickup
---     f:people(list)  f:fill(count)              who sits at the fire, how many buttons are in the jar (0 to 60)
+--     f:seats(list)   f:fill(count)              who sits at the fire, how many buttons are in the jar (0 to 60)
 --     f:arrive(who, done)                        a new one walks from the doorstep to the fire and sits down (2.5 s)
 --     f:coat(name)                               colour of the round button by the jar (changes the dolls' paint)
 --     f:step(now, dt, me)                        me = your place in the world
