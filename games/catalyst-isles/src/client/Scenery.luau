@@ -384,11 +384,11 @@ local function shore(outline: { Vector2 }, seed: number, flare: number, name: st
 		end,
 	})
 	for key, tpl in made do
-		local y = if key == "foam" then SEA + 0.35 elseif key == "wash" then SEA + 0.25 else SEA - 2.2
+		local y = if key == "foam" then SEA + 0.35 elseif key == "wash" then SEA + 0.22 else SEA + 0.08
 		local p = Mesh.place(tpl, CFrame.new(0, y, 0), root)
 		p.Name = `{name}_{key}`
 		p.CastShadow = false
-		p.Transparency = if key == "foam" then 0.15 elseif key == "wash" then 0.5 else 0.35
+		p.Transparency = if key == "foam" then 0.15 elseif key == "wash" then 0.5 else 0.55
 		if key ~= "shelf" then
 			table.insert(
 				foamParts,
@@ -1608,25 +1608,47 @@ local function dressing()
 end
 
 local function sea()
-	-- The terrain sea ends at 900 studs; painted water carries it to the horizon.
-	for _, d in
-		{ { 0, 1974, 6000, 2048 }, { 0, -1674, 6000, 2048 }, { 1974, 150, 2048, 1800 }, { -1674, 150, 2048, 1800 } }
-	do
-		local p = Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanQuery, p.CastShadow = true, false, false, false
-		p.Material = Enum.Material.SmoothPlastic
-		p.Color = C(46, 160, 176)
-		p.Reflectance = 0.12
-		p.Size = V3(math.min(d[3], 2048), 1, d[4])
-		p.CFrame = CFrame.new(d[1], SEA - 0.9, d[2])
-		p.Parent = root
-		if d[3] > 2048 then
-			for _, s in { -1, 1 } do
-				local q = p:Clone()
-				q.CFrame = CFrame.new(d[1] + s * 2048, SEA - 0.9, d[2])
-				q.Parent = root
+	-- Stylized Aegean sea: a 3x3 horizon grid with a painted scrolling ripple texture in the center.
+	local seaTex: Texture? = nil
+	for ix = -1, 1 do
+		for iz = -1, 1 do
+			local p = Instance.new("Part")
+			p.Name = if ix == 0 and iz == 0 then "SeaCenter" else "Sea"
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Material = Enum.Material.SmoothPlastic
+			p.Color = C(36, 174, 184)
+			p.Reflectance = 0.18
+			p.Size = V3(2048, 1, 2048)
+			p.CFrame = CFrame.new(ix * 2048, SEA - 0.5, iz * 2048)
+			p.Parent = root
+			if ix == 0 and iz == 0 then
+				local tex = Instance.new("Texture")
+				tex.Face = Enum.NormalId.Top
+				tex.StudsPerTileU = 110
+				tex.StudsPerTileV = 110
+				tex.Transparency = 0.58
+				tex.Parent = p
+				seaTex = tex
 			end
 		end
+	end
+	if seaTex then
+		local tex = seaTex
+		task.spawn(function()
+			local img = Art.sea()
+			if img and tex.Parent then
+				tex.ColorMapContent = img
+			end
+		end)
+		local nextTick = 0
+		mover(function(t: number)
+			if t < nextTick then
+				return
+			end
+			nextTick = t + 0.05
+			tex.OffsetStudsU = (t * 2.8) % 110
+			tex.OffsetStudsV = (t * 1.8) % 110
+		end)
 	end
 end
 

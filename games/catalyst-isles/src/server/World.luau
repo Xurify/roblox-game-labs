@@ -487,13 +487,6 @@ end
 World.SeaLevel = -30
 
 function World.buildEnvironment()
-	local terrain = Workspace.Terrain
-	terrain.WaterColor = Color3.fromRGB(28, 168, 176)
-	terrain.WaterWaveSize = 0.16
-	terrain.WaterWaveSpeed = 9
-	terrain.WaterTransparency = 0.55
-	terrain.WaterReflectance = 0.35
-	terrain:FillBlock(CFrame.new(150, World.SeaLevel - 6, 150), Vector3.new(1800, 12, 1800), Enum.Material.Water)
 	Lighting.ClockTime = 9.6
 	Lighting.GeographicLatitude = 28
 end
