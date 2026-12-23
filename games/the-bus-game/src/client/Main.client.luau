@@ -237,6 +237,9 @@ RunService:BindToRenderStep("Ride", Enum.RenderPriority.Camera.Value + 1, functi
 	Ride.step(dt)
 	road:step(dt)
 	bus:step(dt)
+	if Sound then
+		(Sound :: any).step(dt, Ride.now(), road, bus)
+	end
 	Hud.step(dt)
 	sent += dt
 	if sent > 0.1 then
