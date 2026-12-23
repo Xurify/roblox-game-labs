@@ -5,6 +5,7 @@
   Hud.fork(info?)             { home = coins you keep, next = coins for each new passenger, pick = -1 left to 1 right, can = boolean }
   Hud.coins(n, show)          the purse
   Hud.pop(text, at, colour?)  a small number that flies up from a place in the world
+  Hud.title()                 the name while the bus is being built
   Hud.dark(k, seconds)        0 = see everything, 1 = black
   Hud.wheel(on)               thumb buttons for steering (touch only)
   Hud.icon = HudIcons ]]
@@ -71,7 +72,30 @@ local function box(parent: Instance, name: string, size: UDim2, at: UDim2, ancho
 end
 Hud.box = box
 
+-- the name of the game and a small bus on its way while everything is being built. Goes away with the dark
+local title: Frame? = nil
+function Hud.title()
+	local f = Hud.box(cover, "Title", UDim2.fromOffset(560, 190), UDim2.fromScale(0.5, 0.48), Vector2.new(0.5, 0.5))
+	local s = Instance.new("UIScale")
+	s.Scale = math.clamp(workspace.CurrentCamera.ViewportSize.Y / 800, 0.6, 1.6)
+	s.Parent = f
+	local t = Hud.text(f, "Name", "Nobody Got On", 66, Hud.CREAM)
+	t.Size = UDim2.new(1, 0, 0, 90)
+	for i = 0, 12 do
+		Icons.shape(f, 0.14 + i * 0.06, 0.87, 0.028, 0.026, "39456F", 0.5)
+	end
+	local bus = Hud.box(f, "Bus", UDim2.fromOffset(62, 62), UDim2.fromScale(0.1, 0.72), Vector2.new(0.5, 0.5))
+	Icons.draw(bus, "come")
+	TweenService:Create(bus, TweenInfo.new(9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.fromScale(0.9, 0.72),
+	}):Play()
+	title = f
+end
 function Hud.dark(k: number, seconds: number)
+	if k <= 0 and title then
+		title:Destroy()
+		title = nil
+	end
 	if seconds <= 0 then
 		black.BackgroundTransparency = 1 - k
 	else
@@ -200,17 +224,27 @@ local function sign(name: string, words: string, x: number, colour: string, lett
 	press.MouseButton1Up:Connect(function()
 		Hands.pad = 0
 	end)
-	return { frame = f, money = money, scale = scale, key = k }
+	-- small: the words stand on a real sign ahead, here is only the money and the key
+	local function small(on: boolean)
+		post.Visible, word.Visible, rim.Visible = not on, not on, not on
+		f.Size = if on then UDim2.fromOffset(140, 66) else UDim2.fromOffset(290, 118)
+		f.Position = if on then UDim2.fromScale(if x < 0.5 then 0.345 else 0.7, 0.4) else UDim2.fromScale(x, 0.3)
+		money.Position = UDim2.fromScale(0.02, if on then 0.24 else 0.53)
+		c.Position = UDim2.fromScale(0.54, if on then 0.44 else 0.73)
+	end
+	return { frame = f, money = money, scale = scale, key = k, small = small }
 end
 local home = sign("Depot", "Depot", 0.76, "4F7A5B", "D")
 local onward = sign("NextStop", "Next stop", 0.24, "3F6FA8", "A")
-export type Fork = { home: number, next: number, pick: number, can: boolean }
+export type Fork = { home: number, next: number, pick: number, can: boolean, small: boolean? }
 function Hud.fork(info: Fork?)
 	fork.Visible = info ~= nil
 	if info then
 		home.money.Text = tostring(info.home)
 		onward.money.Text = tostring(info.next)
 		onward.frame.Visible = info.can
+		home.small(info.small == true)
+		onward.small(info.small == true)
 		home.scale.Scale = 1 + math.max(0, info.pick) * 0.25
 		onward.scale.Scale = 1 + math.max(0, -info.pick) * 0.25
 		home.frame.Rotation = 2 + math.max(0, info.pick) * 4

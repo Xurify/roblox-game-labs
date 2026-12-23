@@ -68,7 +68,7 @@ Steering -1 to 1, and what this player's picture shows. The server takes the cam
 `night` `profile` … `wheel` `left` (12 s) `soon` `door` `arrived` … `board` … `wheel` `horn` `door` `left` … `sit` `want` `care` `seat` … `fork` `way` … `soon` `arrived` … `way` `door` `home` `end` `profile`, then `again` gives `night`.
 
 ## Where the real parts plug in
-`src/client/Main.client.luau` (`pick`) takes `src/client/Bus`, `Road` and `Folk` as soon as a module with that name stands there (a file or a folder with `init.luau`), otherwise `src/client/Plain/<Name>`. Nothing else to change. `road:load({ "SEA", "TOWN" })` is called behind the dark screen, `Folk.load()` right after it while the player walks to the wheel. Other landscapes and rare passengers carve themselves when they are needed.
+`src/client/Main.client.luau` (`pick`) takes `src/client/Bus`, `Road` and `Folk` as soon as a module with that name stands there (a file or a folder with `init.luau`), otherwise `src/client/Plain/<Name>`. Nothing else to change. Behind the title only what you see first is made: the bus, `road:load({ "TOWN" })`, `Road.depot()`. Then, while the player walks to the wheel, `road:load({ "SEA" })` and `Folk.load()`. `Road.slice` and `Heaven.budget` are turned up behind the title and down again afterwards. How long each step took stands in the player attribute `Loaded`. Other landscapes and rare passengers carve themselves when they are needed.
 
 ### Putting the parts together
 We tried this with the bus, the road and the passengers as they were on 2026-12-23, in a copy: a whole night 1 ran.
@@ -76,7 +76,8 @@ We tried this with the bus, the road and the passengers as they were on 2026-12-
 2. **One mesh kit for all.** The engine allows eight open EditableMeshes at a time and every copy of `Kit/Mesh.luau` has its own queue of six. Two copies carving at once run into the limit and passengers come out without a body, with only a warning. So replace every copy by one line that returns `src/client/Kit/Mesh.luau`, for example in `Folk/Kit/Mesh.luau`: `return (require :: any)(script.Parent.Parent.Parent.Kit.Mesh)`.
 3. The real passengers walk 4 to 6 studs/s and put every `walk` behind the one before. `StopKit` changes that for guests at a stop (the newest one counts), and `kit.pace(i, 13)` makes one hurry. Whoever is still outside when the bus drives off is put on the step.
 4. What you hold comes from `Folk/Things.luau` when it is there (`Hands.real`, set in Main). The blanket in the hand is still our own.
-5. `Plain/Depot.luau` and `Plain/Parts.luau` stay: Depot is only used without `Road.depot()`, Parts builds the things you can buy.
+5. When the road has a real fork (`setFork`), the driver gets no signs on the screen, only the coins and the key.
+6. `Plain/Depot.luau` and `Plain/Parts.luau` stay: Depot is only used without `Road.depot()`, Parts builds the things you can buy.
 
 What `src/client/Ride.luau` calls. Everything in the second column is only called when the method exists:
 

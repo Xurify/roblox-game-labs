@@ -53,41 +53,63 @@ local function pick(name: string): any
 	return (require :: any)(plain:WaitForChild(name, 10))
 end
 
+Hud.title()
+local began = os.clock()
+local marks: { string } = {}
+local function mark(what: string)
+	table.insert(marks, string.format("%s %.1f", what, os.clock() - began))
+end
 local world = Instance.new("Folder")
 world.Name = "World"
 world.Parent = workspace
 local Folk = pick("Folk")
-local road = pick("Road").new(world)
+local Road = pick("Road")
+-- how much of every frame may go into carving: nearly all behind the dark screen, little while somebody plays
+local function hurry(on: boolean)
+	if Road.slice then
+		Road.slice = if on then 0.1 else 0.006
+		local heaven = (script.Parent :: any).Road:FindFirstChild("Heaven")
+		if heaven then
+			(require :: any)(heaven).budget = if on then 0.05 else 0.003
+		end
+	end
+end
+hurry(true)
+local road = Road.new(world)
 local bus = pick("Bus").new(world)
--- The real ones carve their shapes. Only what you see first is waited for, behind the dark screen; the passengers are
--- made while you walk to the wheel. Never two at once: the engine allows eight open meshes, each part has its own queue
--- of six. A landscape or a rare passenger that is missing later makes itself.
+mark("bus")
+-- The real ones carve their shapes. Only what you see first is waited for; the sea and the passengers are made while you
+-- walk to the wheel. Never two at once: the engine allows eight open meshes, each part has its own queue of six.
+-- A landscape or a rare passenger that is missing later makes itself.
 local seen = false
 StopKit.wait = true
 task.spawn(function()
-	local function load(f: any, a: any?, b: any?)
+	local function load(what: string, f: any, a: any?, b: any?)
 		if f then
 			local ok, why = pcall(f, a, b)
 			if not ok then
 				warn("load: " .. tostring(why))
 			end
+			mark(what)
 		end
 	end
-	load(road.load, road, { "SEA", "TOWN" })
+	load("town", road.load, road, { "TOWN" })
 	if road.depot then
-		load(function()
+		load("depot", function()
 			-- it is built once, as long as it lies somewhere
 			road.depot().Parent = ReplicatedStorage
 		end)
 	end
 	seen = true
-	load(Folk.load)
+	load("sea", road.load, road, { "SEA" })
+	load("passengers", Folk.load)
 	StopKit.wait = false
+	Players.LocalPlayer:SetAttribute("Loaded", table.concat(marks, ", "))
 end)
-local since = os.clock()
-while not seen and os.clock() - since < 20 do
+while not seen and os.clock() - began < 25 do
 	task.wait()
 end
+hurry(false)
 -- nothing that is only looked at may stand in the way
 for _, d in world:GetDescendants() do
 	if d:IsA("BasePart") then
@@ -199,4 +221,4 @@ UserInputService.MouseIconEnabled = false
 
 local me = Players.LocalPlayer
 me:SetAttribute("Ready", true)
-print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))
+print(string.format("[%s] client ready (%s) after %.1f s", Config.Title, Config.Build, os.clock() - began))

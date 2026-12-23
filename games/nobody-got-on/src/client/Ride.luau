@@ -35,6 +35,7 @@ type Figure = {
 	care: { item: string, honest: boolean, slow: number, t: number, done: boolean }?,
 	use: any,
 	stood: CFrame?,
+	owes: any?, -- what this one pays when it is in the door
 	drift: number?, -- left behind on the road: how far it is behind the bus
 }
 
@@ -42,6 +43,7 @@ local me = Players.LocalPlayer
 local deps: Deps
 local parts: Parts.Parts
 local figures: { [number]: Figure } = {}
+local payAtDoor: ((Figure) -> ())? = nil
 local left: { Figure } = {} -- those who stand on the road behind us
 local held: { [number]: { item: string, model: Model } } = {} -- what the others carry
 local phase = "wait"
@@ -144,6 +146,7 @@ local function add(card: any, folk: any?): Figure
 		care = nil,
 		use = nil,
 		stood = nil,
+		owes = nil,
 		drift = nil,
 	}
 	figures[card.id] = f
@@ -706,9 +709,25 @@ on["end"] = function(d: any)
 	Hands.free(true)
 	task.spawn(function()
 		if d.won then
-			-- off they go, one by one, and each pays
+			-- off they go, one by one, and each pays in the door
 			task.wait(0.6)
 			local total: number = (if profile then profile.coins else 0) - d.coins
+			local owing = 0
+			local function pay(f: Figure)
+				local r = f.owes
+				if not r then
+					return
+				end
+				f.owes = nil
+				owing -= 1
+				total += r.pay
+				local odds = r.version > 1 and Profile.ODDS[r.version]
+				local rare = if odds then "    1 in " .. odds else ""
+				Hud.pop("+" .. r.pay .. rare, BusPlan.DOOR.Position + Vector3.new(-1, 6.4, 0))
+				Hud.coins(total, true)
+				deps.sound("coin", nil, 1)
+			end
+			payAtDoor = pay
 			table.sort(d.riders, function(a: any, b: any)
 				local fa, fb = figures[a.id], figures[b.id]
 				return (fa and fa.card.row or 9) < (fb and fb.card.row or 9)
@@ -719,6 +738,8 @@ on["end"] = function(d: any)
 					want(f, nil)
 					f.seated = false
 					figures[r.id] = nil
+					f.owes = r
+					owing += 1
 					table.insert(left, f)
 					if f.use then
 						f.use.remove()
@@ -733,17 +754,17 @@ on["end"] = function(d: any)
 						)
 						f.folk:walk(path)
 					end
-					task.wait(0.35)
-					total += r.pay
-					local odds = r.version > 1 and Profile.ODDS[r.version]
-					local rare = if odds then "    1 in " .. odds else ""
-					Hud.pop("+" .. r.pay .. rare, BusPlan.DOOR.Position + Vector3.new(-1, 6.4, 0))
-					Hud.coins(total, true)
-					deps.sound("coin", nil, 1)
-					task.wait(0.35)
+					task.wait(0.6)
 				end
 			end
-			task.wait(1)
+			local since = os.clock()
+			while phase == "home" and owing > 0 and os.clock() - since < 7 do
+				task.wait()
+			end
+			for _, f in left do
+				pay(f)
+			end
+			task.wait(0.9)
 		else
 			task.wait(2.3)
 		end
@@ -944,7 +965,16 @@ function Ride.step(dt: number)
 		local f = left[i]
 		if phase ~= "road" or visual < 1 then
 			if not f.drift then
-				f.folk:step(dt)
+				if phase == "home" then
+					StopKit.hurry(f.folk, dt, 10)
+					local at: CFrame? = f.folk.root or f.folk.cf
+					local pay = payAtDoor
+					if pay and f.owes and at and at.X > BusPlan.DOOR.Position.X - 1.5 then
+						pay(f)
+					end
+				else
+					f.folk:step(dt)
+				end
 			end
 		else
 			-- it stands on the road behind us and gets smaller
@@ -1001,6 +1031,7 @@ function Ride.step(dt: number)
 	Hud.cord((phase == "road" and next(figures) ~= nil and rest > 5 and dist > 3) or phase == "cord")
 	if phase == "fork" and choice then
 		choice.pick = math.clamp(pick / 0.6, -1, 1)
+		choice.small = driver == me.UserId and deps.road.setFork ~= nil
 		Hud.fork(choice)
 	end
 	parts.t += dt
