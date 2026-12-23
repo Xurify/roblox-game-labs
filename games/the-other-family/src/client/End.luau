@@ -178,7 +178,7 @@ function End.show(world: World.World, data: any, again: () -> ())
 	end
 	local pressed = false
 	local button: TextButton
-	button = Ui.button(gui, "Again", UDim2.fromOffset(300, 84), UDim2.new(0.5, 0, 1, 90), function()
+	button = Ui.button(gui, "Again", UDim2.fromOffset(300, 92), UDim2.new(0.5, 0, 1, 90), function()
 		if not pressed then
 			pressed = true
 			button.Text = "..."
