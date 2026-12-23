@@ -12,7 +12,9 @@ return function(Lab)
 	ask:FireServer("turn", 180)
 	task.wait(2.5)
 	Lab.shot("home")
-	Lab.log("SEWN", tostring(Watch.sewn))
+	for name, sec in require(client.Look.Cloth).took do
+		Lab.log("PAINT", name, string.format("%.1f", sec))
+	end
 	Lab.key("E", 0.08)
 	while Watch.phase ~= "fall" and os.clock() - t0 < 120 do
 		task.wait()

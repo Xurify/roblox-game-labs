@@ -29,7 +29,7 @@ local shape, sew = Make.shape, Make.sew
 
 local CREAM, INK, GOLD, RED = rgb(255, 243, 220), rgb(64, 48, 62), rgb(250, 200, 96), rgb(214, 74, 66)
 local HONEY, WALNUT = rgb(224, 156, 104), rgb(150, 98, 72)
-local WALL = rgb(232, 172, 118)
+local WALL = rgb(98, 150, 164)
 
 local folder = Instance.new("Folder")
 folder.Name = "Room"
@@ -171,7 +171,7 @@ local function blanket(b: B)
 			local tint, print, big, seams = Cloth.square(i, j)
 			for cz = 0, n - 1 do
 				for cx = 0, n - 1 do
-					local cell = Cloth.cell(print, big, cx * 4 // n, cz * 4 // n, seams)
+					local cell = Cloth.cell(print, big, cx * 4 // n, cz * 4 // n, seams, 2)
 					local a0, b0 = (cx * 4 / n) % 1, (cz * 4 / n) % 1
 					local ids = {}
 					for k = 0, 3 do
@@ -561,6 +561,43 @@ local jobs: { () -> () } = {
 		end, 30, 5)
 	end,
 	function()
+		-- a window in the slope, snow on its lower edge
+		shape("skylight", "paint", function(b)
+			local c = rgb(255, 238, 212)
+			for _, q in
+				{
+					{ 0, -3.1, 5.4, 0.5 },
+					{ 0, 3.1, 5.4, 0.5 },
+					{ -2.5, 0, 0.5, 6.4 },
+					{ 2.5, 0, 0.5, 6.4 },
+					{ 0, 0, 0.2, 6 },
+					{ 0, 0.2, 5, 0.2 },
+				}
+			do
+				b:box(V(q[3], if q[3] < 0.3 or q[4] < 0.3 then 0.2 else 0.5, q[4]), 0.07, C(q[1], 0, q[2]), c)
+			end
+			b:tube({ V(-0.5, -0.25, 2.8), V(0, -0.5, 2.75), V(0.5, -0.25, 2.8) }, 0.07, 6, GOLD)
+		end, 30, 3)
+		shape("skypane", nil, function(b)
+			local low, high = rgb(74, 74, 178), rgb(20, 26, 96)
+			local a, e = b:vert(V(-2.5, 0, -3.1), high), b:vert(V(2.5, 0, -3.1), high)
+			local c, d = b:vert(V(-2.5, 0, 3.1), low), b:vert(V(2.5, 0, 3.1), low)
+			b:quad(a, e, d, c)
+			for i = 1, 26 do
+				local x, z = (i * 0.618 % 1) * 4.6 - 2.3, (i * 0.7548 % 1) * 5.2 - 2.9
+				star(0.05 + (i * 0.38 % 1) ^ 3 * 0.2, C(x, -0.03, z) * A(-pi / 2, 0, i), b, rgb(255, 246, 214), 0.02)
+			end
+		end)
+		shape("snow", "linen", function(b)
+			for i = 0, 8 do
+				b:blob(
+					V(1.3, 0.5, 0.8 + 0.7 * abs(sin(i * 2.1))),
+					2,
+					C(-2.1 + i * 0.53, -0.02, 2.75 - 0.2 * abs(sin(i * 2.1))),
+					rgb(222, 232, 255)
+				)
+			end
+		end, 80, 3)
 		-- a round window: the night outside, roofs, a thin moon
 		shape("nightsky", nil, function(b)
 			local mid = b:vert(V(0, 0, 0), rgb(46, 62, 150))
@@ -1039,7 +1076,7 @@ function Room.build(origin: Vector3)
 	stand("wall", 0, s.Y / 2, -s.Z / 2, 0, WALL)
 	stand("panels", 0, 0, -s.Z / 2 + 0.35)
 	for _, x in { -1, 1 } do
-		stand("wall", x * s.X / 2, s.Y / 2, 1.4, -x * pi / 2, WALL:Lerp(rgb(190, 120, 96), 0.35))
+		stand("wall", x * s.X / 2, s.Y / 2, 1.4, -x * pi / 2, WALL:Lerp(rgb(70, 104, 140), 0.35))
 		stand("panels", x * (s.X / 2 - 0.35), 0, 1.4, -x * pi / 2)
 	end
 	-- an attic: the ceiling comes down at both sides, on beams
@@ -1060,6 +1097,17 @@ function Room.build(origin: Vector3)
 	local st = stand("stickers", 0, s.Y - 0.2, -7)
 	if st then
 		st.CastShadow = false
+	end
+	for _, k in { "skylight", "skypane", "snow" } do
+		local up = if k == "skylight" then -0.22 elseif k == "skypane" then -0.17 else -0.19
+		local p = Make.copy(k, Room.at(11.8, 11.35, -4.4) * A(0, 0, -0.69) * C(0.6, up, 0) * A(0, pi / 2, 0), folder)
+		if p and k ~= "skylight" then
+			p.CastShadow = false
+			if k == "skypane" then
+				p.Material = Enum.Material.Neon
+				p.DoubleSided = true
+			end
+		end
 	end
 	-- the window
 	local wx, wy, wz = 8.2, 7.9, -s.Z / 2 + 0.3

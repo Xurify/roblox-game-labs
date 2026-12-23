@@ -55,7 +55,8 @@ local REACH = 10.6
 
 -- sewn from the darkest cloth there is; only face, hands and shawl are pale
 local GOWN = { rgb(74, 58, 132), rgb(110, 62, 126), rgb(48, 74, 138), rgb(52, 98, 120), rgb(92, 78, 168) }
-local FACE, CREAM, BERRY, LILAC = rgb(255, 226, 206), rgb(255, 240, 216), rgb(176, 62, 92), rgb(204, 190, 238)
+local FACE, CREAM, BERRY, LILAC = rgb(255, 222, 200), rgb(255, 240, 216), rgb(196, 84, 104), rgb(126, 72, 132)
+local NIGHT, STRAW = rgb(58, 84, 156), rgb(240, 186, 98) -- her cap
 
 -- how wide she is at each height, and how far she bends forward there
 local BODY = {
@@ -95,7 +96,7 @@ function Tuckers.prepare()
 				local stuff = (s * 3 + row * 2 + 1) % 5
 				for cz = 0, n - 1 do
 					for cx = 0, n - 1 do
-						local cell = Cloth.cell(stuff, (s + row) % 4 == 0, cx, 3 - cz)
+						local cell = Cloth.cell(stuff, (s + row) % 4 == 0, cx, 3 - cz, nil, 2)
 						for k = 0, 1 do -- twice as fine as the pieces of the picture
 							for l = 0, 1 do
 								local ids = {}
@@ -214,7 +215,7 @@ function Tuckers.prepare()
 		local path = Mesh.curve({ V(0, 0.9, 0), V(0, 2.2, 0.15), V(0, 3.4, 0.8), V(0, 4.1, 2.0), V(0, 4.0, 3.2) }, 6)
 		local tones = {}
 		for i = 1, #path do
-			table.insert(tones, if i % 6 < 3 then BERRY else CREAM)
+			table.insert(tones, if i % 6 < 3 then NIGHT else rgb(150, 176, 236))
 		end
 		b:tube(path, function(t)
 			return 3.55 * (1 - t) ^ 0.7 * (1 - 0.35 * t) + 1.25 * t
@@ -230,7 +231,7 @@ function Tuckers.prepare()
 	Make.shape("captail", "knit", function(b)
 		b:tube({ V(0, 0, 1.75), V(0, 0, 0.9), V(0, 0, 0), V(0, 0, -0.9), V(0, 0, -1.75) }, function(t)
 			return 1.06 + 0.12 * sin(t * pi)
-		end, 16, { BERRY, BERRY, CREAM, CREAM, CREAM })
+		end, 16, { NIGHT, NIGHT, rgb(150, 176, 236), rgb(150, 176, 236), rgb(150, 176, 236) })
 	end, 80, 2.4)
 	Make.shape("pompom", "felt", function(b)
 		for i = 0, 46 do
@@ -239,7 +240,7 @@ function Tuckers.prepare()
 			local d = V(cos(a) * r, y, sin(a) * r)
 			b:tube({ d * 0.7, d * 1.5, d * (1.95 + 0.2 * sin(i * 5)) }, function(t)
 				return 0.36 - 0.14 * t
-			end, 5, if i % 3 == 0 then rgb(255, 226, 214) else CREAM)
+			end, 5, if i % 3 == 0 then rgb(255, 236, 226) else rgb(255, 255, 255))
 		end
 	end, 80, 3)
 	Make.shape("sleeve", "knit", function(b)
@@ -293,7 +294,7 @@ function Tuckers.prepare()
 				local tint = tints[(i + j * 3) % #tints + 1]
 				for cz = 0, n - 1 do
 					for cx = 0, n - 1 do
-						local cell = Cloth.cell((i + j * 2) % 5, (i + j) % 3 == 1, cx, cz)
+						local cell = Cloth.cell((i + j * 2) % 5, (i + j) % 3 == 1, cx, cz, nil, 2)
 						local ids = {}
 						for m = 0, 3 do
 							local dx, dz = m % 2, m // 2
@@ -337,7 +338,10 @@ local function make(i: number): One
 	for k = 1, LINKS + 1 do
 		local m = Make.figure("Tail")
 		if k > LINKS then
-			Make.sew(m, "pompom")
+			local ball = Make.sew(m, "pompom")
+			if ball then
+				ball.Color = STRAW
+			end
 		else
 			local s = 1.18 - 0.62 * k / LINKS
 			Make.sew(m, "captail", nil, V(s, s, 1))

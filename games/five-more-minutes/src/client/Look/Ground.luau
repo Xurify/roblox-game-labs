@@ -44,11 +44,11 @@ floor.CustomPhysicalProperties = PhysicalProperties.new(1, 1, 0)
 local HEM, DARK = Color3.fromRGB(255, 226, 170), Color3.fromRGB(70, 84, 150)
 local STEP = Land.QUILT // GAP -- mesh cells in one square
 -- what one cell of the mesh looks like in this layer: four places in the picture, four colours
-local function cut(r: number, c: number, layer: number): ({ Vector2 }, { Color3 })
+local function cut(r: number, c: number, layer: number, size: number?): ({ Vector2 }, { Color3 })
 	local x, z = (c + 0.5) * GAP - HALF, (r + 0.5) * GAP - HALF
 	local tint, stuff, star, seams = Cloth.square(x // Land.QUILT, z // Land.QUILT, layer)
 	local qx, qz = ((x % Land.QUILT) // GAP), ((z % Land.QUILT) // GAP)
-	local cell = Cloth.cell(stuff, star, qx * 4 // STEP, qz * 4 // STEP, seams)
+	local cell = Cloth.cell(stuff, star, qx * 4 // STEP, qz * 4 // STEP, seams, size)
 	local a0, b0 = (qx % 2) / 2, (qz % 2) / 2
 	local uv, col = {}, {}
 	for k = 1, 4 do
@@ -62,7 +62,7 @@ local function cut(r: number, c: number, layer: number): ({ Vector2 }, { Color3 
 	return uv, col
 end
 Ground.cut = cut
-type Cell = { r: number, c: number, far: number, uv: { number }, col: { number } }
+type Cell = { r: number, c: number, far: number, uv: { number }, col: { number }, layer: number, size: number }
 local cells: { Cell } = {} -- from the middle outwards
 
 local function sew()
@@ -100,7 +100,10 @@ local function sew()
 					uv[k] = m:AddUV(places[k])
 					col[k] = m:AddColor(dyes[k], 1)
 				end
-				table.insert(cells, { r = r, c = c, far = math.sqrt(x * x + z * z), uv = uv, col = col })
+				table.insert(
+					cells,
+					{ r = r, c = c, far = math.sqrt(x * x + z * z), uv = uv, col = col, layer = 1, size = 1 }
+				)
 				for _, t in { { 1, 3, 2 }, { 2, 3, 4 } } do
 					local f = m:AddTriangle(verts[corners[t[1]]], verts[corners[t[2]]], verts[corners[t[3]]])
 					if f then
@@ -192,10 +195,38 @@ local function dress(layer: number, front: number)
 	while dressed < #cells and cells[dressed + 1].far < front do
 		dressed += 1
 		local q = cells[dressed]
-		local places, dyes = cut(q.r, q.c, layer)
+		q.layer = layer
+		local places, dyes = cut(q.r, q.c, layer, q.size)
 		for k = 1, 4 do
 			m:SetUV(q.uv[k], places[k])
 			m:SetColor(q.col[k], dyes[k])
+		end
+	end
+end
+-- what is far away wears the smaller picture; a few hundred cells are looked at in every frame
+local seen = 0
+local function focus(eye: Vector3)
+	local m = mesh
+	if not m or #cells == 0 then
+		return
+	end
+	for _ = 1, 320 do
+		seen = seen % #cells + 1
+		local q = cells[seen]
+		local x, z = (q.c + 0.5) * GAP - HALF - eye.X, (q.r + 0.5) * GAP - HALF - eye.Z
+		local far = math.sqrt(x * x + z * z + eye.Y * eye.Y)
+		local size = q.size
+		if size == 1 and far > 52 or size == 3 and far < 118 then
+			size = 2
+		elseif size == 2 then
+			size = if far < 46 then 1 elseif far > 128 then 3 else 2
+		end
+		if size ~= q.size then
+			q.size = size
+			local places = cut(q.r, q.c, q.layer, size)
+			for k = 1, 4 do
+				m:SetUV(q.uv[k], places[k])
+			end
 		end
 	end
 end
@@ -258,6 +289,7 @@ function Ground.step(t: number, dt: number, home: boolean?)
 	if not home then
 		dress(math.min(t // 30 + 1, Ground.LAYERS), if t < 30 then math.huge else (t % 30) * 46 - 3)
 	end
+	focus(workspace.CurrentCamera.CFrame.Position - origin)
 	owed = math.min(owed + dt * PASS * N, N)
 	for _ = 1, math.floor(owed) do
 		owed -= 1

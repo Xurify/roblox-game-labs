@@ -5,7 +5,7 @@
   Cloth.wear(part, name, colour?)            puts a copy on a MeshPart; the colours of the mesh come through
   Cloth.square(i, j, layer?) -> colour, stuff, star, seams    one square of the quilt; the land and the blanket on your bed
                                              ask the same; seams = where it ends (some patches are 2 squares wide)
-  Cloth.cell(stuff, star, cx, cz, seams?) -> (a, b) -> Vector2     where a sixteenth of that square lies in the picture
+  Cloth.cell(stuff, star, cx, cz, seams?, size?) -> (a, b) -> Vector2     where a sixteenth of that square lies in the picture
   Cloth.stitch(k, colour)                    0..n: the thread of the quilt glows, on everything given to Cloth.glows(part)
 The engine keeps these pictures live (about 14 MB of the 80 MB a client has). ]]
 local AssetService = game:GetService("AssetService")
@@ -47,18 +47,10 @@ end
 
 local kept: { EditableImage } = {} -- let go and they turn white
 Cloth.kept = kept
--- a finished picture has smaller copies of itself, so that wool far away does not flicker; a live one has not
 local function bake(n: number, buf: buffer): Content
 	local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
-	img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
-	local ok, _, done = pcall(function()
-		return (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
-	end)
-	if ok and typeof(done) == "Content" then
-		img:Destroy()
-		return done
-	end
 	kept[#kept + 1] = img
+	img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
 	return Content.fromObject(img)
 end
 local function shrink(from: buffer, n: number, m: number): buffer
@@ -91,7 +83,16 @@ local function grey(from: buffer, n: number, m: number): Content
 end
 
 -- n: pixels per side; nm: of the relief; relief: how many of its pixels high a step from 0 to 1 is
-local function make(n: number, nm: number, relief: number, fn: Pixel, glows: boolean?): SurfaceAppearance?
+-- small: paints smaller copies into free corners of the picture before it is baked
+type Small = (colour: buffer, high: buffer, rough: buffer, glow: buffer) -> ()
+local function make(
+	n: number,
+	nm: number,
+	relief: number,
+	fn: Pixel,
+	glows: boolean?,
+	small: Small?
+): SurfaceAppearance?
 	local colour, high, rough = buffer.create(n * n * 4), buffer.create(n * n * 4), buffer.create(n * n * 4)
 	local glow = buffer.create(if glows then n * n * 4 else 4)
 	for y = 0, n - 1 do
@@ -129,6 +130,9 @@ local function make(n: number, nm: number, relief: number, fn: Pixel, glows: boo
 				buffer.writef32(glow, i, e or 0)
 			end
 		end
+	end
+	if small then
+		small(colour, high, rough, glow)
 	end
 	local z = shrink(high, n, nm)
 	local normal = buffer.create(nm * nm * 4)
@@ -169,7 +173,22 @@ end
 -- A patch is made of 4 x 4 pieces for each 40 studs. Eight stuffs, each as a middle, an edge (seam at b = 0) and a corner
 -- (seams at a = 0 and b = 0), and one quarter of a big star (its middle at a = b = 1): 25 pieces in one picture. A quarter
 -- turn of a piece fits its neighbours: everything runs along the nearest seam, as in a log cabin quilt.
-local ACROSS, PIECE, RIM = 5, 204, 5 -- rim: painted on past its edge, so that no neighbour shines through
+-- rim: painted on past its edge, so that no neighbour shines through
+local ACROSS, PIECE, RIM = 5, 192, 5
+-- The engine keeps these pictures live and makes no smaller copies of them; wool far away would flicker. So the picture
+-- holds every piece three times: 192 pixels, 64 (down the right side and along the bottom) and 16.
+local SIZE, RIMS = { 192, 64, 16 }, { 5, 3, 2 }
+local function corner(n: number, size: number): (number, number)
+	if size == 1 then
+		return (n % ACROSS) * 192, (n // ACROSS) * 192
+	elseif size == 2 then
+		if n < 16 then
+			return 960, n * 64
+		end
+		return (n - 16) * 64, 960
+	end
+	return 576 + (n % 24) * 16, 960 + (n // 24) * 16
+end
 local STUFFS, STAR = 8, 24
 local STUDS = 10 -- of the land in one piece
 local TAPE = 1.35 -- half as wide as the ribbon that is sewn over a seam
@@ -376,6 +395,9 @@ local function stuff(
 end
 
 local function quilt(px: number, py: number): (number, number, number, number, number, number, number)
+	if px >= 960 or py >= 960 then
+		return 0.8, 0.8, 0.8, 0.5, 0.9, 0, 0 -- room for the smaller copies
+	end
 	local n = min(floor(py / PIECE), ACROSS - 1) * ACROSS + min(floor(px / PIECE), ACROSS - 1)
 	local a, b = (px % PIECE - RIM) / (PIECE - 2 * RIM), (py % PIECE - RIM) / (PIECE - 2 * RIM)
 	local print, kind = n % STUFFS, n // STUFFS
@@ -451,9 +473,9 @@ local function quilt(px: number, py: number): (number, number, number, number, n
 			local bone = sin((far * 1.0 + abs((along * 0.5) % 1 - 0.5) * 2.2) * 2 * pi * 2.4)
 			local s = 0.83 + 0.07 * bone + loop(a * 40, b * 40, 40, 40, 9) * 0.1
 			s *= 0.82 + 0.18 * (1 - (far / TAPE) ^ 6)
-			local corner = kind == 2 and max(a, b) * STUDS < TAPE
+			local cross = kind == 2 and max(a, b) * STUDS < TAPE
 			local cr, cg, cb = 0.96, 0.87, 0.7
-			if corner then
+			if cross then
 				cr, cg, cb = 0.86, 0.42, 0.38
 			end
 			red, green, blue =
@@ -482,11 +504,58 @@ local function quilt(px: number, py: number): (number, number, number, number, n
 	return red + grain, green + grain, blue + grain, z, rough, glow, cover
 end
 
+-- the smaller copies: every pixel is the middle of what it covers in the big one
+local function copies(colour: buffer, high: buffer, rough: buffer, glow: buffer)
+	local W = 1024
+	for size = 2, 3 do
+		local from, to = SIZE[size - 1], SIZE[size]
+		local r0, r1 = RIMS[size - 1], RIMS[size]
+		local step = (from - 2 * r0) / (to - 2 * r1)
+		local reach = floor(step / 2 + 0.5)
+		for n = 0, STAR do
+			rest()
+			local fx, fy = corner(n, size - 1)
+			local tx, ty = corner(n, size)
+			for y = 0, to - 1 do
+				for x = 0, to - 1 do
+					local mx, my = floor(r0 + (x + 0.5 - r1) * step), floor(r0 + (y + 0.5 - r1) * step)
+					local al, re, gr, bl, z, ro, gl, count = 0, 0, 0, 0, 0, 0, 0, 0
+					for j = my - reach, my + reach do
+						for i = mx - reach, mx + reach do
+							local k = ((fy + clamp(j, 0, from - 1)) * W + fx + clamp(i, 0, from - 1)) * 4
+							local c = buffer.readu32(colour, k)
+							local a = c // 16777216
+							al += a
+							re += c % 256 * a
+							gr += (c // 256) % 256 * a
+							bl += (c // 65536) % 256 * a
+							z += buffer.readf32(high, k)
+							ro += buffer.readf32(rough, k)
+							gl += buffer.readf32(glow, k)
+							count += 1
+						end
+					end
+					local k = ((ty + y) * W + tx + x) * 4
+					local d = max(al, 1)
+					buffer.writeu32(
+						colour,
+						k,
+						floor(al / count) * 16777216 + floor(bl / d) * 65536 + floor(gr / d) * 256 + floor(re / d)
+					)
+					buffer.writef32(high, k, z / count / step) -- as steep as before, though its pixels are wider
+					buffer.writef32(rough, k, ro / count)
+					buffer.writef32(glow, k, gl / count)
+				end
+			end
+		end
+	end
+end
+
 -- ---------------------------------------------------------------- the rest
 
 local paints: { [string]: () -> SurfaceAppearance? } = {
 	quilt = function()
-		return make(1024, 512, 13, quilt, true)
+		return make(1024, 512, 13, quilt, true, copies)
 	end,
 	-- a washed sheet: soft creases, fine threads
 	linen = function()
@@ -609,17 +678,17 @@ local paints: { [string]: () -> SurfaceAppearance? } = {
 	-- a board, brushed with thin paint a long time ago; runs along v
 	wood = function()
 		local S = 512
-		return make(S, 256, 7, function(x, y)
+		return make(S, 256, 5, function(x, y)
 			local warp = loop(x / 128, y / 256, 4, 2, 11) * 26
 			local ring = abs(loop((x + warp) / 12.8, y / 256, 40, 2, 12)) * 2
 			local fine = loop(x / 2.56, y / 64, 200, 8, 13)
 			local pore = edge(0.25, 0.5, loop(x / 3.2, y / 25.6, 160, 20, 14))
 			local wear = edge(0.05, 0.45, loop(x / 85.3334, y / 128, 6, 4, 15))
-			local k = 0.88 - ring * 0.13 + fine * 0.07 - pore * 0.11 + wear * 0.08
+			local k = 0.88 - ring * 0.11 + fine * 0.045 - pore * 0.05 + wear * 0.06
 			return k * (1 + wear * 0.02),
 				k,
 				k * (1 - wear * 0.05),
-				0.6 - ring * 0.25 - pore * 0.5,
+				0.6 - ring * 0.25 - pore * 0.3,
 				0.62 + pore * 0.2 - wear * 0.1
 		end)
 	end,
@@ -634,6 +703,7 @@ local paints: { [string]: () -> SurfaceAppearance? } = {
 	end,
 }
 
+Cloth.took = {} :: { [string]: number } -- seconds, for the lab
 local made: { [string]: SurfaceAppearance | false } = {}
 local making: { [string]: boolean } = {}
 function Cloth.get(name: string): SurfaceAppearance?
@@ -643,8 +713,10 @@ function Cloth.get(name: string): SurfaceAppearance?
 	if made[name] == nil then
 		making[name] = true
 		clock = os.clock()
+		local from = clock
 		local fn = paints[name]
 		made[name] = (fn and fn()) or false
+		Cloth.took[name] = os.clock() - from
 		making[name] = false
 	end
 	return made[name] or nil
@@ -743,8 +815,15 @@ function Cloth.square(i: number, j: number, layer: number?): (Color3, number, bo
 	return tint, print, (print == 0 or print == 4) and hash(j + 9, i) > 0.55, seams
 end
 
-local IN = RIM / 1024
-function Cloth.cell(print: number, star: boolean, cx: number, cz: number, seams: number?): (number, number) -> Vector2
+-- size: 1 for what is near, 2 from about 45 studs (or when the square is small), 3 for the horizon
+function Cloth.cell(
+	print: number,
+	star: boolean,
+	cx: number,
+	cz: number,
+	seams: number?,
+	size: number?
+): (number, number) -> Vector2
 	local s0 = seams or 15
 	local left, right = cx == 0 and s0 % 2 >= 1, cx == 3 and s0 % 4 >= 2
 	local top, bottom = cz == 0 and s0 % 8 >= 4, cz == 3 and s0 >= 8
@@ -761,8 +840,10 @@ function Cloth.cell(print: number, star: boolean, cx: number, cz: number, seams:
 			n = STAR
 		end
 	end
-	local ox, oy = (n % ACROSS) * PIECE / 1024 + IN, (n // ACROSS) * PIECE / 1024 + IN
-	local s = PIECE / 1024 - 2 * IN
+	local z = size or 1
+	local px, py = corner(n, z)
+	local ox, oy = (px + RIMS[z]) / 1024, (py + RIMS[z]) / 1024
+	local s = (SIZE[z] - 2 * RIMS[z]) / 1024
 	return function(a: number, b: number): Vector2
 		if turn == 1 then
 			a, b = b, 1 - a

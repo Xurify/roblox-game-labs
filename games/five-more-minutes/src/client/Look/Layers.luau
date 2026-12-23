@@ -264,7 +264,8 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 			end
 			local off = (p:GetAttribute("Offset") :: Vector3) * size
 			table.insert(parts, p)
-			table.insert(places, CFrame.new(0, -500, 0))
+			p.CFrame = CFrame.new(0, -500, 0)
+			table.insert(places, p.CFrame)
 			table.insert(bits, {
 				x = x,
 				z = z,
@@ -390,25 +391,31 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 	end
 end
 
+local moving: { BasePart }, to: { CFrame } = {}, {}
 function Layers.step(t: number, deep: number)
+	table.clear(moving)
+	table.clear(to)
 	for i, b in bits do
 		-- up with the wave of its layer, under with the first wave after its last
 		local k = if b.layer == 1 then 1 else math.clamp((deep - (b.layer - 1)) * 9, 0, 1)
 		local gone = math.clamp((deep - b.last) * 12, 0, 1)
 		k = k * k * (3 - 2 * k) * (1 - gone * gone)
-		local p = parts[i]
-		if k <= 0 then
-			if p.Transparency < 1 and places[i].Y > -400 then
-				places[i] = CFrame.new(0, -500, 0)
-			end
-		else
+		if k > 0 then
 			local w = sin(t * 0.8 + b.seed) * b.sway
 			places[i] = CFrame.new(origin + V(b.x, Ground.y(b.x, b.z, t) + b.up - b.deep * (1 - k), b.z))
 				* A(w, 0, w * 0.7)
 				* b.turn
+		elseif places[i].Y > -400 then
+			places[i] = CFrame.new(0, -500, 0) -- once: nothing that is under the cloth costs anything
+		else
+			continue
 		end
+		table.insert(moving, parts[i])
+		table.insert(to, places[i])
 	end
-	workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
+	if #moving > 0 then
+		workspace:BulkMoveTo(moving, to, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 end
 
 return Layers
