@@ -22,6 +22,7 @@ local INK = rgb(27, 27, 32)
 local JIG = 5
 
 local gui: ScreenGui
+local built = false
 local send: (string, { [string]: any }?) -> () = function(_: string, _: { [string]: any }?) end
 local open = false
 local parts: { [string]: any } = {}
@@ -358,8 +359,8 @@ local function setPips(row: { Frame }, v: number)
 end
 
 local lastCpu = 0
-function Garage.update(b: { [string]: any })
-	bench = b
+local build: () -> ()
+local function applyBench(b: { [string]: any })
 	parts.name.Text = tostring(b.name or "MY MECH")
 	local cpu, cap = tonumber(b.cpu) or 0, math.max(1, tonumber(b.cpuCap) or 1)
 	if cpu ~= lastCpu then
@@ -372,7 +373,7 @@ function Garage.update(b: { [string]: any })
 	parts.bar.color(if cpu > cap then Art.Red elseif cpu > cap * 0.9 then Art.Orange else Art.Yellow)
 	setPips(parts.speed, math.clamp(math.round((tonumber(b.speed) or 0) / 11), 1, 6))
 	setPips(parts.armour, math.clamp(math.round((tonumber(b.mass) or 0) / 14), 1, 6))
-	setPips(parts.fire, math.clamp(tonumber(b.weapons) or 0, 0, 6))
+	setPips(parts.fire, math.clamp(math.round((tonumber(b.weapons) or 0)), 0, 6))
 	setPips(parts.grip, ({ leg = 3, wheel = 4, tread = 6, hover = 2 } :: { [string]: number })[tostring(b.drive)] or 0)
 	parts.ok.Visible = b.ok == true
 	parts.fix.Visible = b.ok ~= true
@@ -382,8 +383,14 @@ function Garage.update(b: { [string]: any })
 	refresh()
 end
 
-function Garage.updateProfile(p: { [string]: any })
-	profile = p
+function Garage.update(b: { [string]: any })
+	bench = b
+	if built then
+		applyBench(b)
+	end
+end
+
+local function applyProfile(p: { [string]: any })
 	local cost = tonumber(p.cpuNextCost)
 	if parts.up then
 		parts.up.text(if cost then `+CPU  {Box.comma(cost)}` else "CPU MAX")
@@ -395,8 +402,57 @@ function Garage.updateProfile(p: { [string]: any })
 	end
 end
 
+function Garage.updateProfile(p: { [string]: any })
+	profile = p
+	if built then
+		applyProfile(p)
+	end
+end
+
+local function ensureBuilt()
+	if built then
+		return
+	end
+	built = true
+	gui = Screen.layer("Garage", 9)
+	gui.Enabled = false
+	build()
+	if next(profile) ~= nil then
+		applyProfile(profile)
+	end
+	if bench then
+		applyBench(bench)
+	end
+	RunService.RenderStepped:Connect(function()
+		if not open then
+			return
+		end
+		local m = UserInputService:GetMouseLocation()
+		local x, y, z = pickCell(m.X, m.Y)
+		if not (x and y and z) then
+			hideGhosts()
+			return
+		end
+		local color = if tool == "place"
+			then rgb(110, 240, 140)
+			elseif tool == "remove" then rgb(255, 80, 60)
+			else rgb(255, 214, 66)
+		putGhost(1, x, y, z, color)
+		if mirror and x ~= 0 then
+			putGhost(2, -x, y, z, color)
+		elseif ghosts[2] then
+			ghosts[2].CFrame = CFrame.new(0, -500, 0)
+		end
+	end)
+end
+
 function Garage.show(on: boolean)
 	if open == on then
+		return
+	end
+	if on then
+		ensureBuilt()
+	elseif not built then
 		return
 	end
 	open = on
@@ -414,7 +470,7 @@ function Garage.show(on: boolean)
 	end
 end
 
-local function build()
+function build()
 	-- left: a runner frame with parts hanging in it
 	local left =
 		Box.cluster(gui, Vector2.new(0, 0.5), UDim2.new(0, 26, 0.5, 30), 312, 680, 0.51, UDim2.new(0, 14, 0.5, 26))
@@ -685,9 +741,6 @@ end
 
 function Garage.init(actionCb: (string, { [string]: any }?) -> ())
 	send = actionCb
-	gui = Screen.layer("Garage", 9)
-	gui.Enabled = false
-	build()
 
 	local press: Vector2? = nil
 	UserInputService.InputBegan:Connect(function(io: InputObject, used: boolean)
@@ -726,27 +779,6 @@ function Garage.init(actionCb: (string, { [string]: any }?) -> ())
 					else Vector2.new(io.Position.X, io.Position.Y) + (game:GetService("GuiService"):GetGuiInset())
 				act(m.X, m.Y)
 			end
-		end
-	end)
-	RunService.RenderStepped:Connect(function()
-		if not open then
-			return
-		end
-		local m = UserInputService:GetMouseLocation()
-		local x, y, z = pickCell(m.X, m.Y)
-		if not (x and y and z) then
-			hideGhosts()
-			return
-		end
-		local color = if tool == "place"
-			then rgb(110, 240, 140)
-			elseif tool == "remove" then rgb(255, 80, 60)
-			else rgb(255, 214, 66)
-		putGhost(1, x, y, z, color)
-		if mirror and x ~= 0 then
-			putGhost(2, -x, y, z, color)
-		elseif ghosts[2] then
-			ghosts[2].CFrame = CFrame.new(0, -500, 0)
 		end
 	end)
 end

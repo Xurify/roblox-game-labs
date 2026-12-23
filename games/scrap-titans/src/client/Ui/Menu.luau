@@ -39,6 +39,7 @@ type Page = {
 local gui: ScreenGui
 local sheet: Frame
 local page: Frame
+local built = false
 local open = false
 local tab = "shelf"
 local profile: Payload = {}
@@ -1112,63 +1113,11 @@ function Menu.isOpen(): boolean
 	return open
 end
 
-function Menu.show(id: string?)
-	if id then
-		tab = id
-	else
-		for _, pg in PAGES do
-			if Menu.wants(pg.id) then
-				tab = pg.id
-				break
-			end
-		end
-	end
-	open = true
-	Menu.OnOpen(true)
-	gui.Enabled = true
-	drawn = ""
-	Sfx.play("open")
-	local shade = gui:FindFirstChild("Shade") :: Frame
-	shade.BackgroundTransparency = 1
-	Motion.tween(shade, 0.2, { BackgroundTransparency = 0.3 })
-	sheet.Position = UDim2.fromScale(0.5, 1.4)
-	Motion.spring(sheet, { Position = UDim2.fromScale(0.5, 0.5) }, 4, 0.72)
-	draw(true)
-end
-
-function Menu.close(instant: boolean?)
-	if not open then
+local function ensureBuilt()
+	if built then
 		return
 	end
-	open = false
-	Menu.OnOpen(false)
-	drawn = ""
-	if instant then
-		gui.Enabled = false
-		Box.clear(page)
-		return
-	end
-	Sfx.play("back")
-	Motion.tween(gui:FindFirstChild("Shade") :: Frame, 0.16, { BackgroundTransparency = 1 })
-	Motion.spring(sheet, { Position = UDim2.fromScale(0.5, 1.5) }, 3.4, 1)
-	task.delay(0.24, function()
-		if not open then
-			gui.Enabled = false
-			Box.clear(page)
-		end
-	end)
-end
-
-function Menu.toggle()
-	if open then
-		Menu.close()
-	else
-		Menu.show()
-	end
-end
-
-function Menu.init(cb: (string, Payload?) -> ())
-	send = cb
+	built = true
 	gui = Screen.layer("Menu", 30, true)
 	gui.Enabled = false
 	local shade = Instance.new("TextButton")
@@ -1257,6 +1206,66 @@ function Menu.init(cb: (string, Payload?) -> ())
 			c.label.Text = string.format(c.form, Calendar.fmt(math.max(0, c.left - (now - clockAt))))
 		end
 	end)
+end
+
+function Menu.show(id: string?)
+	ensureBuilt()
+	if id then
+		tab = id
+	else
+		for _, pg in PAGES do
+			if Menu.wants(pg.id) then
+				tab = pg.id
+				break
+			end
+		end
+	end
+	open = true
+	Menu.OnOpen(true)
+	gui.Enabled = true
+	drawn = ""
+	Sfx.play("open")
+	local shade = gui:FindFirstChild("Shade") :: Frame
+	shade.BackgroundTransparency = 1
+	Motion.tween(shade, 0.2, { BackgroundTransparency = 0.3 })
+	sheet.Position = UDim2.fromScale(0.5, 1.4)
+	Motion.spring(sheet, { Position = UDim2.fromScale(0.5, 0.5) }, 4, 0.72)
+	draw(true)
+end
+
+function Menu.close(instant: boolean?)
+	if not open or not built then
+		return
+	end
+	open = false
+	Menu.OnOpen(false)
+	drawn = ""
+	if instant then
+		gui.Enabled = false
+		Box.clear(page)
+		return
+	end
+	Sfx.play("back")
+	Motion.tween(gui:FindFirstChild("Shade") :: Frame, 0.16, { BackgroundTransparency = 1 })
+	Motion.spring(sheet, { Position = UDim2.fromScale(0.5, 1.5) }, 3.4, 1)
+	task.delay(0.24, function()
+		if not open then
+			gui.Enabled = false
+			Box.clear(page)
+		end
+	end)
+end
+
+function Menu.toggle()
+	if open then
+		Menu.close()
+	else
+		Menu.show()
+	end
+end
+
+function Menu.init(cb: (string, Payload?) -> ())
+	send = cb
 end
 
 return Menu

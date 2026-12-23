@@ -839,12 +839,16 @@ local function buildRespawn()
 end
 
 -- ---------------------------------------------------------------- touch controls (phones and tablets only)
-local touchHost: Frame
+local touchHost: Frame? = nil
 local function buildTouch()
-	touchHost = Box.frame(overlay, { name = "Touch" })
-	touchHost.Visible = false
+	if touchHost then
+		return
+	end
+	local createdTouch = Box.frame(overlay, { name = "Touch" })
+	touchHost = createdTouch
+	createdTouch.Visible = false
 	local base = Box.panel(
-		touchHost,
+		createdTouch,
 		"runner",
 		{ anchor = Vector2.new(0.5, 0.5), pos = UDim2.new(0, 220, 1, -100), size = UDim2.fromOffset(124, 124) }
 	)
@@ -883,7 +887,7 @@ local function buildTouch()
 			Motion.spring(nub, { Position = UDim2.fromScale(0.5, 0.5) }, 8, 0.6)
 		end
 	end)
-	local fire = Box.button(touchHost, {
+	local fire = Box.button(createdTouch, {
 		text = "FIRE",
 		px = 26,
 		color = "red",
@@ -902,7 +906,7 @@ local function buildTouch()
 			CameraDrive.touchFire(false)
 		end
 	end)
-	local dash = Box.button(touchHost, {
+	local dash = Box.button(createdTouch, {
 		text = "DASH",
 		px = 20,
 		color = "blue",
@@ -912,7 +916,7 @@ local function buildTouch()
 		name = "TouchDash",
 		click = CameraDrive.dash,
 	})
-	parts.touchGrab = Box.button(touchHost, {
+	parts.touchGrab = Box.button(createdTouch, {
 		text = "GRAB",
 		px = 20,
 		color = "yellow",
@@ -1178,9 +1182,11 @@ local function step(dt: number)
 	local limb = if club then nil else inbound or nearestLimb(rig.pos)
 	grabTag.Enabled = limb ~= nil
 	grabWord.Text = if inbound then "CATCH" else "TAKE IT"
-	parts.touchGrab.root.Visible = limb ~= nil or club
-	parts.touchGrab.text(if club then "THROW" elseif inbound then "CATCH" else "GRAB")
-	parts.touchGrab.color(if club then "red" elseif inbound then "blue" else "yellow")
+	if touchHost and touchHost.Visible and parts.touchGrab then
+		parts.touchGrab.root.Visible = limb ~= nil or club
+		parts.touchGrab.text(if club then "THROW" elseif inbound then "CATCH" else "GRAB")
+		parts.touchGrab.color(if club then "red" elseif inbound then "blue" else "yellow")
+	end
 	if limb then
 		grabPart.CFrame = CFrame.new(limb.Position + Vector3.new(0, 3.4, 0))
 	end
@@ -1338,6 +1344,8 @@ function Hud.setMode(m: string, answer: string?)
 			plates[id] = nil
 		end
 	end
+	gui.Enabled = fight
+	overlay.Enabled = fight
 	show(parts.mineRoot, fight, UDim2.fromOffset(-340, 60), UDim2.new())
 	show(gunHost, fight, UDim2.fromOffset(440, 60), UDim2.new())
 	show(parts.score, m == "match", UDim2.fromOffset(0, -150), UDim2.new())
@@ -1346,7 +1354,13 @@ function Hud.setMode(m: string, answer: string?)
 		show(parts.target, false, UDim2.fromOffset(320, -20), UDim2.new())
 		parts.respawn.Visible = false
 	end
-	touchHost.Visible = fight and UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	local wantTouch = fight and UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	if wantTouch then
+		buildTouch()
+	end
+	if touchHost then
+		touchHost.Visible = wantTouch
+	end
 	if fight and m ~= was then
 		if m == "match" then
 			-- Cold start: relays, turbine, a held breath, then your horn and (in a rematch) theirs.
@@ -1386,7 +1400,9 @@ end
 
 function Hud.init()
 	gui = Screen.layer("Battle", 10)
+	gui.Enabled = false
 	overlay = Screen.layer("BattleTop", 12, true)
+	overlay.Enabled = false
 	anchorFolder = Instance.new("Folder")
 	anchorFolder.Name = "HudAnchors"
 	anchorFolder.Parent = workspace
@@ -1398,7 +1414,6 @@ function Hud.init()
 	buildFinder()
 	buildGrab()
 	buildRespawn()
-	buildTouch()
 	local sh = Box.frame(
 		overlay,
 		{ anchor = Vector2.new(0.5, 0.5), pos = UDim2.fromScale(0.5, 0.17), size = UDim2.fromOffset(1000, 150) }
