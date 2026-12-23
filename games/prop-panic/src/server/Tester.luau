@@ -105,6 +105,23 @@ function Tester.handle(player: Player, action: string, payload: any): (boolean, 
 		end
 		round.triggerRadarNow()
 		return true, "Heartbeat Radar triggered (60s left)!"
+	elseif action == "boo" then
+		local a = Actors.forPlayer(player)
+		local at = Actors.position(a)
+		if round.phase ~= "Hunt" or a.role ~= "prop" or not at then
+			return false, "Hide first, then wait for the hunt"
+		end
+		for _, h in Actors.list do
+			if h.role == "hunter" and h.isBot then
+				local room = World.roomOf(round.map, at)
+				local middle = if room then round.map.rooms[room].center else at + Vector3.new(0, 0, 8)
+				local dir = Vector3.new(middle.X - at.X, 0, middle.Z - at.Z)
+				Bots.placeHunter(h, at + (if dir.Magnitude > 1 then dir.Unit else Vector3.zAxis) * 6)
+				break
+			end
+		end
+		round.openBoo(a, Actors.rt())
+		return true, "His back is turned. Press E."
 	elseif action == "startRound" then
 		round.start(false)
 		return true, "Started round on " .. (if round.map then round.map.name else "Willow")

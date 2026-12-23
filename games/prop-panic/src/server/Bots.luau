@@ -13,6 +13,7 @@ local World = require(script.Parent.World.World)
 
 local Config = Deps.Config
 local PropBrain = Deps.PropBrain
+local Boo = Deps.Boo
 local HunterBrain = Deps.HunterBrain
 local B = Config.Bot
 
@@ -40,6 +41,7 @@ type Brain = {
 	path: { Vector3 },
 	goal: string,
 	visitAt: number,
+	booAt: number,
 	hideUntil: number,
 	nextThink: number,
 	pauseUntil: number,
@@ -59,6 +61,7 @@ local function newBrain(): Brain
 		path = {},
 		goal = "idle",
 		visitAt = 0,
+		booAt = 0,
 		hideUntil = 0,
 		nextThink = 0,
 		pauseUntil = 0,
@@ -262,6 +265,25 @@ local function thinkProp(a: Actor, now: number)
 	for _, o in Actors.list do
 		if o.role == "prop" and o.state == "boxed" then
 			boxed += 1
+		end
+	end
+	-- A person in the coat walks past with his back turned: too good to miss.
+	if hunter and hunter.player and hunter.model == nil and hunterDist < 14 and now >= a.exposedUntil then
+		local char = hunter.player.Character
+		local hroot = char and char:FindFirstChild("HumanoidRootPart")
+		if hroot and hroot:IsA("BasePart") and #brain.path == 0 and now - brain.booAt > 1 then
+			brain.booAt = now
+			local to = pos - hroot.Position
+			local flat = Vector3.new(to.X, 0, to.Z)
+			local behind = if flat.Magnitude > 0.1 then hroot.CFrame.LookVector:Dot(flat.Unit) else 1
+			if Boo.dares(Config, hunterDist, behind, now - round.lastBotBoo, round.botBoos, rng:NextNumber()) then
+				round.lastBotBoo = now
+				round.botBoos += 1
+				round.scare(a, hunter)
+				chooseHide(a, hroot.Position)
+				brain.goal = "flee"
+				return
+			end
 		end
 	end
 	local keysAvailable = nearestKey(pos) ~= nil
@@ -562,6 +584,22 @@ function Bots.forget(prop: Actor)
 			end
 		end
 	end
+end
+
+-- Nothing here. He turns his back on the toy and thinks about where to look next.
+function Bots.turnAway(h: Actor, from: Vector3, seconds: number)
+	local m = h.model
+	if not h.isBot or not m then
+		return
+	end
+	local here = m:GetPivot().Position
+	local off = Vector3.new(here.X - from.X, 0, here.Z - from.Z)
+	if off.Magnitude > 0.5 then
+		m:PivotTo(CFrame.lookAt(here, here + off))
+	end
+	local brain = brainOf(h)
+	brain.path = {}
+	brain.pauseUntil = math.max(brain.pauseUntil, rt() + seconds)
 end
 
 function Bots.placeHunter(a: Actor, at: Vector3)

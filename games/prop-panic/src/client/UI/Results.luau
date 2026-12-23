@@ -257,7 +257,7 @@ function Results.show(d: any, state: any)
 		local hint = Felt.text(
 			go.button,
 			if story.nextBeat then string.format("%s to beat", metres(story.nextBeat)) else "no photo of you as one yet",
-			24,
+			28,
 			soft,
 			{
 				font = Felt.Hand,
@@ -373,7 +373,7 @@ function Results.show(d: any, state: any)
 		seam.frame.Position = off(36, if roomy then y + 62 else y + 48)
 		seam.frame.ZIndex = 4
 		if nextLevel and reward then
-			Felt.text(page, string.format("Level %d brings: %s", nextLevel, reward), if roomy then 25 else 22, soft, {
+			Felt.text(page, string.format("Level %d brings: %s", nextLevel, reward), if roomy then 29 else 24, soft, {
 				font = Felt.Hand,
 				x = Enum.TextXAlignment.Left,
 				position = if roomy then off(36, y + 90) else off(200, y + 42),
@@ -465,7 +465,7 @@ function Results.mount()
 	root = Felt.box(gui, "Root", scl(1, 1))
 	Screen.onLayout(function()
 		local v = Screen.viewport()
-		local k = math.min(Screen.scale() * 1.08, (v.X - 24) / W, (v.Y - 24) / H)
+		local k = math.min(Screen.scale() * 1.3, (v.X - 24) / W, (v.Y - 24) / H)
 		local s = Motion.scaleOf(root)
 		s.Scale = k
 		root.Size = scl(1 / k, 1 / k)

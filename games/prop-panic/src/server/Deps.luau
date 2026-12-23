@@ -21,5 +21,6 @@ return {
 	Turns = require(Sim:WaitForChild("Turns", 10)),
 	Shave = require(Sim:WaitForChild("Shave", 10)),
 	Tickle = require(Sim:WaitForChild("Tickle", 10)),
+	Boo = require(Sim:WaitForChild("Boo", 10)),
 	PropBrain = require(Sim:WaitForChild("PropBrain", 10)),
 }

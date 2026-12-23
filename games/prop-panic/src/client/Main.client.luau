@@ -51,6 +51,7 @@ local mine = {
 	hunterType = "Collector",
 	last = -999,
 	sneeze = 0,
+	boo = 0, -- his back is turned until then
 }
 local channel = { on = false, kind = "", ends = 0, long = 5 }
 local profile: any = nil
@@ -218,6 +219,17 @@ local function decide(): Todo?
 			and (box - pos).Magnitude < Config.Round.RescueRadius + 2
 		then
 			return { act = "interact", text = "Free your friend", icon = "gift-box", at = box + Vector3.new(0, 7, 0) }
+		end
+		if mine.boo > workspace:GetServerTimeNow() and RI:GetAttribute("Phase") == "Hunt" then
+			local away, him = Collector.nearest(pos)
+			if him and away < Config.Boo.Reach then
+				return {
+					act = "boo",
+					text = "Say boo!",
+					icon = "megaphone",
+					at = him.at.Position + Vector3.new(0, 11, 0),
+				}
+			end
 		end
 		if RI:GetAttribute("Phase") == "Hunt" then
 			for _, at in Keys.at do
@@ -571,6 +583,7 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 		mine.hunterType = tostring(info:GetAttribute("HunterType") or "Collector")
 		mine.last = tonumber(info:GetAttribute("LastAbility")) or -999
 		mine.sneeze = tonumber(info:GetAttribute("Tickle")) or 0
+		mine.boo = tonumber(info:GetAttribute("BooUntil")) or 0
 	end
 	if not begun then
 		return
@@ -630,7 +643,7 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local camera = workspace.CurrentCamera
 	-- he leans over your twitching nose: keep him and you in one picture
 	local him: Vector3? = nil
-	if hunt and not hunter and mine.state == "free" and mine.sneeze > 0.05 then
+	if hunt and not hunter and mine.state == "free" and (mine.sneeze > 0.05 or mine.boo > now or Effects.scaring()) then
 		local near, rig = Collector.nearest(pos)
 		if rig and near < 22 then
 			him = rig.at.Position + Vector3.new(0, 7, 0)

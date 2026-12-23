@@ -49,6 +49,7 @@ local GROUPS: { { name: string, color: Color3, items: { { any } } } } = {
 			{ "Start now", "startRound" },
 			{ "Lights Out", "triggerLightsOut" },
 			{ "Clock chime", "triggerRadar" },
+			{ "His back turned", "boo" },
 			{ "Toys win", "endRound", { winner = "props" } },
 			{ "Hunter wins", "endRound", { winner = "hunter" } },
 			{ "Show photo", "showPhoto" },

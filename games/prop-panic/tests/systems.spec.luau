@@ -1,4 +1,5 @@
 local Config = require("../src/shared/Config")
+local Boo = require("../src/shared/Sim/Boo")
 local Events = require("../src/shared/Sim/Events")
 local Merchant = require("../src/shared/Sim/Merchant")
 local Mutations = require("../src/shared/Sim/Mutations")
@@ -11,6 +12,27 @@ local Trade = require("../src/shared/Sim/Trade")
 local T0 = 1767225600
 
 return function(t, _ctx)
+	t.test("boo: only while his back is turned, only from close by, and the risk is real", function()
+		local B = Config.Boo
+		t.ok(Boo.allowed(Config, 10, 10 + B.Window, 6), "open and near")
+		t.ok(not Boo.allowed(Config, 10, 0, 6), "never without a clean sniff")
+		t.ok(not Boo.allowed(Config, 16, 15.9, 6), "too late")
+		t.ok(not Boo.allowed(Config, 10, 12, B.Reach + 1), "too far")
+		t.ok(Boo.dizzy(Config, true) < Boo.dizzy(Config, false), "a person is let go sooner")
+		-- fast feet for as long as he is dizzy: the lead is a head start, not an escape
+		local lead = Config.Prop.ExposedBoostSpeed * B.Dash
+		t.ok(lead > Config.Hunter.TagRange * 3 and lead < 120, `head start {lead}`)
+		t.ok(B.ClockCut * Config.Rewards.CloseCallMax <= Config.Round.KeyClockCut, "worth less than a key")
+	end)
+
+	t.test("boo: bot toys only jump out behind a person, and not all the time", function()
+		t.ok(Boo.dares(Config, 6, -0.9, 99, 0, 0.1), "close behind him")
+		t.ok(not Boo.dares(Config, 6, 0.9, 99, 0, 0.1), "never in his face")
+		t.ok(not Boo.dares(Config, 20, -0.9, 99, 0, 0.1), "not from across the room")
+		t.ok(not Boo.dares(Config, 6, -0.9, 3, 1, 0.1), "not twice in a row")
+		t.ok(not Boo.dares(Config, 6, -0.9, 99, Config.Boo.BotMax, 0.1), "not all night")
+	end)
+
 	t.test("sneeze meter: a newcomer's first sniff is a near miss, later ones need pinching", function()
 		local function sniff(cap: number?, rookie: boolean, pinch: boolean): (boolean, number)
 			local s = Tickle.new()

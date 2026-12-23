@@ -55,6 +55,7 @@ local function buildPrompt()
 		position = off(58, 0),
 		size = UDim2.new(1, -66, 1, -2),
 	})
+	root.ZIndex = 8 -- over the pins
 	prompt = { root = root, card = card, word = word, cap = cap, icon = icon, tail = tail, wide = 0 }
 end
 
@@ -245,7 +246,8 @@ function Signs.float(at: Vector3, text: string, color: Color3, icon: string?, si
 			end
 			local s, on = spot(at + Vector3.new(0, 1.2 + (1 - (1 - math.min(1, t / 1.1)) ^ 3) * 2.6, 0))
 			root.Visible = on
-			root.Position = off(s.X, s.Y)
+			-- the clock and the keys along the top stay readable
+			root.Position = off(s.X, math.max(s.Y, 128 * Screen.scale() + 16))
 			root.Rotation = math.sin(t * 5) * 2
 			if t > 0.95 then
 				l.TextTransparency = (t - 0.95) / 0.3
@@ -257,6 +259,53 @@ function Signs.float(at: Vector3, text: string, color: Color3, icon: string?, si
 			task.wait()
 		end
 		live -= 1
+		root:Destroy()
+	end)
+end
+
+-- Four fat letters that jump out of a toy one after the other.
+function Signs.boo(at: Vector3)
+	local root = Felt.box(layer, "Boo", off(360, 150), nil, V2(0.5, 0.5))
+	root.ZIndex = 9
+	local big = if Screen.compact() then 124 else 172
+	local tints = { Felt.Butter, Felt.Coral, Felt.Mint, Felt.Butter }
+	for i, letter in { "B", "O", "O", "!" } do
+		local spotX = (i - 2.4) * big * 0.68
+		local cell = Felt.box(
+			root,
+			letter .. i,
+			off(big, big),
+			UDim2.new(0.5, spotX, 0.5, if i % 2 == 0 then -8 else 8),
+			V2(0.5, 0.5)
+		)
+		cell.Rotation = ({ -11, -3, 5, 13 })[i]
+		Felt.text(cell, letter, big, tints[i], {
+			font = Felt.Display,
+			outline = Felt.Night,
+			thick = 11,
+			size = scl(1, 1),
+		})
+		cell.Visible = false
+		task.delay((i - 1) * 0.045, function()
+			cell.Visible = true
+			Motion.enter(cell, 0.1, 5, 0.38)
+		end)
+	end
+	local t0 = os.clock()
+	task.spawn(function()
+		while true do
+			local t = os.clock() - t0
+			if t > 1.45 then
+				break
+			end
+			local s, on = spot(at + Vector3.new(0, 1.5 + math.min(1, t) * 1.2, 0))
+			root.Visible = on
+			root.Position = off(s.X + math.sin(t * 60) * 5 * math.max(0, 0.4 - t), s.Y)
+			if t > 1.2 then
+				Motion.scaleOf(root).Scale = math.max(0.01, 1 - (t - 1.2) / 0.25)
+			end
+			task.wait()
+		end
 		root:Destroy()
 	end)
 end

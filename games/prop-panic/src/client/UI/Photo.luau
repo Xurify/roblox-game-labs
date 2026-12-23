@@ -1,12 +1,14 @@
 --!strict
 -- Photo: an instant picture of a corner of the house, taken through the Collector's eyes.
 -- The server only remembers where he stood and where you stood; the picture is rebuilt from the real room.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
 local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
 local Felt = require(script.Parent.Felt)
 local ClearView = require(Client.House.ClearView)
+local Collector = require(Client.House.Collector)
 local Toy = require(script.Parent.Toy)
 
 local Photo = {}
@@ -19,7 +21,7 @@ local FOV = 58
 local DARK = RGB(58, 40, 96)
 local SKIP = { Critters = true, Collectors = true, Bots = true, Decoys = true, Keys = true, HallDressing = true }
 
-export type Shot = { m: string, k: string, s: string?, e: { number }, p: { number }, y: number }
+export type Shot = { m: string, k: string, s: string?, e: { number }, p: { number }, y: number, b: number? }
 
 local function vec(t: any): Vector3?
 	if type(t) ~= "table" then
@@ -42,6 +44,27 @@ local function frameOf(eyes: Vector3, toy: Vector3, tall: number): CFrame
 	local down = math.atan2(at.Y - middle.Y, d)
 	local pitch = down - math.rad(9)
 	return CFrame.lookAt(at, at + dir) * CFrame.Angles(-pitch, 0, 0)
+end
+
+-- The boo picture: both of them from the side, you close to the lens, him in the air behind you.
+-- Whichever side of the room has space for the camera wins.
+local function booFrame(toy: Vector3, him: Vector3): CFrame
+	local to = V3(him.X - toy.X, 0, him.Z - toy.Z).Unit
+	local middle = V3(toy.X, toy.Y, toy.Z):Lerp(V3(him.X, toy.Y, him.Z), 0.55)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = CollectionService:GetTagged("PP_Wall")
+	local best, far = -to, 0
+	for _, deg in { 125, -125, 105, -105, 145, -145, 80, -80, 165 } do
+		local way = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(to)
+		local hit = workspace:Raycast(middle + V3(0, 3, 0), way * 14.5, params)
+		local free = if hit then hit.Distance - 0.8 else 13.5
+		if free > far + 0.5 then
+			best, far = way, free
+		end
+	end
+	local at = middle + best * math.max(far, 8.5) + V3(0, 3.1, 0)
+	return CFrame.lookAt(at, middle + V3(0, 4.9, 0))
 end
 
 local function skip(inst: Instance): boolean
@@ -96,6 +119,13 @@ end
 
 local KEEP = { SpecialMesh = true, Decal = true, Texture = true, SurfaceAppearance = true }
 
+-- Which way a toy looks in a picture: as it stood, but never with its face turned away from the lens.
+local function turned(yaw: number, toy: Vector3, lens: Vector3, most: number): number
+	local want = math.atan2(-(lens.X - toy.X), -(lens.Z - toy.Z))
+	local diff = (yaw - want + math.pi) % (2 * math.pi) - math.pi
+	return want + math.clamp(diff, -math.rad(most), math.rad(most))
+end
+
 -- Fills a ViewportFrame with the shot. Yields; safe to destroy the frame halfway.
 function Photo.develop(view: ViewportFrame, shot: any): boolean
 	local eyes, toy = vec(shot and shot.e), vec(shot and shot.p)
@@ -107,13 +137,38 @@ function Photo.develop(view: ViewportFrame, shot: any): boolean
 	end
 	local world = Instance.new("WorldModel")
 	world.Parent = view
+	local boo = shot.b ~= nil
 	local model, pair = Toy.model(tostring(shot.k), { skin = shot.s, eyes = true })
 	local tall = 3
+	local yaw = tonumber(shot.y) or 0
+	local set: CFrame?
+	if boo then
+		-- the two of them closer together than they were: every good picture cheats a little
+		local way = V3(eyes.X - toy.X, 0, eyes.Z - toy.Z)
+		way = if way.Magnitude > 0.5 then way.Unit * math.clamp(way.Magnitude, 5.4, 6.6) else V3(0, 0, 6)
+		local him = toy + way
+		local side = booFrame(toy, him)
+		set = side
+		local villain = Collector.figure("Collector", nil, 1)
+		villain.WorldPivot = CFrame.new()
+		for _, d in villain:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+			end
+		end
+		local lens = side.Position
+		local look = V3(toy.X, 0, toy.Z):Lerp(V3(lens.X, 0, lens.Z), 0.4)
+		villain:PivotTo(CFrame.lookAt(him + V3(0, 1.7, 0), V3(look.X, him.Y + 1.7, look.Z)))
+		villain.Parent = world
+		yaw = turned(math.atan2(-way.X, -way.Z), toy, lens, 40)
+	else
+		yaw = turned(yaw, toy, eyes, 32)
+	end
 	if model then
 		-- a chair pressed against the wallpaper would lose its back in it
 		local size = model:GetExtentsSize()
 		toy = ClearView.offWalls(toy, math.max(size.X, size.Z) / 2 + 0.2)
-		local spot = CFrame.new(toy) * CFrame.Angles(0, tonumber(shot.y) or 0, 0)
+		local spot = CFrame.new(toy) * CFrame.Angles(0, yaw, 0)
 		tall = size.Y
 		model.WorldPivot = CFrame.new()
 		model:PivotTo(spot)
@@ -129,7 +184,7 @@ function Photo.develop(view: ViewportFrame, shot: any): boolean
 		end
 		model.Parent = world
 	end
-	local cam = frameOf(eyes, toy, tall)
+	local cam = set or frameOf(eyes, toy, tall)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = FOV
 	camera.CFrame = cam

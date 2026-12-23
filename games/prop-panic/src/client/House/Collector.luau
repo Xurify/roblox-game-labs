@@ -328,8 +328,9 @@ local function hatOf(id: string): MeshPart?
 end
 
 -- A still figure of him for the menu.
-function Collector.figure(suit: string, hat: string?): Model
+function Collector.figure(suit: string, hat: string?, fright: number?): Model
 	local parts = sculpt(suit)
+	local f = fright or 0
 	local model = Instance.new("Model")
 	local function put(t: MeshPart?, cf: CFrame)
 		if t then
@@ -340,23 +341,23 @@ function Collector.figure(suit: string, hat: string?): Model
 	end
 	local hip = CF(0, 4.05, 0)
 	put(parts.Skirt, hip)
-	local torso = hip * CF(0, 0.2, 0) * ANG(-0.1, 0, 0)
+	local torso = hip * CF(0, 0.2, 0) * ANG(-0.1 + f * 0.26, 0, f * 0.05)
 	put(parts.Torso, torso)
-	local head = torso * CF(0, 3.42, -0.1) * ANG(-0.04, -0.12, 0.1)
+	local head = torso * CF(0, 3.42, -0.1) * ANG(-0.04 - f * 0.12, -0.12, 0.1 + f * 0.1)
 	put(parts.Head, head)
 	if hat and hat ~= "" then
 		put(hatOf(hat), head)
 	end
-	local armL = torso * CF(-1.45, 2.75, 0) * ANG(1.05, 0, -0.2)
+	local armL = torso * CF(-1.45, 2.75, 0) * ANG(1.05 + f * 1.35, 0, -0.2 - f * 0.55)
 	put(parts.Arm, armL)
 	local hang = CF((armL * CF(0, -3.45, -0.25)).Position)
 	put(parts.Lantern, hang)
 	put(parts.Glass, hang)
-	local armR = torso * CF(1.45, 2.75, 0) * ANG(0.32, 0, 0.16)
+	local armR = torso * CF(1.45, 2.75, 0) * ANG(0.32 + f * 2.3, 0, 0.16 + f * 0.6)
 	put(parts.Arm, armR)
 	put(parts.Mallet, armR * CF(0, -3.3, -0.2) * ANG(1.15, 0, 0))
-	put(parts.Boot, CF(-0.62, 0, 0) * ANG(0, 0.12, 0))
-	put(parts.Boot, CF(0.62, 0, 0) * ANG(0, -0.12, 0))
+	put(parts.Boot, CF(-0.62 - f * 0.5, 0, 0) * ANG(f * 0.3, 0.12, f * -0.4))
+	put(parts.Boot, CF(0.62 + f * 0.5, f * 0.5, 0) * ANG(f * -0.4, -0.12, f * 0.4))
 	return model
 end
 
@@ -571,9 +572,27 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 				rig.act = ""
 			end
 		end
+		-- boo: both boots off the floor, arms up, hat in the air, and it lands back on his head crooked
+		local fright, hop, hatUp, hatSpin = 0, 0, 0, 0
+		if rig.act == "scare" then
+			local k = os.clock() - rig.actAt
+			if k < 0.55 then
+				hop = sin(k / 0.55 * math.pi) * 2.7
+			elseif k < 0.8 then
+				hop = sin((k - 0.55) / 0.25 * math.pi) * 0.5
+			end
+			fright = if k < 0.08 then k / 0.08 elseif k < 1.1 then 1 else math.max(0, 1 - (k - 1.1) / 0.5)
+			if k < 1.2 then
+				hatUp = math.max(0, 17 * k - 14.2 * k * k)
+				hatSpin = k / 1.2 * math.pi * 4
+			end
+			if k > 1.6 then
+				rig.act = ""
+			end
+		end
 		local bob = math.abs(sin(phase)) * 0.34 * walk + sin(t * 1.6) * 0.06
 		local dizzy = if stunned then 1 else 0
-		local feet = rig.at * CF(0, (appear - 1) * 3 * scale, 0)
+		local feet = rig.at * CF(0, ((appear - 1) * 3 + hop) * scale, 0)
 		local hip = feet
 			* CF(
 				(sin(phase) * 0.16 * walk + sin(t * 9) * 0.1 * dizzy) * scale,
@@ -587,7 +606,7 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 		local torso = hip
 			* CF(0, 0.2 * scale, 0)
 			* ANG(
-				-0.12 * walk - lean * 1.12 - math.max(0, swing) * 0.3 + math.min(0, swing) * -0.2,
+				-0.12 * walk - lean * 1.12 - math.max(0, swing) * 0.3 + math.min(0, swing) * -0.2 + fright * 0.22,
 				-swing * 0.28,
 				-sin(phase) * 0.05 * walk + sin(t * 7) * 0.14 * dizzy
 			)
@@ -610,11 +629,15 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			neck.Size = V3(1.5 * scale, long, 1.5 * scale)
 			neck.CFrame = CFrame.lookAt((from + to) / 2, to, torso.LookVector) * ANG(-math.pi / 2, 0, 0)
 		end
-		put("Hat", head)
+		put("Hat", head * CF(0, (hatUp - hop * 0.6 * math.min(1, hatUp)) * scale, 0) * ANG(hatSpin * 0.5, hatSpin, 0))
 		-- left arm holds the lantern out; it lags behind him and swings
 		local armL = torso
 			* CF(-1.45 * scale, 2.75 * scale, 0)
-			* ANG(0.95 - lean * 0.75 + sin(phase) * 0.1 * walk, 0, -0.16 - lean * 0.85)
+			* ANG(
+				0.95 - lean * 0.75 + sin(phase) * 0.1 * walk + fright * (1.5 + sin(t * 34) * 0.16),
+				0,
+				-0.16 - lean * 0.85 - fright * 0.5
+			)
 		put("ArmL", armL)
 		local grip = armL * CF(0, -3.45 * scale, -0.25 * scale)
 		local hang = CF(grip.Position)
@@ -627,9 +650,9 @@ function Collector.add(id: string, suit: string, scale: number, model: Model?, w
 			* ANG(
 				if swing ~= 0
 					then 0.7 - swing * -0.9 + (if swing < 0 then 2 * -swing else 0)
-					else 0.16 + lean * 0.75 - sin(phase) * 0.3 * walk,
+					else 0.16 + lean * 0.75 - sin(phase) * 0.3 * walk + fright * (2.3 + sin(t * 31) * 0.16),
 				0,
-				0.14
+				0.14 + fright * 0.5
 			)
 		put("ArmR", armR)
 		put(
@@ -691,6 +714,15 @@ function Collector.swing(at: Vector3)
 	end
 	if who then
 		who.act = "swing"
+		who.actAt = os.clock()
+	end
+end
+
+-- Boo! He leaves the floor and his hat leaves his head.
+function Collector.scare(at: Vector3)
+	local away, who = Collector.nearest(at)
+	if who and away < 26 then
+		who.act = "scare"
 		who.actAt = os.clock()
 	end
 end

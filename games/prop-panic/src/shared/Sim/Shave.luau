@@ -142,7 +142,10 @@ end
 Shave.times = times
 
 -- The handwriting under the photo.
-function Shave.caption(passes: number, metres: number?): string
+function Shave.caption(passes: number, metres: number?, boos: number?): string
+	if metres and boos and boos > 0 then
+		return string.format("%s from his nose. Then you said boo.", Shave.say(metres))
+	end
 	if metres == nil then
 		return "He never came near you."
 	end

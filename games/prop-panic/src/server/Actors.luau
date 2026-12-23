@@ -66,6 +66,8 @@ export type Actor = {
 	sniffUntil: number,
 	sniffedAt: number,
 	closeCalls: number,
+	booUntil: number, -- the chance to jump out at him
+	boos: number,
 	nextKind: string?,
 	gear: { Instance },
 }
@@ -191,6 +193,8 @@ local function newActor(id: string, name: string, isBot: boolean, player: Player
 		sniffUntil = 0,
 		sniffedAt = 0,
 		closeCalls = 0,
+		booUntil = 0,
+		boos = 0,
 		nextKind = nil,
 		model = nil,
 		kind = nil,
@@ -691,6 +695,9 @@ function Actors.setRole(a: Actor, role: string)
 	a.sniffUntil = 0
 	a.sniffedAt = 0
 	a.closeCalls = 0
+	a.booUntil = 0
+	a.boos = 0
+	a.info:SetAttribute("BooUntil", 0)
 	a.info:SetAttribute("Tickle", 0)
 	a.channel = nil
 	a.stats = freshStats()

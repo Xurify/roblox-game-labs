@@ -43,6 +43,23 @@ Config.Tickle = {
 	PinchGap = 0.14,
 }
 
+-- After a clean sniff he turns his back. Jump out, or keep still.
+Config.Boo = {
+	Window = 5.5, -- seconds the chance stays open; the first one goes to the camera coming back
+	Turned = 3.2, -- he stands there with his back to you this long
+	Reach = 16,
+	Stun = 2.6,
+	StunHuman = 1.1,
+	Dash = 3.5, -- seconds of quick feet afterwards
+	ClockCut = 5,
+	Coins = 12,
+	Xp = 12,
+	BotReach = 8.5, -- toys played by the game do it to a human Collector
+	BotGap = 25,
+	BotMax = 2, -- per round
+	BotChance = 0.5,
+}
+
 Config.Hunter = {
 	TagRange = 10,
 	TagCooldown = 0.8,

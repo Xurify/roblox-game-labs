@@ -24,6 +24,7 @@ local Rewards = Deps.Rewards
 local Events = Deps.Events
 local Profile = Deps.Profile
 local Tickle = Deps.Tickle
+local Boo = Deps.Boo
 local Turns = Deps.Turns
 
 type Actor = Actors.Actor
@@ -57,6 +58,8 @@ Round.lightsOutQueued = false
 Round.radarOn = false
 Round.winner = ""
 Round.roundNumber = 0
+Round.botBoos = 0
+Round.lastBotBoo = 0
 Round.forcedRole = {} :: { [Player]: string }
 
 local lastLightsOutHour: number? = nil
@@ -519,6 +522,7 @@ function Round.start(forceLightsOut: boolean?)
 	Round.roundNumber += 1
 	Round.winner = ""
 	Round.radarOn = false
+	Round.botBoos = 0
 	radarWarned = false
 	nextRadarAt = 0
 
@@ -1040,6 +1044,81 @@ local function stepRadar(now: number)
 	end
 end
 
+local function hunterNear(pos: Vector3): (Actor?, number)
+	local best, who = math.huge, nil :: Actor?
+	for _, h in Actors.list do
+		local hp = if h.role == "hunter" then Actors.position(h) else nil
+		if hp and (hp - pos).Magnitude < best then
+			best, who = (hp - pos).Magnitude, h
+		end
+	end
+	return who, best
+end
+
+-- He gave up on this toy: his back is turned and the toy may jump out.
+function Round.openBoo(a: Actor, now: number)
+	local pos = Actors.position(a)
+	local h = if pos then hunterNear(pos) else nil
+	if not pos or not h or Round.phase ~= "Hunt" then
+		return
+	end
+	Bots.turnAway(h, pos, Config.Boo.Turned)
+	a.booUntil = now + Config.Boo.Window
+	-- the danger is past: so is the itch
+	a.tickle.level = 0
+	a.info:SetAttribute("Tickle", 0)
+	a.info:SetAttribute("BooUntil", a.booUntil)
+end
+
+-- The scare itself, for a player's toy or a bot's.
+function Round.scare(a: Actor, h: Actor)
+	local pos, hp = Actors.position(a), Actors.position(h)
+	if not pos or not hp then
+		return
+	end
+	a.boos += 1
+	Album.booed(a, pos, hp)
+	a.booUntil = 0
+	a.info:SetAttribute("BooUntil", 0)
+	Actors.setLocked(a, false)
+	a.exposedUntil = rt() + Config.Boo.Dash
+	Actors.sync(a)
+	-- he spins round in the air and now knows exactly which toy you are
+	if h.isBot and h.model then
+		local look = Vector3.new(pos.X, hp.Y, pos.Z)
+		if (look - hp).Magnitude > 0.5 then
+			local at = h.model:GetPivot().Position
+			h.model:PivotTo(CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z)))
+		end
+	end
+	Combat.fx("Boo", pos, { id = a.id, him = hp, cut = if a.player then Config.Boo.ClockCut else 0 })
+	Combat.stun(h, Boo.dizzy(Config, h.player ~= nil), true)
+	Actors.makeNoise(a, 1)
+	Bots.forget(a)
+end
+
+function Round.boo(a: Actor)
+	local pos = Actors.position(a)
+	if Round.phase ~= "Hunt" or a.role ~= "prop" or a.state ~= "free" or not pos then
+		return
+	end
+	local h, d = hunterNear(pos)
+	if not h or not Boo.allowed(Config, rt(), a.booUntil, d) then
+		return
+	end
+	Round.scare(a, h)
+	if a.player then
+		Payout.give(a.player, Config.Boo.Coins, Config.Boo.Xp, "Boo!")
+		for _, player in Players:GetPlayers() do
+			if player ~= a.player then
+				Net.Notify:FireClient(player, "feed", { text = a.name .. " made the Collector jump" })
+			end
+		end
+	end
+	Round.clock = math.max(1, Round.clock - Config.Boo.ClockCut)
+	Round.sync()
+end
+
 -- The Collector's dust: hold still beside him and your nose starts to itch.
 local function stepTickle(now: number, dt: number)
 	for _, a in Actors.list do
@@ -1078,6 +1157,7 @@ local function stepTickle(now: number, dt: number)
 				a.closeCalls += 1
 				Payout.give(a.player, Config.Rewards.CloseCallCoins, Config.Rewards.CloseCallXp, "Close call!")
 				Net.Fx:FireClient(a.player, "CloseCall", { pos = pos })
+				Round.openBoo(a, now)
 			end
 		end
 		if was ~= a.tickle.level then

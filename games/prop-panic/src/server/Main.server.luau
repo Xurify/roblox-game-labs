@@ -130,6 +130,8 @@ Net.Intent.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 		Round.taunt(a)
 	elseif action == "pinch" then
 		Round.pinch(a)
+	elseif action == "boo" then
+		Round.boo(a)
 	elseif action == "rattle" then
 		Round.rattle(a)
 	elseif action == "ready" then

@@ -226,6 +226,12 @@ local function kick(amount: number, fov: number?)
 	end
 end
 
+local scaredAt = -10
+-- True while your own boo is playing out, so the lens can keep him in the picture.
+function Effects.scaring(): boolean
+	return os.clock() - scaredAt < 2.6
+end
+
 local TOYS = { "button", "tuft", "star" }
 
 function Effects.onFx(kind: string, payload: any)
@@ -351,6 +357,49 @@ function Effects.onFx(kind: string, payload: any)
 		Signs.float(pos, "ACHOO!", Felt.Coral, nil, 52)
 		bumpNear(pos, 16, 4)
 		kick(k * 1.1, 6 * k)
+	elseif kind == "Boo" then
+		local him: Vector3? = if typeof(d.him) == "Vector3" then d.him else nil
+		local own = tostring(d.id) == "P" .. Players.LocalPlayer.UserId
+		burst("stars", pos + V3(0, 2, 0), 26, Felt.Butter)
+		burst("dust", pos, 20, nil, 1.4)
+		Effects.toss(pos + V3(0, 1, 0), TOYS, 9, 17)
+		Signs.boo(pos + V3(0, 2.5, 0))
+		bumpNear(pos, -20, 3)
+		bumpNear(pos, -9, 20)
+		Sfx.play("taunt", { at = pos, range = 130, pitch = 0.8 })
+		Sfx.play("boing", { at = pos, range = 110 })
+		if him then
+			Collector.scare(him)
+			Sfx.play("whiff", { at = him, range = 120, pitch = 1.3 })
+			task.delay(0.32, burst, "stars", him + V3(0, 9, 0), 14, nil, nil)
+			task.delay(1.15, function()
+				Sfx.play("land", { at = him, range = 90 })
+				burst("dust", him, 16, nil, 1.3)
+			end)
+			local cut = tonumber(d.cut) or 0
+			if cut > 0 then
+				task.delay(
+					0.9,
+					Signs.float,
+					him + V3(0, 9, 0),
+					string.format("-%d seconds!", cut),
+					Felt.Butter,
+					"clock",
+					40
+				)
+			end
+		end
+		kick(k * 1.2, 8 * k)
+		if own then
+			scaredAt = os.clock()
+			local face = { open = 1.7, size = 1.5, shake = 0.06 }
+			Critters.drama = face
+			task.delay(0.9, function()
+				if Critters.drama == face then
+					Critters.drama = nil
+				end
+			end)
+		end
 	elseif kind == "CloseCall" then
 		burst("stars", pos + V3(0, 3, 0), 22, Felt.Mint)
 		Signs.float(pos + V3(0, 3, 0), "He missed you!", Felt.Mint, nil, 42)

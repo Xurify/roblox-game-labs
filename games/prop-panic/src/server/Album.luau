@@ -106,6 +106,18 @@ local function snapshot(prop: Actor, at: Vector3, eyes: Vector3): any
 	}
 end
 
+-- The one picture worth more than a close shave: him, in the air, because of you.
+function Album.booed(a: Actor, pos: Vector3, him: Vector3)
+	local w = watching[a.id]
+	if not w then
+		return
+	end
+	local shot = snapshot(a, Vector3.new(pos.X, 0, pos.Z), him + Vector3.new(0, 6, 0))
+	shot.p[2] = round1(pos.Y)
+	shot.b = 1
+	(w :: any).boo = shot
+end
+
 function Album.begin(m: World.MapData)
 	map = m
 	shapes = shapesOf(m)
@@ -283,6 +295,17 @@ function Album.story(a: Actor, nextMap: World.MapData?): { [string]: any }
 		if w then
 			local best = (w :: any).best
 			local filed: { [string]: boolean } = {}
+			local boo = (w :: any).boo
+			if boo then
+				for kind, c in w.track.by do
+					if kind == boo.k then
+						c.shot = boo
+					end
+				end
+				if best and best.kind == boo.k then
+					best.shot = boo
+				end
+			end
 			-- every shape worn this round gets its own page
 			for kind, c in w.track.by do
 				local stamp, old = Shave.record(photos, kind, Shave.metres(c.d), {
@@ -306,7 +329,7 @@ function Album.story(a: Actor, nextMap: World.MapData?): { [string]: any }
 				end
 			end
 			out.passes = w.track.passes
-			out.caption = Shave.caption(w.track.passes, out.metres)
+			out.caption = Shave.caption(w.track.passes, out.metres, a.boos)
 			local caught = w.track.caught
 			if caught and a.state == "boxed" then
 				out.caught = caught.why

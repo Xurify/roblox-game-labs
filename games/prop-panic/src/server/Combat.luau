@@ -84,10 +84,10 @@ function Combat.fx(kind: string, pos: Vector3, extra: { [string]: any }?)
 	Net.Fx:FireAllClients(kind, payload)
 end
 
-function Combat.stun(hunter: Actor, seconds: number)
+function Combat.stun(hunter: Actor, seconds: number, quiet: boolean?)
 	hunter.stunUntil = math.max(hunter.stunUntil, rt() + seconds)
 	local pos = Actors.position(hunter)
-	if pos then
+	if pos and not quiet then
 		Combat.fx("Stun", pos + Vector3.new(0, 6, 0), { seconds = seconds })
 	end
 	Actors.sync(hunter)
