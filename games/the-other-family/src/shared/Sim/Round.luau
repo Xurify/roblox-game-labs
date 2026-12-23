@@ -135,9 +135,10 @@ export type Round = {
 	ticks: number,
 	shut: (string) -> boolean,
 }
+export type Seat = { name: string, family: number, bot: boolean?, skill: number?, style: string? }
 export type Options = {
 	seed: number,
-	people: { { name: string, family: number, bot: boolean?, skill: number?, style: string? } },
+	people: { Seat },
 	think: ((Round, Person, number) -> ())?,
 	extras: { string }?, -- things that only come after some rounds
 	seconds: number?,

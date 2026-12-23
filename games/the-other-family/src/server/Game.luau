@@ -37,10 +37,21 @@ local seed = math.floor(os.clock() * 1000) % 100000
 local testSkill: number? = nil
 local testSeconds: number? = nil
 
-local tell: Tell = function() end
-local flow: (Player, any) -> () = function() end
+local wire: { tell: Tell?, flow: ((Player, any) -> ())? } = {}
 function Game.init(t: Tell, f: (Player, any) -> ())
-	tell, flow = t, f
+	wire.tell, wire.flow = t, f
+end
+local function tell(p: Player, topic: string, data: any)
+	local f = wire.tell
+	if f then
+		f(p, topic, data)
+	end
+end
+local function flow(p: Player, data: any)
+	local f = wire.flow
+	if f then
+		f(p, data)
+	end
 end
 
 function Game.member(player: Player): Member?
@@ -96,7 +107,7 @@ local function seatOf(r: Round.Round, m: Member, id: number)
 end
 
 local function begin()
-	local list = {}
+	local list: { Member } = {}
 	for _, m in members do
 		m.id = nil
 		if m.ready then
@@ -122,7 +133,7 @@ local function begin()
 		end
 		skill = math.max(skill, Profile.skill(m.data))
 	end
-	local people = {}
+	local people: { Round.Seat } = {}
 	local place: { [number]: Member } = {}
 	for side = 1, 2 do
 		for i = 1, Config.Family do
@@ -142,7 +153,7 @@ local function begin()
 		people[at].name = m.player.DisplayName
 		place[at] = m
 	end
-	local names = {}
+	local names: { string } = {}
 	for id in extras do
 		table.insert(names, id)
 	end
