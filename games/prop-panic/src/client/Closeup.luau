@@ -35,7 +35,6 @@ local side = 1
 local back = -2.6
 local sneezed = -10
 local tick0 = 0
-local cleared: { BasePart } = {}
 
 local function lampPart(color: Color3, range: number): (Part, PointLight)
 	local p = Instance.new("Part")
@@ -55,59 +54,6 @@ end
 local function smooth(k: number): number
 	k = math.clamp(k, 0, 1)
 	return k * k * (3 - 2 * k)
-end
-
--- closest distance from a point to a turned box
-local function gapTo(p: BasePart, at: Vector3): number
-	local l = p.CFrame:PointToObjectSpace(at)
-	local h = p.Size / 2
-	local x = math.max(math.abs(l.X) - h.X, 0)
-	local y = math.max(math.abs(l.Y) - h.Y, 0)
-	local z = math.max(math.abs(l.Z) - h.Z, 0)
-	return math.sqrt(x * x + y * y + z * z)
-end
-
--- Strikes the set: small things standing between the lens and the actors step aside for a moment.
-local function strike(from: Vector3, prop: Vector3, him: Vector3, c: Critters.Critter)
-	local actors = Collector.folder
-	local me: { [Instance]: boolean } = { [c.body] = true }
-	for _, set in { c.eyes, c.lids, c.feet } do
-		for _, p in set do
-			me[p] = true
-		end
-	end
-	for _, d in workspace:GetDescendants() do
-		if
-			d:IsA("BasePart")
-			and d.Transparency < 1
-			and math.max(d.Size.X, d.Size.Y, d.Size.Z) < 15
-			and (d.Position - from).Magnitude < 22
-			and not d:IsDescendantOf(actors)
-			and not me[d]
-			and not d:IsDescendantOf(c.body)
-		then
-			for _, goal in { prop, him + V3(0, 3, 0) } do
-				local hit = false
-				for i = 0, 4 do
-					local k = i / 4 * 0.7
-					if gapTo(d, from:Lerp(goal, k)) < 1.5 - k then
-						hit = true
-						break
-					end
-				end
-				if hit then
-					table.insert(cleared, d)
-					break
-				end
-			end
-		end
-	end
-end
-
-local function veil(k: number)
-	for _, p in cleared do
-		p.LocalTransparencyModifier = k
-	end
 end
 
 -- the longest clear view from the side, low to the floor; `keep` holds the side already chosen
@@ -152,6 +98,15 @@ local function frame(prop: Vector3, him: Vector3, tall: number, keep: boolean?):
 				+ (if s == lean then 0.4 else 0)
 				+ (if s < 0 then 2.4 else 0)
 				+ (if b < 0 then 0.8 else 0)
+			if not keep then
+				-- a wall may stand beside the lens and still hide one of the two
+				for _, goal in { prop + V3(0, 1, 0), him + V3(0, 5, 0) } do
+					local to = goal - at
+					if workspace:Raycast(at, to * math.max(0, 1 - 2.5 / to.Magnitude), params) then
+						score -= 5
+					end
+				end
+			end
 			if score > best then
 				best, open = score, room - tight * 0.8
 				side = s
@@ -187,8 +142,6 @@ local function clean()
 		end
 	end
 	keyPart, rimPart, key, rim = nil, nil, nil, nil
-	veil(0)
-	table.clear(cleared)
 	if lens then
 		lens:Destroy()
 		lens = nil
@@ -226,7 +179,6 @@ local function step()
 		since = now
 		tick0 = now
 		relief = 0
-		strike(shot.Position, c.at.Position + V3(0, c.face.h * c.scale * 0.5, 0), rig.at.Position, c)
 		Closeup.active = true
 		Mood.close = true
 		camera.CameraType = Enum.CameraType.Scriptable
@@ -252,7 +204,6 @@ local function step()
 		end
 		local dist, rig = Collector.nearest(c.at.Position)
 		local prop = c.at.Position
-		veil(k)
 		if rig and rig.sniff == 1 then
 			-- he shuffles; the lens slides along so he never stands in front of you
 			local fresh, along = frame(prop, rig.at.Position, c.face.h * c.scale, true)
@@ -301,7 +252,6 @@ local function step()
 	elseif mode == "leaving" then
 		local k = smooth((now - since) / OUT)
 		camera.CFrame = seat:Lerp(home, k)
-		veil(1 - k)
 		if key and rim then
 			key.Brightness = 0.55 * (1 - k)
 			rim.Brightness = 1.7 * (1 - k)

@@ -445,7 +445,10 @@ local function furnitureTags()
 	dress("PP_Lid", function(inst, keep)
 		local p = inst :: Part
 		Dress.hide(p)
-		place(cage(), CF(p.Position - V3(0, 9.4, 0)), keep, 1, nil, true)
+		local bars = place(cage(), CF(p.Position - V3(0, 9.4, 0)), keep, 1, nil, true)
+		if bars then
+			keep(ClearView.cage(bars))
+		end
 	end)
 end
 
@@ -473,12 +476,19 @@ function Rooms.start()
 		local p = inst :: Part
 		p.Material = FACE
 		local len = p.Size.X
+		-- everything on this wall, so that the whole wall can step aside for the lens
+		local on: { Instance } = {}
+		local function hang(d: Instance?)
+			if d then
+				table.insert(on, d)
+			end
+		end
 		for _, side in sides(p) do
 			local look = PAPER[side.floor.theme] or PAPER.Living
 			p.Color = look.wall
-			Patterns.cover(p, side.face, look.paper or side.floor.theme, look.tile)
+			hang(Patterns.cover(p, side.face, look.paper or side.floor.theme, look.tile))
 			local key = string.format("%.1f", len)
-			place(
+			hang(place(
 				cached("strip" .. key, function()
 					return Shapes.wainscot(len, 5.4)
 				end),
@@ -486,8 +496,8 @@ function Rooms.start()
 				keep,
 				1,
 				look.trim
-			)
-			place(
+			))
+			hang(place(
 				cached("crown" .. key, function()
 					return Shapes.crown(len, 1)
 				end),
@@ -495,13 +505,13 @@ function Rooms.start()
 				keep,
 				1,
 				look.trim
-			)
+			))
 			-- outer walls get a window onto the night
 			if len > 40 and themeAt((side.cf * CF(0, 0, -5)).Position) == nil then
 				local mid = side.cf * CF(0, 13.6, 0.1)
 				local attic = look.house == "Attic"
 				local own = if look.house == "Manor" then "GothicWindow" elseif attic then "RoundWindow" else nil
-				place(if own then Furniture.get(own, V3(1, 1, 1)) else windowShape(), mid, keep)
+				hang(place(if own then Furniture.get(own, V3(1, 1, 1)) else windowShape(), mid, keep))
 				local pane = keep(
 					Hall.plain(
 						if attic then V3(9.2, 9.2, 0.2) else V3(10, 10.6, 0.2),
@@ -510,11 +520,14 @@ function Rooms.start()
 						{ Material = Enum.Material.SmoothPlastic }
 					)
 				) :: Part
-				Patterns.cover(
-					pane,
-					Enum.NormalId.Back,
-					if attic then "DuskPane" else "NightPane",
-					if attic then 9.2 else 11
+				hang(pane)
+				hang(
+					Patterns.cover(
+						pane,
+						Enum.NormalId.Back,
+						if attic then "DuskPane" else "NightPane",
+						if attic then 9.2 else 11
+					)
 				)
 				local at = (mid * CF(0, 0, 3)).Position
 				local lamp = keep(
@@ -536,6 +549,7 @@ function Rooms.start()
 				keep(Lamps.add(l, at, false))
 			end
 		end
+		keep(ClearView.wall(p, on))
 	end)
 	dress("PP_Lintel", function(inst, keep)
 		local p = inst :: Part

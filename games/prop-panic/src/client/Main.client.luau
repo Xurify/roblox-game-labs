@@ -643,15 +643,21 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	local camera = workspace.CurrentCamera
 	-- he leans over your twitching nose: keep him and you in one picture
 	local him: Vector3? = nil
-	if hunt and not hunter and mine.state == "free" and (mine.sneeze > 0.05 or mine.boo > now or Effects.scaring()) then
+	if
+		hunt
+		and not hunter
+		and mine.state == "free"
+		and (Closeup.active or mine.sneeze > 0.05 or mine.boo > now or Effects.scaring())
+	then
 		local near, rig = Collector.nearest(pos)
 		if rig and near < 22 then
-			him = rig.at.Position + Vector3.new(0, 7, 0)
+			-- in the close-up he is bent double over you
+			him = rig.at.Position + Vector3.new(0, if Closeup.active then 5 else 7, 0)
 		end
 	end
 	ClearView.step(
 		camera.CFrame.Position,
-		if root and playing and not Closeup.active and not Title.playing then pos + Vector3.new(0, 1, 0) else nil,
+		if root and playing and not Title.playing then pos + Vector3.new(0, 1, 0) else nil,
 		dt,
 		him,
 		hunter

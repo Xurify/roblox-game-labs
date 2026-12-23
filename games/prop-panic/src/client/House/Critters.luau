@@ -384,6 +384,10 @@ function Critters.start()
 		local body = Mesh.place(template, model:GetPivot(), folder, scale)
 		body:SetAttribute("Full", template.Size)
 		keep(body)
+		local owner = Players.LocalPlayer
+		if not owner or id ~= "P" .. owner.UserId then
+			keep(ClearView.add(body))
+		end
 		local function wear()
 			-- a skin is only ever for friends: whoever holds the lantern sees a plain toy
 			local me = Players.LocalPlayer

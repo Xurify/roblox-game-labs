@@ -21,18 +21,81 @@ local things: { [BasePart]: boolean } = {}
 local level: { [BasePart]: number } = {}
 local want: { [BasePart]: boolean } = {}
 local hollow: { [BasePart]: number } = {}
+local flat: { [BasePart]: { Instance } } = {}
+local cages: { [BasePart]: boolean } = {}
 local clock = 0
+
+local function forget(part: BasePart)
+	hollow[part] = nil
+	flat[part] = nil
+	cages[part] = nil
+	things[part] = nil
+	level[part] = nil
+	want[part] = nil
+end
 
 -- frame = the width of the posts of something you can see through the middle of, like a doorway.
 function ClearView.add(part: BasePart, frame: number?): () -> ()
 	things[part] = true
 	hollow[part] = frame
 	return function()
-		hollow[part] = nil
-		things[part] = nil
-		level[part] = nil
-		want[part] = nil
+		forget(part)
 	end
+end
+
+-- A wall only thins while it stands between the lens and somebody; `dress` is what hangs on it and goes with it.
+function ClearView.wall(part: BasePart, dress: { Instance }): () -> ()
+	things[part] = true
+	flat[part] = dress
+	return function()
+		forget(part)
+	end
+end
+
+-- Bars you may be sitting behind: they stay, unless the lens itself is among them.
+function ClearView.cage(part: BasePart): () -> ()
+	things[part] = true
+	cages[part] = true
+	return function()
+		forget(part)
+	end
+end
+
+-- Does the straight line from a to b pass through this box (grown by `pad`)?
+local function crosses(cf: CFrame, half: Vector3, pad: number, a: Vector3, b: Vector3): boolean
+	local o, e = cf:PointToObjectSpace(a), cf:PointToObjectSpace(b)
+	local d = e - o
+	local t0: number, t1: number = 0, 1
+	for axis = 1, 3 do
+		local from = if axis == 1 then o.X elseif axis == 2 then o.Y else o.Z
+		local by = if axis == 1 then d.X elseif axis == 2 then d.Y else d.Z
+		local h = pad + (if axis == 1 then half.X elseif axis == 2 then half.Y else half.Z)
+		if math.abs(by) < 1e-5 then
+			if math.abs(from) > h then
+				return false
+			end
+		else
+			local x, y = (-h - from) / by, (h - from) / by
+			t0 = math.max(t0, math.min(x, y))
+			t1 = math.min(t1, math.max(x, y))
+			if t0 > t1 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function between(p: BasePart, pad: number, a: Vector3, b: Vector3): boolean
+	local h, post = p.Size / 2, hollow[p]
+	if not post then
+		return crosses(p.CFrame, h, pad, a, b)
+	end
+	local slim = Vector3.new(post / 2, h.Y, h.Z)
+	local side = CFrame.new(h.X - post / 2, 0, 0)
+	return crosses(p.CFrame * side, slim, pad, a, b)
+		or crosses(p.CFrame * side:Inverse(), slim, pad, a, b)
+		or crosses(p.CFrame * CFrame.new(0, h.Y - post / 2, 0), Vector3.new(h.X, post / 2, h.Z), pad, a, b)
 end
 
 local function gap(p: BasePart, at: Vector3): number
@@ -49,6 +112,13 @@ end
 
 local function blocks(p: BasePart, eye: Vector3, toy: Vector3): boolean
 	local near = gap(p, eye)
+	if cages[p] then
+		return near < 1.5
+	end
+	local face = toy - (toy - eye).Unit * 1.2
+	if flat[p] then
+		return near < 0.6 or between(p, 0.3, eye, face) or (villain ~= nil and between(p, 0.3, eye, villain))
+	end
 	if near < 3.4 then
 		return true
 	end
@@ -62,21 +132,21 @@ local function blocks(p: BasePart, eye: Vector3, toy: Vector3): boolean
 			return true
 		end
 	end
-	for i = 1, 6 do
-		-- stop short of the toy, so its neighbours on the floor stay solid
-		if gap(p, eye:Lerp(toy, i / 6 * 0.72)) < 0.5 then
-			return true
+	-- close to the toy only what truly covers its face thins, so its neighbours on the floor stay solid
+	return between(p, 0.5, eye, eye:Lerp(toy, 0.72))
+		or between(p, 0, eye, face)
+		-- and nothing between you and the one who is hunting you
+		or (villain ~= nil and between(p, 0.8, eye, eye:Lerp(villain, 0.88)))
+end
+
+local function fade(p: BasePart, k: number)
+	p.LocalTransparencyModifier = k
+	local dress = flat[p]
+	if dress then
+		for _, d in dress do
+			(d :: any).LocalTransparencyModifier = k
 		end
 	end
-	-- and nothing between you and the one who is hunting you
-	if villain then
-		for i = 1, 8 do
-			if gap(p, eye:Lerp(villain, i / 8 * 0.8)) < 0.8 then
-				return true
-			end
-		end
-	end
-	return false
 end
 
 -- Turns the lens about the toy until the Collector stands beside it, not behind the lens or behind the toy.
@@ -175,7 +245,9 @@ function ClearView.step(eye: Vector3, toy: Vector3?, dt: number, him: Vector3?, 
 		table.clear(want)
 		local reach = math.max((toy - eye).Magnitude, if him then (him - eye).Magnitude else 0) + 14
 		for p in things do
-			if (p.Position - eye).Magnitude < reach and blocks(p, eye, toy) then
+			-- a wall's middle can be far away while its end is beside you
+			local far = if flat[p] then p.Size.X / 2 else 0
+			if (p.Position - eye).Magnitude < reach + far and blocks(p, eye, toy) then
 				want[p] = true
 				level[p] = level[p] or 0
 			end
@@ -186,10 +258,10 @@ function ClearView.step(eye: Vector3, toy: Vector3?, dt: number, him: Vector3?, 
 		local now = k + (goal - k) * math.min(1, dt * 9)
 		if goal == 0 and now < 0.02 then
 			level[p] = nil
-			p.LocalTransparencyModifier = 0
-		else
+			fade(p, 0)
+		elseif now ~= k then
 			level[p] = now
-			p.LocalTransparencyModifier = now
+			fade(p, now)
 		end
 	end
 end
