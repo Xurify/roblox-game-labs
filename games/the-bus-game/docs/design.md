@@ -4,24 +4,38 @@
 
 This is the second plan (2026-12-23, after the owner's new direction). It replaces "the one who never got on". Everybody builds from it. Change a number when you measured that it is wrong, and write that down in `decisions.md`.
 
-> **Newest, 18:45, for whoever writes the contract:** the owner wants it endless with stages that get harder, "some novel and fun things". The answers are in `story.md` and `dangers.md`: the same town sinks a little more after every storm. It wins over older sentences here. The three paper testers did not know this version. Use what they found: always two aliens in a trip (one with a card, one that jumps on in the storm), stopping one at the door starts the hunt instead of ending it, the mirror only shows the eye for a moment right after mischief, few needs and few troubles at first but great ones, wide floor so that two can pass, short legs, everybody gets out at the school, rates for one, two and three players. Umbrellas and lost trips are already gone.
+> **Newest, 19:00, wins over everything older, also over a task text that says three players: 1 to 4 players, and a wider bus** (see "How many, and how big").
+>
+> **18:45, for whoever writes the contract:** the owner wants it endless with stages that get harder, "some novel and fun things". The answers are in `story.md` and `dangers.md`: the same town sinks a little more after every storm. It wins over older sentences here. The three paper testers did not know this version. Use what they found: always two aliens in a trip (one with a card, one that jumps on in the storm), stopping one at the door starts the hunt instead of ending it, the mirror only shows the eye for a moment right after mischief, few needs and few troubles at first but great ones, wide floor so that two can pass, short legs, everybody gets out at the school, rates for one, two, three and four players. Umbrellas and lost trips are already gone.
 
 ## What the owner asked for
-A flawless co-op game for two or three friends (first asked for as many as Animal Hospital, up to 5 there; then: "I feel like 2-3 people for a bus is fine"). Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside and race the storm for a minute or two. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay.
+A flawless co-op game for friends, up to four, best with two or three (the owner first asked for as many as Animal Hospital; then: "I feel like 2-3 people for a bus is fine"; then asked again what the maximum should be and whether the bus should be bigger). Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside and race the storm for a minute or two. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay.
 
 ## What is new here, and what is not
 - Exists already: checking passes at a bus shelter (Last Bus Home), strange passengers on a train you keep running (The Last Train), sorting real from fake patients and treating them (Animal Hospital).
 - Ours: **it is about bringing kids home**, not about surviving. **Every fake card belongs to a real kid** who was left standing somewhere: find the alien, read the card, fetch the kid. Aliens change shape **inside** the bus: into a copy of the kid next to them, into the fire extinguisher. **The driver's mirror shows what they are, and only the driver can see it.** The bus goes on land, on water and under water.
 
 ## Co-op first: six rules every mechanic has to pass
-1. Two can share it, one can still do it, three do not stand in each other's way. **We tune for two players first**, then three, then one.
+1. Two can share it, one can still do it, four do not stand in each other's way. **We tune for two players first**, then three, then four, then one.
 2. Nobody waits. There is always at least one open job for each player, and never more than about two.
 3. Everybody knows something the others do not. The driver sees the mirror and the road, the people in the aisle see faces, whoever is outside sees the bus from there. So you have to talk, or point.
 4. A mistake costs the team some seconds and gives it a laugh. It never ends the trip, and nobody can ruin the trip for others.
 5. Nobody is ever out of the game. Somebody covered in slime gets pulled out by a friend, or wriggles free alone after 5 s.
 6. Friends come and go at any time. Who joins in the middle stands at the next stop in a raincoat and gets on.
 
-**1 to 3 players** in one bus. One server is one bus. Three because there are three real jobs: the wheel, the kids, the door and outside. A fourth would stand in the aisle. When the second floor is built there is work for one more: then we try four, and keep it only if nobody waits.
+### How many, and how big
+**1 to 4 players** in one bus. One server is one bus. The number lives in one place in the code (`Config.MAX_PLAYERS`).
+- Four because the dangers added a fourth real job. The wheel; the door and outside; the kids; and whatever just climbed aboard. Two and two is the natural split: two in the bus, two outside at the tree.
+- Not five or more: one bus has one aisle, one door and one wheel. Nobody would have a job for all of the time.
+- **Two or three is still the heart of it.** A trip with two must never feel like the small version. More players bring more to do, never harder single jobs.
+- The gate: with four, nobody without a job for more than 8 s in a row, and no more than two at one spot. If the simulated crews or a real test miss it and one repair does not help, the maximum goes back to 3.
+
+**The bus gets wider, not longer.** All three paper tests found the old one too narrow: 13 studs wide with 5.4 free between the seats, and two bears in coats need 8.
+- About 18 studs wide and 13 high, benches along both walls facing the aisle, **at least 9 studs free floor**. Length stays about 48: wheel to cocoa is 39 studs, under 3 s, and a longer bus is only more walking.
+- Two work spots, front and back: cocoa and blankets not in the same corner, a few blankets and the second extinguisher in front.
+- It may be a little larger inside than outside. It is a storybook. Outside it still has to look like a small round bus in a big world, and fit the road.
+- Growing later means **up** (the second floor), not longer.
+- Four stay readable: a friend closer than 3 studs turns see-through for you, and clicks go through them.
 
 Thrown out because it does not work together: the passenger that only moves when nobody looks (with friends on board somebody always looks), one player's mistake that loses the whole night, putting an innocent passenger off the bus, stops where everybody does the same thing alone (counting at a wall, the pop-up book, the shrinking kitchen: those live on in their own games).
 
@@ -128,8 +142,8 @@ Bus in the workshop, engine on, one button. 10 s later you stand at a **small sh
 A handmade storybook. A small, warm, lit bus in a big world. It begins in golden evening light and the storm eats the colour, so you see how late it is. Yellow raincoats are the colour of the game. Round shapes, worn edges, stitched and painted surfaces.
 On screen: almost nothing. Signs use only the words in `copy.md`. Speech bubbles and the radio follow the rules in `story.md`.
 
-## Measured with simulated crews (1, 2 and 3 players)
-- Two careful players: 70 to 80 % of runs that start at trip 1 finish the first stage, 30 to 40 % of runs that start at a stage finish it. One alone and three together within 10 points of that.
+## Measured with simulated crews (1, 2, 3 and 4 players)
+- Two careful players: 70 to 80 % of runs that start at trip 1 finish the first stage, 30 to 40 % of runs that start at a stage finish it. One alone, three and four together within 10 points of that.
 - Two careless ones: at most 25 % finish the first stage. Nearly everybody gets to trip 3 and floats across the river.
 - Open jobs per player: between 0.7 and 2 for 85 % of the time. Nobody without a job for more than 8 s in a row.
 - A careful pair finds 70 to 85 % of the aliens, one who grabs at random at most 30 %.

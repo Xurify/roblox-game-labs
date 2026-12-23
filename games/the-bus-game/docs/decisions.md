@@ -44,3 +44,12 @@
 - A wrong one that shares its wishes with everybody else: with four players it was asked after 27 s, alone after a minute, so the two could not be balanced.
 - A depot taken out of the game (`Parent = nil`) instead of parked: the road took it for gone and built a second one, with twice the lamps.
 - A longer wait before the sign as the only way to make nights harder: it hurts one player far more than four.
+
+### 2026-12-23: four players at most, tuned for two, in a wider bus
+Before this the plan said three, because there were three jobs. The many dangers added a fourth.
+- **Animal Hospital, checked again.** [Roblox itself](https://games.roblox.com/v1/games?universeIds=10148749921) says 30 per server. That is not the size of a team: when we counted, the public servers held about 1,600 of about 13,700 people playing, so most were somewhere else (our reading: in hospitals of their own; not proven). For one team we found only fan pages and press: [up to four per party](https://www.gosugamers.net/entertainment/news/78741-animal-hospital-becomes-roblox-s-latest-horror-sensation-here-s-everything-you-need-to-know) in summer, [five, raised from four in October](https://animalhospital.blog/multiplayer/) now. Nobody on our side has seen it in the game.
+- **Why four works:** the director of Aliens: Fireteam Elite 2 says four is better than three ["because you can do two and two"](https://www.techradar.com/au/gaming/aliens-fireteam-elite-2-director-says-making-the-game-four-player-is-a-challenge-because-theres-now-four-times-the-amount-of-things-that-you-need-to-put-on-screen-but-it-works-better-in-a-pve-game). With three, the one who splits off is a liability.
+- **Why not more:** the makers of Evolve say people can keep track of three friends, [with a fourth "it feels like I'm always losing one"](https://gameranx.com/updates/id/20061/article/evolve-wouldn-t-work-with-more-than-four-players/).
+- **Others:** [Lethal Company](https://store.steampowered.com/app/1966720/Lethal_Company/) up to 4, [PEAK](https://store.steampowered.com/app/3527290/PEAK/) 4, [R.E.P.O.](https://store.steampowered.com/app/3241660/REPO/) up to 6.
+- **Wider bus:** our three paper tests, each on its own, found 5.4 studs of aisle too narrow for two big animals.
+- **Not proven:** that a fourth person has fun. The gate in `design.md` decides.
