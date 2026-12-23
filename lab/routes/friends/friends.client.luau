@@ -9,6 +9,7 @@ local Bots = require(Shared.Sim.Bots)
 local client = script.Parent:WaitForChild("Client", 20)
 local Watch = require(client:WaitForChild("Watch", 20))
 local ask = RS:WaitForChild("Remotes", 20):WaitForChild("Ask", 10)
+local Choice = require(client:WaitForChild("Choice", 20))
 local function say(...) print("MP", me.Name, string.format("%.1f", os.clock() % 1000), ...) end
 local seen = 0
 task.spawn(function()
@@ -82,11 +83,28 @@ else
 	walk(6, 3)
 	say("inside again, dolls", dolls())
 end
+-- what stands on the screen: the patches, one head per player, and who has a gold ring because they said yes
+local function screen(when)
+	local root = me.PlayerGui:FindFirstChild("Choice") and me.PlayerGui.Choice:FindFirstChild("Root")
+	if not root then say("SCREEN", when, "nothing") return end
+	local heads, yes = 0, 0
+	local row = root:FindFirstChild("Friends")
+	for _, h in if row then row:GetChildren() else {} do heads += 1 if h:FindFirstChild("Yes") then yes += 1 end end
+	local more, stop = root:FindFirstChild("OneMore", true), root:FindFirstChild("Stop", true)
+	local clock = more and more:FindFirstChild("Timer")
+	local scale = stop and stop:FindFirstChildOfClass("UIScale")
+	say("SCREEN", when, "more", more ~= nil, "stop", stop ~= nil and (not scale or scale.Scale > 0.5), "heads", heads, "yes", yes, "clock", clock and string.format("%.2f", clock.Size.X.Scale))
+end
 until_(function() return Watch.state == "choose" end, 90)
 until_(function() return Watch.beats[#Watch.beats].what == "choose" or Watch.beats[#Watch.beats].what == "vote" end, 5)
 say("choose?", Watch.state)
-task.wait(if me.Name:find("1") then 1 else 3)
-ask:FireServer("choose", "more")
+task.wait(1)
+screen("asked")
+-- the same thing E does. Player 1 at once, player 2 a little later
+if not me.Name:find("1") then task.wait(2) end
+Choice.key("more")
+task.wait(0.4)
+screen("I said more")
 until_(function() return Watch.state == "in" end, 12)
 s = -8
 say("trip", Watch.trip and Watch.trip.trip, Watch.trip and Watch.trip.person.name, Watch.state)
@@ -99,7 +117,10 @@ if me.Name:find("1") then
 end
 until_(function() return Watch.state == "choose" end, 20)
 task.wait(2)
-if me.Name:find("1") then ask:FireServer("choose", "more") end
+until_(function() return Choice.isOpen() end, 5)
+if me.Name:find("1") then Choice.key("more") end
+task.wait(2)
+screen("player 2 says nothing")
 until_(function() return Watch.state == "out" end, 20)
 say("out?", Watch.state)
 task.wait(8)
