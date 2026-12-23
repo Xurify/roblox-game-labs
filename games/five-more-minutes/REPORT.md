@@ -61,6 +61,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | First thing at home after the very first start | 90 s | 46 s in the test window, with E pressed after 3 s |
 | Very first dream: careful / only runs about | | 98 % and more / 80 % and more, a test fails otherwise |
 | Two players in one window test, walked by a script | | one room, one alarm, a door carried together, one tucked in and pulled out 1.0 s later, both home, the door for the one who still held it. Second night: left alone in her arms, home after 10 s, lay down again and fell back into the same dream |
+| Hiding, with a teapot in the hands | | she came as near as 8 studs and went on; the blanket was flat after 10 s |
 | Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 240x64, Take 92x92, Quiet 76x76; clock, bed, take and drop work with a tap |
 | Frames, play 4 (the test window stops at 60) | 240 on the owner's PC | 58 a second, one stall of 155 ms in three rounds; six more while the list put all things into the room at once. In the other plays the PC was full of other tests: 14 to 15 a second. **240 is not measured** |
 
@@ -68,7 +69,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 As far as a robot, numbers and pictures can say: yes. The bet is clear, it works in both directions, and the picture of a bed in a land made of the same bed explains the game without a word. What had to change on the way: a second offer half way through every layer, because holding a sock and waiting was dull; figures that forget you, because hiding did nothing before; a wake-up that shows how close you were.
 
 What I am not sure about:
-- **Waiting between two tries.** From her arms to walking again took 11.5 s (measured). It is shorter now, 2.6 in her arms, 2.8 up and 4.2 down. Beautiful the first ten times, maybe long the thirtieth.
+- **Waiting between two tries.** From her arms to walking again took 11.5 s, now 9.8 s (measured): 2.6 in her arms, 2.8 up, 4.2 down. Beautiful the first ten times, maybe long the thirtieth.
 - **Turning the clock down.** Nothing stops you from playing 0:30 for ever. It is safe and brings socks. Only the dark shapes and the next mark pull you deeper.
 - **After 3:00.** The mark ends there. Then only the row of things is left.
 
