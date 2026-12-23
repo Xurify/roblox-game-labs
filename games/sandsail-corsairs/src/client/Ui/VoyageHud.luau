@@ -321,6 +321,11 @@ local function action(id: string, order: number, key: string, text: string, colo
 	actions[id] = b
 end
 
+function VoyageHud.asks(id: string): boolean
+	local b = actions[id]
+	return b ~= nil and b.Visible
+end
+
 function VoyageHud.action(id: string, on: boolean)
 	local b = actions[id]
 	if b and b.Visible ~= on then

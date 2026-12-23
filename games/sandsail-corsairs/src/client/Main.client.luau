@@ -368,7 +368,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local moved = UserInputService:IsKeyDown(KC.W)
 		or UserInputService:IsKeyDown(KC.A)
 		or UserInputService:IsKeyDown(KC.D)
-	if guided == 1 and (moved or Helm.foes > 0) then
+	-- one instruction at a time: once there is something to haul in, that is the next thing to do
+	if guided == 1 and (moved or Helm.foes > 0 or VoyageHud.asks("haul")) then
 		guided = 2
 		Caption.guide(nil)
 	end
