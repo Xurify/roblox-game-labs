@@ -377,6 +377,7 @@ local WHY = {
 local shock = 0
 -- several of them may see the same thing: show every strong number, or else only the best weak one
 local tally: { [string]: { any } } = {}
+local struck: { [string]: number } = {} -- thing -> when it last gave somebody a strong fright
 local function count(d: any, at: Vector3)
 	local open = tally[d.thing]
 	if open then
@@ -398,9 +399,10 @@ local function count(d: any, at: Vector3)
 			end
 		end
 		if n > 0 then
+			struck[d.thing] = os.clock()
 			Sound.play("got")
 			hear("gasp", at, 0.9, 1.1)
-		else
+		elseif os.clock() - (struck[d.thing] or -9) > 2 then -- a weak one is counted later: not on top of a strong one
 			local q = list[1]
 			Hud.number(tostring(q.strength), Ui.Cream, 46, 0)
 			Sound.play("weak")

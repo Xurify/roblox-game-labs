@@ -277,13 +277,18 @@ end
 
 -- ---------------------------------------------------------------- how strong it was
 -- right above the hand, so you see it while you look at the falling lantern. slot 0, 1, 2 = several at once
+local numbers: { [number]: TextLabel } = {}
 function Hud.number(text: string, color: Color3, size: number, slot: number)
+	if numbers[slot] then
+		numbers[slot].Visible = false -- never two on top of each other
+	end
 	local l = Ui.text(gui, text, size, {
 		Name = "Number",
 		FontFace = Ui.Number,
 		TextColor3 = color,
 		Position = UDim2.new(0.5, slot * 130, 0.5, -124),
 	})
+	numbers[slot] = l
 	local s = Ui.make("UIScale", { Scale = 0.3 }, l)
 	Ui.tween(s, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(1.3, function()
