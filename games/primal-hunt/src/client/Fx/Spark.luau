@@ -165,22 +165,39 @@ function Spark.flash(at: Vector3, color: Color3, brightness: number, range: numb
 end
 
 -- Flat ring that runs along the ground.
-local ringMesh: MeshPart?
+-- The band grows with the ring, so one that runs far is cut from a thinner hoop: at 42 studs the wide one is a
+-- six stud sheet of light.
+local hoops: { [boolean]: MeshPart } = {}
+local function hoop(far: boolean): MeshPart?
+	if not hoops[far] then
+		local b = Mesh.new()
+		local inner = if far then 0.965 else 0.86
+		local mid = (inner + 1) / 2
+		b:lathe({
+			Vector2.new(inner, 0),
+			Vector2.new(mid, 0.03),
+			Vector2.new(1, 0),
+			Vector2.new(mid, -0.03),
+			Vector2.new(inner, 0),
+		}, 40, CFrame.identity, Color3.new(1, 1, 1), true)
+		local made = b:build({ material = Enum.Material.Neon, name = "Ring" })
+		if made then
+			hoops[far] = made
+		end
+	end
+	return hoops[far]
+end
+function Spark.warm()
+	hoop(false)
+	hoop(true)
+end
 local rings: { { part: MeshPart, t: number, time: number, from: number, to: number, a: number } } = {}
 function Spark.ring(at: Vector3, from: number, to: number, time: number, color: Color3, alpha: number?)
-	if not ringMesh then
-		local b = Mesh.new()
-		b:lathe({
-			Vector2.new(0.86, 0),
-			Vector2.new(0.93, 0.03),
-			Vector2.new(1, 0),
-			Vector2.new(0.93, -0.03),
-			Vector2.new(0.86, 0),
-		}, 40, CFrame.identity, Color3.new(1, 1, 1), true)
-		ringMesh = b:build({ material = Enum.Material.Neon, name = "Ring" })
+	if #rings > 14 then
+		return
 	end
-	local base = ringMesh
-	if not base or #rings > 14 then
+	local base = hoop(math.max(from, to) > 14)
+	if not base then
 		return
 	end
 	local part = base:Clone()

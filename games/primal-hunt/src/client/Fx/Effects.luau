@@ -613,7 +613,7 @@ on("fx:dome", function(ev: any)
 	local pos = at(ev.pos)
 	local r = tonumber(ev.value) or 42
 	Sfx.play("cage", { at = pos, range = 400 } :: any)
-	Spark.ring(pos + v3(0, 1, 0), 2, r, 0.8, Look.Amber)
+	Spark.ring(pos + v3(0, 1, 0), 2, r, 0.8, Look.Amber, 0.65)
 	rumble(pos, 0.5, 160)
 	local part = spawnMesh(cage(), CFrame.new(pos))
 	if part then
@@ -629,7 +629,10 @@ on("fx:dome", function(ev: any)
 			local out = math.max(0, time - (span - 1.2)) / 1.2
 			-- The bars sweep past the lens while it opens, so they stay thin until it stands.
 			local open = 0.4 * (1 - math.clamp((time - 0.3) / 0.4, 0, 1))
-			part.Transparency = 0.35 + 0.15 * math.sin(time * 3) + out * 0.5 + open
+			-- A bar beside the lens is a beam across the whole picture: near the wall the cage is only a shimmer.
+			local wall = math.abs(near(pos) - r * k)
+			local close = if k < 0.99 and wall < 8 then 1 else 0.88 * math.clamp((28 - wall) / 10, 0, 1)
+			part.Transparency = math.max(0.35 + 0.15 * math.sin(time * 3) + out * 0.5 + open, close)
 		end, function()
 			part:Destroy()
 		end)
@@ -652,6 +655,7 @@ local function ward(ev: any)
 	Sfx.play("shield", { at = t.pos, range = 140 } :: any)
 	Spark.ring(t.pos + v3(0, 0.6, 0), 1, 8, 0.5, ROLE.Warden)
 	local ball = Instance.new("Part")
+	ball.Name = "Ward"
 	ball.Shape = Enum.PartType.Ball
 	ball.Material = Enum.Material.ForceField
 	ball.Color = ROLE.Warden
@@ -660,12 +664,17 @@ local function ward(ev: any)
 	ball.CanCollide, ball.CanQuery, ball.CanTouch = false, false, false
 	ball.Size = v3(1, 1, 1)
 	ball.Parent = Spark.folder
-	keep(if ev.kind == "guard" then 4 else 6, function(time: number)
+	local span = if ev.kind == "guard" then 4 else 6
+	keep(span, function(time: number)
 		local k = 1 - (1 - math.min(1, time / 0.25)) ^ 3
 		local s = 8.4 * k + math.sin(time * 9) * 0.12
 		ball.Size = v3(s, s, s)
 		ball.CFrame = CFrame.new(t.pos + v3(0, 3, 0))
-		ball.Transparency = if State.place == "results" then 1 else 0.1 -- nobody is shown inside it there
+		-- It snaps shut in full light, then thins to a rim: my own stands between the lens and the fight.
+		local calm = math.clamp((time - 0.25) / 0.35, 0, 1)
+		local out = math.clamp((time - span + 0.4) / 0.4, 0, 1)
+		local thin = 0.1 + (if t.mine then 0.72 else 0.45) * calm
+		ball.Transparency = if State.place == "results" then 1 else thin + (1 - thin) * out -- nobody is shown inside it there
 	end, function()
 		ball:Destroy()
 	end)
@@ -1205,6 +1214,7 @@ function Effects.start()
 		Effects.paw()
 		cage()
 		spear()
+		Spark.warm()
 	end)
 	RunService.PreSimulation:Connect(function(dt: number)
 		local now = os.clock()
