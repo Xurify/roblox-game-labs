@@ -2,12 +2,56 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
 return function(t, ctx)
-	t.test("built place has the server, client and shared roots", function()
+	local function find(root, path)
+		local at = root
+		for name in path:gmatch("[^/]+") do
+			at = at and at:FindFirstChild(name)
+		end
+		return at
+	end
+	t.test("the built place has everything the game needs, and nothing of the empty template", function()
 		t.ok(fs.isFile(ctx.place), "place file exists: " .. ctx.place)
 		local game = roblox.deserializePlace(fs.readFile(ctx.place))
-		t.ok(game:GetService("ServerScriptService"):FindFirstChild("Server"), "ServerScriptService.Server")
-		t.ok(game:GetService("ReplicatedStorage"):FindFirstChild("Shared"), "ReplicatedStorage.Shared")
-		local playerScripts = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
-		t.ok(playerScripts and playerScripts:FindFirstChild("Client"), "StarterPlayerScripts.Client")
+		local scripts = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
+		t.ok(find(game:GetService("ServerScriptService"), "Server"), "ServerScriptService.Server")
+		for _, n in { "Group", "Save" } do
+			t.ok(find(game:GetService("ServerScriptService"), "Server/" .. n), "server module " .. n)
+		end
+		for _, n in
+			{ "House", "Rooms", "Trace", "Walk", "Verdict", "Signs", "Check", "Finds", "Profile", "Pacing", "Rng" }
+		do
+			t.ok(find(game:GetService("ReplicatedStorage"), "Shared/Sim/" .. n), "sim module " .. n)
+		end
+		for _, n in
+			{
+				"Behind",
+				"Dollhouse",
+				"Hands",
+				"Hud",
+				"Landing",
+				"Night",
+				"Pictures",
+				"Settings",
+				"Sound",
+				"Title",
+				"House/Build",
+				"House/Carve",
+				"House/Furniture",
+			}
+		do
+			t.ok(find(scripts, "Client/" .. n), "client module " .. n)
+		end
+		-- our own steps replace Roblox's: an empty script of the same name keeps the default sounds away
+		t.ok(scripts:FindFirstChild("RbxCharacterSounds"), "default character sounds are replaced")
+		t.eq(#game:GetService("Workspace"):GetDescendants() < 6, true, "the world is empty until a house is built")
+		t.eq(game:GetService("Workspace").StreamingEnabled, false, "no streaming: the client builds its own house")
+	end)
+	t.test("remotes are made by the server script and used by the client under the same names", function()
+		local server = fs.readFile("src/server/Main.server.luau")
+		local client = fs.readFile("src/client/Main.client.luau")
+		for _, n in { "Ask", "Tell", "Look" } do
+			t.ok(server:find('"' .. n .. '"', 1, true), "server makes " .. n)
+			t.ok(client:find('"' .. n .. '"', 1, true), "client waits for " .. n)
+		end
 	end)
 end

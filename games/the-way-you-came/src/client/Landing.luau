@@ -77,7 +77,7 @@ function Landing.new(origin: Vector3, moodName: string, entry: any, paperName: s
 	part(into, v3(6, 0.7, 0.5), o * cf(TOP, RISE + 8, D - 0.66), m.trim, Mat.Wood)
 	local floor = part(into, v3(W, 1, D), o * cf(W / 2, -0.5, D / 2), m.floor, Mat.Wood, true)
 	Make.texture(floor, Enum.NormalId.Top, Patterns.boards(), 7, m.floor)
-	part(into, v3(W, 1, D), o * cf(W / 2, TALL + 0.5, D / 2), m.ceiling, Mat.SmoothPlastic, true)
+	part(into, v3(W, 1, D), o * cf(W / 2, TALL + 0.5, D / 2), m.ceiling, Mat.Plaster, true)
 	-- steps, west to east along the north wall
 	local X0, RUN, ZA, ZB = 5, 16, 31, 39.5
 	local n = RISE
@@ -189,8 +189,8 @@ function Landing.new(origin: Vector3, moodName: string, entry: any, paperName: s
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Bottom
 	spot.Angle = 96
-	spot.Range = 26
-	spot.Brightness = 3
+	spot.Range = 30
+	spot.Brightness = 2.1
 	spot.Color = m.light
 	spot.Shadows = true
 	spot.Parent = bulb
@@ -236,7 +236,7 @@ function Landing.seal(self: Landing)
 		true
 	)
 	back.CastShadow = true
-	local pane = part(self.folder, v3(4.1, 1.35, 0.1), at * cf(0, 8.55, 0), Color3.fromRGB(40, 52, 82), Mat.Neon)
+	local pane = part(self.folder, v3(4.1, 1.35, 0.1), at * cf(0, 8.55, 0), Color3.fromRGB(50, 57, 72), Mat.Neon)
 	pane.CastShadow = false
 	part(self.folder, v3(4.4, 0.3, 0.7), at * cf(0, 7.75, 0), self.mood.trim, Mat.Wood)
 end

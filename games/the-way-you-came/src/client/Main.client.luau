@@ -25,6 +25,7 @@ local Title = require(Here.Title)
 local Night = require(Here.Night)
 local Pictures = require(Here.Pictures)
 local Settings = require(Here.Settings)
+local Tester = require(Here.Tester)
 
 local me = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes", 30) :: Instance
@@ -205,12 +206,16 @@ local function replay(l: Landing.Landing, result: any)
 	end
 	local aim = centre
 	Night.table(true, 13)
-	doll:replay(result, 7.6, function(k, spot)
+	doll:replay(result, 7.6, function(k, you, it)
 		local t = os.clock() - t0
 		local inn = ease(math.clamp(t / 1.3, 0, 1))
 		local close = ease(math.clamp((k - 0.62) / 0.38, 0, 1))
-		aim = centre:Lerp(spot, 0.25 + close * 0.7)
-		local pos = eye:Lerp(spot + Vector3.new(0, 3.4, -3.1), close)
+		-- end on the two of them, if they are close enough to share a picture
+		local gap = if it then (it - you).Magnitude else 99
+		local spot = if it and gap < 6 then you:Lerp(it, 0.5) else you
+		local back = 1 + math.clamp((if gap < 6 then gap else 1.5) - 1.5, 0, 4) * 0.28
+		aim = aim:Lerp(centre:Lerp(spot, 0.25 + close * 0.7), 0.2)
+		local pos = eye:Lerp(spot + Vector3.new(0, 3.3, -2.9) * back, close)
 		local goal = CFrame.lookAt(pos, aim)
 		cam.CFrame = from:Lerp(goal, inn)
 		cam.FieldOfView = fov + (48 - fov) * inn
@@ -683,6 +688,7 @@ local stride = 0
 local shown = false
 local tickAt = 0
 local seenFor = 0
+local clockAt = 0
 RunService.RenderStepped:Connect(function(dt)
 	local r = Hands.root()
 	local b = built
@@ -720,8 +726,22 @@ RunService.RenderStepped:Connect(function(dt)
 	local aimed = aim()
 	Watch.target = aimed
 	Hud.target(if aimed then aimed.at else nil)
-	-- the one behind
 	local t = now()
+	-- a clock stands beside the key: you can hear your way to it
+	if b and r and b.key and not b.lift and Watch.state == "floor" and t > clockAt then
+		clockAt = math.floor(t) + 1
+		local k = b.house.key
+		local at = b.origin + Vector3.new(k.x, 3.5, k.z)
+		local walls = wallsTo(k.x, k.z)
+		local loud = Signs.loud((at - r.Position).Magnitude, 64, walls)
+		if loud > 0.04 then
+			Sound.at(if clockAt % 2 == 0 then "tick" else "tock", at, loud * 0.8, walls)
+			if walls > 0 then
+				Hud.caption("a clock ticking, " .. whereabouts(at, walls), 14)
+			end
+		end
+	end
+	-- the one behind
 	local nearest = math.huge
 	if b and r and Watch.state == "floor" then
 		for _, it in others do
@@ -813,6 +833,9 @@ end
 Settings.leave = function()
 	ask:FireServer("title")
 end
+Tester.open(function(what, value)
+	ask:FireServer("test", what, value)
+end)
 Hud.cut(1)
 Furniture.load()
 task.spawn(Pictures.load)

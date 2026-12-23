@@ -5,6 +5,9 @@ local Lighting = game:GetService("Lighting")
 local Sky = require(script.Parent.Kit.Sky)
 
 local Night = {}
+-- Our moon is the engine's sun, tinted blue under a painted sky: the engine draws any sky almost black after dark.
+-- At this hour it stands low enough to throw the window bars across the floor.
+local MOON = 9.2
 local grade = Instance.new("ColorCorrectionEffect")
 grade.Parent = Lighting
 local bloom = Instance.new("BloomEffect")
@@ -28,17 +31,17 @@ blur.Parent = Lighting
 Lighting.GeographicLatitude = 32
 Lighting.GlobalShadows = true
 Lighting.EnvironmentDiffuseScale = 0
-Lighting.EnvironmentSpecularScale = 0.25
+Lighting.EnvironmentSpecularScale = 0.1
 
 -- The sky: a deep blue with a hard paper moon where the engine's own moon light comes from.
 function Night.load()
-	Lighting.ClockTime = 2.6
+	Lighting.ClockTime = MOON
 	Sky.paint({
 		zenith = Color3.fromRGB(12, 18, 46),
 		mid = Color3.fromRGB(26, 40, 88),
 		horizon = Color3.fromRGB(62, 88, 142),
 		ground = Color3.fromRGB(14, 20, 40),
-		sun = Lighting:GetMoonDirection(),
+		sun = Lighting:GetSunDirection(),
 		sunColor = Color3.fromRGB(206, 220, 255),
 		glow = 0.3,
 		disc = 0.35,
@@ -54,11 +57,11 @@ local deep = 0 -- how hard the house holds its breath, 0 to 1
 function Night.mood(_m: any, strength: number)
 	-- gentle is brighter, strong is darker; both still show the next door
 	local k = if strength == 1 then 1.3 elseif strength == 3 then 0.84 else 1
-	Lighting.ClockTime = 2.6 -- the moon stands low enough to throw the window bars across the floor
-	Lighting.Brightness = 2.6
+	Lighting.ClockTime = MOON
+	Lighting.Brightness = 1.3
 	Lighting.ColorShift_Top = Color3.fromRGB(90, 130, 230)
-	Lighting.Ambient = Color3.new(0.25 * k, 0.28 * k, 0.43 * k)
-	Lighting.OutdoorAmbient = Color3.new(0.27 * k, 0.32 * k, 0.52 * k)
+	Lighting.Ambient = Color3.new(0.35 * k, 0.39 * k, 0.55 * k)
+	Lighting.OutdoorAmbient = Color3.new(0.37 * k, 0.43 * k, 0.62 * k)
 	Lighting.ExposureCompensation = 0.55
 	air.Color = Color3.fromRGB(34, 44, 84)
 	air.Decay = Color3.fromRGB(16, 20, 44)
@@ -70,8 +73,8 @@ function Night.mood(_m: any, strength: number)
 end
 
 function Night.title()
-	Lighting.ClockTime = 2.6
-	Lighting.Brightness = 2.2
+	Lighting.ClockTime = MOON
+	Lighting.Brightness = 1.2
 	Lighting.ColorShift_Top = Color3.fromRGB(90, 130, 230)
 	Lighting.Ambient = Color3.new(0.12, 0.15, 0.27)
 	Lighting.OutdoorAmbient = Color3.new(0.16, 0.2, 0.36)

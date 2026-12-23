@@ -6,13 +6,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local RoomsSim = require(Shared.Sim.Rooms)
 local Make = require(script.Parent.House.Make)
 local Moods = require(script.Parent.House.Moods)
+local Furniture = require(script.Parent.House.Furniture)
 
 local Dollhouse = {}
 Dollhouse.__index = Dollhouse
 
 local part, pace = Make.part, Make.pace
 local v3, cf = Vector3.new, CFrame.new
+local OUT = { [0] = v3(0, 0, 1), [1] = v3(1, 0, 0), [2] = v3(0, 0, -1), [3] = v3(-1, 0, 0) }
 local Mat = Enum.Material
+local OFF = Color3.fromRGB(150, 118, 84)
 
 export type Peg = { model: Model, tall: number }
 export type Dollhouse = typeof(setmetatable(
@@ -96,7 +99,7 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 		if r.kind == "hall" then
 			c = mood.rugA:Lerp(mood.floor, 0.35)
 		elseif r.kind == "court" then
-			c = Color3.fromRGB(92, 108, 132)
+			c = Color3.fromRGB(96, 116, 150)
 		elseif r.kind == "stairwell" then
 			c = mood.trim
 		else
@@ -106,7 +109,17 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 				else mood.floor:Lerp(mood.trim, 0.12 + (i % 3) * 0.1)
 		end
 		local p = place((r.x + r.w / 2) * 10, (r.z + r.d / 2) * 10)
-		part(model, v3(r.w * 10 * s, 0.06, r.d * 10 * s), at.Rotation + p + v3(0, top, 0), c, Mat.Wood)
+		part(
+			model,
+			v3(r.w * 10 * s, 0.06, r.d * 10 * s),
+			at.Rotation + p + v3(0, top, 0),
+			c,
+			if r.kind == "court" then Mat.Slate else Mat.Wood
+		)
+		if r.kind == "court" and r.w * r.d >= 9 then
+			local tree = place((r.x + r.w * 0.66) * 10, (r.z + r.d * 0.62) * 10)
+			Furniture.mini("tree", mood, at.Rotation + tree + v3(0, top + 0.03, 0), model, s)
+		end
 		if r.kind == "stairwell" then
 			for k = 0, 5 do
 				local q = place((r.x + 0.5 + k * 0.42) * 10, (r.z + 3.5) * 10)
@@ -122,15 +135,12 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 			for _, it in r.items do
 				local d = RoomsSim.items[it.what]
 				local q = place(it.x, it.z)
-				local side = it.face % 2 == 1
-				local h = math.min(d.h, 7) * s
-				part(
-					model,
-					v3((if side then d.d else d.w) * s, h, (if side then d.w else d.d) * s),
-					at.Rotation + q + v3(0, top + h / 2, 0),
-					if d.h > 5 then mood.dark:Lerp(mood.trim, 0.25) else mood.trim:Lerp(mood.floor, 0.4),
-					Mat.Wood
-				)
+				if d then
+					local spot = at.Rotation * CFrame.lookAt(Vector3.zero, OUT[it.face]).Rotation
+						+ q
+						+ v3(0, top + 0.03, 0)
+					Furniture.mini(it.what, mood, spot, model, s)
+				end
 			end
 		end
 		pace()
@@ -200,7 +210,7 @@ function Dollhouse.new(house: any, at: CFrame, size: number, parent: Instance): 
 			model,
 			Vector3.one * math.max(1.7 * s, 0.12),
 			at.Rotation + place(l.x, l.z) + v3(0, top + tall * 0.75, 0),
-			mood.dark,
+			OFF,
 			Mat.SmoothPlastic
 		)
 		b.Shape = Enum.PartType.Ball
@@ -251,7 +261,7 @@ local function along(path: { { number } }, t: number, i: number): (number?, numb
 end
 
 -- Walks both pegs from the first step to the closest moment. each(k, spot) runs every frame; true stops it early.
-function Dollhouse.replay(self: Dollhouse, result: any, seconds: number, each: (number, Vector3) -> boolean)
+function Dollhouse.replay(self: Dollhouse, result: any, seconds: number, each: (number, Vector3, Vector3?) -> boolean)
 	local route = result.routes[1]
 	if not route or #route.path == 0 then
 		return
@@ -329,10 +339,10 @@ function Dollhouse.replay(self: Dollhouse, result: any, seconds: number, each: (
 			if b then
 				on[id] = not on[id]
 				b.Material = if on[id] then Mat.Neon else Mat.SmoothPlastic
-				b.Color = if on[id] then self.mood.shade else self.mood.dark
+				b.Color = if on[id] then self.mood.shade else OFF
 			end
 		end
-		if each(k, spots.you or self.place(path[1][2], path[1][3])) or k >= 1 then
+		if each(k, spots.you or self.place(path[1][2], path[1][3]), spots.it) or k >= 1 then
 			break
 		end
 		task.wait()

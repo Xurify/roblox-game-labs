@@ -200,6 +200,21 @@ function Patterns.tiles(): Content?
 	end)
 end
 
+-- Worn slabs for the courtyard, moss in the seams.
+function Patterns.paving(): Content?
+	return paint("paving", N, N, function(x, y)
+		local row = floor(y / 64)
+		local xx = (x + row * 37) % N
+		local wide = if row % 2 == 0 then 85.34 else 64
+		local col = floor(xx / wide)
+		local lx, ly = xx % wide, y % 64
+		local e = math.min(lx, ly, wide - lx, 64 - ly) + math.noise(x * 0.15, y * 0.15, 3) * 2
+		local g = 0.74 + math.noise(col * 7.7, row * 5.3, 1) * 0.3 + math.noise(x * 0.12, y * 0.12, 6) * 0.14
+		local k = smooth(1, 4.5, e)
+		return g * (0.36 + 0.64 * k), g * (0.44 + 0.56 * k), g * (0.4 + 0.6 * k), 1
+	end)
+end
+
 -- A stitched carpet. a: field, b: border and figures. long: repeats along v, for halls.
 function Patterns.rug(name: string, a: Color3, b: Color3, long: boolean): Content?
 	local W, H = 128, if long then 128 else 192

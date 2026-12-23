@@ -20,7 +20,7 @@ type Set = { [string]: MeshPart }
 type Paints = { paint: Color3?, wood: Color3?, cloth: Color3?, plain: Color3? }
 local ready: { [string]: Set } = {}
 local waiting: { [string]: { (Set) -> () } } = {}
-local MATS = { paint = Mat.Wood, wood = Mat.Wood, cloth = Mat.Fabric, plain = Mat.SmoothPlastic }
+local MATS = { paint = Mat.Wood, wood = Mat.Wood, cloth = Mat.Plaster, plain = Mat.SmoothPlastic }
 
 local slice = os.clock()
 local function pace()
@@ -83,6 +83,14 @@ local function put(name: string, at: CFrame, into: Instance, paints: Paints, eac
 	end)
 end
 
+-- Shrinks a copy about the origin it was carved around.
+local function smaller(at: CFrame, k: number): (MeshPart, string) -> ()
+	return function(p)
+		p.Size *= k
+		p.CFrame = at * cf((p:GetAttribute("Offset") :: Vector3) * k)
+	end
+end
+
 local function paints(m: Moods.Mood, what: string): Paints
 	local pale = what == "crib" or what == "toyhouse" or what == "statue" or what == "stove"
 	return {
@@ -100,6 +108,28 @@ function Furniture.place(what: string, size: any, m: Moods.Mood, at: CFrame, int
 	if Carve.recipes[what] then
 		solid.Transparency = 1
 		put(what, at, into, paints(m, what))
+	end
+end
+
+-- The same piece in the dollhouse, k times its size.
+function Furniture.mini(what: string, m: Moods.Mood, at: CFrame, into: Instance, k: number)
+	if Carve.recipes[what] then
+		put(what, at, into, paints(m, what), function(p, mat)
+			smaller(at, k)(p, mat)
+			p.CastShadow = p.Size.Y > 0.15
+		end)
+	end
+end
+
+-- at: middle of the rod. half: from there to its end. tall: rod to hem
+function Furniture.curtains(at: CFrame, half: number, tall: number, m: Moods.Mood, into: Instance)
+	local kx, ky = half / 2, tall / 8
+	for _, name in { "drape_l", "drape_r" } do
+		put(name, at, into, { cloth = m.rugA:Lerp(WHITE, 0.08) }, function(p)
+			local o = p:GetAttribute("Offset") :: Vector3
+			p.Size *= v3(kx, ky, 1)
+			p.CFrame = at * cf(o.X * kx, o.Y * ky, o.Z)
+		end)
 	end
 end
 
@@ -175,7 +205,7 @@ function Furniture.key(house: any, at: CFrame, m: Moods.Mood, into: Instance): (
 	local model = Instance.new("Model")
 	model.Name = "Key"
 	local colours = paints(m, "key")
-	local spot = part(model, v3(0.6, 1.4, 0.4), at * cf(0, 4.7, -0.1), m.trim, Mat.Wood)
+	local spot = part(model, v3(0.6, 1.2, 0.4), at * cf(0, 4.1, -0.1), m.trim, Mat.Wood)
 	spot.Transparency = 1
 	model.PrimaryPart = spot
 	model.Parent = into
@@ -184,13 +214,18 @@ function Furniture.key(house: any, at: CFrame, m: Moods.Mood, into: Instance): (
 	glint.Range = 5
 	glint.Brightness = 0.7
 	glint.Parent = spot
-	if house.plan ~= "first" then
+	local first = house.plan == "first"
+	local solid = part(into, if first then v3(2.7, 8, 2.7) else v3(2.4, 3, 2.4), at, m.dark, Mat.Wood, true)
+	solid.CFrame = at * cf(0, solid.Size.Y / 2, 0)
+	solid.Transparency = 1
+	solid.CastShadow = false
+	if not first then
 		put("keystand", at, into, colours)
-		put("key", at * cf(0, 4.1, -0.1), model, {})
+		put("key", at * cf(0, 3.86, -0.1), model, {}, smaller(at * cf(0, 3.86, -0.1), 0.62))
 		flame(into, (at * cf(0.82, 3.98, 0.1)).Position, m, 22)
 		return model, nil
 	end
-	local base = at * CFrame.Angles(0, if house.flip then 0 else 0, 0)
+	local base = at * CFrame.Angles(0, math.pi, 0) -- its front faces the door you come in by
 	put("shaft", base, into, colours)
 	flame(into, (base * cf(0, 7.2, 0)).Position, m, 24)
 	local wheel: BasePart? = nil
@@ -206,7 +241,7 @@ function Furniture.key(house: any, at: CFrame, m: Moods.Mood, into: Instance): (
 		p.CFrame = floorOf.CFrame * cf(p:GetAttribute("Offset") :: Vector3)
 	end)
 	put("key", base * cf(0, 1.2, 0), model, {}, function(p)
-		p.CFrame = model:GetPivot() * cf(0, -0.4, 0) * cf(p:GetAttribute("Offset") :: Vector3) * CFrame.Angles(0, 0, 0)
+		smaller(model:GetPivot() * cf(0, -0.24, 0), 0.62)(p, "")
 	end)
 	car.Parent = into
 	local ropes = {}
@@ -241,7 +276,7 @@ function Furniture.key(house: any, at: CFrame, m: Moods.Mood, into: Instance): (
 	local function show(k: number)
 		local y = LOW + (HIGH - LOW) * k
 		car:PivotTo(base * cf(0, y, 0))
-		model:PivotTo(base * cf(0, y + 1.35, 0))
+		model:PivotTo(base * cf(0, y + 0.98, 0))
 		local top = 6.4
 		local len = math.max(top - y - 2.4, 0.1)
 		ropes[1].Size = v3(0.05, len, 0.05)
@@ -320,6 +355,8 @@ function Furniture.load()
 	local first = {
 		"wall_arm",
 		"wall_shade",
+		"drape_l",
+		"drape_r",
 		"shaft",
 		"car",
 		"wheel",

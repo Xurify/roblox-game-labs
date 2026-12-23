@@ -27,6 +27,9 @@ local SPINES = {
 	rgb(170, 100, 54),
 }
 
+local function smoothly(t: number): number
+	return t * t * (3 - 2 * t)
+end
 type B = Mesh.Builder
 local function box(
 	b: B,
@@ -1250,7 +1253,7 @@ R.keystand = function(k: Set)
 		v2(0.001, 3.02),
 	}, 18)
 	-- hook for the key
-	k.plain:tube(Mesh.curve({ v3(0, 3, 0.35), v3(0, 5.2, 0.35), v3(0, 5.5, 0.1), v3(0, 5.3, -0.1) }, 5), 0.06, 6, BRASS)
+	k.plain:tube(Mesh.curve({ v3(0, 3, 0.35), v3(0, 4.5, 0.35), v3(0, 4.8, 0.1), v3(0, 4.6, -0.1) }, 5), 0.06, 6, BRASS)
 	-- mantel clock
 	box(k.wood, 0.95, 0.14, 0.6, -0.78, 3.08, 0.2, 0.03, nil, ang(0, 0.5, 0))
 	k.wood:lathe(
@@ -1283,6 +1286,43 @@ R.stool = function(k: Set)
 		)
 	end
 	k.plain:lathe({ v2(0.001, 1.78), v2(0.62, 1.78), v2(0.64, 1.8), v2(0.001, 1.81) }, 12, nil, BONE)
+end
+-- A curtain on a rod, tied back at the height of your hip. side: which end of the rod it hangs from.
+local function drape(k: Set, side: number)
+	local rows, cols = 9, 30
+	local grid: { { number } } = {}
+	for r = 0, rows do
+		local t = r / rows
+		local gather = 1 - 0.62 * math.exp(-((t - 0.66) / 0.2) ^ 2) - 0.12 * smoothly(t)
+		local row = {}
+		for c = 0, cols do
+			local u = c / cols
+			local fold = math.sin(u * 2 * pi * 4.5 + t * 1.5)
+			local x = side * (1 - u * gather) * 2
+			row[c + 1] =
+				k.cloth:vert(v3(x, -t * 8, -0.12 - fold * (0.13 + 0.08 * t)), grey(0.72 + 0.28 * (fold * 0.5 + 0.5)))
+		end
+		grid[r + 1] = row
+	end
+	for r = 1, rows do
+		for c = 1, cols do
+			local a, b, d, e = grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], grid[r][c + 1]
+			k.cloth:quad(a, b, d, e)
+			k.cloth:quad(e, d, b, a)
+		end
+	end
+	k.plain:tube(
+		{ v3(side * 1.98, -5.3, -0.36), v3(side * 1.3, -5.36, -0.42), v3(side * 1.1, -5.3, -0.1) },
+		0.07,
+		6,
+		BRASS
+	)
+end
+R.drape_l = function(k: Set)
+	drape(k, -1)
+end
+R.drape_r = function(k: Set)
+	drape(k, 1)
 end
 -- the little lift on floor 1: a housing, four posts, a wheel at the top
 R.shaft = function(k: Set)

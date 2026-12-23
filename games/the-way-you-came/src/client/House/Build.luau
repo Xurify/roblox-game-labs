@@ -78,6 +78,7 @@ local function wall(
 	plain: boolean?
 )
 	local m = b.mood
+	local dado = m.dark:Lerp(m.wall, 0.3)
 	table.sort(gaps, function(p: Gap, q: Gap)
 		return p.x < q.x
 	end)
@@ -85,21 +86,15 @@ local function wall(
 		if x1 - x0 < 0.02 or y1 - y0 < 0.02 then
 			return
 		end
-		local w = part(
-			into,
-			v3(x1 - x0, y1 - y0, T),
-			f * cf((x0 + x1) / 2, (y0 + y1) / 2, -T / 2),
-			m.wall,
-			Mat.SmoothPlastic,
-			true
-		)
+		local w =
+			part(into, v3(x1 - x0, y1 - y0, T), f * cf((x0 + x1) / 2, (y0 + y1) / 2, -T / 2), m.wall, Mat.Plaster, true)
 		if not plain then
-			Make.texture(w, Enum.NormalId.Front, paper, 5, m.wall, (x1 + shift) % 5, (tall - y1) % 5)
+			Make.texture(w, Enum.NormalId.Front, paper, 4, m.wall, (x1 + shift) % 4, (tall - y1) % 4)
 			w.Color = m.wall:Lerp(Color3.new(0, 0, 0), 0.25)
 		end
 		if low then
 			local top = math.min(WAINSCOT, y1)
-			part(into, v3(x1 - x0, top - y0, 0.14), f * cf((x0 + x1) / 2, (y0 + top) / 2, -T - 0.07), m.dark, Mat.Wood)
+			part(into, v3(x1 - x0, top - y0, 0.14), f * cf((x0 + x1) / 2, (y0 + top) / 2, -T - 0.07), dado, Mat.Wood)
 			-- raised fields in the panelling
 			local n = math.max(1, math.floor((x1 - x0) / 2.6))
 			if x1 - x0 > 1.4 and top > 2 then
@@ -109,7 +104,7 @@ local function wall(
 						into,
 						v3(each - 0.7, top - 1.5, 0.1),
 						f * cf(x0 + (i - 0.5) * each, 0.75 + (top - 0.6) / 2, -T - 0.17),
-						m.dark:Lerp(m.trim, 0.1),
+						dado:Lerp(m.trim, 0.1),
 						Mat.Wood
 					)
 				end
@@ -118,7 +113,7 @@ local function wall(
 				into,
 				v3(x1 - x0, 0.7, 0.26),
 				f * cf((x0 + x1) / 2, 0.35, -T - 0.13),
-				m.dark:Lerp(Color3.new(0, 0, 0), 0.25),
+				dado:Lerp(Color3.new(0, 0, 0), 0.3),
 				Mat.Wood
 			)
 			if top == WAINSCOT then
@@ -164,21 +159,11 @@ local function wall(
 			end
 			local glass =
 				part(into, v3(w * 2, h, 0.08), f * cf(g.x, y, -T / 2), Color3.fromRGB(170, 196, 230), Mat.Glass, true)
-			glass.Transparency = 0.9
+			glass.Transparency = 1 -- the panes only stop you: any gloss on them hides who is walking on the other side
 			glass.CanQuery = false
 			glass.CastShadow = false
 			if g.what == "window" then
-				for s = -1, 1, 2 do
-					for k = 0, 2 do
-						part(
-							into,
-							v3(0.5, h + 1.5, 0.34),
-							f * cf(g.x + s * (w + 0.35 - k * 0.42), y - 0.3, -T - 0.34 - (k % 2) * 0.12),
-							m.rugA:Lerp(Color3.new(0, 0, 0), 0.1 + (k % 2) * 0.2),
-							Mat.Fabric
-						)
-					end
-				end
+				Furniture.curtains(f * cf(g.x, g.high + 0.7, -T - 0.5), w + 0.7, h + 1.7, m, into)
 				part(
 					into,
 					v3(w * 2 + 2.4, 0.2, 0.2),
@@ -272,7 +257,7 @@ Build.leaf = leaf
 
 -- Above every door a small pane that holds the last of the moonlight, so that you can always see where to go next.
 local function transom(b: Built, into: Instance, at: CFrame)
-	local pane = part(into, v3(4.1, 1.35, 0.1), at * cf(0, 8.55, 0), Color3.fromRGB(86, 112, 168), Mat.Neon)
+	local pane = part(into, v3(4.1, 1.35, 0.1), at * cf(0, 8.55, 0), Color3.fromRGB(74, 84, 104), Mat.Neon)
 	pane.CastShadow = false
 	for i = -1, 1 do
 		part(into, v3(0.12, 1.4, 0.2), at * cf(i * 1.05, 8.55, 0), b.mood.trim, Mat.Wood)
@@ -285,7 +270,7 @@ local function dress(l: Lamp)
 	l.shade.Color = if l.on then l.warm:Lerp(Color3.new(1, 1, 1), 0.35) else l.cold
 	local p = l.pleats
 	if p then
-		p.Material = if l.on then Mat.Neon else Mat.Fabric
+		p.Material = if l.on then Mat.Neon else Mat.Plaster
 		p.Color = if l.on then l.warm else l.cold
 	end
 end
@@ -388,7 +373,7 @@ local function room(b: Built, r: any)
 	else
 		Make.texture(f, Enum.NormalId.Top, Patterns.boards(), 7, m.floor)
 	end
-	part(into, v3(W, 1, D), mid * cf(0, H + 0.5, 0), m.ceiling, Mat.SmoothPlastic, true)
+	part(into, v3(W, 1, D), mid * cf(0, H + 0.5, 0), m.ceiling, Mat.Plaster, true)
 	if r.kind == "hall" then
 		local along = W >= D
 		local long = math.max(W, D)
@@ -438,7 +423,7 @@ local function court(b: Built, r: any)
 	local W, D = r.w * 10, r.d * 10
 	local mid = cf(b.origin + v3(r.x * 10 + W / 2, 0, r.z * 10 + D / 2))
 	local f = part(into, v3(W, 1, D), mid * cf(0, -0.5, 0), Color3.fromRGB(120, 134, 150), Mat.Slate, true)
-	Make.texture(f, Enum.NormalId.Top, Patterns.tiles(), 12, Color3.fromRGB(120, 140, 170))
+	Make.texture(f, Enum.NormalId.Top, Patterns.paving(), 16, Color3.fromRGB(150, 164, 186))
 	-- the roof edge all the way round, so that the opening has a frame
 	for _, s in sides(r) do
 		local c = cf(b.origin) * s.cf

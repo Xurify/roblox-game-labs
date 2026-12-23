@@ -7,7 +7,7 @@
 | A long, random psychological horror game that is hard to put down | Asked for | **Owner**, 2026-12-23: "really long and procedurally randomly generated", "genuinely scary, suspenseful, but addicting", "Research what movies do" | | Plan |
 | It walks your own route, one minute later | You know it is coming, and from where. That is suspense instead of surprise | **Example**: Hitchcock's bomb under the table: "whenever possible the public must be informed" ([Hitchcock and Truffaut](https://nofilmschool.com/alfred-hitchcock-and-francois-truffaut-explain-surprise-vs-suspense)). The way we do it is a **Guess** | Players who understand it fully may stop being afraid, so every chapter adds one rule | Plan |
 | It looks like you | Meeting yourself is an old fear, and Roblox players all have their own figure | **Example**: in [Us](https://en.wikipedia.org/wiki/Us_(2019_film)) a family is attacked by their doubles | A silly outfit can be funny instead of scary | Plan |
-| Your lamps go out behind you, one by one | You can see time running out without a clock on the screen | **Guess**. It follows from the first rule | A dark game can be hard to see on a phone | Plan |
+| Your lamps go out behind you, one by one | You can see time running out without a clock on the screen | **Guess**. It follows from the first rule | A dark game can be hard to see on a phone | Built |
 | We never point at it | You start searching every dark corner yourself | **Developer**: the maker of It Follows planned this in the script; "there are figures in the background that are much easier to miss" ([Den of Geek](https://www.denofgeek.com/movies/it-follows/34247/david-robert-mitchell-interview-it-follows-and-horror)) | Some players will miss it, so the dollhouse shows it afterwards | Plan |
 | The house does not add up, and some rooms are far too big | You feel lost without knowing why | **Developer**: Kubrick on The Shining: "The hotel's labyrinthine layout and huge rooms, I believed, would alone provide an eerie enough atmosphere" ([Den of Geek](https://www.denofgeek.com/movies/iconic-set-design-the-shinings-overlook-hotel/)) | Getting lost can also just be annoying. The same page says people disagree on whether the impossible rooms were on purpose | Plan |
 | Quiet after a close call | Fear wears off if it never stops | **Developer**: in Alien: Isolation a director watches how threatened you are, and at the peak it "backs off and sends the alien elsewhere". The alien itself is never told where you are ([Game Developer](https://www.gamedeveloper.com/design/the-perfect-organism-the-ai-of-alien-isolation)) | Ours follows a fixed rule and can't be sent away. Only the house gets quiet | Plan |
@@ -17,6 +17,33 @@
 | No blood, no wounds | More people may play it, and it fits this kind of fear better | **Platform**: Roblox's "Mild" allows mild fear for all ages, "Moderate" allows moderate fear from 9 years ([content maturity](https://create.roblox.com/docs/production/promotion/content-maturity)) | Our label is only known after filling in the questionnaire. "Moderate" is likely | Rule |
 | Progress shows as lit windows on the title house | You see it before you read anything | **Example**: Slopwater, see below | | Plan |
 | Everything looks like a handmade model | Simple shapes look like a choice, and "nothing here is real" becomes part of the story | **Guess** | Toys can look cute | Plan |
+
+## How chapter 1 plays
+
+Made while building step 1. Almost all of these are guesses: they follow from the one rule, and nobody has played them yet.
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| Your first step on a floor starts the minute | Reading the room, or a slow phone, never costs you time | **Guess** | You can stand still at the start for as long as you like | Built |
+| On floor 1 a little lift has to bring the key. It arrives just after the one behind you has come in | Without it a quick player had left before there was anything to see. Now you stand at the window when it walks through the hall you were just in | **Measured**: the test player, who knows the way, was at the key after 26 seconds. The lift is a **Guess** | That quick player waits about 40 seconds at the window. Somebody who looks around waits less | Built |
+| One sentence of help, only once, when you have seen it: "Don't go back the way you came." | The picture explains it, the sentence confirms it | **Guess** | Players who can't read English only have the picture | Built |
+| It has your clothes, but it is made of wood, its eyes are painted shut and it has no mouth | In chapter 1 it does not look at you, not even from two metres. Shut eyes make that visible | **Guess** | From far away you can't see the face. A wooden doll can look sweet | Built |
+| It presses the same switches as you | A lamp you switched on goes out. A lamp you switched off goes on again | **Guess**, from the first rule | It takes a while to understand | Built |
+| It closes a door you opened, once it is through. A shut door in its way opens and shuts again | You can shut doors on purpose and hear where it is | **Guess** | Shutting doors slows you down, and few will think of it | Built |
+| You hear it come in, everywhere in the house | You always know when the minute is over | **Guess** | It takes away some doubt | Built |
+| The longer you have heard nothing, the further its steps carry. They always come from where it really is | Never more than 45 seconds without a sign, and still no lie | **Measured** in 3,000 simulated floors and in the test plays, see REPORT.md | You can't judge its distance by loudness alone | Built |
+| The hum of the house gets thinner when it is near, and the colours fade | Silence warns you without a warning sign | **Guess** | Hardly noticeable on a phone speaker | Built |
+| A clock ticks beside the key | You can find it by ear, so getting lost stays short | **Guess** | It makes the search easier | Built |
+| Every door has a pane above it that holds a little moonlight, and the stair door has a lamp that never goes out | Dark, but you always see the next way out | **Guess** | Less dark than horror fans may want. The setting "strong" is darker | Built |
+| Running costs nothing | One minute later it runs too, and that is price enough | **Guess** | Players may run all the time | Built |
+| The spare time shrinks from 30 seconds on floor 1 to 8 seconds from about floor 20 | Tension without new rules | **Guess**. The generator proves every floor with a walker who never runs | The walker knows the way. A real player doesn't | Built |
+| Caught: it stands where you stand and looks you in the face for less than a second. Then the dollhouse. Only this floor is lost, and the next one is new | A fair price, and no blood | **Guess** | Repeating a floor can annoy | Built |
+| The landing is safe | You need to breathe before the next floor, see "Quiet after a close call" | **Guess** | You can wait there forever | Built |
+| Three settings for the fright. "Gentle" is brighter and quieter and never shows you its face | See "just scary enough" above | **Research**, the same study | Three steps can't fit everybody | Built |
+| Sound captions are on from the start | Many people play without sound, and here sound is half the game | **Guess** | They also give away sounds you would have missed | Built |
+| One picture on every floor is a photograph of the room you just left, with you in it, from behind | A quiet wrong detail. Nothing points at it | **Guess**. The idea was in the task for step 1 | Many will walk past it | Built |
+| A painting of a hall with somebody at the far end, a little nearer every second floor | The same | **Guess** | The same | Built |
+| Left and right arrow turn your head | People on a laptop without a mouse can play | **Guess** | | Built |
 
 ## With friends
 
@@ -47,6 +74,9 @@
 | Switch off every light in the house, then get back to bed | [Lights Off!](https://www.pcgamer.com/this-free-horror-game-is-about-the-sheer-terror-of-turning-off-the-lights-before-bed) already does exactly this, down to closing your eyes in bed |
 | The name "After You" | Used by [another psychological horror game](https://www.fandom.com/articles/crossy-road-creator-goes-horror) |
 | Hiding in cupboards | Every horror game has it, and here it can't work: it goes where you went |
+| A bar that empties while you run | One more thing to look at. The echo of your own running is the price |
+| The key simply lying there on floor 1 | The test player had it after 26 seconds and never saw what was coming |
+| Glass in the courtyard windows | It mirrored the candles and hid who was walking on the other side |
 
 ## Close relatives
 

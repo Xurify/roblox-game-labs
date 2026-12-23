@@ -259,13 +259,13 @@ local function build(climbed: number)
 	local moon = part(
 		into,
 		v3(0.6, 19, 19),
-		AT * cf(46, tall * 0.5 + 44, 96) * CFrame.Angles(0, math.pi / 2, 0),
+		AT * cf(62, tall * 0.5 + 50, 96) * CFrame.Angles(0, math.pi / 2, 0),
 		rgb(214, 224, 246),
 		Mat.Neon
 	)
 	moon.Shape = Enum.PartType.Cylinder
 	moon.CastShadow = false
-	part(into, v3(0.12, 200, 0.12), AT * cf(46, tall * 0.5 + 153, 96), rgb(140, 154, 190), Mat.Fabric)
+	part(into, v3(0.12, 200, 0.12), AT * cf(62, tall * 0.5 + 159, 96), rgb(140, 154, 190), Mat.Fabric)
 end
 
 local function words(climbed: number, begin: () -> ())
@@ -313,6 +313,10 @@ local function words(climbed: number, begin: () -> ())
 		end
 		started = true
 		begin()
+		-- if nobody answers, the next press asks again
+		task.delay(5, function()
+			started = false
+		end)
 	end
 	-- anywhere that is not a setting
 	local whole = Instance.new("TextButton")
@@ -380,7 +384,7 @@ function Title.open(climbed: number, begin: () -> (), newest: boolean)
 				5.5 + math.sin(t * 0.11) * 0.7,
 				-(far * (if small then 1.5 else 1) + 16) + inn * 16
 			)
-		local side = if small then 0 else -tall * 0.16 - 11
+		local side = if small then 0 else tall * 0.16 + 13
 		cam.CFrame = CFrame.lookAt(eye, AT * v3(side, tall * 0.44 + 6, 0))
 		cam.FieldOfView = 46
 	end)

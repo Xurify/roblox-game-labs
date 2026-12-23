@@ -69,7 +69,7 @@ local edge = Instance.new("ImageLabel")
 edge.Name = "Glow"
 edge.Size = UDim2.fromScale(1, 1)
 edge.BackgroundTransparency = 1
-edge.ImageTransparency = 0.25
+edge.ImageTransparency = 0.45
 edge.Parent = view
 task.spawn(function()
 	local img = Paint.image(128, 72, function(x, y)
