@@ -189,6 +189,11 @@ function Night.hint(key: string, text: string, seconds: number)
 end
 
 -- ---------------------------------------------------------------- a mitten reaches in where you do not look
+local painted = false -- painting takes several frames, and `near` must never wait
+task.spawn(function()
+	Sew.mitten()
+	painted = true
+end)
 local mittens: { ImageLabel } = {}
 local strong: { number } = {}
 local lately = os.clock()
@@ -201,6 +206,9 @@ function Night.near(list: { { x: number, y: number, k: number } })
 	for i = 1, math.max(#mittens, #list) do
 		local m = mittens[i]
 		if not m then
+			if not painted then
+				return
+			end
 			m = image(layer, Sew.mitten(), UDim2.new(), 0.5, 0.5)
 			m.ZIndex = 0
 			mittens[i] = m

@@ -28,20 +28,28 @@ function Woven.text(parent: Instance, size: number, colour: Color3): TextLabel
 end
 
 local widths: { [string]: number } = {}
-local function width(text: string, size: number): number
+-- Never waits: the first time a guess may come back, and `late` is called as soon as the letters are measured.
+local function width(text: string, size: number, late: () -> ()): number
 	local key = size .. text
 	local w = widths[key]
 	if not w then
 		w = #text * size * 0.52
 		local p = Instance.new("GetTextBoundsParams")
 		p.Text, p.Size, p.Font, p.Width = text, size, Woven.font(), 2000
-		local ok, v = pcall(function()
-			return TextService:GetTextBoundsAsync(p)
+		local waited = false
+		task.spawn(function()
+			local ok, v = pcall(function()
+				return TextService:GetTextBoundsAsync(p)
+			end)
+			if ok then
+				widths[key] = v.X
+				if waited then
+					late()
+				end
+			end
 		end)
-		if ok then
-			w = v.X
-			widths[key] = w
-		end
+		waited = true
+		w = widths[key] or w
 	end
 	return w
 end
@@ -110,8 +118,12 @@ function Woven.new(parent: Instance, o: Options): Label
 	local l: Label
 	local text, key = "", o.key
 	local function fit()
+		if letter and tab and key then
+			local k = math.max(tall * 0.62, width(key, o.size * 0.86, fit) + 14)
+			tab.Size = UDim2.fromOffset(k, tall * 0.62)
+		end
 		local extra = if key and tab then tab.Size.X.Offset + 4 else 0
-		local w = math.ceil(width(text, o.size)) + 46 + extra
+		local w = math.ceil(width(text, o.size, fit)) + 46 + extra
 		l.wide = w
 		frame.Size = UDim2.fromOffset(w, tall)
 		words.Position = UDim2.fromOffset(extra, math.floor(o.size * 0.09))
@@ -145,8 +157,6 @@ function Woven.new(parent: Instance, o: Options): Label
 		end
 		if letter and tab and k then
 			letter.Text = k
-			local w = math.max(tall * 0.62, width(k, o.size * 0.86) + 14)
-			tab.Size = UDim2.fromOffset(w, tall * 0.62)
 		end
 		fit()
 	end
