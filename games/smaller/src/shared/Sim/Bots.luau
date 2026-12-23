@@ -81,6 +81,8 @@ function Bots.play(
 	local side, sideLeft = 0, 0
 	local dodge, dodgeLeft, saw = 0, 0, false
 	local awayX, awayZ = 0, 0
+	local rx = 0 -- where the random one runs
+	local rz = 0
 	local quiet, lastBest = 0, math.huge
 	local onTrain = false
 	local patience = 16 -- seconds they are ready to wait for the cat to go away, all in all
@@ -169,9 +171,11 @@ function Bots.play(
 		elseif kind.random and r.t < kind.random then
 			if rng:next() < DT * 2 then
 				local a = rng:next() * math.pi * 2
-				side, dodge = math.cos(a), math.sin(a)
+				rx = math.cos(a)
+				rz = math.sin(a)
 			end
-			inp.x, inp.z = side, dodge
+			inp.x = rx
+			inp.z = rz
 			inp.jump = rng:next() < DT * 1.2
 			if rng:next() < DT then
 				for _, q in Room.Preps do

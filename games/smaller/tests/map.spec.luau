@@ -18,7 +18,7 @@ return function(t)
 				for _, q in nav.nodes do
 					-- the empty space behind the house is no place
 					local outside = q.x > 248
-						and q.x < 448
+						and q.x < 464
 						and q.z < 50
 						and not (
 							q.y < 1 and (q.z > 21 and q.z < 27 and q.x < 354 or q.z > 21 and q.x > 348 and q.x < 354)
