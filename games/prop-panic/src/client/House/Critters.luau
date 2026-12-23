@@ -12,6 +12,7 @@ local Alive = require(script.Parent.Alive)
 local ClearView = require(script.Parent.ClearView)
 local Furniture = require(script.Parent.Furniture)
 local Hall = require(script.Parent.Hall)
+local Lamps = require(script.Parent.Lamps)
 local Props = require(script.Parent.Props)
 local Skins = require(script.Parent.Skins)
 
@@ -409,6 +410,7 @@ function Critters.start()
 		if type(id) ~= "string" then
 			local body = Mesh.place(template, model:GetPivot(), folder, scale)
 			keep(body)
+			keep(Lamps.shadowPart(body, body.Position))
 			keep(ClearView.add(body))
 			finishLook(body, model, keep)
 			Critters.still[model] = body

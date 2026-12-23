@@ -42,7 +42,11 @@ local function put(name: string, cf: CFrame, scale: number?, tint: Color3?, shad
 	if tint then
 		m.Color = tint
 	end
-	m.CastShadow = shadow ~= false
+	local cast = shadow ~= false
+	m.CastShadow = cast
+	if cast then
+		Lamps.shadowPart(m, cf.Position)
+	end
 	return m
 end
 
@@ -89,15 +93,20 @@ local function light(at: Vector3, color: Color3, range: number, brightness: numb
 end
 
 local function walls()
-	local function paper(tag: string, face: Enum.NormalId, name: string, studs: number, color: Color3)
-		Dress.on(tag, function(inst)
+	local function paper(tag: string, face: Enum.NormalId, name: string, studs: number, color: Color3, shadow: boolean?)
+		Dress.on(tag, function(inst, keep)
 			local p = inst :: Part
 			p.Material = Enum.Material.SmoothPlastic
 			p.Color = color
+			if shadow == false then
+				p.CastShadow = false
+			else
+				keep(Lamps.shadowPart(p, p.Position))
+			end
 			Patterns.cover(p, face, name, studs)
 		end)
 	end
-	paper("PP_HallFloor", Enum.NormalId.Top, "HallFloor", 26, RGB(150, 100, 90))
+	paper("PP_HallFloor", Enum.NormalId.Top, "HallFloor", 26, RGB(150, 100, 90), false)
 	paper("PP_HallLeft", Enum.NormalId.Right, "Hall", 13, RGB(120, 96, 170))
 	paper("PP_HallRight", Enum.NormalId.Left, "Hall", 13, RGB(120, 96, 170))
 	paper("PP_HallFront", Enum.NormalId.Back, "Hall", 13, RGB(120, 96, 170))
@@ -489,7 +498,8 @@ local function furniture()
 	end
 	local trunk = Furniture.get("Trunk", V3(16, 9, 10))
 	if trunk then
-		Mesh.place(trunk, CF(-62, 0, 60) * ANG(0, rad(168), 0), folder)
+		local m = Mesh.place(trunk, CF(-62, 0, 60) * ANG(0, rad(168), 0), folder)
+		Lamps.shadowPart(m, V3(-62, 0, 60))
 	end
 	Dress.on("PP_HallStall", function(inst, keep)
 		local p = inst :: Part
@@ -497,7 +507,9 @@ local function furniture()
 		local template = Shapes.get("Stall_" .. page)
 		if template then
 			local floor = p.CFrame * CF(0, -p.Size.Y / 2, 0)
-			keep(Mesh.place(template, floor, folder, 1.15))
+			local m = Mesh.place(template, floor, folder, 1.15)
+			keep(m)
+			keep(Lamps.shadowPart(m, floor.Position))
 			light((floor * CF(0, 12, 9)).Position, RGB(255, 206, 140), 20, 0.7, false)
 		end
 	end)

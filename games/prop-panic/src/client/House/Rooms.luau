@@ -305,7 +305,11 @@ local function place(
 	if tint then
 		m.Color = tint
 	end
-	m.CastShadow = shadow == true
+	if shadow == true then
+		keep(Lamps.shadowPart(m, cf.Position))
+	else
+		m.CastShadow = false
+	end
 	keep(m)
 	return m
 end
@@ -433,6 +437,7 @@ local function furnitureTags()
 	dress("PP_TableLeg", Dress.hide)
 	dress("PP_Rug", function(inst)
 		local p = inst :: Part
+		p.CastShadow = false
 		p.Color = RGB(200, 110, 116)
 		-- wool, not plastic: the ceiling lamp must not leave a white hot spot on it
 		p.Material = Enum.Material.Fabric
@@ -460,6 +465,7 @@ function Rooms.start()
 	end
 	dress("PP_RoomFloor", function(inst)
 		local p = inst :: Part
+		p.CastShadow = false
 		local theme = tostring(p:GetAttribute("Theme"))
 		table.insert(floors, { theme = theme, night = p:GetAttribute("Night") == true, at = p.Position })
 		local look = PAPER[theme] or PAPER.Living
@@ -468,13 +474,16 @@ function Rooms.start()
 		Patterns.cover(p, Enum.NormalId.Top, look.floor, look.floorTile)
 	end)
 	dress("PP_Floor", function(inst)
-		(inst :: Part).Color = RGB(120, 78, 72);
-		(inst :: Part).Material = FACE
+		local p = inst :: Part
+		p.CastShadow = false
+		p.Color = RGB(120, 78, 72)
+		p.Material = FACE
 	end)
 	task.wait()
 	dress("PP_Wall", function(inst, keep)
 		local p = inst :: Part
 		p.Material = FACE
+		keep(Lamps.shadowPart(p, p.Position))
 		local len = p.Size.X
 		-- everything on this wall, so that the whole wall can step aside for the lens
 		local on: { Instance } = {}
@@ -554,6 +563,7 @@ function Rooms.start()
 	dress("PP_Lintel", function(inst, keep)
 		local p = inst :: Part
 		p.Material = FACE
+		keep(Lamps.shadowPart(p, p.Position))
 		local trim = PAPER.Living.trim
 		for _, side in sides(p) do
 			local look = PAPER[side.floor.theme] or PAPER.Living

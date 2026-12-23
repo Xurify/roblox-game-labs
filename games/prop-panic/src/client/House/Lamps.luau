@@ -15,6 +15,39 @@ local lamps: { [Lamp]: boolean } = {}
 Lamps.maxLit = 12
 Lamps.maxShadows = 2
 
+-- Each house (Hub, Willow, Manor, Tiny) is an enclosed building; only parts in the camera's
+-- current building need to cast shadows into the sun/lamp shadow maps.
+local function zoneOf(p: Vector3): string
+	if p.Z < 95 then
+		return "Hub"
+	elseif p.X > 100 then
+		return "Manor"
+	elseif p.X < -100 then
+		return "Tiny"
+	else
+		return "Willow"
+	end
+end
+Lamps.zoneOf = zoneOf
+
+local activeZone = "Hub"
+local shadowZones: { [string]: { [BasePart]: boolean } } = {
+	Hub = {},
+	Willow = {},
+	Manor = {},
+	Tiny = {},
+}
+
+function Lamps.shadowPart(part: BasePart, at: Vector3): () -> ()
+	local z = zoneOf(at)
+	local bucket = shadowZones[z]
+	bucket[part] = true
+	part.CastShadow = z == activeZone
+	return function()
+		bucket[part] = nil
+	end
+end
+
 function Lamps.add(light: Light, at: Vector3, shadows: boolean, flicker: number?, on: (() -> boolean)?): () -> ()
 	local lamp: Lamp = {
 		light = light,
@@ -47,6 +80,27 @@ task.spawn(function()
 		end
 		if clock <= 0 then
 			clock = 0.25
+			local camPos = camera.CFrame.Position
+			local nextZone = zoneOf(camPos)
+			if nextZone ~= activeZone then
+				local oldBucket = shadowZones[activeZone]
+				for part in oldBucket do
+					if part.Parent then
+						part.CastShadow = false
+					else
+						oldBucket[part] = nil
+					end
+				end
+				activeZone = nextZone
+				local newBucket = shadowZones[activeZone]
+				for part in newBucket do
+					if part.Parent then
+						part.CastShadow = true
+					else
+						newBucket[part] = nil
+					end
+				end
+			end
 			local eye = (camera.CFrame * CFrame.new(0, 0, -8)).Position
 			local list: { Lamp } = {}
 			local rank: { [Lamp]: number } = {}
