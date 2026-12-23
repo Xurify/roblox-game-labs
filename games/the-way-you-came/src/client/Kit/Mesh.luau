@@ -37,10 +37,14 @@ export type BuildOptions = {
 	collision: Enum.CollisionFidelity?, -- default Box; decoration should stay CanCollide = false
 }
 
-export type Builder = typeof(setmetatable({} :: { p: { Vector3 }, c: { Color3 }, f: { number } }, Mesh))
+-- u: a place in a picture for single vertices; the others are mapped by `uv`
+export type Builder = typeof(setmetatable(
+	{} :: { p: { Vector3 }, c: { Color3 }, f: { number }, u: { [number]: Vector2 } },
+	Mesh
+))
 
 function Mesh.new(): Builder
-	return setmetatable({ p = {}, c = {}, f = {} }, Mesh)
+	return setmetatable({ p = {}, c = {}, f = {}, u = {} }, Mesh)
 end
 
 function Mesh.vert(self: Builder, pos: Vector3, color: Color3?): number
@@ -491,8 +495,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 					ns[k] = em:AddNormal(if sum.Magnitude > 1e-7 then sum.Unit else u)
 					local q = p[v] / tile
 					uvs[k] = em:AddUV(
-						if ay >= ax and ay >= az
-							then Vector2.new(q.X, q.Z)
+						if self.u[v]
+							then self.u[v]
+							elseif ay >= ax and ay >= az then Vector2.new(q.X, q.Z)
 							elseif ax >= az then Vector2.new(q.Z, -q.Y)
 							else Vector2.new(q.X, -q.Y)
 					)

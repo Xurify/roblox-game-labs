@@ -9,6 +9,7 @@ local Paint = require(script.Parent.Kit.Paint)
 
 local Hud = {}
 Hud.captions = true
+Hud.goals = (nil :: any) :: Frame
 
 local PALE = Color3.fromRGB(238, 226, 202)
 local INK = Color3.fromRGB(14, 14, 22)
@@ -139,6 +140,53 @@ letter.Name = "KeyLetter"
 letter.Size = UDim2.fromScale(1, 1)
 letter.TextWrapped = false
 
+-- what you are here to do: said clearly once, then small and pale for as long as it is true
+local goals = Instance.new("Frame")
+goals.Name = "Goal"
+goals.AnchorPoint = Vector2.new(0.5, 0)
+goals.Position = UDim2.new(0.5, 0, 0, 16)
+goals.Size = UDim2.new(0.62, 0, 0, 60)
+goals.BackgroundTransparency = 1
+goals.Visible = false
+goals.Parent = words
+Hud.goals = goals
+local function saying(name: string, size: number, font: Font, y: number): (TextLabel, UIStroke)
+	local l = text(goals, size, font)
+	l.Name = name
+	l.Position = UDim2.fromOffset(0, y)
+	l.Size = UDim2.new(1, 0, 0, 28)
+	l.TextTransparency = 1
+	local s = Instance.new("UIStroke")
+	s.Color = Color3.fromRGB(6, 6, 12)
+	s.Thickness = 2.5
+	s.Transparency = 1
+	s.Parent = l
+	return l, s
+end
+local goal, goalInk = saying("GoalText", 23, SERIF, 0)
+local how, howInk = saying("GoalHow", 18, ITALIC, 29)
+local goalCount = 0
+local function show(l: TextLabel, s: UIStroke, to: number, time: number)
+	TweenService:Create(l, TweenInfo.new(time), { TextTransparency = to }):Play()
+	TweenService:Create(s, TweenInfo.new(time), { Transparency = math.min(1, to + 0.15) }):Play()
+end
+function Hud.goal(what: string, where: string)
+	goalCount += 1
+	local mine = goalCount
+	local small = workspace.CurrentCamera.ViewportSize.Y < 520
+	goal.TextSize = if small then 19 else 23
+	how.TextSize = if small then 16 else 18
+	goal.Text, how.Text = what, where
+	show(goal, goalInk, 0, 0.5)
+	show(how, howInk, 0.05, 0.5)
+	task.delay(9, function()
+		if goalCount == mine then
+			show(goal, goalInk, 0.4, 1.5)
+			show(how, howInk, 1, 1.5)
+		end
+	end)
+end
+
 local pads: { [string]: TextButton } = {}
 local function letterFor(): string
 	local t = UserInputService:GetLastInputType()
@@ -173,6 +221,7 @@ function Hud.walking(on: boolean)
 	for _, b in pads do
 		b.Visible = on
 	end
+	Hud.goals.Visible = on
 end
 
 -- thumb buttons, only where there is no keyboard

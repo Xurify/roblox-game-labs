@@ -57,6 +57,7 @@ export type Built = typeof(setmetatable(
 		lift: any,
 		frames: { { room: number, part: BasePart, size: number } },
 		strength: number,
+		sealed: boolean, -- the way in is closed for good
 	},
 	Build
 ))
@@ -453,6 +454,7 @@ function Build.new(pack: any, parent: Instance): Built
 		lift = nil :: any,
 		frames = {},
 		strength = 1,
+		sealed = false,
 	}, Build) :: any
 	folder.Parent = parent
 	local o = cf(b.origin)
@@ -538,8 +540,29 @@ function Build.setLamp(self: Built, id: number, on: boolean)
 	dress(l)
 end
 
-function Build.step(self: Built, dt: number)
+-- Closes the way in for good, with or without a door in it: there is nothing on the other side any more.
+function Build.shut(self: Built)
+	if self.sealed or not self.folder.Parent then
+		return
+	end
+	self.sealed = true
+	local s = self.house.start
+	local block =
+		part(self.folder, v3(6, 10, 0.5), cf(self.origin) * cf(s.x, 5, -0.4), self.mood.dark, Mat.SmoothPlastic, true)
+	block.Name = "WayIn"
+	block.Transparency = 1
+	block.CanQuery = false
+end
+
+-- me: where you stand. A door never shuts on somebody: it waits until they are out of the way.
+function Build.step(self: Built, dt: number, me: Vector3?)
 	for id, d in self.moving do
+		if not d.open and me then
+			local p = d.hinge:PointToObjectSpace(me)
+			if p.X > -1 and p.X < 5.2 and math.abs(p.Z) < 1.6 and math.abs(p.Y) < 9 then
+				continue
+			end
+		end
 		local left = d.goal - d.angle
 		local by = math.clamp(math.abs(left) * 6, 0.5, 4.2) * dt
 		if math.abs(left) <= by then

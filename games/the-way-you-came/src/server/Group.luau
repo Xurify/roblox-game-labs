@@ -242,6 +242,8 @@ local function stand(m: Member, at: Vector3, yaw: number, hold: boolean)
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	r.Anchored = true
+	r.AssemblyLinearVelocity = Vector3.zero
+	r.AssemblyAngularVelocity = Vector3.zero
 	local lift = hum.HipHeight + r.Size.Y / 2
 	if hum.RigType == Enum.HumanoidRigType.R6 then
 		lift = 3
@@ -585,6 +587,37 @@ function Group.doorOpen(self: Group, d: any, t: number): boolean
 	return self.open[d.id] == true or t - (self.openedAt[d.id] or -10) < 1
 end
 
+local function inDoor(self: Group, d: any, reach: number): boolean
+	for _, m in self.players do
+		local s = m.spot
+		if s and (s.x - d.x) ^ 2 + (s.z - d.z) ^ 2 < reach * reach then
+			return true
+		end
+	end
+	return false
+end
+
+-- Nobody falls for ever. Whatever went wrong, you are back on the floor within a few steps of where you were.
+local function rescue(self: Group)
+	local onFloor = self.state == "floor"
+	if not self.ready or not (onFloor or self.state == "landing") then
+		return
+	end
+	local base = if onFloor then self.origin else self.stair
+	for _, m in self.players do
+		local r = root(m.player)
+		if r and not r.Anchored and r.Position.Y < base.Y - 3 then
+			local at = Vector3.new(15, 0, 4.5)
+			if onFloor then
+				local s: any = m.spot or self.house.start
+				at = Vector3.new(s.x, 0, math.max(s.z, 1.5))
+			end
+			print(string.format("[%s] caught a fall in state %s, at %s", Config.Title, self.state, tostring(at)))
+			stand(m, base + at, math.pi, false)
+		end
+	end
+end
+
 -- What the ones behind do with doors and switches. They never do anything of their own.
 local function echo(self: Group, tr: Trace.Trace, t: number)
 	local h = self.house
@@ -619,7 +652,8 @@ local function echo(self: Group, tr: Trace.Trace, t: number)
 	end
 	for i = #self.shuts, 1, -1 do
 		local s = self.shuts[i]
-		if t >= s.at then
+		-- never on somebody who stands in the doorway
+		if t >= s.at and not inDoor(self, h.doors[s.door], 2.4) then
 			table.remove(self.shuts, i)
 			setDoor(self, s.door, false, "it")
 		end
@@ -646,6 +680,7 @@ end
 
 function Group.step(self: Group, tick: boolean)
 	local t = now()
+	rescue(self)
 	if self.state == "floor" then
 		for _, m in self.players do
 			local r = root(m.player)
@@ -687,6 +722,13 @@ function Group.step(self: Group, tick: boolean)
 				m.still = t
 			end
 			m.spot = { x = p.X, z = p.Z, t = t, room = room }
+			-- a door that was shut while you stood in it lets you out on either side
+			for _, id in self.house.rooms[room].doors do
+				local d, at = self.house.doors[id], self.openedAt[id]
+				if at and not self.open[id] and t - at < 1 and (p.X - d.x) ^ 2 + (p.Z - d.z) ^ 2 < 9 then
+					self.openedAt[id] = t
+				end
+			end
 			local _, yaw = r.CFrame:ToOrientation()
 			if m.trace then
 				Trace.add(m.trace, { t = t, x = p.X, y = 0, z = p.Z, yaw = yaw, pitch = m.pitch })

@@ -20,6 +20,7 @@ local Build = require(Here.House.Build)
 local Make = require(Here.House.Make)
 local Furniture = require(Here.House.Furniture)
 local Behind = require(Here.Behind)
+local Doll = require(Here.Doll)
 local Landing = require(Here.Landing)
 local Title = require(Here.Title)
 local Night = require(Here.Night)
@@ -120,6 +121,15 @@ local function buildFloor(pack: any, slice: number)
 	table.insert(Watch.loads, os.clock() - t0)
 	Make.slice = 0.004
 	return b
+end
+
+local function toKey(floor: number)
+	Hud.goal(
+		"Find the key",
+		if floor == 1
+			then "It is in the lit room across the courtyard."
+			else "Floor " .. floor .. ". A clock ticks beside it."
+	)
 end
 
 local function enter(b: Build.Built, floor: number)
@@ -289,6 +299,16 @@ local function onLanding(pack: any)
 	landing = l
 	Watch.landing = l
 	if pack.how ~= "caught" and old then
+		-- the old floor is about to disappear: stand still, and stand on this side of the door
+		Hands.free(false)
+		local c, r = me.Character, Hands.root()
+		if c and r then
+			local p = r.Position - (pack.stair :: Vector3)
+			local x, z = math.clamp(p.X, 2, 28), math.clamp(p.Z, 2, 38)
+			if x ~= p.X or z ~= p.Z then
+				c:PivotTo(c:GetPivot() + Vector3.new(x - p.X, 0, z - p.Z))
+			end
+		end
 		-- the door falls shut behind you
 		for id, d in old.house.doors do
 			if d.lock == "stairs" then
@@ -327,6 +347,10 @@ local function onLanding(pack: any)
 	end
 	replay(l, result)
 	Watch.state = "climb"
+	-- also when there was nothing to replay
+	Hud.walking(true)
+	Hands.free(true)
+	Hud.goal("Go up", "The next floor is at the top of the stairs.")
 	while not ready do
 		task.wait()
 	end
@@ -526,10 +550,14 @@ handlers.floor = function(pack)
 	Title.close()
 	Title.pack()
 	local b = buildFloor(pack, 0.02)
+	b:shut()
 	enter(b, pack.floor)
 	local s = pack.house.start
 	local t0 = os.clock()
 	while not Hands.root() and os.clock() - t0 < 5 do
+		task.wait()
+	end
+	while not Doll.loaded and os.clock() - t0 < 6 do
 		task.wait()
 	end
 	ask:FireServer("built")
@@ -541,6 +569,7 @@ handlers.floor = function(pack)
 	Hands.free(true)
 	Settings.inside(true)
 	Hud.fade(0, 1.6)
+	toKey(pack.floor)
 end
 handlers.began = function(d)
 	if d.owner == me.UserId then
@@ -548,6 +577,15 @@ handlers.began = function(d)
 	end
 	if built and not others[d.owner] then
 		others[d.owner] = Behind.new(d.owner, built.origin, world)
+	end
+	-- the one rule, said while there is still time to use it
+	local b = built
+	if b and Watch.floor == 1 then
+		task.delay(7, function()
+			if built == b and Watch.state == "floor" then
+				Hud.line("Something walks exactly where you walk, one minute behind you.", 7)
+			end
+		end)
 	end
 end
 handlers.behind = function(d)
@@ -604,9 +642,16 @@ handlers.locked = function(d)
 		heard("door", leaf.at + Vector3.new(0, 4, 0), Signs.Click, "rattle", "someone tries a door")
 	else
 		Sound.play("rattle")
+		local door = b and b.house.doors[d.id]
+		if door and door.lock == "stairs" then
+			Hud.goal("Find the key", "This door leads up. It needs the key.")
+		elseif door and door.lock == "bolt" then
+			Hud.caption("bolted from the other side", 1)
+		end
 	end
 end
 handlers.lift = function(d)
+	Hud.goal("Wait for the key", "The little lift is bringing it up. Look out of the window.")
 	if built and built.lift then
 		built.lift.start(d.at, now())
 		Sound.play("switch", 0.6)
@@ -624,6 +669,7 @@ handlers.key = function()
 		b.key = nil
 	end
 	Sound.play("key")
+	Hud.goal("Go up the stairs", "They are behind the door with the light above it.")
 	-- nobody looks at the stairs now: put them up behind their door
 	if b and not landing then
 		local s = b.house.stair
@@ -659,18 +705,28 @@ end
 handlers.landing = function(d)
 	onLanding(d)
 end
-handlers.entered = function(_)
+handlers.entered = function(d)
 	Watch.state = "floor"
+	toKey(d.floor)
 	local b, l = built, landing
 	landing = nil
 	Watch.landing = nil
 	if b then
 		Night.mood(b.mood, strength)
-		task.delay(0.7, function()
+		task.spawn(function()
+			-- the stairs stay until you are really in: whoever turns round in the doorway still has a floor
+			while built == b and Watch.state == "floor" do
+				local r = Hands.root()
+				if r and r.Position.Z - b.origin.Z > 1.3 then
+					break
+				end
+				task.wait()
+			end
+			b:shut()
+			task.wait(0.6)
 			b:setDoor(0, false)
 			Sound.play("shut", 0.7)
-		end)
-		task.delay(2, function()
+			task.wait(1.4)
 			if l then
 				l:destroy()
 			end
@@ -696,7 +752,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local r = Hands.root()
 	local b = built
 	if b then
-		b:step(dt)
+		b:step(dt, if r then r.Position else nil)
 		if b.lift then
 			b.lift.step(now(), dt)
 		end
@@ -852,7 +908,7 @@ end)
 Hud.cut(1)
 Furniture.load()
 task.spawn(Pictures.load)
-task.spawn(Behind.load)
+task.spawn(Doll.load)
 task.spawn(Night.load)
 
 print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))
