@@ -502,6 +502,18 @@ local wound: { [number]: boolean } = {}
 local woundLeg = -1
 local SEARCHES = 3
 local searches = 0
+-- A wound clock offers no plaque until the next leg. Its reach is ours to change; the server owns Enabled.
+local quiet: { [ProximityPrompt]: number } = {}
+local function hush(at: Vector3)
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d.Parent and d.Parent.Name == "WatchClock" and not quiet[d] then
+			if ((d.Parent :: BasePart).Position - at).Magnitude < 4 then
+				quiet[d] = d.MaxActivationDistance
+				d.MaxActivationDistance = 0
+			end
+		end
+	end
+end
 function Hud.searched()
 	searches += 1
 end
@@ -527,6 +539,7 @@ function Hud.wind(): Vector3?
 	if root then
 		local car = math.clamp(math.floor(root.Position.X / Layout.CarPitch + 3.5), 1, 5)
 		wound[car] = true
+		hush(Layout.watchClock(car))
 		return Layout.watchClock(car)
 	end
 	return nil
@@ -537,6 +550,10 @@ local function goalOf(s: any): Goal
 		woundLeg = s.leg
 		wound = {}
 		searches = 0
+		for pp, reach in quiet do
+			pp.MaxActivationDistance = reach
+		end
+		table.clear(quiet)
 	end
 	local me = s.me
 	if me and me.status == "Brig" then
@@ -615,7 +632,11 @@ local function goalOf(s: any): Goal
 	if me and me.traitor then
 		return { icon = "disguise-nose-glasses", text = "Blend in. Look busy until your moment comes." }
 	end
-	return { icon = "disguise-nose-glasses", text = "Watch the crew. Someone aboard is lying." }
+	-- Always something for the hands, and the firebox is where the whole crew passes.
+	if (s.coalStock or 0) > 0 and (s.firebox or 100) < 92 then
+		return { icon = "flame", text = "Feed the fire and watch who comes by", at = jobAt("Shovel") }
+	end
+	return { icon = "disguise-nose-glasses", text = "Someone aboard is lying. Follow a loner." }
 end
 
 -- The way to the goal: with a carriage wall in between, the marker leads through the door. Leaning on the wall is

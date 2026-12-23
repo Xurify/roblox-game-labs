@@ -200,7 +200,15 @@ end
 
 -- what may dissolve when the view presses up against it, so nothing on a wall ever fills the glass
 local thin: { BasePart } = {}
+local bulky: { [BasePart]: number } = {} -- cloth and shelves go altogether, and from further off
 local thinAlpha: { number } = {}
+local function bulk(part: BasePart?, reach: number)
+	if part then
+		bulky[part] = reach
+		table.insert(thin, part)
+		table.insert(thinAlpha, 0)
+	end
+end
 
 local function sconce(car: number, base: CFrame)
 	local bracket = place("sconceBrass", base)
@@ -302,19 +310,22 @@ local function carriage(i: number)
 		end
 		if i >= 3 then
 			for _, s in { -1, 1 } do
-				place("curtain", left * CF(s * 1.75, 0, 0) * CFrame.Angles(0, 0, 0))
+				bulk(place("curtain", left * CF(s * 1.75, 0, 0)), 7)
 				if not isDoor then
-					place("curtain", right * CF(s * 1.75, 0, 0))
+					bulk(place("curtain", right * CF(s * 1.75, 0, 0)), 7)
 				end
 			end
 		end
 		if (i == 2 or i == 4) and not isDoor then
-			place("rack", right * CF(0, 8, 0))
-			place(if (b + i) % 2 == 0 then "caseA" else "caseB", right * CF(-1, 8.05, -1.25))
-			place(
-				if (b + i) % 2 == 0 then "caseB" else "sack",
-				right * CF(1.3, 8.05, -1.2),
-				if (b + i) % 2 == 0 then 1 else 0.62
+			bulk(place("rack", right * CF(0, 8, 0)), 7)
+			bulk(place(if (b + i) % 2 == 0 then "caseA" else "caseB", right * CF(-1, 8.05, -1.25)), 7)
+			bulk(
+				place(
+					if (b + i) % 2 == 0 then "caseB" else "sack",
+					right * CF(1.3, 8.05, -1.2),
+					if (b + i) % 2 == 0 then 1 else 0.62
+				),
+				7
 			)
 		end
 	end
@@ -417,7 +428,7 @@ local function interiors()
 	local coal = place("coal", CF(x2 - 6.6, F + 0.4, -W + 2.9), 1.15)
 	Train.coal = coal
 	place("bunker", CF(x2 - 6.4, F, -W + 6))
-	place("mailRack", facingIn(x2 + 6.4) * CF(0, 0, -1.6))
+	bulk(place("mailRack", facingIn(x2 + 6.4) * CF(0, 0, -1.6)), 8)
 	place("trunk", CF(x2 - 6, F, W - 1.8))
 	place("caseA", CF(x2 - 6.3, F + 2.5, W - 1.7) * ANG(0, rad(8), 0))
 	place("sack", CF(x2 - 1.6, F, W - 1.6), 1.15)
@@ -717,7 +728,20 @@ function Train.step(dt: number, speed: number)
 	if cam then
 		local eye = cam.CFrame.Position
 		for i, p in thin do
-			local want = math.clamp((4.6 - (p.Position - eye).Magnitude) / 1.8, 0, 0.92)
+			local reach = bulky[p]
+			local want
+			if reach then
+				local at = p.CFrame:PointToObjectSpace(eye)
+				local half = p.Size / 2
+				local off = Vector3.new(
+					math.max(0, math.abs(at.X) - half.X),
+					math.max(0, math.abs(at.Y) - half.Y),
+					math.max(0, math.abs(at.Z) - half.Z)
+				).Magnitude
+				want = math.clamp((reach - 3 - off) / 1.8, 0, 1)
+			else
+				want = math.clamp((4.6 - (p.Position - eye).Magnitude) / 1.8, 0, 0.92)
+			end
 			if math.abs(want - thinAlpha[i]) > 0.002 then
 				thinAlpha[i] = want
 				p.LocalTransparencyModifier = want
