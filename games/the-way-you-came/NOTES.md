@@ -1,42 +1,48 @@
 # Notes: The Way You Came
 
-> The game was redesigned on 2026-12-23: docs/design.md, and docs/rules.md for the code. What follows describes the first version.
-
-Step 1 is chapter 1, endless floors, one player. Plan: docs/vision.md. Choices and sources: docs/decisions.md.
+The design is docs/design.md. The rules in code are docs/rules.md. What server and client say is src/shared/Contract.luau.
 
 ## Craft vocabulary
 
-- **Echo**: everything the one behind you does is something you did sixty seconds ago.
-- **Read**: you can always work out where it is from what you did.
-- **Tell**: a sign of it (steps, a click, a lamp, a door) that carries its place.
-- **Dread gap**: the quiet between two tells. Never longer than 45 s, because the tells carry further the longer it is quiet.
-- **Margin**: studs or seconds between you and it at the closest point of a floor. Shrinks from 30 s to 8 s as you climb.
-- **Loop**: a second way round. Every floor has one; the way back with the key must never be the way you came.
-- **Wing**: the part with only one way in, where the key is.
-- **Sight line**: windows across a courtyard, doors in a row. You see it long before it can reach you.
-- **Anchor**: the light over the stair door, the ticking clock by the key, the blue pane over every door.
-- **Release**: the landing. Safe, warm, and the place where the floor is explained by the dollhouse.
-- **Wrong detail**: something small nobody points at (the photograph, the hall painting, the clocks at one minute to).
+- **Line**: your dolls, one every 15 s, all on your one recorded walk.
+- **Meeting**: where you and a doll cross on your way out. The spots follow from how you walked in.
+- **Pocket**: the wide spot before a narrow piece, where you stand aside and look.
+- **Telegraph**: red prints 3 s ahead of a doll, the knock 2.5 s before the front door opens.
+- **Slip out**: the 5 s in which a doll comes in and you go out.
+- **Close pass**: near a doll without touching it. Pays more in a row.
+- **Crash**: two dolls of one line meet. A close pass now is a crash 15 s later.
+- **Chalk**: the prints of your last try, so you can plan the next one.
+- **Greed**: everything you carry only counts outside.
+- **Fast retry**: at most 2.4 s from the touch to walking again.
 
 ## How it is put together
 
-- `src/shared/Sim`: rules without Roblox. House (generator), Walk (solver and routes), Trace (what is replayed), Verdict (the one line), Signs (hearing), Check (is a step possible), Rooms, Finds, Profile, Pacing.
-- `src/server`: Main (remotes, tester), Group (a house belongs to a group: `players`, `behind`), Save.
-- `src/client`: Main (glue), House/* (build a floor), Behind (its body), Landing, Dollhouse, Pictures, Title, Settings, Tester, Sound, Hud, Hands, Night, Watch (what tests can read).
-- The server sends the plan of a floor; the client builds the walls. The server checks steps against the plan.
-- One clock: `workspace:GetServerTimeNow()`. It is the trace at now minus 60.
+- `src/shared/Sim`: rules without Roblox. Night (houses), Run (a night as a state machine), Bots (test players), Check (which steps the server believes), Profile (the save), House and Rooms (what stands where).
+- `src/server`: Main (remotes), Group (up to four people in one house), Save.
+- `src/client/Main`: glue only. Tell messages go through one queue; `night` builds the house and the rest waits for it. One place per frame decides who has the hands and the mouse (`Watch.state == "in"` and the pause sheet shut). It also decides whether a doll you see has reached you.
+- `src/client/World`: everything you see in a night, behind one door. House/* builds rooms, front, traps, gate. Behind (dolls), Prints, Person, Wear (gifts).
+- `src/client/Hud`, `Title`, `Caught`, `Result`, `Settings`: the screens. Kit/Sewing draws all of them. Above is the model of the house seen from above.
+- `src/client/Watch`: what tests can read: state, world, path, and `beats`, a list of what happened and when.
+- Hands never uses the mouse directly: look speed changes what Roblox's own camera just turned, so mouse, thumb and stick feel the same.
+- One clock: `workspace:GetServerTimeNow()`. Pausing moves every start time by the length of the pause.
 
 ## Learned the hard way
 
 - Roblox draws any sky almost black at night, so the moon is the sun at 9.2 o'clock under a painted sky.
-- Glass with any gloss reflects candles and hides who walks on the other side of the court. Panes are invisible.
+- A Modal button frees the mouse even inside a hidden list. Only make them while a screen is open and destroy them with it.
+- The hidden lab cannot lock the mouse, so mouse faults only show in a real Studio window. The routes count Modal buttons instead.
 - The lab's arrow keys arrive as KeypadFour and KeypadSix.
-- Smooth plastic walls show a hard white spot beside every lamp; plaster does not.
-- Furniture is carved while the title is open; a floor never waits for a piece, it is put in place when it is done.
-- Coroutines that each watch their own clock add up: sixteen pieces at 5 ms each is 80 ms in one frame. They share one budget now.
-- A ViewportFrame on a wall stays blank unless its SurfaceGui hangs under PlayerGui (Adornee points at the wall).
-- Hidden test windows on this PC draw 15 frames a second while a Studio window is open on the desktop. Judge milliseconds (`lab/perf.py`), not frames.
+- Glass with any gloss hides who walks behind it. Panes are invisible.
+- A trap set under your own feet is hidden by the person's mittens. It goes on the footprint nearest to 4 studs in front of you.
+- Hidden test windows on this PC draw about 15 frames a second. Judge milliseconds (`lab/perf.py`), not frames.
+
+## Test runs
+
+From the top of the worktree:
+
+- `python lab/playtest.py the-way-you-came --seconds 330 --out lab/out/play` plays nights 1, 2 and 3 with real keys.
+- `python lab/playtest.py the-way-you-came --routes lab/routes/caught --seconds 240 --out lab/out/caught` does the awkward moments: caught, turning in the front door, standing in a sinking gate, pause, nights 4 and 5.
 
 ## State and next steps
 
-See the end of REPORT.md for results and gaps. Step 2 is two to four friends in one house: `Group.players` and `Group.behind` are lists already.
+See the end of REPORT.md.

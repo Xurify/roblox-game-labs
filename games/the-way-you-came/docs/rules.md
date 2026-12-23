@@ -15,8 +15,8 @@
 
 - `lune run scripts/map out.json 1 2 3 4 5 && python scripts/map.py out.json out.png` draws nights from above. Red rings: where a calm player meets doll 1, 2, 3 ... North is up, so left and right are swapped against the view in the game. `4:17` draws night 4 with seed 17.
 - `python scripts/seeds.py 3 1 120` looks for fixed seeds that pass the gates of design section 2. Put the seed and the try into `seeds` in `Night.luau`. **Every change to `grow` in `Night.luau` changes the pinned houses**: run this again.
-- `lune run scripts/dbg 2 wait 1 8` plays one night with one kind of player; `scripts/dbg3 2 1` prints the last seconds before it was caught.
-- `lab/routes/rules` walks a real character through the server alone, without the client. The first lines of each file say how.
+- `lune run scripts/fare` prints how four kinds of players fare on nights 1 to 5.
+- `lab/routes/the-way-you-came.luau` plays nights 1 to 3 with real keys, `lab/routes/caught` the awkward moments.
 
 ## Choices the design left open
 

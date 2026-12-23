@@ -640,12 +640,13 @@ function Run.use(run: Run, id: number, what: string, t: number): boolean
 		openGate(run, t + Config.GateOpen)
 		return true
 	elseif what == "trap" and p.trap then
-		-- on the nearest footprint of your own
+		-- on the footprint of your own nearest to the floor in front of you, where you can see it lie
 		local best: Sample? = nil
 		local near = Config.UseRange
+		local fx, fz = p.x - math.sin(p.yaw) * Config.Ahead, p.z - math.cos(p.yaw) * Config.Ahead
 		for _, s in line.samples do
 			if s[1] >= 0 and s[3] > 1 then
-				local d = dist(s[2], s[3], p.x, p.z)
+				local d = dist(s[2], s[3], fx, fz)
 				if d < near then
 					near, best = d, s
 				end

@@ -1,6 +1,6 @@
 # The Way You Came: the design that gets built
 
-Decided 2026-12-23. Replaces the plan in vision.md. If code and this file disagree, this file wins until somebody measures better.
+Decided 2026-12-23. If code and this file disagree, this file wins until somebody measures better.
 
 **One sentence:** Sneak into a giant dollhouse, carry a lost person out, and get past the dolls that copy everything you did 15 seconds ago.
 

@@ -1,250 +1,322 @@
--- Plays with real keys: arrows turn, W walks, Shift runs, E uses. A calm player who finds the key, watches it walk
--- across the courtyard, takes the other way back, climbs, and does the next floor too.
+-- Plays nights 1, 2 and 3 with real keys, from the title to each result: W and the arrows walk the yarn, E pulls the lever
+-- and sets the trap. Looks at the lit prints like a careful player. Logs every beat of the game and every fall.
 return function(Lab)
+	-- ------------------------------------------------ the same hands for every route: W, S and the arrow keys
 	local RS = game:GetService("ReplicatedStorage")
-	local Walk = require(RS.Shared.Sim.Walk)
-	local House = require(RS.Shared.Sim.House)
+	local Sim = RS:WaitForChild("Shared", 20).Sim
 	local Config = require(RS.Shared.Config)
+	local Bots, Way = require(Sim.Bots), require(Sim.Night)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
 	local cam = workspace.CurrentCamera
-	local function mark(...) Lab.log("T", ...) end
+	local meId = Lab.player.UserId
 	local down = {}
 	local function hold(k, on)
-		if (down[k] or false) ~= on then
-			down[k] = on
-			print("LAB_CMD " .. (on and "keydown " or "keyup ") .. k)
-		end
+		if (down[k] or false) ~= on then down[k] = on print("LAB_CMD " .. (on and "keydown " or "keyup ") .. k) end
 	end
 	local function free() for k in down do hold(k, false) end end
-	local function state(want, max)
+	local lastE = 0
+	local function press(k)
+		if os.clock() - lastE > 0.5 then lastE = os.clock() print("LAB_CMD key " .. (k or "E") .. " 0.07") return true end
+	end
+	local shots = {}
+	local function shot(name) if not shots[name] then shots[name] = true task.spawn(Lab.shot, name) end end
+	local function wait(want, max)
 		local t = os.clock()
 		while Watch.state ~= want and os.clock() - t < (max or 30) do task.wait(0.05) end
+		if Watch.state ~= want then Lab.log("NEVER", want, "still", Watch.state) end
 		return Watch.state == want
 	end
-	local function face(at, tol, max)
-		local t = os.clock()
-		while os.clock() - t < (max or 2.5) do
-			local rel = cam.CFrame:PointToObjectSpace(Vector3.new(at.X, cam.CFrame.Y, at.Z))
-			local yaw = math.atan2(rel.X, -rel.Z)
-			hold("Right", yaw > (tol or 0.06)) hold("Left", yaw < -(tol or 0.06))
-			if math.abs(yaw) <= (tol or 0.06) then break end
-			task.wait()
-		end
-		hold("Left", false) hold("Right", false)
-	end
-	local R = { mark = mark, hold = hold, free = free, state = state, face = face, Watch = Watch, Config = Config, shots = {} }
-	local lastE = 0
-	local function press()
-		if os.clock() - lastE > 0.5 then lastE = os.clock() print("LAB_CMD key E 0.07") return true end
-	end
-	R.press = press
-	-- walks to a spot in the house, switching on lamps on the way and opening doors
-	local function to(w, opt)
-		local t, lastP, stuckAt = os.clock(), nil, os.clock()
-		while os.clock() - t < 14 do
-			if Watch.state ~= "floor" or not Watch.built then free() return false end
-			local root = Lab.root()
-			if not root then return false end
-			local goal = Watch.built.origin + Vector3.new(w.x, 0, w.z)
-			local flat = (goal - root.Position) * Vector3.new(1, 0, 1)
-			if flat.Magnitude < (opt and opt.near or 1.3) then break end
-			local rel = cam.CFrame:PointToObjectSpace(Vector3.new(goal.X, cam.CFrame.Y, goal.Z))
-			local yaw = math.atan2(rel.X, -rel.Z)
-			hold("Right", yaw > 0.07) hold("Left", yaw < -0.07)
-			hold("W", math.abs(yaw) < 0.55)
-			local tg = Watch.target
-			if tg and tg.what == "lamp" and not Watch.built.lamps[tg.id].on and not (opt and opt.dark) then
-				if press() then R.lamps = (R.lamps or 0) + 1 if R.lamps == 1 then mark("first action") end end
-			end
-			if lastP and (root.Position - lastP).Magnitude > 0.5 then stuckAt = os.clock() lastP = root.Position end
-			lastP = lastP or root.Position
-			if os.clock() - stuckAt > 2.5 then mark("STUCK", w.x, w.z, "at", root.Position - Watch.built.origin) stuckAt = os.clock() hold("S", true) task.wait(0.4) hold("S", false) end
-			task.wait()
-		end
-		return true
-	end
-	R.to = to
 	local function here()
-		local p = Lab.root().Position - Watch.built.origin
-		return { x = p.X, z = p.Z }
+		local r, w = Lab.root(), Watch.world
+		return r and w and r.Position - w.origin or nil
 	end
-	R.here = here
-	local function open(id)
-		local b = Watch.built
-		local leaf = b and b.doors[id]
-		if not leaf or leaf.open then return end
-		hold("W", false)
-		face(leaf.at, 0.2)
-		for _ = 1, 5 do
-			local tg = Watch.target
-			if tg and tg.what == "door" and tg.id == id then print("LAB_CMD key E 0.07") end
-			local t = os.clock()
-			while os.clock() - t < 0.7 and not leaf.open do task.wait() end
-			if leaf.open then break end
-			face(leaf.at, 0.1)
-		end
-		if not leaf.open then mark("door would not open", id) end
-		task.wait(0.25)
+	-- turns to a spot in the house; true when it is in front
+	local function turn(x, z, tol)
+		local at = Watch.world.origin + Vector3.new(x, 0, z)
+		local rel = cam.CFrame:PointToObjectSpace(Vector3.new(at.X, cam.CFrame.Y, at.Z))
+		local yaw = math.atan2(rel.X, -rel.Z)
+		hold("Right", yaw > (tol or 0.09)) hold("Left", yaw < -(tol or 0.09))
+		return math.abs(yaw)
 	end
-	-- follows the solver's route
-	local function follow(toRoom, spot, cost, opt)
-		local b = Watch.built
-		local h = b.house
-		local p = here()
-		local room = House.roomAt(h, p.x, p.z)
-		local route = room and Walk.route(h, room.id, p, toRoom, spot, cost)
-		if not route then mark("no route") return false end
-		local n = 0
-		for i, w in route.ways do
-			for _, id in route.doors do
-				local d = h.doors[id]
-				if d.style == "door" and math.abs(d.x - w.x) < 0.1 and math.abs(d.z - w.z) < 0.1 then open(id) n += 1 end
+	-- every beat of the game with its time, falls and pushes
+	local t0, seen, falls = os.clock(), 0, 0
+	task.spawn(function()
+		while true do
+			while seen < #Watch.beats do
+				seen += 1
+				local b = Watch.beats[seen]
+				local d = b.detail
+				if type(d) == "table" then
+					local s = {}
+					for _, k in { "night", "how", "owner", "k", "other", "by", "pay", "row", "seconds", "buttons", "gift", "goalHave", "goalNeed" } do
+						if d[k] ~= nil and k ~= "owner" then table.insert(s, k .. "=" .. tostring(d[k])) end
+					end
+					if d.stars then table.insert(s, "stars=" .. tostring(d.stars[1]) .. "," .. tostring(d.stars[2]) .. "," .. tostring(d.stars[3])) end
+					d = table.concat(s, " ")
+				elseif type(d) == "number" then d = string.format("%.2f", d) end
+				local p = here()
+				Lab.log("BEAT", b.what, d == nil and "" or d, p and string.format("at %.0f,%.0f", p.X, p.Z) or "")
 			end
-			if opt and opt.each then opt.each(i, w, #route.ways) end
-			-- the last spot is the thing itself: stop in front of it
-			local o = { near = if i == #route.ways then 3.2 else nil, dark = opt and opt.dark }
-			if not to(w, o) then return false, route end
+			local r = Lab.root()
+			if r and r.Position.Y < -6 then falls += 1 Lab.log("FALL", r.Position) task.wait(1) end
+			task.wait(0.05)
 		end
-		hold("W", false)
-		return true, route
+	end)
+	-- your own walk at any time, so where doll k is now and in a moment
+	local function walked(t)
+		local p = Watch.path
+		local n = #p
+		if n == 0 or t < p[1][1] or t > p[n][1] then return nil end
+		local a, b = 1, n
+		while b - a > 1 do local m = (a + b) // 2 if p[m][1] <= t then a = m else b = m end end
+		local q = p[b][1] > p[a][1] and (t - p[a][1]) / (p[b][1] - p[a][1]) or 0
+		return p[a][2] + (p[b][2] - p[a][2]) * q, p[a][3] + (p[b][3] - p[a][3]) * q
 	end
-	R.follow = follow
-	function R.key()
-		local b = Watch.built
-		local h = b.house
-		if b.lift then
-			face(b.lift.cord, 0.1)
-			for _ = 1, 4 do
-				if b.lift.pulled then break end
-				print("LAB_CMD key E 0.07") task.wait(0.6)
+	local lanes = {}
+	local function laneOf(plan)
+		lanes[plan.night] = lanes[plan.night] or Bots.lane(plan)
+		return lanes[plan.night]
+	end
+	local function idx(lane, s) return math.clamp(math.floor(s / 0.5) + 1, 1, lane.n) end
+	-- Walks the yarn. o = { dir = 1 or -1, stop = studs of yarn to stop at, each = fn(s, state), blind = true: never looks }
+	-- Ends with "there", "caught", "out" or "stuck".
+	local function follow(o)
+		local w, plan = Watch.world, Watch.plan
+		local lane = laneOf(plan)
+		local dir = o.dir
+		local s, lastS, since = dir == 1 and -8 or lane.length, -99, os.clock()
+		local p0 = here()
+		if p0 then
+			local best = 1e9
+			for i = 1, lane.n do
+				local d = (lane.x[i] - p0.X) ^ 2 + (lane.z[i] - p0.Z) ^ 2
+				if d < best then best = d s = (i - 1) * 0.5 end
 			end
-			mark("cord pulled", tostring(b.lift.pulled), "clock", workspace:GetServerTimeNow() - Watch.began)
-			local s = b.origin + Vector3.new(h.start.x, 0, h.start.z)
-			face(s, 0.05)
-			local t, n = os.clock(), 0
-			while not b.lift.here and os.clock() - t < 60 do
-				task.wait(0.1)
-				local it
-				for _, x in Watch.behind do it = x end
-				if it and it.here and n < 4 and os.clock() - (R.sawAt or 0) > 2.2 then
-					R.sawAt = os.clock() n += 1
-					mark("across", it.pos)
-					Lab.shot("across_" .. n)
+			if p0.Z < -1 then s = p0.Z end
+		end
+		local blocked, off, plan2, think, waited = false, 0, nil, 0, 0
+		while true do
+			local dt = task.wait()
+			if Watch.state ~= "in" or Watch.world ~= w then free() return Watch.state end
+			local p = here()
+			if not p then free() return "stuck" end
+			-- where on the yarn am I
+			if p.Z < -0.5 then s = p.Z else
+				local best, from = 1e9, idx(lane, s)
+				for i = math.max(1, from - 24), math.min(lane.n, from + 24) do
+					local d = (lane.x[i] - p.X) ^ 2 + (lane.z[i] - p.Z) ^ 2
+					if d < best then best = d s = (i - 1) * 0.5 end
 				end
 			end
-			mark("lift here", workspace:GetServerTimeNow() - Watch.began)
-		end
-		for _ = 1, 6 do
-			if Watch.hasKey then break end
-			local k = b.key and b.key.PrimaryPart
-			if k then face(k.Position, 0.1) end
-			print("LAB_CMD key E 0.07") task.wait(0.5)
-		end
-		mark("key", tostring(Watch.hasKey), "clock", workspace:GetServerTimeNow() - Watch.began)
-	end
-	function R.finish(route)
-		local h = Watch.built.house
-		local cost = {}
-		for _, id in route.doors do if not h.doors[id].wing then cost[id] = 300 end end
-		follow(h.exit.room, h.exit, cost)
-		if Watch.state ~= "floor" then return end
-		local door
-		for _, d in h.doors do if d.lock == "stairs" then door = d end end
-		Lab.shot("stairdoor" .. Watch.floor)
-		open(door.id)
-		hold("W", true)
-		to({ x = door.x + door.nx * 5, z = door.z + door.nz * 5 }, { dark = true })
-		free()
-		local t = os.clock()
-		while Watch.state == "floor" and os.clock() - t < 5 do task.wait(0.05) end
-		mark("floor done", Watch.floor, "clock", workspace:GetServerTimeNow() - Watch.began)
-	end
-	function R.landing(tag)
-		if not state("replay", 12) then mark("no replay, state", Watch.state) end
-		task.wait(3.2) Lab.shot("replay_" .. tag .. "a")
-		state("line", 14) task.wait(1.6) Lab.shot("replay_" .. tag .. "b")
-		local l = Lab.find("Line")
-		mark("LINE", l and l.Text)
-		if not state("climb", 14) then return end
-		local land = Watch.landing
-		task.wait(0.3) Lab.shot("landing_" .. tag)
-		local function walk(x, z)
-			local t = os.clock()
-			while os.clock() - t < 9 and Watch.state == "climb" do
-				local goal = land.origin + Vector3.new(x, 0, z)
-				local flat = (goal - Lab.root().Position) * Vector3.new(1, 0, 1)
-				if flat.Magnitude < 1.4 then break end
-				local rel = cam.CFrame:PointToObjectSpace(Vector3.new(goal.X, cam.CFrame.Y, goal.Z))
-				local yaw = math.atan2(rel.X, -rel.Z)
-				hold("Right", yaw > 0.07) hold("Left", yaw < -0.07) hold("W", math.abs(yaw) < 0.5)
-				task.wait()
+			if o.each and o.each(s, p) == false then free() return "there" end
+			if (dir == 1 and s >= o.stop) or (dir == -1 and s <= o.stop) then free() return "there" end
+			local i = idx(lane, s)
+			local began = Watch.began
+			local now = began and w.now - began or 0
+			local dolls = {}
+			if began and w.lines[meId] then
+				for k = 1, math.floor(now / 15) + 1 do
+					local d = w.lines[meId].dolls[k]
+					if (d and d.here) or (now - 15 * k > -2.6 and now - 15 * k < 0) then table.insert(dolls, k) end
+				end
+			end
+			local go, hide = true, false
+			local g = lane.gate
+			if g and w.gate and w.gate.up < 0.8 then
+				local ahead = (g - s) * dir
+				if ahead > -0.5 and ahead < 4 then
+					go, hide = false, dir == -1
+					if dir == 1 and Watch.target == "lever" then press() end
+				end
+			end
+			if dir == -1 and s < 11 and not w.open then go, hide = false, true end
+			if not o.blind and dir == -1 then
+				-- in front of a narrow piece: is somebody in it, or about to be?
+				local a
+				for ahead = 0, 12 do
+					local j = i + ahead * dir
+					if j >= 1 and j <= lane.n and lane.narrow[j] and not lane.narrow[i] then a = (j - 1) * 0.5 break end
+				end
+				blocked = false
+				if a then
+					local e = a
+					while e > 0 and e < lane.length and lane.narrow[idx(lane, e)] do e += dir * 0.5 end
+					local mx, mz = lane.x[idx(lane, (a + e) / 2)], lane.z[idx(lane, (a + e) / 2)]
+					for _, k in dolls do
+						for q = 0, 3.2, 0.25 do
+							local x, z = walked(now + q - 15 * k)
+							if x and (x - mx) ^ 2 + (z - mz) ^ 2 < 100 then blocked = true end
+						end
+					end
+					if blocked then go, hide = false, true waited += dt end
+				end
+			end
+			if not o.blind and os.clock() > think then
+				think = os.clock() + 0.1
+				plan2 = nil
+				local paths = {}
+				for _, k in dolls do
+					local list, near = {}, false
+					for q = 0, 13 do
+						local x, z = walked(now + q * 0.2 - 15 * k)
+						list[q] = x and { x, z } or false
+						if x and (x - p.X) ^ 2 + (z - p.Z) ^ 2 < 900 then near = true end
+					end
+					if near then table.insert(paths, list) end
+				end
+				if #paths > 0 then
+					local v, best = 10.5, -1e9
+					for _, move in { 1, 0, -1 } do
+						if move == 1 and not go then continue end
+						for q2 = -7, 7 do
+							if q2 < -lane.left[i] - 0.9 or q2 > lane.right[i] + 0.9 then continue end
+							local least = 9
+							for q = 0, 13 do
+								local ahead = q * 0.2
+								local js = idx(lane, s + v * ahead * dir * move)
+								local f = math.clamp(off + math.clamp(q2 - off, -7 * ahead, 7 * ahead), -lane.left[js], lane.right[js])
+								local x, z = lane.x[js] + lane.nx[js] * f, lane.z[js] + lane.nz[js] * f
+								for _, l in paths do
+									if l[q] then least = math.min(least, math.sqrt((x - l[q][1]) ^ 2 + (z - l[q][2]) ^ 2)) end
+								end
+							end
+							local worth = math.min(least, 4.2) * 3 - math.abs(q2 - off) * 0.1 - (move == 1 and 0 or move == 0 and 2 or 5)
+							if worth > best then best = worth plan2 = { move, q2, least } end
+						end
+					end
+				end
+			end
+			-- where the feet should go
+			local want = dir == 1 and math.min(lane.right[i], 2.5) or -math.min(lane.left[i], 2.5)
+			if o.off then want = math.clamp(o.off, -lane.left[i], lane.right[i]) end
+			local back = false
+			if plan2 and plan2[3] < 9 then
+				want = plan2[2]
+				if plan2[1] <= 0 then go = false back = plan2[1] < 0 end
+			elseif hide then
+				want = lane.right[i] > lane.left[i] and math.min(lane.right[i], 5) or -math.min(lane.left[i], 5)
+			end
+			if dir == 1 and s > lane.length - 10 then want = 0 end
+			local lv = plan.lever
+			if dir == 1 and lv and lane.lever and math.abs(s - lane.lever) < 8 and w.gate and w.gate.up < 0.5 and Watch.target ~= "lever" then
+				local side = (lv.x - lane.x[i]) * lane.nx[i] + (lv.z - lane.z[i]) * lane.nz[i]
+				want = math.clamp(side, -lane.left[i], lane.right[i])
+			end
+			off += math.clamp(want - off, -9 * dt, 9 * dt)
+			if s < 0 then
+				-- the porch: straight through the door
+				local yaw = turn(plan.start.x, p.Z + 6 * dir, 0.09)
+				hold("W", yaw < 0.5) hold("S", false)
+			else
+				local step = go and 4 or 0
+				local j = idx(lane, s + step * dir)
+				local f = math.clamp(off, -lane.left[j], lane.right[j])
+				local tx, tz = lane.x[j] + lane.nx[j] * f, lane.z[j] + lane.nz[j] * f
+				local far = math.sqrt((tx - p.X) ^ 2 + (tz - p.Z) ^ 2)
+				if go then
+					if s < 4 and dir == -1 then tx, tz = plan.start.x, -6 end
+					local yaw = turn(tx, tz)
+					hold("W", yaw < 0.7) hold("S", false) hold("A", false) hold("D", false)
+				else
+					-- stand aside, eyes on the way ahead
+					local q = idx(lane, s + 8 * dir)
+					turn(lane.x[q], lane.z[q], 0.2)
+					local rel = cam.CFrame:VectorToObjectSpace(Vector3.new(tx - p.X, 0, tz - p.Z))
+					hold("D", far > 0.7 and rel.X > 0.5) hold("A", far > 0.7 and rel.X < -0.5)
+					hold("W", far > 0.7 and rel.Z < -0.6) hold("S", back or (far > 0.7 and rel.Z > 0.6))
+				end
+				if go or far > 1 then
+					if math.abs(s - lastS) > 1 then lastS, since = s, os.clock() end
+				else since = os.clock() end
+				if os.clock() - since > 4 then
+					Lab.log("STUCK at", string.format("%.0f,%.0f yarn %.0f", p.X, p.Z, s))
+					since = os.clock()
+					hold("W", false) hold("S", true) task.wait(0.5) hold("S", false)
+				end
 			end
 		end
-		local p = Lab.root().Position - land.origin
-		if p.X > 15 then walk(25, 26) end
-		walk(5, 27) walk(2.6, 35) walk(12, 35) walk(23, 35) walk(26, 36) walk(26, 46)
-		free()
-		state("floor", 6)
-		mark("on floor", Watch.floor, Watch.state)
 	end
-	function R.signs()
-		local from, last, worst, first = Watch.began + 60, nil, 0, nil
-		local kinds = {}
-		for _, s in Watch.signs do
-			kinds[s.kind] = (kinds[s.kind] or 0) + 1
-			if s.t >= Watch.began then first = first or s.t - Watch.began if last then worst = math.max(worst, s.t - last) end last = s.t end
+	-- ------------------------------------------------ one night, from the porch to the result
+	local function night(n)
+		if not wait("in", 40) then return false end
+		local w, plan = Watch.world, Watch.plan
+		local lane = laneOf(plan)
+		local tag = "n" .. plan.night .. "_"
+		local start = os.clock()
+		Lab.log("NIGHT", plan.night, plan.name, "yarn", math.floor(lane.length), "most", plan.most)
+		task.wait(0.7)
+		shot(tag .. "porch")
+		task.wait(0.5)
+		local function tick(s)
+			if Watch.target == "trap" and s > 20 and w.carrying then press() end
+			if w.holding then shot(tag .. "trap_in_hand") end
+			if w.near < 9 then shot(tag .. "doll_near") end
+			if w.gate and w.gate.up > 0.6 then shot(tag .. "gate_open") end
 		end
-		local k = {}
-		for a, n in kinds do table.insert(k, a .. "=" .. n) end
-		mark("SIGNS floor", Watch.floor, "first", first, "longest gap", worst, table.concat(k, " "))
-	end
-	local t0 = os.clock()
-	task.wait(2) Lab.shot("title")
-	print("LAB_CMD key Return 0.1")
-	if not state("floor", 25) then print("LAB_CMD key E 0.1") state("floor", 20) end
-	local started = os.clock()
-	mark("in the house after", started - t0, "load s", Watch.loads[1])
-	task.spawn(function()
-		local Furniture = require(client:WaitForChild("House", 5):WaitForChild("Furniture", 5))
-		while not Furniture.loaded do task.wait(0.2) end
-		mark("all furniture carved, longest slice ms", Furniture.longest * 1000)
-	end)
-	task.wait(1.2) Lab.shot("start")
-	-- The lab keeps the mouse free, so it can't feel this one: a Modal button frees it even inside a hidden list.
-	for _, d in Lab.gui:GetDescendants() do
-		if d:IsA("GuiButton") and d.Modal and d.Visible then error("the mouse can't turn you: " .. d:GetFullName() .. " is Modal") end
-	end
-	local b = Watch.built
-	-- the stairs are seen first
-	local ok, route = follow(b.house.key.room, b.house.key, nil, { each = function(i, _, n)
-		if i == 4 or i == 6 then Lab.shot("hall_" .. i) end
-		-- the key's room, from its door
-		if i == n then
-			hold("W", false)
-			face(b.origin + Vector3.new(b.house.key.x, 0, b.house.key.z), 0.08)
-			Lab.shot("keyroom")
+		local try = 0
+		while Watch.state ~= "out" and try < 6 do
+			try += 1
+			local shotAt = { [math.floor(lane.length * 0.3)] = "in1", [math.floor(lane.length * 0.65)] = "in2" }
+			local r = follow({ dir = 1, stop = lane.length - 1.5, each = function(s)
+				for at, name in shotAt do if s > at then shotAt[at] = nil shot(tag .. name) end end
+				if s > lane.length - 12 then shot(tag .. "person") end
+				tick(s)
+				if w.carrying then return false end
+			end })
+			if r == "there" then
+				if not w.carrying then Lab.log("AT THE PERSON, NOT CARRYING") hold("W", true) task.wait(0.5) hold("W", false) end
+				task.wait(0.5)
+				local got = 0
+				r = follow({ dir = -1, stop = -4, each = function(s)
+					tick(s)
+					if s < lane.length * 0.7 then shot(tag .. "back1") end
+					if s < 16 then shot(tag .. "back_door") end
+					if #Watch.beats > got then got = #Watch.beats local b = Watch.beats[got] if b.what == "close" or b.what == "broken" then shot(tag .. b.what) end end
+				end })
+			end
+			free()
+			if r == "caught" or Watch.state == "caught" then
+				local c = os.clock()
+				task.wait(0.25) shot(tag .. "caught1") task.wait(1) shot(tag .. "caught2")
+				wait("in", 8)
+				Lab.log("BACK AFTER", string.format("%.2f", os.clock() - c))
+			elseif r == "stuck" or r == "there" then
+				Lab.log("ENDED", r, Watch.state) task.wait(1.5)
+				if Watch.state == "in" then break end
+			end
 		end
-	end })
-	mark("at the key", ok, "clock", workspace:GetServerTimeNow() - Watch.began)
-	R.key()
-	R.finish(route)
-	R.signs()
-	mark("floor 1 took", os.clock() - started)
-	R.landing("1")
-	-- second floor: the same, in the dark places too
-	b = Watch.built
-	if b and Watch.state == "floor" then
-		mark("floor", Watch.floor, b.house.plan, b.house.mood, "load s", Watch.loads[#Watch.loads])
-		local n = 0
-		ok, route = follow(b.house.key.room, b.house.key, nil, { each = function(i)
-			if i % 6 == 3 and n < 4 then n += 1 Lab.shot("two_" .. n) end
-		end })
-		Lab.shot("two_key")
-		R.key()
-		R.finish(route)
-		R.landing("2")
+		Lab.log("NIGHT", plan.night, Watch.state, "after", string.format("%.1f", os.clock() - start), "s, tries", try)
+		if Watch.state ~= "out" then return false end
+		task.wait(1.4) shot(tag .. "outside")
+		local t = os.clock()
+		while not (Lab.find("Next") or Lab.find("Again")) and os.clock() - t < 12 do task.wait(0.1) end
+		task.wait(3.2) shot(tag .. "result")
+		task.wait(1)
+		Lab.audit(tag .. "result")
+		return true
+	end
+	-- ------------------------------------------------ title
+	wait("title", 40)
+	local t = os.clock()
+	while not Lab.find("Play") and os.clock() - t < 30 do task.wait(0.1) end
+	task.wait(2.5)
+	Lab.shot("title")
+	Lab.audit("title")
+	Lab.log("T play pressed")
+	Lab.click("Play")
+	for n = 1, 3 do
+		if not night(n) then break end
+		if n < 3 then
+			local plan = Watch.plan
+			for _ = 1, 4 do
+				press("Return")
+				local c = os.clock()
+				while (Watch.plan == plan or Watch.state ~= "in") and os.clock() - c < 8 do task.wait(0.1) end
+				if Watch.plan ~= plan then break end
+			end
+		end
 	end
 	free()
-	mark("end, state", Watch.state, "floor", Watch.floor)
+	Lab.log("FALLS", falls, "BEATS", #Watch.beats)
 end

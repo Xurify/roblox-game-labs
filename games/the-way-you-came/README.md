@@ -1,41 +1,42 @@
 # The Way You Came
 
-A horror game about walking away from yourself. Something walks exactly where you walked, one minute behind you. It takes the same steps, stops where you stopped, opens the doors you opened. A lamp you switched on goes out when it gets there. If it reaches you, the floor is over.
+Sneak into a giant dollhouse, carry a lost person out, and get past the dolls that copy everything you did 15 seconds ago.
 
-It never cheats. The house might.
+The dolls are you. They wear your clothes and walk your exact steps. How hard a night gets depends on how you walked in.
 
 ## In pictures
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/1-title.jpg" alt=""><br>The house at night. One more window lights up for every floor you climb.</td>
-<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/5-key-room.jpg" alt=""><br>The key's room. A small lift brings the key up, and you wait at the windows.</td>
+<td width="50%" valign="top"><img src="docs/pictures/1-title.jpg" alt=""><br>The house at night.</td>
+<td width="50%" valign="top"><img src="docs/pictures/2-find.jpg" alt=""><br>Follow the yarn to the person.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/2-far-away.jpg" alt=""><br>One minute behind you, in the hall you just walked through.</td>
-<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/3-lamp-goes-out.jpg" alt=""><br>Every lamp you switched on goes out when it gets there.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/4-close.jpg" alt=""><br>Your hair, your clothes, a wooden face.</td>
-<td width="50%" valign="top"><img src="../../docs/pictures/the-way-you-came/6-dollhouse.jpg" alt=""><br>The landing: a model of the floor plays both walks and stops where you were closest.</td>
+<td width="50%" valign="top"><img src="docs/pictures/3-doll.jpg" alt=""><br>Now you have to get back past your own dolls.</td>
+<td width="50%" valign="top"><img src="docs/pictures/4-result.jpg" alt=""><br>The whole run from above.</td>
 </tr>
 </table>
 
-Where the idea comes from, with links: [INSPIRATION.md](INSPIRATION.md).
-
 ## Play
 
-1. Build the place: `rojo build -o build/the-way-you-came.rbxl` (or `bash scripts/check.sh`, which also runs every check).
+1. Run `bash scripts/check.sh`. It checks everything and builds the place.
 2. Open `build/the-way-you-came.rbxl` in Roblox Studio and press Play (F5).
-3. For a phone screen use Test > Device. For two players use Test > Clients and Servers: each gets their own house.
+3. For a phone screen use Test > Device. For two to four players use Test > Clients and Servers: everybody is in the same house.
 
-Wear headphones. The game is made to be heard.
+Wear headphones.
 
-## What you do
+## How to play
 
-Find the key, find the stairs with the light above the door, and don't go back the way you came. A clock ticks beside the key, so you can hear your way to it. Every floor has more than one way round, and every floor is different.
+- Go in and follow the yarn. Walk into the person to pick them up, then walk back to the front door.
+- 15 seconds after you went in, your first doll comes in and walks where you walked. Then one more every 15 seconds.
+- Red footprints: a doll is about to step there. White footprints: you walked there, so a doll will too.
+- The front door is locked. It only opens when a doll comes in. Listen for the knock, step aside, slip out.
+- Two of your dolls that meet break each other. That pays buttons, and so does passing one closely.
+- A mousetrap goes on your own footprints. The next doll that steps there breaks.
+- A lever opens the gate for 5 seconds. Your dolls pull it again when they get there, and that is how you get back out.
+- Caught: you are back on the porch in about two seconds, and the house is the same.
 
-On the landing between two floors stands a model of the floor you just left. Two pegs walk your minute again and stop at the moment you were closest.
+Every person you save gives you something to wear. Your dolls wear it too.
 
 ## Controls
 
@@ -43,19 +44,21 @@ On the landing between two floors stands a model of the floor you just left. Two
 |---|---|---|---|
 | Walk | WASD | Left stick | Left thumb |
 | Look | Mouse, or left and right arrow | Right stick | Drag on the right |
-| Run | Shift | L2 or press the left stick | Run button |
-| Use | E | X or A | Use button |
-| Settings, leave | Tab | Select | The three dots, top right |
+| Set the trap, pull the lever | E | X or A | The round button |
+| Pause and settings | Tab or P | Select | The pause button |
 
-Settings: sound captions on or off, and how strong the fright is (gentle, normal, strong). Gentle is brighter, quieter, and cuts to black instead of showing you its face.
+Settings: sound, how scary it is (1 to 3), look speed, captions for sounds. Alone, the pause really stops the night.
 
 ## In Studio
 
-F2, or the small T at the top right, opens a tester list: jump to a floor, take the key, finish a floor, get caught, see it through walls, set the lit windows, leave and come back, forget the save. It only exists in Studio.
+F2, or the small T at the top, opens a tester list: go to any night, get the person, the treasure or a trap, bring the next doll, get caught, win, fill the jar, get all gifts, leave and come back, forget the save. It only exists in Studio.
 
 ## Files
 
-- `docs/vision.md`: what the game should become
+- `docs/design.md`: the rules and the look. It wins every argument
+- `docs/rules.md`: where the rules are in the code, and the tools for the houses
 - `docs/decisions.md`: every choice, where it comes from, and what speaks against it
+- `docs/sounds.md`: every sound with its number
 - `NOTES.md`: how the code is put together
 - `REPORT.md`: a one-minute test, what was measured, what is missing
+- `INSPIRATION.md`: games and films we learned from

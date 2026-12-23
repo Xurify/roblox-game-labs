@@ -16,6 +16,7 @@ local Config = {
 	Pick = 3.2, -- person, treasure, trap
 	PickButton = 2.8,
 	UseRange = 7, -- lever, and how far the nearest footprint may be
+	Ahead = 4, -- a trap goes on the footprint nearest to this far in front of you
 	SnapRange = 1.6, -- a doll this close to a set trap steps on it
 	ClosePay = { 3, 5, 8 }, -- in a row
 	CrashPay = 5,

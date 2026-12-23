@@ -20,7 +20,9 @@
 --   w.on = function(what, pos, k)             for sounds: "knock" "door" "shut" "enter" "step" "burst" "snap" "lever"
 --                                             "gate" "gateshut" "button" "treasure" "person" "trap" "set" "drop"
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Here = script.Parent
+local Config = require(ReplicatedStorage:WaitForChild("Shared", 10).Config)
 local Build = require(Here.House.Build)
 local Front = require(Here.House.Front)
 local Furniture = require(Here.House.Furniture)
@@ -643,7 +645,10 @@ function World.step(self: World, now: number, dt: number)
 				* cf(o * 0.62)
 		end
 		self.ghost = nil
-		local near = if me then self.prints:nearest(me.X, me.Z, 7, self.opts.me) else nil
+		-- the same footprint the server will pick (Sim/Run.use)
+		local look = cam.CFrame.LookVector * v3(1, 0, 1)
+		local spot = if me and look.Magnitude > 0.05 then me + look.Unit * Config.Ahead else me
+		local near = if spot then self.prints:nearest(spot.X, spot.Z, Config.UseRange, self.opts.me) else nil
 		local pale = self.ghosted
 		if near and pale then
 			self.ghost = { x = near.x, z = near.z, yaw = near.yaw }
@@ -681,6 +686,17 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 	self.person:hide(true)
 	local step = self.origin + v3(self.plan.start.x, 0, 0)
 	local from, to = step + v3(7, 1.6, -27), step + v3(4.5, 2.4, -23)
+	local eyes0, eyes1 = step + v3(-3.2, 3.2, -3), step + v3(-0.6, 3.2, -3)
+	if not final then
+		-- nearer: you on the top step in what you just got, and they run past you to the fire
+		from, to = step + v3(4.5, 1.9, -20.5), step + v3(3.2, 2.3, -18.5)
+		eyes0, eyes1 = step + v3(-0.6, 2.7, -8), step + v3(-1.6, 2.5, -9)
+		local c = Players.LocalPlayer.Character
+		local hum = c and c:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum:MoveTo(step + v3(1.6, 0, -8.6))
+		end
+	end
 	self.staged = true
 	self.front:door(true)
 	self.front:arrive(self.who, nil)
@@ -714,7 +730,7 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 			k = k * k * (3 - 2 * k)
 			cam.CameraType = Enum.CameraType.Scriptable
 			cam.FieldOfView = 58
-			cam.CFrame = CFrame.lookAt(from:Lerp(to, k), step + v3(-3.2 + 2.6 * k, 3.2, -3))
+			cam.CFrame = CFrame.lookAt(from:Lerp(to, k), eyes0:Lerp(eyes1, k))
 			game:GetService("RunService").RenderStepped:Wait()
 		end
 		cam.CameraType = was
