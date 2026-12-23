@@ -26,6 +26,8 @@ local Title = require(Here.Title)
 local Night = require(Here.Night)
 local Pictures = require(Here.Pictures)
 local Settings = require(Here.Settings)
+local Sewing = require(Here.Kit.Sewing)
+local Words = require(Here.Words)
 local Tester = require(Here.Tester)
 
 local me = Players.LocalPlayer
@@ -123,13 +125,8 @@ local function buildFloor(pack: any, slice: number)
 	return b
 end
 
-local function toKey(floor: number)
-	Hud.goal(
-		"Find the key",
-		if floor == 1
-			then "It is in the lit room across the courtyard."
-			else "Floor " .. floor .. ". A clock ticks beside it."
-	)
+local function toKey(_floor: number)
+	Hud.goal(nil, "Find the key")
 end
 
 local function enter(b: Build.Built, floor: number)
@@ -163,8 +160,7 @@ end
 local function toTitle(climbed: number, lit: boolean?)
 	Settings.inside(false)
 	Hands.free(false)
-	Hud.walking(false)
-	Hud.quiet()
+	Hud.show(false)
 	Hud.fade(1, 0.5, true)
 	clearBehind()
 	if built then
@@ -179,7 +175,21 @@ local function toTitle(climbed: number, lit: boolean?)
 	Watch.state = "title"
 	Furniture.slice = 0.012
 	Night.title()
-	Title.open(climbed, begin, lit == true)
+	-- old rules: floors stand in for nights until the new server says who is out
+	local saved = {}
+	for i = 1, math.min(climbed, 5) do
+		saved[i] = (Words.person(i))
+	end
+	Title.open({
+		night = math.min(climbed + 1, 6),
+		most = math.min(climbed + 1, 6),
+		stars = {},
+		saved = saved,
+		newest = if lit then saved[#saved] else nil,
+		buttons = 0,
+		paint = "",
+		paints = {},
+	}, { play = begin, paint = function() end })
 	Hud.fade(0, 1.6)
 end
 
@@ -205,7 +215,7 @@ local function replay(l: Landing.Landing, result: any)
 	end
 	Watch.state = "replay"
 	Hands.free(false)
-	Hud.walking(false)
+	Hud.show(false)
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
 	local from, fov = cam.CFrame, cam.FieldOfView
@@ -236,7 +246,6 @@ local function replay(l: Landing.Landing, result: any)
 	end)
 	Sound.play("closest")
 	Watch.state = "line"
-	Hud.line(result.line, 6, 0.84)
 	if result.caught then
 		-- your peg falls over, quietly
 		local peg = doll.pegs.you
@@ -267,7 +276,7 @@ local function replay(l: Landing.Landing, result: any)
 		end
 		camera(goal.Position, goal.Position + goal.LookVector)
 	end
-	Hud.walking(true)
+	Hud.show(true)
 	Hands.free(true)
 end
 
@@ -348,9 +357,9 @@ local function onLanding(pack: any)
 	replay(l, result)
 	Watch.state = "climb"
 	-- also when there was nothing to replay
-	Hud.walking(true)
+	Hud.show(true)
 	Hands.free(true)
-	Hud.goal("Go up", "The next floor is at the top of the stairs.")
+	Hud.goal(nil, "Go up")
 	while not ready do
 		task.wait()
 	end
@@ -378,8 +387,7 @@ end
 local function caught(by: number?)
 	Watch.state = "caught"
 	Hands.free(false)
-	Hud.walking(false)
-	Hud.quiet()
+	Hud.show(false)
 	local cam = workspace.CurrentCamera
 	local b = by and others[by]
 	Sound.hum(0, 10)
@@ -526,8 +534,7 @@ local handlers: { [string]: (any) -> () } = {}
 handlers.hello = function(d)
 	strength = d.strength
 	Hud.captions = d.captions
-	Settings.captions, Settings.strength = d.captions, d.strength
-	Settings.refresh()
+	Settings.set({ captions = d.captions, scary = d.strength })
 	Watch.title = d
 	if Watch.state == "title" and not built then
 		toTitle(d.climbed)
@@ -565,7 +572,7 @@ handlers.floor = function(pack)
 	local eyes = (pack.origin :: Vector3) + Vector3.new(s.x, 4.6, s.z)
 	camera(eyes, eyes + Vector3.new(0, -0.1, 10))
 	Watch.state = "floor"
-	Hud.walking(true)
+	Hud.show(true)
 	Hands.free(true)
 	Settings.inside(true)
 	Hud.fade(0, 1.6)
@@ -577,15 +584,6 @@ handlers.began = function(d)
 	end
 	if built and not others[d.owner] then
 		others[d.owner] = Behind.new(d.owner, built.origin, world)
-	end
-	-- the one rule, said while there is still time to use it
-	local b = built
-	if b and Watch.floor == 1 then
-		task.delay(7, function()
-			if built == b and Watch.state == "floor" then
-				Hud.line("Something walks exactly where you walk, one minute behind you.", 7)
-			end
-		end)
 	end
 end
 handlers.behind = function(d)
@@ -644,14 +642,14 @@ handlers.locked = function(d)
 		Sound.play("rattle")
 		local door = b and b.house.doors[d.id]
 		if door and door.lock == "stairs" then
-			Hud.goal("Find the key", "This door leads up. It needs the key.")
+			Hud.goal(nil, "Find the key")
 		elseif door and door.lock == "bolt" then
 			Hud.caption("bolted from the other side", 1)
 		end
 	end
 end
 handlers.lift = function(d)
-	Hud.goal("Wait for the key", "The little lift is bringing it up. Look out of the window.")
+	Hud.goal(nil, "Wait for the key")
 	if built and built.lift then
 		built.lift.start(d.at, now())
 		Sound.play("switch", 0.6)
@@ -669,7 +667,7 @@ handlers.key = function()
 		b.key = nil
 	end
 	Sound.play("key")
-	Hud.goal("Go up the stairs", "They are behind the door with the light above it.")
+	Hud.goal(nil, "Go up the stairs")
 	-- nobody looks at the stairs now: put them up behind their door
 	if b and not landing then
 		local s = b.house.stair
@@ -693,11 +691,10 @@ handlers.key = function()
 end
 handlers.find = function(d)
 	local b = built
-	if b and b.finds[d.id] then
-		b.finds[d.id]:Destroy()
+	if b and b.finds[d.id :: number] then
+		b.finds[d.id :: number]:Destroy()
 	end
 	Sound.play("paper")
-	Hud.line(d.say, 5)
 end
 handlers.caught = function(d)
 	caught(d.by)
@@ -784,7 +781,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local aimed = aim()
 	Watch.target = aimed
-	Hud.target(if aimed then aimed.at else nil)
+	Hud.marker(if aimed then aimed.at else nil)
+	Hud.use(if aimed then "hand" else nil)
 	local t = now()
 	-- a clock stands beside the key: you can hear your way to it
 	if b and r and b.key and not b.lift and Watch.state == "floor" and t > clockAt then
@@ -862,7 +860,6 @@ RunService.RenderStepped:Connect(function(dt)
 							Watch.sign("seen")
 							if not shown and Watch.floor == 1 then
 								shown = true
-								Hud.line("Don't go back the way you came.", 6)
 							end
 						end
 					else
@@ -884,28 +881,31 @@ RunService.RenderStepped:Connect(function(dt)
 	Night.step(dt, nearest)
 end)
 
-Hud.touch(function()
+Hud.onUse = function()
 	Hands.onUse()
-end, function(on)
-	Hands.running = on
-end)
+end
 Settings.changed = function()
-	Hud.captions = Settings.captions
-	strength = Settings.strength
+	strength = Settings.values.scary
 	local b = built
 	if b then
 		b.strength = if strength == 1 then 1.2 else 1
 		Night.mood(b.mood, strength)
 	end
-	ask:FireServer("settings", { captions = Settings.captions, strength = strength })
+	ask:FireServer("settings", { captions = Settings.values.captions, strength = strength })
 end
-Settings.leave = function()
+Settings.onLeave = function()
 	ask:FireServer("title")
 end
 Tester.open(function(what, value)
 	ask:FireServer("test", what, value)
 end)
+Sewing.sound = function(cue)
+	if cue == "press" then
+		Sound.play("switch", 0.5)
+	end
+end
 Hud.cut(1)
+Sewing.load()
 Furniture.load()
 task.spawn(Pictures.load)
 task.spawn(Doll.load)

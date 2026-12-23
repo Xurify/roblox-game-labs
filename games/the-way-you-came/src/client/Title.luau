@@ -1,16 +1,43 @@
 --!strict
--- The house from outside, at night: a handmade model with one lit window for every floor you have climbed.
+-- The house from outside at night: title and porch are one set with two camera positions.
+--   Title.open(info, acts)     info: see Info below, acts: { play = fn(night), paint = fn(name) }
+--                              nothing won yet: the name and Play. After the first win the camera goes on to the porch:
+--                              the night on a tape with arrows, its three stars, the jar and the paint button
+--   Title.close()              takes the words and the camera away, the set stays
+--   Title.pack()               throws the set away (while you are inside)
+--   Title.isOpen()
+-- You walk the button path to the door, and wooden copies of you follow on the same steps, red prints ahead of them.
+-- A lit window for everybody who is out; they sit at the fire. Uses Person.luau for them if it is there, else Pegs.
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Hud = require(script.Parent.Hud)
+local Doll = require(script.Parent.Doll)
+local Figure = require(script.Parent.Figure)
 local Mesh = require(script.Parent.Kit.Mesh)
+local Motion = require(script.Parent.Kit.Motion)
+local Screen = require(script.Parent.Kit.Screen)
+local Sewing = require(script.Parent.Kit.Sewing)
 local Make = require(script.Parent.House.Make)
-local Sound = require(script.Parent.Sound)
+local Pegs = require(script.Parent.Pegs)
 local Settings = require(script.Parent.Settings)
+local Words = require(script.Parent.Words)
+
+export type Info = {
+	night: number, -- the one on offer
+	most: number, -- the highest you may play
+	stars: { [number]: { boolean } }, -- per night: person, treasure, goal
+	saved: { string }, -- who sits at the fire, in order; "" = you
+	newest: string?, -- just came out: walks to the fire, a window lights up
+	buttons: number, -- in the jar
+	paint: string, -- "" or one of paints
+	paints: { string }, -- what you own
+}
+export type Acts = { play: (number) -> (), paint: (string) -> () }
 
 local Title = {}
 local part = Make.part
@@ -29,6 +56,15 @@ local WIDE, DEEP, STOREY = 34, 20, 9
 local ACROSS = 5
 local LIT = { rgb(255, 196, 112), rgb(255, 178, 92), rgb(255, 210, 140), rgb(250, 166, 88) }
 local BLIND = rgb(24, 34, 66)
+local JAR = 60 -- buttons for the next paint
+-- which window belongs to the first, second ... person
+local WINDOWS = { 8, 6, 12, 10, 14, 5, 11, 9, 13, 7 }
+Title.paints = {
+	china = rgb(214, 228, 250),
+	gold = rgb(255, 201, 74),
+	moss = rgb(112, 160, 92),
+	lacquer = rgb(38, 32, 44),
+} :: { [string]: Color3 }
 
 local world: Folder? = nil
 local panes: { { pane: BasePart, curtain: BasePart?, light: PointLight? } } = {}
@@ -36,6 +72,15 @@ local storeys = 0
 local conn: RBXScriptConnection? = nil
 local ui: Frame? = nil
 local inputs: { RBXScriptConnection } = {}
+local hinge: Model? = nil
+local hingeAt = CFrame.identity
+local people: { any } = {}
+local figures: { Figure.Figure } = {}
+local glowing: { BasePart } = {}
+local fireAt = AT * cf(10.5, 0, -DEEP / 2 - 11)
+local fireParts: { BasePart } = {}
+local fireLight: PointLight? = nil
+local fill: BasePart? = nil
 
 local function window(into: Instance, at: CFrame, w: number, h: number, trim: Color3): BasePart
 	local pane = part(into, v3(w, h, 0.2), at * cf(0, 0, 0.1), BLIND, Mat.SmoothPlastic)
@@ -74,47 +119,6 @@ local function light(i: number, on: boolean)
 	end
 end
 
--- Somebody walks past a lit window. A few seconds later somebody walks past it again.
-local function pass(i: number)
-	local w = panes[i]
-	if not w or not w.pane.Parent then
-		return
-	end
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0
-	gui.ClipsDescendants = true
-	local who = Instance.new("Frame")
-	who.BackgroundTransparency = 1
-	who.AnchorPoint = Vector2.new(0.5, 1)
-	who.Size = UDim2.fromScale(0.5, 0.82)
-	who.Parent = gui
-	for _, p in { { 0.5, 0.13, 0.42, 0.24 }, { 0.5, 0.66, 0.84, 0.8 } } do
-		local f = Instance.new("Frame")
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(p[1], p[2])
-		f.Size = UDim2.fromScale(p[3], p[4])
-		f.BackgroundColor3 = rgb(40, 20, 14)
-		f.BackgroundTransparency = 0.15
-		f.BorderSizePixel = 0
-		f.Parent = who
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0.5, 0)
-		c.Parent = f
-	end
-	gui.Adornee = w.pane
-	gui.Parent = w.pane
-	for _ = 1, 2 do
-		who.Position = UDim2.fromScale(-0.4, 1)
-		TweenService:Create(who, TweenInfo.new(3, Enum.EasingStyle.Linear), { Position = UDim2.fromScale(1.4, 1) })
-			:Play()
-		task.wait(7)
-	end
-	gui:Destroy()
-end
-
 local function carved(b: Mesh.Builder, at: CFrame, into: Instance, mat: Enum.Material, low: number?)
 	task.spawn(function()
 		b:shade({ low = low or 0.6, high = 1.05, grain = 0.05 })
@@ -125,15 +129,15 @@ local function carved(b: Mesh.Builder, at: CFrame, into: Instance, mat: Enum.Mat
 	end)
 end
 
-local function build(climbed: number)
-	local want = math.clamp(math.ceil((climbed + 3) / ACROSS) + 1, 3, 11)
-	if world and storeys == want then
+local PATHX = function(i: number): number
+	return math.sin(i * 0.42) * 3.4 + i * 0.5
+end
+local dress: (Instance) -> ()
+local function build()
+	if world then
 		return
 	end
-	if world then
-		world:Destroy()
-	end
-	storeys = want
+	storeys = 3
 	panes = {}
 	local into = Instance.new("Folder")
 	into.Name = "Outside"
@@ -226,11 +230,21 @@ local function build(climbed: number)
 	for i = 0, 2 do
 		part(into, v3(9 - i, 0.6, 5.4 - i * 1.3), d * cf(0, 0.3 + i * 0.6, -3), trim:Lerp(wood, 0.4), Mat.Wood)
 	end
-	part(into, v3(4, 7, 0.4), d * cf(0, 5, -0.5), rgb(140, 44, 40), Mat.Wood)
+	-- a warm hall behind the door, and the door on a hinge
+	local hall = part(into, v3(4, 7, 0.1), d * cf(0, 5, -0.36), rgb(255, 196, 112), Mat.Neon)
+	hall.CastShadow = false
+	local leaf = Instance.new("Model")
+	leaf.Name = "Door"
+	local slab = part(leaf, v3(4, 7, 0.4), d * cf(0, 5, -0.6), rgb(196, 48, 38), Mat.Wood)
 	for _, p in { { -0.95, 6.4 }, { 0.95, 6.4 }, { -0.95, 3.4 }, { 0.95, 3.4 } } do
-		part(into, v3(1.4, 2.3, 0.12), d * cf(p[1], p[2], -0.74), rgb(110, 32, 32), Mat.Wood)
+		part(leaf, v3(1.4, 2.3, 0.12), d * cf(p[1], p[2], -0.84), rgb(150, 34, 30), Mat.Wood)
 	end
-	part(into, v3(0.4, 0.4, 0.4), d * cf(1.5, 4.8, -0.9), rgb(210, 164, 84), Mat.Metal).Shape = Enum.PartType.Ball
+	part(leaf, v3(0.4, 0.4, 0.4), d * cf(-1.5, 4.8, -1), rgb(210, 164, 84), Mat.Metal).Shape = Enum.PartType.Ball
+	leaf.PrimaryPart = slab
+	slab.PivotOffset = cf(2, 0, 0)
+	leaf.Parent = into
+	hinge = leaf
+	hingeAt = leaf:GetPivot()
 	for s = -1, 1, 2 do
 		part(into, v3(0.7, 8, 0.7), d * cf(s * 3.8, 5.2, -4.6), trim, Mat.Wood)
 		part(into, v3(0.6, 7.6, 0.6), d * cf(s * 2.4, 5.2, -0.6), trim, Mat.Wood)
@@ -250,7 +264,7 @@ local function build(climbed: number)
 	hill.CastShadow = false
 	for i = 0, 15 do
 		local z = -DEEP / 2 - 7 - i * 3.4
-		local x = math.sin(i * 0.42) * 3.4 + i * 0.5
+		local x = PATHX(i)
 		for s = -1, 1 do
 			local r = 1.5 + ((i * 3 + s) % 3) * 0.24
 			local stone = part(
@@ -261,11 +275,24 @@ local function build(climbed: number)
 				Mat.SmoothPlastic
 			)
 			stone.Shape = Enum.PartType.Cylinder
+			-- four holes: it is a path of buttons
+			for h = 0, 3 do
+				local a = h * math.pi / 2 + i
+				local hole = part(
+					into,
+					v3(0.26, r * 0.16, r * 0.16),
+					stone.CFrame * cf(0, math.cos(a) * r * 0.17, math.sin(a) * r * 0.17),
+					rgb(38, 46, 78),
+					Mat.SmoothPlastic
+				)
+				hole.Shape = Enum.PartType.Cylinder
+				hole.CastShadow = false
+			end
 		end
 	end
 	-- fence of clothes pegs
 	for i = -26, 26 do
-		if math.abs(i - 4) > 2 then
+		if math.abs(i - 1) > 2 then
 			local x = i * 2.1
 			local z = -DEEP / 2 - 42 + math.abs(i) * 0.24
 			local lean = ((i * 31) % 9 - 4) * 0.02
@@ -314,163 +341,728 @@ local function build(climbed: number)
 	moon.Shape = Enum.PartType.Cylinder
 	moon.CastShadow = false
 	part(into, v3(0.12, 200, 0.12), AT * cf(62, tall * 0.5 + 159, 96), rgb(140, 154, 190), Mat.Fabric)
+	dress(into)
 end
 
-local function starts(i: InputObject): boolean
-	local k = i.KeyCode
-	if i.UserInputType == Enum.UserInputType.Keyboard then
-		return k ~= Enum.KeyCode.Escape and k ~= Enum.KeyCode.F2 and k ~= Enum.KeyCode.LeftAlt
+-- ---------------------------------------------------------------- the fire, the jar, the prints
+dress = function(into: Instance)
+	local dark = rgb(84, 56, 44)
+	for i = 0, 7 do
+		local a = i * math.pi / 4
+		local stone = part(
+			into,
+			v3(1.3, 0.8, 0.9),
+			fireAt * cf(math.cos(a) * 2, 0.3, math.sin(a) * 2) * CFrame.Angles(0, -a, 0.1 * (i % 3)),
+			rgb(108, 116, 142),
+			Mat.Slate
+		)
+		stone.CastShadow = false
 	end
-	return k == Enum.KeyCode.ButtonA or k == Enum.KeyCode.ButtonR2
+	for i = 0, 3 do
+		local log = part(
+			into,
+			v3(3.2, 0.55, 0.55),
+			fireAt * CFrame.Angles(0, i * 0.8, 0) * cf(0.2, 0.75, 0) * CFrame.Angles(0, 0, 0.45),
+			dark,
+			Mat.Wood
+		)
+		log.Shape = Enum.PartType.Cylinder
+	end
+	table.clear(fireParts)
+	for i, f in
+		{ { 1.5, 3.2, rgb(255, 122, 40) }, { 1.05, 2.4, rgb(255, 176, 66) }, { 0.6, 1.5, rgb(255, 232, 150) } } :: { any }
+	do
+		local b = Mesh.new()
+		b:lathe({
+			v2(0, 0),
+			v2(f[1] * 0.42, f[2] * 0.12),
+			v2(f[1] * 0.5, f[2] * 0.3),
+			v2(f[1] * 0.3, f[2] * 0.62),
+			v2(0, f[2]),
+		}, 9)
+		task.spawn(function()
+			local t = b:build({ smooth = 30, material = Mat.Neon, color = f[3] :: Color3, name = "Flame" })
+			if t and into.Parent then
+				local p = Mesh.place(t, fireAt * cf(0, 0.6, -i * 0.12), into)
+				p.CastShadow = false
+				p:SetAttribute("Rest", p.CFrame)
+				p:SetAttribute("Tall", p.Size)
+				table.insert(fireParts, p)
+			end
+		end)
+	end
+	local glow = part(into, v3(0.2, 0.2, 0.2), fireAt * cf(0, 3.4, -0.6), rgb(255, 180, 90))
+	glow.Transparency = 1
+	local l = Instance.new("PointLight")
+	l.Color = rgb(255, 158, 76)
+	l.Range = 26
+	l.Brightness = 2.2
+	l.Shadows = true
+	l.Parent = glow
+	fireLight = l
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Rate = 7
+	sparks.Lifetime = NumberRange.new(1.2, 2.4)
+	sparks.Speed = NumberRange.new(2.5, 4.5)
+	sparks.SpreadAngle = Vector2.new(16, 16)
+	sparks.Size = NumberSequence.new(0.13, 0)
+	sparks.Color = ColorSequence.new(rgb(255, 210, 120), rgb(255, 110, 50))
+	sparks.LightEmission = 1
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.EmissionDirection = Enum.NormalId.Top
+	sparks.Parent = glow
+	-- logs to sit on, round the side you can see
+	for i = 1, 5 do
+		local seat = Title.seat(i)
+		local log = part(into, v3(2.6, 1.1, 1.1), seat * cf(0, 0.5, 0.1), rgb(104, 72, 56), Mat.Wood)
+		log.Shape = Enum.PartType.Cylinder
+	end
+	-- the jar on the porch step
+	local jar = AT * cf(-7.2, 0, -DEEP / 2 - 5.6)
+	local stand = part(
+		into,
+		v3(0.7, 3.4, 3.4),
+		jar * cf(0, 0.35, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		rgb(120, 84, 62),
+		Mat.Wood
+	)
+	stand.Shape = Enum.PartType.Cylinder
+	local glass = part(
+		into,
+		v3(3.2, 2.6, 2.6),
+		jar * cf(0, 2.3, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		rgb(200, 226, 255),
+		Mat.Glass
+	)
+	glass.Shape = Enum.PartType.Cylinder
+	glass.Transparency = 0.72
+	glass.CastShadow = false
+	local lid = part(
+		into,
+		v3(0.4, 2.2, 2.2),
+		jar * cf(0, 4.1, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		rgb(210, 164, 84),
+		Mat.Metal
+	)
+	lid.Shape = Enum.PartType.Cylinder
+	local pile = part(into, v3(0.1, 2.2, 2.2), jar, rgb(214, 158, 52), Mat.SmoothPlastic)
+	pile.Shape = Enum.PartType.Cylinder
+	pile:SetAttribute("Foot", jar * cf(0, 0.75, 0))
+	fill = pile
+	local shine = Instance.new("PointLight")
+	shine.Color = rgb(255, 200, 110)
+	shine.Range = 9
+	shine.Brightness = 1.2
+	shine.Parent = lid
+	table.clear(glowing)
+	for _ = 1, 14 do
+		local p = part(into, v3(0.07, 0.95, 1.7), cf(0, -400, 0), Sewing.red, Mat.Neon)
+		p.Shape = Enum.PartType.Cylinder
+		p.CastShadow = false
+		table.insert(glowing, p)
+	end
 end
 
--- somebody who presses while the very first title is still loading means it too
-local eager = false
-local early: RBXScriptConnection? = UserInputService.InputBegan:Connect(function(i, taken)
-	if not taken and (starts(i) or i.UserInputType == Enum.UserInputType.Touch) then
-		eager = true
+-- Buttons lying in the jar, up to where the next paint is
+local function fillJar(n: number)
+	local pile = fill
+	if not pile then
+		return
+	end
+	pile:ClearAllChildren()
+	local k = (n % JAR) / JAR
+	if n > 0 and k == 0 then
+		k = 1
+	end
+	local foot = pile:GetAttribute("Foot") :: CFrame
+	local h = math.max(0.05, 2.9 * k)
+	pile.Size = v3(h, 2.2, 2.2)
+	pile.CFrame = foot * cf(0, h / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	pile.Transparency = if n > 0 then 0 else 1
+	local colours = { Sewing.gold, Sewing.goldLight, rgb(236, 172, 58), rgb(255, 214, 110) }
+	for i = 1, math.min(34, n) do
+		local a, r = i * 2.4, 0.28 + (i % 5) * 0.19
+		local y = if i <= 10 then h else (i % 8) / 8 * h
+		if i > 10 then
+			r = 1.12
+		end
+		local b = part(
+			pile,
+			v3(0.16, 0.62, 0.62),
+			foot
+				* CFrame.Angles(0, a, 0)
+				* cf(r, y, 0)
+				* CFrame.Angles(0, 0, if i > 10 then 0.15 else math.pi / 2 + math.sin(i) * 0.5),
+			colours[i % 4 + 1],
+			Mat.SmoothPlastic
+		)
+		b.Shape = Enum.PartType.Cylinder
+		b.CastShadow = false
+	end
+end
+
+-- Where the i-th person sits: on the far side of the fire, facing it and you.
+function Title.seat(i: number): CFrame
+	local a = ({ 0.15, 0.95, -0.65, 1.75, -1.45 })[(i - 1) % 5 + 1]
+	local r = 5.2 + (if i > 5 then 2 else 0)
+	local p = fireAt * cf(math.sin(a) * r, 0, math.cos(a) * r * 0.8)
+	return CFrame.lookAt(p.Position, p.Position:Lerp((fireAt * cf(0, 0, -5)).Position, 1))
+end
+
+local function clearPeople()
+	for _, p in people do
+		p.go()
+	end
+	table.clear(people)
+end
+
+-- One of them: { place(cframe, sitting, phase), step(), go() }
+local function person(name: string): any
+	local into = world :: Folder
+	local own = script.Parent:FindFirstChild("Person")
+	if own and own:IsA("ModuleScript") then
+		local ok, p = pcall(function()
+			local Person = (require :: any)(own)
+			local c = Sewing.people[name]
+			return Person.new(into, cf(0, -400, 0), {
+				name = name,
+				colour = if c then "#" .. c:ToHex() else nil,
+				owner = if name == "" then Players.LocalPlayer.UserId else nil,
+			})
+		end)
+		if ok and p then
+			return {
+				place = function(at: CFrame, sitting: boolean, _phase: number)
+					if sitting then
+						p:sit()
+					else
+						p:stand()
+					end
+					p:place(at * cf(0, if sitting then 0.75 else 0, 0))
+				end,
+				step = function()
+					p:step(os.clock(), nil)
+				end,
+				go = function()
+					p:destroy()
+				end,
+			}
+		end
+	end
+	if name == "" then
+		local f = Figure.new(into, Players.LocalPlayer.UserId, false)
+		if f then
+			return {
+				place = function(at: CFrame, sitting: boolean, phase: number)
+					if sitting then
+						f:sit(at)
+					else
+						f:walk(at, phase, 1)
+					end
+				end,
+				step = function() end,
+				go = function()
+					f:destroy()
+				end,
+			}
+		end
+	end
+	local peg = Pegs.new(into, name, Sewing.people[name] or Sewing.gold, 4.4)
+	return {
+		place = function(at: CFrame, sitting: boolean, phase: number)
+			Pegs.put(
+				peg,
+				at
+					* cf(0, if sitting then 0.55 else math.abs(math.sin(phase)) * 0.35, 0)
+					* CFrame.Angles(0, 0, if sitting then 0 else math.sin(phase) * 0.07)
+			)
+		end,
+		step = function() end,
+		go = function()
+			peg:Destroy()
+		end,
+	}
+end
+
+-- ---------------------------------------------------------------- the walk to the door
+local DOOR = -DEEP / 2 - 1.2
+-- u: studs still to go, 0 at the door
+local function spot(u: number): Vector3
+	local i = (u - 5.8) / 3.4
+	if i <= 0 then
+		local z = DOOR - u
+		local d = -DEEP / 2 - z -- in front of the wall
+		local y = if d < 1.7 + 2.7 then 1.8 elseif d < 5.1 then 1.2 elseif d < 5.8 then 0.6 else 0.15
+		return v3(PATHX(0) * math.clamp(u / 5.8, 0, 1), y, z)
+	end
+	return v3(PATHX(i), 0.15, -DEEP / 2 - 7 - i * 3.4)
+end
+local LONG = 66
+local PACE = 5
+local EVERY = 6 -- a copy every six seconds
+local function stepFigures(t: number)
+	local open = 0
+	local used = 0
+	for n, f in figures do
+		local mine = t + 6.5 - (n - 1) * EVERY
+		local u = LONG - (mine % (EVERY * 3)) * PACE
+		if mine < 0 or u < 0.4 then
+			f:hide()
+		else
+			local p, q = spot(u), spot(math.max(0, u - 0.6))
+			local flat = (q - p) * v3(1, 0, 1)
+			local dir = if flat.Magnitude > 0.05 then flat.Unit else v3(0, 0, 1)
+			f:walk(AT * CFrame.lookAt(p, p + dir), (LONG - u) / 3.4 * math.pi, 1)
+			if u < 7 then
+				open = math.max(open, math.clamp((7 - u) / 3, 0, 1))
+			end
+			if n > 1 then
+				-- the prints it is about to step on
+				local first = math.floor(u / 1.75)
+				for k = 0, 5 do
+					local s = (first - k) * 1.75
+					if s < 5.5 or used >= #glowing then
+						break
+					end
+					used += 1
+					local g = glowing[used]
+					local a, b = spot(s), spot(math.max(0, s - 0.6))
+					local side = if (first - k) % 2 == 0 then 0.52 else -0.52
+					local at = CFrame.lookAt(a, v3(b.X, a.Y, b.Z)) * cf(side, 0.06, 0)
+					g.CFrame = AT * at * CFrame.Angles(0, 0, math.pi / 2) * CFrame.Angles(0, 0, 0)
+					g.Transparency = 0.05 + k * 0.14
+					g.Color = Sewing.redCore:Lerp(Sewing.red, k / 5)
+				end
+			end
+		end
+	end
+	for i = used + 1, #glowing do
+		glowing[i].CFrame = cf(0, -400, 0)
+	end
+	local h = hinge
+	if h then
+		h:PivotTo(hingeAt * CFrame.Angles(0, open * open * (3 - 2 * open) * 1.45, 0))
+	end
+end
+
+local cast = 0
+local function hire()
+	cast += 1
+	local mine = cast
+	task.spawn(function()
+		local t0 = os.clock()
+		while not Doll.loaded and os.clock() - t0 < 8 do
+			task.wait()
+		end
+		local me = Players.LocalPlayer
+		while not me.Character and os.clock() - t0 < 8 do
+			task.wait()
+		end
+		for n = 1, 3 do
+			local into = world
+			if cast ~= mine or not into or #figures >= 3 then
+				return
+			end
+			local f = Figure.new(into, me.UserId, n > 1)
+			if f then
+				if cast ~= mine then
+					f:destroy()
+					return
+				end
+				table.insert(figures, f)
+			end
+		end
+	end)
+end
+
+-- ---------------------------------------------------------------- words
+local px = Sewing.px
+local function name(f: Instance)
+	local k = if Screen.compact() then 62 / 108 * Sewing.scale() else 1.5 * Sewing.scale()
+	local lower = if Screen.compact() then 6 else 0
+	for n, half in
+		{
+			{
+				mid = 162,
+				words = { { "The", 86, 212 }, { "You", 84, 328 } },
+				threads = { { 112, 0, 136 }, { 214, 0, 160 }, { 116, 212, 250 }, { 226, 212, 262 } },
+			},
+			{
+				mid = 402,
+				words = { { "Way", 288, 212 }, { "Came", 290, 328 } },
+				threads = { { 322, 0, 138 }, { 432, 0, 160 }, { 340, 212, 250 }, { 440, 212, 270 } },
+			},
+		} :: { any }
+	do
+		-- it turns about the top edge of the screen, where the threads come from
+		local h = Sewing.frame(
+			f,
+			"Name" .. n,
+			UDim2.fromOffset(300 * k, 800 * k),
+			UDim2.fromOffset(half.mid * k, lower),
+			Vector2.new(0.5, 0.5)
+		)
+		local function X(x: number): number
+			return (x - half.mid + 150) * k
+		end
+		for _, t in half.threads do
+			local s = Sewing.frame(
+				h,
+				"Thread",
+				UDim2.fromOffset(math.max(1, 1.8 * k), (t[3] - t[2]) * k),
+				UDim2.fromOffset(X(t[1]), (400 + t[2]) * k)
+			)
+			s.BackgroundTransparency = 0.25
+			s.BackgroundColor3 = rgb(198, 207, 236)
+		end
+		for _, w in half.words do
+			for layer = 1, 3 do
+				local l = Sewing.text(
+					h,
+					w[1],
+					math.round(108 * k * Title.em),
+					if layer == 1 then rgb(5, 8, 24) elseif layer == 2 then rgb(141, 153, 201) else rgb(248, 240, 220)
+				)
+				l.TextTransparency = if layer == 1 then 0.62 else 0
+				l.ZIndex = layer + 1
+				l.TextXAlignment = Enum.TextXAlignment.Left
+				l.TextYAlignment = Enum.TextYAlignment.Bottom
+				l.Size = UDim2.fromOffset(300 * k, 130 * k)
+				local drop = if layer == 1 then 11 elseif layer == 2 then 5 else 0
+				l.Position = UDim2.fromOffset(
+					X(w[2]) + (if layer == 1 then 3 * k else 0),
+					(400 + w[3] - 130 + 108 * Title.base + drop) * k
+				)
+			end
+		end
+		if not GuiService.ReducedMotionEnabled then
+			h.Rotation = -1.1
+			local t = TweenService:Create(
+				h,
+				TweenInfo.new(3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, 0),
+				{ Rotation = 1.1 }
+			)
+			task.delay((n - 1) * 1.3, function()
+				t:Play()
+			end)
+		end
+	end
+end
+Title.em = 1.24 -- Roblox measures letters by the line, not by the em
+Title.base = 0.24 -- the line's foot below the letters' foot
+
+local function starts(k: Enum.KeyCode): boolean
+	return k == Enum.KeyCode.Return
+		or k == Enum.KeyCode.Space
+		or k == Enum.KeyCode.E
+		or k == Enum.KeyCode.KeypadEnter
+		or k == Enum.KeyCode.ButtonR2
+end
+
+local current: Info? = nil
+local acts: Acts? = nil
+local onPorch = false
+local begun = false
+local words: () -> () = function() end
+
+local function start()
+	local info, a = current, acts
+	if begun or not info or not a or Settings.isOpen() then
+		return
+	end
+	begun = true
+	a.play(info.night)
+	-- if nobody answers, the next press asks again
+	task.delay(4, function()
+		begun = false
+	end)
+end
+
+local function nightTape(f: Frame, info: Info)
+	local old = f:FindFirstChild("Night")
+	if old then
+		old:Destroy()
+	end
+	local h = Sewing.frame(f, "Night", UDim2.new(1, 0, 0, px(160, 330)), UDim2.fromOffset(0, px(7, 24)))
+	local tape =
+		Sewing.tape(h, { text = "Night " .. info.night, h = px(46, 96), size = px(28, 58), width = px(170, 350) })
+	tape.root.AnchorPoint = Vector2.new(0.5, 0)
+	tape.root.Position = UDim2.fromScale(0.5, 0)
+	local size = px(56, 92)
+	for side = -1, 1, 2 do
+		local to = info.night + side
+		if info.most > 1 then
+			local b = Sewing.coat(h, if side < 0 then "prev" else "next", size)
+			b.Name = if side < 0 then "Earlier" else "Later"
+			b.AnchorPoint = Vector2.new(0.5, 0.5)
+			b.Position = UDim2.new(0.5, side * px(126, 250), 0, px(23, 48))
+			b.Visible = to >= 1 and to <= info.most
+			b.Activated:Connect(function()
+				Sewing.sound("page")
+				info.night = to
+				nightTape(f, info)
+			end)
+		end
+	end
+	local who, goal = Words.person(info.night)
+	local got = info.stars[info.night] or {}
+	local star, step = px(52, 100), px(118, 236)
+	for i, w in Words.goals(info.night, who, goal) do
+		local x = (i - 2) * step
+		local s = Sewing.star(h, star, got[i] == true)
+		s.AnchorPoint = Vector2.new(0.5, 0)
+		s.Position = UDim2.new(0.5, x, 0, px(56, 118))
+		local t = Sewing.text(h, w, px(18, 32), Sewing.cotton, true)
+		t.AnchorPoint = Vector2.new(0.5, 0)
+		t.Position = UDim2.new(0.5, x, 0, px(108, 222))
+		t.Size = UDim2.fromOffset(step, px(24, 44))
+		Motion.enter(s, 0.7, 6, 0.55)
+	end
+end
+
+local function paintButton(f: Frame, info: Info)
+	local size = px(64, 116)
+	local b = Sewing.coat(f, "paint", size)
+	b.Name = "Paint"
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Position = UDim2.new(1, -px(22, 50), 1, -px(20, 46))
+	local dab = Sewing.frame(b, "Dab", UDim2.fromScale(0.34, 0.34), UDim2.fromScale(0.86, 0.82), Vector2.new(0.5, 0.5))
+	dab.BackgroundTransparency = 0
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = dab
+	local rim = Instance.new("UIStroke")
+	rim.Color = Sewing.cotton
+	rim.Thickness = math.max(2, size * 0.03)
+	rim.Parent = dab
+	local plain = rgb(214, 164, 110)
+	local function show()
+		dab.BackgroundColor3 = Title.paints[info.paint] or plain
+	end
+	show()
+	b.Activated:Connect(function()
+		-- round the ones you own, and back to plain wood
+		local i = table.find(info.paints, info.paint) or 0
+		info.paint = info.paints[i + 1] or ""
+		show()
+		Motion.pop(dab, 1.4)
+		if acts then
+			acts.paint(info.paint)
+		end
+	end)
+end
+
+words = function()
+	local info = current
+	if not info then
+		return
+	end
+	if ui then
+		ui:Destroy()
+	end
+	local f = Sewing.frame(Hud.menu, "Title", UDim2.fromScale(1, 1))
+	ui = f
+	local play = Sewing.patch(f, "Play", px(180, 375), px(64, 126))
+	play.Name = "Play"
+	play.Modal = true -- frees the mouse; gone with the title
+	play.Activated:Connect(start)
+	if onPorch then
+		play.AnchorPoint = Vector2.new(0.5, 1)
+		play.Position = UDim2.new(0.5, 0, 1, -px(20, 54))
+		nightTape(f, info)
+		if #info.paints > 0 then
+			paintButton(f, info)
+		end
+		local coin = Sewing.button(f, px(34, 66))
+		coin.AnchorPoint = Vector2.new(1, 0)
+		coin.Position = UDim2.new(1, -px(130, 256), 0, px(18, 33))
+		local n = Sewing.text(f, tostring(info.buttons), px(27, 51), Sewing.cotton, true)
+		n.Name = "Count"
+		n.TextXAlignment = Enum.TextXAlignment.Left
+		n.AnchorPoint = Vector2.new(1, 0)
+		n.Size = UDim2.fromOffset(px(50, 98), px(34, 66))
+		n.Position = UDim2.new(1, -px(74, 150), 0, px(17, 32))
+	else
+		play.AnchorPoint = Vector2.new(0, 1)
+		play.Position = UDim2.new(0, px(50, 132), 1, -px(28, 78))
+		name(f)
+	end
+	local set = Sewing.coat(f, "settings", px(56, 96))
+	set.Name = "Settings"
+	set.AnchorPoint = Vector2.new(1, 0)
+	set.Position = UDim2.new(1, -px(10, 30), 0, px(8, 27))
+	set.Activated:Connect(function()
+		Settings.open("title")
+	end)
+	Sewing.focus(play)
+end
+Screen.Changed:Connect(function()
+	if ui then
+		words()
 	end
 end)
 
-local function words(climbed: number, begin: () -> ())
-	local f = Instance.new("Frame")
-	f.Name = "Title"
-	f.Size = UDim2.fromScale(1, 1)
-	f.BackgroundTransparency = 1
-	f.Parent = Hud.menu
-	ui = f
-	local small = workspace.CurrentCamera.ViewportSize.Y < 520
-	local name = Hud.text(f, if small then 40 else 64, Hud.serif)
-	name.Name = "Name"
-	name.Text = "The Way\nYou Came"
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.TextYAlignment = Enum.TextYAlignment.Top
-	name.Position = UDim2.fromScale(0.07, if small then 0.2 else 0.16)
-	name.Size = UDim2.new(0.5, 0, 0, if small then 100 else 160)
-	local go = Hud.text(f, if small then 19 else 23, Hud.italic)
-	go.Name = "Go"
-	go.TextXAlignment = Enum.TextXAlignment.Left
-	go.Position = UDim2.new(0.07, 3, if small then 0.54 else 0.4, 0)
-	go.Size = UDim2.new(0.5, 0, 0, 34)
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	go.Text = if touch then "Tap to go in" else "Press any key to go in"
-	TweenService:Create(
-		go,
-		TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ TextTransparency = 0.6 }
-	):Play()
-	if climbed > 0 then
-		local c = Hud.text(f, if small then 15 else 17, Hud.serif)
-		c.Name = "Climbed"
-		c.TextTransparency = 0.2
-		c.TextXAlignment = Enum.TextXAlignment.Left
-		c.Position = UDim2.new(0.07, 3, if small then 0.65 else 0.46, 0)
-		c.Size = UDim2.new(0.5, 0, 0, 28)
-		c.Text = if climbed == 1 then "One floor climbed" else climbed .. " floors climbed"
+function Title.isOpen(): boolean
+	return ui ~= nil
+end
+
+-- ---------------------------------------------------------------- open and close
+local function eyes(porch: boolean, t: number): (Vector3, Vector3, number)
+	local v = workspace.CurrentCamera.ViewportSize
+	local slim = v.X < v.Y * 1.2
+	local drift = if GuiService.ReducedMotionEnabled then 0 else 1
+	if porch then
+		return v3(
+			-3.5 + math.sin(t * 0.09) * 1.2 * drift,
+			7.6 + math.sin(t * 0.13) * 0.3 * drift,
+			-47 * (if slim then 1.6 else 1)
+		),
+			v3(2.4, 7.4, -DEEP / 2),
+			46
 	end
-	Settings.row(f, touch)
-	local started = false
-	local opened = os.clock()
-	local function start()
-		if started then
-			return
-		end
-		local left = 0.6 - (os.clock() - opened)
-		if left > 0 then -- the press that left the house may not start the next one, but one on the way in counts
-			eager = eager or early ~= nil
-			return
-		end
-		started = true
-		begin()
-		-- if nobody answers, the next press asks again
-		task.delay(5, function()
-			started = false
-		end)
+	local tall = storeys * STOREY
+	local far = 74 + tall * 0.5
+	local inn = 1 - math.exp(-t / 14)
+	return v3(
+		-13 + math.sin(t * 0.07) * 3 * drift,
+		5.5 + math.sin(t * 0.11) * 0.7 * drift,
+		-(far * (if slim then 1.5 else 1) + 16) + inn * 10 * drift
+	),
+		v3(if slim then 0 else tall * 0.16 + 13, tall * 0.44 + 6, 0),
+		46
+end
+
+-- show the name first, then go to the porch; a night that was just won goes there at once
+function Title.open(info: Info, does: Acts)
+	Title.close()
+	current, acts = info, does
+	begun = false
+	if not Pegs.loaded then
+		Pegs.load()
 	end
-	-- anywhere that is not a setting
-	local whole = Instance.new("TextButton")
-	whole.Name = "Whole"
-	whole.Size = UDim2.fromScale(1, 1)
-	whole.BackgroundTransparency = 1
-	whole.Text = ""
-	whole.AutoButtonColor = false
-	whole.ZIndex = 0
-	whole.Selectable = false
-	whole.Modal = true
-	whole.Parent = f
-	table.insert(inputs, whole.Activated:Connect(start))
+	build()
+	local lit = #info.saved
+	if info.newest then
+		lit -= 1
+	end
+	for i = 1, #panes do
+		light(i, false)
+	end
+	for i = 1, math.min(lit, #WINDOWS) do
+		light(WINDOWS[i], true)
+	end
+	fillJar(info.buttons)
+	clearPeople()
+	local won = #info.saved > 0
+	onPorch = won and info.newest ~= nil
+	for i, who in info.saved do
+		local p = person(who)
+		table.insert(people, p)
+		if i > lit then
+			-- comes out of the door and sits down
+			task.spawn(function()
+				local from, to = AT * cf(0, 1.8, DOOR), Title.seat(i)
+				local t0 = os.clock()
+				while os.clock() - t0 < 1.2 do
+					p.place(AT * cf(0, -400, 0), false, 0)
+					task.wait()
+				end
+				t0 = os.clock()
+				while os.clock() - t0 < 2.5 and people[i] == p do
+					local k = (os.clock() - t0) / 2.5
+					local a = from.Position:Lerp(to.Position, k)
+					local y = math.max(AT.Y, from.Position.Y + (AT.Y - from.Position.Y) * math.clamp(k * 3.4, 0, 1))
+					local at = v3(a.X, y, a.Z)
+					local look = v3(to.Position.X, y, to.Position.Z)
+					p.place(if (look - at).Magnitude > 0.2 then CFrame.lookAt(at, look) else to, false, k * 22)
+					RunService.RenderStepped:Wait()
+				end
+				if people[i] == p then
+					p.place(to, true, 0)
+					if WINDOWS[i] then
+						light(WINDOWS[i], true)
+						Sewing.sound("star")
+					end
+				end
+			end)
+		else
+			p.place(Title.seat(i), true, 0)
+		end
+	end
+	words()
+	hire()
+	local mine = ui
+	UserInputService.MouseIconEnabled = true
 	table.insert(
 		inputs,
 		UserInputService.InputBegan:Connect(function(i, taken)
-			if taken or GuiService.MenuIsOpen then
+			if taken or GuiService.MenuIsOpen or Settings.isOpen() then
 				return
 			end
-			if starts(i) then
+			if starts(i.KeyCode) then
 				start()
+			elseif onPorch and (i.KeyCode == Enum.KeyCode.Left or i.KeyCode == Enum.KeyCode.Right) then
+				local to = info.night + (if i.KeyCode == Enum.KeyCode.Left then -1 else 1)
+				if to >= 1 and to <= info.most and ui then
+					info.night = to
+					Sewing.sound("page")
+					nightTape(ui, info)
+				end
 			end
 		end)
 	)
-	if early then
-		task.delay(1.4, function()
-			if early then
-				early:Disconnect()
-				early = nil
-			end
-			if eager and f.Parent then
-				start()
-			end
-			eager = false
-		end)
-	end
-end
-
--- newest: a window has just been earned; it lights up while you look
-function Title.open(climbed: number, begin: () -> (), newest: boolean)
-	Title.close()
-	build(climbed)
-	for i = 1, #panes do
-		light(i, i <= climbed - (if newest then 1 else 0))
-	end
-	if newest and panes[climbed] then
-		task.delay(2.4, function()
-			if ui then
-				light(climbed, true)
-				Sound.play("switch", 0.7)
-				task.wait(0.12)
-				light(climbed, false)
-				task.wait(0.16)
-				light(climbed, true)
-			end
-		end)
-	end
-	words(climbed, begin)
-	local mine = ui
-	task.spawn(function()
-		task.wait(7)
-		while ui == mine and climbed > 0 do
-			pass(math.random(1, math.min(climbed, #panes)))
-			task.wait(math.random(9, 20))
-		end
-	end)
-	UserInputService.MouseIconEnabled = true
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
 	local t0 = os.clock()
-	local tall = storeys * STOREY
-	local far = 74 + tall * 0.5
+	local moved = if onPorch then -10 else math.huge -- when the camera left for the porch
+	if won and not onPorch then
+		task.delay(2.2, function()
+			if ui == mine and current == info then
+				-- the name is pulled up on its threads
+				for n = 1, 2 do
+					local h = ui and ui:FindFirstChild("Name" .. n) :: Frame?
+					if h then
+						Motion.tween(
+							h,
+							0.5,
+							{ Position = h.Position - UDim2.fromOffset(0, px(230, 620)) },
+							Enum.EasingStyle.Back,
+							Enum.EasingDirection.In
+						)
+					end
+				end
+				moved = os.clock() + 0.25
+				task.wait(1.1)
+				if current == info and ui == mine then
+					onPorch = true
+					words()
+				end
+			end
+		end)
+	end
 	conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
-		local inn = 1 - math.exp(-t / 14)
-		local small = cam.ViewportSize.X < cam.ViewportSize.Y * 1.2
-		local eye = AT
-			* v3(
-				-13 + math.sin(t * 0.07) * 3,
-				5.5 + math.sin(t * 0.11) * 0.7,
-				-(far * (if small then 1.5 else 1) + 16) + inn * 16
-			)
-		local side = if small then 0 else tall * 0.16 + 13
-		cam.CFrame = CFrame.lookAt(eye, AT * v3(side, tall * 0.44 + 6, 0))
-		cam.FieldOfView = 46
+		local k = math.clamp((os.clock() - moved) / 1.6, 0, 1)
+		k = if k < 0.5 then 4 * k ^ 3 else 1 - (-2 * k + 2) ^ 3 / 2
+		local e0, l0, f0 = eyes(false, t)
+		local e1, l1, f1 = eyes(true, t)
+		cam.CFrame = CFrame.lookAt(AT * e0:Lerp(e1, k), AT * l0:Lerp(l1, k))
+		cam.FieldOfView = f0 + (f1 - f0) * k
+		stepFigures(t)
+		for _, p in people do
+			p.step()
+		end
+		for i, p in fireParts do
+			local tall = p:GetAttribute("Tall") :: Vector3
+			local w = 1 + math.sin(t * (7 + i * 2.3) + i) * 0.09 + math.sin(t * 13.7 + i * 2) * 0.05
+			p.Size = v3(tall.X * (2 - w), tall.Y * w, tall.Z * (2 - w))
+			p.CFrame = (p:GetAttribute("Rest") :: CFrame)
+				* cf(0, (w - 1) * tall.Y / 2, 0)
+				* CFrame.Angles(0, t * 0.6 * i, 0)
+		end
+		if fireLight then
+			fireLight.Brightness = 2.2 + math.sin(t * 9) * 0.18 + math.sin(t * 23) * 0.12
+		end
 	end)
 end
 
@@ -479,6 +1071,8 @@ function Title.close()
 		c:Disconnect()
 	end
 	table.clear(inputs)
+	current, acts = nil, nil
+	cast += 1
 	if conn then
 		conn:Disconnect()
 		conn = nil
@@ -487,14 +1081,25 @@ function Title.close()
 		ui:Destroy()
 		ui = nil
 	end
+	GuiService.SelectedObject = nil
 end
 
--- The set is thrown away while you are inside.
 function Title.pack()
+	clearPeople()
+	table.clear(figures)
+	table.clear(fireParts)
+	table.clear(glowing)
+	fireLight, fill, hinge = nil, nil, nil
 	if world then
 		world:Destroy()
 		world = nil
 	end
+end
+
+-- For the ending: where things are on this set.
+function Title.stage(): { at: CFrame, door: CFrame, fire: CFrame, hinge: Model?, hingeAt: CFrame, world: Folder? }
+	build()
+	return { at = AT, door = AT * cf(0, 1.8, DOOR), fire = fireAt, hinge = hinge, hingeAt = hingeAt, world = world }
 end
 
 return Title
