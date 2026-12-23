@@ -113,6 +113,7 @@ local function inBus(p: Player): boolean
 		and math.abs(at.X) < BusPlan.WIDTH / 2 + 0.6
 		and math.abs(at.Z) < BusPlan.LENGTH / 2 + 1
 		and at.Y > -1.4
+		and at.Y < BusPlan.ROOF_Y - 2
 end
 
 local function near(p: Player, spot: Vector3, range: number): boolean
@@ -476,7 +477,7 @@ local function closeStop(s: Stop)
 	end
 	stop = nil
 	for i, m in members do
-		if not inBus(m.player) then
+		if not m.roof and not inBus(m.player) then
 			put(m.player, aisle(i))
 		end
 	end
@@ -515,7 +516,7 @@ local function stepStop(s: Stop, dt: number)
 	end
 	local out = 0
 	for _, m in members do
-		out += if inBus(m.player) then 0 else 1
+		out += if m.roof or inBus(m.player) then 0 else 1
 	end
 	if left <= 0 or (s.horn and (out == 0 or os.clock() > s.horn)) then
 		closeStop(s)
@@ -527,6 +528,8 @@ local acts: { [string]: (Member, any, any) -> () } = {}
 
 function acts.ready(m)
 	m.ready = true
+	-- Roblox moves a new character to a spawn place of its own after CharacterAdded
+	put(m.player, aisle(table.find(members, m) or 1))
 	local r = root(m.player)
 	if r then
 		r.Anchored = false
@@ -998,6 +1001,7 @@ function Trip.join(player: Player)
 		local r = c:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 		if r then
 			r.Anchored = not m.ready -- until the bus is built on their screen
+			task.wait()
 			put(player, aisle(table.find(members, m) or 1))
 		end
 		local h = c:WaitForChild("Humanoid", 10) :: Humanoid?

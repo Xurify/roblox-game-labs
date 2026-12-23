@@ -87,6 +87,10 @@ Ride.now = function(): any
 	}
 end
 
+Ride.stand = function(): StopKit.Stand?
+	return stand
+end
+
 local tint = Instance.new("ColorCorrectionEffect")
 tint.Name = "Blink"
 tint.Parent = Lighting
@@ -165,6 +169,7 @@ local function board(card: any)
 	if s and card.guest then
 		folk = s.figures[card.guest]
 		s.figures[card.guest] = nil
+		StopKit.hear(s, "aboard", card.guest)
 		if folk and folk.model then
 			folk.model.Parent = deps.parent
 		end

@@ -29,7 +29,7 @@ Bigger stops may have more files; name them `<Id>Something.luau` next to the fir
 
 ## Who comes along
 - `host.guests` are the `order.most` passengers (1 to 3) this stop may give. You decide how many are won and how. `guest = { kind, seed, version }`.
-- `kit.figure(i, cframe)` puts guest i in the world, sitting on that cframe (feet about 2 studs lower), looking along its -Z. You may call `figure:walk(points, done)`, `figure:mood(k)`, `figure:lean(x)` on it (with a colon). After `host.bring(i)` leave it alone.
+- `kit.figure(i, cframe)` puts guest i in the world, sitting on that cframe (feet about 2 studs lower), looking along its -Z. You may call `figure:walk(points, done)`, `figure:mood(k)`, `figure:lean(x)` on it (with a colon). After `host.bring(i)` your `hear("aboard", i)` is called: from then on leave it alone.
 - You never have to show a guest before it is won: without a figure the game makes one at `from`.
 - Never fewer than one guest for somebody who tried at all. A failed stop costs passengers, never the night.
 - The wrong one has nothing to do with stops. Do not hint at it.
@@ -37,6 +37,7 @@ Bigger stops may have more files; name them `<Id>Something.luau` next to the fir
 ## Talking
 - `kit.ask(what, data)` goes to `ask(player, what, data)` on the server; at most 20 a second for each player.
 - `host.tell(what, data)` goes to `hear(what, data)` on every client, `host.tell(what, data, player)` to one.
+- The game itself says two words: `hear("aboard", i)` when guest i was brought, and `hear("state", data)`, see next line.
 - `state()` on the server is sent as `hear("state", data)` to somebody who joins in the middle. Without it they see the plan as new.
 - Times: `host.now()` and `kit.now()` are the same clock.
 - The server never trusts a position in `data`. Use `host.near(player, spot, range)`.

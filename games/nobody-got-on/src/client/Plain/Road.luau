@@ -46,6 +46,11 @@ function Road.new(parent: Instance): Road
 	atmosphere.Density = 0.36
 	atmosphere.Haze = 1.6
 	atmosphere.Parent = Lighting
+	Lighting.Ambient = Color3.fromRGB(70, 84, 140)
+	Lighting.OutdoorAmbient = Color3.fromRGB(80, 98, 165)
+	Lighting.Brightness = 3
+	Lighting.ClockTime = 0
+	Lighting.ColorShift_Top = Color3.fromHex("8FB0FF")
 	model.Parent = parent
 	local self = setmetatable({
 		model = model,

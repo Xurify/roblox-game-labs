@@ -31,6 +31,8 @@ function Shelter.new(kit: StopTypes.Kit, plan: Rule.Plan): StopTypes.ClientPart
 		hear = function(what, data)
 			if what == "come" then
 				come(data.i, data.who)
+			elseif what == "aboard" then
+				with[data] = nil
 			elseif what == "lost" then
 				with[data.i] = nil
 				uses[data.i].move(Vector3.new(data.x, BusPlan.GROUND + 2, data.z))
