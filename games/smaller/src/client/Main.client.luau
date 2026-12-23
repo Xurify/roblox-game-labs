@@ -1174,5 +1174,6 @@ Sound.music("town")
 Tester.start(function(open)
 	Controls.play(state == "play" and not open)
 end)
+frame(1 / 60) -- the very first picture is the town already, not the inside of the cat at 0, 0, 0
 RunService:BindToRenderStep("ThimbleTown", Enum.RenderPriority.Camera.Value, frame)
 print(`[{Config.title}] client ready {Config.build}`)

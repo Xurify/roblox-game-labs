@@ -19,6 +19,8 @@ You are shrinking. Grab something while you are big and carry it to the tiny tow
 **F2** or the small **T** opens the tester panel (only in Studio): any size, every preparation, wake the cat, 8 seconds left, a town of 0, 4 or 12 things, leave and come back, delete the save.
 
 ## Look into it
+- `REPORT.md`: how it plays today, what was measured, what is missing.
+- `NOTES.md`: for whoever builds next: where is what, what may be changed, how to test.
 - `docs/design.md`: the game on one page, and which file is what.
 - `docs/decisions.md`: every choice with its reason and how sure we are.
 - `docs/sounds.md`: every sound with its number.
