@@ -4,6 +4,23 @@ Original Roblox dodgeball brawler built as a Rojo project (`build/dodgeblitz-are
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/dodgeblitz-arena/1-title.jpg" alt=""><br>Step on court.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/dodgeblitz-arena/2-game-on.jpg" alt=""><br>Three against three. Grab a ball.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/dodgeblitz-arena/3-perfect.jpg" alt=""><br>A perfect catch turns the ball hot: throw it straight back.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/dodgeblitz-arena/4-rally.jpg" alt=""><br>Three catches in a row. The ball gets faster every time.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/dodgeblitz-arena/5-result.jpg" alt=""><br>The result names the player who got you, with one button to call them out.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/dodgeblitz-arena/6-call-out.jpg" alt=""><br>First to three settles it.</td>
+</tr>
+</table>
+
 ## Play it
 1. Run `bash scripts/check.sh` to format-check, lint, type-check, build `build/dodgeblitz-arena.rbxl`, and run all Lune specs.
 2. Double-click `games/dodgeblitz-arena/build/dodgeblitz-arena.rbxl` to open it in Roblox Studio, then press **Play (F5)**.

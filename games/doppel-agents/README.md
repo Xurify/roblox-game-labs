@@ -14,6 +14,23 @@ The eye in the corner is how suspicious you look. The band is the same meter: in
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/doppel-agents/1-title.jpg" alt=""><br>Every guest here looks like you.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/doppel-agents/2-hall.jpg" alt=""><br>The grand hall. Walk up to a guest and steal their look.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/doppel-agents/3-ghosted.jpg" alt=""><br>Ghosted: the guard walked right past you.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/doppel-agents/4-caught-out.jpg" alt=""><br>A rival is caught out. Take the mask before they get away.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/doppel-agents/5-vault.jpg" alt=""><br>Nine secrets open the vault for everyone.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/doppel-agents/6-unmasking.jpg" alt=""><br>The unmasking: who stood beside you all night? One of them was a spy.</td>
+</tr>
+</table>
+
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad | Touch |
