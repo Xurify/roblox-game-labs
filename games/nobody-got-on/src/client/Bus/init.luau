@@ -11,7 +11,7 @@ Client only, it decides nothing.
   bus:setSpeed(v)                   studs per second: wheels, dials, a little rattling
   bus:lean(x)                       sideways pull -1 to 1 (Road.pull): straps, bell and bunting swing
   bus:ringCord()                    the bell swings
-  bus:fogWindow(row, side, k)       breath on the glass beside a seat, 0 to 1. side "L" or "R"
+  bus:fogWindow(row, side, k)       breath on the glass beside a seat, 0 to 1. It grows over 2 seconds. side "L" or "R"
   bus:setMirror(models)             everybody who is in the bus: passengers, players, the wrong one
   bus:mirrorSeen(camera)            true while that camera can see the mirror
   bus:setMap(open, now)             line map: how many of the 20 places are lit, and where you are
@@ -94,12 +94,12 @@ local function headlights(model: Model): { { spot: SpotLight, beams: { Beam }, p
 		spot.Parent = p
 		local near, far = Instance.new("Attachment"), Instance.new("Attachment")
 		near.Parent = p
-		far.Position = v3(0, -2.6, -74)
+		far.Position = v3(0, -1.9, -50) -- they end before the signs at a fork
 		far.Parent = p
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1 = near, far
 		beam.FaceCamera = true
-		beam.Width0, beam.Width1 = 1.5, 26
+		beam.Width0, beam.Width1 = 1.5, 19
 		beam.Segments = 12
 		beam.LightEmission = 0.8
 		beam.LightInfluence = 0
@@ -249,9 +249,7 @@ end
 function Bus.fogWindow(self: Bus, row: number, side: string, k: number)
 	local pane = self.shell.panes[row .. side]
 	if pane then
-		for _, d in pane.fog do
-			d.Transparency = 1 - math.clamp(k, 0, 1)
-		end
+		pane.want = math.clamp(k, 0, 1)
 	end
 end
 function Bus.setMirror(self: Bus, models: { Model })
@@ -393,6 +391,18 @@ function Bus.step(self: Bus, dt: number)
 		for _, w in self.shell.wheels do
 			local out = if w.home.Position.X > 0 then 1 else -1
 			w.part.CFrame = w.home * ang(-self.roll * out, 0, 0) * cf(w.part:GetAttribute("Offset") :: Vector3)
+		end
+	end
+	for _, pane in self.shell.panes do
+		if pane.now ~= pane.want then
+			pane.now += math.clamp(pane.want - pane.now, -dt, dt / 2)
+			for _, gui in pane.fog do
+				gui.Enabled = pane.now > 0.01
+				local image = gui:FindFirstChildOfClass("ImageLabel")
+				if image then
+					image.ImageTransparency = 1 - pane.now
+				end
+			end
 		end
 	end
 	-- everything that hangs

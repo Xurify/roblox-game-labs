@@ -73,9 +73,9 @@ local function board(parent: Instance, at: CFrame, words: string, wide: number, 
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 60
-	gui.LightInfluence = 0.6
-	gui.Brightness = 1.4
+	gui.PixelsPerStud = 25 -- letters never get bigger than 100 pixels, so few pixels make big letters
+	gui.LightInfluence = 0
+	gui.Brightness = 1
 	gui.MaxDistance = 600
 	gui.Parent = face
 	local text = Instance.new("TextLabel")
@@ -84,7 +84,7 @@ local function board(parent: Instance, at: CFrame, words: string, wide: number, 
 	text.FontFace = FONT
 	text.Text = words
 	text.TextScaled = true
-	text.TextColor3 = Color3.fromRGB(44, 36, 74)
+	text.TextColor3 = Color3.fromRGB(34, 26, 62)
 	text.Parent = gui
 end
 

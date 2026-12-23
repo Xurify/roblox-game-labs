@@ -24,7 +24,7 @@ local SILL, HEAD = Shell.SILL, Shell.HEAD
 local ROWS: { number } = BusPlan.ROW_Z
 local HALF = 2.65 -- half a window along the bus
 
-export type Pane = { part: BasePart, fog: { Decal } }
+export type Pane = { part: BasePart, fog: { SurfaceGui }, now: number, want: number }
 export type Shell = {
 	model: Model,
 	outer: Skin.Skin,
@@ -288,14 +288,26 @@ local function glass(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 			p.Name = "Glass"
 			p.Transparency = 0.94
 			p.CastShadow = false
-			panes[name] = { part = p, fog = {} }
+			panes[name] = { part = p, fog = {}, now = 0, want = 0 }
 			for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
-				local d = Carve.decal(p, face, Paints.fog())
-				if d then
-					d.Transparency = 1
-					d.Name = "Breath"
-					table.insert(panes[name].fog, d)
-				end
+				-- a picture that needs no light: breath on a dark window must still be seen, it is a sign
+				local gui = Instance.new("SurfaceGui")
+				gui.Name = "Breath"
+				gui.Face = face
+				gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				gui.PixelsPerStud = 40
+				gui.LightInfluence = 0.25
+				gui.Enabled = false
+				gui.MaxDistance = 90
+				local image = Instance.new("ImageLabel")
+				image.Size = UDim2.fromScale(1, 1)
+				image.BackgroundTransparency = 1
+				image.ImageColor3 = Color3.fromRGB(196, 206, 226)
+				image.ImageTransparency = 1
+				(image :: any).ImageContent = Paints.fog()
+				image.Parent = gui
+				gui.Parent = p
+				table.insert(panes[name].fog, gui)
 			end
 		end
 	end

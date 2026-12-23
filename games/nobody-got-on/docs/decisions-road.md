@@ -19,6 +19,7 @@
 | The lamp glass is dark amber at the neck and in the folds, bright at the rim | Neon takes no shadows. In one colour the lamps were flat yellow spots | measured by us, before and after in pictures | |
 | The sea gives back the painted sky by itself (Reflectance 0.9), plus one picture of stars that lies still | The engine leaves the lower half of a sky dark, so a mirrored picture under the water stayed black | measured by us, nine ways side by side | things under the water are hard to see |
 | Only three real lights for all street lamps, they hop along with the nearest ones | Lights are the dearest thing on a phone | guess | far lamps light nothing around them |
+| The breath on a window is a picture that hardly needs light, and grows over 2 seconds | It is one of the signs that somebody is honest. As a lit decal it was invisible in a dark bus | measured by us, lit and dark | |
 | Five row lights in the bus, every second one with shadows | One light per row can go out alone, which is the end of a night | guess | |
 
 ## The look
@@ -32,6 +33,6 @@
 | The big quiet thing stands or walks beside the road, 300 to 640 studs away, and is at most about 28 degrees high | Seen from a seat the window ends at about 30 degrees | measured by us | from the far side of the bus you only see its lower half |
 | Houses, hills and trees leave a gap on that side while it is there | In the first test the paper moon went up behind mountains and nobody saw it | measured by us | |
 | The depot is a hall that stands across the road, so the bus drives in | You come home into the light, out of the night | guess | the rain and the scenery have to make room for it, so the road must be told: `arrive({ id = "depot" })` |
-| The signs at the fork are 18 and 14 wide and stand 52 in front of the bus | The first ones could not be read from the wheel, and the mirror covered them | measured by us | they look big from outside |
+| The signs at the fork are 18 and 14 wide, stand 52 in front of the bus, and the light of the lamps in the air ends before them | The first ones could not be read from the wheel, the mirror covered them, and the beam washed out the word "Depot" | measured by us in the whole game, the last change in the picture `fork.jpg` | they look big from outside |
 | No sound in this part | The sound builder owns all numbers of recorded sounds | | the bell, the door and the rain are silent until then |
 | No words except the two signs at the fork and the sign over the windscreen | The owner's rule | the owner's words | |
