@@ -21,6 +21,9 @@
 ## Rules learned the hard way
 - A rival must never cover your deck. They keep 74 studs clear of a captain's ship, never wear your first sail colour, and fade if they still come between you and the camera.
 - Prompts belong to one place only: the object, or the bottom bar when the object is off screen.
+- A tag may not hang across your own balloon, the notes under the compass, the lantern's sign or a phone's thumb buttons. `Prompts.survey` lists those boxes ten times a second and `aside` moves the tag.
+- The winch takes the crate inside the rope corners. The client sends that crate's id, the server still checks reach and falls back to the nearest. A crate hidden by your own hull is picked last.
+- `Notes.say` turns a note red, with the deny sound, by its colour alone. Never colour good news orange or red.
 - Prebuild the desk and shipyard behind the title (`Table.warm`), or the first opening shows an empty page.
 - A stopped ship ignores the wind (`ship.hold`). It used to drift 1 to 5 studs a second, which pulled the first strongbox out of swing reach for anyone who paused to look around.
 - `task.delay(t, Sfx.play, name)` fails the strict check. Pass `nil` as the last argument.
@@ -47,4 +50,5 @@ See REPORT.md for what has been measured and what has not.
 1. Listen to the whole mix with ears and rebalance it. So far only the play log has been checked.
 2. Trigger the last unheard cues in a run: rare, reward, sum and brush.
 3. Free cannon aim. It still locks to the nearest target.
-4. Play the swoop (never played). Numbers are in `ShipMotion.Swoop`: a dive reaches 1.5x top speed, skimming below height 74 holds up to 1.38x, and the extra speed turns into climb. Rivals fly by the same rules.
+4. The swoop and the silver shoals were flown by a script once: 63 to 69 studs a second at height 40, ten fish in 4.6 s, 102 gleam. Numbers are in `ShipMotion.Swoop` and `Config.Shoal`.
+5. At height 40 the cloud stands above the deck planks, so a skimming ship looks full of cloud.
