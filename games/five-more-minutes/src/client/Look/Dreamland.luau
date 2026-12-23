@@ -17,6 +17,8 @@ local Look = script.Parent
 local Config = require(ReplicatedStorage.Shared.Config)
 local Kinds = require(ReplicatedStorage.Shared.Sim.Things)
 local Land = require(ReplicatedStorage.Shared.Sim.Land)
+local Cloth = require(Look.Cloth)
+local Far = require(Look.Far)
 local Ground = require(Look.Ground)
 local Layers = require(Look.Layers)
 local Make = require(Look.Make)
@@ -82,61 +84,56 @@ for i = 1, 32 do
 end
 
 local function templates()
-	-- a fold: half a tunnel of blanket, open to the front; red outside, the only red thing that lies on the land
-	Make.shape("fold", "linen", function(f)
+	-- a fold: the blanket stands up in half a tunnel, open to the front; the only red thing that lies on the land
+	Make.shape("fold", "quilt", function(f)
 		local V = Vector3.new
-		local function high(k: number): number
-			return 1 - (k / 12) ^ 2.6 * 0.86
+		local ROUND, DEEP = 24, 12
+		local function at(i: number, k: number, r0: number): Vector3
+			local w = i / ROUND
+			local a = math.pi * w
+			local high = 1 - (k / DEEP) ^ 2.8 * 0.9
+			-- slack at the sides, a soft dip along the back, folds that run to where it lies on the ground
+			local side = math.abs(math.cos(a))
+			local fall = 1 + 0.05 * math.sin(w * 40) * side ^ 2 + 0.03 * math.sin(i * 0.9 + k * 0.7)
+			local skirt = 1 + 0.16 * side ^ 6
+			local z = -4.8 + k * 0.82 + (1 - side) * 0.35 * math.max(0, 1 - k / 4)
+			return V(
+				math.cos(a) * r0 * skirt * fall,
+				math.sin(a) ^ 0.82 * r0 * (0.95 - 0.05 * math.sin(k * 0.8)) * high,
+				z
+			)
 		end
-		local function wob(i: number, k: number): number
-			return 1 + 0.045 * math.sin(i * 1.7 + k * 0.8) + 0.03 * math.sin(i * 3.1 - k * 0.5)
-		end
-		local function sheet(r0: number, colour: Color3, inside: boolean)
-			local rings: { { Vector3 } } = {}
-			for k = 0, 12 do
-				local z = -4.8 + k * 0.82
-				local points: { Vector3 } = {}
-				for i = 0, 24 do
-					local a = math.pi * i / 24
-					local r = r0 * wob(i / 2, k)
-					local skirt = if i < 3 or i > 21 then 1.1 else 1 -- it lies on the ground in a wide hem
-					table.insert(points, V(math.cos(a) * r * skirt, math.sin(a) * r * 0.95 * high(k), z))
-				end
-				table.insert(rings, points)
-			end
-			for k = 1, #rings - 1 do
-				local ids: { number } = {}
-				for _, ring in { rings[k], rings[k + 1] } do
-					for _, p in ring do
-						table.insert(ids, f:vert(p, colour))
+		local function sheet(r0: number, tint: Color3, stuff: number, inside: boolean)
+			for k = 0, DEEP - 1 do
+				for i = 0, ROUND - 1 do
+					local cell = Cloth.cell(stuff, false, i // 4 % 4, k // 4 % 4, 0)
+					local ids = {}
+					for q = 0, 3 do
+						local dx, dz = q % 2, q // 2
+						local shade = if inside then 1 - 0.55 * (k + dz) / DEEP else 1
+						local id =
+							f:vert(at(i + dx, k + dz, r0), Color3.new(tint.R * shade, tint.G * shade, tint.B * shade))
+						f.u[id] = cell((i % 4 + dx) / 4, (k % 4 + dz) / 4)
+						ids[q + 1] = id
 					end
-				end
-				for i = 1, 24 do
-					local q = { ids[i], ids[i + 1], ids[i + 26], ids[i + 25] }
 					if inside then
-						f:quad(q[1], q[2], q[3], q[4])
+						f:quad(ids[1], ids[2], ids[4], ids[3])
 					else
-						f:quad(q[1], q[4], q[3], q[2])
+						f:quad(ids[1], ids[3], ids[4], ids[2])
 					end
 				end
 			end
 		end
-		sheet(5.4, Color3.fromRGB(196, 92, 108), false)
-		sheet(5.05, Color3.fromRGB(126, 158, 232), true)
-		local hem: { Vector3 } = {}
-		for i = 0, 24 do
-			local a = math.pi * i / 24
-			local r = 5.24 * wob(i / 2, 0)
-			local skirt = if i < 3 or i > 21 then 1.1 else 1
-			table.insert(hem, V(math.cos(a) * r * skirt, math.sin(a) * r * 0.95, -4.85))
+		sheet(5.4, Color3.fromRGB(222, 74, 84), 2, false)
+		sheet(5.05, Color3.fromRGB(120, 150, 226), 0, true)
+		local hem, back = {}, {}
+		for i = 0, ROUND do
+			hem[i + 1] = at(i, 0, 5.24) - V(0, 0, 0.1)
+			back[i + 1] = at(i, 1, 5.62)
 		end
-		f:tube(hem, 0.36, 8, Color3.fromRGB(255, 240, 214))
-		local back: { Vector3 } = {}
-		for i, p in hem do
-			back[i] = V(p.X * 1.0, p.Y * 1.02 + 0.06, p.Z + 0.9)
-		end
-		Make.dashes(f, back, Color3.fromRGB(255, 226, 150), 0.07, 0.5, 0.34)
-	end, 70, 6)
+		f:tube(hem, 0.46, 9, Color3.fromRGB(255, 240, 214))
+		Make.dashes(f, back, Color3.fromRGB(255, 226, 170), 0.1, 0.7, 0.45)
+	end, 80)
 	-- the quilt is tied with yarn where four squares meet
 	Make.shape("knot", "knit", function(b)
 		local V = Vector3.new
@@ -300,12 +297,29 @@ function Dreamland.thing(d: any)
 			beam = nil,
 		} :: Lying
 		t.model.Parent = folder
+		-- only what you can take home glows like lamplight
+		local wide = Things.size[t.id]
 		local halo = Instance.new("PointLight")
 		halo.Name = "Halo"
-		halo.Color = Color3.fromRGB(255, 226, 170)
-		halo.Range = 13
-		halo.Brightness = 1.1
+		halo.Color = Color3.fromRGB(255, 186, 104)
+		halo.Range = 13 + wide * 2.5
+		halo.Brightness = 3.2
 		halo.Parent = t.model.PrimaryPart
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "Shine"
+		gui.Size = UDim2.fromScale(wide * 5.2 + 4, wide * 5.2 + 4)
+		gui.LightInfluence = 0
+		gui.Brightness = 1.1
+		gui.MaxDistance = 400
+		gui.StudsOffset = Vector3.new(0, 0, -wide * 1.4 - 0.5) -- behind it
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromScale(1, 1)
+		image.ImageColor3 = Color3.fromRGB(255, 176, 88)
+		image.ImageTransparency = 0.45
+		(image :: any).ImageContent = Far.soft
+		image.Parent = gui
+		gui.Parent = if Far.soft then t.model.PrimaryPart else nil
 	end
 	Dreamland.things[d.iid] = t
 	t.x, t.z, t.by, t.tucker, t.till = d.x, d.z, d.by, d.tucker, d.till
@@ -556,6 +570,10 @@ function Dreamland.step(t: number, dt: number, c: any)
 		end
 		if halo then
 			(halo :: PointLight).Enabled = held == nil
+			local shine = halo.Parent and halo.Parent:FindFirstChild("Shine") :: BillboardGui?
+			if shine then
+				shine.Enabled = held == nil
+			end
 		end
 		if held then
 			local now: CFrame = x.at or held

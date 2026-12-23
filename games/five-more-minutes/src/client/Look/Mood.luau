@@ -26,6 +26,7 @@ type Look = {
 	contrast: number,
 	top: Color3, -- added to what the light falls on
 	blur: number, -- far away
+	env: number, -- how much of the sky's own colours falls on everything
 }
 local rgb = Color3.fromRGB
 local ROOM: Look = {
@@ -42,6 +43,7 @@ local ROOM: Look = {
 	saturation = 0.1,
 	contrast = 0.08,
 	blur = 0.1,
+	env = 0,
 }
 local BETWEEN: Look = { -- on the way
 	ambient = rgb(120, 116, 178),
@@ -57,23 +59,25 @@ local BETWEEN: Look = { -- on the way
 	saturation = 0.12,
 	contrast = 0.08,
 	blur = 0.05,
+	env = 0.5,
 }
 -- every layer has its own hour of the night
 local LAYERS: { Look } = {
 	{ -- early: cream and blue
-		ambient = rgb(66, 68, 128),
-		outdoor = rgb(74, 78, 146),
-		bright = 3.4,
-		top = rgb(54, 34, 14),
-		fog = rgb(126, 108, 196),
-		decay = rgb(96, 78, 160),
+		ambient = rgb(40, 38, 74),
+		outdoor = rgb(46, 46, 88),
+		bright = 2.5,
+		top = rgb(40, 24, 10),
+		fog = rgb(112, 92, 176),
+		decay = rgb(92, 70, 140),
 		density = 0.2,
 		haze = 0,
-		tint = rgb(255, 250, 252),
-		exposure = 0.1,
+		tint = rgb(255, 248, 246),
+		exposure = 0.05,
 		saturation = 0.08,
 		contrast = 0.08,
 		blur = 0.06,
+		env = 0.9,
 	},
 	{ -- lilac
 		ambient = rgb(118, 112, 196),
@@ -89,6 +93,7 @@ local LAYERS: { Look } = {
 		saturation = 0.16,
 		contrast = 0.11,
 		blur = 0.12,
+		env = 0.9,
 	},
 	{ -- rose and plum
 		ambient = rgb(122, 92, 172),
@@ -104,6 +109,7 @@ local LAYERS: { Look } = {
 		saturation = 0.18,
 		contrast = 0.12,
 		blur = 0.13,
+		env = 0.9,
 	},
 	{ -- under water
 		ambient = rgb(66, 110, 150),
@@ -119,6 +125,7 @@ local LAYERS: { Look } = {
 		saturation = 0.18,
 		contrast = 0.14,
 		blur = 0.14,
+		env = 0.9,
 	},
 	{ -- ink, the thread glows
 		ambient = rgb(56, 70, 128),
@@ -134,6 +141,7 @@ local LAYERS: { Look } = {
 		saturation = 0.2,
 		contrast = 0.16,
 		blur = 0.15,
+		env = 0.9,
 	},
 	{ -- almost nothing but the thread
 		ambient = rgb(60, 44, 108),
@@ -149,6 +157,7 @@ local LAYERS: { Look } = {
 		saturation = 0.22,
 		contrast = 0.18,
 		blur = 0.16,
+		env = 0.9,
 	},
 }
 -- the dye of the land and how much its thread glows, for each layer
@@ -194,9 +203,9 @@ sky.Parent = Lighting
 Lighting.ClockTime = 0
 Lighting.GeographicLatitude = 10
 
--- painted once; the light comes from the lamp's side, only higher, so that it reaches into the folds
+-- painted once; the light comes from the lamp's side of the bed, but higher and more across, so that it draws every fold
 function Mood.prepare(way: Vector3)
-	local flat = Vector3.new(way.X, 0, way.Z).Unit
+	local flat = Vector3.new(math.sign(way.X) * 0.97, 0, 0.24).Unit
 	local key = (flat * math.cos(KEY) + Vector3.yAxis * math.sin(KEY)).Unit
 	local best, clock, north = -2, 12, 10
 	for c = 6, 18, 0.2 do
@@ -252,6 +261,7 @@ function Mood.step(height: number, deep: number, drain: number, _dt: number)
 	Lighting.Ambient = m.ambient
 	Lighting.OutdoorAmbient = m.outdoor
 	Lighting.Brightness = m.bright
+	Lighting.EnvironmentDiffuseScale = m.env
 	Lighting.ExposureCompensation = m.exposure + drain * 0.25
 	air.Color = m.fog
 	air.Decay = m.decay

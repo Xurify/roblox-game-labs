@@ -122,9 +122,9 @@ function Far.prepare()
 	place(head, CFrame.new(big(0, 0, -3)), 14)
 	for i, q in
 		{
-			{ -0.7, 3.2, -6.7, 2.1, 1.9, 1.5, -0.42, 0.1 },
-			{ 1.9, 3.5, -7.1, 1.6, 1.8, 1.4, -0.8, -0.2 },
-			{ -2.8, 3.6, -7.2, 1.4, 1.6, 1.3, -0.9, 0.32 },
+			{ -0.5, 3.35, -6.9, 1.75, 2.6, 1.3, -1.02, 0.08 },
+			{ 1.95, 3.6, -7.2, 1.5, 2.5, 1.25, -1.12, -0.24 },
+			{ -2.75, 3.5, -7.2, 1.35, 2.4, 1.2, -1.15, 0.3 },
 		}
 	do
 		local m = Make.figure("Mountain")
@@ -282,7 +282,8 @@ function Far.step(t: number, _dt: number, c: { deep: number, left: number, ring:
 		lampGlow.ImageTransparency = 1 - 0.62 * c.lamp
 	end
 	if lampSkin then
-		lampSkin.EmissiveStrength = 0.1 + 1.5 * c.lamp
+		lampSkin.EmissiveStrength = 0.1 + 0.75 * c.lamp
+		lampSkin.EmissiveTint = rgb(255, 188, 112)
 	end
 	if moteBox and motes then
 		moteBox.CFrame = CFrame.new(c.at + V(0, 12, 0))

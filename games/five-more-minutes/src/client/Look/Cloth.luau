@@ -47,10 +47,18 @@ end
 
 local kept: { EditableImage } = {} -- let go and they turn white
 Cloth.kept = kept
+-- a finished picture has smaller copies of itself, so that wool far away does not flicker; a live one has not
 local function bake(n: number, buf: buffer): Content
 	local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
-	kept[#kept + 1] = img
 	img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
+	local ok, _, done = pcall(function()
+		return (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
+	end)
+	if ok and typeof(done) == "Content" then
+		img:Destroy()
+		return done
+	end
+	kept[#kept + 1] = img
 	return Content.fromObject(img)
 end
 local function shrink(from: buffer, n: number, m: number): buffer
@@ -161,7 +169,7 @@ end
 -- A patch is made of 4 x 4 pieces for each 40 studs. Eight stuffs, each as a middle, an edge (seam at b = 0) and a corner
 -- (seams at a = 0 and b = 0), and one quarter of a big star (its middle at a = b = 1): 25 pieces in one picture. A quarter
 -- turn of a piece fits its neighbours: everything runs along the nearest seam, as in a log cabin quilt.
-local ACROSS, PIECE = 5, 204
+local ACROSS, PIECE, RIM = 5, 204, 5 -- rim: painted on past its edge, so that no neighbour shines through
 local STUFFS, STAR = 8, 24
 local STUDS = 10 -- of the land in one piece
 local TAPE = 1.35 -- half as wide as the ribbon that is sewn over a seam
@@ -369,7 +377,7 @@ end
 
 local function quilt(px: number, py: number): (number, number, number, number, number, number, number)
 	local n = min(floor(py / PIECE), ACROSS - 1) * ACROSS + min(floor(px / PIECE), ACROSS - 1)
-	local a, b = (px % PIECE) / PIECE, (py % PIECE) / PIECE
+	local a, b = (px % PIECE - RIM) / (PIECE - 2 * RIM), (py % PIECE - RIM) / (PIECE - 2 * RIM)
 	local print, kind = n % STUFFS, n // STUFFS
 	if n == STAR then
 		-- a star of eight long diamonds, light and dark halves, sewn on plain cloth
@@ -735,7 +743,7 @@ function Cloth.square(i: number, j: number, layer: number?): (Color3, number, bo
 	return tint, print, (print == 0 or print == 4) and hash(j + 9, i) > 0.55, seams
 end
 
-local IN = 1.2 / 1024
+local IN = RIM / 1024
 function Cloth.cell(print: number, star: boolean, cx: number, cz: number, seams: number?): (number, number) -> Vector2
 	local s0 = seams or 15
 	local left, right = cx == 0 and s0 % 2 >= 1, cx == 3 and s0 % 4 >= 2
