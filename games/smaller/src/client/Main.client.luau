@@ -90,8 +90,10 @@ local hinted: { [string]: boolean } = {}
 local lastResult: Contract.Result? = nil
 local resultAt = math.huge
 
+-- only in the first three evenings
+local TEACH = { ready = true, early = true, go = true, cat = true, ride = true, big = true, off = true, wool = true }
 local function hint(id: string, text: string, seconds: number, always: boolean?)
-	if hinted[id] and not always then
+	if hinted[id] and not always or TEACH[id] and town.rounds >= 3 then
 		return
 	end
 	hinted[id] = true
@@ -239,9 +241,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 			if e.id == me then
 				Watch.beat("take", it.what)
 				Hud.line(nil)
-				if town.rounds < 3 and p.h > 30 then
-					hint("ready", Words.ready, 7)
-				end
+				hint("ready", Words.ready, 7)
 			end
 		end
 	end,
@@ -808,7 +808,7 @@ local function guide(r: Round.Round, p: Round.Player)
 	if early and #p.did > 0 then
 		hint("early", Words.early, 7)
 	end
-	Hud.mark("door", if small then v3(Room.Door.x, 1.6, Room.Door.z) else nil, "", true, "door")
+	Hud.mark("door", if first then v3(Room.Door.x, 1.6, Room.Door.z) else nil, "", true, "door")
 	local lost: Vector3?, name = nil, ""
 	if first and not p.hold then
 		for _, it in r.items do
@@ -839,6 +839,27 @@ local function guide(r: Round.Round, p: Round.Player)
 		and body.y < 2
 	then
 		hint("flap", Words.flap, 4)
+	end
+	if r.done.wagon and r.done.points and body.x > 76 and body.x < 98 and body.z > 110 and body.z < 138 then
+		if p.h < 3.8 then
+			hint("ride", Words.ride, 6)
+		elseif p.h < 14 then
+			hint("big", Words.big, 5)
+		end
+	end
+	if body.ride and r.train.wait > 0 and r.train.s > Train.Long - 1 then
+		hint("off", Words.off, 4)
+	end
+	if
+		r.done.drawers
+		and p.h < 5
+		and body.y < 1
+		and body.x > 186
+		and body.x < 200
+		and body.z > 100
+		and body.z < 126
+	then
+		hint("wool", Words.wool, 5)
 	end
 	if r.close - r.t < 45 then
 		hint("soon", Words.soon, 5)
