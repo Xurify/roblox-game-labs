@@ -60,6 +60,8 @@ Played by a script in Studio with real key presses, on a hidden desktop:
 - As the Collector: walking, swinging, the book and Lights Out all worked, with 0 script errors.
 
 ## 5. Scores
+
+Independent tester, 2026-12-23: **8.5 / 10**, given before the last round of fixes. The table below is the builder's own view.
 | | Score | Why |
 | :-- | :-- | :-- |
 | First minute | 8 | One key turns you into a toy; the first coins come at 4 s |
