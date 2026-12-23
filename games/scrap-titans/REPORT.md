@@ -1,6 +1,6 @@
 # Scrap Titans: report
 
-THE CLIMB is the main mode since 2026-12-23: rip a part off, bolt it on, fight something bigger. Your own avatar sits in the Mecha, and V puts you in a cockpit with working controls.
+THE CLIMB is the main mode since 2026-12-23: rip a part off, bolt it on, fight something bigger. Your own avatar sits in a glass cabin where a robot has its head, and V puts you in the cockpit.
 
 ## 1. Open it
 - Place: `games/scrap-titans/build/scrap-titans.rbxl`
@@ -9,75 +9,72 @@ THE CLIMB is the main mode since 2026-12-23: rip a part off, bolt it on, fight s
 - Phone: turn on the Device Emulator (landscape) before Play.
 
 ## 2. 60-second test
-1. **Press Play (F5) in Studio, then the yellow PLAY button.** You stand in a hall under the ribs of a dead titan, as your own avatar, next to a small yellow Mecha with one arm and an open window. Walk about with W A S D. Output prints `[Scrap Titans] server ready` and `client ready`.
-   **Press E.** You run up and jump in, the window shuts, the eyes light up, and the yard opens.
-2. **About 1 s later** Tinpot drops from the sky in front of you, 12 m tall, blue, with one huge arm. One line says: HE HAS A RAIL ARM. TAKE IT.
-3. **Hold the left mouse button on the blue arm.** It comes off. RIPPED IT OFF!
-4. **Press E.** The arm flies to your empty shoulder and stays blue. The number under your picture counts from 9 m to about 10.6 m, your Mecha swells and the camera pulls back. Both guns fire now.
-5. **Finish Tinpot.** Fusebox, 16 m, drops in. A short hint says you can sit in the cockpit.
-6. **Press V.** The lamps come on one after another. A blue module sits in the dashboard: the arm you took. Walk, aim and shoot, and watch the sticks and your hands. Tear off Fusebox's arm and press E: a hand pulls the striped lever, and a purple module drops into the empty slot. V goes back outside.
-7. **Lose or win.** The picture starts on your face and draws back to the Mecha you built, its height and your best. Click one of its parts. You are back in the garage, and your Mecha wears it.
-8. **Press T.** You climb in and stand in the test area with five targets. Press 6: every part flies on and you are 23 m tall. Hold the mouse button and the meter at the top right counts your damage. Press 0 and you are 9 m again. G takes you back to the garage. Turn round there and walk out of the hall: that is the square, with the height board and the two gates.
+1. **Press Play (F5) in Studio, then the yellow PLAY button.** You stand in a workshop hall as your own avatar, next to a small yellow Mecha with one arm and an open door. Walk about with W A S D. Output prints `[Scrap Titans] server ready` and `client ready`.
+   **Walk up to a parked robot.** CLIMB IN appears only next to a robot. A parked one takes you to the test area, G brings you back. Your own, in the middle, starts a climb.
+   **Press E at your own Mecha.** You run up and jump in, the lamps come on, and the valley opens.
+2. **About 1 s later** Tinpot drops from the sky in front of you, 12 m tall, blue, with one huge arm.
+3. **Hold the left mouse button on the blue arm** until it comes off.
+4. **Press E.** The arm flies to your empty shoulder and stays blue. The number under your picture counts from 9 m to about 10.6 m, and both guns fire.
+5. **Finish Tinpot.** Fusebox, 16 m, drops in. Take his arm as well.
+6. **Watch for the red strip on the ground.** Without his big arm he runs at you along it. Press Shift to dash out of the way. Yellow stars circle his head for 2.4 s, and he takes double damage.
+7. **Press V.** You sit in the cockpit: the blue and the purple module on the dashboard are the arms you took. V goes back outside.
+8. **Lose or win.** If you lose, you climb out and jump down. Then you see the Mecha you built, its height and your best. Click one of its parts to keep it. You are back in the garage, and your Mecha wears it.
+9. **Press T** for the test area. Press 6: every part flies on and you are about 23 m tall. Press 0 and you are 9 m again.
 
 ## 3. Check every hook quickly (F2 opens the Tester Panel)
 | Hook | Button | You should see |
 |---|---|---|
 | Next foe, bigger you | CLIMB: Beat this foe, then E | The part flies on, the height goes up, the next foe drops |
-| The losing screen | CLIMB: Lose now | "... IS STILL STANDING", up to three parts to keep |
+| The losing screen | CLIMB: Lose now | You climb out, then YOU LOST and up to three parts to keep |
 | One more run | Click a part | A new climb with that part as your second arm |
 | Taller foes after a win | Win once, then keep a part | Tinpot is 13 m instead of 12 m |
 | Your best, your part and your view stay | Press V, then REJOIN: Leave 8 h, then climb again | You start in the cockpit with the kept part on, and BEST still counts the old height |
-| The older modes | House button on the end screen | The yard, with BATTLE, BUILD and THE BOX |
+| The older modes | YARD in the garage (H) | The yard, with BATTLE, BUILD and SHOP |
 
 ## 4. Measured
-Played with real key presses in a hidden Studio on commit `acda6d1`. Frame times come from a run with no other Studio open, in the shoulder view.
+Played with real key presses in a hidden Studio on 2026-12-23. The good scripted player aims well and dashes now and then.
 
 | | Target | Result |
 |---|---|---|
-| Foes alive, Mecha in one yard | 1 and 2 | never more, in every run, also with two players |
-| First part on | within 35 s | 14.7 s (good aim), 26 s and 33 s (clumsy aim); slowest of all runs 33 s |
-| Size, same camera distance | at least 2 times | 9 m to 23.9 m; about 4 times taller in the picture |
-| Sound cues a minute | 200 at most (was 520) | 196 desktop, 193 phone |
-| Full climb | 2.5 to 4 min | 162 s desktop, 153 s phone |
-| Click a part, walking again | 6 s at most | 1.0 s |
-| Script errors | 0 | 0 on desktop, on a phone screen, with two players |
-| Main work in a frame (median) | not worse than before | 0.91 ms, was 2.27 ms |
-| Graphics card in a frame (median) | not worse than before | 4.60 ms, was 5.50 ms |
+| Script errors | 0 | 0 on desktop, on a phone screen and with two players |
+| Foes alive in one yard | 1 | never more, also with two players |
+| First part on | within 35 s | 10 to 15 s |
+| Full climb | 2.5 to 4 min | 146 s and 154 s in the last two climbs |
+| Size | at least 2 times | 9 m to about 23 m |
+| Sound cues a minute | 200 at most | 207, just over. It was 411 with the first version of the new sounds |
+| A shot starts at the barrel you see | 0 studs off | 0.0 drawn, at most 1.8 on the server. It was up to 9.0 and 16.4 |
+| Your own Mecha in a grey picture 320 pixels wide | stands out | yes: you are light, foes are dark, at all five heights |
+| Parked robots | all three | each opens the test area with that robot, on desktop and on a phone screen |
+| Main work in a frame, median | about as before (1.03 ms) | 1.16 ms at PC size, 1.18 ms at phone screen size |
+| Graphics card in a frame, median | about as before (5.47 ms) | 5.25 ms at PC size. The phone screen run gave no graphics card time |
+| Drawing work on the processor, slowest 5% of frames | 4.17 ms, for 240 pictures a second | 7.1 ms at PC size, 8.0 ms at phone screen size. Over the target |
 
-How far players get:
-- **Fight model, 400 climbs each:** a beginner ends on foe 2, an average player on foe 3, a good player clears it in 90% of climbs. Nobody loses before the first part is on; the slowest beginner has it on after 38 s.
-- **Clumsy scripted player** (aim on the arm 22% of the time, stands still half the time): lost to foe 4, then to foe 4 again but taller (15.9 m, then 18.1 m). In a second test it lost to foe 3, then to foe 5 (12.5 m, then 21.2 m). The kept part carried it further both times.
-- **Good scripted player:** cleared 10 of the 11 climbs played since the last change to the foes' strength.
+### The three dullest stretches
+All three were the same: his big arm is on you, and he keeps shooting with the small gun until he falls. Now he runs at you.
 
-The older modes still work from the yard: a 5 v 5 was won 6 to 1, through the results page and into a rematch, and the raid starts and can be fought.
+| From "arm on" to "he falls" | Before, longest time with nothing new | Now |
+|---|---|---|
+| Foe 5, Old Brass | 24.4 s | 9.1 and 11.1 s |
+| Foe 4, Hailstone | 17.3 to 24.7 s | 5.9 and 6.2 s |
+| Foe 3, Potshot | 15.9 to 20.9 s | 5.9 and 7.5 s |
+
+A scripted player who stands still is hit by the first run, loses 17% of the hull, and goes on to win that fight.
+
+How far players get, in the fight model with 400 climbs each: a beginner ends on foe 2, an average player on foe 3, a good player clears it in 68% of climbs.
+
+### Sound
+[docs/sounds.md](docs/sounds.md) lists all 127 recordings with number, name, maker, length, time to the loudest moment and loudness. In the game all 127 load, 0 fail.
+The loudest five, as set in the mix: arm torn off 2.16, arm bolted on 1.80, foe drops in 1.56, foe lands 1.16, title 1.04.
 
 ```text
 ok   format, lint, sourcemap, types, build, tests
 CHECK PASSED
-tests: 60 passed, 0 failed
+tests: 77 passed, 0 failed
 ```
 
-### The pilot and the cockpit
-Measured on 2026-12-23 against `cacd44b`, the build from before this step. The aim pairs ran on commit `124d7f9`; the full climbs, coverage and frame times on `8212c39` and `3772357`, which changed gauges, sounds and effects but not how you aim.
-
-| | Target | Result |
-|---|---|---|
-| Pilot's head and shoulders at the start, 1612 x 832 | at least 45 px | 52 px |
-| The same later on | recognisable | 44 to 45 px after foe 2 and 37 px after foe 4. The end picture starts close to your face |
-| Dashboard | about 30% of the height | 30.6% at foe 1, 30.8% at foe 5 |
-| Middle of the cockpit view | clear | your own Mecha and the dashboard cover 0.0% of the middle ninth, at foe 1 and at foe 5 |
-| Your Mecha's share of the cockpit view | compare foe 1 and foe 5 | 25.9% at foe 1, 34.1% at foe 5. The old cockpit had no dashboard and covered 12.5% and 22.7% |
-| Aim on the foe's arm from the cockpit, three paired runs | at least as good as before | 75, 71 and 77%, was 73, 68 and 67% |
-| First part on, in those runs | within 35 s | 13.4, 9.1 and 14.0 s |
-| Sounds a minute | 200 at most | 192 in the cockpit, 194 on a phone screen |
-| Script errors | 0 | 0 on desktop, on a phone screen, and with two players on one server |
-| Frame time | at most 0.5 ms worse | median main work: cockpit 1.13 ms, was 1.11; outside 1.03 ms, was 0.90. Graphics card outside 5.47 ms, was 5.35. One run each |
-| Pieces of the last climb in the new yard | 0 | 0 in all five climbs we checked. The old build left 1, 1 and 0 |
-
 ## 5. Known gaps
-1. No person has played it. Aim, feel and difficulty come from scripts and pictures.
-2. Nobody has listened to the new sounds. They are counted, and the mix is set by numbers.
-3. A real phone and a gamepad have not been tried. The touch buttons were pressed by mouse in a copy of the place; FIRE by touch was pressed, but no hit from it was recorded.
-4. In the cockpit, containers hide the foe more often than in the shoulder view, because your eyes are lower.
-5. Nobody has steered the cockpit with a mouse yet. The aim numbers come from a script that turns with the arrow keys, and only keys, gamepad and touch get aim help.
-6. The good scripted player finishes in about 2 min 40 s, near the short end of the target.
+1. **The mouse.** The test tools always free the mouse, so only a person can confirm that turning with the mouse feels right in a climb.
+2. **Nobody has listened to the sounds.** They were chosen by who made them, by name and by measurement. Whether they are nice is for a person to say.
+3. No person has played this version. Whether the runs of a foe are fun, too easy or too hard is a guess.
+4. A real phone and a gamepad have not been tried. The gamepad cannot leave a climb or switch parts in the test area.
+5. The speed was measured with two other Studio windows open on this PC. On a real phone it has not been measured.

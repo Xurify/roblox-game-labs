@@ -233,17 +233,17 @@ type Lane = { lane: string, mine: number, theirs: number }
 local lanes: { [string]: number } = {}
 local hushUntil = 0
 local LANES: { [string]: Lane } = {
-	blaster = { lane = "small", mine = 0.9, theirs = 2.2 },
-	twin = { lane = "small", mine = 0.9, theirs = 2.2 },
-	arc = { lane = "small", mine = 1.1, theirs = 2.2 },
+	blaster = { lane = "small", mine = 1.2, theirs = 2.2 },
+	twin = { lane = "small", mine = 1.2, theirs = 2.2 },
+	arc = { lane = "small", mine = 1.3, theirs = 2.2 },
 	rail = { lane = "big", mine = 1.4, theirs = 1.4 },
 	cannon = { lane = "big", mine = 1.4, theirs = 1.4 },
 	mortar = { lane = "big", mine = 1.4, theirs = 1.4 },
-	stomp = { lane = "stomp", mine = 1.2, theirs = 2.4 },
+	stomp = { lane = "stomp", mine = 1.6, theirs = 3.6 },
 	explosion = { lane = "explosion", mine = 2, theirs = 1.8 },
 	["break"] = { lane = "break", mine = 3, theirs = 3 },
-	hitmark = { lane = "hit", mine = 2, theirs = 2 },
-	hurt = { lane = "hurt", mine = 2, theirs = 2 },
+	hitmark = { lane = "hit", mine = 2.8, theirs = 2.8 },
+	hurt = { lane = "hurt", mine = 2.6, theirs = 2.6 },
 }
 local function solo(name: string, mine: boolean): string?
 	local now = os.clock()
