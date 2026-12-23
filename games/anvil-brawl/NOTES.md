@@ -50,7 +50,7 @@ forgers in physics arenas. Always-on co-op waves with bot allies mean the queue 
 
 ## Decisions
 - A rookie's first five duel rivals never swing much harder than the player's own weapon (`Arenas.startDuel`).
-- The pit hunts you: one foe in wave 1, two in waves 2 and 3, three from wave 4 always go for a player (`Combat.hunters`), and from wave 4 they bite 2.1 times harder. Until you have one run behind you every foe lands 0.6 of its blow (`Waves.FirstBite`). Idle, measured: first run, wave 3, down after 30 to 37 s; later run, wave 4, down after 13 to 17 s.
+- The pit hunts you: one foe in wave 1, two in waves 2 and 3, three from wave 4 always go for a player (`Combat.hunters`), and from wave 4 they bite 2.1 times harder. Until you have one run behind you every foe lands 0.6 of its blow (`Waves.FirstBite`). Idle, measured: first run, wave 3, down after 30 to 37 s; later run, wave 4, down after 11 to 17 s.
 - One colour means "this is about to hurt you": `Palette.Danger`, a pink nothing else wears. The boss circle has it, and so does the body of any foe winding up a blow near you.
 - Allies keep about 6 studs from the player and come at a foe from its far side.
 - After each lost duel the first rival rests longer between blows (up to 2.2 times), until the first win.
