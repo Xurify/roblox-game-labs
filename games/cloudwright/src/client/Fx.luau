@@ -32,6 +32,8 @@ local Fx = {
 	onBreach = function(_payload: any) end,
 	onCharted = function(_payload: any) end,
 	onSwing = function(_payload: any) end,
+	onFin = function(_payload: any) end,
+	onShoalEnd = function(_payload: any) end,
 	onLeap = function(_payload: any) end,
 	onHurt = function() end,
 }
@@ -482,6 +484,10 @@ function Fx.start()
 			Fx.onBreach(payload)
 		elseif kind == "swing" then
 			Fx.onSwing(payload)
+		elseif kind == "fin" then
+			Fx.onFin(payload)
+		elseif kind == "shoalEnd" then
+			Fx.onShoalEnd(payload)
 		elseif kind == "leap" then
 			Fx.onLeap(payload)
 		elseif kind == "telegraph" then

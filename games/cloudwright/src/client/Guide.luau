@@ -5,11 +5,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-ReplicatedStorage:WaitForChild("Shared", 10)
+local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: any
+local Config = require(Shared.Config) :: any
 local Hud = require(script.Parent.Hud)
 local Notes = require(script.Parent.ui.Notes)
 local Prompts = require(script.Parent.ui.Prompts)
 local ShipCarry = require(script.Parent.ShipCarry)
+local Shoals = require(script.Parent.Shoals)
 local Swing = require(script.Parent.Swing)
 local Things = require(script.Parent.Things)
 
@@ -38,6 +40,16 @@ local function choose(): Line?
 	end
 	if held > 0 and state.canDock then
 		return { text = "Ring the bell to sell your haul", key = "B", pad = "▲", icon = "bell", wait = 0.4 }
+	end
+	-- Until the first whole shoal is aboard, a captain is shown the dive every time one swims ahead.
+	if (tonumber(state.shoals) or 0) < 1 and (tonumber(state.tutorial) or 0) >= 1 then
+		local shoal = Shoals.near(ship.Position, 420)
+		if shoal then
+			if ship.Position.Y > Config.Ship.MinAltitude + 16 then
+				return { text = "Dive to the silver shoal", key = "Shift", pad = "B", icon = "fish", wait = 0.2 }
+			end
+			return { text = "Stay low and fast through the shoal", key = "W", icon = "fish", wait = 0.2 }
+		end
 	end
 	if held >= room then
 		return { text = "Hold full. Follow the bell on the compass", icon = "bell", wait = 0.4 }

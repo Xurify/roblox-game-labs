@@ -15,6 +15,7 @@ local AnnounceRemote = Remotes:WaitForChild("Announce", 10) :: RemoteEvent
 
 local ChaseCam = require(script.Parent.ChaseCam)
 local Beasts = require(script.Parent.Beasts)
+local Shoals = require(script.Parent.Shoals)
 local Fleet = require(script.Parent.Fleet)
 local Things = require(script.Parent.Things)
 local Lanterns = require(script.Parent.Lanterns)
@@ -49,6 +50,7 @@ Fleet.start()
 Things.start()
 Lanterns.start()
 Beasts.start()
+Shoals.start()
 ChaseCam.start()
 Hud.start()
 Fx.onLeap = Leap.play

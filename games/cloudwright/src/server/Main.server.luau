@@ -13,6 +13,7 @@ local Economy = require(ReplicatedStorage.Shared.Sim.Economy)
 local Lantern = require(ReplicatedStorage.Shared.Sim.Lantern)
 local Progression = require(ReplicatedStorage.Shared.Sim.Progression)
 local Rng = require(ReplicatedStorage.Shared.Sim.Rng)
+local Shoal = require(ReplicatedStorage.Shared.Sim.Shoal)
 local Swing = require(ReplicatedStorage.Shared.Sim.Swing)
 local Wallet = require(ReplicatedStorage.Shared.Sim.Wallet)
 local WorldClock = require(ReplicatedStorage.Shared.Sim.WorldClock)
@@ -25,6 +26,7 @@ local Net = require(script.Parent.Net)
 local World = require(script.Parent.World)
 local Lights = require(script.Parent.Lights)
 local Rounds = require(script.Parent.Rounds)
+local Shoals = require(script.Parent.Shoals)
 local Ships = require(script.Parent.Ships)
 local Creatures = require(script.Parent.Creatures)
 local Bots = require(script.Parent.Bots)
@@ -175,6 +177,7 @@ local function sendPlayerState(player: Player)
 		coplayCount = #otherPlayers,
 		botCount = Bots.count(),
 		tutorial = profile.tutorial,
+		shoals = (profile.stats :: any).shoals or 0,
 		seen = profile.seen,
 		winchRange = ship.stats.winchRange,
 		mounts = ship.stats.mounts,
@@ -426,6 +429,7 @@ end
 local function onPlayerRemoving(player: Player)
 	flights[player] = nil
 	nextLeap[player] = nil
+	Shoals.forget(player)
 	sunkPages[player] = nil
 	Rounds.stop(player.UserId)
 	local profile = profiles[player]
@@ -616,6 +620,35 @@ local function leap(player: Player, away: Vector3?)
 		end
 		Net.announce("The leviathan shook loose three gold scales", Color3.fromRGB(255, 214, 120), player)
 	end)
+end
+
+-- The catch goes below as one crate of silver; a full hold packs it round the last crate instead.
+Shoals.wants = function(player: Player): boolean
+	local profile = profiles[player]
+	return profile ~= nil and profile.tutorial >= 1
+end
+Shoals.onCaught = function(player: Player, ship: Ships.Ship, landed: number, whole: boolean)
+	local profile = profiles[player]
+	if not profile or ship.sinking then
+		return
+	end
+	local at = Ships.worldPosition(ship)
+	local zone = World.zoneAt(at.X, at.Z)
+	local value = Shoal.worth(Config.Shoal, landed, zone.crateValue)
+	local last = profile.hold[#profile.hold]
+	if #profile.hold < ship.stats.cargo or not last then
+		table.insert(profile.hold, { value = value, material = zone.materials[1], qty = 1, zone = zone.id })
+		ship.holdCount = #profile.hold
+		ship.model:SetAttribute("HoldCount", ship.holdCount)
+	else
+		last.value += value
+	end
+	if whole then
+		local stats = profile.stats :: any
+		stats.shoals = (stats.shoals or 0) + 1
+	end
+	Net.fx({ kind = "shoalEnd", shipId = ship.id, landed = landed, whole = whole, value = value })
+	sendPlayerState(player)
 end
 
 local function endSwing(player: Player, clean: boolean)
@@ -1428,6 +1461,8 @@ if RunService:IsStudio() then
 			Creatures.spawnLeviathan(Clock.now(), Ships.worldPosition(ship) + Vector3.new(0, 24, -145))
 		elseif action == "leap" then
 			leap(player, nil)
+		elseif action == "shoal" then
+			Shoals.spawn(ship)
 		elseif action == "page" then
 			local page = Rounds.page(player, profile, ship, 180, 4, Clock.now())
 			page.first = false
@@ -1577,6 +1612,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 
 	World.step(now, elapsedSeconds)
 	Creatures.step(clampedDt, now)
+	Shoals.step(clampedDt)
 	Bots.stepRivals(clampedDt, now, surgeActive)
 	Lights.step(now)
 	Rounds.step(now)

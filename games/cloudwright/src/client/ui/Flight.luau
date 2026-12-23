@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Client = script.Parent.Parent
 local Art = require(Client.Art)
 local Beasts = require(Client.Beasts)
+local Shoals = require(Client.Shoals)
 local Icons = require(Client.Kit.Icons)
 local Motion = require(Client.Kit.Motion)
 local Paint = require(Client.Kit.Paint)
@@ -204,6 +205,15 @@ local function stepCompass(eye: CFrame, at: Vector3)
 		seen[if angry then "levi" else "whale"] = true
 		p.label.Text = string.format("%d", math.floor((beastAt - at).Magnitude / 5) * 5)
 		placeMark(p.frame, bearingTo(at, beastAt), heading, angry)
+	end
+	local shoal = Shoals.near(at, 700)
+	if shoal then
+		local flat = Vector3.new(shoal.X, at.Y, shoal.Z)
+		-- Brighter than the whale's mark, which is the same fish in indigo.
+		local p = pin("shoal", "fish", Color3.fromRGB(44, 128, 204))
+		seen.shoal = true
+		p.label.Text = string.format("%d", math.floor((flat - at).Magnitude / 5) * 5)
+		placeMark(p.frame, bearingTo(at, flat), heading, false)
 	end
 	-- Two marks that touch: the nearer one keeps its number and stands in front, the other dims.
 	for id, p in pins do
@@ -676,7 +686,7 @@ local function buildPurse()
 	rankLabel = Look.text(rankSeal, "1", 27, Art.Cream, true)
 	rankLabel.Size = UDim2.fromScale(1, 0.97)
 	Look.centre(rankLabel)
-	goalLabel = Look.text(f, "", 22, Art.InkSoft, true)
+	goalLabel = Look.text(f, "", 23, Art.Ink, true)
 	Look.at(goalLabel, 16, 48, 240, 26)
 	goalLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	goalLabel.ZIndex = 3
@@ -725,7 +735,7 @@ local function buildSatchel()
 	satchelDot.Visible = false
 	satchelHint = Look.panel(f, "red", 176, 38, UDim2.fromOffset(-12, 46), Vector2.new(1, 0.5))
 	satchelHint.Visible = false
-	satchelLabel = Look.text(satchelHint, "New parts to fit", 17, Art.Cream, true)
+	satchelLabel = Look.text(satchelHint, "New parts to fit", 20, Art.Cream, true)
 	satchelLabel.Size = UDim2.fromScale(1, 0.96)
 	Look.centre(satchelLabel)
 end

@@ -365,6 +365,24 @@ local Config = {
 		Scales = 3,
 		ScaleValue = 1.25, -- times a plain crate of that zone
 	},
+	-- Silver cloud-fish at the cloud tops: the reason to dive.
+	Shoal = {
+		Fish = 10,
+		Reach = 80, -- studs from the hull at which the shoal takes up the race
+		MinSkim = 0.3,
+		MinSpeed = 0.55,
+		GapFirst = 0.5,
+		GapLast = 0.24,
+		Grace = 1.1, -- seconds a ride forgives a climb or a brake
+		Each = 0.2, -- of a plain crate of that zone, per fish
+		Whole = 1, -- on top, for the whole shoal
+		Lead = 26,
+		First = 9, -- seconds under way after the first sale
+		Every = { 38, 60 }, -- seconds under way between shoals
+		Ahead = { 300, 380 },
+		Side = 60,
+		Lasts = 80,
+	},
 	-- The paper lantern left burning somewhere in the sky.
 	Lantern = {
 		Gather = { 120, 1200, 7200 }, -- seconds until the first, second and third crate; never more

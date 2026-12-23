@@ -21,6 +21,7 @@ return function(t, ctx)
 			{
 				"ShipFrame",
 				"ShipMotion",
+				"Shoal",
 				"ShipPredictor",
 				"ShipStats",
 				"Economy",
