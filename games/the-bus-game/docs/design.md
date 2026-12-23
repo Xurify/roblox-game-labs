@@ -94,8 +94,11 @@ If the wall catches the bus: lamps flicker, windows burst open, everybody is sca
 
 Routes: **Hill Town** (wheels), **The Lake** (floats), **The Deep** (submarine). One route has land and water in it, so the change happens in the middle of a trip.
 
+## When it ends, who talks
+Read `story.md`: a trip ends at the garage. The story is one school week of five trips with a real ending, saved after every trip. After that comes Overtime, which goes on until the third umbrella folds. Floats come free on Wednesday and the submarine on Thursday, so everybody gets to see them. People talk in short lines while you work, and four small stories run through the week. All words are in `copy.md`.
+
 ## The bus grows
-Coins buy parts everybody can see: more seats; **stairs and a second floor** (more kids, more to do, needs another pair of paws); a cocoa machine with two taps; a wider door; a winch; floats; the submarine glass; paint, curtains, horns.
+Coins buy parts everybody can see: more seats; **stairs and a second floor** (more kids, more to do, needs another pair of paws); a cocoa machine with two taps; a wider door; a winch; paint, curtains, horns.
 **Your bus is as good as the best parts anybody on board owns.** Playing with friends is never a loss, and what you bought stays yours.
 Never power for real money. No daily limits, no streaks.
 
