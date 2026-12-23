@@ -1,7 +1,7 @@
 -- THE CLIMB, played with real keys: tear the big arm off, press E, wear it, next foe. Logs every step with its time.
--- workspace attribute or OPT below: skill = how well it plays, runs = how many climbs.
+-- OPT: skill = how well it plays, runs = how many climbs, view = "third" or "cockpit", both = same moment in both views.
 return function(Lab)
-	local OPT = { skill = 0.75, runs = 1, maxRun = 270, fp = false }
+	local OPT = { skill = 0.75, runs = 1, maxRun = 270, view = "third", both = true }
 	local t0 = os.clock()
 	local function T() return os.clock() - t0 end
 	local function mark(n, ...) Lab.log("T", string.format("%.1f", T()), n, ...) end
@@ -11,7 +11,11 @@ return function(Lab)
 	local ended, again, shots = nil, nil, {}
 	local function once(n, delay) if shots[n] then return end shots[n] = true if delay then task.delay(delay, function() Lab.shot(n) end) else Lab.shot(n) end end
 	local st = { rung = 0, height = 0, loose = false }
-	local most, robotsMost = 0, 0
+	local robotsMost = 0
+	local seen = { n = 0, tall = 0, on = 0, aimed = 0 } -- what the view shows of the foe, sampled twice a second
+	local bornAt, tears = 0, {}
+	local swapped = {}
+	local sizeShot
 	remotes:WaitForChild("Sync", 5).OnClientEvent:Connect(function(topic, p)
 		if topic == "mode" then
 			mark("MODE", p.mode)
@@ -23,9 +27,12 @@ return function(Lab)
 			st.rung, st.height = p.rung, p.height
 			local since = control and string.format("%.1f", os.clock() - control) or "-"
 			mark("CLIMB", p.event, "foe", p.rung, "height", p.height, "since start", since, p.loot or p.name or "", p.own and "OWN" or "", p.socket or "")
+			if p.event == "foe" then bornAt = os.clock() end
+			if p.event == "torn" and not p.own then table.insert(tears, string.format("%d:%.1f", p.rung, os.clock() - bornAt)) end
 			if p.event == "foe" then once("foe" .. p.rung, 1.9) end
 			if p.event == "torn" and not p.own then once("tear" .. p.rung) once("tear" .. p.rung .. "b", 0.35) end
 			if p.event == "bolt" then once("bolt" .. p.rung .. "a", 0.03) once("bolt" .. p.rung .. "b", 0.25) once("bolt" .. p.rung .. "c", 1.3) end
+			if p.event == "wreck" and p.rung == 5 then st.wrecked = true end
 			if p.event == "wreck" then once("wreck" .. p.rung, 0.4) end
 			if p.event == "torn" and p.own then once("lostarm", 0.3) end
 		elseif topic == "climbend" then
@@ -52,6 +59,11 @@ return function(Lab)
 		end
 		Lab.log("TEXTS " .. tag .. ": " .. string.sub(table.concat(o, " | "), 1, 900))
 	end
+	-- The camera stands 70 studs in front of the feet both times.
+	function sizeShot(c, name)
+		local feet = Vector3.new(c.Position.X, 0, c.Position.Z)
+		Lab.cam(feet + c.CFrame.LookVector * 60 + c.CFrame.RightVector * 36 + Vector3.new(0, 16, 0), feet + Vector3.new(0, 14, 0), 50) Lab.shot(name) Lab.wait(0.15) Lab.cam()
+	end
 	Lab.shot("title")
 	local e = os.clock() + 14
 	repeat task.wait(0.05) until Lab.find("OpenBox") or os.clock() > e
@@ -62,10 +74,15 @@ return function(Lab)
 		repeat task.wait(0.1) until me() or T() > 40
 		mark("run", run, "has a robot")
 		Lab.wait(0.7) once("start" .. run)
+		do -- the whole robot from a fixed distance, to compare the start with the end
+			local c0 = core(me())
+			if c0 and run == 1 then sizeShot(c0, "size_start") end
+		end
+		if OPT.view == "cockpit" and run == 1 then Lab.key("V") mark("cockpit on") end
 		local limit = os.clock() + OPT.maxRun
 		ended = nil
 		local eAt, strafe, side, looseSince, walkUntil = 0, 0, "A", nil, 0
-		local cueAt = 0
+		local cueAt, seeAt = 0, 0
 		while not ended and os.clock() < limit do
 			task.wait(0.05)
 			local m, f = me(), foe()
@@ -74,6 +91,7 @@ return function(Lab)
 			robotsMost = math.max(robotsMost, alive)
 			local c = core(m)
 			if not c then letGo() continue end
+			if st.rung == 5 and st.wrecked and not shots.size_end then shots.size_end = true letGo() Lab.wait(1.5) sizeShot(c, "size_end") end
 			local limb
 			for _, d in workspace.Debris:GetChildren() do
 				if d:IsA("Model") and d:GetAttribute("Stay") and not d:GetAttribute("BoltTo") and d.PrimaryPart and (d.PrimaryPart.Position - c.Position).Magnitude < 75 + st.height then limb = d end
@@ -92,10 +110,38 @@ return function(Lab)
 				local slack = 0.05 - 0.025 * OPT.skill
 				hold("Right", yaw > slack) hold("Left", yaw < -slack) hold("Up", pit > slack) hold("Down", pit < -slack)
 				local d = (fc.Position - c.Position).Magnitude
-				hold("W", d > 60) hold("S", d < 32)
+				-- keeps the whole foe in the picture, like a person would
+				local tall = f:GetExtentsSize().Y
+				hold("W", d > 44 + tall * 0.7) hold("S", d < 22 + tall * 0.7)
 				if os.clock() > strafe then strafe = os.clock() + 1.2 + math.random() * 1.6 side = side == "A" and "D" or "A" if math.random() < 0.3 * OPT.skill then Lab.key("LeftShift") end end
 				hold("A", side == "A") hold("D", side == "D")
 				hold("F", math.abs(yaw) < 0.16 and math.abs(pit) < 0.2)
+				if os.clock() > seeAt then
+					seeAt = os.clock() + 0.5
+					local n, on, low, high = 0, 0, math.huge, -math.huge
+					for _, p in f:GetChildren() do
+						if p:IsA("BasePart") then
+							local v = cam:WorldToViewportPoint(p.Position)
+							n += 1
+							if v.Z > 0 then
+								low, high = math.min(low, v.Y), math.max(high, v.Y)
+								if v.X > 0 and v.Y > 0 and v.X < cam.ViewportSize.X and v.Y < cam.ViewportSize.Y then on += 1 end
+							end
+						end
+					end
+					if high > low then
+						seen.n += 1 seen.tall += (high - low) / cam.ViewportSize.Y seen.on += on / n
+						if math.abs(yaw) < 0.05 and math.abs(pit) < 0.06 then seen.aimed += 1 end
+					end
+				end
+				local r0 = st.rung
+				if OPT.both and r0 >= 2 and not swapped[r0] and os.clock() - bornAt > 3.2 then
+					swapped[r0] = true
+					local a, b = OPT.view == "third" and "third" or "cockpit", OPT.view == "third" and "cockpit" or "third"
+					task.spawn(function()
+						Lab.shot("view" .. r0 .. "_" .. a) Lab.key("V") Lab.wait(0.42) Lab.shot("view" .. r0 .. "_" .. b) Lab.wait(0.1) Lab.key("V")
+					end)
+				end
 			else
 				hold("F", false) hold("Left", false) hold("Right", false) hold("Up", false) hold("Down", false)
 				hold("A", false) hold("D", false) hold("W", false)
@@ -104,6 +150,9 @@ return function(Lab)
 		end
 		letGo()
 		mark("run over", "seconds", string.format("%.0f", os.clock() - (runStart or os.clock())), "most robots", robotsMost)
+		if seen.n > 0 then
+			mark("VIEW", OPT.view, "samples", seen.n, "foe share of picture height", string.format("%.2f", seen.tall / seen.n), "foe on screen", string.format("%.2f", seen.on / seen.n), "aim on the arm", string.format("%.2f", seen.aimed / seen.n), "seconds to tear", table.concat(tears, " "))
+		end
 		Lab.wait(1.6) once("end" .. run) texts("END" .. run)
 		local clicked = os.clock()
 		Lab.key("One") mark("kept part 1")

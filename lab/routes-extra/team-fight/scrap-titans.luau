@@ -17,9 +17,10 @@ return function(Lab)
 		repeat task.wait(0.05) local o = Lab.find(n) until o or os.clock() > e
 		mark("see " .. n, tostring(Lab.find(n)))
 	end
-	Lab.shot("t0") Lab.texts("title") seen("OpenBox", 12) Lab.wait(0.5) Lab.key("Return") mark("open") seen("BUILD IT", 12) Lab.wait(1) Lab.shot("pk") Lab.key("One") mark("picked")
-	local t1 = os.clock()
-	while Lab.find("BUILD IT") and os.clock() - t1 < 8 do Lab.wait(1.2) if Lab.find("BUILD IT") then mark("still pick") Lab.key("One") end end
+	Lab.shot("t0") Lab.texts("title") seen("OpenBox", 12) Lab.wait(0.5) Lab.key("Return") mark("open") Lab.wait(5)
+	-- The title starts the climb. The yard is behind its house button; the 5 v 5 starts from there.
+	local action = game:GetService("ReplicatedStorage").Remotes.Action
+	action:FireServer("hub") Lab.wait(4) Lab.shot("yard") Lab.texts("yard") action:FireServer("battle") mark("battle")
 	local function mine()
 		for _, m in workspace:GetDescendants() do
 			if m:IsA("Model") and m:GetAttribute("Owner") == plr.UserId and m:GetAttribute("Id") then return m end
