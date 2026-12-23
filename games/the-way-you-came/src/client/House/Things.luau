@@ -5,7 +5,7 @@
 --   Things.yarn(parent, origin, route, color, height, dark)     the only guide: from the doorstep to the person
 --   local l = Things.loot(parent, origin, plan, height)         buttons and treasure
 --     l:take(what, id, to?)   "button" or "treasure": hops up and flies to `to` (a function giving a world place)
---     l:reset()  l:step(now)  l:destroy()
+--     l:back(what?, id?)  l:reset()  l:step(now)  l:destroy()
 --   local g = Things.gate(parent, origin, plan, height)         nil if the night has no gate
 --     g:pull()                the lever goes down and a bead of light runs along the thread
 --     g:open(till, now)       jumps up in 0.4 s, then sinks the whole time and is shut at `till`
@@ -324,15 +324,21 @@ function Loot.take(self: Loot, what: string, id: number, to: (() -> Vector3)?)
 	end
 end
 
-function Loot.reset(self: Loot)
+-- Lies there again. Without an id: all of them.
+function Loot.back(self: Loot, what: string?, id: number?)
 	for _, b in self.bits do
-		b.gone = false
-		b.part.Transparency = 0
-		local l = b.part:FindFirstChildOfClass("PointLight")
-		if l then
-			l.Enabled = true
+		if (not what or b.what == what) and (not id or b.id == id) then
+			b.gone = false
+			b.part.Transparency = 0
+			local l = b.part:FindFirstChildOfClass("PointLight")
+			if l then
+				l.Enabled = true
+			end
 		end
 	end
+end
+function Loot.reset(self: Loot)
+	self:back()
 end
 function Loot.destroy(self: Loot)
 	self.folder:Destroy()

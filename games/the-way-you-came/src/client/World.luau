@@ -5,7 +5,7 @@
 --   local w = World.build(plan, origin, opts) the house of a Contract.Night. Yields while building
 --       opts = { me = userId, saved = { Who }, jar = 0, coat = "pine", gifts = {}, strength = 2, reduced = false }
 --   w:hear(topic, data)                       give it every Tell message; it takes what it can draw:
---       go line leave broken close pick drop trap lever gate again
+--       go line leave broken close pick drop trap lever gate again back door pause (pause holds every clock in here)
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
 --   w:destroy()
 -- What the rest of the game may read:
@@ -84,6 +84,8 @@ export type World = typeof(setmetatable(
 		open: boolean,
 		now: number,
 		knocked: number,
+		doorTill: number,
+		frozen: number?,
 		gateWas: boolean,
 		on: (string, Vector3?, number?) -> (),
 	},
@@ -130,15 +132,17 @@ local function shirt(id: number): Color3
 	return if b then b.TorsoColor3 else Color3.fromHSV((id * 0.37) % 1, 0.6, 0.9)
 end
 
+local function layTrap(self: World, t: any)
+	local y = self.built:height(t.x, t.z)
+	self.traps[t.id] = Trap.new(self.folder, cf(self.origin + v3(t.x, y, t.z)) * ang(0, t.id * 2.1 + 0.5, 0), "lying")
+end
 local function layTraps(self: World)
 	for id, t in self.traps do
 		t:destroy()
 		self.traps[id] = nil
 	end
 	for _, t in self.plan.traps do
-		local y = self.built:height(t.x, t.z)
-		self.traps[t.id] =
-			Trap.new(self.folder, cf(self.origin + v3(t.x, y, t.z)) * ang(0, t.id * 2.1 + 0.5, 0), "lying")
+		layTrap(self, t)
 	end
 end
 
@@ -225,6 +229,8 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		open = true,
 		now = 0,
 		knocked = 0,
+		doorTill = 0,
+		frozen = nil :: number?,
 		gateWas = false,
 		on = function() end,
 	}, World) :: any
@@ -433,6 +439,42 @@ function World.hear(self: World, topic: string, d: any)
 		end
 	elseif topic == "again" then
 		self:reset()
+	elseif topic == "back" then
+		-- something a caught player lost lies in its place again
+		if d.what == "trap" then
+			for _, t in self.plan.traps do
+				if t.id == d.id and not self.traps[t.id] then
+					layTrap(self, t)
+				end
+			end
+			if self.holding then
+				letGo(self)
+			end
+		else
+			self.loot:back(d.what, d.id)
+		end
+	elseif topic == "door" then
+		self.doorTill = d.till
+	elseif topic == "pause" then
+		if d.on then
+			self.frozen = self.now
+		else
+			self.frozen = nil
+			local shift = d.shift or 0
+			for id, began in self.began do
+				self.began[id] = began + shift
+			end
+			for _, l in self.lines do
+				if l.began then
+					l.began += shift
+				end
+			end
+			if self.gate then
+				self.gate.from += shift
+				self.gate.till += shift
+			end
+			self.doorTill += shift
+		end
 	end
 end
 
@@ -460,6 +502,9 @@ function World.reset(self: World)
 end
 
 function World.step(self: World, now: number, dt: number)
+	if self.frozen then
+		now, dt = self.frozen, 0
+	end
 	self.now = now
 	local me = here(self, self.opts.me)
 	local cam = workspace.CurrentCamera
@@ -500,7 +545,7 @@ function World.step(self: World, now: number, dt: number)
 	end
 	self.prints:step(times)
 	-- the front door keeps the rhythm of the lines
-	local open, soon, warn_ = next(self.began) == nil, 99, 0
+	local open, soon, warn_ = next(self.began) == nil or now < self.doorTill, 99, 0
 	for _, began in self.began do
 		local t = now - began
 		local k = math.max(1, math.ceil((t - World.LATE) / Behind.Gap))
