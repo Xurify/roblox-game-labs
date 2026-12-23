@@ -248,6 +248,9 @@ function CameraDrive.aimScreen(): Vector2
 end
 
 local function isFoe(m: Model, mine: Model): boolean
+	if m:GetAttribute("Empty") then
+		return false -- parked in the garage
+	end
 	local a, b = m:GetAttribute("Team"), mine:GetAttribute("Team")
 	if m:GetAttribute("Dummy") == true then
 		return true
@@ -269,7 +272,7 @@ local function prizeNear(ray: Ray, mine: Model): Target?
 				if p:IsA("BasePart") and p:GetAttribute("Socket") == "armR" then
 					local d = p.Position - ray.Origin
 					local dot = ray.Direction.Unit:Dot(d.Unit)
-					if dot > bestDot then
+					if dot > bestDot and d.Magnitude < 460 then
 						bestDot = dot
 						best = { model = m, part = p, point = p.Position, dist = d.Magnitude }
 					end

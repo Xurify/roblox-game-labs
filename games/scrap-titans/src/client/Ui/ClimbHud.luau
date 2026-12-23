@@ -31,6 +31,7 @@ local parts: { [string]: any } = {}
 local pips: { Frame } = {}
 local state = { height = Rules.Start, rung = 0, wrecks = 0, best = 0, first = false, foe = 0, torn = false, bolts = 0 }
 local fired, walked = false, false
+local test = false -- in the test area: no ladder, no prizes, no hints
 local told, telling, foeAt = false, false, 0
 local prize: Highlight
 
@@ -49,7 +50,7 @@ local function askLeave()
 	if not on then
 		return
 	end
-	if os.clock() - askedAt < 3 then
+	if test or os.clock() - askedAt < 3 then
 		askedAt = -9
 		local cb = ClimbHud.OnLeave
 		if cb then
@@ -130,6 +131,7 @@ local function build()
 		pos = UDim2.new(0.5, 0, 0, 78),
 		size = UDim2.fromOffset(5 * 40, 22),
 	})
+	parts.pips = row
 	for i = 1, Rules.Rungs do
 		-- Each rung is a little larger than the last, like the foes.
 		local s = 12 + i * 2
@@ -186,7 +188,7 @@ end
 
 -- Torn parts still lying about; the nearest one is the one the key takes.
 local function nearestPrize(pos: Vector3): (Model?, number)
-	local debris = workspace:FindFirstChild("Debris")
+	local debris = if test then nil else workspace:FindFirstChild("Debris")
 	local best: Model? = nil
 	local gap = Rules.Reach + state.height
 	for _, c in if debris then debris:GetChildren() else {} do
@@ -325,6 +327,8 @@ function ClimbHud.update(p: { [string]: any })
 	state.height = tonumber(p.height) or state.height
 	showPips()
 	if event == "start" then
+		test = p.test == true
+		parts.pips.Visible = not test
 		state.bolts = 0
 		told = p.told == true
 		CameraDrive.setView(p.view == "in")
@@ -365,6 +369,12 @@ function ClimbHud.update(p: { [string]: any })
 			parts.foe.Visible = false
 		end)
 	end
+end
+
+-- The number on the card, outside a climb.
+function ClimbHud.tall(height: number)
+	state.height = height
+	setHeight(height)
 end
 
 function ClimbHud.show(v: boolean)

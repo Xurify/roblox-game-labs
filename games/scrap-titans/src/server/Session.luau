@@ -13,7 +13,7 @@ local Net = require(script.Parent.Net)
 local World = require(script.Parent.World)
 local Clock = require(script.Parent.Clock)
 
-export type Mode = string -- "title" | "climb" | "climbend" | "hub" | "match" | "raid" | "garage" | "range" | "results"
+export type Mode = string -- "title" | "bay" | "test" | "climb" | "climbend" | "hub" | "match" | "raid" | "garage" | "range" | "results"
 
 export type PState = {
 	player: Player,

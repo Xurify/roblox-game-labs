@@ -25,7 +25,7 @@ local wall: Frame
 local send: (string, { [string]: any }?) -> ()
 local on = false
 
-local function climb()
+local function board(goal: string)
 	if not on or Board.Busy then
 		return
 	end
@@ -37,14 +37,27 @@ local function climb()
 		Board.run(rig)
 	end
 	if on then
-		send("climb")
+		send(goal)
 	end
+end
+local function climb()
+	board("climb")
 end
 
 local function toYard()
 	if on and not Board.Busy then
 		Board.freeze()
 		send("hub")
+	end
+end
+
+-- You walked through a gate in the square.
+function Bay.gate(goal: string)
+	if goal == "hub" then
+		toYard()
+	elseif on and not Board.Busy then
+		Board.freeze()
+		send(goal)
 	end
 end
 
@@ -122,6 +135,9 @@ end
 
 function Bay.init(action: (string, { [string]: any }?) -> ())
 	send = action
+	Board.OnBody = function()
+		send("walk")
+	end
 	gui = Screen.layer("Bay", 11)
 	gui.Enabled = false
 	local foot = Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -30), 460, 112, 0.7)
@@ -138,20 +154,43 @@ function Bay.init(action: (string, { [string]: any }?) -> ())
 		click = climb,
 	})
 	Motion.enter(go.root, 0.4, 4, 0.5)
-	local side = Box.cluster(gui, Vector2.new(1, 0), UDim2.new(1, -24, 0, 20), 200, 560, 0.62)
-	Box.button(side, {
+	-- Top left, next to Roblox's own buttons: the top right belongs to its player list.
+	local ways = Box.cluster(gui, Vector2.zero, UDim2.fromOffset(112, 10), 370, 50, 0.8)
+	Box.button(ways, {
 		text = "YARD",
-		px = 28,
+		px = 22,
 		color = "cream",
 		key = "H",
 		pos = UDim2.fromOffset(0, 0),
-		size = UDim2.fromOffset(200, 66),
+		size = UDim2.fromOffset(150, 46),
 		name = "GoYard",
 		click = function()
 			toYard()
 		end,
 	})
-	wall = Box.frame(side, { pos = UDim2.fromOffset(0, 84), size = UDim2.fromOffset(200, 476) })
+	Box.button(ways, {
+		text = "TEST AREA",
+		px = 22,
+		color = "cream",
+		key = "T",
+		pos = UDim2.fromOffset(160, 0),
+		size = UDim2.fromOffset(200, 46),
+		name = "GoTest",
+		click = function()
+			board("test")
+		end,
+	})
+	-- Your parts: low on a big screen (the player list hangs above), high on a phone (the jump button sits below).
+	local touch = UserInputService.TouchEnabled
+	local side = Box.cluster(
+		gui,
+		Vector2.new(1, if touch then 0 else 1),
+		if touch then UDim2.new(1, -24, 0, 20) else UDim2.new(1, -24, 1, -30),
+		200,
+		476,
+		0.56
+	)
+	wall = Box.frame(side, { size = UDim2.fromOffset(200, 476) })
 	wall.Visible = false
 	UserInputService.InputBegan:Connect(function(io: InputObject, typed: boolean)
 		if typed or not on then
@@ -159,6 +198,8 @@ function Bay.init(action: (string, { [string]: any }?) -> ())
 		end
 		if io.KeyCode == Enum.KeyCode.E or io.KeyCode == Enum.KeyCode.ButtonX then
 			climb()
+		elseif io.KeyCode == Enum.KeyCode.T then
+			board("test")
 		elseif io.KeyCode == Enum.KeyCode.H then
 			toYard()
 		end

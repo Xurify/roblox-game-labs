@@ -29,6 +29,7 @@ Scene.Tint = TINT
 
 local Bench = require(script.Bench)
 local Hangar = require(script.Hangar)
+local Lobby = require(script.Lobby)
 
 local root = Instance.new("Folder")
 root.Name = "Scenery"
@@ -1046,6 +1047,7 @@ function Scene.start()
 		end
 	end)
 	Hangar.start(root)
+	Lobby.start(root)
 	weather()
 	local clock = 0
 	RunService.Heartbeat:Connect(function(dt)

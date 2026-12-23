@@ -17,19 +17,44 @@ local function ease(t: number): number
 	return x * x * (3 - 2 * x)
 end
 
-function Board.freeze()
+-- Roblox's own controls, on only while you have a body: with nobody to move they complain in the output.
+-- `change` goes up with every change, so an old wait never switches them back on.
+local change = 0
+Board.OnBody = nil :: (() -> ())? -- your body is here: the server may hand you the controls
+local function controls(on: boolean)
 	pcall(function()
 		local module: any = (Players.LocalPlayer :: any).PlayerScripts:FindFirstChild("PlayerModule")
 		if module then
-			(require(module) :: any):GetControls():Disable()
+			local c = (require(module) :: any):GetControls()
+			if on then
+				c:Enable()
+			else
+				c:Disable()
+			end
 		end
 	end)
 end
+function Board.freeze()
+	change += 1
+	controls(false)
+end
 function Board.thaw()
-	pcall(function()
-		local module: any = (Players.LocalPlayer :: any).PlayerScripts:FindFirstChild("PlayerModule")
-		if module then
-			(require(module) :: any):GetControls():Enable()
+	change += 1
+	local mine = change
+	task.spawn(function()
+		for _ = 1, 100 do
+			local char = Players.LocalPlayer.Character
+			if change ~= mine then
+				return
+			elseif char and char:IsDescendantOf(workspace) and char:FindFirstChildOfClass("Humanoid") then
+				controls(true)
+				local tell = Board.OnBody
+				if tell then
+					tell()
+				end
+				return
+			end
+			task.wait(0.1)
 		end
 	end)
 end
@@ -47,6 +72,17 @@ function Board.run(rig: Rig.Rig)
 	local hum = if char then char:FindFirstChildOfClass("Humanoid") else nil
 	local root = if hum then hum.RootPart else nil
 	local cam = workspace.CurrentCamera
+	if char and root and (root.Position - base.Position).Magnitude > 26 then
+		-- called from the far end of the lobby: you are at your bay at once
+		local spot = (base * CFrame.new(5 * k, 0, -12 * k)).Position
+		char:PivotTo(
+			CFrame.lookAt(
+				Vector3.new(spot.X, root.Position.Y, spot.Z),
+				base.Position * Vector3.new(1, 0, 1) + Vector3.yAxis * root.Position.Y
+			)
+		)
+		cam.CFrame = root.CFrame * CFrame.new(0, 1.5, 8)
+	end
 	local from, fov = cam.CFrame, cam.FieldOfView
 	CameraDrive.cine(function(t: number): (CFrame, number?)
 		local near = ease((t - RUN * 0.6) / 1.4)

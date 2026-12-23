@@ -14,6 +14,7 @@ local Data = require(script.Parent.Data)
 local Mechs = require(script.Parent.Mechs)
 local Net = require(script.Parent.Net)
 local Session = require(script.Parent.Session)
+local Tallest = require(script.Parent.Tallest)
 local World = require(script.Parent.World)
 
 local Hangar = {}
@@ -89,9 +90,6 @@ local function body(player: Player, spot: CFrame)
 		dropBody(player)
 		return
 	end
-	-- only while there is somebody to walk with: Roblox's own controls complain otherwise
-	player.DevComputerMovementMode = Enum.DevComputerMovementMode.UserChoice
-	player.DevTouchMovementMode = Enum.DevTouchMovementMode.UserChoice
 	char:ScaleTo(SIZE)
 	char:PivotTo(spot * CFrame.new(0, 3.4 * SIZE, 0))
 	local hum = char:FindFirstChildOfClass("Humanoid")
@@ -146,9 +144,20 @@ function Hangar.enter(player: Player)
 	end
 	st.mech = m
 	sign(bay, player.DisplayName, prof.climb.best)
+	Tallest.note(player)
 	Session.sendMode(st, { at = World.HangarCenter, bay = bay })
 	sync(player)
 	task.spawn(body, player, World.BaySpots[bay])
+end
+
+-- Roblox's own controls, for as long as you are on foot. Your screen asks once your body has arrived there.
+local function onFoot(player: Player, yes: boolean)
+	player.DevComputerMovementMode = if yes
+		then Enum.DevComputerMovementMode.UserChoice
+		else Enum.DevComputerMovementMode.Scriptable
+	player.DevTouchMovementMode = if yes
+		then Enum.DevTouchMovementMode.UserChoice
+		else Enum.DevTouchMovementMode.Scriptable
 end
 
 function Hangar.leave(player: Player)
@@ -157,10 +166,15 @@ function Hangar.leave(player: Player)
 		return
 	end
 	Session.despawn(st)
-	player.DevComputerMovementMode = Enum.DevComputerMovementMode.Scriptable
-	player.DevTouchMovementMode = Enum.DevTouchMovementMode.Scriptable
+	onFoot(player, false)
 	dropBody(player)
 	st.mode = "none"
+end
+
+function Hangar.walk(player: Player)
+	if inBay(player) and player.Character then
+		onFoot(player, true)
+	end
 end
 
 -- Another part off your wall: it is on the Mecha at once.

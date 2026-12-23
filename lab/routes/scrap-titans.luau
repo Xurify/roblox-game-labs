@@ -79,9 +79,9 @@ return function(Lab)
 	Lab.wait(0.6) Lab.shot("title2") Lab.key("Return") mark("pressed the big button")
 	local inBay = os.clock() + 14 repeat task.wait(0.1) until Lab.find("ClimbIn") or os.clock() > inBay Lab.wait(1) Lab.key("E") -- through the garage: climb in
 	local function me() return mech(function(m) return m:GetAttribute("Owner") == plr.UserId end) end
-	local function foe() return mech(function(m) return m:GetAttribute("Owner") == 0 end) end
+	local function foe() return mech(function(m) return m:GetAttribute("Owner") == 0 and not m:GetAttribute("Empty") end) end
 	for run = 1, OPT.runs do
-		repeat task.wait(0.1) until me() or T() > 40
+		repeat task.wait(0.1) until (control and me()) or T() > 40 -- not the empty one in its bay
 		mark("run", run, "has a robot")
 		Lab.wait(0.7) once("start" .. run)
 		do -- the whole robot from a fixed distance, to compare the start with the end

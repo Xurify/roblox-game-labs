@@ -267,8 +267,9 @@ World.BaySpots = {} :: { CFrame } -- where its owner stands, looking at it
 World.BayParts = {} :: { BasePart }
 local function buildHangar()
 	local f = folder("Hangar", World.MapFolder)
-	local base = at(World.HangarCenter)
-	floorAndWalls(f, World.HangarCenter, 128)
+	local mid = at(World.HangarCenter)
+	floorAndWalls(f, World.HangarCenter, 142)
+	local base = mid * at(0, 0, 44) -- the hall; in front of it lies the square
 	local deck = solid("Deck", Vector3.new(90, 1, 160), base * at(0, 0.5, 0), f, Color3.fromRGB(74, 72, 84))
 	CollectionService:AddTag(deck, "ScrapHangar")
 	for i, z in { 18, -18, 54, -54 } do
@@ -294,8 +295,45 @@ local function buildHangar()
 		prop(f, "Tyres", base, s * 50, -58, 0, 5)
 		prop(f, "Stack2", base, s * 14, 88, 90, 3 + s)
 	end
-	prop(f, "Gate", base, -27, -108, 0, 3)
-	prop(f, "Gate", base, 27, -108, 0, 3)
+	-- The square: where everybody meets. Two gates to walk through, the board, and the pole with the foes' heights.
+	local square = solid("Square", Vector3.new(104, 1, 84), mid * at(0, 0.5, -78), f, Color3.fromRGB(84, 82, 92))
+	CollectionService:AddTag(square, "ScrapSquare")
+	local function gate(name: string, x: number, z: number, deg: number, label: string, line: string)
+		local p = solid("Gate_" .. name, Vector3.new(14, 0.2, 10), mid * at(x, 1, z) * rot(0, rad(deg), 0), f)
+		p.CanCollide = false
+		p:SetAttribute("Go", name)
+		p:SetAttribute("Label", label)
+		p:SetAttribute("Line", line)
+		CollectionService:AddTag(p, "ScrapGate")
+	end
+	gate("test", -36, -92, 42, "TEST AREA", "Every part, free to try")
+	gate("hub", 36, -92, -42, "THE YARD", "5 v 5, raid, trading")
+	local board = solid("Tallest", Vector3.new(26, 18, 1.6), mid * at(0, 10, -112), f)
+	CollectionService:AddTag(board, "ScrapTallest")
+	local pole = solid("HeightPole", Vector3.new(4, 44, 4), mid * at(-45, 23, -56), f)
+	CollectionService:AddTag(pole, "ScrapPole")
+	for s = -1, 1, 2 do
+		prop(f, "Container", mid, s * 58, -104, 24 * s, 2 + s)
+		prop(f, "Tyres", mid, s * 58, -76, 0, 5)
+	end
+	prop(f, "Gate", mid, -27, -128, 0, 3)
+	prop(f, "Gate", mid, 27, -128, 0, 3)
+end
+
+-- The test area: a flat range with a lane down the middle and cover at the sides.
+World.ProvingCenter = Vector3.new(1600, 0, 5200)
+local function buildProving()
+	local f = folder("Proving", World.MapFolder)
+	local mid = at(World.ProvingCenter)
+	floorAndWalls(f, World.ProvingCenter, 146)
+	for s = -1, 1, 2 do
+		prop(f, "Container", mid, s * 78, 20, 8 * s, 2 + s)
+		prop(f, "Stack2", mid, s * 88, -36, -6 * s, 3 - s)
+		prop(f, "Bales", mid, s * 44, 16, 0, 3)
+		prop(f, "Barrier", mid, s * 30, 40, 90, 3)
+		prop(f, "Tyres", mid, s * 66, -74, 0, 5)
+		prop(f, "Pylon", mid, s * 104, -100, 0, 3)
+	end
 end
 
 function World.setBoard(text: string)
@@ -314,6 +352,7 @@ function World.build()
 	Lighting.GlobalShadows = true
 	buildHub()
 	buildHangar()
+	buildProving()
 	local centers = { Vector3.new(1600, 0, 0), Vector3.new(3200, 0, 0), Vector3.new(-1600, 0, 0) }
 	for i, c in centers do
 		table.insert(World.Arenas, buildArena(i, c))

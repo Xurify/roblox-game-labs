@@ -29,7 +29,9 @@ local Menu = require(script.Parent.Ui.Menu)
 local News = require(script.Parent.Ui.News)
 local ClimbEnd = require(script.Parent.Ui.ClimbEnd)
 local ClimbHud = require(script.Parent.Ui.ClimbHud)
+local Lobby = require(script.Parent.Scene.Lobby)
 local Pick = require(script.Parent.Ui.Pick)
+local Proving = require(script.Parent.Ui.Proving)
 local Results = require(script.Parent.Ui.Results)
 local Hero = require(script.Parent.Mech.Hero)
 local Cockpit = require(script.Parent.Mech.Cockpit)
@@ -76,6 +78,8 @@ Hero.start()
 Menu.init(sendAction)
 Garage.init(sendAction)
 Bay.init(sendAction)
+Proving.init(sendAction)
+Lobby.OnGate = Bay.gate
 Tester.init(testerRemote)
 
 local mode = "none"
@@ -112,10 +116,12 @@ local function enter(payload: { [string]: any })
 			ClimbEnd.hide()
 		end
 		Pick.hide()
-		Screen.chat(new == "hub")
+		Screen.chat(new == "hub" or new == "bay")
+		Screen.players(new == "bay")
 		Fx.Solo = new == "climb"
 		ClimbHud.show(new == "climb")
 		Bay.show(new == "bay")
+		Proving.show(new == "climb" and payload.test == true)
 		CameraDrive.cine(nil)
 		CameraDrive.setMode(new, mechId)
 		player:SetAttribute("Team", payload.team)
@@ -214,6 +220,11 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 		end
 	elseif topic == "bay" then
 		Bay.update(payload)
+	elseif topic == "proving" then
+		Proving.update(payload)
+		if tonumber(payload.height) then
+			ClimbHud.tall(payload.height :: number)
+		end
 	elseif topic == "climb" then
 		ClimbHud.update(payload)
 	elseif topic == "climbend" then

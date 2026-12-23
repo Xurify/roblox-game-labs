@@ -18,6 +18,8 @@ local Events = require(script.Parent.Events)
 local FxBus = require(script.Parent.FxBus)
 local Matches = require(script.Parent.Matches)
 local Hangar = require(script.Parent.Hangar)
+local Proving = require(script.Parent.Proving)
+local Tallest = require(script.Parent.Tallest)
 local Mechs = require(script.Parent.Mechs)
 local Net = require(script.Parent.Net)
 local Progression = require(script.Parent.Progression)
@@ -44,6 +46,9 @@ Mechs.canDamage = function(attacker: Mechs.Mech?, victim: Mechs.Mech): boolean
 	if attacker == victim or attacker.zone ~= victim.zone then
 		return false
 	end
+	if victim.zone == "bay" then
+		return false
+	end
 	if victim.zone == "hub" then
 		return (not attacker.isBot) and victim.isDummy
 	end
@@ -52,6 +57,7 @@ end
 
 Mechs.onHit = function(attacker: Mechs.Mech?, victim: Mechs.Mech, amount: number, _broke: boolean)
 	Raids.onHit(attacker, victim, amount)
+	Proving.onHit(attacker, victim, amount)
 end
 
 Mechs.onShear = Matches.onShear
@@ -65,6 +71,7 @@ end
 
 local function leaveCurrentActivity(player: Player)
 	Hangar.leave(player)
+	Proving.leave(player)
 	Climb.leave(player)
 	Matches.leave(player)
 	Raids.leave(player)
@@ -140,6 +147,20 @@ Net.Action.OnServerEvent:Connect(function(player: Player, action: any, payload: 
 			leaveCurrentActivity(player)
 			Hangar.enter(player)
 		end
+		return
+	elseif action == "test" then
+		if st.mode ~= "test" then
+			leaveCurrentActivity(player)
+			Proving.enter(player)
+		end
+		return
+	elseif action == "fit" then
+		if type(arg.i) == "number" then
+			Proving.fit(player, math.floor(arg.i))
+		end
+		return
+	elseif action == "walk" then
+		Hangar.walk(player)
 		return
 	elseif action == "wear" then
 		if type(arg.i) == "number" then
@@ -338,6 +359,8 @@ RunService.Heartbeat:Connect(function()
 	Crush.step(now)
 	Bots.step(now)
 	Climb.step(now)
+	Proving.step(now)
+	Tallest.step(now)
 	Matches.step(now)
 	Raids.step(now)
 	Events.step(now, Progression.topListingLine(), #Players:GetPlayers())

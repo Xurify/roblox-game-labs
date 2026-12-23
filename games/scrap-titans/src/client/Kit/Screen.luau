@@ -85,6 +85,13 @@ function Screen.hideCore(keep: { Enum.CoreGuiType }?)
 	end)
 end
 
+-- Roblox's own list of who is here, for places where people meet.
+function Screen.players(on: boolean)
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, on)
+	end)
+end
+
 -- Roblox's chat window lies over the top left corner and takes clicks there even when it has faded out.
 -- Turn it off while a title, a menu or a fight needs that corner; it comes back closed.
 -- (Moving the window does not work: the engine ignores ChatWindowConfiguration alignment at runtime.)
