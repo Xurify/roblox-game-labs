@@ -21,7 +21,7 @@
 - You change sides every round.
 
 ## Alone and with friends
-One to four players. Friends are dealt out over both families, so they scare each other. The bots only know what a player could know: lights they see, noises they hear. After the round they are shown as bots with their names.
+One to four players. Friends are dealt out over both families, so they scare each other. The bots only know what a player could know: lights they see, noises they hear. One exception, the director: when a real player with a burning lantern was not properly frightened for 24 seconds, one bot is told the room and takes special care. Whoever hides the light is left alone. After the round they are shown as bots with their names.
 
 ## Who knows what
 There are no Roblox characters, because Roblox would send every position to everybody. A client gets its own family, the burning lanterns of the others that can be in sight, and the things that move. Everything else comes at the end. `tests/secret.spec.luau` reads every message of whole rounds and checks this.

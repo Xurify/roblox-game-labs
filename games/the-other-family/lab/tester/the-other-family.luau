@@ -51,6 +51,9 @@ return function(Lab)
 		end
 	end)
 	wait("title", 40)
+	while workspace.CurrentCamera.ViewportSize.X < 400 do
+		task.wait(0.2) -- the window of the lab needs a moment
+	end
 	task.wait(1.5)
 	Lab.click("Play")
 	wait("play")

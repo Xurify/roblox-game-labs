@@ -127,7 +127,7 @@ function End.show(world: World.World, data: any, again: () -> ())
 	local headline = hidden(
 		Ui.text(
 			gui,
-			if won then "You keep the house" else "They keep the house",
+			if data.winner == 0 then "Nobody won" elseif won then "You keep the house" else "They keep the house",
 			66,
 			{ Name = "Headline", Position = UDim2.new(0.5, 0, 0, 74) }
 		)
@@ -155,12 +155,18 @@ function End.show(world: World.World, data: any, again: () -> ())
 	)
 
 	local after: Profile.After = data.after
-	local number =
-		hidden(Ui.text(gui, "Your strongest fright: " .. data.best, 34, { Position = UDim2.new(0.5, 0, 1, -218) }))
+	local number = hidden(
+		Ui.text(
+			gui,
+			if data.best > 0 then "Your strongest fright: " .. data.best else "You frightened nobody",
+			34,
+			{ Position = UDim2.new(0.5, 0, 1, -218) }
+		)
+	)
 	local line = ""
 	if after.record and data.best > 0 then
 		line = "New best!" .. (if after.mark then "  Next: " .. after.mark else "")
-	elseif after.mark then
+	elseif data.profile.best > 0 and after.mark then
 		line = "Best: " .. data.profile.best .. "   Next: " .. after.mark
 	end
 	local second = hidden(Ui.text(gui, line, 27, { TextColor3 = Ui.Gold, Position = UDim2.new(0.5, 0, 1, -176) }))

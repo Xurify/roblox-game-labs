@@ -185,7 +185,7 @@ local function finish(r: Round.Round)
 		local m = who(seat)
 		if m then
 			local p = r.people[seat.id]
-			local after = Profile.finish(m.data, r.winner == p.family, p.best, friends)
+			local after = Profile.finish(m.data, r.winner == p.family, p.best, friends or r.winner == 0)
 			if m.saves then
 				Save.store(m.player.UserId, m.data)
 			end

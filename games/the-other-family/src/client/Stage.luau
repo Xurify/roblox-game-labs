@@ -161,7 +161,13 @@ function Stage.step(self: Stage, dt: number): boolean
 		if h.person.lantern.lit ~= lit then
 			h.person:light(lit)
 		end
-		h.person:place(spot(pa, pb), turn(pa[4], pb[4], w), speed, dt)
+		-- whoever runs out of the picture is gone, and does not walk on in the other half
+		local where = spot(pa, pb)
+		local across = where.X - h.origin.X
+		if across < h.x0 + 0.4 or across > h.x0 + WIDE - 0.4 or math.abs(pa[2] - House.cells[h.cell].y) > 6 then
+			where = V(0, -900, 0)
+		end
+		h.person:place(where, turn(pa[4], pb[4], w), speed, dt)
 		-- the others: only their lanterns
 		for id, qa in a.people do
 			if (id > 4) ~= (h.who > 4) then

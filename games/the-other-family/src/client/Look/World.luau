@@ -222,6 +222,12 @@ function World.set(id: string, parent: Instance, origin: Vector3, x0: number, x1
 		)
 	else
 		World.room(id, parent, gone, origin, { x0 = x0, x1 = x1 })
+		-- what one sees through the openings to the stairs: a floor and a wall, not a black hole
+		local k = House.cells[id]
+		local wide, mid = x1 - x0, (x0 + x1) / 2
+		local paint = Paint.Rooms.mainstairs
+		Make.part(parent, V(wide, 0.5, 7), C(origin + V(mid, k.y - 0.25, 26)), Paint.WoodDark, M.WoodPlanks)
+		Make.part(parent, V(wide, TALL + 1, 0.5), C(origin + V(mid, k.y + TALL / 2, 29.5)), paint.wall)
 	end
 	gone:Destroy()
 end

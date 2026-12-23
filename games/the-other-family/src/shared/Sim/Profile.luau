@@ -55,7 +55,8 @@ function Profile.extras(rounds: number): { string }
 end
 
 -- friends = there are real players on the other side: then the level stays
-function Profile.finish(d: Data, won: boolean, best: number, friends: boolean?): After
+-- even: the level stays, because friends played against each other or nobody won
+function Profile.finish(d: Data, won: boolean, best: number, even: boolean?): After
 	local before = d.best
 	local had = #Profile.extras(d.rounds)
 	d.rounds += 1
@@ -66,7 +67,7 @@ function Profile.finish(d: Data, won: boolean, best: number, friends: boolean?):
 	end
 	d.best = math.max(d.best, best)
 	local old = d.level
-	if not friends then
+	if not even then
 		d.level = math.clamp(old + (if won then 1 else -1), 1, Config.Levels)
 	end
 	local unlocked: string? = nil
