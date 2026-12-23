@@ -46,7 +46,10 @@ local shownCoins = 0
 
 local state: any = nil
 local stateAt = 0
+local built = false
 local open = false
+local frameConn: RBXScriptConnection? = nil
+local ensureBuilt: () -> ()
 local current = 1
 local turning = 0
 local signature = ""
@@ -451,6 +454,10 @@ function Panels.close()
 	end
 	open = false
 	turning += 1
+	if frameConn then
+		frameConn:Disconnect()
+		frameConn = nil
+	end
 	Sfx.play("back")
 	GuiService.SelectedObject = nil
 	Motion.stop(book)
@@ -491,6 +498,7 @@ function Panels.toggle(page: string?)
 	if not state then
 		return
 	end
+	ensureBuilt()
 	open = true
 	current = index
 	turning += 1
@@ -515,6 +523,19 @@ function Panels.toggle(page: string?)
 			draw("left", true)
 		end
 	end)
+	if not frameConn then
+		frameConn = RunService.RenderStepped:Connect(function()
+			if not open then
+				return
+			end
+			local t = os.clock()
+			for _, s in sides do
+				for _, fn in s.frames do
+					fn(t)
+				end
+			end
+		end)
+	end
 	if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
 		GuiService.SelectedObject = marks[current].button
 	end
@@ -579,7 +600,11 @@ function Panels.warm()
 	end
 end
 
-function Panels.mount()
+ensureBuilt = function()
+	if built then
+		return
+	end
+	built = true
 	gui = Screen.layer("Book", 40, true)
 	gui.Enabled = false
 	local night: any = Instance.new("ImageButton")
@@ -708,17 +733,6 @@ function Panels.mount()
 		end
 	end)
 
-	RunService.RenderStepped:Connect(function()
-		if not open then
-			return
-		end
-		local t = os.clock()
-		for _, s in sides do
-			for _, fn in s.frames do
-				fn(t)
-			end
-		end
-	end)
 	task.spawn(function()
 		while true do
 			task.wait(1)
@@ -731,6 +745,10 @@ function Panels.mount()
 			end
 		end
 	end)
+end
+
+function Panels.mount()
+	-- Book UI is built lazily on first Panels.toggle().
 end
 
 return Panels

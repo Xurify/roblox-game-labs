@@ -84,8 +84,10 @@ local GROUPS: { { name: string, color: Color3, items: { { any } } } } = {
 	},
 }
 
-local panel: Frame
-local status: TextLabel
+local root: Frame? = nil
+local panel: Frame? = nil
+local status: TextLabel? = nil
+local built = false
 local open = false
 
 local function send(action: string, payload: any?)
@@ -97,68 +99,35 @@ local function send(action: string, payload: any?)
 		if ok and type(res) == "table" then
 			text = tostring(res.message or "Done")
 		end
-		status.Text = text
-		Motion.pop(status, 0.4)
+		if status then
+			status.Text = text
+			Motion.pop(status, 0.4)
+		end
 	end)
 end
 
-function TesterUI.toggle()
-	if not RunService:IsStudio() or not panel then
+local function ensureBuilt()
+	local host = root
+	if built or not host then
 		return
 	end
-	open = not open
-	Sfx.play(if open then "page" else "back")
-	if open then
-		panel.Visible = true
-		Motion.spring(panel, { Position = UDim2.new(1, -52, 0.5, 0) }, 3.6, 0.8)
-	else
-		Motion.spring(panel, { Position = UDim2.new(1, 460, 0.5, 0) }, 3.6, 1, function()
-			if not open then
-				panel.Visible = false
-			end
-		end)
-	end
-end
-
-function TesterUI.mount()
-	if not RunService:IsStudio() then
-		return
-	end
-	local gui = Screen.layer("Tester", 60)
-	local root = Felt.box(gui, "Root", scl(1, 1))
-	local pull = Instance.new("TextButton")
-	pull.Name = "TesterTab"
-	pull.Text = ""
-	pull.AutoButtonColor = false
-	pull.BackgroundTransparency = 1
-	pull.Size = off(34, 64)
-	pull.AnchorPoint = V2(1, 0.5)
-	pull.Position = UDim2.new(1, 8, 0.5, 0)
-	pull.Parent = root
-	local c = Felt.cloth(pull, 34, 64, Felt.Violet, { radius = 12, shadow = 3 })
-	c.ImageTransparency = 0.25
-	local i = Icons.make(pull, "hammer-code", 18, Felt.Cream)
-	i.AnchorPoint = V2(0.5, 0.5)
-	i.Position = UDim2.new(0.5, -4, 0.5, 0)
-	i.TextTransparency = 0.2
-	Motion.button(pull)
-	pull.Activated:Connect(TesterUI.toggle)
-
-	panel = Felt.patch(root, "TesterPanel", 440, 700, Felt.Plum, { radius = 26, shadow = 12 })
-	panel.AnchorPoint = V2(1, 0.5)
-	panel.Position = UDim2.new(1, 460, 0.5, 0)
-	panel.Visible = false
-	Felt.text(panel, "Workbench", 32, Felt.Butter, {
+	built = true
+	local p = Felt.patch(host, "TesterPanel", 440, 700, Felt.Plum, { radius = 26, shadow = 12 })
+	p.AnchorPoint = V2(1, 0.5)
+	p.Position = UDim2.new(1, 460, 0.5, 0)
+	p.Visible = false
+	panel = p
+	Felt.text(p, "Workbench", 32, Felt.Butter, {
 		font = Felt.Display,
 		x = Enum.TextXAlignment.Left,
 		position = off(30, 20),
 		size = off(300, 38),
 	})
-	local shut = Felt.tab(panel, "Close", 84, 36, Felt.Coral, Felt.Night, TesterUI.toggle)
+	local shut = Felt.tab(p, "Close", 84, 36, Felt.Coral, Felt.Night, TesterUI.toggle)
 	shut.button.Position = off(326, 22)
 	local y = 68
 	for _, g in GROUPS do
-		Felt.text(panel, g.name, 22, g.color, {
+		Felt.text(p, g.name, 22, g.color, {
 			font = Felt.Display,
 			x = Enum.TextXAlignment.Left,
 			position = off(30, y),
@@ -173,7 +142,7 @@ function TesterUI.mount()
 				x = 26
 				y += 40
 			end
-			local t = Felt.tab(panel, label, w - 6, 36, g.color, Felt.Night, function()
+			local t = Felt.tab(p, label, w - 6, 36, g.color, Felt.Night, function()
 				send(item[2] :: string, item[3])
 			end)
 			t.button.Position = off(x, y)
@@ -181,16 +150,65 @@ function TesterUI.mount()
 		end
 		y += 46
 	end
-	status = Felt.text(panel, "Studio only. Close with F2.", 20, Felt.Cream, {
+	status = Felt.text(p, "Studio only. Close with F2.", 20, Felt.Cream, {
 		font = Felt.Hand,
 		position = UDim2.new(0, 20, 1, -44),
 		size = UDim2.new(1, -40, 0, 26),
 	})
 	Screen.onLayout(function()
 		local k = math.min(Screen.scale(), (Screen.viewport().Y - 20) / 720)
-		local s = Motion.scaleOf(panel)
+		local s = Motion.scaleOf(p)
 		s.Scale = k
 	end)
+end
+
+function TesterUI.toggle()
+	if not RunService:IsStudio() or not root then
+		return
+	end
+	ensureBuilt()
+	local p = panel
+	if not p then
+		return
+	end
+	open = not open
+	Sfx.play(if open then "page" else "back")
+	if open then
+		p.Visible = true
+		Motion.spring(p, { Position = UDim2.new(1, -52, 0.5, 0) }, 3.6, 0.8)
+	else
+		Motion.spring(p, { Position = UDim2.new(1, 460, 0.5, 0) }, 3.6, 1, function()
+			if not open then
+				p.Visible = false
+			end
+		end)
+	end
+end
+
+function TesterUI.mount()
+	if not RunService:IsStudio() then
+		return
+	end
+	local gui = Screen.layer("Tester", 60)
+	local host = Felt.box(gui, "Root", scl(1, 1))
+	root = host
+	local pull = Instance.new("TextButton")
+	pull.Name = "TesterTab"
+	pull.Text = ""
+	pull.AutoButtonColor = false
+	pull.BackgroundTransparency = 1
+	pull.Size = off(34, 64)
+	pull.AnchorPoint = V2(1, 0.5)
+	pull.Position = UDim2.new(1, 8, 0.5, 0)
+	pull.Parent = host
+	local c = Felt.cloth(pull, 34, 64, Felt.Violet, { radius = 12, shadow = 3 })
+	c.ImageTransparency = 0.25
+	local i = Icons.make(pull, "hammer-code", 18, Felt.Cream)
+	i.AnchorPoint = V2(0.5, 0.5)
+	i.Position = UDim2.new(0.5, -4, 0.5, 0)
+	i.TextTransparency = 0.2
+	Motion.button(pull)
+	pull.Activated:Connect(TesterUI.toggle)
 end
 
 return TesterUI
