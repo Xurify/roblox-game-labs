@@ -98,6 +98,7 @@ export type Run = {
 	found: { [number]: number }, -- treasure -> who
 	person: { x: number, z: number, by: number? },
 	gateTill: number,
+	leverAt: number?, -- the last pull of the lever, yours or a doll's
 	doorTill: number,
 	openings: number, -- gate openings by dolls
 	leftGate: number?, -- the opening on which the person came out
@@ -195,6 +196,7 @@ local function fresh(run: Run)
 	run.found = {}
 	run.person = { x = run.night.person.x, z = run.night.person.z, by = nil }
 	run.gateTill = 0
+	run.leverAt = nil
 	run.doorTill = 0
 	run.openings = 0
 	run.leftGate = nil
@@ -233,6 +235,7 @@ function Run.new(night: Contract.Night): Run
 		found = {},
 		person = { x = 0, z = 0, by = nil },
 		gateTill = 0,
+		leverAt = nil,
 		doorTill = 0,
 		openings = 0,
 		leftGate = nil,
@@ -319,6 +322,7 @@ function Run.join(run: Run, id: number, t: number)
 		vote = nil,
 	}
 	porch(run, p, t)
+	Run.pause(run, false, t) -- only somebody alone can stop the night
 	-- whoever comes while the others choose has just pressed Play: that is a yes
 	p.vote = if run.state == "choose" then true else nil
 	table.insert(run.players, p)
@@ -345,7 +349,7 @@ local function lose(run: Run, p: Player, tell: boolean)
 		if tr.state == "held" and tr.by == p.id then
 			tr.state = "lies"
 			if tell then
-				say(run, "back", { what = "trap", id = tr.id })
+				say(run, "back", { what = "trap", id = tr.id, x = tr.x, z = tr.z, by = p.id })
 			end
 		end
 	end
@@ -740,6 +744,9 @@ local function goIn(run: Run)
 			new[1] = { id = #run.traps + 1, x = spot.x, z = spot.z, yaw = 0, by = 0, state = "lies" }
 			table.insert(run.traps, new[1])
 		end
+	else
+		-- a friend may have dropped them somewhere: "trip" puts them back on their chair
+		run.person = { x = run.who.x, z = run.who.z, by = nil }
 	end
 	run.state = "enter"
 	run.till = nil
@@ -802,6 +809,7 @@ local function resume(run: Run, t: number)
 	local shift = t - (run.pausedAt or t)
 	run.pausedAt = nil
 	run.gateTill += shift
+	run.leverAt = if run.leverAt then run.leverAt + shift else nil
 	if run.doorTill < t + FAR / 2 then
 		run.doorTill += shift
 	end
@@ -980,6 +988,7 @@ function Run.use(run: Run, id: number, what: string, t: number): boolean
 			return false
 		end
 		p.pulled = t
+		run.leverAt = t
 		table.insert(line.pulls, t - line.began)
 		say(run, "lever", { by = id, k = 0 })
 		openGate(run, t + Config.GateOpen)
@@ -1515,6 +1524,7 @@ function move(run: Run, t: number)
 			while l.pulls[doll.pulls + 1] and l.pulls[doll.pulls + 1] <= rel do
 				doll.pulls += 1
 				run.openings += 1
+				run.leverAt = t
 				say(run, "lever", { by = l.owner, k = k })
 				openGate(run, t + Config.GateOpen)
 			end
@@ -1580,6 +1590,16 @@ function move(run: Run, t: number)
 		end
 	end
 	cracks(run, t)
+	if g and run.leverAt and t - run.leverAt > Config.GateAlone and run.gateTill < t + 0.3 then
+		-- whoever stands about in front of the lever makes every doll break before it gets there: then nobody would ever
+		-- open the gate again. It lifts by itself for somebody who waits at it, on either side
+		for _, p in run.players do
+			if p.where == "in" and dist(p.x, p.z, g.x, g.z) < 7 then
+				run.openings += if t >= run.gateTill then 1 else 0
+				openGate(run, t + 2)
+			end
+		end
+	end
 	if g and t < run.gateTill and run.gateTill - t < 0.4 then
 		-- never on somebody
 		for _, p in run.players do

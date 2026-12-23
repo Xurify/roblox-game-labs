@@ -416,13 +416,14 @@ end
 
 function Group.pause(self: Group, m: Member, on: boolean)
 	local run = self.run
-	-- while somebody chooses, or stands on the porch before the next trip, the clock stands anyway
-	if run and m.playing and run.state == "run" then
+	-- while somebody chooses the clock stands anyway. On the porch before the next trip, too: there you must not slide over
+	-- the doorstep behind the sheet, because that starts the clock
+	if run and m.playing and (run.state == "run" or run.state == "enter") then
 		Run.pause(run, on, now())
 		local r = root(m.player)
 		local p = Run.player(run, m.id)
 		if r and m.built and p and p.where ~= "down" then
-			r.Anchored = run.pausedAt ~= nil
+			r.Anchored = if run.state == "enter" then on and #run.players == 1 else run.pausedAt ~= nil
 			if not r.Anchored then
 				pcall(function()
 					r:SetNetworkOwner(m.player)
@@ -536,6 +537,14 @@ local function flush(self: Group)
 		elseif e.topic == "trip" and not e.to then
 			for _, m in self.members do
 				if m.playing and m.built then
+					letGo(m)
+				end
+			end
+		elseif e.topic == "pause" and not data.on then
+			-- a friend came while somebody had stopped the night: it goes on for both
+			for _, m in self.members do
+				local p = Run.player(run, m.id)
+				if m.playing and m.built and p and p.where ~= "down" then
 					letGo(m)
 				end
 			end

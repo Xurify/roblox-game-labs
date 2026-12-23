@@ -14,6 +14,7 @@ local Config = {
 	DoorBefore = 1, -- it opens this long before: the doll stands on the porch and comes at you
 	DoorAfter = 4, -- and shuts this long after: time for everybody who let the doll in first
 	GateOpen = 6,
+	GateAlone = 17, -- nobody pulled the lever for this long: no doll will come, so the gate lifts for whoever stands there
 	Pick = 3.2, -- person, treasure, trap
 	PickButton = 2.8,
 	UseRange = 7, -- lever, and how far the nearest footprint may be

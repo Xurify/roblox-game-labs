@@ -487,4 +487,82 @@ return function(t)
 		t.ok(seen.pick >= 3)
 		t.eq(seen.door, 1)
 	end)
+
+	t.test("the gate opens in the end, also when every doll broke before it reached the lever", function()
+		for _, n in { 3, 7 } do
+			local w = bed(n)
+			w.join(1)
+			w.to(1, 30)
+			-- stands about, steps aside for the first doll and goes on: from now on every two dolls break here
+			w.who[1].off = 4
+			w.go(1, 0, 10)
+			w.who[1].off = 0
+			w.go(1, 0, 8)
+			t.eq(w.count("caught"), 0)
+			w.to(1, w.lane.lever + 1)
+			t.ok(Run.use(w.run, 1, "lever", w.t))
+			local pulled = w.t
+			w.to(1, w.lane.gate - 3)
+			for _ = 1, 20 * 20 do
+				w.tick()
+				if Run.gateOpen(w.run, w.t) then
+					break
+				end
+			end
+			t.eq(
+				w.count("lever", function(d)
+					return d.k > 0
+				end),
+				0,
+				"no doll got there"
+			)
+			t.ok(Run.gateOpen(w.run, w.t), "shut for ever")
+			t.near(w.t - pulled, Config.GateAlone, 0.2)
+			w.to(1, w.lane.gate + 10)
+			w.go(1, 0, 4)
+			t.ok(not Run.gateOpen(w.run, w.t), "it sinks behind you")
+			w.to(1, w.lane.gate + 3)
+			w.go(1, 0, 0.5)
+			t.ok(Run.gateOpen(w.run, w.t), "and lets you out")
+			t.eq(w.run.openings, 2)
+		end
+	end)
+
+	t.test("a friend who comes in does not find a night that stands still", function()
+		local w = bed(1)
+		w.join(1)
+		w.to(1, 20)
+		Run.pause(w.run, true, w.t)
+		w.t += 30
+		w.join(2)
+		w.tick()
+		t.eq(w.run.pausedAt, nil)
+		local shift
+		for _, e in w.log do
+			if e.topic == "pause" and not e.data.on then
+				shift = e.data.shift
+			end
+		end
+		t.near(shift, 30, 0.1)
+		w.to(2, 10)
+		t.eq(Run.player(w.run, 2).where, "in")
+	end)
+
+	t.test("a friend who is caught puts the trap back, and it says where and whose", function()
+		local w = bed(4)
+		w.join(1)
+		w.join(2)
+		w.to(1, 10)
+		w.to(2, 20)
+		Run.give(w.run, 1, "trap", w.t)
+		Run.give(w.run, 2, "trap", w.t)
+		local p = Run.player(w.run, 2)
+		Run.caught(w.run, 2, 1, 1, p.x, p.z, w.t)
+		w.tick()
+		local d = w.find("back").data
+		t.eq(d.by, 2)
+		t.ok(d.id > #w.night.traps, "not one of the night's own")
+		t.near(d.x, p.x, 0.01)
+		t.near(d.z, p.z, 0.01)
+	end)
 end

@@ -787,12 +787,10 @@ function World.hear(self: World, topic: string, d: any)
 	elseif topic == "back" then
 		-- something a caught player lost lies in its place again
 		if d.what == "trap" then
-			for _, t in self.plan.traps do
-				if t.id == d.id and not self.traps[t.id] then
-					layTrap(self, t)
-				end
+			if not self.traps[d.id] then
+				layTrap(self, d)
 			end
-			if self.holding then
+			if self.holding and d.by == me then
 				letGo(self)
 			end
 		else

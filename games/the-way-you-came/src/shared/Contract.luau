@@ -112,7 +112,8 @@ Tell(topic, data)
                                                   who = whose trap or whose dolls: they get the pay
   "close"    { owner, k, pay, row }               only to the player who did it
   "pick"     { by, what: "person" | "treasure" | "button" | "trap", id }
-  "back"     { what: "treasure" | "trap", id }    lies in its old place again (its owner was caught, friends play on)
+  "back"     { what: "treasure" | "trap", id }    lies in its old place again (its owner was caught, friends play on).
+                                                  A trap comes with x, z and by: whose hand it was in
   "drop"     { x, z }                             the person was put down here (caught with friends)
   "trap"     { id, x, z, yaw, by, snapped: boolean }
   "lever"    { by: owner, k: number }             k 0 = the player, otherwise the doll
