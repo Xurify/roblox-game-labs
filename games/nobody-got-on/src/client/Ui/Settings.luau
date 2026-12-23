@@ -207,7 +207,7 @@ local function make(): Frame
 	return p
 end
 
--- a brass plate with an engraved word, on any button
+-- the button of this game: coral enamel in brass with a cream word
 function Settings.plate(b: GuiButton, text: string, size: number)
 	local plate = Goods.image(b, "plate", 0, 0)
 	plate.Position = UDim2.new(0.5, 0, 0.5, 5)
@@ -225,7 +225,7 @@ function Settings.plate(b: GuiButton, text: string, size: number)
 	local g = Goods.image(clip, "glint", 0, 0)
 	g.Size = UDim2.new(0, size * 1.5, 1, 0)
 	g.ImageTransparency = 1
-	for i, o in { { 1.6, "FFEFC0", 0.25 }, { 0, "45230E", 0 } } :: { any } do
+	for i, o in { { size * 0.055, "5A130E", 0.25 }, { 0, "FFF3D8", 0 } } :: { any } do
 		local l = Instance.new("TextLabel")
 		l.Name = if i == 2 then "Word" else "Edge"
 		l.BackgroundTransparency = 1

@@ -132,8 +132,8 @@ local function ticket(name: string, w: number, h: number, base: Color3, ink: Col
 end
 
 -- the long one. All of it is one sheet: `long` from the machine down to the holes, `stub` below them
-Shelf.LONG = Vector2.new(430, 600)
-Shelf.STUB = Vector2.new(430, 104)
+Shelf.LONG = Vector2.new(560, 600)
+Shelf.STUB = Vector2.new(560, 104)
 local EDGE = 16 -- room for the shadow around both
 Shelf.EDGE = EDGE
 local function holes(w: number, y: number, r: number, gap: number): Shape
@@ -163,18 +163,18 @@ local function long(name: string, base: Color3, line: Color3, rays: boolean, see
 				local a = (math.atan2(dy, dx) / math.pi * 16) % 1
 				local r = math.sqrt(dx * dx + dy * dy)
 				local on = smooth(0.24, 0.26, math.abs(a - 0.5))
-				return line.R, line.G, line.B, on * 0.34 * smooth(330, 90, r) * smooth(56, 60, r)
-			end, { 0, 60, w + EDGE * 2, 330 })
+				return line.R, line.G, line.B, on * 0.36 * smooth(390, 90, r) * smooth(56, 60, r)
+			end, { 0, 60, w + EDGE * 2, 420 })
 		end
 		guilloche(c, grow(s, -15), line, 0.2, 11, 27, seed)
 		-- shadow of the machine it hangs from, and two soft folds from the pocket
 		c:fill(s, function(_, py)
-			local fold = math.exp(-((py - 402) / 2.2) ^ 2) * 0.12 - math.exp(-((py - 405) / 3) ^ 2) * 0.1
+			local fold = math.exp(-((py - 490) / 2.2) ^ 2) * 0.12 - math.exp(-((py - 493) / 3) ^ 2) * 0.1
 			local top = smooth(46, 0, py) * 0.42
 			return 0.1, 0.05, 0.12, math.max(0, top + math.max(0, fold))
 		end)
 		c:fill(s, function(_, py)
-			return 1, 1, 0.95, math.exp(-((py - 406) / 3) ^ 2) * 0.25 + math.exp(-((py - 200) / 60) ^ 2) * 0.05
+			return 1, 1, 0.95, math.exp(-((py - 494) / 3) ^ 2) * 0.25 + math.exp(-((py - 200) / 60) ^ 2) * 0.05
 		end)
 		Goods.fibres(c, edge, w + EDGE * 2, h, 330, seed)
 	end)
@@ -489,43 +489,43 @@ function Shelf.fill()
 		end
 	end
 	-- ---------------------------------------------------- the machine
-	paint("machine", 512, 184, 1.4, function(c)
+	paint("machine", 642, 184, 1.4, function(c)
 		local body = function(x: number, y: number): number
-			return box(256, 60, 222, 86, 30)(x, y)
+			return box(321, 60, 287, 86, 30)(x, y)
 		end
-		local lip = box(256, 146, 240, 13, 9)
+		local lip = box(321, 146, 305, 13, 9)
 		Goods.shadow(c, both(body, lip), 16, 0.6)
 		c:fill(body, Goods.enamel(body, Look.TEAL, 170, 0.01))
 		c:fill(minus(body, grow(body, -6)), Goods.brass(body, -20, 150, 2, 3))
-		Goods.gloss(c, grow(body, -5), 256, 66, 350, 150, 0.8)
+		Goods.gloss(c, grow(body, -5), 321, 66, 470, 150, 0.8)
 		-- a brass frame with the numbers behind it
-		local frame = box(256, 78, 122, 43, 14)
+		local frame = box(321, 78, 122, 43, 14)
 		Goods.shadow(c, frame, 7, 0.6)
 		c:fill(frame, Goods.brass(frame, 34, 122, 4, 4))
-		local window = box(256, 78, 106, 29, 6)
+		local window = box(321, 78, 106, 29, 6)
 		c:fill(grow(window, 2), hex("4A2C18"))
 		c:fill(window, hex("15111C"))
-		for _, x in { 148, 364 } do
-			Goods.screw(c, x - (if x < 256 then 7 else -7), 78, 5.5, x)
+		for _, x in { 213, 429 } do
+			Goods.screw(c, x - (if x < 321 then 7 else -7), 78, 5.5, x)
 		end
-		for _, x in { 58, 454 } do
+		for _, x in { 58, 584 } do
 			Goods.screw(c, x, 40, 7, x * 1.7)
 			Goods.screw(c, x, 112, 7, x * 0.9)
 		end
 		-- a small star on both sides
-		for _, x in { 98, 414 } do
+		for _, x in { 128, 514 } do
 			c:fill(star(x, 77, 15, 6.6, 5), function()
 				return 0.96, 0.72, 0.3, 0.95
 			end)
 		end
 		Goods.chip(c, 48, 80, 4, 3)
-		Goods.chip(c, 432, 24, 3, 5)
+		Goods.chip(c, 548, 24, 3, 5)
 		-- the mouth: teeth to tear the paper on
 		c:fill(lip, Goods.brass(lip, 130, 162, 8, 3.4))
-		c:fill(box(256, 150, 232, 3.6, 3), hex("20130E"))
+		c:fill(box(321, 150, 297, 3.6, 3), hex("20130E"))
 		c:fill(function(x, y)
 			local t = math.abs(x % 9 - 4.5)
-			return math.max(math.abs(x - 256) - 230, y - 161 + t * 0.9, 155 - y)
+			return math.max(math.abs(x - 321) - 295, y - 161 + t * 0.9, 155 - y)
 		end, function(_, y)
 			local k = 1.1 - (y - 155) * 0.07
 			return 0.95 * k, 0.76 * k, 0.45 * k, 1
@@ -561,6 +561,9 @@ function Shelf.fill()
 	for _, kind in Shelf.KINDS do
 		paint("home_" .. kind, 52, 52, 2.2, function(c)
 			-- a round rubber stamp: the ring and the face, in white, coloured by the label
+			c:fill(circle(26, 26, 22), function()
+				return 1, 1, 1, 0.17
+			end)
 			c:fill(ring(26, 26, 23, 2), Color3.new(1, 1, 1))
 			Goods.pictoInk(c, kind, 26, 26, 17.5, Color3.new(1, 1, 1), 0.9)
 		end)
@@ -624,6 +627,20 @@ function Shelf.fill()
 			return 0.1 + k * 0.06, 0.06 + k * 0.05, 0.12 + k * 0.1, 0.96
 		end)
 	end)
+	paint("knit", 96, 96, 1.34, function(c)
+		-- wool for the gloves: nearly white, so the painted colours stay. Repeats without a seam
+		c:fill(function()
+			return -9
+		end, function(x, y)
+			local u = (x / 12) % 1
+			local side = math.abs(u - 0.5)
+			local v = y / 9.6 - side * 1.3
+			local loop = 0.5 + 0.5 * math.cos(v * 2 * math.pi)
+			local gap = smooth(0.4, 0.5, side) + smooth(0.09, 0, side) * 0.7
+			local k = 0.8 + loop * 0.2 - gap * 0.2 + noise(x * 0.9, y * 0.9, 4) * 0.03
+			return k, k, k * 0.99, 1
+		end)
+	end)
 	paint("speck", 256, 256, 1, function(c)
 		-- paper that shows through the print
 		local wrap = 256
@@ -683,20 +700,36 @@ function Shelf.fill()
 		c:fill(s, Goods.paper(s, hex("F6EBD2"), 12, 1.3))
 		c:fill(box(98, 94, 69, 66, 1), hex("6A5140"))
 	end)
-	paint("plate", 340, 108, 1.4, function(c)
-		-- a brass plate you press
+	paint("plate", 340, 108, 1.6, function(c)
+		-- the button: thick coral enamel in a brass frame, a screw at each end
 		local s = Canvas.minus(
-			box(170, 50, 156, 38, 16),
-			both(circle(14, 12, 12), circle(326, 12, 12), circle(14, 88, 12), circle(326, 88, 12))
+			box(170, 50, 158, 40, 17),
+			both(circle(12, 10, 12), circle(328, 10, 12), circle(12, 90, 12), circle(328, 90, 12))
 		)
-		Goods.shadow(c, s, 11, 0.6)
-		c:fill(s, Goods.brass(s, 12, 88, 3, 5))
-		c:fill(minus(grow(s, -8), grow(s, -9.6)), function()
-			return 0.36, 0.2, 0.1, 0.75
+		Goods.shadow(c, s, 13, 0.72)
+		c:fill(s, Goods.brass(s, 10, 90, 3, 4))
+		local field = Canvas.minus(
+			box(170, 50, 146, 28.5, 10),
+			both(circle(20, 18, 12), circle(320, 18, 12), circle(20, 82, 12), circle(320, 82, 12))
+		)
+		-- it lies a little deeper than the frame
+		c:fill(grow(field, 2.4), function(_, y)
+			return 0.2, 0.09, 0.05, 0.7 - (y - 20) / 60 * 0.4
 		end)
-		for _, x in { 32, 308 } do
-			Goods.screw(c, x, 50, 6, x)
-		end
+		c:fill(field, function(x, y, d)
+			local v = (y - 21) / 58
+			local k = 1.12 - v * 0.4 + noise(x * 0.03, y * 0.03, 8) * 0.06
+			local f = Goods.facing(field, x, y)
+			local roll = math.exp(-((d + 3) / 2.4) ^ 2) * f
+			return 0.86 * k + roll * 0.3, 0.25 * k + roll * 0.3, 0.17 * k + roll * 0.26, 1
+		end)
+		c:fill(minus(grow(field, -5), grow(field, -6.4)), function()
+			return 1, 0.9, 0.72, 0.55
+		end)
+		-- the lamp above mirrored in the glass
+		c:fill(Canvas.within(grow(field, -7.4), box(170, 33, 150, 9.5, 9)), function(_, y)
+			return 1, 0.95, 0.88, 0.27 - (y - 24) / 20 * 0.17
+		end)
 	end)
 	paint("card", 520, 440, 1.2, function(c)
 		-- the timetable that carries the settings

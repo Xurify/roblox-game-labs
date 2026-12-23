@@ -37,6 +37,7 @@ local jobs: { Job } = {} -- in the order they are painted
 local todo: { [string]: Job } = {}
 local ready: { [string]: Content } = {}
 local waiting: { [string]: { any } } = {}
+local wants: { [any]: string } = setmetatable({} :: any, { __mode = "k" }) :: any -- what a label shows or waits for
 Goods.size = {} :: { [string]: Vector2 }
 Goods.took = {} :: { [string]: number }
 Goods.slice = 0.05 -- seconds of a frame for painting. 0 = while somebody plays: a small share of the frame
@@ -48,7 +49,9 @@ local function done(name: string, content: Content?, took: number)
 	if content then
 		ready[name] = content
 		for _, l in waiting[name] or {} do
-			l.ImageContent = content
+			if wants[l] == name then
+				l.ImageContent = content
+			end
 		end
 	end
 	waiting[name] = nil
@@ -160,6 +163,7 @@ end
 function Goods.show(label: any, name: string)
 	label.BackgroundTransparency = 1
 	label.BorderSizePixel = 0
+	wants[label] = name
 	local have = ready[name]
 	if have then
 		label.ImageContent = have

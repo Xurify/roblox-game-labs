@@ -1,6 +1,6 @@
 --!strict
 --[[ Roll: the destination roll: black cloth with cream letters, it winds.
-  local roll = Roll.new(parent, tall)    a Frame that fills its parent, tall = how many pixels high it is
+  local roll = Roll.new(parent, tall, wide?)   a Frame that fills its parent, tall and wide = its pixels
   roll.wind(words, seconds?)                   runs through the list and stops at the last one
   Roll.sign(bus: Model?) -> roll?              the big board over the windscreen, built the first time it is asked for ]]
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
@@ -11,7 +11,7 @@ local Move = require(script.Parent.Move)
 local Roll = {}
 export type Roll = { frame: Frame, wind: (words: { string }, seconds: number?) -> (), stop: () -> () }
 
-function Roll.new(parent: Instance, tall: number): Roll
+function Roll.new(parent: Instance, tall: number, wide: number?): Roll
 	local frame = Instance.new("Frame")
 	frame.Name = "Roll"
 	frame.Size = UDim2.fromScale(1, 1)
@@ -31,7 +31,7 @@ function Roll.new(parent: Instance, tall: number): Roll
 	Goods.show(cloth, "blind")
 	cloth.Parent = frame
 	local turn = 0
-	local BIG = math.max(1, tall / 96)
+	local long_ = wide or 1000
 	local function wind(words: { string }, seconds: number?)
 		turn += 1
 		local mine = turn
@@ -42,14 +42,20 @@ function Roll.new(parent: Instance, tall: number): Roll
 			local l = Instance.new("TextLabel")
 			l.Name = "Name"
 			l.BackgroundTransparency = 1
-			-- letters end at 100, so it is written small and made bigger
 			l.AnchorPoint = Vector2.new(0.5, 0.5)
-			l.Size = UDim2.fromScale(0.94 / BIG, 1.02 / BIG)
-			l.Position = UDim2.fromScale(0.5, i - 0.485)
-			Move.scale(l, BIG)
+			l.Position = UDim2.fromScale(0.5, i - 0.49)
+			l.Size = UDim2.fromOffset(#w * 60 + 40, 130)
+			-- as big as the cloth allows. Letters end at 100, so they are made bigger afterwards
+			Move.scale(l, math.min(tall * 0.94 / 100, long_ * 0.88 / (#w * 38)))
+			l.TextSize = 100
 			l.FontFace = Look.BIG
 			l.TextColor3 = Color3.fromHex("FFE9B8")
-			l.TextScaled = true
+			-- the lamp behind the cloth shines through the letters
+			local glow = Instance.new("UIStroke")
+			glow.Color = Color3.fromHex("FF9A3C")
+			glow.Thickness = 5
+			glow.Transparency = 0.82
+			glow.Parent = l
 			l.Text = w
 			l.Parent = strip
 			-- a seam between two names
@@ -103,13 +109,36 @@ function Roll.new(parent: Instance, tall: number): Roll
 end
 
 -- the case of the roll: painted wood with a brass frame and the two knobs that wind it
-local TALL, WIDE = 1.75, 8.7
+local TALL, WIDE = 2.5, 10.4
+local function bulbs(): { Vector3 }
+	local list = {}
+	local w, h = WIDE / 2 + 0.56, TALL / 2 + 0.5
+	for i = 0, 13 do
+		for _, s in { -1, 1 } do
+			table.insert(list, Vector3.new((i / 13 * 2 - 1) * w, s * h, -0.52))
+		end
+	end
+	for i = 1, 3 do
+		for _, s in { -1, 1 } do
+			table.insert(list, Vector3.new(s * w, (i / 4 * 2 - 1) * h, -0.52))
+		end
+	end
+	return list
+end
 local function case(): MeshPart?
 	local b = Mesh.new()
 	local v3, v2, cf = Vector3.new, Vector2.new, CFrame.new
 	local teal, brass, wood = Color3.fromRGB(28, 110, 116), Color3.fromRGB(222, 168, 78), Color3.fromRGB(122, 68, 40)
-	b:box(v3(WIDE + 0.75, TALL + 0.62, 0.95), 0.2, cf(), teal)
-	b:box(v3(WIDE + 0.36, TALL + 0.3, 0.2), 0.06, cf(0, 0, -0.44), wood)
+	b:box(v3(WIDE + 1.62, TALL + 1.5, 0.95), 0.3, cf(), teal)
+	b:box(v3(WIDE + 0.42, TALL + 0.36, 0.2), 0.06, cf(0, 0, -0.44), wood)
+	for _, at in bulbs() do
+		b:lathe(
+			{ v2(0, 0.02), v2(0.15, 0.02), v2(0.19, 0.06), v2(0.15, 0.1), v2(0, 0.1) },
+			12,
+			cf(at + v3(0, 0, 0.09)) * CFrame.Angles(-math.pi / 2, 0, 0),
+			brass
+		)
+	end
 	local w, h = WIDE / 2 + 0.06, TALL / 2 + 0.06
 	local round = { v3(-w, -h, -0.55), v3(w, -h, -0.55), v3(w, h, -0.55), v3(-w, h, -0.55) }
 	for i = 1, 4 do
@@ -120,15 +149,23 @@ local function case(): MeshPart?
 		b:lathe(
 			{ v2(0, -0.1), v2(0.2, -0.1), v2(0.2, 0.12), v2(0.42, 0.16), v2(0.46, 0.3), v2(0.4, 0.42), v2(0, 0.46) },
 			18,
-			cf(s * (WIDE / 2 + 0.36), 0, 0) * CFrame.Angles(0, 0, -s * math.pi / 2),
+			cf(s * (WIDE / 2 + 0.79), 0, 0) * CFrame.Angles(0, 0, -s * math.pi / 2),
 			brass
 		)
-		for _, y in { -1, 1 } do
-			b:blob(v3(0.16, 0.16, 0.1), 2, cf(s * (WIDE / 2 + 0.24), y * (TALL / 2 + 0.17), -0.49), brass)
-		end
 	end
 	b:shade({ low = 0.84, high = 1.08, under = 0.25, grain = 0.04 })
 	return b:build({ smooth = 45, name = "Board", material = Enum.Material.SmoothPlastic, reflectance = 0.04 })
+end
+
+-- small warm bulbs around it. Every second one is a part of its own, so that they can take turns
+local function lamps(odd: boolean): MeshPart?
+	local b = Mesh.new()
+	for i, at in bulbs() do
+		if (i % 4 < 2) == odd then
+			b:blob(Vector3.new(0.23, 0.23, 0.27), 3, CFrame.new(at - Vector3.new(0, 0, 0.07)), Color3.new(1, 1, 1))
+		end
+	end
+	return b:build({ smooth = 60, name = "Bulbs", material = Enum.Material.Neon, color = Color3.fromHex("FFC36A") })
 end
 
 local made: { [Instance]: Roll } = {}
@@ -142,7 +179,7 @@ function Roll.sign(bus: Instance?): Roll?
 		return made[sign]
 	end
 	-- the small box of the first bus with its moon stays inside the big one
-	local at = sign.CFrame * CFrame.new(0, 0.62, -0.2)
+	local at = sign.CFrame * CFrame.new(0, 1.2, -0.2)
 	local moon = sign.Parent and sign.Parent:FindFirstChild("Moon")
 	if moon and moon:IsA("BasePart") then
 		moon.Transparency = 1
@@ -158,24 +195,42 @@ function Roll.sign(bus: Instance?): Roll?
 	gui.Name = "Roll"
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	gui.CanvasSize = Vector2.new(1000, math.floor(1000 * TALL / WIDE))
+	gui.CanvasSize = Vector2.new(1040, math.floor(1040 * TALL / WIDE))
 	gui.LightInfluence = 0
 	gui.Brightness = 1.45
 	gui.MaxDistance = 300
 	gui.Parent = face
 	local lamp = Instance.new("PointLight")
-	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = Color3.fromHex("FFD594"), 7, 0.7, false
+	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = Color3.fromHex("FFC87A"), 11, 1.1, false
 	lamp.Parent = face
 	face.Parent = sign.Parent
 	task.spawn(function()
-		local c = case()
-		if c then
-			c.CFrame = at * CFrame.new((c:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
-			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
-			c.Parent = sign.Parent
+		local function put(c: MeshPart?)
+			if c then
+				c.CFrame = at * CFrame.new((c:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
+				c.Parent = sign.Parent
+			end
+			return c
+		end
+		put(case())
+		local a, b = put(lamps(true)), put(lamps(false))
+		if a and b then
+			a.CastShadow, b.CastShadow = false, false
+			local warm, low = Color3.fromHex("FFD48A"), Color3.fromHex("C97A2E")
+			-- they take turns, slowly. Nobody sees it from inside, so it stops there
+			while a.Parent do
+				local cam = workspace.CurrentCamera
+				if cam and at:PointToObjectSpace(cam.CFrame.Position).Z < 0 and not Move.calm() then
+					Move.to(a, 0.5, { Color = low }, Enum.EasingStyle.Sine)
+					Move.to(b, 0.5, { Color = warm }, Enum.EasingStyle.Sine)
+					a, b = b, a
+				end
+				task.wait(0.95)
+			end
 		end
 	end)
-	local roll = Roll.new(gui, gui.CanvasSize.Y)
+	local roll = Roll.new(gui, gui.CanvasSize.Y, gui.CanvasSize.X)
 	made[sign] = roll
 	return roll
 end

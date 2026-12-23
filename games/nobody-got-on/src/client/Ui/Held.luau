@@ -5,63 +5,102 @@
   Held.set(item?, make, spilt?)    another thing or none: the old one is handed over, the new one comes up
   Held.step(cam, dt, walk, k)      walk = phase of the steps, k = 0..1 how fast I walk ]]
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Goods = require(script.Parent.Goods)
 local Move = require(script.Parent.Move)
 
 local Held = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
 local pi, sin, cos = math.pi, math.sin, math.cos
-local RED, DARK, CREAM, COAT, BRASS = c(196, 66, 54), c(206, 76, 60), c(240, 222, 186), c(40, 66, 98), c(222, 168, 78)
+local RED, DARK, CREAM, COAT = c(226, 82, 62), c(236, 96, 72), c(255, 236, 200), c(52, 92, 138)
+local KNIT = 0.42 -- studs per tile of wool
 
--- A hand around a rail that runs along X through 0,0,0; the arm comes from +Z and below. grip = radius of the rail
-local function glove(s: number, grip: number): MeshPart?
+-- An arm that leaves the hand at p towards d: a ribbed cuff, then the sleeve of a coat with a brass button
+local function arm(b: any, p: Vector3, d: Vector3, long: number)
+	local at = CFrame.lookAt(p, p + d) * ang(-pi / 2, 0, 0)
+	b:lathe(
+		{ v2(0.1, -0.1), v2(0.235, -0.05), v2(0.27, 0.03), v2(0.27, 0.17), v2(0.235, 0.25), v2(0.1, 0.27) },
+		20,
+		at,
+		CREAM
+	)
+	for i = 0, 13 do
+		local a = i / 14 * 2 * pi
+		b:tube({
+			(at * cf(cos(a) * 0.255, -0.03, sin(a) * 0.255)).Position,
+			(at * cf(cos(a) * 0.282, 0.07, sin(a) * 0.282)).Position,
+			(at * cf(cos(a) * 0.258, 0.2, sin(a) * 0.258)).Position,
+		}, 0.026, 6, c(255, 240, 210))
+	end
+	b:lathe(
+		{ v2(0.2, 0.2), v2(0.29, 0.21), v2(0.315, 0.25), v2(0.3, 0.31), v2(0.31, 0.6), v2(0.36, long), v2(0.1, long) },
+		22,
+		at,
+		COAT
+	)
+	b:lathe({ v2(0.3, 0.44), v2(0.322, 0.46), v2(0.322, 0.5), v2(0.3, 0.52) }, 22, at, c(240, 190, 96))
+	return at
+end
+-- A right hand (s = 1) around an upright stick at 0,0,0, seen from its own shoulder: the fingers go round the far side, the
+-- thumb lies on top. p, d = where the wrist is and where the arm goes
+local function fist(s: number, r: number, d: Vector3, long: number): MeshPart?
 	local b = Mesh.new()
 	for i = 0, 3 do
-		local x = s * (i - 1.5) * 0.155
-		local r = grip - math.abs(i - 1.4) * 0.012
+		local y = 0.235 - i * 0.155
+		local q = r + 0.02 - math.abs(i - 1.2) * 0.012
 		local pts = {}
-		for k = 0, 7 do
-			local a = -0.5 + k / 7 * 3.5
-			pts[k + 1] = v3(x + sin(a) * 0.01, sin(a) * r, cos(a) * r * 1.05)
+		for k = 0, 8 do
+			local a = 0.55 - k / 8 * 4.4
+			pts[k + 1] = v3(cos(a) * q * s, y - k * 0.004, sin(a) * q)
 		end
-		b:tube(pts, 0.088, 9, if i % 2 == 0 then RED else DARK)
-		b:blob(v3(0.176, 0.176, 0.176), 2, cf(pts[8]), if i % 2 == 0 then RED else DARK)
+		b:tube(pts, 0.094, 9, if i % 2 == 0 then RED else DARK)
+		b:blob(v3(0.19, 0.19, 0.19), 2, cf(pts[9]), if i % 2 == 0 then RED else DARK)
 	end
-	local up = grip - 0.17
-	b:blob(v3(0.7, 0.36, 0.6), 3, cf(0, 0.1 + up * 0.7, 0.27 + up * 0.7) * ang(0.5, 0, 0), RED)
+	local wrist = v3(0.2 * s, -0.05, 0.16) + d * 0.3
+	b:blob(v3(0.5, 0.68, 0.56), 3, cf(0.2 * s, -0.01, 0.12) * ang(0.12, -0.5 * s, 0), RED)
+	b:blob(v3(0.46, 0.46, 0.46), 3, cf(wrist - d * 0.08), RED)
+	b:tube(
+		{ v3(0.2 * s, 0.14, 0.24), v3(0.1 * s, 0.34, 0.14), v3(-0.06 * s, 0.42, -0.02), v3(-0.16 * s, 0.4, -0.12) },
+		0.102,
+		9,
+		RED
+	)
+	b:blob(v3(0.205, 0.205, 0.205), 2, cf(-0.16 * s, 0.4, -0.12), RED)
+	-- a knitted star on the back of the hand
+	local back = cf(0.33 * s, 0.02, 0.33) * ang(0, 0.72 * s, 0)
+	for i = 0, 5 do
+		b:box(v3(0.17, 0.034, 0.03), 0.01, back * ang(0, 0, i * pi / 3) * cf(0.085, 0, 0.035), CREAM)
+	end
+	arm(b, wrist, d, long)
+	b:shade({ low = 0.88, high = 1.08, under = 0.16, grain = 0.02 })
+	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.SmoothPlastic, uv = KNIT })
+end
+-- A hand under the near edge of something flat: the thumb on top, the fingers below
+local function pinch(s: number, thick: number, d: Vector3, long: number): MeshPart?
+	local b = Mesh.new()
+	local wrist = v3(0.04 * s, -0.12, 0.2) + d * 0.22
+	b:blob(v3(0.56, thick + 0.3, 0.46), 3, cf(0, -0.03, 0.14) * ang(0.25, 0, 0), RED)
+	b:blob(v3(0.44, 0.44, 0.44), 3, cf(wrist - d * 0.06), RED)
+	local y = thick / 2 + 0.085
 	b:tube({
-		v3(-0.28 * s, 0.02, 0.36 + up),
-		v3(-0.42 * s, 0.14 + up * 0.6, 0.2 + up * 0.6),
-		v3(-0.5 * s, 0.17 + up, 0.03),
-	}, 0.095, 9, RED)
-	b:blob(v3(0.19, 0.19, 0.19), 2, cf(-0.5 * s, 0.17 + up, 0.03), RED)
-	for k = 0, 1 do
-		for i = 0, 4 do
-			local x = (i - 2) * 0.115
-			b:box(
-				v3(0.055, 0.03, 0.07),
-				0.01,
-				cf(x, 0.275 + up * 0.7 - k * 0.03 - math.abs(i - 2) * 0.012, 0.24 + up * 0.7 + k * 0.12)
-					* ang(0.42, 0, 0),
-				CREAM
-			)
-		end
-	end
-	local arm = cf(0, -0.06, 0.5 + up) * ang(pi / 2 + 0.45, 0, 0)
-	b:lathe({ v2(0.24, -0.04), v2(0.31, 0.02), v2(0.32, 0.2), v2(0.27, 0.27) }, 18, arm, CREAM)
-	for i = 0, 11 do
-		local a = i / 12 * 2 * pi
-		b:box(
-			v3(0.05, 0.22, 0.03),
-			0.01,
-			arm * cf(cos(a) * 0.32, 0.1, sin(a) * 0.32) * ang(0, -a + pi / 2, 0),
-			c(214, 190, 150)
+		v3(-0.08 * s, y - 0.16, 0.24),
+		v3(-0.13 * s, y - 0.01, 0.06),
+		v3(-0.17 * s, y + 0.01, -0.12),
+		v3(-0.18 * s, y - 0.005, -0.27),
+	}, 0.1, 9, RED)
+	b:blob(v3(0.2, 0.2, 0.2), 2, cf(-0.18 * s, y - 0.005, -0.27), RED)
+	for i = 0, 3 do
+		local x = (i - 1.5) * 0.15 * s
+		b:tube(
+			{ v3(x, -thick / 2 + 0.02, 0.18), v3(x, -thick / 2 - 0.08, 0), v3(x, -thick / 2 - 0.08, -0.3) },
+			0.09,
+			8,
+			if i % 2 == 0 then RED else DARK
 		)
 	end
-	b:lathe({ v2(0.36, 0.2), v2(0.42, 0.28), v2(0.46, 1.1), v2(0.56, 3.4), v2(0.3, 3.4) }, 20, arm, COAT)
-	b:lathe({ v2(0.435, 0.34), v2(0.45, 0.4), v2(0.45, 0.46), v2(0.44, 0.5) }, 20, arm, BRASS)
-	b:shade({ low = 0.86, high = 1.08, under = 0.2, grain = 0.03 })
-	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.Fabric, uv = 1.2 })
+	arm(b, wrist, d, long)
+	b:shade({ low = 0.88, high = 1.08, under = 0.16, grain = 0.02 })
+	return b:build({ smooth = 60, name = "Glove", material = Enum.Material.SmoothPlastic, uv = KNIT })
 end
 
 -- a folded patchwork blanket: three soft layers, the folds towards me, patches on top
@@ -106,14 +145,26 @@ local function blanket(): MeshPart?
 		b:box(v3(0.08, 0.05, 0.018), 0.006, cf((i - 5) * 0.15, 0.2, 0.152) * ang(0, 0, 0.12), CREAM)
 	end
 	b:shade({ low = 0.86, high = 1.06, under = 0.16, grain = 0.03 })
-	return b:build({ smooth = 46, name = "Blanket", material = Enum.Material.Fabric, uv = 1.4 })
+	return b:build({ smooth = 46, name = "Blanket", material = Enum.Material.SmoothPlastic, uv = 0.5 })
 end
 
+-- where the arm goes from each grip, seen in front of the eyes
+local ARM = {
+	tea = v3(0.62, -0.7, 0.36).Unit,
+	lamp = v3(0.74, -0.58, 0.34).Unit,
+	right = v3(0.34, -0.78, 0.52).Unit,
+	left = v3(-0.1, -0.84, 0.54).Unit,
+}
 type Bit = { part: BasePart, off: CFrame }
 local templates: { [string]: Bit } = {}
 local loading = false
 local function keep(name: string, p: MeshPart?)
 	if p then
+		-- our own wool: the engine's cloth turns into dark spots when it is this small
+		local wool = Goods.wait("knit")
+		if wool then
+			p.TextureContent = wool
+		end
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		templates[name] = { part = p, off = cf((p:GetAttribute("Offset") :: Vector3?) or Vector3.zero) }
 	end
@@ -123,10 +174,10 @@ function Held.load()
 		return
 	end
 	loading = true
-	keep("right", glove(1, 0.15))
-	keep("left", glove(-1, 0.15))
-	keep("wideR", glove(1, 0.38))
-	keep("wideL", glove(-1, 0.38))
+	keep("cup", fist(1, 0.15, ARM.tea, 3.4))
+	keep("ring", fist(1, 0.1, ARM.lamp, 3.8))
+	keep("edgeR", pinch(1, 0.6, ARM.right, 3))
+	keep("edgeL", pinch(-1, 0.6, ARM.left, 3))
 	keep("blanket", blanket())
 end
 -- the rolled blanket for others to see too
@@ -152,19 +203,16 @@ local old: Thing? = nil
 -- how the hands hold it, seen from the thing itself
 local GRIPS: { [string]: { { any } } } = {
 	-- the handle of the cup is on the right, upright
-	tea = { { "right", cf(0.66, -0.02, 0) * ang(0, 0, -pi / 2) * ang(0.25, 0, 0) } },
-	blanket = {
-		{ "wideR", cf(0.52, 0, -0.06) * ang(0.35, -0.15, 0) },
-		{ "wideL", cf(-0.52, 0, -0.06) * ang(0.35, 0.15, 0) },
-	},
+	tea = { { "cup", cf(0.67, -0.02, 0.02) } },
+	blanket = { { "edgeR", cf(0.56, -0.04, 0.14) }, { "edgeL", cf(-0.56, -0.04, 0.14) } },
 	-- hangs from the ring in the fist
-	lamp = { { "right", cf(0, 1.06, 0) * ang(-0.35, -0.35, 0) } },
+	lamp = { { "ring", cf(0, 1.1, 0) * ang(0, 0, 0.12) } },
 }
 -- where it is in front of the eyes, and how big
 local AT: { [string]: { any } } = {
-	tea = { cf(1.12, -0.98, -1.95) * ang(0.04, 0.35, 0), 0.4 },
-	blanket = { cf(0.98, -1.02, -1.95) * ang(0.42, 0.3, 0.05), 0.5 },
-	lamp = { cf(1.2, -0.95, -2.05) * ang(0, 0.2, 0), 0.52 },
+	tea = { cf(1.02, -0.9, -1.95) * ang(0.1, 0.2, 0.03), 0.42 },
+	blanket = { cf(0.78, -1.0, -2.0) * ang(0.5, 0.16, 0.03), 0.46 },
+	lamp = { cf(1.16, -0.86, -2.05) * ang(0, 0.15, 0), 0.44 },
 }
 
 function Held.set(item: string?, make: (string) -> Model, spilt: boolean?)

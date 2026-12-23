@@ -18,7 +18,12 @@ local Ticket = {}
 Ticket.NAME = "The Bus Game"
 local W, H = Shelf.LONG.X, Shelf.LONG.Y + Shelf.STUB.Y
 local EDGE = Shelf.EDGE
-local BUS = Vector2.new((W - Shelf.BUS.X) / 2 + EDGE, 250) -- where the drawing begins
+local BIG = 1.32 -- how much bigger the drawing of the bus is than it was painted
+local PLAN = Shelf.BUS * BIG
+local BUS = Vector2.new((W - PLAN.X) / 2 + EDGE, 249) -- where the drawing begins
+local WHEEL, DOOR = Shelf.WHEEL * BIG, Shelf.DOOR * BIG
+local ROW, FOOT = 507, 562 -- the numbers along the edge, and what it was worth
+local FACE = 78 -- a stamp
 local OUT = 12 -- so much of it stays in the machine
 local hex = Color3.fromHex
 
@@ -80,7 +85,7 @@ end
 local function strike(o: GuiObject, from: number, seconds: number)
 	o.Visible = true
 	local s = o:FindFirstChildOfClass("UIScale") or Move.scale(o)
-	local to = 1
+	local to = s.Scale
 	s.Scale = to * from
 	Move.to(s, seconds, { Scale = to }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 end
@@ -285,6 +290,15 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 			return
 		end
 		local x = W / 2 - (a + 18 + b) / 2
+		if result.isBest then
+			-- room for the big stamp beside it
+			local free = W - 40 - 190
+			local s = math.min(1, free / (a + 18 + b))
+			x = 40
+			local have = number:FindFirstChildOfClass("UIScale") or Move.scale(number)
+			have.Scale = s
+			number.Position = UDim2.fromOffset(mid - (1 - s) * W / 2, 153 + (1 - s) * 40)
+		end
 		local function digits(dx: number, dy: number, colour: Color3, z: number)
 			local h = group(number, "Digits", x + a / 2 + dx, 100 + dy, 200, 100, z)
 			Move.scale(h, 2.15)
@@ -295,19 +309,19 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 		word(number, "Home", string.sub(tail, 2), Look.BIG, 88, ink, x + a + 18, 131, 260, 2, Enum.TextXAlignment.Left)
 	end)
 	-- the bus from above
-	local bus = group(paper, "Bus", mid, BUS.Y + Shelf.BUS.Y / 2, Shelf.BUS.X, Shelf.BUS.Y, 4)
+	local bus = group(paper, "Bus", mid, BUS.Y + PLAN.Y / 2, PLAN.X, PLAN.Y, 4)
 	bus.Visible = false
-	Goods.image(bus, "bus", Shelf.BUS.X / 2, Shelf.BUS.Y / 2)
+	Goods.image(bus, "bus", PLAN.X / 2, PLAN.Y / 2, PLAN)
 	-- the numbers along the edge, one is punched for everybody who came home
 	local mark: number = math.max(result.mark or 1, people)
-	local row = group(prints, "Row", mid, 471, W, 50, 3)
+	local row = group(prints, "Row", mid, ROW, W, 50, 3)
 	row.Visible = false
 	local spots: { Vector2 } = {}
 	local first = 1
 	local few = mark <= 11
-	local gap = if few then math.min(38, 384 / mark) else 384 / mark
+	local gap = if few then math.min(44, 506 / mark) else 506 / mark
 	for i = first, mark do
-		local x = W / 2 + (i - (first + mark) / 2) * gap - (if result.isBest and few and mark > 6 then 14 else 0)
+		local x = W / 2 + (i - (first + mark) / 2) * gap
 		table.insert(spots, Vector2.new(x, 25))
 		local goal = i == mark and mark > people
 		local r = if few then (if goal then 17 else 13.5) else math.max(2.4, gap * 0.34)
@@ -330,7 +344,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 		end
 	end
 	-- what it was worth
-	local foot = group(prints, "Foot", mid, 545, W, 60, 3)
+	local foot = group(prints, "Foot", mid, FOOT, W, 60, 3)
 	foot.Visible = false
 	if not result.isBest and result.best > 0 then
 		word(
@@ -340,7 +354,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 			Look.BIG,
 			44,
 			ink,
-			if result.coins > 0 then 34 else W / 2,
+			if result.coins > 0 then 40 else W / 2,
 			30,
 			230,
 			2,
@@ -348,12 +362,12 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 		)
 	end
 	if result.coins > 0 then
-		local left = result.isBest or result.best <= 0
+		local alone = result.isBest or result.best <= 0
 		task.spawn(function()
 			local text = "+" .. tostring(result.coins)
 			local w = wide(text, Look.BIG, 44)
 			if alive() then
-				local x = if left then 34 else W - 34 - 46 - w
+				local x = if alone then W / 2 - (w + 54) / 2 else W - 40 - 46 - w
 				word(foot, "Coins", text, Look.BIG, 44, ink, x, 30, 200, 2, Enum.TextXAlignment.Left)
 				Goods.image(foot, "coin", x + w + 28, 28, Vector2.new(52, 54)).ZIndex = 2
 			end
@@ -366,9 +380,9 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 	wear.ImageColor3 = if lost then hex("B4BACB") elseif result.isBest then hex("F9D98C") else hex("F6E8C8")
 	wear.ImageTransparency = 0.15
 	wear.ZIndex = 5
-	local punched = group(paper, "Holes", mid, 471, W, 50, 6)
-	local stamps = group(paper, "Stamps", mid, BUS.Y + Shelf.BUS.Y / 2, Shelf.BUS.X, Shelf.BUS.Y, 6)
-	local sewn = group(paper, "Thread", mid, BUS.Y + Shelf.BUS.Y / 2, Shelf.BUS.X, Shelf.BUS.Y, 7)
+	local punched = group(paper, "Holes", mid, ROW, W, 50, 6)
+	local stamps = group(paper, "Stamps", mid, BUS.Y + PLAN.Y / 2, PLAN.X, PLAN.Y, 6)
+	local sewn = group(paper, "Thread", mid, BUS.Y + PLAN.Y / 2, PLAN.X, PLAN.Y, 7)
 	-- the stub
 	local text = group(press, "Text", W / 2, Shelf.STUB.Y / 2, W, Shelf.STUB.Y, 3)
 	word(text, "Shade", "Again", Look.BIG, 62, Color3.new(0, 0, 0), W / 2 + 2, Shelf.STUB.Y / 2 + 7, 300, 1).TextTransparency =
@@ -500,7 +514,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 		if not alive() then
 			return
 		end
-		feed(446, 0.24)
+		feed(484, 0.24)
 		bus.Visible = true
 		Move.wait(0.26)
 		if not alive() then
@@ -541,10 +555,10 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				return
 			end
 			if r.row then
-				local p = Shelf.seat(r.row, r.side)
-				local s = group(stamps, "Home", p.X + (i * 7 % 5) - 2, p.Y + (i * 11 % 5) - 2, 56, 56, 1)
+				local p = Shelf.seat(r.row, r.side) * BIG
+				local s = group(stamps, "Home", p.X + (i * 7 % 5) - 2, p.Y + (i * 11 % 5) - 2, FACE, FACE, 1)
 				s.Rotation = (i * 47 % 34) - 17
-				local face = Goods.image(s, "home_" .. r.kind, 28, 28, Vector2.new(56, 56))
+				local face = Goods.image(s, "home_" .. r.kind, FACE / 2, FACE / 2, Vector2.new(FACE, FACE))
 				face.ImageColor3 = if (r.version or 1) > 1 then hex("B9761A") else (Look.KIND[r.kind] or Look.CORAL)
 				strike(s, 1.8, 0.09)
 				Move.sound("ui_stamp", 0.7)
@@ -555,7 +569,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 					local h = Goods.image(punched, "hole", spot.X, spot.Y, Vector2.new(size, size))
 					h.ZIndex = 5
 					if few then
-						chad(paper, EDGE + spot.X, 471 + spot.Y - 25, Look.PAPER)
+						chad(paper, EDGE + spot.X, ROW + spot.Y - 25, Look.PAPER)
 					end
 				end
 				Machine.jolt(0.12)
@@ -578,7 +592,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 			local n = 0
 			for _, s in trail do
 				if s.id == id and alive() then
-					local p = Shelf.seat(s.row, s.side) + Vector2.new(0, if s.side == "L" then 9 else -9)
+					local p = Shelf.seat(s.row, s.side) * BIG + Vector2.new(0, if s.side == "L" then 33 else -33)
 					if n > 0 then
 						thread(sewn, at, p, if n % 2 == 0 then 24 else -17, alive)
 					end
@@ -592,19 +606,16 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				return
 			end
 			if result.lost and result.lost.id == id then
-				thread(sewn, at, Shelf.WHEEL, 15, alive)
+				thread(sewn, at, WHEEL, 15, alive)
 				-- round and round the wheel
-				local round = { Shelf.WHEEL }
+				local round = { WHEEL }
 				for i = 1, 9 do
-					table.insert(
-						round,
-						Shelf.WHEEL + Vector2.new(math.cos(i * 1.9), math.sin(i * 1.9)) * (13 + i % 3 * 3)
-					)
+					table.insert(round, WHEEL + Vector2.new(math.cos(i * 1.9), math.sin(i * 1.9)) * (17 + i % 3 * 4))
 				end
 				path(sewn, round, alive)
 			elseif (result.right or 0) > 0 then
 				-- out of the door, the end hangs loose
-				local d = Shelf.DOOR
+				local d = DOOR
 				path(sewn, {
 					at,
 					(at + d) / 2 + Vector2.new(6, 6),
@@ -626,7 +637,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 			local flood = Goods.image(paper, "flood", 0, 0)
 			-- the wheel on the paper, and where it is in the picture of the ink
 			local wheel = Vector2.new(350 - 260, 118 - 165)
-			local home = Vector2.new(BUS.X + Shelf.WHEEL.X, BUS.Y + Shelf.WHEEL.Y) - wheel
+			local home = Vector2.new(BUS.X + WHEEL.X, BUS.Y + WHEEL.Y) - wheel
 			flood.Position = UDim2.fromOffset(home.X, home.Y)
 			flood.ZIndex = 8
 			flood.ImageTransparency = 0.4
@@ -678,10 +689,10 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 			end
 		elseif result.isBest then
 			-- the big stamp comes down
-			local center = Vector2.new(mid + 122, 546)
+			local center = Vector2.new(EDGE + W - 104, 152)
 			local tool = Goods.image(paper, "stamper", center.X, center.Y)
 			tool.ZIndex = 12
-			local a, b = center + Vector2.new(120, -330), center + Vector2.new(0, -112)
+			local a, b = center + Vector2.new(170, -200), center + Vector2.new(0, -112)
 			tool.Rotation = 16
 			tool.Position = UDim2.fromOffset(a.X, a.Y)
 			tool.ImageTransparency = 1
@@ -709,7 +720,7 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 			Machine.jolt(1.6)
 			push(-14)
 			local seal = group(paper, "Seal", center.X, center.Y, 236, 236, 7)
-			Move.scale(seal, 0.7)
+			Move.scale(seal, 0.8)
 			seal.Rotation = -12
 			local mark2 = Goods.image(seal, "stamp", 118, 118)
 			mark2.ImageColor3 = hex("B8322A")

@@ -11,9 +11,9 @@ local Move = require(script.Parent.Move)
 
 local Machine = {}
 Machine.MOUTH = 150 -- units below its top
-local WIDE, TALL = 512, 184
+local WIDE, TALL = 642, 184
 local WHEELS = 5
-local CORNER = 0.5 -- size in the corner
+local CORNER = 0.52 -- size in the corner
 
 local root: Frame
 local size: UIScale
