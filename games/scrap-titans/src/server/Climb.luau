@@ -526,7 +526,7 @@ function Climb.step(now: number)
 				end
 			end
 		elseif run.phase == "over" then
-			if age >= (if run.won then 0.4 else 2.2) then
+			if age >= (if run.won then 1.2 else Rules.Bail) then
 				finish(run)
 			end
 		end

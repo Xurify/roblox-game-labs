@@ -1547,15 +1547,16 @@ S.perchworks = function(b: B)
 		b:lathe({ V2(0.12, 0), V2(0.12, 1.3) }, 8, at(s * 0.9, 0.1, 0.3) * rot(0, 0, s * 0.16), STEEL)
 	end
 end
-S.mast = function(b: B) -- a braced arm from the pack to the gun beside your head
-	b:tube(
-		Mesh.curve({ V(-1.5, -2.5, 0.9), V(-0.9, -1.9, 1.1), V(-0.1, -0.9, 0.7), V(0, -0.4, 0.3) }, 3),
-		0.24,
-		10,
-		STEEL
-	)
-	drum(b, at(-0.9, -1.9, 1.1) * ZFW, 0.42, 0.7, BRASS, DARK, 14)
-	form(b, at(0, -0.72, 1.0), { { 0, 1.3, 0.5 }, { 1.4, 1.3, 0.5 } }, DARK, { r = 0.18, bevel = 0.12 })
+S.mast = function(b: B) -- the turntable a gun stands on, on the roof of your cabin
+	turn(b, at(0, -1.36, 0), {
+		{ 1.0, 0, STEEL },
+		{ 1.2, 0.08, BRASS },
+		{ 1.2, 0.34, BRASS },
+		{ 0.96, 0.44, BRASS },
+		{ 0.8, 0.5, DARK },
+		{ 0.7, 1.1, DARK },
+		{ 0, 1.1, DARK },
+	}, 18, BRASS)
 end
 S.saddleworks = function(b: B) -- the bracket on the back
 	plate(b, at(0, 0.1, 0.15) * BACK, oct(2.4, 2.6, 0.5), 0.5, DARK, { bevel = 0.14, line = 0.16, round = 0.24 })

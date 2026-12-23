@@ -177,7 +177,7 @@ function Doll.live(parent: Instance, options: Options?): Live
 	local v, w, cam = stage(parent, o)
 	local model: Model? = nil
 	local rig: Rig.Rig? = nil
-	local meshes: { { part: BasePart, src: BasePart, last: number, glow: boolean, base: Color3 } } = {}
+	local meshes: { { part: BasePart, src: BasePart, last: number, glow: boolean, base: Color3, sheer: number } } = {}
 	local flash: { [BasePart]: number } = {}
 	local drawn: any = nil
 	local known = false -- the pilot's own avatar was there when it was drawn
@@ -212,6 +212,7 @@ function Doll.live(parent: Instance, options: Options?): Live
 					last = -1,
 					glow = glow,
 					base = if o.real then p.Color else PLASTIC,
+					sheer = p.Transparency, -- glass stays glass, or nobody sees who drives
 				})
 			end
 		end
@@ -247,7 +248,7 @@ function Doll.live(parent: Instance, options: Options?): Live
 				color = color:Lerp(Art.Cyan, 0.55 + math.sin(now * 14) * 0.3)
 			end
 			e.part.Color = color
-			e.part.Transparency = if hp > 0 or (flash[p] or 0) > now then 0 else 0.72
+			e.part.Transparency = if hp > 0 or (flash[p] or 0) > now then e.sheer else math.max(e.sheer, 0.72)
 		end
 	end
 	return {

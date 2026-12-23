@@ -113,6 +113,18 @@ return function(t)
 		t.ok((big / small) / grew > 1.7, "the machine grows at least 1.7 times as much")
 	end)
 
+	t.test("cab: the driver is under life size at the start, and stays as large in the picture as you grow", function()
+		local small = Climb.cell(9) / 2
+		t.ok(Cab.inside(small) >= 0.8 and Cab.inside(small) <= 0.95)
+		for _, tall in { 15, 24 } do
+			local k = Climb.cell(tall) / 2
+			-- the camera moves back with size ^ 0.86 (CameraDrive)
+			local seen = Cab.inside(k) / Cab.inside(small) / (k / small) ^ 0.86
+			t.ok(seen > 0.95 and seen < 1.15, "size in the picture at " .. tall .. " m: " .. seen)
+			t.ok(Cab.inside(k) / k <= Cab.inside(small) / small, "never outgrows the cabin at " .. tall)
+		end
+	end)
+
 	t.test("cab: the hint about V shows once, during foe 2", function()
 		t.ok(Cab.hint(false, 2, 4, false, false))
 		t.ok(not Cab.hint(true, 2, 4, false, false))

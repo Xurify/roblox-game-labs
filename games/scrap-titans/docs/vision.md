@@ -38,7 +38,7 @@ A class is where you can bolt things on, so you can see it at a glance.
 The plan was: cockpit in a fight, outside in the garage and for a moment at each bolt-on. A key switches between them. The risk is that you see less of what you built, and that fast movement feels uncomfortable. Both views get played before one becomes the default.
 
 **Now, 2026-12-23:** the outside view is the default, V switches, and the game remembers your choice. The owner asked for two things, and both are built:
-- **From outside you see yourself, inside the machine.** Your avatar sits in the chest behind glass, bars and armour. The first version was an open seat on top; the owner turned it down because nothing protected you.
+- **From outside you see yourself, inside the machine.** Your avatar sits in a closed glass cabin where a robot would have its head. Enemies have faces, you have a person. Two versions before it: an open seat on top, where nothing protected you, and a small window in the chest, where it looked like a robot without a driver.
 - **From the seat it feels like a machine.** Sticks, throttle, lever, gauges, and a dashboard that starts nearly empty and fills with the parts you took.
 
 ## More ideas, not planned yet

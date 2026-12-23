@@ -104,3 +104,21 @@ Added 2026-12-23, after the owner asked for "a test area, lobby area like typica
 | A board with the tallest Mecha, and a pole with the height of every foe | Height is the score of this game, so the square shows it | **Guess** | In Studio the board stays empty until somebody has finished a climb | Built. The saved list has not been tried in a published game |
 | Every part is free in the test area, and nothing there is saved | You can try a part before you fight for it | **Owner** asked for a test area. Free parts are a **Guess** | It shows the later parts early | Built |
 | The test area is shared | Friends can compare Mecha | **Owner** asked to see other players | None found | Built. **Measured** with two players: each saw the other's Mecha with its parts |
+
+## The look: storybook, and a person who drives
+
+Added 2026-12-23. The owner first agreed to the industrial look with one change: "it should be clear that a human is driving the Mecha. Right now it just seems like a robot." Later that day they sent two pictures of the storybook look and wrote "This art style is so freaking good". Asked which look the game should have, they chose storybook for everything.
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| Storybook for the Mecha, the foes and the valley | It is the look the owner likes best | **Owner** | The other two looks are dropped | Built. The industrial cabin is parked on the branch `feat/scrap-titans-metal-cabin` |
+| It must be clear that a human drives | The Mecha read as a robot with a mind of its own | **Owner** | None found | Built, measured below |
+| Enemies have faces, you have a person | You see at a glance who is who | **Guess** | The Mecha loses some charm without its little head | Built: no head, no lamps in a pair, no bib that looks like a mouth. The roof has three work lamps and a beacon |
+| A glass wheelhouse with a thick roof where the head was | It is the highest part of the body, and you see in from all sides, also from behind | **Owner** asked for a closed cabin earlier. The shape is a **Guess** | More glass looks less armoured than a chest with one window | Built. Four stout posts, a brass rail, a guard rail at the side, nothing in front of the face |
+| The person is 0.84 of life size at 9 m, was 0.62, and grows nearly as fast as the machine | From foe 3 on they became too small to see, because the camera moves back | **Measured**: head and shoulders are 45 to 50 px at 9, 13 and 19 m | The machine stands about twice as tall as you on foot, not nearly three times. And you no longer see from the person how much you grew: only the world and the foe show that | Built |
+| The seat back ends under the shoulders, warm light behind and in front of you | You stand out from behind, where the player looks from | **Measured**: in the last test run, the normal view shows 78 to 99% of head and shoulders, standing, turning and walking, at 9, 13 and 18.5 m, the last one with all five sockets full. A 24 m Mecha was only calculated, not photographed | An explosion hides you for a moment: an earlier run had one moment at 44%, through smoke | Built |
+| The gun on the back stands on the roof, its pack hangs under the window | Beside the head it hid the driver | Seen in pictures | With that gun on, the cabin is no longer the highest point | Built |
+| You pull a lever when a part goes on, duck when you are hit, raise a fist after a win | A person does things | **Owner** agreed to the proposal. Which moves is a **Guess** | From behind it is small, and the fist is over in 1.5 s | Built. Many small hits give one duck, not twenty |
+| Your name on a plate under the window, front and back | It is your machine | **Guess**, after the names on fighter planes | The pack covers part of the rear plate once the back gun is on | Built, with your display name |
+| The machine stands dark and slumped until you sit in it, then the lamps come on one by one | It does nothing without you | **Guess** | None found | Built |
+| When you lose, you climb out, jump down and wipe your sleeve | You are never hurt, and every climb ends with the person | **Guess** | The end screen comes 1.3 s later than before, 3.5 s after the last hit | Built |

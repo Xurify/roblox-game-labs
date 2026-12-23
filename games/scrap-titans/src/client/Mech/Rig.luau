@@ -101,6 +101,8 @@ export type Rig = {
 	near: boolean, -- the view is on its way in or out, close behind the pilot's head
 	seat: Pilot.Seat?, -- the player who drives it
 	vacant: boolean, -- nobody in it: the window stands open and its eyes are off
+	asleep: boolean, -- dark and slumped until somebody has sat down
+	power: number, -- 0 asleep, 1 standing up straight
 	hatch: number, -- the window: 0 shut, 1 open
 	sit: CFrame, -- where the pilot's hips are, from the torso, at the size of `goal`
 }
@@ -143,7 +145,7 @@ local function pieceMesh(piece: Look.Piece, parent: Instance): (MeshPart?, CFram
 	m.CanTouch = false
 	m.CastShadow = not piece.glow
 	if string.sub(piece.name, -5) == "glass" then
-		m.Transparency = 0.72
+		m.Transparency = Look.Glass
 		m.CastShadow = false
 	end
 	if piece.glow then
@@ -281,14 +283,65 @@ local function rescale(rig: Rig, k: number)
 	end
 end
 
--- Eyes and lamps on or off.
+-- Lamps off at once, or on one after the other, and the light in the cabin with them.
 function Rig.wake(rig: Rig, on: boolean)
+	rig.asleep = not on
+	local seat = rig.seat
+	if seat then
+		Pilot.light(seat, on)
+	end
+	local n = 0
 	for _, s in rig.shells do
 		if s.piece.glow and not s.hollow then
-			s.mesh.Color = if on then s.piece.tint else Color3.fromRGB(44, 48, 60)
-			s.mesh.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			local mesh = s.mesh
+			local function set()
+				mesh.Color = if on then s.piece.tint else Color3.fromRGB(44, 48, 60)
+				mesh.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			end
+			if on and s.piece.name ~= "cabinglow" then
+				n += 1
+				task.delay(n * 0.12, function()
+					if not rig.asleep and not s.free then
+						set()
+					end
+				end)
+			else
+				set()
+			end
 		end
 	end
+end
+
+-- Something the person in the seat does: lever | duck | fist | cheer.
+function Rig.act(rig: Rig, what: string)
+	if rig.seat then
+		Pilot.act(rig.seat, what)
+	end
+end
+
+-- The name of whoever drives it, painted under the window at the back and the front.
+local function sign(mesh: MeshPart, owner: number)
+	local player = Players:GetPlayerByUserId(owner)
+	if player == nil then
+		return
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Name"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = Vector2.new(600, 144)
+	gui.LightInfluence = 0.8
+	gui.ZOffset = 0.02
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(0.9, 0.92)
+	text.Position = UDim2.fromScale(0.05, 0.04)
+	text.Font = Enum.Font.LuckiestGuy
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(38, 46, 62)
+	text.Text = player.DisplayName
+	text.Parent = gui
+	gui.Parent = mesh
 end
 
 -- Hangs the sculpted parts on the server's blocks. Runs again whenever the set of blocks changes.
@@ -358,6 +411,9 @@ local function dress(rig: Rig)
 				pop = 1,
 				leg = legByPart[part],
 			}
+			if piece.name == "nameplate" and type(owner) == "number" then
+				sign(mesh, owner)
+			end
 			table.insert(rig.shells, s)
 			local list = rig.byPart[part]
 			if list then
@@ -394,6 +450,9 @@ local function dress(rig: Rig)
 		local pod = rig.scheme.pod :: Look.Pod
 		rig.sit = CFrame.new(pod.seat * k)
 		Pilot.resize(seat, pod.scale * k)
+		if seat.lit == rig.asleep then
+			Pilot.light(seat, not rig.asleep)
+		end
 	elseif rig.seat then
 		Pilot.drop(rig.seat)
 		rig.seat = nil
@@ -453,7 +512,7 @@ local function dress(rig: Rig)
 		end
 	end
 	rescale(rig, k)
-	if rig.vacant then
+	if rig.asleep then
 		Rig.wake(rig, false)
 	end
 end
@@ -484,6 +543,7 @@ local function redress(rig: Rig)
 	dress(rig)
 	rig.growFrom, rig.growAt = from, os.clock()
 	rescale(rig, from)
+	Rig.act(rig, "lever")
 	local cb = Rig.OnGrow
 	if cb then
 		cb(rig, rig.goal >= from)
@@ -548,6 +608,8 @@ local function build(model: Model, root: BasePart, id: number)
 		near = false,
 		seat = nil,
 		vacant = model:GetAttribute("Empty") == true,
+		asleep = model:GetAttribute("Empty") == true,
+		power = if model:GetAttribute("Empty") then 0 else 1,
 		hatch = if model:GetAttribute("Empty") then 1 else 0,
 		sit = CFrame.identity,
 	}
@@ -640,6 +702,7 @@ function Rig.hurt(id: number, force: number)
 	if rig then
 		rig.flinch = math.min(1, rig.flinch + force)
 		rig.pitchVel -= force * 2
+		Rig.act(rig, "duck")
 	end
 end
 
@@ -1007,17 +1070,23 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		rig.roll += (tilt - rig.roll) * math.min(1, dt * 7)
 		rig.flinch = math.max(0, rig.flinch - dt * 3)
 		local shiver = math.sin(now * 61) * rig.flinch * 0.06
-		local breathe = math.sin(rig.phase) * (if speed < 2 then 0.05 else 0.02)
+		-- Nobody in it: it stands still with its shoulders down, and straightens up when it wakes.
+		rig.power += math.clamp((if rig.asleep then 0 else 1) - rig.power, -dt * 2, dt * 2.4)
+		local up = rig.power * rig.power * (3 - 2 * rig.power)
+		local breathe = math.sin(rig.phase) * (if speed < 2 then 0.05 else 0.02) * up
 		rig.aimHold -= dt
 		local goal = if rig.aimHold > 0 then rig.aimGoal else 0
 		rig.aim += (math.clamp(goal, -0.7, 0.9) - rig.aim) * math.min(1, dt * 12)
 		rig.spin -= rig.vel:Dot(rig.look) * dt / 1.66
 
 		local crouch = if walk then -0.35 - math.min(speed, 30) * 0.012 else 0
-		local base = rc * CFrame.new(0, rig.bob * 0.35 + (breathe + crouch) * k, 0)
+		local slump = if walk then 1 - up else 0
+		local base = rc * CFrame.new(0, rig.bob * 0.35 + (breathe + crouch - 0.55 * slump) * k, 0)
 		local hipPivot = base * CFrame.new(0, -4 * k, 0)
 		local hips = hipPivot * CFrame.Angles(rig.pitch * 0.35, 0, rig.roll * 0.4) * CFrame.new(0, 4 * k, 0)
-		local torso = hipPivot * CFrame.Angles(rig.pitch + shiver, 0, rig.roll + shiver) * CFrame.new(0, 4 * k, 0)
+		local torso = hipPivot
+			* CFrame.Angles(rig.pitch + shiver - 0.08 * slump, 0, rig.roll + shiver)
+			* CFrame.new(0, 4 * k, 0)
 		if walk then
 			stepLegs(rig, hips, dt, now, dist, far)
 		end
@@ -1310,6 +1379,9 @@ end
 local heldUntil = 0
 function Rig.hold(time: number)
 	heldUntil = math.max(heldUntil, os.clock() + time)
+end
+function Rig.release()
+	heldUntil = 0
 end
 
 function Rig.start()

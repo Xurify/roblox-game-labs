@@ -1,5 +1,5 @@
 --!strict
--- Climbing in: you run up, jump into the seat, the window swings shut and the machine opens its eyes.
+-- Climbing in: you run up, jump into the seat, the window swings shut and only then the lights come on.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -87,7 +87,7 @@ function Board.run(rig: Rig.Rig)
 	CameraDrive.cine(function(t: number): (CFrame, number?)
 		local near = ease((t - RUN * 0.6) / 1.4)
 		local eye = (base * CFrame.new((-7 + 3 * near) * k, (-0.6 + 1.2 * near) * k, (-17 + 5 * near) * k)).Position
-		local goal = CFrame.lookAt(eye, (base * CFrame.new(0, 0.4 * k, -1.4 * k)).Position)
+		local goal = CFrame.lookAt(eye, (base * CFrame.new(0, 1.2 * k, -1.4 * k)).Position)
 		-- it stays behind you while you run, then goes round to the front to see you land
 		local over = ease((t - 0.3) / 0.9)
 		return from:Lerp(goal, over), fov + (52 - fov) * over

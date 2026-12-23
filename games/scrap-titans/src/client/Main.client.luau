@@ -36,6 +36,7 @@ local Results = require(script.Parent.Ui.Results)
 local Hero = require(script.Parent.Mech.Hero)
 local Cockpit = require(script.Parent.Mech.Cockpit)
 local Rig = require(script.Parent.Mech.Rig)
+local Bail = require(script.Parent.Mech.Bail)
 local Scene = require(script.Parent.Scene)
 local Screen = require(script.Parent.Kit.Screen)
 local Tester = require(script.Parent.Ui.Tester)
@@ -227,6 +228,13 @@ syncRemote.OnClientEvent:Connect(function(topic: any, data: any)
 		end
 	elseif topic == "climb" then
 		ClimbHud.update(payload)
+		local mine = CameraDrive.myMech()
+		local rig = if mine then Rig.get(mine:GetAttribute("Id") :: number?) else nil
+		if payload.event == "wreck" and rig then
+			task.delay(0.3, Rig.act, rig, if payload.last then "cheer" else "fist")
+		elseif payload.event == "lost" then
+			task.spawn(Bail.run)
+		end
 	elseif topic == "climbend" then
 		ending = payload
 	elseif topic == "match" then

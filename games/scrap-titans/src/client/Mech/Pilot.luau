@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local Parts = require(script.Parent.Parts)
 
 type Bone = { part: BasePart, at: Vector3, from: Vector3 } -- the joint seen from the part before it, and from this part
+export type Limb = { upper: number, lower: number, hand: number }
 export type Body = {
 	model: Model,
 	real: boolean,
@@ -18,7 +19,8 @@ export type Body = {
 	hipUp: number,
 	bones: { [string]: Bone },
 	hats: { { part: BasePart, on: BasePart, rel: CFrame } },
-	arms: { [string]: { upper: number, lower: number, hand: number } },
+	arms: { [string]: Limb },
+	legs: { [string]: Limb }, -- empty for somebody in a seat
 	all: { BasePart },
 	cf: { [BasePart]: CFrame }, -- where everything is this frame
 }
@@ -33,6 +35,11 @@ export type Seat = {
 	leanVel: Vector3,
 	head: Vector2,
 	grip: { Vector2 },
+	act: string?, -- what the hands are busy with: lever | duck | fist | cheer
+	actAt: number,
+	lever: MeshPart?, -- hangs from the ceiling; you pull it when a part is bolted on
+	lamp: Part?, -- the cabin lights
+	lit: boolean,
 }
 export type Hands = { [string]: Vector3 } -- by side: Left, Right
 
@@ -48,6 +55,14 @@ local CHAIN = {
 	{ "LeftUpperArm", "UpperTorso", "LeftShoulder" },
 	{ "LeftLowerArm", "LeftUpperArm", "LeftElbow" },
 	{ "LeftHand", "LeftLowerArm", "LeftWrist" },
+}
+local STRIDE = {
+	{ "RightUpperLeg", "LowerTorso", "RightHip" },
+	{ "RightLowerLeg", "RightUpperLeg", "RightKnee" },
+	{ "RightFoot", "RightLowerLeg", "RightAnkle" },
+	{ "LeftUpperLeg", "LowerTorso", "LeftHip" },
+	{ "LeftLowerLeg", "LeftUpperLeg", "LeftKnee" },
+	{ "LeftFoot", "LeftLowerLeg", "LeftAnkle" },
 }
 local LEGS = {
 	"LeftUpperLeg",
@@ -170,6 +185,12 @@ local function standIn(): Model?
 		joint(side .. "Shoulder", chest, V(0.95 * s, 0.56, 0), upper, V(-0.45 * s, 0.4, 0))
 		joint(side .. "Elbow", upper, V(0, -0.36, 0), lower, V(0, 0.36, 0))
 		joint(side .. "Wrist", lower, V(0, -0.5, 0), hand, V(0, 0.15, 0))
+		local thigh = add(side .. "UpperLeg", "pilotupper")
+		local shin = add(side .. "LowerLeg", "pilotlower")
+		local foot = add(side .. "Foot", "pilothand")
+		joint(side .. "Hip", hips, V(0.48 * s, -0.15, 0), thigh, V(0, 0.5, 0))
+		joint(side .. "Knee", thigh, V(0, -0.5, 0), shin, V(0, 0.45, 0))
+		joint(side .. "Ankle", shin, V(0, -0.5, 0), foot, V(0, 0.18, 0))
 	end
 	figure = model
 	return model
@@ -201,14 +222,18 @@ local function find(part: Instance?, name: string): Attachment?
 	return if a and a:IsA("Attachment") then a else nil
 end
 
-local function assemble(template: Model, real: boolean): Body?
+local function assemble(template: Model, real: boolean, whole: boolean?): Body?
 	local model = template:Clone()
 	local hips = model:FindFirstChild("LowerTorso")
 	if not (hips and hips:IsA("BasePart")) then
 		return nil
 	end
 	local bones: { [string]: Bone } = {}
-	for _, c in CHAIN do
+	local chain = table.clone(CHAIN)
+	if whole then
+		table.move(STRIDE, 1, #STRIDE, #chain + 1, chain)
+	end
+	for _, c in chain do
 		local part = model:FindFirstChild(c[1])
 		local a0 = find(model:FindFirstChild(c[2]), c[3] .. "RigAttachment")
 		local a1 = find(part, c[3] .. "RigAttachment")
@@ -219,7 +244,7 @@ local function assemble(template: Model, real: boolean): Body?
 	end
 	for _, name in LEGS do
 		local p = model:FindFirstChild(name)
-		if p then
+		if p and not (whole and bones[name]) then
 			p:Destroy()
 		end
 	end
@@ -229,7 +254,7 @@ local function assemble(template: Model, real: boolean): Body?
 			local handle = acc:FindFirstChild("Handle")
 			local own = if handle then handle:FindFirstChildWhichIsA("Attachment") else nil
 			local on: Attachment? = nil
-			if own and not LEGWEAR[acc.AccessoryType] then
+			if own and (whole or not LEGWEAR[acc.AccessoryType]) then
 				for _, p in model:GetChildren() do
 					on = on or (if p:IsA("BasePart") then find(p, own.Name) else nil)
 				end
@@ -250,14 +275,20 @@ local function assemble(template: Model, real: boolean): Body?
 			table.insert(all, d)
 		end
 	end
-	local arms = {}
-	for _, side in { "Left", "Right" } do
-		local upper, lower, hand = bones[side .. "UpperArm"], bones[side .. "LowerArm"], bones[side .. "Hand"]
-		arms[side] = {
+	local function measure(a: string, b: string, c: string): Limb
+		local upper, lower, hand = bones[a], bones[b], bones[c]
+		return {
 			upper = (upper.from - lower.at).Magnitude,
 			lower = (lower.from - hand.at).Magnitude,
 			hand = math.abs(hand.from.Y),
 		}
+	end
+	local arms: { [string]: Limb }, legs: { [string]: Limb } = {}, {}
+	for _, side in { "Left", "Right" } do
+		arms[side] = measure(side .. "UpperArm", side .. "LowerArm", side .. "Hand")
+		if whole then
+			legs[side] = measure(side .. "UpperLeg", side .. "LowerLeg", side .. "Foot")
+		end
 	end
 	local chest, head = bones.UpperTorso, bones.Head
 	local tall = hips.Size.Y / 2 + chest.at.Y - chest.from.Y + head.at.Y - head.from.Y + head.part.Size.Y / 2
@@ -271,6 +302,7 @@ local function assemble(template: Model, real: boolean): Body?
 		bones = bones,
 		hats = hats,
 		arms = arms,
+		legs = legs,
 		all = all,
 		cf = {},
 	}
@@ -284,6 +316,22 @@ function Pilot.body(userId: number): Body?
 	end
 	local plain = standIn()
 	return if plain then assemble(plain, false) else nil
+end
+
+-- Somebody on two legs, for the moments outside the machine.
+function Pilot.person(userId: number, scale: number): Body?
+	local real = source[userId]
+	local body = if real then assemble(real, true, true) else nil
+	if body == nil then
+		local plain = standIn()
+		body = if plain then assemble(plain, false, true) else nil
+	end
+	if body then
+		local want = scale * body.fit
+		body.model:ScaleTo(want)
+		body.scale = want
+	end
+	return body
 end
 
 local function resize(body: Body, scale: number)
@@ -304,28 +352,34 @@ local function limb(from: Vector3, to: Vector3, right: Vector3): CFrame
 end
 
 -- Hand on a point in the world, elbow down and out.
-local function reach(body: Body, side: string, shoulder: Vector3, goal: Vector3, frame: CFrame)
-	local k, a, b = body.scale, body.arms[side], body.bones
+local KNEE = Vector3.new(0, 0.2, -1)
+local function reach(body: Body, side: string, shoulder: Vector3, goal: Vector3, frame: CFrame, leg: boolean?)
+	local k, a, b = body.scale, (if leg then body.legs else body.arms)[side], body.bones
 	local upper, lower = a.upper * k, (a.lower + a.hand) * k
 	local d = goal - shoulder
 	local len = math.clamp(d.Magnitude, math.abs(upper - lower) + 0.02, upper + lower - 0.01)
 	local dir = if d.Magnitude > 0.01 then d.Unit else frame.LookVector
 	local x = (upper * upper - lower * lower + len * len) / (2 * len)
 	local h = math.sqrt(math.max(0, upper * upper - x * x))
-	local out = frame:VectorToWorldSpace(Vector3.new(if side == "Right" then 0.55 else -0.55, -1, 0.25))
+	local out =
+		frame:VectorToWorldSpace(if leg then KNEE else Vector3.new(if side == "Right" then 0.55 else -0.55, -1, 0.25))
 	out -= dir * out:Dot(dir)
 	local elbow = shoulder + dir * x + (if out.Magnitude > 0.01 then out.Unit else -frame.UpVector) * h
 	local wrist = elbow + (shoulder + dir * len - elbow).Unit * a.lower * k
-	local up, low, hand = b[side .. "UpperArm"], b[side .. "LowerArm"], b[side .. "Hand"]
+	local name = if leg then "Leg" else "Arm"
+	local up, low = b[side .. "Upper" .. name], b[side .. "Lower" .. name]
+	local hand = b[side .. (if leg then "Foot" else "Hand")]
 	local right = frame.RightVector
 	body.cf[up.part] = limb(shoulder, elbow, right) * CFrame.new(-up.from * k)
 	local fore = limb(elbow, wrist, right)
 	body.cf[low.part] = fore * CFrame.new(-low.from * k)
-	body.cf[hand.part] = CFrame.new(wrist) * fore.Rotation * CFrame.new(-hand.from * k)
+	body.cf[hand.part] = CFrame.new(wrist)
+		* (if leg then frame.Rotation else fore.Rotation)
+		* CFrame.new(-hand.from * k)
 end
 
 -- `hips` is where the pilot sits, facing its -Z. Fills body.cf.
-local function pose(body: Body, hips: CFrame, lean: Vector3, head: Vector2, hands: Hands)
+local function pose(body: Body, hips: CFrame, lean: Vector3, head: Vector2, hands: Hands, feet: Hands?)
 	local k, b, cf = body.scale, body.bones, body.cf
 	local low = hips * CFrame.new(0, body.hipUp * k, 0) * CFrame.Angles(0.06 + lean.X * 0.3, 0, lean.Z * 0.3)
 	cf[body.hips] = low
@@ -341,6 +395,11 @@ local function pose(body: Body, hips: CFrame, lean: Vector3, head: Vector2, hand
 	for side, goal in hands do
 		reach(body, side, (chest * CFrame.new(b[side .. "UpperArm"].at * k)).Position, goal, chest)
 	end
+	if feet then
+		for side, goal in feet do
+			reach(body, side, (low * CFrame.new(b[side .. "UpperLeg"].at * k)).Position, goal, hips, true)
+		end
+	end
 	for _, h in body.hats do
 		local on = cf[h.on]
 		if on then
@@ -349,9 +408,26 @@ local function pose(body: Body, hips: CFrame, lean: Vector3, head: Vector2, hand
 	end
 end
 
+-- Puts a person down: hips, sway, head, and where hands and feet are, all in the world.
+function Pilot.place(body: Body, hips: CFrame, lean: Vector3, head: Vector2, hands: Hands, feet: Hands)
+	pose(body, hips, lean, head, hands, feet)
+	for part, cf in body.cf do
+		part.CFrame = cf
+	end
+end
+
 -- ---------------------------------------------------------------- the seat in a live machine
 local STICK = { Vector3.new(-1.05, 0.2, -0.95), Vector3.new(1.05, 0.2, -0.95) }
 local GRIP = 0.95 -- from the foot of a stick to the hand
+
+local function ease(t: number): number
+	local x = math.clamp(t, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+-- It hangs from the ceiling and comes down towards you.
+local function handle(at: CFrame, s: number, pull: number): CFrame
+	return at * CFrame.new(1.3 * s, (3.45 - 0.35 * pull) * s, -0.75 * s) * CFrame.Angles(0.7 * pull, 0, 0)
+end
 
 function Pilot.seat(userId: number, folder: Instance): Seat
 	fetch(userId)
@@ -365,17 +441,37 @@ function Pilot.seat(userId: number, folder: Instance): Seat
 			s.CanCollide, s.CanQuery, s.CanTouch = false, false, false
 			s.Parent = folder
 			sticks[i] = s
-			if i == 1 then
-				-- a cabin lamp, so that a face behind glass can be seen
-				local lamp = Instance.new("PointLight")
-				lamp.Color = Color3.fromRGB(255, 226, 186)
-				lamp.Range = 7
-				lamp.Brightness = 1.6
-				lamp.Shadows = false
-				lamp.Parent = s
-			end
 		end
 	end
+	-- the lever overhead, and two lights: one behind your shoulders and one in front of your face
+	local lever: MeshPart? = nil
+	local t = Parts.get("podlever")
+	if t then
+		local l = t:Clone()
+		l.Color = Color3.new(1, 1, 1)
+		l.Anchored = true
+		l.CanCollide, l.CanQuery, l.CanTouch = false, false, false
+		l.Parent = folder
+		lever = l
+	end
+	local lamp = Instance.new("Part")
+	lamp.Name = "CabinLamp"
+	lamp.Size = Vector3.one * 0.1
+	lamp.Transparency = 1
+	lamp.Anchored = true
+	lamp.CanCollide, lamp.CanQuery, lamp.CanTouch, lamp.CastShadow = false, false, false, false
+	for _, name in { "Back", "Front" } do
+		local spot = Instance.new("Attachment")
+		spot.Name = name
+		spot.Parent = lamp
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 214, 150)
+		light.Brightness = if name == "Back" then 2.6 else 1.5
+		light.Shadows = false
+		light.Enabled = false
+		light.Parent = spot
+	end
+	lamp.Parent = folder
 	return {
 		userId = userId,
 		folder = folder,
@@ -387,13 +483,37 @@ function Pilot.seat(userId: number, folder: Instance): Seat
 		leanVel = Vector3.zero,
 		head = Vector2.zero,
 		grip = { Vector2.zero, Vector2.zero },
+		act = nil,
+		actAt = 0,
+		lever = lever,
+		lamp = lamp,
+		lit = false,
 	}
+end
+
+-- The cabin lights are for whoever looks in. From the seat they would only bleach the dashboard.
+local function shine(seat: Seat)
+	if seat.lamp then
+		for _, d in seat.lamp:GetDescendants() do
+			if d:IsA("PointLight") then
+				d.Enabled = seat.lit and seat.sheer < 1
+			end
+		end
+	end
+end
+function Pilot.light(seat: Seat, on: boolean)
+	seat.lit = on
+	shine(seat)
 end
 
 local function veil(seat: Seat)
 	local t = seat.sheer
+	shine(seat)
 	for _, s in seat.sticks do
 		s.LocalTransparencyModifier = t
+	end
+	if seat.lever then
+		seat.lever.LocalTransparencyModifier = t
 	end
 	if seat.body then
 		for _, p in seat.body.all do
@@ -414,8 +534,37 @@ function Pilot.fade(seat: Seat, sheer: number)
 	end
 end
 
+-- What a person does with their hands and body for a moment. A new thing takes over from the last one.
+local LASTS: { [string]: number } = { lever = 0.95, duck = 0.6, fist = 1.5, cheer = 1.7 }
+function Pilot.act(seat: Seat, what: string)
+	local busy = seat.act ~= nil and os.clock() - seat.actAt < LASTS[seat.act :: string]
+	if what == "duck" and (busy or os.clock() - seat.actAt < 1.1) then
+		return -- a hail of small hits is one flinch, not twenty
+	end
+	seat.act, seat.actAt = what, os.clock()
+end
+
 function Pilot.resize(seat: Seat, scale: number)
 	seat.scale = scale
+	local lamp, lever = seat.lamp, seat.lever
+	if lamp then
+		for _, spot in lamp:GetChildren() do
+			if spot:IsA("Attachment") then
+				spot.Position = (if spot.Name == "Back" then Vector3.new(0, 3.1, 1.1) else Vector3.new(0, 2.9, -1.5))
+					* scale
+				local light = spot:FindFirstChildOfClass("PointLight")
+				if light then
+					light.Range = 5.5 * scale
+				end
+			end
+		end
+	end
+	if lever then
+		local t = Parts.get("podlever")
+		if t then
+			lever.Size = t.Size * scale
+		end
+	end
 	if seat.body then
 		resize(seat.body, scale)
 	end
@@ -478,7 +627,50 @@ function Pilot.step(seat: Seat, at: CFrame, m: Move, dt: number, parts: { BasePa
 			table.insert(to, stick * CFrame.new(((mesh:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * s))
 		end
 	end
-	pose(b, at, seat.lean, seat.head, { Left = grips[1], Right = grips[2] })
+	-- Moments: `w` says how far you are into one, 0 is hands on the sticks.
+	local lean, head, sink, pull = seat.lean, seat.head, 0, 0
+	local act = seat.act
+	if act then
+		local t = os.clock() - seat.actAt
+		local last = LASTS[act]
+		if t > last then
+			seat.act = nil
+		else
+			local w = ease(t / 0.16) * ease((last - t) / 0.24)
+			if act == "duck" then
+				sink = 0.5 * w
+				lean += Vector3.new(-0.32 * w, 0, 0)
+				head += Vector2.new(-0.4 * w, 0)
+			elseif act == "lever" then
+				pull = ease((t - 0.22) / 0.16) * ease((last - t) / 0.24)
+				local hold = handle(at, s, pull) * CFrame.new(0, -GRIP * s, 0)
+				grips[2] = grips[2]:Lerp(hold.Position, w)
+				head += Vector2.new(0.25 * w * (1 - pull), -0.45 * w * (1 - pull))
+			else
+				local pump = math.abs(math.sin(math.max(0, t - 0.12) * 7.5)) * 0.5
+				for i = 1, 2 do
+					if i == 2 or act == "cheer" then
+						local up = Vector3.new(if i == 2 then 1.45 else -1.45, 2.65 + pump, -0.55)
+						grips[i] = grips[i]:Lerp((at * CFrame.new(up * s)).Position, w)
+					end
+				end
+				lean += Vector3.new(0.08 * w, 0, 0)
+				head += Vector2.new(0.15 * w, 0)
+			end
+		end
+	end
+	if seat.lever then
+		table.insert(parts, seat.lever)
+		table.insert(
+			to,
+			handle(at, s, pull) * CFrame.new(((seat.lever:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * s)
+		)
+	end
+	if seat.lamp then
+		table.insert(parts, seat.lamp)
+		table.insert(to, at)
+	end
+	pose(b, at * CFrame.new(0, -sink * s, 0), lean, head, { Left = grips[1], Right = grips[2] })
 	for _, p in b.all do
 		local cf = b.cf[p]
 		if cf then
@@ -497,6 +689,14 @@ function Pilot.drop(seat: Seat)
 		s:Destroy()
 	end
 	table.clear(seat.sticks)
+	if seat.lever then
+		seat.lever:Destroy()
+		seat.lever = nil
+	end
+	if seat.lamp then
+		seat.lamp:Destroy()
+		seat.lamp = nil
+	end
 end
 
 -- A still pilot for a picture: sits at `at` with both hands on the sticks.

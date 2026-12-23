@@ -36,6 +36,7 @@ Climb.FirstDrop = 1.2 -- after you can move
 Climb.Wake = 0.9 -- it stands there a moment after landing
 Climb.LearnWait = 7 -- the first foe of a first run waits this long for your first shot
 Climb.Gap = 2.6 -- shortest pause after a wreck
+Climb.Bail = 3.5 -- after you lost: time to climb out before the end screen
 Climb.LootWait = 9 -- longest pause while the part still lies there
 Climb.Fly = 0.32 -- a limb on its way to your shoulder
 Climb.Reach = 75 -- studs a torn limb can be from you when you press the key

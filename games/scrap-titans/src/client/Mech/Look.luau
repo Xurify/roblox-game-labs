@@ -48,7 +48,9 @@ local Look = {}
 Look.PodBack = 0.1 -- the pilot sits a little behind the middle of the chest
 Look.Kind = "chest" -- which cabin: open | chest | doors | cage
 Look.Doors = 0 -- 0 shut, 1 open
-Look.Hinge = Vector3.new(0, 1.3, -1.86) -- where the window in the chest turns, from the middle of the chest
+Look.Hinge = Vector3.new(0, 4.0, -1.8) -- where the windscreen turns, from the middle of the chest
+Look.Crown = 3.4 -- the top of the pilot's head, from the middle of the chest; the ceiling is at 3.9
+Look.Glass = 0.86 -- clear enough to see who sits behind it
 Look.PodSink = 0.36 -- how deep the pilot's hips sit under the top of the chest, in pilot units
 
 -- Gives a machine an open cockpit where the others have a head. `k` is its size, 1 is a cell of 2 studs.
@@ -63,7 +65,7 @@ function Look.crew(scheme: Scheme, k: number): Scheme
 			scale = s,
 			seat = if Look.Kind == "cage"
 				then Vector3.new(0, 1 - 0.45 * s, 0)
-				else Vector3.new(0, 0.28 - 2.45 * s, -0.06),
+				else Vector3.new(0, Look.Crown - 3 * s, 0.05),
 		}
 	end
 	return scheme
@@ -74,6 +76,8 @@ local function rgb(r: number, g: number, b: number): Color3
 end
 local GUN = rgb(98, 106, 120)
 local LIGHTGUN = rgb(150, 158, 170)
+local LAMP = rgb(255, 246, 222) -- work lamps, white like those of a truck: nothing on you may look like eyes
+local WARM, AMBER = rgb(255, 214, 150), rgb(255, 150, 40) -- the light in your cabin, and the beacon on its roof
 
 local KITS: { [string]: { Color3 | string } } = {
 	Scrapper = { rgb(255, 190, 46), rgb(247, 235, 207), "A" },
@@ -314,10 +318,12 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 		if b.big and ax <= 1 and dy >= 1 and scheme.pod then
 			big *= MOUNT
 			if ax == 0 then
-				worn = CFrame.new(2.5, -2.15, 0.6)
+				worn = CFrame.new(0, 4.86 + 1.36 * big - (3.8 + 1.1 * (b.big :: number)), -1.7) -- down on the roof
 			else
-				worn = CFrame.new(0.6 * side, -0.4, if kind == "weapon" then 0 else -0.62 * (b.big :: number))
+				worn = CFrame.new(1.1 * side, -0.4, if kind == "weapon" then 0 else -0.62 * (b.big :: number))
 			end
+		elseif b.big and ax == 0 and dz == 2 and scheme.pod then
+			worn = CFrame.new(0, -0.8, -0.3) -- the pack hangs low, under the window
 		elseif group ~= "torso" and ax >= 3 then
 			worn = CFrame.new(-PULL * side, 0, 0)
 		end
@@ -374,7 +380,6 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			set("head" .. whole.ending, lift, { group = "head", tint = coat })
 			put("eye" .. whole.ending, lift, { group = "head", glow = true, tint = whole.eye })
 		elseif kind == "cockpit" and hulled and pod then
-			local lift = CFrame.new(0, 3.5, 0)
 			put("hull", nil, { tint = tintOver or scheme.main })
 			put("hulltrim", nil, { tint = scheme.second })
 			-- the side plates come in the colours of whoever they came from; the face stays your own
@@ -390,7 +395,7 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			put("keel", nil, { tint = scheme.second })
 			put("hullworks", nil, { tint = WHITE })
 			put("hullsoft", nil, { tint = WHITE })
-			put("hullglow", nil, { glow = true, tint = scheme.eye })
+			put("hullglow", nil, { glow = true, tint = LAMP })
 			put("hullglass", nil, { tint = rgb(190, 226, 235) })
 			put("canopy", nil, { group = "hatch", tint = WHITE })
 			put("canopyglass", nil, { group = "hatch", tint = rgb(190, 226, 235) })
@@ -408,11 +413,11 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 					{ tint = scheme.main }
 				)
 			end
-			put("head" .. scheme.head, lift, { group = "head", tint = tintOver or scheme.main })
-			put("eye" .. scheme.head, lift, { group = "head", glow = true, tint = scheme.eye })
-			if scheme.head == "A" then
-				put("headworks", lift, { group = "head", tint = WHITE })
-			end
+			-- No head: enemies have faces, you have a person.
+			put("cabinglow", nil, { glow = true, tint = WARM })
+			put("beaconglow", nil, { glow = true, tint = AMBER })
+			put("nameplate", CFrame.new(0, 0.3, -2.98) * CFrame.Angles(0.28, 0, 0), { tint = scheme.second })
+			put("nameplate", CFrame.new(0, 0.7, 1.96) * BACK, { scale = 0.86, tint = scheme.second })
 		elseif kind == "cockpit" then
 			put("core")
 			put("reactor", nil, { glow = true, tint = scheme.eye })
@@ -438,7 +443,11 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 				end
 			end
 		elseif b.paint == "hazard" and b.id == "frame" and ax <= 1 then
-			put(if dy == 1 then "perchworks" else "saddleworks", nil, { tint = WHITE }) -- where a part is bolted on
+			put(
+				if dy == 1 then "perchworks" else "saddleworks",
+				if dy == 1 and pod then CFrame.new(0.7 * side, 0, 0) else nil,
+				{ tint = WHITE }
+			) -- where a part is bolted on
 		elseif b.big and b.id == "frame" and ax <= 1 then
 			set("breech", nil, { tint = if pod then scheme.main else nil })
 		elseif kin and b.id == "frame" and ax == 3 and dz == 0 and dy <= 0 then
@@ -669,7 +678,7 @@ function Look.statue(blocks: { any }, scheme: Scheme, pose: number?): Model
 			if p.glow then
 				part.Material = Enum.Material.Neon
 			elseif string.sub(p.name, -5) == "glass" then
-				part.Transparency = 0.72
+				part.Transparency = Look.Glass
 			end
 			part.CFrame = cf * CFrame.new(((t:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * p.scale)
 			part.Anchored = true

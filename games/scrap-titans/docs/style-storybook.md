@@ -11,11 +11,11 @@
 
 ## Proportions of the player's Mecha
 
-Height is 14.8 units from sole to crown. Small head (1/8 of the height), chest wider than it is tall, a broad belt with a ball joint on each side, thighs that close around those balls, boots 1.4 times as wide as the shin. From behind and far away it must read as: *pack, shoulders, two boots*.
+**No head, no eyes, no mouth. Enemies have faces, you have a person.** Where a robot has its head, your Mecha has a glass wheelhouse with a thick rounded roof, and you sit in it. The chest is a bowl, wider than it is tall, then a broad belt with a ball joint on each side, thighs that close around those balls, boots 1.4 times as wide as the shin. Lamps come in threes, never in pairs. From behind and far away it must read as: *a person in a cabin, shoulders, two boots*.
 
 **Joints carry the weight.** Every limb hangs on something you can see: a steel ball in a brass cup at the shoulder and the hip, a brass hinge at the elbow and the knee. A joint is at least 60% as thick as the limb on it, and the armour above it overlaps it.
 
-**One hero part.** When you wear many parts, the big arm keeps its full size and the guns on shoulders and back are drawn at 68%. The gun on the back stands beside the head, never over it. Forearms, gun boxes and the bib stay in your own colours, so only the shoulder and the gun show who they came from.
+**One hero part.** When you wear many parts, the big arm keeps its full size and the guns on shoulders and back are drawn at 68%. The gun on the back stands on a turntable on the cabin roof, never in front of the glass. Forearms, gun boxes and the bib stay in your own colours, so only the shoulder and the gun show who they came from.
 
 ## Three levels of shape
 
@@ -49,7 +49,8 @@ A white area in a sculpt takes the paint. Colours that must not change live in a
 | Brass | `#DE9634` | Fittings on every machine |
 | Leather | `#8F5232` | Gaiters, straps |
 | Blued steel | `#3E4A5C` | Joints |
-| Lamp teal | `#7DF3E6` | The player's eyes and lamps only |
+| Lamp white | `#FFF6DE` | The player's work lamps |
+| Cabin light | `#FFD696` | The light around the person who drives |
 | Cobalt | `#426CAC` | Tinpot |
 | Plum | `#825C98` | Fusebox |
 | Ember | `#DE5830` | Potshot |

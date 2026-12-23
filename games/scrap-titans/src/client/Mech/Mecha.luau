@@ -15,7 +15,7 @@ local V2 = Vector2.new
 local W = Craft.W
 local STEEL, DARK, INK = Craft.STEEL, Craft.DARK, Craft.INK
 local BRASS, LEATHER, HIDE, CREAM = Craft.BRASS, Craft.LEATHER, Craft.HIDE, Craft.CREAM
-local form, plate, turn, drum, rivet = Craft.form, Craft.plate, Craft.turn, Craft.drum, Craft.rivet
+local form, plate, turn, drum = Craft.form, Craft.plate, Craft.turn, Craft.drum
 local bellows, hoop, vents, oct, mul = Craft.bellows, Craft.hoop, Craft.vents, Craft.oct, Craft.mul
 
 local DOWN = rot(-pi / 2, 0, 0) -- a form travels down
@@ -27,7 +27,8 @@ local BACK = rot(0, pi, 0)
 
 local S: { [string]: (B) -> () } = {}
 
--- ---------------------------------------------------------------- the chest: one shell with two real windows
+-- ---------------------------------------------------------------- the chest: a bowl with a glass wheelhouse on top.
+-- It has no head and no eyes. Enemies have faces; where you look for yours, you find the person who drives.
 -- {height, half width, front, back}
 local RINGS = {
 	{ -2.95, 1.6, -1.55, 1.3 },
@@ -37,32 +38,18 @@ local RINGS = {
 	{ -0.9, 3.02, -3.1, 1.84 },
 	{ -0.3, 3.2, -3.0, 1.84 },
 	{ 0.5, 3.3, -2.78, 1.82 },
-	{ 1.3, 3.22, -2.44, 1.76 },
-	{ 1.42, 3.18, -2.38, 1.74 },
-	{ 1.95, 2.86, -1.98, 1.55 },
-	{ 2.3, 2.3, -1.5, 1.2 },
-	{ 2.42, 1.7, -1.0, 0.85 },
+	{ 0.85, 3.16, -2.64, 1.8 },
+	{ 1.06, 2.9, -2.48, 1.78 },
+	{ 1.18, 2.5, -2.3, 1.74 },
 }
 -- The same body in smaller steps, on one flowing curve.
 local ROWS = Craft.flow(RINGS, 0.24)
-local HOLE = 1.74 -- half width of the front window
+local HOLE = 1.74 -- how far the front runs straight before it turns the corner
 local REAR = 1.3
--- the windows lie between these heights
-local LOWROW, HIGHROW = -0.9, 1.42
-local BACKLOW, BACKHIGH = -0.3, 1.3
+-- the glass: a lower ring that stands on the rim of the bowl, and an upper one under the roof
+local SILL, HEAD = { 1.2, 2.5, -2.3, 1.74 }, { 4.02, 2.2, -1.8, 1.5 }
 local function bow(x: number, w: number): number
 	return 0.62 * (x / w) ^ 2
-end
-local function front(y: number, x: number): Vector3
-	for i = 1, #ROWS - 1 do
-		local p, q = ROWS[i], ROWS[i + 1]
-		if y <= q[1] or i == #ROWS - 1 then
-			local t = math.clamp((y - p[1]) / (q[1] - p[1]), 0, 1)
-			local w, z = p[2] + (q[2] - p[2]) * t, p[3] + (q[3] - p[3]) * t
-			return V(x, y, z + bow(x, w))
-		end
-	end
-	return V(x, y, 0)
 end
 -- One half of a ring, from the middle of the front to the middle of the back.
 local function half(row: { number }): { Vector3 }
@@ -85,6 +72,22 @@ local function half(row: { number }): { Vector3 }
 	end
 	table.insert(out, V(math.min(REAR, w - q), y, k))
 	table.insert(out, V(0, y, k))
+	return out
+end
+-- Corner i of the wheelhouse, t from the sill to the roof. 1 is the middle of the front, 5 ends the windscreen,
+-- 11 is the middle of a side and 18 the middle of the back.
+local function post(i: number, side: number, t: number): Vector3
+	local p = half(SILL)[i]:Lerp(half(HEAD)[i], t)
+	return V(p.X * side, p.Y, p.Z)
+end
+local function around(t: number): { Vector3 }
+	local out = {}
+	for i = 1, 18 do
+		table.insert(out, post(i, -1, t))
+	end
+	for i = 17, 2, -1 do
+		table.insert(out, post(i, 1, t))
+	end
 	return out
 end
 -- A spot on the shell: x is the distance around it from the middle of the front, y the height, z the depth.
@@ -139,50 +142,52 @@ local function chest(b: B, inside: boolean)
 		rows[i] = ids
 		count = #ids
 	end
-	local n = #half(body[1])
 	for i = 1, #rows - 1 do
 		for k = 1, count do
 			local j = k % count + 1
-			-- columns count from the middle of the front, both ways
-			local c = if k < n then k else count - k + 1
-			local y0, y1 = body[i][1] + 0.01, body[i + 1][1] - 0.01
-			local window = c <= 2 and y0 > LOWROW and y1 < HIGHROW
-			local rear = c == n - 1 and y0 > BACKLOW and y1 < BACKHIGH
-			if not window and not rear then
-				local p, q = rows[i], rows[i + 1]
-				if inside then
-					b:quad(q[k], q[j], p[j], p[k])
-				else
-					b:quad(p[k], p[j], q[j], q[k])
-				end
+			local p, q = rows[i], rows[i + 1]
+			if inside then
+				b:quad(q[k], q[j], p[j], p[k])
+			else
+				b:quad(p[k], p[j], q[j], q[k])
 			end
 		end
 	end
-	if not inside then
-		for _, i in { 1, #rows } do
-			local mid = b:vert(V(0, body[i][1], (body[i][3] + body[i][4]) / 2), mul(W, 0.8))
-			for k = 1, count do
-				local j = k % count + 1
-				if i == 1 then
-					b:tri(mid, rows[i][j], rows[i][k])
-				else
-					b:tri(mid, rows[i][k], rows[i][j])
-				end
-			end
+	-- closed underneath, open at the top: that is where you sit
+	local mid = b:vert(V(0, body[1][1], (body[1][3] + body[1][4]) / 2), if inside then HIDE else mul(W, 0.8))
+	for k = 1, count do
+		local j = k % count + 1
+		if inside then
+			b:tri(mid, rows[1][k], rows[1][j])
+		else
+			b:tri(mid, rows[1][j], rows[1][k])
 		end
 	end
 end
 
 S.hull = function(b: B)
 	chest(b, false)
-	-- cheeks beside the window, bent around the shell, and a back plate
+	-- the roof: one thick rounded cap, held up by four stout posts. None of them stands behind the pilot.
+	form(b, at(0, 4.42, 1.86), {
+		{ 0, 3.5, 0.5, 0, -0.06 },
+		{ 0.5, 4.4, 0.86 },
+		{ 1.6, 4.86, 1.06, 0, 0.04 },
+		{ 3.0, 4.7, 1.0 },
+		{ 3.9, 4.0, 0.7, 0, -0.06 },
+	}, W, { r = 0.42, bevel = 0.26 })
+	for _, s in { -1, 1 } do
+		for i, r in { [6] = 0.2, [11] = 0.22 } do
+			b:tube({ post(i, s, -0.05), post(i, s, 0.5), post(i, s, 1.03) }, r, 10, mul(W, 0.95))
+		end
+	end
+	-- cheeks bent around the shell
 	for _, s in { -1, 1 } do
 		plate(
 			b,
 			CFrame.identity,
 			if s > 0
-				then { V2(2.02, -0.7), V2(3.7, -1.25), V2(4.5, 0.1), V2(4.35, 1.55), V2(2.02, 1.55) }
-				else { V2(-2.02, -0.7), V2(-2.02, 1.55), V2(-4.35, 1.55), V2(-4.5, 0.1), V2(-3.7, -1.25) },
+				then { V2(2.02, -0.9), V2(3.7, -1.25), V2(4.5, -0.1), V2(4.3, 0.86), V2(2.02, 0.86) }
+				else { V2(-2.02, -0.9), V2(-2.02, 0.86), V2(-4.3, 0.86), V2(-4.5, -0.1), V2(-3.7, -1.25) },
 			0.44,
 			W,
 			{
@@ -197,13 +202,13 @@ end
 
 -- What you tore off paints these: shoulder yoke, side plate and bib take the colour of its old owner.
 S.yoke = function(b: B)
-	form(b, at(1.15, 2.02, -0.15) * rot(0, 0, -0.36) * OUT, {
-		{ 0, 2.0, 0.7, 0, -0.04 },
-		{ 0.6, 2.9, 1.2 },
-		{ 1.3, 3.1, 1.36 },
-		{ 2.0, 2.8, 1.1, 0, -0.06 },
-		{ 2.34, 2.2, 0.76, 0, -0.14 },
-	}, W, { r = 0.56, bevel = 0.28 })
+	form(b, at(2.3, 1.5, -0.15) * rot(0, 0, -0.3) * OUT, {
+		{ 0, 1.9, 0.6, 0, -0.04 },
+		{ 0.4, 2.7, 0.96 },
+		{ 0.9, 2.9, 1.1 },
+		{ 1.4, 2.6, 0.9, 0, -0.06 },
+		{ 1.7, 2.1, 0.64, 0, -0.12 },
+	}, W, { r = 0.44, bevel = 0.24 })
 end
 S.sideplate = function(b: B)
 	plate(b, CFrame.identity, {
@@ -223,50 +228,52 @@ S.keel = function(b: B) -- the bib
 		V2(-1.3, -1.12),
 		V2(-1.3, -1.75),
 		V2(-0.55, -2.6),
-	}, 0.66, W, { bevel = 0.16, line = 0.18, round = 0.34, wrap = girth, fill = 2 })
+	}, 0.66, W, { bevel = 0.16, round = 0.34, wrap = girth, fill = 2 }) -- plain: a line or a ring here reads as a mouth
 end
 
 -- Second colour: brow and neck plate.
 S.hulltrim = function(b: B)
-	-- brow: a heavy visor over the window
-	form(b, at(0, 1.86, -1.0) * rot(-0.16, 0, 0), {
-		{ 0, 4.3, 0.56 },
-		{ 0.8, 4.1, 0.72 },
-		{ 1.4, 3.8, 0.56 },
-		{ 1.66, 3.4, 0.4, 0, -0.03 },
-	}, W, { r = 0.3, bevel = 0.18 })
-	-- an even ring that the leather collar lies in
-	turn(b, at(0, 2.16, -0.15), {
-		{ 1.2, 0 },
-		{ 1.74, 0 },
-		{ 1.8, 0.14 },
-		{ 1.72, 0.32 },
-		{ 1.5, 0.42 },
-		{ 1.2, 0.42 },
-	}, 32, W)
+	-- a visor over the windscreen, like the peak of a cap
+	form(b, at(0, 4.22, -1.35) * rot(-0.12, 0, 0), {
+		{ 0, 4.3, 0.44 },
+		{ 0.6, 4.2, 0.46 },
+		{ 1.05, 3.6, 0.3 },
+	}, W, { r = 0.2, bevel = 0.14 })
+end
+-- Your name goes on this plate (Mech/Rig writes it on the side that faces -Z).
+S.nameplate = function(b: B)
+	plate(b, CFrame.identity, oct(3.0, 0.72, 0.16), 0.16, W, { bevel = 0.06, round = 0.16 })
 end
 -- Brass and steel.
 S.hullworks = function(b: B)
-	-- rim of the front window, laid on the shell
-	local rim = {}
-	for _, p in Craft.round({ V2(-HOLE, -0.88), V2(HOLE, -0.88), V2(HOLE, 1.42), V2(-HOLE, 1.42) }, 0.5, 7) do
-		local q = front(p.Y, p.X)
-		table.insert(rim, q + V(0, 0, 0.02))
-	end
-	hoop(b, rim, 0.13, 9, BRASS, 0.2)
+	-- the rail the glass stands in, a slimmer one under the roof, and slim corners at the back
+	hoop(b, around(0), 0.15, 9, BRASS, 0.2)
+	hoop(b, around(0.985), 0.1, 7, BRASS)
 	for _, s in { -1, 1 } do
-		for _, y in { -0.35, 0.3, 0.95 } do
-			rivet(b, at(front(y, s * 1.98)) * rot(0, s * 0.3, 0) * ZFW, 0.09, BRASS)
+		b:tube({ post(14, s, 0), post(14, s, 1) }, 0.08, 7, BRASS)
+		-- a guard rail on brackets, outside the side glass
+		local rail = {}
+		for i = 8, 13 do
+			local p = post(i, s, 0.24)
+			table.insert(rail, V(p.X * 1.09, p.Y, p.Z))
 		end
-		-- lamp housings either side of the bib
-		local lamp = at(s * 1.98, -1.5, -2.64) * rot(0.12, -s * 0.42, 0) * ZFW
+		b:tube(rail, 0.08, 7, STEEL)
+	end
+	-- on the roof: three work lamps in a row, a beacon, an aerial and a grab rail
+	for i = -1, 1 do
 		turn(
 			b,
-			lamp,
-			{ { 0.5, -0.1 }, { 0.52, 0.1 }, { 0.47, 0.2 }, { 0.38, 0.2 }, { 0.34, 0.08, INK }, { 0, 0.08, INK } },
+			at(i * 1.05, 5.04, -1.05) * ZFW,
+			{ { 0.2, -0.3 }, { 0.36, -0.2 }, { 0.42, 0.1 }, { 0.36, 0.26 }, { 0.3, 0.14, INK }, { 0, 0.14, INK } },
 			14,
 			BRASS
 		)
+		b:box(V(0.16, 0.3, 0.2), 0.04, at(i * 1.05, 4.82, -1.0), STEEL)
+	end
+	turn(b, at(-1.75, 4.78, 0.3), { { 0.34, 0 }, { 0.36, 0.12 }, { 0.26, 0.2 }, { 0, 0.2 } }, 14, STEEL)
+	b:tube(Mesh.curve({ V(1.85, 4.7, 0.7), V(1.95, 5.6, 0.85), V(1.85, 6.6, 1.2) }, 4), 0.045, 5, DARK)
+	b:blob(V(0.22, 0.22, 0.22), 1, at(1.85, 6.65, 1.22), BRASS)
+	for _, s in { -1, 1 } do
 		-- a gas bottle on either side of the pack
 		local bottle = at(s * 1.98, -0.75, 2.2)
 		turn(b, bottle, {
@@ -286,45 +293,28 @@ S.hullworks = function(b: B)
 			turn(b, bottle * at(0, y, 0), { { 0.6, -0.13 }, { 0.69, -0.09 }, { 0.69, 0.09 }, { 0.6, 0.13 } }, 14, BRASS)
 		end
 		b:tube(
-			Mesh.curve({ V(s * 1.98, 1.05, 2.2), V(s * 1.9, 1.75, 2.1), V(s * 1.5, 2.1, 1.6), V(s * 1.2, 2.2, 1.0) }, 3),
+			Mesh.curve({ V(s * 1.98, 1.05, 2.2), V(s * 2.3, 1.2, 2.15), V(s * 2.6, 0.9, 1.7), V(s * 2.7, 0.6, 1.3) }, 3),
 			0.13,
 			7,
 			STEEL
 		)
 	end
-	-- rear window
-	local back = {}
-	for _, p in Craft.round({ V2(-1.32, -0.34), V2(1.32, -0.34), V2(1.32, 1.34), V2(-1.32, 1.34) }, 0.4, 6) do
-		table.insert(back, V(-p.X, p.Y, 1.86))
-	end
-	hoop(b, back, 0.13, 7, BRASS, 0.18)
-	for _, x in { -0.44, 0.44 } do
-		b:box(V(0.13, 1.5, 0.16), 0.04, at(x, 0.5, 1.82), STEEL)
-	end
 	-- waist ring and the pin the legs turn on
 	turn(b, at(0, -3.02, -0.15), { { 1.5, -0.16 }, { 1.78, -0.1 }, { 1.78, 0.1 }, { 1.5, 0.16 } }, 18, BRASS)
-	b:box(V(3.1, 0.5, 0.6), 0.12, at(0, -0.98, -1.75) * rot(0.3, 0, 0), DARK) -- dashboard
-	-- the crank hole in the bib: this machine can be wound up by hand
-	turn(b, at(0, -1.72, -3.2) * rot(0.3, 0, 0) * ZFW, {
-		{ 0.3, 0 },
-		{ 0.34, 0.1 },
-		{ 0.26, 0.14 },
-		{ 0.2, 0.06, INK },
-		{ 0, 0.06, INK },
-	}, 12, BRASS)
+	b:box(V(3.1, 0.5, 0.6), 0.12, at(0, 0.98, -1.75) * rot(0.3, 0, 0), DARK) -- dashboard
 end
 -- Leather and cloth.
 S.hullsoft = function(b: B)
 	chest(b, true)
 	bellows(b, V(0, -3.7, -0.15), V(0, -2.86, -0.15), 1.5, 1.66, 3, HIDE, 18)
-	b:box(V(1.7, 1.9, 0.36), 0.14, at(0, -1.0, 0.78), LEATHER) -- seat back
-	-- padded collar around the neck
-	local ring = {}
-	for i = 1, 30 do
-		local a = i / 30 * 2 * pi
-		table.insert(ring, V(math.cos(a) * 1.2, 2.66, -0.15 + math.sin(a) * 1.2))
+	b:box(V(1.8, 1.7, 0.36), 0.14, at(0, 0.0, 1.0), LEATHER) -- a low seat back: it ends under your shoulders
+	form(b, at(0, 3.96, 1.3), { { 0, 3.4, 0.12 }, { 2.7, 3.4, 0.12 } }, HIDE, { r = 0.05, bevel = 0.04 }) -- ceiling
+	-- a padded rim inside the rail
+	local pad = {}
+	for _, p in around(0) do
+		table.insert(pad, V(p.X * 0.94, 1.14, p.Z * 0.94))
 	end
-	hoop(b, ring, 0.24, 10, LEATHER)
+	hoop(b, pad, 0.17, 8, LEATHER)
 	-- bedroll under the rear window
 	turn(b, at(0, -1.28, 2.42) * XAX, {
 		{ 0, -1.62, CREAM },
@@ -361,49 +351,67 @@ local function pane(b: B, p1: Vector3, p2: Vector3, p3: Vector3, p4: Vector3)
 		end
 	end
 end
-S.hullglass = function(b: B)
-	pane(b, V(1.25, -0.3, 1.74), V(-1.25, -0.3, 1.74), V(-1.25, 1.3, 1.74), V(1.25, 1.3, 1.74))
-end
-S.hullglow = function(b: B)
-	b:box(V(2.2, 0.08, 0.16), 0.03, at(0, 1.4, -1.35), W) -- cabin lamp under the brow
+S.hullglass = function(b: B) -- sides and back, round the corner without a gap
 	for _, s in { -1, 1 } do
-		turn(
-			b,
-			at(s * 1.98, -1.5, -2.64) * rot(0.12, -s * 0.42, 0) * ZFW,
-			{ { 0.37, 0.1 }, { 0.3, 0.2 }, { 0, 0.25 } },
-			14,
-			W
-		)
+		for i = 5, 17 do
+			pane(b, post(i, s, 0), post(i + 1, s, 0), post(i + 1, s, 1), post(i, s, 1))
+		end
 	end
+end
+S.hullglow = function(b: B) -- the work lamps
+	for i = -1, 1 do
+		turn(b, at(i * 1.05, 5.04, -1.05) * ZFW, { { 0.29, 0.16 }, { 0.24, 0.22 }, { 0, 0.26 } }, 14, W)
+	end
+end
+S.cabinglow = function(b: B) -- the light you sit in: a warm ring under the ceiling, open at the front
+	local ring = {}
+	for i = 6, 18 do
+		local p = post(i, 1, 0.965)
+		table.insert(ring, V(p.X * 0.93, p.Y, p.Z * 0.93))
+	end
+	for i = 17, 6, -1 do
+		local p = post(i, -1, 0.965)
+		table.insert(ring, V(p.X * 0.93, p.Y, p.Z * 0.93))
+	end
+	b:tube(ring, 0.055, 6, W)
+end
+S.beaconglow = function(b: B)
+	turn(b, at(-1.75, 4.96, 0.3), { { 0.24, 0 }, { 0.24, 0.26 }, { 0.16, 0.38 }, { 0, 0.42 } }, 14, W)
 end
 
--- The window: one frame that swings up around Look.Hinge.
-local LOW, HIGH = V(0, -0.74, -2.72), V(0, 1.3, -2.0)
-local WIDE = 1.6
-local TALL = (HIGH - LOW).Magnitude
-local TILT = CFrame.fromMatrix((LOW + HIGH) / 2, Vector3.xAxis, (HIGH - LOW).Unit)
+-- The windscreen: one frame that swings up around Look.Hinge.
 S.canopy = function(b: B)
 	local path = {}
-	for _, p in Craft.round(oct(WIDE * 2, TALL, 0.2), 0.4, 4) do
-		table.insert(path, TILT * V(p.X, p.Y, -0.02))
+	for i = 5, 1, -1 do
+		table.insert(path, post(i, -1, 0.05))
 	end
-	hoop(b, path, 0.17, 8, CREAM, 0.24)
-	for _, x in { -1.2, 1.2 } do
-		b:box(V(0.09, TALL, 0.18), 0.04, TILT * at(x, 0, 0), DARK)
+	for i = 2, 5 do
+		table.insert(path, post(i, 1, 0.05))
 	end
-	b:tube({
-		TILT * V(-0.42, -TALL / 2 + 0.05, -0.2),
-		TILT * V(-0.36, -TALL / 2 + 0.12, -0.42),
-		TILT * V(0.36, -TALL / 2 + 0.12, -0.42),
-		TILT * V(0.42, -TALL / 2 + 0.05, -0.2),
-	}, 0.08, 6, BRASS)
+	for i = 5, 1, -1 do
+		table.insert(path, post(i, 1, 0.95))
+	end
+	for i = 2, 5 do
+		table.insert(path, post(i, -1, 0.95))
+	end
+	hoop(b, path, 0.13, 8, CREAM, 0.18)
+	local low = post(1, 1, 0.1)
+	b:tube(
+		{ low + V(-0.5, 0, 0), low + V(-0.42, 0.04, -0.26), low + V(0.42, 0.04, -0.26), low + V(0.5, 0, 0) },
+		0.08,
+		6,
+		BRASS
+	)
 	for _, s in { -1, 1 } do
-		drum(b, TILT * at(s * 1.05, TALL / 2 + 0.05, -0.05) * XAX, 0.16, 0.6, BRASS)
+		drum(b, at(post(2, s, 0.97)) * XAX, 0.15, 0.5, BRASS)
 	end
 end
 S.canopyglass = function(b: B)
-	local x, y = WIDE, TALL / 2
-	pane(b, TILT * V(-x, -y, 0), TILT * V(x, -y, 0), TILT * V(x, y, 0), TILT * V(-x, y, 0))
+	for _, s in { -1, 1 } do
+		for i = 1, 4 do
+			pane(b, post(i, s, 0.05), post(i + 1, s, 0.05), post(i + 1, s, 0.95), post(i, s, 0.95))
+		end
+	end
 end
 
 -- ---------------------------------------------------------------- head: a small diving helmet with a kind face

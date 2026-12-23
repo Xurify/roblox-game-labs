@@ -12,9 +12,11 @@ export type Slot = {
 
 local Cab = {}
 
--- The person behind the window in the chest, against life size. Never taller than the cabin is.
+-- The person in the cabin, against life size. The camera moves back almost as fast as the machine grows, so the
+-- person has to grow nearly as fast too, or from foe 3 on nobody can see that somebody is driving.
+Cab.Person = 0.84 -- at 9 m
 function Cab.inside(k: number): number
-	return math.min(Cab.pilot(k), 0.9 * k)
+	return Cab.Person * (math.max(k, 0.3) / Cab.Smallest) ^ 0.92
 end
 
 -- Left to right as they sit on the dashboard: the same order as on your body.

@@ -153,6 +153,11 @@ S.mast = function(b: B)
 	b:box(V(1.3, 0.24, 0.5), 0.08, at(0, -0.62, 0.2), DARK)
 end
 
+S.podlever = function(b: B) -- hangs from its pivot
+	b:lathe({ V2(0.16, 0), V2(0.16, -0.12), V2(0.07, -0.18), V2(0.07, -0.72) }, 8, nil, DARK)
+	b:box(V(0.7, 0.2, 0.22), 0.08, at(0, -0.9, 0), Color3.fromRGB(226, 60, 44))
+end
+
 -- ---------------------------------------------------------------- the stand-in pilot
 -- A moulded kit figure for players whose avatar is not here yet, or never comes. Same proportions as an avatar.
 local SUIT = Color3.fromRGB(245, 132, 62)
