@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Motion = require(script.Parent.Kit.Motion)
 local Rig = require(script.Parent.Mech.Rig)
+local Scene = require(script.Parent.Scene)
 
 local CameraDrive = {}
 
@@ -182,6 +183,33 @@ function CameraDrive.myMech(): Model?
 	return if m and m:IsA("Model") then m else nil
 end
 local myMech = CameraDrive.myMech
+
+-- Props that stand between the camera and your machine, or around the camera.
+local YARD = 144
+local blocking: { [Instance]: boolean } = {}
+local function clearView(from: Vector3, to: Vector3, dt: number)
+	table.clear(blocking)
+	if seat < 1 and getMapFolder() then
+		local way = to - from
+		-- From your machine outwards, so a prop that holds the camera itself is found too.
+		for _ = 1, 3 do
+			local hit = workspace:Spherecast(from, 2.5, way, wallParams)
+			if hit == nil then
+				break
+			end
+			if hit.Instance:GetAttribute("Kind") then
+				blocking[hit.Instance] = true
+			end
+			local on = (hit.Position - from):Dot(way.Unit) + 9
+			if on >= way.Magnitude then
+				break
+			end
+			from += way.Unit * on
+			way = to - from
+		end
+	end
+	Scene.seeThrough(blocking, dt)
+end
 
 local function coreOf(m: Model): BasePart?
 	local c = m.PrimaryPart or m:FindFirstChild("Core")
@@ -493,15 +521,19 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	-- Looking down turns the head more than it lifts the camera, so the far side of the yard stays in the frame.
 	local lift = CFrame.fromOrientation(if pitch < -0.1 then -0.1 + (pitch + 0.1) * 0.2 else pitch, yaw, 0)
 	local want = lift:VectorToWorldSpace(Vector3.new(0, 1.6 * pull, back)) + side
-	local map = getMapFolder()
-	if map then
-		local block = workspace:Raycast(pivot, want, wallParams)
-		if block and block.Distance < want.Magnitude and block.Instance.Transparency < 1 then
-			want = want.Unit * math.max(7, block.Distance - 1.5)
-		end
-	end
 	local pos = pivot + want
 	pos = Vector3.new(pos.X, math.max(pos.Y, 1.6), pos.Z)
+	if mode == "climb" then
+		-- The scrap heaps start 150 studs out. With your back to the wall the view goes up instead of into them.
+		local mid = Scene.Center
+		local held = Vector3.new(
+			math.clamp(pos.X, mid.X - YARD, mid.X + YARD),
+			pos.Y,
+			math.clamp(pos.Z, mid.Z - YARD, mid.Z + YARD)
+		)
+		pos = held + Vector3.new(0, (pos - held).Magnitude * 0.5, 0)
+	end
+	clearView(pivot, pos, dt)
 	settle = settle:Lerp(Vector3.zero, math.clamp(dt * 9, 0, 1))
 	local goal = CFrame.new(pos + settle) * rot
 	local goIn = CameraDrive.cockpit() and os.clock() > outUntil

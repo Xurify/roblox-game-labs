@@ -842,10 +842,12 @@ local moveParts: { BasePart } = {}
 local moveTo: { CFrame } = {}
 local seatedAt = -1
 local function limbOf(s: Shell): boolean
-	-- The mounts would point at the crosshair, so they stay out of the pilot's view.
+	-- The mounts would point at the crosshair, so they stay out of the pilot's view. A part on the back is behind him.
+	local socket = s.part:GetAttribute("Socket")
 	return s.piece.name ~= "joint"
 		and s.piece.name ~= "collar"
-		and (s.hollow == true or s.part:GetAttribute("Socket") ~= nil)
+		and socket ~= "back"
+		and (s.hollow == true or socket ~= nil)
 end
 local mine: Vector3? = nil -- where my own machine stood last frame
 
@@ -1205,8 +1207,6 @@ function Rig.seated(view: CFrame)
 					if socket == "shoulderR" or socket == "shoulderL" then
 						-- Shoulder guns lie in the upper corners, clear of the crosshair.
 						base = view * CFrame.new((if socket == "shoulderR" then 5.6 else -5.6) * k, 0.9 * k, -6.6 * k)
-					elseif socket == "back" then
-						base = view * CFrame.new(0, 0.9 * k, -4.4 * k)
 					end
 					table.insert(fpParts, s.mesh)
 					table.insert(fpTo, base * at)

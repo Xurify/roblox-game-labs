@@ -72,3 +72,12 @@ Design:
 - Client: `Ui/ClimbHud.luau` (doll with height, foe with health, five pips, one hint), `Ui/ClimbEnd.luau` (KEEP ONE PART).
 - Saves: `profile.climb = {runs, best, clears, shelf}`. The title button starts the climb; the yard is behind the house button on the end screen. A garage opening comes in the next pass, so the starting robot is one record (`Climb.startWorn` and `Graft.Body` in `Sim/Climb.luau`) that a garage can replace.
 - Two views, V switches: over the shoulder (default) and a cockpit. Player text calls the robots "Mecha".
+- Cockpit: `Rig.seated(view)` hangs the arms on the camera after it has moved, in the same render step, so they never lag. Mounts (`joint`, `collar`) are hidden there because they point at the crosshair. `Motion.level` turns view roll off, and `Fx` shrinks flashes near the lens.
+- A bolt-on in the cockpit calls `CameraDrive.lookAtMe(1.5)`: the view swings out, you see yourself grow, it swings back.
+- Camera: prop colliders are invisible (`Dress.hide`), so a ray that skips invisible parts never finds them. `clearView` in `CameraDrive.luau` turns props between you and the lens to glass (`Scene.seeThrough`). In the climb the camera stays within 144 studs of the yard's middle, because the heaps start at 150.
+- Foes aim where you were `lag` seconds ago (`Sim/Climb.luau`), so moving is how you are missed.
+- Sound in the climb: every kind of cue has a lane with a rest (`REST` in `Fx.luau`), and `hush` silences the rest around a tear and a bolt-on.
+- Measuring: `lab/routes/scrap-titans.luau` plays a full climb with keys and logs every step. `lab/routes-extra/climb-looks` shows each stage in both views, `climb-two` is the two-player check for `lab/mp.py --driver`, `team-fight` and `raid` check the older modes from the yard.
+- The phone emulator in the lab still reports a mouse, so touch buttons only show in a copy of the place where `UserInputService.MouseEnabled` is replaced by false.
+
+Next: your own character walks into a garage, buys a frame and parts with credits and climbs in. `Graft.Body` and `Climb.startWorn` are what the garage hands over.

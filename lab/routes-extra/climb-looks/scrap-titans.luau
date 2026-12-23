@@ -20,6 +20,9 @@ return function(Lab)
 		Lab.key("V") Lab.wait(0.6) Lab.shot("look" .. i .. "_cockpit")
 		print("LAB_CMD keydown F") Lab.wait(0.5) Lab.shot("fire" .. i .. "_cockpit") print("LAB_CMD keyup F")
 		if i % 2 == 1 then Lab.key("V") Lab.wait(0.4) end
+		if i == 1 then -- back to the wall: the view must stay clear of the scrap heaps
+			print("LAB_CMD keydown S") Lab.wait(3.2) Lab.shot("wall") print("LAB_CMD keyup S")
+		end
 		remotes.Tester:FireServer("climb", "next")
 		Lab.wait(0.9)
 		local was = worn

@@ -787,6 +787,29 @@ local function trample(inst: BasePart, f: Folder)
 	end
 end
 
+-- A prop between the camera and your machine turns to glass while it is there, and only then.
+local dressOf: { [Instance]: Folder } = {}
+local glass: { [Instance]: number } = {}
+function Scene.seeThrough(blocking: { [Instance]: boolean }, dt: number)
+	for inst in blocking do
+		if glass[inst] == nil and dressOf[inst] then
+			glass[inst] = 0
+		end
+	end
+	for inst, was in glass do
+		local f = dressOf[inst]
+		local now = math.clamp(was + (if blocking[inst] then dt else -dt) * 7, 0, 0.86)
+		glass[inst] = if f and (now > 0 or blocking[inst]) then now else nil
+		if f and now ~= was then
+			for _, p in f:GetChildren() do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = now
+				end
+			end
+		end
+	end
+end
+
 local function dressProp(inst: Instance, keep: Dress.Keep): Folder?
 	if not inst:IsA("BasePart") then
 		return nil
@@ -1014,6 +1037,10 @@ function Scene.start()
 		(inst :: BasePart).CastShadow = false
 		local f = dressProp(inst, keep)
 		if f then
+			dressOf[inst] = f
+			f.Destroying:Once(function()
+				dressOf[inst] = nil
+			end)
 			trample(inst :: BasePart, f)
 		end
 	end)

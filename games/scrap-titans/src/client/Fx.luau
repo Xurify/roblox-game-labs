@@ -397,6 +397,7 @@ local function streak(
 end
 
 local function stepShots(dt: number)
+	local lens = eye()
 	local i = 1
 	while i <= #shots do
 		local s = shots[i]
@@ -411,6 +412,11 @@ local function stepShots(dt: number)
 			local w = s.w0 + (s.w1 - s.w0) * t
 			s.beam.Width0 = w * 0.7
 			s.beam.Width1 = w
+			if Motion.level then
+				-- Seen from the cockpit a beam starts right beside the lens: keep it thin there.
+				s.beam.Width0 = math.min(w * 0.7, (s.a.WorldPosition - lens).Magnitude * 0.03)
+				s.beam.Width1 = math.min(w, (s.b.WorldPosition - lens).Magnitude * 0.05)
+			end
 			i += 1
 		end
 	end
