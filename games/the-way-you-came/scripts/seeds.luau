@@ -18,10 +18,27 @@ for seed = from, to do
 			local o = Bots.play(h, how, i, lane)
 			c += if o.caught then 1 else 0
 			stuck += if not o.out and not o.caught then 1 else 0
-			w += o.waited / RUNS; gw += o.gateWait / RUNS; dw += o.doorWait / RUNS; sec += o.seconds / RUNS
-			cl += o.close / RUNS; cr += o.crashes / RUNS; gap = math.max(gap, o.gap)
+			w += o.waited / RUNS
+			gw += o.gateWait / RUNS
+			dw += o.doorWait / RUNS
+			sec += o.seconds / RUNS
+			cl += o.close / RUNS
+			cr += o.crashes / RUNS
+			gap = math.max(gap, o.gap)
 		end
-		line ..= string.format(" | %s caught %d%% wait %.1f gate %.1f door %.1f sec %.0f close %.1f crash %.1f gap %.0f%s", how, c / RUNS * 100, w, gw, dw, sec, cl, cr, gap, if stuck > 0 then " STUCK " .. stuck else "")
+		line ..= string.format(
+			" | %s caught %d%% wait %.1f gate %.1f door %.1f sec %.0f close %.1f crash %.1f gap %.0f%s",
+			how,
+			c / RUNS * 100,
+			w,
+			gw,
+			dw,
+			sec,
+			cl,
+			cr,
+			gap,
+			if stuck > 0 then " STUCK " .. stuck else ""
+		)
 	end
 	print(line)
 end

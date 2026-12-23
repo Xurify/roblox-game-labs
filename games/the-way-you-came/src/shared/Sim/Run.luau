@@ -983,9 +983,9 @@ function Run.tick(run: Run, t: number)
 	end
 end
 
-local function whole(list: { Sample }, from: number): { Sample }
+local function whole(list: { Sample }, from: number, to: number): { Sample }
 	local out = {}
-	for i = from, #list do
+	for i = from, to do
 		local s = list[i]
 		table.insert(out, {
 			math.floor(s[1] * 1000) / 1000,
@@ -1002,7 +1002,7 @@ function Run.fresh(run: Run): { any }
 	local out = {}
 	for _, l in run.lines do
 		if #l.samples > l.sent then
-			local list = whole(l.samples, l.sent + 1)
+			local list = whole(l.samples, l.sent + 1, #l.samples)
 			l.sent = #l.samples
 			table.insert(out, { owner = l.owner, list = list })
 		end
@@ -1013,7 +1013,7 @@ end
 function Run.catchUp(run: Run, id: number)
 	for _, l in run.lines do
 		say(run, "go", { owner = l.owner, began = l.began }, id)
-		say(run, "line", { owner = l.owner, list = whole(l.samples, 1) }, id)
+		say(run, "line", { owner = l.owner, list = whole(l.samples, 1, l.sent) }, id)
 		for k, doll in l.dolls do
 			if doll.state ~= "in" then
 				say(run, "leave", { owner = l.owner, k = k }, id)
