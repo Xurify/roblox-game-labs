@@ -6,6 +6,7 @@ Only to look at: nothing in here stops or hides anybody.
   Layers.prepare()                 makes the shapes, once (yields)
   Layers.show(land, origin, parent)    Layers.hide()
   Layers.step(t, deep)             t = seconds since the dream began, deep = layers (may be broken) ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Look = script.Parent
@@ -29,6 +30,8 @@ type Bit = {
 	sway: number,
 	seed: number,
 	turn: CFrame,
+	shy: number,
+	wide: number,
 }
 local bits: { Bit } = {}
 local parts: { BasePart } = {}
@@ -311,6 +314,8 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 				sway = sway,
 				seed = n,
 				turn = (turn or A(0, n, 0)) * CFrame.new(off),
+				shy = 0,
+				wide = math.min(math.max(p.Size.X, p.Size.Z) * 0.5, 8),
 			})
 		end
 		return p
@@ -436,7 +441,24 @@ function Layers.show(land: Land.Land, o: Vector3, parent: Instance)
 end
 
 local moving: { BasePart }, to: { CFrame } = {}, {}
+local last = 0
 function Layers.step(t: number, deep: number)
+	-- whatever stands between the camera and you ducks under the cloth until you have gone by
+	local dt = math.clamp(t - last, 0, 0.1)
+	last = t
+	local c = Players.LocalPlayer.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local eye = workspace.CurrentCamera.CFrame.Position - origin
+	local ex, ez, wx, wz, long = eye.X, eye.Z, 0, 0, 0
+	if root then
+		wx, wz = root.Position.X - origin.X - ex, root.Position.Z - origin.Z - ez
+		long = sqrt(wx * wx + wz * wz)
+		if long > 45 or long < 1 then
+			long = 0
+		else
+			wx, wz = wx / long, wz / long
+		end
+	end
 	table.clear(moving)
 	table.clear(to)
 	for i, b in bits do
@@ -445,6 +467,16 @@ function Layers.step(t: number, deep: number)
 		local gone = math.clamp((deep - b.last) * 12, 0, 1)
 		k = k * k * (3 - 2 * k) * (1 - gone * gone)
 		if k > 0 then
+			local want = 0
+			if long > 0 then
+				local x, z = b.x - ex, b.z - ez
+				local along = x * wx + z * wz
+				if along > -4 - b.wide and along < long - 1 and abs(x * wz - z * wx) < b.wide + 2 then
+					want = 1
+				end
+			end
+			b.shy += math.clamp(want - b.shy, -dt * 1.6, dt * 5)
+			k *= 1 - b.shy * b.shy * (3 - 2 * b.shy)
 			local w = sin(t * 0.8 + b.seed) * b.sway
 			places[i] = CFrame.new(origin + V(b.x, Ground.y(b.x, b.z, t) + b.up - b.deep * (1 - k), b.z))
 				* A(w, 0, w * 0.7)

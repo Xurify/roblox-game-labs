@@ -3,7 +3,7 @@
 ![The bedroom](docs/pictures/1-bedroom.jpg)
 ![In the dream](docs/pictures/3-dream.jpg)
 
-First version. The whole round works, in plain shapes; the next builder makes it beautiful. Written 2026-12-23.
+The whole round works. The world has its second look: everything in it is bedding. The interface is still the plain one; the new one is made in the worktree `five-more-minutes-ui`. Written 2026-12-23, the look added the same evening.
 
 You set the alarm, fall asleep, and whatever you hold when it rings comes home with you.
 
