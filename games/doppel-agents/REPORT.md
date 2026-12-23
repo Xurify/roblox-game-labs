@@ -69,6 +69,8 @@ Played in Studio by a driver that walks and presses keys like a player:
 
 ## 5. Scores
 
+Independent tester, 2026-12-23: **8.7 / 10**, given before the last round of fixes. The table below is the builder's own view.
+
 | Axis | Score | Evidence |
 | --- | --- | --- |
 | First-minute clarity | 8 | One order at a time; the driver had a look at 6 s and a win at 14 s without reading more than that |
