@@ -183,14 +183,11 @@ local function finish(r: Round.Round, id: number)
 	end
 	local nxt: string? = nil
 	local n = Profile.count(d)
-	for _, t in Town.Things do
-		local stood = false -- it was on the shelf this evening already
-		for _, it in r.items do
-			stood = stood or it.what == t.id
-		end
-		if not d.things[t.id] and n >= t.from and not stood then
-			nxt = t.id
-			break
+	if p.got then
+		for _, t in Town.Things do
+			if t.from == n and not nxt then
+				nxt = t.id -- on the shelf for the first time next evening
+			end
 		end
 	end
 	store(s)

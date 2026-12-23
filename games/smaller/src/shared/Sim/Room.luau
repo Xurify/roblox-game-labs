@@ -125,11 +125,11 @@ box("wool", 213.2, 214, 21.5, 26, 109, 117, { need = "drawers", climb = true })
 -- the hatch: a sill on both sides, and the ruler that leads to it
 box("sill", 231, 240, 24.5, 26, 146, 172)
 box("ruler", 233, 236.4, 26, 26.4, 127, 149, { need = "ruler" })
--- the cat's basket, open towards the carpet
+-- the cat's basket, open towards the carpet. The rim is low enough to hop over with the heaviest thing
 box("cushion", 167, 185, 0, 0.9, 18, 36)
-box("basket", 165, 167, 0, 3, 16, 38)
-box("basket", 185, 187, 0, 3, 16, 38)
-box("basket", 167, 185, 0, 3, 16, 18)
+box("basket", 165, 167, 0, 1.9, 16, 38)
+box("basket", 185, 187, 0, 1.9, 16, 38)
+box("basket", 167, 185, 0, 1.9, 16, 18)
 -- the little station by the tree
 box("platform", 82.2, 90, 0, 1.6, 114, 136)
 box("platform", 90, 91.4, 0, 1.1, 114, 136)

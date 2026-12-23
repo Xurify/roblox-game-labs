@@ -943,11 +943,12 @@ local function townCamera(dt: number, card: boolean)
 	-- what you brought is in front, the town behind it
 	local n = newest
 	if n and state ~= "title" then
-		wide = 27 -- from the gate, a little towards the middle
+		wide = 34 -- from the gate, a little towards the middle
 		a = math.pi - math.asin(math.clamp((150 - n.Z) * 0.6, -12, 12) / wide) + math.sin(clock * 0.09) * 0.25
 		mid = v3(n.X, 6, n.Z)
 	end
 	local at = mid + v3(math.cos(a) * wide, wide * 0.32 + math.sin(clock * 0.13), math.sin(a) * wide)
+	at = v3(math.max(at.X, 476), at.Y, at.Z)
 	local want = CFrame.lookAt(at, mid) * ang(0, if card then -0.24 else 0, 0)
 	cam.CFrame = if (cam.CFrame.Position - want.Position).Magnitude > 80
 		then want

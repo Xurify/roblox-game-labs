@@ -30,7 +30,11 @@ return function(t, ctx)
 	end)
 	t.test("pressing anything for a while never leaves you without a way", function()
 		for i = part, 24, parts do
-			local r = Bots.play(i, { preps = {}, hurry = 1, dodge = 0, random = 15 + (i * 37) % 120 })
+			local r = Bots.play(
+				i,
+				{ preps = {}, hurry = 1, dodge = 0, random = 15 + (i * 37) % 120 },
+				if i % 2 == 0 then "clock" else "lamp"
+			)
 			t.ok(r.inTown, `evening {i}: stuck at {r.at[1]},{r.at[2]},{r.at[3]} size {r.at[4]}`)
 		end
 	end)

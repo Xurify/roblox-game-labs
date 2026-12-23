@@ -34,6 +34,8 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | With friends one stays big 55 s longer, drawn by lot | So somebody can lift the others, as asked in the task. | Not tried with people |
 | Sounds get deeper as you shrink, your steps lighter | Asked for in the task. | Not listened to yet |
 | Dust falls slower and the air gets hazy as you shrink | The far wall has to become far away. | Seen in the lab pictures |
+| The rim of the cat's basket is low (6 cm) | With the heavy clock nobody could hop over it: our lab player hopped there for 2 minutes until the door closed. The test for getting stuck had only carried the light lamp, now every second one carries the clock. | Measured: the clock arrived in 25 % of the wall evenings before, 48 % after; 200 random evenings, none stuck |
+| The clock is heavy, slow and loud | "Heavy things need a good way" from the task. | Measured: 0 % without a way, 48 % on the wall and the high way, 70 % by train. The light things 86, 89 and 93 % |
 | No eating, no blood, no lost child: the cat only wants the thing | Fine from 9 years on. | Task |
 | Once a way is whole, the key at the chest offers the cup, not the drawers | The cup stands on the chest. In the lab our player stood in front of it for 28 s and was only offered the drawers. | Seen in the lab, then changed |
 
