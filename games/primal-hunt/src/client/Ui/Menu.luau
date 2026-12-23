@@ -181,7 +181,7 @@ function Menu.open(name: string?)
 	if not was then
 		State.emit("menu", true)
 		chat(false)
-		Sfx.play("whoosh", { pitch = 1.2, vol = 0.5 })
+		Sfx.play("open")
 		local rest, top = rail.Position, head.Position
 		rail.Position = rest - O(200, 0)
 		head.Position = top - O(0, 160)

@@ -431,6 +431,7 @@ local function read(snap: any)
 			Cues.sting(Brush.Blood, math.clamp(0.3 + hurt * 3, 0.3, 0.85))
 			Motion.impulse(me.root, "Position", U(0, -260 * math.min(1, 0.3 + hurt * 4), 0, 0), 6, 0.35)
 			Motion.shake(math.clamp(hurt * 2.4, 0.08, 0.5))
+			Sfx.play("hit", { power = math.clamp(0.35 + hurt * 4, 0.35, 1) })
 		end
 		lastHp = mine.hp
 	end

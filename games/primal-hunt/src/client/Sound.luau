@@ -39,6 +39,26 @@ d("hide", {
 	jitter = 0.1,
 	group = "ui",
 })
+d("open", { -- a hide pulled off the wall
+	layers = {
+		{ s = "swish", pitch = 1.9, vol = 0.24, len = 0.34, high = -8 },
+		{ s = "step2", pitch = 0.95, vol = 0.32, at = 0.06 },
+		{ s = "thud", pitch = 1.3, vol = 0.34, low = 3, at = 0.07 },
+	},
+	jitter = 0.06,
+	group = "ui",
+})
+d("reward", { -- bones poured on a drum
+	layers = {
+		{ s = "step2", pitch = 2.2, vol = 0.24 },
+		{ s = "step2", pitch = 1.8, vol = 0.22, at = 0.07 },
+		{ s = "step2", pitch = 2.5, vol = 0.2, at = 0.13 },
+		{ s = "thud", pitch = 0.9, vol = 0.5, low = 5, at = 0.16 },
+		{ s = "note", semi = 0, vol = 0.14, at = 0.16 },
+		{ s = "note", semi = 7, vol = 0.14, at = 0.24, echo = 0.4 },
+	},
+	group = "ui",
+})
 d("ready", {
 	layers = {
 		{ s = "note", semi = 14, vol = 0.14 },
@@ -188,6 +208,17 @@ d("sore", { -- a hit on the wound that never closed
 	},
 	jitter = 0.08,
 	gap = 0.12,
+})
+d("hit", { -- its claws find you: leather, ribs, breath
+	layers = {
+		{ s = "step2", pitch = 0.85, vol = 0.45 },
+		{ s = "thud", pitch = 0.8, vol = 0.8, low = 5 },
+		{ s = "bite", pitch = 0.75, vol = 0.28, len = 0.18, min = 0.6 },
+		{ s = "air", pitch = 0.9, hold = 0.16, r = 0.14, vol = 0.12, at = 0.03 },
+	},
+	jitter = 0.1,
+	gap = 0.25,
+	group = "world",
 })
 d("heavyHit", {
 	layers = {

@@ -1035,9 +1035,14 @@ end)
 on("claw", function(e: any)
 	Sfx.play("claw", { at = e.pos, range = 150, pitch = 1.15 - e.stage * 0.18 } :: any)
 end)
+local treadAt = 0
 on("footfall", function(e: any)
-	if e.front then -- one sound a stride is plenty
-		Sfx.play("footfall" .. e.stage, { at = e.pos, range = 60 + e.stage * 70 } :: any)
+	-- A heavy tread, not a patter: one step in two or three, slower as it grows, and none that nobody could hear.
+	local now = os.clock()
+	local range = 60 + e.stage * 70
+	if e.front and now > treadAt and near(e.pos) < range * 0.7 then
+		treadAt = now + 0.55 + e.stage * 0.15
+		Sfx.play("footfall" .. e.stage, { at = e.pos, range = range } :: any)
 	end
 	if e.stage > 1 then
 		rumble(e.pos, 0.08 + (e.stage - 1) * 0.1, 40 + e.stage * 30)
@@ -1065,6 +1070,9 @@ end)
 
 local shotAt: { [string]: number } = {}
 local kickBack = 0
+-- Three rifles beside you are a hiss that buries your own. The pack takes turns: one shot stands for the volley.
+local packAt, packRole = 0, ""
+local landAt = 0
 
 local function flat(d: Vector3): any
 	local f = v3(d.X, 0, d.Z)
@@ -1087,7 +1095,13 @@ local function shoot(t: any, goal: Vector3, hit: boolean, prey: any)
 		Spark.flash(from, color, 1.6, 11, 0.07)
 		kickBack = math.min(1, kickBack + 0.4)
 	end
-	Sfx.play("shot" .. role, { at = from, range = if t.mine then 140 else 110, vol = if t.mine then 1 else 0.4 } :: any)
+	local now = os.clock()
+	if t.mine then
+		Sfx.play("shot" .. role, { at = from, range = 140 } :: any)
+	elseif now > packAt + (if role == packRole then 0.4 else 0) and near(from) < 90 then
+		packAt, packRole = now + 0.7 + math.random() * 0.6, role
+		Sfx.play("shot" .. role, { at = from, range = 110, vol = 0.45 } :: any)
+	end
 	Spark.bolt(from, to, color, function()
 		if hit then
 			Spark.puff("ember", to, 4, 0.4)
@@ -1113,7 +1127,11 @@ local function shoot(t: any, goal: Vector3, hit: boolean, prey: any)
 					Spark.puff("ember", to, 9, 0.7)
 					State.emit("hitmark", "sore")
 				else
-					Sfx.play("thunk", { at = to, range = 200, vol = 0.8 } :: any)
+					-- Six bolts a second land as one steady beat of two or three.
+					if os.clock() > landAt then
+						landAt = os.clock() + 0.32
+						Sfx.play("thunk", { at = to, range = 200, vol = 0.9 } :: any)
+					end
 					State.emit("hitmark", "light")
 				end
 			end
@@ -1250,6 +1268,9 @@ function Effects.start()
 			local pos = Input.targetAt
 			if pos then
 				local big = pending >= 34
+				if big then
+					Sfx.play("heavyHit", { at = pos, range = 220, vol = 0.8 } :: any)
+				end
 				Effects.number(
 					pos + v3(0, 2, 0),
 					tostring(math.floor(pending)),

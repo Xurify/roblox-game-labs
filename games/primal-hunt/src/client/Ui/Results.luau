@@ -369,13 +369,17 @@ function Results.show(msg: any)
 			{ size = O(160, 44), pos = O(54, 0), z = 2 },
 			{ size = 38, face = Brush.Heavy }
 		)
-		Motion.count(bones, 0, msg.bones or 0, 1, function(n: number): string
+		-- The pay lands last, after the mark is stamped and the way on is up.
+		Motion.count(bones, 0, msg.bones or 0, 1.9, function(n: number): string
 			return math.floor(n + 0.5) .. " bones"
 		end)
 		local bar = Brush.bar(foot, { size = O(130, 24), pos = O(208, 11), z = 2 }, Brush.Amber)
 		bar.set(0, true)
-		later(1, function()
+		later(1.9, function()
 			bar.set(msg.nextProgress or 0)
+			if (msg.bones or 0) > 0 then
+				Sfx.play("reward")
+			end
 		end)
 		local unlocked = msg.unlocks and msg.unlocks[1]
 		if type(unlocked) == "table" then
