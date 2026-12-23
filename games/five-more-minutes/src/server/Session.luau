@@ -411,6 +411,10 @@ function Session.step(self: Session, dt: number)
 	if not d or t < self.began then
 		return
 	end
+	d.coming = 0
+	for _, m in self.members do
+		d.coming += if m.phase == "fall" then 1 else 0
+	end
 	self.owed = math.min(self.owed + dt, 0.5)
 	for _ = 1, math.floor(self.owed / STEP) do
 		self.owed -= STEP

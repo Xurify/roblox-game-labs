@@ -18,7 +18,7 @@ If code and this page disagree, this page wins until somebody measures better.
 | The one who tucks in | Goes to where it last heard you. Never runs, never stops | 9.6 studs a second, 0.38 faster each layer |
 | How many | by layer | 1, 2, 4, 4, 5, 6 |
 | Hearing | walking, on your toes, standing | 58, 17, 0 studs; within 12 it finds you anyway |
-| Folds | Crawl under, keep still: it passes. Not if it is closer than 11 studs. The fold gets flat | 10 s each, 8 in each layer |
+| Folds | Stand still at one and you creep in: it passes. Not if it is closer than 11 studs. The fold gets flat | 10 s each, 8 in each layer |
 | Alarm | They all come. What you hold at zero comes home | the last 10 s |
 | In its arms | Alone: you wake with empty hands | 2.6 s later |
 | In its arms at zero | Your thing comes home, and it moves in under your bed | |

@@ -67,6 +67,7 @@ type Fields = {
 	folds: { Fold },
 	rares: { [number]: { any } },
 	nextId: number,
+	coming: number, -- friends on their way down: the dream waits for them, and one of them may pull you out
 	early: number, -- the last layer that had its early thing
 	log: { Event },
 }
@@ -96,6 +97,7 @@ function Dream.new(deps: Deps, o: Options): Dream
 			folds = {} :: { Fold },
 			rares = {},
 			nextId = 0,
+			coming = 0,
 			early = 0,
 			log = {} :: { Event },
 		} :: Fields,
@@ -644,7 +646,7 @@ function Dream.step(self: Dream, dt: number): { Event }
 			end
 		end
 	end
-	local alone = #self:free() == 0
+	local alone = #self:free() == 0 and self.coming == 0
 	for id, p in self.people do
 		local c = p.caught
 		if c and self.t - c.at >= (if alone then Config.TuckTime else Config.Rescue) then
@@ -654,7 +656,7 @@ function Dream.step(self: Dream, dt: number): { Event }
 			self:errand(k)
 		end
 	end
-	if next(self.people) == nil then
+	if next(self.people) == nil and self.coming == 0 then
 		self.over = true
 		self:say({ what = "over" })
 	end

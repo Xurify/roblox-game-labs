@@ -234,6 +234,24 @@ return function(t)
 		t.ok(s.out and s.out.id == 1, "out")
 		t.ok(not e.over, "the other one dreams on")
 	end)
+	t.test("a friend on the way down: the dream waits, and there is time to be pulled out", function()
+		local d = new(90)
+		d.t = 20
+		only(d, 3, 0)
+		d.people[1].safe = 0
+		d.coming = 1
+		local seen = run(d, 5)
+		t.ok(seen.caught and not seen.out, "still in its arms after 5 s")
+		d.coming = 0
+		d:add(2, 6, 0)
+		t.eq(d:use(2), "pull", "pulled out")
+		d:remove(1)
+		d:remove(2)
+		d.coming = 1
+		t.ok(not run(d, 1).over, "waits")
+		d.coming = 0
+		t.ok(run(d, 1).over, "then it is over")
+	end)
 	t.test("two carry a great thing together, faster, and both bring it home", function()
 		local d = new(30, { ids = { 1, 2 } })
 		d.tuckers = {}
