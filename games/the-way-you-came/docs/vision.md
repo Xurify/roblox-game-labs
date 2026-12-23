@@ -70,8 +70,8 @@ Two to four players in one house. It works just as well alone.
 No talking needed: a few fixed calls such as "Come here", "Wait" and "Mine is close to you" do the job, and voice chat is an extra. We never record anybody's voice.
 
 ## Steps
-1. Chapter 1, playable without end: generator, the one behind you, lamps and doors, key and stairs, dollhouse, title house. First alone, then two to four players in one house (rules 1 and 2 above).
-2. Everything else with friends: two keys, the live dollhouse with knocking, the fixed calls, the truth afterwards.
+1. Chapter 1, playable without end: generator, the one behind you, lamps and doors, key and stairs, dollhouse, title house. For one player, so that the owner can test it.
+2. With friends: two to four players in one house (rules 1 and 2 above), then two keys, the live dollhouse with knocking, the fixed calls, the truth afterwards.
 3. The director, the strange rooms, pictures that know you, chapters 2 and 3.
 4. Chapters 4 and 5, the ending, the nightly house.
 
