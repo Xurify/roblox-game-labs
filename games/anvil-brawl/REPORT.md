@@ -47,6 +47,8 @@ Played by a driver with real key presses in Studio, 1600x900, times from pressin
 - Not run: the phone layout this session, and a duel since the rookie rival's damage was capped.
 
 ## 5. Scores
+
+Independent tester, 2026-12-23: **8.5 / 10**, given before the last round of fixes. The table below is the builder's own view.
 - First-minute clarity **8**: weapon in hand by 14.5 s, no text wall.
 - Game feel **8**: charge, launch, ducked slam, stamped count, own sounds.
 - Mobile comfort **6**: large buttons and a landscape layout, but no thumb has tested it.
