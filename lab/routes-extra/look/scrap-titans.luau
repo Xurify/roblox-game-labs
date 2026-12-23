@@ -32,7 +32,7 @@ return function(Lab)
 	end
 	local function hud(on)
 		for _, g in Lab.gui:GetChildren() do
-			if g:IsA("ScreenGui") and (g.Name == "Climb" or g.Name == "Hud") then g.Enabled = on end
+			if g:IsA("ScreenGui") and (g.Name == "Climb" or g.Name == "Hud" or g.Name == "BattleTop") then g.Enabled = on end
 		end
 	end
 	within(14, function() return Lab.find("OpenBox") end) Lab.wait(0.6) Lab.key("Return")

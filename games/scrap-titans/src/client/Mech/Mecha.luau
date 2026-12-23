@@ -43,17 +43,20 @@ local RINGS = {
 	{ 2.3, 2.3, -1.5, 1.2 },
 	{ 2.42, 1.7, -1.0, 0.85 },
 }
+-- The same body in smaller steps, on one flowing curve.
+local ROWS = Craft.flow(RINGS, 0.24)
 local HOLE = 1.74 -- half width of the front window
 local REAR = 1.3
-local LOWROW, HIGHROW = 5, 9 -- the front window lies between these rows
-local BACKLOW, BACKHIGH = 6, 8
+-- the windows lie between these heights
+local LOWROW, HIGHROW = -0.9, 1.42
+local BACKLOW, BACKHIGH = -0.3, 1.3
 local function bow(x: number, w: number): number
 	return 0.62 * (x / w) ^ 2
 end
 local function front(y: number, x: number): Vector3
-	for i = 1, #RINGS - 1 do
-		local p, q = RINGS[i], RINGS[i + 1]
-		if y <= q[1] or i == #RINGS - 1 then
+	for i = 1, #ROWS - 1 do
+		local p, q = ROWS[i], ROWS[i + 1]
+		if y <= q[1] or i == #ROWS - 1 then
 			local t = math.clamp((y - p[1]) / (q[1] - p[1]), 0, 1)
 			local w, z = p[2] + (q[2] - p[2]) * t, p[3] + (q[3] - p[3]) * t
 			return V(x, y, z + bow(x, w))
@@ -70,14 +73,14 @@ local function half(row: { number }): { Vector3 }
 	table.insert(out, V(hx * 0.5, y, f + bow(hx * 0.5, w)))
 	table.insert(out, V(hx, y, f + bow(hx, w)))
 	local z0 = f + bow(w - r, w)
-	for i = 1, 4 do
-		local a = (i - 0.5) / 4 * pi / 2
+	for i = 1, 7 do
+		local a = (i - 0.5) / 7 * pi / 2
 		table.insert(out, V(w - r + math.sin(a) * r, y, z0 + r - math.cos(a) * r))
 	end
 	table.insert(out, V(w + 0.03, y, (z0 + r + k) / 2 - 0.4))
 	local q = math.min(0.8, w * 0.3)
-	for i = 1, 3 do
-		local a = (i - 0.5) / 3 * pi / 2
+	for i = 1, 5 do
+		local a = (i - 0.5) / 5 * pi / 2
 		table.insert(out, V(w - q + math.cos(a) * q, y, k - q + math.sin(a) * q))
 	end
 	table.insert(out, V(math.min(REAR, w - q), y, k))
@@ -86,10 +89,10 @@ local function half(row: { number }): { Vector3 }
 end
 -- A spot on the shell: x is the distance around it from the middle of the front, y the height, z the depth.
 local function girth(p: Vector3): Vector3
-	local row = RINGS[#RINGS]
-	local y = math.clamp(p.Y, RINGS[1][1], RINGS[#RINGS][1])
-	for i = 1, #RINGS - 1 do
-		local a, c = RINGS[i], RINGS[i + 1]
+	local row = ROWS[#ROWS]
+	local y = math.clamp(p.Y, ROWS[1][1], ROWS[#ROWS][1])
+	for i = 1, #ROWS - 1 do
+		local a, c = ROWS[i], ROWS[i + 1]
 		if y <= c[1] then
 			local t = (y - a[1]) / (c[1] - a[1])
 			row = { y, a[2] + (c[2] - a[2]) * t, a[3] + (c[3] - a[3]) * t, a[4] + (c[4] - a[4]) * t }
@@ -97,12 +100,16 @@ local function girth(p: Vector3): Vector3
 		end
 	end
 	local pts = half(row)
+	local function out(i: number): Vector3 -- which way is away from the body at this corner
+		local a, c = pts[math.max(1, i - 1)], pts[math.min(#pts, i + 1)]
+		return V(a.Z - c.Z, 0, c.X - a.X).Unit
+	end
 	local left, side = math.abs(p.X), if p.X < 0 then -1 else 1
 	for i = 1, #pts - 1 do
 		local d = pts[i + 1] - pts[i]
 		if left <= d.Magnitude or i == #pts - 1 then
-			local q = pts[i] + d * (left / d.Magnitude)
-			q += V(-d.Z, 0, d.X).Unit * p.Z -- the good side of a plate is at -Z
+			local t = left / d.Magnitude
+			local q = pts[i] + d * t + out(i):Lerp(out(i + 1), math.min(t, 1)).Unit * p.Z -- its good side is at -Z
 			return V(q.X * side, q.Y, q.Z)
 		end
 		left -= d.Magnitude
@@ -112,10 +119,11 @@ end
 local function chest(b: B, inside: boolean)
 	local rows: { { number } } = {}
 	local count = 0
-	for i, row in RINGS do
+	local body = if inside then RINGS else ROWS
+	for i, row in body do
 		local right = half(row)
 		local ids = {}
-		local tone = if inside then HIDE else (if i <= 2 or i >= 10 then W else mul(W, 0.88))
+		local tone = if inside then HIDE else (if row[1] < -2.7 or row[1] > 1.8 then W else mul(W, 0.9))
 		local function add(p: Vector3)
 			if inside then
 				p = V(p.X * 0.92, p.Y * 0.95, (p.Z + 0.6) * 0.92 - 0.6)
@@ -131,14 +139,15 @@ local function chest(b: B, inside: boolean)
 		rows[i] = ids
 		count = #ids
 	end
-	local n = #half(RINGS[1])
+	local n = #half(body[1])
 	for i = 1, #rows - 1 do
 		for k = 1, count do
 			local j = k % count + 1
 			-- columns count from the middle of the front, both ways
 			local c = if k < n then k else count - k + 1
-			local window = c <= 2 and i >= LOWROW and i < HIGHROW
-			local rear = c == n - 1 and i >= BACKLOW and i < BACKHIGH
+			local y0, y1 = body[i][1] + 0.01, body[i + 1][1] - 0.01
+			local window = c <= 2 and y0 > LOWROW and y1 < HIGHROW
+			local rear = c == n - 1 and y0 > BACKLOW and y1 < BACKHIGH
 			if not window and not rear then
 				local p, q = rows[i], rows[i + 1]
 				if inside then
@@ -151,7 +160,7 @@ local function chest(b: B, inside: boolean)
 	end
 	if not inside then
 		for _, i in { 1, #rows } do
-			local mid = b:vert(V(0, RINGS[i][1], (RINGS[i][3] + RINGS[i][4]) / 2), mul(W, 0.8))
+			local mid = b:vert(V(0, body[i][1], (body[i][3] + body[i][4]) / 2), mul(W, 0.8))
 			for k = 1, count do
 				local j = k % count + 1
 				if i == 1 then
@@ -188,13 +197,13 @@ end
 
 -- What you tore off paints these: shoulder yoke, side plate and bib take the colour of its old owner.
 S.yoke = function(b: B)
-	form(b, at(1.35, 2.06, -0.15) * rot(0, 0, -0.3) * OUT, {
-		{ 0, 2.2, 0.7, 0, -0.04 },
-		{ 0.6, 3.1, 1.3 },
-		{ 1.5, 3.4, 1.5 },
-		{ 2.4, 3.0, 1.24, 0, -0.06 },
-		{ 2.84, 2.4, 0.86, 0, -0.14 },
-	}, W, { r = 0.56, bevel = 0.28, seg = 3, cuts = { 2.02 } })
+	form(b, at(1.15, 2.02, -0.15) * rot(0, 0, -0.36) * OUT, {
+		{ 0, 2.0, 0.7, 0, -0.04 },
+		{ 0.6, 2.9, 1.2 },
+		{ 1.3, 3.1, 1.36 },
+		{ 2.0, 2.8, 1.1, 0, -0.06 },
+		{ 2.34, 2.2, 0.76, 0, -0.14 },
+	}, W, { r = 0.56, bevel = 0.28 })
 end
 S.sideplate = function(b: B)
 	plate(b, CFrame.identity, {
@@ -226,22 +235,25 @@ S.hulltrim = function(b: B)
 		{ 1.4, 3.8, 0.56 },
 		{ 1.66, 3.4, 0.4, 0, -0.03 },
 	}, W, { r = 0.3, bevel = 0.18 })
-	form(b, at(0, 2.3, 0.72), {
-		{ 0, 2.9, 0.66 },
-		{ 0.7, 3.2, 0.8 },
-		{ 1.5, 3.0, 0.7 },
-		{ 1.85, 2.5, 0.5 },
-	}, W, { r = 0.3, bevel = 0.16 })
+	-- an even ring that the leather collar lies in
+	turn(b, at(0, 2.16, -0.15), {
+		{ 1.2, 0 },
+		{ 1.74, 0 },
+		{ 1.8, 0.14 },
+		{ 1.72, 0.32 },
+		{ 1.5, 0.42 },
+		{ 1.2, 0.42 },
+	}, 32, W)
 end
 -- Brass and steel.
 S.hullworks = function(b: B)
 	-- rim of the front window, laid on the shell
 	local rim = {}
-	for _, p in Craft.round({ V2(-HOLE, -0.88), V2(HOLE, -0.88), V2(HOLE, 1.42), V2(-HOLE, 1.42) }, 0.5, 3) do
+	for _, p in Craft.round({ V2(-HOLE, -0.88), V2(HOLE, -0.88), V2(HOLE, 1.42), V2(-HOLE, 1.42) }, 0.5, 7) do
 		local q = front(p.Y, p.X)
 		table.insert(rim, q + V(0, 0, 0.02))
 	end
-	hoop(b, rim, 0.13, 7, BRASS, 0.2)
+	hoop(b, rim, 0.13, 9, BRASS, 0.2)
 	for _, s in { -1, 1 } do
 		for _, y in { -0.35, 0.3, 0.95 } do
 			rivet(b, at(front(y, s * 1.98)) * rot(0, s * 0.3, 0) * ZFW, 0.09, BRASS)
@@ -282,7 +294,7 @@ S.hullworks = function(b: B)
 	end
 	-- rear window
 	local back = {}
-	for _, p in Craft.round({ V2(-1.32, -0.34), V2(1.32, -0.34), V2(1.32, 1.34), V2(-1.32, 1.34) }, 0.4, 3) do
+	for _, p in Craft.round({ V2(-1.32, -0.34), V2(1.32, -0.34), V2(1.32, 1.34), V2(-1.32, 1.34) }, 0.4, 6) do
 		table.insert(back, V(-p.X, p.Y, 1.86))
 	end
 	hoop(b, back, 0.13, 7, BRASS, 0.18)
@@ -308,11 +320,11 @@ S.hullsoft = function(b: B)
 	b:box(V(1.7, 1.9, 0.36), 0.14, at(0, -1.0, 0.78), LEATHER) -- seat back
 	-- padded collar around the neck
 	local ring = {}
-	for i = 1, 16 do
-		local a = i / 16 * 2 * pi
-		table.insert(ring, V(math.cos(a) * 1.22, 2.62, -0.15 + math.sin(a) * 1.1))
+	for i = 1, 30 do
+		local a = i / 30 * 2 * pi
+		table.insert(ring, V(math.cos(a) * 1.2, 2.66, -0.15 + math.sin(a) * 1.2))
 	end
-	hoop(b, ring, 0.25, 7, LEATHER)
+	hoop(b, ring, 0.24, 10, LEATHER)
 	-- bedroll under the rear window
 	turn(b, at(0, -1.28, 2.42) * XAX, {
 		{ 0, -1.62, CREAM },
@@ -372,10 +384,10 @@ local TALL = (HIGH - LOW).Magnitude
 local TILT = CFrame.fromMatrix((LOW + HIGH) / 2, Vector3.xAxis, (HIGH - LOW).Unit)
 S.canopy = function(b: B)
 	local path = {}
-	for _, p in Craft.round(oct(WIDE * 2, TALL, 0.2), 0.4, 2) do
+	for _, p in Craft.round(oct(WIDE * 2, TALL, 0.2), 0.4, 4) do
 		table.insert(path, TILT * V(p.X, p.Y, -0.02))
 	end
-	hoop(b, path, 0.17, 6, CREAM, 0.24)
+	hoop(b, path, 0.17, 8, CREAM, 0.24)
 	for _, x in { -1.2, 1.2 } do
 		b:box(V(0.09, TALL, 0.18), 0.04, TILT * at(x, 0, 0), DARK)
 	end
@@ -447,81 +459,78 @@ S.eyeA = function(b: B) -- two round lamps with a friendly tilt
 end
 
 -- ---------------------------------------------------------------- arms
-S.joint = function(b: B) -- the ball the arm hangs on; the orange rings say: shoot here
-	bellows(b, V(-1.0, 0, 0), V(1.1, 0, 0), 0.74, 0.74, 5, DARK, 16)
-	for _, x in { -0.46, 0.46 } do
-		turn(b, at(x, 0, 0) * XAX, {
-			{ 0.72, -0.2 },
-			{ 0.92, -0.16 },
-			{ 0.92, 0.16 },
-			{ 0.72, 0.2 },
-		}, 18, Color3.fromRGB(255, 142, 44))
+S.joint = function(b: B) -- the ball the arm hangs on; the orange band says: shoot here
+	local ball: { { any } } = {}
+	for i = 0, 10 do
+		local a = i / 10 * pi
+		table.insert(ball, { math.max(0, math.sin(a) * 1.12), -math.cos(a) * 1.12 })
 	end
-	turn(
-		b,
-		at(-0.98, 0, 0) * XAX,
-		{ { 0.7, -0.2 }, { 1.12, -0.16 }, { 1.12, 0.02 }, { 0.98, 0.12 }, { 0.7, 0.12 } },
-		18,
-		BRASS
-	)
+	turn(b, at(0.1, 0, 0) * XAX, ball, 24, STEEL)
+	turn(b, at(0.1, 0, 0) * XAX, {
+		{ 1.02, -0.26, Craft.INK },
+		{ 1.2, -0.2 },
+		{ 1.24, -0.1 },
+		{ 1.24, 0.1 },
+		{ 1.2, 0.2 },
+		{ 1.02, 0.26, Craft.INK },
+	}, 24, Craft.HOT)
+	-- the cup on the body
+	turn(b, at(-0.98, 0, 0) * XAX, {
+		{ 0.9, -0.5 },
+		{ 1.42, -0.46 },
+		{ 1.5, -0.3 },
+		{ 1.5, 0 },
+		{ 1.36, 0.16 },
+		{ 0.96, 0.2, INK },
+	}, 24, BRASS)
 end
--- The shared skeleton of an arm: a steel upper arm that hangs in the shoulder shell.
+-- Your own arm: a steel socket ring that closes around the ball of the shoulder.
 S.armworks = function(b: B)
-	form(
-		b,
-		at(0, 0.6, 0) * DOWN,
-		{ { 0, 1.2, 1.2 }, { 1.1, 1.0, 1.1 }, { 2.2, 0.86, 0.96 } },
-		DARK,
-		{ r = 0.3, bevel = 0.1 }
-	)
-	bellows(b, V(0, -0.62, 0), V(0, -1.12, 0), 0.72, 0.72, 2, HIDE, 14)
-	for _, s in { -1, 1 } do
-		b:lathe({ V2(0.1, -1.7), V2(0.1, -0.4) }, 7, at(s * 0.44, 0, 0.5), STEEL)
-		b:lathe({ V2(0.17, -1.1), V2(0.17, -0.2) }, 7, at(s * 0.44, 0, 0.5), BRASS)
-	end
-	drum(b, at(1.54, 0.34, 0) * XAX, 0.5, 0.34, BRASS, STEEL)
+	turn(b, at(-1.12, 0.02, 0) * XAX, {
+		{ 0.7, -0.2, INK },
+		{ 1.1, -0.24 },
+		{ 1.26, -0.1 },
+		{ 1.26, 0.3 },
+		{ 0.9, 0.5 },
+	}, 22, STEEL)
+	drum(b, at(1.5, 0.62, 0) * XAX, 0.56, 0.3, BRASS, STEEL)
 end
 S.pauldron = function(b: B)
-	form(b, at(-1.3, 0.5, 0) * OUT, {
-		{ 0, 2.2, 1.7, 0, 0 },
-		{ 0.6, 3.0, 2.44, 0, 0.1 },
-		{ 1.5, 3.2, 2.66, 0, 0.08 },
-		{ 2.3, 2.76, 2.2, 0, -0.08 },
-		{ 2.8, 2.0, 1.5, 0, -0.2 },
-	}, W, { r = 0.86, bevel = 0.36, seg = 3, cuts = { 0.66 } })
-	-- a lower lame, so the shoulder reads as layers
-	form(
-		b,
-		at(-0.8, -0.82, 0) * OUT,
-		{ { 0, 2.3, 0.5 }, { 1.1, 2.6, 0.6, 0, -0.04 }, { 2.1, 2.1, 0.46, 0, -0.1 } },
-		W,
-		{
-			r = 0.2,
-			bevel = 0.16,
-		}
-	)
+	-- the cap: it sits on the arm, moves with it, and reaches in over the joint
+	form(b, at(-1.72, 0.72, 0) * OUT, {
+		{ 0, 2.2, 1.4, 0, 0.1 },
+		{ 0.6, 3.1, 2.2, 0, 0.14 },
+		{ 1.6, 3.5, 2.56, 0, 0.1 },
+		{ 2.6, 3.2, 2.2, 0, -0.06 },
+		{ 3.24, 2.3, 1.5, 0, -0.26 },
+	}, W, { r = 0.92, bevel = 0.4, seg = 3, cuts = { 0.52 } })
+	-- the upper arm: a sleeve that ends in the hinge of the elbow
+	form(b, at(0, 0, 0.16) * DOWN, {
+		{ 0, 1.9, 2.0 },
+		{ 0.6, 2.06, 2.2 },
+		{ 1.3, 2.0, 2.1 },
+		{ 1.95, 1.8, 1.6, 0, -0.1 },
+	}, W, { r = 0.7, bevel = 0.3, seg = 3, cuts = { 0.86 } })
 end
 S.forearmworks = function(b: B)
-	drum(b, at(0, 0.72, 0.1) * XAX, 0.66, 1.72, STEEL, BRASS)
-	turn(b, at(0, -0.3, -1.12) * ZFW, { { 1.0, -0.1 }, { 1.26, -0.04 }, { 1.26, 0.18 }, { 1.0, 0.26 } }, 18, BRASS)
-	drum(b, at(0, -0.3, 1.4) * ZBK, 0.62, 0.3, STEEL, BRASS)
+	Craft.hinge(b, at(0, 0.62, 0.34) * XAX, 0.82, 2.74)
+	turn(
+		b,
+		at(0, -0.3, -1.12) * ZFW,
+		{ { 1.0, -0.1 }, { 1.3, -0.04 }, { 1.34, 0.08 }, { 1.26, 0.22 }, { 1.0, 0.26 } },
+		24,
+		BRASS
+	)
+	drum(b, at(0, -0.36, 1.5) * ZBK, 0.66, 0.3, STEEL, BRASS)
 end
 S.forearm = function(b: B) -- a gauntlet that holds the weapon out in front
-	form(b, at(0, -0.3, 1.38), {
-		{ 0, 1.6, 1.6 },
-		{ 0.45, 2.1, 2.1 },
-		{ 1.4, 2.42, 2.4 },
-		{ 2.3, 2.5, 2.46 },
-		{ 2.6, 2.3, 2.26 },
-	}, W, { r = 0.7, bevel = 0.24, seg = 3, cuts = { 1.9 } })
-	-- elbow guard
-	form(
-		b,
-		at(0, 0.5, 1.62) * rot(-0.7, 0, 0),
-		{ { 0, 0.9, 0.3 }, { 0.5, 1.3, 0.4 }, { 1.1, 1.2, 0.3 } },
-		W,
-		{ r = 0.14, bevel = 0.1 }
-	)
+	form(b, at(0, -0.3, 1.48), {
+		{ 0, 1.7, 1.7, 0, 0 },
+		{ 0.5, 2.2, 2.3, 0, 0.04 },
+		{ 1.4, 2.46, 2.5, 0, 0.02 },
+		{ 2.3, 2.6, 2.54 },
+		{ 2.72, 2.4, 2.36 },
+	}, W, { r = 0.74, bevel = 0.3, seg = 3, cuts = { 2.1 } })
 end
 
 -- The first weapon: a big fist with a twin popgun strapped on top.
@@ -581,107 +590,131 @@ end
 
 -- ---------------------------------------------------------------- hips and legs, drawn down from their own pivots
 S.pelvis = function(b: B)
-	form(b, at(0, 0.86, -0.1) * DOWN, { { 0, 2.0, 1.9 }, { 0.6, 2.3, 2.0 }, { 1.4, 1.7, 1.7 }, { 2.0, 0.9, 1.2 } }, W, {
-		r = 0.4,
-		bevel = 0.2,
-	})
-	plate(b, at(0, 0.02, -1.12) * rot(-0.12, 0, 0), {
-		V2(0.34, -0.86),
-		V2(0.66, 0.1),
-		V2(0.66, 0.62),
-		V2(-0.66, 0.62),
-		V2(-0.66, 0.1),
-		V2(-0.34, -0.86),
-	}, 0.3, W, { bevel = 0.1, line = 0.1, round = 0.2 })
+	-- a wide belt that rides over both hip joints, and the seat between them
+	form(b, at(0, 0.98, 0) * DOWN, {
+		{ 0, 2.9, 2.0 },
+		{ 0.3, 4.1, 2.6 },
+		{ 0.62, 4.3, 2.7 },
+		{ 0.96, 4.0, 2.4 },
+	}, W, { r = 0.7, bevel = 0.24, seg = 3 })
+	form(b, at(0, 0.3, 0) * DOWN, {
+		{ 0, 2.1, 2.3 },
+		{ 0.6, 2.0, 2.2 },
+		{ 1.3, 1.4, 1.6 },
+		{ 1.7, 0.8, 1.0 },
+	}, W, { r = 0.5, bevel = 0.24 })
+	plate(b, at(0, 0.0, -1.34) * rot(-0.16, 0, 0), {
+		V2(0.4, -1.1),
+		V2(0.82, 0.1),
+		V2(0.82, 0.8),
+		V2(-0.82, 0.8),
+		V2(-0.82, 0.1),
+		V2(-0.4, -1.1),
+	}, 0.36, W, { bevel = 0.14, line = 0.12, round = 0.24 })
 end
-S.pelvisworks = function(b: B) -- the axle the legs turn on
+S.pelvisworks = function(b: B) -- the balls the legs turn on, each in a brass cup
 	for _, s in { -1, 1 } do
-		drum(b, at(s * 1.7, 0, 0) * rot(0, 0, -s * pi / 2), 0.72, 2.0, STEEL, BRASS)
+		local ball: { { any } } = {}
+		for i = 0, 9 do
+			local a = i / 9 * pi
+			table.insert(ball, { math.max(0, math.sin(a) * 1.02), -math.cos(a) * 1.02 })
+		end
+		turn(b, at(s * 1.98, 0, 0) * rot(0, 0, -s * pi / 2), ball, 22, STEEL)
+		turn(b, at(s * 1.1, 0, 0) * rot(0, 0, -s * pi / 2), {
+			{ 0.7, -0.2 },
+			{ 1.06, -0.14 },
+			{ 1.1, 0 },
+			{ 1.02, 0.2 },
+			{ 0.8, 0.22, INK },
+		}, 22, BRASS)
+		drum(b, at(s * 3.0, 0, 0) * rot(0, 0, -s * pi / 2), 0.5, 0.6, STEEL)
 	end
 end
-S.hipball = function(b: B) -- the hip plate, hung outside the joint
-	form(b, at(0.72, 0.78, -0.05) * rot(0, 0, 0.2) * DOWN, {
-		{ 0, 0.7, 1.5 },
-		{ 0.5, 0.9, 2.1 },
-		{ 1.5, 0.8, 2.2 },
-		{ 2.1, 0.6, 1.5 },
-	}, W, { r = 0.32, bevel = 0.18, cuts = { 1.62 } })
+S.hipball = function(b: B) -- the hip plate: a skirt over the top of the thigh
+	form(b, at(1.12, 1.06, 0) * rot(0, 0, 0.13) * DOWN, {
+		{ 0, 0.6, 1.7 },
+		{ 0.5, 0.86, 2.5 },
+		{ 1.3, 0.86, 2.8 },
+		{ 2.1, 0.7, 2.4 },
+		{ 2.5, 0.5, 1.7 },
+	}, W, { r = 0.4, bevel = 0.24, cuts = { 2.0 } })
 end
 S.thigh = function(b: B)
-	form(
-		b,
-		at(0, -0.62, -0.1) * DOWN,
-		{ { 0, 1.0, 1.1 }, { 0.5, 1.5, 1.66 }, { 1.4, 1.46, 1.6 }, { 1.95, 1.1, 1.2 } },
-		W,
-		{
-			r = 0.44,
-			bevel = 0.2,
-		}
-	)
+	form(b, at(0, -0.1, 0) * DOWN, {
+		{ 0, 1.7, 1.8 },
+		{ 0.4, 2.1, 2.3 },
+		{ 1.2, 2.06, 2.24 },
+		{ 1.9, 1.7, 1.8 },
+		{ 2.36, 1.46, 1.5 },
+	}, W, { r = 0.76, bevel = 0.3, seg = 3, cuts = { 1.7 } })
 end
 S.thighworks = function(b: B)
-	form(b, at(0, -0.1, 0.05) * DOWN, { { 0, 0.9, 0.9 }, { 3.0, 0.8, 0.86 } }, DARK, { r = 0.26, bevel = 0.1 })
-	bellows(b, V(0, -2.46, 0.05), V(0, -3.0, 0.05), 0.68, 0.68, 2, HIDE, 14)
-	for _, s in { -1, 1 } do
-		b:lathe({ V2(0.09, -3.1), V2(0.09, -1) }, 7, at(s * 0.42, 0, 0.82), STEEL)
-		b:lathe({ V2(0.16, -2.0), V2(0.2, -1.94), V2(0.2, -0.5), V2(0.14, -0.44) }, 7, at(s * 0.42, 0, 0.82), BRASS)
-	end
+	form(b, at(0, -0.1, 0.05) * DOWN, { { 0, 1.0, 1.0 }, { 3.0, 0.9, 0.96 } }, DARK, { r = 0.26, bevel = 0.1 })
+	bellows(b, V(0, -2.3, 0), V(0, -2.95, 0), 0.84, 0.84, 2, HIDE, 16)
+	-- one thick piston behind the leg
+	turn(b, at(0, 0, 1.2), {
+		{ 0.2, -3.2 },
+		{ 0.22, -3.16 },
+		{ 0.22, -2.1 },
+		{ 0.32, -2.06, BRASS },
+		{ 0.42, -1.98, BRASS },
+		{ 0.42, -1.74, BRASS },
+		{ 0.34, -1.7, DARK },
+		{ 0.34, -0.8, DARK },
+		{ 0.42, -0.76, BRASS },
+		{ 0.42, -0.6, BRASS },
+		{ 0.2, -0.5, BRASS },
+	}, 14, STEEL)
 end
 S.shin = function(b: B)
-	form(b, at(0, -0.42, 0) * DOWN, {
-		{ 0, 1.5, 1.5 },
-		{ 0.5, 1.9, 2.0, 0, 0 },
-		{ 1.6, 2.24, 2.5, 0, 0.06 },
-		{ 2.5, 2.4, 2.7, 0, 0.04 },
-		{ 2.86, 2.2, 2.46, 0, 0.02 },
-	}, W, { r = 0.7, bevel = 0.24, seg = 3, cuts = { 0.72 } })
+	form(b, at(0, -0.4, 0) * DOWN, {
+		{ 0, 1.6, 1.6 },
+		{ 0.5, 2.1, 2.2, 0, 0 },
+		{ 1.5, 2.5, 2.8, 0, 0.08 },
+		{ 2.4, 2.66, 3.0, 0, 0.06 },
+		{ 2.84, 2.4, 2.7, 0, 0.02 },
+	}, W, { r = 0.8, bevel = 0.3, seg = 3, cuts = { 0.8 } })
 	-- knee cap
-	form(
-		b,
-		at(0, 0.02, -0.42),
-		{ { 0, 1.5, 1.6 }, { 0.42, 1.44, 1.5 }, { 0.72, 1.0, 1.04 } },
-		W,
-		{ r = 0.5, bevel = 0.22, seg = 3 }
-	)
+	form(b, at(0, 0.02, -0.5), {
+		{ 0, 1.6, 1.8 },
+		{ 0.4, 1.6, 1.76 },
+		{ 0.72, 1.3, 1.44 },
+		{ 0.9, 0.9, 1.0 },
+	}, W, { r = 0.6, bevel = 0.24, seg = 3 })
 end
 S.shinworks = function(b: B)
-	drum(b, XAX, 0.62, 1.84, STEEL, BRASS)
-	turn(b, at(0, 0.02, -0.62) * ZFW, { { 0.7, -0.1 }, { 0.88, -0.06 }, { 0.88, 0.08 }, { 0.74, 0.14 } }, 16, BRASS)
-	turn(
-		b,
-		at(0, -3.2, 0) * rot(0, pi / 16, 0),
-		{ { 0.9, -0.24 }, { 1.0, -0.2 }, { 1.0, 0.2 }, { 0.9, 0.24 } },
-		14,
-		DARK
-	)
-	vents(b, at(0, -1.95, 1.3) * BACK * rot(-0.06, 0, 0), 0.8, 0.8, 3, STEEL)
+	Craft.hinge(b, XAX, 0.8, 2.3)
+	turn(b, at(0, -3.26, 0), { { 1.0, -0.26 }, { 1.2, -0.2 }, { 1.24, 0 }, { 1.2, 0.2 }, { 1.0, 0.26 } }, 20, HIDE)
+	vents(b, at(0, -1.95, 1.46) * BACK * rot(-0.06, 0, 0), 0.9, 0.8, 3, STEEL)
 end
-S.foot = function(b: B) -- pivot at the ankle, sole 0.92 below
-	form(b, at(0, -0.3, 1.5), {
-		{ 0, 1.7, 0.7, 0, -0.1 },
-		{ 0.5, 2.3, 1.0, 0, 0 },
-		{ 1.6, 2.5, 1.14, 0, 0.04 },
-		{ 2.6, 2.8, 0.98, 0, -0.04 },
-		{ 3.5, 2.74, 0.8, 0, -0.14 },
-		{ 3.86, 2.3, 0.56, 0, -0.24 },
-	}, W, { r = 0.4, bevel = 0.24, seg = 2, cuts = { 2.45 } })
+S.foot = function(b: B) -- pivot at the ankle, sole 0.92 below; the biggest boots in the valley
+	form(b, at(0, -0.2, 1.95), {
+		{ 0, 2.2, 0.9, 0, -0.1 },
+		{ 0.6, 2.9, 1.3, 0, 0.02 },
+		{ 1.7, 3.2, 1.6, 0, 0.14 },
+		{ 2.7, 3.4, 1.4, 0, 0.04 },
+		{ 3.6, 3.5, 1.1, 0, -0.1 },
+	}, W, { r = 0.56, bevel = 0.3, seg = 3 })
 end
 S.footworks = function(b: B)
-	form(
-		b,
-		at(0, -0.76, 1.66),
-		{ { 0, 1.9, 0.3 }, { 0.6, 2.5, 0.3 }, { 2.7, 3.0, 0.3 }, { 3.7, 2.9, 0.3 }, { 4.16, 2.3, 0.26 } },
-		DARK,
-		{
-			r = 0.1,
-			bevel = 0.1,
-			seg = 1,
-		}
-	)
-	drum(b, XAX, 0.52, 1.7, STEEL, BRASS)
-	for _, s in { -1, 1 } do
-		rivet(b, at(s * 0.78, 0.17, -1.62) * rot(-0.16, 0, 0), 0.12, BRASS)
-	end
+	-- thick sole with a heel
+	form(b, at(0, -0.74, 2.1), {
+		{ 0, 2.3, 0.36 },
+		{ 0.6, 3.1, 0.38 },
+		{ 2.6, 3.5, 0.38 },
+		{ 4.4, 3.9, 0.38 },
+		{ 5.1, 3.5, 0.38 },
+		{ 5.5, 2.7, 0.34 },
+	}, DARK, { r = 0.12, bevel = 0.1, seg = 1 })
+	-- toe cap, and the brass band that holds it
+	form(b, at(0, -0.24, -1.34), {
+		{ 0, 3.5, 1.1, 0, 0 },
+		{ 0.6, 3.66, 1.16, 0, 0 },
+		{ 1.3, 3.4, 1.02, 0, -0.06 },
+		{ 1.96, 2.6, 0.72, 0, -0.18 },
+	}, STEEL, { r = 0.56, bevel = 0.34, seg = 3 })
+	form(b, at(0, -0.2, -1.2), { { 0, 3.72, 1.24 }, { 0.32, 3.76, 1.22 } }, BRASS, { r = 0.56, bevel = 0.08, seg = 3 })
+	Craft.hinge(b, XAX, 0.6, 2.1)
 end
 
 return { Draw = S, Mirror = { "yoke", "sideplate", "pauldron", "armworks", "hipball" } }

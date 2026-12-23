@@ -31,7 +31,7 @@ return function(Lab)
 	end
 	local function hud(on)
 		for _, g in Lab.gui:GetChildren() do
-			if g:IsA("ScreenGui") and (g.Name == "Climb" or g.Name == "Hud") then g.Enabled = on end
+			if g:IsA("ScreenGui") and (g.Name == "Climb" or g.Name == "Hud" or g.Name == "BattleTop") then g.Enabled = on end
 		end
 	end
 	within(14, function() return Lab.find("OpenBox") end) Lab.wait(0.6) Lab.key("Return")
@@ -41,7 +41,8 @@ return function(Lab)
 for i = 1, 5 do
 		within(14, function() return rung >= i end) Lab.wait(2.6) hud(false)
 		around(mech(false), "foe" .. i, 24, 2, 25, -1)
-		around(mech(false), "foe" .. i .. "_near", -20, 1, 13, 1)
+		around(mech(false), "foe" .. i .. "_near", -20, 1, 26, 1, 20)
+		around(mech(false), "foe" .. i .. "_legs", 34, 0, 26, -6.5, 24)
 		around(mech(false), "foe" .. i .. "_back", 200, 4, 25, -1)
 		remotes.Tester:FireServer("climb", "next") Lab.wait(0.7)
 		if i == 5 then break end

@@ -20,10 +20,10 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 Craft.W = Color3.new(1, 1, 1)
-Craft.STEEL = rgb(104, 118, 138)
+Craft.STEEL = rgb(96, 112, 136)
 Craft.DARK = rgb(62, 72, 90)
 Craft.INK = rgb(30, 33, 44)
-Craft.BRASS = rgb(232, 176, 88)
+Craft.BRASS = rgb(222, 150, 52)
 Craft.LEATHER = rgb(156, 92, 58)
 Craft.HIDE = rgb(112, 64, 44)
 Craft.CREAM = rgb(250, 238, 212)
@@ -81,7 +81,46 @@ export type Form = {
 	cuts: { number }?, -- engraved lines around the form, by distance along it
 	face: number?, -- brightness of the flat faces, edges are 1
 	seg: number?, -- points in a corner arc (default 2 steps)
+	hard: boolean?, -- keep the stations as kinks instead of one flowing curve
 }
+
+-- Puts more stations between the given ones, on a curve that never swings past them: a swelling form then
+-- bends in one sweep instead of showing a facet for every station.
+local function flow(st: { { number } }, step: number): { { number } }
+	local n = #st
+	local function slope(i: number, k: number): number
+		if i == 1 or i == n then
+			local a, c = if i == 1 then st[1] else st[n - 1], if i == 1 then st[2] else st[n]
+			return ((c[k] or 0) - (a[k] or 0)) / math.max(1e-4, c[1] - a[1])
+		end
+		local p, q, s = st[i - 1], st[i], st[i + 1]
+		local d0 = ((q[k] or 0) - (p[k] or 0)) / math.max(1e-4, q[1] - p[1])
+		local d1 = ((s[k] or 0) - (q[k] or 0)) / math.max(1e-4, s[1] - q[1])
+		return if d0 * d1 <= 0 then 0 else 2 * d0 * d1 / (d0 + d1)
+	end
+	local out = {}
+	for i = 1, n - 1 do
+		local a, c = st[i], st[i + 1]
+		local h = c[1] - a[1]
+		local steps = math.max(1, math.round(h / step))
+		for j = 0, steps - 1 do
+			local t = j / steps
+			local t2, t3 = t * t, t * t * t
+			local row = { a[1] + h * t }
+			for k = 2, 5 do
+				row[k] = (2 * t3 - 3 * t2 + 1) * (a[k] or 0)
+					+ (t3 - 2 * t2 + t) * h * slope(i, k)
+					+ (3 * t2 - 2 * t3) * (c[k] or 0)
+					+ (t3 - t2) * h * slope(i + 1, k)
+			end
+			table.insert(out, row)
+		end
+	end
+	table.insert(out, st[n])
+	return out
+end
+
+Craft.flow = flow
 
 -- A rounded box that may swell and taper: stations {along, width, height, x?, y?} travel along the look vector.
 function Craft.form(b: B, cf: CFrame, st: { { number } }, color: Color3, form: Form?)
@@ -93,6 +132,12 @@ function Craft.form(b: B, cf: CFrame, st: { { number } }, color: Color3, form: F
 	end
 	local r0 = o.r or size * 0.33
 	local seg = o.seg or 2
+	if r0 >= 0.3 then
+		seg += 1
+	end
+	if #st >= 4 and not o.hard then
+		st = flow(st, math.max(0.24, (last[1] - first[1]) / 14))
+	end
 	local bevel = math.min(o.bevel or 0.2, (last[1] - first[1]) * 0.45, size * 0.45)
 	local lit, face, dark = color, mul(color, o.face or FACE), mul(color, CREASE)
 	local function where(z: number): (number, number, number, number)
@@ -216,7 +261,18 @@ export type Plate = {
 -- An armour plate: a convex outline in XY (counter-clockwise), its good side to -Z of cf.
 function Craft.plate(b: B, cf: CFrame, outline: { Vector2 }, depth: number, color: Color3, plate: Plate?)
 	local o: Plate = plate or {}
-	local base = Craft.round(outline, o.round or 0.3, o.seg)
+	local base = Craft.round(outline, o.round or 0.3, o.seg or (if o.wrap then 4 else 3))
+	if o.wrap then -- short edges, so that a bent plate follows its body instead of cutting the corner
+		local fine = {}
+		for i, p in base do
+			local q = base[i % #base + 1]
+			local steps = math.max(1, math.ceil((q - p).Magnitude / 0.34))
+			for k = 0, steps - 1 do
+				table.insert(fine, p:Lerp(q, k / steps))
+			end
+		end
+		base = fine
+	end
 	local reach = 0
 	for _, p in base do
 		reach = math.max(reach, p.Magnitude)
@@ -295,9 +351,27 @@ end
 -- A turned part with soft edges: profile {radius, height, colour?}. Its axis is Y of cf.
 function Craft.turn(b: B, cf: CFrame, profile: { { any } }, sides: number, color: Color3)
 	local pts, cols = {}, {}
+	local wide = 0
+	for _, p in profile do
+		wide = math.max(wide, p[1])
+	end
+	if sides > 8 then -- big rims are seen from close by and need more corners
+		sides = math.max(sides, math.min(40, 2 * math.floor(6 + wide * 10)))
+	end
 	for i, p in profile do
 		pts[i] = V2(p[1], p[2])
-		cols[i] = (p[3] or color) :: Color3
+		local c = (p[3] or color) :: Color3
+		-- an edge that sticks out catches the light, a groove holds the dark
+		if i > 1 and i < #profile then
+			local a, z = profile[i - 1], profile[i + 1]
+			local d0, d1 = V2(p[1] - a[1], p[2] - a[2]), V2(z[1] - p[1], z[2] - p[2])
+			if d0.Magnitude > 1e-3 and d1.Magnitude > 1e-3 then
+				d0, d1 = d0.Unit, d1.Unit
+				local bend = d0.X * d1.Y - d0.Y * d1.X
+				c = mul(c, if bend > 0 then 1 + bend * 0.1 else 1 + bend * 0.32)
+			end
+		end
+		cols[i] = c
 	end
 	b:lathe(pts, sides, cf, cols)
 end
@@ -326,9 +400,32 @@ function Craft.rivet(b: B, cf: CFrame, r: number, color: Color3)
 		b,
 		cf,
 		{ { r, -0.04, mul(color, 0.6) }, { r, r * 0.3 }, { r * 0.6, r * 0.75 }, { 0, r * 0.85 } },
-		7,
+		8,
 		color
 	)
+end
+
+-- A hinge that carries a limb: a steel barrel between two brass discs with a dark gap. Axis Y of cf.
+function Craft.hinge(b: B, cf: CFrame, r: number, len: number)
+	local h = len / 2
+	Craft.turn(b, cf, {
+		{ 0, -h - 0.06, Craft.STEEL },
+		{ r * 0.4, -h - 0.06, Craft.STEEL },
+		{ r * 0.46, -h, mul(Craft.BRASS, 0.5) },
+		{ r * 0.9, -h },
+		{ r, -h + 0.08 },
+		{ r, -h + 0.3 },
+		{ r * 0.84, -h + 0.34, Craft.INK },
+		{ r * 0.84, -h + 0.42, Craft.STEEL },
+		{ r * 0.84, h - 0.42, Craft.STEEL },
+		{ r * 0.84, h - 0.34, Craft.INK },
+		{ r, h - 0.3 },
+		{ r, h - 0.08 },
+		{ r * 0.9, h },
+		{ r * 0.46, h, mul(Craft.BRASS, 0.5) },
+		{ r * 0.4, h + 0.06, Craft.STEEL },
+		{ 0, h + 0.06, Craft.STEEL },
+	}, 18, Craft.BRASS)
 end
 
 -- A ribbed sleeve between two points: gaiters, hoses, bellows.
@@ -407,10 +504,22 @@ function Craft.strap(b: B, cf: CFrame, w: number, h: number, r: number, wide: nu
 end
 
 export type Glaze = { low: number?, reach: number?, ao: number?, mud: number? }
+-- Which metal a colour belongs to: 1 brass, 2 steel, 0 neither.
+local function metalOf(c: Color3): number
+	local m = math.max(c.R, c.G, c.B)
+	if m < 0.16 then
+		return 0
+	end
+	local function near(q: Color3): boolean
+		local k = math.max(q.R, q.G, q.B)
+		return math.abs(c.R / m - q.R / k) + math.abs(c.G / m - q.G / k) + math.abs(c.B / m - q.B / k) < 0.07
+	end
+	return if near(Craft.BRASS) then 1 elseif near(Craft.STEEL) or near(Craft.DARK) then 2 else 0
+end
 -- The last coat: light from above, darkness in the joints, a cool shift in the shadows.
 function Craft.glaze(b: B, glaze: Glaze?)
 	local o: Glaze = glaze or {}
-	local low: number, reach: number, strength: number = o.low or 0.86, o.reach or 0.9, o.ao or 1
+	local low: number, reach: number, strength: number = o.low or 0.76, o.reach or 0.9, o.ao or 1
 	local mud: number = o.mud or 0
 	local p, c, f = b.p, b.c, b.f
 	local n = #p
@@ -543,15 +652,28 @@ function Craft.glaze(b: B, glaze: Glaze?)
 		end
 		local ao = math.clamp(occ * 1.5 * strength, 0, 0.72)
 		local t = (q.Y - lo) / span
-		local k = low + (1 - low) * t
+		local k = low + (1.04 - low) * t ^ 0.8
 		k *= if ny < 0 then 1 + ny * 0.26 else 1
-		k *= 1 + math.noise(q.X * 0.7, q.Y * 0.7, q.Z * 0.7) * 0.05
+		k *= 1 + math.noise(q.X * 0.7, q.Y * 0.7, q.Z * 0.7) * 0.02
 		local col = c[i]
+		local metal = metalOf(col)
+		if metal > 0 then
+			-- what polished metal mirrors in this valley: pale sky above, a dark tree line, warm grass below
+			local up = ny + nx * 0.12
+			local shine = if up > 0.15
+				then 0.98 + 0.5 * math.exp(-((up - 0.62) / 0.24) ^ 2)
+				elseif up > -0.3 then 0.98 - 0.42 * math.sin((0.15 - up) / 0.45 * pi / 2)
+				else 0.56 + 0.3 * math.clamp((-0.3 - up) / 0.5, 0, 1)
+			col = if metal == 1
+				then Color3.new(col.R * shine, col.G * shine ^ 1.25, col.B * shine ^ 1.7)
+				else Color3.new(col.R * shine, col.G * shine, col.B * shine ^ 0.9)
+		end
 		local dim = 1 - ao
-		-- shadows lose red and green first, so they turn a little blue instead of grey
-		local r = col.R * k * dim
-		local g = col.G * k * (dim + ao * 0.03)
-		local bl = col.B * (k + (1 - k) * 0.35) * (dim + ao * 0.1)
+		-- shadows lose red and green first, so they turn a little blue instead of grey;
+		-- and paint low on a body glows warm instead of going dull
+		local r = col.R * (if k < 1 then k ^ 0.7 else k) * dim
+		local g = col.G * k * (dim + ao * 0.02)
+		local bl = col.B * k * (dim + ao * 0.08)
 		if mud > 0 then
 			local d = math.clamp((lo + mud - q.Y) / mud + math.noise(q.X * 1.3, q.Y, q.Z * 1.3) * 0.5, 0, 1) * 0.45
 			r, g, bl = r + (0.42 - r) * d, g + (0.36 - g) * d, bl + (0.24 - bl) * d

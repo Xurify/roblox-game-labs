@@ -28,6 +28,7 @@ export type Scheme = {
 	eye: Color3,
 	head: string,
 	pod: Pod?, -- the cabin, for machines with a pilot
+	knee: number?, -- -1 for a machine whose knees bend backwards, like a bird's
 }
 export type Piece = {
 	key: number, -- index of the block in the list handed in
@@ -116,44 +117,68 @@ end
 
 -- The five machines of the climb, by the paint they come in: the ending of their sculpts, their second colour,
 -- the light in their eyes, their legs ("" are your own) and where the head sits.
-type Kin = { ending: string, second: Color3, eye: Color3, legs: string, head: Vector3 }
+type Kin = {
+	ending: string,
+	coat: Color3, -- the paint, a little calmer than in the shop
+	second: Color3,
+	eye: Color3,
+	legs: string,
+	head: Vector3,
+	hips: string, -- the plate over the hip, "" for none
+	knee: number?,
+}
 local KIN: { [string]: Kin } = {
 	cobalt = {
 		ending = "Pot",
+		coat = rgb(56, 104, 190),
 		second = rgb(240, 240, 232),
 		eye = rgb(255, 176, 60),
-		legs = "B",
+		legs = "P",
 		head = Vector3.new(0, 3.3, 0),
+		hips = "",
 	},
 	plum = {
 		ending = "Fuse",
+		coat = rgb(128, 84, 160),
 		second = rgb(196, 190, 206),
 		eye = rgb(214, 150, 255),
-		legs = "",
+		legs = "F",
 		head = Vector3.new(0, 3.0, 0),
+		hips = "hipballF",
 	},
 	ember = {
 		ending = "Stove",
+		coat = rgb(222, 88, 48),
 		second = rgb(92, 86, 94),
 		eye = rgb(255, 190, 70),
 		legs = "B",
 		head = Vector3.new(0, 2.5, -1.2),
+		hips = "",
 	},
 	mint = {
 		ending = "Hawk",
+		coat = rgb(92, 192, 160),
 		second = rgb(247, 238, 214),
 		eye = rgb(255, 226, 70),
 		legs = "C",
 		head = Vector3.new(0, 3.5, -0.7),
+		hips = "",
+		knee = -1,
 	},
 	gold = {
 		ending = "King",
+		coat = rgb(188, 124, 48),
 		second = rgb(66, 128, 106),
 		eye = rgb(255, 120, 60),
-		legs = "",
+		legs = "K",
 		head = Vector3.new(0, 3.9, -0.2),
+		hips = "hipballK",
 	},
 }
+local PULL = 0.7 -- arms are drawn this much closer to the body than their colliders
+-- The guns on your shoulders and back are drawn smaller than the one big arm, and the one on your back stands
+-- beside your head instead of over it.
+local MOUNT = 0.72
 
 local MAIN: { [string]: boolean } = {
 	intake = true,
@@ -256,6 +281,7 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			and heart.paint
 		then KIN[heart.paint :: string]
 		else nil -- a machine that is a character from head to toe
+	scheme.knee = if whole then whole.knee else nil
 	local out: { Piece } = {}
 	for i, b in blocks do
 		local kin = if b.paint then KIN[b.paint :: string] else nil
@@ -278,8 +304,26 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			if coat and (kind == "weapon" or kind == "cockpit") then
 				tintOver = Defs.color(coat.color)
 			end
+			if kin and not b.mut then
+				tintOver = kin.coat
+			end
 		end
 		local big = b.big or 1
+		-- What is worn on a shoulder or the back, seen from the block it belongs to.
+		local worn = CFrame.identity
+		if b.big and ax <= 1 and dy >= 1 and scheme.pod then
+			big *= MOUNT
+			if ax == 0 then
+				worn = CFrame.new(2.35, -1.9, 0.5)
+			else
+				worn = CFrame.new(0.35 * side, -0.4, if kind == "weapon" then 0 else -0.62 * (b.big :: number))
+			end
+		elseif group ~= "torso" and ax >= 3 then
+			worn = CFrame.new(-PULL * side, 0, 0)
+		end
+		if ax == 0 and dy >= 2 and b.big and scheme.pod then
+			continue -- the second pair of guns is part of the first
+		end
 		local function put(name: string, cf: CFrame?, extra: Extra?)
 			local e: Extra = extra or {}
 			local file = if side < 0 and Parts.sided(name) then name .. "L" else name
@@ -290,9 +334,9 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 				key = i,
 				name = file,
 				cf = if cf == nil
-					then CFrame.identity
-					elseif big == 1 then cf
-					else CFrame.new(cf.Position * big) * cf.Rotation,
+					then worn
+					elseif big == 1 then worn * cf
+					else worn * CFrame.new(cf.Position * big) * cf.Rotation,
 				tint = tint,
 				scale = (e.scale or 1) * big,
 				group = e.group or group,
@@ -396,10 +440,15 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 		elseif b.paint == "hazard" and b.id == "frame" and ax <= 1 then
 			put(if dy == 1 then "perchworks" else "saddleworks", nil, { tint = WHITE }) -- where a part is bolted on
 		elseif b.big and b.id == "frame" and ax <= 1 then
-			set("breech")
+			set("breech", nil, { tint = if pod then scheme.main else nil })
 		elseif kin and b.id == "frame" and ax == 3 and dz == 0 and dy <= 0 then
 			local top = dy == 0
-			set((if top then "pauldron" else "forearm") .. kin.ending, nil, { shell = true })
+			-- on you, a torn arm keeps its shoulder and its gun; the forearm between them gets your own paint
+			set(
+				(if top then "pauldron" else "forearm") .. kin.ending,
+				nil,
+				{ shell = true, tint = if pod and not top then scheme.main else nil }
+			)
 			for _, more in { "works", "soft" } do
 				local extra = (if top then "arm" else "cuff") .. kin.ending .. more
 				if Parts.has(extra) then
@@ -464,13 +513,19 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			local legs = if whole then whole.legs else ""
 			local second = if whole then whole.second else scheme.second
 			local main = tintOver or scheme.main
-			put("hipball", nil, { shell = true, tint = main })
-			put("thigh" .. legs, nil, { group = "thigh", shell = true, tint = second })
-			put("thighworks", nil, { group = "thigh", tint = WHITE })
-			put("shin" .. legs, nil, { group = "shin", shell = true, tint = main })
-			put(if legs == "B" then "shinBworks" else "shinworks", nil, { group = "shin", tint = WHITE })
-			put("foot" .. legs, nil, { group = "foot", tint = second })
-			put("foot" .. legs .. "works", nil, { group = "foot", tint = WHITE })
+			local hip = if whole then whole.hips else "hipball"
+			if hip ~= "" then
+				put(hip, nil, { shell = true, tint = main })
+			end
+			for _, bone in { "thigh", "shin", "foot" } do
+				put(
+					bone .. legs,
+					nil,
+					{ group = bone, shell = bone ~= "foot", tint = if bone == "shin" then main else second }
+				)
+				local works = bone .. legs .. "works"
+				put(if Parts.has(works) then works else bone .. "works", nil, { group = bone, tint = WHITE })
+			end
 		elseif kind == "wheel" then
 			if b.id == "tread" then
 				put("tread")
@@ -504,9 +559,13 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			end
 			local tint = tintOver or (if name == "blaster" then scheme.second else LIGHTGUN)
 			if name == "blaster" and whole then
-				tint = whole.second
+				name = "hand" .. whole.ending
+				tint = if whole.ending == "Pot" then rgb(206, 74, 58) else whole.second
 			end
 			local spark = if name == "arc" then rgb(190, 140, 255) else rgb(90, 220, 255)
+			if b.big and ax <= 1 then
+				lift = CFrame.identity
+			end
 			put(name, lift, { tint = tint })
 			if Parts.has(name .. "works") then
 				put(name .. "works", lift, { tint = WHITE })
@@ -543,7 +602,7 @@ end
 local THIGH, SHIN, ANKLE = 3.3, 3.5, 0.92
 Look.Ankle = ANKLE
 Look.Reach = THIGH + SHIN - 0.05
-function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3, scale: number?): (CFrame, CFrame)
+function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3, scale: number?, bend: number?): (CFrame, CFrame)
 	local k = scale or 1
 	local upper, lower = THIGH * k, SHIN * k
 	local d = ankle - hip
@@ -553,7 +612,7 @@ function Look.leg(hip: Vector3, ankle: Vector3, look: Vector3, scale: number?): 
 	local h = math.sqrt(math.max(0, upper * upper - a * a))
 	local out = look - dir * look:Dot(dir)
 	out = if out.Magnitude > 0.01 then out.Unit else Vector3.zAxis
-	local knee = hip + dir * a + out * h
+	local knee = hip + dir * a + out * h * (bend or 1)
 	local foot = hip + dir * len
 	local function frame(from: Vector3, to: Vector3): CFrame
 		local up = (from - to).Unit
@@ -595,7 +654,7 @@ function Look.statue(blocks: { any }, scheme: Scheme, pose: number?): Model
 				local hip = (base * cell).Position
 				local stance = (pose or 0.7) * p.side
 				local ankle = Vector3.new(hip.X + 0.7 * p.side, ANKLE, hip.Z - stance)
-				local thigh, shin = Look.leg(hip, ankle, Vector3.new(0.12 * p.side, 0, -1).Unit)
+				local thigh, shin = Look.leg(hip, ankle, Vector3.new(0.12 * p.side, 0, -1).Unit, 1, scheme.knee)
 				cf = if p.group == "thigh"
 					then thigh
 					elseif p.group == "shin" then shin

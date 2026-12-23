@@ -519,9 +519,9 @@ local function glows(name: string): boolean
 end
 -- Muddy boots, and how deep in shadow the bottom of a part is.
 local GLAZE: { [string]: Craft.Glaze } = {
-	foot = { low = 0.86, mud = 0.7 },
-	footworks = { low = 0.9, mud = 0.8 },
-	shin = { low = 0.84, mud = 0.5 },
+	foot = { low = 0.84, mud = 0.5 },
+	footworks = { low = 0.9, mud = 0.6 },
+	shin = { mud = 0.4 },
 }
 
 -- The right-hand piece is kept until its left-hand twin is made from it.
@@ -564,7 +564,7 @@ local function sculpt(name: string): (Mesh.Builder?, number, number, Enum.Materi
 	end
 	local metal = string.sub(base, -5) == "works" or base == "mast"
 	local soft = string.sub(base, -4) == "soft"
-	local shine = if glows(base) or soft then 0 elseif metal then 0.14 elseif new then 0.05 else 0.04
+	local shine = if glows(base) or soft then 0 elseif metal then 0.18 elseif new then 0.05 else 0.04
 	return b, if new then 50 else 24, shine, Enum.Material.SmoothPlastic
 end
 
@@ -598,17 +598,23 @@ function Parts.build()
 				else nil
 		end
 	end
-	for name in S do
-		job(name)
-		if flip[name] then
-			job(name .. "L")
+	-- What the climb needs comes first; the kit of the older modes follows while you are already playing.
+	for early = 1, 2 do
+		table.clear(jobs)
+		for name in S do
+			if (crafted[name] == true or name == "frame" or CabParts.Draw[name] ~= nil) == (early == 1) then
+				job(name)
+				if flip[name] then
+					job(name .. "L")
+				end
+			end
 		end
-	end
-	for k, v in Mesh.all(jobs) do
-		lib[k] = v
+		for k, v in Mesh.all(jobs) do
+			lib[k] = v
+		end
+		Parts.Ready = true
 	end
 	table.clear(twins)
-	Parts.Ready = true
 end
 
 return Parts

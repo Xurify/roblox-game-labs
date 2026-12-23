@@ -106,6 +106,7 @@ export type Rig = {
 }
 
 local GHOST = 0.82 -- how see-through a machine gets that stands in your view, with whoever sits in it
+local HOLLOW = 0.99 -- the pieces of an arm that is not there; only their highlight is seen
 local Rig = {}
 Rig.All = {} :: { [number]: Rig }
 Rig.Sight = 0 -- how far from the camera the foe under the crosshair is; 0 without one
@@ -231,9 +232,7 @@ local function refresh(rig: Rig, part: BasePart)
 					s.offset = CFrame.new(s.offset1.Position * rig.k)
 				end
 			end
-			s.mesh.Color = if s.hollow
-				then Art.Yellow
-				else tintAt(if s.bare then Color3.fromRGB(120, 104, 96) else s.piece.tint, hp)
+			s.mesh.Color = tintAt(if s.bare then Color3.fromRGB(120, 104, 96) else s.piece.tint, hp)
 		end
 	end
 end
@@ -422,13 +421,23 @@ local function dress(rig: Rig)
 			end
 			-- The joint is only listed so that the pieces pick their arm shapes.
 			table.insert(hollow, { x = list[1].x, y = 2, z = 0, id = "frame" })
+			-- Drawn as one flat shape with one clean outline: the engine's highlight merges the pieces.
+			local shape = Instance.new("Model")
+			shape.Name = "Hollow"
+			shape.Parent = folder
+			local line = Instance.new("Highlight")
+			line.FillColor = Color3.fromRGB(196, 240, 255)
+			line.OutlineColor = Color3.fromRGB(255, 255, 255)
+			line.FillTransparency = 0.74
+			line.OutlineTransparency = 0.1
+			line.DepthMode = Enum.HighlightDepthMode.Occluded
+			line.Adornee = shape
+			line.Parent = shape
 			for _, piece in Look.pieces(hollow, rig.scheme) do
 				local b = hollow[piece.key]
-				local mesh, offset = pieceMesh(piece, folder)
+				local mesh, offset = pieceMesh(piece, shape)
 				if mesh and b.seat and not piece.glow then
-					mesh.Material = Enum.Material.Neon
-					mesh.Color = Art.Yellow
-					mesh.Transparency = 0.8
+					mesh.Transparency = HOLLOW
 					mesh.CastShadow = false
 					local at = CFrame.new((b.seat - Vector3.new(0, 2, 0)) * 2)
 					local s: Shell = {
@@ -470,6 +479,10 @@ local function redress(rig: Rig)
 			rig.byPart[s.part] = nil
 			table.remove(rig.shells, i)
 		end
+	end
+	local shape = rig.folder:FindFirstChild("Hollow")
+	if shape then
+		shape:Destroy()
 	end
 	-- The limb that flew over is now drawn on the robot itself.
 	for _, other in Rig.All do
@@ -886,7 +899,7 @@ local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: n
 			if to.Magnitude > reach then
 				ankle = hip + to.Unit * reach
 			end
-			leg.thigh, leg.shin = Look.leg(hip, ankle, (look + right * leg.side * 0.12).Unit, k)
+			leg.thigh, leg.shin = Look.leg(hip, ankle, (look + right * leg.side * 0.12).Unit, k, rig.scheme.knee)
 			local t2 = leg.t
 			local toe = if t2 then math.sin(t2 * math.pi * 2) * -0.55 elseif to.Magnitude > reach then -0.5 else 0
 			leg.sole = CFrame.lookAt(ankle, ankle + look) * CFrame.Angles(toe, -0.12 * leg.side, 0)
@@ -1148,12 +1161,15 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			local cb = Rig.OnSpark
 			for _, s in rig.shells do
 				if s.hollow then
-					s.mesh.Transparency = 0.55
-					TweenService:Create(s.mesh, TweenInfo.new(0.3), { Transparency = 0.84 }):Play()
+					local line = s.mesh.Parent and s.mesh.Parent:FindFirstChildOfClass("Highlight")
+					if line then
+						line.OutlineTransparency = 0
+						TweenService:Create(line, TweenInfo.new(0.5), { OutlineTransparency = 0.45 }):Play()
+					end
 					if cb then
 						cb((torso * CFrame.new(4 * k * s.piece.side, 0, 0)).Position)
-						cb = nil
 					end
+					break
 				end
 			end
 		end
