@@ -73,8 +73,8 @@ local GUN = rgb(98, 106, 120)
 local LIGHTGUN = rgb(150, 158, 170)
 
 local KITS: { [string]: { Color3 | string } } = {
-	Scrapper = { Art.Yellow, Art.White, "A" },
-	Climber = { Art.Yellow, Art.White, "A" },
+	Scrapper = { rgb(255, 190, 46), rgb(247, 235, 207), "A" },
+	Climber = { rgb(255, 190, 46), rgb(247, 235, 207), "A" },
 	Longshot = { rgb(48, 108, 222), Art.White, "B" },
 	Bruiser = { Art.Red, rgb(214, 204, 184), "C" },
 	Bulwark = { rgb(92, 150, 84), rgb(222, 214, 190), "C" },
@@ -118,6 +118,7 @@ local MAIN: { [string]: boolean } = {
 	crest = true,
 	hipball = true,
 	shin = true,
+	forearm = true,
 	guard = true,
 	plate = true,
 	bulwark = true,
@@ -128,7 +129,7 @@ local MAIN: { [string]: boolean } = {
 	thruster = true,
 	spine = true,
 }
-local DARKS: { [string]: boolean } = { frame = true, thigh = true, foot = true, belly = true, core = true }
+local DARKS: { [string]: boolean } = { frame = true, belly = true, core = true }
 local SIDED: { [string]: boolean } = {
 	intake = true,
 	flank = true,
@@ -144,8 +145,11 @@ local SIDED: { [string]: boolean } = {
 	booster = true,
 	thruster = true,
 	kidney = true,
+	armworks = true,
+	hipworks = true,
 }
 Look.Sided = SIDED
+local WHITE = Color3.new(1, 1, 1)
 
 local function k3(x: number, y: number, z: number): string
 	return x .. "," .. y .. "," .. z
@@ -272,7 +276,7 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			continue -- the hull is one piece
 		end
 		if kind == "cockpit" and hulled and pod then
-			local lift = CFrame.new(0, 3.0, 0)
+			local lift = CFrame.new(0, 3.5, 0)
 			put("hull", nil, { tint = tintOver or scheme.main })
 			put("hulltrim", nil, { tint = scheme.second })
 			-- plates in the colours of whoever they came from
@@ -286,11 +290,12 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 				put("sideplate" .. s, nil, { tint = coat(x, -1, scheme.second) })
 			end
 			put("keel", nil, { tint = coat(0, -1, scheme.second) })
-			put("hulldark", nil, { tint = Color3.new(1, 1, 1) })
+			put("hullworks", nil, { tint = WHITE })
+			put("hullsoft", nil, { tint = WHITE })
 			put("hullglow", nil, { glow = true, tint = scheme.eye })
 			put("hullglass", nil, { tint = rgb(190, 226, 235) })
 			put("canopy", nil, { group = "hatch", tint = scheme.second })
-			put("canopybars", nil, { group = "hatch", tint = Color3.new(1, 1, 1) })
+			put("canopybars", nil, { group = "hatch", tint = WHITE })
 			put("canopyglass", nil, { group = "hatch", tint = rgb(190, 226, 235) })
 			if pod.kind == "doors" then
 				local lean = CFrame.Angles(0.28, 0, 0)
@@ -308,6 +313,9 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			end
 			put("head" .. scheme.head, lift, { group = "head", tint = tintOver or scheme.main })
 			put("eye" .. scheme.head, lift, { group = "head", glow = true, tint = scheme.eye })
+			if scheme.head == "A" then
+				put("headworks", lift, { group = "head", tint = WHITE })
+			end
 		elseif kind == "cockpit" then
 			put("core")
 			put("reactor", nil, { glow = true, tint = scheme.eye })
@@ -328,6 +336,9 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 				local lift = CFrame.new(0, 1.85, -0.1)
 				put("head" .. scheme.head, lift, { group = "head", tint = tintOver or scheme.main })
 				put("eye" .. scheme.head, lift, { group = "head", glow = true, tint = scheme.eye })
+				if scheme.head == "A" then
+					put("headworks", lift, { group = "head", tint = WHITE })
+				end
 			end
 		elseif kind == "frame" or kind == "armor" then
 			local size = if b.id == "bulwark" then 1.13 elseif b.id == "plate" then 1.06 else 1
@@ -377,12 +388,21 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			elseif name == "spine" then
 				put("stacktip", nil, { glow = true, tint = rgb(255, 120, 40) })
 			end
-			put(name, cf, { scale = size, shell = solid, tint = if name == "joint" then Color3.new(1, 1, 1) else nil })
+			put(name, cf, { scale = size, shell = solid, tint = if name == "joint" then WHITE else nil })
+			if name == "pauldron" then
+				put("armworks", cf, { tint = WHITE })
+			elseif name == "forearm" then
+				put("forearmworks", cf, { tint = WHITE })
+			end
 		elseif kind == "leg" then
 			put("hipball", nil, { shell = true })
+			put("hipworks", nil, { tint = WHITE })
 			put("thigh", nil, { group = "thigh", shell = true })
+			put("thighworks", nil, { group = "thigh", tint = WHITE })
 			put("shin", nil, { group = "shin", shell = true })
+			put("shinworks", nil, { group = "shin", tint = WHITE })
 			put("foot", nil, { group = "foot" })
+			put("footworks", nil, { group = "foot", tint = WHITE })
 		elseif kind == "wheel" then
 			if b.id == "tread" then
 				put("tread")
@@ -407,7 +427,10 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			put("booster")
 		elseif kind == "weapon" then
 			local lift = CFrame.new(0, if dy == 1 then 0.25 elseif ax >= 3 then -0.1 else 0, 0)
-			put(b.id, lift, { tint = tintOver or LIGHTGUN })
+			put(b.id, lift, { tint = tintOver or (if b.id == "blaster" then scheme.second else LIGHTGUN) })
+			if Parts.has(b.id .. "works") then
+				put(b.id .. "works", lift, { tint = WHITE })
+			end
 			if b.big and ax == 0 and dy == 1 then
 				put("mast")
 			end
