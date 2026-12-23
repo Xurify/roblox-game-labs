@@ -18,6 +18,7 @@ local Room = require(Client.Look.Room)
 local Things = require(Client.Look.Things)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Sound = require(Client.Sound)
+local Down = require(script.Parent.Down)
 local Evening = require(script.Parent.Evening)
 local Flaps = require(script.Parent.Flaps)
 local Gather = require(script.Parent.Gather)
@@ -120,7 +121,7 @@ local function drop()
 	Morning.arms = nil
 end
 
-function Morning.step(s: number, _dt: number, room: Vector3): (CFrame, number)
+function Morning.step(s: number, dt: number, room: Vector3): (CFrame, number)
 	local b = now :: Begin
 	local cf, fov = Evening.wake(b.eye, s, b.body.Position, room, b.kind ~= nil)
 	local kind = b.kind
@@ -138,6 +139,10 @@ function Morning.step(s: number, _dt: number, room: Vector3): (CFrame, number)
 		return cf, fov
 	end
 	local body = Morning.body(s) :: CFrame
+	if s > Evening.GATHER - 0.4 and once("down") then
+		Down.burst(46)
+	end
+	Down.step(dt, ring(body))
 	if s < Evening.GATHER + 0.1 then
 		Gather.step(Evening.pull(s), ring(body), s)
 	elseif once("land") then
@@ -180,6 +185,7 @@ function Morning.step(s: number, _dt: number, room: Vector3): (CFrame, number)
 end
 
 function Morning.over()
+	Down.step(99, Vector3.zero)
 	drop()
 	now = nil
 end

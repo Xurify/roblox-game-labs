@@ -177,7 +177,9 @@ local result = holder(layer, "Result", 700, 190)
 result.AnchorPoint = Vector2.new(0.5, 0)
 Screen.autoScale(result, 0.62)
 Screen.onLayout(function()
-	result.Position = if Screen.compact() then D(0.5, 0, 0, 2) else D(0.5, 0, 0, 34)
+	-- sewn on the front of the blanket on the bed; that lies a little right of the middle, whatever the screen
+	local high = layer.AbsoluteSize.Y
+	result.Position = D(0.5, high * 0.029, 0.7, 0)
 end)
 local big = Woven.new(result, { tall = 88, size = 48, name = "Name", tilt = -1.2 })
 big.frame.Position = D(0.5, 0, 0, 56)

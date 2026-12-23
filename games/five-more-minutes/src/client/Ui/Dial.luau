@@ -21,14 +21,14 @@ local function build()
 	local r = Room.clock.radius
 	local p = Instance.new("Part")
 	p.Name = "Best"
-	p.Size = Vector3.new(r * 0.95, r * 0.33, 0.05)
+	p.Size = Vector3.new(r * 0.66, r * 0.21, 0.05)
 	p.Transparency = 1
 	p.Anchored = true
 	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 	local g = Instance.new("SurfaceGui")
 	g.Face = Enum.NormalId.Front
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = 130
+	g.PixelsPerStud = 200
 	g.LightInfluence = 0.5
 	g.Parent = p
 	local l = Instance.new("ImageLabel")
@@ -69,7 +69,7 @@ function Dial.marks(best: number, next: number)
 	end
 	local face: CFrame, r = Room.clock.face, Room.clock.radius
 	local p, w, c = plate :: Part, words, cross
-	p.CFrame = face * CFrame.new(0, r * 0.45, 0.13) * CFrame.Angles(0, math.pi, 0)
+	p.CFrame = face * CFrame.new(0, r * 0.66, 0.13) * CFrame.Angles(0, math.pi, 0)
 	p.Parent = if best > 0 then Room.folder else nil
 	if w then
 		w.Text = "Best " .. Config.clock(best)

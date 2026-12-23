@@ -503,7 +503,7 @@ function Session.test(self: Session, m: Member, what: any, value: any)
 	local d = self.dream
 	local p = d and d.people[m.id]
 	if what == "layer" and d then
-		self:skip(d, math.min(d.layer * Config.Layer - 0.3, d.alarm - 0.3))
+		self:skip(d, math.min(d.layer * Config.Layer - 2.5, d.alarm - 0.3))
 	elseif what == "ring" and d then
 		self:skip(d, d.alarm - Config.Ring - 0.5)
 	elseif what == "hold" and d and p and Things.by[value] then

@@ -37,9 +37,9 @@ light.Parent = lamp
 local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): { MeshPart }
 	local b = Mesh.new()
 	local band = Mesh.new()
-	local NX, NY, W, H = 44, 16, 9, 4.4
+	local NX, NY, W, H = 64, 16, 14, 5
 	local function edge(x: number): number
-		return 0.09 * sin(x * 1.3 + seed) + 0.05 * sin(x * 3.1 + seed * 2) - 0.012 * x * x
+		return 0.09 * sin(x * 1.3 + seed) + 0.05 * sin(x * 3.1 + seed * 2) - 0.006 * x * x
 	end
 	local base = #b.p
 	for j = 0, NY do
@@ -65,8 +65,8 @@ local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): 
 		path[i + 1] = Vector3.new(x, edge(x), 0.05)
 	end
 	band:tube(path, 0.17, 10)
-	for i = 0, 34 do
-		local x = (i / 34 - 0.5) * (W - 0.3)
+	for i = 0, 52 do
+		local x = (i / 52 - 0.5) * (W - 0.3)
 		local loop = {}
 		for k = 0, 7 do
 			local a = math.rad(-125 + 250 * k / 7)
@@ -75,7 +75,7 @@ local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): 
 		b:tube(loop, 0.03, 5)
 	end
 	if strands then -- loose wool that stands up into the slit
-		for i = 1, 26 do
+		for i = 1, 38 do
 			local x = (((i * 0.618) % 1) - 0.5) * W
 			local h, lean = 0.16 + 0.3 * ((i * 0.37) % 1), sin(i * 2.1) * 0.28
 			local hair = {}

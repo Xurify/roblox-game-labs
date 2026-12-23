@@ -30,6 +30,7 @@ local Room = require(Client.Look.Room)
 local Tuckers = require(Client.Look.Tuckers)
 local Sound = require(Client.Sound)
 local Tester = require(Client.Tester)
+local Down = require(Client.Moments.Down)
 local Evening = require(Client.Moments.Evening)
 local Flaps = require(Client.Moments.Flaps)
 local Gather = require(Client.Moments.Gather)
@@ -227,6 +228,7 @@ hear.hello = function(d)
 	Patterns.build(Room.folder)
 	Evening.build(origin, Place.Beds[d.slot :: number], Place.RoomY)
 	Flaps.build()
+	Down.build()
 	Title.on.play = function()
 		Evening.begin()
 		Hud.home(true)
@@ -750,6 +752,7 @@ local function dreamStep(dt: number, t: number, root: BasePart?)
 end
 
 local dreamT = 0
+local drained = 0 -- how grey the alarm had made everything when you woke
 local ticked = 0
 RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local m = mine()
@@ -897,6 +900,9 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	Flaps.step(dt, cf, fov)
 	local left = if d then d.alarm - dreamT else 0
 	local ring = if ringing and w.phase == "dream" then math.clamp((Config.Ring - left) / Config.Ring, 0, 1) else 0
+	if w.phase == "dream" then
+		drained = ring
+	end
 	Eye.set(cf, fov, if Hud.pause.values.shake then ring * ring + 0.35 * swell else 0)
 	local clear = if w.phase == "dream" then at else nil
 	Tuckers.veil(cf.Position, clear, dt, if m.caught then m.caught.tucker else nil)
@@ -904,7 +910,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 
 	local height = Evening.height or smooth((cf.Y - origin.Y - 170) / (Place.RoomY - 180))
 	local deep = math.max(dreamT, 0) / Config.Layer
-	Mood.step(height, math.min(deep, 5.99), if w.phase == "wake" then 1 - smooth(k / 0.6) else ring, dt)
+	Mood.step(height, math.min(deep, 5.99), if w.phase == "wake" then drained * (1 - smooth(k / 0.6)) else ring, dt)
 	-- some of the light of your lamp goes with you on the way
 	Mood.glow(
 		at,

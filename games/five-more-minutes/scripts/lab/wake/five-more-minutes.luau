@@ -112,9 +112,14 @@ return function(Lab)
 	end
 	if want("tuck") then
 		task.wait(0.4)
-		ask:FireServer("test", "caught")
+		-- one of them really comes; pictures from the moment it has you
+		ask:FireServer("test", "come")
 		moment = "tuck"
-		shots("tuck", 6.4, 0.3)
+		local c0 = os.clock()
+		while not Watch.caught and os.clock() - c0 < 14 do
+			task.wait()
+		end
+		shots("tuck", 5.6, 0.25)
 		wait("home", 12)
 		moment = "home"
 		task.wait(1.2)

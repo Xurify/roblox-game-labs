@@ -14,16 +14,26 @@ local Turn = {}
 local N, GAP = 65, 5
 local HALF = (N - 1) / 2 * GAP
 local EDGE = 170
-local LONG = 2.5 -- seconds until the last of it falls over the edge of the bed
+local LONG = 3.3 -- seconds until the last of it falls over the edge of the bed
 local ZIP = 330 -- how fast the seam opens, studs a second
 local sin, cos, sqrt, abs, max, min, clamp = math.sin, math.cos, math.sqrt, math.abs, math.max, math.min, math.clamp
 
 local mesh: EditableMesh? = nil
 local part: MeshPart? = nil
 local verts: { number }, up: { number }, low: { number } = {}, {}, {}
+-- where the seam opens, the cloth has to be cut: the faces across it are taken out, and sewn in again before the next time
+type Face = { id: number, v: { number }, n: { number }, uv: { number }, col: { number } }
+local byCol: { { Face } }, byRow: { { Face } } = {}, {}
+local cut: { Face } = {}
 local on = false
 local began, sx, sz, dx, dz = 0, 0, 0, 0, 1
 local turn = 0
+
+local function dress(m: EditableMesh, f: Face)
+	m:SetFaceNormals(f.id, f.n)
+	m:SetFaceUVs(f.id, f.uv)
+	m:SetFaceColors(f.id, f.col)
+end
 
 function Turn.build()
 	local from, old, theirs = Ground.raw()
@@ -53,10 +63,10 @@ function Turn.build()
 	end
 	local uvs: { [number]: number }, dyes: { [number]: number } = {}, {}
 	local stripes = {
+		m:AddColor(Color3.fromRGB(255, 246, 226), 1),
+		m:AddColor(Color3.fromRGB(250, 150, 134), 1),
 		m:AddColor(Color3.fromRGB(255, 238, 206), 1),
-		m:AddColor(Color3.fromRGB(236, 150, 128), 1),
-		m:AddColor(Color3.fromRGB(255, 238, 206), 1),
-		m:AddColor(Color3.fromRGB(250, 206, 150), 1),
+		m:AddColor(Color3.fromRGB(255, 214, 150), 1),
 	}
 	for n, f in old:GetFaces() do
 		local v = old:GetFaceVertices(f)
@@ -77,14 +87,33 @@ function Turn.build()
 			end
 			local top = m:AddTriangle(verts[a], verts[b], verts[c])
 			local under = m:AddTriangle(verts[a], verts[c], verts[b])
-			local s = stripes[(min(a, b, c) - 1) % N % 4 + 1]
+			local s = stripes[min((a - 1) % N, (b - 1) % N, (c - 1) % N) % 4 + 1]
 			if top and under then
-				m:SetFaceNormals(top, { up[a], up[b], up[c] })
-				m:SetFaceNormals(under, { low[a], low[c], low[b] })
-				m:SetFaceUVs(top, uv)
-				m:SetFaceUVs(under, { uv[1], uv[3], uv[2] })
-				m:SetFaceColors(top, col)
-				m:SetFaceColors(under, { s, s, s })
+				local x, z = min((a - 1) % N, (b - 1) % N, (c - 1) % N) + 1, (min(a, b, c) - 1) // N + 1
+				for _, f2 in
+					{
+						{
+							id = top,
+							v = { verts[a], verts[b], verts[c] },
+							n = { up[a], up[b], up[c] },
+							uv = uv,
+							col = col,
+						},
+						{
+							id = under,
+							v = { verts[a], verts[c], verts[b] },
+							n = { low[a], low[c], low[b] },
+							uv = { uv[1], uv[3], uv[2] },
+							col = { s, s, s },
+						},
+					}
+				do
+					dress(m, f2)
+					byCol[x] = byCol[x] or {}
+					byRow[z] = byRow[z] or {}
+					table.insert(byCol[x], f2)
+					table.insert(byRow[z], f2)
+				end
 			end
 		end
 		if n % 700 == 0 then
@@ -114,7 +143,7 @@ local function gone(s: number): number -- how far the cloth has rolled back, s s
 	if s <= 0 then
 		return 0
 	end
-	return 196 * (s / 1.95) ^ 1.75
+	return 196 * (s / 2.8) ^ 1.6
 end
 
 local function row(r: number, t: number, s: number)
@@ -180,7 +209,29 @@ function Turn.open(origin: Vector3, at: Vector3, along: Vector3, t: number)
 	sx, sz = at.X - origin.X, at.Z - origin.Z
 	local flat = Vector3.new(along.X, 0, along.Z)
 	flat = if flat.Magnitude < 0.01 then -Vector3.zAxis else flat.Unit
-	dx, dz = flat.X, flat.Z
+	-- along a real seam of the quilt: the way you look, squared up; the strip of cells under your feet is cut
+	local m = mesh :: EditableMesh
+	for _, f in cut do
+		local id = m:AddTriangle(f.v[1], f.v[2], f.v[3])
+		if id then
+			f.id = id
+			dress(m, f)
+		end
+	end
+	if abs(flat.X) > abs(flat.Z) then
+		dx, dz = (if flat.X < 0 then -1 else 1), 0
+		local r = clamp((sz + HALF) // GAP, 0, N - 2)
+		sz = (r + 0.5) * GAP - HALF
+		cut = byRow[r + 1] or {}
+	else
+		dx, dz = 0, (if flat.Z < 0 then -1 else 1)
+		local c = clamp((sx + HALF) // GAP, 0, N - 2)
+		sx = (c + 0.5) * GAP - HALF
+		cut = byCol[c + 1] or {}
+	end
+	for _, f in cut do
+		m:RemoveFace(f.id)
+	end
 	on = true
 	for _ = 1, 3 do
 		turn += 1
