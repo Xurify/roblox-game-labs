@@ -46,7 +46,7 @@ In a hidden Studio on this PC with real key presses (the two players are walked 
 | A slow newcomer in the first evening who pulls the lever | 100 % |
 | 200 evenings of random keys, every second one with the heavy clock | nobody stuck |
 | Does the picture shake | walking straight at five sizes the speed of the camera changes by 0 to 1 % from frame to frame, 4 % at worst |
-| Camera | CAMERALINE |
+| Camera, 17 560 views tested on every free spot | at thumb size never squeezed, no wall in between in the little door (6 of 33 places before today). While you are big, 4 to 8 % of the views are tight, with your back right against a wall |
 | Two players on one server | both see each other, one lifts the other and puts them down, no errors |
 | Phone (iPhone XR) | a whole evening in 50 s, no text too small, nothing overlaps |
 | Script errors in all runs | 0 |

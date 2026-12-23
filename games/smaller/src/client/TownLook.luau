@@ -55,6 +55,8 @@ export type TownLook = typeof(setmetatable(
 		live: Folder,
 		folk: { Folk },
 		come: boolean,
+		around: Vector3?, -- what they run to
+		wide: number, -- and how close they stand
 		flying: { model: Model, from: CFrame, to: CFrame, s0: number, s1: number, t: number, done: (() -> ())? }?,
 		pops: { { model: Model, t: number } },
 		clock: number,
@@ -151,6 +153,8 @@ function TownLook.new(parent: Instance): TownLook
 		live = live,
 		folk = {},
 		come = false,
+		around = nil,
+		wide = 5,
 		flying = nil,
 		pops = {},
 		clock = 0,
@@ -180,7 +184,7 @@ function TownLook.show(self: TownLook, data: any, except: string?)
 	end
 	table.clear(self.folk)
 	table.clear(self.pops)
-	self.flying = nil
+	self.flying, self.around, self.wide = nil, nil, 5
 	local n = 0
 	for what, count in data.things do
 		for k = 1, math.min(count, 5) do
@@ -235,6 +239,7 @@ function TownLook.bring(self: TownLook, what: string, k: number, from: CFrame, s
 	local m = Things.make(what, self.live)
 	Things.scale(m, s0)
 	self.flying = { model = m, from = from, to = spot(what, k), s0 = s0, s1 = scaleOf(what, k), t = 0, done = done }
+	self.around, self.wide = spot(what, k).Position, 2.5 + Things.tall[what] * scaleOf(what, k) * 0.32
 end
 
 function TownLook.welcome(self: TownLook, on: boolean)
@@ -282,20 +287,21 @@ function TownLook.step(self: TownLook, dt: number, me: Vector3?)
 	end
 	for _, p in self.folk do
 		local goal = p.home
-		if self.come and me.X > 460 then
-			-- a half circle in front of whoever came in
-			local a = (p.k / math.max(1, #self.folk) - 0.5) * 2.6
-			goal = v3(math.max(me.X, 484), 0, me.Z) + v3(math.cos(a), 0, math.sin(a)) * (5 + (p.k % 3) * 1.6)
+		local mid = self.around or v3(486, 0, me.Z)
+		if self.come then
+			-- a half circle around what came in, on the side of the gate; with empty hands around you
+			local a = math.pi + ((p.k - 0.5) / math.max(1, #self.folk) - 0.5) * 3
+			goal = v3(mid.X, 0, mid.Z) + v3(math.cos(a), 0, math.sin(a)) * (self.wide + (p.k % 3) * 1.4)
 		else
 			goal += v3(math.cos(self.clock * 0.13 + p.k * 2), 0, math.sin(self.clock * 0.17 + p.k)) * 4
 		end
 		local d = v3(goal.X - p.at.X, 0, goal.Z - p.at.Z)
 		local v = 0
 		if d.Magnitude > 0.6 then
-			v = math.min(if self.come then 13 else 3, d.Magnitude * 4)
+			v = math.min(if self.come then 15 + p.k % 4 else 3, d.Magnitude * 4)
 			p.at += d.Unit * v * dt
 		end
-		local face = if d.Magnitude > 0.9 then d elseif self.come then v3(me.X - p.at.X, 0, me.Z - p.at.Z) else nil
+		local face = if d.Magnitude > 0.9 then d elseif self.come then v3(mid.X - p.at.X, 0, mid.Z - p.at.Z) else nil
 		if face and face.Magnitude > 0.1 then
 			local want = math.atan2(-face.X, -face.Z)
 			p.yaw += ((want - p.yaw + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-9 * dt))
