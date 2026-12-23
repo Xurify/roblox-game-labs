@@ -28,7 +28,7 @@ step sourcemap rojo sourcemap default.project.json -o sourcemap.json
 step types luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=@roblox="$DEFS" --no-strict-dm-types src
 mkdir -p build
 step build rojo build default.project.json -o "build/$SLUG.rbxl"
-# 3,000 generated floors, split over six processes, next to all the other specs
+# 200 endless nights, split over six processes, next to all the other specs
 tests() {
 	local pids=() bad=0 dir
 	dir=$(mktemp -d)

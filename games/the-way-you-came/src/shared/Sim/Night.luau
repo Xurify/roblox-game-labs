@@ -99,8 +99,9 @@ Night.plans = {
 } :: { Plan }
 
 -- Which try of which seed. Found with scripts/seeds.luau, held by tests/night.spec.luau.
-local seeds: { { number } } = { { 1, 1 }, { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 } }
+local seeds: { { number } } = { { 1, 1 }, { 32, 296 }, { 399, 292 }, { 5, 655 }, { 41, 730 } }
 Night.seeds = seeds
+Night.lastScore = 0 -- for scripts/seeds.luau
 
 local names = { "Nell", "Otis", "June", "Pip", "" }
 local colours = { "#7FD6C2", "#B79BE8", "#F2EEE2", "#7FB6F2", "#E79AB5" }
@@ -461,6 +462,39 @@ local function meets(length: number, gate: number?, lever: number?, dwell: numbe
 	return out
 end
 
+type Hook = { x: number, z: number, face: number, room: number }
+
+-- Can you see from one spot to the other, through doorways and over courtyards (their walls are glass, except where
+-- the lever hangs)?
+local function sees(d: Draft, ax: number, az: number, bx: number, bz: number, hook: Hook): boolean
+	local len = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
+	local n = math.max(1, math.ceil(len))
+	local last: number? = d.grid[(ax // CELL) * 1000 + az // CELL]
+	for i = 1, n do
+		local x, z = ax + (bx - ax) * i / n, az + (bz - az) * i / n
+		local id: number? = d.grid[(x // CELL) * 1000 + z // CELL]
+		if not id or not last then
+			return false
+		end
+		if id ~= last then
+			local a, b = d.rooms[last], d.rooms[id]
+			local ok = (a.kind == "court" or b.kind == "court") and not a.narrow and not b.narrow
+			ok = ok and math.abs(x - hook.x) + math.abs(z - hook.z) > 6.5
+			for _, did in a.doors do
+				local o = d.doors[did]
+				if (o.a == id or o.b == id) and math.abs((x - o.x) * o.nz) + math.abs((z - o.z) * o.nx) < 3 then
+					ok = true
+				end
+			end
+			if not ok then
+				return false
+			end
+			last = id
+		end
+	end
+	return true
+end
+
 local DWELLS = { 0.5, 1, 1.5, 2, 2.5, 3.5 }
 
 -- Lower is better. A good house: the right length, a third of it narrow, the first meeting in a wide room, a later one in
@@ -644,8 +678,6 @@ local function squeeze(rng: Rng.Rng, r: Contract.Room, out: { Contract.Block })
 	end
 end
 
-type Hook = { x: number, z: number, face: number, room: number }
-
 -- The lever: on a wall you pass within reach, about 85 studs before the gate, best where you can see it from there.
 local function hangLever(d: Draft, way: Way, g: number): (Hook?, number)
 	local best: number = 9
@@ -749,11 +781,27 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 			if g then
 				way.lever = g - 85
 			end
-			if g and not hangLever(d, way, g) then
+			local lever0: Hook? = if g then (hangLever(d, way, g)) else nil
+			if g and not lever0 then
 				continue
 			end
 			courts(d, way)
 			local v = score(d, plan, way)
+			if gd and lever0 then
+				-- waiting at the gate you watch yourself pull the lever
+				local f = House.face[lever0.face]
+				local room = d.rooms[gd.a]
+				local seen = false
+				for ix = 0, room.w * 2 - 1 do
+					for iz = 0, room.d * 2 - 1 do
+						local x, z = (room.x + ix / 2 + 0.25) * CELL, (room.z + iz / 2 + 0.25) * CELL
+						if (x - gd.x) ^ 2 + (z - gd.z) ^ 2 < 18 ^ 2 then
+							seen = seen or sees(d, x, z, lever0.x + f[1] * 3, lever0.z + f[2] * 3, lever0)
+						end
+					end
+				end
+				v += if seen then 0 else 5
+			end
 			if v < bestScore then
 				best, bestWay, bestScore, bestGate, bestTry = d, way, v, gd, try
 				if v <= 0 then
@@ -877,6 +925,7 @@ function Night.make(night: number, seed: number?, rest: (() -> ())?, only: numbe
 	House.dress(d :: any, house, extra)
 	house.floor = nil
 	start.z = -8
+	Night.lastScore = bestScore
 	return house, bestTry
 end
 
