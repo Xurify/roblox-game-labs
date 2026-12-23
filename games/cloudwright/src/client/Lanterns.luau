@@ -17,8 +17,22 @@ local V = Vector3.new
 local sin, cos, pi = math.sin, math.cos, math.pi
 
 type Piece = { part: MeshPart, off: Vector3, seed: number, born: number }
+type Shell = {
+	body: MeshPart,
+	bodyOff: Vector3,
+	heart: Part,
+	glow: PointLight,
+	emitter: ParticleEmitter,
+	haloGui: BillboardGui,
+	halo: ImageLabel,
+	tag: BillboardGui,
+	tagBox: Frame,
+	tagPanel: ImageLabel,
+	words: TextLabel,
+}
 export type Light = {
 	mark: BasePart,
+	shell: Shell,
 	body: MeshPart,
 	bodyOff: Vector3,
 	heart: BasePart,
@@ -33,8 +47,12 @@ export type Light = {
 	words: TextLabel?,
 }
 
-local Lanterns = {}
+local Lanterns = {
+	ready = false,
+}
 local lights: { [BasePart]: Light } = {}
+local shellPool: { Shell } = {}
+local HIDE_CF = CFrame.new(0, -600, 0)
 local folder = Instance.new("Folder")
 folder.Name = "CloudwrightLanterns"
 local clock = 0
@@ -64,43 +82,9 @@ local function sparks(parent: Instance, rate: number, size: number, rise: number
 	return e
 end
 
--- The nameplate only shows close up; from afar the light speaks for itself.
-local function nameplate(light: Light, owner: string)
-	local g = Instance.new("BillboardGui")
-	g.Name = "LanternTag"
-	g.Size = UDim2.fromOffset(260, 34)
-	-- Hung by its top edge, so it clears the lantern from far away too.
-	g.StudsOffsetWorldSpace = V(0, -7.5, 0)
-	g.SizeOffset = Vector2.new(0, -0.6)
-	g.MaxDistance = 170
-	g.LightInfluence = 0
-	local w = math.max(170, #owner * 11 + 120)
-	local f = Look.box(g, w, 34, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
-	Look.panel(f, "sail", w, 34)
-	local label = Look.text(f, if light.mine then "Your lantern" else owner .. "'s lantern", 18, Art.Ink, true)
-	Look.at(label, 0, 0, w, 32)
-	Look.centre(label)
-	label.ZIndex = 3
-	light.tag, light.words = g, label
-	g.Adornee = light.heart
-	g.Parent = light.heart
-end
-
-local function add(mark: BasePart)
-	if lights[mark] then
-		return
-	end
-	local sail = tonumber(mark:GetAttribute("Sail")) or 1
-	local template = ThingArt.lantern()
-	if not template or not mark.Parent then
-		return
-	end
-	local mine = mark:GetAttribute("UserId") == Players.LocalPlayer.UserId
-	local body = Mesh.place(template, mark.CFrame, folder)
+local function buildShell(template: MeshPart): Shell
+	local body = Mesh.place(template, HIDE_CF, folder)
 	body.CastShadow = false
-	-- Lit from inside: the sail colour, warmed.
-	local cloth = ShipArt.sailColor(sail)
-	body.Color = cloth:Lerp(C(255, 226, 170), 0.12)
 	local heart = Instance.new("Part")
 	heart.Name = "Flame"
 	heart.Shape = Enum.PartType.Ball
@@ -110,14 +94,15 @@ local function add(mark: BasePart)
 	heart.Anchored = true
 	heart.CanCollide, heart.CanQuery, heart.CanTouch = false, false, false
 	heart.CastShadow = false
-	heart.CFrame = mark.CFrame
+	heart.CFrame = HIDE_CF
 	heart.Parent = folder
 	local glow = Instance.new("PointLight")
-	glow.Color = cloth:Lerp(C(255, 190, 120), 0.45)
 	glow.Range = 34
 	glow.Brightness = 1.1
+	glow.Enabled = false
 	glow.Parent = heart
-	sparks(heart, 7, 1.1, 3)
+	local emitter = sparks(heart, 7, 1.1, 3)
+	emitter.Enabled = false
 	-- A soft halo that never shrinks below a few pixels, so it reads from the far dock.
 	local b = Instance.new("BillboardGui")
 	b.Name = "Halo"
@@ -125,6 +110,7 @@ local function add(mark: BasePart)
 	b.LightInfluence = 0
 	b.Brightness = 1.6
 	b.MaxDistance = 6000
+	b.Enabled = false
 	b.Adornee = heart
 	local halo = Instance.new("ImageLabel")
 	halo.BackgroundTransparency = 1
@@ -137,23 +123,88 @@ local function add(mark: BasePart)
 	end
 	halo.Parent = b
 	b.Parent = heart
-	local light: Light = {
-		mark = mark,
+	-- The nameplate only shows close up; from afar the light speaks for itself.
+	local g = Instance.new("BillboardGui")
+	g.Name = "LanternTag"
+	g.Size = UDim2.fromOffset(260, 34)
+	-- Hung by its top edge, so it clears the lantern from far away too.
+	g.StudsOffsetWorldSpace = V(0, -7.5, 0)
+	g.SizeOffset = Vector2.new(0, -0.6)
+	g.MaxDistance = 170
+	g.LightInfluence = 0
+	g.Enabled = false
+	local w = 220
+	local f = Look.box(g, w, 34, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	local panel = Look.panel(f, "sail", w, 34)
+	local label = Look.text(f, "Your lantern", 18, Art.Ink, true)
+	Look.at(label, 0, 0, w, 32)
+	Look.centre(label)
+	label.ZIndex = 3
+	g.Adornee = heart
+	g.Parent = heart
+	return {
 		body = body,
 		bodyOff = offsetOf(template),
 		heart = heart,
 		glow = glow,
+		emitter = emitter,
+		haloGui = b,
 		halo = halo,
+		tag = g,
+		tagBox = f,
+		tagPanel = panel,
+		words = label,
+	}
+end
+
+local function configureNameplate(shell: Shell, mine: boolean, owner: string)
+	local w = math.max(170, #owner * 11 + 120)
+	local pad = Look.plate("sail").pad
+	shell.tagBox.Size = UDim2.fromOffset(w, 34)
+	shell.tagPanel.Size = UDim2.fromOffset(w + pad * 2, 34 + pad * 2)
+	shell.words.Size = UDim2.fromOffset(w, 32)
+	shell.words.Text = if mine then "Your lantern" else owner .. "'s lantern"
+	shell.tag.Enabled = true
+end
+
+local function add(mark: BasePart)
+	if lights[mark] then
+		return
+	end
+	local sail = tonumber(mark:GetAttribute("Sail")) or 1
+	local template = ThingArt.lantern()
+	if not template or not mark.Parent then
+		return
+	end
+	local mine = mark:GetAttribute("UserId") == Players.LocalPlayer.UserId
+	local shell = table.remove(shellPool) or buildShell(template)
+	-- Lit from inside: the sail colour, warmed.
+	local cloth = ShipArt.sailColor(sail)
+	shell.body.Color = cloth:Lerp(C(255, 226, 170), 0.12)
+	shell.body.CFrame = mark.CFrame * CFrame.new(shell.bodyOff)
+	shell.heart.CFrame = mark.CFrame
+	shell.glow.Color = cloth:Lerp(C(255, 190, 120), 0.45)
+	shell.glow.Enabled = true
+	shell.emitter.Enabled = true
+	shell.haloGui.Enabled = true
+	configureNameplate(shell, mine, tostring(mark:GetAttribute("Owner") or "A skipper"))
+	local light: Light = {
+		mark = mark,
+		shell = shell,
+		body = shell.body,
+		bodyOff = shell.bodyOff,
+		heart = shell.heart,
+		glow = shell.glow,
+		halo = shell.halo,
 		crates = {},
 		flames = {},
 		seed = (mark.Position.X * 0.13 + mark.Position.Z * 0.07) % 9,
 		born = clock,
 		mine = mine,
-		tag = nil,
-		words = nil,
+		tag = shell.tag,
+		words = shell.words,
 	}
 	lights[mark] = light
-	nameplate(light, tostring(mark:GetAttribute("Owner") or "A skipper"))
 end
 
 local function clear(list: { Piece }, keep: number)
@@ -173,8 +224,19 @@ local function remove(mark: BasePart)
 	lights[mark] = nil
 	clear(l.crates, 0)
 	clear(l.flames, 0)
-	l.body:Destroy()
-	l.heart:Destroy()
+	local shell = l.shell
+	shell.glow.Enabled = false
+	shell.emitter.Enabled = false
+	shell.haloGui.Enabled = false
+	shell.tag.Enabled = false
+	shell.body.CFrame = HIDE_CF
+	shell.heart.CFrame = HIDE_CF
+	if #shellPool < 4 then
+		table.insert(shellPool, shell)
+	else
+		shell.body:Destroy()
+		shell.heart:Destroy()
+	end
 end
 
 local function fill(l: Light)
@@ -258,11 +320,18 @@ end
 
 function Lanterns.start()
 	folder.Parent = Workspace
-	-- Shape and paint everything a lantern needs while the title plays, so placing one never stalls.
+	-- Shape, paint and pool lantern shells while the title plays, so placing one never stalls.
 	task.spawn(function()
-		ThingArt.lantern()
+		local tpl = ThingArt.lantern()
 		ThingArt.halo()
 		ThingArt.crate(false)
+		if tpl then
+			for _ = 1, 2 do
+				table.insert(shellPool, buildShell(tpl))
+				task.wait()
+			end
+		end
+		Lanterns.ready = true
 	end)
 	local function take(inst: Instance)
 		if inst:IsA("BasePart") then

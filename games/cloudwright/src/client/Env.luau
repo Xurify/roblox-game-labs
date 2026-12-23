@@ -922,6 +922,8 @@ function Env.build(progress: (number) -> ())
 		task.wait()
 	end
 	Env.ready = true
+	-- Throttle background scenery mesh baking once play is ready to reveal so distant islands never stall a frame.
+	Mesh.pace = 0.003
 	task.spawn(function()
 		for _, step in
 			{

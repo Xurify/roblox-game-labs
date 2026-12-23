@@ -25,6 +25,8 @@ local Shoals = {}
 
 type Fish = {
 	part: MeshPart,
+	meshOff: Vector3,
+	baseSize: Vector3,
 	off: Vector3,
 	at: Vector3,
 	last: Vector3,
@@ -33,8 +35,11 @@ type Fish = {
 	side: number,
 	gone: boolean,
 }
+type PooledFish = { part: MeshPart, meshOff: Vector3, baseSize: Vector3 }
 type School = { home: Part, at: CFrame, fish: { Fish }, t: number, seen: boolean, glint: ParticleEmitter }
 local schools: { [Instance]: School } = {}
+local fishPool: { PooledFish } = {}
+local HIDE_CF = CFrame.new(0, -500, 0)
 
 -- Seven studs nose to tail: a deep silver flank, a slate back, a rose belly and a swept fork.
 local function template(): MeshPart?
@@ -83,8 +88,33 @@ local folder = Instance.new("Folder")
 folder.Name = "SilverFish"
 
 local function put(f: Fish, cf: CFrame)
-	local off = (f.part:GetAttribute("Offset") :: Vector3?) or Vector3.zero
-	f.part.CFrame = cf * CFrame.new(off * f.size)
+	f.part.CFrame = cf * CFrame.new(f.meshOff * f.size)
+end
+
+local function makePooledFish(t: MeshPart): PooledFish
+	local part = Mesh.place(t, HIDE_CF, folder, 1)
+	part.CastShadow = false
+	part.Reflectance = 0.12
+	part.Transparency = 1
+	return {
+		part = part,
+		meshOff = (t:GetAttribute("Offset") :: Vector3?) or Vector3.zero,
+		baseSize = t.Size,
+	}
+end
+
+local function recycleFish(f: Fish)
+	for _, child in f.part:GetChildren() do
+		child:Destroy()
+	end
+	f.part.Transparency = 1
+	f.part.Size = f.baseSize
+	f.part.CFrame = HIDE_CF
+	if #fishPool < FISH * 2 then
+		table.insert(fishPool, { part = f.part, meshOff = f.meshOff, baseSize = f.baseSize })
+	else
+		f.part:Destroy()
+	end
 end
 
 local function splash(at: Vector3, big: number)
@@ -152,11 +182,15 @@ local function add(home: Instance)
 			local angle, r = i * 2.4, 6 + (i * 0.61 % 1) * 24
 			local off = V(cos(angle) * r, 0, sin(angle) * r)
 			local at = home.CFrame:PointToWorldSpace(off)
-			local part = Mesh.place(t, CFrame.new(at.X, -400, at.Z), folder, size)
-			part.CastShadow = false
-			part.Reflectance = 0.12
+			local pooled = table.remove(fishPool) or makePooledFish(t)
+			local part = pooled.part
+			part.Size = pooled.baseSize * size
+			part.CFrame = CFrame.new(at.X, -400, at.Z)
+			part.Transparency = 0
 			table.insert(s.fish, {
 				part = part,
+				meshOff = pooled.meshOff,
+				baseSize = pooled.baseSize,
 				off = off,
 				at = at,
 				last = at,
@@ -180,7 +214,7 @@ local function drop(home: Instance)
 	for _, f in s.fish do
 		if not f.gone then
 			splash(f.at, 0.7)
-			f.part:Destroy()
+			recycleFish(f)
 		end
 	end
 end
@@ -296,7 +330,7 @@ local function fin(payload: any)
 		if k < 1 then
 			return true
 		end
-		f.part:Destroy()
+		recycleFish(f)
 		glitter(at, if last then 40 else 10, if last then 34 else 15)
 		Sfx.play("tally", { step = n - 1, at = if mine then nil else at, vol = if mine then 1.6 else 0.6 })
 		Sfx.play("splat", { at = at, vol = 0.25, pitch = 1.8 })
@@ -346,8 +380,17 @@ function Shoals.start()
 			add(c)
 		end
 	end)
-	-- The mesh is made while the title is up, not in the middle of a flight.
-	task.delay(1.5, template)
+	-- Build the fish mesh and a full school pool behind the title so a shoal appearing mid-flight never stalls.
+	task.spawn(function()
+		local t = template()
+		if not t then
+			return
+		end
+		while #fishPool < FISH do
+			table.insert(fishPool, makePooledFish(t))
+			task.wait()
+		end
+	end)
 	RunService.PreRender:Connect(function(dt)
 		local camera = Workspace.CurrentCamera
 		if not camera then

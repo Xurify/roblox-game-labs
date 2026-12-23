@@ -11,6 +11,7 @@ local Fleet = require(script.Parent.Fleet)
 local Fx = require(script.Parent.Fx)
 local Hud = require(script.Parent.Hud)
 local Input = require(script.Parent.Input)
+local Lanterns = require(script.Parent.Lanterns)
 local Motion = require(script.Parent.Kit.Motion)
 local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
@@ -83,9 +84,15 @@ function Title.play()
 		end
 	end)
 	-- Lift only on a dressed ship in a dressed world.
+	local envReadyAt = math.huge
 	while os.clock() - began < 14 do
 		if Env.ready and ShipCarry.read() and Fleet.own() and os.clock() - began > 1.4 then
-			break
+			if envReadyAt == math.huge then
+				envReadyAt = os.clock()
+			end
+			if Lanterns.ready or os.clock() - envReadyAt > 1.0 then
+				break
+			end
 		end
 		task.wait(0.05)
 	end
