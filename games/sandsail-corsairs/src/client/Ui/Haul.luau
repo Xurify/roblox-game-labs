@@ -342,7 +342,7 @@ function Haul.show(data: any)
 				ZIndex = 30,
 			}, true)
 		elseif lost and value <= 0 then
-			Page.stamp(page, "HOLD LOST", C.plum, {
+			Page.stamp(page, "LEFT BEHIND", C.plum, {
 				Position = UDim2.fromOffset(826, 168),
 				Rotation = 7,
 				ZIndex = 30,

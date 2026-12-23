@@ -834,6 +834,15 @@ function Voyages.finishVoyage(voyage: Voyage, outcome: string)
 	local dock = ship.dock
 	local dockPos = if dock then dock.cf.Position else Vector3.new(World.BERTH_X, World.DECK_TOP - 0.5, 0)
 	Ships.teleport(ship, dockPos, math.rad(90), ship.crew)
+	-- Home is the harbour, not the shadow under the hull.
+	local quay = World.spawn
+	for _, p in ship.crew do
+		local root = Ctx.root(p)
+		if quay and root and p.Character then
+			p.Character:PivotTo(quay.CFrame * CFrame.new(0, 3.6, 0))
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end
 	if ship.owner then
 		Voyages.refreshShip(ship.owner, nil, true)
 	end

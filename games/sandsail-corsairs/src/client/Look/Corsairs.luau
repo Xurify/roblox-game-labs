@@ -9,6 +9,7 @@ local Dress = require(Client.Kit.Dress)
 local Mesh = require(Client.Kit.Mesh)
 local Theme = require(Client.Theme)
 local Ink = require(script.Parent.Ink)
+local Dunes = require(game:GetService("ReplicatedStorage").Shared.Sim.Dunes)
 local Walkers = require(script.Parent.Walkers)
 
 local Corsairs = {}
@@ -729,7 +730,11 @@ local function dressPlayer(player: Player, char: Model)
 			local want = if ride then 0 else hum.MoveDirection.Magnitude * hum.WalkSpeed
 			d.speed += (want - d.speed) * math.min(1, dt * 10)
 			d.air += ((if flying and not ride then 1 else 0) - d.air) * math.min(1, dt * 10)
-			return hrp.CFrame * CN(0, -hum.HipHeight - hrp.Size.Y / 2, 0)
+			local feet = hrp.CFrame * CN(0, -hum.HipHeight - hrp.Size.Y / 2, 0)
+			-- Ashore the floor is flat and the drawn sand is not: the boots stand on what you see.
+			local sand = Dunes.height(feet.X, feet.Z)
+			local under = sand - feet.Y
+			return if under > 0 and under < 6 then feet + Vector3.new(0, under, 0) else feet
 		end,
 	}
 end

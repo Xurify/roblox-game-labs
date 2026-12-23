@@ -134,6 +134,25 @@ Menu.onOpen = function()
 end
 
 local guided = 0
+local shootTill: number? = nil
+-- Back in port the view starts where the title left it: over the captain's shoulder, down the harbour.
+local function ashore()
+	task.spawn(function()
+		local till = os.clock() + 2
+		while os.clock() < till do
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") and math.abs(root.Position.X) < 200 then
+				task.wait(0.1)
+				local h = root.CFrame
+				workspace.CurrentCamera.CFrame =
+					CFrame.lookAt((h * CFrame.new(0, 5.4, 13)).Position, (h * CFrame.new(0, 4.6, -30)).Position)
+				return
+			end
+			task.wait()
+		end
+	end)
+end
 local indoors = false
 local function launch()
 	Helm.sail(true)
@@ -188,6 +207,7 @@ State.OnClientEvent:Connect(function(s: any)
 			Helm.sail(false)
 			VoyageHud.stormy = false
 			Caption.guide(nil)
+			ashore()
 		end
 		dress()
 	end
@@ -376,9 +396,11 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if guided == 2 and Helm.foes > 0 then
 		guided = 3
 		Caption.guide("Point at the raider and fire the broadside", { "LMB" })
-		task.delay(7, function()
-			Caption.guide(nil)
-		end)
+		shootTill = os.clock() + 7
+	end
+	if shootTill and (Helm.foes == 0 or os.clock() > shootTill) then
+		shootTill = nil
+		Caption.guide(nil)
 	end
 end)
 
