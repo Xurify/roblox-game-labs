@@ -82,7 +82,7 @@ local function albumOrder(): { Entry }
 	return out
 end
 
-function Menu.create(cb: Callbacks): any
+local function buildMenu(cb: Callbacks): any
 	local gui = Screen.layer("Dossier", 40, true)
 	gui.Enabled = false
 	local open = false
@@ -1127,6 +1127,55 @@ function Menu.create(cb: Callbacks): any
 		end
 	end)
 	return self
+end
+
+function Menu.create(cb: Callbacks): any
+	local built: any = nil
+	local pendingProfile: any = nil
+	local pendingTrade: any = nil
+
+	local function ensure(): any
+		if not built then
+			built = buildMenu(cb)
+			if pendingProfile then
+				built.profile(pendingProfile)
+			end
+			if pendingTrade then
+				built.trade(pendingTrade)
+			end
+		end
+		return built
+	end
+
+	local proxy = {}
+	function proxy.isOpen(): boolean
+		return if built then built.isOpen() else false
+	end
+	function proxy.toggle()
+		ensure().toggle()
+	end
+	function proxy.show(tab: string)
+		ensure().show(tab)
+	end
+	function proxy.profile(p: any): boolean
+		pendingProfile = p
+		if built then
+			return built.profile(p)
+		end
+		for _, d in p.rack do
+			if d.readyAt <= p.now then
+				return true
+			end
+		end
+		return p.weekly.progress >= p.weekly.target and not p.weekly.claimed
+	end
+	function proxy.trade(t: any)
+		pendingTrade = t
+		if built then
+			built.trade(t)
+		end
+	end
+	return proxy
 end
 
 return Menu

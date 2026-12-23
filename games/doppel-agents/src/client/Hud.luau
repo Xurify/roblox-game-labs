@@ -42,8 +42,7 @@ function Hud.create(_playerGui: PlayerGui, callbacks: Callbacks)
 	local function refresh()
 		play.setVisible(started and not menu.isOpen() and not Results.open() and not Unmask.open())
 	end
-	-- The dossier's art is painted after the museum opens.
-	Paint.later = true
+	-- The dossier is built lazily on first open; only the lightweight play HUD builds at boot.
 	menu = Menu.create({
 		onMeta = callbacks.onMeta,
 		onTrade = callbacks.onTrade,
@@ -53,19 +52,12 @@ function Hud.create(_playerGui: PlayerGui, callbacks: Callbacks)
 		end,
 	})
 	local tester = Tester.create(callbacks.onTester)
-	Paint.later = false
 
 	local hud = {}
 	function hud.begin()
 		started = true
 		refresh()
 		Paint.budget = 0.006
-		task.delay(20, function()
-			Paint.later = true
-			Unmask.warm()
-			Results.warm()
-			Paint.later = false
-		end)
 	end
 	-- E or X: whatever the front-most page is waiting for.
 	function hud.confirm(): boolean
@@ -144,7 +136,10 @@ function Hud.create(_playerGui: PlayerGui, callbacks: Callbacks)
 		results.at = os.clock()
 		Sounds.hush(true)
 		play.quiet()
+		Paint.budget = 0.025
 		Paint.hurry()
+		Unmask.warm()
+		Results.warm()
 		task.delay(1.1, function()
 			if menu.isOpen() then
 				menu.toggle()

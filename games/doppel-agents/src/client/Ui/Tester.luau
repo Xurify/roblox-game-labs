@@ -117,7 +117,16 @@ function Tester.create(send: (any) -> ()): () -> ()
 			c.Position = UDim2.new(0, -1200, 0.5, 0)
 			card = c
 		end
-		Motion.spring(c, { Position = UDim2.new(0, if open then 40 else -1200, 0.5, 0) }, 4, 0.8)
+		if open then
+			c.Visible = true
+			Motion.spring(c, { Position = UDim2.new(0, 40, 0.5, 0) }, 4, 0.8)
+		else
+			Motion.spring(c, { Position = UDim2.new(0, -1200, 0.5, 0) }, 4, 0.8, function()
+				if not open then
+					c.Visible = false
+				end
+			end)
+		end
 	end
 	tab.Activated:Connect(toggle)
 	return toggle
