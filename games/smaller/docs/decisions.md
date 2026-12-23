@@ -7,6 +7,7 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | The name is Thimble Town, not Smaller | A Roblox game with the same first idea in its name exists: [Roblox but you get SMALLER every second](https://www.roblox.com/games/10786650832). A web search on 2026-12-23 found no game called Thimble Town on Roblox or Steam. The folder stays `smaller`. | Looked up. Not a legal check |
 | 32 studs are one metre: a person is 50 studs, a thumb 2 | The small one is where you spend most of the time, so the world is built big and the small one is close to normal Roblox sizes. | Guess that works in the lab |
 | No Roblox character. An own body: one upright cylinder against boxes, the same code for players, simulated players and tests | A character that is scaled 25 times shakes and falls through floors. Here the size can change every frame, and 200 evenings can be played in a minute. | Measured: never below the floor in the lab evenings |
+| The camera hangs firmly on your body, only steps are smoothed | Anything that follows slowly shakes when the size changes. | SMOOTHLINE |
 | Your own body is moved on your machine, the server checks steps and decides everything else | It answers at once. Impossible steps are sent back. A determined cheater could still walk a bit faster. | Guess that this is enough for a first version |
 | The hall is closed by a cat flap that opens for the cat and the train only | In the first simulation, walking there while still big and waiting at the little door won almost always. Preparing meant nothing. | Measured: before the flap 98 to 100 % without preparing |
 | Three ways, and two of them need two steps | One step for the slowest way, two for the quick ride and the way the cat cannot reach. | Guess |
@@ -31,7 +32,11 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | After an evening the camera shows what you brought, from the gate | It stood behind the card in one evening. | Seen in the lab, then changed |
 | A new thing on the shelf after 1, 2, 3, 4 and 5 things | Every one of the first evenings ends with a picture of something new. | Guess |
 | Little bulbs on the way hang in the town for good | A reason to look around when you wait. | Guess |
-| With friends one stays big 55 s longer, drawn by lot | So somebody can lift the others, as asked in the task. | Not tried with people |
+| With friends one stays big 55 s longer, drawn by lot; in an evening that is already running it is whoever comes in second | So somebody can lift the others, as asked in the task. Two people never press Play in the same second, so before, the first evening together had no big one. | Measured with two real clients: 4 s apart, 145 cm and 42 cm in the same second. Not tried with people |
+| Whether a friend came or left is told by its own message, never read from the quick snapshots | An old snapshot arrived after the message "a friend came", and the friend was invisible for the whole evening. | Seen in the lab with two clients, then changed and seen again |
+| A friend in your hand is put on the table if one is within your arm's length, else on the floor | In the lab they landed 2 studs in front of the chest. | Spec, seen in the lab |
+| The first one in the town takes no time from a friend who has just come: the door waits until 133 s after they took their thing | 75 s were not enough for somebody who came in late. | Spec |
+| Somebody new waits up to 8 s when the others are looking at what they brought | Before, their Play tore the others out of the end picture. | Reasoned, not tried |
 | Sounds get deeper as you shrink, your steps lighter | Asked for in the task. | Not listened to yet |
 | Dust falls slower and the air gets hazy as you shrink | The far wall has to become far away. | Seen in the lab pictures |
 | The rim of the cat's basket is low (6 cm) | With the heavy clock nobody could hop over it: our lab player hopped there for 2 minutes until the door closed. The test for getting stuck had only carried the light lamp, now every second one carries the clock. | Measured: the clock arrived in 25 % of the wall evenings before, 48 % after; 200 random evenings, none stuck |
@@ -42,11 +47,11 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 ## Last measurement (100 simulated evenings each, `lune run scripts/play 100 1`)
 | Player | Arrives with the thing | At the door after | Longest stretch with nothing to do |
 |---|---|---|---|
-| Prepares nothing | 17 % | 159 s | 16 s |
-| Biscuit | 83 % (with the cup 94 %) | 156 s (111 s) | 65 s (10 s) |
-| Drawers and ruler | 89 % (87 %) | 138 s (110 s) | 59 s (7 s) |
-| Wagon and switch | 93 % (96 %) | 140 s (90 s) | 64 s (10 s) |
+| Prepares nothing | 18 % | 159 s | 17 s |
+| Biscuit | 86 % (with the cup 95 %) | 163 s (109 s) | 65 s (10 s) |
+| Drawers and ruler | 89 % (95 %) | 138 s (118 s) | 59 s (7 s) |
+| Wagon and switch | 93 % (98 %) | 140 s (86 s) | 64 s (11 s) |
 | First evening, slow, pulls the switch | 100 % | 143 s | 65 s |
-| Slow, does not dodge, only the biscuit | 55 % | 158 s | 64 s |
+| Slow, does not dodge, only the biscuit | 66 % | 162 s | 64 s |
 
 The aim was 75 to 90 % prepared and at most 35 % unprepared. The train is a little above that. The numbers move by about 4 points from one run to the next. The first thing was in the hand after 5.6 s at the latest (7.1 s for the slow ones). 200 evenings of random keys: all 200 could still reach the door (`lune run scripts/lost 200 1`).

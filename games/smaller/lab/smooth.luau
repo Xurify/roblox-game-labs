@@ -57,8 +57,8 @@ return function(Lab)
 		)
 		task.wait(0.4)
 	end
-	walk("to the carpet", 100, 72, 0.3)
-	local far, near = Vector3.new(196, 0, 72), Vector3.new(96, 0, 72)
+	walk("to the carpet", 100, 48, 0.3)
+	local far, near = Vector3.new(196, 0, 48), Vector3.new(96, 0, 48) -- north of the low table
 	for i, s in { 49, 20, 8, 4.4, 2 } do
 		Ask:FireServer("tester", "size", s)
 		task.wait(0.6)
@@ -67,7 +67,7 @@ return function(Lab)
 	end
 	Ask:FireServer("tester", "size", 34)
 	task.wait(0.4)
-	walk("while shrinking fast", Watch.body.x < 146 and far.X or near.X, 72, 1.4)
+	walk("while shrinking fast", Watch.body.x < 146 and far.X or near.X, 48, 1.4)
 	task.spawn(Lab.shot, "end")
 	task.wait(1)
 end

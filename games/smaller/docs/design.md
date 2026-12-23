@@ -23,7 +23,7 @@ In the very first one the wagon is already on the train: one pull of the red lev
 The town grows by what you carried. Something new stands on the shelf after the 1st, 2nd, 3rd, 4th and 5th thing. The way that brought you home is closed next evening (the wagon, the ruler or the biscuit is not there), unless you kept it. So you need another one every time or two. The heavy clock is slow and needs a good way.
 
 ## Together (2 to 4)
-One of you stays big 55 s longer. The big one can lift the small ones, set them on the chest or at the flap, and pet the cat until it lies down.
+One of you stays big up to 55 s longer: whoever pressed Play second, later by lot. The big one can lift the small ones, set them on the chest or at the flap, and pet the cat until it lies down. Friends can come in at any time and still get a whole way down.
 
 ## Where things are
 | What | File |
