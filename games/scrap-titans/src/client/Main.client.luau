@@ -45,7 +45,7 @@ local function sendAction(action: string, payload: { [string]: any }?)
 end
 
 Screen.hideCore()
-Screen.closeChat()
+Screen.chat(false)
 Audio.start()
 Audio.intensity(0.2)
 Title.init()
@@ -107,6 +107,7 @@ local function enter(payload: { [string]: any })
 			ClimbEnd.hide()
 		end
 		Pick.hide()
+		Screen.chat(new == "hub")
 		Fx.Solo = new == "climb"
 		ClimbHud.show(new == "climb")
 		CameraDrive.cine(nil)
