@@ -417,13 +417,22 @@ end
 
 function Replay.init()
 	gui = Screen.layer("Replay", 23, true)
+	local runtime: Instance? = Workspace:FindFirstChild("MatchRuntime")
+	Workspace.ChildAdded:Connect(function(child)
+		if child.Name == "MatchRuntime" then
+			runtime = child
+		end
+	end)
+	Workspace.ChildRemoved:Connect(function(child)
+		if child == runtime then
+			runtime = nil
+		end
+	end)
 	RunService.Heartbeat:Connect(function(dt)
-		if rolling then
+		if rolling or not runtime then
 			return
 		end
-		if Workspace:FindFirstChild("MatchRuntime") then
-			record(dt)
-		end
+		record(dt)
 	end)
 end
 

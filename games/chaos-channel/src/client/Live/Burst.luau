@@ -211,6 +211,9 @@ function Burst.start(templates: { [string]: MeshPart })
 	folder.Name = "Bursts"
 	folder.Parent = Workspace
 	RunService.RenderStepped:Connect(function(dt)
+		if #bits == 0 and #hoops == 0 then
+			return
+		end
 		local now = os.clock()
 		local parts, frames = {}, {}
 		for i = #bits, 1, -1 do

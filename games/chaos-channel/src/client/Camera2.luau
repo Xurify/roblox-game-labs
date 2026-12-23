@@ -110,7 +110,8 @@ function Camera2.start(first: Model?, busy: () -> boolean, settle: () -> ())
 	local root = rootOf(star) :: BasePart
 	local focus = root.Position
 	local dir = -root.CFrame.LookVector * V3(1, 0, 1)
-	local seenAt, clearAt, handsOff = os.clock(), 0, false
+	local seenAt, clearAt, rivalAt, handsOff = os.clock(), 0, 0, false
+	local cachedFoe: Model? = nil
 	local function name(m: Model)
 		title.Text = "CAMERA 2  " .. string.upper((m.Name:gsub("^Co%-Star ", "")))
 		-- the longest names still fit the card
@@ -128,11 +129,16 @@ function Camera2.start(first: Model?, busy: () -> boolean, settle: () -> ())
 		elseif handsOff then
 			break
 		end
+		local now = os.clock()
 		local r = rootOf(star)
 		if r then
-			seenAt = os.clock()
-			local foe, far = nearest(r.Position, star)
-			local fr = rootOf(foe)
+			seenAt = now
+			if now >= rivalAt then
+				rivalAt = now + 0.15
+				cachedFoe = nearest(r.Position, star)
+			end
+			local fr = rootOf(cachedFoe)
+			local far = if fr then (fr.Position - r.Position).Magnitude else math.huge
 			local aim = r.Position
 			if fr and far < 26 then
 				aim = r.Position:Lerp(fr.Position, 0.4)
@@ -146,20 +152,20 @@ function Camera2.start(first: Model?, busy: () -> boolean, settle: () -> ())
 				dir = dir:Lerp(-r.CFrame.LookVector * V3(1, 0, 1), math.min(1, dt * 0.8))
 			end
 			focus = focus:Lerp(aim, math.min(1, dt * 5))
-		elseif os.clock() - seenAt > 1.1 then
+		elseif now - seenAt > 1.1 then
 			-- they went out too: cut to whoever is closest to where it happened
 			local nextStar = nearest(focus)
 			local nr = rootOf(nextStar)
 			if not nextStar or not nr then
 				break
 			end
-			star, focus = nextStar, nr.Position
+			star, focus, cachedFoe, rivalAt = nextStar, nr.Position, nil, 0
 			name(nextStar)
 		end
 		local back = if dir.Magnitude > 0.05 then dir.Unit else V3(0, 0, 1)
 		cam.CFrame = CFrame.lookAt(focus + back * 17 + V3(0, 8, 0), focus + V3(0, 1, 0))
-		if os.clock() > clearAt then
-			clearAt = os.clock() + 0.12
+		if now > clearAt then
+			clearAt = now + 0.12
 			Lens.through(focus + V3(0, 1, 0), { star :: Instance })
 		end
 	end

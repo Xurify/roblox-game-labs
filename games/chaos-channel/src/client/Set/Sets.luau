@@ -194,12 +194,16 @@ end
 
 -- ------------------------------------------------------------------ main stage
 local fans: { MeshPart } = {}
+local fanParts: { BasePart } = {}
+local fanCfs: { CFrame } = {}
 local fanBase: { CFrame } = {}
 local fanPhase: { number } = {}
 local bulbs: { MeshPart } = {}
-local cranes: { { boom: MeshPart, head: MeshPart, pivot: Vector3, yaw: number, pitch: number } } = {}
+local cranes: { { boom: MeshPart, head: MeshPart, pivot: Vector3, boomOff: CFrame, yaw: number, pitch: number } } = {}
 local clouds: { { part: MeshPart, base: CFrame, phase: number } } = {}
 local applauseSigns: { TextLabel } = {}
+local applauseLit: { boolean } = {}
+local lastLead = -1
 Sets.prizeLid = nil :: MeshPart?
 Sets.prizeBox = nil :: MeshPart?
 
@@ -250,7 +254,9 @@ local function buildHub()
 					local f = put("Fan" .. rng:NextInteger(1, 4), cf, rng:NextNumber(1.05, 1.35))
 					if f then
 						table.insert(fans, f)
+						table.insert(fanParts, f)
 						table.insert(fanBase, f.CFrame)
+						table.insert(fanCfs, f.CFrame)
 						table.insert(fanPhase, rng:NextNumber(0, 6.28))
 					end
 				end
@@ -300,7 +306,11 @@ local function buildHub()
 		local boom = put("CraneBoom", CF(base + V3(0, 10.4, 0)), 1, true)
 		local head = put("CraneHead", CF(base + V3(0, 10.4, -22)), 1, true)
 		if boom and head then
-			table.insert(cranes, { boom = boom, head = head, pivot = base + V3(0, 10.4, 0), yaw = 0, pitch = 0 })
+			local boomOff = CF((boom:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+			table.insert(
+				cranes,
+				{ boom = boom, head = head, pivot = base + V3(0, 10.4, 0), boomOff = boomOff, yaw = 0, pitch = 0 }
+			)
 		end
 	end
 
@@ -419,26 +429,31 @@ local function step(dt: number)
 	end
 	-- bulbs chase
 	local lead = math.floor(now * (if Sets.applause then 9 else 4)) % 3 + 1
-	for i, b in bulbs do
-		local on = i == lead or i == lead % 3 + 1
-		b.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		b.Color = if on then Color3.fromRGB(255, 214, 138) else Color3.fromRGB(150, 92, 56)
+	if lead ~= lastLead then
+		lastLead = lead
+		for i, b in bulbs do
+			local on = i == lead or i == lead % 3 + 1
+			b.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			b.Color = if on then Color3.fromRGB(255, 214, 138) else Color3.fromRGB(150, 92, 56)
+		end
 	end
 	-- crowd
-	local parts: { BasePart } = {}
-	local cfs = {}
 	local e = math.max(Sets.excitement, if Sets.applause then 1 else 0)
 	local rate = 3 + e * 7
-	for i, f in fans do
+	for i = 1, #fans do
 		local t = now * rate + fanPhase[i]
 		local hop = math.max(0, math.sin(t)) * (0.12 + e * 0.75)
-		parts[i] = f
-		cfs[i] = fanBase[i] * CF(0, hop, 0) * ANG(0, 0, math.sin(t * 0.5) * (0.05 + e * 0.1))
+		fanCfs[i] = fanBase[i] * CF(0, hop, 0) * ANG(0, 0, math.sin(t * 0.5) * (0.05 + e * 0.1))
 	end
-	Workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	if #fanParts > 0 then
+		Workspace:BulkMoveTo(fanParts, fanCfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	for i, l in applauseSigns do
 		local lit = Sets.applause and math.floor(now * 5 + i) % 2 == 0
-		l.TextColor3 = if lit then P.Light else Color3.fromRGB(255, 176, 120)
+		if applauseLit[i] ~= lit then
+			applauseLit[i] = lit
+			l.TextColor3 = if lit then P.Light else Color3.fromRGB(255, 176, 120)
+		end
 	end
 	-- cranes swing to the action
 	local focus = Sets.focus or V3(0, 5, 0)
@@ -450,7 +465,7 @@ local function step(dt: number)
 		c.yaw += dy * math.min(1, gap * 1.1)
 		c.pitch += (pitch - c.pitch) * math.min(1, gap * 1.4)
 		local cf = CF(c.pivot) * ANG(0, c.yaw, 0) * ANG(c.pitch, 0, 0)
-		c.boom.CFrame = cf * CF((c.boom:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+		c.boom.CFrame = cf * c.boomOff
 		local tip = (cf * CF(0, -2.6, -22)).Position
 		c.head.CFrame = CFrame.lookAt(tip, focus)
 	end

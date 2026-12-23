@@ -1819,11 +1819,23 @@ function Match.step(dt: number)
 		end
 		-- Zone shrink
 		zoneMultiplier = Zone.approach(zoneMultiplier, zoneTargetMultiplier, dt, 4)
-		zoneRadius = Zone.radius(Config.Zone, zoneClock(), zoneMultiplier)
-		World.setZone(currentArena, zoneRadius, true)
+		local nextZoneRadius = Zone.radius(Config.Zone, zoneClock(), zoneMultiplier)
+		if math.abs(nextZoneRadius - zoneRadius) > 0.05 then
+			World.setZone(currentArena, nextZoneRadius, true)
+		end
+		zoneRadius = nextZoneRadius
+
+		-- Cache alive positions once per frame to avoid repeated PrimaryPart lookups.
+		local alive = aliveList()
+		local posOf: { [number]: Vector3 } = {}
+		for _, c in alive do
+			local cp = cPos(c)
+			if cp then
+				posOf[c.id] = cp
+			end
+		end
 
 		-- Chests respawn & instant contact loot
-		local alive = aliveList()
 		for _, ch in chests do
 			if not ch.active and t >= ch.respawnAt then
 				ch.active = true
@@ -1831,7 +1843,7 @@ function Match.step(dt: number)
 			end
 			if ch.active then
 				for _, c in alive do
-					local cp = cPos(c)
+					local cp = posOf[c.id]
 					if cp and flatDist(cp, ch.pos) <= Config.Match.ChestPickupRange then
 						openChest(c, ch)
 						break
@@ -1843,7 +1855,7 @@ function Match.step(dt: number)
 		-- Supply drop pickup
 		if activeSupply and activeSupply.active then
 			for _, c in alive do
-				local cp = cPos(c)
+				local cp = posOf[c.id]
 				if cp and flatDist(cp, activeSupply.pos) <= 7 then
 					c.prize = true
 					c.hasBow = true
@@ -1871,7 +1883,7 @@ function Match.step(dt: number)
 				local sprung = false
 				for _, c in alive do
 					if c.faction ~= tr.faction then
-						local cp = cPos(c)
+						local cp = posOf[c.id]
 						if cp and flatDist(cp, tr.pos) <= Config.Combat.Trap.triggerRange then
 							c.rootedUntil = t + Config.Combat.Trap.rootSeconds
 							damageContestant(c, Config.Combat.Trap.damage, contestants[tr.ownerId], "a banana peel")
@@ -1894,7 +1906,7 @@ function Match.step(dt: number)
 			if c.giantUntil > 0 and t >= c.giantUntil then
 				setGiant(c, false)
 			end
-			local cp = cPos(c)
+			local cp = posOf[c.id]
 			if cp then
 				if cp.Y < -120 then
 					eliminate(c, nil, "a long fall")
@@ -1916,7 +1928,7 @@ function Match.step(dt: number)
 				end
 				for _, o in alive do
 					if o.id > c.id and o.faction ~= c.faction then
-						local op = cPos(o)
+						local op = posOf[o.id]
 						if op and flatDist(cp, op) <= Config.Match.EncounterRange then
 							c.lastEncounter = t
 							o.lastEncounter = t

@@ -193,8 +193,14 @@ function Timber.escape(pos: Vector3): Vector3?
 end
 
 function Timber.step(onLand: (Drop) -> (), onRun: (Chain) -> ())
+	if next(drops) == nil and next(ajar) == nil then
+		return
+	end
 	local now = os.clock()
 	shut()
+	if next(drops) == nil then
+		return
+	end
 	for w, d in table.clone(drops) do
 		local t = now - d.at
 		local land = Fall.landsAt(d.cfg)

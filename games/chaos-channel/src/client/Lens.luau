@@ -53,6 +53,13 @@ local function paint(part: BasePart, level: number)
 	end
 end
 
+local sweepParams = RaycastParams.new()
+sweepParams.FilterType = Enum.RaycastFilterType.Exclude
+sweepParams.RespectCanCollide = true
+
+local throughParams = RaycastParams.new()
+throughParams.FilterType = Enum.RaycastFilterType.Exclude
+
 local function sweep()
 	local cam = Workspace.CurrentCamera
 	local ch = Players.LocalPlayer.Character
@@ -61,17 +68,14 @@ local function sweep()
 		return
 	end
 	local skip: { Instance } = { ch }
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.RespectCanCollide = true
 	local now = os.clock()
 	local eye, right = cam.CFrame.Position, cam.CFrame.RightVector
 	-- the player, both shoulders, and the ground either side of them where the fight is
 	for _, x in { 0, 1.4, -1.4, 5, -5 } do
 		local from = head.Position + right * x
 		for _ = 1, 6 do
-			params.FilterDescendantsInstances = skip
-			local hit = Workspace:Raycast(from, eye - from, params)
+			sweepParams.FilterDescendantsInstances = skip
+			local hit = Workspace:Raycast(from, eye - from, sweepParams)
 			if not hit or not eligible(hit.Instance, hit.Normal) then
 				break
 			end
@@ -94,12 +98,10 @@ function Lens.through(target: Vector3, skip: { Instance })
 	if not cam then
 		return
 	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
 	local from = cam.CFrame.Position
 	for _ = 1, 5 do
-		params.FilterDescendantsInstances = skip
-		local hit = Workspace:Raycast(from, target - from, params)
+		throughParams.FilterDescendantsInstances = skip
+		local hit = Workspace:Raycast(from, target - from, throughParams)
 		if not hit or not hit.Instance:IsA("BasePart") or hit.Instance:IsA("Terrain") then
 			return
 		end
@@ -115,6 +117,9 @@ end
 -- Toe to toe the lens climbs two studs, so the fight is seen over the player's shoulder and not through it.
 local LIFT, CLOSE = 2, 13
 local lift, wanted = 0, 0
+local lastCh: Model? = nil
+local lastHum: Humanoid? = nil
+local writtenLift = 0
 local function crowded(): boolean
 	local me = Players.LocalPlayer
 	local mine = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
@@ -133,9 +138,18 @@ end
 
 local function raise(dt: number)
 	local ch = Players.LocalPlayer.Character
-	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-	if hum then
+	if ch ~= lastCh then
+		lastCh = ch
+		lastHum = if ch then ch:FindFirstChildOfClass("Humanoid") else nil
+		writtenLift = -1
+	end
+	local hum = lastHum
+	if hum and (math.abs(lift - wanted) > 1e-4 or math.abs(lift - writtenLift) > 1e-4) then
 		lift += (wanted - lift) * math.min(1, dt * 3)
+		if math.abs(lift - wanted) <= 1e-4 then
+			lift = wanted
+		end
+		writtenLift = lift
 		hum.CameraOffset = Vector3.new(0, lift, 0)
 	end
 end
@@ -154,13 +168,18 @@ function Lens.init()
 			clock = 0
 			sweep()
 		end
+		if next(ghosts) == nil then
+			return
+		end
 		local now = os.clock()
 		for part, seen in ghosts do
 			local want = if now - seen < 0.25 then GHOST else 0
-			local at = levels[part] or 0
-			at += math.clamp(want - at, -dt * 4, dt * 9)
-			levels[part] = at
-			paint(part, at)
+			local prev = levels[part] or 0
+			local at = prev + math.clamp(want - prev, -dt * 4, dt * 9)
+			if at ~= prev or levels[part] == nil then
+				levels[part] = at
+				paint(part, at)
+			end
 			if not part.Parent or (want == 0 and at <= 0) then
 				ghosts[part] = nil
 				levels[part] = nil

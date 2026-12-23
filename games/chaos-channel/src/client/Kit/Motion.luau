@@ -305,12 +305,14 @@ function Motion.kickFov(degrees: number)
 	fovKick += degrees
 end
 
+local explicitFov = false
 -- Set the resting field of view here instead of on the camera, so kicks and base never fight.
 function Motion.setFov(fov: number, time: number?)
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
 	end
+	explicitFov = true
 	local from = baseFov or cam.FieldOfView
 	if not time or time <= 0 then
 		baseFov = fov
@@ -341,13 +343,21 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 		)
 		trauma = math.max(0, trauma - dt * 1.7)
 	end
-	if baseFov or math.abs(fovKick) > 0.05 then
+	if math.abs(fovKick) > 0.05 then
 		local base = baseFov or cam.FieldOfView
 		if not baseFov then
 			baseFov = base
 		end
 		cam.FieldOfView = math.clamp(base + fovKick, 20, 110)
 		fovKick *= math.exp(-dt * 9)
+	elseif baseFov then
+		fovKick = 0
+		if math.abs(cam.FieldOfView - baseFov) > 0.01 then
+			cam.FieldOfView = math.clamp(baseFov, 20, 110)
+		end
+		if not explicitFov then
+			baseFov = nil
+		end
 	end
 end)
 

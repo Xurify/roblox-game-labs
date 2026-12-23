@@ -129,13 +129,23 @@ task.spawn(function()
 	player:SetAttribute("SetReady", true)
 	send("onSet")
 end)
-RunService.Heartbeat:Connect(function()
+local lastSet = ""
+local setTick = 0
+RunService.Heartbeat:Connect(function(dt)
+	setTick += dt
+	if setTick < 0.1 then
+		return
+	end
+	setTick = 0
 	local cam = workspace.CurrentCamera
 	if cam then
 		local at = cam.CFrame.Position
 		local set = if at.Z > 450 then "Backlot" elseif at.X > 450 then "Marsh" else "Hub"
-		Mood.set(set)
-		Sound.scene(set)
+		if set ~= lastSet then
+			lastSet = set
+			Mood.set(set)
+			Sound.scene(set)
+		end
 	end
 end)
 

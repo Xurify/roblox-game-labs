@@ -118,7 +118,7 @@ local function follow(dt: number)
 	if os.clock() > nextScan then
 		nextScan = os.clock() + 0.25
 		local folder = Workspace:FindFirstChild("MatchRuntime")
-		for _, model in if folder then folder:GetDescendants() else {} do
+		for _, model in if folder then folder:GetChildren() else {} do
 			if model:IsA("Model") and model:GetAttribute("ContestantId") and not marks[model] then
 				local root = model:FindFirstChild("HumanoidRootPart")
 				if root and root:IsA("BasePart") then
@@ -192,9 +192,14 @@ end
 
 -- The lighting hoop would cross the whole picture from up here.
 local function clearRig(hide: boolean)
-	for _, d in Workspace:GetDescendants() do
+	local dressing = Workspace:FindFirstChild("SetDressing")
+	if not dressing then
+		return
+	end
+	local mod = if hide then 1 else 0
+	for _, d in dressing:GetChildren() do
 		if d:IsA("BasePart") and (d.Name == "RigBacklot" or d.Name == "RigMarsh" or d.Name == "Cloud") then
-			d.LocalTransparencyModifier = if hide then 1 else 0
+			d.LocalTransparencyModifier = mod
 		end
 	end
 end
@@ -377,38 +382,49 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 			fire(n)
 		end
 	end)
+	local lastEnergyStr = ""
 	RunService.RenderStepped:Connect(function(dt)
 		if not active then
 			return
 		end
+		local now = os.clock()
 		local cam = Workspace.CurrentCamera
 		if cam and cam.CameraType == Enum.CameraType.Custom then
 			cam.CameraType = Enum.CameraType.Scriptable -- a closing results show hands the lens back late
 		end
 		if cam and cam.CameraType == Enum.CameraType.Scriptable then
 			-- a crane shot that keeps everyone still standing in frame, never quite at rest
-			local t = os.clock() - startedAt
+			local t = now - startedAt
 			follow(dt)
 			local rise = 1 - math.exp(-t * 1.4)
 			local d = spread * (0.6 + 0.4 * rise)
 			local eye = focus + CFrame.Angles(0, 0.35 * math.sin(t * 0.09), 0) * Vector3.new(0, d * 0.92, d * 1.02)
 			cam.CFrame = CFrame.lookAt(eye, focus + Vector3.new(0, 0, d * 0.13))
-			cam.FieldOfView = 58
+			if cam.FieldOfView ~= 58 then
+				cam.FieldOfView = 58
+			end
 		end
 		shownEnergy += (energy - shownEnergy) * math.min(1, dt * 6)
 		local lit = shownEnergy / 100 * #segments
 		for i, s in segments do
-			local on = i <= lit + 0.4 * math.sin(os.clock() * 9 + i)
-			s.BackgroundColor3 = if not on
-				then P.Chocolate
-				elseif i > 13 then P.Tomato
-				elseif i > 9 then P.Mustard
-				else P.Teal
+			local on = i <= lit + 0.4 * math.sin(now * 9 + i)
+			local col = if not on then P.Chocolate elseif i > 13 then P.Tomato elseif i > 9 then P.Mustard else P.Teal
+			if s.BackgroundColor3 ~= col then
+				s.BackgroundColor3 = col
+			end
 		end
-		energyText.Text = tostring(math.floor(shownEnergy + 0.5))
-		local pulse = 0.5 + 0.5 * math.sin(os.clock() * 5)
+		local eStr = tostring(math.floor(shownEnergy + 0.5))
+		if eStr ~= lastEnergyStr then
+			lastEnergyStr = eStr
+			energyText.Text = eStr
+		end
+		local pulse = 0.5 + 0.5 * math.sin(now * 5)
 		for _, k in keys do
-			k.glow.Transparency = if k.lit then 0.1 + pulse * 0.5 else 1
+			if k.lit then
+				k.glow.Transparency = 0.1 + pulse * 0.5
+			elseif k.glow.Transparency ~= 1 then
+				k.glow.Transparency = 1
+			end
 		end
 	end)
 end

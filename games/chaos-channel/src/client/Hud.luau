@@ -944,7 +944,12 @@ function Hud.init(sendFn: Send, open: (string?) -> ())
 		end
 	end)
 	local tick = 0
+	local bibChar: Model? = nil
+	local bibNumber = -1
 	RunService.Heartbeat:Connect(function(dt)
+		if not gui.Enabled then
+			return
+		end
 		local now = os.clock()
 		local live = match.phase == "live"
 		local pulse = 0.5 + 0.5 * math.sin(now * (if live then 5 else 2))
@@ -957,15 +962,21 @@ function Hud.init(sendFn: Send, open: (string?) -> ())
 		tick = 0
 		if live then
 			Hud.viewers += math.random(0, 5) + math.floor((10 - (match.alive or 10)) * 1.2)
-		end
-		if math.abs(shownViews - Hud.viewers) > 0.5 then
-			shownViews += (Hud.viewers - shownViews) * 0.3
-			bug.views.Text = Ui.commas(math.ceil(shownViews))
+			if math.abs(shownViews - Hud.viewers) > 0.5 then
+				shownViews += (Hud.viewers - shownViews) * 0.3
+				bug.views.Text = Ui.commas(math.ceil(shownViews))
+			end
 		end
 		local ch = player.Character
-		local look = ch and Cast.lookOf(ch)
-		if look and plate.number.Text ~= tostring(look.number) then
-			plate.number.Text = tostring(look.number)
+		if ch and ch ~= bibChar then
+			local look = Cast.lookOf(ch)
+			if look then
+				bibChar = ch
+				if look.number ~= bibNumber then
+					bibNumber = look.number
+					plate.number.Text = tostring(look.number)
+				end
+			end
 		end
 	end)
 end

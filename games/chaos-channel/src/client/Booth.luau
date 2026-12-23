@@ -100,10 +100,31 @@ function Booth.show(parent: Instance, look: Cast.Look, o: Options?): ViewportFra
 	return view
 end
 
+local function isShown(obj: GuiObject): boolean
+	if obj.AbsoluteSize.X <= 0 then
+		return false
+	end
+	local cur: Instance? = obj
+	while cur do
+		if cur:IsA("GuiObject") then
+			if not cur.Visible then
+				return false
+			end
+		elseif cur:IsA("LayerCollector") then
+			return cur.Enabled
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
 local acc = 0
 RunService.RenderStepped:Connect(function(dt)
+	if #live == 0 then
+		return
+	end
 	acc += dt
-	if acc < 1 / 40 or #live == 0 then
+	if acc < 1 / 40 then
 		return
 	end
 	acc = 0
@@ -112,7 +133,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local x = live[i]
 		if not x.view:IsDescendantOf(game) then
 			table.remove(live, i)
-		elseif x.view.AbsoluteSize.X > 0 then
+		elseif isShown(x.view) then
 			local t = now + x.seed
 			local d = x.options.dance
 			Cast.pose(x.puppet, CFrame.new(), if d then Cast.dance(t, d) else Cast.idle(t, 1))

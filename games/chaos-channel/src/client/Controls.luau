@@ -159,10 +159,12 @@ local function visible()
 	local bow = Hud.combat().hasBow == true
 	bowPad.Visible = bow
 	dot.Visible = active and bow
-	for _, b in thumbs:GetChildren() do
-		local art = b:FindFirstChild("Art")
-		if art and not art:FindFirstChildOfClass("ViewportFrame") then
-			Hud.prop(art, art:GetAttribute("Mesh") :: string, { yaw = 60, pitch = 10, roll = -35, zoom = 1.25 })
+	if thumbs.Visible then
+		for _, b in thumbs:GetChildren() do
+			local art = b:FindFirstChild("Art")
+			if art and not art:FindFirstChildOfClass("ViewportFrame") then
+				Hud.prop(art, art:GetAttribute("Mesh") :: string, { yaw = 60, pitch = 10, roll = -35, zoom = 1.25 })
+			end
 		end
 	end
 end

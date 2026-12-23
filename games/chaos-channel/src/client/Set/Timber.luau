@@ -126,6 +126,9 @@ local function crash(w: Wall)
 end
 
 local function step()
+	if next(active) == nil then
+		return
+	end
 	local now = Workspace:GetServerTimeNow()
 	for w in active do
 		local t = now - w.at

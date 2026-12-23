@@ -359,19 +359,21 @@ local function limb(model: Model, name: string, size: Vector3): Part
 	p.Parent = model
 	return p
 end
-local JOINTS: { [string]: { any } } = {
-	Head = { CF(0, 1, 0), CF(0, 0.7, 0), "neck" },
-	LA = { CF(-1.32, 0.62, 0), CF(0, -0.62, 0), "la" },
-	RA = { CF(1.32, 0.62, 0), CF(0, -0.62, 0), "ra" },
-	LL = { CF(-0.45, -0.95, 0), CF(0, -1, 0), "ll" },
-	RL = { CF(0.45, -0.95, 0), CF(0, -1, 0), "rl" },
-}
+local HEAD_J0, HEAD_J1 = CF(0, 1, 0), CF(0, 0.7, 0)
+local LA_J0, LA_J1 = CF(-1.32, 0.62, 0), CF(0, -0.62, 0)
+local RA_J0, RA_J1 = CF(1.32, 0.62, 0), CF(0, -0.62, 0)
+local LL_J0, LL_J1 = CF(-0.45, -0.95, 0), CF(0, -1, 0)
+local RL_J0, RL_J1 = CF(0.45, -0.95, 0), CF(0, -1, 0)
+
 function Cast.pose(p: Puppet, at: CFrame, pose: Pose)
+	local limbs = p.limbs
 	local torso = at * pose.root
-	p.limbs.Torso.CFrame = torso
-	for name, j in JOINTS do
-		(p.limbs :: any)[name].CFrame = torso * (j[1] :: CFrame) * (pose :: any)[j[3]] * (j[2] :: CFrame)
-	end
+	limbs.Torso.CFrame = torso
+	limbs.Head.CFrame = torso * HEAD_J0 * pose.neck * HEAD_J1
+	limbs.LA.CFrame = torso * LA_J0 * pose.la * LA_J1
+	limbs.RA.CFrame = torso * RA_J0 * pose.ra * RA_J1
+	limbs.LL.CFrame = torso * LL_J0 * pose.ll * LL_J1
+	limbs.RL.CFrame = torso * RL_J0 * pose.rl * RL_J1
 end
 -- `at` is the torso centre: feet are 3 studs below. Pose it before adding to a viewport.
 function Cast.puppet(look: Look, at: CFrame, pose: Pose, parent: Instance?, withGear: boolean?): Puppet
@@ -397,16 +399,34 @@ function Cast.puppet(look: Look, at: CFrame, pose: Pose, parent: Instance?, with
 end
 
 -- ------------------------------------------------------------------ live people
+type Motors = {
+	root: Motor6D?,
+	neck: Motor6D?,
+	la: Motor6D?,
+	ra: Motor6D?,
+	ll: Motor6D?,
+	rl: Motor6D?,
+}
 type Person = {
 	model: Model,
+	root: BasePart?,
 	block: boolean,
 	sig: string,
 	list: { Instance },
+	ghostParts: { BasePart },
+	ghostGuis: { SurfaceGui },
+	prisms: { { part: MeshPart, phase: number } },
+	motors: Motors?,
+	r15Ra: Motor6D?,
+	r15La: Motor6D?,
 	swingAt: number,
 	seed: number,
 	dead: boolean,
 	look: Look?,
 	tag: BillboardGui?,
+	card: CanvasGroup?,
+	tagShown: boolean,
+	tagAlpha: number,
 	ghost: boolean?,
 	bar: Frame?,
 	last: Vector3?,
@@ -506,7 +526,9 @@ local function nameTag(person: Person)
 	back.Parent = card
 	card.Parent = g
 	g.Parent = head
-	person.tag, person.bar = g, back
+	person.tag, person.card, person.bar = g, card, back
+	person.tagShown = false
+	person.tagAlpha = -1
 end
 
 -- Only the few people nearest the lens are captioned, and captions fade with distance.
@@ -522,28 +544,29 @@ local function ghosts()
 	local ray = mine.Position + V3(0, 1.5, 0) - eye
 	local long = ray.Magnitude
 	local scripted = cam.CameraType == Enum.CameraType.Scriptable or long > 40 or long < 1
+	local dir = if long > 0 then ray / long else Vector3.zero
 	for model, person in people do
-		local root = model:FindFirstChild("HumanoidRootPart")
-		if model == me or not (root and root:IsA("BasePart")) then
+		local root = person.root
+		if model == me or not root or not root.Parent then
 			continue
 		end
 		local rel = root.Position - eye
-		local along = rel:Dot(ray / long)
-		local off = (rel - ray / long * along).Magnitude
-		local inWay = not scripted and along > -2 and along < long - 0.7 and off < 4.2
-		if inWay ~= (person.ghost == true) then
+		local along = rel:Dot(dir)
+		local off = (rel - dir * along).Magnitude
+		local was = person.ghost == true
+		-- Hysteresis margin keeps anyone near the cone edge from flipping back and forth.
+		local inWay = if scripted
+			then false
+			elseif was then (along > -2.4 and along < long - 0.35 and off < 4.7)
+			else (along > -1.8 and along < long - 0.7 and off < 4.0)
+		if inWay ~= was then
 			person.ghost = inWay
-			for _, x in person.list do
-				if x:IsA("BasePart") then
-					x.LocalTransparencyModifier = if inWay then 0.8 else 0
-				end
-				for _, d in x:GetDescendants() do
-					if d:IsA("SurfaceGui") then
-						d.Enabled = not inWay
-					elseif d:IsA("BasePart") then
-						d.LocalTransparencyModifier = if inWay then 0.8 else 0
-					end
-				end
+			local mod = if inWay then 0.8 else 0
+			for _, part in person.ghostParts do
+				part.LocalTransparencyModifier = mod
+			end
+			for _, sg in person.ghostGuis do
+				sg.Enabled = not inWay
 			end
 		end
 	end
@@ -557,7 +580,7 @@ local function captions()
 	end
 	-- the control room draws its own name tags
 	local quiet = Players.LocalPlayer:GetAttribute("IsDirector") == true
-	local list: { { g: BillboardGui, d: number, at: Vector3 } } = {}
+	local list: { { p: Person, g: BillboardGui, d: number, at: Vector3 } } = {}
 	for _, person in people do
 		local g = person.tag
 		local head = g and g.Parent
@@ -565,15 +588,19 @@ local function captions()
 			local at, seen = cam:WorldToViewportPoint(head.Position)
 			local d = (head.Position - cam.Focus.Position).Magnitude
 			if seen and d < TAG_FAR and not quiet then
-				table.insert(list, { g = g, d = d, at = at })
-			else
+				table.insert(list, { p = person, g = g, d = d, at = at })
+			elseif person.tagShown then
+				person.tagShown = false
 				g.Enabled = false
 			end
 		end
 	end
 	table.sort(
 		list,
-		function(x: { g: BillboardGui, d: number, at: Vector3 }, y: { g: BillboardGui, d: number, at: Vector3 })
+		function(
+			x: { p: Person, g: BillboardGui, d: number, at: Vector3 },
+			y: { p: Person, g: BillboardGui, d: number, at: Vector3 }
+		)
 			return x.d < y.d
 		end
 	)
@@ -586,14 +613,76 @@ local function captions()
 				room = false
 			end
 		end
-		x.g.Enabled = room
+		if x.p.tagShown ~= room then
+			x.p.tagShown = room
+			x.g.Enabled = room
+		end
 		if room then
 			table.insert(shown, x.at)
+			local card = x.p.card
+			if card then
+				local alpha = math.clamp((x.d - TAG_NEAR) / (TAG_FAR - TAG_NEAR), 0, 1)
+				if math.abs(alpha - x.p.tagAlpha) > 0.01 then
+					x.p.tagAlpha = alpha
+					card.GroupTransparency = alpha
+				end
+			end
 		end
-		local card = x.g:FindFirstChild("Card")
-		if card and card:IsA("CanvasGroup") then
-			card.GroupTransparency = math.clamp((x.d - TAG_NEAR) / (TAG_FAR - TAG_NEAR), 0, 1)
+	end
+end
+
+local function cacheVisuals(person: Person)
+	local parts: { BasePart } = {}
+	local guis: { SurfaceGui } = {}
+	local prisms: { { part: MeshPart, phase: number } } = {}
+	for _, x in person.list do
+		if x:IsA("BasePart") then
+			table.insert(parts, x)
+			if x:IsA("MeshPart") then
+				local ph = x:GetAttribute("Prism")
+				if type(ph) == "number" then
+					table.insert(prisms, { part = x, phase = ph })
+				end
+			end
 		end
+		for _, d in x:GetDescendants() do
+			if d:IsA("SurfaceGui") then
+				table.insert(guis, d)
+			elseif d:IsA("BasePart") then
+				table.insert(parts, d)
+			end
+		end
+	end
+	person.ghostParts = parts
+	person.ghostGuis = guis
+	person.prisms = prisms
+end
+
+local function cacheMotors(person: Person)
+	local model = person.model
+	local root = model:FindFirstChild("HumanoidRootPart")
+	person.root = if root and root:IsA("BasePart") then root else nil
+	if person.block then
+		local torso = model:FindFirstChild("Torso")
+		local function m6(host: Instance?, name: string): Motor6D?
+			local m = host and host:FindFirstChild(name)
+			return if m and m:IsA("Motor6D") then m else nil
+		end
+		person.motors = {
+			root = m6(root, "RootJoint"),
+			neck = m6(torso, "Neck"),
+			la = m6(torso, "Left Shoulder"),
+			ra = m6(torso, "Right Shoulder"),
+			ll = m6(torso, "Left Hip"),
+			rl = m6(torso, "Right Hip"),
+		}
+	else
+		local raHost = model:FindFirstChild("RightUpperArm")
+		local laHost = model:FindFirstChild("LeftUpperArm")
+		local ra = raHost and raHost:FindFirstChild("RightShoulder")
+		local la = laHost and laHost:FindFirstChild("LeftShoulder")
+		person.r15Ra = if ra and ra:IsA("Motor6D") then ra else nil
+		person.r15La = if la and la:IsA("Motor6D") then la else nil
 	end
 end
 
@@ -633,6 +722,8 @@ local function redress(person: Person)
 		if not person.tag then
 			nameTag(person)
 		end
+		cacheVisuals(person)
+		cacheMotors(person)
 		return
 	end
 	-- a player's own avatar: show costume shells over it, their head stays theirs
@@ -720,6 +811,8 @@ local function redress(person: Person)
 	if hand and armed then
 		gear(hand, model:FindFirstChild("LeftHand") :: BasePart?, bow, sharp, person.list)
 	end
+	cacheVisuals(person)
+	cacheMotors(person)
 end
 
 local flying: { { p: Puppet, at: CFrame, vel: Vector3, spin: Vector3, born: number, floor: number, landed: number? } } =
@@ -782,12 +875,21 @@ local function watch(model: Model, block: boolean)
 	local who: Person = known
 		or {
 			model = model,
+			root = nil,
 			block = block,
 			sig = "",
 			list = {},
+			ghostParts = {},
+			ghostGuis = {},
+			prisms = {},
+			motors = nil,
+			r15Ra = nil,
+			r15La = nil,
 			swingAt = -9,
 			seed = seedOf(model.Name),
 			dead = false,
+			tagShown = false,
+			tagAlpha = -1,
 			speed = 0,
 			hurtAt = -9,
 			hp = 100,
@@ -846,22 +948,24 @@ local function watch(model: Model, block: boolean)
 	end
 end
 
-local function apply(model: Model, pose: Pose)
-	for motorName, spec in
-		{
-			RootJoint = { "HumanoidRootPart", "root" },
-			Neck = { "Torso", "neck" },
-			["Left Shoulder"] = { "Torso", "la" },
-			["Right Shoulder"] = { "Torso", "ra" },
-			["Left Hip"] = { "Torso", "ll" },
-			["Right Hip"] = { "Torso", "rl" },
-		} :: { [string]: { string } }
-	do
-		local host = model:FindFirstChild(spec[1])
-		local m = host and host:FindFirstChild(motorName)
-		if m and m:IsA("Motor6D") then
-			m.Transform = (pose :: any)[spec[2]]
-		end
+local function apply(motors: Motors, pose: Pose)
+	if motors.root then
+		motors.root.Transform = pose.root
+	end
+	if motors.neck then
+		motors.neck.Transform = pose.neck
+	end
+	if motors.la then
+		motors.la.Transform = pose.la
+	end
+	if motors.ra then
+		motors.ra.Transform = pose.ra
+	end
+	if motors.ll then
+		motors.ll.Transform = pose.ll
+	end
+	if motors.rl then
+		motors.rl.Transform = pose.rl
 	end
 end
 
@@ -874,29 +978,32 @@ local function stepPeople(dt: number)
 			people[model] = nil
 			continue
 		end
-		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if person.dead then
+			continue
+		end
+		local root = person.root
+		if not root or not root.Parent then
+			cacheMotors(person)
+			root = person.root
+		end
 		if not root then
 			continue
 		end
-		if person.look and person.look.mutation == "Prismatic" then
-			for _, x in person.list do
-				local ph = x:GetAttribute("Prism")
-				if type(ph) == "number" then
-					(x :: MeshPart).Color = Color3.fromHSV((ph + now * 0.25) % 1, 0.5, 1)
-				end
+		if #person.prisms > 0 then
+			for _, pr in person.prisms do
+				pr.part.Color = Color3.fromHSV((pr.phase + now * 0.25) % 1, 0.5, 1)
 			end
 		end
 		local u = (now - person.swingAt) / 0.5
 		if not person.block then
 			if u < 1 then
-				for _, spec in { { "RightUpperArm", "RightShoulder", 1 }, { "LeftUpperArm", "LeftShoulder", 0.85 } } do
-					local p = model:FindFirstChild(spec[1] :: string)
-					local m = p and p:FindFirstChild(spec[2] :: string)
-					if m and m:IsA("Motor6D") then
-						local pose = Cast.idle(0, 0)
-						whack(pose, u)
-						m.Transform = if spec[3] == 1 then pose.ra else pose.la
-					end
+				local pose = Cast.idle(0, 0)
+				whack(pose, u)
+				if person.r15Ra then
+					person.r15Ra.Transform = pose.ra
+				end
+				if person.r15La then
+					person.r15La.Transform = pose.la
 				end
 			end
 			continue
@@ -912,6 +1019,7 @@ local function stepPeople(dt: number)
 		for _, at in Cast.panicAt do
 			if (at - root.Position).Magnitude < 22 then
 				scared = true
+				break
 			end
 		end
 		local t = now + person.seed % 10
@@ -927,7 +1035,9 @@ local function stepPeople(dt: number)
 			pose.root *= CF(0, 0, 0.5 * (1 - h)) * ANG(0.45 * (1 - h), 0, sin(h * 20) * 0.15)
 			pose.neck *= ANG(-0.5 * (1 - h), 0, 0)
 		end
-		apply(model, pose)
+		if person.motors then
+			apply(person.motors, pose)
+		end
 	end
 end
 

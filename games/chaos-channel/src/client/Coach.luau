@@ -136,7 +136,7 @@ local function aim(line: Line?)
 	if line and mine and (line.id == "trunk" or line.id == "bonk") then
 		local near = 90
 		local stage = Workspace:FindFirstChild("MatchRuntime")
-		for _, x in if stage then stage:GetDescendants() else {} do
+		for _, x in if stage then stage:GetChildren() else {} do
 			local part: BasePart? = nil
 			if
 				line.id == "trunk"

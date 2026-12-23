@@ -49,12 +49,15 @@ local function chest(part: BasePart): Item
 	local lid = Mesh.place(T.TrunkLid, base, folder)
 	local heap = Mesh.place(T.Loot, base, folder)
 	heap.Transparency = 1
-	local lidOff = (T.TrunkLid:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+	local trunkOff = CF((T.Trunk:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+	local lootOff = CF((T.Loot:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
+	local lidOff = CF((T.TrunkLid:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
 	local token = Mesh.place(T.StarToken, base * CF(0, 4.4, 0), folder)
 	token.CastShadow = false
 	local open = part:GetAttribute("Open") == true
 	local at = -9
 	local scale = 1
+	local settled = false
 	return {
 		part = part,
 		step = function(_, now)
@@ -62,6 +65,7 @@ local function chest(part: BasePart): Item
 			if isOpen ~= open then
 				open = isOpen
 				at = now
+				settled = false
 				if open then
 					if near(base.Position) < 220 then
 						Burst.confetti(base.Position + V3(0, 2, 0), 12, 0.75)
@@ -77,17 +81,28 @@ local function chest(part: BasePart): Item
 			if far and t > 1 then
 				return
 			end
-			local swing = if open then math.min(1, t * 5) else math.max(0, 1 - t * 4)
-			local over = if open then math.sin(math.min(t * 5, 3)) * 0.3 * math.max(0, 1 - t) else 0
-			local hop = if t < 0.4 then math.sin(t / 0.4 * math.pi) * 0.7 else 0
-			-- opened trunks sink away until they restock
-			scale = if open then math.clamp(1 - (t - 1.4) * 2.5, 0.02, 1) else math.clamp(t * 4, 0.02, 1)
-			local down = if open and t > 1.4 then -(1 - scale) * 2.4 else 0
-			local b = base * CF(0, hop + down, 0)
-			body.CFrame = b * CF((T.Trunk:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
-			heap.CFrame = b * CF((T.Loot:GetAttribute("Offset") :: Vector3?) or Vector3.zero)
-			lid.CFrame = b * CF(0, 1.84, 1.27) * ANG(swing * 1.9 + over, 0, 0) * CF(lidOff)
-			token.CFrame = base * CF(0, 4.3 + math.sin(now * 2.4 + seed) * 0.25, 0) * ANG(0, now * 2 + seed, 0)
+			if open and settled then
+				return
+			end
+			local movingChest = (open and t <= 2.2) or (not open and t <= 0.6)
+			if movingChest then
+				local swing = if open then math.min(1, t * 5) else math.max(0, 1 - t * 4)
+				local over = if open then math.sin(math.min(t * 5, 3)) * 0.3 * math.max(0, 1 - t) else 0
+				local hop = if t < 0.4 then math.sin(t / 0.4 * math.pi) * 0.7 else 0
+				-- opened trunks sink away until they restock
+				scale = if open then math.clamp(1 - (t - 1.4) * 2.5, 0.02, 1) else math.clamp(t * 4, 0.02, 1)
+				local down = if open and t > 1.4 then -(1 - scale) * 2.4 else 0
+				local b = base * CF(0, hop + down, 0)
+				body.CFrame = b * trunkOff
+				heap.CFrame = b * lootOff
+				lid.CFrame = b * CF(0, 1.84, 1.27) * ANG(swing * 1.9 + over, 0, 0) * lidOff
+			elseif open then
+				settled = true
+				return
+			end
+			if not open then
+				token.CFrame = base * CF(0, 4.3 + math.sin(now * 2.4 + seed) * 0.25, 0) * ANG(0, now * 2 + seed, 0)
+			end
 		end,
 		stop = function()
 			body:Destroy()
@@ -237,25 +252,31 @@ local function supply(part: BasePart): Item
 	lamp.Parent = box
 	local born = os.clock()
 	local landed = false
+	local chuteDone = false
 	sound("flutter", ground)
 	return {
 		part = part,
 		step = function(_, now)
-			local t = math.min(1, (now - born) / 2.6)
-			local h = 70 * (1 - t) ^ 1.4
-			local sway = ANG(math.sin(now * 2) * 0.12 * (1 - t), 0, math.cos(now * 1.7) * 0.14 * (1 - t))
-			local at = CF(ground + V3(0, h, 0)) * sway
-			box.CFrame = at * ob
-			if t >= 1 and not landed then
-				landed = true
-				Burst.hoop(ground, 9, 0.5, P.Mustard)
-				Burst.dust(ground, 1.3, 12)
-				Burst.confetti(ground + V3(0, 4, 0), 36, 1)
-				sound("thump", ground)
+			if not chuteDone then
+				local t = math.min(1, (now - born) / 2.6)
+				local h = 70 * (1 - t) ^ 1.4
+				local sway = ANG(math.sin(now * 2) * 0.12 * (1 - t), 0, math.cos(now * 1.7) * 0.14 * (1 - t))
+				local at = CF(ground + V3(0, h, 0)) * sway
+				box.CFrame = at * ob
+				if t >= 1 and not landed then
+					landed = true
+					Burst.hoop(ground, 9, 0.5, P.Mustard)
+					Burst.dust(ground, 1.3, 12)
+					Burst.confetti(ground + V3(0, 4, 0), 36, 1)
+					sound("thump", ground)
+				end
+				local k = math.clamp((now - born - 2.6) * 1.2, 0, 1)
+				chute.CFrame = at * CF(0, -k * 7, k * 5) * ANG(k * 1.2, 0, 0) * oc
+				chute.Transparency = k
+				if landed and k >= 1 then
+					chuteDone = true
+				end
 			end
-			local k = math.clamp((now - born - 2.6) * 1.2, 0, 1)
-			chute.CFrame = at * CF(0, -k * 7, k * 5) * ANG(k * 1.2, 0, 0) * oc
-			chute.Transparency = k
 			spot.CFrame = CF(ground + V3(0, 0.1, 0)) * ANG(0, now, 0)
 		end,
 		stop = function()
@@ -338,6 +359,7 @@ function Live.start(templates: { [string]: MeshPart })
 		k.Color = Color3.fromRGB(255, 226, 170)
 		fence, kerb = f, k
 	end
+	local ringHidden = true
 	RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
 		for inst, it in items do
@@ -356,13 +378,15 @@ function Live.start(templates: { [string]: MeshPart })
 		local f, k = fence, kerb
 		if f and k then
 			if ring.on then
+				ringHidden = false
 				ring.shown += (ring.r - ring.shown) * math.min(1, dt * 4)
 				local d = ring.shown * 2
 				f.Size = V3(d, 3.4, d)
 				f.CFrame = CF(ring.c + V3(0, 1.9, 0)) * ANG(0, now * 0.05, 0)
 				k.Size = V3(d * 1.003, 0.5, d * 1.003)
 				k.CFrame = CF(ring.c + V3(0, 0.25, 0))
-			else
+			elseif not ringHidden then
+				ringHidden = true
 				f.CFrame = CF(0, -300, 0)
 				k.CFrame = CF(0, -300, 0)
 			end

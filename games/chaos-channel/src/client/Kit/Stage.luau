@@ -65,10 +65,27 @@ function Stage.show(parent: Instance, subject: Instance, options: Options?): Vie
 		link = RunService.RenderStepped:Connect(function(dt)
 			if not view:IsDescendantOf(game) then
 				link:Disconnect()
-			elseif view.AbsoluteSize.X > 0 and view.Visible then
-				yaw += math.rad(rate) * dt
-				aim(yaw)
+				return
 			end
+			if view.AbsoluteSize.X <= 0 or not view.Visible then
+				return
+			end
+			local cur: Instance? = view.Parent
+			while cur do
+				if cur:IsA("GuiObject") then
+					if not cur.Visible then
+						return
+					end
+				elseif cur:IsA("LayerCollector") then
+					if not cur.Enabled then
+						return
+					end
+					break
+				end
+				cur = cur.Parent
+			end
+			yaw += math.rad(rate) * dt
+			aim(yaw)
 		end)
 	end
 	return view

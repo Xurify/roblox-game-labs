@@ -259,12 +259,23 @@ end
 function Show.animateFace(f: any, now: number)
 	local talking = now < talkTill
 	local blink = now % 3.7 < 0.13
-	for _, e in f.eyes do
-		e.Size = UDim2.fromScale(0.13, if blink then 0.04 elseif mood == "evil" then 0.2 else 0.32)
-		e.Rotation = if mood == "evil" then (if e.Position.X.Scale < 0.5 then 18 else -18) else 0
+	local eyeState = if blink then 1 elseif mood == "evil" then 2 else 3
+	if f.eyeState ~= eyeState then
+		f.eyeState = eyeState
+		local h = if blink then 0.04 elseif mood == "evil" then 0.2 else 0.32
+		for _, e in f.eyes do
+			e.Size = UDim2.fromScale(0.13, h)
+			e.Rotation = if mood == "evil" then (if e.Position.X.Scale < 0.5 then 18 else -18) else 0
+		end
 	end
-	local open = if talking then 0.1 + math.abs(math.sin(now * 17) * math.sin(now * 7.3)) * 0.26 else 0.09
-	f.mouth.Size = UDim2.fromScale(if talking then 0.26 else 0.38, open)
+	if talking then
+		local open = 0.1 + math.abs(math.sin(now * 17) * math.sin(now * 7.3)) * 0.26
+		f.mouth.Size = UDim2.fromScale(0.26, open)
+		f.mouthIdle = false
+	elseif not f.mouthIdle then
+		f.mouthIdle = true
+		f.mouth.Size = UDim2.fromScale(0.38, 0.09)
+	end
 end
 
 -- ------------------------------------------------------------------ dancers
