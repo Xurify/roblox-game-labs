@@ -42,4 +42,21 @@ function Gunnery.limp(lost: number, perLeg: number): number
 	return math.max(0.5, 1 - lost * perLeg)
 end
 
+-- Down to the last pair of legs: it crawls, and it can be walked over.
+function Gunnery.lame(hull: number, steps: { number }): boolean
+	return hull > 0 and hull <= steps[#steps]
+end
+
+type Reach = { Speed: number, Ahead: number, Behind: number, Across: number }
+-- Is the walker's own stride about to come down on something at x, z?
+function Gunnery.tramples(s: State, x: number, z: number, reach: Reach): boolean
+	if s.speed < reach.Speed then
+		return false
+	end
+	local fx, fz = math.sin(s.heading), math.cos(s.heading)
+	local dx, dz = x - s.x, z - s.z
+	local ahead, across = dx * fx + dz * fz, dx * fz - dz * fx
+	return ahead <= reach.Ahead and ahead >= -reach.Behind and math.abs(across) <= reach.Across
+end
+
 return Gunnery

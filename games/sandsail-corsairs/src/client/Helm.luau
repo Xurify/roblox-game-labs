@@ -49,6 +49,8 @@ local launchedAt = 0
 local side, pan = 1, 0 -- which flank the battle camera stands on, and how far it looks past our own hull
 local fallen: BasePart? = nil -- the last walker we were fighting, while it goes down
 local fallenAt = -10
+local under = false -- it went down beneath our own feet
+local lameTold, lameShown = 0, false
 local foe: Model? = nil
 local foeAt: Vector3? = nil
 
@@ -254,6 +256,7 @@ function Helm.start(fire: (string, any?) -> ())
 			local d = foe:FindFirstChild("Deck")
 			if d and d:IsA("BasePart") and (d.Position - shipPos).Magnitude < 260 then
 				fallen, fallenAt = d, now
+				under = (d.Position - shipPos).Magnitude < 42
 			end
 		end
 		foe = closest
@@ -321,6 +324,18 @@ function Helm.start(fire: (string, any?) -> ())
 		elseif warned then
 			warned = false
 			Caption.guide(nil)
+		end
+
+		-- one line for the first few: what a crawling raider is for
+		local ripe = foeAt ~= nil and closeD < 220 and closest ~= nil and closest:GetAttribute("Lame") == true
+		if ripe ~= lameShown and boarders == 0 then
+			lameShown = ripe
+			if ripe and lameTold < 3 then
+				lameTold += 1
+				Caption.guide("It can barely crawl. Walk over it for double plunder!", { "W" })
+			else
+				Caption.guide(nil)
+			end
 		end
 
 		-- steering
@@ -391,8 +406,11 @@ function Helm.start(fire: (string, any?) -> ())
 				wantPitch = -0.2
 				wantDist = dist - 4 + math.clamp(closeD - 90, 0, 60) * 0.12
 			end
-			local dying = fallen and fallen.Parent and now - fallenAt < 3.6
-			if dying then
+			local dying = fallen and fallen.Parent and now - fallenAt < (if under then 2 else 3.6)
+			if dying and under then
+				-- off the quarter and above the bones: our hull climbing over theirs
+				wantOffset, wantPan, wantPitch, wantDist = side * 0.8, 0, -0.24, 62
+			elseif dying then
 				-- side on to the pair of them: the winner and the one folding up
 				local rel = (fallen :: BasePart).Position - shipPos
 				local across = wrap(math.atan2(-rel.X, -rel.Z) - heading)
@@ -415,7 +433,7 @@ function Helm.start(fire: (string, any?) -> ())
 			local f0 = focus :: Vector3
 			-- swing over to the falling walker, then ease home
 			local since = now - fallenAt
-			if dying and fallen then
+			if dying and fallen and not under then
 				f0 = f0:Lerp(shipPos:Lerp(fallen.Position, 0.52), 1 - math.exp(-dt * 7))
 			else
 				f0 = f0:Lerp(shipPos, 1 - math.exp(-dt * math.clamp((since - 3.6) * 4 + 2, 3, 14)))

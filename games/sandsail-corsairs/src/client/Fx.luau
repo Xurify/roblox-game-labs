@@ -515,8 +515,41 @@ local function impact(d: any)
 	end
 end
 
+-- Eight tons of timber under your own feet.
+local function crunch(d: any, pos: Vector3)
+	local own = Walkers.own()
+	local mine = own ~= nil and own.model ~= nil and own.model:GetAttribute("ShipId") == d.under
+	Sfx.play("impact", { at = pos, pitch = 0.62 })
+	Sfx.play("collapse", { at = pos, pitch = 0.85 })
+	burst(pos, 15)
+	planks(pos, 26, 62)
+	dustRing(pos - V(0, 7, 0), 14, 52, 5)
+	lastWord = os.clock() + 1
+	Caption.hush()
+	Caption.word(pos + V(0, 40, 0), "CRUNCH!", C.saffron, 150, 1.5)
+	if mine then
+		Walkers.hold = 0.09
+		freeze = 0.09
+		Motion.shake(0.9)
+		Motion.kickFov(9)
+	else
+		Motion.shake(0.4 * near(pos, 500))
+	end
+	task.delay(0.75, function()
+		-- the far feet come down
+		dustRing(pos - V(0, 7, 0), 20, 40, 4)
+		planks(pos - V(0, 5, 0), 8, 30)
+		Motion.shake((if mine then 0.6 else 0.2) * near(pos, 500))
+		Sfx.play("sand", { at = pos, pitch = 0.6 })
+	end)
+end
+
 local function fall(d: any)
 	local pos: Vector3 = d.pos
+	if d.under then
+		crunch(d, pos)
+		return
+	end
 	Sfx.play("collapse", { at = pos })
 	burst(pos + V(0, 3, 0), 16)
 	planks(pos, 16, 44)
@@ -745,7 +778,7 @@ function Fx.start(all: { [string]: MeshPart })
 	Walkers.onFall = function(rig: any)
 		dustRing(rig.body.Position - V(0, 7, 0), 8, 22, 3)
 	end
-	local acc: number, haze: number = 0, 0
+	local acc: number, haze: number, smoulder: number = 0, 0, 0
 	RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
 		if freeze > 0 then
@@ -773,6 +806,26 @@ function Fx.start(all: { [string]: MeshPart })
 				b.part.Size = b.base * math.max(0.03, s)
 				b.part.CFrame = CN(b.pos) * b.rot
 				i += 1
+			end
+		end
+		-- a crawling raider burns
+		smoulder += dt
+		if smoulder > 0.14 then
+			smoulder = 0
+			for _, m in (workspace:FindFirstChild("Ships") or folder):GetChildren() do
+				local deck = m:GetAttribute("Lame") and not m:GetAttribute("Sinking") and m:FindFirstChild("Deck")
+				if deck and deck:IsA("BasePart") then
+					local at = deck.Position + V(rnd(5), 3, rnd(5))
+					emit(
+						if math.random() < 0.6 then "soot" else "smoke",
+						at,
+						V(rnd(3), 17 + rnd(4), rnd(3)),
+						1.9,
+						1.4,
+						4.6
+					)
+					emit("flash", at, V(rnd(3), 7, rnd(3)), 0.45, 1.6, 0.4)
+				end
 			end
 		end
 		-- weather

@@ -54,7 +54,9 @@ function Combat.pickTarget(ship: any, range: number, aimDir: Vector3?): any?
 	local best: any = nil
 	local bestScore = -1e9
 	for _, other in Ships.all() do
-		if isEnemyShip(ship, other) then
+		-- gunners leave a crawling raider to the captain for a while; the captain's own aim still finds it
+		local spared = not aimDir and other.ai and other.ai.spareUntil and combatClock < other.ai.spareUntil
+		if isEnemyShip(ship, other) and not spared then
 			local delta = other.deck.Position - pos
 			local dist = delta.Magnitude
 			if dist <= range then
@@ -362,6 +364,44 @@ function Combat.boardIntent(player: Player, kind: string)
 		end
 	end)
 	Ctx.toast(player, if isBreach then "Breach pod away!" else "Hooked! Over you go!", "good")
+end
+
+-- A raider on its last legs crawls on; walk over it and it is yours, hold and all.
+local function crawl(raider: any, target: any, clock: number)
+	local T = Ctx.Config.Combat.Trample
+	local ai = raider.ai
+	if not ai.lame then
+		ai.lame = true
+		ai.spareUntil = clock + T.HoldFire
+		raider.model:SetAttribute("Lame", true)
+	end
+	ai.speedMul = T.Crawl / math.max(1, raider.stats.maxSpeed)
+	local s, t = raider.state, target.state
+	raider.input = Ctx.ShipMotion.autopilot(s, t.x, t.z, 0, 1)
+	if Ctx.Gunnery.tramples(t, s.x, s.z, T) then
+		ai.trampled = true
+		target.hopAt = 0
+		Ships.damage(raider, raider.hull + 1, target.owner, clock)
+	end
+end
+
+-- The wheel, with the crew's help: walking on with a crawling raider near turns the bow onto it.
+function Combat.bearDown(ship: any, input: any): any
+	local reach = Ctx.Config.Combat.Trample.Haul
+	local near, prey = reach, nil
+	for _, other in Ships.all() do
+		local ai = other.ai
+		if ai and ai.lame and other.alive and not other.sinking and ai.targetShip == ship then
+			local d = math.sqrt((other.state.x - ship.state.x) ^ 2 + (other.state.z - ship.state.z) ^ 2)
+			if d < near then
+				near, prey = d, other
+			end
+		end
+	end
+	if not prey then
+		return input
+	end
+	return Ctx.ShipMotion.bearDown(ship.state, prey.state.x, prey.state.z, input)
 end
 
 -- Telegraph & spawn raider boarders onto a player's deck.
@@ -680,7 +720,13 @@ function Combat.tick(dt: number, clock: number)
 					local d = (target.deck.Position - ship.deck.Position).Magnitude
 					local ts = target.state
 					local top = math.max(1, ship.stats.maxSpeed)
-					if ts.speed > 10 then
+					local lame = Ctx.Gunnery.lame(ship.hull / ship.maxHull, Ctx.Config.Combat.LegSteps)
+					if lame then
+						crawl(ship, target, clock)
+						if ship.sinking then
+							continue
+						end
+					elseif ts.speed > 10 then
 						-- a running fight: pull alongside, run parallel, trade broadsides
 						local fx, fz = math.sin(ts.heading), math.cos(ts.heading)
 						local rx, rz = ship.state.x - ts.x, ship.state.z - ts.z
@@ -705,7 +751,12 @@ function Combat.tick(dt: number, clock: number)
 					if d <= 185 and clock >= ai.fireAt then
 						markedVolley(ship, target, clock)
 					end
-					if not ai.scout and d <= Ctx.Config.Voyage.BoardRange + 40 and clock - ai.spawnedAt > 12 then
+					if
+						not ai.scout
+						and not lame
+						and d <= Ctx.Config.Voyage.BoardRange + 40
+						and clock - ai.spawnedAt > 12
+					then
 						launchBoarders(ship, target)
 					end
 				end

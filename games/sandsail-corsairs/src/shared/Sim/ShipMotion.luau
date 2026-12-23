@@ -62,6 +62,19 @@ function ShipMotion.autopilot(s: MotionState, tx: number, tz: number, arriveRadi
 	return { throttle = throttle, steer = steer }
 end
 
+-- Turn the bow onto something while the wheel is pushed ahead; steering away from it wins.
+function ShipMotion.bearDown(s: MotionState, tx: number, tz: number, input: Input): Input
+	local err = wrap(math.atan2(tx - s.x, tz - s.z) - s.heading)
+	local away = math.abs(input.steer) > 0.25 and input.steer * err < 0 and math.abs(err) > 0.15
+	if input.throttle < 0.3 or away then
+		return input
+	end
+	return {
+		throttle = input.throttle * math.clamp(math.cos(err) ^ 3, 0.36, 1),
+		steer = math.clamp(err * 2.6, -1, 1),
+	}
+end
+
 -- Orbit a target at radius r (raider circling, escort guarding).
 function ShipMotion.orbit(s: MotionState, tx: number, tz: number, r: number, dirSign: number): Input
 	local dx, dz = s.x - tx, s.z - tz

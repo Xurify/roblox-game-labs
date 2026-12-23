@@ -869,12 +869,13 @@ function Voyages.onRaiderSunk(voyage: Voyage, raider: any, by: Player?)
 	if not s then
 		return
 	end
+	local trampled = raider.ai and raider.ai.trampled
 	local drop = Ctx.Loot.roll(
 		Ctx.Config,
 		voyage.rng,
 		"raider",
 		voyage.sectorId,
-		voyage.ship.stats.lootMul or 1,
+		(voyage.ship.stats.lootMul or 1) * (if trampled then Ctx.Config.Combat.Trample.Loot else 1),
 		s.profile.pity,
 		Ctx.mutationMul * voyage.charmBonus,
 		tostring(owner.UserId)
@@ -890,7 +891,14 @@ function Voyages.onRaiderSunk(voyage: Voyage, raider: any, by: Player?)
 			Ctx.announce(string.format("%s salvaged a RARE %s %s!", owner.DisplayName, r.mutation, r.name), "gold")
 		end
 	end
-	Ctx.toast(owner, string.format("Raider down! +%d scrap", drop.scrap), "good")
+	Ctx.toast(
+		owner,
+		string.format(
+			if trampled then "Walked over! Double plunder: +%d scrap" else "Raider down! +%d scrap",
+			drop.scrap
+		),
+		if trampled then "gold" else "good"
+	)
 	s.dirty = true
 end
 
@@ -1139,7 +1147,8 @@ function Voyages.tick(dt: number, _clock: number)
 		local manual = ownerSession and (os.clock() - ownerSession.steer.at) < 0.35
 		if manual and ownerSession then
 			v.autopilot = false
-			ship.input = { throttle = ownerSession.steer.throttle, steer = ownerSession.steer.steer }
+			local wheel = { throttle = ownerSession.steer.throttle, steer = ownerSession.steer.steer }
+			ship.input = Ctx.Combat.bearDown(ship, wheel)
 		elseif v.autopilot then
 			local center = World.sectorCenter(v.sectorId)
 			if v.beaconOpen and v.beaconPos then

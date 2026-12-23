@@ -37,6 +37,8 @@ export type Ship = {
 	sinking: number?,
 	fallSide: number,
 	lastHitSide: number,
+	hopAt: number?, -- seconds into stepping over a wreck
+	crushed: boolean?,
 	lastCause: { kind: string, captain: string? }?, -- what is taking this hull apart
 	captain: string?, -- whose colours a raider sails under
 	setHp: (number) -> (),
@@ -401,7 +403,13 @@ function Ships.sink(ship: Ship, keepModel: boolean?)
 	-- which side gives way: the one that took the last shot
 	ship.fallSide = if ship.lastHitSide ~= 0 then ship.lastHitSide else (if ship.id % 2 == 0 then 1 else -1)
 	ship.model:SetAttribute("FallSide", ship.fallSide)
-	Ctx.fxAll("fall", { shipId = ship.id, pos = ship.deck.Position, side = ship.fallSide })
+	ship.crushed = ship.ai ~= nil and ship.ai.trampled == true
+	Ctx.fxAll("fall", {
+		shipId = ship.id,
+		pos = ship.deck.Position,
+		side = ship.fallSide,
+		under = if ship.crushed then ship.ai.targetShip.id else nil,
+	})
 	if not keepModel then
 		task.delay(7, function()
 			Ships.remove(ship)
@@ -472,16 +480,24 @@ function Ships.step(dt: number, clock: number)
 		local y = ship.groundY + World.DECK_TOP - 0.5 + bob
 		local pitch = math.sin(clock * 3.1 + ship.id) * 0.012 * speedFrac
 		local sinkRoll = 0
+		if ship.hopAt then
+			-- up and over the wreck: bow first, then down hard on the far side
+			local t = ship.hopAt + dt
+			ship.hopAt = if t < 1.1 then t else nil
+			local f = math.min(1, t / 1.1)
+			y += math.sin(f * math.pi) * 7.5
+			pitch += math.sin(f * math.pi * 2) * 0.2
+		end
 		if ship.sinking then
 			-- legs buckle, the hull drops, bounces once and slides down the lee of the dune
 			local t = (ship.sinking :: number) + dt
 			ship.sinking = t
 			local drop = ship.groundY - (ship.groundTarget - 6.5)
-			local f = math.clamp((t - 0.35) / 0.9, 0, 1)
+			local f = if ship.crushed then math.clamp(t / 0.35, 0, 1) else math.clamp((t - 0.35) / 0.9, 0, 1)
 			local bounce = if t > 1.25 and t < 1.75 then math.sin((t - 1.25) * math.pi * 2) * 1.6 else 0
 			y += -(drop + 6.5) * f * f + bounce - math.max(0, t - 5) * 5
 			sinkRoll = -ship.fallSide * math.min(0.3, t * t * 0.22)
-			if t > 1.1 and t < 3.4 then
+			if t > 1.1 and t < 3.4 and not ship.crushed then
 				local slide = (3.4 - t) * 7 * dt
 				s.x += math.sin(s.heading) * slide
 				s.z += math.cos(s.heading) * slide

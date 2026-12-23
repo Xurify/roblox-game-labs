@@ -199,6 +199,17 @@ Config.Combat = {
 	MarkRadius = 15,
 	LegSteps = { 0.66, 0.33 }, -- hull left when each leg is shot away
 	LimpPerLeg = 0.13, -- raiders slow down by this much for each
+	-- A raider on its last legs can be walked over: bigger plunder than the guns give, but you have to go and get it.
+	Trample = {
+		Crawl = 9, -- studs a second it can still manage
+		HoldFire = 22, -- your crew leaves it to you for this long
+		Haul = 190, -- hold W this close and the crew brings the bow round onto it
+		Speed = 12, -- you have to be walking, not drifting
+		Ahead = 30, -- how far in front of your deck the feet reach
+		Behind = 12,
+		Across = 17,
+		Loot = 2,
+	},
 	CoplayGunPerHuman = 0.45, -- each extra human on the guns
 	CoplayLootPerHuman = 0.2,
 	CoplayLootMax = 0.6,
