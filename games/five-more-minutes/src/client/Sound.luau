@@ -82,6 +82,15 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 		group = "big",
 	},
 	empty = { layers = { { s = "blanket", vol = 0.8 }, { s = "noteLow", vol = 0.4, pitch = 0.75, at = 0.2 } } },
+	-- the interface: cloth, thread, a button through its hole
+	touch = { layers = { { s = "rustle", vol = 0.22, pitch = 1.3 } }, group = "ui", jitter = 0.08, gap = 0.08 },
+	stitch = { layers = { { s = "notch", vol = 0.3, pitch = 1.35, dull = -4 } }, group = "ui", jitter = 0.08 },
+	label = { layers = { { s = "flap", vol = 0.55, pitch = 1.15 } }, group = "ui", jitter = 0.05 },
+	cloth = { layers = { { s = "blanket", vol = 0.45, pitch = 1.2 } }, group = "ui" },
+	press = {
+		layers = { { s = "pat", vol = 0.6, pitch = 1.3 }, { s = "notch", vol = 0.4, pitch = 0.8, at = 0.04 } },
+		group = "ui",
+	},
 	sheep = { layers = { { s = "baa", vol = 0.35 } }, jitter = 0.08 },
 	train = { layers = { { s = "whistle", vol = 0.3 } } },
 }

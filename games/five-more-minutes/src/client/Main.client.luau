@@ -25,6 +25,9 @@ local Room = require(Client.Look.Room)
 local Tuckers = require(Client.Look.Tuckers)
 local Sound = require(Client.Sound)
 local Tester = require(Client.Tester)
+local Evening = require(Client.Moments.Evening)
+local Patterns = require(Client.Ui.Patterns)
+local Title = require(Client.Ui.Title)
 local Watch = require(Client.Watch)
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes", 20) :: Instance
@@ -92,7 +95,6 @@ local function showHome()
 	if p then
 		local best = p.best
 		local next = if best > 0 and best < Config.AlarmMax then best + Config.AlarmStep else 0
-		Room.marks(best, next)
 		Hud.alarm(alarm, best, next)
 		Hud.row(counts(), Config.layers(alarm), p.guest)
 		Room.guest(p.guest, slot)
@@ -155,6 +157,7 @@ Hands.on.sleep = function()
 		again = true
 	end
 	if m and m.way.phase == "home" then
+		Hud.press()
 		if turnedAt > 0 then
 			ask:FireServer("turn", alarm)
 		end
@@ -191,8 +194,14 @@ hear.hello = function(d)
 	Watch.origin, Watch.profile, Watch.alarm = origin, d.profile, alarm
 	Room.build(origin)
 	Room.show(true)
-	Hud.home(true)
-	Hands.mode("home")
+	Patterns.build(Room.folder)
+	Evening.build(origin, Place.Beds[d.slot :: number], Place.RoomY)
+	Title.show(true)
+	Title.on.play = function()
+		Evening.begin()
+		Hud.home(true)
+		Hands.mode("home")
+	end
 	Watch.phase = "home"
 	Sound.place("room")
 	showHome()
@@ -215,7 +224,7 @@ end
 hear.people = function(d)
 	local seen: { [number]: boolean } = {}
 	local beds: { [number]: boolean } = {}
-	local text: { string } = {}
+	local text: { { name: string, state: string } } = {}
 	everyones = {}
 	for _, p in d.list do
 		seen[p.id] = true
@@ -241,7 +250,7 @@ hear.people = function(d)
 				then "asleep"
 				elseif p.ready then "ready"
 				else "awake"
-			table.insert(text, p.name .. "  " .. state)
+			table.insert(text, { name = p.name, state = state })
 		end
 	end
 	for id in folk do
@@ -250,7 +259,7 @@ hear.people = function(d)
 		end
 	end
 	Room.beds(beds)
-	Hud.people(table.concat(text, "\n"))
+	Hud.people(text)
 	if d.alarm ~= alarm and os.clock() - turnedAt > 0.6 then
 		alarm = d.alarm
 		Watch.alarm = alarm
@@ -329,9 +338,6 @@ hear.phase = function(d)
 				second = Config.clock(r.left) .. " too early"
 			end
 			Hud.result(if r.kind then Kinds.by[r.kind].name else "Empty hands", second)
-			if r.kind then
-				Hud.tile(r.kind)
-			end
 			Watch.result = nil
 		end
 	end
@@ -476,10 +482,7 @@ local function floorOf(p: Someone): number -- height of what this person's bed s
 	if w.phase ~= "fall" then
 		return Place.RoomY
 	end
-	local k = math.clamp((now() - w.from) / math.max(w.till - w.from, 0.1), 0, 1)
-	-- slowly through the floor, a long way down, softly onto the blankets
-	local e = math.clamp((k - 0.1) / 0.84, 0, 1)
-	e = e * e * e * (e * (e * 6 - 15) + 10)
+	local e = Evening.floor(now() - w.from, math.max(w.till - w.from, 0.1))
 	local bed = Place.Beds[p.slot]
 	local g = Ground.y(bed.X, bed.Z, 0) - 0.4
 	return Place.RoomY + (g - Place.RoomY) * e
@@ -699,13 +702,19 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	Bodies.arms(Dreamland.things)
 
 	-- the camera
-	local home = Eye.home(Room.origin)
-	local cf, fov = home, Eye.HOME
+	local home, fov = Evening.home(dt, Room.origin)
+	local cf = home
 	local at = if root then root.Position else home.Position
 	if w.phase == "fall" then
 		local bed = Place.Beds[m.slot]
-		cf = Eye.fall(w.eye, origin + Vector3.new(bed.X, floorOf(m) + 2, bed.Z), k)
-		fov = Eye.HOME + (Eye.FOV - Eye.HOME) * smooth(k / 0.5)
+		local spot = Place.landed(m.slot, Ground.y(bed.X, bed.Z, 0)).Position + origin + Vector3.new(0, 2.4, 0)
+		cf, fov = Evening.fall(
+			w.eye,
+			t - w.from,
+			math.max(w.till - w.from, 0.1),
+			origin + Vector3.new(bed.X, floorOf(m) + 3, bed.Z),
+			spot
+		)
 	elseif w.phase == "dream" then
 		cf = Eye.dream(at + Vector3.new(0, 2.4, 0), dt, function(p: Vector3): number
 			return origin.Y + Ground.y(p.X - origin.X, p.Z - origin.Z, Watch.t)
@@ -742,13 +751,6 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	Tuckers.veil(cf.Position, clear, dt, if m.caught then m.caught.tucker else nil)
 	Dreamland.veil(cf.Position, clear, dt)
 
-	-- up through the light of your lamp
-	local shine = 0
-	if w.phase == "wake" then
-		shine = smooth((k - 0.36) / 0.16) * (1 - smooth((k - 0.62) / 0.2))
-	end
-	Hud.light(math.max(shine, ring * ring * 0.18), Color3.fromRGB(255, 240, 212))
-
 	local height = smooth((cf.Y - origin.Y - 170) / (Place.RoomY - 180))
 	local deep = math.max(dreamT, 0) / Config.Layer
 	Mood.step(height, math.min(deep, 5.99), if w.phase == "wake" then 1 - smooth(k / 0.6) else ring, dt)
@@ -761,14 +763,15 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 			else 0
 	)
 	local upHere = cf.Y - origin.Y > 150
-	Room.show(upHere)
-	Room.hole(
-		if w.phase == "fall" then smooth(k / 0.12) elseif w.phase == "wake" then 1 - smooth((k - 0.7) / 0.12) else 0
-	)
+	if w.phase ~= "fall" then
+		Room.show(upHere)
+		Room.hole(if w.phase == "wake" then 1 - smooth((k - 0.7) / 0.12) else 0)
+	end
 	Dreamland.lamp(if w.phase == "fall" then smooth((k - 0.3) / 0.2) else 1)
 	if upHere then
 		AtHome.step(t, dt)
 		Room.step(t)
+		Hud.step(t, dt)
 	end
 
 	if w.phase == "home" then
@@ -800,7 +803,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 			end
 		end
 	elseif w.phase == "dream" and d then
-		Hud.left(left, ringing)
+		Hud.left(left, d.alarm, if ringing then math.max(ring, 0.05) else 0)
 		Sound.ring(if ringing then 0.35 + 0.65 * ring else 0)
 		-- a voice for each of them, and a shadow at the edge for each that comes from where you do not look
 		local hums, arcs = {}, {}

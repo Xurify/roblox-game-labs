@@ -86,7 +86,10 @@ return function(Lab)
 	took("strap")
 	put(strap, 920, 210)
 	put(
-		Sew.strap("patch", { w = 300, h = 150, cloth = Color3.fromRGB(58, 60, 116), thread = Color3.fromRGB(196, 176, 240), round = 26 }),
+		Sew.strap(
+			"patch",
+			{ w = 300, h = 150, cloth = Color3.fromRGB(58, 60, 116), thread = Color3.fromRGB(196, 176, 240), round = 26 }
+		),
 		920,
 		350
 	)

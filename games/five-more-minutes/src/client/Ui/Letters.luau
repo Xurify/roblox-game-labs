@@ -40,11 +40,29 @@ local X = 0.66 -- height of a small letter
 local G: { [string]: Glyph } = {
 	S = { w = 0.6, s = { J(O(0.31, 0.735, 0.25, 0.265, 38, 270), O(0.31, 0.25, 0.27, 0.22, 90, -142)) } },
 	A = { w = 0.76, s = { P(0.02, 0, 0.38, 1, 0.74, 0), P(0.17, 0.32, 0.59, 0.32) } },
+	B = {
+		w = 0.6,
+		s = {
+			P(0.02, 0, 0.02, 1),
+			J(P(0.02, 1), O(0.28, 0.76, 0.24, 0.24, 90, -90), P(0.02, 0.52)),
+			J(P(0.28, 0.52), O(0.3, 0.26, 0.29, 0.26, 90, -90), P(0.02, 0)),
+		},
+	},
+	P = { w = 0.58, s = { P(0.02, 0, 0.02, 1), J(P(0.02, 1), O(0.29, 0.72, 0.27, 0.28, 90, -90), P(0.02, 0.44)) } },
+	y = {
+		w = 0.52,
+		s = { J(P(0.01, X), O(0.25, 0.27, 0.24, 0.27, 180, 340)), J(P(0.5, X), O(0.25, -0.06, 0.25, 0.25, 0, -140)) },
+	},
+	c = { w = 0.5, s = { O(0.27, 0.33, 0.25, 0.33, 48, 312) } },
+	k = { w = 0.5, s = { P(0.02, 0, 0.02, 1.02), P(0.45, 0.62, 0.04, 0.28), P(0.17, 0.4, 0.49, 0) } },
 	e = { w = 0.54, s = { J(P(0.03, 0.34), O(0.27, 0.33, 0.25, 0.33, 0, 312)) } },
 	t = { w = 0.4, s = { J(P(0.16, 0.96), O(0.32, 0.17, 0.16, 0.17, 180, 296)), P(0, X, 0.36, X) } },
 	h = { w = 0.52, s = { P(0, 0, 0, 1.02), J(O(0.25, 0.39, 0.25, 0.27, 180, 0), P(0.5, 0)) } },
 	l = { w = 0.2, s = { J(P(0.02, 1.02), O(0.15, 0.14, 0.13, 0.14, 180, 280)) } },
 	a = { w = 0.56, s = { O(0.26, 0.32, 0.25, 0.32, 0, 360), P(0.52, X, 0.52, 0) } },
+	W = { w = 0.98, s = { P(0, 1, 0.25, 0, 0.49, 0.78, 0.73, 0, 0.98, 1) } },
+	i = { w = 0.12, s = { P(0.05, 0, 0.05, X), P(0.05, 0.93, 0.05, 0.94) } },
+	p = { w = 0.56, s = { P(0.02, X, 0.02, -0.3), O(0.28, 0.32, 0.25, 0.32, 0, 360) } },
 	r = { w = 0.36, s = { P(0, 0, 0, X), O(0.25, 0.36, 0.25, 0.29, 180, 62) } },
 	m = {
 		w = 0.84,
@@ -162,12 +180,14 @@ function Letters.at(laid: Laid, x: number, y: number, fat: number, t: number): (
 	return a, k, high, dark
 end
 
+-- One sign, or a whole word, as a white picture: tint it with ImageColor3.
 function Letters.glyph(ch: string, h: number): Sew.Piece
 	return Sew.once("glyph" .. ch .. h, function()
-		local fat, pad = h * 2 * 0.105, 12
+		local fat, pad = h * 2 * 0.105, 16
+		local tail = if string.find(ch, "[py]") then h * 0.6 else 0
 		local w = Letters.width(ch) * h * 2
-		local W, H = w + fat * 2 + pad * 2, h * 2 + fat * 2 + pad * 2
-		local laid = Letters.lay(ch, W / 2 - w / 2, H - pad - fat, h * 2, fat)
+		local W, H = w + fat * 2 + pad * 2, h * 2 + fat * 2 + pad * 2 + tail
+		local laid = Letters.lay(ch, W / 2 - w / 2, H - pad - fat - tail, h * 2, fat)
 		local c = { r = 0, g = 0, b = 0, a = 0 }
 		local image = Sew.paint(W, H, function(x, y)
 			local a, k, _, dark = Letters.at(laid, x, y, fat, 4.2)

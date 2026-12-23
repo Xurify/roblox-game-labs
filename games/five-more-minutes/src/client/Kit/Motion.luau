@@ -144,6 +144,10 @@ function Motion.impulse(obj: Instance, prop: string, velocity: any, freq: number
 	end
 end
 
+function Motion.busy(obj: Instance): boolean
+	return tracks[obj] ~= nil
+end
+
 function Motion.stop(obj: Instance)
 	tracks[obj] = nil
 end

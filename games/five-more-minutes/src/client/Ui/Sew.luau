@@ -227,7 +227,7 @@ function Sew.threads(): Piece
 			local iu = floor(px / 2)
 			local dip = if (iu + floor(v)) % 2 == 0 then 0.12 else 0
 			local k = f * f * 4
-			return 0.1, 0.05, 0.12, 0.3 * k + dip * (1 - k)
+			return 0.1, 0.05, 0.12, 0.17 * k + dip * 0.55 * (1 - k)
 		end)
 		return { image = image, w = 8, h = 17, slice = nil, pad = 0 }
 	end)
@@ -366,6 +366,192 @@ function Sew.strap(name: string, o: Strap): Piece
 			return c.r, c.g, c.b, c.a
 		end)
 		return { image = image, w = W / 2, h = H / 2, slice = nil, pad = pad }
+	end)
+end
+
+-- ---------------------------------------------------------------- the small alarm clock of the dream
+-- body with bells and feet, 120 x 140 in the layout; the middle of its face is at 60, 82
+function Sew.alarm(): Piece
+	return once("alarm", function()
+		local W, H, X, Y, R = 240, 280, 120, 164, 88
+		local c: Brush = { r = 0, g = 0, b = 0, a = 0 }
+		local red, cream, gold = Sew.red, Sew.cream, Color3.fromRGB(232, 176, 84)
+		local function shape(x: number, y: number): (number, number) -- case, brass
+			local case = sqrt((x - X) ^ 2 + (y - Y) ^ 2) - R
+			local ax = abs(x - X)
+			-- bells: domes leaning out, on the shoulders
+			local bx, by = ax - 58, y - 62
+			local u, v = bx * 0.82 + by * 0.57, -bx * 0.57 + by * 0.82
+			local bell = max(sqrt((u / 1.25) ^ 2 + v * v) - 28, v - 9)
+			local foot = line(ax, y, 48, Y + 74, 66, Y + 100) - 8
+			local loop = abs(sqrt(ax * ax + (y - 38) ^ 2) - 19) - 4.5
+			return case, min(bell, foot, loop)
+		end
+		local image = Sew.paint(W, H, function(x, y)
+			c.r, c.g, c.b, c.a = 0, 0, 0, 0
+			local s1, s2 = shape(x - 5, y - 9)
+			over(c, 0.04, 0.03, 0.09, 0.5 * (1 - edge(-9, 13, min(s1, s2))))
+			local case, brass = shape(x, y)
+			if brass < 1 then
+				local _, l = shape(x - 3, y - 5)
+				local k = 0.7 + 0.34 * edge(-9, 3, l - brass + 2) + noise(x * 0.03, y * 0.05, 1) * 0.12
+				local shine = (1 - edge(2, 7, abs(brass + 8))) * edge(0, 1, (62 - y) / 24) * 0.55
+				over(c, gold.R * k + shine, gold.G * k + shine, gold.B * k + shine * 0.8, 1 - edge(-0.7, 0.7, brass))
+			end
+			if case < 1 then
+				local nx, ny = (x - X) / R, (y - Y) / R
+				local q = sqrt(nx * nx + ny * ny)
+				local lit = -(nx * 0.5 + ny * 0.85)
+				if q > 0.83 then
+					local t = (q - 0.915) / 0.085
+					local k = 0.82 + 0.42 * lit * t / max(q, 0.1)
+					local shine = max(0, lit * t) ^ 5 * 0.5
+					over(c, red.R * k + shine, red.G * k + shine, red.B * k + shine, 1 - edge(-0.7, 0.7, case))
+				else
+					local k = Sew.linen(x, y, 2.6)
+						* (1 - 0.3 * (1 - edge(0, 0.13, 0.83 - q)) * edge(-0.6, 0.8, lit + 0.3))
+					over(c, cream.R * k, cream.G * k, cream.B * k, 1)
+					-- twelve stitches
+					local a = math.atan2(nx, -ny) / (math.pi / 6)
+					local n = floor(a + 0.5)
+					local off = (a - n) * (math.pi / 6) * q * R
+					local d = max(abs(off) - 1.4, abs(q - 0.735) * R - 4)
+					over(c, 0.2, 0.18, 0.36, (1 - edge(-0.4, 1, d)) * 0.8)
+				end
+			end
+			return c.r, c.g, c.b, c.a
+		end)
+		return { image = image, w = W / 2, h = H / 2, slice = nil, pad = 0 }
+	end)
+end
+-- a satin ribbon, hanging
+function Sew.ribbon(w: number, h: number, colour: Color3): Piece
+	return once("ribbon" .. w .. h .. colour:ToHex(), function()
+		local pad = 8
+		local W, H = (w + pad * 2) * 2, h * 2
+		local c: Brush = { r = 0, g = 0, b = 0, a = 0 }
+		local image = Sew.paint(W, H, function(px, y)
+			local x = px - W / 2 + sin(y * 0.022) * 3
+			c.r, c.g, c.b, c.a = 0, 0, 0, 0
+			over(c, 0.04, 0.03, 0.09, 0.42 * (1 - edge(-4, 9, abs(x - 5) - w)))
+			local e = w - abs(x)
+			local k = 0.94 + 0.1 * cos(x * 2.1) + 0.16 * sin(y * 0.035 + x * 0.04) - 0.2 * edge(0.2, 1, x / w)
+			k += edge(3, 4, e) * (1 - edge(6, 7, e)) * 0.22
+			over(c, colour.R * k, colour.G * k, colour.B * k, edge(-0.6, 0.6, e))
+			return c.r, c.g, c.b, c.a
+		end)
+		return { image = image, w = W / 2, h = H / 2, slice = nil, pad = pad }
+	end)
+end
+-- the hammer between the bells
+function Sew.hammer(): Piece
+	return once("hammer", function()
+		local c: Brush = { r = 0, g = 0, b = 0, a = 0 }
+		local image = Sew.paint(64, 96, function(x, y)
+			c.r, c.g, c.b, c.a = 0, 0, 0, 0
+			local stem = line(x, y, 32, 88, 32, 30) - 3.5
+			local head = sqrt(((x - 32) / 1.7) ^ 2 + (y - 22) ^ 2) - 13
+			local d = min(stem, head)
+			over(c, 0.04, 0.03, 0.09, 0.4 * (1 - edge(-4, 7, d - 1)))
+			local k = 0.75 + 0.5 * edge(12, -12, (x - 32) * 0.5 + (y - 22) * 0.9)
+			over(c, 0.86 * k, 0.62 * k, 0.3 * k, 1 - edge(-0.7, 0.7, d))
+			return c.r, c.g, c.b, c.a
+		end)
+		return { image = image, w = 32, h = 48, slice = nil, pad = 0 }
+	end)
+end
+-- the soft shadow of a mitten that reaches in: fingers up
+function Sew.mitten(): Piece
+	return once("mitten", function()
+		local image = Sew.paint(200, 260, function(x, y)
+			local palm = sqrt(((x - 104) / 0.92) ^ 2 + (max(y, 92) - 92) ^ 2 * (if y > 92 then 0.0 else 1)) - 46
+			if y < 92 then
+				palm = sqrt(((x - 104) / 0.92) ^ 2 + (y - 92) ^ 2) - 46
+			end
+			local thumb = line(x, y, 62, 168, 26, 112) - 19
+			local d = min(palm, thumb) + noise(x * 0.09, y * 0.09, 3) * 7
+			local knit = 0.9 + 0.1 * cos(x * 0.7 + abs((y / 7) % 2 - 1) * 2)
+			local a = (1 - edge(-26, 20, d)) * edge(260, 150, y) * knit
+			return 0.05, 0.03, 0.15, a * 0.9
+		end)
+		return { image = image, w = 100, h = 130, slice = nil, pad = 0 }
+	end)
+end
+-- an embroidered eye: 1 open, 0 closed
+function Sew.eye(open: boolean): Piece
+	return once("eye" .. tostring(open), function()
+		local ink = Sew.night
+		local image = Sew.paint(72, 52, function(x, y)
+			x -= 36
+			local a, t = 0, 1
+			local lid = 22 + (if open then -1 else 1) * 11 * (1 - (x / 25) ^ 2)
+			if abs(x) < 25 then
+				a = 1 - edge(1.6, 3.2, abs(y - lid))
+			end
+			if open then
+				local low = 24 + 9 * (1 - (x / 25) ^ 2)
+				if abs(x) < 25 then
+					a = max(a, 1 - edge(1.4, 3, abs(y - low)))
+				end
+				a = max(a, 1 - edge(7, 8.4, sqrt(x * x + (y - 22) ^ 2)))
+			else
+				for i = -1, 1 do
+					a = max(a, 1 - edge(1.4, 3, line(x, y, i * 13, 32 - abs(i) * 3, i * 18, 42 - abs(i) * 4)))
+				end
+			end
+			t = 0.9 + 0.2 * cos((x + y) * 1.6)
+			return ink.R * t, ink.G * t, ink.B * t, a
+		end)
+		return { image = image, w = 36, h = 26, slice = nil, pad = 0 }
+	end)
+end
+-- a needle lying along x, its eye at the right end, with a tail of thread
+function Sew.needle(thread: Color3): Piece
+	return once("needle" .. thread:ToHex(), function()
+		local c: Brush = { r = 0, g = 0, b = 0, a = 0 }
+		local image = Sew.paint(280, 72, function(x, y)
+			c.r, c.g, c.b, c.a = 0, 0, 0, 0
+			local thick = 3.6 * edge(6, 90, x) * (1 - edge(170, 176, x)) + (if x > 150 then 1 else 0)
+			local d = abs(y - 26) - thick
+			if x > 176 or x < 6 then
+				d = 9
+			end
+			local hole = line(x, y, 156, 26, 168, 26) - 1.4
+			over(
+				c,
+				0.03,
+				0.02,
+				0.08,
+				0.35 * (1 - edge(0, 6, abs(y - 34) - thick)) * edge(10, 30, x) * (1 - edge(168, 178, x))
+			)
+			local k = 0.62 + 0.5 * edge(3, -4, y - 26)
+			over(c, k * 0.94, k * 0.95, k, (1 - edge(-0.6, 0.6, d)) * edge(-0.6, 0.6, hole))
+			if x > 160 then
+				local ty = 26 + 14 * sin((x - 160) * 0.045)
+				local kk = 0.85 + 0.25 * cos((x + y) * 1.3)
+				over(c, thread.R * kk, thread.G * kk, thread.B * kk, 1 - edge(1.8, 3.2, abs(y - ty)))
+			end
+			return c.r, c.g, c.b, c.a
+		end)
+		return { image = image, w = 140, h = 36, slice = nil, pad = 0 }
+	end)
+end
+-- one cross of thread
+function Sew.cross(thread: Color3): Piece
+	return once("cross" .. thread:ToHex(), function()
+		local c: Brush = { r = 0, g = 0, b = 0, a = 0 }
+		local image = Sew.paint(44, 44, function(x, y)
+			c.r, c.g, c.b, c.a = 0, 0, 0, 0
+			for i = 0, 1 do
+				local ax, bx = if i == 0 then 9 else 33, if i == 0 then 33 else 9
+				over(c, 0.05, 0.02, 0.06, 0.45 * (1 - edge(1, 6, line(x - 2, y - 3, ax, 9, bx, 33))))
+				local d = line(x, y, ax, 9, bx, 33)
+				local k = 0.85 + 0.22 * cos(y * 1.5) - (d / 4) ^ 2 * 0.2
+				over(c, thread.R * k, thread.G * k, thread.B * k, 1 - edge(3.2, 4.6, d))
+			end
+			return c.r, c.g, c.b, c.a
+		end)
+		return { image = image, w = 22, h = 22, slice = nil, pad = 0 }
 	end)
 end
 
