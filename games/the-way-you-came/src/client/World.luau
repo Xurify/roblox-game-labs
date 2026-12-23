@@ -670,6 +670,7 @@ function World.hear(self: World, topic: string, d: any)
 				self.gate.till += shift
 			end
 			self.doorTill += shift
+			self.knocked += shift
 		end
 	end
 end

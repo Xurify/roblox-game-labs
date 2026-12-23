@@ -61,7 +61,20 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | Phone screen (iPhone 14 size) | Nights 1 to 3 won, no overlapping words |
 | Two players | one joined in the middle of night 1, was caught and came back after 15 s, both won together and both were in night 2. No errors from our scripts (logs only, no pictures) |
 
-The checks (`scripts/check.sh`): format, lint, types, build and 55 tests pass.
+**One more**, same day, played with real keys by the scripted player:
+
+| What | Result |
+|---|---|
+| Night 1, two trips, then "Stop" | Nell and Sam out in 92 s of night time, 33 buttons into the jar (18 after Nell, +10 for Sam, +5 for a crash) |
+| Night 2, two trips, then "Stop" | Otis and Ada out with 44 buttons, in one of two tries. In the other the scripted player was caught with Ada on its back |
+| Night 2, caught on the second trip | Otis stays saved, 39 and 18 buttons gone, the result came 2.2 s after the touch |
+| Phone screen (iPhone 14 size) | Night 1, two trips. No overlapping words on the choice, every patch big enough |
+| Character reset while the question is open | New body on the porch, held until the answer, then it can walk in |
+| From "One more" to walking | 0.2 s |
+| Simulation, nights 1 to 12, 60 runs each | A careful player gets the second person out in 91 to 100% and the third in 86 to 100% of the runs. One who never looks fails the second in at least 76%, or never gets that far. The table is in docs/decisions.md |
+| Cracks | 707 of 708 crashes were announced, 5.6 s before on average |
+
+The checks (`scripts/check.sh`): format, lint, types, build and 86 tests pass in 30 s.
 
 ## 5. Not tested
 

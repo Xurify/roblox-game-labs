@@ -22,7 +22,7 @@
 - `lune run scripts/places 40 7 2` measures every place where person 2 of night 7 could sit. `lune run scripts/pin 40 7` picks the best for persons 2 and 3 and prints the line for `pinned` in `Sim/Trips.luau`. **Run it again after a change to the houses, to the bots or to `Config.Porch`.**
 - `lune run scripts/cracks 10` compares every crack with the crash that came: how early, how far off.
 - `bash scripts/quick.sh` formats, lints and checks types only.
-- `lab/routes/the-way-you-came.luau` plays nights 1 to 3 with real keys, `lab/routes/caught` the awkward moments.
+- `lab/routes/the-way-you-came.luau` plays with real keys: night 1 and night 2 with two people each, then night 2 again, caught on the second trip (`PLAN` at the top), `lab/routes/caught` the awkward moments.
 
 ## The states of a night
 

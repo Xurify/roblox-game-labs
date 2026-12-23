@@ -614,8 +614,31 @@ handlers.saved = function(d: any)
 	end
 	dress()
 end
-handlers.wait = function()
+-- The server puts you on the porch: wait for it, then look through the open door.
+local function lookIn()
 	local w = world :: World.World
+	local t0 = os.clock()
+	while os.clock() - t0 < 1 do
+		local p = here()
+		if p and p.Z < -7 and p.Z > -9 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	local r = Hands.root()
+	local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
+	Hands.face(at + v3(0, 1.5, 0), v3(at.X, at.Y + 1.2, at.Z + 10))
+end
+-- whoever resets their character out there gets a new body, and its camera looks anywhere
+me.CharacterAdded:Connect(function(c)
+	c:WaitForChild("HumanoidRootPart", 10)
+	local p = here()
+	if world and (Watch.state == "choose" or (Watch.state == "in" and p and p.Z < 0)) then
+		task.wait(0.1)
+		lookIn()
+	end
+end)
+handlers.wait = function()
 	Watch.log("wait")
 	if Watch.state == "caught" then
 		Caught.stop()
@@ -630,18 +653,7 @@ handlers.wait = function()
 	Hud.edge(0, 0)
 	Sound.near(0)
 	Sound.music("out")
-	-- the server moves you: wait for it, then look through the open door
-	local t0 = os.clock()
-	while os.clock() - t0 < 1 do
-		local p = here()
-		if p and p.Z < -7 and p.Z > -9 then
-			break
-		end
-		RunService.Heartbeat:Wait()
-	end
-	local r = Hands.root()
-	local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
-	Hands.face(at + v3(0, 1.5, 0), v3(at.X, at.Y + 1.2, at.Z + 10))
+	lookIn()
 end
 handlers.choose = function(d: any)
 	Watch.log("choose", d)
