@@ -665,7 +665,8 @@ RunService:BindToRenderStep("PropPanicMain", Enum.RenderPriority.Camera.Value + 
 	end
 	ClearView.step(
 		camera.CFrame.Position,
-		if root and playing and not Title.playing then pos + Vector3.new(0, 1, 0) else nil,
+		-- until the results card is up, too: the round often ends with the lens deep in the furniture
+		if root and (playing or phase == "Results") and not Title.playing then pos + Vector3.new(0, 1, 0) else nil,
 		dt,
 		him,
 		hunter

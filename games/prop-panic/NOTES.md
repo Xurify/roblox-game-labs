@@ -57,6 +57,9 @@ The Collector must box every prop before dawn. Rounds are capped at 4 minutes.
 - `bash scripts/check.sh` passes, 43 tests.
 - The curtain waits for the hall (25 s at most) and the title waits for the rooms (11 s at most). `RoomDressing` carries `BuiltIn`, the seconds it took: 3.8 s in the last desktop run.
 - `ClearView` owns every nudge of the play camera: off the walls, over the Collector's shoulder (`SHOULDER`), and round the toy until the Collector is in the picture while it is about to sneeze. It lets go for 1.2 s when the player turns the camera.
+- `ClearView` also runs through the close-up and until the results card is up. Everything big that is dressed in the house must register there: `add` (furniture, frames), `wall` (with the paper and panels that hang on it) or `cage`.
+- The play-test probe reports the player's own toy as `Critters.<Kind>` under "hidden" and "lens". Compare with the player's Kind before you chase it.
+- Sound rule: ticking means the last half minute, the heart means he is near and looking. Hall sounds go through `murmur` so they stay in the hall.
 - While a disguise covers a player, the server keeps each part's real transparency in the `OrigT` attribute. Client code that hides or shows an avatar must respect it, or the avatar stands inside the toy.
 - Clocks can be heard from 12 studs, and all over the house in the last 30 s (`Sound.late`).
 - The second round on a new server is always Lights Out, because the hourly event is due by then. A dark house there is not a bug.
