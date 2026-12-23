@@ -177,22 +177,44 @@ end
 local templates: { [string]: MeshPart } = {}
 local holder: Folder
 
+local CORE_BALLS = { "standard", "bomb", "cage", "gravity", "sniper", "boomerang", "cannonball" }
+
 function BallArt.load()
 	holder = Instance.new("Folder")
 	holder.Name = "BallArt"
 	holder.Parent = workspace
-	for name, build in BUILD do
-		task.spawn(function()
-			local b = build()
-			if string.sub(name, 1, 2) ~= "m_" then
-				b:shade({ low = 0.82, tint = Theme.violet, grain = 0.01 })
-			end
-			local part = b:build({ smooth = if name == "m_glacial" then 10 else 70, name = "Ball" })
-			if part then
-				templates[name] = part
-			end
-		end)
+	local function bake(name: string)
+		local build = BUILD[name]
+		if not build then
+			return
+		end
+		local b = build()
+		if string.sub(name, 1, 2) ~= "m_" then
+			b:shade({ low = 0.82, tint = Theme.violet, grain = 0.01 })
+		end
+		local part = b:build({ smooth = if name == "m_glacial" then 10 else 70, name = "Ball" })
+		if part then
+			templates[name] = part
+		end
 	end
+	task.spawn(function()
+		local left = #CORE_BALLS
+		for _, name in CORE_BALLS do
+			task.spawn(function()
+				bake(name)
+				left -= 1
+			end)
+		end
+		while left > 0 do
+			task.wait()
+		end
+		for name in BUILD do
+			if string.sub(name, 1, 2) == "m_" then
+				bake(name)
+				task.wait()
+			end
+		end
+	end)
 end
 
 -- Bought ball skins: the same seamed ball in the skin's colour, built the first time someone needs it.

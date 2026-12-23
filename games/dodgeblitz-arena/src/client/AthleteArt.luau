@@ -305,7 +305,14 @@ end
 
 -- Returns the template for one piece in one look, building it the first time. Yields.
 function Art.piece(name: string, l: Look, head: number?, hair: Color3?): MeshPart?
-	local k = `{name}/{key(l.main)}/{key(l.skin)}/{head or 0}/{if hair then key(hair) else ""}`
+	local k: string
+	if name == "head" then
+		k = `head/{key(l.main)}/{key(l.trim)}/{key(l.skin)}/{head or 1}/{if hair then key(hair) else ""}`
+	elseif name == "hips" or name == "shoe" then
+		k = `{name}/{key(l.main)}/{key(l.trim)}`
+	else
+		k = `{name}/{key(l.main)}/{key(l.trim)}/{key(l.skin)}`
+	end
 	while pending[k] do
 		task.wait()
 	end

@@ -167,6 +167,37 @@ local function pixels(pos: Vector3, size: number, share: number): number
 end
 
 -- A flat comic shape that pops in the world and always faces the camera.
+type SpriteRig = { holder: Attachment, gui: BillboardGui, img: ImageLabel, token: number }
+local spritePool: { SpriteRig } = {}
+local MAX_SPRITES = 24
+
+local function acquireSprite(): SpriteRig
+	local rig = table.remove(spritePool)
+	if rig then
+		rig.token += 1
+		return rig
+	end
+	local holder = Instance.new("Attachment")
+	holder.Parent = workspace.Terrain
+	local gui = Theme.make("BillboardGui", {
+		AlwaysOnTop = false,
+		LightInfluence = 0,
+		Brightness = 1.4,
+		Adornee = holder,
+		ResetOnSpawn = false,
+		Enabled = false,
+		Parent = player:FindFirstChild("PlayerGui"),
+	})
+	local img = Theme.make("ImageLabel", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.25, 0.25),
+		Parent = gui,
+	})
+	return { holder = holder, gui = gui, img = img, token = 1 }
+end
+
 local function sprite(
 	pos: Vector3,
 	image: string,
@@ -179,31 +210,26 @@ local function sprite(
 	local g = grow or 1.1
 	local most = math.max(g, 1.1) -- 1.1 is how far the pop overshoots
 	local px = pixels(pos, size * most, share or (if image == "ring" then RING else FLASH)) / most
-	local holder = Instance.new("Attachment")
+	local rig = acquireSprite()
+	local myToken = rig.token
+	local holder, gui, img = rig.holder, rig.gui, rig.img
+	if not gui.Parent then
+		gui.Parent = player:FindFirstChild("PlayerGui")
+	end
 	holder.WorldPosition = pos
-	holder.Parent = workspace.Terrain
-	local gui = Theme.make("BillboardGui", {
-		Size = UDim2.fromOffset(px, px),
-		AlwaysOnTop = false,
-		LightInfluence = 0,
-		Brightness = 1.4,
-		StudsOffset = Vector3.new(0, 0, if image == "star" then BEHIND else 1.4),
-		Adornee = holder,
-		ResetOnSpawn = false,
-		Parent = player:FindFirstChild("PlayerGui"),
-	})
-	local img = Theme.make("ImageLabel", {
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.25, 0.25),
-		ImageColor3 = color,
-		Rotation = math.random(-40, 40),
-		Parent = gui,
-	})
+	gui.Size = UDim2.fromOffset(px, px)
+	gui.StudsOffset = Vector3.new(0, 0, if image == "star" then BEHIND else 1.4)
+	gui.Enabled = true
+	img.Size = UDim2.fromScale(0.25, 0.25)
+	img.ImageColor3 = color
+	img.ImageTransparency = 0
+	img.Rotation = math.random(-40, 40)
 	Images.apply(img, image)
 	Motion.tween(img, seconds * 0.35, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
 	task.delay(seconds * 0.45, function()
+		if rig.token ~= myToken then
+			return
+		end
 		Motion.tween(img, seconds * 0.55, {
 			ImageTransparency = 1,
 			Size = UDim2.fromScale(g, g),
@@ -211,8 +237,16 @@ local function sprite(
 		})
 	end)
 	task.delay(seconds + 0.1, function()
-		gui:Destroy()
-		holder:Destroy()
+		if rig.token ~= myToken then
+			return
+		end
+		gui.Enabled = false
+		if #spritePool < MAX_SPRITES then
+			table.insert(spritePool, rig)
+		else
+			gui:Destroy()
+			holder:Destroy()
+		end
 	end)
 end
 Fx.sprite = sprite
@@ -229,23 +263,33 @@ local TRICKS: { [string]: string } = {
 }
 local WORDS = { "BONK!", "POW!", "SMACK!", "BOP!", "WHAM!" }
 local wordAt = 0
-local function comic(pos: Vector3, color: Color3, size: number, word: string?, above: boolean?)
-	wordAt += 1
+
+type ComicRig = {
+	holder: Attachment,
+	gui: BillboardGui,
+	group: Frame,
+	zoom: UIScale,
+	front: ImageLabel,
+	label: TextLabel,
+	token: number,
+}
+local comicPool: { ComicRig } = {}
+local MAX_COMICS = 8
+
+local function acquireComic(): ComicRig
+	local rig = table.remove(comicPool)
+	if rig then
+		rig.token += 1
+		return rig
+	end
 	local holder = Instance.new("Attachment")
-	holder.WorldPosition = pos
 	holder.Parent = workspace.Terrain
-	-- sized in pixels once, so the lettering is laid out at its final size and stays crisp
-	local cam = workspace.CurrentCamera
-	local away = math.max(6, (cam.CFrame.Position - pos).Magnitude)
-	local px = size / away * cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView / 2)))
-	px = math.clamp(px, cam.ViewportSize.Y * 0.14, cam.ViewportSize.Y * FLASH)
 	local gui = Theme.make("BillboardGui", {
-		Size = UDim2.fromOffset(px, px),
-		SizeOffset = Vector2.new(0, if above then 0.5 else 0), -- stands on the point instead of over it
 		AlwaysOnTop = true,
 		LightInfluence = 0,
 		Adornee = holder,
 		ResetOnSpawn = false,
+		Enabled = false,
 		Parent = player:FindFirstChild("PlayerGui"),
 	})
 	local group = Theme.make("Frame", {
@@ -271,35 +315,75 @@ local function comic(pos: Vector3, color: Color3, size: number, word: string?, a
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
-		ImageColor3 = color,
 		Parent = group,
 	})
 	Images.apply(front, "star")
-	local text = word or WORDS[wordAt % #WORDS + 1]
 	local label = Theme.make("TextLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 0.4),
 		FontFace = Theme.big,
-		TextSize = math.min(100, px * 0.92 / #text),
 		TextColor3 = Theme.paper,
-		Text = text,
 		ZIndex = 3,
 		Parent = group,
 	})
 	Theme.stroke(label, Theme.ink, 3, true)
+	return { holder = holder, gui = gui, group = group, zoom = zoom, front = front, label = label, token = 1 }
+end
+
+local function comic(pos: Vector3, color: Color3, size: number, word: string?, above: boolean?)
+	wordAt += 1
+	local rig = acquireComic()
+	local myToken = rig.token
+	local holder, gui, group, zoom, front, label = rig.holder, rig.gui, rig.group, rig.zoom, rig.front, rig.label
+	if not gui.Parent then
+		gui.Parent = player:FindFirstChild("PlayerGui")
+	end
+	holder.WorldPosition = pos
+	-- sized in pixels once, so the lettering is laid out at its final size and stays crisp
+	local cam = workspace.CurrentCamera
+	local away = math.max(6, (cam.CFrame.Position - pos).Magnitude)
+	local px = size / away * cam.ViewportSize.Y / (2 * math.tan(math.rad(cam.FieldOfView / 2)))
+	px = math.clamp(px, cam.ViewportSize.Y * 0.14, cam.ViewportSize.Y * FLASH)
+	gui.Size = UDim2.fromOffset(px, px)
+	gui.SizeOffset = Vector2.new(0, if above then 0.5 else 0) -- stands on the point instead of over it
+	gui.Enabled = true
+	Motion.stop(group)
+	Motion.stop(zoom)
+	group.Rotation = -24
+	zoom.Scale = 0.35
+	front.ImageColor3 = color
+	local text = word or WORDS[wordAt % #WORDS + 1]
+	label.TextSize = math.min(100, px * 0.92 / #text)
+	label.Text = text
 	local lean = if wordAt % 2 == 0 then -8 else 7
 	Motion.spring(group, { Rotation = lean }, 7, 0.45)
 	Motion.spring(zoom, { Scale = 1 }, 7, 0.45)
 	task.delay(0.26, function()
+		if rig.token ~= myToken then
+			return
+		end
 		Motion.tween(zoom, 0.1, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 	end)
 	task.delay(0.4, function()
-		gui:Destroy()
-		holder:Destroy()
+		if rig.token ~= myToken then
+			return
+		end
+		gui.Enabled = false
+		if #comicPool < MAX_COMICS then
+			table.insert(comicPool, rig)
+		else
+			gui:Destroy()
+			holder:Destroy()
+		end
 	end)
 end
+
+type EmitterRig = { at: Attachment, emitter: ParticleEmitter }
+local burstPool: { EmitterRig } = {}
+local dustPool: { EmitterRig } = {}
+local MAX_EMITTERS = 16
 
 local function burst(
 	pos: Vector3,
@@ -314,92 +398,147 @@ local function burst(
 	local camera = workspace.CurrentCamera
 	local far = if camera then math.clamp((camera.CFrame.Position - pos).Magnitude / 40, 0.3, 1) else 1
 	count = math.max(math.floor(count * far + 0.5), 4)
-	local at = Instance.new("Attachment")
+	local rig: EmitterRig
+	local pooled = table.remove(burstPool)
+	if pooled then
+		rig = pooled
+	else
+		local at = Instance.new("Attachment")
+		at.Parent = workspace.Terrain
+		local e: ParticleEmitter = BallArt.emitter(at, {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			LightEmission = 0.5,
+			SpreadAngle = Vector2.new(180, 180),
+			Drag = 4,
+			Rate = 0,
+		})
+		rig = { at = at, emitter = e }
+	end
+	local at, e = rig.at, rig.emitter
 	at.WorldPosition = pos
-	at.Parent = workspace.Terrain
-	local e = BallArt.emitter(at, {
-		Texture = "rbxasset://textures/particles/sparkles_main.dds",
-		Color = ColorSequence.new(Theme.paper, color),
-		LightEmission = 0.5,
-		Lifetime = NumberRange.new((life or 0.45) * 0.5, life or 0.45),
-		Speed = NumberRange.new(speed * 0.4, speed),
-		SpreadAngle = Vector2.new(180, 180),
-		Drag = 4,
-		Acceleration = Vector3.new(0, -(drop or 10), 0),
-		Size = NumberSequence.new((size or 1) * far, 0),
-		Rate = 0,
-	})
+	e.Color = ColorSequence.new(Theme.paper, color)
+	e.Lifetime = NumberRange.new((life or 0.45) * 0.5, life or 0.45)
+	e.Speed = NumberRange.new(speed * 0.4, speed)
+	e.Acceleration = Vector3.new(0, -(drop or 10), 0)
+	e.Size = NumberSequence.new((size or 1) * far, 0)
 	e:Emit(count)
 	task.delay(1.4, function()
-		at:Destroy()
+		if #burstPool < MAX_EMITTERS then
+			table.insert(burstPool, rig)
+		else
+			at:Destroy()
+		end
 	end)
 end
 
 local function dust(pos: Vector3, count: number, size: number?)
-	local at = Instance.new("Attachment")
+	local rig: EmitterRig
+	local pooled = table.remove(dustPool)
+	if pooled then
+		rig = pooled
+	else
+		local at = Instance.new("Attachment")
+		at.Parent = workspace.Terrain
+		local e: ParticleEmitter = BallArt.emitter(at, {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(255, 226, 206)),
+			LightEmission = 0.1,
+			LightInfluence = 0.6,
+			Lifetime = NumberRange.new(0.3, 0.6),
+			Speed = NumberRange.new(4, 10),
+			SpreadAngle = Vector2.new(80, 80),
+			Drag = 6,
+			Transparency = NumberSequence.new(0.55, 1),
+			Rate = 0,
+		})
+		rig = { at = at, emitter = e }
+	end
+	local at, e = rig.at, rig.emitter
 	at.WorldPosition = pos
-	at.Parent = workspace.Terrain
-	local e = BallArt.emitter(at, {
-		Texture = "rbxasset://textures/particles/smoke_main.dds",
-		Color = ColorSequence.new(Color3.fromRGB(255, 226, 206)),
-		LightEmission = 0.1,
-		LightInfluence = 0.6,
-		Lifetime = NumberRange.new(0.3, 0.6),
-		Speed = NumberRange.new(4, 10),
-		SpreadAngle = Vector2.new(80, 80),
-		Drag = 6,
-		Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.6),
-			NumberSequenceKeypoint.new(1, size or 2.4),
-		}),
-		Transparency = NumberSequence.new(0.55, 1),
-		Rate = 0,
+	e.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.6),
+		NumberSequenceKeypoint.new(1, size or 2.4),
 	})
 	e:Emit(count)
 	task.delay(1.2, function()
-		at:Destroy()
+		if #dustPool < MAX_EMITTERS then
+			table.insert(dustPool, rig)
+		else
+			at:Destroy()
+		end
 	end)
 end
 Fx.dust = dust
 
 -- Paper confetti: small flat squares that tumble down.
-function Fx.confetti(pos: Vector3, colors: { Color3 }, count: number, spread: number?)
-	local part = Theme.make("Part", {
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-		Transparency = 1,
-		Size = Vector3.new(spread or 6, 1, spread or 6),
-		CFrame = CFrame.new(pos),
-		Parent = folder,
+type ConfettiRig = { part: Part, emitters: { ParticleEmitter } }
+local confettiPool: { ConfettiRig } = {}
+local MAX_CONFETTI = 8
+local CONFETTI_SQUASH = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1.6),
+	NumberSequenceKeypoint.new(0.25, -1.6),
+	NumberSequenceKeypoint.new(0.5, 1.6),
+	NumberSequenceKeypoint.new(0.75, -1.6),
+	NumberSequenceKeypoint.new(1, 1.6),
+})
+
+local function makeConfettiEmitter(part: Part): ParticleEmitter
+	return BallArt.emitter(part, {
+		Texture = "rbxasset://textures/particles/SquareParticle.png",
+		LightInfluence = 0.4,
+		Lifetime = NumberRange.new(1.4, 2.6),
+		Speed = NumberRange.new(14, 34),
+		SpreadAngle = Vector2.new(50, 50),
+		Drag = 2.4,
+		Acceleration = Vector3.new(0, -16, 0),
+		Size = NumberSequence.new(0.34),
+		Squash = CONFETTI_SQUASH,
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-260, 260),
+		Rate = 0,
 	})
-	for _, c in colors do
-		local e = BallArt.emitter(part, {
-			Texture = "rbxasset://textures/particles/SquareParticle.png",
-			Color = ColorSequence.new(c),
-			LightInfluence = 0.4,
-			Lifetime = NumberRange.new(1.4, 2.6),
-			Speed = NumberRange.new(14, 34),
-			SpreadAngle = Vector2.new(50, 50),
-			Drag = 2.4,
-			Acceleration = Vector3.new(0, -16, 0),
-			Size = NumberSequence.new(0.34),
-			Squash = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1.6),
-				NumberSequenceKeypoint.new(0.25, -1.6),
-				NumberSequenceKeypoint.new(0.5, 1.6),
-				NumberSequenceKeypoint.new(0.75, -1.6),
-				NumberSequenceKeypoint.new(1, 1.6),
-			}),
-			Rotation = NumberRange.new(0, 360),
-			RotSpeed = NumberRange.new(-260, 260),
-			Rate = 0,
+end
+
+function Fx.confetti(pos: Vector3, colors: { Color3 }, count: number, spread: number?)
+	local rig: ConfettiRig
+	local pooled = table.remove(confettiPool)
+	if pooled then
+		rig = pooled
+	else
+		local part: Part = Theme.make("Part", {
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Transparency = 1,
+			Parent = folder,
 		})
-		e:Emit(math.floor(count / #colors))
+		local emitters: { ParticleEmitter } = {}
+		for i = 1, 4 do
+			emitters[i] = makeConfettiEmitter(part)
+		end
+		rig = { part = part, emitters = emitters }
+	end
+	local part = rig.part
+	part.Size = Vector3.new(spread or 6, 1, spread or 6)
+	part.CFrame = CFrame.new(pos)
+	local each = math.floor(count / math.max(#colors, 1))
+	for i, c in colors do
+		local e = rig.emitters[i]
+		if not e then
+			e = makeConfettiEmitter(part)
+			rig.emitters[i] = e
+		end
+		e.Color = ColorSequence.new(c)
+		e:Emit(each)
 	end
 	task.delay(3, function()
-		part:Destroy()
+		if #confettiPool < MAX_CONFETTI then
+			table.insert(confettiPool, rig)
+		else
+			part:Destroy()
+		end
 	end)
 end
 

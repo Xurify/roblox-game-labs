@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Client = script.Parent :: Instance
 local Kit = Client:WaitForChild("Kit", 10) :: Folder
+local Mesh = require(Kit:WaitForChild("Mesh", 10) :: ModuleScript) :: any
 local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
 local Screen = require(Kit:WaitForChild("Screen", 10) :: ModuleScript) :: any
 local Athlete = require(Client:WaitForChild("Athlete", 10) :: ModuleScript) :: any
@@ -90,6 +91,8 @@ function Title.run()
 	while (not World.ready and os.clock() - boot < 9) or os.clock() - boot < 0.9 do
 		task.wait()
 	end
+	Mesh.pace = 0.004
+	task.spawn(Athlete.preload)
 	act = heroes()
 	task.wait(0.15)
 	started = os.clock()
@@ -201,6 +204,7 @@ function Title.run()
 		task.wait()
 	end
 	Cam.owner = "play"
+	Mesh.pace = 0.003
 	Title.done = true
 	Title.playedAt = os.clock()
 	fly:Disconnect()

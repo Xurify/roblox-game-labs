@@ -1052,16 +1052,31 @@ function Athlete.step(dt: number, clock: number)
 	end
 end
 
+local BODY_PIECES = { "hips", "shoe", "torso", "upper", "fore", "thigh", "shin" }
+
 function Athlete.preload()
+	local roster: { Puppet } = {}
+	for _, p in puppets do
+		table.insert(roster, p)
+	end
 	for _, team in { "A", "B" } do
-		for s = 1, 3 do
-			local look = Art.look(team, Art.skins[s])
-			for _, n in { "torso", "hips", "upper", "fore", "thigh", "shin", "shoe" } do
-				Art.piece(n, look, 1, Art.hair[1])
-				if s > 1 and (n == "hips" or n == "shoe") then
-					continue
+		local baseLook = Art.look(team, Art.skins[1])
+		Art.piece("hips", baseLook)
+		Art.piece("shoe", baseLook)
+		local seenSkins: { [Color3]: boolean } = {}
+		for _, p in roster do
+			local outfit = p.model and p.model:GetAttribute("Outfit") :: Color3?
+			local look = Art.look(team, p.skin)
+			if outfit then
+				look.trim = outfit
+			end
+			if not seenSkins[p.skin] or outfit then
+				seenSkins[p.skin] = true
+				for _, n in BODY_PIECES do
+					Art.piece(n, look)
 				end
 			end
+			Art.piece("head", look, p.head, p.hair)
 		end
 	end
 end
