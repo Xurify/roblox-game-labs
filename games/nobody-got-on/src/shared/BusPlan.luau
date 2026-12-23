@@ -23,6 +23,11 @@ BusPlan.CORD_Y = 8 -- the cord runs along both sides under the ceiling
 BusPlan.LADDER = CFrame.new(0, 0, 23)
 BusPlan.ROOF_Y = 11.4
 
+-- Where a stop may be. Nothing of a stop is ever at x < 10: there is the road and the bus.
+BusPlan.GROUND = -1.5 -- the ground around the bus
+BusPlan.STOP = { x0 = 10, x1 = 230, z0 = -130, z1 = 90, y0 = -60, y1 = 140 }
+BusPlan.CLEAR = 6 -- studs around STEP_OUT that stay flat and empty: here everybody gets on and off
+
 export type Side = "L" | "R"
 
 function BusPlan.seat(row: number, side: Side): CFrame
