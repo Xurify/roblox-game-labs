@@ -52,7 +52,7 @@ The server side is finished and tested. **On screen it is a placeholder.** What 
 What comes when (all fields are in `src/shared/Contract.luau`, THE PORCH):
 
 1. You step out with somebody: `saved { by, night, name, colour, out, pay, have, stars, seconds, gift?, profile }`, `buttons { have }`, `door { till }` (far away: it stays open), `wait { ask }`, `pause { on = true, at, over = 1.2, porch = true }`. The server puts you on the porch and holds you. In 1.2 s the night runs on by 7.5 s, then it stands still. World.luau does that already. Your dolls do the same after you, 15 s and 30 s later: out, 7.5 s beside the door, in again.
-2. 1.2 s later, at `ask`: `choose { out, have, lose, next = { name, colour, pay }, same, till? }`.
+2. 1.2 s later, at `ask`: `choose { out, have, lose, next = { name, colour, pay }, same, till? }`. `have` can be higher than in `saved`: a crash in between pays, too. Until then `crack` and `broken` can come quickly one after the other.
 3. You answer once: `Ask("choose", "more")` or `Ask("choose", "stop")`. Everybody hears `vote { who, more }`.
 4. More: `trip { trip, out, have, person = { name, colour, pay, room, x, z, route, length }, traps = { { id, x, z } }, most }`. You can walk. The clock still stands.
 5. First step over the doorstep: `pause { on = false, shift }` (shift can be below 0), `door { till }`, then `line` with the wait beside the door. **No `go`**: the same line goes on. A friend who was still inside gets a new `go`.
@@ -67,6 +67,8 @@ Tester list (F2): "Out, choose" finishes the trip as if you had walked it, "Trip
 
 ## Learned the hard way
 
+- A test player that does not hear the knock runs into the doll behind the front door. It looked like a fault in the rules and was none. Watch the ticks of one bad run before changing a rule.
+- How long your dolls stand outside decides whether somebody who never looks gets through. Change `Config.Porch` only together with `scripts/pin.luau` and `scripts/trips.sh`.
 - Roblox draws any sky almost black at night, so the moon is the sun at 9.2 o'clock under a painted sky.
 - A Modal button frees the mouse even inside a hidden list. Only make them while a screen is open and destroy them with it.
 - The hidden lab cannot lock the mouse, so mouse faults only show in a real Studio window. The routes count Modal buttons instead.
