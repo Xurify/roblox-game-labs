@@ -5,11 +5,16 @@ local RunService = game:GetService("RunService")
 
 local Alive = {}
 
-type Mover = { fn: (t: number, dt: number) -> (), home: Vector3, reach: number }
+type Mover = { fn: (t: number, dt: number) -> (), home: Vector3, reach: number, gate: ((Vector3) -> boolean)? }
 local movers: { [Mover]: boolean } = {}
 
-function Alive.add(home: Vector3, reach: number, fn: (t: number, dt: number) -> ()): () -> ()
-	local mover: Mover = { fn = fn, home = home, reach = reach }
+function Alive.add(
+	home: Vector3,
+	reach: number,
+	fn: (t: number, dt: number) -> (),
+	gate: ((Vector3) -> boolean)?
+): () -> ()
+	local mover: Mover = { fn = fn, home = home, reach = reach, gate = gate }
 	movers[mover] = true
 	return function()
 		movers[mover] = nil
@@ -24,7 +29,7 @@ RunService:BindToRenderStep("PropPanicAlive", Enum.RenderPriority.Camera.Value -
 	local eye = camera.CFrame.Position
 	local t = os.clock()
 	for mover in movers do
-		if (mover.home - eye).Magnitude < mover.reach then
+		if (mover.home - eye).Magnitude < mover.reach and (not mover.gate or mover.gate(eye)) then
 			mover.fn(t, dt)
 		end
 	end

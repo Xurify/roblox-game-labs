@@ -29,6 +29,10 @@ local ROSE, SKY, PLUM = RGB(240, 152, 170), RGB(126, 172, 230), RGB(92, 62, 130)
 local folder = Instance.new("Folder")
 folder.Name = "HallDressing"
 
+local function inHall(p: Vector3): boolean
+	return p.Z < 90 and math.abs(p.X) < 80
+end
+
 local function put(name: string, cf: CFrame, scale: number?, tint: Color3?, shadow: boolean?): MeshPart?
 	local template = Shapes.get(name)
 	if not template then
@@ -137,7 +141,7 @@ local function window()
 				-- the curtain is modelled with its gathered edge at -X
 				local base = CF(w.x + s * 21.5, w.y + 21, 82.4) * ANG(sway * 1.4, if s > 0 then math.pi else 0, sway)
 				pose(m, base)
-			end)
+			end, inHall)
 		end
 	end
 	-- the moon, the hills and a crooked tree
@@ -250,7 +254,7 @@ local function clock()
 				murmur(if beat % 2 == 0 then "clockTick" else "clockTock", V3(0, 30, 70), 95)
 			end
 		end
-	end)
+	end, inHall)
 end
 
 local function train()
@@ -296,7 +300,7 @@ local function train()
 				1.25
 			)
 		end
-	end)
+	end, inHall)
 end
 
 local function hanging()
@@ -321,7 +325,7 @@ local function hanging()
 				if bulb then
 					pose(bulb, hook * CF(0, -len - 7, 0), 1.8)
 				end
-			end)
+			end, inHall)
 		end
 	end
 	-- bunting from wall to wall
@@ -352,7 +356,7 @@ local function hanging()
 			local offset = CF(at) * ANG(0, yaw, 0)
 			Alive.add(at, 90, function(time)
 				pose(m, offset * ANG(math.sin(time * 1.6 + i * 0.7 + seed) * 0.14, 0, 0), 1.15)
-			end)
+			end, inHall)
 			pose(m, offset, 1.15)
 		end
 	end
@@ -372,7 +376,7 @@ local function hanging()
 			cord.CastShadow = false
 			Alive.add(at, 120, function(t)
 				pose(m, CF(at) * ANG(0, t * 0.4 + i, 0), s)
-			end)
+			end, inHall)
 		end
 	end
 end
@@ -457,7 +461,7 @@ local function ornaments()
 			Alive.add(at, 200, function(t)
 				local k = 1 + math.noise(t * 6, i) * 0.3
 				pose(f, CF(at + V3(0, 6.4, -4.8)) * ANG(math.noise(t * 4, i) * 0.3, 0, 0), 1.6 * k)
-			end)
+			end, inHall)
 		end
 		light(at + V3(0, 7, -7), RGB(255, 196, 120), 26, 1.5, false, 0.16)
 	end
@@ -481,7 +485,7 @@ local function furniture()
 		Alive.add(V3(-46, 8, 26), 220, function(t)
 			local r = math.sin(t * 1.25) * 0.075
 			pose(horse, at * CF(0, math.abs(r) * 2, r * 9) * ANG(r, 0, 0))
-		end)
+		end, inHall)
 	end
 	local trunk = Furniture.get("Trunk", V3(16, 9, 10))
 	if trunk then
