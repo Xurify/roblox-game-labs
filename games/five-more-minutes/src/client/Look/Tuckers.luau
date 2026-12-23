@@ -2,7 +2,7 @@
 --[[ The ones who tuck in: huge, soft, slow. The server says where they are ten times a second; this makes one smooth walk of it.
   Tuckers.push(flat)              Contract "tuckers"
   Tuckers.step(t, dt, origin, parent)       t = seconds since the dream began
-  Tuckers.veil(eye, you, dt)      whoever stands between the camera and you gets thin; you = nil: nobody
+  Tuckers.veil(eye, you, dt, never)   whoever stands between the camera and you gets thin, but not `never`; you = nil: nobody
   Tuckers.list[i]                 { x, z, yaw, mode, who, alert, near }   alert 0..1 = arms up, has heard somebody
   Tuckers.arms(i) -> CFrame?      where somebody in its arms lies
   Tuckers.hands(i) -> CFrame?     where a thing it carries hangs
@@ -193,10 +193,10 @@ function Tuckers.step(t: number, dt: number, origin: Vector3, parent: Instance)
 	end
 end
 
-function Tuckers.veil(eye: Vector3, you: Vector3?, dt: number)
-	for _, k in Tuckers.list do
+function Tuckers.veil(eye: Vector3, you: Vector3?, dt: number, never: number?)
+	for i, k in Tuckers.list do
 		local want = 0
-		if you then
+		if you and i ~= never then
 			local way = (you - eye) * V(1, 0, 1)
 			local rel = (k.at.Position - eye) * V(1, 0, 1)
 			local along = rel:Dot(way.Unit)

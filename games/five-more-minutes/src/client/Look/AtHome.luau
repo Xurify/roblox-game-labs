@@ -102,7 +102,7 @@ local where: { [string]: (number, number) -> CFrame } = {
 		return C(-6.6, 10.4, -8) * A(sin(t * 0.7) * 0.03, t * 0.05, cos(t * 0.6) * 0.03)
 	end,
 	rainbow = function()
-		return C(12.4, 1.5, 4) * A(0, pi / 2, 0)
+		return C(12.6, 1.5, -10.6) * A(0, 0, 0) -- along the wall behind the bed
 	end,
 	clock = function()
 		return C(13.4, 3.6, -4.6) * A(0, pi / 2, 0)
@@ -184,16 +184,18 @@ local moveIn: { [string]: (Model, BasePart) -> () } = {
 		}
 		for i, c in colours do
 			local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-			a.CFrame = C(-2.4 + i * 0.8 - 0.4, 1.2, 0) * A(0, 0, pi / 2)
-			b.CFrame = C(-2.4 + i * 0.8 - 0.4, 1, -25) * A(0, 0, -pi / 2)
+			-- red outside, violet inside: each one a smaller arch
+			a.CFrame = C(-0.6 - i * 0.55, 0.6, 0) * A(0, 0, pi / 2)
+			b.CFrame = C(-24.6 + i * 0.55, 0.6, 0) * A(0, 0, pi / 2)
 			a.Parent, b.Parent = root, root
 			local beam = Instance.new("Beam")
 			beam.Attachment0, beam.Attachment1 = a, b
-			beam.CurveSize0, beam.CurveSize1 = 13, -13
+			beam.CurveSize0, beam.CurveSize1 = 15 - i * 0.55, -15 + i * 0.55
+			beam.FaceCamera = true
 			beam.Segments = 40
-			beam.Width0, beam.Width1 = 0.8, 0.8
+			beam.Width0, beam.Width1 = 0.6, 0.6
 			beam.Color = ColorSequence.new(c)
-			beam.LightEmission = 0.8
+			beam.LightEmission = 0.15
 			beam.LightInfluence = 0
 			beam.Transparency = NumberSequence.new(0.35)
 			beam.Parent = m
@@ -253,6 +255,11 @@ function AtHome.set(new: { [string]: number })
 			if fn then
 				fn(m, m.PrimaryPart :: BasePart)
 			end
+			for _, l in m:GetDescendants() do -- one lamp stays the light of this room, even with everything in it
+				if l:IsA("PointLight") then
+					l.Brightness *= 0.35
+				end
+			end
 			m.Parent = Room.folder
 			h = { model = m, n = n, scale = size(n), born = os.clock(), from = nil, t0 = 0, length = 0 } :: Here
 		end
@@ -298,7 +305,7 @@ function AtHome.step(_: number, dt: number)
 		elseif id == "sea" then
 			local l = (h.model.PrimaryPart :: BasePart):FindFirstChild("Ripple") :: PointLight?
 			if l then
-				l.Brightness = 0.9 + 0.35 * sin(t * 2.3) + 0.2 * sin(t * 3.7)
+				l.Brightness = 0.35 + 0.14 * sin(t * 2.3) + 0.08 * sin(t * 3.7)
 			end
 		end
 	end

@@ -710,8 +710,8 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	local left = if d then d.alarm - dreamT else 0
 	local ring = if ringing and w.phase == "dream" then math.clamp((Config.Ring - left) / Config.Ring, 0, 1) else 0
 	Eye.set(cf, fov, ring * ring)
-	local clear = if w.phase == "dream" and not m.caught then at else nil
-	Tuckers.veil(cf.Position, clear, dt)
+	local clear = if w.phase == "dream" then at else nil
+	Tuckers.veil(cf.Position, clear, dt, if m.caught then m.caught.tucker else nil)
 	Dreamland.veil(cf.Position, clear, dt)
 
 	-- up through the light of your lamp

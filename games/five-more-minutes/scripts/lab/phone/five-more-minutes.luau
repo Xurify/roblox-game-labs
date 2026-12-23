@@ -6,6 +6,13 @@ return function(Lab)
 	local Hud = require(client.Hud)
 	local Tuckers = require(client.Look.Tuckers)
 	local cam = workspace.CurrentCamera
+	-- the pictures leave out signs that float above everything
+	task.spawn(function()
+		local tag = Lab.player.PlayerGui:WaitForChild("Offer", 60)
+		if tag then
+			tag.AlwaysOnTop = false
+		end
+	end)
 	local ask = game.ReplicatedStorage:WaitForChild("Remotes", 20):WaitForChild("Ask", 20)
 	local inset = game:GetService("GuiService"):GetGuiInset()
 	local function wait(phase, max)

@@ -42,6 +42,7 @@ function Tester.open(send: (string, any?) -> ())
 	panel.Parent = Hud.menu
 	local list = Instance.new("UIListLayout")
 	list.Padding = UDim.new(0, 4)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.Parent = panel
 	local buttons: { TextButton } = {}

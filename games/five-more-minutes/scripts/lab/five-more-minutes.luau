@@ -8,6 +8,13 @@ return function(Lab)
 	local Tuckers = require(client.Look.Tuckers)
 	local Kinds = require(game.ReplicatedStorage.Shared.Sim.Things)
 	local cam = workspace.CurrentCamera
+	-- the pictures leave out signs that float above everything
+	task.spawn(function()
+		local tag = Lab.player.PlayerGui:WaitForChild("Offer", 60)
+		if tag then
+			tag.AlwaysOnTop = false
+		end
+	end)
 	local down = {}
 	local function hold(k, on)
 		if (down[k] or false) ~= on then
