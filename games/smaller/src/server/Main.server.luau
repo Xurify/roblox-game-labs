@@ -471,7 +471,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local snap: Contract.Snap = {
 			seed = r.seed,
 			t = r.t,
-			cat = { c.x, c.y, c.z, c.yaw, states[c.state], c.notice, c.left },
+			cat = { c.x, c.y, c.z, c.yaw, states[c.state], c.notice, c.left, c.ax, c.az },
 			target = c.target or 0,
 			train = { tr.s, tr.v, tr.wait, tr.goal or -1 },
 			people = people,

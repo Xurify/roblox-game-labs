@@ -22,7 +22,7 @@ export type Town = { things: { [string]: number }, count: number, bulbs: number,
 export type Snap = {
 	seed: number, -- of the evening it belongs to: these messages may come late or out of order
 	t: number,
-	cat: { number }, -- x, y, z, yaw, number of the state, notice, seconds left
+	cat: { number }, -- x, y, z, yaw, number of the state, notice, seconds left, where it leaps to x, z
 	target: number,
 	train: { number }, -- s, v, wait, goal or -1
 	people: { { number } }, -- id, x, y, z, yaw, h, flags

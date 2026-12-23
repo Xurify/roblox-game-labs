@@ -2,6 +2,7 @@
 -- Simulated players. They walk with the same body, in the same room, with the same cat, and make human mistakes:
 -- they wait before they act, they see late, they turn too late. Only what they prepare differs.
 local Body = require("./Body")
+local Cat = require("./Cat")
 local Nav = require("./Nav")
 local Rng = require("./Rng")
 local Room = require("./Room")
@@ -354,7 +355,7 @@ function Bots.play(
 		if saw and dodge == 1 then
 			dodgeLeft -= DT
 			-- on until the last moment, then back and to the side
-			if c.state == "leap" or (c.state == "crouch" and c.left < 0.25) then
+			if c.state == "leap" or (c.state == "crouch" and c.left < Cat.Lock - 0.3) then
 				if awayX == 0 and awayZ == 0 then
 					local dx, dz = b.x - c.x, b.z - c.z
 					local l = math.max(0.1, math.sqrt(dx * dx + dz * dz))

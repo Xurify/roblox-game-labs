@@ -222,6 +222,7 @@ return function(Lab)
 		local t0 = os.clock()
 		local using = 0
 		local onTrain = false
+		local ringAt, awayX, awayZ, px, pz = 0, 0, 0, b.x, b.z
 		local quiet, qx, qz = 0, b.x, b.z
 		task.wait(0.4)
 		shot("start")
@@ -286,13 +287,30 @@ return function(Lab)
 				end
 				continue
 			end
-			-- the cat ducks: run across, like somebody who has seen it once
-			if r.cat.state == "crouch" and r.cat.target == Lab.player.UserId and p.hold and evening ~= 1 then
+			-- the red circle stands still: a quarter of a second later run across, like somebody who saw it
+			local world = workspace:FindFirstChild("World")
+			local ring = world and world:FindFirstChild("Circle")
+			if ring then
+				shot("circle")
+			end
+			if ring and ring.Transparency < 0.35 and p.hold then
+				ringAt += dt
+			else
+				ringAt = 0
+			end
+			if ringAt > 0.25 then
 				local cx, cz = b.x - r.cat.x, b.z - r.cat.z
 				local l = math.max(1, math.sqrt(cx * cx + cz * cz))
-				steer(-cz / l, cx / l)
+				if awayX == 0 and awayZ == 0 then
+					awayX, awayZ = -cz / l, cx / l
+					if awayX * (b.x - px) + awayZ * (b.z - pz) > 0 then
+						awayX, awayZ = -awayX, -awayZ
+					end
+				end
+				steer(awayX, awayZ)
 				continue
 			end
+			awayX, awayZ, px, pz = 0, 0, b.x, b.z
 			if not p.hold then
 				local it = r.items[2]
 				for _, q in r.items do

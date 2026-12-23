@@ -81,6 +81,35 @@ return function(t)
 	t.test("the cat always shows it first: at least 1.2 seconds between the crouch and the leap", function()
 		t.ok(Cat.Wiggle >= 1.2)
 	end)
+	t.test("whoever runs straight on is caught, whoever turns or stops when the spot stands still gets away", function()
+		local function leap(answer, late)
+			local r = Round.new(5, { "lamp" }, {})
+			local p = Round.join(r, 1, 0)
+			Round.moved(r, 1, 34, 0, 65, 0, 0, false)
+			Round.act(r, 1, "take", 1)
+			run(r, 100)
+			local x, z, v, c = 320, 100, 13, r.cat
+			c.state, c.left, c.target, c.x, c.y, c.z, c.fx, c.fz = "crouch", Cat.Wiggle, 1, 345, 0, 112, 345, 112
+			for _ = 1, 30 * 4 do
+				local vx, vz = v, 0
+				if c.state == "leap" or c.state == "crouch" and c.left < Cat.Lock - late then
+					vx, vz = answer[1] * v, answer[2] * v
+				end
+				x += vx / 30
+				z += vz / 30
+				Round.moved(r, 1, x, 0, z, vx, vz, false)
+				Round.tick(r, 1 / 30)
+				if c.state ~= "leap" and c.state ~= "crouch" then
+					break
+				end
+			end
+			return p.caught
+		end
+		t.eq(leap({ 1, 0 }, 0), 1, "straight on")
+		t.eq(leap({ 0, 0 }, 0.35), 0, "stops 0.35 s after the spot stands still")
+		t.eq(leap({ 0, 1 }, 0.45), 0, "turns after 0.45 s")
+		t.eq(leap({ -1, 0 }, 0.45), 0, "turns back after 0.45 s")
+	end)
 	t.test("a big one can lift a small one and put them on the table", function()
 		local r = Round.new(5, { "lamp" }, {})
 		local a, b = Round.join(r, 1, 0), Round.join(r, 2, Round.Late)

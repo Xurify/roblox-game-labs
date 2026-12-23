@@ -12,7 +12,7 @@ return {
 	early = "Drink the cup to shrink now.",
 	go = "Follow the lights to the little door.",
 	flap = "Too heavy. It opens for the cat.",
-	cat = "The cat wants it. Run!",
+	cat = "The cat is jumping. Get out of the red circle.",
 	ride = "Step onto the wagon when it stops.",
 	big = "Still too big for the wagon.",
 	off = "Get off here.",

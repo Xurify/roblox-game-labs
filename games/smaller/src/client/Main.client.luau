@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local Contract = require(Shared.Contract)
 local Sim = Shared.Sim
 local Body = require(Sim.Body)
+local Cat = require(Sim.Cat)
 local Room = require(Sim.Room)
 local Round = require(Sim.Round)
 local Size = require(Sim.Size)
@@ -61,6 +62,7 @@ local village = TownLook.new(root)
 local train = Toys.train(root)
 local vacuum = Toys.vacuum(root)
 local cat = Toys.cat(root)
+local circle = Toys.circle(root)
 local trail = Trail.new(root)
 local air = Air.new(root)
 Eye.see({ home.folder, village.folder })
@@ -466,6 +468,7 @@ State.OnClientEvent:Connect(function(s: Contract.Snap)
 	catPath:push(s.t, { c[1], c[2], c[3], c[4] })
 	catState, catLeft = Contract.CatStates[c[5]] or "sit", c[7]
 	r.cat.state = catState :: any
+	r.cat.ax, r.cat.az = c[8], c[9]
 	r.cat.target = if s.target ~= 0 then s.target else nil
 	if s.flap and not r.done.flap then
 		Sound.play("flap", { at = v3(244, 3, 70), reach = 200 })
@@ -939,6 +942,30 @@ local function townCamera(dt: number, card: boolean)
 	cam.Focus = cf(mid)
 end
 
+-- the red circle on the floor: here the cat comes down. It grows while the cat aims and turns solid when it stands still
+local red, seenLock = 0, 0
+local function spot(r: Round.Round?, dt: number)
+	local c = r and r.cat
+	local who = r and c and c.target and r.players[c.target]
+	if not r or not c or not who or (catState ~= "crouch" and catState ~= "leap") then
+		red, seenLock = 0, 0
+		circle.Parent = nil
+		return
+	end
+	catLeft -= dt
+	local fixed = catState == "leap" or catLeft < Cat.Lock
+	red = math.min(1, red + dt / 0.45)
+	seenLock = if fixed then math.min(1, seenLock + dt / 0.08) else 0
+	local y = if c.target == me then body.y else who.y
+	local to = v3(c.ax, y + 0.12, c.az)
+	local at = if circle.Parent and not fixed then circle.Position:Lerp(to, 1 - math.exp(-14 * dt)) else to
+	local wide = Cat.Paw * 2 * red * (1 + 0.12 * (1 - seenLock))
+	circle.Size = v3(0.08, wide, wide)
+	circle.CFrame = cf(at) * ang(0, 0, math.pi / 2)
+	circle.Transparency = 0.72 - 0.42 * seenLock
+	circle.Parent = root
+end
+
 local function frame(dt: number)
 	dt = math.min(dt, 0.1)
 	Controls.mouse()
@@ -971,6 +998,7 @@ local function frame(dt: number)
 		bellAt = 0.5
 		Sound.play("bell", { at = catAt, vol = 0.5 + math.min(0.5, catV / 60), reach = 190 })
 	end
+	spot(r, dt)
 	local lies = catState == "sleep" or catState == "nap" or catState == "purr"
 	Sound.tune("purr", catAt, if lies then 1 else 0)
 	Sound.tune("fire", v3(120, 6, 14), 1)

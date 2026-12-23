@@ -1,6 +1,7 @@
 --!strict
 -- The cat. For somebody big it is sweet. When you are small and carry something, it hunts, and always shows it first:
--- it looks, it runs closer, it crouches and wiggles, it leaps. A leap goes where you were going to be: turn and it misses.
+-- it looks, it runs closer, it crouches and wiggles, it leaps. It aims where you are running to, and everybody sees the spot.
+-- Shortly before the leap the spot stands still: whoever turns or stops then gets away, whoever runs straight on does not.
 -- It takes the thing, never you, and carries it to its basket.
 local Room = require("./Room")
 
@@ -67,6 +68,9 @@ Cat.Sees = 115
 Cat.Hears = 26
 Cat.Leap = 34 -- it leaps from this far
 Cat.Wiggle = 1.25
+Cat.Lock = 0.55 -- so long before the leap the spot stands still: time to see it and to turn
+Cat.Lead = 0.75 -- it aims this many seconds ahead of you
+Cat.Paw = 4.4 -- and gets whoever is this near to the spot
 Cat.Eye = 7
 
 function Cat.new(): Cat
@@ -209,7 +213,7 @@ function Cat.step(c: Cat, w: Room.World, prey: { Prey }, t: number, dt: number, 
 			c.y = 0
 			for _, p in prey do
 				local d = math.sqrt((p.x - c.x) ^ 2 + (p.z - c.z) ^ 2)
-				if p.id == c.target and p.holds and not p.safe and d < 4.4 and p.y < 6 then
+				if p.id == c.target and p.holds and not p.safe and d < Cat.Paw and p.y < 6 then
 					c.state, c.node = "carry", nearest(c, w)
 					c.path = route(c.node, Cat.Home)
 					table.insert(c.path, 1, c.node)
@@ -313,8 +317,8 @@ function Cat.step(c: Cat, w: Room.World, prey: { Prey }, t: number, dt: number, 
 			c.node = nearest(c, w)
 			return nil
 		end
-		if c.left > 0.3 then
-			c.ax, c.az = p.x + p.vx * 0.42, p.z + p.vz * 0.42
+		if c.left > Cat.Lock then
+			c.ax, c.az = p.x + p.vx * Cat.Lead, p.z + p.vz * Cat.Lead
 			turn(c, math.atan2(c.az - c.z, c.ax - c.x), 8 * dt)
 		end
 		if c.left <= 0 then

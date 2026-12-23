@@ -184,4 +184,21 @@ function Toys.cat(parent: Instance)
 	}
 end
 
+-- the red circle on the floor where the cat comes down
+function Toys.circle(root: Instance): Part
+	local p = Look.part(
+		root,
+		"tube",
+		Vector3.new(1, 0.08, 1),
+		CFrame.new(),
+		Color3.fromRGB(255, 70, 52),
+		Enum.Material.Neon,
+		1
+	)
+	p.Name = "Circle"
+	p.CastShadow = false
+	p.Parent = nil
+	return p
+end
+
 return Toys
