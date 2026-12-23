@@ -9,11 +9,13 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Client = script.Parent.Parent
 local Art = require(Client.Art)
+local Fleet = require(Client.Fleet)
 local Motion = require(Client.Kit.Motion)
 local Screen = require(Client.Kit.Screen)
 local ShipCarry = require(Client.ShipCarry)
 local Things = require(Client.Things)
 local Look = require(script.Parent.Look)
+local Notes = require(script.Parent.Notes)
 
 local Prompts = {
 	-- Swing.luau fills this in: the strongbox you could swing to right now.
@@ -72,6 +74,64 @@ function Prompts.word(name: string, text: string)
 	end
 end
 
+-- What a tag may not hang across: your own balloon and the sign under your lantern, as boxes on the screen.
+type Box = { x0: number, y0: number, x1: number, y1: number }
+local solid: { Box } = {}
+local solidAt = -math.huge
+
+local function survey(cam: Camera)
+	solidAt = os.clock()
+	table.clear(solid)
+	local own = if ShipCarry.isPiloting() then Fleet.own() else nil
+	local rig = own and own.rig
+	local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+	for _, part in if rig then rig.balloon else {} do
+		local cf, half = part.CFrame, part.Size * 0.46
+		for _, arm in { cf.RightVector * half.X, cf.UpVector * half.Y, cf.LookVector * half.Z } :: { Vector3 } do
+			for side = -1, 1, 2 do
+				local p, front = cam:WorldToViewportPoint(cf.Position + arm * side)
+				if front then
+					x0 = math.min(x0, p.X)
+					y0 = math.min(y0, p.Y)
+					x1 = math.max(x1, p.X)
+					y1 = math.max(y1, p.Y)
+				end
+			end
+		end
+	end
+	if x1 > x0 then
+		table.insert(solid, { x0 = x0, y0 = y0, x1 = x1, y1 = y1 })
+	end
+	local l = state.lantern
+	if type(l) == "table" and l.lit then
+		local hung = Vector3.new(l.x, l.y - 8.7, l.z)
+		local p, front = cam:WorldToViewportPoint(hung)
+		if front and p.Z < 170 then
+			table.insert(solid, { x0 = p.X - 92, y0 = p.Y - 4, x1 = p.X + 92, y1 = p.Y + 42 })
+		end
+	end
+end
+
+-- The shortest step up or sideways that brings a tag clear.
+local function aside(at: Vector2, w: number, h: number, ceiling: number, view: Vector2): Vector2
+	for _, b in solid do
+		if at.X + w / 2 > b.x0 and at.X - w / 2 < b.x1 and at.Y > b.y0 and at.Y - h < b.y1 then
+			local right, left = b.x1 + 8 + w / 2, b.x0 - 8 - w / 2
+			local up = if b.y0 - 6 >= ceiling then at.Y - b.y0 + 6 else math.huge
+			local over = if right + w / 2 < view.X * 0.98 then right - at.X else math.huge
+			local back = if left - w / 2 > view.X * 0.02 then at.X - left else math.huge
+			if up < math.huge and up <= over and up <= back then
+				at = Vector2.new(at.X, b.y0 - 6)
+			elseif over < math.huge and over <= back then
+				at = Vector2.new(right, at.Y)
+			elseif back < math.huge then
+				at = Vector2.new(left, at.Y)
+			end
+		end
+	end
+	return at
+end
+
 local function set(name: string, at: Vector3?, lift: number)
 	local t = tags[name]
 	local cam = Workspace.CurrentCamera
@@ -104,7 +164,18 @@ local function set(name: string, at: Vector3?, lift: number)
 			x, y = view.X - x, view.Y
 		end
 		-- Keep clear of the HUD pieces on the edges.
-		local goal = Vector2.new(math.clamp(x, view.X * 0.2, view.X * 0.8), math.clamp(y, view.Y * 0.2, view.Y * 0.76))
+		if os.clock() - solidAt > 0.1 then
+			survey(cam)
+		end
+		local w, h = t.frame.Size.X.Offset * Screen.scale(), t.frame.Size.Y.Offset * Screen.scale()
+		local ceiling = math.max(view.Y * 0.2, Notes.floor() + h + 8)
+		local goal = aside(
+			Vector2.new(math.clamp(x, view.X * 0.2, view.X * 0.8), math.clamp(y, ceiling, view.Y * 0.76)),
+			w,
+			h,
+			ceiling,
+			view
+		)
 		local pos = if t.pos then t.pos:Lerp(goal, 0.35) else goal
 		t.pos = pos
 		t.frame.Position = UDim2.fromOffset(pos.X, pos.Y + math.sin(os.clock() * 3) * 3)
@@ -253,7 +324,8 @@ function Prompts.start()
 				lightAt = Vector3.new(l.x, l.y + 6, l.z)
 				Prompts.word("Lantern", "Take it in")
 			elseif l.lit ~= true and l.clear and (tonumber(state.tutorial) or 0) > 0 and Prompts.offerLantern() then
-				lightAt = (root.CFrame * CFrame.new(10, 9, 0)).Position
+				-- Off the starboard rail, so the sky over the bow stays open.
+				lightAt = (root.CFrame * CFrame.new(16, -3, 2)).Position
 				Prompts.word("Lantern", "Leave your lantern")
 			end
 		end

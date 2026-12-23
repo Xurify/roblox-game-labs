@@ -448,6 +448,12 @@ function Notes.place(name: string, gleam: number)
 	end)
 end
 
+-- Where the open sky begins, in pixels from the top: under whatever hangs below the compass right now.
+function Notes.floor(): number
+	local size = if placeCard then 124 elseif #pennants > 0 then 52 else 0
+	return top.Position.Y.Offset + size * Screen.scale()
+end
+
 -- Let held notes through again, one after the other.
 function Notes.resume()
 	Notes.quiet = false
