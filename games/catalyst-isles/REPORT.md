@@ -54,9 +54,11 @@ Measured by drivers on a hidden Studio at 1600 x 900, with other work on the mac
 | --- | --- |
 | First goal on screen | 5.4 to 8.7 s after the client starts |
 | First urn chain and knockouts | 19.9 to 21.7 s |
-| One Spark: slate after the throw | 3.90, 2.32 and 1.86 s |
-| One Spark: again, and aiming | 0.43 s |
-| One Spark: number on the slate = number from the server | 5 = 5, 2 = 2, 1 = 1 |
+| One Spark: a run of 6 courts with real clicks, a miss, Again, a second run | works at 1600 x 900 and on an iPhone XR profile; courts 11 to 15 too |
+| One Spark: from the throw to the next goal on the wall | 1.6 to 3.3 s, depending on the chain; the new urns stand 1 s after that |
+| One Spark: from a missed throw to the card | about 5 s, or at once with a click |
+| One Spark: from Again to the next goal | 0.3 s |
+| One Spark with two clients | same courts for both, each sees where the other is, and after a miss you watch the other play. No errors |
 | Ranked: won 5 to 4, rating 1000 to 1016 | the card matches the server |
 | Duel as a newcomer: first hit from the rival | 5.0 and 8.3 s; standing still for 14 s left 43 and 46 of 100 health |
 | Loading on a starved machine (eight Studios at once) | 34 s to control; the curtain never waits longer than 28 s for scenery |
@@ -73,12 +75,12 @@ Original recordings wait in `assets/audio/sounds.ogg` and `assets/audio/music.og
 Independent tester, 2026-12-23: **8.7 / 10**, given before the last round of fixes. The table below is the builder's own view.
 - **First-minute clarity: 8.** One goal, one urn, one beam; a driver had its first knockouts at about 20 s.
 - **Game feel: 8.** Urns, launched rivals, climbing bells, kintsugi threads that show the chain's path.
-- **Mobile comfort: 6.** Built for thumbs and scaled for phones, but this build was not run on a phone profile.
+- **Mobile comfort: 6.** Built for thumbs and scaled for phones. One Spark was played on an iPhone XR profile, the fights were not.
 - **D1 hook: 8.** Pacing spec holds, and One Spark has a next court after every throw.
 - **D7 hook: 7.** Kiln, merchant, day 4 awakening. Nobody has lived with it for a week.
 - **Originality: 9.** A one-throw puzzle that runs on the same chemistry as the brawl.
 
 ### Top 3 known gaps
-1. **Not run on this build:** a phone profile and two real clients.
+1. **Not run on this build:** the fights on a phone profile, and a real person in One Spark. How far people get is so far only simulated.
 2. **The mix has not been heard**, and some sounds (dash, hop, hover, forge, vortex, voyage, duel won and lost) have not been triggered by a driver.
 3. **Mages are simple built figures**, and the arena's columns are plainer than the town behind them.

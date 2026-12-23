@@ -105,5 +105,7 @@ Playable and checked by drivers on the hidden rig; see REPORT.md for measured nu
 1. Hearing the mix. The rig counts sounds, it cannot judge them.
 2. The sounds for dash, hop, hover, forge, vortex, voyage and a won or lost duel have not been triggered by a driver. Mutation, thunder, match start and warnings have.
    Pictures land late on a slow device: always go through `Theme.image` and `Theme.setGlyph`, which drop an answer the label no longer wants.
-3. This build on a phone and with two players.
+3. The fights on a phone and with two players. One Spark has had both (iPhone XR profile, two clients).
 4. Arena columns and some paving are plainer than the town.
+5. How far real people get in One Spark. If most first runs end at court 3, make `Spark.Stages` lines 3 to 5 easier.
+6. Below about 20 frames a second the corks of the flasks in a fight fly off and hang in the air (`Flask.step`, the spring is too stiff for a long frame). One Spark passes a shorter step and is not affected.

@@ -125,8 +125,8 @@ end
 
 -- A full flask over an urn: throw this one here.
 local floating: { any } = {}
-local function flaskOver(p: Pot, element: string): BillboardGui
-	local peg = anchor(p.at + V3(0, 7.2, 0))
+local function flaskOver(p: Pot, element: string, lift: number): BillboardGui
+	local peg = anchor(p.at + V3(0, lift, 0))
 	peg.Parent = threads
 	local g = Instance.new("BillboardGui")
 	g.Name = "FlaskOver"
@@ -510,7 +510,7 @@ local function toAim(quick: boolean?)
 	selected = 0
 	choose(start, true)
 	if lesson() then
-		flaskOver(pots[now.best.urn], Spark.Openers[1])
+		flaskOver(pots[now.best.urn], Spark.Openers[1], 7.8)
 	end
 end
 
@@ -714,7 +714,7 @@ local function runGhost(c: Spark.Court): boolean
 	-- The flask that starts it stands over its urn.
 	local first = pots[c.best.urn]
 	first.tag.Enabled = false
-	flaskOver(first, c.best.element)
+	flaskOver(first, c.best.element, 4.6) -- low, so in the back row it stays off the wall
 	hold(0.55)
 	local chain = Spark.play(RULES, c.urns, c.best.urn, c.best.element)
 	local count, depth = 0, -1
