@@ -80,7 +80,10 @@ local picked: any = nil
 local pickedKey = ""
 local shownSparks = 0
 local wearNext = ""
+local builtUi = false
 local built3d = false
+local tickThread: thread? = nil
+local buildUi: () -> ()
 
 local function send(cmd: string, data: any?)
 	MetaRemote:FireServer(cmd, data or {})
@@ -400,6 +403,9 @@ end
 
 local note: ImageLabel? = nil
 function Menus.toast(d: any)
+	if not builtUi then
+		return
+	end
 	if note then
 		note:Destroy()
 	end
@@ -583,9 +589,15 @@ function Menus.close()
 		return
 	end
 	Menus.open = false
+	if tickThread then
+		task.cancel(tickThread)
+		tickThread = nil
+	end
 	Sound.play("page", { pitch = 0.9 })
 	GuiService.SelectedObject = nil
-	layer.Enabled = false
+	if builtUi then
+		layer.Enabled = false
+	end
 	Locker.show(false)
 	picked = nil
 	pickedKey = ""
@@ -600,11 +612,14 @@ function toggle(id: string?)
 		Menus.close()
 		return
 	end
-	if not tabs[want] then
-		want = "locker"
-	end
 	if not Menus.open and Cam.owner ~= "play" then
 		return
+	end
+	if not builtUi then
+		buildUi()
+	end
+	if not tabs[want] then
+		want = "locker"
 	end
 	local fresh = not Menus.open
 	tab = want :: string
@@ -624,6 +639,20 @@ function toggle(id: string?)
 		poster.Position = UDim2.new(1, 900, 0, rest().Y.Offset)
 		poster.Rotation = 8
 		Motion.spring(poster, { Position = rest(), Rotation = 0 }, 4.2, 0.72)
+		if not tickThread then
+			tickThread = task.spawn(function()
+				while Menus.open do
+					task.wait(0.25)
+					if Menus.open and snap then
+						for _, fn in table.clone(ticks) do
+							fn()
+						end
+						badges()
+					end
+				end
+				tickThread = nil
+			end)
+		end
 	else
 		Motion.impulse(poster, "Rotation", 26)
 	end
@@ -658,7 +687,11 @@ function Menus.onMeta(s: any)
 	end
 end
 
-function Menus.init(_: any)
+buildUi = function()
+	if builtUi then
+		return
+	end
+	builtUi = true
 	layer = Screen.layer("Locker", 20)
 	layer.Enabled = false
 	root = Theme.make("Frame", { Name = "Root", BackgroundTransparency = 1, Parent = layer })
@@ -864,7 +897,9 @@ function Menus.init(_: any)
 		nextText.Size = UO(math.min(room, 420), if room < 420 then 60 else 34)
 		nameplate()
 	end)
+end
 
+function Menus.init(_: any)
 	UserInputService.InputBegan:Connect(function(io, eaten)
 		if UserInputService:GetFocusedTextBox() then
 			return
@@ -890,28 +925,6 @@ function Menus.init(_: any)
 						break
 					end
 				end
-			end
-		end
-	end)
-	-- Build the room while the title is still covering the city, so the first visit opens at once.
-	task.spawn(function()
-		local world = require(script.Parent:WaitForChild("World", 10) :: ModuleScript) :: any
-		while not world.ready do
-			task.wait(0.1)
-		end
-		if not built3d then
-			built3d = true
-			Locker.build(Fx.me)
-		end
-	end)
-	task.spawn(function()
-		while true do
-			task.wait(0.25)
-			if Menus.open and snap then
-				for _, fn in table.clone(ticks) do
-					fn()
-				end
-				badges()
 			end
 		end
 	end)

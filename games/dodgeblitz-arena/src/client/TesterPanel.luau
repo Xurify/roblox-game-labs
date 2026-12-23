@@ -87,51 +87,16 @@ local ROWS: { { head: string, color: Color3, acts: { Act } } } = {
 	},
 }
 
+local guiLayer: ScreenGui? = nil
 local sheet: ImageLabel? = nil
 local open = false
 local HIDE = UDim2.new(0, -460, 0.5, 0)
 
-function TesterPanel.toggle()
-	local s = sheet
-	if s then
-		open = not open
-		s.Visible = true
-		Motion.spring(s, { Position = if open then UDim2.new(0, 8, 0.5, 0) else HIDE }, 5, 0.75, function()
-			s.Visible = open
-		end)
-	end
-end
-
-function TesterPanel.init(_: PlayerGui)
-	if not RunService:IsStudio() then
-		return
-	end
-	local gui = Screen.layer("Tester", 60)
-	local tab = Theme.make("TextButton", {
-		Name = "TestTab",
-		Text = "TEST",
-		FontFace = Theme.bold,
-		TextSize = 13,
-		TextColor3 = Theme.paper,
-		TextTransparency = 0.35,
-		BackgroundColor3 = Theme.ink,
-		BackgroundTransparency = 0.55,
-		BorderSizePixel = 0,
-		AutoButtonColor = true,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 10, 0.62, 0),
-		Rotation = -90,
-		Size = UDim2.fromOffset(56, 20),
-		Selectable = false,
-		Parent = gui,
-	})
-	tab.Activated:Connect(TesterPanel.toggle)
-
+local function buildSheet(gui: ScreenGui): ImageLabel
 	local s = Theme.panel(gui, Theme.poster(Theme.paper, 5), UDim2.fromOffset(430, 800), HIDE)
 	s.AnchorPoint = Vector2.new(0, 0.5)
 	s.Visible = false
 	Screen.autoScale(s, 0.55)
-	sheet = s
 	Theme.text(s, "marker", "tester's crib sheet", 28, Theme.ink, {
 		Position = UDim2.fromOffset(24, 18),
 		Size = UDim2.fromOffset(300, 34),
@@ -169,6 +134,53 @@ function TesterPanel.init(_: PlayerGui)
 		end
 		y += math.ceil(#row.acts / 3) * 42 + 8
 	end
+	return s
+end
+
+function TesterPanel.toggle()
+	local gui = guiLayer
+	if not gui then
+		return
+	end
+	local s: ImageLabel
+	if sheet then
+		s = sheet
+	else
+		s = buildSheet(gui)
+		sheet = s
+	end
+	open = not open
+	s.Visible = true
+	Motion.spring(s, { Position = if open then UDim2.new(0, 8, 0.5, 0) else HIDE }, 5, 0.75, function()
+		s.Visible = open
+	end)
+end
+
+function TesterPanel.init(_: PlayerGui)
+	if not RunService:IsStudio() then
+		return
+	end
+	local gui = Screen.layer("Tester", 60)
+	guiLayer = gui
+	local tab = Theme.make("TextButton", {
+		Name = "TestTab",
+		Text = "TEST",
+		FontFace = Theme.bold,
+		TextSize = 13,
+		TextColor3 = Theme.paper,
+		TextTransparency = 0.35,
+		BackgroundColor3 = Theme.ink,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		AutoButtonColor = true,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 10, 0.62, 0),
+		Rotation = -90,
+		Size = UDim2.fromOffset(56, 20),
+		Selectable = false,
+		Parent = gui,
+	})
+	tab.Activated:Connect(TesterPanel.toggle)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.F2 then

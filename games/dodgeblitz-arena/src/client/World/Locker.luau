@@ -293,11 +293,21 @@ local function step(dt: number)
 end
 
 function Locker.show(on: boolean)
-	if on and not link then
-		link = RunService.RenderStepped:Connect(step)
-	elseif not on and link then
-		link:Disconnect()
-		link = nil
+	if on then
+		if Locker.model and Locker.model.Parent ~= workspace then
+			Locker.model.Parent = workspace
+		end
+		if not link then
+			link = RunService.RenderStepped:Connect(step)
+		end
+	else
+		if link then
+			link:Disconnect()
+			link = nil
+		end
+		if Locker.model and Locker.model.Parent ~= nil then
+			Locker.model.Parent = nil
+		end
 	end
 end
 
