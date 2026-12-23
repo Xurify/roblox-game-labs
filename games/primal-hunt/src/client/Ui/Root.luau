@@ -281,9 +281,7 @@ function Root.start()
 
 	Title.start(function()
 		dress()
-		task.delay(1.1, function()
-			Cast.warm()
-		end)
+		task.spawn(Cast.warm)
 	end)
 end
 

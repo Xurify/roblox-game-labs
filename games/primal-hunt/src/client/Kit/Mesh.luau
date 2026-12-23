@@ -17,6 +17,7 @@ Mesh.__index = Mesh
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi = math.cos, math.sin, math.pi
 local live = 0
+Mesh.pace = 0.012 -- seconds of build work per frame; lowered during play to prevent stalls
 
 export type Shade = {
 	low: number?, -- brightness at the bottom of the mesh (default 0.6)
@@ -458,11 +459,19 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	local limit = cos(math.rad(o.smooth or 35))
 	local tile = o.uv or 4
 	-- The engine allows only 8 live editable meshes, so builds queue here and each one is baked and freed.
-	while live >= 6 do
+	while live >= (if Mesh.pace <= 0.004 then 1 else 6) do
 		task.wait()
 	end
 	live += 1
 	local source: EditableMesh? = nil
+	local slice = os.clock()
+	local function yieldIfBusy()
+		local pace = Mesh.pace
+		if pace > 0 and os.clock() - slice >= pace then
+			task.wait()
+			slice = os.clock()
+		end
+	end
 	local ok, result = pcall(function(): MeshPart
 		local made: EditableMesh? = AssetService:CreateEditableMesh()
 		assert(made, "engine returned no EditableMesh (memory budget, or Mesh APIs are off)")
@@ -473,6 +482,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		for i, v in p do
 			vid[i] = em:AddVertex(v - mid)
 			cid[i] = em:AddColor(c[i], 1)
+			if i % 256 == 0 then
+				yieldIfBusy()
+			end
 		end
 		for i = 1, nf do
 			local n = fn[i]
@@ -504,7 +516,11 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				em:SetFaceUVs(face, uvs)
 				em:SetFaceColors(face, cs)
 			end
+			if i % 128 == 0 then
+				yieldIfBusy()
+			end
 		end
+		yieldIfBusy()
 		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(em))
 		assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))
 		return AssetService:CreateMeshPartAsync(baked, {

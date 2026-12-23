@@ -199,20 +199,43 @@ local function leg(kind: string): MeshPart?
 end
 
 local cache: { [string]: any } = {}
-function Wildlife.sculpt()
-	for kind in Kinds do
-		cache[kind] = Mesh.all({
-			body = function()
-				return body(kind)
-			end,
-			head = function()
-				return head(kind)
-			end,
-			leg = function()
-				return leg(kind)
-			end,
-		} :: { [string]: () -> MeshPart? })
+local sculpting = false
+function Wildlife.sculpt(calm: boolean?)
+	if sculpting then
+		while sculpting do
+			task.wait()
+		end
+		return
 	end
+	sculpting = true
+	for kind in Kinds do
+		if cache[kind] then
+			continue
+		end
+		if calm then
+			local set: { [string]: MeshPart? } = {}
+			set.body = body(kind)
+			task.wait()
+			set.head = head(kind)
+			task.wait()
+			set.leg = leg(kind)
+			task.wait()
+			cache[kind] = set
+		else
+			cache[kind] = Mesh.all({
+				body = function()
+					return body(kind)
+				end,
+				head = function()
+					return head(kind)
+				end,
+				leg = function()
+					return leg(kind)
+				end,
+			} :: { [string]: () -> MeshPart? })
+		end
+	end
+	sculpting = false
 end
 
 function Wildlife.template(kind: string): any

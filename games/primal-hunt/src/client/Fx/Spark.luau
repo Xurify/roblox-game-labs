@@ -191,24 +191,32 @@ function Spark.warm()
 	hoop(false)
 	hoop(true)
 end
-local rings: { { part: MeshPart, t: number, time: number, from: number, to: number, a: number } } = {}
+local rings: { { part: MeshPart, far: boolean, t: number, time: number, from: number, to: number, a: number } } = {}
+local ringPool: { [boolean]: { MeshPart } } = { [false] = {}, [true] = {} }
 function Spark.ring(at: Vector3, from: number, to: number, time: number, color: Color3, alpha: number?)
 	if #rings > 14 then
 		return
 	end
-	local base = hoop(math.max(from, to) > 14)
-	if not base then
-		return
+	local far = math.max(from, to) > 14
+	local pool = ringPool[far]
+	local part: MeshPart? = table.remove(pool)
+	if not part then
+		local base = hoop(far)
+		if not base then
+			return
+		end
+		local cloned = base:Clone()
+		cloned.Anchored = true
+		cloned.CanCollide, cloned.CanQuery, cloned.CanTouch, cloned.CastShadow = false, false, false, false
+		cloned.Parent = folder
+		part = cloned
 	end
-	local part = base:Clone()
-	part.Anchored = true
-	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
-	part.Color = color
-	part.Position = at
-	part.Size = v3(from * 2, 0.2, from * 2)
-	part.Transparency = alpha or 0.25
-	part.Parent = folder
-	table.insert(rings, { part = part, t = 0, time = time, from = from, to = to, a = alpha or 0.25 })
+	local p = part :: MeshPart
+	p.Color = color
+	p.Position = at
+	p.Size = v3(from * 2, 0.2, from * 2)
+	p.Transparency = alpha or 0.25
+	table.insert(rings, { part = p, far = far, t = 0, time = time, from = from, to = to, a = alpha or 0.25 })
 end
 
 -- Bolts in flight.
@@ -247,22 +255,31 @@ function Spark.step(dt: number)
 			f.l.Brightness = f.b * k * k
 		end
 	end
-	local cam = workspace.CurrentCamera
-	local eye = if cam then cam.CFrame.Position * v3(1, 0, 1) else Vector3.zero
-	for i = #rings, 1, -1 do
-		local r = rings[i]
-		r.t += dt
-		local k = math.min(1, r.t / r.time)
-		local e = 1 - (1 - k) ^ 3
-		local w = (r.from + (r.to - r.from) * e) * 2
-		r.part.Size = v3(w, 0.35, w)
-		-- A wide band running past the lens must not flood the picture.
-		local gap = math.abs((v3(r.part.Position.X, 0, r.part.Position.Z) - eye).Magnitude - w / 2)
-		local thin = if w > 24 then 0.7 * math.clamp(1 - (gap - 8) / 12, 0, 1) else 0
-		r.part.Transparency = math.max(r.a + (1 - r.a) * k * k, thin)
-		if k >= 1 then
-			r.part:Destroy()
-			table.remove(rings, i)
+	if #rings > 0 then
+		local cam = workspace.CurrentCamera
+		local eye = if cam then cam.CFrame.Position * v3(1, 0, 1) else Vector3.zero
+		for i = #rings, 1, -1 do
+			local r = rings[i]
+			r.t += dt
+			local k = math.min(1, r.t / r.time)
+			local e = 1 - (1 - k) ^ 3
+			local w = (r.from + (r.to - r.from) * e) * 2
+			r.part.Size = v3(w, 0.35, w)
+			-- A wide band running past the lens must not flood the picture.
+			local gap = math.abs((v3(r.part.Position.X, 0, r.part.Position.Z) - eye).Magnitude - w / 2)
+			local thin = if w > 24 then 0.7 * math.clamp(1 - (gap - 8) / 12, 0, 1) else 0
+			r.part.Transparency = math.max(r.a + (1 - r.a) * k * k, thin)
+			if k >= 1 then
+				r.part.Transparency = 1
+				r.part.CFrame = CFrame.new(0, -400, 0)
+				local pool = ringPool[r.far]
+				if #pool < 16 then
+					table.insert(pool, r.part)
+				else
+					r.part:Destroy()
+				end
+				table.remove(rings, i)
+			end
 		end
 	end
 	for i = #bolts, 1, -1 do

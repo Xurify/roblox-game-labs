@@ -6,6 +6,7 @@ local AssetService = game:GetService("AssetService")
 local Lighting = game:GetService("Lighting")
 
 local Sky = {}
+Sky.pace = 0.008 -- seconds per frame; lowered during play to prevent stalls
 
 export type Look = {
 	zenith: Color3,
@@ -58,6 +59,7 @@ local function facePixels(look: Look, face: { any }, n: number): buffer
 	local seed = look.seed or 7
 	local noise = math.noise
 	local aur = look.aurora
+	local clock = os.clock()
 	for py = 0, n - 1 do
 		local v = 1 - (py + 0.5) / n * 2
 		for px = 0, n - 1 do
@@ -137,8 +139,9 @@ local function facePixels(look: Look, face: { any }, n: number): buffer
 			buffer.writeu8(buf, i + 2, math.clamp((b + j) * 255, 0, 255))
 			buffer.writeu8(buf, i + 3, 255)
 		end
-		if py % 48 == 47 then
+		if os.clock() - clock >= Sky.pace then
 			task.wait()
+			clock = os.clock()
 		end
 	end
 	return buf
@@ -153,26 +156,34 @@ function Sky.paint(look: Look): Sky?
 	sky.CelestialBodiesShown = false
 	sky.StarCount = 0
 	local done, failed = 0, false
-	for _, face in FACES do
-		task.spawn(function()
-			local ok, err = pcall(function()
-				local buf = facePixels(look, face, n)
-				local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
-				img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
-				local _, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
-				assert(typeof(baked) == "Content", "no baked image");
-				(sky :: any)[face[1]] = baked
-				img:Destroy()
-			end)
-			if not ok then
-				failed = true
-				warn("[Kit] sky paint failed: " .. tostring(err))
-			end
-			done += 1
+	local function paintFace(face: { any })
+		local ok, err = pcall(function()
+			local buf = facePixels(look, face, n)
+			local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
+			img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
+			local _, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
+			assert(typeof(baked) == "Content", "no baked image");
+			(sky :: any)[face[1]] = baked
+			img:Destroy()
 		end)
+		if not ok then
+			failed = true
+			warn("[Kit] sky paint failed: " .. tostring(err))
+		end
+		done += 1
 	end
-	while done < #FACES do
-		task.wait()
+	if Sky.pace <= 0.004 then
+		for _, face in FACES do
+			paintFace(face)
+			task.wait()
+		end
+	else
+		for _, face in FACES do
+			task.spawn(paintFace, face)
+		end
+		while done < #FACES do
+			task.wait()
+		end
 	end
 	if failed then
 		sky:Destroy()

@@ -653,8 +653,12 @@ end
 export type Set = { [string]: MeshPart }
 local cache: { [string]: Set } = {}
 local building: { [string]: boolean } = {}
+local hurry: { [string]: boolean } = {}
 
-function HunterMesh.get(role: string): Set
+function HunterMesh.get(role: string, calm: boolean?): Set
+	if building[role] and not calm then
+		hurry[role] = true
+	end
 	while building[role] do
 		task.wait()
 	end
@@ -663,7 +667,7 @@ function HunterMesh.get(role: string): Set
 	end
 	building[role] = true
 	local look = HunterMesh.Looks[role]
-	cache[role] = Mesh.all({
+	local jobs: { [string]: () -> MeshPart? } = {
 		torso = function()
 			return torso(role, look)
 		end,
@@ -697,8 +701,31 @@ function HunterMesh.get(role: string): Set
 		legLower = function()
 			return leg(look, true)
 		end,
-	} :: { [string]: () -> MeshPart? })
+	}
+	if calm then
+		local set: Set = {}
+		for name, job in table.clone(jobs) do
+			if hurry[role] then
+				break
+			end
+			local built = job()
+			if built then
+				set[name] = built
+			end
+			jobs[name] = nil
+			task.wait()
+		end
+		if next(jobs) ~= nil then
+			for name, part in Mesh.all(jobs) do
+				set[name] = part
+			end
+		end
+		cache[role] = set
+	else
+		cache[role] = Mesh.all(jobs)
+	end
 	building[role] = nil
+	hurry[role] = nil
 	return cache[role]
 end
 

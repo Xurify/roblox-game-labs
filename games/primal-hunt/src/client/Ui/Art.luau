@@ -708,6 +708,7 @@ local done: { [string]: Content } = {}
 local queue: { string } = {}
 local asked: { [string]: { (Content) -> () } } = {}
 local running = 0
+Art.workers = 2
 
 local function work()
 	running += 1
@@ -741,7 +742,7 @@ function Art.get(name: string, fn: (Content) -> ())
 	end
 	asked[name] = { fn }
 	table.insert(queue, name)
-	if running < 2 then
+	if running < Art.workers then
 		task.spawn(work)
 	end
 end

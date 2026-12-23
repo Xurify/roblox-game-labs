@@ -48,32 +48,45 @@ end
 
 ---------------------------------------------------------------- numbers in the air
 
+type NumSlot = { gui: BillboardGui, label: TextLabel, stroke: UIStroke }
 type Num = { gui: BillboardGui, label: TextLabel, stroke: UIStroke, t: number, pos: Vector3, vx: number, size: number }
 local nums: { Num } = {}
+local numPool: { NumSlot } = {}
 function Effects.number(pos: Vector3, text: string, color: Color3, size: number?)
 	if #nums > 14 then
 		return
 	end
-	local g = Instance.new("BillboardGui")
-	g.Size = UDim2.fromOffset(200, 70)
-	g.AlwaysOnTop = true
-	g.LightInfluence = 0
+	local slot = table.remove(numPool)
+	local g: BillboardGui
+	local l: TextLabel
+	local s: UIStroke
+	if slot then
+		g, l, s = slot.gui, slot.label, slot.stroke
+		g.Enabled = true
+	else
+		g = Instance.new("BillboardGui")
+		g.Size = UDim2.fromOffset(200, 70)
+		g.AlwaysOnTop = true
+		g.LightInfluence = 0
+		g.Adornee = workspace.Terrain
+		g.ResetOnSpawn = false
+		l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Size = UDim2.fromScale(1, 1)
+		l.FontFace = FACE
+		l.Parent = g
+		s = Instance.new("UIStroke")
+		s.Color = Color3.fromHex("1A0E0A")
+		s.Thickness = 2.5
+		s.Parent = l
+		g.Parent = (Players.LocalPlayer :: Player):FindFirstChildOfClass("PlayerGui")
+	end
 	g.StudsOffsetWorldSpace = pos
-	g.Adornee = workspace.Terrain
-	g.ResetOnSpawn = false
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromScale(1, 1)
-	l.FontFace = FACE
 	l.Text = text
 	l.TextColor3 = color
 	l.TextSize = size or 34
-	l.Parent = g
-	local s = Instance.new("UIStroke")
-	s.Color = Color3.fromHex("1A0E0A")
-	s.Thickness = 2.5
-	s.Parent = l
-	g.Parent = (Players.LocalPlayer :: Player):FindFirstChildOfClass("PlayerGui")
+	l.TextTransparency = 0
+	s.Transparency = 0
 	table.insert(
 		nums,
 		{ gui = g, label = l, stroke = s, t = 0, pos = pos, vx = (math.random() - 0.5) * 5, size = size or 34 }
@@ -95,7 +108,12 @@ local function stepNumbers(dt: number)
 			n.stroke.Transparency = alpha
 		end
 		if k >= 1 then
-			n.gui:Destroy()
+			n.gui.Enabled = false
+			if #numPool < 16 then
+				table.insert(numPool, { gui = n.gui, label = n.label, stroke = n.stroke })
+			else
+				n.gui:Destroy()
+			end
 			table.remove(nums, i)
 		end
 	end

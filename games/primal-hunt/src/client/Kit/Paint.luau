@@ -8,6 +8,7 @@
 local AssetService = game:GetService("AssetService")
 
 local Paint = {}
+Paint.pace = 0.008 -- seconds per frame; lowered during play to prevent stalls
 
 export type Plate = { content: Content?, w: number, h: number, slice: Rect, pad: number, color: Color3 }
 export type Options = {
@@ -74,7 +75,7 @@ function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number
 			buffer.writeu8(buf, i + 2, clamp(b, 0, 1) * 255)
 			buffer.writeu8(buf, i + 3, clamp(a, 0, 1) * 255)
 		end
-		if os.clock() - clock > 0.008 then
+		if os.clock() - clock > Paint.pace then
 			task.wait()
 			clock = os.clock()
 		end

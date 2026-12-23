@@ -6,10 +6,14 @@ local RunService = game:GetService("RunService")
 local Client = script.Parent.Parent
 local Art = require(script.Parent.Art)
 local Brush = require(script.Parent.Brush)
+local Cast = require(Client.Actors.Cast)
 local Input = require(Client.Input)
+local Mesh = require(Client.Kit.Mesh)
 local Motion = require(Client.Kit.Motion)
+local Paint = require(Client.Kit.Paint)
 local Scene = require(Client.World.Scene)
 local Sfx = require(Client.Kit.Sfx)
+local Sky = require(Client.Kit.Sky)
 local State = require(Client.State)
 local View = require(Client.View.Camera)
 
@@ -33,7 +37,13 @@ function Title.start(done: () -> ())
 		cam.FieldOfView = 66
 		RunService.RenderStepped:Wait()
 	end
+	-- Cover is about to lift: drop build budgets so background baking never stalls a frame.
+	Mesh.pace = 0.002
+	Paint.pace = 0.002
+	Sky.pace = 0.002
+	Art.workers = 1
 	Art.want({ "stroke", "slash" })
+	task.spawn(Cast.warm)
 	View.face(math.pi, -0.02)
 	View.ready = true
 

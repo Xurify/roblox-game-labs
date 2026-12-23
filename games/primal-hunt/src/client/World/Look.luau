@@ -94,6 +94,7 @@ function Look.setPlace(name: string)
 	end
 end
 
+local skies: { [boolean]: Sky } = {}
 function Look.setBloodMoon(on: boolean)
 	if bloodMoon == on then
 		return
@@ -101,8 +102,18 @@ function Look.setBloodMoon(on: boolean)
 	local first = bloodMoon == nil
 	bloodMoon = on
 	settle(if first then 0 else 2.5)
+	local cached = skies[on]
+	if cached then
+		for _, old in Lighting:GetChildren() do
+			if old:IsA("Sky") and old ~= cached then
+				old.Parent = nil
+			end
+		end
+		cached.Parent = Lighting
+		return
+	end
 	task.spawn(function()
-		Sky.paint({
+		local made = Sky.paint({
 			zenith = if on then hex("1C0E1C") else hex("0E2F3C"),
 			mid = if on then hex("6A2630") else hex("2C6D74"),
 			horizon = if on then hex("C9705A") else hex("9CC9BC"),
@@ -119,6 +130,15 @@ function Look.setBloodMoon(on: boolean)
 			seed = 7,
 			size = 320,
 		})
+		if made then
+			skies[on] = made
+			if bloodMoon ~= on then
+				made.Parent = nil
+				if skies[bloodMoon == true] then
+					skies[bloodMoon == true].Parent = Lighting
+				end
+			end
+		end
 	end)
 end
 

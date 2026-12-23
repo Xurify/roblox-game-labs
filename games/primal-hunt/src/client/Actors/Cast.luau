@@ -583,15 +583,20 @@ function Cast.step(dt: number)
 	end
 end
 
--- Sculpt what the next minute needs before anyone sees it.
+-- Sculpt what the next minute needs before anyone sees it, sliced gently across frames.
+local warmed = false
 function Cast.warm()
-	HunterMesh.get(State.mask())
-	BeastMesh.get("Thornmaw", 1)
-	Wildlife.sculpt()
-	for _, role in State.Config.RoleOrder do
-		HunterMesh.get(role)
+	if warmed then
+		return
 	end
-	BeastMesh.get("Thornmaw", 2)
+	warmed = true
+	HunterMesh.get(State.mask(), true)
+	Wildlife.sculpt(true)
+	BeastMesh.get("Thornmaw", 1, true)
+	for _, role in State.Config.RoleOrder do
+		HunterMesh.get(role, true)
+	end
+	BeastMesh.get("Thornmaw", 2, true)
 end
 
 -- Sculpt a beast nobody has met yet, a piece at a time, while the players look at something else.
