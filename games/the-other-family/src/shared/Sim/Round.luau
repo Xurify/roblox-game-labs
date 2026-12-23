@@ -122,6 +122,7 @@ export type Round = {
 	moments: { Moment },
 	floats: { [string]: Moment },
 	hush: { { [string]: number } },
+	rung: { number }, -- when the bell last rang for each family
 	score: { number },
 	scares: { Scare },
 	best: Scare?,
@@ -186,6 +187,7 @@ function Round.new(o: Options): Round
 		moments = {},
 		floats = {},
 		hush = { {}, {} },
+		rung = { -99, -99 },
 		score = { 0, 0 },
 		scares = {},
 		best = nil,
@@ -774,12 +776,14 @@ end
 
 local function feet(r: Round, p: Person, dt: number)
 	p.stood = if p.speed > 1 then 0 else p.stood + dt
-	-- the bell rings when somebody of the family that did not hang it up walks through that door
+	-- The bell rings when somebody of the family that did not hang it up walks through that door. Not every time: in a test
+	-- play it rang 25 times in one round and meant nothing any more
 	if p.cell ~= p.was then
 		local bell = r.things.bell
-		if bell.on and bell.by ~= p.family then
+		if bell.on and bell.by ~= p.family and r.t - r.rung[p.family] > Config.Bell then
 			for _, w in House.cells[p.was].ways do
 				if w.to == p.cell and w.door == House.belled then
+					r.rung[p.family] = r.t
 					tell(r, { k = "ring", family = p.family })
 					noise(r, p.family, bell.cell, bell.x, bell.z, true, "bell")
 				end

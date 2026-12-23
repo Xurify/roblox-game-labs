@@ -13,7 +13,10 @@ for level = 1, Config.Levels do
 		local people = {}
 		for f = 1, 2 do
 			for _ = 1, 4 do
-				table.insert(people, { name = "b", family = f, bot = true, skill = if f == side then 0.5 else Profile.skill(level) })
+				table.insert(
+					people,
+					{ name = "b", family = f, bot = true, skill = if f == side then 0.5 else Profile.skill(level) }
+				)
 			end
 		end
 		local r = Round.new({ seed = seed * 7919, people = people, think = Bots.think })
@@ -34,5 +37,15 @@ for level = 1, Config.Levels do
 			end
 		end
 	end
-	print(string.format("level %d: won %3.0f%%  ours %.1f theirs %.1f  their weak ones %.1f missed %.1f", level, won / n * 100, ours / n, theirs / n, weak / n, missed / n))
+	print(
+		string.format(
+			"level %d: won %3.0f%%  ours %.1f theirs %.1f  their weak ones %.1f missed %.1f",
+			level,
+			won / n * 100,
+			ours / n,
+			theirs / n,
+			weak / n,
+			missed / n
+		)
+	)
 end

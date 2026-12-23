@@ -14,6 +14,7 @@ local Config = {
 
 	-- How strong a fright is, 1 to 100: power x near x middle x dark x quiet x rested. See Sim/Fright.
 	Quiet = 16, -- seconds of quiet in a room until a fright is at full strength
+	Bell = 25, -- seconds until the bell at the door rings again for the same family
 	QuietLeast = 0.15,
 	Near = 12, -- full strength up to here
 	Far = 38, -- a quarter at this distance and beyond

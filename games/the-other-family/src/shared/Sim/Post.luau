@@ -180,7 +180,9 @@ function Post.events(r: Round, events: { Round.Event }, seats: { Seat }, send: S
 					send(seat, "creak", { board = e.board, family = e.family })
 				end
 			elseif k == "ring" then
-				send(seat, "ring", { family = e.family })
+				if ours or near(r.people[seat.id], House.thing.bell.cell, 2) then
+					send(seat, "ring", { family = e.family })
+				end
 			elseif k == "print" then
 				send(seat, "print", { x = e.x, z = e.z, yaw = e.yaw, left = e.left, family = e.family })
 			elseif k == "breath" then

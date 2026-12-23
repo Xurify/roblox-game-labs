@@ -63,7 +63,9 @@ local function q(list, name)
 	local function at(p)
 		return list[math.clamp(math.ceil(#list * p), 1, #list)]
 	end
-	print(string.format("%-34s 10%% %3.0f  median %3.0f  90%% %3.0f  worst %3.0f", name, at(0.1), at(0.5), at(0.9), at(1)))
+	print(
+		string.format("%-34s 10%% %3.0f  median %3.0f  90%% %3.0f  worst %3.0f", name, at(0.1), at(0.5), at(0.9), at(1))
+	)
 end
 print(`rounds {to - from + 1}, player {mine}, level {level}: won {wins}, ran out {outs}`)
 q(first, "first sign after (s)")

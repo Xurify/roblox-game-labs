@@ -156,12 +156,26 @@ end
 
 -- a real player whom nobody has properly frightened for a while: the director lets the others look there first
 local function calm(r: Round, q: Person): boolean
-	return not q.bot and not q.out and r.t > 20 and r.t - q.strong > 34
+	return not q.bot and not q.out and r.t > 20 and r.t - q.strong > 24
 end
 local function calmNear(r: Round, p: Person): boolean
 	for _, q in r.people do
 		if q.family ~= p.family and calm(r, q) and (House.steps[p.cell][q.cell] or 9) <= 2 then
 			return true
+		end
+	end
+	return false
+end
+
+-- one of the family is after such a player and this one stands near: hands off, or the quiet is gone
+local function hush(r: Round, p: Person): boolean
+	for _, o in r.people do
+		local other = o.mind
+		if o ~= p and o.family == p.family and not o.out and other and other.prey then
+			local q = r.people[other.prey :: number]
+			if q and (other.mode == "hunt" or other.mode == "wait") and (House.steps[p.cell][q.cell] or 9) <= 1 then
+				return true
+			end
 		end
 	end
 	return false
@@ -175,7 +189,7 @@ local function taken(r: Round, p: Person, id: string): boolean
 			if q.bot then
 				-- one hunter per room, or nobody is ever quiet
 				local other = q.mind and q.mind.thing
-				if other and (other == id or (r.things[other].cell == s.cell and not calmNear(r, p))) then
+				if other and (other == id or r.things[other].cell == s.cell) then
 					return true
 				end
 			elseif q.cell == s.cell then
@@ -565,6 +579,7 @@ local function wait(r: Round, p: Person, m: Mind)
 	local s, t = r.things[id], House.thing[id]
 	p.speed = 0
 	local waited = r.t - m.since
+	local skill = if m.prey then math.max(p.skill, 0.8) else p.skill -- takes care with somebody who was calm for long
 	if s.held and s.held ~= p.id then
 		roam(r, p, m)
 		return
@@ -583,7 +598,7 @@ local function wait(r: Round, p: Person, m: Mind)
 	local power = if t.kind == "carry" then Config.Float[t.model] else Round.power(r, id)
 	for _, l in m.lights do
 		if r.t - l.t < 0.7 then
-			local g = guess(r, id, l, p.skill, power, quiet)
+			local g = guess(r, id, l, skill, power, quiet)
 			if g > best or not near then
 				best, near = math.max(best, g), l
 			end
@@ -623,9 +638,12 @@ local function wait(r: Round, p: Person, m: Mind)
 	end
 	-- the longer it waits, the less it asks for
 	-- a good one takes exactly what counts, a clumsy one strikes at anything
-	local want = 26 + 34 * p.skill - (18 - 14 * p.skill) * math.clamp((waited - 4) / m.patience, 0, 1) - 5 * bold(r)
+	local want = 26 + 34 * skill - (18 - 14 * skill) * math.clamp((waited - 4) / m.patience, 0, 1)
+	if not m.prey then
+		want -= 5 * bold(r)
+	end
 	if best >= want then
-		m.ready = m.ready or r.t + 0.1 + r.rng:next() * 0.5 * (1.2 - p.skill)
+		m.ready = m.ready or r.t + 0.1 + r.rng:next() * 0.5 * (1.2 - skill)
 		if r.t >= (m.ready :: number) then
 			m.mine[id] = r.t
 			Round.use(r, p.id, id)
@@ -638,7 +656,7 @@ local function wait(r: Round, p: Person, m: Mind)
 	local empty = r.t - math.max(m.since, m.seen)
 	if waited > m.patience or empty > 4 then
 		-- nobody came, or the light has gone: the clumsy ones do it anyway
-		if r.rng:chance((if empty > 4 then 0.6 else 0.95) - 0.6 * p.skill) then
+		if r.rng:chance((if empty > 4 then 0.6 else 0.95) - 0.6 * skill) then
 			m.mine[id] = r.t
 			Round.use(r, p.id, id)
 			leave(r, p, m)
@@ -733,6 +751,7 @@ function Bots.think(r: Round, p: Person, dt: number)
 			(m.mode == "roam" or m.mode == "stand")
 			and (r.t > m.rest - 9 * bold(r) or calmNear(r, p))
 			and r.rng:chance(0.3 + 0.6 * p.skill)
+			and not hush(r, p)
 		then
 			plan(r, p, m)
 		end
@@ -750,7 +769,7 @@ function Bots.think(r: Round, p: Person, dt: number)
 		if r.t > m.till then
 			if m.mode == "after" then
 				leave(r, p, m)
-			elseif r.rng:chance(0.75 * (0.95 - p.skill)) and fiddle(r, p) then
+			elseif r.rng:chance(0.75 * (0.95 - p.skill)) and not hush(r, p) and fiddle(r, p) then
 				m.till = r.t + 1
 			else
 				roam(r, p, m)
