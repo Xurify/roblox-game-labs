@@ -618,13 +618,34 @@ local function setCoach(keys: { string }, words: string)
 end
 
 -- ---------------------------------------------------------------- plates over other mechs
-type Plate = { gui: BillboardGui, bar: Frame?, host: Part, reach: number }
+type Plate = {
+	gui: BillboardGui,
+	bar: Frame?,
+	host: Part,
+	label: TextLabel,
+	well: Frame?,
+	diamond: Frame?,
+	rivalBg: Frame,
+	reach: number,
+	lastHp: number,
+	pos: Vector3,
+}
 local plates: { [number]: Plate } = {}
+local platePool: { Plate } = {}
 local anchorFolder: Folder
-local function plateFor(rig: Rig.Rig): Plate
-	local foe = rig.side == "foe"
-	-- The pilot you came back for wears a red tag that reads across the whole arena.
-	local rival = foe and rig.model:GetAttribute("Rival") == true
+local PLATE_HIDE = CFrame.new(0, -900, 0)
+
+local function recyclePlate(p: Plate)
+	p.gui.Enabled = false
+	p.host.CFrame = PLATE_HIDE
+	if #platePool < 16 then
+		table.insert(platePool, p)
+	else
+		p.host:Destroy()
+	end
+end
+
+local function createPlate(): Plate
 	local host = Instance.new("Part")
 	host.Name = "Plate"
 	host.Anchored = true
@@ -633,54 +654,85 @@ local function plateFor(rig: Rig.Rig): Plate
 	host.CanTouch = false
 	host.Transparency = 1
 	host.Size = Vector3.one * 0.2
+	host.CFrame = PLATE_HIDE
 	host.Parent = anchorFolder
 	local b = Instance.new("BillboardGui")
-	b.Size = UDim2.fromOffset(if rival then 260 elseif foe then 190 else 170, 52)
-	b.AlwaysOnTop = rival or not foe
+	b.Size = UDim2.fromOffset(190, 52)
+	b.AlwaysOnTop = false
 	b.Enabled = false
 	b.LightInfluence = 0
 	b.Parent = host
-	local name = (rig.model:GetAttribute("Pilot") :: string?) or rig.name
-	if rival then
-		Box.panel(
-			Box.frame(b, {
-				pos = UDim2.fromScale(0.5, 0),
-				size = UDim2.fromOffset(#name * 13 + 44, 27),
-				anchor = Vector2.new(0.5, 0),
-			}),
-			"tag-red",
-			{}
-		)
-	end
-	Box.text(b, {
-		text = if rival then string.upper(name) else name,
+	local rivalBg = Box.frame(b, {
+		pos = UDim2.fromScale(0.5, 0),
+		size = UDim2.fromOffset(120, 27),
+		anchor = Vector2.new(0.5, 0),
+	})
+	Box.panel(rivalBg, "tag-red", {})
+	rivalBg.Visible = false
+	local label = Box.text(b, {
+		text = "",
 		z = 3,
-		px = if rival then 19 else 18,
+		px = 18,
 		font = Art.Display,
-		color = if rival then Art.White elseif foe then rgb(255, 186, 170) else rgb(190, 218, 255),
+		color = Art.White,
 		stroke = 2.5,
 		x = C,
 		size = UDim2.new(1, 0, 0, 24),
 	})
-	local fill: Frame? = nil
-	if foe then
-		local well = Box.frame(
-			b,
-			{ pos = UDim2.new(0.5, 0, 0, 27), size = UDim2.fromOffset(116, 11), anchor = Vector2.new(0.5, 0) },
-			rgb(40, 24, 30)
-		)
-		Box.outline(well, 2.5)
-		fill = Box.frame(well, {}, Art.Red)
-	else
-		local d = Box.frame(b, {
-			pos = UDim2.new(0.5, 0, 0, 34),
-			size = UDim2.fromOffset(13, 13),
-			anchor = Vector2.new(0.5, 0.5),
-			rot = 45,
-		}, rgb(70, 140, 255))
-		Box.outline(d, 2.5)
+	local well = Box.frame(
+		b,
+		{ pos = UDim2.new(0.5, 0, 0, 27), size = UDim2.fromOffset(116, 11), anchor = Vector2.new(0.5, 0) },
+		rgb(40, 24, 30)
+	)
+	Box.outline(well, 2.5)
+	local fill = Box.frame(well, {}, Art.Red)
+	local diamond = Box.frame(b, {
+		pos = UDim2.new(0.5, 0, 0, 34),
+		size = UDim2.fromOffset(13, 13),
+		anchor = Vector2.new(0.5, 0.5),
+		rot = 45,
+	}, rgb(70, 140, 255))
+	Box.outline(diamond, 2.5)
+	return {
+		gui = b,
+		bar = fill,
+		host = host,
+		label = label,
+		well = well,
+		diamond = diamond,
+		rivalBg = rivalBg,
+		reach = 130,
+		lastHp = -1,
+		pos = Vector3.zero,
+	}
+end
+
+local function plateFor(rig: Rig.Rig): Plate
+	local foe = rig.side == "foe"
+	-- The pilot you came back for wears a red tag that reads across the whole arena.
+	local rival = foe and rig.model:GetAttribute("Rival") == true
+	local p = table.remove(platePool) or createPlate()
+	local name = (rig.model:GetAttribute("Pilot") :: string?) or rig.name
+	p.gui.Size = UDim2.fromOffset(if rival then 260 elseif foe then 190 else 170, 52)
+	p.gui.AlwaysOnTop = rival or not foe
+	p.gui.Enabled = false
+	p.rivalBg.Visible = rival
+	if rival then
+		p.rivalBg.Size = UDim2.fromOffset(#name * 13 + 44, 27)
 	end
-	local p = { gui = b, bar = fill, host = host, reach = if rival then 600 elseif foe then 130 else 90 }
+	p.label.Text = if rival then string.upper(name) else name
+	p.label.TextSize = if rival then 19 else 18
+	p.label.TextColor3 = if rival then Art.White elseif foe then rgb(255, 186, 170) else rgb(190, 218, 255)
+	if p.well then
+		p.well.Visible = foe
+	end
+	if p.diamond then
+		p.diamond.Visible = not foe
+	end
+	p.reach = if rival then 600 elseif foe then 130 else 90
+	p.lastHp = -1
+	p.pos = rig.pos + Vector3.new(0, if rig.boss then 26 else 8.6, 0)
+	p.host.CFrame = CFrame.new(p.pos)
 	plates[rig.id] = p
 	return p
 end
@@ -690,8 +742,10 @@ type Spot = { p: Plate, x: number, y: number, rank: number }
 -- (BillboardGui.MaxDistance hid every plate in the arena: there is no character to measure from.)
 local function thinPlates(cam: Camera)
 	local list: { Spot } = {}
-	for _, p in plates do
-		local at = p.host.Position
+	for id, p in plates do
+		local r = Rig.All[id]
+		local at = if r then r.pos + Vector3.new(0, if r.boss then 26 else 8.6, 0) else p.pos
+		p.pos = at
 		local d = (at - cam.CFrame.Position).Magnitude
 		local v, seen = cam:WorldToScreenPoint(at)
 		if d < p.reach and seen then
@@ -720,7 +774,12 @@ local function thinPlates(cam: Camera)
 			clear = math.abs(a.x - mid.X) > word.AbsoluteSize.X / 2 + 90
 				or math.abs(a.y - mid.Y) > word.AbsoluteSize.Y / 2 + 30
 		end
-		a.p.gui.Enabled = clear
+		if a.p.gui.Enabled ~= clear then
+			a.p.gui.Enabled = clear
+			if clear then
+				a.p.host.CFrame = CFrame.new(a.p.pos)
+			end
+		end
 	end
 end
 
@@ -898,24 +957,48 @@ function myRig(): Rig.Rig?
 	return any
 end
 
-local function nearestLimb(pos: Vector3): BasePart?
+local trackedLimbs: { [Model]: BasePart } = {}
+local debrisHooked = false
+
+local function watchLimb(inst: Instance)
+	if inst:IsA("Model") and inst:GetAttribute("Limb") then
+		local p = inst.PrimaryPart or inst:FindFirstChildWhichIsA("BasePart")
+		if p then
+			trackedLimbs[inst] = p
+		end
+	end
+end
+
+local function ensureDebrisWatch()
+	if debrisHooked then
+		return
+	end
 	local debris = workspace:FindFirstChild("Debris")
+	if not debris then
+		return
+	end
+	debrisHooked = true
+	debris.ChildAdded:Connect(watchLimb)
+	debris.ChildRemoved:Connect(function(inst: Instance)
+		if inst:IsA("Model") then
+			trackedLimbs[inst] = nil
+		end
+	end)
+	for _, child in debris:GetChildren() do
+		watchLimb(child)
+	end
+end
+
+local function nearestLimb(pos: Vector3): BasePart?
+	ensureDebrisWatch()
 	local best, reach = nil :: BasePart?, Config.Club.Reach - 4
-	if debris then
-		for _, m in debris:GetChildren() do
-			if
-				m:IsA("Model")
-				and m:GetAttribute("Limb")
-				and not m:GetAttribute("HeldBy")
-				and not m:GetAttribute("Flying")
-			then
-				local p = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
-				if p then
-					local d = (p.Position - pos).Magnitude
-					if d < reach then
-						reach, best = d, p
-					end
-				end
+	for m, p in trackedLimbs do
+		if not m.Parent or not p.Parent then
+			trackedLimbs[m] = nil
+		elseif not m:GetAttribute("HeldBy") and not m:GetAttribute("Flying") then
+			local d = (p.Position - pos).Magnitude
+			if d < reach then
+				reach, best = d, p
 			end
 		end
 	end
@@ -924,12 +1007,12 @@ end
 
 -- An arm in the air with your name on it.
 local function inboundLimb(id: number): BasePart?
-	local debris = workspace:FindFirstChild("Debris")
-	if debris then
-		for _, m in debris:GetChildren() do
-			if m:IsA("Model") and m:GetAttribute("At") == id and m:GetAttribute("Flying") then
-				return m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
-			end
+	ensureDebrisWatch()
+	for m, p in trackedLimbs do
+		if not m.Parent or not p.Parent then
+			trackedLimbs[m] = nil
+		elseif m:GetAttribute("At") == id and m:GetAttribute("Flying") then
+			return p
 		end
 	end
 	return nil
@@ -940,27 +1023,63 @@ local thinAt = 0
 local lastTarget, targetSeen = nil :: Model?, 0
 local fightStart = 0
 local shotTotal = 0
+local lastCrossOn: boolean? = nil
+local lastHitsVis = false
 local function step(dt: number)
 	local fight = FIGHT[mode] == true and CameraDrive.mode() == mode
+	if not fight then
+		if cross.root.Visible then
+			cross.root.Visible = false
+		end
+		if next(plates) ~= nil then
+			for id, p in plates do
+				recyclePlate(p)
+				plates[id] = nil
+			end
+		end
+		if grabTag.Enabled then
+			grabTag.Enabled = false
+		end
+		setCoach({}, "")
+		return
+	end
 	local now = os.clock()
 	-- crosshair
-	cross.root.Visible = fight and (state.respawn or 0) == 0
-	if cross.root.Visible then
+	local showCross = (state.respawn or 0) == 0
+	if cross.root.Visible ~= showCross then
+		cross.root.Visible = showCross
+	end
+	if showCross then
 		local s = CameraDrive.aimScreen()
 		cross.root.Position = UDim2.fromOffset(s.X, s.Y)
 		local on = CameraDrive.Target ~= nil
 		bloom = math.max(0, bloom - dt * 7)
 		local gap = 0.27 - bloom * 0.05 + (if on then 0.05 else 0)
+		local colorChanged = on ~= lastCrossOn
+		if colorChanged then
+			lastCrossOn = on
+			cross.dot.BackgroundColor3 = if on then Art.Red else Art.White
+		end
+		local tickColor = if on then Art.Red else Art.White
 		for _, t in cross.ticks do
 			t.Position = UDim2.fromScale(0.5, gap)
-			t.BackgroundColor3 = if on then Art.Red else Art.White
+			if colorChanged then
+				t.BackgroundColor3 = tickColor
+			end
 		end
-		cross.dot.BackgroundColor3 = if on then Art.Red else Art.White
 		local h = (now - hitAt) / 0.2
-		for _, t in cross.hits do
-			t.Visible = h < 1
-			t.BackgroundColor3 = if hitBroke then Art.Yellow else Art.White
-			t.Position = UDim2.fromScale(0.5, 0.36 - (1 - h) * 0.12)
+		local showHits = h < 1
+		if showHits or lastHitsVis then
+			lastHitsVis = showHits
+			local hitColor = if hitBroke then Art.Yellow else Art.White
+			local hitPos = UDim2.fromScale(0.5, 0.36 - (1 - h) * 0.12)
+			for _, t in cross.hits do
+				t.Visible = showHits
+				if showHits then
+					t.BackgroundColor3 = hitColor
+					t.Position = hitPos
+				end
+			end
 		end
 	end
 	local cam = workspace.CurrentCamera
@@ -973,38 +1092,41 @@ local function step(dt: number)
 			Motion.scaleOf(a.f).Scale = 1 + a.left * 0.25
 		end
 	end
-	stepFinder(fight and (state.respawn or 0) == 0, now)
-	-- plates follow heads
+	stepFinder(showCross, now)
+	-- plates follow heads (skip hidden plates!)
 	for id, p in plates do
 		local r = Rig.All[id]
-		if r == nil or not fight or not r.model.Parent then
-			p.host:Destroy()
+		if r == nil or not r.model.Parent then
+			recyclePlate(p)
 			plates[id] = nil
-		else
+		elseif p.gui.Enabled then
 			local at = r.pos + Vector3.new(0, if r.boss then 26 else 8.6, 0)
+			p.pos = at
 			p.host.CFrame = CFrame.new(at)
-			if p.bar then
-				p.bar.Size = UDim2.fromScale(math.clamp((r.model:GetAttribute("Health") :: number?) or 1, 0, 1), 1)
+			if p.bar and p.well and p.well.Visible then
+				local hp = math.clamp((r.model:GetAttribute("Health") :: number?) or 1, 0, 1)
+				if math.abs(hp - p.lastHp) > 0.002 then
+					p.lastHp = hp
+					p.bar.Size = UDim2.fromScale(hp, 1)
+				end
 			end
 		end
 	end
 	for _, s in slots do
 		local cd = (Config.Blocks[s.id] and Config.Blocks[s.id].cooldown) or 1
-		s.fill.Size = UDim2.fromScale(math.clamp((now - s.last) / cd, 0, 1), 1)
+		local frac = math.clamp((now - s.last) / cd, 0, 1)
+		if frac < 1 or s.fill.Size.X.Scale < 1 then
+			s.fill.Size = UDim2.fromScale(frac, 1)
+		end
 	end
 	if inbound and inbound.Parent then
 		grabPart.CFrame = CFrame.new(inbound.Position + Vector3.new(0, 3.4, 0))
 	end
 	slow += dt
-	if slow < 0.05 then
+	if slow < 0.1 then
 		return
 	end
 	slow = 0
-	if not fight then
-		setCoach({}, "")
-		grabTag.Enabled = false
-		return
-	end
 	local rig = myRig()
 	mine.watch(if rig then rig.id else nil)
 	mine.step(nil)
@@ -1212,7 +1334,7 @@ function Hud.setMode(m: string, answer: string?)
 		state = {}
 		fightStart = os.clock()
 		for id, p in plates do
-			p.host:Destroy()
+			recyclePlate(p)
 			plates[id] = nil
 		end
 	end

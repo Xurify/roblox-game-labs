@@ -382,8 +382,18 @@ local function glow(pos: Vector3, color: Color3, power: number, range: number, s
 end
 
 -- ---------------------------------------------------------------- words in the air
-local words: { { gui: BillboardGui, label: TextLabel, part: Part, age: number, life: number, pos: Vector3, big: boolean } } =
-	{}
+type WordSlot = {
+	gui: BillboardGui,
+	label: TextLabel,
+	scale: UIScale,
+	stroke: UIStroke,
+	part: Part,
+	age: number,
+	life: number,
+	pos: Vector3,
+	big: boolean,
+}
+local words: { WordSlot } = {}
 local nextWord = 1
 local function say(pos: Vector3, text: string, color: Color3, big: boolean)
 	local w = words[nextWord]
@@ -412,19 +422,13 @@ local function stepWords(dt: number)
 			else
 				local up = (1 - (1 - t) ^ 3) * (if w.big then 5 else 3)
 				w.part.CFrame = CFrame.new(w.pos + V(0, up, 0))
-				w.gui.Size = UDim2.fromOffset(260, 70)
-				local scale = w.label:FindFirstChildOfClass("UIScale")
-				if scale then
-					scale.Scale = if t < 0.12
-						then 0.4 + t / 0.12 * 0.95
-						elseif t < 0.22 then 1.35 - (t - 0.12) / 0.1 * 0.35
-						else 1
-				end
-				w.label.TextTransparency = math.max(0, (t - 0.7) / 0.3)
-				local st = w.label:FindFirstChildOfClass("UIStroke")
-				if st then
-					st.Transparency = w.label.TextTransparency
-				end
+				w.scale.Scale = if t < 0.12
+					then 0.4 + t / 0.12 * 0.95
+					elseif t < 0.22 then 1.35 - (t - 0.12) / 0.1 * 0.35
+					else 1
+				local alpha = math.max(0, (t - 0.7) / 0.3)
+				w.label.TextTransparency = alpha
+				w.stroke.Transparency = alpha
 			end
 		end
 	end
@@ -634,6 +638,18 @@ local function tracer(item: { any })
 	Fx.Heat = math.min(1, Fx.Heat + 0.03)
 end
 
+type Mortar = {
+	shell: BasePart,
+	from: Vector3,
+	target: Vector3,
+	peak: number,
+	flight: number,
+	start: number,
+	puffAt: number,
+	last: Vector3,
+}
+local mortars: { Mortar } = {}
+
 local function lob(item: { any })
 	local origin, target = item[2] :: Vector3, item[3] :: Vector3
 	local flight = math.max(0.2, if type(item[4]) == "number" then item[4] else 0.8)
@@ -667,76 +683,124 @@ local function lob(item: { any })
 	shell.Color = rgb(255, 190, 80)
 	shell.Size = V(1.3, 1.3, 2.6)
 	local peak = math.clamp((target - from).Magnitude * 0.28, 12, 48)
-	local start = os.clock()
-	local puffAt = 0
-	local last = from
-	local conn: RBXScriptConnection? = nil
-	conn = RunService.RenderStepped:Connect(function()
-		local t = math.clamp((os.clock() - start) / flight, 0, 1)
-		local p = from:Lerp(target, t) + V(0, 4 * peak * t * (1 - t), 0)
-		if (p - last).Magnitude > 0.01 then
-			shell.CFrame = CFrame.lookAt(p, p + (p - last))
+	table.insert(mortars, {
+		shell = shell,
+		from = from,
+		target = target,
+		peak = peak,
+		flight = flight,
+		start = os.clock(),
+		puffAt = 0,
+		last = from,
+	})
+end
+
+local function stepMortars(now: number)
+	local i = 1
+	while i <= #mortars do
+		local m = mortars[i]
+		local t = math.clamp((now - m.start) / m.flight, 0, 1)
+		local p = m.from:Lerp(m.target, t) + V(0, 4 * m.peak * t * (1 - t), 0)
+		if (p - m.last).Magnitude > 0.01 then
+			m.shell.CFrame = CFrame.lookAt(p, p + (p - m.last))
 		end
-		last = p
-		if os.clock() > puffAt then
-			puffAt = os.clock() + 0.045
+		m.last = p
+		if now > m.puffAt then
+			m.puffAt = now + 0.045
 			bit("puff", p, { vel = around(1), size = 1.3, to = 0.6, c0 = FIRE, c1 = SOOT, life = 0.45, fade = 0.3 })
 		end
 		if t >= 1 then
-			if conn then
-				conn:Disconnect()
-			end
-			shell.CFrame = FAR
+			m.shell.CFrame = FAR
 			local list = pool.slug or {}
 			pool.slug = list
-			table.insert(list, shell)
+			table.insert(list, m.shell)
+			mortars[i] = mortars[#mortars]
+			mortars[#mortars] = nil
+		else
+			i += 1
 		end
-	end)
+	end
 end
 
 -- ---------------------------------------------------------------- danger marks on the ground
 local markImage: Content? = nil
+type Telegraph = { part: Part, d1: Decal, d2: Decal, start: number, dur: number }
+local telegraphs: { Telegraph } = {}
+local telegraphPool: { { part: Part, d1: Decal, d2: Decal } } = {}
+
+local function acquireTelegraph(): { part: Part, d1: Decal, d2: Decal }
+	local slot = table.remove(telegraphPool)
+	if slot then
+		if markImage then
+			(slot.d1 :: any).ColorMapContent = markImage;
+			(slot.d2 :: any).ColorMapContent = markImage
+		end
+		return slot
+	end
+	local p = Scene.anchor(FAR, folder, V(1, 0.1, 1))
+	local d1 = Instance.new("Decal")
+	d1.Face = Enum.NormalId.Top
+	d1.Color3 = rgb(255, 70, 30)
+	d1.Transparency = 0.25
+	local d2 = Instance.new("Decal")
+	d2.Face = Enum.NormalId.Top
+	d2.Color3 = rgb(255, 210, 60)
+	d2.Transparency = 1
+	if markImage then
+		(d1 :: any).ColorMapContent = markImage;
+		(d2 :: any).ColorMapContent = markImage
+	end
+	d1.Parent = p
+	d2.Parent = p
+	return { part = p, d1 = d1, d2 = d2 }
+end
+
 local function telegraph(kind: string, a: Vector3, b: any, windup: number)
 	local dur = math.max(0.4, windup)
-	local p = Scene.anchor(CFrame.new(a.X, 0.35, a.Z), folder, V(1, 0.1, 1))
+	local slot = acquireTelegraph()
+	local p = slot.part
 	local size = V(1, 0.1, 1)
 	if kind == "ring" and type(b) == "number" then
 		size = V(b * 2, 0.1, b * 2)
+		p.CFrame = CFrame.new(a.X, 0.35, a.Z)
 	elseif typeof(b) == "Vector3" then
 		local flat = V(b.X, 0.35, b.Z)
 		local start = V(a.X, 0.35, a.Z)
 		size = V(9, 0.1, math.max(4, (flat - start).Magnitude))
 		p.CFrame = CFrame.lookAt(start:Lerp(flat, 0.5), flat)
+	else
+		p.CFrame = CFrame.new(a.X, 0.35, a.Z)
 	end
 	p.Size = size
-	local layers: { Decal } = {}
-	for i = 1, 2 do
-		local d = Instance.new("Decal")
-		d.Face = Enum.NormalId.Top
-		d.Color3 = if i == 1 then rgb(255, 70, 30) else rgb(255, 210, 60)
-		d.Transparency = if i == 1 then 0.25 else 1
-		if markImage then
-			(d :: any).ColorMapContent = markImage
-		end
-		d.Parent = p
-		table.insert(layers, d)
-	end
+	slot.d1.Transparency = 0.45
+	slot.d2.Transparency = 1
 	Sfx.play("alarm", { at = a, range = 300 })
-	local start = os.clock()
-	local conn: RBXScriptConnection? = nil
-	conn = RunService.RenderStepped:Connect(function()
-		local t = (os.clock() - start) / dur
+	table.insert(telegraphs, { part = p, d1 = slot.d1, d2 = slot.d2, start = os.clock(), dur = dur })
+end
+
+local function stepTelegraphs(now: number)
+	local i = 1
+	while i <= #telegraphs do
+		local g = telegraphs[i]
+		local t = (now - g.start) / g.dur
 		if t >= 1 then
-			if conn then
-				conn:Disconnect()
+			g.part.CFrame = FAR
+			g.d1.Transparency = 1
+			g.d2.Transparency = 1
+			if #telegraphPool < 8 then
+				table.insert(telegraphPool, { part = g.part, d1 = g.d1, d2 = g.d2 })
+			else
+				g.part:Destroy()
 			end
-			p:Destroy()
-			return
+			telegraphs[i] = telegraphs[#telegraphs]
+			telegraphs[#telegraphs] = nil
+		else
+			local pulse = math.abs(math.sin(t * t * 26))
+			g.d1.Transparency = 0.45 - t * 0.35
+			g.d2.Transparency = 1 - pulse * t * 0.8
+			i += 1
 		end
-		local pulse = math.abs(math.sin(t * t * 26))
-		layers[1].Transparency = 0.45 - t * 0.35
-		layers[2].Transparency = 1 - pulse * t * 0.8
-	end)
+	end
 end
 
 -- ---------------------------------------------------------------- events
@@ -1186,12 +1250,23 @@ function Fx.init()
 		t.FontFace = Art.DisplayItalic
 		t.Text = ""
 		t.Parent = g
-		Instance.new("UIScale").Parent = t
+		local sc = Instance.new("UIScale")
+		sc.Parent = t
 		local st = Instance.new("UIStroke")
 		st.Thickness = 3
 		st.Color = Art.Black
 		st.Parent = t
-		table.insert(words, { gui = g, label = t, part = p, age = 0, life = 1, pos = Vector3.zero, big = false })
+		table.insert(words, {
+			gui = g,
+			label = t,
+			scale = sc,
+			stroke = st,
+			part = p,
+			age = 0,
+			life = 1,
+			pos = Vector3.zero,
+			big = false,
+		})
 	end
 	task.spawn(function()
 		buildTemplates()
@@ -1237,23 +1312,25 @@ function Fx.init()
 		glow(pos, FIRE, 5, 14, 8)
 		hear("break", pos, false, { range = 200 })
 	end
-	RunService.Heartbeat:Connect(function()
-		for _, r in Rig.All do
-			if r.side == "own" and not r.still then
-				myId = r.id
-			end
-		end
-	end)
 	Rig.OnSwing = function(rig)
 		Sfx.play("swing", { at = rig.pos, range = 220 })
 	end
 	local smokeAt = 0
 	RunService.RenderStepped:Connect(function(dt: number)
+		local now = os.clock()
 		dt = math.min(dt, 0.05)
 		stepBits(dt)
 		stepShots(dt)
 		stepWords(dt)
-		Fx.Heat = math.max(0, Fx.Heat - dt * 0.09)
+		if #mortars > 0 then
+			stepMortars(now)
+		end
+		if #telegraphs > 0 then
+			stepTelegraphs(now)
+		end
+		if Fx.Heat > 0 then
+			Fx.Heat = math.max(0, Fx.Heat - dt * 0.09)
+		end
 		for _, l in lamps do
 			if l.left > 0 then
 				l.left -= dt
@@ -1261,11 +1338,13 @@ function Fx.init()
 			end
 		end
 		-- Hurt machines smoke and spit sparks.
-		local now = os.clock()
 		if now > smokeAt then
 			smokeAt = now + 0.13
 			local cam = eye()
 			for _, rig in Rig.All do
+				if rig.side == "own" and not rig.still then
+					myId = rig.id
+				end
 				local hp = (rig.model:GetAttribute("Health") :: number?) or 1
 				if rig.model:GetAttribute("Melt") and rig.model.Parent and (rig.pos - cam).Magnitude < 200 then
 					glow(rig.pos + around(1.5), FIRE, 6, 18, 9)

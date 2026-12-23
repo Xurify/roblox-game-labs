@@ -581,7 +581,6 @@ function Mechs.kill(m: Mech, killer: Mech?)
 	m.alive = false
 	local pos = m.root.Position
 	FxBus.emit({ "boom", pos, m.cell * (if m.isBoss then 10 else 4) })
-	FxBus.emit({ "snd", "boom", pos })
 	-- Wreck: a few loose pieces fly, the rest stays welded as one hulk.
 	local loose: { number } = {}
 	for k in m.parts do
@@ -965,7 +964,6 @@ local function fireWeapons(m: Mech, now: number)
 					end
 					if fired then
 						m.nextFire[k] = now + (def.cooldown or 0.5) / rate
-						FxBus.emit({ "snd", def.id, origin })
 					else
 						m.nextFire[k] = now + 0.2
 					end

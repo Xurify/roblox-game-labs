@@ -57,39 +57,75 @@ function Hero.start()
 		jets[i] = { part = p, flame = e, light = l }
 	end
 
+	local lastRig: Rig.Rig? = nil
+	local rigJets: { Rig.Shell } = {}
+	local active = false
+	local lastPush = -1
+
 	RunService.RenderStepped:Connect(function()
 		local m = CameraDrive.myMech()
 		local id = if m then m:GetAttribute("Id") else nil
 		local rig = if type(id) == "number" then Rig.get(id) else nil
 		if not rig or not rig.root.Parent then
-			lamp.Brightness = 0
-			for _, j in jets do
-				j.flame.Rate = 0
-				j.light.Brightness = 0
+			if active then
+				active = false
+				lastRig = nil
+				lastPush = -1
+				table.clear(rigJets)
+				lamp.Brightness = 0
+				for _, j in jets do
+					j.flame.Rate = 0
+					j.light.Brightness = 0
+				end
 			end
 			return
+		end
+		if rig ~= lastRig then
+			lastRig = rig
+			lastPush = -1
+			table.clear(rigJets)
+			for _, s in rig.shells do
+				if s.piece.name == "jet" then
+					table.insert(rigJets, s)
+					if #rigJets >= 2 then
+						break
+					end
+				end
+			end
 		end
 		local cam = workspace.CurrentCamera
 		if cam then
 			local to = cam.CFrame.Position - rig.pos
 			key.CFrame = CFrame.new(rig.pos + to.Unit * 12 + Vector3.new(0, 7, 0))
-			lamp.Brightness = 0.55
+			if not active then
+				lamp.Brightness = 0.55
+			end
 		end
+		active = true
 		local n = 0
 		local push = math.clamp(rig.vel.Magnitude / 26, 0, 2.2)
-		for _, s in rig.shells do
-			if s.piece.name == "jet" and not s.free and n < 2 then
+		local pushChanged = math.abs(push - lastPush) > 0.03
+		if pushChanged then
+			lastPush = push
+		end
+		local flameSize = if pushChanged then NumberSequence.new(0.6 + push * 0.4, 0.1) else nil
+		for _, s in rigJets do
+			if not s.free and n < 2 then
 				n += 1
 				local j = jets[n]
 				j.part.CFrame = s.mesh.CFrame * CFrame.Angles(0.42 + 0.5, 0, 0)
-				j.flame.Rate = 26 + push * 46
-				j.flame.Size = NumberSequence.new(0.6 + push * 0.4, 0.1)
-				j.light.Brightness = 0.12 + push * 0.22
+				if pushChanged then
+					j.flame.Rate = 26 + push * 46
+					j.flame.Size = flameSize :: NumberSequence
+					j.light.Brightness = 0.12 + push * 0.22
+				end
 			end
 		end
 		for i = n + 1, 2 do
-			jets[i].flame.Rate = 0
-			jets[i].light.Brightness = 0
+			if jets[i].flame.Rate ~= 0 then
+				jets[i].flame.Rate = 0
+				jets[i].light.Brightness = 0
+			end
 		end
 	end)
 end

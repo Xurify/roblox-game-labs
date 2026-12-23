@@ -52,6 +52,9 @@ local function unpackAxes(kind: string, a: { Axis }): any
 end
 
 RunService.RenderStepped:Connect(function(dtRaw)
+	if next(tracks) == nil then
+		return
+	end
 	local dt = math.min(dtRaw, 1 / 20)
 	for obj, props in tracks do
 		for prop, tr in props do
@@ -288,6 +291,7 @@ end
 local trauma = 0
 local fovKick = 0
 local baseFov: number? = nil
+local fovDirty = false
 local seed = math.random() * 1000
 Motion.shakeScale = 1 -- settings hook: 0 turns shake off
 
@@ -298,6 +302,7 @@ end
 -- Punches the field of view and lets it ease back. Positive widens, negative zooms in.
 function Motion.kickFov(degrees: number)
 	fovKick += degrees
+	fovDirty = true
 end
 
 -- Set the resting field of view here instead of on the camera, so kicks and base never fight.
@@ -309,6 +314,7 @@ function Motion.setFov(fov: number, time: number?)
 	local from = baseFov or cam.FieldOfView
 	if not time or time <= 0 then
 		baseFov = fov
+		fovDirty = true
 		return
 	end
 	task.spawn(function()
@@ -316,6 +322,7 @@ function Motion.setFov(fov: number, time: number?)
 		repeat
 			local k = math.min(1, (os.clock() - t0) / time)
 			baseFov = from + (fov - from) * (1 - (1 - k) ^ 3)
+			fovDirty = true
 			RunService.RenderStepped:Wait()
 		until k >= 1
 	end)
@@ -336,13 +343,19 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 		)
 		trauma = math.max(0, trauma - dt * 1.7)
 	end
-	if baseFov or math.abs(fovKick) > 0.05 then
+	if fovDirty or math.abs(fovKick) > 0.05 then
 		local base = baseFov or cam.FieldOfView
 		if not baseFov then
 			baseFov = base
 		end
+		if math.abs(fovKick) <= 0.05 then
+			fovKick = 0
+			fovDirty = false
+		end
 		cam.FieldOfView = math.clamp(base + fovKick, 20, 110)
-		fovKick *= math.exp(-dt * 9)
+		if fovKick ~= 0 then
+			fovKick *= math.exp(-dt * 9)
+		end
 	end
 end)
 

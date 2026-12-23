@@ -22,6 +22,7 @@ export type Shell = {
 	kick: number,
 	bare: boolean,
 	pop: number,
+	leg: Leg?,
 }
 export type Leg = {
 	side: number,
@@ -34,6 +35,10 @@ export type Leg = {
 	thigh: CFrame,
 	shin: CFrame,
 	sole: CFrame,
+	floorY: number,
+	rayAt: number,
+	rayX: number,
+	rayZ: number,
 }
 export type Rig = {
 	id: number,
@@ -66,6 +71,8 @@ export type Rig = {
 	parts: { BasePart },
 	boss: boolean,
 	still: boolean,
+	posedStill: boolean,
+	farAt: number,
 	ghost: boolean, -- thinned out because it stands in front of the player or the crosshair
 	ghostAt: number, -- os.clock of the next look
 	name: string,
@@ -252,11 +259,39 @@ local function build(model: Model, root: BasePart, id: number)
 		parts = parts,
 		boss = model:GetAttribute("Boss") == true,
 		still = still,
+		posedStill = false,
+		farAt = 0,
 		ghost = false,
 		ghostAt = 0,
 		name = name,
 	}
 	local rootCf = root.CFrame
+	local legByPart: { [BasePart]: Leg } = {}
+	for i, b in blocks do
+		if b.id == "leg" then
+			local hip = rootCf:PointToObjectSpace(parts[i].Position)
+			local s = if hip.X < 0 then -1 else 1
+			local foot = parts[i].Position + rootCf.RightVector * 0.5 * s - Vector3.new(0, 5.4, 0)
+			local leg: Leg = {
+				side = s,
+				hip = hip,
+				foot = foot,
+				from = foot,
+				t = nil,
+				dur = 0.25,
+				part = parts[i],
+				thigh = CFrame.identity,
+				shin = CFrame.identity,
+				sole = CFrame.identity,
+				floorY = foot.Y,
+				rayAt = 0,
+				rayX = math.huge,
+				rayZ = math.huge,
+			}
+			table.insert(rig.legs, leg)
+			legByPart[parts[i]] = leg
+		end
+	end
 	for _, piece in Look.pieces(blocks, scheme) do
 		local part = parts[piece.key]
 		local mesh, offset = pieceMesh(piece, folder)
@@ -271,6 +306,7 @@ local function build(model: Model, root: BasePart, id: number)
 				kick = 0,
 				bare = false,
 				pop = 1,
+				leg = legByPart[part],
 			}
 			table.insert(rig.shells, s)
 			local list = rig.byPart[part]
@@ -279,25 +315,6 @@ local function build(model: Model, root: BasePart, id: number)
 			else
 				rig.byPart[part] = { s }
 			end
-		end
-	end
-	for i, b in blocks do
-		if b.id == "leg" then
-			local hip = rootCf:PointToObjectSpace(parts[i].Position)
-			local s = if hip.X < 0 then -1 else 1
-			local foot = parts[i].Position + rootCf.RightVector * 0.5 * s - Vector3.new(0, 5.4, 0)
-			table.insert(rig.legs, {
-				side = s,
-				hip = hip,
-				foot = foot,
-				from = foot,
-				t = nil,
-				dur = 0.25,
-				part = parts[i],
-				thigh = CFrame.identity,
-				shin = CFrame.identity,
-				sole = CFrame.identity,
-			})
 		end
 	end
 	for _, part in parts do
@@ -503,22 +520,30 @@ local function freeCf(s: Shell, dt: number): CFrame
 	return (s.heldFrom or flat):Lerp(goal, e)
 end
 
-local function stepLegs(rig: Rig, hips: CFrame, dt: number, lite: boolean)
+local function stepLegs(rig: Rig, hips: CFrame, dt: number, now: number, dist: number, lite: boolean)
 	local speed = rig.vel.Magnitude
 	local look = rig.look
 	local right = Vector3.new(-look.Z, 0, look.X)
+	local rayPeriod = if speed < 0.25 and not rig.legs[1].t
+		then 0.25
+		elseif dist < 120 or rig.side == "own" then 0.05
+		else 0.1
 	for i, leg in rig.legs do
 		local attached = leg.part.Parent == rig.model
 		if attached then
 			local hip = hips * leg.hip
-			local floorY = rig.pos.Y - 100
-			local hit = workspace:Raycast(hip, Vector3.new(0, -12, 0), down)
+			local movedXZ = math.abs(hip.X - leg.rayX) + math.abs(hip.Z - leg.rayZ)
+			if now >= leg.rayAt or movedXZ > 2.5 then
+				leg.rayAt = now + rayPeriod
+				leg.rayX = hip.X
+				leg.rayZ = hip.Z
+				local hit = workspace:Raycast(hip, Vector3.new(0, -12, 0), down)
+				leg.floorY = if hit then hit.Position.Y else rig.pos.Y - 100
+			end
+			local floorY = leg.floorY
 			local lead = rig.vel * 0.16
 			if lead.Magnitude > 3.7 then
 				lead = lead.Unit * 3.7
-			end
-			if hit then
-				floorY = hit.Position.Y
 			end
 			local air = floorY < hip.Y - 8.4
 			local home = Vector3.new(hip.X, floorY, hip.Z) + right * 0.55 * leg.side
@@ -639,7 +664,8 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			rig.look = l
 		end
 		local right = Vector3.new(-rig.look.Z, 0, rig.look.X)
-		local far = (rig.pos - eye).Magnitude > 260
+		local dist = (rig.pos - eye).Magnitude
+		local far = dist > 260
 		local speed = rig.vel.Magnitude
 		rig.phase += dt * (1.6 + speed * 0.2)
 		-- Springs: ride height, pitch (recoil and lean) and roll.
@@ -665,7 +691,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		local hips = hipPivot * CFrame.Angles(rig.pitch * 0.35, 0, rig.roll * 0.4) * CFrame.new(0, 4, 0)
 		local torso = hipPivot * CFrame.Angles(rig.pitch + shiver, 0, rig.roll + shiver) * CFrame.new(0, 4, 0)
 		if walk then
-			stepLegs(rig, hips, dt, far)
+			stepLegs(rig, hips, dt, now, dist, far)
 		end
 		local swing = if rig.aimHold > 0 then 0 else math.sin(rig.phase * 1.1) * math.min(speed / 30, 1) * 0.4
 		local clubPitch, clubYaw = 0, 0
@@ -709,13 +735,12 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 				local g = s.piece.group
 				local cf: CFrame
 				if g == "thigh" or g == "shin" or g == "foot" then
-					cf = rc
-					for _, leg in rig.legs do
-						if leg.part == s.part then
-							cf = if g == "thigh" then leg.thigh elseif g == "shin" then leg.shin else leg.sole
-						end
+					local leg = s.leg
+					if leg then
+						cf = (if g == "thigh" then leg.thigh elseif g == "shin" then leg.shin else leg.sole) * s.offset
+					else
+						cf = rc * s.offset
 					end
-					cf *= s.offset
 				else
 					local b = if g == "torso"
 						then torso
@@ -792,9 +817,18 @@ end
 
 -- The garage bench: rebuilds its dress whenever the block set changes.
 local bench: { [Model]: { sig: string, id: number } } = {}
-local function stepBench()
-	local fx = workspace:FindFirstChild("WorldFx")
-	if fx == nil or not Parts.Ready then
+local worldFxFolder: Instance? = nil
+local benchCheckAt = 0
+local function stepBench(now: number)
+	if now < benchCheckAt or not Parts.Ready then
+		return
+	end
+	benchCheckAt = now + 0.12
+	if not worldFxFolder or not worldFxFolder.Parent then
+		worldFxFolder = workspace:FindFirstChild("WorldFx")
+	end
+	local fx = worldFxFolder
+	if fx == nil then
 		return
 	end
 	for model, b in bench do
@@ -860,7 +894,7 @@ function Rig.start()
 		dt = math.min(dt, 0.05)
 		table.clear(moveParts)
 		table.clear(moveTo)
-		stepBench()
+		stepBench(now)
 		for _, rig in Rig.All do
 			if rig.model.Parent == nil and not rig.still or #rig.shells == 0 then
 				local gone = true
@@ -875,13 +909,31 @@ function Rig.start()
 					continue
 				end
 			end
+			if rig.still then
+				if not rig.posedStill then
+					rig.posedStill = true
+					pose(rig, dt, now, eye)
+				end
+				continue
+			end
+			local rootPos = rig.root.Position
+			if rig.side ~= "own" and (rootPos - eye).Magnitude > 480 then
+				-- Mechs in other arenas (1600+ studs away) do not need per-frame posing.
+				if now >= rig.farAt then
+					rig.farAt = now + 0.5
+					rig.pos = rootPos
+				end
+				continue
+			end
 			if rig.boss then
 				poseBoss(rig)
 			else
 				pose(rig, dt, now, eye)
 			end
 		end
-		workspace:BulkMoveTo(moveParts, moveTo, Enum.BulkMoveMode.FireCFrameChanged)
+		if #moveParts > 0 then
+			workspace:BulkMoveTo(moveParts, moveTo, Enum.BulkMoveMode.FireCFrameChanged)
+		end
 	end)
 end
 

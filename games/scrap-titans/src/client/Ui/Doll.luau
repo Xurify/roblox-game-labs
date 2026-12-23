@@ -66,11 +66,17 @@ function Doll.portrait(parent: Instance, blocks: { Look.Block }, scheme: Look.Sc
 	aim(cam, model, o, yaw)
 	if o.spin then
 		local rate = o.spin
+		local gui: ScreenGui? = v:FindFirstAncestorOfClass("ScreenGui")
 		local c: RBXScriptConnection
 		c = RunService.RenderStepped:Connect(function(dt: number)
 			if not v:IsDescendantOf(game) then
 				c:Disconnect()
-			elseif v.AbsoluteSize.X > 0 then
+				return
+			end
+			if not gui then
+				gui = v:FindFirstAncestorOfClass("ScreenGui")
+			end
+			if (not gui or gui.Enabled) and v.AbsoluteSize.X > 0 and v.Visible then
 				yaw += rate * dt
 				aim(cam, model, o, yaw)
 			end

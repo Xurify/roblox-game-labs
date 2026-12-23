@@ -393,8 +393,13 @@ local function buildBackdrop()
 			LightEmission = 1,
 			Color = ColorSequence.new(rgb(255, 230, 170), rgb(255, 130, 40)),
 		})
+		local lastRate = -1
 		Scene.onStep(function(t: number)
-			e.Rate = if (t + i * 1.9) % 4.5 < 1.3 then 60 else 0
+			local rate = if (t + i * 1.9) % 4.5 < 1.3 then 60 else 0
+			if rate ~= lastRate then
+				lastRate = rate
+				e.Rate = rate
+			end
 		end)
 	end
 
@@ -543,10 +548,14 @@ local function buildBackdrop()
 		glow.Parent = halo
 		halo.Parent = lamp
 		if i == 3 then
+			local lastOn = -1
 			Scene.onStep(function(t: number)
 				local on = if t % 7 < 0.5 and math.noise(t * 20, 1) > 0 then 0.2 else 1
-				spot.Brightness = 2.4 * on
-				glow.BackgroundTransparency = 1 - on
+				if on ~= lastOn then
+					lastOn = on
+					spot.Brightness = 2.4 * on
+					glow.BackgroundTransparency = 1 - on
+				end
 			end)
 		end
 	end
@@ -602,12 +611,17 @@ local function buildBackdrop()
 		lamp.Color = rgb(255, 60, 40)
 		lamp.Range = 40
 		lamp.Parent = barge
+		local lastLamp = -1
 		Scene.onStep(function(t: number, _: number, base: CFrame)
 			local k = (t * 0.018 + 0.36) % 1
 			barge.CFrame = base
 				* at(520 - k * 1040, 210 + math.sin(t * 0.4) * 6, -520)
 				* rot(0, math.pi / 2, math.sin(t * 0.3) * 0.04)
-			lamp.Brightness = if t % 1.4 < 0.2 then 12 else 0
+			local bright = if t % 1.4 < 0.2 then 12 else 0
+			if bright ~= lastLamp then
+				lastLamp = bright
+				lamp.Brightness = bright
+			end
 		end)
 	end
 end

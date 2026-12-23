@@ -47,7 +47,29 @@ local aimParams = RaycastParams.new()
 aimParams.FilterType = Enum.RaycastFilterType.Exclude
 aimParams.IgnoreWater = true
 local wallParams = RaycastParams.new()
-wallParams.FilterType = Enum.RaycastFilterType.Exclude
+wallParams.FilterType = Enum.RaycastFilterType.Include
+local mechsFolder: Instance? = nil
+local mapFolder: Instance? = nil
+local skipFolders: { [string]: Instance? } = {}
+local SKIP_NAMES = { "ClientFx", "WorldFx", "Debris", "Scenery", "MechShells" }
+local aimSkip: { Instance } = {}
+
+local function getMechsFolder(): Instance?
+	if not mechsFolder or not mechsFolder.Parent then
+		mechsFolder = workspace:FindFirstChild("Mechs")
+	end
+	return mechsFolder
+end
+
+local function getMapFolder(): Instance?
+	if not mapFolder or not mapFolder.Parent then
+		mapFolder = workspace:FindFirstChild("Map")
+		if mapFolder then
+			wallParams.FilterDescendantsInstances = { mapFolder }
+		end
+	end
+	return mapFolder
+end
 
 local function driving(): boolean
 	return mode == "hub" or mode == "match" or mode == "raid" or mode == "range"
@@ -123,7 +145,7 @@ function CameraDrive.myMech(): Model?
 	if mechId == nil then
 		return nil
 	end
-	local folder = workspace:FindFirstChild("Mechs")
+	local folder = getMechsFolder()
 	local m = folder and folder:FindFirstChild("Mech" .. tostring(mechId))
 	return if m and m:IsA("Model") then m else nil
 end
@@ -160,7 +182,7 @@ end
 
 -- The limb closest to the crosshair, so aim assist never steals the choice of what to shoot off.
 local function limbNear(ray: Ray, mine: Model): Target?
-	local mechs = workspace:FindFirstChild("Mechs")
+	local mechs = getMechsFolder()
 	if not mechs then
 		return nil
 	end
@@ -194,14 +216,19 @@ end
 local function aimPoint(cam: Camera, mine: Model): Vector3
 	local s = CameraDrive.aimScreen()
 	local ray = cam:ViewportPointToRay(s.X, s.Y)
-	local skip: { Instance } = { mine }
-	for _, name in { "ClientFx", "WorldFx", "Debris", "Scenery", "MechShells" } do
-		local f = workspace:FindFirstChild(name)
+	table.clear(aimSkip)
+	table.insert(aimSkip, mine)
+	for _, name in SKIP_NAMES do
+		local f = skipFolders[name]
+		if not f or not f.Parent then
+			f = workspace:FindFirstChild(name)
+			skipFolders[name] = f
+		end
 		if f then
-			table.insert(skip, f)
+			table.insert(aimSkip, f)
 		end
 	end
-	aimParams.FilterDescendantsInstances = skip
+	aimParams.FilterDescendantsInstances = aimSkip
 	-- Start level with the machine: an ally or a crate between it and the camera is not what you point at,
 	-- and aiming at one turned the mech to face the camera.
 	local dir = ray.Direction.Unit
@@ -340,13 +367,13 @@ local moved = false
 local nextSend = 0
 local function sendDrive(cam: Camera, mine: Model)
 	local now = os.clock()
-	local aim = aimPoint(cam, mine)
 	local firing = (mouseFire or touchFire or padFire or keys[Enum.KeyCode.F] == true) and not menuOpen
 	CameraDrive.Firing = firing
 	if now < nextSend or not driveRemote then
 		return
 	end
 	nextSend = now + 0.05
+	local aim = aimPoint(cam, mine)
 	local x = math.clamp(axis(Enum.KeyCode.D, Enum.KeyCode.A) + touchMove.X + padMove.X, -1, 1)
 	local z = math.clamp(axis(Enum.KeyCode.S, Enum.KeyCode.W) + touchMove.Y + padMove.Y, -1, 1)
 	if UserInputService:GetFocusedTextBox() or menuOpen then
@@ -367,7 +394,7 @@ local function sendDrive(cam: Camera, mine: Model)
 	end
 end
 
-local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
+local function chase(cam: Camera, _mine: Model, core: BasePart, dt: number)
 	if yawGoal then
 		-- First frame with a new body: look the way it faces.
 		yawGoal = nil
@@ -388,11 +415,8 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 	-- Looking down turns the head more than it lifts the camera, so the far side of the yard stays in the frame.
 	local lift = CFrame.fromOrientation(if pitch < -0.1 then -0.1 + (pitch + 0.1) * 0.2 else pitch, yaw, 0)
 	local want = lift:VectorToWorldSpace(Vector3.new(0, 1.6, back)) + side
-	wallParams.FilterDescendantsInstances = { mine }
-	local map = workspace:FindFirstChild("Map")
+	local map = getMapFolder()
 	if map then
-		wallParams.FilterType = Enum.RaycastFilterType.Include
-		wallParams.FilterDescendantsInstances = { map }
 		local block = workspace:Raycast(pivot, want, wallParams)
 		if block and block.Distance < want.Magnitude and block.Instance.Transparency < 1 then
 			want = want.Unit * math.max(7, block.Distance - 1.5)
@@ -425,18 +449,30 @@ function CameraDrive.init(remote: UnreliableRemoteEvent)
 		mouseFire = false
 		orbitDrag = false
 	end)
+	local lastBehavior: Enum.MouseBehavior? = nil
+	local lastIcon: boolean? = nil
 	RunService:BindToRenderStep("MechCamera", Enum.RenderPriority.Camera.Value, function(dt: number)
 		local cam = workspace.CurrentCamera
 		if not cam then
 			return
 		end
-		cam.CameraType = Enum.CameraType.Scriptable
+		if cam.CameraType ~= Enum.CameraType.Scriptable then
+			cam.CameraType = Enum.CameraType.Scriptable
+		end
 		local hold = locked()
-		UserInputService.MouseBehavior = if hold
+		local behavior = if hold
 			then Enum.MouseBehavior.LockCenter
 			elseif orbitDrag then Enum.MouseBehavior.LockCurrentPosition
 			else Enum.MouseBehavior.Default
-		UserInputService.MouseIconEnabled = not hold
+		if behavior ~= lastBehavior then
+			lastBehavior = behavior
+			UserInputService.MouseBehavior = behavior
+		end
+		local icon = not hold
+		if icon ~= lastIcon then
+			lastIcon = icon
+			UserInputService.MouseIconEnabled = icon
+		end
 		if shot then
 			local cf, fov = shot(os.clock() - shotStart)
 			cam.CFrame = cf
