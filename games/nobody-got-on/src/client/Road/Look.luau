@@ -21,6 +21,7 @@ export type Light = {
 	saturation: number,
 	tint: Color3?,
 	bloom: number?,
+	shine: number?, -- how much of the sky smooth things give back (default 0.35)
 }
 
 local function get(class: string, name: string): any
@@ -51,7 +52,7 @@ function Look.apply(l: Light, veil: number)
 	Lighting.OutdoorAmbient = l.outdoor
 	Lighting.ExposureCompensation = l.exposure
 	Lighting.EnvironmentDiffuseScale = 0
-	Lighting.EnvironmentSpecularScale = 0.35
+	Lighting.EnvironmentSpecularScale = l.shine or 0.35
 	bloom.Intensity = l.bloom or 0.32
 	bloom.Size = 28
 	bloom.Threshold = 1.3

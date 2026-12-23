@@ -53,7 +53,7 @@ local function hall(model: Model)
 		for i = 0, 5 do
 			local z = FRONT + 10 + i * 20
 			local pose = cf(side + out * 0.22, 9.8, z) * ang(0, if out > 0 then pi / 2 else -pi / 2, 0)
-			g:extrude(Carve.rounded(-3.2, 3.2, -4.4, 4.6, 3.1, 6), 0.2, 0.04, pose * cf(0, 0, 0.1), c(70, 104, 190))
+			g:extrude(Carve.rounded(-3.2, 3.2, -4.4, 4.6, 3.1, 6), 0.2, 0.04, pose * cf(0, 0, 0.1), c(56, 74, 112))
 			local path = {}
 			for k, q in Carve.rounded(-3.2, 3.2, -4.4, 4.6, 3.1, 6) do
 				local mid = v2(0, 0)
@@ -293,7 +293,7 @@ local function lamps(model: Model)
 			local l = Instance.new("PointLight")
 			l.Color = WARM
 			l.Range = 44
-			l.Brightness = 1.5
+			l.Brightness = 1.1
 			l.Shadows = i % 6 == 1
 			l.Parent = p
 		end

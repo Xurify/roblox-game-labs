@@ -8,7 +8,7 @@ Weather.__index = Weather
 
 type Box = { part: Part, emitter: ParticleEmitter, share: number }
 export type Weather = typeof(setmetatable(
-	{} :: { rain: { Box }, mist: { Box }, now: Types.Weather, tilt: number },
+	{} :: { rain: { Box }, mist: { Box }, now: Types.Weather, tilt: number, covered: boolean },
 	Weather
 ))
 
@@ -79,14 +79,14 @@ function Weather.new(parent: Instance): Weather
 			end
 		end
 	end)
-	return setmetatable({ rain = rain, mist = mist, now = {}, tilt = -1 }, Weather)
+	return setmetatable({ rain = rain, mist = mist, now = {}, tilt = -1, covered = false }, Weather)
 end
 
 function Weather.set(self: Weather, now: Types.Weather?)
 	self.now = now or {}
 	local kind, rate = self.now.kind, self.now.rate or 1
 	for _, b in self.rain do
-		b.emitter.Enabled = kind == "rain"
+		b.emitter.Enabled = kind == "rain" and not self.covered
 		b.emitter.Rate = 120 * rate * b.share
 		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(190, 208, 255))
 	end
@@ -96,6 +96,19 @@ function Weather.set(self: Weather, now: Types.Weather?)
 		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(120, 146, 220))
 	end
 	self.tilt = -1
+end
+
+-- Under a roof nothing falls.
+function Weather.cover(self: Weather, on: boolean)
+	if on ~= self.covered then
+		self.covered = on
+		for _, b in self.rain do
+			b.emitter.Enabled = self.now.kind == "rain" and not on
+			if on then
+				b.emitter:Clear()
+			end
+		end
+	end
 end
 
 -- The faster the bus, the more the rain comes from the front.

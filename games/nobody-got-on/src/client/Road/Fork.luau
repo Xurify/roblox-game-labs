@@ -31,7 +31,7 @@ local function branch(side: number, from: number, to: number, step: number): { C
 end
 
 local function board(parent: Instance, at: CFrame, words: string, wide: number, flip: boolean, wood: Color3)
-	local tall = 3.4
+	local tall = 5.6
 	local b = Mesh.new()
 	local w, h = wide / 2, tall / 2
 	-- an arrow-shaped plank, worn at the edges
@@ -105,10 +105,13 @@ function Fork.build(land: Types.Land): Model
 			end
 		end
 		Carve.ribbon(b, poses, land.road, 0.14)
-		Carve.set(b, model, CFrame.identity, { smooth = 60, name = "Way" })
+		local way = Carve.set(b, model, CFrame.identity, { smooth = 60, name = "Way", uv = 14 })
+		if land.dress then
+			Carve.dress(way, land.dress())
+		end
 	end
-	-- the island between them, with the post
-	local at = v3(0, -1.5, -62)
+	-- the island between them, with the post. From the wheel both boards are seen under the mirror
+	local at = v3(0, -1.5, -76)
 	local b = Mesh.new()
 	b:blob(
 		v3(20, 5, 26),
@@ -126,28 +129,35 @@ function Fork.build(land: Types.Land): Model
 			Mesh.rough(0.2, 1.6, i)
 		)
 	end
-	b:tube(Mesh.curve({ at, at + v3(0.2, 9, 0), at + v3(-0.15, 18, 0) }, 6), function(t)
+	b:tube(Mesh.curve({ at, at + v3(0.2, 8, 0), at + v3(-0.15, 16, 0) }, 6), function(t)
 		return 0.75 - t * 0.2
 	end, 10, land.post)
-	b:lathe({ v2(0.95, 0), v2(0.6, 0.9), v2(0, 1.5) }, 10, cf(at + v3(-0.15, 17.9, 0)), Color3.fromRGB(214, 74, 56))
+	b:lathe({ v2(0.95, 0), v2(0.6, 0.9), v2(0, 1.5) }, 10, cf(at + v3(-0.15, 15.9, 0)), Color3.fromRGB(214, 74, 56))
 	for _, x in { -1, 1 } do
 		b:tube(
-			Mesh.curve(
-				{ at + v3(0, 16, 0), at + v3(x * 3, 17.4, 0.6), at + v3(x * 5.2, 16.7, 1), at + v3(x * 5.3, 15.9, 1) },
-				4
-			),
+			Mesh.curve({
+				at + v3(0, 14.6, 0),
+				at + v3(x * 4, 16.4, 0.8),
+				at + v3(x * 7.4, 16, 1.6),
+				at + v3(x * 7.6, 15.2, 1.6),
+			}, 4),
 			0.12,
 			6,
 			Color3.fromRGB(60, 58, 80)
 		)
-		b:lathe({ v2(0.7, 0), v2(0.4, 0.5), v2(0, 0.7) }, 10, cf(at + v3(x * 5.3, 15.6, 1)), Color3.fromRGB(60, 58, 80))
+		b:lathe(
+			{ v2(0.7, 0), v2(0.4, 0.5), v2(0, 0.7) },
+			10,
+			cf(at + v3(x * 7.6, 14.9, 1.6)),
+			Color3.fromRGB(60, 58, 80)
+		)
 	end
 	b:shade({ low = 0.62, high = 1.05, grain = 0.12 })
 	Carve.set(b, model, CFrame.identity, { smooth = 45, name = "Post" })
-	board(model, cf(at + v3(-6.4, 13.2, 0.9)) * ang(0, 0.12, 0.035), Fork.WORDS[1], 13, true, land.post)
-	board(model, cf(at + v3(5.4, 9.2, 0.9)) * ang(0, -0.12, -0.03), Fork.WORDS[2], 10, false, land.post)
-	for _, x in { -5.3, 5.3 } do
-		local bulb = Carve.part(model, Vector3.one * 0.95, cf(at + v3(x, 15.4, 1)), Types.AMBER, Enum.Material.Neon)
+	board(model, cf(at + v3(-7.4, 11.2, 0.9)) * ang(0, 0.1, 0.035), Fork.WORDS[1], 18, true, land.post)
+	board(model, cf(at + v3(6, 5, 0.9)) * ang(0, -0.1, -0.03), Fork.WORDS[2], 14, false, land.post)
+	for _, x in { -7.6, 7.6 } do
+		local bulb = Carve.part(model, Vector3.one * 0.95, cf(at + v3(x, 14.6, 1.6)), Types.AMBER, Enum.Material.Neon)
 		bulb.Shape = Enum.PartType.Ball
 		bulb.CastShadow = false
 		bulb.Name = "Bulb"

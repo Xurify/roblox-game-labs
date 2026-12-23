@@ -15,6 +15,7 @@ local pi, cos, sin, clamp = math.pi, math.cos, math.sin, math.clamp
 
 local GROUND = -1.95
 local CREAM, TORN = c(236, 224, 204), c(255, 246, 228)
+local WAY = c(198, 182, 166) -- the road: darker than other paper, the headlights do the rest
 local CORAL, PLUM = c(232, 96, 84), c(70, 48, 112)
 local LAMP = c(255, 184, 96)
 local TILE = 24
@@ -22,7 +23,9 @@ local TILE = 24
 local kit: { [string]: MeshPart } = {}
 
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?)
-	local part = b:build(o or { smooth = 8 })
+	local opt: Mesh.BuildOptions = o or { smooth = 8 }
+	opt.material = opt.material or Enum.Material.Cardboard
+	local part = b:build(opt)
 	if part then
 		part.Name = name
 		part:SetAttribute("Behind", behind)
@@ -37,10 +40,10 @@ end
 local ROAD = {
 	{ -12.6, GROUND, PLUM },
 	{ -11.9, -1.5, TORN },
-	{ -11.2, -1.44, CREAM },
-	{ -4, -1.42, CREAM },
-	{ 4, -1.42, CREAM },
-	{ 11.2, -1.44, CREAM },
+	{ -11.2, -1.44, WAY },
+	{ -4, -1.42, WAY },
+	{ 4, -1.42, WAY },
+	{ 11.2, -1.44, WAY },
 	{ 11.9, -1.5, TORN },
 	{ 12.6, GROUND, PLUM },
 }
@@ -63,10 +66,10 @@ local function tile(seed: number): Carve.Builder
 		rows[i + 1] = {
 			b:vert(v3(l - 0.8, GROUND, z), c(40, 28, 76)),
 			b:vert(v3(l - 0.25, -1.52, z), TORN),
-			b:vert(v3(l + 0.35, -1.47, z), tone(CREAM, 0.94 * shade)),
-			b:vert(v3(-4, -1.46 + fold, z), tone(CREAM, shade)),
-			b:vert(v3(4, -1.46 + fold, z), tone(CREAM, shade)),
-			b:vert(v3(r - 0.35, -1.47, z), tone(CREAM, 0.94 * shade)),
+			b:vert(v3(l + 0.35, -1.47, z), tone(WAY, 0.94 * shade)),
+			b:vert(v3(-4, -1.46 + fold, z), tone(WAY, shade)),
+			b:vert(v3(4, -1.46 + fold, z), tone(WAY, shade)),
+			b:vert(v3(r - 0.35, -1.47, z), tone(WAY, 0.94 * shade)),
 			b:vert(v3(r + 0.25, -1.52, z), TORN),
 			b:vert(v3(r + 0.8, GROUND, z), c(40, 28, 76)),
 		}
@@ -418,6 +421,20 @@ local function deer(): Carve.Builder
 			tilt * cf(0, 0, z),
 			tone(col, 0.95 + s * 0.12)
 		)
+		-- cream spots, a white tail, an ear and an eye, all glued on
+		for i = 0, 6 do
+			b:lathe(
+				{ v2(0.26, 0), v2(0.26, 0.06), v2(0, 0.07) },
+				8,
+				tilt
+					* cf(-2.1 + (i % 4) * 0.95 + (i // 4) * 0.5, 4 + (i // 4) * 0.72, z + s * 0.1)
+					* ang(s * pi / 2, 0, 0),
+				TORN
+			)
+		end
+		b:extrude({ v2(-3.7, 4.4), v2(-2.6, 4.3), v2(-2.7, 5.2), v2(-3.4, 5.4) }, 0.2, 0.02, tilt * cf(0, 0, z), TORN)
+		b:extrude({ v2(2.6, 8), v2(3.2, 8.1), v2(2.2, 9.1) }, 0.2, 0.02, tilt * cf(0, 0, z + s * 0.25), tone(col, 1.1))
+		b:lathe({ v2(0.14, 0), v2(0, 0.1) }, 7, tilt * cf(3.9, 7.7, z + s * 0.1) * ang(s * pi / 2, 0, 0), c(52, 34, 70))
 		b:tube({ tilt * v3(3.3, 8, z), tilt * v3(2.8, 9.8, s * 0.8), tilt * v3(3.4, 11.2, s * 1.3) }, 0.12, 4, CREAM)
 		b:tube({ tilt * v3(2.8, 9.8, s * 0.8), tilt * v3(2, 10.8, s * 1.2) }, 0.1, 4, CREAM)
 	end
@@ -811,6 +828,7 @@ local land: Types.Land = {
 		},
 		{
 			every = 520,
+			far = true,
 			ahead = 2300,
 			behind = 800,
 			slot = function(t)
@@ -908,7 +926,7 @@ local land: Types.Land = {
 					local p = b:build({
 						smooth = 20,
 						name = name,
-						material = if col then Enum.Material.Neon else nil,
+						material = if col then Enum.Material.Neon else Enum.Material.Cardboard,
 						color = col,
 					})
 					if p then
@@ -920,7 +938,7 @@ local land: Types.Land = {
 			end
 			for i = 1, 2 do
 				table.insert(jobs, function()
-					local p = mountain(60 + i, 430, 250, c(58, 40, 112), c(134, 80, 150), 4):build({
+					local p = mountain(60 + i, 380, 170, c(58, 40, 112), c(134, 80, 150), 4):build({
 						smooth = 8,
 						name = "Mount" .. i,
 					})
@@ -943,7 +961,7 @@ local land: Types.Land = {
 				return t * t * (3 - 2 * t)
 			end
 			-- two mountains stand up first
-			for i, q in { { -420, -200, 0.02 }, { -470, 130, 0.07 } } do
+			for i, q in { { -430, -330, 0.02 }, { -470, 270, 0.07 } } do
 				local part = parts["mount" .. i]
 				if part then
 					local up = spring((p - q[3]) / 0.13) * (1 - ease(0.93, 1))

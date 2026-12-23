@@ -7,11 +7,12 @@ local Kit = script.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Paint = require(Kit.Paint)
+local Stones = require(Kit.Stones)
 local Types = require(script.Parent.Types)
 
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
 local c = Color3.fromRGB
-local pi, cos, sin = math.pi, math.cos, math.sin
+local pi, cos, sin, clamp = math.pi, math.cos, math.sin, math.clamp
 
 local WATER = -4.4
 local WET = Color3.new(0.52, 0.6, 0.82) -- how much of a thing the water gives back
@@ -422,6 +423,8 @@ end
 
 -- Fine lines on the water, painted once.
 local lines: Content? = nil
+local glints: Content? = nil
+local slabs: Content? = nil -- the causeway at the fork is painted, not laid stone by stone
 local function paintWater(): Content?
 	local n = 256
 	local tau = pi * 2
@@ -433,6 +436,35 @@ local function paintWater(): Content?
 		local gap = sin(x * 2 + sin(y * 3) * 1.4) * 0.5 + sin(x * 5 + y * 4) * 0.4
 		local a = math.clamp((w - 0.62) * 3, 0, 1) * math.clamp(gap + 0.1, 0, 1)
 		return 0.72, 0.82, 1, a * 0.36
+	end)
+end
+
+local function paintStars(): Content?
+	local n = 512
+	local rng = Random.new(5)
+	local dots: { [number]: { { number } } } = {}
+	for _ = 1, 150 do
+		local q = {
+			rng:NextNumber(6, n - 6),
+			rng:NextNumber(6, n - 6),
+			rng:NextNumber(0.8, 1.9) ^ 1.4,
+			rng:NextNumber(0.5, 1),
+		}
+		for row = math.floor((q[2] - 6) / 16), math.floor((q[2] + 6) / 16) do
+			dots[row] = dots[row] or {}
+			table.insert(dots[row], q)
+		end
+	end
+	return Paint.image(n, n, function(px: number, py: number)
+		local a = 0
+		for _, q in dots[py // 16] or {} do
+			local dx, dy = px - q[1], py - q[2]
+			local d = dx * dx + dy * dy
+			if d < 36 then
+				a = math.max(a, math.exp(-d / (q[3] * q[3])) * q[4])
+			end
+		end
+		return 0.86, 0.93, 1, a
 	end)
 end
 
@@ -464,18 +496,24 @@ local land: Types.Land = {
 		air = c(88, 126, 208),
 		decay = c(60, 84, 170),
 		mist = c(120, 146, 214),
+		shine = 1,
 		contrast = 0.1,
 		saturation = 0.1,
 	},
 	moon = { dir = v3(-0.62, 0.3, -1), size = 300, water = true },
 	road = ROAD,
 	post = WOOD,
+	dress = function()
+		return slabs
+	end,
 	deep = -7,
 	weather = { kind = "mist", rate = 0.6, color = c(150, 176, 240) },
 	load = function()
 		local jobs: { () -> () } = {}
 		table.insert(jobs, function()
 			lines = paintWater()
+			glints = paintStars()
+			slabs = Stones.paint(4, 4, 0.42, 0.98)
 		end)
 		for i = 1, 3 do
 			table.insert(jobs, function()
@@ -570,6 +608,7 @@ local land: Types.Land = {
 		},
 		{
 			every = 700,
+			far = true,
 			ahead = 2300,
 			behind = 700,
 			slot = function(t)
@@ -589,17 +628,23 @@ local land: Types.Land = {
 		local folder = Instance.new("Folder")
 		folder.Name = "Water"
 		local sheet = Carve.part(folder, v3(2048, 0.1, 2048), cf(0, WATER, 0), c(34, 66, 140))
-		sheet.Transparency = 0.78
-		sheet.Reflectance = 0
+		-- the engine leaves the lower half of a sky dark, so the water gives the upper half back by itself
+		sheet.Transparency = 0.22
+		sheet.Reflectance = 0.9
 		sheet.CastShadow = false
 		sheet.Name = "Sheet"
 		local ripples = Carve.tiles(sheet, Enum.NormalId.Top, lines, 150)
+		-- stars in the water: they do not travel with the road, just like the real ones
+		local stars = Carve.tiles(sheet, Enum.NormalId.Top, glints, 190)
 		return {
 			folder = folder,
 			step = function(_: CFrame, d: number, _: number, time: number)
 				if ripples then
 					ripples.OffsetStudsV = (-d + sin(time * 0.2) * 2) % 150
 					ripples.OffsetStudsU = (time * 0.7) % 150
+				end
+				if stars then
+					stars.Transparency = 0.12 + sin(time * 2.1) * 0.08
 				end
 			end,
 		}
@@ -673,36 +718,48 @@ local land: Types.Land = {
 			return { model = model, parts = parts, drip = drip, emitter = e, rings = rings }
 		end,
 		step = function(big, p, at, time)
-			-- its way, on the map of the road: from far left ahead, under the road, out to the right behind
-			local ways = {
-				v3(-330, -34, -330),
-				v3(-215, -15, -190),
-				v3(-120, -13, -70),
-				v3(-30, -30, 26),
-				v3(70, -27, 92),
-				v3(150, -14, 176),
-				v3(235, -20, 262),
-				v3(320, -60, 330),
+			-- its way: how far to the side, how deep, and how far behind (+) or ahead (-) of the bus at that moment. It comes
+			-- up on the left, swims along, dives under the road in front of the bus and lifts its tail out on the right
+			local ways: { { any } } = {
+				{ -0.2, v3(-560, -40, -20) },
+				{ 0, v3(-400, -30, -60) },
+				{ 0.15, v3(-250, -16, -80) },
+				{ 0.3, v3(-150, -5, -70) },
+				{ 0.42, v3(-108, -3, -60) },
+				{ 0.54, v3(-66, -14, -90) },
+				{ 0.64, v3(4, -35, -130) },
+				{ 0.76, v3(80, -28, -150) },
+				{ 0.88, v3(130, -18, -140) },
+				{ 1, v3(170, -24, -100) },
+				{ 1.2, v3(230, -60, 60) },
 			}
-			local function way(t: number): Vector3
-				local x = math.clamp(t, 0, 1) * (#ways - 1) + 1
-				local i = math.min(math.floor(x), #ways - 1)
-				local k = x - i
-				local p0, p1, p2, p3 = ways[math.max(i - 1, 1)], ways[i], ways[i + 1], ways[math.min(i + 2, #ways)]
-				return 0.5
+			local function way(u: number): Vector3
+				local i = 2
+				while i < #ways - 2 and u >= ways[i + 1][1] do
+					i += 1
+				end
+				local from, to = ways[i][1] :: number, ways[i + 1][1] :: number
+				local k = clamp((u - from) / (to - from), -1, 1)
+				local p0, p1, p2, p3 =
+					ways[i - 1][2] :: Vector3,
+					ways[i][2] :: Vector3,
+					ways[i + 1][2] :: Vector3,
+					ways[i + 2][2] :: Vector3
+				local q = 0.5
 					* (
 						2 * p1
 						+ (p2 - p0) * k
 						+ (2 * p0 - 5 * p1 + 4 * p2 - p3) * k * k
 						+ (3 * p1 - p0 - 3 * p2 + p3) * k * k * k
 					)
+				return q - v3(0, 0, u * 1040 - 620)
 			end
 			local parts = big.parts :: { [string]: MeshPart }
-			local head = p * 1.12
-			local span = 0.227 -- how much of the way its body covers
+			local head = p + 0.08
+			local span = 0.2 -- how much of the way its body covers
 			local cuts = { 0, 0.42, 0.6, 0.76, 0.9, 1 }
 			-- near the end the tail comes up out of the water
-			local up = math.clamp((p - 0.66) / 0.14, 0, 1) * math.clamp((1 - p) / 0.06, 0, 1)
+			local up = clamp((p - 0.74) / 0.1, 0, 1) * clamp((1 - p) / 0.05, 0, 1)
 			up = up * up * (3 - 2 * up)
 			local spine: { Vector3 } = {}
 			for i = 1, 6 do
@@ -741,10 +798,17 @@ local land: Types.Land = {
 						big.drip.CFrame = CFrame.new(to)
 						big.emitter.Rate = if up > 0.3 then 90 else 0
 						if big.rings then
-							local size = 20 + ((time * 0.35) % 1) * 60
-							big.rings.Size = v3(size * 2, 0.6, size * 2)
-							big.rings.CFrame = cf(spine[4].X, WATER + 0.25, spine[4].Z)
-							big.rings.Transparency = 1 - up * 0.5 * (1 - (time * 0.35) % 1)
+							-- foam where the back breaks the water, later round the tail
+							local beat = (time * 0.35) % 1
+							local back = (spine[1] + spine[2]) / 2
+							local out = clamp((back.Y + 13) / 8, 0, 1) * 0.5
+							local tailed = up > 0.02
+							local size = if tailed then 20 + beat * 60 else 30 + beat * 16
+							local along = spine[1] - spine[2]
+							local mid = if tailed then spine[4] else back
+							big.rings.Size = v3(size * 2, 0.6, size * (if tailed then 2 else 5))
+							big.rings.CFrame = cf(mid.X, WATER + 0.3, mid.Z) * ang(0, math.atan2(-along.X, -along.Z), 0)
+							big.rings.Transparency = 1 - math.max(up * 0.5, out) * sin(beat * pi)
 						end
 					end
 				end

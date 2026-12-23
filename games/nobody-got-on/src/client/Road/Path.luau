@@ -44,7 +44,7 @@ end
 
 -- Heading of a branch, s studs behind the fork.
 function Path.branch(s: number): number
-	return 0.62 * ease(16, 150, s)
+	return 0.8 * ease(0, 64, s)
 end
 
 function Path.new(seed: number, length: number): Path

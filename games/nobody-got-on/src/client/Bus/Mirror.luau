@@ -1,7 +1,8 @@
 --!strict
 --[[ Mirror: the big mirror over the windscreen. It really shows the ten seats: a small stage holds a copy of the seats and
-walls and of everybody who sits or stands in the bus, and a camera looks back over it from a little higher than the mirror
-hangs, so that nobody in the back row hides behind row 1. Left stays left, like in a real mirror.
+walls and of everybody who sits or stands in the bus, and a camera looks back over it from high up. The stage cheats so that
+all ten can be told apart: the aisle is wider and the backs of the seats are lower than in the bus. Left stays left, like in a
+real mirror.
 The stage is lit row by row like the bus, so a dark row is dark in the mirror too. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +18,9 @@ Mirror.__index = Mirror
 
 local v3, cf, v2 = Vector3.new, CFrame.new, Vector2.new
 local C = Paints.colour
-local WIDE, TALL = 6.0, 3.1
+local WIDE, TALL = 6.0, 2.9
+local SPREAD = 1.72 -- how much wider the bus is on the stage; nobody gets fatter, they only sit further apart
+local LOW = 0.6 -- the seats are this much lower, so that they do not hide the row behind
 local EVERY = 1 / 24 -- the picture is renewed this often, not with every frame
 
 type Copy = { from: BasePart, to: BasePart, color: Color3, clear: number }
@@ -30,6 +33,7 @@ export type Mirror = typeof(setmetatable(
 		world: WorldModel,
 		figures: { [Model]: Figure },
 		rows: { { part: BasePart, color: Color3 } },
+		walls: { { part: BasePart, color: Color3 } },
 		light: { number },
 		clock: number,
 		dirty: boolean,
@@ -55,7 +59,9 @@ end
 
 function Mirror.new(parent: Instance, seats: { [string]: MeshPart }, scenery: { BasePart }): Mirror
 	local at = BusPlan.MIRROR :: CFrame
-	local home = CFrame.lookAt(at.Position, at.Position + v3(-0.55, -2.9, 7.5)) * CFrame.Angles(0, 0, 0.03)
+	-- a little lower and further forward than the plan says, so that a driver who looks straight ahead has all of it in view
+	local spot = at.Position + v3(0, -0.62, -0.95)
+	local home = CFrame.lookAt(spot, spot + v3(-0.55, -1.7, 7.5)) * CFrame.Angles(0, 0, 0.03)
 	local glass = Carve.part(parent, v3(WIDE, TALL, 0.08), home, Color3.fromRGB(30, 34, 52))
 	glass.Name = "MirrorGlass"
 	glass.CastShadow = false
@@ -137,23 +143,29 @@ function Mirror.new(parent: Instance, seats: { [string]: MeshPart }, scenery: { 
 	world.Parent = view
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 27
-	cam.CFrame = CFrame.lookAt(v3(0, 12.6, -30), v3(0, 3.55, 2.5))
+	cam.CFrame = CFrame.lookAt(v3(0, 19, -34), v3(0, 2.5, 0))
 	cam.Parent = view
 	view.CurrentCamera = cam
 
-	local rows = {}
+	local rows, walls: { { part: BasePart, color: Color3 } } = {}, {}
 	for key, seat in seats do
 		local row = tonumber(string.sub(key, 1, 1)) :: number
 		local copy = seat:Clone()
-		copy.CFrame = flip(seat.CFrame)
+		local here = flip(seat.CFrame)
+		copy.Size = seat.Size * v3(1, LOW, 1)
+		copy.CFrame = here * cf(0, -seat.Size.Y / 2 * (1 - LOW), 0)
+			+ v3(here.X * (SPREAD - 1), (BusPlan.SEAT_Y :: number) * (1 - LOW), 0)
 		copy.Parent = world
 		table.insert(rows, { part = copy :: BasePart, color = copy.Color, row = row } :: any)
 	end
 	for _, part in scenery do
 		local copy = part:Clone()
 		copy:ClearAllChildren()
-		copy.CFrame = flip(part.CFrame)
+		local here = flip(part.CFrame)
+		copy.Size = part.Size * v3(SPREAD, 1, 1)
+		copy.CFrame = here + v3(here.X * (SPREAD - 1), 0, 0)
 		copy.Parent = world
+		table.insert(walls, { part = copy, color = copy.Color })
 	end
 	return setmetatable({
 		glass = glass,
@@ -162,6 +174,7 @@ function Mirror.new(parent: Instance, seats: { [string]: MeshPart }, scenery: { 
 		world = world,
 		figures = {},
 		rows = rows,
+		walls = walls,
 		light = { 1, 1, 1, 1, 1 },
 		clock = 0,
 		dirty = true,
@@ -238,6 +251,15 @@ function Mirror.lamp(self: Mirror, row: number, k: number)
 			r.part.Color = Color3.new(c.R * dim.R, c.G * dim.G, c.B * dim.B)
 		end
 	end
+	local sum = 0
+	for _, q in self.light do
+		sum += q / 5
+	end
+	dim = Color3.fromRGB(58, 62, 104):Lerp(Color3.new(1, 1, 1), sum)
+	for _, r in self.walls do
+		local c = r.color
+		r.part.Color = Color3.new(c.R * dim.R, c.G * dim.G, c.B * dim.B)
+	end
 end
 
 -- True while this camera can see the glass: the design's "the mirror shows it" starts here.
@@ -268,14 +290,16 @@ function Mirror.step(self: Mirror, dt: number, camera: Camera)
 		if not first then
 			continue
 		end
-		local row = rowOf(first.from.Position.Z)
+		local root = f.model.PrimaryPart or first.from
+		local aside = v3(-root.Position.X * (SPREAD - 1), 0, 0)
+		local row = rowOf(root.Position.Z)
 		local lit = self.light[row]
 		local tint = if math.abs(lit - f.lit) > 0.02
 			then Color3.fromRGB(58, 62, 104):Lerp(Color3.new(1, 1, 1), lit)
 			else nil
 		f.lit = if tint then lit else f.lit
 		for _, p in f.parts do
-			p.to.CFrame = flip(p.from.CFrame)
+			p.to.CFrame = flip(p.from.CFrame) + aside
 			if tint then
 				p.to.Color = Color3.new(p.color.R * tint.R, p.color.G * tint.G, p.color.B * tint.B)
 			end

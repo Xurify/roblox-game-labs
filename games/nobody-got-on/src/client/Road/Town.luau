@@ -6,7 +6,7 @@ behind the roofs, as tall as a hill, and hangs up a star with his long pole. ]]
 local Kit = script.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
-local Paint = require(Kit.Paint)
+local Stones = require(Kit.Stones)
 local Types = require(script.Parent.Types)
 
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -797,26 +797,13 @@ local land: Types.Land = {
 	moon = { dir = v3(0.22, 0.5, -1), size = 150 },
 	road = ROAD,
 	post = IRON,
+	dress = function()
+		return cobbles
+	end,
 	deep = -3,
 	weather = { kind = "rain", rate = 0.45, color = c(176, 194, 240) },
 	load = function()
-		-- cobbles: rows of rounded stones, wet on top
-		local n = 256
-		cobbles = Paint.image(n, n, function(px: number, py: number)
-			local rows = 9
-			local fy = py / n * rows
-			local row = math.floor(fy)
-			local fx = px / n * 7 + (row % 2) * 0.5 + sin(row * 2.4) * 0.12
-			local col = math.floor(fx) % 7
-			local x, y = fx % 1 - 0.5, fy % 1 - 0.5
-			local d = Paint.roundBox(x * 1.3, y, 0.58, 0.42, 0.2)
-			local id = math.noise(col * 3.7 + 0.5, row * 5.3 + 0.5, 7)
-			local k = clamp(-d * 9, 0, 1)
-			local light = 0.34 + k * (0.42 + id * 0.36)
-			-- a wet shine on the upper edge
-			light += clamp(1 - math.abs(y + 0.24) * 9, 0, 1) * k * clamp(0.4 - math.abs(x), 0, 1) * 0.6
-			return light * 0.95, light * 0.97, light * 1.06, 1
-		end)
+		cobbles = Stones.paint(9, 7, 0.34, 0.76)
 		local jobs: { () -> () } = {}
 		table.insert(jobs, function()
 			local p = finish("street", street(), { smooth = 80, uv = 14 })
@@ -954,6 +941,7 @@ local land: Types.Land = {
 		},
 		{
 			every = 590,
+			far = true,
 			ahead = 1900,
 			behind = 700,
 			slot = function(t)

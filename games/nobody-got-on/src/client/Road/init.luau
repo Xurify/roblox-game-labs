@@ -316,6 +316,7 @@ local function put(
 		s = s,
 		move = opt.move,
 		ground = opt.ground == true,
+		far = false,
 		lamp = opt.lamp,
 		lampColor = opt.lampColor,
 	}
@@ -392,7 +393,7 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 	local done = true
 	for index, layer in scene.land.layers do
 		local first = math.ceil((d - layer.behind) / layer.every)
-		local last = math.floor(math.min(d + layer.ahead, scene.limit) / layer.every)
+		local last = math.floor(math.min(d + layer.ahead, if layer.far then math.huge else scene.limit) / layer.every)
 		if scene.to[index] < scene.from[index] or scene.to[index] < first then
 			scene.from[index], scene.to[index] = first, first - 1
 		end
@@ -408,7 +409,11 @@ local function stream(self: Road, scene: Scene, d: number, most: number): boolea
 				near = nearMoment(scene, s),
 				rng = rng,
 				put = function(template, at, scale, tint, o)
-					return put(self, scene, template, s, at, scale, tint, o)
+					local item = put(self, scene, template, s, at, scale, tint, o)
+					if item then
+						item.far = layer.far == true
+					end
+					return item
 				end,
 				pose = function(at: number)
 					return scene.path:pose(at)
@@ -512,7 +517,9 @@ function Road.setLeg(self: Road, name: string, seed: number, length: number)
 		else
 			scene.limit = math.huge
 			for i, layer in scene.land.layers do
-				scene.to[i] = math.min(scene.to[i], math.floor((last.from + last.length + 4) / layer.every))
+				if not layer.far then
+					scene.to[i] = math.min(scene.to[i], math.floor((last.from + last.length + 4) / layer.every))
+				end
 			end
 		end
 		self.moved = true
@@ -653,10 +660,12 @@ function Road.setFork(self: Road, on: boolean)
 	self.forkAt = e
 	scene.limit = e + 4
 	drop(self, scene, function(item)
-		return item.slot <= e + 4
+		return item.far or item.slot <= e + 4
 	end)
 	for i, layer in scene.land.layers do
-		scene.to[i] = math.min(scene.to[i], math.floor((e + 4) / layer.every))
+		if not layer.far then
+			scene.to[i] = math.min(scene.to[i], math.floor((e + 4) / layer.every))
+		end
 	end
 	self.moved = true
 end
@@ -863,6 +872,11 @@ function Road.step(self: Road, dt: number)
 		scene.statics.step(frame, d, dt, time)
 	end
 	lamps(self, scene, d, dt)
+	local roof = false
+	for _, q in self.zones do
+		roof = roof or math.abs(q.s - d) < 66
+	end
+	self.weather:cover(roof)
 
 	-- the place of the next (or last) stop
 	local place = self.place

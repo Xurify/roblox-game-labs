@@ -13,6 +13,7 @@ export type Item = {
 	slot: number, -- s of its slot, and its place seen from there
 	at: CFrame,
 	ground: boolean,
+	far: boolean,
 	move: ((ahead: number, time: number) -> CFrame)?, -- things that turn or stand up
 	lamp: Vector3?, -- a light hangs here
 	lampColor: Color3?,
@@ -32,7 +33,8 @@ export type Context = {
 	put: (template: MeshPart?, at: CFrame, scale: number?, tint: Color3?, o: Options?) -> Item?,
 	pose: (s: number) -> CFrame,
 }
-export type Layer = { every: number, ahead: number, behind: number, slot: (ctx: Context) -> () }
+-- far: so far out that it also stands behind a fork, where the road itself is not known yet
+export type Layer = { every: number, ahead: number, behind: number, far: boolean?, slot: (ctx: Context) -> () }
 export type Weather = { kind: ("none" | "rain" | "mist" | "dust")?, color: Color3?, rate: number? }
 export type Moment = {
 	at: number, -- where in the leg, 0 to 1
@@ -55,6 +57,7 @@ export type Land = {
 	weather: Weather?,
 	moment: Moment?,
 	road: { { any } }, -- cross-section of the road, for the fork
+	dress: (() -> Content?)?, -- a repeating picture for it
 	post: Color3, -- colour of the wood of the signs
 	deep: number?, -- the fork mesh reaches down to here
 }
