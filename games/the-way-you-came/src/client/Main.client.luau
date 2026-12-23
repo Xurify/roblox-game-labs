@@ -538,11 +538,12 @@ handlers.broken = function(d: any)
 	from(if d.by == "crash" then "crash" else "break", at)
 	Hud.smash(d.owner .. ":" .. d.k, if d.other then d.owner .. ":" .. d.other else nil)
 	if d.owner == me.UserId then
-		if d.by == "crash" then
-			Hud.crash(d.pay)
-		else
-			Hud.snap(d.pay)
-		end
+		-- the tape comes when the beads burst: first you see the wood fly
+		task.delay(0.28, function()
+			if world == w and Watch.state == "in" then
+				(if d.by == "crash" then Hud.crash else Hud.snap)(d.pay)
+			end
+		end)
 	end
 	Watch.log("broken", d)
 end

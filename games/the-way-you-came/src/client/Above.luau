@@ -362,7 +362,7 @@ function Above.play(o: Play): () -> ()
 			for i = -1, 1, 2 do
 				local c = part(
 					f,
-					v3(0.14, 0.06, 0.78),
+					v3(0.19, 0.06, 1.05),
 					cf(at) * CFrame.Angles(0, i * math.pi / 4, 0),
 					Color3.fromRGB(226, 34, 18),
 					Mat.Neon
@@ -376,17 +376,17 @@ function Above.play(o: Play): () -> ()
 			for i = 1, if e.what == "crash" then 22 else 13 do
 				local chip = part(
 					f,
-					v3(rng:NextNumber(0.07, 0.13), 0.06, rng:NextNumber(0.25, 0.62)),
+					v3(rng:NextNumber(0.12, 0.2), 0.08, rng:NextNumber(0.4, 1)),
 					cf(0, -300, 0),
-					if i % 3 == 0 then Color3.fromRGB(255, 92, 40) else Color3.fromRGB(236, 178, 108),
+					if i % 2 == 0 then Color3.fromRGB(255, 62, 30) else Color3.fromRGB(236, 178, 108),
 					Mat.Neon
 				)
 				chip.CastShadow = false
 				local a = rng:NextNumber(0, math.pi * 2)
-				local out = rng:NextNumber(1.6, 5.2)
+				local out = rng:NextNumber(2, 6.5)
 				table.insert(chips, {
 					part = chip,
-					v = v3(math.cos(a) * out, rng:NextNumber(3, 8), math.sin(a) * out),
+					v = v3(math.cos(a) * out, rng:NextNumber(4, 10), math.sin(a) * out),
 					spin = rng:NextUnitVector() * rng:NextNumber(6, 16),
 				})
 			end
@@ -425,7 +425,7 @@ function Above.play(o: Play): () -> ()
 			local pop = 1 + math.clamp(1 - (t - m.t) / math.max(0.1, (o.to - o.from) * 0.03), 0, 1) * 0.6
 			for _, p in m.parts do
 				p.Transparency = if on then 0 else 1
-				p.Size = v3(0.14, 0.06, 0.78 * pop)
+				p.Size = v3(0.19, 0.06, 1.05 * pop)
 			end
 			if m.gui then
 				m.gui.Visible = on

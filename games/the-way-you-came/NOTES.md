@@ -24,6 +24,9 @@ The design is docs/design.md. The rules in code are docs/rules.md. What server a
 - `src/client/Hud`, `Title`, `Caught`, `Result`, `Settings`: the screens. Kit/Sewing draws all of them. Above is the model of the house seen from above.
 - `src/client/Watch`: what tests can read: state, world, path, and `beats`, a list of what happened and when.
 - Hands never uses the mouse directly: look speed changes what Roblox's own camera just turned, so mouse, thumb and stick feel the same.
+- A break: `World.hear("broken")` calls `impact` (lamps dip, short stop, kick), `Behind.Line.burst` and `Doll.burst` (pieces, red glow). `Hud.smash` does the beads, `Above.play` the same burst on the map.
+- Eyes: `Doll.eyes`. `World.step` opens them at 6.5 studs in plain sight, the server's "close" again, `Behind.Line.stare` and `World.dread` in the caught moment.
+- `Client/Bust` draws the head for the beads from the real character. Carved meshes stay invisible in a ViewportFrame, so the head there is a plain egg with the face painted over it.
 - One clock: `workspace:GetServerTimeNow()`. Pausing moves every start time by the length of the pause.
 
 ## Learned the hard way

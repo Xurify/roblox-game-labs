@@ -1022,6 +1022,9 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 end
 
 function World.destroy(self: World)
+	if self.light then
+		self.light()
+	end
 	drop(self)
 	letGo(self)
 	for _, l in self.lines do

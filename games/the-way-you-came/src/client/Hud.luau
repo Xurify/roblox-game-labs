@@ -167,7 +167,7 @@ local function goalTape(u: any)
 	t.root.ZIndex = 3
 	u.goal = t
 	if allIcon then
-		local size = px(26, 46)
+		local size = px(34, 62)
 		local s = if allIcon == "button"
 			then Sewing.button(t.root, size)
 			else Sewing.icon(t.root, allIcon, size, Sewing.gold)
