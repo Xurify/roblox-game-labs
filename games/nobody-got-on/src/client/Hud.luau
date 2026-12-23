@@ -228,7 +228,7 @@ local function sign(name: string, words: string, x: number, colour: string, lett
 	local function small(on: boolean)
 		post.Visible, word.Visible, rim.Visible = not on, not on, not on
 		f.Size = if on then UDim2.fromOffset(140, 66) else UDim2.fromOffset(290, 118)
-		f.Position = if on then UDim2.fromScale(if x < 0.5 then 0.345 else 0.7, 0.4) else UDim2.fromScale(x, 0.3)
+		f.Position = if on then UDim2.fromScale(if x < 0.5 then 0.315 else 0.7, 0.4) else UDim2.fromScale(x, 0.3)
 		money.Position = UDim2.fromScale(0.02, if on then 0.24 else 0.53)
 		c.Position = UDim2.fromScale(0.54, if on then 0.44 else 0.73)
 	end
