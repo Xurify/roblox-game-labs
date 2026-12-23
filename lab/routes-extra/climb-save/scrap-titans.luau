@@ -17,7 +17,9 @@ return function(Lab)
 	local e = os.clock() + 14
 	repeat task.wait(0.05) until Lab.find("OpenBox") or os.clock() > e
 	Lab.wait(0.6) Lab.key("Return")
-	Lab.wait(3) Lab.key("V") Lab.wait(0.6) state("after V")
+	e = os.clock() + 10
+	repeat task.wait(0.05) until rung >= 1 or os.clock() > e
+	Lab.key("V") Lab.wait(0.8) state("after V")
 	for i = 1, 2 do
 		e = os.clock() + 12
 		repeat task.wait(0.05) until rung >= i or os.clock() > e
