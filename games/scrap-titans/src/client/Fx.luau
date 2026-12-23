@@ -521,28 +521,15 @@ local EMBER = rgb(255, 92, 30)
 local SOOT = rgb(150, 146, 150)
 local DUST = rgb(226, 214, 174)
 
+-- Soft smoke that hugs the ground and thins out at once. A few sources take turns.
+local mists: { ParticleEmitter } = {}
+local turn = 0
 local function dust(pos: Vector3, n: number, power: number, size: number)
-	for i = 1, n do
-		local a = i / n * math.pi * 2 + math.random() * 0.8
-		bit("puff", pos + V(math.cos(a), 0.2, math.sin(a)) * size * 0.4, {
-			vel = V(math.cos(a) * power, 1.5 + math.random() * 2.5, math.sin(a) * power),
-			drag = 3.6,
-			size = size * (0.35 + math.random() * 0.3),
-			to = size * (0.8 + math.random() * 0.6),
-			c0 = DUST,
-			c1 = rgb(208, 212, 164),
-			life = 0.45 + math.random() * 0.25,
-			fade = 0.35,
-		})
-	end
-end
-
--- Soft smoke that hugs the ground and thins out at once.
-local mist: ParticleEmitter? = nil
-local function haze(pos: Vector3, k: number)
-	local e = mist
+	turn = turn % 8 + 1
+	local e = mists[turn]
 	if not e then
 		local p = Instance.new("Part")
+		p.Name = "Dust"
 		p.Anchored = true
 		p.CanCollide = false
 		p.CanQuery = false
@@ -550,25 +537,23 @@ local function haze(pos: Vector3, k: number)
 		p.Transparency = 1
 		p.Size = V(1, 0.2, 1)
 		p.Parent = workspace
-		local made = Instance.new("ParticleEmitter")
-		made.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		made.Rate = 0
-		made.Drag = 5
-		made.Lifetime = NumberRange.new(0.35, 0.6)
-		made.SpreadAngle = Vector2.new(180, 6)
-		made.EmissionDirection = Enum.NormalId.Front
-		made.Color = ColorSequence.new(DUST)
-		made.LightInfluence = 1
-		made.Parent = p
-		mist, e = made, made
+		e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Rate = 0
+		e.Drag = 4
+		e.Lifetime = NumberRange.new(0.35, 0.7)
+		e.SpreadAngle = Vector2.new(180, 8)
+		e.EmissionDirection = Enum.NormalId.Front
+		e.Color = ColorSequence.new(DUST)
+		e.LightInfluence = 1
+		e.Transparency = NumberSequence.new(0.55, 1)
+		e.Parent = p
+		mists[turn] = e
 	end
-	if e then
-		(e.Parent :: Part).Position = pos + V(0, 0.8, 0)
-		e.Speed = NumberRange.new(20 * k, 40 * k)
-		e.Size = NumberSequence.new(2.4 * k, 5 * k)
-		e.Transparency = NumberSequence.new(0.6, 1)
-		e:Emit(26)
-	end
+	(e.Parent :: Part).Position = pos + V(0, size * 0.3, 0)
+	e.Speed = NumberRange.new(power * 0.6, power * 1.3)
+	e.Size = NumberSequence.new(size * 0.7, size * 1.5)
+	e:Emit(math.ceil(n * 1.6))
 end
 
 local function shards(pos: Vector3, n: number, color: Color3, power: number, size: number)
@@ -1497,7 +1482,7 @@ function Fx.init()
 		local at = rig.pos - V(0, 9.5 * rig.k, 0)
 		Sfx.play("dropin", { at = rig.pos, range = 420, pitch = 1.15 - rig.k * 0.14 })
 		-- low, light and gone in half a second: you must see who has landed
-		haze(at, rig.k)
+		dust(at, 16, 28 * rig.k, 3 * rig.k)
 		bit("ring", at + V(0, 0.6, 0), {
 			size = 8 * rig.k,
 			to = 58 * rig.k,

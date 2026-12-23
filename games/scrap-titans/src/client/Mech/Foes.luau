@@ -1537,14 +1537,14 @@ S.perchworks = function(b: B)
 	turn(b, at(0, -0.1, 0), { { 1.2, -0.3 }, { 1.34, -0.2 }, { 1.34, 0.1 }, { 1.1, 0.24 }, { 0.8, 0.26 } }, 20, BRASS)
 	form(
 		b,
-		at(0, 2.3, 0) * DOWN,
-		{ { 0, 1.5, 1.7 }, { 0.5, 1.0, 1.1 }, { 2.3, 0.9, 1.0 } },
+		at(0, 1.5, 0) * DOWN,
+		{ { 0, 1.3, 1.5 }, { 0.4, 1.0, 1.1 }, { 1.5, 0.9, 1.0 } },
 		DARK,
 		{ r = 0.3, bevel = 0.1 }
 	)
 	bellows(b, V(0, 0.2, 0), V(0, 1.0, 0), 0.82, 0.76, 3, Color3.fromRGB(255, 142, 44), 14)
 	for _, s in { -1, 1 } do
-		b:lathe({ V2(0.12, 0), V2(0.12, 1.9) }, 8, at(s * 0.9, 0.1, 0.3) * rot(0, 0, s * 0.16), STEEL)
+		b:lathe({ V2(0.12, 0), V2(0.12, 1.3) }, 8, at(s * 0.9, 0.1, 0.3) * rot(0, 0, s * 0.16), STEEL)
 	end
 end
 S.mast = function(b: B) -- a braced arm from the pack to the gun beside your head

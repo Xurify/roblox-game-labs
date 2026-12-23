@@ -314,9 +314,9 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 		if b.big and ax <= 1 and dy >= 1 and scheme.pod then
 			big *= MOUNT
 			if ax == 0 then
-				worn = CFrame.new(2.35, -1.9, 0.5)
+				worn = CFrame.new(2.5, -2.15, 0.6)
 			else
-				worn = CFrame.new(0.35 * side, -0.4, if kind == "weapon" then 0 else -0.62 * (b.big :: number))
+				worn = CFrame.new(0.6 * side, -0.4, if kind == "weapon" then 0 else -0.62 * (b.big :: number))
 			end
 		elseif group ~= "torso" and ax >= 3 then
 			worn = CFrame.new(-PULL * side, 0, 0)
@@ -377,17 +377,17 @@ function Look.pieces(blocks: { any }, scheme: Scheme): { Piece }
 			local lift = CFrame.new(0, 3.5, 0)
 			put("hull", nil, { tint = tintOver or scheme.main })
 			put("hulltrim", nil, { tint = scheme.second })
-			-- plates in the colours of whoever they came from
+			-- the side plates come in the colours of whoever they came from; the face stays your own
 			local function coat(x: number, y: number, plain: Color3): Color3
 				local p = at[k3(b.x + x, b.y + y, b.z - 1)]
 				return if p and p.id == "plate" and p.paint then (Defs.look(p.id, nil, p.paint)) else plain
 			end
 			for _, s in { "", "L" } do
 				local x = if s == "" then 1 else -1
-				put("yoke" .. s, nil, { tint = coat(x, 0, scheme.main) })
+				put("yoke" .. s, nil, { tint = scheme.main })
 				put("sideplate" .. s, nil, { tint = coat(x, -1, scheme.second) })
 			end
-			put("keel", nil, { tint = coat(0, -1, scheme.second) })
+			put("keel", nil, { tint = scheme.second })
 			put("hullworks", nil, { tint = WHITE })
 			put("hullsoft", nil, { tint = WHITE })
 			put("hullglow", nil, { glow = true, tint = scheme.eye })

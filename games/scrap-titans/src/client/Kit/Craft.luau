@@ -136,8 +136,11 @@ function Craft.form(b: B, cf: CFrame, st: { { number } }, color: Color3, form: F
 	if r0 >= 0.3 and Craft.unit == 1 then
 		seg += 1
 	end
-	if #st >= 4 and not o.hard then
-		st = flow(st, math.max(0.24, (last[1] - first[1]) / (if Craft.unit > 1 then 7 else 14)))
+	if Craft.unit > 1 and r0 < 4 then
+		seg = math.min(seg, 2)
+	end
+	if #st >= 4 and not o.hard and Craft.unit < 6 then
+		st = flow(st, math.max(0.24, (last[1] - first[1]) / (if Craft.unit > 1 then 4 else 14)))
 	end
 	local bevel = math.min(o.bevel or 0.2, (last[1] - first[1]) * 0.45, size * 0.45)
 	local lit, face, dark = color, mul(color, o.face or FACE), mul(color, CREASE)
@@ -357,7 +360,8 @@ function Craft.turn(b: B, cf: CFrame, profile: { { any } }, sides: number, color
 		wide = math.max(wide, p[1])
 	end
 	if sides > 8 then -- big rims are seen from close by and need more corners
-		sides = math.max(sides, math.min(40, 2 * math.floor(6 + wide / Craft.unit * 10)))
+		local most = if #profile > 16 then 12 elseif #profile > 12 then 20 else 40
+		sides = math.max(math.min(sides, most), math.min(most, 2 * math.floor(5 + wide / Craft.unit * 8)))
 	end
 	for i, p in profile do
 		pts[i] = V2(p[1], p[2])

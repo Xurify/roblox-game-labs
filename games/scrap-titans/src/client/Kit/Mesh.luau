@@ -434,9 +434,6 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		lo, hi = lo:Min(v), hi:Max(v)
 	end
 	local mid = (lo + hi) / 2
-	if nf > 5500 then
-		warn("TRIS", o.name, nf)
-	end
 	-- Weld corners by position so separately built pieces still shade smoothly where they meet.
 	local keyOf: { Vector3 } = {}
 	local groups: { [Vector3]: { number } } = {}

@@ -429,7 +429,7 @@ local function dress(rig: Rig)
 				local mesh, offset = pieceMesh(piece, folder)
 				if mesh then
 					mesh.Material = if i == 1 then Enum.Material.Neon else Enum.Material.ForceField
-					mesh.Transparency = if i == 1 then 0.8 else 0
+					mesh.Transparency = if i == 1 then 0.84 else 0
 					mesh.CastShadow = false
 					local s: Shell = {
 						mesh = mesh,
@@ -1147,7 +1147,7 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 			for _, s in rig.shells do
 				if s.hollow then
 					s.mesh.Transparency = 0.62
-					TweenService:Create(s.mesh, TweenInfo.new(0.5), { Transparency = 0.8 }):Play()
+					TweenService:Create(s.mesh, TweenInfo.new(0.5), { Transparency = 0.84 }):Play()
 					if cb then
 						cb((torso * CFrame.new(4 * k * s.piece.side, 0, 0)).Position)
 					end

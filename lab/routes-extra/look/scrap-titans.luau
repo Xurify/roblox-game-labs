@@ -46,18 +46,22 @@ return function(Lab)
 	local m = mech(true)
 	around(m, "start_front", 28, 3, 25, -1) around(m, "start_side", 88, 2, 25, -1) around(m, "start_back", 205, 4, 25, -1)
 	around(m, "start_near", 16, 1.5, 11, 1) around(m, "start_low", 32, -5, 19, 0, 50)
+	hud(true) Lab.cam() Lab.wait(0.2) Lab.shot("play_start")
+	hud(false)
 	local mid = Vector3.new(-4800, 0, -6000)
 	Lab.cam(mid + Vector3.new(-30, 7, 66), mid + Vector3.new(-60, 4, 38), 50) Lab.wait(0.15) Lab.shot("world_prop")
 	Lab.cam(mid + Vector3.new(-66, 7, 22), mid + Vector3.new(-84, 8, -26), 55) Lab.wait(0.15) Lab.shot("world_head")
 	Lab.cam(mid + Vector3.new(52, 8, 14), mid + Vector3.new(84, 8, -32), 55) Lab.wait(0.15) Lab.shot("world_boot")
 	Lab.cam(mid + Vector3.new(-26, 9, -40), mid + Vector3.new(-62, 8, -66), 55) Lab.wait(0.15) Lab.shot("world_knee")
 	Lab.cam(mid + Vector3.new(0, 14, -120), mid + Vector3.new(-4, 34, -260), 55) Lab.wait(0.15) Lab.shot("world_hands")
-	hud(true) Lab.cam() Lab.wait(0.2) Lab.shot("play_start")
+	workspace.Map:SetAttribute("Storm", true) Lab.wait(3.2) Lab.cam(mid + Vector3.new(20, 9, 92), mid + Vector3.new(-20, 14, -40), 65) Lab.wait(0.2) Lab.shot("storm")
+	workspace.Map:SetAttribute("Storm", false)
+	hud(true) Lab.cam()
 	for i = 1, 4 do
 		within(14, function() return rung >= i end)
 		if i > 1 then
-			Lab.wait(1.2)
-			if i == 4 then hud(false) around(mech(false), "foe4", -30, 3, 30, -1.4) end
+			Lab.wait(0.9)
+			if i == 4 then Lab.wait(1.6) hud(false) around(mech(false), "foe4", 24, 3, 30, -1.4) end
 			remotes.Tester:FireServer("climb", "next") Lab.wait(0.7)
 		end
 		local was = worn

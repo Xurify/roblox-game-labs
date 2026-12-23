@@ -205,6 +205,9 @@ local function vine(b: B, from: Vector3, out: Vector3, len: number, seed: number
 	local across = out:Cross(Vector3.yAxis).Unit
 	strand(b, from, out, len, seed, 1.1)
 	strand(b, from + across * 0.9, out, len * 0.62, seed + 31, 0.95)
+	if len < 6 then
+		return
+	end
 	strand(b, from - across * 1.1 + V(0, 0.1, 0), out, len * 0.42, seed + 57, 0.85)
 end
 -- A flower: petals around a button, facing up and a little to one side.
@@ -492,23 +495,26 @@ local function grasp(b: B)
 		{ bevel = 0.24, line = 0.4, round = 0.8 }
 	)
 	b:blob(V(9, 7, 12), 2, at(0, 0.6, -4), rgb(96, 108, 74)) -- the earth it closed on
+	for i = 0, 2 do -- the rods that once moved it
+		local a = i / 3 * 2 * pi + 0.5
+		b:lathe(
+			{ V2(0.9, 0), V2(0.9, 1.1), V2(0.6, 1.3), V2(0, 1.3) },
+			10,
+			at(math.cos(a) * 1.9, 4.4 + math.sin(a) * 1.9, 12.2) * rot(pi / 2, 0, 0),
+			BRONZE
+		)
+	end
 	for i = 0, 3 do
 		local x = -3.9 + i * 2.6
 		local lift = if i == 0 then -0.5 elseif i == 3 then -0.9 else 0
-		Craft.hinge(b, at(x, 7.6 + lift, -0.6) * XAX, 1.75, 2.5)
-		form(
-			b,
-			at(x, 7.8 + lift, -0.6) * rot(0.1, 0, 0),
-			{ { 0, 2.3, 3.0 }, { 1, 2.5, 3.3 }, { 5, 2.5, 3.1 }, { 6, 2.2, 2.7 } },
-			ENAMEL,
-			{
-				r = 1.1,
-				bevel = 0.5,
-				seg = 3,
-				face = 0.93,
-			}
+		b:lathe(
+			{ V2(1.2, -1.24), V2(1.7, -1.1), V2(1.7, 1.1), V2(1.2, 1.24) },
+			12,
+			at(x, 7.6 + lift, -0.6) * XAX,
+			BRONZE
 		)
-		Craft.hinge(b, at(x, 8.2 + lift, -6.9) * XAX, 1.4, 2.5)
+		b:box(V(2.5, 3.1, 6.2), 0.8, at(x, 7.8 + lift, -0.6) * rot(0.1, 0, 0) * at(0, 0, -3), Craft.mul(ENAMEL, 0.95))
+		b:lathe({ V2(1, -1.24), V2(1.5, -1.1), V2(1.5, 1.1), V2(1, 1.24) }, 12, at(x, 8.2 + lift, -6.9) * XAX, BRONZE)
 		form(
 			b,
 			at(x, 8.0 + lift, -7.0) * rot(-0.95, 0, 0),
@@ -517,7 +523,8 @@ local function grasp(b: B)
 			{
 				r = 1.0,
 				bevel = 0.5,
-				seg = 3,
+				seg = 1,
+				hard = true,
 				face = 0.93,
 			}
 		)
@@ -529,7 +536,8 @@ local function grasp(b: B)
 			{
 				r = 1.0,
 				bevel = 0.5,
-				seg = 3,
+				seg = 1,
+				hard = true,
 				face = 0.93,
 			}
 		)
@@ -641,9 +649,12 @@ local function dreamer(b: B)
 		seg = 3,
 		face = 0.93,
 	})
-	for i = -2, 2 do
-		b:box(V(0.7, 2.6, 0.6), 0.2, f * at(i * 2, 3.6, -5.7), SHADE)
+	local smile = {}
+	for i = 0, 8 do
+		local t = i / 8 * 2 - 1
+		table.insert(smile, f * V(t * 3.6, 3.0 + t * t * 1.1, -5.75))
 	end
+	b:tube(smile, 0.3, 7, SHADE)
 	for s = -1, 1, 2 do
 		Craft.drum(b, f * at(s * 11.2, 9, 0) * rot(0, 0, -s * pi / 2), 4, 2.4, BRONZE, FADED, 24)
 		local lid = {}
@@ -1048,13 +1059,13 @@ local function sleeperArm(b: B, s: number)
 			{ 1.6, 0.98, 1.0 },
 			{ 2.05 * long, 0.86, 0.86 },
 		}, ENAMEL, { r = 0.42, bevel = 0.18, seg = 3, face = 0.93 })
-		b:blob(V(0.92, 0.92, 0.92), 2, at(bend), SHADE)
+		b:blob(V(0.94, 0.94, 0.94), 1, at(bend), FADED)
 		form(b, CFrame.lookAt(bend, tip), {
 			{ 0, 0.8, 0.8 },
 			{ 0.3, 0.96, 0.96 },
 			{ 0.9, 0.9, 0.86 },
 			{ 1.35 * long, 0.56, 0.54 },
-		}, FADED, { r = 0.42, bevel = 0.2, seg = 3, face = 0.93 })
+		}, ENAMEL, { r = 0.42, bevel = 0.2, seg = 3, face = 0.93 })
 	end
 	-- the thumb lies over the edge
 	form(b, CFrame.lookAt(V(s * 4.6, 4.7, -6.2), V(s * 3.6, 5.1, -8.0)), {
@@ -1062,7 +1073,7 @@ local function sleeperArm(b: B, s: number)
 		{ 0.5, 1.1, 1.14 },
 		{ 1.6, 0.98, 0.98 },
 		{ 2.1, 0.6, 0.6 },
-	}, FADED, { r = 0.44, bevel = 0.2, seg = 3, face = 0.93 })
+	}, ENAMEL, { r = 0.44, bevel = 0.2, seg = 3, face = 0.93 })
 end
 local function sleeperLeg(b: B, s: number)
 	local hip, knee, foot = V(s * 2.7, 1.9, -1.6), V(s * 5.2, 6.0, -8.0), V(s * 6.0, 1.2, -11.2)
@@ -1124,7 +1135,7 @@ end
 
 -- ---------------------------------------------------------------- water, clouds
 local function water(b: B)
-	b:sheet(130, 120, 60, 56, function(x: number, z: number): (number, Color3?)
+	b:sheet(130, 120, 48, 44, function(x: number, z: number): (number, Color3?)
 		local r = math.sqrt((x / 1.08) ^ 2 + z * z) + math.noise(x * 0.04, z * 0.04, 4) * 16
 		local deep = 1 - smooth(18, 52, r)
 		local c = rgb(150, 224, 212):Lerp(rgb(58, 158, 184), deep)
@@ -1189,7 +1200,7 @@ local function cloud(b: B, seed: number)
 		local big = (1 - math.abs(i - 5) / 5.6) * 19 + r:NextNumber(3, 7)
 		local z = r:NextNumber(-5, 5)
 		table.insert(list, { x, big * 0.5, z, big })
-		b:blob(V(big * 1.9, big * 1.7, big * 1.8), 3, at(x, big * 0.5, z), nil)
+		b:blob(V(big * 1.9, big * 1.7, big * 1.8), if math.abs(i - 5) < 2 then 3 else 2, at(x, big * 0.5, z), nil)
 	end
 	PUFFS[seed] = list
 	for i, p in b.p do -- a flat bottom

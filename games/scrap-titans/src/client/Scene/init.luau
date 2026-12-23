@@ -497,6 +497,9 @@ local function dressFloor(inst: Instance, keep: Dress.Keep)
 	end
 	Dress.hide(inst)
 	inst.CastShadow = false
+	if inst.Position.Z > 4000 then
+		return -- the garage has a floor of its own; no grass grows in there
+	end
 	local f = Instance.new("Folder")
 	f.Name = "FloorPaint"
 	f.Parent = root
@@ -523,10 +526,13 @@ end
 -- ---------------------------------------------------------------- public
 Scene.moveBench = Bench.moveTo
 
+local built = false
 function Scene.setCenter(center: Vector3)
 	if (center - Scene.Center).Magnitude > 1 then
 		Scene.Center = center
-		backdrop:PivotTo(at(center))
+		if built then -- while it is still going up it stands at the origin; Scene.start moves it then
+			backdrop:PivotTo(at(center))
+		end
 	end
 end
 
@@ -575,6 +581,7 @@ function Scene.start()
 	paintMarks()
 	buildTemplates()
 	buildBackdrop()
+	built = true
 	backdrop:PivotTo(at(Scene.Center))
 	Dress.on("ScrapFloor", dressFloor)
 	Dress.on("ScrapProp", function(inst, keep)

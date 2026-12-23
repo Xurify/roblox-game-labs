@@ -507,7 +507,7 @@ S.hollowarm = function(b: B)
 		V(0, -2.4, -3.3),
 		V(0, -2.4, -3.8),
 	}, 5)
-	local fat = { 0.2, 1.62, 1.16, 1.22, 1.3, 1.12, 1.0, 0.2 }
+	local fat = { 0.2, 1.62, 1.0, 1.12, 1.3, 1.0, 1.22, 0.2 }
 	b:tube(way, function(t: number): number
 		local q = t * 7
 		local i = math.min(6, math.floor(q))
