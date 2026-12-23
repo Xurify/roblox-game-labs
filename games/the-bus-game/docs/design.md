@@ -94,14 +94,21 @@ If the wall catches the bus, you have one minute to break out together (`story.m
 - **Submarine:** first **all windows have to be shut**, everybody runs. Then it sinks into the green. Lamps, a periscope, leaks that spray, a pump. Homes: a town in shells, a sunken ship with curtains. Fish kids leave through the back lock. Aliens turn into starfish here.
 - Later: wings. That is how the aliens get home.
 
-One town, three heights of water: dry, up to the roofs, over the roofs. The change from wheels to boat happens in the middle of trip 2.
+One town, three heights of water: dry, up to the roofs, over the roofs. The first change from wheels to boat happens in the middle of trip 3, for 30 s.
 
 ## It never ends
-Read `story.md`: trip after trip in the same small town, and after every storm the water stands higher. Wheels on trip 1, a boat from trip 2, a submarine from trip 5, the same houses each time. Harder and stranger without end, and you can start again from any stage you reached. Boat and submarine are part of the run and cost nothing. People talk in short lines while you work, and small stories run through it. All words are in `copy.md`.
+Read `story.md`: trip after trip in the same small town, and after every storm the water stands higher. Stages of five trips: wheels, a boat from trip 6 (a first taste on trip 3), a submarine from trip 11, the same houses each time. Harder and stranger without end, and you can start again from any stage you reached. Boat and submarine are part of the run and cost nothing. People talk in short lines while you work, and small stories run through it. All words are in `copy.md`.
 
-## The bus grows
-Coins buy parts everybody can see: more seats; **stairs and a second floor** (more kids, more to do, needs another pair of paws); a cocoa machine with two taps; a wider door; a winch; paint, curtains, horns.
-**Your bus is as good as the best parts anybody on board owns.** Playing with friends is never a loss, and what you bought stays yours.
+## The workshop: where the bus grows
+The owner: "for the bus upgrades we should go to a store". Yes: a real place, no menu. After each trip you **drive the bus into the workshop** at the edge of the town. A mechanic with a voice and moods of their own runs it.
+- Parts hang on the walls and stand on the floor in full size, each with a price tag. Walk up and you see it on your bus as a chalk outline.
+- Buy it and **put it on yourselves**: carry it, hold it, bolt it. Big parts need two pairs of paws; alone the crane helps. 5 to 10 s, then the bus shakes itself and is different.
+- **Small shelf**, for the next trip only, cheap: spare wheel, thermos, bread for the geese, a bell. **Big parts**, for ever: more seats; a wider door; a cocoa machine with two taps; a winch; brighter lamps; paint, curtains, horns; and the largest, in several pieces over several visits: **stairs and a second floor**.
+- One new part comes into the shop at every stage, visible before under a sheet.
+- The storm waits while you are inside. Nobody has to buy: whoever is ready sits down in the bus, and when all sit, the door opens. With strangers at most 60 s.
+- The workshop is also where you choose your animal, look at your photographs, and start a run. When the town floods, it floats.
+
+Everybody pays with their own coins and keeps what they bought. **On the road the bus has the best parts of everybody on board.** Playing with friends is never a loss. A first part is affordable after trip 1, then about every second trip, the second floor after about three evenings.
 Never power for real money. No daily limits, no streaks.
 
 ## Why again
@@ -119,8 +126,8 @@ A handmade storybook. A small, warm, lit bus in a big world. It begins in golden
 On screen: almost nothing. Signs use only the words in `copy.md`. Speech bubbles and the radio follow the rules in `story.md`.
 
 ## Measured with simulated crews (1, 2 and 3 players)
-- Two careful players: 50 to 60 % of runs reach trip 5, 10 to 15 % trip 10. One alone and three together within 10 points of that.
-- Two careless ones: at most 15 % reach trip 5. Everybody gets to trip 2 and sees the boat.
+- Two careful players: 70 to 80 % of runs that start at trip 1 finish the first stage, 30 to 40 % of runs that start at a stage finish it. One alone and three together within 10 points of that.
+- Two careless ones: at most 25 % finish the first stage. Nearly everybody gets to trip 3 and floats across the river.
 - Open jobs per player: between 0.7 and 2 for 85 % of the time. Nobody without a job for more than 8 s in a row.
 - A careful pair finds 70 to 85 % of the aliens, one who grabs at random at most 30 %.
 - Trip length 6 to 8 min, first trip 3.5 to 4.5 min.
