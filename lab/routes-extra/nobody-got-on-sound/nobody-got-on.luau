@@ -1,5 +1,7 @@
--- Takes the ears to every place of the bus game in three minutes: the hall, the wheel, the back row, the roof, a stop with the
--- door open, the four landscapes with their big quiet thing, the fork, the cord, home and lost. Use it with sound_play.py.
+-- Takes the ears to every place of the bus game. Use it with sound_play.py, which sets PART:
+--   a  the hall, the wheel, the back row, the roof, the sea with its whale, the fork      (90 s)
+--   b  a stop with the door open, inside and outside, the cord, home, lost, the next night (70 s)
+--   c  paper, wires and town with their big quiet thing                                    (2.5 min)
 return function(Lab)
 	local RS = game:GetService("ReplicatedStorage")
 	local BusPlan = require(RS:WaitForChild("Shared", 20).BusPlan)
@@ -46,6 +48,7 @@ return function(Lab)
 		hold("W", true) task.wait(seconds) hold("W", false)
 	end
 
+	if PART == "a" then
 	mark("hall")
 	ride(4)
 	put(Vector3.new(14, 2, 0), Vector3.new(14, 2, 20))
@@ -69,7 +72,9 @@ return function(Lab)
 	task.spawn(Lab.shot, "roof")
 	ask:FireServer("roof")
 	task.wait(0.6)
-	for _, kind in { "SEA", "PAPER", "WIRES", "TOWN" } do
+	end
+	for _, kind in (if PART == "a" then { "SEA" } elseif PART == "c" then { "PAPER", "WIRES", "TOWN" } else {}) do
+		if Ride.now().phase == "lost" then ask:FireServer("again") task.wait(1.5) end
 		mark("leg " .. kind)
 		ask:FireServer("test", "leg", kind)
 		task.wait(0.4)
@@ -86,6 +91,9 @@ return function(Lab)
 			ride(4)
 		end
 	end
+	if PART ~= "b" then mark("end") return end
+	wheel()
+	ride(3)
 	mark("stop")
 	ask:FireServer("test", "stop", "Shelter")
 	ride(9, function(s) return s.phase == "stop" and s.open end)

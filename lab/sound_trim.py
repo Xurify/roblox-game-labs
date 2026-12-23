@@ -60,7 +60,19 @@ def level(m):
     return "{ " + f"{i}, {m[2]}, {m[3]}, " + (tail.split(",")[0].strip() + ", " if loop else "") + f"{trim:.2f}" + " }"
 
 
-new = re.sub(r"\{ (\d{7,}), ([\d.]+), ([\d.]+), ([\d., ]+) \}", level, src)
+PART = r"\{ (\d{7,}), ([\d.]+), ([\d.]+), ([\d., ]+) \}"
+# the passengers keep their own list, but on the same scale
+FOLK = os.path.join(GAME, "src/client/Folk/Sounds.luau")
+if os.path.exists(FOLK):
+    old = open(FOLK, encoding="utf8").read()
+    far = [i for i in dict.fromkeys(re.findall(r"\{ (\d{7,}),", old)) if not os.path.exists(os.path.join(draw.OUT, i + ".json"))]
+    if far:
+        subprocess.run([sys.executable, os.path.join(HERE, "sound_look.py"), "--seconds", "76", *far])
+    levelled = re.sub(PART, level, old)
+    if levelled != old:
+        open(FOLK, "w", encoding="utf8", newline="\n").write(levelled)
+    rows.clear()
+new = re.sub(PART, level, src)
 if new != src:
     open(LIB, "w", encoding="utf8", newline="\n").write(new)
 for b in bad:
