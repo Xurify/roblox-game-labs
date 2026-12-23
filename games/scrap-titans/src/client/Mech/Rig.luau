@@ -392,7 +392,7 @@ local function dress(rig: Rig)
 	end
 	local podded = false
 	for _, piece in Look.pieces(blocks, rig.scheme) do
-		podded = podded or piece.name == "pod" or piece.name == "hull" or piece.name == "cage"
+		podded = podded or piece.name == "hull"
 		local part = parts[piece.key]
 		local mesh, offset = pieceMesh(piece, folder)
 		if mesh then

@@ -7,7 +7,6 @@ local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Shapes = require(script.Parent.Parent.Scene.Shapes)
 local CabParts = require(script.Parent.CabParts)
 local Foes = require(script.Parent.Foes)
-local HullParts = require(script.Parent.HullParts)
 local Mecha = require(script.Parent.Mecha)
 
 type B = Mesh.Builder
@@ -497,9 +496,6 @@ for _, n in MIRROR do
 	flip[n] = true
 end
 for name, draw in CabParts.Draw do
-	S[name] = draw
-end
-for name, draw in HullParts do
 	S[name] = draw
 end
 -- Painted machines (Kit/Craft); their light is baked by Craft.glaze.

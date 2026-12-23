@@ -83,7 +83,7 @@ Added 2026-12-23, after the owner said: "The player is supposed to be contained 
 | Choice | Why | Based on | Against it | Where it stands |
 |---|---|---|---|---|
 | You sit in the chest, behind a window with bars, and the Mecha has a head again | It has to look like a big machine that protects you | **Owner** asked for the protection. The chest is a **Guess**, chosen from three versions built in the game and compared in pictures | From behind you only see yourself through a small rear window | First version built. The owner has not chosen between the three yet |
-| Not chosen: steel doors over the window, and an armoured cage on top | The doors hide you completely. The cage looked like a crane cab, not a robot | **Measured**: seen in pictures | The doors protect best | Still in the code behind `Look.Kind`, to be removed once the owner has chosen |
+| Not chosen: steel doors over the window, and an armoured cage on top | The doors hide you completely. The cage looked like a crane cab, not a robot | **Measured**: seen in pictures | The doors protect best | Removed from the code on 2026-12-23, after the glass wheelhouse was chosen |
 | The pilot is drawn at 0.62 of life size at the start | The Mecha then stands more than two and a half times as tall as you | **Guess** | Your face is smaller on the screen | Built. You are the same size on foot, so nothing jumps when you climb in |
 | The game starts in the garage, and every climb ends there | You see that the Mecha is yours before you fight in it | **Owner** | One more key before the first fight | Built. E works from anywhere in the garage, so nobody has to walk first |
 | The garage is one hall for everybody, inside the ribs of a dead titan | You see your friends and their Mecha in the bays next to yours | **Owner** asked to see other players. The ribs are a **Guess**: the sky lights the hall, and it belongs to this game only | Climbs are still private | Built, with eight bays |
@@ -122,3 +122,33 @@ Added 2026-12-23. The owner first agreed to the industrial look with one change:
 | Your name on a plate under the window, front and back | It is your machine | **Guess**, after the names on fighter planes | The pack covers part of the rear plate once the back gun is on | Built, with your display name |
 | The machine stands dark and slumped until you sit in it, then the lamps come on one by one | It does nothing without you | **Guess** | None found | Built |
 | When you lose, you climb out, jump down and wipe your sleeve | You are never hurt, and every climb ends with the person | **Guess** | The end screen comes 1.3 s later than before, 3.5 s after the last hit | Built |
+| Your own Mecha has a thin cream line around it, foes do not | Against green woods a yellow and a blue machine both have many colours | **Owner** asked that your Mecha stands out. The line is a **Guess** | A drawn line is not in the world | Built. It goes away in the cockpit view |
+| Old Brass is dark bronze instead of gold | He was nearly the same yellow as you | Seen in pictures | Less gold on the last foe | Built |
+| Garage, lobby and test area in stone, wood and sailcloth | They were still grey metal | **Owner** chose storybook for everything | None found | Built |
+| A shot starts in the hole of the barrel you see | It started beside the gun | **Measured**: the drawn shot began 1.6 to 9.0 studs from the barrel, the server's up to 16.4. Now 0.0 and at most 1.8 | None found | Built. Drawing and server read one table, `Sim/Muzzle.luau` |
+| Trees between you and the camera fade | With your back to the woods a 23 m Mecha had the camera inside a tree for 4 s | **Measured** in a scripted climb | You see that a tree is fading | Built |
+
+## Sound: real recordings
+
+Added 2026-12-23, after the owner wrote: "you should revamp the audio and the sounds of Scrap Titans, it sounds so freaking bad. Create much better sounds".
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| Recordings from Roblox's audio library, by ProSoundEffects and APM Music only | The old sounds were Roblox's plastic footsteps and the volume slider click, bent into shape. No sheet of recordings was ever filled in, so that is what everybody heard | **Owner** wants better sounds and no ElevenLabs. **Measured**: the sheet had id 0 | The game now needs these numbers to load | Built |
+| This is an exception to "no asset numbers", for sound only | There is no other way to play a recording | The orchestrator told the owner about it and they have not objected. That is not the same as a yes | If Roblox ever removes a recording, that take goes quiet | Built. All numbers are in `src/client/Sounds.luau`, the table is [sounds.md](sounds.md) |
+| Three or more takes of everything you hear often | The same sample twice in a row sounds like a machine gun | **Guess**, common practice | More to load | Built, checked by a test |
+| Chosen by measurement: does it load, when does it hit, how loud, how low | Nobody who built this can listen | **Measured** in a hidden Studio with an AudioAnalyzer | A number does not say whether a sound is nice | Built. **The owner has to listen** |
+| Sounds share lanes in a climb: small guns, big guns, hits, steps | With ten guns every shot would be a wall of noise | **Measured**: without lanes that tight there were 411 cues a minute | Some shots are silent | Built |
+| Your hits are a hammer on steel, theirs on you a dull dent | You can tell them apart without looking | **Guess** | None found | Built |
+| Garage music "Woodland Walks", fight music "Fantastic Race" | The first is described as light, playful, plucked strings. The second grows steadily louder over two minutes, about as long as a climb | **Measured** loudness, and the publisher's own description | Chosen without hearing them | Built, quiet, and it steps back when an arm comes off |
+| No sound when the mouse passes over a button | It says nothing | **Guess** | None found | Removed |
+
+## Parked robots and words
+
+Added 2026-12-23, after the owner asked "How do I get in other robots in my garage?" and wrote "A lot of this copy and in game stuff looks like and reads like AI slop and I really hate that".
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| CLIMB IN shows only next to a robot, and puts you in that one | It showed everywhere and always put you in your own | **Owner** | From the far end of the hall you now have to walk | Built |
+| A parked robot takes you to the test area, never into a climb | You would start the climb with parts you did not win | Agreed with the orchestrator | You cannot fight in Bulwark until you have built him | Built. The buttons in the test area show what he wears |
+| Lines that describe the picture are gone | "RIPPED IT OFF!" when you see and hear the arm come off says nothing | **Owner** | A new player gets less help | Built. In a climb the game now only says which key or what to shoot, until you have done it once |

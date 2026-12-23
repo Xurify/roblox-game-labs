@@ -1,7 +1,7 @@
 --!strict
--- Sculpted parts of the cockpit. The pod is what everyone sees from outside: an open tub with a roll hoop, in
--- pilot units (an avatar is about 5 of them tall), origin at the pilot's hips. The cab is what you see from the
--- seat, in studs from your eyes. Forward is -Z, as everywhere.
+-- Sculpted parts of the cockpit: the sticks in the driver's hands, the stand-in pilot (in pilot units, an avatar is
+-- about 5 of them tall, origin at the hips), and the cab as you see it from the seat, in studs from your eyes.
+-- Forward is -Z, as everywhere.
 local Art = require(script.Parent.Parent.Art)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Shapes = require(script.Parent.Parent.Scene.Shapes)
@@ -25,7 +25,6 @@ local BONE = Art.White
 local BRASS = Color3.fromRGB(214, 160, 70)
 local PAD = Color3.fromRGB(120, 60, 44)
 
-local ZFW = rot(-pi / 2, 0, 0) -- lathe top faces -Z
 local ZBK = rot(pi / 2, 0, 0) -- lathe top faces the pilot, +Z
 local XAX = rot(0, 0, -pi / 2)
 
@@ -43,116 +42,11 @@ end
 
 local S: { [string]: (B) -> () } = {}
 
--- ---------------------------------------------------------------- the pod, from outside
-S.pod = function(b: B)
-	for _, s in { -1, 1 } do
-		b:box(V(0.34, 1.7, 2.5), 0.12, at(s * 2.08, 0.12, -0.1) * rot(0, 0, -s * 0.06), W) -- side walls
-		slab(b, V(0.06, 0.1, 1.9), at(s * 2.27, 0.5, -0.1), DARK)
-		slab(b, V(0.05, 0.5, 0.7), at(s * 2.26, 0.02, 0.3), INK)
-		screw(b, at(s * 2.25, 0.72, 0.85) * XAX * rot(if s > 0 then 0 else pi, 0, 0), 0.1, MID)
-		screw(b, at(s * 2.25, 0.72, -1.05) * XAX * rot(if s > 0 then 0 else pi, 0, 0), 0.1, MID)
-	end
-	b:box(V(4.1, 1.5, 0.36), 0.12, at(0, 0, 1.12), W) -- rear wall
-	slab(b, V(2.6, 0.5, 0.06), at(0, 0.02, 1.32), INK)
-	for i = -2, 2 do
-		slab(b, V(0.3, 0.42, 0.1), at(i * 0.5, 0.02, 1.33) * rot(0, 0.5, 0), MID)
-	end
-	-- the nose, with the instrument hood on it
-	local rings = {}
-	for i, r in
-		{ { -1.2, 4.2, 1.6, 0.14 }, { -1.75, 4.1, 1.6, 0.14 }, { -2.3, 3.3, 1.2, 0.02 }, { -2.5, 2.7, 0.8, -0.06 } }
-	do
-		rings[i] = Mesh.ring(at(0, r[4], r[1]), r[2], r[3], 12, 6)
-	end
-	b:loft(rings, W, true, true)
-	b:box(V(3.0, 0.3, 0.7), 0.1, at(0, 1.02, -1.3) * rot(0.25, 0, 0), DARK)
-	hazard(b, at(0, -0.36, -2.5) * rot(0.2, pi, 0), 1.7, 0.16, 7)
-	-- the seat: low, so the pilot's back shows
-	b:box(V(1.4, 1.5, 0.3), 0.12, at(0, 0.44, 0.82) * rot(0.12, 0, 0), DARK)
-	b:box(V(1.1, 1.1, 0.16), 0.07, at(0, 0.48, 0.64) * rot(0.12, 0, 0), PAD)
-end
--- Rim, roll hoop and lamp housings: the second colour.
-S.podhoop = function(b: B)
-	local rim = Mesh.curve({
-		V(-2.12, 1.0, 1.1),
-		V(-2.14, 1.0, 0),
-		V(-2.08, 1.02, -1.15),
-		V(-1.5, 1.12, -1.62),
-		V(0, 1.16, -1.74),
-		V(1.5, 1.12, -1.62),
-		V(2.08, 1.02, -1.15),
-		V(2.14, 1.0, 0),
-		V(2.12, 1.0, 1.1),
-	}, 3)
-	b:tube(rim, 0.15, 8, W)
-	b:tube(
-		Mesh.curve({
-			V(-1.72, 0.7, 1.12),
-			V(-1.66, 2.0, 1.2),
-			V(-1.3, 3.35, 1.24),
-			V(0, 3.86, 1.24),
-			V(1.3, 3.35, 1.24),
-			V(1.66, 2.0, 1.2),
-			V(1.72, 0.7, 1.12),
-		}, 4),
-		0.13,
-		8,
-		W
-	)
-	for _, s in { -1, 1 } do
-		b:lathe(
-			{ V2(0.2, 0), V2(0.2, 0.5), V2(0.24, 0.5), V2(0.24, 0.62), V2(0.2, 0.62) },
-			8,
-			at(s * 1.67, 1.0, 1.14),
-			DARK
-		)
-		b:lathe(
-			{ V2(0.3, 0), V2(0.44, 0.3), V2(0.44, 0.52), V2(0.36, 0.52), V2(0.34, 0.4), V2(0, 0.4) },
-			12,
-			at(s * 1.12, 0.12, -2.24) * ZFW,
-			{ W, W, W, DARK, INK, INK }
-		)
-	end
-end
-S.podglow = function(b: B) -- two headlamps: the machine's eyes
-	for _, s in { -1, 1 } do
-		b:lathe({ V2(0.34, 0), V2(0.3, 0.12), V2(0, 0.18) }, 12, at(s * 1.12, 0.12, -2.62) * ZFW, W)
-	end
-end
-S.podglass = function(b: B) -- a low clear windscreen
-	local low: { Vector3 }, high: { Vector3 } = {}, {}
-	for i = 0, 8 do
-		local a = (i / 8 - 0.5) * 2.3
-		low[i + 1] = V(math.sin(a) * 1.95, 1.12, -0.62 - math.cos(a) * 1.12)
-		high[i + 1] = V(math.sin(a) * 1.62, 1.98, -0.42 - math.cos(a) * 0.92)
-	end
-	for side = 1, 2 do
-		local r1: { number }, r2: { number } = {}, {}
-		for i = 1, 9 do
-			r1[i], r2[i] = b:vert(low[i], W), b:vert(high[i], W)
-		end
-		for i = 1, 8 do
-			if side == 1 then
-				b:quad(r1[i], r1[i + 1], r2[i + 1], r2[i])
-			else
-				b:quad(r1[i + 1], r1[i], r2[i], r2[i + 1])
-			end
-		end
-	end
-end
+-- ---------------------------------------------------------------- the driver's sticks
 S.podstick = function(b: B) -- pivot at the foot
 	b:lathe({ V2(0.2, 0), V2(0.12, 0.16), V2(0.08, 0.2), V2(0.08, 0.7) }, 8, nil, DARK)
 	b:box(V(0.24, 0.5, 0.28), 0.08, at(0, 0.9, 0), INK)
 end
--- What the back guns stand on: two struts that leave the pilot's back in view.
-S.mast = function(b: B)
-	for _, s in { -1, 1 } do
-		b:tube({ V(s * 1.25, -2.6, 0.9), V(s * 1.42, -1.5, 0.85), V(s * 0.55, -0.5, 0.2) }, 0.13, 8, DARK)
-		b:lathe({ V2(0.22, 0), V2(0.22, 0.24) }, 8, at(s * 1.41, -1.7, 0.86), HAZ)
-	end
-	b:box(V(1.3, 0.24, 0.5), 0.08, at(0, -0.62, 0.2), DARK)
-end
-
 S.podlever = function(b: B) -- hangs from its pivot
 	b:lathe({ V2(0.16, 0), V2(0.16, -0.12), V2(0.07, -0.18), V2(0.07, -0.72) }, 8, nil, DARK)
 	b:box(V(0.7, 0.2, 0.22), 0.08, at(0, -0.9, 0), Color3.fromRGB(226, 60, 44))

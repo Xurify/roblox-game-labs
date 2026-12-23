@@ -11,6 +11,7 @@ export type Slot = {
 }
 
 local Cab = {}
+Cab.Smallest = 0.687 -- half a cell of a 9 m machine
 
 -- The person in the cabin, against life size. The camera moves back almost as fast as the machine grows, so the
 -- person has to grow nearly as fast too, or from foe 3 on nobody can see that somebody is driving.
@@ -109,13 +110,6 @@ Cab.Lamps = 9
 function Cab.lit(i: number, t: number): number
 	local at = (i - 1) / (Cab.Lamps - 1) * (Cab.Boot - 0.2)
 	return math.clamp((t - at) / 0.12, 0, 1)
-end
-
--- The pilot is you, near your own size while the machine grows around you. A 24 m machine would shrink you to a
--- dot in the picture, so you grow a little too: 2.7 times the machine is 1.5 times the pilot.
-Cab.Smallest = 0.687 -- half a cell of a 9 m machine
-function Cab.pilot(k: number): number
-	return 0.92 * (math.max(k, 0.3) / Cab.Smallest) ^ 0.42
 end
 
 -- One short line about the other view: once ever, during the second foe, once you have had a moment to fight.

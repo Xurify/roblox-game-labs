@@ -105,14 +105,6 @@ return function(t)
 		end
 	end)
 
-	t.test("cab: the machine outgrows its pilot", function()
-		local small, big = Climb.cell(9) / 2, Climb.cell(24) / 2
-		t.near(Cab.pilot(small), 0.92, 0.01)
-		local grew = Cab.pilot(big) / Cab.pilot(small)
-		t.ok(grew > 1.3 and grew < 1.6, "pilot grows " .. grew)
-		t.ok((big / small) / grew > 1.7, "the machine grows at least 1.7 times as much")
-	end)
-
 	t.test("cab: the driver is under life size at the start, and stays as large in the picture as you grow", function()
 		local small = Climb.cell(9) / 2
 		t.ok(Cab.inside(small) >= 0.8 and Cab.inside(small) <= 0.95)
