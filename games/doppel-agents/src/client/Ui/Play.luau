@@ -1425,7 +1425,8 @@ function Play.create(cb: Callbacks): any
 		-- With nothing new to say, both corners shrink and leave you the room.
 		local small = if Screen.compact() then 0.88 else 0.7
 		eyeSize += ((if now < eyeAwake then 1 else small) - eyeSize) * (1 - math.exp(-dt * 7))
-		ordersSize += ((if now < ordersAwake then 1 else small) - ordersSize) * (1 - math.exp(-dt * 7))
+		-- the orders are what a newcomer looks for, so they stay easy to read
+		ordersSize += ((if now < ordersAwake then 1 else 0.88) - ordersSize) * (1 - math.exp(-dt * 7))
 		restEye(eyeSize)
 		restOrders(ordersSize)
 		if shield.Enabled then
