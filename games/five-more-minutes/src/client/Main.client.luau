@@ -693,7 +693,7 @@ end
 
 local dreamT = 0
 local ticked = 0
-local lampOn = false
+local lampOn, lampHeard = false, false
 RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local m = mine()
 	if not m or not Room.origin or Watch.phase == "none" then
@@ -813,9 +813,12 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		Eye.set(cf, fov, 0)
 	end
 	Hud.light(shine, veil)
-	if lamp == 1 and not lampOn and opened > 0 then
+	if lamp == 1 and not lampOn and opened > 0 and w.phase == "home" then
 		lampOn = true
-		Sound.play("lamp")
+		if not lampHeard then -- on the way up it was heard already
+			Sound.play("lamp")
+		end
+		lampHeard = false
 	end
 
 	-- the boards of the floor go and come back; the bed is the first thing to come out of the land
@@ -828,7 +831,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		bedK = smooth((k - 0.42) / 0.14)
 		lamp = 0.1 + 0.9 * smooth((k - 0.6) / 0.08)
 		if k > 0.6 and lampOn then
-			lampOn = false -- once
+			lampOn, lampHeard = false, true -- once
 			Sound.play("lamp")
 		end
 	elseif w.phase == "dream" then

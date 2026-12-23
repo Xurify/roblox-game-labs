@@ -79,6 +79,7 @@ end
 -- the hem of the world: tassels that lie out over the sheets
 local EDGE, TASSELS = 151, 60
 local fringe: { MeshPart } = {}
+local beyond: { { part: MeshPart, at: Vector3 } } = {}
 local turnOf = 0
 local ready = false
 function Far.prepare()
@@ -90,6 +91,13 @@ function Far.prepare()
 		b:sheet(1600, 1600, 48, 48, function(x, z)
 			local y = wave(x, z)
 			return y, rgb(96, 122, 214):Lerp(rgb(206, 216, 255), math.clamp((y + 9) / 24, 0, 1))
+		end)
+	end, 180, 50)
+	-- the same sheets further out, nearly flat: they meet the canopy, so that there is no gap at the horizon
+	Make.shape("seafar", "silk", function(b)
+		b:sheet(2000, 2000, 10, 10, function(x, z)
+			local y = sin(x * pi / 500) * 3 + cos(z * pi / 400) * 3
+			return y, rgb(150, 170, 236):Lerp(rgb(190, 204, 250), (y + 6) / 12)
 		end)
 	end, 180, 50)
 	Make.shape("fringe", "knit", function(b)
@@ -225,6 +233,15 @@ function Far.prepare()
 	if sea then
 		sea.CastShadow = false
 	end
+	for i = -2, 2 do
+		for j = -2, 2 do
+			local p = Make.copy("seafar", CFrame.identity, folder)
+			if p then
+				p.CastShadow = false
+				table.insert(beyond, { part = p, at = V(i * 1990, -52, j * 1990) })
+			end
+		end
+	end
 
 	for i = 1, TASSELS do
 		local p = Make.copy("fringe", CFrame.identity, folder)
@@ -281,6 +298,9 @@ function Far.step(t: number, _dt: number, c: { deep: number, left: number, ring:
 	if sea then
 		-- the same waves for ever: after one period the cloth is back where it was
 		local x, z = (WIND.X * t) % PERIOD, (WIND.Z * t) % PERIOD
+		for _, q in beyond do
+			q.part.CFrame = CFrame.new(origin + q.at) -- they do not move; from here nobody can tell
+		end
 		sea.CFrame = CFrame.new(origin + V(x, -36 + sin(t * 0.4) * 1.2, z))
 	end
 	for _ = 1, 8 do

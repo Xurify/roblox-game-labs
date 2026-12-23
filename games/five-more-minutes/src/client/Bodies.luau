@@ -155,7 +155,17 @@ function Bodies.prepare()
 		b:loft(rings, dyes, true, false)
 	end, 70, 0.4)
 end
-type Skirt = { weld: Weld, base: CFrame, hip: BasePart, last: Vector3, lean: Vector3, speed: Vector3 }
+type Skirt = {
+	weld: Weld,
+	part: BasePart,
+	full: Vector3,
+	flat: number,
+	base: CFrame,
+	hip: BasePart,
+	last: Vector3,
+	lean: Vector3,
+	speed: Vector3,
+}
 local skirts: { [Model]: Skirt } = setmetatable({}, { __mode = "k" }) :: any
 local function sew(c: Model, limb: string, key: string, size: Vector3, colour: Color3, at: CFrame?): Weld?
 	local to = c:FindFirstChild(limb)
@@ -228,7 +238,19 @@ local function shirt(c: Model, slot: number)
 		end
 	end
 	if w then
-		skirts[c] = { weld = w, base = w.C0, hip = hip, last = hip.Position, lean = Vector3.zero, speed = Vector3.zero }
+		local part = w.Part1 :: BasePart
+		local full = part.Size
+		skirts[c] = {
+			weld = w,
+			part = part,
+			full = full,
+			flat = 0,
+			base = w.C0,
+			hip = hip,
+			last = hip.Position,
+			lean = Vector3.zero,
+			speed = Vector3.zero,
+		}
 	end
 end
 -- the hem stays behind when you run and swings on when you stop
@@ -247,6 +269,12 @@ local function swing()
 			local want = Vector3.new(math.clamp(v.X * 0.014, -0.2, 0.2), 0, math.clamp(v.Z * 0.014, -0.26, 0.26))
 			k.speed += ((want - k.lean) * 90 - k.speed * 9) * dt
 			k.lean += k.speed * dt
+			-- lying down it falls together, so that the blanket goes over it
+			local flat = 1 - math.clamp(k.hip.CFrame.UpVector.Y * 1.6, 0, 1)
+			if math.abs(flat - k.flat) > 0.01 then
+				k.flat = flat
+				k.part.Size = k.full * Vector3.new(1 - 0.24 * flat, 1, 1 - 0.46 * flat)
+			end
 			local top = CFrame.new(0, k.hip.Size.Y * 0.5, 0)
 			k.weld.C0 = top * CFrame.Angles(k.lean.Z, 0, -k.lean.X) * top:Inverse() * k.base
 		else
