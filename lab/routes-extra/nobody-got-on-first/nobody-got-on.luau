@@ -44,6 +44,15 @@ return function(Lab)
 			look("d0-title", at.Position, at.Position + at.LookVector, d:GetAttribute("TitleView"))
 			Lab.log("FPS title", string.format("%.0f", Lab.fps(1)))
 		end
+		if WHAT == "depot" then
+			for _, d in workspace:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 and d.Name ~= "Under" then
+					local o = d.CFrame:PointToObjectSpace(v3(9, -2, -37))
+					local h = d.Size / 2
+					if math.abs(o.X) < h.X and math.abs(o.Y) < h.Y + 1 and math.abs(o.Z) < h.Z then Lab.log("AT", d:GetFullName(), d.Size, d.Position) end
+				end
+			end
+		end
 		look("d1-side", v3(21, 3.4, -46), v3(-2, 7, -8), 62)
 		look("d2-driver", v3(-3.6, 6.2, -17.2), v3(-2.4, 5.4, -40), 70)
 		look("d3-door", v3(5.2, 4.4, -16), v3(30, 4.5, -18), 70)

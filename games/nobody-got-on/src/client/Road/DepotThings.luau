@@ -25,7 +25,7 @@ export type Moving = { [string]: any }
 
 -- the engine's own Fabric swallows colour, so cloth gets a woven picture of its own
 local weave: Content? = nil
-local function cloth(p: MeshPart?): MeshPart?
+local function woven(p: MeshPart?): MeshPart?
 	if p and p.Material == Mat.Fabric and weave then
 		(p :: any).TextureContent = weave
 	end
@@ -90,8 +90,8 @@ local function cover(s: Sleeper): Mesh.Builder
 			local loose = (1 - l) ^ 1.3
 			local fold = math.sin(a * 23 + math.noise(a * 2, s.seed) * 9) * 0.32 * loose
 				+ math.sin(a * 9 + s.seed) * 0.35 * loose
-			local px = x * (W / 2 * inset + fold)
-			local pz = z * (D / 2 * inset + fold)
+			local px = x * (W / 2 * inset + fold + loose * 0.4)
+			local pz = z * (D / 2 * inset + fold + loose * 0.4)
 			local low = hem(z * D / 2, a)
 			local y = low + (H - low) * l
 			if l > 0.7 then
@@ -156,12 +156,12 @@ local function sleeperBody(s: Sleeper): (Mesh.Builder, Mesh.Builder)
 	-- only what the lifted hem shows: a nose with closed eyes, a bumper, wheels
 	local rings = {}
 	for i, q in { { D / 2, 0.9 }, { -D / 2 + 3, 1 }, { -D / 2 + 0.9, 0.97 }, { -D / 2 + 0.2, 0.9 }, { -D / 2, 0.72 } } do
-		rings[i] = Mesh.ring(cf(0, 3.1, q[1]), W * 0.95 * q[2], 4.6 * (0.55 + 0.45 * q[2]), 28, 5)
+		rings[i] = Mesh.ring(cf(0, 3.1, q[1]), W * 0.88 * q[2], 4.6 * (0.55 + 0.45 * q[2]), 28, 5)
 	end
 	b:loft(rings, s.paint)
 	b:box(v3(W * 0.94, 0.7, 0.9), 0.3, cf(0, 1.15, -D / 2 - 0.1), CREAM)
 	for _, x in { -1, 1 } do
-		local at = cf(x * W * 0.31, 3, -D / 2 - 0.02) * ang(-pi / 2, 0, 0)
+		local at = cf(x * W * 0.29, 3, -D / 2 - 0.02) * ang(-pi / 2, 0, 0)
 		b:lathe({ v2(1.1, -0.4), v2(1.22, 0.2), v2(1.1, 0.42), v2(0.95, 0.3) }, 22, at, BRASS)
 		glass:lathe({ v2(0.98, 0.1), v2(0.7, 0.36), v2(0, 0.5) }, 20, at, c(60, 66, 84))
 		-- the lid is closed, with a line of lashes
@@ -174,7 +174,7 @@ local function sleeperBody(s: Sleeper): (Mesh.Builder, Mesh.Builder)
 		local lash = {}
 		for k = 0, 8 do
 			local t = (k / 8 - 0.5) * 1.7
-			lash[k + 1] = cf(x * W * 0.31, 3, -D / 2 - 0.02) * v3(sin(t) * 0.95, -0.12 - cos(t) * 0.5, -0.62)
+			lash[k + 1] = cf(x * W * 0.29, 3, -D / 2 - 0.02) * v3(sin(t) * 0.95, -0.12 - cos(t) * 0.5, -0.62)
 		end
 		b:tube(lash, 0.07, 5, DARK)
 		for _, z in { -D * 0.3, D * 0.3 } do
@@ -823,7 +823,7 @@ function Things.build(model: Model): Moving
 	local moving: Moving = { covers = {}, hands = {}, bulbs = {} }
 	local function set(b: Mesh.Builder, name: string, o: Mesh.BuildOptions): MeshPart?
 		o.name = name
-		return cloth(Carve.set(b, model, CFrame.identity, o))
+		return woven(Carve.set(b, model, CFrame.identity, o))
 	end
 	-- a part that DepotLife moves: its origin sits at `at`
 	local function own(
@@ -833,7 +833,7 @@ function Things.build(model: Model): Moving
 		o: Mesh.BuildOptions
 	): { part: MeshPart, at: CFrame, off: CFrame }?
 		o.name = name
-		local p = cloth(Carve.set(b, model, at, o))
+		local p = woven(Carve.set(b, model, at, o))
 		if not p then
 			return nil
 		end

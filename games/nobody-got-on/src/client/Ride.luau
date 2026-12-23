@@ -251,6 +251,8 @@ local function setLeg(l: any, start: number?)
 	deps.road:setLeg(l.kind, l.seed, ahead(l.length - before))
 	if l.ending == "fork" then
 		call(deps.road, "setFork", true)
+	elseif l.ending == "depot" then
+		deps.road:arrive(StopKit.area("depot")) -- keeps its ground free from the start
 	end
 end
 
@@ -409,7 +411,7 @@ function on.night(d)
 			return
 		end
 		Depot.at(g, 0)
-		deps.road:arrive(StopKit.area("depot"))
+		deps.road:arrive({ id = "depot", here = true })
 	elseif depot then
 		hideDepot(depot.model)
 	end

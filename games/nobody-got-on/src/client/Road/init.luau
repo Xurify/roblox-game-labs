@@ -588,7 +588,8 @@ function Road.bump(self: Road, k: number)
 end
 
 -- A place that stands across the road (the depot) says how much ground it needs. What is already there goes.
-local function free(self: Road, need: any, own: any)
+-- here: it stands around the bus now, not at the end of the leg
+local function free(self: Road, need: any, own: any, here: boolean?)
 	if typeof(need) ~= "Rect" then
 		return
 	end
@@ -598,10 +599,10 @@ local function free(self: Road, need: any, own: any)
 	local scene = self.scene
 	if not scene then
 		self.zones = { zone(0) } -- the night starts here
-	elseif self.waiting then
+	elseif self.waiting and not here then
 		self.nextZone = zone(self.length)
 	else
-		local q = zone(self.from + self.length)
+		local q = zone(self.from + (if here then self.distance else self.length))
 		table.insert(self.zones, q)
 		drop(self, scene, function(item)
 			local z = item.slot - item.at.Z
@@ -619,7 +620,8 @@ function Road.arrive(self: Road, what: Instance | { [string]: any })
 	local scene = self.scene
 	if typeof(what) ~= "Instance" then
 		if (what :: { [string]: any }).id == "depot" then
-			free(self, Road.depot():GetAttribute("Free"), Road.depot():GetAttribute("Own"))
+			local hall = Road.depot()
+			free(self, hall:GetAttribute("Free"), hall:GetAttribute("Own"), (what :: { [string]: any }).here)
 		end
 		return
 	end

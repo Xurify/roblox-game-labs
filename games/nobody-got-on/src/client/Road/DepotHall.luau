@@ -332,7 +332,7 @@ end
 
 -- pools: puddles as in Pools.floor
 function Hall.build(model: Model, pools: { { number } }): { [string]: { BasePart } }
-	local made: { [string]: MeshPart? } = {}
+	local made: { [string]: MeshPart | false } = {}
 	local function job(name: string, make: () -> Mesh.Builder, o: Mesh.BuildOptions, skin: string?)
 		return function()
 			local p = make():build(o)
@@ -342,7 +342,7 @@ function Hall.build(model: Model, pools: { { number } }): { [string]: { BasePart
 			if p then
 				p.Name = name
 			end
-			made[name] = p
+			made[name] = p or false
 		end
 	end
 	local function split(names: { string }, make: () -> ...Mesh.Builder, os: { Mesh.BuildOptions }, skins: { string }?)

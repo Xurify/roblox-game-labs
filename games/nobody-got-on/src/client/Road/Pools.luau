@@ -79,31 +79,40 @@ function Pools.floor(area: Area, y: number, list: { { number } }): (Mesh.Builder
 	end
 	local nx, nz = math.ceil((area.x1 - area.x0) / BIG), math.ceil((area.z1 - area.z0) / BIG)
 	local sx, sz = (area.x1 - area.x0) / nx, (area.z1 - area.z0) / nz
+	-- big pieces where it is dry, small ones along the edge of the water
+	local function piece(x0: number, z0: number, x1: number, z1: number)
+		local e = 0.015 -- a hair too big, so that no light comes through the seams
+		if x1 - x0 > FINE * 1.01 then
+			local low: number, high: number = 9, -9
+			for u = 0, 6 do
+				for v = 0, 6 do
+					local k = f(x0 + (x1 - x0) * u / 6, z0 + (z1 - z0) * v / 6)
+					low = if k < low then k else low
+					high = if k > high then k else high
+				end
+			end
+			if high < -0.45 then
+				fan(floor, cell(x0 - e, z0 - e, x1 + e, z1 + e), y)
+			elseif low > 0.15 then
+				fan(film, cell(x0, z0, x1, z1), y - 0.05)
+			else
+				local mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+				piece(x0, z0, mx, mz)
+				piece(mx, z0, x1, mz)
+				piece(x0, mz, mx, z1)
+				piece(mx, mz, x1, z1)
+			end
+			return
+		end
+		local poly = cell(x0, z0, x1, z1)
+		fan(floor, clip(poly, 0, -1), y)
+		fan(film, clip(poly, -0.03, 1), y - 0.05)
+		fan(damp, clip(clip(poly, 0, -1), -0.3, 1), y + 0.012)
+	end
 	for i = 0, nx - 1 do
 		for k = 0, nz - 1 do
 			local x0, z0 = area.x0 + i * sx, area.z0 + k * sz
-			local wet = false
-			for u = 0, 8 do
-				for v = 0, 8 do
-					wet = wet or f(x0 + sx * u / 8, z0 + sz * v / 8) > -0.4
-				end
-			end
-			if not wet then
-				-- a hair too big, so that no light comes through the seams
-				local e = 0.02
-				fan(floor, cell(x0 - e, z0 - e, x0 + sx + e, z0 + sz + e), y)
-				continue
-			end
-			local mx, mz = math.ceil(sx / FINE), math.ceil(sz / FINE)
-			for u = 0, mx - 1 do
-				for v = 0, mz - 1 do
-					local poly =
-						cell(x0 + sx * u / mx, z0 + sz * v / mz, x0 + sx * (u + 1) / mx, z0 + sz * (v + 1) / mz)
-					fan(floor, clip(poly, 0, -1), y)
-					fan(film, clip(poly, -0.03, 1), y - 0.05)
-					fan(damp, clip(clip(poly, 0, -1), -0.3, 1), y + 0.012)
-				end
-			end
+			piece(x0, z0, x0 + sx, z0 + sz)
 		end
 	end
 	return floor, film, damp

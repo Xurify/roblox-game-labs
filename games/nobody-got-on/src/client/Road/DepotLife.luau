@@ -382,6 +382,27 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		end
 	end
 
+	-- the wide ground of the landscape would hide what hangs under our floor. Nobody sees it from in here
+	local sunk: { [BasePart]: CFrame } = {}
+	local function sink(on: boolean)
+		if on == (next(sunk) ~= nil) then
+			return
+		end
+		if on then
+			for _, d in (model.Parent :: Instance):GetDescendants() do
+				if d:IsA("BasePart") and d.Size.X > 2000 then
+					sunk[d] = d.CFrame
+					d.CFrame -= v3(0, 90, 0)
+				end
+			end
+		else
+			for p, at in sunk do
+				p.CFrame = at
+			end
+			table.clear(sunk)
+		end
+	end
+
 	local function turn(rec: any, by: CFrame, at: CFrame)
 		rec.part.CFrame = by * at * rec.off
 	end
@@ -404,6 +425,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 				end
 				moonShown = -1
 				bus.Parent = nil
+				sink(false)
 			end
 			return
 		end
@@ -416,6 +438,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		-- inside or out: the light, and which moon
 		local inside = smooth(-74, -30, z) * (1 - smooth(34, 70, z))
 		air_(inside)
+		sink(z > -14 and z < 40)
 		if math.abs(inside - moonShown) > 0.01 then
 			moonShown = inside
 			moonImage.ImageTransparency = 1 - inside
