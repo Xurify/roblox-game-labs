@@ -387,7 +387,7 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 		l.Color = WARM
 		l.Range = if s < 0 then 22 else 24
 		l.Brightness = 1.3
-		l.Shadows = false
+		l.Shadows = s < 0 -- the one outside must not shine through the wall
 		l.Parent = g
 		table.insert(lights, l)
 	end

@@ -306,7 +306,15 @@ return function(Lab)
 	Lab.audit("title")
 	Lab.log("T play pressed")
 	Lab.click("Play")
-	for n = 1, 3 do
+	local first = 1 -- 2 or 3 starts there (for a quick look at one night)
+	if first > 1 then
+		wait("in", 30)
+		local old = Watch.plan
+		RS.Remotes.Ask:FireServer("test", "night", first)
+		local c = os.clock()
+		while (Watch.plan == old or Watch.state ~= "in") and os.clock() - c < 15 do task.wait(0.1) end
+	end
+	for n = first, 3 do
 		if not night(n) then break end
 		if n < 3 then
 			local plan = Watch.plan

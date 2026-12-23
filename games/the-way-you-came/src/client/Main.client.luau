@@ -569,8 +569,14 @@ end
 
 local function aim(w: World.World, p: Vector3)
 	local at: Vector3?, what: string? = nil, nil
-	local lever = w.lever
-	if lever and flat(lever - w.origin - p).Magnitude < Config.UseRange and walls(lever) == 0 then
+	local lever, on = w.lever, plan.lever
+	-- plan.lever stands just in front of the wall, w.lever is in it
+	if
+		lever
+		and on
+		and flat(v3(on.x, 0, on.z) - p).Magnitude < Config.UseRange - 0.4
+		and HouseSim.between(plan, p.X, p.Z, on.x, on.z, nil) == 0
+	then
 		at, what = lever, "lever"
 	elseif w.holding and w.ghost then
 		at, what = w.origin + v3(w.ghost.x, w.built:height(w.ghost.x, w.ghost.z) + 0.8, w.ghost.z), "trap"

@@ -375,6 +375,15 @@ return function(Lab)
 	t = os.clock()
 	while not Lab.find("Next") and os.clock() - t < 12 do task.wait(0.1) end
 	task.wait(4) shot("n5_result")
+	-- 9. leave, and the porch with everybody you saved
+	require(client:WaitForChild("Settings", 5)).onLeave()
+	wait("title", 10)
+	task.wait(4) shot("title_saved")
+	Lab.audit("title_saved")
+	Lab.click("Play")
+	wait("in", 15)
+	Lab.log("PLAY AGAIN", Watch.state, "night", Watch.plan and Watch.plan.night)
+	task.wait(1) shot("next_porch")
 	Lab.log("FALLS", falls, "PUSHES", pushes)
 	task.wait(1)
 end

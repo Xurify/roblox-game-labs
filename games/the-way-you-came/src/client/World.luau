@@ -674,7 +674,7 @@ end
 
 -- Nothing is said: you see who came out, and on the last night who stayed.
 function World.ending(self: World, done: (() -> ())?, final: boolean?)
-	local long = if final then 6 else 2.6
+	local long = if final then 6 else 3
 	local cam = workspace.CurrentCamera
 	local was = cam.CameraType
 	drop(self)
@@ -688,14 +688,23 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 	local from, to = step + v3(7, 1.6, -27), step + v3(4.5, 2.4, -23)
 	local eyes0, eyes1 = step + v3(-3.2, 3.2, -3), step + v3(-0.6, 3.2, -3)
 	if not final then
-		-- nearer: you on the top step in what you just got, and they run past you to the fire
-		from, to = step + v3(4.5, 1.9, -20.5), step + v3(3.2, 2.3, -18.5)
-		eyes0, eyes1 = step + v3(-0.6, 2.7, -8), step + v3(-1.6, 2.5, -9)
+		-- nearer: you walk out and turn round in what you just got, and they run past you to the fire
+		from, to = step + v3(6.4, 2, -21.5), step + v3(5, 2.3, -19)
+		eyes0, eyes1 = step + v3(0.6, 2.7, -7), step + v3(-0.4, 2.5, -8)
+	end
+	local function walkOut()
 		local c = Players.LocalPlayer.Character
-		local hum = c and c:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum:MoveTo(step + v3(1.6, 0, -8.6))
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		local r = c and c:FindFirstChild("HumanoidRootPart")
+		if final or not h or not r or not r:IsA("BasePart") or r.Anchored then
+			return
 		end
+		h.AutoRotate = false
+		local go = (step + v3(1.8, 0, -8.4) - r.Position) * v3(1, 0, 1)
+		local far = go.Magnitude > 0.7
+		h:Move(if far then go.Unit else Vector3.zero, false)
+		local look = if far then go else (cam.CFrame.Position - r.Position) * v3(1, 0, 1)
+		r.CFrame = r.CFrame:Lerp(CFrame.lookAlong(r.Position, look.Unit), 0.25)
 	end
 	self.staged = true
 	self.front:door(true)
@@ -730,10 +739,17 @@ function World.ending(self: World, done: (() -> ())?, final: boolean?)
 			k = k * k * (3 - 2 * k)
 			cam.CameraType = Enum.CameraType.Scriptable
 			cam.FieldOfView = 58
+			walkOut()
 			cam.CFrame = CFrame.lookAt(from:Lerp(to, k), eyes0:Lerp(eyes1, k))
 			game:GetService("RunService").RenderStepped:Wait()
 		end
 		cam.CameraType = was
+		local c = Players.LocalPlayer.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if h then
+			h:Move(Vector3.zero, false)
+			h.AutoRotate = true
+		end
 		if done then
 			done()
 		end
