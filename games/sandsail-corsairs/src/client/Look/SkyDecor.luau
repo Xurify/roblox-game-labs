@@ -314,6 +314,27 @@ end
 local current = ""
 local place = "port"
 local stormy = false
+local cachedSkies: { [string]: Sky } = {}
+local buildingSky: { [string]: boolean } = {}
+local activeSky: Sky? = nil
+
+local function installSky(sky: Sky)
+	if activeSky == sky then
+		return
+	end
+	for _, old in Lighting:GetChildren() do
+		if old:IsA("Sky") then
+			if old == activeSky then
+				old.Parent = nil
+			else
+				old:Destroy()
+			end
+		end
+	end
+	sky.Parent = Lighting
+	activeSky = sky
+end
+
 function SkyDecor.set(region: string)
 	place = if region == "shallows" then "port" else region
 	local id = if stormy then "storm" else place
@@ -334,7 +355,16 @@ function SkyDecor.set(region: string)
 			p.img.ImageColor3 = tint
 		end
 	end
-	Sky.paint({
+	local cached = cachedSkies[id]
+	if cached then
+		installSky(cached)
+		return
+	end
+	if buildingSky[id] then
+		return
+	end
+	buildingSky[id] = true
+	local built = Sky.build({
 		zenith = l.zenith,
 		mid = l.mid,
 		horizon = l.horizon,
@@ -345,6 +375,13 @@ function SkyDecor.set(region: string)
 		size = 256,
 		seed = 4,
 	})
+	buildingSky[id] = nil
+	if built then
+		cachedSkies[id] = built
+		if current == id then
+			installSky(built)
+		end
+	end
 end
 
 -- the sky bruises when the sand gets up

@@ -751,7 +751,7 @@ end
 local TILE_R, CELL_R = 1500, 2300
 local pending = 0
 
-local HOLD_R = 1000
+local HOLD_R = 1300
 local span = ROWS * Dunes.SPACING
 local settledTileKey: { [string]: string } = {}
 
@@ -816,9 +816,13 @@ end
 -- The sand itself. True when the ground round the camera is complete.
 local lastDropKey = ""
 local function sweep(pos: Vector3, limit: number): boolean
-	local bare, missing = lay("cam", pos, TILE_R, limit)
-	-- ground missing right under the camera (a jump to another sea) outranks a smooth frame
-	Mesh.budget = if bare then 0.022 else 0.004
+	local tileLimit = if Mesh.calm then math.min(limit, 2) else limit
+	local bare, missing = lay("cam", pos, TILE_R, tileLimit)
+	-- ground missing right under the camera (a jump to another sea) gets a modest boost without stalling
+	Mesh.budget = if bare then 0.008 else 0.003
+	if bare and Mesh.calm and pending < 3 then
+		lay("cam", pos, TILE_R, 3)
+	end
 	local hold = Desert.hold
 	if hold and missing == 0 then
 		lay("hold", hold, HOLD_R, 2)

@@ -498,9 +498,16 @@ local function pose(d: Doll, cf: CFrame, now: number)
 	)
 end
 
--- A still figure for a comic panel.
+local portraitCache: { [string]: Model } = {}
+
+-- A still figure for a comic panel, built once per look and cloned on demand.
 function Corsairs.portrait(name: string): Model?
-	local d = newDoll(if LOOKS[name] then name else "captain", 1)
+	local key = if LOOKS[name] then name else "captain"
+	local cached = portraitCache[key]
+	if cached then
+		return cached:Clone()
+	end
+	local d = newDoll(key, 1)
 	if not d then
 		return nil
 	end
@@ -513,7 +520,17 @@ function Corsairs.portrait(name: string): Model?
 	end
 	count = 0
 	d.folder:Destroy()
-	return m
+	portraitCache[key] = m
+	return m:Clone()
+end
+
+function Corsairs.warmPortraits(names: { string })
+	for _, name in names do
+		local m = Corsairs.portrait(name)
+		if m then
+			m:Destroy()
+		end
+	end
 end
 
 local PLATE = { raider = "skull", guardian = "skull" }

@@ -18,6 +18,7 @@ Mesh.__index = Mesh
 local WHITE = Color3.new(1, 1, 1)
 local cos, sin, pi = math.cos, math.sin, math.pi
 local live = 0
+local baking = false
 
 -- Once the world is up, sculpting shares a few milliseconds of each frame instead of taking whole frames.
 -- Every heavy loop calls breathe(); before that the title covers the screen and builds run flat out.
@@ -551,12 +552,28 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 				em:SetFaceColors(face, cs)
 			end
 		end
-		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(em))
-		assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))
-		return AssetService:CreateMeshPartAsync(baked, {
-			CollisionFidelity = o.collision or Enum.CollisionFidelity.Box,
-			RenderFidelity = Enum.RenderFidelity.Precise,
-		})
+		if Mesh.calm then
+			while Mesh.calm and baking do
+				task.wait()
+			end
+			baking = true
+		end
+		local bakeOk, bakedPart = pcall(function(): MeshPart
+			local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(em))
+			assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))
+			return AssetService:CreateMeshPartAsync(baked, {
+				CollisionFidelity = o.collision or Enum.CollisionFidelity.Box,
+				RenderFidelity = Enum.RenderFidelity.Precise,
+			})
+		end)
+		if Mesh.calm then
+			task.wait()
+			baking = false
+		end
+		if not bakeOk then
+			error(bakedPart)
+		end
+		return bakedPart
 	end)
 	if source then
 		(source :: EditableMesh):Destroy()

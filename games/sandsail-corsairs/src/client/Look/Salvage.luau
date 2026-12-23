@@ -338,7 +338,7 @@ local function wreck(inst: Instance, keep: Dress.Keep)
 end
 
 -- Thin smoke, dark and leaning: the line on the horizon that says something burned here.
-local function smoke(at: Vector3, tall: number, kind: string, keep: Dress.Keep)
+local function smoke(at: Vector3, tall: number, kind: string, keep: Dress.Keep, owner: Instance?)
 	local n = 26
 	local tpl: MeshPart? = templates[kind]
 	local size = if tpl then tpl.Size else Vector3.one
@@ -346,7 +346,13 @@ local function smoke(at: Vector3, tall: number, kind: string, keep: Dress.Keep)
 	local off: Vector3 = if typeof(rawOff) == "Vector3" then rawOff else Vector3.zero
 	local puffs: { BasePart } = {}
 	local frames: { CFrame } = {}
-	for _ = 1, n do
+	for idx = 1, n do
+		if Mesh.calm and idx > 1 and idx % 6 == 1 then
+			task.wait()
+			if owner and not owner.Parent then
+				return
+			end
+		end
 		local p = keep(put(kind, CFrame.new(at)))
 		if p then
 			p.CastShadow = false
@@ -401,6 +407,12 @@ local function ownWreck(inst: Instance, keep: Dress.Keep)
 	)
 	keep(put("flag", body * CFrame.new(-side * 2.8, 25.6, -4) * CFrame.Angles(0, 0, side * 0.12), 0.9))
 	for i, z in { -11, 1, 12 } do
+		if Mesh.calm and i > 1 then
+			task.wait()
+			if not base.Parent then
+				return
+			end
+		end
 		for _, s in { -1, 1 } do
 			-- the legs that were shot away lie flat; the others are still folded at the knee
 			local shot = s == side
@@ -416,7 +428,13 @@ local function ownWreck(inst: Instance, keep: Dress.Keep)
 			keep(put("tibia_corsair", aim))
 		end
 	end
-	smoke((body * CFrame.new(0, 6, 4)).Position, 260, "soot", keep)
+	if Mesh.calm then
+		task.wait()
+		if not base.Parent then
+			return
+		end
+	end
+	smoke((body * CFrame.new(0, 6, 4)).Position, 260, "soot", keep, base)
 end
 
 -- A signal tower: the same frame as the way home, one saffron flag up, thin smoke.
@@ -427,7 +445,7 @@ local function signal(inst: Instance, keep: Dress.Keep)
 	local y = ground(x, z)
 	keep(put("tower", CFrame.new(x, y, z), 0.9))
 	keep(put("flag", CFrame.new(x, y + 50, z), 2.4))
-	smoke(V(x, y + 42, z), 130, "flare", keep)
+	smoke(V(x, y + 42, z), 130, "flare", keep, base)
 end
 
 -- Homeward smoke: a tower, a tall column of green puffs, and pennants round the holding ground.
@@ -447,7 +465,13 @@ local function beacon(inst: Instance, keep: Dress.Keep)
 	local off: Vector3 = if typeof(rawOff) == "Vector3" then rawOff else Vector3.zero
 	local puffs: { BasePart } = {}
 	local frames: { CFrame } = {}
-	for _ = 1, COUNT do
+	for idx = 1, COUNT do
+		if Mesh.calm and idx > 1 and idx % 5 == 1 then
+			task.wait()
+			if not base.Parent then
+				return
+			end
+		end
 		local p = keep(put("puff", CFrame.new(top)))
 		if p then
 			p.CastShadow = false

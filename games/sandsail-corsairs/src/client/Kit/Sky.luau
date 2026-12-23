@@ -6,6 +6,7 @@ local AssetService = game:GetService("AssetService")
 local Lighting = game:GetService("Lighting")
 
 local Sky = {}
+Sky.calm = false
 
 export type Look = {
 	zenith: Color3,
@@ -137,45 +138,69 @@ local function facePixels(look: Look, face: { any }, n: number): buffer
 			buffer.writeu8(buf, i + 2, math.clamp((b + j) * 255, 0, 255))
 			buffer.writeu8(buf, i + 3, 255)
 		end
-		if py % 48 == 47 then
+		local yieldStep = if Sky.calm then 16 else 48
+		if py % yieldStep == yieldStep - 1 then
 			task.wait()
 		end
 	end
 	return buf
 end
 
--- Paints and installs the sky. Yields for well under a second. Returns the Sky, or nil if the engine
--- refuses (published games need Image APIs switched on); the place's own Sky and Atmosphere then stay.
-function Sky.paint(look: Look): Sky?
+-- Paints and returns a Sky without installing it into Lighting.
+function Sky.build(look: Look): Sky?
 	local n = look.size or 256
 	local sky = Instance.new("Sky")
 	sky.Name = "PaintedSky"
 	sky.CelestialBodiesShown = false
 	sky.StarCount = 0
-	local done, failed = 0, false
-	for _, face in FACES do
-		task.spawn(function()
-			local ok, err = pcall(function()
-				local buf = facePixels(look, face, n)
-				local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
-				img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
-				local _, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
-				assert(typeof(baked) == "Content", "no baked image");
-				(sky :: any)[face[1]] = baked
-				img:Destroy()
-			end)
-			if not ok then
-				failed = true
-				warn("[Kit] sky paint failed: " .. tostring(err))
-			end
-			done += 1
+	local failed = false
+	local function paintFace(face: { any })
+		local ok, err = pcall(function()
+			local buf = facePixels(look, face, n)
+			local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
+			img:WritePixelsBuffer(Vector2.zero, Vector2.new(n, n), buf)
+			local _, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
+			assert(typeof(baked) == "Content", "no baked image");
+			(sky :: any)[face[1]] = baked
+			img:Destroy()
 		end)
+		if not ok then
+			failed = true
+			warn("[Kit] sky paint failed: " .. tostring(err))
+		end
 	end
-	while done < #FACES do
-		task.wait()
+	if Sky.calm then
+		for _, face in FACES do
+			paintFace(face)
+			if failed then
+				break
+			end
+			task.wait()
+		end
+	else
+		local done = 0
+		for _, face in FACES do
+			task.spawn(function()
+				paintFace(face)
+				done += 1
+			end)
+		end
+		while done < #FACES do
+			task.wait()
+		end
 	end
 	if failed then
 		sky:Destroy()
+		return nil
+	end
+	return sky
+end
+
+-- Paints and installs the sky. Yields for well under a second. Returns the Sky, or nil if the engine
+-- refuses (published games need Image APIs switched on); the place's own Sky and Atmosphere then stay.
+function Sky.paint(look: Look): Sky?
+	local sky = Sky.build(look)
+	if not sky then
 		return nil
 	end
 	for _, old in Lighting:GetChildren() do

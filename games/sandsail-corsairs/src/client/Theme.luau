@@ -930,6 +930,26 @@ function Theme.icon(parent: Instance?, name: string, size: number, props: Props?
 	return l
 end
 
+-- Pre-paints core HUD/Haul/Log icons behind the loading screen so opening pages never stalls.
+function Theme.warm(names: { string })
+	for _, name in names do
+		if painted[name] == nil and icons[name] then
+			painted[name] = true
+			local c = Theme.layers(100, 100, icons[name](), #name)
+			if c then
+				painted[name] = c
+				local list = waiting[name]
+				if list then
+					for _, x in list do
+						x.ImageContent = c
+					end
+					table.clear(list)
+				end
+			end
+		end
+	end
+end
+
 -- Every relic has its own picture; a name nobody has drawn falls back to the bottle.
 function Theme.relic(name: string): string
 	local key = string.gsub(string.lower(name), "%W+", "_")

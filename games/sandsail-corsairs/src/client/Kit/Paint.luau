@@ -6,8 +6,35 @@
 -- Or paint anything per pixel: Paint.image(128, 128, function(x, y) return r, g, b, a end)  (all 0..1)
 -- Painting yields (roughly 0.1 s for 360x200). Identical plates are cached. Client only.
 local AssetService = game:GetService("AssetService")
+local RunService = game:GetService("RunService")
 
 local Paint = {}
+Paint.calm = false
+Paint.budget = 0.003
+
+local sliceAt = 0
+local freshSlice = true
+local baking = false
+RunService.RenderStepped:Connect(function()
+	freshSlice = true
+end)
+
+local function breathe()
+	if not Paint.calm then
+		return
+	end
+	if freshSlice then
+		freshSlice = false
+		sliceAt = os.clock()
+	end
+	while Paint.calm and os.clock() - sliceAt > Paint.budget do
+		task.wait()
+		if freshSlice then
+			freshSlice = false
+			sliceAt = os.clock()
+		end
+	end
+end
 
 export type Plate = { content: Content?, w: number, h: number, slice: Rect, pad: number, color: Color3 }
 export type Options = {
@@ -74,10 +101,18 @@ function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number
 			buffer.writeu8(buf, i + 2, clamp(b, 0, 1) * 255)
 			buffer.writeu8(buf, i + 3, clamp(a, 0, 1) * 255)
 		end
-		if os.clock() - clock > 0.008 then
+		if Paint.calm then
+			breathe()
+		elseif os.clock() - clock > 0.008 then
 			task.wait()
 			clock = os.clock()
 		end
+	end
+	if Paint.calm then
+		while Paint.calm and baking do
+			task.wait()
+		end
+		baking = true
 	end
 	local ok, result = pcall(function(): Content
 		local img = AssetService:CreateEditableImage({ Size = Vector2.new(w, h) })
@@ -87,6 +122,10 @@ function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number
 		assert(typeof(baked) == "Content", "bake failed: " .. tostring(status))
 		return baked
 	end)
+	if Paint.calm then
+		task.wait()
+		baking = false
+	end
 	if ok then
 		return result
 	end

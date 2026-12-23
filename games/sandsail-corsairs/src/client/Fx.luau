@@ -104,6 +104,7 @@ function Fx.jobs(): { [string]: () -> MeshPart? }
 end
 
 type Bit = {
+	kind: string,
 	part: MeshPart,
 	base: Vector3,
 	pos: Vector3,
@@ -119,6 +120,36 @@ type Bit = {
 	hold: number,
 }
 local bits: { Bit } = {}
+local bitPool: { [string]: { MeshPart } } = {}
+local PARK_CF = CN(0, -1000, 0)
+local MAX_POOL_PER_KIND = 32
+
+local function takeBit(kind: string, tpl: MeshPart): MeshPart
+	local list = bitPool[kind]
+	if list and #list > 0 then
+		local p = list[#list]
+		list[#list] = nil
+		return p
+	end
+	local p = tpl:Clone()
+	p.CastShadow = false
+	p.Parent = folder
+	return p
+end
+
+local function releaseBit(kind: string, part: MeshPart)
+	local list = bitPool[kind]
+	if not list then
+		list = {}
+		bitPool[kind] = list
+	end
+	if #list < MAX_POOL_PER_KIND then
+		part.CFrame = PARK_CF
+		list[#list + 1] = part
+	else
+		part:Destroy()
+	end
+end
 
 local function emit(
 	kind: string,
@@ -137,14 +168,13 @@ local function emit(
 	if not cam or (cam.CFrame.Position - pos).Magnitude > 700 then
 		return
 	end
-	local p = tpl:Clone()
-	p.CastShadow = false
+	local p = takeBit(kind, tpl)
 	p.Size = tpl.Size * from
 	p.CFrame = CN(pos)
-	p.Parent = folder
 	local q: { [string]: number } = o or {}
 	local spin = q.spin or 1.5
 	table.insert(bits, {
+		kind = kind,
 		part = p,
 		base = tpl.Size,
 		pos = pos,
@@ -519,8 +549,12 @@ local function crunch(d: any, pos: Vector3)
 	Sfx.play("impact", { at = pos, pitch = 0.62 })
 	Sfx.play("collapse", { at = pos, pitch = 0.85 })
 	burst(pos, 15)
-	planks(pos, 26, 62)
-	dustRing(pos - V(0, 7, 0), 14, 52, 5)
+	planks(pos, 13, 62)
+	dustRing(pos - V(0, 7, 0), 7, 52, 5)
+	task.defer(function()
+		planks(pos, 13, 62)
+		dustRing(pos - V(0, 7, 0), 7, 52, 5)
+	end)
 	lastWord = os.clock() + 1
 	Caption.shout("CRUNCH!", C.saffron, 1.5)
 	if mine then
@@ -548,8 +582,12 @@ local function fall(d: any)
 	end
 	Sfx.play("collapse", { at = pos })
 	burst(pos + V(0, 3, 0), 16)
-	planks(pos, 16, 44)
-	dustRing(pos - V(0, 6, 0), 16, 34, 3.4)
+	planks(pos, 8, 44)
+	dustRing(pos - V(0, 6, 0), 8, 34, 3.4)
+	task.defer(function()
+		planks(pos, 8, 44)
+		dustRing(pos - V(0, 6, 0), 8, 34, 3.4)
+	end)
 	Motion.shake(0.55 * near(pos, 600))
 	Motion.kickFov(-5)
 	lastWord = os.clock() + 0.6
@@ -921,7 +959,7 @@ function Fx.start(all: { [string]: MeshPart })
 			local b = bits[i]
 			local f = (now - b.born) / b.life
 			if f >= 1 then
-				b.part:Destroy()
+				releaseBit(b.kind, b.part)
 				bits[i] = bits[#bits]
 				bits[#bits] = nil
 			else
