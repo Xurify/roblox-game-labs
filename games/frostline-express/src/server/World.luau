@@ -19,6 +19,7 @@ World.HalfWidth = Layout.HalfWidth
 World.PlatformZ = Layout.PlatformZ
 World.cars = {} :: { Car }
 World.prompts = {} :: { [string]: ProximityPrompt }
+World.clocks = {} :: { ProximityPrompt }
 World.coalPile = nil :: Part?
 World.repairGlow = nil :: Part?
 World.brakeGlow = nil :: Part?
@@ -116,6 +117,11 @@ end
 
 -- Only work that can be done right now offers a plaque, so two jobs never fight over the same key.
 function World.offer(open: { [string]: boolean })
+	for _, pp in World.clocks do
+		if pp.Enabled ~= (open.Patrol == true) then
+			pp.Enabled = open.Patrol == true
+		end
+	end
 	for kind, on in open do
 		local pp = World.prompts[kind]
 		if pp and pp.Enabled ~= on then
@@ -200,7 +206,7 @@ local function buildCar(i: number, folder: Folder)
 	end
 	World.cars[i] = { index = i, x = x, model = model, door = door, spots = Layout.Spots[i] }
 	local clock = marker("WatchClock", model, Vector3.new(1.6, 1.8, 0.8), Layout.watchClock(i))
-	prompt(clock, "Patrol", "Wind the watch clock", World.carName(i), 2, 6)
+	table.insert(World.clocks, prompt(clock, "Patrol", "Wind the watch clock", World.carName(i), 2, 6))
 end
 
 local function buildCab(model: Model)
@@ -291,9 +297,8 @@ local function buildPlatform(folder: Folder)
 	fence(p, Vector3.new(x1 - x0, 16, 1), Vector3.new(midX, F + 8, z1 + 0.5))
 	fence(p, Vector3.new(1, 16, z1 - z0 + 20), Vector3.new(x0 - 0.5, F + 8, midZ))
 	fence(p, Vector3.new(1, 16, z1 - z0 + 20), Vector3.new(x1 + 0.5, F + 8, midZ))
-	-- the platform edge stops walkers beyond the train
-	fence(p, Vector3.new(Layout.NoseX - x0, 16, 1), Vector3.new((x0 + Layout.NoseX) / 2, F + 8, z0 - 0.5))
-	fence(p, Vector3.new(38, 16, 1), Vector3.new(-86, F + 8, z0 - 2.6))
+	-- the platform edge stops walkers beyond the train and along the boiler, where the gap would swallow them
+	fence(p, Vector3.new(Layout.CabFrontX - x0, 16, 1), Vector3.new((x0 + Layout.CabFrontX) / 2, F + 8, z0 - 0.5))
 	-- station building, seen from the platform only
 	solid("StationHouse", p, Vector3.new(58, 20, 3), Vector3.new(-52, F + 10, z1 + 1))
 	World.platform = p

@@ -415,6 +415,7 @@ local tagNow = ""
 local marker: Frame
 local markerArrow: Frame
 local markerPart: Part
+local goalPos = Vector3.new(0, -500, 0)
 local markerText: TextLabel
 local steam = { have = 0, need = Config.Pacing.DepartureShovels }
 
@@ -615,10 +616,28 @@ local function goalOf(s: any): Goal
 	return { icon = "disguise-nose-glasses", text = "Watch the crew. Someone aboard is lying." }
 end
 
+-- The way to the goal: with a carriage wall in between, the marker leads through the door. Leaning on the wall is
+-- still outside, so nobody is ever sent through it: only a step past the sill counts as through.
+local function wayTo(goal: Vector3, from: Vector3): Vector3
+	local wall = Layout.HalfWidth
+	local goalOut = goal.Z > wall + 1
+	if goalOut and from.Z > wall + 1 or not goalOut and from.Z < wall - 1 then
+		return goal
+	end
+	local x = if goalOut then from.X else goal.X
+	local car = math.clamp(math.round((x - Layout.carX(1)) / Layout.CarPitch) + 1, 1, 5)
+	local door = Layout.carX(car) + Layout.DoorX
+	-- from afar it stands in front of the door, clear of the wall; close by it draws you over the sill
+	local far = math.clamp((math.abs(from.X - door) - 3) / 10, 0, 1)
+	local z = if goalOut then wall - 3 + 5.4 * (1 - far) else wall - 2.4 + 5.4 * far
+	return Vector3.new(door, Layout.FloorY + 3.4, z)
+end
+
 local function showGoal(s: any)
 	local g = goalOf(s)
 	local key = g.text .. "|" .. tostring(g.have) .. "|" .. tostring(g.pips)
-	markerPart.Position = g.at or Vector3.new(0, -500, 0)
+	goalPos = g.at or Vector3.new(0, -500, 0)
+	markerPart.Position = goalPos
 	marker.Visible = g.at ~= nil and Bus.open == nil and not Bus.title and tag.Visible
 	if key == tagNow then
 		return
@@ -990,9 +1009,10 @@ local function step(dt: number)
 	if marker.Visible and cam then
 		local char = game:GetService("Players").LocalPlayer.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local d = if hrp
-			then (hrp.Position - markerPart.Position).Magnitude
-			else (cam.CFrame.Position - markerPart.Position).Magnitude
+		local from = if hrp then hrp.Position else cam.CFrame.Position
+		local via = if hrp and goalPos.Y > -400 then wayTo(goalPos, from) else goalPos
+		markerPart.Position = via
+		local d = (from - via).Magnitude + (goalPos - via).Magnitude
 		local spot, angle = Track.place(markerPart.Position + Vector3.new(0, 2.2, 0), Vector2.new(60, 40), false)
 		local marks = marker.Parent :: ScreenGui -- its corner is not 0, 0 on a notched phone
 		-- never on top of the job tag (or the ticket, which sits under it on a phone)

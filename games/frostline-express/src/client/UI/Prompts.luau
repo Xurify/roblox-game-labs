@@ -1,14 +1,18 @@
 --!strict
 -- Prompts: an enamel plaque that swings in beside the thing you can use. Hold the key and it fills with fire.
+local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Kit = script.Parent.Parent.Kit
 local Motion = require(Kit.Motion)
 local Screen = require(Kit.Screen)
 local Sfx = require(Kit.Sfx)
+local Layout = require(ReplicatedStorage.Shared.Layout)
 local Look = require(script.Parent.Look)
 local Bus = require(script.Parent.Bus)
 local Sounds = require(script.Parent.Sounds)
@@ -212,6 +216,40 @@ function Prompts.init()
 	end)
 	ProximityPromptService.PromptHidden:Connect(hide)
 	local _ = UserInputService
+	-- A job is offered on its own side of the carriage wall: from the platform you see the door, not the firebox.
+	local reach: { [ProximityPrompt]: number } = {}
+	local function add(d: Instance)
+		if d:IsA("ProximityPrompt") and not reach[d] then
+			reach[d] = d.MaxActivationDistance
+			d.Destroying:Once(function()
+				reach[d] = nil
+			end)
+		end
+	end
+	Workspace.DescendantAdded:Connect(add)
+	for _, d in Workspace:GetDescendants() do
+		add(d)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			local char = Players.LocalPlayer.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				local out = math.abs(root.Position.Z) > Layout.HalfWidth + 0.2
+				for p, r in reach do
+					local host = p.Parent
+					if host and host:IsA("BasePart") then
+						local inside = math.abs(host.Position.Z) < Layout.HalfWidth
+						local want = if out and inside then 0 else r
+						if p.MaxActivationDistance ~= want then
+							p.MaxActivationDistance = want
+						end
+					end
+				end
+			end
+		end
+	end)
 end
 
 return Prompts

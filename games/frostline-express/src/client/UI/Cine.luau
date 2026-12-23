@@ -38,7 +38,8 @@ end
 local lo, hi = Vector3.new(-300, 0, -300), Vector3.new(300, 90, 300)
 local settled = false
 local stillFor = 0
-local lastFocus = Vector3.zero
+local anchor = Vector3.zero -- where they last stood
+local round: number? = nil -- the heading the view is coming right round to
 local F = Layout.FloorY
 local function room(at: Vector3): (Vector3, Vector3)
 	if at.Z > Layout.HalfWidth + 0.8 then
@@ -73,8 +74,13 @@ local function keep(cf: CFrame, focus: Vector3, dt: number): CFrame
 	local a, b = room(focus)
 	local k = if settled then 1 - math.exp(-dt * 9) else 1
 	settled = true
-	stillFor = if (focus - lastFocus).Magnitude > 2 * dt then 0 else stillFor + dt
-	lastFocus = focus
+	-- leaning on a wall jitters, so still means not leaving a small circle
+	if (focus - anchor).Magnitude > 1.2 then
+		anchor = focus
+		stillFor = 0
+	else
+		stillFor += dt
+	end
 	lo, hi = lo:Lerp(a, k), hi:Lerp(b, k)
 	local d = cf.Position - focus
 	local reach = 1
@@ -90,32 +96,33 @@ local function keep(cf: CFrame, focus: Vector3, dt: number): CFrame
 	local at = focus + d * math.min(reach, 1)
 	local eye =
 		Vector3.new(at.X, at.Y, if focus.Z < Layout.HalfWidth + 0.8 then math.clamp(at.Z, -lane, lane) else at.Z)
-	if reach >= 1 then
-		return cf.Rotation + eye
-	end
 	local out = cf.Rotation + eye
-	-- backed against a side wall there is nothing to see: ease round to look along the carriage, unless they are looking
 	if
-		reach < 0.55
-		and focus.Z < Layout.HalfWidth + 0.8
-		and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+		focus.Z >= Layout.HalfWidth + 0.8
+		or UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+		or reach >= 0.55 and not round
 	then
-		local look = cf.LookVector
-		local yaw = math.atan2(-look.X, -look.Z)
-		local want = if look.X >= 0 then -math.pi / 2 else math.pi / 2
-		local turn = (want - yaw + math.pi) % (2 * math.pi) - math.pi
-		local speed = 1.6
-		-- pinned against an end wall and standing still: come right round to the side with room
-		local space = if want < 0 then focus.X - lo.X else hi.X - focus.X
-		local other = if want < 0 then hi.X - focus.X else focus.X - lo.X
-		if space < 4.5 and other > space + 3 and stillFor > 0.35 then
-			turn = if turn >= 0 then turn + math.pi else turn - math.pi
-			speed = 3.4
-		end
-		local step = math.clamp(turn, -speed * dt, speed * dt)
-		out = CFrame.new(focus) * CFrame.Angles(0, step, 0) * CFrame.new(-focus) * out
+		round = nil
+		return out
 	end
-	return out
+	-- backed against a wall there is nothing to see: ease round to look along the carriage, unless they are looking
+	local look = cf.LookVector
+	local yaw = math.atan2(-look.X, -look.Z)
+	local want = if look.X >= 0 then -math.pi / 2 else math.pi / 2
+	-- pinned against an end wall and going nowhere: come right round to the side with room, and finish the turn even
+	-- if they step off half way
+	local space = if want < 0 then focus.X - lo.X else hi.X - focus.X
+	local other = if want < 0 then hi.X - focus.X else focus.X - lo.X
+	if not round and space < 4.5 and other > space + 3 and stillFor > 0.35 then
+		round = -want
+	end
+	local turn = ((round or want) - yaw + math.pi) % (2 * math.pi) - math.pi
+	local speed = if round then 3.4 else 1.6
+	if round and math.abs(turn) < 0.4 then
+		round = nil
+	end
+	local step = math.clamp(turn, -speed * dt, speed * dt)
+	return CFrame.new(focus) * CFrame.Angles(0, step, 0) * CFrame.new(-focus) * out
 end
 local function focusOf(): Vector3?
 	local char = Players.LocalPlayer.Character

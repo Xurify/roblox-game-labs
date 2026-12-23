@@ -494,6 +494,7 @@ local function updateWorldVisuals(state: State)
 	local running = Match.engineRunning(state)
 	local stop = state.phase == "Stop"
 	World.offer({
+		Patrol = state.phase ~= "Depot", -- at the depot the fire is the one job
 		Shovel = not state.engineBroken,
 		Repair = state.engineBroken,
 		FixBrakes = state.brakesCut,
@@ -1121,6 +1122,11 @@ local function handlePromptTriggered(pp: ProximityPrompt, player: Player)
 		return
 	end
 	if (root.Position - parent.Position).Magnitude > pp.MaxActivationDistance + 8 then
+		return
+	end
+	-- never through a carriage wall
+	local wall = Layout.HalfWidth
+	if math.abs(root.Position.Z) > wall + 1.5 and math.abs(parent.Position.Z) < wall then
 		return
 	end
 	local member = state.byId[humanId(player)]
