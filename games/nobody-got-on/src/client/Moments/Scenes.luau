@@ -11,7 +11,7 @@
   Scenes.door(open)             the server's door. It never opens before the bus really stands
   Scenes.cord(on, figures)      heads turn, the brake, the breath
   Scenes.off(figure, right)     it gets up, walks past me and out. The one who never got on unfolds on the step
-  Scenes.walk(folk, dt)         moves the one who gets off, by the clock of the server. false = somebody else moves it
+  Scenes.walk(folk)             moves the one who gets off, by the clock of the server. false = somebody else moves it
   Scenes.tail(figure, right)    and look back at them on the road, in the red light
   Scenes.lost(drove, dark)          lamps out from the back; dark() is called when nothing can be seen; a match
   Scenes.again()                the same bus, the engine runs already
@@ -479,7 +479,7 @@ function Scenes.off(f: any, right: boolean)
 	end, 2.2)
 end
 
-function Scenes.walk(folk: any, dt: number): boolean
+function Scenes.walk(folk: any): boolean
 	local o = off
 	if not o or o.folk ~= folk then
 		return false

@@ -199,6 +199,11 @@ Ride.start({
 		ask:FireServer(topic, a, b)
 	end,
 	sound = sound,
+	hurry = function(_: any, on: boolean)
+		if Road.slice then
+			Road.slice = if on then 0.03 else 0.006
+		end
+	end,
 	music = function(which: string?)
 		local s = Sound
 		if s then

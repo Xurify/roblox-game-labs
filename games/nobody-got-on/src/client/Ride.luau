@@ -28,6 +28,7 @@ export type Deps = {
 	ask: (string, any?, any?) -> (),
 	sound: (string, Vector3?, number?) -> (),
 	music: (string?) -> (),
+	hurry: any?, -- more of every frame may go into building the road
 }
 type Figure = {
 	id: number,
@@ -271,10 +272,12 @@ local function setLeg(l: any, start: number?)
 	end
 	-- somebody was quicker than the landscape: the bus waits behind its gate, and makes up for it afterwards
 	held, laid = true, false
+	call(deps, "hurry", true)
 	task.spawn(function()
 		while building > 0 do
 			task.wait()
 		end
+		call(deps, "hurry", false)
 		if leg == l then
 			lay()
 			laid = true
@@ -1143,7 +1146,7 @@ function Ride.step(dt: number)
 					if pay and f.owes and at and at.X > BusPlan.DOOR.Position.X - 1.5 then
 						pay(f)
 					end
-				elseif not Scenes.walk(f.folk, dt) then
+				elseif not Scenes.walk(f.folk) then
 					f.folk:step(dt)
 				end
 			end
