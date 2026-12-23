@@ -40,3 +40,19 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | 1 | 0:30 with the sheep, then caught twice | The robot could not turn: arrow keys arrive as number keys there. Things were hidden behind your own back. The button was off the screen | Both kinds of keys, things over the head, a fixed place for the button |
 | 2 | Sheep, teapot and one of them under the bed, caught at 0:47 of 1:30 | 23 s in which nothing happened while you hold something. The camera went into pillows. The moment in its arms could not be seen | The early thing under a pillar of light, camera from the front in its arms |
 | 3 | Sheep, "0:02 too early", "0:19 too early" | On the way up two seconds of black. She stood between you and the camera, all blue. The blankets to hide under looked like boulders | You look down at the shrinking land, whoever is in the way gets thin, blankets are open and warm inside |
+| 4 | Sheep, "0:47 too early", moon in the hands and "0:19 too early" | A second one stood in front of the camera while the first held you. The room with all things was much too bright. The row of things did not fit on a phone | Figures in front get thin there too, one lamp stays the light of the room, the rainbow stands behind the bed, the row fits |
+
+**The three questions, answered as well as somebody can who only sees pictures and a log:**
+- *Do I know within 10 seconds what to do?* I think so. One clock, one yellow button, and the first thing lies straight ahead: the robot holds the sheep 1.8 s after landing. In the dream only the word on a thing and "Shift Quiet" are written.
+- *Is there a dead stretch?* The longest gap between two things that ask something of you was 23 s in play 2 and is 17 s now (a chase runs through it). In between you hold something and listen for the hum.
+- *Do I want to go again, and why?* Three reasons are on the screen when you wake: how many seconds were missing, the next mark 0:15 further, and dark shapes that light up when you turn the clock. The bet works in numbers: 0:30 is safe, 3:00 is a gamble. Whether it is fun is not proven. No human has played it.
+
+## 5. Measured
+| What | Wanted | Result |
+|---|---|---|
+| Careful simulated player comes home from 0:30 / 1:30 / 3:00 | 95 % / 75 to 85 % / 35 to 50 % | 97 % / 80 % / 46 % (300 dreams each) |
+| One who only runs about, 1:30 | fails at least 60 % | fails 100 % |
+| One who only stands still, 1:30 | | fails 100 % |
+| First thing at home after the very first start | 90 s | 46 s in the test window, with E pressed after 3 s |
+| Very first dream: careful / only runs about | | 98 % and more / 80 % and more, a test fails otherwise |
+| Phone (iPhone 14, simulated) | buttons at least 56 px | the yellow one at home 240x64, Take 92x92, Quiet 76x76; clock, bed, take and drop work with a tap |

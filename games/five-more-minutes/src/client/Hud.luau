@@ -392,8 +392,10 @@ end
 local useButton = thumb("Use", "Take", -28, -96, 92)
 local sneakButton = thumb("Sneak", "Quiet", -132, -36, 76)
 sneakButton.BackgroundColor3 = Hud.pale
-function Hud.useText(text: string)
-	useButton.Text = text
+function Hud.useText(text: string?) -- nil: your hands are not free
+	useButton.Visible = text ~= nil
+	sneakButton.Visible = text ~= nil
+	useButton.Text = text or ""
 end
 Hud.buttons = { sleep = sleep, use = useButton, sneak = sneakButton }
 

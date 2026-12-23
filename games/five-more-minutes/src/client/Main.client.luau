@@ -504,6 +504,7 @@ local function offer()
 	Watch.offer, Watch.offerThing = nil, nil
 	if not root or Watch.caught then
 		Hud.offer(nil)
+		Hud.useText(nil)
 		return
 	end
 	local at = root.Position
@@ -560,8 +561,8 @@ local function offer()
 		Hud.offer(fold, how, 5, true)
 		if Watch.hold then
 			Watch.offer = "put"
-			Hud.useText("Drop")
 		end
+		Hud.useText(if Watch.hold then "Drop" else "Take")
 	end
 end
 
