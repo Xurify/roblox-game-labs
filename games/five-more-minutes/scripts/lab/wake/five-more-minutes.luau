@@ -68,7 +68,11 @@ return function(Lab)
 	end
 	Lab.key("Space", 0.06)
 	moment = "toclock"
-	task.wait(2.4)
+	task.wait(1.4)
+	for _ = 1, 4 do
+		Lab.key("D", 0.05)
+	end
+	task.wait(0.8)
 	Lab.key("E", 0.06)
 	wait("fall", 5)
 	if want("fall") then
@@ -90,7 +94,7 @@ return function(Lab)
 		end
 		shots("hide", 2.4, 0.19)
 		ask:FireServer("test", "come")
-		task.wait(3.5)
+		task.wait(2.6)
 		Lab.shot("hidden")
 		moment = "walk"
 		Lab.key("S", 0.5)

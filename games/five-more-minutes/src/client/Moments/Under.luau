@@ -40,9 +40,11 @@ local function thin(name: string, of: Instance?, k: number)
 end
 
 function Under.step(low: number, fold: Instance?, thing: Instance?)
-	local k = math.clamp((low - 0.35) / 0.4, 0, 1)
-	k = if low < 0.02 then 0 else k
-	thin("you", Players.LocalPlayer.Character, k)
+	-- only what the camera is about to run into: nobody should see a ghost of himself
+	local you = Players.LocalPlayer.Character
+	local far = if you then (workspace.CurrentCamera.CFrame.Position - you:GetPivot().Position).Magnitude else 99
+	local k = if low < 0.02 then 0 else math.clamp((5.5 - far) / 1.6, 0, 1)
+	thin("you", you, k)
 	if fold or k == 0 then
 		thin("fold", fold, k)
 	end

@@ -134,12 +134,12 @@ function Flaps.build()
 		return
 	end
 	built = true
-	local blue, cream = rgb(62, 84, 176), rgb(250, 226, 180)
+	local blue, cream = rgb(84, 104, 176), rgb(250, 230, 192)
 	flap(corners, 1, blue, cream, math.rad(-24), 2, false)
 	flap(corners, 2.7, blue, cream, math.rad(24), 2.14, false)
 	flap(corners, 4.1, blue, cream, math.rad(180 + 24), 2.28, false)
 	flap(corners, 5.9, blue, cream, math.rad(180 - 24), 2.42, false)
-	local deep, warm = rgb(44, 58, 138), rgb(236, 190, 140)
+	local deep, warm = rgb(66, 82, 152), rgb(240, 204, 160)
 	flap(slit, 7.3, deep, warm, 0, 1.9, true)
 	flap(slit, 9.2, deep, warm, math.pi, 2, true)
 end
