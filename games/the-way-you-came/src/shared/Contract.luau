@@ -108,7 +108,7 @@ Tell(topic, data)
                                                   = that line has moved in time (tester)
   "line"     { owner, list = { { t, x, z, yaw } } } the owner's own walk as it happens, t since began (a little below 0: porch)
   "leave"    { owner, k }                         doll k is taken out quietly (limit, or its owner was caught)
-  "broken"   { owner, k, x, z, by: "trap" | "crash", other: number?, pay: number, who }   other = the second doll of a crash,
+  "broken"   { owner, k, x, z, by: "trap" | "crash", other: number?, pay: number, who, hole: Hole? }   other = the second doll of a crash,
                                                   who = whose trap or whose dolls: they get the pay
   "close"    { owner, k, pay, row }               only to the player who did it
   "pick"     { by, what: "person" | "treasure" | "button" | "trap", id }
@@ -136,9 +136,11 @@ Tell(topic, data)
                                                   0. over: `at` lies ahead, run the clocks there within so many seconds (or
                                                   jump). porch = true: not the pause sheet, you stand on the porch: leave the
                                                   sound on
-  "crack"    { owner, k, other, x, z, at }        dolls k and other of this owner break each other at x, z at server time `at`,
+  "crack"    { owner, k, other, x, z, at, dx, dz }   dolls k and other of this owner break each other at x, z at server time `at`,
                                                   usually 6 s from now. Then "broken" with the same k and other comes. The same
                                                   crack again = it moved a little
+  "hole"     { x, z, hand, yaw, long }            (Sim/Hole) for somebody who comes in late: two dolls broke here tonight. It comes before
+                                                  the lines. Everybody else gets it with "broken"
   "heal"     { owner, k, other }                  that crash will not happen: shut the crack. "again" and "out" end them all
 
 THE PORCH, in the order it comes. Nobody can move by themselves from "wait" to "trip": the server holds the characters.

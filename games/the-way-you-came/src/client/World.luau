@@ -6,6 +6,7 @@
 --       opts = { me = userId, saved = { Who }, jar = 0, coat = "pine", gifts = {}, strength = 2, reduced = false }
 --   w:hear(topic, data)                       give it every Tell message; it takes what it can draw:
 --       go line leave broken close pick drop trap lever gate again back door knock pause (pause holds every clock)
+--       crack heal hole (the floor where two dolls break; the hole stays, dolls and prints go round it)
 --       saved (the person runs to the fire) trip (the next one, their yarn, a new mousetrap)
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
 --   w:ending(done, last)                      you are out, seen from the garden, in what you just got. Takes the camera and
@@ -32,6 +33,7 @@ local Here = script.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Lighting = game:GetService("Lighting")
 local Config = require(Shared.Config)
+local Hole = require(Shared.Sim.Hole)
 local HouseSim = require(Shared.Sim.House)
 local RoomsSim = require(Shared.Sim.Rooms)
 local Trips = require(Shared.Sim.Trips)
@@ -121,6 +123,8 @@ export type World = typeof(setmetatable(
 		shows: number, -- how many studs of it, while you are being asked
 		used: { number }, -- the rooms somebody sat in tonight, in order
 		cracks: { [string]: Crack.Crack },
+		holes: { Hole.Hole }, -- where two dolls broke tonight, and the hole that is there now
+		scars: { Crack.Crack },
 		dim: number, -- 0 the lamps as they are, 1 a dark house
 		dimTo: number,
 		ambient: Color3?,
@@ -321,6 +325,8 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		shows = 0.6,
 		used = { plan.person.room },
 		cracks = {},
+		holes = {},
+		scars = {},
 		dim = 0,
 		dimTo = 0,
 		ambient = nil :: Color3?,
@@ -374,6 +380,7 @@ function World.lineOf(self: World, owner: number): Behind.Line
 		local mine = owner == self.opts.me
 		l.count = math.clamp((self.plan.most or 8) + 1, 2, 9)
 		l:dress(if mine then self.opts.coat or "pine" else "pine", if mine then self.opts.gifts or {} else {})
+		l:round(self.plan, self.holes)
 		l.onEnter = function(k: number)
 			self.on("enter", self.origin + v3(self.plan.start.x, 0, 0), k)
 		end
@@ -551,6 +558,36 @@ local function plan0(self: World): number
 	return self.plan.start.x
 end
 
+-- A crack in the floor of that room, not open yet.
+local function floorAt(
+	self: World,
+	x: number,
+	z: number,
+	yaw: number,
+	long: number,
+	from: number,
+	at: number
+): Crack.Crack
+	local r = HouseSim.roomAt(self.plan, x, z)
+	local mood = self.built.mood
+	local kind = r and RoomsSim.kinds[r.kind]
+	local colour, material = mood.floor, Enum.Material.Wood
+	if kind and kind.floor == "tiles" then
+		colour, material = mood.trim:Lerp(mood.wall, 0.35), Enum.Material.SmoothPlastic
+	end
+	local spot = self.origin + v3(x, self.built:height(x, z), z)
+	local c = Crack.new(self.folder, spot, { colour = colour, material = material }, {
+		now = from,
+		at = at,
+		yaw = yaw,
+		long = long,
+	})
+	c.on = function(what: string, place: Vector3)
+		self.on(what, place)
+	end
+	return c
+end
+
 function World.crack(self: World, d: any)
 	local id = pairOf(d.owner, d.k, d.other)
 	local old = self.cracks[id]
@@ -563,43 +600,25 @@ function World.crack(self: World, d: any)
 		old:heal()
 	end
 	-- it runs along the room and keeps off the walls
-	local r = HouseSim.roomAt(self.plan, x, z)
-	local yaw, long, wide = 0.7, 10, 20
-	if r then
-		local w, l = r.w * 10, r.d * 10
-		x = math.clamp(x, math.min(r.x * 10 + 2.8, r.x * 10 + w / 2), math.max(r.x * 10 + w - 2.8, r.x * 10 + w / 2))
-		z = math.clamp(z, math.min(r.z * 10 + 2.8, r.z * 10 + l / 2), math.max(r.z * 10 + l - 2.8, r.z * 10 + l / 2))
-		wide = math.min(w, l)
-		yaw = if w > l * 1.2 then 0 elseif l > w * 1.2 then math.pi / 2 else ((x * 13 + z * 7) % 10) / 10 * math.pi
-		if not r.narrow then
-			yaw += ((x * 5 + z * 3) % 7 - 3) * 0.05
-		end
-		-- the rest of the room before the next wall
-		local along = math.abs(math.cos(yaw)) > 0.7
-		local gap = if along then math.min(x - r.x * 10, r.x * 10 + w - x) else math.min(z - r.z * 10, r.z * 10 + l - z)
-		long = math.clamp(gap * 2 - 1.2, 5, if wide > 12 then 10.5 else 9)
-	end
-	local y = self.built:height(x, z)
-	local mood = self.built.mood
-	local kind = r and RoomsSim.kinds[r.kind]
-	local colour, material = mood.floor, Enum.Material.Wood
-	if kind and kind.floor == "tiles" then
-		colour, material = mood.trim:Lerp(mood.wall, 0.35), Enum.Material.SmoothPlastic
-	end
-	local spot = self.origin + v3(x, y, z)
-	local c = Crack.new(self.folder, spot, { colour = colour, material = material }, {
-		now = math.min(self.now, d.at - 0.5),
-		at = d.at,
-		yaw = yaw,
-		long = long,
-	})
-	c.on = function(what: string, at: Vector3)
-		self.on(what, at)
-	end
+	local yaw, long
+	x, z, yaw, long = Hole.place(self.plan, x, z, d.dx or 0, d.dz or 0)
+	local c = floorAt(self, x, z, yaw, long, math.min(self.now, d.at - 0.5), d.at)
 	if old and not old.dead then
 		self.cracks[id .. "+" .. math.floor(d.at)] = old -- it is still closing
 	end
 	self.cracks[id] = c
+end
+
+-- Two dolls broke here: from now on the others go round it, and the hole stays for the rest of the night.
+local function dig(self: World, h: Hole.Hole, burst: boolean)
+	table.insert(self.holes, h)
+	local c = floorAt(self, h.x, h.z, h.yaw, h.long, self.now - 6, self.now)
+	c:burst(true, not burst)
+	self.scars[#self.holes] = c
+	for owner, l in self.lines do
+		l:round(self.plan, self.holes)
+		self.prints:again(owner)
+	end
 end
 
 -- ---------------------------------------------------------------- the next one
@@ -688,14 +707,24 @@ function World.hear(self: World, topic: string, d: any)
 		end
 		self.on("burst", spot, d.k)
 		if d.other then
-			local c = self.cracks[pairOf(d.owner, d.k, d.other)]
-			if c then
-				c:burst()
+			local id = pairOf(d.owner, d.k, d.other)
+			local c = self.cracks[id]
+			if c and d.hole then
+				-- the same crack bursts, and it is the one that stays
+				self.cracks[id] = nil
+				c:destroy()
+			elseif c then
+				c:burst(false)
+			end
+			if d.hole then
+				dig(self, d.hole, true)
 			end
 		end
 		mendAll(self, d.owner, d.k, d.other)
 	elseif topic == "crack" then
 		self:crack(d)
+	elseif topic == "hole" then
+		dig(self, d, false) -- it was there before you came
 	elseif topic == "heal" then
 		local c = self.cracks[pairOf(d.owner, d.k, d.other)]
 		if c then
@@ -922,6 +951,12 @@ function World.reset(self: World)
 		c:destroy()
 	end
 	self.cracks = {}
+	for _, c in self.scars do
+		c:destroy()
+	end
+	-- the lines keep the list itself
+	table.clear(self.holes)
+	self.scars = {}
 	self.yarn:shy({}, false)
 	self.loot:reset()
 	layTraps(self)
@@ -1019,6 +1054,19 @@ function World.step(self: World, now: number, dt: number)
 			self.cracks[id] = nil
 		end
 	end
+	for i, c in self.scars do
+		-- a doll goes past: it glows in there for as long as that takes
+		local h, near = self.holes[i], 9
+		for _, l in self.lines do
+			for _, d in l.dolls do
+				if d.here then
+					near = math.min(near, math.sqrt((d.pos.X - h.x) ^ 2 + (d.pos.Z - h.z) ^ 2))
+				end
+			end
+		end
+		c:wake(math.clamp((9 - near) / 4, 0, 1))
+		c:step(now)
+	end
 	local me = here(self, self.opts.me)
 	local cam = workspace.CurrentCamera
 	local since = clock - self.kickAt
@@ -1042,6 +1090,9 @@ function World.step(self: World, now: number, dt: number)
 	local flat = if me then v3(me.X, 0, me.Z) else nil
 	for owner, l in self.lines do
 		l:step(now, dt, flat)
+		if #self.holes > 0 then
+			self.prints:round(owner, l.walk, l.path, l.bent)
+		end
 		local list = {}
 		for k, d in l.dolls do
 			if d.here then

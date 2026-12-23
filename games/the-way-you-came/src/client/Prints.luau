@@ -10,6 +10,8 @@
 --   p:feed(owner, list, rim?)             the same for a list { { t, x, z, yaw } }
 --   p:step(times)                         times = { [owner] = { t1, t2, ... } }: where on that owner's walk each doll
 --                                         is now (now - began - 15 k). Call every frame or every other one
+--   p:round(owner, walk, path, upto)      prints near a hole in the floor move to where the dolls walk now: path[i] instead
+--                                         of walk[i], as far as row `upto`. Call it every frame. p:again(owner): a new hole
 --   p:nearest(x, z, reach): Print?        your nearest print, for setting the trap: { x, z, yaw, t, owner }
 --   p:chalk(owner?)                       the walks so far become chalk (caught). Without an owner older chalk goes
 --   p:clear() / p:destroy()
@@ -36,8 +38,9 @@ export type Print = {
 	part: BasePart,
 	lit: number,
 	at: CFrame,
+	first: { number }, -- x, z where you stepped
 }
-type Walk = { list: { Print }, left: boolean, x: number, z: number, rim: Color3? }
+type Walk = { list: { Print }, left: boolean, x: number, z: number, rim: Color3?, done: number, row: number }
 export type Prints = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -158,7 +161,7 @@ end
 function Prints.walk(self: Prints, owner: number, t: number, x: number, z: number, _yaw: number, rim: Color3?)
 	local w = self.walks[owner]
 	if not w then
-		w = { list = {}, left = false, x = x, z = z, rim = rim }
+		w = { list = {}, left = false, x = x, z = z, rim = rim, done = -1, row = 1 }
 		self.walks[owner] = w
 		return
 	end
@@ -186,7 +189,17 @@ function Prints.walk(self: Prints, owner: number, t: number, x: number, z: numbe
 		local px, pz = at.X, at.Z
 		local pose = cf(self.origin + v3(px, self.height(px, pz) + 0.02, pz))
 			* CFrame.Angles(0, dir + (if w.left then 0.1 else -0.1), 0)
-		local p: Print = { x = px, z = pz, yaw = dir, t = t, owner = owner, part = part, lit = 0, at = pose }
+		local p: Print = {
+			x = px,
+			z = pz,
+			yaw = dir,
+			t = t,
+			owner = owner,
+			part = part,
+			lit = 0,
+			at = pose,
+			first = { px, pz },
+		}
 		part.Transparency = 0
 		plain(self, p)
 		if w.rim then
@@ -254,6 +267,53 @@ function Prints.step(self: Prints, times: { [number]: { number } })
 			p.part.Color = RED:Lerp(Color3.new(), 0.62 * (1 - k)):Lerp(HOT, math.max(0, k - 0.6) * 1.2)
 			p.part.CFrame = p.at * cf(0, 0.05 * k, 0)
 		end
+	end
+end
+
+function Prints.again(self: Prints, owner: number)
+	local w = self.walks[owner]
+	if w then
+		w.done, w.row = -1, 1
+	end
+end
+
+function Prints.round(self: Prints, owner: number, walk: { { number } }, path: { { number } }, upto: number)
+	local w = self.walks[owner]
+	local last = walk[upto]
+	if not w or not last then
+		return
+	end
+	-- done: the time of the last print that was looked at (old prints may leave the front of the list)
+	local list = w.list
+	if #list == 0 or list[#list].t <= w.done then
+		return
+	end
+	local i = #list
+	while i > 1 and list[i - 1].t > w.done do
+		i -= 1
+	end
+	while i <= #list and list[i].t <= last[1] do
+		local p = list[i]
+		w.done = p.t
+		while w.row < upto and walk[w.row + 1][1] <= p.t do
+			w.row += 1
+		end
+		local a, b = walk[w.row], path[w.row]
+		local x, z = p.first[1] + b[2] - a[2], p.first[2] + b[3] - a[3]
+		if math.abs(x - p.x) + math.abs(z - p.z) > 0.02 then
+			p.x, p.z = x, z
+			p.at = cf(self.origin + v3(x, self.height(x, z) + 0.02, z)) * p.at.Rotation
+			local rim = p.part:FindFirstChildOfClass("MeshPart") or p.part:FindFirstChildOfClass("Part")
+			if rim and rim:IsA("BasePart") then
+				rim.CFrame = p.at * cf(0, -0.012, 0)
+			end
+			if self.lit[p] then
+				p.lit = -1 -- lit again in its new place
+			else
+				plain(self, p)
+			end
+		end
+		i += 1
 	end
 end
 

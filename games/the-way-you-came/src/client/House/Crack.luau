@@ -5,7 +5,9 @@
 --   local c = Crack.new(parent, spot, look, o)  spot: on the floor, in the world. look: { colour, material } of that floor
 --       o = { now, at, yaw, long }             server times: when it starts and when they crash; yaw: which way it runs
 --     c:step(now)                              once per frame. c.at may be moved
---     c:burst()                                they have crashed: the boards fly, the light goes out, a scar stays a while
+--     c:burst(stays, quiet)                    they have crashed: the boards fly and the light goes out. stays: the hole is
+--                                              there for the rest of the night, or it closes again. quiet: it was there before
+--     c:wake(k)                                0 to 1: a doll goes past the old hole, it glows in there
 --     c:heal()                                 it will not happen: everything lies down again
 --     c.on = function(what, pos)               "strain" at every jerk, "mend" when it shuts
 --     c.dead                                   gone, throw it away       c:destroy()
@@ -20,7 +22,7 @@ local clamp, abs, sin = math.clamp, math.abs, math.sin
 local EMBER, HOT = rgb(255, 74, 26), rgb(255, 150, 70) -- red: a doll will be here
 local JERKS = 7
 local PIECE = 1.12 -- studs of crack per pair of boards
-local STAY = 9 -- seconds the broken place stays
+local STAY = 9 -- seconds a broken place stays when there is a hole beside it already
 
 export type Floor = { colour: Color3, material: Enum.Material }
 type Bit = {
@@ -49,6 +51,12 @@ export type Crack = typeof(setmetatable(
 		jerk: number,
 		open: number,
 		state: "grow" | "broken" | "heal",
+		stays: boolean,
+		flat: number, -- how far the boards that are left still stand up
+		glow: number,
+		want: number,
+		last: number,
+		still: boolean, -- nothing in it moves
 		since: number,
 		dead: boolean,
 		on: (string, Vector3) -> (),
@@ -300,6 +308,12 @@ function Crack.new(
 		jerk = 0,
 		open = 0,
 		state = "grow" :: any,
+		stays = false,
+		flat = 1,
+		glow = 0,
+		want = 0,
+		last = 0,
+		still = false,
 		since = 0,
 		dead = false,
 		on = function() end,
@@ -320,7 +334,7 @@ local function show(self: Crack, k: number, glow: number, shake: number)
 				end
 			end
 		else
-			local w = b.wide * own
+			local w = b.wide * own * (1 + (1 - self.flat) * 0.9)
 			b.hole.Size = v3(b.long + 0.3, 0.03, w + 0.34)
 			b.hole.CFrame = b.at * cf(0, 0.012, 0)
 			b.ember.Size = v3(b.long + 0.08, 0.03, math.max(0.05, w * 0.62))
@@ -329,7 +343,7 @@ local function show(self: Crack, k: number, glow: number, shake: number)
 			b.ember.Color = rgb(30, 8, 6):Lerp(EMBER:Lerp(HOT, own * 0.6), clamp(glow * flick, 0, 1))
 			for j, o in b.boards do
 				if not o.free then
-					local a = o.lift * own + sin(t * 47 + i * 2.1 + j) * 0.05 * shake * own
+					local a = o.lift * own * self.flat + sin(t * 47 + i * 2.1 + j) * 0.05 * shake * own
 					o.part.CFrame = o.hinge * cf(0, -0.17 * (1 - own), 0) * ang(a, 0, 0) * cf(o.off)
 				end
 			end
@@ -347,6 +361,12 @@ local function show(self: Crack, k: number, glow: number, shake: number)
 	local flick = 0.85 + 0.3 * math.noise(t * 4.2, 9)
 	self.light.Brightness = 5.5 * k * glow * flick
 	self.light.Range = 18 + 20 * k
+	if self.flat < 1 then
+		for _, s in self.shafts do
+			s.beam.Enabled = false
+		end
+		return -- an old hole only glows
+	end
 	for i, s in self.shafts do
 		local own = clamp((k * 1.3 - s.s) / 0.5, 0, 1) * glow
 		local tall = 0.3 + s.tall * own * (0.9 + 0.1 * sin(t * 3 + i))
@@ -394,7 +414,26 @@ function Crack.step(self: Crack, now: number)
 	if self.state == "broken" then
 		-- the light goes out in there, then the floor lies down
 		local flash = if t < 0.12 then 2.6 else math.max(0, 1 - (t - 0.12) / 0.7)
-		if t < STAY then
+		if self.stays then
+			if t < 0.85 then
+				show(self, 1, flash, 0)
+				return
+			end
+			self.flat = 1 - 0.6 * quick((t - 0.85) / 0.6)
+			local dt = math.min(0.1, os.clock() - self.last)
+			self.last = os.clock()
+			self.glow += (self.want - self.glow) * math.min(1, dt * 5)
+			if self.glow < 0.01 and self.want == 0 then
+				self.glow = 0
+			end
+			local still = self.glow == 0 and t > 2
+			if not still or not self.still then
+				show(self, 1, self.glow * 0.5, self.glow * 0.7)
+				self.light.Enabled = not still
+				self.light.Range = 16
+			end
+			self.still = still
+		elseif t < STAY then
 			show(self, 1, flash, 0)
 		else
 			local k = 1 - quick((t - STAY) / 1.4)
@@ -412,12 +451,30 @@ function Crack.step(self: Crack, now: number)
 	end
 end
 
-function Crack.burst(self: Crack)
+function Crack.wake(self: Crack, k: number)
+	self.want = k
+end
+
+function Crack.burst(self: Crack, stays: boolean?, quiet: boolean?)
 	if self.state ~= "grow" or self.dead then
 		return
 	end
 	self.state = "broken"
+	self.stays = stays == true
 	self.since = os.clock()
+	if quiet then
+		self.since -= 5
+		for i, b in self.bits do
+			-- some boards are gone
+			for j, o in b.boards do
+				if (i * 3 + j * 5) % 9 < 5 then
+					o.free = true
+					o.part:Destroy()
+				end
+			end
+		end
+		return
+	end
 	self.dust.Rate, self.fall.Rate, self.rise.Rate = 0, 0, 0
 	self.dust:Emit(46)
 	self.fall:Emit(60)

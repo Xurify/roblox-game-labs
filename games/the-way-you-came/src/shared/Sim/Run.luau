@@ -511,9 +511,11 @@ local function people(run: Run): { any }
 	return table.clone(run.saved)
 end
 
--- The way round the holes for everything this line has walked since the last look.
+-- The way round the holes for what this line has walked since the last look. A few steps late: no doll is that near.
 local function bend(run: Run, line: Line)
-	line.bent = Hole.bend(run.night, run.holes, line.samples, line.path, line.bent)
+	if #line.samples - line.bent > Hole.Late + 4 or #line.path == 0 then
+		line.bent = Hole.bend(run.night, run.holes, line.samples, line.path, line.bent)
+	end
 end
 
 -- Two dolls broke here: from now on the others go round it. nil when there is a hole already.
@@ -526,10 +528,11 @@ local function dig(run: Run, line: Line, a: Doll, b: Doll): Hole.Hole?
 		local dx, dz = Hole.heading(line.samples, math.min(d.cursor, #line.samples))
 		return { x = d.x, z = d.z, dx = dx, dz = dz }
 	end
-	local h = Hole.make(on(a), on(b))
+	local h = Hole.make(run.night, on(a), on(b))
 	table.insert(run.holes, h)
 	for _, l in run.lines do
 		l.bent = 0
+		table.clear(l.path)
 		bend(run, l)
 	end
 	return h
@@ -1060,11 +1063,13 @@ function Run.use(run: Run, id: number, what: string, t: number): boolean
 		openGate(run, t + Config.GateOpen)
 		return true
 	elseif what == "trap" and p.trap then
-		-- on the footprint of your own nearest to the floor in front of you, where you can see it lie
+		-- on the footprint of your own nearest to the floor in front of you, where you can see it lie. Beside a hole the
+		-- footprints lie where the dolls will walk
 		local best: Sample? = nil
 		local near = Config.UseRange
 		local fx, fz = p.x - math.sin(p.yaw) * Config.Ahead, p.z - math.cos(p.yaw) * Config.Ahead
-		for _, s in line.samples do
+		for i, o in line.samples do
+			local s: Sample = if line.path[i] then line.path[i] else o
 			if s[1] >= 0 and s[3] > 1 then
 				local d = dist(s[2], s[3], fx, fz)
 				if d < near then
@@ -1290,6 +1295,12 @@ local function meet(run: Run, p: Player, doll: Doll, owner: number, t: number)
 	end
 end
 
+local function crackOf(l: Line, h: Crack.Hit): any
+	local _, _, _, i = at(l.path, h.at - l.began - h.a * Config.Delay, 1)
+	local dx, dz = Hole.heading(l.path, i)
+	return { owner = l.owner, k = h.a, other = h.b, x = h.x, z = h.z, at = h.at, dx = dx, dz = dz }
+end
+
 -- Cracks in the floor: opened Config.CrackAhead before two dolls break each other, shut again when that will not happen.
 local function cracks(run: Run, t: number)
 	if t - run.crackAt < 0.2 then
@@ -1307,7 +1318,7 @@ local function cracks(run: Run, t: number)
 			local was = run.cracks[key]
 			if not was or math.abs(was.at - h.at) > 0.3 then
 				run.cracks[key] = h
-				say(run, "crack", { owner = l.owner, k = h.a, other = h.b, x = h.x, z = h.z, at = h.at })
+				say(run, "crack", crackOf(l, h))
 			end
 		end
 	end
@@ -1369,6 +1380,8 @@ local function imagine(run: Run, line: Line, t: number, pts: { Walk.Pt }, speed:
 		table.insert(list, { rel, x, z, yaw })
 	end
 	line.began = t - rel
+	line.bent = 0
+	table.clear(line.path)
 	bend(run, line)
 	if run.began then
 		run.began -= rel - from
@@ -1508,6 +1521,8 @@ function Run.crashSoon(run: Run, id: number, t: number)
 		table.insert(list, { rel + u, a.x, a.z, yaw })
 	end
 	table.insert(list, { rel + 30, p.x, p.z, p.yaw })
+	line.bent = 0
+	table.clear(line.path)
 	bend(run, line)
 	line.began -= 30
 	if run.began then
@@ -1710,6 +1725,9 @@ function Run.fresh(run: Run): { any }
 end
 
 function Run.catchUp(run: Run, id: number)
+	for _, h in run.holes do
+		say(run, "hole", h, id)
+	end
 	for _, l in run.lines do
 		tellLine(run, l, id)
 	end
@@ -1748,8 +1766,10 @@ function Run.catchUp(run: Run, id: number)
 		say(run, "door", { till = run.doorTill }, id)
 	end
 	for key, h in run.cracks do
-		local owner = tonumber(key:match("^(%-?%d+):"))
-		say(run, "crack", { owner = owner, k = h.a, other = h.b, x = h.x, z = h.z, at = h.at }, id)
+		local l = lineOf(run, tonumber(key:match("^(%-?%d+):")) or 0)
+		if l then
+			say(run, "crack", crackOf(l, h), id)
+		end
 	end
 	if run.state == "choose" or run.state == "enter" then
 		say(run, "pause", { on = true, at = run.outAt + Config.Porch, over = 0, porch = true }, id)

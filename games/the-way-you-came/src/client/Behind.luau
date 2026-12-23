@@ -3,6 +3,8 @@
 --   Behind.line(owner, parent, origin): Line   one line of dolls. origin = the house's corner in the world
 --     line:dress(paint, gifts)        "china", { "scarf", ... }: now and for every doll that still comes
 --     line:go(began)                  the owner crossed the doorstep at this server time. Clears the old walk
+--     line:round(plan, holes)         the house and the holes in its floor, the list itself: the dolls walk round them. Call it
+--                                     again when a hole is new
 --     line:feed(list)                 { { t, x, z, yaw } }: t = seconds since `began`, or server time; both work
 --     line:step(now, dt, me)          me = your place in the house, or nil. Call once per frame
 --     line.dolls[k]                   { k, here, inside, pos, yaw, speed, walker }; here = it has a place in the world,
@@ -21,12 +23,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10)
 local Config = require(Shared.Config)
+local Hole = require(Shared.Sim.Hole)
 local Doll = require(script.Parent.Doll)
 local Wear = require(script.Parent.Wear)
 
 local Behind = {}
 Behind.__index = Behind
 Behind.Gap = 15
+local LOOK = 20 -- studs: from here on two dolls that will pass each other at a hole look at each other
 Behind.Early = 1.2 -- a doll stands on the porch this long before its step, so it is there when the door opens
 
 type Row = { number }
@@ -49,6 +53,10 @@ export type Behind = typeof(setmetatable(
 		snap: number,
 		awake: boolean,
 		spin: number,
+		edge: number, -- 0 to 1: how near it is to a hole in the floor
+		look: Vector3?, -- the other doll that comes past the same hole
+		neck: number,
+		nod: number,
 		delay: number,
 		list: { Row },
 		origin: Vector3,
@@ -251,6 +259,10 @@ function Behind.new(owner: number, origin: Vector3, parent: Instance, late: numb
 		snap = 0,
 		awake = false,
 		spin = math.random() * 6,
+		edge = 0,
+		look = nil :: Vector3?,
+		neck = 0,
+		nod = 0,
 		delay = late or Config.Delay,
 		origin = origin,
 	}, Behind) :: any
@@ -313,21 +325,44 @@ function Behind.step(self: Behind, now: number, dt: number, me: Vector3?): boole
 		-- a doll walks from the hip: straight legs, hardly any arms, and a small tilt from side to side
 		local go = math.clamp(self.speed / 7, 0, 1)
 		local s = math.sin(self.phase)
+		-- which way it moves, seen from its own body: beside a hole it goes sideways, with its back to the wall
+		local vx, vz = q[2] - p[2], q[iz] - p[iz]
+		local v = math.sqrt(vx * vx + vz * vz)
+		local side = if v > 0.05
+			then math.abs(math.cos(self.yaw) * vx - math.sin(self.yaw) * vz) / v * self.edge
+			else self.edge
 		root.CFrame = CFrame.new(
 			self.origin + self.pos + Vector3.new(0, self.lift + math.abs(math.cos(self.phase)) * 0.09 * go, 0)
-		) * CFrame.Angles(0, self.yaw, 0) * CFrame.Angles(0, 0, s * 0.04 * go)
-		local swing = 0.56 * go
-		pose(self, "LeftHip", CFrame.Angles(s * swing, 0, 0))
-		pose(self, "RightHip", CFrame.Angles(-s * swing, 0, 0))
+		) * CFrame.Angles(0, self.yaw, 0) * CFrame.Angles(0.07 * side, 0, s * 0.04 * go)
+		local swing = 0.56 * go * (1 - side)
+		local apart = (0.5 + 0.5 * s) * 0.42 * go * side
+		pose(self, "LeftHip", CFrame.Angles(s * swing, 0, -apart))
+		pose(self, "RightHip", CFrame.Angles(-s * swing, 0, apart))
 		pose(self, "LeftKnee", CFrame.Angles(-math.max(0, -s) * 0.26 * go, 0, 0))
 		pose(self, "RightKnee", CFrame.Angles(-math.max(0, s) * 0.26 * go, 0, 0))
 		local up = math.sin(math.min(1, self.reach) * math.pi)
-		pose(self, "LeftShoulder", CFrame.Angles(-s * 0.16 * go, 0, -0.05))
-		pose(self, "RightShoulder", CFrame.Angles(s * 0.16 * go + up * 1.7, 0, 0.05))
+		local wide = 1.05 * side
+		pose(self, "LeftShoulder", CFrame.Angles(-s * 0.16 * go * (1 - side) - 0.12 * side, 0, -0.05 - wide))
+		pose(self, "RightShoulder", CFrame.Angles(s * 0.16 * go * (1 - side) - 0.12 * side + up * 1.7, 0, 0.05 + wide))
 		pose(self, "RightElbow", CFrame.Angles(up * 0.35, 0, 0))
 		pose(self, "LeftElbow", CFrame.Angles(0.12, 0, 0))
 		-- the head sits a little further round than it should, until you brush past: then it looks at you
-		local head = CFrame.Angles(-0.06, 0, 0.1)
+		-- Two dolls that pass each other at a hole do not take their faces off each other, also when they are past. One
+		-- that is alone there looks down into it
+		local to, down = 0, 0.55 * self.edge
+		local other = self.look
+		if other then
+			local o = CFrame.Angles(0, self.yaw, 0):VectorToObjectSpace(other - self.pos)
+			to, down = math.atan2(-o.X, -o.Z), 0
+			if math.abs(to) > 2.5 and self.neck * to < 0 then
+				to = -to -- behind it: never the long way round
+			end
+			to = math.clamp(to, -2.7, 2.7)
+		end
+		self.neck += math.clamp(to - self.neck, -7 * dt, 7 * dt)
+		self.nod += math.clamp(down - self.nod, -3 * dt, 3 * dt)
+		local much = math.min(1, math.abs(self.neck) + self.nod)
+		local head = CFrame.Angles(0, self.neck, 0) * CFrame.Angles(-0.06 - self.nod, 0, 0.1 + 0.1 * much)
 		if self.snap > 0 and me then
 			local rel = CFrame.Angles(0, self.yaw, 0):VectorToObjectSpace(me - self.pos)
 			local want = math.atan2(-rel.X, -rel.Z)
@@ -368,7 +403,11 @@ export type Line = typeof(setmetatable(
 		parent: Instance,
 		origin: Vector3,
 		began: number?,
-		walk: { Row }, -- shared by all dolls of the line
+		walk: { Row }, -- what the owner walked
+		path: { Row }, -- the same round the holes, shared by all dolls of the line
+		bent: number,
+		plan: any,
+		holes: { Hole.Hole },
 		dolls: { [number]: One },
 		spare: { Model },
 		mould: Model?,
@@ -390,6 +429,10 @@ function Behind.line(owner: number, parent: Instance, origin: Vector3): Line
 		origin = origin,
 		began = nil :: number?,
 		walk = {},
+		path = {},
+		bent = 0,
+		plan = nil,
+		holes = {},
 		dolls = {},
 		spare = {},
 		mould = nil :: Model?,
@@ -473,6 +516,14 @@ function Line.feed(self: Line, list: { Row })
 			table.insert(self.walk, { t, r[2], r[3], r[4] or 0 })
 		end
 	end
+	if #self.walk - self.bent > Hole.Late + 4 or #self.path < 2 then
+		self.bent = Hole.bend(self.plan, self.holes, self.walk, self.path, self.bent)
+	end
+end
+
+function Line.round(self: Line, plan: any, holes: { Hole.Hole })
+	self.plan, self.holes = plan, holes
+	self.bent = Hole.bend(plan, holes, self.walk, self.path, 0)
 end
 
 function Line.step(self: Line, now: number, dt: number, me: Vector3?)
@@ -483,13 +534,13 @@ function Line.step(self: Line, now: number, dt: number, me: Vector3?)
 	local t = now - began
 	local newest = math.floor((t + Behind.Early) / Behind.Gap)
 	for k = math.max(1, newest - 40), newest do
-		if not self.dolls[k] and not self.gone[k] and #self.walk > 1 then
+		if not self.dolls[k] and not self.gone[k] and #self.path > 1 then
 			local body = table.remove(self.spare)
 			if not body and self.mould then
 				body = (self.mould :: Model):Clone()
 			end
 			local w = Behind.new(self.owner, self.origin, self.parent, Behind.Gap * k, body or Instance.new("Model"))
-			w.list = self.walk
+			w.list = self.path
 			self.dolls[k] = {
 				k = k,
 				here = false,
@@ -523,6 +574,22 @@ function Line.step(self: Line, now: number, dt: number, me: Vector3?)
 		end
 		if d.here then
 			table.insert(near, d)
+		end
+	end
+	if #self.holes > 0 then
+		for _, d in near do
+			local w = d.walker
+			local x, z = d.pos.X, d.pos.Z
+			local h = Hole.at(self.holes, x, z, 8)
+			w.edge = if h then math.clamp((8 - math.sqrt((h.x - x) ^ 2 + (h.z - z) ^ 2)) / 3, 0, 1) else 0
+			w.look = nil
+			local far = LOOK
+			for _, o in near do
+				local dist = (o.pos - d.pos).Magnitude
+				if o ~= d and dist < far and Hole.at(self.holes, (x + o.pos.X) / 2, (z + o.pos.Z) / 2, 8) then
+					far, w.look = dist, o.pos
+				end
+			end
 		end
 	end
 	-- the four nearest carry a light
@@ -618,6 +685,8 @@ function Line.clear(self: Line)
 	table.clear(self.dolls)
 	table.clear(self.gone)
 	table.clear(self.walk)
+	table.clear(self.path)
+	self.bent = 0
 	self.began = nil
 end
 

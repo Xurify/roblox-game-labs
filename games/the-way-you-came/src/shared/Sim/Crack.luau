@@ -18,6 +18,7 @@ local STEP = 0.05
 -- Two dolls that pass at the corner of a wall see each other for less than a step. The real clock ticks finer than this
 -- one, so close to each other it looks FINE times between two steps. NEAR: as far as two of them come nearer in a step.
 local FINE, NEAR = 4, 2
+local FAST = 20 -- studs a second: nobody walks faster than this, however jerky the steps came over the net
 
 function Crack.ahead(
 	line: any,
@@ -42,7 +43,7 @@ function Crack.ahead(
 		cursor[k] = 1
 	end
 	table.sort(ks)
-	local known = table.clone(holes) -- and the ones that will be there by then
+	local known = table.clone(holes) :: { any } -- and the ones that will be there by then
 	-- where a and b are at `rel`, if they break each other there
 	local function meet(a: number, b: number, rel: number): (number?, number)
 		local oa, ob = rel - a * Config.Delay, rel - b * Config.Delay
@@ -61,55 +62,100 @@ function Crack.ahead(
 		return out
 	end
 	local n = #ks
-	local xs, zs, there = table.create(n, 0), table.create(n, 0), table.create(n, true)
-	local snapped: { [any]: boolean } = {}
+	local there = table.create(n, true)
+	-- where doll j is at step i, looked up once
+	local xs, zs, seen = table.create(n, 0), table.create(n, 0), table.create(n, -1)
+	local function where(j: number, i: number): (number, number)
+		if seen[j] ~= i then
+			seen[j] = i
+			local k = ks[j]
+			local own = i * STEP - k * Config.Delay
+			if own < 0 then
+				xs[j], zs[j] = 0, -99
+			else
+				local x, z, _, c = walk(line.path, own, cursor[k])
+				xs[j], zs[j], cursor[k] = x, z, c
+			end
+		end
+		return xs[j], zs[j]
+	end
 	-- always the same moments, whenever one looks: a crash at the edge does not come and go
 	local first = math.ceil((t - line.began) / STEP)
-	for i = first, first + math.floor(Config.CrackAhead / STEP) do
-		local rel = i * STEP
-		for j, k in ks do
-			if there[j] then
-				local own = rel - k * Config.Delay
-				if own < 0 then
-					zs[j] = -99
+	local last = first + math.floor(Config.CrackAhead / STEP)
+	-- Two that are far apart are looked at again when they could have met: { step, doll, other doll or nil, trap or nil }
+	type Look = { i: number, a: number, b: number, trap: any }
+	local looks: { { Look } } = {}
+	local function look(i: number, l: Look)
+		if i <= last then
+			local at = i - first + 1
+			local list = looks[at]
+			if list then
+				table.insert(list, l)
+			else
+				looks[at] = { l }
+			end
+		end
+	end
+	for j = 1, n do
+		for _, tr in traps do
+			if tr.state == "set" then
+				look(first, { i = 0, a = j, b = 0, trap = tr })
+			end
+		end
+	end
+	for j = 1, n do
+		for m = j + 1, n do
+			look(first, { i = 0, a = j, b = m, trap = nil })
+		end
+	end
+	local snapped: { [any]: boolean } = {}
+	for i = first, last do
+		local list = looks[i - first + 1]
+		if not list then
+			continue
+		end
+		for _, l in list do
+			local tr = l.trap
+			if tr and there[l.a] and not snapped[tr] then
+				local x, z = where(l.a, i)
+				local d = math.sqrt((x - tr.x) ^ 2 + (z - tr.z) ^ 2)
+				if d < Config.SnapRange then
+					snapped[tr] = true
+					there[l.a] = false
 				else
-					local x, z, _, c = walk(line.path, own, cursor[k])
-					xs[j], zs[j], cursor[k] = x, z, c
-					for _, tr in traps do
-						if
-							tr.state == "set"
-							and not snapped[tr]
-							and there[j]
-							and (x - tr.x) ^ 2 + (z - tr.z) ^ 2 < Config.SnapRange ^ 2
-						then
-							snapped[tr] = true
-							there[j] = false
-						end
-					end
+					look(i + (if z < -50 then 1 else math.max(1, (d - Config.SnapRange) // (FAST * STEP))), l)
 				end
 			end
 		end
-		for j = 1, n do
-			for m = j + 1, n do
-				if
-					there[j]
-					and there[m]
-					and zs[j] > -NEAR
-					and zs[m] > -NEAR
-					and (xs[j] - xs[m]) ^ 2 + (zs[j] - zs[m]) ^ 2 < (Config.Close + NEAR) ^ 2
-				then
-					for f = 0, FINE - 1 do
-						local at = rel + f / FINE * STEP
-						local x, z = meet(ks[j], ks[m], at)
-						if x then
-							there[j], there[m] = false, false
-							table.insert(known, { x = x, z = z, hand = 1 })
-							table.insert(out, { a = ks[j], b = ks[m], x = x, z = z, at = line.began + at })
-							break
-						end
+		for _, l in list do
+			if l.trap or not there[l.a] or not there[l.b] then
+				continue
+			end
+			local ax, az = where(l.a, i)
+			local bx, bz = where(l.b, i)
+			if az < -50 or bz < -50 then
+				-- not in the house yet
+				look(math.max(i + 1, math.ceil(math.max(ks[l.a], ks[l.b]) * Config.Delay / STEP)), l)
+				continue
+			end
+			local d = math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
+			if d >= Config.Close + NEAR then
+				look(i + math.max(1, (d - Config.Close - NEAR) // (2 * FAST * STEP)), l)
+				continue
+			end
+			if az > -NEAR and bz > -NEAR then
+				for f = 0, FINE - 1 do
+					local at = (i + f / FINE) * STEP
+					local x, z = meet(ks[l.a], ks[l.b], at)
+					if x then
+						there[l.a], there[l.b] = false, false
+						table.insert(known, { x = x, z = z })
+						table.insert(out, { a = ks[l.a], b = ks[l.b], x = x, z = z, at = line.began + at })
+						break
 					end
 				end
 			end
+			look(i + 1, l)
 		end
 	end
 	return out

@@ -8,7 +8,9 @@ back to the wall. Only two that would really stand in one another still break.
 The way round is written into the walk itself: `path` is `samples` with the steps near a hole moved aside. Dolls, red
 prints, touches and the forecast of cracks all read `path`, on the server and on the client, so they always agree.
 
-Hole.make(a, b) -> Hole                       a, b = where the two stood and which way they went: { x, z, dx, dz }
+Hole.place(night, x, z, dx, dz) -> x, z, yaw, long   where the crack runs: along the room and off its walls. dx, dz = the
+                                              way they walk there; yaw = its long side lies along x when turned by this
+Hole.make(night, a, b) -> Hole                a, b = where the two stood and which way they went: { x, z, dx, dz }
 Hole.at(holes, x, z, r) -> Hole?              the nearest one within r
 Hole.breaks(holes, ax, az, bx, bz) -> boolean  do two dolls that stand there break each other (walls not looked at)
 Hole.heading(list, i) -> (dx, dz)             which way somebody walks at that step; 0, 0 = nowhere
@@ -22,7 +24,8 @@ local Walk = require("./Walk")
 
 local Hole = {}
 
-export type Hole = { x: number, z: number, hand: number } -- hand: 1 = they pass it on their right side, -1 = on their left
+-- hand: 1 = they pass it on their right side, -1 = on their left
+export type Hole = { x: number, z: number, hand: number, yaw: number, long: number }
 export type Mark = { x: number, z: number, dx: number, dz: number }
 type Sample = { number } -- t, x, z, yaw
 
@@ -32,7 +35,7 @@ local TURN, TURNED = 6.5, 4 -- where they begin to turn their chest to it, and w
 local PAST = 3.4 -- farther beside it than this somebody just walks by
 local BODY = 0.7 -- of a doll with its back to the wall
 local SOFT = 6 -- steps over which a move aside is spread
-local LATE = 14 -- steps that are written again
+Hole.Late = 14 -- steps that are written again
 
 local boxes: { [any]: { Walk.Box } } = setmetatable({}, { __mode = "k" }) :: any
 local function solid(night: any): { Walk.Box }
@@ -77,8 +80,33 @@ local function beside(h: Hole, x: number, z: number, dx: number, dz: number): nu
 	return ((x - h.x) * -dz + (z - h.z) * dx) * h.hand
 end
 
-function Hole.make(a: Mark, b: Mark): Hole
-	local h: Hole = { x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, hand = 1 }
+function Hole.place(night: any, x: number, z: number, dx: number, dz: number): (number, number, number, number)
+	local r = House.roomAt(night, x, z)
+	local turn = math.atan2(-dz, dx)
+	if not r then
+		return x, z, turn, 9
+	end
+	local w, l = r.w * 10, r.d * 10
+	x = math.clamp(x, math.min(r.x * 10 + 2.8, r.x * 10 + w / 2), math.max(r.x * 10 + w - 2.8, r.x * 10 + w / 2))
+	z = math.clamp(z, math.min(r.z * 10 + 2.8, r.z * 10 + l / 2), math.max(r.z * 10 + l - 2.8, r.z * 10 + l / 2))
+	if w > l * 1.2 then
+		turn = 0
+	elseif l > w * 1.2 then
+		turn = math.pi / 2
+	end
+	if not r.narrow then
+		turn += ((x * 5 + z * 3) % 7 - 3) * 0.05
+	end
+	-- the rest of the room before the next wall
+	local gap = if math.abs(math.cos(turn)) > 0.7
+		then math.min(x - r.x * 10, r.x * 10 + w - x)
+		else math.min(z - r.z * 10, r.z * 10 + l - z)
+	return x, z, turn, math.clamp(gap * 2 - 1.2, 5, if math.min(w, l) > 12 then 10.5 else 9)
+end
+
+function Hole.make(night: any, a: Mark, b: Mark): Hole
+	local x, z, yaw, long = Hole.place(night, (a.x + b.x) / 2, (a.z + b.z) / 2, a.dx, a.dz)
+	local h: Hole = { x = x, z = z, hand = 1, yaw = yaw, long = long }
 	-- both kept left: then that is how the others do it, too
 	if beside(h, a.x, a.z, a.dx, a.dz) < -0.4 and beside(h, b.x, b.z, b.dx, b.dz) < -0.4 then
 		h.hand = -1
@@ -206,7 +234,7 @@ function Hole.bend(night: any, holes: { Hole }, samples: { Sample }, path: { Sam
 		end
 		path[i] = { s[1], s[2] + mx, s[3] + mz, yaw }
 	end
-	return math.max(0, n - LATE)
+	return math.max(0, n - Hole.Late)
 end
 
 return Hole
