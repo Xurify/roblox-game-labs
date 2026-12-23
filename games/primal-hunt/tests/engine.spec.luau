@@ -120,6 +120,23 @@ return function(t, _ctx)
 		t.ok(seen, "everyone hears about it")
 	end)
 
+	t.test("A spear thrown a breath too early still counts", function()
+		local S, h, m = coiled(12)
+		h.cds.Harpoon = S.now + 0.25
+		h.input.ability, h.input.abilityTarget = "Harpoon", m.f.id
+		for _ = 1, 4 do
+			Engine.step(S, 0.1)
+		end
+		t.ok(m.coil == nil and m.f.staggerUntil > S.now + 1.5, "it is held and lands when ready")
+		t.ok(h.input.ability == nil, "it is thrown once")
+
+		local S2, h2, m2 = coiled(12)
+		h2.cds.Harpoon = S2.now + 3
+		h2.input.ability, h2.input.abilityTarget = "Harpoon", m2.f.id
+		Engine.step(S2, 0.1)
+		t.ok(h2.input.ability == nil, "far too early is dropped")
+	end)
+
 	t.test("A stagger or a death breaks the coil, and a dome holds a leaping beast", function()
 		local S, _, m = coiled(13)
 		t.ok(m.coil ~= nil, "it coils")
@@ -140,7 +157,14 @@ return function(t, _ctx)
 		local c = m3.domeCenter
 		local widest = 0
 		for _ = 1, 25 do
+			table.clear(S3.out)
 			Engine.step(S3, 0.1)
+			for _, ev in S3.out do
+				if ev.kind == "pounce" and ev.pos then
+					local away = math.sqrt((ev.pos.x - c.x) ^ 2 + (ev.pos.z - c.z) ^ 2)
+					t.ok(away <= 10.01, "it lands, and hits, inside the cage")
+				end
+			end
 			widest = math.max(widest, math.sqrt((m3.pos.x - c.x) ^ 2 + (m3.pos.z - c.z) ^ 2))
 		end
 		t.ok(m3.coil == nil and widest <= 10.01, "the leap stops at the cage")

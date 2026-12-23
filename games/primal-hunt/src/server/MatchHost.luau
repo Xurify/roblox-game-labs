@@ -29,6 +29,7 @@ type Member = {
 	side: string, -- "hunter" | "monster"
 	actorId: string,
 	jetFuel: number,
+	calls: number, -- messages this player may still send, refilled every second
 	lastAction: number,
 	lastFire: number,
 	marked: boolean,
@@ -192,6 +193,7 @@ local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: a
 				side = "monster",
 				actorId = chosen.f.id,
 				jetFuel = 100,
+				calls = 12,
 				lastAction = 0,
 				lastFire = 0,
 				marked = false,
@@ -236,6 +238,7 @@ local function assignPlayerToMatch(h: HostState, player: Player, prefOverride: a
 		side = "hunter",
 		actorId = assignedH.f.id,
 		jetFuel = Config.Hunter.JetFuel,
+		calls = 12,
 		lastAction = 0,
 		lastFire = 0,
 		marked = false,
@@ -758,10 +761,13 @@ function MatchHost.handleInput(player: Player, msg: any)
 	if h.phase ~= "active" or m == nil or S == nil then
 		return
 	end
-	if now - m.lastAction < 0.04 then
+	-- A short burst is normal (aim and spear leave in the same frame); a flood is not.
+	m.calls = math.min(12, m.calls + (now - m.lastAction) * 25)
+	m.lastAction = now
+	if m.calls < 1 then
 		return
 	end
-	m.lastAction = now
+	m.calls -= 1
 
 	if m.side == "hunter" then
 		local hunter = Engine.hunterById(S, m.actorId)

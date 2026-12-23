@@ -65,8 +65,8 @@ local function buildMe()
 	me.fuelWord = Brush.text(
 		root,
 		"",
-		{ size = O(260, 28), pos = O(136, 106), z = 3 },
-		{ size = 22, face = Brush.Strong, outline = 2 }
+		{ size = O(300, 34), pos = O(136, 104), z = 3 },
+		{ size = 29, face = Brush.Strong, outline = 2 }
 	)
 end
 
@@ -127,7 +127,7 @@ local function buildHide(species: string)
 		root,
 		"",
 		{ size = O(400, 38), pos = U(0.5, 0, 0, 104), anchor = V(0.5, 0), z = 3 },
-		{ size = 34, face = Brush.Display, align = "center", outline = 2 }
+		{ size = 40, face = Brush.Display, align = "center", outline = 2 }
 	)
 	hide.claws = {}
 	for i = 1, 3 do
@@ -304,7 +304,7 @@ end
 
 local ask = {} :: { [string]: any }
 local function buildAsk()
-	local root = Brush.box(canvas, { size = O(420, 76), pos = U(0.5, 0, 1, -196), anchor = MID }, "Ask")
+	local root = Brush.box(canvas, { size = O(480, 86), pos = U(0.5, 0, 1, -196), anchor = MID }, "Ask")
 	root.Visible = false
 	Brush.art(root, "stroke", {}, Brush.Soot, 0.12)
 	local row = Brush.box(root, { z = 2 })
@@ -349,12 +349,12 @@ local function buildAsk()
 			end
 		end
 		if key then
-			Brush.key(row, key, {}, 42)
+			Brush.key(row, key, {}, 50)
 		end
 		if icon and (key == nil or Input.device == "touch") then
-			Brush.art(row, icon, { size = O(40, 40) }, Brush.Amber)
+			Brush.art(row, icon, { size = O(50, 50) }, Brush.Amber)
 		end
-		local t = Brush.text(row, words, { size = O(0, 70) }, { size = 32, face = Brush.Display })
+		local t = Brush.text(row, words, { size = O(0, 78) }, { size = 42, face = Brush.Display })
 		t.AutomaticSize = Enum.AutomaticSize.X
 		root.Visible = true
 		Motion.enter(root, 0.75, 4.5, 0.6)
@@ -569,7 +569,7 @@ local function prompts()
 			return
 		end
 	end
-	local coil = State.coil
+	local coil = State.threat(Cast.feet)
 	local beast = coil and Cast.tracks[coil.id]
 	if coil and beast then
 		local hidden = beast.info.stealth or beast.info.burrowed -- a spear finds nothing there

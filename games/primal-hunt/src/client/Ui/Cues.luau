@@ -124,9 +124,9 @@ local toasts: { Frame } = {}
 -- Under the purse in play; in the open space beside the title when the lodge menu is up.
 local function perch(i: number): UDim2
 	if View.menu then
-		return U(1, -462 - (i - 1) % 2 * 340, 0, 22 + (i - 1) // 2 * 78)
+		return U(1, -462 - (i - 1) % 2 * 440, 0, 22 + (i - 1) // 2 * 82)
 	end
-	return U(1, -22, 0, 210 + (i - 1) * 78)
+	return U(1, -22, 0, 212 + (i - 1) * 82)
 end
 
 local function settle()
@@ -138,7 +138,7 @@ end
 function Cues.toast(text: string, icon: string?, color: Color3?)
 	local root = Brush.box(
 		stage,
-		{ size = UDim2.fromOffset(330, 74), pos = U(1, 380, 0, 210 + #toasts * 78), anchor = V(1, 0) },
+		{ size = UDim2.fromOffset(430, 78), pos = U(1, 480, 0, 210 + #toasts * 78), anchor = V(1, 0) },
 		"Toast"
 	)
 	local tag = Brush.art(root, "scrap", { size = UDim2.fromScale(1, 1) })
@@ -156,7 +156,7 @@ function Cues.toast(text: string, icon: string?, color: Color3?)
 		Brush.Bone
 	)
 	Brush.text(tag, text, { size = U(1, -92, 1, -20), pos = UDim2.fromOffset(74, 8), z = 3 }, {
-		size = 22,
+		size = 29,
 		face = Brush.Strong,
 		color = Brush.Ink,
 		wrap = true,
@@ -173,7 +173,7 @@ function Cues.toast(text: string, icon: string?, color: Color3?)
 		local at = table.find(toasts, root)
 		if at then
 			table.remove(toasts, at)
-			Motion.tween(root, 0.22, { Position = root.Position + UDim2.fromOffset(400, 0) })
+			Motion.tween(root, 0.22, { Position = root.Position + UDim2.fromOffset(500, 0) })
 			task.delay(0.3, function()
 				root:Destroy()
 			end)

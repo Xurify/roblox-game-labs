@@ -716,12 +716,8 @@ on("fx:pounce", function(ev: any)
 	local land = at(ev.pos)
 	Spark.puff("dust", t.pos + v3(0, 0.5, 0), 10, 5)
 	local mine = t.mine
-	local coil = State.coil
-	if coil and coil.id == ev.id then
-		State.coil = nil
-	else
-		coil = nil
-	end
+	local coil = State.coils[ev.id]
+	State.coils[ev.id] = nil
 	if coil and coil.inside and State.side == "hunter" then
 		local gap = (v3(land.X, 0, land.Z) - v3(Cast.feet.X, 0, Cast.feet.Z)).Magnitude
 		if gap > coil.radius then
@@ -737,7 +733,18 @@ on("fx:pounce", function(ev: any)
 			local way = land - t.pos
 			local flat = v3(way.X, 0, way.Z)
 			local air = 0.55
-			root.AssemblyLinearVelocity = flat / air + v3(0, workspace.Gravity * air / 2, 0)
+			local lift = workspace.Gravity * air / 2
+			root.AssemblyLinearVelocity = flat / air + v3(0, lift, 0)
+			-- Humanoids brake in the air, so the leap is held on its line until it lands.
+			keep(air, function(time: number)
+				if root.Parent then
+					root.AssemblyLinearVelocity = flat / air + v3(0, lift - workspace.Gravity * time, 0)
+				end
+			end, function()
+				if root.Parent then
+					root.AssemblyLinearVelocity = v3(0, -20, 0)
+				end
+			end)
 		end
 		Motion.kickFov(7)
 	end
@@ -761,7 +768,7 @@ on("fx:coil", function(ev: any)
 	local spot = at(ev.pos)
 	local radius = State.Config.Species[t.info.species].Abilities.Pounce.Radius
 	local coil = { id = ev.id, at = spot, radius = radius, mark = not t.mine, inside = false }
-	State.coil = coil
+	State.coils[ev.id] = coil
 	rig:act("coil")
 	Sfx.play("roar", { at = t.pos, range = 260, pitch = 0.62 } :: any)
 	Sfx.play("creak", { at = t.pos, range = 200, pitch = 0.7 } :: any)
@@ -775,31 +782,33 @@ on("fx:coil", function(ev: any)
 		local a = i / STONES * math.pi * 2
 		local x, z = spot.X + math.cos(a) * radius, spot.Z + math.sin(a) * radius
 		local x2, z2 = spot.X + math.cos(a + 0.1) * radius, spot.Z + math.sin(a + 0.1) * radius
-		local here = v3(x, Scene.ground(x, z) + 0.25, z)
+		local here = v3(x, Scene.ground(x, z) + 0.35, z)
 		local p = Instance.new("Part")
 		p.Anchored = true
 		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 		p.Material = Enum.Material.Neon
 		p.Color = Look.Blood
-		p.Transparency = 0.35
-		p.Size = v3(0.55, 0.3, radius * math.pi * 2 / STONES * 0.62)
-		p.CFrame = CFrame.lookAt(here, v3(x2, Scene.ground(x2, z2) + 0.25, z2))
+		p.Transparency = 0.25
+		-- tall enough to clear grass and the dips in the ground
+		p.Size = v3(0.5, 1.3, radius * math.pi * 2 / STONES * 0.62)
+		p.CFrame = CFrame.lookAt(here, v3(x2, Scene.ground(x2, z2) + 0.35, z2))
 		p.Parent = Spark.folder
 		stones[i] = p
 	end
 	local lit = 0
 	local held, off = false, false
-	keep(wait + 0.12, function(time: number)
+	-- The leap arrives by its own event, a little late on a slow line, so the ring waits for it.
+	keep(wait + 0.6, function(time: number)
 		-- A shattered crystal, a spear or a death breaks the coil early: the snapshot says so.
 		if t.info.coiled then
 			held = true
 		elseif held and not off then
 			off = true
-			if State.coil == coil then
-				State.coil = nil
+			if time < wait and State.coils[ev.id] == coil then
+				State.coils[ev.id] = nil
 			end
 		end
-		if off or State.coil == nil then
+		if State.coils[ev.id] ~= coil then
 			for _, p in stones do
 				p.Transparency = math.min(1, p.Transparency + 0.12)
 			end
@@ -811,23 +820,21 @@ on("fx:coil", function(ev: any)
 			local p = stones[lit]
 			p.Color = Color3.fromHex("FF7A33")
 			p.Transparency = 0
-			p.Size += v3(0.35, 0.5, 0)
+			p.Size += v3(0.35, 0.9, 0)
 		end
 	end, function()
 		for _, p in stones do
 			p:Destroy()
 		end
-		if State.coil == coil then
-			State.coil = nil
+		if State.coils[ev.id] == coil then
+			State.coils[ev.id] = nil
 		end
 	end)
 end)
 
 -- A spear in a coiled beast: the leap dies under it and it goes over on its side.
 on("fx:felled", function(ev: any)
-	if State.coil and State.coil.id == ev.id then
-		State.coil = nil
-	end
+	State.coils[ev.id] = nil
 	local rig, t = Cast.beast(ev.id)
 	if not (rig and t) then
 		return

@@ -731,10 +731,12 @@ local function holdInDome(S: State, m: Monster)
 end
 
 -- The end of a coil: it lands where it aimed, on whoever is still standing there.
-local function leap(S: State, m: Monster, at: V2)
+local function leap(S: State, m: Monster, aim: V2)
 	local cfg, Combat, f = S.cfg, S.Combat, m.f
 	local from = m.pos
-	m.pos = { x = at.x, z = at.z }
+	m.pos = { x = aim.x, z = aim.z }
+	holdInDome(S, m) -- a cage stops a leap, for a person playing the beast as well
+	local at = { x = m.pos.x, z = m.pos.z }
 	local dmg = Combat.abilityDamage(cfg, f, "Pounce") * Combat.outgoingMult(cfg, f, S.now)
 	local struck = 0
 	for _, h in S.hunters do
@@ -747,7 +749,6 @@ local function leap(S: State, m: Monster, at: V2)
 		m.roarUntil = S.now + cfg.Leap.MissSeconds
 	end
 	emit(S, { kind = "pounce", id = f.id, pos = at, by = nil, value = dist(from, at) })
-	holdInDome(S, m)
 end
 
 local function monstersAct(S: State, dt: number)
@@ -1034,7 +1035,10 @@ local function playerHunterIntent(S: State, h: Hunter, ready: { [string]: boolea
 			intent.abilityAt = if mb then { x = mb.pos.x, z = mb.pos.z } else { x = h.pos.x, z = h.pos.z }
 		end
 	end
-	inp.ability, inp.abilityAt, inp.abilityTarget = nil, nil, nil
+	-- Pressed a breath too early: hold it instead of losing it.
+	if ab == nil or ready[ab] or (h.cds[ab] or 0) - S.now > 0.35 then
+		inp.ability, inp.abilityAt, inp.abilityTarget = nil, nil, nil
+	end
 	return intent
 end
 
@@ -1187,7 +1191,12 @@ local function huntersAct(S: State, dt: number)
 			if ab == "Harpoon" then
 				local m = Engine.monsterById(S, intent.abilityTarget or "")
 				local w = Engine.wildById(S, intent.abilityTarget or "")
-				if m ~= nil and m.f.state == "up" and not Engine.hidden(S, m) and dist(m.pos, h.pos) <= acfg.Range then
+				if
+					m ~= nil
+					and m.f.state == "up"
+					and (m.coil ~= nil or not Engine.hidden(S, m))
+					and dist(m.pos, h.pos) <= acfg.Range
+				then
 					m.f.slowUntil = now + acfg.Duration
 					m.eatingUntil = -1
 					-- A spear in a coiled beast brings it down. Bots only slow it, so the moment belongs to a person.

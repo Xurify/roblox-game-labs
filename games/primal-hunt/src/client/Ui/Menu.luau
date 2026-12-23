@@ -253,8 +253,8 @@ function Menu.start()
 		local words = Brush.text(
 			b,
 			t.page,
-			{ size = O(124, 26), pos = U(0.5, 0, 0, 72), anchor = V(0.5, 0), z = 3 },
-			{ size = 22, face = Brush.Strong, align = "center", color = Brush.Ash, outline = 2 }
+			{ size = O(130, 32), pos = U(0.5, 0, 0, 72), anchor = V(0.5, 0), z = 3 },
+			{ size = 28, face = Brush.Strong, align = "center", color = Brush.Ash, outline = 2 }
 		)
 		marks[t.page] = { root = b, back = back, icon = icon, words = words }
 		Motion.button(b, {
@@ -282,8 +282,8 @@ function Menu.start()
 	line = Brush.text(
 		head,
 		"",
-		{ size = O(620, 40), pos = O(4, 66), z = 2 },
-		{ size = 32, face = Brush.Body, outline = 2 }
+		{ size = O(700, 46), pos = O(4, 64), z = 2 },
+		{ size = 36, face = Brush.Body, outline = 2 }
 	)
 	local tag = Brush.art(head, "scrap", { size = O(220, 64), pos = U(1, -178, 0, 4), anchor = V(1, 0) })
 	Brush.art(tag, "bone", { size = O(42, 42), pos = O(20, 10), z = 2 }, Brush.Blood)

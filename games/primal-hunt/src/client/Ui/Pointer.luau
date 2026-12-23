@@ -46,9 +46,9 @@ function Pointer.new(canvas: Frame, icon: string, color: Color3, size: number?):
 	local label = Brush.text(
 		root,
 		"",
-		{ size = UDim2.fromOffset(260, 32), pos = U(0.5, 0, 1, 4), anchor = V(0.5, 0), z = 4 },
+		{ size = UDim2.fromOffset(300, 38), pos = U(0.5, 0, 1, 4), anchor = V(0.5, 0), z = 4 },
 		{
-			size = 25,
+			size = 31,
 			face = Brush.Strong,
 			align = "center",
 			outline = 2,
@@ -120,6 +120,9 @@ RunService.RenderStepped:Connect(function()
 		if p.label.Text ~= words then
 			p.label.Text = words
 		end
+		-- near an edge the words lean back into the picture
+		local half = p.label.TextBounds.X / k / 2 + 14
+		p.label.Position = U(0.5, math.clamp(x, half, math.max(half, w - half)) - x, 1, 4)
 	end
 end)
 

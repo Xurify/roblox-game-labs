@@ -24,7 +24,8 @@ State.actorId = ""
 State.fuel = 100
 State.cds = {} :: { [string]: { left: number, at: number, full: number } }
 State.gliding = false
-State.coil = nil :: any -- the beast is gathering itself: { id, at, radius, mark, inside }
+-- Beasts that are gathering themselves for a leap, by id: { id, at, radius, mark, inside }
+State.coils = {} :: { [string]: any }
 
 local listeners: { [string]: { (any) -> () } } = {}
 
@@ -43,6 +44,27 @@ function State.send(action: string, body: { [string]: any }?)
 	local msg: { [string]: any } = body or {}
 	msg.action = action
 	Action:FireServer(msg)
+end
+
+-- The leap that matters to somebody standing here: the one that would land closest.
+function State.threat(feet: Vector3): any
+	local best, gap = nil, math.huge
+	for _, coil in State.coils do
+		local d = (coil.at - feet).Magnitude
+		if coil.mark and d < gap then
+			best, gap = coil, d
+		end
+	end
+	return best
+end
+
+-- The hunter you wear, also while you play as the beast.
+function State.mask(): string
+	if Config.Roles[State.role] then
+		return State.role
+	end
+	local worn = State.profile and State.profile.preferredRole
+	return if worn and Config.Roles[worn] then worn else "Snarer"
 end
 
 function State.inHunt(): boolean

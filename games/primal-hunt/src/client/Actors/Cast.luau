@@ -438,8 +438,8 @@ local function drive(t: Track, dt: number, now: number)
 	elseif t.kind == "monster" then
 		if mine and Cast.view.combat then
 			t.yaw = turn(t.yaw, Cast.view.yaw, 1 - exp(-dt * 8))
-		elseif State.coil and State.coil.id == t.id then
-			local to = State.coil.at - t.pos
+		elseif State.coils[t.id] then
+			local to = State.coils[t.id].at - t.pos
 			t.yaw = turn(t.yaw, math.atan2(-to.X, -to.Z), 1 - exp(-dt * 12))
 		elseif speed > 2 then
 			t.yaw = turn(t.yaw, math.atan2(-t.vel.X, -t.vel.Z), 1 - exp(-dt * 7))
@@ -523,7 +523,7 @@ function Cast.step(dt: number)
 				Cast.lodge[player] = nil
 			end
 		else
-			local role = if player == me then State.role else (player:GetAttribute("Role") or "Warden") :: string
+			local role = if player == me then State.mask() else (player:GetAttribute("Role") or "Warden") :: string
 			if not l then
 				l = blank("hunter", "lodge" .. player.UserId)
 				Cast.lodge[player] = l
@@ -554,7 +554,7 @@ end
 
 -- Sculpt what the next minute needs before anyone sees it.
 function Cast.warm()
-	HunterMesh.get(State.role)
+	HunterMesh.get(State.mask())
 	BeastMesh.get("Thornmaw", 1)
 	Wildlife.sculpt()
 	for _, role in State.Config.RoleOrder do

@@ -86,7 +86,7 @@ function Yard.start()
 		me,
 		"Rank",
 		{ size = UDim2.fromOffset(80, 40), pos = UDim2.fromOffset(288, 20), z = 3 },
-		{ size = 30, face = Brush.Display, outline = 2, align = "right" }
+		{ size = 38, face = Brush.Display, outline = 2, align = "right" }
 	)
 	draw.rank = Brush.text(
 		me,
@@ -99,8 +99,8 @@ function Yard.start()
 	draw.next = Brush.text(
 		me,
 		"",
-		{ size = UDim2.fromOffset(400, 32), pos = UDim2.fromOffset(140, 90), z = 3 },
-		{ size = 24, face = Brush.Strong, outline = 2 }
+		{ size = UDim2.fromOffset(440, 38), pos = UDim2.fromOffset(140, 88), z = 3 },
+		{ size = 31, face = Brush.Strong, outline = 2 }
 	)
 
 	purse = Brush.box(canvas, { size = UDim2.fromOffset(300, 150), pos = U(1, -26, 0, 18), anchor = V(1, 0) }, "Purse")
@@ -115,13 +115,13 @@ function Yard.start()
 	draw.event = Brush.text(
 		purse,
 		"",
-		{ size = UDim2.fromOffset(300, 34), pos = U(1, -6, 0, 130), anchor = V(1, 0) },
-		{ size = 24, face = Brush.Strong, align = "right", outline = 2 }
+		{ size = UDim2.fromOffset(340, 40), pos = U(1, -4, 0, 132), anchor = V(1, 0) },
+		{ size = 31, face = Brush.Strong, align = "right", outline = 2 }
 	)
 	draw.lodge = Brush.button(
 		purse,
-		{ size = UDim2.fromOffset(176, 56), pos = U(1, 0, 0, 68), anchor = V(1, 0) },
-		{ text = "Lodge", kind = "bone", size = 28, key = "Tab" },
+		{ size = UDim2.fromOffset(200, 60), pos = U(1, 0, 0, 68), anchor = V(1, 0) },
+		{ text = "Lodge", kind = "bone", size = 36, key = "Tab" },
 		function()
 			Yard.open(nil)
 		end

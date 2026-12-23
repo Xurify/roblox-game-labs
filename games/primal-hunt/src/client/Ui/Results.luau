@@ -175,12 +175,12 @@ function Results.show(msg: any)
 		skin,
 		over,
 		{ size = O(wide - pad * 2, 36), pos = O(pad, tall * 0.105), z = 4 },
-		{ size = if compact then 26 else 30, face = Brush.Strong, color = Brush.Ink }
+		{ size = if compact then 28 else 36, face = Brush.Strong, color = Brush.Ink }
 	)
 	local title = Brush.text(
 		skin,
 		name,
-		{ size = O(wide - pad * 2, big), pos = O(pad - 3, tall * 0.105 + 28), z = 4 },
+		{ size = O(wide - pad * 2, big), pos = O(pad - 3, tall * 0.105 + 38), z = 4 },
 		{ size = big, face = Brush.Heavy, color = Brush.Blood:Lerp(Brush.Ink, 0.22) }
 	)
 	title.TextScaled = false
@@ -234,12 +234,14 @@ function Results.show(msg: any)
 		{ size = if compact then 32 else 38, face = Brush.Strong, wrap = true, valign = "bottom", outline = 2 }
 	)
 	y += if compact then 82 else 98
-	Brush.text(
-		col,
-		q.detail,
-		{ size = O(room, 60), pos = O(0, y), z = 3 },
-		{ size = 32, face = Brush.Body, color = Brush.Bone, wrap = true, valign = "top", outline = 2 }
-	)
+	Brush.text(col, q.detail, { size = O(room, 60), pos = O(0, y), z = 3 }, {
+		size = if compact then 32 else 36,
+		face = Brush.Body,
+		color = Brush.Bone,
+		wrap = true,
+		valign = "top",
+		outline = 2,
+	})
 	y += if compact then 56 else 66
 
 	local num = Brush.box(col, { size = O(room, 104), pos = O(0, y), z = 3 }, "Number")
@@ -254,7 +256,7 @@ function Results.show(msg: any)
 		num,
 		q.label,
 		{ size = O(room - grown - 20, 40), pos = O(grown + 18, if compact then 42 else 50), z = 3 },
-		{ size = 26, face = Brush.Strong, outline = 2 }
+		{ size = 32, face = Brush.Strong, outline = 2 }
 	)
 	local value = tonumber((string.gsub(q.number, "%%", "")))
 	if value and string.find(q.number, "%%") then
@@ -334,20 +336,20 @@ function Results.show(msg: any)
 	if prey then
 		Brush.button(
 			small,
-			{ size = O(226, if compact then 86 else 72), pos = O(0, 0) },
-			{ text = "Another beast", kind = "bone", size = 26 },
+			{ size = O(280, if compact then 86 else 76), pos = O(0, 0) },
+			{ text = "Another beast", kind = "bone", size = 34 },
 			function()
 				choice = { side = "hunter", fresh = true }
 				ready = true
 				Results.press()
 			end
 		)
-		px = 240
+		px = 294
 	end
 	Brush.button(
 		small,
-		{ size = O(170, if compact then 86 else 72), pos = O(px, 0) },
-		{ text = "Lodge", kind = "bone", size = 30 },
+		{ size = O(170, if compact then 86 else 76), pos = O(px, 0) },
+		{ text = "Lodge", kind = "bone", size = 36 },
 		function()
 			Results.leave()
 		end
@@ -365,7 +367,7 @@ function Results.show(msg: any)
 			foot,
 			"0",
 			{ size = O(160, 44), pos = O(54, 0), z = 2 },
-			{ size = 32, face = Brush.Heavy }
+			{ size = 38, face = Brush.Heavy }
 		)
 		Motion.count(bones, 0, msg.bones or 0, 1, function(n: number): string
 			return math.floor(n + 0.5) .. " bones"
@@ -383,7 +385,7 @@ function Results.show(msg: any)
 			foot,
 			if unlocked then "New: " .. tostring(unlocked) else "Next: " .. tostring(msg.nextLabel or ""),
 			{ size = U(1, -362, 0, 44), pos = O(356, 0), z = 2 },
-			{ size = 26, face = Brush.Strong, color = if unlocked then Brush.Amber else Brush.Bone }
+			{ size = 32, face = Brush.Strong, color = if unlocked then Brush.Amber else Brush.Bone }
 		)
 	end
 end
