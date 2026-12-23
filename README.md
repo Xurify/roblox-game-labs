@@ -25,12 +25,12 @@ Scores are out of 10, from independent AI testers on 2026-12-23. They are only a
 
 **Carry somebody out of a dollhouse, past dolls that repeat your every step.**
 
-<img src="docs/pictures/the-way-you-came/2-dolls.jpg" width="100%" alt="Two dolls in your clothes come down the corridor, on your own footprints.">
+<img src="docs/pictures/the-way-you-came/2-dolls.jpg" width="100%" alt="A wooden doll in your own clothes walks past you and opens its eyes.">
 
 <p>
-<img src="docs/pictures/the-way-you-came/1-title.jpg" width="32.6%" alt="The dollhouse at night. The people you saved sit at the fire.">
-<img src="docs/pictures/the-way-you-came/3-find.jpg" width="32.6%" alt="Follow the yarn to the lost person and carry them.">
-<img src="docs/pictures/the-way-you-came/4-result.jpg" width="32.6%" alt="After the night you see the whole run from above.">
+<img src="docs/pictures/the-way-you-came/3-find.jpg" width="32.6%" alt="Follow the yarn to the lost person and carry them out.">
+<img src="docs/pictures/the-way-you-came/4-crash.jpg" width="32.6%" alt="Two of your dolls ran into each other.">
+<img src="docs/pictures/the-way-you-came/5-result.jpg" width="32.6%" alt="After the night you see the whole run from above.">
 </p>
 
 You sneak in at night and the house is empty. Fifteen seconds behind you, a wooden doll in your clothes comes in and walks exactly where you walked. Then one more every fifteen seconds. On the way out, the corridors are full of you.

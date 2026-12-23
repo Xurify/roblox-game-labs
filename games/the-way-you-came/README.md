@@ -9,10 +9,18 @@ The dolls are you. They wear your clothes and walk your exact steps. How hard a 
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/pictures/1-title.jpg" alt=""><br>The house at night.</td>
-<td width="50%" valign="top"><img src="docs/pictures/2-find.jpg" alt=""><br>Follow the yarn to the person.</td>
+<td width="50%" valign="top"><img src="docs/pictures/2-find.jpg" alt=""><br>Follow the yarn to the person. This is Nell.</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/pictures/3-doll.jpg" alt=""><br>Now you have to get back past your own dolls.</td>
+<td width="50%" valign="top"><img src="docs/pictures/3-doll.jpg" alt=""><br>Your first doll comes in, 15 seconds after you.</td>
+<td width="50%" valign="top"><img src="docs/pictures/5-eyes.jpg" alt=""><br>Pass one closely and it opens its eyes.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/pictures/6-crash.jpg" alt=""><br>Two dolls that meet break each other. That pays.</td>
+<td width="50%" valign="top"><img src="docs/pictures/7-trap.jpg" alt=""><br>A mousetrap goes on your own footprints.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/pictures/8-caught.jpg" alt=""><br>Caught. Two seconds later you are back on the porch.</td>
 <td width="50%" valign="top"><img src="docs/pictures/4-result.jpg" alt=""><br>The whole run from above.</td>
 </tr>
 </table>
@@ -30,10 +38,10 @@ Wear headphones.
 - Go in and follow the yarn. Walk into the person to pick them up, then walk back to the front door.
 - 15 seconds after you went in, your first doll comes in and walks where you walked. Then one more every 15 seconds.
 - Red footprints: a doll is about to step there. White footprints: you walked there, so a doll will too.
-- The front door is locked. It only opens when a doll comes in. Listen for the knock, step aside, slip out.
-- Two of your dolls that meet break each other. That pays buttons, and so does passing one closely.
-- A mousetrap goes on your own footprints. The next doll that steps there breaks.
-- A lever opens the gate for 5 seconds. Your dolls pull it again when they get there, and that is how you get back out.
+- The front door is locked. It only opens when a doll comes in. Listen for the knock, step aside, let the doll in, then slip out. You have about four seconds.
+- Two of your dolls that meet break each other. That pays buttons, three times a night, and so does passing one closely.
+- A mousetrap goes on your own footprints. The next doll that steps there breaks, and that pays too.
+- A lever opens the gate for 6 seconds. Your dolls pull it again when they get there, and that is how you get back out.
 - Caught: you are back on the porch in about two seconds, and the house is the same.
 
 Every person you save gives you something to wear. Your dolls wear it too.
