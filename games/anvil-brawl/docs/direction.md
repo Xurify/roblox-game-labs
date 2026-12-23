@@ -1,0 +1,12 @@
+# Anvil Brawl: a forge festival in a volcano's mouth
+**One line:** a smiths' fairground at dusk on the lip of a volcano, where you hammer together ridiculous weapons and swing them at things.
+**Palette:** cast iron #2A2430, ember orange #FF7A1F, molten yellow #FFD45E, patina copper-teal #3FA796, dusk teal sky #16504F fading to coral #E8674A, bone text #FFF0D9.
+**Landmark:** a colossal hanging hammer over a house-sized anvil, chained between two basalt pillars, dead ahead from spawn. Molten channels run from it into a ring moat. At each wave or boss start the hammer drops: screen thump, spark fountain, metal pours down the channels and lights the arena.
+**World:** basalt columns (hexagonal, stepped), iron gantries, bellows that breathe, giant gears, chimneys with ember smoke, striped festival awnings, lanterns on chains, crowd stands with stout smith spectators bobbing. Arena floor: engraved iron plates and scorched stone with glowing seams, not grass.
+**Characters:** enemies are forge creatures with eyes and silhouettes (slag imps, ingot golems, bellows beast, tongs crab); the boss is a walking furnace with a door-mouth. Player gets a leather apron, gloves, goggles. Weapons are the stars: oversize, chunky sculpted parts, heat glow on fresh joints, trails coloured by part.
+**UI:** cast-iron and enamel plates with rivets. Primary button is a hot bar of metal: heats from iron to orange on hover, is stamped on click with sparks. Health is a white-hot bar cooling to dark. Wave counter is stamped numerals on an iron tag.
+**Forge screen (the heart):** a workbench seen from above/front with the live weapon rendered large in 3D and turning; part drawers along the bottom with 3D part renders; snapping gives clang, sparks and a stat needle swinging; budget shown as a balance scale. Name plate stamped at the end. The first build must take under 40 s and feel like a toy. Open the forge from anywhere with one key; no walking to stations.
+**Type:** DenkOne display, RobotoCondensed text.
+**Sound/music:** anvil clangs tuned to a scale (each part has its note, so building plays a tune), bellows whoosh, crowd. Music: stomping 6/8 work-song, percussion from thud/clang, bass notes; intensity rises with the wave.
+**Clip moment:** the rocket hammer: hold to charge, launch yourself across the arena into a pile of imps, slow-mo, shockwave. A new player gets it by minute 2.
+**Known gaps:** no 3D preview in the forge; empty dark grass arena; must walk to stations.

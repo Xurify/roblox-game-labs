@@ -58,7 +58,7 @@ Sports poster and streetwear: coral #FF5A4D against teal #12C8C0, off-white #FFF
 - New balls sit at the world origin for a frame or two before they reach a hand.
 - Callouts live in one lane, 11% to 24% of the screen height (`Hud/Callout`). News and the line under the clock step aside through `Callout.changed`. The middle belongs to the game.
 - Size a burst in pixels, once (`pixels` in `Fx`). A cap in studs broke every time, because the zoom punch follows the hit. A star opens behind the body.
-- A slow-motion replay of the best knockout was half built and taken out on 2026-12-22: it recorded every fighter on every frame and made the results 3 s longer. Copy: `_Roblox/.agent/wip-20261222-2058/dodgeblitz-arena.patch`.
+- A slow-motion replay of the best knockout was half built and taken out on 2026-12-22: it recorded every fighter on every frame and made the results 3 s longer. Copy: `docs/unfinished-replay.patch`.
 - In the first match both teams wear the clubhouse yellow for 2 to 3 s (busy PC) while their kits are built. `Athlete.preload` exists but nothing calls it.
 
 ## Status

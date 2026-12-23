@@ -1,0 +1,11 @@
+# Catalyst Isles: porcelain mages above a turquoise sea
+**One line:** hand-painted tile city on chalk islands; you wear an element on each hand, and mixing them is the joy.
+**Palette:** porcelain white #F6F1E6 (keep it off-white and shaded, never blown out), cobalt #1F4FA8, turquoise sea #2CB5B8, bougainvillea #E5438A, gold #D9A441, ink #14233F. Elements: fire #FF6A3D, frost #8FE3FF, storm #FFE066, toxic #9BE04A, wind #C7F5E3, stone #C99A6B.
+**Landmark:** a giant gold and cobalt orrery turning over the central isle, with element orbs orbiting; it reacts (spins up, changes colour) to match events and boss weather.
+**World:** terraced chalk cliffs, arches, cobalt domes, stairways, tiled plazas (paint azulejo patterns with `Paint.image` and use them on floors and walls), cypress and bougainvillea, hanging lanterns, sails and small boats, gulls, distant isles with waterfalls. Real sea with foam edges.
+**Characters:** bots are mages with hats, sashes and floating porcelain masks; clear team/enemy rim colour; casting animation with wind-up, thrust and recoil for each hand. The player's two gauntlets glow with their element and trail when running. Weather bosses are big porcelain-and-storm creatures, cracked with gold.
+**UI:** cream porcelain tiles with hand-painted cobalt borders, gold kintsugi cracks as decoration and as damage state. Two glass vials at the bottom centre-left and right for the gauntlets, liquid level is the cooldown, and between them the reaction these two elements make, named and drawn (e.g. Fire + Frost = Steam Burst). The reaction codex is a wall of tiles that get painted in as you discover them: the collection hook.
+**Type:** Balthazar display, Nunito text.
+**Sound/music:** ceramic clinks, element-specific casts (fire = low swish + thud, frost = high notes, storm = quick note cluster + boom), a bright Mediterranean 3/4 theme.
+**Clip moment:** chain reaction: throw toxic cloud, ignite it, wind spreads it: a rolling coloured explosion that launches three bots off a cliff into the sea. Stage a target-rich spot near spawn so a newcomer does it in the first 90 s.
+**Known gaps:** bare rock dome and empty ocean at spawn; tiny HUD text; one run measured 16 fps (find out why and fix); no casting animation.

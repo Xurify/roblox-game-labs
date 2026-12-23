@@ -1,0 +1,797 @@
+diff --git a/src/client/Athlete.luau b/src/client/Athlete.luau
+index 7e3635b..7a969c3 100644
+--- a/src/client/Athlete.luau
++++ b/src/client/Athlete.luau
+@@ -82,6 +82,48 @@ Athlete.rival = "" -- the fighter you called out: wears a crown and a gold name
+ Athlete.solo = nil :: string? -- during a walk-out only this fighter is drawn
+ local limbo = Instance.new("Folder")
+ 
++-- What everybody just did, kept so the best throw of the round can be acted out again.
++type Moment = { t: number, base: CFrame, vel: Vector3, flags: { [string]: any } }
++type Act = { t: number, id: string, action: string, len: number? }
++local TAPE = 5 -- seconds
++local tape: { [string]: { Moment } } = {}
++local acts: { Act } = {}
++Athlete.replay = nil :: { at: number, clips: { [string]: { Moment } } }? -- while set, puppets follow the clip
++
++-- Copies out everything between two server times.
++function Athlete.cut(from: number, to: number): ({ [string]: { Moment } }, { Act })
++	local clips, did = {}, {}
++	for id, frames in tape do
++		local out: { Moment } = {}
++		for _, f in frames do
++			if f.t >= from - 0.1 and f.t <= to then
++				table.insert(out, f)
++			end
++		end
++		if #out > 1 then
++			clips[id] = out
++		end
++	end
++	for _, a in acts do
++		if a.t >= from and a.t <= to then
++			table.insert(did, a)
++		end
++	end
++	return clips, did
++end
++
++local function frameAt(frames: { Moment }, at: number): (Moment, CFrame)
++	for i = 2, #frames do
++		local b = frames[i]
++		if b.t >= at then
++			local a = frames[i - 1]
++			return a, a.base:Lerp(b.base, math.clamp((at - a.t) / math.max(b.t - a.t, 1e-3), 0, 1))
++		end
++	end
++	local last = frames[#frames]
++	return last, last.base
++end
++
+ local stage: Folder
+ local rivals: Model
+ local friends: Model
+@@ -427,7 +469,16 @@ local LENGTH: { [string]: number } = {
+ 	cheer = 1.6,
+ }
+ 
+-function Athlete.act(id: string, action: string, len: number?)
++function Athlete.act(id: string, action: string, len: number?, again: boolean?)
++	if not again then
++		if Athlete.replay then
++			return
++		end
++		table.insert(acts, { t = workspace:GetServerTimeNow(), id = id, action = action, len = len })
++		if #acts > 160 then
++			table.remove(acts, 1)
++		end
++	end
+ 	local p = byId[id]
+ 	if p then
+ 		p.action = action
+@@ -797,7 +848,9 @@ function Athlete.step(dt: number, clock: number)
+ 			dress(p, drawTeam, outfit)
+ 		end
+ 		local solo = Athlete.solo
+-		local hiddenNow = solo ~= nil and p.id ~= solo
++		local replay = Athlete.replay
++		local clip = if replay then replay.clips[p.id] else nil
++		local hiddenNow = (solo ~= nil and p.id ~= solo) or (replay ~= nil and clip == nil)
+ 		local want: Instance = if hiddenNow then limbo elseif rival then rivals else friends
+ 		if p.folder.Parent ~= want then
+ 			p.folder.Parent = want
+@@ -855,7 +908,27 @@ function Athlete.step(dt: number, clock: number)
+ 		if curled and inMatch then
+ 			base = CFrame.new(pos - Vector3.new(0, 1.9, 0)) * CFrame.Angles(0, p.yaw, 0)
+ 		end
+-		pose(p, base, if ko then ZERO else p.speed, sdt, clock, flags, moves, cfs)
++		local hot = get("Heated") == true and flags.holding
++		if replay and clip then
++			local f, at = frameAt(clip, replay.at)
++			pos = at.Position + Vector3.new(0, foot, 0)
++			pose(p, at, f.vel, sdt, clock, f.flags, moves, cfs)
++			hot = false
++		else
++			local still = if ko then ZERO else p.speed
++			pose(p, base, still, sdt, clock, flags, moves, cfs)
++			if inMatch and not replay then
++				local frames = tape[p.id]
++				if not frames then
++					frames = {}
++					tape[p.id] = frames
++				end
++				table.insert(frames, { t = now, base = base, vel = still, flags = flags })
++				while frames[1].t < now - TAPE do
++					table.remove(frames, 1)
++				end
++			end
++		end
+ 
+ 		-- white-hot flash when struck
+ 		if p.flash > 0 then
+@@ -872,7 +945,13 @@ function Athlete.step(dt: number, clock: number)
+ 		local tag = p.tag
+ 		if tag then
+ 			local d = (cam.CFrame.Position - pos).Magnitude
+-			tag.Enabled = not solo and model ~= me and not ko and not curled and d > 6 and (inMatch or d < 60)
++			tag.Enabled = not solo
++				and not replay
++				and model ~= me
++				and not ko
++				and not curled
++				and d > 6
++				and (inMatch or d < 60)
+ 			tag.Adornee = root
+ 			if p.tagName then
+ 				local called = rival and p.id == Athlete.rival
+@@ -891,7 +970,7 @@ function Athlete.step(dt: number, clock: number)
+ 			end
+ 		end
+ 
+-		local shielded = (get("ShieldUntil") or 0) :: number > now and inMatch
++		local shielded = (get("ShieldUntil") or 0) :: number > now and inMatch and not replay
+ 		if shielded and not p.shield then
+ 			p.shield = Theme.make("Part", {
+ 				Shape = Enum.PartType.Ball,
+@@ -914,7 +993,6 @@ function Athlete.step(dt: number, clock: number)
+ 			p.shield.CFrame = CFrame.new(pos)
+ 		end
+ 
+-		local hot = get("Heated") == true and flags.holding
+ 		local hand = p.parts.foreR
+ 		if hot and hand and (not p.flame or p.flame.Parent == nil) then
+ 			p.flame = BallArt.emitter(hand, {
+diff --git a/src/client/Fx.luau b/src/client/Fx.luau
+index c122352..5e23839 100644
+--- a/src/client/Fx.luau
++++ b/src/client/Fx.luau
+@@ -79,6 +79,7 @@ end
+ 
+ local me = "p" .. player.UserId
+ Fx.me = me
++Fx.rate = nil :: number? -- a replay sets the speed of everything drawn
+ 
+ local function say(s: string)
+ 	if Fx.log then
+@@ -109,6 +110,8 @@ local function nameOf(id: string?): string
+ 	return if m then tostring(m:GetAttribute("DisplayName") or "") else ""
+ end
+ 
++Fx.nameOf = nameOf
++
+ local function teamOf(id: string?): string
+ 	local m = Fx.fighter(id)
+ 	return if m then tostring(m:GetAttribute("Team") or "") else ""
+@@ -828,6 +831,9 @@ function ON.lesson(d)
+ end
+ 
+ function Fx.handle(kind: string, data: any)
++	if Fx.rate then
++		return -- the court is showing a replay
++	end
+ 	local d = if type(data) == "table" then data else {}
+ 	local f = ON[kind]
+ 	if f then
+@@ -835,6 +841,28 @@ function Fx.handle(kind: string, data: any)
+ 	end
+ end
+ 
++-- Clears the air: the replay brings its own ball.
++function Fx.clearBalls()
++	for id in ghosts do
++		removeGhost(id)
++	end
++end
++
++-- The same knockout again, for the replay: everything that bursts, none of what it counts.
++function Fx.impact(pos: Vector3, dir: Vector3, loser: string)
++	Athlete.flash(loser)
++	sprite(pos, "star", Theme.gold, 7, 0.22)
++	sprite(pos, "ring", Theme.gold, 9, 0.5, 1.7)
++	burst(pos, Theme.gold, 26, 50, 1.4, 0.7)
++	burst(pos, Theme.coral, 14, 34, 1.7, 0.8)
++	dust(pos + dir * 3 - Vector3.new(0, 2.4, 0), 10, 3.4)
++	comic(pos + Vector3.new(0, 4.6, 0), Theme.coral, 7)
++	Sound.play("hit", { at = pos, pitch = 0.8, power = 1 })
++	Sound.play("ko", { at = pos, pitch = 0.85 })
++	World.Stands.roar(0, 1.2)
++	Motion.shake(0.3)
++end
++
+ -- Lock-on -------------------------------------------------------------------------------------------
+ 
+ local function updateLock(dt: number)
+@@ -938,7 +966,7 @@ function Fx.step(dt: number)
+ 	local clock = os.clock()
+ 
+ 	-- slow motion is only for the eyes: the server keeps its own time
+-	local goal = if clock < stopUntil then 0.02 elseif clock < slowUntil then 0.22 else 1
++	local goal = if Fx.rate then Fx.rate elseif clock < stopUntil then 0.02 elseif clock < slowUntil then 0.22 else 1
+ 	slowness += (goal - slowness) * math.min(dt * (if goal < slowness then 60 else 7), 1)
+ 	Athlete.speed = slowness
+ 	World.speed = slowness
+diff --git a/src/client/Main.client.luau b/src/client/Main.client.luau
+index ed9d2d9..a2ef377 100644
+--- a/src/client/Main.client.luau
++++ b/src/client/Main.client.luau
+@@ -27,6 +27,7 @@ local Sound = part("Sound")
+ local Fx = part("Fx")
+ local Controls = part("Controls")
+ local Hud = part("Hud")
++local Replay = part("Replay")
+ local Results = part("Results")
+ local Menus = part("Menus")
+ local Versus = part("Versus")
+@@ -62,14 +63,20 @@ Sound.startMusic()
+ task.spawn(Title.run)
+ 
+ FxRemote.OnClientEvent:Connect(function(kind: string, data: any)
++	Replay.watch(kind, data)
+ 	Fx.handle(kind, data)
+ end)
+ 
+ HudRemote.OnClientEvent:Connect(function(kind: string, data: any)
+ 	if kind == "match" then
+ 		Hud.onMatch(data)
+-		if data.phase == "live" and Results.open then
+-			Results.close()
++		if data.phase == "live" then
++			if Replay.open then
++				Replay.stop()
++			end
++			if Results.open then
++				Results.close()
++			end
+ 		end
+ 	elseif kind == "kill" then
+ 		Hud.kill(data)
+@@ -84,9 +91,14 @@ HudRemote.OnClientEvent:Connect(function(kind: string, data: any)
+ 	elseif kind == "results" then
+ 		Menus.close()
+ 		Versus.close()
+-		Results.show(data)
++		local asked = os.clock()
++		Replay.play(function()
++			data.next = (tonumber(data.next) or 5) - (os.clock() - asked)
++			Results.show(data)
++		end)
+ 	elseif kind == "versus" then
+ 		Menus.close()
++		Replay.stop()
+ 		Results.close()
+ 		Versus.show(data)
+ 	elseif kind == "openMenu" then
+@@ -108,6 +120,7 @@ MetaRemote:FireServer("sync")
+ 
+ RunService.RenderStepped:Connect(function(dt)
+ 	Fx.step(dt)
++	Replay.step()
+ 	Controls.step()
+ 	Hud.step()
+ end)
+diff --git a/src/client/Menus.luau b/src/client/Menus.luau
+index c55bc57..e9cf6e1 100644
+--- a/src/client/Menus.luau
++++ b/src/client/Menus.luau
+@@ -832,6 +832,7 @@ function Menus.init(_: any)
+ 			local label = b.button:FindFirstChild("Label") :: TextLabel
+ 			label.Size = if phone then UDim2.new(1, -6, 0, 34) else UDim2.new(1, -58, 1, -4)
+ 			label.Position = if phone then UO(3, 56) else UO(44, 0)
++			label.TextSize = if phone then 19 else 22
+ 			label.TextXAlignment = if phone then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+ 			if b.icon then
+ 				b.icon.Position = if phone then UDim2.new(0.5, 0, 0, 36) else UDim2.new(0, 34, 0.5, 0)
+diff --git a/src/client/Replay.luau b/src/client/Replay.luau
+new file mode 100644
+index 0000000..4ea898e
+--- /dev/null
++++ b/src/client/Replay.luau
+@@ -0,0 +1,434 @@
++--!strict
++-- Shot of the game: the best knockout of the round, played again in slow motion before the poster.
++-- Every client keeps the last seconds of what it saw (Athlete.tape). A knockout worth showing cuts a clip
++-- out of it, and the clip is acted out by the same puppets with the ball on its real curve.
++local ReplicatedStorage = game:GetService("ReplicatedStorage")
++local RunService = game:GetService("RunService")
++local UserInputService = game:GetService("UserInputService")
++
++local Client = script.Parent :: Instance
++local Kit = Client:WaitForChild("Kit", 10) :: Folder
++local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Folder
++local Sim = Shared:WaitForChild("Sim", 10) :: Folder
++local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
++local Screen = require(Kit:WaitForChild("Screen", 10) :: ModuleScript) :: any
++local Athlete = require(Client:WaitForChild("Athlete", 10) :: ModuleScript) :: any
++local BallArt = require(Client:WaitForChild("BallArt", 10) :: ModuleScript) :: any
++local Cam = require(Client:WaitForChild("Cam", 10) :: ModuleScript) :: any
++local Fx = require(Client:WaitForChild("Fx", 10) :: ModuleScript) :: any
++local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
++local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
++local Shot = require(Sim:WaitForChild("Shot", 10) :: ModuleScript) :: any
++local Trajectory = require(Sim:WaitForChild("Trajectory", 10) :: ModuleScript) :: any
++
++local Replay = { open = false, shown = 0, last = "" }
++
++local BEFORE, AFTER = 0.5, 0.7
++local me = Fx.me
++
++type Clip = {
++	from: number,
++	to: number,
++	hitAt: number,
++	throw: any,
++	by: string,
++	victim: string,
++	pos: Vector3,
++	score: number,
++	tape: any,
++	acts: any,
++}
++
++local flights: { [string]: any } = {}
++local landed: any = nil -- the last throw that struck somebody
++local pending: Clip? = nil
++local best: Clip? = nil
++local lastKo: { [string]: number } = {}
++local token = 0
++local running = false
++local since = 0
++local layer: ScreenGui? = nil
++local ball: any = nil
++local done: (() -> ())? = nil
++
++local function v3(t: any): Vector3
++	return if typeof(t) == "Vector3" then t else Vector3.new(t.x or t.X or 0, t.y or t.Y or 0, t.z or t.Z or 0)
++end
++
++local function nameOf(id: string): string
++	return Fx.nameOf(id):upper()
++end
++
++-- When the ball passes closest to where it struck, on its own curve.
++local function meets(th: any, pos: Vector3): number
++	local plan = { p0 = th.p0, p1 = th.p1, p2 = th.p2, duration = th.duration }
++	local at, near = 1, math.huge
++	for i = 4, 40 do
++		local d = (v3(Trajectory.sample(plan, i / 40)) - pos).Magnitude
++		if d < near then
++			at, near = i / 40, d
++		end
++	end
++	return th.startAt + at * th.duration
++end
++
++local function cut(c: Clip)
++	c.tape, c.acts = Athlete.cut(c.from, c.to)
++	if c.tape[c.by] and c.tape[c.victim] then
++		best = c
++	end
++end
++
++-- Watches the same events the effects are drawn from.
++function Replay.watch(kind: string, d: any)
++	if type(d) ~= "table" or Replay.open then
++		return
++	end
++	local now = workspace:GetServerTimeNow()
++	if kind == "throw" then
++		flights[d.id] = d
++	elseif kind == "flightEnd" then
++		local f = flights[d.id]
++		flights[d.id] = nil
++		if f and d.result == "hit" then
++			landed = { throw = f, at = now, pos = v3(d.pos) }
++		end
++	elseif kind == "ko" and d.by and d.by ~= d.id then
++		local l = landed
++		if not l or l.throw.thrower ~= d.by or now - l.at > 0.4 then
++			return
++		end
++		local by, victim = tostring(d.by), tostring(d.id)
++		local score = Shot.score({
++			mine = by == me,
++			onMe = victim == me,
++			heated = d.kind == "heated",
++			rally = tonumber(l.throw.rally) or 1,
++			distance = (v3(l.throw.p2) - v3(l.throw.p0)).Magnitude,
++			double = now - (lastKo[by] or -99) < 4,
++		})
++		lastKo[by] = now
++		-- the newest of two equal shots wins, so the last one of the round is favoured
++		if (best and score < best.score) or (pending and score < pending.score) then
++			return
++		end
++		pending = {
++			from = l.throw.startAt - BEFORE,
++			to = now + AFTER,
++			hitAt = meets(l.throw, l.pos),
++			throw = l.throw,
++			by = by,
++			victim = victim,
++			pos = l.pos,
++			score = score,
++			tape = nil,
++			acts = nil,
++		}
++	end
++end
++
++function Replay.step()
++	local p = pending
++	if p and workspace:GetServerTimeNow() > p.to then
++		pending = nil
++		cut(p)
++	end
++end
++
++function Replay.reset()
++	best, pending, landed = nil, nil, nil
++	table.clear(flights)
++	table.clear(lastKo)
++end
++
++local function wipe(parent: Instance, mid: () -> ())
++	for i, color in { Theme.gold, Theme.ink, Theme.coral } do
++		local bar = Theme.make("Frame", {
++			AnchorPoint = Vector2.new(0.5, 0.5),
++			Position = UDim2.fromScale(-1.6 - i * 0.12, 0.5),
++			Size = UDim2.fromScale(1.7, 2.4),
++			Rotation = 14,
++			BackgroundColor3 = color,
++			BorderSizePixel = 0,
++			ZIndex = 50 + i,
++			Parent = parent,
++		})
++		Motion.tween(bar, 0.24, { Position = UDim2.fromScale(0.5, 0.5) })
++		task.delay(0.28, function()
++			Motion.tween(bar, 0.26, { Position = UDim2.fromScale(2.7 + i * 0.12, 0.5) })
++			task.wait(0.3)
++			bar:Destroy()
++		end)
++	end
++	task.delay(0.26, mid)
++end
++
++local function clear()
++	if running then
++		running = false
++		RunService:UnbindFromRenderStep("Replay")
++	end
++	Athlete.replay = nil
++	Fx.rate = nil
++	BallArt.hide(false)
++	if ball then
++		ball.part:Destroy()
++		ball = nil
++	end
++end
++
++-- Ends at once and calls nothing: the next round is starting.
++function Replay.stop()
++	token += 1
++	clear()
++	done = nil
++	local l = layer
++	layer = nil
++	if l then
++		l:Destroy()
++	end
++	if Replay.open then
++		Replay.open = false
++		if Cam.owner == "menu" then
++			Cam.owner = "play"
++		end
++	end
++	Replay.reset()
++end
++
++local function finish()
++	local after, l = done, layer
++	if not after or not l then
++		return
++	end
++	done = nil
++	token += 1
++	local mine = token
++	wipe(l, function()
++		if token ~= mine then
++			return
++		end
++		clear()
++		Replay.open = false
++		layer = nil
++		local shade = l:FindFirstChild("Shade")
++		if shade then
++			shade:Destroy()
++		end
++		Replay.reset()
++		after()
++		task.delay(0.6, function()
++			l:Destroy()
++		end)
++	end)
++end
++
++local function titles(l: ScreenGui, c: Clip)
++	local shade =
++		Theme.make("Frame", { Name = "Shade", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = l })
++	for i = 0, 1 do
++		Theme.make("Frame", {
++			AnchorPoint = Vector2.new(0.5, 0.5),
++			Position = UDim2.fromScale(0.5, i),
++			Size = UDim2.fromScale(1.2, 0.17),
++			Rotation = -1.2,
++			BackgroundColor3 = Theme.ink,
++			BorderSizePixel = 0,
++			Parent = shade,
++		})
++	end
++	local root = Theme.make("Frame", {
++		BackgroundTransparency = 1,
++		AnchorPoint = Vector2.new(0, 1),
++		Position = UDim2.new(0, 40, 1, -24),
++		Size = UDim2.fromOffset(900, 210),
++		Parent = shade,
++	})
++	Screen.autoScale(root, 0.56)
++	local color = Theme.team(tostring((Fx.fighter(c.by) :: any):GetAttribute("Team") or "A"))
++	local brush = Theme.panel(root, Theme.brush(color, 9), UDim2.fromOffset(300, 116), UDim2.fromOffset(330, 70))
++	brush.AnchorPoint = Vector2.new(0.5, 0.5)
++	brush.Rotation = -3
++	Motion.spring(brush, { Size = UDim2.fromOffset(680, 116) }, 4, 0.6)
++	local head = Theme.text(root, "big", "SHOT OF THE GAME", 62, Theme.paper, {
++		AnchorPoint = Vector2.new(0.5, 0.5),
++		Position = UDim2.fromOffset(330, 66),
++		Size = UDim2.fromOffset(660, 100),
++		Rotation = -3,
++		ZIndex = 3,
++	})
++	Theme.stroke(head, Theme.ink, 6, true)
++	Motion.enter(head, 1.8, 5, 0.5)
++	local by = if c.by == me then "YOU" else nameOf(c.by)
++	local on = if c.victim == me then "YOU" else nameOf(c.victim)
++	local words = `{by} GOT {on}`
++	Replay.last = words
++	local line =
++		Theme.panel(root, Theme.slant(Theme.ink), UDim2.fromOffset(90 + #words * 22, 62), UDim2.fromOffset(40, 128))
++	line.Rotation = -3
++	Theme.text(line, "big", words, 34, Theme.gold, { Size = UDim2.new(1, 0, 1, -5) })
++	Motion.enter(line, 0.6, 5, 0.6)
++end
++
++-- Plays the best shot, then calls `after`. With nothing worth showing it calls it straight away.
++function Replay.play(after: () -> ())
++	token += 1
++	local mine = token
++	if Cam.owner ~= "play" then
++		Replay.reset()
++		after()
++		return
++	end
++	local limit = os.clock() + AFTER + 0.3
++	while pending and os.clock() < limit do
++		task.wait()
++		if token ~= mine then
++			return
++		end
++	end
++	local c = best
++	if not c or not Fx.fighter(c.by) or not Fx.fighter(c.victim) then
++		Replay.reset()
++		after()
++		return
++	end
++	Replay.open = true
++	Replay.shown += 1
++	done = after
++	local l = Screen.layer("Replay", 45)
++	layer = l
++	Sound.play("whiff", { pitch = 0.8 })
++	wipe(l, function()
++		if token ~= mine then
++			return
++		end
++		Cam.owner = "menu"
++		BallArt.hide(true)
++		Fx.clearBalls()
++		titles(l, c)
++		Motion.setFov(50, 0)
++		local th = c.throw
++		local mutation = if th.mutation ~= "" then th.mutation else nil
++		local team = tostring((Fx.fighter(c.by) :: any):GetAttribute("Team") or "A")
++		ball = BallArt.make(th.kind, mutation, (tonumber(th.size) or 2.2) * 1.12, workspace, th.skin)
++		BallArt.trail(
++			ball,
++			if th.kind == "standard" and not mutation then Theme.team(team) else BallArt.color(th.kind, mutation),
++			tonumber(th.charge) or 0.5,
++			th.heated == true,
++			math.max(1, tonumber(th.rally) or 1)
++		)
++		BallArt.sticker(ball, BallArt.stickerOf(c.by))
++		local at = c.from
++		local plan = { p0 = th.p0, p1 = th.p1, p2 = th.p2, duration = th.duration }
++		local a, b = v3(th.p0), c.pos
++		local flat = (b - a) * Vector3.new(1, 0, 1)
++		local dir = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zAxis
++		local across = Vector3.new(-dir.Z, 0, dir.X)
++		-- film from the side with fewer bodies in the way
++		local crowdL, crowdR = 0, 0
++		for id, frames in c.tape do
++			if id ~= c.by and id ~= c.victim and frames[1] then
++				local off = (frames[1].base.Position - a):Dot(across)
++				if math.abs(off) < 14 then
++					if off > 0 then
++						crowdR += 1
++					else
++						crowdL += 1
++					end
++				end
++			end
++		end
++		local hand = if crowdR > crowdL then -1 else 1
++		local params = RaycastParams.new()
++		params.FilterType = Enum.RaycastFilterType.Exclude
++		local skip: { Instance } = { ball.part }
++		for _, p in Athlete.byId do
++			if p.model then
++				table.insert(skip, p.model)
++			end
++			table.insert(skip, p.folder)
++		end
++		params.FilterDescendantsInstances = skip
++		local acts, nextAct = c.acts, 1
++		local thrown, hit = false, false
++		local eye, spin, prev = nil :: Vector3?, 0, a
++		Athlete.replay = { at = at, clips = c.tape }
++		running, since = true, os.clock()
++		RunService:BindToRenderStep("Replay", Enum.RenderPriority.Camera.Value + 1, function(dt)
++			local gap = math.abs(at - c.hitAt)
++			Fx.rate = if gap < 0.12 then 0.2 elseif at < th.startAt then 0.9 elseif at < c.hitAt then 0.5 else 0.75
++			at += dt * Athlete.speed
++			Athlete.replay = { at = at, clips = c.tape }
++			while acts[nextAct] and acts[nextAct].t <= at do
++				Athlete.act(acts[nextAct].id, acts[nextAct].action, acts[nextAct].len, true)
++				nextAct += 1
++			end
++			local t = at - th.startAt
++			local pos: Vector3 = b
++			local grip = Athlete.handOf(c.by) :: CFrame?
++			if t < 0 then
++				pos = if grip then grip.Position else a
++			elseif at < c.hitAt then
++				if not thrown then
++					thrown = true
++					Sound.play("throwHot", { at = a, pitch = 0.7, power = 0.9 })
++				end
++				pos = v3(Trajectory.sample(plan, math.clamp(t / th.duration, 0, 1)))
++				local k = math.clamp(1 - t / 0.12, 0, 1)
++				if grip and k > 0 then
++					pos = pos:Lerp(grip.Position, k)
++				end
++			else
++				if not hit then
++					hit = true
++					Fx.impact(b, dir, c.victim)
++				end
++				-- it drops off the player it hit
++				local s = at - c.hitAt
++				pos = b - dir * s * 9 + Vector3.new(0, 6 * s - 26 * s * s, 0)
++				pos = Vector3.new(pos.X, math.max(pos.Y, 1.1), pos.Z)
++			end
++			spin += dt * 9
++			ball.part.CFrame = (
++				if (pos - prev).Magnitude > 0.02 then CFrame.lookAt(pos, pos + (pos - prev)) else CFrame.new(pos)
++			) * CFrame.Angles(0, 0, spin)
++			prev = pos
++			-- ride behind the ball, then swing out to the side as it lands
++			local k = math.clamp((at - c.from) / (c.hitAt - c.from), 0, 1.4)
++			local want = pos - dir * (9.5 - k * 1.5) + across * hand * (3.4 + k * 5) + Vector3.new(0, 1.8 + k * 0.6, 0)
++			if at > c.hitAt then
++				want = b - dir * 7.4 + across * hand * (10.4 + (at - c.hitAt) * 5) + Vector3.new(0, 2.6, 0)
++			end
++			local wall = workspace:Raycast(pos, want - pos, params)
++			if wall then
++				want = wall.Position + (pos - want).Unit * 0.8
++			end
++			local e = if eye then eye:Lerp(want, math.min(dt * 9, 1)) else want
++			eye = e
++			local look = pos:Lerp(b, 0.35 + math.clamp(k, 0, 1) * 0.5)
++			workspace.CurrentCamera.CFrame = CFrame.lookAt(e, look)
++			if at >= c.to then
++				finish()
++			end
++		end)
++	end)
++end
++
++UserInputService.InputBegan:Connect(function(io)
++	if not running or os.clock() - since < 0.9 then
++		return
++	end
++	local k, t = io.KeyCode, io.UserInputType
++	if
++		k == Enum.KeyCode.Space
++		or k == Enum.KeyCode.Return
++		or k == Enum.KeyCode.ButtonA
++		or t == Enum.UserInputType.Touch
++		or t == Enum.UserInputType.MouseButton1
++	then
++		finish()
++	end
++end)
++
++return Replay
+diff --git a/src/shared/Config.luau b/src/shared/Config.luau
+index e7fe089..bbffbf1 100644
+--- a/src/shared/Config.luau
++++ b/src/shared/Config.luau
+@@ -60,7 +60,7 @@ local Config = {
+ 		ScrambleKoTarget = 18,
+ 		OvertimeMax = 30,
+ 		Intermission = 5,
+-		Results = 8, -- the poster stays up; pressing its button ends it at once
++		Results = 11, -- the poster stays up; pressing its button ends it at once
+ 		NextRound = 0.7, -- wait once everybody has pressed
+ 		Versus = 2.6, -- the rival walks out
+ 		WarmupDuration = 95,
+diff --git a/src/shared/Sim/Shot.luau b/src/shared/Sim/Shot.luau
+new file mode 100644
+index 0000000..f12ea7d
+--- /dev/null
++++ b/src/shared/Sim/Shot.luau
+@@ -0,0 +1,24 @@
++--!strict
++-- Which knockout is worth seeing twice. Your own come first, then the ones that got you.
++local Shot = {}
++
++export type Facts = {
++	mine: boolean,
++	onMe: boolean,
++	heated: boolean,
++	rally: number,
++	distance: number,
++	double: boolean,
++}
++
++function Shot.score(f: Facts): number
++	return 1
++		+ (if f.mine then 5 else 0)
++		+ (if f.onMe then 2 else 0)
++		+ (if f.heated then 2 else 0)
++		+ (if f.double then 1.5 else 0)
++		+ math.clamp(f.rally - 1, 0, 5) * 0.6
++		+ math.clamp(f.distance / 60, 0, 1)
++end
++
++return Shot
+diff --git a/tests/shot.spec.luau b/tests/shot.spec.luau
+new file mode 100644
+index 0000000..284022a
+--- /dev/null
++++ b/tests/shot.spec.luau
+@@ -0,0 +1,25 @@
++--!nocheck
++local Shot = require("../src/shared/Sim/Shot")
++
++local function facts(over)
++	local f = { mine = false, onMe = false, heated = false, rally = 1, distance = 30, double = false }
++	for k, v in over do
++		f[k] = v
++	end
++	return f
++end
++
++return function(t)
++	t.test("your own knockout beats a stranger's best one", function()
++		local plain = Shot.score(facts({ mine = true, distance = 5 }))
++		local fancy = Shot.score(facts({ heated = true, distance = 90 }))
++		t.ok(plain > fancy, "your knockout first")
++	end)
++
++	t.test("among your own, the hotter and longer rally wins", function()
++		local plain = Shot.score(facts({ mine = true }))
++		t.ok(Shot.score(facts({ mine = true, heated = true })) > plain, "heated")
++		t.ok(Shot.score(facts({ mine = true, rally = 3 })) > plain, "rally")
++		t.ok(Shot.score(facts({ mine = true, double = true })) > plain, "double")
++	end)
++end
