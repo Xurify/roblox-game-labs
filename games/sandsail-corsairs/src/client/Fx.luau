@@ -478,8 +478,7 @@ local function dodged()
 		return
 	end
 	lastWord = os.clock() + 0.6
-	Caption.hush()
-	Caption.word(own.body.Position + V(0, 30, 0), "DODGED!", C.sky, 104, 1.1)
+	Caption.shout("DODGED!", C.sky, 1.1)
 	VoyageHud.ready()
 	Sfx.play("slash", { pitch = 0.7 })
 	Motion.kickFov(3)
@@ -525,8 +524,7 @@ local function crunch(d: any, pos: Vector3)
 	planks(pos, 26, 62)
 	dustRing(pos - V(0, 7, 0), 14, 52, 5)
 	lastWord = os.clock() + 1
-	Caption.hush()
-	Caption.word(pos + V(0, 40, 0), "CRUNCH!", C.saffron, 150, 1.5)
+	Caption.shout("CRUNCH!", C.saffron, 1.5)
 	if mine then
 		Walkers.hold = 0.09
 		freeze = 0.09
@@ -557,8 +555,7 @@ local function fall(d: any)
 	Motion.shake(0.55 * near(pos, 600))
 	Motion.kickFov(-5)
 	lastWord = os.clock() + 0.6
-	Caption.hush()
-	Caption.word(pos + V(0, 42, 0), "CRASH!", C.coral, 124, 1.3)
+	Caption.shout("CRASH!", C.coral, 1.3)
 	task.delay(0.9, function()
 		-- the hull meets the sand
 		dustRing(pos - V(0, 7, 0), 20, 40, 5)

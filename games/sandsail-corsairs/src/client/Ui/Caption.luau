@@ -4,6 +4,7 @@
 local UserInputService = game:GetService("UserInputService")
 local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
+local Screen = require(Client.Kit.Screen)
 local Sfx = require(Client.Kit.Sfx)
 local Theme = require(Client.Theme)
 local Corsairs = require(Client.Look.Corsairs)
@@ -236,7 +237,7 @@ local function putAway(box: Instance?)
 	box:Destroy()
 end
 
--- While a word like MINE AGAIN! owns the middle of the screen, the duel card waits its turn.
+-- While a shout like MINE AGAIN! is up, the duel card and the small words wait their turn.
 local wordUntil = 0
 
 function Caption.duel(name: string, them: number, you: number, won: boolean)
@@ -288,12 +289,8 @@ function Caption.duel(name: string, them: number, you: number, won: boolean)
 end
 
 local words: { [Frame]: boolean } = {}
--- Sweeps the last words away so the biggest one lands alone.
-function Caption.hush(hold: number?)
-	if hold then
-		wordUntil = os.clock() + hold
-		task.spawn(putAway, canvas:FindFirstChild("Duel"))
-	end
+-- Sweeps the last words away so the next one lands alone.
+function Caption.hush()
 	for w in words do
 		w.Visible = false
 		local tag = w:FindFirstChildWhichIsA("GuiObject")
@@ -303,19 +300,16 @@ function Caption.hush(hold: number?)
 	end
 end
 
--- Comic lettering in the world: THOOM, CLANG, LOOT. For big hits only.
-function Caption.word(at: Vector3 | BasePart, text: string, color: Color3, size: number?, life: number?)
-	local s = (size or 92) / 92
-	local bill = Float.new(at, 460 * s, 260 * s)
-	words[bill] = true
+-- A spiky plate with a word on it that jumps in and folds away again.
+local function splash(box: Frame, text: string, color: Color3, s: number, wide: number, life: number, done: () -> ())
 	local rot = math.random(-9, 9)
-	local burst = Theme.panel(bill, "burst", C.cream, {
+	local burst = Theme.panel(box, "burst", C.cream, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(330 * s, 210 * s),
+		Size = UDim2.fromOffset(wide, 210 * s),
 		Rotation = rot * 0.6,
 	})
-	local l = Theme.letter(bill, text, 78 * s, color, {
+	local l = Theme.letter(box, text, 78 * s, color, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.49),
 		Size = UDim2.fromScale(1, 1),
@@ -327,13 +321,81 @@ function Caption.word(at: Vector3 | BasePart, text: string, color: Color3, size:
 	Motion.scaleOf(l).Scale = 0.3
 	Motion.spring(Motion.scaleOf(burst), { Scale = 1 }, 6, 0.42)
 	Motion.spring(Motion.scaleOf(l), { Scale = 1 }, 5, 0.4)
-	task.delay(life or 0.9, function()
+	task.delay(life, function()
 		Motion.spring(Motion.scaleOf(burst), { Scale = 0 }, 5, 1)
 		Motion.spring(Motion.scaleOf(l), { Scale = 0 }, 5, 1)
 		task.wait(0.3)
+		done()
+	end)
+end
+
+-- Comic lettering in the world: THOOM, CLANG, SNAP. Small hits only; it waits while a shout is up.
+function Caption.word(at: Vector3 | BasePart, text: string, color: Color3, size: number?, life: number?)
+	if os.clock() < wordUntil then
+		return
+	end
+	local s = (size or 92) / 92
+	local bill = Float.new(at, 460 * s, 260 * s)
+	words[bill] = true
+	splash(bill, text, color, s, 330 * s, life or 0.9, function()
 		words[bill] = nil
 		Float.drop(bill)
 	end)
+end
+
+-- The free upper corner: the one further from every walker on the screen.
+local function corner(): number
+	local cam = workspace.CurrentCamera
+	local ships = workspace:FindFirstChild("Ships")
+	if not cam or not ships then
+		return 0
+	end
+	local left: number = 1
+	local right: number = 1
+	for _, m in ships:GetChildren() do
+		local deck = m:FindFirstChild("Deck")
+		if deck and deck:IsA("BasePart") and (deck.Position - cam.CFrame.Position).Magnitude < 420 then
+			local v = cam:WorldToViewportPoint(deck.Position + Vector3.yAxis * 12)
+			if v.Z > 1 then
+				local x = v.X / cam.ViewportSize.X
+				left = math.min(left, math.abs(x - 0.16))
+				right = math.min(right, math.abs(x - 0.84))
+			end
+		end
+	end
+	return if right > left then 1 else 0
+end
+
+-- The big moments: CRASH, CRUNCH, MINE AGAIN. They get a corner of the sky, never the walkers that earned them.
+local shout: Frame? = nil
+function Caption.shout(text: string, color: Color3, life: number)
+	Caption.hush()
+	wordUntil = os.clock() + life
+	if shout then
+		shout:Destroy()
+	end
+	local s = if Screen.compact() then 1 else 1.2
+	local wide = math.clamp(#text * 38 * s, 330 * s, 430)
+	local side = corner()
+	local box = Theme.frame(canvas, {
+		Name = "Shout",
+		AnchorPoint = Vector2.new(side, 0),
+		-- below Roblox's own buttons on the left, below the clock on the right
+		Position = UDim2.new(side, if side == 0 then 36 else -36, 0, if side == 0 then 72 else 108),
+		Size = UDim2.fromOffset(wide, 210 * s),
+		ZIndex = 20,
+	})
+	shout = box
+	splash(box, text, color, s, wide, life, function()
+		box:Destroy()
+		if shout == box then
+			shout = nil
+		end
+	end)
+	local l = box:FindFirstChildWhichIsA("TextLabel")
+	if l then
+		Page.fit(l, wide * 0.84, math.floor(78 * s))
+	end
 end
 
 return Caption
