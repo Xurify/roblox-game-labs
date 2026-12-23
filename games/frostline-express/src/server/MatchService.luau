@@ -870,8 +870,7 @@ function MatchService.skipToPhase(target: string)
 		for _, player in Players:GetPlayers() do
 			local m = state.byId[humanId(player)]
 			if m and m.status == "Active" then
-				m.status = "Brig"
-				m.task = nil
+				Match.remove(state, m, "Brig")
 				Match.emit(
 					state,
 					"Ejected",

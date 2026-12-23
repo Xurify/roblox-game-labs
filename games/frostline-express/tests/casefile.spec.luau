@@ -217,6 +217,61 @@ return function(t, _ctx)
 		t.ok(close > 5 and close < told / 4, `close calls {close}`)
 	end)
 
+	t.test("a reader the crew left behind is never told what they did after that", function()
+		local voted, put, ghosts, later = 0, 0, 0, 0
+		for seed = 1, 240 do
+			-- a sheltered newcomer, so nobody but this spec decides how they leave
+			local state, rng =
+				voyage(seed, { humans = { { id = ME, name = "You", canBeTraitor = false, rookie = true } } })
+			local mode, tells = seed % 3, nil
+			run(state, rng, function(s, r)
+				local me = s.byId[ME]
+				if me.status == "Active" and s.phase == "Travel" and s.leg == 2 and mode > 0 then
+					Match.remove(s, me, if mode == 1 then "Brig" else "Spirit")
+				elseif mode == 0 and s.phase == "Hearing" and me.status == "Active" then
+					for _, m in s.members do
+						if m.isBot and Match.isActive(s, m) then
+							Match.castVote(s, m.id, ME)
+						end
+					end
+				end
+				if me.status ~= "Active" and not tells then
+					tells = table.clone(s.tells)
+				end
+			end)
+			local left = state.left[ME]
+			if left then
+				local f = CaseFile.build(Config, state, ME)
+				voted += if left.voted then 1 else 0
+				put += if left.status == "Brig" and not left.voted then 1 else 0
+				ghosts += if left.status == "Spirit" then 1 else 0
+				for _, row in f.rows do
+					if row.reached and row.stop > left.leg then
+						later += 1
+						t.ok(not string.find(row.you, "hands in your pockets"), row.you)
+						local heard = false
+						for _, b in state.ballots do
+							heard = heard or b.leg == row.stop
+						end
+						t.eq(row.vote, if heard then "You had no vote left." else "No hearing at this stop.")
+						t.eq(row.verdict, nil)
+						t.eq(row.away == true, row.stop > left.leg + 1)
+					elseif row.stop == left.leg and left.voted then
+						t.ok(row.away == nil, "the stop of the vote is still theirs")
+					end
+				end
+				if left.status == "Brig" then
+					for _, l in f.liars do
+						t.eq(l.shown, tells[l.id] or 0)
+					end
+					t.ok(not string.find(f.truth, "You never saw it"), f.truth)
+				end
+			end
+		end
+		print(`  left behind: {voted} by vote, {put} put off, {ghosts} ghosts, {later} later stops told truly`)
+		t.ok(voted > 20 and put > 20 and ghosts > 20 and later > 100, "every way of leaving was read")
+	end)
+
 	t.test("a saboteur's file counts the stops before anyone voted for them", function()
 		local seen = {}
 		for seed = 1, 120 do

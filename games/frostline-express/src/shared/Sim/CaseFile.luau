@@ -14,6 +14,7 @@ export type Row = {
 	out: string?,
 	kind: string, -- Engine | Brakes | Poison | Snap | Quiet
 	close: boolean, -- the player stood beside the saboteur
+	away: boolean?, -- off the crew since an earlier stop, and already told so
 }
 export type Liar = {
 	id: string,
@@ -36,6 +37,7 @@ export type File = {
 	of: number,
 	hidden: number, -- stops passed before anyone voted for you
 	stops: number,
+	ashore: boolean, -- left behind: the habits are counted up to that moment
 }
 
 local DOING = {
@@ -90,6 +92,7 @@ end
 
 -- What one player was up to at the moment of the crime.
 local GONE = "You had been left behind."
+local GHOST = "You were a ghost by then."
 
 local function alibi(cfg: any, state: any, e: any, meId: string): (string, boolean)
 	local at = e.seen[meId]
@@ -102,7 +105,7 @@ local function alibi(cfg: any, state: any, e: any, meId: string): (string, boole
 	if at.status == "Brig" then
 		return GONE, false
 	elseif at.status ~= "Active" then
-		return "You were a ghost by then.", false
+		return GHOST, false
 	end
 	local doing = if at.job then DOING[at.job] else nil
 	if at.car == e.car then
@@ -141,6 +144,7 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 		of = 0,
 		hidden = 0,
 		stops = 0,
+		ashore = false,
 	}
 	local ballots = {}
 	for _, b in state.ballots do
@@ -162,8 +166,12 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 
 	local headline: string? = nil
 	local suspected = false
-	local gone = false -- the crew left this reader behind at an earlier stop
+	local left = state.left[meId]
+	local ghost = left ~= nil and left.status == "Spirit"
 	for leg = 1, stops do
+		-- off the crew: already gone at this hearing, and gone long enough to have been told
+		local gone = left ~= nil and (leg > left.leg or leg == left.leg and not left.voted)
+		local away = left ~= nil and leg > left.leg + 1
 		local ballot = ballots[leg]
 		local reached = leg <= state.leg
 		local row: Row = {
@@ -184,7 +192,6 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 				row.truth = said(e)
 				row.kind = e.kind
 				row.you, row.close = alibi(cfg, state, e, meId)
-				gone = gone or row.you == GONE
 				if row.close and not traitor and not headline then
 					local at = e.seen[meId]
 					local doing = if at.job then DOING[at.job] else nil
@@ -195,7 +202,8 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 				end
 			else
 				row.truth = "The saboteurs lay low."
-				row.you = if gone then GONE else busy(state, meId, leg)
+				local worked = state.deeds[meId] ~= nil and state.deeds[meId][leg] ~= nil
+				row.you = if not gone or worked then busy(state, meId, leg) elseif ghost then GHOST else GONE
 			end
 		end
 		if ballot then
@@ -213,8 +221,6 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 			elseif choice then
 				row.vote = "You sealed no name."
 				row.verdict = "Skip"
-			elseif gone then
-				row.vote = "You had no vote left."
 			end
 			local out = if ballot.out then state.byId[ballot.out] else nil
 			if out then
@@ -231,7 +237,16 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 				file.hidden += 1
 			end
 		end
-		gone = gone or (ballot ~= nil and ballot.out == meId)
+		if reached and not row.vote then
+			row.vote = if not ballot
+				then "No hearing at this stop."
+				elseif gone then "You had no vote left."
+				else "You did not vote."
+		end
+		if reached and away then
+			row.away = true
+			row.you = if ghost then "You drifted along as a ghost." else "The crew rode on without you."
+		end
 		table.insert(file.rows, row)
 	end
 	local after = worst[stops + 1]
@@ -240,6 +255,9 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 	end
 
 	local mine = state.caught[meId] or {}
+	-- only what the reader was aboard for: a ghost still rides along, someone left behind does not
+	file.ashore = left ~= nil and not ghost
+	local tells = if left and not ghost then left.tells else state.tells
 	for _, m in state.members do
 		if m.traitor then
 			local c = if m.cast then cfg.CastById[m.cast] else nil
@@ -250,8 +268,8 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 				coat = m.coat,
 				role = m.role,
 				you = m.id == meId,
-				shown = state.tells[m.id] or 0,
-				caught = math.min(mine[m.id] or 0, state.tells[m.id] or 0),
+				shown = tells[m.id] or 0,
+				caught = math.min(mine[m.id] or 0, tells[m.id] or 0),
 				habit = if c then c.does else nil,
 			})
 		end
@@ -267,11 +285,12 @@ function CaseFile.build(cfg: any, state: any, meId: string): File
 			end
 		end
 		if loud then
-			headline = if gone and loud.caught == 0
-				then `{loud.name} was lying. The crew left you behind instead.`
-				else `{loud.name} let a habit slip {times(loud.shown)}. {if loud.caught == 0
-					then "You never saw it."
-					else "You caught it " .. times(loud.caught) .. "."}`
+			headline = `{loud.name} let a habit slip {times(loud.shown)}. {if loud.caught == 0
+				then "You never saw it."
+				else "You caught it " .. times(loud.caught) .. "."}`
+		end
+		if left and not ghost and (not loud or loud.caught == 0) then
+			headline = `{(loud or file.liars[1]).name} was lying. The crew left you behind instead.`
 		end
 	end
 	file.truth = headline or "Nobody gave themselves away tonight."

@@ -77,6 +77,8 @@ export type Truth = {
 	seen: { [string]: { car: number, job: string?, status: string } }, -- where each human was at that moment
 }
 export type Ballot = { leg: number, votes: { [string]: string }, out: string? }
+-- When a player stopped being crew, and how often each habit had shown by then.
+export type Left = { leg: number, status: string, voted: boolean, tells: { [string]: number } }
 
 -- The saboteur running back through the train in the dark.
 export type Chase = { culprit: string, from: number, till: number, clue: number?, tried: { [string]: boolean } }
@@ -145,6 +147,7 @@ export type State = {
 	watchHook: ((state: State, car: number, culpritId: string) -> boolean)?,
 	truth: { Truth },
 	ballots: { Ballot },
+	left: { [string]: Left },
 	deeds: { [string]: { [number]: { [string]: number } } }, -- human -> leg -> job -> times
 	lastJob: { [string]: { kind: string, t: number, car: number } },
 	tells: { [string]: number }, -- member -> times their habit showed
@@ -168,6 +171,15 @@ local function emit(state: State, kind: string, text: string, a: string?, b: str
 	table.insert(state.events, { t = state.t, kind = kind, a = a, b = b, n = n, text = text })
 end
 Match.emit = emit
+
+-- Off the crew for good: left behind at a hearing (`voted`), put in the brig, or a ghost.
+function Match.remove(state: State, m: Member, status: string, voted: boolean?)
+	m.status = status
+	m.task = nil
+	if not m.isBot and not state.left[m.id] then
+		state.left[m.id] = { leg = state.leg, status = status, voted = voted == true, tells = table.clone(state.tells) }
+	end
+end
 
 local function newMember(id: string, name: string, isBot: boolean): Member
 	return {
@@ -254,6 +266,7 @@ function Match.new(cfg: any, rng: Rng, opts: Options?): State
 		watchHook = nil,
 		truth = {},
 		ballots = {},
+		left = {},
 		deeds = {},
 		lastJob = {},
 		tells = {},
@@ -810,8 +823,7 @@ function Match.coldSnap(state: State, traitorId: string, victimId: string, rng: 
 	end
 	m.snapReadyAt = state.t + M.SnapCooldown * (if state.rookie then M.RookieCooldownMult else 1)
 	m.lastSabotageAt = state.t
-	v.status = "Spirit"
-	v.task = nil
+	Match.remove(state, v, "Spirit")
 	state.stats.snaps += 1
 	state.freeze = clamp(state.freeze + (M.FrostOnSabotage.Snap or 0) * Match.frostMult(state), 0, 100)
 	local sab: Sabotage =
@@ -1070,8 +1082,7 @@ function Match.strike(state: State, attackerId: string, targetId: string): Strik
 	end
 	b.hits = 0
 	if b.traitor then
-		b.status = "Brig"
-		b.task = nil
+		Match.remove(state, b, "Brig")
 		a.bounties += 1
 		emit(state, "Caught", `{a.name} subdued {b.name}: a TRAITOR! Off to the brig.`, a.id, b.id)
 		return { ok = true, msg = "Traitor caught", ko = true, outcome = "Traitor" }
@@ -1139,8 +1150,7 @@ local function resolveHearing(state: State)
 	if best and not tie and bestN >= M.EjectMinVotes and bestN > skipN then
 		local m = state.byId[best]
 		if m then
-			m.status = "Brig"
-			m.task = nil
+			Match.remove(state, m, "Brig", true)
 			ballot.out = best
 			state.stats.ejections += 1
 			if not m.traitor then
@@ -1446,8 +1456,7 @@ function Match.tick(state: State, dt: number, rng: Rng, brain: Brain?)
 			end
 			if #pool > 0 then
 				local v = pool[rng.int(1, #pool)]
-				v.status = "Spirit"
-				v.task = nil
+				Match.remove(state, v, "Spirit")
 				emit(state, "Frozen", `{v.name} froze in the cold. Stoke the stoves!`, v.id)
 			end
 		end

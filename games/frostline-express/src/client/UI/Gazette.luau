@@ -86,11 +86,13 @@ local function ticket(row: any, i: number, y: number)
 		if row.close then P.Red else INK,
 		at(102, 11, wide, 28, { FontFace = Look.Bold, TextTruncate = Enum.TextTruncate.AtEnd })
 	)
-	Look.text(t, row.you, 19, GREY, at(102, 38, wide, 24, { TextTruncate = Enum.TextTruncate.AtEnd }))
-	local vote = row.vote or (if row.stop == 1 then "No hearing at this stop." else "You did not vote.")
+	-- once left behind there was nothing more to do or vote: say it once, then keep to what the crew did
+	local away = row.away == true
+	local line = if away then row.out or row.you else row.you
+	Look.text(t, line, 19, GREY, at(102, 38, wide, 24, { TextTruncate = Enum.TextTruncate.AtEnd }))
 	Look.text(
 		t,
-		vote .. (if row.out then " " .. row.out else ""),
+		if away then "" else (row.vote or "") .. (if row.out then " " .. row.out else ""),
 		19,
 		GREY,
 		at(102, 62, wide, 24, { TextTruncate = Enum.TextTruncate.AtEnd })
@@ -153,6 +155,7 @@ local function photograph(file: any, crew: { any })
 			elseif regular and liar.shown > 0 then `{regular.habit}, {if liar.shown == 1
 				then "once"
 				else liar.shown .. " times"}. You saw {liar.caught}.`
+			elseif regular and file.ashore then "Gave nothing away before you left."
 			elseif regular then "Gave nothing away tonight."
 			else "Signed on for one night."
 		Look.text(
