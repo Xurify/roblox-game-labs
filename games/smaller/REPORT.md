@@ -28,7 +28,7 @@ F2 or the small T opens the tester panel (only in Studio).
 | The town grows by what you carried, for good | Town 0, Town 4, Town 12 |
 | Something new on the shelf after the 1st to the 5th thing | Bring one home |
 | The way that brought you home is closed next evening | Again: "No wagon tonight." |
-| One preparation of your choice stays for next time | The two buttons on the end card, or 1 to 5 |
+| One preparation of your choice stays for next time | The buttons on the end card, or 1 to 5. Only shown when something is worth keeping |
 | Your save | Leave, come back; Delete save |
 | Friends: one of you stays big and can lift the others | Clients and Servers, press Play in one window, then in the other |
 
@@ -37,7 +37,7 @@ There is no shop, no daily timer and no trading, as asked.
 ## 4. What was measured
 FINALTABLE
 
-`bash scripts/check.sh` passes: format, lint, types, build, 33 tests of the rules and 108 simulated evenings.
+`bash scripts/check.sh` passes: format, lint, types, build, 35 tests of the rules and 108 simulated evenings.
 
 ## 5. Do I want to press Again?
 Yes, for three reasons that were seen in play: each thing stands in the town afterwards and the next one is already shown; the way of last time is closed, so the second evening is a different game; and the whole evening is short enough to do one more. What does not carry yet: the town itself is three toy houses on an empty yard. The reward is there, but it is not beautiful. That is the first job of the look.

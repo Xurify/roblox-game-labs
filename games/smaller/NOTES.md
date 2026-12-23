@@ -76,7 +76,7 @@ Rules that keep it playable:
 
 | Command | What it tells | Time |
 |---|---|---|
-| `bash scripts/check.sh` (in this folder) | format, lint, types, build, 33 tests of the rules and 108 simulated evenings | 25 to 55 s |
+| `bash scripts/check.sh` (in this folder) | format, lint, types, build, 35 tests of the rules and 108 simulated evenings | 25 to 55 s |
 | `lune run scripts/play 100 1 [kind]` | how often each kind of player gets home | 3 to 4 min for all 14 kinds, 20 s for one |
 | `lune run scripts/lost 200 1` | random keys: does anybody get stuck | 2 to 3 min |
 | `lune run scripts/heavy 60 clock` | how often the heaviest thing gets home | 2 to 3 min |
