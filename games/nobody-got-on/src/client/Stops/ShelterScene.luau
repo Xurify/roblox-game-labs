@@ -220,7 +220,7 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 	local lamps: { PointLight } = {}
 
 	-- the ground: a knitted meadow with a stone path, puddles between them
-	local meadow = plain(place, v3(220, 2, 220), cf(120, G - 0.97, -20), "33605C", Enum.Material.Fabric)
+	local meadow = plain(place, v3(220, 2, 220), cf(120, G - 0.97, -20), "3F8A66", Enum.Material.Fabric)
 	meadow.Name = "Meadow"
 	for i = 0, 7 do
 		local x = 13.5 + i * 2.1

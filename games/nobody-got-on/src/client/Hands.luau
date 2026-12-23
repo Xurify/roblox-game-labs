@@ -147,7 +147,13 @@ end
 local holding: Model? = nil
 local item: string? = nil
 local swing = 0
+-- the cup and the lamp of the real passengers, when they are there (set by Main)
+Hands.real = nil :: ((string) -> Model?)?
 function Hands.model(what: string): Model
+	local real = Hands.real and Hands.real(what)
+	if real then
+		return real
+	end
 	local m = Instance.new("Model")
 	m.Name = "Held"
 	local cf, v3 = CFrame.new, Vector3.new
@@ -166,10 +172,15 @@ function Hands.model(what: string): Model
 		steam.Transparency = NumberSequence.new(0.75, 1)
 		steam.Parent = cup
 	elseif what == "blanket" then
-		local cloth = { Material = Enum.Material.Fabric }
-		m.PrimaryPart = Make.part(m, v3(1.5, 0.36, 1), cf(), "D3574A", cloth)
-		Make.part(m, v3(1.52, 0.1, 1.02), cf(0, 0.04, 0), "F2C25B", cloth)
-		Make.part(m, v3(1.4, 0.24, 0.94), cf(0, 0.28, 0), "C04A3F", cloth)
+		-- a rolled one with two yellow bands. post(parent, length, diameter)
+		m.PrimaryPart = Make.post(m, 1.35, 0.62, cf(), "E2604E")
+		for _, y in { -0.42, 0.42 } do
+			Make.post(m, 0.17, 0.65, cf(0, y, 0), "F2C25B")
+		end
+		for _, y in { -0.68, 0.68 } do
+			Make.post(m, 0.02, 0.44, cf(0, y, 0), "FFE3B0")
+			Make.post(m, 0.03, 0.26, cf(0, y, 0), "E2604E")
+		end
 	else
 		local glow = Make.ball(m, v3(0.5, 0.66, 0.5), cf(), "FFD27A", { Material = Enum.Material.Neon })
 		m.PrimaryPart = glow
@@ -265,7 +276,9 @@ function Hands.step(dt: number)
 		local base = cam.CFrame
 			* CFrame.new(0.95 + x, -0.95 - swing * 0.6 - math.abs(math.sin(walkT)) * 0.05 * k, -1.9)
 			* CFrame.Angles(0.1, -0.25, 0)
-		holding:PivotTo(base * (if item == "tea" then CFrame.Angles(0, 0, math.pi / 2) else CFrame.identity))
+		-- the stand-in cup is a lying cylinder
+		local lying = item == "tea" and not holding:GetAttribute("Upright")
+		holding:PivotTo(base * (if lying then CFrame.Angles(0, 0, math.pi / 2) else CFrame.identity))
 	end
 end
 

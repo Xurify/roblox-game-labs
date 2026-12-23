@@ -14,6 +14,7 @@ local Config = require(Shared:WaitForChild("Config", 20) :: any) :: any
 local Hands = require(script.Parent:WaitForChild("Hands", 20) :: any) :: any
 local Hud = require(script.Parent:WaitForChild("Hud", 20) :: any) :: any
 local Ride = require(script.Parent:WaitForChild("Ride", 20) :: any) :: any
+local StopKit = require(script.Parent:WaitForChild("StopKit", 20) :: any) :: any
 local Tester = require(script.Parent:WaitForChild("Tester", 20) :: any) :: any
 local remotes = ReplicatedStorage:WaitForChild("Remotes", 30) :: Folder
 local ask = remotes:WaitForChild("Ask", 20) :: RemoteEvent
@@ -58,22 +59,27 @@ world.Parent = workspace
 local Folk = pick("Folk")
 local road = pick("Road").new(world)
 local bus = pick("Bus").new(world)
--- the real ones carve their shapes here, behind the dark screen. One after the other: the engine allows eight open meshes
--- at a time, and each part has its own queue of six
-local loaded = false
+-- The real ones carve their shapes. Only what you see first is waited for, behind the dark screen; the passengers are
+-- made while you walk to the wheel. Never two at once: the engine allows eight open meshes, each part has its own queue
+-- of six. A landscape or a rare passenger that is missing later makes itself.
+local seen = false
+StopKit.wait = true
 task.spawn(function()
-	for _, f in { { road.load, road }, { Folk.load } } :: { { any } } do
-		if f[1] then
-			local ok, why = pcall(f[1], f[2])
+	local function load(f: any, a: any?, b: any?)
+		if f then
+			local ok, why = pcall(f, a, b)
 			if not ok then
 				warn("load: " .. tostring(why))
 			end
 		end
 	end
-	loaded = true
+	load(road.load, road, { "SEA", "TOWN" })
+	seen = true
+	load(Folk.load)
+	StopKit.wait = false
 end)
 local since = os.clock()
-while not loaded and os.clock() - since < 25 do
+while not seen and os.clock() - since < 20 do
 	task.wait()
 end
 -- nothing that is only looked at may stand in the way
@@ -81,6 +87,38 @@ for _, d in world:GetDescendants() do
 	if d:IsA("BasePart") then
 		d.CanCollide = false
 		d.CanTouch = false
+	end
+end
+
+-- what you carry looks like what they hold
+local things = script.Parent:FindFirstChild("Folk")
+things = things and things:FindFirstChild("Things")
+if things then
+	local Things = (require :: any)(things)
+	local SETS: { [string]: { string } } = { tea = { "glass", "cup", "tea" }, lamp = { "lamp", "bulb" } }
+	Hands.real = function(what: string): Model?
+		if not SETS[what] then
+			return nil
+		end
+		local m = Instance.new("Model")
+		for _, name in SETS[what] do
+			local p, off = Things.get(name)
+			if not p then
+				m:Destroy()
+				return nil
+			end
+			p.CFrame = off * CFrame.new(0, if name == "tea" then 0.11 else 0, 0)
+			p.CastShadow = false
+			p.Parent = m
+			if name == "bulb" then
+				local l = Instance.new("PointLight")
+				l.Color, l.Range, l.Brightness = Color3.fromHex("FFC46B"), 14, 1.6
+				l.Parent = p
+			end
+		end
+		m.WorldPivot = CFrame.identity
+		m:SetAttribute("Upright", true)
+		return m
 	end
 end
 

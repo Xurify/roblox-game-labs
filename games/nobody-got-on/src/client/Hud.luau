@@ -292,7 +292,10 @@ function Hud.step(dt: number)
 		if on then
 			-- never under the middle of the screen's edge, always readable
 			local v = cam.ViewportSize
-			prompt.Position = UDim2.fromOffset(math.clamp(p.X, 70, v.X - 70), math.clamp(p.Y, 80, v.Y - 80))
+			prompt.Position = UDim2.fromOffset(
+				math.clamp(p.X, 70, math.max(70, v.X - 70)),
+				math.clamp(p.Y, 80, math.max(80, v.Y - 80))
+			)
 		end
 		shown = math.min(1, shown + dt * 8)
 		local s = 74 * (0.6 + 0.4 * math.sin(shown * math.pi * 0.62) / math.sin(math.pi * 0.62))

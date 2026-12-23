@@ -578,7 +578,11 @@ function on.carry(d)
 			held[d.who] = { item = d.item, model = m }
 		end
 	end
-	call(deps.bus, "setLantern", d.item ~= "lamp")
+	local gone = Hands.item() == "lamp"
+	for _, h in held do
+		gone = gone or h.item == "lamp"
+	end
+	call(deps.bus, "setLantern", not gone)
 end
 
 function on.fork(d)

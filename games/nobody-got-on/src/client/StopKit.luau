@@ -11,6 +11,7 @@ local StopTypes = require(ReplicatedStorage.Shared.StopTypes)
 local Hands = require(script.Parent.Hands)
 
 local StopKit = {}
+StopKit.wait = false -- true while the passengers are still being carved (Main)
 
 export type Deps = {
 	parent: Instance,
@@ -184,6 +185,9 @@ function StopKit.prepare(deps: Deps, card: any): Stand?
 	}
 	local began = os.clock()
 	task.spawn(function()
+		while StopKit.wait and os.clock() - began < 6 do
+			task.wait()
+		end
 		guard(card.id, "new", function()
 			local part = (require :: any)(partModule).new(kit, rule.plan(card.order))
 			if s.gone then
