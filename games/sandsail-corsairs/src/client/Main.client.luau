@@ -215,7 +215,7 @@ FxRemote.OnClientEvent:Connect(function(kind: string, data: any)
 	elseif kind == "rival" then
 		Caption.duel(tostring(data.name), tonumber(data.them) or 0, tonumber(data.you) or 0, data.sunk == true)
 	elseif kind == "reclaim" then
-		Caption.shout("MINE AGAIN!", Theme.C.saffron, 1.6)
+		Caption.shout("MINE AGAIN!", Theme.C.saffron, 1.6, true)
 		-- the word has the screen first; on a phone the two would share the same corner
 		task.delay(
 			1.7,

@@ -368,8 +368,11 @@ end
 
 -- The big moments: CRASH, CRUNCH, MINE AGAIN. They get a corner of the sky, never the walkers that earned them.
 local shout: Frame? = nil
-function Caption.shout(text: string, color: Color3, life: number)
+function Caption.shout(text: string, color: Color3, life: number, alone: boolean?)
 	Caption.hush()
+	if alone then
+		task.spawn(putAway, canvas:FindFirstChild("Duel"))
+	end
 	wordUntil = os.clock() + life
 	if shout then
 		shout:Destroy()

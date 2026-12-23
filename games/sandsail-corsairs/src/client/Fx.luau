@@ -441,7 +441,12 @@ local function leg(rig: any, femur: BasePart, tibia: BasePart, out: Vector3)
 	Sfx.play("collapse", { at = femur.Position, pitch = 1.55, vol = 0.7 })
 	if not rig.mine and rig.sinkT < 0 then
 		lastWord = os.clock() + 0.5
-		Caption.word(mid.Position + V(0, 16, 0) + out * 14, "SNAP!", C.sky, 84, 0.9)
+		Caption.hush()
+		-- on the far side of the raider from our own hull, so both hulls and the health bar stay in view
+		local cam, own = workspace.CurrentCamera, Walkers.own()
+		local right = if cam then cam.CFrame.RightVector else V(1, 0, 0)
+		local away = if own and (mid.Position - own.body.Position):Dot(right) < 0 then -32 else 32
+		Caption.word(mid.Position + right * away, "SNAP!", C.sky, 66, 0.9)
 	end
 	local c: RBXScriptConnection
 	c = RunService.Heartbeat:Connect(function(dt)
@@ -638,7 +643,7 @@ function Fx.handle(kind: string, data: any)
 	elseif kind == "telegraph" then
 		local t0 = os.clock()
 		local time = tonumber(d.duration) or 1.5
-		word(d.to + V(0, 14, 0), "BOARDERS!", C.coral, 100, 0)
+		Caption.shout("BOARDERS!", C.coral, 1.1)
 		rope(function()
 			return d.from
 		end, function()
