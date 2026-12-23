@@ -31,11 +31,11 @@ Theme.marker = Font.new("rbxasset://fonts/families/PermanentMarker.json")
 -- Text sizes on a 1600x900 canvas.
 Theme.size = { huge = 92, title = 54, head = 30, body = 20, small = 16 }
 
--- In Scramble every fighter is their own team (F1, F2 ...). You keep coral and everybody else wears
--- teal, the same two colours as the score.
+-- In Scramble every fighter is their own team (F1, F2 ..., or F_123 for a player who joins late). You keep
+-- coral and everybody else wears teal, the same two colours as the score.
 Theme.mine = ""
 local function sideOf(team: string?): string?
-	if team and string.match(team, "^F%d") then
+	if team and string.match(team, "^F[%d_]") then
 		return if team == Theme.mine then "A" else "B"
 	end
 	return team
