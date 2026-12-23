@@ -1,7 +1,8 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
-local SERVER = { "Main", "Net", "Arena", "Fighters", "Balls", "Bots", "Match", "Meta", "WorldClock", "Tester" }
+local SERVER =
+	{ "Main", "Arrival", "Net", "Arena", "Fighters", "Balls", "Bots", "Match", "Meta", "WorldClock", "Tester" }
 local CLIENT = { "Main", "MenuArt", "BallArt", "Controls", "Fx", "Hud", "Menus", "TesterPanel" }
 local REMOTES = { "Action", "Fx", "Hud", "Meta", "Tester" }
 

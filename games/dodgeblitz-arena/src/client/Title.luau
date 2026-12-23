@@ -17,6 +17,7 @@ local Fx = require(Client:WaitForChild("Fx", 10) :: ModuleScript) :: any
 local Sound = require(Client:WaitForChild("Sound", 10) :: ModuleScript) :: any
 local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
 local World = require(Client:WaitForChild("World", 10) :: ModuleScript) :: any
+local arrived = require(script.Parent.Arrived)
 local Action = (ReplicatedStorage:WaitForChild("Remotes", 10) :: Folder):WaitForChild("Action", 10) :: RemoteEvent
 
 local Title = { done = false, playedAt = 0, clear = function() end }
@@ -88,7 +89,7 @@ function Title.run()
 			start()
 		end
 	end)
-	while (not World.ready and os.clock() - boot < 9) or os.clock() - boot < 0.9 do
+	while (not World.ready and os.clock() - boot < 9) or os.clock() - boot < 0.9 or not arrived() do
 		task.wait()
 	end
 	Mesh.pace = 0.004

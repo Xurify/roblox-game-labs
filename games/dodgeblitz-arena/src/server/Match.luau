@@ -1,8 +1,8 @@
 --!strict
 -- Round loop: hub intermission -> warmup/3v3/Scramble -> overtime -> results -> hub.
 -- Solo players enter a live warmup round within seconds, holding a ball with a bot locked on.
-local Players = game:GetService("Players")
 
+local Arrival = require(script.Parent.Arrival)
 local Ctx = require(script.Parent.Ctx)
 local Net = require(script.Parent.Net)
 local WorldClock = require(script.Parent.WorldClock)
@@ -39,8 +39,9 @@ local Match = {
 	intro = 0, -- seconds of walk-out left
 }
 
+-- People who can see the game. Somebody behind a pre-roll ad stays in the hub, and a bot plays their seat.
 local function realPlayers(): { Player }
-	return Players:GetPlayers()
+	return Arrival.list()
 end
 
 local function anyRookie(): boolean
