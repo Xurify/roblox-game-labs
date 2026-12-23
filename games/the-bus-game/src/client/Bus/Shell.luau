@@ -8,6 +8,7 @@ local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChil
 local Road = script.Parent.Parent.Road
 local Mesh = require(Road.Kit.Mesh)
 local Carve = require(Road.Kit.Carve)
+local Front = require(script.Parent.Front)
 local Skin = require(script.Parent.Skin)
 local Paints = require(script.Parent.Paints)
 
@@ -733,6 +734,9 @@ function Shell.build(parent: Instance): Shell
 		end,
 		function()
 			out.panes = glass(outer, Shell.holes(outer), model)
+		end,
+		function()
+			Front.build(inner, model)
 		end,
 		function()
 			out.leaves = door(model)

@@ -267,6 +267,8 @@ local function setLeg(l: any, start: number?)
 		deps.road:setLeg(kind, l.seed, travel.total)
 		if l.ending == "fork" then
 			call(deps.road, "setFork", true)
+		elseif l.ending == "depot" then
+			deps.road:arrive(StopKit.area("depot")) -- keeps its ground free from the start
 		end
 	end
 	held = inHall()
@@ -408,7 +410,7 @@ local function outside(kind: string, seed: number)
 		building -= 1
 	end
 	if first == kind and (phase == "depot" or phase == "home" or phase == "lost") then
-		deps.road:arrive(StopKit.area("depot"))
+		deps.road:arrive({ id = "depot", here = true })
 	end
 end
 
@@ -477,8 +479,13 @@ function on.night(d)
 	Hands.carry(nil)
 	setBus(d.bus)
 	if d.phase == "depot" then
-		Depot.at(showDepot(), 0)
-		task.spawn(outside, d.leg.kind, d.leg.seed)
+		local g = showDepot()
+		if phase == "depot" then
+			Depot.at(g, 0)
+			task.spawn(outside, d.leg.kind, d.leg.seed)
+		else
+			hideDepot(g.model) -- building it took so long that the bus is gone
+		end
 	elseif depot then
 		hideDepot(depot.model)
 	end

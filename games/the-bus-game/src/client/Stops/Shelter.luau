@@ -31,6 +31,15 @@ function Shelter.new(kit: StopTypes.Kit, plan: Rule.Plan): StopTypes.ClientPart
 		kit.pace(i, Rule.PACE)
 	end
 	return {
+		arrived = function()
+			Scene.arrived(scene)
+		end,
+		leaving = function()
+			Scene.leaving(scene)
+		end,
+		destroy = function()
+			Scene.destroy(scene)
+		end,
 		hear = function(what, data)
 			if what == "come" then
 				come(data.i, data.who)

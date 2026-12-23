@@ -18,7 +18,7 @@ Mirror.__index = Mirror
 
 local v3, cf, v2 = Vector3.new, CFrame.new, Vector2.new
 local C = Paints.colour
-local WIDE, TALL = 5.8, 2.7
+local WIDE, TALL = 4.9, 2.3
 local SPREAD = 1.72 -- how much wider the bus is on the stage; nobody gets fatter, they only sit further apart
 local LOW = 0.8 -- the seats are this much lower, so that they do not hide the row behind
 local EVERY = 1 / 24 -- the picture is renewed this often, not with every frame
@@ -34,6 +34,9 @@ export type Mirror = typeof(setmetatable(
 		figures: { [Model]: Figure },
 		rows: { { part: BasePart, color: Color3 } },
 		walls: { { part: BasePart, color: Color3 } },
+		night: ImageLabel,
+		bands: UIGradient,
+		downs: { number },
 		light: { number },
 		clock: number,
 		dirty: boolean,
@@ -131,14 +134,43 @@ function Mirror.new(parent: Instance, seats: { [string]: MeshPart }, scenery: { 
 	gui.ResetOnSpawn = false
 	gui.Adornee = glass
 	gui.Parent = (Players.LocalPlayer :: Player):WaitForChild("PlayerGui", 20)
+	-- the night behind the windows, a little wider than the glass so that it can slide in the bends
+	local night = Instance.new("ImageLabel")
+	night.Name = "Night"
+	night.Size = UDim2.fromScale(1.3, 1)
+	night.Position = UDim2.fromScale(-0.15, 0)
+	night.BackgroundColor3 = Color3.fromRGB(24, 34, 84)
+	night.BorderSizePixel = 0
+	night.ZIndex = 1
+	night.Parent = gui
+	gui.ClipsDescendants = true
+	task.spawn(function()
+		local image = Paints.night()
+		if image then
+			(night :: any).ImageContent = image
+		end
+	end)
 	local view = Instance.new("ViewportFrame")
 	view.Size = UDim2.fromScale(1, 1)
 	view.BorderSizePixel = 0
-	view.BackgroundColor3 = Color3.fromRGB(30, 44, 104)
+	view.BackgroundTransparency = 1
+	view.ZIndex = 2
 	view.Ambient = Color3.fromRGB(176, 150, 136)
 	view.LightColor = Color3.fromRGB(255, 214, 160)
 	view.LightDirection = v3(0.25, -1, 0.55)
 	view.Parent = gui
+	-- Colours do not reach a part that wears a picture, so the dark comes from in front: one band for each row of seats
+	local shade = Instance.new("Frame")
+	shade.Name = "Shade"
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BorderSizePixel = 0
+	shade.BackgroundColor3 = Color3.fromRGB(5, 7, 24)
+	shade.ZIndex = 3
+	shade.Parent = gui
+	local bands = Instance.new("UIGradient")
+	bands.Rotation = 90
+	bands.Transparency = NumberSequence.new(1)
+	bands.Parent = shade
 	local world = Instance.new("WorldModel")
 	world.Parent = view
 	local cam = Instance.new("Camera")
@@ -146,6 +178,12 @@ function Mirror.new(parent: Instance, seats: { [string]: MeshPart }, scenery: { 
 	cam.CFrame = CFrame.lookAt(v3(0, 19, -34), v3(0, 2.5, 0))
 	cam.Parent = view
 	view.CurrentCamera = cam
+	-- how far down the glass each row of seats is seen
+	local downs = {}
+	for row, z in BusPlan.ROW_Z :: { number } do
+		local q = cam.CFrame:PointToObjectSpace(v3(0, 3, -z))
+		downs[row] = math.clamp(0.5 - q.Y / -q.Z / math.tan(math.rad(27 / 2)) / 2, 0.02, 0.98)
+	end
 
 	local rows, walls: { { part: BasePart, color: Color3 } } = {}, {}
 	for key, seat in seats do
@@ -175,6 +213,9 @@ function Mirror.new(parent: Instance, seats: { [string]: MeshPart }, scenery: { 
 		figures = {},
 		rows = rows,
 		walls = walls,
+		night = night,
+		bands = bands,
+		downs = downs,
 		light = { 1, 1, 1, 1, 1 },
 		clock = 0,
 		dirty = true,
@@ -260,6 +301,26 @@ function Mirror.lamp(self: Mirror, row: number, k: number)
 		local c = r.color
 		r.part.Color = Color3.new(c.R * dim.R, c.G * dim.G, c.B * dim.B)
 	end
+	-- row 5 is at the top of the glass, row 1 at the bottom
+	local keys: { NumberSequenceKeypoint } = {}
+	local function key(at: number, lit: number)
+		table.insert(keys, NumberSequenceKeypoint.new(at, 0.1 + 0.9 * math.clamp(lit, 0, 1)))
+	end
+	key(0, self.light[5])
+	for r = 5, 1, -1 do
+		key(self.downs[r], self.light[r])
+	end
+	key(1, self.light[1])
+	self.bands.Transparency = NumberSequence.new(keys)
+end
+
+-- curtains that nobody has bought are not in the mirror either
+function Mirror.part(self: Mirror, name: string, on: boolean)
+	local p = self.world:FindFirstChild(name)
+	if p and p:IsA("BasePart") then
+		p.Transparency = if on then 0 else 1
+	end
+	self.dirty = true
 end
 
 -- True while this camera can see the glass: the design's "the mirror shows it" starts here.
