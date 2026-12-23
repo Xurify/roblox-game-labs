@@ -306,7 +306,7 @@ return function(Lab)
 	Lab.audit("title")
 	Lab.log("T play pressed")
 	Lab.click("Play")
-	local first = 1 -- 2 or 3 starts there (for a quick look at one night)
+	local first, last = 1, 3 -- 2 or 3 starts there (for a quick look at one night); last 5 plays them all
 	if first > 1 then
 		wait("in", 30)
 		local old = Watch.plan
@@ -314,9 +314,9 @@ return function(Lab)
 		local c = os.clock()
 		while (Watch.plan == old or Watch.state ~= "in") and os.clock() - c < 15 do task.wait(0.1) end
 	end
-	for n = first, 3 do
+	for n = first, last do
 		if not night(n) then break end
-		if n < 3 then
+		if n < last then
 			local plan = Watch.plan
 			for _ = 1, 4 do
 				press("Return")

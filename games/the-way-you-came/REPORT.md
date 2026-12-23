@@ -42,9 +42,9 @@ All with real key presses in a hidden Studio window on this PC, 2026-12-23. The 
 
 | What | Result |
 |---|---|
-| Night 1, from the doorstep to outside | @N1 |
-| Night 2, with a trap and waiting before a narrow piece | @N2 |
-| Night 3, with lever and gate | @N3 |
+| Night 1, from the doorstep to outside | 44 s, first try, 23 buttons, three stars, Nell's scarf |
+| Night 2, with a trap and waiting before a narrow piece | 59 s, first try, 26 buttons, one star, Otis's hat, one doll broken by the trap |
+| Night 3, with lever and gate | 74 s, first try, 23 buttons, two stars, June's lantern, the dolls opened the gate four times |
 | Nights 4 and 5 | Start, walked 181 and 241 studs in, not finished by the scripted player |
 | Caught, back on the porch | 2.24 s |
 | Turning and standing in the front door while it shuts | Moved 0.00 studs |
@@ -69,7 +69,7 @@ The checks (`scripts/check.sh`): format, lint, types, build and 45 tests pass.
 
 1. Night 4 is only just hard enough: keeping right without looking is caught 46% of the time, the target is 45%.
 2. Some endless nights catch even the careful test player.
-3. Near doorways and in narrow pieces walls fill a large part of the view (the lab counts 60% of the time).
+3. Near doorways and in narrow pieces walls fill a large part of the view (the lab counts 53 to 60% of the time).
 4. About one hitch of 100 to 170 ms in a run, mostly while a house is built.
 5. A doll broken by a trap pays nothing and says nothing, only the bead at the top splits.
 6. The third star of night 2 needs a crash, and nothing tells you how to cause one on purpose.
