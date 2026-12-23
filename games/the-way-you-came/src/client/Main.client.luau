@@ -155,7 +155,7 @@ local function camera(at: Vector3, to: Vector3)
 end
 
 local function begin()
-	Sound.play("latch", 0.8)
+	Sound.play("open", 0.8)
 	Hud.fade(1, 0.8, true)
 	ask:FireServer("begin")
 end
@@ -234,7 +234,7 @@ local function replay(l: Landing.Landing, result: any)
 		Night.table(true, (cam.CFrame.Position - spot).Magnitude)
 		return skip and t > 2.5
 	end)
-	Sound.play("closest")
+	Sound.play("pass")
 	Watch.state = "line"
 	Hud.line(result.line, 6, 0.84)
 	if result.caught then
@@ -316,7 +316,7 @@ local function onLanding(pack: any)
 			end
 		end
 		Sound.play("shut", 0.8)
-		Sound.play("unlock", 0.4)
+		Sound.play("lock", 0.4)
 		task.wait(0.55)
 		l:seal()
 	end
@@ -368,7 +368,7 @@ local function onLanding(pack: any)
 			if r and not open and (r.Position - (l:top() + Vector3.new(0, 3, 0))).Magnitude < 13 then
 				open = true
 				b:setDoor(0, true)
-				Sound.at("latch", l:top(), 0.8, 0)
+				Sound.at("open", l:top(), 0.8, 0)
 			end
 			task.wait(0.1)
 		end
@@ -382,7 +382,8 @@ local function caught(by: number?)
 	Hud.quiet()
 	local cam = workspace.CurrentCamera
 	local b = by and others[by]
-	Sound.hum(0, 10)
+	Sound.near(0)
+	Sound.music(nil, 0.3)
 	if built then
 		-- every lamp near you, one click
 		local p = here()
@@ -397,7 +398,7 @@ local function caught(by: number?)
 		end
 	end
 	if strength == 1 or not b or not b.root then
-		Sound.play("dark", 0.7)
+		Sound.play("shut", 0.7)
 		Hud.fade(1, 0.35)
 		return
 	end
@@ -409,14 +410,14 @@ local function caught(by: number?)
 	local from = cam.CFrame
 	local goal = CFrame.lookAt(at + front * 2.3 + Vector3.new(0, 0.1, 0), at)
 	local t0 = os.clock()
-	Sound.play("reached", if strength == 3 then 1 else 0.7)
+	Sound.play("caught", if strength == 3 then 1 else 0.7)
 	while os.clock() - t0 < 0.72 do
 		local k = math.clamp((os.clock() - t0) / 0.2, 0, 1)
 		cam.CFrame = from:Lerp(goal, 1 - (1 - k) ^ 3)
 		RunService.RenderStepped:Wait()
 	end
 	Hud.cut(1)
-	Sound.play("dark")
+	Sound.play("shut")
 end
 
 -- ---------------------------------------------------------------- using
@@ -489,16 +490,16 @@ Hands.onUse = function()
 	if t.what == "lamp" then
 		-- answer at once; the server says the same a moment later
 		b:setLamp(t.id, not b.lamps[t.id].on)
-		Sound.play("switch")
+		Sound.play("click")
 	elseif t.what == "door" then
 		local d = b.house.doors[t.id]
 		if not (d.lock == "stairs" and not Watch.hasKey) and d.lock ~= "bolt" then
 			local open = not b.doors[t.id].open
 			if open and d.lock == "stairs" then
-				Sound.play("unlock")
+				Sound.play("lock")
 			end
 			b:setDoor(t.id, open)
-			Sound.play(if open then "latch" else "shut")
+			Sound.play(if open then "open" else "shut")
 		end
 	end
 	ask:FireServer("use", t.what, t.id)
@@ -515,7 +516,7 @@ local function heard(kind: string, at: Vector3, range: number, sound: string, ca
 	local walls = wallsTo(p.X, p.Z)
 	local loud = Signs.loud((at - r.Position).Magnitude, range, walls)
 	if loud > 0.03 then
-		Sound.at(sound, at, loud * (if strength == 1 then 0.75 else 1.1), walls)
+		Sound.at(sound, at, if strength == 1 then 0.75 else 1, walls)
 		lastSign = now()
 		Watch.sign(kind)
 		Hud.caption(caption .. ", " .. whereabouts(at, walls), 1)
@@ -619,7 +620,7 @@ handlers.door = function(d)
 	if leaf and leaf.open ~= d.open then
 		b:setDoor(d.id, d.open)
 		if d.by == "you" then
-			Sound.play(if d.open then "latch" else "shut")
+			Sound.play(if d.open then "open" else "shut")
 		end
 	end
 	if d.by == "it" and leaf then
@@ -627,7 +628,7 @@ handlers.door = function(d)
 			"door",
 			leaf.at + Vector3.new(0, 4, 0),
 			Signs.Click,
-			if d.open then "latch" else "shut",
+			if d.open then "open" else "shut",
 			if d.open then "a door opens" else "a door closes"
 		)
 	end
@@ -641,7 +642,7 @@ handlers.locked = function(d)
 	if d.by == "it" then
 		heard("door", leaf.at + Vector3.new(0, 4, 0), Signs.Click, "rattle", "someone tries a door")
 	else
-		Sound.play("rattle")
+		Sound.play("lock")
 		local door = b and b.house.doors[d.id]
 		if door and door.lock == "stairs" then
 			Hud.goal("Find the key", "This door leads up. It needs the key.")
@@ -654,10 +655,10 @@ handlers.lift = function(d)
 	Hud.goal("Wait for the key", "The little lift is bringing it up. Look out of the window.")
 	if built and built.lift then
 		built.lift.start(d.at, now())
-		Sound.play("switch", 0.6)
+		Sound.play("click", 0.6)
 		local spot = built.lift.cord
 		built.lift.onTick = function()
-			Sound.at("ratchet", spot, 0.5, 0)
+			Sound.at("yarn", spot, 0.5, 0)
 		end
 	end
 end
@@ -668,7 +669,7 @@ handlers.key = function()
 		b.key:Destroy()
 		b.key = nil
 	end
-	Sound.play("key")
+	Sound.play("treasure")
 	Hud.goal("Go up the stairs", "They are behind the door with the light above it.")
 	-- nobody looks at the stairs now: put them up behind their door
 	if b and not landing then
@@ -696,7 +697,7 @@ handlers.find = function(d)
 	if b and b.finds[d.id] then
 		b.finds[d.id]:Destroy()
 	end
-	Sound.play("paper")
+	Sound.play("tape")
 	Hud.line(d.say, 5)
 end
 handlers.caught = function(d)
@@ -747,7 +748,6 @@ local shown = false
 local tickAt = 0
 local seenFor = 0
 local clockAt = 0
-local stirAt = 0
 RunService.RenderStepped:Connect(function(dt)
 	local r = Hands.root()
 	local b = built
@@ -794,20 +794,10 @@ RunService.RenderStepped:Connect(function(dt)
 		local walls = wallsTo(k.x, k.z)
 		local loud = Signs.loud((at - r.Position).Magnitude, 64, walls)
 		if loud > 0.04 then
-			Sound.at(if clockAt % 2 == 0 then "tick" else "tock", at, loud * 0.8, walls)
+			Sound.at("tick", at, 1, walls)
 			if walls > 0 then
 				Hud.caption("a clock ticking, " .. whereabouts(at, walls), 14)
 			end
-		end
-	end
-	-- the house itself: wind at a window, now and then, soft and far apart
-	if b and r and Watch.state == "floor" and t > stirAt then
-		stirAt = t + math.random(13, 27)
-		local w = b.house.windows[math.random(1, math.max(1, #b.house.windows))]
-		if w then
-			local at = b.origin + Vector3.new(w.x, 6, w.z)
-			local loud = Signs.loud((at - r.Position).Magnitude, 130, wallsTo(w.x, w.z))
-			Sound.at(if math.random() < 0.6 then "wind" else "window", at, 0.12 + loud * 0.5, 0)
 		end
 	end
 	-- the one behind
@@ -822,7 +812,7 @@ RunService.RenderStepped:Connect(function(dt)
 					b:setDoor(0, false)
 				end)
 				local at = b.origin + Vector3.new(b.house.start.x, 4, 0)
-				Sound.at("arrive", at, 0.7, 1)
+				Sound.at("open", at, 1, 1)
 				Hud.caption("a door, where you came in", 1)
 				lastSign = t
 				Watch.sign("door")
@@ -837,9 +827,9 @@ RunService.RenderStepped:Connect(function(dt)
 					if loud > 0.05 then
 						local run = it.speed > 11.5
 						Sound.at(
-							surface(b.house, it.pos.X, it.pos.Z),
+							"doll",
 							world3 + Vector3.new(0, 0.5, 0),
-							loud * (if run then 1.2 else 0.95) * (if strength == 1 then 0.6 else 1),
+							(if run then 1.2 else 1) * (if strength == 1 then 0.6 else 1),
 							walls
 						)
 						lastSign = t
@@ -880,7 +870,11 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	local inside = Watch.state ~= "title" and Watch.state ~= "building"
-	Sound.hum(if inside then math.clamp((nearest - 10) / 45, 0, 1) else 0.35, dt)
+	Sound.place(if inside then "house" else "porch")
+	if Watch.state ~= "caught" then
+		Sound.music(if not inside then "porch" elseif Watch.hasKey then "carry" else "alone")
+		Sound.near(if inside then 1 - math.clamp((nearest - 4) / 22, 0, 1) else 0)
+	end
 	Night.step(dt, nearest)
 end)
 

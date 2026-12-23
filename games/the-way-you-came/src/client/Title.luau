@@ -435,7 +435,7 @@ function Title.open(climbed: number, begin: () -> (), newest: boolean)
 		task.delay(2.4, function()
 			if ui then
 				light(climbed, true)
-				Sound.play("switch", 0.7)
+				Sound.play("press")
 				task.wait(0.12)
 				light(climbed, false)
 				task.wait(0.16)
