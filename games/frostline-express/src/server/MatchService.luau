@@ -17,6 +17,7 @@ local Meta = require(ReplicatedStorage.Shared.Sim.Meta)
 local CaseFile = require(ReplicatedStorage.Shared.Sim.CaseFile)
 local RngMod = require(ReplicatedStorage.Shared.Sim.Rng)
 
+local Arrival = require(script.Parent.Arrival)
 local Profiles = require(script.Parent.Profiles)
 local MetaService = require(script.Parent.MetaService)
 local World = require(script.Parent.World)
@@ -723,7 +724,7 @@ function MatchService.startVoyage(forceRoute: string?, sameCrew: boolean?)
 	hornSentFor = 0
 	depotShovels = 0
 
-	local players = Players:GetPlayers()
+	local players = Arrival.list()
 	local humans: { Match.HumanSpec } = {}
 	local anyRookie = false
 	local allJunction = #players > 0
@@ -967,7 +968,7 @@ local function snapshotFor(player: Player, state: State): any
 	local crew = {}
 	local caught = state.caught[meId] or {}
 	local waiting = 0
-	for _, other in Players:GetPlayers() do
+	for _, other in Arrival.list() do
 		waiting += if again[humanId(other)] then 0 else 1
 	end
 	for _, member in state.members do
@@ -1194,7 +1195,7 @@ local function handleAction(player: Player, kind: any, argA: any, argB: any)
 			return
 		end
 		again[member.id] = true
-		for _, other in Players:GetPlayers() do
+		for _, other in Arrival.list() do
 			if not again[humanId(other)] then
 				MatchService.broadcastSnapshot()
 				return
@@ -1344,20 +1345,8 @@ end
 
 -- ---------------------------------------------------------------- lifecycle
 
-local function onPlayerAdded(player: Player)
-	Profiles.load(player)
-	player.CharacterAdded:Connect(function()
-		task.defer(function()
-			local state = MatchService.state
-			local member = if state then state.byId[humanId(player)] else nil
-			applyPlayerCharacter(player, member)
-			if member and member.status == "Brig" then
-				teleportPlayer(player, World.brigCenter)
-			else
-				placePlayer(player, state)
-			end
-		end)
-	end)
+-- Only now can the player see the train: until here a bot kept the seat, so nobody is hunted behind a pre-roll ad.
+local function climbAboard(player: Player)
 	local state = MatchService.state
 	if state and state.phase ~= "Ended" then
 		local member = Match.addHuman(
@@ -1378,6 +1367,26 @@ local function onPlayerAdded(player: Player)
 	end
 	dressCabinShelf()
 	MetaService.sync(player)
+end
+
+local function onPlayerAdded(player: Player)
+	Profiles.load(player)
+	player.CharacterAdded:Connect(function()
+		task.defer(function()
+			local state = MatchService.state
+			local member = if state then state.byId[humanId(player)] else nil
+			applyPlayerCharacter(player, member)
+			if member and member.status == "Brig" then
+				teleportPlayer(player, World.brigCenter)
+			else
+				placePlayer(player, state)
+			end
+		end)
+	end)
+	MetaService.sync(player)
+	Arrival.when(player, function()
+		climbAboard(player)
+	end)
 end
 
 local function onPlayerRemoving(player: Player)
@@ -1426,7 +1435,9 @@ function MatchService.init()
 							end
 						end
 					end
-					Match.tick(state, dt, MatchService.rng, BotBrain)
+					if #Arrival.list() > 0 then -- the train waits for its first passenger
+						Match.tick(state, dt, MatchService.rng, BotBrain)
+					end
 					local currentPhase: string = state.phase
 					if currentPhase ~= lastPhase then
 						local oldPhase = lastPhase

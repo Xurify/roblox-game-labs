@@ -16,7 +16,7 @@ return function(t, ctx)
 		t.ok(remotes, "ReplicatedStorage.Remotes")
 		t.ok(client, "StarterPlayerScripts.Client")
 
-		for _, name in { "World", "Rigs", "Profiles", "MetaService", "MatchService", "TesterService" } do
+		for _, name in { "Arrival", "World", "Rigs", "Profiles", "MetaService", "MatchService", "TesterService" } do
 			t.ok(server:FindFirstChild(name), "Server." .. name)
 		end
 		for _, name in { "UI", "Scenery" } do
