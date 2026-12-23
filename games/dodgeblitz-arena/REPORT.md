@@ -65,6 +65,8 @@ Measured in the Studio rig (real input, one player and bots):
 - The phone run showed the coach strip covering the throw button. It was moved, and a second phone run showed it clear of the buttons.
 
 ## 5. Self-Score (1–10)
+
+Independent tester, 2026-12-23: **8.9 / 10**, given before the last round of fixes. The table below is the builder's own view.
 - **First-minute clarity: 8.** First throw 1.4 to 1.7 s after pressing start; one instruction on screen at a time.
 - **Game feel: 8.** Hit-stop, bursts, heated rallies and a crowd that reacts; the close-up trail still looks blocky.
 - **Mobile comfort: 6.** Buttons are at least 56 px, but no human has played it on a phone.
