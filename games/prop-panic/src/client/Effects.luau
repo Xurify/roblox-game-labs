@@ -455,7 +455,7 @@ function Effects.onFx(kind: string, payload: any)
 		end
 	elseif kind == "CloseCall" then
 		burst("stars", pos + V3(0, 3, 0), 22, Felt.Mint)
-		Signs.float(pos + V3(0, 3, 0), "He missed you!", Felt.Mint, nil, 42)
+		Signs.float(pos + V3(0, 1, 0), "He missed you!", Felt.Mint, nil, 42)
 		Sfx.play("relief")
 	end
 end

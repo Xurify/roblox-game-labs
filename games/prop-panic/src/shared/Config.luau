@@ -357,9 +357,9 @@ Config.Bot = {
 	HunterMemoryRecall = 0.75, -- chance the bot remembers an object's original spot
 	RookieMemoryRecall = 0.45,
 	-- Once a round the bot Collector comes to sniff a real player, wherever they hide.
-	VisitRookieSeconds = 16,
-	VisitSeconds = 40,
-	VisitAgainSeconds = 75,
+	VisitRookieSeconds = 12,
+	VisitSeconds = 20,
+	VisitAgainSeconds = 32,
 	SniffDistance = 5,
 	SniffSeconds = 4.2,
 	MovingWeight = 6,
