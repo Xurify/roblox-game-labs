@@ -303,7 +303,15 @@ local shots: { Shot } = {}
 local spare: { Shot } = {}
 local hub: Part? = nil
 
-local function streak(from: Vector3, to: Vector3, color: Color3, width: number, life: number, widthTo: number?)
+local function streak(
+	from: Vector3,
+	to: Vector3,
+	color: Color3,
+	width: number,
+	life: number,
+	widthTo: number?,
+	clear: number?
+)
 	local base = hub
 	if base == nil then
 		return
@@ -330,7 +338,7 @@ local function streak(from: Vector3, to: Vector3, color: Color3, width: number, 
 	x.beam.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color)
 	x.beam.Width0 = width
 	x.beam.Width1 = width
-	x.beam.Transparency = NumberSequence.new(0.05)
+	x.beam.Transparency = NumberSequence.new(clear or 0.05)
 	x.beam.Enabled = true
 	x.w0 = width
 	x.w1 = widthTo or 0
@@ -592,7 +600,20 @@ local function tracer(item: { any })
 	if r and r.side == "foe" and weapon ~= "rail" then
 		color = rgb(255, 96, 60)
 	end
-	streak(from, hit, color, look.width, look.life)
+	if mine then
+		streak(from, hit, color, look.width, look.life)
+	else
+		-- Other machines' shots stay thin, and thinner still where they cross right in front of the lens.
+		local cam = workspace.CurrentCamera
+		local gap = 60
+		if cam then
+			local lens, path = cam.CFrame.Position, hit - from
+			local along = math.clamp((lens - from):Dot(path) / math.max(1, path:Dot(path)), 0, 1)
+			gap = (from + path * along - lens).Magnitude
+		end
+		local far = math.clamp((gap - 12) / 40, 0, 1)
+		streak(from, hit, color, look.width * (0.14 + 0.4 * far), look.life * 0.7, nil, 0.6 - 0.4 * far)
+	end
 	local dir = (hit - from)
 	if dir.Magnitude > 1 then
 		dir = dir.Unit
