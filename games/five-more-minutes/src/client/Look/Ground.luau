@@ -69,9 +69,9 @@ local function sew()
 			local x, z = (c + 0.5) * GAP - HALF, (r + 0.5) * GAP - HALF
 			if x * x + z * z < 168 * 168 then
 				local i = r * N + c + 1
-				local tint, print, star = Cloth.square(x // Land.QUILT, z // Land.QUILT)
+				local tint, print, star, seams = Cloth.square(x // Land.QUILT, z // Land.QUILT)
 				local qx, qz = ((x % Land.QUILT) // GAP), ((z % Land.QUILT) // GAP)
-				local cell = Cloth.cell(print, star, qx * 4 // STEP, qz * 4 // STEP)
+				local cell = Cloth.cell(print, star, qx * 4 // STEP, qz * 4 // STEP, seams)
 				local a0, b0 = (qx % 2) / 2, (qz % 2) / 2
 				local corners = { i, i + 1, i + N, i + N + 1 }
 				local uv, col = {}, {}

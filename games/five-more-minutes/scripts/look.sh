@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pictures of everything, hidden window. Usage: bash scripts/look.sh <name> [route folder] [seconds]
-export PATH="$HOME/.rokit/bin:$PATH" LAB_STUDIOS=3
+export PATH="$HOME/.rokit/bin:$PATH" LAB_STUDIOS=6
 cd "$(dirname "$0")/.." || exit 1
 rojo build default.project.json -o build/five-more-minutes.rbxl >/dev/null || exit 1
 cd ../.. || exit 1

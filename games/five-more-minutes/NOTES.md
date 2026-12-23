@@ -35,7 +35,7 @@
 bash scripts/check.sh                                   # everything without a window, about 8 s
 lune run scripts/odds 300                               # how often simulated players come home, 25 s
 # from the root of the worktree, hidden window, one at a time:
-export LAB_STUDIOS=3
+export LAB_STUDIOS=6
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab --seconds 330 --out lab/out/<name>
 python lab/playtest.py five-more-minutes --routes games/five-more-minutes/scripts/lab/phone --device iphone_14 --seconds 80 --out lab/out/<name>
 # short ones: scripts/lab/hide (creeps under a fold, one of them comes by), scripts/lab/again (from her arms back to walking), both with --seconds 45

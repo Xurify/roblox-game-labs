@@ -6,7 +6,7 @@ and how deep the dream is.
   Mood.step(height, deep, drain, dt)     height 0 dream .. 1 room; deep 0..6 (layers, may be broken); drain 0..1 (alarm) ]]
 local Lighting = game:GetService("Lighting")
 
-local Sky = require(script.Parent.Parent.Kit.Sky)
+local Canopy = require(script.Parent.Canopy)
 local Cloth = require(script.Parent.Cloth)
 local Ground = require(script.Parent.Ground)
 
@@ -61,19 +61,19 @@ local BETWEEN: Look = { -- on the way
 -- every layer has its own hour of the night
 local LAYERS: { Look } = {
 	{ -- early: cream and blue
-		ambient = rgb(112, 126, 196),
-		outdoor = rgb(120, 136, 210),
-		bright = 3.6,
-		top = rgb(70, 44, 10),
-		fog = rgb(118, 134, 214),
-		decay = rgb(92, 84, 168),
-		density = 0.235,
-		haze = 1,
-		tint = rgb(250, 248, 255),
-		exposure = 0.12,
-		saturation = 0.14,
-		contrast = 0.1,
-		blur = 0.12,
+		ambient = rgb(66, 68, 128),
+		outdoor = rgb(74, 78, 146),
+		bright = 3.4,
+		top = rgb(54, 34, 14),
+		fog = rgb(126, 108, 196),
+		decay = rgb(96, 78, 160),
+		density = 0.2,
+		haze = 0,
+		tint = rgb(255, 250, 252),
+		exposure = 0.1,
+		saturation = 0.08,
+		contrast = 0.08,
+		blur = 0.06,
 	},
 	{ -- lilac
 		ambient = rgb(118, 112, 196),
@@ -206,22 +206,7 @@ function Mood.prepare(way: Vector3)
 		end
 	end
 	Lighting.ClockTime, Lighting.GeographicLatitude = clock, north
-	Sky.paint({
-		zenith = rgb(14, 16, 64),
-		mid = rgb(44, 48, 138),
-		horizon = rgb(128, 118, 200),
-		ground = rgb(60, 60, 140),
-		sun = way,
-		sunColor = rgb(255, 196, 140),
-		glow = 0.42,
-		clouds = 0.42,
-		cloudLight = rgb(150, 146, 220),
-		cloudDark = rgb(60, 62, 150),
-		cloudScale = 1.1,
-		stars = 0.75,
-		seed = 11,
-		size = 256,
-	})
+	Canopy.paint(way)
 end
 
 local function mix(a: Look, b: Look, k: number): Look

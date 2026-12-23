@@ -134,10 +134,10 @@ local function blanket(b: B)
 	local n = 8 -- cells in one square
 	for j = -4, 3 do
 		for i = -4, 3 do
-			local tint, print, big = Cloth.square(i, j)
+			local tint, print, big, seams = Cloth.square(i, j)
 			for cz = 0, n - 1 do
 				for cx = 0, n - 1 do
-					local cell = Cloth.cell(print, big, cx * 4 // n, cz * 4 // n)
+					local cell = Cloth.cell(print, big, cx * 4 // n, cz * 4 // n, seams)
 					local a0, b0 = (cx * 4 / n) % 1, (cz * 4 / n) % 1
 					local ids = {}
 					for k = 0, 3 do
