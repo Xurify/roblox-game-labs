@@ -324,6 +324,19 @@ function Heist.pickup(h: Heist, id: string, t: Tuning): { Event }
 	return events
 end
 
+-- May `byId` take the mask off `victimId`? Only a rival who has been caught out can lose it that way.
+function Heist.canUnmask(h: Heist, victimId: string, byId: string, caught: boolean, safe: boolean): boolean
+	local v, by = h.spies[victimId], h.spies[byId]
+	return caught
+		and not safe
+		and victimId ~= byId
+		and v ~= nil
+		and by ~= nil
+		and not v.downed
+		and not by.downed
+		and Heist.active(h)
+end
+
 -- A spy goes down (tranq, gunfire, turret). Half their held intel goes to the attacker.
 function Heist.down(h: Heist, victimId: string, byId: string?, t: Tuning, r: Rewards): { Event }
 	local events: { Event } = {}

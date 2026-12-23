@@ -544,6 +544,21 @@ local function animate(actor: Actor, dt: number, now: number)
 		return
 	end
 
+	if pose == "caught" then
+		-- Ringed in the photograph: hands up, knees knocking, looking for a way out.
+		blend(j.root, CF(sin(t * 9) * 0.03, -0.12, 0) * Ang(0.1, sin(t * 1.3) * 0.25, 0), k)
+		blend(j.neck, Ang(-0.1, sin(t * 3.1) * 0.6, 0), k)
+		for _, s in { "L", "R" } do
+			local m = if s == "L" then -1 else 1
+			blend(j["leg" .. s], Ang(0.22, m * -0.12, m * 0.1), k)
+			blend(j["knee" .. s], Ang(-0.4, 0, 0), k)
+			blend(j["arm" .. s], Ang(2.5 + sin(t * 8 + m) * 0.08, 0, m * 0.45), k)
+			blend(j["elbow" .. s], Ang(0.55, 0, 0), k)
+		end
+		blend(j.skirt, Ang(0, 0, 0), k)
+		return
+	end
+
 	-- Walk: contact, down, passing, up. Hips roll and shoulders counter it.
 	local swing = sin(p) * (0.5 + run * 0.35) * move
 	local stride = if actor.gown then 0.6 else 1
@@ -713,11 +728,14 @@ function Cast.step(dt: number)
 				ghost = math.max(ghost, math.clamp((3.4 - off) / 1.1, 0, most))
 			end
 		end
-		ghost = (actor.ghost or 0) + (ghost - (actor.ghost or 0)) * math.min(1, dt * 9)
-		if ghost < 0.03 then
-			ghost = 0
+		-- Here or gone, never half there: a steady half-ghost shows its joints and the player behind it.
+		local was = actor.ghost or 0
+		local goal = if ghost > (if was > 0.5 then 0.15 else 0.45) then 1 else 0
+		if goal == 1 and actor.role == "security" and near > 5 then
+			goal = 0.72
 		end
-		if math.abs(ghost - (actor.ghost or 0)) > 0.04 or (ghost == 0 and (actor.ghost or 0) > 0) then
+		ghost = was + math.clamp(goal - was, -dt * 5, dt * 5)
+		if ghost ~= was then
 			actor.ghost = ghost
 			for _, d in model:GetDescendants() do
 				if d:IsA("BasePart") then

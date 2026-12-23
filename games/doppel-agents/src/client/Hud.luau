@@ -135,6 +135,11 @@ function Hud.create(_playerGui: PlayerGui, callbacks: Callbacks)
 			play.moved(model, seconds)
 		end
 	end
+	function hud.maskOff(model: Model, mine: boolean)
+		if started then
+			play.maskOff(model, mine)
+		end
+	end
 	function hud.showResults(results: any)
 		results.at = os.clock()
 		Sounds.hush(true)

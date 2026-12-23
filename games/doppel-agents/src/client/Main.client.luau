@@ -136,14 +136,18 @@ Sounds.warm()
 Cast.onStep = Sounds.step
 Cast.onFlip = Sounds.flip
 
+local unmasked: Model? = nil -- the last face shown to the whole party
+
 remoteEvent.OnClientEvent:Connect(function(event)
 	if type(event) == "table" and type(event.text) == "string" then
-		if event.kind == "ghosted" then
+		if event.kind == "ghosted" or event.kind == "masktaken" then
 			local crowd: { Model } = {}
-			local guard: Model? = nil
+			local guard: Model? = if event.kind == "masktaken" then unmasked else nil
 			for m in Cast.actors do
 				table.insert(crowd, m)
-				if m:GetAttribute("Alert") == "fooled" or (not guard and m:GetAttribute("Alert") ~= nil) then
+				if event.kind == "masktaken" then
+					continue
+				elseif m:GetAttribute("Alert") == "fooled" or (not guard and m:GetAttribute("Alert") ~= nil) then
 					guard = m
 				end
 			end
@@ -171,6 +175,18 @@ remotePing.OnClientEvent:Connect(function(payload)
 		local model = payload.model
 		if typeof(model) == "Instance" and model:IsA("Model") then
 			hud.moved(model, if type(payload.duration) == "number" then payload.duration else 3)
+		end
+		return
+	end
+	if type(payload) == "table" and payload.kind == "mask" then
+		local model = payload.model
+		if typeof(model) == "Instance" and model:IsA("Model") then
+			unmasked = model
+			local glow = model:FindFirstChild("SpyPing")
+			if glow then
+				glow:Destroy()
+			end
+			hud.maskOff(model, payload.by == Players.LocalPlayer.UserId)
 		end
 		return
 	end

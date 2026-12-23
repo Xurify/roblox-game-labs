@@ -78,6 +78,7 @@ function Photograph.create(onHud: (shown: boolean) -> ()): any
 	big.ZIndex, small.ZIndex = 6, 6
 
 	local turn = 0
+	local rings: { [Model]: BillboardGui } = {}
 	local self = {}
 
 	local function frame(on: boolean, time: number)
@@ -167,16 +168,34 @@ function Photograph.create(onHud: (shown: boolean) -> ()): any
 		end
 		big.Text = if result == "moved" then "YOU MOVED" elseif result == "still" then "PERFECT" else "SMILE"
 		big.TextColor3 = if result == "moved" then P.red else P.ink
-		small.Text = if rivals > 1
-			then rivals .. " people here are not guests"
-			elseif rivals == 1 then "One man here is not a guest"
+		local tail = if result == "still" then "  +" .. Config.Photo.Cred .. " cred" else ""
+		small.Text = if rivals > 0
+			then "Somebody here is not a guest." .. tail
 			elseif result == "moved" then "Everybody saw it"
-			else "Not one good photograph of you"
-		if result == "still" then
-			small.Text ..= ".  +" .. Config.Photo.Cred .. " cred"
+			else "Not one good photograph of you." .. tail
+		-- The pencil rings land a moment after the flash: say only what the print really shows.
+		if rivals > 0 then
+			task.delay(0.12, function()
+				local cam = workspace.CurrentCamera
+				local seen = 0
+				for model in rings do
+					if cam and model ~= Players.LocalPlayer.Character then
+						local _, on = cam:WorldToViewportPoint(model:GetPivot().Position)
+						if on then
+							seen += 1
+						end
+					end
+				end
+				small.Text = (
+					if seen > 1
+						then seen .. " of them are not guests. Take a mask!"
+						elseif seen == 1 then "One of them is not a guest. Take the mask!"
+						else "A rival moved behind your back!"
+				) .. tail
+			end)
 		end
 		Cut.slam(caption, 1.3)
-		task.delay(if rivals > 0 then 1.7 else 1.2, function()
+		task.delay(if rivals > 0 then 1.35 else 1.2, function()
 			big.TextColor3 = P.ink
 			if turn == mine then
 				self.close()
@@ -216,18 +235,34 @@ function Photograph.create(onHud: (shown: boolean) -> ()): any
 		word.Position = UDim2.fromScale(0.05, 0.12)
 		word.TextScaled = true
 		b.Parent = gui
+		if rings[model] then
+			rings[model]:Destroy()
+		end
+		rings[model] = b
 		local s = Motion.scaleOf(pencil)
 		s.Scale = 2.2
 		pencil.Rotation = 24
 		Motion.spring(s, { Scale = 1 }, 5, 0.6)
 		Motion.spring(pencil, { Rotation = -5 }, 4, 0.6)
 		task.delay(seconds, function()
+			if rings[model] ~= b then
+				return
+			end
+			rings[model] = nil
 			Motion.tween(s, 0.25, { Scale = 0.05 })
 			Motion.tween(tag, 0.2, { ImageTransparency = 1 })
 			word.TextTransparency = 1
 			task.wait(0.26)
 			b:Destroy()
 		end)
+	end
+
+	function self.unring(model: Model)
+		local b = rings[model]
+		if b then
+			rings[model] = nil
+			b:Destroy()
+		end
 	end
 
 	return self

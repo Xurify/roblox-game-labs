@@ -16,6 +16,7 @@ local Cast = require(script.Parent.Parent.Cast)
 local Tailor = require(script.Parent.Parent.Tailor)
 local P = require(script.Parent.Parent.Palette)
 local Cut = require(script.Parent.Cut)
+local MaskOff = require(script.Parent.MaskOff)
 local Photograph = require(script.Parent.Photograph)
 local Sounds = require(script.Parent.Sounds)
 local Trail = require(script.Parent.Trail)
@@ -663,7 +664,7 @@ function Play.create(cb: Callbacks): any
 			i.Position = UDim2.new(1.1, 0, 0, y)
 			return i
 		end
-		local poster = big == "GHOSTED" -- these letters stand on the world itself
+		local poster = back == P.ochre -- these letters stand on the world itself
 		local under = sheet("bandB", if back == P.ink then P.burgundy else P.ink, 14, 190, 18)
 		local over = sheet("bandA", back, 15, 160, 34)
 		Motion.spring(over, { Position = UDim2.fromOffset(0, 34) }, 3.6, 0.85)
@@ -803,6 +804,11 @@ function Play.create(cb: Callbacks): any
 		photo.ring(model, seconds)
 	end
 
+	function self.maskOff(model: Model, mine: boolean)
+		photo.unring(model)
+		MaskOff.play(model, mine)
+	end
+
 	-- The room goes dark for the unmasking: nothing may shout over it. The gazette prints the rank.
 	function self.quiet()
 		photo.close()
@@ -838,6 +844,25 @@ function Play.create(cb: Callbacks): any
 			Sfx.play("ghosted")
 			band("GHOSTED", "He walked right past you.  +25 cred", P.ochre, { P.ivory, P.ochre }, 2.2)
 			Motion.kickFov(-7)
+		elseif kind == "masktaken" then
+			local parts = string.split(text, "|")
+			local name = string.upper(parts[1])
+			local pages = tonumber(parts[2]) or 0
+			local plain = #name <= 9 and not string.find(name, "%A")
+			band(
+				if plain then name else "UNMASKED",
+				(if plain then "Unmasked!  " else parts[1] .. ".  ")
+					.. (if pages > 1
+						then pages .. " stolen pages are yours"
+						elseif pages == 1 then "The stolen page is yours"
+						else "The whole party saw")
+					.. "  +"
+					.. (parts[3] or "0")
+					.. " cred",
+				P.ochre,
+				{ P.ivory, P.ochre },
+				2.2
+			)
 		elseif kind == "pose" then
 			band("HOLD STILL", "A photograph! Guests do not move", P.ink, { P.ivory, P.ochre }, 2.4)
 			photo.pose(tonumber(text) or 2.6)
@@ -877,7 +902,13 @@ function Play.create(cb: Callbacks): any
 			bite(Vector3.new(tonumber(at[1]) or 0, 0, tonumber(at[2]) or 0))
 		elseif kind == "down" then
 			Sfx.play("caught")
-			band("CAUGHT", "Your pockets are empty. Try again", P.ink, { P.ivory, P.red }, 2.2)
+			band(
+				"CAUGHT",
+				if text == "" then "Your pockets are empty. Try again" else text,
+				P.ink,
+				{ P.ivory, P.red },
+				2.2
+			)
 		elseif kind == "vault" and string.find(text, "open") then
 			Sfx.play("vault")
 			band("VAULT OPEN", "Bring two pages of intel", P.burgundy, { P.ivory, P.ochre }, 2.2)
@@ -925,6 +956,9 @@ function Play.create(cb: Callbacks): any
 			elseif kind == "lost" then
 				icon = "eye-slash"
 				Sfx.play("lost")
+			elseif kind == "maskseen" then
+				icon, color = "eye-slash", P.ochre
+				Sfx.play("paper")
 			elseif kind == "gadget" then
 				icon = "lightning-bolt"
 				Sfx.play("gadget")
@@ -1037,8 +1071,10 @@ function Play.create(cb: Callbacks): any
 			wire("Back in. Nobody can touch you for a moment", "heart", P.teal)
 		end
 		wasSafe = safe
-		shield.Adornee = if safe then Players.LocalPlayer.Character else nil
-		shield.Enabled = safe
+		-- Without a body to hang on, a Highlight would light whatever it is parented to.
+		local body = if safe then Players.LocalPlayer.Character else nil
+		shield.Adornee = body
+		shield.Enabled = body ~= nil
 		local want = if safe
 			then "SAFE"
 			elseif s.exposed > 0 then "EXPOSED"

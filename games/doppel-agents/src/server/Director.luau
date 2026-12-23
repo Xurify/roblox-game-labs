@@ -30,6 +30,7 @@ export type Context = {
 	dropPosition: Vector3?,
 	intermission: boolean,
 	world: Instance,
+	caught: ((spy: any, pos: Vector3) -> { name: string, pos: Vector3 }?)?, -- the nearest rival whose mask can be taken
 }
 
 Director.RoleNames = { guest = "GUEST", staff = "WAITER", security = "GUARD", vip = "PATRON" }
@@ -86,6 +87,16 @@ function Director.goal(ctx: Context, spy: any, pos: Vector3?): Goal
 		return { kind = "copy", title = "BLEND BACK IN", detail = "Steal any look", pos = if p then xyz(p) else nil }
 	end
 	local heist = ctx.heist
+	-- Nothing in the building is worth as much as a rival with his hands up.
+	local caught = if ctx.caught and not hs.package then ctx.caught(spy, pos) else nil
+	if caught then
+		return {
+			kind = "mask",
+			title = "TAKE THE MASK",
+			detail = caught.name .. " is caught out. Quick!",
+			pos = xyz(caught.pos),
+		}
+	end
 	if hs.package then
 		local best, bestD = nil, math.huge
 		for _, extract in ctx.handles.extracts do

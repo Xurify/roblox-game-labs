@@ -248,7 +248,7 @@ local Config = {
 		Cred = 20, -- for one who did not
 		Walkers = 2, -- rivals near a player who forget to stop
 		Reach = 70,
-		HoldRival = 5, -- seconds a blurred rival is stuck explaining himself
+		HoldRival = 7, -- seconds a blurred rival stands there with his hands up, and anyone can take his mask
 	},
 
 	Bots = {

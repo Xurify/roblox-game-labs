@@ -117,6 +117,8 @@ local function mask(parent: Instance?): ImageLabel
 	}, 2)
 end
 
+Unmask.mask = mask
+
 local function plate(parent: Instance?, color: Color3, seed: number): ImageLabel
 	return Cut.scrap(parent, { w = 372, h = 112, color = color, seed = seed, jag = 7, cuts = 2, shadow = 6 })
 end

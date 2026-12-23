@@ -86,6 +86,8 @@ type SpyEntity = {
 	changed: boolean?, -- copied a look since the last chase tick
 	lessonAt: number?, -- first heist: when the slow guard shows up
 	desk: number?, -- the desk on this spy's orders
+	caughtUntil: number?, -- he moved in the photograph: hands up, and anybody can take his mask
+	maskBy: string?, -- who is taking it, while the takedown goes through
 	safeUntil: number?, -- nobody can hurt a spy who has just come back
 	lastShot: number?, -- the last loud shot, which turns the turrets
 	watch: Dossier.Night?, -- who stood beside them, and how long they fooled a rival (humans only)
@@ -650,8 +652,30 @@ local function revealSpy(spy: SpyEntity, reason: string)
 	end
 end
 
+-- The nearest rival who has been caught out: ringed in the photograph, or exposed.
+local function caughtRival(spy: SpyEntity, pos: Vector3, reach: number): SpyEntity?
+	local now = os.clock()
+	local best, bestD = nil :: SpyEntity?, reach
+	for _, other in spies do
+		local at = getSpyPosition(other)
+		if at and math.abs(at.Y - pos.Y) < 6 then
+			local caught = now < (other.caughtUntil or 0) or other.suspicion.exposed > 0
+			local d = (at - pos).Magnitude
+			if d <= bestD and Heist.canUnmask(activeHeist, other.id, spy.id, caught, now < (other.safeUntil or 0)) then
+				best, bestD = other, d
+			end
+		end
+	end
+	return best
+end
+
 local function directorContext(): Director.Context
 	return {
+		caught = function(spy: any, pos: Vector3)
+			local rival = caughtRival(spy, pos, Config.Photo.Reach)
+			local at = if rival then getSpyPosition(rival) else nil
+			return if rival and at then { name = rival.name, pos = at } else nil
+		end,
 		def = activeHandles.def,
 		handles = activeHandles,
 		heist = activeHeist,
@@ -981,7 +1005,8 @@ local function processHeistEvents(events: { Heist.Event })
 				victim.downedBy = attacker.name
 			end
 			if victim and victim.player then
-				sendEvent(victim.player, "down", "KNOCKED OUT", Color3.fromRGB(255, 90, 90))
+				local how = if victim.maskBy then victim.maskBy .. " took your mask and half your pages" else ""
+				sendEvent(victim.player, "down", how, Color3.fromRGB(255, 90, 90))
 			end
 		elseif ev.kind == "respawn" and ev.spy then
 			local spy = spies[ev.spy]
@@ -989,6 +1014,7 @@ local function processHeistEvents(events: { Heist.Event })
 				spy.health = Config.Combat.MaxHealth
 				spy.suspicion = Suspicion.new()
 				spy.safeUntil = os.clock() + Config.Combat.RespawnSafeSeconds
+				spy.caughtUntil = 0
 				restoreDisguise(spy)
 				placeSpyAtSpawn(spy)
 			end
@@ -1417,6 +1443,43 @@ local function fireLoudPistol(spy: SpyEntity)
 	end
 end
 
+local function unmask(spy: SpyEntity, rival: SpyEntity)
+	local mine = activeHeist.spies[spy.id]
+	local before = if mine then mine.pendingCred else 0
+	local events = Heist.down(activeHeist, rival.id, spy.id, Config.Heist, Config.Rewards)
+	if #events == 0 then
+		return
+	end
+	local cred = if mine then mine.pendingCred - before else 0
+	local pages = 0
+	for _, ev in events do
+		if ev.kind == "down" then
+			pages = ev.value or 0
+		end
+	end
+	rival.caughtUntil = 0
+	rival.health = 0
+	rival.maskBy = spy.name
+	processHeistEvents(events)
+	rival.maskBy = nil
+	if rival.agent then
+		Crowd.stun(rival.agent, Config.Heist.RespawnSeconds)
+	end
+	remotePing:FireAllClients({
+		model = rival.model,
+		kind = "mask",
+		by = if spy.player then spy.player.UserId else 0,
+	})
+	if spy.player then
+		sendEvent(spy.player, "masktaken", rival.name .. "|" .. pages .. "|" .. cred, nil)
+	end
+	for _, other in spies do
+		if other.player and other ~= spy and other ~= rival then
+			sendEvent(other.player, "maskseen", spy.name .. " unmasked " .. rival.name, nil)
+		end
+	end
+end
+
 local function handleContextAction(spy: SpyEntity)
 	if inIntermission then
 		return
@@ -1443,7 +1506,14 @@ local function handleContextAction(spy: SpyEntity)
 		end
 	end
 
-	-- 2. Pickup dropped package
+	-- 2. Take the mask off a rival who has been caught out
+	local rival = caughtRival(spy, pos, reach)
+	if rival then
+		unmask(spy, rival)
+		return
+	end
+
+	-- 3. Pickup dropped package
 	if activeHeist.packageState == "dropped" and packageDropPosition then
 		if (packageDropPosition - pos).Magnitude <= reach then
 			processHeistEvents(Heist.pickup(activeHeist, spy.id, Config.Heist))
@@ -1451,7 +1521,7 @@ local function handleContextAction(spy: SpyEntity)
 		end
 	end
 
-	-- 3. Crack main vault
+	-- 4. Crack main vault
 	if activeHeist.vaultOpen and activeHeist.packageState == "vault" then
 		local vp = activeHandles.vault.position
 		if (vp - pos).Magnitude <= reach + 2 and math.abs(vp.Y - pos.Y) < 6 then
@@ -1838,11 +1908,17 @@ local function stepGuards(spy: SpyEntity, pos: Vector3, dt: number)
 	end
 end
 
-local function driveCrowdAgent(agent: Crowd.Agent, humanoid: Humanoid, root: BasePart, lastSerial: number): number
+local function driveCrowdAgent(
+	agent: Crowd.Agent,
+	humanoid: Humanoid,
+	root: BasePart,
+	lastSerial: number,
+	caught: boolean?
+): number
 	local pos = root.Position
 	Crowd.sync(agent, pos.X, pos.Y - 3, pos.Z)
 	local rig = root.Parent
-	local pose = if agent.state == "stun" then "stun" else nil
+	local pose = if agent.state ~= "stun" then nil elseif caught then "caught" else "stun"
 	if rig and rig:GetAttribute("Pose") ~= pose then
 		rig:SetAttribute("Pose", pose)
 	end
@@ -1935,7 +2011,12 @@ end
 local function develop()
 	local rivals = 0
 	for _, spy in spies do
-		if spy.bot and Photo.blurred(photo, spy.id, Config.Photo) then
+		local hs = activeHeist.spies[spy.id]
+		local up = hs ~= nil and not hs.downed
+		if up and Photo.blurred(photo, spy.id, Config.Photo) then
+			spy.caughtUntil = os.clock() + Config.Photo.HoldRival
+		end
+		if up and spy.bot and Photo.blurred(photo, spy.id, Config.Photo) then
 			rivals += 1
 			broadcastPing(spy.model, getSpyPosition(spy), "moved", Config.Photo.HoldRival)
 			if spy.agent then
@@ -2015,6 +2096,10 @@ local function closestPromptLabel(spy: SpyEntity): (string, string, Vector3?)
 				return "SLIP OUT", "Carry the case to the car", extract.position
 			end
 		end
+	end
+	local rival = caughtRival(spy, pos, Config.InteractRange)
+	if rival then
+		return "TAKE THE MASK", rival.name, getSpyPosition(rival)
 	end
 	if activeHeist.packageState == "dropped" and packageDropPosition then
 		if (packageDropPosition - pos).Magnitude <= Config.InteractRange then
@@ -2928,7 +3013,8 @@ function GameService.init()
 				end
 				for _, spy in spies do
 					if spy.bot and spy.agent and spy.model and spy.humanoid and spy.root then
-						spy.lastSerial = driveCrowdAgent(spy.agent, spy.humanoid, spy.root, spy.lastSerial)
+						local caught = os.clock() < (spy.caughtUntil or 0)
+						spy.lastSerial = driveCrowdAgent(spy.agent, spy.humanoid, spy.root, spy.lastSerial, caught)
 						updateBotBrain(spy, stepDt)
 					elseif spy.autopilot and spy.autopilotAgent and spy.model and spy.humanoid and spy.root then
 						spy.lastSerial = driveCrowdAgent(spy.autopilotAgent, spy.humanoid, spy.root, spy.lastSerial)
