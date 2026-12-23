@@ -63,7 +63,7 @@ Room.star = star
 -- a cushion, 2 x 2 wide: plump in the middle, thin at the seam, with ears. Used on the bed and as the mountains of the dream.
 -- stuff: cut from this cloth of the quilt (Cloth.cell); otherwise the picture is laid over it from the sides
 local function cushion(b: B, piping: Color3, ears: number, round: number, stuff: number?)
-	local n = if stuff then 24 else 20
+	local n = if stuff then 24 else 30
 	local function spot(i: number, j: number, side: number): (Vector3, Color3)
 		local s, t = i / n * 2 - 1, j / n * 2 - 1
 		local h = ((1 - abs(s) ^ 2.6) * (1 - abs(t) ^ 2.6)) ^ 0.44
@@ -74,7 +74,7 @@ local function cushion(b: B, piping: Color3, ears: number, round: number, stuff:
 		local edge = math.max(abs(s), abs(t))
 		local along = if abs(s) > abs(t) then t else s
 		local pucker = sin(along * 17 + side * 2 + sin(along * 5) * 2)
-			* 0.05
+			* 0.036
 			* math.clamp((edge - 0.45) * 2.4, 0, 1)
 			* h
 		local crease = math.noise(s * 2.2 + side, t * 2.2, 4) * 0.13 * h
