@@ -130,7 +130,7 @@ local function cloth(f: Face, dye: Dye, way: Vector3): buffer
 			local i = (py * n + px) * 4
 			local r, g, b
 			if dy < -0.5 then
-				r, g, b = und.R, und.G, und.B
+				r, g, b = 0.56, 0.6, 0.86 -- the sheets go on for ever
 			else
 				local t1, t2 = edge(-0.02, 0.36, dy), edge(0.3, 0.95, dy)
 				r = low.R + (mid.R - low.R) * t1
@@ -163,6 +163,8 @@ local function cloth(f: Face, dye: Dye, way: Vector3): buffer
 				s *= clamp(0.66 + 0.5 * z, 0.2, 1.3)
 				r, g, b = r + glow.R * s, g + glow.G * s, b + glow.B * s
 				r, g, b = r + (und.R - r) * t0, g + (und.G - g) * t0, b + (und.B - b) * t0
+				local t9 = 1 - edge(-0.5, -0.2, dy)
+				r, g, b = r + (0.56 - r) * t9, g + (0.6 - g) * t9, b + (0.86 - b) * t9
 				-- gathered into a ring, and a warm light behind it: the way you came
 				if dy > 0.93 then
 					local c = edge(0.982, 0.997, dy)
