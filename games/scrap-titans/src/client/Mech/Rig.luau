@@ -66,12 +66,14 @@ export type Rig = {
 	parts: { BasePart },
 	boss: boolean,
 	still: boolean,
-	ghost: boolean, -- thinned out because it stands between the camera and the player
+	ghost: boolean, -- thinned out because it stands in front of the player or the crosshair
+	ghostAt: number, -- os.clock of the next look
 	name: string,
 }
 
 local Rig = {}
 Rig.All = {} :: { [number]: Rig }
+Rig.Sight = 0 -- how far from the camera the foe under the crosshair is; 0 without one
 Rig.OnStomp = nil :: ((rig: Rig, pos: Vector3, force: number) -> ())?
 Rig.OnSwing = nil :: ((rig: Rig) -> ())?
 Rig.OnLift = nil :: ((rig: Rig) -> ())?
@@ -251,6 +253,7 @@ local function build(model: Model, root: BasePart, id: number)
 		boss = model:GetAttribute("Boss") == true,
 		still = still,
 		ghost = false,
+		ghostAt = 0,
 		name = name,
 	}
 	local rootCf = root.CFrame
@@ -599,13 +602,23 @@ local function pose(rig: Rig, dt: number, now: number, eye: Vector3)
 		if rig.side == "own" and not rig.still then
 			mine = rig.pos
 		end
-		if rig.side ~= "own" and not rig.still then
+		if rig.side ~= "own" and not rig.still and now >= rig.ghostAt then
+			rig.ghostAt = now + 0.1
 			local ghost = (rig.pos - eye).Magnitude < (if rig.ghost then 20 else 18)
 			-- so does a squadmate standing in the line from the camera to you
 			if not ghost and rig.side ~= "foe" and mine then
 				local line = mine - eye
 				local t = (rig.pos - eye):Dot(line) / math.max(1, line:Dot(line))
 				ghost = t > 0 and t < 0.95 and (rig.pos - eye - line * t).Magnitude < (if rig.ghost then 9 else 7.5)
+				-- and one that covers the crosshair, just ahead of you or anywhere before your target
+				local cam = workspace.CurrentCamera
+				if not ghost and cam then
+					local ray = cam.CFrame.LookVector
+					local ahead = (rig.pos - eye):Dot(ray)
+					ghost = ahead > 0
+						and ahead < math.max(line.Magnitude + 30, Rig.Sight - 6)
+						and (rig.pos - eye - ray * ahead).Magnitude < (if rig.ghost then 8.5 else 7)
+				end
 			end
 			if ghost ~= rig.ghost then
 				rig.ghost = ghost

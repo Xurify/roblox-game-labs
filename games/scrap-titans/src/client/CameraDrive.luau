@@ -236,13 +236,15 @@ function CameraDrive.dash()
 	pendingBoost = true
 end
 
+-- As far down as the view goes: low enough to aim at any mech beside you, with the skyline still in the frame.
+local LOWEST = -0.42
 local function look(dx: number, dy: number, k: number)
 	if mode == "garage" then
 		garageYaw -= dx * k * 1.2
 		garagePitch = math.clamp(garagePitch - dy * k, -1.2, 0.05)
 	else
 		yaw -= dx * k * CameraDrive.Sensitivity
-		pitch = math.clamp(pitch - dy * k * 0.85 * CameraDrive.Sensitivity, -0.5, 0.42)
+		pitch = math.clamp(pitch - dy * k * 0.85 * CameraDrive.Sensitivity, LOWEST, 0.42)
 	end
 end
 
@@ -373,18 +375,18 @@ local function chase(cam: Camera, mine: Model, core: BasePart, dt: number)
 		CameraDrive.face(f)
 	end
 	yaw += axis(Enum.KeyCode.Left, Enum.KeyCode.Right) * dt * 1.7
-	pitch = math.clamp(pitch + axis(Enum.KeyCode.Up, Enum.KeyCode.Down) * dt * 0.9, -0.5, 0.42)
+	pitch = math.clamp(pitch + axis(Enum.KeyCode.Up, Enum.KeyCode.Down) * dt * 0.9, LOWEST, 0.42)
 	if padLook.Magnitude > 0 then
 		look(padLook.X, -padLook.Y, dt * 2.6)
 	end
 	local boss = mode == "raid"
 	local rot = CFrame.fromOrientation(pitch, yaw, 0)
-	local pivot = core.Position + Vector3.new(0, 5.2, 0)
+	local pivot = core.Position + Vector3.new(0, 4.4, 0)
 	lastFocus = CFrame.new(pivot)
 	local back = dist + (if boss then 5 else 0)
 	local side = rot:VectorToWorldSpace(Vector3.new(7.4, 0, 0))
 	-- Looking down turns the head more than it lifts the camera, so the far side of the yard stays in the frame.
-	local lift = CFrame.fromOrientation(if pitch < -0.1 then -0.1 + (pitch + 0.1) * 0.45 else pitch, yaw, 0)
+	local lift = CFrame.fromOrientation(if pitch < -0.1 then -0.1 + (pitch + 0.1) * 0.2 else pitch, yaw, 0)
 	local want = lift:VectorToWorldSpace(Vector3.new(0, 1.6, back)) + side
 	wallParams.FilterDescendantsInstances = { mine }
 	local map = workspace:FindFirstChild("Map")

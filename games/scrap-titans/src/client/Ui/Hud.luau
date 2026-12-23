@@ -685,6 +685,45 @@ local function plateFor(rig: Rig.Rig): Plate
 	return p
 end
 
+type Spot = { p: Plate, x: number, y: number, rank: number }
+-- One name per spot: where two tags would touch, the nearer machine keeps its own, and none sits on a stamp.
+-- (BillboardGui.MaxDistance hid every plate in the arena: there is no character to measure from.)
+local function thinPlates(cam: Camera)
+	local list: { Spot } = {}
+	for _, p in plates do
+		local at = p.host.Position
+		local d = (at - cam.CFrame.Position).Magnitude
+		local v, seen = cam:WorldToScreenPoint(at)
+		if d < p.reach and seen then
+			-- a rival's red tag comes first; a tag already up is not swapped for one a step closer
+			local rank = (if p.reach > 300 then 0 else d) * (if p.gui.Enabled then 0.8 else 1)
+			table.insert(list, { p = p, x = v.X, y = v.Y, rank = rank })
+		else
+			p.gui.Enabled = false
+		end
+	end
+	table.sort(list, function(a: Spot, b: Spot): boolean
+		return a.rank < b.rank
+	end)
+	local word = onShow
+	for i, a in list do
+		local clear = true
+		for k = 1, i - 1 do
+			local b = list[k]
+			if b.p.gui.Enabled and math.abs(a.x - b.x) < 150 and math.abs(a.y - b.y) < 46 then
+				clear = false
+				break
+			end
+		end
+		if clear and word and word.Parent then
+			local mid = word.AbsolutePosition + word.AbsoluteSize / 2
+			clear = math.abs(a.x - mid.X) > word.AbsoluteSize.X / 2 + 90
+				or math.abs(a.y - mid.Y) > word.AbsoluteSize.Y / 2 + 30
+		end
+		a.p.gui.Enabled = clear
+	end
+end
+
 local grabTag: BillboardGui
 local grabPart: Part
 local grabWord: TextLabel
@@ -897,6 +936,7 @@ local function inboundLimb(id: number): BasePart?
 end
 
 local slow = 0
+local thinAt = 0
 local lastTarget, targetSeen = nil :: Model?, 0
 local fightStart = 0
 local shotTotal = 0
@@ -943,8 +983,6 @@ local function step(dt: number)
 		else
 			local at = r.pos + Vector3.new(0, if r.boss then 26 else 8.6, 0)
 			p.host.CFrame = CFrame.new(at)
-			-- BillboardGui.MaxDistance hid every plate in the arena (there is no character to measure from).
-			p.gui.Enabled = cam ~= nil and (at - cam.CFrame.Position).Magnitude < p.reach
 			if p.bar then
 				p.bar.Size = UDim2.fromScale(math.clamp((r.model:GetAttribute("Health") :: number?) or 1, 0, 1), 1)
 			end
@@ -983,7 +1021,12 @@ local function step(dt: number)
 			plateFor(r)
 		end
 	end
+	if cam and now >= thinAt then
+		thinAt = now + 0.15
+		thinPlates(cam)
+	end
 	local t = CameraDrive.Target
+	Rig.Sight = if t then t.dist else 0
 	if t then
 		lastTarget = t.model
 		targetSeen = now

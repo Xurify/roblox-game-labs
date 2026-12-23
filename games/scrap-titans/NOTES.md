@@ -52,6 +52,9 @@
 - The aim ray starts level with your own mech (`aimPoint`). Before, an ally between it and the camera could turn the mech round.
 - Thrown limbs (`Club.throw`, `Club.hurl`, `Config.Club`): a bot winds up for 0.8 s (`throwwarn`) before it lets go, and only at 24 to 105 studs with a clear line. A bot that holds your own arm steps back for room and throws first (`Brain.throwsLimb`, `Bots.arm`). A catch opens 0.45 s before contact. A caught limb is `Hot` for 4 s and hits 1.6 times as hard.
 - A bot that shot your arm off looks only for that arm for 14 s, then takes any limb again.
-- The chase camera looks down 0.5 rad at most, so the skyline and the target stay in view.
+- The chase camera looks down 0.42 rad at most (`LOWEST` in `CameraDrive.luau`) and hardly climbs while it does, so the skyline and the target stay in view.
+- A squadmate that covers you or the crosshair is thinned out, as far as the foe under the crosshair (`Rig.Sight`). Fading only 30 studs past the player did not help: 3.2% of the fight stayed blocked.
+- `thinPlates` in `Hud.luau` shows one name where two would touch, and none under a stamp.
+- Sound in a fight goes through `hear` in `Fx.luau`. Pass `mine` for what the player does or suffers. Everyone else shares one lane for crashes and one for small noises. A new effect that calls `Sfx.play` directly plays for all ten mechs.
 - `News` shows one strip at a time. The rest wait, a strip about the same event replaces the old one, and a `warn` jumps the queue because it answers a press. `News.lift` moves the strips above THE BOX while it is open.
 - In a rematch the server sets `Rival` on the rival's model. `plateFor` in `Hud.luau` draws that name on a red tag seen from 600 studs.
