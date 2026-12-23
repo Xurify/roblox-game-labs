@@ -4,6 +4,23 @@ You captain a six-legged sailing ship that walks across a comic-book desert. Rai
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/sandsail-corsairs/1-title.jpg" alt=""><br>Raid, haul, get home rich.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/sandsail-corsairs/2-broadside.jpg" alt=""><br>A raider scout is crippled. Walk over it for double plunder.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/sandsail-corsairs/3-saffron-jack.jpg" alt=""><br>Saffron Jack, camped on your old wreck.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/sandsail-corsairs/4-tower.jpg" alt=""><br>The signal tower: go home with half, or push on for all of it.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/sandsail-corsairs/5-shipyard.jpg" alt=""><br>The shipyard. Sails, legs, guns, hull, harpoon and hold.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/sandsail-corsairs/6-haul.jpg" alt=""><br>Home with last voyage's cargo.</td>
+</tr>
+</table>
+
 ## The loop
 1. **Set sail.** One button on the title, one press on `F`.
 2. **Raid.** The compass strip shows wrecks, crates and raiders with real distances.

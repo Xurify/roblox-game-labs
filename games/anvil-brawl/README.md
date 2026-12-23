@@ -4,6 +4,23 @@ Original Roblox weapon-forging physics brawler built from code (Rojo + strict Lu
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/anvil-brawl/1-title.jpg" alt=""><br>The forge festival on the lip of a volcano. One button lights the forge.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/anvil-brawl/2-forge.jpg" alt=""><br>The forge. Snap parts onto the grid and the hammer slams them together.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/anvil-brawl/3-pit.jpg" alt=""><br>The Pit: waves of living scrap. Cash out in time or get flattened.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/anvil-brawl/4-duel.jpg" alt=""><br>A duel with Rivet, the rival who keeps forging something better.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/anvil-brawl/5-colossus.jpg" alt=""><br>The Furnace Colossus. Get out of the pink circle, then hit back.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/anvil-brawl/6-arenas.jpg" alt=""><br>Three places to take a weapon: the Pit, the Colossus and the Duel Ring.</td>
+</tr>
+</table>
+
 ## Play in Roblox Studio
 1. Run `bash scripts/check.sh` to format-check, lint, type-check, build `build/anvil-brawl.rbxl`, and run all Lune specs.
 2. Double-click `build/anvil-brawl.rbxl` to open it in Roblox Studio, then press **Play (F5)**.

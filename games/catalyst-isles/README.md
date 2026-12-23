@@ -4,6 +4,23 @@ An original Roblox elemental-gauntlet battlegrounds and co-op raid prototype bui
 
 Where the idea, the look and the loop come from, with links: [INSPIRATION.md](INSPIRATION.md).
 
+## In pictures
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/catalyst-isles/1-title.jpg" alt=""><br>The title drifts over the sea towards the island observatory.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/catalyst-isles/2-first-throw.jpg" alt=""><br>The first thing you do: burn the green urn under the light.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/catalyst-isles/3-chain.jpg" alt=""><br>Fire meets toxic gas: Dragonfire, four links long.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/catalyst-isles/4-steam-burst.jpg" alt=""><br>Frost meets fire: a Steam Burst, four links long.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="../../docs/pictures/catalyst-isles/5-meltwater.jpg" alt=""><br>The ground takes part too: ice, water, oil and grass all react.</td>
+<td width="50%" valign="top"><img src="../../docs/pictures/catalyst-isles/6-bank.jpg" alt=""><br>Walk your shards to a shrine to keep them. The slate shows your longest chain.</td>
+</tr>
+</table>
+
 ## Core Loop
 **A first visit starts calm.** Until you have banked once (or six minutes have passed) the town holds only the urns with their three rivals, then one weak rookie at a time. Nobody else can hurt you. After that first bank up to three rivals land, one by one; from the second visit on it is the full free-for-all.
 
