@@ -301,11 +301,11 @@ function Haul.show(data: any)
 		if lost and lying > 0 then "STILL IN YOUR WRECK" elseif lost then "BROUGHT HOME" else "THIS HAUL",
 		24,
 		C.plum,
-		{ Position = UDim2.fromOffset(476, 118), Size = UDim2.fromOffset(400, 28), ZIndex = 23 }
+		{ Position = UDim2.fromOffset(476, 109), Size = UDim2.fromOffset(400, 28), ZIndex = 23 }
 	)
 	-- type stops at 100, so the number sits in a frame that is scaled up
 	local bigger =
-		Theme.frame(page, { Position = UDim2.fromOffset(474, 134), Size = UDim2.fromOffset(350, 96), ZIndex = 23 })
+		Theme.frame(page, { Position = UDim2.fromOffset(474, 141), Size = UDim2.fromOffset(350, 96), ZIndex = 23 })
 	local blow = Instance.new("UIScale")
 	blow.Scale = 1.5
 	blow.Parent = bigger
