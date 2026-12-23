@@ -114,7 +114,7 @@ Raid derelicts, trade broadsides with rival captains, and get home before your h
 
 Throw fire, frost, storm, toxic, wind and stone at rivals, urns and the ground. Water, oil, grass and ice all react, and every link in the chain rings one note higher.
 
-**What makes it its own:** One Spark, a daily courtyard of urns that is the same for everyone. You get one throw. How many break?
+**What makes it its own:** One Spark, a row of courtyards full of urns. You get one throw for each. Break enough and the next court opens. How many can you reach?
 
 **Next idea:** rivals who bait you and break your chains.
 
