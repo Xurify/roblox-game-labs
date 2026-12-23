@@ -68,6 +68,7 @@ Rules that keep it playable:
 
 ## Traps we fell into
 - Snapshots (`State`) may arrive late or in the wrong order. Whether somebody came or left is only told by `Tell` (`hello`, `left`). Before, a friend who came a moment later was invisible for the whole evening.
+- A `Spherecast` that starts inside a part does not hit that part. The camera therefore first feels its way up from the middle of the body (`Eye.low`), and goes back level under low ceilings (`Eye.flat`).
 - `BEAT back` in a lab log means that the server pulled the player back. It should never be there (`Round.fair`).
 - What only the server fills in (`Round.act`, `Round.tick`) is empty in the mirror. The line about the cup asked `p.did` there and was never shown.
 - Angles: camera and people use `CFrame.Angles(0, yaw, 0)` (0 looks to -z). The cat and "put down" use `atan2(dz, dx)` (0 looks to +x).

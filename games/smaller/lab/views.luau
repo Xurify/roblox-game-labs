@@ -71,13 +71,16 @@ return function(Lab)
 		Lab.log("VIEWS", string.format("size %.0f: %d of %d views squeezed, %.1f %%", h, bad, n, bad / n * 100), table.concat(out, " | "))
 	end
 	-- along the three ways, thumb-sized, looking where you go: here are the tunnels and the little door
-	for _, way in Room.Ways do
+	local ways = table.clone(Room.Ways) :: { any }
+	table.insert(ways, { id = "door", line = { { 440, 0.5, 150 }, { Room.Door.inside, 0.5, 150 } } })
+	for _, way in ways do
+		local step = if way.id == "door" then 0.5 else 1.5
 		local n, squeezed, through, out = 0, 0, 0, {}
 		for i = 1, #way.line - 1 do
 			local a = Vector3.new(way.line[i][1], way.line[i][2], way.line[i][3])
 			local b = Vector3.new(way.line[i + 1][1], way.line[i + 1][2], way.line[i + 1][3])
-			for k = 0, math.floor((b - a).Magnitude / 1.5) do
-				local at = a + (b - a).Unit * k * 1.5 - Vector3.new(0, 0.5, 0)
+			for k = 0, (b - a).Magnitude // step do
+				local at = a + (b - a).Unit * k * step - Vector3.new(0, 0.5, 0)
 				Eye.yaw, Eye.pitch = math.atan2(a.X - b.X, a.Z - b.Z), -0.12
 				Eye.jump()
 				for _ = 1, 3 do

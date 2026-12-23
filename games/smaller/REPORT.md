@@ -13,7 +13,7 @@ You are shrinking. Grab something while you are big and carry it to the tiny tow
 1. **0 s.** The town. Press Play.
 2. **1 s.** You stand in front of a shelf, four things shine. Walk up, press E. From now on you shrink, the size stands on top.
 3. **10 s.** Pull the red lever by the tree (hold E). A line of lights runs to the little door: your way is open.
-4. **15 s.** Drink the cup on the chest. You shrink quickly, the room becomes huge.
+4. **15 s.** Drink the cup on the chest (a line tells you). You shrink quickly, the room becomes huge.
 5. **40 s.** Step onto the wagon when the train stops at the tree. It takes you past the rug and through the wall into the hall.
 6. **70 s.** Get off, run to the little door. If the cat comes: a red circle shows where it lands. Stop or turn when the circle stands still.
 7. **90 s.** The town comes running, your thing gets its place, something new is on the shelf, press Again.
@@ -35,7 +35,21 @@ F2 or the small T opens the tester panel (only in Studio).
 There is no shop, no daily timer and no trading, as asked.
 
 ## 4. What was measured
-FINALTABLE
+In a hidden Studio on this PC with real key presses (the two players are walked by a script), and with simulated players. The commands are in NOTES.md.
+
+| What | Result |
+|---|---|
+| Three evenings in a row, as a new player | home every time: train 116 s without the cup, high way 84 s with one theft, inside the wall 57 s. Lamp, snow globe and teacup stand in the town |
+| First thing in the hand | after 1 s with keys, after 5.6 s at the latest with simulated players (7.1 s for slow ones) |
+| Who prepares a way arrives with the thing | biscuit 86 %, drawers and ruler 89 %, train 93 % (wanted: 75 to 90 %) |
+| Who prepares nothing | 18 % (wanted: at most 35 %) |
+| A slow newcomer in the first evening who pulls the lever | 100 % |
+| 200 evenings of random keys, every second one with the heavy clock | nobody stuck |
+| Does the picture shake | walking straight at five sizes the speed of the camera changes by 0 to 1 % from frame to frame, 4 % at worst |
+| Camera | CAMERALINE |
+| Two players on one server | both see each other, one lifts the other and puts them down, no errors |
+| Phone (iPhone XR) | a whole evening in 50 s, no text too small, nothing overlaps |
+| Script errors in all runs | 0 |
 
 `bash scripts/check.sh` passes: format, lint, types, build, 36 tests of the rules and 108 simulated evenings.
 
@@ -45,6 +59,6 @@ Yes, for three reasons that were seen in play: each thing stands in the town aft
 ## 6. Known gaps
 1. **Shorter than planned.** Somebody who knows the game needs 45 to 110 s for an evening, a slow newcomer 2 to 4 minutes (simulated). The plan said 5 to 6. More waiting would not make it better; more rooms or a second thing to fetch would.
 2. **Nobody has played it with a mouse, a gamepad or a real finger, and nobody has listened to the sounds.** The lab cannot do either.
-3. **The wait.** Who has opened a way and does not find the cup waits up to 65 s to become small.
+3. **The wait.** Who has opened a way and does not drink the cup waits up to 65 s to become small. A line now says so in the first three evenings; before today it never appeared.
 4. The heavy clock gets home in only 48 % of the evenings on two of the three ways. Meant as the hard one; perhaps too hard.
 5. Up to three friends can wait up to two minutes at the end card for somebody who came in late.
