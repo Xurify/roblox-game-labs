@@ -156,7 +156,8 @@ end
 -- Puts a character somewhere. hold: it stays put until the client has built the ground under it.
 local function stand(m: Member, at: Vector3, yaw: number, hold: boolean)
 	local player = m.player
-	if not player.Character or not root(player) then
+	local old = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not old or old.Health <= 0 or not root(player) then
 		player:LoadCharacterAsync()
 	end
 	local c = player.Character
@@ -308,7 +309,18 @@ function Group.begin(self: Group, m: Member, night: any)
 	if m.playing or self.busy then
 		return
 	end
-	if self.run then
+	local run = self.run
+	if run and run.state == "out" then
+		-- friends look at their result: on to the next night together
+		local who: { Member } = { m }
+		for _, o in self.members do
+			if o.playing then
+				table.insert(who, o)
+			end
+		end
+		start(self, who, (self.plan :: Contract.Night).night + 1)
+		return
+	elseif run then
 		enter(self, m, "join")
 		tellPeople(self)
 		return
@@ -377,10 +389,20 @@ function Group.restart(self: Group, m: Member)
 	end
 end
 
-function Group.pause(self: Group, _m: Member, on: boolean)
+function Group.pause(self: Group, m: Member, on: boolean)
 	local run = self.run
-	if run then
+	if run and m.playing then
 		Run.pause(run, on, now())
+		local r = root(m.player)
+		local p = Run.player(run, m.id)
+		if r and m.built and p and p.where ~= "down" then
+			r.Anchored = run.pausedAt ~= nil
+			if not r.Anchored then
+				pcall(function()
+					r:SetNetworkOwner(m.player)
+				end)
+			end
+		end
 	end
 end
 
@@ -484,7 +506,16 @@ end
 
 local function follow(self: Group, run: Run.Run, house: Contract.Night, m: Member, t: number)
 	local r = root(m.player)
-	if not r or not m.built then
+	if not m.built then
+		return
+	end
+	local hum = m.player.Character and m.player.Character:FindFirstChildOfClass("Humanoid")
+	if not r or not hum or hum.Health <= 0 then
+		-- somebody reset their character: counts as caught, and brings a new body
+		local p = Run.player(run, m.id)
+		if p and p.where == "in" then
+			Run.caught(run, m.id, m.id, 0, p.x, p.z, t)
+		end
 		return
 	end
 	if r.Position.Y < self.origin.Y - 9 then
