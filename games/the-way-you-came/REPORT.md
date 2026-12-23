@@ -42,9 +42,11 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 
 | What | Result |
 |---|---|
-| Night 1, from the doorstep to outside | 44 s, first try, 23 buttons, three stars, Nell's scarf |
-| Night 2, with a trap and waiting before a narrow piece | 59 s, first try, 26 buttons, one star, Otis's hat, one doll broken by the trap |
-| Night 3, with lever and gate | 74 s, first try, 23 buttons, two stars, June's lantern, the dolls opened the gate four times |
+| Night 1, from the doorstep to outside | 47 s, first try, 18 buttons, three stars, Nell's scarf |
+| Night 2, with a trap and waiting before a narrow piece | 62 s, first try, 23 buttons, two stars, Otis's hat, one doll broken by the trap for 5 buttons |
+| Night 2, running at the front door the moment it opens | Caught there three times out of three, 8 to 10 studs inside |
+| Night 3, with lever and gate | 62 s, first try, 21 buttons, two stars, June's lantern |
+| Front door, standing 7 studs to the side | Opened 1.0 s before the doll, which stood on the porch. It went past 7 studs away, out 2.6 s after its step |
 | Night 4, dark, with two traps | 89 s, first try, 30 buttons, one star, Pip's wings, two dolls broken by traps |
 | Night 5 | 133 s, first try, 45 buttons, two stars, wooden hands, two dolls broken by traps and two by a crash. It stood still for a moment once, then went on |
 | Caught, back on the porch | 2.24 s, on a phone screen 2.21 s |
@@ -56,7 +58,7 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | Ending of night 5, title with everybody at the fire, Play again | Works |
 | Two players | Joined in the middle, one caught and back after 15 s, both out together, both in night 2 |
 
-The checks (`scripts/check.sh`): format, lint, types, build and 45 tests pass.
+The checks (`scripts/check.sh`): format, lint, types, build and 55 tests pass.
 
 ## 5. Not tested
 
