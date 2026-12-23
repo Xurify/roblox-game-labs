@@ -67,7 +67,7 @@ function Session.simulate(deps: any, p: any, opts: Options): Outcome
 	local rookie = p.Sessions < cfg.Match.RookieSessions -- login() below makes this session N+1
 	local streak = Economy.login(cfg, p, opts.t0)
 	if streak > 0 then
-		beat(1, "reward", "Daily streak")
+		beat(1, "reward", "Daily visit")
 	end
 	-- spawn in the lodge; the deploy prompt pulses immediately, auto-deploy after the countdown
 	local now = cfg.Match.DeployCountdown
