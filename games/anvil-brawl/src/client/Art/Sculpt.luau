@@ -64,7 +64,7 @@ end
 
 type PlateRing = { r0: number, r1: number, n: number, color: Color3, turn: number?, rivets: boolean?, lift: number? }
 
-local function plates(rings: { PlateRing }, seed: number, gap: number): () -> MeshPart?
+local function plates(rings: { PlateRing }, seed: number, gap: number, material: Enum.Material?): () -> MeshPart?
 	return function()
 		local b = Mesh.new()
 		local rng = Random.new(seed)
@@ -100,7 +100,7 @@ local function plates(rings: { PlateRing }, seed: number, gap: number): () -> Me
 			end
 		end
 		b:shade({ low = 1, high = 1, under = 0.7, grain = 0.09, seed = seed })
-		return b:build({ smooth = 20, material = Metal, uv = 9 })
+		return b:build({ smooth = 20, material = material or Metal, uv = 9 })
 	end
 end
 
@@ -128,8 +128,9 @@ jobs.hubFloor = plates({
 	{ r0 = 27.5, r1 = 33.5, n = 26, color = STONE:Lerp(IRON, 0.6), turn = 0.12 },
 	{ r0 = 33.5, r1 = 38.6, n = 30, color = IRON, rivets = true },
 }, 11, 0.28)
--- arena floors sit darker and cooler than anyone who fights on them
-local DUSK, NIGHT = Color3.fromRGB(92, 136, 176), Color3.fromRGB(62, 100, 142)
+-- arena floors sit darker and cooler than anyone who fights on them, and rough: polished iron mirrors the sunset
+-- and turns as pale as the player
+local DUSK, NIGHT = Color3.fromRGB(56, 84, 116), Color3.fromRGB(38, 62, 94)
 jobs.pitFloor = plates({
 	{ r0 = 0, r1 = 6, n = 6, color = P.TealDark:Lerp(NIGHT, 0.35), rivets = true },
 	{ r0 = 6.6, r1 = 13, n = 10, color = NIGHT, rivets = true },
@@ -138,7 +139,7 @@ jobs.pitFloor = plates({
 	{ r0 = 28, r1 = 35.5, n = 24, color = DUSK, turn = 0.05 },
 	{ r0 = 35.5, r1 = 43, n = 28, color = NIGHT, turn = 0.16, rivets = true },
 	{ r0 = 44.8, r1 = 47, n = 40, color = P.IronPale },
-}, 12, 0.34)
+}, 12, 0.34, Enum.Material.Concrete)
 jobs.bossFloor = plates({
 	{ r0 = 0, r1 = 8, n = 6, color = NIGHT:Lerp(P.EmberDeep, 0.25), rivets = true },
 	{ r0 = 8.8, r1 = 17, n = 12, color = NIGHT, rivets = true },
@@ -146,14 +147,14 @@ jobs.bossFloor = plates({
 	{ r0 = 26.8, r1 = 36, n = 22, color = NIGHT, turn = 0.2, rivets = true },
 	{ r0 = 36, r1 = 46.5, n = 26, color = DUSK, turn = 0.05 },
 	{ r0 = 48.4, r1 = 51, n = 40, color = P.IronPale },
-}, 13, 0.4)
+}, 13, 0.4, Enum.Material.Concrete)
 jobs.duelFloor = plates({
 	{ r0 = 0, r1 = 5, n = 6, color = P.Teal:Lerp(P.IronDark, 0.45), rivets = true },
 	{ r0 = 5.4, r1 = 12, n = 10, color = NIGHT, rivets = true },
 	{ r0 = 12, r1 = 19, n = 16, color = DUSK, turn = 0.1 },
 	{ r0 = 19, r1 = 24, n = 20, color = NIGHT, turn = 0.2, rivets = true },
 	{ r0 = 25, r1 = 27, n = 28, color = P.IronPale },
-}, 14, 0.3)
+}, 14, 0.3, Enum.Material.Concrete)
 
 -- Crater wall: one quarter arc; four copies ring the lake, with a notch cut towards the sunset.
 for q = 1, 4 do

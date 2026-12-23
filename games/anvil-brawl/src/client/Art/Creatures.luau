@@ -336,30 +336,40 @@ jobs.smith_body = function() -- shirt, tinted per smith
 	b:shade({ low = 0.8, high = 1.08 })
 	return b:build({ smooth = 50, material = Smooth })
 end
--- slate hide, not tan: smiths must not share the lava's colour
+-- slate hide, not tan: smiths must not share the lava's colour. Your own side wears pale teal instead: a clear
+-- step above the dark floor and the black boss, and a step below the player's cream.
 local HIDE, HIDE_DARK = rgb(74, 78, 108), rgb(48, 50, 72)
-jobs.smith_apron = function()
+local ALLY, ALLY_DARK, ALLY_SHIRT = rgb(102, 190, 178), rgb(54, 120, 116), rgb(76, 154, 148)
+local function dressed(name: string, sculpt: (hide: Color3, dark: Color3) -> MeshPart?)
+	jobs["smith_" .. name] = function()
+		return sculpt(HIDE, HIDE_DARK)
+	end
+	jobs["ally_" .. name] = function()
+		return sculpt(ALLY, ALLY_DARK)
+	end
+end
+dressed("apron", function(hide: Color3, dark: Color3)
 	local b = Mesh.new()
 	local function ring(y: number, w: number, d: number)
 		return Mesh.ring(CF(0, y, 0), w, d, 12, 3)
 	end
 	b:loft(
 		{ ring(-1.75, 2.0, 1.5), ring(-1.1, 1.86, 1.4), ring(-0.4, 2.1, 1.48), ring(-0.2, 2.12, 1.48) },
-		HIDE,
+		hide,
 		false,
 		false
 	)
-	b:box(V3(1.4, 1.1, 0.12), 0.04, CF(0, 0.24, -0.72), HIDE)
-	b:lathe({ V2(1.0, -0.62), V2(1.09, -0.55), V2(1.09, -0.35), V2(1.0, -0.28) }, 12, CFrame.identity, HIDE_DARK)
+	b:box(V3(1.4, 1.1, 0.12), 0.04, CF(0, 0.24, -0.72), hide)
+	b:lathe({ V2(1.0, -0.62), V2(1.09, -0.55), V2(1.09, -0.35), V2(1.0, -0.28) }, 12, CFrame.identity, dark)
 	b:box(V3(0.5, 0.44, 0.16), 0.06, CF(0, -0.45, -1.0), P.Brass)
-	b:box(V3(0.7, 0.5, 0.12), 0.05, CF(0.35, -1.1, -0.76), HIDE_DARK)
+	b:box(V3(0.7, 0.5, 0.12), 0.05, CF(0.35, -1.1, -0.76), dark)
 	for _, s in { -1, 1 } do
-		b:box(V3(0.24, 0.9, 0.12), 0.04, CF(s * 0.6, 0.86, -0.62) * ANG(0.42, 0, 0), HIDE_DARK)
+		b:box(V3(0.24, 0.9, 0.12), 0.04, CF(s * 0.6, 0.86, -0.62) * ANG(0.42, 0, 0), dark)
 		Shapes.rivet(b, CF(s * 0.6, 0.62, -0.79) * ANG(-pi / 2, 0, 0), 0.12, P.Brass)
 	end
 	b:shade({ low = 0.8, high = 1.1 })
 	return b:build({ smooth = 40, material = Smooth })
-end
+end)
 jobs.smith_sash = function() -- worn by your side only: a broad teal band over one shoulder
 	local b = Mesh.new()
 	local TEAL = rgb(74, 232, 206)
@@ -397,20 +407,20 @@ jobs.smith_head = function()
 	b:shade({ low = 0.86, high = 1.08, grain = 0.03 })
 	return b:build({ smooth = 50, material = Smooth })
 end
-jobs.smith_glove = function()
+dressed("glove", function(hide: Color3, dark: Color3)
 	local b = Mesh.new()
-	b:blob(V3(0.78, 0.78, 0.86), 1, nil, HIDE)
-	b:lathe({ V2(0.3, 0.2), V2(0.46, 0.34), V2(0.5, 0.62), V2(0.4, 0.66) }, 9, nil, HIDE_DARK)
+	b:blob(V3(0.78, 0.78, 0.86), 1, nil, hide)
+	b:lathe({ V2(0.3, 0.2), V2(0.46, 0.34), V2(0.5, 0.62), V2(0.4, 0.66) }, 9, nil, dark)
 	b:shade({ low = 0.86, high = 1.1 })
 	return b:build({ smooth = 40, material = Smooth })
-end
-jobs.smith_boot = function()
+end)
+dressed("boot", function(hide: Color3, dark: Color3)
 	local b = Mesh.new()
-	b:blob(V3(0.86, 0.72, 1.36), 1, CF(0, 0.32, -0.16), HIDE_DARK)
-	b:lathe({ V2(0.38, 0.4), V2(0.44, 1.1), V2(0.5, 1.2), V2(0.46, 1.34) }, 9, nil, HIDE)
+	b:blob(V3(0.86, 0.72, 1.36), 1, CF(0, 0.32, -0.16), dark)
+	b:lathe({ V2(0.38, 0.4), V2(0.44, 1.1), V2(0.5, 1.2), V2(0.46, 1.34) }, 9, nil, hide)
 	b:shade({ low = 0.75 })
 	return b:build({ smooth = 40, material = Smooth })
-end
+end)
 
 ---------------------------------------------------------------------------------------------------- straw dummy
 jobs.dummy_body = function()
@@ -881,7 +891,11 @@ local function adopt(inst: Instance, keep: (any) -> any)
 	local bits: { [string]: Bit } = {}
 	for _, e in PARTS[look] do
 		local name = e[1]
-		local tpl = if name ~= "smith_sash" or model:GetAttribute("Side") == "hero" then templateOf(name) else nil
+		local ally = model:GetAttribute("Side") == "hero"
+		local tpl = if ally or name ~= "smith_sash" then templateOf(name) else nil
+		if ally then
+			tpl = templateOf((string.gsub(name, "^smith_", "ally_"))) or tpl
+		end
 		if tpl then
 			local part = tpl:Clone()
 			part.Anchored = true
@@ -891,7 +905,7 @@ local function adopt(inst: Instance, keep: (any) -> any)
 			part.CastShadow = not string.find(name, "glow")
 			part.Size = tpl.Size * k
 			if name == "smith_body" then
-				part.Color = tint
+				part.Color = if ally then ALLY_SHIRT else tint
 			elseif name == "furnace_body" then
 				part.Color = W:Lerp(tint, 0.4)
 			end
