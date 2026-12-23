@@ -17,14 +17,14 @@
 | Sounds | `src/client/Sound.luau` + `docs/sounds.md` | yes |
 
 ## Things that cost time
-- Behind a `BillboardGui` inside a `ScreenGui` nothing is drawn. It has to sit in PlayerGui itself.
-- The hidden test window sends arrow keys as number keys (KeypadFour, KeypadSix).
+- A `BillboardGui` inside a `ScreenGui` is not drawn. It has to sit in PlayerGui itself.
+- The hidden test window sends arrow keys as number keys (KeypadFour, KeypadSix), and loses keys pressed in the first two or three seconds.
 - The server moves a body 0.4 s after it said so. Until then the client already draws the way, so nobody sees a jump. Keep that order.
 - The bedroom hangs 320 studs above the middle of the dream (`Shared/Place`). Light and fog run on the height of the camera, so there is nothing to switch.
 - The ground is one editable mesh of 65 x 65 points; rows are moved in turn, about 30 whole passes a second.
-
 - `Mesh.loft` closes both ends unless you say `false, false`. A lid on a half tunnel shuts the way in, and from outside it looks like a boulder.
 - Pictures from the test window leave out signs that float above everything. Both robot routes switch that off for the word on a thing (`Offer`).
+- The camera never moves in when something is in the way. Pillows and figures get thin instead (`Dreamland.veil`, `Tuckers.veil`); new big things need the same.
 - A tester skip moves the time of the dream. Whoever lies in somebody's arms is moved with it, or they would wake at once.
 - A test Studio can hang while it starts: nothing but `_wrap.luau` in the folder after three minutes while your own Studio process is running. Stop only that one (its path has your worktree in it) and start again.
 
