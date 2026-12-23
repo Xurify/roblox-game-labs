@@ -1,6 +1,7 @@
 --!strict
 -- Caption: the narrator. Yellow caption boxes for news, a small stack of cream notes for pickups,
 -- and big comic lettering that belongs in the world.
+local UserInputService = game:GetService("UserInputService")
 local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
 local Sfx = require(Client.Kit.Sfx)
@@ -168,6 +169,9 @@ function Caption.guide(text: string?, keys: { string }?)
 	if Caption.quiet then
 		text = nil
 		keys = nil
+	end
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		keys = nil -- no keys to press on a phone
 	end
 	local want = (text or "") .. (if keys then table.concat(keys) else "")
 	if want == guideText then
