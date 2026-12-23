@@ -49,6 +49,7 @@ Rules that keep it playable:
 - **The camera only sees `Look.box` parts** inside `House.folder` and `TownLook.folder`. Fine detail goes through `Look.part`, or the camera jumps at every twig.
 - **Keep readable at 6 cm:** the red circle on every floor (it makes the cat fair), the lines of lights, the little door from the far end of the hall, the wool to climb, the wagon.
 - The four things on the shelf must be seen from the first second, without turning (`Room.Spawn`).
+- Seen in the pictures, for the look: on the way from the little door into the town (x 456 to 472) the camera flies above the low walls and sees black sky for a moment. Nearly every picture of the living room is one single orange-brown.
 - Point lights reach 120 studs (measured in the lab). Highlights: Roblox draws 31 at once, we use up to 11.
 
 ## For the interface and the transitions

@@ -53,6 +53,8 @@ In a hidden Studio on this PC with real key presses (the two players are walked 
 
 `bash scripts/check.sh` passes: format, lint, types, build, 36 tests of the rules and 108 simulated evenings.
 
+**Found and mended today, all seen in the lab first:** a friend who pressed Play a moment later was invisible for the whole evening; the line about the cup never appeared; after a hitch on the train the server pulled you back up to five times; in the little door the camera stayed outside in front of the wall; the townspeople never came running.
+
 ## 5. Do I want to press Again?
 Judged from pictures and logs, no person has played it: I think yes, for three reasons. Each thing stands in the town afterwards and the next one is already shown. The way of last time is closed, so the second evening is a different game. And an evening is short enough to do one more. What does not carry yet: the town itself is three toy houses on an empty yard. The reward is there, but it is not beautiful. That is the first job of the look.
 
