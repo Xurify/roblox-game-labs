@@ -33,6 +33,16 @@ local function settle()
 	end
 end
 
+-- One strip at a time: the next one waits until the last has gone.
+local function nextUp()
+	if #live == 0 and not News.Quiet then
+		local n = table.remove(waiting, 1)
+		if n then
+			News.push(n.kind, n.text)
+		end
+	end
+end
+
 local function drop(f: Frame)
 	local at = table.find(live, f)
 	if at then
@@ -46,6 +56,7 @@ local function drop(f: Frame)
 		)
 		task.delay(0.2, function()
 			f:Destroy()
+			nextUp()
 		end)
 		settle()
 	end
@@ -74,16 +85,24 @@ function News.push(kind: string, text: string)
 			end
 		end
 	end
-	if News.Quiet then
+	for _, n in waiting do
+		if n.text == text then
+			return
+		end
+	end
+	-- "You can't do that" answers a press, so it never queues behind other news.
+	if kind == "warn" and not News.Quiet then
+		for _, f in table.clone(live) do
+			drop(f)
+		end
+	end
+	if News.Quiet or #live > 0 then
 		if #waiting < 4 then
 			table.insert(waiting, { kind = kind, text = text })
 		end
 		return
 	end
 	local l = LOOK[kind] or LOOK.info
-	while #live >= 3 do
-		drop(live[1])
-	end
 	local w = math.clamp(#text * 10.9 + 96, 260, 640)
 	local f = Box.frame(host, { pos = UDim2.fromOffset(-w - 60, #live * 62), size = UDim2.fromOffset(w, 52) })
 	Box.panel(f, l.look, {})
@@ -113,12 +132,14 @@ end
 function News.quiet(on: boolean)
 	News.Quiet = on
 	if not on then
-		local w = waiting
-		waiting = {}
-		for i, n in w do
-			task.delay(0.6 + i * 0.35, News.push, n.kind, n.text)
-		end
+		task.delay(0.8, nextUp)
 	end
+end
+
+-- With the box open the strips run along the top edge, clear of its logo and heading.
+function News.lift(on: boolean)
+	local f = host.Parent :: Frame
+	f.Position = if on then UDim2.fromOffset(124, 20) else UDim2.fromOffset(0, 96)
 end
 
 -- Takes the strips down: the results page says all of it better.

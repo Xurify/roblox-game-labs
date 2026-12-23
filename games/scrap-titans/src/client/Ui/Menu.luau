@@ -250,11 +250,11 @@ local function drawShelf(f: Frame, p: Payload)
 	-- my own kit in the catalogue comes first
 	local listing = p.listing
 	local canPublish = num(p.rank) >= Config.Market.PublishRank
-	local mine = Box.frame(rail, { pos = UDim2.fromOffset(x, 6), size = UDim2.fromOffset(300, 268), z = 4 })
+	local mine = Box.frame(rail, { pos = UDim2.fromOffset(x, 6), size = UDim2.fromOffset(206, 268), z = 4 })
 	Box.panel(mine, "redprint", { size = UDim2.new(1, 6, 1, 8) })
 	Box.title(mine, {
-		text = "YOUR DESIGN",
-		px = 30,
+		text = "YOUR KIT",
+		px = 28,
 		color = Art.Yellow,
 		pos = UDim2.fromOffset(20, 12),
 		size = UDim2.new(1, -40, 0, 40),
@@ -262,22 +262,22 @@ local function drawShelf(f: Frame, p: Payload)
 	})
 	local say = if listing
 		then `{listing.name}\nrented {Box.comma(num(listing.rentals))} times`
-		elseif canPublish then "Others can rent your kit. You get coins each time."
-		else `Opens at rank {Config.Market.PublishRank}. Others rent your kit and you get coins.`
+		elseif canPublish then "Others can rent it. You get coins each time."
+		else `Opens at rank {Config.Market.PublishRank}. Others rent it, you get coins.`
 	Box.text(mine, {
 		text = say,
 		px = 19,
 		color = Art.White,
 		wrap = true,
 		pos = UDim2.fromOffset(20, 54),
-		size = UDim2.new(1, -40, 0, 84),
+		size = UDim2.new(1, -34, 0, 104),
 		z = 4,
 	})
 	local due = if listing then num(listing.pending) else 0
 	if due > 0 then
 		Box.button(mine, {
-			text = `TAKE {Box.comma(due)} COINS`,
-			px = 22,
+			text = `TAKE {Box.comma(due)}`,
+			px = 21,
 			color = "yellow",
 			pos = UDim2.fromOffset(18, 142),
 			size = UDim2.new(1, -36, 0, 54),
@@ -290,7 +290,7 @@ local function drawShelf(f: Frame, p: Payload)
 		})
 	end
 	local pub = Box.button(mine, {
-		text = if listing then "UPDATE IT" else "PUT IT ON SALE",
+		text = if listing then "UPDATE" else "SELL IT",
 		px = 22,
 		color = "cream",
 		pos = UDim2.fromOffset(18, 204),
@@ -303,7 +303,7 @@ local function drawShelf(f: Frame, p: Payload)
 		end,
 	})
 	pub.set(canPublish)
-	x += 318
+	x += 216
 	for i, item in p.market or {} do
 		if not item.isMine then
 			local card = lid(rail, x, 6, tostring(item.name), tostring(item.code), false, `RATED {item.score}`)
@@ -320,7 +320,7 @@ local function drawShelf(f: Frame, p: Payload)
 					send("rent", { listingId = item.id })
 				end,
 			}).set(num(p.coins) >= Config.Market.RentCost)
-			x += 232
+			x += 227
 		end
 	end
 	rail.CanvasSize = UDim2.fromOffset(x, 0)
@@ -773,10 +773,10 @@ local function drawOrders(f: Frame, p: Payload)
 	ticking(
 		Box.text(week, {
 			text = "",
-			px = 18,
+			px = 20,
 			color = BROWN,
 			x = R,
-			pos = UDim2.new(1, -250, 0, 10),
+			pos = UDim2.new(1, -250, 0, 14),
 			size = UDim2.fromOffset(226, 28),
 			z = 4,
 		}),
@@ -784,12 +784,12 @@ local function drawOrders(f: Frame, p: Payload)
 		"%s left"
 	)
 	Box.text(week, {
-		text = "Win a fight to stamp a box",
-		px = 18,
+		text = "Win a fight, stamp a box",
+		px = 20,
 		color = BROWN,
 		x = R,
-		pos = UDim2.new(1, -330, 0, 38),
-		size = UDim2.fromOffset(306, 28),
+		pos = UDim2.new(1, -350, 0, 39),
+		size = UDim2.fromOffset(326, 28),
 		z = 4,
 	})
 	local per = math.ceil(goal / 3)
