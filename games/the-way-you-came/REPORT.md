@@ -45,7 +45,7 @@ F2 (Studio only) jumps to any floor, hands you the key, finishes a floor, lets i
 | First sign of it within 75 s | 60 s |
 | Never more than 45 s without a sign | Longest gap on floor 1: 5 to 10 s |
 | Floor 1 in about 2 minutes | 95 s, by a player who knows the way |
-| A floor loads within 2 s | Floor 1: 0.6 to 1.2 s. Floor 2: 0.2 to 0.4 s. A great floor 9 once took 2.0 s. With three Studios open at once for the two-player test: 1.9 and 2.1 s |
+| A floor loads within 2 s | Floor 1: 0.6 to 1.2 s. Floor 2: 0.2 to 0.4 s. A great floor 9 once took 2.0 s. In the two-player test, with three Studios open at once: 1.0 and 1.1 s, and 1.9 and 2.1 s in an earlier run |
 | No script errors | None on a desktop screen, on a phone screen (iPhone XR), when caught, on a tour of 18 kinds of room, or with two players |
 | Two players, each in their own house | Yes. Different houses, 8,000 studs apart, each with only their own one behind them |
 | The next doorway can be made out in every room with the lamps off | Yes, in all 18 kinds. Measured on the pictures: the door stands out by 49 to 164 of 255 levels of brightness |

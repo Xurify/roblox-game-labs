@@ -294,8 +294,10 @@ function Hud.line(what: string, seconds: number, y: number?)
 	count += 1
 	local me = count
 	one.Text = what
-	one.TextSize = if workspace.CurrentCamera.ViewportSize.Y < 520 then 22 else 30
-	one.Position = UDim2.fromScale(0.5, y or 0.79)
+	local small = workspace.CurrentCamera.ViewportSize.Y < 520
+	one.TextSize = if small then 22 else 30
+	-- two captions fit below it, on a phone too
+	one.Position = UDim2.fromScale(0.5, y or (if small then 0.7 else 0.79))
 	TweenService:Create(one, TweenInfo.new(0.6), { TextTransparency = 0 }):Play()
 	TweenService:Create(ink, TweenInfo.new(0.6), { Transparency = 0.12 }):Play()
 	task.delay(seconds, function()
