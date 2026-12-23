@@ -26,7 +26,7 @@ The only number is your height in metres.
 
 The game remembers which view you chose.
 
-**The other robots in your garage.** Walk up to one and a CLIMB IN button appears. It takes you to the test area in that robot. Your own robot, the one in the middle, starts a climb.
+**The other robots in your garage.** Walk up to one and a CLIMB IN button appears. It takes you to the test area in that robot. Your own robot, the one in the bay with your name on the sign, starts a climb.
 
 Leave a climb at any time with G, pressed twice: you are back in the garage, without the parts from that climb. From the garage, H leads to the yard, with the older modes: a build bench, 4 v 4 fights, a Colossus raid, a trader and a smelter.
 
@@ -58,8 +58,9 @@ Why it works this way, with sources: [docs/decisions.md](docs/decisions.md). Whe
 ## Controls
 | | Keyboard and mouse | Gamepad | Touch |
 |---|---|---|---|
-| Move | WASD | left stick | left half of the screen |
-| Aim | mouse or arrow keys | right stick | drag on the right half |
+| Move | WASD | left stick | round stick at the bottom left |
+| Aim | mouse or arrow keys | right stick | drag anywhere that is not a button |
+| Camera closer or further | mouse wheel | | |
 | Fire | left mouse or F | right trigger | FIRE |
 | Dash | Shift or Space | A or left trigger | DASH |
 | Bolt it on | E | X | BOLT ON |

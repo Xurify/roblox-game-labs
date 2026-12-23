@@ -45,7 +45,7 @@
 	together.addEventListener("click", function () {
 		var whole = boom.classList.toggle("whole");
 		together.setAttribute("aria-pressed", whole);
-		together.firstChild.textContent = whole ? "Take him apart" : "Put him together";
+		together.firstChild.textContent = whole ? "Take it apart" : "Put it together";
 	});
 
 	// ------------------------------------------------------------ the charge, with the times of the game

@@ -2299,3 +2299,10 @@ kbd.tea {
 		animation: none !important;
 	}
 }
+
+/* No keyboard, no key on the button. */
+@media (hover: none) and (pointer: coarse) {
+	.press kbd {
+		display: none;
+	}
+}
