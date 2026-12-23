@@ -1,5 +1,8 @@
 # Set the Alarm: report
 
+![The bedroom](docs/pictures/1-bedroom.jpg)
+![In the dream](docs/pictures/3-dream.jpg)
+
 First version. The whole round works, in plain shapes; the next builder makes it beautiful. Written 2026-12-23.
 
 You set the alarm, fall asleep, and whatever you hold when it rings comes home with you.
@@ -42,6 +45,7 @@ A robot with real keys and the real mouse plays 0:30, 1:00 and 1:30 one after th
 | 3 | Sheep, "0:02 too early", "0:19 too early" | On the way up two seconds of black. She stood between you and the camera, all blue. The blankets to hide under looked like boulders | You look down at the shrinking land, whoever is in the way gets thin, blankets are open and warm inside |
 | 4 | Sheep, "0:47 too early", moon in the hands and "0:19 too early" | A second one stood in front of the camera while the first held you. The room with all things was much too bright. The row of things did not fit on a phone | Figures in front get thin there too, one lamp stays the light of the room, the rainbow stands behind the bed, the row fits |
 | 5 | At 1:00 a sheep, swapped for a small sea, hid under a blanket, and eight seconds before the end swapped again for the moon with two of them behind it: home with the moon | E in the very first seconds was lost while the PC was busy. Hidden, you stood half beside the blanket and what you carried stuck out. She still blocked the view from close by | E counts as soon as the server knows you, you creep in by yourself and hold your thing against you, wider thinning |
+| 6 | Sheep, "0:37 too early", then a button swapped for the teapot that came up early, "1:03 too early" | Nothing new. The view was blocked 7 % of the time, 20 % in play 3 | |
 
 **The three questions, answered as well as somebody can who only sees pictures and a log:**
 - *Do I know within 10 seconds what to do?* I think so. One clock, one yellow button, and the first thing lies straight ahead: the robot holds the sheep 1.8 s after landing. In the dream only the word on a thing and "Shift Quiet" are written.
