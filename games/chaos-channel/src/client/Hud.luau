@@ -531,14 +531,16 @@ local function paintSlots()
 		s.art.Position = if s.cost.Visible or canMake then scale(0.5, 0.41) else scale(0.5, 0.5)
 		s.art.Size = if s.cost.Visible or canMake then scale(0.8, 0.8) else scale(0.98, 0.98)
 		s.useKey.Visible = n > 0 and Ui.input() ~= "touch"
-		for _, g in s.cost:GetChildren() do
-			local pic = g:FindFirstChild("Pic")
-			if pic and not pic:FindFirstChildOfClass("ViewportFrame") then
-				prop(pic, pic:GetAttribute("Mesh") :: string, { yaw = 30, pitch = 25, zoom = 1.1 })
-			end
-			local t = g:FindFirstChildOfClass("TextLabel")
-			if t then
-				t.TextColor3 = if (combat[g.Name] or 0) >= (recipe[g.Name] or 0) then P.Mustard else P.Cream
+		if shelf.Visible and s.cost.Visible then
+			for _, g in s.cost:GetChildren() do
+				local pic = g:FindFirstChild("Pic")
+				if pic and not pic:FindFirstChildOfClass("ViewportFrame") then
+					prop(pic, pic:GetAttribute("Mesh") :: string, { yaw = 30, pitch = 25, zoom = 1.1 })
+				end
+				local t = g:FindFirstChildOfClass("TextLabel")
+				if t then
+					t.TextColor3 = if (combat[g.Name] or 0) >= (recipe[g.Name] or 0) then P.Mustard else P.Cream
+				end
 			end
 		end
 		if canMake ~= s.make.Visible then
@@ -719,10 +721,31 @@ local function place()
 	shelf.Position = if compact then UDim2.new(1, shelfX, 1, -10) else UDim2.new(0.5, 0, 1, -20)
 	guideFit.Scale = if compact then 0.85 else k;
 	(guideFit.Parent :: any).Position = if compact then UDim2.new(0.5, 90, 1, -10) else UDim2.new(0.5, 0, 1, -20)
-	vote.fit.Scale = if compact then 0.62 else k
-	vote.root.Position = UDim2.new(1, if compact then -100 else -24, 1, -12)
-	booking.fit.Scale = if compact then 0.56 else k * 0.9
-	booking.root.Position = if compact then UDim2.new(0.5, -60, 1, -10) else UDim2.new(0.5, -24 * k, 1, -16)
+	if vote.fit then
+		vote.fit.Scale = if compact then 0.62 else k
+		vote.root.Position = UDim2.new(1, if compact then -100 else -24, 1, -12)
+	end
+	if booking.fit then
+		booking.fit.Scale = if compact then 0.56 else k * 0.9
+		booking.root.Position = if compact then UDim2.new(0.5, -60, 1, -10) else UDim2.new(0.5, -24 * k, 1, -16)
+	end
+end
+
+local latestNext: any = nil
+local function ensureVote()
+	if not vote.root then
+		buildVote()
+		place()
+	end
+end
+local function ensureBooking()
+	if not booking.root then
+		buildBooking()
+		place()
+		if latestNext then
+			booking.deck.set(latestNext)
+		end
+	end
 end
 
 local function refresh()
@@ -742,14 +765,21 @@ local function refresh()
 	plate.purse.Visible = not fight
 	plate.xp.root.Visible = not fight
 	local watching = live and player:GetAttribute("Eliminated") == true and not role.inMatch and not role.director
+	local voteShown = vote.root ~= nil and vote.root.Visible
 	-- a phone has room for the trailer cards or the plate, not both
-	plate.root.Visible = not role.director and not ((vote.root.Visible or watching) and Screen.compact())
+	plate.root.Visible = not role.director and not ((voteShown or watching) and Screen.compact())
 	shelf.Visible = fight
 	-- nor for the trailer cards beside an open vote; the vote is the one that runs out
-	local cards = watching and not (vote.root.Visible and Screen.compact())
-	if cards ~= booking.root.Visible then
+	local cards = watching and not (voteShown and Screen.compact())
+	if cards then
+		ensureBooking()
+	end
+	if booking.root and cards ~= booking.root.Visible then
 		booking.root.Visible = cards
 		if cards then
+			if latestNext then
+				booking.deck.set(latestNext)
+			end
 			Motion.enter(booking.root, 0.7, 3, 0.6)
 		end
 	end
@@ -808,11 +838,18 @@ function Hud.updateMatch(d: any)
 		end
 		refresh()
 	end
-	booking.deck.set(d.next)
+	latestNext = d.next
+	if booking.root and booking.root.Visible then
+		booking.deck.set(d.next)
+	end
 	-- ballot
 	local ballot = d.ballot
 	local show = ballot ~= nil and d.phase == "live" and not fighting() and not role.director
-	if show ~= vote.root.Visible then
+	if show then
+		ensureVote()
+	end
+	local wasVote = vote.root ~= nil and vote.root.Visible
+	if vote.root and show ~= wasVote then
 		vote.root.Visible = show
 		refresh()
 		if show then
@@ -915,9 +952,7 @@ function Hud.init(sendFn: Send, open: (string?) -> ())
 	buildBug()
 	buildPlate()
 	buildShelf()
-	buildVote()
 	buildGuide()
-	buildBooking()
 	plate.name.Text = string.upper(player.DisplayName)
 	Screen.onLayout(place)
 	-- the safe area settles a frame or two after the first layout
@@ -938,7 +973,7 @@ function Hud.init(sendFn: Send, open: (string?) -> ())
 			end
 		end
 		for i, k in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three } do
-			if input.KeyCode == k and booking.root.Visible then
+			if input.KeyCode == k and booking.root and booking.root.Visible then
 				booking.deck.pick(i)
 			end
 		end

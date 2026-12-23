@@ -391,12 +391,38 @@ local function retune()
 	end)
 end
 
+local built = false
+local function ensureBuilt()
+	if built then
+		return
+	end
+	built = true
+	gui = Screen.layer("Guide", 30, true)
+	dim = new(
+		"TextButton",
+		gui,
+		{ Name = "Dim", Size = scale(1, 1), BackgroundColor3 = P.Ink, BackgroundTransparency = 1, Visible = false }
+	)
+	dim.Activated:Connect(function()
+		Panels.close()
+	end)
+	buildCabinet()
+	local function layout()
+		local v = Screen.viewport()
+		fit.Scale =
+			math.min(Screen.scale() * 1.08, (v.X - 30) / 1216, (v.Y - (if Screen.compact() then 14 else 84)) / 722)
+	end
+	Screen.onLayout(layout)
+	layout()
+end
+
 function Panels.open(id: string?)
 	local want = if id and byId[id] then id :: string else "tonight"
 	local was = openId
 	if was == want then
 		return
 	end
+	ensureBuilt()
 	openId = want
 	sendFn("requestProfile", {})
 	Panels.render()
@@ -457,21 +483,6 @@ end
 
 function Panels.init(send: (action: string, payload: any?) -> ())
 	sendFn = send
-	gui = Screen.layer("Guide", 30, true)
-	dim = new(
-		"TextButton",
-		gui,
-		{ Name = "Dim", Size = scale(1, 1), BackgroundColor3 = P.Ink, BackgroundTransparency = 1, Visible = false }
-	)
-	dim.Activated:Connect(function()
-		Panels.close()
-	end)
-	buildCabinet()
-	Screen.onLayout(function()
-		local v = Screen.viewport()
-		fit.Scale =
-			math.min(Screen.scale() * 1.08, (v.X - 30) / 1216, (v.Y - (if Screen.compact() then 14 else 84)) / 722)
-	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or openId == nil then
 			return

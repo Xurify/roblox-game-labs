@@ -235,17 +235,25 @@ local function fire(i: number)
 	end
 end
 
-function DirectorView.init(send: (action: string, payload: any?) -> ())
-	sendFn = send
+local built = false
+local pendingUpdate: { [string]: any }? = nil
+
+local function buildDesk()
+	if built then
+		return
+	end
+	built = true
 	gui = Screen.layer("Director", 14)
 	gui.Enabled = false
 	desk = Ui.panel(gui, "walnut", UDim2.fromOffset(1010, 236), UDim2.new(0.5, 0, 1, 26), Vector2.new(0.5, 1))
 	desk.Name = "Desk"
 	local fit = Instance.new("UIScale")
 	fit.Parent = desk
-	Screen.onLayout(function()
+	local function layout()
 		fit.Scale = math.min(Screen.scale(), (Screen.viewport().X - 16) / 1030, Screen.viewport().Y * 0.42 / 236)
-	end)
+	end
+	Screen.onLayout(layout)
+	layout()
 	-- brushed plate with a rainbow lead-in
 	local plate: Frame = new("Frame", desk, {
 		Position = UDim2.fromOffset(22, 20),
@@ -373,6 +381,13 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 		end)
 		keys[id] = { root = b, cap = cap, icon = icon, glow = glow, shade = shade, cost = cost, chip = chip, span = 1 }
 	end
+	if pendingUpdate then
+		DirectorView.update(pendingUpdate)
+	end
+end
+
+function DirectorView.init(send: (action: string, payload: any?) -> ())
+	sendFn = send
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not active then
 			return
@@ -384,7 +399,7 @@ function DirectorView.init(send: (action: string, payload: any?) -> ())
 	end)
 	local lastEnergyStr = ""
 	RunService.RenderStepped:Connect(function(dt)
-		if not active then
+		if not active or not built then
 			return
 		end
 		local now = os.clock()
@@ -437,7 +452,12 @@ function DirectorView.setActive(on: boolean, at: Vector3?)
 		return
 	end
 	active = on
-	gui.Enabled = on
+	if on then
+		buildDesk()
+	end
+	if built then
+		gui.Enabled = on
+	end
 	clearRig(on)
 	if not on then
 		for model in marks do
@@ -465,6 +485,10 @@ function DirectorView.active(): boolean
 end
 
 function DirectorView.update(d: { [string]: any })
+	pendingUpdate = d
+	if not built then
+		return
+	end
 	energy = (d.energy or 0) / math.max(d.maxEnergy or 100, 1) * 100
 	for _, ev in d.events or {} do
 		local k = keys[ev.id]

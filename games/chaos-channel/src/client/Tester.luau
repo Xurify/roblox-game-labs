@@ -11,6 +11,8 @@ local Ui = require(script.Parent.Ui)
 
 local Tester = {}
 local drawer: Frame? = nil
+local guiRef: ScreenGui? = nil
+local sendFn: ((action: string, payload: any?) -> ())? = nil
 local open = false
 
 type Row = { title: string, items: { { any } } } -- { text, intent, payload }
@@ -80,26 +82,14 @@ local ROWS: { Row } = {
 	},
 }
 
-function Tester.init(send: (action: string, payload: any?) -> ())
-	if not RunService:IsStudio() then
-		return
+local function ensureDrawer(): Frame?
+	if drawer then
+		return drawer
 	end
-	local gui = Screen.layer("Tester", 60)
-	local tab: TextButton = Ui.new("TextButton", gui, {
-		Name = "TesterTab",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 10, 0.42, 0),
-		Size = UDim2.fromOffset(40, 58),
-		BackgroundColor3 = P.ChocolateDark,
-		BackgroundTransparency = 0.45,
-		Corner = 12,
-	})
-	Icons.make(tab, "hammer-code", 20, P.CreamDark).Size = UDim2.new(1, -8, 1, 0)
-	Motion.button(tab)
-	tab.Activated:Connect(function()
-		Tester.toggle()
-	end)
-
+	local gui, send = guiRef, sendFn
+	if not gui or not send then
+		return nil
+	end
 	local f: Frame = Ui.new("Frame", gui, {
 		Name = "TesterDrawer",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -113,9 +103,11 @@ function Tester.init(send: (action: string, payload: any?) -> ())
 	drawer = f
 	local fit = Instance.new("UIScale")
 	fit.Parent = f
-	Screen.onLayout(function()
+	local function layout()
 		fit.Scale = math.min(Screen.scale(), (Screen.viewport().Y - 20) / 604)
-	end)
+	end
+	Screen.onLayout(layout)
+	layout()
 	Ui.stripes(f, Ui.Four, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 0, 12) })
 	Ui.label(
 		f,
@@ -156,6 +148,30 @@ function Tester.init(send: (action: string, payload: any?) -> ())
 			})
 		end
 	end
+	return f
+end
+
+function Tester.init(send: (action: string, payload: any?) -> ())
+	if not RunService:IsStudio() then
+		return
+	end
+	sendFn = send
+	local gui = Screen.layer("Tester", 60)
+	guiRef = gui
+	local tab: TextButton = Ui.new("TextButton", gui, {
+		Name = "TesterTab",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 10, 0.42, 0),
+		Size = UDim2.fromOffset(40, 58),
+		BackgroundColor3 = P.ChocolateDark,
+		BackgroundTransparency = 0.45,
+		Corner = 12,
+	})
+	Icons.make(tab, "hammer-code", 20, P.CreamDark).Size = UDim2.new(1, -8, 1, 0)
+	Motion.button(tab)
+	tab.Activated:Connect(function()
+		Tester.toggle()
+	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.F2 then
 			Tester.toggle()
@@ -164,7 +180,7 @@ function Tester.init(send: (action: string, payload: any?) -> ())
 end
 
 function Tester.toggle()
-	local f = drawer
+	local f = ensureDrawer()
 	if not f then
 		return
 	end
