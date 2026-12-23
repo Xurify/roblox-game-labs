@@ -42,7 +42,10 @@ From the top of the worktree:
 
 - `python lab/playtest.py the-way-you-came --seconds 330 --out lab/out/play` plays nights 1, 2 and 3 with real keys.
 - `python lab/playtest.py the-way-you-came --routes lab/routes/caught --seconds 240 --out lab/out/caught` does the awkward moments: caught, turning in the front door, standing in a sinking gate, pause, nights 4 and 5.
+- `bash lab/routes/friends/run.sh 110` plays night 1 with two real clients. It only gives logs, the pictures stay empty.
+- Add `--device iphone_14` to the first two for a phone screen.
+- What happened: `grep -a "LAB_LOG\|DRIVER_ERR\|rror" lab/out/<name>/the-way-you-came/output.log`
 
 ## State and next steps
 
-See the end of REPORT.md.
+What works, what was not tested and the known faults are sections 4 to 6 of REPORT.md. Next: somebody plays nights 4 and 5 and listens, then the list of faults from the top.
