@@ -47,7 +47,7 @@ In a hidden Studio window on this PC, 2026-12-23, with real key presses, except 
 | Night 3, with lever and gate | 74 s, first try, 23 buttons, two stars, June's lantern, the dolls opened the gate four times |
 | Night 4, dark, with two traps | 89 s, first try, 30 buttons, one star, Pip's wings, two dolls broken by traps |
 | Night 5 | 133 s, first try, 45 buttons, two stars, wooden hands, two dolls broken by traps and two by a crash. It stood still for a moment once, then went on |
-| Caught, back on the porch | 2.24 s |
+| Caught, back on the porch | 2.24 s, on a phone screen 2.21 s |
 | Turning and standing in the front door while it shuts | Moved 0.00 studs |
 | Walking against the shut door | It holds |
 | Standing in the gate while it sinks | Moved 0.00 studs, the gate waits |
@@ -62,19 +62,21 @@ The checks (`scripts/check.sh`): format, lint, types, build and 45 tests pass.
 
 - Nobody has listened to the sounds. The log only shows that they start.
 - The mouse lock. The hidden window cannot lock a mouse. The code sets it on every frame while you walk.
-- A real phone, a gamepad, three or four players, saving on Roblox's own servers.
+- A real phone (only its screen size, played with keys, so nobody has tried the thumb stick and the round button), a gamepad, three or four players, saving on Roblox's own servers.
 - What two players see. That test only has logs, its pictures were empty.
 - Any night by a person. The scripted player knows the way and always sees the dolls.
 
 ## 6. Known faults, worst first
 
-1. Night 4 is only just hard enough: keeping right without looking is caught 46% of the time, the target is 45%.
+1. When you stand aside in a doorway or a narrow piece, walls fill a large part of the view, just when the doll passes (the lab counts 53 to 60% of the time).
 2. Some endless nights catch even the careful test player.
-3. Near doorways and in narrow pieces walls fill a large part of the view (the lab counts 53 to 60% of the time).
-4. About one hitch of 100 to 170 ms in a run, mostly while a house is built.
-5. A doll broken by a trap pays nothing and says nothing, only the bead at the top splits.
-6. The third star of night 2 needs a crash, and nothing tells you how to cause one on purpose.
-7. With friends, a caught player waits 15 s and only sees the house from above.
+3. Night 4 is only just hard enough: keeping right without looking is caught 46% of the time, the target is 45%.
+4. The third star of night 2 needs a crash, and nothing shows you how to cause one on purpose.
+5. With friends, a caught player waits 15 s and only sees the house from above.
+6. A doll broken by a trap pays nothing. You hear it and its bead splits, but no tape comes.
+7. One to three hitches of 100 to 140 ms in a run, mostly while a house is built.
 8. Each run has one gap of 7 to 12 s in which no new sound starts, at different moments.
 9. Roblox logs "Wrap-deformer fetching meshes resulted in error" when a doll appears. In the pictures its hair and clothes are there, but layered clothes from the shop were not tried.
-10. The checks take 10 s, their own target is 5 s.
+10. The first time the pause sheet opens, its small icons appear a moment later than the rest.
+
+The checks take 10 s, their own target is 5 s.
