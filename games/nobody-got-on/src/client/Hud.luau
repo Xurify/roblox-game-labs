@@ -79,7 +79,7 @@ function Hud.title()
 	local s = Instance.new("UIScale")
 	s.Scale = math.clamp(workspace.CurrentCamera.ViewportSize.Y / 800, 0.6, 1.6)
 	s.Parent = f
-	local t = Hud.text(f, "Name", "Nobody Got On", 66, Hud.CREAM)
+	local t = Hud.text(f, "Name", "The Bus Game", 66, Hud.CREAM)
 	t.Size = UDim2.new(1, 0, 0, 90)
 	for i = 0, 12 do
 		Icons.shape(f, 0.14 + i * 0.06, 0.87, 0.028, 0.026, "39456F", 0.5)
