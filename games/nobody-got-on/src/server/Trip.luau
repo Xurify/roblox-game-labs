@@ -941,8 +941,12 @@ function Trip.step(dt: number)
 	end
 end
 
+local early: { [Player]: boolean } = {} -- ready before their save was read
 function Trip.act(player: Player, topic: any, a: any, b: any)
 	local m = byPlayer[player]
+	if not m and topic == "ready" then
+		early[player] = true
+	end
 	local act = if type(topic) == "string" then acts[topic] else nil
 	if m and act and (m.ready or topic == "ready") then
 		act(m, a, b)
@@ -1021,9 +1025,14 @@ function Trip.join(player: Player)
 		night.players = math.clamp(#members, 1, 4)
 		tellAll("people", { n = #members })
 	end
+	if early[player] then
+		early[player] = nil
+		acts.ready(m)
+	end
 end
 
 function Trip.leave(player: Player)
+	early[player] = nil
 	local m = byPlayer[player]
 	if not m then
 		return
