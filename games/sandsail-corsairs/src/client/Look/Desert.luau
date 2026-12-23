@@ -623,16 +623,16 @@ local function buildMark(gx: number, gz: number)
 	local x = (gx + 0.5) * MARK + rng:NextNumber(-65, 65)
 	local z = (gz + 0.5) * MARK + rng:NextNumber(-65, 65)
 	local kind = MARKS[(gx * 3 + gz * 5) % #MARKS + 1]
-	-- the one square every first course runs into: an arch just beside the way, not wherever the dice fall
-	for _, c in CENTERS do
-		if c.id ~= "port" and gx == math.floor((c.x - 80) / MARK) and gz == math.floor(OPENING_Z / MARK) then
-			x, z, kind = c.x - 80, OPENING_Z, "arch"
-		end
-	end
 	if not clear(x, z) then
 		return
 	end
 	local mood = Desert.moods[Desert.regionAt(x)]
+	-- the square every first course runs into gets one arch more, just beside the way
+	for _, c in CENTERS do
+		if c.id ~= "port" and gx == math.floor((c.x - 80) / MARK) and gz == math.floor(OPENING_Z / MARK) then
+			Desert.put("arch", c.x - 80, OPENING_Z, 0.4, 0.75, model, mood.rock2, 6)
+		end
+	end
 	local yaw = rng:NextNumber(0, 6.28)
 	local function tilted(name: string, at: CFrame, scale: number, stands: boolean)
 		local t = Desert.t[name]
