@@ -414,7 +414,7 @@ function Pages.quests(c: Ctx): number
 
 	local y = 250
 	local note = K.section(c.body, "TODAY", "", y, Theme.coral)
-	note.Text = if s.streakDays > 1 then `day {s.streakDays} in a row, keep it going` else "fresh set every day"
+	note.Text = if s.streakDays > 1 then `day {s.streakDays} on the roof` else "fresh set every day"
 	y += 60
 	local ICON =
 		{ catch = "hand-grip", ko = "lightning-bolt", win = "crown", perfect = "star", special = "cube-question-mark" }
