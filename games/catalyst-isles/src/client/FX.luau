@@ -276,18 +276,29 @@ end
 local function puff(at: Vector3, move: Vector3, r: number, color: Color3, life: number, delay: number?, cold: boolean?)
 	-- Never let a cloud swallow the lens.
 	local cam = Workspace.CurrentCamera
+	local veil = 0
 	if cam then
-		r = math.min(r, math.max(0.6, (cam.CFrame.Position - at).Magnitude * 0.24))
+		local eye = cam.CFrame.Position
+		r = math.min(r, math.max(0.6, (eye - at).Magnitude * 0.2))
+		-- Nor hide the player's own mage, nor what stands straight ahead of the lens close by.
+		local char = LocalPlayer.Character
+		local root = char and char.PrimaryPart
+		if root then
+			local line = root.Position - eye
+			local along = clamp((at - eye):Dot(line) / math.max(1, line:Dot(line)), 0, 1)
+			local off = (eye + line * along - at).Magnitude
+			veil = 0.62 * clamp(1 - (off - r) / 5, 0, 1)
+		end
 	end
 	local s: Blaze.Sprite? = nil
-	life *= 1.35
+	life *= 1.1
 	local from = if cold then 0.3 else 0
 	run(life, function(k)
 		local it = s or Blaze.cloud(color)
 		s = it
 		local grow = 0.3 + 0.7 * outCubic(math.min(1, k / 0.5))
 		local where = at + move * outCubic(k) + V3(0, k * r * 0.5, 0)
-		Blaze.poseCloud(it, where, r * grow, clamp(from + k * (1 - from), 0, 0.99))
+		Blaze.poseCloud(it, where, r * grow, clamp(from + k * (1 - from), 0, 0.99), veil)
 	end, function()
 		if s then
 			Blaze.give(s)

@@ -245,12 +245,12 @@ function Blaze.cloud(color: Color3): Sprite
 end
 
 -- One moment in a cloud's life: `age` 0 is a white-hot ball, 1 is the last rags of smoke.
-function Blaze.poseCloud(s: Sprite, at: Vector3, r: number, age: number)
+function Blaze.poseCloud(s: Sprite, at: Vector3, r: number, age: number, veil: number?)
 	s.at.WorldPosition = at
 	s.gui.Size = UDim2.fromScale(r * 2.3, r * 2.3)
 	frame(s.body, cloud, math.min(FRAMES - 1, math.floor(age * FRAMES)))
 	s.body.Rotation = s.turn + age * 14
-	s.body.ImageTransparency = clamp((age - 0.7) * 2.4, 0, 1)
+	s.body.ImageTransparency = math.max(veil or 0, clamp((age - 0.7) * 2.4, 0, 1))
 	s.gui.Brightness = 1 + clamp(0.3 - age, 0, 0.3)
 end
 
