@@ -22,9 +22,9 @@ The owner, 2026-12-23: "I feel like the progression is way too fast". So a stage
 **Twists**, one picture on the workshop door before you leave: everybody on board is a hedgehog; it is somebody's birthday and the cake has to arrive in one piece; power cut; all kids are asleep; the class trip with twice as many; every kid's bag is on the wrong lap; the aliens drive for a minute.
 **Two roads:** after each trip the crew takes one of two ways out of the workshop, each with its picture: the easier one, or the one that pays more. Decided at the wheel, loudly.
 
-## One danger: the storm
-Your **lead** on the storm is time, clock and life in one, and everybody sees it above the windscreen. Every mistake costs a piece of it, everything done well wins some, and **what is left goes with you into the next trip**. So a clean trip 6 helps on trip 7.
-When the storm catches the bus, the run is not over: one minute in the dark, everything bangs, everybody has a job, and you either break out with a small lead or the run ends. Each time in one run breaking out is harder. No strikes and no umbrellas: nobody can end the run for the others with one mistake.
+## The storm: your clock
+The storm is one danger among many (`dangers.md`). Your **lead** on it is the clock, and everybody sees it above the windscreen. Every mistake costs a piece of it, everything done well wins some, and **what is left goes with you into the next trip**. So a clean trip 6 helps on trip 7.
+When the storm catches the bus, the run is not over: one minute in the dark, everything bangs, everybody has a job, and you either break out with a small lead or the run ends. Each time in one run breaking out is harder. A run also ends when all ten lamps in the bus are out (`dangers.md`). Nobody can end the run for the others with one mistake.
 Coins and stories are always kept. The number: `Trip 12`, and under it kids home.
 **Starting again:** at the beginning of any stage your crew has reached (trip 1, 6, 11, 16, 21), with everybody on board, also somebody who is new.
 

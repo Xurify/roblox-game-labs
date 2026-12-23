@@ -4,7 +4,7 @@
 
 This is the second plan (2026-12-23, after the owner's new direction). It replaces "the one who never got on". Everybody builds from it. Change a number when you measured that it is wrong, and write that down in `decisions.md`.
 
-> **Newest, 18:45, for whoever writes the contract:** the owner wants it endless with stages that get harder, "some novel and fun things". The answer is in `story.md`: the same town sinks a little more after every storm. It wins over older sentences here. The three paper testers did not know this version. Use what they found: always two aliens in a trip (one with a card, one that jumps on in the storm), stopping one at the door starts the hunt instead of ending it, the mirror only shows the eye for a moment right after mischief, few needs and few troubles at first but great ones, wide floor so that two can pass, short legs, everybody gets out at the school, rates for one, two and three players. Umbrellas and lost trips are already gone.
+> **Newest, 18:45, for whoever writes the contract:** the owner wants it endless with stages that get harder, "some novel and fun things". The answers are in `story.md` and `dangers.md`: the same town sinks a little more after every storm. It wins over older sentences here. The three paper testers did not know this version. Use what they found: always two aliens in a trip (one with a card, one that jumps on in the storm), stopping one at the door starts the hunt instead of ending it, the mirror only shows the eye for a moment right after mischief, few needs and few troubles at first but great ones, wide floor so that two can pass, short legs, everybody gets out at the school, rates for one, two and three players. Umbrellas and lost trips are already gone.
 
 ## What the owner asked for
 A flawless co-op game for two or three friends (first asked for as many as Animal Hospital, up to 5 there; then: "I feel like 2-3 people for a bus is fine"). Animal school kids who have to be home in time. Aliens with fake bus cards who can change into other creatures and things. Trouble on the road that you get out and fix while somebody keeps the kids happy: warm drinks, blankets, fights to break up. A bus that becomes a boat, and a submarine for kids who are half fish. Players who do not look like normal Roblox characters. A bus that grows, up to stairs and a second floor. Storm waves in which you pick up kids who are still outside and race the storm for a minute or two. Some kids live in a shelter home: the hare and the moth at the little bus shelter stay.
@@ -40,7 +40,10 @@ Point at something (middle mouse, or a button): a big paw in your colour appears
 Above the windscreen hangs the route: a little bus, the houses, and behind the bus a storm cloud that comes closer. Standing still costs, driving well gains. No other timer. When it catches you, you are not dead: you are in it (see below).
 
 ### Lead
-The distance to that cloud is the only danger, shared by everybody. Mistakes cost lead, good work wins some, and what is left goes with you into the next trip. Caught by the storm: one minute to break out together, or the run ends. See `story.md`.
+The distance to that cloud is the clock, shared by everybody. Mistakes cost lead, good work wins some, and what is left goes with you into the next trip. Caught by the storm: one minute to break out together, or the run ends. See `story.md`.
+
+### Many dangers, each with its own rule
+The Hitchhiker you never stop for, the Tapper you draw the curtain for, the Substitute for whom everybody has to be silent, the Other Bus you must not wave at, and more in every stage. Mistakes put out the lamps in the bus; ten lamps out and the run is over. The list, the rules and how often: `dangers.md`. They are as important as the kids and the aliens.
 
 ## The kids
 Small, charming, each kind moves in its own way: hare, moth, hedgehog, duckling, mouse, frog, cat, owl. School bags, caps, lunch boxes. Under water: goldfish, pufferfish, seahorse kids, half fish, half child of the sea, with a bowl of water over the head when they are in the air.
