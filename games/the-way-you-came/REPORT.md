@@ -38,21 +38,22 @@ There are no daily timers, no shop and no trading. The design leaves them out on
 
 ## 4. What was measured
 
-All with real key presses in a hidden Studio window on this PC, 2026-12-23. The routes and commands are at the end of NOTES.md.
+In a hidden Studio window on this PC, 2026-12-23, with real key presses, except the two players, who are walked by a script. The commands are in NOTES.md.
 
 | What | Result |
 |---|---|
 | Night 1, from the doorstep to outside | 44 s, first try, 23 buttons, three stars, Nell's scarf |
 | Night 2, with a trap and waiting before a narrow piece | 59 s, first try, 26 buttons, one star, Otis's hat, one doll broken by the trap |
 | Night 3, with lever and gate | 74 s, first try, 23 buttons, two stars, June's lantern, the dolls opened the gate four times |
-| Nights 4 and 5 | Start, walked 181 and 241 studs in, not finished by the scripted player |
+| Night 4, dark, with two traps | 89 s, first try, 30 buttons, one star, Pip's wings, two dolls broken by traps |
+| Night 5 | 133 s, first try, 45 buttons, two stars, wooden hands, two dolls broken by traps and two by a crash. It stood still for a moment once, then went on |
 | Caught, back on the porch | 2.24 s |
 | Turning and standing in the front door while it shuts | Moved 0.00 studs |
 | Walking against the shut door | It holds |
 | Standing in the gate while it sinks | Moved 0.00 studs, the gate waits |
 | Falls, pushes, script errors | 0, 0, 0 |
 | Pause, then the tester list | The night stands still, nothing holds the mouse afterwards |
-| Ending of night 5, title with everybody at the fire, Play again | Works, started with the tester's Win |
+| Ending of night 5, title with everybody at the fire, Play again | Works |
 | Two players | Joined in the middle, one caught and back after 15 s, both out together, both in night 2 |
 
 The checks (`scripts/check.sh`): format, lint, types, build and 45 tests pass.
@@ -63,7 +64,7 @@ The checks (`scripts/check.sh`): format, lint, types, build and 45 tests pass.
 - The mouse lock. The hidden window cannot lock a mouse. The code sets it on every frame while you walk.
 - A real phone, a gamepad, three or four players, saving on Roblox's own servers.
 - What two players see. That test only has logs, its pictures were empty.
-- Nights 4 and 5 from start to end by a person or a scripted player with real keys. The test players in `tests` finish them.
+- Any night by a person. The scripted player knows the way and always sees the dolls.
 
 ## 6. Known faults, worst first
 
