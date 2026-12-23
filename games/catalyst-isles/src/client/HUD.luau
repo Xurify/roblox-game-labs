@@ -678,6 +678,7 @@ end
 local ceremonies: { { any } } = {}
 local ceremonyBusy = false
 local chainGui: Frame? = nil
+local announceTile: ImageLabel? = nil
 local chainUntil = 0
 local hurtAt = -10
 local function pumpCeremony()
@@ -688,7 +689,7 @@ local function pumpCeremony()
 	local down = LocalPlayer:GetAttribute("KO") == true
 	local mode = LocalPlayer:GetAttribute("Mode")
 	local away = mode == "ranked" or mode == "raid" or mode == "trial"
-	if away or down or os.clock() < chainUntil or os.clock() - hurtAt < 3 then
+	if away or down or announceTile or os.clock() < chainUntil or os.clock() - hurtAt < 3 then
 		task.delay(0.3, pumpCeremony)
 		return
 	end
@@ -699,10 +700,10 @@ local function pumpCeremony()
 	ceremonyBusy = true
 	local title, text, color = c[1] :: string, c[2] :: string, c[3] :: Color3
 	local k = if Screen.compact() then 0.6 else Screen.scale()
-	local holder = Theme.frame(toastGui, UDim2.fromOffset(640, 190), UDim2.fromScale(0.5, 0.31), mid)
+	local holder = Theme.frame(toastGui, UDim2.fromOffset(640, 190), UDim2.fromScale(0.5, 0.2), mid)
 	local s = Motion.scaleOf(holder)
 	s.Scale = k * 0.5
-	local rays = Theme.image(holder, "ray", UDim2.fromOffset(560, 560), UDim2.fromScale(0.5, 0.45), color, mid)
+	local rays = Theme.image(holder, "ray", UDim2.fromOffset(420, 420), UDim2.fromScale(0.5, 0.45), color, mid)
 	rays.ImageTransparency = 0.25
 	local plate = Theme.plate(holder, "panel", UDim2.fromOffset(640, 170), UDim2.fromScale(0.5, 0.5), mid, 0.72)
 	Theme.text(plate, {
@@ -810,41 +811,31 @@ function HUD.reaction(name: string, color: Color3, chain: number?, urn: boolean?
 	if ceremonyBusy then
 		return
 	end
+	local news = announceTile
+	if news then
+		announceTile = nil
+		Motion.tween(news, 0.14, { Position = UDim2.new(0.5, 0, 0, -80) })
+	end
 	local k = if Screen.compact() then 0.6 else Screen.scale()
-	local f = Theme.frame(toastGui, UDim2.fromOffset(700, 120), UDim2.new(0.5, 0, 0.13, 40), mid)
+	-- One line in the lane above the fight: the middle of the screen belongs to the spells.
+	local f = Theme.frame(toastGui, UDim2.fromOffset(900, 84), UDim2.fromScale(0.5, 0.178), mid)
 	chainGui = f
 	local s = Motion.scaleOf(f)
-	s.Scale = k * (1.35 + math.min(n, 8) * 0.05)
-	local size = 66 + math.min(n, 6) * 5
+	s.Scale = k * (1.25 + math.min(n, 8) * 0.04)
 	local title = Theme.text(f, {
-		text = name,
-		size = size,
+		text = if n > 1 then `{name}  <font color="#FFD98A">x{n}</font>` else name,
+		size = 54 + math.min(n, 7) * 3,
 		font = Theme.Display,
 		color = Theme.Porcelain,
-		box = UDim2.new(1, 0, 0, 84),
+		box = UDim2.fromScale(1, 1),
 		align = CENTER,
 	})
+	title.RichText = true
 	local st = Instance.new("UIStroke")
 	st.Thickness = 6
 	st.Color = color:Lerp(Theme.Ink, 0.35)
 	st.LineJoinMode = Enum.LineJoinMode.Round
 	st.Parent = title
-	if n > 1 then
-		local c = Theme.text(f, {
-			text = `Chain x{n}`,
-			size = 40,
-			font = Theme.Bold,
-			color = Theme.Porcelain,
-			box = UDim2.new(1, 0, 0, 44),
-			pos = UDim2.fromOffset(0, 82),
-			align = CENTER,
-		})
-		local cs = Instance.new("UIStroke")
-		cs.Thickness = 4
-		cs.Color = Theme.Ink
-		cs.LineJoinMode = Enum.LineJoinMode.Round
-		cs.Parent = c
-	end
 	f.Rotation = math.random(-3, 3)
 	Motion.spring(s, { Scale = k }, 7, 0.5)
 	Motion.spring(f, { Rotation = 0 }, 5, 0.4)
@@ -863,7 +854,6 @@ function HUD.reaction(name: string, color: Color3, chain: number?, urn: boolean?
 	end)
 end
 
-local announceTile: ImageLabel? = nil
 local function announce(text: string, color: Color3)
 	-- The player's own big moments come first.
 	if chainGui or ceremonyBusy then
