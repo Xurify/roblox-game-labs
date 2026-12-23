@@ -2,6 +2,7 @@
 -- Demo: a row of seats, a door and some light, to look at the passengers without the rest of the game.
 -- Set the attribute FolkDemo = true on the player (client side) to start it; see Start.client.luau.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
@@ -148,9 +149,20 @@ function Demo.wipe()
 	table.clear(Demo.folk)
 end
 
--- all six in their seats, asking for things
+-- all six get on, sit down and ask for things; you stand in the aisle at the front
 function Demo.show()
 	Demo.run()
+	local ground = part(workspace, v3(90, 1, 150), cf(0, -0.52, 0), "7A4B34")
+	ground.Transparency, ground.CanCollide = 1, true
+	local me = Players.LocalPlayer
+	local body = me and me.Character
+	if body then
+		body:PivotTo(CFrame.lookAt(v3(0, 3.2, -20), v3(0, 3.2, 0)))
+		local cam = workspace.CurrentCamera
+		if cam then
+			cam.CFrame = CFrame.lookAt(v3(0, 6, -23), v3(0, 4.5, 0))
+		end
+	end
 	for i, kind in Folk.ORDER do
 		local f = Demo.new(kind)
 		f:place(BusPlan.STEP_OUT * cf(4 + i * 3, 0, 0))

@@ -188,7 +188,8 @@ function Folk.new(parent: Instance, kind: string, seed: number, version: number?
 		rng = Random.new(seed),
 		model = Instance.new("Model"),
 		pieces = {} :: { Piece },
-		twins = {} :: { { model: Model, parts: { BasePart } } },
+		twins = {} :: { { model: Model, parts: { BasePart }, world: WorldRoot? } },
+		twinAt = 0,
 		J = {} :: { [string]: CFrame },
 		swings = {} :: { [string]: Swing },
 		t = seed * 1.37 % 50,
@@ -358,7 +359,8 @@ function Folk.twin(self: any, parent: Instance): Model
 		parts[i] = c
 	end
 	copy.Parent = parent
-	table.insert(self.twins, { model = copy, parts = parts })
+	table.insert(self.twins, { model = copy, parts = parts, world = copy:FindFirstAncestorWhichIsA("WorldRoot") })
+	self.twinAt = 0
 	return copy
 end
 
@@ -797,9 +799,18 @@ function Folk.apply(self: any)
 		frames[i] = (J[p.joint] or self.root) * p.off
 	end
 	workspace:BulkMoveTo(parts :: { BasePart }, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	-- a mirror picture is small: 60 times a second is enough
+	if self.t < self.twinAt then
+		return
+	end
+	self.twinAt = self.t + 0.0155
 	for _, t in self.twins do
-		for i, part in t.parts do
-			part.CFrame = frames[i]
+		if t.world then
+			(t.world :: WorldRoot):BulkMoveTo(t.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		else
+			for i, part in t.parts do
+				part.CFrame = frames[i]
+			end
 		end
 	end
 end
@@ -1447,7 +1458,7 @@ function Folk.haze(self: any, dt: number)
 	for i, p in self.mist do
 		local a = if i == 1 then self.mistFog * (1 - self.mistDrawn) else self.mistDrawn
 		for _, d in p:GetChildren() do
-			d.Transparency = 1 - a * left
+			d.Transparency = 1 - a * left * 0.86
 		end
 	end
 	if left <= 0 then
