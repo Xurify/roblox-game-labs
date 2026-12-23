@@ -5,6 +5,7 @@ you come near. One is as big as a hill: it carries a crooked house with lit wind
 local Road = script.Parent.Parent.Road
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Carve = require(Road.Kit.Carve)
+local Green = require(script.Parent.ShelterGreen)
 
 local Snail = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -195,42 +196,54 @@ end
 -- everything stands at the origin and looks along -Z
 function Snail.big(): { [string]: () -> MeshPart? }
 	local SHELL = cf(0, S * 0.62, S * 0.12)
+	local TOP = cf(0, S * 1.315, S * 0.1) * ang(0, 0.35, 0.05)
+	-- a place on the back of the shell: a = how far round
+	local function on(a: number, x: number): Vector3
+		local r = 0.98 * S * math.exp(-(a + 0.5) / (2.7 * 2 * pi) * 2.05) - math.abs(x) * 0.16 - 1.2
+		return SHELL * v3(x, sin(a) * r, cos(a) * r)
+	end
+	-- the engine's moon would leave its near side dark: its light is painted on
+	local LOW, HIGH = Color3.new(0.27, 0.25, 0.56), Color3.new(0.78, 0.78, 1)
+	local NEON = Enum.Material.Neon
 	return {
 		bigFoot = function()
 			local b = Mesh.new()
 			foot(b, CFrame.identity, S, BODY, 26)
-			b:shade({ low = 0.7, high = 1.12, under = 0.2, grain = 0.05, tint = c(40, 50, 110) })
-			return b:build({ smooth = 80, name = "SnailFoot" })
+			Green.moonlit(b, LOW, HIGH)
+			return b:build({ smooth = 80, name = "SnailFoot", material = NEON })
 		end,
 		bigShell = function()
 			local b = Mesh.new()
 			shell(b, SHELL, S * 1.02, c(226, 158, 132), c(178, 96, 112), 20)
-			-- small trees and a stair on it
-			for i = 0, 4 do
-				local a = 0.5 + i * 0.42
-				local p = SHELL * v3((i % 3 - 1) * 9, sin(a) * S * 0.98, cos(a) * S * 0.98)
-				b:tube({ p, p + v3(0, 5, 0) }, 0.5, 5, WOOD)
-				b:blob(v3(6, 7, 6), 2, cf(p + v3(0, 7, 0)), c(72, 124, 118), Mesh.rough(0.16, 2, i))
+			-- small trees on it
+			for i = 0, 5 do
+				local p = on(0.35 + i * 0.36, (i % 3 - 1) * 8)
+				b:tube({ p - v3(0, 1, 0), p + v3(0, 5, 0) }, 0.5, 5, WOOD)
+				b:blob(v3(6, 7, 6), 2, cf(p + v3(0, 7, 0)), c(96, 156, 138), Mesh.rough(0.16, 2, i))
 			end
-			b:shade({ low = 0.62, high = 1.1, under = 0.3, grain = 0.08, tint = c(40, 50, 110) })
-			return b:build({ smooth = 70, name = "SnailShell" })
+			Green.moonlit(b, LOW, HIGH)
+			return b:build({ smooth = 70, name = "SnailShell", material = NEON })
 		end,
 		bigHouse = function()
 			local b, lit = Mesh.new(), Mesh.new()
-			house(b, lit, cf(0, S * 1.5, S * 0.02) * ang(0, 0.35, 0.05))
-			b:shade({ low = 0.85, high = 1.06, under = 0.3, grain = 0.08 })
-			return b:build({ smooth = 35, name = "SnailHouse" })
+			house(b, lit, TOP)
+			Green.moonlit(b, Color3.new(0.34, 0.27, 0.5), Color3.new(0.9, 0.84, 1))
+			return b:build({ smooth = 35, name = "SnailHouse", material = NEON })
 		end,
 		bigLit = function()
 			local b, lit = Mesh.new(), Mesh.new()
-			house(b, lit, cf(0, S * 1.5, S * 0.02) * ang(0, 0.35, 0.05))
+			house(b, lit, TOP)
+			-- lanterns on the way up to it
+			for i = 0, 4 do
+				lit:blob(Vector3.one * 1.7, 1, cf(on(0.5 + i * 0.27, -9) + v3(0, 2.6, 0)), Color3.new(1, 1, 1))
+			end
 			return lit:build({ smooth = 30, name = "SnailLit", material = Enum.Material.Neon, color = c(176, 128, 74) })
 		end,
 		bigEye = function()
 			local b = Mesh.new()
 			eye(b, S * 0.42, S * 0.026, BODY, CREAM)
-			b:shade({ low = 0.85, high = 1.08, grain = 0.04 })
-			return b:build({ smooth = 80, name = "SnailEye" })
+			Green.moonlit(b, LOW, HIGH)
+			return b:build({ smooth = 80, name = "SnailEye", material = NEON })
 		end,
 	}
 end

@@ -10,6 +10,7 @@ local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Carve = require(Road.Kit.Carve)
 local Paint = require(Road.Kit.Paint)
 local Pools = require(Road.Pools)
+local Green = require(script.Parent.ShelterGreen)
 
 local Make = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -392,83 +393,7 @@ function Make.plate(): Mesh.Builder
 	return b
 end
 
--- ---------------------------------------------------------------- what grows
-local function blade(
-	b: Mesh.Builder,
-	foot: Vector3,
-	a: number,
-	tall: number,
-	bend: number,
-	wide: number,
-	low: Color3,
-	high: Color3
-)
-	local out, side = v3(cos(a), 0, sin(a)), v3(-sin(a), 0, cos(a))
-	local ids = {}
-	for i = 0, 3 do
-		local t = i / 3
-		local p = foot + out * bend * t * t + v3(0, tall * (t - 0.12 * t * t * bend), 0)
-		local col = low:Lerp(high, t ^ 1.3)
-		local w = side * wide * (1 - t) * (0.6 + t * 0.6)
-		if i == 3 then
-			ids[i] = { b:vert(p, col) }
-		else
-			ids[i] = { b:vert(p - w, col), b:vert(p + w, col) }
-		end
-	end
-	for i = 0, 1 do
-		local p, q = ids[i], ids[i + 1]
-		b:quad(p[1], p[2], q[2], q[1])
-		b:quad(p[2], p[1], q[1], q[2])
-	end
-	b:tri(ids[2][1], ids[2][2], ids[3][1])
-	b:tri(ids[2][2], ids[2][1], ids[3][1])
-	return ids[3][1]
-end
-function Make.grass(kind: number): Mesh.Builder
-	local b = Mesh.new()
-	local rng = Random.new(kind * 11)
-	local LOW, HIGH = c(20, 52, 64), { c(110, 164, 128), c(134, 178, 140), c(92, 150, 132) }
-	for i = 1, 30 do
-		local a, r = rng:NextNumber(0, 2 * pi), rng:NextNumber() ^ 0.6 * 1.5
-		local tall = rng:NextNumber(2, 3.6) * (if kind == 3 then 0.62 else 1)
-		blade(
-			b,
-			v3(cos(a) * r, -0.05, sin(a) * r),
-			a + rng:NextNumber(-0.9, 0.9),
-			tall,
-			rng:NextNumber(0.4, 1.5),
-			0.1,
-			LOW,
-			HIGH[i % 3 + 1]
-		)
-	end
-	if kind == 1 then
-		-- plumes that take the light
-		for _ = 1, 4 do
-			local a, r = rng:NextNumber(0, 2 * pi), rng:NextNumber(0, 0.9)
-			local foot = v3(cos(a) * r, 0, sin(a) * r)
-			local top = foot + v3(cos(a) * 0.9, rng:NextNumber(4, 5.2), sin(a) * 0.9)
-			local path = Mesh.curve({ foot, (foot + top) / 2 + v3(0, 0.5, 0), top }, 4)
-			b:tube(path, 0.035, 4, c(150, 160, 120))
-			for k = 0, 5 do
-				local p = top - v3(cos(a) * 0.05, 0.24, sin(a) * 0.05) * k
-				b:blob(v3(0.16 + k * 0.04, 0.42, 0.16 + k * 0.04), 1, cf(p), c(232, 214, 176))
-			end
-		end
-	elseif kind == 2 then
-		-- white flowers that have closed for the night
-		for _ = 1, 5 do
-			local a, r = rng:NextNumber(0, 2 * pi), rng:NextNumber(0.2, 1.4)
-			local foot = v3(cos(a) * r, 0, sin(a) * r)
-			local top = foot + v3(cos(a) * 0.4, rng:NextNumber(1.8, 2.8), sin(a) * 0.4)
-			b:tube({ foot, top }, 0.03, 4, c(96, 150, 120))
-			b:lathe({ v2(0.05, 0), v2(0.17, 0.16), v2(0.13, 0.42), v2(0, 0.56) }, 6, cf(top), c(246, 240, 226))
-		end
-	end
-	return b
-end
-
+-- ---------------------------------------------------------------- what grows (grass: ShelterGreen)
 function Make.tree(): Mesh.Builder
 	local b = Mesh.new()
 	local BARK = c(116, 82, 78)
@@ -600,15 +525,25 @@ function Make.land(x: number, z: number): number
 		math.max((x - 330) / 70, (-z - 168) / 40, (z - 118) / 46, if x < 40 then (math.abs(z + 16) - 96) / 26 else -1)
 	return h - math.clamp(rim, 0, 1.4) * (h + 9)
 end
-local GRASS, GRASS2, PATH = c(52, 104, 98), c(80, 134, 108), c(142, 132, 142)
+local GRASS, GRASS2, PATH, MUD = c(70, 138, 122), c(112, 178, 134), c(196, 170, 160), c(58, 62, 96)
+-- how bare the ground is: 1 where people have walked, 0 in the grass
+function Make.bare(x: number, z: number): number
+	if x > 40 then
+		return 0
+	end
+	local way = math.abs(z + 16.4 + noise(x * 0.12, 1.7) * 3) - 2.2 - noise(x * 0.3, z * 0.3, 2) * 1.6
+	way = math.min(way, math.max(math.abs(z + 17) - 9.8, 25.4 - x, x - 37))
+	return math.clamp(0.8 - way * 0.42 + noise(x * 0.9, z * 0.9, 6) * 0.35, 0, 1)
+end
+local wet = Pools.field(Make.POOLS)
+Make.wet = wet
 function Make.soil(x: number, z: number): Color3
 	local n = noise(x * 0.09, z * 0.09, 4.4) + noise(x * 0.31, z * 0.31, 8) * 0.4
 	local col = GRASS:Lerp(GRASS2, math.clamp(0.4 + n, 0, 1))
-	-- where people have walked
-	local way = math.abs(z + 16.4 + noise(x * 0.12, 1.7) * 3) - 2.2 - noise(x * 0.3, z * 0.3, 2) * 1.6
-	if x < 36 then
-		way = math.min(way, math.max(math.abs(z + 17) - 9.5, 25 - x))
-		col = col:Lerp(PATH, math.clamp(0.75 - way * 0.4, 0, 0.92))
+	col = col:Lerp(PATH, Make.bare(x, z) * 0.92)
+	-- darker and darker down to the water
+	if x < Make.NEAR.x1 and z > Make.NEAR.z0 and z < Make.NEAR.z1 then
+		col = col:Lerp(MUD, Paint.smooth(-0.62, -0.06, wet(x, z)) * 0.82)
 	end
 	return col
 end
@@ -646,7 +581,7 @@ function Make.wide(): Mesh.Builder
 	return b
 end
 
-type Recipe = { make: () -> Mesh.Builder, o: Mesh.BuildOptions, dress: boolean? }
+type Recipe = { make: () -> Mesh.Builder, o: Mesh.BuildOptions, dress: boolean?, turf: boolean? }
 Make.RECIPES = {
 	walls = { make = Make.walls, o = { smooth = 35, material = Mat.WoodPlanks, uv = 6 } },
 	bench = { make = Make.bench, o = { smooth = 55, material = Mat.SmoothPlastic } },
@@ -659,14 +594,27 @@ Make.RECIPES = {
 	rock = { make = Make.rock, o = { smooth = 45, material = Mat.Slate, uv = 6 } },
 	lantern = { make = Make.lantern, o = { smooth = 50, material = Mat.Metal } },
 	box = { make = Make.box, o = { smooth = 35, material = Mat.Wood, uv = 6 } },
-	wide = { make = Make.wide, o = { smooth = 80, material = Mat.SmoothPlastic, uv = 14 }, dress = true },
+	wide = { make = Make.wide, o = { smooth = 80, material = Mat.SmoothPlastic, uv = 18 }, turf = true },
+	cloud = { make = Green.cloud, o = { smooth = 80, material = Mat.Neon, name = "Cloud" } },
 } :: { [string]: Recipe }
 for i = 1, 3 do
 	Make.RECIPES["grass" .. i] = {
 		make = function()
-			return Make.grass(i)
+			return Green.high(i)
 		end,
 		o = { smooth = 180, material = Mat.SmoothPlastic },
+	}
+	Make.RECIPES["mat" .. i] = {
+		make = function()
+			return Green.mat(i)
+		end,
+		o = { smooth = 0, material = Mat.SmoothPlastic },
+	}
+	Make.RECIPES["pebbles" .. i] = {
+		make = function()
+			return Green.pebbles(i)
+		end,
+		o = { smooth = 60, material = Mat.SmoothPlastic },
 	}
 	Make.RECIPES["stone" .. i] = {
 		make = function()

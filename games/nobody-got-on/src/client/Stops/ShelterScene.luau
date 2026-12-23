@@ -14,6 +14,7 @@ local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Carve = require(Road.Kit.Carve)
 local Drops = require(Road.Drops)
 local Pools = require(Road.Pools)
+local Green = require(script.Parent.ShelterGreen)
 local Make = require(script.Parent.ShelterCarve)
 local Snail = require(script.Parent.ShelterSnail)
 
@@ -25,6 +26,7 @@ local Mat = Enum.Material
 local G, HOME = BusPlan.GROUND, Make.HOME
 local WARM = c(255, 184, 104)
 local CLEAR = Color3.new(1, 1, 1)
+local CLOUD = cf(50, 47, -20)
 
 -- ---------------------------------------------------------------- shapes, carved once and kept
 local made: { [string]: MeshPart | false } = {}
@@ -40,7 +42,8 @@ local function carve()
 	for name, r in Make.RECIPES do
 		job(name, function()
 			local part = r.make():build(r.o)
-			return if r.dress then Carve.dress(part, Make.strokes()) else part
+			local picture = if r.dress then Make.strokes() elseif r.turf then Green.turf() else nil
+			return if picture then Carve.dress(part, picture) else part
 		end)
 	end
 	for _, name in Make.UNDER do
@@ -58,15 +61,13 @@ local function carve()
 		table.insert(jobs, {
 			"",
 			function(): MeshPart?
-				local floor, film, damp = Make.ground()
-				local a = floor:build({ smooth = 60, uv = 14, name = "Ground" })
+				local floor, film = Make.ground()
+				local a = floor:build({ smooth = 60, uv = 18, name = "Ground" })
 				local b = film:build({ smooth = 60, name = "Film" })
-				local d = damp:build({ smooth = 60, name = "Damp" })
-				if a and b and d then
-					Carve.dress(a, Make.strokes())
+				if a and b then
+					Carve.dress(a, Green.turf())
 					Pools.wet(b, 0.42)
-					Pools.wet(d, 0.62)
-					water = { a, b, d }
+					water = { a, b }
 				end
 				return nil
 			end,
@@ -188,7 +189,7 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 	Carve.solid(place, v3(6.4, 5, 1), HOME * cf(-3.2, 2.5, -9))
 	Carve.solid(place, v3(6.4, 5, 1), HOME * cf(-3.2, 2.5, 9))
 	Carve.solid(place, v3(2.4, 4, 2.4), HOME * cf(-7.6, 2, 11.3))
-	local poster = Carve.part(place, v3(0.05, 3.1, 2.4), HOME * cf(-0.42, 5.9, -2.6) * ang(0.05, 0, 0), CLEAR)
+	local poster = Carve.part(place, v3(0.05, 3.1, 2.4), HOME * cf(-0.5, 5.9, -2.6) * ang(0.05, 0, 0.06), CLEAR)
 	Carve.decal(poster, Enum.NormalId.Left, Make.poster())
 
 	-- the lamp hangs from a hook and swings: everything that belongs to it goes along
@@ -205,6 +206,7 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 	down.Face, down.Angle, down.Shadows = Enum.NormalId.Bottom, 140, true
 	lamp(down)
 	lamp(light(bulb, "PointLight", 34, 1.5))
+	Drops.halo(bulb, 11, c(255, 176, 92), 0.62)
 	local low = Pools.under(bulb, G)
 	low.Name = "LampUnder"
 	low.Parent = place
@@ -275,7 +277,7 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 	end
 
 	-- high grass, in drifts. Not on the way, not in the water, not on the feet of somebody who waits
-	local wet = Pools.field(Make.POOLS)
+	local wet = Make.wet
 	local tried, set = 0, 0
 	while set < 175 and tried < 900 do
 		tried += 1
@@ -308,6 +310,36 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 		end
 	end
 
+	-- short grass where you walk, pebbles where the water begins
+	local a = Make.NEAR
+	for x = a.x0 + 4.5, a.x1 - 1, 3.3 do
+		for z = a.z0 + 2, a.z1 - 1, 3.3 do
+			local px, pz = x + (rng:next() - 0.5) * 2.4, z + (rng:next() - 0.5) * 2.4
+			local w = wet(px, pz)
+			if w < -0.42 and Make.bare(px, pz) < 0.5 and noise(px * 0.12, pz * 0.12, 9) > -0.34 then
+				local p =
+					put("mat" .. rng:int(1, 3), cf(px, G, pz) * ang(0, rng:next() * 6.28, 0), 0.85 + rng:next() * 0.4)
+				if p then
+					p.CastShadow = false
+				end
+			end
+		end
+	end
+	for _ = 1, 700 do
+		local x, z = a.x0 + 4 + rng:next() * 46, a.z0 + 4 + rng:next() * 70
+		local w = wet(x, z)
+		if w > -0.12 and w < 0.02 and noise(x * 0.4, z * 0.4, 2) > 0 then
+			local p = put(
+				"pebbles" .. rng:int(1, 3),
+				cf(x, G - 0.02, z) * ang(0, rng:next() * 6.28, 0),
+				0.7 + rng:next() * 0.5
+			)
+			if p then
+				p.CastShadow = false
+			end
+		end
+	end
+
 	-- whoever waits farther away has a small light
 	for _, q in spots do
 		if q.what ~= "bench" then
@@ -329,24 +361,30 @@ function Scene.build(place: Model, spots: { any }, seed: number, rain: number): 
 			put("lantern", at * cf(3, 0, -1))
 			local glow = neon(place, v3(0.62, 0.72, 0.62), at * cf(2.1, 2.5, -1), c(255, 206, 134), Enum.PartType.Ball)
 			lamp(light(glow, "PointLight", 26, 2.4))
+			Drops.halo(glow, 6, c(255, 176, 92), 0.55)
 		end
 	end
 
-	-- rain. It shines where a lamp stands behind it
+	-- one cloud, and it rains only under it. The wind pushes the rain away from the sea
+	put("cloud", CLOUD)
 	local k = 0.6 + rain * 0.6
+	local lean = v3(0.05, 0, 0.13)
 	for _, r in
 		{
-			{ 18.4, -17, 9.6, 30, 190 }, -- between the bus and the roof
-			{ 30.6, 2, 15, 18, 80 },
-			{ 30.6, -38, 15, 20, 80 },
-			{ 50, -17, 24, 70, 150 },
-			{ 20, 30, 14, 36, 40 },
+			{ 15.4, -21, 9.4, 32, 620 }, -- between the bus and the roof
+			{ 28.6, 0, 15, 17, 240 },
+			{ 28.6, -43, 15, 20, 240 },
+			{ 48, -21, 24, 70, 420 },
+			{ 18, 26, 14, 36, 160 },
 		}
 	do
-		Drops.fall(place, cf(r[1], 32, r[2]), v3(r[3], 1, r[4]), r[5] * k)
+		Drops.fall(place, cf(r[1], 34, r[2]), v3(r[3], 1, r[4]), r[5] * k, lean)
 	end
 	-- before the bus, in the headlamps
-	Drops.fall(place, cf(0, 34, -48), v3(24, 1, 44), 150 * k)
+	Drops.fall(place, cf(-1, 34, -50), v3(24, 1, 44), 420 * k, lean)
+	-- mist over the wet land, so that the far things stand behind it
+	Drops.mist(place, cf(96, G + 5, -30), v3(40, 3, 130), 1.3, 44, c(92, 116, 206))
+	Drops.mist(place, cf(168, G + 9, -70), v3(40, 6, 160), 1, 66, c(100, 122, 214))
 	-- off the edge of the roof, on the roof, in the water
 	Drops.fall(place, HOME * cf(-10.7, 8.8, 0), v3(0.3, 0.4, 21), 46 * k)
 	Drops.fall(place, HOME * cf(-3.7, 9.4, 11.2), v3(9, 0.4, 0.3), 12 * k)
@@ -431,7 +469,7 @@ function Scene.arrived(s: Scene)
 	s.under = under
 	-- the wide water of the landscape would lie between our pools and what they show: cut a hole into it
 	for _, d in workspace:GetDescendants() do
-		if d:IsA("BasePart") and d.Size.X > 2000 and d.Size.Z > 2000 and not d:IsDescendantOf(s.place) then
+		if d:IsA("Part") and d.Size.X > 2000 and d.Size.Z > 2000 and not d:IsDescendantOf(s.place) then
 			local at, size = d.CFrame, d.Size
 			local X0, X1, Z0, Z1 = 14.6, 190, -100, 70
 			local copies: { BasePart } = {}
