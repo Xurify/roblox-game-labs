@@ -151,8 +151,8 @@ local function dressProp(inst: Instance)
 	else
 		local twin = part:GetAttribute("Twin") == true
 		if twin then
-			-- painted on both sides, back to back
-			table.insert(extra, put(kind .. "Face", foot * ANG(0, math.pi, 0) * CF(0, 0, -0.42), scale, true) :: any)
+			-- painted on both sides, back to back; only one face needs to cast the shared silhouette shadow
+			table.insert(extra, put(kind .. "Face", foot * ANG(0, math.pi, 0) * CF(0, 0, -0.42), scale, false) :: any)
 		end
 		made = if twin
 			then put(kind .. "Face", foot * CF(0, 0, -0.42), scale, true)
