@@ -234,7 +234,7 @@ local function goalRow(u: any, fresh: boolean)
 		t.TextYAlignment = Enum.TextYAlignment.Top
 		t.LineHeight = 0.88
 		t.AnchorPoint = Vector2.new(0.5, 0)
-		t.Size = UDim2.fromOffset(step - px(8, 16), px(44, 78))
+		t.Size = UDim2.fromOffset(step - px(8, 16), px(50, 96))
 		t.Position = UDim2.fromOffset(x, star + px(4, 13))
 		if fresh and not calm() then
 			Motion.enter(s, 0.4 + i * 0.05, 5, 0.5)
