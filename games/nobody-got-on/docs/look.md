@@ -1,5 +1,7 @@
 # Look, interface and transitions
 
+**The final name, chosen by the owner on 2026-12-23: "The Bus Game".** It stands on the destination roll, the loading picture and the ticket. Folder and branch names stay `nobody-got-on` until all parts are joined.
+
 The owner's words on 2026-12-23: the bus game gets the most work; "the graphics and the UI especially need to be really really nice", "as well as the transitions". Players leave when it does not look beautiful.
 
 ## What is good already: this is the bar

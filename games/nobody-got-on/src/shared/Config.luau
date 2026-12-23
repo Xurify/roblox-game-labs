@@ -1,6 +1,6 @@
 --!strict
 -- Name and build, shared by server and client.
 return {
-	Title = "Nobody Got On",
+	Title = "The Bus Game",
 	Build = "dev",
 }
