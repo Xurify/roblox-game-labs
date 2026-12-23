@@ -930,8 +930,8 @@ local function first(d: Draft, look: any): House
 	local startAt = { x = 45, z = 3 }
 	local house = finish(d, "first", s, startAt, stair, exitDoor, bay, look, 1)
 	-- beside the window, so that nothing stands between you and the way you came
-	house.key.x += if flip then -8 else 8
-	house.key.z = 85.5
+	house.key.x += if flip then -12 else 12
+	house.key.z = 87
 	local e = Walk.inside(south, exitDoor)
 	house.exit.x, house.exit.z = e.x, e.z
 	house.solved = Walk.solve(house, look.speed, look.delay, look.touch) :: Walk.Run

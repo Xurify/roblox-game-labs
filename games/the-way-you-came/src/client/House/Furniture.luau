@@ -108,6 +108,11 @@ function Furniture.place(what: string, size: any, m: Moods.Mood, at: CFrame, int
 	if Carve.recipes[what] then
 		solid.Transparency = 1
 		put(what, at, into, paints(m, what))
+		with(what, function(set: Set)
+			if next(set) == nil then
+				solid.Transparency = 0 -- carving is not allowed here: a plain block is better than nothing
+			end
+		end)
 	end
 end
 
@@ -225,9 +230,20 @@ function Furniture.key(house: any, at: CFrame, m: Moods.Mood, into: Instance): (
 		flame(into, (at * cf(0.82, 3.98, 0.1)).Position, m, 22)
 		return model, nil
 	end
-	local base = at * CFrame.Angles(0, math.pi, 0) -- its front faces the door you come in by
+	-- its front faces the middle of the room
+	local room = house.rooms[house.key.room]
+	local side = (room.x + room.w / 2) * 10 - house.key.x
+	local base = at * CFrame.lookAlong(Vector3.zero, v3(if side < 0 then -1 else 1, 0, 0))
 	put("shaft", base, into, colours)
 	flame(into, (base * cf(0, 7.2, 0)).Position, m, 24)
+	-- light on the side you stand on, so that the cord is the first thing you see
+	local front = part(into, v3(0.2, 0.2, 0.2), base * cf(0, 6, -3.2), m.shade)
+	front.Transparency = 1
+	local wash = Instance.new("PointLight")
+	wash.Color = m.light
+	wash.Range = 11
+	wash.Brightness = 0.9
+	wash.Parent = front
 	local wheel: BasePart? = nil
 	local hub = base * cf(1.62, 6.4, 0)
 	put("wheel", hub, into, {}, function(p)
@@ -246,18 +262,18 @@ function Furniture.key(house: any, at: CFrame, m: Moods.Mood, into: Instance): (
 	car.Parent = into
 	local ropes = {}
 	for i = 1, 2 do
-		local r = part(into, v3(0.05, 1, 0.05), base, Color3.fromRGB(206, 180, 130), Mat.Fabric)
+		local r = part(into, v3(0.05, 1, 0.05), base, Color3.fromRGB(206, 180, 130), Mat.Plaster)
 		r.CastShadow = false
 		ropes[i] = r
 	end
 	-- the cord you pull: a tassel at the front
 	local cordAt = base * cf(0.85, 4.5, -1.75)
 	local cord = Instance.new("Model")
-	part(cord, v3(0.07, 3.2, 0.07), cordAt * cf(0, 1.6, 0), m.rugB, Mat.Fabric)
-	local tassel = part(cord, v3(0.3, 0.3, 0.3), cordAt * cf(0, 0, 0), m.rugB, Mat.Fabric)
+	part(cord, v3(0.07, 3.2, 0.07), cordAt * cf(0, 1.6, 0), m.rugB, Mat.Plaster)
+	local tassel = part(cord, v3(0.3, 0.3, 0.3), cordAt * cf(0, 0, 0), m.rugB, Mat.Plaster)
 	tassel.Shape = Enum.PartType.Ball
 	local fringe =
-		part(cord, v3(0.55, 0.3, 0.3), cordAt * cf(0, -0.4, 0) * CFrame.Angles(0, 0, math.pi / 2), m.rugA, Mat.Fabric)
+		part(cord, v3(0.55, 0.3, 0.3), cordAt * cf(0, -0.4, 0) * CFrame.Angles(0, 0, math.pi / 2), m.rugA, Mat.Plaster)
 	fringe.Shape = Enum.PartType.Cylinder
 	part(cord, v3(0.2, 0.2, 0.9), cordAt * cf(0, 3.2, 0.35), Color3.fromRGB(196, 150, 74), Mat.Metal)
 	cord.PrimaryPart = tassel

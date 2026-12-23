@@ -1,6 +1,7 @@
 --!strict
 -- The house from outside, at night: a handmade model with one lit window for every floor you have climbed.
 local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -17,7 +18,13 @@ local v2, v3, cf = Vector2.new, Vector3.new, CFrame.new
 local rgb = Color3.fromRGB
 local Mat = Enum.Material
 
+-- turned so that the moon lights the front from the left
 local AT = cf(-3000, 0, -3000)
+do
+	Lighting.ClockTime = 9.2
+	local sun = Lighting:GetSunDirection()
+	AT *= CFrame.Angles(0, math.atan2(sun.X, sun.Z) - math.atan2(0.72, -0.7), 0)
+end
 local WIDE, DEEP, STOREY = 34, 20, 9
 local ACROSS = 5
 local LIT = { rgb(255, 196, 112), rgb(255, 178, 92), rgb(255, 210, 140), rgb(250, 166, 88) }
@@ -301,7 +308,7 @@ local function build(climbed: number)
 		into,
 		v3(0.6, 19, 19),
 		AT * cf(62, tall * 0.5 + 50, 96) * CFrame.Angles(0, math.pi / 2, 0),
-		rgb(214, 224, 246),
+		rgb(150, 164, 200),
 		Mat.Neon
 	)
 	moon.Shape = Enum.PartType.Cylinder
