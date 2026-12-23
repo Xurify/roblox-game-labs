@@ -91,6 +91,7 @@ local ready = false
 local hinted: { [string]: boolean } = {}
 local lastResult: Contract.Result? = nil
 local resultAt = math.huge
+local newest: Vector3? = nil -- where the thing of this evening stands in the town
 
 -- only in the first three evenings
 local TEACH = { ready = true, early = true, go = true, cat = true, ride = true, big = true, off = true, wool = true }
@@ -153,6 +154,7 @@ local function begin(h: Contract.Hello)
 		end
 		return
 	end
+	newest = nil
 	local shelf = {}
 	for _, it in h.items do
 		shelf[it.uid] = it.what
@@ -365,6 +367,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 				itemModels[it.uid].Parent = nil
 			end
 			local k = math.min(5, (town.things[what] or 0) + 1)
+			newest = TownLook.place(what, k)
 			village:bring(what, k, Figure.hands(feet, p.h), p.h / 50, function()
 				Sound.play("chime")
 				Sound.play("folk", { pitch = 1.2, vol = 1.4 })
@@ -933,6 +936,13 @@ local function townCamera(dt: number, card: boolean)
 	local wide = 30 + math.min(12, town.count * 1.6)
 	local a = math.pi + math.sin(clock * 0.09) * 0.45
 	local mid = v3(530, 4.5, 150)
+	-- what you brought is in front, the town behind it
+	local n = newest
+	if n and state ~= "title" then
+		wide = 27 -- from the gate, a little towards the middle
+		a = math.pi - math.asin(math.clamp((150 - n.Z) * 0.6, -12, 12) / wide) + math.sin(clock * 0.09) * 0.25
+		mid = v3(n.X, 6, n.Z)
+	end
 	local at = mid + v3(math.cos(a) * wide, wide * 0.32 + math.sin(clock * 0.13), math.sin(a) * wide)
 	local want = CFrame.lookAt(at, mid) * ang(0, if card then -0.24 else 0, 0)
 	cam.CFrame = if (cam.CFrame.Position - want.Position).Magnitude > 80

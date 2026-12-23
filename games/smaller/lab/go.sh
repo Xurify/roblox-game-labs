@@ -8,5 +8,7 @@ name="$1" plan="$2" seconds="${3:-200}"
 shift 3 2>/dev/null || shift $#
 dir="lab/out/smaller-$name-route"
 mkdir -p "$dir"
-sed "s/@PLAN@/$plan/" "games/smaller/lab/${ROUTE:-play}.luau" >"$dir/smaller.luau"
+phone=no
+[[ " $* " == *" --device "* ]] && phone=yes
+sed "s/@PLAN@/$plan/; s/@PHONE@/$phone/" "games/smaller/lab/${ROUTE:-play}.luau" >"$dir/smaller.luau"
 python lab/playtest.py smaller --routes "$dir" --seconds "$seconds" --out "lab/out/smaller-$name" "$@"

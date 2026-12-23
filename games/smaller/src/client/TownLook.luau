@@ -3,6 +3,7 @@
 --   local t = TownLook.new(parent)
 --   t:show(town, except?)        everything that stands there. except = this one still comes (see bring)
 --   t:bring(what, from)          the thing goes from your hands to its place, and a new house opens
+--   TownLook.place(what, k)      where it stands
 --   t:welcome(on)                they come running to the gate
 --   t:step(dt, me)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -165,6 +166,11 @@ local function spot(what: string, k: number): CFrame
 end
 local function scaleOf(what: string, k: number): number
 	return (TALL[what] or 9) / Things.tall[what] * (if k > 1 then 0.6 else 1)
+end
+
+-- where the k-th one of a thing stands
+function TownLook.place(what: string, k: number): Vector3
+	return spot(what, k).Position
 end
 
 function TownLook.show(self: TownLook, data: any, except: string?)

@@ -9,11 +9,39 @@ return function(Lab)
 		require(Sim.Nav), require(Sim.Room), require(Sim.Round), require(Sim.Size), require(Sim.Train)
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
-	local down, since = {}, {}
+	local PHONE = "@PHONE@" == "yes" -- then the buttons are tapped; walking and turning come from here, not from a finger
+	local down = {}
+	local function tap(id, secs)
+		local b
+		for _, o in Lab.player.PlayerGui:GetDescendants() do
+			b = if o:IsA("GuiButton") and o.Name == id then o else b
+		end
+		if not b then
+			Lab.log("NO BUTTON", id)
+			return
+		end
+		task.spawn(Lab.click, b, secs or 0.08)
+	end
+	if PHONE then
+		local Controls = require(client:WaitForChild("Controls", 20))
+		Controls.move = function()
+			local function on(k)
+				return if down[k] then 1 else 0
+			end
+			return Vector2.new(on("D") - on("A"), on("W") - on("S"))
+		end
+		Controls.look = function(dt)
+			return ((down.Right and 1 or 0) - (down.Left and 1 or 0)) * dt * 2.6, 0
+		end
+	end
 	local function hold(k, on)
 		if (down[k] or false) ~= on then
 			down[k] = on
-			print("LAB_CMD " .. (on and "keydown " or "keyup ") .. k)
+			if not PHONE then
+				print("LAB_CMD " .. (on and "keydown " or "keyup ") .. k)
+			elseif k == "E" and on then
+				tap("Use", 1.9)
+			end
 		end
 	end
 	local function free()
@@ -25,7 +53,11 @@ return function(Lab)
 	local function press(k, gap)
 		if os.clock() - last > (gap or 0.5) then
 			last = os.clock()
-			print("LAB_CMD key " .. k .. " 0.07")
+			if PHONE then
+				tap("Use")
+			else
+				print("LAB_CMD key " .. k .. " 0.07")
+			end
 			return true
 		end
 		return false
@@ -145,7 +177,11 @@ return function(Lab)
 		hold("D", off < -0.4 and off > -2.74)
 		if jump and os.clock() - jumpAt > 0.45 then
 			jumpAt = os.clock()
-			print("LAB_CMD key Space 0.2")
+			if PHONE then
+				tap("Jump", 0.2)
+			else
+				print("LAB_CMD key Space 0.2")
+			end
 		end
 		return off
 	end
@@ -205,7 +241,11 @@ return function(Lab)
 	end
 	Lab.audit("title")
 	task.wait(0.6)
-	print("LAB_CMD key Enter 0.07")
+	if PHONE then
+		tap("Play")
+	else
+		print("LAB_CMD key Enter 0.07")
+	end
 	if not wait("play", 10) then
 		print("LAB_CMD key E 0.07")
 		wait("play", 10)
@@ -432,7 +472,11 @@ return function(Lab)
 		end
 		if e < #PLAN then
 			task.wait(0.5)
-			print("LAB_CMD key Enter 0.07")
+			if PHONE then
+				tap("Again")
+			else
+				print("LAB_CMD key Enter 0.07")
+			end
 			wait("play", 25)
 			fields = {}
 		end
