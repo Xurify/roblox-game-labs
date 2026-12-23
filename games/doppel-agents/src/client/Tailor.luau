@@ -586,6 +586,23 @@ function J.tray()
 	return b:build({ smooth = 45, name = "tray", material = Enum.Material.SmoothPlastic, reflectance = 0.12 })
 end
 
+-- Nested or tiny costume trim sitting inside/flush on silhouette body meshes.
+local NO_SHADOW: { [string]: boolean } = {
+	shirt = true,
+	vest = true,
+	lapels = true,
+	bowtie = true,
+	belt = true,
+	sash = true,
+	pearls = true,
+	shoulders = true,
+	hand = true,
+	flute = true,
+	torch = true,
+	tiara = true,
+	mask = true,
+}
+
 local cache: { [string]: MeshPart } = {}
 Tailor.ready = false
 function Tailor.prepare()
@@ -595,6 +612,9 @@ function Tailor.prepare()
 		part.CanQuery = false
 		part.CanTouch = false
 		part.Massless = true
+		if NO_SHADOW[name] then
+			part.CastShadow = false
+		end
 		cache[name] = part
 	end
 	Tailor.ready = true
