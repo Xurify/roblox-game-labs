@@ -40,6 +40,9 @@ local topBar: Frame
 local lowBar: Frame
 local caption: TextLabel
 local board: Frame
+local boardSize: UIScale
+local BELOW, ABOVE = UDim2.new(0.5, 0, 1, 260), UDim2.new(0.5, 0, 0, -40)
+local boardHome = BELOW -- where the sign waits, off the screen
 local rowName: any
 local rowFate: any
 local token = 0
@@ -80,9 +83,11 @@ function Scenes.init()
 	})
 	board = Look.plate(root, "board", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 260),
+		Position = BELOW,
 		Size = UDim2.fromOffset(720, 176),
 	})
+	boardSize = Instance.new("UIScale")
+	boardSize.Parent = board
 	rowName = Flaps.row(board, 20, 30, 50, P.Cream, { Position = UDim2.fromOffset(41, 30), ZIndex = 3 })
 	rowFate = Flaps.row(board, 20, 30, 50, P.Amber, { Position = UDim2.fromOffset(41, 92), ZIndex = 3 })
 	UserInputService.InputBegan:Connect(function(input)
@@ -127,7 +132,7 @@ local function done()
 	Scenes.busy = false
 	bars(false)
 	caption.Text = ""
-	Motion.spring(board, { Position = UDim2.new(0.5, 0, 1, 260) }, 2, 1)
+	Motion.spring(board, { Position = boardHome }, 2, 1)
 	if Scenes.hush then
 		Scenes.hush(true)
 	end
@@ -619,7 +624,12 @@ function Scenes.chase(hat: string?, after: (coat: string?) -> ())
 					rowFate.color(rgb:Lerp(Color3.new(1, 1, 1), 0.35))
 					rowName.set(centred("torn from a"))
 					rowFate.set(centred(text))
-					Motion.spring(board, { Position = UDim2.new(0.5, 0, 0.87, -14) }, 1.9, 0.75)
+					-- from above, so it never covers what is in your hand
+					local k = if small then 0.62 else 0.86
+					boardSize.Scale = k
+					boardHome = ABOVE
+					board.Position = ABOVE
+					Motion.spring(board, { Position = UDim2.new(0.5, 0, 0.13, 176 * k) }, 1.9, 0.75)
 					say(wearers(answer.coat))
 				elseif answer or t > grabbed + 0.7 then
 					missed = true
@@ -674,7 +684,7 @@ function Scenes.chase(hat: string?, after: (coat: string?) -> ())
 			local sway = V(0, math.sin(t * 9) * 0.03, math.sin(t * 5.3) * 0.04)
 			local cam = CFrame.lookAt(eye + sway, eye + V(10, -0.8, 0)) * ANG(-0.06 * lift, turn, 0)
 			own.CFrame = cam * CF(-0.9, 0.35, -0.3 - 0.9 * lift)
-			ownLight.Brightness = if torn then 1.6 else 0.25 + 0.5 * math.clamp((9 - gap) / 7, 0, 1)
+			ownLight.Brightness = if torn then 0.45 else 0.25 + 0.5 * math.clamp((9 - gap) / 7, 0, 1)
 
 			-- the arm: braced low, out at the grab, then the fist comes up with the cloth hanging from it
 			pull = math.max(0, pull - dt * 2.4)
@@ -742,6 +752,9 @@ function Scenes.leftBehind(who: any, after: () -> ())
 	task.delay(0.5, function()
 		Sounds.whistle(false)
 	end)
+	boardSize.Scale = if Screen.compact() then 0.62 else 1
+	boardHome = BELOW
+	board.Position = BELOW
 	Motion.spring(board, { Position = UDim2.new(0.5, 0, 0.87, -14) }, 1.9, 0.75)
 	rowName.set("", true)
 	rowFate.set("", true)
