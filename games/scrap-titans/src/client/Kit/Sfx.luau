@@ -252,12 +252,51 @@ local function build(layer: Layer, parent: Instance, g: Group, pitchMul: number,
 	return snd
 end
 
+local freeAttachments: { Attachment } = {}
+local attRefs: { [Attachment]: number } = {}
+local MAX_ATTACH_POOL = 24
+
+local function retainAttachment(inst: Instance)
+	if inst:IsA("Attachment") and attRefs[inst] ~= nil then
+		attRefs[inst] += 1
+	end
+end
+
+local function releaseAttachment(inst: Instance)
+	if inst:IsA("Attachment") then
+		local count = attRefs[inst]
+		if count ~= nil then
+			count -= 1
+			if count <= 0 then
+				attRefs[inst] = nil
+				inst.Parent = nil
+				if #freeAttachments < MAX_ATTACH_POOL then
+					table.insert(freeAttachments, inst)
+				else
+					inst:Destroy()
+				end
+			else
+				attRefs[inst] = count
+			end
+		end
+	end
+end
+
+local function acquireAttachment(pos: Vector3): Attachment
+	local a = table.remove(freeAttachments) or Instance.new("Attachment")
+	a.WorldPosition = pos
+	a.Parent = workspace.Terrain
+	attRefs[a] = 1
+	return a
+end
+
 local function fire(layer: Layer, parent: Instance, g: Group, pitchMul: number, volMul: number, range: number?)
 	-- when it gets crowded the quiet details go first, never the big layers
 	if voices >= MAX_VOICES or (voices >= 36 and (layer.vol or 0.5) * volMul < 0.25) then
 		return
 	end
 	voices += 1
+	retainAttachment(parent)
 	local snd = build(layer, parent, if layer.wet then "big" else g, pitchMul, volMul, false)
 	if range then
 		snd.RollOffMaxDistance = range
@@ -289,6 +328,7 @@ local function fire(layer: Layer, parent: Instance, g: Group, pitchMul: number, 
 	task.delay(body + (if layer.echo then 1 else 0.15), function()
 		voices -= 1
 		snd:Destroy()
+		releaseAttachment(parent)
 	end)
 end
 -- detuned twin: makes a thin tone sound like several players
@@ -350,9 +390,11 @@ local function fireSlice(name: string, parent: Instance, g: Group, pitch: number
 	snd.Parent = parent
 	snd:Play()
 	voices += 1
+	retainAttachment(parent)
 	task.delay(c[2] / pitch + 0.1, function()
 		voices -= 1
 		snd:Destroy()
+		releaseAttachment(parent)
 	end)
 end
 
@@ -385,12 +427,11 @@ function Sfx.play(name: string, opts: PlayOpts?)
 		Sfx.duck(r.duck, r.duckTime)
 	end
 	local at = o.at
+	local pooledAtt: Attachment? = nil
 	if at then
 		if typeof(at) == "Vector3" then
-			local a = Instance.new("Attachment")
-			a.WorldPosition = at
-			a.Parent = workspace.Terrain
-			Debris:AddItem(a, 10)
+			local a = acquireAttachment(at)
+			pooledAtt = a
 			parent = a
 		else
 			parent = at :: Instance
@@ -416,11 +457,22 @@ function Sfx.play(name: string, opts: PlayOpts?)
 		dull = -math.clamp((d - 60) / 14, 0, 24)
 	end
 	if sheetReady and slices[name] then
-		task.delay(wait, function()
+		if wait > 0 then
+			retainAttachment(parent)
+			task.delay(wait, function()
+				if parent.Parent then
+					fireSlice(name, parent, g, pitch, vol, o.range)
+				end
+				releaseAttachment(parent)
+			end)
+		else
 			if parent.Parent then
 				fireSlice(name, parent, g, pitch, vol, o.range)
 			end
-		end)
+		end
+		if pooledAtt then
+			releaseAttachment(pooledAtt)
+		end
 		return
 	end
 	for _, l in r.layers do
@@ -433,16 +485,22 @@ function Sfx.play(name: string, opts: PlayOpts?)
 			layer.high = (l.high or 0) + dull
 		end
 		local after = (layer.at or 0) + wait
-		local function go()
+		if after > 0 then
+			retainAttachment(parent)
+			task.delay(after, function()
+				if parent.Parent then
+					fireWide(layer, parent, g, pitch, vol, o.range)
+				end
+				releaseAttachment(parent)
+			end)
+		else
 			if parent.Parent then
 				fireWide(layer, parent, g, pitch, vol, o.range)
 			end
 		end
-		if after > 0 then
-			task.delay(after, go)
-		else
-			go()
-		end
+	end
+	if pooledAtt then
+		releaseAttachment(pooledAtt)
 	end
 end
 

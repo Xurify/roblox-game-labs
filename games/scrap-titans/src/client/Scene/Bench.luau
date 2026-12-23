@@ -348,15 +348,21 @@ function Bench.poster(p: MeshPart)
 	end
 end
 
+local benchRoot: Instance? = nil
+local building = false
+
 function Bench.moveTo(pos: Vector3)
 	home = at(pos)
 	if set then
 		set:PivotTo(home)
+	elseif benchRoot and not building then
+		building = true
+		task.spawn(assemble, benchRoot)
 	end
 end
 
 function Bench.start(root: Instance)
-	task.spawn(assemble, root)
+	benchRoot = root
 end
 
 return Bench

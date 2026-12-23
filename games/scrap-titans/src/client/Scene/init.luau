@@ -474,6 +474,9 @@ local function buildBackdrop()
 					else TINT[r:NextInteger(1, 5)]:Lerp(rgb(140, 90, 84), 0.25 + far * 0.25),
 				false
 			)
+			if n % 25 == 0 then
+				task.wait()
+			end
 		end
 	end
 	-- painted sheet metal all over the slopes, so no hill is one brown lump
@@ -488,6 +491,9 @@ local function buildBackdrop()
 			local k = r:NextNumber(1.5, 2.6) + smooth(170, 340, m) * 1.8
 			local flat = CFrame.lookAt(V(x, hill(x, z), z), V(x, hill(x, z), z) + slope:Cross(Vector3.xAxis), slope)
 			put(if n % 2 == 0 then "panels1" else "panels2", flat * rot(0, r:NextNumber(-3, 3), 0), b, k, nil, false)
+			if n % 25 == 0 then
+				task.wait()
+			end
 		end
 	end
 	-- the lost forearm and low clutter between the yard and the titan
@@ -1021,6 +1027,7 @@ function Scene.start()
 		end
 	end)
 	Scene.Ready = true
+	Mesh.pace = 0.003
 end
 
 return Scene
