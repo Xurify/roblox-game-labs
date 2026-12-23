@@ -159,6 +159,11 @@ function TesterPanel.start()
 				Enum.EasingStyle.Quad,
 				Enum.EasingDirection.In
 			)
+			task.delay(0.17, function()
+				if not open then
+					f.Visible = false
+				end
+			end)
 		end
 	end
 	tab.Activated:Connect(toggle)

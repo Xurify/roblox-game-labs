@@ -124,6 +124,14 @@ local function drawChart(f: Frame, page: any, time: number)
 	pic.ZIndex = 1
 	if wash then
 		pic.ImageContent = wash
+	else
+		task.spawn(function()
+			local painted = wash or washPicture()
+			wash = painted
+			if painted and pic.Parent then
+				pic.ImageContent = painted
+			end
+		end)
 	end
 	pic.Parent = f
 
@@ -532,9 +540,6 @@ function Page.start()
 	root = Look.box(gui, 2, 2, UDim2.fromScale(0.5, 0.5), Vector2.new(0, 0))
 	root.Name = "PageRoot"
 	Screen.autoScale(root, 0.86)
-	task.spawn(function()
-		wash = washPicture()
-	end)
 	-- Taking the wheel is an answer too: the page folds away.
 	local steering = 0
 	RunService.Heartbeat:Connect(function(dt)

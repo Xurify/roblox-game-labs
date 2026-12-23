@@ -55,6 +55,7 @@ local current: Tab? = nil
 local open = false
 local state: any = nil
 local market: any = nil
+local flagged: { [string]: boolean } = {}
 local purse: { [string]: { label: TextLabel, shown: number, box: Frame } } = {}
 
 function Table.add(id: string, name: string, icon: string, make: (Frame) -> Page)
@@ -262,7 +263,7 @@ local function buildDesk()
 		Look.at(l, plateSail.pad + 56, plateSail.pad + 2, w - 60, 48)
 		local dot =
 			Look.panel(b, "red", 20, 20, UDim2.new(1, -plateSail.pad - 6, 0, plateSail.pad + 4), Vector2.new(0.5, 0.5))
-		dot.Visible = false
+		dot.Visible = flagged[t.id] == true
 		t.dot = dot
 		t.button = b
 		Motion.button(b, {
@@ -384,6 +385,7 @@ function Table.flick(step: number)
 end
 
 function Table.flag(id: string, on: boolean)
+	flagged[id] = on
 	local t = find(id)
 	if t and t.dot then
 		t.dot.Visible = on
@@ -433,6 +435,9 @@ function Table.warm(id: string)
 	t.page = page
 	holder.Visible = false
 	if page then
+		if page.shown then
+			page.shown(false)
+		end
 		page.frame.Visible = false
 		if state and page.update then
 			page.update(state)

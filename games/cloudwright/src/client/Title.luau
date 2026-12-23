@@ -18,7 +18,6 @@ local ShipCarry = require(script.Parent.ShipCarry)
 local Sounds = require(script.Parent.Sounds)
 local TitleShip = require(script.Parent.TitleShip)
 local Look = require(script.Parent.ui.Look)
-local Table = require(script.Parent.ui.Table)
 
 local Title = {}
 
@@ -90,13 +89,10 @@ function Title.play()
 		end
 		task.wait(0.05)
 	end
-	Table.warm("yard")
 	if curtain then
 		curtain.progress(1)
 	end
 	task.wait(0.35)
-	-- The chart paints itself while the title plays.
-	task.delay(0.5, Table.warm, "chart")
 
 	local camera = workspace.CurrentCamera
 	t0 = os.clock()

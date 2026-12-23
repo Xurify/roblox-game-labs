@@ -50,7 +50,7 @@ function ShipView.new(parent: Instance, onStep: (() -> ())?): View
 
 	self = {
 		frame = view,
-		live = true,
+		live = false,
 		set = function(loadout, hull, sail, done)
 			token += 1
 			local mine = token
@@ -128,7 +128,7 @@ function ShipView.new(parent: Instance, onStep: (() -> ())?): View
 
 	local t = 0
 	local link = RunService.PreRender:Connect(function(dt)
-		if not self.live or not rig then
+		if not self.live or not rig or not view.Visible then
 			return
 		end
 		t += dt
