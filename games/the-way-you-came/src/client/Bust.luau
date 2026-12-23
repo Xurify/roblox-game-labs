@@ -55,6 +55,7 @@ function Bust.of(character: Model): ViewportFrame?
 	-- a shirt is only drawn on a body with a Humanoid
 	local body = Instance.new("Model")
 	local human = Instance.new("Humanoid")
+	human.RigType = if character:FindFirstChild("UpperTorso") then Enum.HumanoidRigType.R15 else Enum.HumanoidRigType.R6
 	human.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	human.Parent = body
 	for _, d in character:GetChildren() do

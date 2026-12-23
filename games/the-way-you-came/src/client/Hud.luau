@@ -212,7 +212,7 @@ local function goalRow(u: any, fresh: boolean)
 	local f = Sewing.frame(
 		u.root,
 		"Goals",
-		UDim2.fromOffset(step * #list + px(8, 20), px(if tall then 82 else 62, if tall then 164 else 130)),
+		UDim2.fromOffset(step * #list + px(8, 20), px(if tall then 92 else 66, if tall then 186 else 138)),
 		UDim2.new(0.5, 0, 0, px(54, 108)),
 		Vector2.new(0.5, 0)
 	)

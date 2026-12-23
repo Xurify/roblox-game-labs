@@ -310,14 +310,8 @@ local function eyes(what: string): MeshPart?
 			end
 			b:tube(ring, 0.03, 6, Color3.fromRGB(44, 26, 22))
 		else
-			-- one hard point, and a thin cold line where the glass curves away below
-			b:blob(v3(0.036, 0.04, 0.02), 2, at * cf(-0.04, 0.058, -0.088), PINE)
-			local low = {}
-			for i = 0, 8 do
-				local a = math.rad(215 + i * 11)
-				table.insert(low, at * v3(math.cos(a) * 0.108, math.sin(a) * 0.116, -0.064))
-			end
-			b:tube(low, 0.0065, 4, Color3.fromRGB(88, 96, 130))
+			-- one hard point, on the same side in both
+			b:blob(v3(0.032, 0.036, 0.02), 2, at * cf(-0.036, 0.05, -0.091), PINE)
 		end
 	end
 	return b:build({

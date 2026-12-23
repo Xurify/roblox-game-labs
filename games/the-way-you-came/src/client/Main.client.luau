@@ -343,6 +343,9 @@ local function onCaught(d: any)
 			if line then
 				line:stare(d.k)
 			end
+			if head and head:IsA("BasePart") then
+				w:dread(head.Position)
+			end
 		end,
 		seconds = if alone then 2 else math.max(2.4, d.back - now() - 0.1),
 		canSkip = alone,

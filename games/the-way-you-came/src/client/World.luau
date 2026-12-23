@@ -9,6 +9,7 @@
 --   w:step(now, dt)                           once per frame after the camera moved. now = night time (stop it to pause)
 --   w:ending(done, last)                      you are out, seen from the garden: they walk to the fire. Takes the camera and
 --                                             gives it back. last = night 5: a wooden you stays in the doorway, the door shuts
+--   w:dread(face)                             it has you: the house goes dark and one light comes from below
 --   w:rattle()                                the shut front door shakes in its lock
 --   w:destroy()
 -- What the rest of the game may read:
@@ -48,6 +49,7 @@ World.__index = World
 World.loaded = false
 World.EARLY, World.LATE = 2.5, 2.5 -- the front door, seconds before and after a doll's step
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
+local GOLD = Color3.fromRGB(255, 201, 74)
 local LAMP = 0.22 -- your lantern in dark nights: it lights the way, it must not hide it
 
 export type Opts = {
@@ -103,6 +105,7 @@ export type World = typeof(setmetatable(
 		pulls: { [number]: { number } },
 		lampOff: boolean,
 		yarn: Things.Yarn,
+		light: (() -> ())?,
 		yarnAt: number,
 		met: { [string]: boolean },
 		first: Model?,
@@ -289,6 +292,7 @@ function World.build(plan: any, origin: Vector3, opts: Opts): World
 		pulls = {},
 		lampOff = false,
 		yarn = yarn,
+		light = nil :: (() -> ())?,
 		yarnAt = 0,
 		met = {},
 		first = nil :: Model?,
@@ -375,6 +379,9 @@ end
 
 -- Nothing in front of the camera any more: for the view from above. The next try or night brings the lantern back.
 function World.bare(self: World)
+	if self.light then
+		self.light()
+	end
 	drop(self)
 	letGo(self)
 	self.lampOff = true
@@ -440,6 +447,43 @@ local function dip(self: World)
 		glow.Brightness = 1.7 * (1 - 0.7 * k)
 	end
 	Lighting.ExposureCompensation = 0.3 - 0.75 * k
+end
+
+function World.dread(self: World, face: Vector3)
+	if self.light or self.opts.strength == 1 then
+		return
+	end
+	local ambient, outdoor, moon = Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness
+	local function dim(k: number)
+		Lighting.Ambient = ambient:Lerp(Color3.new(), k)
+		Lighting.OutdoorAmbient = outdoor:Lerp(Color3.new(), k)
+		Lighting.Brightness = moon * (1 - k)
+		for _, l in self.built.lamps do
+			if l.on then
+				l.light.Brightness = l.base * self.built.strength * (1 - k)
+			end
+		end
+	end
+	local out = (workspace.CurrentCamera.CFrame.Position - face) * v3(1, 0, 1)
+	out = if out.Magnitude > 0.1 then out.Unit else v3(0, 0, 1)
+	local from = Make.part(self.folder, v3(0.1, 0.1, 0.1), CFrame.lookAt(face + out * 1.5 - v3(0, 1.9, 0), face), GOLD)
+	from.Transparency = 1
+	local s = Instance.new("SpotLight")
+	s.Face = Enum.NormalId.Front
+	s.Angle, s.Range, s.Brightness = 70, 9, 2.6
+	s.Color = Color3.fromRGB(255, 196, 140)
+	s.Shadows = true
+	s.Parent = from
+	dim(0.82)
+	local function undo()
+		if self.light then
+			self.light = nil
+			from:Destroy()
+			dim(0)
+		end
+	end
+	self.light = undo
+	task.delay(0.6, undo)
 end
 
 function World.rattle(self: World)
