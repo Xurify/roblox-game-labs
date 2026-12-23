@@ -543,6 +543,8 @@ local function paintSlots()
 		end
 		if canMake ~= s.make.Visible then
 			s.make.Visible = canMake
+			-- the button covers the bottom of the tile, so the number moves to the top
+			s.count.Position = off(84, if canMake then 42 else 88)
 			if canMake then
 				Motion.enter(s.make, 0.4, 5, 0.4)
 				Sfx.play("ready")
