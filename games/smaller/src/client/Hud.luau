@@ -263,7 +263,7 @@ end
 type Mark = { frame: Frame, text: TextLabel, dot: Frame, arrow: Frame }
 local marks: { [string]: Mark } = {}
 local taken: { Vector2 } = {} -- places at the edge that already have a mark in this frame
-function Hud.mark(id: string, at: Vector3?, text: string, strong: boolean?, kind: string?)
+function Hud.mark(id: string, at: Vector3?, text: string, strong: boolean?, kind: string?, inView: boolean?)
 	local m = marks[id]
 	if not at then
 		if m then
@@ -306,6 +306,10 @@ function Hud.mark(id: string, at: Vector3?, text: string, strong: boolean?, kind
 	local p, on = onScreen(at)
 	local x0, x1, y0, y1 = 90, view.X - 90, 150, view.Y - 130
 	local out = not on or p.X < x0 or p.X > x1 or p.Y < y0 or p.Y > y1
+	if out and inView then
+		m.frame.Visible = false
+		return
+	end
 	if out then
 		local d = Vector2.new(rel.X, -rel.Y)
 		if rel.Z > 0 then
@@ -316,9 +320,18 @@ function Hud.mark(id: string, at: Vector3?, text: string, strong: boolean?, kind
 		local k = math.min((x1 - x0) / 2 / math.max(1e-3, math.abs(d.X)), (y1 - y0) / 2 / math.max(1e-3, math.abs(d.Y)))
 		p = mid + d * k
 		m.arrow.Rotation = math.deg(math.atan2(d.Y, d.X))
-		for _, q in taken do
-			if math.abs(q.X - p.X) < 130 and math.abs(q.Y - p.Y) < 60 then
-				p = Vector2.new(p.X, if q.Y > (y0 + y1) / 2 then q.Y - 60 else q.Y + 60)
+		-- never on top of each other: the next free place up or down the edge
+		local way = if p.Y > (y0 + y1) / 2 then -1 else 1
+		for _ = 1, 6 do
+			local free = true
+			for _, q in taken do
+				if math.abs(q.X - p.X) < 130 and math.abs(q.Y - p.Y) < 62 then
+					p = Vector2.new(p.X, q.Y + 63 * way)
+					free = false
+				end
+			end
+			if free then
+				break
 			end
 		end
 		table.insert(taken, p)

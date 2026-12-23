@@ -18,6 +18,7 @@ Every choice with its reason. **Measured** = we measured it, with the command or
 | You begin to shrink when you take the first thing, not when the evening starts | Who stands still at the start would be tiny with empty hands. And it is clear: you take it, and it happens. | Reasoned, seen in the lab |
 | Caught costs the thing, not the evening | Asked for in the task. The basket is in the living room, about 25 s from the flap. | Task |
 | The door closes after 4 minutes, not 5 or 6 | Prepared players arrive after 110 to 160 s. A longer evening only made the wait longer. | Measured with simulated players. People will be slower |
+| The train waits at the station until somebody small steps onto the wagon | With a fixed timetable you stood there for up to 45 s after everything was done right. | Measured: seen in the lab, then changed. Door reached after 79 s in the next lab evening with the cup |
 | The cup: drink and shrink five times as fast | Who prepares one way in 6 s had up to 60 s to wait. | Measured: longest quiet stretch 55 s without, 8 s with the cup (high way) |
 | Lines that explain (step onto the wagon, walk up the wool) only in the first three evenings, each once | The owner hates text; a newcomer needs four or five plain instructions. | Guess |
 | Marks with one word at each thing to prepare, a line of lights for each way | A new player has to find five things in a room 7.5 m long. The line has a gap until the way is whole. | Seen in the lab. Not tried by a new player |

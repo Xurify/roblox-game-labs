@@ -438,6 +438,19 @@ function Round.kind(r: Round, soft: number)
 	r.close = Round.Close + 60 * soft
 end
 
+-- the wagon is on the train and nobody rides
+function Round.empty(r: Round): boolean
+	if not r.done.wagon then
+		return false
+	end
+	for _, id in r.order do
+		if r.players[id].ride then
+			return false
+		end
+	end
+	return true
+end
+
 -- is one of the three ways whole?
 function Round.open(r: Round): boolean
 	for _, way in Room.Ways do
@@ -458,7 +471,7 @@ function Round.tick(r: Round, dt: number)
 		return
 	end
 	r.t += dt
-	Train.step(r.train, r.done.points == true, dt)
+	Train.step(r.train, r.done.points == true, dt, Round.empty(r))
 	local engine = Train.at(r.train.s)
 	local c = r.cat
 	-- without a way you need the cat: then it may not sleep for long

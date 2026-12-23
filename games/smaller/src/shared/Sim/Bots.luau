@@ -246,14 +246,13 @@ function Bots.play(
 		else
 			local d = r.done
 			local wagon = d.wagon and d.points
-			if b.h > 8 and not p.drunk and r.t > 20 and kind.drinks then
+			local door = Room.Door
+			if b.h > 20 and not p.drunk and kind.drinks then
 				toward(205, 100, 4)
 				if tryAct("drink", 0) then
 					wait = 0.8
 				end
-			end
-			local door = Room.Door
-			if b.ride then
+			elseif b.ride then
 				onTrain = true
 				-- stay in until it stands at the far end
 				if r.train.wait > 0 and r.train.s > Train.Long - 1 then

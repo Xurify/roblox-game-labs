@@ -54,6 +54,7 @@ do
 end
 Train.Long = at[#at]
 Train.Gap = 10.4 -- from the middle of the engine to the middle of the wagon
+Train.Leave = 2 -- seconds until it leaves once somebody got in
 Train.Home = 25.4 -- where the engine stops so that the wagon stands at the first station
 
 export type Train = { s: number, v: number, wait: number, goal: number? }
@@ -62,9 +63,10 @@ function Train.new(): Train
 	return { s = -ROUND * 0.75, v = 0, wait = 0, goal = nil }
 end
 
-function Train.step(t: Train, points: boolean, dt: number)
+-- empty = the wagon is on and nobody stands in it: then it waits at the first station
+function Train.step(t: Train, points: boolean, dt: number, empty: boolean?)
 	if t.wait > 0 then
-		t.wait = math.max(0, t.wait - dt)
+		t.wait = math.max(if empty and t.s == Train.Home then Train.Leave else 0, t.wait - dt)
 		t.v = 0
 		return
 	end

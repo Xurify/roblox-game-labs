@@ -635,7 +635,7 @@ local function follow(r: Round.Round, dt: number)
 		clockTo = to + dt
 		r.t += math.clamp((to + dt + 0.04 - r.t) * dt * 1.5, -dt * 0.5, dt * 0.5)
 	end
-	Train.step(r.train, r.done.points == true, dt)
+	Train.step(r.train, r.done.points == true, dt, Round.empty(r))
 	local s = snapTrain
 	if s and fresh then
 		local goal: number? = if s[4] < 0 then nil else s[4]
@@ -774,6 +774,7 @@ end
 local function guide(r: Round.Round, p: Round.Player)
 	local first = p.first ~= nil
 	local small = p.h < 9
+	local open = Round.open(r) -- then the other preparations are only marked when you look their way
 	for _, s in Room.Preps do
 		if s.id ~= "cat" then
 			local at: Vector3? = nil
@@ -791,14 +792,14 @@ local function guide(r: Round.Round, p: Round.Player)
 			if d and (d.arg == s.id or d.arg == s.tool) then
 				at = nil
 			end
-			Hud.mark(s.id, at, Words.preps[s.id], strong)
+			Hud.mark(s.id, at, Words.preps[s.id], strong, nil, open and not strong)
 		end
 	end
 	-- a way is open and there is nothing left to wait for: the cup
-	if town.rounds == 0 and first and r.t - (p.first or 0) > 14 and not Round.open(r) and p.h > 8.5 then
+	if town.rounds == 0 and first and r.t - (p.first or 0) > 14 and not open and p.h > 8.5 then
 		hint("switch", Words.switch, 12)
 	end
-	local early = Round.open(r) and first and not p.drunk and p.h > 12
+	local early = open and first and not p.drunk and p.h > 12
 	Hud.mark(
 		"cup",
 		if early and not (target and target.verb == "drink") then v3(Room.Cup.x, Room.Cup.y + 4, Room.Cup.z) else nil,
