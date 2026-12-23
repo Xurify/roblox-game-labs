@@ -1,8 +1,9 @@
 -- THE CLIMB, played with real keys: tear the big arm off, press E, wear it, next foe. Logs every step with its time.
 -- OPT: skill = how well it plays, runs = how many climbs, view = "third" or "cockpit", both = same moment in both views,
 -- wander = how far the aim drifts off the arm (radians), rest = share of the time it stands still. 0.13 and 0.5 play like a person new to it.
+-- from = the first foe it really fights; the ones before it are wrecked through the tester.
 return function(Lab)
-	local OPT = { skill = 0.75, runs = 1, maxRun = 270, view = "third", both = true, wander = 0, rest = 0 }
+	local OPT = { skill = 0.75, runs = 1, maxRun = 270, view = "third", both = true, wander = 0, rest = 0, from = 1 }
 	local t0 = os.clock()
 	local function T() return os.clock() - t0 end
 	local function mark(n, ...) Lab.log("T", string.format("%.1f", T()), n, ...) end
@@ -36,6 +37,8 @@ return function(Lab)
 			if p.event == "wreck" and p.rung == 5 then st.wrecked = true end
 			if p.event == "wreck" then once("wreck" .. p.rung, 0.4) end
 			if p.event == "torn" and p.own then once("lostarm", 0.3) end
+			if p.event == "charge" then once("charge" .. p.rung, 0.7) once("charge" .. p.rung .. "b", 1.45) end
+			if p.event == "dizzy" then once("dizzy" .. p.rung, 0.5) end
 		elseif topic == "climbend" then
 			ended = os.clock()
 			mark("END", "won", p.won, "wrecks", p.wrecks, "height", p.height, "best", p.best, "cards", #p.cards, "seconds", string.format("%.0f", p.seconds))
@@ -132,6 +135,11 @@ return function(Lab)
 		while not ended and os.clock() < limit do
 			task.wait(0.05)
 			local m, f = me(), foe()
+			if OPT.from > 1 and f and st.rung > 0 and st.rung < OPT.from then
+				letGo() Lab.wait(2.2) remotes.Tester:FireServer("climb", "next") Lab.wait(0.8)
+				for _ = 1, 5 do if st.height < 9.1 + st.rung then remotes.Action:FireServer("grab") end Lab.wait(0.35) end
+				continue
+			end
 			local alive = 0
 			for _, x in workspace.Mechs:GetChildren() do if x:GetAttribute("Climb") then alive += 1 end end
 			robotsMost = math.max(robotsMost, alive)
