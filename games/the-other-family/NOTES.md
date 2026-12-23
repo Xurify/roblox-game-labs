@@ -83,11 +83,11 @@ All of `Hud`, `Ui`, `End`, `Stage` and the title. What comes in:
 - The first click on Play can miss, because the lab's window still changes its size. The routes click again.
 - The lab draws 10 to 16 frames a second and frees the mouse. That is the lab. For real numbers: `python lab/perf.py the-other-family --routes games/the-other-family/lab/moments`.
 - `card.txt` complains about "one colour" and "lens blocked": autumn is one colour, and you stand with your hand on things. Read `output.log` for errors instead.
-- After changing a rule, simulate about 200 rounds before you believe it; a fair family wins 6 of 20 by luck alone now and then.
+- After changing a rule, simulate about 200 rounds before you believe it; and compare old and new on the same seeds. A change that looked good on 180 rounds was nothing on 300.
 
 ## Not good yet
 - The whole house is plain blocks. People are block dolls. The lantern in your hand is a plain box.
 - Nobody has listened to the 30 new sounds in `docs/sounds.md`.
-- In half of the rounds there is a stretch of about 100 seconds or more in which nobody frightens you properly (weak ones and signs keep coming).
+- In half of the rounds there is a stretch of about 110 seconds or more in which nobody frightens you properly (weak ones and signs keep coming).
 - "All of them outside at once" is built and tested, but it never happened in simulated rounds.
 - A thread as a trap for finding them (from the plan) is not built. Flour and the bell are.
