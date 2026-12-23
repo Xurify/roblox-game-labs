@@ -5,7 +5,7 @@
   Ground.show(land, origin, parent)     sews the cloth of this dream (yields a moment)
   Ground.hide()
   Ground.step(t, eye, dt)               moves the waves; t = seconds since the dream began, eye = where the camera is
-  Ground.feet(root, t)                  puts something solid under this body (only on your own screen)
+  Ground.feet(root, t, sunk)            something solid under this body, `sunk` studs deep in the cloth (only on your own screen)
   Ground.y(x, z, t)                     height, for everything that stands on it
 One editable mesh of 65 x 65 points. Only a part of its rows is moved each frame, so a pass takes about 1/30 s.
 For another look change `patch` (colour of a square) and the material; keep heights out of here. ]]
@@ -204,7 +204,7 @@ function Ground.step(t: number, dt: number)
 	end
 end
 
-function Ground.feet(root: BasePart, t: number)
+function Ground.feet(root: BasePart, t: number, sunk: number)
 	local l = land
 	if l then
 		local p = root.Position - origin
@@ -212,7 +212,7 @@ function Ground.feet(root: BasePart, t: number)
 		local up = Vector3.new(nx, ny, nz)
 		local spot = origin + Vector3.new(p.X, Land.height(l, p.X, p.Z, t), p.Z)
 		local side = up:Cross(Vector3.zAxis).Unit
-		floor.CFrame = CFrame.fromMatrix(spot - up * 0.5, side, up)
+		floor.CFrame = CFrame.fromMatrix(spot - up * (0.5 + sunk), side, up)
 	end
 end
 

@@ -131,7 +131,7 @@ return function(Lab)
 		end
 		task.wait(0.3)
 		shot("dream-" .. alarm)
-		local wander, since = nil, 0
+		local wander, since, under = nil, 0, 0
 		while Watch.phase == "dream" do
 			local at = me()
 			local dist, list = near()
@@ -146,7 +146,10 @@ return function(Lab)
 				shot("caught-" .. alarm)
 			elseif Watch.hidden and dist < 34 then
 				free()
-				shot("hidden-" .. alarm)
+				under += 0.06
+				if under > 1 then
+					shot("hidden-" .. alarm)
+				end
 			elseif dist < 26 and Watch.t > 3 then
 				-- away from all of them, or under a fold when there is time
 				shot("near-" .. alarm)

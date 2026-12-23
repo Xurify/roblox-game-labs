@@ -601,7 +601,7 @@ local function dreamStep(dt: number, t: number, root: BasePart?)
 		hum.JumpHeight = if Watch.caught then 0 else 5
 	end
 	if root and not Watch.caught then
-		Ground.feet(root, t)
+		Ground.feet(root, t, low * 1.6) -- under a fold you lie in the cloth, not only on it
 		local g = origin.Y + Ground.y(root.Position.X - origin.X, root.Position.Z - origin.Z, t)
 		if root.Position.Y < g - 6 then
 			root.CFrame = CFrame.new(root.Position.X, g + 3.2, root.Position.Z) * root.CFrame.Rotation
