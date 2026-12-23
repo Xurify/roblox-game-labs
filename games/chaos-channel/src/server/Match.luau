@@ -19,6 +19,7 @@ local Trailer = require(ReplicatedStorage.Shared.Sim.Trailer)
 local Votes = require(ReplicatedStorage.Shared.Sim.Votes)
 local Zone = require(ReplicatedStorage.Shared.Sim.Zone)
 
+local Arrival = require(script.Parent.Arrival)
 local Clock = require(script.Parent.Clock)
 local Data = require(script.Parent.Data)
 local Meta = require(script.Parent.Meta)
@@ -274,7 +275,7 @@ end
 -- Every human who wants to play has a say in when the next show rolls.
 local function room(): { string }
 	local ids = {}
-	for _, pl in Players:GetPlayers() do
+	for _, pl in Arrival.list() do
 		if not pl:GetAttribute("SitOut") then
 			table.insert(ids, tostring(pl.UserId))
 		end
@@ -1220,7 +1221,7 @@ function Match.start()
 	local roster: { Player } = {}
 	for _, pl in Players:GetPlayers() do
 		pl:SetAttribute("Eliminated", false)
-		if pl ~= directorPlayer and not pl:GetAttribute("SitOut") and pl.Character then
+		if pl ~= directorPlayer and not pl:GetAttribute("SitOut") and pl.Character and Arrival.here(pl) then
 			table.insert(roster, pl)
 		end
 	end
@@ -1787,6 +1788,10 @@ function Match.step(dt: number)
 		end
 	end
 	if phase == "intermission" then
+		-- Everybody is still behind an ad: the show waits, and the first one also leaves them its title.
+		if #Players:GetPlayers() > 0 and #Arrival.list() == 0 then
+			phaseEndsAt = math.max(phaseEndsAt, t + (if episodeCount == 0 then Config.Match.TitleSeconds else 1))
+		end
 		if episodeCount == 0 and not seated and t - phaseStartedAt < Config.Match.HoldForTitleSeconds then
 			phaseEndsAt = math.max(phaseEndsAt, t + 1)
 		end

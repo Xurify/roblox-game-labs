@@ -9,7 +9,9 @@ return function(t, ctx)
 		local sss = game:GetService("ServerScriptService")
 		local server = sss:FindFirstChild("Server")
 		t.ok(server, "ServerScriptService.Server")
-		for _, name in { "Main", "Clock", "Net", "Data", "World", "Rig", "Meta", "Match", "Timber", "Tester" } do
+		for _, name in
+			{ "Main", "Arrival", "Clock", "Net", "Data", "World", "Rig", "Meta", "Match", "Timber", "Tester" }
+		do
 			t.ok(server:FindFirstChild(name), "Server." .. name)
 		end
 

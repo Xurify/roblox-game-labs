@@ -13,6 +13,7 @@ local Screen = require(script.Parent.Kit.Screen)
 local Sfx = require(script.Parent.Kit.Sfx)
 local Sound = require(script.Parent.Sound)
 local Ui = require(script.Parent.Ui)
+local arrived = require(script.Parent.Arrived)
 
 local Title = {}
 local new = Ui.new
@@ -80,7 +81,7 @@ function Title.run(ready: () -> boolean, done: () -> ())
 		local t = os.clock() - t0
 		cam.CFrame = HOME * CF(math.sin(t * 0.35) * 1.6, math.sin(t * 0.5) * 0.35, -t * 0.55)
 	end)
-	while not ready() and os.clock() - t0 < 12 do
+	while (not ready() and os.clock() - t0 < 12) or not arrived() do
 		task.wait()
 	end
 	task.wait(0.25)
