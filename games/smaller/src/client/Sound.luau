@@ -4,10 +4,11 @@
 --   Sound.play(name, { at = Vector3?, vol = 1?, pitch = 1? })
 --   Sound.loop(name, at)  -> the Sound, to move and to turn up and down        Sound.music(name)
 --   Sound.size(h)         once a frame, cheap
+local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
-local Sound = {}
+local Sound = { ready = false }
 
 -- { number, starts at, length, loudness }
 type Take = { number }
@@ -72,6 +73,39 @@ songs.Parent = SoundService
 local folder = Instance.new("Folder")
 folder.Name = "Sounds"
 folder.Parent = workspace
+
+-- everything is fetched once at the start, so the first step is not silent
+Sound.missing = {} :: { string }
+task.spawn(function()
+	local bank: { Instance } = {}
+	local function want(id: number)
+		local s = Instance.new("Sound")
+		s.SoundId = "rbxassetid://" .. id
+		table.insert(bank, s)
+	end
+	for _, takes in TAKES do
+		for _, t in takes do
+			want(t[1])
+		end
+	end
+	for _, l in LOOPS do
+		want(l[1])
+	end
+	for _, m in MUSIC do
+		want(m[1])
+	end
+	pcall(function()
+		ContentProvider:PreloadAsync(bank, function(id: string, status: Enum.AssetFetchStatus)
+			if status ~= Enum.AssetFetchStatus.Success then
+				table.insert(Sound.missing, id .. " " .. status.Name)
+			end
+		end)
+	end)
+	for _, s in bank do
+		s.Parent = folder -- kept, so nothing is thrown out of the memory again
+	end
+	Sound.ready = true
+end)
 
 local deep = 1
 local last = {} :: { [string]: number }

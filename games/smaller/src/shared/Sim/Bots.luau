@@ -193,7 +193,7 @@ function Bots.play(
 					tryAct("take", i)
 				end
 			end
-		elseif not p.hold and not kind.random then
+		elseif not p.hold and (not kind.random or not p.first) then
 			-- fetch it: from the shelf, the floor or the basket. Without it nothing goes on
 			local it = r.items[1]
 			if it.state == "cat" then

@@ -141,7 +141,8 @@ local function begin(h: Contract.Hello)
 		old.close = h.close
 		for _, p in h.players do
 			if not old.players[p.id] then
-				Round.join(old, p.id, p.late).born = p.born
+				local q = Round.join(old, p.id, p.late)
+				q.born, q.first = p.born, p.first
 				names[p.id] = p.name
 				person(p.id, #old.order)
 			end
@@ -160,7 +161,7 @@ local function begin(h: Contract.Hello)
 	end
 	for i, p in h.players do
 		local q = Round.join(r, p.id, p.late)
-		q.born, q.x, q.z = p.born, p.x, p.z
+		q.born, q.first, q.x, q.z = p.born, p.first, p.x, p.z
 		names[p.id] = p.name
 		person(p.id, i)
 	end
@@ -210,7 +211,7 @@ local function begin(h: Contract.Hello)
 	Hud.blink(1, 0.7)
 	Controls.play(not Tester.open)
 	Sound.music("big")
-	Hud.line(Words.take, 30)
+	Hud.line(Words.take, 9999)
 	Watch.state = "play"
 	Watch.beat("round", h.kept)
 end
@@ -231,12 +232,14 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 		local it, p = r.items[e.uid], r.players[e.id]
 		if it and p then
 			it.state, it.by, p.hold = "held", e.id, it
+			if not p.first then
+				p.first, p.born = r.t, r.t
+			end
 			Sound.play("take", { at = where(e.id) })
 			if e.id == me then
-				p.first = p.first or r.t
 				Watch.beat("take", it.what)
 				Hud.line(nil)
-				if town.rounds < 3 and r.t < 45 then
+				if town.rounds < 3 and p.h > 30 then
 					hint("ready", Words.ready, 7)
 				end
 			end
@@ -417,7 +420,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 	born = function(r, e)
 		local p = r.players[e.id]
 		if p then
-			p.born, p.late = e.born, e.late
+			p.born, p.late, p.first = e.born, e.late, p.first or r.t
 		end
 	end,
 	close = function(r, e)
@@ -647,6 +650,9 @@ local function follow(r: Round.Round, dt: number)
 	end
 	for _, id in r.order do
 		local p = r.players[id]
+		if not p.first then
+			p.born = r.t
+		end
 		if p.drunk and Round.height(r, p) > 2.4 then
 			p.born -= dt * 5
 		end
@@ -789,7 +795,7 @@ local function guide(r: Round.Round, p: Round.Player)
 		end
 	end
 	-- a way is open and there is nothing left to wait for: the cup
-	if town.rounds == 0 and first and r.t > 14 and not Round.open(r) and p.h > 8.5 then
+	if town.rounds == 0 and first and r.t - (p.first or 0) > 14 and not Round.open(r) and p.h > 8.5 then
 		hint("switch", Words.switch, 12)
 	end
 	local early = Round.open(r) and first and not p.drunk and p.h > 12

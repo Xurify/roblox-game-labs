@@ -47,7 +47,7 @@ export type Player = {
 	got: string?,
 	bulbs: number,
 	did: { string },
-	first: number?, -- when the first thing was in the hand
+	first: number?, -- when the first thing was in the hand; from then on you shrink
 	caught: number,
 	inHand: number?, -- of this friend
 	carries: number?,
@@ -66,6 +66,7 @@ export type Round = {
 	bulbs: { [number]: boolean },
 	cat: Cat.Cat,
 	soft: number, -- how kind the cat is, see Cat
+	begun: boolean, -- somebody has taken something
 	train: Train.Train,
 	vacStart: number,
 	flap: number, -- the flap in the door is open until this second
@@ -127,6 +128,7 @@ function Round.new(seed: number, shelf: { string }, kept: { string }): Round
 		bulbs = bulbs,
 		cat = Cat.new(),
 		soft = 0,
+		begun = false,
 		train = Train.new(),
 		vacStart = rng:next(),
 		flap = 0,
@@ -174,6 +176,16 @@ function Round.late(r: Round, id: number): Player
 	local p = Round.join(r, id, 0)
 	r.close = math.max(r.close, r.t + 200)
 	return p
+end
+
+-- the first thing is in the hand: from now on you shrink, and the door closes so long after that
+function Round.start(r: Round, p: Player)
+	p.first, p.born = r.t, r.t
+	if not r.begun then
+		r.begun = true
+		r.close = math.max(r.close, r.t + Round.Close + 60 * r.soft)
+		table.insert(r.out, { kind = "close", close = r.close })
+	end
 end
 
 local function drop(r: Round, p: Player, x: number, y: number, z: number)
@@ -334,8 +346,10 @@ function Round.act(r: Round, id: number, verb: string, arg: any): boolean
 		end
 		it.state, it.by = "held", id
 		p.hold = it
-		p.first = p.first or r.t
 		table.insert(r.out, { kind = "take", id = id, uid = it.uid })
+		if not p.first then
+			Round.start(r, p)
+		end
 	elseif verb == "tool" then
 		local t = r.tools[arg]
 		if p.tool then
@@ -457,6 +471,9 @@ function Round.tick(r: Round, dt: number)
 	local allIn = #r.order > 0
 	for _, id in r.order do
 		local p = r.players[id]
+		if not p.first then
+			p.born = r.t -- you stay big until you take something
+		end
 		if p.drunk and Round.height(r, p) > 2.4 then
 			p.born -= dt * 5
 		end
@@ -539,6 +556,9 @@ function Round.tick(r: Round, dt: number)
 				table.insert(r.out, { kind = "basket", uid = it.uid })
 			end
 		end
+	end
+	if not r.begun then
+		r.close = math.max(r.close, r.t + Round.Close)
 	end
 	if allIn or r.t >= r.close then
 		r.over = true

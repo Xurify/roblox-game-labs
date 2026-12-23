@@ -210,6 +210,8 @@ return function(Lab)
 		print("LAB_CMD key E 0.07")
 		wait("play", 10)
 	end
+	local Sound = require(client:WaitForChild("Sound", 20))
+	Lab.log("sounds ready", Sound.ready, "missing", #Sound.missing, table.concat(Sound.missing, " | "))
 	for e, plan in PLAN do
 		evening = e
 		Lab.log("EVENING", e, plan)
@@ -282,6 +284,13 @@ return function(Lab)
 				if using <= 0 then
 					hold("E", false)
 				end
+				continue
+			end
+			-- the cat ducks: run across, like somebody who has seen it once
+			if r.cat.state == "crouch" and r.cat.target == Lab.player.UserId and p.hold and evening ~= 1 then
+				local cx, cz = b.x - r.cat.x, b.z - r.cat.z
+				local l = math.max(1, math.sqrt(cx * cx + cz * cz))
+				steer(-cz / l, cx / l)
 				continue
 			end
 			if not p.hold then

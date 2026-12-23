@@ -9,7 +9,7 @@ export type Hello = {
 	seed: number,
 	t: number,
 	close: number,
-	players: { { id: number, name: string, born: number, late: number, x: number, z: number } },
+	players: { { id: number, name: string, born: number, late: number, first: number?, x: number, z: number } },
 	items: { { uid: number, what: string, state: string, x: number, y: number, z: number, size: number, by: number? } },
 	tools: { [string]: { x: number, y: number, z: number, by: number?, used: boolean } },
 	done: { string },

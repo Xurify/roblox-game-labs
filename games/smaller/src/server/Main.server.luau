@@ -65,10 +65,15 @@ local function hello(s: Seat)
 	for _, id in r.order do
 		local p = r.players[id]
 		local q = Players:GetPlayerByUserId(id)
-		table.insert(
-			people,
-			{ id = id, name = if q then q.DisplayName else "", born = p.born, late = p.late, x = p.x, z = p.z }
-		)
+		table.insert(people, {
+			id = id,
+			name = if q then q.DisplayName else "",
+			born = p.born,
+			late = p.late,
+			first = p.first,
+			x = p.x,
+			z = p.z,
+		})
 	end
 	for _, it in r.items do
 		table.insert(
@@ -188,7 +193,11 @@ local function finish(r: Round.Round, id: number)
 	local nxt: string? = nil
 	local n = Profile.count(d)
 	for _, t in Town.Things do
-		if not d.things[t.id] and n >= t.from then
+		local stood = false -- it was on the shelf this evening already
+		for _, it in r.items do
+			stood = stood or it.what == t.id
+		end
+		if not d.things[t.id] and n >= t.from and not stood then
 			nxt = t.id
 			break
 		end
@@ -270,6 +279,9 @@ local function tester(s: Seat, what: any, arg: any)
 		local t = 0
 		while Size.at(t) > arg + 0.01 and t < 300 do
 			t += 0.25
+		end
+		if not p.first then
+			Round.start(r, p)
 		end
 		p.born, p.late = r.t - t, 0
 		Tell:FireClient(s.player, { kind = "born", id = p.id, born = p.born, late = 0 })
