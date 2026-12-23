@@ -298,7 +298,7 @@ return function(Lab)
 			end
 			if r.cat.state == "crouch" then
 				shot("crouch")
-				film("cat", 0.18)
+				film("cat", 0.28)
 			end
 			if p.drunk then
 				film("shrink", 1.3)

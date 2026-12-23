@@ -9,6 +9,8 @@ local Eye = {
 	pitch = -0.12,
 	near = 1, -- share of the full distance right now
 	gap = 1, -- how close the camera is to the body, in body heights
+	flat = 0, -- 1 = under a low ceiling the camera goes back level instead of up into it
+	low = 1, -- share of the full height over the feet, less under a low ceiling
 	shake = 0,
 }
 local feetY: number? = nil
@@ -25,7 +27,7 @@ function Eye.turn(dx: number, dy: number)
 end
 function Eye.jump()
 	feetY = nil
-	Eye.near = 1
+	Eye.near, Eye.flat, Eye.low = 1, 0, 1
 end
 
 -- feet = where you stand, h = your size
@@ -41,8 +43,14 @@ function Eye.step(feet: Vector3, h: number, dt: number, smooth: boolean)
 	end
 	feetY = y
 	local rot = CFrame.Angles(0, Eye.yaw, 0) * CFrame.Angles(Eye.pitch, 0, 0)
-	local pivot = Vector3.new(feet.X, y + high, feet.Z)
-	local r = math.clamp(h * 0.09, 0.3, 2.5)
+	local r = math.clamp(h * 0.09, 0.2, 2.5)
+	-- a ball that starts inside a wall hits nothing. So first up from the middle of the body, as far as there is room
+	local chest = Vector3.new(feet.X, y + h * 0.55, feet.Z)
+	local up = high - h * 0.55
+	local roof = Workspace:Spherecast(chest, r, Vector3.new(0, up, 0), view)
+	local low = if roof then math.max(0, roof.Distance - 0.03) / up else 1
+	Eye.low = if low < Eye.low then low else Eye.low + (low - Eye.low) * (1 - math.exp(-6 * dt))
+	local pivot = chest + Vector3.new(0, up * Eye.low, 0)
 	-- first to the side, then back
 	local over = rot.RightVector * side
 	if side > 0.05 then
@@ -53,8 +61,18 @@ function Eye.step(feet: Vector3, h: number, dt: number, smooth: boolean)
 	end
 	local from = pivot + over
 	local back = -rot.LookVector * dist
-	local hit = Workspace:Spherecast(from, r, back, view)
-	local want = if hit then math.max(0.06, (hit.Distance - 0.05) / dist) else 1
+	local function room(way: Vector3): number
+		local hit = Workspace:Spherecast(from, r, way, view)
+		return if hit then math.max(0.06, (hit.Distance - 0.05) / way.Magnitude) else 1
+	end
+	local level = Vector3.new(back.X, 0, back.Z)
+	local tilted = room(back)
+	local flat = if tilted < 0.6 and level.Magnitude > h * 0.3 and room(level) > tilted + 0.1 then 1 else 0
+	Eye.flat += (flat - Eye.flat) * (1 - math.exp(-7 * dt))
+	if Eye.flat > 0.01 then
+		back = back:Lerp(level, Eye.flat)
+	end
+	local want = if Eye.flat > 0.01 then room(back) else tilted
 	if want < Eye.near then
 		Eye.near += (want - Eye.near) * (1 - math.exp(-40 * dt))
 		Eye.near = math.min(Eye.near, want + 0.12)

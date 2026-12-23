@@ -70,5 +70,32 @@ return function(Lab)
 		end
 		Lab.log("VIEWS", string.format("size %.0f: %d of %d views squeezed, %.1f %%", h, bad, n, bad / n * 100), table.concat(out, " | "))
 	end
+	-- along the three ways, thumb-sized, looking where you go: here are the tunnels and the little door
+	for _, way in Room.Ways do
+		local n, squeezed, through, out = 0, 0, 0, {}
+		for i = 1, #way.line - 1 do
+			local a = Vector3.new(way.line[i][1], way.line[i][2], way.line[i][3])
+			local b = Vector3.new(way.line[i + 1][1], way.line[i + 1][2], way.line[i + 1][3])
+			for k = 0, math.floor((b - a).Magnitude / 1.5) do
+				local at = a + (b - a).Unit * k * 1.5 - Vector3.new(0, 0.5, 0)
+				Eye.yaw, Eye.pitch = math.atan2(a.X - b.X, a.Z - b.Z), -0.12
+				Eye.jump()
+				for _ = 1, 3 do
+					Eye.step(at, 2, 10, false)
+				end
+				n += 1
+				local head = at + Vector3.new(0, 1.6, 0)
+				local eye = workspace.CurrentCamera.CFrame.Position
+				local wall = workspace:Raycast(head, eye - head, view)
+				if wall then -- something solid between the camera and the head
+					through += 1
+					table.insert(out, string.format("%s %.0f,%.0f,%.0f", wall.Instance.Name, at.X, at.Y, at.Z))
+				elseif Eye.gap < 0.75 then
+					squeezed += 1
+				end
+			end
+		end
+		Lab.log("WAY", way.id, string.format("%d places, squeezed %d, a wall in between %d", n, squeezed, through), table.concat(out, " | "))
+	end
 	Eye.yaw, Eye.pitch = yaw0, pitch0
 end

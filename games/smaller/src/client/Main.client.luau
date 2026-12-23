@@ -317,6 +317,7 @@ local ON: { [string]: (Round.Round, any) -> () } = {
 		Sound.play("drink", { at = where(e.id) })
 		if e.id == me then
 			Watch.beat("drink")
+			Hud.line(nil)
 			cup.Parent = nil
 		end
 	end,
