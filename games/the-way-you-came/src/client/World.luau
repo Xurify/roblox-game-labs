@@ -633,13 +633,13 @@ function World.step(self: World, now: number, dt: number)
 	local held = self.held
 	if held then
 		local sway = math.sin(now * 1.6) * 0.006
-		held:place(cam.CFrame * cf(0.52 * wide, -0.4 * low + sway, -0.95) * ang(0.75, -0.35, 0.08))
+		held:place(cam.CFrame * cf(0.46 * wide, -0.37 * low + sway, -0.98) * ang(0.72, -0.3, 0.08))
 		if self.hand then
 			local o = self.hand:GetAttribute("Offset") :: Vector3
-			-- fingers up behind the board, the thumb on top of it
+			-- comes in from the corner and holds the board by its edge
 			self.hand.CFrame = cam.CFrame
-				* cf(0.6 * wide, -0.66 * low + sway, -0.86)
-				* ang(2.5, 0.25, 0.35)
+				* cf(0.8 * wide, -0.62 * low + sway, -0.88)
+				* ang(2.5, 0.35, -0.45)
 				* cf(o * 0.62)
 		end
 		self.ghost = nil
@@ -657,7 +657,7 @@ function World.step(self: World, now: number, dt: number)
 	local lamp = self.lamp
 	if lamp then
 		local swing = math.sin(now * 2.3) * 0.05
-		local at = cam.CFrame * cf(-0.56 * wide, -0.3 * low, -0.9) * ang(0, 0, swing)
+		local at = cam.CFrame * cf(-0.6 * wide, -0.33 * low, -0.95) * ang(0, 0, swing)
 		for _, q in lamp:GetChildren() do
 			if q:IsA("BasePart") then
 				local o = q:GetAttribute("Offset") :: Vector3?
@@ -672,6 +672,11 @@ function World.ending(self: World, done: (() -> ())?)
 	local cam = workspace.CurrentCamera
 	local was = cam.CameraType
 	drop(self)
+	letGo(self)
+	if self.lamp then
+		self.lamp:Destroy()
+		self.lamp = nil
+	end
 	self.person:hide(true)
 	local step = self.origin + v3(self.plan.start.x, 0, 0)
 	local from, to = step + v3(7, 1.6, -27), step + v3(4.5, 2.4, -23)

@@ -221,7 +221,7 @@ function Things.yarn(
 		if d.Magnitude > 0.05 then
 			-- glows a little, so that it leads the way through dark rooms too; light and deep pieces look twisted
 			local top = math.max(color.R, color.G, color.B, 0.1)
-			local k = (if dark then 0.5 else 0.66) * (if i % 2 == 0 then 0.86 else 1) / top
+			local k = (if dark then 0.48 else 0.57) * (if i % 2 == 0 then 0.86 else 1) / top
 			local p = part(
 				into,
 				v3(d.Magnitude + 0.12, 0.27, 0.27),
@@ -411,7 +411,13 @@ function Things.gate(parent: Instance, origin: Vector3, plan: any, height: Heigh
 		for i = 0, 5 do
 			local x = (i - 2.5) * g.width / 5
 			local s = if (i + row) % 2 == 0 then 1 else -1
-			local p = part(into, v3(g.width / 5 + 0.5, 0.42, 0.42), frame, GOLD, Mat.Fabric)
+			local p = part(
+				into,
+				v3(g.width / 5 + 0.5, 0.42, 0.42),
+				frame,
+				GOLD:Lerp(Color3.new(), 0.3 + (i + row) % 2 * 0.1),
+				Mat.Neon
+			)
 			p.Shape = Enum.PartType.Cylinder
 			table.insert(self.weave, { part = p, off = cf(x, row * 2 - 0.4, 0) * ang(0, s * 0.42, s * 0.05) })
 		end
@@ -446,8 +452,8 @@ function Things.gate(parent: Instance, origin: Vector3, plan: any, height: Heigh
 						into,
 						v3(d / n + 0.1, 0.28, 0.28),
 						CFrame.lookAt(p:Lerp(q, (k - 0.5) / n), q) * ang(0, pi / 2, 0),
-						GOLD,
-						Mat.Fabric
+						GOLD:Lerp(Color3.new(), 0.34),
+						Mat.Neon
 					)
 					r.Shape = Enum.PartType.Cylinder
 					r.CastShadow = false

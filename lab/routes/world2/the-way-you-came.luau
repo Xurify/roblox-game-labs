@@ -1,6 +1,6 @@
 -- Walks real nights without a server: the route plays the server's part. Which nights: NIGHTS below.
 return function(Lab)
-	local NIGHTS = { 5, 2 }
+	local NIGHTS = { 5 }
 	local RS = game:GetService("ReplicatedStorage")
 	local RunService = game:GetService("RunService")
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
@@ -18,7 +18,7 @@ return function(Lab)
 	-- no server, no body: a copy of the player stands in for it, unseen
 	local body = need("Behind").copy(id, false)
 	for _, d in body:GetDescendants() do
-		if d:IsA("BasePart") or d:IsA("Decal") then d.Transparency = 1 end
+		if d:IsA("Decal") then d.Transparency = 1 end
 		if d:IsA("BasePart") then d.CastShadow = false end
 	end
 	body.Name = "Me" body.Parent = workspace
@@ -43,6 +43,7 @@ return function(Lab)
 			if not live then return end
 			dt = math.min(dt, 0.1) * speed
 			now += dt
+			for _, d in body:GetDescendants() do if d:IsA("BasePart") then d.LocalTransparencyModifier = 1 end end
 			root.CFrame = C(O + pos + V(0, 3, 0)) * CFrame.Angles(0, yaw, 0)
 			if not free and live ~= "end" then
 				cam.CameraType = Enum.CameraType.Scriptable
@@ -78,6 +79,13 @@ return function(Lab)
 		pos = V(plan.start.x, 0, -9) shot("fire", plan.start.x - 14.5, -21, -0.12)
 		if n < 4 then pos = V(plan.start.x - 8, -1.6, -26) shot("house", plan.start.x + 1, 0, 0.18) end
 		pos = V(plan.start.x, 0, -8) yaw = math.pi
+		if n == 5 then
+			local list = {}
+			for i = 0, 40 do table.insert(list, { i * 0.15, plan.start.x - 1 - i * 0.05, 1 + i * 0.4, 0 }) end
+			w.prints:feed(99, list, Color3.fromRGB(60, 190, 90))
+			pos = V(plan.start.x + 1, 0, 3) shot("friend", plan.start.x - 1.5, 9, -0.45)
+			pos = V(plan.start.x, 0, -8)
+		end
 		go(plan.start.x, 0)
 		began = now w:hear("go", { owner = id, began = now })
 		local r = plan.route
