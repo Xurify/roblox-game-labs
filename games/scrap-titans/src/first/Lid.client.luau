@@ -131,7 +131,7 @@ end
 trim(key)
 local face = frame(key, rgb(255, 205, 40), UDim2.new(), UDim2.new(1, 0, 1, -8), 9)
 trim(face)
-local word = text(face, "OPEN THE BOX", 34, INK, UDim2.new(), UDim2.fromScale(1, 1), "Michroma")
+local word = text(face, "PLAY", 34, INK, UDim2.new(), UDim2.fromScale(1, 1), "Michroma")
 word.TextXAlignment = Enum.TextXAlignment.Center
 word.ZIndex = 10
 local function press()
@@ -141,7 +141,7 @@ local function press()
 	gui:SetAttribute("Pressed", true)
 	face.Position = UDim2.fromOffset(0, 7)
 	face.BackgroundColor3 = rgb(232, 178, 24)
-	word.Text = "OPENING..."
+	word.Text = "STARTING..."
 end
 key.Activated:Connect(press)
 local keys = UserInputService.InputBegan:Connect(function(io: InputObject)

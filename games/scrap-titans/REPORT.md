@@ -9,7 +9,7 @@ THE CLIMB is the main mode since 2026-12-23: rip a part off, bolt it on, fight s
 - Phone: turn on the Device Emulator (landscape) before Play.
 
 ## 2. 60-second test
-1. **Press Play, then OPEN THE BOX.** You stand in the junkyard as a small yellow Mecha with one arm. The other shoulder shows a see-through arm. Output prints `[Scrap Titans] server ready` and `client ready`.
+1. **Press Play (F5) in Studio, then the yellow PLAY button.** You stand in the junkyard as a small yellow Mecha with one arm. The other shoulder shows a see-through arm. Output prints `[Scrap Titans] server ready` and `client ready`.
 2. **About 1 s later** Tinpot drops from the sky in front of you, 12 m tall, blue, with one huge arm. One line says: HE HAS A RAIL ARM. TAKE IT.
 3. **Hold the left mouse button on the blue arm.** It comes off. RIPPED IT OFF!
 4. **Press E.** The arm flies to your empty shoulder and stays blue. The number under your picture counts from 9 m to about 10.6 m, your Mecha swells and the camera pulls back. Both guns fire now.

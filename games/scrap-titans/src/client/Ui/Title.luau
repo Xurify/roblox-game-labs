@@ -62,7 +62,7 @@ function Title.play(onDone: () -> ())
 
 	local foot = Box.cluster(gui, Vector2.new(0.5, 1), UDim2.new(0.36, 0, 1, -46), 520, 90, 0.6)
 	local go = Box.button(foot, {
-		text = "OPEN THE BOX",
+		text = "PLAY",
 		px = 34,
 		color = "yellow",
 		anchor = Vector2.new(0.5, 0),

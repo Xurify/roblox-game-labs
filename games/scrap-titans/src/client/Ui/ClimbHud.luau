@@ -155,7 +155,7 @@ local function setHeight(h: number, instant: boolean?)
 		Motion.count(label, shownHeight, h, if h > shownHeight then 0.7 else 0.25, metres)
 		Motion.pop(label, if h > shownHeight then 0.5 else 0.2)
 	end
-	label.TextColor3 = if h < shownHeight - 0.01 then Art.Red else Art.Yellow
+	label.TextColor3 = if not instant and h < shownHeight - 0.01 then Art.Red else Art.Yellow
 	shownHeight = h
 end
 
