@@ -83,6 +83,9 @@ local actions: { [string]: (Session.Session, Session.Member, any, any) -> () } =
 	sleep = function(g, m)
 		g:sleep(m)
 	end,
+	skip = function(g, m)
+		g:hurry(m)
+	end,
 	use = function(g, m, want)
 		g:use(m, want)
 	end,

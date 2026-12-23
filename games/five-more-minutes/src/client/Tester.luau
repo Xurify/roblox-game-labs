@@ -67,6 +67,7 @@ function Tester.open(send: (string, any?) -> ())
 			{ "In the dream:", "" },
 			{ "One layer deeper", "layer" },
 			{ "To the alarm", "ring" },
+			{ "Under a fold", "fold" },
 			{ "One of them comes", "come" },
 			{ "Tuck me in", "caught" },
 			{ "Hold the whale", "hold", "whale" },

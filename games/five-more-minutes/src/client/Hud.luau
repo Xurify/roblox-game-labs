@@ -14,6 +14,7 @@ Woven (labels), Patterns (outlines on the wall), Home, Night, Pause.
   Hud.step(t, dt)                         every frame at home
   Hud.buttons.sleep / use / sneak         Hud.useText(text?) ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Ui = script.Parent.Ui
@@ -25,9 +26,11 @@ local Pause = require(Ui.Pause)
 local Screen = require(script.Parent.Kit.Screen)
 local Sew = require(Ui.Sew)
 local Woven = require(Ui.Woven)
+local Eye = require(script.Parent.Eye)
 local Sound = require(script.Parent.Sound)
 
 local Hud = {}
+Hud.ready = false -- the title is gone
 Hud.ink, Hud.pale, Hud.gold = Sew.night, Sew.cream, Sew.honey
 Hud.font = Woven.font() :: Font
 Hud.menu = Home.layer
@@ -42,8 +45,24 @@ Home.sound, Night.sound, Pause.on.sound = sound, sound, sound
 Home.settings.Activated:Connect(function()
 	Pause.toggle()
 end)
+Pause.on.change = function(name: string, value: any)
+	if name == "music" then
+		Sound.level("music", value)
+	elseif name == "sounds" then
+		Sound.level("sounds", value)
+	elseif name == "mouse" then
+		Eye.speed = 0.3 + 1.4 * value
+	end
+end
+-- P or the small button of a gamepad, anywhere; in the dream it gives you the mouse
+UserInputService.InputBegan:Connect(function(i, taken)
+	if not taken and (i.KeyCode == Enum.KeyCode.P or i.KeyCode == Enum.KeyCode.ButtonSelect) and Hud.ready then
+		Pause.toggle()
+	end
+end)
 
 function Hud.home(on: boolean)
+	Hud.ready = true
 	Home.show(on)
 end
 function Hud.dream(on: boolean)

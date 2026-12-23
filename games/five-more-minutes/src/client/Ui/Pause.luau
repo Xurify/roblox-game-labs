@@ -2,12 +2,14 @@
 --[[ Settings: a patch of cloth hung up with two safety pins. Three tapes with a button to slide, one button to do up.
   Pause.toggle()  Pause.open: boolean  Pause.on.change(name, value)      "music", "sounds", "mouse" 0..1, "shake" boolean ]]
 local Client = script.Parent.Parent
+local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local Motion = require(Client.Kit.Motion)
 local Screen = require(Client.Kit.Screen)
 local Letters = require(script.Parent.Letters)
 local Sew = require(script.Parent.Sew)
 local Woven = require(script.Parent.Woven)
+local Watch = require(Client.Watch)
 
 local Pause = {}
 Pause.open = false
@@ -228,12 +230,16 @@ end
 
 function Pause.toggle()
 	Pause.open = not Pause.open
+	Watch.testing = Pause.open -- the mouse is yours while it hangs there
 	Pause.on.sound(if Pause.open then "cloth" else "touch")
 	if Pause.open then
 		layer.Enabled = true
 		local f = sheet or build()
 		sheet = f
 		f.Rotation = 5
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+			GuiService.SelectedObject = f:FindFirstChild("music") :: GuiObject
+		end
 		Motion.spring(
 			f,
 			{ Position = D(0.5, 0, 0.5, if Screen.compact() then -172 else -250), Rotation = 0 },
@@ -241,6 +247,7 @@ function Pause.toggle()
 			0.62
 		)
 	elseif sheet then
+		GuiService.SelectedObject = nil
 		Motion.spring(sheet, { Position = D(0.5, 0, 0, -620), Rotation = -4 }, 4.5, 1, function()
 			layer.Enabled = Pause.open
 		end)

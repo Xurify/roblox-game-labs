@@ -48,15 +48,22 @@ local function paint()
 		local vein = math.noise(u * 3 + 7, v * 5, 1.4) * 0.12 + math.noise(u * 9, v * 14, 4.1) * 0.05
 		local k = (0.34 + 0.9 * lamp + vein) * (0.55 + 0.45 * Sew.edge(0, 26, d))
 		local a = Sew.edge(-1.5, 3.5, d)
-		-- lashes, soft and out of focus
-		local n = (u + 1) * 17
-		local i = math.floor(n)
-		local lean = (i - 17) * 0.018
-		local off = math.abs(n - i - 0.5 - lean * -d * 0.05) * 7.5
-		local lash = (1 - Sew.edge(0.8, 2.9, off + math.max(0, -d) * 0.06)) * Sew.edge(-13 - 5 * Sew.hash(i, 2), -4, d)
-		local r, g, b = 0.86 * k, 0.3 * k, 0.16 * k
+		-- lashes: thin, uneven, out of focus
+		local lash = 0
+		local n = (u + 1) * 26
+		for i = math.floor(n) - 2, math.floor(n) + 3 do
+			local long = 17 + 13 * Sew.hash(i, 2)
+			local down = math.clamp(-d / long, 0, 1)
+			local lean = ((i - 26) * 0.05 + 0.5 * (Sew.hash(i, 5) - 0.5)) * down * (1 + 0.6 * down)
+			local off = math.abs(n - i - 0.5 - 0.5 * (Sew.hash(i, 9) - 0.5) - lean) * 4.9
+			local thick = 1.35 * (1 - 0.75 * down)
+			if d < 3 then
+				lash = math.max(lash, (1 - Sew.edge(thick * 0.3, thick + 0.9, off)) * (1 - Sew.edge(0.7, 1, -d / long)))
+			end
+		end
+		local r, g, b = 0.84 * k, 0.36 * k, 0.2 * k
 		if a < 1 then
-			local o = lash * 0.8 * (1 - a)
+			local o = lash * 0.75 * (1 - a)
 			local whole = a + o
 			if whole > 0 then
 				r, g, b = r * a / whole, g * a / whole, b * a / whole
@@ -70,6 +77,10 @@ local function paint()
 			l.ImageContent = image
 			l.BackgroundTransparency = 1
 		end
+	end
+	local first = gui.Parent and gui.Parent:FindFirstChild("Shut") -- the plain one from src/first
+	if first then
+		first:Destroy()
 	end
 end
 

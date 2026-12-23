@@ -96,8 +96,19 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 }
 
 Sfx.setup(TAKES, RECIPES)
-Sfx.setLevel("music", 0.75)
-Sfx.setLevel("amb", 0.8)
+-- from the settings, 0 to 1; 0.7 and 0.8 are what the game was made with
+function Sound.level(what: string, k: number)
+	if what == "music" then
+		Sfx.setLevel("music", 0.75 * k / 0.7)
+	else
+		Sfx.setLevel("amb", k)
+		for _, g in { "step", "world", "big", "ui" } do
+			Sfx.setLevel(g :: any, k / 0.8)
+		end
+	end
+end
+Sound.level("music", 0.7)
+Sound.level("sounds", 0.8)
 
 local lullaby = Sfx.stream(9047785119, "music", 0.35) -- the bedroom
 local choir = Sfx.stream(1846114230, "music", 0.4) -- the dream

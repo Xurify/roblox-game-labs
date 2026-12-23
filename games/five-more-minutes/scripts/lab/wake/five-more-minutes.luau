@@ -7,7 +7,6 @@ return function(Lab)
 	end
 	local client = Lab.player:WaitForChild("PlayerScripts"):WaitForChild("Client", 20)
 	local Watch = require(client:WaitForChild("Watch", 20))
-	local Dreamland = require(client.Look.Dreamland)
 	local Lids = require(client.Moments.Lids)
 	local ask = game.ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Ask")
 	local cam = workspace.CurrentCamera
@@ -74,16 +73,16 @@ return function(Lab)
 	wait("fall", 5)
 	if want("fall") then
 		shots("fall", 7.6, 0.3)
+	else
+		task.wait(1)
+		moment = "skip"
+		Lab.key("Space", 0.06)
 	end
 	wait("dream", 12)
 	moment = "walk"
 	task.wait(0.8)
 	if want("hide") then
-		local f = Dreamland.folds[1]
-		local root = Lab.root()
-		if f and root then
-			root.CFrame = CFrame.new(Watch.origin + Vector3.new(f.x, 14, f.z)) * CFrame.Angles(0, 0, 0)
-		end
+		ask:FireServer("test", "fold")
 		moment = "hide"
 		local h0 = os.clock()
 		while not Watch.hidden and os.clock() - h0 < 5 do

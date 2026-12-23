@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 
 -- your eyes are shut until everything is sewn
 local Lids = require(script.Parent:WaitForChild("Moments", 20):WaitForChild("Lids", 20) :: ModuleScript) :: any
@@ -53,7 +54,14 @@ local function smooth(k: number): number
 end
 
 -- ---------------------------------------------------------------- what is known
-type Way = { phase: string, from: number, till: number, start: CFrame?, eye: CFrame }
+type Way = {
+	phase: string,
+	from: number,
+	till: number,
+	start: CFrame?,
+	eye: CFrame,
+	quick: { from: number, till: number, at: number }?, -- a key was pressed: from `at` seconds of the way on it goes faster
+}
 type Someone = {
 	id: number,
 	slot: number,
@@ -76,6 +84,19 @@ local arriving = nil :: { kind: string, sent: boolean }?
 local bedDown: { [number]: number } = {} -- a bed that goes under in the dream: since when
 local turnedAt = 0
 local hinted = 0 -- how often the quiet key was shown
+
+-- how many seconds of the way somebody has behind them
+local function gone(w: Way): number
+	local t, q = now(), w.quick
+	if q then
+		local x = math.clamp((t - q.from) / math.max(q.till - q.from, 0.05), 0, 1)
+		local rest = w.till - w.from - q.at
+		-- it leaves at the speed it has, gets faster and arrives softly
+		local v = math.min((q.till - q.from) / math.max(rest, 0.05), 1)
+		return q.at + rest * (v * x * (1 - x) ^ 2 + x * x * (3 - 2 * x))
+	end
+	return t - w.from
+end
 
 local function mine(): Someone?
 	return folk[me]
@@ -381,6 +402,31 @@ hear.phase = function(d)
 	end
 end
 
+hear.skip = function(d)
+	local p = folk[d.id]
+	if p and not p.way.quick then
+		p.way.quick = { from = now(), till = d.till, at = gone(p.way) }
+	end
+end
+-- any key, but not the ones you were walking with
+local WALK =
+	{ W = true, A = true, S = true, D = true, Up = true, Down = true, Left = true, Right = true, F2 = true, P = true }
+UserInputService.InputBegan:Connect(function(i)
+	local m = mine()
+	local w = m and m.way
+	if not w or w.quick or Hud.pause.open or (w.phase ~= "fall" and w.phase ~= "wake") then
+		return
+	end
+	local kind = i.UserInputType
+	local key = kind == Enum.UserInputType.Keyboard and not WALK[i.KeyCode.Name]
+		or kind == Enum.UserInputType.MouseButton1
+		or kind == Enum.UserInputType.Touch
+		or kind == Enum.UserInputType.Gamepad1 and i.KeyCode ~= Enum.KeyCode.ButtonL2
+	if key and gone(w) > (if w.phase == "fall" then 0.7 else 1.2) then
+		ask:FireServer("skip")
+	end
+end)
+
 hear.dream = function(d)
 	local old = dream
 	if old and old.land.seed == d.seed then
@@ -545,7 +591,7 @@ local function floorOf(p: Someone): number -- height of what this person's bed s
 	if w.phase ~= "fall" then
 		return Place.RoomY
 	end
-	local e = Evening.floor(now() - w.from, math.max(w.till - w.from, 0.1))
+	local e = Evening.floor(gone(w), math.max(w.till - w.from, 0.1))
 	local bed = Place.Beds[p.slot]
 	local g = Ground.y(bed.X, bed.Z, 0) - 0.4
 	return Place.RoomY + (g - Place.RoomY) * e
@@ -553,11 +599,10 @@ end
 
 local function bodyOf(p: Someone): CFrame?
 	local w = p.way
-	local t = now()
 	if w.phase == "home" then
 		return if p.ready then Place.lying(p.slot, Place.RoomY) + origin else Place.seat(p.slot) + origin
 	elseif w.phase == "fall" then
-		local k = math.clamp((t - w.from) / math.max(w.till - w.from, 0.1), 0, 1)
+		local k = math.clamp(gone(w) / math.max(w.till - w.from, 0.1), 0, 1)
 		local floor = floorOf(p)
 		local lie = Place.lying(p.slot, floor)
 		local cf = Place.seat(p.slot):Lerp(lie, smooth(k / 0.1))
@@ -567,9 +612,9 @@ local function bodyOf(p: Someone): CFrame?
 		local bed = Place.Beds[p.slot]
 		return lie:Lerp(Place.landed(p.slot, Ground.y(bed.X, bed.Z, 0)), smooth((k - 0.88) / 0.12)) + origin
 	elseif w.phase == "wake" and p.id == me then
-		return Morning.body(Evening.since(t - w.from, w.till - w.from, Morning.held)) or p.way.start
+		return Morning.body(Evening.since(gone(w), w.till - w.from, Morning.held)) or p.way.start
 	elseif w.phase == "wake" and w.start then
-		local k = math.clamp((t - w.from) / math.max(w.till - w.from, 0.1), 0, 1)
+		local k = math.clamp(gone(w) / math.max(w.till - w.from, 0.1), 0, 1)
 		local seat = Place.seat(p.slot) + origin
 		local s = w.start :: CFrame
 		local up = math.clamp(k / 0.58, 0, 1)
@@ -715,7 +760,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 	dreamT = if d then t - d.began else dreamT + dt
 	Watch.t = math.max(dreamT, 0)
 	local w = m.way
-	local k = math.clamp((t - w.from) / math.max(w.till - w.from, 0.1), 0, 1)
+	local k = math.clamp(gone(w) / math.max(w.till - w.from, 0.1), 0, 1)
 
 	-- beds and bodies on their way
 	for id, p in folk do
@@ -778,7 +823,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		local spot = Place.landed(m.slot, Ground.y(bed.X, bed.Z, 0)).Position + origin + Vector3.new(0, 2.4, 0)
 		cf, fov = Evening.fall(
 			w.eye,
-			t - w.from,
+			gone(w),
 			math.max(w.till - w.from, 0.1),
 			origin + Vector3.new(bed.X, floorOf(m) + 3, bed.Z),
 			spot
@@ -808,7 +853,7 @@ RunService:BindToRenderStep("Evening", Enum.RenderPriority.Camera.Value + 1, fun
 		end
 		fov = Eye.FOV
 	elseif w.phase == "wake" then
-		cf, fov = Morning.step(Evening.since(t - w.from, w.till - w.from, Morning.held), dt, Room.origin)
+		cf, fov = Morning.step(Evening.since(gone(w), w.till - w.from, Morning.held), dt, Room.origin)
 	end
 	if w.phase == "home" then
 		Evening.rest(if m.ready then 1 else 0, dt)

@@ -5,8 +5,9 @@ Ask (client to server), Tell (server to client). Times are workspace:GetServerTi
 Ask(topic, value)
   "turn", seconds    the hand of the clock (one clock for the room)
   "sleep"            lies down; again = gets up. While friends dream already: down to them
+  "skip"             any key on the way: the rest of it goes by quickly
   "use", what        "pull", "take" or "put", as the button said. The one button in the dream: pull a friend out, take, swap, put down
-  "test", what, v    Studio only: layer, ring, hold id, caught, come, guest bool, give id, all, rejoin, forget, best n, odds
+  "test", what, v    Studio only: layer, ring, hold id, caught, fold, come, guest bool, give id, all, rejoin, forget, best n, odds
 
 Tell(topic, data)
   "hello"    { origin, slot, profile, alarm, tester }
@@ -14,6 +15,7 @@ Tell(topic, data)
              whenever something changes; till = when everybody falls asleep (friends)
   "phase"    { id, phase: "fall" | "dream" | "wake" | "home", from, till, first: boolean?, result: Profile.Result? }
              fall: on the way down until `till`.  wake: on the way up until `till`; result and profile only to yourself
+  "skip"     { id, till }     the way down or up of this person is over at `till` already
   "dream"    { seed, began, alarm, guests }     the dream everybody lies in; again after a tester skip
   "layer"    { layer, things = { Thing }, folds = { { x, z, yaw, flat } } }
   "thing"    Thing = { iid, id, x, z, by = { userId }, tucker: number?, till: number? }      taken, put down, carried off
