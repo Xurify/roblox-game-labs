@@ -16,7 +16,7 @@ Every asset number in the game is in this file. docs/sounds.md says what each on
   Sound.names                   every name, for tests
 
 Names. You: boards, rug, tiles, creak. Dolls: doll (step), windup, tick, pass (close pass), break, crash.
-Front door: knock, open, shut, lock. Gate: lever, yarn, gateup, gatedown, gateshut. Trap: trapget, trapset, snap.
+The floor before a crash: strain, mend. Front door: knock, open, shut, lock. Gate: lever, yarn, gateup, gatedown, gateshut. Trap: trapget, trapset, snap.
 Finds: button, treasure, person, jar, jarone, gift. Ends: caught, out, star1, star2, star3. Interface: press, click, tape.
 ]]
 local RunService = game:GetService("RunService")
@@ -389,6 +389,22 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 			{ s = "wooden", vol = 0.35, at = 0.95 },
 			{ s = "wooden", vol = 0.22, at = 1.16, pitch = 1.1 },
 		},
+	},
+
+	-- the floor opens before two dolls break: it gives a little every second, and lies down again if they do not
+	strain = {
+		jitter = 0.1,
+		gap = 0.15,
+		reach = 85,
+		layers = {
+			{ s = "floor", vol = 0.62, pitch = 0.78 },
+			{ s = "groan", vol = 0.2, at = 0.06, pitch = 0.62, chance = 0.7 },
+			{ s = "plank", vol = 0.12, at = 0.14, pitch = 0.7 },
+		},
+	},
+	mend = {
+		reach = 70,
+		layers = { { s = "floor", vol = 0.4, pitch = 0.7 }, { s = "plank", vol = 0.4, at = 0.5, pitch = 0.75 } },
 	},
 
 	knock = { gap = 1, reach = 170, layers = { { s = "knock", vol = 0.95 } } },

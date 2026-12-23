@@ -172,7 +172,7 @@ end
 type Bitten = { part: BasePart, x: number, z: number, k: number }
 local Yarn = {}
 Yarn.__index = Yarn
-export type Yarn = typeof(setmetatable({} :: { folder: Folder, bits: { Bitten } }, Yarn))
+export type Yarn = typeof(setmetatable({} :: { folder: Folder, bits: { Bitten }, long: number }, Yarn))
 
 -- Fades the yarn within about 4 studs of the red prints (lit = Prints.lit), so that it never leads you into a doll.
 -- on = false brings all of it back. Call it about ten times a second.
@@ -272,7 +272,7 @@ function Things.yarn(
 		end
 	end
 	into.Parent = parent
-	return setmetatable({ folder = into, bits = bits }, Yarn)
+	return setmetatable({ folder = into, bits = bits, long = walked }, Yarn)
 end
 
 -- ---------------------------------------------------------------- buttons and treasure

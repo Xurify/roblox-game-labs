@@ -5,6 +5,13 @@
 --   Above.open(plan, x0, x1, y0, y1)    light, table and camera; the house fills that part of the screen (0 to 1)
 --   Above.play(o): stop                 o = { path, from, to, seconds, loop?, events?, dolls?, person?, colour?, shirt?,
 --                                             each? }; path { { t, x, z } }, t since the doorstep. Returns stop()
+--                                       trips? = { { name, colour, x, z, most } }: everybody you went in for, in order.
+--                                       Then each walk is sewn in the colour of its person (path, events of one long walk)
+--   Above.row(o): stop                  people standing side by side on the table in front of the house. o = { list = { { name,
+--                                       colour } }, x0, x1, y, tall (parts of the screen), mark? (a number: the empty place
+--                                       of the next one), calm?, each? = fn(i) when number i has landed }
+--   Above.spill(o): stop                a jar on the table tips over and n buttons roll out of it. o = { n, x, y, tall, after,
+--                                       each? = fn(left) }
 --   Above.ring(x, z)                    the red ring where it happened
 --   Above.close()                       puts light and camera back
 --   Above.clear()                       throws the model away
@@ -13,9 +20,13 @@ local RunService = game:GetService("RunService")
 
 local Dollhouse = require(script.Parent.Dollhouse)
 local Make = require(script.Parent.House.Make)
+local Front = require(script.Parent.House.Front)
+local Motion = require(script.Parent.Kit.Motion)
 local Pegs = require(script.Parent.Pegs)
+local Mesh = require(script.Parent.Kit.Mesh)
 local Screen = require(script.Parent.Kit.Screen)
 local Sewing = require(script.Parent.Kit.Sewing)
+local Things = require(script.Parent.House.Things)
 
 local Above = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -28,7 +39,9 @@ local FOV = 34
 
 type Row = { number }
 type Event = { t: number, what: string, x: number, z: number }
+export type Trip = { name: string, colour: string, x: number, z: number, most: number? }
 export type Play = {
+	trips: { Trip }?,
 	path: { Row },
 	from: number,
 	to: number,
@@ -274,17 +287,47 @@ function Above.play(o: Play): () -> ()
 	table.sort(events, function(a: Event, b: Event)
 		return a.t < b.t
 	end)
-	local picked: number = math.huge
-	for _, e in events do
-		if e.what == "pickup" then
-			picked = math.min(picked, e.t)
+	-- every trip: when somebody was picked up, and when they were out
+	local trips: { Trip } = o.trips
+		or {
+			{
+				name = o.person or "",
+				colour = "#" .. (o.colour or Sewing.gold):ToHex(),
+				x = (s.plan :: any).person.x,
+				z = (s.plan :: any).person.z,
+			},
+		}
+	local many = o.trips ~= nil
+	local picks: { number }, outs: { number } = {}, {}
+	for i = 1, #trips do
+		picks[i], outs[i] = math.huge, math.huge
+	end
+	do
+		local at = 1
+		for _, e in events do
+			if e.what == "pickup" and at <= #trips then
+				picks[at] = math.min(picks[at], e.t)
+			elseif e.what == "out" then
+				if at <= #trips then
+					outs[at] = e.t
+				end
+				at += 1
+			end
 		end
+	end
+	local function tripAt(t: number): number
+		for i = 1, #trips do
+			if t <= outs[i] then
+				return i
+			end
+		end
+		return #trips
 	end
 	-- running stitches at even distances
 	-- small houses get big stitches
 	local fine = math.clamp(house.scale / 0.12, 0.5, 1)
 	local STEP, SIZE = 0.56 * fine, 0.34 * fine
-	type Stitch = { t: number, at: CFrame, gold: boolean, part: BasePart? }
+	type Stitch = { t: number, at: CFrame, gold: boolean, trip: number, part: BasePart? }
 	local sewn: { Stitch } = {}
 	local lastAt: Vector3? = nil
 	local gone = 0
@@ -305,11 +348,22 @@ function Above.play(o: Play): () -> ()
 						done += need
 						need = STEP
 						gone = 0
-						local gold = row[1] >= picked
-						-- the way out lies beside the way in
-						local side = dir:Cross(Vector3.yAxis) * (if gold then 0.09 else -0.03) * fine
-						local at = was + dir * (done - SIZE / 2) + side + v3(0, if gold then 0.05 else 0.03, 0)
-						table.insert(sewn, { t = row[1], at = CFrame.lookAt(at, at + dir), gold = gold, part = nil })
+						local trip = tripAt(row[1])
+						local gold = row[1] >= picks[trip]
+						-- the way out lies beside the way in, and every trip beside the one before
+						local lane = if gold then 0.09 else -0.03
+						if many then
+							lane = ({ -0.06, 0.13, 0.32, -0.25, 0.5, -0.44 })[((trip - 1) * 2 + (if gold then 1 else 0)) % 6 + 1]
+						end
+						local side = dir:Cross(Vector3.yAxis) * lane * fine
+						local at = was
+							+ dir * (done - SIZE / 2)
+							+ side
+							+ v3(0, (if gold then 0.05 else 0.03) + trip * 0.012, 0)
+						table.insert(
+							sewn,
+							{ t = row[1], at = CFrame.lookAt(at, at + dir), gold = gold, trip = trip, part = nil }
+						)
 					end
 					gone += long - done
 					lastAt = p
@@ -322,18 +376,33 @@ function Above.play(o: Play): () -> ()
 			part(f, v3(0.1 * fine, 0.05, SIZE), cf(0, -300, 0), if st.gold then Sewing.gold else Sewing.cream, Mat.Neon)
 		p.CastShadow = false
 		p.Color = if st.gold then Color3.fromRGB(226, 124, 10) else Color3.fromRGB(190, 176, 146)
+		if many then
+			-- the colour of whoever it was for: dark on the way to them, bright on the way out
+			local _, c = pcall(Color3.fromHex, trips[st.trip].colour)
+			local h, sat = c:ToHSV()
+			p.Color =
+				Color3.fromHSV(h, math.min(1, sat * (if st.gold then 1.35 else 0.75)), if st.gold then 0.95 else 0.62)
+			p.Size = v3((if st.gold then 0.19 else 0.12) * fine, 0.05, SIZE * (if st.gold then 1.1 else 0.8))
+		end
 		st.part = p
 	end
 	local tall = math.clamp(house.scale * 17, 0.95, 1.5)
 	local shirt = o.shirt or Sewing.shirt(0)
 	local you = Pegs.new(f, "you", shirt, tall)
 	local dolls = {}
-	for k = 1, math.min(o.dolls or 8, 8) do
+	for k = 1, math.min(if many then 8 else o.dolls or 8, 8) do
 		dolls[k] = Pegs.new(f, "doll", shirt, tall)
 	end
-	local person: BasePart? = nil
-	if o.person and picked < math.huge then
-		person = Pegs.new(f, if o.person == "" then "you" else o.person, o.colour or Sewing.gold, tall * 0.94)
+	local last = math.floor((o.to - path[1][1]) / DELAY) + 1 -- the highest doll there has ever been
+	local persons: { BasePart? } = {}
+	if o.person or many then
+		for i, p in trips do
+			if many or picks[i] < math.huge then
+				local ok, c = pcall(Color3.fromHex, p.colour)
+				persons[i] =
+					Pegs.new(f, if p.name == "" then "you" else p.name, if ok then c else Sewing.gold, tall * 0.94)
+			end
+		end
 	end
 	-- which dolls broke when: the nearest ones to the spot
 	local dead: { [number]: number } = {}
@@ -343,7 +412,7 @@ function Above.play(o: Play): () -> ()
 	for _, e in events do
 		if e.what == "crash" or e.what == "snap" then
 			local near = {}
-			for k = 1, #dolls do
+			for k = 1, if many then last else #dolls do
 				if e.t - DELAY * k > 0 and not dead[k] then
 					local x, z = where(path, e.t - DELAY * k)
 					table.insert(near, { k = k, d = (x - e.x) ^ 2 + (z - e.z) ^ 2 })
@@ -460,20 +529,41 @@ function Above.play(o: Play): () -> ()
 		end
 		local stop = k >= 1
 		put(you, t, 0, stop)
-		if person then
-			if t >= picked then
-				put(person, t, tall * 0.42, stop)
+		for i, p in persons do
+			if not p then
+				continue
+			end
+			local safe = t > outs[i] and (outs[i] < o.to - 0.5 or t > outs[i] + 0.5) -- they stand in front of the house
+			if safe or (i > 1 and t <= outs[i - 1]) then
+				p.CFrame = HIDE
+			elseif t >= picks[i] then
+				put(p, t, tall * 0.42, stop)
 			else
-				local spot = (s.plan :: any).person
-				Pegs.put(person, cf(house.place(spot.x, spot.z)) * facing)
+				Pegs.put(p, cf(house.place(trips[i].x, trips[i].z)) * facing)
 			end
 		end
-		for i, d in dolls do
-			local mine = t - DELAY * i
-			if mine > 0 and (not dead[i] or t < dead[i]) then
-				put(d, mine, 0, stop)
-			else
-				d.CFrame = HIDE
+		if many then
+			-- the newest ones that are still whole, as many as there were at once
+			local most = trips[tripAt(t)].most or 8
+			local n = 0
+			for i = last, 1, -1 do
+				local mine = t - DELAY * i
+				if mine > 0 and (not dead[i] or t < dead[i]) and n < math.min(most, #dolls) then
+					n += 1
+					put(dolls[n], mine, 0, stop)
+				end
+			end
+			for i = n + 1, #dolls do
+				dolls[i].CFrame = HIDE
+			end
+		else
+			for i, d in dolls do
+				local mine = t - DELAY * i
+				if mine > 0 and (not dead[i] or t < dead[i]) then
+					put(d, mine, 0, stop)
+				else
+					d.CFrame = HIDE
+				end
 			end
 		end
 		if o.each then
@@ -511,6 +601,272 @@ function Above.play(o: Play): () -> ()
 			end
 		end
 		f:Destroy()
+	end
+	table.insert(stops, stop)
+	return stop
+end
+
+-- ---------------------------------------------------------------- on the table, in front of the house
+-- The place on the table under a point of the screen, and how many studs the whole height of the screen is there.
+-- And the way something has to lean back there to look at you.
+local function under(x: number, y: number): (Vector3, number, CFrame)
+	local cam = workspace.CurrentCamera
+	local v = cam.ViewportSize
+	local ray = cam:ViewportPointToRay(x * v.X, y * v.Y)
+	local k = if ray.Direction.Y < -0.01 then (AT.Position.Y - ray.Origin.Y) / ray.Direction.Y else 30
+	local at = ray.Origin + ray.Direction * k
+	local flat = (-ray.Direction * v3(1, 0, 1)).Unit
+	local down = math.asin(math.clamp(-ray.Direction.Y, 0, 1))
+	return at,
+		2 * k * math.tan(math.rad(cam.FieldOfView / 2)),
+		CFrame.lookAt(Vector3.zero, flat) * CFrame.Angles(math.max(0, down - 0.42), 0, 0)
+end
+-- The lamp hangs over the house. What stands in front of it gets a small one of its own, from where you sit
+local function shine(into: Instance, x: number, y: number)
+	local at = under(x, y)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local from = part(into, Vector3.one * 0.1, CFrame.lookAt(at + (eye - at) * 0.5 + v3(0, 1, 0), at), Sewing.gold)
+	from.Transparency = 1
+	local l = Instance.new("SpotLight")
+	l.Face = Enum.NormalId.Front
+	l.Angle, l.Range, l.Brightness = 52, 40, 2.6
+	l.Color = Color3.fromRGB(255, 226, 184)
+	l.Shadows = true
+	l.Parent = from
+end
+
+export type People = {
+	list: { { name: string, colour: string } },
+	x0: number,
+	x1: number,
+	y: number,
+	tall: number,
+	mark: number?,
+	calm: boolean?,
+	each: ((number) -> ())?,
+}
+function Above.row(o: People): () -> ()
+	local s = scene
+	if not s then
+		return function() end
+	end
+	local f = Instance.new("Folder")
+	f.Name = "Row"
+	f.Parent = s.folder
+	local n = #o.list
+	local slots = n + (if o.mark then 1 else 0)
+	local v = workspace.CurrentCamera.ViewportSize
+	local step = math.min((o.x1 - o.x0) / math.max(1, slots), o.tall * 0.62 * v.Y / v.X)
+	local left = (o.x0 + o.x1) / 2 - step * (slots - 1) / 2
+	local pegs, landed = {}, {}
+	local _, high = under(left, o.y)
+	local size = high * o.tall
+	for i, p in o.list do
+		local ok, c = pcall(Color3.fromHex, p.colour)
+		pegs[i] = Pegs.new(f, if p.name == "" then "you" else p.name, if ok then c else Sewing.gold, size)
+		pegs[i].CFrame = cf(0, -300, 0)
+	end
+	shine(f, (o.x0 + o.x1) / 2, o.y - 0.03)
+	local gap = math.min(0.3, 1.6 / math.max(1, n))
+	local t0 = os.clock()
+	local sign_: Frame? = nil
+	local mark = o.mark
+	local function place()
+		local t = if o.calm then 99 else os.clock() - t0
+		for i, p in pegs do
+			local at, _, stands = under(left + (i - 1) * step, o.y)
+			local k = (t - 0.35 - (i - 1) * gap) / 0.34
+			if k <= 0 then
+				p.CFrame = cf(0, -300, 0)
+			else
+				local y, lean = 0, 0
+				if k < 1 then
+					-- hops out of the house and lands beside the others
+					y = (1 - k) * size * 1.1 + math.sin(k * math.pi) * size * 0.5
+					lean = (1 - k) * 0.5
+				else
+					if not landed[i] then
+						landed[i] = true
+						if o.each then
+							o.each(i)
+						end
+					end
+					local since = t - 0.35 - (i - 1) * gap - 0.34
+					y = math.abs(math.sin(since * 9)) * size * 0.16 * math.exp(-since * 4)
+						+ math.max(0, math.sin(since * 2.1 - i * 0.8) - 0.82) * size * 0.5
+					lean = math.sin(since * 1.4 + i) * 0.03
+				end
+				Pegs.put(p, cf(at) * stands * cf(0, y, 0) * CFrame.Angles(0, 0, lean))
+			end
+		end
+		if mark and not sign_ and t > 0.35 + n * gap + 0.55 then
+			-- the empty place beside them: this is what you go for next time
+			local d = o.tall * v.Y * 0.78
+			local g = Sewing.frame(glass, "Mark", UDim2.fromOffset(d, d))
+			g.AnchorPoint = Vector2.new(0.5, 0.5)
+			Sewing.dashes(g, d)
+			local l = Sewing.text(g, tostring(mark), math.round(d * 0.56), Sewing.gold, true)
+			l.Size = UDim2.fromScale(1, 1)
+			sign_ = g
+			if not o.calm then
+				Motion.pop(g, 1.35)
+			end
+		end
+		if sign_ then
+			local cam = workspace.CurrentCamera.ViewportSize
+			sign_.Position = UDim2.fromOffset((left + n * step) * cam.X, (o.y - o.tall * 0.4) * cam.Y)
+		end
+	end
+	place()
+	local c = RunService.RenderStepped:Connect(place)
+	local done = false
+	local function stop()
+		if not done then
+			done = true
+			c:Disconnect()
+			f:Destroy()
+			if sign_ then
+				sign_:Destroy()
+			end
+		end
+	end
+	table.insert(stops, stop)
+	return stop
+end
+
+export type Spill = {
+	n: number,
+	x: number,
+	y: number,
+	tall: number,
+	after: number,
+	each: ((number) -> ())?,
+	calm: boolean?,
+}
+function Above.spill(o: Spill): () -> ()
+	local s = scene
+	local glassJar = Front.jar()
+	if not s or not glassJar then
+		if o.each then
+			o.each(0)
+		end
+		return function() end
+	end
+	local f = Instance.new("Folder")
+	f.Name = "Spill"
+	f.Parent = s.folder
+	local at, high = under(o.x, o.y)
+	local k = high * o.tall / 2.3
+	local cam = workspace.CurrentCamera.CFrame
+	shine(f, o.x - 0.05, o.y - 0.03)
+	local side = -(cam.RightVector * v3(1, 0, 1)).Unit
+	local near = (-cam.LookVector * v3(1, 0, 1)).Unit
+	local jar = Mesh.place(glassJar, cf(at), f, k)
+	jar.Transparency = 0.55
+	jar.Color = Color3.fromRGB(196, 218, 255)
+	jar.CastShadow = false
+	local offset = (glassJar:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+	local cork = part(f, v3(0.4, 1.2, 1.2) * k, cf(at), Color3.fromRGB(196, 150, 100), Mat.Wood)
+	cork.Shape = Enum.PartType.Cylinder
+	type Loose = {
+		p: BasePart,
+		home: CFrame,
+		at: Vector3,
+		v: Vector3,
+		turn: CFrame,
+		spin: Vector3,
+		go: number,
+		out: boolean,
+	}
+	local list: { Loose } = {}
+	local n = math.clamp(o.n, 1, 34)
+	local rng = Random.new(o.n)
+	for i = 1, n do
+		local a = i * 2.4
+		local r = if i % 6 == 0 then 0.08 else 0.44
+		local home = cf(math.cos(a) * r, 0.18 + ((i - 1) // 6) * 0.17, math.sin(a) * r)
+			* CFrame.Angles(rng:NextNumber(-0.3, 0.3), a, rng:NextNumber(-0.3, 0.3))
+		local p = Things.put("button", f, cf(at) * home, 0.6 * k, Sewing.gold:Lerp(Color3.new(), 0.2 + (i % 3) * 0.05))
+		p.CastShadow = false
+		list[i] = {
+			p = p,
+			home = home,
+			at = Vector3.zero,
+			v = Vector3.zero,
+			turn = CFrame.identity,
+			spin = rng:NextUnitVector() * rng:NextNumber(3, 9),
+			-- the ones on top leave first
+			go = o.after + 0.34 + (n - i) / n * 0.95 + rng:NextNumber(0, 0.08),
+			out = false,
+		}
+	end
+	local left = o.n
+	local t0, was = os.clock(), os.clock()
+	local tip = cf(at + side * 0.8 * k) -- the edge it falls over
+	local axis = -near -- it falls towards the middle of the picture
+	local floor = AT.Position.Y + 0.05 * k
+	local c = RunService.RenderStepped:Connect(function()
+		local clock = os.clock()
+		local t = if o.calm then clock - t0 + o.after + 2 else clock - t0
+		local dt = math.min(0.05, clock - was)
+		was = clock
+		-- a shiver, then over it goes, and it rocks once on its side
+		local shiver = if t > o.after - 0.45 and t < o.after then math.sin(t * 60) * 0.035 else 0
+		local over = math.clamp((t - o.after) / 0.36, 0, 1)
+		local angle = over * over * 1.62
+		if over >= 1 then
+			angle -= math.abs(math.sin((t - o.after - 0.36) * 11)) * 0.16 * math.exp(-(t - o.after - 0.36) * 5)
+		end
+		local base = tip * CFrame.fromAxisAngle(-axis, angle + shiver) * cf(-side * 0.8 * k)
+		jar.CFrame = base * cf(offset * k)
+		local free = math.clamp((t - o.after - 0.12) / 0.55, 0, 1)
+		cork.CFrame = if free <= 0
+			then base * cf(0, 2.2 * k, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			else cf(
+				at
+					+ side * (2.2 + free * 2.6) * k
+					+ near * free * 1.2 * k
+					+ v3(0, 0.6 * k + math.sin(free * math.pi) * 1.4 * k, 0)
+			) * CFrame.Angles(free * 5, 1, math.pi / 2 + free * 4)
+		for _, b in list do
+			if t < b.go then
+				Things.moveTo(b.p, base * cf(b.home.Position * k) * b.home.Rotation, 0.6 * k)
+			else
+				if not b.out then
+					b.out = true
+					left = math.max(0, left - math.ceil(o.n / n))
+					b.at = (base * cf(0, 2 * k, 0)).Position
+					b.v = side * rng:NextNumber(3, 11) * k
+						+ near * rng:NextNumber(-1, 7) * k
+						+ v3(0, rng:NextNumber(0, 3) * k, 0)
+					if o.each then
+						o.each(left)
+					end
+				end
+				b.v -= v3(0, 26 * k * dt, 0)
+				b.at += b.v * dt
+				if b.at.Y < floor then
+					b.at = v3(b.at.X, floor, b.at.Z)
+					b.v = v3(b.v.X * 0.86, math.abs(b.v.Y) * 0.36, b.v.Z * 0.86)
+					if b.v.Magnitude < 1.2 * k then
+						b.v = Vector3.zero
+						b.spin *= 0.8
+					end
+				end
+				b.v *= 1 - math.min(1, dt * 0.7)
+				local fast = math.min(1, b.v.Magnitude / k)
+				b.turn *= CFrame.Angles(b.spin.X * dt * fast, b.spin.Y * dt * fast, b.spin.Z * dt * fast)
+				Things.moveTo(b.p, cf(b.at) * (if fast < 0.05 then CFrame.Angles(0, b.spin.Y, 0) else b.turn), 0.6 * k)
+			end
+		end
+	end)
+	local done = false
+	local function stop()
+		if not done then
+			done = true
+			c:Disconnect()
+			f:Destroy()
+		end
 	end
 	table.insert(stops, stop)
 	return stop

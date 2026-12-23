@@ -11,7 +11,11 @@
 --     f:knock()                                  the door shakes twice
 --     f:gold(on)                                 the way out shines: call after the pickup
 --     f:seats(list)   f:fill(count)              who sits at the fire, how many buttons are in the jar (0 to 60)
---     f:arrive(who, done)                        a new one walks from the doorstep to the fire and sits down (2.5 s)
+--     f:arrive(who, done, from)                  a new one walks from the doorstep to the fire and sits down (2.5 s).
+--                                                from = your head: they jump off your back, land in front of you, wave,
+--                                                and only then run to the fire (3.4 s in all)
+--     f:lid(k)                                   the cork of the jar: 0 on it, 1 lifted off
+--   Front.jar()                                  the glass and nothing else, to be placed somewhere else (or nil)
 --     f:coat(name)                               colour of the round button by the jar (changes the dolls' paint)
 --     f:step(now, dt, me)                        me = your place in the world
 --     f.open, f.lampAt, f.buttonAt, f.jarAt, f.fireAt (world places)
@@ -154,11 +158,13 @@ export type Front = typeof(setmetatable(
 		pool: SpotLight,
 		red: number,
 		shine: boolean,
+		low: number, -- the lamp over the door does not reach far into a dark house
 		people: { Person.Person },
 		flames: { BasePart },
 		fire: PointLight,
 		jarIn: Folder,
 		jarAt: CFrame,
+		cork: BasePart,
 		fireAt: Vector3,
 		buttonAt: CFrame,
 		lampAt: Vector3,
@@ -608,11 +614,13 @@ function Front.new(parent: Instance, origin: Vector3, doorX: number, opts: Opts?
 		pool = pool,
 		red = 0,
 		shine = false,
+		low = 0,
 		people = {},
 		flames = flames,
 		fire = fire,
 		jarIn = jarIn,
 		jarAt = jarAt,
+		cork = cork,
 		fireAt = fireAt,
 		buttonAt = buttonAt,
 		lampAt = glass[1].Position,
@@ -638,15 +646,39 @@ function Front.seats(self: Front, list: { Person.Who })
 	end
 end
 
-function Front.arrive(self: Front, who: Person.Who, done: (() -> ())?)
+function Front.arrive(self: Front, who: Person.Who, done: (() -> ())?, from: Vector3?)
 	local goal = seat(self, #self.people + 1)
 	local step = self.origin + v3(self.x, 0, -2)
-	local way =
-		{ step, step + v3(0, 0, -9.5), step + v3(-1, LOW, -14), goal.Position * v3(1, 0, 1) + v3(0, self.fireAt.Y, 0) }
+	local land = self.origin + v3(self.x - 1.2, 0, -11.35)
+	local fire = goal.Position * v3(1, 0, 1) + v3(0, self.fireAt.Y, 0)
+	local way: { Vector3 } = if from
+		then { land, step + v3(0, LOW, -14.5), fire }
+		else { step, step + v3(0, 0, -9.5), step + v3(-1, LOW, -14), fire }
 	local p = Person.new(self.folder, cf(step), who)
 	p:stand()
 	table.insert(self.people, p)
 	task.spawn(function()
+		if from then
+			-- off your back, over your shoulder, and there they are
+			local h0 = os.clock()
+			local start = from + v3(-1.5, -2.4, 0.9)
+			while self.folder.Parent do
+				local t = os.clock() - h0
+				if t > 1.3 then
+					break
+				end
+				local k = math.min(1, t / 0.42)
+				local at = start:Lerp(land, k) + v3(0, math.sin(k * pi) * 1.5, 0)
+				if t > 0.42 then
+					-- so glad that both feet leave the ground
+					at += v3(0, math.abs(math.sin((t - 0.42) * 8.2)) * 0.7, 0)
+				end
+				local to = v3(from.X, at.Y, from.Z) - at
+				p:place(CFrame.lookAt(at, at + (if to.Magnitude > 0.5 then to else v3(0, 0, 1))))
+				p.wave = math.min(1, math.max(0, t - 0.25) * 5)
+				RunService.Heartbeat:Wait()
+			end
+		end
 		local total = 0
 		for i = 1, #way - 1 do
 			total += (way[i + 1] - way[i]).Magnitude
@@ -697,6 +729,13 @@ function Front.fill(self: Front, count: number)
 		)
 		p.CastShadow = false
 	end
+end
+
+function Front.lid(self: Front, k: number)
+	self.cork.CFrame = self.jarAt * cf(k * 1.7, 2.2 + math.sin(k * pi / 2) * 0.9, 0) * ang(0, 0, pi / 2 - k * 0.9)
+end
+function Front.jar(): MeshPart?
+	return made.jar
 end
 
 function Front.coat(self: Front, name: string)
@@ -750,7 +789,7 @@ function Front.step(self: Front, now: number, dt: number, me: Vector3?)
 		self.lamps[i].Brightness = (0.85 + self.red * 1.1 + (if self.shine then 0.25 else 0)) * pulse
 	end
 	local wide = self.angle / WIDE
-	self.pool.Brightness = wide * (if self.shine then 2.1 else 1.3)
+	self.pool.Brightness = wide * (if self.shine then 2.1 else 1.3) * (1 - 0.7 * self.low)
 	-- fire
 	local f = math.noise(now * 3.1, 2) * 0.5
 	self.fire.Brightness = 2 + f

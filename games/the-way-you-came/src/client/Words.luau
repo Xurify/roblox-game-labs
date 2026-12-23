@@ -5,6 +5,7 @@
 --   Words.carry(name)          "Get Nell out"
 --   Words.out(name)            "Nell is out!"
 --   Words.more, Words.stop, Words.lose(18)    the porch: "One more", "Stop", "Caught: lose 18"
+--   Words.count(2), Words.best(3)              the number of the night: "2 out", "Best 3"
 --   Words.goals(night, name, goal): { string }    the three stars
 --   Words.person(night): (name, goal)             for screens without a plan
 local Players = game:GetService("Players")
@@ -18,6 +19,13 @@ Words.more = "One more"
 Words.stop = "Stop"
 function Words.lose(n: number): string
 	return "Caught: lose " .. n
+end
+
+function Words.count(n: number): string
+	return n .. " out"
+end
+function Words.best(n: number): string
+	return "Best " .. n
 end
 
 local GOALS: { [string]: string } = {

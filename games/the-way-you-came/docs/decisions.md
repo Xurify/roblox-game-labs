@@ -166,6 +166,24 @@ After a win the night was over and nothing asked you to stay. Now the door stays
 | The crack | The server knows every step the dolls will take, so it can promise a crash. A reason to go somewhere dangerous, and something to watch | **Brief**. **Measured by us**: 708 crashes in 132 nights of test players: 707 had a crack, 5.6 s before on average, at most 0.4 studs off. 740 opened, 5 closed again. The warning was shorter than 5 s in 92 cases, every time with a turn on the porch in between, where the night runs on | A crack that closes for no visible reason would look like a mistake |
 | 6 s before, not 15 | About 70 studs of walking: far enough to go and look, too short to forget it | **Brief**, how it feels is a **Guess** | |
 
+### What you see and hear
+
+| Choice | Why | How strong | What speaks against it |
+|---|---|---|---|
+| They jump off your back, stand in front of you and wave, then run to the fire | You carried somebody for a minute and never saw their face. It is the reward, so it comes before the question | **Guess** | It takes the 1.2 s in which you could already think about the question |
+| The door in the middle stays free. "Stop" left, over the real jar. "One more" right, with the face of whoever is next looking over it | Left is what you have, right is what you could get. The two never stand on top of each other, so nobody presses the wrong one | **Guess**. The first version had both patches on the doorway and hid it | On a phone each thumb has one patch, but the eyes have to go from side to side |
+| The house goes dark and a ball of yarn rolls in, then waits in the hall | An open door with a light in it does not dare you. The ball is the only thing that moves, and it waits for you | **Guess** | |
+| You hear your dolls in there while the night stands still. Each one you hear is one that is inside | Your dolls are the danger, and you know their steps. How many there are is true, where the sound comes from is brought nearer to the door, otherwise you would hear nothing | **Brief**, the nearer sound is a **Guess** | In the rules they stand still at that moment |
+| No camera drive. The picture turns round to the door in 0.7 s, and mouse, thumb and stick work all the time. A free mouse also turns the look a little | "The camera stays yours" | **Brief** | |
+| "Stop": the buttons fly into the jar one by one | You see that they are safe now, before a number says so | **Brief** | 1.5 s until the result |
+| Something new to wear is shown once, from the garden, after "Stop" | In first person you never see your own scarf | **Guess** | 2.4 s more, on four nights of the game |
+| Result: the number big on the cloth, counting up with every person who hops on the table | People out is the number of the night. Stars and buttons are smaller now | **Design rule**: three beats, [docs/design/LOOPS.md](../../../docs/design/LOOPS.md) | |
+| A new best: a star on "Best 3", and an empty place with a 4 beside the three people | The next goal is a gap in a row, no sentence needed | **Design rule**: name the next mark at once, same page | |
+| Caught on a later trip: a jar with exactly the buttons of this night falls over, the number runs down to 0 | "Show it plainly". The real jar on the porch loses nothing, so it is a second, small one | **Brief** | Somebody could think the big jar is empty now |
+| The map: every trip in the colour of its person, pale and thin on the way in, strong on the way out | One long line in one colour cannot be read after two trips | **Brief** | June's white and the pale way in look alike |
+| The crack is broken boards with red light from below | Red means a doll is or will be here. The boards stand up and the light reaches the ceiling, so it can be seen from far away. The hole itself is painted, the floor stays whole | **Brief**, the red is our own colour rule | Nobody falls in, however deep it looks |
+| It opens in seven jerks with a creak each | A steady growth is easy to miss from the corner of your eye | **Guess** | |
+
 Fairness, measured by us with `bash scripts/trips.sh 60`: 60 runs for each night and player, nights 1 to 12 without 5, which has no "One more".
 
 | Night | Careful: 2nd person | Careful: 3rd | Late and wobbly: 2nd | 3rd | Never looks: fails the 2nd | Looks on the first trip only: fails the 2nd |

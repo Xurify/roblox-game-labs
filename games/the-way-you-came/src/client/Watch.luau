@@ -10,6 +10,7 @@ local Watch = {
 	profile = nil :: any,
 	result = nil :: any, -- of the night you just won
 	trip = nil :: any, -- the server's last "trip": who you fetch now, when it is not the first of the night
+	trips = {} :: { any }, -- everybody you went in for tonight, in order: { name, colour, x, z, most }
 	began = nil :: number?, -- server time of your first step into the house
 	path = {} :: { { number } },
 	target = nil :: string?, -- what the one button would do: "lever", "trap"

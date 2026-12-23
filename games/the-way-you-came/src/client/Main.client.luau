@@ -24,6 +24,7 @@ local Hands = require(Here.Hands)
 local Hud = require(Here.Hud)
 local Night = require(Here.Night)
 local Pictures = require(Here.Pictures)
+local Porch = require(Here.Porch)
 local Result = require(Here.Result)
 local Settings = require(Here.Settings)
 local Sewing = require(Here.Kit.Sewing)
@@ -48,6 +49,7 @@ local got: { [number]: boolean } = {} -- treasure in your pocket
 local found: { [string]: boolean } = {} -- buttons and treasure anybody has taken
 local back = false -- the server has put you on the porch again
 local stillTill = 0 -- caught: the dolls stand still until then
+local fresh: any = nil -- the server's "saved" of whoever just got out, until the question has said so
 local v3 = Vector3.new
 
 local function now(): number
@@ -136,6 +138,9 @@ local HEARD: { [string]: string } = {
 	person = "person",
 	trap = "trapget",
 	set = "trapset",
+	strain = "strain",
+	mend = "mend",
+	roll = "yarn",
 }
 
 local function surface(x: number, z: number): string
@@ -182,6 +187,8 @@ local function leave()
 	Settings.inside(false)
 	Hands.free(false)
 	Caught.stop()
+	Choice.close(true)
+	Porch.stop()
 	Result.close()
 	Hud.show(false)
 	Hud.marker(nil)
@@ -334,6 +341,7 @@ local function onCaught(d: any)
 		path = { { 0, d.x, d.z }, { t, d.x, d.z } }
 	end
 	Caught.play({
+		last = d.last == true,
 		plan = plan,
 		path = path,
 		at = t,
@@ -368,6 +376,13 @@ local function onCaught(d: any)
 	end
 end
 
+-- from here on it is about the first one of the night again
+local function firstTrip()
+	Watch.trips = {
+		{ name = plan.name, colour = plan.colour, x = plan.person.x, z = plan.person.z, most = plan.most },
+	}
+end
+
 local function toNight(what: "next" | "restart")
 	Sound.play("press")
 	Hud.fade(1, 0.3)
@@ -380,6 +395,7 @@ local function onOut(d: any)
 		return
 	end
 	local down = Watch.state == "caught"
+	local full = math.ceil(60 * Profile.glass(if Watch.profile then Watch.profile.jar else 0))
 	Choice.close()
 	Watch.state = "out"
 	Watch.profile = d.profile
@@ -392,8 +408,6 @@ local function onOut(d: any)
 	Hud.use(nil)
 	Hud.edge(0, 0)
 	Sound.near(0)
-	Sound.play("out")
-	Sound.music("out")
 	for _, p in people do
 		if p.id == me.UserId then
 			p.gifts, p.paint = d.profile.gifts, d.profile.paint
@@ -401,23 +415,45 @@ local function onOut(d: any)
 	end
 	dress()
 	if down then
-		-- a friend got them out while you were still looking at how you were caught
+		-- the picture is dark already, or a friend ended it while you were still looking at how you were caught
 		Caught.stop()
 		task.wait(0.25)
-		Hud.fade(0, 0.2)
 	end
-	w.front:fill(math.ceil(60 * Profile.glass(d.jar or 0)))
-	-- the others have run to the fire already
-	local over = d.how ~= "home"
-	if not over then
-		w:ending(function()
-			over = true
-		end, true)
+	local over = false
+	local function on()
+		over = true
 	end
-	if d.gift then
-		task.delay(0.9, function()
-			Sound.play("gift")
-		end)
+	local now60 = math.ceil(60 * Profile.glass(d.jar or 0))
+	if d.how == "home" then
+		-- night 5: nobody says anything
+		Sound.play("out")
+		Sound.music("out")
+		w.front:fill(now60)
+		if d.gift then
+			task.delay(0.9, function()
+				Sound.play("gift")
+			end)
+		end
+		w:ending(on, true)
+	elseif d.how == "stop" then
+		-- what you brought goes into the jar
+		if Porch.isOn() and d.buttons > 0 then
+			Porch.pour(d.buttons, full, now60, function()
+				if d.gift then
+					-- once, from the garden: this is what you look like now
+					Sound.play("gift")
+					Porch.stop()
+					w:ending(on, false)
+				else
+					on()
+				end
+			end)
+		else
+			w.front:fill(now60)
+			on()
+		end
+	else
+		on()
 	end
 	while not over do
 		task.wait()
@@ -426,7 +462,22 @@ local function onOut(d: any)
 	if Watch.state ~= "out" then
 		return
 	end
-	Result.open(d, plan, {
+	Porch.stop()
+	Sound.music("out")
+	-- whoever came in late does not know where the first ones sat
+	local trips = {}
+	for i = 1, math.max(#d.people, Watch.trip and Watch.trip.trip or 1) do
+		local p = d.people[i]
+		trips[i] = Watch.trips[i]
+			or {
+				name = if p then p.name else plan.name,
+				colour = if p then p.colour else plan.colour,
+				x = plan.person.x,
+				z = plan.person.z,
+				most = plan.most,
+			}
+	end
+	Result.open(d, plan, trips, {
 		next = function()
 			toNight("next")
 		end,
@@ -469,6 +520,7 @@ handlers.night = function(d: any)
 	plan = d.plan
 	Watch.plan = plan
 	Watch.trip = nil
+	firstTrip()
 	Watch.result = nil
 	local p = Watch.profile
 	local saved: { any } = {}
@@ -491,7 +543,7 @@ handlers.night = function(d: any)
 	Watch.world = w
 	w.on = function(what: string, pos: Vector3?)
 		local name = HEARD[what]
-		if name and Watch.state == "in" then
+		if name and (Watch.state == "in" or (what == "roll" and Watch.state == "choose")) then
 			from(name, pos)
 		end
 	end
@@ -522,8 +574,11 @@ handlers.go = function(d: any)
 end
 handlers.again = function()
 	got = {}
+	fresh = nil
 	Watch.trip = nil
-	Choice.close()
+	firstTrip()
+	Choice.close(true)
+	Porch.stop()
 	back = true
 	Watch.began = nil
 	if Watch.state == "in" then
@@ -595,16 +650,17 @@ end
 handlers.drop = function()
 	Hud.goal(who.name, Words.find(who.name), Color3.fromHex(who.colour))
 end
--- ---------------------------------------------------------------- one more? (Choice is a placeholder, see NOTES.md)
-local outText, outFace, outColour = "", "", "#FFFFFF" -- who just got out
+-- ---------------------------------------------------------------- one more?
 handlers.saved = function(d: any)
 	Watch.log("saved", d)
 	Watch.profile = d.profile
-	outText, outFace, outColour = Words.out(d.name), d.name, d.colour
+	fresh = d
 	if d.night ~= Config.Last then
 		Sound.play("out")
 		if d.gift then
-			Sound.play("gift")
+			task.delay(0.8, function()
+				Sound.play("gift")
+			end)
 		end
 	end
 	for _, p in people do
@@ -614,9 +670,8 @@ handlers.saved = function(d: any)
 	end
 	dress()
 end
--- The server puts you on the porch: wait for it, then look through the open door.
-local function lookIn()
-	local w = world :: World.World
+-- The server puts you on the porch: wait until you are there.
+local function arrived()
 	local t0 = os.clock()
 	while os.clock() - t0 < 1 do
 		local p = here()
@@ -625,25 +680,30 @@ local function lookIn()
 		end
 		RunService.Heartbeat:Wait()
 	end
-	local r = Hands.root()
-	local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
-	Hands.face(at + v3(0, 1.5, 0), v3(at.X, at.Y + 1.2, at.Z + 10))
 end
 -- whoever resets their character out there gets a new body, and its camera looks anywhere
 me.CharacterAdded:Connect(function(c)
 	c:WaitForChild("HumanoidRootPart", 10)
 	local p = here()
-	if world and (Watch.state == "choose" or (Watch.state == "in" and p and p.Z < 0)) then
+	local w = world
+	if w and Watch.state == "choose" then
 		task.wait(0.1)
-		lookIn()
+		Porch.begin(w, false)
+		if Choice.isOpen() then
+			Porch.listen()
+		end
+	elseif w and Watch.state == "in" and p and p.Z < 0 then
+		task.wait(0.1)
+		local r = Hands.root()
+		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
+		Hands.face(at + v3(0, 1.5, 0), v3(at.X, at.Y + 1.2, at.Z + 10))
 	end
 end)
 handlers.wait = function()
 	Watch.log("wait")
-	if Watch.state == "caught" then
-		Caught.stop()
-		Hud.fade(0, 0.2)
-	end
+	local w = world :: World.World
+	local mine = fresh and fresh.by == me.UserId
+	local was = Watch.state
 	Watch.state = "choose"
 	Settings.inside(false)
 	Hands.free(false)
@@ -652,22 +712,66 @@ handlers.wait = function()
 	Hud.use(nil)
 	Hud.edge(0, 0)
 	Sound.near(0)
-	Sound.music("out")
-	lookIn()
+	Sound.music("porch")
+	if was == "caught" then
+		Caught.stop()
+		task.wait(0.15)
+	end
+	if mine or not fresh then
+		Porch.begin(w, mine == true)
+	else
+		-- a friend was faster: you stand beside them now
+		Hud.cut(1)
+		arrived()
+		local r = Hands.root()
+		local at = if r then r.Position else w.origin + v3(plan.start.x, 3, -8)
+		Hands.face(at + v3(0, 1.5, 0), at + v3(-3, -1, -10))
+		Porch.begin(w, true)
+		Hud.fade(0, 0.3)
+	end
 end
 handlers.choose = function(d: any)
 	Watch.log("choose", d)
-	Choice.open(d, outText, outFace, Color3.fromHex(outColour), function(what: string)
-		Sound.play("press")
-		ask:FireServer("choose", what)
-	end)
-	outText = ""
+	local w = world :: World.World
+	Porch.door()
+	Porch.listen()
+	local ids = {}
+	for _, p in people do
+		if p.playing then
+			table.insert(ids, p.id)
+		end
+	end
+	Choice.open({
+		d = d,
+		text = if fresh then Words.out(fresh.name) else "",
+		face = if fresh then fresh.name else "",
+		colour = Color3.fromHex(if fresh then fresh.colour else "#FFFFFF"),
+		ids = ids,
+		act = function(what: string)
+			ask:FireServer("choose", what)
+		end,
+	})
+	fresh = nil
+	local trip = (if Watch.trip then Watch.trip.trip else 1) + 1
+	if d.same then
+		w.dimTo = 1
+	else
+		-- when you have turned round, the ball rolls in
+		task.delay(0.4, function()
+			if world == w and Choice.isOpen() then
+				w:lure(d.next, trip)
+			end
+		end)
+	end
 end
 handlers.trip = function(d: any)
 	Watch.log("trip", d)
 	Choice.close()
+	Porch.stop()
 	Watch.trip = d
-	who = d.person
+	local w = d.person
+	Watch.trips[d.trip] = { name = w.name, colour = w.colour, x = w.x, z = w.z, most = d.most }
+	who = w
 	Watch.state = "in"
 	Hud.show(true)
 	Hud.goal(who.name, Words.find(who.name), Color3.fromHex(who.colour))
@@ -676,6 +780,7 @@ handlers.trip = function(d: any)
 end
 handlers.vote = function(d: any)
 	Watch.log("vote", d)
+	Choice.vote(d.who, d.more == true)
 end
 handlers.crack = function(d: any)
 	Watch.log("crack", d)
@@ -812,11 +917,12 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		lastPos = nil
 	end
 	Hands.step(dt, walked)
+	Porch.look(dt)
 	-- while you look at the doll that has you, it stands still
 	if w and (Watch.state ~= "caught" or t > stillTill) then
 		w:step(now(), dt)
 	end
-	if w and Watch.state == "out" and not Result.isOpen() then
+	if w and Watch.state == "out" and not Result.isOpen() and not Porch.isOn() then
 		Hands.body(true) -- seen from the garden
 	end
 	local p = here()
@@ -977,7 +1083,14 @@ Tester.open(function(what, value)
 	ask:FireServer("test", what, value)
 end)
 
-local CUES: { [string]: string } = { press = "press", tape = "tape", count = "jarone", cross = "click", close = "shut" }
+local CUES: { [string]: string } = {
+	one = "person",
+	press = "press",
+	tape = "tape",
+	count = "jarone",
+	cross = "click",
+	close = "shut",
+}
 local stars = 0
 Sewing.sound = function(cue: string)
 	if cue == "star" then

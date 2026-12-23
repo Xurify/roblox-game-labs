@@ -46,6 +46,7 @@ export type Info = {
 	paint: string, -- one of paints
 	paints: { string }, -- what you own
 	gifts: { string }, -- what you wear, and so do your dolls
+	best: number?, -- the most people out in one night. nil: nothing to say yet
 }
 export type Acts = { play: (number) -> (), paint: (string) -> () }
 
@@ -872,6 +873,14 @@ words = function()
 		play.AnchorPoint = Vector2.new(0.5, 1)
 		play.Position = UDim2.new(0.5, 0, 1, -px(20, 54))
 		nightTape(f, info)
+		if info.best then
+			-- under the house, over the button: the number to beat
+			local tag = Sewing.tape(f, { text = Words.best(info.best), h = px(30, 66), size = px(20, 42) })
+			tag.root.Name = "Best"
+			tag.root.AnchorPoint = Vector2.new(0.5, 1)
+			tag.root.Position = UDim2.new(0.5, 0, 1, -px(92, 200))
+			tag.root.Rotation = -1.4
+		end
 		if #info.paints > 1 then
 			paintButton(f, info)
 		end
@@ -974,6 +983,7 @@ function Title.from(profile: any, newest: number?): Info
 		paint = profile.paint or "wood",
 		paints = profile.paints or { "wood" },
 		gifts = profile.gifts or {},
+		best = if (profile.ended or 0) >= 2 and (profile.top or 0) > 0 then profile.top else nil,
 	}
 end
 
