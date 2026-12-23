@@ -530,7 +530,7 @@ local function ghosts()
 		local rel = root.Position - eye
 		local along = rel:Dot(ray / long)
 		local off = (rel - ray / long * along).Magnitude
-		local inWay = not scripted and along > -2 and along < long - 1.5 and off < 4.2
+		local inWay = not scripted and along > -2 and along < long - 0.7 and off < 4.2
 		if inWay ~= (person.ghost == true) then
 			person.ghost = inWay
 			for _, x in person.list do
