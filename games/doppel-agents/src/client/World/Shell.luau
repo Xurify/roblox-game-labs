@@ -226,8 +226,9 @@ function Shell.rail(from: Vector3, to: Vector3, brass: boolean)
 		end
 	end
 	if meshes.newel and length > 6 then
-		Mesh.place(meshes.newel, CF(from), root)
-		Mesh.place(meshes.newel, CF(to), root)
+		-- The lens looks through these as it does through columns.
+		Mesh.place(meshes.newel, CF(from), root):AddTag("Column")
+		Mesh.place(meshes.newel, CF(to), root):AddTag("Column")
 	end
 end
 

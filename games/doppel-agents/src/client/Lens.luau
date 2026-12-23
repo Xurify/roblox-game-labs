@@ -24,6 +24,7 @@ local felt = 0
 local owed, tipping = 0, 0 -- how far the view has been tipped up to clear a staircase, and which way it is going
 local aside, asideTo = 0, 0 -- studs to the right of where Roblox puts the camera
 local close, closeTo = 1, 1 -- share of its distance to you
+local fading: { [BasePart]: number } = {} -- posts on their way to this transparency
 
 UserInputService.InputChanged:Connect(function(input)
 	local kind = input.UserInputType
@@ -147,7 +148,7 @@ local function feel(look: CFrame, focus: Vector3, out: Vector3, eye: Vector3, pa
 				if
 					(i ~= 0 or near < 1)
 					and (i == 0 or not workspace:Raycast(base, right * (s + math.sign(s) * 0.7), params))
-					and not workspace:Raycast(focus, to - focus, params)
+					and not workspace:Spherecast(focus, 0.7, to - focus, params)
 				then
 					-- Stay where you already are unless the other place is clearly better.
 					local stay = math.abs(s - asideTo) < 0.3 and near == closeTo
@@ -162,18 +163,43 @@ local function feel(look: CFrame, focus: Vector3, out: Vector3, eye: Vector3, pa
 	asideTo, closeTo = bestSide, bestNear
 end
 
--- A column right beside the lens turns to tracing paper instead of filling half the picture.
-local function clear(eye: Vector3, dt: number)
+-- Columns and stair posts have no body the lens could bump into. One right beside the lens, or between the
+-- lens and you, turns to tracing paper.
+local function posts(eye: Vector3, me: Vector3)
+	local line = (me - eye) * Vector3.new(1, 0, 1)
+	local long = math.max(line.Magnitude, 0.1)
 	for _, c in CollectionService:GetTagged("Column") do
 		if c:IsA("BasePart") then
-			local d = eye - c.Position
-			local near = Vector2.new(d.X, d.Z).Magnitude
-			local want = if math.abs(d.Y) < c.Size.Y / 2 + 2 then math.clamp((7.5 - near) / 3, 0, 1) * 0.85 else 0
-			local now = c.LocalTransparencyModifier
-			if math.abs(want - now) > 0.01 then
-				c.LocalTransparencyModifier = now + (want - now) * (1 - math.exp(-dt * 9))
+			local to = (c.Position - eye) * Vector3.new(1, 0, 1)
+			local r, tall = c.Size.X * 0.4, c.Size.Y / 2
+			local want = 0
+			if math.abs(eye.Y - c.Position.Y) < tall + 2 then
+				local reach = 2 + 4 * r
+				want = math.clamp((reach - to.Magnitude) / 3, 0, 1)
+			end
+			local t = to:Dot(line) / (long * long)
+			if t > 0 and t < 0.94 and (to - line * t).Magnitude < r + 0.9 then
+				local y = eye.Y + (me.Y - eye.Y) * t - c.Position.Y
+				if y < tall + 1 and y > -tall - 3 then
+					want = 1
+				end
+			end
+			if want > 0 or c.LocalTransparencyModifier > 0 then
+				fading[c] = want * 0.85
 			end
 		end
+	end
+end
+
+local function fade(dt: number)
+	for c, want in fading do
+		local now = c.LocalTransparencyModifier
+		now += (want - now) * (1 - math.exp(-dt * 9))
+		if math.abs(want - now) < 0.01 then
+			now = want
+			fading[c] = nil
+		end
+		c.LocalTransparencyModifier = now
 	end
 end
 
@@ -215,6 +241,7 @@ function Lens.install(world: Instance)
 		if os.clock() - felt > 0.2 then
 			felt = os.clock()
 			feel(cam.CFrame, focus, out, eye, params)
+			posts(cam.CFrame.Position + cam.CFrame.RightVector * aside, root.Position)
 		end
 		local ease = 1 - math.exp(-dt * 4)
 		aside += (asideTo - aside) * ease
@@ -222,7 +249,7 @@ function Lens.install(world: Instance)
 		if now < far - 0.02 or math.abs(aside) > 0.01 or close < 0.99 then
 			cam.CFrame = cam.CFrame.Rotation + (focus + out.Unit * now * close + cam.CFrame.RightVector * aside)
 		end
-		clear(cam.CFrame.Position, dt)
+		fade(dt)
 	end)
 end
 
