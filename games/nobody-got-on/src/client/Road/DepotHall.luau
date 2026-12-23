@@ -401,6 +401,7 @@ function Hall.build(model: Model, pools: { { number } }): { [string]: { BasePart
 		end, { smooth = 30, material = Mat.Cobblestone, uv = 8 }),
 	})
 	local out: { [string]: { BasePart } } = { front = {}, back = {} }
+	local panes: { [Instance]: boolean } = {}
 	local function put(name: string, at: CFrame): MeshPart?
 		local t = made[name]
 		return if t then Mesh.place(t, at, model) else nil
@@ -418,6 +419,7 @@ function Hall.build(model: Model, pools: { { number } }): { [string]: { BasePart
 			p.Transparency = 0.86
 			p.CastShadow = false
 			p.Reflectance = 0.1
+			panes[p] = true
 		end
 		for _, s in { -1, 1 } do
 			local at = cf(s * (HALF + 0.4), 0, z) * ang(0, -s * pi / 2, 0)
@@ -429,7 +431,7 @@ function Hall.build(model: Model, pools: { { number } }): { [string]: { BasePart
 	-- the same hall upside down under the floor: this is what the puddles show
 	local under: { BasePart } = {}
 	for _, p in model:GetChildren() do
-		if p:IsA("BasePart") and p.Name ~= "Panes" then
+		if p:IsA("BasePart") and not panes[p] then
 			table.insert(under, p :: BasePart)
 		end
 	end

@@ -110,6 +110,7 @@ export type Road = typeof(setmetatable(
 		zones: { Zone },
 		nextZone: Zone?,
 		yaw: number,
+		swept: number,
 		count: number,
 		loading: { [string]: boolean },
 		forkModel: Model?,
@@ -179,6 +180,7 @@ function Road.new(parent: Instance): Road
 		zones = {},
 		nextZone = nil,
 		yaw = 999,
+		swept = -1e9,
 		count = 0,
 		loading = {},
 		forkModel = nil,
@@ -330,6 +332,7 @@ local function put(
 		move = opt.move,
 		ground = opt.ground == true,
 		far = false,
+		behind = (template:GetAttribute("Behind") :: number?) or 160,
 		lamp = opt.lamp,
 		lampColor = opt.lampColor,
 	}
@@ -478,6 +481,7 @@ local function open(self: Road, kind: string, seed: number, length: number)
 	if sky then
 		Heaven.hang(sky)
 		self.yaw = 999
+		self.swept = -1e9
 	end
 	if not self.moon then
 		self.moon = Heaven.moon(self.folder, land.moon.size)
@@ -863,9 +867,11 @@ function Road.step(self: Road, dt: number)
 
 	if self.moved then
 		local all = stream(self, scene, d, if self.veil > 0.6 then 6 else 2)
-		if scene.items[1] then
+		-- looked through every few studs, not every frame: what is left behind is out of sight long before
+		if scene.items[1] and math.abs(d - self.swept) > 5 then
+			self.swept = d
 			drop(self, scene, function(item)
-				return item.s > d - (item.template:GetAttribute("Behind") :: number? or 160) - 30
+				return item.s > d - item.behind - 30
 			end)
 		end
 		self.moved = not all
