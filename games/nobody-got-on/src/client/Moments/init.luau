@@ -7,6 +7,7 @@ that has to be done is done at once, and the picture glides home from where it i
 
   Moments.play(m)       m = { name, length, big?, track?, enter?, leave?, cues?, step?, done? }, see Moment below
   Moments.skip()        any key does this while a big one runs
+  Moments.back()        the picture is in the player's head at once, without a way there. Only where nothing can be seen
   Moments.playing()     its name, or nil
   Moments.big()         true while the player cannot walk
   Moments.step(dt)      once per frame, right after Hands
@@ -36,6 +37,7 @@ export type Moment = {
 	from: number?, -- the track begins at this time of the moment
 	enter: number?, -- seconds until the picture is on the track
 	leave: number?, -- seconds from the track back to the head. It begins so long before the end
+	hurry: number?, -- whoever skips it before this time only gets here at once, and sees the rest
 	cues: { Cue }?,
 	step: ((t: number, dt: number) -> ())?,
 	done: ((skipped: boolean) -> ())?,
@@ -103,7 +105,30 @@ function Moments.play(m: Moment)
 	end
 end
 function Moments.skip()
+	local m = now
+	local to = m and m.hurry
+	if m and to and t < to then
+		local cues = m.cues or {}
+		while cue <= #cues and cues[cue][1] < to do
+			cue += 1
+			if cues[cue - 1][3] then
+				guard(m.name, cues[cue - 1][2])
+			end
+		end
+		t = to
+		return
+	end
 	finish(true)
+end
+function Moments.back()
+	if onTrack and not home then
+		home = true
+		Rig.track(nil, 0.01)
+	end
+	Rig.place()
+	if now and now.big then
+		Hands.away(false)
+	end
 end
 function Moments.playing(): string?
 	return if now then now.name else nil

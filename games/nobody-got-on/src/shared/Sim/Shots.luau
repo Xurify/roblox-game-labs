@@ -45,15 +45,22 @@ Shots.TAIL = {
 	} :: { any },
 }
 
--- the end of a night, in seconds after the server says so
+-- the end of a night, in seconds after the server says so. The camera goes to the place of the mirror and looks back through
+-- the bus, where the lamps go out one after the other
 Shots.LOST = {
-	first = 0.55,
-	gap = 0.23,
-	last = 1.95,
-	swap = 2.36,
-	match = 2.75,
-	light = 3.35,
-	length = 4.2,
+	enter = 0.85,
+	first = 0.7, -- the lamp at the back
+	gap = 0.22,
+	last = 2.1, -- the one over the wheel
+	swap = 2.52, -- nothing can be seen any more
+	match = 2.86,
+	light = 3.45,
+	length = 4.3,
+	keys = {
+		{ 0, 1.9, 5.7, -20.6, -1.4, 5.1, -9, 74 },
+		{ 1.5, 1.5, 5.9, -20.2, -1.8, 5.5, -11, 68 },
+		{ 2.6, 0.7, 6.1, -19.2, -2.4, 6.1, -14, 58 },
+	} :: { any },
 }
 
 return Shots

@@ -35,6 +35,7 @@ local headAt: Vector3? = nil
 local now = table.create(7, 0)
 local flow = table.create(7, 0)
 local wantTurn: Vector3? = nil
+local turnFor = 0.5
 local notice: { at: Vector3 | () -> Vector3?, left: number, mine: CFrame? }? = nil
 
 -- the body: it nods when the bus brakes and leans in a bend
@@ -61,11 +62,8 @@ function Rig.tracking(): boolean
 end
 
 function Rig.turn(at: Vector3, seconds: number)
-	wantTurn = at
+	wantTurn, turnFor = at, seconds
 	notice = nil
-	if not source then
-		follow:switch(seconds)
-	end
 end
 function Rig.notice(at: (Vector3 | () -> Vector3?)?, seconds: number?)
 	notice = if at then { at = at, left = seconds or 2, mine = nil } else nil
@@ -107,6 +105,10 @@ function Rig.before(dt: number)
 	if turn then
 		wantTurn = nil
 		head = toward(head, turn)
+		if not source then
+			-- here and not in Rig.turn: the rest has to begin in the same frame as the new direction
+			follow:switch(turnFor)
+		end
 	end
 	local n = notice
 	if n then
@@ -117,7 +119,9 @@ function Rig.before(dt: number)
 		else
 			local at = n.at
 			local p: Vector3? = if type(at) == "function" then at() else at
-			if p and n.left > 0 then
+			if p and n.left > 0 and (p - head.Position).Magnitude < 2.6 then
+				n.mine = head -- it walks past right in front of my nose: do not spin round after it
+			elseif p and n.left > 0 then
 				local goal = toward(head, p)
 				local k = (1 - exp(-dt * 3.2)) * math.min(1, n.left * 2)
 				local hp, hy = head:ToOrientation()

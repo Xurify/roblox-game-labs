@@ -13,6 +13,7 @@
   Scenes.off(figure, right)     it gets up, walks past me and out. The one who never got on unfolds on the step
   Scenes.walk(folk)             moves the one who gets off, by the clock of the server. false = somebody else moves it
   Scenes.tail(figure, right)    and look back at them on the road, in the red light
+  Scenes.behind(folk, studs)    moves the one we look back at. nil = not that one, or nobody looks; "gone" = it is over
   Scenes.lost(drove, dark)          lamps out from the back; dark() is called when nothing can be seen; a match
   Scenes.again()                the same bus, the engine runs already
   Scenes.step(dt, info)         once per frame, see Info ]]
@@ -47,6 +48,7 @@ export type Info = {
 }
 
 local bus: any
+local road: any
 local parent: Instance
 local sound: (string, Vector3?, number?) -> ()
 local music: (string?) -> ()
@@ -97,6 +99,13 @@ beam.Brightness = 0
 beam.Shadows = true
 beam.Parent = spill
 local spillK, spillTo = 0, 0
+-- and the other way round: a lamp over the step, so that whoever stands in front of the door can be seen
+local porch = spill:Clone()
+porch.Name = "StepLight"
+porch.CFrame = CFrame.lookAt(DOOR + v3(-1.6, 8.4, 0), DOOR + v3(5.5, 2.6, 0))
+local porchLight = porch:FindFirstChildOfClass("SpotLight") :: SpotLight
+porchLight.Angle, porchLight.Range, porchLight.Shadows = 104, 26, false
+porchLight.Color = Color3.fromRGB(255, 200, 134)
 local WARM = Color3.fromRGB(255, 188, 112)
 
 local function openDoor()
@@ -196,12 +205,13 @@ local stage = "" -- what of the arrival was already done
 local lastSpeed = 0
 local headTo = 1
 local head = { x = 1, v = 0 }
-local follow: { folk: any, right: boolean, t: number, at: number }? = nil
+local follow: { folk: any, at: number }? = nil
 local flame: { [string]: any }? = nil
 
 function Scenes.start(deps: any)
-	bus, parent, sound, music = deps.bus, deps.parent, deps.sound, deps.music
+	bus, road, parent, sound, music = deps.bus, deps.road, deps.parent, deps.sound, deps.music
 	spill.Parent = parent
+	porch.Parent = parent
 	tail.Parent = parent
 	Mood.set("outside", 0)
 	local seat = BusPlan.DRIVER.Position
@@ -283,7 +293,8 @@ function Scenes.title(done: (() -> ())?)
 	end)
 end
 
-Scenes.entered = function() end -- set by Ride: what may only be seen by somebody who plays
+Scenes.inside = false -- true as soon as the picture has come through the door for the first time
+Scenes.entered = function() end -- set by Ride: what may only be seen from then on
 function Scenes.waiting(): boolean
 	return waitingKey
 end
@@ -294,7 +305,6 @@ function Scenes.enter()
 	end
 	waitingKey = false
 	Moments.any = nil
-	Scenes.entered()
 	local calm = Rig.calm
 	Moments.play({
 		name = "enter",
@@ -335,6 +345,14 @@ function Scenes.enter()
 				function()
 					Rig.nod(-0.12)
 				end,
+			},
+			{
+				if calm then 1 else Shots.ENTER.step + 0.5,
+				function()
+					Scenes.inside = true
+					Scenes.entered()
+				end,
+				true,
 			},
 			{
 				Shots.ENTER.length - 0.55,
@@ -430,14 +448,17 @@ type Off = { folk: any, right: boolean, last: number, t: number, over: number, s
 local off: Off? = nil
 local UNFOLD = 4.04 -- seconds the passengers take for it by themselves
 local FAST = 2.1 -- here it is done in half of that
+local STAND = v3(9.5, BusPlan.GROUND, DOOR.Z) -- on the edge of the road, in the light of the door
 function Scenes.off(f: any, right: boolean)
 	local folk: any = f.folk
-	follow = { folk = folk, right = right, t = 0, at = 0 }
+	follow = { folk = folk, at = 0 }
 	local able: boolean = folk.act ~= nil -- not the simple stand-ins of Plain
 	if able then
 		off = { folk = folk, right = right, last = os.clock(), t = 0, over = Rules.WALK_OFF, shut = false }
 		local z = folk.root.Position.Z
-		local out = BusPlan.STEP_OUT.Position
+		-- past somebody who stands in the aisle, not through them
+		local me = Rig.head.Position
+		local side = if math.abs(me.X) > 2 or me.Z > z then 0 elseif me.X > 0.3 then -1.3 else 1.3
 		call(folk, "want", nil)
 		folk:clear()
 		folk.todo, folk.at, folk.index = {}, 0, 1
@@ -451,11 +472,10 @@ function Scenes.off(f: any, right: boolean)
 		folk:queue({
 			kind = "walk",
 			points = {
-				v3(0, 0, z - (if folk.seat then 1.75 else 0)),
-				v3(0.4, 0, DOOR.Z),
+				v3(side, 0, z - (if folk.seat then 1.75 else 0)),
+				v3(math.max(side, 0.4), 0, DOOR.Z),
 				DOOR,
-				out,
-				out + v3(if right then 1 else 3, 0, 0.4),
+				STAND,
 			},
 		})
 		if right then
@@ -476,7 +496,7 @@ function Scenes.off(f: any, right: boolean)
 	end
 	Rig.notice(function()
 		return headOf(folk)
-	end, 2.2)
+	end, Rules.WALK_OFF - 0.2)
 end
 
 function Scenes.walk(folk: any): boolean
@@ -518,10 +538,68 @@ function Scenes.walk(folk: any): boolean
 	return true
 end
 
+-- While we look back at somebody it stands on the road, turns to us and looks after the bus. The road is not straight.
+type Back = { folk: any, mark: any, right: boolean, t: number, last: number, z: number, from: Vector3, over: boolean }
+local back: Back? = nil
+function Scenes.behind(folk: any, studs: number): string?
+	local o: Back? = back
+	if not o or o.folk ~= folk then
+		return nil
+	end
+	local clock = os.clock()
+	local real = math.min(clock - o.last, 0.3)
+	o.last = clock
+	o.t += real
+	o.z += studs
+	if o.over then
+		back = nil
+		return if o.right then "gone" else nil
+	end
+	local spot: CFrame? = if o.mark then road:spot(o.mark) else nil
+	local pose = spot or CFrame.new(0, 0, o.z)
+	-- it steps into the middle of the road while the picture is still on its way to the back window
+	local k = Glide.ease(0, 0.75, o.t)
+	local at = o.from:Lerp(v3(2.4, BusPlan.GROUND, o.from.Z), k)
+	local before: CFrame = folk.root
+	local new = pose * CFrame.new(at) * CFrame.Angles(0, (1 - k) * math.pi / 2, 0)
+	folk.root = new
+	local w = folk.true_
+	if w then
+		w.still = true
+		local by = new.Position - before.Position
+		for _, foot in w.feet do
+			foot.p, foot.from, foot.to = foot.p + by, foot.from + by, foot.to + by
+		end
+	else
+		folk.look, folk.nextLook = "you", (folk.t or 0) + 1
+	end
+	folk.todo = {}
+	folk:step(real)
+	return "here"
+end
+
 function Scenes.tail(f: any, right: boolean)
 	follow, off = nil, nil
 	local folk = f.folk
 	redTo = 5
+	local real: boolean, winding: boolean = folk.act ~= nil, road.mark ~= nil
+	if real then
+		back = {
+			folk = folk,
+			mark = if winding then road:mark() else nil,
+			right = right,
+			t = 0,
+			last = os.clock(),
+			z = 0,
+			from = folk.root.Position,
+			over = false,
+		}
+	end
+	local function vanish()
+		if folk.model then
+			folk.model.Parent = nil
+		end
+	end
 	local gone = false
 	Moments.play({
 		name = "tail",
@@ -552,8 +630,8 @@ function Scenes.tail(f: any, right: boolean)
 			{
 				Shots.TAIL.gone + 0.13,
 				function()
-					if right and folk.model then
-						folk.model.Parent = nil
+					if right then
+						vanish()
 					end
 					gone = true
 					redTo = 5
@@ -562,12 +640,20 @@ function Scenes.tail(f: any, right: boolean)
 		},
 		done = function()
 			redTo = 0
-			if right and not gone and folk.model then
-				task.delay(0.6, function()
-					if folk.model then
-						folk.model.Parent = nil
-					end
+			local o = back
+			local function over()
+				if o then
+					o.over = true
+				end
+			end
+			if right and not gone then
+				-- somebody was in a hurry: it goes when nobody looks that way any more
+				task.delay(0.7, function()
+					vanish()
+					over()
 				end)
+			else
+				over()
 			end
 		end,
 	})
@@ -600,7 +686,7 @@ local function strike(): { [string]: any }
 	local inner = tongue("Heart", 0.075, 0.18, Color3.fromRGB(196, 158, 92))
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 166, 84)
-	light.Range, light.Brightness, light.Shadows = 22, 0, true
+	light.Range, light.Brightness, light.Shadows = 13, 0, true
 	light.Parent = outer
 	local smoke = Instance.new("ParticleEmitter")
 	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -653,7 +739,7 @@ local function burn(dt: number)
 	f.inner.CFrame = CFrame.new(top + v3(0, h * 0.25, 0))
 	f.outer.Transparency = if flare > 0.02 then 0.25 else 1
 	f.inner.Transparency = if flare > 0.02 then 0 else 1
-	f.light.Brightness = 2.1 * math.min(flare, 1.8) * flick
+	f.light.Brightness = 0.62 * math.min(flare, 1.9) * flick
 	if f.out and t - f.outAt > 1.6 then
 		f.model:Destroy()
 		flame = nil
@@ -661,15 +747,22 @@ local function burn(dt: number)
 end
 
 function Scenes.lost(drove: boolean, dark: () -> ())
-	follow, off = nil, nil
+	follow, off, back = nil, nil, nil
 	stage = "lost"
 	local T = Shots.LOST
+	local calm = Rig.calm
 	local cues: { Moments.Cue } = {
 		{
 			0,
 			function()
-				-- whoever drives sees it in the mirror, everybody else over the wheel
-				Rig.turn(if drove then BusPlan.MIRROR.Position else BusPlan.DRIVER.Position + v3(1, 3.2, 1.6), 0.6)
+				-- a lamp that flickered a moment ago is on again: they go out one by one
+				for row = 0, 5 do
+					call(bus, "setLamp", row, if row == 0 then 1 else STEP)
+				end
+				Mood.to({ bright = 0, world = 1 }, 0.25)
+				if calm then
+					Rig.turn(if drove then BusPlan.MIRROR.Position else BusPlan.DRIVER.Position + v3(1, 3.2, 1.6), 0.6)
+				end
 			end,
 		},
 	}
@@ -718,8 +811,9 @@ function Scenes.lost(drove: boolean, dark: () -> ())
 			Gate.back(false, true)
 			ground.x = 1
 			dark()
-			-- the head goes to the front, nobody can see it
-			Rig.turn(v3(0.6, 5.2, -40), 0.3)
+			-- back into my own head, which looks to the front. Nobody can see it
+			Rig.turn(v3(0.6, 5.2, -40), 0.02)
+			Moments.back()
 		end,
 		true,
 	})
@@ -761,7 +855,15 @@ function Scenes.lost(drove: boolean, dark: () -> ())
 		end,
 		true,
 	})
-	Moments.play({ name = "lost", length = T.length, cues = cues })
+	Moments.play({
+		name = "lost",
+		big = not calm,
+		length = T.length,
+		track = if calm then nil else Glide.track(T.keys),
+		enter = T.enter,
+		hurry = T.last,
+		cues = cues,
+	})
 end
 
 -- ---------------------------------------------------------------- the next night
@@ -844,6 +946,8 @@ function Scenes.step(dt: number, i: Info)
 	local k = if spillK < 0.01 then 0 else spillK
 	beam.Brightness = 1.9 * k
 	beam.Enabled = k > 0
+	porchLight.Brightness = 2.6 * math.clamp(door.x, 0, 1)
+	porchLight.Enabled = door.x > 0.01
 
 	spring(head, headTo, 0.35, dt)
 	if head.v ~= 0 or head.x ~= headTo then
@@ -852,6 +956,16 @@ function Scenes.step(dt: number, i: Info)
 	if redTo > 0 or red.Brightness > 0 then
 		local r = red.Brightness + (redTo - red.Brightness) * (1 - math.exp(-dt * 14))
 		red.Brightness = if redTo == 0 and r < 0.02 then 0 else r
+		-- the light of the lamps does not reach that far. It goes along, so that you see who stands there
+		local o = back
+		local at: Vector3? = if o then (o.folk.root :: CFrame).Position else nil
+		local from = v3(0, 4.5, 25)
+		if at and (at - from).Magnitude > 32 then
+			from = at + (from - at).Unit * 32 + v3(0, 3, 0)
+			tail.CFrame = CFrame.lookAt(from, at + v3(0, 3, 0))
+		else
+			tail.CFrame = CFrame.lookAt(from, v3(3, -1, 70))
+		end
 	end
 
 	-- in the depot its own light counts; out on the road the landscape's
@@ -879,17 +993,13 @@ function Scenes.step(dt: number, i: Info)
 		Mood.to({ bright = 0 }, 0.7)
 	end
 
-	-- somebody gets off: my eyes follow once more when it is on the step
+	-- somebody gets off: the step creaks
 	local f = follow
-	if f then
-		f.t += dt
+	if f and f.at == 0 then
 		local at = headOf(f.folk)
-		if at and f.at == 0 and at.X > 3.2 and at.Z < -12 then
+		if at and at.X > 3.2 and at.Z < -12 then
 			f.at = 1
 			hear("creak", DOOR)
-			Rig.notice(function()
-				return headOf(f.folk)
-			end, 4)
 		end
 	end
 	burn(dt)

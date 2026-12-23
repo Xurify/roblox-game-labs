@@ -98,7 +98,7 @@ return function(Lab)
 		test("leg", kind)
 		task.wait(0.3)
 		ask("wheel", true)
-		wait_(function() return phase() == "road" and Ride.now().dist > 7 end, 25)
+		wait_(function() return phase() == "road" and Ride.now().dist > 7 and Ride.now().studs > 220 end, 30)
 	end
 	if has("quick") then
 		-- somebody who runs to the wheel before anything outside is built

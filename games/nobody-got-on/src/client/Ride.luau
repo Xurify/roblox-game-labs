@@ -90,6 +90,7 @@ Ride.now = function(): any
 		phase = phase,
 		leg = leg,
 		dist = dist,
+		studs = travel.studs,
 		speed = speed,
 		x = x,
 		hold = hold,
@@ -249,6 +250,10 @@ local function wayOut(f: Figure): { Vector3 }
 end
 
 -- ---------------------------------------------------------------- the road
+-- the bus stands in the hall, whatever the night calls it
+local function inHall(): boolean
+	return phase == "depot" or phase == "home" or (phase == "lost" and away < 0)
+end
 local function setLeg(l: any, start: number?)
 	leg = l
 	dist, late = l.dist, 0
@@ -264,7 +269,7 @@ local function setLeg(l: any, start: number?)
 			call(deps.road, "setFork", true)
 		end
 	end
-	held = phase == "depot"
+	held = inHall()
 	if building == 0 and deps.road.kind ~= "" then
 		lay()
 		laid = true
@@ -295,7 +300,7 @@ end
 
 local function showTags()
 	clearTags()
-	if phase ~= "depot" or not profile or Scenes.waiting() then
+	if phase ~= "depot" or not profile or not Scenes.inside then
 		return
 	end
 	for _, p in sale do
@@ -381,7 +386,7 @@ local function rollAway()
 	end
 	old = {
 		stand = s,
-		depot = if phase == "depot" or phase == "home" then depot and depot.model else nil,
+		depot = if inHall() then depot and depot.model else nil,
 		z = 0,
 		mark = if real then deps.road:mark() else nil,
 	}
@@ -549,12 +554,12 @@ function on.left(d)
 			stand = nil
 		end
 	end
-	local from = phase
+	local from = inHall()
 	rollAway()
 	setLeg(d.leg)
 	speed, visual = 0, 0
 	setPhase("road")
-	if from == "depot" then
+	if from then
 		Scenes.leave()
 	end
 	lampRest = Scenes.STEP
@@ -794,7 +799,7 @@ function on.lost(d)
 		f.folk:sit(BusPlan.DRIVER)
 	end
 	table.clear(lampTime)
-	lampRest = 1
+	lampRest, dark = 1, 0
 	Scenes.lost(driver == me.UserId, function()
 		-- nothing can be seen now: everybody is home, the bus stands in the depot, it is the same night again
 		taker = nil
@@ -881,7 +886,11 @@ on["end"] = function(d: any)
 			end
 			task.wait(0.9)
 		else
-			task.wait(4)
+			-- first the whole picture of it, then the ticket
+			repeat
+				task.wait()
+			until Moments.playing() ~= "lost"
+			task.wait(0.4)
 		end
 		if phase == "home" or phase == "lost" then
 			Hands.free(false)
@@ -1006,7 +1015,7 @@ function Ride.step(dt: number)
 	local rest = leg.length - dist
 	local pull = Rules.bend(leg.seed, dist)
 	local before = travel.studs
-	if held and phase == "road" then
+	if held and (phase == "road" or phase == "fork") then
 		travel:hold(dist, dt)
 		if laid and Scenes.free() then
 			held = false
@@ -1137,7 +1146,13 @@ function Ride.step(dt: number)
 	end
 	for i = #left, 1, -1 do
 		local f = left[i]
-		if phase ~= "road" or visual < 1 then
+		local seen = if phase == "road" then Scenes.behind(f.folk, go) else nil
+		if seen then
+			if seen == "gone" then
+				f.folk:destroy()
+				table.remove(left, i)
+			end
+		elseif phase ~= "road" or visual < 1 then
 			if not f.drift then
 				if phase == "home" then
 					StopKit.hurry(f.folk, dt, 10)
