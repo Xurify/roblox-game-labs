@@ -50,15 +50,19 @@ forgers in physics arenas. Always-on co-op waves with bot allies mean the queue 
 
 ## Decisions
 - A rookie's first five duel rivals never swing much harder than the player's own weapon (`Arenas.startDuel`).
-- The pit hunts you: one foe in wave 1, two in waves 2 and 3, three from wave 4 always go for a player (`Combat.hunters`), and from wave 4 they bite 1.75 times harder. Standing still is a choice you pay for.
+- The pit hunts you: one foe in wave 1, two in waves 2 and 3, three from wave 4 always go for a player (`Combat.hunters`), and from wave 4 they bite 2.1 times harder. Until you have one run behind you every foe lands 0.6 of its blow (`Waves.FirstBite`). Idle, measured: first run, wave 3, down after 30 to 37 s; later run, wave 4, down after 13 to 17 s.
+- One colour means "this is about to hurt you": `Palette.Danger`, a pink nothing else wears. The boss circle has it, and so does the body of any foe winding up a blow near you.
 - Allies keep about 6 studs from the player and come at a foe from its far side.
 - After each lost duel the first rival rests longer between blows (up to 2.2 times), until the first win.
 - The guided first visit to the pit (two waves or fewer) is not stored as a best. The first real plaque says "Your first mark. Now beat it".
 - The Big Bell's scale was cut so that a good swing with a first-session weapon can ring it: the spec asks for that now.
-- Fighters separate by value: you light with a cyan ring, allies dark with a sash, bosses pale. Bodies and lanterns near the lens turn to glass.
+- Fighters separate by value, measured on a 0 to 100 scale in the boss ring: boss body 0 to 5, floor about 24, allies 25 to 55 (pale teal), you 50 to 70 (cream coat). Arena floors are matte Concrete: Metal mirrored the sunset up to 94, brighter than the player. Bodies and lanterns near the lens turn to glass.
 - The exit pad no longer ends a duel you are standing in.
+- A lifted hammer (0.5 s or longer) can be broken by a hit; the same foe is then on guard for 6 s. The foe you finish flies into the next one.
+- A living body under the floor or past the rail (`Combat.astray`): a foe is dropped from the wave, a player is set back in the ring. Seen in 2 of 22 lab runs before the guard (a wave that never ended, a knockout at 97 health); how a body gets out is still unknown. A 180 degree `CFrame:Lerp` on the root was tested and is not the cause.
+- Open: rookie duels are now too soft. A player who only walks and swings beats Rivet twice with 76 to 94 health; before the breakable blow they lost both. Shorter patience (1 to 2.1 s down to 0.2 to 0.8 s) and no knockback mid-lift (`Clang.Brace`) each changed little. Next idea: a shorter `DuelWindUp`, or a higher damage cap for rookies.
 - Overkill never shows as damage: the tally is clamped before `TakeDamage`.
 
 ## Status
-`bash scripts/check.sh` passes with 30 specs. `REPORT.md` has the test script and the measured numbers.
+`bash scripts/check.sh` passes. `REPORT.md` has the test script and the measured numbers.
 Next: a quiet-machine frame rate check of the boss wave, then tuning of waves 3 to 6 with real players.

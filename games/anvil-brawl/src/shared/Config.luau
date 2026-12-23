@@ -239,7 +239,9 @@ local Config = {
 		Knock = 26,
 		Stun = 1.1,
 		Punish = 0.35,
-		Patience = { 1, 2.1 },
+		Brace = 0.1,
+		Guard = 6, -- seconds before the same foe can be broken again: timing pays, mashing does not
+		Patience = { 0.2, 0.8 }, -- how long a rival waits for its opening, times its rest
 	},
 	-- the foe you finish off flies on and hits like a share of your own blow
 	Cannon = { Speed = 56, Secs = 0.6, Range = 28, Cone = 40, Radius = 2.6, Share = 0.8, Knock = 30 },

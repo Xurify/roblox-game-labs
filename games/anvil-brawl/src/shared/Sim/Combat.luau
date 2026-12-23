@@ -139,9 +139,12 @@ function Combat.deathLoss(unbanked: number, cfg: any): number
 	return math.floor(unbanked * cfg.Waves.DeathLoss)
 end
 
--- Is this foe's weapon still up, and big enough a lift to be broken?
-function Combat.breaks(now: number, landsAt: number?, windUp: number?, cfg: any): boolean
-	return landsAt ~= nil and now < landsAt and (windUp or 0) >= cfg.Clang.WindUp
+-- Is this foe's weapon still up, big enough a lift to be broken, and its last break long enough ago?
+function Combat.breaks(now: number, landsAt: number?, windUp: number?, brokenAt: number?, cfg: any): boolean
+	return landsAt ~= nil
+		and now < landsAt
+		and (windUp or 0) >= cfg.Clang.WindUp
+		and now - (brokenAt or -math.huge) >= cfg.Clang.Guard
 end
 
 -- When a rival lifts its hammer: right behind a swing you wasted, or once it has waited long enough.

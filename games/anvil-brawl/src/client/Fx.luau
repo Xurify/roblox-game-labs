@@ -1006,7 +1006,7 @@ function Fx.start()
 		Motion.shake(0.3)
 		Crater.cheer(0.2)
 		task.delay(0.24, function() -- one stamp for the whole chain, once it has stopped growing
-			if bowled == my and d.n >= 3 then
+			if bowled == my and d.n >= 5 then -- rare enough to stay news, and out of the way of the next blow
 				Hud.blow(d.n)
 			end
 		end)

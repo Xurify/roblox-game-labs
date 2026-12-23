@@ -321,14 +321,18 @@ local function strike(f: Fighter, dir: Vector3, mult: number, whirl: boolean)
 		local amount, crit = Combat.hit(st.damage * f.dmgMult * mult, st.crit or 0, rng:NextNumber(), Config)
 		anyCrit = anyCrit or crit
 		local now = os.clock()
-		local clang = f.player ~= nil and Combat.breaks(now, o.data.landsAt, o.data.windUp, Config)
+		local clang = f.player ~= nil and Combat.breaks(now, o.data.landsAt, o.data.windUp, o.data.brokenAt, Config)
 		if clang then
 			o.data.swingId = (o.data.swingId or 0) + 1
 			o.data.landsAt = nil
+			o.data.brokenAt = now
 			amount *= Config.Clang.Mult
 			Ctx.Net.pushAll("clang", { p = o.root.Position + Vector3.new(0, 1.5, 0), m = o.model, by = f.model })
 		end
 		local knock = st.knock * mult + (if clang then Config.Clang.Knock else 0)
+		if not clang and o.kind == "duelist" and now < (o.data.landsAt or 0) then
+			knock *= Config.Clang.Brace -- a rival mid-lift stands its ground: break the blow or get out of its way
+		end
 		Fighters.damage(o, amount, f, flat(o.root.Position - origin), knock, crit, blow)
 		if clang then
 			o.stunUntil = math.max(o.stunUntil, now + Config.Clang.Stun)
