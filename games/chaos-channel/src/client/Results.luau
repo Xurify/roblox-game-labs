@@ -53,8 +53,13 @@ local function ordinal(n: number): string
 	return Record.ordinal(n)
 end
 
--- three drum-shaped plinths with a number plate, built once
-local function plinths(folder: Instance)
+local plinthTemplates: { [number]: MeshPart } = {}
+
+-- Pre-build the three drum-shaped plinth meshes once (behind the loading screen) so wraps never stall.
+function Results.prepare()
+	if next(plinthTemplates) ~= nil then
+		return
+	end
 	for i, s in STEPS do
 		local b = Mesh.new()
 		b:lathe(
@@ -82,6 +87,17 @@ local function plinths(folder: Instance)
 			} :: any
 		)
 		local part = b:build({ name = "Plinth" .. i, smooth = 0 })
+		if part then
+			plinthTemplates[i] = part
+		end
+	end
+end
+
+-- three drum-shaped plinths with a number plate, cloned from cached templates
+local function plinths(folder: Instance)
+	Results.prepare()
+	for i, s in STEPS do
+		local part = plinthTemplates[i]
 		if part then
 			table.insert(steps, Mesh.place(part, CF(STAGE + V3(s.x, 0, 0)), folder))
 		end

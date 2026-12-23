@@ -346,6 +346,9 @@ end
 local function clearing(centre: Vector3): Vector3
 	local best, flat = ground(centre), math.huge
 	for i = 0, 17 do
+		if i > 0 and i % 6 == 0 then
+			task.wait()
+		end
 		local a, r = i * 2.4, 14 + i * 4.5
 		local at = centre + V3(math.cos(a) * r, 0, math.sin(a) * r)
 		local worst, sum = 0, 0
@@ -395,6 +398,9 @@ function NextTime.tease(
 			else Cast.look(OUTFITS[(i - 1) % #OUTFITS + 1], nil, i * 31)
 		local p = Cast.puppet(look, CF(spot), Cast.idle(0, 0), folder, true)
 		table.insert(actors, { p = p, a = i * math.pi / 3, r = 5.5 + (i % 3) * 1.9, s = 1 + (i % 2) * 0.16 })
+		if i < 6 then
+			task.wait()
+		end
 	end
 
 	local gui = Screen.layer("Trailer", 35, true)
@@ -455,6 +461,9 @@ function NextTime.tease(
 	-- start the crane where nothing on the set stands between the lens and the cast
 	local from, clearest = 0.5, -1
 	for i = 0, 11 do
+		if i > 0 and i % 4 == 0 then
+			task.wait()
+		end
 		local a, free = i * math.pi / 6, 0
 		for j = 0, 4 do
 			local b = a + j * 0.24

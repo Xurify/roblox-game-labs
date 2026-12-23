@@ -417,6 +417,16 @@ function Mesh.shade(self: Builder, o: Shade?)
 end
 
 -- Turns the builder into a MeshPart template centred on its bounds. The template's "Offset" attribute is
+-- Frame slice budget (seconds) for Mesh.build loops; raised behind the loading screen, tightened in play.
+Mesh.pace = 0.012
+local sliceStart = os.clock()
+local function breathe()
+	if os.clock() - sliceStart >= Mesh.pace then
+		task.wait()
+		sliceStart = os.clock()
+	end
+end
+
 -- the centre in builder space: part.CFrame = placeCF * CFrame.new(template:GetAttribute("Offset")).
 -- Returns nil if the engine refuses (published games need Mesh APIs switched on), so always handle nil.
 function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
@@ -436,6 +446,9 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 	end
 	local fn: { Vector3 } = {}
 	for i = 1, nf do
+		if i % 256 == 0 then
+			breathe()
+		end
 		local a, b, d = p[f[i * 3 - 2]], p[f[i * 3 - 1]], p[f[i * 3]]
 		fn[i] = (b - a):Cross(d - a)
 		for k = -2, 0 do
@@ -464,10 +477,16 @@ function Mesh.build(self: Builder, options: BuildOptions?): MeshPart?
 		local vid: { number } = {}
 		local cid: { number } = {}
 		for i, v in p do
+			if i % 256 == 0 then
+				breathe()
+			end
 			vid[i] = em:AddVertex(v - mid)
 			cid[i] = em:AddColor(c[i], 1)
 		end
 		for i = 1, nf do
+			if i % 128 == 0 then
+				breathe()
+			end
 			local n = fn[i]
 			if n.Magnitude > 1e-7 then
 				local u = n.Unit

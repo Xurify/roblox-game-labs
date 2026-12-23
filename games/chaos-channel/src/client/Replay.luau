@@ -307,10 +307,15 @@ function Replay.play()
 	folder.Name = "Replay"
 	folder.Parent = Workspace
 	local actors: { [Model]: Cast.Puppet } = {}
+	local builtCount = 0
 	for model, look in c.looks do
 		local m = sample(c, model, 0)
 		if m and (m.cf.Position - c.stand.Position).Magnitude < 60 then
 			actors[model] = Cast.puppet(look, m.cf, Cast.idle(0, 0), folder, model ~= c.victim)
+			builtCount += 1
+			if builtCount % 2 == 0 then
+				task.wait()
+			end
 		end
 	end
 	local cam = Workspace.CurrentCamera :: Camera
