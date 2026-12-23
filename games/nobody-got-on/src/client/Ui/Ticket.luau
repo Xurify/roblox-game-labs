@@ -558,6 +558,13 @@ function Ticket.show(parent: Instance, result: any, again: () -> ())
 				local p = Shelf.seat(r.row, r.side) * BIG
 				local s = group(stamps, "Home", p.X + (i * 7 % 5) - 2, p.Y + (i * 11 % 5) - 2, FACE, FACE, 1)
 				s.Rotation = (i * 47 % 34) - 17
+				-- a clean round spot, so that the seat does not show through
+				local spot0 = group(s, "Spot", FACE / 2, FACE / 2, FACE * 0.87, FACE * 0.87, 0)
+				spot0.BackgroundTransparency = 0.12
+				spot0.BackgroundColor3 = if result.isBest then hex("FFF0C4") else hex("FFF7E6")
+				local round0 = Instance.new("UICorner")
+				round0.CornerRadius = UDim.new(1, 0)
+				round0.Parent = spot0
 				local face = Goods.image(s, "home_" .. r.kind, FACE / 2, FACE / 2, Vector2.new(FACE, FACE))
 				face.ImageColor3 = if (r.version or 1) > 1 then hex("B9761A") else (Look.KIND[r.kind] or Look.CORAL)
 				strike(s, 1.8, 0.09)

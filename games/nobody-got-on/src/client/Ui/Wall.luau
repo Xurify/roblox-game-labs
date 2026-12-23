@@ -89,12 +89,28 @@ function Wall.photos(kinds: { string }, folk: any?)
 					view.AnchorPoint = Vector2.new(0.5, 0.5)
 					view.Position = UDim2.fromOffset(98, 94)
 					view.Size = UDim2.fromOffset(138, 132)
-					view.BackgroundColor3 = Color3.fromHex("D9B98A")
-					view.ImageColor3 = Color3.fromHex("FFE3BC")
-					view.Ambient = Color3.fromHex("B79C84")
-					view.LightColor = Color3.fromHex("FFE6C4")
+					view.BackgroundTransparency = 1
+					view.Ambient = Color3.fromHex("A99A92")
+					view.LightColor = Color3.fromHex("FFF0DC")
 					view.LightDirection = Vector3.new(0.5, -0.7, 0.8)
-					view.ZIndex = 3
+					view.ZIndex = 4
+					-- the painted cloth behind it, in the colour of its stamp
+					local cloth = Instance.new("Frame")
+					cloth.Name = "Cloth"
+					cloth.AnchorPoint = view.AnchorPoint
+					cloth.Position, cloth.Size = view.Position, view.Size
+					cloth.BorderSizePixel = 0
+					cloth.ZIndex = 3
+					local tone = Look.KIND[kind] or Look.TEAL
+					local fade = Instance.new("UIGradient")
+					fade.Rotation = 90
+					fade.Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, tone:Lerp(Look.CREAM, 0.72)),
+						ColorSequenceKeypoint.new(0.62, tone:Lerp(Look.CREAM, 0.42)),
+						ColorSequenceKeypoint.new(1, tone:Lerp(Look.INK, 0.2)),
+					})
+					fade.Parent = cloth
+					cloth.BackgroundColor3 = Color3.new(1, 1, 1)
 					local stage = Instance.new("WorldModel")
 					stage.Parent = view
 					local holder = Instance.new("Folder")
@@ -107,9 +123,19 @@ function Wall.photos(kinds: { string }, folk: any?)
 					while os.clock() - since < 14 and #f.model:GetDescendants() < 8 do
 						task.wait(0.2)
 					end
-					for _ = 1, 10 do
-						f:step(0.05)
-						task.wait()
+					-- it looks at me and waves
+					local shot = CFrame.lookAt(Vector3.new(-1.6, 4, -8), Vector3.new(0, 3, 0))
+					f:mood(1)
+					f:wave(9)
+					for n = 1, 30 do
+						f.t += 0.05
+						f:act(0.05)
+						f.asleep, f.calm, f.blink = false, 0, 0
+						f:pose(0.05, shot, 5)
+						f:apply()
+						if n % 5 == 0 then
+							task.wait()
+						end
 					end
 					local copy = f.model:Clone()
 					f:destroy()
@@ -129,12 +155,13 @@ function Wall.photos(kinds: { string }, folk: any?)
 					local mid, size = copy:GetBoundingBox()
 					local cam = Instance.new("Camera")
 					cam.FieldOfView = 26
-					local tall = math.min(size.Y, 4.4)
+					local tall = math.min(size.Y, 4.2)
 					local top = mid.Position.Y + size.Y / 2
 					local look = Vector3.new(mid.Position.X, top - tall * 0.52, mid.Position.Z)
-					cam.CFrame = CFrame.lookAt(look + Vector3.new(-1.6, 0.5, -tall * 2.5), look)
+					cam.CFrame = CFrame.lookAt(look + Vector3.new(-1.5, 0.5, -tall * 2.15), look)
 					cam.Parent = view
 					view.CurrentCamera = cam
+					cloth.Parent = gui
 					view.Parent = gui
 					stamp.Visible = false
 				end)

@@ -25,6 +25,21 @@ local Shelf = env.require("Shelf")
 Canvas.slice = 1e9
 Shelf.fill()
 local args = process.args
+if args[1] == "time" then -- how long each one takes
+	local list = {}
+	local sum = 0
+	for name, j in jobs do
+		local t = os.clock()
+		j[4](Canvas.new(j[1], j[2], j[3]))
+		t = os.clock() - t
+		sum += t
+		table.insert(list, { name, t, j[1] * j[2] * j[3] * j[3] })
+	end
+	table.sort(list, function(a, b) return a[2] > b[2] end)
+	for i = 1, 30 do local l = list[i] print(string.format("%-14s %6.2f s %8d px", l[1], l[2], l[3])) end
+	print(#list, "pictures", string.format("%.1f s", sum))
+	return
+end
 for i = 2, #args do
 	local j = jobs[args[i]]
 	local c = Canvas.new(j[1], j[2], j[3])
