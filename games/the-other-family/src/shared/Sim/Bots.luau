@@ -639,7 +639,9 @@ local function wait(r: Round, p: Person, m: Mind)
 	-- the longer it waits, the less it asks for
 	-- a good one takes exactly what counts, a clumsy one strikes at anything
 	local want = 26 + 34 * skill - (18 - 14 * skill) * math.clamp((waited - 4) / m.patience, 0, 1)
-	if not m.prey then
+	if m.prey then
+		want = 62 - 6 * math.clamp((waited - 4) / m.patience, 0, 1) -- only what really counts, or it was for nothing
+	else
 		want -= 5 * bold(r)
 	end
 	if best >= want then

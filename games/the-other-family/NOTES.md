@@ -88,6 +88,6 @@ All of `Hud`, `Ui`, `End`, `Stage` and the title. What comes in:
 ## Not good yet
 - The whole house is plain blocks. People are block dolls. The lantern in your hand is a plain box.
 - Nobody has listened to the 30 new sounds in `docs/sounds.md`.
-- In half of the rounds there is a stretch of about two minutes in which nobody frightens you properly (weak ones and signs keep coming).
+- In half of the rounds there is a stretch of about 100 seconds or more in which nobody frightens you properly (weak ones and signs keep coming).
 - "All of them outside at once" is built and tested, but it never happened in simulated rounds.
 - A thread as a trap for finding them (from the plan) is not built. Flour and the bell are.
