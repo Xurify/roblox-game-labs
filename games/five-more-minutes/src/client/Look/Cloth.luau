@@ -258,7 +258,7 @@ local function stuff(
 		local pile = loop(t * 24, d * 64, 24, 64, 4) * 0.12
 		local wide = if floor(d * 14) % 7 == 4 then 0.13 else 0
 		local k = 0.52 + 0.4 * round + pile * (0.5 + round) + soft * 0.12 + wide
-		return k, k, k * (1 + wide * 0.4), 0.18 + 0.5 * round + soft * 0.25 + pile * 0.12, 0.95, 0, 0
+		return k, k, k * (1 + wide * 0.4), 0.3 + 0.2 * round + soft * 0.25 + pile * 0.08, 0.95, 0, 0
 	elseif p == 2 then
 		-- stitches: small hearts in rows; two bands with a pattern
 		local u, v = t * 9, d * 11
@@ -560,10 +560,10 @@ local paints: { [string]: () -> SurfaceAppearance? } = {
 	-- a washed sheet: soft creases, fine threads
 	linen = function()
 		local S = 512
-		return make(S, 256, 16, function(x, y)
+		return make(S, 256, 9, function(x, y)
 			local c1 = 1 - abs(loop(x / 128 + loop(x / 128, y / 128, 4, 4, 9) * 0.5, y / 85.3334, 4, 6, 4)) * 2
 			local c2 = 1 - abs(loop(x / 64, y / 128, 8, 4, 5)) * 2
-			local fold = c1 ^ 3 * 0.5 + c2 ^ 5 * 0.25
+			local fold = c1 ^ 3 * 0.42 + c2 ^ 5 * 0.16
 			local soft = loop(x / 128, y / 128, 4, 4, 6)
 			local w = weave(x, y, 4)
 			local k = 0.9 + soft * 0.08 + w * 0.05 + fold * 0.05 + (hash(x, y) - 0.5) * 0.03
@@ -684,11 +684,11 @@ local paints: { [string]: () -> SurfaceAppearance? } = {
 			local fine = loop(x / 2.56, y / 64, 200, 8, 13)
 			local pore = edge(0.25, 0.5, loop(x / 3.2, y / 25.6, 160, 20, 14))
 			local wear = edge(0.05, 0.45, loop(x / 85.3334, y / 128, 6, 4, 15))
-			local k = 0.88 - ring * 0.11 + fine * 0.045 - pore * 0.05 + wear * 0.06
+			local k = 0.88 - ring * 0.11 + fine * 0.045 - pore * 0.03 + wear * 0.06
 			return k * (1 + wear * 0.02),
 				k,
 				k * (1 - wear * 0.05),
-				0.6 - ring * 0.25 - pore * 0.3,
+				0.6 - ring * 0.2 - pore * 0.08,
 				0.62 + pore * 0.2 - wear * 0.1
 		end)
 	end,

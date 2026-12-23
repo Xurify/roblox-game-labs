@@ -170,13 +170,13 @@ end
 
 local CASES: { { any } } = {
 	{ "mount", Color3.fromRGB(255, 248, 236) },
-	{ "mountvelvet", Color3.fromRGB(96, 112, 214) },
+	{ "mountvelvet", Color3.fromRGB(92, 172, 196) },
 	{ "mountcalico", Color3.fromRGB(255, 244, 228) },
 	{ "mountstripe", Color3.fromRGB(255, 250, 244) },
 	{ "mountknit", Color3.fromRGB(236, 150, 150) },
 	{ "mount", Color3.fromRGB(206, 218, 255) },
 	{ "mountcalico", Color3.fromRGB(206, 218, 255) },
-	{ "mountvelvet", Color3.fromRGB(232, 168, 92) },
+	{ "mountvelvet", Color3.fromRGB(255, 134, 158) },
 }
 function Dreamland.show(l: Land.Land, o: Vector3)
 	Dreamland.clear()

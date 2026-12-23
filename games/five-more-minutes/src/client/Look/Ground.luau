@@ -213,13 +213,14 @@ local function focus(eye: Vector3)
 	for _ = 1, 320 do
 		seen = seen % #cells + 1
 		local q = cells[seen]
-		local x, z = (q.c + 0.5) * GAP - HALF - eye.X, (q.r + 0.5) * GAP - HALF - eye.Z
+		-- a whole piece of the quilt at once: the change hides under its seams
+		local x, z = (q.c // STEP + 0.5) * STEP * GAP - HALF - eye.X, (q.r // STEP + 0.5) * STEP * GAP - HALF - eye.Z
 		local far = math.sqrt(x * x + z * z + eye.Y * eye.Y)
 		local size = q.size
-		if size == 1 and far > 52 or size == 3 and far < 118 then
+		if size == 1 and far > 84 or size == 3 and far < 176 then
 			size = 2
 		elseif size == 2 then
-			size = if far < 46 then 1 elseif far > 128 then 3 else 2
+			size = if far < 76 then 1 elseif far > 190 then 3 else 2
 		end
 		if size ~= q.size then
 			q.size = size

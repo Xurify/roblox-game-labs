@@ -7,8 +7,8 @@
   Bodies.arms(things)                 hands on both sides of what somebody holds
   Bodies.loose(id)                    free again after somebody's arms
   Bodies.under[id] = fold
-  Bodies.prepare()                    the night caps
-  Bodies.cap(id, slot)                everybody wears one, in the colour of their bed ]]
+  Bodies.prepare()                    the night caps and night shirts
+  Bodies.cap(id, slot)                everybody wears both, in the colour of their bed; the shirt swings by itself ]]
 local Players = game:GetService("Players")
 
 local Mesh = require(script.Parent.Kit.Mesh)
@@ -89,6 +89,149 @@ function Bodies.prepare()
 		b:tube(rim, 0.16, 9, pale)
 		b:blob(V(0.44, 0.44, 0.44), 2, CFrame.new(0.52, -0.12, 1.14), pale)
 	end, 80, 0.8)
+	-- the night shirt, one stud wide and high; it is stretched over whatever body it gets
+	local V = Vector3.new
+	local down = CFrame.Angles(-math.pi / 2, 0, 0)
+	local white, hem, pearl = Color3.new(1, 1, 1), Color3.fromRGB(120, 112, 176), Color3.fromRGB(255, 226, 170)
+	Make.shape("nightchest", "ticking", function(b)
+		local rings = {}
+		for _, q in
+			{
+				{ 0.56, 0.46, 0.5 },
+				{ 0.52, 0.82, 0.72 },
+				{ 0.42, 1.08, 0.98 },
+				{ 0.2, 1.12, 1.14 },
+				{ -0.2, 1.1, 1.14 },
+				{ -0.58, 1.12, 1.16 },
+			}
+		do
+			table.insert(rings, Mesh.ring(CFrame.new(0, q[1], 0) * down, q[2], q[3], 28, 3))
+		end
+		b:loft(rings, white, false, false)
+		-- a round collar in two halves, three buttons
+		for _, x in { -1, 1 } do
+			b:tube(
+				Mesh.curve(
+					{ V(x * 0.03, 0.42, -0.53), V(x * 0.22, 0.5, -0.44), V(x * 0.3, 0.56, 0), V(0, 0.56, 0.3) },
+					4
+				),
+				0.055,
+				8,
+				hem
+			)
+		end
+		for i = 0, 2 do
+			b:blob(V(0.09, 0.09, 0.07), 1, CFrame.new(0, 0.24 - i * 0.28, -0.585), pearl)
+		end
+	end, 70, 0.62)
+	Make.shape("nightskirt", "ticking", function(b)
+		local rings, dyes = {}, {}
+		for i = 0, 10 do
+			local k = i / 10
+			local ring = Mesh.ring(
+				CFrame.new(0, 0.1 - k, 0) * down,
+				1.1 + k * 0.42 + (if i > 8 then 0.04 else 0),
+				1.14 + k * 0.72 + (if i > 8 then 0.04 else 0),
+				44,
+				2.6
+			)
+			for j, p in ring do
+				local a = j / 44 * 2 * math.pi
+				local fold = 1 + math.sin(a * 8) * 0.055 * k + math.sin(a * 3 + 1) * 0.03 * k
+				ring[j] = V(p.X * fold, p.Y - math.sin(a * 2 + 0.6) * 0.03 * k, p.Z * fold)
+			end
+			table.insert(rings, ring)
+			table.insert(dyes, if i > 8 then hem else white)
+		end
+		b:loft(rings, dyes, false, false)
+		b:shade({ low = 0.8, high = 1.02, grain = 0, tint = Color3.fromRGB(90, 80, 160) })
+	end, 70, 0.62)
+	Make.shape("nightsleeve", "ticking", function(b)
+		local rings, dyes = {}, {}
+		for i, q in { { 0.56, 0.7 }, { 0.5, 1.08 }, { 0.1, 1.2 }, { -0.4, 1.36 }, { -0.62, 1.5 }, { -0.72, 1.54 } } do
+			table.insert(rings, Mesh.ring(CFrame.new(0, q[1], 0) * down, q[2], q[2], 20, 2.4))
+			table.insert(dyes, if i > 4 then hem else white)
+		end
+		b:loft(rings, dyes, true, false)
+	end, 70, 0.62)
+end
+type Skirt = { weld: Weld, base: CFrame, hip: BasePart, last: Vector3, lean: Vector3, speed: Vector3 }
+local skirts: { [Model]: Skirt } = setmetatable({}, { __mode = "k" }) :: any
+local function sew(c: Model, limb: string, key: string, size: Vector3, colour: Color3, at: CFrame?): Weld?
+	local to = c:FindFirstChild(limb)
+	local p = if to and to:IsA("BasePart") then Make.copy(key, CFrame.identity, nil) else nil
+	if not to or not p then
+		return nil
+	end
+	local off = p:GetAttribute("Offset") :: Vector3
+	p.Name = "NightShirt"
+	p.Size *= size
+	p.Color = colour
+	p.DoubleSided = true
+	p.Anchored = false
+	p.Massless = true
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1 = to :: BasePart, p
+	w.C0 = (at or CFrame.identity) * CFrame.new(off * size)
+	w.Parent = p
+	p.Parent = c
+	return w
+end
+local function shirt(c: Model, slot: number)
+	local h = c:FindFirstChildOfClass("Humanoid")
+	local chest, hip = c:FindFirstChild("UpperTorso") :: BasePart?, c:FindFirstChild("LowerTorso") :: BasePart?
+	local thigh = c:FindFirstChild("LeftUpperLeg") :: BasePart?
+	if not h or h.RigType ~= Enum.HumanoidRigType.R15 or not chest or not hip or not thigh then
+		return
+	end
+	-- coats and dresses stay on the hook at night
+	for _, a in c:GetChildren() do
+		if a:IsA("Accessory") then
+			local handle = a:FindFirstChild("Handle")
+			if handle and handle:FindFirstChildOfClass("WrapLayer") then
+				(handle :: BasePart).LocalTransparencyModifier = 1
+				handle:SetAttribute("Hung", true)
+			end
+		end
+	end
+	local colour = Color3.new(1, 1, 1):Lerp(CAPS[slot] or CAPS[1], 0.1)
+	local s = chest.Size
+	sew(c, "UpperTorso", "nightchest", s, colour)
+	local long = hip.Size.Y + thigh.Size.Y * 1.05
+	local w =
+		sew(c, "LowerTorso", "nightskirt", Vector3.new(s.X, long, s.Z), colour, CFrame.new(0, hip.Size.Y * 0.5, 0))
+	for _, side in { "Left", "Right" } do
+		local arm = c:FindFirstChild(side .. "UpperArm") :: BasePart?
+		if arm then
+			sew(c, side .. "UpperArm", "nightsleeve", arm.Size, colour)
+		end
+	end
+	if w then
+		skirts[c] = { weld = w, base = w.C0, hip = hip, last = hip.Position, lean = Vector3.zero, speed = Vector3.zero }
+	end
+end
+-- the hem stays behind when you run and swings on when you stop
+local before = os.clock()
+local function swing()
+	local now = os.clock()
+	local dt = math.min(now - before, 0.05)
+	before = now
+	if dt <= 0 then
+		return
+	end
+	for c, k in skirts do
+		if c.Parent and k.hip.Parent then
+			local v = k.hip.CFrame:VectorToObjectSpace((k.hip.Position - k.last) / dt)
+			k.last = k.hip.Position
+			local want = Vector3.new(math.clamp(v.X * 0.014, -0.2, 0.2), 0, math.clamp(v.Z * 0.014, -0.26, 0.26))
+			k.speed += ((want - k.lean) * 90 - k.speed * 9) * dt
+			k.lean += k.speed * dt
+			local top = CFrame.new(0, k.hip.Size.Y * 0.5, 0)
+			k.weld.C0 = top * CFrame.Angles(k.lean.Z, 0, -k.lean.X) * top:Inverse() * k.base
+		else
+			skirts[c] = nil
+		end
+	end
 end
 local capped: { [Model]: BasePart } = setmetatable({}, { __mode = "k" }) :: any
 function Bodies.cap(id: number, slot: number)
@@ -111,6 +254,7 @@ function Bodies.cap(id: number, slot: number)
 		w.Parent = p
 		p.Parent = c
 		capped[c] = p
+		shirt(c, slot)
 	end
 end
 
@@ -196,6 +340,7 @@ end
 
 local wide: { [string]: number } = {}
 function Bodies.arms(things: { [number]: any })
+	swing()
 	local busy: { [number]: boolean } = {}
 	for _, t in things do
 		for _, id in t.by do

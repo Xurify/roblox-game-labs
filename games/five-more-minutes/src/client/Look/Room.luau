@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Look = script.Parent
 local Config = require(ReplicatedStorage.Shared.Config)
 local Place = require(ReplicatedStorage.Shared.Place)
+local Attic = require(Look.Attic)
 local Cloth = require(Look.Cloth)
 local Make = require(Look.Make)
 local Mesh = require(Look.Parent.Kit.Mesh)
@@ -803,6 +804,7 @@ function Room.prepare(step: (() -> ())?)
 			step()
 		end
 	end
+	Attic.prepare()
 end
 
 -- ---------------------------------------------------------------- the clock
@@ -992,9 +994,13 @@ end
 
 -- ---------------------------------------------------------------- everything else
 local flags: { { part: Model, at: CFrame, seed: number } } = {}
+local banner = Instance.new("Folder")
+banner.Name = "Garland"
+Room.garland = banner -- the name of the game on a string; .Parent = nil takes it down
 local function garland()
 	local FLAG = { rgb(226, 98, 78), rgb(92, 138, 186), rgb(238, 182, 88), rgb(108, 160, 128) }
 	local n = 0
+	banner.Parent = folder
 	for row, words in { "SET THE", "ALARM" } do
 		local a = if row == 1 then V(-7.1, 12.6, -11.7) else V(-5.6, 10.35, -11.7)
 		local b = if row == 1 then V(3.7, 12.6, -11.7) else V(2.2, 10.35, -11.7)
@@ -1011,7 +1017,7 @@ local function garland()
 				q:blob(V(0.2, 0.2, 0.2), 1, C(p), GOLD)
 			end
 		end)
-		Make.copy("string" .. row, Room.at(0, 0, 0), folder)
+		Make.copy("string" .. row, Room.at(0, 0, 0), banner)
 		for i = 1, #words do
 			local ch = words:sub(i, i)
 			if ch ~= " " then
@@ -1043,7 +1049,7 @@ local function garland()
 				l.Text = ch
 				l.Parent = gui
 				local at = CFrame.new(hang(k)) * A(0, 0, (0.5 - k) * -0.3)
-				m.Parent = folder
+				m.Parent = banner
 				table.insert(flags, { part = m, at = Room.at(0, 0, 0) * at, seed = (i + row * 3) * 0.9 })
 			end
 		end
@@ -1194,6 +1200,7 @@ function Room.build(origin: Vector3)
 	stand("slipper", 4.1, 0, 0.6, pi + 0.3)
 	stand("slipper", 5.1, 0, 0.2, pi - 0.1)
 	garland()
+	Attic.build(Room.at, folder)
 	-- the clock, on its stool, looks at you
 	stand("stool", -5.2, 0, 6.2, 0.4)
 	clock.face = Room.at(-5.2, 4.98, 6.6) * A(0, 0.32, 0) * A(-0.1, 0, 0)
@@ -1228,6 +1235,7 @@ end
 
 -- the clock trembles when it rings, the eyes under the bed blink, the little flags move in the draught
 function Room.step(t: number)
+	Attic.step(t)
 	if clock.body.Parent and shake > 0 then
 		local w = shake * sin(t * 60) * 0.05
 		Make.move(clock.body, clock.face * CFrame.new(w, 0, 0) * A(0, 0, w))
