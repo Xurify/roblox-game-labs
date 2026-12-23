@@ -45,6 +45,9 @@ local Config = {
 			{ t = 390, r = 28 },
 			{ t = 420, r = 10 },
 		},
+		RushAt = 4, -- this many left: the set's clock runs faster, so the middle never sags
+		RushBy = 1.6,
+		RushAfter = 45,
 		DamagePerSecond = 5,
 		LateDamagePerSecond = 12, -- after LateAfter seconds
 		LateAfter = 330,

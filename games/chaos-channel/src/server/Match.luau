@@ -147,6 +147,7 @@ local directorName = Config.Director.BotName
 local directorTheme = "Default"
 
 local zoneMultiplier = 1
+local zoneRush = 0 -- extra seconds on the set's clock: with few people left it closes in faster
 local zoneTargetMultiplier = 1
 local zoneRadius = Config.Match.ArenaRadius
 local lowGravityUntil = 0
@@ -267,7 +268,7 @@ local function twist(): string
 end
 
 local function zoneClock(): number
-	return matchTime() * (if twist() == "Rush" then Config.Trailer.Twists.Rush.clock else 1)
+	return matchTime() * (if twist() == "Rush" then Config.Trailer.Twists.Rush.clock else 1) + zoneRush
 end
 
 -- Every human who wants to play has a say in when the next show rolls.
@@ -1165,6 +1166,7 @@ function Match.start()
 	ballot = nil
 	encounterWindow = {}
 	zoneMultiplier = 1
+	zoneRush = 0
 	zoneTargetMultiplier = 1
 	zoneRadius = Config.Match.ArenaRadius
 	lowGravityUntil = 0
@@ -1831,6 +1833,9 @@ function Match.step(dt: number)
 		end
 		-- Zone shrink
 		zoneMultiplier = Zone.approach(zoneMultiplier, zoneTargetMultiplier, dt, 4)
+		if matchTime() > Config.Zone.RushAfter and #aliveList() <= Config.Zone.RushAt then
+			zoneRush += dt * Config.Zone.RushBy
+		end
 		local nextZoneRadius = Zone.radius(Config.Zone, zoneClock(), zoneMultiplier)
 		if math.abs(nextZoneRadius - zoneRadius) > 0.05 then
 			World.setZone(currentArena, nextZoneRadius, true)

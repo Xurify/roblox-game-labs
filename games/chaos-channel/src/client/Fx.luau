@@ -339,6 +339,7 @@ local function timer(name: string, icon: string, life: number, left: number)
 		c:Destroy()
 	end)
 end
+local introduced = 0 -- disasters that already had the full banner
 function Fx.disaster(d: any)
 	local now = os.clock()
 	lastDisaster = now
@@ -346,9 +347,11 @@ function Fx.disaster(d: any)
 	local by = if d.free then "The audience voted for it" else `Courtesy of {d.by}`
 	-- a knockout word keeps the screen to itself; the alarm does not wait
 	local hold = math.max(0, wordUntil - now)
+	introduced += 1
+	local small = introduced > 2 -- by then you know the show: only the pill, so the fight stays in view
 	task.delay(hold, function()
 		-- nor does a banner cross a replay; the timer chip is there when the show comes back
-		if not hushed then
+		if not hushed and not small then
 			Fx.wipe(string.upper(d.name) .. "!", by, icon, 1.35)
 		end
 	end)
@@ -362,7 +365,11 @@ function Fx.disaster(d: any)
 	end
 	-- the timer takes over when the banner with the same name has gone
 	local life = d.duration or 0
-	local left = life - hold - WIPE_SECONDS
+	local left = life - hold - (if small then 0 else WIPE_SECONDS)
+	if small then
+		left = math.max(left, 2.4)
+		life = math.max(life, left)
+	end
 	if left > 1 then
 		task.delay(life - left, function()
 			if lastDisaster == now then
