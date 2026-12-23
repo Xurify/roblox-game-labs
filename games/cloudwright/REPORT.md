@@ -71,6 +71,8 @@ A second driver left the lantern, skipped 3 hours and came back to 3 crates and 
 A server with two clients also ran with no errors in any of the three logs. That run checked the logs only: nobody has watched two captains play together.
 
 ## 5. Scores
+
+Independent tester, 2026-12-23: **8.5 / 10**, given before the last round of fixes. The table below is the builder's own view.
 | | Score | Evidence |
 | --- | --- | --- |
 | First-minute clarity | 8 | One red tag, one key. The first crate is aboard about 6 s after control |
