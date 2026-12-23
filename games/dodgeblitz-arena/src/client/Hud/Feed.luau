@@ -63,10 +63,19 @@ function Feed.init(layer: ScreenGui)
 	Screen.autoScale(tape, 0.66)
 end
 
+local shown, aside = true, false
+
 function Feed.show(on: boolean)
+	shown = on
 	kills.Visible = on
 	notes.Visible = on
-	tape.Visible = on
+	tape.Visible = on and not aside
+end
+
+-- News waits out of sight while a callout is in the same lane.
+function Feed.stepAside(up: boolean)
+	aside = up
+	tape.Visible = shown and not aside
 end
 
 local function shortName(s: any): string

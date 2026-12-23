@@ -1,5 +1,6 @@
 --!strict
--- One huge slanted word at a time, slapped on a brush stroke across the upper third.
+-- One slanted word at a time, slapped on a brush stroke in the lane between the score and the court.
+-- The middle of the screen belongs to the game: word and second line together end above 24% of the height.
 local Client = script.Parent.Parent :: Instance
 local Kit = Client:WaitForChild("Kit", 10) :: Folder
 local Motion = require(Kit:WaitForChild("Motion", 10) :: ModuleScript) :: any
@@ -7,7 +8,12 @@ local Screen = require(Kit:WaitForChild("Screen", 10) :: ModuleScript) :: any
 local Images = require(Client:WaitForChild("Images", 10) :: ModuleScript) :: any
 local Theme = require(Client:WaitForChild("Theme", 10) :: ModuleScript) :: any
 
-local Callout = {}
+local Callout = {
+	changed = function(_up: boolean) end, -- the news strip shares this lane and steps aside
+}
+
+local WORD, PLATE, WORD_Y = 62, 70, 38 -- letters, brush height and the middle of the word at size 1
+local SUB, STRIP = 25, 32
 
 local holder: Frame
 local root: Frame
@@ -27,40 +33,43 @@ function Callout.init(layer: ScreenGui, full: ScreenGui)
 		Name = "Callout",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.118),
-		Size = UDim2.fromOffset(1100, 200),
+		Position = UDim2.fromScale(0.5, 0.108),
+		Size = UDim2.fromOffset(1100, 112),
 		Parent = layer,
 	})
 	Screen.autoScale(holder, 0.52)
-	-- grows from its top edge, so when it shrinks it tucks up under the scoreboard
 	root = Theme.make("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
 		Size = UDim2.fromScale(1, 1),
-		Rotation = -3,
+		Rotation = -2,
 		Visible = false,
 		Parent = holder,
 	})
-	brush =
-		Theme.panel(root, Theme.brush(Color3.new(1, 1, 1), 11), UDim2.fromOffset(800, 132), UDim2.fromScale(0.5, 0.44))
+	brush = Theme.panel(
+		root,
+		Theme.brush(Color3.new(1, 1, 1), 11),
+		UDim2.fromOffset(500, PLATE),
+		UDim2.new(0.5, 0, 0, WORD_Y)
+	)
 	brush.AnchorPoint = Vector2.new(0.5, 0.5)
-	echo = Theme.text(root, "big", "", 104, Theme.ink, {
+	echo = Theme.text(root, "big", "", WORD, Theme.ink, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 6, 0.44, 5),
-		Size = UDim2.fromScale(1, 0.7),
+		Position = UDim2.new(0.5, 4, 0, WORD_Y + 3),
+		Size = UDim2.new(1, 0, 0, PLATE),
 	})
-	word = Theme.text(root, "big", "", 104, Theme.paper, {
+	word = Theme.text(root, "big", "", WORD, Theme.paper, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.44, -2),
-		Size = UDim2.fromScale(1, 0.7),
+		Position = UDim2.new(0.5, 0, 0, WORD_Y - 1),
+		Size = UDim2.new(1, 0, 0, PLATE),
 	})
-	Theme.stroke(word, Theme.ink, 5, true)
-	strip = Theme.panel(root, Theme.brush(Theme.ink, 5), UDim2.fromOffset(400, 54), UDim2.fromScale(0.54, 0.86))
+	Theme.stroke(word, Theme.ink, 4, true)
+	strip = Theme.panel(root, Theme.brush(Theme.ink, 5), UDim2.fromOffset(300, STRIP), UDim2.fromScale(0.52, 0))
 	strip.AnchorPoint = Vector2.new(0.5, 0.5)
-	sub = Theme.text(root, "marker", "", 34, Theme.paper, {
+	sub = Theme.text(root, "marker", "", SUB, Theme.paper, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.54, 0.86),
+		Size = UDim2.fromOffset(700, STRIP),
 	})
 	vignette = Theme.make("ImageLabel", {
 		Name = "Edge",
@@ -90,28 +99,21 @@ end
 function Callout.say(text: string, color: Color3, subText: string?, size: number?)
 	token += 1
 	local mine = token
-	local k = size or 1
+	local k = math.clamp(size or 1, 0.85, 1.12)
+	Callout.changed(true)
 	root.Visible = true
 	word.Text, echo.Text = text, text
-	word.TextSize = 104 * k
-	echo.TextSize = 104 * k
+	word.TextSize = WORD * k
+	echo.TextSize = WORD * k
 	local pale = color == Theme.paper
 	brush.ImageColor3 = if pale then Theme.ink else color
 	sub.Text = subText or ""
-	local w = math.clamp(#text * 60 * k + 120, 260, 1080)
-	brush.Size = UDim2.fromOffset(w * 0.3, 132 * k)
-	Motion.spring(brush, { Size = UDim2.fromOffset(w, 132 * k) }, 6.5, 0.6)
-	local pose = Motion.scaleOf(root)
-	Motion.stop(pose)
-	pose.Scale = 1
-	task.delay(0.42, function()
-		if token == mine then
-			Motion.spring(pose, { Scale = 0.6 }, 4, 0.8)
-		end
-	end)
+	local w = math.clamp(#text * 37 * k + 84, 180, 900)
+	brush.Size = UDim2.fromOffset(w * 0.3, PLATE * k)
+	Motion.spring(brush, { Size = UDim2.fromOffset(w, PLATE * k) }, 6.5, 0.6)
 	local s = Motion.scaleOf(word)
 	local s2 = Motion.scaleOf(echo)
-	s.Scale, s2.Scale = 2.1, 2.1
+	s.Scale, s2.Scale = 1.6, 1.6
 	Motion.spring(s, { Scale = 1 }, 6, 0.5)
 	Motion.spring(s2, { Scale = 1 }, 4.6, 0.5)
 	for _, o in { word, echo, sub } do
@@ -124,16 +126,18 @@ function Callout.say(text: string, color: Color3, subText: string?, size: number
 	brush.ImageTransparency = 0
 	strip.Visible = subText ~= nil
 	strip.ImageTransparency = 0
-	strip.Size = UDim2.fromOffset(60, 54)
-	Motion.spring(strip, { Size = UDim2.fromOffset(#(subText or "") * 21 + 70, 54) }, 5, 0.6)
-	sub.Position = UDim2.fromScale(0.7, 0.86)
-	Motion.spring(sub, { Position = UDim2.fromScale(0.54, 0.86) }, 4, 0.6)
+	local y = WORD_Y + (PLATE * k + STRIP) / 2 - 4 -- always clear of the letters above it
+	strip.Position = UDim2.new(0.52, 0, 0, y)
+	strip.Size = UDim2.fromOffset(60, STRIP)
+	Motion.spring(strip, { Size = UDim2.fromOffset(#(subText or "") * 15 + 56, STRIP) }, 5, 0.6)
+	sub.Position = UDim2.new(0.62, 0, 0, y)
+	Motion.spring(sub, { Position = UDim2.new(0.52, 0, 0, y) }, 4, 0.6)
 	task.delay(0.75 + 0.45 * k + (if subText then 0.35 else 0), function()
 		if token ~= mine then
 			return
 		end
 		Motion.tween(strip, 0.15, { ImageTransparency = 1 })
-		Motion.tween(brush, 0.18, { ImageTransparency = 1, Size = UDim2.fromOffset(w * 1.1, 60) })
+		Motion.tween(brush, 0.18, { ImageTransparency = 1, Size = UDim2.fromOffset(w * 1.1, 34) })
 		for _, o in { word, echo, sub } do
 			Motion.tween(o, 0.15, { TextTransparency = 1 })
 			local st = o:FindFirstChildOfClass("UIStroke")
@@ -144,6 +148,7 @@ function Callout.say(text: string, color: Color3, subText: string?, size: number
 		task.delay(0.2, function()
 			if token == mine then
 				root.Visible = false
+				Callout.changed(false)
 			end
 		end)
 	end)
