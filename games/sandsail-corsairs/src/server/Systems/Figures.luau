@@ -155,7 +155,14 @@ end
 
 -- Walk every figure toward its goal (10 Hz is plenty: welds interpolate nothing, but the
 -- steps are short and the bob hides the stride).
+local figureAccum = 0
 function Figures.tick(dt: number, clock: number)
+	figureAccum += dt
+	if figureAccum < 0.066 then
+		return
+	end
+	local stepDt = figureAccum
+	figureAccum = 0
 	for _, fig in all do
 		if fig.alive and fig.weld.Parent then
 			local goal = fig.goal
@@ -164,7 +171,7 @@ function Figures.tick(dt: number, clock: number)
 				local flat = Vector3.new(d.X, 0, d.Z)
 				local dist = flat.Magnitude
 				if dist > 0.4 then
-					local step = math.min(dist, fig.speed * dt)
+					local step = math.min(dist, fig.speed * stepDt)
 					fig.pos += flat.Unit * step
 					fig.face = math.atan2(-flat.X, -flat.Z)
 				end

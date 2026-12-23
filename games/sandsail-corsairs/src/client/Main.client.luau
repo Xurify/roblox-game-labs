@@ -330,19 +330,29 @@ end)
 
 -- tension, wind and the opening lessons
 local acc = 0
+local lastBusy: boolean? = nil
+local wasAshore = false
 RunService.Heartbeat:Connect(function(dt: number)
 	acc += dt
 	if acc < 0.4 then
 		return
 	end
 	acc = 0
-	dress()
+	local busy = Menu.current ~= nil or Haul.open
+	if busy ~= lastBusy then
+		lastBusy = busy
+		dress()
+	end
 	if not sailing then
-		Audio.mood(0)
-		Audio.wind(0.1, 0.55)
-		Audio.storm(0, false)
+		if not wasAshore then
+			wasAshore = true
+			Audio.mood(0)
+			Audio.wind(0.1, 0.55)
+			Audio.storm(0, false)
+		end
 		return
 	end
+	wasAshore = false
 	Audio.mood(if Helm.foes > 0 then 2 else 1)
 	local own = Walkers.own()
 	local speed = if own then own.vel.Magnitude else 0

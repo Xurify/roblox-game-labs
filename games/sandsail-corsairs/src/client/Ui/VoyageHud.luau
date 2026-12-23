@@ -772,24 +772,43 @@ end
 
 local lastTarget: Model? = nil
 local wreckLeft = false
+local compassAt = 0
+local lastPips = -1
+local lastBallLevel = -1
+local cachedUiScale: UIScale? = nil
+local cachedScaleParent: Instance? = nil
 function VoyageHud.step(s: Sense)
 	if not shown then
 		return
 	end
+	local now = os.clock()
 	-- reticle
-	reticle.Visible = s.aiming
+	if reticle.Visible ~= s.aiming then
+		reticle.Visible = s.aiming
+	end
 	if s.aiming then
 		local m = UserInputService:GetMouseLocation()
-		local ui = (root.Parent :: Frame):FindFirstChildOfClass("UIScale")
-		local f = if ui then ui.Scale else 1
-		reticle.Position = UDim2.fromOffset((m.X - root.AbsolutePosition.X) / f, (m.Y - root.AbsolutePosition.Y) / f)
-		local t = math.clamp((os.clock() - reloadAt) / reloadFor, 0, 1)
-		local n = if t >= 1 then 0 else math.ceil(t * 8)
-		for i, p in pips do
-			p.Visible = i <= n
+		local parent = root.Parent
+		if parent ~= cachedScaleParent then
+			cachedScaleParent = parent
+			cachedUiScale = if parent then parent:FindFirstChildOfClass("UIScale") else nil
 		end
-		for i, b in balls do
-			b.ImageTransparency = if t >= i / #balls then 0 else 0.72
+		local f = if cachedUiScale then cachedUiScale.Scale else 1
+		reticle.Position = UDim2.fromOffset((m.X - root.AbsolutePosition.X) / f, (m.Y - root.AbsolutePosition.Y) / f)
+		local t = math.clamp((now - reloadAt) / reloadFor, 0, 1)
+		local n = if t >= 1 then 0 else math.ceil(t * 8)
+		if n ~= lastPips then
+			lastPips = n
+			for i, p in pips do
+				p.Visible = i <= n
+			end
+		end
+		local ballLevel = math.floor(t * #balls)
+		if ballLevel ~= lastBallLevel then
+			lastBallLevel = ballLevel
+			for i, b in balls do
+				b.ImageTransparency = if i <= ballLevel then 0 else 0.72
+			end
 		end
 		if t >= 1 and not loaded then
 			loaded = true
@@ -802,6 +821,11 @@ function VoyageHud.step(s: Sense)
 			Motion.pop(reticle, 0.8)
 		end
 	end
+	-- Throttle compass tag scans, crate sorting and untangle to 10 Hz.
+	if now < compassAt then
+		return
+	end
+	compassAt = now + 0.1
 	local seen: { [string]: boolean } = {}
 	-- nearest things worth steering at
 	local crates: { { p: BasePart, d: number } } = {}

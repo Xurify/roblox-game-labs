@@ -212,6 +212,61 @@ local function near(pos: Vector3, reach: number): number
 	return if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / reach, 0, 1) else 0
 end
 
+type ActiveRope = {
+	a: () -> Vector3?,
+	b: () -> Vector3?,
+	pa: Attachment,
+	pb: Attachment,
+	made: { Beam },
+	t0: number,
+	time: number,
+	hold: number,
+}
+type ActiveBall = {
+	ball: MeshPart,
+	from: Vector3,
+	to: Vector3,
+	t0: number,
+	time: number,
+	arc: number,
+}
+type ActiveMark = {
+	parts: { BasePart },
+	at: { CFrame },
+	origin: Vector3,
+	radius: number,
+	time: number,
+	t0: number,
+	spark: number,
+	rig: any,
+	lay: (number, number, number, number) -> (),
+}
+type ActiveLeg = {
+	a: BasePart,
+	b: BasePart,
+	ra: CFrame,
+	rb: CFrame,
+	vel: Vector3,
+	spin: Vector3,
+	pos: Vector3,
+	rot: CFrame,
+	down: number,
+	t0: number,
+}
+type ActiveZip = {
+	hrp: BasePart,
+	deck: BasePart,
+	from: Vector3,
+	time: number,
+	t0: number,
+}
+
+local activeRopes: { ActiveRope } = {}
+local activeBalls: { ActiveBall } = {}
+local activeMarks: { ActiveMark } = {}
+local activeLegs: { ActiveLeg } = {}
+local activeZips: { ActiveZip } = {}
+
 -- Two beams make an inked rope that whips out, holds, and lets go.
 local function rope(a: () -> Vector3?, b: () -> Vector3?, time: number, hold: number)
 	local pa, pb = Instance.new("Attachment"), Instance.new("Attachment")
@@ -233,32 +288,16 @@ local function rope(a: () -> Vector3?, b: () -> Vector3?, time: number, hold: nu
 		beam.Parent = folder
 		made[i] = beam
 	end
-	local t0 = os.clock()
-	local c: RBXScriptConnection
-	c = RunService.RenderStepped:Connect(function()
-		local now = os.clock() - t0
-		local p, q = a(), b()
-		if now > time + hold or not p or not q then
-			c:Disconnect()
-			pa:Destroy()
-			pb:Destroy()
-			for _, m in made do
-				m:Destroy()
-			end
-			return
-		end
-		local f = math.min(1, now / time)
-		local at = p:Lerp(q, f)
-		local sag = (p - at).Magnitude * (if f < 1 then 0.16 else 0.05) * math.cos(now * 24)
-		pa.WorldPosition = p
-		pb.WorldPosition = at
-		pa.WorldAxis = Vector3.yAxis
-		pb.WorldAxis = Vector3.yAxis
-		for _, m in made do
-			m.CurveSize0 = -sag
-			m.CurveSize1 = sag
-		end
-	end)
+	table.insert(activeRopes, {
+		a = a,
+		b = b,
+		pa = pa,
+		pb = pb,
+		made = made,
+		t0 = os.clock(),
+		time = time,
+		hold = hold,
+	})
 end
 Fx.rope = rope
 
@@ -330,21 +369,16 @@ local function cannon(d: any): ()
 	trail.Transparency = NumberSequence.new(0)
 	trail.Parent = ball
 	ball.Parent = folder
-	local t0 = os.clock()
 	local time = math.max(0.12, tonumber(d.duration) or 0.5)
 	local arc = math.min(26, (to - from).Magnitude * 0.1)
-	local c: RBXScriptConnection
-	c = RunService.RenderStepped:Connect(function()
-		local f = math.min(1, (os.clock() - t0) / time)
-		ball.CFrame = CN(from:Lerp(to, f) + V(0, math.sin(f * math.pi) * arc, 0))
-		if f >= 1 then
-			c:Disconnect()
-			ball.Transparency = 1
-			task.delay(0.3, function()
-				ball:Destroy()
-			end)
-		end
-	end)
+	table.insert(activeBalls, {
+		ball = ball,
+		from = from,
+		to = to,
+		t0 = os.clock(),
+		time = time,
+		arc = arc,
+	})
 end
 
 -- The patch of sand a volley will land on: a red ring that closes as the balls come, with a cross in it.
@@ -387,43 +421,17 @@ local function mark(d: any)
 	if mine then
 		Sfx.play("drum", { pitch = 1.25, vol = 0.7 })
 	end
-	local t0, spark = os.clock(), 0
-	local c: RBXScriptConnection
-	c = RunService.RenderStepped:Connect(function()
-		local now = os.clock() - t0
-		local f = now / time
-		if f >= 1 then
-			c:Disconnect()
-			for _, p in parts do
-				p:Destroy()
-			end
-			return
-		end
-		local pop = math.min(1, now / 0.18)
-		local r = radius * (1 + 0.9 * (1 - f) ^ 1.6) * (0.6 + 0.4 * pop)
-		for i = 1, RING do
-			local a = i / RING * math.pi * 2 + (1 - f) * 0.9
-			lay(i, at.X + math.cos(a) * r, at.Z + math.sin(a) * r, -a - math.pi / 2)
-		end
-		workspace:BulkMoveTo(parts, at_, Enum.BulkMoveMode.FireCFrameChanged)
-		-- the fuses burn on the guns that will do it
-		if rig and rig.sinkT < 0 and now > spark and f < 0.85 then
-			spark = now + 0.09
-			local side = if rig.body:PointToObjectSpace(at).X < 0 then -1 else 1
-			local m = Walkers.muzzle(rig, side, math.random(1, 2))
-			if m then
-				emit(
-					"flash",
-					m.Position,
-					V(rnd(5), 6 + rnd(4), rnd(5)),
-					0.28,
-					0.35 + f * 0.6,
-					0.6 + f * 1.4,
-					{ hold = 0.5 }
-				)
-			end
-		end
-	end)
+	table.insert(activeMarks, {
+		parts = parts,
+		at = at_,
+		origin = at,
+		radius = radius,
+		time = time,
+		t0 = os.clock(),
+		spark = 0,
+		rig = rig,
+		lay = lay,
+	})
 end
 
 -- A leg shot off a walker: it cartwheels away, stands in the sand for a while, then the desert takes it.
@@ -448,33 +456,18 @@ local function leg(rig: any, femur: BasePart, tibia: BasePart, out: Vector3)
 		local away = if own and (mid.Position - own.body.Position):Dot(right) < 0 then -32 else 32
 		Caption.word(mid.Position + right * away, "SNAP!", C.sky, 66, 0.9)
 	end
-	local c: RBXScriptConnection
-	c = RunService.Heartbeat:Connect(function(dt)
-		local now = os.clock()
-		if now - t0 > 14 or not a.Parent then
-			c:Disconnect()
-			a:Destroy()
-			b:Destroy()
-			return
-		end
-		if down < 0 then
-			vel -= V(0, 78 * dt, 0)
-			pos += vel * dt
-			rot = CFrame.fromAxisAngle(spin.Unit, spin.Magnitude * dt) * rot
-			local floor = Dunes.height(pos.X, pos.Z)
-			if pos.Y < floor + 3 and vel.Y < 0 then
-				down = now
-				dustRing(V(pos.X, floor, pos.Z), 9, 18, 2)
-				Sfx.play("sand", { at = pos, pitch = 0.85 })
-			end
-		elseif now - down > 7 then
-			pos -= V(0, 3 * dt, 0)
-		else
-			return
-		end
-		a.CFrame = CN(pos) * rot * ra
-		b.CFrame = CN(pos) * rot * rb
-	end)
+	table.insert(activeLegs, {
+		a = a,
+		b = b,
+		ra = ra,
+		rb = rb,
+		vel = vel,
+		spin = spin,
+		pos = pos,
+		rot = rot,
+		down = down,
+		t0 = t0,
+	})
 end
 
 local function dodged()
@@ -690,31 +683,13 @@ function Fx.zipToShip(d: any)
 	end, function()
 		return if deck.Parent then deck.Position + V(0, 16, 0) else nil
 	end, 0.08, time)
-	local c: RBXScriptConnection
-	c = RunService.RenderStepped:Connect(function()
-		local f = math.min(1, (os.clock() - t0) / time)
-		if not deck.Parent or not hrp.Parent then
-			c:Disconnect()
-			hrp.Anchored = false
-			return
-		end
-		local dest = (deck.CFrame * CN(0, 4.5, 0)).Position
-		local at = from:Lerp(dest, f) + V(0, math.sin(f * math.pi) * 16, 0)
-		local look = V(dest.X - from.X, 0, dest.Z - from.Z)
-		hrp.CFrame = if look.Magnitude > 1
-			then CFrame.lookAt(at, at + look) * CA(math.sin(f * math.pi) * -0.5, 0, 0)
-			else CN(at)
-		if f >= 1 then
-			c:Disconnect()
-			hrp.Anchored = false
-			hrp.AssemblyLinearVelocity = Vector3.zero
-			burst(dest - V(0, 3, 0), 5)
-			dustRing(dest - V(0, 3.4, 0), 6, 10, 0.8)
-			Motion.shake(0.3)
-			Sfx.play("impact", { pitch = 1.2, vol = 0.6 })
-			Corsairs.slash(me)
-		end
-	end)
+	table.insert(activeZips, {
+		hrp = hrp,
+		deck = deck,
+		from = from,
+		time = time,
+		t0 = t0,
+	})
 end
 
 -- One thud per full stride, and a creak of rope halfway: a gait you can walk with for an hour.
@@ -780,9 +755,159 @@ function Fx.start(all: { [string]: MeshPart })
 	Walkers.onFall = function(rig: any)
 		dustRing(rig.body.Position - V(0, 7, 0), 8, 22, 3)
 	end
-	local acc: number, haze: number, smoulder: number = 0, 0, 0
+	local acc: number, haze: number, lastHaze: number, smoulder: number = 0, 0, -1, 0
+	local bitParts: { BasePart } = {}
+	local bitFrames: { CFrame } = {}
+	local shipsFolder: Instance? = workspace:FindFirstChild("Ships")
+	local atmosphere: Atmosphere? = Lighting:FindFirstChildOfClass("Atmosphere")
 	RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
+		-- consolidated effect trackers
+		local ri = 1
+		while ri <= #activeRopes do
+			local r = activeRopes[ri]
+			local elapsed = now - r.t0
+			local p, q = r.a(), r.b()
+			if elapsed > r.time + r.hold or not p or not q then
+				r.pa:Destroy()
+				r.pb:Destroy()
+				for _, m in r.made do
+					m:Destroy()
+				end
+				activeRopes[ri] = activeRopes[#activeRopes]
+				activeRopes[#activeRopes] = nil
+			else
+				local f = math.min(1, elapsed / r.time)
+				local at = p:Lerp(q, f)
+				local sag = (p - at).Magnitude * (if f < 1 then 0.16 else 0.05) * math.cos(elapsed * 24)
+				r.pa.WorldPosition = p
+				r.pb.WorldPosition = at
+				r.pa.WorldAxis = Vector3.yAxis
+				r.pb.WorldAxis = Vector3.yAxis
+				for _, m in r.made do
+					m.CurveSize0 = -sag
+					m.CurveSize1 = sag
+				end
+				ri += 1
+			end
+		end
+		local bi = 1
+		while bi <= #activeBalls do
+			local b = activeBalls[bi]
+			local f = math.min(1, (now - b.t0) / b.time)
+			b.ball.CFrame = CN(b.from:Lerp(b.to, f) + V(0, math.sin(f * math.pi) * b.arc, 0))
+			if f >= 1 then
+				local deadBall = b.ball
+				deadBall.Transparency = 1
+				task.delay(0.3, function()
+					deadBall:Destroy()
+				end)
+				activeBalls[bi] = activeBalls[#activeBalls]
+				activeBalls[#activeBalls] = nil
+			else
+				bi += 1
+			end
+		end
+		local mi = 1
+		while mi <= #activeMarks do
+			local mk = activeMarks[mi]
+			local elapsed = now - mk.t0
+			local f = elapsed / mk.time
+			if f >= 1 then
+				for _, p in mk.parts do
+					p:Destroy()
+				end
+				activeMarks[mi] = activeMarks[#activeMarks]
+				activeMarks[#activeMarks] = nil
+			else
+				local pop = math.min(1, elapsed / 0.18)
+				local r = mk.radius * (1 + 0.9 * (1 - f) ^ 1.6) * (0.6 + 0.4 * pop)
+				for k = 1, RING do
+					local a = k / RING * math.pi * 2 + (1 - f) * 0.9
+					mk.lay(k, mk.origin.X + math.cos(a) * r, mk.origin.Z + math.sin(a) * r, -a - math.pi / 2)
+				end
+				workspace:BulkMoveTo(mk.parts, mk.at, Enum.BulkMoveMode.FireCFrameChanged)
+				if mk.rig and mk.rig.sinkT < 0 and elapsed > mk.spark and f < 0.85 then
+					mk.spark = elapsed + 0.09
+					local side = if mk.rig.body:PointToObjectSpace(mk.origin).X < 0 then -1 else 1
+					local m = Walkers.muzzle(mk.rig, side, math.random(1, 2))
+					if m then
+						emit(
+							"flash",
+							m.Position,
+							V(rnd(5), 6 + rnd(4), rnd(5)),
+							0.28,
+							0.35 + f * 0.6,
+							0.6 + f * 1.4,
+							{ hold = 0.5 }
+						)
+					end
+				end
+				mi += 1
+			end
+		end
+		local li = 1
+		while li <= #activeLegs do
+			local lg = activeLegs[li]
+			if now - lg.t0 > 14 or not lg.a.Parent then
+				lg.a:Destroy()
+				lg.b:Destroy()
+				activeLegs[li] = activeLegs[#activeLegs]
+				activeLegs[#activeLegs] = nil
+			else
+				local moved = false
+				if lg.down < 0 then
+					lg.vel -= V(0, 78 * dt, 0)
+					lg.pos += lg.vel * dt
+					lg.rot = CFrame.fromAxisAngle(lg.spin.Unit, lg.spin.Magnitude * dt) * lg.rot
+					local floor = Dunes.height(lg.pos.X, lg.pos.Z)
+					if lg.pos.Y < floor + 3 and lg.vel.Y < 0 then
+						lg.down = now
+						dustRing(V(lg.pos.X, floor, lg.pos.Z), 9, 18, 2)
+						Sfx.play("sand", { at = lg.pos, pitch = 0.85 })
+					end
+					moved = true
+				elseif now - lg.down > 7 then
+					lg.pos -= V(0, 3 * dt, 0)
+					moved = true
+				end
+				if moved then
+					lg.a.CFrame = CN(lg.pos) * lg.rot * lg.ra
+					lg.b.CFrame = CN(lg.pos) * lg.rot * lg.rb
+				end
+				li += 1
+			end
+		end
+		local zi = 1
+		while zi <= #activeZips do
+			local z = activeZips[zi]
+			local f = math.min(1, (now - z.t0) / z.time)
+			if not z.deck.Parent or not z.hrp.Parent then
+				z.hrp.Anchored = false
+				activeZips[zi] = activeZips[#activeZips]
+				activeZips[#activeZips] = nil
+			else
+				local dest = (z.deck.CFrame * CN(0, 4.5, 0)).Position
+				local at = z.from:Lerp(dest, f) + V(0, math.sin(f * math.pi) * 16, 0)
+				local look = V(dest.X - z.from.X, 0, dest.Z - z.from.Z)
+				z.hrp.CFrame = if look.Magnitude > 1
+					then CFrame.lookAt(at, at + look) * CA(math.sin(f * math.pi) * -0.5, 0, 0)
+					else CN(at)
+				if f >= 1 then
+					z.hrp.Anchored = false
+					z.hrp.AssemblyLinearVelocity = Vector3.zero
+					burst(dest - V(0, 3, 0), 5)
+					dustRing(dest - V(0, 3.4, 0), 6, 10, 0.8)
+					Motion.shake(0.3)
+					Sfx.play("impact", { pitch = 1.2, vol = 0.6 })
+					Corsairs.slash(me)
+					activeZips[zi] = activeZips[#activeZips]
+					activeZips[#activeZips] = nil
+				else
+					zi += 1
+				end
+			end
+		end
 		if freeze > 0 then
 			freeze -= dt
 			for _, b in bits do
@@ -790,6 +915,7 @@ function Fx.start(all: { [string]: MeshPart })
 			end
 			return
 		end
+		local movedCount = 0
 		local i = 1
 		while i <= #bits do
 			local b = bits[i]
@@ -806,27 +932,41 @@ function Fx.start(all: { [string]: MeshPart })
 					then b.from + (b.to - b.from) * (1 - (1 - f / b.hold) ^ 2)
 					else b.to * (1 - ((f - b.hold) / (1 - b.hold)) ^ 2)
 				b.part.Size = b.base * math.max(0.03, s)
-				b.part.CFrame = CN(b.pos) * b.rot
+				movedCount += 1
+				bitParts[movedCount] = b.part
+				bitFrames[movedCount] = CN(b.pos) * b.rot
 				i += 1
 			end
+		end
+		if movedCount > 0 then
+			for j = #bitParts, movedCount + 1, -1 do
+				bitParts[j] = nil
+				bitFrames[j] = nil
+			end
+			workspace:BulkMoveTo(bitParts, bitFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 		-- a crawling raider burns
 		smoulder += dt
 		if smoulder > 0.14 then
 			smoulder = 0
-			for _, m in (workspace:FindFirstChild("Ships") or folder):GetChildren() do
-				local deck = m:GetAttribute("Lame") and not m:GetAttribute("Sinking") and m:FindFirstChild("Deck")
-				if deck and deck:IsA("BasePart") then
-					local at = deck.Position + V(rnd(5), 3, rnd(5))
-					emit(
-						if math.random() < 0.6 then "soot" else "smoke",
-						at,
-						V(rnd(3), 17 + rnd(4), rnd(3)),
-						1.9,
-						1.4,
-						4.6
-					)
-					emit("flash", at, V(rnd(3), 7, rnd(3)), 0.45, 1.6, 0.4)
+			if not shipsFolder or not shipsFolder.Parent then
+				shipsFolder = workspace:FindFirstChild("Ships")
+			end
+			if shipsFolder then
+				for _, m in shipsFolder:GetChildren() do
+					local deck = m:GetAttribute("Lame") and not m:GetAttribute("Sinking") and m:FindFirstChild("Deck")
+					if deck and deck:IsA("BasePart") then
+						local at = deck.Position + V(rnd(5), 3, rnd(5))
+						emit(
+							if math.random() < 0.6 then "soot" else "smoke",
+							at,
+							V(rnd(3), 17 + rnd(4), rnd(3)),
+							1.9,
+							1.4,
+							4.6
+						)
+						emit("flash", at, V(rnd(3), 7, rnd(3)), 0.45, 1.6, 0.4)
+					end
 				end
 			end
 		end
@@ -877,9 +1017,14 @@ function Fx.start(all: { [string]: MeshPart })
 			end
 		end
 		haze += ((if gale then 0.24 else 0) - haze) * math.min(1, dt)
-		local a = Lighting:FindFirstChildOfClass("Atmosphere")
-		if a then
-			a.Offset = haze
+		if math.abs(haze - lastHaze) > 1e-4 then
+			if not atmosphere or not atmosphere.Parent then
+				atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+			end
+			if atmosphere then
+				atmosphere.Offset = haze
+				lastHaze = haze
+			end
 		end
 	end)
 end

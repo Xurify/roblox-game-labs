@@ -818,6 +818,12 @@ local function step(rig: Rig, dt: number, now: number, focus: Vector3): boolean
 		end
 	end
 
+	-- Skip posing off-sector walkers (>1800 studs away) so moored/ambient port ships do not churn BulkMoveTo during voyages.
+	if dist > 1800 and not rig.mine then
+		rig.body = cf
+		return true
+	end
+
 	if rig.sinkT < 0 then
 		countLegs(rig, dt)
 	end

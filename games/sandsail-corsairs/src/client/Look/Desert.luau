@@ -441,12 +441,14 @@ Desert.sank = (function() end) :: (Vector3) -> ()
 
 -- Scatter: a handful of composed groups per 700-stud cell, chosen by hash so they never move.
 local CELL = 700
-local cells: { [string]: Model } = {}
+type Square = { model: Model, gx: number, gz: number }
+local cells: { [string]: Square } = {}
 
 -- Rock that comes between the camera and the ship turns glassy, so the walker is never lost behind an arch.
 -- Posts are the solid uprights in the part's own frame: x, radius.
 type Veil = { posts: { Vector3 }, radius: number, amount: number }
 local veils: { [MeshPart]: Veil } = {}
+local activeVeils = 0
 
 local function veil(p: MeshPart, name: string, scale: number)
 	if name == "arch" then
@@ -465,8 +467,14 @@ local function unveil(dt: number)
 	local flat = V(to.X - from.X, 0, to.Z - from.Z)
 	local len = flat.Magnitude
 	local live = len > 8 and len < 170
+	if not live and activeVeils == 0 then
+		return
+	end
 	for p, v in veils do
 		if not p.Parent then
+			if v.amount > 0 then
+				activeVeils -= 1
+			end
 			veils[p] = nil
 			continue
 		end
@@ -484,8 +492,14 @@ local function unveil(dt: number)
 			end
 		end
 		if v.amount ~= want then
+			local wasZero = v.amount == 0
 			local step = dt * 4
 			v.amount = if want > v.amount then math.min(want, v.amount + step) else math.max(want, v.amount - step)
+			if wasZero and v.amount > 0 then
+				activeVeils += 1
+			elseif not wasZero and v.amount == 0 then
+				activeVeils -= 1
+			end
 			p.LocalTransparencyModifier = v.amount
 		end
 	end
@@ -605,21 +619,21 @@ local function buildCell(cx: number, cz: number)
 		end
 	end
 	model.Parent = folder
-	cells[cx .. "," .. cz] = model
+	cells[cx .. "," .. cz] = { model = model, gx = cx, gz = cz }
 end
 
 -- Landmarks: one on every 300-stud square, so there is always something near to steer for. The kind steps
 -- through the list along both axes: neighbours never match.
 local MARK = 300
 local MARKS = { "signal", "hulk", "palms", "ribs", "signal", "arch", "hulk", "stones" }
-local marks: { [string]: Model } = {}
+local marks: { [string]: Square } = {}
 local OPENING_Z = -950 -- voyages start at z -1320 and walk north
 
 local function buildMark(gx: number, gz: number)
 	local rng = Random.new(gx * 92821 + gz * 68917 + 5)
 	local model = Instance.new("Model")
 	model.Name = "Landmark"
-	marks[gx .. "," .. gz] = model
+	marks[gx .. "," .. gz] = { model = model, gx = gx, gz = gz }
 	local x = (gx + 0.5) * MARK + rng:NextNumber(-65, 65)
 	local z = (gz + 0.5) * MARK + rng:NextNumber(-65, 65)
 	local kind = MARKS[(gx * 3 + gz * 5) % #MARKS + 1]
@@ -687,16 +701,13 @@ end
 -- Where the next voyage starts: its ground and its landmarks are laid while you are still ashore.
 Desert.hold = nil :: Vector3?
 
-local function within(key: string, pos: Vector3, size: number, reach: number): boolean
-	local at = string.split(key, ",")
-	local dx = tonumber(at[1]) :: number - math.floor(pos.X / size)
-	local dz = tonumber(at[2]) :: number - math.floor(pos.Z / size)
-	return math.max(math.abs(dx), math.abs(dz)) <= reach
+local function within(sq: Square, px: number, pz: number, reach: number): boolean
+	return math.max(math.abs(sq.gx - px), math.abs(sq.gz - pz)) <= reach
 end
 
 -- Builds the missing squares round a place, nearest first, at most `limit`. True when it built any.
 local function fill(
-	have: { [string]: Model },
+	have: { [string]: Square },
 	build: (number, number) -> (),
 	pos: Vector3,
 	size: number,
@@ -722,11 +733,13 @@ local function fill(
 end
 
 -- Clears one square that is far from the camera and from the next start. True when it did.
-local function clearFar(have: { [string]: Model }, pos: Vector3, size: number, reach: number): boolean
+local function clearFar(have: { [string]: Square }, pos: Vector3, size: number, reach: number): boolean
 	local hold = Desert.hold
-	for key, model in have do
-		if not within(key, pos, size, reach) and not (hold and within(key, hold, size, reach)) then
-			model:Destroy()
+	local px, pz = math.floor(pos.X / size), math.floor(pos.Z / size)
+	local hx, hz = if hold then math.floor(hold.X / size) else 0, if hold then math.floor(hold.Z / size) else 0
+	for key, sq in have do
+		if not within(sq, px, pz, reach) and not (hold and within(sq, hx, hz, reach)) then
+			sq.model:Destroy()
 			have[key] = nil
 			return true
 		end
@@ -739,12 +752,17 @@ local TILE_R, CELL_R = 1500, 2300
 local pending = 0
 
 local HOLD_R = 1000
+local span = ROWS * Dunes.SPACING
+local settledTileKey: { [string]: string } = {}
 
 -- Ask for the missing tiles round a place, nearest first. True when some close by are not there yet.
-local function lay(pos: Vector3, radius: number, limit: number): (boolean, number)
+local function lay(slot: string, pos: Vector3, radius: number, limit: number): (boolean, number)
 	local c, w = Dunes.toCrest(pos.X, pos.Z)
-	local span = ROWS * Dunes.SPACING
 	local ci0, ki0 = math.floor(c / LEN), math.floor(w / span)
+	local cellKey = ci0 .. "," .. ki0 .. "," .. radius
+	if pending == 0 and settledTileKey[slot] == cellKey then
+		return false, 0
+	end
 	local want: { { number } } = {}
 	local bare = false
 	local r = math.ceil(radius / LEN)
@@ -761,6 +779,13 @@ local function lay(pos: Vector3, radius: number, limit: number): (boolean, numbe
 			end
 		end
 	end
+	if #want == 0 then
+		if pending == 0 and not bare then
+			settledTileKey[slot] = cellKey
+		end
+		return bare, 0
+	end
+	settledTileKey[slot] = ""
 	table.sort(want, function(a: { number }, b: { number }): boolean
 		return a[1] < b[1]
 	end)
@@ -789,29 +814,40 @@ local function lay(pos: Vector3, radius: number, limit: number): (boolean, numbe
 end
 
 -- The sand itself. True when the ground round the camera is complete.
+local lastDropKey = ""
 local function sweep(pos: Vector3, limit: number): boolean
-	local bare, missing = lay(pos, TILE_R, limit)
+	local bare, missing = lay("cam", pos, TILE_R, limit)
 	-- ground missing right under the camera (a jump to another sea) outranks a smooth frame
 	Mesh.budget = if bare then 0.022 else 0.004
 	local hold = Desert.hold
 	if hold and missing == 0 then
-		lay(hold, HOLD_R, 2)
+		lay("hold", hold, HOLD_R, 2)
 	end
 	local c, w = Dunes.toCrest(pos.X, pos.Z)
-	local hc, hw = 0, 0
-	if hold then
-		hc, hw = Dunes.toCrest(hold.X, hold.Z)
-	end
-	local dropped = 0
-	for key, part in tiles do
-		if typeof(part) == "Instance" then
-			local pc, pw = part:GetAttribute("C") :: number, part:GetAttribute("W") :: number
-			local held = hold ~= nil and math.sqrt((pc - hc) ^ 2 + (pw - hw) ^ 2) < HOLD_R + 300
-			if not held and math.sqrt((pc - c) ^ 2 + (pw - w) ^ 2) > TILE_R + 900 and dropped < 2 then
-				dropped += 1
-				part:Destroy()
-				tiles[key] = nil
+	local dropKey = math.floor(c / LEN)
+		.. ","
+		.. math.floor(w / span)
+		.. "|"
+		.. (if hold then math.floor(hold.X / LEN) .. "," .. math.floor(hold.Z / LEN) else "")
+	if dropKey ~= lastDropKey then
+		local hc, hw = 0, 0
+		if hold then
+			hc, hw = Dunes.toCrest(hold.X, hold.Z)
+		end
+		local dropped = 0
+		for key, part in tiles do
+			if typeof(part) == "Instance" then
+				local pc, pw = part:GetAttribute("C") :: number, part:GetAttribute("W") :: number
+				local held = hold ~= nil and math.sqrt((pc - hc) ^ 2 + (pw - hw) ^ 2) < HOLD_R + 300
+				if not held and math.sqrt((pc - c) ^ 2 + (pw - w) ^ 2) > TILE_R + 900 and dropped < 2 then
+					dropped += 1
+					part:Destroy()
+					tiles[key] = nil
+				end
 			end
+		end
+		if dropped == 0 then
+			lastDropKey = dropKey
 		end
 	end
 	return missing == 0
@@ -820,10 +856,25 @@ end
 -- What stands on the sand. Once the game runs a pass does one job and stops: first the landmarks you are about
 -- to walk past, then the far rocks, then the next start, and only then the clearing up.
 local FAR = math.ceil(CELL_R / CELL)
+local dressDoneKey = ""
 local function dressSand(pos: Vector3, limit: number, laid: boolean)
 	local hold = Desert.hold
+	local key = math.floor(pos.X / MARK)
+		.. ","
+		.. math.floor(pos.Z / MARK)
+		.. "|"
+		.. math.floor(pos.X / CELL)
+		.. ","
+		.. math.floor(pos.Z / CELL)
+		.. "|"
+		.. (if laid then "1" else "0")
+		.. "|"
+		.. (if hold then math.floor(hold.X / MARK) .. "," .. math.floor(hold.Z / MARK) else "")
+	if key == dressDoneKey then
+		return
+	end
 	local n = if Mesh.calm then 1 else limit
-	local _ = fill(marks, buildMark, pos, MARK, 1, n)
+	local didWork = fill(marks, buildMark, pos, MARK, 1, n)
 		or fill(cells, buildCell, pos, CELL, 1, n)
 		or fill(marks, buildMark, pos, MARK, 3, n)
 		or (laid and hold ~= nil and fill(marks, buildMark, hold, MARK, 2, n))
@@ -831,6 +882,9 @@ local function dressSand(pos: Vector3, limit: number, laid: boolean)
 		or fill(cells, buildCell, pos, CELL, FAR, n)
 		or clearFar(marks, pos, MARK, 5)
 		or clearFar(cells, pos, CELL, FAR + 1)
+	if not didWork then
+		dressDoneKey = key
+	end
 end
 
 function Desert.start(templates: { [string]: MeshPart })

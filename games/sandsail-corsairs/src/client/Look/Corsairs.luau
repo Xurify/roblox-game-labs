@@ -572,7 +572,7 @@ local HUB: { [string]: string } = {
 	["Corsair Dax (bot)"] = "mate",
 }
 
-type Live = { doll: Doll, step: (dt: number) -> CFrame? }
+type Live = { doll: Doll, step: (dt: number) -> CFrame?, stepped: boolean, checkAt: number }
 local live: { [any]: Live } = {}
 local swings: { [Player]: Doll } = {}
 
@@ -630,6 +630,8 @@ local function dressFigure(model: Instance, keep: Dress.Keep)
 	local hitAt = 0
 	live[model] = {
 		doll = d,
+		stepped = false,
+		checkAt = 0,
 		step = function(dt: number): CFrame?
 			local base = weld.Part0
 			if not base or not root:IsDescendantOf(workspace) then
@@ -692,6 +694,8 @@ local function dressPlayer(player: Player, char: Model)
 	end
 	live[char] = {
 		doll = d,
+		stepped = false,
+		checkAt = 0,
 		step = function(dt: number): CFrame?
 			if not char:IsDescendantOf(workspace) then
 				live[char] = nil
@@ -743,12 +747,21 @@ function Corsairs.start(all: { [string]: MeshPart })
 		count = 0
 		for _, l in live do
 			local d = l.doll
+			if l.stepped and (d.cf.Position - eye).Magnitude > 480 and now < l.checkAt then
+				continue
+			end
 			local cf = l.step(dt)
 			if cf then
+				l.stepped = true
 				d.cf = cf
+				local dist = (cf.Position - eye).Magnitude
+				if dist > 480 then
+					l.checkAt = now + 0.4
+					continue
+				end
 				d.phase += dt * (4 + d.speed * 0.62) * math.min(1, d.speed / 2)
 				d.slash = math.min(1, d.slash + dt * 3)
-				if (cf.Position - eye).Magnitude < 420 then
+				if dist < 420 then
 					pose(d, cf, now)
 				end
 			end

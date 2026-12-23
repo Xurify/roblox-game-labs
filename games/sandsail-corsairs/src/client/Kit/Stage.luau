@@ -62,11 +62,25 @@ function Stage.show(parent: Instance, subject: Instance, options: Options?): Vie
 	view.Parent = parent
 	local rate = o.spin
 	if rate then
+		local function isShown(node: Instance): boolean
+			local current: Instance? = node
+			while current do
+				if current:IsA("GuiObject") then
+					if not current.Visible then
+						return false
+					end
+				elseif current:IsA("LayerCollector") then
+					return current.Enabled
+				end
+				current = current.Parent
+			end
+			return true
+		end
 		local link: RBXScriptConnection
 		link = RunService.RenderStepped:Connect(function(dt)
 			if not view:IsDescendantOf(game) then
 				link:Disconnect()
-			elseif view.AbsoluteSize.X > 0 and view.Visible then
+			elseif view.AbsoluteSize.X > 0 and isShown(view) then
 				yaw += math.rad(rate) * dt
 				aim(yaw)
 			end

@@ -165,7 +165,7 @@ function Life.start(t: { [string]: MeshPart })
 		end)
 	end
 
-	local movers: { (number, number) -> () } = {}
+	local movers: { (number, number, Vector3) -> () } = {}
 
 	-- pack beetles in file below the terrace
 	local beetleA: MeshPart?, beetleB: MeshPart?, legsT: MeshPart? = t.beetleA, t.beetleB, t.beetleLegs
@@ -176,7 +176,10 @@ function Life.start(t: { [string]: MeshPart })
 			local so = offsetOf(beetleA, 1.25)
 			local lo = offsetOf(legsT, 1.25)
 			local s = 150 - i * 11.5
-			table.insert(movers, function(now: number, dt: number)
+			table.insert(movers, function(now: number, dt: number, eye: Vector3)
+				if eye.X > 1400 then
+					return
+				end
 				s += dt * 7
 				if s > 420 then
 					s = -420
@@ -213,7 +216,10 @@ function Life.start(t: { [string]: MeshPart })
 			local r = 78 + i * 13
 			local h = 92 + (i * 37 % 50)
 			local w = 0.12 + (i % 4) * 0.018
-			table.insert(movers, function(now: number, _dt: number)
+			table.insert(movers, function(now: number, _dt: number, eye: Vector3)
+				if eye.X > 1400 then
+					return
+				end
 				local a = now * w + i * 0.7
 				local p = V(395 + math.cos(a) * r, h + math.sin(now * 0.6 + i) * 6, math.sin(a) * r * 1.3)
 				local n = V(395 + math.cos(a + 0.05) * r, h, math.sin(a + 0.05) * r * 1.3)
@@ -240,9 +246,7 @@ function Life.start(t: { [string]: MeshPart })
 		end
 		local so, lo = offsetOf(beetleA, k), offsetOf(legsT, k)
 		local lead, dir = V(0, -500, 0), V(0, 0, 1)
-		table.insert(movers, function(now: number, dt: number)
-			local cam = workspace.CurrentCamera
-			local eye = if cam then cam.CFrame.Position else Vector3.zero
+		table.insert(movers, function(now: number, dt: number, eye: Vector3)
 			if eye.X < 1500 then
 				return
 			end
@@ -302,11 +306,15 @@ function Life.start(t: { [string]: MeshPart })
 		d.Rotation = NumberRange.new(0, 360)
 		d.Parent = foot
 		local at = V(0, -500, 0)
-		table.insert(movers, function(now: number, dt: number)
-			local cam = workspace.CurrentCamera
-			local eye = if cam then cam.CFrame.Position else Vector3.zero
-			d.Enabled = eye.X > 1500
-			if not d.Enabled then
+		local enabled = false
+		d.Enabled = false
+		table.insert(movers, function(now: number, dt: number, eye: Vector3)
+			local want = eye.X > 1500
+			if want ~= enabled then
+				enabled = want
+				d.Enabled = want
+			end
+			if not want then
 				return
 			end
 			if ((at - eye) * V(1, 0, 1)).Magnitude > 460 then
@@ -348,18 +356,29 @@ function Life.start(t: { [string]: MeshPart })
 	e.Acceleration = V(-5, 0.3, 7)
 	e.Rotation = NumberRange.new(-8, 8)
 	e.Parent = wind
-	table.insert(movers, function(_now: number, _dt: number)
+	local windAcc = 0
+	table.insert(movers, function(_now: number, dt: number, eye: Vector3)
+		windAcc += dt
+		if windAcc < 0.1 then
+			return
+		end
+		windAcc = 0
 		local cam = workspace.CurrentCamera
 		if cam then
-			local p = cam.CFrame.Position + cam.CFrame.LookVector * V(1, 0, 1) * 140
+			local p = eye + cam.CFrame.LookVector * V(1, 0, 1) * 140
 			wind.CFrame = CFrame.new(p.X, Dunes.height(p.X, p.Z) + 2, p.Z)
 		end
 	end)
 
 	RunService.Heartbeat:Connect(function(dt)
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
 		local now = os.clock()
+		local eye = cam.CFrame.Position
 		for _, m in movers do
-			m(now, dt)
+			m(now, dt, eye)
 		end
 	end)
 end

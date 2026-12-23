@@ -1,6 +1,7 @@
 --!strict
 -- Float: interface pinned to a point in the world. It is projected onto a screen layer, so it is always crisp,
 -- never hidden behind a sail, and can be kept inside the window.
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local Theme = require(script.Parent.Parent.Theme)
 
@@ -10,6 +11,7 @@ export type Anchor = Vector3 | BasePart | Attachment
 type Item = { at: Anchor, lift: number, keep: boolean }
 
 local canvas: Frame? = nil
+local canvasScale: UIScale? = nil
 local items: { [Frame]: Item } = {}
 
 local function spot(at: Anchor): Vector3
@@ -22,20 +24,27 @@ local function spot(at: Anchor): Vector3
 end
 
 local function step()
+	if next(items) == nil then
+		return
+	end
 	local c = canvas
 	local cam = workspace.CurrentCamera
 	if not c or not cam then
 		return
 	end
-	local scale = c:FindFirstChildWhichIsA("UIScale")
-	local s = if scale then scale.Scale else 1
+	if not canvasScale or canvasScale.Parent ~= c then
+		canvasScale = c:FindFirstChildWhichIsA("UIScale")
+	end
+	local s = if canvasScale then canvasScale.Scale else 1
 	local view = c.AbsoluteSize
 	local origin = c.AbsolutePosition
-	local inset = game:GetService("GuiService"):GetGuiInset()
+	local inset = GuiService:GetGuiInset()
 	for f, it in items do
 		local v = cam:WorldToViewportPoint(spot(it.at) + Vector3.yAxis * it.lift)
 		if v.Z <= 0.5 then
-			f.Visible = false
+			if f.Visible then
+				f.Visible = false
+			end
 			continue
 		end
 		local x, y = v.X - origin.X, v.Y - origin.Y - inset.Y
@@ -45,7 +54,9 @@ local function step()
 			y = math.clamp(y, half.Y + 110 * s, math.max(view.Y - half.Y - 150 * s, half.Y + 110 * s))
 		end
 		f.Position = UDim2.fromOffset(x / s, y / s)
-		f.Visible = true
+		if not f.Visible then
+			f.Visible = true
+		end
 	end
 end
 

@@ -181,6 +181,18 @@ function Helm.start(fire: (string, any?) -> ())
 		end
 	end)
 
+	local terrainRay = RaycastParams.new()
+	terrainRay.FilterType = Enum.RaycastFilterType.Include
+	terrainRay.FilterDescendantsInstances = { workspace.Terrain }
+	local scanAt = 0
+	local cachedClosest: Model? = nil
+	local cachedCloseD = 1e9
+	local cachedChar: Model? = nil
+	local cachedHrp: BasePart? = nil
+	local cachedHum: Humanoid? = nil
+	local cachedRigModel: Model? = nil
+	local cachedDeck: BasePart? = nil
+
 	RunService:BindToRenderStep("Helm", Enum.RenderPriority.Camera.Value - 1, function(dt)
 		local rig = Walkers.own()
 		if not sailing or not rig or not rig.model then
@@ -188,10 +200,21 @@ function Helm.start(fire: (string, any?) -> ())
 		end
 		local cam = workspace.CurrentCamera
 		local char = me.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local deck = rig.model:FindFirstChild("Deck")
-		if not cam or not hrp or not hrp:IsA("BasePart") or not hum or not deck or not deck:IsA("BasePart") then
+		if char ~= cachedChar then
+			cachedChar = char
+			local h = char and char:FindFirstChild("HumanoidRootPart")
+			cachedHrp = if h and h:IsA("BasePart") then h else nil
+			cachedHum = if char then char:FindFirstChildOfClass("Humanoid") else nil
+		end
+		if rig.model ~= cachedRigModel then
+			cachedRigModel = rig.model
+			local d = rig.model:FindFirstChild("Deck")
+			cachedDeck = if d and d:IsA("BasePart") then d else nil
+		end
+		local hrp, hum, deck = cachedHrp, cachedHum, cachedDeck
+		if not cam or not hrp or not hrp.Parent or not hum or not deck or not deck.Parent then
+			cachedChar = nil
+			cachedRigModel = nil
 			return
 		end
 		local now = os.clock()
@@ -210,70 +233,134 @@ function Helm.start(fire: (string, any?) -> ())
 			Helm.set(true)
 		end
 
-		-- who is about
-		local best: Model?, bestScore = nil, 1e9
-		local closest: Model?, closeD = nil, 1e9
-		local n = 0
-		local ships = workspace:FindFirstChild("Ships")
-		local eyes = if Helm.on then aim else (cam.CFrame.LookVector * FLAT).Unit
-		if ships then
-			for _, m in ships:GetChildren() do
-				if
-					m:IsA("Model")
-					and m ~= rig.model
-					and m:GetAttribute("Team") ~= "corsair"
-					and not m:GetAttribute("Sinking")
-				then
-					local d = m:FindFirstChild("Deck")
-					if d and d:IsA("BasePart") then
-						local rel = (d.Position - shipPos) * FLAT
-						local far = rel.Magnitude
-						if far < 320 and m:GetAttribute("Team") == "raider" then
-							n += 1
-						end
-						if far < closeD then
-							closest, closeD = m, far
-						end
-						if far < Helm.range + 10 and far > 1 then
-							local dot = rel.Unit:Dot(eyes)
-							if dot > 0.8 and far * (2 - dot) < bestScore then
-								best, bestScore = m, far * (2 - dot)
+		-- Throttle world/tag scans (ships, boarders, crates, figures) to 10 Hz.
+		if now >= scanAt then
+			scanAt = now + 0.1
+			local best: Model?, bestScore = nil, 1e9
+			local closest: Model?, closeD = nil, 1e9
+			local n = 0
+			local ships = workspace:FindFirstChild("Ships")
+			local eyes = if Helm.on then aim else (cam.CFrame.LookVector * FLAT).Unit
+			if ships then
+				for _, m in ships:GetChildren() do
+					if
+						m:IsA("Model")
+						and m ~= rig.model
+						and m:GetAttribute("Team") ~= "corsair"
+						and not m:GetAttribute("Sinking")
+					then
+						local d = m:FindFirstChild("Deck")
+						if d and d:IsA("BasePart") then
+							local rel = (d.Position - shipPos) * FLAT
+							local far = rel.Magnitude
+							if far < 320 and m:GetAttribute("Team") == "raider" then
+								n += 1
+							end
+							if far < closeD then
+								closest, closeD = m, far
+							end
+							if far < Helm.range + 10 and far > 1 then
+								local dot = rel.Unit:Dot(eyes)
+								if dot > 0.8 and far * (2 - dot) < bestScore then
+									best, bestScore = m, far * (2 - dot)
+								end
 							end
 						end
 					end
 				end
 			end
-		end
-		Helm.foes = n
-		target = best
-		-- hold on a walker as its legs go
-		if
-			foe
-			and foe ~= closest
-			and foe.Parent
-			and foe:GetAttribute("Sinking")
-			and foe:GetAttribute("Team") == "raider"
-		then
-			local d = foe:FindFirstChild("Deck")
-			if d and d:IsA("BasePart") and (d.Position - shipPos).Magnitude < 260 then
-				fallen, fallenAt = d, now
-				under = (d.Position - shipPos).Magnitude < 42
+			Helm.foes = n
+			target = best
+			cachedClosest = closest
+			cachedCloseD = closeD
+			-- hold on a walker as its legs go
+			if
+				foe
+				and foe ~= closest
+				and foe.Parent
+				and foe:GetAttribute("Sinking")
+				and foe:GetAttribute("Team") == "raider"
+			then
+				local d = foe:FindFirstChild("Deck")
+				if d and d:IsA("BasePart") and (d.Position - shipPos).Magnitude < 260 then
+					fallen, fallenAt = d, now
+					under = (d.Position - shipPos).Magnitude < 42
+				end
 			end
-		end
-		foe = closest
-		foeAt = nil
-		local cd = closest and closest:FindFirstChild("Deck")
-		if cd and cd:IsA("BasePart") and closest and closest:GetAttribute("Team") == "raider" then
-			foeAt = cd.Position
-		end
+			foe = closest
+			foeAt = nil
+			local cd = closest and closest:FindFirstChild("Deck")
+			if cd and cd:IsA("BasePart") and closest and closest:GetAttribute("Team") == "raider" then
+				foeAt = cd.Position
+			end
 
-		-- boarders pull you off the wheel, and give it back when they are gone
-		boarders = 0
-		for _, f in deck:GetChildren() do
-			if f:GetAttribute("Team") == "raider" and not f:GetAttribute("Dead") then
-				boarders += 1
+			-- boarders pull you off the wheel, and give it back when they are gone
+			boarders = 0
+			for _, f in deck:GetChildren() do
+				if f:GetAttribute("Team") == "raider" and not f:GetAttribute("Dead") then
+					boarders += 1
+				end
+			end
+
+			-- prompts
+			local crate = false
+			for _, tag in { "Crate", "Flotsam" } do
+				for _, c in CollectionService:GetTagged(tag) do
+					if
+						c:IsA("BasePart")
+						and c:IsDescendantOf(workspace)
+						and (c.Position - deck.Position).Magnitude < 93
+					then
+						crate = true
+						break
+					end
+				end
+				if crate then
+					break
+				end
+			end
+			VoyageHud.action("haul", crate and aboard)
+			VoyageHud.action("grapple", closeD < 78 and aboard)
+			VoyageHud.action("breach", Helm.level >= Helm.breachLevel and closeD < 110 and aboard)
+			local melee = boarders > 0
+			if not aboard then
+				for _, f in CollectionService:GetTagged("Figure") do
+					local r = f:FindFirstChild("Root")
+					local team = f:GetAttribute("Team")
+					if
+						(team == "raider" or team == "guardian")
+						and r
+						and r:IsA("BasePart")
+						and (r.Position - hrp.Position).Magnitude < 40
+					then
+						melee = true
+						break
+					end
+				end
+			end
+			VoyageHud.action("strike", melee and not Helm.on)
+			VoyageHud.action("helm", not Helm.on and boarders == 0)
+			if boarders > 0 then
+				warned = true
+				Caption.guide("Boarders! Slash them off the deck", { "LMB" })
+			elseif warned then
+				warned = false
+				Caption.guide(nil)
+			end
+
+			-- one line for the first few: what a crawling raider is for
+			local ripe = foeAt ~= nil and closeD < 220 and closest ~= nil and closest:GetAttribute("Lame") == true
+			if ripe ~= lameShown and boarders == 0 then
+				lameShown = ripe
+				if ripe and lameTold < 3 then
+					lameTold += 1
+					Caption.guide("It can barely crawl. Walk over it for double plunder!", { "W" })
+				else
+					Caption.guide(nil)
+				end
 			end
 		end
+		local closest, closeD = cachedClosest, cachedCloseD
 		if boarders > 0 and Helm.on then
 			Helm.set(false)
 			away = 1
@@ -283,59 +370,6 @@ function Helm.start(fire: (string, any?) -> ())
 			away -= dt
 			if away <= 0 and not hrp.Anchored then
 				Helm.set(true)
-			end
-		end
-
-		-- prompts
-		local crate = false
-		for _, tag in { "Crate", "Flotsam" } do
-			for _, c in CollectionService:GetTagged(tag) do
-				if
-					c:IsA("BasePart")
-					and c:IsDescendantOf(workspace)
-					and (c.Position - deck.Position).Magnitude < 93
-				then
-					crate = true
-				end
-			end
-		end
-		VoyageHud.action("haul", crate and aboard)
-		VoyageHud.action("grapple", closeD < 78 and aboard)
-		VoyageHud.action("breach", Helm.level >= Helm.breachLevel and closeD < 110 and aboard)
-		local melee = boarders > 0
-		if not aboard then
-			for _, f in CollectionService:GetTagged("Figure") do
-				local r = f:FindFirstChild("Root")
-				local team = f:GetAttribute("Team")
-				if
-					(team == "raider" or team == "guardian")
-					and r
-					and r:IsA("BasePart")
-					and (r.Position - hrp.Position).Magnitude < 40
-				then
-					melee = true
-				end
-			end
-		end
-		VoyageHud.action("strike", melee and not Helm.on)
-		VoyageHud.action("helm", not Helm.on and boarders == 0)
-		if boarders > 0 then
-			warned = true
-			Caption.guide("Boarders! Slash them off the deck", { "LMB" })
-		elseif warned then
-			warned = false
-			Caption.guide(nil)
-		end
-
-		-- one line for the first few: what a crawling raider is for
-		local ripe = foeAt ~= nil and closeD < 220 and closest ~= nil and closest:GetAttribute("Lame") == true
-		if ripe ~= lameShown and boarders == 0 then
-			lameShown = ripe
-			if ripe and lameTold < 3 then
-				lameTold += 1
-				Caption.guide("It can barely crawl. Walk over it for double plunder!", { "W" })
-			else
-				Caption.guide(nil)
 			end
 		end
 
@@ -443,11 +477,7 @@ function Helm.start(fire: (string, any?) -> ())
 			local rot = CA(0, yaw, 0) * CA(pitch, 0, 0)
 			local at = f0 + V(0, 11, 0)
 			local pos = at - rot.LookVector * back
-			local hit = nil
-			local ray = RaycastParams.new()
-			ray.FilterType = Enum.RaycastFilterType.Include
-			ray.FilterDescendantsInstances = { workspace.Terrain }
-			hit = workspace:Raycast(pos + V(0, 60, 0), V(0, -90, 0), ray)
+			local hit = workspace:Raycast(pos + V(0, 60, 0), V(0, -90, 0), terrainRay)
 			if hit and pos.Y < hit.Position.Y + 5 then
 				pos = V(pos.X, hit.Position.Y + 5, pos.Z)
 			end

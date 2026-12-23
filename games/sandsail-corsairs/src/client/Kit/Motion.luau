@@ -52,6 +52,9 @@ local function unpackAxes(kind: string, a: { Axis }): any
 end
 
 RunService.RenderStepped:Connect(function(dtRaw)
+	if next(tracks) == nil then
+		return
+	end
 	local dt = math.min(dtRaw, 1 / 20)
 	for obj, props in tracks do
 		for prop, tr in props do
@@ -288,6 +291,7 @@ end
 local trauma = 0
 local fovKick = 0
 local baseFov: number? = nil
+local lastWrittenFov: number? = nil
 local seed = math.random() * 1000
 Motion.shakeScale = 1 -- settings hook: 0 turns shake off
 
@@ -336,13 +340,22 @@ RunService:BindToRenderStep("KitCamera", Enum.RenderPriority.Camera.Value + 5, f
 		)
 		trauma = math.max(0, trauma - dt * 1.7)
 	end
-	if baseFov or math.abs(fovKick) > 0.05 then
+	if baseFov or math.abs(fovKick) > 0.01 then
 		local base = baseFov or cam.FieldOfView
 		if not baseFov then
 			baseFov = base
 		end
-		cam.FieldOfView = math.clamp(base + fovKick, 20, 110)
-		fovKick *= math.exp(-dt * 9)
+		local want = math.clamp(base + fovKick, 20, 110)
+		if lastWrittenFov == nil or math.abs(want - lastWrittenFov) > 1e-3 then
+			cam.FieldOfView = want
+			lastWrittenFov = want
+		end
+		if math.abs(fovKick) > 0.01 then
+			fovKick *= math.exp(-dt * 9)
+			if math.abs(fovKick) <= 0.01 then
+				fovKick = 0
+			end
+		end
 	end
 end)
 

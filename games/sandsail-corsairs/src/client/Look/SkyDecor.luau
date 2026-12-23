@@ -289,18 +289,25 @@ function SkyDecor.build()
 	do
 		piece(set[s[4]], dirOf(s[1], s[2]), 3300 + i * 20, s[3], s[3] * 200 / 580, 0.1 + (i % 3) * 0.07, true, 1.45)
 	end
+	local skyParts: { BasePart } = {}
+	local skyFrames: { CFrame } = {}
+	for i, p in pieces do
+		skyParts[i] = p.part
+		skyFrames[i] = CFrame.new(p.dir)
+	end
 	local t = 0
 	RunService:BindToRenderStep("SkyDecor", Enum.RenderPriority.Camera.Value + 5, function(dt: number)
 		t += dt
 		local cam = workspace.CurrentCamera
-		if not cam then
+		if not cam or #skyParts == 0 then
 			return
 		end
 		local eye = cam.CFrame.Position
-		for _, p in pieces do
+		for i, p in pieces do
 			local d = if p.drift > 0 then CFrame.Angles(0, -math.rad(t * p.drift), 0) * p.dir else p.dir
-			p.part.Position = eye + d
+			skyFrames[i] = CFrame.new(eye + d)
 		end
+		workspace:BulkMoveTo(skyParts, skyFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end)
 end
 

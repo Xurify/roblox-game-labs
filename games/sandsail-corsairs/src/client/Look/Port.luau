@@ -938,6 +938,10 @@ function Port.start(t: { [string]: MeshPart })
 	local clock = 0
 	RunService.Heartbeat:Connect(function(dt)
 		clock += dt
+		local cam = workspace.CurrentCamera
+		if cam and cam.CFrame.Position.X > 1400 then
+			return
+		end
 		for _, s in sways do
 			local a = clock * s.speed + s.phase
 			if s.kind == "flag" then

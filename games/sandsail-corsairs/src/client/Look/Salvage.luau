@@ -12,7 +12,7 @@ local Dunes = require(ReplicatedStorage.Shared.Sim.Dunes)
 local Salvage = {}
 local V, V2, C, K = Vector3.new, Vector2.new, Color3.fromRGB, Ink.C
 
-type Mover = (t: number, dt: number) -> ()
+type Mover = (t: number, dt: number, eye: Vector3) -> ()
 local movers: { [Mover]: boolean } = {}
 local templates: { [string]: MeshPart } = {}
 
@@ -281,10 +281,12 @@ local function fly(inst: Instance, keep: Dress.Keep)
 	line.Segments = 8
 	line.Parent = body
 	local bodyOff = offset("kite_" .. tag, 1.25)
-	keep(moving(function(t)
+	keep(moving(function(t, _dt, cam)
+		if (foot - cam).Magnitude > 1400 then
+			return
+		end
 		t += seed
 		local at = foot + V(5 + math.sin(t * 0.9) * 2.6, 29 + math.sin(t * 1.4) * 1.5, 3 + math.cos(t * 0.7) * 2)
-		local cam = workspace.CurrentCamera.CFrame.Position
 		local look = CFrame.lookAt(at, V(cam.X, at.Y + 6, cam.Z))
 		local cf = look * CFrame.Angles(-0.2, math.sin(t * 0.8) * 0.3, math.sin(t * 1.7) * 0.16)
 		body.CFrame = cf * bodyOff
@@ -342,16 +344,26 @@ local function smoke(at: Vector3, tall: number, kind: string, keep: Dress.Keep)
 	local size = if tpl then tpl.Size else Vector3.one
 	local rawOff: any = if tpl then tpl:GetAttribute("Offset") else nil
 	local off: Vector3 = if typeof(rawOff) == "Vector3" then rawOff else Vector3.zero
-	local puffs: { MeshPart } = {}
+	local puffs: { BasePart } = {}
+	local frames: { CFrame } = {}
 	for _ = 1, n do
 		local p = keep(put(kind, CFrame.new(at)))
 		if p then
 			p.CastShadow = false
 			table.insert(puffs, p)
+			table.insert(frames, p.CFrame)
 		end
 	end
-	keep(moving(function(t)
-		local eye = (workspace.CurrentCamera :: Camera).CFrame.Position
+	local lastAt = 0
+	keep(moving(function(t, _dt, eye)
+		local dist = (at - eye).Magnitude
+		if dist > 2200 then
+			return
+		end
+		if dist > 700 and t - lastAt < 0.066 then
+			return
+		end
+		lastAt = t
 		for i, p in puffs do
 			local u = (i / n + t * 0.03) % 1
 			local k = (0.8 + u * 2.1) * math.min(1, u * 9) * math.clamp((1 - u) * 5, 0.02, 1)
@@ -359,7 +371,10 @@ local function smoke(at: Vector3, tall: number, kind: string, keep: Dress.Keep)
 			-- never let a puff swallow the lens
 			k *= math.clamp(((spot - eye).Magnitude - 34) / 40, 0.02, 1)
 			p.Size = size * k
-			p.CFrame = CFrame.new(spot) * CFrame.Angles(0, i * 1.7 + t * 0.12, 0) * CFrame.new(off * k)
+			frames[i] = CFrame.new(spot) * CFrame.Angles(0, i * 1.7 + t * 0.12, 0) * CFrame.new(off * k)
+		end
+		if #puffs > 0 then
+			workspace:BulkMoveTo(puffs, frames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end))
 end
@@ -430,22 +445,36 @@ local function beacon(inst: Instance, keep: Dress.Keep)
 	local size = if tpl then tpl.Size else Vector3.one
 	local rawOff: any = if tpl then tpl:GetAttribute("Offset") else nil
 	local off: Vector3 = if typeof(rawOff) == "Vector3" then rawOff else Vector3.zero
-	local puffs: { MeshPart } = {}
+	local puffs: { BasePart } = {}
+	local frames: { CFrame } = {}
 	for _ = 1, COUNT do
 		local p = keep(put("puff", CFrame.new(top)))
 		if p then
 			p.CastShadow = false
 			table.insert(puffs, p)
+			table.insert(frames, p.CFrame)
 		end
 	end
-	keep(moving(function(t)
+	local lastAt = 0
+	keep(moving(function(t, _dt, eye)
+		local dist = (top - eye).Magnitude
+		if dist > 2400 then
+			return
+		end
+		if dist > 700 and t - lastAt < 0.066 then
+			return
+		end
+		lastAt = t
 		for i, p in puffs do
 			local u = (i / COUNT + t * 0.045) % 1
 			local k = (0.7 + u * 2.9) * math.min(1, u * 9) * math.clamp((1 - u) * 6, 0.02, 1)
 			local lean = u * u * 60
 			local at = top + V(lean + math.sin(u * 9 + t * 0.5) * 3, u * TALL, math.cos(u * 7 + t * 0.4) * 3)
 			p.Size = size * k
-			p.CFrame = CFrame.new(at) * CFrame.Angles(0, i * 1.7 + t * 0.12, 0) * CFrame.new(off * k)
+			frames[i] = CFrame.new(at) * CFrame.Angles(0, i * 1.7 + t * 0.12, 0) * CFrame.new(off * k)
+		end
+		if #puffs > 0 then
+			workspace:BulkMoveTo(puffs, frames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 	end))
 end
@@ -480,9 +509,17 @@ function Salvage.start(t: { [string]: MeshPart })
 	Dress.on("OwnWreck", ownWreck)
 	Dress.on("SignalTower", signal)
 	RunService.RenderStepped:Connect(function(dt)
+		if next(movers) == nil then
+			return
+		end
+		local cam = workspace.CurrentCamera
+		if not cam then
+			return
+		end
+		local eye = cam.CFrame.Position
 		local now = os.clock()
 		for fn in movers do
-			fn(now, dt)
+			fn(now, dt, eye)
 		end
 	end)
 end
