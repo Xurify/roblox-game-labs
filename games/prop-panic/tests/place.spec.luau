@@ -13,6 +13,7 @@ return function(t, ctx)
 			{
 				"Main",
 				"Round",
+				"Arrival",
 				"Actors",
 				"Combat",
 				"Abilities",

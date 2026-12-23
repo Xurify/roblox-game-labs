@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
+local Arrival = require(script.Parent.Arrival)
 local Deps = require(script.Parent.Deps)
 local Ctx = require(script.Parent.Ctx)
 local Clock = require(script.Parent.Clock)
@@ -508,7 +509,7 @@ function Round.queueLightsOut()
 end
 
 function Round.start(forceLightsOut: boolean?)
-	local humans = Players:GetPlayers()
+	local humans = Arrival.list()
 	if #humans == 0 then
 		Round.phase = "Lobby"
 		Round.phaseEndsAt = rt() + Config.Round.IntermissionSeconds
@@ -676,7 +677,7 @@ function Round.finish(winner: string)
 
 	local friends = Combat.friendsInRound()
 	local turns = {}
-	for _, id in Turns.ask(seats(Players:GetPlayers()), hunterSlotCount()) do
+	for _, id in Turns.ask(seats(Arrival.list()), hunterSlotCount()) do
 		turns[id] = true
 	end
 	table.clear(pressed)
@@ -801,7 +802,7 @@ function Round.ready(player: Player, kind: any, hunter: boolean)
 end
 
 function Round.hurry()
-	local everyone = Players:GetPlayers()
+	local everyone = Arrival.list()
 	local left = 0
 	for _, pl in everyone do
 		if not pressed[pl] then
@@ -821,12 +822,12 @@ function Round.left(player: Player)
 end
 
 local function allPressed(): boolean
-	for _, pl in Players:GetPlayers() do
+	for _, pl in Arrival.list() do
 		if not pressed[pl] then
 			return false
 		end
 	end
-	return #Players:GetPlayers() > 0
+	return #Arrival.list() > 0
 end
 
 function Round.checkEnd()
@@ -1187,7 +1188,7 @@ function Round.step(dt: number)
 	updateFeaturedPedestal()
 
 	if Round.phase == "Lobby" then
-		if #Players:GetPlayers() > 0 then
+		if #Arrival.list() > 0 then -- nobody is hunted behind a pre-roll ad
 			if Round.phaseEndsAt == 0 then
 				Round.phaseEndsAt = now + Config.Round.IntermissionSeconds
 			elseif now >= Round.phaseEndsAt then

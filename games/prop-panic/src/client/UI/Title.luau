@@ -10,6 +10,7 @@ local Sfx = require(Kit.Sfx)
 local Logo = require(script.Parent.Parent.House.Logo)
 local Sound = require(script.Parent.Parent.Sound)
 local Felt = require(script.Parent.Felt)
+local arrived = require(script.Parent.Parent.Arrived)
 
 local Title = {}
 local V2, V3 = Vector2.new, Vector3.new
@@ -202,7 +203,7 @@ function Title.play(ready: () -> boolean, built: () -> boolean, behind: () -> CF
 			d.BackgroundTransparency = 0.82 * (1 - math.clamp(sewn - i + 1, 0, 1))
 		end
 	end
-	while (not ready() and os.clock() - t0 < 25) or os.clock() - t0 < 0.9 do
+	while (not ready() and os.clock() - t0 < 25) or os.clock() - t0 < 0.9 or not arrived() do
 		waiting(os.clock())
 		-- the picture barely moves behind the curtain, so building may take longer frames
 		Mesh.slice = if os.clock() - t0 > 5 then 0.09 elseif os.clock() - t0 > 0.8 then 0.04 else 0.02
