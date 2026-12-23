@@ -103,4 +103,12 @@ Design:
 - **Steps**: `Sim/Weight.luau` holds every number for a footfall. Size sets pitch and dust, speed only adds to push and shake.
 - Lab: every climb route now presses E in the garage first. `routes-extra/hangar` plays the garage from start to finish, `weight` shows the dust at three sizes, `cabins` shows the three cabins.
 
+### The lobby and the test area (2026-12-23)
+- **Square**: `World.buildHangar` places tagged parts (`ScrapSquare`, `ScrapGate`, `ScrapTallest`, `ScrapPole`), `Scene/Lobby.luau` draws them. A gate's attribute `Go` is the mode it leads to.
+- **Height board**: `server/Tallest.luau`, an OrderedDataStore with the players present as fallback. In an unpublished place it can only show players present who have a best height.
+- **Test area**: `server/Proving.luau`, `Ui/Proving.luau`, zone `test`. The server mode is `test`, but the client is told `climb` with `test = true`, so camera, cockpit and HUD are the same as in a climb.
+- Roblox's walking controls: the client says `walk` once its character has arrived, then the server switches them on. A client may not set `DevTouchMovementMode` itself, and switching earlier gives a warning.
+- A Mecha with the attribute `Empty` is parked. It is never a foe: aim help and the lab drivers skip it.
+- Lab: `routes-extra/lobby` plays all of this, `mp-extra/scrap-titans-test-area.luau` checks it with two players.
+
 Next: credits, buying a frame and parts. `Climb.outfit` is what the garage hands over.

@@ -22,6 +22,8 @@ The game remembers which view you chose.
 
 Leave a climb at any time with G, pressed twice: you are back in the garage, without the parts from that climb. From the garage, H leads to the yard, with the older modes: a build bench, 5 v 5 fights, a Colossus raid, a trader and a smelter.
 
+**The lobby and the test area.** In front of the garage is a square that everybody on the server shares, with chat and the player list. It has a board with the tallest Mecha, a pole that shows how tall every foe is, and two gates to walk through: one to the test area, one to the yard. In the test area (T in the garage) every part of the game is free: switch parts on and off with 1 to 5, all with 6, none with 0. Five targets stand up again when you wreck them, a meter shows your damage per second, and nothing can hurt you. G takes you home.
+
 ## In pictures
 
 <table>
@@ -50,6 +52,9 @@ Why it works this way, with sources: [docs/decisions.md](docs/decisions.md). Whe
 | Dash | Shift or Space | A or left trigger | DASH |
 | Bolt it on | E | X | BOLT ON |
 | Switch view (shoulder or cockpit) | V | click the right stick | VIEW |
+| In the garage: test area, yard | T, H | walk through a gate | buttons at the top |
+| Back to the garage | G | none yet | GARAGE |
+| Parts in the test area | 1 to 6, 0 | none yet | buttons at the side |
 
 In a 5 v 5, E grabs, throws or catches a loose limb instead.
 

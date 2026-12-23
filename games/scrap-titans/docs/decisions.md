@@ -92,3 +92,15 @@ Added 2026-12-23, after the owner said: "The player is supposed to be contained 
 | The bigger the robot, the deeper and longer its steps, the more dust and the more the ground shakes | Size should be felt, also from a foe | **Owner** asked whether you get heavier and then agreed to this | Deep sounds are hard to hear on a phone | Built: pitch 1.17, 0.86 and 0.64 at 9, 15 and 24 m. Nobody has listened to it yet |
 | Growing does not slow you down | Growing is the reward | **Guess**, not researched | Weight has no price yet. That comes with the weight limits of the frames | Built |
 | No extra shake in the cockpit | Shaking views make some players feel sick | **Platform**: the Xbox guideline above | The steps are weaker from the seat | Built. The arms and the nut on the string move more on a big Mecha, as before |
+
+## The lobby and the test area
+
+Added 2026-12-23, after the owner asked for "a test area, lobby area like typical multiplayer Roblox games have".
+
+| Choice | Why | Based on | Against it | Where it stands |
+|---|---|---|---|---|
+| The square is part of the garage hall, not a separate place | You see other people without a loading screen or an extra step before the first fight | **Guess** | The hall is a bit bigger to draw | Built |
+| Gates you walk through, and the same choices as buttons | Gates are easy to understand on foot, keys are faster once you know them | **Guess** | Two ways to do one thing | Built |
+| A board with the tallest Mecha, and a pole with the height of every foe | Height is the score of this game, so the square shows it | **Guess** | In Studio the board stays empty until somebody has finished a climb | Built. The saved list has not been tried in a published game |
+| Every part is free in the test area, and nothing there is saved | You can try a part before you fight for it | **Owner** asked for a test area. Free parts are a **Guess** | It shows the later parts early | Built |
+| The test area is shared | Friends can compare Mecha | **Owner** asked to see other players | None found | Built. **Measured** with two players: each saw the other's Mecha with its parts |

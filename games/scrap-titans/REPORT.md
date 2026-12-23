@@ -17,6 +17,7 @@ THE CLIMB is the main mode since 2026-12-23: rip a part off, bolt it on, fight s
 5. **Finish Tinpot.** Fusebox, 16 m, drops in. A short hint says you can sit in the cockpit.
 6. **Press V.** The lamps come on one after another. A blue module sits in the dashboard: the arm you took. Walk, aim and shoot, and watch the sticks and your hands. Tear off Fusebox's arm and press E: a hand pulls the striped lever, and a purple module drops into the empty slot. V goes back outside.
 7. **Lose or win.** The picture starts on your face and draws back to the Mecha you built, its height and your best. Click one of its parts. You are back in the garage, and your Mecha wears it.
+8. **Press T.** You climb in and stand in the test area with five targets. Press 6: every part flies on and you are 23 m tall. Hold the mouse button and the meter at the top right counts your damage. Press 0 and you are 9 m again. G takes you back to the garage. Turn round there and walk out of the hall: that is the square, with the height board and the two gates.
 
 ## 3. Check every hook quickly (F2 opens the Tester Panel)
 | Hook | Button | You should see |
