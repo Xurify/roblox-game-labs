@@ -60,7 +60,7 @@ type Voice = {
 	target: Instance?,
 	reach: number,
 	busy: boolean,
-	loud: number, -- what it should be, before ducking
+	loud: number, -- relative priority when the pool fills up
 	level: number,
 	group: Group,
 	bus: string,
@@ -308,6 +308,7 @@ function SoundKit.book(title: string): any
 	local lastLoud: { [string]: number } = {}
 	local played: { [string]: number } = {}
 	local worn: { [string]: number } = {}
+	local lastFoot = -1
 
 	function Sfx.setup(allTakes: { [string]: { Take } }, allRecipes: { [string]: Recipe })
 		takes, recipes = allTakes, allRecipes
@@ -316,12 +317,15 @@ function SoundKit.book(title: string): any
 		for _, recipe in recipes do
 			local uses: { [number]: number } = {}
 			for _, l in recipe.layers do
-				local list = takes[l.s]
-				local id = list[1][1]
-				if id == list[#list][1] then
-					uses[id] = (uses[id] or 0) + 1
-					if uses[id] <= 5 and (not ids[id] or #ids[id] < uses[id]) then
-						voice(id)
+				local seen: { [number]: boolean } = {}
+				for _, take in takes[l.s] do
+					local id = take[1]
+					if not seen[id] then
+						seen[id] = true
+						uses[id] = (uses[id] or 0) + 1
+						if uses[id] <= 5 and (not ids[id] or #ids[id] < uses[id]) then
+							voice(id)
+						end
 					end
 				end
 			end
@@ -352,6 +356,12 @@ function SoundKit.book(title: string): any
 				end
 			end
 		end
+		-- Only repeat a cut if every alternative was busy or still loading.
+		local previous = last[group]
+		if previous and #list > 1 then
+			local take = list[previous]
+			return take, idle(take[1])
+		end
 		return nil, nil
 	end
 
@@ -364,27 +374,29 @@ function SoundKit.book(title: string): any
 		vol: number,
 		heard: number,
 		pitch: number
-	)
+	): boolean
 		local loud = vol * (l.vol or 1)
 		if loud * heard < 0.004 then
-			return
-		end
-		if #live >= MOST then
-			-- the quietest gives way
-			local quiet = live[1]
-			for _, v in live do
-				if v.loud < quiet.loud then
-					quiet = v
-				end
-			end
-			if quiet.loud >= loud * heard then
-				return
-			end
-			free(quiet)
+			return false
 		end
 		local take, v = choose(l.s)
 		if not take or not v then
-			return
+			return false
+		end
+		local priority = if bus == "Solo" then 4 elseif r.group == "sign" or r.group == "big" then 2 else 1
+		local score = loud * heard * priority
+		if #live >= MOST then
+			-- Reserve a ready replacement before stealing a voice. Protect nearby warnings.
+			local quiet = live[1]
+			for _, active in live do
+				if active.loud < quiet.loud then
+					quiet = active
+				end
+			end
+			if quiet.loud >= score then
+				return false
+			end
+			free(quiet)
 		end
 		local p = v.player
 		local speed = math.clamp(pitch * (l.pitch or 1), 0.1, 8)
@@ -403,7 +415,7 @@ function SoundKit.book(title: string): any
 		end
 		v.bus = bus
 		v.busy = true
-		v.loud, v.level = loud * heard, loud * take[4]
+		v.loud, v.level = score, loud * take[4]
 		v.group = r.group or "world"
 		v.long = len / speed
 		v.rise, v.fall = l.rise or 0, l.fall or FALL
@@ -422,6 +434,7 @@ function SoundKit.book(title: string): any
 		v.born = os.clock() + at
 		table.insert(live, v)
 		top = math.max(top, #live)
+		return true
 	end
 
 	function Sfx.play(name: string, options: Options?)
@@ -448,11 +461,17 @@ function SoundKit.book(title: string): any
 			channel = o.on or Desk.zone(o.at)
 			heard = hearing((o.at - workspace.CurrentCamera.CFrame.Position).Magnitude, r.reach or 60)
 		end
-		if vol * heard < 0.02 then
+		if vol * heard < 0.02 or mix[bus] == 0 then
 			return
 		end
 		-- too soon after the same sound, unless this one is clearly closer (eight pairs of feet at once)
 		local t = os.clock()
+		-- A whole classroom boards at once. Retain the wing gap and limit
+		-- the combined patter independently of the crew's own boots.
+		local foot = title == "folk" and r.group == "step"
+		if foot and t - lastFoot < 0.19 then
+			return
+		end
 		local key = r.once or name
 		if t - (lastPlay[key] or -9) < (r.gap or 0.03) and (r.once or vol * heard < (lastLoud[key] or 0) * 1.25) then
 			return
@@ -462,6 +481,21 @@ function SoundKit.book(title: string): any
 			worn[key] = if t - (lastPlay[key] or -99) > 10 then 1 else math.max((worn[key] or 1) * 0.8, floor)
 			vol *= worn[key]
 		end
+		local level = vol * (0.966 + math.random() * 0.068)
+		local started = false
+		local j = r.jitter or 0.023
+		local pitch = (o.pitch or 1) * (1 + (math.random() * 2 - 1) * j)
+		for _, l in r.layers do
+			if not l.chance or math.random() < l.chance then
+				started = layer(bus, l, r, o, channel, level, heard, pitch) or started
+			end
+		end
+		if not started then
+			return
+		end
+		if foot then
+			lastFoot = t
+		end
 		lastPlay[key], lastLoud[key] = t, vol * heard
 		played[name] = (played[name] or 0) + 1
 		if r.duck then
@@ -470,14 +504,6 @@ function SoundKit.book(title: string): any
 		local watch = SoundKit.watch
 		if watch then
 			watch(name, vol * heard, channel)
-		end
-		vol *= 0.966 + math.random() * 0.068
-		local j = r.jitter or 0.023
-		local pitch = (o.pitch or 1) * (1 + (math.random() * 2 - 1) * j)
-		for _, l in r.layers do
-			if not l.chance or math.random() < l.chance then
-				layer(bus, l, r, o, channel, vol, heard, pitch)
-			end
 		end
 	end
 
@@ -565,7 +591,7 @@ function SoundKit.stream(loop: Take, options: Loop?): Stream
 
 	local function volume(i: number, k: number)
 		local want = math.clamp(k * v * trim * gain(group, bus), 0, 10)
-		if math.abs(want - set[i]) > 0.002 then
+		if math.abs(want - set[i]) > 0.002 or (want == 0 and set[i] ~= 0) then
 			set[i] = want
 			both[i].Volume = want
 		end
@@ -716,7 +742,7 @@ function SoundKit.step(dt: number)
 				k = math.min(k, (v.long - age) / v.fall)
 			end
 			local now = math.clamp(v.level * gain(v.group, v.bus) * k, 0, 10)
-			if math.abs(now - v.set) > 0.002 + v.set * 0.01 then
+			if math.abs(now - v.set) > 0.002 + v.set * 0.01 or (now == 0 and v.set ~= 0) then
 				v.set = now
 				v.player.Volume = now
 			end

@@ -35,6 +35,11 @@ return function(t)
 			}
 		end)
 		local doc = fs.readFile("docs/sounds.md")
+		local groups = {}
+		for key in string.gmatch(fs.readFile("src/client/Sounds/Library.luau"), "\n\t([%w_]+) = {") do
+			t.ok(not groups[key], "duplicate recording group " .. key)
+			groups[key] = true
+		end
 		local rows, checked = {}, {}
 		for name, group, cuts, state in
 			string.gmatch(doc, "\n| `([%w_/]+)` | (%w+) | [^|]+ | [^|]+ | ([^|]+) | (%w+) |")

@@ -39,6 +39,7 @@ local timber = Kit.stream(L.timber, { on = "cabin", low = 3600 })
 local neon = Kit.stream(L.neon, { on = "out", low = 2800 })
 local transformer = Kit.stream(L.transformer, { on = "cabin", low = 1000 })
 local burner = Kit.stream(L.burner, { on = "cabin", low = 5300 })
+local diesel = Kit.stream(L.diesel, { bus = "Engine", on = "cabin", high = 80, low = 1800 })
 local motor = Kit.stream(L.motor, { bus = "Engine", on = "cabin" })
 local exhaust = Kit.stream(L.exhaust, { bus = "Engine", on = "out" })
 local wheels = Kit.stream(L.wheels, { bus = "Engine", on = "out" })
@@ -65,6 +66,7 @@ Trip.beds = {
 	neon = neon,
 	transformer = transformer,
 	burner = burner,
+	diesel = diesel,
 	motor = motor,
 	exhaust = exhaust,
 	wheels = wheels,
@@ -228,7 +230,8 @@ local function kids(say: Say, dt: number, now: any, inside: number)
 			say(
 				if want == "asleep"
 					then "kid_snore"
-					elseif want == "cold" or want == "frozen" then "kid_shiver"
+					elseif fig.f and fig.f.cold then "kid_sniff"
+					elseif fig.frozen or want == "cold" or want == "frozen" then "kid_shiver"
 					elseif want == "fight" then "kid_squabble"
 					elseif want == "scared" or weather > 0.6 then "kid_whimper"
 					elseif want then "kid_ask"
@@ -393,6 +396,10 @@ function Trip.step(say: Say, dt: number, now: any, swing: number)
 	motor.pitch(box.turn * (if sick then 0.94 else 1))
 	motor.low(3400 - 2500 * clamp((at.Z + 17) / 40, 0, 1))
 	motor.move(v3(0, 1, -23), 60)
+	-- Interior under load. The clutch takes the strain off before each shift.
+	diesel.level(runs * hush * box.load * (0.115 + 0.045 * visual), 0.24)
+	diesel.pitch(0.72 + 0.24 * box.turn)
+	diesel.move(v3(0, -1, -13), 68)
 	exhaust.level(runs * (0.14 + 0.16 * box.load + 0.04 * visual) * hush, 0.25)
 	exhaust.pitch(box.turn * 0.97)
 	exhaust.move(v3(3, -1.2, 26), 130)

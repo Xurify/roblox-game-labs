@@ -16,7 +16,16 @@ local AHEAD = Vector3.new(0, 5, -44)
 
 local Recipes: { [string]: Recipe } = {
 	-- ------------------------------------------------------------ the bus
-	engine_start = { on = "cabin", once = "start", gap = 2, layers = { { s = "catch", vol = 0.42 } } },
+	engine_start = {
+		on = "cabin",
+		once = "start",
+		gap = 2,
+		layers = {
+			{ s = "turnkey", vol = 0.16, pitch = 0.91 },
+			{ s = "ignition", vol = 0.39, at = 0.14, pitch = 0.88, fall = 0.45 },
+			{ s = "catch", vol = 0.17, at = 0.27, pitch = 0.94, low = 1600, fall = 0.55 },
+		},
+	},
 	engine_cough = {
 		on = "cabin",
 		once = "start",
@@ -40,7 +49,10 @@ local Recipes: { [string]: Recipe } = {
 		on = "cabin",
 		gap = 0.5,
 		jitter = 0.05,
-		layers = { { s = "lever", vol = 0.13, pitch = 0.75, low = 2600 } },
+		layers = {
+			{ s = "gearshift", vol = 0.18, pitch = 0.9, low = 4600 },
+			{ s = "lever", vol = 0.10, pitch = 0.71, low = 1700, at = 0.095 },
+		},
 	},
 	brake = {
 		on = "cabin",
@@ -580,7 +592,7 @@ local Recipes: { [string]: Recipe } = {
 		group = "amb",
 		gap = 3,
 		layers = {
-			{ s = "creak", vol = 0.16, pitch = 0.68, low = 1250 },
+			{ s = "creak", vol = 0.16, pitch = 0.84, low = 1450 },
 			{ s = "drip", vol = 0.18, at = 0.72, pitch = 0.72 },
 		},
 	},

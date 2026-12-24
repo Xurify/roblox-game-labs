@@ -199,7 +199,17 @@ local Bus: { [string]: Recipe } = {
 		reach = 90,
 		layers = { { s = "doorhiss", vol = 0.3 }, { s = "doorslam", vol = 0.5, at = 0.36 } },
 	},
-	bus_horn = { gap = 0.5, reach = 300, jitter = 0.03, duck = 0.4, layers = { { s = "horn", vol = 0.62 } } },
+	bus_horn = {
+		gap = 0.5,
+		reach = 300,
+		jitter = 0.03,
+		duck = 0.4,
+		layers = {
+			{ s = "horn", vol = 0.49, pitch = 0.96, low = 4700 },
+			{ s = "oldhorn", vol = 0.22, pitch = 0.88, at = 0.033, low = 3000 },
+			{ s = "windowshake", vol = 0.08, at = 0.09, pitch = 0.84, cut = 0.47 },
+		},
+	},
 	-- it sinks into its springs when it stands
 	bus_dip = {
 		on = "cabin",
@@ -345,8 +355,8 @@ local Bus: { [string]: Recipe } = {
 		on = "cabin",
 		group = "big",
 		layers = {
-			{ s = "pop", vol = 0.53, pitch = 0.65 },
-			{ s = "airbrake", vol = 0.4, at = 0.05, pitch = 1.3 },
+			{ s = "tyredrop", vol = 0.46, pitch = 0.69 },
+			{ s = "pressure", vol = 0.38, at = 0.035, pitch = 1.22 },
 			{ s = "thud", vol = 0.4, at = 0.5, pitch = 0.7 },
 			{ s = "windowshake", vol = 0.3, at = 0.55 },
 		},
@@ -474,7 +484,15 @@ local Bus: { [string]: Recipe } = {
 		},
 	},
 	kid_warm = { gap = 1, layers = { { s = "sigh", vol = 0.24, pitch = 1.5, cut = 1, fall = 0.3 } } },
-	kid_sneeze = { gap = 1, jitter = 0.08, layers = { { s = "sneeze", vol = 0.3, pitch = 1.75 } } },
+	kid_sneeze = {
+		once = "sneeze",
+		gap = 0.65,
+		jitter = 0.05,
+		layers = {
+			{ s = "sneeze", vol = 0.25, pitch = 1.42, low = 4800 },
+			{ s = "sniff", vol = 0.105, pitch = 1.19, at = 0.82, low = 3800 },
+		},
+	},
 	kid_care = { gap = 0.3, jitter = 0.04, layers = { { s = "coo", vol = 0.2, pitch = 1.35 } } },
 	kid_wrong = {
 		group = "sign",
@@ -508,7 +526,10 @@ local Bus: { [string]: Recipe } = {
 		reach = 30,
 		gap = 1,
 		jitter = 0.06,
-		layers = { { s = "baby", vol = 0.1, pitch = 1.3, low = 2200 } },
+		layers = {
+			{ s = "breathy", vol = 0.105, pitch = 1.69, low = 1600 },
+			{ s = "purr", vol = 0.09, pitch = 1.18, at = 0.08, low = 2200 },
+		},
 	},
 	kid_murmur = {
 		group = "folk",
@@ -525,7 +546,10 @@ local Bus: { [string]: Recipe } = {
 		reach = 26,
 		gap = 2.4,
 		jitter = 0.05,
-		layers = { { s = "snore", vol = 0.1, pitch = 1.35 } },
+		layers = {
+			{ s = "snore", vol = 0.105, pitch = 1.25 },
+			{ s = "purr", vol = 0.072, at = 0.17, pitch = 0.92, low = 1400 },
+		},
 	},
 	-- what the figures ask for themselves, better than the nearest old recording (Sound.luau)
 	folk_knock = {
@@ -537,7 +561,13 @@ local Bus: { [string]: Recipe } = {
 		layers = { { s = "glasstap", vol = 0.55 }, { s = "pane", vol = 0.16, cut = 0.23, low = 950, at = 0.016 } },
 	},
 	folk_sigh = { group = "folk", reach = 65, layers = { { s = "sigh", vol = 0.23, pitch = 1.16 } } },
-	folk_sneeze = { gap = 0.6, jitter = 0.08, reach = 55, layers = { { s = "sneeze", vol = 0.28, pitch = 1.65 } } },
+	folk_sneeze = {
+		once = "sneeze",
+		gap = 0.65,
+		jitter = 0.05,
+		reach = 55,
+		layers = { { s = "sneeze", vol = 0.24, pitch = 1.39, low = 4650 }, { s = "cloth", vol = 0.085, at = 0.18 } },
+	},
 	folk_giggle = { gap = 0.4, jitter = 0.08, reach = 55, layers = { { s = "giggle", vol = 0.2, pitch = 1.2 } } },
 	folk_plop = {
 		gap = 0.2,
@@ -1397,7 +1427,11 @@ local Bus: { [string]: Recipe } = {
 	kid_yawn = {
 		group = "folk",
 		gap = 1.8,
-		layers = { { s = "breath", vol = 0.13 }, { s = "sigh", vol = 0.18, pitch = 1.34, at = 0.14, low = 2600 } },
+		layers = {
+			{ s = "breath", vol = 0.13 },
+			{ s = "breathy", vol = 0.13, pitch = 1.51, at = 0.14, low = 1900 },
+			{ s = "sigh", vol = 0.09, pitch = 1.33, at = 0.53, low = 2200 },
+		},
 	},
 	kid_sniff = {
 		group = "folk",
@@ -1415,7 +1449,13 @@ local Bus: { [string]: Recipe } = {
 		gap = 2,
 		layers = { { s = "coo", vol = 0.15, pitch = 1.12 }, { s = "baby", vol = 0.15, at = 0.26 } },
 	},
-	kid_whimper = { group = "folk", layers = { { s = "coo", vol = 0.14, pitch = 0.83, low = 2050 } } },
+	kid_whimper = {
+		group = "folk",
+		layers = {
+			{ s = "coo", vol = 0.14, pitch = 0.83, low = 2050 },
+			{ s = "snivel", vol = 0.09, at = 0.14, pitch = 1.09, low = 2150 },
+		},
+	},
 	kid_ask = { group = "folk", layers = { { s = "coo", vol = 0.16, pitch = 1.2 } } },
 	say_boss = {
 		group = "folk",

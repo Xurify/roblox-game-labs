@@ -14,7 +14,7 @@ Two microphones on a 1934 car provide the idle and rear exhaust. The gearbox, en
 
 ## Checks
 
-Run `bash scripts/demo.sh Sounds 360` in the game directory for the isolated AudioAnalyzer pass. Run `bash scripts/play.sh sound-trip 460 'first = true'` for the normal trip. The general lab counter only sees legacy Sound instances. Use the separate `lab/sound_play.py` probe for the AudioPlayer mix, starts, active beds and frame cost. The coverage test reads the cue register below, actual recipes, kit and sign calls, contract Part B, the trouble list, water, state transitions, character variants and dialogue names.
+Run `bash scripts/demo.sh Sounds 360` in the game directory for the isolated AudioAnalyzer pass. Run `bash scripts/play.sh sound-trip 460 'first = true'` for the normal trip. The general lab counter sees legacy Sound instances and reads only one recipe book. Use the separate `lab/sound_play.py` probe for the AudioPlayer mix, starts, active beds and frame cost. The coverage test reads the cue register below, actual recipes, kit and sign calls, contract Part B, the trouble list, water, state transitions, character variants and dialogue names.
 
 ## Cue register
 
@@ -22,85 +22,86 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 
 | Cue | Group | When | Intended feel | Recordings in order | State |
 |---|---|---|---|---|---|
-| `arrive_brake` | Engine | Drive / arrive brake | mass and inertia | brakesqueak, bench, brakesqueak, windowshake | layered |
-| `arrive_silence` | Engine | Drive / arrive silence | mass and inertia | relay, relay | layered |
-| `body_creak` | Engine | Drive / body creak | timber under torsion | creak, bench | layered |
+| `arrive_brake` | Engine | Final 2.2 seconds before a stop | mass and inertia | brakesqueak, bench, brakesqueak, windowshake | layered |
+| `arrive_silence` | Engine | First quiet second standing still | mass and inertia | relay, relay | layered |
+| `body_creak` | Engine | Bus leans into a turn | timber under torsion | creak, bench | layered |
 | `break_boil` | Engine | Ride / break boil | mechanical distress | steam, ratchet | layered |
 | `break_door` | Engine | Ride / break door | mechanical distress | doorclunk, chain, creak | layered |
 | `break_lamps` | Engine | Ride / break lamps | mechanical distress | crackwood, cups, breaker | layered |
-| `break_tyre` | Engine | Ride / break tyre | mechanical distress | pop, airbrake, thud, windowshake | layered |
+| `break_tyre` | Engine | Ride / break tyre | mechanical distress | tyredrop, pressure, thud, windowshake | layered |
 | `bump` | Engine | Ride / bump | mass and inertia | thud, windowshake, bench, cups | layered |
-| `bus_dip` | Engine | Moments / bus dip | mass and inertia | spring, bench, windowshake | layered |
+| `bus_dip` | Engine | Springs compress | mass and inertia | spring, bench, windowshake | layered |
 | `bus_door_open` | Engine | Ride / bus door open | mass and inertia | doorclunk, doorair, doorclunk | layered |
 | `bus_door_shut` | Engine | Ride / bus door shut | mass and inertia | doorhiss, doorslam | layered |
-| `bus_down` | Engine | Moments / bus down | mass and inertia | windowboom, bench, cups, airbrake | layered |
-| `bus_horn` | Engine | Ride / bus horn | recognisable from the yard | horn | single |
-| `cobbles` | Engine | Bed / cobbles | mass and inertia | cobbles | loop |
-| `engine_cough` | Engine | Moments / engine cough | mass and inertia | cough, catch | layered |
-| `engine_off` | Engine | Drive / engine off | mass and inertia | cough, keys | layered |
-| `engine_rev` | Engine | Moments / engine rev | mass and inertia | lever, airbrake | layered |
-| `engine_start` | Engine | Drive / engine start | mass and inertia | catch | single |
-| `exhaust` | Engine | Bed / exhaust | a soft uneven pulse at the rear | exhaust | loop |
-| `gear` | Engine | Drive / gear | a short mechanical catch | lever | single |
-| `hiss` | Engine | Drive / hiss | the bus settling | airbrake, bench | layered |
+| `bus_down` | Engine | Bus lands | mass and inertia | windowboom, bench, cups, airbrake | layered |
+| `bus_horn` | Engine | Driver sounds the horn | recognisable from the yard | horn, oldhorn, windowshake | layered |
+| `cobbles` | Engine | Hill road under the back axle | roughness through the floor | cobbles | loop |
+| `diesel` | Engine | Pulling under load or accelerating | strain below the bonnet | diesel | loop |
+| `engine_cough` | Engine | Cold start in the workshop | a reluctant start | cough, catch | layered |
+| `engine_off` | Engine | Driver leaves the parked bus | a last shudder | cough, keys | layered |
+| `engine_rev` | Engine | Lever moves into drive | mass and inertia | lever, airbrake | layered |
+| `engine_start` | Engine | Starter turns over | a heavy flywheel catching | turnkey, ignition, catch | layered |
+| `exhaust` | Engine | At the tailpipe while running | a soft uneven pulse at the rear | exhaust | loop |
+| `gear` | Engine | Gearbox shifts up | a short mechanical catch | gearshift, lever | layered |
+| `hiss` | Engine | Bus comes to rest | the bus settling | airbrake, bench | layered |
 | `kettle_off` | Engine | Ride / kettle off | mass and inertia | airbrake | single |
 | `kettle_on` | Engine | Ride / kettle on | mass and inertia | relay, steam | layered |
 | `kettle_ready` | Engine | Ride / kettle ready | mass and inertia | steam | single |
 | `lever_ready` | Engine | Ride / lever ready | mass and inertia | deskbell, deskbell | layered |
-| `motor` | Engine | Bed / motor | steady idle under load | motor | loop |
-| `rattle` | Engine | Bed / rattle | a worn chassis | rattle | loop |
-| `suspension` | Engine | Drive / suspension | mass and inertia | spring, windowshake | layered |
+| `motor` | Engine | Under the bonnet while running | steady idle under load | motor | loop |
+| `rattle` | Engine | Cabin over bumps and bends | a worn chassis | rattle | loop |
+| `suspension` | Engine | After a strong shake or bend | springs settling | spring, windowshake | layered |
 | `to_boat` | Engine | Moments / to boat | mass and inertia | lever, splashbig, rubber, airbrake, rubber, ratchet, rubber, pop, steam, chorus | layered |
 | `to_wheels` | Engine | Moments / to wheels | mass and inertia | lever, airbrake, rubber, ratchet, splashbig, thud, bench | layered |
-| `wheels` | Engine | Bed / wheels | speed without a whine | wheels | loop |
-| `windows` | Engine | Bed / windows | glass held loosely | windows | loop |
-| `bridge_in` | Weather | Moments / bridge in | instant shelter | whoosh, windowboom, drip, drip | layered |
-| `burner` | Weather | Bed / burner | distance and shelter | burner | loop |
-| `crickets` | Weather | Bed / crickets | still evening | crickets | loop |
-| `doves` | Weather | Bed / doves | distance and shelter | doves | loop |
+| `wheels` | Engine | Road speed with the wheels down | speed without a whine | wheels | loop |
+| `windows` | Engine | Loose glass at speed and in storms | glass held loosely | windows | loop |
+| `bridge_in` | Weather | Entering cover | instant shelter | whoosh, windowboom, drip, drip | layered |
+| `burner` | Weather | Fire aboard the bus | close, urgent crackles | burner | loop |
+| `crickets` | Weather | Evening on the hills | still evening | crickets | loop |
+| `doves` | Weather | Drawing up at Lantern House | a quiet welcome | doves | loop |
 | `drip` | Weather | Drive / drip | distance and shelter | drip | single |
-| `fields` | Weather | Bed / fields | leaves in a light breeze | fields | loop |
-| `fire` | Weather | Bed / fire | a warm stove | fire | loop |
-| `gusts` | Weather | Bed / gusts | air over the roof | gusts | loop |
-| `hall` | Weather | Bed / hall | air in a tall room | hall | loop |
+| `fields` | Weather | Quiet open country | leaves in a light breeze | fields | loop |
+| `fire` | Weather | Workshop stove as Lou waves | a warm stove | fire | loop |
+| `gusts` | Weather | Wind along the road | air over the roof | gusts | loop |
+| `hall` | Weather | In the workshop or under cover | air in a tall room | hall | loop |
 | `hall_bang` | Weather | Drive / hall bang | distance and shelter | bang | single |
-| `howl` | Weather | Bed / howl | wind forcing its way in | howl | loop |
-| `hull` | Weather | Bed / hull | water against pontoons | hull | loop |
+| `howl` | Weather | Storm closing on the roof | wind forcing its way in | howl | loop |
+| `hull` | Weather | Water against the floating bus | water against pontoons | hull | loop |
 | `low_arch` | Weather | Road / low arch | passing in the mist | spring, bench, windowshake | layered |
 | `low_curtain` | Weather | Road / low curtain | passing in the mist | rings, cloth | layered |
-| `low_drip` | Weather | Road / low drip | passing in the mist | drip, drip | layered |
+| `low_drip` | Weather | Water in the mist | small movement in the mist | drip, drip | layered |
 | `low_hat` | Weather | Road / low hat | passing in the mist | hat, pop, giggle | layered |
 | `low_lamp` | Weather | Road / low lamp | passing in the mist | screw, relay, cup | layered |
 | `low_phone` | Weather | Road / low phone | passing in the mist | telephone, telephone | layered |
 | `low_pickup` | Weather | Road / low pickup | passing in the mist | clack, static | layered |
 | `low_swing` | Weather | Road / low swing | passing in the mist | swing | single |
-| `neon` | Weather | Bed / neon | distance and shelter | neon | loop |
-| `rainground` | Weather | Bed / rainground | exposed to open rain | rainground | loop |
-| `rainroof` | Weather | Bed / rainroof | safe under timber | rainroof | loop |
-| `river` | Weather | Bed / river | a broad current | river | loop |
+| `neon` | Weather | Petrol pump during a fuel stop | a lonely lit pump | neon | loop |
+| `rainground` | Weather | Rain outside the door | exposed to open rain | rainground | loop |
+| `rainroof` | Weather | Rain heard in the cabin | safe under timber | rainroof | loop |
+| `river` | Weather | Near water on the route | a broad current | river | loop |
 | `siren` | Weather | Moments / siren | warning from far away | siren | single |
-| `storm` | Weather | Bed / storm | something gaining from behind | storm | loop |
-| `storm_bridge` | Weather | Storm / storm bridge | pressure building | creak, drip | layered |
+| `storm` | Weather | Low lead or wave ahead | something gaining from behind | storm | loop |
+| `storm_bridge` | Weather | Reaching the covered bridge | a receding echo | creak, drip | layered |
 | `storm_carry` | Weather | Moments / storm carry | pressure building | whoosh, giggle | layered |
 | `storm_caught_kid` | Weather | Storm / storm caught kid | pressure building | cloth, splash, gasp | layered |
 | `storm_closes` | Weather | Storm / storm closes | pressure building | boom, windowshake | layered |
-| `storm_drip` | Weather | Storm / storm drip | pressure building | drip, drip | layered |
-| `storm_flash` | Weather | Storm / storm flash | a split in the sky | crackwood | single |
-| `storm_free` | Weather | Moments / storm free | a breath of relief | whoosh, airbrake, chorus | layered |
-| `storm_hand` | Weather | Moments / storm hand | sticky glass | pane, squish | layered |
-| `storm_hit` | Weather | Moments / storm hit | weight against the windows | thunder, windowboom, windowshake, gasp | layered |
-| `storm_letgo` | Weather | Moments / storm letgo | rubber losing suction | rubber, pop | layered |
+| `storm_drip` | Weather | Water falling from the bridge | space beneath a tall roof | drip, drip | layered |
+| `storm_flash` | Weather | When lightning flashes | a split in the sky | crackwood | single |
+| `storm_free` | Weather | Breaking free of the storm | a breath of relief | whoosh, airbrake, chorus | layered |
+| `storm_hand` | Weather | Hand presses against a window | sticky glass | pane, squish | layered |
+| `storm_hit` | Weather | Storm strikes the bodywork | weight against the windows | thunder, windowboom, windowshake, gasp | layered |
+| `storm_letgo` | Weather | Hand releases the glass | rubber losing suction | rubber, pop | layered |
 | `storm_tears` | Weather | Storm / storm tears | pressure building | sheetwind, tear | layered |
-| `storm_thunder` | Weather | Storm / storm thunder | pressure building | thunder | single |
-| `thunder_far` | Weather | Drive / thunder far | distance and shelter | boom | single |
-| `thunder_near` | Weather | Drive / thunder near | distance and shelter | thunder | single |
-| `timber` | Weather | Bed / timber | distance and shelter | timber | loop |
-| `transformer` | Weather | Bed / transformer | distance and shelter | transformer | loop |
+| `storm_thunder` | Weather | After the flash, at its position | pressure building | thunder | single |
+| `thunder_far` | Weather | Storm still behind the bus | mass behind the bus | boom | single |
+| `thunder_near` | Weather | Weather over 70 percent | a broad crack overhead | thunder | single |
+| `timber` | Weather | Rain striking wood above | dry shelter above the seats | timber | loop |
+| `transformer` | Weather | Hitchhiker at the radio | interference near the radio | transformer | loop |
 | `water_float` | Weather | Water / water float | depth and motion | rubber, pop | layered |
 | `water_ford` | Weather | Water / water ford | depth and motion | splashbig, splashbig | layered |
 | `water_lap` | Weather | Water / water lap | depth and motion | slosh | single |
 | `water_puddle` | Weather | Water / water puddle | depth and motion | splashbig, puddle | layered |
-| `wind` | Weather | Bed / wind | air through a crack | wind | loop |
+| `wind` | Weather | Moving through open country | air through a crack | wind | loop |
 | `blanket_off` | Hands | Ride / blanket off | weight in the paws | blanket, slosh | layered |
 | `clink` | Hands | Moments / clink | weight in the paws | cups, cup | layered |
 | `coffee` | Hands | Moments / coffee | weight in the paws | clack, pour, cup, spoon | layered |
@@ -108,25 +109,25 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `curtain` | Hands | Ride / curtain | weight in the paws | rings, cloth | layered |
 | `danger_fire` | Hands | Ride / danger fire | early warning | match, ticks | layered |
 | `danger_fire_breath` | Hands | Dangers / danger fire breath | early warning | whoosh, crackwood | layered |
-| `danger_fire_foam` | Hands | Dangers / danger fire foam | early warning | foam, pressure | layered |
-| `danger_fire_hiss` | Hands | Dangers / danger fire hiss | early warning | pressure, relay | layered |
+| `danger_fire_foam` | Hands | Dangers / danger fire foam | a sudden blanket of foam | foam, pressure | layered |
+| `danger_fire_hiss` | Hands | Dangers / danger fire hiss | escaping pressure | pressure, relay | layered |
 | `danger_fire_on` | Hands | Dangers / danger fire on | early warning | match, ticks | layered |
 | `danger_fire_pop` | Hands | Dangers / danger fire pop | early warning | crackwood | single |
 | `danger_friend` | Hands | Ride / danger friend | early warning | coo | single |
 | `danger_hitch_again` | Hands | Dangers / danger hitch again | early warning | static, growl, static | layered |
-| `danger_hitch_hum` | Hands | Dangers / danger hitch hum | uncertain radio reception | static, growl, static | layered |
+| `danger_hitch_hum` | Hands | Interference from the hitchhiker | uncertain radio reception | static, growl, static | layered |
 | `danger_hitch_roof` | Hands | Dangers / danger hitch roof | early warning | windowboom, windowshake, foot | layered |
 | `danger_hitch_seen` | Hands | Dangers / danger hitch seen | early warning | sheetwind, deskbell | layered |
 | `danger_hitch_step` | Hands | Dangers / danger hitch step | early warning | puddle, giant | layered |
 | `danger_hitchhiker` | Hands | Ride / danger hitchhiker | early warning | sheetwind, deskbell | layered |
 | `danger_kind` | Hands | Ride / danger kind | early warning | coo | single |
-| `danger_knock` | Hands | Dangers / danger knock | early warning | knock, pane | layered |
+| `danger_knock` | Hands | Finger meets the glass | a finger outside the window | knock, pane | layered |
 | `danger_marshmallow` | Hands | Dangers / danger marshmallow | early warning | pop, squish | layered |
 | `danger_right` | Hands | Ride / danger right | early warning | sigh | single |
 | `danger_tapper` | Hands | Ride / danger tapper | early warning | glasstap, glasstap, glasstap | layered |
 | `danger_tapper_in` | Hands | Dangers / danger tapper in | early warning | pane, whoosh, gasp | layered |
 | `danger_tapper_oh` | Hands | Dangers / danger tapper oh | early warning | coo, cloth | layered |
-| `danger_tapper_sneeze` | Hands | Dangers / danger tapper sneeze | early warning | sneeze | single |
+| `danger_tapper_sneeze` | Hands | Dangers / danger tapper sneeze | early warning | sneeze, sniff | layered |
 | `danger_wrong` | Hands | Ride / danger wrong | early warning | windowboom, gasp, cups | layered |
 | `gate_knock` | Hands | Ride / gate knock | weight in the paws | knock | single |
 | `getup` | Hands | Ride / getup | weight in the paws | zip, sigh | layered |
@@ -136,15 +137,15 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `lamps_back` | Hands | Trouble / lamps back | weight in the paws | screw, relay, cup | layered |
 | `lamps_fail` | Hands | Trouble / lamps fail | weight in the paws | breaker, relay | layered |
 | `lou_in` | Hands | Moments / lou in | weight in the paws | airbrake, bench | layered |
-| `mess_clean` | Hands | Drive / mess clean | weight in the paws | mop, slosh | layered |
-| `mess_spill` | Hands | Drive / mess spill | weight in the paws | splash, cup | layered |
+| `mess_clean` | Hands | Last stroke removes a spill | weight in the paws | mop, slosh | layered |
+| `mess_spill` | Hands | New spill on the floor | weight in the paws | splash, cup | layered |
 | `mischief_bags` | Hands | Ride / mischief bags | a small giveaway | leather, whoosh, leather | layered |
 | `mischief_fight` | Hands | Ride / mischief fight | a small giveaway | pat, coo, pat, coo | layered |
 | `mischief_honk` | Hands | Ride / mischief honk | a small giveaway | horn, horn | layered |
 | `mischief_spill` | Hands | Ride / mischief spill | a small giveaway | cups, splash | layered |
 | `mischief_window` | Hands | Ride / mischief window | a small giveaway | windowboom | single |
-| `mug_fill` | Hands | Drive / mug fill | weight in the paws | clack, pour | layered |
-| `mug_full` | Hands | Drive / mug full | weight in the paws | spoon, cup | layered |
+| `mug_fill` | Hands | Cocoa starts filling a mug | liquid against enamel | clack, pour | layered |
+| `mug_full` | Hands | Mug reaches capacity | a short clink at the rim | spoon, cup | layered |
 | `no` | Hands | Ride / no | weight in the paws | knob, knob | layered |
 | `nozzle_in` | Hands | Ride / nozzle in | weight in the paws | nozzle, slosh | layered |
 | `nozzle_out` | Hands | Ride / nozzle out | weight in the paws | nozzle | single |
@@ -166,7 +167,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `places_part_on` | Hands | Places / places part on | life beyond the bus | thud, ratchet | layered |
 | `places_school_bell` | Hands | Places / places school bell | life beyond the bus | handbell | single |
 | `point` | Hands | Ride / point | weight in the paws | pop, pat | layered |
-| `prank_box` | Hands | Ride / prank box | surprise without a scare | hinge, thud, hasp, giggle | layered |
+| `prank_box` | Hands | A friend gets stuck in the box | a lid snapping shut | hinge, thud, hasp, giggle | layered |
 | `prank_foam` | Hands | Ride / prank foam | surprise without a scare | foam, giggle | layered |
 | `prank_hat` | Hands | Ride / prank hat | surprise without a scare | hat, pop, giggle | layered |
 | `prank_sat` | Hands | Ride / prank sat | surprise without a scare | fall, bench, giggle | layered |
@@ -175,7 +176,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `rack_dry` | Hands | Ride / rack dry | cloth on a hook | cloth, pullchain | layered |
 | `rack_hang` | Hands | Ride / rack hang | cloth on a hook | rings, blanket, drip | layered |
 | `radio_crackle` | Hands | Ride / radio crackle | weight in the paws | static, static | layered |
-| `ratchet` | Hands | Drive / ratchet | weight in the paws | ratchet | single |
+| `ratchet` | Hands | Tyre repair advances | resistance and release | ratchet | single |
 | `rope` | Hands | Ride / rope | weight in the paws | whoosh, rope, giggle, fall | layered |
 | `station_in` | Hands | Ride / station in | weight in the paws | pumpbell, zap, pumpbell | layered |
 | `station_out` | Hands | Ride / station out | weight in the paws | pumpbell | single |
@@ -212,7 +213,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `trouble_tree_roll` | Hands | Trouble / trouble tree roll | effort and progress | crackwood, bough, giant | layered |
 | `window_open` | Hands | Ride / window open | the seal breaks | windowboom, whoosh | layered |
 | `window_shut` | Hands | Ride / window shut | the seal catches | windowshake, thud | layered |
-| `alien_box` | Voices | Ride / alien box | wet and elastic | hasp, hinge, thud, chatter | layered |
+| `alien_box` | Voices | Alien lands in Lost and Found | a wet landing behind wood | hasp, hinge, thud, chatter | layered |
 | `alien_change` | Voices | Ride / alien change | wet and elastic | whoosh, pop | layered |
 | `alien_got` | Voices | Ride / alien got | wet and elastic | squish, chatter | layered |
 | `alien_hop` | Voices | Ride / alien hop | wet and elastic | squish, bench | layered |
@@ -342,7 +343,7 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `folk_plop` | Voices | Folk / folk plop | a physical reaction | pop, squish | layered |
 | `folk_puff` | Voices | Folk / folk puff | a physical reaction | whoosh, pop | layered |
 | `folk_sigh` | Voices | Folk / folk sigh | a physical reaction | sigh | single |
-| `folk_sneeze` | Voices | Folk / folk sneeze | a physical reaction | sneeze | single |
+| `folk_sneeze` | Voices | Folk / folk sneeze | a physical reaction | sneeze, cloth | layered |
 | `folk_splat` | Voices | Folk / folk splat | a physical reaction | squish, fall | layered |
 | `kid_ask` | Voices | Drive / kid ask | small and near | coo | single |
 | `kid_board` | Voices | Ride / kid board | small and near | plank, plank, leather | layered |
@@ -350,8 +351,8 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `kid_frozen` | Voices | Ride / kid frozen | small and near | cups, ticks, ticks | layered |
 | `kid_give` | Voices | Ride / kid give | small and near | blanket, coo | layered |
 | `kid_help` | Voices | Ride / kid help | small and near | plank, plank, plank | layered |
-| `kid_home` | Voices | Moments / kid home | relief at the doorstep | chorus, stampdown | layered |
-| `kid_hum` | Voices | Drive / kid hum | small and near | baby | single |
+| `kid_home` | Voices | Passenger reaches the front door | relief at the doorstep | chorus, stampdown | layered |
+| `kid_hum` | Voices | Drive / kid hum | small and near | breathy, purr | layered |
 | `kid_in` | Voices | Ride / kid in | small and near | fall, coo | layered |
 | `kid_kerb` | Voices | Ride / kid kerb | small and near | coo, cup | layered |
 | `kid_lay` | Voices | Ride / kid lay | small and near | blanket, bench | layered |
@@ -362,20 +363,20 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `kid_off` | Voices | Ride / kid off | small and near | plank, plank, coo | layered |
 | `kid_packs` | Voices | Ride / kid packs | small and near | zip, leather, coo | layered |
 | `kid_shiver` | Voices | Drive / kid shiver | small and near | breath, cloth | layered |
-| `kid_sneeze` | Voices | Ride / kid sneeze | small and near | sneeze | single |
-| `kid_sniff` | Voices | Drive / kid sniff | small and near | sniff, cloth | layered |
-| `kid_snore` | Voices | Drive / kid snore | asleep against the window | snore | single |
+| `kid_sneeze` | Voices | Ride / kid sneeze | small and near | sneeze, sniff | layered |
+| `kid_sniff` | Voices | Passenger has a blocked nose | a wet little nose | sniff, cloth | layered |
+| `kid_snore` | Voices | Drive / kid snore | asleep against the window | snore, purr | layered |
 | `kid_squabble` | Voices | Drive / kid squabble | small and near | coo, baby | layered |
 | `kid_warm` | Voices | Ride / kid warm | small and near | sigh | single |
 | `kid_wet` | Voices | Ride / kid wet | small and near | slosh, gasp | layered |
-| `kid_whimper` | Voices | Drive / kid whimper | small and near | coo | single |
+| `kid_whimper` | Voices | Drive / kid whimper | small and near | coo, snivel | layered |
 | `kid_wrong` | Voices | Ride / kid wrong | small and near | coo, pat, squish | layered |
-| `kid_yawn` | Voices | Drive / kid yawn | small and near | breath, sigh | layered |
+| `kid_yawn` | Voices | Drowsy passenger yawns | sleepy and close | breath, breathy, sigh | layered |
 | `marge_cord` | Voices | Folk / marge cord | warm and close | pullchain, relay | layered |
 | `marge_glass` | Voices | Folk / marge glass | warm and close | glasstap, glasstap | layered |
 | `me_scare` | Voices | Ride / me scare | warm and close | gasp, windowboom | layered |
 | `nikita_helps` | Voices | Ride / nikita helps | warm and close | clack, splash, chatter | layered |
-| `playground` | Voices | Bed / playground | warm and close | playground | loop |
+| `playground` | Voices | Drawing up at the school | a crowd just beyond the gate | playground | loop |
 | `say_a` | Voices | Ride / say a | a wordless reply | chatter | single |
 | `say_acc` | Voices | Ride / say acc | a wordless reply | giggle | single |
 | `say_aft` | Voices | Ride / say aft | a wordless reply | coo, coo | layered |
@@ -388,12 +389,12 @@ One row per cue. Includes sign names and dispatch targets, dynamic item and dial
 | `say_mch` | Voices | Ride / say mch | a wordless reply | coo, coo | layered |
 | `say_mrg` | Voices | Ride / say mrg | a wordless reply | static, coo, coo, coo, static | layered |
 | `say_rad` | Voices | Ride / say rad | a wordless reply | static, coo, coo, coo, static | layered |
-| `say_slp` | Voices | Ride / say slp | a wordless reply | baby | single |
-| `song` | Voices | Ride / song | company on a long ride | chorus, chorus, baby | layered |
+| `say_slp` | Voices | Ride / say slp | a wordless reply | breathy, purr | layered |
+| `song` | Voices | Everyone responds together | company on a long ride | chorus, chorus, baby | layered |
 | `thief_back` | Voices | Ride / thief back | warm and close | zip | single |
 | `thief_gone` | Voices | Ride / thief gone | warm and close | zip, sigh | layered |
 | `thief_take` | Voices | Ride / thief take | warm and close | pullchain, zip | layered |
-| `walla` | Voices | Bed / walla | many small passengers | walla | loop |
+| `walla` | Voices | Two or more awake passengers | many small passengers | walla | loop |
 | `badge_in` | Signs | Ui / badge in | readable through motion | chain, enamel | layered |
 | `badge_press` | Signs | Ui / badge press | readable through motion | enamel, knob | layered |
 | `badge_touch` | Signs | Ui / badge touch | readable through motion | knob | single |
@@ -512,6 +513,7 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/breaker | [9119716802](https://create.roblox.com/store/asset/9119716802) | Switch Circuit Breaker Clicks 2 | ProSoundEffects | 1.115 | 0.298 to 0.620 |
 | bus/breath | [9113586280](https://create.roblox.com/store/asset/9113586280) | Breath Exhale 20 | ProSoundEffects | 2.229 | 0.020 to 0.340 |
 | bus/breath | [9113586144](https://create.roblox.com/store/asset/9113586144) | Breath Exhale 17 | ProSoundEffects | 3.264 | 0.083 to 0.600 |
+| bus/breathy | [9116453396](https://create.roblox.com/store/asset/9116453396) | Male Reaction 1 | ProSoundEffects | 1.393 | 0.032 to 1.094 |
 | bus/catch | [9125657723](https://create.roblox.com/store/asset/9125657723) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 3.642 | 0.933 to 2.960 |
 | bus/catch | [9125657802](https://create.roblox.com/store/asset/9125657802) | Mercedes- Benz 280 Sl Failed Starts Engine S | ProSoundEffects | 3.232 | 1.563 to 3.020 |
 | bus/chain | [9113760225](https://create.roblox.com/store/asset/9113760225) | Chain Movement 3 | ProSoundEffects | 1.172 | 0.660 to 0.900 |
@@ -604,6 +606,9 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/foot | [9114523351](https://create.roblox.com/store/asset/9114523351) | Foot Stomp 2 | ProSoundEffects | 0.455 | 0.000 to 0.300 |
 | bus/foot | [9114523636](https://create.roblox.com/store/asset/9114523636) | Foot Stomp 5 | ProSoundEffects | 0.467 | 0.000 to 0.300 |
 | bus/gasp | [9114013031](https://create.roblox.com/store/asset/9114013031) | Crowd Reaction 1 | ProSoundEffects | 4.576 | 0.460 to 1.760 |
+| bus/gearshift | [9116498925](https://create.roblox.com/store/asset/9116498925) | Mercedes- Benz 280 Sl Gear Shift Movement 9 | ProSoundEffects | 1.114 | 0.235 to 0.670 |
+| bus/gearshift | [9116499192](https://create.roblox.com/store/asset/9116499192) | Mercedes- Benz 280 Sl Gear Shift Movement 13 | ProSoundEffects | 0.682 | 0.134 to 0.487 |
+| bus/gearshift | [9114564801](https://create.roblox.com/store/asset/9114564801) | Gearshift 2 | ProSoundEffects | 8.203 | 1.889 to 2.210 |
 | bus/giant | [9114080709](https://create.roblox.com/store/asset/9114080709) | Dinosaur Footsteps Boomy Thumps 16 | ProSoundEffects | 2.024 | 0.000 to 1.600 |
 | bus/giggle | [9113785260](https://create.roblox.com/store/asset/9113785260) | Child Laughs 2 | ProSoundEffects | 0.935 | 0.060 to 0.510 |
 | bus/giggle | [9113785343](https://create.roblox.com/store/asset/9113785343) | Child Laughs 3 | ProSoundEffects | 1.029 | 0.020 to 0.620 |
@@ -621,6 +626,7 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/hinge | [9120881682](https://create.roblox.com/store/asset/9120881682) | Wood Groan Creak Opening Wood Chest Coffin 5 | ProSoundEffects | 1.070 | 0.063 to 0.621 |
 | bus/horn | [9114661361](https://create.roblox.com/store/asset/9114661361) | Greyhound Bus Horn Honks Short Long 2 | ProSoundEffects | 1.438 | 0.108 to 1.180 |
 | bus/horn | [9114661388](https://create.roblox.com/store/asset/9114661388) | Greyhound Bus Horn Honks Short Long 4 | ProSoundEffects | 1.835 | 0.040 to 1.190 |
+| bus/ignition | [9112994669](https://create.roblox.com/store/asset/9112994669) | 1988 Lincoln Town Car 1 | ProSoundEffects | 2.336 | 0.212 to 1.646 |
 | bus/keys | [9116170262](https://create.roblox.com/store/asset/9116170262) | Keys Grab Set Down 3 | ProSoundEffects | 1.559 | 0.000 to 0.400 |
 | bus/keys | [9116174828](https://create.roblox.com/store/asset/9116174828) | Keys Grab Set Down 24 | ProSoundEffects | 0.938 | 0.000 to 0.500 |
 | bus/knob | [9118728147](https://create.roblox.com/store/asset/9118728147) | Rotary Switch 9 | ProSoundEffects | 1.082 | 0.000 to 0.160 |
@@ -640,6 +646,9 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/nozzle | [9114557224](https://create.roblox.com/store/asset/9114557224) | Gas Pump Nozzle 1 | ProSoundEffects | 1.823 | 0.060 to 0.460 |
 | bus/nozzle | [9114557235](https://create.roblox.com/store/asset/9114557235) | Gas Pump Nozzle 2 | ProSoundEffects | 2.112 | 0.953 to 1.340 |
 | bus/nozzle | [9117966484](https://create.roblox.com/store/asset/9117966484) | Pumping Gas Taking Handle Distant Traffic 1 | ProSoundEffects | 4.011 | 0.980 to 1.400 |
+| bus/oldhorn | [9112917962](https://create.roblox.com/store/asset/9112917962) | 1934 Rolls- Royce 1 | ProSoundEffects | 2.272 | 0.443 to 0.840 |
+| bus/oldhorn | [9112917962](https://create.roblox.com/store/asset/9112917962) | 1934 Rolls- Royce 1 | ProSoundEffects | 2.272 | 1.046 to 1.479 |
+| bus/oldhorn | [9112918045](https://create.roblox.com/store/asset/9112918045) | 1934 Rolls- Royce 2 | ProSoundEffects | 3.680 | 1.135 to 1.499 |
 | bus/pane | [9114594406](https://create.roblox.com/store/asset/9114594406) | Glass Bump 4 | ProSoundEffects | 3.915 | 0.600 to 1.450 |
 | bus/paper | [9125722074](https://create.roblox.com/store/asset/9125722074) | Paper Movement Cu Handling Grabs Flips Wavin | ProSoundEffects | 1.401 | 0.400 to 0.820 |
 | bus/paper | [9118106802](https://create.roblox.com/store/asset/9118106802) | Record Sleeve Pulled Out Back In 9 | ProSoundEffects | 0.898 | 0.130 to 0.290 |
@@ -668,6 +677,8 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/pullchain | [9116215782](https://create.roblox.com/store/asset/9116215782) | Lamp Switch Pull Chain Slow Fast Pulls 12 | ProSoundEffects | 0.953 | 0.120 to 0.620 |
 | bus/pullchain | [9116215322](https://create.roblox.com/store/asset/9116215322) | Lamp Switch Pull Chain Slow Fast Pulls 7 | ProSoundEffects | 1.146 | 0.338 to 1.030 |
 | bus/pumpbell | [9114556826](https://create.roblox.com/store/asset/9114556826) | Gas Pump Bell Cu Metallic Dinging Muted 1 | ProSoundEffects | 1.821 | 0.220 to 1.120 |
+| bus/purr | [9113984526](https://create.roblox.com/store/asset/9113984526) | Creature Purring 5 | ProSoundEffects | 1.181 | 0.045 to 0.872 |
+| bus/purr | [9113984654](https://create.roblox.com/store/asset/9113984654) | Creature Purring 7 | ProSoundEffects | 0.861 | 0.000 to 0.450 |
 | bus/ratchet | [9118047756](https://create.roblox.com/store/asset/9118047756) | Ratchet Wrench Gear Winding 2 | ProSoundEffects | 4.722 | 0.060 to 0.660 |
 | bus/ratchet | [9118047756](https://create.roblox.com/store/asset/9118047756) | Ratchet Wrench Gear Winding 2 | ProSoundEffects | 4.722 | 1.200 to 1.800 |
 | bus/ratchet | [9118046636](https://create.roblox.com/store/asset/9118046636) | Ratchet Wrench Gear Winding 5 | ProSoundEffects | 0.631 | 0.000 to 0.380 |
@@ -701,6 +712,7 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/sneeze | [9119304769](https://create.roblox.com/store/asset/9119304769) | Sneezing Comical 6 | ProSoundEffects | 2.283 | 0.260 to 0.860 |
 | bus/sniff | [9119308485](https://create.roblox.com/store/asset/9119308485) | Sniffs Snorts Cu Sniffling Short Inhales 13 | ProSoundEffects | 1.173 | 0.271 to 0.845 |
 | bus/sniff | [9119307841](https://create.roblox.com/store/asset/9119307841) | Sniffs Snorts Cu Sniffling Short Inhales 9 | ProSoundEffects | 1.216 | 0.366 to 0.740 |
+| bus/snivel | [9113580039](https://create.roblox.com/store/asset/9113580039) | Boy Snivel Whimper 3 | ProSoundEffects | 1.468 | 0.185 to 0.737 |
 | bus/snore | [9113862735](https://create.roblox.com/store/asset/9113862735) | Comic Snoring Male Vocals Steady Pace 5 | ProSoundEffects | 8.306 | 3.468 to 5.380 |
 | bus/splash | [9117944976](https://create.roblox.com/store/asset/9117944976) | Puddle Splash 2 | ProSoundEffects | 2.320 | 0.000 to 0.600 |
 | bus/splashbig | [9117942473](https://create.roblox.com/store/asset/9117942473) | Puddle Impact Big Puddle Splash Footsteps 20 | ProSoundEffects | 2.371 | 0.000 to 0.900 |
@@ -732,6 +744,10 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bus/thunder | [9120016037](https://create.roblox.com/store/asset/9120016037) | Thunder Cracks Big Rumbling Blasts Booming 1 | ProSoundEffects | 8.783 | 0.440 to 3.840 |
 | bus/thunder | [9120016241](https://create.roblox.com/store/asset/9120016241) | Thunder Cracks Big Rumbling Blasts Booming 4 | ProSoundEffects | 11.766 | 0.400 to 3.400 |
 | bus/ticks | [9113958302](https://create.roblox.com/store/asset/9113958302) | Crab Feet Comic 1 | ProSoundEffects | 1.456 | 0.600 to 1.100 |
+| bus/turnkey | [9116176570](https://create.roblox.com/store/asset/9116176570) | Keys Insert Into Ignition 2 | ProSoundEffects | 2.707 | 0.000 to 0.420 |
+| bus/turnkey | [9116176570](https://create.roblox.com/store/asset/9116176570) | Keys Insert Into Ignition 2 | ProSoundEffects | 2.707 | 0.307 to 0.737 |
+| bus/tyredrop | [9120066669](https://create.roblox.com/store/asset/9120066669) | Tire Drop Bounce 2 | ProSoundEffects | 2.077 | 0.070 to 0.302 |
+| bus/tyredrop | [9120066669](https://create.roblox.com/store/asset/9120066669) | Tire Drop Bounce 2 | ProSoundEffects | 2.077 | 0.520 to 0.710 |
 | bus/whoosh | [9126229255](https://create.roblox.com/store/asset/9126229255) | Whoosh By Fast Airy Swooshing Whipping Thuds | ProSoundEffects | 1.019 | 0.093 to 0.490 |
 | bus/whoosh | [9120972321](https://create.roblox.com/store/asset/9120972321) | Wood Whoosh Slicing Air Quick Swings 4 | ProSoundEffects | 0.561 | 0.063 to 0.300 |
 | bus/windowboom | [9120761249](https://create.roblox.com/store/asset/9120761249) | Window Rattle 11 | ProSoundEffects | 2.624 | 0.183 to 1.350 |
@@ -748,6 +764,7 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 | bed/burner | [9112780438](https://create.roblox.com/store/asset/9112780438) | Fireplace Constant Burning Flame 2 | ProSoundEffects | 36.011 | 4.000 to 19.900 |
 | bed/cobbles | [9112886518](https://create.roblox.com/store/asset/9112886518) | Tires Cobblestones 2 | ProSoundEffects | 33.998 | 0.600 to 33.000 |
 | bed/crickets | [9112764558](https://create.roblox.com/store/asset/9112764558) | Crickets Night 2 | ProSoundEffects | 36.011 | 0.500 to 35.981 |
+| bed/diesel | [9112735582](https://create.roblox.com/store/asset/9112735582) | 1982 Diesel Dump Truck 2 | ProSoundEffects | 33.057 | 0.840 to 21.440 |
 | bed/doves | [9113444270](https://create.roblox.com/store/asset/9113444270) | Birds Doves Coo Fly By Wing Flaps Squeaks 2 | ProSoundEffects | 14.852 | 1.000 to 13.750 |
 | bed/exhaust | [9112919458](https://create.roblox.com/store/asset/9112919458) | 1934 Rolls- Royce 1 | ProSoundEffects | 46.016 | 2.000 to 44.000 |
 | bed/fields | [9116258071](https://create.roblox.com/store/asset/9116258071) | Leaves Rustle Wind Blowing Through Trees 1 | ProSoundEffects | 75.773 | 0.500 to 74.000 |
@@ -836,43 +853,30 @@ Roblox Creator Store metadata checked on 2026-12-24. Each asset is published, fr
 
 ## Proposed player settings patch
 
-Outside sound ownership. Apply from the repository root to expose all groups on a second sheet. This patch has only been checked for applicability.
+Outside sound ownership. Save the diff as player-settings.diff and run `git apply --unidiff-zero player-settings.diff` from the repository root to expose all groups on a second sheet. This patch has only been checked for applicability.
 
 ```diff
 --- a/games/the-bus-game/src/shared/Words.luau
 +++ b/games/the-bus-game/src/shared/Words.luau
-@@ -192,4 +192,8 @@
- 	set_title = "Settings",
- 	set_sound = "Sound",
+@@ -193,0 +194,4 @@
 +	set_engine = "Engine",
 +	set_weather = "Weather",
 +	set_hands = "Hands",
 +	set_signs = "Signs",
- 	set_music = "Music",
- 	set_voices = "Kid voices",
 --- a/games/the-bus-game/src/client/Ui/Board.luau
 +++ b/games/the-bus-game/src/client/Ui/Board.luau
-@@ -24,4 +24,7 @@
- }
- Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 1, radio = 1 } :: { [string]: number }
+@@ -25,0 +26,3 @@
 +for _, group in { "engine", "weather", "hands", "signs" } do
 +	Board.values[group] = 1
 +end
- Board.changed = function(_: { [string]: number }) end
- local parent: Instance
-@@ -211,11 +214,19 @@
- end
- function PAGE.settings(d, b)
+@@ -213,3 +216,3 @@
 -	rail(b, 222, "sound", Words.get("set_sound"))
 -	rail(b, 284, "music", Words.get("set_music"))
 -	rail(b, 346, "voices", Words.get("set_voices"))
 +	line(b, 266, Words.get("set_sound"), function()
 +		Board.show("audio")
 +	end)
- 	rail(b, 408, "look", Words.get("set_look"))
- 	tick_(b, 476, "bubbles", Words.get("set_bubbles"))
- 	tick_(b, 536, "radio", Words.get("set_radio_cap"))
- 	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, close, "Q"))
+@@ -219,0 +223,8 @@
 +end
 +function PAGE.audio(d, b)
 +	for i, group in { "sound", "engine", "weather", "hands", "voices", "signs", "music" } do
@@ -881,12 +885,6 @@ Outside sound ownership. Apply from the repository root to expose all groups on 
 +	Desk.first(Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, function()
 +		Board.show("settings")
 +	end, "Q"))
- end
- local function say(b: Frame, id: string, y: number)
-@@ -261,4 +272,5 @@
- local TITLE =
- 	{ pause = "pause_title", settings = "set_title", leave = "leave_title", lost = "conn_title", save = "save_title" }
+@@ -262,0 +274 @@
 +TITLE.audio = "set_sound"
- function Board.show(name: string?, o: Hooks?)
- 	if o then
 ```

@@ -20,6 +20,7 @@ local levels: { [string]: number } = {
 	neon = 0.09,
 	transformer = 0.14,
 	burner = 0.19,
+	diesel = 0.105,
 	motor = 0.15,
 	exhaust = 0.23,
 	wheels = 0.30,
