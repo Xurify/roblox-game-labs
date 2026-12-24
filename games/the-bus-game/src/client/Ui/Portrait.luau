@@ -52,6 +52,8 @@ end
 -- one of us, dressed as somebody of the Folk part: the same few functions
 local function dressed(world: Instance, who: Who): any
 	local f = Portrait.crew.new(world, who.kind, who.look)
+	-- no blinking in a photograph: a blink changes the size of parts, and then Roblox builds the whole small picture anew: it flickers
+	f.blinkAt = math.huge
 	local open = 0
 	local one = { model = f.model }
 	function one.place() end
@@ -134,6 +136,9 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 			end
 			figure = made
 			pcall(function()
+				if made.nextBlink then
+					made.nextBlink = math.huge
+				end
 				made:place(CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1)))
 				for _ = 1, 4 do
 					made:step(0.05)

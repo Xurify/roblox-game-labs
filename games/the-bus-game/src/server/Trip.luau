@@ -87,6 +87,27 @@ local function back(user: number)
 		)
 	end
 end
+-- in the workshop everybody begins beside the bus, looking at its open door: getting on is your own step
+local KERB = {
+	Vector3.new(19, -1.5, -14.8),
+	Vector3.new(20, -1.5, -18.4),
+	Vector3.new(20, -1.5, -11.4),
+	Vector3.new(22.4, -1.5, -15.8),
+}
+local function begins(): CFrame?
+	if run.trip.phase ~= "workshop" then
+		return nil
+	end
+	spawnAt = spawnAt % 4 + 1
+	local at = KERB[spawnAt]
+	return CFrame.lookAt(at, Vector3.new(9, at.Y, -16))
+end
+-- a place in the aisle, looking forward
+local function aisle(): CFrame
+	spawnAt = spawnAt % 4 + 1
+	return CFrame.new(if spawnAt % 2 == 0 then 2 else -1, 0, -9 + spawnAt * 2.6)
+end
+
 local function character(m: Member, at: CFrame)
 	if m.shown then
 		put(m.player, at)
@@ -119,19 +140,13 @@ local function character(m: Member, at: CFrame)
 				m.shown = false
 				task.wait(0.5)
 				if byUser[m.player.UserId] == m then
-					character(m, CFrame.new(0, 0, -8))
+					character(m, begins() or aisle())
 				end
 			end)
 		end
 		put(m.player, at)
 	end)
 end
--- a place in the aisle, looking forward
-local function aisle(): CFrame
-	spawnAt = spawnAt % 4 + 1
-	return CFrame.new(if spawnAt % 2 == 0 then 2 else -1, 0, -9 + spawnAt * 2.6)
-end
-
 -- Among friends the break at Lou's has no end. Everybody has to be connected to the others by friendships; whom we cannot ask
 -- about counts as a friend, so nobody is hurried because a service is down
 local friends: { [string]: boolean } = {}
@@ -300,7 +315,7 @@ local function where()
 				end
 			end
 			if r.Position.Y < -40 then
-				put(m.player, aisle())
+				put(m.player, begins() or aisle())
 			end
 		end
 	end
@@ -384,7 +399,7 @@ function Trip.join(player: Player)
 	strangers()
 	local me = run.trip.members[player.UserId]
 	if me and not me.late then
-		character(m, aisle())
+		character(m, begins() or aisle())
 	end
 	-- A slow profile read may have yielded past this client's one ready message.
 	local hello = pending[player]

@@ -20,22 +20,6 @@ local function homeColour(o: any): (Color3, string)
 	return if h then hex(h.colour) else hex("D9604B"), if h then o.home else ""
 end
 
--- two soft brushes under the nose
-local function moustache(b: Mesh.Builder, skull: Shape.Skull, y: number, c: Color3, k: number)
-	for s = -1, 1, 2 do
-		-- one brush on each side, fat in the middle, with a point that turns up
-		local way = {}
-		for i = 0, 9 do
-			local t = i / 9
-			local x, high = (0.015 + 0.4 * t) * k, y + (0.02 - 0.075 * math.sin(t * 2.7) + 0.13 * t ^ 3.5) * k
-			way[i + 1] = Shape.spot(skull, s * x, high, 0.012).Position
-		end
-		b:tube(way, function(t)
-			return k * (0.012 + 0.068 * math.sin(math.pi * (0.2 + 0.8 * t)) ^ 0.8)
-		end, 9, c)
-	end
-end
-
 local MUM: { [string]: Dress.Outfit } = {
 	hare = {
 		cloth = "plaid",
@@ -221,9 +205,6 @@ do
 						key = key .. "head",
 						make = function()
 							local b = Hare.head(c, if dad then "glasses" else "bow", Big.small(Hare.EYES))
-							if dad then
-								moustache(b, Hare.SKULL, 0.405, c.pale, 0.85)
-							end
 							return head(b)
 						end,
 					},
@@ -267,9 +248,6 @@ do
 						key = key .. "head",
 						make = function()
 							local b = Hedgehog.head(c, if dad then "" else "glasses", Big.small(Hedgehog.EYES, 0.82))
-							if dad then
-								moustache(b, Hedgehog.SKULL, 0.375, c.quill, 0.8)
-							end
 							return head(b)
 						end,
 					},

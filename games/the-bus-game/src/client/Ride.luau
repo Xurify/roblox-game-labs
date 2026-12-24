@@ -39,6 +39,8 @@ type Figure = {
 	arms: number?, -- asleep in the arms of this user
 	frozen: number?, -- stiff with cold until then
 	out: boolean?, -- it is outside the bus already
+	iced: boolean?, -- one block of ice
+	ice: Part?,
 }
 local ON = Config.PART_B
 -- the drying rack hangs over the first bench on the left. BusPlan has no place for it yet
@@ -95,6 +97,20 @@ local function call(part: any, name: string, ...: any): any
 		warn(name .. ": " .. tostring(back))
 	end
 	return if ok then back else nil
+end
+-- one block of ice, with the kid inside. The block follows the figure wherever it is carried or thrown
+local function iced(fig: any)
+	fig.frozen, fig.iced, fig.want = math.huge, true, nil
+	call(fig.f, "frozen", 1)
+	if fig.ice then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Name, p.Material, p.Color = "Ice", Enum.Material.Glass, Color3.fromHex("BDE8F7")
+	p.Transparency, p.Reflectance, p.Size = 0.42, 0.06, v3(2.7, 4.1, 2.6)
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+	p.Parent = fig.f.model
+	fig.ice = p
 end
 -- calls part.name(...) without the part itself
 local function plainCall(part: any, name: string, ...: any): any
@@ -671,9 +687,13 @@ local function everything(d: any)
 			call(fig.f, "carried", armsOf(s.arms))
 		end
 		if s.frozen then
-			fig.frozen = os.clock() + s.frozen
-			call(fig.f, "frozen", 1)
-			call(signs, "ring", fig.f, s.frozen)
+			if s.iced then
+				task.defer(iced, fig)
+			else
+				fig.frozen = os.clock() + s.frozen
+				call(fig.f, "frozen", 1)
+				call(signs, "ring", fig.f, s.frozen)
+			end
 		end
 	end
 	for _, t in state.things do
@@ -1001,19 +1021,71 @@ local function sneeze(fig: any)
 	call(fig.f, "sneeze")
 	D.kit.sound("kid_sneeze", position(fig))
 end
+local function stepIce(fig: any)
+	local at: Vector3 = position(fig)
+	local _, yaw = fig.f.model:GetPivot():ToOrientation()
+	fig.ice.CFrame = cf(at) * CFrame.Angles(0, yaw, 0) * cf(0, 1.75, 0)
+end
+-- thrown out of the door: it flies, lands on its side, slides away and is gone behind the rain
+local tossed: { any } = {}
+function hear.toss(d)
+	local fig = figures[d.id]
+	for i, s in state.riders do
+		if s.rider.id == d.id then
+			table.remove(state.riders, i)
+			break
+		end
+	end
+	call(signs, "route", plan, state)
+	if not fig then
+		return
+	end
+	figures[d.id] = nil
+	call(signs, "ring", fig.f, nil)
+	call(fig.f, "carried", nil)
+	fig.arms = nil
+	local from = if d.inside then BusPlan.DOOR.Position + v3(1, 2.6, 0) else d.at + v3(0, 2.6, 0)
+	table.insert(tossed, { fig = fig, at = from, v = v3(26, 13, 3), turn = 0, t = 0 })
+	D.kit.sound("take_kid", from)
+end
+local function stepTossed(dt: number)
+	for i = #tossed, 1, -1 do
+		local x = tossed[i]
+		x.t += dt
+		x.v += v3(0, -46 * dt, 0)
+		x.at += (x.v + v3(0, 0, state.phase == "road" and speed or 0)) * dt
+		if x.at.Y < BusPlan.GROUND + 1.2 then
+			if x.v.Y < -6 then
+				D.kit.sound("danger_fire_pop", x.at)
+			end
+			x.at = v3(x.at.X, BusPlan.GROUND + 1.2, x.at.Z)
+			x.v = v3(x.v.X * (1 - math.min(1, dt * 1.1)), if x.v.Y < -6 then -x.v.Y * 0.3 else 0, x.v.Z)
+		end
+		x.turn += dt * x.v.X * 0.2
+		local pose = cf(x.at) * CFrame.Angles(0, x.turn, math.min(1, x.t * 3) * -math.pi / 2)
+		call(x.fig.f, "place", pose * cf(0, -1.6, 0))
+		call(x.fig.f, "step", dt)
+		if x.fig.ice then
+			x.fig.ice.CFrame = pose
+		end
+		if x.t > 4 then
+			x.fig.f:destroy()
+			table.remove(tossed, i)
+		end
+	end
+end
 function hear.thaw(d)
 	local fig = figures[d.id]
 	if not fig then
 		return
 	end
-	fig.frozen = nil
 	if d.late then
-		call(fig.f, "frozen", 0)
-		call(fig.f, "sniffle", true)
+		iced(fig)
 		for _, id in d.caught do
 			call(figures[id] and figures[id].f, "sniffle", true)
 		end
 	else
+		fig.frozen = nil
 		-- beside the heater the ice goes slowly
 		call(fig.f, "frozen", 0.4)
 		task.delay(2.2, function()
@@ -1022,7 +1094,7 @@ function hear.thaw(d)
 	end
 	call(signs, "ring", fig.f, nil)
 	if d.late then
-		sneeze(fig)
+		D.kit.sound("kid_frozen", position(fig))
 		for i, id in d.caught do
 			task.delay(1.2 + i * 0.8, function()
 				if figures[id] then
@@ -2034,6 +2106,9 @@ function hear.wheel(d)
 	for user, c in crew do
 		call(c.c, "sit", if user == d.user then BusPlan.DRIVER else nil)
 	end
+	if d.user and state.phase == "workshop" then
+		D.kit.moment("ignite")
+	end
 	if Hands.driving then
 		D.kit.moment("wheel")
 	end
@@ -2290,6 +2365,18 @@ local function offers(): { [string]: any }
 		local at = BusPlan.FRONT_DOOR.Position + v3(-1.2, 3, 0)
 		local mine = false
 		for _, fig in figures do
+			if fig.arms == me.UserId and (fig :: any).iced then
+				add(
+					"toss",
+					if member(me.UserId).inside
+						then BusPlan.DOOR.Position + v3(0, 3, 0)
+						else BusPlan.STEP_OUT.Position + v3(0, 3, 0),
+					"kid_out",
+					{ range = 9, near = 0.3, alt = alt }
+				)
+				add("down", BusPlan.IN, "putdown", { anywhere = true })
+				return list
+			end
 			if fig.arms == me.UserId and fig.frozen then
 				add("heat", RACK - v3(0, 3.6, 0), "putdown", { range = 10, near = 0.3, alt = alt })
 				return list
@@ -2750,7 +2837,11 @@ function Ride.step(dt: number)
 		end
 		call(fig.f, "lean", sway)
 		call(fig.f, "step", dt)
+		if fig.ice then
+			stepIce(fig)
+		end
 	end
+	stepTossed(dt)
 	for name, v in visitors do
 		call(v, "step", dt)
 		if name == "nikita" and not visitors.boss and state.nikita ~= "driver" then
@@ -2907,11 +2998,16 @@ function Ride.start(deps: any)
 	if D.crew.paws then
 		D.crew.paws.kit = kit
 	end
+	local mark: (string) -> () = D.mark or function() end
 	signs = plainCall(D.signs, "new", kit)
+	mark("signs")
 	Ride.signs = signs
 	storm = plainCall(D.storm, "new", kit)
+	mark("storm")
 	water = plainCall(D.water, "new", kit, D.bus, D.road)
+	mark("water")
 	shop = plainCall(D.places, "workshop", kit)
+	mark("workshop")
 	if shop then
 		shop.home = {}
 		for _, x in shop.model:GetDescendants() do

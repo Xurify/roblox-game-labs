@@ -164,19 +164,20 @@ function Big.face(
 	lid: Color3,
 	brow: Color3,
 	thick: number?,
-	fur: ((d: Vector3, p: Vector3) -> Color3)?
+	fur: ((d: Vector3, p: Vector3) -> Color3)?,
+	stare: Color3? -- eyes with whites: somebody you should not trust
 ): { [string]: Shape.Job }
 	return {
 		eyes = {
 			key = key .. "eyes",
 			make = function()
-				return Shape.whites(e)
+				return Shape.whites(e, stare)
 			end,
 		},
 		iris = {
 			key = key .. "iris",
 			make = function()
-				return Shape.iris(e, eye)
+				return Shape.iris(e, eye, stare ~= nil)
 			end,
 		},
 		lid = {
@@ -200,7 +201,7 @@ function Big.face(
 		brow = {
 			key = key .. "brow",
 			make = function()
-				return Shape.brow(0.38, thick or 0.055, brow)
+				return Shape.brow(0.24, math.min(thick or 0.036, 0.046), brow)
 			end,
 		},
 	}

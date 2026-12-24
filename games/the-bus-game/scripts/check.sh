@@ -22,7 +22,7 @@ types() {
 	step sourcemap rojo sourcemap default.project.json -o sourcemap.json &&
 		step types luau-lsp analyze --platform=roblox --sourcemap=sourcemap.json --definitions=@roblox="$DEFS" --no-strict-dm-types src
 }
-# the slow specs play hundreds of nights, split over six processes
+# the specs, split over six processes
 specs() {
 	local pids=() bad=0
 	for i in 0 1 2 3 4 5; do
@@ -31,6 +31,7 @@ specs() {
 	done
 	for p in "${pids[@]}"; do wait "$p" || bad=1; done
 	cat "$dir"/part*
+	awk '/^tests:/ { p += $2 } END { print "all tests: " p " passed" }' "$dir"/part*
 	return $bad
 }
 # the specs look into the built place, so they come after it

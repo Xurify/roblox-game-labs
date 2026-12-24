@@ -257,11 +257,15 @@ return function(Lab)
 		local stop = s.plan.legs[s.state.leg].stop
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
-			if spot and (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
+			if spot and not (s.figures[w.rider.id] and s.figures[w.rider.id].seat) then
 				local at = BusPlan.CARD_SPOTS[spot] + Vector3.new(0, 1.8, 0)
-				if use(at, "card_stop") then
-					seen[w.rider.id] = true
-					shot("stop-card")
+				if (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
+					if use(at, "card_stop", true) then
+						seen[w.rider.id] = true
+						shot("stop-card")
+					end
+				elseif use(at, "card_accept") then
+					shot("let-on")
 				end
 				return true
 			end
@@ -323,6 +327,13 @@ return function(Lab)
 		end
 		if s.item == "kid" then
 			for _, f in s.figures do
+				if f.arms == me and f.iced then
+					if use(BusPlan.DOOR.Position + Vector3.new(0, 3, 0), "kid_out") then
+						shot("ice-out")
+						task.delay(0.5, shot, "ice-flies")
+					end
+					return true
+				end
 				if f.arms == me and f.frozen then
 					if use(RACK - Vector3.new(0, 3.6, 0), "putdown") then
 						shot("heater")
@@ -393,7 +404,7 @@ return function(Lab)
 		if s.danger and s.danger.id == "tapper" and s.danger.step == "here" then
 			shot("tapper")
 			if not s.state.windows[s.danger.n].curtain then
-				use(BusPlan.WINDOWS[s.danger.n].at.Position, "curtain")
+				use(BusPlan.WINDOWS[s.danger.n].at.Position, "curtain_shut")
 				return true
 			end
 		end

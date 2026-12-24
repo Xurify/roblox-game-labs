@@ -111,7 +111,7 @@ local function gui(): ScreenGui
 	Goods.lazy = false
 	-- the title hangs there first, then the first things in the bus
 	local first =
-		{ "badge", "key", "eye", "tin", "label_job", "cog", "round", "bulb_on", "bulb_off", "bokeh", "glint", "chain" }
+		{ "badge", "eye", "tin", "label_job", "cog", "round", "bulb_on", "bulb_off", "bokeh", "glint", "chain" }
 	for _, name in first do
 		Goods.hurry(name)
 	end

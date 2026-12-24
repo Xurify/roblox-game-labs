@@ -456,9 +456,27 @@ local function patch(
 	end
 end
 
-function Shape.whites(e: Eyes, c: Color3?, rim: Color3?): BasePart?
+-- The eye of everybody who is kind: one dark, round, wet button without any white, warm where the light collects below, with two
+-- soft lights. Human eyes in an animal's face are what made them eerie (the owner, 24 December). Whoever is meant to be eerie, the
+-- strangers on the road, still has whites: they give a colour
+local BUTTON, GLOW = hex("2B1A1E"), hex("7A4A3A")
+local function button(e: Eyes): BasePart?
 	local b = Mesh.new()
-	local white = c or hex("FFFCF5")
+	for s = (if e.one then 1 else -1), 1, 2 do
+		patch(b, e, eyeAt(e, s), e.size.X / 2, e.size.Y / 2, 0, 0.16, function(k, t)
+			local low = clamp(-sin(t) * k * 1.3 - 0.35, 0, 1)
+			return BUTTON:Lerp(GLOW, low * (1 - 0.6 * clamp((k - 0.8) * 5, 0, 1)))
+		end)
+	end
+	return Shape.shine(b, "Eyes", 0.02)
+end
+
+function Shape.whites(e: Eyes, c: Color3?, rim: Color3?): BasePart?
+	if not c then
+		return button(e)
+	end
+	local b = Mesh.new()
+	local white: Color3 = c
 	local shadow = white:Lerp(hex("8E86A8"), 0.5)
 	for s = (if e.one then 1 else -1), 1, 2 do
 		local at = eyeAt(e, s)
@@ -486,7 +504,7 @@ function Shape.whites(e: Eyes, c: Color3?, rim: Color3?): BasePart?
 end
 
 -- e.iris = its size: 1 is as wide as the eye
-function Shape.iris(e: Eyes, c: Color3): BasePart?
+function Shape.iris(e: Eyes, c: Color3, human: boolean?): BasePart?
 	local b = Mesh.new()
 	local dark = c:Lerp(BLACK, 0.68)
 	local light = c:Lerp(hex("FFF1C9"), 0.6)
@@ -494,23 +512,25 @@ function Shape.iris(e: Eyes, c: Color3): BasePart?
 	local hy = if e.one then 1 else 1.16
 	for s = (if e.one then 1 else -1), 1, 2 do
 		local at = eyeAt(e, s)
-		patch(b, e, at, r, r * hy, 0.02, 0.03, function(k, t)
-			if k > 0.95 then
-				return dark
-			end
-			-- a big round pupil; below it the colour glows, where light collects
-			if k < 0.6 then
-				return Shape.INK
-			end
-			local up = sin(t) * k
-			return c:Lerp(light, clamp(-up * 1.5 - 0.15, 0, 1)):Lerp(dark, clamp(up * 0.95 + 0.12, 0, 0.9))
-		end)
+		if human then
+			patch(b, e, at, r, r * hy, 0.02, 0.03, function(k, t)
+				if k > 0.95 then
+					return dark
+				end
+				-- a big round pupil; below it the colour glows, where light collects
+				if k < 0.6 then
+					return Shape.INK
+				end
+				local up = sin(t) * k
+				return c:Lerp(light, clamp(-up * 1.5 - 0.15, 0, 1)):Lerp(dark, clamp(up * 0.95 + 0.12, 0, 0.9))
+			end)
+		end
 		local function spark(x: number, y: number, w: number)
 			local p = at * v3(x * r, y * r * hy, bowl(e, x * r, y * r * hy) - 0.02)
 			b:blob(v3(w * r, w * r * 1.12, 0.02), 2, cf(p) * at.Rotation, WHITE)
 		end
 		-- both eyes see the same lamp: the same two lights at the same place, well inside the colour
-		spark(0.28, 0.36, 0.52)
+		spark(0.3, 0.42, 0.5)
 		spark(-0.3, -0.36, 0.22)
 	end
 	return Shape.shine(b, "Iris", 0.02)
@@ -764,8 +784,8 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?,
 	end
 	return {
 		smile = line("smile", function(t)
-			return -0.075 * (1 - t * t) + 0.02
-		end, w),
+			return -0.07 * (1 - t * t) + 0.02
+		end, w * 0.8),
 		small = line("small", function(t)
 			return -0.02 * (1 - t * t)
 		end, w * 0.55),
@@ -775,9 +795,9 @@ function Shape.mouths(w: number, teeth: boolean?, inside: Color3?, lip: Color3?,
 		wavy = line("wavy", function(t)
 			return sin(t * pi * 2.5) * 0.032
 		end, w * 0.95),
-		laugh = open(w * 0.95, 0.2, 0.12),
-		shout = open(w * 0.85, 0.19, 0.6),
-		yawn = open(w * 0.62, 0.21, 0.95),
+		laugh = open(w * 0.7, 0.17, 0.12),
+		shout = open(w * 0.62, 0.16, 0.6),
+		yawn = open(w * 0.52, 0.18, 0.95),
 		o = open(w * 0.36, 0.085, 1, false),
 	}
 end

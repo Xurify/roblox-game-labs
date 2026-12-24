@@ -11,7 +11,7 @@ local sin, cos, clamp, abs, sqrt = math.sin, math.cos, math.clamp, math.abs, mat
 local Hedgehog = { kind = "hedgehog", voice = "hedgehog" }
 
 local EYES: Shape.Eyes =
-	{ x = 0.35, y = 0.62, z = -0.5, size = v3(0.39, 0.49, 0.25), turn = 0.44, iris = 0.87, tip = 0.05 }
+	{ x = 0.375, y = 0.585, z = -0.5, size = v3(0.27, 0.33, 0.19), turn = 0.44, iris = 0.87, tip = 0.05 }
 Hedgehog.EYES = EYES
 do
 	local bumps: { Shape.Bump } = {}
@@ -149,10 +149,10 @@ function Hedgehog.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	b:blob(v3(0.24, 0.19, 0.18), 3, cf(0, 0.48, -0.95), hex("33232B"))
 	Shape.gloss(b, nose, v3(0, 0.48, -0.95), v3(0.24, 0.19, 0.18), 0.4)
 	for s = -1, 1, 2 do
-		for w = -1, 1 do
-			local from = v3(s * 0.13, 0.42 + w * 0.035, (Shape.front(Hedgehog.SKULL, s * 0.13, 0.42 + w * 0.035)))
+		for w = -1, 0 do
+			local from = v3(s * 0.15, 0.37 + w * 0.045, (Shape.front(Hedgehog.SKULL, s * 0.15, 0.37 + w * 0.045)))
 			b:tube(
-				{ from, from + v3(s * 0.22, 0.03 + w * 0.05, 0.05), from + v3(s * 0.36, w * 0.09, 0.14) },
+				{ from, from + v3(s * 0.22, -0.01 + w * 0.04, 0.05), from + v3(s * 0.36, -0.05 + w * 0.08, 0.14) },
 				0.007,
 				4,
 				c.pale

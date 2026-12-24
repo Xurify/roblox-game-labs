@@ -639,6 +639,12 @@ local function setDown(self: Trip, m: Member)
 		tell(self, "lay", { id = r.rider.id, by = m.user, how = "seat", seat = r.seat })
 		return
 	end
+	if (r :: any).iced then
+		Trip.out(self, r)
+		table.insert(self.missed, r.rider.kid)
+		tell(self, "toss", { id = r.rider.id, by = m.user, at = m.at, inside = false })
+		return
+	end
 	self.stats.dropped += 1
 	r.mood = math.min(0.3, math.max(0, r.mood + self.tune.GIVE_UP))
 	r.want, r.since, r.busy = nil, self.t, self.t + 4
@@ -1104,6 +1110,8 @@ local function out(self: Trip, r: R)
 		end
 	end
 end
+
+Trip.out = out
 
 -- ---------------------------------------------------------------- wishes
 local function want(self: Trip, r: R, what: string?, with: R?, gave: boolean?)
@@ -1711,6 +1719,9 @@ local function standUp(self: Trip, r: R)
 	tell(self, "up", { id = r.rider.id, asleep = r.want == "asleep" })
 end
 local function getsOff(r: R, stop: any): boolean
+	if (r :: any).iced then
+		return false -- a block of ice walks nowhere
+	end
 	return stop.kind == "lantern" or (stop.kind == "home" and r.rider.home == stop.home)
 end
 -- Who is asleep at its own stop. The first trip ends with one, the second begins with one, so that everybody carries somebody
@@ -2826,7 +2837,8 @@ local function holds(self: Trip, dt: number)
 end
 
 -- ---------------------------------------------------------------- a kid asleep in your arms (docs/what-connects.md, number 1)
-local FULL_ARMS: { [string]: boolean } = { give = true, down = true, wave = true, stop = true, heat = true }
+local FULL_ARMS: { [string]: boolean } =
+	{ give = true, down = true, wave = true, stop = true, heat = true, toss = true }
 local function take(self: Trip, m: Member, id: number)
 	local r = self.riders[id]
 	if

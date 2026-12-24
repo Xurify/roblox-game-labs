@@ -9,14 +9,14 @@ Shots.TITLE = { 1.1, 5.9, 8.5, 0.2, 5.5, -22, 66 }
 
 -- a button is pressed: down the aisle, around the back of the driver's seat, into it
 Shots.ENTER = {
-	length = 1.75,
+	length = 2.1,
 	enter = 0.45, -- seconds until the picture is on the track
 	leave = 0.95, -- seconds from the track to the player's own head
 	keys = {
 		{ 0, 1.1, 5.9, 7, 0.2, 5.5, -22, 66 },
-		{ 0.75, 0.2, 5.9, -5, -1.4, 5.4, -24, 70 },
-		{ 1.4, -1.8, 6, -13.2, -4.6, 5.6, -30, 72 },
-		{ 1.75, -3.2, 6, -15.6, -5.2, 5.6, -34, 71 },
+		{ 0.8, 1.2, 5.9, -7, -1.2, 5.4, -24, 70 },
+		{ 1.35, 5, 5.6, -14.6, -4, 5.2, -20, 72 },
+		{ 2.1, 17, 3.8, -14.8, 4, 4, -17, 70 },
 	} :: { any },
 	-- somebody asked for less movement: a short way, straight on
 	calm = {

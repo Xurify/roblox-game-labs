@@ -31,7 +31,7 @@ do
 		x = 0.47,
 		y = 1.02,
 		z = -0.985,
-		size = v3(0.54, 0.58, 0.28),
+		size = v3(0.35, 0.4, 0.23),
 		turn = 0.34,
 		iris = 0.88,
 		tip = 0.02,
@@ -273,7 +273,7 @@ do
 		x = 0.42,
 		y = 1.0,
 		z = -0.83,
-		size = v3(0.54, 0.58, 0.28),
+		size = v3(0.35, 0.4, 0.23),
 		turn = 0.36,
 		iris = 0.84,
 		tip = 0.01,
@@ -511,7 +511,7 @@ end
 do
 	local FEATHER, PALE, DARK, BEAK = hex("B58A62"), hex("F6E6C8"), hex("6E4A36"), hex("EDB04A")
 	local E: Shape.Eyes =
-		{ x = 0.44, y = 0.98, z = -0.66, size = v3(0.6, 0.62, 0.32), turn = 0.3, iris = 0.86, tip = 0 }
+		{ x = 0.44, y = 0.98, z = -0.66, size = v3(0.42, 0.46, 0.26), turn = 0.3, iris = 0.86, tip = 0 }
 	local SKULL = Shape.skull(v3(2.06, 1.7, 1.7), cf(0, 0.88, 0), {
 		Shape.bump(0.45, 0.06, -0.9, -0.05, 0.09),
 		Shape.bump(-0.45, 0.06, -0.9, -0.05, 0.09),
