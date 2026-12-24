@@ -2,16 +2,43 @@
 -- Looks over the shoulder of every simulated night: dolls in the house, quiet stretches, pairs that get past a hole.
 -- local g = require("./gauge")   g.clear()   play ...   g.done() after every run   g.trips[trip] = { quiet, sum, ticks, ... }
 -- quiet = the longest time of a trip without a doll within 12 studs, a pickup, a lever or a touch
+-- sum, max = dolls in the house; the ones that wait outside beside the door do not count
+-- sight = looks with a doll in front of the eyes (100 degrees, 60 studs, nothing in between), of `looks`
 local Run = require("../src/shared/Sim/Run")
+local House = require("../src/shared/Sim/House")
+local Walk = require("../src/shared/Sim/Walk")
 local LOUD = { pick = true, lever = true, close = true, trap = true, caught = true }
 
 local g = { trips = {}, broke = 0, passed = 0, holes = 0, again = 0, least = 99, where = {}, runs = 0 }
 local tick, take = Run.tick, Run.take
+
+local walls = setmetatable({}, { __mode = "k" })
+-- can you see from a to b: no wall, no shut room and no tall furniture of a narrow piece in between
+function g.plain(night, ax, az, bx, bz)
+	if House.between(night, ax, az, bx, bz) > 0 then
+		return false
+	end
+	local list = walls[night]
+	if not list then
+		list = {}
+		for _, b in night.blocks do
+			table.insert(list, { x0 = b.x - b.w / 2, z0 = b.z - b.d / 2, x1 = b.x + b.w / 2, z1 = b.z + b.d / 2 })
+		end
+		walls[night] = list
+	end
+	for _, w in list do
+		if Walk.hits({ x = ax, z = az }, { x = bx, z = bz }, w, -0.2) then
+			return false
+		end
+	end
+	return true
+end
 local now, close = 0, {}
 local function trip(run)
 	local c = g.trips[run.trip]
 	if not c then
-		c = { ticks = 0, sum = 0, max = 0, limit = 0, quiet = {}, hush = 0, from = nil, have = {} }
+		c =
+			{ ticks = 0, sum = 0, max = 0, limit = 0, quiet = {}, hush = 0, from = nil, have = {}, looks = 0, sight = 0 }
 		g.trips[run.trip] = c
 	end
 	return c
@@ -42,6 +69,23 @@ Run.tick = function(run, t)
 		c.hush = t - c.from
 		c.at = { p.x, p.z, run.person.by ~= nil }
 	end
+	local inside = 0
+	for _, d in list do
+		inside += if d.z > 0 then 1 else 0
+	end
+	if c.ticks % 5 == 0 and p.z > 0 then
+		c.looks += 1
+		for _, d in list do
+			local dx, dz = d.x - p.x, d.z - p.z
+			local far = math.sqrt(dx * dx + dz * dz)
+			if d.z > 0 and far < 60 and (far < 1 or (-math.sin(p.yaw) * dx - math.cos(p.yaw) * dz) / far > 0.64) then
+				if g.plain(run.night, p.x, p.z, d.x, d.z) then
+					c.sight += 1
+					break
+				end
+			end
+		end
+	end
 	for i = 1, #list do
 		for j = i + 1, #list do
 			local a, b = list[i], list[j]
@@ -59,8 +103,8 @@ Run.tick = function(run, t)
 		end
 	end
 	c.ticks += 1
-	c.sum += #list
-	c.max = math.max(c.max, #list)
+	c.sum += inside
+	c.max = math.max(c.max, inside)
 	c.limit = Run.most(run)
 end
 Run.take = function(run)

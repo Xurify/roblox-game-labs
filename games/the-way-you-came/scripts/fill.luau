@@ -1,7 +1,8 @@
 --!nocheck
 -- Does the house fill up with you? One night: lune run scripts/fill [runs] [night] [people] [who: wait or clumsy]
 -- All nights side by side: bash scripts/side.sh fill "1 2 3 4 6 7 8 9 10 11 12" 20
--- For every trip: how many of all runs bring that person out | dolls in the house on average (most at once) | the longest
+-- For every trip: how many of all runs bring that person out | dolls in the house on average (most at once), share of
+-- the time with one in sight | the longest
 -- time without a doll within 12 studs, a pickup, a lever or a touch: middle of all runs, and in how many it is over 20 s |
 -- buttons this trip earned with the person. Then: dolls broken, holes, and pairs that got past each other at a hole.
 local process = require("@lune/process")
@@ -38,12 +39,13 @@ for i, c in g.trips do
 		have += h / #c.have
 	end
 	text ..= string.format(
-		" | %d: %3d%% out, dolls %.1f (%d of %d), quiet %2.0f s, over 20: %3d%%, +%.0f",
+		" | %d: %3d%% out, dolls %.1f (%d of %d), in sight %2.0f%%, quiet %2.0f s, over 20: %3d%%, +%.0f",
 		i,
 		(out[i] or 0) / RUNS * 100,
 		c.sum / math.max(1, c.ticks),
 		c.max,
 		c.limit,
+		c.sight / math.max(1, c.looks) * 100,
 		quiet,
 		over * 100,
 		have - last
