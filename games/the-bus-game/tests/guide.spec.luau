@@ -50,6 +50,30 @@ return function(t)
 		local riders = { { rider = { id = 7 }, seat = 1, mood = 0.7 } }
 		t.eq(Guide.pick(state("stop", { riders = riders }), plan, 1, {}, P), "job_drive")
 	end)
+	t.test("every kind of trouble may come: a tree says where to work, nothing falls over", function()
+		for _, id in { "tree", "mud", "tyre", "geese", "hole", "steam", "door", "headlamps" } do
+			local step, at = Guide.pick(state("trouble", { work = { id = id, done = 0 } }), nil, 1, {}, P)
+			if id == "tree" then
+				t.eq(step, "job_clear_tree")
+				t.eq(at, P.HANDLES[1])
+			end
+		end
+	end)
+	t.test("every wish, every lamp, every leak has a place in the real bus", function()
+		for _, want in { "asleep", "scared", "cold", "thirsty", "hungry" } do
+			for seat = 1, #P.SEATS do
+				local riders = { { rider = { id = 4 }, seat = seat, mood = 0.05, want = want } }
+				Guide.pick(state("road", { riders = riders }), nil, 1, {}, P)
+				Guide.urgent(state("road", { riders = riders }), 5, P, 1)
+			end
+		end
+		local lamps = { true, true, false }
+		t.eq(Guide.pick(state("road", { lamps = lamps }), nil, 1, {}, P), "job_relight")
+		for i = 1, #P.LEAKS do
+			t.eq(#Guide.urgent(state("road", { leaks = { i } }), 5, P, 1), 1)
+		end
+		Guide.urgent(state("workshop"), 5, P) -- all dry again
+	end)
 	t.test("urgent: at most three, the shortest time first, and a ring that runs out", function()
 		local s = state("road", {
 			danger = { id = "fire", at = 100 },

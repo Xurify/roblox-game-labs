@@ -71,6 +71,9 @@ local shown: string? = nil
 local where: Vector3? = nil
 local seen: { [string]: number } = {}
 local held = 0
+local NONE: { [string]: number } = {}
+local open: string?, openSince = nil, 0 -- the step that waits, learned or not
+local PATIENCE = 25
 local topY = Move.spring(0, 15, 0.8)
 type Alarm = { l: Label, ring: Ring.Ring, id: string, k: number, y: Move.Spring }
 local alarms: { Alarm } = {}
@@ -106,6 +109,13 @@ end
 
 function Sense.guide(state: any, plan: any?, user: number)
 	local id, at = Guide.pick(state, plan, user, seen, BusPlan)
+	-- learned it once, forgot it since: whoever stands there and does not get on is told again
+	local waits, waitsAt = Guide.pick(state, plan, user, NONE, BusPlan)
+	if waits ~= open then
+		open, openSince = waits, os.clock()
+	elseif not id and waits and os.clock() - openSince > PATIENCE then
+		id, at = waits, waitsAt
+	end
 	if id ~= shown then
 		-- it was done, or something else matters more now. Only what stood there long enough to be read counts
 		if shown and held > 1.5 then
