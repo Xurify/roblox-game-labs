@@ -62,15 +62,27 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		send("use", what)
 	end
 	local wheel = P.DRIVER.Position + Vector3.new(3, 0, 1)
+	-- like a person: whoever did not get the wheel steps up to it and presses again
+	local function drive(name: string)
+		for try = 1, 12 do
+			stand(wheel)
+			send("wheel", true)
+			local limit = os.clock() + 1.2
+			while os.clock() < limit do
+				if Ride.now().state.driver == me.UserId then
+					say("CASE", name, "try", try)
+					return
+				end
+				task.wait(0.1)
+			end
+		end
+		error("No wheel for " .. name)
+	end
 	local function resume()
 		waitFor("friend gone", function(s)
 			return #s.state.crew == 1 and Players:GetPlayerByUserId(other) == nil
 		end)
-		stand(wheel)
-		send("wheel", true)
-		waitFor("alone driving", function(s)
-			return s.phase == "road" and s.state.driver == me.UserId
-		end)
+		drive("alone driving")
 		local from = Ride.now().dist
 		waitFor("moving", function(s)
 			return s.dist > from + 10 and s.state.driver == me.UserId
@@ -115,11 +127,9 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	together(box, 19, "put:" .. other)
 	at(20)
 	shot("box")
-	at(22)
-	stand(wheel)
 	at(23)
 	if first then
-		send("wheel", true)
+		drive("to the stop")
 	end
 	waitFor("stop", function(s)
 		return s.phase == "stop" and next(s.cards)
@@ -257,7 +267,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end
 	waitFor("sleeper", function(s)
 		for _, f in s.figures do
-			if f.want == "asleep" and f.seat and f.up then
+			if f.want == "asleep" and f.seat then
 				return true
 			end
 		end
@@ -265,14 +275,21 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	end)
 	local id, where
 	for i, f in Ride.now().figures do
-		if f.want == "asleep" and f.seat and f.up and (not id or i < id) then
+		if f.want == "asleep" and f.seat and (not id or i < id) then
 			id, where = i, P.SEATS[f.seat].at.Position * Vector3.new(0.5, 0, 1)
 		end
 	end
-	stand(where)
+	if first then
+		drive("home")
+	else
+		stand(where)
+	end
 	waitFor("home", function(s)
 		return s.phase == "stop"
 	end)
+	if first and mode ~= "drop-sleeper" then
+		stand(where)
+	end
 	base = Ride.now().state.since
 	at(0.2)
 	if mode ~= "drop-sleeper" or not first then

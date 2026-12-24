@@ -36,3 +36,13 @@ gate.OnServerEvent:Connect(function(p: Player, what: string)
 	end
 end)
 gate.Parent = game:GetService("ReplicatedStorage")
+-- where the server sees whoever asks for the wheel
+local remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes", 20) :: any
+remotes.Ask.OnServerEvent:Connect(function(p: Player, topic: any, a: any)
+	if topic == "wheel" and a == true then
+		local c = p.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		print("LAB_SEEN", p.Name, root and root.Position, root and root.Anchored, h and h.Sit, h and h.SeatPart)
+	end
+end)
