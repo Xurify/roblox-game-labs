@@ -71,6 +71,7 @@ How it is built and how to look at one moment only: `docs/ui.md`. What the main 
 - `Moments.busy()`: the player does not steer. Any key calls `Moments.hurry()`, which makes the ride 3.6 times as fast instead of cutting it.
 - `state` in `Main.client` is `title`, `play`, `town`, `over`. The server has already started the evening when `begin()` runs, but nobody shrinks and the door does not close before something is taken. So the ride up to the shelf costs the player nothing.
 - When the room, the passage or the town is built differently: change `Moments/Spots`, run `ROUTE=ui`, and read the `CAMERA` lines.
+- The matchbox of the title, the splinters and the paw stand in `workspace.Moments`, not in `World`: the world only comes into the workspace when all of it is made.
 - `Path2D` does not follow `UIScale`: every thread multiplies its points by `Thread.scale`.
 
 ## Words we use
