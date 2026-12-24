@@ -17,6 +17,7 @@ local FUR = {
 	{ fur = hex("A7A0A3"), pale = hex("FFF6EC"), inner = hex("F2AEB0"), eye = hex("4F5E7D") },
 	{ fur = hex("E4C79C"), pale = hex("FFF8E8"), inner = hex("F2A590"), eye = hex("6B4A2E") },
 }
+Hare.FUR, Hare.EYES = FUR, EYES
 local COATS: { Dress.Outfit } = {
 	{
 		cloth = "knit",
@@ -70,6 +71,7 @@ Hare.rig = {
 	eyes = EYES,
 	mouth = v3(0, 0.265, -0.765),
 	mouthTip = 0.12,
+	nose = v3(0.03, 0.4, -0.86),
 	brow = v3(0.35, 0.89, -0.6),
 	cap = cf(0, 1.17, -0.06) * ang(-0.06, 0, 0.05),
 	capSize = 0.86,
@@ -81,7 +83,7 @@ Hare.rig = {
 	},
 }
 
-local function ear(c: any, s: number, bent: boolean): BasePart?
+function Hare.ear(c: any, s: number, bent: boolean): Mesh.Builder
 	local b = Mesh.new()
 	local spine = if bent
 		then {
@@ -107,10 +109,10 @@ local function ear(c: any, s: number, bent: boolean): BasePart?
 	b:loft(rows, c.fur)
 	b:loft(inside, c.inner)
 	b:shade({ low = 0.96, high = 1.03, grain = 0.04, under = 0.08 })
-	return Shape.felt(b, "Ear")
+	return b
 end
 
-local function head(c: any, extra: string): BasePart?
+function Hare.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	local b = Mesh.new()
 	local bumps: { Shape.Bump } = {}
 	Shape.pair(bumps, 0.62, -0.38, -0.6, 0.12, 0.13) -- cheeks
@@ -118,7 +120,7 @@ local function head(c: any, extra: string): BasePart?
 	Shape.pair(bumps, 0.45, 0.03, -0.8, -0.05, 0.05) -- where the eyes lie
 	table.insert(bumps, Shape.bump(0, 0.9, -0.2, 0.03, 0.2))
 	local blush = c.inner
-	Shape.sculpt(b, v3(1.42, 1.3, 1.3), 4, cf(0, 0.6, 0.02), bumps, function(d)
+	Shape.sculpt(b, v3(1.5, 1.26, 1.32), 4, cf(0, 0.6, 0.02), bumps, function(d)
 		local col = c.fur
 		-- a pale mask: snout, cheeks and rings around the eyes run into each other
 		local m = Shape.near(d, v3(0, -0.45, -0.9).Unit, 0.13) * 1.5
@@ -136,16 +138,16 @@ local function head(c: any, extra: string): BasePart?
 	end)
 	for s = -1, 1, 2 do
 		-- soft hair on the cheeks
-		for i = 0, 3 do
-			local a = i / 3
+		for i = 0, 2 do
+			local a = i / 2
 			Carve.tuft(
 				b,
-				v3(s * (0.66 - a * 0.05), 0.5 - a * 0.26, -0.18 + a * 0.04),
-				v3(s, -0.25 - a * 0.7, 0.35),
-				0.24,
-				0.075,
-				c.fur:Lerp(c.pale, 0.35 + a * 0.3),
-				c.pale
+				v3(s * (0.69 - a * 0.05), 0.42 - a * 0.17, -0.02 + a * 0.05),
+				v3(s * 0.8, -0.3 - a * 0.5, 0.7),
+				0.2,
+				0.1,
+				c.fur,
+				c.fur:Lerp(c.pale, 0.5)
 			)
 		end
 		for k = -1, 1 do
@@ -174,15 +176,15 @@ local function head(c: any, extra: string): BasePart?
 			c.fur:Lerp(c.pale, 0.6)
 		)
 	end
-	b:shade({ low = 0.88, high = 1.05, grain = 0.04, under = 0.2 })
+	b:shade({ low = 0.93, high = 1.04, grain = 0.03, under = 0.12 })
 	if extra == "glasses" then
-		Dress.glasses(b, EYES, hex("4A2F2A"))
+		Dress.glasses(b, eyes, hex("4A2F2A"))
 	elseif extra == "plaster" then
 		Dress.plaster(b, CFrame.lookAt(v3(0.5, 0.31, -0.6), v3(1.1, 0.25, -1.4)))
 	elseif extra == "bow" then
 		Dress.bow(b, cf(-0.36, 1.2, -0.12) * ang(-0.3, 0, 0.4), hex("E8674F"), 1.1)
 	end
-	return Shape.felt(b, "Head")
+	return b
 end
 
 function Hare.jobs(look: number): { [string]: Shape.Job }
@@ -193,7 +195,7 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 		head = {
 			key = f .. "head" .. l[3],
 			make = function()
-				return head(c, l[3])
+				return Shape.felt(Hare.head(c, l[3], EYES), "Head")
 			end,
 		},
 		body = {
@@ -251,13 +253,13 @@ function Hare.jobs(look: number): { [string]: Shape.Job }
 		earL = {
 			key = f .. "earL" .. (if l[4] == -1 then "b" else "a"),
 			make = function()
-				return ear(c, -1, l[4] == -1)
+				return Shape.felt(Hare.ear(c, -1, l[4] == -1), "Ear")
 			end,
 		},
 		earR = {
 			key = f .. "earR" .. (if l[4] == 1 then "b" else "a"),
 			make = function()
-				return ear(c, 1, l[4] == 1)
+				return Shape.felt(Hare.ear(c, 1, l[4] == 1), "Ear")
 			end,
 		},
 		eyes = {
