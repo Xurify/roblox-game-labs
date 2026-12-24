@@ -1,7 +1,8 @@
 --!strict
---[[ Your own body: walks through Sim/House by itself (no Roblox character, nobody else gets told) and holds the camera.
+--[[ Your own body: walks through Sim/House by itself (no Roblox character, nobody else gets told) and knows where your
+eyes are (Walk.cf, Walk.fov). Moments/Cam moves the camera there.
 
-  Walk.put(cell, x, z, yaw)   Walk.step(dt, frozen)   Walk.kick(strength, toward: Vector3?)
+  Walk.put(cell, x, z, yaw)   Walk.step(dt, frozen, blind)   Walk.kick(strength, toward: Vector3?)
   Walk.bump = function(door)   Walk.foot = function(cell) every step ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,6 +26,9 @@ local Walk = {
 		return false
 	end,
 	slow = 0,
+	fov = 74,
+	low = 0, -- how far below a standing person the eyes are: you sit in the leaves
+	shake = 1, -- setting
 }
 
 local FOV = 74
@@ -62,8 +66,11 @@ function Walk.kick(strength: number, toward: Vector3?)
 	Walk.slow = 0.9 * shock
 end
 
-function Walk.step(dt: number, frozen: boolean)
+function Walk.step(dt: number, frozen: boolean, blind: boolean?)
 	local look = Input.look(dt)
+	if blind then
+		look = Vector2.zero
+	end
 	Walk.yaw = (Walk.yaw - look.X) % (2 * math.pi)
 	Walk.pitch = math.clamp(Walk.pitch - look.Y, -1.25, 1.2)
 	local m = if frozen then Vector2.zero else Input.move()
@@ -102,7 +109,8 @@ function Walk.step(dt: number, frozen: boolean)
 	local lift = math.sin(bob * 2) * 0.05 * math.clamp(Walk.speed / 8, 0, 1)
 
 	shockT += dt
-	local a = shock * math.exp(-shockT * 2.4)
+	-- it takes a twentieth of a second to come, so the view never jumps
+	local a = shock * math.exp(-shockT * 2.4) * (1 - math.exp(-shockT * 26)) * Walk.shake
 	local shiver = Vector3.new(math.noise(shockT * 17, 1), math.noise(shockT * 17, 7), 0) * a * 0.09
 	if swing ~= 0 then
 		local d = swing * math.min(1, dt * 9)
@@ -112,15 +120,16 @@ function Walk.step(dt: number, frozen: boolean)
 			swing = 0
 		end
 	end
-	Walk.eye = World.Origin + Vector3.new(Walk.x, height + Config.Eye + lift, Walk.z)
+	local down = if frozen and Walk.cell == "porch" then 2.1 else 0
+	Walk.low += (down - Walk.low) * (1 - math.exp(-5 * dt))
+	Walk.eye = World.Origin + Vector3.new(Walk.x, height + Config.Eye + lift - Walk.low, Walk.z)
 	local back = a * 0.5
 	Walk.cf = CFrame.new(Walk.eye)
 		* CFrame.Angles(0, Walk.yaw + shiver.X, 0)
-		* CFrame.Angles(Walk.pitch + shiver.Y + a * 0.1, 0, a * 0.09 * roll)
+		* CFrame.Angles(Walk.pitch + shiver.Y + a * 0.1, 0, a * 0.05 * roll)
 		* CFrame.new(0, 0, back)
-	local cam = workspace.CurrentCamera
-	cam.CFrame = Walk.cf
-	cam.FieldOfView = FOV - 15 * a + 8 * shock * math.exp(-((shockT - 0.05) * 14) ^ 2)
+	-- the room breathes in: narrower, then slowly wide again
+	Walk.fov = FOV - 17 * a
 end
 
 return Walk

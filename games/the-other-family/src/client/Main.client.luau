@@ -1,6 +1,7 @@
 --!strict
 --[[ Client entry point: listens to the server, moves the picture, sends what you want to do.
-World, things, people and light are in Look/ (the next builder replaces that folder); the rules are in Shared/Sim. ]]
+World, things, people and light are in Look/; the interface is in Ui/ and Hud; every way from one
+state to the next is in Moments/; the rules are in Shared/Sim. ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,13 +11,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
 local Config = require(Shared:WaitForChild("Config", 10))
 local Fright = require(Shared.Sim.Fright)
 local House = require(Shared.Sim.House)
-local End = require(script.Parent.End)
 local Folk = require(script.Parent.Look.Folk)
 local Hud = require(script.Parent.Hud)
 local Input = require(script.Parent.Input)
 local Lantern = require(script.Parent.Look.Lantern)
-local Paint = require(script.Parent.Look.Paint)
+local Moments = require(script.Parent.Moments)
 local Season = require(script.Parent.Look.Season)
+local Sfx = require(script.Parent.Kit.Sfx)
 local Sound = require(script.Parent.Sound)
 local Tester = require(script.Parent.Tester)
 local Things = require(script.Parent.Look.Things)
@@ -68,18 +69,13 @@ local flying: { [string]: Slide } = {}
 local held: { [string]: boolean } = {}
 local quietAt: { [string]: number } = {} -- room -> when my family last moved something there, as far as I know
 local clock = 0 -- seconds of this round on this client
-local lookOn = false -- the title camera
+local gate = false -- the front is just closing: messages wait until it is shut
+local queue: { { any } } = {}
 local people = Instance.new("Folder")
 people.Name = "People"
 people.Parent = workspace
 local own = Lantern.new(1, people, true)
 local focus: string? = nil -- what the hand can reach
-local mark = Instance.new("Highlight")
-mark.FillTransparency = 1
-mark.OutlineTransparency = 0.15
-mark.DepthMode = Enum.HighlightDepthMode.Occluded
-mark.Enabled = false
-mark.Parent = people
 own:on(false)
 
 local function slide(s: Slide?, p: Vector3, a: number, b: number, speed: number): Slide
@@ -122,6 +118,7 @@ local function shut(door: string): boolean
 	return not p or not p.on
 end
 Walk.shut = shut
+Moments.start(world)
 Walk.bump = function(door: string)
 	if door ~= "front" then
 		ask:FireServer("bump", door)
@@ -145,38 +142,53 @@ local function clear()
 	carry = nil
 end
 
--- ---------------------------------------------------------------- the title
-local title = Ui.screen("Title", 10)
-title.Enabled = false
-Ui.text(title, Config.Title, 104, { Name = "Name", Position = UDim2.new(0.5, 0, 0, 150) })
-Ui.text(title, "Scare them out before they scare you out.", 34, { Name = "Line", Position = UDim2.new(0.5, 0, 0, 238) })
-local bestLine = Ui.text(title, "", 28, { Name = "Best", TextColor3 = Ui.Gold, Position = UDim2.new(0.5, 0, 1, -218) })
+-- ---------------------------------------------------------------- the title, and Again
 local function play()
 	ask:FireServer("play")
 end
-Ui.button(title, "Play", UDim2.fromOffset(320, 92), UDim2.new(0.5, 0, 1, -130), play)
+local on: { [string]: (any) -> () } = {}
+local function flush()
+	gate = false
+	while #queue > 0 and not gate do
+		local q = table.remove(queue, 1) :: { any }
+		local f = on[q[1]]
+		if f then
+			f(q[2])
+		end
+	end
+end
+-- the next round is asked for at once; what the server answers waits until the front is shut
+local function again()
+	gate = true
+	play()
+	Moments.leave(3 - family, function()
+		state = "wait"
+		flush()
+	end)
+end
 
 local function showTitle(profile: any)
 	state = "title"
 	Watch.state = "title"
 	rounds = profile.rounds
-	lookOn = true
-	title.Enabled = true
 	Hud.show(false)
-	bestLine.Text = if profile.rounds > 0 then "Level " .. profile.level .. "    Best fright: " .. profile.best else ""
 	Input.play(false)
-	Sound.music("title", 2)
-	local s = 1 + rounds % 2
-	Season.set(s)
-	world:paint(s)
-	Sound.place("title", s)
-	world:front(0)
+	Moments.title(profile, play)
 end
 Input.start.Event:Connect(function()
-	if state == "title" and title.Enabled then
-		play()
-	elseif state == "end" and Watch.beats[#Watch.beats] then
-		ask:FireServer("play")
+	if Moments.way() then
+		Moments.skip()
+	else
+		Moments.press()
+	end
+end)
+game:GetService("UserInputService").InputBegan:Connect(function(input, taken)
+	local t = input.UserInputType
+	if
+		not taken
+		and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch or t == Enum.UserInputType.Keyboard)
+	then
+		Moments.skip()
 	end
 end)
 
@@ -231,27 +243,26 @@ local function sign(cell: string, at: Vector3, loud: boolean)
 	end
 end
 
-local on: { [string]: (any) -> () } = {}
-
 on.hello = function(d: any)
 	if state == "title" or state == "end" then
 		if state == "end" then
-			End.hide()
+			gate = true
+			Moments.leave(1, function()
+				showTitle(d.profile)
+				flush()
+			end)
+		else
+			showTitle(d.profile)
 		end
-		showTitle(d.profile)
 	end
 	rounds = d.profile.rounds
 end
 
 on.wait = function()
-	Hud.big("Waiting for the others")
+	Moments.waiting()
 end
 
 on.round = function(d: any)
-	End.hide()
-	clear()
-	title.Enabled = false
-	lookOn = false
 	state = "play"
 	Watch.state = "play"
 	Watch.beats = {}
@@ -260,32 +271,42 @@ on.round = function(d: any)
 	you = d.you
 	ends = d.ends
 	rounds = d.rounds
-	clock = 0
-	quietAt = {}
-	lantern = true
-	shaken = 0
-	Season.set(family)
-	Season.fright(0)
-	world:reset(d.things, d.moved, family)
-	Sound.music("house", 3)
-	Sound.place("house", family)
-	own:destroy()
-	own = Lantern.new(family, people, true)
-	for _, p in d.people do
-		if p.id ~= you then
-			relatives[p.id] =
-				{ slide = nil, person = Folk.new(p.name, p.family, people), on = true, name = tostring(p.name) }
+	gate = true
+	-- the front is shut: now the house can become what it is in this round
+	local function apply()
+		clear()
+		clock = 0
+		quietAt = {}
+		lantern = true
+		shaken = 0
+		Season.set(family)
+		Season.fright(0)
+		Moments.Eyes.dark(false)
+		world:reset(d.things, d.moved, family)
+		Sound.music("house", 3)
+		Sound.place("house", family)
+		own:destroy()
+		own = Lantern.new(family, people, true)
+		for _, p in d.people do
+			if p.id ~= you then
+				relatives[p.id] =
+					{ slide = nil, person = Folk.new(p.name, p.family, people), on = true, name = tostring(p.name) }
+			end
 		end
+		Walk.put(d.start.cell, d.start.x, d.start.z, d.start.yaw)
+		Hud.level(d.level)
+		Hud.big(nil)
+		Hud.score(d.a, d.b)
+		Hud.nerve(Config.Nerve, true)
+		Hud.lantern(true, true)
+		flush()
 	end
-	Walk.put(d.start.cell, d.start.x, d.start.z, d.start.yaw)
-	Hud.show(true, family)
-	Hud.level(d.level)
-	Hud.big(nil)
-	Hud.score(d.a, d.b)
-	Hud.nerve(Config.Nerve)
-	Hud.lantern(true, true)
-	Hud.goal("Scare the other family. They only see what you move.", if rounds < 2 then 9 else 4)
-	Input.play(true)
+	Moments.enter(d, apply, function()
+		if state == "play" then
+			Input.play(true)
+			Hud.goal("Scare the other family", "They only see what you move.", if rounds < 2 then 7 else 3)
+		end
+	end)
 	Watch.beat("round", d.family)
 end
 
@@ -412,12 +433,22 @@ local function count(d: any, at: Vector3)
 		end
 	end)
 end
+local function roomLights(): { PointLight }
+	local list: { PointLight } = {}
+	for id, p in world.props do
+		if p.light and House.thing[id].cell == Walk.cell then
+			table.insert(list, p.light)
+		end
+	end
+	return list
+end
 on.fright = function(d: any)
 	local prop = world.props[d.thing]
 	local at = prop.middle() + Vector3.new(0, 4.4, 0)
 	if d.you then
 		if d.strong then
 			shock = 1
+			Moments.fright(roomLights())
 			Walk.kick(d.strength, prop.middle() + Vector3.new(0, 2, 0))
 			Sound.play("boo", 0.55 + d.strength / 200)
 			Sound.play("gasp", 0.8)
@@ -487,19 +518,26 @@ on.gone = function(d: any)
 	end
 end
 on.place = function(d: any)
+	local from = { cell = Walk.cell, x = Walk.x, z = Walk.z }
 	if d.out then
 		state = "out"
 		Watch.state = "out"
 		Watch.beat("out")
 		lantern = false
 		own:on(false)
-		front(true)
 		Walk.put("porch", d.x, d.z, math.pi)
+		Walk.pitch = 0.16
+		Moments.out(d, from)
 		Hud.lantern(false, false)
+		Hud.score(Hud.a, Hud.b)
 		local till = os.clock() + d.seconds
 		task.spawn(function()
+			task.wait(2)
 			while state == "out" and os.clock() < till do
-				Hud.big("You ran outside. Back in " .. math.ceil(till - os.clock()))
+				local left = math.ceil(till - os.clock())
+				Hud.big("Back in " .. left)
+				-- your candles burn again one by one
+				Hud.nerve(math.clamp(math.floor((d.seconds - left) / d.seconds * 3.6), 0, 2))
 				task.wait(0.1)
 			end
 			Hud.big(nil)
@@ -507,10 +545,13 @@ on.place = function(d: any)
 	elseif state == "out" then
 		state = "play"
 		Watch.state = "play"
+		Hud.big(nil)
 		Walk.put(d.cell, d.x, d.z, d.yaw)
+		Moments.back(d)
 		Hud.nerve(Config.Nerve)
 		Watch.beat("back")
 	else
+		Moments.Cam.keep()
 		Walk.correct(d.cell, d.x, d.z)
 		Watch.beat("corrected")
 	end
@@ -544,24 +585,26 @@ on.breath = function(d: any)
 	world:breath(d.window, d.family)
 end
 
-local lastEnd: any = nil
 on.over = function(d: any)
-	lastEnd = d
 	state = "end"
+	Watch.state = "end"
 	Input.play(false)
-	Hud.show(false)
 	clear()
 	own:on(false)
 	Season.fright(0)
+	Moments.Eyes.fright(0)
 	shock = 0
-	mark.Enabled = false
 	focus = nil
 	rounds = d.profile.rounds
 	Watch.beat("over", d.winner == family)
-	End.show(world, d, play)
+	Moments.over(d, again)
 end
 
 tell.OnClientEvent:Connect(function(topic: string, data: any)
+	if gate then
+		table.insert(queue, { topic, data })
+		return
+	end
 	local f = on[topic]
 	if f then
 		f(data)
@@ -569,7 +612,7 @@ tell.OnClientEvent:Connect(function(topic: string, data: any)
 end)
 
 flow.OnClientEvent:Connect(function(d: any)
-	if state ~= "play" and state ~= "out" then
+	if gate or (state ~= "play" and state ~= "out") then
 		return
 	end
 	local o = World.Origin
@@ -708,7 +751,7 @@ local function reach(id: string): (Vector3?, number)
 	return d, flat
 end
 local function find(): string?
-	if state ~= "play" then
+	if state ~= "play" or Moments.busy() then
 		return nil
 	end
 	if carry then
@@ -739,7 +782,7 @@ end
 
 local lastUse = 0
 Input.use.Event:Connect(function()
-	if state ~= "play" or not focus or os.clock() - lastUse < Config.UseEvery then
+	if state ~= "play" or Moments.busy() or not focus or os.clock() - lastUse < Config.UseEvery then
 		return
 	end
 	lastUse = os.clock()
@@ -747,6 +790,7 @@ Input.use.Event:Connect(function()
 	local t = House.thing[id]
 	ask:FireServer("use", id)
 	Watch.beat("use", id)
+	Hud.pressed()
 	-- your own sound at once
 	local names = SOUND[t.kind]
 	if names then
@@ -763,7 +807,7 @@ Input.light.Event:Connect(function()
 	end
 	lantern = not lantern
 	own:on(lantern)
-	Season.dark(not lantern)
+	Moments.Eyes.dark(not lantern)
 	Sound.play(if lantern then "light" else "blow", 0.7)
 	ask:FireServer("lantern", lantern)
 end)
@@ -775,22 +819,19 @@ local index: { [string]: number } = {}
 for i, c in House.list do
 	index[c.id] = i
 end
-local titleT = 0
 local wasLit = true
 
 RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(dt)
 	world:step(dt)
-	if lookOn then
-		titleT += dt
-		cam.FieldOfView = 38
-		cam.CFrame = CFrame.lookAt(world:at(43 + math.sin(titleT * 0.13) * 9 - 6, -78, 9), world:at(43, 0, 21))
-		return
-	end
-	if state ~= "play" and state ~= "out" then
+	if gate or (state ~= "play" and state ~= "out") then
+		Moments.step(dt)
 		return
 	end
 	clock += dt
-	Walk.step(dt, state == "out")
+	if not Moments.Cam.isHeld() then
+		Walk.step(dt, state == "out", Moments.busy())
+	end
+	Moments.step(dt)
 	Hud.time(ends - workspace:GetServerTimeNow())
 
 	-- the others and my relatives
@@ -833,6 +874,7 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 	if wasLit ~= lantern then
 		wasLit = lantern
 		Season.dark(not lantern)
+		Moments.Eyes.dark(not lantern)
 	end
 	Hud.lantern(lantern, os.clock() >= shaken)
 
@@ -841,15 +883,10 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 	if f ~= focus then
 		focus = f
 		Watch.focus = f
-		mark.Adornee = if f and not carry then world.props[f].model else nil
-		mark.Enabled = f ~= nil and not carry
 	end
 	peek()
 	if f and not carry then
 		local now = watched(f)
-		mark.OutlineColor = if now then Paint.Gold else Paint.White
-		mark.FillColor = Paint.Gold
-		mark.FillTransparency = if now then 0.78 else 1
 		Watch.now = now
 		Hud.now(now)
 	else
@@ -871,12 +908,12 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 	if f and House.thing[f].kind == "door" then
 		q = math.min(q, math.clamp((clock - (quietAt[Walk.cell] or -99)) / Config.Quiet, 0, 1))
 	end
-	Hud.quiet(q, rounds < 2, state == "play")
+	Hud.quiet(q, if f and not carry then world.props[f].model else nil)
 
 	-- fear fades
 	shock = math.max(0, shock - dt * 0.42)
 	Season.fright(math.max(0, shock - 0.25) * 0.9)
-	Hud.edge(shock)
+	Moments.Eyes.fright(shock)
 
 	Watch.cell, Watch.x, Watch.z, Watch.yaw, Watch.pitch = Walk.cell, Walk.x, Walk.z, Walk.yaw, Walk.pitch
 	Watch.carry, Watch.quiet, Watch.lantern = carry, q, lantern
@@ -885,17 +922,29 @@ RunService:BindToRenderStep("House", Enum.RenderPriority.Camera.Value, function(
 	sent += dt
 	if sent > 0.05 and state == "play" then
 		sent = 0
+		if Moments.busy() then
+			return -- on the way: the server knows where you will stand
+		end
 		pose:FireServer(index[Walk.cell], Walk.x, Walk.z, Walk.yaw, Walk.pitch)
 	end
 end)
 
 if RunService:IsStudio() then
-	Tester.start(ask, function()
-		if lastEnd and state == "end" then
-			End.show(world, lastEnd, play)
-		end
-	end)
+	Tester.start(ask)
 end
 Players.LocalPlayer:SetAttribute("Ready", true)
+Hud.changed = function(name: string, v: number)
+	if name == "music" then
+		Sfx.setLevel("music", v)
+	elseif name == "sound" then
+		for _, g in { "step", "world", "big", "ui", "amb" } do
+			Sfx.setLevel(g :: any, v)
+		end
+	elseif name == "look" then
+		Input.speed = 0.3 + v * 1.4
+	elseif name == "shake" then
+		Walk.shake = v
+	end
+end
 task.spawn(Sound.preload, 20)
 print(string.format("[%s] client ready (%s)", Config.Title, Config.Build))

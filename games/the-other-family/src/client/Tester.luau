@@ -9,7 +9,7 @@ local Watch = require(script.Parent.Watch)
 
 local Tester = {}
 
-function Tester.start(ask: RemoteEvent, clip: () -> ())
+function Tester.start(ask: RemoteEvent)
 	local gui = Ui.screen("Tester", 60)
 	local box = Ui.make("ScrollingFrame", {
 		Name = "Box",
@@ -59,7 +59,6 @@ function Tester.start(ask: RemoteEvent, clip: () -> ())
 	test("6 rounds played (jack-in-the-box)", "rounds", 6)
 	test("Leave and come back", "rejoin")
 	test("Forget everything", "forget")
-	row("Show the end again", clip)
 	local function toggle()
 		box.Visible = not box.Visible
 		if Watch.state == "play" then

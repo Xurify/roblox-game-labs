@@ -61,7 +61,7 @@ local function render(w: number, h: number, pixel: Pixel, o: Light?): Picture
 	local rest = Art.rest
 	for y = 0, h - 1 do
 		for x = 0, w - 1 do
-			local r, g, b, a, z, s = pixel(x + 0.5, y + 0.5)
+			local r: number, g: number, b: number, a: number, z: number, s: number = pixel(x + 0.5, y + 0.5)
 			local i = y * w + x
 			wf(high, i * 4, z)
 			i *= 16
@@ -129,21 +129,24 @@ local function render(w: number, h: number, pixel: Pixel, o: Light?): Picture
 			local both = rf(col, i * 16 + 12)
 			local a255 = floor(both)
 			local a, s = a255 / 255, both - a255
-			local r, g, b = 0, 0, 0
+			local r: number, g: number, b: number = 0, 0, 0
 			if a > 0 then
-				r, g, b = rf(col, i * 16), rf(col, i * 16 + 4), rf(col, i * 16 + 8)
+				r = rf(col, i * 16)
+				g = rf(col, i * 16 + 4)
+				b = rf(col, i * 16 + 8)
 				local x0, x1 = max(x - 1, 0), min(x + 1, w - 1)
 				local y0, y1 = max(y - 1, 0), min(y + 1, h - 1)
 				local nx = (rf(high, (y * w + x0) * 4) - rf(high, (y * w + x1) * 4)) * 0.5 * relief
 				local ny = (rf(high, (y0 * w + x) * 4) - rf(high, (y1 * w + x) * 4)) * 0.5 * relief
 				local len = sqrt(nx * nx + ny * ny + 1)
-				nx, ny = nx / len, ny / len
+				nx = nx / len
+				ny = ny / len
 				local nz = 1 / len
 				-- light from above left; a weak warm one from below keeps the undersides alive
 				local lit = max(0, nx * -0.42 + ny * -0.68 + nz * 0.6)
 				local back = max(0, nx * 0.4 + ny * 0.8) * 0.16
 				local k = ambient + lit * 0.9
-				local half = max(0, nx * -0.24 + ny * -0.42 + nz * 0.875)
+				local half: number = max(0, nx * -0.24 + ny * -0.42 + nz * 0.875)
 				local shine = half ^ (12 + 60 * s) * s * 1.5
 				r = r * (k + back * 1.4) + shine * mix(1, r + 0.35, 0.5)
 				g = g * (k + back) + shine * mix(1, g + 0.35, 0.5)
@@ -154,7 +157,9 @@ local function render(w: number, h: number, pixel: Pixel, o: Light?): Picture
 				local under = if sy >= 0 then rf(shade, (sy * w + x) * 4) * dark else 0
 				local all = a + under * (1 - a)
 				if all > 0 then
-					r, g, b = r * a / all, g * a / all, b * a / all
+					r = r * a / all
+					g = g * a / all
+					b = b * a / all
 				end
 				a = all
 			end
@@ -218,12 +223,14 @@ local function board(w: number, h: number, o: Board): Pixel
 		if d > 1.2 then
 			return 0, 0, 0, 0, 0, 0
 		end
-		local k, z = grain(px, py, seed)
-		local r, g, b = wood[1] * k, wood[2] * k, wood[3] * k
+		local k: number, z: number = grain(px, py, seed)
+		local r: number, g: number, b: number = wood[1] * k, wood[2] * k, wood[3] * k
 		local shine = 0.12
 		-- the ends of the board are darker, the worn rim is lighter
 		local worn = edge(-7, -1, d)
-		r, g, b = r + 0.13 * worn, g + 0.09 * worn, b + 0.05 * worn
+		r = r + 0.13 * worn
+		g = g + 0.09 * worn
+		b = b + 0.05 * worn
 		local high = z * 0.55 + 7 * (1 - (edge(-7.5, 0.5, d)) ^ 1.6)
 		if field then
 			-- paint: thick in the middle, rubbed through near the rim and on the high grain
@@ -238,9 +245,11 @@ local function board(w: number, h: number, o: Board): Pixel
 			shine = mix(shine, 0.3, on)
 			if rim then
 				local l = abs(e - 8.5 + noise(px * 0.03, py * 0.03, seed + 60) * 1.5)
-				local wide = 1.35 + noise(px * 0.02, py * 0.02, seed + 61) * 0.9
+				local wide: number = 1.35 + noise(px * 0.02, py * 0.02, seed + 61) * 0.9
 				local ink = (1 - edge(wide - 0.6, wide + 0.6, l)) * (1 - 0.6 * edge(0.3, 0.45, scuff)) * on
-				r, g, b = mix(r, rim[1], ink), mix(g, rim[2], ink), mix(b, rim[3], ink)
+				r = mix(r, rim[1], ink)
+				g = mix(g, rim[2], ink)
+				b = mix(b, rim[3], ink)
 				high += ink * 0.5
 			end
 		end
@@ -250,7 +259,9 @@ local function board(w: number, h: number, o: Board): Pixel
 				local q = sqrt(dx * dx + dy * dy)
 				if q < 9 then
 					local iron = 1 - edge(6, 7.2, q)
-					r, g, b = mix(r, 0.3, iron), mix(g, 0.26, iron), mix(b, 0.24, iron)
+					r = mix(r, 0.3, iron)
+					g = mix(g, 0.26, iron)
+					b = mix(b, 0.24, iron)
 					high = mix(high * (1 - 0.3 * (1 - edge(7, 9, q))), 10 + sqrt(max(0, 49 - q * q)) * 0.7, iron)
 					shine = mix(shine, 0.8, iron)
 				end
@@ -274,11 +285,11 @@ end
 
 -- one leaf of a carved row: u along the row (0 to 1), v across (-1 to 1) -> height 0 to 1
 local function leaf(u: number, v: number): number
-	local wide = sin(u * pi) ^ 0.7 * 0.95
+	local wide: number = sin(u * pi) ^ 0.7 * 0.95
 	if abs(v) > wide then
 		return 0
 	end
-	local body = sqrt(max(0, 1 - (v / wide) ^ 2))
+	local body: number = sqrt(max(0, 1 - (v / wide) ^ 2))
 	local veins = 0.5 + 0.5 * cos((u * 7 + abs(v) * 3.2) * 2)
 	local spine = exp(-(v * 9) ^ 2)
 	return body * (0.62 + 0.24 * veins) + spine * 0.2
@@ -300,10 +311,18 @@ P.chip = function()
 	return render(170, 76, board(170, 76, { seed = 8, field = PLUM, crook = 4, inset = 7 }), { shadow = 5, drop = 4 })
 end
 P.sign = function()
-	return render(900, 200, board(900, 200, { seed = 5, field = PLUM, rim = HONEY, crook = 10, holes = true, inset = 12 }))
+	return render(
+		900,
+		200,
+		board(900, 200, { seed = 5, field = PLUM, rim = HONEY, crook = 10, holes = true, inset = 12 })
+	)
 end
 P.panel = function()
-	return render(620, 640, board(620, 640, { seed = 11, field = PLUM, rim = HONEY, crook = 12, holes = true, inset = 14 }))
+	return render(
+		620,
+		640,
+		board(620, 640, { seed = 11, field = PLUM, rim = HONEY, crook = 12, holes = true, inset = 14 })
+	)
 end
 P.plank = function() -- the button: bare warm wood, light enough for dark letters
 	return render(
@@ -314,12 +333,13 @@ P.plank = function() -- the button: bare warm wood, light enough for dark letter
 end
 P.beam = function() -- the sash of the window you look through at the start
 	return render(1024, 110, function(px, py)
-		local k, z = grain(px, py, 21)
+		local k: number, z: number = grain(px, py, 21)
 		local v = py / 110
 		local round = edge(0, 0.16, v) * (1 - edge(0.84, 1, v))
 		local groove = exp(-((v - 0.3) * 22) ^ 2) + exp(-((v - 0.72) * 22) ^ 2)
 		local flake = edge(0.16, 0.3, fbm(px * 0.012, py * 0.03, 22))
-		local r, g, b = mix(0.88, 0.45, flake) * k, mix(0.82, 0.29, flake) * k, mix(0.7, 0.17, flake) * k
+		local r: number, g: number, b: number =
+			mix(0.88, 0.45, flake) * k, mix(0.82, 0.29, flake) * k, mix(0.7, 0.17, flake) * k
 		return r, g, b, 1, z * 0.6 + round * 9 - groove * 3 - flake * 1.2, 0.16
 	end, { shadow = 0, ambient = 0.36 })
 end
@@ -334,13 +354,18 @@ P.cap = function() -- the key cap: an ivory key of the piano
 		end
 		local stain = fbm(px * 0.05, py * 0.03, 4) * 0.12 + noise(px * 0.9, py * 0.05, 6) * 0.035
 		local e = edge(-9, 0, d)
-		return 0.96 + stain - e * 0.12, 0.89 + stain - e * 0.17, 0.74 + stain - e * 0.24, clamp(0.5 - d, 0, 1), 9 * (1 - e ^ 2), 0.55
+		return 0.96 + stain - e * 0.12,
+			0.89 + stain - e * 0.17,
+			0.74 + stain - e * 0.24,
+			clamp(0.5 - d, 0, 1),
+			9 * (1 - e ^ 2),
+			0.55
 	end, { shadow = 4, drop = 4 })
 end
 
 -- the lock plate and, on its own, the head of the key that sticks in it
 P.lock = function()
-	local w, h = 116, 132
+	local w: number, h: number = 116, 132
 	return render(w, h, function(px, py)
 		local x, y = px - w / 2, py - h / 2
 		local a = atan2(y, x)
@@ -351,28 +376,30 @@ P.lock = function()
 		end
 		local ring = exp(-((d + 13) / 2.4) ^ 2)
 		local cut = edge(0, 10, line(x, y, 0, 0, 0, 0.01) - 6) -- the hole
-		local screw = 99
+		local screw: number = 99
 		for i = -1, 1, 2 do
 			screw = min(screw, sqrt(x * x + (y - i * 33) ^ 2))
 		end
 		local q = 0.5 + 0.35 * ring + 0.25 * edge(-6, 0, -abs(d + 3))
-		local r, g, b, s = gilt(q * (0.35 + 0.65 * cut), px, py, 31)
+		local r: number, g: number, b: number, s: number = gilt(q * (0.35 + 0.65 * cut), px, py, 31)
 		local z = 6 * (1 - edge(-6, 0, d)) + ring * 2.6 - (1 - cut) * 7
 		if screw < 5 then
 			z += sqrt(25 - screw * screw) * 0.8
 			if abs(x + (py - 66) * 0.02) < 0.9 then
 				z -= 1.6
-				r, g, b = r * 0.5, g * 0.5, b * 0.5
+				r = r * 0.5
+				g = g * 0.5
+				b = b * 0.5
 			end
 		end
 		return r, g, b, clamp(0.5 - d, 0, 1), z, s
 	end, { shadow = 5, drop = 4 })
 end
 P.bow = function() -- seen from the front, upright: three rings like a clover, a shaft in the middle
-	local w, h = 88, 128
+	local w: number, h: number = 88, 128
 	return render(w, h, function(px, py)
 		local x, y = px - w / 2, py - h / 2
-		local body = 99
+		local body: number = 99
 		for i = -1, 1, 2 do
 			body = min(body, abs(sqrt((x * 1.06) ^ 2 + (y - i * 26) ^ 2) - 17) - 5.4)
 		end
@@ -385,7 +412,7 @@ P.bow = function() -- seen from the front, upright: three rings like a clover, a
 			return 0, 0, 0, 0, 0, 0
 		end
 		local q = clamp(-body / 6, 0, 1)
-		local r, g, b, s = gilt(0.45 + q * 0.6, px, py, 37)
+		local r: number, g: number, b: number, s: number = gilt(0.45 + q * 0.6, px, py, 37)
 		local dot = sqrt(x * x + y * y)
 		local z = sqrt(q) * 8 + (if dot < 7 then sqrt(49 - dot * dot) * 0.7 else 0)
 		return r, g, b, clamp(0.5 - body, 0, 1), z, s
@@ -394,12 +421,12 @@ end
 
 -- ---------------------------------------------------------------- the three candles
 P.candle = function()
-	local w, h = 96, 132
+	local w: number, h: number = 96, 132
 	return render(w, h, function(px, py)
 		local x, y = px - w / 2, py
 		-- wax
 		local top = 40 + noise(px * 0.12, 2, 3) * 5 - 3 * exp(-(x / 6) ^ 2) * -1
-		local half = 13 + noise(py * 0.03, 5, 1) * 1.6
+		local half: number = 13 + noise(py * 0.03, 5, 1) * 1.6
 		local run = -99
 		for i = 0, 2 do -- drops that ran down
 			local cx = -9 + i * 8.5
@@ -416,20 +443,29 @@ P.candle = function()
 		local cup = min(17 - abs(x) - (y - 96) * 0.12, y - 95, 110 - y)
 		local ring = 3.6 - abs(sqrt((x - 34) ^ 2 + (y - 104) ^ 2) - 8)
 		local foot = 1 - sqrt((x / 20) ^ 2 + ((y - 117) / 5) ^ 2)
-		local r, g, b, a, z, s = 0, 0, 0, 0, 0, 0
+		local r: number, g: number, b: number, a: number, z: number, s: number = 0, 0, 0, 0, 0, 0
 		if wax > -0.6 then
 			local q = clamp(wax / 11, 0, 1)
 			local glow = exp(-max(0, y - top) / 22)
-			r, g, b = 0.95, mix(0.83, 0.86, q), mix(0.62, 0.7, q)
-			r, g, b = r + glow * 0.1, g - glow * 0.08, b - glow * 0.28
-			a, z, s = clamp(wax + 0.5, 0, 1), sqrt(q) * 10 + max(0, run) * 0.9, 0.35
+			r = 0.95
+			g = mix(0.83, 0.86, q)
+			b = mix(0.62, 0.7, q)
+			r = r + glow * 0.1
+			g = g - glow * 0.08
+			b = b - glow * 0.28
+			a = clamp(wax + 0.5, 0, 1)
+			z = sqrt(q) * 10 + max(0, run) * 0.9
+			s = 0.35
 		end
 		local metal = max(dish * 8, cup, ring, foot * 5)
 		if metal > -0.5 and (cup > -0.5 or wax < 0 or dish > 0) then
 			local q = clamp(metal / 5, 0, 1)
 			local br, bg, bb, bs = gilt(0.5 + q * 0.4 - edge(0, 1, (y - 104) / 12) * 0.2, px, py, 41)
 			local on = clamp(metal + 0.5, 0, 1)
-			r, g, b, s = mix(r, br, on), mix(g, bg, on), mix(b, bb, on), mix(s, bs, on)
+			r = mix(r, br, on)
+			g = mix(g, bg, on)
+			b = mix(b, bb, on)
+			s = mix(s, bs, on)
 			z = mix(z, 6 + sqrt(q) * 6 + (if cup > 0 then sqrt(max(0, 1 - (x / 17) ^ 2)) * 8 else 0), on)
 			a = max(a, on)
 		end
@@ -437,17 +473,21 @@ P.candle = function()
 		local wick = 1.7 - line(x, y, 0, top + 2, 1.4, 31)
 		if wick > -0.5 then
 			local on = clamp(wick + 0.5, 0, 1)
-			r, g, b, a, z = mix(r, 0.13, on), mix(g, 0.09, on), mix(b, 0.08, on), max(a, on), z + on
+			r = mix(r, 0.13, on)
+			g = mix(g, 0.09, on)
+			b = mix(b, 0.08, on)
+			a = max(a, on)
+			z = z + on
 		end
 		return r, g, b, a, z, s
 	end, { shadow = 5, drop = 4 })
 end
 P.flame = function()
-	local w, h = 64, 96
+	local w: number, h: number = 64, 96
 	return render(w, h, function(px, py)
 		local x, y = px - w / 2, py
 		local v = clamp((y - 14) / 66, 0, 1) -- 0 = tip
-		local half = 14 * sin(min(1, v * 1.02) ^ 0.72 * pi * 0.94) ^ 0.9
+		local half: number = 14 * sin(min(1, v * 1.02) ^ 0.72 * pi * 0.94) ^ 0.9
 		local bend = sin(v * 3) * 1.6 * (1 - v)
 		local d = abs(x - bend) - half
 		if y < 14 or y > 80 then
@@ -459,7 +499,9 @@ P.flame = function()
 		local r = 1
 		local g = mix(0.52, 0.96, core)
 		local b = mix(0.1, 0.72, core)
-		r, g, b = mix(r, 0.35, blue * 0.8), mix(g, 0.5, blue * 0.7), mix(b, 0.95, blue * 0.7)
+		r = mix(r, 0.35, blue * 0.8)
+		g = mix(g, 0.5, blue * 0.7)
+		b = mix(b, 0.95, blue * 0.7)
 		return r * 0.96, g * 0.96, b * 0.96, a * mix(1, 0.75, blue), 0, 0
 	end, { shadow = 0, ambient = 0.46 })
 end
@@ -474,14 +516,14 @@ P.smoke = function()
 	return render(96, 160, function(px, py)
 		local v = py / 160
 		local c = 48 + sin(v * 7 + 0.6) * 12 * (1 - v) + noise(v * 5, 3, 1) * 8
-		local wide = mix(20, 3, v)
+		local wide: number = mix(20, 3, v)
 		local q = max(0, 1 - abs(px - c) / wide)
 		local a = q ^ 1.4 * (0.5 + noise(px * 0.05, py * 0.03, 6) * 0.5) * edge(0, 0.25, v) * (1 - edge(0.9, 1, v))
 		return 0.86, 0.84, 0.85, a * 0.8, 0, 0
 	end, { shadow = 0 })
 end
 P.lamp = function() -- the lantern on the small tag
-	local w, h = 72, 92
+	local w: number, h: number = 72, 92
 	return render(w, h, function(px, py)
 		local x, y = px - w / 2, py
 		local iron = 2.6 - abs(sqrt(x * x + (y - 20) ^ 2) - 11)
@@ -498,19 +540,24 @@ P.lamp = function() -- the lantern on the small tag
 			return 0, 0, 0, 0, 0, 0
 		end
 		local on = clamp(m + 0.5, 0, 1)
-		local r, g, b, s = gilt(0.45 + clamp(m / 4, 0, 1) * 0.4, px, py, 51)
+		local r: number, g: number, b: number, s: number = gilt(0.45 + clamp(m / 4, 0, 1) * 0.4, px, py, 51)
 		local v = 0.5 + noise(px * 0.05, py * 0.1, 2) * 0.4
-		return mix(0.32 * v, r, on), mix(0.26 * v, g, on), mix(0.27 * v, b, on), max(on, 0.85), clamp(m, 0, 4) * 1.6, mix(0.5, s, on)
+		return mix(0.32 * v, r, on),
+			mix(0.26 * v, g, on),
+			mix(0.27 * v, b, on),
+			max(on, 0.85),
+			clamp(m, 0, 4) * 1.6,
+			mix(0.5, s, on)
 	end, { shadow = 4, drop = 3 })
 end
 
 -- ---------------------------------------------------------------- brush strokes
 -- a long stroke, white, to be tinted. Read from left to right it can be cut anywhere
 P.brush = function()
-	local w, h = 1024, 48
+	local w: number, h: number = 1024, 48
 	return render(w, h, function(px, py)
 		local v = (py - h / 2) / (h / 2)
-		local wide = 0.62 + noise(px * 0.012, 1, 5) * 0.32 + noise(px * 0.05, 4, 5) * 0.12
+		local wide: number = 0.62 + noise(px * 0.012, 1, 5) * 0.32 + noise(px * 0.05, 4, 5) * 0.12
 		local hair = noise(px * 0.006, py * 0.55, 8) + noise(px * 0.02, py * 1.1, 11) * 0.5
 		local rag = noise(px * 0.09, py * 0.4, 13) * 0.16
 		local a = 1 - edge(wide - 0.16, wide + 0.05, abs(v) + rag)
@@ -520,13 +567,13 @@ P.brush = function()
 	end, { shadow = 0, ambient = 0.52 })
 end
 P.dab = function() -- one fat stroke with ragged ends: behind numbers, and for the direction of a noise
-	local w, h = 384, 176
+	local w: number, h: number = 384, 176
 	return render(w, h, function(px, py)
 		local u, v = px / w, (py - h / 2) / (h / 2)
 		v += sin(u * 3) * 0.12 - 0.08
 		local hair = noise(px * 0.007, py * 0.24, 18) + noise(px * 0.02, py * 0.6, 19) * 0.5
 		local ends = edge(0.03, 0.13, u + hair * 0.08) * (1 - edge(0.82, 0.97, u + hair * 0.16))
-		local wide = 0.62 + noise(px * 0.012, 3, 7) * 0.14
+		local wide: number = 0.62 + noise(px * 0.012, 3, 7) * 0.14
 		local a = (1 - edge(wide - 0.08, wide + 0.04, abs(v) + noise(px * 0.06, py * 0.2, 9) * 0.1)) * ends
 		local dry = edge(0.24, 0.5, hair + max(0, u - 0.5) * 0.4)
 		local tone = 0.95 + hair * 0.14
@@ -536,7 +583,7 @@ end
 
 -- edges of the picture: frost and shadow, white, to be tinted
 P.veil = function()
-	local w, h = 256, 144
+	local w: number, h: number = 256, 144
 	return render(w, h, function(px, py)
 		local x, y = (px / w - 0.5) * 2, (py / h - 0.5) * 2
 		local d = (abs(x) ^ 2.6 + abs(y) ^ 2.6) ^ (1 / 2.6)
@@ -553,7 +600,7 @@ local ROUND = 4.6
 P.frame = function()
 	local H = Art.Half
 	local k = H.scale
-	local w, h = floor(H.wide * k), floor((H.high - H.low) * k)
+	local w: number, h: number = floor(H.wide * k), floor((H.high - H.low) * k)
 	local cx, hw = (H.x0 + H.x1) / 2, (H.x1 - H.x0) / 2
 	local hh = H.top / 2
 	-- distance to the opening and the way along its edge
@@ -563,10 +610,13 @@ P.frame = function()
 		local d = box(dx, dy, hw, hh, r)
 		local ax, ay = abs(dx) - hw + r, abs(dy) - hh + r
 		local sx = if dx < 0 then -1 else 1
-		local s
+		local s: number
 		if ax > 0 and ay > 0 then
 			-- round the corner: count on from the middle of the side
-			s = 40 + sx * 20 + (atan2(ay, ax) * (r + 1.2)) * (if dy > 0 then 1 else -1) + (if dy > 0 then hh - r else -(hh - r))
+			s = 40
+				+ sx * 20
+				+ (atan2(ay, ax) * (r + 1.2)) * (if dy > 0 then 1 else -1)
+				+ (if dy > 0 then hh - r else -(hh - r))
 		elseif ax > ay then
 			s = 40 + sx * 20 + dy
 		elseif dy > 0 then
@@ -583,7 +633,7 @@ P.frame = function()
 			return 0, 0, 0, 0, 0, 0
 		end
 		-- the outline: round both openings, a foot along the bottom, a crest in the middle of the top
-		local out = d - 2.5
+		local out: number = d - 2.5
 		out = min(out, box(x, y + 2.9, 19.7 + 0.22 * sin(y * 5), 1.35, 0.4))
 		out = min(out, box(x, y + 1, 19.2, 2, 0.8))
 		local cd = sqrt((x / 1.25) ^ 2 + (y - 12) ^ 2)
@@ -595,7 +645,8 @@ P.frame = function()
 		local fill = max(abs(x) - 3, y - 12, 9 - y)
 		out = min(out, fill)
 		for i = 0, 1 do -- a rose on the lower corner, a smaller one on the shoulder
-			local rx, ry, rr = if i == 0 then 18.6 else 16.4, if i == 0 then -1.2 else 12.2, if i == 0 then 1.75 else 1.25
+			local rx: number, ry: number, rr: number =
+				if i == 0 then 18.6 else 16.4, if i == 0 then -1.2 else 12.2, if i == 0 then 1.75 else 1.25
 			local a = atan2(y - ry, x - rx)
 			out = min(out, sqrt((x - rx) ^ 2 + (y - ry) ^ 2) - rr - 0.14 * abs(cos(a * 3)))
 		end
@@ -603,7 +654,7 @@ P.frame = function()
 			return 0, 0, 0, 0, 0, 0
 		end
 		-- the section, from the picture outwards: a row of pearls, a slope, a hollow with leaves, a rope
-		local z, q = 0, 0.5
+		local z: number, q: number = 0, 0.5
 		if d < 0.4 then
 			local u = (s * 2.4) % 1 - 0.5
 			local v = (d - 0.2) / 0.2
@@ -623,7 +674,7 @@ P.frame = function()
 		elseif d < 2.5 then
 			local v = (d - 2.17) / 0.33
 			local rope = 0.5 + 0.5 * cos((s * 3.1 + v * 0.9) * 2 * pi / 1.6)
-			local body = sqrt(max(0, 1 - v * v))
+			local body: number = sqrt(max(0, 1 - v * v))
 			z = 9 + body * (10 + rope * 6)
 			q = 0.05 + body * (0.3 + 0.65 * rope)
 		else
@@ -635,34 +686,40 @@ P.frame = function()
 			local v = (y + 2.95) / 1.4
 			local ribs = 0.5 + 0.5 * cos(x * 2 * pi / 0.62)
 			local band = edge(0.62, 0.3, abs(v))
-			local fz = 10 + band * 3 + (1 - band) * 10 * sqrt(max(0, 1 - ((abs(v) - 0.8) / 0.24) ^ 2)) + band * ribs * 2.6
+			local fz = 10
+				+ band * 3
+				+ (1 - band) * 10 * sqrt(max(0, 1 - ((abs(v) - 0.8) / 0.24) ^ 2))
+				+ band * ribs * 2.6
 			local on = if d > 1.85 then 1 else edge(-1.55, -1.7, y)
-			z, q = mix(z, fz, on), mix(q, 0.16 + (1 - band) * 0.62 + band * ribs * 0.5, on)
+			z = mix(z, fz, on)
+			q = mix(q, 0.16 + (1 - band) * 0.62 + band * ribs * 0.5, on)
 		end
 		-- the crest: a shell
 		if crest < 0 and y > 11 and d > 0.75 then
 			local ribs = abs(cos(ca * 8.5))
 			local r = clamp(cd / 3.4, 0, 1)
-			local sz = 11 + sin(r * pi * 0.8) * 9 + ribs ^ 0.6 * 9 * r
-			local sq = 0.02 + ribs ^ 0.7 * 0.8 * (0.35 + r * 0.65) + edge(0.8, 1, r) * 0.12
+			local sz: number = 11 + sin(r * pi * 0.8) * 9 + ribs ^ 0.6 * 9 * r
+			local sq: number = 0.02 + ribs ^ 0.7 * 0.8 * (0.35 + r * 0.65) + edge(0.8, 1, r) * 0.12
 			local eye = sqrt((x / 1.1) ^ 2 + (y - 11.8) ^ 2)
 			if eye < 1.05 then
 				sz = 20 + sqrt(max(0, 1.1 - eye * eye)) * 12
 				sq = 0.95
 			end
 			local on = edge(0, -0.12, crest)
-			z, q = mix(z, sz, on), mix(q, sq, on)
+			z = mix(z, sz, on)
+			q = mix(q, sq, on)
 		end
 		-- the post between the two pictures is a twisted column
 		if x < 0.62 and y < 9.6 and y > -1.5 then
 			local v = x / 0.62
 			local twist = 0.5 + 0.5 * cos((y * 1.25 + v * 0.42) * 2 * pi)
-			local body = sqrt(max(0, 1 - v * v))
+			local body: number = sqrt(max(0, 1 - v * v))
 			z = 9 + body * 13 + twist * 7 * body
 			q = 0.02 + body * 0.32 + twist * 0.66
 		end
 		for i = 0, 1 do
-			local rx, ry, rr = if i == 0 then 18.6 else 16.4, if i == 0 then -1.2 else 12.2, if i == 0 then 1.75 else 1.25
+			local rx: number, ry: number, rr: number =
+				if i == 0 then 18.6 else 16.4, if i == 0 then -1.2 else 12.2, if i == 0 then 1.75 else 1.25
 			local rd = sqrt((x - rx) ^ 2 + (y - ry) ^ 2) / rr
 			if rd < 1.08 then
 				local a = atan2(y - ry, x - rx)
@@ -677,23 +734,26 @@ P.frame = function()
 				local rq = 0.02 + outer * 0.85
 				if e2 > 0 then
 					local up = o2 ^ 0.4 * sin(e2 * pi * 0.6)
-					rz, rq = 16 + up * 13, 0.05 + up * 0.85
+					rz = 16 + up * 13
+					rq = 0.05 + up * 0.85
 				end
 				local button = 1 - (rd / 0.17) ^ 2
 				if button > 0 then
-					rz, rq = 24 + sqrt(button) * 11, 0.55 + 0.4 * sqrt(button)
+					rz = 24 + sqrt(button) * 11
+					rq = 0.55 + 0.4 * sqrt(button)
 				end
-				z, q = rz, rq
+				z = rz
+				q = rq
 			end
 		end
 		z *= edge(0.03, -0.3, out) * 0.55 + 0.45
-		local r, g, b, shine = gilt(q, px, py, 61)
+		local r: number, g: number, b: number, shine: number = gilt(q, px, py, 61)
 		-- dirt in the deep places, a warm rub on the high ones
 		return r, g, b, clamp(0.5 - out * k, 0, 1), z, shine
 	end, { shadow = 12, drop = 9, dark = 0.75, relief = 0.8 })
 end
 P.plate = function() -- brass, engraved round the rim: carries the number under the pictures
-	local w, h = 420, 176
+	local w: number, h: number = 420, 176
 	return render(w, h, function(px, py)
 		local x, y = px - w / 2, py - h / 2
 		local d = box(x, y, w / 2 - 14, h / 2 - 14, 4)
@@ -706,7 +766,7 @@ P.plate = function() -- brass, engraved round the rim: carries the number under 
 		local tarn = edge(0.05, 0.5, fbm(px * 0.014, py * 0.02, 7)) * 0.22 + edge(-26, 0, d) * 0.2
 		local k = 1 + brush - tarn
 		local rim = exp(-((d + 11) / 1.7) ^ 2)
-		local r, g, b = 0.87 * k, 0.66 * k, 0.33 * k
+		local r: number, g: number, b: number = 0.87 * k, 0.66 * k, 0.33 * k
 		local z = 6 * (1 - edge(-7, 0, d)) - rim * 2.6
 		for i = -1, 1, 2 do
 			local q = sqrt((abs(x) - w / 2 + 34) ^ 2 + y * y)
@@ -718,7 +778,7 @@ P.plate = function() -- brass, engraved round the rim: carries the number under 
 	end, { shadow = 5, drop = 4, dark = 0.8 })
 end
 P.label = function()
-	local w, h = 340, 76
+	local w: number, h: number = 340, 76
 	return render(w, h, function(px, py)
 		local x, y = px - w / 2, py - h / 2
 		local d = box(x, y, w / 2 - 10, h / 2 - 12, 24)
@@ -757,28 +817,41 @@ P.wall = function()
 		ink = max(ink, 1 - edge(0.012, 0.03, abs(ax - 0.05 * sin(y * 6)) + (if y > -0.4 then 9 else 0)))
 		local tone = 0.9 + fbm(px * 0.03, py * 0.03, 3) * 0.1
 		local t = clamp(ink, 0, 1) * 0.8
-		return mix(0.215, 0.42, t) * tone, mix(0.12, 0.23, t) * tone, mix(0.16, 0.2, t) * tone, 1, t * 1.4, 0.18 + t * 0.2
+		return mix(0.215, 0.42, t) * tone,
+			mix(0.12, 0.23, t) * tone,
+			mix(0.16, 0.2, t) * tone,
+			1,
+			t * 1.4,
+			0.18 + t * 0.2
 	end, { shadow = 0, ambient = 0.42 })
 end
 P.top = function() -- polished dark wood with a lace cloth hanging over its edge
-	local w, h = 1024, 150
+	local w: number, h: number = 1024, 150
 	return render(w, h, function(px, py)
-		local k, z = grain(px, py, 71)
-		local r, g, b = 0.27 * k, 0.135 * k, 0.09 * k
+		local k: number, z: number = grain(px, py, 71)
+		local r: number, g: number, b: number = 0.27 * k, 0.135 * k, 0.09 * k
 		local s = 0.5
 		local fall = 44 + abs(sin(px * pi / 64)) * 24 -- scallops
 		local e = fall - py
 		if e > 0 then
 			local u, v = (px % 64) / 64 - 0.5, py - 20
-			local hole = min(sqrt((u * 64) ^ 2 + (v - 18) ^ 2) - 6, sqrt((abs(u * 64) - 15) ^ 2 + (v - 8) ^ 2) - 3.6, sqrt((abs(u * 64) - 11) ^ 2 + (v - 27) ^ 2) - 2.6)
+			local hole = min(
+				sqrt((u * 64) ^ 2 + (v - 18) ^ 2) - 6,
+				sqrt((abs(u * 64) - 15) ^ 2 + (v - 8) ^ 2) - 3.6,
+				sqrt((abs(u * 64) - 11) ^ 2 + (v - 27) ^ 2) - 2.6
+			)
 			local on = edge(0, 1.4, e) * edge(-0.6, 0.6, hole)
 			local thread = 0.94 + (sin(px * 2.2) * sin(py * 2.2)) * 0.05 + noise(px * 0.03, 1, 1) * 0.12
-			r, g, b = mix(r * 0.55, 0.93 * thread, on), mix(g * 0.55, 0.86 * thread, on), mix(b * 0.55, 0.74 * thread, on)
+			r = mix(r * 0.55, 0.93 * thread, on)
+			g = mix(g * 0.55, 0.86 * thread, on)
+			b = mix(b * 0.55, 0.74 * thread, on)
 			z = mix(0, 4 + exp(-(e - 3) ^ 2 / 5) * 2 + exp(-(hole - 2) ^ 2 / 2) * 1.6 + sin(px * 0.05) * 3, on)
 			s = mix(s, 0.05, on)
 		else
 			local dark = 1 - 0.5 * exp(e / 9)
-			r, g, b = r * dark, g * dark, b * dark
+			r = r * dark
+			g = g * dark
+			b = b * dark
 		end
 		return r, g, b, 1, z, s
 	end, { shadow = 0, ambient = 0.44 })
@@ -789,21 +862,21 @@ end
 Art.Windows = {} :: { { number } }
 do
 	local W = Art.Windows
-	for row, line in { { 150, 5, 44, 0 }, { 104, 5, 41, 3 }, { 62, 3, 38, -4 } } do
-		for i = 1, line[2] do
-			local x = 170 + (i - (line[2] + 1) / 2) * line[3] + line[4]
-			table.insert(W, { x, line[1] + sin(i * 2.3 + row) * 2.4, (hash(i, row) - 0.5) * 9 })
+	for row, floor_ in { { 150, 5, 44, 0 }, { 104, 5, 41, 3 }, { 62, 3, 38, -4 } } do
+		for i = 1, floor_[2] do
+			local x = 170 + (i - (floor_[2] + 1) / 2) * floor_[3] + floor_[4]
+			table.insert(W, { x, floor_[1] + sin(i * 2.3 + row) * 2.4, (hash(i, row) - 0.5) * 9 })
 		end
 	end
 	table.insert(W, { 171, 26, 3 })
 end
 P.house = function()
-	local w, h = 340, 214
+	local w: number, h: number = 340, 214
 	return render(w, h, function(px, py)
 		-- a little crooked: everything leans to the right further up
 		local x = px - 170 - (180 - py) * 0.045 - sin(py * 0.03) * 2.5
 		local y = py + sin(px * 0.028) * 2.2
-		local body = max(abs(x) - 112 - (180 - y) * 0.05, 74 - y, y - 184)
+		local body: number = max(abs(x) - 112 - (180 - y) * 0.05, 74 - y, y - 184)
 		local mid = max(abs(x) - 70, 44 - y, y - 120)
 		-- roofs
 		local slope = abs(x)
@@ -811,24 +884,31 @@ P.house = function()
 		local peak = max(slope * 0.86 - (y - 4) * 1.02, y - 66)
 		peak = max(peak, 6 - y)
 		local tower = max(abs(x - 62) - 9, 12 - y, y - 62)
-		local ground = max(abs(px - 170) - 156, 178 + noise(px * 0.05, 1, 1) * 4 - y, y - 200 - noise(px * 0.02, 2, 1) * 6)
+		local ground =
+			max(abs(px - 170) - 156, 178 + noise(px * 0.05, 1, 1) * 4 - y, y - 200 - noise(px * 0.02, 2, 1) * 6)
 		local d = min(body, mid, low, peak, tower, ground)
 		if d > 1.2 then
 			return 0, 0, 0, 0, 0, 0
 		end
-		local k, z = grain(px, py, 81)
-		local snow = edge(-10, 10, px - 170 + noise(py * 0.05, 3, 1) * 26) -- autumn left, winter right
-		local r, g, b, s = 0, 0, 0, 0.18
+		local k: number, z: number = grain(px, py, 81)
+		local snow = edge(10, -10, px - 170 + noise(py * 0.05, 3, 1) * 26) -- winter left, autumn right, as from the garden
+		local r: number, g: number, b: number, s: number = 0, 0, 0, 0.18
 		if ground < 0.5 and y > 176 then
 			local n = 0.88 + noise(px * 0.12, py * 0.12, 5) * 0.3
-			r, g, b = mix(0.72, 0.9, snow) * n, mix(0.38, 0.95, snow) * n, mix(0.13, 1, snow) * n
+			r = mix(0.72, 0.9, snow) * n
+			g = mix(0.38, 0.95, snow) * n
+			b = mix(0.13, 1, snow) * n
 			z += 5
 		elseif tower < 0.5 and peak > 0 then
 			local brick = if (y % 9 < 1.4) or ((x + floor(y / 9) * 7) % 13 < 1.4) then 0.6 else 1
-			r, g, b = 0.52 * brick, 0.27 * brick, 0.22 * brick
+			r = 0.52 * brick
+			g = 0.27 * brick
+			b = 0.22 * brick
 			z += brick * 3
-			if snow > 0.5 and y < 19 then
-				r, g, b = 0.93, 0.97, 1
+			if y < 17 then
+				r = 0.93
+				g = 0.97
+				b = 1
 			end
 		elseif low < 0.5 and y < 86 and not (mid < 0 and y > 66) or peak < 0.5 then
 			-- shingles in rows
@@ -838,25 +918,37 @@ P.house = function()
 			local bottom = (y % 11) / 11
 			local tile = 0.72 + hash(floor((x + off) / 18), row) * 0.42
 			local gap = edge(0, 0.1, cell) * edge(1, 0.9, cell) * (0.55 + 0.45 * edge(0, 0.24, bottom))
-			r, g, b = 0.46 * tile * gap, 0.2 * tile * gap, 0.27 * tile * gap
+			r = 0.46 * tile * gap
+			g = 0.2 * tile * gap
+			b = 0.27 * tile * gap
 			z += bottom * 5 * gap + 6
 			local cap = edge(0.1, 0.3, noise(px * 0.06, py * 0.1, 8) + snow * 0.62 - 0.3 - bottom * 0.1)
-			r, g, b = mix(r, 0.9, cap), mix(g, 0.95, cap), mix(b, 1, cap)
+			r = mix(r, 0.9, cap)
+			g = mix(g, 0.95, cap)
+			b = mix(b, 1, cap)
 			z += cap * 3
 			s = 0.25
 		else
 			local plank = (y % 13) / 13
 			local seam = edge(0, 0.12, plank)
 			local v = k * (0.6 + 0.4 * seam)
-			r, g, b = mix(0.86, 0.55, snow) * v, mix(0.57, 0.63, snow) * v, mix(0.28, 0.74, snow) * v
+			r = mix(0.86, 0.55, snow) * v
+			g = mix(0.57, 0.63, snow) * v
+			b = mix(0.28, 0.74, snow) * v
 			z = z * 0.5 + seam * 2
 			for _, bx in { -112, -58, 58, 112 } do
 				if abs(x - bx * (1 + (180 - y) * 0.0004)) < 4 then
-					r, g, b, z = 0.36 * k, 0.2 * k, 0.14 * k, z + 4
+					r = 0.36 * k
+					g = 0.2 * k
+					b = 0.14 * k
+					z = z + 4
 				end
 			end
 			if abs(y - 126) < 3.4 then
-				r, g, b, z = 0.36 * k, 0.2 * k, 0.14 * k, z + 4
+				r = 0.36 * k
+				g = 0.2 * k
+				b = 0.14 * k
+				z = z + 4
 			end
 		end
 		-- window frames, dark glass
@@ -869,11 +961,15 @@ P.house = function()
 					local bar = 1 - edge(0.8, 1.8, min(abs(wx), abs(wy - 1)))
 					local on = glass * (1 - bar)
 					local wood = 0.98 * k
-					r, g, b = mix(0.94 * wood, 0.12, on), mix(0.82 * wood, 0.1, on), mix(0.6 * wood, 0.16, on)
+					r = mix(0.94 * wood, 0.12, on)
+					g = mix(0.82 * wood, 0.1, on)
+					b = mix(0.6 * wood, 0.16, on)
 					z = mix(12, 3, on)
 					s = mix(0.2, 0.7, on)
 				elseif round < 3 then
-					r, g, b = r * 0.6, g * 0.6, b * 0.6
+					r = r * 0.6
+					g = g * 0.6
+					b = b * 0.6
 				end
 			end
 		end
@@ -899,13 +995,18 @@ P.rope = function() -- hangs up signs; repeats downwards
 		end
 		local strand = 0.5 + 0.5 * cos((py / 16 + v * 0.45) * 2 * pi)
 		local k = 0.62 + strand * 0.5
-		return 0.72 * k, 0.55 * k, 0.34 * k, clamp((1 - abs(v)) * 5.5 + 0.5, 0, 1), sqrt(max(0, 1 - v * v)) * 5 + strand * 2, 0.05
+		return 0.72 * k,
+			0.55 * k,
+			0.34 * k,
+			clamp((1 - abs(v)) * 5.5 + 0.5, 0, 1),
+			sqrt(max(0, 1 - v * v)) * 5 + strand * 2,
+			0.05
 	end, { shadow = 2, drop = 2 })
 end
 P.leaf = function() -- white, to be tinted: honey, copper, plum
 	return render(64, 64, function(px, py)
 		local u, v = px / 64, (py - 32) / 32
-		local wide = sin(clamp((u - 0.08) / 0.8, 0, 1) * pi) ^ 0.8 * 0.72 * (0.86 + 0.14 * abs(cos(u * 17)))
+		local wide: number = sin(clamp((u - 0.08) / 0.8, 0, 1) * pi) ^ 0.8 * 0.72 * (0.86 + 0.14 * abs(cos(u * 17)))
 		local stalk = u > 0.84 and abs(v) < 0.07
 		if abs(v) > wide and not stalk then
 			return 0, 0, 0, 0, 0, 0
@@ -929,6 +1030,87 @@ P.flake = function()
 		local ice = 1 - edge(-0.02, 0.05, arm)
 		return 1, 1, 1, max(ice * (1 - edge(0.86, 1, d)), max(0, 1 - d) ^ 2 * 0.5), 0, 0
 	end, { shadow = 0 })
+end
+
+P.disc = function() -- a turned wooden button for thumbs, brass ring round it
+	local n = 176
+	return render(n, n, function(px, py)
+		local x, y = px - n / 2, py - n / 2
+		local q = sqrt(x * x + y * y)
+		local d = q - 76
+		if d > 1 then
+			return 0, 0, 0, 0, 0, 0
+		end
+		if q > 62 then
+			local v = (q - 69) / 7
+			local body: number = sqrt(max(0, 1 - v * v))
+			local r: number, g: number, b: number, s: number = gilt(0.1 + body * 0.75, px, py, 91)
+			return r, g, b, clamp(0.5 - d, 0, 1), 6 + body * 9, s
+		end
+		local k: number, z: number = grain(px, py, 92)
+		local tone = 0.95 + fbm(px * 0.02, py * 0.02, 93) * 0.3
+		local on = 1 - edge(54, 58, q + noise(px * 0.06, py * 0.06, 2) * 4)
+		local r: number, g: number, b: number =
+			mix(0.56 * k, 0.2 * tone, on), mix(0.35 * k, 0.115 * tone, on), mix(0.2 * k, 0.16 * tone, on)
+		return r, g, b, 1, z * 0.6 + 10 - (q / 62) ^ 3 * 6 + on, 0.3
+	end, { shadow = 6, drop = 5 })
+end
+P.stud = function() -- brass knob
+	local n = 72
+	return render(n, n, function(px, py)
+		local x, y = px - n / 2, py - n / 2
+		local q = sqrt(x * x + y * y)
+		if q > 27 then
+			return 0, 0, 0, 0, 0, 0
+		end
+		local rim = exp(-((q - 22) / 1.6) ^ 2)
+		local r: number, g: number, b: number, s: number = gilt(0.72 - rim * 0.5, px, py, 95)
+		return r, g, b, clamp(26.5 - q, 0, 1), sqrt(max(0, 1 - (q / 27) ^ 2)) * 16 - rim * 3, s
+	end, { shadow = 4, drop = 4 })
+end
+P.cog = function()
+	local n = 84
+	return render(n, n, function(px, py)
+		local x, y = px - n / 2, py - n / 2
+		local q, a = sqrt(x * x + y * y), atan2(y, x)
+		local tooth = edge(-0.25, 0.25, cos(a * 8))
+		local d = max(q - 25 - tooth * 7, 10 - q)
+		if d > 1 then
+			return 0, 0, 0, 0, 0, 0
+		end
+		local rim = exp(-((q - 18) / 1.8) ^ 2)
+		local r: number, g: number, b: number, s: number =
+			gilt(0.7 - rim * 0.45 - (1 - tooth) * edge(22, 26, q) * 0.2, px, py, 97)
+		return r, g, b, clamp(0.5 - d, 0, 1), 7 * (1 - edge(-5, 0, d)) - rim * 2, s
+	end, { shadow = 4, drop = 4 })
+end
+P.rail = function() -- a groove in the wood, lined with brass
+	local w: number, h: number = 340, 40
+	return render(w, h, function(px, py)
+		local x, y = px - w / 2, py - h / 2
+		local d = box(x, y, w / 2 - 6, 11, 11)
+		if d > 1 then
+			return 0, 0, 0, 0, 0, 0
+		end
+		local r: number, g: number, b: number, s: number = gilt(0.62, px, py, 99)
+		local deep = edge(-4, -6, d)
+		local v = 0.9 + noise(px * 0.03, py * 0.5, 1) * 0.3
+		return mix(r, 0.1 * v, deep),
+			mix(g, 0.06 * v, deep),
+			mix(b, 0.07 * v, deep),
+			clamp(0.5 - d, 0, 1),
+			mix(5 * (1 - edge(-3, 0, d)), -5, deep),
+			mix(s, 0.1, deep)
+	end, { shadow = 0 })
+end
+
+P.board = function() -- over the porch: carries the name of the game
+	return render(
+		1024,
+		200,
+		board(1024, 200, { seed = 27, field = { 0.215, 0.105, 0.15 }, rim = HONEY, crook = 14, inset = 13 }),
+		{ shadow = 0 }
+	)
 end
 
 return Art

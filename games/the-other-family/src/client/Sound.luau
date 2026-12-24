@@ -388,6 +388,42 @@ local RECIPES: { [string]: Sfx.Recipe } = {
 	-- interface
 	press = { layers = { { s = "press", vol = 0.8 }, { s = "click", vol = 0.3 } }, group = "ui" },
 	time = { layers = { { s = "tick", vol = 0.5 } }, group = "ui" },
+	-- the interface and the ways between two states, made of takes that were there already
+	touch = { layers = { { s = "tick", vol = 0.22, pitch = 1.5 } }, group = "ui", gap = 0.05, jitter = 0.05 },
+	key = { layers = { { s = "press", vol = 0.6 }, { s = "bolt", vol = 0.9, at = 0.14 } }, group = "ui" },
+	knock = {
+		layers = { { s = "plank", vol = 0.55 }, { s = "timber", vol = 0.22, at = 0.05 } },
+		group = "ui",
+		jitter = 0.06,
+	},
+	window = {
+		layers = { { s = "press", vol = 0.35 }, { s = "blow", vol = 0.2, at = 0.02, pitch = 1.6 } },
+		group = "ui",
+	},
+	closed = {
+		layers = { { s = "rustle", vol = 0.3, pitch = 1.3 }, { s = "noteE5", vol = 0.16, cut = 0.5 } },
+		group = "ui",
+	},
+	look = { layers = { { s = "noteB5", vol = 0.2, cut = 0.6 } }, group = "ui", gap = 0.4 },
+	swing = {
+		layers = { { s = "groan", vol = 0.9 }, { s = "hinge", vol = 0.7, at = 0.3, pitch = 0.8 } },
+		group = "big",
+	},
+	clap = { layers = { { s = "door", vol = 1.3, pitch = 0.8 }, { s = "deep", vol = 0.6, cut = 0.9 } }, group = "big" },
+	palm = { layers = { { s = "body", vol = 0.5, pitch = 1.3 }, { s = "pane", vol = 0.3 } }, group = "ui" },
+	wipe = {
+		layers = { { s = "drag", vol = 0.6, pitch = 1.25 }, { s = "drag", vol = 0.5, at = 0.5, pitch = 1.1 } },
+		group = "ui",
+	},
+	pour = {
+		layers = {
+			{ s = "gust", vol = 1.1 },
+			{ s = "rustle", vol = 0.6, at = 0.3 },
+			{ s = "rustle", vol = 0.5, at = 1.1 },
+		},
+		group = "big",
+	},
+	heap = { layers = { { s = "bag", vol = 0.8 }, { s = "rustle", vol = 0.9, at = 0.05 } }, group = "big" },
 	over = {
 		layers = {
 			{ s = "chime", vol = 0.9, pitch = 0.6 },

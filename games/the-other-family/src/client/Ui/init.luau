@@ -90,6 +90,10 @@ local SIZE: { [string]: { number } } = {
 	rope = { 18, 64 },
 	plate = { 420, 176 },
 	label = { 340, 76 },
+	disc = { 176, 176 },
+	stud = { 72, 72 },
+	cog = { 84, 84 },
+	rail = { 340, 40 },
 }
 -- a painted piece; scale = how much of its own size (default 1)
 function Ui.picture(parent: Instance?, name: string, props: Props?, scale: number?, class: string?): any

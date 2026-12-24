@@ -1,0 +1,226 @@
+--!strict
+--[[ The double picture frame. It is built twice: small on the piano, and thirteen times as big round the two sets of the
+Stage. Both show the same painted pictures without any light of the world on them, so the camera can go into the small one
+and come out of the big one, and nobody sees the change: at that moment there is only gold and dark glass on the screen.
+
+  Frame.new(parent, cf, scale, wall?)     cf = middle of the foot line, looks along -z
+  f:glass(0 dark, 1 clear)   f:words(left, right, number, line)   f:shine(t)   Frame.Scale ]]
+local Art = require(script.Parent.Parent.Ui.Art)
+local Painted = require(script.Parent.Parent.Ui.Painted)
+local Ui = require(script.Parent.Parent.Ui)
+
+local Frame = {}
+Frame.__index = Frame
+local V2 = Vector2.new
+
+local H = Art.Half
+Frame.Scale = 1 / 13
+Frame.Wide = H.wide * 2
+Frame.Tall = H.high - H.low
+Frame.Low = H.low
+Frame.Names = { "frame", "plate", "label", "wall", "top" }
+local PX = 40 -- canvas pixels per stud of the big one
+
+export type Frame = typeof(setmetatable(
+	{} :: {
+		folder: Folder,
+		panes: { ImageLabel | any },
+		labels: { TextLabel },
+		number: TextLabel,
+		line: TextLabel,
+		plate: ImageLabel,
+	},
+	Frame
+))
+
+local function sheet(parent: Instance, size: Vector2, cf: CFrame, px: number, name: string): SurfaceGui
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.new(size.X, size.Y, 0.02)
+	p.CFrame = cf
+	p.Parent = parent
+	local g = Instance.new("SurfaceGui")
+	g.Name = name
+	g.Face = Enum.NormalId.Front
+	g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	g.CanvasSize = V2(math.floor(size.X * px), math.floor(size.Y * px))
+	g.LightInfluence = 0
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	g.Parent = p
+	return g
+end
+
+function Frame.new(parent: Instance, cf: CFrame, scale: number, wall: boolean?): Frame
+	local folder = Instance.new("Folder")
+	folder.Name = "Frame"
+	folder.Parent = parent
+	local px = PX / scale
+	local g =
+		sheet(folder, V2(Frame.Wide, Frame.Tall) * scale, cf * CFrame.new(0, Frame.Tall / 2 * scale, 0), px, "Gold")
+	local function at(x: number, y: number): UDim2 -- studs of the big one, x to the right on the screen
+		return UDim2.fromOffset((x + H.wide) * PX, (H.high - y) * PX)
+	end
+	local panes = {}
+	for i, side in { -1, 1 } do
+		local w, h = (H.x1 - H.x0 + 0.9) * PX, (H.top + 0.9) * PX
+		local pane = Ui.make("Frame", {
+			Name = "Pane",
+			AnchorPoint = V2(0.5, 0.5),
+			Position = at(side * (H.x0 + H.x1) / 2, H.top / 2),
+			Size = UDim2.fromOffset(w, h),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.fromRGB(34, 23, 33),
+			ZIndex = 1,
+		}, g)
+		Ui.make("UIGradient", {
+			Rotation = 62,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 226, 190)),
+				ColorSequenceKeypoint.new(0.34, Color3.fromRGB(150, 128, 140)),
+				ColorSequenceKeypoint.new(0.42, Color3.fromRGB(235, 205, 180)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(130, 108, 124)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(70, 56, 70)),
+			}),
+		}, pane)
+		panes[i] = pane
+		local half = Ui.make("ImageLabel", {
+			Name = "Half",
+			AnchorPoint = V2(if side < 0 then 1 else 0, 0),
+			Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.new(0.5, 1, 1, 0),
+			ZIndex = 2,
+		}, g)
+		Painted.with("frame", function(c)
+			half.ImageContent = c
+			if side < 0 then -- the same picture turned round
+				local s = Painted.size("frame")
+				half.ImageRectOffset = V2(s.X, 0)
+				half.ImageRectSize = V2(-s.X, s.Y)
+			end
+		end)
+	end
+	local plate = Ui.picture(g, "plate", { Position = at(0, -2.55), ZIndex = 4 }, 0.98)
+	local function engraved(on: Instance, size: number, place: UDim2, font: Font): TextLabel
+		local t = Ui.text(
+			on,
+			"",
+			size,
+			{ TextColor3 = Color3.fromRGB(58, 32, 20), FontFace = font, Position = place, ZIndex = 5 }
+		)
+		local s = t:FindFirstChildOfClass("UIStroke") :: UIStroke
+		s.Color, s.Thickness, s.Transparency = Color3.fromRGB(255, 233, 170), 1.2, 0.55
+		return t
+	end
+	local number = engraved(plate, 104, UDim2.new(0.5, 0, 0.5, -20), Ui.Number)
+	local line = engraved(plate, 31, UDim2.new(0.5, 0, 0.5, 42), Ui.Small)
+	local labels = {}
+	for i, side in { -1, 1 } do
+		local l = Ui.picture(g, "label", { Position = at(side * 10.4, -2.95), ZIndex = 4 }, 1.18)
+		labels[i] = engraved(l, 33, UDim2.new(0.5, 0, 0.5, -2), Ui.Small)
+	end
+	local self = setmetatable({
+		folder = folder,
+		panes = panes,
+		labels = labels,
+		number = number,
+		line = line,
+		plate = plate,
+	}, Frame) :: Frame
+	if wall then
+		-- wallpaper behind it in four pieces, and the edge of the piano with its lace below
+		local w, h = 96, 50
+		local x1, y0, y1 = H.wide - 1.6, H.low + 1, H.high - 2.4
+		for i, r in
+			{
+				{ -w / 2, y1, w / 2, h / 2 + 8 },
+				{ -w / 2, -h / 2, w / 2, y0 },
+				{ -w / 2, y0, -x1, y1 },
+				{ x1, y0, w / 2, y1 },
+			}
+		do
+			local wide, tall = r[3] - r[1], r[4] - r[2]
+			local s = sheet(
+				folder,
+				V2(wide, tall) * scale,
+				cf * CFrame.new(-(r[1] + r[3]) / 2 * scale, ((r[2] + r[4]) / 2 - H.low) * scale, 0.25 * scale),
+				20 / scale,
+				"Wall" .. i
+			)
+			local paper = Ui.make("ImageLabel", {
+				Size = UDim2.fromScale(1, 1),
+				ScaleType = Enum.ScaleType.Tile,
+				TileSize = UDim2.fromOffset(172, 172),
+				BackgroundTransparency = 0,
+				BackgroundColor3 = Color3.fromRGB(50, 28, 38),
+			}, s)
+			Painted.put(paper, "wall")
+		end
+		local front =
+			sheet(folder, V2(w, 9) * scale, cf * CFrame.new(0, -4.35 * scale, -0.3 * scale), 30 / scale, "Piano")
+		for i = 0, 2 do
+			local t = Ui.make("ImageLabel", {
+				Size = UDim2.new(1 / 3, 1, 1, 0),
+				Position = UDim2.fromScale(i / 3, 0),
+			}, front)
+			Painted.put(t, "top")
+		end
+		-- two candles outside the picture light the wall and the gold
+		local glow = sheet(folder, V2(w, h) * scale, cf * CFrame.new(0, 6 * scale, -0.6 * scale), 12 / scale, "Glow")
+		for _, x in { 0.14, 0.86 } do
+			local l = Ui.picture(glow, "glow", {
+				Position = UDim2.fromScale(x, 0.3),
+				Size = UDim2.fromScale(0.62, 1.15),
+				ImageColor3 = Color3.fromRGB(255, 170, 84),
+				ImageTransparency = 0.8,
+			})
+			l:SetAttribute("Glow", true)
+		end
+		local dark = Ui.picture(glow, "veil", {
+			Size = UDim2.fromScale(0.72, 0.86),
+			Position = UDim2.fromScale(0.5, 0.46),
+			ImageColor3 = Color3.fromRGB(14, 6, 12),
+			ImageTransparency = 0.25,
+		})
+		dark.ScaleType = Enum.ScaleType.Stretch
+	else
+		-- something behind it that holds the glass
+		local back = Instance.new("Part")
+		back.Anchored, back.CanCollide, back.CanQuery, back.CanTouch = true, false, false, false
+		back.Size = Vector3.new(H.wide * 1.84, H.high - H.low - 5, 1.2) * scale
+		back.CFrame = cf * CFrame.new(0, (H.high - H.low - 5) / 2 * scale, 0.75 * scale)
+		back.Color = Color3.fromRGB(58, 34, 24)
+		back.Material = Enum.Material.Wood
+		back.Parent = folder
+	end
+	return self
+end
+
+function Frame.glass(self: Frame, clear: number)
+	for _, p in self.panes do
+		p.BackgroundTransparency = clear
+	end
+end
+
+function Frame.words(self: Frame, left: string, right: string, number: string, line: string)
+	self.labels[1].Text, self.labels[2].Text = left, right
+	self.number.Text, self.line.Text = number, line
+	if line == "" then
+		self.number.Position = UDim2.new(0.5, 0, 0.5, -4)
+	end
+end
+
+function Frame.flicker(self: Frame, t: number)
+	for _, d in self.folder:GetDescendants() do
+		if d:GetAttribute("Glow") then
+			(d :: any).ImageTransparency = 0.8 + math.noise(t * 1.6, 3) * 0.09
+		end
+	end
+end
+
+function Frame.destroy(self: Frame)
+	self.folder:Destroy()
+end
+
+return Frame

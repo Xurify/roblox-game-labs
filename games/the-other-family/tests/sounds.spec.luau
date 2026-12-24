@@ -23,7 +23,20 @@ return function(t)
 		t.ok(n > 60, "layers found: " .. n)
 	end)
 	t.test("every sound the game asks for exists", function()
-		for _, file in { "Main.client", "End", "Stage", "Ui" } do
+		for _, file in
+			{
+				"Main.client",
+				"Hud",
+				"Stage",
+				"Moments/init",
+				"Moments/Pane",
+				"Ui/Key",
+				"Ui/Sign",
+				"Ui/Score",
+				"Ui/Nerves",
+				"Ui/Settings",
+			}
+		do
 			for name in fs.readFile("src/client/" .. file .. ".luau"):gmatch('Sound%.play%("(%w+)"') do
 				t.ok(recipes[name], file .. " plays " .. name)
 			end

@@ -1,6 +1,6 @@
 --!strict
 --[[ The best fright of the round, shown twice at the same moment: left the one who did it, right the one who saw it. Two
-small sets side by side in front of one camera, each in its own season, each with only what that family could see.
+small sets side by side, each in its own season, each with only what that family could see.
 
   local s = Stage.new(clip, people)   s:step(dt) -> finished?   s:destroy() ]]
 local House = require(game:GetService("ReplicatedStorage").Shared.Sim.House)
@@ -17,7 +17,7 @@ Stage.__index = Stage
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local WIDE = 17 -- studs of the room each half shows
-local GAP = 0.6
+local GAP = 1.4 -- the post of the frame stands here (Ui/Art: Half)
 local CENTRE = V(0, 600, 0)
 
 type Half = {
@@ -271,17 +271,10 @@ function Stage.step(self: Stage, dt: number): boolean
 		end
 	end
 	self.last = self.t
-	local cam = workspace.CurrentCamera
-	local aspect = cam.ViewportSize.X / math.max(cam.ViewportSize.Y, 1)
-	local full = WIDE * 2 + GAP + 1.5
-	local fov = 34
-	-- far enough that both sets fit in the width
-	local back = full / 2 / (math.tan(math.rad(fov / 2)) * aspect)
-	local push = math.clamp((self.t - clip.from) / math.max(self.finish - clip.from, 1), 0, 1)
-	cam.FieldOfView = fov
-	cam.CFrame = CFrame.lookAt(CENTRE + V(0, 7.6 - push * 0.6, -back - 1 + push * 1.5), CENTRE + V(0, 5.4, 8))
 	return self.t >= self.finish - 0.001
 end
+
+Stage.Centre = CENTRE
 
 function Stage.destroy(self: Stage)
 	self.folder:Destroy()

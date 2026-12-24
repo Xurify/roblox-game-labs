@@ -9,7 +9,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local Input = {}
+local Input = { speed = 1 }
 
 local MOUSE = 0.0032
 local THUMB = 0.0075
@@ -153,7 +153,7 @@ function Input.look(dt: number): Vector2
 	end
 	out += dragged * THUMB
 	dragged = Vector2.zero
-	return out
+	return out * Input.speed
 end
 
 function Input.play(on: boolean)
