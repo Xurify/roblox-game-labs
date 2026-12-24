@@ -44,6 +44,23 @@ local function bake(p: Art.Picture): Content?
 	return nil
 end
 
+-- a picture the engine has never drawn is missing for the first moment. So each is drawn at once, one pixel big and
+-- as good as invisible
+local warm: ScreenGui? = nil
+local function show(c: Content)
+	local g = warm
+	if not g then
+		g = Instance.new("ScreenGui")
+		g.Name, g.ResetOnSpawn, g.IgnoreGuiInset = "Warm", false, true
+		g.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui", 20)
+		warm = g
+	end
+	local i = Instance.new("ImageLabel")
+	i.Size, i.BackgroundTransparency, i.ImageTransparency = UDim2.fromOffset(1, 1), 1, 0.98
+	i.ImageContent = c
+	i.Parent = g
+end
+
 local clock = os.clock()
 Art.rest = function()
 	-- quick: most of a frame, the screen is a foggy window anyway. Else a fifth of a frame
@@ -69,6 +86,7 @@ local function run()
 				if c then
 					size[name] = Vector2.new(p.w, p.h)
 					done[name] = c
+					show(c)
 					for _, f in waiting[name] or {} do
 						f(c)
 					end

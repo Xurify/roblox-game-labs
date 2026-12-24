@@ -2,7 +2,7 @@
 
 Two families live in the same house and cannot see each other, only what the others move. Scare them out before they scare you out.
 
-First version: one house, one complete round, plain shapes. The look comes next. What the game is: [docs/design.md](docs/design.md). Why it is like that: [docs/decisions.md](docs/decisions.md). For the next builder: [NOTES.md](NOTES.md). What was measured: [REPORT.md](REPORT.md).
+First version: one house, one complete round. Interface and transitions are finished, the house and the people are still plain shapes. What the game is: [docs/design.md](docs/design.md). Why it is like that: [docs/decisions.md](docs/decisions.md). For the next builder: [NOTES.md](NOTES.md). What was measured: [REPORT.md](REPORT.md).
 
 ## Play it
 1. `bash scripts/check.sh` builds `build/the-other-family.rbxl` and runs every check.
@@ -15,6 +15,8 @@ First version: one house, one complete round, plain shapes. The look comes next.
 | Look | mouse or arrow keys | right stick | right half |
 | Use | E or left click | X or R2 | big button |
 | Light on, off | Q or F | Y | small button |
+| Settings | P, or the cog | Select | the cog |
+| A flight takes too long | any key | A | tap |
 
 F2 opens the tester panel (only in Studio): frighten me, frighten one of them, end the round, 1 minute rounds, level, music box, jack-in-the-box, leave and come back.
 

@@ -17,10 +17,18 @@ return function(Lab)
 		local t = Watch.trace
 		Watch.trace = {}
 		local far, fast, push, turn, roll, n, shifts = 0, 0, 0, 0, 0, 0, 0
+		local size, at = 1, 0 -- the big frame is 13 times the small one
 		local last, lastV = nil, nil
 		for _, f in t do
 			if f.shift then
+				size = if f.shift > 1 then 1 else 13
+				break
+			end
+		end
+		for _, f in t do
+			if f.shift then
 				shifts += 1
+				size = if f.shift > 1 then 13 else 1
 				last, lastV = nil, nil
 			else
 				n += 1
@@ -29,9 +37,10 @@ return function(Lab)
 				if last and f.dt > 0.002 then
 					local v = (p - last.p) / f.dt
 					local w = Vector2.new(f.p[4] - last.yaw, f.p[5] - last.pitch) / f.dt
-					fast = math.max(fast, v.Magnitude)
+					fast = math.max(fast, v.Magnitude / size)
 					if lastV then
-						local miss = (v - lastV.v).Magnitude * f.dt
+						local miss = (v - lastV.v).Magnitude * f.dt / size
+						at = if miss > far then f.dt else at
 						far = math.max(far, miss)
 						push = math.max(push, (v - lastV.v).Magnitude / f.dt)
 						turn = math.max(turn, math.deg((w - lastV.w).Magnitude * f.dt))
@@ -43,11 +52,12 @@ return function(Lab)
 		end
 		Lab.log(
 			string.format(
-				"CAMERA %-12s frames %3d  fastest %5.1f studs/s  biggest surprise %.2f studs, %.1f deg  roll %.1f deg  same-picture shifts %d",
+				"CAMERA %-12s frames %3d  fastest %5.1f studs/s  biggest surprise %.2f studs (in a frame of %.2f s), %.1f deg  roll %.1f deg  same-picture shifts %d",
 				name,
 				n,
 				fast,
 				far,
+				at,
 				turn,
 				roll,
 				shifts
@@ -57,6 +67,10 @@ return function(Lab)
 	local function burst(name, every, count)
 		for i = 1, count or 12 do
 			local t, done = os.clock(), false
+			local tag = Lab.gui:FindFirstChild("Name")
+			if tag and tag.Enabled then
+				Lab.log("TAG", i, tag.AbsolutePosition, tag.AbsoluteSize)
+			end
 			task.spawn(function()
 				Lab.shot(string.format("%s_%02d", name, i))
 				done = true
@@ -171,17 +185,6 @@ return function(Lab)
 	wait("end", 10)
 	Watch.slow = 0.36
 	burst("g-end", 0.1, 30)
-	for _, d in Lab.gui:GetDescendants() do
-		if d:IsA("BillboardGui") then
-			Lab.log(
-				"TAG",
-				d.Enabled,
-				d.AbsoluteSize,
-				d.Adornee and d.Adornee:GetFullName(),
-				d:FindFirstChildWhichIsA("ImageLabel").AbsoluteSize
-			)
-		end
-	end
 	normal()
 	beat("stage", 14)
 	Watch.trace = {}

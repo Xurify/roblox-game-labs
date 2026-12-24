@@ -948,7 +948,8 @@ end
 -- ---------------------------------------------------------------- every frame, after Walk
 local FRONT = { enter = true, over = true, picture = true, still = true, glass = true, leave = true, shut = true }
 function Moments.step(real: number)
-	local dt = real * Watch.slow
+	-- after a hitch the way goes on from where it was; it does not leap to where it would be
+	local dt = math.min(real, 0.1) * Watch.slow
 	local m = now
 	if m then
 		local d = dt * Cam.rate
