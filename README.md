@@ -1,10 +1,15 @@
 # Roblox Game Labs
 
-Twelve playable Roblox prototypes. Everything you see is built from code: no free models, no bought art. The Way You Came uses recorded sounds from Roblox's own library, the others still use the simple sounds built into Roblox. Every game can be played alone: in eleven of them bots fill the empty places, and in The Way You Came your own dolls do.
+Sixteen playable Roblox prototypes and one set of mock-ups, all in `games/`. Everything you see is built from code: no free models, no bought art. The Way You Came uses recorded sounds from Roblox's own library, the others still use the simple sounds built into Roblox. Every game can be played alone: in eleven of them bots fill the empty places, and in The Way You Came your own dolls do.
 
 | Game | In one line | Score |
 |---|---|---|
+| [The Bus Game](games/the-bus-game/README.md) | Drive the school bus with friends, get every animal kid home before the storm, catch the aliens | in work |
 | [The Way You Came](#the-way-you-came) | Carry somebody out of a dollhouse, past dolls that repeat your every step | new, not scored |
+| [Set the Alarm](games/five-more-minutes/README.md) | Whatever you hold in your dream when the alarm rings comes home with you | first version |
+| [The Other Family](games/the-other-family/README.md) | Two families in one house who cannot see each other scare each other out | first version |
+| [Thimble Town](games/smaller/README.md) | You are shrinking: grab something while you are big and carry it to the tiny town | first version |
+| [Don't Touch the Carpet](games/dont-touch-the-carpet/README.md) | A horror game that does not exist yet | mock-ups only |
 | [Dodgeblitz Arena](#dodgeblitz-arena) | Dodgeball where a perfect catch is the best attack | 8.9 |
 | [Chaos Channel](#chaos-channel) | A 1970s variety show that tries to knock you out | 8.8 |
 | [Primal Hunt](#primal-hunt) | Four hunters against one beast that grows | 8.8 |
@@ -264,8 +269,8 @@ This is a new version. The first one was a team fight with so much going on that
 
 ## Play
 
-1. Build the places: `bash scripts/build-all.sh` in Git Bash. They land in `play/`.
-2. Double-click `play/<game>.rbxl`, then press **Play (F5)** in Roblox Studio.
+1. Build the places: `bash scripts/build-all.sh` in Git Bash. They land in `latest/`, one file per game.
+2. Double-click `latest/<game>.rbxl`, then press **Play (F5)** in Roblox Studio.
 3. When you close Studio, choose **Don't Save**. The code here is the source, not the place file.
 
 ## Where things are
