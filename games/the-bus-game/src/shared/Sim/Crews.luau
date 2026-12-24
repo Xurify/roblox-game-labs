@@ -838,6 +838,7 @@ export type Order = {
 	each: ((run: any, dt: number) -> ())?, -- for tests: called every step
 	coins: number?,
 	hear: ((event: any, run: any) -> ())?,
+	gaps: ((run: any, user: number, seconds: number) -> ())?, -- somebody had nothing to do for so long
 }
 function Crews.play(o: Order): any
 	local run = Run.new({ bus = o.bus, sample = o.sample, seed = o.seed, now = 0, tune = o.tune })
@@ -939,6 +940,9 @@ function Crews.play(o: Order): any
 						r.gaps += 1
 					end
 				else
+					if o.gaps and (gapOf[i] or 0) > 8 then
+						o.gaps(run, i, gapOf[i])
+					end
 					gapOf[i] = 0
 				end
 			end
