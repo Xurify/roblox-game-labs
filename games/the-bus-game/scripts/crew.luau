@@ -15,7 +15,7 @@ local r = Crews.play({
 	from = from,
 	new = from == 1,
 	gaps = function(run, user, seconds)
-		print(string.format("%.1f GAP %d %.1f s in %s, driver %s", run.now, user, seconds, run.trip.phase, tostring(run.trip.driver)))
+		print(string.format("%.1f GAP %d %.1f s in %s%d of trip %d, driver %s", run.now, user, seconds, run.trip.phase, run.trip.leg, run.trip.plan.trip, tostring(run.trip.driver)))
 	end,
 	hear = function(e, run)
 		if SILENT[e[1]] or a[5] then

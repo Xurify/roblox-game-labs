@@ -244,7 +244,7 @@ function Plan.make(o: Order): (any, any)
 		end
 	end
 	local troubles = { "tree", "mud" }
-	local l = leg(15, 1)
+	local l = leg(11, 0) -- nobody is on board yet: just long enough to look at the hill
 	l.stop = stop("school", "plc_01", 34, school)
 	l = leg(30, bumps)
 	l.trouble = { id = troubles[(trip + 1) % 2 + 1], at = 0.45, seed = rng:int(1, 9999) }
@@ -316,7 +316,7 @@ function Plan.make(o: Order): (any, any)
 		l.trouble = { id = troubles[trip % 2 + 1], at = 0.4, seed = rng:int(1, 9999) }
 	end
 	l.stop = stop("lantern", "plc_03", 22)
-	l = leg(12, 0)
+	l = leg(10, 0)
 	l.stop = stop("workshop", "plc_04", 60)
 	-- who takes the road that pays more stays there a little longer, but never in the storm or on the river
 	if road == "pay" then

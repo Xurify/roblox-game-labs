@@ -511,7 +511,8 @@ function Bot.tasks(self: Bot): { Task }
 			if stop.kind ~= "rescue" then
 				add("cards", bus.CARD_SPOTS[2], 12, function()
 					local looked = {}
-					Bot.go(self, bus.STEP_OUT.Position + self.unit * 1.5)
+					-- each in front of another card
+					Bot.go(self, bus.CARD_SPOTS[(self.user + trip.leg) % 3 + 1] - self.unit * 3)
 					while trip.phase == "stop" do
 						local any = false
 						for spot = 1, 3 do
@@ -536,7 +537,7 @@ function Bot.tasks(self: Bot): { Task }
 						end
 						coroutine.yield()
 					end
-				end, 2)
+				end, 3)
 			end
 		end
 		if self.at.X > 8 then

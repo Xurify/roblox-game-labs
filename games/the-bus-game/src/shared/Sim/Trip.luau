@@ -28,6 +28,7 @@ export type Member = {
 	inside: boolean,
 	at: V?,
 	last: number, -- when it did something
+	wrongs: number,
 	barred: number?, -- somebody had to take the wheel away: not again before
 	did: number, -- when it did something that helped
 	steer: number,
@@ -462,6 +463,7 @@ function Trip.join(self: Trip, m: any, now: boolean?)
 		at = m.at,
 		last = self.t,
 		did = self.t,
+		wrongs = 0,
 		steer = 0,
 		slow = false,
 		arms = false,
@@ -592,7 +594,8 @@ local function curl(self: Trip, m: Member)
 end
 -- slowly, without a word
 local function sink(self: Trip, m: Member, by: number)
-	if not m.curled and not m.late then
+	-- who only stands there is not afraid either: a friend who went to eat something is no extra work
+	if not m.curled and not m.late and self.t - m.last < self.tune.ACTIVE * 2 then
 		m.courage -= by
 		self.stats.low = math.min(self.stats.low, m.courage)
 		if m.courage <= 0 then
@@ -955,6 +958,19 @@ local function newWish(self: Trip)
 	if what == "cold" and r.blanket and not open then
 		what = "thirsty"
 	end
+	-- two mugs, so never more than two who want one: the others are cold, and that is at the other end of the bus
+	if what == "thirsty" then
+		local n = 0
+		for _, o in self.riders do
+			n += if o.want == "thirsty" then 1 else 0
+		end
+		if n >= #self.mugs then
+			if r.blanket then
+				return
+			end
+			what = "cold"
+		end
+	end
 	self.stats.wants += 1
 	want(self, r, what)
 	if self.t > self.speech then
@@ -970,6 +986,16 @@ local function wishes(self: Trip, dt: number)
 		end
 		self.wantAt += dt
 		return
+	end
+	-- never a heap of them at once, and never nothing at all: with everybody busy the next one waits, with nobody busy it hurries
+	local open, people = 0, Trip.active(self)
+	for _, r in self.riders do
+		open += if r.want and (r.want ~= "fight" or r.rider.id < (r.with or 0)) then 1 else 0
+	end
+	if open >= people * 1.25 + 0.5 then
+		self.wantAt += dt
+	elseif open < people * 0.5 then
+		self.wantAt -= dt
 	end
 	if self.t > self.wantAt then
 		self.wantAt = self.t + self.tune.WANT[math.min(Trip.active(self), 4)] * (0.75 + self.rng:next() * 0.5)
@@ -1305,7 +1331,8 @@ local function grab(self: Trip, m: Member, id: number?, thing: number?)
 		drop(self, m)
 		tell(self, "wrong", { id = r.rider.id, by = m.user, sticky = self.tune.STICKY })
 		say(self, line(self, "k_acc", 8), r.rider.id)
-		if self.t - self.wrongAt > self.tune.WRONG_EVERY then
+		m.wrongs += 1
+		if self.t - self.wrongAt > self.tune.WRONG_EVERY and m.wrongs <= self.tune.WRONG_MOST then
 			self.wrongAt = self.t
 			setLead(self, self.tune.WRONG, "wrong")
 		end
@@ -2665,7 +2692,8 @@ function Trip.step(self: Trip, dt: number): { Event }
 		end
 		if self.phase == "road" or self.phase == "stop" or self.phase == "trouble" then
 			-- the storm comes on by itself, for as many as really play
-			self.lead += self.tune.pace(self.plan.trip, Trip.active(self)) * dt
+			local people = Trip.active(self)
+			self.lead += self.tune.pace(self.plan.trip, people, math.max(0, #self.order - people)) * dt
 			-- a calm while: nobody gave up, nothing went wrong
 			if self.t - self.calm > self.tune.CALM then
 				self.calm = self.t
