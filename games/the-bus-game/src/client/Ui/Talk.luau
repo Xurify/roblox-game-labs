@@ -1,12 +1,12 @@
 --!strict
---[[ Talk: what is said. A piece of drawing paper beside the head of whoever speaks, and the paper strip of the radio.
+--[[ Talk: what is said. A piece of drawing paper beside the head of whoever speaks, and the panel of the radio: a face and the
+whole sentence at once.
   Talk.build(parent)
   Talk.bubble(text, by)       by = figure, model, CFrame or Vector3. One at a time, about 3 s
   Talk.radio(text, by?)       one after the other. by = "lou": his photograph instead of Marge's
   Talk.on(what, boolean)      "bubbles", "radio": the settings
   Talk.step(dt)
 Both are drawn on the screen, not in the world: a line has to be readable from the other end of the bus. ]]
-local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Portrait = require(script.Parent.Portrait)
@@ -150,63 +150,76 @@ end
 
 -- ---------------------------------------------------------------- the radio
 local queue: { { line: string, by: string } } = {}
-type Strip = {
-	clip: Frame,
-	long: number,
-	out: number,
-	t: number,
-	hold: number,
-	torn: number?,
-	text: TextLabel,
-	n: number,
-}
-local strip: Strip? = nil
-local torn: { Strip } = {}
 local quiet = 9
+local said: { t: number, hold: number, n: number }? = nil
 
--- who speaks looks out of the round brass frame in the front of the radio
+-- who speaks looks out of the small picture beside the words
 local FACE = { marge = "hound", lou = "tortoise" }
+local PIC, PAD, MOST = 76, 12, 440
 type Radio = {
 	frame: Frame,
 	size: UIScale,
-	lamp: ImageLabel,
 	k: Move.Spring,
-	body: Frame,
+	text: TextLabel,
+	name: TextLabel,
 	faces: { [string]: Portrait.Shown },
 	who: string,
+	wide: number,
+	high: number,
 }
 local set: Radio? = nil
 local function build(): Radio
-	local frame = Set.frame(root, "Radio", 156, 132, 0, 0, 4)
-	local body = Set.frame(frame, "Body", 156, 132, 78, 66, 2)
-	Set.image(body, "radio", 78, 66, 2)
-	local lamp = Set.image(body, "radiolamp", 122, 69, 3)
-	Set.image(body, "radioframe", 62, 66, 5)
+	local frame = Set.frame(root, "Radio", 400, 100, 0, 0, 4)
+	frame.AnchorPoint = Vector2.new(1, 0)
+	frame.BackgroundColor3 = Color3.fromHex("2B1D22")
+	frame.BackgroundTransparency = 0.12
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
+	local name =
+		Set.text(frame, "", 19, Color3.fromHex("FFCB52"), 0, 0, 300, 22, { left = true, scaled = false, z = 3 })
+	name.AnchorPoint = Vector2.zero
+	local text = Set.text(
+		frame,
+		"",
+		26,
+		Color3.fromHex("FFF4DC"),
+		0,
+		0,
+		MOST,
+		64,
+		{ font = Look.CALM, left = true, scaled = false, z = 3 }
+	)
+	text.AnchorPoint = Vector2.zero
+	text.TextWrapped = true
+	text.TextYAlignment = Enum.TextYAlignment.Top
 	local s: Radio = {
 		frame = frame,
 		size = Move.scale(frame, 1),
-		lamp = lamp,
-		k = Move.spring(0, 12, 0.6),
-		body = body,
+		k = Move.spring(0, 16, 0.85),
+		text = text,
+		name = name,
 		faces = {},
 		who = "",
+		wide = 400,
+		high = 100,
 	}
 	set = s
 	return s
 end
 local function face(s: Radio, who: string, long: number)
 	if not s.faces[who] then
-		s.faces[who] = Portrait.put(s.body, { kind = FACE[who], look = 1 }, 62, 66, 82, 82, {
+		local f = Portrait.put(s.frame, { kind = FACE[who], look = 1 }, PAD + PIC / 2, PAD + PIC / 2, PIC, PIC, {
 			z = 3,
 			near = 0.78,
 			back = Color3.fromHex("2C5A5C"),
 			up = if who == "lou" then 0.35 else 0.75,
 			turn = if who == "lou" then -16 else 16,
 		})
+		Instance.new("UICorner", f.frame).CornerRadius = UDim.new(0, 10)
+		s.faces[who] = f
 	end
 	s.who = who
 	for name, f in s.faces do
-		f.frame.Size = UDim2.fromOffset(if name == who then 82 else 0, 82)
+		f.frame.Size = UDim2.fromOffset(if name == who then PIC else 0, PIC)
 	end
 	s.faces[who].talk(long)
 end
@@ -219,45 +232,42 @@ function Talk.radio(line: string, by: string?)
 		table.remove(queue, 1)
 	end
 end
-local function print_(frame: Frame, line: string): Strip
+-- the whole sentence stands there at once: nobody has to wait for a word
+local function put(s: Radio, line: string, by: string): number
 	local n = letters(line)
-	-- the paper is pushed out to the left. The words lie on it, so the first word comes first
-	local clip = Set.frame(frame, "Tape", 10, 70, 0, 0, 1)
-	clip.AnchorPoint = Vector2.new(1, 0.5)
-	clip.Position = UDim2.fromOffset(22, 70)
-	clip.Size = UDim2.fromOffset(0, 70)
-	clip.ClipsDescendants = true
-	local text =
-		Set.text(clip, line, 29, Look.INK, 0, 0, 2000, 40, { font = Look.CALM, left = true, scaled = false, z = 3 })
-	local wide = text.TextBounds.X
-	if wide < 30 then
-		wide = n * 13.5
-	end
-	-- 60 of it stay under the radio: the last word has to come out too
-	local long = wide + 112
-	local paper = Goods.image(clip, "tape", 0, 0, Vector2.new(long, 70))
-	paper.AnchorPoint = Vector2.new(0, 0.5)
-	paper.Position = UDim2.fromOffset(0, 35)
-	paper.ScaleType = Enum.ScaleType.Tile
-	paper.TileSize = UDim2.fromOffset(300, 70)
-	paper.ZIndex = 1
-	-- one end is torn
-	text.AnchorPoint = Vector2.new(0, 0.5)
-	text.Position = UDim2.fromOffset(30, 31)
-	text.Size = UDim2.fromOffset(wide + 10, 40)
-	return { clip = clip, long = long, out = 0, t = 0, hold = 1.7 + n * 0.045, torn = nil, text = text, n = n }
+	local left = PAD * 2 + PIC
+	s.name.Text = if by == "lou" then "Lou" else "Marge"
+	s.name.Position = UDim2.fromOffset(left, PAD - 2)
+	s.text.Text = line
+	s.text.Size = UDim2.fromOffset(MOST, 96)
+	s.text.Position = UDim2.fromOffset(left, PAD + 21)
+	local b = s.text.TextBounds
+	local wide = if b.X > 30 then b.X else math.min(MOST, n * 13)
+	local high = if b.Y > 10 then b.Y else math.ceil(n * 13 / MOST) * 28
+	s.wide = left + math.max(wide, 90) + PAD + 6
+	s.high = math.max(PIC + PAD * 2, PAD * 2 + 21 + high)
+	s.frame.Size = UDim2.fromOffset(s.wide, s.high)
+	return n
 end
-local heard = 0
 local function stepRadio(dt: number)
-	local busy = strip ~= nil or #queue > 0
+	local busy = said ~= nil or #queue > 0
 	quiet = if busy then 0 else quiet + dt
 	if not set and not busy then
 		return
 	end
 	local s: Radio = set or build()
-	s.k.to = if quiet < 0.5 then 1 else 0
+	local now = said
+	if not now and #queue > 0 then
+		local next_ = table.remove(queue, 1) :: { line: string, by: string }
+		local n = put(s, next_.line, next_.by)
+		now = { t = 0, hold = 2.4 + n * 0.06, n = n }
+		said = now
+		face(s, next_.by, 1 + n * 0.045)
+		Move.sound("signs_radio", 0.5)
+	end
+	s.k.to = if said then 1 else 0
 	local k = s.k:step(dt)
-	if k < 0.01 and quiet > 0.6 and #torn == 0 then
+	if k < 0.01 and not said then
 		s.frame.Visible = false
 		return
 	end
@@ -266,62 +276,23 @@ local function stepRadio(dt: number)
 		s.faces[s.who].step(dt)
 	end
 	local v = Set.view()
-	local small = Set.small()
-	local now = strip
-	local need = (if now then now.long else 500) + 190
-	local f = math.min(Set.fit(200, 132, if small then 0.72 else 0.9), (v.X * 0.94) / need)
+	local f = math.min(Set.fit(200, 100, if Set.small() then 0.78 else 0.95), (v.X * 0.6) / s.wide)
 	s.size.Scale = f
-	s.frame.Position = UDim2.fromOffset(v.X - 90 * f + (1 - k) * 210 * f, 78 * f + 8)
-	if not now and #queue > 0 and k > 0.75 then
-		local next_ = table.remove(queue, 1) :: { line: string, by: string }
-		now = print_(s.frame, next_.line)
-		strip = now
-		face(s, next_.by, 1.4 + letters(next_.line) * 0.045)
-		Move.sound("signs_radio", 0.5)
-	end
-	local talking = false
+	s.frame.Position = UDim2.fromOffset(v.X - 14 + (1 - k) * (s.wide * f + 30), 14)
 	if now then
 		now.t += dt
-		if now.out < now.long then
-			talking = true
-			-- letter by letter, but never slower than 1.2 s
-			now.out = math.min(now.long, now.out + dt * math.max(720, now.long / 1.2))
-			if os.clock() - heard > 0.07 then
-				heard = os.clock()
-				Move.sound("signs_tape", 0.18)
-			end
-		else
-			now.hold -= dt
-			if now.hold < 0 or (#queue > 0 and now.hold < now.n * 0.02) then
-				now.torn = 0
-				table.insert(torn, now)
-				strip = nil
-				Move.sound("signs_tear", 0.5)
-			end
-		end
-		now.clip.Size = UDim2.fromOffset(now.out, 70)
-	end
-	for i = #torn, 1, -1 do
-		local t = torn[i]
-		local a = (t.torn or 0) + dt
-		t.torn = a
-		-- torn off with one pull: it slides out and down
-		t.clip.Position = UDim2.fromOffset(22 - a * 500, 70 + a * a * 1500)
-		if a > 0.6 then
-			t.clip:Destroy()
-			table.remove(torn, i)
+		-- the next one waits: this one gives way as soon as it can have been read
+		if now.t > now.hold or (#queue > 0 and now.t > now.hold * 0.72) then
+			said = nil
 		end
 	end
-	local on = talking and math.sin(os.clock() * 38) > -0.4
-	s.lamp.ImageTransparency = if on then 0 elseif strip then 0.35 else 0.75
-	s.body.Rotation = if talking and not Move.calm() then math.sin(os.clock() * 47) * 0.8 else 0
 end
 
 -- how much the radio takes away at the top, in pixels of the screen: what hangs there makes room before it comes
 function Talk.space(): number
 	local s = set
-	local here = strip ~= nil or #queue > 0 or quiet < 0.5 or #torn > 0
-	return if here then 148 * (if s then s.size.Scale else Move.fitted) else 0
+	local here = said ~= nil or #queue > 0 or quiet < 0.3
+	return if here then (if s then (s.high + 22) * s.size.Scale else 120 * Move.fitted) else 0
 end
 function Talk.on(what: "bubbles" | "radio", on: boolean)
 	allowed[what] = on
@@ -346,8 +317,8 @@ function Talk.clear()
 	for _, b in bubbles do
 		b.long = 0
 	end
-	if strip then
-		strip.hold = 0
+	if said then
+		said.hold = 0
 	end
 end
 

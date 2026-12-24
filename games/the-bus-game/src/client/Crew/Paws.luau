@@ -337,6 +337,14 @@ end
 function Paws.work(a: any, b: any?)
 	local new = if a == Paws then b else a
 	job = if type(new) == "string" then new else nil
+	-- who lays planks over the mud has one in the paws
+	local state = Paws.kit and Paws.kit.state()
+	local planks = job == "work" and state ~= nil and state.work ~= nil and state.work.id == "mud"
+	if planks and not item then
+		Paws.item("plank")
+	elseif not planks and item == "plank" then
+		Paws.item(nil)
+	end
 end
 function Paws.wheel(steer: number, _: boolean?)
 	me.steer = steer
@@ -467,7 +475,8 @@ function Paws.step(camera: Camera, dt: number)
 		if p.Z > -0.4 then
 			p = v3(p.X, p.Y, -0.4)
 		end
-		return p.Unit * clamp(p.Magnitude, 1.25, 2.1) + v3(s * 0.06, -0.03, 0)
+		-- not further than an arm reaches: a stretched sleeve looks like a hose
+		return p.Unit * clamp(p.Magnitude, 1.15, 1.6) + v3(s * 0.06, -0.03, 0)
 	end
 	gooey = math.max(0, gooey - dt)
 	local kit = Paws.kit
@@ -501,6 +510,10 @@ function Paws.step(camera: Camera, dt: number)
 			up, side, tilt = 0.62, -0.42, ang(-0.5 - 0.35 * k, 0, 0)
 		elseif kind == "mess" then
 			side, tilt = sin(time * 7) * 0.16 - 0.2, ang(0, 0, sin(time * 7 + 0.6) * 0.16)
+		elseif item == "plank" then
+			-- lifted and pushed into its place, again and again
+			local push = 0.5 + 0.5 * sin(time * 5.2)
+			up, tilt = 0.08 - push * 0.14, ang(-0.12 * push, 0, 0)
 		elseif kind == "fire" then
 			side, up = sin(time * 41) * 0.012 - 0.12, 0.12 + sin(time * 37) * 0.012
 		end
@@ -549,7 +562,7 @@ function Paws.step(camera: Camera, dt: number)
 			to = spot(0.24, -0.34, 1.42)
 			from = to + v3(0.36, -0.42, 0.5)
 		end
-		if kind and kind ~= "drink" and not (thing and s > 0) then
+		if kind and kind ~= "drink" and not (thing and (s > 0 or item == "plank")) then
 			local k = sin(time * 9 + (if s > 0 then 0 else pi))
 			local there = workAt and reachTo(workAt :: Vector3, s)
 			if kind == "sing" then
@@ -575,7 +588,7 @@ function Paws.step(camera: Camera, dt: number)
 				to = (there or spot(0, -0.46, 1.4)) + v3(s * 0.15, -p * 0.05, p * 0.12)
 				grips = true
 			end
-			from = to + v3(s * 0.36, -0.44, 0.44)
+			from = to + v3(s * 0.52, -0.5, 0.36)
 		end
 		local o = out
 		if o and not driving and (s > 0 or item == "alien" or item == "kid") then
@@ -584,7 +597,7 @@ function Paws.step(camera: Camera, dt: number)
 			local far = if q < 0.42 then 1 - (1 - q / 0.42) ^ 3 else 1 - ((q - 0.42) / 0.58) ^ 2
 			local goal = reachTo(o.at, s)
 			to = to:Lerp(goal, far)
-			from = from:Lerp(goal + v3(s * 0.3, -0.38, 0.55), far)
+			from = from:Lerp(goal + v3(s * 0.44, -0.46, 0.46), far)
 			stiff = 900
 			grips = grips and q > 0.5 or q > 0.36
 		end

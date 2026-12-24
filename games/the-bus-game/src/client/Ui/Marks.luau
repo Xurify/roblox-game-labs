@@ -274,6 +274,14 @@ function D.relight(add)
 		add("a", pen({ cos(a) * 0.6, 0.02 + sin(a) * 0.6, cos(a) * 0.82, 0.02 + sin(a) * 0.82 }, 0.09))
 	end
 end
+function D.sun(add)
+	add("b", circle(0, 0, 0.4))
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		local x, y = math.sin(a), math.cos(a)
+		add("b", pen({ x * 0.58, y * 0.58, x * 0.86, y * 0.86 }, 0.13))
+	end
+end
 function D.window(add)
 	add("a", minus(box(0, 0, 0.72, 0.62, 0.12), box(0, 0, 0.56, 0.46, 0.05)))
 	add("a", pen({ -0.6, -0.02, 0.6, -0.02 }, 0.12))

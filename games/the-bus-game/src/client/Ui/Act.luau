@@ -165,7 +165,7 @@ function Act.build(parent: Instance)
 	local h = Instance.new("Frame")
 	h.Name = "Prompt"
 	h.AnchorPoint = Vector2.new(0.5, 0.5)
-	h.Position = UDim2.fromScale(0.5, 0.67)
+	h.Position = UDim2.fromScale(0.5, 0.79)
 	h.Size = UDim2.fromOffset(10, HIGH)
 	h.BackgroundTransparency = 1
 	h.ZIndex = 5
@@ -225,7 +225,7 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 	if not h then
 		return
 	end
-	local f = math.max(Move.fitted, 0.6) * (if Set.small() then 1.15 else 1)
+	local f = math.max(Move.fitted, 0.6) * (if Set.small() then 1.25 else 1.2)
 	local texts = { "", "" }
 	if t then
 		texts[1] = if t.icon ~= "" then Words.get("act_" .. t.icon) else ""
@@ -257,7 +257,7 @@ function Act.step(dt: number, t: Target?, one: string?, two: string?)
 			x += r.wide + 14
 		end
 		r.size.Scale = f * (0.86 + 0.14 * math.clamp(k, 0, 1.1)) * (1 - math.clamp(hit, 0, 1) * 0.1)
-		r.frame.BackgroundTransparency = 1 - 0.78 * math.clamp(k, 0, 1)
+		r.frame.BackgroundTransparency = 1 - 0.88 * math.clamp(k, 0, 1)
 		r.word.TextTransparency = 1 - math.clamp(k, 0, 1)
 		r.key.BackgroundTransparency, r.letter.TextTransparency = 1 - math.clamp(k, 0, 1), 1 - math.clamp(k, 0, 1)
 	end

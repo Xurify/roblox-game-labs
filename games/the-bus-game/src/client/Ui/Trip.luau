@@ -365,8 +365,10 @@ function Trip.over(data: any, done: (string) -> ())
 	local now = run
 	local d: Desk.Desk
 	local gone = false
+	local born = os.clock()
 	local function go()
-		if gone or run ~= now then
+		-- whoever still held E when it ended has not read anything yet
+		if gone or run ~= now or os.clock() - born < 1.4 then
 			return
 		end
 		gone = true

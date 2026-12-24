@@ -21,6 +21,7 @@ export type Desk = {
 	close: (way: string?) -> (),
 	open: boolean,
 	jolt: (number) -> (),
+	born: number,
 	key: (() -> ())?,
 	back: (() -> ())?,
 	turn: Move.Spring,
@@ -67,7 +68,7 @@ local function rebind()
 		if input.KeyCode == Enum.KeyCode.ButtonA and GuiService.SelectedObject then
 			return Enum.ContextActionResult.Pass
 		end
-		if state == Enum.UserInputState.Begin then
+		if state == Enum.UserInputState.Begin and os.clock() - d.born > 0.4 then
 			d.key()
 		end
 		return Enum.ContextActionResult.Sink
@@ -111,6 +112,7 @@ function Desk.open(parent: Instance, o: Plan): Desk
 		open = true,
 		turn = turn,
 		shift = Vector2.zero,
+		born = os.clock(),
 		key = o.key,
 		back = o.back,
 		jolt = function(v: number)

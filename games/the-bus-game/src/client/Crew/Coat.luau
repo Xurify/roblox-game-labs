@@ -671,7 +671,7 @@ function Coat.get(): Set
 			local q = o or {} :: any
 			local b = make()
 			b:shade({ low = q.low or 0.86, high = 1.03, under = 0.25, grain = 0.05 })
-			local p = b:build({ smooth = 62, name = name, uv = 2.2, reflectance = q.shine or 0.03 })
+			local p = b:build({ smooth = 62, name = name, uv = 2.2, reflectance = q.shine or 0 })
 			if not q.plain then
 				Carve.dress(p, cloth)
 			end

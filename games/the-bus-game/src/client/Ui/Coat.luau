@@ -43,7 +43,7 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 	end
 	local cards: { [string]: { frame: Frame, lift: Move.Spring, turn: Move.Spring, stripe: ImageLabel, k: number, real: any } } =
 		{}
-	local ribbons: { { f: Frame, s: Move.Spring } } = {}
+	local ribbons: { { size: UIScale, ring: UIStroke, s: Move.Spring } } = {}
 	local clock = 0
 	d = Desk.open(parent, {
 		name = "Coat",
@@ -75,17 +75,19 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			for i, r in ribbons do
 				r.s.to = if i == stripe then 1 else 0
 				local k = r.s:step(dt)
-				r.f.Position = UDim2.fromOffset(530 + (i - 3.5) * 92, 488 + k * 20)
-				r.f.Rotation = k * 3
+				r.size.Scale = 1 + k * 0.16
+				r.ring.Transparency = 1 - math.clamp(k, 0, 1)
 			end
 		end,
 	})
 	open = d
 	local f = d.frame
-	-- the board with the hooks, in the hall
-	local rail = Set.nine(f, "tin", 530, 100, 1040, 66, 20, 1)
-	rail.ImageColor3 = Color3.fromHex("9A6240")
-	Set.text(f, Words.get("ui_crew_title"), 34, Color3.fromHex("FFF1D2"), 530, 97, 600, 40, { z = 3 })
+	-- one calm dark panel, and on it only the photographs and the colours
+	local back = Set.frame(f, "Back", 1100, 690, 530, 385, 0)
+	back.BackgroundColor3 = Color3.fromHex("2B1D22")
+	back.BackgroundTransparency = 0.12
+	Instance.new("UICorner", back).CornerRadius = UDim.new(0, 26)
+	Set.text(f, Words.get("ui_crew_title"), 44, Color3.fromHex("FFF1D2"), 530, 88, 700, 52, { z = 3 })
 	local function changed()
 		for _, c in cards do
 			c.stripe.ImageColor3 = Look.STRIPE[stripe]
@@ -119,7 +121,6 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 		)
 		Set.image(size, "polaglass", 75, 88, 3)
 		Set.text(size, Words.get("ui_crew_" .. kind), 21, Look.INK, 72, 146, 120, 24, { z = 4 })
-		Set.image(p, "pin", 95, 10, 6)
 		cards[kind] = {
 			frame = h,
 			lift = Move.spring(if kind == animal then 1 else 0, 14, 0.45),
@@ -143,15 +144,21 @@ function Coat.show(now: Now, taken: { string }, done: (string, number) -> (), tr
 			end
 		end, p, { hover = 1.03 })
 	end
-	-- the ribbons
-	local bar = Set.nine(f, "tin", 530, 442, 600, 44, 18, 2)
-	bar.ImageColor3 = Color3.fromHex("9A6240")
+	-- the colours
 	for i, colour in Look.STRIPE do
-		local r = Set.frame(f, "Ribbon", 66, 92, 530 + (i - 3.5) * 92, 488, 3)
-		Set.image(r, "swatch", 33, 46, 1, 1.16, colour)
-		Set.image(r, "pin", 33, 4, 2, 0.6)
-		ribbons[i] = { f = r, s = Move.spring(if i == stripe then 1 else 0, 16, 0.5) }
-		Desk.touch(f, 530 + (i - 3.5) * 92, 504, 88, 100, function()
+		local r = Set.frame(f, "Colour", 60, 60, 530 + (i - 3.5) * 92, 508, 3)
+		r.BackgroundColor3 = colour
+		r.BackgroundTransparency = 0
+		Instance.new("UICorner", r).CornerRadius = UDim.new(1, 0)
+		local ring = Instance.new("UIStroke")
+		ring.Color, ring.Thickness, ring.Transparency = Color3.fromHex("FFF1D2"), 5, 1
+		ring.Parent = r
+		ribbons[i] = {
+			size = Move.scale(r, 1),
+			ring = ring,
+			s = Move.spring(if i == stripe then 1 else 0, 16, 0.6),
+		}
+		Desk.touch(f, 530 + (i - 3.5) * 92, 508, 88, 88, function()
 			if stripe ~= i then
 				stripe = i
 				Move.sound("signs_pick", 0.5)

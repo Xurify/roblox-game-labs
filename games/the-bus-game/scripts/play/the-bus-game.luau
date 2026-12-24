@@ -107,6 +107,12 @@ return function(Lab)
 		ask:FireServer("test", t[1], t[2])
 		task.wait(0.6)
 	end
+	-- the same, but in the middle of what the player is doing: { seconds, what, value }
+	for _, t in OPTIONS.later or {} do
+		task.delay(t[1], function()
+			ask:FireServer("test", t[2], t[3])
+		end)
+	end
 	local cam = workspace.CurrentCamera
 	local down = {}
 	local function hold(k, on)

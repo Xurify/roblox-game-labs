@@ -341,7 +341,7 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		b = hex("C9432F"),
 		c = hex("F7EBCF"),
 		x = hex("F7EBCF"),
-		draw = "window" :: any,
+		draw = "sun" :: any,
 	},
 	-- it will tell its parents
 	tell = {

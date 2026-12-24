@@ -2416,7 +2416,16 @@ function hear.over(d)
 	call(signs, "over", d, function()
 		Hands.free(true)
 		D.kit.moment("again")
-		D.kit.ask("again")
+		-- until it has begun: a lost question must never leave anybody lying there
+		task.spawn(function()
+			for _ = 1, 8 do
+				if not state or state.phase ~= "over" then
+					return
+				end
+				D.kit.ask("again")
+				task.wait(1.2)
+			end
+		end)
 	end)
 end
 function hear.shop(d)
@@ -2570,7 +2579,7 @@ local function offers(): { [string]: any }
 			mine = mine or (fig.arms == me.UserId and fig.up == true)
 		end
 		if phase == "stop" and mine then
-			add("give", at, "handover", { range = 9, near = 0.3, alt = alt })
+			add("give", at, "handover", { range = 13, near = 0.5, alt = alt })
 		end
 		add("down", BusPlan.IN, "putdown", { anywhere = true })
 		return list
@@ -2776,7 +2785,8 @@ local function offers(): { [string]: any }
 		end
 		for n, at in BusPlan.MUGS do
 			local k = state.mugs[n]
-			if (k == 0 or k >= 1) and not lacks("mug", n) then
+			local burns = dangerInfo and dangerInfo.id == "fire"
+			if (k == 0 or k >= 1) and not lacks("mug", n) and not burns then
 				add("mug:" .. n, at + v3(0, 0.4, 0), if k >= 1 then "cocoa_take" else "cocoa_pour", {
 					note = if k >= 1 then nil else charge.cups .. "/" .. charge.most,
 				})
