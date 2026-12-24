@@ -22,6 +22,7 @@ What comes on which trip, for trips 1 to 10, one danger or visitor and one thing
 
 **Harder** means: more kids, better disguises, less lead on the storm. Never: more health for something, or less than about 20 s for a job. Growth stops where a careful pair still has a chance; from there only twists get wilder.
 **Twists**, one picture on the workshop door before you leave: everybody on board is a hedgehog; it is somebody's birthday and the cake has to arrive in one piece; power cut; all kids are asleep; the class trip with twice as many; every kid's bag is on the wrong lap; the aliens drive for a minute.
+**What every stage looks like,** from the golden hill to the town in the sky: [`worlds.md`](worlds.md).
 **Two roads:** after each trip the crew takes one of two ways out of the workshop, each with its picture: the easier one, or the one that pays more. Decided at the wheel, loudly.
 
 ## The storm: your clock
