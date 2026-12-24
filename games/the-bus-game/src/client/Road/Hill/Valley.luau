@@ -31,6 +31,8 @@ local CLOTH = {
 	c(214, 130, 96),
 }
 
+Valley.CLOTH = CLOTH
+
 -- fields between x0 and x1, the same at all four edges so that the pieces fit however they are laid out on the map
 function Valley.quilt(seed: number, x0: number, x1: number, cols: number, houses: number): (B, B)
 	local b, g = Mesh.new(), Mesh.new()

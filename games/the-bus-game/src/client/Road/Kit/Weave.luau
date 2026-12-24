@@ -89,6 +89,55 @@ function Weave.leaves(): Content?
 	end)
 end
 
+-- farmland from above, repeating without a seam: crooked fields with furrows, hedges and single trees between them
+function Weave.land(cloth: { Color3 }, hedge: Color3): Content?
+	local n, cells = 512, 6
+	local rng = Random.new(12)
+	local col, dir, wide, grove = {}, {}, {}, {}
+	for i = 0, cells * cells - 1 do
+		col[i] = cloth[rng:NextInteger(1, #cloth)]
+		dir[i] = rng:NextInteger(0, 3)
+		wide[i] = rng:NextInteger(9, 15)
+		grove[i] = rng:NextNumber() < 0.16
+	end
+	local pi2 = math.pi * 2
+	return Paint.image(n, n, function(px: number, py: number)
+		local a, b = px / n * pi2, py / n * pi2
+		local u = px / n * cells + 0.16 * math.sin(b * 2 + 1) + 0.07 * math.sin(b * 5 + a)
+		local v = py / n * cells + 0.18 * math.sin(a * 2) + 0.06 * math.sin(a * 7 + b)
+		-- every second column is shifted: a wall of bricks, not a chessboard
+		v += (math.floor(u) % 2) * 0.5
+		local cx, cy = math.floor(u) % cells, math.floor(v) % cells
+		local i = cx + cy * cells
+		local x, y = u % 1, v % 1
+		local edge = math.min(x, 1 - x, y, 1 - y)
+		local c, q = col[i], dir[i]
+		local line = if q == 0 then x elseif q == 1 then y else (x + y) / 2
+		local k = 0.9 + 0.1 * math.sin(line * wide[i] * pi2) + 0.08 * math.noise(px * 0.03, py * 0.03, 4)
+		if q == 3 then
+			k = 0.98 + 0.12 * math.noise(px * 0.09, py * 0.09, 2)
+		end
+		-- the shadow beside the hedge, then the hedge with its bumps
+		k *= math.clamp(0.5 + edge * 7, 0, 1)
+		local bump = 0.045 + 0.02 * math.noise(px * 0.16, py * 0.16, 9)
+		local tree = false
+		if grove[i] then
+			local tx, ty = (x * 5) % 1 - 0.5, (y * 5) % 1 - 0.5
+			local r = math.sqrt(tx * tx + ty * ty)
+			tree = r < 0.36
+			k *= if r < 0.5 then 0.72 else 1
+			if tree then
+				k = 1.1 - r * 1.2 - (tx + ty) * 0.5
+			end
+		end
+		if edge < bump or tree then
+			local l = if tree then k else 0.8 + 0.5 * math.noise(px * 0.2, py * 0.2, 1)
+			return hedge.R * l, hedge.G * l, hedge.B * l, 1
+		end
+		return c.R * k, c.G * k, c.B * k, 1
+	end)
+end
+
 -- old bricks, almost white: every one a little different, light joints, here and there one that sticks out
 function Weave.brick(): Content?
 	local n, rows, cols = 256, 12, 5

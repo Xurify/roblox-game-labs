@@ -375,6 +375,7 @@ type Put = Types.Context
 -- The fields of the valley do not follow the road: they lie on the map like a sheet of squares, so that no gap opens between
 -- them however the road bends. Every square is laid once, by the first place of the road that comes near it.
 local CELL = Valley.TILE
+local LAND = 540 -- the painted fields under everything repeat after this
 local RIVER = -374
 local laid: { [any]: { [number]: boolean } } = setmetatable({} :: any, { __mode = "k" }) :: any
 local function flat(p: Vector3): Vector3
@@ -1098,6 +1099,24 @@ local land: Types.Land = {
 			end)
 		end
 		job(function()
+			local ground = Mesh.new()
+			local n, half = 8, 1080
+			local ids: { { number } } = {}
+			for i = 0, n do
+				ids[i] = {}
+				for j = 0, n do
+					ids[i][j] = ground:vert(v3((i / n * 2 - 1) * half, 0, (j / n * 2 - 1) * half), c(214, 214, 206))
+				end
+			end
+			for i = 0, n - 1 do
+				for j = 0, n - 1 do
+					Carve.face(ground, ids[i][j], ids[i][j + 1], ids[i + 1][j + 1], ids[i + 1][j], Vector3.yAxis)
+				end
+			end
+			Carve.dress(
+				finish("land", ground, { smooth = 180, uv = LAND, material = Enum.Material.Grass }),
+				Weave.land(Valley.CLOTH, c(96, 112, 62))
+			)
 			local water, bank = Valley.river()
 			finish("river", water, { smooth = 180, color = c(255, 206, 128), reflectance = 0.6 }, 420)
 			finish("shore", bank, { smooth = 60 }, 420)
@@ -1281,9 +1300,17 @@ local land: Types.Land = {
 	statics = function()
 		local folder = Instance.new("Folder")
 		folder.Name = "Ground"
-		local sheet = Carve.part(folder, v3(2048, 0.1, 2048), cf(0, Valley.FLOOR - 3, 0), tone(Green.GRASS, 0.86))
+		-- the ground under everything is painted with fields too, and lies on the map: it is moved on by whole repeats of its picture
+		local painted: MeshPart? = kit.land
+		local sheet: BasePart
+		if painted then
+			sheet = painted:Clone()
+		else
+			sheet = Carve.part(folder, v3(2048, 0.1, 2048), CFrame.identity, tone(Green.GRASS, 0.86))
+		end
 		sheet.CastShadow = false
 		sheet.Name = "Valley"
+		sheet.Parent = folder
 		local rings: { MeshPart } = {}
 		for i = 0, Far.SECTORS - 1 do
 			local t = kit["ring" .. i]
@@ -1329,10 +1356,16 @@ local land: Types.Land = {
 		local faded, glow = -1, -1
 		return {
 			folder = folder,
-			step = function(_: CFrame, _: number, _: number, _: number, axis: CFrame)
+			step = function(frame: CFrame, _: number, _: number, _: number, axis: CFrame)
 				local still = cf(0, axis.Y, 0) * axis.Rotation
 				sun.CFrame = cf(still * (SUN * 1700))
-				sheet.CFrame = still * cf(0, Valley.FLOOR - 3, 0)
+				local map = frame:Inverse()
+				local at0 = map.Position
+				local x, z = math.round(at0.X / LAND) * LAND, math.round(at0.Z / LAND) * LAND
+				local put0 = frame * v3(x, at0.Y, z)
+				local ahead0 = frame.LookVector
+				sheet.CFrame = cf(put0.X, axis.Y + Valley.FLOOR - 3, put0.Z)
+					* ang(0, math.atan2(-ahead0.X, -ahead0.Z), 0)
 				for _, p in rings do
 					p.CFrame = still * cf(p:GetAttribute("Offset") :: Vector3)
 				end
