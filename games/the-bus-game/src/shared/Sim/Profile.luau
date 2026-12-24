@@ -15,6 +15,8 @@ export type Data = {
 	stripe: number,
 	home: { [string]: number }, -- kid -> how often it came home with you
 	log: { [string]: boolean }, -- dangers you know
+	nikita: string?, -- "driver" or "boss": what your crew decided
+	kinds: { [string]: boolean }, -- ... and those whose kinder answer you found: the second half of the page
 	best: number, -- the highest trip that was finished
 	reached: number, -- 1, 6, 11 ...
 	trips: number, -- all trips ever
@@ -85,6 +87,18 @@ function Profile.buy(data: Data, id: any, round: number): boolean
 		data.parts[p.id] = true
 	end
 	return true
+end
+
+-- After trip 1 and trip 2 Lou bolts something on for nothing: what you need on the next one (docs/polish.md, number 9).
+-- mch_gift_1 is about the lamp, mch_gift_2 about the mugs. Gives back what it was, or nil when it is yours already
+Profile.GIFTS = { "lamps", "cocoa2" }
+function Profile.gift(data: Data, trip: number): string?
+	local id = Profile.GIFTS[trip]
+	if not id or data.parts[id] then
+		return nil
+	end
+	data.parts[id] = true
+	return id
 end
 
 function Profile.shop(data: Data, round: number): { any }
@@ -162,6 +176,7 @@ function Profile.new(): Data
 		stripe = 1,
 		home = {},
 		log = {},
+		kinds = {},
 		best = 0,
 		reached = 1,
 		trips = 0,
@@ -230,6 +245,12 @@ function Profile.read(raw: any): Data
 			end
 		end
 	end
+	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
+	each(raw.kinds, function(k, v)
+		if v == true then
+			d.kinds[k] = true
+		end
+	end)
 	each(raw.log, function(k, v)
 		if v == true then
 			d.log[k] = true

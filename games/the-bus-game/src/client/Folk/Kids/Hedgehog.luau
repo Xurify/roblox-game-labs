@@ -13,6 +13,15 @@ local Hedgehog = { kind = "hedgehog", voice = "hedgehog" }
 local EYES: Shape.Eyes =
 	{ x = 0.35, y = 0.62, z = -0.5, size = v3(0.39, 0.49, 0.25), turn = 0.44, iris = 0.87, tip = 0.05 }
 Hedgehog.EYES = EYES
+do
+	local bumps: { Shape.Bump } = {}
+	Shape.pair(bumps, 0.66, -0.45, -0.56, 0.13, 0.12)
+	table.insert(bumps, Shape.bump(0, -0.22, -0.97, 0.42, 0.045)) -- the snout, pushed out of the same skin
+	table.insert(bumps, Shape.bump(0, -0.05, -1, 0.1, 0.16))
+	Shape.pair(bumps, 0.48, 0.1, -0.85, -0.05, 0.05)
+	Hedgehog.SKULL = Shape.skull(v3(1.42, 1.2, 1.24), cf(0, 0.6, 0.02), bumps)
+	EYES.skull = Hedgehog.SKULL
+end
 local FUR = {
 	{
 		fur = hex("E8BE8C"),
@@ -94,9 +103,10 @@ Hedgehog.rig = {
 	leg = { x = 0.26, long = 0.44 },
 	sitUp = 0.17,
 	eyes = EYES,
-	mouth = v3(0, 0.25, -0.72),
+	mouth = v3(0, 0.29, -0.76),
 	mouthTip = 0.2,
 	nose = v3(0.03, 0.46, -1.06),
+	tip = { at = cf(0, 0.48, -0.95), size = v3(0.255, 0.204, 0.194), drip = 0.08 },
 	brow = v3(0.33, 0.9, -0.52),
 	cap = cf(0, 1.13, -0.14) * ang(-0.13, 0, 0.06),
 	capSize = 0.86,
@@ -113,14 +123,8 @@ Hedgehog.rig = {
 	},
 }
 
-function Hedgehog.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
-	local b = Mesh.new()
-	local bumps: { Shape.Bump } = {}
-	Shape.pair(bumps, 0.66, -0.45, -0.56, 0.13, 0.12)
-	table.insert(bumps, Shape.bump(0, -0.22, -0.97, 0.42, 0.045)) -- the snout, pushed out of the same skin
-	table.insert(bumps, Shape.bump(0, -0.05, -1, 0.1, 0.16))
-	Shape.pair(bumps, 0.48, 0.1, -0.85, -0.05, 0.05)
-	Shape.sculpt(b, v3(1.42, 1.2, 1.24), 4, cf(0, 0.6, 0.02), bumps, function(d)
+function Hedgehog.paint(c: any): (Vector3, Vector3) -> Color3
+	return function(d, _)
 		local col = c.fur
 		local m = Shape.near(d, v3(0, -0.5, -0.85).Unit, 0.12) * 1.3
 		for s = -1, 1, 2 do
@@ -133,16 +137,22 @@ function Hedgehog.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 		end
 		-- under the quills it is dark
 		return col:Lerp(c.quill, clamp((d.Z + d.Y * 0.35 - 0.12) * 5, 0, 1))
-	end)
+	end
+end
+
+function Hedgehog.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
+	local b = Mesh.new()
+	local k: Shape.Skull = Hedgehog.SKULL
+	Shape.sculpt(b, k.size, 4, k.at, k.bumps, Hedgehog.paint(c))
 	Shape.fur(b, c.fur:Lerp(c.inner, 0.35), 0.3)
-	b:blob(v3(0.24, 0.19, 0.18), 3, cf(0, 0.475, -0.95), hex("33232B"))
-	b:blob(v3(0.075, 0.05, 0.04), 1, cf(-0.045, 0.53, -1.025), hex("C9B4BE"))
-	b:tube({ v3(0, 0.38, -0.97), v3(0, 0.31, -0.89) }, 0.013, 5, Shape.INK:Lerp(c.fur, 0.3))
+	local nose = #b.p
+	b:blob(v3(0.24, 0.19, 0.18), 3, cf(0, 0.48, -0.95), hex("33232B"))
+	Shape.gloss(b, nose, v3(0, 0.48, -0.95), v3(0.24, 0.19, 0.18), 0.4)
 	for s = -1, 1, 2 do
-		for k = -1, 1 do
-			local from = v3(s * 0.13, 0.41 + k * 0.035, -0.86)
+		for w = -1, 1 do
+			local from = v3(s * 0.13, 0.42 + w * 0.035, (Shape.front(Hedgehog.SKULL, s * 0.13, 0.42 + w * 0.035)))
 			b:tube(
-				{ from, from + v3(s * 0.22, 0.03 + k * 0.05, 0.05), from + v3(s * 0.36, k * 0.09, 0.14) },
+				{ from, from + v3(s * 0.22, 0.03 + w * 0.05, 0.05), from + v3(s * 0.36, w * 0.09, 0.14) },
 				0.007,
 				4,
 				c.pale
@@ -152,7 +162,7 @@ function Hedgehog.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	if extra == "glasses" then
 		Dress.glasses(b, eyes, hex("5A3A78"))
 	elseif extra == "plaster" then
-		Dress.plaster(b, CFrame.lookAt(v3(0.42, 0.92, -0.42), v3(0.9, 1.5, -1.2)))
+		Dress.plaster(b, Shape.spot(k, 0.36, 0.98, 0.004))
 	elseif extra == "bow" then
 		Dress.bow(b, cf(-0.5, 1.0, -0.24) * ang(-0.3, 0.5, 0.7), hex("D9604B"), 1.1)
 	end
@@ -205,6 +215,9 @@ local function ear(c: any, s: number): BasePart?
 	return Shape.felt(b, "Ear")
 end
 
+function Hedgehog.coat(look: number): any
+	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
+end
 function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 	local l = LOOKS[(look - 1) % #LOOKS + 1]
 	local c, o = FUR[l[1]], COATS[l[2]]
@@ -291,13 +304,13 @@ function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 		joy = {
 			key = f .. "joy",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.72))
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.72), false, Hedgehog.paint(c))
 			end,
 		},
 		nap = {
 			key = f .. "nap",
 			make = function()
-				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.72), true)
+				return Shape.joy(EYES, c.fur:Lerp(c.pale, 0.72), true, Hedgehog.paint(c))
 			end,
 		},
 		brow = {
@@ -317,6 +330,12 @@ function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 		},
 	}
 end
-Hedgehog.mouths = Shape.mouths(0.26, false)
+Hedgehog.mouths = Shape.mouths(0.28, false, nil, nil, {
+	skull = Hedgehog.SKULL,
+	at = Hedgehog.rig.mouth,
+	tip = Hedgehog.rig.mouthTip,
+	high = 0.78,
+	line = 0.42,
+})
 
 return Hedgehog

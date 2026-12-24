@@ -38,6 +38,18 @@ return function(Lab)
 		if what == "ticket" then
 			trips += 1
 		end
+		-- the boss has no job for me, so nobody looks at him: one look for the picture
+		if what == "boss" and d.step == "check" and typeof(d.to) == "Vector3" then
+			task.delay(1.5, function()
+				local till = os.clock() + 0.7
+				while os.clock() < till do
+					local cam = workspace.CurrentCamera
+					cam.CFrame = CFrame.lookAt(cam.CFrame.Position, d.to + Vector3.new(0, 3.5, 0))
+					task.wait()
+				end
+				Lab.shot("boss" .. tostring(d.what))
+			end)
+		end
 		Lab.log("BEAT", string.format("%.1f", os.clock() - began), what, table.concat(s, " "))
 	end)
 	while not Lab.player:GetAttribute("Ready") do
@@ -147,10 +159,7 @@ return function(Lab)
 	-- through the door when needed, and along the aisle, not across the benches
 	local function path(to, near)
 		local p = here()
-		local goal = math.abs(to.X) < 8.4 and math.abs(to.Z) < 24
-		-- on the way out the doorway still counts as inside, or it turns round in the door frame
-		local inside = math.abs(p.Z) < 24
-			and math.abs(p.X) < (if goal then 8.4 elseif math.abs(p.Z + 16) < 2.6 then 11 else 9)
+		local inside, goal = math.abs(p.X) < 8.4 and math.abs(p.Z) < 24, math.abs(to.X) < 9.6 and math.abs(to.Z) < 24
 		if inside ~= goal then
 			if inside then
 				if math.abs(p.Z + 16) > 1.4 and p.X < 4 then
@@ -166,6 +175,9 @@ return function(Lab)
 				return go(Vector3.new(13, 0, -16), 1.4) and false
 			end
 			return go(Vector3.new(2, 0, -16), 1) and false
+		end
+		if not inside and p.X < 11.5 and math.abs(p.Z + 16) < 3 then
+			return go(Vector3.new(14, 0, -16), 1.4) and false -- off the steps first, not into the edge of the door
 		end
 		if inside then
 			to = Vector3.new(math.clamp(to.X, -4, 4), 0, math.clamp(to.Z, -19, 19))
@@ -260,7 +272,8 @@ return function(Lab)
 		local best, far
 		for id, f in s.figures do
 			local none = f.want == "cold" and s.state.rack and s.state.rack.dry < 1 and s.item ~= "blanket"
-			if f.seat and f.want and not none and not (f.up and f.want ~= "asleep") then
+			local rests = f.want == "asleep" and not (f.up and s.phase == "stop")
+			if f.seat and f.want and not none and not rests and not (f.up and f.want ~= "asleep") then
 				local d = math.abs(BusPlan.SEATS[f.seat].at.Position.Z - here().Z)
 				if not far or d < far then
 					best, far = f, d
@@ -277,6 +290,10 @@ return function(Lab)
 				use(BusPlan.BLANKETS.Position + Vector3.new(0, 1, 0), "blanket_take")
 			else
 				use(at, "blanket_give")
+			end
+		elseif w == "asleep" then
+			if use(at, "carry") then
+				shot("asleep")
 			end
 		elseif w == "thirsty" then
 			if s.item ~= "cocoa" then
@@ -296,6 +313,60 @@ return function(Lab)
 		return true
 	end
 	local function inside(s)
+		-- one is stiff with cold: that comes before everything else
+		for _, f in s.figures do
+			if f.frozen and not f.arms and f.seat and s.item ~= "alien" and s.item ~= "kid" then
+				shot("frozen")
+				use(BusPlan.SEATS[f.seat].at.Position + Vector3.new(0, 1.6, 0), "carry")
+				return true
+			end
+		end
+		if s.item == "kid" then
+			for _, f in s.figures do
+				if f.arms == me and f.frozen then
+					if use(RACK - Vector3.new(0, 3.6, 0), "putdown") then
+						shot("heater")
+					end
+					return true
+				end
+			end
+			-- both arms full: to its door, or down again when the bus has left
+			local door = BusPlan.FRONT_DOOR.Position + Vector3.new(-1.2, 3, 0)
+			if s.phase == "stop" then
+				if here().X > 13 then
+					shot("carry-rain")
+				end
+				if (here() - door).Magnitude < 9 then
+					shot("carry-door")
+				end
+				if use(door, "handover") then
+					task.delay(0.4, shot, "handover")
+				end
+			else
+				press("E")
+			end
+			return true
+		end
+		-- one stands at the door with its bag
+		if s.state.packer and s.figures[s.state.packer] then
+			local at = BusPlan.IN + Vector3.new(-1.6, 1.8, 2)
+			if use(at, s.item == "cocoa" and "cocoa_give" or "sit_comfort", false, s.item ~= "cocoa") then
+				shot("packs")
+			end
+			return true
+		end
+		-- the kid in the costume has one of our things: hold out a paw
+		for _, f in s.figures do
+			if f.bag and OPTIONS.ask ~= false and s.item ~= "alien" then
+				local p = f.f.model:GetPivot().Position
+				if math.abs(p.X) < 9 then
+					if use(p + Vector3.new(0, 1.6, 0), "giveback") then
+						shot("thief")
+					end
+					return true
+				end
+			end
+		end
 		if s.item == "alien" then
 			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 3, 0), "box")
 			return true
@@ -427,10 +498,37 @@ return function(Lab)
 				end
 			end
 		end
+		local gas = s.state.station
+		if gas and gas.step == "sign" and s.phase == "road" and gas.at - s.dist < 190 then
+			to, slow = 0.95, false
+			shot("gas-sign")
+		end
+		-- the bus itself is broken: the pedal down until it stands
+		if s.state.broken and s.phase == "road" and not (leg and leg.wave) and s.state.lead > 25 then
+			slow = true
+		end
 		hold("S", slow)
 		local d = to - s.x
 		hold("D", d > 0.12)
 		hold("A", d < -0.12)
+	end
+	-- later = { { "road", 6, "break", "tyre" } }: 6 s after the bus drives (or stands: "stop") that tester button is pressed
+	for _, l in OPTIONS.later or {} do
+		task.spawn(function()
+			local since
+			while true do
+				task.wait(0.2)
+				local s = Ride.now()
+				since = s.phase == l[1] and (since or os.clock()) or nil
+				if since and os.clock() - since > l[2] then
+					ask:FireServer("test", l[3], l[4])
+					Lab.log("TEST", l[3], l[4])
+					task.delay(1.2, shot, "later-" .. l[3] .. tostring(l[4] or ""))
+					task.delay(4, shot, "later-" .. l[3] .. tostring(l[4] or "") .. "-b")
+					break
+				end
+			end
+		end)
 	end
 	local lastPhase
 	while os.clock() - began < Lab.cfg.seconds - 30 and trips < (OPTIONS.trips or 1) do
@@ -455,7 +553,7 @@ return function(Lab)
 				-- gets up when somebody needs something and the road allows it
 				local need = false
 				for _, f in s.figures do
-					need = need or f.want ~= nil or f.alien
+					need = need or f.want ~= nil or f.alien or f.bag ~= nil
 				end
 				local rack = s.state.rack
 				need = need or rack ~= nil and rack.dry < 2 and #rack.damp > 0 and #rack.hang < 3 or s.item == "wet"
@@ -480,12 +578,36 @@ return function(Lab)
 					drive(s)
 				end
 			end
+		elseif s.phase == "trouble" and s.state.work and s.state.work.id == "petrol" then
+			-- in with it, wait, out with it
+			if s.state.flow then
+				if (s.state.fuel or 0) >= 97 then
+					use(BusPlan.FILLER + Vector3.new(0.6, 0, 0), "nozzle_out")
+					shot("gas-full")
+				else
+					go(Vector3.new(12.5, 0, 4), 1.5)
+					shot("gas-fills")
+				end
+			elseif (s.state.fuel or 0) < 97 then
+				shot("gas")
+				use(BusPlan.PETROL + Vector3.new(0, 3, 0), "nozzle")
+			else
+				drive(s)
+			end
 		elseif s.phase == "trouble" then
 			if s.state.work and s.state.work.done < 1 then
 				if
 					use(
-						BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
-						s.state.work.id == "tree" and "saw" or "mud_push",
+						BusPlan.FIX[s.state.work.id]
+								and BusPlan.FIX[s.state.work.id][1] + (s.state.work.id == "tyre" and Vector3.new(
+									-2.4,
+									1.6,
+									0
+								) or Vector3.new(0, 3, 2.4))
+							or BusPlan.HANDLES[1] + Vector3.new(0, 2.6, -1.4),
+						({ tree = "saw", boil = "water_bonnet", lamps = "bulb", door = "unjam" })[s.state.work.id]
+							or s.state.work.id == "tyre" and (s.state.work.done < 0.4 and "jack" or "wheel")
+							or "mud_push",
 						false,
 						true
 					)

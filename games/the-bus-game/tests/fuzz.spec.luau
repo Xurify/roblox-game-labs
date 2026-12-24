@@ -18,7 +18,7 @@ local function blankets(trip)
 	for _, m in trip.members do
 		n += if m.item == "blanket" or m.item == "wet" then 1 else 0
 	end
-	return n
+	return n - k.most -- without what the kid in the costume has taken
 end
 -- every kid of the plan that got on is somewhere, once
 local function kids(t, trip)
@@ -127,6 +127,7 @@ return function(t)
 					if trip ~= had then
 						had, most = trip, blankets(trip)
 					end
+					-- what the kid in the costume has in its bag is not lost
 					local n = blankets(trip)
 					t.eq(n, most, "a blanket too many or too few")
 					if i % 10 == 0 then

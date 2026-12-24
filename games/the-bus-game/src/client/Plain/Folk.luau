@@ -20,6 +20,8 @@ local LOOKS: { [string]: { any } } = {
 	tortoise = { "7E9A5B", { 0, 0.9, 2, 1.4 } },
 	hound = { "A97C50", { 0.75, 1.6, 0.3, 0.9 } },
 	hitchhiker = { "3A3648", { 0.4, 2.4, 0.16, 0.8 } },
+	heron = { "8F96A3", { 0, 2.5, 0.1, 0.9 } },
+	nikita = { "E8B04A", { 0.4, 2.3, 0.3, 0.8 } },
 	tapper = { "4C5A68", { 0.5, 2.1, 0.3, 0.3 } },
 }
 
@@ -133,6 +135,17 @@ function Folk.fight(self: Folk, other: any?)
 end
 function Folk.asleep(self: Folk, on: boolean)
 	self.sleeps = on
+end
+-- stiff with cold: light blue, does not move
+function Folk.frozen(self: Folk, k: number?)
+	local ice = k or 0
+	for _, d in self.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local was: any = d:GetAttribute("was") or d.Color
+			d:SetAttribute("was", was)
+			d.Color = was:Lerp(Color3.fromHex("BFE9FF"), ice * 0.7)
+		end
+	end
 end
 function Folk.sulk(self: Folk)
 	self.moodK = 0

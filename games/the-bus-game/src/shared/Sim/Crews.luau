@@ -39,6 +39,7 @@ type Crew = {
 	seen: { [number]: boolean },
 	knows: { [string]: boolean },
 	twins: any,
+	thief: number?, -- somebody saw it take something
 }
 local crews: { [any]: Crew } = setmetatable({}, { __mode = "k" }) :: any
 local function crewOf(run: any): Crew
@@ -83,6 +84,12 @@ export type Bot = {
 	dodge: boolean?,
 	shave: any,
 	good: boolean?,
+	station: any,
+	walker: any,
+	stopsFor: boolean?,
+	broken: string?,
+	fixes: boolean?,
+	turns: boolean?, -- it wants to go in there
 	stops: boolean?,
 
 	hear: (Bot, string, any) -> (),
@@ -151,7 +158,20 @@ function Bot.hear(self: Bot, topic: string, d: any)
 	local crew, trip = self.crew, self.run.trip
 	local style = self.style
 	local sharp = style.see < 100
-	if topic == "state" then
+	if topic == "take" or topic == "sneak" then
+		-- the bag rustles, and there is a clean patch where the thing was
+		-- whoever drives sees it in the mirror at best, and nobody sees the other end of the bus
+		local mine = Bot.me(self)
+		local at = d.at or self.run.trip.bus.IN
+		local sees = mine
+			and mine.at
+			and (if self.run.trip.driver == self.user then 0.4 elseif flat(mine.at, at) < 20 then 1 else 0.3)
+		if not crew.thief and self.rng:chance(style.card * (sees or 0) * (if topic == "take" then 0.8 else 0.6)) then
+			crew.thief = d.id
+		end
+	elseif topic == "back" or topic == "lost" then
+		crew.thief = nil
+	elseif topic == "state" then
 		if d.state.phase == "workshop" and d.state.boxed == 0 and #d.state.riders == 0 then
 			crew.hint, crew.honest, crew.alert, crew.chase, crew.seen, crew.twins = {}, {}, 0, nil, {}, nil
 		end
@@ -279,7 +299,7 @@ local function fetch(self: Bot, item: string)
 		return
 	end
 	if item == "cocoa" then
-		local n = if trip.mugs[1] >= trip.mugs[2] then 1 else 2
+		local n = if trip.gone.mug2 or trip.mugs[1] >= trip.mugs[2] and not trip.gone.mug1 then 1 else 2
 		Bot.go(self, bus.TEA.Position)
 		if trip.mugs[n] < 1 then
 			Bot.act(self, "use", "mug:" .. n)
@@ -340,6 +360,17 @@ local function grabbing(self: Bot, key: string)
 	sleep(self, 0.3)
 end
 
+-- with a sleeping kid in both arms to its front door
+local function toDoor(self: Bot, trip: any)
+	for _ = 1, 9 do
+		if Bot.me(self).item ~= "kid" or trip.phase ~= "stop" then
+			return
+		end
+		Bot.go(self, self.bus.FRONT_DOOR.Position, 3)
+		Bot.act(self, "use", "give")
+		sleep(self, 0.3)
+	end
+end
 function Bot.tasks(self: Bot): { Task }
 	local trip, bus, crew, style = self.run.trip, self.bus, self.crew, self.style
 	local list: { Task } = {}
@@ -369,6 +400,27 @@ function Bot.tasks(self: Bot): { Task }
 			end)
 		end
 	end
+	if me and me.item == "kid" then
+		local id = me.itemId
+		local r = trip.riders[id]
+		if phase == "stop" and r and r.up then
+			add("sleep" .. id, bus.FRONT_DOOR.Position, 100, function()
+				toDoor(self, trip)
+			end)
+		elseif r and r.frozen then
+			add("frozen" .. id, trip.rackAt, 100, function()
+				Bot.go(self, trip.rackAt, 4)
+				Bot.act(self, "use", "heat")
+			end)
+		elseif phase ~= "stop" then
+			-- still in the arms, but the bus has left: back on its seat
+			add("lay", self.at, 100, function()
+				sleep(self, 0.3)
+				Bot.act(self, "use", "down")
+			end)
+		end
+		return list
+	end
 	if me and me.item == "alien" then
 		add("box", bus.LOST_BOX.Position, 100, function()
 			Bot.go(self, bus.LOST_BOX.Position)
@@ -394,6 +446,16 @@ function Bot.tasks(self: Bot): { Task }
 				end)
 			end)
 		end
+	end
+	-- somebody has one of our things in its bag
+	local who = crew.thief
+	local bag = who and trip.riders[who]
+	if who and bag and bag.bag then
+		add("bag", bus.SEATS[bag.seat].at.Position, 14, function()
+			Bot.go(self, if bag.leaves then bus.IN else bus.SEATS[bag.seat].at.Position, 2)
+			sleep(self, 0.3)
+			Bot.act(self, "use", "bag:" .. who)
+		end)
 	end
 	-- two people at the cocoa machine are enough, a third one sees that and does something else first
 	local queue = 0
@@ -556,10 +618,19 @@ function Bot.tasks(self: Bot): { Task }
 		end
 		drive(if people == 1 and #trip.queue > 0 then 2 else 7)
 	elseif phase == "trouble" then
-		if trip.work and trip.work.done < 1 then
+		local job = trip.work
+		if job and job.id == "petrol" and job.done < 1 then
+			if not job.flow or (job.k or 0) > 0.9 then
+				add("nozzle", bus.PETROL, 14, function()
+					Bot.go(self, bus.PETROL, 3)
+					Bot.act(self, "use", "nozzle")
+				end)
+			end
+		elseif trip.work and trip.work.done < 1 then
+			local handles = bus.FIX[trip.work.id] or bus.HANDLES
 			for n = 1, 2 do
-				add("work" .. n, bus.HANDLES[n], 14, function()
-					Bot.go(self, bus.HANDLES[n])
+				add("work" .. n, handles[n], 14, function()
+					Bot.go(self, handles[n])
 					Bot.act(self, "hold", "work:" .. n, true)
 					while trip.phase == "trouble" and trip.work and trip.work.done < 1 do
 						coroutine.yield()
@@ -608,9 +679,45 @@ function Bot.tasks(self: Bot): { Task }
 			end
 		end)
 	end
+	local packer = (trip :: any).packer
+	if packer and phase ~= "caught" then
+		add("stay", bus.IN, 9, function()
+			Bot.go(self, bus.IN, 3)
+			Bot.act(self, "use", "ext:0")
+			Bot.hold(self, "stay:" .. packer, 4, function()
+				return (trip :: any).packer == packer
+			end)
+		end)
+	end
 	-- the kids
 	for id, r in trip.riders do
 		local w = r.want
+		if r.frozen then
+			if not r.arms and phase ~= "caught" and trip.t - (r :: any).froze > 1 then
+				local at = bus.SEATS[r.seat].at.Position
+				add("frozen" .. id, at, 13, function()
+					Bot.go(self, at)
+					sleep(self, 0.3)
+					Bot.act(self, "use", "take:" .. id)
+					Bot.go(self, trip.rackAt, 4)
+					Bot.act(self, "use", "heat")
+				end)
+			end
+			continue
+		end
+		if w == "asleep" and trip.on.carry then
+			if r.up and not r.arms and phase == "stop" then
+				local at = bus.SEATS[r.seat].at.Position
+				-- both arms, through the rain, to the door
+				add("sleep" .. id, at, 13, function()
+					Bot.go(self, at)
+					sleep(self, 0.3)
+					Bot.act(self, "use", "take:" .. id)
+					toDoor(self, trip)
+				end)
+			end
+			continue
+		end
 		if w and trip.t - r.since > 0.3 and (not r.up or w == "asleep") then
 			local at = bus.SEATS[r.seat].at.Position
 			if w == "cold" and dry < 1 and me.item ~= "blanket" then
@@ -645,7 +752,7 @@ function Bot.tasks(self: Bot): { Task }
 		end
 		if phase == "caught" or trip.t > trip.relit + self.run.tune.RELIGHT then
 			for n = 1, 10 do
-				if not trip.lamps[n] then
+				if not trip.lamps[n] and not trip.gone["lamp" .. n] then
 					local both = not trip.lamps[if n % 2 == 1 then n + 1 else n - 1] -- a dark row costs courage
 					add("lamp" .. n, bus.LAMPS[n], if phase == "caught" then 10 elseif both then 9 else 5.5, function()
 						Bot.go(self, bus.LAMPS[n])
@@ -663,7 +770,7 @@ function Bot.tasks(self: Bot): { Task }
 	-- a mug that is ready before somebody asks for it
 	if phase == "road" and not trip.danger and queue < 1 then
 		for n, mug in trip.mugs do
-			if mug == 0 and not trip.filling[n] then
+			if mug == 0 and not trip.filling[n] and not trip.gone["mug" .. n] then
 				add("pour" .. n, bus.MUGS[n], if next(trip.riders) then 2.5 else 5, function()
 					Bot.go(self, bus.MUGS[n])
 					sleep(self, 0.2)
@@ -698,7 +805,10 @@ function Bot.tasks(self: Bot): { Task }
 		if (d.told or crew.knows[d.id]) and n then
 			add("curtain", bus.WINDOWS[n].at.Position, 15, function()
 				Bot.go(self, bus.WINDOWS[n].at.Position)
-				if not trip.windows[n].curtain then
+				local mine = Bot.me(self)
+				if mine and mine.item == "blanket" and trip.danger == d then
+					Bot.act(self, "use", "kind:tapper") -- there is one in its paws, so it hands it out
+				elseif not trip.windows[n].curtain then
 					Bot.act(self, "use", "curtain:" .. n)
 				end
 			end)
@@ -791,6 +901,42 @@ local function driving(self: Bot): (number, boolean)
 	elseif d and d.id == "hitchhiker" then
 		slow = false
 	end
+	-- a careful one stops right away when the bus is broken, a careless one limps on more often; and lets go when the kettle sings
+	local broken = (trip :: any).broken
+	if broken ~= self.broken then
+		self.broken = broken
+		self.fixes = broken ~= nil and self.rng:chance(self.style.know)
+	end
+	local stops = broken and self.fixes and trip.lead > 25 and not trip.danger and length - trip.dist > 130
+	if not l.wave and (stops or ((trip :: any).heat or 0) > 0.8 and self.style.know > 0.7) then
+		slow = true
+	end
+	local walker = (trip :: any).walker
+	if walker and not walker.missed and walker.at - trip.dist < 110 then
+		if self.walker ~= walker then
+			self.walker = walker
+			self.stopsFor = self.rng:chance(self.style.know)
+		end
+		if self.stopsFor then
+			to = 0.8
+			slow = slow or walker.at - trip.dist < 40
+		end
+	end
+	local st = (trip :: any).station
+	if st and st.step == "sign" then
+		if self.station ~= st then
+			self.station = st
+			local toilet = false
+			for _, r in trip.riders do
+				toilet = toilet or r.want == "toilet"
+			end
+			self.turns = (trip :: any).fuel < 45 and self.rng:chance(math.max(0.5, self.style.know))
+				or toilet and trip.lead > 45 and self.rng:chance(self.style.know)
+		end
+		if self.turns and st.at - trip.dist < 170 then
+			to = 0.9
+		end
+	end
 	local s = math.clamp((to - trip.x) * 4, -1, 1)
 	return if math.abs(s) < 0.15 then 0 else s, slow
 end
@@ -806,8 +952,11 @@ function Bot.step(self: Bot, dt: number)
 		run:feel(self.user, 0, false, false)
 		return -- a ball. It waits for a paw
 	end
+	if (me.satTill or 0) > trip.t then
+		return -- on the floor for a second
+	end
 	-- walk
-	local go = self.bus.WALK * 0.92 * dt
+	local go = (if me.item == "kid" then run.tune.CARRY_WALK else self.bus.WALK) * 0.92 * dt
 	while go > 0 and #self.path > 0 do
 		local to = self.path[1]
 		local d = to - self.at
@@ -945,10 +1094,11 @@ export type Order = {
 	each: ((run: any, dt: number, bots: any) -> ())?, -- for tests: called every step
 	coins: number?,
 	hear: ((event: any, run: any) -> ())?,
+	on: { [string]: boolean }?, -- instead of Config.PART_B
 	gaps: ((run: any, user: number, seconds: number) -> ())?, -- somebody had nothing to do for so long
 }
 function Crews.play(o: Order): any
-	local run = Run.new({ bus = o.bus, sample = o.sample, seed = o.seed, now = 0, tune = o.tune })
+	local run = Run.new({ bus = o.bus, sample = o.sample, seed = o.seed, now = 0, tune = o.tune, on = o.on })
 	local bots: { Bot } = {}
 	for i, style in o.styles do
 		local data = Profile.new()
@@ -1001,7 +1151,7 @@ function Crews.play(o: Order): any
 	local start = nil :: number?
 	local sampled, gapOf, lastJoy = 0, {}, 0
 	local function count(trip: any)
-		r.aliens += 2
+		r.aliens += #trip.aliens
 		r.boxed += trip.stats.boxed
 		r.wrong += trip.stats.wrong
 		r.gave += trip.stats.gave

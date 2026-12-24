@@ -51,7 +51,7 @@ function FakeKit.new(): Shown
 	local lamp = Make.part(world, Vector3.one * 0.6, CFrame.new(0, 11.8, 4), "FFE2A8")
 	Make.light(lamp, "FFD9A0", 40, 1.2, false)
 	local state = Sample.state(me.UserId)
-	local plan = Sample.plan()
+	local plan = Sample.show()
 	local asked: { { any } } = {}
 	local client = script.Parent.Parent
 	local folk = client:FindFirstChild("Folk")

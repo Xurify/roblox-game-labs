@@ -8,7 +8,15 @@ function Trouble.new(_kit: any, trouble: any): any
 	local self: any = setmetatable({}, Trouble)
 	local m = Instance.new("Model")
 	local at = BusPlan.TROUBLE_AT
-	if trouble.id == "tree" then
+	if trouble.id == "tyre" then
+		-- a wheel leans beside the bus
+		self.log =
+			Make.post(m, 1.2, 4, CFrame.new(11.4, BusPlan.GROUND + 2, -6) * CFrame.Angles(0, 0, math.pi / 2), "2B2430")
+	elseif trouble.id == "boil" then
+		self.log = Make.ball(m, Vector3.new(6, 6, 5), CFrame.new(0, 6, -27), "F4EFE2", { Transparency = 0.5 })
+	elseif trouble.id == "lamps" then
+		self.log = Make.ball(m, Vector3.new(1.4, 1.4, 1), CFrame.new(5, 2, -25.5), "4A3A30")
+	elseif trouble.id == "tree" then
 		self.log = Make.post(m, 26, 4, at * CFrame.new(0, 2, 0), "6B4A35", { Material = Enum.Material.Wood })
 		Make.ball(m, Vector3.new(12, 9, 10), at * CFrame.new(16, 4, 0), "4F7A45", { Material = Enum.Material.Grass })
 	else

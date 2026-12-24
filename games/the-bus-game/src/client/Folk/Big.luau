@@ -30,6 +30,8 @@ function Big.eyes(e: Shape.Eyes, k: number, small: number?): Shape.Eyes
 		iris = e.iris,
 		tip = e.tip,
 		one = e.one,
+		plain = e.plain,
+		skull = if e.skull then Shape.grow(e.skull, k) else nil,
 	}
 end
 -- the same eyes in the kid's own size, for whoever paints glasses on the head before it grows
@@ -111,9 +113,9 @@ function Big.apron(b: Mesh.Builder, s: Dress.Slices, c: Color3, trim: Color3)
 		b:tube(strap, 0.055, 6, c)
 		local band = {}
 		for i = 0, 10 do
-			band[i + 1] = Dress.on(s, 0.88, side * (0.9 + i * 0.225), 0.05).Position
+			band[i + 1] = Dress.on(s, 0.88, side * (0.6 + i * 0.254), 0.035).Position
 		end
-		b:tube(band, 0.06, 6, trim)
+		b:tube(band, 0.05, 6, trim)
 	end
 	Dress.bow(b, Dress.on(s, 0.88, pi, 0.1) * ang(0, 0, 0), trim, 2)
 	local p = Dress.on(s, 0.42, 0, 0.075)
@@ -132,8 +134,8 @@ function Big.arm(b: Mesh.Builder, r: number, sleeve: Color3)
 end
 -- lower arm with its hand; fur = the hand
 function Big.fore(b: Mesh.Builder, r: number, sleeve: Color3, cuff: Color3, fur: Color3, pad: Color3?)
-	Carve.limb(b, 0.6, r * 0.88, r * 0.86, r * 0.82, sleeve)
-	Shape.ring(b, -0.56, r * 0.9, r * 0.9, r * 0.24, cuff, 0, 0, 7)
+	Carve.limb(b, 0.6, r * 0.88, r * 0.86, r * 0.8, sleeve)
+	Shape.ring(b, -0.6, r * 0.74, r * 0.74, r * 0.24, cuff, 0, 0, 7)
 	local from = #b.p
 	local h = r * 1.12
 	b:blob(v3(h * 1.75, h * 2.2, h * 2), 3, cf(0, -0.82, 0), fur)
@@ -161,7 +163,8 @@ function Big.face(
 	eye: Color3,
 	lid: Color3,
 	brow: Color3,
-	thick: number?
+	thick: number?,
+	fur: ((d: Vector3, p: Vector3) -> Color3)?
 ): { [string]: Shape.Job }
 	return {
 		eyes = {
@@ -185,13 +188,13 @@ function Big.face(
 		joy = {
 			key = key .. "joy",
 			make = function()
-				return Shape.joy(e, lid)
+				return Shape.joy(e, lid, false, fur)
 			end,
 		},
 		nap = {
 			key = key .. "nap",
 			make = function()
-				return Shape.joy(e, lid, true)
+				return Shape.joy(e, lid, true, fur)
 			end,
 		},
 		brow = {

@@ -21,6 +21,7 @@ Hands.EYE = 0.45 -- so far above Roblox's own eyes: your animal looks from 4.9 s
 Hands.driving = false
 Hands.curled = false
 Hands.onCord = function() end
+Hands.sunk = { depth = 0, till = 0, now = 0 } -- how far my eyes are down: on the floor after a brake, in the Lost and Found box
 Hands.onLeave = function() end
 Hands.onHorn = function() end
 Hands.onPoint = function(_: Vector3) end
@@ -41,6 +42,7 @@ export type Spec = {
 	ok: (() -> boolean)?,
 	rim: (Instance | () -> Instance?)?,
 	near: number?, -- counts as so much closer to where you look: what matters more wins
+	goes: string?, -- a kind of work that goes on by itself as long as the key stays down, also when the tool or the handle changes
 	anywhere: boolean?, -- needs no place (drink, sing): only when there is nothing else in front of you
 }
 export type Usable = { on: (boolean) -> (), move: (Vector3) -> (), remove: () -> () }
@@ -53,6 +55,7 @@ local player = Players.LocalPlayer
 local controls: any = nil
 local free, held, gone = false, false, false
 local holding: Entry? = nil
+local down: string? = nil -- the kind of work the key went down for; "" for nothing yet, "-" for something that is only a press
 
 local function letGo()
 	local e = holding
@@ -125,6 +128,9 @@ function Hands.away(on: boolean)
 	gone = on
 	apply()
 end
+function Hands.sink(depth: number, seconds: number)
+	Hands.sunk.depth, Hands.sunk.till = depth, os.clock() + seconds
+end
 function Hands.root(): BasePart?
 	local c = player.Character
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -187,6 +193,14 @@ function Hands.use()
 		end
 	end
 end
+-- the server did not take it (still too far away): try again while the key stays down
+function Hands.refused(goes: string?): boolean
+	if goes and holding and holding.spec.goes == goes then
+		holding, lastUse = nil, os.clock()
+		return true
+	end
+	return false
+end
 function Hands.second()
 	local e = Hands.target
 	if free and not gone and not Hands.driving and e and e.spec.alt then
@@ -194,8 +208,15 @@ function Hands.second()
 		e.spec.alt.act()
 	end
 end
-actions.use.Pressed:Connect(Hands.use)
-actions.use.Released:Connect(letGo)
+actions.use.Pressed:Connect(function()
+	local e = Hands.target
+	down = if e then e.spec.goes or "-" else ""
+	Hands.use()
+end)
+actions.use.Released:Connect(function()
+	down = nil
+	letGo()
+end)
 actions.alt.Pressed:Connect(Hands.second)
 actions.horn.Pressed:Connect(function()
 	if free and Hands.driving then
@@ -355,11 +376,16 @@ function Hands.step(dt: number)
 	local k = math.clamp(moved / math.max(dt, 1e-3) / 14, 0, 1)
 	Hands.shake = math.max(0, Hands.shake - dt * 2.5)
 	local s = Hands.shake
+	-- down fast, up again slowly
+	local sunk = Hands.sunk
+	local deep = if os.clock() < sunk.till then sunk.depth else 0
+	sunk.now += (deep - sunk.now) * (1 - math.exp(-dt * (if deep > 0 then 16 else 6)))
 	hum.CameraOffset = Vector3.new(
 		math.cos(walkT) * 0.05 * k,
 		(if Hands.curled then -2.7 else Hands.EYE)
 			+ math.abs(math.sin(walkT)) * 0.12 * k
-			+ math.sin(os.clock() * 38) * 0.22 * s,
+			+ math.sin(os.clock() * 38) * 0.22 * s
+			- sunk.now,
 		0
 	)
 	cam.FieldOfView = Hands.FOV
@@ -402,6 +428,11 @@ function Hands.step(dt: number)
 	Hands.target = best
 	if holding and holding ~= best then
 		letGo()
+	end
+	local goes = best and best.spec.goes
+	if goes and not holding and down and (down == "" or down == goes) and os.clock() - lastUse > 0.35 then
+		down = goes
+		Hands.use()
 	end
 end
 

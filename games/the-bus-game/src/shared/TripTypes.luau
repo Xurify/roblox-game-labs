@@ -20,7 +20,7 @@ export type DangerId =
 	| "arms"
 	| "eye"
 	| "light"
-export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "sick" | "dry" | "toilet"
+export type Want = "cold" | "thirsty" | "scared" | "fight" | "asleep" | "frozen" | "sick" | "dry" | "toilet"
 export type Item =
 	"blanket"
 	| "wet" -- a damp blanket on its way to the rack
@@ -32,6 +32,7 @@ export type Item =
 	| "plank"
 	| "cork"
 	| "alien"
+	| "kid" -- asleep, in both arms
 	| "part"
 	| "nozzle"
 	| "can"
@@ -113,6 +114,10 @@ export type Seated = {
 	cap: boolean?, -- wears the cap it got (later)
 	bag: Loot?, -- what bulges in the bag of the kid in the costume. Everybody may see it
 	helped: boolean?, -- has got somebody up in this trip
+	up: boolean?, -- this is its stop: it gets off here. With want "asleep" somebody has to carry it
+	arms: number?, -- asleep in the arms of this user
+	frozen: number?, -- stiff with cold: seconds left to get it to the heater
+	sneezes: boolean?, -- too late: it sneezes until it gets off
 }
 export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here
 export type Member = {
@@ -124,6 +129,7 @@ export type Member = {
 	active: boolean,
 	courage: number, -- 0 to 100. Five buttons on the coat, 20 each
 	top: number, -- it cannot get higher than this until the workshop: 100, 80, 60, 40
+	hat: boolean?, -- was in the Lost and Found box: wears a hat from there until the workshop
 	curled: boolean, -- at 0: a ball on the floor, until a friend or a kid opens the hood
 }
 export type Phase = "workshop" | "road" | "trouble" | "stop" | "caught" | "over"
@@ -149,7 +155,7 @@ export type State = {
 	home: { number }, -- ids of kids who are home already
 	crew: { Member },
 	driver: number?,
-	missing: { { what: Loot, n: number? } }, -- stolen, until the run ends
+	missing: { { what: Loot, n: number?, id: number? } }, -- not in its place. id = still in the bag of this kid, nil = gone until the run ends
 	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), seats with a damp one,
 	-- pushed out of the mirror. nil = as many as you like
 	rack: { dry: number, hang: { number }, damp: { number }, aside: boolean }?,

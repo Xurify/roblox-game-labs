@@ -177,20 +177,70 @@ local function wheel(user: number?)
 	end
 end
 
+local function pace(user: number, speed: number, jumps: boolean)
+	local m = byUser[user]
+	local c = m and m.player.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.WalkSpeed = speed
+		h.JumpHeight = if jumps then 3 else 0
+	end
+end
+
+-- walks again as fast as it should
+local function back(user: number)
+	local m = run.trip.members[user]
+	if m then
+		pace(
+			user,
+			if m.curled then Tune.ROLL elseif m.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK,
+			not m.curled and m.item ~= "kid"
+		)
+	end
+end
+
 -- ---------------------------------------------------------------- what the rules say
 local function hear(topic: string, data: any)
 	if topic == "door" then
 		body.door.CanCollide = not data.open
+		if not data.open then
+			-- whoever stands in the doorway counts as inside, but the door would push them out onto the road
+			for _, m in members do
+				local r = root(m.player)
+				local at = r and r.Position
+				if at and at.X > 6.6 and at.X < 12 and math.abs(at.Z - BusPlan.DOOR.Position.Z) < 4 then
+					put(m.player, CFrame.new(BusPlan.IN - Vector3.new(1, 0, 0)) * CFrame.Angles(0, math.pi / 2, 0))
+				end
+			end
+		end
 	elseif topic == "wheel" then
 		wheel(data.user)
 	elseif topic == "curl" then
 		-- a ball rolls slowly and does not jump
+		pace(data.user, if data.on then Tune.ROLL else BusPlan.WALK, not data.on)
+	elseif topic == "carry" then
+		-- with a sleeping kid in both arms everybody walks carefully
+		local m = run.trip.members[data.user]
+		if m and not m.curled then
+			pace(data.user, if data.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK, data.item ~= "kid")
+		end
+	elseif topic == "sat" then
+		for _, user in data.users do
+			pace(user, 0, false)
+			task.delay(data.seconds, back, user)
+		end
+	elseif topic == "inbox" then
 		local m = byUser[data.user]
-		local c = m and m.player.Character
-		local h = c and c:FindFirstChildOfClass("Humanoid")
-		if h then
-			h.WalkSpeed = if data.on then Tune.ROLL else BusPlan.WALK
-			h.JumpHeight = if data.on then 0 else 3
+		if m then
+			pace(data.user, 0, false)
+			put(m.player, BusPlan.LOST_BOX * CFrame.new(0, 0.2, 0))
+		end
+	elseif topic == "outbox" then
+		local m = byUser[data.user]
+		if m then
+			local at = BusPlan.LOST_BOX.Position
+			put(m.player, CFrame.new(at.X - 4.4, 0, at.Z - 1) * CFrame.Angles(0, math.pi / 2, 0))
+			back(data.user)
 		end
 	elseif topic == "rope" then
 		local m = byUser[data.user]
@@ -403,6 +453,9 @@ function Trip.testing(player: Player, what: any, value: any)
 		run.trip:finish(if value == "courage" then "courage" else "storm")
 	elseif what == "scare" and type(value) == "number" then
 		run.trip:test("courage", { player.UserId, value })
+	elseif what == "prank" then
+		-- to me, so that I can see it alone
+		run.trip:test(value, player.UserId)
 	elseif what == "friend" and type(value) == "number" then
 		-- the first bot gets a fright
 		for user in bots do
@@ -411,7 +464,7 @@ function Trip.testing(player: Player, what: any, value: any)
 		end
 	else
 		run.trip:test(what, value)
-		if what == "clock" or what == "trouble" or what == "wave" then
+		if what == "clock" or what == "trouble" or what == "wave" or what == "steal" then
 			-- the plan itself has changed: everybody builds what they see again
 			for _, o in run.list do
 				run:hello(o.user)
