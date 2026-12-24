@@ -10,8 +10,8 @@
 | Kerb at a trouble, yard at a pump | Nothing of the street stands there (`Road.put` asks the halts of the plan) | Planks and crowns lay inside crates and lamp posts |
 | Cones | A row of striped cones with a lamp across the road at both ends of a stop | An edge you cannot see is a bug; this one belongs to a bus that stands in the road |
 | Fallen tree | You can walk through its trunk | It lies between the bus and the left handle: solid, it would lock the second worker out |
-| Families | Grown-ups are what their kids are (`Town.familyAt`). In the Lantern House the parents of whoever gets off come down. Father on the mat, mother and a sibling beside him | A hedgehog kid went home to two moles; two identical fathers stood in one door |
-| Moth parents | New figures: wings as a cape, feathers on the head, his glasses, her bow | The kind was missing, moth kids went home to hares |
+| Families | Grown-ups are what their kids are (`Town.familyAt`). In the Lantern House the parents of whoever gets off come down. Mother, father and a sibling, all from `Live.people`, so there is one family per door | A hedgehog kid went home to two moles; two identical fathers stood in one door |
+| Moth parents | Drawn first, then replaced by the lead with a snow fox family | The kind was missing |
 | Storm clouds | They carry their painted colours themselves (Neon with a dark tint) | Lit only by the shade they were black over a bright meadow |
 | Wool house | One thick hem instead of 54 threads, the end wall reaches the blanket, the drowned dormer is gone | The threads looked like open ribs with the sky behind them |
 | Land behind a home | Goes down at both sides | From the road the hill ended like a cut cake |

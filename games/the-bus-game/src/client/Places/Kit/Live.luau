@@ -39,6 +39,7 @@ export type Live = typeof(setmetatable(
 		door: { part: MeshPart, at: CFrame, k: number, v: number, to: number, off: CFrame, lights: { { any } } }?,
 		figures: { any },
 		family: any,
+		father: any,
 		small: any,
 		inside: Vector3,
 		steps: { (any, number) -> () },
@@ -78,6 +79,7 @@ function Live.new(
 		figures = {},
 		was = model:GetPivot().Position,
 		family = nil,
+		father = nil,
 		small = nil,
 		inside = (Live.FRAME * cf(0, 0, -6)).Position,
 		steps = {},
@@ -224,18 +226,22 @@ function Live.figure(self: Live, kind: string, look: number, o: { [string]: any 
 	return nil
 end
 -- who opens: a grown-up, and somebody small who also wants to see the bus
--- They are what their kids are (Town.family). The mother: the father already waits on the mat (Ride)
+-- They are what their kids are (Town.family). Mother and father together: whoever is mixed can only be seen so
 function Live.people(self: Live)
 	local kinds = Town.familyAt(self.id, self.plan, self.stop)
 	-- a second kind gets off as well: then its mother comes too, instead of another one of the first kind
 	local kind = kinds[2] or kinds[1]
 	self.family = self:figure(kind, 1, { grown = true, home = self.id })
+	self.father = self:figure(kinds[1], 40, { grown = true, home = self.id })
 	self.small = self:figure(kinds[1], self.stop.seed + 11, { home = self.id })
 	self:hide()
 end
 function Live.hide(self: Live)
 	if self.family then
 		self:stand(self.family, cf(-1.6, 0, -5.4))
+	end
+	if self.father then
+		self:stand(self.father, cf(0.2, 0, -5.8))
 	end
 	if self.small then
 		self:stand(self.small, cf(1.8, 0, -6))
@@ -307,6 +313,9 @@ function Live.greet(self: Live, kids: { string })
 	end
 	if f then
 		walk(f, -2.3, 0.9, 0.25)
+	end
+	if self.father then
+		walk(self.father, 0.1, 0.4, 0.5)
 	end
 	if k then
 		walk(k, 1.5, -1.2, 0.7)
