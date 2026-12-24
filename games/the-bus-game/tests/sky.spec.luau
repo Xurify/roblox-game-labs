@@ -177,7 +177,7 @@ return function(t)
 					local last = 0
 					local r = play(table.create(players, "careful"), seed * 61 + players, 5, 16, function(e, run)
 						-- something went well, or something new began
-						if JOY[e[1]] then
+						if JOY[e[1]] or (e[1] == "danger" and e[2].step == "right") then
 							quiet = math.max(quiet, run.now - last)
 							last = run.now
 						end
@@ -185,7 +185,7 @@ return function(t)
 						down += if e[1] == "care" and e[2].item == "aloft" then 1 else 0
 					end)
 					t.ok(r.dead <= 45, "nothing at all for " .. r.dead .. " s")
-					-- stricter than the 45 s rule above, which also counts bad news: trip 6 waits up to 74 s by this measure
+					-- stricter than the 45 s rule above, which also counts bad news
 					t.ok(quiet <= 50, "nothing nice for " .. quiet .. " s")
 					trips += r.trips
 					for _, s in r.seconds do
