@@ -141,7 +141,8 @@ return function(Lab)
 	end
 
 	local worldsSeen = {}
-	for _, tripNum in { 1, 2, 3, 4, 5, 6 } do
+	local tripList = { 1, 2, 3, 4, 5, 6 }
+	for _, tripNum in tripList do
 		ask:FireServer("test", "nobot")
 		task.wait(0.15)
 		ask:FireServer("test", "trip", tripNum)
@@ -153,7 +154,8 @@ return function(Lab)
 
 		local sample = (tripNum == 1 or tripNum == 3 or tripNum == 6)
 		local jumps, matChanges, blackSky = 0, 0, 0
-		local prev, prevLeg, lastSample = nil, 0, 0
+		local samples = 0
+		local prev, prevLeg, prevDist, lastSample = nil, 0, 0, 0
 		local notes = {}
 		local conn = nil
 		if sample then
@@ -164,8 +166,10 @@ return function(Lab)
 					prev = nil
 					return
 				end
-				if st.leg ~= prevLeg then
+				local curDist = now.dist or 0
+				if st.leg ~= prevLeg or math.abs(curDist - prevDist) > 25 then
 					prevLeg = st.leg
+					prevDist = curDist
 					prev = nil
 					return
 				end
@@ -177,6 +181,7 @@ return function(Lab)
 				local leg = now.plan and now.plan.legs[st.leg]
 				local land = leg and leg.land or "?"
 				local cur = sampleWheels()
+				samples += 1
 				if prev and land ~= "RIVER" then
 					for wi = 1, 4 do
 						local a, b = prev[wi], cur[wi]
@@ -184,14 +189,14 @@ return function(Lab)
 							local dy = math.abs(b.y - a.y)
 							if dy > 0.25 then
 								jumps += 1
-								if #notes < 5 then
-									table.insert(notes, string.format("%s/L%d w%d:%.2f->%.2f@d%.0f", land, st.leg, wi, a.y, b.y, now.dist or 0))
+								if #notes < 8 then
+									table.insert(notes, string.format("%s/L%d w%d:%.2f->%.2f(%s->%s)@d%.0f->%.0f", land, st.leg, wi, a.y, b.y, a.name, b.name, prevDist, curDist))
 								end
 							end
 							if a.mat ~= b.mat or a.name ~= b.name then
 								matChanges += 1
-								if #notes < 5 then
-									table.insert(notes, string.format("mat %s/L%d w%d:%s->%s", land, st.leg, wi, a.mat, b.mat))
+								if #notes < 8 then
+									table.insert(notes, string.format("mat %s/L%d w%d:%s/%s->%s/%s@d%.0f", land, st.leg, wi, a.name, a.mat, b.name, b.mat, curDist))
 								end
 							end
 						end
@@ -201,6 +206,7 @@ return function(Lab)
 					blackSky += 1
 				end
 				prev = cur
+				prevDist = curDist
 			end)
 		end
 
@@ -208,7 +214,8 @@ return function(Lab)
 		local maxLeg = 0
 		local done = false
 		local totalLegs = 0
-		while os.clock() - tStart < 150 do
+		local lastWorkPos = nil
+		while os.clock() - tStart < 240 do
 			local now = Ride.now()
 			local st = now.state
 			if not st then
@@ -223,6 +230,7 @@ return function(Lab)
 				local leg = now.plan and now.plan.legs[maxLeg]
 				if leg then
 					worldsSeen[leg.land] = (worldsSeen[leg.land] or 0) + 1
+					emit("LEG", tripNum, string.format("%d/%d", maxLeg, totalLegs), leg.land, now.phase)
 				end
 			end
 			if maxLeg > 0 and now.phase == "workshop" then
@@ -238,7 +246,7 @@ return function(Lab)
 				end
 				task.wait(0.35)
 			elseif now.phase == "stop" then
-				-- Wave waiting kids on so the stop completes and the bus advances through all legs
+				-- Wave waiting kids on, then get straight back to the wheel so the door closes promptly.
 				local stop = now.plan and now.plan.legs[st.leg] and now.plan.legs[st.leg].stop
 				local rescue = stop and stop.kind == "rescue"
 				local spots = st.spots or {}
@@ -248,42 +256,55 @@ return function(Lab)
 						local at = BusPlan.CARD_SPOTS[if rescue then 2 else c.spot]
 						if at then
 							setPos(at + v3(0, 3.2, 0))
-							task.wait(0.1)
+							task.wait(0.08)
 							ask:FireServer("use", "wave", c.id)
 							waved = true
-							task.wait(0.12)
+							task.wait(0.1)
 						end
 					end
 				end
-				if not waved then
-					local amDriver = st.driver == Lab.player.UserId
-					if not amDriver then
-						setPos(v3(-1, 3.4, -16))
-						task.wait(0.1)
-						ask:FireServer("wheel", true)
-					end
+				if waved or st.driver ~= Lab.player.UserId then
+					setPos(v3(-1, 3.4, -16))
+					task.wait(0.08)
+					ask:FireServer("wheel", true)
 				end
-				task.wait(0.35)
+				task.wait(0.3)
 			elseif now.phase == "road" then
+				if lastWorkPos then
+					ask:FireServer("hold", "work", false)
+					ask:FireServer("hold", "work:1", false)
+					lastWorkPos = nil
+				end
 				if st.driver ~= Lab.player.UserId then
 					setPos(v3(-1, 3.4, -16))
 					task.wait(0.1)
 					ask:FireServer("wheel", true)
 				end
-				if (now.dist or 0) > 60 then
+				if (now.dist or 0) > (if sample then 240 else 100) then
 					ask:FireServer("test", "skip")
 				end
 				task.wait(0.2)
 			elseif now.phase == "trouble" then
-				ask:FireServer("test", "skip")
-				task.wait(0.2)
+				local p = (st.work and (BusPlan.FIX[st.work.id] or BusPlan.HANDLES)[1]) or BusPlan.STEP_OUT.Position
+				if not lastWorkPos or (p - lastWorkPos).Magnitude > 1 then
+					setPos(p + v3(0, 3.2, 0))
+					lastWorkPos = p
+					task.wait(0.1)
+				end
+				ask:FireServer("hold", "work", true)
+				ask:FireServer("hold", "work:1", true)
+				task.wait(0.35)
 			else
 				task.wait(0.25)
 			end
 		end
+		if lastWorkPos then
+			ask:FireServer("hold", "work", false)
+			ask:FireServer("hold", "work:1", false)
+		end
 		if conn then
 			conn:Disconnect()
-			emit("GROUND", "trip" .. tripNum, jumps, matChanges, blackSky, table.concat(notes, "; "))
+			emit("GROUND", "trip" .. tripNum, jumps, matChanges, blackSky, "samples=" .. samples, table.concat(notes, "; "))
 		end
 		emit("TRIP", tripNum, "done=" .. tostring(done), string.format("legs=%d/%d", maxLeg, totalLegs))
 	end
