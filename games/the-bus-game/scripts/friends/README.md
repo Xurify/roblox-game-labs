@@ -23,6 +23,22 @@ python scripts/friends/sheet.py ../../lab/out/duo-work phasestop1,work-tyre,work
 - Every 0.22 seconds plus scheduling time, each client logs applied state and replicated physics on the server clock. The comparison follows each kid, card, lamp and item separately. It checks the physical seat against the driver, and the door against both collision and the visual target. Lead samples are continuous, with one second of lead tolerance. Reports are compared field by field for fresh profiles. Personal records can differ between real accounts.
 - Recordings include Creator logs and named in-game JPEGs. CoreScript diagnostics stay in the logs. The comparison counts them separately from game failures. Frame stalls can extend the measured time to the next agreeing sample. This test does not compare every rendered frame, exercise packet loss or prove human input on touch and gamepad.
 
+## Co-op checks, 24 December 2026
+
+Local recordings under `lab/out/` contain one Creator log per process and JPEGs for each player. Times to report use each client's own start. Overlap counts only the time both clients sampled on the same server clock, including the workshop after the trip. All rows below exited 0. No compared field differed for over one second.
+
+| Run | Limit (s) | Overlap (s) | Observed |
+| --- | ---: | ---: | --- |
+| coop-work | 460 | 414.8 | Trip 2, tyre and tree, reports at 298.78 and 297.66 s, 10 home, 147 coins, 70 lead |
+| coop-late | 260 | 165.5 | New client on moving road, 4 home, 52 coins, 80 lead |
+| coop-stop2 | 225 | 112.3 | New client started during boarding, 4 home, 58 coins, 97 lead |
+| coop-wave | 225 | 110.6 | New client in forced wave, only about 2 s of shared wave before it ended, 1 home, 12 coins, 86 lead |
+| coop-faults | 220 | 112.4 | Races, pranks, reset, two curls, sleeper transfer, 250 ms receiver delay, wheel reclaimed 0.68 s after observing driver leave |
+| coop-final | 260 | 206.0 | Trip 1 after merge, reports at 197.99 and 196.12 s, 5 home, 93 coins, 100 lead |
+| coop-curled | 198 | 45.5 | Fresh client added in workshop, helped up then disconnected curled, remaining player drove to leg 4 |
+
+Trip 2 predates the extra physical door and mist checks. The road join predates the mist check. A previous stop join exposed a 1.85 s stale wish and 4.88 s of mist. A previous driver kept seeing an alien for over two minutes. The replay checks the actual client tables, door target, seat weld and report. The visual inspection is by selected pictures only. The keyboard solo trip in `coop-solo` finished in 237.9 s with exit 0. Its separate probe flagged 14 fps, stalls, small text and camera coverage including the mirror and trim.
+
 ## UI handoff
 
 At 933 × 623 the report starts about 60 pixels beyond the left edge when the drawing is present. Both players lose text. See `lab/out/coop-work/sreport-Player1.jpg` and its Player2 pair. Keep the slide but clamp the resting center against the scaled paper width. The following patch was checked with `git apply --check` and is left for the UI owner.
