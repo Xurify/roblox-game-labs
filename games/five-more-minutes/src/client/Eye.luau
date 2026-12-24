@@ -2,6 +2,7 @@
 --[[ The camera. It never cuts: every part of the evening is one pose that runs into the next.
   Eye.home(roomOrigin)                    the pose in the bedroom
   Eye.look(dx, dy)  Eye.turn(x, y, dt)    mouse or thumb in points; stick or arrow keys -1..1
+  Eye.glance(yaw, pitch)                  turns there by itself under a fold, until you look about
   Eye.dream(target, dt, ground, low) -> CFrame     behind you; low 0..1 = under a fold
   Eye.over(land, blanket) -> CFrame       from here the blanket on your bed covers the land below square by square
   Eye.fall(from, over, bed, k) -> CFrame  Eye.rise(from, lift, over, home, k) -> CFrame
@@ -25,11 +26,22 @@ function Eye.home(room: Vector3): CFrame
 	return CFrame.lookAt(at, room + Vector3.new(-0.4, 5.5, 0))
 end
 
+-- turns towards something by itself, until you look about yourself
+local glance: { yaw: number, pitch: number, under: boolean }? = nil
+function Eye.glance(yaw: number, pitch: number)
+	glance = { yaw = Eye.yaw + (yaw - Eye.yaw + math.pi) % (2 * math.pi) - math.pi, pitch = pitch, under = false }
+end
 function Eye.look(dx: number, dy: number)
+	if math.abs(dx) + math.abs(dy) > 1.5 then
+		glance = nil
+	end
 	Eye.yaw -= dx * 0.0042 * Eye.speed
 	Eye.pitch = math.clamp(Eye.pitch - dy * 0.0036 * Eye.speed, -1.15, 0.5)
 end
 function Eye.turn(x: number, y: number, dt: number)
+	if math.abs(x) + math.abs(y) > 0.05 then
+		glance = nil
+	end
 	Eye.yaw -= x * 2.6 * dt * Eye.speed
 	Eye.pitch = math.clamp(Eye.pitch + y * 1.7 * dt * Eye.speed, -1.15, 0.5)
 end
@@ -49,6 +61,16 @@ function Eye.snap()
 end
 function Eye.dream(t: Vector3, dt: number, ground: (Vector3) -> number, low: number): CFrame
 	blankets = ground
+	local g = glance
+	if g then
+		local k = 1 - math.exp(-dt * 3.2)
+		Eye.yaw += (g.yaw - Eye.yaw) * k
+		Eye.pitch += (g.pitch - Eye.pitch) * k
+		g.under = g.under or low > 0.3
+		if g.under and low < 0.2 or math.abs(g.yaw - Eye.yaw) < 0.01 then
+			glance = nil
+		end
+	end
 	target = if fresh then t else target:Lerp(t, 1 - math.exp(-dt * 14))
 	fresh = false
 	far += (Eye.far * (1 - 0.96 * low) - far) * math.min(1, dt * 6) -- under a fold you look out with your own eyes

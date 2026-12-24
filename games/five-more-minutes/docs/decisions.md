@@ -53,5 +53,17 @@
 | The last sheets rise a little at the horizon | The engine draws a dark line there under every painted sky | Seen in our pictures |
 | One of her steps can be heard | You hear where she is before you see her | Guess, nobody has listened |
 
+## One game out of two halves
+| What | Why | How sure |
+|---|---|---|
+| The blanket with the title is sewn from the cloths of the land: corduroy, tufted velvet, knitting, linen with stars | You see at home what you will fall onto. The first one was red gingham and matched nothing below | Seen in our pictures |
+| Numbers stand at the rim of the clock, the hand turns inside them | The knob of the hand covered the very number you had chosen | Seen in our pictures |
+| All outlines hang between the clock and the curtain, deeper things further right | Six of fifteen were behind the clock, the curtain or the window | Seen in our pictures |
+| The title is lit by the lamp alone; at the clock a soft light comes from where you look | Dark round the title, and later a face and a thing in your hands you can see | Seen in our pictures |
+| Under a fold your eyes turn to whoever is coming, until you look about yourself | Most folds look at a pillow; then hiding showed nothing | Guess that it helps |
+| While the alarm rings the canopy swings and the colours go, but black cloth gets lighter, not darker | "The whole sky swings with it" (`look.md`). Without that the velvet layer was a black hole | Seen in our pictures |
+| A zip lies in layers 3 and 4, half open, with another night under it. A sock hangs over the headboard. The hole you sank through is in the canopy and gets smaller with every layer | `look.md`. The zip is only to look at: a real canyon would change the hills and with them every measured number | Seen in our pictures |
+| Your own room is not visible a second time, forty times as big, while you sit in the small one | You saw a giant lamp through the window when a friend was still asleep | By reading the code |
+
 ## The bus game has the same idea as a one-minute stop
 We took nothing from its code. Ours differs: you set the time yourself, the dream gets deeper, and what you bring stays in your room.

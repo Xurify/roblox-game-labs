@@ -602,7 +602,9 @@ function Dreamland.step(t: number, dt: number, c: any)
 			end
 		end
 		if halo then
-			(halo :: PointLight).Enabled = held == nil
+			-- in your hands it still glows: it is the one warm thing in the dream
+			(halo :: PointLight).Enabled = not x.tucker;
+			(halo :: PointLight).Brightness = if held then 1.5 else 2.4
 			local shine = halo.Parent and halo.Parent:FindFirstChild("Shine") :: BillboardGui?
 			if shine then
 				shine.Enabled = held == nil

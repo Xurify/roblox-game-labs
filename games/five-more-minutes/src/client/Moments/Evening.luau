@@ -54,7 +54,7 @@ function Evening.build(origin: Vector3, at: Vector3, floor: number)
 end
 
 -- ---------------------------------------------------------------- the title and the clock
-local TITLE = CFrame.lookAt(Vector3.new(0.7, 10.4, 7.9), Vector3.new(0, 3, 1.25))
+local TITLE = CFrame.lookAt(Vector3.new(0.7, 10.5, 8.5), Vector3.new(0, 3.1, 0.62))
 local left = 0
 function Evening.begin()
 	if Evening.titled then
@@ -122,7 +122,7 @@ function Evening.fall(from: CFrame, t: number, long: number, body: Vector3, spot
 	local inside = s < DIVE + 0.02
 	lies = math.max(lies, smooth(s / 0.5))
 	Room.show(inside)
-	Net.sheet(if s < 0.42 then 0 else 1 - smooth((s - DIVE + 0.02) / 0.26), workspace)
+	Net.sheet(smooth((s - 0.7) / 0.25) * (1 - smooth((s - DIVE + 0.02) / 0.26)), workspace)
 	Net.ropes(s > DIVE - 0.1 and s < 3.2)
 	under(
 		if inside then q else 1,
@@ -203,7 +203,7 @@ function Evening.wake(from: CFrame, s: number, start: Vector3, room: Vector3, he
 	local inside = s > 2.96
 	lies = 1 - smooth((s - 3) / 0.7)
 	Room.show(inside)
-	Net.sheet(if s > 3.85 then 0 else smooth((s - 2.7) / 0.24), workspace)
+	Net.sheet(smooth((s - 2.7) / 0.24) * (1 - smooth((s - 3.08) / 0.2)), workspace)
 	Net.ropes(s > 1.2 and s < 3)
 	local light = smooth((s - 1.6) / 0.5) * (1 - smooth((s - 3.3) / 0.5))
 	under(if inside then 1 - smooth((s - 3.04) / 1.15) else 1, light, cf, now, 1 - smooth((s - 2.72) / 0.22))

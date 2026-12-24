@@ -47,7 +47,7 @@ local function sew(seed: number, cloth: Color3, hem: Color3, strands: boolean): 
 			local x = (i / NX - 0.5) * W
 			local d = (j / NY) ^ 1.5 * H
 			local fold = sin(x * 2.4 + seed + d * 0.5) * 0.1 + sin(x * 5.3 + seed * 3 - d * 0.8) * 0.04
-			local z = fold * math.min(1, d * 1.2) - 0.02 * d * d + 0.05
+			local z = fold * math.min(1, d * 1.2) - 0.009 * d * d + 0.05
 			local shade = 0.72 + 0.28 * clamp(d * 1.6, 0, 1) + fold * 1.6
 			b:vert(Vector3.new(x, edge(x) - d, z), Color3.new(shade, shade, shade))
 		end
@@ -135,10 +135,10 @@ function Flaps.build()
 	end
 	built = true
 	local blue, cream = rgb(84, 104, 176), rgb(250, 230, 192)
-	flap(corners, 1, blue, cream, math.rad(-24), 2, false)
-	flap(corners, 2.7, blue, cream, math.rad(24), 2.14, false)
-	flap(corners, 4.1, blue, cream, math.rad(180 + 24), 2.28, false)
-	flap(corners, 5.9, blue, cream, math.rad(180 - 24), 2.42, false)
+	flap(corners, 1, blue, cream, math.rad(-24), 1.8, false)
+	flap(corners, 2.7, blue, cream, math.rad(24), 2.05, false)
+	flap(corners, 4.1, blue, cream, math.rad(180 + 24), 2.3, false)
+	flap(corners, 5.9, blue, cream, math.rad(180 - 24), 2.55, false)
 	local deep, warm = rgb(66, 82, 152), rgb(240, 204, 160)
 	flap(slit, 7.3, deep, warm, 0, 1.9, true)
 	flap(slit, 9.2, deep, warm, math.pi, 2, true)

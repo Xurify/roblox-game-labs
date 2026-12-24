@@ -381,6 +381,9 @@ hear.phase = function(d)
 		Flaps.fold(0, 0)
 		local figures: { Model } = {}
 		for _, one in Tuckers.list do
+			for _, piece in one.tail do -- the tail of her cap goes along
+				table.insert(figures, piece)
+			end
 			for _, v in one :: any do
 				if typeof(v) == "Instance" and (v :: Instance):IsA("Model") then
 					table.insert(figures, v :: Model)
@@ -543,6 +546,20 @@ end
 hear.hide = function(d)
 	if d.id == me then
 		hidden = true
+		-- you peep out at whoever is coming
+		local root = Bodies.root(me)
+		local close: Vector3?, far = nil, 95
+		for _, o in Tuckers.list do
+			if root then
+				local to = Vector3.new(origin.X + o.x - root.Position.X, 0, origin.Z + o.z - root.Position.Z)
+				if to.Magnitude < far then
+					close, far = to, to.Magnitude
+				end
+			end
+		end
+		if close then
+			Eye.glance(math.atan2(-close.X, -close.Z), 0.05)
+		end
 		Sound.play("hide")
 		Watch.log("hide", d.fold)
 	end

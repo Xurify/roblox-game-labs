@@ -248,7 +248,17 @@ function Mood.glow(at: Vector3, k: number)
 end
 
 local last = ""
+local swung = 0
+-- the alarm: the whole canopy swings on its rod
+local function swing(k: number)
+	local a = if k > 0 then math.round(k * 26 * math.sin(os.clock() * 8.5)) / 10 else 0
+	if a ~= swung then
+		swung = a
+		sky.SkyboxOrientation = Vector3.new(0, 0, a)
+	end
+end
 function Mood.step(height: number, deep: number, drain: number, _dt: number)
+	swing(if height < 0.3 then drain else 0)
 	local key = string.format("%.3f %.2f %.2f", height, deep, drain)
 	if key == last then
 		return
