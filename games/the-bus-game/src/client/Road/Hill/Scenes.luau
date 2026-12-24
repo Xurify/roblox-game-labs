@@ -8,6 +8,8 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local House = require(Kit.House)
 
+local Green = require(script.Parent.Green)
+
 local Scenes = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
 local c = Color3.fromRGB
@@ -177,6 +179,7 @@ end
 -- the old oak on the square: a bench all round, a swing, lanterns in its branches
 function Scenes.oak(): (B, B)
 	local b, lit = Mesh.new(), Mesh.new()
+	local rng = Random.new(6)
 	local bark = c(120, 80, 70)
 	b:tube(Mesh.curve({ v3(0, -1, 0), v3(0.4, 5, 0), v3(-0.6, 13, 0.4), v3(0, 20, 0) }, 4), function(t)
 		return 3 - t * 1.4
@@ -215,6 +218,21 @@ function Scenes.oak(): (B, B)
 				cf(p + v3(cos(a) * f * r, y * r * 0.7 + 1.4, sin(a) * f * r) * 0.84),
 				tone(leaf, 0.82 + (y + 1) * 0.15 + (k % 3) * 0.05)
 			)
+			for _ = 1, 4 do
+				local way = (v3(cos(a) * f, y * 0.7, sin(a) * f) + v3(
+					rng:NextNumber(-0.8, 0.8),
+					rng:NextNumber(-0.6, 0.8),
+					rng:NextNumber(-0.8, 0.8)
+				)).Unit
+				Green.sprig(
+					b,
+					p + v3(0, 1.4, 0) + way * r * 1.12,
+					way,
+					rng:NextNumber(1.1, 1.8),
+					tone(leaf, 1.05 + y * 0.12),
+					rng
+				)
+			end
 		end
 	end
 	for i = 0, 11 do
@@ -295,6 +313,14 @@ function Scenes.lime(seed: number, col: Color3): B
 				cf(p + v3(cos(a) * f * r, y * r * 0.68, sin(a) * f * r) * 0.86),
 				tone(col, 0.8 + (y + 1) * 0.14 + rng:NextNumber(-0.06, 0.08))
 			)
+			for _ = 1, 4 do
+				local way = (v3(cos(a) * f, y * 0.7, sin(a) * f) + v3(
+					rng:NextNumber(-0.8, 0.8),
+					rng:NextNumber(-0.6, 0.8),
+					rng:NextNumber(-0.8, 0.8)
+				)).Unit
+				Green.sprig(b, p + way * r * 1.06, way, rng:NextNumber(1.2, 2), tone(col, 1.05 + y * 0.12), rng)
+			end
 		end
 	end
 	b:shade({ low = 0.7, high = 1.06, grain = 0.04, tint = c(130, 70, 100) })

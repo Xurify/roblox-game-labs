@@ -38,7 +38,7 @@ local BIG = 1.3 -- the sleeper
 local MATT = Enum.Material.Concrete -- under a painted picture it only takes the shine away
 
 local kit: { [string]: MeshPart } = {}
-local cobbles: Content?, cloth: Content?, felt: Content? = nil, nil, nil
+local cobbles: Content?, cloth: Content?, felt: Content?, leaf: Content? = nil, nil, nil, nil
 
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?): MeshPart?
 	if #b.f // 3 > 19000 then
@@ -56,16 +56,29 @@ local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, beh
 end
 local NEON: Mesh.BuildOptions = { material = Enum.Material.Neon, color = GLOW }
 
+local LEAF: Mesh.BuildOptions = { smooth = 60, material = MATT, uv = 8 }
+local FLOWERS = {
+	{ c(250, 240, 220), c(250, 214, 120) },
+	{ c(214, 88, 74), c(240, 150, 96) },
+	{ c(186, 140, 200), c(236, 206, 226) },
+	{ c(250, 196, 74), c(232, 120, 70) },
+}
+
 local PATH, KERB = c(214, 186, 166), c(244, 222, 196)
 local ROAD = {
 	{ -14.6, LOW, c(150, 140, 70) },
 	{ -13.9, WALK - 0.1, c(168, 160, 76) },
 	{ -13, WALK, KERB },
-	{ -12.9, -1.8, c(142, 110, 112) },
-	{ -7, -1.6, c(226, 190, 166) },
-	{ 0, -1.52, c(236, 204, 178) },
-	{ 7, -1.6, c(226, 190, 166) },
-	{ 12.9, -1.8, c(142, 110, 112) },
+	-- wheels have worn it bright where the bus rolls; the gutters are dark and full of moss
+	{ -12.9, -1.8, c(124, 108, 92) },
+	{ -10.4, -1.7, c(190, 154, 142) },
+	{ -7, -1.62, c(250, 214, 188) },
+	{ -3, -1.54, c(214, 176, 158) },
+	{ 0, -1.5, c(202, 172, 146) },
+	{ 3, -1.54, c(214, 176, 158) },
+	{ 7, -1.62, c(250, 214, 188) },
+	{ 10.4, -1.7, c(190, 154, 142) },
+	{ 12.9, -1.8, c(124, 108, 92) },
 	{ 13, WALK, KERB },
 	{ 19, WALK, PATH },
 	{ 19.4, LOW, c(150, 140, 70) },
@@ -81,7 +94,7 @@ end
 
 local function street(): Carve.Builder
 	local b = Mesh.new()
-	Carve.ribbon(b, straight(TILE + 1.6, 4), { ROAD[4], ROAD[5], ROAD[6], ROAD[7], ROAD[8] }, 0.07)
+	Carve.ribbon(b, straight(TILE + 1.6, 4), table.move(ROAD, 4, #ROAD - 3, 1, {}), 0.07)
 	return b
 end
 
@@ -624,6 +637,16 @@ local function edge(t: Put)
 		nil,
 		{ wide = 6 }
 	)
+	-- the ground between the houses is never bare
+	for i = 0, 1 do
+		t.put(
+			kit["field" .. rng:NextInteger(1, 4)],
+			cf(34 + i * 25 + rng:NextNumber(-3, 3), LOW, 0) * ang(0, rng:NextInteger(0, 3) * pi / 2, 0),
+			nil,
+			nil,
+			{ wide = 9, along = rng:NextNumber(-4, 4) }
+		)
+	end
 	-- sheep on the slope
 	if t.i % 4 == 0 and what ~= "avenue" then
 		for _ = 1, rng:NextInteger(1, 3) do
@@ -857,7 +880,7 @@ local land: Types.Land = {
 		},
 	},
 	style = function(before: string)
-		return { sharp = 0.0036, steep = 0.1, climb = if before == "LOW" then 34 else 0 }
+		return { sharp = 0.0046, steep = 0.135, climb = if before == "LOW" then 34 else 0 }
 	end,
 	rain = c(190, 214, 206),
 	moon = { dir = v3(-1, 0.3, -0.3), size = 0 },
@@ -882,15 +905,15 @@ local land: Types.Land = {
 		return model
 	end,
 	load = function()
-		cobbles = Stones.paint(9, 7, 0.58, 0.94)
-		cloth, felt = Weave.cloth(), Weave.felt()
+		cobbles = Stones.arcs(512, 14, 7, 0.42, 0.98)
+		cloth, felt, leaf = Weave.cloth(), Weave.felt(), Weave.leaves()
 		local jobs: { () -> () } = {}
 		local function job(f: () -> ())
 			table.insert(jobs, f)
 		end
 		job(function()
 			Carve.dress(
-				finish("street", street(), { smooth = 80, uv = 16, material = Enum.Material.Concrete }),
+				finish("street", street(), { smooth = 80, uv = TILE, material = Enum.Material.Concrete }),
 				cobbles
 			)
 			finish("walk1", walk(3))
@@ -927,7 +950,7 @@ local land: Types.Land = {
 			finish("millLit", g, NEON, 260)
 			finish("bigSails", Scenes.sails(), nil, 260)
 			local o, l = Scenes.oak()
-			finish("oak", o, { smooth = 50 }, 220)
+			Carve.dress(finish("oak", o, LEAF, 220), leaf)
 			finish("oakLit", l, NEON, 220)
 			finish("paving", Scenes.paving(), nil, 200)
 		end)
@@ -946,7 +969,7 @@ local land: Types.Land = {
 		end)
 		for i = 1, 3 do
 			job(function()
-				finish("lime" .. i, Scenes.lime(i, Green.LEAVES[({ 2, 1, 4 })[i]]), { smooth = 50 }, 200)
+				Carve.dress(finish("lime" .. i, Scenes.lime(i, Green.LEAVES[({ 2, 1, 4 })[i]]), LEAF, 200), leaf)
 			end)
 		end
 		for i = 0, Far.SECTORS - 1 do
@@ -977,7 +1000,8 @@ local land: Types.Land = {
 		end)
 		for i = 1, 4 do
 			job(function()
-				finish("tree" .. i, Green.tree(i, Green.LEAVES[i], i == 4), { smooth = 60 })
+				Carve.dress(finish("tree" .. i, Green.tree(i, Green.LEAVES[i], i == 4), LEAF), leaf)
+				finish("field" .. i, Green.field(i, FLOWERS[i]), { smooth = 0 })
 				finish("verge" .. i, Green.verge(i * 3, i == 4))
 				finish("border" .. i, Green.border(i * 5, ({ "white", "wall", "brown", "hedge" })[i]))
 				if i < 3 then
@@ -986,12 +1010,12 @@ local land: Types.Land = {
 			end)
 		end
 		job(function()
-			finish("poplar1", Green.poplar(1, Green.LEAVES[2]), { smooth = 60 }, 200)
-			finish("poplar2", Green.poplar(2, Green.LEAVES[4]), { smooth = 60 }, 200)
-			finish("bush1", Green.bush(1, c(120, 142, 66), c(230, 92, 80)), { smooth = 60 })
-			finish("bush2", Green.bush(2, c(150, 156, 72), c(250, 226, 160)), { smooth = 60 })
-			finish("tuft1", Green.tuft(1, { c(226, 82, 62), c(250, 236, 214) }), { smooth = 0 })
-			finish("tuft2", Green.tuft(2, { c(250, 190, 70), c(196, 120, 170) }), { smooth = 0 })
+			Carve.dress(finish("poplar1", Green.poplar(1, Green.LEAVES[2]), LEAF, 200), leaf)
+			Carve.dress(finish("poplar2", Green.poplar(2, Green.LEAVES[4]), LEAF, 200), leaf)
+			Carve.dress(finish("bush1", Green.bush(1, c(120, 142, 66), c(230, 92, 80)), LEAF), leaf)
+			Carve.dress(finish("bush2", Green.bush(2, c(150, 156, 72), c(250, 226, 160)), LEAF), leaf)
+			finish("leaves1", Green.leaves(1), { smooth = 0 })
+			finish("leaves2", Green.leaves(2), { smooth = 0 })
 		end)
 		job(function()
 			local b, g = Homes.lampPost()
@@ -1038,6 +1062,14 @@ local land: Types.Land = {
 			slot = function(t)
 				t.put(kit.street, CFrame.identity, nil, nil, { ground = true })
 				t.put(kit["walk" .. t.rng:NextInteger(1, 2)], CFrame.identity, nil, nil, { ground = true })
+				local s = if t.i % 2 == 0 then 1 else -1
+				t.put(
+					kit["leaves" .. t.rng:NextInteger(1, 2)],
+					cf(s * 12.8, -1.74, 0) * ang(0, if s > 0 then 0 else pi, -0.02),
+					nil,
+					nil,
+					{ ground = true }
+				)
 			end,
 		},
 		{
