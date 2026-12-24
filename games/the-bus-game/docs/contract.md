@@ -18,6 +18,7 @@ The seven were stopped after about 20 minutes, so this goes straight into their 
 - **Right after joining:** petrol station, kid in the costume, breakdowns, kids who walk off. Marked **(B)**. The fields are already in `TripTypes` so that nobody has to change it later. Until then: `fuel` = 100, `missing` = {}, no `exit`.
 
 - **Now, in round 1: the worlds.** How every part of town has to look and feel is in [`worlds.md`](worlds.md); everybody who draws something outside reads it. New is the landscape `LOW`, the sketchy side of town, and an eighth part, WORLDS, that owns the landscapes. RULES sets `leg.land`: from trip 2 on the leg with the danger is `LOW`; when `plan.road` is `pay`, the leg after it too, if it has no river and no storm wave; trip 1 is all `HILL`. A landscape that does not exist yet falls back to `HILL`.
+- **Now, in round 1: clear and finished.** [`polish.md`](polish.md) says what we learned from Animal Hospital, picture by picture. Its Part 2 belongs to the parts named there; the pieces for SIGNS stand under "7 SIGNS".
 
 ## Rounds
 All parts build round 1 completely, prove it, commit, and only then go on. Never start round 2 with something ugly left in round 1.
@@ -341,6 +342,14 @@ The functions of today's `Folk` stay (`place`, `walk`, `sit`, `want`, `receive`,
 ### 7 SIGNS
 - `Words.get(id, words?) -> string`: made from `copy.md` by `scripts/words.py`, never typed by hand. Run it again whenever copy.md changes; `check.sh` fails when they differ.
 - `Signs.new(kit) -> s`: `card(card) -> Model` (1.6 x 1, photo of the kid, colour, mark; `alive` waves), `read(card?)` large while you look at it, `route(plan, state)` on the strip: houses with colour and mark, one dot for each kid that is filled when it is home, the cloud; `want(figure, want?)` at 5.5 studs above the floor; `bubble(line, by, words)`; `radio(line)`; `paw(at, stripe)`, `doubt(figure, on)`; `price(item, at)`; `log(pages)`; `caught(left, need, done)`; `ticket(data, done)`; `over(data, done)`; `title(done)`, `stages(reached, done)`; `step(dt)`.
+- **New, from `polish.md`:**
+  - `guide(state, you)`: works out by itself, from the state alone, what this player should do next (`Ui/Guide.pick(state, you) -> (id, at: Vector3)?`, a pure function with a test), shows it on one enamel plate top right (`job_<what>` in copy.md, at most five words), gives the thing a warm breathing rim, and an arrow at the edge of the picture while it is out of view. Each kind of job only the first two times ever; `you.log` says what somebody has done. Never two at once, never during a chase or a danger.
+  - `note(at: CFrame, id)`: masking tape with handwriting, `note_<what>`, in the bus and the workshop.
+  - `about(thing, at)`: name, state and use of a thing you look at, `about_<what>`.
+  - `why(by, id)`: the small cloth label beside your sleeve when courage changes, `why_<what>`; called on `scare` and `brave`.
+  - `urgent(list)`: at most three, top right under the plate, `urg_<what>`, each with a ring that runs out. The same for everybody.
+  - The ticket prints beside you while you walk, kids land 0.7 s apart, then one word, then coins. `trip(n)`: the roll winds, for 3 s also large at the top. Nothing of this takes the controls away.
+  - An id that is not in copy.md yet: show the id in the demo, list it in your report.
 - The badge for what you can do now exists (`Ui/Badge`); `kit.use` leads to it.
 - There are **no umbrellas**: what you can lose is seen as buttons on the coats (CREW) and on the route strip.
 - **Stand-in:** white paper with the letters of the id.
