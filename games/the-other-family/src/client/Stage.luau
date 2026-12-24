@@ -125,7 +125,10 @@ function Stage.new(clip: any): Stage
 	end
 	-- a dark room round both, so that nothing else is in the picture
 	Make.part(folder, V(160, 90, 1), C(CENTRE + V(0, 6, 40)), Paint.Ink)
-	Make.part(folder, V(GAP, 16, 24), C(CENTRE + V(0, 6, 11)), Paint.Ink)
+	Make.part(folder, V(GAP, 16, 31), C(CENTRE + V(0, 6, 14.5)), Paint.Ink)
+	-- the wall behind the openings goes on to both sides, or there is a black strip beside it
+	local wall = Paint.Rooms.mainstairs.wall
+	Make.part(folder, V(WIDE * 2 + GAP + 24, 17, 0.4), C(CENTRE + V(0, 6.5, 30)), wall, Enum.Material.SmoothPlastic)
 	return self
 end
 
