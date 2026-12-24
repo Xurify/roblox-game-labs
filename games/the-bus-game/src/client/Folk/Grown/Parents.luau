@@ -11,7 +11,7 @@ local Big = require(Folk.Big)
 local Hare = require(Folk.Kids.Hare) :: any
 local Hedgehog = require(Folk.Kids.Hedgehog) :: any
 local Duckling = require(Folk.Kids.Duckling) :: any
-local hex, v3, cf, ang = Shape.hex, Vector3.new, CFrame.new, CFrame.Angles
+local hex, cf = Shape.hex, CFrame.new
 local K = Big.K
 
 local function homeColour(o: any): (Color3, string)
@@ -22,13 +22,16 @@ end
 -- two soft brushes under the nose
 local function moustache(b: Mesh.Builder, skull: Shape.Skull, y: number, c: Color3, k: number)
 	for s = -1, 1, 2 do
-		b:blob(v3(0.34, 0.14, 0.13) * k, 2, Shape.spot(skull, s * 0.14 * k, y, 0.01) * ang(0, 0, s * 0.28), c)
-		b:blob(
-			v3(0.18, 0.09, 0.09) * k,
-			2,
-			Shape.spot(skull, s * 0.3 * k, y - 0.02 * k, 0.012) * ang(0, 0, -s * 0.35),
-			c
-		)
+		-- one brush on each side, fat in the middle, with a point that turns up
+		local way = {}
+		for i = 0, 9 do
+			local t = i / 9
+			local x, high = (0.015 + 0.4 * t) * k, y + (0.02 - 0.075 * math.sin(t * 2.7) + 0.13 * t ^ 3.5) * k
+			way[i + 1] = Shape.spot(skull, s * x, high, 0.012).Position
+		end
+		b:tube(way, function(t)
+			return k * (0.012 + 0.068 * math.sin(math.pi * (0.2 + 0.8 * t)) ^ 0.8)
+		end, 9, c)
 	end
 end
 
