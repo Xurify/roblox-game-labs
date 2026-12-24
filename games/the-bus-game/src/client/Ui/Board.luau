@@ -22,7 +22,7 @@ export type Hooks = {
 	book: (() -> ())?,
 	volume: ((string, number) -> ())?,
 }
-Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 1, radio = 1 } :: { [string]: number }
+Board.values = { sound = 0.8, music = 0.7, voices = 0.8, look = 0.4, bubbles = 0, radio = 0 } :: { [string]: number }
 for _, group in { "engine", "weather", "hands", "signs" } do
 	Board.values[group] = 1
 end

@@ -26,14 +26,9 @@ return function(H: any): any
 			end
 		elseif self.rest == 1 and since > tune.PRAISE + self.homes * 0.7 then
 			self.rest = 2
-			-- another one every time
+			-- another one every time; the sound and movement speak for themselves
 			local what = WHAT[self.after % 3 + 1]
 			H.tell(self, "moves", { what = what })
-			if what == "radio" then
-				H.say(self, "aft_radio_" .. self.rng:int(1, 4), "radio")
-			else
-				H.say(self, "aft_" .. what .. "_" .. self.rng:int(1, 3), "lou")
-			end
 		elseif self.rest == 2 and since > tune.READY then
 			self.rest = 3
 			H.tell(self, "ready", {})

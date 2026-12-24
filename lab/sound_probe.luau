@@ -11,8 +11,25 @@ return function(Lab)
 	local Ride = require(client.Ride)
 	local Kit, Desk, Night = Sound.kit, Sound.desk, Sound.night
 	local t0 = os.clock()
-	Kit.watch = function(name, loud, channel)
-		Lab.log("SND", string.format("%.2f %s %.2f %s", os.clock() - t0, name, loud, channel))
+	Kit.watch = function(name, loud, channel, info)
+		if info then
+			Lab.log(
+				"SND",
+				string.format(
+					"%.2f %s %.2f %s %.3f %d %s %.2f",
+					os.clock() - t0,
+					name,
+					loud,
+					channel,
+					info.pitch or 1,
+					info.cut or 0,
+					info.bus or "?",
+					info.underwater or 0
+				)
+			)
+		else
+			Lab.log("SND", string.format("%.2f %s %.2f %s", os.clock() - t0, name, loud, channel))
+		end
 	end
 	local meters = {}
 	for _, n in { "cabin", "out", "roof", "flat", "music", "mix" } do meters[n] = Desk.meter(n) end

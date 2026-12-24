@@ -724,7 +724,7 @@ local function drop(self: Trip, m: Member)
 	if item == "alien" then
 		for _, a in self.aliens do
 			if a.id == id then
-				a.mode, a.next, a.by = "own", self.t + self.tune.CHANGE, nil
+				a.mode, a.next, a.by, a.known = "own", self.t + self.tune.CHANGE, nil, true
 				a.at = m.at or a.at
 			end
 		end
@@ -1370,7 +1370,7 @@ function Trip.openJobs(self: Trip): number
 		end
 	end
 	for _, a in self.aliens do
-		if a.mode == "own" or a.mode == "pant" or a.mode == "hop" or a.mode == "tired" then
+		if (a.mode == "own" and a.known) or a.mode == "pant" or a.mode == "hop" or a.mode == "tired" then
 			n += 2
 		elseif a.mode == "held" then
 			n += 1
@@ -3912,7 +3912,13 @@ function Trip.state(self: Trip): any
 	local d = self.danger
 	local exposed = {}
 	for _, a in self.aliens do
-		if a.mode == "own" or a.mode == "pant" or a.mode == "hop" or a.mode == "tired" or a.mode == "held" then
+		if
+			(a.mode == "own" and a.known)
+			or a.mode == "pant"
+			or a.mode == "hop"
+			or a.mode == "tired"
+			or a.mode == "held"
+		then
 			table.insert(exposed, { id = a.id, at = a.at, by = a.by })
 		end
 	end
