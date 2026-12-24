@@ -233,7 +233,8 @@ return function(Lab)
 		local best, far
 		for id, f in s.figures do
 			local none = f.want == "cold" and s.state.rack and s.state.rack.dry < 1 and s.item ~= "blanket"
-			if f.seat and f.want and not none and not (f.up and f.want ~= "asleep") then
+			local rests = f.want == "asleep" and not (f.up and s.phase == "stop")
+			if f.seat and f.want and not none and not rests and not (f.up and f.want ~= "asleep") then
 				local d = math.abs(BusPlan.SEATS[f.seat].at.Position.Z - here().Z)
 				if not far or d < far then
 					best, far = f, d
@@ -250,6 +251,10 @@ return function(Lab)
 				use(BusPlan.BLANKETS.Position + Vector3.new(0, 1, 0), "blanket_take")
 			else
 				use(at, "blanket_give")
+			end
+		elseif w == "asleep" then
+			if use(at, "carry") then
+				shot("asleep")
 			end
 		elseif w == "thirsty" then
 			if s.item ~= "cocoa" then
@@ -269,6 +274,24 @@ return function(Lab)
 		return true
 	end
 	local function inside(s)
+		if s.item == "kid" then
+			-- both arms full: to its door, or down again when the bus has left
+			local door = BusPlan.FRONT_DOOR.Position + Vector3.new(-1.2, 3, 0)
+			if s.phase == "stop" then
+				if here().X > 13 then
+					shot("carry-rain")
+				end
+				if (here() - door).Magnitude < 9 then
+					shot("carry-door")
+				end
+				if use(door, "handover") then
+					task.delay(0.4, shot, "handover")
+				end
+			else
+				press("E")
+			end
+			return true
+		end
 		if s.item == "alien" then
 			use(BusPlan.LOST_BOX.Position + Vector3.new(0, 3, 0), "box")
 			return true

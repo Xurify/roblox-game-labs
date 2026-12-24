@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Town = require(ReplicatedStorage.Shared.Town)
 local Hands = require(script.Parent.Hands)
 
@@ -32,7 +33,10 @@ type Figure = {
 	alien: boolean?, -- in its own shape
 	up: boolean?,
 	blanket: boolean?,
+	arms: number?, -- asleep in the arms of this user
+	out: boolean?, -- it is outside the bus already
 }
+local ON = Config.PART_B
 -- the drying rack hangs over the first bench on the left. BusPlan has no place for it yet
 local RACK: Vector3 = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
 local D: any -- what Main gives
@@ -327,6 +331,25 @@ local function handOf(user: number): () -> CFrame
 		local c = p and p.Character
 		local root = c and c:FindFirstChild("HumanoidRootPart")
 		return if root then root.CFrame * cf(0, -0.2, -2.2) * CFrame.Angles(0, math.pi, 0) else cf(0, -40, 0)
+	end
+end
+
+-- a sleeping kid in both arms, its head on a shoulder. `by` gives the place of its feet, it looks at whoever carries it
+local function armsOf(user: number): () -> CFrame
+	return function()
+		if user == me.UserId then
+			local cam = workspace.CurrentCamera.CFrame
+			local look = cam.LookVector
+			-- stays level when you look up or down, or it would swing through the picture
+			local flat = CFrame.lookAlong(cam.Position, v3(look.X, math.clamp(look.Y, -0.45, 0.25), look.Z))
+			return flat * cf(0.55, -3.25, -2.35) * CFrame.Angles(-0.28, math.pi - 0.35, 0.3)
+		end
+		local p = crew[user] and crew[user].player
+		local c = p and p.Character
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		return if root
+			then root.CFrame * cf(0.35, -0.7, -1.35) * CFrame.Angles(-0.25, math.pi - 0.3, 0.25)
+			else cf(0, -40, 0)
 	end
 end
 
@@ -711,6 +734,22 @@ function hear.off(d)
 	figures[d.id] = nil
 	call(signs, "want", fig.f, nil)
 	call(fig.f, "clear")
+	if fig.out then
+		-- it is outside already: given into somebody's arms, or it woke in the rain and walks the last steps
+		local x = { f = fig.f, walks = true, gone = false }
+		table.insert(extra, x)
+		D.kit.sound("kid_off", position(fig))
+		if (fig :: any).given then
+			task.delay(2.2, function()
+				x.gone = true
+			end)
+		else
+			call(fig.f, "walk", { BusPlan.FRONT_DOOR.Position }, function()
+				x.gone = true
+			end, BusPlan.KID_WALK)
+		end
+		return
+	end
 	local way = BusPlan.way(fig.seat or 1)
 	local points = {}
 	for i = #way, 1, -1 do
@@ -723,6 +762,61 @@ function hear.off(d)
 	call(fig.f, "walk", points, function()
 		x.gone = true
 	end, BusPlan.KID_RUN)
+end
+-- picked up asleep
+function hear.lift(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	fig.arms = d.by
+	setWant(fig, "asleep")
+	call(signs, "want", fig.f, nil)
+	call(fig.f, "carried", armsOf(d.by))
+	D.kit.sound("kid_lift", position(fig))
+	if d.by == me.UserId then
+		D.kit.moment("lift", d)
+	end
+end
+-- and out of the arms again. how: "door" into its mother's arms, "seat" back on the bench, "rain" outside, "heater"
+function hear.lay(d)
+	local fig = figures[d.id]
+	if not fig then
+		return
+	end
+	fig.arms = nil
+	call(fig.f, "carried", nil)
+	if d.how == "door" then
+		fig.out, fig.want = true, nil
+		(fig :: any).given = true
+		-- the place knows its mother; without her it lies in front of the door for a moment
+		if not call(here(), "take", fig.f) then
+			call(fig.f, "place", BusPlan.FRONT_DOOR * cf(0, 0, -1.4) * CFrame.Angles(0, math.pi, 0))
+		end
+		D.kit.moment("handover", d)
+		D.kit.sound("kid_give", BusPlan.FRONT_DOOR.Position)
+	elseif d.how == "rain" then
+		setWant(fig, nil)
+		call(fig.f, "asleep", false)
+		call(fig.f, "place", cf(d.at.X, BusPlan.GROUND, d.at.Z) * OUTWARD)
+		call(fig.f, "sulk")
+		D.kit.sound("kid_wet", d.at)
+		if d.home then
+			fig.out = true
+		else
+			toSeat(fig, 1, true)
+		end
+	else
+		call(fig.f, "sit", BusPlan.SEATS[d.seat or fig.seat or 1].at, true)
+		D.kit.sound("kid_lay", position(fig))
+	end
+end
+-- it slept through its stop: Lantern House has a bed
+function hear.stays(d)
+	local fig = figures[d.id]
+	if fig then
+		fig.up = nil
+	end
 end
 function hear.seat(d)
 	local fig = figures[d.id]
@@ -1389,6 +1483,25 @@ local function offers(): { [string]: any }
 			end, "getup", { range = 8, near = 0.3 })
 		end
 	end
+	if item == "kid" then
+		-- both arms are full: to the door, or put it down again
+		local alt = {
+			icon = "putdown",
+			act = function()
+				ask("use", "down")
+			end,
+		}
+		local at = BusPlan.FRONT_DOOR.Position + v3(-1.2, 3, 0)
+		local mine = false
+		for _, fig in figures do
+			mine = mine or (fig.arms == me.UserId and fig.up == true)
+		end
+		if phase == "stop" and mine then
+			add("give", at, "handover", { range = 9, near = 0.3, alt = alt })
+		end
+		add("down", BusPlan.IN, "putdown", { anywhere = true })
+		return list
+	end
 	if item == "alien" then
 		add("box", BusPlan.LOST_BOX.Position + v3(0, 3, 0), "box", { range = 9, near = 0.3 })
 		return list
@@ -1442,6 +1555,8 @@ local function offers(): { [string]: any }
 			add("grab:" .. id, function()
 				return position(fig) + v3(0, 1.4, 0)
 			end, "grab", { range = 9.5, near = 0.25, rim = fig.f.model })
+		elseif fig.arms or fig.out then
+			continue
 		elseif fig.seat then
 			local function at(): Vector3
 				return position(fig) + v3(0, 1.6, 0)
@@ -1461,6 +1576,8 @@ local function offers(): { [string]: any }
 					item .. "_give",
 					{ hold = false, alt = alt, rim = fig.f.model, near = if wants then 0.08 else 0 }
 				)
+			elseif want == "asleep" and ON.carry then
+				add("take:" .. id, at, "carry", { alt = alt, rim = fig.f.model, near = if fig.up then 0.2 else 0 })
 			elseif want == "scared" or want == "fight" or want == "asleep" then
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })

@@ -3174,6 +3174,22 @@ function Trip.test(self: Trip, what: string, value: any): boolean
 				break
 			end
 		end
+	elseif what == "sleeper" and self.phase == "road" then
+		-- the next stop is a home, and somebody who lives there is asleep
+		for i = math.max(self.leg, 1), #self.plan.legs - 1 do
+			local stop = self.plan.legs[i].stop
+			for _, r in list(self) do
+				if (stop.kind == "home" or stop.kind == "lantern") and getsOff(r, stop) and not r.alien then
+					if i ~= self.leg then
+						legStart(self, i)
+					end
+					want(self, r, "asleep")
+					self.troubleDone, self.dangerDone, self.waveNext = true, true, 99
+					self.dist = Trip.length(self) - 330
+					return true
+				end
+			end
+		end
 	elseif what == "lamp" then
 		self.lost = {}
 		Trip.loseLamp(self, "danger")

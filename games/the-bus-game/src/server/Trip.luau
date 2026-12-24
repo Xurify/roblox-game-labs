@@ -177,6 +177,16 @@ local function wheel(user: number?)
 	end
 end
 
+local function pace(user: number, speed: number, jumps: boolean)
+	local m = byUser[user]
+	local c = m and m.player.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.WalkSpeed = speed
+		h.JumpHeight = if jumps then 3 else 0
+	end
+end
+
 -- ---------------------------------------------------------------- what the rules say
 local function hear(topic: string, data: any)
 	if topic == "door" then
@@ -185,12 +195,12 @@ local function hear(topic: string, data: any)
 		wheel(data.user)
 	elseif topic == "curl" then
 		-- a ball rolls slowly and does not jump
-		local m = byUser[data.user]
-		local c = m and m.player.Character
-		local h = c and c:FindFirstChildOfClass("Humanoid")
-		if h then
-			h.WalkSpeed = if data.on then Tune.ROLL else BusPlan.WALK
-			h.JumpHeight = if data.on then 0 else 3
+		pace(data.user, if data.on then Tune.ROLL else BusPlan.WALK, not data.on)
+	elseif topic == "carry" then
+		-- with a sleeping kid in both arms everybody walks carefully
+		local m = run.trip.members[data.user]
+		if m and not m.curled then
+			pace(data.user, if data.item == "kid" then Tune.CARRY_WALK else BusPlan.WALK, data.item ~= "kid")
 		end
 	elseif topic == "rope" then
 		local m = byUser[data.user]
