@@ -71,7 +71,7 @@ Tried on a copy on 2026-12-23: code merges without a conflict and passes `check.
 - **The front.** `Moments/Front` swings every part in `world.open` by itself and adds a door of plain parts and two lanterns. The house now has a drawn door and two hinged halves. Let `Front.open` call `world:front(amount)`, let `Front.door` call `world:door(amount)` and `world:door(nil)` when it is over, and drop the cutting and the plain door. Otherwise two hands move the same parts, because `World:step` opens the door for a camera close to it.
 - **The sky.** `Moments/Sky` hangs a cloth at z 68. The hills, clouds, sun and moon in `Look/Outside` are the sky now, `world:merge` paints both seasons.
 - **Leaves and snow at the end.** `world:merge` already blows them through the rooms and leaves drifts. `Moments/Drift.pour` would add a second storm.
-- **Loading.** `World.new` yields. The loading picture can follow `World.loaded`.
+- **Loading, the most urgent one.** `World.new(1)` in `Main.client` now takes many seconds, and `Pane.start()` runs only after it. The fogged pane has to be up *before* `World.new(1)`, wiped after it; it can follow `World.loaded`. On this branch nothing covers the empty screen while the house is drawn.
 
 ### Do not break
 - A thing you can use stands out in its room, also from the door.
