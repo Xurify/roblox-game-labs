@@ -16,6 +16,7 @@ return {
 		tyre = true, -- the bus itself breaks
 		rest = true, -- the break at Lou's
 		boss = true, -- Arthur Cole and Nikita
+		calls = false, -- what the kids tell at home
 		leaver = true, -- a kid who has had enough
 	} :: { [string]: boolean },
 }

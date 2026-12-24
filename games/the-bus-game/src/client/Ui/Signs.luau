@@ -434,6 +434,9 @@ end
 function Signs.coins(self: Signs, n: number, show: boolean)
 	Trip.coins(self.gui, n, show)
 end
+function Signs.record(_: Signs, n: number, stays: boolean?)
+	Sense.record(n, stays)
+end
 function Signs.job(_: Signs, job: string, item: string?): (string, string)
 	return Jobs.of(job, item)
 end

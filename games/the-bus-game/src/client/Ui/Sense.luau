@@ -83,6 +83,10 @@ local purse: Frame
 local purseText: TextLabel
 local purseK = Move.spring(0, 10, 0.6)
 local coins = 0
+local record: Frame
+local boxes: { ImageLabel } = {}
+local recordK = Move.spring(0, 10, 0.6)
+local calls, recordTill, recordStays = 0, 0, false
 
 function Sense.build(parent: Instance)
 	root = parent
@@ -105,6 +109,28 @@ function Sense.build(parent: Instance)
 	Set.image(purse, "coin", 30, 35, 3, 1.05)
 	purseText = Set.text(purse, "0", 34, Look.INK, 104, 33, 90, 40, { z = 3 })
 	purse.Visible = false
+	-- the calls of parents: five receivers, red for each one that has rung
+	record = Set.frame(parent, "Record", 330, 70, 0, 0, 4)
+	Move.scale(record, 1)
+	Set.nine(record, "tin", 165, 36, 326, 56, 18, 1)
+	Set.text(record, Words.get("ui_record"), 24, Look.INK, 76, 34, 124, 40, { z = 3, font = Look.CALM })
+	for i = 1, 5 do
+		boxes[i] = Set.image(record, "do_phone", 126 + i * 34, 35, 3, 0.34)
+	end
+	record.Visible = false
+end
+-- n: how many there are now. stays: as long as nobody drives (the workshop); otherwise it shows for some seconds
+function Sense.record(n: number, stays: boolean?)
+	if n ~= calls then
+		calls = n
+		recordTill = os.clock() + 7
+		recordK.v += 5
+	end
+	recordStays = stays == true
+	for i, b in boxes do
+		b.ImageColor3 = if i <= n then Color3.fromHex("D8402E") else Color3.fromHex("8C8272")
+		b.ImageTransparency = if i <= n then 0 else 0.55
+	end
 end
 
 function Sense.guide(state: any, plan: any?, user: number)
@@ -259,6 +285,14 @@ function Sense.step(dt: number, cam: Camera, busy: boolean)
 		ps.Scale = f
 	end
 	purse.Position = UDim2.fromOffset(v.X - 110 * f, v.Y - (54 - (1 - pk) * 130) * f)
+	recordK.to = if recordStays and calls > 0 or os.clock() < recordTill then 1 else 0
+	local rk = recordK:step(dt) * off
+	record.Visible = rk > 0.01
+	local rs = record:FindFirstChildOfClass("UIScale")
+	if rs then
+		rs.Scale = f
+	end
+	record.Position = UDim2.fromOffset(v.X - 190 * f, v.Y - (54 + pk * 66 - (1 - rk) * 200) * f)
 	-- the arrow, only when the thing is out of the picture
 	local at = where
 	local on = false

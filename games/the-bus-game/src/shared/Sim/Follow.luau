@@ -30,6 +30,23 @@ function on.moods(state, d)
 		end
 	end
 end
+-- what it will tell at home
+function on.gripe(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.gripes = d.list
+	end
+end
+function on.candy(state, d)
+	local r = rider(state, d.id)
+	if r then
+		r.sweet = true
+	end
+	state.candy = d.left
+end
+function on.call(state, d)
+	state.calls = d.n
+end
 -- one of us sits down or gets up
 function on.sit(state, d)
 	for _, m in state.crew or {} do

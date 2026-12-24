@@ -15,6 +15,7 @@ local Config = require("../Config")
 local Rng = require("./Rng")
 local Boss = require("./Boss") :: (any) -> any
 local Breaks = require("./Breaks") :: (any) -> any
+local Calls = require("./Calls") :: (any) -> any
 local Frozen = require("./Frozen") :: (any) -> any
 local Kind = require("./Kind") :: (any) -> any
 local Leaver = require("./Leaver") :: (any) -> any
@@ -40,6 +41,7 @@ local PIECES: { { id: string, piece: any } } = {
 	{ id = "rest", piece = Rest(H) },
 	{ id = "boss", piece = Boss(H) },
 	{ id = "leaver", piece = Leaver(H) },
+	{ id = "calls", piece = Calls(H) },
 }
 local function pieces(self: any, name: string, ...: any): any
 	for _, p in PIECES do
@@ -126,6 +128,9 @@ export type R = {
 	bagN: number?,
 	leaves: number?, -- ... and when it is out of the door with it
 	asked: number?,
+	gripes: { string }?, -- what it will tell at home (Sim/Calls)
+	bothered: number?, -- seconds beside a puddle, in the dark, in a draught
+	sweet: boolean?, -- has had its candy
 	loo: number?, -- in the little house at the petrol station until then
 	frozen: number?, -- stiff with cold: seconds left to the heater
 }
@@ -1296,8 +1301,9 @@ local function wishes(self: Trip, dt: number)
 			self.stats.gave += 1
 			r.mood = math.max(0, r.mood + self.tune.GIVE_UP)
 			local o = r.with and self.riders[r.with]
+			local what = r.want
 			want(self, r, nil, nil, true)
-			pieces(self, "gaveUp", r)
+			pieces(self, "gaveUp", r, what)
 			if o then
 				want(self, o, nil, nil, true)
 			end
@@ -1751,6 +1757,7 @@ local function goHome(self: Trip, r: R, home: string)
 	if home == "lantern" and self.chores > 0 then
 		chore(self, seat.row, seat.side == "L")
 	end
+	pieces(self, "homeward", r, home)
 	out(self, r)
 	table.insert(self.home, { id = id, kid = r.rider.kid, happy = happy })
 	tell(self, "off", { id = id, home = home, pay = pay })
@@ -1772,6 +1779,7 @@ local function getsOff(r: R, stop: any): boolean
 	end
 	return stop.kind == "lantern" or (stop.kind == "home" and r.rider.home == stop.home)
 end
+Trip.getsOff = getsOff
 -- Who is asleep at its own stop. The first trip ends with one, the second begins with one, so that everybody carries somebody
 -- home early; later the longer the trip was, the more. Never one that has a double on board
 local function doze(self: Trip, stop: any)
@@ -2316,16 +2324,21 @@ function Trip.finish(self: Trip, why: string)
 	if #self.photos == 0 then
 		photo(self, "crew")
 	end
-	say(
-		self,
-		if why == "storm"
-			then (if self.rng:int(1, 2) == 1 then "rad_end_01" else "rad_end_03")
-			else "rad_end_0" .. self.rng:int(4, 5),
-		"radio"
-	)
+	if why ~= "fired" then -- Marge has said that already
+		say(
+			self,
+			if why == "storm"
+				then (if self.rng:int(1, 2) == 1 then "rad_end_01" else "rad_end_03")
+				else "rad_end_0" .. self.rng:int(4, 5),
+			"radio"
+		)
+	end
 	tell(self, "over", { why = why, trip = self.plan.trip, kids = #self.home, photos = self.photos })
 end
 function Trip.arrive(self: Trip)
+	if self.over or pieces(self, "arrive") then
+		return
+	end
 	self.finished = true
 	self.leg = #self.plan.legs
 	if #self.photos == 0 then
@@ -2781,6 +2794,7 @@ local function finished(self: Trip, job: string, by: number)
 		end
 		if what ~= "asleep" then
 			r.mood = math.min(1, r.mood + self.tune.CARE)
+			pieces(self, "cared", r)
 			tell(self, "care", { id = n, item = what, by = by })
 		end
 		credit(self, by, if what == "asleep" then nil else "comfort", 1, what)
@@ -3087,6 +3101,9 @@ local function use(self: Trip, m: Member, job: string)
 		else
 			r.mood = math.min(1, r.mood + 0.05)
 		end
+		if item == "blanket" or item == "cocoa" then
+			pieces(self, "cared", r)
+		end
 	elseif kind == "grab" then
 		if string.sub(rest, 1, 1) == "t" then
 			grab(self, m, nil, tonumber(string.sub(rest, 2)))
@@ -3240,6 +3257,7 @@ local function use(self: Trip, m: Member, job: string)
 				if r.want == "hot" and bus.SEATS[r.seat].row == bus.WINDOWS[n].row then
 					credit(self, m.user, "fixer", 1, "window")
 					r.mood = math.min(1, r.mood + self.tune.CARE)
+					pieces(self, "cared", r)
 					want(self, r, nil)
 				end
 			end

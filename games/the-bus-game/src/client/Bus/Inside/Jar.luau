@@ -1,0 +1,76 @@
+--!strict
+--[[ Jar: candy for kids who have something to complain about (Sim/Calls). A glass jar on the board under the windscreen; what is
+given away is missing in it.
+  local jar = Jar.build(model)    Jar.set(jar, left, most) ]]
+local client = script.Parent.Parent.Parent
+local Mesh = require(client.Kit.Mesh)
+local Art = require(script.Parent.Art)
+
+local Jar = {}
+local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
+local C = Art.colour
+Jar.AT = cf(2.8, 3.23, -22.25) * ang(0, math.rad(-8), 0)
+Jar.MOST = 10
+local COLOURS = { C.coral, C.mustard, C.teal, C.rose, C.plum }
+export type Jar = { sweets: { MeshPart }, homes: { CFrame }, left: number }
+
+function Jar.build(model: Model): Jar
+	-- the foot, the rim and the lid are solid, the belly is glass
+	local b = Mesh.new()
+	b:lathe({ v2(0.5, 0), v2(0.52, 0.06), v2(0.44, 0.1), v2(0, 0.1) }, 20, Jar.AT, C.brass)
+	b:lathe(
+		{ v2(0.44, 1.02), v2(0.47, 1.04), v2(0.47, 1.16), v2(0.3, 1.24), v2(0, 1.27) },
+		20,
+		Jar.AT,
+		{ C.brass, C.coral, C.coral, C.coral, C.coral }
+	)
+	b:blob(Vector3.one * 0.18, 1, Jar.AT * cf(0, 1.34, 0), C.brass)
+	b:shade({ low = 0.85, high = 1.06, under = 0.2, grain = 0.05 })
+	Art.set(b, model, "JarLid", { smooth = 40 })
+	local g = Mesh.new()
+	g:lathe(
+		{ v2(0.44, 0.08), v2(0.54, 0.2), v2(0.56, 0.6), v2(0.52, 0.9), v2(0.43, 1.04) },
+		22,
+		Jar.AT,
+		Color3.new(1, 1, 1)
+	)
+	local glass = g:build({ smooth = 70, name = "Jar", material = Enum.Material.Glass })
+	if glass then
+		glass.Color, glass.Transparency, glass.CastShadow = Color3.fromRGB(226, 244, 240), 0.68, false
+		glass.Anchored, glass.CanCollide, glass.CanTouch = true, false, false
+		Mesh.place(glass, CFrame.identity, model)
+	end
+	local jar: Jar = { sweets = {}, homes = {}, left = Jar.MOST }
+	for i = 1, Jar.MOST do
+		-- a round candy in paper that is twisted at both ends
+		local s = Mesh.new()
+		local col = COLOURS[(i - 1) % #COLOURS + 1]
+		s:blob(v3(0.24, 0.22, 0.22), 1, nil, col)
+		for side = -1, 1, 2 do
+			s:lathe(
+				{ v2(0.02, 0.09), v2(0.1, 0.2), v2(0, 0.17) },
+				7,
+				ang(0, 0, side * -math.pi / 2),
+				col:Lerp(C.cream, 0.45)
+			)
+		end
+		local p = s:build({ smooth = 50, name = "Candy" })
+		if p then
+			local layer, a = (i - 1) // 4, i * 2.3
+			local home = Jar.AT
+				* cf(math.cos(a) * 0.24, 0.24 + layer * 0.25, math.sin(a) * 0.24)
+				* ang(0.4 * math.sin(i * 3), a, 0.5 * math.cos(i * 5))
+			p.CastShadow = false
+			table.insert(jar.sweets, Mesh.place(p, home, model))
+			table.insert(jar.homes, home)
+		end
+	end
+	return jar
+end
+function Jar.set(jar: Jar, left: number)
+	jar.left = left
+	for i, p in jar.sweets do
+		p.Transparency = if i <= left then 0 else 1
+	end
+end
+return Jar

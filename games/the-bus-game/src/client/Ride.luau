@@ -242,6 +242,23 @@ local function drop(id: number)
 		figures[id] = nil
 	end
 end
+-- a kid that will tell something at home wears a red telephone, unless it wants something just now
+local function gripes(fig: Figure): { string }?
+	for _, r in state.riders do
+		if r.rider.id == fig.rider.id then
+			return if r.gripes and #r.gripes > 0 then r.gripes else nil
+		end
+	end
+	return nil
+end
+local function sweet(id: number): boolean
+	for _, r in state.riders do
+		if r.rider.id == id then
+			return r.sweet == true
+		end
+	end
+	return false
+end
 local function setWant(fig: Figure, want: string?, with: number?)
 	fig.want = want
 	call(fig.f, "want", want)
@@ -251,7 +268,7 @@ local function setWant(fig: Figure, want: string?, with: number?)
 		local o = with and figures[with]
 		call(fig.f, "fight", o and o.f)
 	end
-	call(signs, "want", fig.f, want)
+	call(signs, "want", fig.f, want or if gripes(fig) then "tell" else nil)
 end
 local function toSeat(fig: Figure, from: number, fast: boolean)
 	local seat = fig.seat :: number
@@ -576,6 +593,7 @@ local function dressBus()
 	for _, x in state.missing do
 		call(inside, "gone", x.what, x.n, true)
 	end
+	call(inside, "candy", if ON.calls then state.candy or 0 else 0)
 	call(inside, "switch", state.lit)
 	call(inside, "benches", BusPlan.open(state.parts))
 	for id in state.parts do
@@ -694,7 +712,7 @@ local function everything(d: any)
 			fig.blanket = true
 			call(fig.f, "receive", "blanket", true)
 		end
-		if s.want then
+		if s.want or s.gripes and #s.gripes > 0 then
 			setWant(fig, s.want, s.with)
 		end
 		fig.up = s.up
@@ -979,6 +997,55 @@ function hear.off(d)
 	call(fig.f, "walk", points, function()
 		x.gone = true
 	end, BusPlan.KID_RUN)
+end
+-- who stands in the door here: its own family, or somebody who came with the place
+local function family(): any
+	for _, p in places do
+		if p.leg == state.leg and p.place and p.place.family then
+			return p.place.family
+		end
+	end
+	for _, x in extra do
+		if x.base == BusPlan.FRONT_DOOR and not x.gone then
+			return x.f
+		end
+	end
+	return nil
+end
+function hear.gripe(d)
+	local fig = figures[d.id]
+	if fig and not fig.want then
+		call(signs, "want", fig.f, if #d.list > 0 then "tell" else nil)
+	end
+end
+function hear.candy(d)
+	local fig = figures[d.id]
+	if fig then
+		call(fig.f, "giggle")
+		D.kit.sound("kid_give", position(fig))
+	end
+	call(D.bus.inside, "candy", d.left)
+end
+-- it tells at home how the ride was: the face in the door changes at once, the telephone rings later
+function hear.complain(_)
+	task.delay(2.4, function()
+		local f = family()
+		if not f or f.gone then
+			return
+		end
+		call(f, "want", "angry")
+		call(signs, "want", f, "tell")
+		task.delay(9, function()
+			call(signs, "want", f, nil)
+			if not f.gone then
+				call(f, "want", nil)
+			end
+		end)
+	end)
+end
+function hear.call(d)
+	call(signs, "record", d.n)
+	D.kit.sound(if d.less then "boss_tick" else "boss_cross")
 end
 -- picked up asleep
 function hear.lift(d)
@@ -2562,6 +2629,14 @@ local function offers(): { [string]: any }
 			elseif want == "scared" or want == "fight" or want == "asleep" then
 				local icon = if want == "scared" then "sit_comfort" elseif want == "fight" then "break_fight" else "wake"
 				add("kid:" .. id, at, icon, { alt = alt, rim = fig.f.model, near = 0.06 })
+			elseif ON.calls and gripes(fig) and (state.candy or 0) > 0 and not sweet(id) then
+				local what = (gripes(fig) :: { string })[1]
+				add("candy:" .. id, at, "candy", {
+					alt = alt,
+					rim = fig.f.model,
+					near = 0.07,
+					note = "×" .. state.candy .. "  " .. Words.get("grp_" .. what),
+				})
 			else
 				-- a kid who needs nothing: only for whoever thinks that it is none
 				add("grab:" .. id, at, "", { alt = alt, rim = fig.f.model, act = function() end })
@@ -2840,7 +2915,30 @@ local function offers(): { [string]: any }
 	end
 	return list
 end
+-- somebody gets off soon who has something to tell at home, and there is candy left
+local function tells()
+	local was = state.tells
+	state.tells = nil
+	if not ON.calls or state.phase ~= "road" or (state.candy or 0) < 1 or legStart + length(state.leg) - odo > 620 then
+		return
+	end
+	local stop = plan.legs[state.leg] and plan.legs[state.leg].stop
+	for _, r in state.riders do
+		local off = stop and (stop.kind == "lantern" or stop.kind == "home" and r.rider.home == stop.home)
+		if off and r.gripes and #r.gripes > 0 and not r.sweet then
+			state.tells = {
+				at = BusPlan.SEATS[r.seat].at.Position,
+				since = if was then was.since else workspace:GetServerTimeNow(),
+			}
+			return
+		end
+	end
+end
 local function sync()
+	tells()
+	if ON.calls then
+		call(signs, "record", state.calls or 0, state.phase == "workshop")
+	end
 	local list = offers()
 	for key, u in shown do
 		if not list[key] then

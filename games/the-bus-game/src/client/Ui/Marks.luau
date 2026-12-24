@@ -379,6 +379,19 @@ function D.sit(add)
 		both(circle(0.12, -0.42, 0.16), circle(0.4, -0.42, 0.16), poly({ 0.0, -0.34, 0.52, -0.34, 0.26, -0.04 }, 0.03))
 	)
 end
+function D.phone(add)
+	-- a receiver lying on its side, and it rings
+	add("a", pen(bow(0, 0.62, 0.78, -152, -28), 0.24))
+	add("a", box(-0.62, 0.3, 0.24, 0.22, 0.09))
+	add("a", box(0.62, 0.3, 0.24, 0.22, 0.09))
+	add("b", pen(bow(0, 0.5, 1.12, -118, -62), 0.1))
+end
+function D.candy(add)
+	add("a", poly({ -0.34, 0, -0.84, -0.36, -0.84, 0.36 }, 0.06))
+	add("a", poly({ 0.34, 0, 0.84, -0.36, 0.84, 0.36 }, 0.06))
+	add("a", circle(0, 0, 0.46))
+	add("x", pen({ -0.16, 0.34, 0.16, -0.34 }, 0.1))
+end
 function D.bell(add)
 	add("a", within(circle(0, 0.36, 0.7), box(0, -0.04, 1, 0.4)))
 	add("a", box(0, 0.52, 0.82, 0.12, 0.06))

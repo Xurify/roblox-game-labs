@@ -173,6 +173,37 @@ Word rules used throughout:
 | act_mop_take | screen | prompt | Take mop |
 | act_curtain_shut | screen | prompt | Close curtain |
 | act_curtain_open | screen | prompt | Open curtain |
+| act_candy | screen | prompt | Give candy |
+| grp_dark | screen | what a kid will tell at home | Lamp was out |
+| grp_mess | screen | what a kid will tell at home | Puddle by feet |
+| grp_cold | screen | what a kid will tell at home | Too cold |
+| grp_hot | screen | what a kid will tell at home | Too hot |
+| grp_ignored | screen | what a kid will tell at home | Nobody helped |
+| grp_fight | screen | what a kid will tell at home | Had a fight |
+| grp_scared | screen | what a kid will tell at home | Scared and alone |
+| urg_complain | urgent | kid getting off next has a complaint | Kid getting off will complain. Give candy. |
+| rad_call_dark_1 | Marge Novak | parents have called the school | Parent just called in because their kid's lamp was out. |
+| rad_call_dark_2 | Marge Novak | parents have called the school | School's on the line about a dead lamp on board. |
+| rad_call_mess_1 | Marge Novak | parents have called the school | Parent just called about a puddle right by their kid's boots. |
+| rad_call_mess_2 | Marge Novak | parents have called the school | That stop's calling in about a wet mess on your floor. |
+| rad_call_cold_1 | Marge Novak | parents have called the school | Parent called saying their kid's freezing after that ride. |
+| rad_call_cold_2 | Marge Novak | parents have called the school | Just heard from that house. Their kid's still shivering. |
+| rad_call_hot_1 | Marge Novak | parents have called the school | Parent called saying it's way too hot inside your bus. |
+| rad_call_hot_2 | Marge Novak | parents have called the school | That house just called. Their kid came home sweating. |
+| rad_call_ignored_1 | Marge Novak | parents have called the school | Parent called because nobody answered when their kid needed help. |
+| rad_call_ignored_2 | Marge Novak | parents have called the school | School's calling in, said their kid waited and nobody came. |
+| rad_call_fight_1 | Marge Novak | parents have called the school | Parent's upset on the phone about a fight on board. |
+| rad_call_fight_2 | Marge Novak | parents have called the school | That last stop called in about two kids fighting. |
+| rad_call_scared_1 | Marge Novak | parents have called the school | Parent called saying their kid sat scared and alone. |
+| rad_call_scared_2 | Marge Novak | parents have called the school | School's on the line. That kid was left scared alone. |
+| rad_call_warn | Marge Novak | parents have called the school | Third call. The boss sent a warning and took thirty coins. |
+| rad_call_last | Marge Novak | parents have called the school | That's four calls on your record. One more and you're fired. |
+| rad_call_fired | Marge Novak | parents have called the school | Five calls. You're fired, so bring the bus back in. |
+| rad_call_none | Marge Novak | parents have called the school | Not one call all trip. I took one off your record. |
+| ui_fired_title | screen | calls of parents | You're fired |
+| ui_fired_line | screen | calls of parents | Five parents called the school about your bus. |
+| ui_record | screen | calls of parents | Parent calls |
+| note_candy | Lou Carter | masking tape on the candy jar | One candy fixes one complaint |
 | act_sit | screen | prompt | Sit down |
 | act_stand | screen | prompt | Stand up |
 | act_window_open | screen | prompt | Open window |

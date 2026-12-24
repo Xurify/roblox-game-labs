@@ -33,6 +33,7 @@ export type Run = {
 	changed: (number, Profile.Data) -> (),
 	stage: number, -- the trip this run began with
 	number: number, -- the trip it is at
+	calls: number, -- of parents, Sim/Calls
 	begun: number, -- how often it began anew
 	caught: number, -- so often the storm had the bus
 	lead: number,
@@ -72,6 +73,7 @@ function Run.new(env: any): Run
 	self.changed = function(_: number, _: Profile.Data) end
 	self.out = {}
 	self.stage, self.number, self.caught = 1, 1, 0
+	self.calls = 0
 	self.begun = 0 -- a trip that begins again has the same number as the lost one: this tells them apart
 	self.lead, self.road, self.kids = self.tune.LEAD, "easy", 0
 	self.bolting, self.missing, self.friends = {}, {}, {}
@@ -160,6 +162,7 @@ function Run.prepare(self: Run)
 		leaveAt = self.leaveAt,
 		missing = self.missing,
 		friends = self.friends,
+		calls = self.calls,
 		fuel = self.fuel,
 		nikita = self.nikita,
 		gift = self.gift,
@@ -337,6 +340,7 @@ function Run.begin(self: Run, stage: number)
 	self.stage, self.number, self.caught, self.kids = stage, stage, 0, 0
 	self.lead, self.road = self.tune.LEAD, "easy"
 	self.seed += 977
+	self.calls = 0
 	self.missing, self.friends, self.fuel = {}, {}, nil
 	self.trip.driver = nil
 	self.leaveAt = if self.strange then self.now + self.tune.BREAK else nil
@@ -636,6 +640,7 @@ function Run.step(self: Run, dt: number): { any }
 			end
 		end
 		self.friends = (trip :: any).friends or {}
+		self.calls = (trip :: any).calls or 0
 		self.missing = {}
 		for _, x in trip.missing do
 			table.insert(self.missing, { what = x.what, n = x.n })

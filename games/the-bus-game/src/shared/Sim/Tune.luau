@@ -206,6 +206,13 @@ Tune.OFF = 1 -- one kid a second
 Tune.WALK_IN = false -- kids wait until somebody says yes (the owner, playtest 1)
 Tune.CARD_REACH = 11 -- also from the step of the bus
 Tune.HURRY = 20 -- so long before that everybody sees it coming
+-- what the kids tell at home (Sim/Calls)
+Tune.GRIPES_MOST = 2 -- things one kid remembers
+Tune.BOTHERS = 14 -- seconds beside a puddle, in the dark or in a draught until it remembers it
+Tune.CANDY, Tune.CANDY_BIG = 5, 10 -- in the jar, for one trip
+Tune.CALLS_AFTER = 20 -- seconds from the angry face at the door to the phone
+Tune.CALLS_WARN, Tune.CALLS_FINE = 3, 30
+Tune.CALLS_FIRED = 5
 Tune.SIT = 0.6 -- courage a second for whoever sits down
 Tune.HOT = 0.2 -- how often a kid in a warm place is too hot
 Tune.AIR = 25 -- so long an open window is pleasant, then the row gets cold

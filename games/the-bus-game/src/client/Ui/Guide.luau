@@ -215,8 +215,15 @@ end
 
 -- how many seconds each of them may take, for the ring. A guess, until RULES tells the real end
 type Alarm = { id: string, at: any, k: number }
-Guide.SECONDS =
-	{ urg_fire = 20, urg_friend_down = 11, urg_alien_loose = 15, urg_leak = 30, urg_kid_leaving = 20, urg_frozen = 25 }
+Guide.SECONDS = {
+	urg_fire = 20,
+	urg_friend_down = 11,
+	urg_alien_loose = 15,
+	urg_leak = 30,
+	urg_kid_leaving = 20,
+	urg_frozen = 25,
+	urg_complain = 14,
+}
 local since: { [string]: number } = {}
 function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
 	local list: { Alarm } = {}
@@ -247,6 +254,9 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 			elseif out then
 				add("job_get_in", "hurry", P.DOOR.Position, state.hurry)
 			end
+		end
+		if state.tells then
+			add("urg_complain", "tells", state.tells.at, state.tells.since)
 		end
 		if loose then
 			add("urg_alien_loose", "loose", nil)

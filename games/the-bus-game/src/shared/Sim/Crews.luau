@@ -760,6 +760,23 @@ function Bot.tasks(self: Bot): { Task }
 			end
 		end
 	end
+	-- who gets off next and has something to tell at home
+	local leg = trip.plan.legs[trip.leg]
+	local more = trip :: any
+	if leg and (more.candy or 0) > 0 and (phase == "stop" or trip:length() - trip.dist < 700) then
+		for id, r in trip.riders do
+			if r.gripes and #r.gripes > 0 and not r.sweet and more.getsOff(r, leg.stop) then
+				local to = if r.up then self.at else bus.SEATS[r.seat].at.Position
+				add("candy" .. id, to, 8, function()
+					if not r.up then
+						Bot.go(self, to)
+					end
+					sleep(self, 0.2)
+					Bot.act(self, "use", "candy:" .. id)
+				end)
+			end
+		end
+	end
 	if phase ~= "stop" or trip.lead > 20 then
 		for n, win in trip.windows do
 			if win.open and trip.t - (win.air or -1e9) > trip.tune.AIR * 0.8 then

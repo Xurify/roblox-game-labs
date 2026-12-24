@@ -23,6 +23,7 @@
 Places: inside.wheel.home (CFrame of the wheel), inside.boxAt, inside.model. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local client = script.Parent.Parent
 local Carve = require(client.Road.Kit.Carve)
@@ -32,6 +33,7 @@ local Fittings = require(script.Fittings)
 local Galley = require(script.Galley)
 local Cab = require(script.Cab)
 local Clutter = require(script.Clutter)
+local Jar = require(script.Jar)
 local Rack = require(script.Rack)
 local Mess = require(script.Mess)
 
@@ -58,6 +60,7 @@ type Self = typeof(setmetatable(
 		boxAt: CFrame,
 		cabin: Cab.Cab,
 		kept: Clutter.Out,
+		jar: Jar.Jar?,
 		lights: { PointLight }, -- one for each row
 		cab: PointLight, -- the driver's
 		wheel: { part: BasePart, home: CFrame }?,
@@ -137,6 +140,11 @@ function Inside.new(parent: Instance): Self
 		function()
 			got.kept = Clutter.build(model)
 		end,
+		function()
+			if Config.PART_B.calls then
+				got.jar = Jar.build(model)
+			end
+		end,
 	}
 	local left = #jobs
 	for _, job in jobs do
@@ -205,6 +213,7 @@ function Inside.new(parent: Instance): Self
 		spilt = Mess.new(model),
 		cabin = got.cabin,
 		kept = got.kept,
+		jar = got.jar,
 		lights = lights,
 		cab = cabLight,
 		-- Bus/init turns these three by itself and without their offsets, so it gets blanks: the real ones are in `cabin`
@@ -276,6 +285,11 @@ end
 function Inside.lid(self: Self, k: number, n: number?)
 	self.box.want = k
 	self.box.n = n or self.box.n
+end
+function Inside.candy(self: Self, left: number)
+	if self.jar then
+		Jar.set(self.jar, left)
+	end
 end
 -- a note on every bench that is folded up
 function Inside.tag(self: Self, make: (CFrame) -> Part)

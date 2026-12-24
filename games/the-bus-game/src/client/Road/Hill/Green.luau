@@ -470,7 +470,7 @@ function Green.knoll(o: Knoll): (B, B)
 		end
 		return y
 	end
-	local RINGS, SEGS, FINE = 5, 11, 6
+	local RINGS, SEGS, FINE = 5, 11, 5 -- a mesh may have 20 000 triangles, and the trees take most of them
 	for i = 0, RINGS - 1 do
 		for j = 0, SEGS - 1 do
 			local col = MEADOW[(i * 5 + j * 3 + o.seed) % 6 + 1]
@@ -540,7 +540,7 @@ function Green.knoll(o: Knoll): (B, B)
 			local at = v3(p.X, height(p.X, p.Z), p.Z)
 			b:tube({ at - v3(0, 1, 0), at + v3(0, 4, 0) }, 0.6, 5, BARK)
 			b:blob(v3(r * 2, r * 1.8, r * 2), 2, cf(at + v3(0, 2.6 + r, 0)), tone(col, 0.86), Mesh.rough(0.06, 2, i))
-			b:blob(v3(r * 1.35, r * 1.2, r * 1.35), 2, cf(at + v3(r * 0.25, 3.2 + r * 1.6, 0.3)), col)
+			b:blob(v3(r * 1.35, r * 1.2, r * 1.35), 1, cf(at + v3(r * 0.25, 3.2 + r * 1.6, 0.3)), col)
 		end
 	end
 	local top = v3(0, height(0, 0), 0)

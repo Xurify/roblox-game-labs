@@ -191,6 +191,16 @@ return function(Folk: any)
 			P.pitch += 0.12
 		end
 	end
+	function STATE.angry(_, P, t, _, sh)
+		-- a parent who has just heard how the ride was: fists on the hips, leans forward, looks straight at the bus
+		local shake = if t % 2.6 < 1.1 then sin(t * 16) else 0
+		P.bow -= 0.1
+		P.frown, P.browUp, P.shut = 1, -0.5, 0.12
+		P.mouth, P.open = "sad", 0.3 + 0.2 * math.abs(sin(t * 7))
+		P.L, P.R = v3(-0.62, sh.Y - 0.52, -0.2), v3(0.62, sh.Y - 0.52, -0.2)
+		P.roll += shake * 0.03
+		P.gazeCam = true
+	end
 	function STATE.thirsty(self, P, t, dt, sh)
 		-- worn out: hangs, rubs one eye, yawns, looks over to the cocoa
 		P.bow -= 0.17

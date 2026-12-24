@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
 local Drawing = require(script.Parent.Drawing)
+local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Portrait = require(script.Parent.Portrait)
@@ -82,6 +83,13 @@ end
 local function board(f: Frame, x: number, y: number): Frame
 	local b = Set.frame(f, "Board", 620, 700, x, y, 3)
 	Set.image(b, "board", 310, 350, 1)
+	-- plain paper first: whoever loses in the first minute is there before the painted sheet is
+	local plain = Set.frame(b, "Paper", 520, 596, 312, 378, 2)
+	plain.BackgroundTransparency, plain.BackgroundColor3 = 0, Color3.fromHex("F8ECD0")
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0, 6)
+	round.Parent = plain
+	Goods.hurry("repsheet")
 	Set.image(b, "repsheet", 316, 382, 2)
 	Set.image(b, "clip", 306, 50, 8)
 	return b
@@ -99,23 +107,25 @@ local function rule(f: Frame, y: number, thick: number, colour: Color3)
 	l.Parent = f
 end
 -- "Kids home ........ 4 of 4"
-local function row(f: Frame, y: number, text: string, w: number): TextLabel
-	local name =
-		Set.text(f, text, 25, Look.INK, 72 + 150, y, 300, 32, { font = Look.CALM, left = true, scaled = false })
-	local wide = math.max(name.TextBounds.X, 40)
+-- The dots start at one place in every row: how wide a word is, is only known once its letters are there.
+local function row(f: Frame, y: number, text: string, w: number, size: number?): TextLabel
+	local tall = size or 25
+	Set.text(f, text, tall, Look.INK, 72 + 150, y, 300, 40, { font = Look.CALM, left = true, scaled = false })
+	local from = 6.7 * tall
+	local room = w - from - 96
 	local dots = Set.text(
 		f,
-		string.rep(".", math.max(0, math.floor((w - 90 - wide) / 9.4))),
+		string.rep(".", math.max(0, math.floor(room / 3.9))),
 		25,
 		Color3.fromHex("A89880"),
-		72 + wide + 8 + 150,
+		72 + from + 150,
 		y,
 		300,
 		32,
 		{ font = Look.CALM, left = true, scaled = false }
 	)
 	dots.Name = "Dots"
-	return Set.text(f, "", 36, Look.INK, 72 + w - 60, y - 1, 120, 40, { right = true, scaled = false })
+	return Set.text(f, "", tall + 11, Look.INK, 72 + w - 60, y - 1, 120, 46, { right = true, scaled = false })
 end
 local function count(l: TextLabel, to: number, say: (number) -> string, seconds: number)
 	local t = 0
@@ -375,33 +385,51 @@ function Trip.over(data: any, done: (string) -> ())
 	})
 	open = d
 	local b = board(d.frame, 330, 356)
-	Set.text(b, Words.get("ui_run_over"), 60, Color3.fromHex("20345A"), 308, 136, 470, 66, {})
-	rule(b, 176, 3.4, Color3.fromHex("20345A"))
 	Set.text(
 		b,
-		Words.get(if data.why == "storm" then "ui_lost_storm" else "ui_lost_courage"),
-		31,
-		BLUE,
+		Words.get(if data.why == "fired" then "ui_fired_title" else "ui_run_over"),
+		60,
+		Color3.fromHex("20345A"),
 		308,
-		222,
-		440,
-		70,
-		{ font = Look.HAND, line = 0.92 }
+		136,
+		470,
+		66,
+		{}
 	)
+	rule(b, 176, 3.4, Color3.fromHex("20345A"))
 	-- how far: the largest thing on the sheet
-	local n = Set.text(b, Words.get("ui_run_reached", { n = data.trip }), 104, Look.INK, 308, 350, 460, 120, {})
+	local n = Set.text(b, Words.get("ui_run_reached", { n = data.trip }), 116, Look.INK, 308, 254, 460, 130, {})
 	n.Visible = false
-	Set.text(b, Words.get("ui_run_kids", { n = data.kids }), 30, Look.INK, 308, 440, 460, 40, { font = Look.CALM })
-	rule(b, 484, 1.6, GREY)
-	local best = Set.frame(b, "Best", 300, 100, 308, 548, 6)
+	-- why it ended: printed, in the darkest ink there is
+	Set.text(
+		b,
+		Words.get(
+			if data.why == "storm"
+				then "ui_lost_storm"
+				elseif data.why == "fired" then "ui_fired_line"
+				else "ui_lost_courage"
+		),
+		32,
+		Look.INK,
+		308,
+		352,
+		430,
+		76,
+		{ font = Look.CALM, line = 1 }
+	)
+	rule(b, 408, 1.6, GREY)
+	local kids = row(b, 448, Words.get("ui_trip_home"), 472, 31)
+	local coins = row(b, 504, Words.get("ui_trip_coins"), 472, 31)
+	kids.Text, coins.Text = "0", "0"
+	local best = Set.frame(b, "Best", 300, 100, 308, 590, 6)
 	best.Rotation = -5
 	best.Visible = false
-	Set.nine(best, "stampframe", 150, 50, 300, 92, 24, 1).ImageColor3 = if data.isBest then Look.CORAL else GREY
+	Set.nine(best, "stampframe", 150, 50, 300, 92, 24, 1).ImageColor3 = if data.isBest then Look.CORAL else BLUE
 	Set.text(
 		best,
 		Words.get("ui_run_best", { n = data.best or data.trip }),
 		36,
-		if data.isBest then Look.CORAL else GREY,
+		if data.isBest then Look.CORAL else BLUE,
 		150,
 		50,
 		250,
@@ -417,9 +445,12 @@ function Trip.over(data: any, done: (string) -> ())
 			land(n, 0, 1.6)
 			d.jolt(-6)
 			Move.sound("signs_stamp", 0.7)
+			count(kids, data.kids or 0, tostring, 0.6)
+			count(coins, data.coins or 0, tostring, 0.6)
 		end
 		Move.wait(0.7)
-		if d.open then
+		-- nobody needs a stamp that says nought
+		if d.open and (data.best or 0) > 0 then
 			stamp(best, d, if data.isBest then 14 else 6)
 		end
 	end)
