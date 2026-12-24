@@ -1,6 +1,6 @@
 -- Only for scripts/friends.sh: every client plays by itself, so that one PC can test a bus with several people.
--- The first one drives, the others fetch and look after people. In the middle the second one asks for everything again, as
--- if it had just joined, and after 100 seconds the driver leaves the game.
+-- The first one drives, the others look after the kids and hunt. After 60 s the second one leaves the bus and comes back (saved,
+-- loaded, on the rope through the back), after 150 s the driver's connection breaks for good. The trip has to go on both times.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local me = Players.LocalPlayer
@@ -23,18 +23,19 @@ local function root(): BasePart?
 	local c = me.Character
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
-local function stand(x: number, z: number, floor: number)
+local function stand(at: Vector3)
 	local r = root()
 	if r and not r.Anchored then
-		r.CFrame = CFrame.new(x, floor + 3, z)
+		r.CFrame = CFrame.new(at.X, (if math.abs(at.X) > 9 or math.abs(at.Z) > 24 then BusPlan.GROUND else 0) + 3, at.Z)
 	end
+	task.wait(0.35)
 end
-local tell = RS.Remotes.Tell
-tell.OnClientEvent:Connect(function(what, d)
-	if what ~= "moods" and what ~= "profile" and what ~= "bus" then
+local QUIET = { moods = true, state = true, mug = true, work = true, courage = true, shop = true, rack = true, cards = true }
+RS.Remotes.Tell.OnClientEvent:Connect(function(what, d)
+	if not QUIET[what] then
 		local s = ""
 		if type(d) == "table" then
-			for _, k in { "id", "row", "side", "want", "item", "honest", "right", "way", "who", "won", "people", "coins", "phase", "n" } do
+			for _, k in { "id", "user", "want", "item", "phase", "leg", "how", "by", "why", "lead", "coins", "trip", "n" } do
 				if d[k] ~= nil and type(d[k]) ~= "table" then
 					s ..= k .. "=" .. tostring(d[k]) .. " "
 				end
@@ -51,113 +52,97 @@ local function first(): boolean
 	end
 	return true
 end
-local again, bye = false, false
-local asked = {}
-local bad: number? = nil
+task.wait(1)
+Ride.play()
+local left, bye = false, false
 while true do
-	task.wait(0.25)
+	task.wait(0.2)
 	local s = Ride.now()
+	local st = s.state
 	local t = os.clock() - began
 	steer = 0
-	local riders = 0
-	for _, f in s.figures do
-		riders += 1
-		if f.care and f.care.honest == false and f.care.done then
-			bad = f.id
-		end
+	if not st then
+		continue
 	end
-	if first() then
-		local seat = BusPlan.DRIVER.Position
-		if s.phase == "depot" and t > 5 or s.phase == "stop" and s.open and (s.brought >= 2 or s.done) then
-			if s.driver ~= me.UserId then
-				stand(seat.X + 2, seat.Z + 1, 0)
-				task.wait(0.2)
-				ask:FireServer("wheel", true)
-				task.wait(0.8)
+	if t > 60 and me.UserId == -2 and not left then
+		left = true
+		say("LEAVES the bus and comes back, kids", #st.riders)
+		ask:FireServer("test", "late")
+		task.wait(8)
+		say("BACK, phase", Ride.now().phase, "leg", Ride.now().state.leg)
+	elseif t > 150 and me.UserId == -1 and not bye then
+		bye = true
+		say("CONNECTION BREAKS while driving", tostring(Hands.driving))
+		me:Kick("test")
+		return
+	end
+	local boss = first()
+	local item = s.item
+	if item == "alien" then
+		stand(BusPlan.LOST_BOX.Position - Vector3.new(3, 0, 0))
+		ask:FireServer("use", "box")
+	elseif s.phase == "trouble" and st.work and st.work.done < 1 then
+		local n = if boss then 1 else 2
+		stand(BusPlan.HANDLES[n])
+		ask:FireServer("hold", "work:" .. n, true)
+		task.wait(1)
+	elseif s.phase == "stop" then
+		local done = false
+		for _, w in s.plan.legs[st.leg].stop.waiting do
+			local spot = s.cards[w.rider.id]
+			if spot and w.card.alive and not boss then
+				stand(BusPlan.CARD_SPOTS[spot] - Vector3.new(4, 0, 0))
+				ask:FireServer("use", "stop:" .. w.rider.id)
+				done = true
 			end
-		elseif s.phase == "road" or s.phase == "fork" then
-			if s.driver ~= me.UserId then
-				stand(seat.X + 2, seat.Z + 1, 0)
-				task.wait(0.2)
-				ask:FireServer("wheel", true)
-				task.wait(0.8)
-			end
-			steer = if s.phase == "fork" then -1 elseif s.x > 0.12 then -1 elseif s.x < -0.12 then 1 else 0
-		elseif (s.phase == "home" or s.phase == "lost") and t % 6 < 0.3 then
-			ask:FireServer("again")
 		end
-		if t > 100 and me.UserId == -1 and not bye then
-			bye = true
-			say("leaves", "riders", riders)
-			me:Kick("test")
+		if not done and (math.abs(me.Character and root() and (root() :: BasePart).Position.X or 0) > 8.4) then
+			stand(Vector3.new(0, 0, -12))
 		end
-	else
-		if t > 60 and not again and me.UserId == -2 then
-			again = true
-			say("asks for everything again, riders", riders, "phase", s.phase)
-			ask:FireServer("ready")
-			task.wait(1.5)
-			local n = 0
-			for _ in Ride.now().figures do
-				n += 1
-			end
-			say("after that riders", n, "phase", Ride.now().phase)
+		if boss and not st.driver then
+			stand(BusPlan.DRIVER.Position + Vector3.new(3, 0, 1))
+			ask:FireServer("wheel", true)
 		end
-		local st = Ride.stand()
-		if s.phase == "stop" and s.open and st then
-			for i, f in st.figures do
-				if not asked[f] and (i + me.UserId) % math.max(#Players:GetPlayers() - 1, 1) == 0 then
-					asked[f] = true
-					local at = f.model:GetPivot().Position
-					stand(at.X - 4, at.Z, BusPlan.GROUND)
-					task.wait(0.4)
-					ask:FireServer("stop", "come", i)
-					local from = Vector3.new(at.X - 4, 0, at.Z)
-					local to = Vector3.new(12, 0, -16)
-					local n = math.max(1, (to - from).Magnitude // 2.6)
-					for k = 1, n do
-						task.wait(0.22)
-						local p = from:Lerp(to, k / n)
-						stand(p.X, p.Z, BusPlan.GROUND)
-					end
-					task.wait(0.5)
-				end
+	elseif boss and not st.driver then
+		stand(BusPlan.DRIVER.Position + Vector3.new(3, 0, 1))
+		ask:FireServer("wheel", true)
+		task.wait(0.5)
+	elseif not boss then
+		local did = false
+		for id, f in s.figures do
+			if f.alien then
+				stand(f.f.model:GetPivot().Position * Vector3.new(0.6, 0, 1))
+				ask:FireServer("use", "grab:" .. id)
+				did = true
+				break
 			end
-			stand(0, -10, 0)
-		elseif s.phase == "road" then
-			if bad and s.figures[bad] and s.dist > 6 and s.leg.length - s.dist > 8 then
-				ask:FireServer("cord")
-				task.wait(1)
-			else
-				local mine
-				for _, f in s.figures do
-					if f.want and f.seated and (not mine or (f.id + me.UserId) % 2 == 0) then
-						mine = f
-					end
-				end
-				if mine then
-					local need = ({ cold = "blanket", thirst = "tea", dark = "lamp" })[mine.want]
-					local at = ({ tea = BusPlan.TEA, blanket = BusPlan.BLANKETS, lamp = BusPlan.LAMP })[need].Position
-					stand(at.X * 0.5, at.Z, 0)
-					task.wait(0.5)
-					if Hands.item() ~= need then
-						ask:FireServer("take", need)
+		end
+		if not did then
+			for id, f in s.figures do
+				if f.seat and f.want and not f.up then
+					local at = BusPlan.SEATS[f.seat].at.Position * Vector3.new(0.5, 0, 1)
+					if f.want == "cold" or f.want == "thirsty" then
+						if f.want == "cold" then
+							stand(BusPlan.BLANKETS.Position + Vector3.new(3, 0, 0))
+							ask:FireServer("use", "blanket")
+						else
+							stand(BusPlan.TEA.Position + Vector3.new(3, 0, 0))
+							ask:FireServer("use", "mug:1")
+							task.wait(if st.mugs[1] >= 1 then 0.2 else 3.4)
+							ask:FireServer("use", "mug:1")
+						end
 						task.wait(0.4)
+						stand(at)
+						ask:FireServer("use", "kid:" .. id)
+					else
+						stand(at)
+						ask:FireServer("hold", "kid:" .. id, true)
+						task.wait(2.3)
+						ask:FireServer("hold", "kid:" .. id, false)
 					end
-					local z = BusPlan.seat(mine.card.row, mine.card.side).Position.Z
-					stand(0, z, 0)
-					task.wait(0.5)
-					ask:FireServer("give", mine.id)
-					task.wait(0.6)
+					break
 				end
 			end
-		elseif s.phase == "cord" and bad and s.figures[bad] then
-			local card = s.figures[bad].card
-			stand(0, BusPlan.seat(card.row, card.side).Position.Z, 0)
-			task.wait(0.4)
-			ask:FireServer("off", bad)
-			bad = nil
-			task.wait(1)
 		end
 	end
 end
