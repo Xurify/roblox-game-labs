@@ -482,6 +482,31 @@ function H.alley(kind: number): (Pen) -> ()
 		end
 	end
 end
+-- the floor in there: lolly sticks side by side, and used matches overhead, along x
+function H.sticks(long: number): (Pen) -> ()
+	return function(p: Pen)
+		local tints = { rgb(226, 178, 118), rgb(206, 156, 100), rgb(236, 194, 138), rgb(190, 140, 92) }
+		local n = math.floor(long / 0.66)
+		for i = 0, n - 1 do
+			local x = -long / 2 + (i + 0.5) * long / n
+			local c = tints[i * 7 % 4 + 1]
+			if i % 11 == 4 then -- somebody ate a raspberry one
+				c = rgb(196, 92, 84)
+			elseif i % 17 == 9 then
+				c = rgb(96, 140, 150)
+			end
+			p("wood"):box(v3(0.6, 0.16, 5.7), 0.03, cf(x, -0.05, i % 3 * 0.04) * ang(0, (i * 5 % 7 - 3) * 0.004, 0), c)
+		end
+		for i = 0, math.floor(long / 7) do
+			local x, s = -long / 2 + 1.6 + i * 7, if i % 2 == 0 then 1 else -1
+			if x < long / 2 then
+				p("wood"):box(v3(0.26, 0.24, 5.4), 0.04, cf(x, 3.5, 0), rgb(222, 178, 122))
+				p("ink"):blob(v3(0.42, 0.4, 0.7), 2, cf(x, 3.46, s * 2.2), if i % 3 == 1 then rgb(40, 34, 38) else RED)
+			end
+		end
+	end
+end
+
 -- a ribbon laid down as a carpet, along x
 function H.ribbon(long: number): (Pen) -> ()
 	return function(p: Pen)

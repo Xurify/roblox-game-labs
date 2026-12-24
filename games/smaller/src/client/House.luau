@@ -750,6 +750,9 @@ function House.new(parent: Instance): House
 	for _, q in { { 0, 17, 6, 20.9 }, { 0, 27.1, 6, 31 }, { 3.7, 20.9, 6, 27.1 } } do
 		Look.box(folder, "inwall", v3(240.8, q[1], q[2]), v3(248, q[3], q[4]))
 	end
+	put("sticksA", Hall.sticks(113), cf(297.5, 0, 24))
+	put("sticksB", Hall.sticks(23), cf(351, 0, 38.2) * ang(0, pi / 2, 0))
+	put("sticksC", Hall.sticks(20), cf(462, 0, 150))
 	put("ribbonA", Hall.ribbon(108), cf(295, 0, 24))
 	put("ribbonB", Hall.ribbon(26), cf(351, 0, 37) * ang(0, pi / 2, 0))
 	put("ribbonC", Hall.ribbon(24), cf(462, 0, 150))
