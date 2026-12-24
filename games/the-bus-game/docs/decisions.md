@@ -173,3 +173,22 @@ Gemini saw 20 pictures of real trips without knowing what we meant by them, and 
 | The end sheet takes no key in its first 1.4 seconds, and the game asks for the new trip until it begins | found by our own test player: whoever lost while holding E to get up was stuck for good |
 
 Kept against the review: a blanket on the head like a hat is a clue (a fake does not know how to wear one), "Wake up the sleeping kid" is right while the bus drives, and the mirror stays warm because the lamps in the bus are on.
+
+**Second and last round.** Marks out of ten, first round to second:
+
+| | Round 1 | Round 2 |
+|---|---|---|
+| First impression | 7 | 7 |
+| World | 7 | 8 |
+| Characters | 8 | 8 |
+| Hands | 4 | 4 |
+| Looks of the interface | 7 | 8 |
+| Easy to read | 5 | 7 |
+| Do I know what to do | 4 | 6 |
+| The loop | 8 | 8 |
+| Playing together | 8 | 8 |
+| Want to play again | 7 | 7 |
+
+Changed after it: a line is shown under the name of whoever says it, a player who carries a kid gets no candy prompt, and all words on the title screen begin on one line.
+
+Still open: the hands, the view when you arrive in the workshop (it faces the parts wall without prices), a clearer blanket clue, and one picture where the camera stood inside a wall.
